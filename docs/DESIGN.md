@@ -1,0 +1,85 @@
+# 設計メモ：2.5D サバイバー仕様への移行
+
+元の依頼書（タイル4層・公転武器・魔物化シルエット・章によるストーリー解放）を、既存プロジェクトに段階的に取り込むための設計。
+既存コードの全体像は `PROJECT_CONTEXT_PROMPT.md` を参照。
+
+## 決定済みの方針（2026-10-10）
+- **ステージ構造**：自動縦スクロール＋ウェーブ制（`StageScrollManager`）を維持。カメラは固定で背景が下へ流れる。背景の1枚絵のみタイル自動生成に置き換える。自由移動マップにはしない。
+- **既存資産**：既存の敵Prefab・武器・スキル・ショップ・ゴールド経済は残す。全敵に「魔物化フィルター」を被せ、図鑑・ドロップを段階的に差し替える。
+- **ズーム**：`CameraAutoZoom` の滑らかズームを継続。タイルはカメラの可視範囲に追従して生成。ちらつきはポイントフィルタ＋スプライトのピクセルスナップで抑える。
+- **エンジン**：Unity 2023.2.19f1 / ビルトイン2D / C#。
+
+## モジュール構成（新規は ★）
+
+| モジュール | 責務 | 既存との関係 |
+|---|---|---|
+| ★ `HoldInputManager` | 長押し状態（`IsHolding`、`HoldRatio` 0〜1）を1か所で判定。UI上タッチは除外 | `WeaponBase.HandleRadius()` の入力判定をここへ移す |
+| `WeaponBase`（改修） | 自転廃止・外側固定、攻撃時だけ敵を向く。ホバリング、速度補正フック（攻撃時加速・被弾時ブレ） | `UpdateIdleSpin()` を既定OFF／削除 |
+| ★ `OrbitRingRenderer` | 軌道上の魔法陣リング表示。半径に追従 | `MagicCircle.png` を流用 |
+| `CameraAutoZoom`（既存） | 半径→Orthographic Size | 変更なし。`VisibleWorldRect` を外部に公開する程度 |
+| ★ `GroundTileGenerator` | L1〜L4 を Tilemap 4枚で描画。スクロール累計距離＋可視範囲から行を追加・削除（無限生成） | `ParallaxLayer` / `BackgroundWidthFitter` の地面部分を置き換え |
+| ★ `GroundLayerSet`（SO） | 層ごとのタイル配列、ノイズのスケール・閾値・シード、回転反転の可否 | 後で `ContinentData` から参照 |
+| ★ `GroundObjectPlacer` | 木・岩などをノイズ＋最小間隔で配置。スクロールで流し、画面外で回収（プール） | `SideDecorationLayer` を置き換え |
+| ★ `GroundObjectSet`（SO） | 物体Prefab・出現率・密度 | |
+| ★ `Sprites/Silhouette.shader` | `_Silhouette`(0〜1) で単色化、`_SilhouetteColor`、`_Saturation`、`_Hue`（パレットスワップ用） | 敵・背景・物体で共用 |
+| ★ `EnemyVisualController` | シルエット強度、赤い目の光点、表示名、詳細版スプライト差し替え、消滅演出の選択 | `EnemyController` に追加。`Die()` から呼ぶ |
+| ★ `EnemyDeathEffect` | 霧散（黒い霧）／倒れる（膝をつく・武器を落とす）の2種 | `HitEffectManager.PlayKillEffect` を置き換え |
+| ★ `StoryProgress` | 章、敵ごとの正体解放フラグ、特別な敵の既読 | `EncyclopediaProgress` と同様に `SaveData` へ保存 |
+| `EnemyEncyclopediaInfo`（拡張） | 職業、正体テキスト（名前・所属・故郷）、解放開始章、詳細版スプライト、後半ドロップ | |
+| ★ `assets/` 前処理 `Tools/*.py` | 白→透過、縮小→ニアレストネイバー整数倍拡大 | Pillow |
+
+### 地面生成の仕様
+- タイル 32×32px、PPU=32（1タイル=1ユニット）。Filter Mode = Point、圧縮なし。
+- 座標：`worldRow = floor(scrollDistance) + 画面内の行`。ノイズは `(x, worldRow)` でサンプリングするため、スクロールしても配置が連続する。
+- L1：全面。差分2枚をハッシュで選択。
+- L2：`noiseA` が中程度の帯（例 0.45〜0.7）。広めのスケール。
+- L3：`noiseB` が高い所（例 >0.72）。狭めのスケール。
+- L4：ハッシュ値が非常に小さい所だけ（密度 1〜2%）。
+- 透過層（L2〜L4）は `Tile.transform` で 90°回転・左右反転をハッシュで付与。
+- 遷移タイル（道・水・崖）は将来、専用 Tilemap＋RuleTile で追加する。全面を遷移タイルで網羅する方式は採らない。
+
+### 敵の見た目制御
+- 元絵はフルカラー1枚。シェーダーの `_Silhouette` で単色化（1=完全シルエット）。
+- 強度の決定順：①詳細版スプライトがあり、正体が解放済み → 詳細版で `_Silhouette=0`；②図鑑ページが解放済み → 0；③それ以外 → 1。
+- 目の光点は子SpriteRenderer（加算合成）。`_Silhouette` に合わせてフェードアウトさせる。
+- 表示名は、正体が未解放なら「敵影A／脅威」、解放済みなら実名。
+- 消滅演出：章が `deathStyleSwitchChapter` 未満なら霧散、以上かつ正体解放済みなら倒れる。
+
+### ストーリーデータ（セーブ）
+`SaveData` に追加する（`JsonUtility` で扱えるよう List で持つ）。
+
+```json
+{
+  "currentChapter": 1,
+  "revealedEnemyIds": ["農民"],
+  "readIdentityIds": [],
+  "specialEncounterSeen": false
+}
+```
+
+敵ごとの設定は `EnemyEncyclopediaInfo` に持たせる：`job`、`identityName`、`affiliation`、`hometown`、`identityUnlockChapter`、`isSpecialFirstEnemy`、`detailedSprite`、`lateDrops`。
+
+## 作業計画
+各ステップごとにコミットする。Unityエディタでの動作確認は開発者が行う。
+
+### フェーズ0：準備
+- [x] Git導入（main、LFS）
+- [ ] 縦画面固定、Yソート（Custom Axis 0,1,0）、仮スプライト生成
+- [ ] `Tools/` の前処理スクリプト2本、`Assets/assets/{ground,objects,village,enemies,story_variants}`
+
+### フェーズ1：依頼書 §6 のプロトタイプ
+1. [ ] `GroundTileGenerator` で L1＋L2 → 確認：スクロールして継ぎ目がない、ズームアウトしても端が切れない
+2. [ ] `HoldInputManager` → 確認：長押しで半径・ズーム・タイル範囲が連動する
+3. [ ] 公転武器の改修＋リング＋ホバリング → 確認：自転しない、攻撃時だけ敵を向く
+4. [ ] `GroundObjectPlacer`（巨木・広葉樹・大岩）＋低彩度 → 確認：キャラの前後関係が正しい
+5. [ ] シルエットシェーダー＋`EnemyVisualController` → 確認：Inspectorで強度0〜1を動かすと色が戻る
+6. [ ] 霧散演出 → 確認：撃破時に黒い霧が散る
+
+### フェーズ2：演出とストーリー
+L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・詳細版スプライト／ドロップ差し替え／ログ文言／浮遊甲冑／村パーツと廃墟版
+
+### フェーズ3：拡張
+`ContinentData` にパレット・`GroundLayerSet`・出現確率を追加、色相シフト、背景の「色を戻す」演出
+
+## 並行して行う整理
+`Debug.Log` と `FindObjectOfType` の削減、`AccessoryEffectManager..cs` などファイル名の修正、`SampleScene` の要否確認
