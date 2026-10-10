@@ -1,0 +1,590 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine.SceneManagement;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ ステージ選択（にゃんこ大戦争風）
+//
+// ・今まで通り、ステージカードを横に並べてスライド／タップで選ぶ
+// ・選んだステージに合わせて、下の大陸マップ画像自体がパン（移動）し、
+//   選んだステージの位置がビューポート中央に来るようにする
+//   （地図の上を歩くキャラクターではなく、地図そのものが動く）
+//
+// continentMapImageのRectTransformを「ビューポート（窓）」として使い、
+// その中に実際の地図（元のスプライトをmapZoom倍で拡大表示）を
+// 子オブジェクトとして生成してパンさせる。RectMask2Dで窓の外を隠す。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class StageSelectManager : MonoBehaviour
+{
+    [Header("=== 大陸データ ===")]
+    public List<ContinentData> continents =
+        new List<ContinentData>();
+
+    [Header("=== 大陸セレクター ===")]
+    public TextMeshProUGUI continentNameText;
+    public Image continentMapImage;
+
+    [Header("=== ステージカード一覧（スライド選択） ===")]
+    public Transform stageListContent;
+    public GameObject stageCardPrefab;
+
+    [Header("=== マップパン演出 ===")]
+    [Tooltip("ビューポートに対して地図を何倍の大きさで表示するか\n" +
+             "大きいほどパンできる範囲が広がる")]
+    public float mapZoom = 1.6f;
+
+    [Tooltip("地図上のステージマーカーのサイズ")]
+    public float markerSize = 46f;
+
+    [Tooltip("地図が選択したステージへパンする時間（秒）")]
+    public float panDuration = 0.6f;
+
+    [Tooltip("選択中のマーカーの色")]
+    public Color selectedMarkerColor = new Color(1f, 0.85f, 0.2f);
+
+    [Header("=== ステージ詳細パネル ===")]
+    public GameObject stageDetailPanel;
+    public Image detailStageImage;
+    public TextMeshProUGUI detailStageNameText;
+    public Transform enemyListContent;
+    public GameObject enemyInfoPrefab;
+    public Button challengeButton;
+
+    // 現在選択中の大陸インデックス
+    private int currentContinentIndex = 0;
+
+    // 現在選択中のステージ
+    private StageData selectedStage;
+
+    // 生成したUIリスト
+    private List<GameObject> stageCardList = new List<GameObject>();
+    private List<GameObject> enemyInfoList = new List<GameObject>();
+    private List<GameObject> mapMarkerObjects = new List<GameObject>();
+    private Dictionary<StageData, Image> markerBgByStage =
+        new Dictionary<StageData, Image>();
+
+    // ★ 選択中の表示を切り替えるため、ステージごとの
+    //   カード・マーカーの表示クラスを覚えておく
+    private Dictionary<StageData, StageCardUI> cardUIByStage =
+        new Dictionary<StageData, StageCardUI>();
+    private Dictionary<StageData, StageCardUI> markerUIByStage =
+        new Dictionary<StageData, StageCardUI>();
+
+    // Start()とRefreshCurrentView()で二重に構築しないためのフラグ
+    private bool hasShownContinent = false;
+
+    // 表示待ちの解放・クリア演出のコルーチン
+    private Coroutine pendingEffectsCoroutine;
+
+    // ステージカードが実際に画面に表示されているか
+    bool IsStageSelectVisible()
+    {
+        return stageListContent != null &&
+               stageListContent.gameObject.activeInHierarchy;
+    }
+
+    // マップのビューポート（枠）と、実際にパンする中身
+    private RectTransform mapViewportRect;
+    private RectTransform mapContentRect;
+    private Image mapContentImage;
+    private Coroutine panCoroutine;
+
+
+    void Start()
+    {
+        if (stageDetailPanel != null)
+            stageDetailPanel.SetActive(false);
+
+        // ★ タブを開いた時点でRefreshCurrentView()から既に構築済みなら
+        //   もう一度作り直さない（演出が途中で消えてしまうのを防ぐ）
+        if (!hasShownContinent && continents.Count > 0)
+            ShowContinent(0);
+    }
+
+    // ★ ホームのタブを開き直した時など、最新のセーブ状態で
+    //   表示し直したい時に外部（HomeSceneManager）から呼ぶ
+    public void RefreshCurrentView()
+    {
+        if (continents.Count > 0)
+            ShowContinent(currentContinentIndex);
+    }
+
+    // ★ 指定したステージを選択した状態にする（図鑑から飛んできた時に使う）
+    //   そのステージがある大陸に切り替え、地図もそのステージへ合わせる
+    public void FocusStage(StageData stage)
+    {
+        if (stage == null) return;
+
+        for (int i = 0; i < continents.Count; i++)
+        {
+            if (continents[i] == null || !continents[i].stages.Contains(stage))
+                continue;
+
+            if (i != currentContinentIndex || !hasShownContinent)
+                ShowContinent(i);
+
+            selectedStage = stage;
+            PanMapTo(stage, animate: false);
+            ApplySelectionVisual(stage);
+            return;
+        }
+    }
+
+    // 大陸を表示する
+    void ShowContinent(int index)
+    {
+        if (continents.Count == 0) return;
+        if (index < 0 || index >= continents.Count) return; // ← 追加
+
+        currentContinentIndex = index;
+        ContinentData continent = continents[index];
+        if (continent == null) return; // ← 追加
+
+        // 大陸名を更新
+        if (continentNameText != null)
+            continentNameText.text = continent.continentName ?? "";
+
+        // ★ マップのビューポート／パン用コンテンツを準備し、
+        //   地図スプライトを拡大表示側にセットする
+        EnsureMapViewport();
+        if (mapContentImage != null && continent.continentMapImage != null)
+            mapContentImage.sprite = continent.continentMapImage;
+
+        // ステージカード一覧を更新
+        RefreshStageList(continent);
+
+        // マップ上のマーカーを更新
+        RefreshMapMarkers(continent);
+
+        // 初期選択ステージ（前回挑戦した場所、なければ一番進んだ場所）へ
+        // アニメーションなしで地図を合わせておく
+        StageData initialStage = DetermineInitialStage(continent);
+        selectedStage = initialStage;
+        PanMapTo(initialStage, animate: false);
+        ApplySelectionVisual(initialStage);
+
+        // ★ ステージ選択画面が実際に開かれたら、
+        //   解放・クリアの演出を再生する
+        if (pendingEffectsCoroutine != null)
+            StopCoroutine(pendingEffectsCoroutine);
+        pendingEffectsCoroutine =
+            StartCoroutine(PlayPendingStageEffects(continent));
+
+        hasShownContinent = true;
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 解放・クリアの演出を、カードとマップマーカーの両方で再生する
+    //
+    // ステージ選択パネル（StageSelectPanel）は最初は非表示で、
+    // 討伐タブのボタンを押して初めて表示される。
+    // カードはその非表示のパネルの中に作られるので、
+    // 表示されるまで待ってから演出を再生する。
+    // （待たずに再生すると、非表示のカードでは演出を開始できない）
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    IEnumerator PlayPendingStageEffects(ContinentData continent)
+    {
+        if (GameManager.Instance == null) yield break;
+
+        // 再生する演出がなければ何もしない
+        bool hasPending = false;
+        foreach (StageData stage in continent.stages)
+        {
+            if (stage == null) continue;
+            if (GameManager.Instance.HasPendingUnlockAnim(stage.stageName) ||
+                GameManager.Instance.HasPendingClearAnim(stage.stageName))
+                hasPending = true;
+        }
+        if (!hasPending) yield break;
+
+        // ★ ステージ選択画面が表示されるまで待つ
+        yield return new WaitUntil(IsStageSelectVisible);
+
+        yield return new WaitForSeconds(0.2f); // 画面が開ききるのを少し待つ
+
+        foreach (StageData stage in continent.stages)
+        {
+            if (stage == null) continue;
+
+            if (GameManager.Instance.HasPendingUnlockAnim(stage.stageName))
+            {
+                if (cardUIByStage.TryGetValue(stage, out StageCardUI card)
+                    && card != null)
+                    card.PlayUnlockEffect();
+
+                if (markerUIByStage.TryGetValue(stage, out StageCardUI marker)
+                    && marker != null)
+                    marker.PlayUnlockEffect();
+            }
+
+            if (GameManager.Instance.HasPendingClearAnim(stage.stageName))
+            {
+                if (cardUIByStage.TryGetValue(stage, out StageCardUI card)
+                    && card != null)
+                    card.PlayClearEffect();
+
+                if (markerUIByStage.TryGetValue(stage, out StageCardUI marker)
+                    && marker != null)
+                    marker.PlayClearEffect();
+            }
+        }
+
+        // 再生し終えたので予約を消費済みにする
+        GameManager.Instance.ClearPendingAnims();
+    }
+
+    // ← ボタン
+    public void OnLeftArrowButton()
+    {
+        int newIndex = currentContinentIndex - 1;
+        if (newIndex < 0)
+            newIndex = continents.Count - 1; // 最初に戻る
+        ShowContinent(newIndex);
+    }
+
+    // → ボタン
+    public void OnRightArrowButton()
+    {
+        int newIndex = currentContinentIndex + 1;
+        if (newIndex >= continents.Count)
+            newIndex = 0; // 最後から最初へ
+        ShowContinent(newIndex);
+    }
+
+    // ステージカードリストを更新（今まで通り横並びでスライド／タップ選択）
+    void RefreshStageList(ContinentData continent)
+    {
+        foreach (GameObject card in stageCardList)
+            Destroy(card);
+        stageCardList.Clear();
+        cardUIByStage.Clear();
+
+        foreach (StageData stage in continent.stages)
+        {
+            if (stageCardPrefab == null || stage == null) break;
+
+            GameObject card = Instantiate(
+                stageCardPrefab, stageListContent);
+
+            StageCardUI cardUI =
+                card.GetComponent<StageCardUI>();
+            if (cardUI != null)
+            {
+                cardUI.Setup(stage, this);
+                cardUIByStage[stage] = cardUI;
+            }
+
+            stageCardList.Add(card);
+        }
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ マップのビューポート／パン用コンテンツを用意する
+    //
+    // continentMapImage自身は「窓（ビューポート）」として使い、
+    // RectMask2Dで中身をクリップする。実際に表示・パンする地図は
+    // 子オブジェクト（mapContentRect）としてmapZoom倍の大きさで生成する。
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void EnsureMapViewport()
+    {
+        if (continentMapImage == null) return;
+
+        mapViewportRect = continentMapImage.rectTransform;
+
+        if (continentMapImage.GetComponent<RectMask2D>() == null)
+            continentMapImage.gameObject.AddComponent<RectMask2D>();
+
+        // ビューポート自体の画像は使わない（窓としてのみ使うため透明にする）
+        continentMapImage.sprite = null;
+        continentMapImage.color = new Color(1f, 1f, 1f, 0f);
+        continentMapImage.raycastTarget = false;
+
+        if (mapContentRect == null)
+        {
+            GameObject contentObj = new GameObject(
+                "MapContent_Auto", typeof(RectTransform));
+            contentObj.transform.SetParent(mapViewportRect, false);
+
+            mapContentRect = contentObj.GetComponent<RectTransform>();
+            mapContentRect.anchorMin = mapContentRect.anchorMax = new Vector2(0.5f, 0.5f);
+            mapContentRect.pivot = new Vector2(0.5f, 0.5f);
+
+            mapContentImage = contentObj.AddComponent<Image>();
+            mapContentImage.raycastTarget = false;
+        }
+
+        Vector2 viewportSize = mapViewportRect.rect.size;
+        mapContentRect.sizeDelta = viewportSize * mapZoom;
+    }
+
+    // マップ上のステージマーカーを更新する
+    void RefreshMapMarkers(ContinentData continent)
+    {
+        foreach (GameObject obj in mapMarkerObjects)
+            if (obj != null) Destroy(obj);
+        mapMarkerObjects.Clear();
+        markerBgByStage.Clear();
+        markerUIByStage.Clear();
+
+        if (mapContentRect == null) return;
+
+        foreach (StageData stage in continent.stages)
+        {
+            if (stage == null) continue;
+
+            Vector2 anchoredPos = GetAnchoredPosition(mapContentRect, stage.mapPosition);
+            CreateStageMarker(stage, anchoredPos);
+        }
+    }
+
+    // 正規化座標（0〜1）を、地図中心基準のanchoredPositionに変換する
+    Vector2 GetAnchoredPosition(RectTransform rect, Vector2 normalized)
+    {
+        Vector2 size = rect.rect.size;
+        return new Vector2(
+            (normalized.x - 0.5f) * size.x,
+            (normalized.y - 0.5f) * size.y);
+    }
+
+    // 地図上のステージマーカー（丸い点）を1つ作る
+    // ロック・クリア演出はStageCardUIをそのまま使い回す
+    void CreateStageMarker(StageData stage, Vector2 anchoredPos)
+    {
+        GameObject obj = new GameObject(
+            $"StageMarker_{stage.stageName}", typeof(RectTransform));
+        obj.transform.SetParent(mapContentRect, false);
+
+        RectTransform rt = obj.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(markerSize, markerSize);
+        rt.anchoredPosition = anchoredPos;
+
+        Image bg = obj.AddComponent<Image>();
+        bg.sprite = CircleSprite();
+        bg.color = Color.white;
+
+        // ロックオーバーレイ
+        GameObject lockObj = new GameObject("LockOverlay", typeof(RectTransform));
+        lockObj.transform.SetParent(obj.transform, false);
+        RectTransform lockRt = lockObj.GetComponent<RectTransform>();
+        lockRt.anchorMin = Vector2.zero;
+        lockRt.anchorMax = Vector2.one;
+        lockRt.offsetMin = Vector2.zero;
+        lockRt.offsetMax = Vector2.zero;
+        Image lockImg = lockObj.AddComponent<Image>();
+        lockImg.sprite = CircleSprite();
+        lockImg.color = new Color(0f, 0f, 0f, 0.85f);
+
+        // クリア済みマーク（★）
+        GameObject clearObj = new GameObject("ClearedMark", typeof(RectTransform));
+        clearObj.transform.SetParent(obj.transform, false);
+        RectTransform clearRt = clearObj.GetComponent<RectTransform>();
+        clearRt.anchorMin = clearRt.anchorMax = new Vector2(1f, 1f);
+        clearRt.pivot = new Vector2(1f, 1f);
+        clearRt.anchoredPosition = new Vector2(2f, 2f);
+        clearRt.sizeDelta = new Vector2(20f, 20f);
+        TextMeshProUGUI clearText = clearObj.AddComponent<TextMeshProUGUI>();
+        clearText.text = "★"; // ★
+        clearText.color = new Color(1f, 0.85f, 0.1f);
+        clearText.fontSize = 18f;
+        clearText.alignment = TextAlignmentOptions.Center;
+
+        // タップ判定（地図上のマーカーを直接タップしても選択できるように）
+        Button btn = obj.AddComponent<Button>();
+        btn.targetGraphic = bg;
+
+        // ★ ロック・クリア演出はステージカードと同じStageCardUIを使い回す
+        //   （サムネイル・名前ラベルはマーカーには不要なのでnullのままでよい）
+        StageCardUI markerUI = obj.AddComponent<StageCardUI>();
+        markerUI.clearedMark = clearObj;
+        markerUI.lockOverlay = lockObj;
+        markerUI.cardButton = btn;
+
+        // ★ マーカーは丸いので、選択枠も丸いスプライトにする
+        markerUI.selectionFrameSprite = CircleSprite();
+        markerUI.selectionFramePadding = markerSize * 0.18f;
+        markerUI.selectedFrameColor = selectedMarkerColor;
+        markerUI.selectedScale = 1.15f;
+
+        markerUI.Setup(stage, this);
+
+        markerBgByStage[stage] = bg;
+        markerUIByStage[stage] = markerUI;
+        mapMarkerObjects.Add(obj);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 選択中のステージを、地図のマーカーとステージカードの
+    //   両方でわかりやすく表示する
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void ApplySelectionVisual(StageData stage)
+    {
+        // 地図のマーカー：色を変えて、選択枠を出して、少し大きく
+        foreach (var pair in markerBgByStage)
+            pair.Value.color = (pair.Key == stage) ? selectedMarkerColor : Color.white;
+
+        foreach (var pair in markerUIByStage)
+            if (pair.Value != null)
+                pair.Value.SetSelected(pair.Key == stage);
+
+        // ステージカード：選択枠を出して、少し大きく
+        foreach (var pair in cardUIByStage)
+            if (pair.Value != null)
+                pair.Value.SetSelected(pair.Key == stage);
+    }
+
+    // 初期表示するステージを決める
+    // ①前回挑戦したステージ ②なければ一番進んでいる（クリア済みの先頭）
+    // ③どちらもなければ最初のステージ
+    StageData DetermineInitialStage(ContinentData continent)
+    {
+        StageData refStage = GameManager.Instance != null
+            ? GameManager.Instance.currentStageData : null;
+
+        if (refStage != null && continent.stages.Contains(refStage))
+            return refStage;
+
+        StageData lastCleared = null;
+        foreach (StageData stage in continent.stages)
+            if (StageProgress.IsCleared(stage))
+                lastCleared = stage;
+
+        if (lastCleared != null) return lastCleared;
+
+        return continent.stages.Count > 0 ? continent.stages[0] : null;
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 指定したステージの位置がビューポート中央に来るよう、
+    //   地図コンテンツをパンする（にゃんこ大戦争風：地図そのものが動く）
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void PanMapTo(StageData stage, bool animate)
+    {
+        if (mapContentRect == null || mapViewportRect == null || stage == null) return;
+
+        Vector2 pointLocal = GetAnchoredPosition(mapContentRect, stage.mapPosition);
+
+        Vector2 viewportSize = mapViewportRect.rect.size;
+        Vector2 contentSize = mapContentRect.rect.size;
+        Vector2 maxOffset = Vector2.Max((contentSize - viewportSize) * 0.5f, Vector2.zero);
+
+        Vector2 targetPos = new Vector2(
+            Mathf.Clamp(-pointLocal.x, -maxOffset.x, maxOffset.x),
+            Mathf.Clamp(-pointLocal.y, -maxOffset.y, maxOffset.y));
+
+        if (animate)
+        {
+            if (panCoroutine != null) StopCoroutine(panCoroutine);
+            panCoroutine = StartCoroutine(PanMapCoroutine(targetPos));
+        }
+        else
+        {
+            mapContentRect.anchoredPosition = targetPos;
+        }
+    }
+
+    IEnumerator PanMapCoroutine(Vector2 targetPos)
+    {
+        Vector2 startPos = mapContentRect.anchoredPosition;
+        float t = 0f;
+
+        while (t < panDuration)
+        {
+            t += Time.deltaTime;
+            float ratio = Mathf.Clamp01(t / panDuration);
+            float eased = 1f - (1f - ratio) * (1f - ratio); // ease-out
+
+            mapContentRect.anchoredPosition = Vector2.Lerp(startPos, targetPos, eased);
+            yield return null;
+        }
+
+        mapContentRect.anchoredPosition = targetPos;
+    }
+
+    static Sprite CircleSprite() => GeneratedSprites.Circle;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ ステージカード／マップマーカーがタップされた
+    //
+    // 1回目のタップ：そのステージを選択して、地図をそこまで移動させる
+    // 2回目のタップ（既に選択中のステージ）：ステージ詳細を開く
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    public void OnStageCardTapped(StageData stage)
+    {
+        if (stage == null) return;
+
+        if (selectedStage == stage)
+        {
+            // 2回目：詳細を開く
+            ShowStageDetail(stage);
+            return;
+        }
+
+        // 1回目：選択を切り替えて、地図をそのステージまで移動させる
+        selectedStage = stage;
+        PanMapTo(stage, animate: true);
+        ApplySelectionVisual(stage);
+    }
+
+    // ステージ詳細を表示
+    void ShowStageDetail(StageData stage)
+    {
+        if (stageDetailPanel == null) return;
+
+        // ★ 中身づくりは StageDetailView に任せる。
+        //   敵の名前が並ぶだけだったのを、絵・説明・出現する敵・
+        //   手に入るものをまとめて見せる形にした。
+        StageDetailView view =
+            StageDetailView.Attach(stageDetailPanel, this);
+        if (view != null) view.Show(stage);
+
+        stageDetailPanel.SetActive(true);
+    }
+
+    // 出現敵リストを更新
+    void RefreshEnemyList(StageData stage)
+    {
+        foreach (GameObject obj in enemyInfoList)
+            Destroy(obj);
+        enemyInfoList.Clear();
+
+        foreach (EnemyAppearInfo enemy in stage.enemies)
+        {
+            if (enemyInfoPrefab == null) break;
+
+            GameObject ui = Instantiate(
+                enemyInfoPrefab, enemyListContent);
+
+            EnemyInfoUI infoUI =
+                ui.GetComponent<EnemyInfoUI>();
+            if (infoUI != null)
+                infoUI.Setup(enemy);
+
+            enemyInfoList.Add(ui);
+        }
+    }
+
+    // 詳細パネルを閉じる
+    public void OnCloseDetailButton()
+    {
+        if (stageDetailPanel != null)
+            stageDetailPanel.SetActive(false);
+    }
+
+    // 挑戦ボタン
+    public void OnChallengeButton()
+    {
+        if (selectedStage == null) return;
+
+        // ★ 選択したステージをGameManagerに保存
+        if (GameManager.Instance != null)
+            GameManager.Instance.currentStageData = selectedStage;
+
+        Debug.Log($"ステージ挑戦：{selectedStage.stageName}");
+        SceneManager.LoadScene(selectedStage.sceneName);
+    }
+}

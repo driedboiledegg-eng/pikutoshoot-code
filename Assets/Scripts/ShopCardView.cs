@@ -1,0 +1,303 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ ショップの商品カード1枚の見た目を作る共通部品
+//
+// 以前は白い小さなカードに名前と「G 100」が乗っているだけで、
+// 買えるのか／足りないのか／売り切れなのかが分からなかった。
+// ここでは次の4つの状態を色と文字ではっきり分ける。
+//   ・買える      … 白いカード＋金色の値段
+//   ・お金が足りない … 灰色のカード＋赤い値段
+//   ・売り切れ     … 暗い覆い＋「売り切れ」
+//   ・未解放スロット … 枠だけ表示して解放方法を書く
+//
+// 一覧カード（ItemCardView）と同じ作りなので見た目がそろう。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class ShopCardView : MonoBehaviour
+{
+    public struct Info
+    {
+        public bool locked;         // まだ解放されていないスロット
+        public string lockedHint;   // 「死神ショップで解放」など
+
+        public Sprite icon;
+        public string name;
+        public string typeLabel;    // 「武器」「アクセサリ」「スキル」
+        public int rarity;          // 0=C 1=R 2=SR 3=SSR 4=UR
+        public Color rarityColor;   // 省略可（入れた時だけ色を上書きする）
+
+        public string priceLabel;   // 「G 100」
+        public bool affordable;
+        public bool soldOut;
+        public bool reserved;
+        public bool canReserve;     // 予約枠が空いているか
+
+        public System.Action onPurchase;
+        public System.Action onReserve;
+    }
+
+    static readonly Color CardColor     = new Color(0.97f, 0.96f, 0.93f);
+    static readonly Color PoorCardColor = new Color(0.72f, 0.70f, 0.72f);
+    static readonly Color LockedCard    = new Color(0.16f, 0.14f, 0.22f);
+
+    Image background;
+    Image rarityStrip;
+    Image rarityFrame;
+    Image iconGlow;
+    Image iconImage;
+    Image priceBar;
+    Image soldOutCover;
+    Image reservedFrame;
+    Button cardButton;
+    Button reserveButton;
+    TextMeshProUGUI nameText;
+    TextMeshProUGUI priceText;
+    TextMeshProUGUI soldOutText;
+    TextMeshProUGUI reserveLabel;
+    TextMeshProUGUI lockedText;
+    TextMeshProUGUI lockedHintText;
+    TextMeshProUGUI rarityText;
+
+    public static ShopCardView Attach(GameObject card)
+    {
+        ShopCardView view = card.GetComponent<ShopCardView>();
+        if (view != null) return view;
+
+        view = card.AddComponent<ShopCardView>();
+        view.Build();
+        return view;
+    }
+
+    void Build()
+    {
+        RectTransform root = (RectTransform)transform;
+
+        // プレハブに元から入っていた中身は使わないので隠す
+        for (int i = root.childCount - 1; i >= 0; i--)
+            root.GetChild(i).gameObject.SetActive(false);
+
+        // カード本体（タップで購入）
+        background = GetComponent<Image>();
+        if (background == null) background = gameObject.AddComponent<Image>();
+        background.sprite = GeneratedSprites.RoundedRect;
+        background.type = Image.Type.Sliced;
+        background.color = CardColor;
+        background.raycastTarget = true;
+
+        cardButton = GetComponent<Button>();
+        if (cardButton == null) cardButton = gameObject.AddComponent<Button>();
+        cardButton.targetGraphic = background;
+        cardButton.transition = Selectable.Transition.ColorTint;
+
+        // 標準の設定だと押せない時に半透明になってしまい、
+        // 背景の色（買えない＝灰色）が読み取れなくなるので打ち消す
+        cardButton.colors = SolidColors(new Color(0.88f, 0.88f, 0.88f), Color.white);
+
+        // レア度の帯（上端）。色だけだと気づかないので文字も入れる
+        rarityStrip = UITheme.NewPanel(root, Color.gray, "RarityStrip");
+        UITheme.PlaceTopStretch(rarityStrip.rectTransform, 0f, 0f, 34f);
+
+        rarityText = UITheme.NewText(rarityStrip.rectTransform, "", 22f,
+            Color.white, TextAlignmentOptions.Center, "RarityText");
+        rarityText.textWrappingMode = TextWrappingModes.NoWrap;
+        UITheme.Stretch(rarityText.rectTransform);
+
+        // アイコンの後ろに差すレア度の光
+        iconGlow = UITheme.NewPanel(root, new Color(1f, 1f, 1f, 0f), "IconGlow");
+        iconGlow.sprite = GeneratedSprites.RadialGlow;
+        iconGlow.type = Image.Type.Simple;
+        RectTransform glowRect = iconGlow.rectTransform;
+        glowRect.anchorMin = new Vector2(0.02f, 0.34f);
+        glowRect.anchorMax = new Vector2(0.98f, 0.98f);
+        glowRect.offsetMin = glowRect.offsetMax = Vector2.zero;
+
+        // アイコン
+        iconImage = UITheme.NewPanel(root, Color.white, "Icon");
+        iconImage.sprite = null;
+        iconImage.type = Image.Type.Simple;
+        iconImage.preserveAspect = true;
+        RectTransform iconRect = iconImage.rectTransform;
+        iconRect.anchorMin = new Vector2(0.14f, 0.44f);
+        iconRect.anchorMax = new Vector2(0.86f, 0.88f);
+        iconRect.offsetMin = iconRect.offsetMax = Vector2.zero;
+
+        // 商品名
+        nameText = UITheme.NewText(root, "", 23f, UITheme.DarkText,
+            TextAlignmentOptions.Center, "Name");
+        nameText.textWrappingMode = TextWrappingModes.NoWrap;
+        nameText.overflowMode = TextOverflowModes.Ellipsis;
+        RectTransform nameRect = nameText.rectTransform;
+        nameRect.anchorMin = new Vector2(0f, 0.26f);
+        nameRect.anchorMax = new Vector2(1f, 0.44f);
+        nameRect.offsetMin = new Vector2(6f, 0f);
+        nameRect.offsetMax = new Vector2(-6f, 0f);
+
+        // 値段の帯（下）
+        priceBar = UITheme.NewPanel(root, new Color(0.18f, 0.15f, 0.1f), "PriceBar");
+        RectTransform priceRect = priceBar.rectTransform;
+        priceRect.anchorMin = new Vector2(0.06f, 0.05f);
+        priceRect.anchorMax = new Vector2(0.94f, 0.23f);
+        priceRect.offsetMin = priceRect.offsetMax = Vector2.zero;
+
+        priceText = UITheme.NewText(priceBar.rectTransform, "", 26f, UITheme.Gold,
+            TextAlignmentOptions.Center, "Price");
+        priceText.textWrappingMode = TextWrappingModes.NoWrap;
+        UITheme.Stretch(priceText.rectTransform, 4f, 0f, 4f, 0f);
+
+        // 予約ボタン（右上の小さなボタン）
+        Image reserveBg = UITheme.NewPanel(root, UITheme.PanelRaised, "ReserveButton", true);
+        RectTransform rbRect = reserveBg.rectTransform;
+        rbRect.anchorMin = rbRect.anchorMax = new Vector2(1f, 1f);
+        rbRect.pivot = new Vector2(1f, 1f);
+        rbRect.anchoredPosition = new Vector2(-6f, -42f);
+        rbRect.sizeDelta = new Vector2(72f, 38f);
+
+        reserveLabel = UITheme.NewText(rbRect, "予約", 19f, UITheme.Text,
+            TextAlignmentOptions.Center, "Label");
+        UITheme.Stretch(reserveLabel.rectTransform, 2f, 0f, 2f, 0f);
+
+        reserveButton = reserveBg.gameObject.AddComponent<Button>();
+        reserveButton.targetGraphic = reserveBg;
+        reserveButton.colors = SolidColors(
+            new Color(0.85f, 0.85f, 0.85f), new Color(0.45f, 0.45f, 0.45f));
+
+        // 予約中のしるし（カードの外枠）
+        reservedFrame = UITheme.NewPanel(root, UITheme.Gold, "ReservedFrame");
+        reservedFrame.sprite = GeneratedSprites.RoundedRectOutline;
+        UITheme.Stretch(reservedFrame.rectTransform, -5f, -5f, -5f, -5f);
+
+        // 売り切れの覆い
+        soldOutCover = UITheme.NewPanel(root, new Color(0.05f, 0.04f, 0.08f, 0.78f), "SoldOut");
+        UITheme.Stretch(soldOutCover.rectTransform);
+        soldOutText = UITheme.NewText(soldOutCover.rectTransform, "売り切れ", 30f,
+            new Color(0.95f, 0.5f, 0.5f), TextAlignmentOptions.Center, "Label");
+        UITheme.Stretch(soldOutText.rectTransform);
+
+        // レア度の枠（カードの縁）
+        rarityFrame = UITheme.NewPanel(root, Color.gray, "RarityFrame");
+        rarityFrame.sprite = GeneratedSprites.RoundedRectOutline;
+        UITheme.Stretch(rarityFrame.rectTransform);
+
+        // 未解放スロットの表示
+        lockedText = UITheme.NewText(root, "未解放", 26f, UITheme.SubText,
+            TextAlignmentOptions.Center, "Locked");
+        RectTransform lockRect = lockedText.rectTransform;
+        lockRect.anchorMin = new Vector2(0f, 0.48f);
+        lockRect.anchorMax = new Vector2(1f, 0.68f);
+        lockRect.offsetMin = lockRect.offsetMax = Vector2.zero;
+
+        lockedHintText = UITheme.NewText(root, "", 19f, UITheme.Line,
+            TextAlignmentOptions.Center, "LockedHint");
+        lockedHintText.textWrappingMode = TextWrappingModes.Normal;
+        RectTransform hintRect = lockedHintText.rectTransform;
+        hintRect.anchorMin = new Vector2(0.05f, 0.24f);
+        hintRect.anchorMax = new Vector2(0.95f, 0.46f);
+        hintRect.offsetMin = hintRect.offsetMax = Vector2.zero;
+    }
+
+    // 透けない色合い（押せない時も背景の色がそのまま読めるようにする）
+    static ColorBlock SolidColors(Color pressed, Color disabled)
+    {
+        ColorBlock block = ColorBlock.defaultColorBlock;
+        block.normalColor      = Color.white;
+        block.highlightedColor = Color.white;
+        block.pressedColor     = pressed;
+        block.selectedColor    = Color.white;
+        block.disabledColor    = disabled;
+        block.fadeDuration     = 0.06f;
+        return block;
+    }
+
+    public void Set(Info info)
+    {
+        // ─── 未解放のスロット ───
+        if (info.locked)
+        {
+            background.color = LockedCard;
+            cardButton.interactable = false;
+            rarityStrip.gameObject.SetActive(false);
+            iconImage.gameObject.SetActive(false);
+            nameText.gameObject.SetActive(false);
+            priceBar.gameObject.SetActive(false);
+            reserveButton.gameObject.SetActive(false);
+            reservedFrame.gameObject.SetActive(false);
+            soldOutCover.gameObject.SetActive(false);
+            lockedText.gameObject.SetActive(true);
+            lockedHintText.gameObject.SetActive(true);
+            lockedHintText.text = info.lockedHint ?? "";
+            rarityFrame.gameObject.SetActive(false);
+            iconGlow.gameObject.SetActive(false);
+            CardRarityEffect.Apply(gameObject, 0, Color.white);
+            return;
+        }
+
+        lockedText.gameObject.SetActive(false);
+        lockedHintText.gameObject.SetActive(false);
+        rarityStrip.gameObject.SetActive(true);
+        nameText.gameObject.SetActive(true);
+        priceBar.gameObject.SetActive(true);
+
+        // ─── 中身 ───
+        iconImage.gameObject.SetActive(info.icon != null);
+        iconImage.sprite = info.icon;
+
+        nameText.text = info.name ?? "";
+
+        // ─── レア度 ───
+        int rarity = Mathf.Clamp(info.rarity, 0, 4);
+        Color rarityCol = info.rarityColor.a > 0f
+            ? info.rarityColor : ItemCardView.RarityColor(rarity);
+
+        rarityStrip.color = rarityCol;
+        rarityText.text = ItemCardView.RarityLabel(rarity);
+        rarityText.color = (rarityCol.r * 0.299f + rarityCol.g * 0.587f
+            + rarityCol.b * 0.114f) > 0.62f
+            ? new Color(0.14f, 0.1f, 0.03f) : Color.white;
+
+        rarityFrame.color = rarityCol;
+        rarityFrame.gameObject.SetActive(rarity > 0);
+
+        float glow = rarity >= 4 ? 0.52f : rarity == 3 ? 0.4f
+                   : rarity == 2 ? 0.28f : 0f;
+        iconGlow.color = new Color(rarityCol.r, rarityCol.g, rarityCol.b, glow);
+        iconGlow.gameObject.SetActive(glow > 0f);
+
+        CardRarityEffect.Apply(gameObject, info.soldOut ? 0 : rarity, rarityCol);
+
+        priceText.text = info.priceLabel ?? "";
+        priceText.color = info.affordable ? UITheme.Gold : new Color(1f, 0.45f, 0.45f);
+
+        // ─── 状態ごとの見た目 ───
+        background.color = info.affordable || info.soldOut
+            ? ItemCardView.RarityTint(rarity) : PoorCardColor;
+
+        soldOutCover.gameObject.SetActive(info.soldOut);
+        reservedFrame.gameObject.SetActive(info.reserved && !info.soldOut);
+
+        cardButton.interactable = !info.soldOut && info.affordable;
+        cardButton.onClick.RemoveAllListeners();
+        if (info.onPurchase != null)
+            cardButton.onClick.AddListener(() => info.onPurchase());
+
+        // 予約ボタン
+        bool showReserve = !info.soldOut;
+        reserveButton.gameObject.SetActive(showReserve);
+        if (showReserve)
+        {
+            reserveLabel.text = info.reserved ? "予約中" : "予約";
+            reserveLabel.color = info.reserved ? UITheme.DarkText : UITheme.Text;
+            Image bg = reserveButton.targetGraphic as Image;
+            if (bg != null)
+                bg.color = info.reserved ? UITheme.Gold : UITheme.PanelRaised;
+
+            // 予約枠が埋まっている時は、新しく予約できないので押せなくする
+            reserveButton.interactable = info.reserved || info.canReserve;
+
+            reserveButton.onClick.RemoveAllListeners();
+            if (info.onReserve != null)
+                reserveButton.onClick.AddListener(() => info.onReserve());
+        }
+    }
+}

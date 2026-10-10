@@ -1,0 +1,106 @@
+using UnityEngine;
+
+public enum SkillType
+{
+    Heal,
+    Barrier,
+    Laser,
+    Explosion,
+    AutoHeal,
+    Fireball,
+    AttackSpeed,
+    GigantSword,
+    InterceptDrone,
+    SpiralLance,
+    PetSummon,
+    IaidoSlash
+}
+
+[CreateAssetMenu(
+    fileName = "NewSkill",
+    menuName = "Game/SkillData")]
+public class SkillData : ScriptableObject
+{
+    [Header("=== 基本情報 ===")]
+    [Tooltip("スキルの名前")]
+    public string skillName = "新しいスキル";
+
+    [Tooltip("スキルの説明文")]
+    [TextArea(2, 4)]
+    public string description = "スキルの説明";
+
+    [Tooltip("スキルの種類")]
+    public SkillType skillType;
+
+    [Tooltip("スキルのレアリティ（Common/Uncommon/Rare/Epic/Legendary）")]
+    public int rarity = 0; // 0=Common 1=Uncommon 2=Rare 3=Epic 4=Legendary
+
+    [Tooltip("ショップでの販売価格（スキルのかけら）")]
+    public int shopPrice = 5;
+
+    [Tooltip("スキルのアイコン（UI用）")]
+    public Sprite iconSprite;
+
+    [Header("=== 装備コスト ===")]
+    [Tooltip("スキルの装備コスト（合計40以下でないと装備できない）")]
+    public int skillCost = 10;
+
+    [Header("=== Lv1の基本値（Inspector確認用）===")]
+    [Tooltip("Lv1時のクールタイム。levelData[0]のcooldownと合わせてください")]
+    public float cooldown = 10f;
+
+    [Tooltip("Lv1時のMP消費。levelData[0]のmpCostと合わせてください")]
+    public int mpCost = 20;
+
+    [Tooltip("Lv1時の効果量（回復量・ダメージなど）")]
+    public float effectValue = 30f;
+
+    [Header("=== レベルデータ（Lv1〜5）===")]
+    [Tooltip("レベル1〜5のデータ（必ず5つ設定してください）")]
+    public SkillLevelData[] levelData = new SkillLevelData[5];
+
+    // 指定レベルのデータを取得する（1〜5を渡す）
+    public SkillLevelData GetLevelData(int level)
+    {
+        // levelは1〜5なので配列インデックスは0〜4
+        int index = Mathf.Clamp(level - 1, 0, 4);
+        return levelData[index];
+    }
+
+    // 指定レベルまでに解放された全特殊効果を返す
+    // Lv3なら Lv1+Lv2+Lv3 の効果をまとめて返す
+    public System.Collections.Generic.List<SkillUniqueEffect>
+        GetAllEffects(int level)
+    {
+        var result =
+            new System.Collections.Generic.List<SkillUniqueEffect>();
+
+        for (int i = 1; i <= level; i++)
+        {
+            SkillLevelData lvData = GetLevelData(i);
+            if (lvData == null) continue;
+            if (lvData.unlockedEffects == null) continue;
+
+            foreach (SkillUniqueEffect effect
+                in lvData.unlockedEffects)
+            {
+                result.Add(effect);
+            }
+        }
+        return result;
+    }
+
+    // レアリティの色を返す（WeaponDataと同じ）
+    public Color GetRarityColor()
+{
+    switch (rarity)
+    {
+        case 0: return Color.white;           // Common
+        case 1: return Color.green;           // Uncommon
+        case 2: return Color.blue;            // Rare
+        case 3: return new Color(0.5f, 0f, 1f); // Epic
+        case 4: return Color.yellow;          // Legendary
+        default: return Color.white;
+    }
+}
+}

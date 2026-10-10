@@ -1,0 +1,57 @@
+using UnityEngine;
+
+// スキルのインベントリアイテム
+[System.Serializable]
+public class SkillInventoryItem
+{
+    public SkillData skillData;
+    public bool isEquipped = false;
+    public bool isFavorite = false;
+    public bool isLocked = false;
+    public string uniqueId = "";
+
+    // ★ レベルを追加（Lv1〜5）
+    public int level = 1;
+
+   public SkillInventoryItem(SkillData data)
+    {
+        skillData = data;
+        uniqueId = System.Guid.NewGuid().ToString();
+        level = 1;
+    }
+
+    // InventoryManagerから呼ばれる名前取得メソッド
+    public string GetDisplayName()
+    {
+        if (skillData == null) return "不明なスキル";
+        return skillData.skillName;
+    }
+}
+
+// アクセサリのインベントリアイテム
+[System.Serializable]
+public class AccessoryInventoryItem
+{
+    public AccessoryData accessoryData;
+    public bool isEquipped = false;
+    public bool isFavorite = false;
+    public bool isLocked = false;
+    public string uniqueId = "";
+
+    // ★ レベルを追加（Lv1〜5）
+    public int level = 1;
+
+    public AccessoryInventoryItem(AccessoryData data)
+    {
+        accessoryData = data;
+        uniqueId = System.Guid.NewGuid().ToString();
+        level = 1;
+    }
+
+    // InventoryManagerから呼ばれる名前取得メソッド
+    public string GetDisplayName()
+    {
+        if (accessoryData == null) return "不明なアクセサリ";
+        return accessoryData.accessoryName;
+    }
+}

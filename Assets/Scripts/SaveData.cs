@@ -1,0 +1,132 @@
+using System.Collections.Generic;
+
+// セーブデータ全体
+[System.Serializable]
+public class SaveData
+{
+    // 通貨
+    public int gold        = 0;
+    public int skillPoints = 0;
+    public int deathCoins  = 0;
+
+    // ★ クリア済みステージ名のリスト
+    // （ステージ名で管理する）
+    public List<string> clearedStageNames =
+        new List<string>();
+
+    // ★ 解放済みステージ名のリスト
+    public List<string> unlockedStageNames =
+        new List<string>();
+
+    // インベントリ
+    public List<WeaponSaveData> weapons =
+        new List<WeaponSaveData>();
+
+         // ★ 追加
+    public List<SkillSaveData> skills =
+        new List<SkillSaveData>();
+    public List<AccessorySaveData> accessories =
+        new List<AccessorySaveData>();
+
+    // ★ ショップのセーブデータ
+    public ShopSaveData shop = new ShopSaveData();
+
+    // ★ 死神ショップのセーブデータ
+    public DeathShopSaveData deathShop = new DeathShopSaveData();
+
+    // ★ 図鑑：遭遇した敵（Prefab名）
+    public List<string> encounteredEnemies = new List<string>();
+
+    // ★ 図鑑：敵ごとの撃破数（名前と回数を別リストで持つ）
+    public List<string> enemyKillNames  = new List<string>();
+    public List<int>    enemyKillCounts = new List<int>();
+
+    // ★ 図鑑：敵ごとに読んだストーリーの数（新着表示用）
+    public List<string> storyReadNames  = new List<string>();
+    public List<int>    storyReadCounts = new List<int>();
+
+    // ★ 見終えたチュートリアルのID
+    public List<string> completedTutorials = new List<string>();
+}
+
+// 武器1つ分のセーブデータ
+[System.Serializable]
+public class WeaponSaveData
+{
+    public string weaponName; // WeaponDataの名前（検索用）
+    public int    level;
+    public bool   isEquipped;
+    public bool   isFavorite;
+    public string uniqueId;
+}
+
+
+// ★ 追加
+[System.Serializable]
+public class SkillSaveData
+{
+    public string skillName;
+    public bool isEquipped;
+    public bool isFavorite;
+    public bool isLocked;
+    public string uniqueId;
+    public int level = 1; // ★ レベルを追加
+}
+
+// ★ 追加
+[System.Serializable]
+public class AccessorySaveData
+{
+    public string accessoryName;
+    public bool isEquipped;
+    public bool isFavorite;
+    public bool isLocked;
+    public string uniqueId;
+    public int level = 1; // ★ レベルを追加
+}
+
+// ★ ショップ全体のセーブデータ
+[System.Serializable]
+public class ShopSaveData
+{
+    // 解放されているスロット数
+    public int unlockedWeaponSlots    = 2;
+    public int unlockedAccessorySlots = 0;
+    public int unlockedSkillSlots     = 0;
+    public int unlockedReserveSlots   = 1;
+
+    // 現在の在庫
+    public List<ShopEntrySaveData> weaponStock =
+        new List<ShopEntrySaveData>();
+    public List<ShopEntrySaveData> accessoryStock =
+        new List<ShopEntrySaveData>();
+    public List<ShopEntrySaveData> skillStock =
+        new List<ShopEntrySaveData>();
+}
+
+// ★ ショップの商品1個分のセーブデータ
+[System.Serializable]
+public class ShopEntrySaveData
+{
+    public string itemName;   // アイテム名（検索用）
+    public int    price;      // 価格
+    public bool   isSoldOut;  // 売り切れたか
+    public bool   isReserved; // 予約されているか
+}
+
+// ★ 死神ショップのセーブデータ
+[System.Serializable]
+public class DeathShopSaveData
+{
+    // 各項目の購入回数（名前と回数を別リストで持つ）
+    // ※ JsonUtilityはDictionaryを保存できないので
+    //    2つのリストに分けて保存する
+    public List<string> itemNames  = new List<string>();
+    public List<int>    itemCounts = new List<int>();
+
+    // 死神ショップで強化された数値
+    public int   maxSkillCost      = 40;
+    public float goldMultiplier    = 1f;
+    public int   maxAccessorySlots = 3;
+    public int   maxWeaponEquipSlots = 2;
+}

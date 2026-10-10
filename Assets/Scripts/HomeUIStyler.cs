@@ -1,0 +1,248 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ ホーム画面の見た目を整える
+//
+// 【前の問題】
+//  ・水色・黄色・黄緑・茶色が混ざった仮の色のままで、
+//    どこが押せる場所なのか分からない
+//  ・上の数字が3つ並んでいるだけで、どれがゴールドで
+//    どれが死神コインなのか分からない
+//  ・下のタブが全部同じ見た目で、今どのタブにいるのか分からない
+//
+// 【直した点】
+//  ・暗い色でそろえて、押せるものだけ明るくする
+//  ・所持数に丸い印と名前を付ける
+//  ・選択中のタブを金色にする
+//
+// シーンを直接編集するとズレやすいので、起動時にコードで整える。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class HomeUIStyler : MonoBehaviour
+{
+    HomeSceneManager manager;
+    bool built;
+
+    Button[] navButtons = new Button[5];
+    HomeTab[] navTabs =
+    {
+        HomeTab.Shop, HomeTab.Achievement, HomeTab.Expedition,
+        HomeTab.Strengthen, HomeTab.Encyclopedia
+    };
+
+    // HomeSceneManager から呼ばれる入口
+    public static HomeUIStyler Apply(HomeSceneManager owner)
+    {
+        if (owner == null) return null;
+
+        HomeUIStyler styler = owner.GetComponent<HomeUIStyler>();
+        if (styler == null) styler = owner.gameObject.AddComponent<HomeUIStyler>();
+
+        styler.manager = owner;
+        styler.Build();
+        return styler;
+    }
+
+    void Build()
+    {
+        if (built) return;
+        built = true;
+
+        Canvas canvas = FindHomeCanvas();
+        if (canvas == null) return;
+
+        StyleBackground(canvas);
+        StyleTopBar(canvas);
+        StyleBottomNav(canvas);
+        StyleMainContent(canvas);
+        SetupExpedition();
+    }
+
+    // ★ ホームのパネルが乗っているCanvasを探す
+    //
+    //   スキル発動の演出などが自前のCanvasを常駐させているため、
+    //   FindObjectOfTypeだとそちらを掴んでしまうことがある。
+    //   その場合、演出用のCanvas（最前面）に暗い背景を貼ってしまい、
+    //   戦闘から戻ったときに画面が真っ暗になっていた。
+    Canvas FindHomeCanvas()
+    {
+        if (manager != null)
+        {
+            GameObject[] panels =
+            {
+                manager.expeditionPanel, manager.strengthenPanel,
+                manager.shopPanel, manager.encyclopediaPanel,
+                manager.achievementPanel,
+            };
+
+            foreach (GameObject panel in panels)
+            {
+                if (panel == null) continue;
+                Canvas found = panel.GetComponentInParent<Canvas>(true);
+                if (found != null) return found;
+            }
+        }
+
+        // 保険：MainContentを持っているCanvasを探す
+        foreach (Canvas c in FindObjectsOfType<Canvas>(true))
+            if (c.transform.Find("MainContent") != null) return c;
+
+        return null;
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 画面全体の背景
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void StyleBackground(Canvas canvas)
+    {
+        Transform existing = canvas.transform.Find("ThemeBackground");
+        if (existing != null) return;
+
+        Image back = UITheme.NewPanel(canvas.transform,
+            UITheme.Background, "ThemeBackground");
+        back.sprite = null;
+        back.type = Image.Type.Simple;
+        UITheme.Stretch(back.rectTransform);
+        back.transform.SetAsFirstSibling();
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 上の所持数バー
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void StyleTopBar(Canvas canvas)
+    {
+        Transform topBar = canvas.transform.Find("TopBar");
+        if (topBar == null) return;
+
+        UITheme.MakePanel(topBar.gameObject, UITheme.Panel);
+
+        WrapCurrency(topBar, "GoldText", "ゴールド", UITheme.Gold, 16f, 306f);
+        WrapCurrency(topBar, "SkillPointTex", "スキルのかけら", UITheme.Shard, 346f, 306f);
+        WrapCurrency(topBar, "DeathCoinText", "死神コイン", UITheme.DeathCoin, 676f, 308f);
+    }
+
+    // 数字だけのテキストを、丸い印と名前の付いたチップに入れ直す
+    void WrapCurrency(Transform topBar, string textName, string label,
+        Color dotColor, float x, float width)
+    {
+        Transform textObj = topBar.Find(textName);
+        if (textObj == null) return;
+
+        TextMeshProUGUI tmp = textObj.GetComponent<TextMeshProUGUI>();
+        if (tmp == null) return;
+
+        // すでにチップの中にいるなら何もしない
+        if (textObj.parent != topBar) return;
+
+        UITheme.Chip chip = UITheme.NewChip(topBar, label, dotColor, textName + "Chip");
+        UITheme.PlaceTopLeft(chip.root.rectTransform, x, 17f, width, 86f);
+
+        // 数字は他のスクリプトが書き換えるので、元のテキストを使い続ける
+        chip.value.gameObject.SetActive(false);
+
+        RectTransform valueRect = chip.value.rectTransform;
+        textObj.SetParent(chip.root.rectTransform, false);
+        UITheme.StyleText(tmp, 30f, UITheme.Text, TextAlignmentOptions.Left);
+
+        // 枠からはみ出す設定（Ellipsis）だと、高さが少し足りないだけで
+        // 数字がまるごと消えてしまうので、はみ出しを許可する
+        tmp.overflowMode = TextOverflowModes.Overflow;
+
+        RectTransform tr = (RectTransform)textObj;
+        tr.anchorMin = valueRect.anchorMin;
+        tr.anchorMax = valueRect.anchorMax;
+        tr.offsetMin = valueRect.offsetMin;
+        tr.offsetMax = valueRect.offsetMax;
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 下のタブ
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void StyleBottomNav(Canvas canvas)
+    {
+        Transform nav = canvas.transform.Find("BottomNav");
+        if (nav == null) return;
+
+        UITheme.MakePanel(nav.gameObject, UITheme.Panel);
+
+        string[] names =
+        {
+            "ShopButton", "AchievementButton", "ExpeditionButton",
+            "StrengthenButton", "EncyclopediaButton"
+        };
+
+        const float margin = 12f;
+        const float spacing = 10f;
+        float width = (1000f - margin * 2f - spacing * 4f) / 5f;
+
+        for (int i = 0; i < names.Length; i++)
+        {
+            Transform t = nav.Find(names[i]);
+            if (t == null) continue;
+
+            Button button = t.GetComponent<Button>();
+            if (button == null) continue;
+
+            navButtons[i] = button;
+            UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 26f);
+            UITheme.PlaceTopLeft((RectTransform)t,
+                margin + i * (width + spacing), 20f, width, 120f);
+        }
+
+        SetTab(HomeTab.Expedition);
+    }
+
+    // 今いるタブだけ金色にする
+    public void SetTab(HomeTab tab)
+    {
+        for (int i = 0; i < navButtons.Length; i++)
+        {
+            if (navButtons[i] == null) continue;
+
+            bool selected = navTabs[i] == tab;
+            UITheme.StyleButton(navButtons[i],
+                selected ? UITheme.Gold : UITheme.PanelRaised,
+                selected ? UITheme.DarkText : UITheme.Text,
+                selected ? 28f : 26f);
+        }
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 中身のパネル（各タブ）の背景をそろえる
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void StyleMainContent(Canvas canvas)
+    {
+        Transform main = canvas.transform.Find("MainContent");
+        if (main == null) return;
+
+        Image mainImage = main.GetComponent<Image>();
+        if (mainImage != null) mainImage.color = new Color(0f, 0f, 0f, 0f);
+
+        string[] panels =
+        {
+            "AchievementPanel", "ExpeditionPanel",
+            "StrengthenPanel", "EncyclopediaPanel", "EquipmentPanel"
+        };
+
+        foreach (string name in panels)
+        {
+            Transform t = main.Find(name);
+            if (t == null) continue;
+            UITheme.MakePanel(t.gameObject, UITheme.Background);
+        }
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 討伐タブ（ホームの主役）の中身
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void SetupExpedition()
+    {
+        if (manager == null || manager.expeditionPanel == null) return;
+
+        HomeExpeditionView view =
+            manager.expeditionPanel.GetComponent<HomeExpeditionView>();
+        if (view == null)
+            manager.expeditionPanel.AddComponent<HomeExpeditionView>();
+    }
+}

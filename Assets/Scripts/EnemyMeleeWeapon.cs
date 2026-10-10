@@ -1,0 +1,402 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+// 敵が装備する近接武器スクリプト（WeaponData方式）
+// EnemyWeapon（遠距離）の近接版
+// weaponType=Defenseの場合はプレイヤーの弾を防ぐ動きになる
+public class EnemyMeleeWeapon : MonoBehaviour
+{
+    [Header("=== 武器データ ===")]
+    [Tooltip("この敵が持つ武器のデータ\n" +
+             "プレイヤー用と同じWeaponDataを使い回せる")]
+    public WeaponData weaponData;
+
+    [Tooltip("武器のレベル（1〜5）")]
+    public int weaponLevel = 1;
+
+    [Header("=== 射程設定 ===")]
+    [Tooltip("この距離以内にプレイヤーが来たら攻撃する")]
+    public float attackRange = 1.2f;
+
+    [Header("=== 表示位置 ===")]
+    [Tooltip("敵本体からの武器のオフセット位置")]
+    public Vector2 weaponOffset = new Vector2(0.5f, 0f);
+
+    // 内部変数（WeaponDataから読み込んだ値）
+    private float attackPower;
+    private float attackReferenceRate;
+    private float attackCooldown;
+    private GameObject slashEffectPrefab;
+
+    [Header("=== ヒットエフェクト設定 ===")]
+    [Tooltip("攻撃が当たった位置に出るエフェクト\n" +
+             "HitSlashEffect Prefabをドラッグしてください")]
+    public GameObject hitSlashEffectPrefab;
+    private float slashRadius;
+    private WeaponType weaponType;
+    private WeaponElement element;
+
+    // ★ 多段攻撃の制限値
+    private int maxBulletIntercept = 0;
+    private float maxDamagePercent = 100f;
+
+    private float attackTimer = 0f;
+    private Transform player;
+    private SpriteRenderer weaponSprite;
+
+    void Start()
+    {
+        GameObject playerObj =
+            GameObject.FindGameObjectWithTag("Player");
+        if (playerObj != null)
+            player = playerObj.transform;
+
+        SetupWeaponVisual();
+        ApplyWeaponStats();
+
+        // ★ 属性に応じた色のパーティクルを敵自身に付ける
+        AttachEnemyElementParticle();
+
+        attackTimer = Random.Range(0f, attackCooldown);
+    }
+
+    void SetupWeaponVisual()
+    {
+
+    }
+
+    void ApplyWeaponStats()
+    {
+        if (weaponData == null)
+        {
+            attackPower = 10f;
+            attackReferenceRate = 0.5f;
+            attackCooldown = 2f;
+            slashRadius = 1f;
+            weaponType = WeaponType.Attack;
+            element = WeaponElement.Physical;
+            return;
+        }
+
+        WeaponLevelData lvData =
+            weaponData.GetLevelData(weaponLevel);
+
+        // ★ 親オブジェクトの EnemyController から basePower を取得
+        EnemyController enemyCtrl =
+            GetComponentInParent<EnemyController>();
+        float basePower = enemyCtrl != null
+            ? enemyCtrl.BasePower : 0f;
+
+        if (lvData != null)
+        {
+            // ★ attackPowerはWeaponDataの基礎ダメージのみ
+            // basePowerはFireAtPlayer()で参照率と計算する
+            attackPower = lvData.attackPower;
+            attackReferenceRate = lvData.attackReferenceRate;
+            maxBulletIntercept = lvData.maxBulletIntercept;
+            maxDamagePercent = lvData.maxDamagePercent;
+        }
+        else
+        {
+            attackPower = 10f;
+            attackReferenceRate = 0.5f;
+        }
+
+        attackCooldown =
+            weaponData.firingDuration +
+            weaponData.postFireDuration +
+            weaponData.chargingDuration;
+
+        slashEffectPrefab = weaponData.slashEffectPrefab;
+        slashRadius = weaponData.slashRadius > 0
+            ? weaponData.slashRadius : 1f;
+        weaponType = weaponData.weaponType;
+        element = weaponData.element;
+
+        if (weaponData.attackRange > 0)
+            attackRange = weaponData.attackRange;
+    }
+
+    void Update()
+    {
+        if (player == null) return;
+
+        attackTimer += Time.deltaTime;
+
+        // ★ 防御タイプは常に弾を探す（クールタイム関係なし）
+        if (weaponType == WeaponType.Defense)
+        {
+            List<WeaponProjectile> bullets =
+                FindIncomingPlayerBullets();
+
+            if (bullets.Count > 0 &&
+                attackTimer >= attackCooldown)
+            {
+                attackTimer = 0f;
+                AttackBullets(bullets);
+                return;
+            }
+            // 弾がなければプレイヤーを通常攻撃
+        }
+
+        // クールタイムチェック
+        if (attackTimer < attackCooldown) return;
+
+        // 弾が無い、または攻撃タイプの場合：プレイヤーを直接攻撃
+        float dist = Vector2.Distance(
+            transform.position, player.position);
+
+        if (dist <= attackRange)
+        {
+            attackTimer = 0f;
+            AttackPlayer();
+        }
+    }
+
+    // 射程内にあり、プレイヤーに向かってきている弾を探す
+    List<WeaponProjectile> FindIncomingPlayerBullets()
+    {
+        List<WeaponProjectile> result =
+            new List<WeaponProjectile>();
+
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
+            transform.position, attackRange);
+
+        foreach (Collider2D hit in hits)
+        {
+            WeaponProjectile proj =
+                hit.GetComponent<WeaponProjectile>();
+
+            // ★ 射程内にあるプレイヤーの弾は無条件で迎撃対象
+            if (proj == null || proj.isEnemyProjectile) continue;
+
+            result.Add(proj);
+        }
+
+        return result;
+    }
+
+    // 複数の弾を斬る（多段制限・ダメージ分配あり）
+    void AttackBullets(List<WeaponProjectile> bullets)
+    {
+        if (slashEffectPrefab != null)
+        {
+            Instantiate(
+                slashEffectPrefab,
+                transform.position,
+                Quaternion.identity);
+        }
+
+        // ★ 迎撃数を制限
+        bullets = DamageDistributionHelper.LimitTargets(
+            bullets, maxBulletIntercept);
+
+        float fullDamage = attackPower * attackReferenceRate;
+
+        // ★ ダメージを分配
+        float perBulletDamage =
+            DamageDistributionHelper.CalculatePerTargetDamage(
+                fullDamage, bullets.Count, maxDamagePercent);
+
+        foreach (WeaponProjectile proj in bullets)
+        {
+            HandleBulletIntercept(proj, perBulletDamage);
+        }
+    }
+
+    // 1個の弾を迎撃する処理（分配後のダメージを使う）
+    void HandleBulletIntercept(
+        WeaponProjectile proj, float myDamage)
+    {
+        CollisionResult result =
+            WeaponAttributeSystem.GetResult(
+                proj.element, element, weaponType);
+
+        if (result != CollisionResult.Cancel) return;
+
+        float myEffectiveHP = myDamage * 5f;
+        float projHP = proj.projectileHP;
+
+        // ★ 弾の位置にヒット用エフェクトを出す
+        if (hitSlashEffectPrefab != null)
+            Instantiate(
+                hitSlashEffectPrefab,
+                proj.transform.position,
+                Quaternion.identity);
+
+        if (myEffectiveHP >= projHP)
+        {
+            HitEffectManager.PlayNormalHit(
+                proj.transform.position);
+            Destroy(proj.gameObject);
+            Debug.Log("🛡️ 敵が近接防御で弾を破壊！");
+        }
+        else
+        {
+            proj.projectileHP -= myEffectiveHP / 5f;
+            Debug.Log("🛡️ 敵の近接防御で弾HP減少：" +
+                proj.projectileHP);
+        }
+    }
+
+    // プレイヤーを直接攻撃
+    void AttackPlayer()
+    {
+        if (slashEffectPrefab != null)
+        {
+            // 武器の位置にエフェクト
+            Instantiate(
+                slashEffectPrefab,
+                transform.position,
+                Quaternion.identity);
+
+            // ★ プレイヤーの位置にヒット用エフェクトを出す
+            if (hitSlashEffectPrefab != null)
+                Instantiate(
+                    hitSlashEffectPrefab,
+                    player.position,
+                    Quaternion.identity);
+        }
+
+        float damage = attackPower * attackReferenceRate;
+
+        PlayerController pc =
+            player.GetComponent<PlayerController>();
+        if (pc != null)
+            pc.TakeDamage(damage);
+
+        HitEffectManager.PlayNormalHit(player.position);
+    }
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 属性に応じた色のパーティクルを敵自身に付ける
+    //
+    // EnemyWeapon.cs の AttachEnemyElementParticle と
+    // まったく同じ仕組みです。
+    //
+    // 属性と色の対応：
+    //   Physical（物理） → 緑色
+    //   Magic（魔法）    → 青紫色
+    //   Blood（血）      → 赤色
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void AttachEnemyElementParticle()
+    {
+        // ─── ① 属性に応じた色を決める ───────────────
+        Color particleColor;
+        switch (element)
+        {
+            case WeaponElement.Magic:
+                // 魔法 → 青紫色
+                particleColor = new Color(0.5f, 0.3f, 1f,  1f);
+                break;
+            case WeaponElement.Blood:
+                // 血 → 赤色
+                particleColor = new Color(1f,   0.2f, 0.2f, 1f);
+                break;
+            default:
+                // Physical（物理）→ 緑色
+                particleColor = new Color(0.2f, 1f,   0.3f, 1f);
+                break;
+        }
+
+        // ─── ② パーティクルは「敵自身」に付ける ──────
+        // このスクリプトは敵の子オブジェクトに付いているので
+        // transform.parent = 敵本体を指す
+        Transform enemyTransform = transform.parent;
+        if (enemyTransform == null)
+            enemyTransform = transform;
+
+        GameObject particleObj =
+            new GameObject("EnemyElementParticle");
+        particleObj.transform.SetParent(enemyTransform);
+        particleObj.transform.localPosition = Vector3.zero;
+
+        // ─── ③ パーティクルの部品を追加する ──────────
+        ParticleSystem ps =
+            particleObj.AddComponent<ParticleSystem>();
+
+        // ─── ④ 粒の基本動作を設定する ─────────────────
+        var main = ps.main;
+        main.loop          = true;
+        main.startLifetime = 0.25f;
+        main.startSpeed    = 1.5f;
+        main.startSize     = 0.05f;
+        main.startColor    = particleColor;
+
+        // ワールド座標で動かす
+        main.simulationSpace =
+            ParticleSystemSimulationSpace.World;
+        main.emitterVelocityMode =
+            ParticleSystemEmitterVelocityMode.Transform;
+
+        // ─── ⑤ 粒の出る量 ────────────────────────────
+        var emission = ps.emission;
+        emission.rateOverTime = 40f;
+
+        // ─── ⑥ 粒が出る形（敵の周り全体から出る） ────
+        var shape = ps.shape;
+        shape.enabled         = true;
+        shape.shapeType       = ParticleSystemShapeType.Sphere;
+        shape.radius          = 0.2f;
+        shape.radiusThickness = 1f;
+
+        // ─── ⑦ 粒が時間とともに小さくなる ────────────
+        var sizeOverLifetime = ps.sizeOverLifetime;
+        sizeOverLifetime.enabled = true;
+        AnimationCurve curve = new AnimationCurve();
+        curve.AddKey(0f, 1f);
+        curve.AddKey(1f, 0f);
+        sizeOverLifetime.size =
+            new ParticleSystem.MinMaxCurve(1f, curve);
+
+        // ─── ⑧ 粒の色が時間とともに透明になる ──────
+        Color fadeColor;
+        switch (element)
+        {
+            case WeaponElement.Magic:
+                fadeColor = new Color(0.6f, 0.5f, 1f, 0f);
+                break;
+            case WeaponElement.Blood:
+                fadeColor = new Color(1f, 0.6f, 0.2f, 0f);
+                break;
+            default:
+                fadeColor = new Color(0.6f, 1f, 0.4f, 0f);
+                break;
+        }
+
+        var colorOverLifetime = ps.colorOverLifetime;
+        colorOverLifetime.enabled = true;
+        Gradient gradient = new Gradient();
+        gradient.SetKeys(
+            new GradientColorKey[]
+            {
+                new GradientColorKey(particleColor, 0f),
+                new GradientColorKey(fadeColor,     1f)
+            },
+            new GradientAlphaKey[]
+            {
+                new GradientAlphaKey(0.9f, 0f),
+                new GradientAlphaKey(0f,   1f)
+            }
+        );
+        colorOverLifetime.color =
+            new ParticleSystem.MinMaxGradient(gradient);
+
+        // ─── ⑨ 表示レイヤーの設定 ───────────────────
+        var pRenderer = ps.GetComponent<ParticleSystemRenderer>();
+        pRenderer.material = new Material(
+            Shader.Find("Hidden/Internal-Colored"));
+        pRenderer.material.color   = particleColor;
+        pRenderer.sortingLayerName = "Effect";
+        pRenderer.sortingOrder     = 100;
+
+        // ─── ⑩ 再生開始 ────────────────────────────
+        ps.Play();
+
+        string colorName =
+            element == WeaponElement.Magic ? "青紫（魔法）" :
+            element == WeaponElement.Blood ? "赤（血）"     :
+                                             "緑（物理）";
+        Debug.Log($"⚔️ 敵近接武器に{colorName}のパーティクルを付けた！");
+    }
+
+}

@@ -1,0 +1,324 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System.Collections.Generic;
+
+public enum EquipmentTab { Weapon, Skill, Accessory }
+
+public class EquipmentPanelUI : MonoBehaviour
+{
+    [Header("=== パネル ===")]
+    public GameObject equipmentPanel;
+
+    [Header("=== タブボタン ===")]
+    public Button weaponTabButton;
+    public Button skillTabButton;
+    public Button accessoryTabButton;
+
+    [Header("=== アイテム一覧 ===")]
+    public Transform itemGridContent;
+    public GameObject equipItemPrefab;
+
+    [Header("=== スキル・アクセサリPrefab ===")]
+    public GameObject skillEquipItemPrefab;
+
+    [Header("=== スロット表示 ===")]
+    public TextMeshProUGUI slotCountText;
+
+    [Header("=== エラーメッセージ ===")]
+    public GameObject errorPanel;
+    public TextMeshProUGUI errorText;
+
+    [Header("=== スキルコスト表示 ===")]
+    public TextMeshProUGUI skillCostText;
+
+    // 並べ替え・絞り込みの帯（コードで一覧の上に作る）
+    private ItemSortBar sortBar;
+
+    private EquipmentTab currentTab = EquipmentTab.Weapon;
+    private List<GameObject> itemUIList = new List<GameObject>();
+    private ScrollRect scrollRect;
+    private float savedScrollPos = 1f;
+
+    public void OpenPanel()
+    {
+        equipmentPanel.SetActive(true);
+
+        if (scrollRect == null)
+            scrollRect = itemGridContent
+                .GetComponentInParent<ScrollRect>();
+
+        savedScrollPos = 1f;
+        SwitchTab(EquipmentTab.Weapon);
+    }
+
+    public void ClosePanel()
+    {
+        equipmentPanel.SetActive(false);
+
+        QuickEquipUI quickEquipUI =
+            FindObjectOfType<QuickEquipUI>();
+        if (quickEquipUI != null)
+            quickEquipUI.RefreshList();
+    }
+
+    public void SwitchTab(EquipmentTab tab)
+    {
+        currentTab = tab;
+        savedScrollPos = 1f;
+        RefreshItemGrid();
+        UpdateTabButtons();
+
+        if (skillCostText != null)
+            skillCostText.gameObject.SetActive(
+                tab == EquipmentTab.Skill);
+
+        UpdateSlotDisplay();
+    }
+
+    public void OnWeaponTabButton()
+        => SwitchTab(EquipmentTab.Weapon);
+    public void OnSkillTabButton()
+        => SwitchTab(EquipmentTab.Skill);
+    public void OnAccessoryTabButton()
+        => SwitchTab(EquipmentTab.Accessory);
+
+    void RefreshItemGrid()
+    {
+        if (scrollRect != null)
+            savedScrollPos =
+                scrollRect.verticalNormalizedPosition;
+
+        foreach (GameObject obj in itemUIList)
+            Destroy(obj);
+        itemUIList.Clear();
+
+        if (InventoryManager.Instance == null) return;
+
+        if (sortBar == null)
+            sortBar = ItemSortBar.Attach(itemGridContent, RefreshItemGrid);
+
+        switch (currentTab)
+        {
+            case EquipmentTab.Weapon:
+                foreach (InventoryItem item in SortWeapons(
+                    InventoryManager.Instance.WeaponInventory))
+                {
+                    if (equipItemPrefab == null) break;
+                    GameObject ui = Instantiate(
+                        equipItemPrefab, itemGridContent);
+                    EquipItemUI itemUI =
+                        ui.GetComponent<EquipItemUI>();
+                    if (itemUI != null)
+                        itemUI.Setup(item, this);
+                    itemUIList.Add(ui);
+                }
+                break;
+
+            case EquipmentTab.Skill:
+                foreach (SkillInventoryItem item in SortSkills(
+                    InventoryManager.Instance.SkillInventory))
+                {
+                    if (skillEquipItemPrefab == null) break;
+                    GameObject ui = Instantiate(
+                        skillEquipItemPrefab, itemGridContent);
+                    SkillEquipItemUI itemUI =
+                        ui.GetComponent<SkillEquipItemUI>();
+                    if (itemUI != null)
+                        itemUI.SetupSkill(item, this);
+                    itemUIList.Add(ui);
+                }
+                break;
+
+            case EquipmentTab.Accessory:
+                foreach (AccessoryInventoryItem item in SortAccessories(
+                    InventoryManager.Instance.AccessoryInventory))
+                {
+                    if (skillEquipItemPrefab == null) break;
+                    GameObject ui = Instantiate(
+                        skillEquipItemPrefab, itemGridContent);
+                    SkillEquipItemUI itemUI =
+                        ui.GetComponent<SkillEquipItemUI>();
+                    if (itemUI != null)
+                        itemUI.SetupAccessory(item, this);
+                    itemUIList.Add(ui);
+                }
+                break;
+        }
+
+        UpdateSlotDisplay();
+
+        if (currentTab == EquipmentTab.Skill)
+            UpdateSkillCostDisplay();
+
+        if (scrollRect != null)
+            StartCoroutine(RestoreScrollPos());
+    }
+
+    // ─── 並べ替え・絞り込み（型ごとに取り出し方を渡す）───
+    List<InventoryItem> SortWeapons(List<InventoryItem> source)
+    {
+        if (sortBar == null) return source;
+        return sortBar.Apply(source,
+            i => i.weaponData != null ? (int)i.weaponData.rarity : 0,
+            i => i.level,
+            i => i.isEquipped);
+    }
+
+    List<SkillInventoryItem> SortSkills(List<SkillInventoryItem> source)
+    {
+        if (sortBar == null) return source;
+        return sortBar.Apply(source,
+            i => i.skillData != null ? i.skillData.rarity : 0,
+            i => i.level,
+            i => i.isEquipped);
+    }
+
+    List<AccessoryInventoryItem> SortAccessories(
+        List<AccessoryInventoryItem> source)
+    {
+        if (sortBar == null) return source;
+        return sortBar.Apply(source,
+            i => i.accessoryData != null ? i.accessoryData.rarity : 0,
+            i => i.level,
+            i => i.isEquipped);
+    }
+
+    void UpdateSlotDisplay()
+    {
+        if (slotCountText == null) return;
+
+        switch (currentTab)
+        {
+            case EquipmentTab.Weapon:
+                int equippedWeapons = InventoryManager.Instance
+                    .GetEquippedWeapons().Count;
+                int maxSlots = GameManager.WeaponEquipSlots;
+                slotCountText.text =
+                    $"武器：{equippedWeapons}/{maxSlots}";
+                break;
+
+            case EquipmentTab.Skill:
+                int equippedSkills = InventoryManager.Instance
+                    .SkillInventory
+                    .FindAll(i => i.isEquipped).Count;
+                slotCountText.text = $"スキル：{equippedSkills}個";
+                break;
+
+            case EquipmentTab.Accessory:
+                int equippedAcc = InventoryManager.Instance
+                    .AccessoryInventory
+                    .FindAll(i => i.isEquipped).Count;
+                int maxAcc = GameManager.Instance != null
+                    ? GameManager.Instance.maxAccessorySlots : 3;
+                slotCountText.text =
+                    $"アクセサリ：{equippedAcc}/{maxAcc}";
+                break;
+        }
+    }
+
+    void UpdateSkillCostDisplay()
+    {
+        if (skillCostText == null) return;
+        if (InventoryManager.Instance == null) return;
+
+        int current =
+            InventoryManager.Instance.GetTotalEquippedSkillCost();
+        int max = GameManager.Instance != null
+            ? GameManager.Instance.maxSkillCost : 40;
+
+        skillCostText.text = $"コスト：{current} / {max}";
+        skillCostText.color = current >= max
+            ? Color.red : Color.white;
+    }
+
+    System.Collections.IEnumerator RestoreScrollPos()
+    {
+        yield return null;
+        if (scrollRect != null)
+            scrollRect.verticalNormalizedPosition = savedScrollPos;
+    }
+
+    void UpdateTabButtons()
+    {
+        if (weaponTabButton != null)
+            weaponTabButton.interactable =
+                currentTab != EquipmentTab.Weapon;
+        if (skillTabButton != null)
+            skillTabButton.interactable =
+                currentTab != EquipmentTab.Skill;
+        if (accessoryTabButton != null)
+            accessoryTabButton.interactable =
+                currentTab != EquipmentTab.Accessory;
+    }
+
+    public void OnEquipItem(string itemId)
+    {
+        if (InventoryManager.Instance == null) return;
+
+        bool success =
+            InventoryManager.Instance.ToggleEquip(itemId);
+
+        if (!success)
+        {
+            int equipped = InventoryManager.Instance
+                .GetEquippedWeapons().Count;
+            int max = GameManager.WeaponEquipSlots;
+            ShowError($"武器スロットが満杯です！（{equipped}/{max}）");
+        }
+        else
+        {
+            InventoryManager.Instance.ApplyEquipmentToSlots();
+        }
+
+        RefreshItemGrid();
+    }
+
+    public void OnEquipSkill(string itemId)
+    {
+        if (InventoryManager.Instance == null) return;
+
+        bool success =
+            InventoryManager.Instance.ToggleSkillEquip(itemId);
+
+        if (!success)
+        {
+            int current =
+                InventoryManager.Instance
+                    .GetTotalEquippedSkillCost();
+            int max = GameManager.Instance != null
+                ? GameManager.Instance.maxSkillCost : 40;
+            ShowError($"コスト超過！（{current}/{max}）");
+        }
+
+        UpdateSkillCostDisplay();
+        RefreshItemGrid();
+    }
+
+    public void OnEquipAccessory(string itemId)
+    {
+        if (InventoryManager.Instance == null) return;
+
+        bool success =
+            InventoryManager.Instance.ToggleAccessoryEquip(itemId);
+
+        if (!success)
+            ShowError("アクセサリはこれ以上装備できません！");
+
+        RefreshItemGrid();
+    }
+
+    void ShowError(string message)
+    {
+        if (errorPanel == null) return;
+        if (errorText != null) errorText.text = message;
+        errorPanel.SetActive(true);
+        Invoke(nameof(HideError), 2f);
+    }
+
+    void HideError()
+    {
+        if (errorPanel != null)
+            errorPanel.SetActive(false);
+    }
+}

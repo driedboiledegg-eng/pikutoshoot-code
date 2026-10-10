@@ -1,0 +1,256 @@
+using UnityEngine;
+using System.Collections;
+using System.Collections.Generic;
+
+public class StageScrollManager : MonoBehaviour
+{
+    [Header("=== ウェーブリスト ===")]
+    public List<WaveData> waves = new List<WaveData>();
+
+    [Header("=== デバッグ表示 ===")]
+    public bool showDebugInfo = true;
+
+    // 現在の状態
+    private int currentWaveIndex = 0;
+    private float currentScrollSpeed = 0f;
+    private bool isFastForwarding = false;
+    private bool stageFinished = false;
+
+    // 敵の管理
+    private int enemiesSpawned = 0;
+    private int enemiesDefeated = 0;
+    private bool allEnemiesSpawned = false;
+
+    // EnemySpawnerへの参照
+    private EnemySpawner enemySpawner;
+
+    // 外から読めるプロパティ
+    public float CurrentScrollSpeed => currentScrollSpeed;
+    public int CurrentWaveIndex => currentWaveIndex;
+    public bool StageFinished => stageFinished;
+
+    void Start()
+    {
+        enemySpawner = FindObjectOfType<EnemySpawner>();
+
+        // ★ ステージのBGMを再生する
+        if (AudioManager.Instance != null &&
+            GameManager.Instance != null &&
+            GameManager.Instance.currentStageData != null)
+        {
+            AudioClip bgm =
+                GameManager.Instance
+                    .currentStageData.battleBGM;
+
+            AudioManager.Instance.PlayBGM(bgm);
+        }
+
+        // ★ GameManagerから選択中ステージのWaveデータを取得
+        if (GameManager.Instance != null &&
+            GameManager.Instance.currentStageData != null)
+        {
+            StageData stage =
+                GameManager.Instance.currentStageData;
+
+            if (stage.waves.Count > 0)
+            {
+                waves = stage.waves;
+                Debug.Log($"ステージ「{stage.stageName}」" +
+                          $"Wave読み込み完了：{waves.Count}Wave");
+            }
+
+            // ★ ステージの背景・装飾を反映する
+            ApplyStageVisuals(stage);
+        }
+
+        if (waves.Count > 0)
+            StartWave(0);
+    }
+
+    // ステージごとの背景・装飾設定を反映する
+    void ApplyStageVisuals(StageData stage)
+    {
+        Debug.Log("ApplyStageVisuals呼ばれた！ ステージ="
+            + stage.stageName
+            + " 背景画像="
+            + (stage.groundBackgroundSprite != null
+                ? stage.groundBackgroundSprite.name
+                : "未設定"));
+
+        // 地面背景の差し替え（MidLayerのBG1/BG2）
+        if (stage.groundBackgroundSprite != null)
+        {
+            SpriteRenderer[] midLayerRenderers =
+                GameObject.FindObjectsOfType<SpriteRenderer>();
+
+            int count = 0;
+            foreach (SpriteRenderer sr in midLayerRenderers)
+            {
+                // MidLayerの子（BG1, BG2）だけ差し替える
+                if (sr.transform.parent != null &&
+                    sr.transform.parent.name == "MidLayer")
+                {
+                    sr.sprite = stage.groundBackgroundSprite;
+                    count++;
+                }
+            }
+
+            Debug.Log("背景画像を差し替えた数：" + count);
+        }
+
+        // 側面装飾レイヤーのセットアップ
+        SideDecorationLayer decoLayer =
+            FindObjectOfType<SideDecorationLayer>();
+
+        if (decoLayer != null)
+        {
+            decoLayer.Setup(
+                stage.sideDecorationSprite,
+                stage.sideDecorationSpeedMultiplier,
+                this);
+        }
+    }
+
+    void Update()
+    {
+        if (stageFinished || isFastForwarding) return;
+        if (waves.Count == 0) return;
+
+        WaveData current = waves[currentWaveIndex];
+        UpdateScrollSpeed(current);
+        CheckWaveClear();
+    }
+
+    void UpdateScrollSpeed(WaveData wave)
+    {
+        switch (wave.scrollMode)
+        {
+            case ScrollMode.Constant:
+                currentScrollSpeed = wave.scrollSpeed;
+                break;
+            case ScrollMode.Stopped:
+                currentScrollSpeed = 0f;
+                break;
+            default:
+                currentScrollSpeed = wave.scrollSpeed;
+                break;
+        }
+    }
+
+    // Wave開始
+    void StartWave(int index)
+    {
+        // ★ 最終WaveになったらBGMを切り替える
+        if (AudioManager.Instance != null &&
+            GameManager.Instance != null &&
+            GameManager.Instance.currentStageData != null)
+        {
+            StageData stage =
+                GameManager.Instance.currentStageData;
+
+            bool isFinalWave =
+            index == waves.Count - 1;
+
+            if (isFinalWave &&
+                stage.finalWaveBGM != null)
+            {
+                // 最終Wave用BGMに切り替え
+                AudioManager.Instance.PlayBGM(
+                    stage.finalWaveBGM);
+                Debug.Log("🎵 最終Wave BGMに切り替え！");
+            }
+        }
+        currentWaveIndex = index;
+        enemiesSpawned   = 0;
+        enemiesDefeated  = 0;
+        allEnemiesSpawned = false;
+
+        WaveData wave = waves[index];
+
+        if (showDebugInfo)
+            Debug.Log($"=== Wave開始：{wave.waveName} " +
+                      $"（敵{wave.GetTotalEnemyCount()}体）===");
+
+        // ★ WaveData丸ごと渡す
+        if (enemySpawner != null)
+            enemySpawner.StartWaveSpawn(wave, OnEnemySpawned);
+    }
+
+    // 敵が1体出現するたびに呼ばれる
+    void OnEnemySpawned()
+    {
+        enemiesSpawned++;
+        WaveData current = waves[currentWaveIndex];
+
+        // ★ GetTotalEnemyCount()で合計数を取得
+        if (enemiesSpawned >= current.GetTotalEnemyCount())
+            allEnemiesSpawned = true;
+    }
+
+    // 敵が倒されたら呼ぶ（EnemyControllerから呼ばれる）
+    public void OnEnemyDefeated()
+    {
+        enemiesDefeated++;
+
+        if (showDebugInfo)
+            Debug.Log($"撃破数：{enemiesDefeated}/" +
+                $"{waves[currentWaveIndex].GetTotalEnemyCount()}");
+    }
+
+    // Waveクリア確認
+    void CheckWaveClear()
+    {
+        if (!allEnemiesSpawned) return;
+
+        // ★ GetTotalEnemyCount()で合計数を取得
+        if (enemiesDefeated >=
+            waves[currentWaveIndex].GetTotalEnemyCount())
+            OnWaveEnd(waves[currentWaveIndex]);
+    }
+
+    void OnWaveEnd(WaveData wave)
+    {
+        if (showDebugInfo)
+            Debug.Log($"=== Wave終了：{wave.waveName} ===");
+
+        int nextIndex = currentWaveIndex + 1;
+
+        if (nextIndex < waves.Count)
+        {
+            StartCoroutine(
+                FastForwardThenNextWave(wave, nextIndex));
+        }
+        else
+        {
+            currentScrollSpeed = 0f;
+            stageFinished = true;
+            Debug.Log("=== ステージクリア！ ===");
+
+            if (ResultManager.Instance != null)
+                ResultManager.Instance.ShowClearResult();
+        }
+    }
+
+    IEnumerator FastForwardThenNextWave(
+        WaveData wave, int nextIndex)
+    {
+        isFastForwarding = true;
+        currentScrollSpeed = wave.fastForwardSpeed;
+
+        float moved = 0f;
+        while (moved < wave.fastForwardDistance)
+        {
+            moved += wave.fastForwardSpeed * Time.deltaTime;
+            yield return null;
+        }
+
+        isFastForwarding = false;
+        StartWave(nextIndex);
+    }
+
+    public void ForceNextWave()
+    {
+        StopAllCoroutines();
+        OnWaveEnd(waves[currentWaveIndex]);
+    }
+}

@@ -1,0 +1,142 @@
+using UnityEngine;
+
+// ホーム画面のタブの種類
+public enum HomeTab
+{
+    Shop,        // ショップ
+    Achievement, // 実績
+    Expedition,  // 討伐（メイン）
+    Strengthen,  // 装備強化
+    Encyclopedia // 敵キャラ図鑑
+}
+
+public class HomeSceneManager : MonoBehaviour
+{
+    public static HomeSceneManager Instance;
+
+    [Header("=== 各タブのパネル ===")]
+    public GameObject shopPanel;
+    public GameObject achievementPanel;
+    public GameObject expeditionPanel;   // 討伐（メイン）
+    public GameObject strengthenPanel;
+    public GameObject encyclopediaPanel;
+
+    [Tooltip("ステージ選択パネル（討伐タブのボタンで開く画面）\n" +
+             "図鑑からステージへ飛ぶ時にここを開く")]
+    public GameObject stageSelectPanel;
+
+    // 現在選択中のタブ
+    private HomeTab currentTab = HomeTab.Expedition;
+
+    void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
+    }
+
+    void Start()
+{
+    //セーブデータ削除
+    //if (SaveManager.Instance != null) SaveManager.Instance.DeleteSave();
+
+    if (SaveManager.Instance != null)
+        SaveManager.Instance.ApplyLoadedCurrency();
+
+    // ★ ホーム画面に戻ったらホームBGMを再生する
+    if (AudioManager.Instance != null)
+        AudioManager.Instance.PlayBGM(
+            AudioManager.Instance.homeBGM);
+
+    // ★ 仮の色のままだった画面の見た目をここで整える
+    styler = HomeUIStyler.Apply(this);
+
+    SwitchTab(HomeTab.Expedition);
+}
+
+    // ホーム画面の見た目を整える係
+    private HomeUIStyler styler;
+
+    // タブを切り替える
+    public void SwitchTab(HomeTab tab)
+    {
+        currentTab = tab;
+
+        // 全パネルを非表示
+        if (shopPanel != null)        shopPanel.SetActive(false);
+        if (achievementPanel != null) achievementPanel.SetActive(false);
+        if (expeditionPanel != null)  expeditionPanel.SetActive(false);
+        if (strengthenPanel != null)  strengthenPanel.SetActive(false);
+        if (encyclopediaPanel != null) encyclopediaPanel.SetActive(false);
+
+        // ★ ステージ選択画面は討伐タブの中の画面なので、
+        //   他のタブへ移る時は閉じておく
+        if (stageSelectPanel != null && tab != HomeTab.Expedition)
+            stageSelectPanel.SetActive(false);
+
+        // 選択されたタブのみ表示
+        switch (tab)
+        {
+            case HomeTab.Shop:
+                if (shopPanel != null) shopPanel.SetActive(true);
+                break;
+            case HomeTab.Achievement:
+                if (achievementPanel != null) achievementPanel.SetActive(true);
+                break;
+            case HomeTab.Expedition:
+                if (expeditionPanel != null)
+                {
+                    expeditionPanel.SetActive(true);
+
+                    // ★ タブを開くたびに、最新のセーブ状態で
+                    //   ステージ選択画面を表示し直す
+                    StageSelectManager stageSelect =
+                        expeditionPanel.GetComponentInChildren<StageSelectManager>();
+                    if (stageSelect != null)
+                        stageSelect.RefreshCurrentView();
+                }
+                break;
+            case HomeTab.Strengthen:
+    if (strengthenPanel != null)
+    {
+        strengthenPanel.SetActive(true);
+        // UpgradePanelUIを探して開く
+        UpgradePanelUI upgradeUI =
+            strengthenPanel.GetComponentInChildren<UpgradePanelUI>();
+        if (upgradeUI != null)
+            upgradeUI.OpenPanel();
+    }
+    break;
+            case HomeTab.Encyclopedia:
+                if (encyclopediaPanel != null) encyclopediaPanel.SetActive(true);
+                break;
+        }
+
+        // 今いるタブが分かるように、下のタブの色を変える
+        if (styler != null) styler.SetTab(tab);
+
+        Debug.Log($"タブ切り替え：{tab}");
+    }
+
+    // ★ 図鑑などから、指定したステージを選択した状態で
+    //   ステージ選択画面を開く
+    public void OpenStageSelectAt(StageData stage)
+    {
+        SwitchTab(HomeTab.Expedition);
+
+        if (stageSelectPanel != null)
+            stageSelectPanel.SetActive(true);
+
+        StageSelectManager stageSelect = expeditionPanel != null
+            ? expeditionPanel.GetComponentInChildren<StageSelectManager>()
+            : null;
+        if (stageSelect != null)
+            stageSelect.FocusStage(stage);
+    }
+
+    // ボタンから呼ぶ用
+    public void OnShopButton()        => SwitchTab(HomeTab.Shop);
+    public void OnAchievementButton() => SwitchTab(HomeTab.Achievement);
+    public void OnExpeditionButton()  => SwitchTab(HomeTab.Expedition);
+    public void OnStrengthenButton()  => SwitchTab(HomeTab.Strengthen);
+    public void OnEncyclopediaButton() => SwitchTab(HomeTab.Encyclopedia);
+}

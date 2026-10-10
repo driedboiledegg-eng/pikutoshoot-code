@@ -1,0 +1,412 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System.Collections;
+
+// ステージカード／マップ上のステージマーカー、どちらにも使う表示クラス
+// ・ロック／クリア状態の表示
+// ・解放・クリアの演出
+// ・選択中かどうかの表示
+public class StageCardUI : MonoBehaviour
+{
+    [Header("=== UI要素 ===")]
+    public Image stageImage;
+    public TextMeshProUGUI stageNameText;
+    public GameObject clearedMark;
+
+    [Header("=== ロック表示 ===")]
+    [Tooltip("ロック中に表示するオブジェクト\n" +
+             "（鍵のアイコンや暗いオーバーレイなど）")]
+    public GameObject lockOverlay;
+
+    [Tooltip("ロック中はカードをタップできなくする")]
+    public Button cardButton;
+
+    [Header("=== 演出：解放・クリア ===")]
+    [Tooltip("解放された瞬間に光るフラッシュの色")]
+    public Color unlockFlashColor = new Color(0.7f, 0.9f, 1f, 0.85f);
+
+    [Tooltip("クリアした瞬間に光るフラッシュの色")]
+    public Color clearFlashColor = new Color(1f, 0.85f, 0.2f, 0.85f);
+
+    [Tooltip("ロックが解けるまでの時間")]
+    public float unlockRevealDuration = 0.45f;
+
+    [Tooltip("フラッシュ・ポップ演出の長さ")]
+    public float popDuration = 0.35f;
+
+    [Tooltip("広がる衝撃波リングの大きさ（カードサイズに対する倍率）")]
+    public float ringExpandScale = 1.8f;
+
+    [Header("=== 選択中の表示 ===")]
+    [Tooltip("選択中に周りへ出る枠の色")]
+    public Color selectedFrameColor = new Color(1f, 0.85f, 0.2f, 1f);
+
+    [Tooltip("選択中に少しだけ大きく表示する倍率")]
+    public float selectedScale = 1.08f;
+
+    [Tooltip("選択枠のスプライト（未設定なら四角。マーカーには丸を渡す）")]
+    public Sprite selectionFrameSprite;
+
+    [Tooltip("選択枠が本体からどれだけはみ出すか（ピクセル）")]
+    public float selectionFramePadding = 10f;
+
+    private MonoBehaviour manager;
+    private StageData stageData;
+
+    // 遅延生成して使い回す演出用のパーツ
+    private Image flashOverlayImage;
+    private Image selectionFrameImage;
+
+    // 選択中は少し大きく表示するので、演出の戻り先サイズとして覚えておく
+    private float baseScale = 1f;
+
+    // ロックオーバーレイの元の色（演出でアルファを変えるので覚えておく）
+    private Color lockOverlayBaseColor = Color.clear;
+
+    private static readonly Color LockedTint = new Color(0.4f, 0.4f, 0.4f, 1f);
+
+    public void Setup(StageData data, MonoBehaviour mgr)
+    {
+        stageData = data;
+        manager = mgr;
+
+        // ロックオーバーレイの元の色を一度だけ覚えておく
+        if (lockOverlayBaseColor.a <= 0f && lockOverlay != null)
+        {
+            Image overlayImg = lockOverlay.GetComponent<Image>();
+            if (overlayImg != null)
+                lockOverlayBaseColor = overlayImg.color;
+        }
+
+        // ステージ名を表示
+        if (stageNameText != null)
+            stageNameText.text = data.stageName;
+
+        // ステージ画像を表示
+        if (stageImage != null && data.stageImage != null)
+            stageImage.sprite = data.stageImage;
+
+        // ★ まず必ず「正しい最終的な見た目」を適用する
+        //   （演出は後からStageSelectManagerが重ねて再生する。
+        //     こうしておけば、演出が再生されなかった・途中で
+        //     中断された場合でも、暗いまま固定されることがない）
+        ApplyFinalVisual();
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 今の進行状況に合わせた、正しい最終的な見た目を適用する
+    //
+    // 解放済みなら明るく・タップ可能に、ロック中なら暗く。
+    // 演出の途中で画面が閉じられても破綻しないよう、
+    // Setup時とOnDisable時に必ずこれを通す。
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void ApplyFinalVisual()
+    {
+        if (stageData == null) return;
+
+        bool isLocked = !StageProgress.IsUnlocked(stageData);
+        bool isCleared = StageProgress.IsCleared(stageData);
+
+        if (clearedMark != null)
+        {
+            clearedMark.SetActive(isCleared);
+            clearedMark.transform.localScale = Vector3.one;
+        }
+
+        if (lockOverlay != null)
+        {
+            lockOverlay.SetActive(isLocked);
+
+            // 演出でアルファを下げた状態のまま残らないよう元に戻す
+            Image overlayImg = lockOverlay.GetComponent<Image>();
+            if (overlayImg != null && lockOverlayBaseColor.a > 0f)
+                overlayImg.color = lockOverlayBaseColor;
+        }
+
+        if (cardButton != null)
+            cardButton.interactable = !isLocked;
+
+        if (stageImage != null)
+            stageImage.color = isLocked ? LockedTint : Color.white;
+    }
+
+    // ─── 選択中かどうかの表示 ───────────────────
+    public void SetSelected(bool selected)
+    {
+        EnsureSelectionFrame();
+
+        if (selectionFrameImage != null)
+            selectionFrameImage.gameObject.SetActive(selected);
+
+        baseScale = selected ? selectedScale : 1f;
+        transform.localScale = Vector3.one * baseScale;
+    }
+
+    public void OnCardTapped()
+    {
+        if (manager == null || stageData == null) return;
+
+        // ★ ロック中はタップを無視する
+        if (!StageProgress.IsUnlocked(stageData))
+        {
+            Debug.Log("このステージはまだ解放されていません！");
+            return;
+        }
+
+        // StageSelectManagerとして呼び出す
+        StageSelectManager ssm =
+            manager as StageSelectManager;
+        if (ssm != null)
+            ssm.OnStageCardTapped(stageData);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 解放演出を再生する（ステージ選択画面が開かれた時に
+    //   StageSelectManagerから呼ばれる）
+    //
+    // 表示が非アクティブでコルーチンを開始できない場合は
+    // 演出を諦めるだけで、見た目は正しい状態のままにしておく
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    public void PlayUnlockEffect()
+    {
+        if (!isActiveAndEnabled)
+        {
+            ApplyFinalVisual();
+            return;
+        }
+        StartCoroutine(UnlockEffectCoroutine());
+    }
+
+    public void PlayClearEffect()
+    {
+        if (!isActiveAndEnabled)
+        {
+            ApplyFinalVisual();
+            return;
+        }
+        StartCoroutine(ClearEffectCoroutine());
+    }
+
+    // ─── 解放演出：光が弾けてロックオーバーレイが解けていく ───
+    IEnumerator UnlockEffectCoroutine()
+    {
+        // ★ 演出のために、一瞬だけロック中の見た目に戻してから解放する
+        Image overlayImg = lockOverlay != null
+            ? lockOverlay.GetComponent<Image>() : null;
+
+        if (lockOverlay != null)
+        {
+            lockOverlay.SetActive(true);
+            if (overlayImg != null && lockOverlayBaseColor.a > 0f)
+                overlayImg.color = lockOverlayBaseColor;
+        }
+        if (stageImage != null) stageImage.color = LockedTint;
+
+        PlayFlash(unlockFlashColor);
+        PlayRing(unlockFlashColor);
+        StartCoroutine(PopScale(transform, baseScale));
+
+        if (overlayImg != null)
+            yield return StartCoroutine(
+                FadeOutOverlay(overlayImg, lockOverlay, unlockRevealDuration));
+        else if (lockOverlay != null)
+            lockOverlay.SetActive(false);
+
+        if (stageImage != null)
+            yield return StartCoroutine(
+                ColorLerp(stageImage, stageImage.color, Color.white, unlockRevealDuration));
+
+        // ★ 最後に必ず正しい見た目へ揃えて終わる
+        ApplyFinalVisual();
+    }
+
+    // ─── クリア演出：金色に光ってクリアマークがポップインする ───
+    IEnumerator ClearEffectCoroutine()
+    {
+        PlayFlash(clearFlashColor);
+        PlayRing(clearFlashColor);
+
+        if (clearedMark != null)
+        {
+            clearedMark.SetActive(true);
+            yield return StartCoroutine(PopScale(clearedMark.transform, 1f));
+        }
+
+        ApplyFinalVisual();
+    }
+
+    // ★ 演出の途中で画面が閉じられてもおかしな見た目で固まらないよう、
+    //   非表示になるタイミングで必ず正しい状態へ戻す
+    void OnDisable()
+    {
+        StopAllCoroutines();
+        ApplyFinalVisual();
+    }
+
+    // ─── カード全体を覆う光のフラッシュ（遅延生成して使い回す） ───
+    void EnsureFlashOverlay()
+    {
+        if (flashOverlayImage != null) return;
+
+        flashOverlayImage = CreateOverlayImage(
+            "CardFlash_Auto", CommonEffectSprites.Glow, 0f);
+    }
+
+    // ─── 選択中に表示する枠（遅延生成して使い回す） ───
+    void EnsureSelectionFrame()
+    {
+        if (selectionFrameImage != null) return;
+
+        selectionFrameImage = CreateOverlayImage(
+            "SelectionFrame_Auto", selectionFrameSprite, selectionFramePadding);
+
+        if (selectionFrameImage == null) return;
+
+        selectionFrameImage.color = selectedFrameColor;
+        // ★ 枠は本体の後ろに敷いて、周りがフチ取られたように見せる
+        selectionFrameImage.transform.SetAsFirstSibling();
+        selectionFrameImage.gameObject.SetActive(false);
+    }
+
+    // 本体と同じ大きさ（padding分だけ外側）に広がるImageを作る共通処理
+    Image CreateOverlayImage(string name, Sprite sprite, float padding)
+    {
+        GameObject obj = new GameObject(name, typeof(RectTransform));
+        obj.transform.SetParent(transform, false);
+
+        RectTransform rt = obj.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(-padding, -padding);
+        rt.offsetMax = new Vector2(padding, padding);
+
+        Image img = obj.AddComponent<Image>();
+        img.sprite = sprite;
+        img.raycastTarget = false;
+        img.color = new Color(1f, 1f, 1f, 0f);
+
+        return img;
+    }
+
+    void PlayFlash(Color color)
+    {
+        EnsureFlashOverlay();
+        if (flashOverlayImage == null) return;
+
+        flashOverlayImage.transform.SetAsLastSibling();
+        StartCoroutine(FlashCoroutine(color));
+    }
+
+    IEnumerator FlashCoroutine(Color color)
+    {
+        flashOverlayImage.gameObject.SetActive(true);
+
+        float t = 0f;
+        while (t < popDuration)
+        {
+            t += Time.deltaTime;
+            float ratio = t / popDuration;
+
+            // 前半で一気に明るく、後半でスッと消える
+            float alpha = ratio < 0.3f
+                ? Mathf.Lerp(0f, color.a, ratio / 0.3f)
+                : Mathf.Lerp(color.a, 0f, (ratio - 0.3f) / 0.7f);
+
+            flashOverlayImage.color = new Color(color.r, color.g, color.b, alpha);
+            yield return null;
+        }
+
+        flashOverlayImage.color = new Color(color.r, color.g, color.b, 0f);
+        flashOverlayImage.gameObject.SetActive(false);
+    }
+
+    // ─── 外側へ広がって消える衝撃波リング（使い捨て） ───
+    void PlayRing(Color color)
+    {
+        if (CommonEffectSprites.ShockwaveRing == null) return;
+
+        Image ring = CreateOverlayImage(
+            "CardRing_Auto", CommonEffectSprites.ShockwaveRing, 0f);
+        if (ring == null) return;
+
+        ring.transform.SetAsLastSibling();
+        StartCoroutine(RingCoroutine(ring, color));
+    }
+
+    IEnumerator RingCoroutine(Image ring, Color color)
+    {
+        float duration = popDuration * 1.6f;
+        float t = 0f;
+
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            float ratio = Mathf.Clamp01(t / duration);
+
+            float scale = Mathf.Lerp(0.4f, ringExpandScale, ratio);
+            ring.transform.localScale = Vector3.one * scale;
+
+            float alpha = Mathf.Lerp(color.a, 0f, ratio);
+            ring.color = new Color(color.r, color.g, color.b, alpha);
+
+            yield return null;
+        }
+
+        Destroy(ring.gameObject);
+    }
+
+    // ─── 一気に拡大してから収まる、ポップな演出 ───
+    // endScale：演出が終わった時に戻るサイズ（選択中は少し大きいまま戻す）
+    IEnumerator PopScale(Transform target, float endScale)
+    {
+        if (target == null) yield break;
+        target.gameObject.SetActive(true);
+
+        float t = 0f;
+        while (t < popDuration)
+        {
+            t += Time.deltaTime;
+            float ratio = Mathf.Clamp01(t / popDuration);
+
+            float scale = ratio < 0.6f
+                ? Mathf.Lerp(0f, 1.2f * endScale, ratio / 0.6f)
+                : Mathf.Lerp(1.2f * endScale, endScale, (ratio - 0.6f) / 0.4f);
+
+            target.localScale = Vector3.one * scale;
+            yield return null;
+        }
+
+        target.localScale = Vector3.one * endScale;
+    }
+
+    // ─── ロックオーバーレイをフェードアウトさせながら消す ───
+    IEnumerator FadeOutOverlay(Image overlayImg, GameObject overlayObj, float duration)
+    {
+        Color start = overlayImg.color;
+        float t = 0f;
+
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            float alpha = Mathf.Lerp(start.a, 0f, t / duration);
+            overlayImg.color = new Color(start.r, start.g, start.b, alpha);
+            yield return null;
+        }
+
+        overlayObj.SetActive(false);
+        overlayImg.color = start; // 次回また使う時のために元のアルファへ戻しておく
+    }
+
+    IEnumerator ColorLerp(Image img, Color from, Color to, float duration)
+    {
+        float t = 0f;
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            img.color = Color.Lerp(from, to, t / duration);
+            yield return null;
+        }
+        img.color = to;
+    }
+}

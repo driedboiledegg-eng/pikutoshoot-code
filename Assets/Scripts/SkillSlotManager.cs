@@ -1,0 +1,207 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+public class SkillSlotManager : MonoBehaviour
+{
+    public static SkillSlotManager Instance;
+
+    [Header("=== スキルボタンエリア ===")]
+    public Transform skillButtonParent;
+
+    [Header("=== スキルボタンPrefab ===")]
+    public GameObject skillButtonPrefab;
+
+    [Header("=== スキルPrefabリスト ===")]
+    public GameObject healSkillPrefab;
+    public GameObject barrierSkillPrefab;
+    public GameObject laserSkillPrefab;
+    public GameObject fireballSkillPrefab;
+    public GameObject explosionSkillPrefab;
+    public GameObject autoHealSkillPrefab;
+    public GameObject attackSpeedSkillPrefab;
+    public GameObject gigantSwordSkillPrefab;
+    public GameObject interceptDroneSkillPrefab;
+    public GameObject spiralLanceSkillPrefab;
+    public GameObject petSummonSkillPrefab;
+    public GameObject iaidoSlashSkillPrefab; // ★ 追加：居合斬り
+
+    private List<GameObject> spawnedButtons =
+        new List<GameObject>();
+
+    void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
+    }
+
+    void Start()
+    {
+        SetupEquippedSkills();
+    }
+
+    public void SetupEquippedSkills()
+    {
+        foreach (GameObject btn in spawnedButtons)
+            Destroy(btn);
+        spawnedButtons.Clear();
+
+        if (InventoryManager.Instance == null) return;
+
+        List<SkillInventoryItem> equipped =
+            InventoryManager.Instance.SkillInventory
+                .FindAll(i => i.isEquipped);
+
+        Debug.Log($"装備中スキル：{equipped.Count}個");
+
+        foreach (SkillInventoryItem item in equipped)
+        {
+            if (item.skillData == null) continue;
+            SpawnSkillButton(item);
+        }
+    }
+
+    void SpawnSkillButton(SkillInventoryItem item)
+    {
+        SkillData data = item.skillData;
+        GameObject skillObj = CreateSkillObject(item);
+        if (skillObj == null)
+        {
+            Debug.Log($"スキルPrefabが未設定：{data.skillName}");
+            return;
+        }
+
+        bool isAutoSkill =
+            skillObj.GetComponent<AutoSkillBase>() != null;
+        if (isAutoSkill)
+        {
+            Debug.Log($"自動スキル生成（ボタンなし）：{data.skillName}");
+            spawnedButtons.Add(skillObj);
+            return;
+        }
+
+        if (skillButtonPrefab == null || skillButtonParent == null)
+            return;
+
+        GameObject btnObj = Instantiate(
+            skillButtonPrefab, skillButtonParent);
+
+        SkillButtonUI btnUI =
+            btnObj.GetComponent<SkillButtonUI>();
+
+        if (btnUI != null)
+        {
+            SkillBase skillComponent =
+                skillObj.GetComponent<SkillBase>();
+            btnUI.skill = skillComponent;
+
+            bool hasSkill = skillComponent != null;
+            Debug.Log("SkillButton生成："
+                + data.skillName
+                + " skill=" + hasSkill);
+
+            if (data.iconSprite != null)
+            {
+                UnityEngine.UI.Image iconImage =
+                    btnObj.transform.Find("Icon")
+                        ?.GetComponent<UnityEngine.UI.Image>();
+                if (iconImage != null)
+                    iconImage.sprite = data.iconSprite;
+            }
+        }
+
+        spawnedButtons.Add(btnObj);
+        Debug.Log($"スキルボタン生成：{data.skillName}");
+    }
+
+    GameObject CreateSkillObject(SkillInventoryItem item)
+    {
+        SkillData data = item.skillData;
+        GameObject prefab = null;
+
+        switch (data.skillType)
+        {
+            case SkillType.Heal:
+                prefab = healSkillPrefab; break;
+            case SkillType.Barrier:
+                prefab = barrierSkillPrefab; break;
+            case SkillType.Laser:
+                prefab = laserSkillPrefab; break;
+            case SkillType.Fireball:
+                prefab = fireballSkillPrefab; break;
+            case SkillType.Explosion:
+                prefab = explosionSkillPrefab; break;
+            case SkillType.AutoHeal:
+                prefab = autoHealSkillPrefab; break;
+            case SkillType.AttackSpeed:
+                prefab = attackSpeedSkillPrefab; break;
+            case SkillType.GigantSword:
+                prefab = gigantSwordSkillPrefab; break;
+            case SkillType.InterceptDrone:
+                prefab = interceptDroneSkillPrefab; break;
+            case SkillType.SpiralLance:
+                prefab = spiralLanceSkillPrefab; break;
+            case SkillType.PetSummon:
+                prefab = petSummonSkillPrefab; break;
+            case SkillType.IaidoSlash: // ★ 追加
+                prefab = iaidoSlashSkillPrefab; break;
+        }
+
+        if (prefab == null) return null;
+
+        GameObject obj = Instantiate(prefab);
+
+        SkillBase skill = obj.GetComponent<SkillBase>();
+        if (skill != null)
+        {
+            skill.skillName    = data.skillName;
+            skill.skillData    = data;
+            skill.currentLevel = item.level;
+
+            SkillLevelData lvData =
+                data.GetLevelData(item.level);
+
+            if (lvData != null)
+            {
+                skill.cooldown = lvData.cooldown;
+                skill.mpCost   = lvData.mpCost;
+            }
+            else
+            {
+                skill.cooldown = data.cooldown;
+                skill.mpCost   = data.mpCost;
+            }
+        }
+
+        FireballSkill fireball =
+            obj.GetComponent<FireballSkill>();
+        if (fireball != null)
+        {
+            fireball.skillData    = data;
+            fireball.currentLevel = item.level;
+        }
+
+        AutoSkillBase autoSkill =
+            obj.GetComponent<AutoSkillBase>();
+        if (autoSkill != null)
+        {
+            autoSkill.skillData    = data;
+            autoSkill.currentLevel = item.level;
+
+            SkillLevelData autoLvData =
+                data.GetLevelData(item.level);
+
+            if (autoLvData != null)
+            {
+                autoSkill.cooldown = autoLvData.cooldown;
+                autoSkill.mpCost   = autoLvData.mpCost;
+            }
+            else
+            {
+                autoSkill.cooldown = data.cooldown;
+                autoSkill.mpCost   = data.mpCost;
+            }
+        }
+
+        return obj;
+    }
+}

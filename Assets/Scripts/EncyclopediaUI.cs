@@ -1,0 +1,1069 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System;
+using System.Collections.Generic;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 図鑑画面（ホームの図鑑タブ）
+//
+// 画面はすべてコードで組み立てる（EncyclopediaPanelに付けるだけで動く）。
+//
+// 【一覧画面】
+//   上部タブ：敵 / 武器 / スキル
+//   名前検索・絞り込み・並び替え
+//   未発見の項目は「？？？」、新しいストーリーが読める敵には赤い点
+// 【詳細画面】
+//   関連する敵・武器・スキル・ステージへのリンク（押すとそのページへ）
+//   ステージを押すとステージ選択画面へ移動
+//   「戻る」で直前のページへ
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class EncyclopediaUI : MonoBehaviour
+{
+    [Header("=== 見た目 ===")]
+    [Tooltip("図鑑で使うフォント（日本語が表示できるもの）")]
+    public TMP_FontAsset font;
+
+    public Color backgroundColor = new Color(1f, 0.96f, 0.85f);
+    public Color headerColor = new Color(0.42f, 0.2f, 0.06f);
+    public Color textColor = new Color(0.25f, 0.14f, 0.06f);
+    public Color subTextColor = new Color(0.5f, 0.4f, 0.3f);
+    public Color cellColor = Color.white;
+    public Color unknownColor = new Color(0.82f, 0.78f, 0.7f);
+    public Color newBadgeColor = new Color(0.9f, 0.2f, 0.15f);
+
+    enum Tab { Enemy, Weapon, Skill }
+
+    static readonly string[] RarityLabels = { "C", "R", "SR", "SSR", "UR" };
+    static readonly Color[] RarityTextColors =
+    {
+        new Color(0.45f, 0.45f, 0.45f),
+        new Color(0.2f, 0.6f, 0.25f),
+        new Color(0.2f, 0.4f, 0.85f),
+        new Color(0.55f, 0.2f, 0.8f),
+        new Color(0.85f, 0.6f, 0.05f),
+    };
+
+    // ─── 一覧の状態 ───
+    Tab currentTab = Tab.Enemy;
+    string searchText = "";
+
+    bool enemyKnownOnly = false;
+    bool enemyBossOnly = false;
+    bool enemyUnreadOnly = false;
+    int enemySort = 0;          // 0:図鑑順 1:名前順 2:撃破数順
+
+    bool itemKnownOnly = false;
+    int weaponElementFilter = -1; // -1:すべて
+    int itemRarityFilter = -1;    // -1:すべて
+    int itemSort = 0;           // 0:図鑑順 1:名前順 2:レア度順
+
+    // ─── UIの参照 ───
+    bool built = false;
+    Button[] tabButtons;
+    GameObject listView;
+    GameObject detailView;
+    TMP_InputField searchField;
+    RectTransform chipRow;
+    RectTransform listContent;
+    ScrollRect listScroll;
+    TextMeshProUGUI countText;
+    TextMeshProUGUI emptyText;
+    RectTransform detailContent;
+    ScrollRect detailScroll;
+    TextMeshProUGUI detailTitle;
+
+    // ─── ページ履歴（「戻る」用） ───
+    readonly Stack<Action> history = new Stack<Action>();
+    Action currentPage;
+
+    void OnEnable()
+    {
+        // 図鑑タブが開かれるたびに最新の状態で表示する
+        EncyclopediaDatabase.Build();
+        if (!built) BuildUI();
+        ShowList();
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 画面の組み立て
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void BuildUI()
+    {
+        built = true;
+        RectTransform root = (RectTransform)transform;
+
+        Image panelImage = GetComponent<Image>();
+        if (panelImage != null)
+        {
+            panelImage.sprite = null;
+            panelImage.color = backgroundColor;
+        }
+
+        // Inspectorで指定されていなければ、日本語フォントを読み込む
+        if (font == null) font = GameFonts.Japanese;
+
+        // ─── 上部タブ ───
+        RectTransform tabBar = CreateRect("TabBar", root);
+        SetTopBand(tabBar, 20f, 100f, 20f);
+        HorizontalLayoutGroup tabLayout = tabBar.gameObject.AddComponent<HorizontalLayoutGroup>();
+        tabLayout.spacing = 12f;
+        tabLayout.childControlWidth = tabLayout.childControlHeight = true;
+        tabLayout.childForceExpandWidth = tabLayout.childForceExpandHeight = true;
+
+        string[] tabNames = { "敵", "武器", "スキル" };
+        tabButtons = new Button[tabNames.Length];
+        for (int i = 0; i < tabNames.Length; i++)
+        {
+            Tab tab = (Tab)i;
+            tabButtons[i] = CreateButton(tabBar, tabNames[i], 40f, () => SwitchTab(tab));
+        }
+
+        // ─── 本体 ───
+        RectTransform body = CreateRect("Body", root);
+        Stretch(body, 20f, 20f, 20f, 136f);
+
+        // 一覧画面
+        RectTransform listRect = CreateRect("ListView", body);
+        Stretch(listRect, 0f, 0f, 0f, 0f);
+        listView = listRect.gameObject;
+
+        searchField = CreateSearchField(listRect);
+        RectTransform searchRect = (RectTransform)searchField.transform;
+        SetTopBand(searchRect, 0f, 88f, 0f);
+        searchRect.offsetMax = new Vector2(-220f, searchRect.offsetMax.y);
+
+        countText = CreateText(listRect, "", 28f, subTextColor, TextAlignmentOptions.MidlineRight);
+        RectTransform countRect = countText.rectTransform;
+        countRect.anchorMin = new Vector2(1f, 1f);
+        countRect.anchorMax = new Vector2(1f, 1f);
+        countRect.pivot = new Vector2(1f, 1f);
+        countRect.anchoredPosition = Vector2.zero;
+        countRect.sizeDelta = new Vector2(210f, 88f);
+
+        chipRow = CreateRect("ChipRow", listRect);
+        SetTopBand(chipRow, 104f, 72f, 0f);
+        HorizontalLayoutGroup chipLayout = chipRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+        chipLayout.spacing = 10f;
+        chipLayout.childAlignment = TextAnchor.MiddleLeft;
+        chipLayout.childControlWidth = chipLayout.childControlHeight = true;
+        chipLayout.childForceExpandWidth = false;
+        chipLayout.childForceExpandHeight = true;
+
+        listScroll = CreateScrollView(listRect, out listContent);
+        Stretch((RectTransform)listScroll.transform, 0f, 0f, 0f, 192f);
+        GridLayoutGroup grid = listContent.gameObject.AddComponent<GridLayoutGroup>();
+        grid.cellSize = new Vector2(220f, 270f);
+        grid.spacing = new Vector2(16f, 16f);
+        grid.padding = new RectOffset(4, 4, 8, 40);
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = 4;
+        grid.childAlignment = TextAnchor.UpperCenter;
+
+        emptyText = CreateText(listRect, "見つかりませんでした", 32f, subTextColor, TextAlignmentOptions.Center);
+        Stretch(emptyText.rectTransform, 0f, 0f, 0f, 192f);
+
+        // 詳細画面
+        RectTransform detailRect = CreateRect("DetailView", body);
+        Stretch(detailRect, 0f, 0f, 0f, 0f);
+        detailView = detailRect.gameObject;
+
+        RectTransform detailBar = CreateRect("DetailBar", detailRect);
+        SetTopBand(detailBar, 0f, 96f, 0f);
+
+        Button backButton = CreateButton(detailBar, "＜ 戻る", 34f, GoBack);
+        RectTransform backRect = (RectTransform)backButton.transform;
+        backRect.anchorMin = new Vector2(0f, 0f);
+        backRect.anchorMax = new Vector2(0f, 1f);
+        backRect.pivot = new Vector2(0f, 0.5f);
+        backRect.anchoredPosition = Vector2.zero;
+        backRect.sizeDelta = new Vector2(200f, 0f);
+        SetButtonColors(backButton, headerColor, Color.white);
+
+        detailTitle = CreateText(detailBar, "", 36f, textColor, TextAlignmentOptions.MidlineLeft);
+        Stretch(detailTitle.rectTransform, 224f, 0f, 0f, 0f);
+
+        detailScroll = CreateScrollView(detailRect, out detailContent);
+        Stretch((RectTransform)detailScroll.transform, 0f, 0f, 0f, 112f);
+        VerticalLayoutGroup detailLayout = detailContent.gameObject.AddComponent<VerticalLayoutGroup>();
+        detailLayout.padding = new RectOffset(8, 8, 8, 60);
+        detailLayout.spacing = 18f;
+        detailLayout.childControlWidth = detailLayout.childControlHeight = true;
+        detailLayout.childForceExpandWidth = true;
+        detailLayout.childForceExpandHeight = false;
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 一覧画面
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void SwitchTab(Tab tab)
+    {
+        currentTab = tab;
+        ShowList();
+    }
+
+    void ShowList()
+    {
+        history.Clear();
+        currentPage = null;
+        listView.SetActive(true);
+        detailView.SetActive(false);
+
+        for (int i = 0; i < tabButtons.Length; i++)
+        {
+            bool active = (int)currentTab == i;
+            SetButtonColors(tabButtons[i],
+                active ? headerColor : unknownColor,
+                active ? Color.white : textColor);
+        }
+
+        RebuildChips();
+        RefreshList();
+    }
+
+    void RebuildChips()
+    {
+        ClearChildren(chipRow);
+
+        if (currentTab == Tab.Enemy)
+        {
+            AddToggleChip("遭遇済みのみ", enemyKnownOnly, () => enemyKnownOnly = !enemyKnownOnly);
+            AddToggleChip("ボス", enemyBossOnly, () => enemyBossOnly = !enemyBossOnly);
+            AddToggleChip("新着ストーリー", enemyUnreadOnly, () => enemyUnreadOnly = !enemyUnreadOnly);
+            string[] sorts = { "図鑑順", "名前順", "撃破数順" };
+            AddCycleChip("並び:" + sorts[enemySort], enemySort != 0,
+                () => enemySort = (enemySort + 1) % sorts.Length);
+        }
+        else
+        {
+            AddToggleChip("発見済みのみ", itemKnownOnly, () => itemKnownOnly = !itemKnownOnly);
+
+            if (currentTab == Tab.Weapon)
+            {
+                string[] elements = { "すべて", "物理", "魔法", "血" };
+                AddCycleChip("属性:" + elements[weaponElementFilter + 1], weaponElementFilter >= 0,
+                    () => weaponElementFilter = weaponElementFilter >= 2 ? -1 : weaponElementFilter + 1);
+            }
+
+            string rarity = itemRarityFilter < 0 ? "すべて" : RarityLabels[itemRarityFilter];
+            AddCycleChip("レア:" + rarity, itemRarityFilter >= 0,
+                () => itemRarityFilter = itemRarityFilter >= RarityLabels.Length - 1 ? -1 : itemRarityFilter + 1);
+
+            string[] sorts = { "図鑑順", "名前順", "レア度順" };
+            AddCycleChip("並び:" + sorts[itemSort], itemSort != 0,
+                () => itemSort = (itemSort + 1) % sorts.Length);
+        }
+    }
+
+    void AddToggleChip(string label, bool active, Action toggle)
+        => AddCycleChip(label, active, toggle);
+
+    void AddCycleChip(string label, bool active, Action onClick)
+    {
+        Button chip = CreateButton(chipRow, label, 28f, () =>
+        {
+            onClick();
+            RebuildChips();
+            RefreshList();
+        });
+
+        HorizontalLayoutGroup pad = chip.gameObject.AddComponent<HorizontalLayoutGroup>();
+        pad.padding = new RectOffset(22, 22, 0, 0);
+        pad.childControlWidth = pad.childControlHeight = true;
+        pad.childForceExpandWidth = pad.childForceExpandHeight = true;
+
+        SetButtonColors(chip, active ? headerColor : cellColor, active ? Color.white : textColor);
+    }
+
+    void RefreshList()
+    {
+        ClearChildren(listContent);
+
+        int shown = 0;
+        int known = 0;
+        int total = 0;
+        string search = searchText.Trim();
+
+        if (currentTab == Tab.Enemy)
+        {
+            List<EncyclopediaDatabase.EnemyEntry> list =
+                new List<EncyclopediaDatabase.EnemyEntry>(EncyclopediaDatabase.Enemies);
+
+            if (enemySort == 1)
+                list.Sort((a, b) => CompareName(
+                    EncyclopediaDatabase.IsKnown(a), a.displayName,
+                    EncyclopediaDatabase.IsKnown(b), b.displayName));
+            else if (enemySort == 2)
+                list.Sort((a, b) => EncyclopediaProgress.GetKills(b.id)
+                    .CompareTo(EncyclopediaProgress.GetKills(a.id)));
+
+            foreach (var e in list)
+            {
+                bool isKnown = EncyclopediaDatabase.IsKnown(e);
+                total++;
+                if (isKnown) known++;
+
+                if (enemyKnownOnly && !isKnown) continue;
+                if (enemyBossOnly && !e.isBoss) continue;
+                if (enemyUnreadOnly && !EncyclopediaDatabase.HasUnreadStory(e)) continue;
+                if (!MatchesSearch(search, isKnown, e.displayName)) continue;
+
+                CreateCell(e.order, isKnown, e.icon, e.displayName, null,
+                    EncyclopediaDatabase.HasUnreadStory(e), false,
+                    () => OpenFromList(() => BuildEnemyDetail(e)));
+                shown++;
+            }
+        }
+        else if (currentTab == Tab.Weapon)
+        {
+            List<EncyclopediaDatabase.WeaponEntry> list =
+                new List<EncyclopediaDatabase.WeaponEntry>(EncyclopediaDatabase.Weapons);
+
+            if (itemSort == 1)
+                list.Sort((a, b) => CompareName(
+                    EncyclopediaDatabase.IsKnown(a), a.data.weaponName,
+                    EncyclopediaDatabase.IsKnown(b), b.data.weaponName));
+            else if (itemSort == 2)
+                list.Sort((a, b) => ((int)b.data.rarity).CompareTo((int)a.data.rarity));
+
+            foreach (var w in list)
+            {
+                bool isKnown = EncyclopediaDatabase.IsKnown(w);
+                total++;
+                if (isKnown) known++;
+
+                if (itemKnownOnly && !isKnown) continue;
+                if (weaponElementFilter >= 0 && (int)w.data.element != weaponElementFilter) continue;
+                if (itemRarityFilter >= 0 && (int)w.data.rarity != itemRarityFilter) continue;
+                if (!MatchesSearch(search, isKnown, w.data.weaponName)) continue;
+
+                CreateCell(w.order, isKnown, WeaponIcon(w.data), w.data.weaponName,
+                    RarityColor((int)w.data.rarity), false,
+                    EncyclopediaDatabase.IsOwned(w.data),
+                    () => OpenFromList(() => BuildWeaponDetail(w)));
+                shown++;
+            }
+        }
+        else
+        {
+            List<EncyclopediaDatabase.SkillEntry> list =
+                new List<EncyclopediaDatabase.SkillEntry>(EncyclopediaDatabase.Skills);
+
+            if (itemSort == 1)
+                list.Sort((a, b) => CompareName(
+                    EncyclopediaDatabase.IsKnown(a), a.data.skillName,
+                    EncyclopediaDatabase.IsKnown(b), b.data.skillName));
+            else if (itemSort == 2)
+                list.Sort((a, b) => b.data.rarity.CompareTo(a.data.rarity));
+
+            foreach (var s in list)
+            {
+                bool isKnown = EncyclopediaDatabase.IsKnown(s);
+                total++;
+                if (isKnown) known++;
+
+                if (itemKnownOnly && !isKnown) continue;
+                if (itemRarityFilter >= 0 && s.data.rarity != itemRarityFilter) continue;
+                if (!MatchesSearch(search, isKnown, s.data.skillName)) continue;
+
+                CreateCell(s.order, isKnown, s.data.iconSprite, s.data.skillName,
+                    RarityColor(s.data.rarity), false,
+                    EncyclopediaDatabase.IsOwned(s.data),
+                    () => OpenFromList(() => BuildSkillDetail(s)));
+                shown++;
+            }
+        }
+
+        countText.text = $"発見 {known}/{total}";
+        emptyText.gameObject.SetActive(shown == 0);
+        listScroll.verticalNormalizedPosition = 1f;
+    }
+
+    static int CompareName(bool aKnown, string aName, bool bKnown, string bName)
+    {
+        // 未発見のものは名前が分からないので後ろへ回す
+        if (aKnown != bKnown) return aKnown ? -1 : 1;
+        return string.Compare(aName, bName, StringComparison.CurrentCulture);
+    }
+
+    // 名前検索（未発見のものは名前が分からないので検索に引っかからない）
+    static bool MatchesSearch(string search, bool isKnown, string name)
+    {
+        if (string.IsNullOrEmpty(search)) return true;
+        if (!isKnown || string.IsNullOrEmpty(name)) return false;
+        return name.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0;
+    }
+
+    // 一覧の1マス
+    void CreateCell(int number, bool isKnown, Sprite icon, string name, Color? rarityColor,
+                    bool hasNew, bool isOwned, Action onClick)
+    {
+        Button cell = CreateButton(listContent, "", 26f, isKnown ? onClick : null);
+        SetButtonColors(cell, isKnown ? cellColor : unknownColor, textColor);
+        RectTransform cellRect = (RectTransform)cell.transform;
+
+        // 図鑑番号
+        TextMeshProUGUI numText = CreateText(cellRect, $"No.{number}", 20f, subTextColor,
+            TextAlignmentOptions.TopLeft);
+        Stretch(numText.rectTransform, 12f, 8f, 12f, 8f);
+
+        // レア度の帯
+        if (isKnown && rarityColor.HasValue)
+        {
+            Image bar = CreateImage(cellRect, rarityColor.Value, null);
+            RectTransform barRect = bar.rectTransform;
+            barRect.anchorMin = new Vector2(0f, 1f);
+            barRect.anchorMax = new Vector2(1f, 1f);
+            barRect.pivot = new Vector2(0.5f, 1f);
+            barRect.anchoredPosition = Vector2.zero;
+            barRect.sizeDelta = new Vector2(0f, 6f);
+        }
+
+        // アイコン（未発見はシルエット）
+        if (icon != null)
+        {
+            Image iconImg = CreateImage(cellRect, isKnown ? Color.white : new Color(0f, 0f, 0f, 0.45f), icon);
+            iconImg.preserveAspect = true;
+            RectTransform iconRect = iconImg.rectTransform;
+            iconRect.anchorMin = new Vector2(0.12f, 0.3f);
+            iconRect.anchorMax = new Vector2(0.88f, 0.88f);
+            iconRect.offsetMin = iconRect.offsetMax = Vector2.zero;
+        }
+        else if (!isKnown)
+        {
+            TextMeshProUGUI q = CreateText(cellRect, "？", 80f, subTextColor, TextAlignmentOptions.Center);
+            RectTransform qRect = q.rectTransform;
+            qRect.anchorMin = new Vector2(0f, 0.3f);
+            qRect.anchorMax = new Vector2(1f, 0.88f);
+            qRect.offsetMin = qRect.offsetMax = Vector2.zero;
+        }
+
+        // 名前
+        TextMeshProUGUI nameText = CreateText(cellRect, isKnown ? name : "？？？", 26f,
+            isKnown ? textColor : subTextColor, TextAlignmentOptions.Center);
+        nameText.overflowMode = TextOverflowModes.Ellipsis;
+        nameText.textWrappingMode = TextWrappingModes.NoWrap;
+        RectTransform nameRect = nameText.rectTransform;
+        nameRect.anchorMin = new Vector2(0f, 0f);
+        nameRect.anchorMax = new Vector2(1f, 0.28f);
+        nameRect.offsetMin = new Vector2(8f, 4f);
+        nameRect.offsetMax = new Vector2(-8f, 0f);
+
+        // 所持中
+        if (isKnown && isOwned)
+        {
+            TextMeshProUGUI owned = CreateText(cellRect, "所持", 20f, new Color(0.2f, 0.55f, 0.25f),
+                TextAlignmentOptions.TopRight);
+            Stretch(owned.rectTransform, 12f, 8f, 12f, 8f);
+        }
+
+        // 新しいストーリーが読める
+        if (hasNew)
+        {
+            Image dot = CreateImage(cellRect, newBadgeColor, GeneratedSprites.Circle);
+            RectTransform dotRect = dot.rectTransform;
+            dotRect.anchorMin = dotRect.anchorMax = new Vector2(1f, 1f);
+            dotRect.pivot = new Vector2(1f, 1f);
+            dotRect.anchoredPosition = new Vector2(-8f, -8f);
+            dotRect.sizeDelta = new Vector2(30f, 30f);
+        }
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ページの移動（「戻る」の履歴つき）
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void OpenFromList(Action page)
+    {
+        history.Clear();
+        currentPage = null;
+        Navigate(page);
+    }
+
+    void Navigate(Action page)
+    {
+        if (currentPage != null) history.Push(currentPage);
+        ShowPage(page);
+    }
+
+    void ShowPage(Action page)
+    {
+        currentPage = page;
+        listView.SetActive(false);
+        detailView.SetActive(true);
+
+        ClearChildren(detailContent);
+        page();
+
+        Canvas.ForceUpdateCanvases();
+        detailScroll.verticalNormalizedPosition = 1f;
+    }
+
+    void GoBack()
+    {
+        if (history.Count > 0)
+            ShowPage(history.Pop());
+        else
+            ShowList();
+    }
+
+    void OpenEnemy(EncyclopediaDatabase.EnemyEntry e)
+    {
+        if (EncyclopediaDatabase.IsKnown(e)) Navigate(() => BuildEnemyDetail(e));
+    }
+
+    void OpenWeapon(WeaponData data)
+    {
+        var w = EncyclopediaDatabase.GetWeapon(data);
+        if (EncyclopediaDatabase.IsKnown(w)) Navigate(() => BuildWeaponDetail(w));
+    }
+
+    void OpenSkill(SkillData data)
+    {
+        var s = EncyclopediaDatabase.GetSkill(data);
+        if (EncyclopediaDatabase.IsKnown(s)) Navigate(() => BuildSkillDetail(s));
+    }
+
+    void JumpToStage(StageData stage)
+    {
+        if (HomeSceneManager.Instance != null)
+            HomeSceneManager.Instance.OpenStageSelectAt(stage);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 詳細画面：敵
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void BuildEnemyDetail(EncyclopediaDatabase.EnemyEntry e)
+    {
+        detailTitle.text = "敵図鑑";
+        int kills = EncyclopediaProgress.GetKills(e.id);
+        EnemyController ec = e.controller;
+
+        AddHeader(e.icon, e.displayName, textColor,
+            $"No.{e.order}　{(e.isBoss ? "ボス" : "通常の敵")}　撃破数 {kills}");
+
+        if (!string.IsNullOrEmpty(e.info.description))
+            AddParagraph(e.info.description, 30f, textColor);
+
+        AddParagraph($"HP {ec.maxHP:0}　攻撃力 {ec.basePower:0}　防御力 {ec.defensePower:0}",
+            26f, subTextColor);
+
+        // 使う武器・スキル
+        AddSectionTitle("使う武器・スキル");
+        List<LinkData> uses = new List<LinkData>();
+        foreach (WeaponData w in e.useWeapons)
+            uses.Add(ItemLink(w));
+        foreach (SkillData s in e.useSkills)
+            uses.Add(ItemLink(s));
+        AddLinks(uses, "なし");
+
+        // 落とすもの
+        AddSectionTitle("落とすもの");
+        List<LinkData> drops = new List<LinkData>();
+        foreach (WeaponData w in e.dropWeapons)
+            drops.Add(ItemLink(w));
+        foreach (SkillData s in e.dropSkills)
+            drops.Add(ItemLink(s));
+        AddLinks(drops, "なし");
+        if (drops.Count > 0)
+            AddParagraph($"ドロップ率 {ec.dropRate * 100f:0.#}%", 24f, subTextColor);
+
+        // 出現ステージ
+        AddSectionTitle("出現ステージ");
+        List<LinkData> stages = new List<LinkData>();
+        foreach (StageData st in e.stages)
+            stages.Add(StageLink(st));
+        AddLinks(stages, "なし");
+
+        // ストーリー
+        AddSectionTitle("ストーリー");
+        List<EnemyStoryEntry> stories = e.info.stories;
+        if (stories == null || stories.Count == 0)
+        {
+            AddParagraph("まだ記録がありません", 26f, subTextColor);
+        }
+        else
+        {
+            for (int i = 0; i < stories.Count; i++)
+            {
+                EnemyStoryEntry story = stories[i];
+                if (story == null) continue;
+
+                if (kills >= story.requiredKills)
+                    AddStoryBox($"{i + 1}. {story.title}", story.text, true);
+                else
+                    AddStoryBox($"{i + 1}. ？？？",
+                        $"あと{story.requiredKills - kills}体倒すと解放", false);
+            }
+        }
+
+        // ★ 読んだストーリー数を記録して、新着表示を消す
+        int unlocked = EncyclopediaDatabase.GetUnlockedStoryCount(e);
+        if (unlocked > EncyclopediaProgress.GetReadStoryCount(e.id))
+        {
+            EncyclopediaProgress.MarkStoriesRead(e.id, unlocked);
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+        }
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 詳細画面：武器
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void BuildWeaponDetail(EncyclopediaDatabase.WeaponEntry w)
+    {
+        detailTitle.text = "武器図鑑";
+        WeaponData d = w.data;
+        int rarity = (int)d.rarity;
+
+        string owned = EncyclopediaDatabase.IsOwned(d) ? "　所持中" : "";
+        AddHeader(WeaponIcon(d), d.weaponName, RarityColor(rarity),
+            $"No.{w.order}　{RarityLabel(rarity)}　{ElementLabel(d.element)}・" +
+            $"{(d.weaponType == WeaponType.Attack ? "攻" : "防")}・{MoveTypeLabel(d.moveType)}{owned}");
+
+        if (!string.IsNullOrEmpty(d.description))
+            AddParagraph(d.description, 30f, textColor);
+
+        AddObtainSections(w.droppedBy, w.dropStages, w.inShop);
+
+        AddSectionTitle("使う敵");
+        List<LinkData> users = new List<LinkData>();
+        foreach (var e in w.usedBy) users.Add(EnemyLink(e));
+        AddLinks(users, "なし");
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 詳細画面：スキル
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void BuildSkillDetail(EncyclopediaDatabase.SkillEntry s)
+    {
+        detailTitle.text = "スキル図鑑";
+        SkillData d = s.data;
+
+        string owned = EncyclopediaDatabase.IsOwned(d) ? "　所持中" : "";
+        AddHeader(d.iconSprite, d.skillName, RarityColor(d.rarity),
+            $"No.{s.order}　{RarityLabel(d.rarity)}　コスト{d.skillCost}　MP{d.mpCost}　" +
+            $"CT{d.cooldown:0.#}秒{owned}");
+
+        if (!string.IsNullOrEmpty(d.description))
+            AddParagraph(d.description, 30f, textColor);
+
+        AddObtainSections(s.droppedBy, s.dropStages, s.inShop);
+
+        AddSectionTitle("使う敵");
+        List<LinkData> users = new List<LinkData>();
+        foreach (var e in s.usedBy) users.Add(EnemyLink(e));
+        AddLinks(users, "なし");
+    }
+
+    // 武器・スキル共通：入手方法
+    void AddObtainSections(List<EncyclopediaDatabase.EnemyEntry> droppedBy,
+                           List<StageData> dropStages, bool inShop)
+    {
+        AddSectionTitle("入手方法");
+
+        if (droppedBy.Count == 0 && !inShop)
+        {
+            AddParagraph("入手方法は見つかっていません", 26f, subTextColor);
+            return;
+        }
+
+        if (droppedBy.Count > 0)
+        {
+            AddParagraph("落とす敵", 26f, subTextColor);
+            List<LinkData> enemies = new List<LinkData>();
+            foreach (var e in droppedBy) enemies.Add(EnemyLink(e));
+            AddLinks(enemies, "なし");
+
+            AddParagraph("落とす敵が出るステージ", 26f, subTextColor);
+            List<LinkData> stages = new List<LinkData>();
+            foreach (StageData st in dropStages) stages.Add(StageLink(st));
+            AddLinks(stages, "なし");
+        }
+
+        if (inShop)
+            AddParagraph("ショップに並ぶことがあります", 26f, textColor);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 詳細画面のパーツ
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    struct LinkData
+    {
+        public string label;
+        public Sprite icon;
+        public Color labelColor;
+        public Action onClick; // nullなら押せない
+    }
+
+    LinkData EnemyLink(EncyclopediaDatabase.EnemyEntry e)
+    {
+        bool known = EncyclopediaDatabase.IsKnown(e);
+        return new LinkData
+        {
+            label = known ? e.displayName : "？？？（未遭遇）",
+            icon = known ? e.icon : null,
+            labelColor = known ? textColor : subTextColor,
+            onClick = known ? () => OpenEnemy(e) : (Action)null,
+        };
+    }
+
+    LinkData ItemLink(WeaponData w)
+    {
+        var entry = EncyclopediaDatabase.GetWeapon(w);
+        bool known = EncyclopediaDatabase.IsKnown(entry);
+        return new LinkData
+        {
+            label = known ? w.weaponName : "？？？",
+            icon = known ? WeaponIcon(w) : null,
+            labelColor = known ? RarityColor((int)w.rarity) : subTextColor,
+            onClick = known ? () => OpenWeapon(w) : (Action)null,
+        };
+    }
+
+    LinkData ItemLink(SkillData s)
+    {
+        var entry = EncyclopediaDatabase.GetSkill(s);
+        bool known = EncyclopediaDatabase.IsKnown(entry);
+        return new LinkData
+        {
+            label = known ? s.skillName : "？？？",
+            icon = known ? s.iconSprite : null,
+            labelColor = known ? RarityColor(s.rarity) : subTextColor,
+            onClick = known ? () => OpenSkill(s) : (Action)null,
+        };
+    }
+
+    LinkData StageLink(StageData st)
+    {
+        bool unlocked = StageProgress.IsUnlocked(st);
+        return new LinkData
+        {
+            label = st.stageName + (unlocked ? "" : "（未解放）"),
+            icon = st.stageImage,
+            labelColor = unlocked ? textColor : subTextColor,
+            onClick = () => JumpToStage(st),
+        };
+    }
+
+    void AddHeader(Sprite icon, string title, Color titleColor, string subtitle)
+    {
+        RectTransform row = CreateRect("Header", detailContent);
+        HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.spacing = 24f;
+        h.childAlignment = TextAnchor.MiddleLeft;
+        h.childControlWidth = h.childControlHeight = true;
+        h.childForceExpandWidth = h.childForceExpandHeight = false;
+
+        Image iconBg = CreateImage(row, cellColor, GeneratedSprites.RoundedRect);
+        iconBg.type = Image.Type.Sliced;
+        LayoutElement iconLayout = iconBg.gameObject.AddComponent<LayoutElement>();
+        iconLayout.minWidth = iconLayout.preferredWidth = 180f;
+        iconLayout.minHeight = iconLayout.preferredHeight = 180f;
+
+        if (icon != null)
+        {
+            Image iconImg = CreateImage(iconBg.rectTransform, Color.white, icon);
+            iconImg.preserveAspect = true;
+            Stretch(iconImg.rectTransform, 16f, 16f, 16f, 16f);
+        }
+
+        RectTransform texts = CreateRect("Texts", row);
+        VerticalLayoutGroup v = texts.gameObject.AddComponent<VerticalLayoutGroup>();
+        v.spacing = 8f;
+        v.childAlignment = TextAnchor.MiddleLeft;
+        v.childControlWidth = v.childControlHeight = true;
+        v.childForceExpandWidth = true;
+        v.childForceExpandHeight = false;
+        LayoutElement textsLayout = texts.gameObject.AddComponent<LayoutElement>();
+        textsLayout.flexibleWidth = 1f;
+
+        CreateText(texts, title, 46f, titleColor, TextAlignmentOptions.Left);
+        CreateText(texts, subtitle, 26f, subTextColor, TextAlignmentOptions.Left);
+    }
+
+    void AddSectionTitle(string title)
+    {
+        TextMeshProUGUI t = CreateText(detailContent, "■ " + title, 34f, headerColor,
+            TextAlignmentOptions.Left);
+        t.margin = new Vector4(0f, 16f, 0f, 0f);
+    }
+
+    void AddParagraph(string text, float size, Color color)
+    {
+        CreateText(detailContent, text, size, color, TextAlignmentOptions.Left);
+    }
+
+    void AddLinks(List<LinkData> links, string emptyLabel)
+    {
+        if (links.Count == 0)
+        {
+            AddParagraph(emptyLabel, 26f, subTextColor);
+            return;
+        }
+
+        RectTransform gridRect = CreateRect("Links", detailContent);
+        GridLayoutGroup grid = gridRect.gameObject.AddComponent<GridLayoutGroup>();
+        grid.cellSize = new Vector2(462f, 92f);
+        grid.spacing = new Vector2(12f, 12f);
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = 2;
+
+        foreach (LinkData link in links)
+        {
+            Button b = CreateButton(gridRect, "", 28f, link.onClick);
+            SetButtonColors(b, link.onClick != null ? cellColor : unknownColor, textColor);
+            RectTransform bRect = (RectTransform)b.transform;
+
+            float textLeft = 20f;
+            if (link.icon != null)
+            {
+                Image icon = CreateImage(bRect, Color.white, link.icon);
+                icon.preserveAspect = true;
+                RectTransform iconRect = icon.rectTransform;
+                iconRect.anchorMin = new Vector2(0f, 0f);
+                iconRect.anchorMax = new Vector2(0f, 1f);
+                iconRect.pivot = new Vector2(0f, 0.5f);
+                iconRect.anchoredPosition = new Vector2(12f, 0f);
+                iconRect.sizeDelta = new Vector2(68f, -16f);
+                textLeft = 92f;
+            }
+
+            TextMeshProUGUI label = CreateText(bRect, link.label, 28f, link.labelColor,
+                TextAlignmentOptions.MidlineLeft);
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            Stretch(label.rectTransform, textLeft, 0f, link.onClick != null ? 48f : 16f, 0f);
+
+            if (link.onClick != null)
+            {
+                TextMeshProUGUI arrow = CreateText(bRect, "›", 40f, subTextColor,
+                    TextAlignmentOptions.MidlineRight);
+                Stretch(arrow.rectTransform, 0f, 0f, 16f, 0f);
+            }
+        }
+    }
+
+    void AddStoryBox(string title, string body, bool unlocked)
+    {
+        Image box = CreateImage(detailContent, unlocked ? cellColor : unknownColor,
+            GeneratedSprites.RoundedRect);
+        box.type = Image.Type.Sliced;
+        VerticalLayoutGroup v = box.gameObject.AddComponent<VerticalLayoutGroup>();
+        v.padding = new RectOffset(24, 24, 20, 20);
+        v.spacing = 10f;
+        v.childControlWidth = v.childControlHeight = true;
+        v.childForceExpandWidth = true;
+        v.childForceExpandHeight = false;
+
+        CreateText(box.rectTransform, title, 30f, unlocked ? headerColor : subTextColor,
+            TextAlignmentOptions.Left);
+        CreateText(box.rectTransform, body, 28f, unlocked ? textColor : subTextColor,
+            TextAlignmentOptions.Left);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 表示用の文字・色
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    static Sprite WeaponIcon(WeaponData w)
+        => w.iconSprite != null ? w.iconSprite : w.weaponSprite;
+
+    static string RarityLabel(int r)
+        => r >= 0 && r < RarityLabels.Length ? RarityLabels[r] : "-";
+
+    static Color RarityColor(int r)
+        => r >= 0 && r < RarityTextColors.Length ? RarityTextColors[r] : RarityTextColors[0];
+
+    static string ElementLabel(WeaponElement e)
+    {
+        switch (e)
+        {
+            case WeaponElement.Magic: return "魔法";
+            case WeaponElement.Blood: return "血";
+            default: return "物理";
+        }
+    }
+
+    static string MoveTypeLabel(WeaponMoveType m)
+    {
+        switch (m)
+        {
+            case WeaponMoveType.Melee: return "近接";
+            case WeaponMoveType.InstantLaser: return "光線";
+            default: return "遠距離";
+        }
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // UI部品を作る共通処理
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    static RectTransform CreateRect(string name, Transform parent)
+    {
+        GameObject obj = new GameObject(name, typeof(RectTransform));
+        obj.transform.SetParent(parent, false);
+        return (RectTransform)obj.transform;
+    }
+
+    // 親いっぱいに広げる（left, bottom, right, top の余白）
+    static void Stretch(RectTransform rt, float left, float bottom, float right, float top)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.offsetMin = new Vector2(left, bottom);
+        rt.offsetMax = new Vector2(-right, -top);
+    }
+
+    // 親の上端から topOffset 下がった位置に、高さ height の帯を置く
+    static void SetTopBand(RectTransform rt, float topOffset, float height, float sidePadding)
+    {
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.offsetMin = new Vector2(sidePadding, -topOffset - height);
+        rt.offsetMax = new Vector2(-sidePadding, -topOffset);
+    }
+
+    static Image CreateImage(Transform parent, Color color, Sprite sprite)
+    {
+        RectTransform rt = CreateRect("Image", parent);
+        Image img = rt.gameObject.AddComponent<Image>();
+        img.sprite = sprite;
+        img.color = color;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    TextMeshProUGUI CreateText(Transform parent, string text, float size, Color color,
+                               TextAlignmentOptions align)
+    {
+        RectTransform rt = CreateRect("Text", parent);
+        TextMeshProUGUI t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+        if (font != null) t.font = font;
+        t.text = text;
+        t.fontSize = size;
+        t.color = color;
+        t.alignment = align;
+        t.raycastTarget = false;
+        t.textWrappingMode = TextWrappingModes.Normal;
+        return t;
+    }
+
+    Button CreateButton(Transform parent, string label, float fontSize, Action onClick)
+    {
+        RectTransform rt = CreateRect("Button", parent);
+        Image bg = rt.gameObject.AddComponent<Image>();
+        bg.sprite = GeneratedSprites.RoundedRect;
+        bg.type = Image.Type.Sliced;
+        bg.color = cellColor;
+
+        Button button = rt.gameObject.AddComponent<Button>();
+        button.targetGraphic = bg;
+        if (onClick != null)
+            button.onClick.AddListener(() => onClick());
+        else
+            button.interactable = false;
+
+        // 押せないボタンも色が薄くならないよう、ボタン側の色変化は最小限にする
+        ColorBlock colors = button.colors;
+        colors.disabledColor = Color.white;
+        colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
+        button.colors = colors;
+
+        if (!string.IsNullOrEmpty(label))
+        {
+            TextMeshProUGUI t = CreateText(rt, label, fontSize, textColor, TextAlignmentOptions.Center);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            Stretch(t.rectTransform, 0f, 0f, 0f, 0f);
+        }
+
+        return button;
+    }
+
+    static void SetButtonColors(Button button, Color bg, Color text)
+    {
+        Image img = button.targetGraphic as Image;
+        if (img != null) img.color = bg;
+
+        TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
+        if (label != null && label.transform.parent == button.transform)
+            label.color = text;
+    }
+
+    TMP_InputField CreateSearchField(Transform parent)
+    {
+        RectTransform rt = CreateRect("SearchField", parent);
+        rt.gameObject.SetActive(false); // 部品を揃えてから有効にする
+
+        Image bg = rt.gameObject.AddComponent<Image>();
+        bg.sprite = GeneratedSprites.RoundedRect;
+        bg.type = Image.Type.Sliced;
+        bg.color = cellColor;
+
+        RectTransform textArea = CreateRect("TextArea", rt);
+        Stretch(textArea, 24f, 8f, 24f, 8f);
+        textArea.gameObject.AddComponent<RectMask2D>();
+
+        TextMeshProUGUI placeholder = CreateText(textArea, "名前で検索", 32f, subTextColor,
+            TextAlignmentOptions.MidlineLeft);
+        placeholder.fontStyle = FontStyles.Italic;
+        placeholder.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(placeholder.rectTransform, 0f, 0f, 0f, 0f);
+
+        TextMeshProUGUI text = CreateText(textArea, "", 32f, textColor,
+            TextAlignmentOptions.MidlineLeft);
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(text.rectTransform, 0f, 0f, 0f, 0f);
+
+        TMP_InputField input = rt.gameObject.AddComponent<TMP_InputField>();
+        input.targetGraphic = bg;
+        input.textViewport = textArea;
+        input.textComponent = text;
+        input.placeholder = placeholder;
+        if (font != null) input.fontAsset = font;
+        input.pointSize = 32f;
+        input.lineType = TMP_InputField.LineType.SingleLine;
+        input.onValueChanged.AddListener(value =>
+        {
+            searchText = value ?? "";
+            RefreshList();
+        });
+
+        rt.gameObject.SetActive(true);
+        return input;
+    }
+
+    static ScrollRect CreateScrollView(Transform parent, out RectTransform content)
+    {
+        RectTransform rt = CreateRect("ScrollView", parent);
+        Image hitArea = rt.gameObject.AddComponent<Image>();
+        hitArea.color = new Color(1f, 1f, 1f, 0f); // ドラッグを受けるための透明な面
+        rt.gameObject.AddComponent<RectMask2D>();
+
+        content = CreateRect("Content", rt);
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = Vector2.zero;
+        ContentSizeFitter fitter = content.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        ScrollRect scroll = rt.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = rt;
+        scroll.content = content;
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Elastic;
+        scroll.scrollSensitivity = 30f;
+        return scroll;
+    }
+
+    static void ClearChildren(Transform parent)
+    {
+        for (int i = parent.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = parent.GetChild(i).gameObject;
+            child.SetActive(false); // Destroyはフレームの最後なので、先にレイアウトから外す
+            Destroy(child);
+        }
+    }
+}

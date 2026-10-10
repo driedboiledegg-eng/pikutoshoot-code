@@ -1,0 +1,446 @@
+using UnityEngine;
+using System.IO;
+using System.Collections.Generic;
+
+public class SaveManager : MonoBehaviour
+{
+    public static SaveManager Instance;
+
+    // セーブファイルのパス
+    private string SavePath =>
+        Path.Combine(Application.persistentDataPath,
+                     "savedata.json");
+
+    void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
+        else
+        {
+            Destroy(gameObject);
+        }
+    }
+    void LoadSkills(List<SkillSaveData> savedSkills)
+{
+    if (savedSkills == null || savedSkills.Count == 0)
+    {
+        // ★ セーブにスキルがない場合はdebugSkillsから追加
+        LoadDebugSkills();
+        return;
+    }
+
+    SkillData[] allSkills =
+        Resources.LoadAll<SkillData>("");
+
+    foreach (SkillSaveData sd in savedSkills)
+    {
+        SkillData found = null;
+        foreach (SkillData s in allSkills)
+        {
+            if (s.skillName == sd.skillName)
+            {
+                found = s;
+                break;
+            }
+        }
+
+        if (found == null)
+        {
+            Debug.Log($"スキルデータが見つかりません：{sd.skillName}");
+            continue;
+        }
+
+        SkillInventoryItem item =
+            InventoryManager.Instance.AddSkill(found);
+        item.isEquipped = sd.isEquipped;
+        item.isFavorite = sd.isFavorite;
+        item.uniqueId   = sd.uniqueId;
+        item.level      = sd.level; // ★ レベルを復元
+    }
+
+    Debug.Log($"スキルロード完了：{savedSkills.Count}個");
+}
+
+void LoadAccessories(List<AccessorySaveData> savedAccessories)
+{
+    if (savedAccessories == null ||
+        savedAccessories.Count == 0)
+    {
+        // ★ セーブにアクセサリがない場合はdebugから追加
+        LoadDebugAccessories();
+        return;
+    }
+
+    AccessoryData[] allAccessories =
+        Resources.LoadAll<AccessoryData>("");
+
+    foreach (AccessorySaveData ad in savedAccessories)
+    {
+        AccessoryData found = null;
+        foreach (AccessoryData a in allAccessories)
+        {
+            if (a.accessoryName == ad.accessoryName)
+            {
+                found = a;
+                break;
+            }
+        }
+
+        if (found == null)
+        {
+            Debug.Log($"アクセサリデータが見つかりません：{ad.accessoryName}");
+            continue;
+        }
+
+        AccessoryInventoryItem item =
+            InventoryManager.Instance.AddAccessory(found);
+        item.isEquipped = ad.isEquipped;
+        item.isFavorite = ad.isFavorite;
+        item.uniqueId   = ad.uniqueId;
+        item.level      = ad.level; // ★ レベルを復元
+    }
+
+    Debug.Log($"アクセサリロード完了：{savedAccessories.Count}個");
+}
+
+// デバッグスキルをInventoryManagerから読み込む
+void LoadDebugSkills()
+{
+    foreach (SkillData data in
+        InventoryManager.Instance.debugSkills)
+    {
+        if (data == null) continue;
+        InventoryManager.Instance.AddSkill(data);
+    }
+}
+
+// デバッグアクセサリをInventoryManagerから読み込む
+void LoadDebugAccessories()
+{
+    foreach (AccessoryData data in
+        InventoryManager.Instance.debugAccessories)
+    {
+        if (data == null) continue;
+        InventoryManager.Instance.AddAccessory(data);
+    }
+}
+
+    // ===== セーブ =====
+    public void Save()
+    {
+        SaveData data = new SaveData();
+
+        // 通貨をセーブ
+        if (GameManager.Instance != null)
+        {
+            data.gold        = GameManager.Instance.gold;
+            data.skillPoints = GameManager.Instance.skillPoints;
+            data.deathCoins  = GameManager.Instance.deathCoins;
+
+            // ★ 解放済み・クリア済みステージを保存する
+            //   進行状況はStageProgressが持っているのでそれをそのまま書き出す
+            //   （StageDataアセットの値は初期設定用なので参照しない）
+            data.clearedStageNames = StageProgress.GetClearedNames();
+            data.unlockedStageNames = StageProgress.GetUnlockedNames();
+        }
+
+        // ★ 図鑑の進行状況をセーブ
+        data.encounteredEnemies = EncyclopediaProgress.GetEncounteredList();
+        EncyclopediaProgress.GetKillLists(
+            out data.enemyKillNames, out data.enemyKillCounts);
+        EncyclopediaProgress.GetReadStoryLists(
+            out data.storyReadNames, out data.storyReadCounts);
+
+        // ★ チュートリアルの進行状況をセーブ
+        data.completedTutorials = TutorialProgress.GetCompletedList();
+
+        // スキルをセーブ
+foreach (SkillInventoryItem item in
+    InventoryManager.Instance.SkillInventory)
+{
+    if (item.skillData == null) continue;
+    SkillSaveData sd = new SkillSaveData();
+    sd.skillName  = item.skillData.skillName;
+    sd.isEquipped = item.isEquipped;
+    sd.isFavorite = item.isFavorite;
+    sd.uniqueId   = item.uniqueId;
+    sd.level      = item.level;
+    data.skills.Add(sd);
+}
+
+// アクセサリをセーブ
+foreach (AccessoryInventoryItem item in
+    InventoryManager.Instance.AccessoryInventory)
+{
+    if (item.accessoryData == null) continue;
+    AccessorySaveData ad = new AccessorySaveData();
+    ad.accessoryName = item.accessoryData.accessoryName;
+    ad.isEquipped    = item.isEquipped;
+    ad.isFavorite    = item.isFavorite;
+    ad.uniqueId      = item.uniqueId;
+    ad.level         = item.level;
+    data.accessories.Add(ad);
+}
+
+        // インベントリをセーブ
+        if (InventoryManager.Instance != null)
+        {
+            foreach (InventoryItem item in
+                InventoryManager.Instance.WeaponInventory)
+            {
+                if (item.weaponData == null) continue;
+
+                WeaponSaveData wd = new WeaponSaveData();
+                wd.weaponName = item.weaponData.weaponName;
+                wd.level      = item.level;
+                wd.isEquipped = item.isEquipped;
+                wd.isFavorite = item.isFavorite;
+                wd.uniqueId   = item.uniqueId;
+
+                data.weapons.Add(wd);
+            }
+        }
+
+        // ★ ショップをセーブ
+        if (ShopManager.Instance != null)
+        {
+            ShopManager shop = ShopManager.Instance;
+            data.shop.unlockedWeaponSlots =
+                shop.unlockedWeaponSlots;
+            data.shop.unlockedAccessorySlots =
+                shop.unlockedAccessorySlots;
+            data.shop.unlockedSkillSlots =
+                shop.unlockedSkillSlots;
+            data.shop.unlockedReserveSlots =
+                shop.unlockedReserveSlots;
+
+            data.shop.weaponStock =
+                ConvertStock(shop.WeaponStock);
+            data.shop.accessoryStock =
+                ConvertStock(shop.AccessoryStock);
+            data.shop.skillStock =
+                ConvertStock(shop.SkillStock);
+        }
+
+        // ★ 死神ショップをセーブ
+        if (DeathShopManager.Instance != null)
+        {
+            data.deathShop.itemNames.Clear();
+            data.deathShop.itemCounts.Clear();
+
+            // 購入回数の記録を2つのリストに分けて保存する
+            foreach (var pair in
+                     DeathShopManager.Instance.GetPurchaseCounts())
+            {
+                data.deathShop.itemNames.Add(pair.Key);
+                data.deathShop.itemCounts.Add(pair.Value);
+            }
+        }
+
+        // ★ 死神ショップで強化された数値をセーブ
+        if (GameManager.Instance != null)
+        {
+            data.deathShop.maxSkillCost =
+                GameManager.Instance.maxSkillCost;
+            data.deathShop.goldMultiplier =
+                GameManager.Instance.goldMultiplier;
+            data.deathShop.maxAccessorySlots =
+                GameManager.Instance.maxAccessorySlots;
+            data.deathShop.maxWeaponEquipSlots =
+                GameManager.Instance.maxWeaponEquipSlots;
+        }
+
+        // JSONに変換してファイルに書き込む
+
+        // JSONに変換してファイルに書き込む
+        string json = JsonUtility.ToJson(data, true);
+        File.WriteAllText(SavePath, json);
+
+        Debug.Log($"セーブ完了！({SavePath})");
+    }
+
+    // ★ ショップ在庫をセーブ用データに変換する
+    List<ShopEntrySaveData> ConvertStock(
+        List<ShopItemEntry> stock)
+    {
+        List<ShopEntrySaveData> result =
+            new List<ShopEntrySaveData>();
+        if (stock == null) return result;
+
+        foreach (ShopItemEntry entry in stock)
+        {
+            ShopEntrySaveData saved = new ShopEntrySaveData();
+            saved.itemName   = entry.GetItemName();
+            saved.price      = entry.price;
+            saved.isSoldOut  = entry.isSoldOut;
+            saved.isReserved = entry.isReserved;
+            result.Add(saved);
+        }
+        return result;
+    }
+
+    // ===== ロード =====
+    public void Load()
+{
+    if (!File.Exists(SavePath))
+    {
+        Debug.Log("セーブデータなし → 初期状態で開始");
+        return;
+    }
+
+    string json = File.ReadAllText(SavePath);
+    SaveData data = JsonUtility.FromJson<SaveData>(json);
+
+    if (data == null)
+    {
+        Debug.Log("セーブデータ読み込み失敗");
+        return;
+    }
+
+    // ★ データを一時保存しておく
+    loadedData = data;
+
+    // インベントリをロード
+    if (InventoryManager.Instance != null)
+        LoadInventory(data.weapons);
+
+        // スキルをロード
+LoadSkills(data.skills);
+
+// アクセサリをロード
+LoadAccessories(data.accessories);
+
+// ★ ショップをロード
+        if (ShopManager.Instance != null && data.shop != null)
+            ShopManager.Instance.LoadFromSaveData(data.shop);
+
+        // ★ 死神ショップの購入記録をロード
+        if (DeathShopManager.Instance != null &&
+            data.deathShop != null)
+        {
+            DeathShopManager.Instance.LoadPurchaseCounts(
+                data.deathShop.itemNames,
+                data.deathShop.itemCounts);
+        }
+
+        // ★ 死神ショップで強化された数値を復元する
+        if (GameManager.Instance != null &&
+            data.deathShop != null)
+        {
+            GameManager.Instance.maxSkillCost =
+                data.deathShop.maxSkillCost;
+            GameManager.Instance.goldMultiplier =
+                data.deathShop.goldMultiplier;
+            GameManager.Instance.maxAccessorySlots =
+                data.deathShop.maxAccessorySlots;
+            GameManager.Instance.maxWeaponEquipSlots =
+                Mathf.Max(1, data.deathShop.maxWeaponEquipSlots);
+
+            Debug.Log($"💀 死神強化を復元：" +
+                      $"スキルコスト{data.deathShop.maxSkillCost} " +
+                      $"金倍率{data.deathShop.goldMultiplier}");
+        }
+
+    Debug.Log("ロード完了！");
+}
+
+// ★ 読み込んだデータを一時保存
+private SaveData loadedData = null;
+
+// ★ GameManager が起動した後に呼ぶ
+public void ApplyLoadedCurrency()
+{
+    if (loadedData == null) return;
+    if (GameManager.Instance == null) return;
+
+    GameManager.Instance.gold        = loadedData.gold;
+    GameManager.Instance.skillPoints = loadedData.skillPoints;
+    GameManager.Instance.deathCoins  = loadedData.deathCoins;
+
+    Debug.Log($"通貨ロード完了！Gold={loadedData.gold}");
+
+    // ★ ステージの進行状況を復元する
+    //   StageDataアセットには書き込まず、StageProgressへ取り込む
+    StageProgress.Restore(
+        loadedData.clearedStageNames,
+        loadedData.unlockedStageNames);
+
+    // ★ 図鑑の進行状況を復元する
+    EncyclopediaProgress.Restore(
+        loadedData.encounteredEnemies,
+        loadedData.enemyKillNames, loadedData.enemyKillCounts,
+        loadedData.storyReadNames, loadedData.storyReadCounts);
+
+    // ★ チュートリアルの進行状況を復元する
+    TutorialProgress.Restore(loadedData.completedTutorials);
+
+    Debug.Log("ステージ進行状況を復元しました！ " +
+              $"クリア{StageProgress.GetClearedNames().Count}件 / " +
+              $"解放{StageProgress.GetUnlockedNames().Count}件");
+
+    loadedData = null; // ← これより前に処理する
+}
+
+    // インベントリをロードする
+    void LoadInventory(List<WeaponSaveData> savedWeapons)
+{
+    WeaponData[] allWeapons =
+        Resources.LoadAll<WeaponData>("");
+
+    // ★ 武器だけでなく全部クリア
+    InventoryManager.Instance.ClearAllInventory();
+
+    foreach (WeaponSaveData wd in savedWeapons)
+    {
+        WeaponData found = null;
+        foreach (WeaponData w in allWeapons)
+        {
+            if (w.weaponName == wd.weaponName)
+            {
+                found = w;
+                break;
+            }
+        }
+
+        if (found == null)
+        {
+            Debug.Log($"武器データが見つかりません：{wd.weaponName}");
+            continue;
+        }
+
+        InventoryItem item =
+            InventoryManager.Instance.AddWeapon(
+                found, wd.level);
+
+        item.isEquipped = wd.isEquipped;
+        item.isFavorite = wd.isFavorite;
+        item.uniqueId   = wd.uniqueId;
+    }
+
+    Debug.Log($"インベントリロード完了：{savedWeapons.Count}個");
+}
+
+    // セーブデータを削除する（リセット用）
+    public void DeleteSave()
+    {
+        if (File.Exists(SavePath))
+        {
+            File.Delete(SavePath);
+            Debug.Log("セーブデータ削除完了");
+        }
+
+        // ★ メモリ上の進行状況も一緒に消して、本当に最初の状態へ戻す
+        StageProgress.ResetAll();
+        EncyclopediaProgress.ResetAll();
+        TutorialProgress.ResetAll();
+    }
+
+    // セーブデータが存在するか確認
+    public bool HasSaveData()
+    {
+        return File.Exists(SavePath);
+    }
+}

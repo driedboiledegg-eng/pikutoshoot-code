@@ -1,0 +1,1011 @@
+using UnityEngine;
+using System.Collections;
+using System.Collections.Generic;
+
+public class WeaponProjectile : MonoBehaviour
+{
+    [Header("=== 弾の属性設定 ===")]
+    public WeaponElement element = WeaponElement.Physical;
+    public WeaponType weaponType = WeaponType.Attack;
+
+    // 弾のHP（攻撃力=HP）
+    [HideInInspector] public float projectileHP;
+
+    // ダメージ設定
+    private float damage;
+    private float defenseBreakRate;
+    private float speed;
+    private Vector2 moveDirection;
+    private bool isCritical = false;
+
+    // 外部から弾の移動方向を読めるようにする
+    public Vector2 MoveDirection => moveDirection;
+    
+    [Tooltip("最大飛距離")]
+    public float maxDistance = 15f;
+    private float traveledDistance = 0f;
+
+    // 自分を撃ったのが敵かプレイヤーか
+    [HideInInspector] public bool isEnemyProjectile = false;
+
+    // 固有効果リスト
+    [HideInInspector] public List<UniqueEffect> uniqueEffects =
+        new List<UniqueEffect>();
+
+    // フェーズ1
+    private bool isPenetrating = false;
+    private List<GameObject> hitEnemies = new List<GameObject>();
+
+    // フェーズ2：追尾
+    private bool isHoming = false;
+    private Transform homingTarget;
+    private float homingStrength = 3f;
+
+    // フェーズ2：跳弾
+    private bool isBouncing = false;
+    private int remainingBounces = 0;
+
+    // ★追加：ブーメラン
+    private bool isBoomerang = false;
+    private bool isReturning = false; // 戻り始めたか
+    private Transform boomerangOwner; // 発射した人（戻る先）
+    private float boomerangDistance = 0f; // ★追加：戻るまでの距離
+    private float boomerangCurveStrength = 3f; // ★追加：弧の曲がり具合
+
+    // ★追加：戻ってくる先の武器（弓など）
+    // 未設定の場合は、今まで通りプレイヤーを目指す
+    public Transform launcherTransform;
+
+    // ★追加：この距離より近づいたら、
+    //         カーブをやめて一直線に向かう（通り過ぎ防止）
+    private float boomerangCatchRadius = 1.2f;
+
+    // ★追加：発射されてから、何秒たったかを数える場所
+    private float totalFlightTime = 0f;
+
+    // ★追加：ブーメランが最初に狙う敵
+    private Transform boomerangTarget;
+
+    // ★追加：曲がる向き（右回りか左回りか）
+    //         発射された瞬間に1回だけ決める
+    private int boomerangTurnSign = 1;
+
+    [Tooltip("弧の曲がりの強さ\n" +
+             "数字が大きいほど、大きく弧を描きます")]
+    public float boomerangCurveMagnitude = 1.5f;
+
+    [Tooltip("この距離より近づいたら、\n" +
+             "だんだんまっすぐ相手に向かうようにします\n" +
+             "（これがないと、近くで通り過ぎてしまいます）")]
+    public float boomerangCurveFadeDistance = 2.5f;
+    // ★追加：ダメージ分配システム
+    [Tooltip("この弾が攻撃できる敵の最大数\n" +
+             "0以下にすると無制限（今まで通り）")]
+    public int maxTargetCount = 0;
+
+    [Tooltip("この弾が発揮できる合計ダメージの割合（%）\n" +
+             "例：300 = 基礎ダメージの300%分を、\n" +
+             "上の「最大数」で割って1体ずつに配る")]
+    public float maxDamagePercent = 100f;
+
+    // ★ 火の呪符：軌跡に炎エリアを生成するか
+    [HideInInspector] public bool hasFlameTrail = false;
+    // ★ 炎エリアのダメージ（弾のダメージを元に設定される）
+    [HideInInspector] public float flameTrailDamage = 0f;
+    // ★ 何秒ごとに炎エリアを置くか
+    private float flameTrailTimer = 0f;
+    private const float flameTrailInterval = 0.15f; // 0.15秒ごとに1つ置く
+
+    private int currentHitCount = 0; // 今まで何体に当てたか
+    private float perHitDamage;      // 1体あたりの実際のダメージ
+
+    // 発射する
+    public void Launch(Vector2 direction,
+                       float dmg,
+                       float breakRate,
+                       float spd,
+                       bool critical = false)
+    {
+        Debug.Log($"Launch呼ばれた！speed={spd} dir={direction}"); // ← 追加
+        moveDirection = direction.normalized;
+        moveDirection = direction.normalized;
+        damage = dmg;
+        projectileHP = dmg;
+        defenseBreakRate = breakRate;
+        speed = spd;
+        isCritical = critical;
+
+        // 貫通チェック
+        isPenetrating = HasEffect(UniqueEffectType.Penetrate);
+
+        // 追尾チェック
+        isHoming = HasEffect(UniqueEffectType.Homing);
+        if (isHoming)
+        {
+            homingTarget = FindNearestEnemyTransform();
+
+            foreach (UniqueEffect e in uniqueEffects)
+            {
+                if (e.effectType == UniqueEffectType.Homing)
+                    homingStrength = e.effectValue;
+            }
+        }
+
+        // 跳弾チェック
+        foreach (UniqueEffect e in uniqueEffects)
+        {
+            if (e.effectType == UniqueEffectType.Bounce)
+            {
+                isBouncing = true;
+                remainingBounces = (int)e.effectValue;
+            }
+        }
+
+        // ★追加：ブーメランチェック
+        isBoomerang = HasEffect(UniqueEffectType.Boomerang);
+        if (isBoomerang)
+        {
+            // ★変更：まず「発射した武器」を戻り先にする
+            //         武器の情報がない場合だけ、
+            //         今まで通りプレイヤーを戻り先にする
+            if (launcherTransform != null)
+            {
+                boomerangOwner = launcherTransform;
+            }
+            else
+            {
+                GameObject playerObj =
+                    GameObject.FindGameObjectWithTag("Player");
+                if (playerObj != null)
+                    boomerangOwner = playerObj.transform;
+            }
+            
+            // ★追加：最初に狙う敵を1体だけ決めておく
+            //         （行きは、この敵に向かって弧を描く）
+            boomerangTarget = FindNearestEnemyTransform();
+
+            // ★追加：曲がる向きを、発射した瞬間に1回だけ決める
+            //         行き・帰りで同じ向きに曲がることで
+            //         1つの輪っかのような、自然な軌道になる
+            boomerangTurnSign = Random.value < 0.5f ? 1 : -1;
+
+            // ★追加：Effect Valueに入れた数字を
+            //         「戻るまでの距離」として使う
+            foreach (UniqueEffect e in uniqueEffects)
+            {
+                if (e.effectType == UniqueEffectType.Boomerang)
+                    boomerangDistance = e.effectValue;
+            }
+
+            // もし0（未入力）だったら、今まで通りの距離を使う
+            if (boomerangDistance <= 0f)
+                boomerangDistance = maxDistance;
+        }
+
+        // ★追加：1体あたりの実際のダメージを計算する
+        // 例：合計300%を、最大3体で分けるなら
+        //     1体あたり100%（＝基礎ダメージそのまま）
+        // 例：合計300%を、最大6体で分けるなら
+        //     1体あたり50%（＝基礎ダメージの半分）
+        if (maxTargetCount > 0)
+        {
+            float percent =
+                maxDamagePercent > 0f ? maxDamagePercent : 100f;
+
+            float perHitMultiplier = Mathf.Min(
+                (percent / 100f) / maxTargetCount, 1f);
+
+            perHitDamage = damage * perHitMultiplier;
+        }
+        else
+        {
+            // 上限を設定していない場合は今まで通り
+            perHitDamage = damage;
+        }
+
+        float angle = Mathf.Atan2(direction.y, direction.x)
+                      * Mathf.Rad2Deg;
+        transform.rotation = Quaternion.Euler(0, 0, angle - 90f);
+
+        // ★ 属性に応じた色の軌跡パーティクルを付ける
+        AttachElementTrailParticle();
+    }
+
+    void Update()
+    {
+        // 発射されてからの時間を、毎フレーム数える
+        totalFlightTime += Time.deltaTime;
+        // ★ 火の呪符：軌跡に炎エリアを定期的に生成する
+        if (hasFlameTrail && !isEnemyProjectile)
+        {
+            flameTrailTimer += Time.deltaTime;
+            if (flameTrailTimer >= flameTrailInterval)
+            {
+                flameTrailTimer = 0f;
+                SpawnFlameArea();
+            }
+        }
+
+        // 通常のホーミング効果（ブーメラン以外の武器用）
+        if (isHoming && homingTarget != null)
+        {
+            Vector2 targetDir = (
+                homingTarget.position - transform.position
+            ).normalized;
+
+            moveDirection = Vector2.Lerp(
+                moveDirection,
+                targetDir,
+                homingStrength * Time.deltaTime
+            ).normalized;
+
+            float angle = Mathf.Atan2(
+                moveDirection.y, moveDirection.x)
+                * Mathf.Rad2Deg;
+            transform.rotation =
+                Quaternion.Euler(0, 0, angle - 90f);
+        }
+
+        // ★変更：ブーメランの動き（弧を描きながら進む）
+        if (isBoomerang)
+        {
+            if (!isReturning && boomerangTarget != null)
+            {
+                // 行き：狙った敵に向かって弧を描く
+                moveDirection = ComputeCurveSeekDirection(
+                    boomerangTarget.position);
+
+                float angleOut = Mathf.Atan2(
+                    moveDirection.y, moveDirection.x)
+                    * Mathf.Rad2Deg;
+                transform.rotation =
+                    Quaternion.Euler(0, 0, angleOut - 90f);
+
+                // ★追加：狙っていた敵にかなり近づいたら
+                //         それ以上は追いかけず、
+                //         すぐに「戻るモード」へ切り替える
+                //         （これで的の上で暴れなくなる）
+                float distToTarget = Vector2.Distance(
+                    transform.position,
+                    boomerangTarget.position);
+
+                if (distToTarget < 0.5f)
+                {
+                    isReturning = true;
+                    traveledDistance = 0f;
+                    hitEnemies.Clear();
+                    Debug.Log("🎯 目標に到達したので折り返し！");
+                }
+            }
+            else if (isReturning && boomerangOwner != null)
+            {
+                // 帰り：発射した武器（今の位置）に向かって弧を描く
+                moveDirection = ComputeCurveSeekDirection(
+                    boomerangOwner.position);
+
+                float angleBack = Mathf.Atan2(
+                    moveDirection.y, moveDirection.x)
+                    * Mathf.Rad2Deg;
+                transform.rotation =
+                    Quaternion.Euler(0, 0, angleBack - 90f);
+
+                // 武器にかなり近づいたら消える
+                float distToOwner = Vector2.Distance(
+                    transform.position, boomerangOwner.position);
+                if (distToOwner < 0.4f)
+                {
+                    Destroy(gameObject);
+                    return;
+                }
+            }
+        }
+
+        float step = speed * Time.deltaTime;
+        transform.position += (Vector3)moveDirection * step;
+        traveledDistance += step;
+
+        // ブーメランは専用の距離（boomerangDistance）で判定する
+        float turnDistance =
+            isBoomerang ? boomerangDistance : maxDistance;
+
+        if (traveledDistance >= turnDistance)
+        {
+            if (isBoomerang && !isReturning)
+            {
+                isReturning = true;
+                traveledDistance = 0f;
+                hitEnemies.Clear();
+                Debug.Log("🪃 ブーメラン折り返し！");
+            }
+            else if (!isBoomerang)
+            {
+                Destroy(gameObject);
+            }
+        }
+
+        // 3秒以上飛び続けていたら、保険として自動で消す
+        if (isBoomerang && totalFlightTime > 3f)
+        {
+            Debug.Log("🪃 3秒たったので消えました");
+            Destroy(gameObject);
+        }
+    }
+
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        // 弾同士の衝突
+        WeaponProjectile otherProj =
+            other.GetComponent<WeaponProjectile>();
+
+        if (otherProj != null)
+        {
+            if (otherProj.isEnemyProjectile == isEnemyProjectile)
+                return;
+
+            HandleProjectileCollision(otherProj);
+            return;
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // プレイヤーの弾が「Enemy」または「EnemyUnit」に当たった
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        if (!isEnemyProjectile &&
+            (other.CompareTag("Enemy") ||
+             other.CompareTag("EnemyUnit")))
+        {
+            // 貫通中・跳弾時は同じ敵に2回当たらない
+            if (hitEnemies.Contains(other.gameObject)) return;
+            hitEnemies.Add(other.gameObject);
+
+            // ① 通常の敵
+            EnemyController enemy =
+                other.GetComponent<EnemyController>();
+            // ② 敵のドローン
+            DroneController drone =
+                other.GetComponent<DroneController>();
+            // ③ 敵のペット（狼など）
+            PetBase pet =
+                other.GetComponent<PetBase>();
+
+            if (enemy != null)
+            {
+                enemy.TakeDamage(
+                    perHitDamage, defenseBreakRate, isCritical);
+                ApplyEffectsToEnemy(enemy);
+            }
+            else if (drone != null)
+            {
+                drone.TakeDamage(perHitDamage);
+            }
+            else if (pet != null)
+            {
+                pet.TakeDamage(perHitDamage);
+            }
+
+            // ★ 今まで何体に当てたかを数える
+            currentHitCount++;
+
+            // ★ ヒットエフェクト
+            if (isCritical)
+                HitEffectManager.PlayCriticalHit(transform.position);
+            else
+                HitEffectManager.PlayNormalHit(transform.position);
+
+            // 跳弾処理（通常の敵のみ）
+            if (isBouncing && remainingBounces > 0 && enemy != null)
+            {
+                EnemyController nextEnemy =
+                    FindNearestOtherEnemy(enemy);
+
+                if (nextEnemy != null)
+                {
+                    remainingBounces--;
+                    traveledDistance = 0f;
+
+                    moveDirection = (
+                        nextEnemy.transform.position -
+                        transform.position
+                    ).normalized;
+
+                    float angle = Mathf.Atan2(
+                        moveDirection.y, moveDirection.x)
+                        * Mathf.Rad2Deg;
+                    transform.rotation =
+                        Quaternion.Euler(0, 0, angle - 90f);
+
+                    if (isHoming)
+                        homingTarget = nextEnemy.transform;
+
+                    Debug.Log($"🏀 跳弾！ 残り:{remainingBounces}回");
+                    return;
+                }
+            }
+
+            // ★ 最大攻撃数に到達したかチェック
+            if (maxTargetCount > 0 &&
+                currentHitCount >= maxTargetCount)
+            {
+                HandleTargetCapReached();
+                return;
+            }
+
+            if (!isPenetrating && !isBoomerang)
+                Destroy(gameObject);
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 敵の弾がプレイヤーに当たった
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        if (isEnemyProjectile && other.CompareTag("Player"))
+        {
+            PlayerController player =
+                other.GetComponent<PlayerController>();
+            if (player != null)
+                player.TakeDamage(damage);
+
+            HitEffectManager.PlayNormalHit(transform.position);
+            Destroy(gameObject);
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 敵の弾が味方ユニット（AllyUnit）に当たった
+        // ドローンやペットへのダメージはそれぞれの
+        // OnTriggerEnter2D側で処理する
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    }
+
+    // 弾同士の衝突処理
+    void HandleProjectileCollision(WeaponProjectile other)
+    {
+        WeaponProjectile attacker;
+        WeaponProjectile defender;
+
+        if (other.weaponType == WeaponType.Defense)
+        {
+            attacker = this;
+            defender = other;
+        }
+        else if (weaponType == WeaponType.Defense)
+        {
+            attacker = other;
+            defender = this;
+        }
+        else
+        {
+            return;
+        }
+
+        CollisionResult result = WeaponAttributeSystem.GetResult(
+            attacker.element,
+            defender.element,
+            defender.weaponType
+        );
+
+        // ★ 初回のみ、属性・攻防の相性チュートリアルを表示する
+        TutorialManager.NotifyProjectileClash(result);
+
+        switch (result)
+        {
+            case CollisionResult.Cancel:
+                HandleCancel(attacker, defender);
+                break;
+
+            case CollisionResult.Penetrate:
+                Debug.Log($"💨 貫通！ " +
+                          $"{attacker.element}攻 vs " +
+                          $"{defender.element}防");
+                break;
+        }
+    }
+
+    // 相殺処理
+    void HandleCancel(WeaponProjectile attacker,
+                  WeaponProjectile defender)
+{
+    float atkHP = attacker.projectileHP;
+
+    bool isDefenseType =
+        defender.weaponType == WeaponType.Defense;
+    float defMultiplier = isDefenseType ? 5f : 1f;
+    float defEffectiveHP =
+        defender.projectileHP * defMultiplier;
+
+    Debug.Log($"⚔️ 相殺！ 攻HP:{atkHP} vs " +
+              $"防HP:{defEffectiveHP}" +
+              $"（元:{defender.projectileHP}×{defMultiplier}）");
+
+    if (atkHP >= defEffectiveHP)
+    {
+        // ★ 相殺エフェクト
+        HitEffectManager.PlayClashEffect(defender.transform.position);
+
+        // 攻撃が上回る → 防御弾消滅・攻撃弾HP減少
+        attacker.projectileHP -= defEffectiveHP;
+        Destroy(defender.gameObject);
+
+        if (attacker.projectileHP <= 0)
+            Destroy(attacker.gameObject);
+    }
+    else
+    {
+        // 防御が上回る
+        // ✅ 相殺と同じ計算で防弾のHPを減らす
+        float hpReduction = atkHP / defMultiplier;
+        defender.projectileHP -= hpReduction;
+
+        Debug.Log($"🛡️ 防弾残りHP：{defender.projectileHP}");
+
+        // 反射チェック
+        bool hasReflect = CheckReflect(defender);
+
+        if (hasReflect)
+        {
+            // ✅ 反射：敵弾を跳ね返す
+            attacker.isEnemyProjectile = false;
+            attacker.ReflectDirection();
+            Debug.Log($"🪞 反射！ 防弾残りHP：" +
+                      $"{defender.projectileHP}");
+
+            // ✅ 防弾のHPが0以下になったら消滅
+            if (defender.projectileHP <= 0)
+            {
+                Debug.Log("🛡️ 防弾消滅！");
+                Destroy(defender.gameObject);
+            }
+        }
+        else
+        {
+            // ★ 相殺エフェクト
+            HitEffectManager.PlayClashEffect(attacker.transform.position);
+
+            // 通常相殺：攻撃弾を消す
+            Destroy(attacker.gameObject);
+
+            if (defender.projectileHP <= 0)
+                Destroy(defender.gameObject);
+        }
+    }
+}
+
+// 反射効果を持っているか確認する
+bool CheckReflect(WeaponProjectile proj)
+{
+    if (proj.uniqueEffects == null) return false;
+
+    foreach (UniqueEffect e in proj.uniqueEffects)
+    {
+        if (e.effectType == UniqueEffectType.Reflect)
+            return true;
+    }
+    return false;
+}
+
+    // 固有効果を敵に適用する
+    void ApplyEffectsToEnemy(EnemyController enemy)
+    {
+        if (uniqueEffects == null) return;
+
+        foreach (UniqueEffect effect in uniqueEffects)
+        {
+            switch (effect.effectType)
+            {
+                case UniqueEffectType.SlowEnemy:
+                    enemy.ApplySlow(
+                        effect.effectValue,
+                        effect.duration);
+                    Debug.Log($"🐌 速度ダウン！" +
+                              $"×{effect.effectValue}" +
+                              $" {effect.duration}秒");
+                    break;
+
+                case UniqueEffectType.DefenseDown:
+                    enemy.ApplyDefenseDown(
+                        effect.effectValue,
+                        effect.duration);
+                    Debug.Log($"🛡️↓ 防御ダウン！" +
+                              $"{effect.duration}秒");
+                    break;
+
+                case UniqueEffectType.Explosion:
+                    Collider2D[] hits =
+                        Physics2D.OverlapCircleAll(
+                            transform.position,
+                            effect.effectValue);
+                    foreach (Collider2D hit in hits)
+                    {
+                        if (hit.CompareTag("Enemy"))
+                        {
+                            EnemyController e =
+                                hit.GetComponent<EnemyController>();
+                            if (e != null && e != enemy)
+                                e.TakeDamage(damage * 0.5f);
+                        }
+                    }
+                    Debug.Log($"💥 爆発！ 半径:{effect.effectValue}");
+                    break;
+
+                case UniqueEffectType.Lifesteal:
+                    float healAmount = damage * effect.effectValue;
+                    PlayerController player =
+                        FindObjectOfType<PlayerController>();
+                    if (player != null)
+                        player.Heal(healAmount);
+                    Debug.Log($"🩸 吸血！ +{healAmount}HP");
+                    break;
+
+                case UniqueEffectType.Chain:
+                    StartCoroutine(ChainAttack(
+                        enemy,
+                        effect.effectValue,
+                        damage));
+                    Debug.Log($"⚡ 連鎖発動！ {effect.effectValue}回");
+                    break;
+            }
+        }
+    }
+
+    // 連鎖攻撃コルーチン
+    IEnumerator ChainAttack(
+        EnemyController originEnemy,
+        float chainCount,
+        float chainDamage)
+    {
+        yield return new WaitForSeconds(0.1f);
+
+        EnemyController currentEnemy = originEnemy;
+        int remaining = (int)chainCount;
+
+        while (remaining > 0)
+        {
+            EnemyController nextEnemy =
+                FindNearestOtherEnemy(currentEnemy);
+
+            if (nextEnemy == null) break;
+
+            // 連鎖弾を生成
+            GameObject chainProj = Instantiate(
+                gameObject,
+                currentEnemy != null
+                    ? currentEnemy.transform.position
+                    : transform.position,
+                Quaternion.identity);
+
+            WeaponProjectile wp =
+                chainProj.GetComponent<WeaponProjectile>();
+
+            if (wp != null)
+            {
+                wp.element = element;
+                wp.weaponType = weaponType;
+                wp.isEnemyProjectile = false;
+                // 連鎖弾は連鎖しない（無限ループ防止）
+                wp.uniqueEffects = new List<UniqueEffect>();
+
+                Vector2 dir = (
+                    nextEnemy.transform.position -
+                    chainProj.transform.position
+                ).normalized;
+
+                wp.Launch(dir, chainDamage * 0.7f, 0f, speed);
+            }
+
+            Debug.Log($"⚡ 連鎖！ 残り:{remaining - 1}回");
+
+            currentEnemy = nextEnemy;
+            remaining--;
+
+            yield return new WaitForSeconds(0.1f);
+        }
+    }
+
+    // ★追加：ダメージの上限に達した時の処理
+    void HandleTargetCapReached()
+    {
+        if (isBoomerang && !isReturning)
+        {
+            // ブーメランなら、遠くまで飛ばずに
+            // その場ですぐ折り返す
+            isReturning = true;
+            traveledDistance = 0f;
+            hitEnemies.Clear();
+            Debug.Log("🪃 ダメージを使い切ったので早期折り返し！");
+        }
+        else
+        {
+            // それ以外の武器は、もう仕事を終えたので消える
+            Destroy(gameObject);
+        }
+    }
+
+    // 弾の方向を反転する（反射用）
+    public void ReflectDirection()
+    {
+        moveDirection = -moveDirection;
+
+        float angle = Mathf.Atan2(
+            moveDirection.y, moveDirection.x)
+            * Mathf.Rad2Deg;
+        transform.rotation =
+            Quaternion.Euler(0, 0, angle - 90f);
+    }
+
+    // ★追加：ある地点に向かって、弧を描きながら進む方向を計算する
+    //         遠いときは大きく曲がり、
+    //         近づくにつれてまっすぐになる
+    //         （なので、通り過ぎたり、ぐるぐる回り続けたりしない）
+    Vector2 ComputeCurveSeekDirection(Vector3 targetPos)
+    {
+        Vector2 toTarget =
+            (Vector2)(targetPos - transform.position);
+        float dist = toTarget.magnitude;
+
+        if (dist < 0.05f)
+            return moveDirection;
+
+        Vector2 dirToTarget = toTarget.normalized;
+
+        // 進む向きに対して真横（90度）の向き
+        Vector2 perpendicular = new Vector2(
+            -dirToTarget.y, dirToTarget.x) * boomerangTurnSign;
+
+        // 遠いときほど大きく曲げて、
+        // 近づいたらだんだんまっすぐにする（0〜1の割合）
+        float curveRatio = Mathf.Clamp01(
+            dist / boomerangCurveFadeDistance);
+
+        Vector2 desiredDir = (
+            dirToTarget +
+            perpendicular * curveRatio * boomerangCurveMagnitude
+        ).normalized;
+
+        return desiredDir;
+    }
+    // ヘルパー関数
+
+    bool HasEffect(UniqueEffectType type)
+    {
+        if (uniqueEffects == null) return false;
+        foreach (UniqueEffect e in uniqueEffects)
+            if (e.effectType == type) return true;
+        return false;
+    }
+
+    Transform FindNearestEnemyTransform()
+    {
+        GameObject[] enemies =
+            GameObject.FindGameObjectsWithTag("Enemy");
+        Transform nearest = null;
+        float minDist = float.MaxValue;
+
+        foreach (GameObject enemy in enemies)
+        {
+            float dist = Vector2.Distance(
+                transform.position,
+                enemy.transform.position);
+
+            if (dist < minDist)
+            {
+                minDist = dist;
+                nearest = enemy.transform;
+            }
+        }
+        return nearest;
+    }
+
+    EnemyController FindNearestOtherEnemy(
+        EnemyController exclude)
+    {
+        EnemyController nearest = null;
+        float minDist = 8f; // 連鎖・跳弾の最大距離
+
+        EnemyController[] enemies =
+            FindObjectsOfType<EnemyController>();
+
+        foreach (EnemyController enemy in enemies)
+        {
+            if (enemy == exclude) continue;
+            if (enemy == null) continue;
+
+            float dist = Vector2.Distance(
+                exclude != null
+                    ? exclude.transform.position
+                    : transform.position,
+                enemy.transform.position);
+
+            if (dist < minDist)
+            {
+                minDist = dist;
+                nearest = enemy;
+            }
+        }
+        return nearest;
+    }
+
+    void SpawnFlameArea()
+    {
+        GameObject areaObj = new GameObject("FlameArea");
+        areaObj.transform.position = transform.position;
+
+        CircleCollider2D col =
+            areaObj.AddComponent<CircleCollider2D>();
+        col.radius    = 0.6f;
+        col.isTrigger = true;
+
+        FlameArea flame = areaObj.AddComponent<FlameArea>();
+        flame.damage   = flameTrailDamage;
+        flame.duration = 3f;
+        flame.tickRate = 0.5f;
+    }
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 属性に応じた色の軌跡パーティクルを弾に付ける
+    //
+    // 【プレイヤーの弾】
+    //   属性の色 と 紫色 がランダムに混ざって出る
+    //   → 紫が混ざっているのでプレイヤーの弾と分かる！
+    //
+    // 【敵の弾】
+    //   属性の色のみ（紫は混ざらない）
+    //   → 紫がないので敵の弾と分かる！
+    //
+    // 属性と色の対応：
+    //   Physical（物理） → 緑色
+    //   Magic（魔法）    → 青紫色
+    //   Blood（血）      → 赤色
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void AttachElementTrailParticle()
+    {
+        // ─── ① 属性に応じた色を決める ───────────────
+        // この色は、プレイヤーの弾でも敵の弾でも同じ
+        Color trailColor;
+        switch (element)
+        {
+            case WeaponElement.Magic:
+                trailColor = new Color(0.5f, 0.3f, 1f, 1f);
+                break;
+            case WeaponElement.Blood:
+                trailColor = new Color(1f, 0.2f, 0.2f, 1f);
+                break;
+            default: // Physical
+                trailColor = new Color(0.2f, 1f, 0.3f, 1f);
+                break;
+        }
+
+        // ─── ② プレイヤーの弾は紫も混ぜる ──────────
+        // MinMaxGradient の TwoColors モードを使うと
+        // 2色のどちらかをランダムに選んで粒を出せる
+        // → 属性の色と紫がランダムに混ざる！
+        ParticleSystem.MinMaxGradient startColorSetting;
+
+        if (!isEnemyProjectile)
+        {
+            // ★ プレイヤーの弾：属性色 と 紫 をランダムに出す
+            Color purpleColor = new Color(0.6f, 0.0f, 1f, 1f);
+
+            startColorSetting =
+                new ParticleSystem.MinMaxGradient(
+                    trailColor,  // 色1：属性の色
+                    purpleColor  // 色2：紫色
+                );
+        }
+        else
+        {
+            // ★ 敵の弾：属性の色のみ（紫は出さない）
+            startColorSetting =
+                new ParticleSystem.MinMaxGradient(trailColor);
+        }
+
+        // ─── ③ 軌跡用の子オブジェクトを作る ──────────
+        GameObject particleObj = new GameObject("ElementTrail");
+        particleObj.transform.SetParent(transform);
+        particleObj.transform.localPosition = Vector3.zero;
+
+        // ─── ④ パーティクルの部品を追加する ──────────
+        ParticleSystem ps =
+            particleObj.AddComponent<ParticleSystem>();
+
+        // ─── ⑤ 粒の基本動作を設定する ─────────────────
+        var main = ps.main;
+        main.loop = true;
+
+        // 粒が消えるまでの時間
+        main.startLifetime = 0.4f;
+
+        // 粒の速さ
+        main.startSpeed = 1.5f;
+
+        // 粒の大きさ
+        // プレイヤーの弾は少し小さめ・敵の弾は少し大きめ
+        // ★ Glowテクスチャは縁がやわらかくフェードしているため、
+        //   無地の四角より少し大きめにしないと見えづらい
+        main.startSize =
+            isEnemyProjectile ? 0.1f : 0.08f;
+
+        // ★ 2色をランダムに出す設定を適用する
+        main.startColor = startColorSetting;
+
+        main.simulationSpace =
+            ParticleSystemSimulationSpace.World;
+        main.emitterVelocityMode =
+            ParticleSystemEmitterVelocityMode.Transform;
+
+        // ★ 弾のScaleの影響を受けないようにする
+        // これで敵によって弾の大きさが違っても
+        // パーティクルのサイズは常に一定になる
+        main.scalingMode =
+            ParticleSystemScalingMode.Local;
+
+        // ─── ⑥ 粒の出る量 ────────────────────────────
+        var emission = ps.emission;
+        // プレイヤーの弾は多め・敵の弾は少し少なめ
+        emission.rateOverTime =
+            isEnemyProjectile ? 30f : 40f;
+
+        // ─── ⑦ 粒が出る形（弾の後ろに流れるように） ─
+        var shape = ps.shape;
+        shape.enabled   = true;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle     = 8f;
+        shape.radius    = 0.05f;
+
+        // 弾の進行方向と逆向き（後ろ）に粒を出す
+        particleObj.transform.localRotation =
+            Quaternion.Euler(180f, 0f, 0f);
+
+        // ─── ⑧ 粒が時間とともに小さくなる ────────────
+        var sizeOverLifetime = ps.sizeOverLifetime;
+        sizeOverLifetime.enabled = true;
+        AnimationCurve curve = new AnimationCurve();
+        curve.AddKey(0f, 1f);
+        curve.AddKey(1f, 0f);
+        sizeOverLifetime.size =
+            new ParticleSystem.MinMaxCurve(1f, curve);
+
+        // ─── ⑨ 粒が時間とともに透明になる ──────────
+        // （色の変化はstartColorのランダム設定で行うので
+        //   ここでは透明度の変化だけ設定する）
+        var colorOverLifetime = ps.colorOverLifetime;
+        colorOverLifetime.enabled = true;
+        Gradient gradient = new Gradient();
+        gradient.SetKeys(
+            new GradientColorKey[]
+            {
+                // 色は白（粒自体の色はstartColorで決まる）
+                new GradientColorKey(Color.white, 0f),
+                new GradientColorKey(Color.white, 1f)
+            },
+            new GradientAlphaKey[]
+            {
+                new GradientAlphaKey(1f,  0f),  // 最初：不透明
+                new GradientAlphaKey(0.7f, 0.5f), // 中間：少し薄く
+                new GradientAlphaKey(0f,  1f)   // 最後：透明に消える
+            }
+        );
+        colorOverLifetime.color =
+            new ParticleSystem.MinMaxGradient(gradient);
+
+        // ─── ⑩ 表示レイヤーの設定 ───────────────────
+        // ★ 無地の四角い粒（仮実装）から、Glowテクスチャを使った
+        //   加算合成の柔らかい光の粒に変更
+        var renderer =
+            ps.GetComponent<ParticleSystemRenderer>();
+        Shader trailShader = Shader.Find("Particles/Additive");
+        if (trailShader == null) trailShader = Shader.Find("Sprites/Default");
+        renderer.material = new Material(trailShader);
+        if (CommonEffectSprites.Glow != null)
+            renderer.material.mainTexture = CommonEffectSprites.Glow.texture;
+        renderer.sortingLayerName = "Effect";
+        renderer.sortingOrder     = 100;
+
+        // ─── ⑪ 再生開始 ────────────────────────────
+        ps.Play();
+
+        string colorName =
+            element == WeaponElement.Magic ? "青紫（魔法）" :
+            element == WeaponElement.Blood ? "赤（血）"     :
+                                             "緑（物理）";
+        string bulletType = isEnemyProjectile
+            ? "敵の弾（属性色のみ）"
+            : "プレイヤーの弾（属性色＋紫のランダム）";
+        Debug.Log($"✨ {bulletType}に{colorName}の軌跡を付けた！");
+    }
+}

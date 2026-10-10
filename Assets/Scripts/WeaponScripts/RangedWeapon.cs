@@ -1,0 +1,359 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+public class RangedWeapon : WeaponBase
+{
+    [Header("=== 遠距離武器設定 ===")]
+    public GameObject projectilePrefab;
+    public float projectileSpeed = 10f;
+
+    protected override void OnFiringEnter()
+    {
+        Debug.Log($"{gameObject.name} 弓を引く...");
+    }
+
+    protected override void OnAttack(
+    GameObject target,
+    float damage,
+    float defenseBreakRate,
+    bool isCritical = false)
+{
+    List<UniqueEffect> effects = GetCurrentEffects();
+
+    bool isTripleShot = HasEffect(
+        effects, UniqueEffectType.TripleShot);
+
+    // ★追加：複数ロックオンの効果がついているか確認する
+    bool isMultiLock = HasEffect(
+        effects, UniqueEffectType.MultiLock);
+
+    float bulletScale = GetEffectValue(
+        effects, UniqueEffectType.BulletSizeUp, 1f);
+
+    // ★追加：複数ロックオンがついていたら、
+    //         こちらの動きを優先する
+    if (isMultiLock)
+    {
+        FireAtMultipleTargets(
+            damage, defenseBreakRate, bulletScale, isCritical);
+    }
+    else if (isTripleShot)
+    {
+        FireProjectile(target, damage,
+            defenseBreakRate, bulletScale, -15f, isCritical);
+        FireProjectile(target, damage,
+            defenseBreakRate, bulletScale, 0f, isCritical);
+        FireProjectile(target, damage,
+            defenseBreakRate, bulletScale, 15f, isCritical);
+    }
+    else
+    {
+        FireProjectile(target, damage,
+            defenseBreakRate, bulletScale, 0f, isCritical);
+    }
+}
+
+    // ★追加：近くの敵を複数まとめて狙って、それぞれに1発ずつ撃つ
+    // 近くの敵（または敵の弾）を複数まとめて狙って、それぞれに1発ずつ撃つ
+    void FireAtMultipleTargets(
+        float damage, float defenseBreakRate,
+        float bulletScale, bool isCritical)
+    {
+        int maxTargetCount = GetMultiLockMaxCount();
+        float maxDamagePercent = GetMultiLockMaxPercent();
+
+        // 防御タイプなら「敵の弾」を優先して探す
+        //         攻撃タイプなら「敵キャラ」を探す
+        List<GameObject> nearbyTargets;
+
+        if (weaponType == WeaponType.Defense)
+        {
+            // まず、敵の弾を探してみる
+            nearbyTargets = FindNearbyBullets();
+
+            // ★追加：もし弾が1つも見つからなかったら
+            //         代わりに敵キャラを狙う
+            if (nearbyTargets.Count == 0)
+                nearbyTargets = FindNearbyEnemyObjects();
+        }
+        else
+        {
+            nearbyTargets = FindNearbyEnemyObjects();
+        }
+
+        // 上限の数までに絞り込む
+        List<GameObject> lockedTargets =
+            DamageDistributionHelper.LimitTargets(
+                nearbyTargets, maxTargetCount);
+
+        if (lockedTargets.Count == 0) return;
+
+        // ダメージを、狙った数で分配する
+        float perTargetDamage =
+            DamageDistributionHelper.CalculatePerTargetDamage(
+                damage, lockedTargets.Count, maxDamagePercent);
+
+        // 狙った的、全員に向けて発射する
+        foreach (GameObject t in lockedTargets)
+        {
+            FireProjectile(
+                t, perTargetDamage,
+                defenseBreakRate, bulletScale, 0f, isCritical);
+        }
+    }
+
+    // 射程内にいる「敵キャラ」を、近い順に集める
+    List<GameObject> FindNearbyEnemyObjects()
+    {
+        EnemyController[] all =
+            FindObjectsOfType<EnemyController>();
+
+        List<GameObject> result = new List<GameObject>();
+
+        foreach (EnemyController enemy in all)
+        {
+            float dist = Vector2.Distance(
+                transform.position, enemy.transform.position);
+
+            if (dist <= attackRange)
+                result.Add(enemy.gameObject);
+        }
+
+        result.Sort((a, b) =>
+            Vector2.Distance(transform.position, a.transform.position)
+            .CompareTo(
+                Vector2.Distance(
+                    transform.position, b.transform.position)));
+
+        return result;
+    }
+
+    // ★追加：射程内にある「近づいてくる敵の弾」を、近い順に集める
+    List<GameObject> FindNearbyBullets()
+    {
+        WeaponProjectile[] allBullets =
+            FindObjectsOfType<WeaponProjectile>();
+
+        List<GameObject> result = new List<GameObject>();
+
+        foreach (WeaponProjectile proj in allBullets)
+        {
+            // 敵が撃った弾ではないなら対象外
+            if (!proj.isEnemyProjectile) continue;
+
+            float dist = Vector2.Distance(
+                transform.position, proj.transform.position);
+
+            if (dist > attackRange) continue;
+
+            // ちゃんとこちらに近づいてきている弾だけを狙う
+            if (!DamageDistributionHelper.IsApproaching(
+                transform.position, proj)) continue;
+
+            result.Add(proj.gameObject);
+        }
+
+        result.Sort((a, b) =>
+            Vector2.Distance(transform.position, a.transform.position)
+            .CompareTo(
+                Vector2.Distance(
+                    transform.position, b.transform.position)));
+
+        return result;
+    }
+
+    // 射程内にいる敵を、近い順に並べて集める
+    List<EnemyController> FindNearbyEnemies()
+    {
+        EnemyController[] all =
+            FindObjectsOfType<EnemyController>();
+
+        List<EnemyController> result =
+            new List<EnemyController>();
+
+        foreach (EnemyController enemy in all)
+        {
+            float dist = Vector2.Distance(
+                transform.position, enemy.transform.position);
+
+            if (dist <= attackRange)
+                result.Add(enemy);
+        }
+
+        result.Sort((a, b) =>
+            Vector2.Distance(
+                transform.position, a.transform.position)
+            .CompareTo(
+                Vector2.Distance(
+                    transform.position, b.transform.position)));
+
+        return result;
+    }
+
+    // レベルデータから「最大何体まで攻撃できるか」を取り出す
+    int GetMultiLockMaxCount()
+    {
+        if (weaponData == null) return 3;
+        WeaponLevelData lvData =
+            weaponData.GetLevelData(currentLevel);
+
+        // 0以下（未設定）の場合は、デフォルトで3体にする
+        return (lvData != null && lvData.maxTargetCount > 0)
+            ? lvData.maxTargetCount : 3;
+    }
+
+    // レベルデータから「合計ダメージの割合」を取り出す
+    float GetMultiLockMaxPercent()
+    {
+        if (weaponData == null) return 100f;
+        WeaponLevelData lvData =
+            weaponData.GetLevelData(currentLevel);
+        return lvData != null ? lvData.maxDamagePercent : 100f;
+    }
+
+    // 弾を1発発射する
+    void FireProjectile(
+        GameObject target,
+        float damage,
+        float defenseBreakRate,
+        float scaleMultiplier,
+        float angleOffset,
+        bool isCritical = false)
+    {
+        // Prefabの優先順位：
+        // WeaponData > Inspector直接設定
+        GameObject prefab = projectilePrefab;
+        if (weaponData != null &&
+            weaponData.projectilePrefab != null)
+            prefab = weaponData.projectilePrefab;
+
+        if (prefab == null)
+        {
+            DirectHit(target, damage, defenseBreakRate, isCritical);
+            return;
+        }
+
+        GameObject proj = Instantiate(
+            prefab,
+            transform.position,
+            Quaternion.identity);
+
+            // ★ 遠距離攻撃音を再生する
+        if (AudioManager.Instance != null)
+            AudioManager.Instance
+                .PlayRangedAttackSE();
+
+        // ✅ 弾のサイズを変更
+        if (scaleMultiplier != 1f)
+        {
+            proj.transform.localScale *= scaleMultiplier;
+        }
+
+        WeaponProjectile wp =
+            proj.GetComponent<WeaponProjectile>();
+
+        if (wp != null)
+        {
+            // 発射方向を計算（角度オフセットを加える）
+            Vector2 baseDir = (
+                target.transform.position - transform.position
+            ).normalized;
+
+            // angleOffsetで方向をずらす
+            float rad = angleOffset * Mathf.Deg2Rad;
+            Vector2 dir = new Vector2(
+                baseDir.x * Mathf.Cos(rad) -
+                baseDir.y * Mathf.Sin(rad),
+                baseDir.x * Mathf.Sin(rad) +
+                baseDir.y * Mathf.Cos(rad)
+            ).normalized;
+
+            // ★ 武器本体を発射方向（角度オフセット無し）に向ける
+            FaceDirection(baseDir);
+
+            // 固有効果を弾に渡す
+            List<UniqueEffect> effects = GetCurrentEffects();
+            wp.element = element;
+            wp.weaponType = weaponType;
+            wp.isEnemyProjectile = false;
+            wp.uniqueEffects = effects;
+
+            // ★追加：ブーメランが戻ってくる先を
+            //         「この武器（弓）自身」にする
+            wp.launcherTransform = transform;
+
+            // ★追加：ダメージ分配の上限を弾に伝える
+            // （武器のレベルデータに設定した数字を使う）
+            if (weaponData != null)
+            {
+                WeaponLevelData lvData =
+                    weaponData.GetLevelData(currentLevel);
+
+                if (lvData != null)
+                {
+                    wp.maxTargetCount = lvData.maxTargetCount;
+                    wp.maxDamagePercent = lvData.maxDamagePercent;
+                }
+            }
+
+            float speed = weaponData != null
+                ? weaponData.projectileSpeed
+                : projectileSpeed;
+
+            // ★ 火の呪符フラグを弾に伝える
+            wp.hasFlameTrail    = enableFlameTrail;
+            wp.flameTrailDamage = damage * 0.3f; // 弾ダメージの30%
+
+            wp.Launch(dir, damage, defenseBreakRate, speed, isCritical);
+        }
+    }
+
+    void DirectHit(GameObject target,
+               float damage, float defenseBreakRate,
+               bool isCritical = false) // ← 追加
+{
+    EnemyController enemy =
+        target.GetComponent<EnemyController>();
+    if (enemy != null)
+        enemy.TakeDamage(damage, defenseBreakRate, isCritical); // ← 追加
+}
+
+    // 現在レベルの固有効果リストを取得
+    List<UniqueEffect> GetCurrentEffects()
+    {
+        if (weaponData == null)
+            return new List<UniqueEffect>();
+
+        WeaponLevelData lvData =
+            weaponData.GetLevelData(currentLevel);
+
+        if (lvData == null)
+            return new List<UniqueEffect>();
+
+        return lvData.uniqueEffects;
+    }
+
+    // 指定した効果を持っているか
+    bool HasEffect(List<UniqueEffect> effects,
+                   UniqueEffectType type)
+    {
+        foreach (UniqueEffect e in effects)
+        {
+            if (e.effectType == type) return true;
+        }
+        return false;
+    }
+
+    // 指定した効果の値を取得
+    float GetEffectValue(List<UniqueEffect> effects,
+                         UniqueEffectType type,
+                         float defaultValue)
+    {
+        foreach (UniqueEffect e in effects)
+        {
+            if (e.effectType == type)
+                return e.effectValue;
+        }
+        return defaultValue;
+    }
+}

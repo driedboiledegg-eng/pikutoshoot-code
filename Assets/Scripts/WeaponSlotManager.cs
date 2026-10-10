@@ -1,0 +1,188 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+public class WeaponSlotManager : MonoBehaviour
+{
+    // シングルトン
+    public static WeaponSlotManager Instance;
+
+    [Header("=== 汎用武器Prefab ===")]
+    [Tooltip("遠距離武器の汎用Prefab")]
+    public GameObject rangedWeaponPrefab;
+
+    [Tooltip("近接武器の汎用Prefab")]
+    public GameObject meleeWeaponPrefab;
+
+    [Tooltip("近接武器の汎用Prefab")]
+    public GameObject instantLaserWeaponPrefab;
+
+    [Header("=== スロット設定 ===")]
+    [Tooltip("最大スロット数（育成で増やせる）")]
+    public int maxSlots = 12;
+
+    [Tooltip("最初から使えるスロット数")]
+    public int unlockedSlots = 2;
+
+    // WeaponSlotManager.csに追加する変数
+    [Header("=== 武器データ（ScriptableObject）===")]
+    public List<WeaponData> equippedWeaponData =
+        new List<WeaponData>();
+
+    [Tooltip("各武器の現在レベル")]
+    public List<int> equippedWeaponLevels =
+        new List<int>();
+
+    // 実際に生成された武器オブジェクト
+    private List<WeaponBase> activeWeapons =
+        new List<WeaponBase>();
+
+    // ★ カメラの自動ズームなど、外部から現在の武器一覧を
+    //   読み取りたい場合に使う（読み取り専用）
+    public IReadOnlyList<WeaponBase> ActiveWeapons => activeWeapons;
+
+    // プレイヤーのTransform
+    private Transform playerTransform;
+
+    void Awake()
+    {
+        if (Instance == null)
+            Instance = this;
+        else
+            Destroy(gameObject);
+    }
+
+    void Start()
+{
+    GameObject player =
+        GameObject.FindGameObjectWithTag("Player");
+    if (player != null)
+        playerTransform = player.transform;
+
+    // ★ 装備枠の大元はGameManager（セーブされる方）に合わせる
+    if (GameManager.Instance != null)
+        unlockedSlots = Mathf.Min(
+            GameManager.Instance.maxWeaponEquipSlots, maxSlots);
+
+    // ★ InventoryManagerから装備中武器を取得して反映
+    if (InventoryManager.Instance != null)
+    {
+        List<InventoryItem> equipped =
+            InventoryManager.Instance.GetEquippedWeapons();
+
+        equippedWeaponData.Clear();
+        equippedWeaponLevels.Clear();
+
+        foreach (InventoryItem item in equipped)
+        {
+            equippedWeaponData.Add(item.weaponData);
+            equippedWeaponLevels.Add(item.level);
+        }
+
+        Debug.Log($"装備反映：{equipped.Count}本");
+    }
+
+    SpawnEquippedWeapons();
+}
+
+    // 装備中の武器を全て生成する
+    public void SpawnEquippedWeapons()
+{
+    foreach (WeaponBase weapon in activeWeapons)
+    {
+        if (weapon != null)
+            Destroy(weapon.gameObject);
+    }
+    activeWeapons.Clear();
+
+    if (playerTransform == null) return;
+
+    int weaponCount = Mathf.Min(
+        equippedWeaponData.Count, unlockedSlots);
+
+    for (int i = 0; i < weaponCount; i++)
+    {
+        WeaponData data = equippedWeaponData[i];
+        if (data == null) continue;
+
+        // WeaponDataからPrefabを選ぶ
+        GameObject prefab;
+
+        if (data.moveType == WeaponMoveType.Ranged)
+            prefab = rangedWeaponPrefab;
+        else if (data.moveType == WeaponMoveType.InstantLaser)
+            prefab = instantLaserWeaponPrefab; // ★追加
+        else
+            prefab = meleeWeaponPrefab;
+
+        if (prefab == null) continue;
+
+        float startAngle = 90f +
+            (360f / weaponCount) * i;
+
+        GameObject weaponObj = Instantiate(
+            prefab,
+            playerTransform.position,
+            Quaternion.identity,
+            playerTransform);
+
+        WeaponBase weapon =
+            weaponObj.GetComponent<WeaponBase>();
+
+        if (weapon != null)
+        {
+            weapon.startAngle = startAngle;
+
+            // レベルデータを取得
+            int level = (i < equippedWeaponLevels.Count)
+                ? equippedWeaponLevels[i] : 1;
+
+            // WeaponDataを適用
+            weapon.ApplyWeaponData(data, level);
+            activeWeapons.Add(weapon);
+        }
+    }
+}
+
+    // スロットを追加で解放する（育成・実績で使う）
+    public void UnlockSlot()
+    {
+        if (unlockedSlots >= maxSlots)
+        {
+            Debug.Log("スロットは最大数に達しています");
+            return;
+        }
+
+        unlockedSlots++;
+        Debug.Log($"スロット解放！ 現在：{unlockedSlots}/{maxSlots}");
+    }
+
+    // 武器を装備する（ホーム画面から呼ぶ）
+public void EquipWeapon(int slotIndex, WeaponData data)
+{
+    if (slotIndex >= unlockedSlots)
+    {
+        Debug.Log($"スロット{slotIndex}はまだ解放されていません");
+        return;
+    }
+
+    while (equippedWeaponData.Count <= slotIndex)
+        equippedWeaponData.Add(null);
+
+    equippedWeaponData[slotIndex] = data;
+    SpawnEquippedWeapons();
+}
+
+    // 現在の装備状況をデバッグ表示
+    [ContextMenu("装備状況を表示")]
+    public void DebugShowEquipment()
+    {
+        Debug.Log($"=== 武器装備状況 ===");
+        Debug.Log($"スロット：{unlockedSlots}/{maxSlots}");
+        for (int i = 0; i < activeWeapons.Count; i++)
+        {
+            if (activeWeapons[i] != null)
+                Debug.Log($"スロット{i + 1}：" +
+                          $"{activeWeapons[i].gameObject.name}");
+        }
+    }
+}

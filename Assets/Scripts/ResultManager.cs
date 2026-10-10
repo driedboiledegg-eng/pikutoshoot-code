@@ -1,0 +1,567 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+using TMPro;
+using System.Collections;
+using System.Collections.Generic;
+
+public class ResultManager : MonoBehaviour
+{
+    public static ResultManager Instance;
+
+    [Header("=== パネル ===")]
+    public GameObject resultPanel;
+
+    [Header("=== 結果テキスト ===")]
+    public TextMeshProUGUI resultTitleText;
+    public TextMeshProUGUI goldRewardText;
+    public TextMeshProUGUI deathCoinRewardText;
+
+    [Header("=== ドロップ品リスト ===")]
+    public Transform dropItemContent;
+    public GameObject dropItemCardPrefab;
+
+    [Header("=== 色設定 ===")]
+    public Color clearColor = new Color(1f, 0.85f, 0f);   // 金色
+    public Color gameOverColor = new Color(0.8f, 0.1f, 0.1f); // 赤
+
+    [Header("=== ステージクリア演出 ===")]
+    [Tooltip("クリアしてからリザルト画面を出すまでの待ち時間（秒）\n" +
+             "この間にボスのドロップ品が散らばってプレイヤーに回収される")]
+    public float clearToResultDelay = 3f;
+
+    [Tooltip("トドメの瞬間のスローモーションの速さ（1で通常速度）")]
+    public float finishSlowMotionScale = 0.25f;
+
+    [Tooltip("トドメのスローモーションの長さ（実時間・秒）")]
+    public float finishSlowMotionDuration = 0.7f;
+
+    [Tooltip("「STAGE CLEAR!」の文字サイズ")]
+    public float clearBannerFontSize = 110f;
+
+    // 今回のリザルトデータ
+    private int goldEarned = 0;
+    private int deathCoinsEarned = 0;
+
+    // 報酬を渡したかどうか（二重取得を防ぐ）
+    private bool rewardsGranted = false;
+    private List<WeaponData> droppedItems = new List<WeaponData>();
+    private List<SkillData> droppedSkills = new List<SkillData>(); // ★追加
+    private bool isCleared = false;
+
+    // ★ クリア演出の最中かどうか
+    //   （この間にプレイヤーが倒されてもゲームオーバーにしない）
+    private bool isClearSequenceRunning = false;
+    public bool IsClearSequenceRunning => isClearSequenceRunning;
+
+    // クリア演出中に一時的に表示するUI（リザルト表示前に片付ける）
+    private List<GameObject> clearEffectObjects = new List<GameObject>();
+
+    // 生成したUIリスト
+    private List<GameObject> dropCardList = new List<GameObject>();
+
+    void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
+    }
+
+    void Start()
+    {
+        if (resultPanel != null)
+            resultPanel.SetActive(false);
+    }
+
+    // ドロップ品を追加する（EnemyControllerから呼ぶ）
+    public void AddDropItem(WeaponData item)
+    {
+        if (item == null) return;
+
+        droppedItems.Add(item);
+
+        // ★ 落ちた瞬間に「手に入れた！」を出す
+        SkillBannerUI.ShowGain(item.weaponName,
+            item.iconSprite != null ? item.iconSprite : item.weaponSprite,
+            (int)item.rarity, "武器");
+    }
+
+    // ★ スキルドロップ品を追加する（EnemyControllerから呼ぶ）
+    public void AddDropSkill(SkillData skill)
+    {
+        if (skill == null) return;
+
+        droppedSkills.Add(skill);
+
+        SkillBannerUI.ShowGain(skill.skillName, skill.iconSprite,
+            skill.rarity, "スキル");
+    }
+
+    // ゴールドを加算する
+    public void AddGold(int amount)
+    {
+        goldEarned += amount;
+    }
+
+    // ステージクリア時に呼ぶ
+    public void ShowClearResult()
+    {
+        if (isClearSequenceRunning) return;
+
+        isCleared = true;
+        isClearSequenceRunning = true;
+
+        // ★ 進行状況の記録は、演出より先に済ませておく
+        //   （演出中にアプリを閉じられてもクリアが記録されるように）
+        UnlockNextStage();
+
+        // ★ ステージクリアでショップを自動更新する（予約は残る）
+        if (ShopManager.Instance != null)
+            ShopManager.Instance.OnStageClear();
+
+        StartCoroutine(ClearSequence());
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ ステージクリア演出 → リザルト画面
+    //
+    // ① 画面上の敵の弾を一掃する
+    // ② トドメの瞬間をスローモーションにする
+    // ③ ファンファーレ・画面フラッシュ・「STAGE CLEAR!」・衝撃波
+    // ④ ドロップ品が散らばってプレイヤーに回収されるのを待つ
+    // ⑤ リザルト画面を表示する
+    //
+    // スローモーション中もきちんと時間を計れるよう、
+    // 待ち時間はすべて実時間（Realtime）で数える
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    IEnumerator ClearSequence()
+    {
+        // ① 敵の弾を一掃（クリア後に被弾してしまわないように）
+        ClearEnemyProjectiles();
+
+        // ② トドメのスローモーション
+        Time.timeScale = finishSlowMotionScale;
+        yield return new WaitForSecondsRealtime(finishSlowMotionDuration);
+        Time.timeScale = 1f;
+
+        // ③ クリア演出
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayClearSE();
+
+        PlayClearScreenFlash();
+        PlayClearShockwave();
+        StartCoroutine(PlayClearBanner());
+
+        // ④ ドロップ品の回収を待つ
+        yield return new WaitForSecondsRealtime(clearToResultDelay);
+
+        // ⑤ リザルト画面へ
+        foreach (GameObject obj in clearEffectObjects)
+            if (obj != null) Destroy(obj);
+        clearEffectObjects.Clear();
+
+        // 死神コインを計算（今は仮でゴールドの1%）
+        // ★ 演出中に回収したゴールドも含めるため、ここで計算する
+        deathCoinsEarned = Mathf.Max(1, goldEarned / 100);
+
+        isClearSequenceRunning = false;
+        ShowResult();
+    }
+
+    // ─── ① 敵の弾を一掃する ───────────────────
+    void ClearEnemyProjectiles()
+    {
+        foreach (WeaponProjectile proj in
+                 FindObjectsOfType<WeaponProjectile>())
+        {
+            if (!proj.isEnemyProjectile) continue;
+            HitEffectManager.PlayClashEffect(proj.transform.position);
+            Destroy(proj.gameObject);
+        }
+
+        foreach (FireballProjectile proj in
+                 FindObjectsOfType<FireballProjectile>())
+        {
+            if (!proj.isEnemyProjectile) continue;
+            HitEffectManager.PlayClashEffect(proj.transform.position);
+            Destroy(proj.gameObject);
+        }
+    }
+
+    // ─── ③ プレイヤーを中心に広がる衝撃波 ───────
+    void PlayClearShockwave()
+    {
+        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        if (playerObj == null) return;
+
+        Vector3 pos = playerObj.transform.position;
+
+        HitEffectManager.PlayKillEffect(pos);
+
+        MagicCircleEffectManager.Spawn(
+            CommonEffectSprites.ShockwaveRing,
+            pos,
+            new Vector2(3f, 3f),
+            rotateAngle: 0f,
+            rotateSpeed: 0f,
+            color: new Color(1f, 0.85f, 0.3f, 0.9f),
+            growDuration: 0.25f,
+            holdDuration: 0f,
+            fadeOutDuration: 0.5f,
+            sortingOrder: 20,
+            fadeOutExpandMultiplier: 3f);
+    }
+
+    // ─── ③ 画面全体が一瞬白く光るフラッシュ ─────
+    void PlayClearScreenFlash()
+    {
+        Canvas canvas = GetEffectCanvas();
+        if (canvas == null) return;
+
+        GameObject obj = new GameObject("ClearFlash_Auto", typeof(RectTransform));
+        obj.transform.SetParent(canvas.transform, false);
+        obj.transform.SetAsLastSibling();
+
+        RectTransform rt = obj.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+
+        Image img = obj.AddComponent<Image>();
+        img.raycastTarget = false;
+        img.color = new Color(1f, 1f, 0.9f, 0.8f);
+
+        clearEffectObjects.Add(obj);
+        StartCoroutine(FadeOutImage(img, 0.5f));
+    }
+
+    IEnumerator FadeOutImage(Image img, float duration)
+    {
+        Color start = img.color;
+        float t = 0f;
+
+        while (t < duration && img != null)
+        {
+            t += Time.unscaledDeltaTime;
+            img.color = new Color(start.r, start.g, start.b,
+                Mathf.Lerp(start.a, 0f, t / duration));
+            yield return null;
+        }
+
+        if (img != null) img.gameObject.SetActive(false);
+    }
+
+    // ─── ③ 「STAGE CLEAR!」の文字が弾むように出る ───
+    IEnumerator PlayClearBanner()
+    {
+        Canvas canvas = GetEffectCanvas();
+        if (canvas == null) yield break;
+
+        GameObject obj = new GameObject("ClearBanner_Auto", typeof(RectTransform));
+        obj.transform.SetParent(canvas.transform, false);
+        obj.transform.SetAsLastSibling();
+
+        RectTransform rt = obj.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0f, 0.5f);
+        rt.anchorMax = new Vector2(1f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(0f, 120f);
+        rt.sizeDelta = new Vector2(0f, clearBannerFontSize * 1.6f);
+
+        TextMeshProUGUI text = obj.AddComponent<TextMeshProUGUI>();
+        text.text = "STAGE CLEAR!";
+        text.fontSize = clearBannerFontSize;
+        text.alignment = TextAlignmentOptions.Center;
+        text.color = clearColor;
+        text.fontStyle = FontStyles.Bold;
+        text.raycastTarget = false;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+
+        // リザルトのタイトルと同じフォントを使う
+        if (resultTitleText != null && resultTitleText.font != null)
+            text.font = resultTitleText.font;
+
+        text.outlineWidth = 0.2f;
+        text.outlineColor = new Color32(80, 40, 0, 255);
+
+        clearEffectObjects.Add(obj);
+
+        // 0 → 1.3倍 → 1倍 に弾むように出現
+        float popTime = 0.35f;
+        float t = 0f;
+        while (t < popTime && obj != null)
+        {
+            t += Time.unscaledDeltaTime;
+            float ratio = Mathf.Clamp01(t / popTime);
+            float scale = ratio < 0.6f
+                ? Mathf.Lerp(0f, 1.3f, ratio / 0.6f)
+                : Mathf.Lerp(1.3f, 1f, (ratio - 0.6f) / 0.4f);
+            obj.transform.localScale = Vector3.one * scale;
+            yield return null;
+        }
+
+        // リザルトが出るまでゆっくり脈打たせる
+        float pulse = 0f;
+        while (obj != null)
+        {
+            pulse += Time.unscaledDeltaTime;
+            obj.transform.localScale =
+                Vector3.one * (1f + Mathf.Sin(pulse * 4f) * 0.04f);
+            yield return null;
+        }
+    }
+
+    // 演出用のUIを出すキャンバス（リザルト画面と同じもの）
+    Canvas GetEffectCanvas()
+    {
+        if (resultPanel == null) return null;
+        return resultPanel.GetComponentInParent<Canvas>(true);
+    }
+
+    // 次のステージを解放する
+    void UnlockNextStage()
+    {
+        if (GameManager.Instance == null) return;
+        if (GameManager.Instance.currentStageData == null)
+            return;
+
+        StageData currentStage =
+            GameManager.Instance.currentStageData;
+
+        // 現在のステージをクリア済みにする
+        // ★ StageData（アセット）には書き込まず、StageProgressに記録する
+        StageProgress.MarkCleared(currentStage);
+
+        // ★ ステージ選択画面でクリア演出を再生できるよう予約しておく
+        GameManager.Instance.QueueClearAnim(currentStage.stageName);
+
+        // 全大陸データを読み込む
+        ContinentData[] allContinents =
+            Resources.LoadAll<ContinentData>("StageData");
+
+        bool foundCurrent = false;
+
+        foreach (ContinentData continent in allContinents)
+        {
+            for (int i = 0; i < continent.stages.Count; i++)
+            {
+                if (continent.stages[i] == currentStage)
+                {
+                    foundCurrent = true;
+
+                    // 次のステージが同じ大陸内にあれば解放
+                    if (i + 1 < continent.stages.Count)
+                    {
+                        // ★ こちらもアセットではなくStageProgressに記録する
+                        StageProgress.MarkUnlocked(
+                            continent.stages[i + 1]);
+
+                        // ★ ステージ選択画面で解放演出を
+                        //   再生できるよう予約しておく
+                        GameManager.Instance.QueueUnlockAnim(
+                            continent.stages[i + 1].stageName);
+
+                        Debug.Log("★ 次のステージ解放：" +
+                            continent.stages[i + 1]
+                                .stageName);
+                    }
+                    break;
+                }
+            }
+            if (foundCurrent) break;
+        }
+
+        // セーブする
+        if (SaveManager.Instance != null)
+            SaveManager.Instance.Save();
+    }
+
+    // ゲームオーバー時に呼ぶ
+    public void ShowGameOverResult()
+    {
+        // ★ クリア演出中はゲームオーバーにしない
+        if (isClearSequenceRunning) return;
+
+        isCleared = false;
+        deathCoinsEarned = 0;
+        ShowResult();
+    }
+
+    // リザルト画面を表示する
+    void ShowResult()
+    {
+        // ★ クリアのファンファーレはクリア演出（ClearSequence）で鳴らすので、
+        //   ここでは鳴らさない（以前はゲームオーバー時にも鳴ってしまっていた）
+
+        if (resultPanel == null) return;
+
+        // 時間を止める
+        Time.timeScale = 0f;
+
+        resultPanel.SetActive(true);
+
+        // ★ 画面の体裁を整える（見出しの帯・報酬の札・カードの並び）
+        ResultPanelView view = ResultPanelView.Attach(resultPanel);
+        if (view != null)
+            view.Apply(isCleared, droppedItems.Count + droppedSkills.Count);
+
+        // タイトルテキスト
+        if (resultTitleText != null)
+        {
+            resultTitleText.text = isCleared
+                ? "STAGE CLEAR!" : "GAME OVER";
+            resultTitleText.color = isCleared
+                ? clearColor : gameOverColor;
+        }
+
+        // ゴールド表示
+        if (goldRewardText != null)
+            goldRewardText.text = $" {goldEarned}";
+
+        // 死神コイン表示
+        if (deathCoinRewardText != null)
+            deathCoinRewardText.text = isCleared
+                ? $" {deathCoinsEarned}"
+                : " 0";
+
+        // ドロップ品を表示
+        RefreshDropList();
+
+        // ★ 報酬を実際に渡す（1回だけ）
+        if (!rewardsGranted)
+        {
+            rewardsGranted = true;
+            GrantRewards();
+        }
+
+        Debug.Log($"リザルト表示：" +
+                  $"クリア={isCleared} " +
+                  $"Gold={goldEarned} " +
+                  $"ドロップ={droppedItems.Count}個");
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 報酬を渡す
+    //
+    // ★ 死神コインはこれまで「リザルトに出す」だけで、
+    //   所持数に足されていなかった。
+    //   ゴールドは敵を倒した瞬間に加算されるので、
+    //   そこだけ抜け落ちていた。
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void GrantRewards()
+    {
+        if (deathCoinsEarned > 0 && GameManager.Instance != null)
+        {
+            GameManager.Instance.deathCoins += deathCoinsEarned;
+
+            Debug.Log($"死神コイン +{deathCoinsEarned}" +
+                      $"（所持：{GameManager.Instance.deathCoins}）");
+        }
+
+        if (InventoryManager.Instance != null)
+        {
+            foreach (WeaponData item in droppedItems)
+                InventoryManager.Instance.AddWeapon(item, 1);
+
+            foreach (SkillData skill in droppedSkills)
+                InventoryManager.Instance.AddSkill(skill);
+        }
+
+        // ★ 受け取ったすぐに保存する。
+        //   ホームへ戻らずにアプリを閉じても消えないように。
+        if (SaveManager.Instance != null)
+            SaveManager.Instance.Save();
+    }
+
+    // ドロップ品リストを表示
+    void RefreshDropList()
+    {
+        // 既存のカードを削除
+        foreach (GameObject card in dropCardList)
+            Destroy(card);
+        dropCardList.Clear();
+
+        if (droppedItems.Count == 0)
+        {
+            // ドロップなしの表示
+            if (dropItemCardPrefab != null)
+            {
+                GameObject noDropCard = Instantiate(
+                    dropItemCardPrefab, dropItemContent);
+
+                DropItemCardUI cardUI =
+                    noDropCard.GetComponent<DropItemCardUI>();
+                if (cardUI != null)
+                    cardUI.SetupNoDrop();
+
+                dropCardList.Add(noDropCard);
+            }
+            return;
+        }
+
+        foreach (WeaponData item in droppedItems)
+        {
+            if (dropItemCardPrefab == null) break;
+
+            GameObject card = Instantiate(
+                dropItemCardPrefab, dropItemContent);
+
+            DropItemCardUI cardUI =
+                card.GetComponent<DropItemCardUI>();
+            if (cardUI != null)
+                cardUI.Setup(item);
+
+            dropCardList.Add(card);
+        }
+
+        // ★ スキルのドロップカードも表示
+        foreach (SkillData skill in droppedSkills)
+        {
+            if (dropItemCardPrefab == null) break;
+
+            GameObject card = Instantiate(
+                dropItemCardPrefab, dropItemContent);
+
+            DropItemCardUI cardUI =
+                card.GetComponent<DropItemCardUI>();
+            if (cardUI != null)
+                cardUI.SetupSkill(skill); // ★ スキル用のSetupを呼ぶ
+
+            dropCardList.Add(card);
+        }
+    }
+
+    // もう一度ボタン
+    public void OnRetryButton()
+    {
+        Time.timeScale = 1f;
+        ResetResult();
+        SceneManager.LoadScene(
+            SceneManager.GetActiveScene().name);
+    }
+
+    // ホームへ戻るボタン
+public void OnHomeButton()
+{
+    Time.timeScale = 1f;
+    ResetResult();
+
+    // ★ セーブしてからホームへ
+    if (SaveManager.Instance != null)
+        SaveManager.Instance.Save();
+
+    SceneManager.LoadScene("Home");
+}
+
+    // リザルトデータをリセット
+    void ResetResult()
+    {
+        goldEarned = 0;
+        deathCoinsEarned = 0;
+        droppedItems.Clear();
+        droppedSkills.Clear(); // ★追加
+        isCleared = false;
+        isClearSequenceRunning = false;
+        rewardsGranted = false;
+    }
+}

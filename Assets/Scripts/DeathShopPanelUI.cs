@@ -1,0 +1,638 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System.Collections;
+using System.Collections.Generic;
+
+// 死神コインショップのUI
+// DeathShopManagerの項目を読み取って、購入カードをコードで生成する
+//
+// カードの中身はアンカーで配置しているので、パネルの幅が変わっても崩れない。
+// 状態は「購入できる／コインが足りない／完売」の3つを色と文字で区別する。
+public class DeathShopPanelUI : MonoBehaviour
+{
+    [Header("=== この死神ショップパネル自身 ===")]
+    [Tooltip("死神ショップのパネル（開閉する対象）")]
+    public GameObject deathShopPanel;
+
+    [Header("=== カードを並べる親オブジェクト ===")]
+    [Tooltip("購入項目カードを並べる場所（Vertical Layout Group推奨）")]
+    public Transform itemContainer;
+
+    [Header("=== 通貨表示 ===")]
+    [Tooltip("所持死神コイン表示テキスト")]
+    public TextMeshProUGUI deathCoinText;
+
+    [Header("=== 閉じるボタン ===")]
+    [Tooltip("死神ショップを閉じるボタン")]
+    public Button closeButton;
+
+    [Header("=== カードの色設定 ===")]
+    [Tooltip("購入できる時のカードの色")]
+    public Color normalCardColor = new Color(0.27f, 0.18f, 0.36f);
+
+    [Tooltip("完売した項目のカードの色")]
+    public Color soldOutCardColor = new Color(0.18f, 0.18f, 0.2f);
+
+    [Tooltip("コインが足りない時のカードの色")]
+    public Color cantAffordCardColor = new Color(0.22f, 0.17f, 0.26f);
+
+    public Color textColor = Color.white;
+
+    [Tooltip("説明文の色")]
+    public Color descriptionColor = new Color(0.78f, 0.74f, 0.85f);
+
+    [Tooltip("価格（買える時）の色")]
+    public Color priceColor = new Color(1f, 0.85f, 0.35f);
+
+    [Tooltip("価格（コインが足りない時）の色")]
+    public Color priceShortColor = new Color(1f, 0.45f, 0.45f);
+
+    [Header("=== カードのフォント ===")]
+    [Tooltip("未設定の場合は日本語フォントを自動で読み込む")]
+    public TMP_FontAsset cardFont;
+
+    [Header("=== カードの大きさ ===")]
+    public float cardHeight = 170f;
+
+    // 生成したカードを記録しておく
+    private readonly List<GameObject> spawnedCards = new List<GameObject>();
+
+    void Start()
+    {
+        if (closeButton != null)
+        {
+            closeButton.onClick.RemoveAllListeners();
+            closeButton.onClick.AddListener(ClosePanel);
+        }
+    }
+
+    TMP_FontAsset Font => cardFont != null ? cardFont : GameFonts.Japanese;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 開く・閉じる
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    public void OpenPanel()
+    {
+        if (deathShopPanel != null)
+            deathShopPanel.SetActive(true);
+
+        BuildChrome();
+
+        if (DeathShopManager.Instance != null)
+        {
+            DeathShopManager.Instance.OnShopUpdated -= RefreshUI;
+            DeathShopManager.Instance.OnShopUpdated += RefreshUI;
+        }
+
+        RefreshUI();
+    }
+
+    public void ClosePanel()
+    {
+        if (deathShopPanel != null)
+            deathShopPanel.SetActive(false);
+
+        if (DeathShopManager.Instance != null)
+            DeathShopManager.Instance.OnShopUpdated -= RefreshUI;
+    }
+
+    void OnEnable()
+    {
+        // どこから開かれても見出しが出るようにする
+        BuildChrome();
+    }
+
+    void OnDisable()
+    {
+        if (DeathShopManager.Instance != null)
+            DeathShopManager.Instance.OnShopUpdated -= RefreshUI;
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 画面の外枠を1回だけ組み立てる
+    //
+    // 以前は紫一色の板に行が並ぶだけで、他の画面に比べて寂しかった。
+    // 見出し・所持コイン・区切り線・ただよう光を足して場を作る。
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    GameObject PanelObject =>
+        deathShopPanel != null ? deathShopPanel : gameObject;
+
+    static readonly Color DeepPurple   = new Color(0.10f, 0.06f, 0.16f);
+    static readonly Color CardPurple   = new Color(0.22f, 0.16f, 0.34f);
+    static readonly Color CardSoldOut  = new Color(0.15f, 0.13f, 0.19f);
+    static readonly Color CardPoor     = new Color(0.17f, 0.14f, 0.23f);
+    static readonly Color CoinColor    = new Color(0.85f, 0.45f, 0.95f);
+
+    bool chromeBuilt;
+    RectTransform[] ambientSparkles;
+    float[] ambientSpeed;
+    float[] ambientPhase;
+
+    void BuildChrome()
+    {
+        if (chromeBuilt) return;
+        chromeBuilt = true;
+
+        RectTransform root = (RectTransform)PanelObject.transform;
+        UITheme.MakePanel(PanelObject, DeepPurple);
+
+        // 上から差す光
+        Image glow = UITheme.NewPanel(root,
+            new Color(0.7f, 0.4f, 1f, 0.22f), "TopGlow");
+        glow.sprite = GeneratedSprites.RadialGlow;
+        glow.type = Image.Type.Simple;
+        RectTransform glowRect = glow.rectTransform;
+        glowRect.anchorMin = new Vector2(0f, 1f);
+        glowRect.anchorMax = new Vector2(1f, 1f);
+        glowRect.pivot = new Vector2(0.5f, 1f);
+        glowRect.offsetMin = new Vector2(-120f, 0f);
+        glowRect.offsetMax = new Vector2(120f, 0f);
+        glowRect.anchoredPosition = new Vector2(0f, 220f);
+        glowRect.sizeDelta = new Vector2(glowRect.sizeDelta.x, 620f);
+
+        // ただよう光（飾り）
+        CreateAmbientSparkles(root);
+
+        // 見出し
+        TextMeshProUGUI title = UITheme.NewText(root, "死神ショップ", 46f,
+            new Color(0.95f, 0.8f, 1f), TextAlignmentOptions.Left, "Title");
+        UITheme.PlaceTopLeft(title.rectTransform, 34f, 22f, 520f, 60f);
+
+        TextMeshProUGUI subtitle = UITheme.NewText(root,
+            "死神コインで、ずっと続く強化を買う", 21f,
+            new Color(0.68f, 0.6f, 0.8f), TextAlignmentOptions.Left, "Subtitle");
+        UITheme.PlaceTopLeft(subtitle.rectTransform, 34f, 86f, 620f, 34f);
+
+        // 所持コイン（数字だけ浮いていたのをラベル付きの札に入れる）
+        UITheme.Chip chip = UITheme.NewChip(root, "死神コイン", CoinColor, "CoinChip");
+        UITheme.PlaceTopRight(chip.root.rectTransform, 130f, 26f, 290f, 86f);
+
+        if (deathCoinText != null)
+        {
+            chip.value.gameObject.SetActive(false);
+            RectTransform valueRect = chip.value.rectTransform;
+            deathCoinText.transform.SetParent(chip.root.rectTransform, false);
+            UITheme.StyleText(deathCoinText, 32f, UITheme.Text,
+                TextAlignmentOptions.Left);
+            deathCoinText.overflowMode = TextOverflowModes.Overflow;
+            RectTransform tr = deathCoinText.rectTransform;
+            tr.anchorMin = valueRect.anchorMin;
+            tr.anchorMax = valueRect.anchorMax;
+            tr.offsetMin = valueRect.offsetMin;
+            tr.offsetMax = valueRect.offsetMax;
+        }
+
+        // 区切り線
+        Image line = UITheme.NewPanel(root,
+            new Color(0.55f, 0.35f, 0.75f, 0.6f), "Divider");
+        UITheme.PlaceTopStretch(line.rectTransform, 30f, 152f, 3f);
+
+        // 閉じるボタン
+        if (closeButton != null)
+        {
+            UITheme.StyleButton(closeButton, CardPurple,
+                new Color(0.95f, 0.85f, 1f), 36f);
+            UITheme.PlaceTopRight(
+                (RectTransform)closeButton.transform, 30f, 26f, 86f, 86f);
+        }
+
+        // 一覧は見出しの下へ
+        if (itemContainer != null)
+        {
+            ScrollRect scroll = itemContainer.GetComponentInParent<ScrollRect>();
+            if (scroll != null)
+            {
+                UITheme.Inset((RectTransform)scroll.transform, 30f, 176f, 30f, 28f);
+
+                Image scrollImage = scroll.GetComponent<Image>();
+                if (scrollImage != null)
+                    scrollImage.color = new Color(0f, 0f, 0f, 0f);
+
+                // ★ Viewportの画像はMaskが切り抜きに使っている。
+                //   透明にすると中身がまるごと消えてしまうので、
+                //   不透明のまま（描画はされない設定）にしておく。
+                Transform viewport = scroll.transform.Find("Viewport");
+                if (viewport != null)
+                {
+                    Image viewportImage = viewport.GetComponent<Image>();
+                    if (viewportImage != null)
+                        viewportImage.color = Color.white;
+
+                    Mask mask = viewport.GetComponent<Mask>();
+                    if (mask != null) mask.showMaskGraphic = false;
+                }
+            }
+        }
+    }
+
+    // 背景にただよう光を作る（豪華さを出すための飾り）
+    void CreateAmbientSparkles(RectTransform root)
+    {
+        const int count = 7;
+        ambientSparkles = new RectTransform[count];
+        ambientSpeed = new float[count];
+        ambientPhase = new float[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            Image img = UITheme.NewPanel(root,
+                new Color(0.85f, 0.65f, 1f, 0.5f), "Ambient");
+            img.sprite = GeneratedSprites.Sparkle;
+            img.type = Image.Type.Simple;
+
+            RectTransform rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(
+                Random.Range(0.08f, 0.92f), 0f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = Vector2.one * Random.Range(14f, 30f);
+            rt.anchoredPosition = new Vector2(0f, Random.Range(0f, 1600f));
+
+            ambientSparkles[i] = rt;
+            ambientSpeed[i] = Random.Range(18f, 46f);
+            ambientPhase[i] = Random.Range(0f, 6.28f);
+        }
+    }
+
+    void Update()
+    {
+        if (ambientSparkles == null) return;
+
+        RectTransform root = (RectTransform)PanelObject.transform;
+        float height = root.rect.height;
+        if (height <= 1f) return;
+
+        for (int i = 0; i < ambientSparkles.Length; i++)
+        {
+            RectTransform rt = ambientSparkles[i];
+            if (rt == null) continue;
+
+            Vector2 pos = rt.anchoredPosition;
+            pos.y += ambientSpeed[i] * Time.unscaledDeltaTime;
+            if (pos.y > height + 40f) pos.y = -40f;
+            rt.anchoredPosition = pos;
+
+            // ゆっくり明滅させる
+            Image img = rt.GetComponent<Image>();
+            if (img == null) continue;
+            float a = 0.18f + 0.32f *
+                (Mathf.Sin(Time.unscaledTime * 1.3f + ambientPhase[i]) + 1f) * 0.5f;
+            img.color = new Color(0.85f, 0.65f, 1f, a);
+            rt.localRotation = Quaternion.Euler(0f, 0f,
+                Time.unscaledTime * 18f + ambientPhase[i] * 30f);
+        }
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 全体を描き直す
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void RefreshUI()
+    {
+        if (DeathShopManager.Instance == null) return;
+
+        EnsureContainerLayout();
+
+        foreach (GameObject card in spawnedCards)
+            if (card != null) Destroy(card);
+        spawnedCards.Clear();
+
+        foreach (DeathShopItemData item in DeathShopManager.Instance.shopItems)
+        {
+            if (item == null) continue;
+            spawnedCards.Add(CreateOneCard(item));
+        }
+
+        if (GameManager.Instance != null && deathCoinText != null)
+            deathCoinText.text = GameManager.Instance.deathCoins.ToString("N0");
+    }
+
+    // カードを並べる場所のレイアウトを整える
+    // （子の幅を親に合わせないと、カードの幅が0になって見えなくなる）
+    void EnsureContainerLayout()
+    {
+        if (itemContainer == null) return;
+
+        FixScrollLayout();
+
+        VerticalLayoutGroup layout =
+            itemContainer.GetComponent<VerticalLayoutGroup>();
+        if (layout == null)
+            layout = itemContainer.gameObject.AddComponent<VerticalLayoutGroup>();
+
+        layout.childControlWidth = true;
+        layout.childForceExpandWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandHeight = false;
+
+        ContentSizeFitter fitter =
+            itemContainer.GetComponent<ContentSizeFitter>();
+        if (fitter == null)
+            fitter = itemContainer.gameObject.AddComponent<ContentSizeFitter>();
+
+        // ★ 横は親に合わせる（中身に合わせると幅が潰れてしまう）
+        //   縦だけカードの数に応じて伸ばす
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+    }
+
+    // ★ スクロール領域の形を直す
+    //
+    //   戦闘シーン側の死神ショップは、プレハブの設定が
+    //   上書きされてViewportとContentの幅がつぶれていたため、
+    //   カードが細い帯になっていた。ここで毎回直す。
+    void FixScrollLayout()
+    {
+        ScrollRect scroll = itemContainer.GetComponentInParent<ScrollRect>();
+        if (scroll == null) return;
+
+        scroll.horizontal = false;
+
+        RectTransform viewport = scroll.viewport != null
+            ? scroll.viewport
+            : scroll.transform.Find("Viewport") as RectTransform;
+
+        if (viewport != null)
+        {
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.pivot = new Vector2(0f, 1f);
+            viewport.offsetMin = Vector2.zero;
+            viewport.offsetMax = Vector2.zero;
+        }
+
+        RectTransform content = (RectTransform)itemContainer;
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.offsetMin = new Vector2(0f, content.offsetMin.y);
+        content.offsetMax = new Vector2(0f, content.offsetMax.y);
+
+        // 横スクロールバーは使わない
+        Transform horizontal = scroll.transform.Find("Scrollbar Horizontal");
+        if (horizontal != null) horizontal.gameObject.SetActive(false);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 購入カードを1枚作る
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    GameObject CreateOneCard(DeathShopItemData item)
+    {
+        DeathShopManager mgr = DeathShopManager.Instance;
+
+        bool isSoldOut = mgr.IsSoldOut(item);
+        int price = mgr.GetCurrentPrice(item);
+        int count = mgr.GetPurchaseCount(item);
+        int coins = GameManager.Instance != null ? GameManager.Instance.deathCoins : 0;
+        bool canAfford = coins >= price;
+        bool canBuy = !isSoldOut && canAfford;
+
+        // -- カード本体 --
+        GameObject card = new GameObject("DeathShopCard", typeof(RectTransform));
+        card.transform.SetParent(itemContainer, false);
+
+        Image bg = card.AddComponent<Image>();
+        bg.sprite = GeneratedSprites.RoundedRect;
+        bg.type = Image.Type.Sliced;
+        bg.color = isSoldOut ? CardSoldOut : canAfford ? CardPurple : CardPoor;
+
+        RectTransform cardRect = (RectTransform)card.transform;
+        cardRect.sizeDelta = new Vector2(0f, cardHeight);
+
+        LayoutElement layout = card.AddComponent<LayoutElement>();
+        layout.minHeight = cardHeight;
+        layout.preferredHeight = cardHeight;
+
+        // -- 今すぐ買える物は金の枠で囲う（どれが買えるか一目で分かる）--
+        if (canBuy)
+        {
+            Image frame = CreateImage(cardRect, new Color(1f, 0.78f, 0.3f, 0.9f),
+                GeneratedSprites.RoundedRectOutline);
+            frame.type = Image.Type.Sliced;
+            RectTransform frameRect = frame.rectTransform;
+            frameRect.anchorMin = Vector2.zero;
+            frameRect.anchorMax = Vector2.one;
+            frameRect.offsetMin = Vector2.zero;
+            frameRect.offsetMax = Vector2.zero;
+        }
+
+        // -- 左端の帯 --
+        Image accent = CreateImage(cardRect,
+            isSoldOut ? new Color(0.4f, 0.4f, 0.45f)
+                      : new Color(0.75f, 0.45f, 1f),
+            GeneratedSprites.RoundedRect);
+        accent.type = Image.Type.Sliced;
+        RectTransform accentRect = accent.rectTransform;
+        accentRect.anchorMin = new Vector2(0f, 0f);
+        accentRect.anchorMax = new Vector2(0f, 1f);
+        accentRect.pivot = new Vector2(0f, 0.5f);
+        accentRect.anchoredPosition = Vector2.zero;
+        accentRect.sizeDelta = new Vector2(14f, 0f);
+
+        float textLeft = 38f;
+
+        // -- アイコン（左）--
+        if (item.icon != null)
+        {
+            Image iconGlow = CreateImage(cardRect,
+                new Color(0.8f, 0.55f, 1f, isSoldOut ? 0f : 0.3f),
+                GeneratedSprites.RadialGlow);
+            RectTransform glowRect = iconGlow.rectTransform;
+            glowRect.anchorMin = glowRect.anchorMax = new Vector2(0f, 0.5f);
+            glowRect.pivot = new Vector2(0f, 0.5f);
+            glowRect.anchoredPosition = new Vector2(18f, 0f);
+            glowRect.sizeDelta = new Vector2(140f, 140f);
+
+            Image icon = CreateImage(cardRect, Color.white, item.icon);
+            icon.preserveAspect = true;
+            RectTransform iconRect = icon.rectTransform;
+            iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 0.5f);
+            iconRect.pivot = new Vector2(0f, 0.5f);
+            iconRect.anchoredPosition = new Vector2(34f, 0f);
+            iconRect.sizeDelta = new Vector2(108f, 108f);
+            textLeft = 164f;
+        }
+
+        // -- 右側：購入ボタン（または強化ずみ）--
+        const float buyWidth = 210f;
+
+        if (isSoldOut)
+        {
+            Image done = CreateImage(cardRect, new Color(0.3f, 0.3f, 0.36f),
+                GeneratedSprites.RoundedRect);
+            done.type = Image.Type.Sliced;
+            PlaceRight(done.rectTransform, buyWidth, 0f, 76f);
+
+            TextMeshProUGUI doneText = CreateText(done.rectTransform, "強化ずみ", 26f,
+                new Color(0.78f, 0.78f, 0.84f), TextAlignmentOptions.Center);
+            StretchIn(doneText.rectTransform);
+        }
+        else
+        {
+            Image buyBg = CreateImage(cardRect,
+                canAfford ? new Color(0.55f, 0.3f, 0.75f)
+                          : new Color(0.26f, 0.22f, 0.32f),
+                GeneratedSprites.RoundedRect);
+            buyBg.type = Image.Type.Sliced;
+            buyBg.raycastTarget = true;
+            PlaceRight(buyBg.rectTransform, buyWidth, 10f, 84f);
+
+            TextMeshProUGUI priceTextUI = CreateText(buyBg.rectTransform,
+                price.ToString("N0"), 38f,
+                canAfford ? priceColor : priceShortColor,
+                TextAlignmentOptions.Center);
+            priceTextUI.textWrappingMode = TextWrappingModes.NoWrap;
+            StretchIn(priceTextUI.rectTransform);
+
+            TextMeshProUGUI caption = CreateText(cardRect,
+                canAfford ? "タップで購入" : $"コインが {price - coins:N0} 足りない", 21f,
+                canAfford ? descriptionColor : priceShortColor,
+                TextAlignmentOptions.Center);
+            caption.textWrappingMode = TextWrappingModes.NoWrap;
+            PlaceRight(caption.rectTransform, buyWidth, -44f, 30f);
+
+            if (canBuy)
+            {
+                Button buy = buyBg.gameObject.AddComponent<Button>();
+                buy.targetGraphic = buyBg;
+                DeathShopItemData captured = item;
+                buy.onClick.AddListener(() => OnCardTapped(captured));
+            }
+        }
+
+        // -- 購入回数（右上の札）--
+        string countLabel = item.maxPurchaseCount > 0
+            ? $"{count} / {item.maxPurchaseCount}"
+            : $"購入 {count}";
+        Image countPill = CreateImage(cardRect, new Color(0f, 0f, 0f, 0.3f),
+            GeneratedSprites.RoundedRect);
+        countPill.type = Image.Type.Sliced;
+        RectTransform countRect = countPill.rectTransform;
+        countRect.anchorMin = countRect.anchorMax = new Vector2(1f, 1f);
+        countRect.pivot = new Vector2(1f, 1f);
+        countRect.anchoredPosition = new Vector2(-(buyWidth + 46f), -16f);
+        countRect.sizeDelta = new Vector2(104f, 32f);
+
+        TextMeshProUGUI countText = CreateText(countPill.rectTransform, countLabel, 20f,
+            new Color(0.78f, 0.74f, 0.92f), TextAlignmentOptions.Center);
+        countText.textWrappingMode = TextWrappingModes.NoWrap;
+        StretchIn(countText.rectTransform);
+
+        // -- 項目名 --
+        TextMeshProUGUI title = CreateText(cardRect, item.itemName, 29f,
+            isSoldOut ? new Color(0.72f, 0.72f, 0.78f) : textColor,
+            TextAlignmentOptions.TopLeft);
+        title.textWrappingMode = TextWrappingModes.NoWrap;
+        title.overflowMode = TextOverflowModes.Ellipsis;
+        RectTransform titleRect = title.rectTransform;
+        titleRect.anchorMin = new Vector2(0f, 1f);
+        titleRect.anchorMax = new Vector2(1f, 1f);
+        titleRect.pivot = new Vector2(0f, 1f);
+        titleRect.offsetMin = new Vector2(textLeft, 0f);
+        titleRect.offsetMax = new Vector2(-(buyWidth + 162f), -14f);
+        // 1行ぶんより少し高くしておく。ぎりぎりだと文字がまるごと消える
+        titleRect.sizeDelta = new Vector2(titleRect.sizeDelta.x, 52f);
+
+        // -- 説明文 --
+        TextMeshProUGUI desc = CreateText(cardRect, item.description, 22f,
+            descriptionColor, TextAlignmentOptions.TopLeft);
+        RectTransform descRect = desc.rectTransform;
+        descRect.anchorMin = new Vector2(0f, 0f);
+        descRect.anchorMax = new Vector2(1f, 1f);
+        descRect.offsetMin = new Vector2(textLeft, 16f);
+        descRect.offsetMax = new Vector2(-(buyWidth + 46f), -72f);
+
+        return card;
+    }
+
+    // 右側に置く（カードの右端から内側へ）
+    static void PlaceRight(RectTransform rt, float width, float offsetY, float height)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(1f, 0.5f);
+        rt.pivot = new Vector2(1f, 0.5f);
+        rt.anchoredPosition = new Vector2(-24f, offsetY);
+        rt.sizeDelta = new Vector2(width, height);
+    }
+
+    static void StretchIn(RectTransform rt)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(4f, 0f);
+        rt.offsetMax = new Vector2(-4f, 0f);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 購入
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void OnCardTapped(DeathShopItemData item)
+    {
+        if (DeathShopManager.Instance == null) return;
+
+        // 購入に成功するとOnShopUpdatedでカードが作り直されるので、
+        // 光らせる演出はパネル側（消えないオブジェクト）で再生する
+        if (DeathShopManager.Instance.PurchaseItem(item))
+            StartCoroutine(PlayPurchaseFlash());
+    }
+
+    // 購入できた時に画面を一瞬光らせる
+    IEnumerator PlayPurchaseFlash()
+    {
+        if (deathShopPanel == null) yield break;
+
+        Image flash = CreateImage((RectTransform)deathShopPanel.transform,
+            new Color(1f, 0.9f, 0.5f, 0.35f), GeneratedSprites.RoundedRect);
+        flash.type = Image.Type.Sliced;
+        flash.transform.SetAsLastSibling();
+
+        RectTransform rt = flash.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+
+        float duration = 0.25f;
+        float t = 0f;
+        Color start = flash.color;
+
+        while (t < duration)
+        {
+            t += Time.unscaledDeltaTime;
+            flash.color = new Color(start.r, start.g, start.b,
+                Mathf.Lerp(start.a, 0f, t / duration));
+            yield return null;
+        }
+
+        Destroy(flash.gameObject);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // UI部品
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    static Image CreateImage(Transform parent, Color color, Sprite sprite)
+    {
+        GameObject obj = new GameObject("Image", typeof(RectTransform));
+        obj.transform.SetParent(parent, false);
+
+        Image img = obj.AddComponent<Image>();
+        img.sprite = sprite;
+        img.color = color;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    TextMeshProUGUI CreateText(Transform parent, string text, float size, Color color,
+                               TextAlignmentOptions align)
+    {
+        GameObject obj = new GameObject("Text", typeof(RectTransform));
+        obj.transform.SetParent(parent, false);
+
+        TextMeshProUGUI tmp = obj.AddComponent<TextMeshProUGUI>();
+        if (Font != null) tmp.font = Font;
+        tmp.text = text;
+        tmp.fontSize = size;
+        tmp.color = color;
+        tmp.alignment = align;
+        tmp.raycastTarget = false;
+        return tmp;
+    }
+}

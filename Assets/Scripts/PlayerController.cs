@@ -1,0 +1,182 @@
+using UnityEngine;
+using UnityEngine.Events;
+
+public class PlayerController : MonoBehaviour
+{
+    [Header("=== HPの設定 ===")]
+    public float maxHP = 100f;
+
+    [Header("=== 基礎攻撃力 ===")]
+    [Tooltip("プレイヤーの基礎攻撃力\n" +
+             "アクセサリボーナスと合わせて武器の参照率に使われる")]
+    public float basePower = 10f;
+
+    // アクセサリボーナスを加えた合計攻撃力（外部から読む用）
+    [HideInInspector]
+    public float attackBonus = 0f;
+
+    // 合計攻撃力を返す
+    public float TotalAttackPower => basePower + attackBonus;
+
+    [Header("=== MPの設定 ===")]
+    public float maxMP = 100f;
+
+    [Tooltip("毎秒どれだけMP回復するか")]
+    public float mpRecoveryPerSecond = 5f;
+
+    [Header("=== 無敵時間（秒）===")]
+    [Tooltip("ダメージを受けた後の無敵時間")]
+    public float invincibleDuration = 1f;
+
+    [Header("=== イベント ===")]
+    public UnityEvent onDeath;
+    public UnityEvent<float> onHPChanged;  // 引数：現在HP割合(0〜1)
+    public UnityEvent<float> onMPChanged;  // 引数：現在MP割合(0〜1)
+
+    // 内部変数
+    private float currentHP;
+    private float currentMP;
+    private bool isInvincible = false;
+    private float invincibleTimer = 0f;
+    private bool isBarrierActive = false;
+
+    // アクセサリ効果で加算される防御力
+    [HideInInspector]
+    public float defenseBonus = 0f;
+
+    // アクセサリ効果：確率でダメージ無効（0〜1）
+    [HideInInspector]
+    public float damageNullifyChance = 0f;
+
+    // 外からHPを読めるようにする
+    public float CurrentHP => currentHP;
+    public float MaxHP => maxHP;
+    public float HPRatio => currentHP / maxHP;
+
+    // 外からMPを読めるようにする
+    public float CurrentMP => currentMP;
+    public float MaxMP => maxMP;
+    public float MPRatio => currentMP / maxMP;
+
+    void Start()
+    {
+        currentHP = maxHP;
+        currentMP = maxMP; // MPは最初は満タン
+    }
+
+    void Update()
+    {
+        // バリア中は無敵タイマーに関係なく無敵を維持
+        if (!isBarrierActive)
+        {
+            if (isInvincible)
+            {
+                invincibleTimer -= Time.deltaTime;
+                if (invincibleTimer <= 0f)
+                    isInvincible = false;
+            }
+        }
+
+        // MPの自動回復
+        RecoverMP();
+    }
+
+    // MPを毎フレーム少しずつ回復する
+    void RecoverMP()
+    {
+        if (currentMP >= maxMP) return;
+
+        currentMP += mpRecoveryPerSecond * Time.deltaTime;
+        currentMP = Mathf.Min(currentMP, maxMP); // 最大値を超えない
+
+        onMPChanged?.Invoke(MPRatio);
+    }
+
+    // 敵と接触した時
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.CompareTag("Enemy"))
+        {
+            TakeDamage(10f);
+        }
+    }
+
+    // ダメージを受ける
+    public void TakeDamage(float damage)
+    {
+        if (isInvincible || isBarrierActive) return;
+
+        // 確率でダメージ無効
+        if (damageNullifyChance > 0f &&
+            Random.value < damageNullifyChance)
+        {
+            Debug.Log("🛡️ ダメージ無効！");
+            return;
+        }
+
+        currentHP -= damage;
+        currentHP = Mathf.Max(currentHP, 0f);
+
+        Debug.Log($"Player HP: {currentHP}/{maxHP}");
+
+        onHPChanged?.Invoke(HPRatio);
+
+        isInvincible = true;
+        invincibleTimer = invincibleDuration;
+
+        if (currentHP <= 0f)
+            Die();
+    }
+
+    // MPを消費する（スキルから呼ばれる）
+    // 消費できた場合はtrueを返す、MPが足りない場合はfalseを返す
+    public bool ConsumeMP(int amount)
+    {
+        if (currentMP < amount)
+        {
+            Debug.Log($"MPが足りない！ 現在:{currentMP:F0} 必要:{amount}");
+            return false;
+        }
+
+        currentMP -= amount;
+        currentMP = Mathf.Max(currentMP, 0f);
+
+        Debug.Log($"MP消費: -{amount} 残り:{currentMP:F0}/{maxMP}");
+
+        onMPChanged?.Invoke(MPRatio);
+        return true;
+    }
+
+    // MPを直接回復する（アイテムなどから呼ぶ用）
+    public void RecoverMPInstant(float amount)
+    {
+        currentMP += amount;
+        currentMP = Mathf.Min(currentMP, maxMP);
+
+        onMPChanged?.Invoke(MPRatio);
+    }
+
+    // HPを回復する（スキルで使う）
+    public void Heal(float amount)
+    {
+        currentHP += amount;
+        currentHP = Mathf.Min(currentHP, maxHP);
+
+        Debug.Log($"回復！ Player HP: {currentHP}/{maxHP}");
+
+        onHPChanged?.Invoke(HPRatio);
+    }
+
+    // 外からの無敵設定（バリアスキルから呼ばれる）
+    public void SetInvincible(bool value)
+    {
+        isBarrierActive = value;
+    }
+
+    // 死亡処理
+    void Die()
+    {
+        Debug.Log("=== ゲームオーバー ===");
+        onDeath?.Invoke();
+    }
+}

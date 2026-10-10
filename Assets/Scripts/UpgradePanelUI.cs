@@ -1,0 +1,228 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System.Collections.Generic;
+
+public class UpgradePanelUI : MonoBehaviour
+{
+    [Header("=== パネル ===")]
+    public GameObject upgradePanel;
+
+    [Header("=== 武器リスト ===")]
+    public Transform itemListContent;
+    public GameObject upgradeItemPrefab;
+
+    [Header("=== スキル・アクセサリ ===")]
+    public GameObject skillUpgradeItemPrefab;
+
+    [Header("=== メッセージ ===")]
+    public GameObject messagePanel;
+    public TextMeshProUGUI messageText;
+
+    [Header("=== 詳細パネル ===")]
+    public WeaponDetailPanelUI detailPanelUI;
+
+    [Header("=== アクセサリ詳細パネル ===")]
+    public AccessoryDetailPanelUI accessoryDetailPanelUI;
+
+    [Header("=== スキル詳細パネル ===")]
+    public SkillDetailPanelUI skillDetailPanelUI;
+
+
+    [Header("=== 分解パネル ===")]
+    public DecomposePanelUI decomposePanelUI;
+
+    // 現在のタブ
+    public enum StrengthenTab { Weapon, Skill, Accessory }
+    private StrengthenTab currentTab = StrengthenTab.Weapon;
+
+    // 並べ替え・絞り込みの帯（コードで一覧の上に作る）
+    private ItemSortBar sortBar;
+
+    private InventoryItem selectedWeaponItem = null;
+    private List<GameObject> listUIItems = new List<GameObject>();
+
+    // パネルを開く
+    public void OpenPanel()
+    {
+        upgradePanel.SetActive(true);
+        currentTab = StrengthenTab.Weapon;
+        RefreshItemList();
+
+        if (decomposePanelUI != null)
+            decomposePanelUI.SetParent(this);
+    }
+
+    // パネルを閉じる
+    public void ClosePanel()
+    {
+        upgradePanel.SetActive(false);
+    }
+
+    // タブ切り替え
+    public void OnWeaponTabButton()
+    {
+        currentTab = StrengthenTab.Weapon;
+        RefreshItemList();
+    }
+
+    public void OnSkillTabButton()
+    {
+        currentTab = StrengthenTab.Skill;
+        RefreshItemList();
+    }
+
+    public void OnAccessoryTabButton()
+    {
+        currentTab = StrengthenTab.Accessory;
+        RefreshItemList();
+    }
+
+    // リストを更新する
+    void RefreshItemList()
+    {
+        foreach (GameObject obj in listUIItems)
+            Destroy(obj);
+        listUIItems.Clear();
+
+        if (InventoryManager.Instance == null) return;
+
+        if (sortBar == null)
+            sortBar = ItemSortBar.Attach(itemListContent, RefreshItemList);
+
+        switch (currentTab)
+        {
+            case StrengthenTab.Weapon:
+                foreach (InventoryItem item in SortWeapons(
+                    InventoryManager.Instance.WeaponInventory))
+                {
+                    if (upgradeItemPrefab == null) break;
+                    GameObject ui = Instantiate(
+                        upgradeItemPrefab, itemListContent);
+                    UpgradeItemUI itemUI =
+                        ui.GetComponent<UpgradeItemUI>();
+                    if (itemUI != null)
+                        itemUI.Setup(item, this);
+                    listUIItems.Add(ui);
+                }
+                break;
+
+            case StrengthenTab.Skill:
+                foreach (SkillInventoryItem item in SortSkills(
+                    InventoryManager.Instance.SkillInventory))
+                {
+                    if (skillUpgradeItemPrefab == null) break;
+                    GameObject ui = Instantiate(
+                        skillUpgradeItemPrefab, itemListContent);
+                    SkillEquipItemUI itemUI =
+                        ui.GetComponent<SkillEquipItemUI>();
+                    if (itemUI != null)
+                        // ★ 強化画面用のSetupを呼ぶ
+                        itemUI.SetupSkillForUpgrade(item, this);
+                    listUIItems.Add(ui);
+                }
+                break;
+
+            case StrengthenTab.Accessory:
+                foreach (AccessoryInventoryItem item in SortAccessories(
+                    InventoryManager.Instance.AccessoryInventory))
+                {
+                    if (skillUpgradeItemPrefab == null) break;
+                    GameObject ui = Instantiate(
+                        skillUpgradeItemPrefab, itemListContent);
+                    SkillEquipItemUI itemUI =
+                        ui.GetComponent<SkillEquipItemUI>();
+                    if (itemUI != null)
+                        // ★ 強化画面用のSetupを呼ぶ
+                        itemUI.SetupAccessoryForUpgrade(item, this);
+                    listUIItems.Add(ui);
+                }
+                break;
+        }
+    }
+
+    // ─── 並べ替え・絞り込み（型ごとに取り出し方を渡す）───
+    List<InventoryItem> SortWeapons(List<InventoryItem> source)
+    {
+        if (sortBar == null) return source;
+        return sortBar.Apply(source,
+            i => i.weaponData != null ? (int)i.weaponData.rarity : 0,
+            i => i.level,
+            i => i.isEquipped);
+    }
+
+    List<SkillInventoryItem> SortSkills(List<SkillInventoryItem> source)
+    {
+        if (sortBar == null) return source;
+        return sortBar.Apply(source,
+            i => i.skillData != null ? i.skillData.rarity : 0,
+            i => i.level,
+            i => i.isEquipped);
+    }
+
+    List<AccessoryInventoryItem> SortAccessories(
+        List<AccessoryInventoryItem> source)
+    {
+        if (sortBar == null) return source;
+        return sortBar.Apply(source,
+            i => i.accessoryData != null ? i.accessoryData.rarity : 0,
+            i => i.level,
+            i => i.isEquipped);
+    }
+
+    // 武器が選択された時 → 武器詳細画面を開く
+    public void OnItemSelected(InventoryItem item)
+    {
+        selectedWeaponItem = item;
+
+        if (detailPanelUI != null)
+            detailPanelUI.OpenDetail(item, this);
+        else
+            Debug.Log("detailPanelUIが未設定です！");
+    }
+
+    // ★ アクセサリが選択された時 → アクセサリ詳細画面を開く
+    public void OnAccessorySelected(AccessoryInventoryItem item)
+    {
+        if (accessoryDetailPanelUI != null)
+            accessoryDetailPanelUI.OpenDetail(item, this);
+        else
+            Debug.Log("accessoryDetailPanelUIが未設定です！");
+    }
+
+    // ★ スキルが選択された時（今後スキル詳細画面を追加予定）
+    public void OnSkillSelected(SkillInventoryItem item)
+    {
+        if (skillDetailPanelUI != null)
+            skillDetailPanelUI.OpenDetail(item, this);
+        else
+            Debug.Log("skillDetailPanelUIが未設定です！");
+    }
+
+    // 詳細画面から戻ってきた時
+    public void ShowListPanel()
+    {
+        upgradePanel.SetActive(true);
+        RefreshItemList();
+    }
+
+    // 詳細画面での強化後にリストを更新
+    public void RefreshListFromDetail()
+    {
+        RefreshItemList();
+    }
+
+    void ShowMessage(string msg)
+    {
+        if (messagePanel == null) return;
+        if (messageText != null) messageText.text = msg;
+        messagePanel.SetActive(true);
+        Invoke(nameof(HideMessage), 2f);
+    }
+
+    void HideMessage()
+    {
+        if (messagePanel != null)
+            messagePanel.SetActive(false);
+    }
+}
