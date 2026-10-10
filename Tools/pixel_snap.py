@@ -1,0 +1,128 @@
+"""AI生成のドット絵風画像を、本物のドット絵のマス目に揃える。
+
+AI画像は「1ドット」が何ピクセルかが揃っておらず、境界もにじんでいる。
+①色数を減らしてにじんだ中間色を整理する
+②目標解像度（例：32×32）へ縮小する。各マスは「一番多い色」の多数決で決める
+  （アルファも同時に0/255へ二値化し、半透明のフチを消す）
+③（任意）ニアレストネイバーで整数倍に拡大する
+霧・光など半透明を残したい素材は --keep-alpha（平均で縮小）を使う。
+
+Unityへ取り込む素材は --scale 1（等倍）を推奨。PPU=32で1タイル=1ユニットになる。
+確認用に大きく見たいときだけ --scale 4 などを使う。
+
+使い方：
+    py -3 Tools/pixel_snap.py 入力 -o 出力フォルダ --size 32x32
+    py -3 Tools/pixel_snap.py ArtSource/alpha/tree.png -o Assets/assets/objects --width 64 --colors 24
+"""
+import argparse
+from pathlib import Path
+
+from PIL import Image
+
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+
+
+def parse_size(text):
+    w, h = text.lower().split("x")
+    return int(w), int(h)
+
+
+def target_size(img, size, width, cell):
+    w, h = img.size
+    if size:
+        return size
+    if width:
+        # 横幅だけ指定した場合は縦横比を保つ
+        return width, max(1, round(h * width / w))
+    if cell:
+        # 「AI画像の1ドット≒cellピクセル」と見なして割る
+        return max(1, round(w / cell)), max(1, round(h / cell))
+    raise SystemExit("--size / --width / --cell のどれかを指定してください")
+
+
+def snap_majority(img, tw, th, colors, alpha_threshold):
+    # ドット絵向け：各マスで「一番多い色」を採用する（多数決）。
+    # 平均（BOX）だと黒い輪郭が周りに混ざって全体が暗く濁るため使わない。
+    img = img.convert("RGBA")
+    w, h = img.size
+
+    # 先に元解像度で色数を絞り、多数決が同じ色として数えられるようにする
+    pal = img.convert("RGB").quantize(
+        colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    palette = pal.getpalette()
+    idx = pal.tobytes()                      # 1画素=1バイトのパレット番号
+    alpha = img.getchannel("A").tobytes()
+
+    TRANSPARENT = -1
+    out = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    opx = out.load()
+    for cy in range(th):
+        y0, y1 = cy * h // th, max(cy * h // th + 1, (cy + 1) * h // th)
+        for cx in range(tw):
+            x0, x1 = cx * w // tw, max(cx * w // tw + 1, (cx + 1) * w // tw)
+            counts = {}
+            for y in range(y0, y1):
+                row = y * w
+                for x in range(x0, x1):
+                    i = row + x
+                    key = idx[i] if alpha[i] >= alpha_threshold else TRANSPARENT
+                    counts[key] = counts.get(key, 0) + 1
+            best = max(counts, key=counts.get)
+            if best != TRANSPARENT:
+                r, g, b = palette[best * 3: best * 3 + 3]
+                opx[cx, cy] = (r, g, b, 255)
+    return out
+
+
+def snap_soft(img, tw, th):
+    # 霧・光など半透明を残したい素材用：平均で縮小してアルファも保つ
+    return img.convert("RGBA").resize((tw, th), Image.Resampling.BOX)
+
+
+def process(src: Path, dst: Path, args):
+    img = Image.open(src)
+    tw, th = target_size(img, args.size, args.width, args.cell)
+    if args.keep_alpha:
+        out = snap_soft(img, tw, th)
+    else:
+        out = snap_majority(img, tw, th, args.colors, args.alpha_threshold)
+    if args.scale > 1:
+        out = out.resize((tw * args.scale, th * args.scale), Image.Resampling.NEAREST)
+
+    dst = dst.with_suffix(".png")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    out.save(dst)
+    print(f"[pixel_snap] {src} ({img.width}x{img.height}) -> {dst} ({out.width}x{out.height})")
+
+
+def iter_inputs(path: Path):
+    if path.is_dir():
+        for p in sorted(path.rglob("*")):
+            if p.suffix.lower() in IMAGE_EXTS:
+                yield p, p.relative_to(path)
+    else:
+        yield path, Path(path.name)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="AI画像をドット絵のマス目に揃える")
+    ap.add_argument("input", type=Path, help="入力画像 or フォルダ（フォルダは再帰処理）")
+    ap.add_argument("-o", "--out", type=Path, required=True, help="出力フォルダ")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--size", type=parse_size, help="目標解像度 例：32x32")
+    g.add_argument("--width", type=int, help="目標の横幅（縦は比率で自動）")
+    g.add_argument("--cell", type=float, help="AI画像の1ドットが何ピクセルか 例：16")
+    ap.add_argument("--colors", type=int, default=32,
+                    help="色数の上限（多数決の前に色を整理する）。16〜48が目安")
+    ap.add_argument("--alpha-threshold", type=int, default=128,
+                    help="これ以上のアルファを不透明、未満を透明にする")
+    ap.add_argument("--keep-alpha", action="store_true", help="アルファを二値化しない（霧・光など）")
+    ap.add_argument("--scale", type=int, default=1, help="ニアレストネイバーでの整数倍拡大（Unity用は1）")
+    args = ap.parse_args()
+
+    for src, rel in iter_inputs(args.input):
+        process(src, args.out / rel, args)
+
+
+if __name__ == "__main__":
+    main()

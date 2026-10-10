@@ -64,8 +64,12 @@
 
 ### フェーズ0：準備
 - [x] Git導入（main、LFS）
-- [ ] 縦画面固定、Yソート（Custom Axis 0,1,0）、仮スプライト生成
-- [ ] `Tools/` の前処理スクリプト2本、`Assets/assets/{ground,objects,village,enemies,story_variants}`
+- [x] 縦画面固定、Yソート（Custom Axis 0,1,0）、仮スプライト生成（`Tools/make_placeholders.py`）
+- [x] `Tools/` の前処理スクリプト2本、`Assets/assets/{ground,objects,village,enemies,story_variants}`、取り込み設定の自動化（`Assets/Editor/PixelArtImportPostprocessor.cs`）
+
+> 注意：Yソートは**同じソーティングレイヤー・同じOrder内**でしか効かない。
+> 現状は Ground / Enemy / Player / Weapon がレイヤーで分かれているため、木の裏に敵やプレイヤーが隠れる表現をするには、
+> フェーズ1-4で「地上物（木・岩）・敵・プレイヤー」を共通のソーティングレイヤー（例：`Actors`）にまとめる必要がある。
 
 ### フェーズ1：依頼書 §6 のプロトタイプ
 1. [ ] `GroundTileGenerator` で L1＋L2 → 確認：スクロールして継ぎ目がない、ズームアウトしても端が切れない
