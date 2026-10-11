@@ -49,6 +49,11 @@ public class StageData : ScriptableObject
              "1.0より大きいと道より速く流れて手前に見える")]
     public float sideDecorationSpeedMultiplier = 1.3f;
 
+    [Tooltip("★ タイル地面の層構成（L1〜L4）\n" +
+             "設定するとgroundBackgroundSpriteの代わりにタイル地面になる\n" +
+             "未設定ならシーンのGroundTileGeneratorの既定設定を使う")]
+    public GroundLayerSet groundLayerSet;
+
     [Header("=== Wave設定 ===")]
     public List<WaveData> waves = new List<WaveData>();
 
