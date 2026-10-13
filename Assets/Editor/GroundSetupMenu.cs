@@ -33,15 +33,16 @@ public static class GroundSetupMenu
         {
             // ノイズが中程度の場所に、広めに
             d.useNoise = true; d.noiseScale = 0.08f; d.octaves = 2;
-            d.noiseMin = 0.45f; d.noiseMax = 0.62f; d.density = 0.7f;
-            d.randomRotate = true; d.randomFlip = true;
+            d.noiseMin = 0.45f; d.noiseMax = 0.62f; d.density = 0.35f;
+            // ★ 斜め上視点の素材は回転すると草が横倒しになるので、反転だけにする
+            d.randomRotate = false; d.randomFlip = true;
         }),
         ("L3_undergrowth", d =>
         {
             // ノイズが高い場所に、狭めに
             d.useNoise = true; d.noiseScale = 0.15f; d.octaves = 2;
-            d.noiseMin = 0.66f; d.noiseMax = 1f; d.density = 0.8f;
-            d.randomRotate = true; d.randomFlip = true;
+            d.noiseMin = 0.66f; d.noiseMax = 1f; d.density = 0.35f;
+            d.randomRotate = false; d.randomFlip = true;
         }),
         ("L4_decor", d =>
         {

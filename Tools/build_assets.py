@@ -1,0 +1,95 @@
+"""ArtSource/raw の素材を、レシピどおりに一括で Assets/assets へ取り込む。
+
+  背景透過（remove_bg）→ 切り出し（split_sheet）→ ドットに揃える（pixel_snap）
+
+素材を差し替えた・大きさを変えたい時は、下の RECIPES を書き換えて実行し直す。
+同じファイル名で上書きされるので、Unity側の参照はそのまま保たれる。
+
+使い方：
+    py -3 Tools/build_assets.py            # 全部
+    py -3 Tools/build_assets.py tree_giant # 名前に含む物だけ
+"""
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / "Tools"
+RAW = ROOT / "ArtSource" / "raw"
+WORK = ROOT / "ArtSource" / "work"      # 途中経過（Git管理外）
+ASSETS = ROOT / "Assets" / "assets"
+
+# ─── レシピ ───
+# raw    : ArtSource/raw からの相対パス
+# out    : Assets/assets からの出力フォルダ
+# name   : 出力名（シートは name_00, name_01 …）
+# sheet  : 複数の絵が並んだシートなら True
+# merge  : シートで、この距離（px）以内の破片を同じまとまりにする
+# cell   : 元画像の何pxを1ドットにするか（シート向け。同じ層は同じ値で細かさを揃える）
+# width  : 出力の横幅（単体の地上物向け。32px＝1マス）
+RECIPES = [
+    # 地面（L1の土は不透明のシームレス画像なので、README の --split 手順で別に作る）
+    dict(raw="ground/grass_sheet.png",       out="ground/L2_moss",        name="grass",       sheet=True, merge=10, cell=9, colors=24),
+    dict(raw="ground/undergrowth_sheet.png", out="ground/L3_undergrowth", name="undergrowth", sheet=True, merge=5,  cell=9, colors=32, min_area=3000),
+    dict(raw="ground/roots_sheet.png",       out="ground/L4_decor",       name="roots",       sheet=True, merge=10, cell=9, colors=24),
+    # 地上物（画面の横幅は約5.6マス＝180px）
+    dict(raw="objects/tree_giant.png",     out="objects", name="tree_giant",     width=128),
+    dict(raw="objects/tree_broadleaf.png", out="objects", name="tree_broadleaf", width=96),
+    dict(raw="objects/tree_dead.png",      out="objects", name="tree_dead",      width=96),
+    dict(raw="objects/fern_bush.png",      out="objects", name="fern_bush",      width=72),
+    dict(raw="objects/log.png",            out="objects", name="log",            width=88),
+    dict(raw="objects/rock_large.png",     out="objects", name="rock_large",     width=64),
+    dict(raw="objects/rock_small.png",     out="objects", name="rock_small",     width=36),
+    dict(raw="objects/mushroom.png",       out="objects", name="mushroom",       width=40),
+    dict(raw="objects/flower_grass.png",   out="objects", name="flower_grass",   width=32),
+]
+
+
+def run(*args):
+    subprocess.run([sys.executable, *map(str, args)], check=True, stdout=subprocess.DEVNULL)
+
+
+def build(r):
+    name = r["name"]
+    work = WORK / name
+    shutil.rmtree(work, ignore_errors=True)
+    (work / "pieces").mkdir(parents=True)
+
+    run(TOOLS / "remove_bg.py", RAW / r["raw"], "-o", work)
+    keyed = work / Path(r["raw"]).with_suffix(".png").name
+
+    if r.get("sheet"):
+        run(TOOLS / "split_sheet.py", keyed, "-o", work / "pieces", "--prefix", name,
+            "--merge", r.get("merge", 10), "--min-area", r.get("min_area", 400))
+    else:
+        # 単体の絵：余白を切り詰め、離れたゴミを捨てる（出力名は name_00）
+        run(TOOLS / "split_sheet.py", keyed, "-o", work / "pieces", "--prefix", name,
+            "--merge", 40, "--min-area", 2000)
+
+    size_opt = ["--cell", r["cell"]] if "cell" in r else ["--width", r["width"]]
+    out_dir = ASSETS / r["out"]
+
+    # シートは数が変わることがあるので、古い分を消してから出力する（.metaは残す＝参照を保つ）
+    if r.get("sheet"):
+        for old in out_dir.glob(f"{name}_*.png"):
+            old.unlink()
+
+    run(TOOLS / "pixel_snap.py", work / "pieces", "-o", out_dir, *size_opt,
+        "--colors", r.get("colors", 40))
+
+    count = len(list((work / "pieces").glob("*.png")))
+    print(f"[build_assets] {name}：{count}枚 -> Assets/assets/{r['out']}")
+
+
+def main():
+    keyword = sys.argv[1] if len(sys.argv) > 1 else ""
+    targets = [r for r in RECIPES if keyword in r["name"]]
+    if not targets:
+        raise SystemExit(f"「{keyword}」に一致するレシピがありません")
+    for r in targets:
+        build(r)
+
+
+if __name__ == "__main__":
+    main()

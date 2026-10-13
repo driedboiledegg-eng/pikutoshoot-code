@@ -1,48 +1,74 @@
 # 素材の前処理ツール
 
-Python 3 と Pillow を使う（`py -3 -m pip install pillow`）。コマンドはプロジェクトのルートで実行する。
+Python 3 と Pillow・numpy・scipy を使う（`py -3 -m pip install pillow numpy scipy`）。コマンドはプロジェクトのルートで実行する。
 
-## 素材の流れ
+## 素材の流れ（通常はこれだけ）
 
 ```
-AIで生成（白背景）
-  → ArtSource/raw/      … 生成した元画像を置く（Unityには取り込まれない）
-  → white_to_alpha.py  → ArtSource/alpha/
-  → pixel_snap.py      → Assets/assets/…   … Unityが自動でドット絵設定にする
+AIで生成（マゼンタ #FF00FF の単色背景・推奨）
+  → ArtSource/raw/ground/ または ArtSource/raw/objects/ に置く（Unityには取り込まれない）
+  → Tools/build_assets.py の RECIPES に1行足す
+  → py -3 Tools/build_assets.py           … 背景透過 → 切り出し → ドット揃え → Assets/assets/ へ
+  → Unityでメニュー「Tools/地面タイル/レイヤーセットを作成」（地面素材のとき）
 ```
 
 `Assets/assets/` 以下の画像は `Assets/Editor/PixelArtImportPostprocessor.cs` によって次の設定で取り込まれる。
 - PPU 32、Point、圧縮なし
 - ピボット：地面タイルは中央、それ以外は足元
 
-## 1. 白背景 → 透過 `white_to_alpha.py`
+## 一括取り込み `build_assets.py`
 
+`RECIPES` に素材ごとの設定を書いておき、まとめて実行する。同じファイル名で上書きされるので、Unity側の参照は保たれる。
 ```
-py -3 Tools/white_to_alpha.py ArtSource/raw -o ArtSource/alpha
+py -3 Tools/build_assets.py              # 全部
+py -3 Tools/build_assets.py tree_giant   # 名前に含む物だけ
+```
+| 項目 | 説明 |
+|---|---|
+| `sheet=True` | 複数の絵が並んだシート。1つずつ切り出して `name_00, name_01 …` にする |
+| `merge` | シートで、この距離（px）以内の破片を同じまとまりにする。別の絵がくっつく時は下げる |
+| `cell` | 元画像の何pxを1ドットにするか。**同じ層の素材は同じ値**にしてドットの細かさを揃える |
+| `width` | 単体の地上物の出力幅（32px＝1マス。画面の横幅は約180px） |
+
+途中経過は `ArtSource/work/`（Git管理外）に残るので、うまくいかない時はそこを見る。
+
+## 個別のツール
+
+### 背景 → 透過 `remove_bg.py`
+```
+py -3 Tools/remove_bg.py ArtSource/raw/objects -o ArtSource/work/alpha
 ```
 | オプション | 既定 | 説明 |
 |---|---|---|
-| `--mode all/edge` | all | all=画像全体の白を消す。edge=外周から繋がった白だけ消す（内側に白っぽい色がある素材用） |
-| `--tolerance` | 20 | 白とみなす幅。灰色の背景が残るなら上げる |
-| `--feather` | 24 | 輪郭をなめらかにする幅。白フチは自動で取り除く |
+| `--key` | auto | 背景色。auto=外周から自動判定 / white / magenta / 16進数 |
+| `--tolerance` | 自動 | 背景とみなす幅。背景のムラから自動で決める |
+| `--feather` | 24 | 輪郭をなめらかにする幅。背景色のフチは自動で取り除く |
+| `--mode all/edge` | all | edge=外周から繋がった背景だけ消す（絵の内側に背景に近い色がある素材用） |
 
-## 2. ドットのマス目に揃える `pixel_snap.py`
+マゼンタ背景では、輪郭に残ったピンクの色かぶりも自動で取り除く（`--no-despill` で無効）。
+**不透明の画像（L1の土など）には使わない。** 外周の色を背景と誤認して穴があく。
 
+### シートの切り出し `split_sheet.py`
 ```
-py -3 Tools/pixel_snap.py ArtSource/alpha/dirt.png -o Assets/assets/ground/L1_base --size 32x32
-py -3 Tools/pixel_snap.py ArtSource/alpha/tree.png -o Assets/assets/objects --width 64
+py -3 Tools/split_sheet.py ArtSource/work/alpha/grass_sheet.png -o ArtSource/work/grass --prefix grass --merge 10
+```
+
+### ドットのマス目に揃える `pixel_snap.py`
+```
+py -3 Tools/pixel_snap.py 入力 -o 出力 --width 64
 ```
 | オプション | 既定 | 説明 |
 |---|---|---|
-| `--size WxH` / `--width W` / `--cell N` | （どれか必須） | 出力の解像度。`--cell` は「AI画像の1ドットが約Nピクセル」の時に使う |
+| `--size WxH` / `--width W` / `--cell N` | （どれか必須） | 出力の解像度。`--cell` は「元画像のNpxを1ドットにする」 |
 | `--colors` | 32 | 色数の上限。にじみが残るなら下げる（16〜24） |
 | `--alpha-threshold` | 128 | 半透明のフチを透明/不透明に振り分ける境目 |
 | `--keep-alpha` | – | 霧・光など半透明を残す素材用（平均で縮小） |
+| `--keep-specks` | – | 孤立した1ドットの点を消さない（既定では消す。細い輪郭線の途切れ対策） |
 | `--scale` | 1 | 確認用の整数倍拡大。**Unityに入れる素材は1のまま** |
 | `--split N` | – | 揃えた画像を N×N のタイルに切り分ける（名前_r行_c列.png）。L1の大きなシームレス画像用 |
 
-### L1（ベースの土）を大きなシームレス画像から作る
-AIで1枚の大きなシームレス画像（例：1254px、1ドット≒10px）を作り、128×128ドットに揃えて32pxの16枚に分ける。
+## L1（ベースの土）を大きなシームレス画像から作る
+AIで1枚の大きなシームレス画像（例：1254px、1ドット≒10px）を作り、128×128ドットに揃えて32pxの16枚に分ける。背景透過はしない。
 ```
 py -3 Tools/pixel_snap.py ArtSource/raw/ground/dirt_a.png -o Assets/assets/ground/L1_base --size 128x128 --colors 24 --split 32
 ```
@@ -50,23 +76,25 @@ py -3 Tools/pixel_snap.py ArtSource/raw/ground/dirt_a.png -o Assets/assets/groun
 - 差分を増やすときは、**端（上下左右の外周）が同じ**別の画像を `dirt_b` として同様に分割する。模様1枚分（4×4マス）ごとにランダムで使い分けられる。
 - 分割タイルと通常のタイルを同じフォルダに混ぜない。
 
-### 解像度の目安（PPU 32）
-| 種類 | 目安サイズ |
+## 大きさの目安（PPU 32、32px＝1マス、画面の横幅≒5.6マス）
+| 種類 | 現在の値 |
 |---|---|
-| 地面タイル L1〜L4 | 32×32 |
+| L2 草・苔 / L3 下草 / L4 根 | 元画像9px＝1ドット（6〜64px） |
+| 巨木 | 幅128（4マス） |
+| 広葉樹・枯れ木 | 幅96（3マス） |
+| 倒木 | 幅88 |
+| シダの茂み | 幅72 |
+| 大岩 | 幅64 |
+| キノコ・小石・花 | 幅32〜40 |
 | 敵・キャラ | 32×48 前後 |
-| 広葉樹 | 幅 40〜48 |
-| 巨木 | 幅 64〜80 |
-| 大岩 | 幅 40 前後 |
 
-## 3. 仮スプライト `make_placeholders.py`
-
+## 仮スプライト `make_placeholders.py`
 ```
-py -3 Tools/make_placeholders.py          # 無いものだけ作る
+py -3 Tools/make_placeholders.py          # 無いものだけ作る（本番素材のあるフォルダには作らない）
 py -3 Tools/make_placeholders.py --force  # 作り直す
 ```
-本番素材は**同じファイル名で上書き**すると、Unity側の参照を張り直さずに差し替わる。
 
-## 注意
-- 素材自体に白（≒#F0F0F0以上）を使わない。透過されてしまう。
+## 生成時の注意
+- 背景はマゼンタ（#FF00FF）の単色。素材自体にマゼンタ・ピンク系の色を使わない。
+- 地上物・地面の装飾は「斜め上から見た絵」。L2/L3は回転させず、左右反転だけで使い回す。
 - 地面タイル（L1）はシームレス（上下左右がつながる絵）で生成する。

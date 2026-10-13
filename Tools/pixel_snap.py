@@ -74,6 +74,31 @@ def snap_majority(img, tw, th, colors, alpha_threshold):
     return out
 
 
+def despeckle(img):
+    # 周り8マスに不透明な画素が1つもない「孤立した点」を消す。
+    # 細い輪郭線が縮小で途切れ、黒い点だけがポツポツ残るのを防ぐ
+    w, h = img.size
+    px = img.load()
+    removed = []
+    for y in range(h):
+        for x in range(w):
+            if px[x, y][3] == 0:
+                continue
+            alone = True
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if (dx or dy) and 0 <= x + dx < w and 0 <= y + dy < h and px[x + dx, y + dy][3] > 0:
+                        alone = False
+                        break
+                if not alone:
+                    break
+            if alone:
+                removed.append((x, y))
+    for x, y in removed:
+        px[x, y] = (0, 0, 0, 0)
+    return len(removed)
+
+
 def snap_soft(img, tw, th):
     # 霧・光など半透明を残したい素材用：平均で縮小してアルファも保つ
     return img.convert("RGBA").resize((tw, th), Image.Resampling.BOX)
@@ -86,6 +111,8 @@ def process(src: Path, dst: Path, args):
         out = snap_soft(img, tw, th)
     else:
         out = snap_majority(img, tw, th, args.colors, args.alpha_threshold)
+        if not args.keep_specks:
+            despeckle(out)
     dst = dst.with_suffix(".png")
     dst.parent.mkdir(parents=True, exist_ok=True)
 
@@ -136,6 +163,8 @@ def main():
     ap.add_argument("--alpha-threshold", type=int, default=128,
                     help="これ以上のアルファを不透明、未満を透明にする")
     ap.add_argument("--keep-alpha", action="store_true", help="アルファを二値化しない（霧・光など）")
+    ap.add_argument("--keep-specks", action="store_true",
+                    help="孤立した1ドットの点を消さない（既定では消す）")
     ap.add_argument("--scale", type=int, default=1, help="ニアレストネイバーでの整数倍拡大（Unity用は1）")
     ap.add_argument("--split", type=int, default=0,
                     help="揃えた画像をN×Nのタイルに切り分けて出力（L1の大きなシームレス画像用。例：32）")
