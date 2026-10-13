@@ -72,9 +72,12 @@
 > フェーズ1-4で「地上物（木・岩）・敵・プレイヤー」を共通のソーティングレイヤー（例：`Actors`）にまとめる必要がある。
 
 ### フェーズ1：依頼書 §6 のプロトタイプ
-1. [ ] `GroundTileGenerator` で L1＋L2 → 確認：スクロールして継ぎ目がない、ズームアウトしても端が切れない
-   - 実装済み・エディタ確認待ち：`Scripts/GroundScripts/`、`Editor/GroundSetupMenu.cs`、`StageData.groundLayerSet`。
+1. [x] `GroundTileGenerator` で L1＋L2 → 確認：スクロールして継ぎ目がない、ズームアウトしても端が切れない
+   - 完了（2026-10-13 動作確認済み）：`Scripts/GroundScripts/`、`Editor/GroundSetupMenu.cs`、`StageData.groundLayerSet`。
      層はL1〜L4を汎用配列で持つため、L3/L4は素材とInspectorの数値だけで追加できる
+   - L1は大きなシームレス画像を `pixel_snap.py --split 32` で分割し「模様モード」で敷く（本番素材 dirt_a 導入済み）
+   - スクロール位置は画面ピクセル単位でスナップ（素材ドット単位だとカクつくため）
+   - 残り：L2の本番素材（苔4枚、白背景）
 2. [ ] `HoldInputManager` → 確認：長押しで半径・ズーム・タイル範囲が連動する
 3. [ ] 公転武器の改修＋リング＋ホバリング → 確認：自転しない、攻撃時だけ敵を向く
 4. [ ] `GroundObjectPlacer`（巨木・広葉樹・大岩）＋低彩度 → 確認：キャラの前後関係が正しい
