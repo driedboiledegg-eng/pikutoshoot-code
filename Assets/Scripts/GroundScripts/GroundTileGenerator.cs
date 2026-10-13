@@ -32,10 +32,20 @@ public class GroundTileGenerator : MonoBehaviour
     [Tooltip("ステージのスクロール速度に掛ける倍率\n旧背景（MidLayer）は0.25")]
     public float speedMultiplier = 0.25f;
 
-    [Tooltip("流れる位置を1ドット単位に揃えて、ちらつきを抑える")]
-    public bool pixelSnap = true;
+    public enum ScrollSnapMode
+    {
+        None,        // 揃えない（一番なめらか。ドットがわずかにちらつくことがある）
+        ScreenPixel, // 画面の1ピクセル単位（なめらか＋ちらつき軽減）
+        ArtPixel     // 素材の1ドット単位（ドットはくっきりだが、遅いスクロールではカクつく）
+    }
 
-    [Tooltip("1ユニットあたりのピクセル数（素材のPPUと合わせる）")]
+    [Tooltip("流れる位置を何単位に揃えるか\n" +
+             "ScreenPixel：画面の1ピクセル単位（推奨）\n" +
+             "ArtPixel：素材の1ドット単位。遅いスクロールだと数フレームに1回だけ動くのでカクつく\n" +
+             "None：揃えない")]
+    public ScrollSnapMode scrollSnap = ScrollSnapMode.ScreenPixel;
+
+    [Tooltip("1ユニットあたりのピクセル数（素材のPPUと合わせる。ArtPixelで使う）")]
     public float pixelsPerUnit = 32f;
 
     [Header("=== 生成範囲 ===")]
@@ -174,10 +184,31 @@ public class GroundTileGenerator : MonoBehaviour
         if (gridTransform == null) return;
 
         float y = -scrollOffset;
-        if (pixelSnap && pixelsPerUnit > 0f)
-            y = Mathf.Round(y * pixelsPerUnit) / pixelsPerUnit;
+        float unit = SnapUnit();
+        if (unit > 0f)
+            y = Mathf.Round(y / unit) * unit;
 
         gridTransform.localPosition = new Vector3(0f, y, 0f);
+    }
+
+    // 揃える単位（ワールド座標）。0なら揃えない
+    float SnapUnit()
+    {
+        switch (scrollSnap)
+        {
+            case ScrollSnapMode.ArtPixel:
+                return pixelsPerUnit > 0f ? 1f / pixelsPerUnit : 0f;
+
+            case ScrollSnapMode.ScreenPixel:
+                // ★ 画面の高さ（ピクセル）でカメラの映す高さを割る。
+                //   ズームで変わるので毎フレーム計算する
+                if (cam != null && cam.orthographic && cam.pixelHeight > 0)
+                    return cam.orthographicSize * 2f / cam.pixelHeight;
+                return 0f;
+
+            default:
+                return 0f;
+        }
     }
 
     // ─── カメラに映る範囲のタイルを用意し、通り過ぎた行を消す ───
