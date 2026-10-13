@@ -137,40 +137,138 @@ public static class GroundSetupMenu
         Debug.Log($"{layer.layerName}：模様モード（{layer.patternColumns}×{layer.patternRows}枚）を設定しました");
     }
 
+    // ━━━ 地上物（木・岩など）━━━
+    const string ObjectRoot = "Assets/assets/objects";
+    const string ObjectSetPath = SetFolder + "/Objects_Continent01_Forest.asset";
+    const string ColorAdjustShaderPath = "Assets/Shaders/SpriteColorAdjust.shader";
+
+    // 種類ごとの既定値（名前の「_番号」を除いた部分で引く）
+    //   weight：出やすさ / center：画面中央から離す距離 / noise：置く場所のノイズ範囲
+    static readonly Dictionary<string, (float weight, float center, float noiseMin, float noiseMax)> ObjectPresets =
+        new Dictionary<string, (float, float, float, float)>
+        {
+            // 大きな木は端に寄せ、ノイズの高い「森っぽい場所」に固める
+            { "tree_giant",     (1.0f, 2.0f, 0.50f, 1f) },
+            { "tree_broadleaf", (1.5f, 1.6f, 0.45f, 1f) },
+            // 枯れ木は森の薄い場所に
+            { "tree_dead",      (0.6f, 1.6f, 0.00f, 0.55f) },
+            { "log",            (0.6f, 1.2f, 0f, 1f) },
+            { "fern_bush",      (1.5f, 0.8f, 0f, 1f) },
+            { "rock_large",     (0.8f, 1.0f, 0f, 1f) },
+            { "rock_small",     (1.2f, 0f,   0f, 1f) },
+            { "mushroom",       (1.2f, 0f,   0f, 1f) },
+            { "flower_grass",   (1.2f, 0f,   0f, 1f) },
+        };
+
+    [MenuItem("Tools/地面タイル/地上物セットを作成（素材フォルダから）")]
+    static void CreateObjectSet()
+    {
+        GroundObjectSet set = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(ObjectSetPath);
+        bool isNew = set == null;
+        if (isNew)
+        {
+            if (!AssetDatabase.IsValidFolder(SetFolder))
+            {
+                Directory.CreateDirectory(SetFolder);
+                AssetDatabase.Refresh();
+            }
+            set = ScriptableObject.CreateInstance<GroundObjectSet>();
+        }
+
+        // 素材を種類ごとにまとめる（tree_giant_00, tree_giant_01 → tree_giant）
+        var groups = new SortedDictionary<string, List<Sprite>>();
+        foreach (Sprite sprite in LoadSprites(ObjectRoot))
+        {
+            string key = System.Text.RegularExpressions.Regex.Replace(sprite.name, @"_\d+$", "");
+            if (!groups.TryGetValue(key, out List<Sprite> list))
+                groups[key] = list = new List<Sprite>();
+            list.Add(sprite);
+        }
+
+        foreach (var pair in groups)
+        {
+            // ★ 既にある種類は素材だけ入れ直し、調整した数値は残す
+            GroundObjectEntry entry = set.entries.Find(e => e.name == pair.Key);
+            if (entry == null)
+            {
+                entry = new GroundObjectEntry { name = pair.Key };
+                if (ObjectPresets.TryGetValue(pair.Key, out var preset))
+                {
+                    entry.weight = preset.weight;
+                    entry.minDistanceFromCenter = preset.center;
+                    entry.noiseMin = preset.noiseMin;
+                    entry.noiseMax = preset.noiseMax;
+                }
+                set.entries.Add(entry);
+            }
+            entry.sprites = pair.Value;
+        }
+
+        if (isNew) AssetDatabase.CreateAsset(set, ObjectSetPath);
+        EditorUtility.SetDirty(set);
+        AssetDatabase.SaveAssets();
+
+        Selection.activeObject = set;
+        Debug.Log($"地上物セットを{(isNew ? "作成" : "更新")}しました：{ObjectSetPath}（{groups.Count}種類）");
+    }
+
     [MenuItem("Tools/地面タイル/シーンに地面タイルを追加")]
     static void AddToScene()
     {
-        GroundTileGenerator existing = Object.FindObjectOfType<GroundTileGenerator>();
-        if (existing != null)
+        GroundTileGenerator generator = Object.FindObjectOfType<GroundTileGenerator>();
+        bool created = false;
+
+        if (generator == null)
         {
-            Selection.activeObject = existing.gameObject;
-            Debug.Log("このシーンには既に GroundTileGenerator があります");
-            return;
+            GroundLayerSet set = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SetPath);
+            if (set == null)
+            {
+                CreateLayerSet();
+                set = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SetPath);
+            }
+
+            GameObject obj = new GameObject("GroundTiles");
+            Undo.RegisterCreatedObjectUndo(obj, "地面タイルを追加");
+
+            generator = obj.AddComponent<GroundTileGenerator>();
+            generator.defaultLayerSet = set;
+            generator.stageScrollManager = Object.FindObjectOfType<StageScrollManager>();
+
+            // ★ 置き換える旧背景（見つかったものだけ）
+            foreach (string name in new[] { "MidLayer", "SideDecorationLayer" })
+            {
+                GameObject legacy = GameObject.Find(name);
+                if (legacy != null) generator.legacyBackgrounds.Add(legacy);
+            }
+            created = true;
         }
 
-        GroundLayerSet set = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SetPath);
-        if (set == null)
+        // ★ 地上物の配置（既にGroundTilesがあるシーンにも後から足せる）
+        GroundObjectPlacer placer = generator.GetComponent<GroundObjectPlacer>();
+        bool placerAdded = false;
+        if (placer == null)
         {
-            CreateLayerSet();
-            set = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SetPath);
+            GroundObjectSet objectSet = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(ObjectSetPath);
+            if (objectSet == null)
+            {
+                CreateObjectSet();
+                objectSet = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(ObjectSetPath);
+            }
+
+            placer = Undo.AddComponent<GroundObjectPlacer>(generator.gameObject);
+            placer.ground = generator;
+            placer.defaultObjectSet = objectSet;
+            placer.colorAdjustShader = AssetDatabase.LoadAssetAtPath<Shader>(ColorAdjustShaderPath);
+            placerAdded = true;
         }
 
-        GameObject obj = new GameObject("GroundTiles");
-        Undo.RegisterCreatedObjectUndo(obj, "地面タイルを追加");
+        EditorSceneManager.MarkSceneDirty(generator.gameObject.scene);
+        Selection.activeObject = generator.gameObject;
 
-        GroundTileGenerator generator = obj.AddComponent<GroundTileGenerator>();
-        generator.defaultLayerSet = set;
-        generator.stageScrollManager = Object.FindObjectOfType<StageScrollManager>();
-
-        // ★ 置き換える旧背景（見つかったものだけ）
-        foreach (string name in new[] { "MidLayer", "SideDecorationLayer" })
-        {
-            GameObject legacy = GameObject.Find(name);
-            if (legacy != null) generator.legacyBackgrounds.Add(legacy);
-        }
-
-        EditorSceneManager.MarkSceneDirty(obj.scene);
-        Selection.activeObject = obj;
-        Debug.Log($"GroundTiles を追加しました（隠す旧背景：{generator.legacyBackgrounds.Count}件）。シーンを保存してください");
+        if (!created && !placerAdded)
+            Debug.Log("このシーンには既に地面タイルと地上物の配置があります");
+        else
+            Debug.Log($"GroundTiles を{(created ? "追加" : "更新")}しました" +
+                      $"（隠す旧背景：{generator.legacyBackgrounds.Count}件、地上物：{(placerAdded ? "追加" : "既存")}）。シーンを保存してください");
     }
 }

@@ -221,16 +221,9 @@ public class TutorialManager : MonoBehaviour
         bannerRoot.SetActive(false);
     }
 
-    static bool IsHolding()
-    {
-        if (Input.touchCount > 0)
-        {
-            TouchPhase phase = Input.GetTouch(0).phase;
-            return phase == TouchPhase.Stationary || phase == TouchPhase.Moved ||
-                   phase == TouchPhase.Began;
-        }
-        return Input.GetMouseButton(0);
-    }
+    // ★ 長押しの判定はHoldInputManagerに一元化。
+    //   チュートリアルは従来どおり「押されているか」だけを見る（UIの上かは問わない）
+    static bool IsHolding() => HoldInputManager.Instance.IsPressed;
 
     // カードを1枚表示して、ボタンが押されるまで待つ
     IEnumerator ShowCard(string message, string buttonLabel)

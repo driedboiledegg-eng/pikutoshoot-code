@@ -33,6 +33,9 @@ public class PlayerController : MonoBehaviour
     public UnityEvent<float> onHPChanged;  // 引数：現在HP割合(0〜1)
     public UnityEvent<float> onMPChanged;  // 引数：現在MP割合(0〜1)
 
+    // ★ 実際にダメージを受けた時（無敵・バリア・無効化で防いだ時は呼ばれない）
+    public event System.Action OnDamaged;
+
     // 内部変数
     private float currentHP;
     private float currentMP;
@@ -120,6 +123,9 @@ public class PlayerController : MonoBehaviour
         Debug.Log($"Player HP: {currentHP}/{maxHP}");
 
         onHPChanged?.Invoke(HPRatio);
+
+        // ★ 被弾を通知する（周回中の武器がブレる演出などに使う）
+        OnDamaged?.Invoke();
 
         isInvincible = true;
         invincibleTimer = invincibleDuration;

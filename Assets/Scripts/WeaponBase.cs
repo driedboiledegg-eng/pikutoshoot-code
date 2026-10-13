@@ -106,6 +106,49 @@ public abstract class WeaponBase : MonoBehaviour
     private float idleSpinTargetSpeed = 0f;
     private float idleSpinChangeTimer = 0f;
 
+    [Header("=== 演出：向き（自転させない）===")]
+    [Tooltip("ON：待機中は外側（プレイヤーから離れる向き）に固定し、攻撃時だけ敵の方を向く\n" +
+             "OFF：旧来の「待機中にくるくる回転する」演出")]
+    public bool faceOutwardWhenIdle = true;
+
+    [Tooltip("向きを変える速さ（度/秒）")]
+    public float turnSpeed = 900f;
+
+    [Tooltip("撃った後、その向きを保つ時間（秒）。過ぎたら外側へ戻る")]
+    public float attackFacingHold = 0.25f;
+
+    [Header("=== 演出：ホバリング ===")]
+    [Tooltip("上下にゆらゆら揺れる幅（ユニット）。0で揺れない")]
+    public float hoverAmplitude = 0.06f;
+
+    [Tooltip("ゆらゆらの速さ（往復/秒）")]
+    public float hoverFrequency = 0.8f;
+
+    [Header("=== 演出：速度の揺らぎ ===")]
+    [Tooltip("攻撃した瞬間に公転がグッと進む強さ（度/秒の勢い）。0で加速しない\n" +
+             "一時的に先へ進んでから元の位置へ戻るので、武器同士の間隔は崩れない")]
+    public float attackOrbitKick = 260f;
+
+    [Tooltip("加速した分が元に戻る速さ（大きいほどすぐ戻る）")]
+    public float orbitKickReturn = 40f;
+
+    [Tooltip("プレイヤーが被弾した時に武器がブレる大きさ（ユニット）")]
+    public float hitShakeAmount = 0.18f;
+
+    [Tooltip("ブレが収まるまでの時間（秒）")]
+    public float hitShakeDuration = 0.35f;
+
+    [Header("=== 演出：魔法陣リング ===")]
+    [Tooltip("軌道上に魔法陣のリングを表示する（ONの間はゴーストパスは出さない）")]
+    public bool enableOrbitRing = true;
+
+    // ★ ホバリング・加速・ブレの内部状態
+    private float hoverPhase;
+    private float orbitLead;          // 本来の角度より先に進んでいる量（度）
+    private float orbitLeadVelocity;
+    private float shakeTimer;
+    private PlayerController ownerPlayer;
+
     [Header("=== 演出：軌道のゴーストパス ===")]
     [Tooltip("今通っている軌道の形がうっすら見える、薄い光の軌跡を残す演出を有効にするか")]
     public bool enableOrbitGhostTrail = true;
@@ -132,8 +175,6 @@ public abstract class WeaponBase : MonoBehaviour
     public float CurrentRadius => currentRadius;
 
     protected GameObject currentTarget;
-    private bool isHolding = false;
-    private bool dragStartedOnUI = false;
     protected Transform player;
 
     // ★ 発射の構え・解き放ちアニメーション用
@@ -161,9 +202,43 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ 属性に応じた色のもやもやパーティクルを付ける
         AttachElementParticle();
 
-        // ★ 今通っている軌道の形がうっすら見えるゴーストパスを付ける
-        if (enableOrbitGhostTrail)
+        // ★ 軌道上の魔法陣リング。ゴーストパスと役割が重なるので、リングがある時はパスを出さない
+        if (enableOrbitRing && player != null)
+            OrbitRingRenderer.Attach(this, player, GetElementBaseColor());
+        else if (enableOrbitGhostTrail)
             AttachOrbitGhostTrail();
+
+        // ★ ホバリングは武器ごとに位相をずらして、揃って上下しないようにする
+        hoverPhase = Random.value * Mathf.PI * 2f;
+
+        // ★ プレイヤーの被弾を受け取ってブレる
+        ownerPlayer = player != null ? player.GetComponent<PlayerController>() : null;
+        if (ownerPlayer != null)
+            ownerPlayer.OnDamaged += OnOwnerDamaged;
+    }
+
+    protected virtual void OnDestroy()
+    {
+        if (ownerPlayer != null)
+            ownerPlayer.OnDamaged -= OnOwnerDamaged;
+    }
+
+    void OnOwnerDamaged()
+    {
+        Shake();
+    }
+
+    // ─── 外部から呼べる演出フック ───
+    // 公転を一時的に加速させる（攻撃時など）。間隔は崩れない
+    public void KickOrbit(float strength)
+    {
+        orbitLeadVelocity += strength;
+    }
+
+    // 武器をブレさせる（被弾時など）
+    public void Shake()
+    {
+        shakeTimer = hitShakeDuration;
     }
 
     void Update()
@@ -192,8 +267,56 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ 発射の構え・解き放ちスケール演出
         UpdateFireScaleAnimation();
 
-        // ★ ターゲット未確保時のくるくる回転演出
-        UpdateIdleSpin();
+        // ★ 向き：待機中は外側固定、攻撃時は敵の方へ（OFFなら旧来のくるくる回転）
+        if (faceOutwardWhenIdle)
+            UpdateFacing();
+        else
+            UpdateIdleSpin();
+
+        if (shakeTimer > 0f) shakeTimer -= Time.deltaTime;
+    }
+
+    // ─── 向きの制御 ───
+    // Ready / Charging（軌道上で待機・充填中）：プレイヤーから離れる向き（外側）
+    // Firing / Preparing（構え中）：狙っている敵の方
+    // PostFire（撃った後）：少しだけ撃った向きを保ち、外側へ戻る
+    // 近接武器の突進・帰還中：MeleeWeapon の FaceDirection に任せる
+    void UpdateFacing()
+    {
+        if (player == null) return;
+
+        Vector2 dir;
+        switch (currentState)
+        {
+            case WeaponState.Ready:
+            case WeaponState.Charging:
+                dir = transform.position - player.position;
+                break;
+
+            case WeaponState.Firing:
+            case WeaponState.Preparing:
+                // 近接武器（InvertHoldRadius）は突進中に自分で向きを決める
+                if (InvertHoldRadius || currentTarget == null) return;
+                dir = currentTarget.transform.position - transform.position;
+                break;
+
+            case WeaponState.PostFire:
+                // 近接武器は帰還中に自分で向きを決める。
+                // それ以外は撃った向きを少しだけ保ってから、外側へ戻す
+                if (InvertHoldRadius || stateTimer < attackFacingHold) return;
+                dir = transform.position - player.position;
+                break;
+
+            default:
+                return;
+        }
+
+        if (dir.sqrMagnitude < 0.0001f) return;
+
+        float target = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + spriteAngleOffset;
+        float current = transform.eulerAngles.z;
+        transform.rotation = Quaternion.Euler(0f, 0f,
+            Mathf.MoveTowardsAngle(current, target, turnSpeed * Time.deltaTime));
     }
 
     void UpdateState()
@@ -283,6 +406,10 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ 発射の瞬間、縮んだ状態から一気に弾けるように拡大させる
         PlayFireRelease();
 
+        // ★ 攻撃の勢いで公転が一瞬加速する
+        if (attackOrbitKick > 0f)
+            KickOrbit(attackOrbitKick);
+
         OnAttack(currentTarget, damage, defenseBreakRate, isCritical);
     }
 
@@ -352,30 +479,8 @@ public abstract class WeaponBase : MonoBehaviour
 
     void HandleRadius()
     {
-        if (Input.GetMouseButtonDown(0) ||
-            (Input.touchCount > 0 &&
-             Input.GetTouch(0).phase == TouchPhase.Began))
-        {
-            dragStartedOnUI = IsPointerOverUI();
-        }
-
-        if (Input.GetMouseButtonUp(0) ||
-            (Input.touchCount > 0 &&
-             Input.GetTouch(0).phase == TouchPhase.Ended))
-        {
-            dragStartedOnUI = false;
-        }
-
-        if (dragStartedOnUI || IsPointerOverUI())
-            isHolding = false;
-        else if (Input.touchCount > 0)
-        {
-            Touch touch = Input.GetTouch(0);
-            isHolding = (touch.phase == TouchPhase.Stationary
-                      || touch.phase == TouchPhase.Moved);
-        }
-        else
-            isHolding = Input.GetMouseButton(0);
+        // ★ 長押しの判定はHoldInputManagerに一元化（UI上のタッチ除外もそちらで行う）
+        bool isHolding = HoldInputManager.Instance.IsHolding;
 
         float targetRadius;
         if (InvertHoldRadius)
@@ -407,6 +512,13 @@ public abstract class WeaponBase : MonoBehaviour
 
         currentAngle += speed * Time.deltaTime;
         if (currentAngle >= 360f) currentAngle -= 360f;
+
+        // ★ 攻撃時の加速：本来の角度は変えず、「先へ進んだ量」をばねで0へ戻す。
+        //   これで一瞬速く回ってから減速して元の位置に収まり、武器同士の間隔が崩れない
+        float k = orbitKickReturn;
+        float damping = 2f * Mathf.Sqrt(Mathf.Max(k, 0.01f));
+        orbitLeadVelocity += (-k * orbitLead - damping * orbitLeadVelocity) * Time.deltaTime;
+        orbitLead += orbitLeadVelocity * Time.deltaTime;
 
         if (orbitPrecessionSpeed != 0f)
         {
@@ -450,24 +562,43 @@ public abstract class WeaponBase : MonoBehaviour
     void ApplyOrbitPosition()
     {
         if (player == null) return;
-
-        Vector2 offset = CalculateOrbitOffset(currentAngle, currentRadius);
-        transform.position = new Vector3(
-            player.position.x + offset.x,
-            player.position.y + offset.y,
-            player.position.z);
+        transform.position = GetCurrentOrbitPosition();
     }
 
+    // 軌道上の今の位置（加速による先行・ホバリング・被弾のブレを含む見た目の位置）
     protected Vector3 GetCurrentOrbitPosition()
     {
         if (player == null) return transform.position;
 
-        Vector2 offset = CalculateOrbitOffset(currentAngle, currentRadius);
+        Vector2 offset = CalculateOrbitOffset(currentAngle + orbitLead, currentRadius);
+        offset += VisualJitter();
         return new Vector3(
             player.position.x + offset.x,
             player.position.y + offset.y,
             player.position.z);
     }
+
+    // ホバリング（上下のゆらゆら）＋被弾時のブレ
+    Vector2 VisualJitter()
+    {
+        Vector2 jitter = Vector2.zero;
+
+        if (hoverAmplitude > 0f)
+            jitter.y += Mathf.Sin(Time.time * hoverFrequency * Mathf.PI * 2f + hoverPhase)
+                        * hoverAmplitude;
+
+        if (shakeTimer > 0f && hitShakeDuration > 0f)
+            jitter += Random.insideUnitCircle * hitShakeAmount * (shakeTimer / hitShakeDuration);
+
+        return jitter;
+    }
+
+    // ★ 魔法陣リング用：軌道の形（楕円・歳差を含む）に沿った、指定角度でのオフセット
+    public Vector2 GetOrbitShapeOffset(float angleDeg)
+        => CalculateOrbitOffset(angleDeg, currentRadius);
+
+    public float OrbitPrecessionAngle => precessionAngle;
+    public OrbitShape CurrentOrbitShape => orbitShape;
 
     protected void NotifyReachedTarget()
     {
@@ -596,18 +727,6 @@ public abstract class WeaponBase : MonoBehaviour
         }
 
         return nearest;
-    }
-
-    bool IsPointerOverUI()
-    {
-        if (Input.touchCount > 0)
-        {
-            return UnityEngine.EventSystems.EventSystem.current
-                .IsPointerOverGameObject(
-                    Input.GetTouch(0).fingerId);
-        }
-        return UnityEngine.EventSystems.EventSystem.current
-            .IsPointerOverGameObject();
     }
 
     protected virtual void OnFiringEnter() { }

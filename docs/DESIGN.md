@@ -80,8 +80,11 @@
    - L2〜L4・地上物の本番素材も導入済み（2026-10-13）。取り込みは `Tools/build_assets.py` のレシピで再現できる
    - 素材は斜め上視点のため、L2/L3は回転なし・左右反転のみ
 2. [ ] `HoldInputManager` → 確認：長押しで半径・ズーム・タイル範囲が連動する
+   - 実装済み・エディタ確認待ち：`Scripts/HoldInputManager.cs`。武器（`WeaponBase.HandleRadius`）とチュートリアルが参照
 3. [ ] 公転武器の改修＋リング＋ホバリング → 確認：自転しない、攻撃時だけ敵を向く
+   - 実装済み・エディタ確認待ち：`faceOutwardWhenIdle`（OFFで旧来のくるくる回転）、ホバリング、攻撃時の加速（角度の先行をばねで戻すので間隔は崩れない）、被弾時のブレ（`PlayerController.OnDamaged`）、`OrbitRingRenderer`（リングがある時はゴーストパスを出さない）
 4. [ ] `GroundObjectPlacer`（巨木・広葉樹・大岩）＋低彩度 → 確認：キャラの前後関係が正しい
+   - 実装済み・エディタ確認待ち：`GroundObjectPlacer` / `GroundObjectSet` / `Shaders/SpriteColorAdjust.shader`。地上物は地面のGridの子で一緒に流れ、ソーティングレイヤーは `Enemy`（敵とYソート）。プレイヤーは `Player` レイヤーのままなので常に前面
 5. [ ] シルエットシェーダー＋`EnemyVisualController` → 確認：Inspectorで強度0〜1を動かすと色が戻る
 6. [ ] 霧散演出 → 確認：撃破時に黒い霧が散る
 

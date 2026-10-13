@@ -54,6 +54,10 @@ public class StageData : ScriptableObject
              "未設定ならシーンのGroundTileGeneratorの既定設定を使う")]
     public GroundLayerSet groundLayerSet;
 
+    [Tooltip("★ 地面の上に置く物（木・岩・倒木など）の構成\n" +
+             "未設定ならシーンのGroundObjectPlacerの既定設定を使う")]
+    public GroundObjectSet groundObjectSet;
+
     [Header("=== Wave設定 ===")]
     public List<WaveData> waves = new List<WaveData>();
 

@@ -84,6 +84,10 @@ public class GroundTileGenerator : MonoBehaviour
     public GroundLayerSet LayerSet => layerSet;
     public float ScrollOffset => scrollOffset;
 
+    // ★ 地面と一緒に流れるGrid。地上物（GroundObjectPlacer）はこの子に置く。
+    //   層構成を作り直すとGridごと作り直されるので、参照が変わったら置き直すこと
+    public Transform GridTransform => gridTransform;
+
     void Start()
     {
         cam = Camera.main;
