@@ -86,13 +86,32 @@ def process(src: Path, dst: Path, args):
         out = snap_soft(img, tw, th)
     else:
         out = snap_majority(img, tw, th, args.colors, args.alpha_threshold)
+    dst = dst.with_suffix(".png")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+
+    if args.split:
+        save_split(out, dst, args.split)
+        return
+
     if args.scale > 1:
         out = out.resize((tw * args.scale, th * args.scale), Image.Resampling.NEAREST)
 
-    dst = dst.with_suffix(".png")
-    dst.parent.mkdir(parents=True, exist_ok=True)
     out.save(dst)
     print(f"[pixel_snap] {src} ({img.width}x{img.height}) -> {dst} ({out.width}x{out.height})")
+
+
+def save_split(img, dst: Path, size):
+    # 大きなシームレス画像を size×size のタイルに切り分ける。
+    # 名前は「元の名前_r行_c列」（行は上から0）。Unity側はこの並びのまま敷き詰める
+    if img.width % size or img.height % size:
+        raise SystemExit(f"--split {size}：画像サイズ {img.width}x{img.height} が {size} で割り切れません")
+
+    rows, cols = img.height // size, img.width // size
+    for r in range(rows):
+        for c in range(cols):
+            tile = img.crop((c * size, r * size, (c + 1) * size, (r + 1) * size))
+            tile.save(dst.with_name(f"{dst.stem}_r{r:02}_c{c:02}.png"))
+    print(f"[pixel_snap] {dst.stem}：{img.width}x{img.height} を {cols}×{rows} 枚（{size}px）に分割 -> {dst.parent}")
 
 
 def iter_inputs(path: Path):
@@ -118,6 +137,8 @@ def main():
                     help="これ以上のアルファを不透明、未満を透明にする")
     ap.add_argument("--keep-alpha", action="store_true", help="アルファを二値化しない（霧・光など）")
     ap.add_argument("--scale", type=int, default=1, help="ニアレストネイバーでの整数倍拡大（Unity用は1）")
+    ap.add_argument("--split", type=int, default=0,
+                    help="揃えた画像をN×Nのタイルに切り分けて出力（L1の大きなシームレス画像用。例：32）")
     args = ap.parse_args()
 
     for src, rel in iter_inputs(args.input):

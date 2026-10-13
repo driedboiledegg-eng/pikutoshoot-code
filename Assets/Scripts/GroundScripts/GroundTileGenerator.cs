@@ -251,7 +251,9 @@ public class GroundTileGenerator : MonoBehaviour
 
         if (def.density < 1f && Hash01(col, row, layerIndex, 0) >= def.density) return;
 
-        int variant = (int)(Hash(col, row, layerIndex, 1) % (uint)def.sprites.Count);
+        int variant = def.IsPattern
+            ? PatternIndex(def, layerIndex, col, row)
+            : (int)(Hash(col, row, layerIndex, 1) % (uint)def.sprites.Count);
         Tile tile = GetTile(def.sprites[variant]);
         if (tile == null) return;
 
@@ -259,7 +261,8 @@ public class GroundTileGenerator : MonoBehaviour
         Tilemap tilemap = tilemaps[layerIndex];
         tilemap.SetTile(pos, tile);
 
-        if (def.randomRotate || def.randomFlip)
+        // ★ 模様モードは並び順でつながっているので、回転・反転はしない
+        if (!def.IsPattern && (def.randomRotate || def.randomFlip))
         {
             uint h = Hash(col, row, layerIndex, 2);
             float angle = def.randomRotate ? 90f * (h % 4) : 0f;
@@ -268,6 +271,30 @@ public class GroundTileGenerator : MonoBehaviour
                 Vector3.zero, Quaternion.Euler(0f, 0f, angle), new Vector3(flipX, 1f, 1f)));
         }
     }
+
+    // 模様モード：マスの位置から「模様の何行何列目か」を求める。
+    // Tilemapの行は上向きに増えるが、spritesは上の行から並んでいるので上下を反転する
+    int PatternIndex(GroundLayerDef def, int layerIndex, int col, int row)
+    {
+        int cols = def.patternColumns, rows = def.patternRows;
+        int perSheet = cols * rows;
+        int sheets = Mathf.Max(1, def.sprites.Count / perSheet);
+
+        int sheet = 0;
+        if (sheets > 1)
+        {
+            int blockX = Mathf.FloorToInt(col / (float)cols);
+            int blockY = Mathf.FloorToInt(row / (float)rows);
+            sheet = (int)(Hash(blockX, blockY, layerIndex, 3) % (uint)sheets);
+        }
+
+        int c = Mod(col, cols);
+        int r = rows - 1 - Mod(row, rows);
+        int index = sheet * perSheet + r * cols + c;
+        return Mathf.Min(index, def.sprites.Count - 1);
+    }
+
+    static int Mod(int a, int n) => ((a % n) + n) % n;
 
     // 重ね合わせたパーリンノイズ（0〜1）
     float SampleNoise(int layerIndex, GroundLayerDef def, int col, int row)

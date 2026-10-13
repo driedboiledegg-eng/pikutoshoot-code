@@ -39,6 +39,16 @@ py -3 Tools/pixel_snap.py ArtSource/alpha/tree.png -o Assets/assets/objects --wi
 | `--alpha-threshold` | 128 | 半透明のフチを透明/不透明に振り分ける境目 |
 | `--keep-alpha` | – | 霧・光など半透明を残す素材用（平均で縮小） |
 | `--scale` | 1 | 確認用の整数倍拡大。**Unityに入れる素材は1のまま** |
+| `--split N` | – | 揃えた画像を N×N のタイルに切り分ける（名前_r行_c列.png）。L1の大きなシームレス画像用 |
+
+### L1（ベースの土）を大きなシームレス画像から作る
+AIで1枚の大きなシームレス画像（例：1254px、1ドット≒10px）を作り、128×128ドットに揃えて32pxの16枚に分ける。
+```
+py -3 Tools/pixel_snap.py ArtSource/raw/ground/dirt_a.png -o Assets/assets/ground/L1_base --size 128x128 --colors 24 --split 32
+```
+- Unityのメニュー「Tools/地面タイル/レイヤーセットを作成」を実行すると、名前から自動で「模様モード（4×4）」になり、元の並び順で敷き詰められる。
+- 差分を増やすときは、**端（上下左右の外周）が同じ**別の画像を `dirt_b` として同様に分割する。模様1枚分（4×4マス）ごとにランダムで使い分けられる。
+- 分割タイルと通常のタイルを同じフォルダに混ぜない。
 
 ### 解像度の目安（PPU 32）
 | 種類 | 目安サイズ |

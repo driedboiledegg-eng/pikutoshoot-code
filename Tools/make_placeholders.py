@@ -98,10 +98,17 @@ def main():
     ap.add_argument("--force", action="store_true", help="既存ファイルも上書きする")
     args = ap.parse_args()
 
-    for rel, img in build().items():
+    placeholders = build()
+    for rel, img in placeholders.items():
         path = ROOT / rel
         if path.exists() and not args.force:
             print(f"[skip] {rel}（既にあります）")
+            continue
+
+        # ★ 同じフォルダに本番素材が入っていれば、仮スプライトは作らない（混ざらないように）
+        own = {ROOT / r for r in placeholders}
+        if any(p not in own for p in path.parent.glob("*.png")):
+            print(f"[skip] {rel}（本番素材があります）")
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         img.save(path)

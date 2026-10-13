@@ -76,7 +76,9 @@ public static class GroundSetupMenu
                 set.layers.Add(def);
             }
             // ★ 素材は毎回フォルダの中身で入れ直す（数値は残す）
-            set.layers[i].sprites = LoadSprites($"{GroundRoot}/{Layers[i].folder}");
+            GroundLayerDef layer = set.layers[i];
+            layer.sprites = LoadSprites($"{GroundRoot}/{Layers[i].folder}");
+            ApplyPatternFromNames(layer);
         }
 
         if (isNew) AssetDatabase.CreateAsset(set, SetPath);
@@ -99,6 +101,39 @@ public static class GroundSetupMenu
         }
         sprites.Sort((a, b) => string.Compare(a.name, b.name, System.StringComparison.Ordinal));
         return sprites;
+    }
+
+    // ★ pixel_snap.py --split の出力（名前_r00_c00）なら、行数・列数を読み取って模様モードにする。
+    //   名前順に並べてあるので、spritesは「模様ごと → 上の行から → 左から」の順になる
+    static readonly System.Text.RegularExpressions.Regex SplitName =
+        new System.Text.RegularExpressions.Regex(@"_r(\d+)_c(\d+)$");
+
+    static void ApplyPatternFromNames(GroundLayerDef layer)
+    {
+        int maxRow = -1, maxCol = -1;
+        foreach (Sprite sprite in layer.sprites)
+        {
+            var m = SplitName.Match(sprite.name);
+            if (!m.Success)
+            {
+                // 分割タイルでない素材が混ざっていれば通常モード
+                if (layer.IsPattern)
+                {
+                    layer.patternColumns = layer.patternRows = 1;
+                    Debug.Log($"{layer.layerName}：分割タイル以外が含まれるため、模様モードを解除しました");
+                }
+                return;
+            }
+            maxRow = Mathf.Max(maxRow, int.Parse(m.Groups[1].Value));
+            maxCol = Mathf.Max(maxCol, int.Parse(m.Groups[2].Value));
+        }
+        if (maxRow < 0) return;
+
+        layer.patternColumns = maxCol + 1;
+        layer.patternRows = maxRow + 1;
+        layer.randomRotate = false;
+        layer.randomFlip = false;
+        Debug.Log($"{layer.layerName}：模様モード（{layer.patternColumns}×{layer.patternRows}枚）を設定しました");
     }
 
     [MenuItem("Tools/地面タイル/シーンに地面タイルを追加")]

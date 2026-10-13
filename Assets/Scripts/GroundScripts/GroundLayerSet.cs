@@ -12,6 +12,15 @@ public class GroundLayerDef
              "空のままだとこの層は描画しない")]
     public List<Sprite> sprites = new List<Sprite>();
 
+    [Header("=== 模様モード（大きなシームレス画像を分割したL1用）===")]
+    [Tooltip("1より大きいと、spritesを「横N枚×縦M枚の1つの模様」として元の並び順で敷き詰める\n" +
+             "（sprites は 上の行から順・左から順。pixel_snap.py --split の出力をそのまま使う）\n" +
+             "N×M枚の組が複数あれば、模様1枚分ごとにランダムで使い分ける（端が共通の差分用）")]
+    [Min(1)] public int patternColumns = 1;
+    [Min(1)] public int patternRows = 1;
+
+    public bool IsPattern => patternColumns > 1 || patternRows > 1;
+
     [Header("=== 配置（パーリンノイズ）===")]
     [Tooltip("OFFにするとノイズを使わず、密度だけでまばらに置く（L4の装飾向け）")]
     public bool useNoise = true;
