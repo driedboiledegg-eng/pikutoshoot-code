@@ -43,6 +43,12 @@ RECIPES = [
     dict(raw="objects/rock_small.png",     out="objects", name="rock_small",     width=36),
     dict(raw="objects/mushroom.png",       out="objects", name="mushroom",       width=40),
     dict(raw="objects/flower_grass.png",   out="objects", name="flower_grass",   width=32),
+    # 敵（魔物化した姿）。3体とも元画像16px＝1ドットで揃える。
+    # accent：小さな赤い目が多数決で消えないよう、鮮やかな色を優先する
+    # 離れたパーツ（甲冑の肩当てなど）も1体にまとめるため、merge を大きめにする
+    dict(raw="enemies/armor.png",  out="enemies/armor",  name="armor",  cell=16, accent=0.1, colors=48, merge=90, min_area=500),
+    dict(raw="enemies/witch.png",  out="enemies/witch",  name="witch",  cell=16, accent=0.1, colors=48, merge=90, min_area=500),
+    dict(raw="enemies/archer.png", out="enemies/archer", name="archer", cell=16, accent=0.1, colors=48, merge=90, min_area=500),
 ]
 
 
@@ -65,7 +71,7 @@ def build(r):
     else:
         # 単体の絵：余白を切り詰め、離れたゴミを捨てる（出力名は name_00）
         run(TOOLS / "split_sheet.py", keyed, "-o", work / "pieces", "--prefix", name,
-            "--merge", 40, "--min-area", 2000)
+            "--merge", r.get("merge", 40), "--min-area", r.get("min_area", 2000))
 
     size_opt = ["--cell", r["cell"]] if "cell" in r else ["--width", r["width"]]
     out_dir = ASSETS / r["out"]
@@ -76,7 +82,7 @@ def build(r):
             old.unlink()
 
     run(TOOLS / "pixel_snap.py", work / "pieces", "-o", out_dir, *size_opt,
-        "--colors", r.get("colors", 40))
+        "--colors", r.get("colors", 40), "--accent", r.get("accent", 0))
 
     count = len(list((work / "pieces").glob("*.png")))
     print(f"[build_assets] {name}：{count}枚 -> Assets/assets/{r['out']}")

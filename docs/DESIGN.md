@@ -87,6 +87,7 @@
    - 完了（2026-10-13）：`GroundObjectPlacer` / `GroundObjectSet` / `Shaders/SpriteColorAdjust.shader`。地上物は地面のGridの子で一緒に流れ、ソーティングレイヤーは `Enemy`（敵とYソート）。プレイヤーは `Player` レイヤーのままなので常に前面。シーンに配置が無ければ `GroundTileGenerator` が `Resources/GroundData/Objects_Continent01_Forest` で自動追加
 5. [ ] シルエットシェーダー＋`EnemyVisualController` → 確認：Inspectorで強度0〜1を動かすと色が戻る
    - 実装済み・エディタ確認待ち：`Shaders/SpriteColorAdjust.shader` に `_Silhouette` 等を追加、`EnemyVisualController`（EnemyController.Startで自動付与）、共通設定 `Resources/EnemyVisualSettings.asset`（`debugOverride` で全敵の強さを一括確認）。目は本体より sortingOrder+1 なので木の裏でも透けて見える
+   - 敵の素材を魔物化デザイン3種に差し替え（2026-10-13）：甲冑＝突撃兵・盾兵・門番（ボスは1.5倍）、魔女＝魔術師、弓使い＝弓兵・遊撃兵。Prefabの本体（Circle）は足元ピボットで、見た目の中心が当たり判定の中心に来るよう下へずらしている。絵に目が描かれた素材は `spritesWithDrawnEyes` に登録し、自動の目は付けず、シェーダーの `_GlowKeep` で描かれた目を光らせる
 6. [ ] 霧散演出 → 確認：撃破時に黒い霧が散る
 
 ### フェーズ2：演出とストーリー

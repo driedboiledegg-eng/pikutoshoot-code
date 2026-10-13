@@ -111,10 +111,12 @@ public class EnemyVisualController : MonoBehaviour
                             * Mathf.PerlinNoise(Time.time * 2f, flickerSeed);
         Color c = settings.eyeColor;
         c.a *= Mathf.SmoothStep(0f, 1f, current) * flicker;
+        // ★ 絵に目が描かれている素材なら、自動の目は出さない（シェーダーで絵の目を光らせる）
+        bool drawnEyes = mainBody != null && settings.spritesWithDrawnEyes.Contains(mainBody.sprite);
         foreach (SpriteRenderer eye in eyes)
         {
             if (eye == null) continue;
-            eye.enabled = settings.showEyes && !hideEyes && c.a > 0.01f;
+            eye.enabled = settings.showEyes && !hideEyes && !drawnEyes && c.a > 0.01f;
             eye.color = c;
         }
     }
@@ -213,6 +215,7 @@ public class EnemyVisualController : MonoBehaviour
             sharedMaterial.SetFloat("_SilhouetteDetail", settings.silhouetteDetail);
             sharedMaterial.SetColor("_RimColor", settings.rimColor);
             sharedMaterial.SetFloat("_RimWidth", settings.rimWidth);
+            sharedMaterial.SetFloat("_GlowKeep", settings.glowKeep);
             materialVersion = settings.EditVersion;
         }
         return sharedMaterial;

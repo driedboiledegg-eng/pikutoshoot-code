@@ -6,6 +6,7 @@
 //     0 = 元のフルカラー、1 = 完全なシルエット。途中の値でじわっと色が戻る
 //     _SilhouetteDetail で内側の陰影をうっすら残し、形（職業の特徴）を読めるようにする
 //     _RimColor で輪郭の内側をほのかに光らせ、魔物らしさを出す
+//     _GlowKeep で、絵に描かれた赤い目はシルエットでも光ったまま残す
 // 強さは敵ごとに MaterialPropertyBlock で変える（EnemyVisualController）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Shader "Custom/SpriteColorAdjust"
@@ -23,6 +24,8 @@ Shader "Custom/SpriteColorAdjust"
         _SilhouetteDetail ("内側の陰影を残す量", Range(0, 1)) = 0.2
         _RimColor ("輪郭の光（αで強さ）", Color) = (0.55, 0.05, 0.1, 0.8)
         _RimWidth ("輪郭の光の幅（テクスチャのピクセル）", Range(0, 64)) = 40
+        _GlowKeep ("絵に描かれた赤い目を光らせたまま残す", Range(0, 1)) = 1
+        _GlowBoost ("残した目の明るさ", Range(1, 3)) = 1.6
     }
 
     SubShader
@@ -73,6 +76,8 @@ Shader "Custom/SpriteColorAdjust"
             half _SilhouetteDetail;
             fixed4 _RimColor;
             half _RimWidth;
+            half _GlowKeep;
+            half _GlowBoost;
 
             v2f vert (appdata v)
             {
@@ -119,6 +124,11 @@ Shader "Custom/SpriteColorAdjust"
                         half edge = c.a * (1 - MinNeighborAlpha(i.texcoord, stepUV));
                         sil = lerp(sil, _RimColor.rgb, saturate(edge) * _RimColor.a);
                     }
+
+                    // ★ 絵に描かれた赤い目（鮮やかで明るい赤）は影にせず、光らせたまま残す
+                    half redness = c.r - max(c.g, c.b);
+                    half glow = saturate((redness - 0.35) * 5.0) * step(0.55, c.r) * _GlowKeep;
+                    sil = lerp(sil, c.rgb * _GlowBoost, glow);
 
                     c.rgb = lerp(c.rgb, sil, _Silhouette);
                 }

@@ -40,7 +40,13 @@ def target_size(img, size, width, cell):
     raise SystemExit("--size / --width / --cell のどれかを指定してください")
 
 
-def snap_majority(img, tw, th, colors, alpha_threshold):
+def is_accent(rgb):
+    # 鮮やか（最大と最小のチャンネル差が大きい）かつ明るい色。金の縁取り程度は含まない
+    r, g, b = rgb
+    return (max(r, g, b) - min(r, g, b)) >= 130 and max(r, g, b) >= 150
+
+
+def snap_majority(img, tw, th, colors, alpha_threshold, accent_min=0.0):
     # ドット絵向け：各マスで「一番多い色」を採用する（多数決）。
     # 平均（BOX）だと黒い輪郭が周りに混ざって全体が暗く濁るため使わない。
     img = img.convert("RGBA")
@@ -52,6 +58,7 @@ def snap_majority(img, tw, th, colors, alpha_threshold):
     palette = pal.getpalette()
     idx = pal.tobytes()                      # 1画素=1バイトのパレット番号
     alpha = img.getchannel("A").tobytes()
+    rgb = img.convert("RGB").tobytes() if accent_min > 0 else b""
 
     TRANSPARENT = -1
     out = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
@@ -61,13 +68,30 @@ def snap_majority(img, tw, th, colors, alpha_threshold):
         for cx in range(tw):
             x0, x1 = cx * w // tw, max(cx * w // tw + 1, (cx + 1) * w // tw)
             counts = {}
+            accent_n, accent_sum = 0, [0, 0, 0]
             for y in range(y0, y1):
                 row = y * w
                 for x in range(x0, x1):
                     i = row + x
                     key = idx[i] if alpha[i] >= alpha_threshold else TRANSPARENT
                     counts[key] = counts.get(key, 0) + 1
+                    # ★ 鮮やかな色は、色数を減らす前の元の色で数える
+                    #   （減色の段階で小さな赤い目が茶色にまとめられてしまうため）
+                    if accent_min > 0 and key != TRANSPARENT:
+                        c = rgb[i * 3: i * 3 + 3]
+                        if is_accent(c):
+                            accent_n += 1
+                            accent_sum[0] += c[0]; accent_sum[1] += c[1]; accent_sum[2] += c[2]
             best = max(counts, key=counts.get)
+
+            # ★ 目・宝石のような「鮮やかで明るい色」は、少数でもそのマスの色にする。
+            #   多数決だけだと、小さな赤い目が周りの黒に負けて消えてしまう
+            total = sum(counts.values())
+            if accent_n > 0 and accent_n >= total * accent_min:
+                opx[cx, cy] = (accent_sum[0] // accent_n, accent_sum[1] // accent_n,
+                               accent_sum[2] // accent_n, 255)
+                continue
+
             if best != TRANSPARENT:
                 r, g, b = palette[best * 3: best * 3 + 3]
                 opx[cx, cy] = (r, g, b, 255)
@@ -110,7 +134,7 @@ def process(src: Path, dst: Path, args):
     if args.keep_alpha:
         out = snap_soft(img, tw, th)
     else:
-        out = snap_majority(img, tw, th, args.colors, args.alpha_threshold)
+        out = snap_majority(img, tw, th, args.colors, args.alpha_threshold, args.accent)
         if not args.keep_specks:
             despeckle(out)
     dst = dst.with_suffix(".png")
@@ -163,6 +187,8 @@ def main():
     ap.add_argument("--alpha-threshold", type=int, default=128,
                     help="これ以上のアルファを不透明、未満を透明にする")
     ap.add_argument("--keep-alpha", action="store_true", help="アルファを二値化しない（霧・光など）")
+    ap.add_argument("--accent", type=float, default=0.0,
+                    help="鮮やかで明るい色（目・宝石など）が、マスのこの割合以上あれば優先する（例 0.12）")
     ap.add_argument("--keep-specks", action="store_true",
                     help="孤立した1ドットの点を消さない（既定では消す）")
     ap.add_argument("--scale", type=int, default=1, help="ニアレストネイバーでの整数倍拡大（Unity用は1）")

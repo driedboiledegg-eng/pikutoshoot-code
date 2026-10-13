@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 敵の「魔物化フィルター」の共通設定
@@ -38,6 +39,9 @@ public class EnemyVisualSettings : ScriptableObject
              "今の敵画像（PPU500・0.5倍）では約31pxがゲームの1ドット")]
     [Range(0f, 64f)] public float rimWidth = 40f;
 
+    [Tooltip("絵に描かれた赤い目を、シルエットでも光らせたまま残す強さ（0で残さない）")]
+    [Range(0f, 1f)] public float glowKeep = 1f;
+
     [Tooltip("シルエット⇔元の色が切り替わる速さ（1秒あたり）。0で一瞬")]
     [Min(0f)] public float transitionSpeed = 1.5f;
 
@@ -59,6 +63,9 @@ public class EnemyVisualSettings : ScriptableObject
 
     [Tooltip("目のゆらめき（0で一定の明るさ）")]
     [Range(0f, 1f)] public float eyeFlicker = 0.2f;
+
+    [Tooltip("絵に目が描かれている素材。この素材を使う敵には、自動の目を付けない")]
+    public List<Sprite> spritesWithDrawnEyes = new List<Sprite>();
 
     [Header("=== 確認用 ===")]
     [Tooltip("ONにすると、全部の敵が下の値のシルエットになる（再生中に動かして確認する）")]
