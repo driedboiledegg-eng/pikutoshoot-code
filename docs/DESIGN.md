@@ -79,13 +79,14 @@
    - スクロール位置は画面ピクセル単位でスナップ（素材ドット単位だとカクつくため）
    - L2〜L4・地上物の本番素材も導入済み（2026-10-13）。取り込みは `Tools/build_assets.py` のレシピで再現できる
    - 素材は斜め上視点のため、L2/L3は回転なし・左右反転のみ
-2. [ ] `HoldInputManager` → 確認：長押しで半径・ズーム・タイル範囲が連動する
-   - 実装済み・エディタ確認待ち：`Scripts/HoldInputManager.cs`。武器（`WeaponBase.HandleRadius`）とチュートリアルが参照
-3. [ ] 公転武器の改修＋リング＋ホバリング → 確認：自転しない、攻撃時だけ敵を向く
-   - 実装済み・エディタ確認待ち：`faceOutwardWhenIdle`（OFFで旧来のくるくる回転）、ホバリング、攻撃時の加速（角度の先行をばねで戻すので間隔は崩れない）、被弾時のブレ（`PlayerController.OnDamaged`）、`OrbitRingRenderer`（リングがある時はゴーストパスを出さない）。リングは `RuneGlyphs` のルーン文字帯＋逆回転の内輪＋明滅＋浮かび上がる文字のパーティクル、長押し中は強調
-4. [ ] `GroundObjectPlacer`（巨木・広葉樹・大岩）＋低彩度 → 確認：キャラの前後関係が正しい
-   - 実装済み・エディタ確認待ち：`GroundObjectPlacer` / `GroundObjectSet` / `Shaders/SpriteColorAdjust.shader`。地上物は地面のGridの子で一緒に流れ、ソーティングレイヤーは `Enemy`（敵とYソート）。プレイヤーは `Player` レイヤーのままなので常に前面。シーンに配置が無ければ `GroundTileGenerator` が `Resources/GroundData/Objects_Continent01_Forest` で自動追加
+2. [x] `HoldInputManager` → 確認：長押しで半径・ズーム・タイル範囲が連動する
+   - 完了（2026-10-13）：`Scripts/HoldInputManager.cs`。武器（`WeaponBase.HandleRadius`）とチュートリアルが参照
+3. [x] 公転武器の改修＋リング＋ホバリング → 確認：自転しない、攻撃時だけ敵を向く
+   - 完了（2026-10-13）：`faceOutwardWhenIdle`（OFFで旧来のくるくる回転）、ホバリング、攻撃時の加速（角度の先行をばねで戻すので間隔は崩れない）、被弾時のブレ（`PlayerController.OnDamaged`）、`OrbitRingRenderer`（リングがある時はゴーストパスを出さない）。リングは `RuneGlyphs` のルーン文字帯＋逆回転の内輪＋明滅＋浮かび上がる文字のパーティクル、長押し中は強調
+4. [x] `GroundObjectPlacer`（巨木・広葉樹・大岩）＋低彩度 → 確認：キャラの前後関係が正しい
+   - 完了（2026-10-13）：`GroundObjectPlacer` / `GroundObjectSet` / `Shaders/SpriteColorAdjust.shader`。地上物は地面のGridの子で一緒に流れ、ソーティングレイヤーは `Enemy`（敵とYソート）。プレイヤーは `Player` レイヤーのままなので常に前面。シーンに配置が無ければ `GroundTileGenerator` が `Resources/GroundData/Objects_Continent01_Forest` で自動追加
 5. [ ] シルエットシェーダー＋`EnemyVisualController` → 確認：Inspectorで強度0〜1を動かすと色が戻る
+   - 実装済み・エディタ確認待ち：`Shaders/SpriteColorAdjust.shader` に `_Silhouette` 等を追加、`EnemyVisualController`（EnemyController.Startで自動付与）、共通設定 `Resources/EnemyVisualSettings.asset`（`debugOverride` で全敵の強さを一括確認）。目は本体より sortingOrder+1 なので木の裏でも透けて見える
 6. [ ] 霧散演出 → 確認：撃破時に黒い霧が散る
 
 ### フェーズ2：演出とストーリー

@@ -1,0 +1,262 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 敵の見た目を「魔物化フィルター」で制御する（依頼書 3-1）
+//
+// ・元のフルカラーのドット絵を、シェーダーでシルエット化する（強さ0〜1）
+// ・頭のあたりに赤く光る目を付ける。シルエットが薄れると目も消える
+// ・SetSilhouette で、図鑑の解放などに合わせて色をじわっと戻せる
+//
+// EnemyController が自動で付けるので、Prefabに手で付ける必要はない。
+// 目の位置が合わない敵だけ、Prefabに付けて overrideEyeAnchor で調整する。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[DisallowMultipleComponent]
+public class EnemyVisualController : MonoBehaviour
+{
+    static readonly int SilhouetteId = Shader.PropertyToID("_Silhouette");
+
+    [Header("=== シルエット ===")]
+    [Tooltip("目標のシルエットの強さ（1=完全な影、0=元の色）。再生中に動かすと色が変わる")]
+    [Range(0f, 1f)] public float silhouette = 1f;
+
+    [Tooltip("ONなら、出現時に共通設定（EnemyVisualSettings）の値を使う")]
+    public bool useDefaultSilhouette = true;
+
+    [Header("=== 目（この敵だけ調整したい時）===")]
+    [Tooltip("ONにすると、下の値で目の位置を上書きする")]
+    public bool overrideEyeAnchor = false;
+
+    [Tooltip("目の位置。絵の範囲に対する割合（x：左0〜右1、y：下0〜上1）")]
+    public Vector2 eyeAnchor = new Vector2(0.5f, 0.8f);
+
+    [Tooltip("目を出さない（顔が見えない構図の敵など）")]
+    public bool hideEyes = false;
+
+    // 今の強さ（目標へ向かってなめらかに変わる）
+    public float CurrentSilhouette => current;
+
+    static Material sharedMaterial;
+    static int materialVersion = -1;
+    static Sprite eyeSprite;
+    static Material eyeMaterial;
+
+    EnemyVisualSettings settings;
+    readonly List<SpriteRenderer> bodies = new List<SpriteRenderer>();
+    SpriteRenderer mainBody;
+    Sprite lastSprite;
+    bool lastFlip;
+    readonly List<SpriteRenderer> eyes = new List<SpriteRenderer>();
+    MaterialPropertyBlock block;
+    float current;
+    float flickerSeed;
+
+    void Start()
+    {
+        settings = EnemyVisualSettings.Instance;
+        block = new MaterialPropertyBlock();
+        flickerSeed = Random.value * 100f;
+
+        if (useDefaultSilhouette) silhouette = settings.defaultSilhouette;
+        current = silhouette;
+
+        CollectBodies();
+        Material material = GetSharedMaterial(settings);
+        if (material != null)
+            foreach (SpriteRenderer sr in bodies)
+                sr.sharedMaterial = material;
+
+        CreateEyes();
+        Apply();
+    }
+
+    // ─── 外から呼ぶ ───
+    // シルエットの強さを変える（instant=false なら transitionSpeed でじわっと変わる）
+    public void SetSilhouette(float target, bool instant = false)
+    {
+        silhouette = Mathf.Clamp01(target);
+        if (instant) current = silhouette;
+    }
+
+    void LateUpdate()
+    {
+        if (settings == null) return;
+
+        // 共通設定を変えたら、全員で使っているマテリアルを作り直す
+        GetSharedMaterial(settings);
+
+        float target = settings.debugOverride ? settings.debugSilhouette : silhouette;
+        current = settings.transitionSpeed <= 0f
+            ? target
+            : Mathf.MoveTowards(current, target, settings.transitionSpeed * Time.deltaTime);
+
+        if (mainBody != null && (mainBody.sprite != lastSprite || mainBody.flipX != lastFlip))
+            PlaceEyes();
+
+        Apply();
+    }
+
+    void Apply()
+    {
+        foreach (SpriteRenderer sr in bodies)
+        {
+            if (sr == null) continue;
+            sr.GetPropertyBlock(block);
+            block.SetFloat(SilhouetteId, current);
+            sr.SetPropertyBlock(block);
+        }
+
+        // 目：シルエットが濃いほど見える。少しゆらめかせる
+        float flicker = 1f - settings.eyeFlicker * (0.5f + 0.5f * Mathf.Sin((Time.time + flickerSeed) * 7.3f))
+                            * Mathf.PerlinNoise(Time.time * 2f, flickerSeed);
+        Color c = settings.eyeColor;
+        c.a *= Mathf.SmoothStep(0f, 1f, current) * flicker;
+        foreach (SpriteRenderer eye in eyes)
+        {
+            if (eye == null) continue;
+            eye.enabled = settings.showEyes && !hideEyes && c.a > 0.01f;
+            eye.color = c;
+        }
+    }
+
+    // 敵本体のスプライト（Enemyレイヤー）を集める。影・HPバー・自分で作った目は除く
+    void CollectBodies()
+    {
+        bodies.Clear();
+        float largest = 0f;
+        foreach (SpriteRenderer sr in GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (sr.sortingLayerName != "Enemy") continue;
+            if (sr.gameObject.name.StartsWith("EnemyEye")) continue;
+            bodies.Add(sr);
+
+            if (sr.sprite == null) continue;
+            Vector3 size = sr.bounds.size;
+            if (size.x * size.y > largest)
+            {
+                largest = size.x * size.y;
+                mainBody = sr;
+            }
+        }
+    }
+
+    // ─── 赤く光る目 ───
+    void CreateEyes()
+    {
+        if (mainBody == null) return;
+
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject obj = new GameObject("EnemyEye_" + i);
+            obj.transform.SetParent(mainBody.transform, false);
+
+            SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+            sr.sprite = GetEyeSprite();
+            sr.sharedMaterial = GetEyeMaterial();
+            sr.sortingLayerID = mainBody.sortingLayerID;
+            // ★ 本体より1つ前。Yソートより順番が優先されるので、必ず体の上に描かれる
+            sr.sortingOrder = mainBody.sortingOrder + 1;
+            eyes.Add(sr);
+        }
+        PlaceEyes();
+    }
+
+    // 絵の不透明な範囲（Tightメッシュの頂点）から、頭の位置を推定して目を置く
+    void PlaceEyes()
+    {
+        lastSprite = mainBody.sprite;
+        lastFlip = mainBody.flipX;
+        if (lastSprite == null || eyes.Count < 2) return;
+
+        Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
+        Vector2 max = new Vector2(float.MinValue, float.MinValue);
+        foreach (Vector2 v in lastSprite.vertices)
+        {
+            min = Vector2.Min(min, v);
+            max = Vector2.Max(max, v);
+        }
+
+        Vector2 anchor = overrideEyeAnchor ? eyeAnchor : settings.eyeAnchor;
+        float x = Mathf.Lerp(min.x, max.x, anchor.x);
+        float y = Mathf.Lerp(min.y, max.y, anchor.y);
+        if (lastFlip) x = -x;
+
+        // 体の拡大率を打ち消して、目の大きさ・間隔はワールド単位で揃える
+        Vector3 s = mainBody.transform.lossyScale;
+        float sx = Mathf.Max(Mathf.Abs(s.x), 0.0001f);
+        float sy = Mathf.Max(Mathf.Abs(s.y), 0.0001f);
+        float halfGap = settings.eyeSpacing * 0.5f / sx;
+        float scale = settings.eyeSize / GetEyeSprite().bounds.size.x;
+
+        for (int i = 0; i < 2; i++)
+        {
+            Transform t = eyes[i].transform;
+            t.localPosition = new Vector3(x + (i == 0 ? -halfGap : halfGap), y, 0f);
+            t.localScale = new Vector3(scale / sx, scale / sy, 1f);
+        }
+    }
+
+    // ─── 共有リソース（全部の敵で1つ）───
+    static Material GetSharedMaterial(EnemyVisualSettings settings)
+    {
+        if (settings.shader == null) return null;
+
+        if (sharedMaterial == null)
+        {
+            sharedMaterial = new Material(settings.shader) { name = "EnemySilhouette (shared)" };
+            materialVersion = -1;
+        }
+
+        if (materialVersion != settings.EditVersion)
+        {
+            sharedMaterial.SetColor("_SilhouetteColor", settings.silhouetteColor);
+            sharedMaterial.SetFloat("_SilhouetteDetail", settings.silhouetteDetail);
+            sharedMaterial.SetColor("_RimColor", settings.rimColor);
+            sharedMaterial.SetFloat("_RimWidth", settings.rimWidth);
+            materialVersion = settings.EditVersion;
+        }
+        return sharedMaterial;
+    }
+
+    // 目のドット絵：中心が白っぽく明るく、外へ向かって赤く淡くなる（7×7）
+    static Sprite GetEyeSprite()
+    {
+        if (eyeSprite != null) return eyeSprite;
+
+        const int size = 7;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp,
+            name = "EnemyEyeTexture"
+        };
+
+        Color[] pixels = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float d = Mathf.Max(Mathf.Abs(x - 3), Mathf.Abs(y - 3));
+                Color c;
+                if (d < 0.5f) c = new Color(1f, 0.95f, 0.85f, 1f);       // 芯
+                else if (d < 1.5f) c = new Color(1f, 0.55f, 0.45f, 1f);  // 明るい赤
+                else if (d < 2.5f) c = new Color(1f, 0.3f, 0.25f, 0.35f); // 光のにじみ
+                else c = new Color(1f, 0.2f, 0.2f, 0f);
+                pixels[y * size + x] = c;
+            }
+        }
+        tex.SetPixels(pixels);
+        tex.Apply();
+
+        eyeSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 32f);
+        eyeSprite.name = "EnemyEye";
+        return eyeSprite;
+    }
+
+    static Material GetEyeMaterial()
+    {
+        if (eyeMaterial == null)
+            eyeMaterial = new Material(Shader.Find("Sprites/Default")) { name = "EnemyEye (shared)" };
+        return eyeMaterial;
+    }
+}

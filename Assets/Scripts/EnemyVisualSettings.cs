@@ -1,0 +1,96 @@
+using UnityEngine;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 敵の「魔物化フィルター」の共通設定
+//
+// 敵は職業に関係なく、全員この見せ方になる（依頼書 3-1）。
+//   ・シルエットの色・陰影の残し方・輪郭の光
+//   ・赤く光る目
+//   ・色が戻る速さ
+// Resources/EnemyVisualSettings.asset を読み込む。無ければ既定値で動く。
+//
+// 【確認用】debugOverride をONにして debugSilhouette を動かすと、
+//  画面上の全部の敵のシルエットの強さがその場で変わる。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[CreateAssetMenu(fileName = "EnemyVisualSettings", menuName = "Game/EnemyVisualSettings")]
+public class EnemyVisualSettings : ScriptableObject
+{
+    const string ResourcePath = "EnemyVisualSettings";
+
+    [Tooltip("Custom/SpriteColorAdjust。ここで参照しておくとビルドにも含まれる")]
+    public Shader shader;
+
+    [Header("=== シルエット ===")]
+    [Tooltip("敵が出てきた時のシルエットの強さ（1=完全な影、0=元の色）\n" +
+             "図鑑の解放状況による切り替えはフェーズ2で追加する")]
+    [Range(0f, 1f)] public float defaultSilhouette = 1f;
+
+    [Tooltip("シルエットの色")]
+    public Color silhouetteColor = new Color(0.07f, 0.05f, 0.11f, 1f);
+
+    [Tooltip("内側の陰影をうっすら残す量（職業の特徴を形で読めるように）")]
+    [Range(0f, 1f)] public float silhouetteDetail = 0.2f;
+
+    [Tooltip("輪郭の内側の光（αで強さ）")]
+    public Color rimColor = new Color(0.55f, 0.05f, 0.1f, 0.8f);
+
+    [Tooltip("輪郭の光の幅（元画像のピクセル数）\n" +
+             "今の敵画像（PPU500・0.5倍）では約31pxがゲームの1ドット")]
+    [Range(0f, 64f)] public float rimWidth = 40f;
+
+    [Tooltip("シルエット⇔元の色が切り替わる速さ（1秒あたり）。0で一瞬")]
+    [Min(0f)] public float transitionSpeed = 1.5f;
+
+    [Header("=== 赤く光る目 ===")]
+    public bool showEyes = true;
+
+    [Tooltip("目の色")]
+    public Color eyeColor = new Color(1f, 0.15f, 0.1f, 1f);
+
+    [Tooltip("目の大きさ（ユニット）")]
+    public float eyeSize = 0.14f;
+
+    [Tooltip("左右の目の間隔（ユニット）")]
+    public float eyeSpacing = 0.12f;
+
+    [Tooltip("目の位置。絵の範囲に対する割合（x：左0〜右1、y：下0〜上1）\n" +
+             "敵ごとにずれる場合は、その敵のEnemyVisualControllerで上書きできる")]
+    public Vector2 eyeAnchor = new Vector2(0.5f, 0.8f);
+
+    [Tooltip("目のゆらめき（0で一定の明るさ）")]
+    [Range(0f, 1f)] public float eyeFlicker = 0.2f;
+
+    [Header("=== 確認用 ===")]
+    [Tooltip("ONにすると、全部の敵が下の値のシルエットになる（再生中に動かして確認する）")]
+    public bool debugOverride = false;
+
+    [Range(0f, 1f)] public float debugSilhouette = 1f;
+
+    // Inspectorで値を変えたら、敵側がその場で反映するための目印
+    public int EditVersion { get; private set; }
+
+    void OnValidate()
+    {
+        EditVersion++;
+    }
+
+    static EnemyVisualSettings instance;
+
+    public static EnemyVisualSettings Instance
+    {
+        get
+        {
+            if (instance != null) return instance;
+
+            instance = Resources.Load<EnemyVisualSettings>(ResourcePath);
+            if (instance == null)
+            {
+                instance = CreateInstance<EnemyVisualSettings>();
+                Debug.LogWarning($"EnemyVisualSettings：Resources/{ResourcePath} が無いため既定値で動きます");
+            }
+            if (instance.shader == null)
+                instance.shader = Shader.Find("Custom/SpriteColorAdjust");
+            return instance;
+        }
+    }
+}

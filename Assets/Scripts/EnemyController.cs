@@ -119,6 +119,10 @@ public class EnemyController : MonoBehaviour
             player = playerObj.transform;
 
         zigzagTimer = Random.Range(0f, 10f); // 揺れの位相をズラす
+
+        // ★ 魔物化フィルター（シルエット・赤い目）。Prefabに無ければ自動で付ける
+        if (GetComponent<EnemyVisualController>() == null)
+            gameObject.AddComponent<EnemyVisualController>();
     }
 
     void Update()
