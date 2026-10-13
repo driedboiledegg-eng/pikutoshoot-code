@@ -82,9 +82,9 @@
 2. [ ] `HoldInputManager` → 確認：長押しで半径・ズーム・タイル範囲が連動する
    - 実装済み・エディタ確認待ち：`Scripts/HoldInputManager.cs`。武器（`WeaponBase.HandleRadius`）とチュートリアルが参照
 3. [ ] 公転武器の改修＋リング＋ホバリング → 確認：自転しない、攻撃時だけ敵を向く
-   - 実装済み・エディタ確認待ち：`faceOutwardWhenIdle`（OFFで旧来のくるくる回転）、ホバリング、攻撃時の加速（角度の先行をばねで戻すので間隔は崩れない）、被弾時のブレ（`PlayerController.OnDamaged`）、`OrbitRingRenderer`（リングがある時はゴーストパスを出さない）
+   - 実装済み・エディタ確認待ち：`faceOutwardWhenIdle`（OFFで旧来のくるくる回転）、ホバリング、攻撃時の加速（角度の先行をばねで戻すので間隔は崩れない）、被弾時のブレ（`PlayerController.OnDamaged`）、`OrbitRingRenderer`（リングがある時はゴーストパスを出さない）。リングは `RuneGlyphs` のルーン文字帯＋逆回転の内輪＋明滅＋浮かび上がる文字のパーティクル、長押し中は強調
 4. [ ] `GroundObjectPlacer`（巨木・広葉樹・大岩）＋低彩度 → 確認：キャラの前後関係が正しい
-   - 実装済み・エディタ確認待ち：`GroundObjectPlacer` / `GroundObjectSet` / `Shaders/SpriteColorAdjust.shader`。地上物は地面のGridの子で一緒に流れ、ソーティングレイヤーは `Enemy`（敵とYソート）。プレイヤーは `Player` レイヤーのままなので常に前面
+   - 実装済み・エディタ確認待ち：`GroundObjectPlacer` / `GroundObjectSet` / `Shaders/SpriteColorAdjust.shader`。地上物は地面のGridの子で一緒に流れ、ソーティングレイヤーは `Enemy`（敵とYソート）。プレイヤーは `Player` レイヤーのままなので常に前面。シーンに配置が無ければ `GroundTileGenerator` が `Resources/GroundData/Objects_Continent01_Forest` で自動追加
 5. [ ] シルエットシェーダー＋`EnemyVisualController` → 確認：Inspectorで強度0〜1を動かすと色が戻る
 6. [ ] 霧散演出 → 確認：撃破時に黒い霧が散る
 

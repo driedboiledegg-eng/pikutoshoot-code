@@ -204,6 +204,9 @@ public static class GroundSetupMenu
             entry.sprites = pair.Value;
         }
 
+        // ★ シェーダーを参照しておくと、ビルドにも含まれる
+        set.colorAdjustShader = AssetDatabase.LoadAssetAtPath<Shader>(ColorAdjustShaderPath);
+
         if (isNew) AssetDatabase.CreateAsset(set, ObjectSetPath);
         EditorUtility.SetDirty(set);
         AssetDatabase.SaveAssets();

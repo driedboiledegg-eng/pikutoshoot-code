@@ -71,11 +71,15 @@ public class GroundObjectPlacer : MonoBehaviour
             return;
         }
 
+        if (colorAdjustShader == null) colorAdjustShader = objectSet.colorAdjustShader;
         if (colorAdjustShader == null) colorAdjustShader = Shader.Find("Custom/SpriteColorAdjust");
         if (colorAdjustShader != null)
             material = new Material(colorAdjustShader);
         else
             Debug.LogWarning("GroundObjectPlacer：Custom/SpriteColorAdjust が見つからないため、彩度は下げません");
+
+        int kinds = objectSet.entries.FindAll(e => e.sprites != null && e.sprites.Count > 0).Count;
+        Debug.Log($"GroundObjectPlacer：地上物の配置を開始（{objectSet.name}、{kinds}種類）");
     }
 
     GroundObjectSet ResolveObjectSet()

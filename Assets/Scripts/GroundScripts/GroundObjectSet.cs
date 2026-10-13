@@ -61,6 +61,10 @@ public class GroundObjectSet : ScriptableObject
     [Tooltip("明るさ")]
     [Range(0f, 2f)] public float brightness = 0.9f;
 
+    [Tooltip("彩度を下げるシェーダー（Custom/SpriteColorAdjust）\n" +
+             "ここで参照しておくと、ビルドにもシェーダーが含まれる")]
+    public Shader colorAdjustShader;
+
     public List<GroundObjectEntry> entries = new List<GroundObjectEntry>();
 
     // Inspectorで値を変えたら、再生中でもその場で置き直すための目印

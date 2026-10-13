@@ -60,6 +60,13 @@ public class GroundTileGenerator : MonoBehaviour
     [Tooltip("1層目のOrder。2層目以降は+1ずつ")]
     public int baseSortingOrder = 0;
 
+    [Header("=== 地上物 ===")]
+    [Tooltip("シーンに GroundObjectPlacer が無い時、自動で付けて木・岩などを置く")]
+    public bool autoAddObjectPlacer = true;
+
+    [Tooltip("自動で付ける時に使う地上物セット（Resources からの相対パス）")]
+    public string defaultObjectSetPath = "GroundData/Objects_Continent01_Forest";
+
     [Header("=== シード ===")]
     [Tooltip("ONにすると、プレイのたびに違う地形になる")]
     public bool randomizeSeedEachPlay = false;
@@ -108,6 +115,28 @@ public class GroundTileGenerator : MonoBehaviour
 
         seed = randomizeSeedEachPlay ? Random.Range(int.MinValue, int.MaxValue) : layerSet.seed;
         BuildTilemaps();
+
+        EnsureObjectPlacer();
+    }
+
+    // ★ 地上物の配置がシーンに無ければ自動で付ける（セットアップ漏れで木が出ないのを防ぐ）
+    void EnsureObjectPlacer()
+    {
+        if (!autoAddObjectPlacer) return;
+        if (GetComponent<GroundObjectPlacer>() != null) return;
+        if (FindObjectOfType<GroundObjectPlacer>() != null) return;
+
+        GroundObjectSet set = Resources.Load<GroundObjectSet>(defaultObjectSetPath);
+        if (set == null)
+        {
+            Debug.LogWarning($"GroundTileGenerator：地上物セット Resources/{defaultObjectSetPath} が無いため、地上物は置きません");
+            return;
+        }
+
+        GroundObjectPlacer placer = gameObject.AddComponent<GroundObjectPlacer>();
+        placer.ground = this;
+        placer.defaultObjectSet = set;
+        Debug.Log("GroundTileGenerator：GroundObjectPlacer がシーンに無いため、自動で追加しました");
     }
 
     // StageDataの設定を優先し、無ければ既定の層構成を使う
