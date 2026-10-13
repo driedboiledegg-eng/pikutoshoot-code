@@ -20,10 +20,10 @@ public class OrbitRingRenderer : MonoBehaviour
 
     [Header("=== 外側：ルーン文字の帯 ===")]
     [Tooltip("帯の太さ（ユニット）")]
-    public float bandWidth = 0.4f;
+    public float bandWidth = 0.2f;
 
     [Tooltip("帯の濃さ")]
-    [Range(0f, 1f)] public float bandAlpha = 0.55f;
+    [Range(0f, 1f)] public float bandAlpha = 0.8f;
 
     [Tooltip("文字の横の伸び（1で正方形のドット。大きいほど横長）")]
     public float glyphStretch = 1f;
@@ -60,7 +60,7 @@ public class OrbitRingRenderer : MonoBehaviour
     public float glyphRiseSpeed = 0.45f;
 
     [Tooltip("文字の大きさ（ユニット）。0.25で1ドット＝素材と同じ大きさ")]
-    public float glyphSize = 0.25f;
+    public float glyphSize = 0.2f;
 
     [Tooltip("ふわふわ揺れる強さ")]
     public float glyphSway = 0.25f;
