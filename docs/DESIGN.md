@@ -89,6 +89,7 @@
    - 実装済み・エディタ確認待ち：`Shaders/SpriteColorAdjust.shader` に `_Silhouette` 等を追加、`EnemyVisualController`（EnemyController.Startで自動付与）、共通設定 `Resources/EnemyVisualSettings.asset`（`debugOverride` で全敵の強さを一括確認）。目は本体より sortingOrder+1 なので木の裏でも透けて見える
    - 敵の素材を魔物化デザイン3種に差し替え（2026-10-13〜14）：甲冑＝突撃兵・盾兵・門番（ボスは1.5倍）、魔女＝魔術師、弓使い＝弓兵・遊撃兵。身長31px（以前の敵と同じ大きさ）。縮めて消える目は `pixel_snap.py --accent-dots` で元画像の位置に1ドット描き足す。素材は周りに1ドットの透明な余白（`--pad 1`）と Full Rect メッシュ（外側の輪郭用）。Prefabの本体（Circle）は足元ピボットで、見た目の中心が当たり判定の中心に来るよう下へずらしている
    - 見せ方はC案（2026-10-14 決定）：黒い影だと暗い地面に沈んで判別しにくかったため、元の明暗を紫の濃淡に置き換える単色化＋外側1ドットの赤紫の輪郭（敵ごとに明滅）。絵に描かれた赤い目は `_GlowKeep` で光らせたまま残す
+   - 輪郭の色は装備している武器の属性で変える（2026-10-14）：魔法＝蒼、物理＝緑、血＝赤、武器なし＝赤紫。属性の違う武器が複数あれば交互に光る（`EnemyVisualSettings.elementCycleSeconds`）。属性は EnemyWeapon / EnemyMeleeWeapon の `weaponData.element` から出現時に集める
 6. [ ] 霧散演出 → 確認：撃破時に黒い霧が散る
 
 ### フェーズ2：演出とストーリー

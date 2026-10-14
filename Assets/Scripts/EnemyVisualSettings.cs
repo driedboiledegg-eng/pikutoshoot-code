@@ -35,8 +35,25 @@ public class EnemyVisualSettings : ScriptableObject
     [Tooltip("濃淡の明るさ。大きいほど明るい部分が増えて見やすく、小さいほど暗く不気味になる")]
     [Range(0.5f, 2.5f)] public float toneGain = 1.25f;
 
-    [Tooltip("外側の輪郭の色（αで強さ）。暗い地面の上でも形を浮かせる")]
+    [Tooltip("外側の輪郭の色（αで強さ）。暗い地面の上でも形を浮かせる\n" +
+             "武器を持たない敵はこの色。武器を持つ敵は下の属性ごとの色になる")]
     public Color outlineColor = new Color(0.78f, 0.16f, 0.27f, 0.86f);
+
+    [Header("=== 輪郭の色：装備している武器の属性ごと ===")]
+    [Tooltip("物理属性の武器を持つ敵の輪郭（αで強さ）")]
+    public Color physicalOutlineColor = new Color(0.25f, 0.95f, 0.35f, 0.86f);
+
+    [Tooltip("魔法属性の武器を持つ敵の輪郭（αで強さ）")]
+    public Color magicOutlineColor = new Color(0.25f, 0.55f, 1f, 0.9f);
+
+    [Tooltip("血属性の武器を持つ敵の輪郭（αで強さ）")]
+    public Color bloodOutlineColor = new Color(1f, 0.2f, 0.25f, 0.86f);
+
+    [Tooltip("属性の違う武器を2つ以上持つ敵が、1色を光らせる時間（秒）")]
+    [Min(0.1f)] public float elementCycleSeconds = 1.2f;
+
+    [Tooltip("次の色へ移り変わる時間の割合（0で一瞬で切り替わる、1でずっと混ざりながら移る）")]
+    [Range(0f, 1f)] public float elementCrossfade = 0.35f;
 
     [Tooltip("外側の輪郭の太さ（素材のドット数）。素材の周りに同じ数以上の透明な余白が必要")]
     [Range(0f, 4f)] public float outlineWidth = 1f;
@@ -80,6 +97,17 @@ public class EnemyVisualSettings : ScriptableObject
     public bool debugOverride = false;
 
     [Range(0f, 1f)] public float debugSilhouette = 1f;
+
+    // 属性ごとの輪郭の色
+    public Color GetOutlineColor(WeaponElement element)
+    {
+        switch (element)
+        {
+            case WeaponElement.Magic: return magicOutlineColor;
+            case WeaponElement.Blood: return bloodOutlineColor;
+            default: return physicalOutlineColor;
+        }
+    }
 
     // Inspectorで値を変えたら、敵側がその場で反映するための目印
     public int EditVersion { get; private set; }

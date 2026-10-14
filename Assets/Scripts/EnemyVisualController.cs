@@ -17,6 +17,7 @@ public class EnemyVisualController : MonoBehaviour
 {
     static readonly int SilhouetteId = Shader.PropertyToID("_Silhouette");
     static readonly int OutlineGlowId = Shader.PropertyToID("_OutlineGlow");
+    static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
 
     [Header("=== シルエット ===")]
     [Tooltip("目標のシルエットの強さ（1=完全な影、0=元の色）。再生中に動かすと色が変わる")]
@@ -53,6 +54,10 @@ public class EnemyVisualController : MonoBehaviour
     float current;
     float flickerSeed;
 
+    // ★ 装備している武器の属性（重複なし）。輪郭の色に使う
+    readonly List<WeaponElement> weaponElements = new List<WeaponElement>();
+    public IReadOnlyList<WeaponElement> WeaponElements => weaponElements;
+
     void Start()
     {
         settings = EnemyVisualSettings.Instance;
@@ -63,6 +68,7 @@ public class EnemyVisualController : MonoBehaviour
         current = silhouette;
 
         CollectBodies();
+        CollectWeaponElements();
         Material material = GetSharedMaterial(settings);
         if (material != null)
             foreach (SpriteRenderer sr in bodies)
@@ -103,6 +109,7 @@ public class EnemyVisualController : MonoBehaviour
         // ★ 外側の輪郭をゆっくり明滅させる（敵ごとにタイミングをずらす）
         float outlineGlow = 1f + settings.outlinePulse *
             Mathf.Sin((Time.time * settings.outlinePulseSpeed + flickerSeed) * Mathf.PI * 2f);
+        Color outlineColor = CurrentOutlineColor();
 
         foreach (SpriteRenderer sr in bodies)
         {
@@ -110,6 +117,7 @@ public class EnemyVisualController : MonoBehaviour
             sr.GetPropertyBlock(block);
             block.SetFloat(SilhouetteId, current);
             block.SetFloat(OutlineGlowId, outlineGlow);
+            block.SetColor(OutlineColorId, outlineColor);
             sr.SetPropertyBlock(block);
         }
 
@@ -126,6 +134,50 @@ public class EnemyVisualController : MonoBehaviour
             eye.enabled = settings.showEyes && !hideEyes && !drawnEyes && c.a > 0.01f;
             eye.color = c;
         }
+    }
+
+    // ─── 輪郭の色：装備している武器の属性 ───
+    // 武器なし → 共通の輪郭色 / 1属性 → その色 / 2属性以上 → 交互に光る（なめらかに移り変わる）
+    Color CurrentOutlineColor()
+    {
+        int count = weaponElements.Count;
+        if (count == 0) return settings.outlineColor;
+        if (count == 1) return settings.GetOutlineColor(weaponElements[0]);
+
+        // 敵ごとにタイミングをずらす
+        float cycle = (Time.time + flickerSeed) / settings.elementCycleSeconds;
+        int index = Mathf.FloorToInt(cycle) % count;
+        float phase = cycle - Mathf.Floor(cycle);
+
+        Color now = settings.GetOutlineColor(weaponElements[index]);
+        Color next = settings.GetOutlineColor(weaponElements[(index + 1) % count]);
+
+        // 1色を光らせる時間の終わりの方で、次の色へ移り変わる
+        float fade = settings.elementCrossfade;
+        float t = fade <= 0f ? (phase >= 1f ? 1f : 0f) : Mathf.SmoothStep(0f, 1f, (phase - (1f - fade)) / fade);
+        return Color.Lerp(now, next, t);
+    }
+
+    // 遠距離（EnemyWeapon）・近接（EnemyMeleeWeapon）の武器から属性を集める。
+    // 武器データが未設定の場合は、各武器スクリプトと同じく物理として扱う
+    void CollectWeaponElements()
+    {
+        weaponElements.Clear();
+
+        foreach (EnemyWeapon weapon in GetComponentsInChildren<EnemyWeapon>(true))
+            AddElement(weapon.weaponData != null ? weapon.weaponData.element : WeaponElement.Physical);
+
+        foreach (EnemyMeleeWeapon weapon in GetComponentsInChildren<EnemyMeleeWeapon>(true))
+            AddElement(weapon.weaponData != null ? weapon.weaponData.element : WeaponElement.Physical);
+
+        // 物理 → 魔法 → 血 の順に光らせる
+        weaponElements.Sort();
+    }
+
+    void AddElement(WeaponElement element)
+    {
+        if (!weaponElements.Contains(element))
+            weaponElements.Add(element);
     }
 
     // 敵本体のスプライト（Enemyレイヤー）を集める。影・HPバー・自分で作った目は除く
