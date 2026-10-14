@@ -85,8 +85,8 @@
    - 完了（2026-10-13）：`faceOutwardWhenIdle`（OFFで旧来のくるくる回転）、ホバリング、攻撃時の加速（角度の先行をばねで戻すので間隔は崩れない）、被弾時のブレ（`PlayerController.OnDamaged`）、`OrbitRingRenderer`（リングがある時はゴーストパスを出さない）。リングは `RuneGlyphs` のルーン文字帯＋逆回転の内輪＋明滅＋浮かび上がる文字のパーティクル、長押し中は強調
 4. [x] `GroundObjectPlacer`（巨木・広葉樹・大岩）＋低彩度 → 確認：キャラの前後関係が正しい
    - 完了（2026-10-13）：`GroundObjectPlacer` / `GroundObjectSet` / `Shaders/SpriteColorAdjust.shader`。地上物は地面のGridの子で一緒に流れ、ソーティングレイヤーは `Enemy`（敵とYソート）。プレイヤーは `Player` レイヤーのままなので常に前面。シーンに配置が無ければ `GroundTileGenerator` が `Resources/GroundData/Objects_Continent01_Forest` で自動追加
-5. [ ] シルエットシェーダー＋`EnemyVisualController` → 確認：Inspectorで強度0〜1を動かすと色が戻る
-   - 実装済み・エディタ確認待ち：`Shaders/SpriteColorAdjust.shader` に `_Silhouette` 等を追加、`EnemyVisualController`（EnemyController.Startで自動付与）、共通設定 `Resources/EnemyVisualSettings.asset`（`debugOverride` で全敵の強さを一括確認）。目は本体より sortingOrder+1 なので木の裏でも透けて見える
+5. [x] シルエットシェーダー＋`EnemyVisualController` → 確認：Inspectorで強度0〜1を動かすと色が戻る
+   - 完了（2026-10-14）：`Shaders/SpriteColorAdjust.shader` に `_Silhouette` 等を追加、`EnemyVisualController`（EnemyController.Startで自動付与）、共通設定 `Resources/EnemyVisualSettings.asset`（`debugOverride` で全敵の強さを一括確認）。目は本体より sortingOrder+1 なので木の裏でも透けて見える
    - 敵の素材を魔物化デザイン3種に差し替え（2026-10-13〜14）：甲冑＝突撃兵・盾兵・門番（ボスは1.5倍）、魔女＝魔術師、弓使い＝弓兵・遊撃兵。身長31px（以前の敵と同じ大きさ）。縮めて消える目は `pixel_snap.py --accent-dots` で元画像の位置に1ドット描き足す。素材は周りに1ドットの透明な余白（`--pad 1`）と Full Rect メッシュ（外側の輪郭用）。Prefabの本体（Circle）は足元ピボットで、見た目の中心が当たり判定の中心に来るよう下へずらしている
    - 見せ方はC案（2026-10-14 決定）：黒い影だと暗い地面に沈んで判別しにくかったため、元の明暗を紫の濃淡に置き換える単色化＋外側1ドットの赤紫の輪郭（敵ごとに明滅）。絵に描かれた赤い目は `_GlowKeep` で光らせたまま残す
    - 輪郭の色は装備している武器の属性で変える（2026-10-14）：魔法＝蒼、物理＝緑、血＝赤、武器なし＝赤紫。属性の違う武器が複数あれば交互に光る（`EnemyVisualSettings.elementCycleSeconds`）。属性は EnemyWeapon / EnemyMeleeWeapon の `weaponData.element` から出現時に集める
