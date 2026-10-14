@@ -4,7 +4,8 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 敵の見た目を「魔物化フィルター」で制御する（依頼書 3-1）
 //
-// ・元のフルカラーのドット絵を、シェーダーでシルエット化する（強さ0〜1）
+// ・元のフルカラーのドット絵を、シェーダーで魔物化する（強さ0〜1）。
+//   明暗を紫の濃淡に置き換え（単色化）、外側に赤紫の輪郭を付ける
 // ・頭のあたりに赤く光る目を付ける。シルエットが薄れると目も消える
 // ・SetSilhouette で、図鑑の解放などに合わせて色をじわっと戻せる
 //
@@ -15,6 +16,7 @@ using System.Collections.Generic;
 public class EnemyVisualController : MonoBehaviour
 {
     static readonly int SilhouetteId = Shader.PropertyToID("_Silhouette");
+    static readonly int OutlineGlowId = Shader.PropertyToID("_OutlineGlow");
 
     [Header("=== シルエット ===")]
     [Tooltip("目標のシルエットの強さ（1=完全な影、0=元の色）。再生中に動かすと色が変わる")]
@@ -98,11 +100,16 @@ public class EnemyVisualController : MonoBehaviour
 
     void Apply()
     {
+        // ★ 外側の輪郭をゆっくり明滅させる（敵ごとにタイミングをずらす）
+        float outlineGlow = 1f + settings.outlinePulse *
+            Mathf.Sin((Time.time * settings.outlinePulseSpeed + flickerSeed) * Mathf.PI * 2f);
+
         foreach (SpriteRenderer sr in bodies)
         {
             if (sr == null) continue;
             sr.GetPropertyBlock(block);
             block.SetFloat(SilhouetteId, current);
+            block.SetFloat(OutlineGlowId, outlineGlow);
             sr.SetPropertyBlock(block);
         }
 
@@ -211,10 +218,11 @@ public class EnemyVisualController : MonoBehaviour
 
         if (materialVersion != settings.EditVersion)
         {
-            sharedMaterial.SetColor("_SilhouetteColor", settings.silhouetteColor);
-            sharedMaterial.SetFloat("_SilhouetteDetail", settings.silhouetteDetail);
-            sharedMaterial.SetColor("_RimColor", settings.rimColor);
-            sharedMaterial.SetFloat("_RimWidth", settings.rimWidth);
+            sharedMaterial.SetColor("_ShadowColor", settings.shadowColor);
+            sharedMaterial.SetColor("_LightColor", settings.lightColor);
+            sharedMaterial.SetFloat("_ToneGain", settings.toneGain);
+            sharedMaterial.SetColor("_OutlineColor", settings.outlineColor);
+            sharedMaterial.SetFloat("_OutlineWidth", settings.outlineWidth);
             sharedMaterial.SetFloat("_GlowKeep", settings.glowKeep);
             materialVersion = settings.EditVersion;
         }

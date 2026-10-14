@@ -2,12 +2,14 @@
 // ★ スプライトの見た目調整（ビルトインパイプライン用）
 //
 // ・彩度・明るさ：背景の地上物を敵や武器より目立たせないよう下げるのに使う
-// ・シルエット化：敵を「魔物化フィルター」で単色の影にする（_Silhouette 0〜1）
-//     0 = 元のフルカラー、1 = 完全なシルエット。途中の値でじわっと色が戻る
-//     _SilhouetteDetail で内側の陰影をうっすら残し、形（職業の特徴）を読めるようにする
-//     _RimColor で輪郭の内側をほのかに光らせ、魔物らしさを出す
-//     _GlowKeep で、絵に描かれた赤い目はシルエットでも光ったまま残す
-// 強さは敵ごとに MaterialPropertyBlock で変える（EnemyVisualController）。
+// ・魔物化フィルター（_Silhouette 0〜1）：敵の正体を隠す見せ方
+//     0 = 元のフルカラー、1 = 完全に魔物化。途中の値でじわっと色が戻る
+//     元の絵の明暗を「暗い色→明るい色」の濃淡に置き換える（単色化）。
+//     人の肌や服の色は消えるが、陰影は残るので職業の特徴（甲冑・帽子・弓）は読める
+//   _OutlineColor：絵の外側1ドットに輪郭を描き、暗い地面の上でも形を浮かせる
+//     （外側に描くため、スプライトは周りに透明な余白があり、メッシュがFull Rectであること）
+//   _GlowKeep：絵に描かれた赤い目は、魔物化しても光ったまま残す
+// 強さ・輪郭の明滅は敵ごとに MaterialPropertyBlock で変える（EnemyVisualController）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Shader "Custom/SpriteColorAdjust"
 {
@@ -18,12 +20,14 @@ Shader "Custom/SpriteColorAdjust"
         _Saturation ("彩度（0=白黒, 1=元のまま）", Range(0, 1.5)) = 1
         _Brightness ("明るさ", Range(0, 2)) = 1
 
-        [Header(Silhouette)]
-        _Silhouette ("シルエットの強さ（0=元の色, 1=影）", Range(0, 1)) = 0
-        _SilhouetteColor ("シルエットの色", Color) = (0.07, 0.05, 0.11, 1)
-        _SilhouetteDetail ("内側の陰影を残す量", Range(0, 1)) = 0.2
-        _RimColor ("輪郭の光（αで強さ）", Color) = (0.55, 0.05, 0.1, 0.8)
-        _RimWidth ("輪郭の光の幅（テクスチャのピクセル）", Range(0, 64)) = 40
+        [Header(Monster Filter)]
+        _Silhouette ("魔物化の強さ（0=元の色, 1=魔物化）", Range(0, 1)) = 0
+        _ShadowColor ("濃淡の暗い色", Color) = (0.07, 0.05, 0.12, 1)
+        _LightColor ("濃淡の明るい色", Color) = (0.59, 0.47, 0.75, 1)
+        _ToneGain ("濃淡の明るさ（大きいほど明るい部分が増える）", Range(0.5, 2.5)) = 1.25
+        _OutlineColor ("外側の輪郭の色（αで強さ）", Color) = (0.78, 0.16, 0.27, 0.86)
+        _OutlineWidth ("外側の輪郭の太さ（テクスチャのピクセル）", Range(0, 4)) = 1
+        _OutlineGlow ("輪郭の明滅（敵ごとに変える）", Range(0, 2)) = 1
         _GlowKeep ("絵に描かれた赤い目を光らせたまま残す", Range(0, 1)) = 1
         _GlowBoost ("残した目の明るさ", Range(1, 3)) = 1.6
     }
@@ -72,10 +76,12 @@ Shader "Custom/SpriteColorAdjust"
             half _Brightness;
 
             half _Silhouette;
-            fixed4 _SilhouetteColor;
-            half _SilhouetteDetail;
-            fixed4 _RimColor;
-            half _RimWidth;
+            fixed4 _ShadowColor;
+            fixed4 _LightColor;
+            half _ToneGain;
+            fixed4 _OutlineColor;
+            half _OutlineWidth;
+            half _OutlineGlow;
             half _GlowKeep;
             half _GlowBoost;
 
@@ -88,18 +94,18 @@ Shader "Custom/SpriteColorAdjust"
                 return o;
             }
 
-            // 周囲の透明度の最小値（輪郭の内側＝周りに透明がある場所ほど小さい）
-            half MinNeighborAlpha (float2 uv, float2 step)
+            // 周囲8方向の不透明度の最大値（外側の輪郭：自分は透明で、隣に絵がある場所）
+            half MaxNeighborAlpha (float2 uv, float2 step)
             {
-                half a = 1;
-                a = min(a, tex2D(_MainTex, uv + float2( step.x, 0)).a);
-                a = min(a, tex2D(_MainTex, uv + float2(-step.x, 0)).a);
-                a = min(a, tex2D(_MainTex, uv + float2(0,  step.y)).a);
-                a = min(a, tex2D(_MainTex, uv + float2(0, -step.y)).a);
-                a = min(a, tex2D(_MainTex, uv + step * 0.7).a);
-                a = min(a, tex2D(_MainTex, uv - step * 0.7).a);
-                a = min(a, tex2D(_MainTex, uv + float2(step.x, -step.y) * 0.7).a);
-                a = min(a, tex2D(_MainTex, uv + float2(-step.x, step.y) * 0.7).a);
+                half a = 0;
+                a = max(a, tex2D(_MainTex, uv + float2( step.x, 0)).a);
+                a = max(a, tex2D(_MainTex, uv + float2(-step.x, 0)).a);
+                a = max(a, tex2D(_MainTex, uv + float2(0,  step.y)).a);
+                a = max(a, tex2D(_MainTex, uv + float2(0, -step.y)).a);
+                a = max(a, tex2D(_MainTex, uv + step).a);
+                a = max(a, tex2D(_MainTex, uv - step).a);
+                a = max(a, tex2D(_MainTex, uv + float2(step.x, -step.y)).a);
+                a = max(a, tex2D(_MainTex, uv + float2(-step.x, step.y)).a);
                 return a;
             }
 
@@ -111,26 +117,29 @@ Shader "Custom/SpriteColorAdjust"
                 half gray = dot(c.rgb, half3(0.299, 0.587, 0.114));
                 c.rgb = lerp(gray.xxx, c.rgb, _Saturation) * _Brightness;
 
-                // シルエット化：単色に、陰影を少しだけ残す
                 if (_Silhouette > 0.001)
                 {
-                    half shade = lerp(1.0, saturate(gray * 2.0), _SilhouetteDetail);
-                    half3 sil = _SilhouetteColor.rgb * shade;
+                    // ① 単色化：元の明暗を「暗い色→明るい色」の濃淡に置き換える
+                    half t = pow(saturate(gray * _ToneGain), 0.9);
+                    half3 tone = lerp(_ShadowColor.rgb, _LightColor.rgb, t);
 
-                    // 輪郭の内側をほのかに光らせる
-                    if (_RimWidth > 0.01 && _RimColor.a > 0.001)
-                    {
-                        float2 stepUV = _MainTex_TexelSize.xy * _RimWidth;
-                        half edge = c.a * (1 - MinNeighborAlpha(i.texcoord, stepUV));
-                        sil = lerp(sil, _RimColor.rgb, saturate(edge) * _RimColor.a);
-                    }
-
-                    // ★ 絵に描かれた赤い目（鮮やかで明るい赤）は影にせず、光らせたまま残す
+                    // ② 絵に描かれた赤い目（鮮やかで明るい赤）は、光らせたまま残す
                     half redness = c.r - max(c.g, c.b);
                     half glow = saturate((redness - 0.35) * 5.0) * step(0.55, c.r) * _GlowKeep;
-                    sil = lerp(sil, c.rgb * _GlowBoost, glow);
+                    tone = lerp(tone, c.rgb * _GlowBoost, glow);
 
-                    c.rgb = lerp(c.rgb, sil, _Silhouette);
+                    c.rgb = lerp(c.rgb, tone, _Silhouette);
+
+                    // ③ 外側の輪郭：自分が透明で、隣に絵がある画素を輪郭の色で塗る
+                    if (c.a < 0.5 && _OutlineWidth > 0.01 && _OutlineColor.a > 0.001)
+                    {
+                        float2 stepUV = _MainTex_TexelSize.xy * _OutlineWidth;
+                        half edge = MaxNeighborAlpha(i.texcoord, stepUV);
+                        half a = saturate(edge * 2 - 1) * _OutlineColor.a * saturate(_OutlineGlow) * _Silhouette;
+                        half3 col = _OutlineColor.rgb * max(_OutlineGlow, 0.0);
+                        c.rgb = lerp(c.rgb, col, a);
+                        c.a = max(c.a, a);
+                    }
                 }
 
                 c.rgb *= c.a;

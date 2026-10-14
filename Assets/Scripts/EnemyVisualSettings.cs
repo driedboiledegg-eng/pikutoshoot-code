@@ -21,28 +21,37 @@ public class EnemyVisualSettings : ScriptableObject
     [Tooltip("Custom/SpriteColorAdjust。ここで参照しておくとビルドにも含まれる")]
     public Shader shader;
 
-    [Header("=== シルエット ===")]
-    [Tooltip("敵が出てきた時のシルエットの強さ（1=完全な影、0=元の色）\n" +
+    [Header("=== 魔物化フィルター（単色化＋外側の輪郭）===")]
+    [Tooltip("敵が出てきた時の魔物化の強さ（1=完全に魔物化、0=元の色）
+" +
              "図鑑の解放状況による切り替えはフェーズ2で追加する")]
     [Range(0f, 1f)] public float defaultSilhouette = 1f;
 
-    [Tooltip("シルエットの色")]
-    public Color silhouetteColor = new Color(0.07f, 0.05f, 0.11f, 1f);
+    [Tooltip("濃淡の暗い色（元の絵の暗い部分がこの色になる）")]
+    public Color shadowColor = new Color(0.07f, 0.05f, 0.12f, 1f);
 
-    [Tooltip("内側の陰影をうっすら残す量（職業の特徴を形で読めるように）")]
-    [Range(0f, 1f)] public float silhouetteDetail = 0.2f;
+    [Tooltip("濃淡の明るい色（元の絵の明るい部分がこの色になる）")]
+    public Color lightColor = new Color(0.59f, 0.47f, 0.75f, 1f);
 
-    [Tooltip("輪郭の内側の光（αで強さ）")]
-    public Color rimColor = new Color(0.55f, 0.05f, 0.1f, 0.8f);
+    [Tooltip("濃淡の明るさ。大きいほど明るい部分が増えて見やすく、小さいほど暗く不気味になる")]
+    [Range(0.5f, 2.5f)] public float toneGain = 1.25f;
 
-    [Tooltip("輪郭の光の幅（元画像のピクセル数）\n" +
-             "今の敵画像（PPU500・0.5倍）では約31pxがゲームの1ドット")]
-    [Range(0f, 64f)] public float rimWidth = 40f;
+    [Tooltip("外側の輪郭の色（αで強さ）。暗い地面の上でも形を浮かせる")]
+    public Color outlineColor = new Color(0.78f, 0.16f, 0.27f, 0.86f);
+
+    [Tooltip("外側の輪郭の太さ（素材のドット数）。素材の周りに同じ数以上の透明な余白が必要")]
+    [Range(0f, 4f)] public float outlineWidth = 1f;
+
+    [Tooltip("輪郭が明滅する幅（0で一定）。敵ごとにタイミングをずらす")]
+    [Range(0f, 1f)] public float outlinePulse = 0.35f;
+
+    [Tooltip("輪郭の明滅の速さ（回/秒）")]
+    public float outlinePulseSpeed = 0.9f;
 
     [Tooltip("絵に描かれた赤い目を、シルエットでも光らせたまま残す強さ（0で残さない）")]
     [Range(0f, 1f)] public float glowKeep = 1f;
 
-    [Tooltip("シルエット⇔元の色が切り替わる速さ（1秒あたり）。0で一瞬")]
+    [Tooltip("魔物化⇔元の色が切り替わる速さ（1秒あたり）。0で一瞬")]
     [Min(0f)] public float transitionSpeed = 1.5f;
 
     [Header("=== 赤く光る目 ===")]

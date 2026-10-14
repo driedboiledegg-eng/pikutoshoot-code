@@ -28,6 +28,9 @@ ASSETS = ROOT / "Assets" / "assets"
 # merge  : シートで、この距離（px）以内の破片を同じまとまりにする
 # cell   : 元画像の何pxを1ドットにするか（シート向け。同じ層は同じ値で細かさを揃える）
 # width  : 出力の横幅（単体の地上物向け。32px＝1マス）
+# height : 出力の高さ（キャラの身長を揃える時）
+# accent_dots : 縮めて消えた目・宝石を1ドットで描き足す（元画像でこのpx数以上のまとまりが対象）
+# pad    : 出力の周りの透明な余白（シェーダーの外側の輪郭用）
 RECIPES = [
     # 地面（L1の土は不透明のシームレス画像なので、README の --split 手順で別に作る）
     dict(raw="ground/grass_sheet.png",       out="ground/L2_moss",        name="grass",       sheet=True, merge=10, cell=9, colors=24),
@@ -43,12 +46,13 @@ RECIPES = [
     dict(raw="objects/rock_small.png",     out="objects", name="rock_small",     width=36),
     dict(raw="objects/mushroom.png",       out="objects", name="mushroom",       width=40),
     dict(raw="objects/flower_grass.png",   out="objects", name="flower_grass",   width=32),
-    # 敵（魔物化した姿）。3体とも元画像16px＝1ドットで揃える。
-    # accent：小さな赤い目が多数決で消えないよう、鮮やかな色を優先する
+    # 敵（魔物化した姿）。以前の敵と同じ身長（31px≒1マス弱）に揃える。
+    # 縮めると小さな赤い目は消えるので、accent_dots で元画像の目の位置に1ドット描き足す。
+    # pad：シェーダーの外側の輪郭（1ドット）がはみ出せる余白
     # 離れたパーツ（甲冑の肩当てなど）も1体にまとめるため、merge を大きめにする
-    dict(raw="enemies/armor.png",  out="enemies/armor",  name="armor",  cell=16, accent=0.1, colors=48, merge=90, min_area=500),
-    dict(raw="enemies/witch.png",  out="enemies/witch",  name="witch",  cell=16, accent=0.1, colors=48, merge=90, min_area=500),
-    dict(raw="enemies/archer.png", out="enemies/archer", name="archer", cell=16, accent=0.1, colors=48, merge=90, min_area=500),
+    dict(raw="enemies/armor.png",  out="enemies/armor",  name="armor",  height=31, accent_dots=40, pad=1, merge=90, min_area=500),
+    dict(raw="enemies/witch.png",  out="enemies/witch",  name="witch",  height=31, accent_dots=40, pad=1, merge=90, min_area=500),
+    dict(raw="enemies/archer.png", out="enemies/archer", name="archer", height=31, accent_dots=40, pad=1, merge=90, min_area=500),
 ]
 
 
@@ -73,7 +77,17 @@ def build(r):
         run(TOOLS / "split_sheet.py", keyed, "-o", work / "pieces", "--prefix", name,
             "--merge", r.get("merge", 40), "--min-area", r.get("min_area", 2000))
 
-    size_opt = ["--cell", r["cell"]] if "cell" in r else ["--width", r["width"]]
+    if "cell" in r:
+        size_opt = ["--cell", r["cell"]]
+    elif "height" in r:
+        size_opt = ["--height", r["height"]]
+    else:
+        size_opt = ["--width", r["width"]]
+    extra = []
+    if r.get("accent_dots"):
+        extra += ["--accent-dots", r["accent_dots"]]
+    if r.get("pad"):
+        extra += ["--pad", r["pad"]]
     out_dir = ASSETS / r["out"]
 
     # シートは数が変わることがあるので、古い分を消してから出力する（.metaは残す＝参照を保つ）
@@ -82,7 +96,7 @@ def build(r):
             old.unlink()
 
     run(TOOLS / "pixel_snap.py", work / "pieces", "-o", out_dir, *size_opt,
-        "--colors", r.get("colors", 40), "--accent", r.get("accent", 0))
+        "--colors", r.get("colors", 40), "--accent", r.get("accent", 0), *extra)
 
     count = len(list((work / "pieces").glob("*.png")))
     print(f"[build_assets] {name}：{count}枚 -> Assets/assets/{r['out']}")

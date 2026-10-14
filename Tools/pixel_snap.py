@@ -27,17 +27,20 @@ def parse_size(text):
     return int(w), int(h)
 
 
-def target_size(img, size, width, cell):
+def target_size(img, size, width, cell, height=None):
     w, h = img.size
     if size:
         return size
     if width:
         # 横幅だけ指定した場合は縦横比を保つ
         return width, max(1, round(h * width / w))
+    if height:
+        # 高さだけ指定した場合も縦横比を保つ（キャラの身長を揃える時に使う）
+        return max(1, round(w * height / h)), height
     if cell:
         # 「AI画像の1ドット≒cellピクセル」と見なして割る
         return max(1, round(w / cell)), max(1, round(h / cell))
-    raise SystemExit("--size / --width / --cell のどれかを指定してください")
+    raise SystemExit("--size / --width / --height / --cell のどれかを指定してください")
 
 
 def is_accent(rgb):
@@ -123,6 +126,43 @@ def despeckle(img):
     return len(removed)
 
 
+def paint_accent_dots(src_img, out, alpha_threshold, min_area):
+    # ★ 縮めると消えてしまう小さな「目」などを、後から1ドットで描き足す。
+    #   元画像の鮮やかな色（赤い目・宝石）のまとまりを探し、その中心に当たる
+    #   出力のマスを、まとまりの平均の色で塗る
+    import numpy as np
+    from scipy import ndimage
+
+    data = np.asarray(src_img.convert("RGBA")).astype(int)
+    rgb, alpha = data[..., :3], data[..., 3]
+    vivid = (rgb.max(axis=2) - rgb.min(axis=2) >= 130) & (rgb.max(axis=2) >= 150) & (alpha >= alpha_threshold)
+    labels, count = ndimage.label(vivid)
+    if count == 0:
+        return 0
+
+    sh, sw = vivid.shape
+    px = out.load()
+    painted = 0
+    for index in range(1, count + 1):
+        mask = labels == index
+        if mask.sum() < min_area:
+            continue
+        ys, xs = np.nonzero(mask)
+        ox = min(out.width - 1, int(xs.mean() * out.width / sw))
+        oy = min(out.height - 1, int(ys.mean() * out.height / sh))
+        r, g, b = rgb[mask].mean(axis=0).astype(int)
+        px[ox, oy] = (int(r), int(g), int(b), 255)
+        painted += 1
+    return painted
+
+
+def pad_image(img, pad):
+    # 外側の輪郭（シェーダーで描く）がはみ出せるよう、透明な余白を足す
+    out = Image.new("RGBA", (img.width + pad * 2, img.height + pad * 2), (0, 0, 0, 0))
+    out.paste(img, (pad, pad))
+    return out
+
+
 def snap_soft(img, tw, th):
     # 霧・光など半透明を残したい素材用：平均で縮小してアルファも保つ
     return img.convert("RGBA").resize((tw, th), Image.Resampling.BOX)
@@ -130,13 +170,19 @@ def snap_soft(img, tw, th):
 
 def process(src: Path, dst: Path, args):
     img = Image.open(src)
-    tw, th = target_size(img, args.size, args.width, args.cell)
+    tw, th = target_size(img, args.size, args.width, args.cell, args.height)
     if args.keep_alpha:
         out = snap_soft(img, tw, th)
     else:
         out = snap_majority(img, tw, th, args.colors, args.alpha_threshold, args.accent)
         if not args.keep_specks:
             despeckle(out)
+        if args.accent_dots:
+            n = paint_accent_dots(img, out, args.alpha_threshold, args.accent_dots)
+            print(f"[pixel_snap] {src.name}：鮮やかな点を{n}か所描き足しました")
+    if args.pad:
+        out = pad_image(out, args.pad)
+        tw, th = out.size
     dst = dst.with_suffix(".png")
     dst.parent.mkdir(parents=True, exist_ok=True)
 
@@ -181,6 +227,7 @@ def main():
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--size", type=parse_size, help="目標解像度 例：32x32")
     g.add_argument("--width", type=int, help="目標の横幅（縦は比率で自動）")
+    g.add_argument("--height", type=int, help="目標の高さ（横は比率で自動）。キャラの身長を揃える時に使う")
     g.add_argument("--cell", type=float, help="AI画像の1ドットが何ピクセルか 例：16")
     ap.add_argument("--colors", type=int, default=32,
                     help="色数の上限（多数決の前に色を整理する）。16〜48が目安")
@@ -189,6 +236,10 @@ def main():
     ap.add_argument("--keep-alpha", action="store_true", help="アルファを二値化しない（霧・光など）")
     ap.add_argument("--accent", type=float, default=0.0,
                     help="鮮やかで明るい色（目・宝石など）が、マスのこの割合以上あれば優先する（例 0.12）")
+    ap.add_argument("--accent-dots", type=int, default=0,
+                    help="縮めて消えた目・宝石を1ドットで描き足す。元画像でこのpx数以上の鮮やかなまとまりが対象（例 40）")
+    ap.add_argument("--pad", type=int, default=0,
+                    help="出力の周りに付ける透明な余白（シェーダーの外側の輪郭用。例 1）")
     ap.add_argument("--keep-specks", action="store_true",
                     help="孤立した1ドットの点を消さない（既定では消す）")
     ap.add_argument("--scale", type=int, default=1, help="ニアレストネイバーでの整数倍拡大（Unity用は1）")

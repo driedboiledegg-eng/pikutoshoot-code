@@ -10,6 +10,7 @@ using UnityEngine;
 // ・圧縮なし・MipMapなし（色の劣化とにじみを防ぐ）
 // ・ピボット：地面タイル(ground/)は中央、それ以外は足元（下端中央）
 //   → Yソートで「足元の高さ」を基準に前後関係が決まる
+// ・メッシュ：地面タイルと敵(enemies/)は四角（Full Rect）、それ以外は形に沿う（Tight）
 //
 // 適用は「初めて取り込んだ時」だけ。あとからInspectorで変えた設定は上書きしない。
 // 同じファイル名で本番素材に差し替えた場合も、元の設定とGUIDがそのまま使われる。
@@ -20,6 +21,7 @@ public class PixelArtImportPostprocessor : AssetPostprocessor
 {
     const string RootPath = "Assets/assets/";
     const string GroundPath = "Assets/assets/ground/";
+    const string EnemyPath = "Assets/assets/enemies/";
     const float PixelsPerUnit = 32f;
 
     // メニューから再適用を指示されたパス
@@ -43,6 +45,8 @@ public class PixelArtImportPostprocessor : AssetPostprocessor
         importer.wrapMode = TextureWrapMode.Clamp;
 
         bool isGround = assetPath.StartsWith(GroundPath);
+        // ★ 敵は外側に輪郭を描く（シェーダー）ので、透明な余白まで描画できる四角いメッシュにする
+        bool isEnemy = assetPath.StartsWith(EnemyPath);
 
         TextureImporterSettings settings = new TextureImporterSettings();
         importer.ReadTextureSettings(settings);
@@ -50,7 +54,7 @@ public class PixelArtImportPostprocessor : AssetPostprocessor
             ? SpriteAlignment.Center
             : SpriteAlignment.BottomCenter);
         // ★ タイルは四角いメッシュにしないと、透過の多いタイルで隙間が出ることがある
-        settings.spriteMeshType = isGround ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
+        settings.spriteMeshType = isGround || isEnemy ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
         settings.spriteExtrude = 0;
         importer.SetTextureSettings(settings);
     }
