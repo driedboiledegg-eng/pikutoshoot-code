@@ -23,6 +23,10 @@ public class StageSelectManager : MonoBehaviour
     public List<ContinentData> continents =
         new List<ContinentData>();
 
+    [Tooltip("ONなら、Resources/StageData にある大陸データを全部読み込み、大陸の番号順に並べる\n" +
+             "（12大陸を手で一覧に登録しなくてよい）")]
+    public bool autoLoadContinents = true;
+
     [Header("=== 大陸セレクター ===")]
     public TextMeshProUGUI continentNameText;
     public Image continentMapImage;
@@ -93,15 +97,23 @@ public class StageSelectManager : MonoBehaviour
     private Coroutine panCoroutine;
 
 
+    void Awake()
+    {
+        if (autoLoadContinents) LoadContinents();
+    }
+
     void Start()
     {
         if (stageDetailPanel != null)
             stageDetailPanel.SetActive(false);
 
+        EnsureWorldMapButton();
+
         // ★ タブを開いた時点でRefreshCurrentView()から既に構築済みなら
         //   もう一度作り直さない（演出が途中で消えてしまうのを防ぐ）
+        //   最初は、前回挑戦したステージがある大陸から始める
         if (!hasShownContinent && continents.Count > 0)
-            ShowContinent(0);
+            ShowContinent(InitialContinentIndex());
     }
 
     // ★ ホームのタブを開き直した時など、最新のセーブ状態で
@@ -109,7 +121,84 @@ public class StageSelectManager : MonoBehaviour
     public void RefreshCurrentView()
     {
         if (continents.Count > 0)
-            ShowContinent(currentContinentIndex);
+            ShowContinent(hasShownContinent ? currentContinentIndex : InitialContinentIndex());
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 世界地図（12大陸）との連携
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    // Resources/StageData の大陸データを全部読み込み、番号順に並べる
+    // （Inspectorの一覧にだけある大陸も残す）
+    void LoadContinents()
+    {
+        List<ContinentData> all = new List<ContinentData>(Resources.LoadAll<ContinentData>("StageData"));
+        foreach (ContinentData c in continents)
+            if (c != null && !all.Contains(c)) all.Add(c);
+
+        all.Sort((a, b) => a.continentNumber != b.continentNumber
+            ? a.continentNumber.CompareTo(b.continentNumber)
+            : string.CompareOrdinal(a.name, b.name));
+        continents = all;
+    }
+
+    // 最初に開く大陸：前回挑戦したステージがある大陸。無ければ、解放済みの一番先の大陸
+    int InitialContinentIndex()
+    {
+        StageData last = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+        if (last != null)
+        {
+            for (int i = 0; i < continents.Count; i++)
+                if (continents[i] != null && continents[i].stages.Contains(last) &&
+                    ContinentData.IsUnlocked(continents, i))
+                    return i;
+        }
+
+        int latest = 0;
+        for (int i = 0; i < continents.Count; i++)
+            if (ContinentData.IsUnlocked(continents, i) && continents[i] != null && continents[i].stages.Count > 0)
+                latest = i;
+        return latest;
+    }
+
+    // ステージ選択画面に「世界地図」ボタンを付ける。大陸名のタップでも開ける
+    void EnsureWorldMapButton()
+    {
+        if (continentMapImage != null && continentMapImage.transform.parent != null)
+        {
+            RectTransform rt = UITheme.NewRect("WorldMapButton", continentMapImage.transform.parent);
+            rt.gameObject.AddComponent<Image>();
+            Button button = rt.gameObject.AddComponent<Button>();
+            TextMeshProUGUI label = UITheme.NewText(rt, "世界地図", 30f, UITheme.Text, TextAlignmentOptions.Center);
+            UITheme.Stretch(label.rectTransform);
+            UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 30f, "世界地図");
+
+            // 大陸地図の右上に重ねる
+            RectTransform map = continentMapImage.rectTransform;
+            UITheme.PlaceTopRight(rt, 20f, -map.anchoredPosition.y + 20f, 190f, 76f);
+            rt.SetAsLastSibling();
+            button.onClick.AddListener(OpenWorldMap);
+        }
+
+        if (continentNameText != null && continentNameText.GetComponent<Button>() == null)
+        {
+            continentNameText.raycastTarget = true;
+            Button nameButton = continentNameText.gameObject.AddComponent<Button>();
+            nameButton.transition = Selectable.Transition.None;
+            nameButton.onClick.AddListener(OpenWorldMap);
+        }
+    }
+
+    // 世界地図を開く。大陸を決定したら、その大陸のステージ選択に切り替える
+    public void OpenWorldMap()
+    {
+        Canvas canvas = GetComponentInParent<Canvas>();
+        if (canvas == null) return;
+
+        if (stageDetailPanel != null) stageDetailPanel.SetActive(false);
+
+        WorldMapView.Open(canvas.rootCanvas.transform, continents, currentContinentIndex,
+            index => ShowContinent(index));
     }
 
     // ★ 指定したステージを選択した状態にする（図鑑から飛んできた時に使う）
@@ -237,21 +326,25 @@ public class StageSelectManager : MonoBehaviour
     }
 
     // ← ボタン
-    public void OnLeftArrowButton()
-    {
-        int newIndex = currentContinentIndex - 1;
-        if (newIndex < 0)
-            newIndex = continents.Count - 1; // 最初に戻る
-        ShowContinent(newIndex);
-    }
+    public void OnLeftArrowButton() => StepContinent(-1);
 
     // → ボタン
-    public void OnRightArrowButton()
+    public void OnRightArrowButton() => StepContinent(1);
+
+    // ★ 解放済みで、ステージがある大陸だけを順に切り替える（端まで行ったら反対側へ）
+    void StepContinent(int direction)
     {
-        int newIndex = currentContinentIndex + 1;
-        if (newIndex >= continents.Count)
-            newIndex = 0; // 最後から最初へ
-        ShowContinent(newIndex);
+        int count = continents.Count;
+        for (int n = 1; n < count; n++)
+        {
+            int index = ((currentContinentIndex + direction * n) % count + count) % count;
+            if (continents[index] != null && continents[index].stages.Count > 0 &&
+                ContinentData.IsUnlocked(continents, index))
+            {
+                ShowContinent(index);
+                return;
+            }
+        }
     }
 
     // ステージカードリストを更新（今まで通り横並びでスライド／タップ選択）

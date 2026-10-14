@@ -145,6 +145,10 @@ void LoadDebugAccessories()
             //   （StageDataアセットの値は初期設定用なので参照しない）
             data.clearedStageNames = StageProgress.GetClearedNames();
             data.unlockedStageNames = StageProgress.GetUnlockedNames();
+
+            // ★ 前回挑戦したステージ
+            if (GameManager.Instance.currentStageData != null)
+                data.lastStageName = GameManager.Instance.currentStageData.stageName;
         }
 
         // ★ 図鑑の進行状況をセーブ
@@ -367,6 +371,21 @@ public void ApplyLoadedCurrency()
     StageProgress.Restore(
         loadedData.clearedStageNames,
         loadedData.unlockedStageNames);
+
+    // ★ 前回挑戦したステージを復元する（ゲームを起動し直しても、そのステージから選べるように）
+    //   既にこのプレイ中に選んだステージがあれば、そちらを優先する
+    if (GameManager.Instance.currentStageData == null &&
+        !string.IsNullOrEmpty(loadedData.lastStageName))
+    {
+        foreach (StageData stage in Resources.LoadAll<StageData>("StageData"))
+        {
+            if (stage != null && stage.stageName == loadedData.lastStageName)
+            {
+                GameManager.Instance.currentStageData = stage;
+                break;
+            }
+        }
+    }
 
     // ★ 図鑑の進行状況を復元する
     EncyclopediaProgress.Restore(

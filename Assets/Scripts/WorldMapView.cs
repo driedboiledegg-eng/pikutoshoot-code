@@ -1,0 +1,522 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using TMPro;
+using System.Collections;
+using System.Collections.Generic;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 世界地図（12大陸から挑戦する大陸を選ぶ画面）
+//
+// ステージ選択画面の「世界地図」ボタンから開く。
+//   ・世界地図を引き気味に拡大して表示し、選んでいる大陸が中央に来るよう地図ごと動く
+//     （ステージ選択の地図と同じ見せ方）。大陸とその周りの大陸が見える程度の広さ
+//   ・カーソル（光る輪と▼）が、選んでいる大陸の上にある。大陸を切り替えると、
+//     地図とカーソルが一緒になめらかに移動する
+//   ・切り替えは左右の矢印、または地図上の大陸を直接タップ
+//   ・未解放の大陸は暗く覆い、カーソルも移動できない
+//   ・決定すると、その大陸へズームインしてから、その大陸のステージ選択へ戻る
+// 画面はすべてコードで組み立てる（シーンの編集は不要）。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class WorldMapView : MonoBehaviour
+{
+    const string WorldMapResource = "Map/WorldMap";
+
+    // ─── 見せ方の調整 ───
+    // 画面に映す地図の横幅（地図全体に対する割合）。小さいほど拡大、大きいほど引き気味
+    public static float VisibleWidthFraction = 0.5f;
+    public static float MoveDuration = 0.45f;
+    public static float ZoomInDuration = 0.5f;
+
+    List<ContinentData> continents;
+    System.Action<int> onDecide;
+    int selected;
+
+    RectTransform root;
+    RectTransform viewport;
+    RectTransform content;
+    RectTransform cursor;
+    RectTransform cursorArrow;
+    Image cursorRing;
+    TextMeshProUGUI nameText;
+    TextMeshProUGUI statusText;
+    Button decideButton;
+    Image fade;
+    Coroutine moveCoroutine;
+    bool busy;
+
+    // ━━━ 開く ━━━
+    //   canvasRoot：画面全体を覆うために使うキャンバス
+    //   onDecide：大陸を決定した時に、その大陸の番号（一覧の位置）を受け取る
+    public static WorldMapView Open(Transform canvasRoot, List<ContinentData> continents,
+                                    int currentIndex, System.Action<int> onDecide)
+    {
+        RectTransform rt = UITheme.NewRect("WorldMapView", canvasRoot);
+        UITheme.Stretch(rt);
+        rt.SetAsLastSibling();
+
+        WorldMapView view = rt.gameObject.AddComponent<WorldMapView>();
+        view.continents = continents;
+        view.onDecide = onDecide;
+        view.selected = Mathf.Clamp(currentIndex, 0, Mathf.Max(0, continents.Count - 1));
+        view.Build();
+        view.StartCoroutine(view.FadeIn());
+        return view;
+    }
+
+    // ━━━ 組み立て ━━━
+    void Build()
+    {
+        root = (RectTransform)transform;
+        Plain(UITheme.MakePanel(gameObject, UITheme.Background));
+
+        // 地図の窓（画面全体）と、その中で動く地図
+        viewport = UITheme.NewRect("Viewport", root);
+        UITheme.Stretch(viewport);
+        viewport.gameObject.AddComponent<RectMask2D>();
+
+        content = UITheme.NewRect("WorldMap", viewport);
+        content.anchorMin = content.anchorMax = new Vector2(0.5f, 0.5f);
+        content.pivot = new Vector2(0.5f, 0.5f);
+        Image map = content.gameObject.AddComponent<Image>();
+        map.sprite = Resources.Load<Sprite>(WorldMapResource);
+        map.preserveAspect = true;
+        if (map.sprite == null)
+            Debug.LogWarning($"WorldMapView：Resources/{WorldMapResource} が見つかりません");
+
+        // ★ 地図のタップで大陸を選ぶ
+        MapTapCatcher catcher = content.gameObject.AddComponent<MapTapCatcher>();
+        catcher.onTap = OnMapTapped;
+
+        Canvas.ForceUpdateCanvases();
+        LayoutMap(map.sprite);
+
+        CreateLockOverlays();
+        CreateCursor();
+        CreateHud();
+
+        Select(selected, animate: false);
+    }
+
+    // 地図の大きさ：横幅の VisibleWidthFraction だけが画面に映る大きさ。
+    // ただし画面の縦を埋めきれない時は、縦に合わせる（地図の外が見えないように）
+    void LayoutMap(Sprite sprite)
+    {
+        Vector2 view = viewport.rect.size;
+        float aspect = sprite != null ? sprite.rect.width / sprite.rect.height : 1f;
+        float width = Mathf.Max(view.x / Mathf.Max(VisibleWidthFraction, 0.05f), view.y * aspect);
+        content.sizeDelta = new Vector2(width, width / aspect);
+    }
+
+    // 地図上の割合（左下0,0〜右上1,1）→ 地図の中心からの位置
+    Vector2 MapToLocal(Vector2 normalized)
+    {
+        Vector2 size = content.rect.size;
+        return new Vector2((normalized.x - 0.5f) * size.x, (normalized.y - 0.5f) * size.y);
+    }
+
+    // ─── 未解放の大陸を暗く覆う ───
+    void CreateLockOverlays()
+    {
+        for (int i = 0; i < continents.Count; i++)
+        {
+            ContinentData c = continents[i];
+            if (c == null || ContinentData.IsUnlocked(continents, i)) continue;
+
+            RectTransform rt = UITheme.NewRect("Locked_" + c.continentNumber, content);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = MapToLocal(c.worldMapPosition);
+            float d = c.worldMapRadius * content.rect.width * 2f;
+            rt.sizeDelta = new Vector2(d, d);
+
+            Image img = rt.gameObject.AddComponent<Image>();
+            img.sprite = GeneratedSprites.Circle;
+            img.color = new Color(0.03f, 0.02f, 0.06f, 0.6f);
+            img.raycastTarget = false;
+
+            TextMeshProUGUI label = UITheme.NewText(rt, "未解放", Mathf.Clamp(d * 0.18f, 22f, 40f),
+                UITheme.SubText, TextAlignmentOptions.Center);
+            UITheme.Stretch(label.rectTransform);
+        }
+    }
+
+    // ─── カーソル：金色に光る輪と、その上で上下に揺れる▼ ───
+    void CreateCursor()
+    {
+        cursor = UITheme.NewRect("Cursor", content);
+        cursor.anchorMin = cursor.anchorMax = new Vector2(0.5f, 0.5f);
+
+        cursorRing = cursor.gameObject.AddComponent<Image>();
+        cursorRing.sprite = RingSprite();
+        cursorRing.color = UITheme.Gold;
+        cursorRing.raycastTarget = false;
+
+        // ▼はフォントに無い記号なので、三角形の画像で描く
+        cursorArrow = UITheme.NewRect("CursorArrow", cursor);
+        cursorArrow.anchorMin = cursorArrow.anchorMax = new Vector2(0.5f, 1f);
+        cursorArrow.sizeDelta = new Vector2(64f, 52f);
+        Image arrow = cursorArrow.gameObject.AddComponent<Image>();
+        arrow.sprite = TriangleSprite();
+        arrow.color = UITheme.Gold;
+        arrow.raycastTarget = false;
+    }
+
+    // ─── 画面の上下の表示・ボタン ───
+    void CreateHud()
+    {
+        // 上：見出しと戻るボタン
+        // 上下のパネルはタップを受け止める（パネルの上を押しても地図のタップにならないように）
+        Image top = Plain(UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0.55f), "TopBar", raycast: true));
+        UITheme.PlaceTopStretch(top.rectTransform, 0f, 0f, 120f);
+        TextMeshProUGUI title = UITheme.NewText(top.rectTransform, "世界地図", 46f, UITheme.Text,
+            TextAlignmentOptions.Center, "Title");
+        UITheme.Stretch(title.rectTransform);
+
+        Button back = NewButton(top.rectTransform, "戻る", UITheme.PanelRaised, UITheme.Text, 30f);
+        UITheme.PlaceTopLeft((RectTransform)back.transform, 20f, 20f, 150f, 80f);
+        back.onClick.AddListener(() => { if (!busy) StartCoroutine(Close(null)); });
+
+        // 下：大陸名・状態・左右・決定
+        Image bottom = Plain(UITheme.NewPanel(root, new Color(0.07f, 0.06f, 0.10f, 0.88f), "BottomBar", raycast: true));
+        UITheme.PlaceBottomStretch(bottom.rectTransform, 0f, 0f, 330f);
+        RectTransform b = bottom.rectTransform;
+
+        nameText = UITheme.NewText(b, "", 52f, UITheme.Text, TextAlignmentOptions.Center, "ContinentName");
+        UITheme.PlaceTopStretch(nameText.rectTransform, 140f, 28f, 70f);
+
+        statusText = UITheme.NewText(b, "", 30f, UITheme.SubText, TextAlignmentOptions.Center, "Status");
+        UITheme.PlaceTopStretch(statusText.rectTransform, 140f, 100f, 44f);
+
+        // ◀▶はフォントに無い記号なので、全角の＜＞を使う
+        Button left = NewButton(b, "＜", UITheme.PanelRaised, UITheme.Text, 48f);
+        RectTransform lr = (RectTransform)left.transform;
+        lr.anchorMin = lr.anchorMax = new Vector2(0f, 1f);
+        lr.pivot = new Vector2(0f, 1f);
+        lr.anchoredPosition = new Vector2(24f, -30f);
+        lr.sizeDelta = new Vector2(110f, 110f);
+        left.onClick.AddListener(() => Step(-1));
+
+        Button right = NewButton(b, "＞", UITheme.PanelRaised, UITheme.Text, 48f);
+        RectTransform rr = (RectTransform)right.transform;
+        rr.anchorMin = rr.anchorMax = new Vector2(1f, 1f);
+        rr.pivot = new Vector2(1f, 1f);
+        rr.anchoredPosition = new Vector2(-24f, -30f);
+        rr.sizeDelta = new Vector2(110f, 110f);
+        right.onClick.AddListener(() => Step(1));
+
+        decideButton = NewButton(b, "この大陸へ", UITheme.Accent, UITheme.Text, 40f);
+        RectTransform dr = (RectTransform)decideButton.transform;
+        dr.anchorMin = dr.anchorMax = new Vector2(0.5f, 0f);
+        dr.pivot = new Vector2(0.5f, 0f);
+        dr.anchoredPosition = new Vector2(0f, 40f);
+        dr.sizeDelta = new Vector2(460f, 110f);
+        decideButton.onClick.AddListener(() => { if (!busy) StartCoroutine(Decide()); });
+
+        // 画面全体を覆う暗転（開く・閉じる・決定の演出用）
+        fade = Plain(UITheme.NewPanel(root, Color.black, "Fade"));
+        UITheme.Stretch(fade.rectTransform);
+        fade.raycastTarget = false;
+    }
+
+    // 角丸ではなく、画面の端まで四角く塗る（四隅に丸い欠けが出ないように）
+    static Image Plain(Image img)
+    {
+        img.sprite = null;
+        img.type = Image.Type.Simple;
+        return img;
+    }
+
+    Button NewButton(Transform parent, string label, Color bg, Color fg, float size)
+    {
+        RectTransform rt = UITheme.NewRect("Button_" + label, parent);
+        rt.gameObject.AddComponent<Image>();
+        Button button = rt.gameObject.AddComponent<Button>();
+        TextMeshProUGUI text = UITheme.NewText(rt, label, size, fg, TextAlignmentOptions.Center);
+        UITheme.Stretch(text.rectTransform);
+        UITheme.StyleButton(button, bg, fg, size, label);
+        return button;
+    }
+
+    void Update()
+    {
+        if (cursor == null) return;
+
+        // カーソルの輪がゆっくり脈打ち、▼が上下に揺れる
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f);
+        Color c = UITheme.Gold;
+        c.a = Mathf.Lerp(0.55f, 1f, pulse);
+        cursorRing.color = c;
+        cursorArrow.anchoredPosition = new Vector2(0f, 40f + Mathf.Sin(Time.unscaledTime * 4f) * 10f);
+    }
+
+    // ━━━ 大陸の選択 ━━━
+    // 左右の矢印：その向きで一番近い「解放済み」の大陸へ。無ければ動かない
+    void Step(int direction)
+    {
+        if (busy) return;
+        for (int i = selected + direction; i >= 0 && i < continents.Count; i += direction)
+        {
+            if (ContinentData.IsUnlocked(continents, i))
+            {
+                Select(i, animate: true);
+                return;
+            }
+        }
+    }
+
+    // 地図のタップ：タップした場所を含む大陸（解放済みのみ）を選ぶ
+    void OnMapTapped(Vector2 localPoint)
+    {
+        if (busy) return;
+
+        int best = -1;
+        float bestDistance = float.MaxValue;
+        for (int i = 0; i < continents.Count; i++)
+        {
+            ContinentData c = continents[i];
+            if (c == null) continue;
+
+            float radius = c.worldMapRadius * content.rect.width * 1.2f;
+            float distance = Vector2.Distance(localPoint, MapToLocal(c.worldMapPosition));
+            if (distance <= radius && distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = i;
+            }
+        }
+
+        if (best < 0) return;
+        if (!ContinentData.IsUnlocked(continents, best))
+        {
+            // 未解放の大陸はカーソルが移動できない
+            StartCoroutine(FlashStatus($"「{continents[best].continentName}」はまだ解放されていません"));
+            return;
+        }
+        if (best == selected)
+        {
+            StartCoroutine(Decide());   // 選択中の大陸をもう一度タップしたら決定
+            return;
+        }
+        Select(best, animate: true);
+    }
+
+    void Select(int index, bool animate)
+    {
+        if (continents.Count == 0) return;
+        selected = index;
+        ContinentData c = continents[index];
+
+        nameText.text = $"第{c.continentNumber}大陸　{c.continentName}";
+        statusText.color = UITheme.SubText;
+        statusText.text = c.IsCleared ? "クリア済み"
+            : c.stages.Count == 0 ? "準備中（ステージがありません）"
+            : "挑戦中";
+        decideButton.interactable = c.stages.Count > 0;
+
+        Vector2 cursorTarget = MapToLocal(c.worldMapPosition);
+        float d = c.worldMapRadius * content.rect.width * 2f;
+        Vector2 contentTarget = ClampContent(-cursorTarget);
+
+        if (moveCoroutine != null) StopCoroutine(moveCoroutine);
+        if (animate)
+        {
+            moveCoroutine = StartCoroutine(MoveTo(contentTarget, cursorTarget, d));
+        }
+        else
+        {
+            content.anchoredPosition = contentTarget;
+            cursor.anchoredPosition = cursorTarget;
+            cursor.sizeDelta = new Vector2(d, d);
+        }
+    }
+
+    // 地図の外（端の背景）が見えないよう、動かせる範囲を制限する
+    Vector2 ClampContent(Vector2 position)
+    {
+        Vector2 max = Vector2.Max((content.rect.size - viewport.rect.size) * 0.5f, Vector2.zero);
+        // 下の操作パネルぶん、大陸を少し上に寄せる
+        position.y += 110f;
+        return new Vector2(Mathf.Clamp(position.x, -max.x, max.x), Mathf.Clamp(position.y, -max.y, max.y));
+    }
+
+    // 地図とカーソルを一緒に、なめらかに動かす
+    IEnumerator MoveTo(Vector2 contentTarget, Vector2 cursorTarget, float cursorSize)
+    {
+        Vector2 contentStart = content.anchoredPosition;
+        Vector2 cursorStart = cursor.anchoredPosition;
+        Vector2 sizeStart = cursor.sizeDelta;
+        float t = 0f;
+        while (t < MoveDuration)
+        {
+            t += Time.unscaledDeltaTime;
+            float e = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / MoveDuration), 3f);   // ease-out
+            content.anchoredPosition = Vector2.Lerp(contentStart, contentTarget, e);
+            cursor.anchoredPosition = Vector2.Lerp(cursorStart, cursorTarget, e);
+            cursor.sizeDelta = Vector2.Lerp(sizeStart, new Vector2(cursorSize, cursorSize), e);
+            yield return null;
+        }
+        content.anchoredPosition = contentTarget;
+        cursor.anchoredPosition = cursorTarget;
+        cursor.sizeDelta = new Vector2(cursorSize, cursorSize);
+    }
+
+    IEnumerator FlashStatus(string message)
+    {
+        string previous = statusText.text;
+        statusText.text = message;
+        statusText.color = UITheme.Danger;
+        yield return new WaitForSecondsRealtime(1.2f);
+        if (statusText != null)
+        {
+            statusText.text = previous;
+            statusText.color = UITheme.SubText;
+        }
+    }
+
+    // ━━━ 決定：その大陸へズームインしながら暗転し、ステージ選択へ戻る ━━━
+    IEnumerator Decide()
+    {
+        if (busy || continents[selected].stages.Count == 0) yield break;
+        busy = true;
+
+        Vector2 point = cursor.anchoredPosition;
+        Vector2 startPos = content.anchoredPosition;
+        float startScale = content.localScale.x;
+        float t = 0f;
+        while (t < ZoomInDuration)
+        {
+            t += Time.unscaledDeltaTime;
+            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / ZoomInDuration));
+            float scale = Mathf.Lerp(startScale, 2.6f, e);
+            content.localScale = new Vector3(scale, scale, 1f);
+            // 選んだ大陸が画面の中心に来るように寄りながら拡大する
+            content.anchoredPosition = Vector2.Lerp(startPos, -point * scale, e);
+            SetFade(e);
+            yield return null;
+        }
+
+        yield return Close(selected, alreadyFaded: true);
+    }
+
+    // 閉じる（decided が null なら決定せずに戻る）
+    IEnumerator Close(int? decided, bool alreadyFaded = false)
+    {
+        busy = true;
+        if (!alreadyFaded)
+        {
+            for (float t = 0f; t < 0.2f; t += Time.unscaledDeltaTime)
+            {
+                SetFade(t / 0.2f);
+                yield return null;
+            }
+        }
+        SetFade(1f);
+
+        // 地図を隠して、後ろのステージ選択を切り替えてから、暗転を明ける
+        viewport.gameObject.SetActive(false);
+        foreach (Transform child in root)
+            if (child != fade.transform) child.gameObject.SetActive(false);
+        Plain(UITheme.MakePanel(gameObject, new Color(0f, 0f, 0f, 0f)));
+
+        if (decided.HasValue) onDecide?.Invoke(decided.Value);
+
+        for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
+        {
+            SetFade(1f - t / 0.3f);
+            yield return null;
+        }
+        Destroy(gameObject);
+    }
+
+    IEnumerator FadeIn()
+    {
+        busy = true;
+        for (float t = 0f; t < 0.25f; t += Time.unscaledDeltaTime)
+        {
+            SetFade(1f - t / 0.25f);
+            yield return null;
+        }
+        SetFade(0f);
+        busy = false;
+    }
+
+    void SetFade(float alpha)
+    {
+        if (fade == null) return;
+        fade.color = new Color(0f, 0f, 0f, Mathf.Clamp01(alpha));
+        fade.raycastTarget = alpha > 0.01f;
+    }
+
+    // カーソルの輪（白。色は使う側で付ける）
+    static Sprite ringSprite;
+    static Sprite RingSprite()
+    {
+        if (ringSprite != null) return ringSprite;
+        const int size = 128;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            name = "WorldMapCursorRing"
+        };
+        Color[] pixels = new Color[size * size];
+        float center = (size - 1) * 0.5f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x, y), new Vector2(center, center)) / center;
+                // 太い輪＋外側へ柔らかくにじむ光
+                float ring = Mathf.Clamp01(1f - Mathf.Abs(d - 0.9f) / 0.05f);
+                float glow = Mathf.Clamp01(1f - Mathf.Abs(d - 0.9f) / 0.12f) * 0.35f;
+                pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Max(ring, glow));
+            }
+        }
+        tex.SetPixels(pixels);
+        tex.Apply();
+        ringSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        return ringSprite;
+    }
+
+    // カーソルの▼（下向きの三角形。白。色は使う側で付ける）
+    static Sprite triangleSprite;
+    static Sprite TriangleSprite()
+    {
+        if (triangleSprite != null) return triangleSprite;
+        const int w = 64, h = 52;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            name = "WorldMapCursorArrow"
+        };
+        Color[] pixels = new Color[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            // 上が広く、下（y=0）がとがる
+            float half = (w * 0.5f) * (y / (float)(h - 1));
+            for (int x = 0; x < w; x++)
+            {
+                float dx = Mathf.Abs(x + 0.5f - w * 0.5f);
+                float a = Mathf.Clamp01(half - dx + 0.5f);
+                pixels[y * w + x] = new Color(1f, 1f, 1f, a);
+            }
+        }
+        tex.SetPixels(pixels);
+        tex.Apply();
+        triangleSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        return triangleSprite;
+    }
+
+    // ─── 地図のタップを受け取る ───
+    class MapTapCatcher : MonoBehaviour, IPointerClickHandler
+    {
+        public System.Action<Vector2> onTap;
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            RectTransform rt = (RectTransform)transform;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    rt, eventData.position, eventData.pressEventCamera, out Vector2 local))
+                onTap?.Invoke(local);
+        }
+    }
+}

@@ -104,5 +104,16 @@ L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・�
 ### フェーズ3：拡張
 `ContinentData` にパレット・`GroundLayerSet`・出現確率を追加、色相シフト、背景の「色を戻す」演出
 
+### 世界地図と大陸選択（2026-10-14 決定・実装済み、エディタ確認待ち）
+- 画面の流れ：ホーム →（前回挑戦したステージを選んだ状態の）ステージ選択 →「世界地図」ボタン／大陸名タップ → 世界地図 → 大陸を決定 → その大陸のステージ選択
+- 世界地図（`WorldMapView`、コードで組み立て）：地図を引き気味に拡大（横幅の50%が映る。`WorldMapView.VisibleWidthFraction`）し、選んだ大陸が中央に来るよう地図ごと動く。
+  カーソル（金の輪＋▼）が大陸の上を移動。左右の矢印 or 地図タップで選択、選択中を再タップ or「この大陸へ」で決定（ズームインして暗転）
+- 大陸は①〜⑫の順に解放（1つ前の大陸の全ステージをクリアで解放）。**未解放の大陸にはカーソルも移動できない**（暗く覆って「未解放」表示）
+- 大陸データ：`ContinentData.continentNumber / worldMapPosition / worldMapRadius`。`Resources/StageData/Continent_01〜12_Data`。
+  `StageSelectManager.autoLoadContinents` で全大陸を番号順に自動読み込み。世界地図の画像は `Resources/Map/WorldMap.png`
+- 地図上の配置：①左下の村 ②左の巨木の森 ③中央左の鉱山 ④左上の雪国 ⑤中央の城の島 ⑥下中央の港町 ⑦右下の砂の島 ⑧右の赤い台地 ⑨右上の雪山と闘技場 ⑩中央上の小島 ⑪上の暗いクレーター ⑫最上部の浮遊島
+- 前回挑戦したステージは `SaveData.lastStageName` に保存（再起動後もそのステージから始まる）
+- 日本語フォント（DelaGothicOne）は固定の文字セットで、▼◀▶などの記号は入っていない。記号は画像で描くか、＜＞など入っている文字を使う
+
 ## 並行して行う整理
 `Debug.Log` と `FindObjectOfType` の削減、`AccessoryEffectManager..cs` などファイル名の修正、`SampleScene` の要否確認

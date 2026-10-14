@@ -18,6 +18,9 @@ public class SaveData
     public List<string> unlockedStageNames =
         new List<string>();
 
+    // ★ 前回挑戦したステージ名（ステージ選択を開いた時に、このステージを選んだ状態にする）
+    public string lastStageName = "";
+
     // インベントリ
     public List<WeaponSaveData> weapons =
         new List<WeaponSaveData>();
