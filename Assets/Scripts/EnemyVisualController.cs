@@ -156,7 +156,7 @@ public class EnemyVisualController : MonoBehaviour
     // ─── 装備している武器を体の横に浮かべる ───
     // 見た目は WeaponData.weaponSprite（プレイヤーが持つ時と同じ画像）。
     // 奪う対象がひと目でわかるよう、魔物化フィルターはかけない。
-    // 1本目は右、2本目は左…と交互に置く。
+    // 1本目は右、2本目は左…と交互に、胴体に重ねて持たせる。
     void CreateHeldWeapons()
     {
         if (!settings.showHeldWeapons || mainBody == null) return;
@@ -195,12 +195,12 @@ public class EnemyVisualController : MonoBehaviour
             float k = settings.heldWeaponScale;
             obj.transform.localScale = new Vector3(scale.x * k / sx, scale.y * k / sy, 1f);
 
-            // 体の横（右・左を交互に）、体の中心の高さ
+            // 胴体のあたり（右・左を交互に）。体の大きさに対する割合で決めるので、どの敵でも同じ持ち方になる
             float side = i % 2 == 0 ? 1f : -1f;
-            float halfWeapon = Mathf.Max(sr.bounds.size.x, sr.bounds.size.y) * 0.5f;
             Vector3 world = new Vector3(
-                body.center.x + side * (body.extents.x + settings.heldWeaponGap + halfWeapon * 0.6f),
-                body.center.y, transform.position.z);
+                body.center.x + side * body.extents.x * settings.heldWeaponSide,
+                body.center.y + body.extents.y * settings.heldWeaponHeight,
+                transform.position.z);
 
             heldWeapons.Add(new HeldWeapon
             {
@@ -259,9 +259,19 @@ public class EnemyVisualController : MonoBehaviour
     // ─── 撃破演出 ───
     // 体の絵・目・武器を、敵から切り離した「亡骸」へ移して演出を再生する。
     // 敵本体は直後に破棄されてよい。演出できない場合は false を返す（呼び出し側で従来の演出に切り替える）
-    public bool PlayDeathEffect()
+    // option：敵ごとの倒れ方（Default なら共通設定の deathStyle）
+    public bool PlayDeathEffect(EnemyDeathStyleOption option = EnemyDeathStyleOption.Default)
     {
         if (settings == null || mainBody == null) return false;
+
+        EnemyDeathStyle style;
+        switch (option)
+        {
+            case EnemyDeathStyleOption.Mist: style = EnemyDeathStyle.Mist; break;
+            case EnemyDeathStyleOption.Collapse: style = EnemyDeathStyle.Collapse; break;
+            case EnemyDeathStyleOption.Shatter: style = EnemyDeathStyle.Shatter; break;
+            default: style = settings.deathStyle; break;
+        }
 
         GameObject remains = new GameObject("EnemyRemains_" + gameObject.name);
         remains.transform.position = transform.position;
@@ -288,7 +298,7 @@ public class EnemyVisualController : MonoBehaviour
         }
 
         EnemyDeathEffect effect = remains.AddComponent<EnemyDeathEffect>();
-        effect.Init(settings, settings.deathStyle, mainBody, eyes, weaponRenderers);
+        effect.Init(settings, style, mainBody, eyes, weaponRenderers);
 
         bodies.Remove(mainBody);
         mainBody = null;

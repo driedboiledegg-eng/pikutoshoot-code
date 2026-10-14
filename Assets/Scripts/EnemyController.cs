@@ -61,6 +61,14 @@ public class EnemyController : MonoBehaviour
     [Header("=== ダメージエフェクト ===")]
     public GameObject damageTextPrefab;
 
+    [Header("=== 撃破演出 ===")]
+    [Tooltip("倒された時の見せ方（敵の重要度で選ぶ）\n" +
+             "Default：共通設定（EnemyVisualSettings）に従う\n" +
+             "Mist：黒い霧＋小さな破片（雑魚向け）\n" +
+             "Shatter：体全体がばらばらに割れる\n" +
+             "Collapse：膝をつくように倒れる（重要な敵・後半向け）")]
+    public EnemyDeathStyleOption deathStyle = EnemyDeathStyleOption.Default;
+
     [Header("=== HPバー ===")]
     public EnemyHPBar hpBar;
 
@@ -372,7 +380,7 @@ public class EnemyController : MonoBehaviour
         // ★ キルエフェクト：魔物化した敵は「黒い霧になって散る」演出（亡骸へ引き継ぐ）。
         //   見た目の制御が無い敵だけ、従来の閃光エフェクトにする
         EnemyVisualController visual = GetComponent<EnemyVisualController>();
-        if (visual == null || !visual.PlayDeathEffect())
+        if (visual == null || !visual.PlayDeathEffect(deathStyle))
             HitEffectManager.PlayKillEffect(transform.position);
 
         StageScrollManager manager =

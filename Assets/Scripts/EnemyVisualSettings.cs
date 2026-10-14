@@ -2,10 +2,21 @@ using UnityEngine;
 using System.Collections.Generic;
 
 // 敵を倒した時の見せ方（依頼書 3-2：序盤は霧散、後半は人が倒れる）
+// 敵の重要度に合わせて、EnemyController の deathStyle で敵ごとに選べる
 public enum EnemyDeathStyle
 {
-    Mist,     // 黒い霧になって散る
-    Collapse  // 膝をつき、武器を落として消える（血は出さない）
+    Mist,     // 黒い霧＋小さな破片がいくつか飛ぶ（雑魚向け）
+    Collapse, // 膝をつくように倒れ、武器を落として消える（血は出さない。重要な敵・後半向け）
+    Shatter   // 体全体が大きな塊に割れて飛び散る
+}
+
+// 敵ごとの指定（Default なら共通設定 EnemyVisualSettings.deathStyle を使う）
+public enum EnemyDeathStyleOption
+{
+    Default,
+    Mist,
+    Collapse,
+    Shatter
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -100,7 +111,10 @@ public class EnemyVisualSettings : ScriptableObject
     public List<Sprite> spritesWithDrawnEyes = new List<Sprite>();
 
     [Header("=== 撃破演出 ===")]
-    [Tooltip("Mist：黒い霧になって散る（序盤）／Collapse：膝をつき、武器を落として消える（後半用・簡易版）")]
+    [Tooltip("敵ごとに指定が無い時の倒れ方\n" +
+             "Mist：黒い霧＋小さな破片（雑魚向け）／Shatter：体全体がばらばらに割れる／" +
+             "Collapse：膝をつくように倒れる（重要な敵・後半向け）\n" +
+             "敵ごとの指定は、各PrefabのEnemyControllerの「撃破演出」で行う")]
     public EnemyDeathStyle deathStyle = EnemyDeathStyle.Mist;
 
     [Tooltip("体が崩れて消えるまでの時間（秒）")]
@@ -121,6 +135,22 @@ public class EnemyVisualSettings : ScriptableObject
     [Tooltip("Collapse：膝をついてから消え始めるまでの時間（秒）")]
     [Min(0f)] public float collapseHold = 0.8f;
 
+    [Header("=== 破片（Mistの小さな破片・Shatterの割れ方）===")]
+    [Tooltip("Mist：飛び散る小さな破片の数（0で破片なし＝霧だけ）")]
+    [Min(0)] public int mistDebrisCount = 4;
+
+    [Tooltip("Mist：破片を切り出す細かさ（横×縦の分割数。大きいほど破片が小さい）")]
+    public Vector2Int mistDebrisGrid = new Vector2Int(5, 6);
+
+    [Tooltip("Shatter：体を割る数（横×縦）。絵の大きさに関係なく、この数の塊に割れる")]
+    public Vector2Int shatterGrid = new Vector2Int(3, 4);
+
+    [Tooltip("破片が飛び散る勢い")]
+    public float debrisForce = 1.2f;
+
+    [Tooltip("破片が地面に残ってから崩れて消え始めるまでの時間（秒）")]
+    [Min(0f)] public float debrisLinger = 0.7f;
+
     [Header("=== 足元の黒い靄（生きている間）===")]
     public bool showFootMist = true;
 
@@ -140,8 +170,12 @@ public class EnemyVisualSettings : ScriptableObject
     [Tooltip("武器の画像の正面の向き補正（プレイヤーの武器Prefabと同じ180）")]
     public float heldWeaponAngleOffset = 180f;
 
-    [Tooltip("体の横から武器までの距離（ユニット）")]
-    public float heldWeaponGap = 0.1f;
+    [Tooltip("武器を持つ横位置（体の中心から、体の幅の半分に対する割合）\n" +
+             "0で体の真ん中、1で体の端。胴体に重ねて持たせるなら0.4〜0.6")]
+    [Range(0f, 1.5f)] public float heldWeaponSide = 0.5f;
+
+    [Tooltip("武器を持つ高さ（体の中心から、体の高さの半分に対する割合。マイナスで下）")]
+    [Range(-1f, 1f)] public float heldWeaponHeight = -0.15f;
 
     [Tooltip("武器がゆらゆら上下する幅（ユニット）")]
     public float heldWeaponHover = 0.05f;
