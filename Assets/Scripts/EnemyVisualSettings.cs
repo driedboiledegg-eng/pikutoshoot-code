@@ -1,6 +1,13 @@
 using UnityEngine;
 using System.Collections.Generic;
 
+// 敵を倒した時の見せ方（依頼書 3-2：序盤は霧散、後半は人が倒れる）
+public enum EnemyDeathStyle
+{
+    Mist,     // 黒い霧になって散る
+    Collapse  // 膝をつき、武器を落として消える（血は出さない）
+}
+
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 敵の「魔物化フィルター」の共通設定
 //
@@ -91,6 +98,56 @@ public class EnemyVisualSettings : ScriptableObject
 
     [Tooltip("絵に目が描かれている素材。この素材を使う敵には、自動の目を付けない")]
     public List<Sprite> spritesWithDrawnEyes = new List<Sprite>();
+
+    [Header("=== 撃破演出 ===")]
+    [Tooltip("Mist：黒い霧になって散る（序盤）／Collapse：膝をつき、武器を落として消える（後半用・簡易版）")]
+    public EnemyDeathStyle deathStyle = EnemyDeathStyle.Mist;
+
+    [Tooltip("体が崩れて消えるまでの時間（秒）")]
+    [Min(0.05f)] public float dissolveDuration = 0.55f;
+
+    [Tooltip("崩れる縁の色")]
+    public Color dissolveEdgeColor = new Color(0.25f, 0.08f, 0.3f, 1f);
+
+    [Tooltip("霧の色（αで濃さ）")]
+    public Color mistColor = new Color(0.06f, 0.04f, 0.09f, 0.85f);
+
+    [Tooltip("霧の粒の数（体の大きさ1ユニットあたり）")]
+    [Min(0)] public int mistParticlesPerUnit = 28;
+
+    [Tooltip("目の光が最後に残る時間（秒）")]
+    [Min(0f)] public float eyeLinger = 0.3f;
+
+    [Tooltip("Collapse：膝をついてから消え始めるまでの時間（秒）")]
+    [Min(0f)] public float collapseHold = 0.8f;
+
+    [Header("=== 足元の黒い靄（生きている間）===")]
+    public bool showFootMist = true;
+
+    [Tooltip("1秒あたりに湧く靄の粒の数")]
+    [Min(0f)] public float footMistRate = 5f;
+
+    [Tooltip("靄の色（αで濃さ）")]
+    public Color footMistColor = new Color(0.05f, 0.03f, 0.08f, 0.45f);
+
+    [Header("=== 装備している武器の表示 ===")]
+    [Tooltip("敵の横に、装備している武器（プレイヤーと同じ見た目）を浮かべて表示する")]
+    public bool showHeldWeapons = true;
+
+    [Tooltip("武器の大きさ（プレイヤーが持った時の大きさに対する倍率）")]
+    [Range(0.2f, 1.5f)] public float heldWeaponScale = 0.7f;
+
+    [Tooltip("武器の画像の正面の向き補正（プレイヤーの武器Prefabと同じ180）")]
+    public float heldWeaponAngleOffset = 180f;
+
+    [Tooltip("体の横から武器までの距離（ユニット）")]
+    public float heldWeaponGap = 0.1f;
+
+    [Tooltip("武器がゆらゆら上下する幅（ユニット）")]
+    public float heldWeaponHover = 0.05f;
+
+    [Tooltip("倒された時、落ちた武器が消えるまでの時間（秒）")]
+    [Min(0f)] public float droppedWeaponLifetime = 1.2f;
 
     [Header("=== 確認用 ===")]
     [Tooltip("ONにすると、全部の敵が下の値のシルエットになる（再生中に動かして確認する）")]

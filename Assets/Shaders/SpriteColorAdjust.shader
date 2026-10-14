@@ -9,6 +9,7 @@
 //   _OutlineColor：絵の外側1ドットに輪郭を描き、暗い地面の上でも形を浮かせる
 //     （外側に描くため、スプライトは周りに透明な余白があり、メッシュがFull Rectであること）
 //   _GlowKeep：絵に描かれた赤い目は、魔物化しても光ったまま残す
+// ・崩れて消える（_Dissolve 0〜1）：撃破時に、下からドット単位でばらばらに消える
 // 強さ・輪郭の明滅は敵ごとに MaterialPropertyBlock で変える（EnemyVisualController）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Shader "Custom/SpriteColorAdjust"
@@ -30,6 +31,11 @@ Shader "Custom/SpriteColorAdjust"
         _OutlineGlow ("輪郭の明滅（敵ごとに変える）", Range(0, 2)) = 1
         _GlowKeep ("絵に描かれた赤い目を光らせたまま残す", Range(0, 1)) = 1
         _GlowBoost ("残した目の明るさ", Range(1, 3)) = 1.6
+
+        [Header(Dissolve)]
+        _Dissolve ("崩れて消える進み具合（0=そのまま, 1=消えた）", Range(0, 1)) = 0
+        _DissolveEdgeColor ("崩れる縁の色", Color) = (0.25, 0.08, 0.3, 1)
+        _DissolveEdgeWidth ("崩れる縁の幅", Range(0, 0.3)) = 0.08
     }
 
     SubShader
@@ -84,6 +90,16 @@ Shader "Custom/SpriteColorAdjust"
             half _OutlineGlow;
             half _GlowKeep;
             half _GlowBoost;
+
+            half _Dissolve;
+            fixed4 _DissolveEdgeColor;
+            half _DissolveEdgeWidth;
+
+            // ドット1つごとに決まる乱数（崩れ方をドット単位にする）
+            float PixelHash (float2 p)
+            {
+                return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
+            }
 
             v2f vert (appdata v)
             {
@@ -140,6 +156,18 @@ Shader "Custom/SpriteColorAdjust"
                         c.rgb = lerp(c.rgb, col, a);
                         c.a = max(c.a, a);
                     }
+                }
+
+                // ④ 崩れて消える（撃破時）：下から順に、ドット単位でばらばらに消えていく
+                if (_Dissolve > 0.001)
+                {
+                    float2 texel = floor(i.texcoord * _MainTex_TexelSize.zw);
+                    half value = lerp(PixelHash(texel), i.texcoord.y, 0.55);
+                    half cut = _Dissolve * (1 + _DissolveEdgeWidth);
+                    if (value < cut - _DissolveEdgeWidth)
+                        c.a = 0;
+                    else if (value < cut)
+                        c.rgb = _DissolveEdgeColor.rgb;
                 }
 
                 c.rgb *= c.a;

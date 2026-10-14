@@ -369,8 +369,11 @@ public class EnemyController : MonoBehaviour
         EncyclopediaProgress.MarkEncountered(enemyId);
         EncyclopediaProgress.AddKill(enemyId);
 
-        // ★ キルエフェクト
-        HitEffectManager.PlayKillEffect(transform.position);
+        // ★ キルエフェクト：魔物化した敵は「黒い霧になって散る」演出（亡骸へ引き継ぐ）。
+        //   見た目の制御が無い敵だけ、従来の閃光エフェクトにする
+        EnemyVisualController visual = GetComponent<EnemyVisualController>();
+        if (visual == null || !visual.PlayDeathEffect())
+            HitEffectManager.PlayKillEffect(transform.position);
 
         StageScrollManager manager =
             FindObjectOfType<StageScrollManager>();

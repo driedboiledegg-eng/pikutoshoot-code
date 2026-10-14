@@ -8,6 +8,9 @@ using System.Collections.Generic;
 //   明暗を紫の濃淡に置き換え（単色化）、外側に赤紫の輪郭を付ける
 // ・頭のあたりに赤く光る目を付ける。シルエットが薄れると目も消える
 // ・SetSilhouette で、図鑑の解放などに合わせて色をじわっと戻せる
+// ・装備している武器を、プレイヤーと同じ見た目で体の横に浮かべる（魔物化はしない）
+// ・足元から黒い靄を立ちのぼらせる
+// ・PlayDeathEffect で、撃破演出（霧散／倒れる）を亡骸に引き継ぐ
 //
 // EnemyController が自動で付けるので、Prefabに手で付ける必要はない。
 // 目の位置が合わない敵だけ、Prefabに付けて overrideEyeAnchor で調整する。
@@ -58,6 +61,17 @@ public class EnemyVisualController : MonoBehaviour
     readonly List<WeaponElement> weaponElements = new List<WeaponElement>();
     public IReadOnlyList<WeaponElement> WeaponElements => weaponElements;
 
+    // ★ 体の横に浮かべている武器
+    class HeldWeapon
+    {
+        public SpriteRenderer renderer;
+        public Vector3 baseLocalPosition;
+        public float phase;
+    }
+    readonly List<HeldWeapon> heldWeapons = new List<HeldWeapon>();
+    ParticleSystem footMist;
+    static Transform playerTransform;
+
     void Start()
     {
         settings = EnemyVisualSettings.Instance;
@@ -75,6 +89,8 @@ public class EnemyVisualController : MonoBehaviour
                 sr.sharedMaterial = material;
 
         CreateEyes();
+        CreateHeldWeapons();
+        CreateFootMist();
         Apply();
     }
 
@@ -101,6 +117,7 @@ public class EnemyVisualController : MonoBehaviour
         if (mainBody != null && (mainBody.sprite != lastSprite || mainBody.flipX != lastFlip))
             PlaceEyes();
 
+        UpdateHeldWeapons();
         Apply();
     }
 
@@ -134,6 +151,149 @@ public class EnemyVisualController : MonoBehaviour
             eye.enabled = settings.showEyes && !hideEyes && !drawnEyes && c.a > 0.01f;
             eye.color = c;
         }
+    }
+
+    // ─── 装備している武器を体の横に浮かべる ───
+    // 見た目は WeaponData.weaponSprite（プレイヤーが持つ時と同じ画像）。
+    // 奪う対象がひと目でわかるよう、魔物化フィルターはかけない。
+    // 1本目は右、2本目は左…と交互に置く。
+    void CreateHeldWeapons()
+    {
+        if (!settings.showHeldWeapons || mainBody == null) return;
+
+        List<WeaponData> datas = new List<WeaponData>();
+        foreach (EnemyWeapon w in GetComponentsInChildren<EnemyWeapon>(true))
+            if (w.weaponData != null) datas.Add(w.weaponData);
+        foreach (EnemyMeleeWeapon w in GetComponentsInChildren<EnemyMeleeWeapon>(true))
+            if (w.weaponData != null) datas.Add(w.weaponData);
+
+        Bounds body = mainBody.bounds;
+        Vector3 rootScale = transform.lossyScale;
+        float sx = Mathf.Max(Mathf.Abs(rootScale.x), 0.0001f);
+        float sy = Mathf.Max(Mathf.Abs(rootScale.y), 0.0001f);
+
+        for (int i = 0; i < datas.Count; i++)
+        {
+            WeaponData data = datas[i];
+            Sprite sprite = data.weaponSprite != null ? data.weaponSprite : data.iconSprite;
+            if (sprite == null)
+            {
+                Debug.LogWarning($"{gameObject.name}：武器「{data.weaponName}」に weaponSprite が無いため表示できません");
+                continue;
+            }
+
+            GameObject obj = new GameObject("HeldWeapon_" + i);
+            obj.transform.SetParent(transform, false);
+
+            SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingLayerID = mainBody.sortingLayerID;
+            sr.sortingOrder = mainBody.sortingOrder + 2;
+
+            // プレイヤーが持った時の大きさ（weaponScale）× 敵用の倍率。敵の拡大率は打ち消す
+            Vector2 scale = data.weaponScale == Vector2.zero ? Vector2.one : data.weaponScale;
+            float k = settings.heldWeaponScale;
+            obj.transform.localScale = new Vector3(scale.x * k / sx, scale.y * k / sy, 1f);
+
+            // 体の横（右・左を交互に）、体の中心の高さ
+            float side = i % 2 == 0 ? 1f : -1f;
+            float halfWeapon = Mathf.Max(sr.bounds.size.x, sr.bounds.size.y) * 0.5f;
+            Vector3 world = new Vector3(
+                body.center.x + side * (body.extents.x + settings.heldWeaponGap + halfWeapon * 0.6f),
+                body.center.y, transform.position.z);
+
+            heldWeapons.Add(new HeldWeapon
+            {
+                renderer = sr,
+                baseLocalPosition = transform.InverseTransformPoint(world),
+                phase = Random.value * Mathf.PI * 2f
+            });
+        }
+        UpdateHeldWeapons();
+    }
+
+    // ゆらゆら浮かびながら、プレイヤーの方を向く
+    void UpdateHeldWeapons()
+    {
+        if (heldWeapons.Count == 0) return;
+
+        if (playerTransform == null)
+        {
+            GameObject p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null) playerTransform = p.transform;
+        }
+
+        foreach (HeldWeapon w in heldWeapons)
+        {
+            if (w.renderer == null) continue;
+            Transform t = w.renderer.transform;
+
+            float hover = Mathf.Sin(Time.time * 2.2f + w.phase) * settings.heldWeaponHover;
+            t.localPosition = w.baseLocalPosition + transform.InverseTransformVector(new Vector3(0f, hover, 0f));
+
+            if (playerTransform != null)
+            {
+                Vector2 dir = playerTransform.position - t.position;
+                if (dir.sqrMagnitude > 0.0001f)
+                {
+                    float target = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + settings.heldWeaponAngleOffset;
+                    float angle = Mathf.MoveTowardsAngle(t.eulerAngles.z, target, 360f * Time.deltaTime);
+                    t.rotation = Quaternion.Euler(0f, 0f, angle);
+                }
+            }
+        }
+    }
+
+    // ─── 足元の黒い靄 ───
+    void CreateFootMist()
+    {
+        if (!settings.showFootMist || mainBody == null) return;
+
+        // 足元＝体のピボット（足元ピボットの素材）。そうでなければ見た目の下端
+        Bounds b = mainBody.bounds;
+        Vector3 feet = new Vector3(b.center.x, b.min.y + 0.05f, transform.position.z);
+        footMist = MistParticles.CreateFootMist(transform, transform.InverseTransformPoint(feet),
+                                                b.size.x * 0.7f, settings.footMistColor, settings.footMistRate);
+    }
+
+    // ─── 撃破演出 ───
+    // 体の絵・目・武器を、敵から切り離した「亡骸」へ移して演出を再生する。
+    // 敵本体は直後に破棄されてよい。演出できない場合は false を返す（呼び出し側で従来の演出に切り替える）
+    public bool PlayDeathEffect()
+    {
+        if (settings == null || mainBody == null) return false;
+
+        GameObject remains = new GameObject("EnemyRemains_" + gameObject.name);
+        remains.transform.position = transform.position;
+
+        // 体（目は体の子なので一緒に移る）
+        mainBody.transform.SetParent(remains.transform, true);
+
+        List<SpriteRenderer> weaponRenderers = new List<SpriteRenderer>();
+        foreach (HeldWeapon w in heldWeapons)
+        {
+            if (w.renderer == null) continue;
+            w.renderer.transform.SetParent(remains.transform, true);
+            weaponRenderers.Add(w.renderer);
+        }
+        heldWeapons.Clear();
+
+        // 足元の靄は湧くのを止め、今ある粒が消えるのを待ってから片付ける
+        if (footMist != null)
+        {
+            footMist.transform.SetParent(null, true);
+            footMist.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            Destroy(footMist.gameObject, 1.6f);
+            footMist = null;
+        }
+
+        EnemyDeathEffect effect = remains.AddComponent<EnemyDeathEffect>();
+        effect.Init(settings, settings.deathStyle, mainBody, eyes, weaponRenderers);
+
+        bodies.Remove(mainBody);
+        mainBody = null;
+        enabled = false;
+        return true;
     }
 
     // ─── 輪郭の色：装備している武器の属性 ───
@@ -189,6 +349,7 @@ public class EnemyVisualController : MonoBehaviour
         {
             if (sr.sortingLayerName != "Enemy") continue;
             if (sr.gameObject.name.StartsWith("EnemyEye")) continue;
+            if (sr.gameObject.name.StartsWith("HeldWeapon")) continue;
             bodies.Add(sr);
 
             if (sr.sprite == null) continue;
