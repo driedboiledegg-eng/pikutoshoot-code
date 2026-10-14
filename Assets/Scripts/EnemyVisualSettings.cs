@@ -22,8 +22,7 @@ public class EnemyVisualSettings : ScriptableObject
     public Shader shader;
 
     [Header("=== 魔物化フィルター（単色化＋外側の輪郭）===")]
-    [Tooltip("敵が出てきた時の魔物化の強さ（1=完全に魔物化、0=元の色）
-" +
+    [Tooltip("敵が出てきた時の魔物化の強さ（1=完全に魔物化、0=元の色）\n" +
              "図鑑の解放状況による切り替えはフェーズ2で追加する")]
     [Range(0f, 1f)] public float defaultSilhouette = 1f;
 
