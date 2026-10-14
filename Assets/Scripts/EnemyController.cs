@@ -65,8 +65,8 @@ public class EnemyController : MonoBehaviour
     [Tooltip("倒された時の見せ方（敵の重要度で選ぶ）\n" +
              "Default：共通設定（EnemyVisualSettings）に従う\n" +
              "Mist：黒い霧＋小さな破片（雑魚向け）\n" +
-             "Shatter：体全体がばらばらに割れる\n" +
-             "Collapse：膝をつくように倒れる（重要な敵・後半向け）")]
+             "Shatter：体全体がばらばらに割れて飛び散る\n" +
+             "Collapse：大きな塊に割れて下へなだれ落ちる（重要な敵向け）")]
     public EnemyDeathStyleOption deathStyle = EnemyDeathStyleOption.Default;
 
     [Header("=== HPバー ===")]

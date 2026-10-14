@@ -6,8 +6,8 @@ using System.Collections.Generic;
 public enum EnemyDeathStyle
 {
     Mist,     // 黒い霧＋小さな破片がいくつか飛ぶ（雑魚向け）
-    Collapse, // 膝をつくように倒れ、武器を落として消える（血は出さない。重要な敵・後半向け）
-    Shatter   // 体全体が大きな塊に割れて飛び散る
+    Collapse, // 大きな塊に割れ、下の段から順に崩れ落ちて積み重なる（重要な敵向け）
+    Shatter   // 体全体が塊に割れて外へ飛び散る
 }
 
 // 敵ごとの指定（Default なら共通設定 EnemyVisualSettings.deathStyle を使う）
@@ -112,8 +112,8 @@ public class EnemyVisualSettings : ScriptableObject
 
     [Header("=== 撃破演出 ===")]
     [Tooltip("敵ごとに指定が無い時の倒れ方\n" +
-             "Mist：黒い霧＋小さな破片（雑魚向け）／Shatter：体全体がばらばらに割れる／" +
-             "Collapse：膝をつくように倒れる（重要な敵・後半向け）\n" +
+             "Mist：黒い霧＋小さな破片（雑魚向け）／Shatter：体全体がばらばらに割れて飛び散る／" +
+             "Collapse：大きな塊に割れて下へなだれ落ちる（重要な敵向け）\n" +
              "敵ごとの指定は、各PrefabのEnemyControllerの「撃破演出」で行う")]
     public EnemyDeathStyle deathStyle = EnemyDeathStyle.Mist;
 
@@ -132,8 +132,14 @@ public class EnemyVisualSettings : ScriptableObject
     [Tooltip("目の光が最後に残る時間（秒）")]
     [Min(0f)] public float eyeLinger = 0.3f;
 
-    [Tooltip("Collapse：膝をついてから消え始めるまでの時間（秒）")]
-    [Min(0f)] public float collapseHold = 0.8f;
+    [Tooltip("Collapse：体を割る数（横×縦）。大きな塊にして、下へなだれ落ちる")]
+    public Vector2Int collapseGrid = new Vector2Int(2, 3);
+
+    [Tooltip("Collapse：段ごとに崩れ落ちる時間差（秒）。下の段から順に落ちる")]
+    [Min(0f)] public float collapseStagger = 0.12f;
+
+    [Tooltip("Collapse：崩れ落ちる前に塊が震える幅（ユニット）")]
+    [Min(0f)] public float collapseShake = 0.03f;
 
     [Header("=== 破片（Mistの小さな破片・Shatterの割れ方）===")]
     [Tooltip("Mist：飛び散る小さな破片の数（0で破片なし＝霧だけ）")]

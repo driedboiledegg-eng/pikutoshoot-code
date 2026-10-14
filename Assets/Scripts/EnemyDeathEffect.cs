@@ -9,8 +9,9 @@ using System.Collections.Generic;
 //
 // ・Mist（雑魚向け）：体が下からドット単位で崩れ、黒い霧が立ちのぼって散る。
 //                    小さな破片がいくつか飛び、赤い目は最後に一瞬残ってから消える
-// ・Shatter：体全体が大きな塊に割れて飛び散り、地面で跳ねてから崩れて消える
-// ・Collapse（重要な敵・後半向け）：膝をつくように沈み、少し待ってから崩れて消える
+// ・Shatter：体全体が塊に割れて外へ飛び散り、地面で跳ねてから崩れて消える
+// ・Collapse（重要な敵向け）：大きな塊に割れ、一瞬震えてから、下の段から順に
+//                            真下へなだれ落ちて積み重なり、崩れて消える
 // どれも、持っていた武器はその場に落ち、少しして消える。
 //
 // 破片は、敵の絵を横×縦のマス目で切り分けて作るので、どんな見た目・大きさの敵にも使える。
@@ -33,6 +34,16 @@ public class EnemyDeathEffect : MonoBehaviour
         public float landedTime;
         public float targetAngle;   // 武器：着地後に横たわる向き（破片は使わない）
         public bool isWeapon;
+        public float delay;         // Collapse：この時間まではその場で震えて待つ
+        public Vector3 restPosition;
+        public float gravity = 7f;
+    }
+
+    // 破片の飛ばし方
+    enum DebrisMode
+    {
+        Burst,    // 体の中心から外へ飛び散る（Mist・Shatter）
+        Avalanche // その場から下の段の順に、真下へなだれ落ちる（Collapse）
     }
 
     EnemyVisualSettings settings;
@@ -43,8 +54,6 @@ public class EnemyDeathEffect : MonoBehaviour
     readonly List<Sprite> createdSprites = new List<Sprite>();
     MaterialPropertyBlock block;
 
-    Vector3 bodyBaseScale;
-    Quaternion bodyBaseRotation;
     Color[] eyeBaseColors;
     float groundY;
     float time;
@@ -57,12 +66,6 @@ public class EnemyDeathEffect : MonoBehaviour
         style = deathStyle;
         body = bodyRenderer;
         block = new MaterialPropertyBlock();
-
-        if (body != null)
-        {
-            bodyBaseScale = body.transform.localScale;
-            bodyBaseRotation = body.transform.localRotation;
-        }
 
         foreach (SpriteRenderer eye in eyeRenderers)
             if (eye != null) eyes.Add(eye);
@@ -81,7 +84,7 @@ public class EnemyDeathEffect : MonoBehaviour
             case EnemyDeathStyle.Mist:
                 PlayMistBurst(1f);
                 if (settings.mistDebrisCount > 0)
-                    CreateDebris(settings.mistDebrisGrid, settings.mistDebrisCount);
+                    CreateDebris(settings.mistDebrisGrid, settings.mistDebrisCount, DebrisMode.Burst);
                 endTime = Mathf.Max(settings.dissolveDuration + settings.eyeLinger + 0.2f,
                                     settings.mistDebrisCount > 0 ? debrisEnd : 0f);
                 break;
@@ -89,13 +92,16 @@ public class EnemyDeathEffect : MonoBehaviour
             case EnemyDeathStyle.Shatter:
                 // 体は消して、全体を塊に割る。霧は控えめに
                 PlayMistBurst(0.4f);
-                CreateDebris(settings.shatterGrid, int.MaxValue);
+                CreateDebris(settings.shatterGrid, int.MaxValue, DebrisMode.Burst);
                 if (body != null) body.enabled = false;
                 endTime = debrisEnd;
                 break;
 
-            default: // Collapse
-                endTime = settings.collapseHold + settings.dissolveDuration + 0.2f;
+            default: // Collapse：大きな塊に割って、下の段から順に崩れ落ちる。霧は足元に少しだけ
+                PlayMistBurst(0.3f);
+                CreateDebris(settings.collapseGrid, int.MaxValue, DebrisMode.Avalanche);
+                if (body != null) body.enabled = false;
+                endTime = Mathf.Max(1, settings.collapseGrid.y) * settings.collapseStagger + 0.25f + debrisEnd;
                 break;
         }
         endTime = Mathf.Max(endTime, settings.droppedWeaponLifetime);
@@ -114,8 +120,7 @@ public class EnemyDeathEffect : MonoBehaviour
         switch (style)
         {
             case EnemyDeathStyle.Mist: UpdateMist(); break;
-            case EnemyDeathStyle.Shatter: SetEyeAlpha(0f); break;   // 体ごと割れるので、自動の目はすぐ消す
-            default: UpdateCollapse(); break;
+            default: SetEyeAlpha(0f); break;   // 体ごと割れるので、自動の目はすぐ消す
         }
 
         UpdateFalling();
@@ -141,24 +146,6 @@ public class EnemyDeathEffect : MonoBehaviour
         SetEyeAlpha(1f - Mathf.Clamp01((time - eyeFadeStart) / 0.15f));
     }
 
-    // ─── 倒れる：膝をつくように沈んで傾き、少し待ってから崩れて消える ───
-    void UpdateCollapse()
-    {
-        if (body != null)
-        {
-            float kneel = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / 0.25f));
-            body.transform.localScale = new Vector3(
-                bodyBaseScale.x * Mathf.Lerp(1f, 1.06f, kneel),
-                bodyBaseScale.y * Mathf.Lerp(1f, 0.72f, kneel),
-                bodyBaseScale.z);
-            body.transform.localRotation = bodyBaseRotation * Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, -8f, kneel));
-        }
-
-        float progress = Mathf.Clamp01((time - settings.collapseHold) / settings.dissolveDuration);
-        SetDissolve(body, progress);
-        SetEyeAlpha(1f - Mathf.Clamp01(time / 0.4f));   // 倒れたら目の光はすぐ消える
-    }
-
     void SetDissolve(SpriteRenderer sr, float value)
     {
         if (sr == null) return;
@@ -181,7 +168,8 @@ public class EnemyDeathEffect : MonoBehaviour
 
     // ─── 破片：体の絵を横×縦のマス目で切り分け、maxCount 個まで飛ばす ───
     //   （透明なマスも数に入るので、Mistでは多めに切って何個かを選ぶ）
-    void CreateDebris(Vector2Int grid, int maxCount)
+    //   Burst：体の中心から外へ飛び散る／Avalanche：下の段から順に、真下へなだれ落ちる
+    void CreateDebris(Vector2Int grid, int maxCount, DebrisMode mode)
     {
         if (body == null || body.sprite == null) return;
 
@@ -243,6 +231,25 @@ public class EnemyDeathEffect : MonoBehaviour
             sr.sortingOrder = body.sortingOrder + 1;
             sr.SetPropertyBlock(bodyBlock);
 
+            if (mode == DebrisMode.Avalanche)
+            {
+                // ★ 下の段から順に、ほぼ真下へ重く落ちる。上の段は下の塊の上に積み重なるよう、
+                //   着地する高さを段ごとに少しずつ上げる
+                float rowHeight = (y1 - y0) / source.pixelsPerUnit * Mathf.Abs(scale.y);
+                falling.Add(new Falling
+                {
+                    renderer = sr,
+                    delay = cell.y * settings.collapseStagger + Random.Range(0f, settings.collapseStagger * 0.5f),
+                    restPosition = world,
+                    velocity = new Vector3(Random.Range(-0.15f, 0.15f), Random.Range(-0.2f, 0f), 0f),
+                    gravity = 5f,
+                    // 一番下の段はわずかに沈むだけ、上の段ほど高い位置に積み重なる
+                    groundY = groundY + rowHeight * (0.4f + 0.35f * cell.y) + Random.Range(-0.04f, 0.04f),
+                    spin = Random.Range(-70f, 70f),
+                });
+                continue;
+            }
+
             // 体の中心から外へ、少し上向きに飛ばす
             Vector2 dir = (Vector2)(world - bodyCenter);
             dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Random.insideUnitCircle.normalized;
@@ -251,6 +258,7 @@ public class EnemyDeathEffect : MonoBehaviour
             falling.Add(new Falling
             {
                 renderer = sr,
+                restPosition = world,
                 velocity = new Vector3(dir.x * force, Mathf.Abs(dir.y) * force * 0.5f + Random.Range(0.6f, 1.3f), 0f),
                 groundY = groundY + Random.Range(-0.2f, 0.08f),
                 spin = Random.Range(-420f, 420f),
@@ -286,9 +294,16 @@ public class EnemyDeathEffect : MonoBehaviour
             if (f.renderer == null) continue;
             Transform t = f.renderer.transform;
 
+            // ★ Collapse：落ちる順番が来るまで、その場で小刻みに震えて待つ
+            if (time < f.delay)
+            {
+                t.position = f.restPosition + (Vector3)(Random.insideUnitCircle * settings.collapseShake);
+                continue;
+            }
+
             if (!f.landed)
             {
-                f.velocity.y -= 7f * dt;
+                f.velocity.y -= f.gravity * dt;
                 t.position += f.velocity * dt;
                 t.Rotate(0f, 0f, f.spin * dt);
 

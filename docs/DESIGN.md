@@ -92,7 +92,7 @@
    - 輪郭の色は装備している武器の属性で変える（2026-10-14）：魔法＝蒼、物理＝緑、血＝赤、武器なし＝赤紫。属性の違う武器が複数あれば交互に光る（`EnemyVisualSettings.elementCycleSeconds`）。属性は EnemyWeapon / EnemyMeleeWeapon の `weaponData.element` から出現時に集める
 6. [ ] 霧散演出 → 確認：撃破時に黒い霧が散る
    - 実装済み・エディタ確認待ち：`EnemyDeathEffect`（体・目・武器を「亡骸」へ移して再生）、`MistParticles`（霧の粒・足元の靄）、シェーダーの `_Dissolve`（下からドット単位で崩れる）。
-     倒れ方は3種：Mist（霧散＋小さな破片）／Shatter（体全体が塊に割れて飛び散る）／Collapse（膝をつく、重要な敵・後半向け）。
+     倒れ方は3種：Mist（霧散＋小さな破片）／Shatter（体全体が塊に割れて飛び散る）／Collapse（大きな塊〔2×3〕に割れ、一瞬震えてから下の段から順に真下へなだれ落ちて積み重なる。重要な敵向け。2026-10-14 に「膝をつく」から変更：他の演出と見た目が揃わず浮いていたため）。
      敵ごとに `EnemyController.deathStyle` で指定（Default なら `EnemyVisualSettings.deathStyle`）。初期値：突撃兵・盾兵＝Shatter、門番＝Collapse、他＝Default。
      破片は敵の絵を横×縦のマス目で切り分けて作るので、どの見た目の敵にも使える
    - 敵の武器の表示（2026-10-14 追加）：敵が装備している武器を、プレイヤーと同じ `WeaponData.weaponSprite` で体の横に浮かべる（魔物化しない、プレイヤーの方を向く）。
