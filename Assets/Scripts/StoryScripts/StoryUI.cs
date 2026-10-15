@@ -1,0 +1,304 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System.Collections.Generic;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 戦闘中の物語の文言（docs/STORY_IMPL.md §5-1）
+//
+//   魔王の知覚：画面上部に小さく流れる無機質なログ（「脅威B 魔術師 接近」「脅威を排除」「武器を奪取」）
+//   本能の囁き：画面中央に大きく、ゆっくり消える片言（「もっと」）
+//   操作ヒント：暗紫の細線の枠＋淡い発光。対象の周りで一度だけ脈動し、成功したら消す（「長押し」「タップ」）
+//   倒す直前のセリフ：敵の頭上の小さな吹き出し
+// 操作ヒントの見た目・文体は、知覚の状態に関係なく最後まで変えない（壊れるのは知覚の側だけ）。
+// 戦闘シーンで最初に使われた時に、専用のキャンバスごと自動で作られる（シーンを離れると消える）。
+// このキャンバスはタップを受け取らない（戦闘の操作の邪魔をしない）。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class StoryUI : MonoBehaviour
+{
+    static StoryUI instance;
+
+    // 文言の色
+    static readonly Color PerceptionColor = new Color(0.78f, 0.74f, 0.86f, 1f);   // 知覚：くすんだ白紫
+    static readonly Color WhisperColor = new Color(0.86f, 0.74f, 1f, 1f);         // 本能：淡い紫
+    static readonly Color HintFrameColor = new Color(0.55f, 0.35f, 0.85f, 1f);    // 操作ヒント：暗紫の線
+    static readonly Color HintFillColor = new Color(0.07f, 0.04f, 0.12f, 0.82f);
+
+    const int MaxLogLines = 4;
+    const float LogLifetime = 3f;
+    const float LogMergeTime = 0.8f;   // この時間内に同じ文言が来たら「×n」にまとめる
+
+    public RectTransform Root { get; private set; }
+    Canvas canvas;
+
+    class LogLine
+    {
+        public TextMeshProUGUI text;
+        public string message;
+        public int count;
+        public float time;
+    }
+    readonly List<LogLine> logLines = new List<LogLine>();
+    RectTransform logRoot;
+
+    TextMeshProUGUI whisperText;
+    float whisperTime = -1f;
+    const float WhisperIn = 0.4f, WhisperHold = 1.2f, WhisperOut = 1.0f;
+
+    readonly HashSet<string> announcedEnemies = new HashSet<string>();
+    bool whisperedOnSteal;
+
+    // ━━━ 作る ━━━
+    public static StoryUI Ensure()
+    {
+        if (instance != null) return instance;
+
+        GameObject obj = new GameObject("StoryUI");
+        instance = obj.AddComponent<StoryUI>();
+        instance.Build();
+        obj.AddComponent<EnemyTapDetail>();
+        return instance;
+    }
+
+    void Build()
+    {
+        canvas = gameObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 400;
+
+        CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1080f, 1920f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        Root = (RectTransform)transform;
+
+        // 知覚のログ：画面上部の左
+        logRoot = UITheme.NewRect("PerceptionLog", Root);
+        logRoot.anchorMin = logRoot.anchorMax = new Vector2(0f, 1f);
+        logRoot.pivot = new Vector2(0f, 1f);
+        logRoot.anchoredPosition = new Vector2(28f, -190f);
+        logRoot.sizeDelta = new Vector2(760f, 200f);
+
+        // 本能の囁き：画面中央
+        whisperText = UITheme.NewText(Root, "", 110f, WhisperColor, TextAlignmentOptions.Center, "InstinctWhisper");
+        RectTransform w = whisperText.rectTransform;
+        w.anchorMin = w.anchorMax = new Vector2(0.5f, 0.58f);
+        w.sizeDelta = new Vector2(1000f, 200f);
+        whisperText.characterSpacing = 12f;
+        whisperText.gameObject.SetActive(false);
+    }
+
+    void OnDestroy()
+    {
+        if (instance == this) instance = null;
+    }
+
+    // ━━━ 魔王の知覚：ログ ━━━
+    public static void Log(string message)
+    {
+        if (string.IsNullOrEmpty(message)) return;
+        Ensure().AddLog(message);
+    }
+
+    void AddLog(string message)
+    {
+        // 直前と同じ文言が続いたら、新しい行を足さずに「×n」でまとめる
+        if (logLines.Count > 0)
+        {
+            LogLine last = logLines[logLines.Count - 1];
+            if (last.message == message && Time.unscaledTime - last.time < LogMergeTime)
+            {
+                last.count++;
+                last.time = Time.unscaledTime;
+                last.text.text = $"＞ {message}　×{last.count}";
+                return;
+            }
+        }
+
+        TextMeshProUGUI text = UITheme.NewText(logRoot, $"＞ {message}", 30f, PerceptionColor,
+            TextAlignmentOptions.Left, "LogLine");
+        RectTransform rt = text.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0f, 1f);
+        rt.sizeDelta = new Vector2(760f, 42f);
+
+        logLines.Add(new LogLine { text = text, message = message, count = 1, time = Time.unscaledTime });
+        while (logLines.Count > MaxLogLines)
+        {
+            Destroy(logLines[0].text.gameObject);
+            logLines.RemoveAt(0);
+        }
+    }
+
+    // ━━━ 本能の囁き ━━━
+    public static void Whisper(string message)
+    {
+        if (string.IsNullOrEmpty(message)) return;
+        StoryUI ui = Ensure();
+        ui.whisperText.text = message;
+        ui.whisperText.gameObject.SetActive(true);
+        ui.whisperTime = Time.unscaledTime;
+    }
+
+    void Update()
+    {
+        float now = Time.unscaledTime;
+
+        // ログ：古い順に下へ並べ、時間が経ったら薄れて消える
+        for (int i = logLines.Count - 1; i >= 0; i--)
+        {
+            LogLine line = logLines[i];
+            float age = now - line.time;
+            if (age > LogLifetime)
+            {
+                Destroy(line.text.gameObject);
+                logLines.RemoveAt(i);
+                continue;
+            }
+            float fadeIn = Mathf.Clamp01(age / 0.15f);
+            float fadeOut = 1f - Mathf.Clamp01((age - (LogLifetime - 0.6f)) / 0.6f);
+            Color c = PerceptionColor;
+            c.a = fadeIn * fadeOut;
+            line.text.color = c;
+        }
+        for (int i = 0; i < logLines.Count; i++)
+            logLines[i].text.rectTransform.anchoredPosition = new Vector2(0f, -i * 42f);
+
+        // 囁き：ゆっくり現れて、少し留まり、ゆっくり消える
+        if (whisperTime >= 0f)
+        {
+            float t = now - whisperTime;
+            float a = t < WhisperIn ? t / WhisperIn
+                : t < WhisperIn + WhisperHold ? 1f
+                : 1f - (t - WhisperIn - WhisperHold) / WhisperOut;
+            Color c = WhisperColor;
+            c.a = Mathf.Clamp01(a);
+            whisperText.color = c;
+            whisperText.rectTransform.localScale = Vector3.one * (1f + 0.04f * Mathf.Clamp01(t / 2f));
+            if (a <= 0f)
+            {
+                whisperText.gameObject.SetActive(false);
+                whisperTime = -1f;
+            }
+        }
+    }
+
+    // ━━━ 戦闘の出来事から、知覚の文言を出す ━━━
+
+    // 敵が画面に入った：クラスB以上を、そのステージで種類ごとに一度だけ
+    public static void OnEnemyAppear(EnemyController enemy)
+    {
+        if (enemy == null || enemy.profile == null) return;
+        if (enemy.profile.enemyClass > EnemyClass.B) return;
+
+        StoryUI ui = Ensure();
+        string id = EncyclopediaDatabase.GetEnemyId(enemy.gameObject);
+        if (!ui.announcedEnemies.Add(id)) return;
+
+        Log($"{DisplayName(enemy)} 接近");
+    }
+
+    // 敵を倒した：知覚の状態で文言が変わる
+    //   正常・予兆：「脅威を排除」
+    //   崩壊後    ：名もなき民は「名もなき民　◯◯人」、図鑑Lv4 は名前・所属・故郷、それ以外は「◯◯を排除」
+    public static void OnEnemyKilled(EnemyController enemy)
+    {
+        if (enemy == null) return;
+        EnemyProfile p = enemy.profile;
+        if (p == null || StoryProgress.CurrentStagePerception != PerceptionState.Broken)
+        {
+            Log("脅威を排除");
+            return;
+        }
+
+        int kills = EncyclopediaProgress.GetKills(EncyclopediaDatabase.GetEnemyId(enemy.gameObject));
+        if (p.IsNameless)
+        {
+            Log($"名もなき民　{TotalNamelessKills()}人");
+            return;
+        }
+        if (StoryText.GetLevel(p, kills) >= 4 && !string.IsNullOrEmpty(p.trueName))
+        {
+            Log($"{p.trueName}　{p.affiliation}／{p.hometown}");
+            return;
+        }
+        Log($"{DisplayName(enemy)}を排除");
+    }
+
+    // 武器・能力を奪った：知覚のログ。そのステージで初めての時だけ、本能が囁く
+    public static void OnSteal(StealResult steal)
+    {
+        if (steal == null) return;
+        Log($"{steal.TypeLabel}を奪取");
+
+        StoryUI ui = Ensure();
+        if (!ui.whisperedOnSteal)
+        {
+            ui.whisperedOnSteal = true;
+            Whisper("もっと");
+        }
+    }
+
+    static string DisplayName(EnemyController enemy)
+    {
+        string id = EncyclopediaDatabase.GetEnemyId(enemy.gameObject);
+        string fallback = enemy.encyclopedia != null && !string.IsNullOrEmpty(enemy.encyclopedia.displayName)
+            ? enemy.encyclopedia.displayName : id;
+        return StoryText.GetDisplayName(enemy.profile, fallback, EncyclopediaProgress.GetKills(id));
+    }
+
+    // 名もなき民の累計（図鑑と同じく、まとめた敵の合計）
+    static int TotalNamelessKills()
+    {
+        // 戦闘中は図鑑の集計がまだ無いことがあるので、必要な時に一度だけ集計する
+        if (EncyclopediaDatabase.Enemies.Count == 0) EncyclopediaDatabase.Build();
+        EncyclopediaDatabase.EnemyEntry e = EncyclopediaDatabase.GetEnemy(EncyclopediaDatabase.NamelessId);
+        return e != null ? EncyclopediaDatabase.GetKills(e) : 0;
+    }
+
+    // ━━━ 倒す直前のセリフ：敵の頭上の小さな吹き出し ━━━
+    public static void ShowDyingLine(Transform enemy, string text)
+    {
+        if (enemy == null || string.IsNullOrEmpty(text)) return;
+        StoryUI ui = Ensure();
+
+        Image bubble = UITheme.NewPanel(ui.Root, new Color(0.05f, 0.04f, 0.08f, 0.85f), "DyingLine");
+        TextMeshProUGUI label = UITheme.NewText(bubble.rectTransform, text, 30f, new Color(0.92f, 0.9f, 0.96f),
+            TextAlignmentOptions.Center);
+        UITheme.Stretch(label.rectTransform, 14f, 6f, 14f, 6f);
+        bubble.rectTransform.sizeDelta = new Vector2(Mathf.Clamp(label.preferredWidth + 40f, 120f, 640f), 60f);
+
+        WorldFollower follower = bubble.gameObject.AddComponent<WorldFollower>();
+        follower.Init(enemy, new Vector3(0f, 0.9f, 0f), lifetime: 1.4f);
+    }
+
+    // ━━━ 操作ヒント ━━━
+    // target：ヒントを出す対象（ワールドの物）。null なら画面上の位置 viewportPos に出す
+    public static HintHandle ShowHint(string text, Transform target, Vector2 viewportPos)
+    {
+        StoryUI ui = Ensure();
+        RectTransform root = UITheme.NewRect("OperationHint", ui.Root);
+        root.sizeDelta = new Vector2(Mathf.Max(140f, text.Length * 44f + 60f), 76f);
+
+        // 淡い発光（後ろ）
+        Image glow = UITheme.NewPanel(root, new Color(HintFrameColor.r, HintFrameColor.g, HintFrameColor.b, 0.35f), "Glow");
+        glow.sprite = StolenLoot.GlowSprite();
+        glow.type = Image.Type.Simple;
+        UITheme.Stretch(glow.rectTransform, -40f, -40f, -40f, -40f);
+
+        // 暗紫の細線の枠
+        Image frame = UITheme.NewPanel(root, HintFillColor, "Frame");
+        UITheme.Stretch(frame.rectTransform);
+        Outline line = frame.gameObject.AddComponent<Outline>();
+        line.effectColor = HintFrameColor;
+        line.effectDistance = new Vector2(2f, -2f);
+
+        TextMeshProUGUI label = UITheme.NewText(root, text, 38f, new Color(0.95f, 0.92f, 1f), TextAlignmentOptions.Center);
+        UITheme.Stretch(label.rectTransform);
+
+        HintHandle handle = root.gameObject.AddComponent<HintHandle>();
+        handle.Init(target, viewportPos, glow);
+        return handle;
+    }
+}

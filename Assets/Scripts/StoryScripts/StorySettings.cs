@@ -41,6 +41,10 @@ public class StorySettings : ScriptableObject
     [Tooltip("黒塗りの色（TextMeshProの <mark> で文字の上に帯を描く）")]
     public Color blackoutColor = new Color(0.06f, 0.05f, 0.08f, 1f);
 
+    [Header("=== 戦闘中 ===")]
+    [Tooltip("敵の断末魔（HPが2割を切った時の一言）を出し始める章")]
+    [Range(0, 12)] public int dyingLineFromChapter = 5;
+
     [Header("=== 図鑑のアイコン ===")]
     [Tooltip("図鑑・ステージ詳細の敵のアイコンを紫の濃淡にするシェーダー（Custom/UIMonsterTone）\n" +
              "ここで参照しておくとビルドにも含まれる")]

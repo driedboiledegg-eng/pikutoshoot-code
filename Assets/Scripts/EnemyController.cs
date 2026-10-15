@@ -145,6 +145,9 @@ public class EnemyController : MonoBehaviour
         // ★ 魔物化フィルター（シルエット・赤い目）。Prefabに無ければ自動で付ける
         if (GetComponent<EnemyVisualController>() == null)
             gameObject.AddComponent<EnemyVisualController>();
+
+        // ★ ストーリーの戦闘中UI（知覚ログ・タップ詳細など）。シーンに1つだけ自動で作る
+        StoryUI.Ensure();
     }
 
     void Update()
@@ -315,6 +318,7 @@ public class EnemyController : MonoBehaviour
         lastHitCritical = isCritical;
 
         ShowDamageText(finalDamage, isCritical);
+        TryShowDyingLine();
 
         Debug.Log($"{gameObject.name} " +
                   $"ダメージ:{finalDamage} " +
@@ -370,6 +374,24 @@ public class EnemyController : MonoBehaviour
         encounterRecorded = true;
         EncyclopediaProgress.MarkEncountered(
             EncyclopediaDatabase.GetEnemyId(gameObject));
+        StoryUI.OnEnemyAppear(this);
+    }
+
+    // ★ 断末魔：HPが2割を切ったら1回だけ、頭上に一言出す（5章以降。設定は StorySettings）
+    //   知覚が崩れる前は、図鑑のメモと同じように一部が文字化け・黒塗りになる
+    bool dyingLineShown;
+    void TryShowDyingLine()
+    {
+        if (dyingLineShown || profile == null || string.IsNullOrEmpty(profile.dyingLine)) return;
+        if (currentHP <= 0f || currentHP > maxHP * 0.2f) return;
+        if (StoryProgress.CurrentStageChapter < StorySettings.Instance.dyingLineFromChapter) return;
+
+        dyingLineShown = true;
+        string enemyId = EncyclopediaDatabase.GetEnemyId(gameObject);
+        int kills = EncyclopediaProgress.GetKills(enemyId);
+        string text = StoryText.Redact(profile.dyingLine,
+            StoryText.GetRevealRatio(profile, kills), StoryText.SeedFor(enemyId, "dying"));
+        StoryUI.ShowDyingLine(transform, text);
     }
 
     void Die()
@@ -381,6 +403,7 @@ public class EnemyController : MonoBehaviour
         string enemyId = EncyclopediaDatabase.GetEnemyId(gameObject);
         EncyclopediaProgress.MarkEncountered(enemyId);
         EncyclopediaProgress.AddKill(enemyId);
+        StoryUI.OnEnemyKilled(this);   // 知覚ログ「脅威を排除」など
 
         // ★ 武器・能力の奪取を抽選する（演出で「奪えた／奪えなかった」を見せるので先に決める）
         //   持っていない物（追加のドロップ）も同じ一覧に入れ、同じように地面に落としてから吸い寄せる

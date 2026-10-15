@@ -49,9 +49,6 @@ public class SkillSelectionController : MonoBehaviour
     RectTransform statRoot;
     readonly List<GameObject> statRows = new List<GameObject>();
 
-    static float defaultFixedDelta = -1f;
-    float appliedScale = -1f;
-
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 入口
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -270,25 +267,20 @@ public class SkillSelectionController : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // スローモーション
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ スローモーションは共通の仕組み（SlowMotion）に任せる。
+    //   敵のタップ詳細（EnemyTapDetail）もスローにするので、別々に時間を書き換えると
+    //   片方を閉じた時にもう片方の分まで戻ってしまうため。
+    //   ポーズ・リザルトが時間を止めている時は、SlowMotion 側で触らないようにしてある。
     void EnterSlowMotion()
     {
-        if (defaultFixedDelta < 0f) defaultFixedDelta = Time.fixedDeltaTime;
-
-        appliedScale = Mathf.Clamp(slowScale, 0.05f, 1f);
-        Time.timeScale = appliedScale;
-        Time.fixedDeltaTime = defaultFixedDelta * appliedScale;
+        // 敵のタップ詳細と同時には出さない（同じ場所に出るため）
+        EnemyTapDetail.CloseIfOpen();
+        SlowMotion.Request(this, slowScale);
     }
 
     void RestoreTime()
     {
-        if (appliedScale < 0f) return;
-
-        // ポーズやリザルトが時間をいじっている時は触らない
-        if (Mathf.Approximately(Time.timeScale, appliedScale))
-            Time.timeScale = 1f;
-
-        if (defaultFixedDelta > 0f) Time.fixedDeltaTime = defaultFixedDelta;
-        appliedScale = -1f;
+        SlowMotion.Release(this);
     }
 
     void Update()
@@ -308,7 +300,7 @@ public class SkillSelectionController : MonoBehaviour
 
         if (paused || result)
         {
-            appliedScale = -1f; // 時間には触らない
+            // 時間は止まっているので、SlowMotion 側は触らずに解除だけする
             Deselect(paused ? "ポーズ" : "リザル");
         }
     }
