@@ -197,17 +197,17 @@ public class EnemyVisualSettings : ScriptableObject
     [Tooltip("奪う確率の上限")]
     [Range(0f, 1f)] public float stealMaxChance = 0.9f;
 
-    [Tooltip("奪えた武器が地面に落ちてから、浮かび上がり始めるまでの時間（秒）")]
-    [Min(0f)] public float stealLandPause = 0.25f;
+    [Tooltip("奪えた武器が地面に転がってから、光が集まり始めるまでの時間（秒）")]
+    [Min(0f)] public float stealLandPause = 0.6f;
 
-    [Tooltip("奪った武器が、光って浮かんでからプレイヤーへ飛ぶまでの時間（秒）")]
-    [Min(0f)] public float stealHoverTime = 0.45f;
+    [Tooltip("紫の光が集まって武器を包み、浮き上がるまでの時間（秒）。このあと光がレア度の色に変わって飛ぶ")]
+    [Min(0f)] public float stealHoverTime = 0.5f;
 
     [Tooltip("奪った武器がプレイヤーへ飛ぶ速さ（ユニット/秒。だんだん加速する）")]
     public float stealFlySpeed = 6f;
 
     [Tooltip("奪えなかった武器が、地面に落ちてから割れるまでの時間（秒）。割れる直前に少し震える")]
-    [Min(0f)] public float stealFailBreakTime = 0.6f;
+    [Min(0f)] public float stealFailBreakTime = 0.9f;
 
     [Tooltip("奪えなかった武器が割れる数（横×縦）")]
     public Vector2Int weaponShatterGrid = new Vector2Int(3, 3);

@@ -300,6 +300,23 @@ public class EnemyVisualController : MonoBehaviour
         }
         heldWeapons.Clear();
 
+        // ★ 持っていなかった物（追加のドロップ・見た目の無い武器・能力）も、
+        //   敵の体の位置から出して、同じように地面に落とす
+        if (steals != null)
+        {
+            Bounds b = mainBody.bounds;
+            foreach (StealResult s in steals)
+            {
+                if (!s.success || s.handled) continue;
+                SpriteRenderer dropped = CreateDroppedItem(s, b.center + new Vector3(Random.Range(-0.15f, 0.15f), 0f, 0f));
+                if (dropped == null) continue;
+                dropped.transform.SetParent(remains.transform, true);
+                weaponRenderers.Add(dropped);
+                weaponSteals.Add(s);
+                s.handled = true;
+            }
+        }
+
         // 足元の靄は湧くのを止め、今ある粒が消えるのを待ってから片付ける
         if (footMist != null)
         {
@@ -316,6 +333,29 @@ public class EnemyVisualController : MonoBehaviour
         mainBody = null;
         enabled = false;
         return true;
+    }
+
+    // 持っていなかった物の見た目を作る。武器は持った時と同じ大きさ、能力はアイコン
+    SpriteRenderer CreateDroppedItem(StealResult s, Vector3 position)
+    {
+        if (s.weapon != null && s.weapon.weaponSprite != null)
+        {
+            GameObject obj = new GameObject("DroppedWeapon");
+            obj.transform.position = position;
+            SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+            sr.sprite = s.weapon.weaponSprite;
+            Vector2 scale = s.weapon.weaponScale == Vector2.zero ? Vector2.one : s.weapon.weaponScale;
+            obj.transform.localScale = new Vector3(scale.x * settings.heldWeaponScale, scale.y * settings.heldWeaponScale, 1f);
+            sr.sortingLayerID = mainBody.sortingLayerID;
+            sr.sortingOrder = mainBody.sortingOrder + 2;
+            return sr;
+        }
+
+        if (s.Icon == null) return null;
+        SpriteRenderer icon = StolenLoot.CreateIconRenderer(s.Icon, position, 0.5f);
+        icon.sortingLayerID = mainBody.sortingLayerID;
+        icon.sortingOrder = mainBody.sortingOrder + 2;
+        return icon;
     }
 
     // ─── 輪郭の色：装備している武器の属性 ───

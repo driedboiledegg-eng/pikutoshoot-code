@@ -378,7 +378,9 @@ public class EnemyController : MonoBehaviour
         EncyclopediaProgress.AddKill(enemyId);
 
         // ★ 武器・能力の奪取を抽選する（演出で「奪えた／奪えなかった」を見せるので先に決める）
+        //   持っていない物（追加のドロップ）も同じ一覧に入れ、同じように地面に落としてから吸い寄せる
         List<StealResult> steals = RollSteals();
+        steals.AddRange(RollExtraDrops());
 
         // ★ キルエフェクト：魔物化した敵は「黒い霧になって散る」演出（亡骸へ引き継ぐ）。
         //   持っていた武器は、奪えたら光ってプレイヤーへ飛び、奪えなかったら落ちて崩れる。
@@ -402,7 +404,6 @@ public class EnemyController : MonoBehaviour
         if (ResultManager.Instance != null)
             ResultManager.Instance.AddGold(goldDrop);
 
-        TryDropItems();
         SpawnDropEffects();
 
         if (hpBar != null)
@@ -498,12 +499,14 @@ public class EnemyController : MonoBehaviour
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 追加のドロップ（dropItems / dropSkills）。持っている武器とは別に、確率で手に入る物。
-    // 宝箱は廃止し、手に入れた物そのものを光らせてプレイヤーへ飛ばす
+    // 追加のドロップ（dropItems / dropSkills）。持っている武器とは別に、確率で手に入る物
+    // （門番の血の大砲など）。宝箱は廃止し、持っていた武器と同じように
+    // 「地面に落ちる → 光に包まれて吸い寄せられる」で見せる（撃破演出に渡す）
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    void TryDropItems()
+    List<StealResult> RollExtraDrops()
     {
-        if (ResultManager.Instance == null) return;
+        List<StealResult> results = new List<StealResult>();
+        if (ResultManager.Instance == null) return results;
 
         // 武器ドロップの抽選
         if (dropItems.Count > 0 && Random.value <= dropRate)
@@ -511,9 +514,8 @@ public class EnemyController : MonoBehaviour
             WeaponData item = dropItems[Random.Range(0, dropItems.Count)];
             if (item != null)
             {
-                StealResult r = new StealResult { weapon = item, success = true, isNew = IsNewItem(item, null) };
+                results.Add(new StealResult { weapon = item, success = true, isNew = IsNewItem(item, null) });
                 ResultManager.Instance.AddDropItem(item, showBanner: false);
-                SpawnLoot(r, transform.position + new Vector3(-0.2f, 0.2f, 0f));
                 Debug.Log($"💎 武器ドロップ！{item.weaponName}");
             }
         }
@@ -524,12 +526,12 @@ public class EnemyController : MonoBehaviour
             SkillData skill = dropSkills[Random.Range(0, dropSkills.Count)];
             if (skill != null)
             {
-                StealResult r = new StealResult { skill = skill, success = true, isNew = IsNewItem(null, skill) };
+                results.Add(new StealResult { skill = skill, success = true, isNew = IsNewItem(null, skill) });
                 ResultManager.Instance.AddDropSkill(skill, showBanner: false);
-                SpawnLoot(r, transform.position + new Vector3(0.2f, 0.2f, 0f));
                 Debug.Log($"✨ スキルドロップ！{skill.skillName}");
             }
         }
+        return results;
     }
 
     public void ApplySlow(float multiplier, float duration)
