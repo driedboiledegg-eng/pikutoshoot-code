@@ -146,8 +146,14 @@ public class EnemyDeathEffect : MonoBehaviour
         if (body == null) return;
         Bounds b = body.bounds;
         int count = Mathf.RoundToInt(settings.mistParticlesPerUnit * amount * Mathf.Max(b.size.x * b.size.y, 0.3f));
-        if (count > 0) MistParticles.PlayBurst(b.center, b.size, settings.mistColor, count);
+        if (count > 0) MistParticles.PlayBurst(b.center, b.size, MistColor(), count);
     }
+
+    // ★ 知覚が崩壊した後は、黒い霧ではなく淡い土ぼこりにする（黒い霧は9章で壊れる演出の1つ）
+    static readonly Color DustColor = new Color(0.45f, 0.4f, 0.34f, 0.45f);
+
+    Color MistColor()
+        => StoryProgress.CurrentStagePerception == PerceptionState.Broken ? DustColor : settings.mistColor;
 
     // ─── 霧散：下からドット単位で崩れる。目は最後に一瞬残る ───
     void UpdateMist()
@@ -335,7 +341,7 @@ public class EnemyDeathEffect : MonoBehaviour
         // ★ 敵と同じように、絵を塊に割って飛び散らせる。少しくすませて「壊れた」感じにする
         f.resolved = true;
         Bounds b = f.renderer.bounds;
-        MistParticles.PlayBurst(b.center, b.size, settings.mistColor, 10);
+        MistParticles.PlayBurst(b.center, b.size, MistColor(), 10);
         CreateDebris(f.renderer, settings.weaponShatterGrid, int.MaxValue, DebrisMode.Burst,
                      f.groundY, 0.6f, new Color(0.62f, 0.6f, 0.66f, 1f));
         f.renderer.enabled = false;

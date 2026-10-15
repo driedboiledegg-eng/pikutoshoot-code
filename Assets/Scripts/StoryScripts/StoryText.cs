@@ -70,9 +70,13 @@ public static class StoryText
     // 色が戻るのは崩壊後だけで、図鑑Lvで段階的に戻る（Lv1〜2：0.7、Lv3：0.4、Lv4：元の色）。
     //   戻り値：0＝元の色 〜 1＝紫の濃淡。物語データが無い敵は -1（魔物化しない）
     public static float GetMonsterTone(EnemyProfile profile, int kills)
+        => GetMonsterTone(profile, kills, StoryProgress.Perception);
+
+    // 見え方を指定する版（戦闘中は「今いるステージの章」での見え方を渡す）
+    public static float GetMonsterTone(EnemyProfile profile, int kills, PerceptionState perception)
     {
         if (profile == null) return -1f;
-        if (StoryProgress.Perception != PerceptionState.Broken) return 1f;
+        if (perception != PerceptionState.Broken) return 1f;
 
         int level = GetLevel(profile, kills);
         return level >= 4 ? 0f : level == 3 ? 0.4f : 0.7f;

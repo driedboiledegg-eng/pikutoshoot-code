@@ -52,6 +52,35 @@ public static class StoryProgress
 
     public static bool IsBroken => Perception == PerceptionState.Broken;
 
+    // ─── 今いるステージの章と、そこでの見え方（戦闘中に使う）───
+    //   選んでいるステージがどの大陸にも入っていない時（テスト用のシーンなど）は、到達した章とみなす
+    static StageData cachedStage;
+    static int cachedStageChapter = -1;
+
+    public static int CurrentStageChapter
+    {
+        get
+        {
+            StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+            if (stage == null) return ReachedChapter;
+            if (stage == cachedStage && cachedStageChapter >= 0) return cachedStageChapter;
+
+            cachedStage = stage;
+            cachedStageChapter = ReachedChapter;
+            foreach (ContinentData c in GetContinents())
+            {
+                if (c != null && c.stages.Contains(stage))
+                {
+                    cachedStageChapter = c.continentNumber;
+                    break;
+                }
+            }
+            return cachedStageChapter;
+        }
+    }
+
+    public static PerceptionState CurrentStagePerception => PerceptionForChapter(CurrentStageChapter);
+
     // 9章のボスを倒した時に呼ぶ（一度きり）
     public static void MarkBroken() => broken = true;
 

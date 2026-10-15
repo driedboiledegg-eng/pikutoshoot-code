@@ -10,6 +10,7 @@
 //     （外側に描くため、スプライトは周りに透明な余白があり、メッシュがFull Rectであること）
 //   _GlowKeep：絵に描かれた赤い目は、魔物化しても光ったまま残す
 // ・崩れて消える（_Dissolve 0〜1）：撃破時に、下からドット単位でばらばらに消える
+// ・表示の乱れ（_Glitch 0〜1）：予兆（7〜8章）で、ときどき横帯がずれる
 // 強さ・輪郭の明滅は敵ごとに MaterialPropertyBlock で変える（EnemyVisualController）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Shader "Custom/SpriteColorAdjust"
@@ -31,6 +32,9 @@ Shader "Custom/SpriteColorAdjust"
         _OutlineGlow ("輪郭の明滅（敵ごとに変える）", Range(0, 2)) = 1
         _GlowKeep ("絵に描かれた赤い目を光らせたまま残す", Range(0, 1)) = 1
         _GlowBoost ("残した目の明るさ", Range(1, 3)) = 1.6
+
+        [Header(Glitch)]
+        _Glitch ("表示の乱れ（予兆：横ずれのノイズ）", Range(0, 1)) = 0
 
         [Header(Dissolve)]
         _Dissolve ("崩れて消える進み具合（0=そのまま, 1=消えた）", Range(0, 1)) = 0
@@ -94,6 +98,7 @@ Shader "Custom/SpriteColorAdjust"
             half _Dissolve;
             fixed4 _DissolveEdgeColor;
             half _DissolveEdgeWidth;
+            half _Glitch;
 
             // ドット1つごとに決まる乱数（崩れ方をドット単位にする）
             float PixelHash (float2 p)
@@ -127,6 +132,15 @@ Shader "Custom/SpriteColorAdjust"
 
             fixed4 frag (v2f i) : SV_Target
             {
+                // ⓪ 表示の乱れ（予兆）：2ドットごとの横帯を、ときどき横へずらす
+                if (_Glitch > 0.001)
+                {
+                    float row = floor(i.texcoord.y * _MainTex_TexelSize.w * 0.5);
+                    float frame = floor(_Time.y * 24.0);
+                    if (PixelHash(float2(row, frame)) < _Glitch * 0.6)
+                        i.texcoord.x += (PixelHash(float2(row + 17.0, frame)) - 0.5) * _Glitch * 8.0 * _MainTex_TexelSize.x;
+                }
+
                 fixed4 c = tex2D(_MainTex, i.texcoord) * i.color;
 
                 // 彩度・明るさ

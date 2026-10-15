@@ -8,6 +8,9 @@ using System.Collections.Generic;
 //   明暗を紫の濃淡に置き換え（単色化）、外側に赤紫の輪郭を付ける
 // ・頭のあたりに赤く光る目を付ける。シルエットが薄れると目も消える
 // ・SetSilhouette で、図鑑の解放などに合わせて色をじわっと戻せる
+// ・★ 物語の状態に従う（docs/STORY_IMPL.md §4）：
+//     正常・予兆の章は魔物化（予兆の章では、ときどき表示が乱れて正体の色が一瞬透ける）
+//     崩壊後は図鑑Lvで色が戻る（StoryText.GetMonsterTone）。黒い霧は出さず崩れ落ちる
 // ・装備している武器を、プレイヤーと同じ見た目で体の横に浮かべる（魔物化はしない）
 // ・足元から黒い靄を立ちのぼらせる
 // ・PlayDeathEffect で、撃破演出（霧散／倒れる）を亡骸に引き継ぐ
@@ -21,12 +24,15 @@ public class EnemyVisualController : MonoBehaviour
     static readonly int SilhouetteId = Shader.PropertyToID("_Silhouette");
     static readonly int OutlineGlowId = Shader.PropertyToID("_OutlineGlow");
     static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
+    static readonly int GlitchId = Shader.PropertyToID("_Glitch");
 
     [Header("=== シルエット ===")]
-    [Tooltip("目標のシルエットの強さ（1=完全な影、0=元の色）。再生中に動かすと色が変わる")]
+    [Tooltip("目標のシルエットの強さ（1=完全な影、0=元の色）。\n" +
+             "下の「物語の状態に従う」をOFFにした時だけ使う。再生中に動かすと色が変わる")]
     [Range(0f, 1f)] public float silhouette = 1f;
 
-    [Tooltip("ONなら、出現時に共通設定（EnemyVisualSettings）の値を使う")]
+    [Tooltip("ONなら、物語の状態（章・知覚の状態・図鑑Lv）で強さを決める\n" +
+             "物語データ（EnemyProfile）が無い敵は、共通設定（EnemyVisualSettings）の値")]
     public bool useDefaultSilhouette = true;
 
     [Header("=== 目（この敵だけ調整したい時）===")]
@@ -57,6 +63,12 @@ public class EnemyVisualController : MonoBehaviour
     float current;
     float flickerSeed;
 
+    // ★ 物語の状態
+    EnemyProfile profile;
+    string enemyId;
+    float nextGlitchTime;
+    float glitchEndTime;
+
     // ★ 装備している武器の属性（重複なし）。輪郭の色に使う
     readonly List<WeaponElement> weaponElements = new List<WeaponElement>();
     public IReadOnlyList<WeaponElement> WeaponElements => weaponElements;
@@ -79,8 +91,13 @@ public class EnemyVisualController : MonoBehaviour
         block = new MaterialPropertyBlock();
         flickerSeed = Random.value * 100f;
 
-        if (useDefaultSilhouette) silhouette = settings.defaultSilhouette;
-        current = silhouette;
+        EnemyController ec = GetComponent<EnemyController>();
+        profile = ec != null ? ec.profile : null;
+        enemyId = EncyclopediaDatabase.GetEnemyId(gameObject);
+        nextGlitchTime = Time.time + Random.Range(1f, 4f);
+
+        // 出現した時から、その時の見え方で出す（魔物化の状態からじわっと変わり始めない）
+        current = TargetSilhouette();
 
         CollectBodies();
         CollectWeaponElements();
@@ -99,6 +116,8 @@ public class EnemyVisualController : MonoBehaviour
     // シルエットの強さを変える（instant=false なら transitionSpeed でじわっと変わる）
     public void SetSilhouette(float target, bool instant = false)
     {
+        // 外から指定したら、物語の状態よりこの値を優先する
+        useDefaultSilhouette = false;
         silhouette = Mathf.Clamp01(target);
         if (instant) current = silhouette;
     }
@@ -110,7 +129,7 @@ public class EnemyVisualController : MonoBehaviour
         // 共通設定を変えたら、全員で使っているマテリアルを作り直す
         GetSharedMaterial(settings);
 
-        float target = settings.debugOverride ? settings.debugSilhouette : silhouette;
+        float target = TargetSilhouette();
         current = settings.transitionSpeed <= 0f
             ? target
             : Mathf.MoveTowards(current, target, settings.transitionSpeed * Time.deltaTime);
@@ -119,11 +138,48 @@ public class EnemyVisualController : MonoBehaviour
             PlaceEyes();
 
         UpdateHeldWeapons();
+        UpdateFootMistAmount();
         Apply();
+    }
+
+    // ★ 足元の靄は魔物らしさの一部なので、魔物化が薄れるほど減らす（元の姿では出さない）
+    void UpdateFootMistAmount()
+    {
+        if (footMist == null) return;
+        var emission = footMist.emission;
+        emission.rateOverTime = settings.footMistRate * current * current;
+    }
+
+    // 目標の強さ：確認用 ＞ 物語の状態 ＞ この敵の値
+    float TargetSilhouette()
+    {
+        if (settings.debugOverride) return settings.debugSilhouette;
+        if (!useDefaultSilhouette) return silhouette;
+        if (profile == null) return settings.defaultSilhouette;
+
+        int kills = EncyclopediaProgress.GetKills(enemyId);
+        return StoryText.GetMonsterTone(profile, kills, StoryProgress.CurrentStagePerception);
+    }
+
+    // ★ 予兆（7〜8章）：数秒に一度、ほんの一瞬だけ表示が乱れる
+    bool UpdateGlitch()
+    {
+        if (StoryProgress.CurrentStagePerception != PerceptionState.Unstable) return false;
+
+        if (Time.time >= nextGlitchTime)
+        {
+            glitchEndTime = Time.time + Random.Range(0.07f, 0.16f);
+            nextGlitchTime = glitchEndTime + Random.Range(2.5f, 7f);
+        }
+        return Time.time < glitchEndTime;
     }
 
     void Apply()
     {
+        // 予兆の乱れの間は、魔物化が薄れて正体の色が一瞬透ける
+        bool glitching = UpdateGlitch();
+        float shown = glitching ? Mathf.Min(current, 0.35f) : current;
+
         // ★ 外側の輪郭をゆっくり明滅させる（敵ごとにタイミングをずらす）
         float outlineGlow = 1f + settings.outlinePulse *
             Mathf.Sin((Time.time * settings.outlinePulseSpeed + flickerSeed) * Mathf.PI * 2f);
@@ -133,7 +189,8 @@ public class EnemyVisualController : MonoBehaviour
         {
             if (sr == null) continue;
             sr.GetPropertyBlock(block);
-            block.SetFloat(SilhouetteId, current);
+            block.SetFloat(SilhouetteId, shown);
+            block.SetFloat(GlitchId, glitching ? 0.8f : 0f);
             block.SetFloat(OutlineGlowId, outlineGlow);
             block.SetColor(OutlineColorId, outlineColor);
             sr.SetPropertyBlock(block);
@@ -143,7 +200,7 @@ public class EnemyVisualController : MonoBehaviour
         float flicker = 1f - settings.eyeFlicker * (0.5f + 0.5f * Mathf.Sin((Time.time + flickerSeed) * 7.3f))
                             * Mathf.PerlinNoise(Time.time * 2f, flickerSeed);
         Color c = settings.eyeColor;
-        c.a *= Mathf.SmoothStep(0f, 1f, current) * flicker;
+        c.a *= Mathf.SmoothStep(0f, 1f, shown) * flicker;
         // ★ 絵に目が描かれている素材なら、自動の目は出さない（シェーダーで絵の目を光らせる）
         bool drawnEyes = mainBody != null && settings.spritesWithDrawnEyes.Contains(mainBody.sprite);
         foreach (SpriteRenderer eye in eyes)
@@ -276,6 +333,10 @@ public class EnemyVisualController : MonoBehaviour
             case EnemyDeathStyleOption.Shatter: style = EnemyDeathStyle.Shatter; break;
             default: style = settings.deathStyle; break;
         }
+
+        // ★ 知覚が崩壊した後は、黒い霧は出さない（黒い霧は9章で壊れる演出の1つ）。崩れ落ちる倒れ方にする
+        if (style == EnemyDeathStyle.Mist && StoryProgress.CurrentStagePerception == PerceptionState.Broken)
+            style = EnemyDeathStyle.Collapse;
 
         GameObject remains = new GameObject("EnemyRemains_" + gameObject.name);
         remains.transform.position = transform.position;
