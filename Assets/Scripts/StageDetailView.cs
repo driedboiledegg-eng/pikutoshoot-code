@@ -289,7 +289,9 @@ public class StageDetailView : MonoBehaviour
         Image card = UITheme.NewPanel(enemyGrid,
             known ? UITheme.PanelRaised : new Color(0.14f, 0.13f, 0.18f), "EnemyCard");
 
-        Image icon = UITheme.NewPanel(card.rectTransform, Color.white, "Icon");
+        // ★ 物語仕様の敵は、正体の姿を見せないよう暗く塗る（崩壊後は図鑑Lvで色が戻る）
+        Image icon = UITheme.NewPanel(card.rectTransform,
+            StoryText.GetIconTint(entry.profile, EncyclopediaDatabase.GetKills(entry)), "Icon");
         icon.sprite = known ? entry.icon : null;
         icon.type = Image.Type.Simple;
         icon.preserveAspect = true;

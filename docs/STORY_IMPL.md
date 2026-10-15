@@ -244,7 +244,7 @@
 
 | 段階 | 内容 | 目的 |
 |---|---|---|
-| S1 | `StoryProgress`、`EnemyClass`、`EnemyProfile`、呼び名の表記、図鑑Lv・メモ・文字化けと黒塗り | 物語の土台。図鑑で確認できる |
+| S1 | `StoryProgress`、`EnemyClass`、`EnemyProfile`、呼び名の表記、図鑑Lv・メモ・文字化けと黒塗り | 物語の土台。図鑑で確認できる **（実装済み・エディタ確認待ち 2026-10-15）** |
 | S2 | 知覚の状態とフィルターの連動（Intact／Broken の見え方の切り替え。確認用の切り替えスイッチ付き） | 「色が戻る」体験を早く確かめる |
 | S3 | 戦闘中の画面：知覚ログ、本能の囁き、操作ヒント、敵のタップ詳細、倒す直前のセリフ | 0章の部品 |
 | S4 | 0章（拾う操作、封印跡の素材、流れ） | 物語の入口 |
@@ -253,6 +253,15 @@
 | S7 | 11・12章、村長の息子、人間視点モード | 後半 |
 
 ---
+
+### S1 の実装メモ
+- スクリプト：`Assets/Scripts/StoryScripts/`（`StoryEnums` `StorySettings` `StoryProgress` `EnemyProfile` `EnemyMemoTemplate` `StoryText`）
+- データ：`Resources/StorySettings.asset`、`Resources/StoryData/`（`Memo_C_Common`、`Profile_*` ×6）。各敵Prefabの `EnemyController.profile` から参照
+- 初期のクラス：門番＝A、魔術師＝B、弓兵・盾兵・突撃兵・遊撃兵＝C。職業名は仮に敵の名前。**本文は弓兵だけ仮の文章（「（仮）」付き）**
+- 図鑑：物語データのある敵は新しい詳細ページ（`EncyclopediaUI.BuildStoryEnemyDetail`）。アイコンは知覚の状態で暗く塗り、崩壊後は図鑑Lvで色が戻る（`StoryText.GetIconTint`。ステージ詳細の敵一覧も同じ）
+- 名もなき民（D）は図鑑で1項目（ID `__nameless`）、撃破数・遭遇は合算（`EncyclopediaDatabase.GetKills`）
+- 文字化けしない文字：空白・句読点・括弧・コロン。黒塗りは TMP の `<mark>`
+- 確認用：`StorySettings.debugOverride` で章と知覚の状態を切り替えて図鑑を見られる
 
 ## 12. 未決事項（物語仕様 §11 に加えて、実装で必要になったもの）
 

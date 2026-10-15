@@ -1,0 +1,90 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+// システムメモ1件。fromChapter の章に到達すると開く
+//   章帯の目安：1〜2章 識別・状態／3〜4章 所属／5〜6章 特性・携行物／7〜8章 行動記録
+[System.Serializable]
+public class EnemyMemo
+{
+    [Tooltip("この章に到達すると開く")]
+    [Range(0, 12)] public int fromChapter = 1;
+
+    [Tooltip("本文（全文を書く。表示時に文字化け・黒塗りで隠す）\n" +
+             "固有名詞は [n:名前]、感情語は [e:言葉] で囲む")]
+    [TextArea(1, 4)] public string text = "";
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 敵の物語データ（敵の種類ごとに1つ）。EnemyController.profile から参照する
+//
+// 呼び名・図鑑Lv・システムメモ・物語の断片・個体情報を持つ（docs/STORY_IMPL.md §3）。
+// 未設定の敵は、従来の図鑑の表示（EnemyEncyclopediaInfo）のまま。
+// 本文の書き方：固有名詞は [n:エルナ]、感情語は [e:母] のように囲む（黒塗りの優先順位に使う）
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[CreateAssetMenu(fileName = "EnemyProfile", menuName = "Game/Story/EnemyProfile")]
+public class EnemyProfile : ScriptableObject
+{
+    [Header("=== 呼び名 ===")]
+    public EnemyClass enemyClass = EnemyClass.C;
+
+    [Tooltip("職業・肩書（「見回り兵」「狩人」）。表記は「脅威C 狩人」になる。Dクラスは空")]
+    public string jobName = "";
+
+    [Header("=== 個体情報（図鑑Lv4・知覚の崩壊後）===")]
+    [Tooltip("名前（Lv4で読める。それまでは呼び名で表示）")]
+    public string trueName = "";
+    public string affiliation = "";
+    public string hometown = "";
+
+    [Header("=== システムメモ（章の進行で開く）===")]
+    [Tooltip("Cクラスなどの共通メモ。ここに入れたメモの後に、下の個別メモ（差分の1行）が続く")]
+    public EnemyMemoTemplate memoTemplate;
+
+    [Tooltip("この敵だけのメモ（Cクラスは各章帯に1行の差分）")]
+    public List<EnemyMemo> memos = new List<EnemyMemo>();
+
+    [Header("=== 物語の断片（図鑑Lv3・知覚の崩壊後）===")]
+    [Tooltip("所持品・行動の記録。固有名詞は [n:…]、感情語は [e:…]")]
+    [TextArea(1, 4)] public List<string> fragments = new List<string>();
+
+    [Header("=== 図鑑Lv ===")]
+    [Tooltip("図鑑Lv2／3／4 に必要な撃破数。0 ならクラスの既定値（StorySettings）")]
+    public Vector3Int levelKillsOverride = Vector3Int.zero;
+
+    [Header("=== 演出（後の段階で使う）===")]
+    [Tooltip("立ち絵（S・Aクラス。タップ詳細・図鑑では黒塗りで出す）")]
+    public Sprite portrait;
+
+    [Tooltip("倒す直前の低HP時に一瞬だけ出すセリフ（職業ごとの代表だけ。空なら出さない）")]
+    public string dyingLine = "";
+
+    [Tooltip("ボス前の会話（A・Sクラス。1〜3行、そのステージを初めて始める時だけ）")]
+    [TextArea(1, 3)] public List<string> bossDialogue = new List<string>();
+
+    // このクラスは図鑑で1項目にまとめるか（名もなき民）
+    public bool IsNameless => enemyClass == EnemyClass.D;
+
+    // 図鑑Lv2／3／4 に必要な撃破数
+    public Vector3Int GetLevelKills()
+    {
+        if (levelKillsOverride != Vector3Int.zero) return levelKillsOverride;
+        StorySettings s = StorySettings.Instance;
+        return enemyClass == EnemyClass.C || enemyClass == EnemyClass.D ? s.levelKillsCommon : s.levelKillsBoss;
+    }
+
+    // 共通メモ＋個別メモを、章の順に並べて返す
+    public List<EnemyMemo> GetAllMemos()
+    {
+        List<EnemyMemo> all = new List<EnemyMemo>();
+        if (memoTemplate != null) all.AddRange(memoTemplate.memos);
+        all.AddRange(memos);
+        // 同じ章帯の中では、共通メモ → 個別メモ の順を保つ（安定な並べ替え）
+        List<EnemyMemo> sorted = new List<EnemyMemo>(all);
+        sorted.Sort((a, b) =>
+        {
+            int c = a.fromChapter.CompareTo(b.fromChapter);
+            return c != 0 ? c : all.IndexOf(a).CompareTo(all.IndexOf(b));
+        });
+        return sorted;
+    }
+}

@@ -294,8 +294,8 @@ public class EncyclopediaUI : MonoBehaviour
                     EncyclopediaDatabase.IsKnown(a), a.displayName,
                     EncyclopediaDatabase.IsKnown(b), b.displayName));
             else if (enemySort == 2)
-                list.Sort((a, b) => EncyclopediaProgress.GetKills(b.id)
-                    .CompareTo(EncyclopediaProgress.GetKills(a.id)));
+                list.Sort((a, b) => EncyclopediaDatabase.GetKills(b)
+                    .CompareTo(EncyclopediaDatabase.GetKills(a)));
 
             foreach (var e in list)
             {
@@ -310,7 +310,8 @@ public class EncyclopediaUI : MonoBehaviour
 
                 CreateCell(e.order, isKnown, e.icon, e.displayName, null,
                     EncyclopediaDatabase.HasUnreadStory(e), false,
-                    () => OpenFromList(() => BuildEnemyDetail(e)));
+                    () => OpenFromList(() => BuildEnemyDetail(e)),
+                    StoryText.GetIconTint(e.profile, EncyclopediaDatabase.GetKills(e)));
                 shown++;
             }
         }
@@ -396,7 +397,7 @@ public class EncyclopediaUI : MonoBehaviour
 
     // 一覧の1マス
     void CreateCell(int number, bool isKnown, Sprite icon, string name, Color? rarityColor,
-                    bool hasNew, bool isOwned, Action onClick)
+                    bool hasNew, bool isOwned, Action onClick, Color? iconTint = null)
     {
         Button cell = CreateButton(listContent, "", 26f, isKnown ? onClick : null);
         SetButtonColors(cell, isKnown ? cellColor : unknownColor, textColor);
@@ -422,7 +423,7 @@ public class EncyclopediaUI : MonoBehaviour
         // アイコン（未発見はシルエット）
         if (icon != null)
         {
-            Image iconImg = CreateImage(cellRect, isKnown ? Color.white : new Color(0f, 0f, 0f, 0.45f), icon);
+            Image iconImg = CreateImage(cellRect, isKnown ? (iconTint ?? Color.white) : new Color(0f, 0f, 0f, 0.45f), icon);
             iconImg.preserveAspect = true;
             RectTransform iconRect = iconImg.rectTransform;
             iconRect.anchorMin = new Vector2(0.12f, 0.3f);
@@ -534,8 +535,15 @@ public class EncyclopediaUI : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     void BuildEnemyDetail(EncyclopediaDatabase.EnemyEntry e)
     {
+        // ★ 物語データ（EnemyProfile）がある敵は、物語仕様の見せ方にする
+        if (e.profile != null)
+        {
+            BuildStoryEnemyDetail(e);
+            return;
+        }
+
         detailTitle.text = "敵図鑑";
-        int kills = EncyclopediaProgress.GetKills(e.id);
+        int kills = EncyclopediaDatabase.GetKills(e);
         EnemyController ec = e.controller;
 
         AddHeader(e.icon, e.displayName, textColor,
@@ -604,6 +612,103 @@ public class EncyclopediaUI : MonoBehaviour
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
         }
     }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 詳細画面：敵（物語仕様。docs/STORY_IMPL.md §3）
+    //
+    //   図鑑Lv1：落とす物・使う物　Lv2：ステータス
+    //   システムメモ：章の進行で開く（文字化け・黒塗りで隠す）
+    //   Lv3：物語の断片　Lv4：名前・所属・故郷（どちらも知覚の崩壊後）
+    // 崩壊前は、Lv3以上の欄があること自体を見せない（ネタバレ防止）
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void BuildStoryEnemyDetail(EncyclopediaDatabase.EnemyEntry e)
+    {
+        EnemyProfile p = e.profile;
+        EnemyController ec = e.controller;
+        int kills = EncyclopediaDatabase.GetKills(e);
+        int level = StoryText.GetLevel(p, kills);
+        bool broken = StoryProgress.IsBroken;
+        int chapter = StoryProgress.ReachedChapter;
+        float reveal = StoryText.GetRevealRatio(p, kills);
+
+        detailTitle.text = broken ? "記録" : "脅威記録";
+
+        string sub = $"No.{e.order}　図鑑Lv{level}　{StoryText.GetKillsLabel(p, kills)}";
+        AddHeader(e.icon, e.displayName, textColor, sub, StoryText.GetIconTint(p, kills));
+
+        // 次のLvまで（崩壊前は上限のLvまで）
+        int cap = broken ? StoryText.MaxLevel : StorySettings.Instance.levelCapBeforeBroken;
+        if (level < cap)
+        {
+            int need = StoryText.GetKillsForLevel(p, level + 1) - kills;
+            AddParagraph($"図鑑Lv{level + 1}まで：あと{Mathf.Max(need, 1)}", 24f, subTextColor);
+        }
+
+        // ── Lv1：使う物・落とす物 ──
+        AddSectionTitle("使う武器・スキル");
+        List<LinkData> uses = new List<LinkData>();
+        foreach (WeaponData w in e.useWeapons) uses.Add(ItemLink(w));
+        foreach (SkillData s in e.useSkills) uses.Add(ItemLink(s));
+        AddLinks(uses, "なし");
+
+        AddSectionTitle("落とすもの");
+        List<LinkData> drops = new List<LinkData>();
+        foreach (WeaponData w in e.dropWeapons) drops.Add(ItemLink(w));
+        foreach (SkillData s in e.dropSkills) drops.Add(ItemLink(s));
+        AddLinks(drops, "なし");
+
+        // ── Lv2：ステータス ──
+        AddSectionTitle("ステータス");
+        if (level >= 2)
+            AddParagraph($"HP {ec.maxHP:0}　攻撃力 {ec.basePower:0}　防御力 {ec.defensePower:0}", 26f, subTextColor);
+        else
+            AddParagraph("未解析", 26f, subTextColor);
+
+        // ── システムメモ（章の進行で開く）──
+        AddSectionTitle("システムメモ");
+        List<EnemyMemo> memos = p.GetAllMemos();
+        int shown = 0;
+        for (int i = 0; i < memos.Count; i++)
+        {
+            EnemyMemo memo = memos[i];
+            if (memo == null || string.IsNullOrEmpty(memo.text) || memo.fromChapter > chapter) continue;
+            string text = StoryText.Redact(memo.text, reveal, StoryText.SeedFor(e.id, "memo" + i));
+            AddParagraph(text, 26f, textColor);
+            shown++;
+        }
+        if (shown == 0) AddParagraph("記録なし", 26f, subTextColor);
+
+        // ── 崩壊後だけ：Lv3 物語の断片、Lv4 個体情報 ──
+        if (!broken) return;
+
+        AddSectionTitle("記録の断片");
+        if (level >= 3 && p.fragments.Count > 0)
+        {
+            for (int i = 0; i < p.fragments.Count; i++)
+            {
+                string text = StoryText.Redact(p.fragments[i], reveal, StoryText.SeedFor(e.id, "fragment" + i));
+                AddStoryBox($"{i + 1}.", text, true);
+            }
+        }
+        else
+        {
+            AddParagraph(level >= 3 ? "記録なし" : $"図鑑Lv3で開く", 26f, subTextColor);
+        }
+
+        AddSectionTitle("個体情報");
+        if (level >= 4)
+        {
+            AddParagraph($"名前：{Or(p.trueName)}", 28f, textColor);
+            AddParagraph($"所属：{Or(p.affiliation)}", 26f, textColor);
+            AddParagraph($"故郷：{Or(p.hometown)}", 26f, textColor);
+        }
+        else
+        {
+            AddParagraph("図鑑Lv4で開く", 26f, subTextColor);
+        }
+    }
+
+    static string Or(string text) => string.IsNullOrEmpty(text) ? "不明" : text;
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 詳細画面：武器
@@ -744,7 +849,8 @@ public class EncyclopediaUI : MonoBehaviour
         };
     }
 
-    void AddHeader(Sprite icon, string title, Color titleColor, string subtitle)
+    // iconTint：アイコンに掛ける色（★ 物語仕様の敵は、正体の姿を見せないよう暗く塗る）
+    void AddHeader(Sprite icon, string title, Color titleColor, string subtitle, Color? iconTint = null)
     {
         RectTransform row = CreateRect("Header", detailContent);
         HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -761,7 +867,7 @@ public class EncyclopediaUI : MonoBehaviour
 
         if (icon != null)
         {
-            Image iconImg = CreateImage(iconBg.rectTransform, Color.white, icon);
+            Image iconImg = CreateImage(iconBg.rectTransform, iconTint ?? Color.white, icon);
             iconImg.preserveAspect = true;
             Stretch(iconImg.rectTransform, 16f, 16f, 16f, 16f);
         }

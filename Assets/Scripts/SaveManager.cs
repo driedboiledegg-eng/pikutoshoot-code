@@ -161,6 +161,12 @@ void LoadDebugAccessories()
         // ★ チュートリアルの進行状況をセーブ
         data.completedTutorials = TutorialProgress.GetCompletedList();
 
+        // ★ ストーリーの進行状況をセーブ
+        data.storyBroken = StoryProgress.IsBrokenSaved;
+        data.storyTutorialDone = StoryProgress.TutorialDone;
+        data.storySeenBossDialogues = StoryProgress.GetSeenBossDialogues();
+        data.storyFlags = StoryProgress.GetFlags();
+
         // スキルをセーブ
 foreach (SkillInventoryItem item in
     InventoryManager.Instance.SkillInventory)
@@ -396,6 +402,10 @@ public void ApplyLoadedCurrency()
     // ★ チュートリアルの進行状況を復元する
     TutorialProgress.Restore(loadedData.completedTutorials);
 
+    // ★ ストーリーの進行状況を復元する
+    StoryProgress.Restore(loadedData.storyBroken, loadedData.storyTutorialDone,
+        loadedData.storySeenBossDialogues, loadedData.storyFlags);
+
     Debug.Log("ステージ進行状況を復元しました！ " +
               $"クリア{StageProgress.GetClearedNames().Count}件 / " +
               $"解放{StageProgress.GetUnlockedNames().Count}件");
@@ -455,6 +465,7 @@ public void ApplyLoadedCurrency()
         StageProgress.ResetAll();
         EncyclopediaProgress.ResetAll();
         TutorialProgress.ResetAll();
+        StoryProgress.ResetAll();
     }
 
     // セーブデータが存在するか確認

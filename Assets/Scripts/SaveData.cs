@@ -50,6 +50,12 @@ public class SaveData
 
     // ★ 見終えたチュートリアルのID
     public List<string> completedTutorials = new List<string>();
+
+    // ★ ストーリーの進行状況（StoryProgress）
+    public bool storyBroken = false;                     // 9章のボスを倒し、知覚が崩壊したか
+    public bool storyTutorialDone = false;               // 0章を終えたか
+    public List<string> storySeenBossDialogues = new List<string>();
+    public List<string> storyFlags = new List<string>();
 }
 
 // 武器1つ分のセーブデータ

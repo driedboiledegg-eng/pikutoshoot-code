@@ -21,7 +21,11 @@ public static class EncyclopediaDatabase
         public GameObject prefab;
         public EnemyController controller;
         public EnemyEncyclopediaInfo info;
-        public string displayName;
+        public EnemyProfile profile;          // ★ 物語データ（無ければ従来の表示）
+        public string baseName;               // 物語データが無い時の名前（Prefab名・図鑑名）
+        public string displayName;            // 今の知覚の状態での呼び名（Build のたびに作り直す）
+        // ★ 名もなき民（Dクラス）は図鑑で1項目にまとめる。まとめた敵のID（撃破数・遭遇の合算に使う）
+        public List<string> memberIds = new List<string>();
         public Sprite icon;
         public bool isBoss;
         public List<StageData> stages = new List<StageData>();
@@ -65,6 +69,9 @@ public static class EncyclopediaDatabase
         if (obj == null) return null;
         return obj.name.Replace("(Clone)", "").Trim();
     }
+
+    // 名もなき民（Dクラス）をまとめた図鑑の項目のID
+    public const string NamelessId = "__nameless";
 
     public static EnemyEntry GetEnemy(string id)
         => id != null && enemyById.TryGetValue(id, out EnemyEntry e) ? e : null;
@@ -120,6 +127,10 @@ public static class EncyclopediaDatabase
                         RegisterEnemy(spawn.enemyPrefab, stage, 0);
             }
         }
+
+        // ★ 呼び名は知覚の状態・撃破数で変わるので、図鑑を開くたびに作り直す
+        foreach (EnemyEntry enemy in Enemies)
+            enemy.displayName = MakeDisplayName(enemy);
 
         // ③ 武器・スキル側から見たつながりを作る
         foreach (EnemyEntry enemy in Enemies)
@@ -216,8 +227,14 @@ public static class EncyclopediaDatabase
         EnemyController ec = prefab.GetComponent<EnemyController>();
         if (ec == null) return;
 
-        string id = GetEnemyId(prefab);
+        string prefabId = GetEnemyId(prefab);
+        // ★ 名もなき民（Dクラス）は、種類が違っても1項目にまとめる
+        bool nameless = ec.profile != null && ec.profile.IsNameless;
+        string id = nameless ? NamelessId : prefabId;
         EnemyEntry entry = GetEnemy(id);
+
+        if (entry != null && nameless && !entry.memberIds.Contains(prefabId))
+            entry.memberIds.Add(prefabId);
 
         if (entry == null)
         {
@@ -228,10 +245,13 @@ public static class EncyclopediaDatabase
                 prefab = prefab,
                 controller = ec,
                 info = ec.encyclopedia ?? new EnemyEncyclopediaInfo(),
+                profile = ec.profile,
             };
+            entry.memberIds.Add(prefabId);
 
-            entry.displayName = !string.IsNullOrEmpty(entry.info.displayName)
-                ? entry.info.displayName : id;
+            entry.baseName = !string.IsNullOrEmpty(entry.info.displayName)
+                ? entry.info.displayName : prefabId;
+            entry.displayName = entry.baseName;
 
             entry.icon = entry.info.icon;
             if (entry.icon == null)
@@ -283,7 +303,26 @@ public static class EncyclopediaDatabase
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     public static bool IsKnown(EnemyEntry e)
-        => e != null && EncyclopediaProgress.IsEncountered(e.id);
+    {
+        if (e == null) return false;
+        foreach (string id in e.memberIds)
+            if (EncyclopediaProgress.IsEncountered(id)) return true;
+        return false;
+    }
+
+    // ★ 撃破数（名もなき民は、まとめた敵の撃破数の合計）
+    public static int GetKills(EnemyEntry e)
+    {
+        if (e == null) return 0;
+        int total = 0;
+        foreach (string id in e.memberIds)
+            total += EncyclopediaProgress.GetKills(id);
+        return total;
+    }
+
+    // ★ 今の知覚の状態での呼び名（「脅威C 狩人」「名もなき民」など）
+    static string MakeDisplayName(EnemyEntry e)
+        => StoryText.GetDisplayName(e.profile, e.baseName, GetKills(e));
 
     // 武器・スキルは「それを落とす／使う敵と遭遇したら」表示する
     // （既に手に入れているものも表示する）
@@ -325,7 +364,7 @@ public static class EncyclopediaDatabase
     public static int GetUnlockedStoryCount(EnemyEntry e)
     {
         if (e == null || e.info.stories == null) return 0;
-        int kills = EncyclopediaProgress.GetKills(e.id);
+        int kills = GetKills(e);
         int count = 0;
         foreach (EnemyStoryEntry story in e.info.stories)
             if (story != null && kills >= story.requiredKills) count++;

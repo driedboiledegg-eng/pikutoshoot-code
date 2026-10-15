@@ -1,0 +1,112 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ ストーリーの進行状況（docs/STORY_IMPL.md §1）
+//
+// ・到達した章：解放済みの大陸の番号から計算する（章＝大陸の番号。0章はチュートリアル）
+// ・知覚の状態：9章のボスを倒すまでは章から自動で決まり、倒したら「崩壊」で固定（章を戻っても戻らない）
+// ・一回きりの出来事（ボス前会話を見た、など）
+// StageProgress・EncyclopediaProgress と同じく、ここで一元管理して SaveManager が保存する。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public static class StoryProgress
+{
+    // 予兆（Unstable）が始まる章
+    public const int UnstableFromChapter = 7;
+
+    static bool broken;
+    static bool tutorialDone;
+    static readonly HashSet<string> seenBossDialogues = new HashSet<string>();
+    static readonly HashSet<string> flags = new HashSet<string>();
+
+    static List<ContinentData> continents;
+
+    // ─── 到達した章（解放済みの一番先の大陸の番号）───
+    public static int ReachedChapter
+    {
+        get
+        {
+            StorySettings s = StorySettings.Instance;
+            if (s.debugOverride) return s.debugChapter;
+
+            List<ContinentData> list = GetContinents();
+            int reached = 0;
+            for (int i = 0; i < list.Count; i++)
+                if (ContinentData.IsUnlocked(list, i))
+                    reached = Mathf.Max(reached, list[i].continentNumber);
+            return reached;
+        }
+    }
+
+    // ─── 知覚の状態（図鑑など、どのステージにもいない時の見え方）───
+    public static PerceptionState Perception => PerceptionForChapter(ReachedChapter);
+
+    // あるステージ（章）での見え方。崩壊後はどの章でも崩壊のまま
+    public static PerceptionState PerceptionForChapter(int chapter)
+    {
+        StorySettings s = StorySettings.Instance;
+        if (s.debugOverride) return s.debugPerception;
+        if (broken) return PerceptionState.Broken;
+        return chapter >= UnstableFromChapter ? PerceptionState.Unstable : PerceptionState.Intact;
+    }
+
+    public static bool IsBroken => Perception == PerceptionState.Broken;
+
+    // 9章のボスを倒した時に呼ぶ（一度きり）
+    public static void MarkBroken() => broken = true;
+
+    // ─── チュートリアル（0章）───
+    public static bool TutorialDone => tutorialDone;
+    public static void MarkTutorialDone() => tutorialDone = true;
+
+    // ─── ボス前会話（初回の一度だけ）───
+    public static bool HasSeenBossDialogue(string bossId)
+        => !string.IsNullOrEmpty(bossId) && seenBossDialogues.Contains(bossId);
+
+    public static void MarkBossDialogueSeen(string bossId)
+    {
+        if (!string.IsNullOrEmpty(bossId)) seenBossDialogues.Add(bossId);
+    }
+
+    // ─── 一回きりの出来事 ───
+    public static bool HasFlag(string flag) => !string.IsNullOrEmpty(flag) && flags.Contains(flag);
+
+    public static void SetFlag(string flag)
+    {
+        if (!string.IsNullOrEmpty(flag)) flags.Add(flag);
+    }
+
+    // 大陸の一覧（番号順）。章の計算に使う
+    static List<ContinentData> GetContinents()
+    {
+        if (continents != null) return continents;
+        continents = new List<ContinentData>(Resources.LoadAll<ContinentData>("StageData"));
+        continents.Sort((a, b) => a.continentNumber.CompareTo(b.continentNumber));
+        return continents;
+    }
+
+    // ─── セーブ・ロード用 ───
+    public static bool IsBrokenSaved => broken;
+    public static List<string> GetSeenBossDialogues() => new List<string>(seenBossDialogues);
+    public static List<string> GetFlags() => new List<string>(flags);
+
+    // セーブデータを取り込む（進行は戻さない）
+    public static void Restore(bool savedBroken, bool savedTutorialDone,
+                               List<string> savedBossDialogues, List<string> savedFlags)
+    {
+        broken |= savedBroken;
+        tutorialDone |= savedTutorialDone;
+        if (savedBossDialogues != null)
+            foreach (string id in savedBossDialogues) MarkBossDialogueSeen(id);
+        if (savedFlags != null)
+            foreach (string f in savedFlags) SetFlag(f);
+    }
+
+    public static void ResetAll()
+    {
+        broken = false;
+        tutorialDone = false;
+        seenBossDialogues.Clear();
+        flags.Clear();
+    }
+}

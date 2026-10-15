@@ -102,6 +102,11 @@ public class EnemyController : MonoBehaviour
     [Tooltip("図鑑に表示する名前・アイコン・説明・撃破数で解放されるストーリー")]
     public EnemyEncyclopediaInfo encyclopedia = new EnemyEncyclopediaInfo();
 
+    [Header("=== ストーリー ===")]
+    [Tooltip("★ この敵の物語データ（クラス・呼び名・メモ・個体情報など）\n" +
+             "設定すると、図鑑の表示が物語仕様（脅威C 狩人／図鑑Lv／メモ）になる。未設定なら従来の図鑑のまま")]
+    public EnemyProfile profile;
+
     // 図鑑用：この敵が画面に出てきたことを記録済みか
     private bool encounterRecorded = false;
 
