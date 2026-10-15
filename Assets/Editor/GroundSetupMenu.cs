@@ -65,7 +65,39 @@ public static class GroundSetupMenu
     [MenuItem("Tools/地面タイル/封印跡（0章）/レイヤーセットを作成")]
     internal static void CreateSealLayerSet() => CreateLayerSet(SealGroundRoot, SealSetPath);
 
+    // ─── 岸辺（0章の3ステージ目）：封印跡の素材に、森（地上）の素材を混ぜて「地上に近づけた」地面 ───
+    //   L1 は森の土、L2〜L4 は封印跡と森の素材を半々に。本番の素材ができたら差し替える
+    const string ShoreSetPath = SetFolder + "/Ground_Chapter00_Shore.asset";
+    const string ShoreObjectSetPath = SetFolder + "/Objects_Chapter00_Shore.asset";
+
+    [MenuItem("Tools/地面タイル/封印跡（0章）/岸辺（3ステージ目）のセットを作成")]
+    internal static void CreateShoreSets()
+    {
+        CreateLayerSet(new[]
+        {
+            new[] { $"{GroundRoot}/L1_base" },
+            new[] { $"{SealGroundRoot}/L2_moss", $"{GroundRoot}/L2_moss" },
+            new[] { $"{SealGroundRoot}/L3_undergrowth", $"{GroundRoot}/L3_undergrowth" },
+            new[] { $"{SealGroundRoot}/L4_decor", $"{GroundRoot}/L4_decor" },
+        }, ShoreSetPath);
+
+        // 地上物：海の名残（流木・フジツボの岩・珊瑚・魚の骨）と、地上の物（岩・草・枯れ木）
+        CreateObjectSet(new[] { SealObjectRoot, ObjectRoot }, ShoreObjectSetPath, new HashSet<string>
+        {
+            "driftwood", "barnacle_rock", "coral", "fish_skeleton",
+            "rock_small", "rock_large", "fern_bush", "flower_grass", "tree_dead",
+        });
+    }
+
     static void CreateLayerSet(string groundRoot, string setPath)
+    {
+        string[][] folders = new string[Layers.Length][];
+        for (int i = 0; i < Layers.Length; i++) folders[i] = new[] { $"{groundRoot}/{Layers[i].folder}" };
+        CreateLayerSet(folders, setPath);
+    }
+
+    // layerFolders[i]：i層目に入れる素材のフォルダ（複数なら混ぜる）
+    static void CreateLayerSet(string[][] layerFolders, string setPath)
     {
         GroundLayerSet set = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(setPath);
         bool isNew = set == null;
@@ -90,7 +122,8 @@ public static class GroundSetupMenu
             }
             // ★ 素材は毎回フォルダの中身で入れ直す（数値は残す）
             GroundLayerDef layer = set.layers[i];
-            layer.sprites = LoadSprites($"{groundRoot}/{Layers[i].folder}");
+            layer.sprites = new List<Sprite>();
+            foreach (string folder in layerFolders[i]) layer.sprites.AddRange(LoadSprites(folder));
             ApplyPatternFromNames(layer);
         }
 
@@ -193,7 +226,11 @@ public static class GroundSetupMenu
     [MenuItem("Tools/地面タイル/封印跡（0章）/地上物セットを作成")]
     internal static void CreateSealObjectSet() => CreateObjectSet(SealObjectRoot, SealObjectSetPath);
 
-    static void CreateObjectSet(string objectRoot, string objectSetPath)
+    static void CreateObjectSet(string objectRoot, string objectSetPath) =>
+        CreateObjectSet(new[] { objectRoot }, objectSetPath, null);
+
+    // only：この種類だけ入れる（null なら全部）
+    static void CreateObjectSet(string[] objectRoots, string objectSetPath, HashSet<string> only)
     {
         GroundObjectSet set = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(objectSetPath);
         bool isNew = set == null;
@@ -209,9 +246,12 @@ public static class GroundSetupMenu
 
         // 素材を種類ごとにまとめる（tree_giant_00, tree_giant_01 → tree_giant）
         var groups = new SortedDictionary<string, List<Sprite>>();
-        foreach (Sprite sprite in LoadSprites(objectRoot))
+        List<Sprite> sprites = new List<Sprite>();
+        foreach (string root in objectRoots) sprites.AddRange(LoadSprites(root));
+        foreach (Sprite sprite in sprites)
         {
             string key = System.Text.RegularExpressions.Regex.Replace(sprite.name, @"_\d+$", "");
+            if (only != null && !only.Contains(key)) continue;
             if (!groups.TryGetValue(key, out List<Sprite> list))
                 groups[key] = list = new List<Sprite>();
             list.Add(sprite);

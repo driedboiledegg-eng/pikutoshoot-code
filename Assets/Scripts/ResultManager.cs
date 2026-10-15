@@ -339,8 +339,8 @@ public class ResultManager : MonoBehaviour
         // ★ StageData（アセット）には書き込まず、StageProgressに記録する
         StageProgress.MarkCleared(currentStage);
 
-        // ★ 0章（チュートリアル）を終えた
-        if (Chapter0.Contains(currentStage)) StoryProgress.MarkTutorialDone();
+        // ★ 0章のステージをクリア（最後のステージなら0章を終えた）
+        if (Chapter0.Contains(currentStage)) Chapter0.OnStageCleared(currentStage);
 
         // ★ ステージ選択画面でクリア演出を再生できるよう予約しておく
         GameManager.Instance.QueueClearAnim(currentStage.stageName);

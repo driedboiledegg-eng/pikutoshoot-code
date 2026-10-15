@@ -44,9 +44,15 @@ public static class Chapter0SetupMenu
 
     const string Chapter0Folder = "Assets/Resources/Chapter0";
     const string ContinentPath = Chapter0Folder + "/Continent_00_Data.asset";
-    const string StagePath = Chapter0Folder + "/Stage0_Data.asset";
+    const string Stage1Path = Chapter0Folder + "/Stage0_Data.asset";     // ① 目覚め（最初に作った物をそのまま使う）
+    const string Stage2Path = Chapter0Folder + "/Stage0_2_Data.asset";   // ② 灯り
+    const string Stage3Path = Chapter0Folder + "/Stage0_3_Data.asset";   // ③ 岸辺
     const string SealGroundSetPath = "Assets/Resources/GroundData/Ground_Chapter00_Seal.asset";
     const string SealObjectSetPath = "Assets/Resources/GroundData/Objects_Chapter00_Seal.asset";
+    const string ShoreGroundSetPath = "Assets/Resources/GroundData/Ground_Chapter00_Shore.asset";
+    const string ShoreObjectSetPath = "Assets/Resources/GroundData/Objects_Chapter00_Shore.asset";
+    const string SealCirclePath = "Assets/assets/story/seal_circle_00.png";
+    const string SealObjectFolder = "Assets/assets/objects_seal";
 
     [MenuItem("Tools/ストーリー/0章を作成（敵・武器・大陸・ステージ）")]
     static void Create()
@@ -97,9 +103,10 @@ public static class Chapter0SetupMenu
         // ─── 地面 ───
         if (AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SealGroundSetPath) == null) GroundSetupMenu.CreateSealLayerSet();
         if (AssetDatabase.LoadAssetAtPath<GroundObjectSet>(SealObjectSetPath) == null) GroundSetupMenu.CreateSealObjectSet();
+        if (AssetDatabase.LoadAssetAtPath<GroundLayerSet>(ShoreGroundSetPath) == null) GroundSetupMenu.CreateShoreSets();
 
         // ─── 大陸・ステージ ───
-        CreateContinentAndStage(namelessPeople, patrolSpear, patrolBow);
+        CreateContinentAndStage(namelessPeople, patrolSpear, patrolBow, stick, stone);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -107,40 +114,54 @@ public static class Chapter0SetupMenu
     }
 
     // ━━━ 大陸・ステージ ━━━
-    //   ステージの流れ（仮）：名もなき民だけ → 槍の見回り兵が混ざる → 弓の見回り兵も来る
-    //   ★ 既にあるステージは上書きしない（調整したWaveを消さないため）。地面の設定だけ入れ直す
-    static void CreateContinentAndStage(GameObject nameless, GameObject patrolSpear, GameObject patrolBow)
+    //   0章は3ステージ（チュートリアルの内容は後で作り直す）
+    //     ① 目覚め：武器の軌道・奪取。武器なしで始め、封印の石板の上で目覚める。少し先の木の枝と石を拾う
+    //     ② 灯り  ：武器の攻撃と防御（地面は封印跡のまま）
+    //     ③ 岸辺  ：属性。地面は封印跡に森の素材を混ぜ、地上に近づける
+    //   ★ 既にあるステージのWave・配置は上書きしない（調整を消さないため）。地面の設定だけ入れ直す
+    static void CreateContinentAndStage(GameObject nameless, GameObject patrolSpear, GameObject patrolBow,
+        WeaponData stick, WeaponData stone)
     {
         EnsureFolder(Chapter0Folder);
-        GroundLayerSet ground = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SealGroundSetPath);
-        GroundObjectSet objects = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(SealObjectSetPath);
+        GroundLayerSet seal = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SealGroundSetPath);
+        GroundObjectSet sealObjects = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(SealObjectSetPath);
+        GroundLayerSet shore = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(ShoreGroundSetPath);
+        GroundObjectSet shoreObjects = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(ShoreObjectSetPath);
 
-        StageData stage = AssetDatabase.LoadAssetAtPath<StageData>(StagePath);
-        if (stage == null)
+        // ① 目覚め
+        StageData s1 = LoadOrCreateStage(Stage1Path, "封印跡", "干上がった海の底。目を覚ました場所。", stage =>
         {
-            stage = ScriptableObject.CreateInstance<StageData>();
-            stage.stageName = "封印跡";
-            stage.description = "干上がった海の底。目を覚ました場所。";
-            stage.isUnlocked = true;
-            stage.sceneName = "main";
-            stage.goldReward = 50;
-            stage.deathCoinReward = 0;
-
-            stage.waves.Add(NewWave("目覚め", 3f, 0.35f, false,
-                (nameless, 2)));
-            stage.waves.Add(NewWave("灯り", 2.5f, 0.4f, false,
-                (nameless, 3), (patrolSpear, 1)));
-            stage.waves.Add(NewWave("見回り", 2f, 0.45f, false,
-                (nameless, 2), (patrolSpear, 1), (patrolBow, 1)));
-
-            stage.enemies.Add(new EnemyAppearInfo { enemyName = "名もなき民", count = 7, isUnlocked = true });
-            stage.enemies.Add(new EnemyAppearInfo { enemyName = "見回り兵", count = 3, isUnlocked = true });
-
-            AssetDatabase.CreateAsset(stage, StagePath);
+            stage.waves.Add(NewWave("目覚め", 3f, 0.35f, false, (nameless, 2)));
+            stage.waves.Add(NewWave("灯り", 2.5f, 0.4f, false, (nameless, 3), (patrolSpear, 1)));
+            stage.waves.Add(NewWave("見回り", 2f, 0.45f, false, (nameless, 2), (patrolSpear, 1), (patrolBow, 1)));
+        });
+        s1.startWithoutWeapons = true;
+        if (s1.setPieces.Count == 0) AddStage1SetPieces(s1);
+        if (s1.weaponPickups.Count == 0)
+        {
+            // 少し先に落ちている（画面の中に見える位置）。タップか、流れてきて触れると拾う
+            s1.weaponPickups.Add(new StageWeaponPickup { weapon = stick, position = new Vector2(-0.8f, 2.2f) });
+            s1.weaponPickups.Add(new StageWeaponPickup { weapon = stone, position = new Vector2(0.8f, 2.6f) });
         }
-        stage.groundLayerSet = ground;
-        stage.groundObjectSet = objects;
-        EditorUtility.SetDirty(stage);
+        SetGround(s1, seal, sealObjects);
+
+        // ② 灯り
+        StageData s2 = LoadOrCreateStage(Stage2Path, "封印跡の外れ", "見回りの灯りが近づいてくる。", stage =>
+        {
+            stage.waves.Add(NewWave("灯り", 2.5f, 0.4f, false, (nameless, 3)));
+            stage.waves.Add(NewWave("槍", 2.2f, 0.45f, false, (nameless, 2), (patrolSpear, 2)));
+            stage.waves.Add(NewWave("弓", 2f, 0.45f, false, (nameless, 2), (patrolSpear, 1), (patrolBow, 2)));
+        });
+        SetGround(s2, seal, sealObjects);
+
+        // ③ 岸辺
+        StageData s3 = LoadOrCreateStage(Stage3Path, "岸辺", "海の名残が途切れ、土と草が混ざりはじめる。", stage =>
+        {
+            stage.waves.Add(NewWave("岸辺", 2.5f, 0.45f, false, (nameless, 3), (patrolBow, 1)));
+            stage.waves.Add(NewWave("草地", 2f, 0.5f, false, (nameless, 3), (patrolSpear, 2), (patrolBow, 1)));
+            stage.waves.Add(NewWave("土の匂い", 1.8f, 0.5f, false, (nameless, 4), (patrolSpear, 2), (patrolBow, 2)));
+        });
+        SetGround(s3, shore, shoreObjects);
 
         ContinentData continent = AssetDatabase.LoadAssetAtPath<ContinentData>(ContinentPath);
         if (continent == null)
@@ -150,8 +171,72 @@ public static class Chapter0SetupMenu
             continent.continentName = "封印跡";
             AssetDatabase.CreateAsset(continent, ContinentPath);
         }
-        if (!continent.stages.Contains(stage)) continent.stages.Add(stage);
+        continent.stages.RemoveAll(st => st == null);
+        foreach (StageData st in new[] { s1, s2, s3 })
+            continent.stages.Remove(st);
+        continent.stages.InsertRange(0, new[] { s1, s2, s3 });
         EditorUtility.SetDirty(continent);
+    }
+
+    static StageData LoadOrCreateStage(string path, string name, string description, System.Action<StageData> fillWaves)
+    {
+        StageData stage = AssetDatabase.LoadAssetAtPath<StageData>(path);
+        if (stage != null) return stage;
+
+        stage = ScriptableObject.CreateInstance<StageData>();
+        stage.stageName = name;
+        stage.description = description;
+        stage.isUnlocked = true;
+        stage.sceneName = "main";
+        stage.goldReward = 50;
+        stage.deathCoinReward = 0;
+        fillWaves(stage);
+        foreach (WaveData w in stage.waves)
+            foreach (EnemySpawnEntry e in w.enemyEntries)
+            {
+                string enemyName = e.enemyPrefab.name.StartsWith("見回り兵") ? "見回り兵" : e.enemyPrefab.name;
+                EnemyAppearInfo info = stage.enemies.Find(i => i.enemyName == enemyName);
+                if (info == null)
+                {
+                    info = new EnemyAppearInfo { enemyName = enemyName, count = 0, isUnlocked = true };
+                    stage.enemies.Add(info);
+                }
+                info.count += e.count;
+            }
+        AssetDatabase.CreateAsset(stage, path);
+        return stage;
+    }
+
+    static void SetGround(StageData stage, GroundLayerSet ground, GroundObjectSet objects)
+    {
+        stage.groundLayerSet = ground;
+        stage.groundObjectSet = objects;
+        EditorUtility.SetDirty(stage);
+    }
+
+    // ① の開始地点：封印の石板（魔法陣）の上で目覚める。周りに崩れた柱・割れた鎖・祠
+    //   位置はプレイヤーの開始位置から（ユニット。画面の横幅は約5.6）。StageData の Inspector で調整できる
+    static void AddStage1SetPieces(StageData stage)
+    {
+        void Add(string path, float x, float y, float scale = 1f, bool flip = false, bool floor = false)
+        {
+            Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null)
+            {
+                Debug.LogWarning($"配置する画像が見つかりません：{path}");
+                return;
+            }
+            stage.setPieces.Add(new StageSetPiece { sprite = sprite, position = new Vector2(x, y), scale = scale, flipX = flip, onFloor = floor });
+        }
+
+        Add(SealCirclePath, 0f, 0f, 0.75f, false, true);
+        Add($"{SealObjectFolder}/pillar_standing_00.png", -2.0f, 0.7f);
+        Add($"{SealObjectFolder}/pillar_leaning_00.png", 2.1f, 1.2f);
+        Add($"{SealObjectFolder}/pillar_fallen_00.png", -1.8f, -1.9f, 1f, true);
+        Add($"{SealObjectFolder}/pillar_standing_00.png", 2.0f, -1.4f, 1f, true);
+        Add($"{SealObjectFolder}/chain_broken_00.png", 1.2f, -0.6f);
+        Add($"{SealObjectFolder}/chain_broken_00.png", -1.1f, 1.5f, 1f, true);
+        Add($"{SealObjectFolder}/shrine_00.png", -2.2f, 3.6f);
     }
 
     static WaveData NewWave(string name, float interval, float scrollSpeed, bool special,

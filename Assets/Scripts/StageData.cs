@@ -10,6 +10,28 @@ public class EnemyAppearInfo
     public bool isUnlocked = false;
 }
 
+// ★ ステージの決まった場所に置く物（0章の封印の石板・柱・鎖など）
+//   position：プレイヤーの開始位置からの距離（ユニット。yが正＝前方）。地面と一緒に流れる
+[System.Serializable]
+public class StageSetPiece
+{
+    public Sprite sprite;
+    public Vector2 position;
+    public float scale = 1f;
+    public bool flipX = false;
+
+    [Tooltip("ONなら地面に描く（魔法陣など平らな物。キャラより常に下）。OFFなら柱などの地上物と同じ")]
+    public bool onFloor = false;
+}
+
+// ★ ステージに落ちている武器（0章の木の枝・石）。タップか、プレイヤーに触れると拾う
+[System.Serializable]
+public class StageWeaponPickup
+{
+    public WeaponData weapon;
+    public Vector2 position;
+}
+
 [CreateAssetMenu(
     fileName = "NewStage",
     menuName = "Game/StageData")]
@@ -57,6 +79,16 @@ public class StageData : ScriptableObject
     [Tooltip("★ 地面の上に置く物（木・岩・倒木など）の構成\n" +
              "未設定ならシーンのGroundObjectPlacerの既定設定を使う")]
     public GroundObjectSet groundObjectSet;
+
+    [Header("=== 決まった配置（0章など）===")]
+    [Tooltip("開始地点の周りに置く物（地面と一緒に流れる）")]
+    public List<StageSetPiece> setPieces = new List<StageSetPiece>();
+
+    [Tooltip("落ちている武器。拾うとその場で軌道に加わる")]
+    public List<StageWeaponPickup> weaponPickups = new List<StageWeaponPickup>();
+
+    [Tooltip("ONなら装備中の武器を持たずに始める（0章の1ステージ目：拾って手に入れる）")]
+    public bool startWithoutWeapons = false;
 
     [Header("=== Wave設定 ===")]
     public List<WaveData> waves = new List<WaveData>();

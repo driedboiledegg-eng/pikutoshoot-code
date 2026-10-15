@@ -81,8 +81,29 @@ public class WeaponSlotManager : MonoBehaviour
         Debug.Log($"装備反映：{equipped.Count}本");
     }
 
+    // ★ 0章の1ステージ目など：武器を持たずに始め、落ちている武器を拾って手に入れる
+    StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+    if (stage != null && stage.startWithoutWeapons)
+    {
+        equippedWeaponData.Clear();
+        equippedWeaponLevels.Clear();
+        Debug.Log("このステージは武器なしで始まります");
+    }
+
     SpawnEquippedWeapons();
 }
+
+    // ★ 戦闘中に、武器をその場で公転軌道に加える（拾った武器・0章で奪った武器）
+    //   このステージの間だけ。装備枠が足りなければ、この戦闘の間だけ枠を広げる
+    public void AddWeaponNow(WeaponData data, int level = 1)
+    {
+        if (data == null) return;
+        equippedWeaponData.Add(data);
+        equippedWeaponLevels.Add(level);
+        unlockedSlots = Mathf.Clamp(Mathf.Max(unlockedSlots, equippedWeaponData.Count), 0, maxSlots);
+        SpawnEquippedWeapons();
+        Debug.Log($"軌道に追加：{data.weaponName}（{equippedWeaponData.Count}本）");
+    }
 
     // 装備中の武器を全て生成する
     public void SpawnEquippedWeapons()

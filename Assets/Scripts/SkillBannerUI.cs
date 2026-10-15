@@ -100,6 +100,21 @@ public class SkillBannerUI : MonoBehaviour
         });
     }
 
+    // ★ 落ちている武器を拾った時（0章の木の枝・石）
+    public static void ShowPickup(string itemName, Sprite icon, int rarity,
+        string typeLabel, bool isNew)
+    {
+        Push(new Request
+        {
+            title = isNew ? "NEW  " + itemName : itemName,
+            sub = typeLabel + "を手に入れた",
+            icon = icon,
+            accent = ItemCardView.RarityColor(Mathf.Clamp(rarity, 0, 4)),
+            scale = isNew ? 1.1f : 1f,
+            hold = 1.5f,
+        });
+    }
+
     // 「効果終了」のような短い知らせ（控えめに出す）
     public static void ShowMessage(string message)
     {

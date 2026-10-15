@@ -116,6 +116,9 @@ public class GroundTileGenerator : MonoBehaviour
         seed = randomizeSeedEachPlay ? Random.Range(int.MinValue, int.MaxValue) : layerSet.seed;
         BuildTilemaps();
 
+        // ★ ステージの決まった配置（0章の石板・柱・落ちている武器など）
+        StageSetPieces.Spawn(gridTransform);
+
         EnsureObjectPlacer();
     }
 
