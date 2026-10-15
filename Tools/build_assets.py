@@ -79,6 +79,13 @@ RECIPES = [
     dict(raw="enemies/patrol.png",         out="enemies/patrol",   name="patrol",         height=31, accent_dots=40, pad=1, merge=120, min_area=500),
     dict(raw="enemies/nameless_hood.png",  out="enemies/nameless", name="nameless_hood",  height=31, accent_dots=40, pad=1, merge=120, min_area=500),
     dict(raw="enemies/nameless_straw.png", out="enemies/nameless", name="nameless_straw", height=31, accent_dots=40, pad=1, merge=120, min_area=500),
+    # 名もなき民の差分（シートを4×2に切り分けた物。頭巾・麦わらと重なる2体は除いた）
+    dict(raw="enemies/nameless_pot.png", out="enemies/nameless", name="nameless_pot", height=31, accent_dots=20, pad=1, merge=60, min_area=300),
+    dict(raw="enemies/nameless_headband.png", out="enemies/nameless", name="nameless_headband", height=31, accent_dots=20, pad=1, merge=60, min_area=300),
+    dict(raw="enemies/nameless_hair.png", out="enemies/nameless", name="nameless_hair", height=31, accent_dots=20, pad=1, merge=60, min_area=300),
+    dict(raw="enemies/nameless_kerchief.png", out="enemies/nameless", name="nameless_kerchief", height=31, accent_dots=20, pad=1, merge=60, min_area=300),
+    dict(raw="enemies/nameless_cap.png", out="enemies/nameless", name="nameless_cap", height=31, accent_dots=20, pad=1, merge=60, min_area=300),
+    dict(raw="enemies/nameless_bandage.png", out="enemies/nameless", name="nameless_bandage", height=31, accent_dots=20, pad=1, merge=60, min_area=300),
     # 武器（0章）。細い線（弓の弦・輪郭）が消えないよう高めの解像度で作り、WeaponData.weaponScale で縮める
     #   （武器は回転するので、どのみちドットのマス目には揃わない。既存の武器画像と同じ考え方）
     #   長さ100px × 0.28 ≒ 画面で28px（見習いの弓と同じくらい）。ピボットは中央

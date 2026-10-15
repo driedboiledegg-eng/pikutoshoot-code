@@ -206,6 +206,12 @@ public static class EncyclopediaDatabase
         ContinentData[] continents = Resources.LoadAll<ContinentData>("StageData");
         System.Array.Sort(continents, (a, b) => string.CompareOrdinal(a.name, b.name));
 
+        // ★ 0章の大陸は Resources/StageData の外にあるので、別に先頭へ加える
+        if (Chapter0.Continent != null)
+            foreach (StageData s in Chapter0.Continent.stages)
+                if (s != null && !result.Contains(s))
+                    result.Add(s);
+
         foreach (ContinentData c in continents)
             foreach (StageData s in c.stages)
                 if (s != null && !result.Contains(s))

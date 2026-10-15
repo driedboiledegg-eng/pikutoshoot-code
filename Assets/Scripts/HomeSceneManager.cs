@@ -42,6 +42,9 @@ public class HomeSceneManager : MonoBehaviour
     if (SaveManager.Instance != null)
         SaveManager.Instance.ApplyLoadedCurrency();
 
+    // ★ ゲームを始めて最初にホームへ来た時、0章（チュートリアル）を終えていなければ0章へ進む
+    Chapter0.EnterOnBootIfNeeded(this);
+
     // ★ ホーム画面に戻ったらホームBGMを再生する
     if (AudioManager.Instance != null)
         AudioManager.Instance.PlayBGM(

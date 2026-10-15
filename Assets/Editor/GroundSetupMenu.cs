@@ -63,7 +63,7 @@ public static class GroundSetupMenu
     static void CreateLayerSet() => CreateLayerSet(GroundRoot, SetPath);
 
     [MenuItem("Tools/地面タイル/封印跡（0章）/レイヤーセットを作成")]
-    static void CreateSealLayerSet() => CreateLayerSet(SealGroundRoot, SealSetPath);
+    internal static void CreateSealLayerSet() => CreateLayerSet(SealGroundRoot, SealSetPath);
 
     static void CreateLayerSet(string groundRoot, string setPath)
     {
@@ -191,7 +191,7 @@ public static class GroundSetupMenu
     static void CreateObjectSet() => CreateObjectSet(ObjectRoot, ObjectSetPath);
 
     [MenuItem("Tools/地面タイル/封印跡（0章）/地上物セットを作成")]
-    static void CreateSealObjectSet() => CreateObjectSet(SealObjectRoot, SealObjectSetPath);
+    internal static void CreateSealObjectSet() => CreateObjectSet(SealObjectRoot, SealObjectSetPath);
 
     static void CreateObjectSet(string objectRoot, string objectSetPath)
     {

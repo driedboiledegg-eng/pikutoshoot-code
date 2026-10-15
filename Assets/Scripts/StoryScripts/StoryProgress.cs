@@ -66,6 +66,7 @@ public static class StoryProgress
 
             StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
             if (stage == null) return ReachedChapter;
+            if (Chapter0.Contains(stage)) return 0;   // 0章の大陸は Resources/StageData の外にある
             if (stage == cachedStage && cachedStageChapter >= 0) return cachedStageChapter;
 
             cachedStage = stage;

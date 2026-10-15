@@ -57,6 +57,9 @@ public class StorySettings : ScriptableObject
     [Range(0, 12)] public int debugChapter = 1;
     public PerceptionState debugPerception = PerceptionState.Intact;
 
+    [Tooltip("ONにすると、ゲームを起動してホーム画面に来るたびに0章へ進む（0章を終えていても）")]
+    public bool debugPlayChapter0 = false;
+
     static StorySettings instance;
 
     public static StorySettings Instance
