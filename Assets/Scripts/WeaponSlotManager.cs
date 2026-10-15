@@ -93,16 +93,28 @@ public class WeaponSlotManager : MonoBehaviour
     SpawnEquippedWeapons();
 }
 
+    [Header("=== その場で軌道に加える武器（0章）===")]
+    [Tooltip("拾った武器・0章で奪った武器を、戦闘中に軌道へ加えられる上限（最初の木の枝・石を含む）\n" +
+             "超えた分は軌道には加わらない（持ち物には入る）")]
+    public int maxWeaponsInBattle = 3;
+
     // ★ 戦闘中に、武器をその場で公転軌道に加える（拾った武器・0章で奪った武器）
-    //   このステージの間だけ。装備枠が足りなければ、この戦闘の間だけ枠を広げる
-    public void AddWeaponNow(WeaponData data, int level = 1)
+    //   このステージの間だけ。装備枠が足りなければ、この戦闘の間だけ枠を広げる（maxWeaponsInBattle まで）
+    //   戻り値：軌道に加えたか
+    public bool AddWeaponNow(WeaponData data, int level = 1)
     {
-        if (data == null) return;
+        if (data == null) return false;
+        if (equippedWeaponData.Count >= maxWeaponsInBattle)
+        {
+            Debug.Log($"軌道の武器は{maxWeaponsInBattle}本まで：{data.weaponName}は加えない");
+            return false;
+        }
         equippedWeaponData.Add(data);
         equippedWeaponLevels.Add(level);
         unlockedSlots = Mathf.Clamp(Mathf.Max(unlockedSlots, equippedWeaponData.Count), 0, maxSlots);
         SpawnEquippedWeapons();
         Debug.Log($"軌道に追加：{data.weaponName}（{equippedWeaponData.Count}本）");
+        return true;
     }
 
     // 装備中の武器を全て生成する
