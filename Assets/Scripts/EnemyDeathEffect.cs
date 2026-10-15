@@ -12,10 +12,12 @@ using System.Collections.Generic;
 // ・Shatter：体全体が塊に割れて外へ飛び散り、地面で跳ねてから崩れて消える
 // ・Collapse（重要な敵向け）：大きな塊に割れ、一瞬震えてから、下の段から順に
 //                            真下へなだれ落ちて積み重なり、崩れて消える
-// どれも、持っていた武器はその場に落ち、少しして消える。
+// どれも、持っていた武器はまず地面に落ちる。そのあと
+//   奪えた武器：浮かび上がって光り、プレイヤーへ吸い寄せられる（StolenLoot）
+//   奪えなかった武器：少し震えてから、敵と同じようにばらばらに割れて消える（使えないと分かるように）
 //
-// 破片は、敵の絵を横×縦のマス目で切り分けて作るので、どんな見た目・大きさの敵にも使える。
-// 破片も体と同じ見た目（魔物化・輪郭）のまま飛ぶ。
+// 破片は、絵を横×縦のマス目で切り分けて作るので、どんな見た目・大きさの敵・武器にも使える。
+// 敵の破片は体と同じ見た目（魔物化・輪郭）のまま飛ぶ。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class EnemyDeathEffect : MonoBehaviour
 {
@@ -37,6 +39,9 @@ public class EnemyDeathEffect : MonoBehaviour
         public float delay;         // Collapse：この時間まではその場で震えて待つ
         public Vector3 restPosition;
         public float gravity = 7f;
+        public StealResult steal;   // 武器：奪取の抽選結果（null＝奪えない武器）
+        public bool resolved;       // 武器：着地後の「奪う／割れる」を済ませたか
+        public bool fadeByAlpha;    // 破片：崩れて消える処理が使えない素材なので、透明にして消す
     }
 
     // 破片の飛ばし方
@@ -76,17 +81,13 @@ public class EnemyDeathEffect : MonoBehaviour
         // 足元（体のピボット）を地面とみなす
         groundY = body != null ? body.transform.position.y : transform.position.y;
 
+        // ★ 持っていた武器は、奪えたかどうかに関係なく、まず地面に落とす。
+        //   着地したあとに「吸い寄せられる／割れる」を分ける（UpdateLandedWeapon）
         for (int i = 0; i < weaponRenderers.Count; i++)
         {
             SpriteRenderer w = weaponRenderers[i];
             if (w == null) continue;
-            StealResult steal = weaponSteals != null && i < weaponSteals.Count ? weaponSteals[i] : null;
-
-            // ★ 奪えた武器：その場で光って浮かび、プレイヤーへ飛ぶ（StolenLoot に引き渡す）
-            if (steal != null && steal.success)
-                StolenLoot.FromRenderer(w, steal.Rarity, steal.ShowCollected);
-            else
-                AddWeapon(w);   // 奪えなかった武器：落ちて、ひびが入って崩れる
+            AddWeapon(w, weaponSteals != null && i < weaponSteals.Count ? weaponSteals[i] : null);
         }
 
         float debrisEnd = settings.debrisLinger + 1.2f;
@@ -95,7 +96,7 @@ public class EnemyDeathEffect : MonoBehaviour
             case EnemyDeathStyle.Mist:
                 PlayMistBurst(1f);
                 if (settings.mistDebrisCount > 0)
-                    CreateDebris(settings.mistDebrisGrid, settings.mistDebrisCount, DebrisMode.Burst);
+                    CreateDebris(body, settings.mistDebrisGrid, settings.mistDebrisCount, DebrisMode.Burst, groundY, 1f);
                 endTime = Mathf.Max(settings.dissolveDuration + settings.eyeLinger + 0.2f,
                                     settings.mistDebrisCount > 0 ? debrisEnd : 0f);
                 break;
@@ -103,20 +104,20 @@ public class EnemyDeathEffect : MonoBehaviour
             case EnemyDeathStyle.Shatter:
                 // 体は消して、全体を塊に割る。霧は控えめに
                 PlayMistBurst(0.4f);
-                CreateDebris(settings.shatterGrid, int.MaxValue, DebrisMode.Burst);
+                CreateDebris(body, settings.shatterGrid, int.MaxValue, DebrisMode.Burst, groundY, 1f);
                 if (body != null) body.enabled = false;
                 endTime = debrisEnd;
                 break;
 
             default: // Collapse：大きな塊に割って、下の段から順に崩れ落ちる。霧は足元に少しだけ
                 PlayMistBurst(0.3f);
-                CreateDebris(settings.collapseGrid, int.MaxValue, DebrisMode.Avalanche);
+                CreateDebris(body, settings.collapseGrid, int.MaxValue, DebrisMode.Avalanche, groundY, 1f);
                 if (body != null) body.enabled = false;
                 endTime = Mathf.Max(1, settings.collapseGrid.y) * settings.collapseStagger + 0.25f + debrisEnd;
                 break;
         }
-        // 奪えなかった武器が落ちて（最大1秒ほど）崩れ終わるまで待つ
-        endTime = Mathf.Max(endTime, 1f + settings.stealFailBreakTime + BreakDuration + 0.1f);
+        // 武器が落ちて（最大1秒ほど）、奪えなかった物が割れて、破片が消え終わるまで待つ
+        endTime = Mathf.Max(endTime, 1f + settings.stealFailBreakTime + settings.debrisLinger + 1.2f);
     }
 
     void OnDestroy()
@@ -178,24 +179,28 @@ public class EnemyDeathEffect : MonoBehaviour
         }
     }
 
-    // ─── 破片：体の絵を横×縦のマス目で切り分け、maxCount 個まで飛ばす ───
+    // ─── 破片：絵（敵の体・武器）を横×縦のマス目で切り分け、maxCount 個まで飛ばす ───
     //   （透明なマスも数に入るので、Mistでは多めに切って何個かを選ぶ）
-    //   Burst：体の中心から外へ飛び散る／Avalanche：下の段から順に、真下へなだれ落ちる
-    void CreateDebris(Vector2Int grid, int maxCount, DebrisMode mode)
+    //   Burst：中心から外へ飛び散る／Avalanche：下の段から順に、真下へなだれ落ちる
+    //   ground：破片が落ちる地面の高さ　force：飛び散る勢いの倍率
+    //   tint：破片の色（武器は少しくすませて「壊れた」感じにする）
+    void CreateDebris(SpriteRenderer from, Vector2Int grid, int maxCount, DebrisMode mode,
+                      float ground, float force, Color? tint = null)
     {
-        if (body == null || body.sprite == null) return;
+        if (from == null || from.sprite == null) return;
 
-        Sprite source = body.sprite;
+        Sprite source = from.sprite;
         Rect rect = source.rect;
         int cols = Mathf.Max(1, grid.x), rows = Mathf.Max(1, grid.y);
         float cellW = rect.width / cols, cellH = rect.height / rows;
 
-        // 体と同じ見た目（魔物化の強さ・輪郭の色）を破片に引き継ぐ
-        MaterialPropertyBlock bodyBlock = new MaterialPropertyBlock();
-        body.GetPropertyBlock(bodyBlock);
+        // 元と同じ見た目（魔物化の強さ・輪郭の色）を破片に引き継ぐ
+        MaterialPropertyBlock fromBlock = new MaterialPropertyBlock();
+        from.GetPropertyBlock(fromBlock);
+        bool canDissolve = from.sharedMaterial != null && from.sharedMaterial.HasProperty(DissolveId);
 
-        Vector3 bodyCenter = body.bounds.center;
-        Vector3 scale = body.transform.lossyScale;
+        Vector3 center = from.bounds.center;
+        Vector3 scale = from.transform.lossyScale;
 
         List<Vector2Int> cells = new List<Vector2Int>();
         for (int y = 0; y < rows; y++)
@@ -226,22 +231,23 @@ public class EnemyDeathEffect : MonoBehaviour
             // 元の絵の中での位置（ピボットからの距離）→ ワールド座標
             Vector2 localPx = new Vector2((x0 + x1) * 0.5f - rect.x, (y0 + y1) * 0.5f - rect.y) - source.pivot;
             Vector3 local = localPx / source.pixelsPerUnit;
-            if (body.flipX) local.x = -local.x;
-            Vector3 world = body.transform.TransformPoint(local);
+            if (from.flipX) local.x = -local.x;
+            Vector3 world = from.transform.TransformPoint(local);
 
             GameObject obj = new GameObject("Debris");
             obj.transform.SetParent(transform, false);
             obj.transform.position = world;
-            obj.transform.rotation = body.transform.rotation;
+            obj.transform.rotation = from.transform.rotation;
             obj.transform.localScale = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), 1f);
 
             SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = piece;
-            sr.flipX = body.flipX;
-            sr.sharedMaterial = body.sharedMaterial;
-            sr.sortingLayerID = body.sortingLayerID;
-            sr.sortingOrder = body.sortingOrder + 1;
-            sr.SetPropertyBlock(bodyBlock);
+            sr.flipX = from.flipX;
+            sr.sharedMaterial = from.sharedMaterial;
+            sr.sortingLayerID = from.sortingLayerID;
+            sr.sortingOrder = from.sortingOrder + 1;
+            sr.color = tint ?? from.color;
+            sr.SetPropertyBlock(fromBlock);
 
             if (mode == DebrisMode.Avalanche)
             {
@@ -256,35 +262,38 @@ public class EnemyDeathEffect : MonoBehaviour
                     velocity = new Vector3(Random.Range(-0.15f, 0.15f), Random.Range(-0.2f, 0f), 0f),
                     gravity = 5f,
                     // 一番下の段はわずかに沈むだけ、上の段ほど高い位置に積み重なる
-                    groundY = groundY + rowHeight * (0.4f + 0.35f * cell.y) + Random.Range(-0.04f, 0.04f),
+                    groundY = ground + rowHeight * (0.4f + 0.35f * cell.y) + Random.Range(-0.04f, 0.04f),
                     spin = Random.Range(-70f, 70f),
+                    fadeByAlpha = !canDissolve,
                 });
                 continue;
             }
 
             // 体の中心から外へ、少し上向きに飛ばす
-            Vector2 dir = (Vector2)(world - bodyCenter);
+            Vector2 dir = (Vector2)(world - center);
             dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Random.insideUnitCircle.normalized;
-            float force = settings.debrisForce * Random.Range(0.6f, 1.2f);
+            float power = settings.debrisForce * force * Random.Range(0.6f, 1.2f);
 
             falling.Add(new Falling
             {
                 renderer = sr,
                 restPosition = world,
-                velocity = new Vector3(dir.x * force, Mathf.Abs(dir.y) * force * 0.5f + Random.Range(0.6f, 1.3f), 0f),
-                groundY = groundY + Random.Range(-0.2f, 0.08f),
+                velocity = new Vector3(dir.x * power, Mathf.Abs(dir.y) * power * 0.5f + Random.Range(0.6f, 1.3f) * force, 0f),
+                groundY = ground + Random.Range(-0.2f, 0.08f),
                 spin = Random.Range(-420f, 420f),
+                fadeByAlpha = !canDissolve,
             });
         }
     }
 
-    void AddWeapon(SpriteRenderer w)
+    void AddWeapon(SpriteRenderer w, StealResult steal)
     {
         float side = w.transform.position.x >= transform.position.x ? 1f : -1f;
         falling.Add(new Falling
         {
             renderer = w,
             isWeapon = true,
+            steal = steal,
             velocity = new Vector3(side * Random.Range(0.3f, 0.7f), Random.Range(0.8f, 1.3f), 0f),
             groundY = groundY + Random.Range(-0.05f, 0.05f),
             spin = side * Random.Range(-360f, -180f),
@@ -293,46 +302,58 @@ public class EnemyDeathEffect : MonoBehaviour
         });
     }
 
-    // ─── 奪えなかった武器：着地して stealFailBreakTime 経ったら、ひびが入って崩れる ───
-    //   小刻みに震えてから、黒い霧の粒を少し散らしながら縮んで消える
-    const float BreakDuration = 0.3f;
-
-    void UpdateBrokenWeapon(Falling f)
+    // ─── 着地した武器の行き先 ───
+    //   奪えた：stealLandPause だけ地面に置いたあと、浮かび上がってプレイヤーへ吸い寄せられる
+    //   奪えなかった：stealFailBreakTime のあと（直前に少し震えて）、ばらばらに割れて消える
+    void UpdateLandedWeapon(Falling f)
     {
-        float since = time - f.landedTime - settings.stealFailBreakTime;
+        if (f.resolved) return;
+        float since = time - f.landedTime;
         Transform t = f.renderer.transform;
 
-        if (since < 0f)
+        if (f.steal != null && f.steal.success)
         {
-            // 崩れる直前の0.2秒だけ震える（ひびが入る感じ）
-            if (since > -0.2f)
-                t.position += (Vector3)(Random.insideUnitCircle * 0.015f);
+            if (since < settings.stealLandPause) return;
+
+            f.resolved = true;
+            StealResult steal = f.steal;
+            SpriteRenderer renderer = f.renderer;
+            f.renderer = null;   // ここから先は StolenLoot が動かす
+            StolenLoot.FromRenderer(renderer, steal.Rarity, steal.ShowCollected);
             return;
         }
 
-        if (f.bounces == 0)
+        float breakAt = settings.stealFailBreakTime;
+        if (since < breakAt)
         {
-            f.bounces = 1;   // 崩れ始めの印として使う
-            Bounds b = f.renderer.bounds;
-            MistParticles.PlayBurst(b.center, b.size, settings.mistColor, 8);
+            // 割れる直前の0.25秒だけ震える（ひびが入る感じ）
+            if (since > breakAt - 0.25f)
+                t.position += (Vector3)(Random.insideUnitCircle * 0.012f);
+            return;
         }
 
-        float k = Mathf.Clamp01(since / BreakDuration);
-        t.localScale = Vector3.Scale(t.localScale, new Vector3(1f, 1f - 0.08f * k, 1f));
-        Color c = f.renderer.color;
-        c.a = 1f - k;
-        f.renderer.color = c;
+        // ★ 敵と同じように、絵を塊に割って飛び散らせる。少しくすませて「壊れた」感じにする
+        f.resolved = true;
+        Bounds b = f.renderer.bounds;
+        MistParticles.PlayBurst(b.center, b.size, settings.mistColor, 10);
+        CreateDebris(f.renderer, settings.weaponShatterGrid, int.MaxValue, DebrisMode.Burst,
+                     f.groundY, 0.6f, new Color(0.62f, 0.6f, 0.66f, 1f));
+        f.renderer.enabled = false;
     }
 
     // ─── 落ちる物：はね上がって落ち、地面で1回跳ねて止まる ───
-    //   武器（奪えなかった物）：横たわって、少しして崩れる
-    //   破片：debrisLinger 待ってから、崩れて消える
+    //   武器：横たわって、奪えたら吸い寄せられ、奪えなかったら割れる（UpdateLandedWeapon）
+    //   破片：debrisLinger 待ってから、崩れて消える（崩れる処理が使えない素材は透明にして消す）
     void UpdateFalling()
     {
         float dt = Time.deltaTime;
 
-        foreach (Falling f in falling)
+        // ★ 武器が割れると、この途中で破片が一覧に追加される。
+        //   foreach だと一覧の変更でエラーになるので、番号で回す（追加分は次のフレームから動かす）
+        int count = falling.Count;
+        for (int i = 0; i < count; i++)
         {
+            Falling f = falling[i];
             if (f.renderer == null) continue;
             Transform t = f.renderer.transform;
 
@@ -374,11 +395,21 @@ public class EnemyDeathEffect : MonoBehaviour
 
             if (f.isWeapon)
             {
-                if (f.landed) UpdateBrokenWeapon(f);
+                if (f.landed) UpdateLandedWeapon(f);
             }
             else if (f.landed)
             {
-                SetDissolve(f.renderer, Mathf.Clamp01((time - f.landedTime - settings.debrisLinger) / 0.45f));
+                float fade = Mathf.Clamp01((time - f.landedTime - settings.debrisLinger) / 0.45f);
+                if (f.fadeByAlpha)
+                {
+                    Color c = f.renderer.color;
+                    c.a = 1f - fade;
+                    f.renderer.color = c;
+                }
+                else
+                {
+                    SetDissolve(f.renderer, fade);
+                }
             }
         }
     }
