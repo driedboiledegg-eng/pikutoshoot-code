@@ -6,8 +6,8 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 戦闘中の物語の文言（docs/STORY_IMPL.md §5-1）
 //
-//   魔王の知覚：画面上部に小さく流れる無機質なログ（「脅威B 魔術師 接近」「脅威を排除」「武器を奪取」）
-//   本能の囁き：画面中央に大きく、ゆっくり消える片言（「もっと」）
+//   魔王の知覚：画面上部に小さく流れる無機質なログ（「脅威B 魔術師 接近」「武器を奪取」）
+//   本能の囁き：画面中央に大きく、ゆっくり消える片言（今は使っていない。0章の演出で使う予定）
 //   操作ヒント：暗紫の細線の枠＋淡い発光。対象の周りで一度だけ脈動し、成功したら消す（「長押し」「タップ」）
 //   倒す直前のセリフ：敵の頭上の小さな吹き出し
 // 操作ヒントの見た目・文体は、知覚の状態に関係なく最後まで変えない（壊れるのは知覚の側だけ）。
@@ -46,7 +46,6 @@ public class StoryUI : MonoBehaviour
     const float WhisperIn = 0.4f, WhisperHold = 1.2f, WhisperOut = 1.0f;
 
     readonly HashSet<string> announcedEnemies = new HashSet<string>();
-    bool whisperedOnSteal;
 
     // ━━━ 作る ━━━
     public static StoryUI Ensure()
@@ -201,17 +200,14 @@ public class StoryUI : MonoBehaviour
     }
 
     // 敵を倒した：知覚の状態で文言が変わる
-    //   正常・予兆：「脅威を排除」（チュートリアルだけ）
+    //   正常・予兆：何も出さない
     //   崩壊後    ：名もなき民は「名もなき民　◯◯人」、図鑑Lv4 は名前・所属・故郷、それ以外は「◯◯を排除」
     public static void OnEnemyKilled(EnemyController enemy)
     {
         if (enemy == null) return;
         EnemyProfile p = enemy.profile;
-        if (p == null || StoryProgress.CurrentStagePerception != PerceptionState.Broken)
-        {
-            if (StoryProgress.IsTutorialStage) Log("脅威を排除");
-            return;
-        }
+        // ★「脅威を排除」は出さない（2026-10-15。別の演出にする）
+        if (p == null || StoryProgress.CurrentStagePerception != PerceptionState.Broken) return;
 
         int kills = EncyclopediaProgress.GetKills(EncyclopediaDatabase.GetEnemyId(enemy.gameObject));
         if (p.IsNameless)
@@ -227,18 +223,12 @@ public class StoryUI : MonoBehaviour
         Log($"{DisplayName(enemy)}を排除");
     }
 
-    // 武器・能力を奪った：知覚のログ。チュートリアルでは、初めての時だけ本能が囁く
+    // 武器・能力を奪った：知覚のログ
     public static void OnSteal(StealResult steal)
     {
         if (steal == null) return;
         Log($"{steal.TypeLabel}を奪取");
-
-        StoryUI ui = Ensure();
-        if (!ui.whisperedOnSteal && StoryProgress.IsTutorialStage)
-        {
-            ui.whisperedOnSteal = true;
-            Whisper("もっと");
-        }
+        // ★ 奪った時の「もっと」は出さない（2026-10-15。別の演出にする）
     }
 
     static string DisplayName(EnemyController enemy)

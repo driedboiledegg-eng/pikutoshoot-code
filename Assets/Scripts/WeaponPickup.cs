@@ -11,7 +11,7 @@ using UnityEngine.EventSystems;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class WeaponPickup : MonoBehaviour
 {
-    const float TouchRadius = 0.7f;      // プレイヤーにこの距離まで近づいたら拾う
+    const float TouchRadius = 1.1f;      // プレイヤーにこの距離まで近づいたら拾う
     const float TapRadius = 0.6f;        // タップした位置からこの距離（＋絵の大きさ）なら拾う
     const float TapMaxDuration = 0.3f;
 
@@ -58,7 +58,10 @@ public class WeaponPickup : MonoBehaviour
             GameObject p = GameObject.FindGameObjectWithTag("Player");
             if (p != null) player = p.transform;
         }
-        if (player != null && Vector2.Distance(player.position, transform.position) < TouchRadius)
+        // ★ 触れたら拾う。横にずれていて触れなくても、プレイヤーの高さまで流れてきたら拾う（取り逃がし防止）
+        if (player != null &&
+            (Vector2.Distance(player.position, transform.position) < TouchRadius ||
+             transform.position.y < player.position.y + 0.2f))
         {
             Pick();
             return;

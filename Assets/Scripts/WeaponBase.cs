@@ -797,10 +797,26 @@ public abstract class WeaponBase : MonoBehaviour
 
         float trailTime = Mathf.Clamp(270f / Mathf.Max(20f, orbitSpeed), 1f, 4f);
 
+        // ★ 武器の絵より下に描く（軌跡で武器が見えなくならないように）
+        GetBelowWeaponSorting(2, out string layer, out int order);
         ProjectileTrailHelper.AddTrail(
             gameObject, startColor, endColor, trailTime,
             ghostTrailWidth, ghostTrailWidth * 0.2f,
-            sortingLayer: "Effect", sortingOrder: 2);
+            sortingLayer: layer, sortingOrder: order);
+    }
+
+    // ★ 軌跡などを「この武器の絵の下」に描くための描画順。武器の絵が無ければ従来どおり Effect
+    void GetBelowWeaponSorting(int below, out string layer, out int order)
+    {
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        if (sr == null)
+        {
+            layer = "Effect";
+            order = 2;
+            return;
+        }
+        layer = SortingLayer.IDToName(sr.sortingLayerID);
+        order = sr.sortingOrder - below;
     }
 
     // 属性に応じた基準色を返す（ゴーストパスなど、他の演出とも共通で使う）
@@ -915,8 +931,9 @@ public abstract class WeaponBase : MonoBehaviour
             },
             new GradientAlphaKey[]
             {
-                new GradientAlphaKey(0.7f, 0f),   // 最初：ほぼ不透明
-                new GradientAlphaKey(0.5f, 0.4f), // 中間：少し薄く
+                // ★ 武器が見えにくくなるので控えめにした（以前は 0.7 → 0.5 → 0）
+                new GradientAlphaKey(0.4f, 0f),   // 最初
+                new GradientAlphaKey(0.25f, 0.4f), // 中間：少し薄く
                 new GradientAlphaKey(0f,   1f)    // 最後：透明に消える
             }
         );
@@ -932,8 +949,10 @@ public abstract class WeaponBase : MonoBehaviour
         pRenderer.material = new Material(trailShader);
         if (CommonEffectSprites.Glow != null)
             pRenderer.material.mainTexture = CommonEffectSprites.Glow.texture;
-        pRenderer.sortingLayerName = "Effect";
-        pRenderer.sortingOrder     = 100;
+        // ★ 以前は Effect の100番（武器より上）に描いていて、武器が軌跡に埋もれていた。武器の絵の下に描く
+        GetBelowWeaponSorting(1, out string particleLayer, out int particleOrder);
+        pRenderer.sortingLayerName = particleLayer;
+        pRenderer.sortingOrder     = particleOrder;
 
         // ─── ⑩ 再生開始 ────────────────────────────
         ps.Play();
