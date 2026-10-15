@@ -31,6 +31,7 @@ ASSETS = ROOT / "Assets" / "assets"
 # height : 出力の高さ（キャラの身長を揃える時）
 # accent_dots : 縮めて消えた目・宝石を1ドットで描き足す（元画像でこのpx数以上のまとまりが対象）
 # pad    : 出力の周りの透明な余白（シェーダーの外側の輪郭用）
+# keep_specks : 孤立した1ドットを消さない（細い線が途切れる素材用）
 RECIPES = [
     # 地面（L1の土は不透明のシームレス画像なので、README の --split 手順で別に作る）
     dict(raw="ground/grass_sheet.png",       out="ground/L2_moss",        name="grass",       sheet=True, merge=10, cell=9, colors=24),
@@ -74,6 +75,17 @@ RECIPES = [
     dict(raw="enemies/armor.png",  out="enemies/armor",  name="armor",  height=31, accent_dots=40, pad=1, merge=90, min_area=500),
     dict(raw="enemies/witch.png",  out="enemies/witch",  name="witch",  height=31, accent_dots=40, pad=1, merge=90, min_area=500),
     dict(raw="enemies/archer.png", out="enemies/archer", name="archer", height=31, accent_dots=40, pad=1, merge=90, min_area=500),
+    # 0章：見回り兵（脅威C）と名もなき民（脅威D）。ランタン・袖など離れたパーツもまとめる
+    dict(raw="enemies/patrol.png",         out="enemies/patrol",   name="patrol",         height=31, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/nameless_hood.png",  out="enemies/nameless", name="nameless_hood",  height=31, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/nameless_straw.png", out="enemies/nameless", name="nameless_straw", height=31, accent_dots=40, pad=1, merge=120, min_area=500),
+    # 武器（0章）。細い線（弓の弦・輪郭）が消えないよう高めの解像度で作り、WeaponData.weaponScale で縮める
+    #   （武器は回転するので、どのみちドットのマス目には揃わない。既存の武器画像と同じ考え方）
+    #   長さ100px × 0.28 ≒ 画面で28px（見習いの弓と同じくらい）。ピボットは中央
+    dict(raw="weapons/stick.png",       out="weapons", name="stick",       height=96,  keep_specks=True),
+    dict(raw="weapons/stone.png",       out="weapons", name="stone",       width=26),
+    dict(raw="weapons/crude_spear.png", out="weapons", name="crude_spear", height=100, keep_specks=True),
+    dict(raw="weapons/crude_bow.png",   out="weapons", name="crude_bow",   height=100, keep_specks=True),
 ]
 
 
@@ -109,6 +121,8 @@ def build(r):
         extra += ["--accent-dots", r["accent_dots"]]
     if r.get("pad"):
         extra += ["--pad", r["pad"]]
+    if r.get("keep_specks"):
+        extra += ["--keep-specks"]
     out_dir = ASSETS / r["out"]
 
     # シートは数が変わることがあるので、古い分を消してから出力する（.metaは残す＝参照を保つ）
