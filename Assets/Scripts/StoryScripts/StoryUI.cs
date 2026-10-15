@@ -186,9 +186,10 @@ public class StoryUI : MonoBehaviour
 
     // ━━━ 戦闘の出来事から、知覚の文言を出す ━━━
 
-    // 敵が画面に入った：クラスB以上を、そのステージで種類ごとに一度だけ
+    // 敵が画面に入った：クラスB以上を、そのステージで種類ごとに一度だけ（チュートリアルだけ）
     public static void OnEnemyAppear(EnemyController enemy)
     {
+        if (!StoryProgress.IsTutorialStage) return;
         if (enemy == null || enemy.profile == null) return;
         if (enemy.profile.enemyClass > EnemyClass.B) return;
 
@@ -200,7 +201,7 @@ public class StoryUI : MonoBehaviour
     }
 
     // 敵を倒した：知覚の状態で文言が変わる
-    //   正常・予兆：「脅威を排除」
+    //   正常・予兆：「脅威を排除」（チュートリアルだけ）
     //   崩壊後    ：名もなき民は「名もなき民　◯◯人」、図鑑Lv4 は名前・所属・故郷、それ以外は「◯◯を排除」
     public static void OnEnemyKilled(EnemyController enemy)
     {
@@ -208,7 +209,7 @@ public class StoryUI : MonoBehaviour
         EnemyProfile p = enemy.profile;
         if (p == null || StoryProgress.CurrentStagePerception != PerceptionState.Broken)
         {
-            Log("脅威を排除");
+            if (StoryProgress.IsTutorialStage) Log("脅威を排除");
             return;
         }
 
@@ -226,14 +227,14 @@ public class StoryUI : MonoBehaviour
         Log($"{DisplayName(enemy)}を排除");
     }
 
-    // 武器・能力を奪った：知覚のログ。そのステージで初めての時だけ、本能が囁く
+    // 武器・能力を奪った：知覚のログ。チュートリアルでは、初めての時だけ本能が囁く
     public static void OnSteal(StealResult steal)
     {
         if (steal == null) return;
         Log($"{steal.TypeLabel}を奪取");
 
         StoryUI ui = Ensure();
-        if (!ui.whisperedOnSteal)
+        if (!ui.whisperedOnSteal && StoryProgress.IsTutorialStage)
         {
             ui.whisperedOnSteal = true;
             Whisper("もっと");
