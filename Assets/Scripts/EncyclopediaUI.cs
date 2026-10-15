@@ -311,7 +311,7 @@ public class EncyclopediaUI : MonoBehaviour
                 CreateCell(e.order, isKnown, e.icon, e.displayName, null,
                     EncyclopediaDatabase.HasUnreadStory(e), false,
                     () => OpenFromList(() => BuildEnemyDetail(e)),
-                    StoryText.GetIconTint(e.profile, EncyclopediaDatabase.GetKills(e)));
+                    StoryText.GetMonsterTone(e.profile, EncyclopediaDatabase.GetKills(e)));
                 shown++;
             }
         }
@@ -397,7 +397,7 @@ public class EncyclopediaUI : MonoBehaviour
 
     // 一覧の1マス
     void CreateCell(int number, bool isKnown, Sprite icon, string name, Color? rarityColor,
-                    bool hasNew, bool isOwned, Action onClick, Color? iconTint = null)
+                    bool hasNew, bool isOwned, Action onClick, float iconTone = -1f)
     {
         Button cell = CreateButton(listContent, "", 26f, isKnown ? onClick : null);
         SetButtonColors(cell, isKnown ? cellColor : unknownColor, textColor);
@@ -423,8 +423,9 @@ public class EncyclopediaUI : MonoBehaviour
         // アイコン（未発見はシルエット）
         if (icon != null)
         {
-            Image iconImg = CreateImage(cellRect, isKnown ? (iconTint ?? Color.white) : new Color(0f, 0f, 0f, 0.45f), icon);
+            Image iconImg = CreateImage(cellRect, isKnown ? Color.white : new Color(0f, 0f, 0f, 0.45f), icon);
             iconImg.preserveAspect = true;
+            if (isKnown) StoryIcon.Apply(iconImg, iconTone);
             RectTransform iconRect = iconImg.rectTransform;
             iconRect.anchorMin = new Vector2(0.12f, 0.3f);
             iconRect.anchorMax = new Vector2(0.88f, 0.88f);
@@ -634,7 +635,7 @@ public class EncyclopediaUI : MonoBehaviour
         detailTitle.text = broken ? "記録" : "脅威記録";
 
         string sub = $"No.{e.order}　図鑑Lv{level}　{StoryText.GetKillsLabel(p, kills)}";
-        AddHeader(e.icon, e.displayName, textColor, sub, StoryText.GetIconTint(p, kills));
+        AddHeader(e.icon, e.displayName, textColor, sub, StoryText.GetMonsterTone(p, kills));
 
         // 次のLvまで（崩壊前は上限のLvまで）
         int cap = broken ? StoryText.MaxLevel : StorySettings.Instance.levelCapBeforeBroken;
@@ -849,8 +850,8 @@ public class EncyclopediaUI : MonoBehaviour
         };
     }
 
-    // iconTint：アイコンに掛ける色（★ 物語仕様の敵は、正体の姿を見せないよう暗く塗る）
-    void AddHeader(Sprite icon, string title, Color titleColor, string subtitle, Color? iconTint = null)
+    // iconTone：★ 物語仕様の敵のアイコンに掛ける魔物化の強さ（0＝元の色〜1＝紫の濃淡。負なら掛けない）
+    void AddHeader(Sprite icon, string title, Color titleColor, string subtitle, float iconTone = -1f)
     {
         RectTransform row = CreateRect("Header", detailContent);
         HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -867,9 +868,10 @@ public class EncyclopediaUI : MonoBehaviour
 
         if (icon != null)
         {
-            Image iconImg = CreateImage(iconBg.rectTransform, iconTint ?? Color.white, icon);
+            Image iconImg = CreateImage(iconBg.rectTransform, Color.white, icon);
             iconImg.preserveAspect = true;
             Stretch(iconImg.rectTransform, 16f, 16f, 16f, 16f);
+            StoryIcon.Apply(iconImg, iconTone);
         }
 
         RectTransform texts = CreateRect("Texts", row);

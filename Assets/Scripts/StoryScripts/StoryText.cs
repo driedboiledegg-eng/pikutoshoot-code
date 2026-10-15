@@ -65,19 +65,17 @@ public static class StoryText
         return level == 2 ? k.x : level == 3 ? k.y : k.z;
     }
 
-    // ━━━ 図鑑のアイコンの色 ━━━
-    // 図鑑でも、戦闘中と同じく正体の姿を見せない。アイコンの色を掛けて暗く塗る。
-    // 崩壊後は、図鑑Lvで段階的に色が戻る（Lv1〜2 少し、Lv3 半分、Lv4 元の姿）
-    static readonly Color SilhouetteTint = new Color(0.16f, 0.12f, 0.24f, 1f);
-
-    public static Color GetIconTint(EnemyProfile profile, int kills)
+    // ━━━ 魔物化の強さ（図鑑のアイコン・戦闘中の敵の共通ルール）━━━
+    // 基本は戦闘中と同じ「紫の濃淡」（形は読めるが、正体の色は見えない）。
+    // 色が戻るのは崩壊後だけで、図鑑Lvで段階的に戻る（Lv1〜2：0.7、Lv3：0.4、Lv4：元の色）。
+    //   戻り値：0＝元の色 〜 1＝紫の濃淡。物語データが無い敵は -1（魔物化しない）
+    public static float GetMonsterTone(EnemyProfile profile, int kills)
     {
-        if (profile == null) return Color.white;
-        if (StoryProgress.Perception != PerceptionState.Broken) return SilhouetteTint;
+        if (profile == null) return -1f;
+        if (StoryProgress.Perception != PerceptionState.Broken) return 1f;
 
         int level = GetLevel(profile, kills);
-        float restore = level >= 4 ? 1f : level == 3 ? 0.6f : 0.3f;
-        return Color.Lerp(SilhouetteTint, Color.white, restore);
+        return level >= 4 ? 0f : level == 3 ? 0.4f : 0.7f;
     }
 
     // ━━━ 文字化け・黒塗りの読める割合 ━━━

@@ -258,7 +258,8 @@
 - スクリプト：`Assets/Scripts/StoryScripts/`（`StoryEnums` `StorySettings` `StoryProgress` `EnemyProfile` `EnemyMemoTemplate` `StoryText`）
 - データ：`Resources/StorySettings.asset`、`Resources/StoryData/`（`Memo_C_Common`、`Profile_*` ×6）。各敵Prefabの `EnemyController.profile` から参照
 - 初期のクラス：門番＝A、魔術師＝B、弓兵・盾兵・突撃兵・遊撃兵＝C。職業名は仮に敵の名前。**本文は弓兵だけ仮の文章（「（仮）」付き）**
-- 図鑑：物語データのある敵は新しい詳細ページ（`EncyclopediaUI.BuildStoryEnemyDetail`）。アイコンは知覚の状態で暗く塗り、崩壊後は図鑑Lvで色が戻る（`StoryText.GetIconTint`。ステージ詳細の敵一覧も同じ）
+- 図鑑：物語データのある敵は新しい詳細ページ（`EncyclopediaUI.BuildStoryEnemyDetail`）。アイコンは**戦闘中と同じ紫の濃淡**（UI用シェーダー `Custom/UIMonsterTone`、`StoryIcon.Apply`）。黒塗りだと形が読めなかったため（2026-10-15 変更）。
+  色が戻るのは崩壊後だけで、図鑑Lvで段階的に戻る（`StoryText.GetMonsterTone`：Lv1〜2 0.7／Lv3 0.4／Lv4 元の色。戦闘中の敵と共通。ステージ詳細の敵一覧も同じ）
 - 名もなき民（D）は図鑑で1項目（ID `__nameless`）、撃破数・遭遇は合算（`EncyclopediaDatabase.GetKills`）
 - 文字化けしない文字：空白・句読点・括弧・コロン。黒塗りは TMP の `<mark>`
 - 確認用：`StorySettings.debugOverride` で章と知覚の状態を切り替えて図鑑を見られる
