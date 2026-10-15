@@ -60,7 +60,8 @@ public class EnemyDeathEffect : MonoBehaviour
     float endTime;
 
     public void Init(EnemyVisualSettings s, EnemyDeathStyle deathStyle, SpriteRenderer bodyRenderer,
-                     List<SpriteRenderer> eyeRenderers, List<SpriteRenderer> weaponRenderers)
+                     List<SpriteRenderer> eyeRenderers, List<SpriteRenderer> weaponRenderers,
+                     List<StealResult> weaponSteals = null)
     {
         settings = s;
         style = deathStyle;
@@ -75,8 +76,18 @@ public class EnemyDeathEffect : MonoBehaviour
         // 足元（体のピボット）を地面とみなす
         groundY = body != null ? body.transform.position.y : transform.position.y;
 
-        foreach (SpriteRenderer w in weaponRenderers)
-            if (w != null) AddWeapon(w);
+        for (int i = 0; i < weaponRenderers.Count; i++)
+        {
+            SpriteRenderer w = weaponRenderers[i];
+            if (w == null) continue;
+            StealResult steal = weaponSteals != null && i < weaponSteals.Count ? weaponSteals[i] : null;
+
+            // ★ 奪えた武器：その場で光って浮かび、プレイヤーへ飛ぶ（StolenLoot に引き渡す）
+            if (steal != null && steal.success)
+                StolenLoot.FromRenderer(w, steal.Rarity, steal.ShowCollected);
+            else
+                AddWeapon(w);   // 奪えなかった武器：落ちて、ひびが入って崩れる
+        }
 
         float debrisEnd = settings.debrisLinger + 1.2f;
         switch (style)
@@ -104,7 +115,8 @@ public class EnemyDeathEffect : MonoBehaviour
                 endTime = Mathf.Max(1, settings.collapseGrid.y) * settings.collapseStagger + 0.25f + debrisEnd;
                 break;
         }
-        endTime = Mathf.Max(endTime, settings.droppedWeaponLifetime);
+        // 奪えなかった武器が落ちて（最大1秒ほど）崩れ終わるまで待つ
+        endTime = Mathf.Max(endTime, 1f + settings.stealFailBreakTime + BreakDuration + 0.1f);
     }
 
     void OnDestroy()
@@ -281,13 +293,43 @@ public class EnemyDeathEffect : MonoBehaviour
         });
     }
 
+    // ─── 奪えなかった武器：着地して stealFailBreakTime 経ったら、ひびが入って崩れる ───
+    //   小刻みに震えてから、黒い霧の粒を少し散らしながら縮んで消える
+    const float BreakDuration = 0.3f;
+
+    void UpdateBrokenWeapon(Falling f)
+    {
+        float since = time - f.landedTime - settings.stealFailBreakTime;
+        Transform t = f.renderer.transform;
+
+        if (since < 0f)
+        {
+            // 崩れる直前の0.2秒だけ震える（ひびが入る感じ）
+            if (since > -0.2f)
+                t.position += (Vector3)(Random.insideUnitCircle * 0.015f);
+            return;
+        }
+
+        if (f.bounces == 0)
+        {
+            f.bounces = 1;   // 崩れ始めの印として使う
+            Bounds b = f.renderer.bounds;
+            MistParticles.PlayBurst(b.center, b.size, settings.mistColor, 8);
+        }
+
+        float k = Mathf.Clamp01(since / BreakDuration);
+        t.localScale = Vector3.Scale(t.localScale, new Vector3(1f, 1f - 0.08f * k, 1f));
+        Color c = f.renderer.color;
+        c.a = 1f - k;
+        f.renderer.color = c;
+    }
+
     // ─── 落ちる物：はね上がって落ち、地面で1回跳ねて止まる ───
-    //   武器：横たわって、droppedWeaponLifetime の最後で薄れる
+    //   武器（奪えなかった物）：横たわって、少しして崩れる
     //   破片：debrisLinger 待ってから、崩れて消える
     void UpdateFalling()
     {
         float dt = Time.deltaTime;
-        float weaponFadeStart = settings.droppedWeaponLifetime - 0.4f;
 
         foreach (Falling f in falling)
         {
@@ -332,9 +374,7 @@ public class EnemyDeathEffect : MonoBehaviour
 
             if (f.isWeapon)
             {
-                Color c = f.renderer.color;
-                c.a = 1f - Mathf.Clamp01((time - weaponFadeStart) / 0.4f);
-                f.renderer.color = c;
+                if (f.landed) UpdateBrokenWeapon(f);
             }
             else if (f.landed)
             {

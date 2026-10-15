@@ -315,7 +315,7 @@ public class RangedWeapon : WeaponBase
     EnemyController enemy =
         target.GetComponent<EnemyController>();
     if (enemy != null)
-        enemy.TakeDamage(damage, defenseBreakRate, isCritical); // ← 追加
+        enemy.TakeDamage(damage, defenseBreakRate, isCritical, element); // ★ 属性も渡す（奪取の判定用）
 }
 
     // 現在レベルの固有効果リストを取得

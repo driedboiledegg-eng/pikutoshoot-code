@@ -170,7 +170,7 @@ public class MeleeWeapon : WeaponBase
             foreach (EnemyController enemy in enemyTargets)
             {
                 enemy.TakeDamage(
-                    perEnemyDamage, defenseBreakRate, isCritical);
+                    perEnemyDamage, defenseBreakRate, isCritical, element);
 
                 if (isCritical)
                     HitEffectManager.PlayCriticalHit(

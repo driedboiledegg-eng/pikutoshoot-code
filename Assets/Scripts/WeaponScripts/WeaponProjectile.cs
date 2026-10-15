@@ -369,8 +369,9 @@ public class WeaponProjectile : MonoBehaviour
 
             if (enemy != null)
             {
+                // ★ 弾の属性も渡す（止めを刺した属性で、武器を奪う確率が上がる）
                 enemy.TakeDamage(
-                    perHitDamage, defenseBreakRate, isCritical);
+                    perHitDamage, defenseBreakRate, isCritical, element);
                 ApplyEffectsToEnemy(enemy);
             }
             else if (drone != null)

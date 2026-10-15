@@ -84,6 +84,22 @@ public class SkillBannerUI : MonoBehaviour
         });
     }
 
+    // ★ 敵から武器・能力を奪った時（奪った物がプレイヤーに届いた瞬間に出す）
+    //   初めて手に入れた物には「NEW」を付ける
+    public static void ShowSteal(string itemName, Sprite icon, int rarity,
+        string typeLabel, bool isNew)
+    {
+        Push(new Request
+        {
+            title = isNew ? "NEW  " + itemName : itemName,
+            sub = typeLabel + "を奪い取った！",
+            icon = icon,
+            accent = ItemCardView.RarityColor(Mathf.Clamp(rarity, 0, 4)),
+            scale = isNew ? 1.1f : 1f,
+            hold = 1.5f,
+        });
+    }
+
     // 「効果終了」のような短い知らせ（控えめに出す）
     public static void ShowMessage(string message)
     {

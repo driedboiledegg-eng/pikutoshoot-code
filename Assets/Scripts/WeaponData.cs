@@ -70,6 +70,15 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("攻タイプ or 防タイプ")]
     public WeaponType weaponType = WeaponType.Attack;
 
+    [Header("=== 奪取（敵が持つ武器の時だけ使う）===")]
+    [Tooltip("この武器を持つ敵を倒して奪った時に、プレイヤーが手に入れる武器\n" +
+             "（敵の強さはこのデータのまま、奪った物だけプレイヤー用の武器にそろえる）\n" +
+             "未設定なら奪えない")]
+    public WeaponData stealResult;
+
+    [Tooltip("奪える基本の確率（0〜1）。敵の倍率・止めを刺した条件で上がる")]
+    [Range(0f, 1f)] public float stealChance = 0.15f;
+
     [Tooltip("遠距離 or 近接")]
     public WeaponMoveType moveType = WeaponMoveType.Ranged;
 

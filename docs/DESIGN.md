@@ -104,6 +104,16 @@ L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・�
 ### フェーズ3：拡張
 `ContinentData` にパレット・`GroundLayerSet`・出現確率を追加、色相シフト、背景の「色を戻す」演出
 
+### 敵の武器・能力を奪う（2026-10-15 決定・実装済み、エディタ確認待ち）
+- 奪った物は**ステージ後に受け取る**（ステージ中は演出のみ）。入手の登録は倒した瞬間（`ResultManager.AddDropItem(showBanner:false)`）
+- 奪えるかは**確率＋条件**：`WeaponData.stealChance` × `EnemyController.stealChanceMultiplier` ×（同じ属性で止め：`stealSameElementMultiplier`）＋（クリティカルで止め：`stealCriticalBonus`）、上限 `stealMaxChance`。
+  止めを刺した属性は `EnemyController.TakeDamage(..., sourceElement)` で受け取る（プレイヤーの近接・遠距離・弾・レーザーから渡す。範囲攻撃・スキルは属性なし）
+- 敵の強さは敵用の武器データのまま、奪うと `WeaponData.stealResult`（プレイヤー用の武器）が手に入る。敵の弓→練習の弓、敵の護符→守りの札、敵の杖→蒼の魔導書（新規。跳弾銃の性能を流用）
+- 能力（スキル）も `EnemySkillSlot.stealChance` で奪える
+- 見せ方：**宝箱は廃止**。奪えた武器は持っていた見た目のまま、レア度の色の光（URは虹色）で浮かんでプレイヤーへ飛び、届いたら「奪い取った！」（初入手はNEW）。
+  奪えなかった武器は落ちて、ひびが入って崩れる。追加のドロップ（`dropItems/dropSkills`）も同じ見せ方。コインは1枚・小さく・すぐ吸い込まれる
+- 門番（ボス）は `stealChanceMultiplier: 3`
+
 ### 世界地図と大陸選択（2026-10-14 決定・実装済み、エディタ確認待ち）
 - 画面の流れ：ホーム →（前回挑戦したステージを選んだ状態の）ステージ選択 →「世界地図」ボタン／大陸名タップ → 世界地図 → 大陸を決定 → その大陸のステージ選択
 - 世界地図（`WorldMapView`、コードで組み立て）：地図を引き気味に拡大（横幅の50%が映る。`WorldMapView.VisibleWidthFraction`）し、選んだ大陸が中央に来るよう地図ごと動く。

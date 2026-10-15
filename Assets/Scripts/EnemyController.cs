@@ -69,6 +69,15 @@ public class EnemyController : MonoBehaviour
              "Collapse：大きな塊に割れて下へなだれ落ちる（重要な敵向け）")]
     public EnemyDeathStyleOption deathStyle = EnemyDeathStyleOption.Default;
 
+    [Header("=== 武器の奪取 ===")]
+    [Tooltip("この敵から武器を奪う確率の倍率（ボスは高め、など）\n" +
+             "実際の確率は 武器データの stealChance × この倍率 × 止めを刺した条件")]
+    [Min(0f)] public float stealChanceMultiplier = 1f;
+
+    // 最後に当たった攻撃（止めを刺した攻撃の判定用）
+    private WeaponElement? lastHitElement;
+    private bool lastHitCritical;
+
     [Header("=== HPバー ===")]
     public EnemyHPBar hpBar;
 
@@ -269,9 +278,11 @@ public class EnemyController : MonoBehaviour
     // 現在HPを取得する（外部公開用）
     public float GetCurrentHP() => currentHP;
 
+    // ★ sourceElement：攻撃したプレイヤーの武器の属性（奪取の確率に使う。スキル等は null）
     public void TakeDamage(float damage,
                        float defenseBreakRate = 0f,
-                       bool isCritical = false)
+                       bool isCritical = false,
+                       WeaponElement? sourceElement = null)
     {
         // ★ ヒット音を再生する
         if (AudioManager.Instance != null)
@@ -293,6 +304,10 @@ public class EnemyController : MonoBehaviour
             Mathf.Max(1f, damage - effectiveDefense);
 
         currentHP -= finalDamage;
+
+        // ★ 止めを刺した攻撃を判定できるよう、最後に当たった攻撃を覚える
+        lastHitElement = sourceElement;
+        lastHitCritical = isCritical;
 
         ShowDamageText(finalDamage, isCritical);
 
@@ -321,35 +336,20 @@ public class EnemyController : MonoBehaviour
             dt.Setup(damage, isCritical);
     }
 
-    void SpawnDropEffects(bool hasItemDrop)
+    // ★ コインは控えめに：1枚だけ、小さく、すぐ吸い込まれる（奪った物を目立たせるため）。
+    //   ゴールドは Die() で加算済みなので、コインは見た目だけ。宝箱は廃止した
+    void SpawnDropEffects()
     {
-        if (goldCoinPrefab != null)
+        if (goldCoinPrefab == null || coinCount <= 0) return;
+
+        GameObject coin = Instantiate(goldCoinPrefab, transform.position, Quaternion.identity);
+        coin.transform.localScale *= 0.7f;
+
+        DropItem drop = coin.GetComponent<DropItem>();
+        if (drop != null)
         {
-            for (int i = 0; i < coinCount; i++)
-            {
-                Vector3 pos = transform.position +
-                    new Vector3(
-                        Random.Range(-0.3f, 0.3f),
-                        Random.Range(-0.3f, 0.3f), 0f);
-
-                // ★ コインは見た目だけ（ゴールドはDie()で加算済み）
-                Instantiate(goldCoinPrefab, pos, Quaternion.identity);
-            }
-        }
-
-        if (hasItemDrop && treasureBoxPrefab != null)
-        {
-            Vector3 pos = transform.position +
-                new Vector3(
-                    Random.Range(-0.3f, 0.3f),
-                    Random.Range(-0.3f, 0.3f), 0f);
-
-            GameObject treasure = Instantiate(
-                treasureBoxPrefab, pos, Quaternion.identity);
-
-            DropItem dropItem = treasure.GetComponent<DropItem>();
-            if (dropItem != null)
-                dropItem.SetTreasure();
+            drop.scatterForce = 2f;
+            drop.attractDelay = 0.25f;
         }
     }
 
@@ -377,11 +377,20 @@ public class EnemyController : MonoBehaviour
         EncyclopediaProgress.MarkEncountered(enemyId);
         EncyclopediaProgress.AddKill(enemyId);
 
+        // ★ 武器・能力の奪取を抽選する（演出で「奪えた／奪えなかった」を見せるので先に決める）
+        List<StealResult> steals = RollSteals();
+
         // ★ キルエフェクト：魔物化した敵は「黒い霧になって散る」演出（亡骸へ引き継ぐ）。
+        //   持っていた武器は、奪えたら光ってプレイヤーへ飛び、奪えなかったら落ちて崩れる。
         //   見た目の制御が無い敵だけ、従来の閃光エフェクトにする
         EnemyVisualController visual = GetComponent<EnemyVisualController>();
-        if (visual == null || !visual.PlayDeathEffect(deathStyle))
+        if (visual == null || !visual.PlayDeathEffect(deathStyle, steals))
             HitEffectManager.PlayKillEffect(transform.position);
+
+        // 撃破演出で見せなかった物（見た目の無い武器・能力）は、ここで光らせて飛ばす
+        foreach (StealResult steal in steals)
+            if (steal.success && !steal.handled)
+                SpawnLoot(steal, transform.position + new Vector3(0f, 0.3f, 0f));
 
         StageScrollManager manager =
             FindObjectOfType<StageScrollManager>();
@@ -393,8 +402,8 @@ public class EnemyController : MonoBehaviour
         if (ResultManager.Instance != null)
             ResultManager.Instance.AddGold(goldDrop);
 
-        bool dropped = TryDropItems();
-        SpawnDropEffects(dropped);
+        TryDropItems();
+        SpawnDropEffects();
 
         if (hpBar != null)
             hpBar.SetVisible(false);
@@ -402,41 +411,125 @@ public class EnemyController : MonoBehaviour
         Destroy(gameObject);
     }
 
-    bool TryDropItems()
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 武器・能力の奪取
+    //
+    // 持っている武器（EnemyWeapon / EnemyMeleeWeapon）と能力（EnemySkillController）ごとに抽選する。
+    //   確率 ＝ 基本の確率 × この敵の倍率
+    //          × 同じ属性の武器で止めを刺したら stealSameElementMultiplier 倍
+    //          ＋ クリティカルで止めを刺したら stealCriticalBonus
+    // 奪えた物は、この時点で入手を登録する（演出の途中でゲームオーバーになっても消えない）。
+    // 「奪い取った！」の帯は、奪った物がプレイヤーに届いた時に出す。
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    List<StealResult> RollSteals()
     {
-        if (ResultManager.Instance == null) return false;
+        List<StealResult> results = new List<StealResult>();
+        EnemyVisualSettings s = EnemyVisualSettings.Instance;
 
-        bool dropped = false;
+        // 武器
+        List<WeaponData> held = new List<WeaponData>();
+        foreach (EnemyWeapon w in GetComponentsInChildren<EnemyWeapon>(true))
+            if (w.weaponData != null) held.Add(w.weaponData);
+        foreach (EnemyMeleeWeapon w in GetComponentsInChildren<EnemyMeleeWeapon>(true))
+            if (w.weaponData != null) held.Add(w.weaponData);
+
+        foreach (WeaponData data in held)
+        {
+            if (data.stealResult == null) continue;   // 奪えない武器
+
+            float chance = data.stealChance * stealChanceMultiplier;
+            if (lastHitElement.HasValue && lastHitElement.Value == data.element)
+                chance *= s.stealSameElementMultiplier;
+            if (lastHitCritical) chance += s.stealCriticalBonus;
+
+            StealResult r = new StealResult { enemyWeapon = data, weapon = data.stealResult };
+            r.success = Random.value < Mathf.Min(chance, s.stealMaxChance);
+            results.Add(r);
+        }
+
+        // 能力（スキル）
+        EnemySkillController skills = GetComponent<EnemySkillController>();
+        if (skills != null)
+        {
+            foreach (EnemySkillSlot slot in skills.skillSlots)
+            {
+                if (slot == null || slot.skillData == null || slot.stealChance <= 0f) continue;
+
+                float chance = slot.stealChance * stealChanceMultiplier;
+                if (lastHitCritical) chance += s.stealCriticalBonus;
+
+                StealResult r = new StealResult { skill = slot.skillData };
+                r.success = Random.value < Mathf.Min(chance, s.stealMaxChance);
+                results.Add(r);
+            }
+        }
+
+        // 奪えた物を登録する（NEWかどうかは、登録する前に調べる）
+        foreach (StealResult r in results)
+        {
+            if (!r.success) continue;
+            r.isNew = IsNewItem(r.weapon, r.skill);
+            if (ResultManager.Instance == null) continue;
+            if (r.weapon != null) ResultManager.Instance.AddDropItem(r.weapon, showBanner: false);
+            else ResultManager.Instance.AddDropSkill(r.skill, showBanner: false);
+            Debug.Log($"奪取！{r.ItemName}");
+        }
+        return results;
+    }
+
+    // 手持ちにも、このプレイ中に手に入れた物にも無ければ NEW
+    static bool IsNewItem(WeaponData weapon, SkillData skill)
+    {
+        if (ResultManager.Instance != null &&
+            (ResultManager.Instance.HasDropped(weapon) || ResultManager.Instance.HasDropped(skill)))
+            return false;
+
+        if (InventoryManager.Instance == null) return true;
+        if (weapon != null)
+            return !InventoryManager.Instance.WeaponInventory.Exists(i => i.weaponData == weapon);
+        return !InventoryManager.Instance.SkillInventory.Exists(i => i.skillData == skill);
+    }
+
+    // 奪った物（見た目の無い物）を、アイコンで光らせてプレイヤーへ飛ばす
+    static void SpawnLoot(StealResult steal, Vector3 position)
+    {
+        steal.handled = true;
+        StolenLoot.FromIcon(steal.Icon, position, 0.6f, steal.Rarity, steal.ShowCollected);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // 追加のドロップ（dropItems / dropSkills）。持っている武器とは別に、確率で手に入る物。
+    // 宝箱は廃止し、手に入れた物そのものを光らせてプレイヤーへ飛ばす
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void TryDropItems()
+    {
+        if (ResultManager.Instance == null) return;
 
         // 武器ドロップの抽選
         if (dropItems.Count > 0 && Random.value <= dropRate)
         {
-            int index = Random.Range(0, dropItems.Count);
-            WeaponData droppedItem = dropItems[index];
-
-            if (droppedItem != null)
+            WeaponData item = dropItems[Random.Range(0, dropItems.Count)];
+            if (item != null)
             {
-                ResultManager.Instance.AddDropItem(droppedItem);
-                Debug.Log($"💎 武器ドロップ！{droppedItem.weaponName}");
-                dropped = true;
+                StealResult r = new StealResult { weapon = item, success = true, isNew = IsNewItem(item, null) };
+                ResultManager.Instance.AddDropItem(item, showBanner: false);
+                SpawnLoot(r, transform.position + new Vector3(-0.2f, 0.2f, 0f));
+                Debug.Log($"💎 武器ドロップ！{item.weaponName}");
             }
         }
 
         // ★ スキルドロップの抽選
         if (dropSkills.Count > 0 && Random.value <= dropRate)
         {
-            int index = Random.Range(0, dropSkills.Count);
-            SkillData droppedSkill = dropSkills[index];
-
-            if (droppedSkill != null)
+            SkillData skill = dropSkills[Random.Range(0, dropSkills.Count)];
+            if (skill != null)
             {
-                ResultManager.Instance.AddDropSkill(droppedSkill);
-                Debug.Log($"✨ スキルドロップ！{droppedSkill.skillName}");
-                dropped = true;
+                StealResult r = new StealResult { skill = skill, success = true, isNew = IsNewItem(null, skill) };
+                ResultManager.Instance.AddDropSkill(skill, showBanner: false);
+                SpawnLoot(r, transform.position + new Vector3(0.2f, 0.2f, 0f));
+                Debug.Log($"✨ スキルドロップ！{skill.skillName}");
             }
         }
-
-        return dropped;
     }
 
     public void ApplySlow(float multiplier, float duration)

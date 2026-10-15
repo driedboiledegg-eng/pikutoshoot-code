@@ -110,7 +110,7 @@ public class InstantLaserWeapon : WeaponBase
             foreach (EnemyController enemy in hitEnemyList)
             {
                 enemy.TakeDamage(
-                    perEnemyDamage, defenseBreakRate, isCritical);
+                    perEnemyDamage, defenseBreakRate, isCritical, element);
 
                 if (isCritical)
                     HitEffectManager.PlayCriticalHit(

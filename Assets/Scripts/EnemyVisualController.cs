@@ -65,6 +65,7 @@ public class EnemyVisualController : MonoBehaviour
     class HeldWeapon
     {
         public SpriteRenderer renderer;
+        public WeaponData data;
         public Vector3 baseLocalPosition;
         public float phase;
     }
@@ -205,6 +206,7 @@ public class EnemyVisualController : MonoBehaviour
             heldWeapons.Add(new HeldWeapon
             {
                 renderer = sr,
+                data = data,
                 baseLocalPosition = transform.InverseTransformPoint(world),
                 phase = Random.value * Mathf.PI * 2f
             });
@@ -260,7 +262,9 @@ public class EnemyVisualController : MonoBehaviour
     // 体の絵・目・武器を、敵から切り離した「亡骸」へ移して演出を再生する。
     // 敵本体は直後に破棄されてよい。演出できない場合は false を返す（呼び出し側で従来の演出に切り替える）
     // option：敵ごとの倒れ方（Default なら共通設定の deathStyle）
-    public bool PlayDeathEffect(EnemyDeathStyleOption option = EnemyDeathStyleOption.Default)
+    // steals：奪取の抽選結果。持っていた武器ごとに「光って飛ぶ／落ちて崩れる」を決める
+    public bool PlayDeathEffect(EnemyDeathStyleOption option = EnemyDeathStyleOption.Default,
+                                List<StealResult> steals = null)
     {
         if (settings == null || mainBody == null) return false;
 
@@ -279,12 +283,20 @@ public class EnemyVisualController : MonoBehaviour
         // 体（目は体の子なので一緒に移る）
         mainBody.transform.SetParent(remains.transform, true);
 
+        // 持っていた武器と、その武器の抽選結果を組にする（同じ武器を2本持っていても1本ずつ対応させる）
         List<SpriteRenderer> weaponRenderers = new List<SpriteRenderer>();
+        List<StealResult> weaponSteals = new List<StealResult>();
         foreach (HeldWeapon w in heldWeapons)
         {
             if (w.renderer == null) continue;
             w.renderer.transform.SetParent(remains.transform, true);
             weaponRenderers.Add(w.renderer);
+
+            StealResult match = null;
+            if (steals != null)
+                match = steals.Find(s => !s.handled && s.enemyWeapon == w.data);
+            if (match != null) match.handled = true;
+            weaponSteals.Add(match);
         }
         heldWeapons.Clear();
 
@@ -298,7 +310,7 @@ public class EnemyVisualController : MonoBehaviour
         }
 
         EnemyDeathEffect effect = remains.AddComponent<EnemyDeathEffect>();
-        effect.Init(settings, style, mainBody, eyes, weaponRenderers);
+        effect.Init(settings, style, mainBody, eyes, weaponRenderers, weaponSteals);
 
         bodies.Remove(mainBody);
         mainBody = null;

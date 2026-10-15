@@ -186,8 +186,25 @@ public class EnemyVisualSettings : ScriptableObject
     [Tooltip("武器がゆらゆら上下する幅（ユニット）")]
     public float heldWeaponHover = 0.05f;
 
-    [Tooltip("倒された時、落ちた武器が消えるまでの時間（秒）")]
-    [Min(0f)] public float droppedWeaponLifetime = 1.2f;
+
+    [Header("=== 武器の奪取 ===")]
+    [Tooltip("その武器と同じ属性の武器で止めを刺した時、奪う確率を何倍にするか")]
+    [Min(1f)] public float stealSameElementMultiplier = 2f;
+
+    [Tooltip("クリティカルで止めを刺した時、奪う確率に足す値")]
+    [Range(0f, 1f)] public float stealCriticalBonus = 0.1f;
+
+    [Tooltip("奪う確率の上限")]
+    [Range(0f, 1f)] public float stealMaxChance = 0.9f;
+
+    [Tooltip("奪った武器が、光って浮かんでからプレイヤーへ飛ぶまでの時間（秒）")]
+    [Min(0f)] public float stealHoverTime = 0.45f;
+
+    [Tooltip("奪った武器がプレイヤーへ飛ぶ速さ（ユニット/秒。だんだん加速する）")]
+    public float stealFlySpeed = 6f;
+
+    [Tooltip("奪えなかった武器が、ひびが入って崩れるまでの時間（秒）")]
+    [Min(0f)] public float stealFailBreakTime = 0.6f;
 
     [Header("=== 確認用 ===")]
     [Tooltip("ONにすると、全部の敵が下の値のシルエットになる（再生中に動かして確認する）")]

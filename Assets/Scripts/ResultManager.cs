@@ -73,28 +73,35 @@ public class ResultManager : MonoBehaviour
     }
 
     // ドロップ品を追加する（EnemyControllerから呼ぶ）
-    public void AddDropItem(WeaponData item)
+    // showBanner=false：帯は奪った物がプレイヤーに届いた時に、演出側（StolenLoot）が出す
+    public void AddDropItem(WeaponData item, bool showBanner = true)
     {
         if (item == null) return;
 
         droppedItems.Add(item);
 
         // ★ 落ちた瞬間に「手に入れた！」を出す
-        SkillBannerUI.ShowGain(item.weaponName,
-            item.iconSprite != null ? item.iconSprite : item.weaponSprite,
-            (int)item.rarity, "武器");
+        if (showBanner)
+            SkillBannerUI.ShowGain(item.weaponName,
+                item.iconSprite != null ? item.iconSprite : item.weaponSprite,
+                (int)item.rarity, "武器");
     }
 
     // ★ スキルドロップ品を追加する（EnemyControllerから呼ぶ）
-    public void AddDropSkill(SkillData skill)
+    public void AddDropSkill(SkillData skill, bool showBanner = true)
     {
         if (skill == null) return;
 
         droppedSkills.Add(skill);
 
-        SkillBannerUI.ShowGain(skill.skillName, skill.iconSprite,
-            skill.rarity, "スキル");
+        if (showBanner)
+            SkillBannerUI.ShowGain(skill.skillName, skill.iconSprite,
+                skill.rarity, "スキル");
     }
+
+    // ★ このプレイ中に、既に同じ物を手に入れているか（NEW表示の判定用）
+    public bool HasDropped(WeaponData item) => item != null && droppedItems.Contains(item);
+    public bool HasDropped(SkillData skill) => skill != null && droppedSkills.Contains(skill);
 
     // ゴールドを加算する
     public void AddGold(int amount)

@@ -37,6 +37,11 @@ public class EnemySkillSlot
 {
     [Header("=== 必須設定 ===")]
     public SkillData skillData;
+
+    [Tooltip("★ この敵を倒した時に、このスキル（能力）を奪える確率（0で奪えない）\n" +
+             "敵の stealChanceMultiplier とクリティカルの条件で上がる")]
+    [Range(0f, 1f)] public float stealChance = 0.1f;
+
     public EnemySkillEffectType effectType;
     public SkillTargetType targetType = SkillTargetType.Self;
 
