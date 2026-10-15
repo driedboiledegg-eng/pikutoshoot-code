@@ -482,9 +482,6 @@ public class WeaponProjectile : MonoBehaviour
             defender.weaponType
         );
 
-        // ★ 初回のみ、属性・攻防の相性チュートリアルを表示する
-        TutorialManager.NotifyProjectileClash(result);
-
         switch (result)
         {
             case CollisionResult.Cancel:
