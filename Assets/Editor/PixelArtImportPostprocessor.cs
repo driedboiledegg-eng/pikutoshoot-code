@@ -8,7 +8,7 @@ using UnityEngine;
 // ・Sprite / PPU 32（32pxタイル＝1ユニット）
 // ・Filter Mode = Point（ドットをぼかさない）
 // ・圧縮なし・MipMapなし（色の劣化とにじみを防ぐ）
-// ・ピボット：地面タイル(ground/)は中央、それ以外は足元（下端中央）
+// ・ピボット：地面タイル(ground/, ground_seal/)は中央、それ以外は足元（下端中央）
 //   → Yソートで「足元の高さ」を基準に前後関係が決まる
 // ・メッシュ：地面タイルと敵(enemies/)は四角（Full Rect）、それ以外は形に沿う（Tight）
 //
@@ -44,7 +44,9 @@ public class PixelArtImportPostprocessor : AssetPostprocessor
         importer.alphaIsTransparency = true;
         importer.wrapMode = TextureWrapMode.Clamp;
 
-        bool isGround = assetPath.StartsWith(GroundPath);
+        // ★ 封印跡（0章）の地面 ground_seal/ と、床に置く魔法陣 story/seal_circle も中央にする
+        bool isGround = assetPath.StartsWith(GroundPath) || assetPath.StartsWith(RootPath + "ground_seal/") ||
+                        assetPath.StartsWith(RootPath + "story/seal_circle");
         // ★ 敵は外側に輪郭を描く（シェーダー）ので、透明な余白まで描画できる四角いメッシュにする
         bool isEnemy = assetPath.StartsWith(EnemyPath);
 

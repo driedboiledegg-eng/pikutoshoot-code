@@ -46,6 +46,27 @@ RECIPES = [
     dict(raw="objects/rock_small.png",     out="objects", name="rock_small",     width=36),
     dict(raw="objects/mushroom.png",       out="objects", name="mushroom",       width=40),
     dict(raw="objects/flower_grass.png",   out="objects", name="flower_grass",   width=32),
+    # ─── 0章 封印跡（干上がった海底）。地面は ground_seal、地上物は objects_seal ───
+    #   L1（塩の割れた地面）は不透明のシームレス画像なので、README の --split 手順で別に作る
+    dict(raw="seal/salt_sheet.png",    out="ground_seal/L2_moss",        name="salt",    sheet=True, merge=10, cell=9, colors=24, min_area=3000),
+    dict(raw="seal/seaweed_sheet.png", out="ground_seal/L3_undergrowth", name="seaweed", sheet=True, merge=10, cell=9, colors=32),
+    dict(raw="seal/shells_sheet.png",  out="ground_seal/L4_decor",       name="shells",  sheet=True, merge=20, cell=9, colors=24),
+    dict(raw="seal/sand_ripple_a.png", out="ground_seal/L4_decor",       name="sand_a",  cell=9, colors=24),
+    dict(raw="seal/sand_ripple_b.png", out="ground_seal/L4_decor",       name="sand_b",  cell=9, colors=24),
+    dict(raw="seal/dry_puddle.png",    out="ground_seal/L4_decor",       name="puddle",  cell=9, colors=24),
+    dict(raw="seal/lantern_post.png",    out="objects_seal", name="lantern_post",    width=44),
+    dict(raw="seal/shrine.png",          out="objects_seal", name="shrine",          width=72),
+    dict(raw="seal/pillar_fallen.png",   out="objects_seal", name="pillar_fallen",   width=112, merge=120),
+    dict(raw="seal/shipwreck.png",       out="objects_seal", name="shipwreck",       width=160, merge=120),
+    dict(raw="seal/chain_broken.png",    out="objects_seal", name="chain_broken",    width=64,  merge=200),
+    dict(raw="seal/pillar_leaning.png",  out="objects_seal", name="pillar_leaning",  width=64,  merge=120),
+    dict(raw="seal/pillar_standing.png", out="objects_seal", name="pillar_standing", width=60,  merge=120),
+    dict(raw="seal/driftwood.png",       out="objects_seal", name="driftwood",       width=72),
+    dict(raw="seal/barnacle_rock.png",   out="objects_seal", name="barnacle_rock",   width=64),
+    dict(raw="seal/coral.png",           out="objects_seal", name="coral",           width=36),
+    dict(raw="seal/fish_skeleton.png",   out="objects_seal", name="fish_skeleton",   width=56),
+    # 封印の魔法陣：ランダムには置かず、0章の目覚めの場所に1つだけ置く（S4）
+    dict(raw="seal/seal_circle.png",     out="story",        name="seal_circle",     width=160, merge=120),
     # 敵（魔物化した姿）。以前の敵と同じ身長（31px≒1マス弱）に揃える。
     # 縮めると小さな赤い目は消えるので、accent_dots で元画像の目の位置に1ドット描き足す。
     # pad：シェーダーの外側の輪郭（1ドット）がはみ出せる余白

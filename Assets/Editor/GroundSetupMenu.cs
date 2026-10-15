@@ -7,6 +7,10 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 地面タイルのセットアップを自動化するメニュー
 //
+// 森（1章）と封印跡（0章）で、素材フォルダと作るセットのファイルだけが違う。
+//   森    ：Assets/assets/ground, objects            → Ground/Objects_Continent01_Forest
+//   封印跡：Assets/assets/ground_seal, objects_seal  → Ground/Objects_Chapter00_Seal
+//
 // ①「レイヤーセットを作成（素材フォルダから）」
 //    Assets/assets/ground/L1〜L4 の画像を読み込み、依頼書の既定値で
 //    GroundLayerSet を作る（既にあれば素材だけ入れ直し、数値は残す）
@@ -19,6 +23,9 @@ public static class GroundSetupMenu
     const string GroundRoot = "Assets/assets/ground";
     const string SetFolder = "Assets/Resources/GroundData";
     const string SetPath = SetFolder + "/Ground_Continent01_Forest.asset";
+
+    const string SealGroundRoot = "Assets/assets/ground_seal";
+    const string SealSetPath = SetFolder + "/Ground_Chapter00_Seal.asset";
 
     // 層ごとの素材フォルダと既定値（依頼書 2-3）
     static readonly (string folder, System.Action<GroundLayerDef> preset)[] Layers =
@@ -53,9 +60,14 @@ public static class GroundSetupMenu
     };
 
     [MenuItem("Tools/地面タイル/レイヤーセットを作成（素材フォルダから）")]
-    static void CreateLayerSet()
+    static void CreateLayerSet() => CreateLayerSet(GroundRoot, SetPath);
+
+    [MenuItem("Tools/地面タイル/封印跡（0章）/レイヤーセットを作成")]
+    static void CreateSealLayerSet() => CreateLayerSet(SealGroundRoot, SealSetPath);
+
+    static void CreateLayerSet(string groundRoot, string setPath)
     {
-        GroundLayerSet set = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SetPath);
+        GroundLayerSet set = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(setPath);
         bool isNew = set == null;
 
         if (isNew)
@@ -78,16 +90,16 @@ public static class GroundSetupMenu
             }
             // ★ 素材は毎回フォルダの中身で入れ直す（数値は残す）
             GroundLayerDef layer = set.layers[i];
-            layer.sprites = LoadSprites($"{GroundRoot}/{Layers[i].folder}");
+            layer.sprites = LoadSprites($"{groundRoot}/{Layers[i].folder}");
             ApplyPatternFromNames(layer);
         }
 
-        if (isNew) AssetDatabase.CreateAsset(set, SetPath);
+        if (isNew) AssetDatabase.CreateAsset(set, setPath);
         EditorUtility.SetDirty(set);
         AssetDatabase.SaveAssets();
 
         Selection.activeObject = set;
-        Debug.Log($"地面レイヤーセットを{(isNew ? "作成" : "更新")}しました：{SetPath}");
+        Debug.Log($"地面レイヤーセットを{(isNew ? "作成" : "更新")}しました：{setPath}");
     }
 
     static List<Sprite> LoadSprites(string folder)
@@ -140,6 +152,8 @@ public static class GroundSetupMenu
     // ━━━ 地上物（木・岩など）━━━
     const string ObjectRoot = "Assets/assets/objects";
     const string ObjectSetPath = SetFolder + "/Objects_Continent01_Forest.asset";
+    const string SealObjectRoot = "Assets/assets/objects_seal";
+    const string SealObjectSetPath = SetFolder + "/Objects_Chapter00_Seal.asset";
     const string ColorAdjustShaderPath = "Assets/Shaders/SpriteColorAdjust.shader";
 
     // 種類ごとの既定値（名前の「_番号」を除いた部分で引く）
@@ -158,12 +172,30 @@ public static class GroundSetupMenu
             { "rock_small",     (1.2f, 0f,   0f, 1f) },
             { "mushroom",       (1.2f, 0f,   0f, 1f) },
             { "flower_grass",   (1.2f, 0f,   0f, 1f) },
+
+            // ─── 封印跡（0章）：大きな物（船の残骸・祠・石柱）は端に寄せてまばらに ───
+            { "shipwreck",       (0.3f, 2.2f, 0.55f, 1f) },
+            { "shrine",          (0.3f, 1.8f, 0f,    1f) },
+            { "pillar_standing", (0.7f, 1.6f, 0f,    1f) },
+            { "pillar_leaning",  (0.7f, 1.6f, 0f,    1f) },
+            { "pillar_fallen",   (0.6f, 1.6f, 0f,    1f) },
+            { "lantern_post",    (0.4f, 1.6f, 0f,    1f) },
+            { "barnacle_rock",   (1.0f, 1.0f, 0f,    1f) },
+            { "driftwood",       (1.0f, 1.0f, 0f,    1f) },
+            { "chain_broken",    (1.0f, 0.5f, 0f,    1f) },
+            { "fish_skeleton",   (0.8f, 0.5f, 0f,    1f) },
+            { "coral",           (1.2f, 0f,   0f,    1f) },
         };
 
     [MenuItem("Tools/地面タイル/地上物セットを作成（素材フォルダから）")]
-    static void CreateObjectSet()
+    static void CreateObjectSet() => CreateObjectSet(ObjectRoot, ObjectSetPath);
+
+    [MenuItem("Tools/地面タイル/封印跡（0章）/地上物セットを作成")]
+    static void CreateSealObjectSet() => CreateObjectSet(SealObjectRoot, SealObjectSetPath);
+
+    static void CreateObjectSet(string objectRoot, string objectSetPath)
     {
-        GroundObjectSet set = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(ObjectSetPath);
+        GroundObjectSet set = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(objectSetPath);
         bool isNew = set == null;
         if (isNew)
         {
@@ -177,7 +209,7 @@ public static class GroundSetupMenu
 
         // 素材を種類ごとにまとめる（tree_giant_00, tree_giant_01 → tree_giant）
         var groups = new SortedDictionary<string, List<Sprite>>();
-        foreach (Sprite sprite in LoadSprites(ObjectRoot))
+        foreach (Sprite sprite in LoadSprites(objectRoot))
         {
             string key = System.Text.RegularExpressions.Regex.Replace(sprite.name, @"_\d+$", "");
             if (!groups.TryGetValue(key, out List<Sprite> list))
@@ -207,12 +239,12 @@ public static class GroundSetupMenu
         // ★ シェーダーを参照しておくと、ビルドにも含まれる
         set.colorAdjustShader = AssetDatabase.LoadAssetAtPath<Shader>(ColorAdjustShaderPath);
 
-        if (isNew) AssetDatabase.CreateAsset(set, ObjectSetPath);
+        if (isNew) AssetDatabase.CreateAsset(set, objectSetPath);
         EditorUtility.SetDirty(set);
         AssetDatabase.SaveAssets();
 
         Selection.activeObject = set;
-        Debug.Log($"地上物セットを{(isNew ? "作成" : "更新")}しました：{ObjectSetPath}（{groups.Count}種類）");
+        Debug.Log($"地上物セットを{(isNew ? "作成" : "更新")}しました：{objectSetPath}（{groups.Count}種類）");
     }
 
     [MenuItem("Tools/地面タイル/シーンに地面タイルを追加")]
