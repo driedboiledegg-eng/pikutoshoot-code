@@ -40,8 +40,9 @@ public class HomeExpeditionView : MonoBehaviour
     QuickEquipUI quickEquip;
     StageSelectManager stageSelect;
 
-    // 「出発」ボタン（0章のチュートリアルの案内で使う）
+    // 「出発」ボタン・「そうびを変える」ボタン（チュートリアルの案内で使う）
     public Button DepartButton { get; private set; }
+    public Button ChangeEquipButton { get; private set; }
 
     // クイック装備の並び
     const float QuickGridSpacing = 12f;
@@ -99,6 +100,7 @@ public class HomeExpeditionView : MonoBehaviour
 
         // 「装備」ボタンを下に固定する
         Button button = FindFirstButton(area);
+        ChangeEquipButton = button;
         if (button != null)
         {
             UITheme.StyleButton(button, UITheme.PanelRaised,

@@ -5,7 +5,8 @@ using System.Collections;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 0章を終えて、初めてホームに来た時の案内（1回だけ）
 //
-//   ① 装備の欄を金色の枠で囲み「奪った物は、ステージの後に手に入る。ここで装備を整える」（タップで次へ）
+//   ① 「そうびを変える」ボタンを金色の枠で囲み「奪った物は、ステージの後に手に入る。ここから装備を変える」（タップで次へ）
+//      （下のクイック装備の欄は、お気に入りと装備中の物だけなので、手に入れた物は装備画面から）
 //   ② 出発ボタンに「出発」 → ステージ選択が開く
 //   ③ 世界地図ボタンを囲み「世界地図で、向かう大陸を選ぶ」（タップで次へ）
 //   ④ 最初のステージに「選ぶ」 → 詳細が開く
@@ -20,7 +21,7 @@ public class HomeIntro : MonoBehaviour
 
     static class Text
     {
-        public const string EquipGuide = "奪った物は、ステージの後に手に入る。\nここで装備を整える";
+        public const string EquipGuide = "奪った物は、ステージの後に手に入る。\nここから装備を変える";
         public const string MapGuide = "世界地図で、向かう大陸を選ぶ";
         public const string StageGuide = "向かう場所を選ぶ";
         public const string TapToNext = "タップで次へ";
@@ -48,10 +49,10 @@ public class HomeIntro : MonoBehaviour
         home.SwitchTab(HomeTab.Expedition);
         yield return null;
 
-        // ① 装備
+        // ① 装備：手に入れた物は「そうびを変える」から（クイック装備の欄には、お気に入りと装備中の物しか出ない）
         HomeExpeditionView view = FindObjectOfType<HomeExpeditionView>();
-        Transform equipArea = view != null ? view.transform.Find("QuickEquipArea") : null;
-        yield return InfoStep(Text.EquipGuide, equipArea as RectTransform);
+        Button change = view != null ? view.ChangeEquipButton : null;
+        yield return InfoStep(Text.EquipGuide, change != null ? (RectTransform)change.transform : null);
 
         // ② 出発 → ステージ選択
         Button depart = view != null ? view.DepartButton : null;
@@ -139,12 +140,14 @@ public class HomeIntro : MonoBehaviour
     }
 
     // 最初に挑むステージ：解放済みで、まだクリアしていない最初のステージ（無ければ表示中の最初の1つ）
+    //   ★ 地図の上の点（マーカー）も同じ StageCardUI なので、名前や絵のある「一覧のカード」だけを選ぶ
     static StageCardUI FindFirstStageCard()
     {
         StageCardUI fallback = null;
         foreach (StageCardUI c in FindObjectsOfType<StageCardUI>())
         {
             if (c.Stage == null || !c.gameObject.activeInHierarchy) continue;
+            if (c.stageNameText == null && c.stageImage == null) continue;   // 地図の上の点
             if (fallback == null) fallback = c;
             if (StageProgress.IsUnlocked(c.Stage) && !StageProgress.IsCleared(c.Stage)) return c;
         }

@@ -8,8 +8,9 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 0章のチュートリアル（ホームでの装備の案内）。docs/STORY_IMPL.md §7
 //
-// 次の0章のステージに StageData.homeEquipWeapon があり、まだ装備していなければ、
-// ホーム画面で「外す（装備枠が埋まっている時）→ 装備 → 出発」と案内する。出発で、そのステージへ進む。
+// 次の0章のステージに StageData.homeEquipWeapon があり、まだ装備していなければ、ホーム画面で
+// 「そうびを変える（装備画面を開く）→ 外す（装備枠が埋まっている時）→ 装備 → 閉じる → 出発」と案内する。
+// 出発で、そのステージへ進む。下のクイック装備の欄は、お気に入りと装備中の物だけなので使わない。
 //   ② の前：①で奪った槍
 //   ③ の前：②で奪った盾
 // StageData.grantSkill（②の回復スキル）は、ここで持たせて装備しておく。
@@ -18,8 +19,10 @@ using System.Collections.Generic;
 public class HomeTutorial : MonoBehaviour
 {
     // 操作ヒント
+    const string HintOpen = "開く";
     const string HintUnequip = "外す";
     const string HintEquip = "装備";
+    const string HintClose = "閉じる";
     const string HintDepart = "出発";
 
     const int Chapter0WeaponSlots = 3;
@@ -62,7 +65,6 @@ public class HomeTutorial : MonoBehaviour
         InventoryManager inv = InventoryManager.Instance;
         InventoryItem item = inv.WeaponInventory.Find(i => i.weaponData == weapon);
         if (item == null) item = inv.AddWeapon(weapon, 1);
-        item.isFavorite = true;   // クイック装備の一覧に出す
         return item;
     }
 
@@ -70,38 +72,44 @@ public class HomeTutorial : MonoBehaviour
     {
         StoryUI.Ensure();
 
-        // 討伐タブの、武器のクイック装備を開く
         HomeSceneManager home = FindObjectOfType<HomeSceneManager>();
         if (home != null) home.SwitchTab(HomeTab.Expedition);
         yield return null;
-        QuickEquipUI quick = FindObjectOfType<QuickEquipUI>();
-        if (quick != null) quick.OnWeaponTabButton();
-        yield return null;
 
         InventoryItem target = FindOrAddWeapon(stage.homeEquipWeapon);
-        if (quick != null) quick.RefreshList();
-        yield return null;
+        HomeExpeditionView view = FindObjectOfType<HomeExpeditionView>();
+        EquipmentPanelUI panel = FindObjectOfType<EquipmentPanelUI>(true);
 
-        // 装備枠が埋まっていたら、先に1つ外す
-        if (!target.isEquipped && EquippedCount() >= GameManager.WeaponEquipSlots)
+        if (!target.isEquipped && panel != null && panel.equipmentPanel != null)
         {
-            QuickEquipItemUI card = FindCard(i => i.isEquipped && i != target);
-            HintHandle hint = card != null ? StoryUI.ShowHintOnUI(HintUnequip, (RectTransform)card.transform) : null;
-            while (EquippedCount() >= GameManager.WeaponEquipSlots) yield return null;
-            if (hint != null) hint.Dismiss();
-        }
+            // そうびを変える：装備画面を開く
+            Button change = view != null ? view.ChangeEquipButton : null;
+            if (!panel.equipmentPanel.activeInHierarchy && change != null)
+            {
+                yield return GuideOn(HintOpen, () => (RectTransform)change.transform,
+                    () => panel.equipmentPanel.activeInHierarchy);
+            }
 
-        // 奪った武器を装備する
-        if (!target.isEquipped)
-        {
-            QuickEquipItemUI card = FindCard(i => i == target);
-            HintHandle hint = card != null ? StoryUI.ShowHintOnUI(HintEquip, (RectTransform)card.transform) : null;
-            while (!target.isEquipped) yield return null;
-            if (hint != null) hint.Dismiss();
+            // 装備枠が埋まっていたら、先に1つ外す
+            if (EquippedCount() >= GameManager.WeaponEquipSlots)
+            {
+                yield return GuideOn(HintUnequip, () => FindEquipCard(i => i.isEquipped && i != target),
+                    () => EquippedCount() < GameManager.WeaponEquipSlots);
+            }
+
+            // 奪った武器を装備する
+            yield return GuideOn(HintEquip, () => FindEquipCard(i => i == target), () => target.isEquipped);
+
+            // 閉じる
+            Button close = FindCloseButton(panel.equipmentPanel);
+            if (close != null && panel.equipmentPanel.activeInHierarchy)
+            {
+                yield return GuideOn(HintClose, () => (RectTransform)close.transform,
+                    () => !panel.equipmentPanel.activeInHierarchy);
+            }
         }
 
         // 出発：このボタンで、次の0章のステージへ進む
-        HomeExpeditionView view = FindObjectOfType<HomeExpeditionView>();
         Button depart = view != null ? view.DepartButton : null;
         if (depart == null)
         {
@@ -112,9 +120,53 @@ public class HomeTutorial : MonoBehaviour
             depart.onClick.SetPersistentListenerState(i, UnityEventCallState.Off);
         depart.onClick.RemoveAllListeners();
         depart.onClick.AddListener(Depart);
-        HintHandle departHint = StoryUI.ShowHintOnUI(HintDepart, (RectTransform)depart.transform);
-        while (!departed) yield return null;
-        departHint.Dismiss();
+        yield return GuideOn(HintDepart, () => (RectTransform)depart.transform, () => departed);
+    }
+
+    // 部品の上にヒントと金色の枠を出し、done になるまで待つ。
+    //   一覧は作り直されることがあるので、部品は探し直し続ける（変わったら出し直す）
+    IEnumerator GuideOn(string text, System.Func<RectTransform> find, System.Func<bool> done)
+    {
+        RectTransform current = null;
+        HintHandle hint = null;
+        UIHighlight frame = null;
+        while (!done())
+        {
+            RectTransform found = find();
+            if (found != current)
+            {
+                if (hint != null) hint.Dismiss();
+                if (frame != null) frame.Off();
+                hint = null;
+                frame = null;
+                current = found;
+                if (current != null)
+                {
+                    hint = StoryUI.ShowHintOnUI(text, current);
+                    frame = UIHighlight.On(current);
+                }
+            }
+            yield return null;
+        }
+        if (hint != null) hint.Dismiss();
+        if (frame != null) frame.Off();
+        yield return new WaitForSecondsRealtime(0.2f);
+    }
+
+    static RectTransform FindEquipCard(System.Func<InventoryItem, bool> match)
+    {
+        foreach (EquipItemUI card in FindObjectsOfType<EquipItemUI>())
+            if (card.Item != null && card.gameObject.activeInHierarchy && match(card.Item))
+                return (RectTransform)card.transform;
+        return null;
+    }
+
+    // 装備画面の「閉じる」ボタン（名前に Close を含むボタン）
+    static Button FindCloseButton(GameObject panel)
+    {
+        foreach (Button b in panel.GetComponentsInChildren<Button>(true))
+            if (b.name.Contains("Close")) return b;
+        return null;
     }
 
     void Depart()
@@ -129,10 +181,4 @@ public class HomeTutorial : MonoBehaviour
     static int EquippedCount() =>
         InventoryManager.Instance != null ? InventoryManager.Instance.GetEquippedWeapons().Count : 0;
 
-    static QuickEquipItemUI FindCard(System.Func<InventoryItem, bool> match)
-    {
-        foreach (QuickEquipItemUI card in FindObjectsOfType<QuickEquipItemUI>())
-            if (card.Item != null && match(card.Item)) return card;
-        return null;
-    }
 }

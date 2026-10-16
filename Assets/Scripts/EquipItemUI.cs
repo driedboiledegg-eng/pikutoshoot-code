@@ -27,6 +27,7 @@ public class EquipItemUI : MonoBehaviour
     public Color normalColor   = new Color(0.8f, 0.6f, 0.2f);
 
     private InventoryItem item;
+    public InventoryItem Item => item;   // チュートリアルの案内で、どの武器のカードかを調べる
     private EquipmentPanelUI parentUI;
 
     public void Setup(InventoryItem inventoryItem,
