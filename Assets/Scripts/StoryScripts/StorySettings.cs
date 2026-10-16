@@ -60,6 +60,9 @@ public class StorySettings : ScriptableObject
     [Tooltip("ONにすると、ゲームを起動してホーム画面に来るたびに0章へ進む（0章を終えていても）")]
     public bool debugPlayChapter0 = false;
 
+    [Tooltip("ONにすると、ホーム画面に来るたびに「初めてのホームの案内」を出す（0章を終えていなくても）")]
+    public bool debugPlayHomeIntro = false;
+
     static StorySettings instance;
 
     public static StorySettings Instance

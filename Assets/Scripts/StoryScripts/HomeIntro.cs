@@ -1,0 +1,152 @@
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 0章を終えて、初めてホームに来た時の案内（1回だけ）
+//
+//   ① 装備の欄を金色の枠で囲み「奪った物は、ステージの後に手に入る。ここで装備を整える」（タップで次へ）
+//   ② 出発ボタンに「出発」 → ステージ選択が開く
+//   ③ 世界地図ボタンを囲み「世界地図で、向かう大陸を選ぶ」（タップで次へ）
+//   ④ 最初のステージに「選ぶ」 → 詳細が開く
+//   ⑤ 挑戦ボタンに「挑戦」
+// 説明だけの場面（①③）は、画面を少し暗くして他のボタンを押せないようにし、タップで次へ進む。
+// 見たら StoryProgress のフラグ（home_intro_seen）を立てる。確認用：StorySettings.debugPlayHomeIntro
+// 文言は下の Text（【仮】）。文字の背景は、後で専用の素材に差し替える。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class HomeIntro : MonoBehaviour
+{
+    public const string SeenFlag = "home_intro_seen";
+
+    static class Text
+    {
+        public const string EquipGuide = "奪った物は、ステージの後に手に入る。\nここで装備を整える";
+        public const string MapGuide = "世界地図で、向かう大陸を選ぶ";
+        public const string StageGuide = "向かう場所を選ぶ";
+        public const string TapToNext = "タップで次へ";
+        public const string Depart = "出発";
+        public const string Select = "選ぶ";
+        public const string Challenge = "挑戦";
+    }
+
+    GameObject blocker;
+
+    public static void StartIfNeeded()
+    {
+        bool force = StorySettings.Instance.debugPlayHomeIntro;
+        if (!force && (!StoryProgress.TutorialDone || StoryProgress.HasFlag(SeenFlag))) return;
+        if (FindObjectOfType<HomeIntro>() != null) return;
+        new GameObject("HomeIntro").AddComponent<HomeIntro>();
+    }
+
+    IEnumerator Start()
+    {
+        StoryUI.Ensure();
+        HomeSceneManager home = FindObjectOfType<HomeSceneManager>();
+        if (home == null) yield break;
+        home.SwitchTab(HomeTab.Expedition);
+        yield return null;
+
+        // ① 装備
+        HomeExpeditionView view = FindObjectOfType<HomeExpeditionView>();
+        Transform equipArea = view != null ? view.transform.Find("QuickEquipArea") : null;
+        yield return InfoStep(Text.EquipGuide, equipArea as RectTransform);
+
+        // ② 出発 → ステージ選択
+        Button depart = view != null ? view.DepartButton : null;
+        if (depart != null && (home.stageSelectPanel == null || !home.stageSelectPanel.activeInHierarchy))
+        {
+            HintHandle hint = StoryUI.ShowHintOnUI(Text.Depart, (RectTransform)depart.transform);
+            UIHighlight frame = UIHighlight.On((RectTransform)depart.transform);
+            while (home.stageSelectPanel != null && !home.stageSelectPanel.activeInHierarchy) yield return null;
+            hint.Dismiss();
+            if (frame != null) frame.Off();
+            yield return new WaitForSecondsRealtime(0.4f);
+        }
+
+        // ③ 世界地図
+        GameObject mapButton = GameObject.Find("WorldMapButton");
+        yield return InfoStep(Text.MapGuide, mapButton != null ? (RectTransform)mapButton.transform : null);
+
+        // ④ ステージを選ぶ → 詳細
+        StageSelectManager select = FindObjectOfType<StageSelectManager>();
+        StageCardUI card = FindFirstStageCard();
+        if (select != null && card != null && select.stageDetailPanel != null && !select.stageDetailPanel.activeInHierarchy)
+        {
+            GameObject guide = StoryUI.ShowGuide(Text.StageGuide);
+            HintHandle hint = StoryUI.ShowHintOnUI(Text.Select, (RectTransform)card.transform);
+            UIHighlight frame = UIHighlight.On((RectTransform)card.transform);
+            while (!select.stageDetailPanel.activeInHierarchy) yield return null;
+            hint.Dismiss();
+            StoryUI.HideGuide(guide);
+            if (frame != null) frame.Off();
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+
+        // ⑤ 挑戦（ここで見たことにする）
+        StoryProgress.SetFlag(SeenFlag);
+        if (SaveManager.Instance != null) SaveManager.Instance.Save();
+        if (select != null && select.challengeButton != null && select.challengeButton.gameObject.activeInHierarchy)
+        {
+            RectTransform challenge = (RectTransform)select.challengeButton.transform;
+            HintHandle hint = StoryUI.ShowHintOnUI(Text.Challenge, challenge);
+            UIHighlight frame = UIHighlight.On(challenge);
+            // 詳細を閉じたり、挑戦したりしたら消す
+            while (select != null && select.stageDetailPanel != null && select.stageDetailPanel.activeInHierarchy) yield return null;
+            hint.Dismiss();
+            if (frame != null) frame.Off();
+        }
+        Destroy(gameObject);
+    }
+
+    // 説明だけの場面：対象を金色の枠で囲み、案内文を出す。画面を少し暗くして他を押せないようにし、タップで次へ
+    IEnumerator InfoStep(string text, RectTransform target)
+    {
+        ShowBlocker(true);
+        UIHighlight frame = target != null ? UIHighlight.On(target) : null;
+        GameObject guide = StoryUI.ShowGuide(text + "\n<size=70%>" + Text.TapToNext + "</size>");
+        yield return new WaitForSecondsRealtime(0.5f);
+        while (!(Input.GetMouseButtonUp(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended)))
+            yield return null;
+        StoryUI.HideGuide(guide);
+        if (frame != null) frame.Off();
+        ShowBlocker(false);
+        yield return new WaitForSecondsRealtime(0.2f);
+    }
+
+    // 画面全体を覆う、押せない膜（ホームのボタンより上、案内の文字より下）
+    void ShowBlocker(bool on)
+    {
+        if (on && blocker == null)
+        {
+            blocker = new GameObject("HomeIntroBlocker");
+            Canvas canvas = blocker.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 399;   // StoryUI（400）の一つ下
+            blocker.AddComponent<GraphicRaycaster>();
+            Image dim = UITheme.NewPanel(blocker.transform, new Color(0f, 0f, 0f, 0.35f), "Dim", true);
+            dim.sprite = null;
+            dim.type = Image.Type.Simple;
+            UITheme.Stretch(dim.rectTransform);
+        }
+        if (blocker != null) blocker.SetActive(on);
+    }
+
+    void OnDestroy()
+    {
+        if (blocker != null) Destroy(blocker);
+    }
+
+    // 最初に挑むステージ：解放済みで、まだクリアしていない最初のステージ（無ければ表示中の最初の1つ）
+    static StageCardUI FindFirstStageCard()
+    {
+        StageCardUI fallback = null;
+        foreach (StageCardUI c in FindObjectsOfType<StageCardUI>())
+        {
+            if (c.Stage == null || !c.gameObject.activeInHierarchy) continue;
+            if (fallback == null) fallback = c;
+            if (StageProgress.IsUnlocked(c.Stage) && !StageProgress.IsCleared(c.Stage)) return c;
+        }
+        return fallback;
+    }
+}

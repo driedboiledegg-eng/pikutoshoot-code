@@ -53,6 +53,7 @@ public class StageCardUI : MonoBehaviour
 
     private MonoBehaviour manager;
     private StageData stageData;
+    public StageData Stage => stageData;   // 初めてのホームの案内で、どのステージのカードかを調べる
 
     // 遅延生成して使い回す演出用のパーツ
     private Image flashOverlayImage;

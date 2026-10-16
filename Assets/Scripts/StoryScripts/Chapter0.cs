@@ -87,7 +87,12 @@ public static class Chapter0
         yield return null;
 
         StageData stage = NextStage();
-        if (stage == null) yield break;
+        if (stage == null)
+        {
+            // 0章を終えていれば、初めてホームに来た時の案内（1回だけ）
+            HomeIntro.StartIfNeeded();
+            yield break;
+        }
 
         // ★ ステージの前にホームで装備を案内する時は、すぐには進まない（出発ボタンで進む。HomeTutorial）
         if (HomeTutorial.StartIfNeeded(stage)) yield break;
