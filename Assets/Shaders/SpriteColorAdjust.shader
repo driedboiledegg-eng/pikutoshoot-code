@@ -9,6 +9,9 @@
 //   _OutlineColor：絵の外側1ドットに輪郭を描き、暗い地面の上でも形を浮かせる
 //     （外側に描くため、スプライトは周りに透明な余白があり、メッシュがFull Rectであること）
 //   _GlowKeep：絵に描かれた赤い目は、魔物化しても光ったまま残す
+//   _KeepMask：本当の色で残す部分（ランタンなど持ち物の光）。Spriteのセカンダリテクスチャで渡す
+//     R＝本当の色で残す量、G＝暖かく光らせる量（色は _KeepGlowColor）。無い敵は黒（何も残さない）
+//     素材の隣に「名前_keep.png」を置くと、取り込み時に自動で結びつく（PixelArtImportPostprocessor）
 // ・崩れて消える（_Dissolve 0〜1）：撃破時に、下からドット単位でばらばらに消える
 // ・表示の乱れ（_Glitch 0〜1）：予兆（7〜8章）で、ときどき横帯がずれる
 // 強さ・輪郭の明滅は敵ごとに MaterialPropertyBlock で変える（EnemyVisualController）。
@@ -32,6 +35,11 @@ Shader "Custom/SpriteColorAdjust"
         _OutlineGlow ("輪郭の明滅（敵ごとに変える）", Range(0, 2)) = 1
         _GlowKeep ("絵に描かれた赤い目を光らせたまま残す", Range(0, 1)) = 1
         _GlowBoost ("残した目の明るさ", Range(1, 3)) = 1.6
+        [NoScaleOffset] _KeepMask ("本当の色で残す部分（R=残す, G=光らせる）", 2D) = "black" {}
+        _KeepStrength ("本当の色で残す強さ", Range(0, 1)) = 1
+        _KeepBoost ("残した部分の明るさ", Range(0.5, 2)) = 1.15
+        _KeepGlowColor ("光らせる部分の色", Color) = (1, 0.72, 0.35, 1)
+        _KeepGlow ("光らせる強さ", Range(0, 2)) = 0.6
 
         [Header(Glitch)]
         _Glitch ("表示の乱れ（予兆：横ずれのノイズ）", Range(0, 1)) = 0
@@ -94,6 +102,11 @@ Shader "Custom/SpriteColorAdjust"
             half _OutlineGlow;
             half _GlowKeep;
             half _GlowBoost;
+            sampler2D _KeepMask;
+            half _KeepStrength;
+            half _KeepBoost;
+            fixed4 _KeepGlowColor;
+            half _KeepGlow;
 
             half _Dissolve;
             fixed4 _DissolveEdgeColor;
@@ -157,6 +170,11 @@ Shader "Custom/SpriteColorAdjust"
                     half redness = c.r - max(c.g, c.b);
                     half glow = saturate((redness - 0.35) * 5.0) * step(0.55, c.r) * _GlowKeep;
                     tone = lerp(tone, c.rgb * _GlowBoost, glow);
+
+                    // ②' 持ち物の光（ランタンなど）は本当の色で残し、暖かく光らせる
+                    fixed4 keepMask = tex2D(_KeepMask, i.texcoord);
+                    tone = lerp(tone, c.rgb * _KeepBoost, saturate(keepMask.r * _KeepStrength));
+                    tone += _KeepGlowColor.rgb * (keepMask.g * _KeepGlow * _KeepStrength);
 
                     c.rgb = lerp(c.rgb, tone, _Silhouette);
 

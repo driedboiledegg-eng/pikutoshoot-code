@@ -53,6 +53,56 @@ public class EnemyVisualSettings : ScriptableObject
     [Tooltip("濃淡の明るさ。大きいほど明るい部分が増えて見やすく、小さいほど暗く不気味になる")]
     [Range(0.5f, 2.5f)] public float toneGain = 1.25f;
 
+    [Header("=== クラスごとの色味（危険度がひと目でわかるように）===")]
+    [Tooltip("ONなら、物語データ（EnemyProfile）のクラスで濃淡の色を変える。OFFなら上の2色だけ")]
+    public bool useClassTones = true;
+
+    [Tooltip("クラスごとの濃淡の色。名もなき民（D）は灰色がかった紫 → C は今の紫 → B は赤紫 → ボスは黒に近い深紅")]
+    public ClassTone[] classTones =
+    {
+        new ClassTone { enemyClass = EnemyClass.S, shadowColor = new Color(0.05f, 0.01f, 0.02f), lightColor = new Color(0.55f, 0.1f, 0.16f) },
+        new ClassTone { enemyClass = EnemyClass.A, shadowColor = new Color(0.07f, 0.02f, 0.04f), lightColor = new Color(0.62f, 0.18f, 0.3f) },
+        new ClassTone { enemyClass = EnemyClass.B, shadowColor = new Color(0.08f, 0.03f, 0.08f), lightColor = new Color(0.66f, 0.32f, 0.6f) },
+        new ClassTone { enemyClass = EnemyClass.C, shadowColor = new Color(0.07f, 0.05f, 0.12f), lightColor = new Color(0.59f, 0.47f, 0.75f) },
+        new ClassTone { enemyClass = EnemyClass.D, shadowColor = new Color(0.08f, 0.08f, 0.1f),  lightColor = new Color(0.56f, 0.54f, 0.62f) },
+    };
+
+    [System.Serializable]
+    public class ClassTone
+    {
+        public EnemyClass enemyClass;
+        public Color shadowColor = Color.black;
+        public Color lightColor = Color.white;
+    }
+
+    // このクラスの濃淡の色（無ければ上の2色）
+    public void GetTone(EnemyProfile profile, out Color shadow, out Color light)
+    {
+        shadow = shadowColor;
+        light = lightColor;
+        if (!useClassTones || profile == null || classTones == null) return;
+        foreach (ClassTone t in classTones)
+        {
+            if (t == null || t.enemyClass != profile.enemyClass) continue;
+            shadow = t.shadowColor;
+            light = t.lightColor;
+            return;
+        }
+    }
+
+    [Header("=== 本当の色で残す部分（ランタンなど持ち物の光）===")]
+    [Tooltip("素材の隣に「名前_keep.png」がある敵だけ。R＝本当の色で残す、G＝暖かく光らせる\n0で残さない（全部魔物化の色）")]
+    [Range(0f, 1f)] public float keepStrength = 1f;
+
+    [Tooltip("残した部分の明るさ")]
+    [Range(0.5f, 2f)] public float keepBoost = 1.15f;
+
+    [Tooltip("光らせる部分（印のG）の色")]
+    public Color keepGlowColor = new Color(1f, 0.72f, 0.35f, 1f);
+
+    [Tooltip("光らせる強さ")]
+    [Range(0f, 2f)] public float keepGlow = 0.6f;
+
     [Tooltip("外側の輪郭の色（αで強さ）。暗い地面の上でも形を浮かせる\n" +
              "武器を持たない敵はこの色。武器を持つ敵は下の属性ごとの色になる")]
     public Color outlineColor = new Color(0.78f, 0.16f, 0.27f, 0.86f);

@@ -25,6 +25,8 @@ public class EnemyVisualController : MonoBehaviour
     static readonly int OutlineGlowId = Shader.PropertyToID("_OutlineGlow");
     static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
     static readonly int GlitchId = Shader.PropertyToID("_Glitch");
+    static readonly int ShadowColorId = Shader.PropertyToID("_ShadowColor");
+    static readonly int LightColorId = Shader.PropertyToID("_LightColor");
 
     [Header("=== シルエット ===")]
     [Tooltip("目標のシルエットの強さ（1=完全な影、0=元の色）。\n" +
@@ -185,10 +187,15 @@ public class EnemyVisualController : MonoBehaviour
             Mathf.Sin((Time.time * settings.outlinePulseSpeed + flickerSeed) * Mathf.PI * 2f);
         Color outlineColor = CurrentOutlineColor();
 
+        // ★ クラスごとの色味（D は灰紫、C は紫、B は赤紫、ボスは深紅）
+        settings.GetTone(profile, out Color shadowTone, out Color lightTone);
+
         foreach (SpriteRenderer sr in bodies)
         {
             if (sr == null) continue;
             sr.GetPropertyBlock(block);
+            block.SetColor(ShadowColorId, shadowTone);
+            block.SetColor(LightColorId, lightTone);
             block.SetFloat(SilhouetteId, shown);
             block.SetFloat(GlitchId, glitching ? 0.8f : 0f);
             block.SetFloat(OutlineGlowId, outlineGlow);
@@ -560,6 +567,10 @@ public class EnemyVisualController : MonoBehaviour
             sharedMaterial.SetColor("_OutlineColor", settings.outlineColor);
             sharedMaterial.SetFloat("_OutlineWidth", settings.outlineWidth);
             sharedMaterial.SetFloat("_GlowKeep", settings.glowKeep);
+            sharedMaterial.SetFloat("_KeepStrength", settings.keepStrength);
+            sharedMaterial.SetFloat("_KeepBoost", settings.keepBoost);
+            sharedMaterial.SetColor("_KeepGlowColor", settings.keepGlowColor);
+            sharedMaterial.SetFloat("_KeepGlow", settings.keepGlow);
             materialVersion = settings.EditVersion;
         }
         return sharedMaterial;

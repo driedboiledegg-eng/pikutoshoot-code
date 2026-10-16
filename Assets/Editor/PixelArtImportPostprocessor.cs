@@ -32,6 +32,22 @@ public class PixelArtImportPostprocessor : AssetPostprocessor
         if (!assetPath.StartsWith(RootPath)) return;
 
         TextureImporter importer = (TextureImporter)assetImporter;
+
+        // ★ 本当の色で残す部分の印（名前_keep.png）：スプライトではなく、ただのテクスチャとして取り込む
+        if (IsKeepMask(assetPath))
+        {
+            if (!importer.importSettingsMissing && !forcedPaths.Remove(assetPath)) return;
+            importer.textureType = TextureImporterType.Default;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.sRGBTexture = false;
+            importer.alphaIsTransparency = false;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            return;
+        }
+
         bool forced = forcedPaths.Remove(assetPath);
         if (!importer.importSettingsMissing && !forced) return;
 
@@ -76,5 +92,42 @@ public class PixelArtImportPostprocessor : AssetPostprocessor
             count++;
         }
         Debug.Log($"ドット絵の取り込み設定を再適用しました：{count}件（対象は {RootPath} 以下のみ）");
+    }
+
+    // ━━━ 本当の色で残す部分の印 ━━━
+    const string KeepSuffix = "_keep.png";
+    const string KeepMaskProperty = "_KeepMask";
+
+    static bool IsKeepMask(string path) =>
+        path.StartsWith(RootPath) && path.EndsWith(KeepSuffix, System.StringComparison.OrdinalIgnoreCase);
+
+    // 印が取り込まれたら、同じフォルダの「名前.png」のセカンダリテクスチャ（_KeepMask）に結びつける
+    static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+    {
+        foreach (string path in imported)
+        {
+            if (!IsKeepMask(path)) continue;
+            string spritePath = path.Substring(0, path.Length - KeepSuffix.Length) + ".png";
+            LinkKeepMask(spritePath, path);
+        }
+    }
+
+    static void LinkKeepMask(string spritePath, string maskPath)
+    {
+        TextureImporter spriteImporter = AssetImporter.GetAtPath(spritePath) as TextureImporter;
+        Texture2D mask = AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath);
+        if (spriteImporter == null || mask == null) return;
+
+        SecondarySpriteTexture[] current = spriteImporter.secondarySpriteTextures ?? new SecondarySpriteTexture[0];
+        foreach (SecondarySpriteTexture t in current)
+            if (t.name == KeepMaskProperty && t.texture == mask) return;   // 結びつけ済み
+
+        List<SecondarySpriteTexture> list = new List<SecondarySpriteTexture>();
+        foreach (SecondarySpriteTexture t in current)
+            if (t.name != KeepMaskProperty) list.Add(t);
+        list.Add(new SecondarySpriteTexture { name = KeepMaskProperty, texture = mask });
+        spriteImporter.secondarySpriteTextures = list.ToArray();
+        spriteImporter.SaveAndReimport();
+        Debug.Log($"本当の色で残す部分を結びつけました：{spritePath} ← {maskPath}");
     }
 }
