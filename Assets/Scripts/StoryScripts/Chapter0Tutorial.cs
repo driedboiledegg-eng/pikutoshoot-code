@@ -8,9 +8,9 @@ using System.Collections;
 //   ① 封印跡  ：暗転から明ける → 武器が目に付く → 武器が手に入る → 敵が現れる（撃退するまで地面は止まる）
 //               → 地面が流れ出し、新しい敵が現れたらスロー、長押しで軌道を変えられると案内「長押し」
 //               → 弓の見回り兵が撃ってきたらスロー、その敵を目立たせて「タップ」で持ち物を確認 → 何もない所をタップして閉じる
-//   ② 外れ    ：弓の見回り兵で「射程外」 → HPが減ったら回復スキルを「選ぶ」「タップ」（スローは最初の少しだけ）
-//               → 最後に盾持ち。敵が初めて弾を消した瞬間だけスロー（盾を奪う）
-//   ③ 岸辺    ：敵の盾に防がれた時・自分の盾で防いだ時に、防御の説明カード → 見回りの長（スキルを奪う）
+//   ② 外れ    ：弓の見回り兵で「射程外」 → HPが減ったら「HPが減っている。スキルで回復する」と、スキルのカードを金色の枠で
+//               囲んで「選ぶ」「タップ」（スローは最初の少しだけ）→ 最後に盾持ち。敵が初めて弾を消したら防御の説明カード（盾を奪う）
+//   ③ 岸辺    ：自分の盾で初めて防いだ時に、防御の説明カード（敵の防御のカードは②で見ていなければここで）→ 見回りの長（スキルを奪う）
 // ルール：ヒントの枠は操作を教える時だけ。起きたことは知覚ログが短く言い当てる。
 //         大事な場面では、地面と敵の出現を止め（TutorialHold）、時間をほぼ止めて（SlowMotion）文字に集中させる。
 // 文言はすべて下の Text にまとめてある（【仮】のものは後で差し替える）。
@@ -29,6 +29,7 @@ public class Chapter0Tutorial : MonoBehaviour
         // 案内の文（画面の上の方）【仮】
         public const string HoldGuide = "長押しで、武器の軌道を変えられる";
         public const string CheckBelongings = "敵をタップして、持ち物を確認する";
+        public const string HealGuide = "HPが減っている。スキルで回復する";
 
         // 知覚ログ
         public const string OutOfRange = "射程外";
@@ -44,6 +45,9 @@ public class Chapter0Tutorial : MonoBehaviour
     }
 
     const float FocusTimeScale = 0.15f;   // 大事な場面の時間の速さ（ほぼ止まる）
+
+    // 敵の防御の説明カードを見たか（②で見たら③では出さない。セーブに残る）
+    const string FlagEnemyDefenseCard = "tutorial_enemy_defense_card";
 
     int stageIndex;
     bool focused;
@@ -160,8 +164,11 @@ public class Chapter0Tutorial : MonoBehaviour
         SkillButtonUI healButton = FindHealButton();
         if (healButton == null) yield break;
 
-        // 気づけるよう最初の少しだけスローにし、あとは普通の速さでヒントを出したままにする
+        // 気づけるよう最初の少しだけスローにし、あとは普通の速さで案内を出したままにする
+        //   画面上部の案内文と、スキルのカードを囲む金色の枠は、スキルを使うまで消さない
         StartCoroutine(BriefSlow(1.2f));
+        GameObject healGuide = StoryUI.ShowGuide(Text.HealGuide);
+        UIHighlight healFrame = UIHighlight.On((RectTransform)healButton.transform);
         while (true)
         {
             HintHandle select = StoryUI.ShowHintOnUI(Text.Select, (RectTransform)healButton.transform);
@@ -176,6 +183,8 @@ public class Chapter0Tutorial : MonoBehaviour
             if (healButton.skill != null && !healButton.skill.IsReady)
             {
                 StoryUI.Log(Text.Repaired);
+                StoryUI.HideGuide(healGuide);
+                if (healFrame != null) healFrame.Off();
                 break;
             }
             yield return new WaitForSecondsRealtime(0.3f);
@@ -187,10 +196,11 @@ public class Chapter0Tutorial : MonoBehaviour
     bool stage2BlockShown;
     void OnEnemyBlockedStage2(Vector3 position)
     {
-        if (stage2BlockShown) return;
+        if (stage2BlockShown || cardOpen) return;
         stage2BlockShown = true;
         StoryUI.Log(Text.EnemyBlocked);
-        StartCoroutine(BriefSlow(0.6f));
+        StoryProgress.SetFlag(FlagEnemyDefenseCard);
+        StartCoroutine(ShowCardAfter(0.35f, Text.EnemyDefenseTitle, Text.EnemyDefenseBody));
     }
 
     // 短いスロー（実時間 seconds 秒）
@@ -250,6 +260,8 @@ public class Chapter0Tutorial : MonoBehaviour
     {
         if (enemyBlockShown || cardOpen) return;
         enemyBlockShown = true;
+        if (StoryProgress.HasFlag(FlagEnemyDefenseCard)) return;   // ②で説明済み
+        StoryProgress.SetFlag(FlagEnemyDefenseCard);
         StoryUI.Log(Text.EnemyBlocked);
         StartCoroutine(ShowCardAfter(0.35f, Text.EnemyDefenseTitle, Text.EnemyDefenseBody));
     }
