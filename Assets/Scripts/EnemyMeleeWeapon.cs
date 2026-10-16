@@ -179,13 +179,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
     // 複数の弾を斬る（多段制限・ダメージ分配あり）
     void AttackBullets(List<WeaponProjectile> bullets)
     {
-        if (slashEffectPrefab != null)
-        {
-            Instantiate(
-                slashEffectPrefab,
-                transform.position,
-                Quaternion.identity);
-        }
+        // ★ 防ぐ時は、弾ごとに弾く演出（MeleeImpactEffect）を出すので、大きな斬撃の絵は出さない
 
         // ★ 迎撃数を制限
         bullets = DamageDistributionHelper.LimitTargets(
@@ -217,17 +211,11 @@ public class EnemyMeleeWeapon : MonoBehaviour
         float myEffectiveHP = myDamage * 5f;
         float projHP = proj.projectileHP;
 
-        // ★ 弾の位置にヒット用エフェクトを出す
-        if (hitSlashEffectPrefab != null)
-            Instantiate(
-                hitSlashEffectPrefab,
-                proj.transform.position,
-                Quaternion.identity);
+        // ★ 防いだ時：弾を弾くような光と火花（プレイヤーの近接武器と同じ演出）
+        MeleeImpactEffect.PlayParry(proj.transform.position, proj.transform.position - transform.position);
 
         if (myEffectiveHP >= projHP)
         {
-            HitEffectManager.PlayNormalHit(
-                proj.transform.position);
             Destroy(proj.gameObject);
             Debug.Log("🛡️ 敵が近接防御で弾を破壊！");
         }

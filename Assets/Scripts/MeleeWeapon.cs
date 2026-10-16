@@ -23,6 +23,10 @@ public class MeleeWeapon : WeaponBase
     [Tooltip("斬撃の範囲（半径）")]
     public float slashRadius = 0.8f;
 
+    [Tooltip("ONなら新しい当たりの演出（斬った時は火花、防いだ時は弾く光）を使う（MeleeImpactEffect）\n" +
+             "OFFなら以前の斬撃エフェクトのPrefab")]
+    public bool useImpactEffects = true;
+
     [Tooltip("軌道に戻る速さ")]
     public float returnSpeed = 5f;
 
@@ -113,7 +117,8 @@ public class MeleeWeapon : WeaponBase
             //   （1回目はExecuteAttackで既に再生されている）
             if (i > 0) PlayFireRelease();
 
-            if (slashEffectPrefab != null)
+            // 以前の大きな斬撃の絵は、目立ちすぎて見にくいので新しい演出の時は出さない
+            if (!useImpactEffects && slashEffectPrefab != null)
             {
                 Instantiate(slashEffectPrefab,
                     transform.position,
@@ -172,6 +177,17 @@ public class MeleeWeapon : WeaponBase
                 enemy.TakeDamage(
                     perEnemyDamage, defenseBreakRate, isCritical, element);
 
+                if (useImpactEffects)
+                {
+                    // ★ 斬った時：細い斬り跡と、斬った向きへ散る火花
+                    Vector3 enemyPos = enemy.transform.position;
+                    Vector2 dir = enemyPos - transform.position;
+                    if (dir.sqrMagnitude < 0.01f && player != null) dir = enemyPos - player.position;
+                    MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), dir, element, isCritical);
+                    if (isCritical) HitEffectManager.PlayCriticalHit(enemyPos);
+                    continue;
+                }
+
                 if (isCritical)
                     HitEffectManager.PlayCriticalHit(
                         enemy.transform.position);
@@ -229,8 +245,10 @@ public class MeleeWeapon : WeaponBase
 
         bool hasReflect = CheckHasReflect();
 
-        // ★ 弾の位置にヒット用エフェクトを出す
-        if (hitSlashEffectPrefab != null)
+        // ★ 防いだ時：弾を弾くような光と火花
+        if (useImpactEffects)
+            MeleeImpactEffect.PlayParry(proj.transform.position, proj.transform.position - transform.position);
+        else if (hitSlashEffectPrefab != null)
             Instantiate(
                 hitSlashEffectPrefab,
                 proj.transform.position,
@@ -246,8 +264,9 @@ public class MeleeWeapon : WeaponBase
             }
             else
             {
-                HitEffectManager.PlayNormalHit(
-                    proj.transform.position);
+                if (!useImpactEffects)
+                    HitEffectManager.PlayNormalHit(
+                        proj.transform.position);
                 Destroy(proj.gameObject);
                 Debug.Log("⚔️ 敵の弾を斬撃で相殺！");
             }
