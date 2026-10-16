@@ -40,26 +40,8 @@ public static class EnemySkillEffect
 
        TextMeshPro tmp = obj.AddComponent<TextMeshPro>();
 
-        // ★ 日本語フォントを設定する
-        // Assets/Fonts フォルダの中の
-        // "DelaGothicOne-Regular SDF" を読み込む
-        TMP_FontAsset font = Resources.Load<TMP_FontAsset>(
-            "DelaGothicOne-Regular SDF");
-
-        // ★ もし見つからない場合は別の場所も探す
-        if (font == null)
-        {
-            TMP_FontAsset[] allFonts =
-                Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
-            foreach (TMP_FontAsset f in allFonts)
-            {
-                if (f.name.Contains("DelaGothic"))
-                {
-                    font = f;
-                    break;
-                }
-            }
-        }
+        // ★ 日本語フォント（GameFonts：ゲーム共通の文字）
+        TMP_FontAsset font = GameFonts.Japanese;
 
         if (font != null)
             tmp.font = font;

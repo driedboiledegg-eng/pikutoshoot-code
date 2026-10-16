@@ -11,7 +11,9 @@ using TMPro;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class GameFonts
 {
-    const string JapaneseFontPath = "Fonts/DelaGothicOne-Regular SDF";
+    // ★ 2026-10-16 DotGothic16（ドット絵のゴシック体）に変更。読みやすさのため。無ければ以前の Dela Gothic One
+    const string JapaneseFontPath = "Fonts/DotGothic16-Regular SDF";
+    const string FallbackFontPath = "Fonts/DelaGothicOne-Regular SDF";
 
     private static TMP_FontAsset japanese;
     private static bool searched;
@@ -24,6 +26,7 @@ public static class GameFonts
             searched = true;
 
             japanese = Resources.Load<TMP_FontAsset>(JapaneseFontPath);
+            if (japanese == null) japanese = Resources.Load<TMP_FontAsset>(FallbackFontPath);
 
             if (japanese == null)
             {

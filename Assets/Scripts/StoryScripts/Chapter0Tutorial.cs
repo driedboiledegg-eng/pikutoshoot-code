@@ -5,7 +5,8 @@ using System.Collections;
 // ★ 0章のチュートリアル（戦闘中の進行役）。docs/STORY_IMPL.md §7
 //
 // 0章のステージが始まると StageScrollManager が置く。ステージごとの台本を順に進める。
-//   ① 封印跡  ：プロローグ（おとぎ話。初回のみ）→ 暗転から明ける → 武器が目に付く → 武器が手に入る → 敵が現れる（撃退するまで地面は止まる）
+//   ① 封印跡  ：プロローグ（おとぎ話。初回のみ）→ 暗転から明ける → 武器が目に付く（目の前に敵が1体立っている）
+//               → 武器が手に入り、射程内のその敵を自動で攻撃して倒す → 残りの敵が現れる（撃退するまで地面は止まる）
 //               → 地面が流れ出し、新しい敵が現れたらスロー、長押しで軌道を変えられると案内「長押し」
 //               → 弓の見回り兵が撃ってきたらスロー、その敵を目立たせて「タップ」で持ち物を確認 → 何もない所をタップして閉じる
 //   ② 外れ    ：弓の見回り兵で「射程外」 → HPが減ったら「HPが減っている。スキルで回復する」と、スキルのカードを金色の枠で
@@ -29,6 +30,7 @@ public class Chapter0Tutorial : MonoBehaviour
         // 案内の文（画面の上の方）【仮】
         public const string HoldGuide = "長押しで、武器の軌道を変えられる";
         public const string CheckBelongings = "敵をタップして、持ち物を確認する";
+        public const string AutoAttackGuide = "武器は、射程内の敵を自動で攻撃する";
         public const string HealGuide = "HPが減っている。スキルで回復する";
 
         // 知覚ログ
@@ -59,6 +61,31 @@ public class Chapter0Tutorial : MonoBehaviour
 
         Chapter0Tutorial tutorial = new GameObject("Chapter0Tutorial").AddComponent<Chapter0Tutorial>();
         tutorial.stageIndex = Chapter0.Continent.stages.IndexOf(stage);
+
+        // ① は、この時点で地面と敵の出現を止め、最初に出た敵を射程内に立たせておく（プロローグ中に近づかないように）
+        if (tutorial.stageIndex == 0)
+        {
+            TutorialHold.Hold(tutorial);
+            tutorial.PrepareDemoEnemy();
+        }
+    }
+
+    // ① 最初の敵：プレイヤーの少し前（武器の射程内）に立たせ、動かないようにする。
+    //   武器を拾った瞬間に、武器が自動でこの敵を攻撃する（武器は射程内の敵を自動で攻撃する、を見せる）
+    EnemyController demoEnemy;
+    static readonly Vector3 DemoEnemyOffset = new Vector3(0.5f, 1.7f, 0f);
+
+    void PrepareDemoEnemy()
+    {
+        Transform player = PlayerTransform();
+        foreach (EnemyController e in FindObjectsOfType<EnemyController>())
+        {
+            demoEnemy = e;
+            break;
+        }
+        if (demoEnemy == null || player == null) return;
+        demoEnemy.transform.position = player.position + DemoEnemyOffset;
+        demoEnemy.PauseMovement(9999f);
     }
 
     void Start()
@@ -93,16 +120,30 @@ public class Chapter0Tutorial : MonoBehaviour
         StoryUI.FadeFromBlack(1.6f);
         yield return new WaitForSecondsRealtime(2f);
 
-        // 武器が目に付く → 手に入る
+        // 武器が目に付く（目の前には敵が立っている）→ 手に入る
         yield return new WaitForSecondsRealtime(1.5f);
         foreach (WeaponPickup pickup in FindObjectsOfType<WeaponPickup>())
         {
             pickup.Pick();
             yield return new WaitForSecondsRealtime(0.25f);
         }
-        yield return new WaitForSecondsRealtime(1f);   // 武器が軌道に加わるのを見せる
 
-        // 敵が現れる。撃退するまで地面は止めたまま
+        // 武器は射程内の敵を自動で攻撃する：目の前の敵を、手に入れた武器がそのまま攻撃して倒す
+        if (demoEnemy != null)
+        {
+            GameObject autoGuide = StoryUI.ShowGuide(Text.AutoAttackGuide);
+            float t0 = Time.time;
+            while (demoEnemy != null && demoEnemy.GetCurrentHP() > 0f && Time.time - t0 < 10f) yield return null;
+            if (demoEnemy != null) demoEnemy.PauseMovement(0f);   // 倒しきれなかったら動き出す
+            yield return new WaitForSecondsRealtime(0.8f);
+            StoryUI.HideGuide(autoGuide);
+        }
+        else
+        {
+            yield return new WaitForSecondsRealtime(1f);   // 武器が軌道に加わるのを見せる
+        }
+
+        // 残りの敵が現れる。撃退するまで地面は止めたまま
         TutorialHold.Release(this);
         TutorialHold.HoldScroll(this);
         StageScrollManager scroll = FindObjectOfType<StageScrollManager>();
