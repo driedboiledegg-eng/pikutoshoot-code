@@ -176,9 +176,28 @@ public class EnemyMeleeWeapon : MonoBehaviour
         return result;
     }
 
+    // ★ 浮かべている武器を、型ごとの動き（振り抜き・突き・叩きつけ・押し出し）で振る。
+    //   一撃の瞬間に strike を呼ぶ。動かせない時（武器を浮かべていない・Legacy）は false
+    bool PlayMotion(System.Func<Vector3> target, System.Func<bool> strike)
+    {
+        EnemyVisualController visual = GetComponentInParent<EnemyVisualController>();
+        return visual != null && visual.PlayHeldWeaponMotion(weaponData, target, strike);
+    }
+
     // 複数の弾を斬る（多段制限・ダメージ分配あり）
     void AttackBullets(List<WeaponProjectile> bullets)
     {
+        // ★ 弾は速いので、防ぐのはその場で行い（以前と同じ強さ）、
+        //   見た目として、盾などを一番近い弾のいた方へ型ごとの動きで振る
+        Vector3 aim = bullets.Count > 0 && bullets[0] != null ? bullets[0].transform.position : transform.position;
+        InterceptBullets(bullets);
+        PlayMotion(() => aim, () => true);
+    }
+
+    void InterceptBullets(List<WeaponProjectile> bullets)
+    {
+        bullets.RemoveAll(b => b == null);
+
         // ★ 防ぐ時は、弾ごとに弾く演出（MeleeImpactEffect）を出すので、大きな斬撃の絵は出さない
 
         // ★ 迎撃数を制限
@@ -230,6 +249,10 @@ public class EnemyMeleeWeapon : MonoBehaviour
     // プレイヤーを直接攻撃
     void AttackPlayer()
     {
+        // ★ 浮かべている武器で、型ごとの動きで攻撃する（一撃の瞬間にダメージ）
+        if (PlayMotion(() => player != null ? player.position : transform.position, StrikePlayer))
+            return;
+
         if (slashEffectPrefab != null)
         {
             // 武器の位置にエフェクト
@@ -255,6 +278,19 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
         HitEffectManager.PlayNormalHit(player.position);
     }
+    // 型ごとの動きの一撃：プレイヤーにダメージと、斬った時の火花
+    bool StrikePlayer()
+    {
+        if (player == null) return false;
+        float damage = attackPower * attackReferenceRate;
+        PlayerController pc = player.GetComponent<PlayerController>();
+        if (pc != null) pc.TakeDamage(damage);
+
+        Vector2 dir = player.position - transform.position;
+        MeleeImpactEffect.PlaySlash(player.position + new Vector3(0f, 0.15f, 0f), dir, element, false);
+        return true;
+    }
+
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // ★ 属性に応じた色のパーティクルを敵自身に付ける
     //

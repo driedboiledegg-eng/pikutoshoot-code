@@ -265,10 +265,7 @@ public class MeleeWeapon : WeaponBase
         return enemyTargets.Count > 0;
     }
 
-    // ━━━ 型ごとの動き ━━━
-    //   どの型も「溜め → 速い一撃 → 余韻」。位置は毎フレーム目標の位置から決め直す（敵が動いても追う）
-    //   一撃が当たったら、少しだけ止まる（ヒットストップ）
-    const float HitStopTime = 0.05f;
+    // ━━━ 型ごとの動き（MeleeMotionRunner。敵の近接武器と共通）━━━
 
     // 目標の今の位置（倒れて消えたら最後の位置）
     Vector3 TargetPos()
@@ -283,162 +280,22 @@ public class MeleeWeapon : WeaponBase
         Vector2 dir = target - transform.position;
         if (dir.sqrMagnitude < 0.01f && player != null) dir = target - player.position;
         if (dir.sqrMagnitude < 0.0001f) dir = Vector2.up;
-        dir.Normalize();
 
-        switch (weaponData.meleeMotion)
+        MeleeMotionContext c = new MeleeMotionContext
         {
-            case MeleeMotion.Thrust: yield return Thrust(dir); break;
-            case MeleeMotion.Smash: yield return Smash(dir, index); break;
-            case MeleeMotion.Bash: yield return Bash(dir); break;
-            default: yield return Swing(dir, index); break;
-        }
-    }
-
-    // 0→1 を duration 秒かけて step に渡す（最後は必ず1）
-    IEnumerator Tween(float duration, System.Action<float> step)
-    {
-        float t = 0f;
-        while (t < duration)
-        {
-            step(t / duration);
-            yield return null;
-            t += Time.deltaTime;
-        }
-        step(1f);
-    }
-
-    static float EaseOutQ(float t) => 1f - (1f - t) * (1f - t);
-    static float EaseInQ(float t) => t * t;
-
-    static Vector2 Rotate(Vector2 v, float degrees)
-    {
-        float r = degrees * Mathf.Deg2Rad;
-        float c = Mathf.Cos(r), sn = Mathf.Sin(r);
-        return new Vector2(v.x * c - v.y * sn, v.x * sn + v.y * c);
-    }
-
-    // 振り抜き：敵の手前の「肩」を支点に、刃を弧を描いて振る。連続で斬る時は左右交互
-    IEnumerator Swing(Vector2 dir, int index)
-    {
-        float side = index % 2 == 0 ? 1f : -1f;
-        const float PivotBack = 1.0f, Reach = 0.75f;
-        Vector3 startPos = transform.position;
-        float startAngle = facingAngle;
-
-        void Place(float sweep, float blend)
-        {
-            Vector2 d = Rotate(dir, sweep);
-            Vector3 pos = TargetPos() - (Vector3)(dir * PivotBack) + (Vector3)(d * Reach);
-            transform.position = Vector3.Lerp(startPos, pos, blend);
-            SetMotionRotation(Mathf.LerpAngle(startAngle, MotionAngle(d), blend));
-        }
-
-        // 溜め：反対側へ振りかぶる
-        yield return Tween(0.08f, t => Place(Mathf.Lerp(-side * 20f, -side * 85f, EaseOutQ(t)), EaseOutQ(t)));
-
-        // 一撃：一気に振り抜く（真ん中を通った瞬間に当てる）
-        bool struck = false, hit = false;
-        if (swingTrail != null) { swingTrail.Clear(); swingTrail.emitting = true; }
-        yield return Tween(0.07f, t =>
-        {
-            float sweep = Mathf.Lerp(-side * 85f, side * 80f, EaseInQ(t));
-            Place(sweep, 1f);
-            if (!struck && sweep * side >= 0f) { struck = true; hit = Strike(index, slashCount); }
-        });
-        if (hit) yield return new WaitForSeconds(HitStopTime);
-
-        // 余韻：少し行き過ぎて戻る
-        yield return Tween(0.07f, t => Place(Mathf.Lerp(side * 80f, side * 62f, EaseOutQ(t)), 1f));
-        if (swingTrail != null) swingTrail.emitting = false;
-    }
-
-    // 突き：少し引いてから、まっすぐ素早く突き出し、すぐ引き戻す
-    IEnumerator Thrust(Vector2 dir)
-    {
-        Vector3 startPos = transform.position;
-        float startAngle = facingAngle;
-        float aim = MotionAngle(dir);
-        Vector3 Back() => TargetPos() - (Vector3)(dir * 0.9f);
-        Vector3 Front() => TargetPos() - (Vector3)(dir * 0.12f);
-
-        yield return Tween(0.09f, t =>
-        {
-            transform.position = Vector3.Lerp(startPos, Back(), EaseOutQ(t));
-            SetMotionRotation(Mathf.LerpAngle(startAngle, aim, EaseOutQ(t)));
-        });
-
-        if (swingTrail != null) { swingTrail.Clear(); swingTrail.emitting = true; }
-        yield return Tween(0.05f, t => transform.position = Vector3.Lerp(Back(), Front(), EaseInQ(t)));
-        bool hit = Strike(0, 1);
-        yield return new WaitForSeconds(hit ? HitStopTime + 0.03f : 0.04f);
-        if (swingTrail != null) swingTrail.emitting = false;
-
-        Vector3 from = transform.position;
-        yield return Tween(0.08f, t => transform.position = Vector3.Lerp(from, TargetPos() - (Vector3)(dir * 0.55f), EaseOutQ(t)));
-    }
-
-    // 叩きつけ：大きく振り上げて、上から叩きつける。当たった瞬間に武器がつぶれ、画面が少し揺れる
-    IEnumerator Smash(Vector2 dir, int index)
-    {
-        float side = index % 2 == 0 ? 1f : -1f;
-        const float PivotBack = 0.95f, Reach = 0.8f;
-        Vector3 startPos = transform.position;
-        float startAngle = facingAngle;
-        Vector3 baseScale = BaseLocalScale;
-
-        void Place(float sweep, float blend)
-        {
-            Vector2 d = Rotate(dir, sweep);
-            Vector3 pos = TargetPos() - (Vector3)(dir * PivotBack) + (Vector3)(d * Reach);
-            transform.position = Vector3.Lerp(startPos, pos, blend);
-            SetMotionRotation(Mathf.LerpAngle(startAngle, MotionAngle(d), blend));
-        }
-
-        // 溜め：大きく振り上げる（少しゆっくり）
-        yield return Tween(0.13f, t => Place(Mathf.Lerp(-side * 30f, -side * 120f, EaseOutQ(t)), EaseOutQ(t)));
-
-        if (swingTrail != null) { swingTrail.Clear(); swingTrail.emitting = true; }
-        yield return Tween(0.06f, t => Place(Mathf.Lerp(-side * 120f, side * 5f, EaseInQ(t)), 1f));
-        bool hit = Strike(index, slashCount);
-        CameraShake.Shake(hit ? 0.035f : 0.02f, 0.08f);
-        if (swingTrail != null) swingTrail.emitting = false;
-
-        // 当たった瞬間につぶれて、ゆっくり戻る
-        transform.localScale = new Vector3(baseScale.x * 1.18f, baseScale.y * 0.82f, baseScale.z);
-        if (hit) yield return new WaitForSeconds(HitStopTime);
-        yield return Tween(0.1f, t => transform.localScale = Vector3.Lerp(
-            new Vector3(baseScale.x * 1.18f, baseScale.y * 0.82f, baseScale.z), baseScale, EaseOutQ(t)));
-    }
-
-    // 押し出し：盾の面を敵に向けて少し引き、体当たりのように前へ押す
-    IEnumerator Bash(Vector2 dir)
-    {
-        Vector3 startPos = transform.position;
-        float startAngle = facingAngle;
-        float face = MotionAngle(new Vector2(-dir.y, dir.x));   // 長い方を、向きと直角に（面を敵へ）
-        Vector3 baseScale = BaseLocalScale;
-        Vector3 Back() => TargetPos() - (Vector3)(dir * 0.75f);
-        Vector3 Front() => TargetPos() - (Vector3)(dir * 0.2f);
-
-        yield return Tween(0.08f, t =>
-        {
-            transform.position = Vector3.Lerp(startPos, Back(), EaseOutQ(t));
-            SetMotionRotation(Mathf.LerpAngle(startAngle, face, EaseOutQ(t)));
-        });
-        yield return Tween(0.06f, t =>
-        {
-            transform.position = Vector3.Lerp(Back(), Front(), EaseInQ(t));
-            transform.localScale = baseScale * Mathf.Lerp(1f, 1.12f, t);
-        });
-        bool hit = Strike(0, 1);
-        if (hit) yield return new WaitForSeconds(HitStopTime);
-
-        Vector3 from = transform.position;
-        yield return Tween(0.08f, t =>
-        {
-            transform.position = Vector3.Lerp(from, TargetPos() - (Vector3)(dir * 0.45f), EaseOutQ(t));
-            transform.localScale = baseScale * Mathf.Lerp(1.12f, 1f, EaseOutQ(t));
-        });
+            transform = transform,
+            motion = weaponData.meleeMotion,
+            targetPos = TargetPos,
+            dir = dir.normalized,
+            index = index,
+            angleOf = MotionAngle,
+            setRotation = SetMotionRotation,
+            startAngle = facingAngle,
+            baseScale = BaseLocalScale,
+            strike = () => Strike(index, slashCount),
+            trail = swingTrail,
+        };
+        yield return StartCoroutine(MeleeMotionRunner.Run(c));
     }
 
     // ━━━ 振った軌跡（一撃の間だけ出す細い残像の弧）━━━
@@ -447,39 +304,9 @@ public class MeleeWeapon : WeaponBase
     protected override void Start()
     {
         base.Start();
-        CreateSwingTrail();
-    }
-
-    void CreateSwingTrail()
-    {
-        SpriteRenderer sr = GetComponent<SpriteRenderer>();
-        GameObject obj = new GameObject("SwingTrail");
-        obj.transform.SetParent(transform, false);
-
-        // 刃の先寄り（絵の長い方の6割）から出す
-        if (sr != null && sr.sprite != null)
-        {
-            Vector2 ext = sr.sprite.bounds.extents;
-            if (ext.y > ext.x * 1.6f) obj.transform.localPosition = new Vector3(0f, ext.y * 0.6f, 0f);
-            else if (ext.x > ext.y * 1.6f) obj.transform.localPosition = new Vector3(ext.x * 0.6f, 0f, 0f);
-        }
-
-        swingTrail = obj.AddComponent<TrailRenderer>();
-        swingTrail.time = 0.09f;
-        swingTrail.minVertexDistance = 0.02f;
-        swingTrail.widthCurve = new AnimationCurve(new Keyframe(0f, 0.12f), new Keyframe(1f, 0f));
-        Shader shader = Shader.Find("Sprites/Default");
-        if (shader != null) swingTrail.material = new Material(shader);
-        Color tint = Color.Lerp(Color.white, GetElementBaseColor(), 0.3f);
-        Gradient g = new Gradient();
-        g.SetKeys(
-            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(tint, 1f) },
-            new[] { new GradientAlphaKey(0.65f, 0f), new GradientAlphaKey(0f, 1f) });
-        swingTrail.colorGradient = g;
         GetBelowWeaponSorting(1, out string layer, out int order);
-        swingTrail.sortingLayerName = layer;
-        swingTrail.sortingOrder = order;
-        swingTrail.emitting = false;
+        swingTrail = MeleeMotionRunner.CreateTrail(transform, GetComponent<SpriteRenderer>(),
+            Color.Lerp(Color.white, GetElementBaseColor(), 0.3f), 0.12f, layer, order);
     }
 
     // 1個の弾を迎撃する処理（分配後のダメージを使う）

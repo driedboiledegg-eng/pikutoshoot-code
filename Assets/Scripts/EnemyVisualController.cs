@@ -83,6 +83,8 @@ public class EnemyVisualController : MonoBehaviour
         public WeaponData data;
         public Vector3 baseLocalPosition;
         public float phase;
+        public bool busy;              // 攻撃の動きの最中（浮かぶ・向く処理を止める）
+        public TrailRenderer trail;
     }
     readonly List<HeldWeapon> heldWeapons = new List<HeldWeapon>();
     ParticleSystem footMist;
@@ -304,7 +306,7 @@ public class EnemyVisualController : MonoBehaviour
 
         foreach (HeldWeapon w in heldWeapons)
         {
-            if (w.renderer == null) continue;
+            if (w.renderer == null || w.busy) continue;
             Transform t = w.renderer.transform;
 
             float hover = Mathf.Sin(Time.time * 2.2f + w.phase) * settings.heldWeaponHover;
@@ -321,6 +323,70 @@ public class EnemyVisualController : MonoBehaviour
                 }
             }
         }
+    }
+
+    // ★ 浮かべている武器で攻撃する（プレイヤーの近接武器と同じ型の動き。MeleeMotionRunner）
+    //   一撃の瞬間に strike を呼ぶ。その武器を浮かべていない・動きの最中なら false（呼び出し側がその場で攻撃する）
+    public bool PlayHeldWeaponMotion(WeaponData data, System.Func<Vector3> target, System.Func<bool> strike)
+    {
+        if (data == null || data.meleeMotion == MeleeMotion.Legacy) return false;
+        HeldWeapon held = heldWeapons.Find(w => w.data == data && w.renderer != null);
+        if (held == null || held.busy) return false;
+        StartCoroutine(HeldWeaponMotion(held, target, strike));
+        return true;
+    }
+
+    System.Collections.IEnumerator HeldWeaponMotion(HeldWeapon held, System.Func<Vector3> target, System.Func<bool> strike)
+    {
+        held.busy = true;
+        Transform t = held.renderer.transform;
+        Vector3 holdScale = t.localScale;
+
+        Vector3 last = target();
+        Vector3 TargetPos()
+        {
+            Vector3 p = target();
+            if (!float.IsNaN(p.x)) last = p;
+            return last;
+        }
+
+        Vector2 dir = TargetPos() - t.position;
+        if (dir.sqrMagnitude < 0.0001f) dir = Vector2.down;
+
+        // 敵の武器は小さめに浮かべているので、動きもその大きさに合わせて小さくする
+        float length = Mathf.Max(held.renderer.bounds.size.x, held.renderer.bounds.size.y);
+        if (held.trail == null)
+            held.trail = MeleeMotionRunner.CreateTrail(t, held.renderer, Color.white, 0.08f,
+                SortingLayer.IDToName(held.renderer.sortingLayerID), held.renderer.sortingOrder - 1);
+
+        MeleeMotionContext c = new MeleeMotionContext
+        {
+            transform = t,
+            motion = held.data.meleeMotion,
+            targetPos = TargetPos,
+            dir = dir.normalized,
+            index = Random.Range(0, 2),
+            angleOf = d => MeleeMotionRunner.AngleAlong(held.renderer, d, settings.heldWeaponAngleOffset),
+            setRotation = a => t.rotation = Quaternion.Euler(0f, 0f, a),
+            startAngle = t.eulerAngles.z,
+            baseScale = holdScale,
+            size = Mathf.Clamp(length / 1.1f, 0.5f, 1.1f),
+            strike = strike,
+            trail = held.trail,
+            shake = false,   // 敵の攻撃では画面を揺らさない
+        };
+        yield return MeleeMotionRunner.Run(c);
+
+        // 持っていた位置へ戻る
+        Vector3 from = t.position;
+        for (float k = 0f; k < 1f; k += Time.deltaTime / 0.15f)
+        {
+            if (t == null) yield break;
+            t.position = Vector3.Lerp(from, transform.TransformPoint(held.baseLocalPosition), 1f - (1f - k) * (1f - k));
+            yield return null;
+        }
+        if (t != null) t.localScale = holdScale;
+        held.busy = false;
     }
 
     // ─── 足元の黒い靄 ───

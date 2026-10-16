@@ -1,0 +1,238 @@
+using UnityEngine;
+using System.Collections;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 近接武器の攻撃の動き（プレイヤーの MeleeWeapon と、敵が浮かべている武器で共通）
+//
+// どの型も「溜め → 速い一撃 → 余韻」。位置は毎フレーム目標の位置から決め直す（目標が動いても追う）。
+//   Swing  振り抜き：目標の手前の「肩」を支点に、弧を描いて振る。連続で振る時は左右交互
+//   Thrust 突き    ：少し引いてから、まっすぐ素早く突き出し、すぐ引き戻す
+//   Smash  叩きつけ：大きく振り上げて叩きつける。当たった瞬間につぶれ、画面が少し揺れる
+//   Bash   押し出し：盾の面を目標に向けて少し引き、体当たりのように押す
+// 一撃の瞬間に strike を呼ぶ（当たり判定・ダメージは呼び出し側）。当たったら少し止まる（ヒットストップ）
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class MeleeMotionContext
+{
+    public Transform transform;
+    public MeleeMotion motion;
+    public System.Func<Vector3> targetPos;      // 目標の今の位置
+    public Vector2 dir;                          // 振る向き（武器 → 目標。正規化済み）
+    public int index;                            // 何回目の振りか（振り抜き・叩きつけは左右交互）
+    public System.Func<Vector2, float> angleOf;  // 向き → 武器の回転（絵の長い方を向きに合わせる）
+    public System.Action<float> setRotation;     // 回転を決める（記録も必要な時に）
+    public float startAngle;
+    public Vector3 baseScale;
+    public float size = 1f;                      // 動きの大きさの倍率（小さい武器は小さく振る）
+    public System.Func<bool> strike;             // 一撃の瞬間に呼ぶ。当たったら true
+    public TrailRenderer trail;                  // 振った軌跡（無くてもよい）
+    public bool shake = true;                    // 叩きつけで画面を揺らすか
+}
+
+public static class MeleeMotionRunner
+{
+    public const float HitStopTime = 0.05f;
+
+    public static IEnumerator Run(MeleeMotionContext c)
+    {
+        switch (c.motion)
+        {
+            case MeleeMotion.Thrust: yield return Thrust(c); break;
+            case MeleeMotion.Smash: yield return Smash(c); break;
+            case MeleeMotion.Bash: yield return Bash(c); break;
+            default: yield return Swing(c); break;
+        }
+        c.transform.localScale = c.baseScale;
+        if (c.trail != null) c.trail.emitting = false;
+    }
+
+    // 絵の「長い方」を dir に向ける角度。縦長の絵は上が先端、横長の絵は右が先端。正方形に近い絵は fallbackOffset
+    public static float AngleAlong(SpriteRenderer sr, Vector2 dir, float fallbackOffset)
+    {
+        float theta = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        if (sr != null && sr.sprite != null)
+        {
+            Vector2 size = sr.sprite.bounds.size;
+            if (size.y > size.x * 1.6f) return theta - 90f;
+            if (size.x > size.y * 1.6f) return theta;
+        }
+        return theta + fallbackOffset;
+    }
+
+    // 振った軌跡（一撃の間だけ emitting を ON にする）。刃の先寄りから出す
+    public static TrailRenderer CreateTrail(Transform weapon, SpriteRenderer sr, Color tint, float width,
+                                            string sortingLayer, int sortingOrder)
+    {
+        GameObject obj = new GameObject("SwingTrail");
+        obj.transform.SetParent(weapon, false);
+        if (sr != null && sr.sprite != null)
+        {
+            Vector2 ext = sr.sprite.bounds.extents;
+            if (ext.y > ext.x * 1.6f) obj.transform.localPosition = new Vector3(0f, ext.y * 0.6f, 0f);
+            else if (ext.x > ext.y * 1.6f) obj.transform.localPosition = new Vector3(ext.x * 0.6f, 0f, 0f);
+        }
+
+        TrailRenderer trail = obj.AddComponent<TrailRenderer>();
+        trail.time = 0.09f;
+        trail.minVertexDistance = 0.02f;
+        trail.widthCurve = new AnimationCurve(new Keyframe(0f, width), new Keyframe(1f, 0f));
+        Shader shader = Shader.Find("Sprites/Default");
+        if (shader != null) trail.material = new Material(shader);
+        Gradient g = new Gradient();
+        g.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(tint, 1f) },
+            new[] { new GradientAlphaKey(0.65f, 0f), new GradientAlphaKey(0f, 1f) });
+        trail.colorGradient = g;
+        trail.sortingLayerName = sortingLayer;
+        trail.sortingOrder = sortingOrder;
+        trail.emitting = false;
+        return trail;
+    }
+
+    // ━━━ 中身 ━━━
+
+    static IEnumerator Tween(float duration, System.Action<float> step)
+    {
+        float t = 0f;
+        while (t < duration)
+        {
+            step(t / duration);
+            yield return null;
+            t += Time.deltaTime;
+        }
+        step(1f);
+    }
+
+    static float EaseOut(float t) => 1f - (1f - t) * (1f - t);
+    static float EaseIn(float t) => t * t;
+
+    static Vector2 Rotate(Vector2 v, float degrees)
+    {
+        float r = degrees * Mathf.Deg2Rad;
+        float cs = Mathf.Cos(r), sn = Mathf.Sin(r);
+        return new Vector2(v.x * cs - v.y * sn, v.x * sn + v.y * cs);
+    }
+
+    static void TrailOn(MeleeMotionContext c)
+    {
+        if (c.trail == null) return;
+        c.trail.Clear();
+        c.trail.emitting = true;
+    }
+
+    static void TrailOff(MeleeMotionContext c)
+    {
+        if (c.trail != null) c.trail.emitting = false;
+    }
+
+    // 弧の上に置く：支点（目標の手前）から、sweep 度回した向きへ reach だけ離れた所
+    static void PlaceOnArc(MeleeMotionContext c, Vector3 startPos, float pivotBack, float reach, float sweep, float blend)
+    {
+        Vector2 d = Rotate(c.dir, sweep);
+        Vector3 pos = c.targetPos() - (Vector3)(c.dir * pivotBack * c.size) + (Vector3)(d * reach * c.size);
+        c.transform.position = Vector3.Lerp(startPos, pos, blend);
+        c.setRotation(Mathf.LerpAngle(c.startAngle, c.angleOf(d), blend));
+    }
+
+    static IEnumerator Swing(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+
+        // 溜め：反対側へ振りかぶる
+        yield return Tween(0.08f, t =>
+            PlaceOnArc(c, startPos, 1.0f, 0.75f, Mathf.Lerp(-side * 20f, -side * 85f, EaseOut(t)), EaseOut(t)));
+
+        // 一撃：一気に振り抜く（真ん中を通った瞬間に当てる）
+        bool struck = false, hit = false;
+        TrailOn(c);
+        yield return Tween(0.07f, t =>
+        {
+            float sweep = Mathf.Lerp(-side * 85f, side * 80f, EaseIn(t));
+            PlaceOnArc(c, startPos, 1.0f, 0.75f, sweep, 1f);
+            if (!struck && sweep * side >= 0f) { struck = true; hit = c.strike(); }
+        });
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+
+        // 余韻：少し行き過ぎて戻る
+        yield return Tween(0.07f, t =>
+            PlaceOnArc(c, startPos, 1.0f, 0.75f, Mathf.Lerp(side * 80f, side * 62f, EaseOut(t)), 1f));
+        TrailOff(c);
+    }
+
+    static IEnumerator Thrust(MeleeMotionContext c)
+    {
+        Vector3 startPos = c.transform.position;
+        float aim = c.angleOf(c.dir);
+        Vector3 Back() => c.targetPos() - (Vector3)(c.dir * 0.9f * c.size);
+        Vector3 Front() => c.targetPos() - (Vector3)(c.dir * 0.12f * c.size);
+
+        yield return Tween(0.09f, t =>
+        {
+            c.transform.position = Vector3.Lerp(startPos, Back(), EaseOut(t));
+            c.setRotation(Mathf.LerpAngle(c.startAngle, aim, EaseOut(t)));
+        });
+
+        TrailOn(c);
+        yield return Tween(0.05f, t => c.transform.position = Vector3.Lerp(Back(), Front(), EaseIn(t)));
+        bool hit = c.strike();
+        yield return new WaitForSeconds(hit ? HitStopTime + 0.03f : 0.04f);
+        TrailOff(c);
+
+        Vector3 from = c.transform.position;
+        yield return Tween(0.08f, t =>
+            c.transform.position = Vector3.Lerp(from, c.targetPos() - (Vector3)(c.dir * 0.55f * c.size), EaseOut(t)));
+    }
+
+    static IEnumerator Smash(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        Vector3 s = c.baseScale;
+        Vector3 squashed = new Vector3(s.x * 1.18f, s.y * 0.82f, s.z);
+
+        // 溜め：大きく振り上げる（少しゆっくり）
+        yield return Tween(0.13f, t =>
+            PlaceOnArc(c, startPos, 0.95f, 0.8f, Mathf.Lerp(-side * 30f, -side * 120f, EaseOut(t)), EaseOut(t)));
+
+        TrailOn(c);
+        yield return Tween(0.06f, t =>
+            PlaceOnArc(c, startPos, 0.95f, 0.8f, Mathf.Lerp(-side * 120f, side * 5f, EaseIn(t)), 1f));
+        bool hit = c.strike();
+        if (c.shake) CameraShake.Shake(hit ? 0.035f : 0.02f, 0.08f);
+        TrailOff(c);
+
+        // 当たった瞬間につぶれて、ゆっくり戻る
+        c.transform.localScale = squashed;
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+        yield return Tween(0.1f, t => c.transform.localScale = Vector3.Lerp(squashed, s, EaseOut(t)));
+    }
+
+    static IEnumerator Bash(MeleeMotionContext c)
+    {
+        Vector3 startPos = c.transform.position;
+        float face = c.angleOf(new Vector2(-c.dir.y, c.dir.x));   // 長い方を向きと直角に（面を目標へ）
+        Vector3 s = c.baseScale;
+        Vector3 Back() => c.targetPos() - (Vector3)(c.dir * 0.75f * c.size);
+        Vector3 Front() => c.targetPos() - (Vector3)(c.dir * 0.2f * c.size);
+
+        yield return Tween(0.08f, t =>
+        {
+            c.transform.position = Vector3.Lerp(startPos, Back(), EaseOut(t));
+            c.setRotation(Mathf.LerpAngle(c.startAngle, face, EaseOut(t)));
+        });
+        yield return Tween(0.06f, t =>
+        {
+            c.transform.position = Vector3.Lerp(Back(), Front(), EaseIn(t));
+            c.transform.localScale = s * Mathf.Lerp(1f, 1.12f, t);
+        });
+        bool hit = c.strike();
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+
+        Vector3 from = c.transform.position;
+        yield return Tween(0.08f, t =>
+        {
+            c.transform.position = Vector3.Lerp(from, c.targetPos() - (Vector3)(c.dir * 0.45f * c.size), EaseOut(t));
+            c.transform.localScale = s * Mathf.Lerp(1.12f, 1f, EaseOut(t));
+        });
+    }
+}

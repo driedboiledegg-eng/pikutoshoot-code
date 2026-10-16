@@ -330,7 +330,8 @@
 - `WeaponData.meleeMotion`：振り抜き（剣・短剣・木の枝）／突き（槍）／叩きつけ（大剣・棍棒・農具）／押し出し（盾）／Legacy（以前の拡大・縮小）
 - `WeaponData.rangedMotion`：引き絞る（弓）／投げる（石・ブーメラン）／念じる（札・魔導書・杖・反射盾）／反動（銃・大砲・光線）／Legacy
 - 近接の手応え：一撃の瞬間のヒットストップ（武器0.05秒・敵0.06秒）、敵が白く光って少し押される（`EnemyController.OnMeleeHit`、シェーダー `_Flash`）、振った軌跡（一撃の間だけ）、会心と叩きつけだけ画面が少し揺れる（`CameraShake`）
-- 敵の武器（EnemyWeapon / EnemyMeleeWeapon）の動きはまだ以前のまま
+- 敵の近接武器（EnemyMeleeWeapon）も同じ型の動き（体の横に浮かべている武器を振る。`EnemyVisualController.PlayHeldWeaponMotion`）。プレイヤーへの攻撃は一撃の瞬間にダメージ。盾で弾を防ぐのはその場で行い（以前と同じ強さ）、動きは見た目だけ。動きの部分はプレイヤーと共通（`MeleeMotionRunner`）
+- 敵の遠距離武器（EnemyWeapon）の動きはまだ以前のまま
 
 ### 0章の残りに必要な素材（2026-10-16 時点）
 | 用途 | 素材 | 備考 |
