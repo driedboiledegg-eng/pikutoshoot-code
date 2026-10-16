@@ -5,7 +5,7 @@ using System.Collections;
 // ★ 0章のチュートリアル（戦闘中の進行役）。docs/STORY_IMPL.md §7
 //
 // 0章のステージが始まると StageScrollManager が置く。ステージごとの台本を順に進める。
-//   ① 封印跡  ：暗転から明ける → 武器が目に付く → 武器が手に入る → 敵が現れる（撃退するまで地面は止まる）
+//   ① 封印跡  ：プロローグ（おとぎ話。初回のみ）→ 暗転から明ける → 武器が目に付く → 武器が手に入る → 敵が現れる（撃退するまで地面は止まる）
 //               → 地面が流れ出し、新しい敵が現れたらスロー、長押しで軌道を変えられると案内「長押し」
 //               → 弓の見回り兵が撃ってきたらスロー、その敵を目立たせて「タップ」で持ち物を確認 → 何もない所をタップして閉じる
 //   ② 外れ    ：弓の見回り兵で「射程外」 → HPが減ったら「HPが減っている。スキルで回復する」と、スキルのカードを金色の枠で
@@ -84,8 +84,12 @@ public class Chapter0Tutorial : MonoBehaviour
     // ━━━ ① 封印跡：軌道と奪取 ━━━
     IEnumerator Stage1()
     {
-        // 暗転から明ける。武器が手に入るまでは、地面も敵の出現も止める
+        // 武器が手に入るまでは、地面も敵の出現も止める
         TutorialHold.Hold(this);
+
+        // プロローグ（村に伝わるおとぎ話。初めての時だけ）→ 暗転から明ける
+        PrologueView prologue = PrologueView.StartIfNeeded();
+        while (prologue != null && !prologue.Finished) yield return null;
         StoryUI.FadeFromBlack(1.6f);
         yield return new WaitForSecondsRealtime(2f);
 
