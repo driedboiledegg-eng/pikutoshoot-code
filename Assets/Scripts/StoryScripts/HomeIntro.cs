@@ -34,7 +34,8 @@ public class HomeIntro : MonoBehaviour
     public static void StartIfNeeded()
     {
         bool force = StorySettings.Instance.debugPlayHomeIntro;
-        if (!force && (!StoryProgress.TutorialDone || StoryProgress.HasFlag(SeenFlag))) return;
+        if (!force && StoryProgress.HasFlag(SeenFlag)) return;
+        if (!StoryProgress.TutorialDone && !force) return;
         if (FindObjectOfType<HomeIntro>() != null) return;
         new GameObject("HomeIntro").AddComponent<HomeIntro>();
     }
