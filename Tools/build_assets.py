@@ -86,6 +86,11 @@ RECIPES = [
     dict(raw="enemies/nameless_kerchief.png", out="enemies/nameless", name="nameless_kerchief", height=31, accent_dots=20, pad=1, merge=60, min_area=300),
     dict(raw="enemies/nameless_cap.png", out="enemies/nameless", name="nameless_cap", height=31, accent_dots=20, pad=1, merge=60, min_area=300),
     dict(raw="enemies/nameless_bandage.png", out="enemies/nameless", name="nameless_bandage", height=31, accent_dots=20, pad=1, merge=60, min_area=300),
+    # 0章③：盾持ちの村人（脅威C）、見回りの長（脅威B・ボス。他の敵の1.5倍）。狩人（弓の見回り兵の体）
+    dict(raw="enemies/hunter.png",          out="enemies/hunter",        name="hunter",          height=31, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/shield_villager.png", out="enemies/shield_villager", name="shield_villager", height=28, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/patrol_leader.png",   out="enemies/patrol_leader", name="patrol_leader",   height=46, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="weapons/crude_shield.png", out="weapons", name="crude_shield", height=100, keep_specks=True),
     # 武器（0章）。細い線（弓の弦・輪郭）が消えないよう高めの解像度で作り、WeaponData.weaponScale で縮める
     #   （武器は回転するので、どのみちドットのマス目には揃わない。既存の武器画像と同じ考え方）
     #   長さ100px × 0.28 ≒ 画面で28px（見習いの弓と同じくらい）。ピボットは中央

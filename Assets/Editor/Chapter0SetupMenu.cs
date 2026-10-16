@@ -10,6 +10,7 @@ using UnityEngine;
 //   武器（プレイヤー用）：木の枝・石（最初の武器）、粗末な弓・粗末な槍（初めて奪う武器）
 //   武器（敵用）        ：粗末な弓・粗末な槍。奪うと上のプレイヤー用になる（0章は必ず奪える）
 //   敵                  ：見回り兵_槍・見回り兵_弓（脅威C）、名もなき民（脅威D、武器なし。見た目8種から毎回選ぶ）
+//                         盾持ちの村人（脅威C、木の盾）、見回りの長（脅威B、③のボス。スキルを必ず落とす）
 //   大陸・ステージ      ：Resources/Chapter0/Continent_00_Data・Stage0_Data（世界地図には出ない。Chapter0.cs）
 //
 // 既存の武器・敵をひな形にして複製する（数値の初期値はひな形のまま、名前・見た目・強さだけ変える）。
@@ -34,13 +35,23 @@ public static class Chapter0SetupMenu
     const string SpriteBow = "Assets/assets/weapons/crude_bow_00.png";
     const string SpriteSpear = "Assets/assets/weapons/crude_spear_00.png";
     const string SpritePatrol = "Assets/assets/enemies/patrol/patrol_00.png";
+    const string SpriteHunter = "Assets/assets/enemies/hunter/hunter_00.png";          // 弓の見回り兵の体（とんがり帽子）
+    const string SpriteShieldVillager = "Assets/assets/enemies/shield_villager/shield_villager_00.png";
+    const string SpritePatrolLeader = "Assets/assets/enemies/patrol_leader/patrol_leader_00.png";
+    const string SpriteShield = "Assets/assets/weapons/crude_shield_00.png";
+    const string ProfileShieldVillager = "Assets/Resources/StoryData/Profile_ShieldVillager.asset";
+    const string ProfilePatrolLeader = "Assets/Resources/StoryData/Profile_PatrolLeader.asset";
+    const string DefenseMeleeTemplate = "Assets/Resources/WeaponData/Prototype_Weapon/P_D_M_dagger.asset";
+    // ③のボスが必ず落とすスキル【仮】：③で「防ぐ」を見せるので、バリア
+    const string BossDropSkill = "Assets/Resources/SkillData/BarrierSkill_Data.asset";
     const string NamelessFolder = "Assets/assets/enemies/nameless";
     const string ProfilePatrol = "Assets/Resources/StoryData/Profile_Patrol.asset";
     const string ProfileNameless = "Assets/Resources/StoryData/Profile_Nameless.asset";
 
-    // 武器の画像は長さ約100px。この倍率で画面に約28px（見習いの弓と同じくらい）
-    static readonly Vector2 LongWeaponScale = new Vector2(0.28f, 0.28f);
-    static readonly Vector2 StoneScale = new Vector2(0.5f, 0.5f);
+    // 武器の画像は長さ約100px。この倍率で画面に約38px（2026-10-16 大きくした：0.28 では木の枝と槍の見分けがつかなかった）
+    static readonly Vector2 LongWeaponScale = new Vector2(0.38f, 0.38f);
+    static readonly Vector2 StoneScale = new Vector2(0.7f, 0.7f);
+    static readonly Vector2 ShieldScale = new Vector2(0.34f, 0.34f);
 
     const string Chapter0Folder = "Assets/Resources/Chapter0";
     const string ContinentPath = Chapter0Folder + "/Continent_00_Data.asset";
@@ -90,23 +101,49 @@ public static class Chapter0SetupMenu
                 w.shopPrice = 0;
             });
 
+        // ─── 盾（③で敵から奪う、防御の武器）【仮】防御の近接（短剣と同じ動き）をひな形にする ───
+        WeaponData shield = CreateWeapon("P_CrudeShield", DefenseMeleeTemplate, SpriteShield, ShieldScale,
+            "粗末な木の盾", "板切れを縄で束ねた盾。攻撃を防ぐ。", 4f, w => { w.weaponType = WeaponType.Defense; });
+        WeaponData enemyShield = CreateWeapon("E_CrudeShield", DefenseMeleeTemplate, SpriteShield, ShieldScale,
+            "粗末な木の盾（敵）", "盾持ちの村人の盾。", 3f, w =>
+            {
+                w.weaponType = WeaponType.Defense;
+                w.stealResult = shield;
+                w.stealChance = 1f;
+            });
+
         // ─── 敵 ───
         //   見回り兵は槍の兵と弓の兵の2種類（同じ見た目・同じ物語データ。図鑑では別の項目）
         List<Sprite> nameless = LoadSprites(NamelessFolder);
         GameObject patrolSpear = CreateEnemy("見回り兵_槍", SpritePatrol, null, ProfilePatrol,
             40f, 0.7f, 8f, 10, EnemyMovementType.Straight, null, enemySpear);
-        GameObject patrolBow = CreateEnemy("見回り兵_弓", SpritePatrol, null, ProfilePatrol,
+        GameObject patrolBow = CreateEnemy("見回り兵_弓", SpriteHunter, null, ProfilePatrol,
             32f, 0.6f, 8f, 10, EnemyMovementType.KeepDistance, enemyBow, null);
         GameObject namelessPeople = CreateEnemy("名もなき民", null, nameless, ProfileNameless,
             20f, 0.6f, 6f, 5, EnemyMovementType.Straight, null, null);
+        // 盾持ち：プレイヤーの弾を盾で防ぐ（EnemyMeleeWeapon の防御）。硬めで遅い
+        GameObject shieldVillager = CreateEnemy("盾持ちの村人", SpriteShieldVillager, null, ProfileShieldVillager,
+            55f, 0.5f, 8f, 12, EnemyMovementType.Straight, null, enemyShield);
+        // ③のボス：大きく、弓で撃つ。スキルを必ず落とす
+        SkillData bossSkill = AssetDatabase.LoadAssetAtPath<SkillData>(BossDropSkill);
+        GameObject patrolLeader = CreateEnemy("見回りの長", SpritePatrolLeader, null, ProfilePatrolLeader,
+            260f, 0.4f, 12f, 60, EnemyMovementType.KeepDistance, enemyBow, null, obj =>
+            {
+                EnemyController ec = obj.GetComponent<EnemyController>();
+                ec.dropSkills.Clear();
+                if (bossSkill != null) ec.dropSkills.Add(bossSkill);
+                ec.dropRate = 1f;   // 必ず落とす
+                CircleCollider2D col = obj.GetComponent<CircleCollider2D>();
+                if (col != null) col.radius = 0.4f;   // 体が大きいので当たり判定も広げる
+            });
 
         // ─── 地面 ───
         if (AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SealGroundSetPath) == null) GroundSetupMenu.CreateSealLayerSet();
         if (AssetDatabase.LoadAssetAtPath<GroundObjectSet>(SealObjectSetPath) == null) GroundSetupMenu.CreateSealObjectSet();
-        if (AssetDatabase.LoadAssetAtPath<GroundLayerSet>(ShoreGroundSetPath) == null) GroundSetupMenu.CreateShoreSets();
+        GroundSetupMenu.CreateShoreSets();   // 岸辺の地面（本番の素材を入れ直す。調整した数値は残る）
 
         // ─── 大陸・ステージ ───
-        CreateContinentAndStage(namelessPeople, patrolSpear, patrolBow, stick, stone);
+        CreateContinentAndStage(namelessPeople, patrolSpear, patrolBow, stick, stone, shieldVillager, patrolLeader);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -120,7 +157,7 @@ public static class Chapter0SetupMenu
     //     ③ 岸辺  ：属性。地面は封印跡に森の素材を混ぜ、地上に近づける
     //   ★ 既にあるステージのWave・配置は上書きしない（調整を消さないため）。地面の設定だけ入れ直す
     static void CreateContinentAndStage(GameObject nameless, GameObject patrolSpear, GameObject patrolBow,
-        WeaponData stick, WeaponData stone)
+        WeaponData stick, WeaponData stone, GameObject shieldVillager, GameObject patrolLeader)
     {
         EnsureFolder(Chapter0Folder);
         GroundLayerSet seal = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SealGroundSetPath);
@@ -154,13 +191,23 @@ public static class Chapter0SetupMenu
         });
         SetGround(s2, seal, sealObjects);
 
-        // ③ 岸辺
-        StageData s3 = LoadOrCreateStage(Stage3Path, "岸辺", "海の名残が途切れ、土と草が混ざりはじめる。", stage =>
+        // ③ 岸辺：盾持ちで「攻撃を防ぐ物がある」ことを見せ、最後に見回りの長（スキルを必ず落とす）
+        System.Action<StageData> stage3Waves = stage =>
         {
             stage.waves.Add(NewWave("岸辺", 2.5f, 0.45f, false, (nameless, 3), (patrolBow, 1)));
-            stage.waves.Add(NewWave("草地", 2f, 0.5f, false, (nameless, 3), (patrolSpear, 2), (patrolBow, 1)));
-            stage.waves.Add(NewWave("土の匂い", 1.8f, 0.5f, false, (nameless, 4), (patrolSpear, 2), (patrolBow, 2)));
-        });
+            stage.waves.Add(NewWave("盾", 2.2f, 0.45f, false, (shieldVillager, 2), (nameless, 2)));
+            stage.waves.Add(NewWave("見回りの長", 2f, 0.4f, false, (patrolLeader, 1), (shieldVillager, 1), (nameless, 2)));
+        };
+        StageData s3 = LoadOrCreateStage(Stage3Path, "岸辺", "海の名残が途切れ、土と草が混ざりはじめる。", stage3Waves);
+        // ★ 盾持ち・見回りの長が入る前の仮のWaveなら、作り直す
+        if (patrolLeader != null && !s3.waves.Exists(w => w.enemyEntries.Exists(e => e.enemyPrefab == patrolLeader)))
+        {
+            s3.waves.Clear();
+            s3.enemies.Clear();
+            stage3Waves(s3);
+            FillEnemyList(s3);
+            Debug.Log("③ 岸辺のWaveを、盾持ち・見回りの長の入った構成に作り直しました");
+        }
         SetGround(s3, shore, shoreObjects);
 
         ContinentData continent = AssetDatabase.LoadAssetAtPath<ContinentData>(ContinentPath);
@@ -191,6 +238,14 @@ public static class Chapter0SetupMenu
         stage.goldReward = 50;
         stage.deathCoinReward = 0;
         fillWaves(stage);
+        FillEnemyList(stage);
+        AssetDatabase.CreateAsset(stage, path);
+        return stage;
+    }
+
+    // ステージ詳細に出す出現敵の一覧（見回り兵は槍・弓をまとめる）
+    static void FillEnemyList(StageData stage)
+    {
         foreach (WaveData w in stage.waves)
             foreach (EnemySpawnEntry e in w.enemyEntries)
             {
@@ -203,8 +258,7 @@ public static class Chapter0SetupMenu
                 }
                 info.count += e.count;
             }
-        AssetDatabase.CreateAsset(stage, path);
-        return stage;
+        EditorUtility.SetDirty(stage);
     }
 
     static void SetGround(StageData stage, GroundLayerSet ground, GroundObjectSet objects)
@@ -283,9 +337,10 @@ public static class Chapter0SetupMenu
         WeaponData existing = AssetDatabase.LoadAssetAtPath<WeaponData>(path);
         if (existing != null)
         {
-            // 既にある：見た目だけ入れ直す
+            // 既にある：見た目（画像・大きさ）だけ入れ直す
             existing.weaponSprite = sprite;
             existing.iconSprite = sprite;
+            existing.weaponScale = scale;
             EditorUtility.SetDirty(existing);
             return existing;
         }
@@ -352,7 +407,7 @@ public static class Chapter0SetupMenu
     //   spritePath：見た目が1種類の時。variants：見た目を毎回ランダムに選ぶ時（EnemySpriteVariants）
     static GameObject CreateEnemy(string name, string spritePath, List<Sprite> variants, string profilePath,
         float hp, float speed, float power, int gold, EnemyMovementType movement,
-        WeaponData rangedWeapon, WeaponData meleeWeapon)
+        WeaponData rangedWeapon, WeaponData meleeWeapon, System.Action<GameObject> extraSetup = null)
     {
         string path = $"{EnemyFolder}/{name}.prefab";
         Sprite sprite = spritePath != null
@@ -411,6 +466,7 @@ public static class Chapter0SetupMenu
             melee.weaponOffset = new Vector2(0.5f, 0f);
         }
 
+        extraSetup?.Invoke(obj);
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(obj, path);
         Object.DestroyImmediate(obj);
         return prefab;

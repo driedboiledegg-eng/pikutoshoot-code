@@ -66,7 +66,7 @@ public static class GroundSetupMenu
     internal static void CreateSealLayerSet() => CreateLayerSet(SealGroundRoot, SealSetPath);
 
     // ─── 岸辺（0章の3ステージ目）：封印跡の素材に、森（地上）の素材を混ぜて「地上に近づけた」地面 ───
-    //   L1 は森の土、L2〜L4 は封印跡と森の素材を半々に。本番の素材ができたら差し替える
+    //   L1 は岸辺の土（ground_shore）、L2〜L4 は封印跡と森の素材を半々に
     const string ShoreSetPath = SetFolder + "/Ground_Chapter00_Shore.asset";
     const string ShoreObjectSetPath = SetFolder + "/Objects_Chapter00_Shore.asset";
 
@@ -75,7 +75,7 @@ public static class GroundSetupMenu
     {
         CreateLayerSet(new[]
         {
-            new[] { $"{GroundRoot}/L1_base" },
+            new[] { "Assets/assets/ground_shore/L1_base" },   // 岸辺の土（本番の素材 2026-10-16）
             new[] { $"{SealGroundRoot}/L2_moss", $"{GroundRoot}/L2_moss" },
             new[] { $"{SealGroundRoot}/L3_undergrowth", $"{GroundRoot}/L3_undergrowth" },
             new[] { $"{SealGroundRoot}/L4_decor", $"{GroundRoot}/L4_decor" },
