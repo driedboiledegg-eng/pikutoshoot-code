@@ -5,10 +5,11 @@ using System.Collections;
 // ★ 0章のチュートリアル（戦闘中の進行役）。docs/STORY_IMPL.md §7
 //
 // 0章のステージが始まると StageScrollManager が置く。ステージごとの台本を順に進める。
-//   ① 封印跡  ：暗転から明ける → 武器が目に付く → 敵が近づくと、撃退するために武器が手に入る → 「長押し」
-//               → 撃退したら地面が流れ出す → 弓の見回り兵が撃ってきたらスロー、持ち物を確かめる「タップ」
-//               → 何もない所をタップして閉じる
-//   ② 外れ    ：弓の見回り兵で「射程外」 → HPが減ったら回復スキルを「選ぶ」「タップ」 → 最後に盾持ち（盾を奪う）
+//   ① 封印跡  ：暗転から明ける → 武器が目に付く → 武器が手に入る → 敵が現れる（撃退するまで地面は止まる）
+//               → 地面が流れ出し、新しい敵が現れたらスロー、長押しで軌道を変えられると案内「長押し」
+//               → 弓の見回り兵が撃ってきたらスロー、その敵を目立たせて「タップ」で持ち物を確認 → 何もない所をタップして閉じる
+//   ② 外れ    ：弓の見回り兵で「射程外」 → HPが減ったら回復スキルを「選ぶ」「タップ」（スローは最初の少しだけ）
+//               → 最後に盾持ち。敵が初めて弾を消した瞬間だけスロー（盾を奪う）
 //   ③ 岸辺    ：敵の盾に防がれた時・自分の盾で防いだ時に、防御の説明カード → 見回りの長（スキルを奪う）
 // ルール：ヒントの枠は操作を教える時だけ。起きたことは知覚ログが短く言い当てる。
 //         大事な場面では、地面と敵の出現を止め（TutorialHold）、時間をほぼ止めて（SlowMotion）文字に集中させる。
@@ -26,7 +27,8 @@ public class Chapter0Tutorial : MonoBehaviour
         public const string Select = "選ぶ";
 
         // 案内の文（画面の上の方）【仮】
-        public const string CheckBelongings = "武器を持つ脅威がいる。持ち物を確かめる";
+        public const string HoldGuide = "長押しで、武器の軌道を変えられる";
+        public const string CheckBelongings = "敵をタップして、持ち物を確認する";
 
         // 知覚ログ
         public const string OutOfRange = "射程外";
@@ -71,40 +73,49 @@ public class Chapter0Tutorial : MonoBehaviour
     void OnDestroy()
     {
         Focus(false);
+        foreach (object owner in briefSlowOwners) SlowMotion.Release(owner);   // 途中でシーンが変わっても戻す
         TutorialHold.Release(this);
         BattleEvents.EnemyBlocked -= OnEnemyBlocked;
+        BattleEvents.EnemyBlocked -= OnEnemyBlockedStage2;
         BattleEvents.PlayerBlocked -= OnPlayerBlocked;
     }
 
     // ━━━ ① 封印跡：軌道と奪取 ━━━
     IEnumerator Stage1()
     {
-        // 暗転から明ける。最初の敵を撃退するまでは地面を止める（敵は出てくる）
-        TutorialHold.HoldScroll(this);
+        // 暗転から明ける。武器が手に入るまでは、地面も敵の出現も止める
+        TutorialHold.Hold(this);
         StoryUI.FadeFromBlack(1.6f);
         yield return new WaitForSecondsRealtime(2f);
 
-        // 武器が目に付く → 敵が近づくと、撃退するために武器が手に入る（近づかなくても数秒で）
-        float waitStart = Time.time;
-        while (FindEnemy(e => DistanceToPlayer(e) < 3.4f) == null && Time.time - waitStart < 6f) yield return null;
+        // 武器が目に付く → 手に入る
+        yield return new WaitForSecondsRealtime(1.5f);
         foreach (WeaponPickup pickup in FindObjectsOfType<WeaponPickup>())
         {
             pickup.Pick();
             yield return new WaitForSecondsRealtime(0.25f);
         }
-        yield return new WaitForSecondsRealtime(0.8f);   // 武器が軌道に加わるのを見せる
+        yield return new WaitForSecondsRealtime(1f);   // 武器が軌道に加わるのを見せる
 
-        // 長押し：軌道を広げる（時間は止めない）
-        HintHandle holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.4f));
-        yield return WaitUntilHeldOr(0.5f, 10f);
-        holdHint.Dismiss();
-
-        // 最初の敵を撃退したら、地面が流れ出す
+        // 敵が現れる。撃退するまで地面は止めたまま
+        TutorialHold.Release(this);
+        TutorialHold.HoldScroll(this);
         StageScrollManager scroll = FindObjectOfType<StageScrollManager>();
         while (scroll != null && scroll.CurrentWaveIndex < 1 && !scroll.StageFinished) yield return null;
-        TutorialHold.Release(this);
+        TutorialHold.Release(this);   // 地面が流れ出す
 
-        // 弓の見回り兵が撃ってきたら：スローにして、持ち物を確かめるよう案内する
+        // 新しい敵が現れたら：スローにして、長押しで軌道を変えられると案内する
+        yield return WaitUntilEnemy(e => true);
+        Focus(true);
+        GameObject holdGuide = StoryUI.ShowGuide(Text.HoldGuide);
+        HintHandle holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.4f));
+        while (HoldInputManager.Instance == null || !HoldInputManager.Instance.IsHolding) yield return null;
+        Focus(false);   // 押し始めたら時間を戻し、軌道が広がるのを見せる
+        yield return WaitUntilHeldOr(0.5f, 6f);
+        holdHint.Dismiss();
+        StoryUI.HideGuide(holdGuide);
+
+        // 弓の見回り兵が撃ってきたら：スローにして、その敵を目立たせ、タップで持ち物を確認するよう案内する
         EnemyController archer = null;
         System.Action<EnemyController> onFired = e =>
         {
@@ -115,11 +126,13 @@ public class Chapter0Tutorial : MonoBehaviour
         BattleEvents.EnemyFired -= onFired;
 
         Focus(true);
+        TutorialHighlight highlight = TutorialHighlight.On(archer.transform);
         GameObject guide = StoryUI.ShowGuide(Text.CheckBelongings);
         HintHandle tapHint = StoryUI.ShowHint(Text.Tap, archer.transform, new Vector2(0.5f, 0.6f));
         while (!EnemyTapDetail.IsOpen && archer != null) yield return null;
         tapHint.Dismiss();
         StoryUI.HideGuide(guide);
+        if (highlight != null) highlight.Off();
 
         // 何もない所をタップして閉じる
         if (EnemyTapDetail.IsOpen)
@@ -137,6 +150,7 @@ public class Chapter0Tutorial : MonoBehaviour
     IEnumerator Stage2()
     {
         StartCoroutine(WatchOutOfRange());
+        BattleEvents.EnemyBlocked += OnEnemyBlockedStage2;
 
         // HPが減ったら（減らなくても、しばらく戦ったら）回復スキルを教える
         float start = Time.time;
@@ -146,9 +160,10 @@ public class Chapter0Tutorial : MonoBehaviour
         SkillButtonUI healButton = FindHealButton();
         if (healButton == null) yield break;
 
+        // 気づけるよう最初の少しだけスローにし、あとは普通の速さでヒントを出したままにする
+        StartCoroutine(BriefSlow(1.2f));
         while (true)
         {
-            Focus(true);
             HintHandle select = StoryUI.ShowHintOnUI(Text.Select, (RectTransform)healButton.transform);
             while (!SkillSelectionController.IsSelected(healButton)) yield return null;
             select.Dismiss();
@@ -161,12 +176,33 @@ public class Chapter0Tutorial : MonoBehaviour
             if (healButton.skill != null && !healButton.skill.IsReady)
             {
                 StoryUI.Log(Text.Repaired);
-                Focus(false);
                 break;
             }
             yield return new WaitForSecondsRealtime(0.3f);
         }
         // 最後に盾持ちが出る（盾を奪う。3本の上限のため軌道には加わらない）
+    }
+
+    // ② 敵が初めて弾を消した瞬間だけ、短くスローにする
+    bool stage2BlockShown;
+    void OnEnemyBlockedStage2(Vector3 position)
+    {
+        if (stage2BlockShown) return;
+        stage2BlockShown = true;
+        StoryUI.Log(Text.EnemyBlocked);
+        StartCoroutine(BriefSlow(0.6f));
+    }
+
+    // 短いスロー（実時間 seconds 秒）
+    readonly System.Collections.Generic.List<object> briefSlowOwners = new System.Collections.Generic.List<object>();
+    IEnumerator BriefSlow(float seconds)
+    {
+        object owner = new object();
+        briefSlowOwners.Add(owner);
+        SlowMotion.Request(owner, 0.2f);
+        yield return new WaitForSecondsRealtime(seconds);
+        SlowMotion.Release(owner);
+        briefSlowOwners.Remove(owner);
     }
 
     // 弓の見回り兵（遠距離）が、近接武器の届かない距離にしばらくいたら「射程外」
