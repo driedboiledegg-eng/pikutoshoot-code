@@ -26,6 +26,7 @@ public class EnemyVisualController : MonoBehaviour
     static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
     static readonly int GlitchId = Shader.PropertyToID("_Glitch");
     static readonly int ShadowColorId = Shader.PropertyToID("_ShadowColor");
+    static readonly int FlashId = Shader.PropertyToID("_Flash");
     static readonly int LightColorId = Shader.PropertyToID("_LightColor");
 
     [Header("=== シルエット ===")]
@@ -115,6 +116,14 @@ public class EnemyVisualController : MonoBehaviour
     }
 
     // ─── 外から呼ぶ ───
+    // ★ 近接攻撃を受けた瞬間に、一瞬だけ白く光る
+    float flashTimer, flashDuration;
+    public void Flash(float duration)
+    {
+        flashDuration = Mathf.Max(0.01f, duration);
+        flashTimer = flashDuration;
+    }
+
     // シルエットの強さを変える（instant=false なら transitionSpeed でじわっと変わる）
     public void SetSilhouette(float target, bool instant = false)
     {
@@ -190,11 +199,15 @@ public class EnemyVisualController : MonoBehaviour
         // ★ クラスごとの色味（D は灰紫、C は紫、B は赤紫、ボスは深紅）
         settings.GetTone(profile, out Color shadowTone, out Color lightTone);
 
+        float flash = flashTimer > 0f ? flashTimer / flashDuration : 0f;
+        if (flashTimer > 0f) flashTimer -= Time.deltaTime;
+
         foreach (SpriteRenderer sr in bodies)
         {
             if (sr == null) continue;
             sr.GetPropertyBlock(block);
             block.SetColor(ShadowColorId, shadowTone);
+            block.SetFloat(FlashId, flash * 0.85f);
             block.SetColor(LightColorId, lightTone);
             block.SetFloat(SilhouetteId, shown);
             block.SetFloat(GlitchId, glitching ? 0.8f : 0f);

@@ -41,6 +41,9 @@ Shader "Custom/SpriteColorAdjust"
         _KeepGlowColor ("光らせる部分の色", Color) = (1, 0.72, 0.35, 1)
         _KeepGlow ("光らせる強さ", Range(0, 2)) = 0.6
 
+        [Header(Hit)]
+        _Flash ("白く光る（近接攻撃を受けた瞬間）", Range(0, 1)) = 0
+
         [Header(Glitch)]
         _Glitch ("表示の乱れ（予兆：横ずれのノイズ）", Range(0, 1)) = 0
 
@@ -112,6 +115,7 @@ Shader "Custom/SpriteColorAdjust"
             fixed4 _DissolveEdgeColor;
             half _DissolveEdgeWidth;
             half _Glitch;
+            half _Flash;
 
             // ドット1つごとに決まる乱数（崩れ方をドット単位にする）
             float PixelHash (float2 p)
@@ -189,6 +193,9 @@ Shader "Custom/SpriteColorAdjust"
                         c.a = max(c.a, a);
                     }
                 }
+
+                // ③' 近接攻撃を受けた瞬間に白く光る
+                c.rgb = lerp(c.rgb, half3(1, 1, 1), _Flash);
 
                 // ④ 崩れて消える（撃破時）：下から順に、ドット単位でばらばらに消えていく
                 if (_Dissolve > 0.001)

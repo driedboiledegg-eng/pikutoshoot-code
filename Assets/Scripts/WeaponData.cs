@@ -18,6 +18,26 @@ public enum WeaponMoveType
     InstantLaser  // ★追加：一瞬で出る光線
 }
 
+// ★ 近接武器の攻撃の動き（MeleeWeapon）
+public enum MeleeMotion
+{
+    Swing,   // 振り抜き：振りかぶって弧を描いて振り抜く（連続で斬る時は左右交互）。剣・短剣・木の枝
+    Thrust,  // 突き：少し引いてから、まっすぐ素早く突き出す。槍
+    Smash,   // 叩きつけ：大きく振り上げて叩きつける。当たった瞬間につぶれる。棍棒・大剣・農具
+    Bash,    // 押し出し：体当たりのように前へ押す。盾
+    Legacy   // 以前の動き（その場で拡大・縮小）
+}
+
+// ★ 遠距離武器の攻撃の動き（RangedWeapon など。構えている間と、撃った直後）
+public enum RangedMotion
+{
+    Draw,    // 引き絞る：構えている間に少し後ろへ引き、放つと前へ跳ねる。弓
+    Throw,   // 投げる：後ろへ振りかぶり、放つと前へ振り抜く。石・ブーメラン
+    Cast,    // 念じる：浮き上がって小さく震え、放つとふくらむ。札・魔導書・杖
+    Recoil,  // 反動：構えは静かに、撃った瞬間に後ろへ跳ねて銃口が上がる。銃・大砲・光線
+    Legacy   // 以前の動き（縮んでから弾けるように拡大）
+}
+
 // 公転軌道の形
 public enum OrbitShape
 {
@@ -81,6 +101,13 @@ public WeaponRarity rarity = WeaponRarity.C;
 
     [Tooltip("遠距離 or 近接")]
     public WeaponMoveType moveType = WeaponMoveType.Ranged;
+
+    [Header("=== 攻撃の動き ===")]
+    [Tooltip("近接武器の動き：振り抜き（剣）／突き（槍）／叩きつけ（棍棒・大剣）／押し出し（盾）")]
+    public MeleeMotion meleeMotion = MeleeMotion.Swing;
+
+    [Tooltip("遠距離武器の動き：引き絞る（弓）／投げる（石）／念じる（札・魔導書）／反動（銃・大砲）")]
+    public RangedMotion rangedMotion = RangedMotion.Draw;
 
     [Header("=== 軌道設定 ===")]
     [Tooltip("周回速度（度/秒）")]

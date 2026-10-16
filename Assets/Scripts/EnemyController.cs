@@ -150,10 +150,33 @@ public class EnemyController : MonoBehaviour
         StoryUI.Ensure();
     }
 
+    // ★ 近接攻撃を受けた：一瞬止まり（ヒットストップ）、白く光って、少し押される（のけぞり）
+    float hitStopTimer;
+    Vector3 knockbackRemaining;
+    public void OnMeleeHit(Vector2 direction, bool critical)
+    {
+        if (isDead) return;
+        hitStopTimer = critical ? 0.09f : 0.06f;
+        Vector2 dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
+        knockbackRemaining = (Vector3)(dir * (critical ? 0.22f : 0.14f));
+        EnemyVisualController visual = GetComponent<EnemyVisualController>();
+        if (visual != null) visual.Flash(critical ? 0.12f : 0.08f);
+    }
+
     void Update()
     {
         // ★ 図鑑：画面に出てきたら「遭遇済み」にする
         if (!encounterRecorded) CheckEncounter();
+
+        // ★ ヒットストップ中は動かない（押された分だけ下がる）
+        if (hitStopTimer > 0f)
+        {
+            hitStopTimer -= Time.deltaTime;
+            Vector3 step = knockbackRemaining * Mathf.Min(1f, Time.deltaTime * 30f);
+            transform.position += step;
+            knockbackRemaining -= step;
+            return;
+        }
 
         if (player == null) return;
 

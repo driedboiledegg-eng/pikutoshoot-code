@@ -273,7 +273,97 @@ public abstract class WeaponBase : MonoBehaviour
         else
             UpdateIdleSpin();
 
+        // ★ 遠距離武器の攻撃の動き（引き絞る・投げる・念じる・反動）
+        if (!InvertHoldRadius) ApplyRangedPose();
+
         if (shakeTimer > 0f) shakeTimer -= Time.deltaTime;
+    }
+
+    // ━━━ 攻撃の動き（共通）━━━
+    // 向きは facingAngle に持ち、動きのずれ（poseAngle）は表示の時だけ足す（ずれが向きに溜まらないように）
+    protected float facingAngle;
+    protected bool facingInitialized;
+    float lastReleaseTime = -10f;
+    const float RangedReleaseTime = 0.22f;   // 撃った後の動きの長さ（秒）
+
+    protected Vector3 BaseLocalScale => baseLocalScale;
+
+    // 近接・遠距離それぞれ、新しい動きを使うか（Legacy なら以前の拡大・縮小）
+    protected bool UsesMeleeMotion => weaponData != null && weaponData.meleeMotion != MeleeMotion.Legacy;
+    protected bool UsesRangedMotion => weaponData != null && weaponData.rangedMotion != RangedMotion.Legacy;
+
+    // 武器の絵の「長い方」を dir の向きに合わせる角度（突き・振り抜きで使う）
+    //   縦長の絵は上が先端、横長の絵は右が先端とみなす。正方形に近い絵は spriteAngleOffset を使う
+    protected float MotionAngle(Vector2 dir)
+    {
+        float theta = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        if (sr != null && sr.sprite != null)
+        {
+            Vector2 size = sr.sprite.bounds.size;
+            if (size.y > size.x * 1.6f) return theta - 90f;
+            if (size.x > size.y * 1.6f) return theta;
+        }
+        return theta + spriteAngleOffset;
+    }
+
+    // 動きの中で向きを直接決める（向きの記録も合わせる）
+    protected void SetMotionRotation(float angle)
+    {
+        facingAngle = angle;
+        facingInitialized = true;
+        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+    }
+
+    static float EaseOut(float t) => 1f - (1f - t) * (1f - t);
+
+    // 遠距離：構えている間（Firing）と、撃った直後（RangedReleaseTime）に、位置・向き・大きさを少しずらす
+    void ApplyRangedPose()
+    {
+        if (!UsesRangedMotion || player == null) return;
+
+        Vector2 aim = currentTarget != null
+            ? (Vector2)(currentTarget.transform.position - transform.position)
+            : (Vector2)(transform.position - player.position);
+        if (aim.sqrMagnitude < 0.0001f) aim = Vector2.up;
+        aim.Normalize();
+        Vector2 perp = new Vector2(-aim.y, aim.x);
+
+        float wind = currentState == WeaponState.Firing && firingDuration > 0f
+            ? EaseOut(Mathf.Clamp01(stateTimer / firingDuration)) : 0f;
+        float since = Time.time - lastReleaseTime;
+        float rel = since < RangedReleaseTime ? 1f - since / RangedReleaseTime : 0f;
+        float rel2 = rel * rel;
+
+        Vector2 offset = Vector2.zero;
+        float angle = 0f;
+        float scale = 1f;
+        switch (weaponData.rangedMotion)
+        {
+            case RangedMotion.Draw:     // 引き絞る → 放つと前へ跳ねる
+                offset = -aim * 0.12f * wind + aim * 0.07f * rel2;
+                scale = 1f + 0.06f * wind;
+                break;
+            case RangedMotion.Throw:    // 後ろへ振りかぶる → 前へ振り抜く
+                offset = (-aim * 0.16f + perp * 0.08f) * wind + aim * 0.14f * rel2;
+                angle = -45f * wind + 35f * rel2;
+                break;
+            case RangedMotion.Cast:     // 浮き上がって震える → 放つとふくらむ
+                offset = Vector2.up * (0.1f * wind + 0.08f * rel2);
+                angle = Mathf.Sin(Time.time * 45f) * 5f * wind;
+                scale = 1f + 0.18f * rel2;
+                break;
+            case RangedMotion.Recoil:   // 静かに構える → 撃った瞬間に後ろへ跳ねて上を向く
+                offset = -aim * 0.22f * rel2 + Random.insideUnitCircle * 0.012f * wind;
+                angle = 18f * rel2;
+                break;
+        }
+
+        transform.position += (Vector3)offset;
+        if (faceOutwardWhenIdle && facingInitialized)
+            transform.rotation = Quaternion.Euler(0f, 0f, facingAngle + angle);
+        if (!enableFireSquash)
+            transform.localScale = baseLocalScale * scale;
     }
 
     // ─── 向きの制御 ───
@@ -314,9 +404,10 @@ public abstract class WeaponBase : MonoBehaviour
         if (dir.sqrMagnitude < 0.0001f) return;
 
         float target = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + spriteAngleOffset;
-        float current = transform.eulerAngles.z;
-        transform.rotation = Quaternion.Euler(0f, 0f,
-            Mathf.MoveTowardsAngle(current, target, turnSpeed * Time.deltaTime));
+        float current = facingInitialized ? facingAngle : transform.eulerAngles.z;
+        facingAngle = Mathf.MoveTowardsAngle(current, target, turnSpeed * Time.deltaTime);
+        facingInitialized = true;
+        transform.rotation = Quaternion.Euler(0f, 0f, facingAngle);
     }
 
     void UpdateState()
@@ -403,8 +494,9 @@ public abstract class WeaponBase : MonoBehaviour
             Debug.Log("クリティカル！");
         }
 
-        // ★ 発射の瞬間、縮んだ状態から一気に弾けるように拡大させる
+        // ★ 発射の瞬間、縮んだ状態から一気に弾けるように拡大させる（新しい動きの武器では使わない）
         PlayFireRelease();
+        lastReleaseTime = Time.time;
 
         // ★ 攻撃の勢いで公転が一瞬加速する
         if (attackOrbitKick > 0f)
@@ -664,6 +756,11 @@ public abstract class WeaponBase : MonoBehaviour
             transform.localScale = new Vector3(
                 data.weaponScale.x, data.weaponScale.y, 1f);
 
+        // ★ 攻撃の動き：新しい動き（振り抜き・引き絞るなど）を使う武器は、以前の拡大・縮小を止める
+        enableFireSquash = InvertHoldRadius
+            ? data.meleeMotion == MeleeMotion.Legacy
+            : data.rangedMotion == RangedMotion.Legacy;
+
         // ★ 発射スケール演出の基準サイズも合わせて更新する
         // （レベルアップ等で既存インスタンスに再適用された場合も
         //   正しいサイズを基準に縮み・膨らみするように）
@@ -755,8 +852,7 @@ public abstract class WeaponBase : MonoBehaviour
 
         float angle = Mathf.Atan2(direction.y, direction.x)
                       * Mathf.Rad2Deg;
-        transform.rotation = Quaternion.Euler(
-            0, 0, angle + spriteAngleOffset);
+        SetMotionRotation(angle + spriteAngleOffset);
     }
 
     protected virtual void DrawAdditionalGizmos() { }
@@ -806,7 +902,7 @@ public abstract class WeaponBase : MonoBehaviour
     }
 
     // ★ 軌跡などを「この武器の絵の下」に描くための描画順。武器の絵が無ければ従来どおり Effect
-    void GetBelowWeaponSorting(int below, out string layer, out int order)
+    protected void GetBelowWeaponSorting(int below, out string layer, out int order)
     {
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         if (sr == null)
@@ -820,7 +916,7 @@ public abstract class WeaponBase : MonoBehaviour
     }
 
     // 属性に応じた基準色を返す（ゴーストパスなど、他の演出とも共通で使う）
-    Color GetElementBaseColor()
+    protected Color GetElementBaseColor()
     {
         switch (element)
         {

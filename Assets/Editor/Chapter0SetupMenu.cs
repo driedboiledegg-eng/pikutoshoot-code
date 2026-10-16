@@ -80,11 +80,12 @@ public static class Chapter0SetupMenu
             "石", "封印跡に落ちていた石。投げるしかない。", 5f, w =>
             {
                 if (stoneProjectile != null) w.projectilePrefab = stoneProjectile;
+                w.rangedMotion = RangedMotion.Throw;
             });
         WeaponData bow = CreateWeapon("P_CrudeBow", RangedTemplate, SpriteBow, LongWeaponScale,
             "粗末な弓", "枝と紐で作った弓。見回り兵が持っていた。", 10f, w => { });
         WeaponData spear = CreateWeapon("P_CrudeSpear", MeleeTemplate, SpriteSpear, LongWeaponScale,
-            "粗末な槍", "棒の先に石を縛りつけた槍。見回り兵が持っていた。", 12f, w => { });
+            "粗末な槍", "棒の先に石を縛りつけた槍。見回り兵が持っていた。", 12f, w => { w.meleeMotion = MeleeMotion.Thrust; });
 
         // ─── 敵用（奪うとプレイヤー用になる。0章では必ず奪える）───
         WeaponData enemyBow = CreateWeapon("E_CrudeBow", EnemyBowTemplate, SpriteBow, LongWeaponScale,
@@ -99,15 +100,17 @@ public static class Chapter0SetupMenu
                 w.stealResult = spear;
                 w.stealChance = 1f;
                 w.shopPrice = 0;
+                w.meleeMotion = MeleeMotion.Thrust;
             });
 
         // ─── 盾（③で敵から奪う、防御の武器）【仮】防御の近接（短剣と同じ動き）をひな形にする ───
         WeaponData shield = CreateWeapon("P_CrudeShield", DefenseMeleeTemplate, SpriteShield, ShieldScale,
-            "粗末な木の盾", "板切れを縄で束ねた盾。攻撃を防ぐ。", 4f, w => { w.weaponType = WeaponType.Defense; });
+            "粗末な木の盾", "板切れを縄で束ねた盾。攻撃を防ぐ。", 4f, w => { w.weaponType = WeaponType.Defense; w.meleeMotion = MeleeMotion.Bash; });
         WeaponData enemyShield = CreateWeapon("E_CrudeShield", DefenseMeleeTemplate, SpriteShield, ShieldScale,
             "粗末な木の盾（敵）", "盾持ちの村人の盾。", 3f, w =>
             {
                 w.weaponType = WeaponType.Defense;
+                w.meleeMotion = MeleeMotion.Bash;
                 w.stealResult = shield;
                 w.stealChance = 1f;
             });
