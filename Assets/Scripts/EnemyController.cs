@@ -408,6 +408,7 @@ public class EnemyController : MonoBehaviour
         EncyclopediaProgress.MarkEncountered(
             EncyclopediaDatabase.GetEnemyId(gameObject));
         StoryUI.OnEnemyAppear(this);
+        BattleEvents.RaiseEnemyAppeared(this);
     }
 
     // ★ 断末魔：HPが2割を切ったら1回だけ、頭上に一言出す（5章以降。設定は StorySettings）

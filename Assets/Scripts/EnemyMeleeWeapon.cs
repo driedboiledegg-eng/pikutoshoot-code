@@ -232,6 +232,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
         // ★ 防いだ時：弾を弾くような光と火花（プレイヤーの近接武器と同じ演出）
         MeleeImpactEffect.PlayParry(proj.transform.position, proj.transform.position - transform.position);
+        BattleEvents.RaiseEnemyBlocked(proj.transform.position);
 
         if (myEffectiveHP >= projHP)
         {

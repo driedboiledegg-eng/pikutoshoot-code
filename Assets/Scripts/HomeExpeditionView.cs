@@ -40,6 +40,9 @@ public class HomeExpeditionView : MonoBehaviour
     QuickEquipUI quickEquip;
     StageSelectManager stageSelect;
 
+    // 「出発」ボタン（0章のチュートリアルの案内で使う）
+    public Button DepartButton { get; private set; }
+
     // クイック装備の並び
     const float QuickGridSpacing = 12f;
     const float QuickGridPadding = 8f;
@@ -189,6 +192,7 @@ public class HomeExpeditionView : MonoBehaviour
         progressFill.sizeDelta = new Vector2(0f, 0f);
 
         Button button = FindFirstButton(area);
+        DepartButton = button;
         if (button != null)
         {
             UITheme.StyleButton(button, UITheme.Accent, Color.white, 32f, "出発");

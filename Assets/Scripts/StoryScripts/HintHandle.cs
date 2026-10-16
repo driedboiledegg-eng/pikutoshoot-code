@@ -5,6 +5,7 @@ using UnityEngine.UI;
 public class HintHandle : MonoBehaviour
 {
     Transform target;
+    RectTransform uiTarget;      // UIの部品の上に出す時（ホームの装備カード・スキルのカードなど）
     Vector2 viewportPos;
     Image glow;
     float time;
@@ -19,6 +20,13 @@ public class HintHandle : MonoBehaviour
         glow = glowImage;
         group = gameObject.AddComponent<CanvasGroup>();
         group.blocksRaycasts = false;
+        Place();
+    }
+
+    // UIの部品の上に出す
+    public void InitOnUI(RectTransform ui)
+    {
+        uiTarget = ui;
         Place();
     }
 
@@ -60,7 +68,17 @@ public class HintHandle : MonoBehaviour
         RectTransform rt = (RectTransform)transform;
         RectTransform parent = (RectTransform)rt.parent;
         Vector2 screen;
-        if (target != null && Camera.main != null)
+        if (uiTarget != null)
+        {
+            // 部品の上の端のすぐ上
+            Canvas canvas = uiTarget.GetComponentInParent<Canvas>();
+            Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            Vector3[] corners = new Vector3[4];
+            uiTarget.GetWorldCorners(corners);
+            Vector2 top = RectTransformUtility.WorldToScreenPoint(cam, (corners[1] + corners[2]) * 0.5f);
+            screen = top + new Vector2(0f, 50f * Screen.height / 1920f);
+        }
+        else if (target != null && Camera.main != null)
             screen = Camera.main.WorldToScreenPoint(target.position + new Vector3(0f, 1.1f, 0f));
         else
             screen = new Vector2(viewportPos.x * Screen.width, viewportPos.y * Screen.height);

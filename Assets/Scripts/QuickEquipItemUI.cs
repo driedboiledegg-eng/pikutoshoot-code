@@ -21,6 +21,7 @@ public class QuickEquipItemUI : MonoBehaviour
 
     // このアイテムのデータ
     private InventoryItem item;
+    public InventoryItem Item => item;   // チュートリアルの案内で、どの武器のカードかを調べる
     private QuickEquipUI parentUI;
 
     // セットアップ（生成直後に呼ばれる）

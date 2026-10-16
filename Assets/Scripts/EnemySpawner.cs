@@ -35,6 +35,8 @@ public class EnemySpawner : MonoBehaviour
         // リスト順に出現させる
         foreach (GameObject prefab in spawnList)
         {
+            // ★ チュートリアルで止めている間は出さない
+            while (TutorialHold.Active) yield return null;
             SpawnEnemy(prefab);
             onEnemySpawned?.Invoke();
             yield return new WaitForSeconds(

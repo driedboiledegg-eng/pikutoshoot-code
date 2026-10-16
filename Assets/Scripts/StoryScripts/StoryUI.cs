@@ -185,12 +185,13 @@ public class StoryUI : MonoBehaviour
 
     // ━━━ 戦闘の出来事から、知覚の文言を出す ━━━
 
-    // 敵が画面に入った：クラスB以上を、そのステージで種類ごとに一度だけ（チュートリアルだけ）
+    // 敵が画面に入った：クラスC以上を、そのステージで種類ごとに一度だけ（チュートリアルだけ）
     public static void OnEnemyAppear(EnemyController enemy)
     {
         if (!StoryProgress.IsTutorialStage) return;
         if (enemy == null || enemy.profile == null) return;
-        if (enemy.profile.enemyClass > EnemyClass.B) return;
+        bool showC = enemy.profile.enemyClass == EnemyClass.C;   // チュートリアルでは見回り兵（C）も知らせる
+        if (enemy.profile.enemyClass > EnemyClass.B && !showC) return;
 
         StoryUI ui = Ensure();
         string id = EncyclopediaDatabase.GetEnemyId(enemy.gameObject);
@@ -266,6 +267,99 @@ public class StoryUI : MonoBehaviour
 
     // ━━━ 操作ヒント ━━━
     // target：ヒントを出す対象（ワールドの物）。null なら画面上の位置 viewportPos に出す
+    // UIの部品（ボタン・カード）の上に操作ヒントを出す
+    public static HintHandle ShowHintOnUI(string text, RectTransform target)
+    {
+        HintHandle handle = ShowHint(text, null, new Vector2(0.5f, 0.5f));
+        handle.InitOnUI(target);
+        return handle;
+    }
+
+    // ━━━ 説明カード：画面中央の短い説明。タップで閉じる（開いている間は時間がほぼ止まる）━━━
+    //   onClosed：閉じた時に呼ぶ
+    public static void ShowCard(string title, string body, System.Action onClosed = null)
+    {
+        StoryUI ui = Ensure();
+        ui.StartCoroutine(ui.CardRoutine(title, body, onClosed));
+    }
+
+    System.Collections.IEnumerator CardRoutine(string title, string body, System.Action onClosed)
+    {
+        // 時間をほぼ止める（タップ詳細・スキル選択と同じ仕組み）
+        object owner = new object();
+        SlowMotion.Request(owner, 0.05f);
+
+        // 画面を少し暗くして、文字に集中できるようにする
+        Image dim = UITheme.NewPanel(Root, new Color(0f, 0f, 0f, 0.55f), "CardDim");
+        dim.sprite = null;
+        dim.type = Image.Type.Simple;
+        UITheme.Stretch(dim.rectTransform);
+
+        Image panel = UITheme.NewPanel(dim.rectTransform, HintFillColor, "Card");
+        RectTransform rt = panel.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.55f);
+        rt.sizeDelta = new Vector2(820f, 420f);
+        Outline line = panel.gameObject.AddComponent<Outline>();
+        line.effectColor = HintFrameColor;
+        line.effectDistance = new Vector2(2f, -2f);
+
+        TextMeshProUGUI titleText = UITheme.NewText(rt, title, 46f, WhisperColor, TextAlignmentOptions.Center, "Title");
+        UITheme.PlaceTopStretch(titleText.rectTransform, 30f, 30f, 60f);
+        TextMeshProUGUI bodyText = UITheme.NewText(rt, body, 34f, new Color(0.92f, 0.9f, 0.97f), TextAlignmentOptions.Center, "Body");
+        UITheme.Inset(bodyText.rectTransform, 40f, 110f, 40f, 80f);
+        TextMeshProUGUI next = UITheme.NewText(rt, "タップで閉じる", 26f, PerceptionColor, TextAlignmentOptions.Center, "Next");
+        UITheme.PlaceBottomStretch(next.rectTransform, 30f, 24f, 40f);
+
+        CanvasGroup group = dim.gameObject.AddComponent<CanvasGroup>();
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.2f)
+        {
+            group.alpha = t;
+            yield return null;
+        }
+        group.alpha = 1f;
+
+        // 誤って閉じないよう、少し待ってからタップを受け付ける
+        yield return new WaitForSecondsRealtime(0.5f);
+        while (!(Input.GetMouseButtonUp(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended)))
+        {
+            next.alpha = 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 4f);
+            yield return null;
+        }
+
+        for (float t = 1f; t > 0f; t -= Time.unscaledDeltaTime / 0.15f)
+        {
+            group.alpha = t;
+            yield return null;
+        }
+        Destroy(dim.gameObject);
+        SlowMotion.Release(owner);
+        onClosed?.Invoke();
+    }
+
+    // ━━━ 暗転から明ける（0章の目覚め）━━━
+    public static void FadeFromBlack(float duration)
+    {
+        StoryUI ui = Ensure();
+        ui.StartCoroutine(ui.FadeRoutine(duration));
+    }
+
+    System.Collections.IEnumerator FadeRoutine(float duration)
+    {
+        Image black = UITheme.NewPanel(Root, Color.black, "FadeFromBlack");
+        black.sprite = null;
+        black.type = Image.Type.Simple;
+        UITheme.Stretch(black.rectTransform);
+        black.transform.SetAsFirstSibling();
+        // 最初は真っ暗のまま少し置いてから、ゆっくり明ける
+        yield return new WaitForSecondsRealtime(0.4f);
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / Mathf.Max(duration, 0.01f))
+        {
+            black.color = new Color(0f, 0f, 0f, 1f - t * t);
+            yield return null;
+        }
+        Destroy(black.gameObject);
+    }
+
     public static HintHandle ShowHint(string text, Transform target, Vector2 viewportPos)
     {
         StoryUI ui = Ensure();

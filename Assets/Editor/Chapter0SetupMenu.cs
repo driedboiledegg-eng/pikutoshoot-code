@@ -44,6 +44,8 @@ public static class Chapter0SetupMenu
     const string DefenseMeleeTemplate = "Assets/Resources/WeaponData/Prototype_Weapon/P_D_M_dagger.asset";
     // ③のボスが必ず落とすスキル【仮】：③で「防ぐ」を見せるので、バリア
     const string BossDropSkill = "Assets/Resources/SkillData/BarrierSkill_Data.asset";
+    // ② で最初から持たせる回復スキル
+    const string HealSkillPath = "Assets/Resources/SkillData/HealSkill_Data.asset";
     const string NamelessFolder = "Assets/assets/enemies/nameless";
     const string ProfilePatrol = "Assets/Resources/StoryData/Profile_Patrol.asset";
     const string ProfileNameless = "Assets/Resources/StoryData/Profile_Nameless.asset";
@@ -146,7 +148,8 @@ public static class Chapter0SetupMenu
         GroundSetupMenu.CreateShoreSets();   // 岸辺の地面（本番の素材を入れ直す。調整した数値は残る）
 
         // ─── 大陸・ステージ ───
-        CreateContinentAndStage(namelessPeople, patrolSpear, patrolBow, stick, stone, shieldVillager, patrolLeader);
+        CreateContinentAndStage(namelessPeople, patrolSpear, patrolBow, stick, stone, shieldVillager, patrolLeader,
+            spear, shield);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -160,7 +163,8 @@ public static class Chapter0SetupMenu
     //     ③ 岸辺  ：属性。地面は封印跡に森の素材を混ぜ、地上に近づける
     //   ★ 既にあるステージのWave・配置は上書きしない（調整を消さないため）。地面の設定だけ入れ直す
     static void CreateContinentAndStage(GameObject nameless, GameObject patrolSpear, GameObject patrolBow,
-        WeaponData stick, WeaponData stone, GameObject shieldVillager, GameObject patrolLeader)
+        WeaponData stick, WeaponData stone, GameObject shieldVillager, GameObject patrolLeader,
+        WeaponData spear, WeaponData shield)
     {
         EnsureFolder(Chapter0Folder);
         GroundLayerSet seal = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(SealGroundSetPath);
@@ -193,6 +197,19 @@ public static class Chapter0SetupMenu
             stage.waves.Add(NewWave("弓", 2f, 0.45f, false, (nameless, 2), (patrolSpear, 1), (patrolBow, 2)));
         });
         SetGround(s2, seal, sealObjects);
+        // ★ 最後に盾持ちの村人（盾を奪う。③の前にホームで装備する）
+        if (shieldVillager != null && s2.waves.Count > 0 &&
+            !s2.waves.Exists(w => w.enemyEntries.Exists(e => e.enemyPrefab == shieldVillager)))
+        {
+            s2.waves[s2.waves.Count - 1].enemyEntries.Add(new EnemySpawnEntry { enemyPrefab = shieldVillager, count = 1 });
+            s2.enemies.Clear();
+            FillEnemyList(s2);
+            Debug.Log("② の最後のWaveに盾持ちの村人を加えました");
+        }
+        // ② の前に、ホームで①で奪った槍を装備する案内。回復スキルを持たせる
+        s2.homeEquipWeapon = spear;
+        s2.grantSkill = AssetDatabase.LoadAssetAtPath<SkillData>(HealSkillPath);
+        EditorUtility.SetDirty(s2);
 
         // ③ 岸辺：盾持ちで「攻撃を防ぐ物がある」ことを見せ、最後に見回りの長（スキルを必ず落とす）
         System.Action<StageData> stage3Waves = stage =>
@@ -212,6 +229,9 @@ public static class Chapter0SetupMenu
             Debug.Log("③ 岸辺のWaveを、盾持ち・見回りの長の入った構成に作り直しました");
         }
         SetGround(s3, shore, shoreObjects);
+        // ③ の前に、ホームで②で奪った盾を装備する案内
+        s3.homeEquipWeapon = shield;
+        EditorUtility.SetDirty(s3);
 
         ContinentData continent = AssetDatabase.LoadAssetAtPath<ContinentData>(ContinentPath);
         if (continent == null)

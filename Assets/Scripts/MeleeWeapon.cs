@@ -327,6 +327,8 @@ public class MeleeWeapon : WeaponBase
 
         bool hasReflect = CheckHasReflect();
 
+        BattleEvents.RaisePlayerBlocked(proj.transform.position);
+
         // ★ 防いだ時：弾を弾くような光と火花
         if (useImpactEffects)
             MeleeImpactEffect.PlayParry(proj.transform.position, proj.transform.position - transform.position);

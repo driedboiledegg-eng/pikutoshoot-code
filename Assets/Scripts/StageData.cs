@@ -90,6 +90,12 @@ public class StageData : ScriptableObject
     [Tooltip("ONなら装備中の武器を持たずに始める（0章の1ステージ目：拾って手に入れる）")]
     public bool startWithoutWeapons = false;
 
+    [Tooltip("（0章）このステージの前に、ホームでこの武器を装備するよう案内する")]
+    public WeaponData homeEquipWeapon;
+
+    [Tooltip("（0章）このステージの前に持たせて装備するスキル（2ステージ目の回復スキルなど）")]
+    public SkillData grantSkill;
+
     [Header("=== Wave設定 ===")]
     public List<WaveData> waves = new List<WaveData>();
 

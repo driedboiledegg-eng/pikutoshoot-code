@@ -7,9 +7,10 @@ using System.Collections;
 //
 // 0章の大陸データは Resources/Chapter0 に置く（Resources/StageData には置かない）。
 // そのため世界地図・ステージ選択・大陸の解放の順番には入らない。
-//   0章は3ステージ：①軌道・奪取 ②攻撃と防御 ③属性
+//   0章は3ステージ：①軌道・奪取 ②遠近の違いとスキル ③防御（属性は2章で教える）
 //   ・0章を終えていなければ、ホーム画面に来るたびに、まだクリアしていない0章のステージへ進む
 //   ・最後のステージをクリアすると「0章を終えた」（StoryProgress.MarkTutorialDone）
+//   ・②・③の前は、ホームで奪った武器を装備するよう案内してから進む（HomeTutorial）
 //   ・再入場（Q13 決定）：終えた後は入れない。9章の後にもう一度入れるようにする（S6で実装）
 // 確認用：StorySettings.debugPlayChapter0 をONにすると、起動のたびに1ステージ目から順に遊べる
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -87,6 +88,9 @@ public static class Chapter0
 
         StageData stage = NextStage();
         if (stage == null) yield break;
+
+        // ★ ステージの前にホームで装備を案内する時は、すぐには進まない（出発ボタンで進む。HomeTutorial）
+        if (HomeTutorial.StartIfNeeded(stage)) yield break;
 
         if (GameManager.Instance != null) GameManager.Instance.currentStageData = stage;
         Debug.Log($"0章へ進みます：{stage.stageName}" +

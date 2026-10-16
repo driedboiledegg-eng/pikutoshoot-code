@@ -65,6 +65,9 @@ public class StageScrollManager : MonoBehaviour
 
         if (waves.Count > 0)
             StartWave(0);
+
+        // ★ 0章のステージなら、チュートリアルの進行役を置く
+        Chapter0Tutorial.StartIfNeeded();
     }
 
     // ステージごとの背景・装飾設定を反映する
@@ -123,6 +126,13 @@ public class StageScrollManager : MonoBehaviour
 
     void UpdateScrollSpeed(WaveData wave)
     {
+        // ★ チュートリアルで止めている間は流さない
+        if (TutorialHold.Active)
+        {
+            currentScrollSpeed = 0f;
+            return;
+        }
+
         switch (wave.scrollMode)
         {
             case ScrollMode.Constant:

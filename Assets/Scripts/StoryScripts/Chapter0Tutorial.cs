@@ -1,0 +1,289 @@
+using UnityEngine;
+using System.Collections;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 0章のチュートリアル（戦闘中の進行役）。docs/STORY_IMPL.md §7
+//
+// 0章のステージが始まると StageScrollManager が置く。ステージごとの台本を順に進める。
+//   ① 封印跡  ：暗転から明ける → 木の枝と石を「拾う」 → 敵が近づいたら「長押し」 → 見回り兵を「タップ」 → 奪う
+//   ② 外れ    ：弓の見回り兵で「射程外」 → HPが減ったら回復スキルを「選ぶ」「タップ」 → 最後に盾持ち（盾を奪う）
+//   ③ 岸辺    ：敵の盾に防がれた時・自分の盾で防いだ時に、防御の説明カード → 見回りの長（スキルを奪う）
+// ルール：ヒントの枠は操作を教える時だけ。起きたことは知覚ログが短く言い当てる。
+//         大事な場面では、地面と敵の出現を止め（TutorialHold）、時間をほぼ止めて（SlowMotion）文字に集中させる。
+// 文言はすべて下の Text にまとめてある（【仮】のものは後で差し替える）。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class Chapter0Tutorial : MonoBehaviour
+{
+    // ─── 文言 ───
+    static class Text
+    {
+        // 操作ヒント
+        public const string Pick = "拾う";
+        public const string Hold = "長押し";
+        public const string Tap = "タップ";
+        public const string Select = "選ぶ";
+
+        // 知覚ログ
+        public const string OutOfRange = "射程外";
+        public const string Repaired = "損傷を修復";
+        public const string EnemyBlocked = "攻撃を防がれた";
+        public const string PlayerBlocked = "攻撃を相殺";
+
+        // 防御の説明カード【仮】
+        public const string EnemyDefenseTitle = "防御";
+        public const string EnemyDefenseBody = "盾などの防御の武器は、\n飛んでくる攻撃を消す。\n敵も、防御の武器を持っている。";
+        public const string PlayerDefenseTitle = "防御";
+        public const string PlayerDefenseBody = "自分の防御の武器も、\n近づく攻撃へ向かって消す。\n攻撃の武器と一緒に持つ。";
+    }
+
+    const float FocusTimeScale = 0.15f;   // 大事な場面の時間の速さ（ほぼ止まる）
+
+    int stageIndex;
+    bool focused;
+
+    // 0章のステージなら進行役を置く
+    public static void StartIfNeeded()
+    {
+        StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+        if (!Chapter0.Contains(stage)) return;
+        if (FindObjectOfType<Chapter0Tutorial>() != null) return;
+
+        Chapter0Tutorial tutorial = new GameObject("Chapter0Tutorial").AddComponent<Chapter0Tutorial>();
+        tutorial.stageIndex = Chapter0.Continent.stages.IndexOf(stage);
+    }
+
+    void Start()
+    {
+        StoryUI.Ensure();
+        switch (stageIndex)
+        {
+            case 0: StartCoroutine(Stage1()); break;
+            case 1: StartCoroutine(Stage2()); break;
+            case 2: StartCoroutine(Stage3()); break;
+        }
+    }
+
+    void OnDestroy()
+    {
+        Focus(false);
+        TutorialHold.Release(this);
+        BattleEvents.EnemyBlocked -= OnEnemyBlocked;
+        BattleEvents.PlayerBlocked -= OnPlayerBlocked;
+    }
+
+    // ━━━ ① 封印跡：軌道と奪取 ━━━
+    IEnumerator Stage1()
+    {
+        // 暗転から明ける。拾うまでは地面も敵も止めておく
+        TutorialHold.Hold(this);
+        StoryUI.FadeFromBlack(1.6f);
+        yield return new WaitForSecondsRealtime(2f);
+
+        // 拾う
+        WeaponPickup[] pickups = FindObjectsOfType<WeaponPickup>();
+        if (pickups.Length > 0)
+        {
+            HintHandle hint = StoryUI.ShowHint(Text.Pick, pickups[0].transform, new Vector2(0.5f, 0.6f));
+            while (FindObjectsOfType<WeaponPickup>().Length > 0) yield return null;
+            hint.Dismiss();
+            yield return new WaitForSecondsRealtime(1f);   // 拾った武器が軌道に加わるのを見せる
+        }
+        TutorialHold.Release(this);
+
+        // 長押し：最初の敵が近づいたら
+        yield return WaitUntilEnemy(e => DistanceToPlayer(e) < 3.2f);
+        Focus(true);
+        HintHandle holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.4f));
+        // 押し始めたら時間を戻し、軌道が広がるのを見せる（少し続けたら成功）
+        while (HoldInputManager.Instance == null || !HoldInputManager.Instance.IsHolding) yield return null;
+        Focus(false);
+        yield return WaitUntilHeld(0.5f);
+        holdHint.Dismiss();
+
+        // タップ：見回り兵が見えたら（知覚ログ「脅威C 見回り兵 接近」は StoryUI が出す）
+        yield return WaitUntilEnemy(e => e.name.StartsWith("見回り兵"));
+        EnemyController patrol = FindEnemy(e => e.name.StartsWith("見回り兵"));
+        if (patrol != null)
+        {
+            yield return new WaitForSecondsRealtime(0.6f);   // 「接近」のログを読ませる
+            Focus(true);
+            HintHandle tapHint = StoryUI.ShowHint(Text.Tap, patrol.transform, new Vector2(0.5f, 0.6f));
+            while (!EnemyTapDetail.IsOpen && patrol != null) yield return null;
+            tapHint.Dismiss();
+            while (EnemyTapDetail.IsOpen) yield return null;
+            Focus(false);
+        }
+        // 倒すと武器を奪う（知覚ログ「武器を奪取」、0章は軌道に加わる）
+    }
+
+    // ━━━ ② 封印跡の外れ：遠近の違いとスキル ━━━
+    IEnumerator Stage2()
+    {
+        StartCoroutine(WatchOutOfRange());
+
+        // HPが減ったら（減らなくても、しばらく戦ったら）回復スキルを教える
+        float start = Time.time;
+        PlayerController player = FindObjectOfType<PlayerController>();
+        while (player != null && player.HPRatio > 0.6f && Time.time - start < 40f) yield return null;
+
+        SkillButtonUI healButton = FindHealButton();
+        if (healButton == null) yield break;
+
+        while (true)
+        {
+            Focus(true);
+            HintHandle select = StoryUI.ShowHintOnUI(Text.Select, (RectTransform)healButton.transform);
+            while (!SkillSelectionController.IsSelected(healButton)) yield return null;
+            select.Dismiss();
+
+            HintHandle tap = StoryUI.ShowHint(Text.Tap, null, new Vector2(0.5f, 0.55f));
+            while (SkillSelectionController.IsSelected(healButton)) yield return null;
+            tap.Dismiss();
+
+            // 使えた（クールタイムに入った）なら終わり。取り消した時は、もう一度教える
+            if (healButton.skill != null && !healButton.skill.IsReady)
+            {
+                StoryUI.Log(Text.Repaired);
+                Focus(false);
+                break;
+            }
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+        // 最後に盾持ちが出る（盾を奪う。3本の上限のため軌道には加わらない）
+    }
+
+    // 弓の見回り兵（遠距離）が、近接武器の届かない距離にしばらくいたら「射程外」
+    IEnumerator WatchOutOfRange()
+    {
+        float farTime = 0f;
+        while (true)
+        {
+            EnemyController far = FindEnemy(e => e.GetComponent<EnemyWeapon>() != null && DistanceToPlayer(e) > 3f);
+            farTime = far != null ? farTime + Time.deltaTime : 0f;
+            if (farTime > 1.5f)
+            {
+                StoryUI.Log(Text.OutOfRange);
+                yield break;
+            }
+            yield return null;
+        }
+    }
+
+    SkillButtonUI FindHealButton()
+    {
+        StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+        SkillData heal = stage != null ? stage.grantSkill : null;
+        foreach (SkillButtonUI b in FindObjectsOfType<SkillButtonUI>())
+        {
+            if (b.skill == null) continue;
+            if (heal != null && b.skill.skillData == heal) return b;
+            if (b.skill.skillName.Contains("ヒール")) return b;
+        }
+        return null;
+    }
+
+    // ━━━ ③ 岸辺：防御（敵も自分も） ━━━
+    bool enemyBlockShown, playerBlockShown, cardOpen;
+
+    IEnumerator Stage3()
+    {
+        BattleEvents.EnemyBlocked += OnEnemyBlocked;
+        BattleEvents.PlayerBlocked += OnPlayerBlocked;
+        yield break;
+        // 見回りの長の「接近」と、スキルの「能力を奪取」は StoryUI が出す
+    }
+
+    void OnEnemyBlocked(Vector3 position)
+    {
+        if (enemyBlockShown || cardOpen) return;
+        enemyBlockShown = true;
+        StoryUI.Log(Text.EnemyBlocked);
+        StartCoroutine(ShowCardAfter(0.35f, Text.EnemyDefenseTitle, Text.EnemyDefenseBody));
+    }
+
+    void OnPlayerBlocked(Vector3 position)
+    {
+        if (playerBlockShown || cardOpen) return;
+        playerBlockShown = true;
+        StoryUI.Log(Text.PlayerBlocked);
+        StartCoroutine(ShowCardAfter(0.35f, Text.PlayerDefenseTitle, Text.PlayerDefenseBody));
+    }
+
+    // 弾かれた様子を少し見せてから、説明カードを出す（カードを出している間は地面と敵の出現も止める）
+    IEnumerator ShowCardAfter(float delay, string title, string body)
+    {
+        cardOpen = true;
+        yield return new WaitForSecondsRealtime(delay);
+        TutorialHold.Hold(this);
+        bool closed = false;
+        StoryUI.ShowCard(title, body, () => closed = true);
+        while (!closed) yield return null;
+        TutorialHold.Release(this);
+        cardOpen = false;
+    }
+
+    // ━━━ 共通 ━━━
+
+    // 大事な場面：地面と敵の出現を止め、時間をほぼ止める
+    void Focus(bool on)
+    {
+        if (on == focused) return;
+        focused = on;
+        if (on)
+        {
+            TutorialHold.Hold(this);
+            SlowMotion.Request(this, FocusTimeScale);
+        }
+        else
+        {
+            TutorialHold.Release(this);
+            SlowMotion.Release(this);
+        }
+    }
+
+    IEnumerator WaitUntilEnemy(System.Func<EnemyController, bool> match)
+    {
+        while (FindEnemy(match) == null) yield return null;
+    }
+
+    // 画面に見えている敵のうち、条件に合う最初の1体
+    static EnemyController FindEnemy(System.Func<EnemyController, bool> match)
+    {
+        Camera cam = Camera.main;
+        foreach (EnemyController e in FindObjectsOfType<EnemyController>())
+        {
+            if (e.GetCurrentHP() <= 0f) continue;
+            if (cam != null)
+            {
+                Vector3 vp = cam.WorldToViewportPoint(e.transform.position);
+                if (vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f) continue;
+            }
+            if (match(e)) return e;
+        }
+        return null;
+    }
+
+    static Transform PlayerTransform()
+    {
+        GameObject p = GameObject.FindGameObjectWithTag("Player");
+        return p != null ? p.transform : null;
+    }
+
+    static float DistanceToPlayer(EnemyController e)
+    {
+        Transform p = PlayerTransform();
+        return p != null ? Vector2.Distance(p.position, e.transform.position) : float.MaxValue;
+    }
+
+    // 長押しを seconds 秒続けたら
+    static IEnumerator WaitUntilHeld(float seconds)
+    {
+        float held = 0f;
+        while (held < seconds)
+        {
+            HoldInputManager input = HoldInputManager.Instance;
+            held = input != null && input.IsHolding ? held + Time.unscaledDeltaTime : 0f;
+            yield return null;
+        }
+    }
+}
