@@ -9,8 +9,8 @@ using System.Collections;
 //               → 地面が流れ出し、新しい敵が現れたらスロー、長押しで軌道を変えられると案内「長押し」
 //               → 弓の見回り兵が撃ってきたらスロー、その敵を目立たせて「タップ」で持ち物を確認 → 何もない所をタップして閉じる
 //   ② 外れ    ：弓の見回り兵で「射程外」 → HPが減ったら「HPが減っている。スキルで回復する」と、スキルのカードを金色の枠で
-//               囲んで「選ぶ」「タップ」（スローは最初の少しだけ）→ 最後に盾持ち。敵が初めて弾を消したら防御の説明カード（盾を奪う）
-//   ③ 岸辺    ：自分の盾で初めて防いだ時に、防御の説明カード（敵の防御のカードは②で見ていなければここで）→ 見回りの長（スキルを奪う）
+//               囲んで「選ぶ」「タップ」（スローは最初の少しだけ）→ 最後に盾持ち（盾を奪う。②では防御の説明はしない）
+//   ③ 岸辺    ：敵の盾に初めて防がれた時・自分の盾で初めて防いだ時に、防御の説明カード → 見回りの長（スキルを奪う）
 // ルール：ヒントの枠は操作を教える時だけ。起きたことは知覚ログが短く言い当てる。
 //         大事な場面では、地面と敵の出現を止め（TutorialHold）、時間をほぼ止めて（SlowMotion）文字に集中させる。
 // 文言はすべて下の Text にまとめてある（【仮】のものは後で差し替える）。
@@ -46,8 +46,6 @@ public class Chapter0Tutorial : MonoBehaviour
 
     const float FocusTimeScale = 0.15f;   // 大事な場面の時間の速さ（ほぼ止まる）
 
-    // 敵の防御の説明カードを見たか（②で見たら③では出さない。セーブに残る）
-    const string FlagEnemyDefenseCard = "tutorial_enemy_defense_card";
 
     int stageIndex;
     bool focused;
@@ -80,7 +78,6 @@ public class Chapter0Tutorial : MonoBehaviour
         foreach (object owner in briefSlowOwners) SlowMotion.Release(owner);   // 途中でシーンが変わっても戻す
         TutorialHold.Release(this);
         BattleEvents.EnemyBlocked -= OnEnemyBlocked;
-        BattleEvents.EnemyBlocked -= OnEnemyBlockedStage2;
         BattleEvents.PlayerBlocked -= OnPlayerBlocked;
     }
 
@@ -154,7 +151,6 @@ public class Chapter0Tutorial : MonoBehaviour
     IEnumerator Stage2()
     {
         StartCoroutine(WatchOutOfRange());
-        BattleEvents.EnemyBlocked += OnEnemyBlockedStage2;
 
         // HPが減ったら（減らなくても、しばらく戦ったら）回復スキルを教える
         float start = Time.time;
@@ -190,17 +186,6 @@ public class Chapter0Tutorial : MonoBehaviour
             yield return new WaitForSecondsRealtime(0.3f);
         }
         // 最後に盾持ちが出る（盾を奪う。3本の上限のため軌道には加わらない）
-    }
-
-    // ② 敵が初めて弾を消した瞬間だけ、短くスローにする
-    bool stage2BlockShown;
-    void OnEnemyBlockedStage2(Vector3 position)
-    {
-        if (stage2BlockShown || cardOpen) return;
-        stage2BlockShown = true;
-        StoryUI.Log(Text.EnemyBlocked);
-        StoryProgress.SetFlag(FlagEnemyDefenseCard);
-        StartCoroutine(ShowCardAfter(0.35f, Text.EnemyDefenseTitle, Text.EnemyDefenseBody));
     }
 
     // 短いスロー（実時間 seconds 秒）
@@ -260,8 +245,6 @@ public class Chapter0Tutorial : MonoBehaviour
     {
         if (enemyBlockShown || cardOpen) return;
         enemyBlockShown = true;
-        if (StoryProgress.HasFlag(FlagEnemyDefenseCard)) return;   // ②で説明済み
-        StoryProgress.SetFlag(FlagEnemyDefenseCard);
         StoryUI.Log(Text.EnemyBlocked);
         StartCoroutine(ShowCardAfter(0.35f, Text.EnemyDefenseTitle, Text.EnemyDefenseBody));
     }
