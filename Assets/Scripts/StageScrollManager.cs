@@ -127,7 +127,7 @@ public class StageScrollManager : MonoBehaviour
     void UpdateScrollSpeed(WaveData wave)
     {
         // ★ チュートリアルで止めている間は流さない
-        if (TutorialHold.Active)
+        if (TutorialHold.ScrollStopped)
         {
             currentScrollSpeed = 0f;
             return;

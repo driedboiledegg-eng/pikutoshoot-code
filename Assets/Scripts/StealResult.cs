@@ -35,11 +35,6 @@ public class StealResult
     {
         SkillBannerUI.ShowSteal(ItemName, Icon, Rarity, TypeLabel, isNew);
         StoryUI.OnSteal(this);   // 知覚ログ「武器を奪取」、初回はささやき
-
-        // ★ 0章だけ：奪った武器がその場で公転軌道に加わる（本編はステージ後に受け取る）
-        StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
-        if (weapon != null && Chapter0.Contains(stage) && WeaponSlotManager.Instance != null)
-            WeaponSlotManager.Instance.AddWeaponNow(weapon);
         if (AudioManager.Instance != null) AudioManager.Instance.PlaySkillSE();
     }
 }

@@ -224,6 +224,8 @@ public class EnemyWeapon : MonoBehaviour
 
     void FireAtPlayer()
     {
+        BattleEvents.RaiseEnemyFired(GetComponentInParent<EnemyController>());
+
         GameObject proj = Instantiate(
             projectilePrefab,
             transform.position,

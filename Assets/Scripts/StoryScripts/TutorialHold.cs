@@ -10,32 +10,52 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class TutorialHold
 {
-    static readonly HashSet<object> holders = new HashSet<object>();
+    static readonly HashSet<object> scrollHolders = new HashSet<object>();
+    static readonly HashSet<object> spawnHolders = new HashSet<object>();
 
-    public static bool Active
+    // 地面の流れを止めているか
+    public static bool ScrollStopped => Alive(scrollHolders);
+    // 敵の出現を止めているか
+    public static bool SpawnStopped => Alive(spawnHolders);
+    public static bool Active => ScrollStopped || SpawnStopped;
+
+    static bool Alive(HashSet<object> set)
     {
-        get
-        {
-            holders.RemoveWhere(h => h == null || (h is Object o && o == null));
-            return holders.Count > 0;
-        }
+        set.RemoveWhere(h => h == null || (h is Object o && o == null));
+        return set.Count > 0;
     }
 
+    // 地面と敵の出現の両方を止める
     public static void Hold(object owner)
     {
-        if (owner != null) holders.Add(owner);
+        if (owner == null) return;
+        scrollHolders.Add(owner);
+        spawnHolders.Add(owner);
+    }
+
+    // 地面だけ止める（敵は出てくる。0章①の最初の撃退）
+    public static void HoldScroll(object owner)
+    {
+        if (owner != null) scrollHolders.Add(owner);
     }
 
     public static void Release(object owner)
     {
-        if (owner != null) holders.Remove(owner);
+        if (owner == null) return;
+        scrollHolders.Remove(owner);
+        spawnHolders.Remove(owner);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetOnPlay()
     {
-        holders.Clear();
-        UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => holders.Clear();
+        scrollHolders.Clear();
+        spawnHolders.Clear();
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) =>
+        {
+            scrollHolders.Clear();
+            spawnHolders.Clear();
+        };
     }
 }
 
@@ -50,8 +70,11 @@ public static class BattleEvents
     public static event System.Action<Vector3> EnemyBlocked;
     // プレイヤーが、防御の武器で敵の攻撃を防いだ（位置）
     public static event System.Action<Vector3> PlayerBlocked;
+    // 敵が、遠距離の武器でプレイヤーへ撃った
+    public static event System.Action<EnemyController> EnemyFired;
 
     public static void RaiseEnemyAppeared(EnemyController enemy) => EnemyAppeared?.Invoke(enemy);
     public static void RaiseEnemyBlocked(Vector3 position) => EnemyBlocked?.Invoke(position);
     public static void RaisePlayerBlocked(Vector3 position) => PlayerBlocked?.Invoke(position);
+    public static void RaiseEnemyFired(EnemyController enemy) => EnemyFired?.Invoke(enemy);
 }

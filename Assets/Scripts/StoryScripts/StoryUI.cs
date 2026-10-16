@@ -336,6 +336,41 @@ public class StoryUI : MonoBehaviour
         onClosed?.Invoke();
     }
 
+    // ━━━ 案内の文：画面の上の方に出し続ける（チュートリアルで、何をすればよいかを示す）━━━
+    public static GameObject ShowGuide(string text)
+    {
+        StoryUI ui = Ensure();
+        TextMeshProUGUI label = UITheme.NewText(ui.Root, text, 40f, WhisperColor, TextAlignmentOptions.Center, "Guide");
+        RectTransform rt = label.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.74f);
+        rt.sizeDelta = new Vector2(1000f, 120f);
+        label.outlineWidth = 0.18f;
+        label.outlineColor = new Color(0.05f, 0.03f, 0.08f, 1f);
+        CanvasGroup group = label.gameObject.AddComponent<CanvasGroup>();
+        ui.StartCoroutine(ui.FadeGroup(group, 0f, 1f, 0.25f, false));
+        return label.gameObject;
+    }
+
+    public static void HideGuide(GameObject guide)
+    {
+        if (guide == null) return;
+        CanvasGroup group = guide.GetComponent<CanvasGroup>();
+        if (group == null || instance == null) { Destroy(guide); return; }
+        instance.StartCoroutine(instance.FadeGroup(group, group.alpha, 0f, 0.25f, true));
+    }
+
+    System.Collections.IEnumerator FadeGroup(CanvasGroup group, float from, float to, float duration, bool destroy)
+    {
+        for (float t = 0f; t < 1f && group != null; t += Time.unscaledDeltaTime / duration)
+        {
+            group.alpha = Mathf.Lerp(from, to, t);
+            yield return null;
+        }
+        if (group == null) yield break;
+        group.alpha = to;
+        if (destroy) Destroy(group.gameObject);
+    }
+
     // ━━━ 暗転から明ける（0章の目覚め）━━━
     public static void FadeFromBlack(float duration)
     {

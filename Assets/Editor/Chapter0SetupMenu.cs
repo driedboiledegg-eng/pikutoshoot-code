@@ -173,17 +173,30 @@ public static class Chapter0SetupMenu
         GroundObjectSet shoreObjects = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(ShoreObjectSetPath);
 
         // ① 目覚め
-        StageData s1 = LoadOrCreateStage(Stage1Path, "封印跡", "干上がった海の底。目を覚ました場所。", stage =>
+        //   目覚め：名もなき民を撃退するまで地面は止まる（チュートリアル）
+        //   弓    ：弓の見回り兵が撃ってきたら、タップで持ち物を確かめる（初めてのスロー）
+        //   槍    ：槍の見回り兵（②の前にホームで槍を装備する）
+        System.Action<StageData> stage1Waves = stage =>
         {
-            stage.waves.Add(NewWave("目覚め", 3f, 0.35f, false, (nameless, 2)));
-            stage.waves.Add(NewWave("灯り", 2.5f, 0.4f, false, (nameless, 3), (patrolSpear, 1)));
-            stage.waves.Add(NewWave("見回り", 2f, 0.45f, false, (nameless, 2), (patrolSpear, 1), (patrolBow, 1)));
-        });
+            stage.waves.Add(NewWave("目覚め", 2.5f, 0.35f, false, (nameless, 2)));
+            stage.waves.Add(NewWave("弓", 2.5f, 0.4f, false, (nameless, 2), (patrolBow, 1)));
+            stage.waves.Add(NewWave("槍", 2f, 0.45f, false, (nameless, 2), (patrolSpear, 1)));
+        };
+        StageData s1 = LoadOrCreateStage(Stage1Path, "封印跡", "干上がった海の底。目を覚ました場所。", stage1Waves);
+        // ★ 以前の構成（弓の見回り兵が最後）なら作り直す
+        if (!s1.waves.Exists(w => w.waveName == "弓"))
+        {
+            s1.waves.Clear();
+            s1.enemies.Clear();
+            stage1Waves(s1);
+            FillEnemyList(s1);
+            Debug.Log("① 封印跡のWaveを、弓の見回り兵が先に出る構成に作り直しました");
+        }
         s1.startWithoutWeapons = true;
         if (s1.setPieces.Count == 0) AddStage1SetPieces(s1);
         if (s1.weaponPickups.Count == 0)
         {
-            // 少し先に落ちている（画面の中に見える位置）。タップか、流れてきて触れると拾う
+            // 少し先に落ちている（画面の中に見える位置）。敵が近づくと、チュートリアルが拾わせる
             s1.weaponPickups.Add(new StageWeaponPickup { weapon = stick, position = new Vector2(-0.8f, 2.2f) });
             s1.weaponPickups.Add(new StageWeaponPickup { weapon = stone, position = new Vector2(0.8f, 2.6f) });
         }

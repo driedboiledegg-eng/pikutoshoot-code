@@ -1,12 +1,11 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 地面に落ちている武器（0章の木の枝・石）
 //
 // 背景に同化しないよう、はっきり目立たせる：
 //   白い縁取り（点滅）／大きめの紫の光／広がる光の輪／立ち上る光の粒／ふわふわ浮く
-// タップするか、流れてきてプレイヤーに触れると拾う。
+// 0章①のチュートリアルが拾わせる（Pick）。流れてきてプレイヤーに触れた時も拾う。タップでは拾わない。
 // 拾うと、敵から奪った時と同じ演出（StolenLoot）でプレイヤーへ吸い寄せられ、
 // 届いたらその場で公転軌道に加わる（WeaponSlotManager.AddWeaponNow）。
 // 持っていない武器なら持ち物にも加える。
@@ -14,8 +13,6 @@ using UnityEngine.EventSystems;
 public class WeaponPickup : MonoBehaviour
 {
     const float TouchRadius = 1.1f;      // プレイヤーにこの距離まで近づいたら拾う
-    const float TapRadius = 0.6f;        // タップした位置からこの距離（＋絵の大きさ）なら拾う
-    const float TapMaxDuration = 0.3f;
 
     const float BobHeight = 0.06f;       // 浮き沈みの幅（ユニット）
     const float RingInterval = 1.1f;     // 光の輪が広がる間隔（秒）
@@ -36,8 +33,6 @@ public class WeaponPickup : MonoBehaviour
     float ringTime;
     float sparkTimer;
 
-    float pressTime;
-    bool pressOnUI;
 
     public void Init(WeaponData data, SpriteRenderer sr)
     {
@@ -199,45 +194,10 @@ public class WeaponPickup : MonoBehaviour
             return;
         }
 
-        ReadTap();
     }
 
-    void ReadTap()
-    {
-        bool began, ended;
-        Vector2 pos;
-        int fingerId = -1;
-        if (Input.touchCount > 0)
-        {
-            Touch t = Input.GetTouch(0);
-            began = t.phase == TouchPhase.Began;
-            ended = t.phase == TouchPhase.Ended;
-            pos = t.position;
-            fingerId = t.fingerId;
-        }
-        else
-        {
-            began = Input.GetMouseButtonDown(0);
-            ended = Input.GetMouseButtonUp(0);
-            pos = Input.mousePosition;
-        }
-
-        if (began)
-        {
-            pressTime = Time.unscaledTime;
-            EventSystem es = EventSystem.current;
-            pressOnUI = es != null && (fingerId >= 0 ? es.IsPointerOverGameObject(fingerId) : es.IsPointerOverGameObject());
-        }
-        if (!ended || pressOnUI || Time.unscaledTime - pressTime > TapMaxDuration) return;
-
-        Camera cam = Camera.main;
-        if (cam == null) return;
-        Vector2 world = cam.ScreenToWorldPoint(pos);
-        float reach = TapRadius + (itemRenderer != null ? itemRenderer.bounds.extents.magnitude * 0.5f : 0f);
-        if (Vector2.Distance(world, transform.position) < reach) Pick();
-    }
-
-    void Pick()
+    // 拾う（0章①：敵が近づいた時に、チュートリアルの進行役が呼ぶ）
+    public void Pick()
     {
         picked = true;
         // 目立たせるための飾りは外してから飛ばす

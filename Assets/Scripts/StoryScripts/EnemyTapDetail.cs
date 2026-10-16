@@ -22,6 +22,7 @@ public class EnemyTapDetail : MonoBehaviour
     const float TapMaxDuration = 0.25f;   // これより長く押したら長押し（タップではない）
     const float TapMaxMove = 30f;         // 指がこれ以上動いたらタップではない（ピクセル）
     const float PickRadius = 0.6f;        // タップした位置からこの距離までの敵を選ぶ（ユニット）
+    const float TapPadding = 0.3f;        // 敵の体の絵より、この分だけ広くタップを受け付ける（ユニット）
     const float SlowScale = 0.25f;        // スキル選択と同じ速さ
 
     static readonly Color PanelColor = new Color(0.08f, 0.06f, 0.12f, 0.92f);
@@ -172,6 +173,24 @@ public class EnemyTapDetail : MonoBehaviour
     // タップした位置の敵。当たり判定に入っていなければ、近くの一番近い敵
     static EnemyController PickEnemy(Vector2 world)
     {
+        // ★ 敵の体の絵より一回り大きい範囲（TapPadding）を当たりにする。重なっていたら中心が近い方
+        EnemyController hit = null;
+        float hitDistance = float.MaxValue;
+        foreach (EnemyController ec in FindObjectsOfType<EnemyController>())
+        {
+            if (ec.GetCurrentHP() <= 0f) continue;
+            Bounds b = BodyBounds(ec);
+            b.Expand(TapPadding * 2f);
+            if (!b.Contains(new Vector3(world.x, world.y, b.center.z))) continue;
+            float d = Vector2.Distance(world, b.center);
+            if (d < hitDistance)
+            {
+                hitDistance = d;
+                hit = ec;
+            }
+        }
+        if (hit != null) return hit;
+
         foreach (Collider2D col in Physics2D.OverlapPointAll(world))
         {
             EnemyController ec = col.GetComponentInParent<EnemyController>();
@@ -191,6 +210,22 @@ public class EnemyTapDetail : MonoBehaviour
             }
         }
         return best;
+    }
+
+    // 敵の体の絵の範囲（浮かべている武器・HPバーは除く）
+    static Bounds BodyBounds(EnemyController ec)
+    {
+        bool found = false;
+        Bounds bounds = new Bounds(ec.transform.position, Vector3.one * 0.5f);
+        foreach (SpriteRenderer sr in ec.GetComponentsInChildren<SpriteRenderer>())
+        {
+            if (!sr.enabled || sr.sprite == null) continue;
+            if (sr.gameObject.name.StartsWith("HeldWeapon")) continue;
+            if (sr.GetComponentInParent<Canvas>() != null) continue;
+            if (!found) { bounds = sr.bounds; found = true; }
+            else bounds.Encapsulate(sr.bounds);
+        }
+        return bounds;
     }
 
     // ━━━ 開く・閉じる ━━━
