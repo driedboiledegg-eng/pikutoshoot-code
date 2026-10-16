@@ -327,28 +327,68 @@ public class EnemyVisualController : MonoBehaviour
 
     // ★ 浮かべている武器で攻撃する（プレイヤーの近接武器と同じ型の動き。MeleeMotionRunner）
     //   一撃の瞬間に strike を呼ぶ。その武器を浮かべていない・動きの最中なら false（呼び出し側がその場で攻撃する）
-    public bool PlayHeldWeaponMotion(WeaponData data, System.Func<Vector3> target, System.Func<bool> strike)
+    //   攻撃：体ごと踏み込み、武器は体から meleeMaxReach までしか伸ばさない。それでも遠ければ斬撃の波で届かせる
+    //   防御（defend）：踏み込まず、武器は体の前（meleeDefendReach）で振るだけ
+    public bool PlayHeldWeaponMotion(WeaponData data, System.Func<Vector3> target, System.Func<bool> strike,
+                                     bool defend = false)
     {
         if (data == null || data.meleeMotion == MeleeMotion.Legacy) return false;
         HeldWeapon held = heldWeapons.Find(w => w.data == data && w.renderer != null);
         if (held == null || held.busy) return false;
-        StartCoroutine(HeldWeaponMotion(held, target, strike));
+        StartCoroutine(HeldWeaponMotion(held, target, strike, defend));
         return true;
     }
 
-    System.Collections.IEnumerator HeldWeaponMotion(HeldWeapon held, System.Func<Vector3> target, System.Func<bool> strike)
+    System.Collections.IEnumerator HeldWeaponMotion(HeldWeapon held, System.Func<Vector3> target,
+                                                    System.Func<bool> strike, bool defend)
     {
         held.busy = true;
         Transform t = held.renderer.transform;
         Vector3 holdScale = t.localScale;
 
-        Vector3 last = target();
-        Vector3 TargetPos()
+        // 本当の目標（プレイヤー・弾）の位置
+        Vector3 lastReal = target();
+        Vector3 RealTarget()
         {
             Vector3 p = target();
-            if (!float.IsNaN(p.x)) last = p;
-            return last;
+            if (!float.IsNaN(p.x)) lastReal = p;
+            return lastReal;
         }
+
+        // 武器を振る目標：体から reach までに縮める（武器だけが遠くへ飛んでいかないように）
+        float reach = defend ? settings.meleeDefendReach : settings.meleeMaxReach;
+        Vector3 TargetPos()
+        {
+            Vector3 body = transform.position;
+            Vector3 to = RealTarget() - body;
+            to.z = 0f;
+            float m = to.magnitude;
+            return m <= reach || m < 0.0001f ? body + to : body + to / m * reach;
+        }
+
+        // ★ 体ごと踏み込む（攻撃だけ）。動きが終わったら下がる
+        EnemyController controller = GetComponent<EnemyController>();
+        Vector3 lunge = Vector3.zero;
+        if (!defend && settings.meleeLungeDistance > 0f)
+        {
+            Vector3 to = RealTarget() - transform.position;
+            to.z = 0f;
+            float amount = Mathf.Clamp(to.magnitude - settings.meleeLungeMinGap, 0f, settings.meleeLungeDistance);
+            if (amount > 0.01f) lunge = to.normalized * amount;
+        }
+        if (controller != null) controller.PauseMovement(1f);
+        if (lunge != Vector3.zero) StartCoroutine(MoveBody(lunge, 0.1f));
+
+        // ★ 一撃：近ければそのまま当てる。武器が届かない遠さなら、斬撃の波を飛ばして届いた時に当てる
+        System.Func<bool> strikeOrWave = () =>
+        {
+            if (!defend && Vector2.Distance(transform.position, RealTarget()) > reach + 0.25f)
+            {
+                SlashWave.Fire(t.position, RealTarget, new Color(1f, 0.92f, 0.85f, 0.9f), () => strike());
+                return false;
+            }
+            return strike();
+        };
 
         Vector2 dir = TargetPos() - t.position;
         if (dir.sqrMagnitude < 0.0001f) dir = Vector2.down;
@@ -370,8 +410,8 @@ public class EnemyVisualController : MonoBehaviour
             setRotation = a => t.rotation = Quaternion.Euler(0f, 0f, a),
             startAngle = t.eulerAngles.z,
             baseScale = holdScale,
-            size = Mathf.Clamp(length / 1.1f, 0.5f, 1.1f),
-            strike = strike,
+            size = Mathf.Clamp(length / 1.1f, 0.5f, 1.1f) * (defend ? 0.6f : 1f),
+            strike = strikeOrWave,
             trail = held.trail,
             shake = false,   // 敵の攻撃では画面を揺らさない
         };
@@ -386,7 +426,25 @@ public class EnemyVisualController : MonoBehaviour
             yield return null;
         }
         if (t != null) t.localScale = holdScale;
+
+        // 踏み込んだ分だけ下がってから、また自分で動き出す
+        if (lunge != Vector3.zero) yield return MoveBody(-lunge, 0.15f);
+        if (controller != null) controller.PauseMovement(0f);
         held.busy = false;
+    }
+
+    // 体を offset だけ、duration 秒かけて動かす（ほかの動きと重なっても崩れないよう、差分で足す）
+    System.Collections.IEnumerator MoveBody(Vector3 offset, float duration)
+    {
+        Vector3 applied = Vector3.zero;
+        for (float k = 0f; k < 1f; k += Time.deltaTime / duration)
+        {
+            Vector3 want = offset * (1f - (1f - k) * (1f - k));
+            transform.position += want - applied;
+            applied = want;
+            yield return null;
+        }
+        transform.position += offset - applied;
     }
 
     // ─── 足元の黒い靄 ───

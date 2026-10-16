@@ -236,6 +236,19 @@ public class EnemyVisualSettings : ScriptableObject
     [Tooltip("武器がゆらゆら上下する幅（ユニット）")]
     public float heldWeaponHover = 0.05f;
 
+    [Header("=== 敵の近接攻撃の動き ===")]
+    [Tooltip("攻撃する時に、体ごとプレイヤーへ踏み込む距離（ユニット）。振った後は元の位置へ下がる")]
+    [Range(0f, 1.5f)] public float meleeLungeDistance = 0.5f;
+
+    [Tooltip("踏み込んでも、プレイヤーとこの距離より近くには寄らない")]
+    [Range(0f, 1.5f)] public float meleeLungeMinGap = 0.6f;
+
+    [Tooltip("武器を体から伸ばせる距離（ユニット）。これより遠い時は、武器は手元で振り、斬撃の波を飛ばして届かせる")]
+    [Range(0.2f, 2f)] public float meleeMaxReach = 0.8f;
+
+    [Tooltip("盾などで弾を防ぐ時に、武器を体の前へ出す距離（ユニット）。防御では弾の方へ飛ばさない")]
+    [Range(0f, 1f)] public float meleeDefendReach = 0.3f;
+
 
     [Header("=== 武器の奪取 ===")]
     [Tooltip("その武器と同じ属性の武器で止めを刺した時、奪う確率を何倍にするか")]

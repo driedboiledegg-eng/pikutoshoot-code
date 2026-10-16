@@ -178,10 +178,10 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
     // ★ 浮かべている武器を、型ごとの動き（振り抜き・突き・叩きつけ・押し出し）で振る。
     //   一撃の瞬間に strike を呼ぶ。動かせない時（武器を浮かべていない・Legacy）は false
-    bool PlayMotion(System.Func<Vector3> target, System.Func<bool> strike)
+    bool PlayMotion(System.Func<Vector3> target, System.Func<bool> strike, bool defend = false)
     {
         EnemyVisualController visual = GetComponentInParent<EnemyVisualController>();
-        return visual != null && visual.PlayHeldWeaponMotion(weaponData, target, strike);
+        return visual != null && visual.PlayHeldWeaponMotion(weaponData, target, strike, defend);
     }
 
     // 複数の弾を斬る（多段制限・ダメージ分配あり）
@@ -191,7 +191,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
         //   見た目として、盾などを一番近い弾のいた方へ型ごとの動きで振る
         Vector3 aim = bullets.Count > 0 && bullets[0] != null ? bullets[0].transform.position : transform.position;
         InterceptBullets(bullets);
-        PlayMotion(() => aim, () => true);
+        PlayMotion(() => aim, () => true, defend: true);
     }
 
     void InterceptBullets(List<WeaponProjectile> bullets)

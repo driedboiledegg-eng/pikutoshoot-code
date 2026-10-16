@@ -163,10 +163,20 @@ public class EnemyController : MonoBehaviour
         if (visual != null) visual.Flash(critical ? 0.12f : 0.08f);
     }
 
+    // ★ 近接攻撃の踏み込み中は、自分では動かない（踏み込み・戻りは EnemyVisualController が動かす）
+    float movementPauseTimer;
+    public void PauseMovement(float duration)
+    {
+        // 0 以下なら止めるのをやめる（また自分で動き出す）
+        movementPauseTimer = duration <= 0f ? 0f : Mathf.Max(movementPauseTimer, duration);
+    }
+
     void Update()
     {
         // ★ 図鑑：画面に出てきたら「遭遇済み」にする
         if (!encounterRecorded) CheckEncounter();
+
+        if (movementPauseTimer > 0f) movementPauseTimer -= Time.deltaTime;
 
         // ★ ヒットストップ中は動かない（押された分だけ下がる）
         if (hitStopTimer > 0f)
@@ -178,7 +188,7 @@ public class EnemyController : MonoBehaviour
             return;
         }
 
-        if (player == null) return;
+        if (player == null || movementPauseTimer > 0f) return;
 
         switch (movementType)
         {
