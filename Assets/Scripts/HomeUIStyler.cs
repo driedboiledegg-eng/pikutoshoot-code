@@ -117,9 +117,23 @@ public class HomeUIStyler : MonoBehaviour
 
         UITheme.MakePanel(topBar.gameObject, UITheme.Panel);
 
-        WrapCurrency(topBar, "GoldText", "ゴールド", UITheme.Gold, 16f, 306f);
-        WrapCurrency(topBar, "SkillPointTex", "スキルのかけら", UITheme.Shard, 346f, 306f);
-        WrapCurrency(topBar, "DeathCoinText", "死神コイン", UITheme.DeathCoin, 676f, 308f);
+        WrapCurrency(topBar, "GoldText", "ゴールド", UITheme.Gold, 16f, 256f);
+        WrapCurrency(topBar, "SkillPointTex", "スキルのかけら", UITheme.Shard, 284f, 256f);
+        WrapCurrency(topBar, "DeathCoinText", "死神コイン", UITheme.DeathCoin, 552f, 256f);
+        AddSettingsButton(topBar);
+    }
+
+    // 右端に「設定」ボタン（音量・フレームレート・データ削除など。SettingsPanel）
+    void AddSettingsButton(Transform topBar)
+    {
+        if (topBar.Find("SettingsButton") != null) return;
+
+        Image bg = UITheme.NewPanel(topBar, UITheme.PanelRaised, "SettingsButton", true);
+        UITheme.NewText(bg.rectTransform, "設定", 30f, UITheme.Text, TextAlignmentOptions.Center, "Label");
+        Button button = bg.gameObject.AddComponent<Button>();
+        UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 30f);
+        UITheme.PlaceTopRight(bg.rectTransform, 16f, 17f, 160f, 86f);
+        button.onClick.AddListener(SettingsPanel.Open);
     }
 
     // 数字だけのテキストを、丸い印と名前の付いたチップに入れ直す

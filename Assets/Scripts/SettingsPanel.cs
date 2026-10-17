@@ -1,0 +1,304 @@
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+using TMPro;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 設定画面（ホームの上の帯の「設定」ボタンから開く。コードで組み立て）
+//
+//   BGM の音量／効果音の音量／フレームレート（30・60）／画面の揺れ（オン・オフ）
+//   一番下に「データを削除」：確認してから、セーブデータを消してタイトルからやり直す（GameDataReset）
+// 変えた値はその場で反映・保存する（GameSettings）。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class SettingsPanel : MonoBehaviour
+{
+    static class Text
+    {
+        public const string Title = "設定";
+        public const string Close = "閉じる";
+        public const string Bgm = "BGM";
+        public const string Se = "効果音";
+        public const string FrameRate = "フレームレート";
+        public const string FrameRateNote = "60 の方がなめらか。30 は電池が長もちする";
+        public const string ScreenShake = "画面の揺れ";
+        public const string On = "オン";
+        public const string Off = "オフ";
+        public const string DeleteData = "データを削除";
+        public const string DeleteNote = "すべての進行を消して、最初から遊ぶ";
+        public const string ConfirmTitle = "データを削除しますか？";
+        public const string ConfirmBody = "持ち物・お金・ステージの進行・図鑑・物語の進行が\nすべて消えて、タイトルに戻ります。\n元に戻せません。";
+        public const string ConfirmYes = "削除する";
+        public const string ConfirmNo = "やめる";
+    }
+
+    const int SortingOrder = 300;          // ホームの画面より手前、案内（StoryUI：400）より奥
+    const float PanelWidth = 880f;
+    const float PanelHeight = 1240f;
+    const float RowHeight = 150f;
+    const float SePreviewInterval = 0.15f;
+
+    static SettingsPanel instance;
+
+    Button[] frameRateButtons;
+    Button shakeOnButton, shakeOffButton;
+    GameObject confirmDialog;
+    float lastSePreview;
+
+    public static void Open()
+    {
+        if (instance != null) return;
+        GameObject obj = new GameObject("SettingsPanel");
+        instance = obj.AddComponent<SettingsPanel>();
+        instance.Build();
+    }
+
+    void OnDestroy()
+    {
+        if (instance == this) instance = null;
+    }
+
+    // ━━━ 組み立て ━━━
+    void Build()
+    {
+        Canvas canvas = gameObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = SortingOrder;
+        CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1000f, 1920f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        gameObject.AddComponent<GraphicRaycaster>();
+
+        // 後ろを暗くして、ホームのボタンを押せないようにする
+        Image dim = UITheme.NewPanel(transform, new Color(0f, 0f, 0f, 0.6f), "Dim", true);
+        dim.sprite = null;
+        UITheme.Stretch(dim.rectTransform);
+
+        Image panel = UITheme.NewPanel(transform, UITheme.Panel, "Panel", true);
+        RectTransform pr = panel.rectTransform;
+        pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0.5f);
+        pr.pivot = new Vector2(0.5f, 0.5f);
+        pr.sizeDelta = new Vector2(PanelWidth, PanelHeight);
+
+        TextMeshProUGUI title = UITheme.NewText(pr, Text.Title, 48f, UITheme.Text, TextAlignmentOptions.Left, "Title");
+        UITheme.PlaceTopLeft(title.rectTransform, 48f, 40f, 400f, 70f);
+
+        Button close = NewButton(pr, Text.Close, UITheme.PanelRaised, 30f, Close);
+        UITheme.PlaceTopRight((RectTransform)close.transform, 36f, 36f, 180f, 80f);
+
+        float y = 160f;
+        AddSliderRow(pr, Text.Bgm, y, GameSettings.BgmVolume, v => GameSettings.BgmVolume = v);
+        y += RowHeight;
+        AddSliderRow(pr, Text.Se, y, GameSettings.SeVolume, v =>
+        {
+            GameSettings.SeVolume = v;
+            PreviewSe();
+        });
+        y += RowHeight;
+        AddFrameRateRow(pr, y);
+        y += RowHeight + 50f;
+        AddScreenShakeRow(pr, y);
+
+        // 一番下：データを削除
+        Image line = UITheme.NewPanel(pr, UITheme.Line, "Line");
+        line.sprite = null;
+        RectTransform lr = line.rectTransform;
+        lr.anchorMin = new Vector2(0f, 0f);
+        lr.anchorMax = new Vector2(1f, 0f);
+        lr.pivot = new Vector2(0.5f, 0f);
+        lr.offsetMin = new Vector2(48f, 0f);
+        lr.offsetMax = new Vector2(-48f, 0f);
+        lr.anchoredPosition = new Vector2(0f, 250f);
+        lr.sizeDelta = new Vector2(lr.sizeDelta.x, 3f);
+
+        TextMeshProUGUI note = UITheme.NewText(pr, Text.DeleteNote, 24f, UITheme.SubText, TextAlignmentOptions.Center, "DeleteNote");
+        UITheme.PlaceBottomStretch(note.rectTransform, 48f, 160f, 50f);
+
+        Button delete = NewButton(pr, Text.DeleteData, UITheme.Danger, 34f, ShowConfirm);
+        UITheme.PlaceBottomStretch((RectTransform)delete.transform, 120f, 50f, 100f);
+
+        RefreshChoices();
+    }
+
+    void AddSliderRow(RectTransform parent, string label, float y, float value, UnityAction<float> onChanged)
+    {
+        TextMeshProUGUI name = UITheme.NewText(parent, label, 34f, UITheme.Text, TextAlignmentOptions.Left, label);
+        UITheme.PlaceTopLeft(name.rectTransform, 48f, y, 220f, 80f);
+
+        TextMeshProUGUI percent = UITheme.NewText(parent, Percent(value), 30f, UITheme.SubText, TextAlignmentOptions.Right, "Percent");
+        UITheme.PlaceTopRight(percent.rectTransform, 48f, y, 110f, 80f);
+
+        Slider slider = NewSlider(parent);
+        RectTransform sr = (RectTransform)slider.transform;
+        sr.anchorMin = sr.anchorMax = new Vector2(0f, 1f);
+        sr.pivot = new Vector2(0f, 0.5f);
+        sr.anchoredPosition = new Vector2(270f, -y - 40f);
+        sr.sizeDelta = new Vector2(PanelWidth - 270f - 180f, 60f);
+        slider.value = value;
+        slider.onValueChanged.AddListener(v => percent.text = Percent(v));
+        slider.onValueChanged.AddListener(onChanged);
+    }
+
+    void AddFrameRateRow(RectTransform parent, float y)
+    {
+        TextMeshProUGUI name = UITheme.NewText(parent, Text.FrameRate, 34f, UITheme.Text, TextAlignmentOptions.Left, "FrameRate");
+        UITheme.PlaceTopLeft(name.rectTransform, 48f, y, 300f, 80f);
+
+        int[] choices = GameSettings.FrameRateChoices;
+        frameRateButtons = new Button[choices.Length];
+        for (int i = 0; i < choices.Length; i++)
+        {
+            int fps = choices[i];
+            Button b = NewButton(parent, fps.ToString(), UITheme.PanelRaised, 30f, () =>
+            {
+                GameSettings.FrameRate = fps;
+                RefreshChoices();
+            });
+            UITheme.PlaceTopRight((RectTransform)b.transform, 48f + (choices.Length - 1 - i) * 170f, y, 150f, 80f);
+            frameRateButtons[i] = b;
+        }
+
+        TextMeshProUGUI note = UITheme.NewText(parent, Text.FrameRateNote, 22f, UITheme.SubText, TextAlignmentOptions.Left, "FrameRateNote");
+        UITheme.PlaceTopLeft(note.rectTransform, 48f, y + 92f, PanelWidth - 96f, 40f);
+    }
+
+    void AddScreenShakeRow(RectTransform parent, float y)
+    {
+        TextMeshProUGUI name = UITheme.NewText(parent, Text.ScreenShake, 34f, UITheme.Text, TextAlignmentOptions.Left, "ScreenShake");
+        UITheme.PlaceTopLeft(name.rectTransform, 48f, y, 300f, 80f);
+
+        shakeOnButton = NewButton(parent, Text.On, UITheme.PanelRaised, 30f, () =>
+        {
+            GameSettings.ScreenShake = true;
+            RefreshChoices();
+        });
+        UITheme.PlaceTopRight((RectTransform)shakeOnButton.transform, 48f + 170f, y, 150f, 80f);
+
+        shakeOffButton = NewButton(parent, Text.Off, UITheme.PanelRaised, 30f, () =>
+        {
+            GameSettings.ScreenShake = false;
+            RefreshChoices();
+        });
+        UITheme.PlaceTopRight((RectTransform)shakeOffButton.transform, 48f, y, 150f, 80f);
+    }
+
+    // 選んでいる方を目立たせる
+    void RefreshChoices()
+    {
+        int[] choices = GameSettings.FrameRateChoices;
+        for (int i = 0; i < frameRateButtons.Length; i++)
+            SetSelected(frameRateButtons[i], GameSettings.FrameRate == choices[i]);
+        SetSelected(shakeOnButton, GameSettings.ScreenShake);
+        SetSelected(shakeOffButton, !GameSettings.ScreenShake);
+    }
+
+    static void SetSelected(Button button, bool selected)
+    {
+        UITheme.StyleButton(button, selected ? UITheme.Accent : UITheme.PanelRaised,
+            selected ? UITheme.Text : UITheme.SubText, 30f);
+    }
+
+    void PreviewSe()
+    {
+        if (Time.unscaledTime - lastSePreview < SePreviewInterval) return;
+        lastSePreview = Time.unscaledTime;
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayHitSE();
+    }
+
+    void Close()
+    {
+        Destroy(gameObject);
+    }
+
+    // ━━━ データ削除の確認 ━━━
+    void ShowConfirm()
+    {
+        if (confirmDialog != null) return;
+
+        Image dim = UITheme.NewPanel(transform, new Color(0f, 0f, 0f, 0.6f), "ConfirmDim", true);
+        dim.sprite = null;
+        UITheme.Stretch(dim.rectTransform);
+        confirmDialog = dim.gameObject;
+
+        Image box = UITheme.NewPanel(dim.rectTransform, UITheme.PanelRaised, "ConfirmBox", true);
+        RectTransform br = box.rectTransform;
+        br.anchorMin = br.anchorMax = new Vector2(0.5f, 0.5f);
+        br.pivot = new Vector2(0.5f, 0.5f);
+        br.sizeDelta = new Vector2(800f, 560f);
+
+        TextMeshProUGUI title = UITheme.NewText(br, Text.ConfirmTitle, 40f, UITheme.Text, TextAlignmentOptions.Center, "Title");
+        UITheme.PlaceTopStretch(title.rectTransform, 40f, 50f, 70f);
+
+        TextMeshProUGUI body = UITheme.NewText(br, Text.ConfirmBody, 28f, UITheme.SubText, TextAlignmentOptions.Center, "Body");
+        body.textWrappingMode = TextWrappingModes.Normal;
+        UITheme.PlaceTopStretch(body.rectTransform, 40f, 150f, 200f);
+
+        Button no = NewButton(br, Text.ConfirmNo, UITheme.Panel, 32f, HideConfirm);
+        RectTransform nr = (RectTransform)no.transform;
+        nr.anchorMin = nr.anchorMax = new Vector2(0.5f, 0f);
+        nr.pivot = new Vector2(1f, 0f);
+        nr.anchoredPosition = new Vector2(-20f, 50f);
+        nr.sizeDelta = new Vector2(300f, 100f);
+
+        Button yes = NewButton(br, Text.ConfirmYes, UITheme.Danger, 32f, GameDataReset.DeleteAllAndRestart);
+        RectTransform yr = (RectTransform)yes.transform;
+        yr.anchorMin = yr.anchorMax = new Vector2(0.5f, 0f);
+        yr.pivot = new Vector2(0f, 0f);
+        yr.anchoredPosition = new Vector2(20f, 50f);
+        yr.sizeDelta = new Vector2(300f, 100f);
+    }
+
+    void HideConfirm()
+    {
+        if (confirmDialog != null) Destroy(confirmDialog);
+        confirmDialog = null;
+    }
+
+    // ━━━ 部品 ━━━
+    static Button NewButton(Transform parent, string label, Color color, float fontSize, UnityAction onClick)
+    {
+        Image bg = UITheme.NewPanel(parent, color, label + "Button", true);
+        Button button = bg.gameObject.AddComponent<Button>();
+        UITheme.NewText(bg.rectTransform, label, fontSize, UITheme.Text, TextAlignmentOptions.Center, "Label");
+        UITheme.StyleButton(button, color, UITheme.Text, fontSize);
+        button.onClick.AddListener(onClick);
+        return button;
+    }
+
+    static Slider NewSlider(Transform parent)
+    {
+        RectTransform root = UITheme.NewRect("Slider", parent);
+        Slider slider = root.gameObject.AddComponent<Slider>();
+
+        Image track = UITheme.NewPanel(root, UITheme.PanelSunken, "Track", true);
+        RectTransform tr = track.rectTransform;
+        tr.anchorMin = new Vector2(0f, 0.3f);
+        tr.anchorMax = new Vector2(1f, 0.7f);
+        tr.offsetMin = tr.offsetMax = Vector2.zero;
+
+        RectTransform fillArea = UITheme.NewRect("FillArea", root);
+        fillArea.anchorMin = new Vector2(0f, 0.3f);
+        fillArea.anchorMax = new Vector2(1f, 0.7f);
+        fillArea.offsetMin = fillArea.offsetMax = Vector2.zero;
+        Image fill = UITheme.NewPanel(fillArea, UITheme.Accent, "Fill");
+        fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
+
+        RectTransform handleArea = UITheme.NewRect("HandleArea", root);
+        UITheme.Stretch(handleArea, 24f, 0f, 24f, 0f);
+        Image handle = UITheme.NewPanel(handleArea, UITheme.Text, "Handle", true);
+        handle.sprite = GeneratedSprites.Circle;
+        handle.type = Image.Type.Simple;
+        handle.preserveAspect = true;
+        handle.rectTransform.sizeDelta = new Vector2(52f, 0f);
+
+        slider.fillRect = fill.rectTransform;
+        slider.handleRect = handle.rectTransform;
+        slider.targetGraphic = handle;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        return slider;
+    }
+
+    static string Percent(float v) => Mathf.RoundToInt(v * 100f) + "%";
+}

@@ -1,0 +1,86 @@
+using UnityEngine;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ プレイヤーが設定画面（SettingsPanel）で変えられる項目
+//
+// ・BGM の音量／効果音の音量（0〜1。AudioManager の元の音量に掛ける）
+// ・フレームレート（30 / 60）。スマホは指定しないと 30fps になるので、既定は 60
+// ・画面の揺れ（会心の一撃などで画面を揺らすか）
+//
+// 端末に保存する（PlayerPrefs）。セーブデータ（savedata.json）とは別なので、
+// データを削除しても設定は残る。
+// 起動時に、どのシーンから始めても自動で反映する（シーンに置く必要はない）。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public static class GameSettings
+{
+    public static readonly int[] FrameRateChoices = { 30, 60 };
+
+    const string BgmVolumeKey = "settings.bgmVolume";
+    const string SeVolumeKey = "settings.seVolume";
+    const string FrameRateKey = "settings.frameRate";
+    const string ScreenShakeKey = "settings.screenShake";
+
+    const int DefaultFrameRate = 60;
+
+    public static float BgmVolume
+    {
+        get => PlayerPrefs.GetFloat(BgmVolumeKey, 1f);
+        set
+        {
+            PlayerPrefs.SetFloat(BgmVolumeKey, Mathf.Clamp01(value));
+            PlayerPrefs.Save();
+            ApplyVolume();
+        }
+    }
+
+    public static float SeVolume
+    {
+        get => PlayerPrefs.GetFloat(SeVolumeKey, 1f);
+        set
+        {
+            PlayerPrefs.SetFloat(SeVolumeKey, Mathf.Clamp01(value));
+            PlayerPrefs.Save();
+            ApplyVolume();
+        }
+    }
+
+    public static int FrameRate
+    {
+        get => PlayerPrefs.GetInt(FrameRateKey, DefaultFrameRate);
+        set
+        {
+            PlayerPrefs.SetInt(FrameRateKey, value);
+            PlayerPrefs.Save();
+            ApplyFrameRate();
+        }
+    }
+
+    public static bool ScreenShake
+    {
+        get => PlayerPrefs.GetInt(ScreenShakeKey, 1) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(ScreenShakeKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void ApplyOnStartup()
+    {
+        ApplyFrameRate();
+    }
+
+    static void ApplyFrameRate()
+    {
+        // vSyncCount が 0 でないと、targetFrameRate が無視される環境がある
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = FrameRate;
+    }
+
+    static void ApplyVolume()
+    {
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.ApplyVolumeSettings();
+    }
+}

@@ -28,12 +28,19 @@ public class AudioManager : MonoBehaviour
     [Tooltip("ゲームオーバー音")]
     public AudioClip gameOverSE;
 
+    // ★ Inspector で決めた元の音量。設定画面の音量（GameSettings）をこれに掛ける
+    float baseBgmVolume = 1f;
+    float baseSeVolume = 1f;
+
     void Awake()
     {
         if (Instance == null)
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            if (bgmSource != null) baseBgmVolume = bgmSource.volume;
+            if (seSource != null) baseSeVolume = seSource.volume;
+            ApplyVolumeSettings();
         }
         else
         {
@@ -69,12 +76,18 @@ public class AudioManager : MonoBehaviour
         bgmSource.Stop();
     }
 
-    // BGMの音量を変える（0〜1）
+    // BGMの元の音量を変える（0〜1）。実際の音量は、これに設定画面の音量を掛けたもの
     public void SetBGMVolume(float volume)
     {
-        if (bgmSource == null) return;
-        bgmSource.volume =
-            Mathf.Clamp01(volume);
+        baseBgmVolume = Mathf.Clamp01(volume);
+        ApplyVolumeSettings();
+    }
+
+    // 設定画面の音量（GameSettings）を反映する
+    public void ApplyVolumeSettings()
+    {
+        if (bgmSource != null) bgmSource.volume = baseBgmVolume * GameSettings.BgmVolume;
+        if (seSource != null) seSource.volume = baseSeVolume * GameSettings.SeVolume;
     }
 
     // ===== SE =====
@@ -111,11 +124,10 @@ public class AudioManager : MonoBehaviour
     public void PlayGameOverSE()
         => PlaySE(gameOverSE);
 
-    // SEの音量を変える（0〜1）
+    // SEの元の音量を変える（0〜1）。実際の音量は、これに設定画面の音量を掛けたもの
     public void SetSEVolume(float volume)
     {
-        if (seSource == null) return;
-        seSource.volume =
-            Mathf.Clamp01(volume);
+        baseSeVolume = Mathf.Clamp01(volume);
+        ApplyVolumeSettings();
     }
 }

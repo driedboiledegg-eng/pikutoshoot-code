@@ -15,6 +15,7 @@ public class CameraShake : MonoBehaviour
 
     public static void Shake(float amount, float duration)
     {
+        if (!GameSettings.ScreenShake) return;   // 設定画面で「画面の揺れ：オフ」
         Camera cam = Camera.main;
         if (cam == null) return;
         CameraShake shake = cam.GetComponent<CameraShake>();
