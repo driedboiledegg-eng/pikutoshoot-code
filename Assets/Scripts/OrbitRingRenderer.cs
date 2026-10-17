@@ -256,7 +256,10 @@ public class OrbitRingRenderer : MonoBehaviour
         line.positionCount = Segments;
         line.textureMode = LineTextureMode.Tile;
         line.numCornerVertices = 0;
-        line.material = new Material(Shader.Find("Sprites/Default")) { mainTexture = texture };
+        // ★ 帯の文字を流すため、絵のずらし（mainTextureOffset）が効く描き方にする（Sprites/Default は無視する）
+        Shader shader = Shader.Find("Custom/RuneLine");
+        if (shader == null) shader = Shader.Find("Sprites/Default");
+        line.material = new Material(shader) { mainTexture = texture };
         RenderLayers.Set(line, sortingLayerName);
         line.sortingOrder = order;
         return line;
@@ -386,9 +389,12 @@ public class OrbitRingRenderer : MonoBehaviour
         // 外側：ルーン文字の帯。文字の縦横比が崩れないよう、太さから繰り返し数を決める
         Texture2D bandTex = RuneGlyphs.RingBand;
         float tileLength = bandWidth * bandTex.width / bandTex.height * glyphStretch;
+        // 1周にちょうど整数回の文字が並ぶようにする（輪の継ぎ目で文字が切れないように）
+        float circumference = BandCircumference();
+        float tilesAround = Mathf.Max(1f, Mathf.Round(circumference / Mathf.Max(tileLength, 0.01f)));
         bandOffset = Mathf.Repeat(bandOffset + bandScrollSpeed * spin * Time.deltaTime, 1f);
         float breath = 1f + Mathf.Sin(Time.time * breathFrequency * Mathf.PI * 2f) * breathAmount;
-        ApplyLine(band, bandWidth * breath, bandAlpha * brightness, 1f / Mathf.Max(tileLength, 0.01f), bandOffset);
+        ApplyLine(band, bandWidth * breath, bandAlpha * brightness, tilesAround / Mathf.Max(circumference, 0.01f), bandOffset);
         ApplyHighlight(bandAlpha * brightness * opacity, spin);
 
         // 内側：細い破線（外側と逆向き）
@@ -457,6 +463,15 @@ public class OrbitRingRenderer : MonoBehaviour
             t.localScale = Vector3.one * (size / Mathf.Max(transform.lossyScale.x, 0.01f));   // 親の大きさを打ち消す
             markers[i].color = c;
         }
+    }
+
+    // 帯の1周の長さ（ユニット）
+    float BandCircumference()
+    {
+        float length = 0f;
+        for (int i = 0; i < Segments; i++)
+            length += Vector3.Distance(bandPoints[i], bandPoints[(i + 1) % Segments]);
+        return length;
     }
 
     // 帯の上を回る光の筋（2本、反対側に）。帯の色の濃淡で表す

@@ -19,6 +19,7 @@ public class AlwaysIncludedShaders : IPreprocessBuildWithReport
     static readonly string[] ShaderNames =
     {
         "Custom/MagicCircleDissolve",
+        "Custom/RuneLine",
         "Custom/SpriteColorAdjust",
         "Custom/UIMonsterTone",
         "GUI/Text Shader",
