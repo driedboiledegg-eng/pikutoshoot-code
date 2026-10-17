@@ -1,4 +1,4 @@
-# 引き継ぎ用プロンプト（2026-10-17 時点）
+# 引き継ぎ用プロンプト（2026-10-17 時点・Mac への移行と iOS 実機テストを反映）
 
 > 新しいAIセッションの最初に、このファイルを丸ごと渡してください。
 > 「このプロジェクトの作業を引き継いでください。まず CLAUDE.md・docs/STORY_IMPL.md・このファイルを読んでから、現在地を要約して、次に何をするか提案してください。」
@@ -22,6 +22,13 @@
 - 画像は Git LFS で管理（`*.png` `*.ttf` など）。
 - 新しい MonoBehaviour は **クラス名と同じ名前の1ファイルに1つ**（AddComponent するため）。
 - Unity は **2023.2.19f1**。TextMeshPro は ugui に同梱。
+- **描画の層（Sorting Layer）をコードで決める時は、必ず `RenderLayers.Set(renderer, "Effect")` を使う**。`renderer.sortingLayerName = ...` / `sortingLayerID = ...` は書かない。
+  iOS の実機のビルドでは、レンダラーの層をコードで変えても Default のままになる（エディタ・プレハブで決めた層・SortingGroup は効く）。
+  `RenderLayers` は、効かない時に `SortingLayerFallback`（SortingGroup）で層と順番を決める。別のレンダラーと同じ層にする時は `RenderLayers.Set(copy, RenderLayers.Get(source))`。
+- **コードで `Shader.Find` するシェーダーを足したら、`Assets/Editor/AlwaysIncludedShaders.cs` の一覧にも足す**（ビルドに入らず実機で消える）。ビルドの前に自動で Always Included Shaders へ入る。
+- **新しい画像は、`.png` と `.meta` を必ず一緒にコミットする**。`.meta` が無いと、別の PC で取り込んだ時にドット絵用の設定が付かず、セットアップのメニューが「画像が見つかりません」になる。
+- エディタ（1080×1920）と実機（iPhone 15 は縦長、UI の横幅は 1000 ちょうど）で見え方が違う。UI は Canvas Scaler の **Expand**、カメラは横幅をそろえる（`CameraAutoZoom.AspectScale`）。列の数が決まったカードの並びは `GridFitWidth` で縮めて収める。画面上の切り欠きは `Screen.safeArea` で避ける（ホームの上の帯）。
+- 実機だけで起きる不具合は、Mac から `xcrun devicectl device process launch --console --terminate-existing --device <UDID> com.driedboiledegg.pikutoshoot` でアプリを起動すると、`Debug.Log` を Mac で受け取れる（`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` を付ける）。
 
 ---
 
@@ -61,6 +68,13 @@
 - **敵の近接攻撃**：体ごと踏み込み、武器は体の近くで振る。届かない分は斬撃の波（`SlashWave`）。盾の防御はその場で構える。
 - **敵の見た目の差別化（試作）**：クラスごとの色味（D灰紫〜S深紅）、持ち物の光を本当の色で残す（`名前_keep.png`、R＝残す・G＝光らせる）。
 - **フォント**：DotGothic16（`Tools/フォント/DotGothic16 に差し替え`）。ライセンス文 OFL.txt を `Assets/Fonts/` に置く必要あり（公開前の確認事項）。
+  `Assets/Resources/Fonts/DotGothic16-Regular SDF.asset` は、遊ぶたびに使った文字が書き足されて変わるので、普段はコミットしない。
+- **iOS の実機テスト（2026-10-17、iPhone 15・iOS 27）**：起動・表示・エフェクトまで確認済み。
+  - `Assets/Editor/IosBuildPostprocess.cs`：新しい macOS で IL2CPP の準備スクリプト（`ln -sF`）が失敗するのを直す／Info.plist にシーン（UIScene）の設定を足す。
+  - `Assets/Plugins/iOS/UnitySceneSupport.mm`：iOS 27 で起動直後に落ちる問題の応急処置（UIScene 対応）。**Unity をシーン対応の版（Unity 6 の新しい版）に上げたら、この2つのシーン関係の処理は消す**。
+  - Bundle Identifier `com.driedboiledegg.pikutoshoot`、対応 iOS 15.0、自動署名（Team は Xcode で Personal Team を選ぶ）。
+  - 手順：Unity で Build（出力先はプロジェクトの外、例 `~/Unity build`、2回目からは Replace）→ Xcode で ▶。
+- **設定画面**（ホームの上の帯の「設定」、`SettingsPanel`）：BGM・効果音の音量、フレームレート（30／60、既定 60）、画面の揺れ、一番下に「データを削除」（`GameDataReset`。テスト用に最初から遊べる）。設定は `GameSettings`（PlayerPrefs）。
 
 ### 作ったが、開発者の確認がまだ／途中のもの
 - **1章（準チュートリアル、5ステージ）**：`Tools/ストーリー/1章を作成（敵・武器・ステージ）`。
@@ -68,7 +82,7 @@
   - 敵：農民（鍬）・草刈り（鎌）・牧夫（熊手）・木こり（手斧）・占い師（ファイヤーボール）・聖職者（ヒール）・村の門番（槍）・村長（木剣）・動物使い（狼を呼ぶ・黒塗りの立ち絵）。
   - **デザイン・性能・Waveはすべて仮**。開発者は「1章が完成したら敵と武器のデザインを見直す」と言っている。
 - 直近の修正（確認待ち）：敵のスキルにプレイヤーと同じ発動の演出（`EnemySkillSlot.visualSkillPrefab`）、敵が呼んだペットを武器が攻撃、ファイヤーボールを一回り小さく、敵のスキルの使う間隔（`cooldownOverride / activationRate / firstUseDelay`）、ステージ選択の一覧のスクロール修正、斬撃の波のエラー修正。
-- **未コミットの変更がある**：フォント差し替えメニューで書き換わった Prefab・シーンなど。開発者に確認してからコミットする。
+- 1章のデータ（敵の Prefab・武器・5ステージ）は、Mac でメニューから作り直してコミット済み。
 
 ---
 
@@ -103,8 +117,7 @@
 
 ---
 
-## 7. 環境の移行について（2026-10-17 の相談）
-- 開発者は Mac から作業することを検討中。
-  - **リモートデスクトップで Windows の PC につなぐ**なら、何も移さなくてよい。
-  - **Mac で直接動かす**なら、GitHub から clone（Git LFS 必須）し、Unity 2023.2.19f1 で開く。セーブデータは引き継がれない。Python の道具は `python3` で動かす。
-- 移る前に、Windows 側の未コミットの変更をコミットして push しておく。
+## 7. 作業の環境（2026-10-17 に Mac へ移行済み）
+- **今は Mac で作業している**（`~/Projects/pikutoshoot`）。GitHub から clone し、Unity 2023.2.19f1（iOS Build Support 入り）・Xcode で開発・実機テストしている。
+  Mac では、このリポジトリだけにコミット用の名前・メール（noreply）を設定済み。Python の道具は `python3`（Pillow・NumPy・SciPy は入れ済み）。
+- Windows の PC には、push していない古い変更（1章のデータ・画像の `.meta` など）が残っている可能性がある。**Windows で作業を再開する時は、手元の変更を捨ててから `git pull` する**（そのまま push すると、画像の GUID が衝突する）。
