@@ -91,6 +91,16 @@ RECIPES = [
     dict(raw="enemies/shield_villager.png", out="enemies/shield_villager", name="shield_villager", height=28, accent_dots=40, pad=1, merge=120, min_area=500),
     dict(raw="enemies/patrol_leader.png",   out="enemies/patrol_leader", name="patrol_leader",   height=46, accent_dots=40, pad=1, merge=120, min_area=500),
     dict(raw="weapons/crude_shield.png", out="weapons", name="crude_shield", height=100, keep_specks=True),
+    # 1章（深い森と小さな村）：農民（籠）・草刈り（小柄）・牧夫（細長い）・木こり（肩幅の広い）
+    dict(raw="enemies/farmer.png",       out="enemies/farmer",       name="farmer",       height=31, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/grass_cutter.png", out="enemies/grass_cutter", name="grass_cutter", height=26, accent_dots=30, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/herder.png",       out="enemies/herder",       name="herder",       height=34, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/woodcutter.png",   out="enemies/woodcutter",   name="woodcutter",   height=31, accent_dots=40, pad=1, merge=120, min_area=500),
+    # 1章の武器（農具）。0章の武器と同じく高めの解像度で作り、weaponScale で縮める
+    dict(raw="weapons/hoe.png",       out="weapons", name="hoe",       height=100, keep_specks=True),
+    dict(raw="weapons/sickle.png",    out="weapons", name="sickle",    height=100, keep_specks=True),
+    dict(raw="weapons/pitchfork.png", out="weapons", name="pitchfork", height=100, keep_specks=True),
+    dict(raw="weapons/hand_axe.png",  out="weapons", name="hand_axe",  height=100, keep_specks=True),
     # 武器（0章）。細い線（弓の弦・輪郭）が消えないよう高めの解像度で作り、WeaponData.weaponScale で縮める
     #   （武器は回転するので、どのみちドットのマス目には揃わない。既存の武器画像と同じ考え方）
     #   長さ100px × 0.28 ≒ 画面で28px（見習いの弓と同じくらい）。ピボットは中央

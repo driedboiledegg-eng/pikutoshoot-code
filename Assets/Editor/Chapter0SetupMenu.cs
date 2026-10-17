@@ -24,9 +24,9 @@ public static class Chapter0SetupMenu
     const string ProjectileFolder = "Assets/Prefab/Projectile";
 
     // ひな形
-    const string MeleeTemplate = "Assets/Resources/WeaponData/Prototype_Weapon/P_A_M_GreatstSword.asset";
-    const string RangedTemplate = "Assets/Resources/WeaponData/Prototype_Weapon/P_A_R_PracticeBow.asset";
-    const string EnemyBowTemplate = "Assets/Resources/WeaponData/EnemyWeapon/EnemyBow.asset";
+    internal const string MeleeTemplate = "Assets/Resources/WeaponData/Prototype_Weapon/P_A_M_GreatstSword.asset";
+    internal const string RangedTemplate = "Assets/Resources/WeaponData/Prototype_Weapon/P_A_R_PracticeBow.asset";
+    internal const string EnemyBowTemplate = "Assets/Resources/WeaponData/EnemyWeapon/EnemyBow.asset";
     const string EnemyTemplate = "Assets/Prefab/Enemy/弓兵.prefab";
 
     // 素材
@@ -41,7 +41,7 @@ public static class Chapter0SetupMenu
     const string SpriteShield = "Assets/assets/weapons/crude_shield_00.png";
     const string ProfileShieldVillager = "Assets/Resources/StoryData/Profile_ShieldVillager.asset";
     const string ProfilePatrolLeader = "Assets/Resources/StoryData/Profile_PatrolLeader.asset";
-    const string DefenseMeleeTemplate = "Assets/Resources/WeaponData/Prototype_Weapon/P_D_M_dagger.asset";
+    internal const string DefenseMeleeTemplate = "Assets/Resources/WeaponData/Prototype_Weapon/P_D_M_dagger.asset";
     // ③のボスが必ず落とすスキル【仮】：③で「防ぐ」を見せるので、バリア
     const string BossDropSkill = "Assets/Resources/SkillData/BarrierSkill_Data.asset";
     // ② で最初から持たせる回復スキル
@@ -51,7 +51,7 @@ public static class Chapter0SetupMenu
     const string ProfileNameless = "Assets/Resources/StoryData/Profile_Nameless.asset";
 
     // 武器の画像は長さ約100px。この倍率で画面に約38px（2026-10-16 大きくした：0.28 では木の枝と槍の見分けがつかなかった）
-    static readonly Vector2 LongWeaponScale = new Vector2(0.38f, 0.38f);
+    internal static readonly Vector2 LongWeaponScale = new Vector2(0.38f, 0.38f);
     static readonly Vector2 StoneScale = new Vector2(0.7f, 0.7f);
     static readonly Vector2 ShieldScale = new Vector2(0.34f, 0.34f);
 
@@ -362,11 +362,11 @@ public static class Chapter0SetupMenu
         return list;
     }
 
-    // ━━━ 武器 ━━━
-    static WeaponData CreateWeapon(string fileName, string templatePath, string spritePath, Vector2 scale,
-        string displayName, string description, float basePower, System.Action<WeaponData> setup)
+    // ━━━ 武器 ━━━（1章のメニューからも使う。folder を省くと0章の武器のフォルダ）
+    internal static WeaponData CreateWeapon(string fileName, string templatePath, string spritePath, Vector2 scale,
+        string displayName, string description, float basePower, System.Action<WeaponData> setup, string folder = null)
     {
-        string path = $"{WeaponFolder}/{fileName}.asset";
+        string path = $"{folder ?? WeaponFolder}/{fileName}.asset";
         Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
         if (sprite == null) Debug.LogWarning($"画像が見つかりません：{spritePath}（Unityに取り込まれているか確認）");
 
@@ -441,7 +441,7 @@ public static class Chapter0SetupMenu
 
     // ━━━ 敵 ━━━
     //   spritePath：見た目が1種類の時。variants：見た目を毎回ランダムに選ぶ時（EnemySpriteVariants）
-    static GameObject CreateEnemy(string name, string spritePath, List<Sprite> variants, string profilePath,
+    internal static GameObject CreateEnemy(string name, string spritePath, List<Sprite> variants, string profilePath,
         float hp, float speed, float power, int gold, EnemyMovementType movement,
         WeaponData rangedWeapon, WeaponData meleeWeapon, System.Action<GameObject> extraSetup = null)
     {
@@ -528,7 +528,7 @@ public static class Chapter0SetupMenu
         }
     }
 
-    static void EnsureFolder(string folder)
+    internal static void EnsureFolder(string folder)
     {
         if (AssetDatabase.IsValidFolder(folder)) return;
         Directory.CreateDirectory(folder);
