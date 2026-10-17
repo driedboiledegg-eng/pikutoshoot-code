@@ -788,6 +788,20 @@ public abstract class WeaponBase : MonoBehaviour
             }
         }
 
+        // ★ 敵が呼んだペット（狼など。タグ EnemyUnit）も狙う
+        if (CanTargetEnemyPets)
+        {
+            foreach (GameObject pet in GameObject.FindGameObjectsWithTag(EnemyPetTag))
+            {
+                float dist = Vector2.Distance(transform.position, pet.transform.position);
+                if (dist < minDist)
+                {
+                    minDist = dist;
+                    nearest = pet;
+                }
+            }
+        }
+
         if (weaponType == WeaponType.Defense)
         {
             WeaponProjectile[] projectiles =
@@ -825,6 +839,10 @@ public abstract class WeaponBase : MonoBehaviour
 
         return nearest;
     }
+
+    // ★ 敵が呼んだペットのタグ。ペットを攻撃できる武器（近接・遠距離）だけが狙う
+    public const string EnemyPetTag = "EnemyUnit";
+    protected virtual bool CanTargetEnemyPets => true;
 
     protected virtual void OnFiringEnter() { }
 

@@ -4,6 +4,9 @@ using UnityEngine;
 // 敵をターゲットにして、その地点に範囲攻撃を発動する
 public class AreaAttackWeapon : WeaponBase
 {
+    // 敵が呼んだペットには当たり判定が無いので、狙わない
+    protected override bool CanTargetEnemyPets => false;
+
     [Header("=== 範囲攻撃設定 ===")]
     [Tooltip("攻撃範囲の半径")]
     public float areaRadius = 2f;

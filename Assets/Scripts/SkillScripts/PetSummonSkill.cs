@@ -73,9 +73,14 @@ public class PetSummonSkill : SkillBase
     // 光が集まって魔法陣が拡大・回転しながらフェードインする演出
     protected override void OnPrepareStart()
     {
-        if (magicCircleSprite == null) return;
-
         Vector3 pos = player != null ? player.transform.position : transform.position;
+        PlayChargeCircles(pos, prepareDuration);
+    }
+
+    // 召喚の準備の魔法陣（敵のペット召喚からも使う）
+    public void PlayChargeCircles(Vector3 pos, float growDuration)
+    {
+        if (magicCircleSprite == null) return;
 
         for (int i = 0; i < Mathf.Max(1, magicCircleLayerCount); i++)
         {
@@ -91,7 +96,7 @@ public class PetSummonSkill : SkillBase
                 rotateAngle: 0f,
                 rotateSpeed: layerRotateSpeed,
                 color: magicCircleColor,
-                growDuration: prepareDuration,
+                growDuration: growDuration,
                 holdDuration: 0f,
                 fadeOutDuration: 0.15f,
                 sortingOrder: 4 + i);
@@ -99,7 +104,7 @@ public class PetSummonSkill : SkillBase
     }
 
     // 1体分の出現位置に、召喚バーストの魔法陣を出す
-    void PlayPetSpawnBurst(Vector3 pos)
+    public void PlayPetSpawnBurst(Vector3 pos)
     {
         if (magicCircleSprite == null) return;
 

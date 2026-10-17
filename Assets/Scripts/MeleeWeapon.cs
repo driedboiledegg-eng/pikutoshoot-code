@@ -179,8 +179,24 @@ public class MeleeWeapon : WeaponBase
             new System.Collections.Generic.List
                 <WeaponProjectile>();
 
+        bool hitPet = false;
         foreach (Collider2D hit in hits)
         {
+            // ★ 敵が呼んだペット（狼など）も斬る
+            if (hit.CompareTag(EnemyPetTag))
+            {
+                PetBase pet = hit.GetComponent<PetBase>();
+                if (pet != null && pet.isEnemyPet)
+                {
+                    pet.TakeDamage(strikeDamage);
+                    hitPet = true;
+                    if (useImpactEffects)
+                        MeleeImpactEffect.PlaySlash(pet.transform.position, pet.transform.position - transform.position,
+                            element, strikeCritical);
+                }
+                continue;
+            }
+
             if (hit.CompareTag(enemyTag))
             {
                 EnemyController enemy =
@@ -262,7 +278,7 @@ public class MeleeWeapon : WeaponBase
 
         Debug.Log($"⚔️ 斬撃 {index + 1}/{total}！ " +
             $"敵{enemyTargets.Count}体・弾{bulletTargets.Count}個");
-        return enemyTargets.Count > 0;
+        return enemyTargets.Count > 0 || hitPet;
     }
 
     // ━━━ 型ごとの動き（MeleeMotionRunner。敵の近接武器と共通）━━━

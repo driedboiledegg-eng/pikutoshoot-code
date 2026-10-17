@@ -52,6 +52,11 @@ public class EnemySkillSlot
     public float activationRate = 0.3f;
     public float hpThreshold = 0.5f;
 
+    [Header("=== 発動の演出 ===")]
+    [Tooltip("プレイヤーの同じスキルのPrefab（FireballSkill・HealSkill・PetSummonSkill など）。\n" +
+             "設定すると、プレイヤーと同じ発動の演出（魔法陣・光・回復の波紋）を出す")]
+    public GameObject visualSkillPrefab;
+
     [Header("=== スキル種別の追加設定 ===")]
     public float buffDuration = 5f;
 
@@ -227,9 +232,15 @@ public class EnemySkillController : MonoBehaviour
     {
         float healAmount = CalculateSkillEffect(slot);
         List<EnemyController> targets = GetTargets(slot);
+        HealSkill look = Visual<HealSkill>(slot);
         foreach (EnemyController target in targets)
         {
             target.HealHP(healAmount);
+            // ★ プレイヤーと同じ回復の演出（光の膨らみ・波紋・上昇する光の粒）。敵なので少し小さく
+            if (look != null)
+                HealEffectHelper.PlayHealBurst(target.transform.position,
+                    look.glowSprite, look.ringSprite, look.sparkleSprite,
+                    look.healColor, look.glowSize * 0.7f, look.ringSize * 0.7f);
             Debug.Log("💚 " + target.name + " HP回復 +" + healAmount);
         }
     }
@@ -289,7 +300,36 @@ public class EnemySkillController : MonoBehaviour
             target.SetRage(false, multiplier);
     }
 
+    // ★ プレイヤーの同じスキルの演出を借りる（無ければ null）
+    static T Visual<T>(EnemySkillSlot slot) where T : Component =>
+        slot.visualSkillPrefab != null ? slot.visualSkillPrefab.GetComponent<T>() : null;
+
     void ExecuteFireball(EnemySkillSlot slot)
+    {
+        if (slot.fireballPrefab == null || player == null) return;
+
+        // ★ プレイヤーと同じ：光を集めて魔法陣を広げてから撃ち、撃つ瞬間に発射口の魔法陣
+        FireballSkill look = Visual<FireballSkill>(slot);
+        if (look != null)
+        {
+            StartCoroutine(ChargeFireball(slot, look));
+            return;
+        }
+        LaunchFireball(slot);
+    }
+
+    IEnumerator ChargeFireball(EnemySkillSlot slot, FireballSkill look)
+    {
+        look.PlayGatherLight(transform.position);
+        look.PlayChargeCircles(transform.position);
+        yield return new WaitForSeconds(look.chargeDuration);
+        if (player == null || enemyController == null) yield break;
+        Vector2 dir = (player.position - transform.position).normalized;
+        look.PlayMuzzleCircleBurst(transform.position, dir);
+        LaunchFireball(slot);
+    }
+
+    void LaunchFireball(EnemySkillSlot slot)
     {
         if (slot.fireballPrefab == null || player == null) return;
 
@@ -466,6 +506,16 @@ public class EnemySkillController : MonoBehaviour
 
         float damage = CalculateSkillEffect(slot);
 
+        // ★ プレイヤーと同じ：召喚の準備の魔法陣を広げてから呼ぶ
+        PetSummonSkill look = Visual<PetSummonSkill>(slot);
+        if (look != null)
+        {
+            const float prepare = 0.6f;
+            look.PlayChargeCircles(transform.position, prepare);
+            yield return new WaitForSeconds(prepare);
+            if (enemyController == null) yield break;
+        }
+
         for (int i = 0; i < slot.petCount; i++)
         {
             // 敵の周囲のランダムな位置にペットを召喚する
@@ -477,6 +527,7 @@ public class EnemySkillController : MonoBehaviour
                 transform.position.y + randomOffset.y,
                 0f);
 
+            if (look != null) look.PlayPetSpawnBurst(spawnPos);
             GameObject petObj = Instantiate(
                 slot.petPrefab, spawnPos, Quaternion.identity);
 

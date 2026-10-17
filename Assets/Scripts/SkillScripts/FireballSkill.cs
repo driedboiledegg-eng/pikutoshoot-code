@@ -17,6 +17,10 @@ public class FireballSkill : AutoSkillBase
     [Tooltip("発動（発射）までにかかる時間。この間に光が集まり魔法陣が展開する")]
     public float chargeDuration = 1f;
 
+    [Tooltip("魔法陣・集まる光の大きさの倍率（2026-10-17 一回り小さくした。以前は1）")]
+    public float visualScale = 0.7f;
+    float CircleSize => magicCircleSize * visualScale;
+
     [Tooltip("光を集める演出に使うスプライト（Common/Glow流用可）")]
     public Sprite chargeGlowSprite;
 
@@ -121,7 +125,7 @@ public class FireballSkill : AutoSkillBase
     }
 
     // ─── ① 光が集まる予兆：爆発と同じく、グローの粒を中心へ収束させる ───
-    void PlayGatherLight(Vector3 pos)
+    public void PlayGatherLight(Vector3 pos)
     {
         if (chargeGlowSprite == null) return;
 
@@ -136,7 +140,7 @@ public class FireballSkill : AutoSkillBase
         main.loop = false;
         main.startLifetime = chargeDuration;
         main.startSpeed = 0f; // Velocity over Lifetimeで動きを作る
-        main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.05f * visualScale, 0.12f * visualScale);
         main.startColor = chargeGlowColor;
         main.maxParticles = 40;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
@@ -146,7 +150,7 @@ public class FireballSkill : AutoSkillBase
 
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Circle;
-        shape.radius = Mathf.Max(0.3f, magicCircleSize * 0.6f);
+        shape.radius = Mathf.Max(0.3f, CircleSize * 0.6f);
 
         // ★ x/y/z/radialは全て同じモード（定数）で揃えないと
         //   「Particle Velocity curves must all be in the same mode」エラーになる
@@ -157,7 +161,7 @@ public class FireballSkill : AutoSkillBase
         velocityOverLifetime.y = new ParticleSystem.MinMaxCurve(0f);
         velocityOverLifetime.z = new ParticleSystem.MinMaxCurve(0f);
         velocityOverLifetime.radial = new ParticleSystem.MinMaxCurve(
-            -Mathf.Max(1f, magicCircleSize) / Mathf.Max(0.05f, chargeDuration));
+            -Mathf.Max(1f, CircleSize) / Mathf.Max(0.05f, chargeDuration));
 
         var sizeOverLifetime = ps.sizeOverLifetime;
         sizeOverLifetime.enabled = true;
@@ -181,14 +185,14 @@ public class FireballSkill : AutoSkillBase
 
     // ─── ② 魔法陣2枚が回転しながら拡大して出現する ───
     // 外側（1枚目）＝反時計回り、内側（2枚目）＝時計回り
-    void PlayChargeCircles(Vector3 pos)
+    public void PlayChargeCircles(Vector3 pos)
     {
         if (magicCircleSprite == null) return;
 
         for (int i = 0; i < Mathf.Max(1, magicCircleLayerCount); i++)
         {
             float layerSize =
-                magicCircleSize * Mathf.Pow(magicCircleLayerScaleStep, i);
+                CircleSize * Mathf.Pow(magicCircleLayerScaleStep, i);
             float layerRotateSpeed =
                 magicCircleRotateSpeed * (i % 2 == 0 ? 1f : -1f);
 
@@ -207,7 +211,7 @@ public class FireballSkill : AutoSkillBase
     }
 
     // ─── ③ 発射口の魔法陣バースト：拡大しながらフェードアウトして消える ───
-    void PlayMuzzleCircleBurst(Vector3 pos, Vector2 direction)
+    public void PlayMuzzleCircleBurst(Vector3 pos, Vector2 direction)
     {
         if (magicCircleSprite == null) return;
 
@@ -217,7 +221,7 @@ public class FireballSkill : AutoSkillBase
         for (int i = 0; i < Mathf.Max(1, magicCircleLayerCount); i++)
         {
             float layerSize =
-                magicCircleSize * Mathf.Pow(magicCircleLayerScaleStep, i);
+                CircleSize * Mathf.Pow(magicCircleLayerScaleStep, i);
             float rotateSpeed =
                 magicCircleRotateSpeed * (i % 2 == 0 ? 1f : -1f);
 

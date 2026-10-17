@@ -24,6 +24,10 @@ public class FireballProjectile : MonoBehaviour
     [Tooltip("炎の色")]
     public Color flameColor = new Color(1f, 0.35f, 0.05f, 1f);
 
+    [Header("=== 見た目の大きさ ===")]
+    [Tooltip("火の玉・煙・炎の軌跡の大きさの倍率（2026-10-17 一回り小さくした。以前は1）")]
+    public float visualScale = 0.7f;
+
     [Header("=== 見た目の回転 ===")]
     [Tooltip("飛んでいる間、見た目がくるくる回転する速度（度/秒）")]
     public float visualRotateSpeed = 360f;
@@ -43,6 +47,7 @@ public class FireballProjectile : MonoBehaviour
 
     void Start()
     {
+        transform.localScale *= visualScale;
         smokeTrailPS = CreateSmokeTrail();
         flameTrailPS = CreateFlameTrail();
     }
@@ -147,7 +152,7 @@ public class FireballProjectile : MonoBehaviour
         main.loop = true;
         main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2f);
         main.startSpeed = 0f; // その場に置いていく＝軌跡になる
-        main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.25f * visualScale, 0.45f * visualScale);
         main.startColor = smokeColor;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.maxParticles = 60;
@@ -157,7 +162,7 @@ public class FireballProjectile : MonoBehaviour
 
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Circle;
-        shape.radius = 0.15f;
+        shape.radius = 0.15f * visualScale;
 
         // ★ x/y/zは全て同じモード（範囲指定）で揃える
         var velocityOverLifetime = ps.velocityOverLifetime;
@@ -220,7 +225,7 @@ public class FireballProjectile : MonoBehaviour
         main.loop = true;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.5f);
         main.startSpeed = 0f;
-        main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.12f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.06f * visualScale, 0.12f * visualScale);
         main.startColor = flameColor;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.maxParticles = 60;
@@ -230,7 +235,7 @@ public class FireballProjectile : MonoBehaviour
 
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Circle;
-        shape.radius = 0.08f;
+        shape.radius = 0.08f * visualScale;
 
         var velocityOverLifetime = ps.velocityOverLifetime;
         velocityOverLifetime.enabled = true;

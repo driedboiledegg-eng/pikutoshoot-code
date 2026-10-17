@@ -31,6 +31,9 @@ public static class Chapter1SetupMenu
     const string PetSkillPath = "Assets/Resources/SkillData/PetSummonSkill_Data.asset";
     const string WolfPetPrefab = "Assets/Prefab/SkillPrefab/EnemyWolfPet.prefab";
     const string BeastmasterPortrait = "Assets/assets/story/portraits/beastmaster_portrait.png";
+    // プレイヤーの同じスキルのPrefab（敵がスキルを使った時に、同じ発動の演出を借りる）
+    const string HealSkillPrefab = "Assets/Prefab/SkillPrefab/HealSkill.prefab";
+    const string PetSkillPrefab = "Assets/Prefab/SkillPrefab/PetSummonSkill.prefab";
 
     // 本編の奪取の確率（0章は必ず奪えるが、1章からは確率）
     const float StealChance = 0.2f;
@@ -88,6 +91,10 @@ public static class Chapter1SetupMenu
             bmProfile.portrait = portrait;
             EditorUtility.SetDirty(bmProfile);
         }
+
+        // ─── 既に作ってある敵のスキルにも、プレイヤーと同じ発動の演出を設定する ───
+        foreach (string name in new[] { "占い師", "聖職者", "魔族の動物使い" })
+            SetSkillVisuals($"Assets/Prefab/Enemy/{name}.prefab");
 
         // ─── ステージ（5つ）───
         CreateStages(farmer, cutter, herder, woodcutter, teller, cleric, gatekeeper, chief, beastmaster);
@@ -240,6 +247,7 @@ public static class Chapter1SetupMenu
             triggerType = SkillTriggerType.Cooldown,
             fireballPrefab = fs != null ? fs.fireballPrefab : null,
             fireballSpeed = 4.5f,
+            visualSkillPrefab = skillPrefab,
         };
     }
 
@@ -253,6 +261,7 @@ public static class Chapter1SetupMenu
             effectType = EnemySkillEffectType.Heal,
             targetType = SkillTargetType.SmallArea,
             triggerType = SkillTriggerType.Cooldown,
+            visualSkillPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HealSkillPrefab),
         };
     }
 
@@ -268,6 +277,32 @@ public static class Chapter1SetupMenu
             triggerType = SkillTriggerType.Cooldown,
             petPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WolfPetPrefab),
             petCount = 2,
+            visualSkillPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PetSkillPrefab),
         };
+    }
+
+    // 既にある敵のPrefabのスキルに、発動の演出（プレイヤーの同じスキルのPrefab）を入れる
+    static void SetSkillVisuals(string path)
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) return;
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        EnemySkillController skills = root.GetComponent<EnemySkillController>();
+        bool changed = false;
+        if (skills != null)
+        {
+            foreach (EnemySkillSlot slot in skills.skillSlots)
+            {
+                if (slot == null || slot.visualSkillPrefab != null) continue;
+                string visual =
+                    slot.effectType == EnemySkillEffectType.Fireball ? FireballSkillPrefab :
+                    slot.effectType == EnemySkillEffectType.Heal ? HealSkillPrefab :
+                    slot.effectType == EnemySkillEffectType.PetSummon ? PetSkillPrefab : null;
+                if (visual == null) continue;
+                slot.visualSkillPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(visual);
+                changed = true;
+            }
+        }
+        if (changed) PrefabUtility.SaveAsPrefabAsset(root, path);
+        PrefabUtility.UnloadPrefabContents(root);
     }
 }

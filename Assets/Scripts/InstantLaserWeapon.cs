@@ -6,6 +6,9 @@ using System.Collections.Generic;
 // その場ですぐビームが届く（今までの弓のような「飛んでいく時間」がない）
 public class InstantLaserWeapon : WeaponBase
 {
+    // 敵が呼んだペットには当たり判定が無いので、狙わない
+    protected override bool CanTargetEnemyPets => false;
+
     [Header("=== 瞬間レーザー設定 ===")]
     [Tooltip("ビームの届く長さ")]
     public float laserRange = 12f;
