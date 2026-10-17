@@ -251,7 +251,11 @@ public class EnemyMeleeWeapon : MonoBehaviour
     void AttackPlayer()
     {
         // ★ 浮かべている武器で、型ごとの動きで攻撃する（一撃の瞬間にダメージ）
-        if (PlayMotion(() => player != null ? player.position : transform.position, StrikePlayer))
+        // ★ 目標の位置は、この敵が倒れた後も安全に読めるよう、ここで取った物だけを使う
+        //   （斬撃の波は敵が倒れた後も飛び続けるので、消えた敵の transform に触れない）
+        Transform target = player;
+        Vector3 fallback = transform.position;
+        if (PlayMotion(() => target != null ? target.position : fallback, StrikePlayer))
             return;
 
         if (slashEffectPrefab != null)
@@ -280,14 +284,17 @@ public class EnemyMeleeWeapon : MonoBehaviour
         HitEffectManager.PlayNormalHit(player.position);
     }
     // 型ごとの動きの一撃：プレイヤーにダメージと、斬った時の火花
+    //   斬撃の波が届く前にこの敵が倒れていても呼ばれる（波は飛び続ける）。消えた自分の transform には触れない
+    Vector3 lastPosition;
     bool StrikePlayer()
     {
         if (player == null) return false;
+        if (this != null) lastPosition = transform.position;
         float damage = attackPower * attackReferenceRate;
         PlayerController pc = player.GetComponent<PlayerController>();
         if (pc != null) pc.TakeDamage(damage);
 
-        Vector2 dir = player.position - transform.position;
+        Vector2 dir = player.position - lastPosition;
         MeleeImpactEffect.PlaySlash(player.position + new Vector3(0f, 0.15f, 0f), dir, element, false);
         return true;
     }

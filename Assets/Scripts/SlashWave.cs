@@ -39,16 +39,18 @@ public class SlashWave : MonoBehaviour
     void Update()
     {
         time += Time.deltaTime;
-        Vector3 goal = target != null ? target() : transform.position;
+        Vector3 goal = SafeTarget();
         Vector3 to = goal - transform.position;
         float step = Speed * Time.deltaTime;
 
         if (to.magnitude <= step || time >= MaxTime)
         {
             transform.position = goal;
-            onArrive?.Invoke();
+            // ★ 先に消してから呼ぶ（呼んだ先でエラーが起きても、波が残って毎フレーム当たり続けないように）
+            System.Action arrive = onArrive;
             onArrive = null;
             Destroy(gameObject);
+            arrive?.Invoke();
             return;
         }
 
@@ -63,10 +65,18 @@ public class SlashWave : MonoBehaviour
         sr.color = new Color(color.r, color.g, color.b, color.a * Mathf.Lerp(1f, 0.6f, k));
     }
 
+    // 目標の位置。読めなければ（目標が消えた等）、今の位置で届いたことにする
+    Vector3 SafeTarget()
+    {
+        if (target == null) return transform.position;
+        try { return target(); }
+        catch (System.Exception) { target = null; return transform.position; }
+    }
+
     // 三日月のふくらみを進む向きへ
     void Face()
     {
-        Vector3 goal = target != null ? target() : transform.position + Vector3.up;
+        Vector3 goal = target != null ? SafeTarget() : transform.position + Vector3.up;
         Vector2 d = goal - transform.position;
         if (d.sqrMagnitude < 0.0001f) return;
         transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
