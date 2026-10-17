@@ -17,7 +17,8 @@ public abstract class WeaponBase : MonoBehaviour
     public float orbitSpeedAtMinRadius = 180f;
     public float defaultRadius = 1.5f;
     public float maxRadius = 3.5f;
-    public float radiusChangeSpeed = 3f;
+    [Tooltip("長押しで軌道が切り替わるのにかかる時間（秒）。WeaponData.radiusChangeTime で上書き")]
+    public float radiusChangeTime = 0.3f;
 
     [Header("=== 軌道の形（個性付け） ===")]
     public OrbitShape orbitShape = OrbitShape.Circle;
@@ -173,6 +174,11 @@ public abstract class WeaponBase : MonoBehaviour
     // ★ カメラの自動ズームなど、外部から現在の公転半径を
     //   読み取りたい場合に使う（読み取り専用）
     public float CurrentRadius => currentRadius;
+    float radiusVelocity;
+    // ★ 軌道の半径が変わっている速さ（ユニット/秒）。魔法陣の広がり方の演出に使う
+    public float RadiusChangeRate => radiusVelocity;
+    // ★ 長押しで目指している半径（魔法陣が、広がる先を先に示すのに使う）
+    public float TargetRadius { get; private set; }
 
     protected GameObject currentTarget;
     protected Transform player;
@@ -192,6 +198,7 @@ public abstract class WeaponBase : MonoBehaviour
     protected virtual void Start()
     {
         currentRadius = defaultRadius;
+        TargetRadius = defaultRadius;
         player = transform.parent;
         currentAngle = startAngle;
 
@@ -580,9 +587,11 @@ public abstract class WeaponBase : MonoBehaviour
         else
             targetRadius = isHolding ? maxRadius : defaultRadius;
 
-        currentRadius = Mathf.MoveTowards(
-            currentRadius, targetRadius,
-            radiusChangeSpeed * Time.deltaTime);
+        // ★ 武器ごとの時間（radiusChangeTime）で、なめらかに切り替える（動き出しは速く、最後はゆっくり止まる）
+        TargetRadius = targetRadius;
+        currentRadius = Mathf.SmoothDamp(
+            currentRadius, targetRadius, ref radiusVelocity,
+            Mathf.Max(0.01f, radiusChangeTime));
     }
 
     // 軌道上の「本来の角度」を進める（見た目の反映はしない）
@@ -734,6 +743,7 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ バグ修正：altRadius（長押し時に広がる半径）が
         //   maxRadiusに反映されておらず、全武器が同じ拡大半径になっていた
         maxRadius = data.altRadius;
+        radiusChangeTime = data.radiusChangeTime;
         attackRange = data.attackRange;
         firingDuration = data.firingDuration;
         postFireDuration = data.postFireDuration;

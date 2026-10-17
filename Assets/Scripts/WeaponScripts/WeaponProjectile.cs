@@ -99,6 +99,25 @@ public class WeaponProjectile : MonoBehaviour
     private int currentHitCount = 0; // 今まで何体に当てたか
     private float perHitDamage;      // 1体あたりの実際のダメージ
 
+    // ★ 飛びながら回る速さ（度/秒）。0なら進む方向を向く。発射する武器が WeaponData.projectileSpinSpeed から入れる
+    [HideInInspector] public float spinSpeed;
+    float spinAngle;
+
+    // 回る弾は、進む方向ではなく回転で向きを決める（当たり判定も一緒に回る）
+    void LateUpdate()
+    {
+        if (spinSpeed == 0f) return;
+        spinAngle += spinSpeed * Time.deltaTime;
+        transform.rotation = Quaternion.Euler(0f, 0f, spinAngle);
+    }
+
+    // 投げた向きに合わせて回す向きを決める（右へ投げたら時計回り、左へ投げたら反時計回り）
+    public void SetSpin(float speed, Vector2 direction)
+    {
+        spinSpeed = direction.x >= 0f ? -Mathf.Abs(speed) : Mathf.Abs(speed);
+        spinAngle = transform.eulerAngles.z;
+    }
+
     // 発射する
     public void Launch(Vector2 direction,
                        float dmg,

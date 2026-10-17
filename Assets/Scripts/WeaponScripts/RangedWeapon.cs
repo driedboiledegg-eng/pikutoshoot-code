@@ -305,6 +305,9 @@ public class RangedWeapon : WeaponBase
             wp.flameTrailDamage = damage * 0.3f; // 弾ダメージの30%
 
             wp.Launch(dir, damage, defenseBreakRate, speed, isCritical);
+            // ★ 投げた鍬・手斧などは回しながら飛ばす
+            if (weaponData != null && weaponData.projectileSpinSpeed != 0f)
+                wp.SetSpin(weaponData.projectileSpinSpeed, dir);
         }
     }
 

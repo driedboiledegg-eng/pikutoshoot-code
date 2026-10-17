@@ -219,6 +219,8 @@ public class EnemyWeapon : MonoBehaviour
             ).normalized;
 
             wp.Launch(dir, damage, 0f, projectileSpeed);
+            if (weaponData != null && weaponData.projectileSpinSpeed != 0f)
+                wp.SetSpin(weaponData.projectileSpinSpeed, dir);
         }
     }
 
@@ -255,6 +257,8 @@ public class EnemyWeapon : MonoBehaviour
             float damage = attackPower +
                 (basePower * attackReferenceRate);
             wp.Launch(dir, damage, 0f, projectileSpeed);
+            if (weaponData != null && weaponData.projectileSpinSpeed != 0f)
+                wp.SetSpin(weaponData.projectileSpinSpeed, dir);
         }
     }
 

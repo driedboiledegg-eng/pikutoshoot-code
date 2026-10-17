@@ -83,6 +83,10 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("斬撃エフェクトのPrefab（近接のみ）")]
     public GameObject slashEffectPrefab;
 
+    [Tooltip("弾が飛びながら回る速さ（度/秒）。0なら回らずに進む方向を向く（矢）。\n" +
+             "投げた鍬・手斧・石などは回す。大きいほど速く回る")]
+    public float projectileSpinSpeed = 0f;
+
     [Header("=== 武器属性 ===")]
     [Tooltip("武器の属性")]
     public WeaponElement element = WeaponElement.Physical;
@@ -121,6 +125,10 @@ public WeaponRarity rarity = WeaponRarity.C;
 
     [Tooltip("最大半径（遠距離）/ 最小半径（近接）")]
     public float altRadius = 3.5f;
+
+    [Tooltip("長押しで軌道が切り替わるのにかかる時間（秒）。小さいほど素早く、大きいほどゆったり。\n" +
+             "軽い武器は素早く、重い武器はゆったりにすると個性が出る")]
+    public float radiusChangeTime = 0.3f;
 
     [Header("=== 軌道の形（個性付け） ===")]
     [Tooltip("公転軌道の形状")]

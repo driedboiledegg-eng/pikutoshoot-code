@@ -10,6 +10,10 @@ using System.Collections.Generic;
 //   内側：細い破線の輪が逆向きに流れる
 // ・全体がゆっくり明滅し、リングからルーン文字がふわふわ浮かび上がって消える
 // ・長押し中（軌道が広がっている間）は、明るく・速く・文字が多く湧く
+// ・リングの外側を、ルーン文字の目印がゆっくり回り、1つずつまたたく（魔法陣が止まって見えないように）
+// ・止まっている時も：帯の上を光の筋が2つ回る／帯が呼吸するように太さを変える／数秒ごとに波紋が外へ広がって消える
+// ・長押しで軌道が変わる時：行き先に薄い輪が先に現れ、帯がそこへ向かって広がる（縮む）。
+//   内側の輪は少し遅れて付いてくる。変わる速さに応じて、目印が速く回り、帯が光り、文字が湧く
 // ・同じ軌道を回る武器が複数あっても、リングは1本だけ表示する（重なって濃くならないように）
 //
 // 実行中に Hierarchy のプレイヤー直下「OrbitRing_～」を選ぶと、見た目を調整できる。
@@ -29,7 +33,7 @@ public class OrbitRingRenderer : MonoBehaviour
     public float glyphStretch = 1f;
 
     [Tooltip("文字が流れる速さ（マイナスで逆回り）")]
-    public float bandScrollSpeed = 0.35f;
+    public float bandScrollSpeed = 1.0f;
 
     [Header("=== 内側：細い輪 ===")]
     [Tooltip("軌道に対する内側の輪の大きさ（1で軌道と同じ）")]
@@ -40,7 +44,65 @@ public class OrbitRingRenderer : MonoBehaviour
     [Range(0f, 1f)] public float innerAlpha = 0.35f;
 
     [Tooltip("内側の輪が流れる速さ（外側と逆向きにすると魔法陣らしい）")]
-    public float innerScrollSpeed = -0.8f;
+    public float innerScrollSpeed = -2.0f;
+
+    [Tooltip("軌道が変わる時、内側の輪が遅れて付いてくる時間（秒）")]
+    public float innerLagTime = 0.18f;
+
+    [Header("=== 止まっている時の動き ===")]
+    [Tooltip("帯の上を回る光の筋の速さ（周/秒。マイナスで逆回り）")]
+    public float highlightSpeed = -0.12f;
+
+    [Tooltip("光の筋の明るさ（帯の明るさに足す）")]
+    [Range(0f, 1f)] public float highlightStrength = 0.6f;
+
+    [Tooltip("光の筋の長さ（帯の1周に対する割合）")]
+    [Range(0.01f, 0.25f)] public float highlightLength = 0.07f;
+
+    [Tooltip("帯が呼吸するように太さを変える幅（0で変えない）")]
+    [Range(0f, 0.5f)] public float breathAmount = 0.15f;
+
+    [Tooltip("呼吸の速さ（回/秒）")]
+    public float breathFrequency = 0.35f;
+
+    [Tooltip("波紋が出る間隔（秒。0で出さない）")]
+    public float rippleInterval = 2.8f;
+
+    [Tooltip("波紋が広がって消えるまでの時間（秒）")]
+    public float rippleDuration = 1.2f;
+
+    [Tooltip("波紋がどこまで広がるか（軌道に対する大きさ）")]
+    public float rippleScale = 1.3f;
+
+    [Range(0f, 1f)] public float rippleAlpha = 0.4f;
+
+    [Header("=== 回る目印 ===")]
+    [Tooltip("リングの外側を回るルーン文字の数（0で出さない）")]
+    public int markerCount = 6;
+
+    [Tooltip("目印の位置（軌道に対する大きさ。1で帯の上）")]
+    public float markerScale = 1.14f;
+
+    [Tooltip("目印が回る速さ（度/秒。マイナスで逆回り）")]
+    public float markerSpeed = 24f;
+
+    [Tooltip("目印の大きさ（ユニット）")]
+    public float markerSize = 0.22f;
+
+    [Range(0f, 1f)] public float markerAlpha = 0.75f;
+
+    [Header("=== 軌道が変わる時（長押しの始め・終わり）===")]
+    [Tooltip("行き先に先に出る薄い輪の濃さ")]
+    [Range(0f, 1f)] public float guideAlpha = 0.45f;
+
+    [Tooltip("軌道が変わる速さ1ユニット/秒あたり、目印・帯の流れを何倍速くするか")]
+    public float changeSpinBoost = 2.5f;
+
+    [Tooltip("軌道が変わる速さ1ユニット/秒あたり、明るさをどれだけ足すか")]
+    public float changeFlash = 0.35f;
+
+    [Tooltip("軌道が変わる速さ1ユニット/秒あたり、1秒に湧く文字の数")]
+    public float changeGlyphBurst = 18f;
 
     [Header("=== 明滅 ===")]
     [Tooltip("明るさが揺れる幅（0で明滅しない）")]
@@ -85,10 +147,27 @@ public class OrbitRingRenderer : MonoBehaviour
 
     LineRenderer band;
     LineRenderer inner;
+    LineRenderer guide;
+    LineRenderer ripple;
     ParticleSystem glyphParticles;
+    SpriteRenderer[] markers;
+    static Sprite[] glyphSprites;
 
     readonly Vector3[] bandPoints = new Vector3[Segments];
     readonly Vector3[] innerPoints = new Vector3[Segments];
+    readonly Vector3[] guidePoints = new Vector3[Segments];
+    readonly Vector3[] ripplePoints = new Vector3[Segments];
+    readonly Vector2[] bandOffsets = new Vector2[Segments];
+    readonly GradientColorKey[] highlightColors = new GradientColorKey[8];
+    readonly GradientAlphaKey[] highlightAlphas = new GradientAlphaKey[8];
+    Gradient bandGradient;
+    float highlightPhase;
+    float rippleTimer;
+
+    float innerRadius = -1f;     // 内側の輪の、遅れて付いてくる半径
+    float innerRadiusVelocity;
+    float markerAngle;
+    float guideBlend;
 
     float holdBlend;
     float bandOffset;
@@ -113,7 +192,42 @@ public class OrbitRingRenderer : MonoBehaviour
 
         band = CreateLine("RuneBand", RuneGlyphs.RingBand, sortingOrder);
         inner = CreateLine("InnerRing", GetDashTexture(), sortingOrder);
+        guide = CreateLine("GuideRing", GetDashTexture(), sortingOrder - 1);
+        ripple = CreateLine("Ripple", GetDashTexture(), sortingOrder - 1);
+        rippleTimer = Random.Range(0f, rippleInterval);   // 武器ごとに波紋の間をずらす
         glyphParticles = CreateGlyphParticles();
+        markers = CreateMarkers();
+    }
+
+    // ─── リングの外側を回るルーン文字の目印 ───
+    SpriteRenderer[] CreateMarkers()
+    {
+        SpriteRenderer[] list = new SpriteRenderer[Mathf.Max(0, markerCount)];
+        Sprite[] sprites = GlyphSprites();
+        for (int i = 0; i < list.Length; i++)
+        {
+            GameObject obj = new GameObject("RuneMarker");
+            obj.transform.SetParent(transform, false);
+            SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+            sr.sprite = sprites[i % sprites.Length];
+            RenderLayers.Set(sr, sortingLayerName);
+            sr.sortingOrder = sortingOrder + 1;
+            list[i] = sr;
+        }
+        return list;
+    }
+
+    // 8文字の並んだテクスチャから、1文字ずつの絵を切り出す
+    static Sprite[] GlyphSprites()
+    {
+        if (glyphSprites != null) return glyphSprites;
+        Texture2D atlas = RuneGlyphs.GlyphAtlas;
+        int cell = atlas.height;
+        glyphSprites = new Sprite[RuneGlyphs.GlyphCount];
+        for (int i = 0; i < glyphSprites.Length; i++)
+            glyphSprites[i] = Sprite.Create(atlas, new Rect(i * cell, 0, cell, cell), new Vector2(0.5f, 0.5f), cell,
+                                            0, SpriteMeshType.FullRect);
+        return glyphSprites;
     }
 
     LineRenderer CreateLine(string name, Texture2D texture, int order)
@@ -217,6 +331,8 @@ public class OrbitRingRenderer : MonoBehaviour
     {
         if (band != null) Destroy(band.material);
         if (inner != null) Destroy(inner.material);
+        if (guide != null) Destroy(guide.material);
+        if (ripple != null) Destroy(ripple.material);
         if (glyphParticles != null)
             Destroy(glyphParticles.GetComponent<ParticleSystemRenderer>().material);
     }
@@ -233,6 +349,9 @@ public class OrbitRingRenderer : MonoBehaviour
         bool visible = weapon.gameObject.activeInHierarchy && !IsDuplicate();
         band.enabled = visible;
         inner.enabled = visible;
+        guide.enabled = visible;
+        ripple.enabled = visible;
+        foreach (SpriteRenderer m in markers) m.enabled = visible;
         if (!visible) return;
 
         // ★ 長押し中は強調する（なめらかに切り替える）
@@ -240,35 +359,140 @@ public class OrbitRingRenderer : MonoBehaviour
         holdBlend = Mathf.MoveTowards(holdBlend, holdTarget, holdBlendSpeed * Time.deltaTime);
         float boost = Mathf.Lerp(1f, holdBoost, holdBlend);
 
+        // ★ 軌道が変わっている間（長押しの始め・終わり）は、その速さに応じて回る・光る・文字が湧く
+        float change = Mathf.Abs(weapon.RadiusChangeRate);
+        float spin = boost * (1f + change * changeSpinBoost);
+
         float pulse = 1f + Mathf.Sin(Time.time * pulseFrequency * Mathf.PI * 2f) * pulseAmount;
-        float brightness = pulse * Mathf.Lerp(1f, 1.5f, holdBlend);
+        float brightness = pulse * Mathf.Lerp(1f, 1.5f, holdBlend) + change * changeFlash;
 
         UpdateShape();
 
         // 外側：ルーン文字の帯。文字の縦横比が崩れないよう、太さから繰り返し数を決める
         Texture2D bandTex = RuneGlyphs.RingBand;
         float tileLength = bandWidth * bandTex.width / bandTex.height * glyphStretch;
-        bandOffset = Mathf.Repeat(bandOffset + bandScrollSpeed * boost * Time.deltaTime, 1f);
-        ApplyLine(band, bandWidth, bandAlpha * brightness, 1f / Mathf.Max(tileLength, 0.01f), bandOffset);
+        bandOffset = Mathf.Repeat(bandOffset + bandScrollSpeed * spin * Time.deltaTime, 1f);
+        float breath = 1f + Mathf.Sin(Time.time * breathFrequency * Mathf.PI * 2f) * breathAmount;
+        ApplyLine(band, bandWidth * breath, bandAlpha * brightness, 1f / Mathf.Max(tileLength, 0.01f), bandOffset);
+        ApplyHighlight(bandAlpha * brightness, spin);
 
         // 内側：細い破線（外側と逆向き）
-        innerOffset = Mathf.Repeat(innerOffset + innerScrollSpeed * boost * Time.deltaTime, 1f);
+        innerOffset = Mathf.Repeat(innerOffset + innerScrollSpeed * spin * Time.deltaTime, 1f);
         ApplyLine(inner, innerWidth, innerAlpha * brightness, 4f, innerOffset);
 
-        EmitGlyphs(boost);
+        // 行き先の薄い輪：軌道が行き先へ着くまで見せ、着いたら消える
+        float remaining = Mathf.Abs(weapon.TargetRadius - weapon.CurrentRadius);
+        guideBlend = Mathf.MoveTowards(guideBlend, remaining > 0.05f ? 1f : 0f, 6f * Time.deltaTime);
+        ApplyLine(guide, innerWidth, guideAlpha * guideBlend * pulse, 3f, -innerOffset);
+
+        UpdateRipple();
+        UpdateMarkers(spin, brightness);
+        EmitGlyphs(boost + change * changeGlyphBurst / Mathf.Max(glyphsPerUnitPerSecond * 10f, 0.01f));
     }
 
     void UpdateShape()
     {
         Vector3 center = player.position;
+        float radius = Mathf.Max(weapon.CurrentRadius, 0.01f);
+
+        // 内側の輪は、帯から少し遅れて付いてくる（広がる時・縮む時に、輪が重なって開いていくように見える）
+        if (innerRadius < 0f) innerRadius = radius;
+        innerRadius = Mathf.SmoothDamp(innerRadius, radius, ref innerRadiusVelocity, innerLagTime);
+        float innerFactor = innerScale * innerRadius / radius;
+        float guideFactor = Mathf.Max(weapon.TargetRadius, 0.01f) / radius;
+
         for (int i = 0; i < Segments; i++)
         {
             Vector2 offset = weapon.GetOrbitShapeOffset(360f * i / Segments);
             bandPoints[i] = new Vector3(center.x + offset.x, center.y + offset.y, center.z);
-            innerPoints[i] = new Vector3(center.x + offset.x * innerScale, center.y + offset.y * innerScale, center.z);
+            innerPoints[i] = new Vector3(center.x + offset.x * innerFactor, center.y + offset.y * innerFactor, center.z);
+            guidePoints[i] = new Vector3(center.x + offset.x * guideFactor, center.y + offset.y * guideFactor, center.z);
+            bandOffsets[i] = offset;
         }
         band.SetPositions(bandPoints);
         inner.SetPositions(innerPoints);
+        guide.SetPositions(guidePoints);
+    }
+
+    // 目印：リングの外側を、等しい間隔で回る。軌道が変わる時は速く回る
+    void UpdateMarkers(float spin, float brightness)
+    {
+        if (markers.Length == 0) return;
+        markerAngle = Mathf.Repeat(markerAngle + markerSpeed * spin * Time.deltaTime, 360f);
+        Vector3 center = player.position;
+        for (int i = 0; i < markers.Length; i++)
+        {
+            // 1つずつ、ずれた間でまたたく
+            float twinkle = 0.55f + 0.45f * Mathf.Sin(Time.time * 2.3f + i * 1.7f);
+            Color c = new Color(baseColor.r, baseColor.g, baseColor.b, Mathf.Clamp01(markerAlpha * brightness * twinkle));
+            float angle = markerAngle + 360f * i / markers.Length;
+            Vector2 offset = weapon.GetOrbitShapeOffset(angle) * markerScale;
+            Transform t = markers[i].transform;
+            t.position = new Vector3(center.x + offset.x, center.y + offset.y, center.z);
+            // 文字の下側を魔法陣の中心へ向ける
+            t.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg - 90f);
+            float size = markerSize * (0.9f + 0.2f * twinkle);
+            t.localScale = Vector3.one * (size / Mathf.Max(transform.lossyScale.x, 0.01f));   // 親の大きさを打ち消す
+            markers[i].color = c;
+        }
+    }
+
+    // 帯の上を回る光の筋（2本、反対側に）。帯の色の濃淡で表す
+    void ApplyHighlight(float alpha, float spin)
+    {
+        highlightPhase = Mathf.Repeat(highlightPhase + highlightSpeed * spin * Time.deltaTime, 1f);
+        float baseA = Mathf.Clamp01(alpha);
+        float[] peaks = { highlightPhase, Mathf.Repeat(highlightPhase + 0.5f, 1f) };
+
+        // 0・1と、2本の筋の前後・中心の8か所で明るさを決める（グラデーションの点は8つまで）
+        float[] times =
+        {
+            0f, 1f,
+            Mathf.Clamp01(peaks[0] - highlightLength), peaks[0], Mathf.Clamp01(peaks[0] + highlightLength),
+            Mathf.Clamp01(peaks[1] - highlightLength), peaks[1], Mathf.Clamp01(peaks[1] + highlightLength),
+        };
+        System.Array.Sort(times);
+        for (int i = 0; i < times.Length; i++)
+        {
+            float glow = 0f;
+            foreach (float p in peaks)
+            {
+                float d = Mathf.Abs(times[i] - p);
+                d = Mathf.Min(d, 1f - d);   // 輪なので、端をまたいでも近さを測る
+                glow = Mathf.Max(glow, 1f - d / highlightLength);
+            }
+            glow = Mathf.Clamp01(glow) * highlightStrength;
+            highlightColors[i] = new GradientColorKey(Color.Lerp(baseColor, Color.white, glow * 0.6f), times[i]);
+            highlightAlphas[i] = new GradientAlphaKey(Mathf.Clamp01(baseA + glow), times[i]);
+        }
+        if (bandGradient == null) bandGradient = new Gradient();
+        bandGradient.SetKeys(highlightColors, highlightAlphas);
+        band.colorGradient = bandGradient;
+    }
+
+    // 数秒ごとに、帯から外へ広がって消える波紋
+    void UpdateRipple()
+    {
+        if (rippleInterval <= 0f)
+        {
+            ripple.enabled = false;
+            return;
+        }
+        rippleTimer += Time.deltaTime;
+        if (rippleTimer >= rippleInterval) rippleTimer -= rippleInterval;
+
+        float k = Mathf.Clamp01(rippleTimer / Mathf.Max(rippleDuration, 0.01f));
+        bool active = rippleTimer < rippleDuration;
+        ripple.enabled = active;
+        if (!active) return;
+
+        float ease = 1f - (1f - k) * (1f - k);   // 最初に速く広がり、ゆっくり止まる
+        float factor = Mathf.Lerp(1f, rippleScale, ease);
+        Vector3 center = player.position;
+        for (int i = 0; i < Segments; i++)
+            ripplePoints[i] = new Vector3(center.x + bandOffsets[i].x * factor, center.y + bandOffsets[i].y * factor, center.z);
+        ripple.SetPositions(ripplePoints);
+        ApplyLine(ripple, innerWidth * Mathf.Lerp(1.5f, 0.5f, k), rippleAlpha * (1f - k), 3f, innerOffset);
     }
 
     void ApplyLine(LineRenderer line, float width, float alpha, float tilesPerUnit, float offset)
@@ -277,7 +501,6 @@ public class OrbitRingRenderer : MonoBehaviour
         Color c = new Color(baseColor.r, baseColor.g, baseColor.b, Mathf.Clamp01(alpha));
         line.startColor = c;
         line.endColor = c;
-        RenderLayers.Set(line, sortingLayerName);
 
         Material mat = line.material;
         mat.mainTextureScale = new Vector2(tilesPerUnit, 1f);

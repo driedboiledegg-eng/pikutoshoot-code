@@ -1,0 +1,225 @@
+using UnityEditor;
+using UnityEngine;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 0章・1章のプレイヤー用の武器に個性を付けるメニュー（値はすべて【仮】。docs/DESIGN.md「武器の個性」）
+//
+// 「Tools/武器/0章・1章の武器に個性を付ける」
+//   以前は近接武器がみな同じ軌道（半径 1.7・楕円 0.65）・同じ攻撃の間隔で、盾は半径 0.7 と極端に小さかった。
+//   ・鍬・手斧は「投げる」遠距離武器にする（回りながら飛ぶ弾を作る）。
+//   ・遠距離は、弓＝軽く連射、石＝ほどほど、手斧＝回転が速い、鍬＝遅いが重い一撃。
+//   ・近接は、軌道の大きさ・形・回る速さで差を付ける（枝・鎌＝小さく速い、槍＝大きくゆったり、熊手＝平たく掃く、木剣＝花びら）。
+//   ・長押しで軌道が切り替わる速さ（radiusChangeTime）も、軽い物は素早く、重い物はゆったり。
+// 何度実行しても同じ値になる。敵用の武器（E_～）は変えない（敵の動きは今のまま）。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public static class WeaponPersonalityMenu
+{
+    const string Chapter0 = "Assets/Resources/WeaponData/Chapter0";
+    const string Chapter1 = "Assets/Resources/WeaponData/Chapter1";
+    const string ProjectileFolder = "Assets/Prefab/Projectile";
+    const string ArrowTemplate = Chapter0SetupMenu.RangedTemplate;
+
+    [MenuItem("Tools/武器/0章・1章の武器に個性を付ける")]
+    static void Apply()
+    {
+        // ━━━ 遠距離 ━━━
+        // 粗末な弓：軽く、素早く連射する。矢はまっすぐ
+        Edit($"{Chapter0}/P_CrudeBow.asset", w =>
+        {
+            Orbit(w, 1.0f, 2.4f, 100f, 60f, 0.2f);
+            Attack(w, 4.5f, 0.15f, 0.25f, 0.4f, 8f);
+            w.projectileSpeed = 12f;
+            w.projectileSpinSpeed = 0f;
+        });
+
+        // 石：ほどほどの間隔で投げる。少し回る
+        Edit($"{Chapter0}/P_Stone.asset", w =>
+        {
+            Orbit(w, 0.9f, 2.0f, 110f, 70f, 0.2f);
+            Attack(w, 3.5f, 0.2f, 0.4f, 0.6f, 5f);
+            w.projectileSpeed = 9f;
+            w.projectileSpinSpeed = 480f;
+        });
+
+        // 手斧：投げる。速く回りながら飛ぶ。中くらいの間隔
+        Edit($"{Chapter1}/P_HandAxe.asset", w =>
+        {
+            MakeThrown(w, "Projectile_HandAxe", 1f);
+            Orbit(w, 1.1f, 2.3f, 80f, 50f, 0.35f);
+            Shape(w, 0.8f, 15f);
+            Attack(w, 4.0f, 0.25f, 0.6f, 0.95f, 13f);
+            w.projectileSpeed = 9f;
+            w.projectileSpinSpeed = 900f;
+        });
+
+        // 鍬：投げる。めったに投げないが重い一撃。ゆっくり大きく回る。軌道の切り替えもゆったり
+        Edit($"{Chapter1}/P_Hoe.asset", w =>
+        {
+            MakeThrown(w, "Projectile_Hoe", 1.1f);
+            Orbit(w, 1.3f, 2.6f, 50f, 30f, 0.7f);
+            Shape(w, 1f, 0f);
+            Attack(w, 4.5f, 0.45f, 1.0f, 1.75f, 22f);
+            w.projectileSpeed = 6f;
+            w.projectileSpinSpeed = 600f;
+        });
+
+        // ━━━ 近接（長押しで軌道が小さくなる）━━━
+        // 木の枝：小さく速く回る。軽いので切り替えも素早い
+        Edit($"{Chapter0}/P_Stick.asset", w =>
+        {
+            Orbit(w, 1.3f, 0.6f, 120f, 200f, 0.15f);
+            Shape(w, 1f, 0f);
+            Attack(w, 2.0f, 0.1f, 0.5f, 0.9f, 6f);
+            w.slashCount = 1;
+        });
+
+        // 粗末な槍：大きくゆったり回り、遠くまで突く
+        Edit($"{Chapter0}/P_CrudeSpear.asset", w =>
+        {
+            Orbit(w, 2.1f, 1.0f, 45f, 80f, 0.45f);
+            Shape(w, 0.85f, 6f);
+            Attack(w, 3.0f, 0.1f, 1.0f, 1.7f, 12f);
+            w.slashCount = 1;
+        });
+
+        // 門番の槍：いちばん大きくゆったり。重い
+        Edit($"{Chapter1}/P_GateSpear.asset", w =>
+        {
+            Orbit(w, 2.4f, 1.1f, 38f, 70f, 0.55f);
+            Shape(w, 0.9f, 4f);
+            Attack(w, 3.4f, 0.1f, 1.1f, 1.9f, 16f);
+            w.slashCount = 1;
+        });
+
+        // 熊手：平たい楕円が回って、前を掃くように動く
+        Edit($"{Chapter1}/P_Pitchfork.asset", w =>
+        {
+            Orbit(w, 2.0f, 0.9f, 60f, 110f, 0.4f);
+            Shape(w, 0.55f, 20f);
+            Attack(w, 2.6f, 0.1f, 0.8f, 1.4f, 11f);
+            w.slashCount = 2;
+        });
+
+        // 草刈り鎌：小さめの軌道を、いちばん速く回る。切り替えも一瞬
+        Edit($"{Chapter1}/P_Sickle.asset", w =>
+        {
+            Orbit(w, 1.5f, 0.7f, 150f, 240f, 0.12f);
+            Shape(w, 1f, 0f);
+            Attack(w, 2.0f, 0.08f, 0.35f, 0.6f, 7f);
+            w.slashCount = 2;
+        });
+
+        // 村長の木剣：花びらのような軌道（楕円がくるくる回る）
+        Edit($"{Chapter1}/P_WoodenSword.asset", w =>
+        {
+            Orbit(w, 1.8f, 0.8f, 75f, 130f, 0.3f);
+            Shape(w, 0.75f, 30f);
+            Attack(w, 2.5f, 0.1f, 0.7f, 1.2f, 14f);
+            w.slashCount = 2;
+        });
+
+        // ━━━ 防御 ━━━
+        // 粗末な木の盾：半径 0.7・平たい楕円で、体に張り付いて見えていたので広げる
+        Edit($"{Chapter0}/P_CrudeShield.asset", w =>
+        {
+            Orbit(w, 1.2f, 0.8f, 120f, 200f, 0.25f);
+            Shape(w, 0.8f, 40f);
+        });
+
+        AssetDatabase.SaveAssets();
+        Debug.Log("0章・1章の武器に個性を付けました（値は【仮】。docs/DESIGN.md「武器の個性」）");
+    }
+
+    static void Edit(string path, System.Action<WeaponData> setup)
+    {
+        WeaponData w = AssetDatabase.LoadAssetAtPath<WeaponData>(path);
+        if (w == null)
+        {
+            Debug.LogWarning($"武器が見つかりません：{path}（先に 0章・1章を作成のメニューを実行）");
+            return;
+        }
+        setup(w);
+        EditorUtility.SetDirty(w);
+    }
+
+    // 軌道：ふだんの半径／長押しの半径（遠距離は広がる・近接は狭まる）、回る速さ（ふだん／長押し）、切り替わる時間
+    static void Orbit(WeaponData w, float radius, float holdRadius, float speed, float holdSpeed, float changeTime)
+    {
+        w.defaultRadius = radius;
+        w.altRadius = holdRadius;
+        w.orbitSpeed = speed;
+        w.orbitSpeedAtMax = holdSpeed;
+        w.radiusChangeTime = changeTime;
+    }
+
+    // 軌道の形：楕円のつぶれ具合（1で真円）と、楕円が回る速さ（花びら状になる）
+    static void Shape(WeaponData w, float ellipseRatio, float precession)
+    {
+        w.orbitShape = ellipseRatio >= 0.999f && precession == 0f ? OrbitShape.Circle : OrbitShape.Ellipse;
+        w.orbitEllipseRatio = ellipseRatio;
+        w.orbitPrecessionSpeed = precession;
+    }
+
+    // 攻撃：射程、攻撃の間隔（放つ・撃った後・次の構え）、Lv1 の威力（レベルごとに2割ずつ上がる）
+    static void Attack(WeaponData w, float range, float firing, float postFire, float charging, float power)
+    {
+        w.attackRange = range;
+        w.firingDuration = firing;
+        w.postFireDuration = postFire;
+        w.chargingDuration = charging;
+        if (w.levelData == null) return;
+        for (int i = 0; i < w.levelData.Length; i++)
+            if (w.levelData[i] != null)
+                w.levelData[i].attackPower = Mathf.Round(power * (1f + 0.2f * i));
+    }
+
+    // 近接武器を「投げる」遠距離武器にする。弾は武器と同じ絵（回りながら飛ぶ）
+    static void MakeThrown(WeaponData w, string projectileName, float sizeScale)
+    {
+        w.moveType = WeaponMoveType.Ranged;
+        w.rangedMotion = RangedMotion.Throw;
+        GameObject projectile = ThrownProjectile(projectileName, w.weaponSprite, w.weaponScale * sizeScale);
+        if (projectile != null) w.projectilePrefab = projectile;
+    }
+
+    // 投げた武器の弾：練習の弓の矢をひな形に、見た目だけ武器の絵にする（もうあれば絵と大きさだけ入れ直す）
+    static GameObject ThrownProjectile(string name, Sprite sprite, Vector2 scale)
+    {
+        if (sprite == null) return null;
+        string path = $"{ProjectileFolder}/{name}.prefab";
+
+        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        GameObject obj;
+        if (source != null)
+            obj = PrefabUtility.LoadPrefabContents(path);
+        else
+        {
+            WeaponData template = AssetDatabase.LoadAssetAtPath<WeaponData>(ArrowTemplate);
+            if (template == null || template.projectilePrefab == null) return null;
+            obj = Object.Instantiate(template.projectilePrefab);
+            obj.name = name;
+        }
+
+        obj.transform.localScale = new Vector3(scale.x, scale.y, 1f);
+        SpriteRenderer sr = obj.GetComponentInChildren<SpriteRenderer>();
+        if (sr != null)
+        {
+            sr.sprite = sprite;
+            sr.drawMode = SpriteDrawMode.Simple;
+        }
+        // 当たり判定は絵の大きさに合わせる（少し小さめ）
+        BoxCollider2D box = obj.GetComponent<BoxCollider2D>();
+        if (box != null)
+        {
+            Vector2 size = sprite.bounds.size;
+            float side = Mathf.Max(size.x, size.y) * 0.7f;
+            box.size = new Vector2(side, side);
+            box.offset = Vector2.zero;
+        }
+
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(obj, path);
+        if (source != null) PrefabUtility.UnloadPrefabContents(obj);
+        else Object.DestroyImmediate(obj);
+        return prefab;
+    }
+}
