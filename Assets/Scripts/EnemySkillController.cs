@@ -50,6 +50,12 @@ public class EnemySkillSlot
 
     [Range(0f, 1f)]
     public float activationRate = 0.3f;
+
+    [Tooltip("★ 敵が使う時のクールタイム（秒）。0ならスキルデータの値（プレイヤー用と同じ）")]
+    public float cooldownOverride = 0f;
+
+    [Tooltip("★ 出てきてから最初に使うまでの時間（秒）。マイナスなら 0〜クールタイムのどこか（以前の動き）")]
+    public float firstUseDelay = -1f;
     public float hpThreshold = 0.5f;
 
     [Header("=== 発動の演出 ===")]
@@ -97,6 +103,7 @@ public class EnemySkillSlot
 
     public float GetCooldown()
     {
+        if (cooldownOverride > 0f) return cooldownOverride;
         if (skillData == null) return 10f;
         SkillLevelData lvData = skillData.GetLevelData(1);
         return lvData != null ? lvData.cooldown : skillData.cooldown;
@@ -128,9 +135,11 @@ public class EnemySkillController : MonoBehaviour
         if (playerObj != null)
             player = playerObj.transform;
 
+        // 最初に使うまでの時間：firstUseDelay があればその秒数後、無ければ 0〜クールタイムのどこか
         foreach (EnemySkillSlot slot in skillSlots)
-            slot.cooldownTimer =
-                Random.Range(0f, slot.GetCooldown());
+            slot.cooldownTimer = slot.firstUseDelay >= 0f
+                ? Mathf.Max(0f, slot.GetCooldown() - slot.firstUseDelay)
+                : Random.Range(0f, slot.GetCooldown());
     }
 
     void Update()

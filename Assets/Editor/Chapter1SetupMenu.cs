@@ -238,7 +238,7 @@ public static class Chapter1SetupMenu
     {
         GameObject skillPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FireballSkillPrefab);
         FireballSkill fs = skillPrefab != null ? skillPrefab.GetComponent<FireballSkill>() : null;
-        return new EnemySkillSlot
+        EnemySkillSlot slot = new EnemySkillSlot
         {
             skillData = AssetDatabase.LoadAssetAtPath<SkillData>(FireballSkillPath),
             stealChance = 0.1f,
@@ -249,12 +249,14 @@ public static class Chapter1SetupMenu
             fireballSpeed = 4.5f,
             visualSkillPrefab = skillPrefab,
         };
+        ApplyTiming(slot);
+        return slot;
     }
 
     // 聖職者：近くの敵を回復【仮】
     static EnemySkillSlot HealSlot()
     {
-        return new EnemySkillSlot
+        EnemySkillSlot slot = new EnemySkillSlot
         {
             skillData = AssetDatabase.LoadAssetAtPath<SkillData>(HealSkillPath),
             stealChance = 0.1f,
@@ -263,12 +265,14 @@ public static class Chapter1SetupMenu
             triggerType = SkillTriggerType.Cooldown,
             visualSkillPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HealSkillPrefab),
         };
+        ApplyTiming(slot);
+        return slot;
     }
 
     // 動物使い：狼を呼ぶ【仮】
     static EnemySkillSlot PetSlot()
     {
-        return new EnemySkillSlot
+        EnemySkillSlot slot = new EnemySkillSlot
         {
             skillData = AssetDatabase.LoadAssetAtPath<SkillData>(PetSkillPath),
             stealChance = 0.3f,
@@ -279,6 +283,28 @@ public static class Chapter1SetupMenu
             petCount = 2,
             visualSkillPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PetSkillPrefab),
         };
+        ApplyTiming(slot);
+        return slot;
+    }
+
+    // ★ 敵のスキルの使う間隔【仮】。以前はプレイヤー用のクールタイム（ペット召喚は20秒）に、
+    //   さらに30%の確率がかかっていて、ボスを倒すまでに一度も使わないことが多かった
+    //   （クールタイム, 使う確率, 出てきてから最初に使うまでの秒数）
+    static void ApplyTiming(EnemySkillSlot slot)
+    {
+        switch (slot.effectType)
+        {
+            case EnemySkillEffectType.Fireball: Timing(slot, 6f, 0.8f, 3f); break;   // 占い師
+            case EnemySkillEffectType.Heal: Timing(slot, 7f, 0.8f, 4f); break;       // 聖職者
+            case EnemySkillEffectType.PetSummon: Timing(slot, 14f, 1f, 2f); break;   // 動物使い：出てすぐ狼を呼ぶ
+        }
+    }
+
+    static void Timing(EnemySkillSlot slot, float cooldown, float rate, float firstUse)
+    {
+        slot.cooldownOverride = cooldown;
+        slot.activationRate = rate;
+        slot.firstUseDelay = firstUse;
     }
 
     // 既にある敵のPrefabのスキルに、発動の演出（プレイヤーの同じスキルのPrefab）を入れる
@@ -292,7 +318,13 @@ public static class Chapter1SetupMenu
         {
             foreach (EnemySkillSlot slot in skills.skillSlots)
             {
-                if (slot == null || slot.visualSkillPrefab != null) continue;
+                if (slot == null) continue;
+                if (slot.cooldownOverride <= 0f)
+                {
+                    ApplyTiming(slot);
+                    changed = true;
+                }
+                if (slot.visualSkillPrefab != null) continue;
                 string visual =
                     slot.effectType == EnemySkillEffectType.Fireball ? FireballSkillPrefab :
                     slot.effectType == EnemySkillEffectType.Heal ? HealSkillPrefab :
