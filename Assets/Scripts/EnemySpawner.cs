@@ -49,7 +49,11 @@ public class EnemySpawner : MonoBehaviour
         if (prefab == null) return;
 
         float x = UnityEngine.Random.Range(-2.5f, 2.5f);
+        // ★ 縦長の画面ではカメラが上下に広く写すので、広がった分だけ上から出す（画面の中に急に現れないように）
         float y = spawnMargin;
+        CameraAutoZoom zoom = Camera.main != null ? Camera.main.GetComponent<CameraAutoZoom>() : null;
+        if (zoom != null)
+            y += zoom.baseOrthographicSize * (CameraAutoZoom.AspectScale(Camera.main) - 1f);
 
         Vector3 spawnPos = new Vector3(x, y, 0);
         Instantiate(prefab, spawnPos, Quaternion.identity);

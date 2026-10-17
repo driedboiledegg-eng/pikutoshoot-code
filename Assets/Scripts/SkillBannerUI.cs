@@ -150,7 +150,8 @@ public class SkillBannerUI : MonoBehaviour
         CanvasScaler scaler = obj.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1000f, 1920f);
-        scaler.matchWidthOrHeight = 0.5f;
+        // ★ どんな形の画面でも、基準の大きさを画面の中に収める（縦長の iPhone で左右が見切れない）
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         instance = obj.AddComponent<SkillBannerUI>();
 

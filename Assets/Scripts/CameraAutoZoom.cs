@@ -26,13 +26,25 @@ public class CameraAutoZoom : MonoBehaviour
     [Tooltip("ズームが変化する速さ（大きいほど素早く追従する）")]
     public float zoomLerpSpeed = 3f;
 
+    // ★ 画面の形の基準（1080×1920）。UI の Canvas Scaler と同じ
+    public const float DesignAspect = 1080f / 1920f;
+
     private Camera cam;
+
+    // ★ 基準より縦長の画面（iPhone など）では、横幅が基準と同じになるよう引いて写す倍率。
+    //   基準と同じか横に広い画面（iPad など）では 1（縦の範囲が基準と同じ）。
+    //   UI の「Expand」と同じ考え方なので、画面中央を基準にした UI と、世界の物の位置関係が崩れない。
+    public static float AspectScale(Camera camera)
+    {
+        if (camera == null || camera.aspect <= 0f) return 1f;
+        return Mathf.Max(1f, DesignAspect / camera.aspect);
+    }
 
     void Start()
     {
         cam = GetComponent<Camera>();
         if (cam.orthographic)
-            cam.orthographicSize = baseOrthographicSize;
+            cam.orthographicSize = baseOrthographicSize * AspectScale(cam);
 
         // ★ 引いた時に地面の外側が見えないよう、
         //   背景を左右へ継ぎ足せる仕組みを用意しておく
@@ -50,9 +62,11 @@ public class CameraAutoZoom : MonoBehaviour
         //   横幅基準で必要なOrthographic Sizeを逆算する
         float requiredSize = requiredRadius / Mathf.Min(cam.aspect, 1f);
 
+        float scale = AspectScale(cam);
+        float baseSize = baseOrthographicSize * scale;
         float targetSize = Mathf.Clamp(
-            Mathf.Max(baseOrthographicSize, requiredSize),
-            baseOrthographicSize, maxOrthographicSize);
+            Mathf.Max(baseSize, requiredSize),
+            baseSize, maxOrthographicSize * scale);
 
         cam.orthographicSize = Mathf.Lerp(
             cam.orthographicSize, targetSize, zoomLerpSpeed * Time.deltaTime);
