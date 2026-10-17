@@ -7,7 +7,7 @@ using System.Collections;
 public static class EnemySkillEffect
 {
     // スキル発動エフェクトを再生する
-    // runner   : コルーチンを動かす MonoBehaviour（EnemySkillController）
+    // runner   : 以前はコルーチンを動かしていた（今は使わない。呼び出し側をそのままにするため残す）
     // position : エフェクトを出す位置（敵の位置）
     // skillName: 表示するスキル名
     // color    : テキストとエフェクトの色
@@ -18,15 +18,16 @@ public static class EnemySkillEffect
         Color color)
     {
         // テキスト演出
-        runner.StartCoroutine(
-            ShowSkillNameText(position, skillName, color));
+        ShowSkillNameText(position, skillName, color);
 
         // 光エフェクト
         ShowSkillActivateEffect(position, color);
     }
 
     // スキル名テキストをふわっと表示して消す
-    static IEnumerator ShowSkillNameText(
+    // ★ 文字を動かす処理は、文字そのもの（TextMeshPro）の上で動かす。
+    //   以前は敵（runner）の上で動かしていたので、スキルを使った直後に敵を倒すと処理が止まり、文字が残っていた
+    static void ShowSkillNameText(
         Vector3 position,
         string skillName,
         Color color)
@@ -61,6 +62,11 @@ public static class EnemySkillEffect
             meshRenderer.sortingOrder = 10;
         }
 
+        tmp.StartCoroutine(AnimateSkillNameText(obj, tmp));
+    }
+
+    static IEnumerator AnimateSkillNameText(GameObject obj, TextMeshPro tmp)
+    {
         // アニメーション設定
         float duration = 1.5f; // 表示時間
         float riseSpeed = 0.5f; // 上に浮く速さ

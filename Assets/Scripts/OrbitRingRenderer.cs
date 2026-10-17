@@ -22,6 +22,13 @@ public class OrbitRingRenderer : MonoBehaviour
 {
     const int Segments = 72;
 
+    [Header("=== 全体の色 ===")]
+    [Tooltip("武器の属性の色を、どれだけ暗くするか（0で元の色、1で黒）。地面の上で目立ちすぎないように")]
+    [Range(0f, 1f)] public float darken = 0.2f;
+
+    [Tooltip("全体の濃さ（すべての部品の不透明さに掛ける）")]
+    [Range(0f, 1f)] public float opacity = 0.75f;
+
     [Header("=== 外側：ルーン文字の帯 ===")]
     [Tooltip("帯の太さ（ユニット）")]
     public float bandWidth = 0.2f;
@@ -41,7 +48,8 @@ public class OrbitRingRenderer : MonoBehaviour
 
     public float innerWidth = 0.06f;
 
-    [Range(0f, 1f)] public float innerAlpha = 0.35f;
+    [Tooltip("内側の細い点線の輪の濃さ。0で出さない。見にくいので、今は出さない")]
+    [Range(0f, 1f)] public float innerAlpha = 0f;
 
     [Tooltip("内側の輪が流れる速さ（外側と逆向きにすると魔法陣らしい）")]
     public float innerScrollSpeed = -2.0f;
@@ -65,8 +73,8 @@ public class OrbitRingRenderer : MonoBehaviour
     [Tooltip("呼吸の速さ（回/秒）")]
     public float breathFrequency = 0.35f;
 
-    [Tooltip("波紋が出る間隔（秒。0で出さない）")]
-    public float rippleInterval = 2.8f;
+    [Tooltip("波紋が出る間隔（秒。0で出さない）。魔法陣の周りの点線が見にくいので、今は出さない")]
+    public float rippleInterval = 0f;
 
     [Tooltip("波紋が広がって消えるまでの時間（秒）")]
     public float rippleDuration = 1.2f;
@@ -77,11 +85,17 @@ public class OrbitRingRenderer : MonoBehaviour
     [Range(0f, 1f)] public float rippleAlpha = 0.4f;
 
     [Header("=== 回る目印 ===")]
-    [Tooltip("リングの外側を回るルーン文字の数（0で出さない）")]
+    [Tooltip("帯の内側を回るルーン文字の数（0で出さない）")]
     public int markerCount = 6;
 
-    [Tooltip("目印の位置（軌道に対する大きさ。1で帯の上）")]
-    public float markerScale = 1.14f;
+    [Tooltip("帯の内側の縁から、目印の中心までのすき間（ユニット）。魔法陣からはみ出さないように内側に置く")]
+    public float markerInset = 0.04f;
+
+    [Tooltip("軌道が変わる速さ1ユニット/秒あたり、目印が回る速さを何倍にするか（高速回転）")]
+    public float markerChangeBoost = 10f;
+
+    [Tooltip("軌道が変わる速さ1ユニット/秒あたり、目印がその場で回る速さ（度/秒）")]
+    public float markerSelfSpin = 720f;
 
     [Tooltip("目印が回る速さ（度/秒。マイナスで逆回り）")]
     public float markerSpeed = 24f;
@@ -92,8 +106,8 @@ public class OrbitRingRenderer : MonoBehaviour
     [Range(0f, 1f)] public float markerAlpha = 0.75f;
 
     [Header("=== 軌道が変わる時（長押しの始め・終わり）===")]
-    [Tooltip("行き先に先に出る薄い輪の濃さ")]
-    [Range(0f, 1f)] public float guideAlpha = 0.45f;
+    [Tooltip("行き先に先に出る薄い輪（点線）の濃さ。0で出さない。魔法陣の周りの点線が見にくいので、今は出さない")]
+    [Range(0f, 1f)] public float guideAlpha = 0f;
 
     [Tooltip("軌道が変わる速さ1ユニット/秒あたり、目印・帯の流れを何倍速くするか")]
     public float changeSpinBoost = 2.5f;
@@ -167,6 +181,7 @@ public class OrbitRingRenderer : MonoBehaviour
     float innerRadius = -1f;     // 内側の輪の、遅れて付いてくる半径
     float innerRadiusVelocity;
     float markerAngle;
+    float markerSelfAngle;
     float guideBlend;
 
     float holdBlend;
@@ -188,7 +203,7 @@ public class OrbitRingRenderer : MonoBehaviour
     {
         weapon = w;
         player = p;
-        baseColor = color;
+        baseColor = Color.Lerp(color, Color.black, darken);
 
         band = CreateLine("RuneBand", RuneGlyphs.RingBand, sortingOrder);
         inner = CreateLine("InnerRing", GetDashTexture(), sortingOrder);
@@ -348,8 +363,8 @@ public class OrbitRingRenderer : MonoBehaviour
 
         bool visible = weapon.gameObject.activeInHierarchy && !IsDuplicate();
         band.enabled = visible;
-        inner.enabled = visible;
-        guide.enabled = visible;
+        inner.enabled = visible && innerAlpha > 0f;
+        guide.enabled = visible && guideAlpha > 0f;
         ripple.enabled = visible;
         foreach (SpriteRenderer m in markers) m.enabled = visible;
         if (!visible) return;
@@ -374,7 +389,7 @@ public class OrbitRingRenderer : MonoBehaviour
         bandOffset = Mathf.Repeat(bandOffset + bandScrollSpeed * spin * Time.deltaTime, 1f);
         float breath = 1f + Mathf.Sin(Time.time * breathFrequency * Mathf.PI * 2f) * breathAmount;
         ApplyLine(band, bandWidth * breath, bandAlpha * brightness, 1f / Mathf.Max(tileLength, 0.01f), bandOffset);
-        ApplyHighlight(bandAlpha * brightness, spin);
+        ApplyHighlight(bandAlpha * brightness * opacity, spin);
 
         // 内側：細い破線（外側と逆向き）
         innerOffset = Mathf.Repeat(innerOffset + innerScrollSpeed * spin * Time.deltaTime, 1f);
@@ -386,7 +401,7 @@ public class OrbitRingRenderer : MonoBehaviour
         ApplyLine(guide, innerWidth, guideAlpha * guideBlend * pulse, 3f, -innerOffset);
 
         UpdateRipple();
-        UpdateMarkers(spin, brightness);
+        UpdateMarkers(spin, brightness, change);
         EmitGlyphs(boost + change * changeGlyphBurst / Mathf.Max(glyphsPerUnitPerSecond * 10f, 0.01f));
     }
 
@@ -414,24 +429,31 @@ public class OrbitRingRenderer : MonoBehaviour
         guide.SetPositions(guidePoints);
     }
 
-    // 目印：リングの外側を、等しい間隔で回る。軌道が変わる時は速く回る
-    void UpdateMarkers(float spin, float brightness)
+    // 目印：帯の内側を、等しい間隔で回る（魔法陣からはみ出さない）。軌道が変わる時は高速で回り、その場でも回る
+    void UpdateMarkers(float spin, float brightness, float change)
     {
         if (markers.Length == 0) return;
-        markerAngle = Mathf.Repeat(markerAngle + markerSpeed * spin * Time.deltaTime, 360f);
+        markerAngle = Mathf.Repeat(markerAngle + markerSpeed * spin * (1f + change * markerChangeBoost) * Time.deltaTime, 360f);
+        markerSelfAngle = change > 0.05f
+            ? Mathf.Repeat(markerSelfAngle + markerSelfSpin * change * Time.deltaTime, 360f)
+            : Mathf.MoveTowardsAngle(markerSelfAngle, 0f, 360f * Time.deltaTime);   // 止まったら元の向きへ戻る
         Vector3 center = player.position;
         for (int i = 0; i < markers.Length; i++)
         {
             // 1つずつ、ずれた間でまたたく
             float twinkle = 0.55f + 0.45f * Mathf.Sin(Time.time * 2.3f + i * 1.7f);
-            Color c = new Color(baseColor.r, baseColor.g, baseColor.b, Mathf.Clamp01(markerAlpha * brightness * twinkle));
+            Color c = new Color(baseColor.r, baseColor.g, baseColor.b, Mathf.Clamp01(markerAlpha * brightness * twinkle * opacity));
+            float size = markerSize * (0.9f + 0.2f * twinkle);
             float angle = markerAngle + 360f * i / markers.Length;
-            Vector2 offset = weapon.GetOrbitShapeOffset(angle) * markerScale;
+            Vector2 onOrbit = weapon.GetOrbitShapeOffset(angle);
+            // 帯の内側の縁より、さらに内側（文字の半分＋すき間）に置く
+            float distance = onOrbit.magnitude;
+            float inward = bandWidth * 0.5f + size * 0.5f + markerInset;
+            Vector2 offset = distance > 0.001f ? onOrbit * Mathf.Max(0f, distance - inward) / distance : Vector2.zero;
             Transform t = markers[i].transform;
             t.position = new Vector3(center.x + offset.x, center.y + offset.y, center.z);
-            // 文字の下側を魔法陣の中心へ向ける
-            t.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg - 90f);
-            float size = markerSize * (0.9f + 0.2f * twinkle);
+            // 文字の下側を魔法陣の中心へ向ける（軌道が変わる時は、その場でも回る）
+            t.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(onOrbit.y, onOrbit.x) * Mathf.Rad2Deg - 90f + markerSelfAngle);
             t.localScale = Vector3.one * (size / Mathf.Max(transform.lossyScale.x, 0.01f));   // 親の大きさを打ち消す
             markers[i].color = c;
         }
@@ -462,8 +484,8 @@ public class OrbitRingRenderer : MonoBehaviour
                 glow = Mathf.Max(glow, 1f - d / highlightLength);
             }
             glow = Mathf.Clamp01(glow) * highlightStrength;
-            highlightColors[i] = new GradientColorKey(Color.Lerp(baseColor, Color.white, glow * 0.6f), times[i]);
-            highlightAlphas[i] = new GradientAlphaKey(Mathf.Clamp01(baseA + glow), times[i]);
+            highlightColors[i] = new GradientColorKey(Color.Lerp(baseColor, Color.white, glow * 0.3f), times[i]);
+            highlightAlphas[i] = new GradientAlphaKey(Mathf.Clamp01(baseA + glow * opacity), times[i]);
         }
         if (bandGradient == null) bandGradient = new Gradient();
         bandGradient.SetKeys(highlightColors, highlightAlphas);
@@ -498,7 +520,7 @@ public class OrbitRingRenderer : MonoBehaviour
     void ApplyLine(LineRenderer line, float width, float alpha, float tilesPerUnit, float offset)
     {
         line.widthMultiplier = width;
-        Color c = new Color(baseColor.r, baseColor.g, baseColor.b, Mathf.Clamp01(alpha));
+        Color c = new Color(baseColor.r, baseColor.g, baseColor.b, Mathf.Clamp01(alpha * opacity));
         line.startColor = c;
         line.endColor = c;
 
@@ -527,7 +549,7 @@ public class OrbitRingRenderer : MonoBehaviour
         var noise = glyphParticles.noise;
         noise.strength = glyphSway;
 
-        Color c = new Color(baseColor.r, baseColor.g, baseColor.b, 1f);
+        Color c = new Color(baseColor.r, baseColor.g, baseColor.b, opacity);
         for (int i = 0; i < count; i++)
         {
             Vector2 offset = weapon.GetOrbitShapeOffset(Random.value * 360f);

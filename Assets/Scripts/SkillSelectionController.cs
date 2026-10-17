@@ -16,6 +16,7 @@ using System.Collections.Generic;
 //  ② 画面左にそのスキルの詳細（数値と効果説明）が出る
 //  ③ カード以外の場所をタップ、またはドラッグして離すと発動
 //  ④ 同じカードをもう一度タップすると選択解除
+//  ⑤ ドラッグしてスキルカードの並びの上まで戻して離すと、使わずにやめる（キャンセル）
 //
 // 入力を受ける透明な膜は、ほかのUIより後ろに置く。
 // こうすると、スキルカードやポーズボタンの方が先に反応するので、
@@ -34,6 +35,12 @@ public class SkillSelectionController : MonoBehaviour
     // 入力を受ける透明な膜
     Image field;
     Vector2 downPos;
+
+    // ★ ドラッグ中にスキルカードの並びの上へ来たら出す「ここで離すとやめる」
+    const float CancelZonePadding = 24f;   // カードの周りの、キャンセルになる余白（UI の単位）
+    const string CancelHintText = "ここで離すと、やめる";
+    TextMeshProUGUI cancelHint;
+    readonly Vector3[] cardCorners = new Vector3[4];
 
     // 左側の詳細パネル
     RectTransform detailRoot;
@@ -248,6 +255,7 @@ public class SkillSelectionController : MonoBehaviour
 
     public void Deselect(string reason = "")
     {
+        ShowCancelHint(false);
 
         if (selected != null)
         {
@@ -324,13 +332,24 @@ public class SkillSelectionController : MonoBehaviour
 
         DragSkillBase drag = selected.skill as DragSkillBase;
         if (drag != null) drag.OnDragUpdate(eventData.position);
+        ShowCancelHint(IsOverSkillCards(eventData.position));
     }
 
     void OnFieldUp(PointerEventData eventData)
     {
+        ShowCancelHint(false);
         if (selected == null) return;
 
         SkillBase skill = selected.skill;
+
+        // ★ スキルカードの並びの上で離した → 使わずにやめる
+        if (IsOverSkillCards(eventData.position))
+        {
+            DragSkillBase cancelled = skill as DragSkillBase;
+            if (cancelled != null) cancelled.OnDragEnd(eventData.position, true);
+            Deselect("カードの上で離した（キャンセル）");
+            return;
+        }
 
         if (!selected.CanUseNow())
         {
@@ -359,6 +378,61 @@ public class SkillSelectionController : MonoBehaviour
         }
 
         Deselect("発動した");
+    }
+
+    // スキルカード（選んだカードと同じ並びのカード）のどれかの上か。カードの周りに少し余白を取る
+    bool IsOverSkillCards(Vector2 screenPos)
+    {
+        if (selected == null || selected.transform.parent == null) return false;
+        Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        float pad = CancelZonePadding * (canvas != null ? canvas.rootCanvas.scaleFactor : 1f);
+        foreach (Transform child in selected.transform.parent)
+        {
+            if (!child.gameObject.activeInHierarchy) continue;
+            RectTransform rt = child as RectTransform;
+            if (rt == null) continue;
+            // カードの四隅を画面の点にして、余白を足した四角の中か調べる
+            rt.GetWorldCorners(cardCorners);
+            Vector2 min = RectTransformUtility.WorldToScreenPoint(cam, cardCorners[0]);
+            Vector2 max = RectTransformUtility.WorldToScreenPoint(cam, cardCorners[2]);
+            if (screenPos.x >= min.x - pad && screenPos.x <= max.x + pad &&
+                screenPos.y >= min.y - pad && screenPos.y <= max.y + pad)
+                return true;
+        }
+        return false;
+    }
+
+    // カードの並びの上に「ここで離すと、やめる」を出す
+    void ShowCancelHint(bool show)
+    {
+        if (!show)
+        {
+            if (cancelHint != null) cancelHint.gameObject.SetActive(false);
+            return;
+        }
+        if (selected == null || canvas == null) return;
+
+        if (cancelHint == null)
+        {
+            cancelHint = UITheme.NewText(canvas.transform, CancelHintText, 34f, UITheme.Text,
+                TextAlignmentOptions.Center, "SkillCancelHint");
+            cancelHint.outlineWidth = 0.2f;
+            cancelHint.outlineColor = new Color(0f, 0f, 0f, 1f);
+            RectTransform hr = cancelHint.rectTransform;
+            hr.sizeDelta = new Vector2(600f, 60f);
+        }
+
+        // 並びのすぐ上に置く
+        RectTransform lane = selected.transform.parent as RectTransform;
+        RectTransform card = (RectTransform)selected.transform;
+        Vector3[] corners = new Vector3[4];
+        card.GetWorldCorners(corners);
+        Vector3 top = (corners[1] + corners[2]) * 0.5f;
+        RectTransform h = cancelHint.rectTransform;
+        h.position = new Vector3(lane != null ? lane.position.x : top.x, top.y, top.z);
+        h.anchoredPosition += new Vector2(0f, 50f);
+        cancelHint.transform.SetAsLastSibling();
+        cancelHint.gameObject.SetActive(true);
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

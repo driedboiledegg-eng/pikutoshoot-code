@@ -187,6 +187,10 @@ public abstract class WeaponBase : MonoBehaviour
     // weaponScale（データ由来の元サイズ）に対する倍率として
     // currentScaleMultiplierを毎フレーム乗算する
     private Vector3 baseLocalScale = Vector3.one;
+
+    // ★ 軌道を回る武器の見た目の大きさの倍率（WeaponData.weaponScale に掛ける）。
+    //   スマホの画面では小さくて見にくかったので、全体を大きくする。投げた武器の弾もこれに合わせる
+    public const float SizeMultiplier = 1.4f;
     private float currentScaleMultiplier = 1f;
     private float targetScaleMultiplier = 1f;
 
@@ -208,6 +212,10 @@ public abstract class WeaponBase : MonoBehaviour
 
         // ★ 属性に応じた色のもやもやパーティクルを付ける
         AttachElementParticle();
+
+        // ★ 茶色い地面の上でも見分けやすいよう、白っぽい縁取りと足元の暗いかげを付ける
+        if (GetComponent<WeaponOutline>() == null)
+            gameObject.AddComponent<WeaponOutline>();
 
         // ★ 軌道上の魔法陣リング。ゴーストパスと役割が重なるので、リングがある時はパスを出さない
         if (enableOrbitRing && player != null)
@@ -764,7 +772,7 @@ public abstract class WeaponBase : MonoBehaviour
 
         if (data.weaponScale != Vector2.zero)
             transform.localScale = new Vector3(
-                data.weaponScale.x, data.weaponScale.y, 1f);
+                data.weaponScale.x * SizeMultiplier, data.weaponScale.y * SizeMultiplier, 1f);
 
         // ★ 攻撃の動き：新しい動き（振り抜き・引き絞るなど）を使う武器は、以前の拡大・縮小を止める
         enableFireSquash = InvertHoldRadius

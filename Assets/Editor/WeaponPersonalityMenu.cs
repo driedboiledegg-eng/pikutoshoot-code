@@ -6,9 +6,10 @@ using UnityEngine;
 //
 // 「Tools/武器/0章・1章の武器に個性を付ける」
 //   以前は近接武器がみな同じ軌道（半径 1.7・楕円 0.65）・同じ攻撃の間隔で、盾は半径 0.7 と極端に小さかった。
-//   ・鍬・手斧は「投げる」遠距離武器にする（回りながら飛ぶ弾を作る）。
-//   ・遠距離は、弓＝軽く連射、石＝ほどほど、手斧＝回転が速い、鍬＝遅いが重い一撃。
-//   ・近接は、軌道の大きさ・形・回る速さで差を付ける（枝・鎌＝小さく速い、槍＝大きくゆったり、熊手＝平たく掃く、木剣＝花びら）。
+//   ・鍬・手斧・槍は「投げる」遠距離武器にする（鍬・手斧は回りながら、槍は穂先を前にまっすぐ飛ぶ弾を作る）。
+//   ・遠距離は、弓＝軽く連射、石＝ほどほど、手斧＝回転が速い、鍬＝遅いが重い一撃、槍＝遠くまで速く刺さる。
+//   ・近接は、軌道の大きさ・形・回る速さで差を付ける（枝・鎌＝小さく速い、熊手＝平たく掃く、木剣＝花びら）。
+//   ・投げた武器の弾は、軌道を回る武器と同じ大きさで見えるようにする（WeaponBase.SizeMultiplier）。
 //   ・長押しで軌道が切り替わる速さ（radiusChangeTime）も、軽い物は素早く、重い物はゆったり。
 // 何度実行しても同じ値になる。敵用の武器（E_～）は変えない（敵の動きは今のまま）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -44,7 +45,7 @@ public static class WeaponPersonalityMenu
         // 手斧：投げる。速く回りながら飛ぶ。中くらいの間隔
         Edit($"{Chapter1}/P_HandAxe.asset", w =>
         {
-            MakeThrown(w, "Projectile_HandAxe", 1f);
+            MakeThrown(w, "Projectile_HandAxe");
             Orbit(w, 1.1f, 2.3f, 80f, 50f, 0.35f);
             Shape(w, 0.8f, 15f);
             Attack(w, 4.0f, 0.25f, 0.6f, 0.95f, 13f);
@@ -55,7 +56,7 @@ public static class WeaponPersonalityMenu
         // 鍬：投げる。めったに投げないが重い一撃。ゆっくり大きく回る。軌道の切り替えもゆったり
         Edit($"{Chapter1}/P_Hoe.asset", w =>
         {
-            MakeThrown(w, "Projectile_Hoe", 1.1f);
+            MakeThrown(w, "Projectile_Hoe");
             Orbit(w, 1.3f, 2.6f, 50f, 30f, 0.7f);
             Shape(w, 1f, 0f);
             Attack(w, 4.5f, 0.45f, 1.0f, 1.75f, 22f);
@@ -73,22 +74,26 @@ public static class WeaponPersonalityMenu
             w.slashCount = 1;
         });
 
-        // 粗末な槍：大きくゆったり回り、遠くまで突く
+        // 粗末な槍：投げる。穂先を前に、遠くまで速くまっすぐ飛ぶ
         Edit($"{Chapter0}/P_CrudeSpear.asset", w =>
         {
-            Orbit(w, 2.1f, 1.0f, 45f, 80f, 0.45f);
+            MakeThrown(w, "Projectile_CrudeSpear");
+            Orbit(w, 1.2f, 2.6f, 60f, 35f, 0.45f);
             Shape(w, 0.85f, 6f);
-            Attack(w, 3.0f, 0.1f, 1.0f, 1.7f, 12f);
-            w.slashCount = 1;
+            Attack(w, 5.0f, 0.2f, 0.8f, 1.2f, 12f);
+            w.projectileSpeed = 13f;
+            w.projectileSpinSpeed = 0f;
         });
 
-        // 門番の槍：いちばん大きくゆったり。重い
+        // 門番の槍：投げる。いちばん遠く・速く・重い。軌道はゆったり
         Edit($"{Chapter1}/P_GateSpear.asset", w =>
         {
-            Orbit(w, 2.4f, 1.1f, 38f, 70f, 0.55f);
+            MakeThrown(w, "Projectile_GateSpear");
+            Orbit(w, 1.4f, 2.8f, 50f, 30f, 0.55f);
             Shape(w, 0.9f, 4f);
-            Attack(w, 3.4f, 0.1f, 1.1f, 1.9f, 16f);
-            w.slashCount = 1;
+            Attack(w, 5.5f, 0.25f, 0.9f, 1.4f, 17f);
+            w.projectileSpeed = 14f;
+            w.projectileSpinSpeed = 0f;
         });
 
         // 熊手：平たい楕円が回って、前を掃くように動く
@@ -173,12 +178,12 @@ public static class WeaponPersonalityMenu
                 w.levelData[i].attackPower = Mathf.Round(power * (1f + 0.2f * i));
     }
 
-    // 近接武器を「投げる」遠距離武器にする。弾は武器と同じ絵（回りながら飛ぶ）
-    static void MakeThrown(WeaponData w, string projectileName, float sizeScale)
+    // 近接武器を「投げる」遠距離武器にする。弾は武器と同じ絵・同じ見た目の大きさ
+    static void MakeThrown(WeaponData w, string projectileName)
     {
         w.moveType = WeaponMoveType.Ranged;
         w.rangedMotion = RangedMotion.Throw;
-        GameObject projectile = ThrownProjectile(projectileName, w.weaponSprite, w.weaponScale * sizeScale);
+        GameObject projectile = ThrownProjectile(projectileName, w.weaponSprite, w.weaponScale * WeaponBase.SizeMultiplier);
         if (projectile != null) w.projectilePrefab = projectile;
     }
 
