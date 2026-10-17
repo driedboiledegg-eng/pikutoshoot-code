@@ -355,6 +355,8 @@ public class StageSelectManager : MonoBehaviour
         stageCardList.Clear();
         cardUIByStage.Clear();
 
+        EnsureStageListScrollable();
+
         foreach (StageData stage in continent.stages)
         {
             if (stageCardPrefab == null || stage == null) break;
@@ -411,6 +413,29 @@ public class StageSelectManager : MonoBehaviour
 
         Vector2 viewportSize = mapViewportRect.rect.size;
         mapContentRect.sizeDelta = viewportSize * mapZoom;
+    }
+
+    // ★ ステージ一覧（横スクロール）の中身の幅を、カードの数に合わせて広げる。
+    //   以前は中身の幅が画面の幅に固定されていて、カードがはみ出してもスクロールできる幅が増えず、
+    //   動かしても元の位置に引き戻されていた（1章が5ステージになって目立った）
+    bool stageListFixed;
+    void EnsureStageListScrollable()
+    {
+        if (stageListFixed || stageListContent == null) return;
+        stageListFixed = true;
+
+        RectTransform content = (RectTransform)stageListContent;
+        // 左端を基準にして、幅は中身（カードの並び）に合わせる
+        content.anchorMin = new Vector2(0f, content.anchorMin.y);
+        content.anchorMax = new Vector2(0f, content.anchorMax.y);
+        content.pivot = new Vector2(0f, content.pivot.y);
+        content.anchoredPosition = new Vector2(0f, content.anchoredPosition.y);
+        content.sizeDelta = new Vector2(0f, content.sizeDelta.y);
+
+        ContentSizeFitter fitter = content.GetComponent<ContentSizeFitter>();
+        if (fitter == null) fitter = content.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
     }
 
     // マップ上のステージマーカーを更新する
