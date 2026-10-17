@@ -128,7 +128,7 @@ public class OrbitRingRenderer : MonoBehaviour
         line.textureMode = LineTextureMode.Tile;
         line.numCornerVertices = 0;
         line.material = new Material(Shader.Find("Sprites/Default")) { mainTexture = texture };
-        line.sortingLayerName = sortingLayerName;
+        RenderLayers.Set(line, sortingLayerName);
         line.sortingOrder = order;
         return line;
     }
@@ -203,7 +203,7 @@ public class OrbitRingRenderer : MonoBehaviour
 
         ParticleSystemRenderer renderer = obj.GetComponent<ParticleSystemRenderer>();
         renderer.material = new Material(Shader.Find("Sprites/Default")) { mainTexture = RuneGlyphs.GlyphAtlas };
-        renderer.sortingLayerName = sortingLayerName;
+        RenderLayers.Set(renderer, sortingLayerName);
         renderer.sortingOrder = sortingOrder + 2;
 
         ps.Play();
@@ -277,7 +277,7 @@ public class OrbitRingRenderer : MonoBehaviour
         Color c = new Color(baseColor.r, baseColor.g, baseColor.b, Mathf.Clamp01(alpha));
         line.startColor = c;
         line.endColor = c;
-        line.sortingLayerName = sortingLayerName;
+        RenderLayers.Set(line, sortingLayerName);
 
         Material mat = line.material;
         mat.mainTextureScale = new Vector2(tilesPerUnit, 1f);

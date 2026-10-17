@@ -44,7 +44,7 @@ public static class ProjectileTrailHelper
         if (shader == null) shader = Shader.Find("Sprites/Default");
         tr.material = new Material(shader);
 
-        tr.sortingLayerName = sortingLayer;
+        RenderLayers.Set(tr, sortingLayer);
         tr.sortingOrder = sortingOrder;
 
         return tr;

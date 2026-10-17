@@ -38,7 +38,7 @@ public class ShadowController : MonoBehaviour
             ShadowSpriteGenerator.GetShadowSprite();
 
         // Sorting Layerを設定（STEP1で作成したレイヤー）
-        shadowRenderer.sortingLayerName = "Shadow";
+        RenderLayers.Set(shadowRenderer, "Shadow");
         shadowRenderer.sortingOrder = 0;
     }
 }

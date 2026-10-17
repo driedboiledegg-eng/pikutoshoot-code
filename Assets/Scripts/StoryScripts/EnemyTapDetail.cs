@@ -407,7 +407,7 @@ public class EnemyTapDetail : MonoBehaviour
         marker = markerObj.AddComponent<SpriteRenderer>();
         marker.sprite = MarkerSprite();
         marker.color = new Color(FrameColor.r, FrameColor.g, FrameColor.b, 0.9f);
-        marker.sortingLayerName = "Effect";
+        RenderLayers.Set(marker, "Effect");
         marker.sortingOrder = 5;
         marker.enabled = false;
     }

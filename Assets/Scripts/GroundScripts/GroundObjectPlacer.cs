@@ -229,7 +229,7 @@ public class GroundObjectPlacer : MonoBehaviour
         sr.transform.localScale = new Vector3(scale, scale, 1f);
         sr.sprite = sprite;
         sr.flipX = flip;
-        sr.sortingLayerName = sortingLayerName;
+        RenderLayers.Set(sr, sortingLayerName);
         sr.sortingOrder = sortingOrder;
         if (material != null) sr.sharedMaterial = material;
         sr.gameObject.name = entry.name;

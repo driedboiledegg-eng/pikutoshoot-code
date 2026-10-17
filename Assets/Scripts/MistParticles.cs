@@ -139,7 +139,7 @@ public static class MistParticles
     {
         ParticleSystemRenderer renderer = ps.GetComponent<ParticleSystemRenderer>();
         renderer.sharedMaterial = GetMaterial();
-        renderer.sortingLayerName = sortingLayer;
+        RenderLayers.Set(renderer, sortingLayer);
         renderer.sortingOrder = order;
     }
 

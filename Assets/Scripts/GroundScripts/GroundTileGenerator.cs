@@ -179,7 +179,7 @@ public class GroundTileGenerator : MonoBehaviour
             tilemap.color = def.tint;
 
             TilemapRenderer renderer = layerObj.AddComponent<TilemapRenderer>();
-            renderer.sortingLayerName = sortingLayerName;
+            RenderLayers.Set(renderer, sortingLayerName);
             renderer.sortingOrder = baseSortingOrder + i;
 
             tilemaps.Add(tilemap);

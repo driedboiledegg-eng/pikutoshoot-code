@@ -387,7 +387,7 @@ public class EnemyWeapon : MonoBehaviour
         pRenderer.material = new Material(
             Shader.Find("Hidden/Internal-Colored"));
         pRenderer.material.color   = particleColor;
-        pRenderer.sortingLayerName = "Effect";
+        RenderLayers.Set(pRenderer, "Effect");
         pRenderer.sortingOrder     = 100;
 
         // ─── ⑩ 再生開始 ────────────────────────────

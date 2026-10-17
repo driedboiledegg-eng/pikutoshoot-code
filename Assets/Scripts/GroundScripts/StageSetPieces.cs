@@ -36,7 +36,7 @@ public class StageSetPieces : MonoBehaviour
             if (p.sprite == null) continue;
             SpriteRenderer sr = pieces.Place(p.sprite.name, p.sprite, origin + (Vector3)p.position, p.scale);
             sr.flipX = p.flipX;
-            sr.sortingLayerName = p.onFloor ? FloorLayer : ObjectLayer;
+            RenderLayers.Set(sr, p.onFloor ? FloorLayer : ObjectLayer);
             sr.sortingOrder = p.onFloor ? FloorOrder : 0;
         }
 
@@ -47,7 +47,7 @@ public class StageSetPieces : MonoBehaviour
             if (icon == null) continue;
             SpriteRenderer sr = pieces.Place(w.weapon.weaponName, icon, origin + (Vector3)w.position, 1f);
             sr.transform.localScale = new Vector3(w.weapon.weaponScale.x, w.weapon.weaponScale.y, 1f);
-            sr.sortingLayerName = ObjectLayer;
+            RenderLayers.Set(sr, ObjectLayer);
             sr.sortingOrder = 1;
             sr.gameObject.AddComponent<WeaponPickup>().Init(w.weapon, sr);
         }

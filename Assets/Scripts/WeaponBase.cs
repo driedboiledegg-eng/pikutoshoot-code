@@ -929,7 +929,7 @@ public abstract class WeaponBase : MonoBehaviour
             order = 2;
             return;
         }
-        layer = SortingLayer.IDToName(sr.sortingLayerID);
+        layer = RenderLayers.GetName(sr);
         order = sr.sortingOrder - below;
     }
 
@@ -1065,7 +1065,7 @@ public abstract class WeaponBase : MonoBehaviour
             pRenderer.material.mainTexture = CommonEffectSprites.Glow.texture;
         // ★ 以前は Effect の100番（武器より上）に描いていて、武器が軌跡に埋もれていた。武器の絵の下に描く
         GetBelowWeaponSorting(1, out string particleLayer, out int particleOrder);
-        pRenderer.sortingLayerName = particleLayer;
+        RenderLayers.Set(pRenderer, particleLayer);
         pRenderer.sortingOrder     = particleOrder;
 
         // ─── ⑩ 再生開始 ────────────────────────────

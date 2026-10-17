@@ -34,7 +34,7 @@ public static class WeaponWindEffectHelper
         sr.color = tint;
         sr.material = CreateAdditiveMaterial();
         sr.material.mainTexture = rotationSprite.texture;
-        sr.sortingLayerName = sortingLayer;
+        RenderLayers.Set(sr, sortingLayer);
         sr.sortingOrder = sortingOrder;
 
         // ★ localScaleは元画像サイズに対する倍率なので、
@@ -108,7 +108,7 @@ public static class WeaponWindEffectHelper
 
         ParticleSystemRenderer renderer = windObj.GetComponent<ParticleSystemRenderer>();
         renderer.material = CreateAdditiveMaterial();
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 2;
 
         ps.Play();
@@ -179,7 +179,7 @@ public static class WeaponWindEffectHelper
         // ★ Stretchレンダーモード：速度方向に粒が伸びて「速度線」に見える
         renderer.renderMode = ParticleSystemRenderMode.Stretch;
         renderer.lengthScale = 4f;
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 2;
 
         ps.Play();

@@ -82,7 +82,7 @@ public static class MeleeMotionRunner
             new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(tint, 1f) },
             new[] { new GradientAlphaKey(0.65f, 0f), new GradientAlphaKey(0f, 1f) });
         trail.colorGradient = g;
-        trail.sortingLayerName = sortingLayer;
+        RenderLayers.Set(trail, sortingLayer);
         trail.sortingOrder = sortingOrder;
         trail.emitting = false;
         return trail;

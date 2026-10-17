@@ -24,14 +24,14 @@ public class TutorialHighlight : MonoBehaviour
 
         h.glow = obj.AddComponent<SpriteRenderer>();
         h.glow.sprite = StolenLoot.GlowSprite();
-        h.glow.sortingLayerName = "Effect";
+        RenderLayers.Set(h.glow, "Effect");
         h.glow.sortingOrder = 1;
 
         GameObject ringObj = new GameObject("Ring");
         ringObj.transform.SetParent(obj.transform, false);
         h.ring = ringObj.AddComponent<SpriteRenderer>();
         h.ring.sprite = RingSprite();
-        h.ring.sortingLayerName = "Effect";
+        RenderLayers.Set(h.ring, "Effect");
         h.ring.sortingOrder = 2;
         h.Follow();
         return h;

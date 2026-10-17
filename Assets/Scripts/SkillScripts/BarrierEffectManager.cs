@@ -96,7 +96,7 @@ public class BarrierEffectManager : MonoBehaviour
         sr.sprite = ringSprite;
         sr.color = ringColor;
         sr.material = CreateAdditiveMaterial(ringSprite);
-        sr.sortingLayerName = "Effect";
+        RenderLayers.Set(sr, "Effect");
         sr.sortingOrder = 9;
 
         // ★ localScaleは元画像サイズに対する倍率なので、
@@ -171,7 +171,7 @@ public class BarrierEffectManager : MonoBehaviour
 
         ParticleSystemRenderer renderer = obj.GetComponent<ParticleSystemRenderer>();
         renderer.material = CreateAdditiveMaterial(sparkSprite);
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 10;
 
         ps.Play();

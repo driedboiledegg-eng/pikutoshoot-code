@@ -250,7 +250,7 @@ public class EnemyDeathEffect : MonoBehaviour
             sr.sprite = piece;
             sr.flipX = from.flipX;
             sr.sharedMaterial = from.sharedMaterial;
-            sr.sortingLayerID = from.sortingLayerID;
+            RenderLayers.Set(sr, RenderLayers.Get(from));
             sr.sortingOrder = from.sortingOrder + 1;
             sr.color = tint ?? from.color;
             sr.SetPropertyBlock(fromBlock);

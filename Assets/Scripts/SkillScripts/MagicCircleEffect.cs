@@ -42,7 +42,7 @@ public class MagicCircleEffect : MonoBehaviour
         mat.mainTexture = sprite.texture;
         sr.material = mat;
 
-        sr.sortingLayerName = sortingLayer;
+        RenderLayers.Set(sr, sortingLayer);
         sr.sortingOrder = sortingOrder;
 
         this.rotateSpeed = rotateSpeed;

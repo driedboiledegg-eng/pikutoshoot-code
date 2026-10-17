@@ -217,7 +217,7 @@ public class ExplosionEffectManager : MonoBehaviour
 
         ParticleSystemRenderer renderer = obj.GetComponent<ParticleSystemRenderer>();
         renderer.material = CreateAdditiveMaterial(glowSprite);
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 10;
 
         ps.Play();
@@ -289,7 +289,7 @@ public class ExplosionEffectManager : MonoBehaviour
         sr.sprite = glowSprite;
         sr.color = flashColor;
         sr.material = CreateAdditiveMaterial(glowSprite);
-        sr.sortingLayerName = "Effect";
+        RenderLayers.Set(sr, "Effect");
         sr.sortingOrder = 12;
 
         StartCoroutine(AnimateScaleAndFade(
@@ -313,7 +313,7 @@ public class ExplosionEffectManager : MonoBehaviour
         sr.sprite = shockwaveSprite;
         sr.color = shockwaveColor;
         sr.material = CreateAdditiveMaterial(shockwaveSprite);
-        sr.sortingLayerName = "Effect";
+        RenderLayers.Set(sr, "Effect");
         sr.sortingOrder = 9;
 
         StartCoroutine(AnimateScaleAndFade(
@@ -384,7 +384,7 @@ public class ExplosionEffectManager : MonoBehaviour
 
         ParticleSystemRenderer renderer = obj.GetComponent<ParticleSystemRenderer>();
         renderer.material = CreateAdditiveMaterial(flameSprite);
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 11;
 
         ps.Play();
@@ -446,7 +446,7 @@ public class ExplosionEffectManager : MonoBehaviour
 
         ParticleSystemRenderer renderer = obj.GetComponent<ParticleSystemRenderer>();
         renderer.material = CreateAdditiveMaterial(flameSprite);
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 6;
 
         // 演出の長さ分だけ発生させ、その後は残った粒が消えるのを待って破棄
@@ -519,7 +519,7 @@ public class ExplosionEffectManager : MonoBehaviour
         //   Additiveだと黒い煙が光ってしまい黒く見えなくなる
         ParticleSystemRenderer renderer = obj.GetComponent<ParticleSystemRenderer>();
         renderer.material = CreateAlphaBlendedMaterial(smokeSprite);
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 7;
 
         StartCoroutine(StopEmissionAfter(ps, smokeDuration));
@@ -540,7 +540,7 @@ public class ExplosionEffectManager : MonoBehaviour
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = crackSprite;
         sr.color = new Color(crackColor.r, crackColor.g, crackColor.b, 0f);
-        sr.sortingLayerName = "Effect";
+        RenderLayers.Set(sr, "Effect");
         sr.sortingOrder = 1; // 地面に張り付くよう低めのorderにする
 
         StartCoroutine(FadeIn(sr, crackColor, crackFadeInDuration));

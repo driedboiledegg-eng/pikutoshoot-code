@@ -276,7 +276,7 @@ public class FlameArea : MonoBehaviour
         var pRenderer = ps.GetComponent<ParticleSystemRenderer>();
         pRenderer.material = new Material(
             Shader.Find("Hidden/Internal-Colored"));
-        pRenderer.sortingLayerName = "Effect";
+        RenderLayers.Set(pRenderer, "Effect");
         pRenderer.sortingOrder     = sortingOrder;
 
         // ⑩ 再生開始

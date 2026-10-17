@@ -140,7 +140,7 @@ public class MeleeImpactEffect : MonoBehaviour
         obj.transform.SetParent(transform, false);
         SpriteRenderer r = obj.AddComponent<SpriteRenderer>();
         r.sprite = sprite;
-        r.sortingLayerName = SortingLayer;
+        RenderLayers.Set(r, SortingLayer);
         r.sortingOrder = SortingOrder;
         return r;
     }

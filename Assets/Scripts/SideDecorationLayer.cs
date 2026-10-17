@@ -180,7 +180,7 @@ public class SideDecorationLayer : MonoBehaviour
 
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = currentSprite;
-        sr.sortingLayerName = sortingLayerName;
+        RenderLayers.Set(sr, sortingLayerName);
         sr.sortingOrder = sortingOrder;
 
         return obj.transform;

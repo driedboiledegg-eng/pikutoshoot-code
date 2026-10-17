@@ -57,7 +57,7 @@ public static class EnemySkillEffect
             obj.GetComponent<MeshRenderer>();
         if (meshRenderer != null)
         {
-            meshRenderer.sortingLayerName = "Effect";
+            RenderLayers.Set(meshRenderer, "Effect");
             meshRenderer.sortingOrder = 10;
         }
 
@@ -139,7 +139,7 @@ public static class EnemySkillEffect
         // 描画順を設定
         ParticleSystemRenderer renderer =
             obj.GetComponent<ParticleSystemRenderer>();
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 5;
 
         Material mat = new Material(

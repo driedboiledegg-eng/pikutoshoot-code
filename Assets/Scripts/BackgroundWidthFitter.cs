@@ -128,7 +128,7 @@ public class BackgroundWidthFitter : MonoBehaviour
 
                 copy.sprite = source.sprite;
                 copy.color = source.color;
-                copy.sortingLayerID = source.sortingLayerID;
+                RenderLayers.Set(copy, RenderLayers.Get(source));
                 copy.sortingOrder = source.sortingOrder;
 
                 // 奇数枚目は鏡写しにする。隣り合う端どうしが同じ絵になり、

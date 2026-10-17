@@ -991,7 +991,7 @@ bool CheckReflect(WeaponProjectile proj)
         renderer.material = new Material(trailShader);
         if (CommonEffectSprites.Glow != null)
             renderer.material.mainTexture = CommonEffectSprites.Glow.texture;
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder     = 100;
 
         // ─── ⑪ 再生開始 ────────────────────────────

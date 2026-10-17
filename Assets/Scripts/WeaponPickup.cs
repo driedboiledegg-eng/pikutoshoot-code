@@ -73,7 +73,7 @@ public class WeaponPickup : MonoBehaviour
         obj.transform.SetParent(transform, false);
         SpriteRenderer r = obj.AddComponent<SpriteRenderer>();
         r.sprite = sprite;
-        r.sortingLayerName = itemRenderer.sortingLayerName;
+        RenderLayers.Set(r, RenderLayers.Get(itemRenderer));
         r.sortingOrder = order;
         return r;
     }
@@ -126,7 +126,7 @@ public class WeaponPickup : MonoBehaviour
         obj.transform.position = transform.position + new Vector3(jitter.x, jitter.y, 0f);
         SpriteRenderer r = obj.AddComponent<SpriteRenderer>();
         r.sprite = StolenLoot.GlowSprite();
-        r.sortingLayerName = itemRenderer.sortingLayerName;
+        RenderLayers.Set(r, RenderLayers.Get(itemRenderer));
         r.sortingOrder = itemRenderer.sortingOrder + 1;
         float size = Random.Range(0.08f, 0.14f);
         obj.transform.localScale = Vector3.one * (size / Mathf.Max(r.sprite.bounds.size.x, 0.01f));

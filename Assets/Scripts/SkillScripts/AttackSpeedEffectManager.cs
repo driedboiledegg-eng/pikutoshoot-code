@@ -78,7 +78,7 @@ public class AttackSpeedEffectManager : MonoBehaviour
             auraRenderer.sprite = auraSprite;
             auraRenderer.color = new Color(auraColor.r, auraColor.g, auraColor.b, 0f);
             auraRenderer.material = CreateAdditiveMaterial(auraSprite);
-            auraRenderer.sortingLayerName = "Effect";
+            RenderLayers.Set(auraRenderer, "Effect");
             auraRenderer.sortingOrder = 5;
 
             // ★ localScaleは元画像サイズに対する倍率なので、
@@ -141,7 +141,7 @@ public class AttackSpeedEffectManager : MonoBehaviour
         sr.sprite = flashSprite;
         sr.color = flashColor;
         sr.material = CreateAdditiveMaterial(flashSprite);
-        sr.sortingLayerName = "Effect";
+        RenderLayers.Set(sr, "Effect");
         sr.sortingOrder = 12;
 
         // ★ localScaleは元画像サイズに対する倍率なので、

@@ -113,7 +113,7 @@ public class StolenLoot : MonoBehaviour
 
         // 奪った物は一番手前に、元の色で見せる
         itemRenderer.color = Color.white;
-        itemRenderer.sortingLayerName = SortingLayer;
+        RenderLayers.Set(itemRenderer, SortingLayer);
         itemRenderer.sortingOrder = SortingOrder;
 
         itemSize = Mathf.Max(itemRenderer.bounds.size.x, itemRenderer.bounds.size.y, 0.3f);
@@ -139,7 +139,7 @@ public class StolenLoot : MonoBehaviour
         obj.transform.SetParent(transform, false);
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
-        sr.sortingLayerName = SortingLayer;
+        RenderLayers.Set(sr, SortingLayer);
         sr.sortingOrder = order;
         float size = Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y);
         obj.transform.localScale = Vector3.one * (worldSize / size);
@@ -161,7 +161,7 @@ public class StolenLoot : MonoBehaviour
             obj.transform.localRotation = Quaternion.Euler(0f, 0f, 360f * i / look.rayCount);
             SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = RaySprite();
-            sr.sortingLayerName = SortingLayer;
+            RenderLayers.Set(sr, SortingLayer);
             sr.sortingOrder = SortingOrder - 1;
             Vector3 size = sr.sprite.bounds.size;
             obj.transform.localScale = new Vector3(itemSize * 0.35f / size.x, length / size.y, 1f);
@@ -285,7 +285,7 @@ public class StolenLoot : MonoBehaviour
 
         ParticleSystemRenderer r = obj.GetComponent<ParticleSystemRenderer>();
         r.sharedMaterial = ParticleMaterial();
-        r.sortingLayerName = SortingLayer;
+        RenderLayers.Set(r, SortingLayer);
         r.sortingOrder = SortingOrder + 2;
 
         ps.Play();

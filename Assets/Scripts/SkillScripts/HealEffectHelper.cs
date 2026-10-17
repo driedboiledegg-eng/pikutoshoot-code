@@ -122,7 +122,7 @@ public static class HealEffectHelper
         Material mat = new Material(shader);
         mat.mainTexture = sparkleSprite.texture;
         renderer.material = mat;
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 6;
 
         ps.Play();

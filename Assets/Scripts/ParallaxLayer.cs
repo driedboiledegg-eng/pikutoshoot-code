@@ -159,7 +159,7 @@ public class ParallaxLayer : MonoBehaviour
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = source.sprite;
         sr.color = source.color;
-        sr.sortingLayerID = source.sortingLayerID;
+        RenderLayers.Set(sr, RenderLayers.Get(source));
         sr.sortingOrder = source.sortingOrder;
 
         tiles.Add(obj.transform);

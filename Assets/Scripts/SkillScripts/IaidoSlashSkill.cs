@@ -365,7 +365,7 @@ public class IaidoSlashSkill : AutoSkillBase
         mat.mainTexture = shockwaveRingSprite.texture;
         sr.material = mat;
 
-        sr.sortingLayerName = "Effect";
+        RenderLayers.Set(sr, "Effect");
         sr.sortingOrder = 7;
 
         StartCoroutine(AnimateShockwaveRing(obj.transform, sr));
@@ -459,7 +459,7 @@ public class IaidoSlashSkill : AutoSkillBase
         lr.useWorldSpace  = true;
         lr.startWidth     = 0.12f;
         lr.endWidth       = 0.06f;
-        lr.sortingLayerName = "Effect";
+        RenderLayers.Set(lr, "Effect");
         lr.sortingOrder   = 10;
         lr.positionCount  = segments + 3;
 

@@ -148,7 +148,7 @@ public class SlashEffect : MonoBehaviour
         // 描画順を設定
         var renderer =
             particleObj.GetComponent<ParticleSystemRenderer>();
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 6;
 
         Material mat = new Material(

@@ -267,7 +267,7 @@ public class EnemyVisualController : MonoBehaviour
 
             SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
-            sr.sortingLayerID = mainBody.sortingLayerID;
+            RenderLayers.Set(sr, RenderLayers.Get(mainBody));
             sr.sortingOrder = mainBody.sortingOrder + 2;
 
             // プレイヤーが持った時の大きさ（weaponScale）× 敵用の倍率。敵の拡大率は打ち消す
@@ -397,7 +397,7 @@ public class EnemyVisualController : MonoBehaviour
         float length = Mathf.Max(held.renderer.bounds.size.x, held.renderer.bounds.size.y);
         if (held.trail == null)
             held.trail = MeleeMotionRunner.CreateTrail(t, held.renderer, Color.white, 0.08f,
-                SortingLayer.IDToName(held.renderer.sortingLayerID), held.renderer.sortingOrder - 1);
+                RenderLayers.GetName(held.renderer), held.renderer.sortingOrder - 1);
 
         MeleeMotionContext c = new MeleeMotionContext
         {
@@ -551,14 +551,14 @@ public class EnemyVisualController : MonoBehaviour
             sr.sprite = s.weapon.weaponSprite;
             Vector2 scale = s.weapon.weaponScale == Vector2.zero ? Vector2.one : s.weapon.weaponScale;
             obj.transform.localScale = new Vector3(scale.x * settings.heldWeaponScale, scale.y * settings.heldWeaponScale, 1f);
-            sr.sortingLayerID = mainBody.sortingLayerID;
+            RenderLayers.Set(sr, RenderLayers.Get(mainBody));
             sr.sortingOrder = mainBody.sortingOrder + 2;
             return sr;
         }
 
         if (s.Icon == null) return null;
         SpriteRenderer icon = StolenLoot.CreateIconRenderer(s.Icon, position, 0.5f);
-        icon.sortingLayerID = mainBody.sortingLayerID;
+        RenderLayers.Set(icon, RenderLayers.Get(mainBody));
         icon.sortingOrder = mainBody.sortingOrder + 2;
         return icon;
     }
@@ -614,7 +614,7 @@ public class EnemyVisualController : MonoBehaviour
         float largest = 0f;
         foreach (SpriteRenderer sr in GetComponentsInChildren<SpriteRenderer>(true))
         {
-            if (sr.sortingLayerName != "Enemy") continue;
+            if (sr.sortingLayerID != UnityEngine.SortingLayer.NameToID("Enemy")) continue;
             if (sr.gameObject.name.StartsWith("EnemyEye")) continue;
             if (sr.gameObject.name.StartsWith("HeldWeapon")) continue;
             bodies.Add(sr);
@@ -642,7 +642,7 @@ public class EnemyVisualController : MonoBehaviour
             SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = GetEyeSprite();
             sr.sharedMaterial = GetEyeMaterial();
-            sr.sortingLayerID = mainBody.sortingLayerID;
+            RenderLayers.Set(sr, RenderLayers.Get(mainBody));
             // ★ 本体より1つ前。Yソートより順番が優先されるので、必ず体の上に描かれる
             sr.sortingOrder = mainBody.sortingOrder + 1;
             eyes.Add(sr);

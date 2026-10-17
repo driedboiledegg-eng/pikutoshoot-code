@@ -16,7 +16,7 @@ public class CollectRing : MonoBehaviour
         ring.color = color;
         ring.sr = obj.AddComponent<SpriteRenderer>();
         ring.sr.sprite = StolenLoot.GlowSprite();
-        ring.sr.sortingLayerName = "Effect";
+        RenderLayers.Set(ring.sr, "Effect");
         ring.sr.sortingOrder = 29;
     }
 

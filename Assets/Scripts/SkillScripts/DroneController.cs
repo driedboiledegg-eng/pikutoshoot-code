@@ -246,7 +246,7 @@ public class DroneController : MonoBehaviour
         lr.positionCount    = 2;
         lr.SetPosition(0, transform.position);
         lr.SetPosition(1, targetPos);
-        lr.sortingLayerName = "Effect";
+        RenderLayers.Set(lr, "Effect");
         lr.sortingOrder     = 10;
         Destroy(lineObj, lineDuration);
     }

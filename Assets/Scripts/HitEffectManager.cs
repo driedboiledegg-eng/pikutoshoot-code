@@ -166,7 +166,7 @@ public static class HitEffectManager
 
         ParticleSystemRenderer renderer = obj.GetComponent<ParticleSystemRenderer>();
         renderer.material = CreateAdditiveMaterial(CommonEffectSprites.Glow);
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = sortingOrder;
 
         ps.Play();
@@ -233,7 +233,7 @@ public static class HitEffectManager
 
         ParticleSystemRenderer renderer = obj.GetComponent<ParticleSystemRenderer>();
         renderer.material = CreateAdditiveMaterial(CommonEffectSprites.Glow);
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = sortingOrder;
 
         ps.Play();

@@ -30,7 +30,7 @@ public class SlashWave : MonoBehaviour
 
         wave.sr = obj.AddComponent<SpriteRenderer>();
         wave.sr.sprite = CrescentSprite();
-        wave.sr.sortingLayerName = "Effect";
+        RenderLayers.Set(wave.sr, "Effect");
         wave.sr.sortingOrder = 35;
         wave.sr.color = color;
         wave.Face();

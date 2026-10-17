@@ -176,7 +176,7 @@ public class FireballSkill : AutoSkillBase
         Material mat = new Material(shader);
         mat.mainTexture = chargeGlowSprite.texture;
         renderer.material = mat;
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 4;
 
         ps.Play();

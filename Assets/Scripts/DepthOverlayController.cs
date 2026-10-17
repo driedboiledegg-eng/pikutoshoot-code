@@ -25,7 +25,7 @@ public class DepthOverlayController : MonoBehaviour
         SpriteRenderer sr =
             overlayObj.AddComponent<SpriteRenderer>();
         sr.sprite = DepthOverlayGenerator.GetOverlaySprite();
-        sr.sortingLayerName = sortingLayerName;
+        RenderLayers.Set(sr, sortingLayerName);
         sr.sortingOrder = sortingOrder;
 
         // ★ 大きさは毎フレーム FollowCamera が合わせる。

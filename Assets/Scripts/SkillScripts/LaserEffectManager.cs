@@ -92,7 +92,8 @@ public class LaserEffectManager : MonoBehaviour
 
         sr.sprite = beamSprite;
         sr.color = beamColor;
-        sr.sortingLayerName = baseRenderer != null ? baseRenderer.sortingLayerName : "Effect";
+        if (baseRenderer != null) RenderLayers.Set(sr, RenderLayers.Get(baseRenderer));
+        else RenderLayers.Set(sr, "Effect");
         sr.sortingOrder = baseRenderer != null ? baseRenderer.sortingOrder : 1;
     }
 
@@ -172,7 +173,7 @@ public class LaserEffectManager : MonoBehaviour
 
         ParticleSystemRenderer renderer = obj.GetComponent<ParticleSystemRenderer>();
         renderer.material = CreateAdditiveMaterial(flashSprite);
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 10;
 
         ps.Play();
@@ -245,7 +246,7 @@ public class LaserEffectManager : MonoBehaviour
         sr.sprite = flashSprite;
         sr.color = flashColor;
         sr.material = CreateAdditiveMaterial(flashSprite);
-        sr.sortingLayerName = "Effect";
+        RenderLayers.Set(sr, "Effect");
         sr.sortingOrder = 12;
 
         StartCoroutine(AnimateScaleAndFade(obj.transform, sr, 0.1f, 0.6f, flashDuration));
@@ -294,7 +295,7 @@ public class LaserEffectManager : MonoBehaviour
 
         ParticleSystemRenderer renderer = obj.GetComponent<ParticleSystemRenderer>();
         renderer.material = CreateAdditiveMaterial(hitSprite);
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 11;
 
         ps.Play();

@@ -202,7 +202,7 @@ public class FireballProjectile : MonoBehaviour
         Material mat = new Material(alphaShader);
         mat.mainTexture = smokeSprite.texture;
         renderer.material = mat;
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 3;
 
         ps.Play();
@@ -272,7 +272,7 @@ public class FireballProjectile : MonoBehaviour
         Material mat = new Material(shader);
         mat.mainTexture = flameSprite.texture;
         renderer.material = mat;
-        renderer.sortingLayerName = "Effect";
+        RenderLayers.Set(renderer, "Effect");
         renderer.sortingOrder = 4;
 
         ps.Play();
