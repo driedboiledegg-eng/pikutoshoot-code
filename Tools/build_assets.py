@@ -96,6 +96,17 @@ RECIPES = [
     dict(raw="enemies/grass_cutter.png", out="enemies/grass_cutter", name="grass_cutter", height=26, accent_dots=30, pad=1, merge=120, min_area=500),
     dict(raw="enemies/herder.png",       out="enemies/herder",       name="herder",       height=34, accent_dots=40, pad=1, merge=120, min_area=500),
     dict(raw="enemies/woodcutter.png",   out="enemies/woodcutter",   name="woodcutter",   height=31, accent_dots=40, pad=1, merge=120, min_area=500),
+    # 1章の残り：占い師・聖職者（脅威C、スキルのみ）、門番（B・中ボス）、村長（B）、魔族の動物使い（A・ボス）
+    #   【仮のデザイン】1章が完成したら見直す。大きさ：門番1.3倍・村長1.2倍・動物使い1.5倍
+    dict(raw="enemies/fortune_teller.png",     out="enemies/fortune_teller",     name="fortune_teller",     height=31, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/cleric.png",             out="enemies/cleric",             name="cleric",             height=34, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/village_gatekeeper.png", out="enemies/village_gatekeeper", name="village_gatekeeper", height=40, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/village_chief.png",      out="enemies/village_chief",      name="village_chief",      height=37, accent_dots=40, pad=1, merge=120, min_area=500),
+    dict(raw="enemies/beastmaster.png",        out="enemies/beastmaster",        name="beastmaster",        height=46, accent_dots=40, pad=1, merge=120, min_area=500),
+    # 動物使い（Aクラス）の立ち絵：タップ詳細・図鑑で黒塗りで出す
+    dict(raw="story/beastmaster_portrait.png", out="story/portraits", name="beastmaster_portrait", width=200, keep_specks=True, merge=200),
+    dict(raw="weapons/gate_spear.png",   out="weapons", name="gate_spear",   height=100, keep_specks=True),
+    dict(raw="weapons/wooden_sword.png", out="weapons", name="wooden_sword", height=100, keep_specks=True),
     # 1章の武器（農具）。0章の武器と同じく高めの解像度で作り、weaponScale で縮める
     dict(raw="weapons/hoe.png",       out="weapons", name="hoe",       height=100, keep_specks=True),
     dict(raw="weapons/sickle.png",    out="weapons", name="sickle",    height=100, keep_specks=True),

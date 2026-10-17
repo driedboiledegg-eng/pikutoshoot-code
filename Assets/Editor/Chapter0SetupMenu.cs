@@ -280,7 +280,7 @@ public static class Chapter0SetupMenu
     }
 
     // ステージ詳細に出す出現敵の一覧（見回り兵は槍・弓をまとめる）
-    static void FillEnemyList(StageData stage)
+    internal static void FillEnemyList(StageData stage)
     {
         foreach (WaveData w in stage.waves)
             foreach (EnemySpawnEntry e in w.enemyEntries)
@@ -329,7 +329,7 @@ public static class Chapter0SetupMenu
         Add($"{SealObjectFolder}/shrine_00.png", -2.2f, 3.6f);
     }
 
-    static WaveData NewWave(string name, float interval, float scrollSpeed, bool special,
+    internal static WaveData NewWave(string name, float interval, float scrollSpeed, bool special,
         params (GameObject prefab, int count)[] entries)
     {
         WaveData wave = new WaveData
