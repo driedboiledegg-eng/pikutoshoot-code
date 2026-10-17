@@ -56,7 +56,35 @@ public class HomeUIStyler : MonoBehaviour
         StyleTopBar(canvas);
         StyleBottomNav(canvas);
         StyleMainContent(canvas);
+        AvoidScreenCutout(canvas);
+        FitGridsToWidth(canvas);
         SetupExpedition();
+    }
+
+    // ★ 列の数が決まったカードの並びが、縦長の iPhone の横幅に収まらない時は縮めて収める（GridFitWidth）
+    void FitGridsToWidth(Canvas canvas)
+    {
+        foreach (GridLayoutGroup grid in canvas.GetComponentsInChildren<GridLayoutGroup>(true))
+            if (grid.GetComponent<GridFitWidth>() == null)
+                grid.gameObject.AddComponent<GridFitWidth>();
+    }
+
+    // ★ iPhone の画面上の切り欠き（Dynamic Island・ノッチ）に、上の帯が隠れないようにする。
+    //   切り欠きの分（Screen.safeArea の外側）だけ、上の帯と中身を下げる。切り欠きの無い画面では何もしない
+    void AvoidScreenCutout(Canvas canvas)
+    {
+        float scale = canvas.rootCanvas.scaleFactor;
+        if (scale <= 0f) return;
+        float topInset = (Screen.height - Screen.safeArea.yMax) / scale;
+        if (topInset <= 0f) return;
+
+        RectTransform topBar = canvas.transform.Find("TopBar") as RectTransform;
+        if (topBar != null)
+            topBar.anchoredPosition -= new Vector2(0f, topInset);
+
+        RectTransform main = canvas.transform.Find("MainContent") as RectTransform;
+        if (main != null)
+            main.offsetMax -= new Vector2(0f, topInset);
     }
 
     // ★ ホームのパネルが乗っているCanvasを探す

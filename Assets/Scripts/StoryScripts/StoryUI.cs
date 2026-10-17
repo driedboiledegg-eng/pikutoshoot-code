@@ -23,6 +23,11 @@ public class StoryUI : MonoBehaviour
     static readonly Color WhisperColor = new Color(0.86f, 0.74f, 1f, 1f);         // 本能：淡い紫
     static readonly Color HintFrameColor = new Color(0.55f, 0.35f, 0.85f, 1f);    // 操作ヒント：暗紫の線
     static readonly Color HintFillColor = new Color(0.07f, 0.04f, 0.12f, 0.82f);
+    // ★ 薄紫の文字が背景に紛れて読みにくいので、文字の後ろに敷く薄い黒（案内・囁き・ログ）
+    static readonly Color TextBackColor = new Color(0f, 0f, 0f, 0.55f);
+    static readonly Vector2 GuideBackPadding = new Vector2(64f, 28f);
+    static readonly Vector2 WhisperBackPadding = new Vector2(80f, 24f);
+    const float LogBackPadding = 24f;
 
     const int MaxLogLines = 4;
     const float LogLifetime = 3f;
@@ -34,6 +39,7 @@ public class StoryUI : MonoBehaviour
     class LogLine
     {
         public TextMeshProUGUI text;
+        public Image back;
         public string message;
         public int count;
         public float time;
@@ -42,6 +48,7 @@ public class StoryUI : MonoBehaviour
     RectTransform logRoot;
 
     TextMeshProUGUI whisperText;
+    Image whisperBack;
     float whisperTime = -1f;
     const float WhisperIn = 0.4f, WhisperHold = 1.2f, WhisperOut = 1.0f;
 
@@ -80,7 +87,10 @@ public class StoryUI : MonoBehaviour
         logRoot.anchoredPosition = new Vector2(28f, -190f);
         logRoot.sizeDelta = new Vector2(760f, 200f);
 
-        // 本能の囁き：画面中央
+        // 本能の囁き：画面中央（後ろに薄い黒を敷く）
+        whisperBack = NewTextBack(Root, "InstinctWhisperBack");
+        whisperBack.rectTransform.anchorMin = whisperBack.rectTransform.anchorMax = new Vector2(0.5f, 0.58f);
+        whisperBack.gameObject.SetActive(false);
         whisperText = UITheme.NewText(Root, "", 110f, WhisperColor, TextAlignmentOptions.Center, "InstinctWhisper");
         RectTransform w = whisperText.rectTransform;
         w.anchorMin = w.anchorMax = new Vector2(0.5f, 0.58f);
@@ -112,9 +122,15 @@ public class StoryUI : MonoBehaviour
                 last.count++;
                 last.time = Time.unscaledTime;
                 last.text.text = $"＞ {message}　×{last.count}";
+                FitLogBack(last);
                 return;
             }
         }
+
+        Image back = NewTextBack(logRoot, "LogLineBack");
+        RectTransform br = back.rectTransform;
+        br.anchorMin = br.anchorMax = new Vector2(0f, 1f);
+        br.pivot = new Vector2(0f, 1f);
 
         TextMeshProUGUI text = UITheme.NewText(logRoot, $"＞ {message}", 30f, PerceptionColor,
             TextAlignmentOptions.Left, "LogLine");
@@ -123,12 +139,42 @@ public class StoryUI : MonoBehaviour
         rt.pivot = new Vector2(0f, 1f);
         rt.sizeDelta = new Vector2(760f, 42f);
 
-        logLines.Add(new LogLine { text = text, message = message, count = 1, time = Time.unscaledTime });
+        LogLine line = new LogLine { text = text, back = back, message = message, count = 1, time = Time.unscaledTime };
+        FitLogBack(line);
+        logLines.Add(line);
         while (logLines.Count > MaxLogLines)
         {
-            Destroy(logLines[0].text.gameObject);
+            DestroyLogLine(logLines[0]);
             logLines.RemoveAt(0);
         }
+    }
+
+    // ログの行の後ろの黒：文字の長さに合わせる（左に少しはみ出させる）
+    void FitLogBack(LogLine line)
+    {
+        float width = Mathf.Min(line.text.GetPreferredValues(line.text.text).x, 760f);
+        line.back.rectTransform.sizeDelta = new Vector2(width + LogBackPadding, 40f);
+    }
+
+    static void DestroyLogLine(LogLine line)
+    {
+        Destroy(line.text.gameObject);
+        if (line.back != null) Destroy(line.back.gameObject);
+    }
+
+    // 文字の後ろに敷く、薄い黒の角丸
+    static Image NewTextBack(Transform parent, string name)
+    {
+        Image back = UITheme.NewPanel(parent, TextBackColor, name);
+        back.raycastTarget = false;
+        return back;
+    }
+
+    // 文字の大きさ（改行を含む）に余白を足した大きさ
+    static Vector2 BackSize(TextMeshProUGUI label, float maxWidth, Vector2 padding)
+    {
+        Vector2 size = label.GetPreferredValues(label.text, maxWidth, 0f);
+        return new Vector2(Mathf.Min(size.x, maxWidth) + padding.x, size.y + padding.y);
     }
 
     // ━━━ 本能の囁き ━━━
@@ -138,6 +184,8 @@ public class StoryUI : MonoBehaviour
         StoryUI ui = Ensure();
         ui.whisperText.text = message;
         ui.whisperText.gameObject.SetActive(true);
+        ui.whisperBack.rectTransform.sizeDelta = BackSize(ui.whisperText, 1000f, WhisperBackPadding);
+        ui.whisperBack.gameObject.SetActive(true);
         ui.whisperTime = Time.unscaledTime;
     }
 
@@ -152,7 +200,7 @@ public class StoryUI : MonoBehaviour
             float age = now - line.time;
             if (age > LogLifetime)
             {
-                Destroy(line.text.gameObject);
+                DestroyLogLine(line);
                 logLines.RemoveAt(i);
                 continue;
             }
@@ -161,9 +209,13 @@ public class StoryUI : MonoBehaviour
             Color c = PerceptionColor;
             c.a = fadeIn * fadeOut;
             line.text.color = c;
+            line.back.color = new Color(TextBackColor.r, TextBackColor.g, TextBackColor.b, TextBackColor.a * c.a);
         }
         for (int i = 0; i < logLines.Count; i++)
+        {
             logLines[i].text.rectTransform.anchoredPosition = new Vector2(0f, -i * 42f);
+            logLines[i].back.rectTransform.anchoredPosition = new Vector2(-LogBackPadding / 2f, -i * 42f);
+        }
 
         // 囁き：ゆっくり現れて、少し留まり、ゆっくり消える
         if (whisperTime >= 0f)
@@ -176,9 +228,12 @@ public class StoryUI : MonoBehaviour
             c.a = Mathf.Clamp01(a);
             whisperText.color = c;
             whisperText.rectTransform.localScale = Vector3.one * (1f + 0.04f * Mathf.Clamp01(t / 2f));
+            whisperBack.color = new Color(TextBackColor.r, TextBackColor.g, TextBackColor.b, TextBackColor.a * c.a);
+            whisperBack.rectTransform.localScale = whisperText.rectTransform.localScale;
             if (a <= 0f)
             {
                 whisperText.gameObject.SetActive(false);
+                whisperBack.gameObject.SetActive(false);
                 whisperTime = -1f;
             }
         }
@@ -341,15 +396,18 @@ public class StoryUI : MonoBehaviour
     public static GameObject ShowGuide(string text)
     {
         StoryUI ui = Ensure();
-        TextMeshProUGUI label = UITheme.NewText(ui.Root, text, 40f, WhisperColor, TextAlignmentOptions.Center, "Guide");
-        RectTransform rt = label.rectTransform;
+        // 後ろに薄い黒を敷き、その中に文字を置く（消す時は黒ごと消える）
+        Image back = NewTextBack(ui.Root, "Guide");
+        RectTransform rt = back.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.74f);
-        rt.sizeDelta = new Vector2(1000f, 120f);
+        TextMeshProUGUI label = UITheme.NewText(rt, text, 40f, WhisperColor, TextAlignmentOptions.Center, "GuideText");
+        UITheme.Stretch(label.rectTransform);
         label.outlineWidth = 0.18f;
         label.outlineColor = new Color(0.05f, 0.03f, 0.08f, 1f);
-        CanvasGroup group = label.gameObject.AddComponent<CanvasGroup>();
+        rt.sizeDelta = BackSize(label, 1000f, GuideBackPadding);
+        CanvasGroup group = back.gameObject.AddComponent<CanvasGroup>();
         ui.StartCoroutine(ui.FadeGroup(group, 0f, 1f, 0.25f, false));
-        return label.gameObject;
+        return back.gameObject;
     }
 
     public static void HideGuide(GameObject guide)
