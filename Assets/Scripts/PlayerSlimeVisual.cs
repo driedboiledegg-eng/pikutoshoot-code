@@ -5,8 +5,9 @@ using UnityEngine;
 // ★ プレイヤー（魔王）の見た目：なんにでもなれるスライム（2026-10-19、開発者のラフをもとに）
 //
 // ・コア：明るい赤の丸い球に、濃い赤のワンポイント。心臓のように2回ずつ脈打つ。
-// ・体：コア全体を、スライムの薄い膜が覆う。ときどき膜に穴が開き、赤いコアがのぞく（穴の場所はさまよう）。
-//       その上を、ねばっとした1つのスライムの体が、まとわりついたまま自在に這い回る。
+// ・体：スライムがコアを覆おうとして、頑張って動き回る。コアはよくのぞく。
+//       スライムはコア全体に広がるが、あちこちに穴が開いて（3つ、場所はさまよう）赤いコアが見える。
+//       ねばっとした体の頭は、いちばん開いている穴へ向かって這い、覆いに行く（覆うと、また別の所が開く）。
 //       頭がコアの上をあちこちへ動き、体がそれを追う（つながった玉をなめらかにくっつけて、1つの形にする）。
 //       ときどきコアの縁からはみ出し、触手のように伸びては戻る。全体が息をするように伸び縮みし、動くと伸び、
 //       攻撃を受けると大きく波打つ。コアとの境目は明るい青紫に光り、体には濃い斑点がある。
@@ -33,7 +34,7 @@ public class PlayerSlimeVisual : MonoBehaviour
     public float podLength = 8f;
     public float podInterval = 2.4f;
     [Tooltip("コアがのぞく穴の開きやすさ（0＝開かない、1＝いつも開く）")]
-    [Range(0f, 1f)] public float coreReveal = 0.3f;
+    [Range(0f, 1f)] public float coreReveal = 0.55f;
     [Tooltip("1秒に描き直す回数（ドット絵らしく、少なめ）")]
     public float framesPerSecond = 12f;
     [Tooltip("動いた時に伸びる強さ")]
@@ -63,11 +64,6 @@ public class PlayerSlimeVisual : MonoBehaviour
         new Color32(0x0a, 0x05, 0x48, 0xff), new Color32(0x12, 0x0a, 0x6e, 0xff),
         new Color32(0x1a, 0x10, 0x8c, 0xff), new Color32(0x26, 0x1a, 0xa8, 0xff),
     };
-    // 膜：コアの外・コアの上（暗い所）・コアの上（明るい所）。赤が透けた紫
-    static readonly Color32[] FilmColors =
-    {
-        new Color32(0x16, 0x08, 0x50, 0xff), new Color32(0x3a, 0x0c, 0x52, 0xff), new Color32(0x5a, 0x14, 0x5c, 0xff),
-    };
     static readonly Color32[] Rim = { new Color32(0x46, 0x3a, 0xe0, 0xff), new Color32(0x62, 0x56, 0xff, 0xff) };
     static readonly Color32[] FlameColors =
     {
@@ -86,7 +82,9 @@ public class PlayerSlimeVisual : MonoBehaviour
     Texture2D texture;
     Color32[] pixels;
     readonly bool[] slimeMask = new bool[Size * Size];
-    readonly bool[] filmMask = new bool[Size * Size];
+    readonly float[] thickness = new float[Size * Size];   // 体（玉）の濃さ。厚い所ほど明るく塗る
+    const int HoleCount = 3;
+    readonly Vector3[] holes = new Vector3[HoleCount];      // 穴：x, y（ドット）, 開き具合（0〜1）
     readonly bool[] coreMask = new bool[Size * Size];
     readonly Vector2[] nodes = new Vector2[6];   // 体の玉の位置（コアの中心から、ドット）
     float headAngle, headAngularSpeed;
@@ -174,10 +172,22 @@ public class PlayerSlimeVisual : MonoBehaviour
     void StepSlime(float dt)
     {
         float t = time * crawlSpeed;
-        float target = (ValueNoise(t * 0.35f + 3f) - 0.5f) * 3.2f;
-        headAngularSpeed += (target - headAngularSpeed) * Mathf.Min(1f, dt * 1.5f);
+        UpdateHoles(time);
+
+        // 頭は、いちばん開いている穴へ向かう（覆いに行く）。開いている穴が無ければ、気ままに這う
+        Vector3 best = holes[0];
+        for (int h = 1; h < HoleCount; h++) if (holes[h].z > best.z) best = holes[h];
+        float target;
+        if (best.z > 0.2f)
+        {
+            float diff = Mathf.DeltaAngle(headAngle * Mathf.Rad2Deg, Mathf.Atan2(best.y, best.x) * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+            target = Mathf.Clamp(diff * 3f, -3.5f, 3.5f);
+        }
+        else
+            target = (ValueNoise(t * 0.35f + 3f) - 0.5f) * 3.2f;
+        headAngularSpeed += (target - headAngularSpeed) * Mathf.Min(1f, dt * 2.5f);
         headAngle += headAngularSpeed * crawlSpeed * dt;
-        float headDistance = coreRadius * (0.6f + 0.65f * ValueNoise(t * 0.27f + 11f));
+        float headDistance = coreRadius * (0.5f + 0.5f * ValueNoise(t * 0.27f + 11f));
         nodes[0] = new Vector2(Mathf.Cos(headAngle), Mathf.Sin(headAngle)) * headDistance;
 
         float follow = Mathf.Min(1f, dt * 6f * crawlSpeed);
@@ -189,6 +199,20 @@ public class PlayerSlimeVisual : MonoBehaviour
             Vector2 goal = nodes[i - 1] + away.normalized * NodeSpacing;
             nodes[i] = Vector2.Lerp(nodes[i], goal, follow);
             if (nodes[i].magnitude > limit) nodes[i] = nodes[i].normalized * limit;
+        }
+    }
+
+    // 穴：それぞれ、ゆっくり変わるノイズで開いたり閉じたりし、場所はコアの上をさまよう
+    void UpdateHoles(float t)
+    {
+        float start = 1f - Mathf.Clamp01(coreReveal) * 1.4f;
+        for (int h = 0; h < HoleCount; h++)
+        {
+            float open = coreReveal <= 0f ? 0f
+                : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((ValueNoise(t * 0.45f + 50f + h * 17.3f) - start) / 0.2f));
+            float angle = t * 0.3f * (h % 2 == 0 ? -1f : 1f) + ValueNoise(t * 0.2f + 70f + h * 9f) * 6f + h * 2.1f;
+            float distance = coreRadius * (0.25f + 0.35f * ValueNoise(t * 0.15f + 90f + h));
+            holes[h] = new Vector3(Mathf.Cos(angle) * distance, Mathf.Sin(angle) * distance, open);
         }
     }
 
@@ -228,13 +252,7 @@ public class PlayerSlimeVisual : MonoBehaviour
         Vector2 podMid = podBase + podDir * podLength * 0.5f * podAmp;
         float podTipR = 3.2f * (0.3f + 0.7f * podAmp), podMidR = 4f * (0.3f + 0.7f * podAmp);
 
-        // コアがのぞく穴：開くかどうかは、ゆっくり変わるノイズで決める（開いている時間はおよそ coreReveal の割合）
-        float open = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((ValueNoise(t * 0.3f + 50f) - (1f - coreReveal * 1.67f)) / 0.25f));
-        if (coreReveal <= 0f) open = 0f;
-        float holeAngle = t * 0.4f + ValueNoise(t * 0.2f + 70f) * 6f;
-        Vector2 hole = new Vector2(Mathf.Cos(holeAngle), Mathf.Sin(holeAngle)) * coreRadius * 0.3f;
-        float holeR = coreRadius * (0.45f + 0.4f * open);
-        float coverR = coreRadius * 1.25f;
+        float coverR = coreRadius * 1.22f;   // コア全体に広がる部分（コアより一回り大きく）
 
         for (int y = 0; y < Size; y++)
         {
@@ -262,14 +280,17 @@ public class PlayerSlimeVisual : MonoBehaviour
                     field += Blob(dx - podTip.x, dy - podTip.y, podTipR * slimeThickness);
                     field += Blob(dx - podMid.x, dy - podMid.y, podMidR * slimeThickness);
                 }
-                if (open > 0f) field -= Blob(dx - hole.x, dy - hole.y, holeR) * 2.2f * open;
+                thickness[i] = field;
+
+                // コア全体に広がる部分を足し、穴の所は引く
+                float c2 = (dx * dx + dy * dy) / (coverR * coverR);
+                if (c2 < 1f) field += (1f - c2 * c2 * c2) * 0.9f;
+                for (int h = 0; h < HoleCount; h++)
+                    if (holes[h].z > 0f)
+                        field -= Blob(dx - holes[h].x, dy - holes[h].y, coreRadius * (0.35f + 0.35f * holes[h].z)) * 2.4f * holes[h].z;
+
                 float threshold = 0.3f + (0.22f + hitWobble * 0.25f) * (ValueNoise2(x * 0.6f + t * 0.8f, y * 0.6f - t * 0.5f) - 0.5f);
                 slimeMask[i] = field > threshold;
-
-                // 膜：コアより一回り大きい範囲を、平らに覆う
-                float c2 = (dx * dx + dy * dy) / (coverR * coverR);
-                float cover = c2 < 1f ? (1f - c2 * c2 * c2) * 0.9f : 0f;
-                filmMask[i] = !slimeMask[i] && field + cover > threshold;
             }
         }
 
@@ -284,23 +305,15 @@ public class PlayerSlimeVisual : MonoBehaviour
                 float dx = x + 0.5f - c, dy = y + 0.5f - c;
                 if (slimeMask[i])
                 {
-                    // コアとの境目は明るい青紫（2ドット）
-                    if (!IsSlime(x + 1, y) || !IsSlime(x - 1, y) || !IsSlime(x, y + 1) || !IsSlime(x, y - 1)) { pixels[i] = Rim[1]; continue; }
-                    if (!IsSlime(x + 2, y) || !IsSlime(x - 2, y) || !IsSlime(x, y + 2) || !IsSlime(x, y - 2)) { pixels[i] = Rim[0]; continue; }
-                    // 左上が明るい。濃い斑点が、体と一緒にゆっくり流れる
-                    float v = 1.6f + (-dx * 0.5f + dy * 0.7f) / coreRadius * 0.9f;
+                    // コアとの境目（穴の縁）は明るい青紫（2ドット）。外側の縁は輪郭のまま
+                    if (BordersCore(x, y, 1)) { pixels[i] = Rim[1]; continue; }
+                    if (BordersCore(x, y, 2)) { pixels[i] = Rim[0]; continue; }
+                    // 体（玉）の厚い所ほど明るく、盛り上がって見える。左上が明るい。濃い斑点がゆっくり流れる
+                    float v = 1f + Mathf.Min(1.2f, thickness[i] * 1.4f) + (-dx * 0.5f + dy * 0.7f) / coreRadius * 0.7f;
                     Color32 col = SlimeColors[Mathf.Clamp((int)v, 0, SlimeColors.Length - 1)];
                     float n = ValueNoise2(x * 0.45f + t * 0.3f, y * 0.45f - t * 0.2f);
-                    if (n > 0.68f) col = n > 0.8f ? Outline : SlimeColors[0];
+                    if (n > 0.7f) col = n > 0.82f ? Outline : SlimeColors[0];
                     pixels[i] = col;
-                    continue;
-                }
-
-                if (filmMask[i])
-                {
-                    // 膜：コアの上は赤が透け、左上ほど明るい
-                    float light = (-dx * 0.6f + dy * 0.8f) / coreRadius;
-                    pixels[i] = !coreMask[i] ? FilmColors[0] : light > 0.35f ? FilmColors[2] : FilmColors[1];
                     continue;
                 }
 
@@ -330,7 +343,12 @@ public class PlayerSlimeVisual : MonoBehaviour
     }
 
     bool IsSlime(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && slimeMask[y * Size + x];
-    bool Solid(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && (slimeMask[y * Size + x] || filmMask[y * Size + x] || coreMask[y * Size + x]);
+    bool Solid(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && (slimeMask[y * Size + x] || coreMask[y * Size + x]);
+
+    // step ドット先の上下左右に、スライムでないコアがあるか（穴の縁）
+    bool BordersCore(int x, int y, int step) =>
+        (!IsSlime(x + step, y) && Solid(x + step, y)) || (!IsSlime(x - step, y) && Solid(x - step, y)) ||
+        (!IsSlime(x, y + step) && Solid(x, y + step)) || (!IsSlime(x, y - step) && Solid(x, y - step));
 
     // なめらかな2次元のノイズ（0〜1）
     static float ValueNoise2(float x, float y)
