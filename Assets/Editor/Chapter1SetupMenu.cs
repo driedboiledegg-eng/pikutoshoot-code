@@ -38,6 +38,8 @@ public static class Chapter1SetupMenu
     // 本編の奪取の確率（0章は必ず奪えるが、1章からは確率）
     const float StealChance = 0.2f;
 
+    // ★ 作成した後に「Tools/武器/0章・1章の武器に個性を付ける」→「Tools/ストーリー/1章の敵を整える」の順に実行する
+    //   （鍬・手斧・門番の槍を投げる武器に、武器を持つ敵を減らす。Chapter1BalanceMenu）
     [MenuItem("Tools/ストーリー/1章を作成（敵・武器・ステージ）")]
     static void Create()
     {
