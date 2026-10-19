@@ -422,7 +422,8 @@ public class OrbitRingRenderer : MonoBehaviour
 
         // 内側の輪は、帯から少し遅れて付いてくる（広がる時・縮む時に、輪が重なって開いていくように見える）
         if (innerRadius < 0f) innerRadius = radius;
-        innerRadius = Mathf.SmoothDamp(innerRadius, radius, ref innerRadiusVelocity, innerLagTime);
+        if (Time.deltaTime > 0f)   // 時間が止まっている間は動かさない（SmoothDamp が NaN になる）
+            innerRadius = Mathf.SmoothDamp(innerRadius, radius, ref innerRadiusVelocity, innerLagTime);
         float innerFactor = innerScale * innerRadius / radius;
         float guideFactor = Mathf.Max(weapon.TargetRadius, 0.01f) / radius;
 

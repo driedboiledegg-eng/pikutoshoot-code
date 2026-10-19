@@ -423,7 +423,8 @@ public abstract class WeaponBase : MonoBehaviour
         }
 
         // 回し終わる角度へ、軌道の切り替えと同じくらいの時間で追いかける
-        spinAngle = Mathf.SmoothDamp(spinAngle, spinGoal, ref spinVelocity, Mathf.Max(0.08f, radiusChangeTime * 0.8f));
+        if (Time.deltaTime > 0f)   // 時間が止まっている間は動かさない（SmoothDamp が NaN になる）
+            spinAngle = Mathf.SmoothDamp(spinAngle, spinGoal, ref spinVelocity, Mathf.Max(0.08f, radiusChangeTime * 0.8f));
         if (Mathf.Abs(spinGoal - spinAngle) < 0.5f)
         {
             // 回り終わった：元の向き（360度の倍数）に戻して、数を小さくしておく
@@ -660,9 +661,12 @@ public abstract class WeaponBase : MonoBehaviour
 
         // ★ 武器ごとの時間（radiusChangeTime）で、なめらかに切り替える（動き出しは速く、最後はゆっくり止まる）
         TargetRadius = targetRadius;
-        currentRadius = Mathf.SmoothDamp(
-            currentRadius, targetRadius, ref radiusVelocity,
-            Mathf.Max(0.01f, radiusChangeTime));
+        //   ★ 時間が止まっている間（クリア画面・一時停止）は動かさない。SmoothDamp は経過時間0で 0÷0 になり、
+        //     速さが NaN になって魔法陣の向きが壊れる（Quaternion の Assertion failed が大量に出ていた）
+        if (Time.deltaTime > 0f)
+            currentRadius = Mathf.SmoothDamp(
+                currentRadius, targetRadius, ref radiusVelocity,
+                Mathf.Max(0.01f, radiusChangeTime));
     }
 
     // 軌道上の「本来の角度」を進める（見た目の反映はしない）

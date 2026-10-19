@@ -51,8 +51,9 @@ public static class Chapter1StagesMenu
             Mix($"{A}/ground_wild/L3_undergrowth", $"{A}/ground/L3_undergrowth"),
             Mix($"{A}/ground_wild/L4_decor", $"{A}/ground/L4_decor"));
         // 門の前：草の生えた土に、土の道の素材
+        //   ★ 土の道の大きな絵（path_*）は L2 に入れない。L2 はマスごとにたくさん置くので、道が何本も重なって見えた
         GroundLayerSet gGate = Layers("Gate", 1103,
-            Sprites($"{A}/ground_gate/L1_base"), Sprites($"{A}/ground_road/L2_moss"),
+            Sprites($"{A}/ground_gate/L1_base"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
             Sprites($"{A}/ground_road/L3_undergrowth", "road_bush"), Sprites($"{A}/ground_road/L4_decor"));
         // 畑：あぜの草は土の道の草を使う
         GroundLayerSet gFarm = Layers("Farm", 1104,
@@ -62,7 +63,7 @@ public static class Chapter1StagesMenu
             Sprites($"{A}/ground_village/L1_base"), Sprites($"{A}/ground_village/L2_moss"),
             Sprites($"{A}/ground_village/L3_undergrowth"), Sprites($"{A}/ground_village/L4_decor"));
         GroundLayerSet gRoad = Layers("Road", 1106,
-            Sprites($"{A}/ground_road/L1_base"), Sprites($"{A}/ground_road/L2_moss"),
+            Sprites($"{A}/ground_road/L1_base"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
             Sprites($"{A}/ground_road/L3_undergrowth"), Sprites($"{A}/ground_road/L4_decor"));
         GroundLayerSet gDeep = Layers("Deep", 1107,
             Sprites($"{A}/ground_deep/L1_base"), Sprites($"{A}/ground_deep/L2_moss"),
