@@ -24,6 +24,33 @@ public abstract class WeaponBase : MonoBehaviour
              "変わり切る時間は radiusChangeTime ×（1＋この値）。いちばん速い時の速さは、ほぼ武器ごとの速さのまま")]
     public float radiusEaseExtra = 1.2f;
 
+    [Tooltip("溜める時（長押しで行き先へ動く時）は、この倍の時間をかけて、ていねいに加速・減速する")]
+    public float holdTimeScale = 2.5f;
+
+    [Tooltip("解放する時（手を離して元へ戻る時）は、この倍の時間ですばやく戻る")]
+    public float releaseTimeScale = 0.45f;
+
+    [Tooltip("解放する時の、動き出しの勢い（大きいほど、離した瞬間に一気に動き出す）")]
+    public float releaseKick = 2.5f;
+
+    [Header("=== 溜めと解放（長押し＝溜め、離した瞬間＝解放）===")]
+    [Tooltip("満タンまで溜まる時間（秒）の範囲。\n" +
+             "満タン＝軌道が広がり切った（縮み切った）時、にそろえる。軽い武器ほど早く、重い武器ほどじっくり溜まる")]
+    public Vector2 chargeTimeRange = new Vector2(1.2f, 3f);
+    [Tooltip("これより溜まっていないと、離しても解放の一撃にならない（連打では強くならない）")]
+    [Range(0f, 1f)] public float minReleaseCharge = 0.3f;
+    [Tooltip("満タンで解放した時に足す威力（1＋この値 倍。溜まった分に比例）")]
+    public float releaseDamageBonus = 2f;
+    [Tooltip("解放の一撃が当たる範囲（武器の周り、ユニット）")]
+    public float releaseHitRadius = 0.45f;
+    [Tooltip("解放の一撃で敵を押す強さ（ふつうの近接攻撃の何倍か）")]
+    public float releaseKnockback = 2.5f;
+    [Tooltip("（遠距離武器）満タン＋撃てる状態で離した時の、射程を無視した一撃のあと、\n" +
+             "次の攻撃までの時間を何倍にするか")]
+    public float releaseShotCooldownScale = 2f;
+    [Tooltip("（遠距離武器）満タン＋撃てる状態の目印：武器の縁取りの色")]
+    public Color releaseReadyColor = new Color(1f, 0.85f, 0.35f, 1f);
+
     [Tooltip("長押しで軌道が変わる時に、武器がその場で回る回数（周）。0で回らない")]
     public int radiusChangeSpinTurns = 1;
 
@@ -197,6 +224,16 @@ public abstract class WeaponBase : MonoBehaviour
     // ★ 長押し中かを決める所。ふだんは画面全体の長押し（HoldInputManager）。
     //   ホーム・装備画面のプレビュー（WeaponPreview）では、プレビューの枠を押している間だけにする
     public System.Func<bool> holdSource;
+
+    // ★ 溜め（0〜1）と、解放の一撃。魔法陣（OrbitRingRenderer）が見た目に使う
+    public float Charge01 { get; private set; }
+    public float ReleasePower { get; private set; }      // 解放の一撃の強さ（0＝一撃中ではない）
+    public event System.Action OnChargeFull;              // 満タンになった瞬間
+    public event System.Action<float> OnRelease;          // 解放した瞬間（溜まった量）
+    bool wasHolding;
+    readonly System.Collections.Generic.HashSet<EnemyController> releaseHits =
+        new System.Collections.Generic.HashSet<EnemyController>();
+    float lastReleaseHapticTime = -10f;
     public bool IsHoldInput => holdSource != null ? holdSource() : HoldInputManager.Instance.IsHolding;
     // ★ 軌道が変わる時の回転（ApplyRadiusChangeSpin）
     float spinAngle;            // 今の回転のずれ（度）
@@ -303,6 +340,7 @@ public abstract class WeaponBase : MonoBehaviour
 
         if (shouldOrbit) ApplyOrbitPosition();
         UpdateState();
+        UpdateReleaseReadyMark();
 
         // ★ 発射の構え・解き放ちスケール演出
         UpdateFireScaleAnimation();
@@ -524,8 +562,9 @@ public abstract class WeaponBase : MonoBehaviour
 
     void UpdateCharging()
     {
-        if (stateTimer >= chargingDuration)
+        if (stateTimer >= chargingDuration + extraChargingTime)
         {
+            extraChargingTime = 0f;
             currentTarget = FindNearestEnemy();
             if (currentTarget != null) EnterFiring();
             else ChangeState(WeaponState.Ready);
@@ -572,6 +611,7 @@ public abstract class WeaponBase : MonoBehaviour
             damage *= criticalMultiplier;
             Debug.Log("クリティカル！");
         }
+        damage *= attackDamageMultiplier;   // 解放の一撃（遠距離・射程無視）の時だけ大きい
 
         // ★ 発射の瞬間、縮んだ状態から一気に弾けるように拡大させる（新しい動きの武器では使わない）
         PlayFireRelease();
@@ -652,6 +692,7 @@ public abstract class WeaponBase : MonoBehaviour
     {
         // ★ 長押しの判定はHoldInputManagerに一元化（UI上のタッチ除外もそちらで行う）
         bool isHolding = IsHoldInput;
+        UpdateCharge(isHolding);
 
         float targetRadius;
         if (InvertHoldRadius)
@@ -670,6 +711,151 @@ public abstract class WeaponBase : MonoBehaviour
         MoveRadius(targetRadius, Time.deltaTime);
     }
 
+    // ━━━ 溜めと解放 ━━━
+    // 長押しの間は溜まり、離した瞬間に、溜まった分だけ強い「解放の一撃」になる。
+    // 一撃は、軌道が元へ戻っていく間だけ。武器が通った所の敵に1回ずつ当たり、強く押し返す。
+    // 溜まりが minReleaseCharge に満たない時（連打など）は、一撃にならない。
+    void UpdateCharge(bool isHolding)
+    {
+        float dt = Time.deltaTime;
+        if (dt <= 0f) return;
+
+        if (isHolding)
+        {
+            bool wasFull = Charge01 >= 1f;
+            Charge01 = Mathf.Min(1f, Charge01 + dt / ChargeDuration);
+            if (!wasFull && Charge01 >= 1f)
+            {
+                OnChargeFull?.Invoke();
+                if (IsMainWeapon()) Haptics.Medium();
+            }
+        }
+        else if (wasHolding)
+        {
+            if (Charge01 >= minReleaseCharge)
+            {
+                OnRelease?.Invoke(Charge01);
+                if (IsMainWeapon()) { if (Charge01 >= 1f) Haptics.Heavy(); else Haptics.Light(); }
+                // 遠距離武器が満タン＋撃てる状態なら、射程を無視して一番近い敵へ強い一撃（薙ぎ払いの代わり）
+                if (!(IsReleaseShotReady && FireReleaseShot()))
+                {
+                    ReleasePower = Charge01;
+                    releaseHits.Clear();
+                }
+            }
+            Charge01 = 0f;
+        }
+        wasHolding = isHolding;
+
+        if (ReleasePower > 0f)
+        {
+            // 軌道が元へ戻り切った・また押した時は、一撃は終わり
+            //   （離した瞬間は、まだ前の行き先のまま。戻りが始まるのは次の MoveRadius から）
+            bool returned = Mathf.Approximately(segTarget, defaultRadius) && segTime >= segDuration;
+            if (isHolding || returned) ReleasePower = 0f;
+            else ReleaseSweep();
+        }
+    }
+
+    // ━━━ 遠距離武器の、解放の一撃（射程無視）━━━
+    // 遠距離武器は長押しで軌道が広がると敵に届かず、撃てるのに撃てない時間が長くなる。
+    // そこで、満タン＋撃てる状態（次の攻撃までの待ちが終わり、敵を待っている）で離すと、
+    // 縮む瞬間に、射程を無視して一番近い敵へ（1＋releaseDamageBonus）倍の一撃を撃つ。撃った後は次の攻撃まで長く待つ。
+    float attackDamageMultiplier = 1f;   // ExecuteAttack の威力に掛ける（解放の一撃の時だけ 1 より大きい）
+    float extraChargingTime;             // 解放の一撃のあと、次の攻撃までに足す待ち時間
+
+    public bool IsReleaseShotReady =>
+        !InvertHoldRadius && holdSource == null && Charge01 >= 1f && currentState == WeaponState.Ready;
+
+    bool FireReleaseShot()
+    {
+        float range = attackRange;
+        attackRange = float.MaxValue;   // 射程を無視する（単発・3方向・複数ロック・光線・範囲のどれでも同じに狙える）
+        currentTarget = FindNearestEnemy();
+        bool fired = currentTarget != null;
+        if (fired)
+        {
+            attackDamageMultiplier = 1f + releaseDamageBonus;
+            ExecuteAttack();
+            attackDamageMultiplier = 1f;
+            ChangeState(WeaponState.PostFire);
+            extraChargingTime = (postFireDuration + chargingDuration) * Mathf.Max(0f, releaseShotCooldownScale - 1f);
+            CameraShake.Shake(0.05f, 0.12f);   // 強い一撃なので、画面を少し揺らす
+        }
+        attackRange = range;
+        return fired;
+    }
+
+    // 満タンまでの時間：軌道が端から端まで変わり切る時間（溜め）に合わせ、chargeTimeRange に収める
+    float ChargeDuration =>
+        Mathf.Clamp(radiusChangeTime * (1f + radiusEaseExtra) * holdTimeScale, chargeTimeRange.x, Mathf.Max(chargeTimeRange.x, chargeTimeRange.y));
+
+    // 満タン＋撃てる状態の目印：武器の縁取りを、金色に脈打たせる
+    WeaponOutline outline;
+    Color outlineDefault;
+    bool outlineReady;
+    void UpdateReleaseReadyMark()
+    {
+        if (outline == null)
+        {
+            outline = GetComponent<WeaponOutline>();
+            if (outline == null) return;
+            outlineDefault = outline.outlineColor;
+        }
+        bool ready = IsReleaseShotReady;
+        if (ready)
+        {
+            float k = 0.55f + 0.45f * Mathf.Sin(Time.time * 10f);
+            outline.outlineColor = Color.Lerp(outlineDefault, releaseReadyColor, k);
+        }
+        else if (outlineReady)
+            outline.outlineColor = outlineDefault;
+        outlineReady = ready;
+    }
+
+    // 振動は、武器が何本あっても1回だけ（いちばん上の武器が鳴らす）
+    bool IsMainWeapon() => player == null || transform.GetSiblingIndex() == FirstWeaponIndex();
+
+    int FirstWeaponIndex()
+    {
+        for (int i = 0; i < player.childCount; i++)
+            if (player.GetChild(i).GetComponent<WeaponBase>() != null) return i;
+        return transform.GetSiblingIndex();
+    }
+
+    // 解放の一撃：武器の周りの敵に、1回ずつ当てる
+    static readonly Collider2D[] releaseOverlap = new Collider2D[16];
+    void ReleaseSweep()
+    {
+        if (holdSource != null) return;   // ホームのプレビューでは当てない
+        int count = Physics2D.OverlapCircleNonAlloc(transform.position, releaseHitRadius * SizeMultiplier, releaseOverlap);
+        for (int i = 0; i < count; i++)
+        {
+            EnemyController enemy = releaseOverlap[i].GetComponentInParent<EnemyController>();
+            if (enemy == null || releaseHits.Contains(enemy)) continue;
+            releaseHits.Add(enemy);
+
+            if (ownerPlayer == null && player != null) ownerPlayer = player.GetComponent<PlayerController>();
+            float damage = attackPower + (ownerPlayer != null ? ownerPlayer.TotalAttackPower : 0f) * attackReferenceRate;
+            bool critical = Random.value < criticalRate;
+            if (critical) damage *= criticalMultiplier;
+            damage *= 1f + releaseDamageBonus * ReleasePower;
+
+            Vector3 enemyPos = enemy.transform.position;
+            Vector2 away = player != null ? (Vector2)(enemyPos - player.position) : Vector2.up;
+            enemy.TakeDamage(damage, defenseBreakRate, critical, element);
+            enemy.OnMeleeHit(away, critical, releaseKnockback * (0.5f + 0.5f * ReleasePower));
+            MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), away, element, critical || ReleasePower >= 1f);
+
+            if (ReleasePower >= 1f && releaseHits.Count == 1) CameraShake.Shake(0.05f, 0.12f);   // 満タンの一撃は、画面を少し揺らす
+            if (Time.unscaledTime - lastReleaseHapticTime > 0.06f)
+            {
+                lastReleaseHapticTime = Time.unscaledTime;
+                Haptics.Light();
+            }
+        }
+    }
+
     // ★ 軌道の大きさを、ゆっくり動き出して加速 → 行き先の手前から減速 → ゆっくり止まる、の順に変える。
     //   行き先が変わるたびに、今の大きさ・速さ・加速から、行き先で速さ・加速・加速の変わり方まで0になる曲線
     //   （7次エルミート）を作り直す。5次より、動き出しと止まり際がさらにゆっくりで、真ん中が速い（極端な加速・減速）。
@@ -685,16 +871,28 @@ public abstract class WeaponBase : MonoBehaviour
             float span = Mathf.Max(0.1f, Mathf.Abs((InvertHoldRadius ? MinRadius : maxRadius) - defaultRadius));
             float fullTime = Mathf.Max(0.2f, radiusChangeTime * (1f + radiusEaseExtra));
             float fraction = Mathf.Clamp01(Mathf.Abs(target - currentRadius) / span);
+            bool releasing = Mathf.Approximately(target, defaultRadius) && !float.IsNaN(segTarget);
             segStart = currentRadius;
-            segStartVelocity = radiusVelocity;
-            segStartAcceleration = radiusAcceleration;
             segTarget = target;
-            // 短い距離ほど短く（ただし短くしすぎない）。逆向きの勢いが残っている時は、落とす分だけ長く
-            //   （途中で向きを変えても、いちばん速い時の速さが、ふつうに変わり切る時と同じくらいに収まる）
-            segDuration = fullTime * Mathf.Max(0.5f, Mathf.Pow(fraction, 0.3f));
-            if (radiusVelocity * (target - currentRadius) < 0f)
-                segDuration += 0.5f * fullTime * Mathf.Clamp01(Mathf.Abs(radiusVelocity) * Mathf.Max(radiusChangeTime, 0.01f) / span);
             segTime = 0f;
+            if (releasing)
+            {
+                // ★ 解放：すばやく戻る。離した瞬間に一気に動き出し、最後だけ少しゆるめて止まる
+                //   （今の勢いは少しだけ残し、行き先へ向かう勢いを足す）
+                segDuration = fullTime * releaseTimeScale * Mathf.Max(0.5f, Mathf.Pow(fraction, 0.3f));
+                segStartVelocity = radiusVelocity * 0.3f + releaseKick * (target - currentRadius) / segDuration;
+                segStartAcceleration = 0f;
+            }
+            else
+            {
+                // ★ 溜め：時間をかけて、ていねいに加速・減速する。
+                //   短い距離ほど短く（ただし短くしすぎない）。逆向きの勢いが残っている時は、落とす分だけ長く
+                segDuration = fullTime * holdTimeScale * Mathf.Max(0.5f, Mathf.Pow(fraction, 0.3f));
+                if (radiusVelocity * (target - currentRadius) < 0f)
+                    segDuration += 0.5f * fullTime * Mathf.Clamp01(Mathf.Abs(radiusVelocity) * Mathf.Max(radiusChangeTime, 0.01f) / span);
+                segStartVelocity = radiusVelocity;
+                segStartAcceleration = radiusAcceleration;
+            }
         }
 
         if (segTime >= segDuration)

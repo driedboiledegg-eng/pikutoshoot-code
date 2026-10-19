@@ -153,12 +153,13 @@ public class EnemyController : MonoBehaviour
     // ★ 近接攻撃を受けた：一瞬止まり（ヒットストップ）、白く光って、少し押される（のけぞり）
     float hitStopTimer;
     Vector3 knockbackRemaining;
-    public void OnMeleeHit(Vector2 direction, bool critical)
+    //   knockbackScale：押す強さの倍率（溜めて解放した一撃は大きく押す）
+    public void OnMeleeHit(Vector2 direction, bool critical, float knockbackScale = 1f)
     {
         if (isDead) return;
-        hitStopTimer = critical ? 0.09f : 0.06f;
+        hitStopTimer = (critical ? 0.09f : 0.06f) * Mathf.Max(1f, Mathf.Sqrt(knockbackScale));
         Vector2 dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
-        knockbackRemaining = (Vector3)(dir * (critical ? 0.22f : 0.14f));
+        knockbackRemaining = (Vector3)(dir * (critical ? 0.22f : 0.14f) * knockbackScale);
         EnemyVisualController visual = GetComponent<EnemyVisualController>();
         if (visual != null) visual.Flash(critical ? 0.12f : 0.08f);
     }

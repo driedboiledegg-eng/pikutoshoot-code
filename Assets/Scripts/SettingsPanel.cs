@@ -21,6 +21,7 @@ public class SettingsPanel : MonoBehaviour
         public const string FrameRate = "フレームレート";
         public const string FrameRateNote = "60 の方がなめらか。30 は電池が長もちする";
         public const string ScreenShake = "画面の揺れ";
+        public const string Vibration = "振動";
         public const string On = "オン";
         public const string Off = "オフ";
         public const string DeleteData = "データを削除";
@@ -41,6 +42,7 @@ public class SettingsPanel : MonoBehaviour
 
     Button[] frameRateButtons;
     Button shakeOnButton, shakeOffButton;
+    Button vibrationOnButton, vibrationOffButton;
     GameObject confirmDialog;
     float lastSePreview;
 
@@ -97,7 +99,13 @@ public class SettingsPanel : MonoBehaviour
         y += RowHeight;
         AddFrameRateRow(pr, y);
         y += RowHeight + 50f;
-        AddScreenShakeRow(pr, y);
+        AddOnOffRow(pr, Text.ScreenShake, y, v => GameSettings.ScreenShake = v, out shakeOnButton, out shakeOffButton);
+        y += RowHeight;
+        AddOnOffRow(pr, Text.Vibration, y, v =>
+        {
+            GameSettings.Vibration = v;
+            if (v) Haptics.Medium();   // オンにした時に、どんな振動か分かるように
+        }, out vibrationOnButton, out vibrationOffButton);
 
         // 一番下：データを削除
         Image line = UITheme.NewPanel(pr, UITheme.Line, "Line");
@@ -162,24 +170,25 @@ public class SettingsPanel : MonoBehaviour
         UITheme.PlaceTopLeft(note.rectTransform, 48f, y + 92f, PanelWidth - 96f, 40f);
     }
 
-    void AddScreenShakeRow(RectTransform parent, float y)
+    // オン・オフを選ぶ行（画面の揺れ・振動）
+    void AddOnOffRow(RectTransform parent, string label, float y, System.Action<bool> set, out Button onButton, out Button offButton)
     {
-        TextMeshProUGUI name = UITheme.NewText(parent, Text.ScreenShake, 34f, UITheme.Text, TextAlignmentOptions.Left, "ScreenShake");
+        TextMeshProUGUI name = UITheme.NewText(parent, label, 34f, UITheme.Text, TextAlignmentOptions.Left, label);
         UITheme.PlaceTopLeft(name.rectTransform, 48f, y, 300f, 80f);
 
-        shakeOnButton = NewButton(parent, Text.On, UITheme.PanelRaised, 30f, () =>
+        onButton = NewButton(parent, Text.On, UITheme.PanelRaised, 30f, () =>
         {
-            GameSettings.ScreenShake = true;
+            set(true);
             RefreshChoices();
         });
-        UITheme.PlaceTopRight((RectTransform)shakeOnButton.transform, 48f + 170f, y, 150f, 80f);
+        UITheme.PlaceTopRight((RectTransform)onButton.transform, 48f + 170f, y, 150f, 80f);
 
-        shakeOffButton = NewButton(parent, Text.Off, UITheme.PanelRaised, 30f, () =>
+        offButton = NewButton(parent, Text.Off, UITheme.PanelRaised, 30f, () =>
         {
-            GameSettings.ScreenShake = false;
+            set(false);
             RefreshChoices();
         });
-        UITheme.PlaceTopRight((RectTransform)shakeOffButton.transform, 48f, y, 150f, 80f);
+        UITheme.PlaceTopRight((RectTransform)offButton.transform, 48f, y, 150f, 80f);
     }
 
     // 選んでいる方を目立たせる
@@ -190,6 +199,8 @@ public class SettingsPanel : MonoBehaviour
             SetSelected(frameRateButtons[i], GameSettings.FrameRate == choices[i]);
         SetSelected(shakeOnButton, GameSettings.ScreenShake);
         SetSelected(shakeOffButton, !GameSettings.ScreenShake);
+        SetSelected(vibrationOnButton, GameSettings.Vibration);
+        SetSelected(vibrationOffButton, !GameSettings.Vibration);
     }
 
     static void SetSelected(Button button, bool selected)

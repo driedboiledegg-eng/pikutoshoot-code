@@ -6,6 +6,7 @@ using UnityEngine;
 // ・BGM の音量／効果音の音量（0〜1。AudioManager の元の音量に掛ける）
 // ・フレームレート（30 / 60）。スマホは指定しないと 30fps になるので、既定は 60
 // ・画面の揺れ（会心の一撃などで画面を揺らすか）
+// ・振動（溜め・解放の手応えを、iPhone の振動で伝えるか）
 //
 // 端末に保存する（PlayerPrefs）。セーブデータ（savedata.json）とは別なので、
 // データを削除しても設定は残る。
@@ -19,6 +20,7 @@ public static class GameSettings
     const string SeVolumeKey = "settings.seVolume";
     const string FrameRateKey = "settings.frameRate";
     const string ScreenShakeKey = "settings.screenShake";
+    const string VibrationKey = "settings.vibration";
 
     const int DefaultFrameRate = 60;
 
@@ -61,6 +63,16 @@ public static class GameSettings
         set
         {
             PlayerPrefs.SetInt(ScreenShakeKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+
+    public static bool Vibration
+    {
+        get => PlayerPrefs.GetInt(VibrationKey, 1) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(VibrationKey, value ? 1 : 0);
             PlayerPrefs.Save();
         }
     }
