@@ -22,7 +22,7 @@ public abstract class WeaponBase : MonoBehaviour
 
     [Tooltip("加速・減速のために足す時間 ＝ radiusChangeTime × この値（秒）。\n" +
              "変わり切る時間は radiusChangeTime ×（1＋この値）。いちばん速い時の速さは、ほぼ武器ごとの速さのまま")]
-    public float radiusEaseExtra = 1.1f;
+    public float radiusEaseExtra = 1.2f;
 
     [Tooltip("長押しで軌道が変わる時に、武器がその場で回る回数（周）。0で回らない")]
     public int radiusChangeSpinTurns = 1;
@@ -671,7 +671,8 @@ public abstract class WeaponBase : MonoBehaviour
     }
 
     // ★ 軌道の大きさを、ゆっくり動き出して加速 → 行き先の手前から減速 → ゆっくり止まる、の順に変える。
-    //   行き先が変わるたびに、今の大きさ・速さ・加速から、行き先で速さも加速も0になる曲線（5次エルミート）を作り直す。
+    //   行き先が変わるたびに、今の大きさ・速さ・加速から、行き先で速さ・加速・加速の変わり方まで0になる曲線
+    //   （7次エルミート）を作り直す。5次より、動き出しと止まり際がさらにゆっくりで、真ん中が速い（極端な加速・減速）。
     //   なので、途中で手を離した・押し直した時も、今の勢いを落としてから向きを変え、同じように止まる（跳ばない）。
     //   かかる時間：radiusChangeTime（武器ごと）＋ 加速・減速の分（radiusChangeTime × radiusEaseExtra）。
     //   動く距離が短い時（途中で切り替えた時）は、そのぶん短くする
@@ -712,21 +713,22 @@ public abstract class WeaponBase : MonoBehaviour
         float a0 = segStartAcceleration * T * T;
         float move = segTarget - segStart;
 
-        // 位置：始め（大きさ・速さ・加速）から、行き先（速さ0・加速0）へ
-        float h5 = 10f * u3 - 15f * u4 + 6f * u5;
-        float h1 = u - 6f * u3 + 8f * u4 - 3f * u5;
-        float h2 = 0.5f * u2 - 1.5f * u3 + 1.5f * u4 - 0.5f * u5;
-        currentRadius = segStart + move * h5 + v0 * h1 + a0 * h2;
+        // 位置：始め（大きさ・速さ・加速）から、行き先（速さ0・加速0・加速の変わり方0）へ
+        float u6 = u5 * u, u7 = u6 * u;
+        float h7 = 35f * u4 - 84f * u5 + 70f * u6 - 20f * u7;
+        float h1 = u - 20f * u4 + 45f * u5 - 36f * u6 + 10f * u7;
+        float h2 = 0.5f * u2 - 5f * u4 + 10f * u5 - 7.5f * u6 + 2f * u7;
+        currentRadius = segStart + move * h7 + v0 * h1 + a0 * h2;
 
-        float d5 = 30f * u2 - 60f * u3 + 30f * u4;
-        float d1 = 1f - 18f * u2 + 32f * u3 - 15f * u4;
-        float d2 = u - 4.5f * u2 + 6f * u3 - 2.5f * u4;
-        radiusVelocity = (move * d5 + v0 * d1 + a0 * d2) / T;
+        float d7 = 140f * u3 - 420f * u4 + 420f * u5 - 140f * u6;
+        float d1 = 1f - 80f * u3 + 225f * u4 - 216f * u5 + 70f * u6;
+        float d2 = u - 20f * u3 + 50f * u4 - 45f * u5 + 14f * u6;
+        radiusVelocity = (move * d7 + v0 * d1 + a0 * d2) / T;
 
-        float e5 = 60f * u - 180f * u2 + 120f * u3;
-        float e1 = -36f * u + 96f * u2 - 60f * u3;
-        float e2 = 1f - 9f * u + 18f * u2 - 10f * u3;
-        radiusAcceleration = (move * e5 + v0 * e1 + a0 * e2) / (T * T);
+        float e7 = 420f * u2 - 1680f * u3 + 2100f * u4 - 840f * u5;
+        float e1 = -240f * u2 + 900f * u3 - 1080f * u4 + 420f * u5;
+        float e2 = 1f - 60f * u2 + 200f * u3 - 225f * u4 + 84f * u5;
+        radiusAcceleration = (move * e7 + v0 * e1 + a0 * e2) / (T * T);
     }
 
     // 軌道上の「本来の角度」を進める（見た目の反映はしない）
