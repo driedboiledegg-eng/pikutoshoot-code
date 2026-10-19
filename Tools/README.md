@@ -77,6 +77,7 @@ py -3 Tools/pixel_snap.py ArtSource/raw/ground/dirt_a.png -o Assets/assets/groun
 - 差分を増やすときは、**端（上下左右の外周）が同じ**別の画像を `dirt_b` として同様に分割する。模様1枚分（4×4マス）ごとにランダムで使い分けられる。
 - 分割タイルと通常のタイルを同じフォルダに混ぜない。
 - 草など細かい色が平均で消える素材は、Pillowの最も近い画素での縮小（`Image.NEAREST`）で128×128にしてから分割する（岸辺の土 `ground_shore` はこの方法。`pixel_snap.py` だと草の緑が消えた）。
+  `python3 Tools/make_l1.py 元画像 出力フォルダ 名前` で同じことができる（1章の砂浜・畑・石畳・土の道の L1 はこれで作った）。
 
 ## 大きさの目安（PPU 32、32px＝1マス、画面の横幅≒5.6マス）
 | 種類 | 現在の値 |

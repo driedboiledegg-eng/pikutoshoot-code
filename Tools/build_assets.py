@@ -119,6 +119,84 @@ RECIPES = [
     dict(raw="weapons/stone.png",       out="weapons", name="stone",       width=26),
     dict(raw="weapons/crude_spear.png", out="weapons", name="crude_spear", height=100, keep_specks=True),
     dict(raw="weapons/crude_bow.png",   out="weapons", name="crude_bow",   height=100, keep_specks=True),
+    # 1章（12ステージ版、2026-10-18）：村の地上物。大きさは「大きさの目安」に合わせる（32px＝1マス、画面の横幅≒180px）
+    dict(raw="village/house_thatched.png", out="village", name="house_thatched", width=160, merge=120),
+    dict(raw="village/field_plot.png",     out="village", name="field_plot",     width=160, merge=120),
+    dict(raw="village/gate.png",           out="village", name="gate",           width=176, merge=160),
+    dict(raw="village/well.png",           out="village", name="well",           width=72,  merge=120),
+    dict(raw="village/fence.png",          out="village", name="fence",          width=72,  merge=120),
+    dict(raw="village/campfire.png",       out="village", name="campfire",       width=44,  merge=80),
+    # 樽と木箱（受け取った時は1枚に2つ並んでいたので、左右に分けて置いた）
+    dict(raw="village/barrel.png",         out="village", name="barrel",         width=30,  merge=80),
+    dict(raw="village/crate.png",          out="village", name="crate",          width=34,  merge=80),
+    # 土の道（9）の地面 L2：土の道（S字・T字・曲がり・まっすぐ）。L1 は ground/village_dirt（README の NEAREST の手順）。森の L2 と同じ細かさ（9px＝1ドット）
+    dict(raw="village/path_s.png",        out="ground_road/L2_moss", name="path_s",        cell=9, colors=24, merge=40),
+    dict(raw="village/path_t.png",        out="ground_road/L2_moss", name="path_t",        cell=9, colors=24, merge=40),
+    dict(raw="village/path_curve.png",    out="ground_road/L2_moss", name="path_curve",    cell=9, colors=24, merge=40),
+    dict(raw="village/path_straight.png", out="ground_road/L2_moss", name="path_straight", cell=9, colors=24, merge=40),
+    # 1章の地面のセット（2026-10-18）。L2〜L4 は森と同じ細かさ（9px＝1ドット）。L1 は README の NEAREST の手順で別に作る
+    #   砂浜（1）：L1 ground/beach_sand
+    dict(raw="beach/wet_sand_sheet.png",      out="ground_beach/L2_moss",        name="beach_wet",     sheet=True, merge=12, cell=9, colors=24, min_area=3000),
+    dict(raw="beach/beach_seaweed_sheet.png", out="ground_beach/L3_undergrowth", name="beach_seaweed", sheet=True, merge=30, cell=9, colors=32),
+    dict(raw="beach/beach_decor_sheet.png",   out="ground_beach/L4_decor",       name="beach_decor",   sheet=True, merge=50, cell=9, colors=24),
+    #   荒れた森（2〜4）：L1 は森の土（ground/L1_base）を使う
+    dict(raw="wild/dead_leaves_sheet.png",    out="ground_wild/L2_moss",         name="wild_leaves",   sheet=True, merge=40, cell=9, colors=24),
+    dict(raw="wild/bramble_sheet.png",        out="ground_wild/L3_undergrowth",  name="wild_bramble",  sheet=True, merge=12, cell=9, colors=32),
+    dict(raw="wild/wild_decor_sheet.png",     out="ground_wild/L4_decor",        name="wild_decor",    sheet=True, merge=30, cell=9, colors=24),
+    #   畑（5）：L1 ground/farm_soil。L2（あぜ道の草）は土の道の草を使う
+    dict(raw="farm/crops_sheet.png",          out="ground_farm/L3_undergrowth",  name="farm_crops",    sheet=True, merge=25, cell=9, colors=32),
+    dict(raw="farm/farm_decor_sheet.png",     out="ground_farm/L4_decor",        name="farm_decor",    sheet=True, merge=40, cell=9, colors=24),
+    #   村の広場・中心地（6〜8）：L1 ground/cobblestone
+    dict(raw="village/paving_sheet.png",      out="ground_village/L2_moss",       name="plaza_paving",  sheet=True, merge=40, cell=9, colors=24),
+    dict(raw="village/straw_sheet.png",       out="ground_village/L3_undergrowth",name="plaza_straw",   sheet=True, merge=40, cell=9, colors=24),
+    dict(raw="village/village_decor_sheet.png", out="ground_village/L4_decor",    name="plaza_decor",   sheet=True, merge=15, cell=9, colors=24),
+    #   土の道（9）：L1 ground/village_dirt、L2 は上の土の道4種＋道の端の草
+    dict(raw="road/road_grass_sheet.png",     out="ground_road/L2_moss",          name="road_grass",    sheet=True, merge=60, cell=9, colors=24),
+    dict(raw="road/road_bush_sheet.png",      out="ground_road/L3_undergrowth",   name="road_bush",     sheet=True, merge=25, cell=9, colors=32),
+    dict(raw="road/road_weeds_sheet.png",     out="ground_road/L3_undergrowth",   name="road_weeds",    sheet=True, merge=25, cell=9, colors=32),
+    dict(raw="road/road_decor_sheet.png",     out="ground_road/L4_decor",         name="road_decor",    sheet=True, merge=30, cell=9, colors=24),
+    #   荒れた森（2〜4）の足し：明るい茂み（L3）・獣道（L2）
+    dict(raw="wild/shrub_sheet.png",          out="ground_wild/L3_undergrowth",   name="wild_shrub",    sheet=True, merge=25, cell=9, colors=32),
+    dict(raw="wild/trail.png",                out="ground_wild/L2_moss",          name="wild_trail",    cell=9, colors=32, merge=40),
+    #   森の奥（10〜12）：L1 ground/deep_soil
+    dict(raw="deep/moss_sheet.png",           out="ground_deep/L2_moss",          name="deep_moss",     sheet=True, merge=20, cell=9, colors=24),
+    dict(raw="deep/fern_sheet.png",           out="ground_deep/L3_undergrowth",   name="deep_fern",     sheet=True, merge=8, cell=9, colors=32),
+    dict(raw="deep/deep_decor_sheet.png",     out="ground_deep/L4_decor",         name="deep_decor",    sheet=True, merge=30, cell=9, colors=24),
+    # 1章の地上物：森（荒れた森・森の奥）と海辺（砂浜）
+    dict(raw="wild/thicket.png",   out="objects_wild",  name="wild_thicket",  width=96,  merge=120),
+    dict(raw="wild/burrow.png",    out="objects_wild",  name="wild_burrow",   width=112, merge=120),
+    dict(raw="wild/mossrock.png",  out="objects_wild",  name="wild_mossrock", width=88,  merge=120),
+    dict(raw="beach/rocks.png",    out="objects_beach", name="beach_rocks",   width=112, merge=120),
+    dict(raw="beach/pier.png",     out="objects_beach", name="beach_pier",    width=44,  merge=120),
+    dict(raw="beach/boat.png",     out="objects_beach", name="beach_boat",    width=128, merge=120),
+    dict(raw="beach/net.png",      out="objects_beach", name="beach_net",     width=128, merge=200, keep_specks=True),
+    # 1章の村の地上物（2026-10-18、4回目）：柵・畑・家・教会・村長の家・市場など
+    dict(raw="village/palisade_straight.png", out="village", name="palisade_straight", width=128, merge=160),
+    dict(raw="village/palisade_corner.png", out="village", name="palisade_corner", width=128, merge=160),
+    dict(raw="village/scarecrow.png", out="village", name="scarecrow", width=56, merge=160),
+    dict(raw="village/brazier.png", out="village", name="brazier", width=40, merge=160),
+    dict(raw="village/watchtower.png", out="village", name="watchtower", width=96, merge=160),
+    dict(raw="village/shed.png", out="village", name="shed", width=112, merge=160),
+    dict(raw="village/cart.png", out="village", name="cart", width=112, merge=160),
+    dict(raw="village/haystack.png", out="village", name="haystack", width=56, merge=160),
+    dict(raw="village/house_shingle.png", out="village", name="house_shingle", width=176, merge=160),
+    dict(raw="village/house_cottage.png", out="village", name="house_cottage", width=128, merge=160),
+    dict(raw="village/well2.png", out="village", name="well2", width=72, merge=160),
+    dict(raw="village/church.png", out="village", name="church", width=160, merge=160),
+    dict(raw="village/chief_house.png", out="village", name="chief_house", width=192, merge=160),
+    dict(raw="village/house_tall.png", out="village", name="house_tall", width=112, merge=160),
+    dict(raw="village/barrels_group.png", out="village", name="barrels_group", width=64, merge=160),
+    dict(raw="village/market_stall.png", out="village", name="market_stall", width=112, merge=160),    # 1章の地上物（2026-10-18、5回目）：村の小物・土の道・森の奥（ねぐら）
+    dict(raw="village/woodpile.png", out="village", name="woodpile", width=96, merge=160),
+    dict(raw="village/clothesline.png", out="village", name="clothesline", width=128, merge=200, keep_specks=True),
+    dict(raw="road/signpost.png", out="objects_road", name="road_signpost", width=48, merge=160),
+    dict(raw="road/stump.png", out="objects_road", name="road_stump", width=72, merge=160),
+    dict(raw="deep/poison_mushroom.png", out="objects_deep", name="deep_poison_mushroom", width=56, merge=160),
+    dict(raw="deep/carcass.png", out="objects_deep", name="deep_carcass", width=112, merge=200, keep_specks=True),
+    dict(raw="deep/roots.png", out="objects_deep", name="deep_roots", width=176, merge=200),
+    dict(raw="deep/claw_rock.png", out="objects_deep", name="deep_claw_rock", width=88, merge=160),
+    dict(raw="deep/bone_pile.png", out="objects_deep", name="deep_bone_pile", width=128, merge=200, keep_specks=True),
+    dict(raw="deep/cave.png", out="objects_deep", name="deep_cave", width=160, merge=200),
 ]
 
 

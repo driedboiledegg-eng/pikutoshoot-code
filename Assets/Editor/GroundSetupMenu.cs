@@ -99,6 +99,18 @@ public static class GroundSetupMenu
     // layerFolders[i]：i層目に入れる素材のフォルダ（複数なら混ぜる）
     static void CreateLayerSet(string[][] layerFolders, string setPath)
     {
+        List<Sprite>[] layerSprites = new List<Sprite>[layerFolders.Length];
+        for (int i = 0; i < layerFolders.Length; i++)
+        {
+            layerSprites[i] = new List<Sprite>();
+            foreach (string folder in layerFolders[i]) layerSprites[i].AddRange(LoadSprites(folder));
+        }
+        CreateLayerSet(layerSprites, setPath);
+    }
+
+    // layerSprites[i]：i層目に入れる素材（1章の12ステージのように、フォルダの一部だけ使う時）
+    internal static GroundLayerSet CreateLayerSet(List<Sprite>[] layerSprites, string setPath)
+    {
         GroundLayerSet set = AssetDatabase.LoadAssetAtPath<GroundLayerSet>(setPath);
         bool isNew = set == null;
 
@@ -122,8 +134,7 @@ public static class GroundSetupMenu
             }
             // ★ 素材は毎回フォルダの中身で入れ直す（数値は残す）
             GroundLayerDef layer = set.layers[i];
-            layer.sprites = new List<Sprite>();
-            foreach (string folder in layerFolders[i]) layer.sprites.AddRange(LoadSprites(folder));
+            layer.sprites = new List<Sprite>(layerSprites[i]);
             ApplyPatternFromNames(layer);
         }
 
@@ -133,9 +144,10 @@ public static class GroundSetupMenu
 
         Selection.activeObject = set;
         Debug.Log($"地面レイヤーセットを{(isNew ? "作成" : "更新")}しました：{setPath}");
+        return set;
     }
 
-    static List<Sprite> LoadSprites(string folder)
+    internal static List<Sprite> LoadSprites(string folder)
     {
         List<Sprite> sprites = new List<Sprite>();
         if (!AssetDatabase.IsValidFolder(folder)) return sprites;
@@ -218,6 +230,54 @@ public static class GroundSetupMenu
             { "chain_broken",    (1.0f, 0.5f, 0f,    1f) },
             { "fish_skeleton",   (0.8f, 0.5f, 0f,    1f) },
             { "coral",           (1.2f, 0f,   0f,    1f) },
+
+            // ─── 1章（12ステージ）───
+            //   画面の横幅は約5.6ユニット（32px＝1ユニット）。大きな建物は真ん中を空けるよう、
+            //   「画面の中央から 1.5 ＋ 横幅の半分」より外に置く（画面の端から一部がのぞく）
+            // 砂浜
+            { "beach_boat",      (0.4f, 3.5f, 0f,    1f) },
+            { "beach_net",       (0.6f, 2.5f, 0f,    1f) },
+            { "beach_pier",      (0.6f, 2.0f, 0f,    1f) },
+            { "beach_rocks",     (0.8f, 2.5f, 0f,    1f) },
+            // 荒れた森・森の奥
+            { "wild_thicket",    (1.2f, 1.5f, 0.4f,  1f) },
+            { "wild_burrow",     (0.4f, 2.5f, 0f,    1f) },
+            { "wild_mossrock",   (0.8f, 1.5f, 0f,    1f) },
+            { "deep_roots",      (0.4f, 4.2f, 0f,    1f) },
+            { "deep_carcass",    (0.5f, 1.5f, 0f,    1f) },
+            { "deep_poison_mushroom", (1.0f, 0.8f, 0f, 1f) },
+            { "deep_claw_rock",  (0.6f, 2.0f, 0f,    1f) },
+            { "deep_bone_pile",  (0.5f, 2.5f, 0f,    1f) },
+            { "deep_cave",       (0.2f, 4.0f, 0f,    1f) },
+            // 土の道
+            { "road_signpost",   (0.4f, 1.5f, 0f,    1f) },
+            { "road_stump",      (1.0f, 1.2f, 0f,    1f) },
+            // 村の大門
+            { "palisade_straight", (1.0f, 3.5f, 0f,  1f) },
+            { "palisade_corner", (0.4f, 3.5f, 0f,    1f) },
+            { "watchtower",      (0.4f, 3.0f, 0f,    1f) },
+            { "brazier",         (0.6f, 1.5f, 0f,    1f) },
+            // 畑
+            { "field_plot",      (1.0f, 3.5f, 0f,    1f) },
+            { "scarecrow",       (0.8f, 1.2f, 0f,    1f) },
+            { "haystack",        (1.0f, 1.2f, 0f,    1f) },
+            { "shed",            (0.4f, 3.3f, 0f,    1f) },
+            { "cart",            (0.4f, 3.3f, 0f,    1f) },
+            { "fence",           (0.8f, 2.0f, 0f,    1f) },
+            // 村
+            { "house_shingle",   (0.6f, 4.3f, 0f,    1f) },
+            { "house_cottage",   (0.8f, 3.5f, 0f,    1f) },
+            { "house_tall",      (0.8f, 3.3f, 0f,    1f) },
+            { "house_thatched",  (0.6f, 4.0f, 0f,    1f) },
+            { "market_stall",    (0.8f, 3.3f, 0f,    1f) },
+            { "well",            (0.3f, 2.2f, 0f,    1f) },
+            { "well2",           (0.3f, 2.2f, 0f,    1f) },
+            { "barrel",          (1.0f, 0.8f, 0f,    1f) },
+            { "barrels_group",   (0.8f, 1.6f, 0f,    1f) },
+            { "crate",           (1.0f, 0.8f, 0f,    1f) },
+            { "campfire",        (0.3f, 1.5f, 0f,    1f) },
+            { "woodpile",        (0.6f, 3.0f, 0f,    1f) },
+            { "clothesline",     (0.5f, 3.5f, 0f,    1f) },
         };
 
     [MenuItem("Tools/地面タイル/地上物セットを作成（素材フォルダから）")]
@@ -230,7 +290,7 @@ public static class GroundSetupMenu
         CreateObjectSet(new[] { objectRoot }, objectSetPath, null);
 
     // only：この種類だけ入れる（null なら全部）
-    static void CreateObjectSet(string[] objectRoots, string objectSetPath, HashSet<string> only)
+    internal static GroundObjectSet CreateObjectSet(string[] objectRoots, string objectSetPath, HashSet<string> only)
     {
         GroundObjectSet set = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(objectSetPath);
         bool isNew = set == null;
@@ -285,6 +345,7 @@ public static class GroundSetupMenu
 
         Selection.activeObject = set;
         Debug.Log($"地上物セットを{(isNew ? "作成" : "更新")}しました：{objectSetPath}（{groups.Count}種類）");
+        return set;
     }
 
     [MenuItem("Tools/地面タイル/シーンに地面タイルを追加")]

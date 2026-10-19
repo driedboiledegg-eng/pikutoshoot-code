@@ -122,8 +122,48 @@ L2〜L4 はシート（同じ種類の小さな絵を何個か並べた1枚。�
 
 ---
 
+## 受け取った素材（取り込み済み）
+| 日付 | 素材 | 取り込み先 | 使う所 |
+|---|---|---|---|
+| 2026-10-18 | わら屋根の家 `house_thatched`（幅160） | `assets/village` | 村（6〜8）。家はあと1〜2種あると良い |
+| 2026-10-18 | 野菜の畑（柵つき）`field_plot`（幅160） | `assets/village` | 畑（5）。平らな置き物として使う |
+| 2026-10-18 | 大門 `gate`（幅176） | `assets/village` | 村の大門（4） |
+| 2026-10-18 | 井戸 `well`（幅72）・木の柵 `fence`（幅72） | `assets/village` | 畑・村（5〜8） |
+| 2026-10-18 | 焚き火 `campfire`（幅44） | `assets/village` | 村の大門のかがり火（4）・村（6〜8） |
+| 2026-10-18 | 樽 `barrel`（幅30）・木箱 `crate`（幅34） | `assets/village` | 村（6〜8） |
+
+### 地面のセット（2026-10-18 受け取り）
+| セット | L1（土台） | L2（広い模様） | L3（茂み） | L4（小物） | 状態 |
+|---|---|---|---|---|---|
+| 砂浜 `ground_beach`（1） | 砂浜の砂 `beach_sand` | 湿った砂・波の跡 `beach_wet`（4） | 海藻 `beach_seaweed`（4） | 貝殻・巻き貝・足跡・小石・ヒトデ `beach_decor`（5） | **そろった** |
+| 荒れた森 `ground_wild`（2〜4） | 森の土（今の物） | 落ち葉・枯れ草 `wild_leaves`（4）・獣道 `wild_trail` | いばら `wild_bramble`（4）・明るい茂み `wild_shrub`（4） | 獣の足跡・落ち葉・小枝 `wild_decor`（7） | **そろった** |
+| 門の前 `ground_gate`（4） | 草の生えた土 `village_dirt` | （土の道4種 `path_*` を使う） | （土の道の茂みを使う） | （土の道の石を使う） | **そろった** |
+| 畑 `ground_farm`（5） | 畝のある土 `farm_soil` | （土の道の草を使う） | 野菜・麦の列 `farm_crops`（4） | 鍬の跡・石 `farm_decor`（6） | **そろった** |
+| 村の広場 `ground_village`（6〜8） | 石畳 `cobblestone` | 敷石のかけら `plaza_paving`（4） | わら・落ち葉 `plaza_straw`（4） | 水たまり・木くず `plaza_decor`（6） | **そろった** |
+| 土の道 `ground_road`（9） | 轍のある土の道（両側は草）`road_ruts` | 土の道4種 `path_*`・道の端の草 `road_grass`（4） | 茂み `road_bush`（4）・縦の草の帯 `road_weeds`（4） | 石・轍のくぼみ `road_decor`（6） | **そろった** |
+| 森の奥 `ground_deep`（10〜12） | 落ち葉の暗い土 `deep_soil` | 苔 `deep_moss`（4） | シダ `deep_fern`（4） | キノコ・頭骨・骨 `deep_decor`（6） | **そろった** |
+
+L1 は `Tools/make_l1.py`（NEAREST で128×128にして16枚に分ける）、L2〜L4 は `Tools/build_assets.py` のレシピ（9px＝1ドット）。
+- 気になる点：土の道の L1（`road_ruts`）は縦長の道の絵なので、4×4マスの模様が横に繰り返され、画面（横幅約5.6マス）に道が1.4本ほど並んで見える。レイヤーセットを作って画面で見てから決める。
+
+### 地上物（2026-10-18 受け取り）
+| 場所 | 素材 | 取り込み先 |
+|---|---|---|
+| 砂浜（1） | 小舟 `beach_boat`（幅128）・漁の網 `beach_net`（幅128）・桟橋の杭 `beach_pier`（幅44）・海辺の岩場 `beach_rocks`（幅112） | `assets/objects_beach` |
+| 荒れた森・森の奥（2〜4・10〜12） | いばらの茂み `wild_thicket`（幅96）・木の根元の巣穴 `wild_burrow`（幅112）・苔むした岩 `wild_mossrock`（幅88） | `assets/objects_wild` |
+| 村の大門（4） | 丸太の柵 `palisade_straight`・角 `palisade_corner`（幅128）・見張り台 `watchtower`（幅96）・かがり火の台 `brazier`（幅40、火なし） | `assets/village` |
+| 畑（5） | かかし `scarecrow`（幅56）・干し草の山 `haystack`（幅56）・農具小屋 `shed`（幅112）・荷車 `cart`（幅112） | `assets/village` |
+| 村（6〜8） | 板屋根の家 `house_shingle`（幅176）・わら屋根の小さな家 `house_cottage`（幅128）・2階建ての家 `house_tall`（幅112）・村長の家 `chief_house`（幅192）・教会 `church`（幅160）・井戸 `well2`（幅72）・樽と木箱の山 `barrels_group`（幅64）・市場の屋台 `market_stall`（幅112） | `assets/village` |
+| 村（6〜8、5回目） | 薪の山 `woodpile`（幅96）・物干し `clothesline`（幅128） | `assets/village` |
+| 土の道（9） | 道標 `road_signpost`（幅48）・切り株 `road_stump`（幅72） | `assets/objects_road` |
+| 森の奥・ねぐら（10〜12） | 毒キノコ `deep_poison_mushroom`（幅56）・獣の骨 `deep_carcass`（幅112）・大きな根 `deep_roots`（幅176）・爪痕の岩 `deep_claw_rock`（幅88）・骨の山 `deep_bone_pile`（幅128）・洞窟の入口 `deep_cave`（幅160） | `assets/objects_deep` |
+
+元の画像は `ArtSource/raw/{village,beach,wild,road,deep}/`・`ArtSource/raw/ground/village_dirt.png`、取り込みのレシピは `Tools/build_assets.py`（L1 は README の NEAREST の手順）。
+
+---
+
 ## 4. 素材ではなく、コードで作る物（私が作る）
-- 12ステージのデータ（Wave・地面のセット・地上物のセット・決まった配置）と、1章の大陸の並び
+- ~~12ステージのデータ（Wave・地面のセット・地上物のセット・決まった配置）と、1章の大陸の並び~~ → 作った（`Tools/ストーリー/1章の12ステージを作成`。敵は【仮】の代わり）
 - 動物の敵の動き（突進・飛ぶ・群れで来るなど）と、動物が持つスキルの仕組み
 - ボス戦の流れ（8：村長と聖職者の2体が同時に出るボス戦）
 - 敵にアクセサリを持たせて奪える仕組み（今は無い）

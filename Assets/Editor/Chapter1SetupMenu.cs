@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -13,17 +12,14 @@ using UnityEngine;
 //                 占い師（スキルのみ：ファイヤーボール【仮】）・聖職者（スキルのみ：近くの敵を回復【仮】）
 //   敵（B・A）  ：村の門番（B・中ボス。槍）・村長（B。木剣）・魔族の動物使い（A・ボス。狼を呼ぶ【仮】）
 //                 門番・村長・動物使いのスキル、動物使いの武器・アクセサリは、キャラクターができてから決める
-//   ステージ    ：1章は5ステージ（①森の入口 ②石橋の関 ③大門〔門番〕 ④村の広場〔村長〕 ⑤森の奥〔動物使い〕）
+//   ステージ    ：1章の12ステージ（Chapter1StagesMenu。地面・地上物・決まった配置ごと作る）
 // 作り方は0章と同じ（Chapter0SetupMenu の部品を使う）。既にあるファイルは上書きせず、見た目だけ入れ直す。
-// ステージは、1章の敵が入っていない（以前の構成の）時だけWaveを作り直す。
 // 【仮のデザイン】1章が完成したら、敵と武器のデザインを見直す。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter1SetupMenu
 {
     const string WeaponFolder = "Assets/Resources/WeaponData/Chapter1";
     const string StoryData = "Assets/Resources/StoryData";
-    const string StageFolder = "Assets/Resources/StageData";
-    const string ContinentPath = StageFolder + "/Continent_01_Data.asset";
 
     const string FireballSkillPath = "Assets/Resources/SkillData/FireballSkill_Data.asset";
     const string FireballSkillPrefab = "Assets/Prefab/SkillPrefab/FireballSkill.prefab";
@@ -98,101 +94,12 @@ public static class Chapter1SetupMenu
         foreach (string name in new[] { "占い師", "聖職者", "魔族の動物使い" })
             SetSkillVisuals($"Assets/Prefab/Enemy/{name}.prefab");
 
-        // ─── ステージ（5つ）───
-        CreateStages(farmer, cutter, herder, woodcutter, teller, cleric, gatekeeper, chief, beastmaster);
+        // ─── ステージ（12）───
+        Chapter1StagesMenu.Build();
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("1章を作成しました（武器：" + WeaponFolder + "、敵：Assets/Prefab/Enemy、ステージ：" + StageFolder + "）");
-    }
-
-    // ━━━ ステージ ━━━
-    static void CreateStages(GameObject farmer, GameObject cutter, GameObject herder, GameObject woodcutter,
-        GameObject teller, GameObject cleric, GameObject gatekeeper, GameObject chief, GameObject beastmaster)
-    {
-        ContinentData continent = AssetDatabase.LoadAssetAtPath<ContinentData>(ContinentPath);
-        if (continent == null)
-        {
-            Debug.LogError($"1章の大陸データが見つかりません：{ContinentPath}");
-            return;
-        }
-
-        // 1章の敵が1体でも入っていれば、調整済みとみなして作り直さない
-        HashSet<GameObject> chapter1 = new HashSet<GameObject>
-            { farmer, cutter, herder, woodcutter, teller, cleric, gatekeeper, chief, beastmaster };
-
-        StageData s1 = Stage("Stage1_Data", "森の入口", "森を抜けた先に、小さな村がある。", true, chapter1, st =>
-        {
-            Wave(st, "畑の外れ", 2.4f, 0.45f, (farmer, 3));
-            Wave(st, "草むら", 2.2f, 0.5f, (farmer, 2), (cutter, 2));
-            Wave(st, "牧草地", 2f, 0.5f, (herder, 2), (cutter, 2));
-        });
-        StageData s2 = Stage("Stage2_Data", "石橋の関", "村へ続く石橋。木こりたちが行き来する。", false, chapter1, st =>
-        {
-            Wave(st, "石橋", 2.3f, 0.45f, (farmer, 3), (herder, 1));
-            Wave(st, "木こり", 2.2f, 0.5f, (woodcutter, 1), (cutter, 3));
-            Wave(st, "占い師", 2f, 0.5f, (woodcutter, 2), (farmer, 2), (teller, 1));
-        });
-        StageData s3 = Stage("Stage3_Data", "大門", "村の門。門番が守っている。", false, chapter1, st =>
-        {
-            Wave(st, "門の前", 2.3f, 0.45f, (herder, 2), (teller, 1), (farmer, 2));
-            Wave(st, "聖職者", 2.1f, 0.5f, (woodcutter, 2), (cleric, 1), (farmer, 2));
-            Wave(st, "門番", 2f, 0.4f, (gatekeeper, 1), (farmer, 2), (cleric, 1));
-        });
-        StageData s4 = Stage("Stage4_Data", "村の広場", "村の真ん中。村長が待っている。", false, chapter1, st =>
-        {
-            Wave(st, "広場", 2.2f, 0.45f, (farmer, 3), (teller, 1));
-            Wave(st, "人だかり", 2f, 0.5f, (woodcutter, 2), (cleric, 1), (cutter, 2));
-            Wave(st, "村長", 2f, 0.4f, (chief, 1), (herder, 2), (teller, 1));
-        });
-        StageData s5 = Stage("Stage5_Data", "森の奥", "村の裏の深い森。獣の気配がする。", false, chapter1, st =>
-        {
-            Wave(st, "森の小道", 2.2f, 0.45f, (cutter, 3), (herder, 2));
-            Wave(st, "獣の気配", 2f, 0.5f, (woodcutter, 2), (teller, 2), (cleric, 1));
-            Wave(st, "動物使い", 2f, 0.4f, (beastmaster, 1), (farmer, 2));
-        });
-
-        continent.stages = new List<StageData> { s1, s2, s3, s4, s5 };
-        EditorUtility.SetDirty(continent);
-    }
-
-    // ステージを読み込む（無ければ作る）。1章の敵が入っていなければWaveを作り直す
-    static StageData Stage(string file, string name, string description, bool unlocked,
-                           HashSet<GameObject> chapter1, System.Action<StageData> fillWaves)
-    {
-        string path = $"{StageFolder}/{file}.asset";
-        StageData stage = AssetDatabase.LoadAssetAtPath<StageData>(path);
-        bool isNew = stage == null;
-        if (isNew)
-        {
-            stage = ScriptableObject.CreateInstance<StageData>();
-            stage.stageName = name;
-            stage.description = description;
-            stage.isUnlocked = unlocked;
-            stage.sceneName = "main";
-            stage.goldReward = 200;
-            stage.deathCoinReward = 5;
-        }
-
-        bool hasChapter1 = stage.waves.Exists(w => w.enemyEntries.Exists(e => chapter1.Contains(e.enemyPrefab)));
-        if (!hasChapter1)
-        {
-            stage.waves.Clear();
-            stage.enemies.Clear();
-            fillWaves(stage);
-            Chapter0SetupMenu.FillEnemyList(stage);
-            if (string.IsNullOrEmpty(stage.description)) stage.description = description;
-            Debug.Log($"1章「{stage.stageName}」のWaveを作りました");
-        }
-
-        if (isNew) AssetDatabase.CreateAsset(stage, path);
-        EditorUtility.SetDirty(stage);
-        return stage;
-    }
-
-    static void Wave(StageData stage, string name, float interval, float scroll, params (GameObject, int)[] entries)
-    {
-        stage.waves.Add(Chapter0SetupMenu.NewWave(name, interval, scroll, false, entries));
+        Debug.Log("1章を作成しました（武器：" + WeaponFolder + "、敵：Assets/Prefab/Enemy、ステージ：Chapter1StagesMenu）");
     }
 
     // ━━━ 武器・敵 ━━━
