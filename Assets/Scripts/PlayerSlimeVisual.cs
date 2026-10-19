@@ -4,9 +4,11 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ プレイヤー（魔王）の見た目：なんにでもなれるスライム（2026-10-19、開発者のラフをもとに）
 //
-// ・コア：明るい赤の丸い核に、濃い赤の斑点。心臓のように2回ずつ脈打つ。
-// ・体：紫のスライムが3つの塊になって、コアにうねうねとへばりつく。内側（コア側）の縁は明るい紫に光り、
-//       先はコアの上へ巻き込む。ゆっくり回りながら、太さ・長さがうねる。動くと伸び、攻撃を受けると大きく波打つ。
+// ・コア：明るい赤の丸い球に、濃い赤のワンポイント。心臓のように2回ずつ脈打つ。
+// ・体：ねばっとした1つのスライムが、球のコアにまとわりついたまま、自在に這い回る。
+//       頭がコアの上をあちこちへ動き、体がそれを追う（つながった玉をなめらかにくっつけて、1つの形にする）。
+//       ときどきコアの縁からはみ出し、触手のように伸びては戻る。全体が息をするように伸び縮みし、動くと伸び、
+//       攻撃を受けると大きく波打つ。コアとの境目は明るい青紫に光り、体には濃い斑点がある。
 // ・靄：紫の靄が立ちのぼり（動くと後ろに残る）、足元に薄く広がる。
 // ・炎：神秘的な水色の炎（鬼火）がいくつか周りを漂い、足元を水色に照らす。
 // 絵はコードでドット絵として描く（1ドット＝1/32ユニット。ドット絵らしく12コマ/秒で描き直す）。
@@ -20,10 +22,15 @@ public class PlayerSlimeVisual : MonoBehaviour
     [Header("=== 体 ===")]
     [Tooltip("コアの半径（ドット）")]
     public float coreRadius = 9f;
-    [Tooltip("スライムの塊の太さ（ドット）")]
-    public float lobeThickness = 9f;
-    [Tooltip("スライムが回る速さ（ラジアン/秒）")]
-    public float lobeSpin = 0.25f;
+    [Tooltip("スライムの太さ（倍率）")]
+    public float slimeThickness = 1f;
+    [Tooltip("スライムが這い回る速さ（倍率）")]
+    public float crawlSpeed = 1f;
+    [Tooltip("息をするように縦横に伸び縮みする強さ")]
+    public float breatheAmount = 0.07f;
+    [Tooltip("触手のように伸びる長さ（ドット）と、その間隔（秒）")]
+    public float podLength = 8f;
+    public float podInterval = 2.4f;
     [Tooltip("1秒に描き直す回数（ドット絵らしく、少なめ）")]
     public float framesPerSecond = 12f;
     [Tooltip("動いた時に伸びる強さ")]
@@ -46,13 +53,14 @@ public class PlayerSlimeVisual : MonoBehaviour
         new Color32(0x8a, 0x08, 0x10, 0xff), new Color32(0xd8, 0x14, 0x1c, 0xff), new Color32(0xff, 0x30, 0x2a, 0xff),
         new Color32(0xff, 0x6a, 0x50, 0xff), new Color32(0xff, 0xb0, 0x90, 0xff),
     };
-    static readonly Color32[] Spot = { new Color32(0x6a, 0x04, 0x12, 0xff), new Color32(0x82, 0x08, 0x18, 0xff) };
-    static readonly Color32 Outline = new Color32(0x0e, 0x00, 0x22, 0xff);
-    static readonly Color32[] LobeColors =
+    static readonly Color32 Spot = new Color32(0x80, 0x06, 0x14, 0xff);
+    static readonly Color32 Outline = new Color32(0x06, 0x02, 0x2a, 0xff);
+    static readonly Color32[] SlimeColors =
     {
-        new Color32(0x1a, 0x02, 0x3c, 0xff), new Color32(0x24, 0x04, 0x50, 0xff), new Color32(0x30, 0x0a, 0x64, 0xff),
+        new Color32(0x0a, 0x05, 0x48, 0xff), new Color32(0x12, 0x0a, 0x6e, 0xff),
+        new Color32(0x1a, 0x10, 0x8c, 0xff), new Color32(0x26, 0x1a, 0xa8, 0xff),
     };
-    static readonly Color32[] Rim = { new Color32(0x6a, 0x18, 0xe6, 0xff), new Color32(0x8c, 0x3a, 0xff, 0xff) };
+    static readonly Color32[] Rim = { new Color32(0x46, 0x3a, 0xe0, 0xff), new Color32(0x62, 0x56, 0xff, 0xff) };
     static readonly Color32[] FlameColors =
     {
         new Color32(0x10, 0x6c, 0x9a, 200), new Color32(0x22, 0xb8, 0xe0, 235),
@@ -60,16 +68,19 @@ public class PlayerSlimeVisual : MonoBehaviour
     };
     static readonly Color32 Clear = new Color32(0, 0, 0, 0);
 
-    // スライムの塊：始まりの向き（度）・長さ（度）・太さの倍率
-    static readonly Vector3[] Lobes = { new Vector3(100f, 150f, 1f), new Vector3(215f, 130f, 1.05f), new Vector3(335f, 120f, 0.95f) };
+    // スライムの体：頭から尾へつながる玉（半径はドット）。間隔を保って頭を追いかける
+    static readonly float[] NodeRadii = { 4.6f, 6.0f, 6.6f, 6.4f, 5.6f, 4.6f };
+    const float NodeSpacing = 4f;
 
     SpriteRenderer original;
     SpriteRenderer bodyRenderer;
     Transform visual;
     Texture2D texture;
     Color32[] pixels;
-    readonly sbyte[] lobeId = new sbyte[Size * Size];   // -1：塊の外、0〜：どの塊か
+    readonly bool[] slimeMask = new bool[Size * Size];
     readonly bool[] coreMask = new bool[Size * Size];
+    readonly Vector2[] nodes = new Vector2[6];   // 体の玉の位置（コアの中心から、ドット）
+    float headAngle, headAngularSpeed;
     ParticleSystem mist, haze;
 
     float time, redrawTimer;
@@ -106,6 +117,7 @@ public class PlayerSlimeVisual : MonoBehaviour
         if (player != null) player.OnDamaged += OnDamaged;
 
         lastPosition = transform.position;
+        InitSlime();
         Redraw();
     }
 
@@ -136,6 +148,7 @@ public class PlayerSlimeVisual : MonoBehaviour
 
         if (original != null) bodyRenderer.color = original.color;   // 元の絵に色を付ける処理（点滅など）があれば引き継ぐ
 
+        StepSlime(dt);
         UpdateFlames(dt);
 
         redrawTimer -= dt;
@@ -146,6 +159,36 @@ public class PlayerSlimeVisual : MonoBehaviour
         }
     }
 
+    // ━━━ スライムを這わせる ━━━
+    //   頭：向きの速さがなめらかに変わり（ときどき逆へ）、コアの中心からの距離も変わる → コアの上をあちこちへ
+    //   体：前の玉から一定の間隔を保つ所へ、ねばっと遅れて付いていく。コアから離れすぎない（まとわりつく）
+    void StepSlime(float dt)
+    {
+        float t = time * crawlSpeed;
+        float target = (ValueNoise(t * 0.35f + 3f) - 0.5f) * 3.2f;
+        headAngularSpeed += (target - headAngularSpeed) * Mathf.Min(1f, dt * 1.5f);
+        headAngle += headAngularSpeed * crawlSpeed * dt;
+        float headDistance = coreRadius * (0.6f + 0.65f * ValueNoise(t * 0.27f + 11f));
+        nodes[0] = new Vector2(Mathf.Cos(headAngle), Mathf.Sin(headAngle)) * headDistance;
+
+        float follow = Mathf.Min(1f, dt * 6f * crawlSpeed);
+        float limit = coreRadius * 1.2f;
+        for (int i = 1; i < nodes.Length; i++)
+        {
+            Vector2 away = nodes[i] - nodes[i - 1];
+            if (away.sqrMagnitude < 0.0001f) away = -nodes[i - 1].normalized;
+            Vector2 goal = nodes[i - 1] + away.normalized * NodeSpacing;
+            nodes[i] = Vector2.Lerp(nodes[i], goal, follow);
+            if (nodes[i].magnitude > limit) nodes[i] = nodes[i].normalized * limit;
+        }
+    }
+
+    void InitSlime()
+    {
+        for (int i = 0; i < nodes.Length; i++)
+            nodes[i] = new Vector2(Mathf.Cos(-i * 0.5f), Mathf.Sin(-i * 0.5f)) * coreRadius * 0.6f;
+    }
+
     // ━━━ 体とコアを描く ━━━
     void Redraw()
     {
@@ -153,9 +196,11 @@ public class PlayerSlimeVisual : MonoBehaviour
         float c = Size / 2f;
         float beat = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 5.5f)), 6f)
                    + 0.6f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 5.5f - 0.9f)), 6f);
-        float rc = coreRadius * (1f + 0.05f * beat);
-        float rot = t * lobeSpin;
-        float wobble = 1f + hitWobble * 2f;
+        float rc = coreRadius * (1f + 0.04f * beat);
+
+        // 息をするように伸び縮み。攻撃を受けた直後は大きく
+        float breathe = Mathf.Sin(t * 2f) * (1f + hitWobble * 1.5f);
+        float sx = 1f + breatheAmount * breathe, sy = 1f - breatheAmount * breathe;
 
         // 動く方へ伸びる（体積は保つ）
         float speed = smoothVelocity.magnitude;
@@ -163,7 +208,17 @@ public class PlayerSlimeVisual : MonoBehaviour
         float elong = 1f + moveStretch * Mathf.Clamp01(speed / 4f);
         float sq = Mathf.Sqrt(elong);
 
-        // どの塊の中か・コアの中か
+        // 触手：一定の間隔で、頭か尾がコアの外へ伸びて戻る
+        float cycle = t / Mathf.Max(podInterval, 0.1f);
+        int k = Mathf.FloorToInt(cycle);
+        float phase = cycle - k;
+        float podAmp = phase < 0.8f ? Sq(Mathf.Sin(phase / 0.8f * Mathf.PI)) : 0f;
+        Vector2 podBase = Hash(k) < 0.5f ? nodes[nodes.Length - 1] : nodes[0];
+        Vector2 podDir = podBase.sqrMagnitude > 0.01f ? podBase.normalized : Vector2.up;
+        Vector2 podTip = podBase + podDir * podLength * podAmp;
+        Vector2 podMid = podBase + podDir * podLength * 0.5f * podAmp;
+        float podTipR = 3.2f * (0.3f + 0.7f * podAmp), podMidR = 4f * (0.3f + 0.7f * podAmp);
+
         for (int y = 0; y < Size; y++)
         {
             for (int x = 0; x < Size; x++)
@@ -173,34 +228,25 @@ public class PlayerSlimeVisual : MonoBehaviour
                 float along = dx * dir.x + dy * dir.y;
                 float px = dx - dir.x * along, py = dy - dir.y * along;
                 along /= elong;
-                dx = px * sq + dir.x * along;
-                dy = py * sq + dir.y * along;
+                dx = (px * sq + dir.x * along) / sx;
+                dy = (py * sq + dir.y * along) / sy;
 
-                float r = Mathf.Sqrt(dx * dx + dy * dy);
-                float th = Mathf.Atan2(dy, dx);
-                coreMask[i] = r < rc;
-                lobeId[i] = -1;
+                coreMask[i] = dx * dx + dy * dy < rc * rc;
 
-                for (int li = 0; li < Lobes.Length; li++)
+                // つながった玉をなめらかにくっつける（メタボール）。縁はでこぼこ
+                float field = 0f;
+                for (int n = 0; n < nodes.Length; n++)
                 {
-                    Vector3 lobe = Lobes[li];
-                    float start = lobe.x * Mathf.Deg2Rad + rot + 0.15f * Mathf.Sin(t * 1.3f + li * 2f);
-                    float span = lobe.y * Mathf.Deg2Rad * (1f + 0.08f * Mathf.Sin(t * 1.7f + li));
-                    float d = Mathf.Repeat(th - start, Mathf.PI * 2f);
-                    float s = d / span;
-                    if (s > 1f) continue;
-                    // 根元から先へ太く→細く。太さがうねる
-                    float w = lobeThickness * lobe.z * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Min(1f, s * 1.15f)), 0.55f)
-                            * (1f + 0.18f * wobble * (ValueNoise(s * 4f + t * 1.5f + li * 9f) - 0.5f));
-                    // 先はコアの上へ巻き込む
-                    float center = rc + 2.2f - 6.5f * Sq(Mathf.Max(0f, (s - 0.62f) / 0.38f))
-                                 + wobble * Mathf.Sin(s * 7f - t * 2.5f + li);
-                    if (Mathf.Abs(r - center) < w * 0.5f)
-                    {
-                        lobeId[i] = (sbyte)li;
-                        break;
-                    }
+                    float rr = NodeRadii[n] * slimeThickness * (1f + 0.12f * Mathf.Sin(t * 2.1f + n * 1.3f));
+                    field += Blob(dx - nodes[n].x, dy - nodes[n].y, rr);
                 }
+                if (podAmp > 0f)
+                {
+                    field += Blob(dx - podTip.x, dy - podTip.y, podTipR * slimeThickness);
+                    field += Blob(dx - podMid.x, dy - podMid.y, podMidR * slimeThickness);
+                }
+                float threshold = 0.3f + (0.22f + hitWobble * 0.25f) * (ValueNoise2(x * 0.6f + t * 0.8f, y * 0.6f - t * 0.5f) - 0.5f);
+                slimeMask[i] = field > threshold;
             }
         }
 
@@ -209,44 +255,35 @@ public class PlayerSlimeVisual : MonoBehaviour
             for (int x = 0; x < Size; x++)
             {
                 int i = y * Size + x;
-                int li = lobeId[i];
-                float dx = x + 0.5f - c, dy = y + 0.5f - c;
-                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                if (!Solid(x, y)) { pixels[i] = Clear; continue; }
+                if (!Solid(x + 1, y) || !Solid(x - 1, y) || !Solid(x, y + 1) || !Solid(x, y - 1)) { pixels[i] = Outline; continue; }
 
-                if (li >= 0)
+                float dx = x + 0.5f - c, dy = y + 0.5f - c;
+                if (slimeMask[i])
                 {
-                    // 塊の縁：コア側は明るい紫、外側は濃い輪郭。コア側の2ドット目も紫
-                    if (!SameLobe(x + 1, y, li) || !SameLobe(x - 1, y, li) || !SameLobe(x, y + 1, li) || !SameLobe(x, y - 1, li))
-                        pixels[i] = InnerSide(x, y, 1, li, r) ? Rim[1] : Outline;
-                    else if (InnerSide(x, y, 2, li, r))
-                        pixels[i] = Rim[0];
-                    else
-                    {
-                        float shade = ValueNoise(x * 0.4f + t + li * 5f) + dy / 12f * 0.6f;
-                        pixels[i] = LobeColors[Mathf.Clamp((int)(shade * 2f), 0, LobeColors.Length - 1)];
-                    }
+                    // コアとの境目は明るい青紫（2ドット）
+                    if (!IsSlime(x + 1, y) || !IsSlime(x - 1, y) || !IsSlime(x, y + 1) || !IsSlime(x, y - 1)) { pixels[i] = Rim[1]; continue; }
+                    if (!IsSlime(x + 2, y) || !IsSlime(x - 2, y) || !IsSlime(x, y + 2) || !IsSlime(x, y - 2)) { pixels[i] = Rim[0]; continue; }
+                    // 左上が明るい。濃い斑点が、体と一緒にゆっくり流れる
+                    float v = 1.6f + (-dx * 0.5f + dy * 0.7f) / coreRadius * 0.9f;
+                    Color32 col = SlimeColors[Mathf.Clamp((int)v, 0, SlimeColors.Length - 1)];
+                    float n = ValueNoise2(x * 0.45f + t * 0.3f, y * 0.45f - t * 0.2f);
+                    if (n > 0.68f) col = n > 0.8f ? Outline : SlimeColors[0];
+                    pixels[i] = col;
                     continue;
                 }
 
-                if (!coreMask[i]) { pixels[i] = Clear; continue; }
-
-                // コア：左上が明るい丸い玉。縁は濃く
+                // コア：左上が明るい赤い球。縁は濃い。濃い赤のワンポイントがゆっくり巡る
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
                 float l = 1f - r / rc;
                 float highlight = (-dx * 0.6f + dy * 0.8f) / rc;
-                Color32 col = CoreColors[Mathf.Clamp((int)(1.6f + highlight * 1.6f + l * 0.8f), 0, CoreColors.Length - 1)];
-                if (r > rc - 1f) col = CoreColors[0];
-                // 濃い赤の斑点が、ゆっくり中を巡る
-                for (int k = 0; k < 2; k++)
-                {
-                    float sa = t * 0.4f + k * 2.6f;
-                    float sr = 3.6f + 0.8f * Mathf.Sin(t * 0.7f + k);
-                    float ex = dx - Mathf.Cos(sa) * sr, ey = dy - Mathf.Sin(sa) * sr;
-                    float rr = 2.2f + 0.4f * Mathf.Sin(t * 1.9f + k);
-                    if (ex * ex / (rr * rr) + ey * ey / Sq(rr * 1.4f) < 1f) col = Spot[k];
-                }
-                // 脈打つ時、一瞬明るく
-                if (beat > 0.6f && l > 0.55f && col.r > 0xc0) col = CoreColors[4];
-                pixels[i] = col;
+                Color32 core = CoreColors[Mathf.Clamp((int)(1.7f + highlight * 1.6f + l * 0.8f), 0, CoreColors.Length - 1)];
+                if (r > rc - 1f) core = CoreColors[0];
+                float sa = t * 0.3f;
+                float ex = dx - Mathf.Cos(sa) * 4f, ey = dy - Mathf.Sin(sa) * 4f;
+                if (ex * ex / 4f + ey * ey / 6f < 1f) core = Spot;
+                if (beat > 0.6f && l > 0.55f && core.r > 0xc0) core = CoreColors[4];   // 脈打つ時、一瞬明るく
+                pixels[i] = core;
             }
         }
 
@@ -254,22 +291,26 @@ public class PlayerSlimeVisual : MonoBehaviour
         texture.Apply(false);
     }
 
-    bool SameLobe(int x, int y, int li) =>
-        x >= 0 && y >= 0 && x < Size && y < Size && lobeId[y * Size + x] == li;
-
-    // (x,y) から上下左右に step ドット先が「塊の外で、より中心に近い」なら、コア側の縁
-    bool InnerSide(int x, int y, int step, int li, float r)
+    // 玉1つ分の濃さ（中心で1、半径で0。外は0）
+    static float Blob(float dx, float dy, float r)
     {
-        float c = Size / 2f;
-        for (int k = 0; k < 4; k++)
-        {
-            int nx = x + (k == 0 ? step : k == 1 ? -step : 0);
-            int ny = y + (k == 2 ? step : k == 3 ? -step : 0);
-            if (SameLobe(nx, ny, li)) continue;
-            float nr = Mathf.Sqrt(Sq(nx + 0.5f - c) + Sq(ny + 0.5f - c));
-            if (nr < r) return true;
-        }
-        return false;
+        float q = 1f - (dx * dx + dy * dy) / (r * r);
+        return q > 0f ? q * q : 0f;
+    }
+
+    bool IsSlime(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && slimeMask[y * Size + x];
+    bool Solid(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && (slimeMask[y * Size + x] || coreMask[y * Size + x]);
+
+    // なめらかな2次元のノイズ（0〜1）
+    static float ValueNoise2(float x, float y)
+    {
+        int xi = Mathf.FloorToInt(x), yi = Mathf.FloorToInt(y);
+        float fx = x - xi, fy = y - yi;
+        fx = fx * fx * (3f - 2f * fx);
+        fy = fy * fy * (3f - 2f * fy);
+        float a = Hash(xi * 73856093 ^ yi * 19349663), b = Hash((xi + 1) * 73856093 ^ yi * 19349663);
+        float c = Hash(xi * 73856093 ^ (yi + 1) * 19349663), d = Hash((xi + 1) * 73856093 ^ (yi + 1) * 19349663);
+        return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
     }
 
     static float Sq(float v) => v * v;
