@@ -17,8 +17,14 @@ public abstract class WeaponBase : MonoBehaviour
     public float orbitSpeedAtMinRadius = 180f;
     public float defaultRadius = 1.5f;
     public float maxRadius = 3.5f;
-    [Tooltip("長押しで軌道が切り替わるのにかかる時間（秒）。WeaponData.radiusChangeTime で上書き")]
+    [Tooltip("長押しで軌道が切り替わるのにかかる時間の目安（秒）。WeaponData.radiusChangeTime で上書き")]
     public float radiusChangeTime = 0.3f;
+
+    [Tooltip("軌道が端から端まで変わり切る時間 ＝ radiusChangeTime × この値（秒）")]
+    public float radiusChangeDurationScale = 2.5f;
+
+    [Tooltip("止まる時の減速の強さ（加速に対する割合）。小さいほど、最後にゆっくり大きさが決まる")]
+    [Range(0.2f, 1f)] public float radiusBrakeRatio = 0.5f;
 
     [Tooltip("長押しで軌道が変わる時に、武器がその場で回る回数（周）。0で回らない")]
     public int radiusChangeSpinTurns = 1;
@@ -659,14 +665,52 @@ public abstract class WeaponBase : MonoBehaviour
             spinPendingDirection = targetRadius > currentRadius ? -1f : 1f;   // 広がる時は時計回り、縮む時は反時計回り
         }
 
-        // ★ 武器ごとの時間（radiusChangeTime）で、なめらかに切り替える（動き出しは速く、最後はゆっくり止まる）
         TargetRadius = targetRadius;
-        //   ★ 時間が止まっている間（クリア画面・一時停止）は動かさない。SmoothDamp は経過時間0で 0÷0 になり、
-        //     速さが NaN になって魔法陣の向きが壊れる（Quaternion の Assertion failed が大量に出ていた）
-        if (Time.deltaTime > 0f)
-            currentRadius = Mathf.SmoothDamp(
-                currentRadius, targetRadius, ref radiusVelocity,
-                Mathf.Max(0.01f, radiusChangeTime));
+        MoveRadius(targetRadius, Time.deltaTime);
+    }
+
+    // ★ 軌道の大きさを、ゆっくり動き出して加速 → 行き先の手前から減速 → ゆっくり止まる、の順に変える。
+    //   速さ（radiusVelocity）を持ち越すので、途中で手を離した・押し直した時も、
+    //   今の勢いを落としてから向きを変え、同じ加速・減速で行き先へ向かう（急に跳ばない）。
+    //   変わり切る時間は radiusChangeTime × radiusChangeDurationScale（ふだんと長押しの差の分を動く時）
+    void MoveRadius(float target, float dt)
+    {
+        if (dt <= 0f) return;   // 時間が止まっている間（クリア画面・一時停止）は動かさない
+
+        float distance = target - currentRadius;
+        if (Mathf.Abs(distance) < 0.0005f && Mathf.Abs(radiusVelocity) < 0.05f)
+        {
+            currentRadius = target;
+            radiusVelocity = 0f;
+            return;
+        }
+
+        // 加速の強さ：ふだん⇔長押しの差を、決めた時間でちょうど動き切るように決める
+        //   加速 a・減速 b＝a×r で、止まっている所から止まるまで D を T 秒で動く → a ＝ 2D(1＋r) ／ (r・T²)
+        float span = Mathf.Max(0.1f, Mathf.Abs((InvertHoldRadius ? MinRadius : maxRadius) - defaultRadius));
+        float duration = Mathf.Max(0.25f, radiusChangeTime * radiusChangeDurationScale);
+        float r = Mathf.Clamp(radiusBrakeRatio, 0.2f, 1f);
+        float accel = 2f * span * (1f + r) / (r * duration * duration);
+        float brake = accel * r;
+
+        // 今の距離から、ちょうど止まれる速さ（これより速いと行き過ぎる）
+        float stopSpeed = Mathf.Sign(distance) * Mathf.Sqrt(2f * brake * Mathf.Abs(distance));
+        bool sameDirection = radiusVelocity * distance > 0f;
+        if (sameDirection && Mathf.Abs(stopSpeed) < Mathf.Abs(radiusVelocity))
+            radiusVelocity = stopSpeed;   // 減速：止まれる速さに沿って、ゆっくり行き先へ
+        else
+            radiusVelocity = Mathf.MoveTowards(radiusVelocity, stopSpeed, accel * dt);   // 加速（逆向きの勢いは、まず落とす）
+
+        float step = radiusVelocity * dt;
+        if (step * distance > 0f && Mathf.Abs(step) >= Mathf.Abs(distance))
+        {
+            currentRadius = target;   // 行き過ぎない
+            radiusVelocity = 0f;
+        }
+        else
+        {
+            currentRadius += step;
+        }
     }
 
     // 軌道上の「本来の角度」を進める（見た目の反映はしない）
