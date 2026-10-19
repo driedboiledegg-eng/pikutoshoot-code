@@ -44,16 +44,15 @@ public static class Chapter1StagesMenu
         GroundLayerSet gBeach = Layers("Beach", 1101,
             Sprites($"{A}/ground_beach/L1_base"), Sprites($"{A}/ground_beach/L2_moss"),
             Sprites($"{A}/ground_beach/L3_undergrowth"), Sprites($"{A}/ground_beach/L4_decor"));
-        // 荒れた森：今の森の土に、落ち葉・いばら・獣の足跡を足す
+        // 荒れた森：草の茂った地面（2026-10-19）に、落ち葉・いばら・獣の足跡を足す
         GroundLayerSet gWild = Layers("Wild", 1102,
-            Sprites($"{A}/ground/L1_base"),
+            Sprites($"{A}/ground_wild/L1_base", "wild_grass"),
             Mix($"{A}/ground_wild/L2_moss", $"{A}/ground/L2_moss"),
             Mix($"{A}/ground_wild/L3_undergrowth", $"{A}/ground/L3_undergrowth"),
             Mix($"{A}/ground_wild/L4_decor", $"{A}/ground/L4_decor"));
-        // 門の前：草の生えた土に、土の道の素材
-        //   ★ 土の道の大きな絵（path_*）は L2 に入れない。L2 はマスごとにたくさん置くので、道が何本も重なって見えた
+        // 門の前（森の外れ）：草まじりの土（2026-10-19）に、土の道の草・茂み・石
         GroundLayerSet gGate = Layers("Gate", 1103,
-            Sprites($"{A}/ground_gate/L1_base"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
+            Sprites($"{A}/ground_wild/L1_base", "wild_dirt"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
             Sprites($"{A}/ground_road/L3_undergrowth", "road_bush"), Sprites($"{A}/ground_road/L4_decor"));
         // 畑：あぜの草は土の道の草を使う
         GroundLayerSet gFarm = Layers("Farm", 1104,
@@ -75,26 +74,37 @@ public static class Chapter1StagesMenu
 
         GroundObjectSet oBeach = Objects("Beach", 2101, 0.16f, new[] { beach, seal },
             "beach_boat", "beach_net", "beach_pier", "beach_rocks", "driftwood", "barnacle_rock", "fish_skeleton", "coral");
-        GroundObjectSet oWild = Objects("Wild", 2102, 0.2f, new[] { objects, wild },
+        GroundObjectSet oWild = Objects("Wild", 2102, 0.3f, new[] { objects, wild },
             "tree_giant", "tree_broadleaf", "tree_dead", "log", "fern_bush", "rock_large", "rock_small", "mushroom",
             "flower_grass", "wild_thicket", "wild_burrow", "wild_mossrock");
         GroundObjectSet oGate = Objects("Gate", 2103, 0.18f, new[] { objects, wild, village },
             "tree_broadleaf", "tree_dead", "fern_bush", "rock_small", "flower_grass", "wild_thicket",
             "palisade_straight", "palisade_corner", "watchtower", "brazier", "fence");
+        // 畑：井戸・岩は置かない（畑の中にあると浮いて見えた）
         GroundObjectSet oFarm = Objects("Farm", 2104, 0.16f, new[] { village, objects },
-            "field_plot", "scarecrow", "haystack", "shed", "cart", "fence", "well", "flower_grass", "rock_small", "tree_broadleaf");
+            "field_plot", "scarecrow", "haystack", "shed", "cart", "fence", "flower_grass", "tree_broadleaf");
         GroundObjectSet oPlaza = Objects("Plaza", 2105, 0.2f, new[] { village },
             "house_cottage", "house_thatched", "market_stall", "well", "barrel", "crate", "barrels_group", "cart", "campfire");
         GroundObjectSet oCenter = Objects("Center", 2106, 0.2f, new[] { village },
             "house_shingle", "house_tall", "house_cottage", "woodpile", "clothesline", "well2", "barrels_group", "crate", "barrel");
         GroundObjectSet oRoad = Objects("Road", 2107, 0.16f, new[] { road, village, objects },
             "road_signpost", "road_stump", "cart", "fence", "tree_broadleaf", "tree_dead", "fern_bush", "rock_small", "flower_grass", "log");
-        GroundObjectSet oDeep = Objects("Deep", 2108, 0.22f, new[] { objects, wild, deep },
+        GroundObjectSet oDeep = Objects("Deep", 2108, 0.3f, new[] { objects, wild, deep },
             "tree_giant", "tree_dead", "fern_bush", "mushroom", "rock_large", "log", "wild_mossrock",
             "deep_roots", "deep_carcass", "deep_poison_mushroom", "deep_claw_rock");
-        GroundObjectSet oLair = Objects("Lair", 2109, 0.2f, new[] { objects, wild, deep },
+        GroundObjectSet oLair = Objects("Lair", 2109, 0.26f, new[] { objects, wild, deep },
             "tree_giant", "tree_dead", "fern_bush", "rock_large", "wild_mossrock", "wild_burrow",
             "deep_roots", "deep_carcass", "deep_poison_mushroom", "deep_claw_rock", "deep_bone_pile");
+
+        // 森は木を多く：木が選ばれやすく、置ける場所（森の濃さ）も広くする。大きな木は真ん中を空ける
+        foreach (GroundObjectSet forest in new[] { oWild, oDeep, oLair })
+        {
+            Tune(forest, "tree_giant", 2.5f, 2.0f, 0.3f);
+            Tune(forest, "tree_broadleaf", 3.0f, 1.4f, 0.25f);
+            Tune(forest, "tree_dead", 1.0f, 1.4f, 0f);
+        }
+        Tune(oGate, "tree_broadleaf", 2.0f, 1.4f, 0f);
+        Tune(oGate, "tree_dead", 1.0f, 1.4f, 0f);
 
         // ━━━ 敵（【仮】の代わりは上の説明のとおり）━━━
         GameObject people = Enemy("名もなき民");
@@ -262,14 +272,26 @@ public static class Chapter1StagesMenu
     {
         string path = $"{GroundData}/Objects_C1_{name}.asset";
         bool isNew = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(path) == null;
-        GroundObjectSet set = GroundSetupMenu.CreateObjectSet(roots, path, new HashSet<string>(kinds));
-        if (isNew)
-        {
-            set.seed = seed;
-            set.density = density;
-            EditorUtility.SetDirty(set);
-        }
+        HashSet<string> only = new HashSet<string>(kinds);
+        GroundObjectSet set = GroundSetupMenu.CreateObjectSet(roots, path, only);
+        if (isNew) set.seed = seed;
+        set.density = density;
+        // 一覧から外した種類は、セットからも消す（CreateObjectSet は、無くなった種類を残すため）
+        set.entries.RemoveAll(e => !only.Contains(e.name));
+        EditorUtility.SetDirty(set);
         return set;
+    }
+
+    // 種類ごとの出やすさ・画面の中央から離す距離・置く場所（森の濃さがこの値より上）を、毎回この値にする
+    static void Tune(GroundObjectSet set, string kind, float weight, float minDistanceFromCenter, float noiseMin)
+    {
+        GroundObjectEntry entry = set.entries.Find(e => e.name == kind);
+        if (entry == null) return;
+        entry.weight = weight;
+        entry.minDistanceFromCenter = minDistanceFromCenter;
+        entry.noiseMin = noiseMin;
+        entry.noiseMax = 1f;
+        EditorUtility.SetDirty(set);
     }
 
     // ━━━ ステージ ━━━

@@ -136,13 +136,14 @@ L2〜L4 はシート（同じ種類の小さな絵を何個か並べた1枚。�
 | セット | L1（土台） | L2（広い模様） | L3（茂み） | L4（小物） | 状態 |
 |---|---|---|---|---|---|
 | 砂浜 `ground_beach`（1） | 砂浜の砂 `beach_sand` | 湿った砂・波の跡 `beach_wet`（4） | 海藻 `beach_seaweed`（4） | 貝殻・巻き貝・足跡・小石・ヒトデ `beach_decor`（5） | **そろった** |
-| 荒れた森 `ground_wild`（2〜4） | 森の土（今の物） | 落ち葉・枯れ草 `wild_leaves`（4）・獣道 `wild_trail` | いばら `wild_bramble`（4）・明るい茂み `wild_shrub`（4） | 獣の足跡・落ち葉・小枝 `wild_decor`（7） | **そろった** |
-| 門の前 `ground_gate`（4） | 草の生えた土 `village_dirt` | （土の道4種 `path_*` を使う） | （土の道の茂みを使う） | （土の道の石を使う） | **そろった** |
+| 荒れた森 `ground_wild`（2〜3） | 草の茂った地面 `wild_grass`（2026-10-19） | 落ち葉・枯れ草 `wild_leaves`（4）・獣道 `wild_trail` | いばら `wild_bramble`（4）・明るい茂み `wild_shrub`（4） | 獣の足跡・落ち葉・小枝 `wild_decor`（7） | **そろった** |
+| 門の前（4） | 草まじりの土 `wild_dirt`（2026-10-19。`ground_wild/L1_base`。`village_dirt` は今は使っていない） | （土の道の草を使う） | （土の道の茂みを使う） | （土の道の石を使う） | **そろった** |
 | 畑 `ground_farm`（5） | 畝のある土 `farm_soil` | （土の道の草を使う） | 野菜・麦の列 `farm_crops`（4） | 鍬の跡・石 `farm_decor`（6） | **そろった** |
 | 村の広場 `ground_village`（6〜8） | 石畳 `cobblestone` | 敷石のかけら `plaza_paving`（4） | わら・落ち葉 `plaza_straw`（4） | 水たまり・木くず `plaza_decor`（6） | **そろった** |
-| 土の道 `ground_road`（9） | 轍のある土の道（両側は草）`road_ruts` | 土の道4種 `path_*`・道の端の草 `road_grass`（4） | 茂み `road_bush`（4）・縦の草の帯 `road_weeds`（4） | 石・轍のくぼみ `road_decor`（6） | **そろった** |
+| 土の道 `ground_road`（9） | 轍のある土の道（両側は草）`road_ruts` | 道の端の草 `road_grass`（4） | 茂み `road_bush`（4）・縦の草の帯 `road_weeds`（4） | 石・轍のくぼみ `road_decor`（6） | **そろった** |
 | 森の奥 `ground_deep`（10〜12） | 落ち葉の暗い土 `deep_soil` | 苔 `deep_moss`（4） | シダ `deep_fern`（4） | キノコ・頭骨・骨 `deep_decor`（6） | **そろった** |
 
+土の道の大きな絵4種（`ArtSource/raw/village/path_*.png`）は、どのステージでも浮いて見えたので使わない（2026-10-19。取り込んだ物は消した）。
 L1 は `Tools/make_l1.py`（NEAREST で128×128にして16枚に分ける）、L2〜L4 は `Tools/build_assets.py` のレシピ（9px＝1ドット）。
 - 気になる点：土の道の L1（`road_ruts`）は縦長の道の絵なので、4×4マスの模様が横に繰り返され、画面（横幅約5.6マス）に道が1.4本ほど並んで見える。レイヤーセットを作って画面で見てから決める。
 

@@ -130,10 +130,7 @@ RECIPES = [
     dict(raw="village/barrel.png",         out="village", name="barrel",         width=30,  merge=80),
     dict(raw="village/crate.png",          out="village", name="crate",          width=34,  merge=80),
     # 土の道（9）の地面 L2：土の道（S字・T字・曲がり・まっすぐ）。L1 は ground/village_dirt（README の NEAREST の手順）。森の L2 と同じ細かさ（9px＝1ドット）
-    dict(raw="village/path_s.png",        out="ground_road/L2_moss", name="path_s",        cell=9, colors=24, merge=40),
-    dict(raw="village/path_t.png",        out="ground_road/L2_moss", name="path_t",        cell=9, colors=24, merge=40),
-    dict(raw="village/path_curve.png",    out="ground_road/L2_moss", name="path_curve",    cell=9, colors=24, merge=40),
-    dict(raw="village/path_straight.png", out="ground_road/L2_moss", name="path_straight", cell=9, colors=24, merge=40),
+    # 土の道の大きな絵（village/path_*.png）は使わない（2026-10-19：どのステージでも浮いて見えた）
     # 1章の地面のセット（2026-10-18）。L2〜L4 は森と同じ細かさ（9px＝1ドット）。L1 は README の NEAREST の手順で別に作る
     #   砂浜（1）：L1 ground/beach_sand
     dict(raw="beach/wet_sand_sheet.png",      out="ground_beach/L2_moss",        name="beach_wet",     sheet=True, merge=12, cell=9, colors=24, min_area=3000),
