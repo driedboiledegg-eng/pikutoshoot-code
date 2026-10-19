@@ -34,6 +34,9 @@ public class HoldInputManager : MonoBehaviour
     [Tooltip("UI（ボタンなど）の上で押し始めたタッチは長押しとみなさない")]
     public bool ignorePressStartedOnUI = true;
 
+    [Tooltip("（確認用）長押しの開始・終了と、UIに取られた時に Console に出す。エディタと開発ビルドだけ")]
+    public bool logHold = true;
+
     // 画面が押されているか（UIの上かどうかは問わない）
     public bool IsPressed { get; private set; }
 
@@ -64,7 +67,12 @@ public class HoldInputManager : MonoBehaviour
         ReadPointer(out bool pressed, out began, out ended);
 
         if (began)
+        {
             pressStartedOnUI = ignorePressStartedOnUI && IsPointerOverUI();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (pressStartedOnUI && logHold) LogBlockingUI();
+#endif
+        }
         if (ended)
             pressStartedOnUI = false;
 
@@ -74,6 +82,9 @@ public class HoldInputManager : MonoBehaviour
 
         if (holding && !IsHolding) OnHoldStart?.Invoke();
         if (!holding && IsHolding) OnHoldEnd?.Invoke();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (logHold && holding != IsHolding) Debug.Log(holding ? "[長押し] 開始" : $"[長押し] 終了（{HoldDuration:0.00}秒）");
+#endif
 
         IsHolding = holding;
         HoldDuration = holding ? HoldDuration + Time.deltaTime : 0f;
@@ -95,6 +106,27 @@ public class HoldInputManager : MonoBehaviour
         ended = Input.GetMouseButtonUp(0);
         pressed = Input.GetMouseButton(0);
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // ★ 確認用：UIの上で押し始めたため長押しにならなかった時、どのUIが受け取ったかを Console に出す
+    static readonly System.Collections.Generic.List<RaycastResult> raycastResults =
+        new System.Collections.Generic.List<RaycastResult>();
+
+    static void LogBlockingUI()
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null) return;
+        Vector2 position = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
+        PointerEventData data = new PointerEventData(eventSystem) { position = position };
+        raycastResults.Clear();
+        eventSystem.RaycastAll(data, raycastResults);
+        if (raycastResults.Count == 0) return;
+        GameObject hit = raycastResults[0].gameObject;
+        string path = hit.name;
+        for (Transform t = hit.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+        Debug.Log($"[長押し] UIの上で押したので長押しにしない：{path}", hit);
+    }
+#endif
 
     static bool IsPointerOverUI()
     {
