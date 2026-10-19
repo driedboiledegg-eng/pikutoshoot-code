@@ -1,0 +1,229 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using TMPro;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 武器のプレビュー（ホームの「そうび」の欄・装備画面の左上の枠）
+//
+// 真ん中にプレイヤー、その周りを今装備している武器が、戦闘と同じ部品・同じ動きで回る。
+// 枠を押している間は長押しと同じで、武器の軌道が変わる（魔法陣の広がり方・武器の回転も戦闘と同じ）。
+//
+// しくみ：画面から遠く離れた場所に小さな世界（プレイヤー＋武器）を作り、専用のカメラで写した絵を、
+//        この枠（RawImage）に映す。武器は WeaponBase.holdSource で「この枠を押しているか」を長押しとして受け取る。
+// 装備が変わったら（0.5秒ごとに確かめる）武器を作り直す。枠が見えていない間は、世界ごと止める。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[RequireComponent(typeof(RawImage))]
+public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+{
+    const string HintText = "押している間、軌道が変わる";
+    const float WorldOrigin = 5000f;     // プレビューの世界を置く場所（戦闘・ホームの物と重ならない遠く）
+    const float WorldSpacing = 200f;     // プレビューが複数ある時の間隔
+    const float RefreshInterval = 0.5f;
+    const float CameraZoomSpeed = 4f;
+
+    static int nextIndex;
+
+    RawImage image;
+    RenderTexture texture;
+    Camera previewCamera;
+    GameObject world;
+    Transform player;
+    readonly List<WeaponBase> weapons = new List<WeaponBase>();
+    string loadoutSignature;
+    float refreshTimer;
+    bool holding;
+    float targetCameraSize = 3f;
+
+    // 枠の中いっぱいにプレビューを作る（もう作ってあれば、それを返す）
+    public static WeaponPreview Attach(RectTransform area, float inset = 0f)
+    {
+        if (area == null) return null;
+        WeaponPreview existing = area.GetComponentInChildren<WeaponPreview>(true);
+        if (existing != null) return existing;
+
+        RectTransform rt = UITheme.NewRect("WeaponPreview", area);
+        UITheme.Stretch(rt, inset, inset, inset, inset);
+        RawImage raw = rt.gameObject.AddComponent<RawImage>();
+        raw.raycastTarget = true;
+        WeaponPreview preview = rt.gameObject.AddComponent<WeaponPreview>();
+
+        TextMeshProUGUI hint = UITheme.NewText(rt, HintText, 20f, UITheme.SubText, TextAlignmentOptions.Bottom, "Hint");
+        UITheme.Stretch(hint.rectTransform, 8f, 8f, 8f, 8f);
+        return preview;
+    }
+
+    void Awake()
+    {
+        image = GetComponent<RawImage>();
+        BuildWorld(nextIndex++);
+    }
+
+    void BuildWorld(int index)
+    {
+        WeaponPreviewSettings settings = WeaponPreviewSettings.Instance;
+        Vector3 origin = new Vector3(WorldOrigin + WorldSpacing * index, WorldOrigin, 0f);
+
+        world = new GameObject("WeaponPreviewWorld_" + index);
+        world.transform.position = origin;
+
+        GameObject playerObj = new GameObject("PreviewPlayer");
+        playerObj.transform.SetParent(world.transform, false);
+        player = playerObj.transform;
+        if (settings != null)
+        {
+            player.localScale = Vector3.one * settings.playerScale;
+            SpriteRenderer sr = playerObj.AddComponent<SpriteRenderer>();
+            sr.sprite = settings.playerSprite;
+            RenderLayers.Set(sr, "Player");
+        }
+
+        GameObject camObj = new GameObject("PreviewCamera");
+        camObj.transform.SetParent(world.transform, false);
+        camObj.transform.localPosition = new Vector3(0f, 0f, -10f);
+        previewCamera = camObj.AddComponent<Camera>();
+        previewCamera.orthographic = true;
+        previewCamera.orthographicSize = targetCameraSize;
+        previewCamera.clearFlags = CameraClearFlags.SolidColor;
+        previewCamera.backgroundColor = settings != null ? settings.backgroundColor : Color.black;
+        previewCamera.nearClipPlane = 0.1f;
+        previewCamera.farClipPlane = 50f;
+        previewCamera.depth = -10f;
+    }
+
+    void OnEnable()
+    {
+        if (world != null) world.SetActive(true);
+        loadoutSignature = null;   // 見えるようになったら、装備を確かめ直す
+        refreshTimer = 0f;
+    }
+
+    void OnDisable()
+    {
+        holding = false;
+        if (world != null) world.SetActive(false);
+    }
+
+    void OnDestroy()
+    {
+        if (world != null) Destroy(world);
+        if (texture != null)
+        {
+            texture.Release();
+            Destroy(texture);
+        }
+    }
+
+    void LateUpdate()
+    {
+        FitTexture();
+
+        refreshTimer -= Time.unscaledDeltaTime;
+        if (refreshTimer <= 0f)
+        {
+            refreshTimer = RefreshInterval;
+            RefreshWeapons();
+        }
+
+        previewCamera.orthographicSize = Mathf.Lerp(previewCamera.orthographicSize, targetCameraSize,
+            1f - Mathf.Exp(-CameraZoomSpeed * Time.unscaledDeltaTime));
+    }
+
+    // ─── 枠の大きさに合わせた絵を用意する ───
+    void FitTexture()
+    {
+        Canvas canvas = image.canvas;
+        float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+        Vector2 size = image.rectTransform.rect.size * scale;
+        int w = Mathf.Clamp(Mathf.RoundToInt(size.x), 64, 1024);
+        int h = Mathf.Clamp(Mathf.RoundToInt(size.y), 64, 1024);
+        if (texture != null && texture.width == w && texture.height == h) return;
+
+        if (texture != null)
+        {
+            previewCamera.targetTexture = null;
+            texture.Release();
+            Destroy(texture);
+        }
+        texture = new RenderTexture(w, h, 16, RenderTextureFormat.ARGB32) { name = "WeaponPreview" };
+        previewCamera.targetTexture = texture;
+        image.texture = texture;
+        targetCameraSize = CameraSizeFor(weapons);
+    }
+
+    // ─── 今の装備に合わせて武器を並べる ───
+    void RefreshWeapons()
+    {
+        List<InventoryItem> equipped = EquippedWeapons();
+        string signature = "";
+        foreach (InventoryItem item in equipped)
+            signature += item.weaponData.name + ":" + item.level + "/";
+        if (signature == loadoutSignature) return;
+        loadoutSignature = signature;
+
+        foreach (WeaponBase w in weapons)
+            if (w != null) Destroy(w.gameObject);
+        weapons.Clear();
+
+        WeaponPreviewSettings settings = WeaponPreviewSettings.Instance;
+        if (settings == null) return;
+
+        for (int i = 0; i < equipped.Count; i++)
+        {
+            WeaponData data = equipped[i].weaponData;
+            GameObject prefab = data.moveType == WeaponMoveType.Ranged ? settings.rangedWeaponPrefab
+                : data.moveType == WeaponMoveType.InstantLaser ? settings.instantLaserWeaponPrefab
+                : settings.meleeWeaponPrefab;
+            if (prefab == null) continue;
+
+            // 戦闘（WeaponSlotManager）と同じ並べ方：プレイヤーの子にして、等しい角度で始める
+            GameObject obj = Instantiate(prefab, player.position, Quaternion.identity, player);
+            WeaponBase weapon = obj.GetComponent<WeaponBase>();
+            if (weapon == null)
+            {
+                Destroy(obj);
+                continue;
+            }
+            weapon.startAngle = 90f + 360f / equipped.Count * i;
+            weapon.holdSource = () => holding;
+            weapon.ApplyWeaponData(data, equipped[i].level);
+            weapons.Add(weapon);
+        }
+        targetCameraSize = CameraSizeFor(weapons);
+    }
+
+    // 装備中の武器（戦闘で軌道に出る数まで）
+    static List<InventoryItem> EquippedWeapons()
+    {
+        List<InventoryItem> list = new List<InventoryItem>();
+        if (InventoryManager.Instance == null) return list;
+        foreach (InventoryItem item in InventoryManager.Instance.GetEquippedWeapons())
+            if (item != null && item.weaponData != null) list.Add(item);
+
+        int max = GameManager.Instance != null ? GameManager.Instance.maxWeaponEquipSlots : list.Count;
+        if (list.Count > max) list.RemoveRange(max, list.Count - max);
+        return list;
+    }
+
+    // 一番大きな軌道（ふだん・長押し）が、枠の中に収まるカメラの大きさ
+    float CameraSizeFor(List<WeaponBase> list)
+    {
+        float radius = 1.2f;
+        foreach (WeaponBase w in list)
+        {
+            WeaponData d = w != null ? w.weaponData : null;
+            if (d == null) continue;
+            radius = Mathf.Max(radius, d.defaultRadius, d.altRadius);
+        }
+        WeaponPreviewSettings settings = WeaponPreviewSettings.Instance;
+        float half = radius + (settings != null ? settings.viewMargin : 0.7f);
+        float aspect = texture != null ? (float)texture.width / texture.height : 1f;
+        return aspect < 1f ? half / aspect : half;
+    }
+
+    // ─── 枠を押している間は長押し ───
+    public void OnPointerDown(PointerEventData eventData) => holding = true;
+    public void OnPointerUp(PointerEventData eventData) => holding = false;
+    public void OnPointerExit(PointerEventData eventData) => holding = false;
+}

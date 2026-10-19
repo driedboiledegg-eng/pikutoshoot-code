@@ -12,8 +12,8 @@ using System.Collections.Generic;
 //  今どの装備を持って、次にどのステージへ行くのかが分からない。
 //
 // 【直した点】
-//  ・左側に「そうび」… 装備中の武器・アクセサリ・スキルを
-//    アイコンで並べ、空き枠も枠として見せる
+//  ・左側に「そうび」… 欄の全体を、装備中の武器が実際に回る様子のプレビューにする
+//    （WeaponPreview。押すと軌道が変わる）。アクセサリ・スキルは装備画面で見る
 //  ・右側に「ステージ」… 次に挑むステージの絵と名前、
 //    クリア状況のバーを出す
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -85,18 +85,17 @@ public class HomeExpeditionView : MonoBehaviour
 
         UITheme.MakePanel(area.gameObject, UITheme.Panel);
 
-        TextMeshProUGUI header = UITheme.NewText(area, "そうび", 30f,
-            UITheme.Text, TextAlignmentOptions.Left, "Header");
-        UITheme.PlaceTopLeft(header.rectTransform, 20f, 14f, 300f, 42f);
+        // ★ 欄の全体（下の「そうびを変える」ボタンの上まで）を、武器が実際に回る様子のプレビューにする
+        Image previewFrame = UITheme.NewPanel(area, UITheme.PanelSunken, "PreviewFrame", true);
+        UITheme.Stretch(previewFrame.rectTransform, 16f, 20f + 84f + 14f, 16f, 16f);
+        WeaponPreview.Attach(previewFrame.rectTransform, 4f);
 
-        weaponLabel = NewGroupLabel(area, 66f);
+        // 左上に「武器 2/3」の数だけ重ねて出す（武器のアイコンの段は使わない。数を数えるために作って隠す）
+        weaponLabel = NewGroupLabel(area, 24f);
+        UITheme.PlaceTopLeft(weaponLabel.rectTransform, 30f, 24f, 300f, 34f);
         weaponSlots = NewSlotRow(area, 102f);
-
-        accessoryLabel = NewGroupLabel(area, 200f);
-        accessorySlots = NewSlotRow(area, 236f);
-
-        skillLabel = NewGroupLabel(area, 334f);
-        skillSlots = NewSlotRow(area, 370f);
+        weaponSlots[0].transform.parent.parent.gameObject.SetActive(false);
+        // アクセサリ・スキルの段は出さない（accessorySlots・skillSlots は空のまま）
 
         // 「装備」ボタンを下に固定する
         Button button = FindFirstButton(area);

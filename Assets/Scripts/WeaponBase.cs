@@ -186,6 +186,11 @@ public abstract class WeaponBase : MonoBehaviour
     public float RadiusChangeRate => radiusVelocity;
     // ★ 長押しで目指している半径（魔法陣が、広がる先を先に示すのに使う）
     public float TargetRadius { get; private set; }
+
+    // ★ 長押し中かを決める所。ふだんは画面全体の長押し（HoldInputManager）。
+    //   ホーム・装備画面のプレビュー（WeaponPreview）では、プレビューの枠を押している間だけにする
+    public System.Func<bool> holdSource;
+    public bool IsHoldInput => holdSource != null ? holdSource() : HoldInputManager.Instance.IsHolding;
     // ★ 軌道が変わる時の回転（ApplyRadiusChangeSpin）
     float spinAngle;            // 今の回転のずれ（度）
     float spinGoal;             // 回し終わる角度（1周ごとに360度ずつ足す）
@@ -638,7 +643,7 @@ public abstract class WeaponBase : MonoBehaviour
     void HandleRadius()
     {
         // ★ 長押しの判定はHoldInputManagerに一元化（UI上のタッチ除外もそちらで行う）
-        bool isHolding = HoldInputManager.Instance.IsHolding;
+        bool isHolding = IsHoldInput;
 
         float targetRadius;
         if (InvertHoldRadius)

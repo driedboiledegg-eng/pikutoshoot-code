@@ -377,7 +377,7 @@ public class OrbitRingRenderer : MonoBehaviour
         if (!visible) return;
 
         // ★ 長押し中は強調する（なめらかに切り替える）
-        float holdTarget = HoldInputManager.Instance.IsHolding ? 1f : 0f;
+        float holdTarget = weapon.IsHoldInput ? 1f : 0f;
         holdBlend = Mathf.MoveTowards(holdBlend, holdTarget, holdBlendSpeed * Time.deltaTime);
         float boost = Mathf.Lerp(1f, holdBoost, holdBlend);
 

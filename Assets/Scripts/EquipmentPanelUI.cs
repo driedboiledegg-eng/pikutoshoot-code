@@ -44,6 +44,14 @@ public class EquipmentPanelUI : MonoBehaviour
     {
         equipmentPanel.SetActive(true);
 
+        // ★ 上の左の枠：今の装備の武器が実際に回る様子のプレビュー（押すと軌道が変わる）
+        RectTransform previewArea = equipmentPanel.transform.Find("TopArea/PreviewArea") as RectTransform;
+        if (previewArea != null)
+        {
+            UITheme.MakePanel(previewArea.gameObject, UITheme.PanelSunken);
+            WeaponPreview.Attach(previewArea, 6f);
+        }
+
         if (scrollRect == null)
             scrollRect = itemGridContent
                 .GetComponentInParent<ScrollRect>();
