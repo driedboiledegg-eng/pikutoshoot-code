@@ -77,6 +77,7 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
             SpriteRenderer sr = playerObj.AddComponent<SpriteRenderer>();
             sr.sprite = settings.playerSprite;
             RenderLayers.Set(sr, "Player");
+            playerObj.AddComponent<PlayerSlimeVisual>();   // 戦闘と同じスライムの見た目
         }
 
         GameObject camObj = new GameObject("PreviewCamera");

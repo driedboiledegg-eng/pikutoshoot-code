@@ -61,6 +61,12 @@ public class PlayerController : MonoBehaviour
     public float MaxMP => maxMP;
     public float MPRatio => currentMP / maxMP;
 
+    void Awake()
+    {
+        // ★ 見た目はスライム（PlayerSlimeVisual）。シーンに置いた1枚絵は隠す
+        if (GetComponent<PlayerSlimeVisual>() == null) gameObject.AddComponent<PlayerSlimeVisual>();
+    }
+
     void Start()
     {
         currentHP = maxHP;

@@ -143,6 +143,9 @@ public static class MistParticles
         renderer.sortingOrder = order;
     }
 
+    // 霧の粒の共通マテリアル（プレイヤーの靄でも使う）
+    internal static Material Material => GetMaterial();
+
     static Material GetMaterial()
     {
         if (material != null) return material;
