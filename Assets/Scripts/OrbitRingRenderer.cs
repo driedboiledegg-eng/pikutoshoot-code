@@ -23,11 +23,15 @@ public class OrbitRingRenderer : MonoBehaviour
     const int Segments = 72;
 
     [Header("=== 全体の色 ===")]
-    [Tooltip("武器の属性の色を、どれだけ暗くするか（0で元の色、1で黒）。地面の上で目立ちすぎないように")]
-    [Range(0f, 1f)] public float darken = 0.2f;
+    [Tooltip("武器の属性の色を、どれだけ暗くするか（0で元の色、1で黒）")]
+    [Range(0f, 1f)] public float darken = 0f;
+
+    [Tooltip("武器の属性の色を、どれだけ明るくするか（0で元の色、1で白）。\n" +
+             "濃い赤・青紫は茶色い地面に沈んで見にくかったので、白に寄せて明るくする")]
+    [Range(0f, 1f)] public float lighten = 0.4f;
 
     [Tooltip("全体の濃さ（すべての部品の不透明さに掛ける）")]
-    [Range(0f, 1f)] public float opacity = 0.75f;
+    [Range(0f, 1f)] public float opacity = 0.85f;
 
     [Header("=== 外側：ルーン文字の帯 ===")]
     [Tooltip("帯の太さ（ユニット）")]
@@ -203,7 +207,7 @@ public class OrbitRingRenderer : MonoBehaviour
     {
         weapon = w;
         player = p;
-        baseColor = Color.Lerp(color, Color.black, darken);
+        baseColor = Color.Lerp(Color.Lerp(color, Color.white, lighten), Color.black, darken);
 
         band = CreateLine("RuneBand", RuneGlyphs.RingBand, sortingOrder);
         inner = CreateLine("InnerRing", GetDashTexture(), sortingOrder);

@@ -20,6 +20,13 @@ public abstract class WeaponBase : MonoBehaviour
     [Tooltip("長押しで軌道が切り替わるのにかかる時間（秒）。WeaponData.radiusChangeTime で上書き")]
     public float radiusChangeTime = 0.3f;
 
+    [Tooltip("長押しで軌道が変わる時に、武器がその場で回る回数（周）。0で回らない")]
+    public int radiusChangeSpinTurns = 1;
+
+    [Tooltip("長押し・長押しの解除のあと、この時間（秒）操作が続かなければ回し始める。\n" +
+             "連打した時に、回転が細かく切り替わってカクカクしないように")]
+    public float radiusChangeSpinDelay = 0.15f;
+
     [Header("=== 軌道の形（個性付け） ===")]
     public OrbitShape orbitShape = OrbitShape.Circle;
     public float orbitEllipseRatio = 1f;
@@ -179,6 +186,12 @@ public abstract class WeaponBase : MonoBehaviour
     public float RadiusChangeRate => radiusVelocity;
     // ★ 長押しで目指している半径（魔法陣が、広がる先を先に示すのに使う）
     public float TargetRadius { get; private set; }
+    // ★ 軌道が変わる時の回転（ApplyRadiusChangeSpin）
+    float spinAngle;            // 今の回転のずれ（度）
+    float spinGoal;             // 回し終わる角度（1周ごとに360度ずつ足す）
+    float spinVelocity;
+    float spinWaitTimer = -1f;  // 操作のあとの待ち時間（-1 は待っていない）
+    float spinPendingDirection;
 
     protected GameObject currentTarget;
     protected Transform player;
@@ -291,6 +304,9 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ 遠距離武器の攻撃の動き（引き絞る・投げる・念じる・反動）
         if (!InvertHoldRadius) ApplyRangedPose();
 
+        // ★ 長押しで軌道が変わる間は、武器をその場で素早く回す
+        ApplyRadiusChangeSpin();
+
         if (shakeTimer > 0f) shakeTimer -= Time.deltaTime;
     }
 
@@ -379,6 +395,41 @@ public abstract class WeaponBase : MonoBehaviour
             transform.rotation = Quaternion.Euler(0f, 0f, facingAngle + angle);
         if (!enableFireSquash)
             transform.localScale = baseLocalScale * scale;
+    }
+
+    // ─── 軌道が変わる時の回転 ───
+    // 長押し・解除のあと radiusChangeSpinDelay 秒、操作が続かなければ radiusChangeSpinTurns 周回す。
+    // 回転は、回し終わる角度（spinGoal）へなめらかに追いかけるだけなので、途中で次の回転が来ても飛ばずにつながる。
+    // 向き（facingAngle）は毎フレーム決め直しているので、表示の向きに足すだけでずれは溜まらない。
+    void ApplyRadiusChangeSpin()
+    {
+        if (radiusChangeSpinTurns <= 0 || !faceOutwardWhenIdle) return;
+
+        // 操作が落ち着いたら、回し始める（行き先とほぼ同じ半径なら回さない）
+        if (spinWaitTimer >= 0f)
+        {
+            spinWaitTimer += Time.deltaTime;
+            if (spinWaitTimer >= radiusChangeSpinDelay)
+            {
+                spinWaitTimer = -1f;
+                if (Mathf.Abs(TargetRadius - currentRadius) > 0.05f)
+                    spinGoal += spinPendingDirection * 360f * radiusChangeSpinTurns;
+            }
+        }
+
+        // 回し終わる角度へ、軌道の切り替えと同じくらいの時間で追いかける
+        spinAngle = Mathf.SmoothDamp(spinAngle, spinGoal, ref spinVelocity, Mathf.Max(0.08f, radiusChangeTime * 0.8f));
+        if (Mathf.Abs(spinGoal - spinAngle) < 0.5f)
+        {
+            // 回り終わった：元の向き（360度の倍数）に戻して、数を小さくしておく
+            spinAngle = 0f;
+            spinGoal = 0f;
+            spinVelocity = 0f;
+            return;
+        }
+
+        if (currentState != WeaponState.Ready && currentState != WeaponState.Charging) return;   // 攻撃中は回さない
+        transform.rotation *= Quaternion.Euler(0f, 0f, spinAngle);
     }
 
     // ─── 向きの制御 ───
@@ -594,6 +645,13 @@ public abstract class WeaponBase : MonoBehaviour
             targetRadius = isHolding ? MinRadius : defaultRadius;
         else
             targetRadius = isHolding ? maxRadius : defaultRadius;
+
+        // ★ 行き先が変わったら、少し待ってから回す（連打の間は待ち直す）
+        if (!Mathf.Approximately(targetRadius, TargetRadius))
+        {
+            spinWaitTimer = 0f;
+            spinPendingDirection = targetRadius > currentRadius ? -1f : 1f;   // 広がる時は時計回り、縮む時は反時計回り
+        }
 
         // ★ 武器ごとの時間（radiusChangeTime）で、なめらかに切り替える（動き出しは速く、最後はゆっくり止まる）
         TargetRadius = targetRadius;
