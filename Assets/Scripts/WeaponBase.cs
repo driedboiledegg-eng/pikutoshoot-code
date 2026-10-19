@@ -17,14 +17,12 @@ public abstract class WeaponBase : MonoBehaviour
     public float orbitSpeedAtMinRadius = 180f;
     public float defaultRadius = 1.5f;
     public float maxRadius = 3.5f;
-    [Tooltip("長押しで軌道が切り替わるのにかかる時間の目安（秒）。WeaponData.radiusChangeTime で上書き")]
+    [Tooltip("長押しで軌道が切り替わる、武器ごとの時間（秒）。WeaponData.radiusChangeTime で上書き")]
     public float radiusChangeTime = 0.3f;
 
-    [Tooltip("軌道が端から端まで変わり切る時間 ＝ radiusChangeTime × この値（秒）")]
-    public float radiusChangeDurationScale = 2.5f;
-
-    [Tooltip("止まる時の減速の強さ（加速に対する割合）。小さいほど、最後にゆっくり大きさが決まる")]
-    [Range(0.2f, 1f)] public float radiusBrakeRatio = 0.5f;
+    [Tooltip("加速・減速のために足す時間 ＝ radiusChangeTime × この値（秒）。\n" +
+             "変わり切る時間は radiusChangeTime ×（1＋この値）。いちばん速い時の速さは、ほぼ武器ごとの速さのまま")]
+    public float radiusEaseExtra = 1.1f;
 
     [Tooltip("長押しで軌道が変わる時に、武器がその場で回る回数（周）。0で回らない")]
     public int radiusChangeSpinTurns = 1;
@@ -188,6 +186,9 @@ public abstract class WeaponBase : MonoBehaviour
     //   読み取りたい場合に使う（読み取り専用）
     public float CurrentRadius => currentRadius;
     float radiusVelocity;
+    float radiusAcceleration;
+    // 今の変わり方（MoveRadius）：始めの大きさ・速さ・加速と、行き先・かかる時間・経過
+    float segStart, segStartVelocity, segStartAcceleration, segTarget = float.NaN, segDuration, segTime;
     // ★ 軌道の半径が変わっている速さ（ユニット/秒）。魔法陣の広がり方の演出に使う
     public float RadiusChangeRate => radiusVelocity;
     // ★ 長押しで目指している半径（魔法陣が、広がる先を先に示すのに使う）
@@ -430,7 +431,7 @@ public abstract class WeaponBase : MonoBehaviour
 
         // 回し終わる角度へ、軌道の切り替えと同じくらいの時間で追いかける
         if (Time.deltaTime > 0f)   // 時間が止まっている間は動かさない（SmoothDamp が NaN になる）
-            spinAngle = Mathf.SmoothDamp(spinAngle, spinGoal, ref spinVelocity, Mathf.Max(0.08f, radiusChangeTime * 0.8f));
+            spinAngle = Mathf.SmoothDamp(spinAngle, spinGoal, ref spinVelocity, Mathf.Max(0.08f, radiusChangeTime * (1f + radiusEaseExtra) * 0.4f));
         if (Mathf.Abs(spinGoal - spinAngle) < 0.5f)
         {
             // 回り終わった：元の向き（360度の倍数）に戻して、数を小さくしておく
@@ -670,47 +671,62 @@ public abstract class WeaponBase : MonoBehaviour
     }
 
     // ★ 軌道の大きさを、ゆっくり動き出して加速 → 行き先の手前から減速 → ゆっくり止まる、の順に変える。
-    //   速さ（radiusVelocity）を持ち越すので、途中で手を離した・押し直した時も、
-    //   今の勢いを落としてから向きを変え、同じ加速・減速で行き先へ向かう（急に跳ばない）。
-    //   変わり切る時間は radiusChangeTime × radiusChangeDurationScale（ふだんと長押しの差の分を動く時）
+    //   行き先が変わるたびに、今の大きさ・速さ・加速から、行き先で速さも加速も0になる曲線（5次エルミート）を作り直す。
+    //   なので、途中で手を離した・押し直した時も、今の勢いを落としてから向きを変え、同じように止まる（跳ばない）。
+    //   かかる時間：radiusChangeTime（武器ごと）＋ 加速・減速の分（radiusChangeTime × radiusEaseExtra）。
+    //   動く距離が短い時（途中で切り替えた時）は、そのぶん短くする
     void MoveRadius(float target, float dt)
     {
         if (dt <= 0f) return;   // 時間が止まっている間（クリア画面・一時停止）は動かさない
 
-        float distance = target - currentRadius;
-        if (Mathf.Abs(distance) < 0.0005f && Mathf.Abs(radiusVelocity) < 0.05f)
+        if (!Mathf.Approximately(target, segTarget))
         {
-            currentRadius = target;
+            float span = Mathf.Max(0.1f, Mathf.Abs((InvertHoldRadius ? MinRadius : maxRadius) - defaultRadius));
+            float fullTime = Mathf.Max(0.2f, radiusChangeTime * (1f + radiusEaseExtra));
+            float fraction = Mathf.Clamp01(Mathf.Abs(target - currentRadius) / span);
+            segStart = currentRadius;
+            segStartVelocity = radiusVelocity;
+            segStartAcceleration = radiusAcceleration;
+            segTarget = target;
+            // 短い距離ほど短く（ただし短くしすぎない）。逆向きの勢いが残っている時は、落とす分だけ長く
+            //   （途中で向きを変えても、いちばん速い時の速さが、ふつうに変わり切る時と同じくらいに収まる）
+            segDuration = fullTime * Mathf.Max(0.5f, Mathf.Pow(fraction, 0.3f));
+            if (radiusVelocity * (target - currentRadius) < 0f)
+                segDuration += 0.5f * fullTime * Mathf.Clamp01(Mathf.Abs(radiusVelocity) * Mathf.Max(radiusChangeTime, 0.01f) / span);
+            segTime = 0f;
+        }
+
+        if (segTime >= segDuration)
+        {
+            currentRadius = segTarget;
             radiusVelocity = 0f;
+            radiusAcceleration = 0f;
             return;
         }
 
-        // 加速の強さ：ふだん⇔長押しの差を、決めた時間でちょうど動き切るように決める
-        //   加速 a・減速 b＝a×r で、止まっている所から止まるまで D を T 秒で動く → a ＝ 2D(1＋r) ／ (r・T²)
-        float span = Mathf.Max(0.1f, Mathf.Abs((InvertHoldRadius ? MinRadius : maxRadius) - defaultRadius));
-        float duration = Mathf.Max(0.25f, radiusChangeTime * radiusChangeDurationScale);
-        float r = Mathf.Clamp(radiusBrakeRatio, 0.2f, 1f);
-        float accel = 2f * span * (1f + r) / (r * duration * duration);
-        float brake = accel * r;
+        segTime = Mathf.Min(segTime + dt, segDuration);
+        float T = segDuration;
+        float u = segTime / T;
+        float u2 = u * u, u3 = u2 * u, u4 = u3 * u, u5 = u4 * u;
+        float v0 = segStartVelocity * T;            // 曲線の上での速さ・加速（時間を0〜1に直したもの）
+        float a0 = segStartAcceleration * T * T;
+        float move = segTarget - segStart;
 
-        // 今の距離から、ちょうど止まれる速さ（これより速いと行き過ぎる）
-        float stopSpeed = Mathf.Sign(distance) * Mathf.Sqrt(2f * brake * Mathf.Abs(distance));
-        bool sameDirection = radiusVelocity * distance > 0f;
-        if (sameDirection && Mathf.Abs(stopSpeed) < Mathf.Abs(radiusVelocity))
-            radiusVelocity = stopSpeed;   // 減速：止まれる速さに沿って、ゆっくり行き先へ
-        else
-            radiusVelocity = Mathf.MoveTowards(radiusVelocity, stopSpeed, accel * dt);   // 加速（逆向きの勢いは、まず落とす）
+        // 位置：始め（大きさ・速さ・加速）から、行き先（速さ0・加速0）へ
+        float h5 = 10f * u3 - 15f * u4 + 6f * u5;
+        float h1 = u - 6f * u3 + 8f * u4 - 3f * u5;
+        float h2 = 0.5f * u2 - 1.5f * u3 + 1.5f * u4 - 0.5f * u5;
+        currentRadius = segStart + move * h5 + v0 * h1 + a0 * h2;
 
-        float step = radiusVelocity * dt;
-        if (step * distance > 0f && Mathf.Abs(step) >= Mathf.Abs(distance))
-        {
-            currentRadius = target;   // 行き過ぎない
-            radiusVelocity = 0f;
-        }
-        else
-        {
-            currentRadius += step;
-        }
+        float d5 = 30f * u2 - 60f * u3 + 30f * u4;
+        float d1 = 1f - 18f * u2 + 32f * u3 - 15f * u4;
+        float d2 = u - 4.5f * u2 + 6f * u3 - 2.5f * u4;
+        radiusVelocity = (move * d5 + v0 * d1 + a0 * d2) / T;
+
+        float e5 = 60f * u - 180f * u2 + 120f * u3;
+        float e1 = -36f * u + 96f * u2 - 60f * u3;
+        float e2 = 1f - 9f * u + 18f * u2 - 10f * u3;
+        radiusAcceleration = (move * e5 + v0 * e1 + a0 * e2) / (T * T);
     }
 
     // 軌道上の「本来の角度」を進める（見た目の反映はしない）

@@ -35,7 +35,7 @@ public class HoldInputManager : MonoBehaviour
     public bool ignorePressStartedOnUI = true;
 
     [Tooltip("（確認用）長押しの開始・終了と、UIに取られた時に Console に出す。エディタと開発ビルドだけ")]
-    public bool logHold = true;
+    public bool logHold = false;
 
     // 画面が押されているか（UIの上かどうかは問わない）
     public bool IsPressed { get; private set; }
