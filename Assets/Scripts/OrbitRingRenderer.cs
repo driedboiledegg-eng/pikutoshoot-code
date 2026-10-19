@@ -119,8 +119,9 @@ public class OrbitRingRenderer : MonoBehaviour
     [Tooltip("軌道が変わる速さ1ユニット/秒あたり、明るさをどれだけ足すか")]
     public float changeFlash = 0.35f;
 
-    [Tooltip("軌道が変わる速さ1ユニット/秒あたり、1秒に湧く文字の数")]
-    public float changeGlyphBurst = 18f;
+    [Tooltip("軌道が変わる時に湧く文字の多さ（0で増やさない）。\n" +
+             "広がり切る・縮み切るまでに、ふだんより およそ（この値 × 3）個 多く湧く")]
+    public float changeGlyphBurst = 6f;   // 2026-10-19：18 では多すぎた（1回に約56個 → 約19個）
 
     [Header("=== 明滅 ===")]
     [Tooltip("明るさが揺れる幅（0で明滅しない）")]
