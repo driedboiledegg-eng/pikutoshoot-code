@@ -35,15 +35,15 @@
     {
       "name": "gauntlet_l",
       "role": "hand",
-      "cx": 8,
-      "top": 16,
+      "cx": 11,
+      "top": 18,
       "order": 7
     },
     {
       "name": "gauntlet_r",
       "role": "hand",
-      "cx": 26,
-      "top": 16,
+      "cx": 23,
+      "top": 18,
       "order": 7
     },
     {
