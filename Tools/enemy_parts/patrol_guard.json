@@ -1,20 +1,66 @@
 {
   "name": "patrol_guard",
   "raw": "enemy_parts/patrol_guard_sheet.png",
-  "_note": "parts はシートの左からの順。3つ目の肩当ては右肩用、4つ目は左肩用（2026-10-21：見回り兵で左右が逆だった）。置き場所（cx・top）は layout_height=44 ドットの見本の上で書く",
-  "height": 36,
-  "layout_height": 44,
+  "_note": "parts はシートの左からの順。置き場所（cx・top）は layout_height ドットの見本の上で書く。2026-10-21：正面向きの素材に差し替え。胴は腰の布まで全部使い、腰当ては使わない。肩当てと手甲は重ねない（手甲の上端＝肩当ての下端）",
+  "height": 34,
+  "layout_height": 34,
   "part_scale": 0.9,
-  "merge": 20,
+  "merge": 8,
   "colors": 24,
   "parts": [
-    {"name": "helmet",     "role": "head",     "cx": 17, "top": 1,  "order": 6},
-    {"name": "torso",      "role": "body",     "cx": 17, "top": 13, "order": 2, "keep_top": 0.748},
-    {"name": "shoulder_r", "role": "shoulder", "cx": 27, "top": 16, "order": 4},
-    {"name": "shoulder_l", "role": "shoulder", "cx": 7,  "top": 16, "order": 4},
-    {"name": "gauntlet_l", "role": "hand",     "cx": 7,  "top": 24, "order": 7},
-    {"name": "gauntlet_r", "role": "hand",     "cx": 27, "top": 25, "order": 7},
-    {"name": "skirt",      "role": "skirt",    "skip": true},
-    {"name": "lantern",    "role": "hang",     "cx": 23, "top": 27, "order": 3}
+    {
+      "name": "helmet",
+      "role": "head",
+      "cx": 17,
+      "top": 0,
+      "order": 6
+    },
+    {
+      "name": "torso",
+      "role": "body",
+      "cx": 17,
+      "top": 10,
+      "order": 2
+    },
+    {
+      "name": "shoulder_r",
+      "role": "shoulder",
+      "cx": 25,
+      "top": 10,
+      "order": 4
+    },
+    {
+      "name": "shoulder_l",
+      "role": "shoulder",
+      "cx": 9,
+      "top": 10,
+      "order": 4
+    },
+    {
+      "name": "gauntlet_l",
+      "role": "hand",
+      "cx": 9,
+      "top": 18,
+      "order": 7
+    },
+    {
+      "name": "gauntlet_r",
+      "role": "hand",
+      "cx": 25,
+      "top": 19,
+      "order": 7
+    },
+    {
+      "name": "skirt",
+      "role": "skirt",
+      "skip": true
+    },
+    {
+      "name": "lantern",
+      "role": "hang",
+      "cx": 21,
+      "top": 22,
+      "order": 3
+    }
   ]
 }

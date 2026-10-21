@@ -47,6 +47,12 @@ def fill_holes(img):
     a = np.array(img)
     solid = a[:, :, 3] > 0
     holes = ndimage.binary_fill_holes(solid) & ~solid
+    # 縁に開いた小さなくぼみ（上下左右のうち3方向が絵）も埋める。2回くり返す
+    for _ in range(2):
+        filled = solid | holes
+        p = np.pad(filled, 1)
+        around = p[:-2, 1:-1].astype(int) + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
+        holes |= (~filled) & (around >= 3)
     if not holes.any():
         return img
     rgb = a[:, :, :3].astype(int)
