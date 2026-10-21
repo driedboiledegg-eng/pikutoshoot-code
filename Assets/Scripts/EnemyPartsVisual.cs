@@ -9,7 +9,9 @@ using UnityEngine.Rendering;
 // ・移動：動いた方と逆へ、部品が遅れて付いてくる（軽い物ほど大きく遅れる）
 // ・攻撃を受けた：部品が一瞬ばらけて、すぐ元に戻る（EnemyVisualController の白い点滅に合わせる）
 // ・倒れた：部品そのものが飛び散り、地面で跳ねて消える（EnemyDeathEffect が破片として受け持つ。霧はそのまま）
-// ・持っている武器は、手甲（1本目は右手、2本目は左手）で握る（EnemyVisualController が位置を聞きに来る）
+// ・持っている武器は、種類に合わせて体の前に構え、両手を持ち手へ動かす（攻撃で武器が動いても、手が付いていく）
+//     弓：片手で弓の真ん中を握り、もう片手で弦を引く／長い武器（突き・叩きつけ・投げる長物）：両手で柄を握る
+//     それ以外（剣・鎌・枝・石など）：利き手（右）で握り、もう片手は体の横
 //
 // 体の SpriteRenderer（Circle）には「組み上げた姿」を入れて隠しておく。目の位置・持っている武器・足元の靄・倒れ方は
 // それを基準に、今までどおり EnemyVisualController が受け持つ。部品は魔物化・点滅も体と同じにかかる。
@@ -124,6 +126,13 @@ public class EnemyPartsVisual : MonoBehaviour
         lastFlash = flash;
         spread = Mathf.MoveTowards(spread, 0f, dt * 4f);
 
+        if (playerTransform == null)
+        {
+            GameObject p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null) playerTransform = p.transform;
+        }
+        UpdateHands(dt, playerTransform != null ? playerTransform.position : transform.position + Vector3.down);
+
         float t = Time.time + seed;
         Vector3 headOffset = Vector3.zero;
         for (int i = 0; i < live.Count; i++)
@@ -150,7 +159,22 @@ public class EnemyPartsVisual : MonoBehaviour
             px.x = Mathf.Round(px.x);
             px.y = Mathf.Round(px.y);
             Vector3 offset = (Vector3)(px / PixelsPerUnit);
-            l.renderer.transform.localPosition = l.rest + offset;
+            Vector3 goal = l.rest + offset;
+
+            // 武器を持つ手：握った指（手甲の絵の下から4割）が持ち手に来るよう、手を動かす
+            if (handTargets.TryGetValue(l, out Vector3 grip))
+            {
+                Vector3 fist = new Vector3(0f, l.renderer.sprite.bounds.size.y * 0.4f, 0f);
+                goal = partsRoot.InverseTransformPoint(grip) - fist + (Vector3)(burst / PixelsPerUnit);
+            }
+            if (!handCurrent.TryGetValue(l, out Vector3 cur)) cur = goal;
+            if (l.part.role == Role.Hand)
+            {
+                cur = Vector3.Lerp(cur, goal, 1f - Mathf.Exp(-handFollow * dt));
+                handCurrent[l] = cur;
+                goal = new Vector3(Mathf.Round(cur.x * PixelsPerUnit) / PixelsPerUnit, Mathf.Round(cur.y * PixelsPerUnit) / PixelsPerUnit, cur.z);
+            }
+            l.renderer.transform.localPosition = goal;
             if (l == head) headOffset = offset;
         }
 
@@ -188,25 +212,142 @@ public class EnemyPartsVisual : MonoBehaviour
         return result;
     }
 
-    // 武器を握る位置（ワールド座標）。index 0 は右手、1 は左手、…と交互。手甲が無ければ false
-    public bool TryGetHandPosition(int index, out Vector3 world)
+    // ━━━ 武器の持ち方 ━━━
+    public enum Grip { OneHand, TwoHand, Bow }
+
+    public static Grip GripFor(WeaponData data, SpriteRenderer sr)
     {
-        world = Vector3.zero;
-        Live best = null;
-        bool wantRight = index % 2 == 0;
+        if (data == null) return Grip.OneHand;
+        if (data.moveType == WeaponMoveType.Ranged && data.rangedMotion == RangedMotion.Draw) return Grip.Bow;
+        if (data.moveType == WeaponMoveType.Melee && (data.meleeMotion == MeleeMotion.Thrust || data.meleeMotion == MeleeMotion.Smash))
+            return Grip.TwoHand;
+        // 投げる武器でも、細長い物（鍬・手斧・槍）は両手で構える
+        if (sr != null && sr.sprite != null)
+        {
+            Vector2 s = sr.sprite.bounds.size;
+            if (Mathf.Max(s.x, s.y) > Mathf.Min(s.x, s.y) * 1.8f && data.moveType == WeaponMoveType.Ranged
+                && data.rangedMotion == RangedMotion.Throw) return Grip.TwoHand;
+        }
+        return Grip.OneHand;
+    }
+
+    [Header("=== 武器の構え ===")]
+    [Tooltip("武器を構える位置（胴の中心から、ドット。右・上がプラス）")]
+    public Vector2 holdOffset = new Vector2(1f, -3f);
+    [Tooltip("両手が持ち手へ付いていく速さ")]
+    public float handFollow = 25f;
+    [Tooltip("持っている武器を描く順番（胴より手前、手甲より奥にすると、握って見える）")]
+    public int heldWeaponOrder = 5;
+
+    // 構えた時の武器の位置と向き（待機中。攻撃中は EnemyVisualController の動きに任せる）
+    public bool TryGetWeaponPose(SpriteRenderer sr, WeaponData data, Vector3 target, out Vector3 position, out float angle)
+    {
+        position = Vector3.zero;
+        angle = 0f;
+        Live torso = live.Find(l => l.part.role == Role.Body);
+        if (sr == null || sr.sprite == null || torso == null || torso.renderer == null) return false;
+
+        Vector3 hold = torso.renderer.bounds.center + (Vector3)(holdOffset / PixelsPerUnit);
+        Vector2 aim = target - hold;
+        aim = aim.sqrMagnitude > 0.0001f ? aim.normalized : Vector2.down;
+        float theta = Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg;
+        Vector2 size = sr.sprite.bounds.size;
+        bool tall = size.y >= size.x;
+        float half = Mathf.Max(size.x, size.y) * 0.5f * Mathf.Abs(sr.transform.lossyScale.y);
+
+        switch (GripFor(data, sr))
+        {
+            case Grip.Bow:
+                // 弓は、弦を体の側に、弓を相手に向けて立てる
+                angle = tall ? theta : theta + 90f;
+                position = hold + (Vector3)(aim * 0.12f);
+                break;
+            case Grip.TwoHand:
+                // 長い武器は、先を相手に向けて、柄の後ろ寄りを体の前で握る
+                angle = tall ? theta - 90f : theta;
+                position = hold + (Vector3)(aim * half * 0.35f);
+                break;
+            default:
+                angle = tall ? theta - 90f : theta;
+                position = hold + (Vector3)(aim * half * 0.45f) + new Vector3(2f / PixelsPerUnit, 0f, 0f);
+                break;
+        }
+        return true;
+    }
+
+    // 武器の上の点（ワールド座標）。along：柄の後ろ（-1）〜先（+1）、across：横
+    static Vector3 PointOnWeapon(SpriteRenderer sr, float along, float across = 0f)
+    {
+        Vector2 ext = sr.sprite.bounds.extents;
+        Vector3 local = ext.y >= ext.x
+            ? new Vector3(ext.x * across, ext.y * along, 0f)
+            : new Vector3(ext.x * along, ext.y * across, 0f);
+        Vector3 c = sr.sprite.bounds.center;
+        return sr.transform.TransformPoint(c + local);
+    }
+
+    // 両手を、持っている武器の持ち手へ動かす。持ち手が無い手は、体の横（元の位置）で揺れる
+    void UpdateHands(float dt, Vector3 targetPos)
+    {
+        Live right = null, left = null;
         foreach (Live l in live)
         {
             if (l.part.role != Role.Hand || l.renderer == null) continue;
-            bool right = l.part.offset.x >= 0f;
-            if (right == wantRight) { best = l; break; }
-            if (best == null) best = l;
+            if (l.part.offset.x >= 0f) right = l; else left = l;
         }
-        if (best == null) return false;
-        // 手甲の絵の下から 4 割くらい（握った指のあたり）
-        Bounds b = best.renderer.bounds;
-        world = new Vector3(b.center.x, b.min.y + b.size.y * 0.4f, transform.position.z);
-        return true;
+        handTargets.Clear();
+        if (visual == null || visual.HeldWeaponCount == 0) return;
+
+        // 武器を部品のまとまりに入れて、胴と手甲の間に描く（手が柄を握って見えるように）
+        for (int i = 0; i < visual.HeldWeaponCount; i++)
+        {
+            SpriteRenderer held = visual.GetHeldWeaponRenderer(i);
+            if (held == null || held.transform.parent == partsRoot) continue;
+            held.transform.SetParent(partsRoot, true);
+            held.sortingOrder = heldWeaponOrder;
+        }
+
+        SpriteRenderer w = visual.GetHeldWeaponRenderer(0);
+        WeaponData data = visual.GetHeldWeaponData(0);
+        if (w == null || w.sprite == null) return;
+
+        Vector3 a, b;
+        switch (GripFor(data, w))
+        {
+            case Grip.Bow:
+            {
+                // 片手は弓の真ん中、もう片手は弦を体の側へ引く（ゆっくり引いては戻す）
+                a = PointOnWeapon(w, 0f);
+                Vector2 aim = targetPos - a;
+                aim = aim.sqrMagnitude > 0.0001f ? aim.normalized : Vector2.down;
+                float pull = 0.1f + 0.05f * (0.5f + 0.5f * Mathf.Sin(Time.time * 2.4f + seed));
+                b = a - (Vector3)(aim * pull);
+                break;
+            }
+            case Grip.TwoHand:
+                a = PointOnWeapon(w, -0.55f);
+                b = PointOnWeapon(w, -0.05f);
+                break;
+            default:
+                a = PointOnWeapon(w, -0.6f);
+                b = Vector3.positiveInfinity;   // もう片手は持たない
+                break;
+        }
+
+        // 交差しないよう、右にある持ち手を右手に
+        if (right != null && left != null)
+        {
+            bool bOnly = float.IsPositiveInfinity(b.x);
+            if (bOnly) handTargets[right] = a;
+            else if (a.x >= b.x) { handTargets[right] = a; handTargets[left] = b; }
+            else { handTargets[right] = b; handTargets[left] = a; }
+        }
+        else if (right != null) handTargets[right] = a;
+        else if (left != null) handTargets[left] = a;
     }
+    readonly Dictionary<Live, Vector3> handTargets = new Dictionary<Live, Vector3>();
+    readonly Dictionary<Live, Vector3> handCurrent = new Dictionary<Live, Vector3>();
+    Transform playerTransform;
 
     static float RoleBob(Role r) => r switch
     {

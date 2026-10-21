@@ -126,6 +126,11 @@ public class EnemyVisualController : MonoBehaviour
     // 赤い目（部品に分けた敵が、兜の揺れに合わせて動かす）
     public IReadOnlyList<SpriteRenderer> Eyes => eyes;
 
+    // 持っている武器（部品に分けた敵が、両手を武器の持ち手へ動かすのに使う）
+    public int HeldWeaponCount => heldWeapons.Count;
+    public SpriteRenderer GetHeldWeaponRenderer(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].renderer : null;
+    public WeaponData GetHeldWeaponData(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].data : null;
+
     public void Flash(float duration)
     {
         flashDuration = Mathf.Max(0.01f, duration);
@@ -317,14 +322,16 @@ public class EnemyVisualController : MonoBehaviour
             if (w.renderer == null || w.busy) continue;
             Transform t = w.renderer.transform;
 
-            // ★ 部品に分けた敵は、手甲で握る（手の揺れに付いていくので、自分では浮かせない）
-            float hoverAmount = settings.heldWeaponHover;
-            if (parts != null && parts.enabled && parts.TryGetHandPosition(i, out Vector3 hand))
+            // ★ 部品に分けた敵は、武器の種類に合わせて体の前に構える（両手は EnemyPartsVisual が持ち手へ動かす）
+            if (parts != null && parts.enabled && playerTransform != null
+                && parts.TryGetWeaponPose(w.renderer, w.data, playerTransform.position, out Vector3 holdPos, out float holdAngle))
             {
-                w.baseLocalPosition = transform.InverseTransformPoint(hand);
-                hoverAmount = 0f;
+                w.baseLocalPosition = transform.InverseTransformPoint(holdPos);
+                t.position = holdPos;   // 部品のまとまりの中へ移しているので、ワールド座標で置く
+                t.rotation = Quaternion.Euler(0f, 0f, Mathf.MoveTowardsAngle(t.eulerAngles.z, holdAngle, 360f * Time.deltaTime));
+                continue;
             }
-            float hover = Mathf.Sin(Time.time * 2.2f + w.phase) * hoverAmount;
+            float hover = Mathf.Sin(Time.time * 2.2f + w.phase) * settings.heldWeaponHover;
             t.localPosition = w.baseLocalPosition + transform.InverseTransformVector(new Vector3(0f, hover, 0f));
 
             if (playerTransform != null)
