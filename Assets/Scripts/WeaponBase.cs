@@ -32,7 +32,7 @@ public abstract class WeaponBase : MonoBehaviour
 
     [Tooltip("解放する時に、元の大きさを行き過ぎる量（元へ戻る距離に対する割合）。\n" +
              "ばねのように行き過ぎて、揺り戻して止まる（慣性）。0で行き過ぎない")]
-    [Range(0.01f, 0.5f)] public float releaseOvershoot = 0.15f;
+    [Range(0.01f, 0.6f)] public float releaseOvershoot = 0.35f;   // 2026-10-21：0.15 から、もっと慣性を感じるように
 
     [Tooltip("戻っている途中で押し直した時に、残った勢いで行き過ぎてよい量（溜めで動く距離に対する割合）。\n" +
              "勢いをそのまま持ち越すと、軌道が画面の外まで広がってしまうため、ここで抑える")]
@@ -890,7 +890,7 @@ public abstract class WeaponBase : MonoBehaviour
                 //   行き過ぎる量が releaseOvershoot になる減衰の強さにし、行き先へ初めて届くのが
                 //   およそ fullTime × releaseTimeScale になる速さにする。今の勢いは、ばねがそのまま引き継ぐ
                 springMode = true;
-                float lnOvershoot = Mathf.Log(Mathf.Clamp(releaseOvershoot, 0.01f, 0.5f));
+                float lnOvershoot = Mathf.Log(Mathf.Clamp(releaseOvershoot, 0.01f, 0.6f));
                 springZeta = -lnOvershoot / Mathf.Sqrt(Mathf.PI * Mathf.PI + lnOvershoot * lnOvershoot);
                 float reachTime = Mathf.Max(0.08f, fullTime * releaseTimeScale);
                 float dampedOmega = Mathf.PI / (reachTime * 1.6f);
