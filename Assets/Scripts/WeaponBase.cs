@@ -30,8 +30,13 @@ public abstract class WeaponBase : MonoBehaviour
     [Tooltip("解放する時（手を離して元へ戻る時）は、この倍の時間ですばやく戻る")]
     public float releaseTimeScale = 0.45f;
 
-    [Tooltip("解放する時の、動き出しの勢い（大きいほど、離した瞬間に一気に動き出す）")]
-    public float releaseKick = 2.5f;
+    [Tooltip("解放する時に、元の大きさを行き過ぎる量（元へ戻る距離に対する割合）。\n" +
+             "ばねのように行き過ぎて、揺り戻して止まる（慣性）。0で行き過ぎない")]
+    [Range(0.01f, 0.5f)] public float releaseOvershoot = 0.15f;
+
+    [Tooltip("戻っている途中で押し直した時に、残った勢いで行き過ぎてよい量（溜めで動く距離に対する割合）。\n" +
+             "勢いをそのまま持ち越すと、軌道が画面の外まで広がってしまうため、ここで抑える")]
+    [Range(0f, 0.5f)] public float carryOvershoot = 0.15f;
 
     [Header("=== 溜めと解放（長押し＝溜め、離した瞬間＝解放）===")]
     [Tooltip("満タンまで溜まる時間（秒）の範囲。\n" +
@@ -216,6 +221,10 @@ public abstract class WeaponBase : MonoBehaviour
     float radiusAcceleration;
     // 今の変わり方（MoveRadius）：始めの大きさ・速さ・加速と、行き先・かかる時間・経過
     float segStart, segStartVelocity, segStartAcceleration, segTarget = float.NaN, segDuration, segTime;
+    // 解放の動き（ばね）：固有の速さ・減衰の強さ。springMode の間は、曲線の代わりにばねで動かす
+    bool springMode;
+    float springOmega, springZeta;
+    const float HermiteMaxV = 0.227f;   // 7次の曲線で、始めの速さ 1 が生む行き過ぎの最大（h1 の最大値）
     // ★ 軌道の半径が変わっている速さ（ユニット/秒）。魔法陣の広がり方の演出に使う
     public float RadiusChangeRate => radiusVelocity;
     // ★ 長押しで目指している半径（魔法陣が、広がる先を先に示すのに使う）
@@ -877,22 +886,53 @@ public abstract class WeaponBase : MonoBehaviour
             segTime = 0f;
             if (releasing)
             {
-                // ★ 解放：すばやく戻る。離した瞬間に一気に動き出し、最後だけ少しゆるめて止まる
-                //   （今の勢いは少しだけ残し、行き先へ向かう勢いを足す）
-                segDuration = fullTime * releaseTimeScale * Mathf.Max(0.5f, Mathf.Pow(fraction, 0.3f));
-                segStartVelocity = radiusVelocity * 0.3f + releaseKick * (target - currentRadius) / segDuration;
-                segStartAcceleration = 0f;
+                // ★ 解放：ばねのように、離した瞬間に一気に戻り、元の大きさを少し行き過ぎて、揺り戻して止まる（慣性）。
+                //   行き過ぎる量が releaseOvershoot になる減衰の強さにし、行き先へ初めて届くのが
+                //   およそ fullTime × releaseTimeScale になる速さにする。今の勢いは、ばねがそのまま引き継ぐ
+                springMode = true;
+                float lnOvershoot = Mathf.Log(Mathf.Clamp(releaseOvershoot, 0.01f, 0.5f));
+                springZeta = -lnOvershoot / Mathf.Sqrt(Mathf.PI * Mathf.PI + lnOvershoot * lnOvershoot);
+                float reachTime = Mathf.Max(0.08f, fullTime * releaseTimeScale);
+                float dampedOmega = Mathf.PI / (reachTime * 1.6f);
+                springOmega = dampedOmega / Mathf.Sqrt(1f - springZeta * springZeta);
+                segDuration = reachTime * 2.2f;   // 解放の一撃（薙ぎ払い）が続く時間
             }
             else
             {
-                // ★ 溜め：時間をかけて、ていねいに加速・減速する。
-                //   短い距離ほど短く（ただし短くしすぎない）。逆向きの勢いが残っている時は、落とす分だけ長く
+                // ★ 溜め：時間をかけて、ていねいに加速・減速する。短い距離ほど短く（ただし短くしすぎない）。
+                //   戻っている途中で押し直した時は、残った勢いを持ち越すが、行き過ぎが carryOvershoot に収まるよう抑える
+                //   （以前は解放の強い加速まで長い時間に持ち越して、軌道が画面の外まで広がっていた）。加速は持ち越さない
+                springMode = false;
                 segDuration = fullTime * holdTimeScale * Mathf.Max(0.5f, Mathf.Pow(fraction, 0.3f));
-                if (radiusVelocity * (target - currentRadius) < 0f)
-                    segDuration += 0.5f * fullTime * Mathf.Clamp01(Mathf.Abs(radiusVelocity) * Mathf.Max(radiusChangeTime, 0.01f) / span);
-                segStartVelocity = radiusVelocity;
-                segStartAcceleration = radiusAcceleration;
+                float maxCarry = carryOvershoot * span / (HermiteMaxV * segDuration);
+                segStartVelocity = Mathf.Clamp(radiusVelocity, -maxCarry, maxCarry);
+                segStartAcceleration = 0f;
             }
+        }
+
+        if (springMode)
+        {
+            // ばね：細かく刻んで計算する（速いばねでも、フレームの長さで暴れないように）
+            const int Steps = 4;
+            float h = dt / Steps;
+            float acceleration = 0f;
+            for (int i = 0; i < Steps; i++)
+            {
+                acceleration = -springOmega * springOmega * (currentRadius - segTarget) - 2f * springZeta * springOmega * radiusVelocity;
+                radiusVelocity += acceleration * h;
+                currentRadius += radiusVelocity * h;
+            }
+            radiusAcceleration = acceleration;
+            segTime += dt;
+            if (Mathf.Abs(currentRadius - segTarget) < 0.002f && Mathf.Abs(radiusVelocity) < 0.02f)
+            {
+                currentRadius = segTarget;   // 止まったら、ぴったり元の大きさに
+                radiusVelocity = 0f;
+                radiusAcceleration = 0f;
+                springMode = false;
+                segTime = Mathf.Max(segTime, segDuration);
+            }
+            return;
         }
 
         if (segTime >= segDuration)
