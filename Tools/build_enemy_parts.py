@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "Tools"
@@ -38,6 +39,27 @@ def trim(img):
     if len(xs) == 0:
         return img
     return img.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+
+
+def fill_holes(img):
+    """部品の中にあいた小さな透明の穴を埋める（穴があると、敵の輪郭がそこにも描かれて点に見える）。
+    埋める色は、まわりの不透明な画素のうち一番暗い色"""
+    a = np.array(img)
+    solid = a[:, :, 3] > 0
+    holes = ndimage.binary_fill_holes(solid) & ~solid
+    if not holes.any():
+        return img
+    rgb = a[:, :, :3].astype(int)
+    for y, x in zip(*np.nonzero(holes)):
+        y0, y1, x0, x1 = max(0, y - 1), y + 2, max(0, x - 1), x + 2
+        around = solid[y0:y1, x0:x1]
+        if around.any():
+            colors = rgb[y0:y1, x0:x1][around]
+            a[y, x, :3] = colors[colors.sum(1).argmin()]
+        else:
+            a[y, x, :3] = rgb[solid][rgb[solid].sum(1).argmin()]
+        a[y, x, 3] = 255
+    return Image.fromarray(a)
 
 
 def pad(img, p):
@@ -70,20 +92,27 @@ def main():
 
         small = {}
         for spec, src in zip(parts, pieces[1:]):
+            if spec.get("skip"):
+                continue   # シートにはあるが使わない部品
             img = Image.open(src).convert("RGBA")
             if "keep_top" in spec:
                 img = img.crop((0, 0, img.width, round(img.height * spec["keep_top"])))
             cut = tmp / f"{spec['name']}.png"
             img.save(cut)
             run(TOOLS / "pixel_snap.py", cut, "-o", tmp / "small", "--cell", f"{part_cell:.3f}", "--colors", colors)
-            small[spec["name"]] = trim(Image.open(tmp / "small" / cut.name).convert("RGBA"))
+            small[spec["name"]] = fill_holes(trim(Image.open(tmp / "small" / cut.name).convert("RGBA")))
 
     # ─── 組み上げる（見本の格子：中心 cx・上端 top） ───
+    #   置き場所は layout_height ドットの見本で書いておき、height に合わせて縮める（大きさだけ変えられるように）
+    k = recipe["height"] / recipe.get("layout_height", recipe["height"])
     placed = []
     for spec in parts:
+        if spec.get("skip"):
+            continue
         img = small[spec["name"]]
-        left = spec["cx"] - img.width // 2
-        placed.append((spec, img, left, spec["top"]))
+        left = round(spec["cx"] * k) - img.width // 2
+        placed.append((spec, img, left, round(spec["top"] * k)))
+    parts = [p for p in parts if not p.get("skip")]
     min_x = min(l for _, _, l, _ in placed)
     max_x = max(l + i.width for _, i, l, _ in placed)
     min_y = min(t for _, _, _, t in placed)

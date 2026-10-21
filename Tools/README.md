@@ -100,7 +100,7 @@ py -3 Tools/pixel_snap.py ArtSource/raw/ground/dirt_a.png -o Assets/assets/groun
 ```
 python3 Tools/build_enemy_parts.py Tools/enemy_parts/patrol_guard.json
 ```
-レシピ（`Tools/enemy_parts/<名前>.json`）に、部品の名前・役割（head/body/shoulder/hand/skirt/hang）・見本の上での置き場所（中心 cx・上端 top）・描く順を、シートの左からの順に書く。
+レシピ（`Tools/enemy_parts/<名前>.json`）に、部品の名前・役割（head/body/shoulder/hand/skirt/hang）・見本の上での置き場所（中心 cx・上端 top。layout_height ドットの見本で書くと、height を変えても位置が合う）・描く順を、シートの左からの順に書く。使わない部品は "skip": true。部品の中の小さな穴は自動で埋める。
 出力は `Assets/assets/enemies/<名前>/`（組み上げた姿・parts/・layout.json）。Unity で「Tools/敵/部品の見た目を取り込む」を実行する。
 
 ## 仮スプライト `make_placeholders.py`
