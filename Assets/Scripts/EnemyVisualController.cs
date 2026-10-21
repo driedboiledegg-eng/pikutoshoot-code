@@ -215,6 +215,7 @@ public class EnemyVisualController : MonoBehaviour
         float flash = flashTimer > 0f ? flashTimer / flashDuration : 0f;
         if (flashTimer > 0f) flashTimer -= Time.deltaTime;
 
+        EnemyPartsVisual partsVisual = GetComponent<EnemyPartsVisual>();
         foreach (SpriteRenderer sr in bodies)
         {
             if (sr == null) continue;
@@ -224,7 +225,7 @@ public class EnemyVisualController : MonoBehaviour
             block.SetColor(LightColorId, lightTone);
             block.SetFloat(SilhouetteId, shown);
             block.SetFloat(GlitchId, glitching ? 0.8f : 0f);
-            block.SetFloat(OutlineGlowId, outlineGlow);
+            block.SetFloat(OutlineGlowId, partsVisual != null && partsVisual.HidesOutline(sr) ? 0f : outlineGlow);
             block.SetColor(OutlineColorId, outlineColor);
             sr.SetPropertyBlock(block);
         }

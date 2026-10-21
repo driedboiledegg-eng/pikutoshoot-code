@@ -67,6 +67,14 @@ public class EnemyPartsVisual : MonoBehaviour
     Live head;
     readonly List<Vector3> eyeRest = new List<Vector3>();
 
+    // ★ 輪郭（属性の色の縁取り）を付けない部品か。腰に下げた小物（ランタンなど）は、縁取るとそこだけ目立つため付けない
+    public bool HidesOutline(SpriteRenderer sr)
+    {
+        foreach (Live l in live)
+            if (l.renderer == sr) return l.part.role == Role.Hang;
+        return false;
+    }
+
     // EnemyVisualController が、部品にも魔物化・点滅をかけるために使う
     public IEnumerable<SpriteRenderer> Renderers
     {
