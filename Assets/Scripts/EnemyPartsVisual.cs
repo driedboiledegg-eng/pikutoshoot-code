@@ -161,18 +161,28 @@ public class EnemyPartsVisual : MonoBehaviour
             Vector3 offset = (Vector3)(px / PixelsPerUnit);
             Vector3 goal = l.rest + offset;
 
-            // 武器を持つ手：握った指（手甲の絵の下から4割）が持ち手に来るよう、手を動かす
-            if (handTargets.TryGetValue(l, out Vector3 grip))
-            {
-                Vector3 fist = new Vector3(0f, l.renderer.sprite.bounds.size.y * 0.4f, 0f);
-                goal = partsRoot.InverseTransformPoint(grip) - fist + (Vector3)(burst / PixelsPerUnit);
-            }
-            if (!handCurrent.TryGetValue(l, out Vector3 cur)) cur = goal;
+            // ★ 手甲：腕の付け根（絵の上端＝肩）は動かさず、肩を中心に回して、握った指を武器の持ち手へ向ける
+            //   （横へずらして形のまま持たせると不自然なため）。持ち手が無い手は、まっすぐ下へ戻る
             if (l.part.role == Role.Hand)
             {
-                cur = Vector3.Lerp(cur, goal, 1f - Mathf.Exp(-handFollow * dt));
-                handCurrent[l] = cur;
-                goal = new Vector3(Mathf.Round(cur.x * PixelsPerUnit) / PixelsPerUnit, Mathf.Round(cur.y * PixelsPerUnit) / PixelsPerUnit, cur.z);
+                float length = l.renderer.sprite.bounds.size.y;
+                Vector3 shoulder = goal + new Vector3(0f, length, 0f);   // 肩（絵の上端の中央。足元ピボットなので高さぶん上）
+                float targetAngle = 0f;
+                if (handTargets.TryGetValue(l, out Vector3 grip))
+                {
+                    Vector3 to = partsRoot.InverseTransformPoint(grip) - shoulder;
+                    if (to.sqrMagnitude > 0.000001f)
+                        targetAngle = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg + 90f;   // 腕の下向き（0,-1）を持ち手へ
+                    targetAngle = Mathf.Clamp(Mathf.DeltaAngle(0f, targetAngle), -150f, 150f);
+                }
+                if (!handAngle.TryGetValue(l, out float angle)) angle = 0f;
+                angle = Mathf.LerpAngle(angle, targetAngle, 1f - Mathf.Exp(-handFollow * dt));
+                handAngle[l] = angle;
+
+                Quaternion rot = Quaternion.Euler(0f, 0f, angle);
+                l.renderer.transform.localRotation = rot;
+                l.renderer.transform.localPosition = shoulder + rot * new Vector3(0f, -length, 0f);
+                continue;
             }
             l.renderer.transform.localPosition = goal;
             if (l == head) headOffset = offset;
@@ -346,7 +356,7 @@ public class EnemyPartsVisual : MonoBehaviour
         else if (left != null) handTargets[left] = a;
     }
     readonly Dictionary<Live, Vector3> handTargets = new Dictionary<Live, Vector3>();
-    readonly Dictionary<Live, Vector3> handCurrent = new Dictionary<Live, Vector3>();
+    readonly Dictionary<Live, float> handAngle = new Dictionary<Live, float>();
     Transform playerTransform;
 
     static float RoleBob(Role r) => r switch
