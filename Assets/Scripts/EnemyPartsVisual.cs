@@ -40,6 +40,19 @@ public class EnemyPartsVisual : MonoBehaviour
     public SpriteRenderer body;
     public List<Part> parts = new List<Part>();
 
+    // ★ 見た目の候補（脅威D＝名もなき民）：出てくるたびに1つ選ぶ。選んだ組の部品・組み上げた姿・目の位置を使う
+    [System.Serializable]
+    public class Variant
+    {
+        public string name;
+        public Sprite assembled;
+        [Tooltip("組み上げた姿の高さ（ドット）。体の中心を当たり判定の中心に合わせるのに使う")]
+        public float height;
+        public Vector2 eye = new Vector2(0.5f, 0.7f);
+        public List<Part> parts = new List<Part>();
+    }
+    public List<Variant> variants = new List<Variant>();
+
     [Header("=== 動き ===")]
     [Tooltip("浮く上下の幅（ドット）")]
     public float bobAmount = 1f;
@@ -91,6 +104,20 @@ public class EnemyPartsVisual : MonoBehaviour
 
     void Awake()
     {
+        if (body != null && variants.Count > 0)
+        {
+            Variant v = variants[Random.Range(0, variants.Count)];
+            parts = v.parts;
+            body.sprite = v.assembled;
+            Vector3 lp = body.transform.localPosition;
+            body.transform.localPosition = new Vector3(lp.x, -v.height / 2f / PixelsPerUnit, lp.z);
+            EnemyVisualController ev = GetComponent<EnemyVisualController>();
+            if (ev != null)
+            {
+                ev.overrideEyeAnchor = true;
+                ev.eyeAnchor = v.eye;
+            }
+        }
         if (body == null || parts.Count == 0) return;
         seed = Random.value * 100f;
 

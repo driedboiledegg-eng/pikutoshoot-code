@@ -102,7 +102,7 @@ def keep_true_color(img):
 ROLE_ORDER = {"body": 2, "hang": 3, "arm": 4, "shoulder": 5, "head": 6, "hand": 7}
 
 
-def auto_place(parts, small):
+def auto_place(parts, small, arm_overlap=None, hand_overlap=3, head_lift=2):
     """置き場所（cx・top）が書かれていない部品を、大きさから決まった形に並べる（ドット。中心 x=0）
       頭（帽子・兜）を一番上に → 胴は頭の下3割に重ねる → 上腕は胴の肩の外側 → 手は上腕の下（上腕が無ければ胴の脇）
       → 肩当ては胴の上の角 → 腰の小物は胴の右下。名前の _l / _r で左右を決める（_l が画面の左）"""
@@ -122,7 +122,8 @@ def auto_place(parts, small):
     head, body = find("head"), find("body")
     hw, hh = size(head)
     bw, bh = size(body)
-    torso_top = hh - round(hh * 0.35) if head else 0
+    # 胴は頭の下3割に重ねる。head_lift ドットだけ胴を下げて、頭が少し浮いて見えるようにする（中身の無い殻が浮いている）
+    torso_top = hh - round(hh * 0.35) + head_lift if head else 0
     if head: pos[head["name"]] = (0, 0)
     if body: pos[body["name"]] = (0, torso_top)
     for side, sign in (("l", -1), ("r", 1)):
@@ -131,13 +132,15 @@ def auto_place(parts, small):
         sw, sh = size(shoulder)
         nw, nh = size(hand)
         if arm:
-            arm_cx = sign * (bw / 2 + aw / 2 - 3)
+            # 上腕を胴にどれだけ重ねるか：arm_overlap（上腕の幅に対する割合）。無ければ3ドット
+            inset = aw * arm_overlap if arm_overlap is not None else 3
+            arm_cx = sign * (bw / 2 + aw / 2 - inset)
             pos[arm["name"]] = (arm_cx, torso_top + 1)
         if shoulder:
             pos[shoulder["name"]] = (sign * (bw / 2 - 1), torso_top - 1)
         if hand:
             if arm:
-                pos[hand["name"]] = (arm_cx, torso_top + 1 + ah - 3)
+                pos[hand["name"]] = (arm_cx, torso_top + 1 + ah - hand_overlap)
             elif shoulder:
                 pos[hand["name"]] = (sign * (bw / 2 - 1), torso_top - 1 + sh - 1)
             else:
@@ -154,67 +157,74 @@ def pad(img, p):
     return out
 
 
-def main():
-    recipe_path = Path(sys.argv[1])
-    recipe = json.loads(recipe_path.read_text(encoding="utf-8"))
-    name = recipe["name"]
-    parts = recipe["parts"]
-    out_dir = ROOT / "Assets/assets/enemies" / name
-    # ★ もとからある敵の絵のフォルダ（このツールが作っていない＝layout.json が無い）には書かない（上書きして絵が消えるため）
-    if (out_dir / f"{name}_00.png").exists() and not (out_dir / "layout.json").exists():
-        raise SystemExit(f"{out_dir.relative_to(ROOT)} には、もとからある敵の絵があります。レシピの name を <名前>_parts などに変えてください")
-    (out_dir / "parts").mkdir(parents=True, exist_ok=True)
+def load_parts(recipe, height=None, tmp=None):
+    """シートから部品を切り出し、仕上がりのドットに縮める。height を渡すと、その高さの見本に合わせる（脅威Dの小さい体など）。
+    戻り値：部品の指定（コピー）と、名前 → 縮めた絵"""
+    parts = [dict(p) for p in recipe["parts"]]
+    height = height or recipe["height"]
+    role_scale = recipe.get("role_scale", {})
+    run(TOOLS / "remove_bg.py", ROOT / "ArtSource/raw" / recipe["raw"], "-o", tmp / "alpha")
+    alpha = next((tmp / "alpha").iterdir())
+    run(TOOLS / "split_sheet.py", alpha, "-o", tmp / "pieces", "--prefix", "p", "--merge", recipe.get("merge", 20))
+    pieces = sorted((tmp / "pieces").glob("p_*.png"))
+    if len(pieces) != len(parts) + 1:
+        raise SystemExit(f"{recipe['name']}：切り出した数（{len(pieces)}）が、見本1つ＋部品{len(parts)}つと合いません。merge を変えるか、シートを確かめてください")
 
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = Path(tmp)
-        run(TOOLS / "remove_bg.py", ROOT / "ArtSource/raw" / recipe["raw"], "-o", tmp / "alpha")
-        alpha = next((tmp / "alpha").iterdir())
-        run(TOOLS / "split_sheet.py", alpha, "-o", tmp / "pieces", "--prefix", "p", "--merge", recipe.get("merge", 20))
-        pieces = sorted((tmp / "pieces").glob("p_*.png"))
-        if len(pieces) != len(parts) + 1:
-            raise SystemExit(f"切り出した数（{len(pieces)}）が、見本1つ＋部品{len(parts)}つと合いません。merge を変えるか、シートを確かめてください")
+    reference = Image.open(pieces[0]).convert("RGBA")
+    cell = reference.height / height
+    part_cell = cell / recipe.get("part_scale", 1.0)
+    colors = str(recipe.get("colors", 24))
 
-        reference = Image.open(pieces[0]).convert("RGBA")
-        cell = reference.height / recipe["height"]
-        part_cell = cell / recipe.get("part_scale", 1.0)
-        colors = str(recipe.get("colors", 24))
+    small = {}
+    for spec, src in zip(parts, pieces[1:]):
+        if spec.get("skip"):
+            continue   # シートにはあるが使わない部品
+        img = Image.open(src).convert("RGBA")
+        if spec.get("weapon"):
+            # 武器としてシートに描かれている物（釣り竿など）：武器の絵として保存する（部品にはしない）
+            spec["_weapon_src"] = img
+            continue
+        if spec.get("flip"):
+            img = img.transpose(Image.FLIP_LEFT_RIGHT)
+        if "keep_top" in spec:
+            img = img.crop((0, 0, img.width, round(img.height * spec["keep_top"])))
+        cut = tmp / f"{spec['name']}.png"
+        img.save(cut)
+        # 役割ごとの大きさ（上腕・手を胴より小さめに。role_scale）
+        c = part_cell / role_scale.get(spec["role"], 1.0)
+        run(TOOLS / "pixel_snap.py", cut, "-o", tmp / "small", "--cell", f"{c:.3f}", "--colors", colors)
+        small[spec["name"]] = fill_holes(trim(Image.open(tmp / "small" / cut.name).convert("RGBA")))
 
-        small = {}
-        for spec, src in zip(parts, pieces[1:]):
-            if spec.get("skip"):
-                continue   # シートにはあるが使わない部品
-            img = Image.open(src).convert("RGBA")
-            if spec.get("weapon"):
-                # 武器としてシートに描かれている物（釣り竿など）：武器の絵として保存する（部品にはしない）
-                cut = tmp / f"{spec['name']}.png"
-                img.save(cut)
-                out = ROOT / "Assets/assets/weapons"
-                run(TOOLS / "pixel_snap.py", cut, "-o", tmp / "weapon", "--height", spec.get("weapon_height", 40), "--colors", colors)
-                weapon = pad(fill_holes(trim(Image.open(tmp / "weapon" / cut.name).convert("RGBA"))), PAD)
-                weapon.save(out / f"{spec['name']}_00.png")
-                print(f"[build_enemy_parts] 武器の絵 {spec['name']}_00.png {weapon.width}x{weapon.height}")
-                continue
-            if spec.get("flip"):
-                img = img.transpose(Image.FLIP_LEFT_RIGHT)
-            if "keep_top" in spec:
-                img = img.crop((0, 0, img.width, round(img.height * spec["keep_top"])))
-            cut = tmp / f"{spec['name']}.png"
-            img.save(cut)
-            run(TOOLS / "pixel_snap.py", cut, "-o", tmp / "small", "--cell", f"{part_cell:.3f}", "--colors", colors)
-            small[spec["name"]] = fill_holes(trim(Image.open(tmp / "small" / cut.name).convert("RGBA")))
-
-    # ─── 灯りを入れる部品・本当の色で残す部品 ───
-    keep_masks = {}
+    # 灯りを入れる部品・本当の色で残す部品
     for spec in parts:
         if spec.get("skip") or spec.get("weapon"):
             continue
         if spec.get("glow"):
-            small[spec["name"]], keep_masks[spec["name"]] = light_up(small[spec["name"]])
+            small[spec["name"]], spec["_keep"] = light_up(small[spec["name"]])
         elif spec.get("keep"):
-            small[spec["name"]], keep_masks[spec["name"]] = keep_true_color(small[spec["name"]])
+            small[spec["name"]], spec["_keep"] = keep_true_color(small[spec["name"]])
+    return parts, small
 
-    # ─── 置き場所が書かれていない部品は、大きさから自動で並べる（dx・dy で少しずらせる）───
-    auto = auto_place(parts, small)
+
+def save_weapons(parts, recipe, tmp):
+    colors = str(recipe.get("colors", 24))
+    for spec in parts:
+        if not spec.get("weapon") or "_weapon_src" not in spec:
+            continue
+        cut = tmp / f"{spec['name']}.png"
+        spec["_weapon_src"].save(cut)
+        run(TOOLS / "pixel_snap.py", cut, "-o", tmp / "weapon", "--height", spec.get("weapon_height", 40), "--colors", colors)
+        weapon = pad(fill_holes(trim(Image.open(tmp / "weapon" / cut.name).convert("RGBA"))), PAD)
+        weapon.save(ROOT / "Assets/assets/weapons" / f"{spec['name']}_00.png")
+        print(f"[build_enemy_parts] 武器の絵 {spec['name']}_00.png {weapon.width}x{weapon.height}")
+
+
+def compose(name, parts, small, out_dir, recipe):
+    """部品を並べて、組み上げた姿・部品の絵・layout.json を out_dir に書く"""
+    (out_dir / "parts").mkdir(parents=True, exist_ok=True)
+
+    # 置き場所が書かれていない部品は、大きさから自動で並べる（dx・dy で少しずらせる）
+    auto = auto_place(parts, small, recipe.get("arm_overlap"), recipe.get("hand_overlap", 3), recipe.get("head_lift", 2))
     for spec in parts:
         if spec.get("skip") or spec.get("weapon"):
             continue
@@ -224,7 +234,7 @@ def main():
             spec["_auto"] = True
         spec.setdefault("order", ROLE_ORDER.get(spec["role"], 3))
 
-    # ─── 組み上げる（見本の格子：中心 cx・上端 top） ───
+    # 組み上げる（見本の格子：中心 cx・上端 top）
     #   置き場所は layout_height ドットの見本で書いておき、height に合わせて縮める（大きさだけ変えられるように）
     k = recipe["height"] / recipe.get("layout_height", recipe["height"])
     placed = []
@@ -235,7 +245,7 @@ def main():
         kk = 1 if spec.get("_auto") else k   # 自動の置き場所は、もう仕上がりのドットで出している
         left = round(spec["cx"] * kk - img.width / 2)
         placed.append((spec, img, left, round(spec["top"] * kk)))
-    parts = [p for p in parts if not p.get("skip") and not p.get("weapon")]
+    used = [p for p in parts if not p.get("skip") and not p.get("weapon")]
     min_x = min(l for _, _, l, _ in placed)
     max_x = max(l + i.width for _, i, l, _ in placed)
     min_y = min(t for _, _, _, t in placed)
@@ -252,10 +262,10 @@ def main():
         assembled.alpha_composite(img, (x, y))
         tile = pad(img, PAD)
         tile.save(out_dir / "parts" / f"{spec['name']}.png")
-        if spec["name"] in keep_masks:
+        if "_keep" in spec:
             # 印も同じ余白にする（黒＝何も残さない）
             mask = Image.new("RGBA", tile.size, (0, 0, 0, 255))
-            mask.paste(keep_masks[spec["name"]], (PAD, PAD))
+            mask.paste(spec["_keep"], (PAD, PAD))
             mask.save(out_dir / "parts" / f"{spec['name']}_keep.png")
         # 部品の足元（下端中央）の位置。組み上げた絵の足元（下端中央）から、右・上がプラス
         layout["parts"].append({
@@ -277,7 +287,23 @@ def main():
 
     assembled.save(out_dir / f"{name}_00.png")
     (out_dir / "layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"[build_enemy_parts] {name}：部品{len(parts)}つ、組み上げた姿 {width}x{height} -> {out_dir.relative_to(ROOT)}")
+    print(f"[build_enemy_parts] {name}：部品{len(used)}つ、組み上げた姿 {width}x{height} -> {out_dir.relative_to(ROOT)}")
+
+
+def main():
+    recipe_path = Path(sys.argv[1])
+    recipe = json.loads(recipe_path.read_text(encoding="utf-8"))
+    name = recipe["name"]
+    out_dir = ROOT / "Assets/assets/enemies" / name
+    # ★ もとからある敵の絵のフォルダ（このツールが作っていない＝layout.json が無い）には書かない（上書きして絵が消えるため）
+    if (out_dir / f"{name}_00.png").exists() and not (out_dir / "layout.json").exists():
+        raise SystemExit(f"{out_dir.relative_to(ROOT)} には、もとからある敵の絵があります。レシピの name を <名前>_parts などに変えてください")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        parts, small = load_parts(recipe, tmp=tmp)
+        save_weapons(parts, recipe, tmp)
+    compose(name, parts, small, out_dir, recipe)
 
 
 if __name__ == "__main__":

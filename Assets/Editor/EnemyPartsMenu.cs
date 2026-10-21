@@ -58,8 +58,80 @@ public static class EnemyPartsMenu
     {
         CreateHunterAndFisher();
         foreach (var (art, prefabs) in Table) Apply(art, prefabs);
+        ApplyNameless("名もなき民");
         AssetDatabase.SaveAssets();
         Debug.Log("部品の見た目をすべて取り込みました");
+    }
+
+    // ━━━ 脅威D（名もなき民）：Tools/build_nameless.py が作った組み合わせを、出てくるたびに1つ選ぶ ━━━
+    [System.Serializable] class VariantList { public VariantEntry[] variants; }
+    [System.Serializable] class VariantEntry { public string folder, name, head, body; }
+
+    static void ApplyNameless(string prefabName)
+    {
+        string root = $"{EnemyArt}/nameless_parts";
+        string listPath = $"{root}/variants.json";
+        if (!File.Exists(listPath))
+        {
+            Debug.LogWarning($"脅威Dの組み合わせが見つかりません：{listPath}（先に python3 Tools/build_nameless.py を実行）");
+            return;
+        }
+        List<EnemyPartsVisual.Variant> variants = new List<EnemyPartsVisual.Variant>();
+        foreach (VariantEntry e in JsonUtility.FromJson<VariantList>(File.ReadAllText(listPath)).variants)
+        {
+            string folder = $"{root}/{e.folder}";
+            Layout layout = JsonUtility.FromJson<Layout>(File.ReadAllText($"{folder}/layout.json"));
+            Sprite assembled = AssetDatabase.LoadAssetAtPath<Sprite>($"{folder}/{e.name}_00.png");
+            if (assembled == null) { Debug.LogWarning($"組み上げた姿が見つかりません：{folder}"); continue; }
+            variants.Add(new EnemyPartsVisual.Variant
+            {
+                name = $"{e.head}の頭＋{e.body}の胴",
+                assembled = assembled,
+                height = layout.height,
+                eye = layout.eye != null && layout.eye.Length == 2 ? new Vector2(layout.eye[0], layout.eye[1]) : new Vector2(0.5f, 0.7f),
+                parts = LoadParts(folder, layout),
+            });
+        }
+        if (variants.Count == 0) return;
+
+        string path = $"{EnemyPrefabs}/{prefabName}.prefab";
+        GameObject prefab = PrefabUtility.LoadPrefabContents(path);
+        SpriteRenderer body = FindBody(prefab);
+        if (body == null) { PrefabUtility.UnloadPrefabContents(prefab); return; }
+
+        // 1枚絵を選んでいた仕組みは外す（部品の組み合わせから選ぶ）
+        EnemySpriteVariants old = prefab.GetComponent<EnemySpriteVariants>();
+        if (old != null) Object.DestroyImmediate(old);
+
+        EnemyPartsVisual visual = prefab.GetComponent<EnemyPartsVisual>();
+        if (visual == null) visual = prefab.AddComponent<EnemyPartsVisual>();
+        visual.body = body;
+        visual.variants = variants;
+        visual.parts = new List<EnemyPartsVisual.Part>(variants[0].parts);   // エディタで見る用（実行時は選んだ組に替わる）
+        body.sprite = variants[0].assembled;
+        Vector3 lp = body.transform.localPosition;
+        body.transform.localPosition = new Vector3(lp.x, -variants[0].height / 2f / PixelsPerUnit, lp.z);
+        if (prefab.GetComponent<EnemyVisualController>() == null) prefab.AddComponent<EnemyVisualController>();
+
+        PrefabUtility.SaveAsPrefabAsset(prefab, path);
+        PrefabUtility.UnloadPrefabContents(prefab);
+        Debug.Log($"{prefabName}：脅威Dの見た目（{variants.Count}通り）を取り込みました");
+    }
+
+    static List<EnemyPartsVisual.Part> LoadParts(string folder, Layout layout)
+    {
+        List<EnemyPartsVisual.Part> parts = new List<EnemyPartsVisual.Part>();
+        foreach (LayoutPart lp in layout.parts)
+        {
+            Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{folder}/parts/{lp.name}.png");
+            if (sprite == null) continue;
+            parts.Add(new EnemyPartsVisual.Part
+            {
+                name = lp.name, sprite = sprite, offset = new Vector2(lp.x, lp.y), order = lp.order,
+                role = ParseRole(lp.role), light = lp.glow,
+            });
+        }
+        return parts;
     }
 
     [MenuItem("Tools/敵/部品の見た目を取り込む（見回り兵）")]
