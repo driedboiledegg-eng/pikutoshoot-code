@@ -6,7 +6,9 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 部品に分けた敵の絵を、敵の Prefab に取り込むメニュー
 //
-// 「Tools/敵/部品の見た目を取り込む（見回り兵）」
+// 「Tools/敵/部品の見た目をすべて取り込む」：下の表の敵すべてに取り込む。狩人・漁師（と釣り竿）が無ければ作る
+//   見回り兵（槍・弓）＝農民兵（鍋の兜）、村の門番＝甲冑（肩当てつき）、農民・木こり・占い師・聖職者・村長・狩人・漁師
+// 「Tools/敵/部品の見た目を取り込む（見回り兵）」など、1種類ずつのメニューもある
 //   Tools/build_enemy_parts.py が作った Assets/assets/enemies/<名前>/（組み上げた姿・parts/・layout.json）を読み、
 //   ・体の絵（Circle）を「組み上げた姿」にし、体の中心が当たり判定の中心に来るよう下へずらす
 //   ・EnemyPartsVisual を付けて、部品の絵・位置・順番・役割を書き込む
@@ -34,10 +36,79 @@ public static class EnemyPartsMenu
         public string name, role;
         public int order;
         public float x, y;
+        public bool glow;
+    }
+
+    // 素材（Assets/assets/enemies/<名前>）→ その見た目にする敵。もとからある敵の絵のフォルダと重なる物は <名前>_parts
+    static readonly (string art, string[] prefabs)[] Table =
+    {
+        ("militia", new[] { "見回り兵_槍", "見回り兵_弓" }),
+        ("gatekeeper", new[] { "村の門番" }),
+        ("farmer_parts", new[] { "農民" }),
+        ("woodcutter_parts", new[] { "木こり" }),
+        ("fortune_teller_parts", new[] { "占い師" }),
+        ("cleric_parts", new[] { "聖職者" }),
+        ("village_chief_parts", new[] { "村長" }),
+        ("hunter_parts", new[] { "狩人" }),
+        ("fisher", new[] { "漁師" }),
+    };
+
+    [MenuItem("Tools/敵/部品の見た目をすべて取り込む")]
+    static void All()
+    {
+        CreateHunterAndFisher();
+        foreach (var (art, prefabs) in Table) Apply(art, prefabs);
+        AssetDatabase.SaveAssets();
+        Debug.Log("部品の見た目をすべて取り込みました");
     }
 
     [MenuItem("Tools/敵/部品の見た目を取り込む（見回り兵）")]
-    static void PatrolGuard() => Apply("patrol_guard", "見回り兵_槍", "見回り兵_弓");
+    static void PatrolGuard() => Apply("militia", "見回り兵_槍", "見回り兵_弓");
+
+    // ━━━ 狩人（弓）・漁師（釣り竿）：まだ無ければ作る【性能は仮】━━━
+    const string Chapter0Weapons = "Assets/Resources/WeaponData/Chapter0";
+    const string Chapter1Weapons = "Assets/Resources/WeaponData/Chapter1";
+    const string StoryData = "Assets/Resources/StoryData";
+
+    static void CreateHunterAndFisher()
+    {
+        // 釣り竿（漁師の武器）：素材は漁師のシートから（Tools/build_enemy_parts.py が weapons/fishing_rod_00.png を作る）
+        const string rodSprite = "Assets/assets/weapons/fishing_rod_00.png";
+        WeaponData rod = Chapter0SetupMenu.CreateWeapon("P_FishingRod", Chapter0SetupMenu.MeleeTemplate, rodSprite,
+            Chapter0SetupMenu.LongWeaponScale, "釣り竿", "漁師の釣り竿。しなって振り抜く。【性能は仮】", 10f,
+            w => { w.meleeMotion = MeleeMotion.Swing; w.weaponType = WeaponType.Attack; }, Chapter1Weapons);
+        WeaponData eRod = Chapter0SetupMenu.CreateWeapon("E_FishingRod", Chapter0SetupMenu.MeleeTemplate, rodSprite,
+            Chapter0SetupMenu.LongWeaponScale, "釣り竿（敵）", "漁師の釣り竿。", 6f,
+            w =>
+            {
+                w.meleeMotion = MeleeMotion.Swing;
+                w.weaponType = WeaponType.Attack;
+                w.stealResult = rod;
+                w.stealChance = 0.2f;
+            }, Chapter1Weapons);
+        WeaponData eBow = AssetDatabase.LoadAssetAtPath<WeaponData>($"{Chapter0Weapons}/E_CrudeBow.asset");
+
+        string hunterProfile = EnsureProfile("Profile_Hunter", "狩人", "装備：粗末な弓、矢筒（仮）");
+        string fisherProfile = EnsureProfile("Profile_Fisher", "漁師", "装備：釣り竿、魚籠（仮）");
+
+        Chapter0SetupMenu.CreateEnemy("狩人", $"{EnemyArt}/hunter_parts/hunter_parts_00.png", null, hunterProfile,
+            34f, 0.6f, 8f, 10, EnemyMovementType.KeepDistance, eBow, null);
+        Chapter0SetupMenu.CreateEnemy("漁師", $"{EnemyArt}/fisher/fisher_00.png", null, fisherProfile,
+            42f, 0.7f, 7f, 10, EnemyMovementType.Straight, null, eRod);
+    }
+
+    // 物語のデータ（脅威C）。無ければ農民のものを写して作る
+    static string EnsureProfile(string file, string jobName, string memo)
+    {
+        string path = $"{StoryData}/{file}.asset";
+        if (AssetDatabase.LoadAssetAtPath<EnemyProfile>(path) != null) return path;
+        if (!AssetDatabase.CopyAsset($"{StoryData}/Profile_Farmer.asset", path)) return path;
+        EnemyProfile profile = AssetDatabase.LoadAssetAtPath<EnemyProfile>(path);
+        profile.jobName = jobName;
+        profile.memos = new List<EnemyMemo> { new EnemyMemo { fromChapter = 1, text = memo } };
+        EditorUtility.SetDirty(profile);
+        return path;
+    }
 
     static void Apply(string artName, params string[] prefabNames)
     {
@@ -72,6 +143,7 @@ public static class EnemyPartsMenu
                 offset = new Vector2(lp.x, lp.y),
                 order = lp.order,
                 role = ParseRole(lp.role),
+                light = lp.glow,
             });
         }
 
@@ -141,6 +213,7 @@ public static class EnemyPartsMenu
         "hand" => EnemyPartsVisual.Role.Hand,
         "skirt" => EnemyPartsVisual.Role.Skirt,
         "hang" => EnemyPartsVisual.Role.Hang,
+        "arm" => EnemyPartsVisual.Role.Arm,
         _ => EnemyPartsVisual.Role.Body,
     };
 }

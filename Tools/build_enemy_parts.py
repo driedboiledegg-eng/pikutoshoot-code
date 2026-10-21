@@ -68,6 +68,86 @@ def fill_holes(img):
     return Image.fromarray(a)
 
 
+GLOW_LIGHT = (255, 246, 192)   # 灯りのいちばん明るい所
+GLOW_MAIN = (255, 214, 74)     # 灯りの黄色
+
+
+def light_up(img):
+    """灯りを入れる部品（"glow": true。ランタンなど）：明るい所（ガラス）を黄色く明るく塗り直し、
+    本当の色で残す印（R＝本当の色で残す、G＝暖かく光らせる）を返す。印は Unity が _KeepMask として結びつける"""
+    a = np.array(img).astype(int)
+    solid = a[:, :, 3] > 0
+    lum = a[:, :, 0] * 0.3 + a[:, :, 1] * 0.59 + a[:, :, 2] * 0.11
+    glass = solid & (lum > 150)
+    if glass.any():
+        bright = glass & (lum >= np.percentile(lum[glass], 60))
+        a[glass, :3] = GLOW_MAIN
+        a[bright, :3] = GLOW_LIGHT
+    mask = np.zeros_like(a)
+    mask[solid, 0] = 255          # 持ち物の全体を本当の色で（魔物化の紫にしない）
+    mask[glass, 1] = 255          # ガラスを暖かく光らせる
+    mask[:, :, 3] = 255
+    return Image.fromarray(a.astype(np.uint8)), Image.fromarray(mask.astype(np.uint8))
+
+
+def keep_true_color(img):
+    """本当の色で残す部品（"keep": true。水晶玉など）：色は変えず、全体を本当の色で残す印だけ作る"""
+    a = np.array(img)
+    mask = np.zeros_like(a)
+    mask[a[:, :, 3] > 0, 0] = 255
+    mask[:, :, 3] = 255
+    return img, Image.fromarray(mask)
+
+
+ROLE_ORDER = {"body": 2, "hang": 3, "arm": 4, "shoulder": 5, "head": 6, "hand": 7}
+
+
+def auto_place(parts, small):
+    """置き場所（cx・top）が書かれていない部品を、大きさから決まった形に並べる（ドット。中心 x=0）
+      頭（帽子・兜）を一番上に → 胴は頭の下3割に重ねる → 上腕は胴の肩の外側 → 手は上腕の下（上腕が無ければ胴の脇）
+      → 肩当ては胴の上の角 → 腰の小物は胴の右下。名前の _l / _r で左右を決める（_l が画面の左）"""
+    def find(role, side=None):
+        for p in parts:
+            if p.get("skip") or p.get("weapon") or p["role"] != role:
+                continue
+            if side and not p["name"].endswith("_" + side):
+                continue
+            return p
+        return None
+
+    def size(p):
+        return small[p["name"]].size if p else (0, 0)
+
+    pos = {}
+    head, body = find("head"), find("body")
+    hw, hh = size(head)
+    bw, bh = size(body)
+    torso_top = hh - round(hh * 0.35) if head else 0
+    if head: pos[head["name"]] = (0, 0)
+    if body: pos[body["name"]] = (0, torso_top)
+    for side, sign in (("l", -1), ("r", 1)):
+        arm, hand, shoulder = find("arm", side), find("hand", side), find("shoulder", side)
+        aw, ah = size(arm)
+        sw, sh = size(shoulder)
+        nw, nh = size(hand)
+        if arm:
+            arm_cx = sign * (bw / 2 + aw / 2 - 3)
+            pos[arm["name"]] = (arm_cx, torso_top + 1)
+        if shoulder:
+            pos[shoulder["name"]] = (sign * (bw / 2 - 1), torso_top - 1)
+        if hand:
+            if arm:
+                pos[hand["name"]] = (arm_cx, torso_top + 1 + ah - 3)
+            elif shoulder:
+                pos[hand["name"]] = (sign * (bw / 2 - 1), torso_top - 1 + sh - 1)
+            else:
+                pos[hand["name"]] = (sign * (bw / 2 + nw / 2 - 1), torso_top + 3)
+    for p in parts:
+        if p["role"] == "hang" and not p.get("skip") and not p.get("weapon"):
+            pos[p["name"]] = (bw * 0.3, torso_top + round(bh * 0.5))
+    return pos
+
+
 def pad(img, p):
     out = Image.new("RGBA", (img.width + 2 * p, img.height + 2 * p), (0, 0, 0, 0))
     out.paste(img, (p, p))
@@ -80,6 +160,9 @@ def main():
     name = recipe["name"]
     parts = recipe["parts"]
     out_dir = ROOT / "Assets/assets/enemies" / name
+    # ★ もとからある敵の絵のフォルダ（このツールが作っていない＝layout.json が無い）には書かない（上書きして絵が消えるため）
+    if (out_dir / f"{name}_00.png").exists() and not (out_dir / "layout.json").exists():
+        raise SystemExit(f"{out_dir.relative_to(ROOT)} には、もとからある敵の絵があります。レシピの name を <名前>_parts などに変えてください")
     (out_dir / "parts").mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -101,6 +184,18 @@ def main():
             if spec.get("skip"):
                 continue   # シートにはあるが使わない部品
             img = Image.open(src).convert("RGBA")
+            if spec.get("weapon"):
+                # 武器としてシートに描かれている物（釣り竿など）：武器の絵として保存する（部品にはしない）
+                cut = tmp / f"{spec['name']}.png"
+                img.save(cut)
+                out = ROOT / "Assets/assets/weapons"
+                run(TOOLS / "pixel_snap.py", cut, "-o", tmp / "weapon", "--height", spec.get("weapon_height", 40), "--colors", colors)
+                weapon = pad(fill_holes(trim(Image.open(tmp / "weapon" / cut.name).convert("RGBA"))), PAD)
+                weapon.save(out / f"{spec['name']}_00.png")
+                print(f"[build_enemy_parts] 武器の絵 {spec['name']}_00.png {weapon.width}x{weapon.height}")
+                continue
+            if spec.get("flip"):
+                img = img.transpose(Image.FLIP_LEFT_RIGHT)
             if "keep_top" in spec:
                 img = img.crop((0, 0, img.width, round(img.height * spec["keep_top"])))
             cut = tmp / f"{spec['name']}.png"
@@ -108,17 +203,39 @@ def main():
             run(TOOLS / "pixel_snap.py", cut, "-o", tmp / "small", "--cell", f"{part_cell:.3f}", "--colors", colors)
             small[spec["name"]] = fill_holes(trim(Image.open(tmp / "small" / cut.name).convert("RGBA")))
 
+    # ─── 灯りを入れる部品・本当の色で残す部品 ───
+    keep_masks = {}
+    for spec in parts:
+        if spec.get("skip") or spec.get("weapon"):
+            continue
+        if spec.get("glow"):
+            small[spec["name"]], keep_masks[spec["name"]] = light_up(small[spec["name"]])
+        elif spec.get("keep"):
+            small[spec["name"]], keep_masks[spec["name"]] = keep_true_color(small[spec["name"]])
+
+    # ─── 置き場所が書かれていない部品は、大きさから自動で並べる（dx・dy で少しずらせる）───
+    auto = auto_place(parts, small)
+    for spec in parts:
+        if spec.get("skip") or spec.get("weapon"):
+            continue
+        if "cx" not in spec or "top" not in spec:
+            cx, top = auto[spec["name"]]
+            spec["cx"], spec["top"] = cx + spec.get("dx", 0), top + spec.get("dy", 0)
+            spec["_auto"] = True
+        spec.setdefault("order", ROLE_ORDER.get(spec["role"], 3))
+
     # ─── 組み上げる（見本の格子：中心 cx・上端 top） ───
     #   置き場所は layout_height ドットの見本で書いておき、height に合わせて縮める（大きさだけ変えられるように）
     k = recipe["height"] / recipe.get("layout_height", recipe["height"])
     placed = []
     for spec in parts:
-        if spec.get("skip"):
+        if spec.get("skip") or spec.get("weapon"):
             continue
         img = small[spec["name"]]
-        left = round(spec["cx"] * k) - img.width // 2
-        placed.append((spec, img, left, round(spec["top"] * k)))
-    parts = [p for p in parts if not p.get("skip")]
+        kk = 1 if spec.get("_auto") else k   # 自動の置き場所は、もう仕上がりのドットで出している
+        left = round(spec["cx"] * kk - img.width / 2)
+        placed.append((spec, img, left, round(spec["top"] * kk)))
+    parts = [p for p in parts if not p.get("skip") and not p.get("weapon")]
     min_x = min(l for _, _, l, _ in placed)
     max_x = max(l + i.width for _, i, l, _ in placed)
     min_y = min(t for _, _, _, t in placed)
@@ -135,9 +252,14 @@ def main():
         assembled.alpha_composite(img, (x, y))
         tile = pad(img, PAD)
         tile.save(out_dir / "parts" / f"{spec['name']}.png")
+        if spec["name"] in keep_masks:
+            # 印も同じ余白にする（黒＝何も残さない）
+            mask = Image.new("RGBA", tile.size, (0, 0, 0, 255))
+            mask.paste(keep_masks[spec["name"]], (PAD, PAD))
+            mask.save(out_dir / "parts" / f"{spec['name']}_keep.png")
         # 部品の足元（下端中央）の位置。組み上げた絵の足元（下端中央）から、右・上がプラス
         layout["parts"].append({
-            "name": spec["name"], "role": spec["role"], "order": spec["order"],
+            "name": spec["name"], "role": spec["role"], "order": spec["order"], "glow": bool(spec.get("glow")),
             "x": (x - PAD + tile.width / 2) - width / 2,
             "y": height - (y - PAD + tile.height),
         })

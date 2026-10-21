@@ -1,0 +1,45 @@
+{
+  "name": "gatekeeper",
+  "raw": "enemy_parts/patrol_guard_sheet.png",
+  "_note": "村の門番（中ボス）。見回り兵だった甲冑の素材。中ボス以上なので肩当てを付ける（3つ目が右肩、4つ目が左肩）。腰当ては使わない",
+  "height": 40,
+  "part_scale": 0.9,
+  "merge": 8,
+  "colors": 24,
+  "parts": [
+    {
+      "name": "helmet",
+      "role": "head"
+    },
+    {
+      "name": "torso",
+      "role": "body"
+    },
+    {
+      "name": "shoulder_r",
+      "role": "shoulder"
+    },
+    {
+      "name": "shoulder_l",
+      "role": "shoulder"
+    },
+    {
+      "name": "hand_l",
+      "role": "hand"
+    },
+    {
+      "name": "hand_r",
+      "role": "hand"
+    },
+    {
+      "name": "skirt",
+      "role": "skirt",
+      "skip": true
+    },
+    {
+      "name": "lantern",
+      "role": "hang",
+      "glow": true
+    }
+  ]
+}

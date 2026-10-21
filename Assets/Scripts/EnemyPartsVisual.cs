@@ -20,7 +20,7 @@ using UnityEngine.Rendering;
 [DefaultExecutionOrder(100)]   // EnemyVisualController（目の位置）の後で動かす
 public class EnemyPartsVisual : MonoBehaviour
 {
-    public enum Role { Body, Head, Shoulder, Hand, Skirt, Hang }
+    public enum Role { Body, Head, Shoulder, Hand, Skirt, Hang, Arm }
 
     [System.Serializable]
     public class Part
@@ -32,6 +32,8 @@ public class EnemyPartsVisual : MonoBehaviour
         [Tooltip("描く順番（大きいほど手前）")]
         public int order;
         public Role role;
+        [Tooltip("（腰に下げた小物）まわりに灯りをともす")]
+        public bool light;
     }
 
     [Tooltip("体の絵（組み上げた姿）。部品を動かしている間は隠す")]
@@ -47,6 +49,12 @@ public class EnemyPartsVisual : MonoBehaviour
     public float moveLag = 1.2f;
     [Tooltip("攻撃を受けた時に、部品がばらける幅（ドット）")]
     public float hitSpread = 2.5f;
+
+    [Header("=== 灯り（ランタンなど、腰に下げた小物）===")]
+    [Tooltip("小物のまわりに灯す光の色（αで濃さ）。0で灯さない")]
+    public Color hangLight = new Color(1f, 0.85f, 0.35f, 0.35f);
+    [Tooltip("光の大きさ（ユニット）")]
+    public float hangLightSize = 0.55f;
 
     const float PixelsPerUnit = 32f;
 
@@ -106,6 +114,7 @@ public class EnemyPartsVisual : MonoBehaviour
             obj.transform.localPosition = l.rest;
             live.Add(l);
             if (p.role == Role.Head && head == null) head = l;
+            if (p.role == Role.Hang && p.light && hangLight.a > 0f) CreateGlow(sr);
         }
 
         body.enabled = false;
@@ -169,34 +178,19 @@ public class EnemyPartsVisual : MonoBehaviour
             Vector3 offset = (Vector3)(px / PixelsPerUnit);
             Vector3 goal = l.rest + offset;
 
-            // ★ 手甲：腕の付け根（絵の上端＝肩）は動かさず、肩を中心に回して、握った指を武器の持ち手へ向ける
-            //   （横へずらして形のまま持たせると不自然なため）。持ち手が無い手は、まっすぐ下へ戻る
-            if (l.part.role == Role.Hand)
+            // 腕（上腕・手）は、あとでまとめて動かす（上腕の先＝ひじに手を付けるため）
+            if (role == Role.Hand || role == Role.Arm)
             {
-                float length = l.renderer.sprite.bounds.size.y;
-                Vector3 shoulder = goal + new Vector3(0f, length, 0f);   // 肩（絵の上端の中央。足元ピボットなので高さぶん上）
-                float targetAngle = 0f;
-                if (handTargets.TryGetValue(l, out Vector3 grip))
-                {
-                    Vector3 to = partsRoot.InverseTransformPoint(grip) - shoulder;
-                    if (to.sqrMagnitude > 0.000001f)
-                        targetAngle = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg + 90f;   // 腕の下向き（0,-1）を持ち手へ
-                    targetAngle = Mathf.Clamp(Mathf.DeltaAngle(0f, targetAngle), -150f, 150f);
-                }
-                if (!handAngle.TryGetValue(l, out float angle)) angle = 0f;
-                angle = Mathf.LerpAngle(angle, targetAngle, 1f - Mathf.Exp(-handFollow * dt));
-                handAngle[l] = angle;
-
-                Quaternion rot = Quaternion.Euler(0f, 0f, angle);
-                l.renderer.transform.localRotation = rot;
-                l.renderer.transform.localPosition = shoulder + rot * new Vector3(0f, -length, 0f);
+                limbGoal[l] = goal;
                 continue;
             }
             l.renderer.transform.localPosition = goal;
             if (l == head) headOffset = offset;
         }
+        UpdateLimbs(dt);
 
         FollowEyes(headOffset);
+        UpdateGlows(t);
     }
 
     // 赤い目は体の絵に付いているので、兜の揺れに合わせて動かす
@@ -222,6 +216,10 @@ public class EnemyPartsVisual : MonoBehaviour
             for (int i = 0; i < eyes.Count && i < eyeRest.Count; i++)
                 if (eyes[i] != null) eyes[i].transform.localPosition = eyeRest[i];
         }
+        // 灯りは消す（倒れたら火も消える）
+        foreach (SpriteRenderer g in glows) if (g != null) Destroy(g.gameObject);
+        glows.Clear();
+
         List<SpriteRenderer> result = new List<SpriteRenderer>();
         foreach (Live l in live)
             if (l.renderer != null) result.Add(l.renderer);
@@ -338,7 +336,11 @@ public class EnemyPartsVisual : MonoBehaviour
                 a = PointOnWeapon(w, 0f);
                 Vector2 aim = targetPos - a;
                 aim = aim.sqrMagnitude > 0.0001f ? aim.normalized : Vector2.down;
-                float pull = 0.1f + 0.05f * (0.5f + 0.5f * Mathf.Sin(Time.time * 2.4f + seed));
+                // 撃つ前は引き絞る（EnemyVisualController の draw）。待っている間はゆっくり引いては戻す
+                float drawAmount = visual.GetHeldWeaponDraw(0);
+                float pull = drawAmount > 0f
+                    ? 0.1f + 0.14f * drawAmount
+                    : 0.1f + 0.05f * (0.5f + 0.5f * Mathf.Sin(Time.time * 2.4f + seed));
                 b = a - (Vector3)(aim * pull);
                 break;
             }
@@ -365,22 +367,134 @@ public class EnemyPartsVisual : MonoBehaviour
     }
     readonly Dictionary<Live, Vector3> handTargets = new Dictionary<Live, Vector3>();
     readonly Dictionary<Live, float> handAngle = new Dictionary<Live, float>();
+    readonly Dictionary<Live, Vector3> limbGoal = new Dictionary<Live, Vector3>();
+
+    // ★ 腕：付け根（絵の上端＝肩）は動かさず、肩を中心に回して、握った指を武器の持ち手へ向ける
+    //   （横へずらして形のまま持たせると不自然なため）。上腕がある敵は、上腕の先（ひじ）に手が付き、手もひじを中心に回る。
+    //   持ち手が無い腕は、まっすぐ下へ戻る
+    void UpdateLimbs(float dt)
+    {
+        foreach (int sign in new[] { -1, 1 })
+        {
+            Live arm = null, hand = null;
+            foreach (Live l in live)
+            {
+                if (l.renderer == null || (l.part.offset.x >= 0f ? 1 : -1) != sign) continue;
+                if (l.part.role == Role.Arm) arm = l;
+                else if (l.part.role == Role.Hand) hand = l;
+            }
+            bool gripping = hand != null && handTargets.TryGetValue(hand, out _);
+            Vector3 grip = gripping ? partsRoot.InverseTransformPoint(handTargets[hand]) : Vector3.zero;
+
+            Vector3 elbow = Vector3.zero;
+            if (arm != null)
+            {
+                float armLength = arm.renderer.sprite.bounds.size.y;
+                Vector3 shoulder = limbGoal[arm] + new Vector3(0f, armLength, 0f);
+                Quaternion rot = TurnLimb(arm, shoulder, gripping, grip, dt);
+                arm.renderer.transform.localRotation = rot;
+                arm.renderer.transform.localPosition = shoulder + rot * new Vector3(0f, -armLength, 0f);
+                // ひじ：手の付け根を、置いた時と同じだけ上腕に重ねる
+                float overlap = hand != null ? (hand.rest.y + hand.renderer.sprite.bounds.size.y) - arm.rest.y : 0f;
+                elbow = shoulder + rot * new Vector3(0f, -(armLength - overlap), 0f);
+                if (hand != null) elbow.x += (hand.rest.x - arm.rest.x);
+            }
+            if (hand != null)
+            {
+                float handLength = hand.renderer.sprite.bounds.size.y;
+                Vector3 root = arm != null ? elbow : limbGoal[hand] + new Vector3(0f, handLength, 0f);
+                Quaternion rot = TurnLimb(hand, root, gripping, grip, dt);
+                hand.renderer.transform.localRotation = rot;
+                hand.renderer.transform.localPosition = root + rot * new Vector3(0f, -handLength, 0f);
+            }
+        }
+    }
+
+    // 付け根 pivot を中心に、下向き（0,-1）が持ち手へ向くよう回す（なめらかに）
+    Quaternion TurnLimb(Live l, Vector3 pivot, bool gripping, Vector3 grip, float dt)
+    {
+        float target = 0f;
+        if (gripping)
+        {
+            Vector3 to = grip - pivot;
+            if (to.sqrMagnitude > 0.000001f)
+                target = Mathf.Clamp(Mathf.DeltaAngle(0f, Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg + 90f), -150f, 150f);
+        }
+        if (!handAngle.TryGetValue(l, out float angle)) angle = 0f;
+        angle = Mathf.LerpAngle(angle, target, 1f - Mathf.Exp(-handFollow * dt));
+        handAngle[l] = angle;
+        return Quaternion.Euler(0f, 0f, angle);
+    }
     Transform playerTransform;
+
+    // ━━━ 灯り：小物のまわりに、やわらかい暖色の光（ちらちら揺らぐ）━━━
+    static Sprite glowSprite;
+    readonly List<SpriteRenderer> glows = new List<SpriteRenderer>();
+
+    void CreateGlow(SpriteRenderer owner)
+    {
+        if (glowSprite == null)
+        {
+            const int N = 16;
+            Texture2D tex = new Texture2D(N, N, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "HangGlow"
+            };
+            Color32[] px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(N / 2f, N / 2f)) / (N / 2f);
+                    byte a = (byte)(d < 0.3f ? 255 : d < 0.55f ? 150 : d < 0.8f ? 70 : d < 1f ? 25 : 0);   // ドット絵らしく4段階
+                    px[y * N + x] = new Color32(255, 255, 255, a);
+                }
+            tex.SetPixels32(px);
+            tex.Apply(false);
+            glowSprite = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), N);
+        }
+
+        GameObject obj = new GameObject("HangGlow");
+        obj.transform.SetParent(owner.transform, false);
+        obj.transform.localPosition = owner.sprite.bounds.center;
+        obj.transform.localScale = Vector3.one * hangLightSize;
+        SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+        sr.sprite = glowSprite;
+        RenderLayers.Set(sr, RenderLayers.Get(owner));
+        sr.sortingOrder = 20;   // 部品のまとまりの中で、いちばん手前（体に光がかかって見える）
+        sr.color = hangLight;
+        glows.Add(sr);
+    }
+
+    void UpdateGlows(float t)
+    {
+        for (int i = 0; i < glows.Count; i++)
+        {
+            if (glows[i] == null) continue;
+            float flicker = 0.8f + 0.2f * Mathf.Sin(t * 9f + i * 2f) * Mathf.PerlinNoise(t * 3f, i * 7.1f + seed);
+            Color c = hangLight;
+            c.a *= flicker;
+            glows[i].color = c;
+        }
+    }
 
     static float RoleBob(Role r) => r switch
     {
+        Role.Arm => 1f,
         Role.Hand => 1.6f, Role.Hang => 1.2f, Role.Head => 1.3f, Role.Shoulder => 1f, Role.Skirt => 0.8f, _ => 0.7f,
     };
     static float RoleSway(Role r) => r switch
     {
+        Role.Arm => 0.4f,
         Role.Hand => 0.7f, Role.Hang => 0.8f, Role.Shoulder => 0.5f, _ => 0f,
     };
     static float RoleLag(Role r) => r switch
     {
+        Role.Arm => 1.1f,
         Role.Hang => 2f, Role.Hand => 1.5f, Role.Skirt => 1.3f, Role.Shoulder => 1f, Role.Head => 0.6f, _ => 0.4f,
     };
     static float RoleSpread(Role r) => r switch
     {
+        Role.Arm => 1.2f,
         Role.Hand => 1.4f, Role.Shoulder => 1.2f, Role.Head => 1f, Role.Hang => 1.2f, _ => 0.6f,
     };
 }

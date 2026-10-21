@@ -147,7 +147,13 @@ public class EnemyWeapon : MonoBehaviour
         if (projectilePrefab == null) return;
 
         attackTimer = 0f;
-        FireAtPlayer();
+        // ★ 浮かべている武器で、型に合わせて構えてから撃つ（弓は引き絞る、投げる武器は振りかぶる…）。
+        //   弾は放った瞬間の武器の位置から出る。動きが無い時はその場で撃つ
+        EnemyVisualController ev = GetComponentInParent<EnemyVisualController>();
+        if (ev != null && ev.PlayHeldRangedMotion(weaponData, () => player != null ? player.position : transform.position,
+                                                  from => FireAtPlayer(from)))
+            return;
+        FireAtPlayer(transform.position);
     }
 
     List<WeaponProjectile> FindIncomingPlayerBullets()
@@ -224,13 +230,14 @@ public class EnemyWeapon : MonoBehaviour
         }
     }
 
-    void FireAtPlayer()
+    void FireAtPlayer(Vector3 from)
     {
+        if (player == null || projectilePrefab == null) return;
         BattleEvents.RaiseEnemyFired(GetComponentInParent<EnemyController>());
 
         GameObject proj = Instantiate(
             projectilePrefab,
-            transform.position,
+            from,
             Quaternion.identity);
 
         WeaponProjectile wp =
@@ -246,7 +253,7 @@ public class EnemyWeapon : MonoBehaviour
             wp.maxDamagePercent = maxDamagePercent;
 
             Vector2 dir = (
-                player.position - transform.position
+                player.position - from
             ).normalized;
 
             EnemyController enemyCtrl =

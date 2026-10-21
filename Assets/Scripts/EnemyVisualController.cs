@@ -85,6 +85,7 @@ public class EnemyVisualController : MonoBehaviour
         public float phase;
         public bool busy;              // 攻撃の動きの最中（浮かぶ・向く処理を止める）
         public TrailRenderer trail;
+        public float draw;             // 弓を引き絞っている量（0〜1。部品に分けた敵が弦を引く手に使う）
     }
     readonly List<HeldWeapon> heldWeapons = new List<HeldWeapon>();
     ParticleSystem footMist;
@@ -130,6 +131,7 @@ public class EnemyVisualController : MonoBehaviour
     public int HeldWeaponCount => heldWeapons.Count;
     public SpriteRenderer GetHeldWeaponRenderer(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].renderer : null;
     public WeaponData GetHeldWeaponData(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].data : null;
+    public float GetHeldWeaponDraw(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].draw : 0f;
 
     public void Flash(float duration)
     {
@@ -346,6 +348,137 @@ public class EnemyVisualController : MonoBehaviour
                 }
             }
         }
+    }
+
+    // ━━━ 遠距離攻撃の動き（プレイヤーの遠距離武器と同じ型：引き絞る・投げる・念じる・反動）━━━
+    //   構えてから放つ。放つ瞬間に release（弾を出す。引数は武器の位置）を呼ぶ。
+    //   その武器を浮かべていない・動きの最中・動きの無い型（Legacy）なら false（呼び出し側がその場で撃つ）
+    public bool PlayHeldRangedMotion(WeaponData data, System.Func<Vector3> target, System.Action<Vector3> release)
+    {
+        if (data == null || data.rangedMotion == RangedMotion.Legacy) return false;
+        HeldWeapon held = heldWeapons.Find(w => w.data == data && w.renderer != null);
+        if (held == null || held.busy) return false;
+        StartCoroutine(HeldRangedMotion(held, target, release));
+        return true;
+    }
+
+    System.Collections.IEnumerator HeldRangedMotion(HeldWeapon held, System.Func<Vector3> target, System.Action<Vector3> release)
+    {
+        held.busy = true;
+        Transform t = held.renderer.transform;
+        Vector3 startPos = t.position;
+        float startAngle = t.eulerAngles.z;
+        Vector3 holdScale = t.localScale;
+        float windup = Mathf.Clamp(held.data.firingDuration, 0.25f, 0.7f);
+
+        Vector2 Aim()
+        {
+            Vector2 a = target() - t.position;
+            return a.sqrMagnitude > 0.0001f ? a.normalized : Vector2.down;
+        }
+        static float EaseOut(float k) => 1f - (1f - k) * (1f - k);
+
+        switch (held.data.rangedMotion)
+        {
+            case RangedMotion.Draw:
+                // 弓：弦をゆっくり引き絞り、放つと弦が戻って弓が少し前へ跳ねる
+                for (float k = 0f; k < 1f; k += Time.deltaTime / windup)
+                {
+                    if (t == null) yield break;
+                    held.draw = EaseOut(k);
+                    yield return null;
+                }
+                if (t == null) yield break;
+                held.draw = 0f;
+                release(t.position);
+                yield return Kick(t, Aim() * 0.06f, 0.12f);
+                break;
+
+            case RangedMotion.Throw:
+            {
+                // 投げる：頭の上の後ろへ振りかぶり、前へ振り抜いて投げる。投げた武器は一度消え、手元に新しく出てくる
+                Vector2 aim = Aim();
+                Vector3 back = new Vector3(-aim.x * 0.15f, 0.28f, 0f);
+                float sign = aim.x >= 0f ? 1f : -1f;
+                for (float k = 0f; k < 1f; k += Time.deltaTime / windup)
+                {
+                    if (t == null) yield break;
+                    float e = EaseOut(k);
+                    t.position = startPos + back * e;
+                    t.rotation = Quaternion.Euler(0f, 0f, startAngle + sign * 130f * e);
+                    yield return null;
+                }
+                // 振り抜く（速く）
+                Vector3 from = t.position;
+                Vector3 to = startPos + (Vector3)(aim * 0.18f);
+                bool thrown = false;
+                for (float k = 0f; k < 1f; k += Time.deltaTime / 0.09f)
+                {
+                    if (t == null) yield break;
+                    t.position = Vector3.Lerp(from, to, k);
+                    t.rotation = Quaternion.Euler(0f, 0f, startAngle + sign * Mathf.Lerp(130f, -50f, k));
+                    if (!thrown && k >= 0.5f) { thrown = true; release(t.position); held.renderer.enabled = false; }
+                    yield return null;
+                }
+                if (!thrown) { release(t.position); held.renderer.enabled = false; }
+                yield return new WaitForSeconds(0.35f);
+                if (t == null) yield break;
+                // 手元に新しく出てくる（ふくらんで現れる）
+                t.position = startPos;
+                t.rotation = Quaternion.Euler(0f, 0f, startAngle);
+                held.renderer.enabled = true;
+                for (float k = 0f; k < 1f; k += Time.deltaTime / 0.15f)
+                {
+                    if (t == null) yield break;
+                    t.localScale = holdScale * EaseOut(k);
+                    yield return null;
+                }
+                if (t != null) t.localScale = holdScale;
+                break;
+            }
+
+            case RangedMotion.Cast:
+                // 念じる：浮き上がって小さく震え、放つとふくらむ
+                for (float k = 0f; k < 1f; k += Time.deltaTime / windup)
+                {
+                    if (t == null) yield break;
+                    t.position = startPos + new Vector3(Random.Range(-0.012f, 0.012f), 0.1f * EaseOut(k), 0f);
+                    yield return null;
+                }
+                if (t == null) yield break;
+                release(t.position);
+                for (float k = 0f; k < 1f; k += Time.deltaTime / 0.18f)
+                {
+                    if (t == null) yield break;
+                    t.localScale = holdScale * (1f + 0.35f * Mathf.Sin(k * Mathf.PI));
+                    yield return null;
+                }
+                if (t != null) t.localScale = holdScale;
+                break;
+
+            default: // Recoil：静かに構え、撃った瞬間に後ろへ跳ねる
+                yield return new WaitForSeconds(windup * 0.6f);
+                if (t == null) yield break;
+                release(t.position);
+                yield return Kick(t, -Aim() * 0.1f, 0.15f);
+                break;
+        }
+
+        held.draw = 0f;
+        held.busy = false;
+    }
+
+    // 少し動いて、元の位置へ戻る
+    System.Collections.IEnumerator Kick(Transform t, Vector3 offset, float duration)
+    {
+        Vector3 start = t.position;
+        for (float k = 0f; k < 1f; k += Time.deltaTime / duration)
+        {
+            if (t == null) yield break;
+            t.position = start + offset * Mathf.Sin(k * Mathf.PI);
+            yield return null;
+        }
+        if (t != null) t.position = start;
     }
 
     // ★ 浮かべている武器で攻撃する（プレイヤーの近接武器と同じ型の動き。MeleeMotionRunner）
@@ -655,6 +788,7 @@ public class EnemyVisualController : MonoBehaviour
             if (sr.sortingLayerID != UnityEngine.SortingLayer.NameToID("Enemy")) continue;
             if (sr.gameObject.name.StartsWith("EnemyEye")) continue;
             if (sr.gameObject.name.StartsWith("HeldWeapon")) continue;
+            if (sr.gameObject.name.StartsWith("HangGlow")) continue;   // 部品に分けた敵の灯り（魔物化しない）
             bodies.Add(sr);
 
             if (sr.sprite == null || sr.GetComponentInParent<EnemyPartsVisual>() != null && sr.transform.parent != null

@@ -1,0 +1,39 @@
+{
+  "name": "woodcutter_parts",
+  "raw": "enemy_parts/woodcutter_sheet.png",
+  "_note": "parts はシートの左からの順。3・4つ目（上腕・肩当て）と5・6つ目（手）は、キャラから見た左→右＝画面の右→左。置き場所を書かない部品は大きさから自動で並べる（dx・dy で調整）。出力フォルダは <名前>_parts（もとからある敵の絵のフォルダと分ける）",
+  "height": 34,
+  "part_scale": 0.9,
+  "merge": 4,
+  "colors": 24,
+  "parts": [
+    {
+      "name": "hat",
+      "role": "head"
+    },
+    {
+      "name": "torso",
+      "role": "body"
+    },
+    {
+      "name": "arm_r",
+      "role": "arm"
+    },
+    {
+      "name": "arm_l",
+      "role": "arm"
+    },
+    {
+      "name": "hand_r",
+      "role": "hand"
+    },
+    {
+      "name": "hand_l",
+      "role": "hand"
+    },
+    {
+      "name": "bag",
+      "role": "hang"
+    }
+  ]
+}

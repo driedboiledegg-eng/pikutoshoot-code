@@ -17,7 +17,7 @@ using UnityEngine;
 //   ・ステージの地面・地上物・決まった配置は毎回入れ直す
 //   ・Wave は、まだ1つも無いステージにだけ作る（調整した Wave は消さない）
 // 【仮】敵：動物・漁師・狩人の絵がまだ無いので、今ある敵で代わりにしている
-//   動物（弱）→ 名もなき民、動物（強）→ 突撃兵、漁師 → 牧夫、狩人 → 見回り兵（弓）
+//   動物（弱）→ 名もなき民、動物（強）→ 突撃兵（漁師・狩人は 2026-10-21 に本物を作った）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter1StagesMenu
 {
@@ -119,8 +119,10 @@ public static class Chapter1StagesMenu
         GameObject beastmaster = Enemy("魔族の動物使い");
         GameObject animal = people;            // 【仮】動物（弱）
         GameObject beast = Enemy("突撃兵");    // 【仮】動物（強）
-        GameObject fisher = Enemy("牧夫");     // 【仮】漁師
-        GameObject hunter = bow;               // 【仮】狩人
+        // 漁師・狩人（2026-10-21、部品の見た目と一緒に作った。「Tools/敵/部品の見た目をすべて取り込む」）。無ければ仮の代わり
+        GameObject herder = Enemy("牧夫");
+        GameObject fisher = EnemyOrNull("漁師") ?? herder;
+        GameObject hunter = EnemyOrNull("狩人") ?? bow;
 
         // ━━━ ステージ ━━━
         List<StageData> stages = new List<StageData>
@@ -230,6 +232,23 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{deep}/deep_carcass_00.png", -2.4f, 11.0f, true);
             }),
         };
+
+        // 作ってあった Wave の【仮】の漁師（⑤⑥の牧夫）・狩人（⑦の見回り兵・弓）を、本物に差し替える
+        //   （①の見回り兵・弓は本物の見回り兵なので、そのまま）
+        for (int i = 0; i < stages.Count; i++)
+        {
+            StageData stage = stages[i];
+            bool changed = false;
+            foreach (WaveData wave in stage.waves)
+            {
+                if ((i == 4 || i == 5) && fisher != herder) changed |= Swap(wave, herder, fisher, "【仮：漁師】");
+                if (i == 6 && hunter != bow) changed |= Swap(wave, bow, hunter, "【仮：狩人】");
+            }
+            if (!changed) continue;
+            stage.enemies.Clear();
+            Chapter0SetupMenu.FillEnemyList(stage);
+            EditorUtility.SetDirty(stage);
+        }
 
         continent.stages = stages;
         EditorUtility.SetDirty(continent);
@@ -355,6 +374,17 @@ public static class Chapter1StagesMenu
         }
         stage.setPieces.Add(new StageSetPiece { sprite = sprite, position = new Vector2(x, y), flipX = flip });
     }
+
+    static bool Swap(WaveData wave, GameObject from, GameObject to, string tag)
+    {
+        bool changed = wave.waveName.Contains(tag);
+        foreach (EnemySpawnEntry e in wave.enemyEntries)
+            if (e.enemyPrefab == from) { e.enemyPrefab = to; changed = true; }
+        wave.waveName = wave.waveName.Replace(tag, "");
+        return changed;
+    }
+
+    static GameObject EnemyOrNull(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{name}.prefab");
 
     static GameObject Enemy(string name)
     {
