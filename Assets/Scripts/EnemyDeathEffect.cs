@@ -64,9 +64,10 @@ public class EnemyDeathEffect : MonoBehaviour
     float time;
     float endTime;
 
+    //   partsReplaceBody：部品に分けた敵。体の絵（組み上げた姿）は見せず、AddParts で渡す部品が破片として飛び散る
     public void Init(EnemyVisualSettings s, EnemyDeathStyle deathStyle, SpriteRenderer bodyRenderer,
                      List<SpriteRenderer> eyeRenderers, List<SpriteRenderer> weaponRenderers,
-                     List<StealResult> weaponSteals = null)
+                     List<StealResult> weaponSteals = null, bool partsReplaceBody = false)
     {
         settings = s;
         style = deathStyle;
@@ -91,6 +92,15 @@ public class EnemyDeathEffect : MonoBehaviour
         }
 
         float debrisEnd = settings.debrisLinger + 1.2f;
+        if (partsReplaceBody)
+        {
+            // 体の絵は見せない（部品が飛び散る）。霧は体の範囲から
+            if (body != null) body.enabled = false;
+            PlayMistBurst(style == EnemyDeathStyle.Mist ? 0.7f : 0.35f);
+            endTime = Mathf.Max(debrisEnd, settings.dissolveDuration + settings.eyeLinger + 0.2f);
+            endTime = Mathf.Max(endTime, 1f + settings.stealFailBreakTime + settings.debrisLinger + 1.2f);
+            return;
+        }
         switch (style)
         {
             case EnemyDeathStyle.Mist:
@@ -287,6 +297,42 @@ public class EnemyDeathEffect : MonoBehaviour
                 velocity = new Vector3(dir.x * power, Mathf.Abs(dir.y) * power * 0.5f + Random.Range(0.6f, 1.3f) * force, 0f),
                 groundY = ground + Random.Range(-0.2f, 0.08f),
                 spin = Random.Range(-420f, 420f),
+                fadeByAlpha = !canDissolve,
+            });
+        }
+    }
+
+    // ─── 部品に分けた敵の部品：そのまま破片として、体の中心から外へ飛び散らせる ───
+    public void AddParts(List<SpriteRenderer> parts)
+    {
+        if (parts.Count == 0) return;
+        Bounds all = parts[0].bounds;
+        foreach (SpriteRenderer p in parts) if (p != null) all.Encapsulate(p.bounds);
+        Vector3 center = all.center;
+        float force = style == EnemyDeathStyle.Collapse ? 0.5f : 1f;   // 崩れ落ちる倒れ方は、あまり飛ばさない
+
+        foreach (SpriteRenderer sr in parts)
+        {
+            if (sr == null) continue;
+            Transform t = sr.transform;
+            Transform oldParent = t.parent;
+            t.SetParent(transform, true);
+            // 部品をまとめていた SortingGroup から外れるので、自分で層と順番を持つ
+            RenderLayers.Set(sr, RenderLayers.Get(body != null ? body : sr));
+            sr.sortingOrder = (body != null ? body.sortingOrder : 0) + 1;
+            if (oldParent != null && oldParent.childCount == 0 && oldParent.name == "Parts") Destroy(oldParent.gameObject);
+
+            bool canDissolve = sr.sharedMaterial != null && sr.sharedMaterial.HasProperty(DissolveId);
+            Vector2 dir = (Vector2)(sr.bounds.center - center);
+            dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Random.insideUnitCircle.normalized;
+            float power = settings.debrisForce * force * Random.Range(0.6f, 1.1f);
+            falling.Add(new Falling
+            {
+                renderer = sr,
+                restPosition = t.position,
+                velocity = new Vector3(dir.x * power, Mathf.Abs(dir.y) * power * 0.5f + Random.Range(0.6f, 1.3f) * force, 0f),
+                groundY = groundY + Random.Range(-0.2f, 0.08f),
+                spin = Random.Range(-300f, 300f),
                 fadeByAlpha = !canDissolve,
             });
         }

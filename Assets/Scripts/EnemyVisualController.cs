@@ -105,6 +105,7 @@ public class EnemyVisualController : MonoBehaviour
         current = TargetSilhouette();
 
         CollectBodies();
+        AddPartBodies();
         CollectWeaponElements();
         Material material = GetSharedMaterial(settings);
         if (material != null)
@@ -120,6 +121,11 @@ public class EnemyVisualController : MonoBehaviour
     // ─── 外から呼ぶ ───
     // ★ 近接攻撃を受けた瞬間に、一瞬だけ白く光る
     float flashTimer, flashDuration;
+    // 白い点滅の強さ（1→0）。部品に分けた敵（EnemyPartsVisual）が、部品をばらけさせるのに使う
+    public float FlashAmount => flashTimer > 0f ? flashTimer / flashDuration : 0f;
+    // 赤い目（部品に分けた敵が、兜の揺れに合わせて動かす）
+    public IReadOnlyList<SpriteRenderer> Eyes => eyes;
+
     public void Flash(float duration)
     {
         flashDuration = Mathf.Max(0.01f, duration);
@@ -304,12 +310,21 @@ public class EnemyVisualController : MonoBehaviour
             if (p != null) playerTransform = p.transform;
         }
 
-        foreach (HeldWeapon w in heldWeapons)
+        EnemyPartsVisual parts = GetComponent<EnemyPartsVisual>();
+        for (int i = 0; i < heldWeapons.Count; i++)
         {
+            HeldWeapon w = heldWeapons[i];
             if (w.renderer == null || w.busy) continue;
             Transform t = w.renderer.transform;
 
-            float hover = Mathf.Sin(Time.time * 2.2f + w.phase) * settings.heldWeaponHover;
+            // ★ 部品に分けた敵は、手甲で握る（手の揺れに付いていくので、自分では浮かせない）
+            float hoverAmount = settings.heldWeaponHover;
+            if (parts != null && parts.enabled && parts.TryGetHandPosition(i, out Vector3 hand))
+            {
+                w.baseLocalPosition = transform.InverseTransformPoint(hand);
+                hoverAmount = 0f;
+            }
+            float hover = Mathf.Sin(Time.time * 2.2f + w.phase) * hoverAmount;
             t.localPosition = w.baseLocalPosition + transform.InverseTransformVector(new Vector3(0f, hover, 0f));
 
             if (playerTransform != null)
@@ -482,6 +497,11 @@ public class EnemyVisualController : MonoBehaviour
         if (style == EnemyDeathStyle.Mist && StoryProgress.CurrentStagePerception == PerceptionState.Broken)
             style = EnemyDeathStyle.Collapse;
 
+        // ★ 部品に分けた敵：部品そのものを飛び散らせる（組み上げた姿は隠したまま、霧・目の位置に使う）
+        EnemyPartsVisual parts = GetComponent<EnemyPartsVisual>();
+        List<SpriteRenderer> partRenderers = parts != null ? parts.DetachForDeath() : null;
+        if (partRenderers != null) foreach (SpriteRenderer sr in partRenderers) bodies.Remove(sr);
+
         GameObject remains = new GameObject("EnemyRemains_" + gameObject.name);
         remains.transform.position = transform.position;
 
@@ -532,7 +552,8 @@ public class EnemyVisualController : MonoBehaviour
         }
 
         EnemyDeathEffect effect = remains.AddComponent<EnemyDeathEffect>();
-        effect.Init(settings, style, mainBody, eyes, weaponRenderers, weaponSteals);
+        effect.Init(settings, style, mainBody, eyes, weaponRenderers, weaponSteals, partRenderers != null);
+        if (partRenderers != null) effect.AddParts(partRenderers);
 
         bodies.Remove(mainBody);
         mainBody = null;
@@ -619,7 +640,8 @@ public class EnemyVisualController : MonoBehaviour
             if (sr.gameObject.name.StartsWith("HeldWeapon")) continue;
             bodies.Add(sr);
 
-            if (sr.sprite == null) continue;
+            if (sr.sprite == null || sr.GetComponentInParent<EnemyPartsVisual>() != null && sr.transform.parent != null
+                && sr.transform.parent.name == "Parts") continue;   // 部品は体（いちばん大きい絵）の候補にしない
             Vector3 size = sr.bounds.size;
             if (size.x * size.y > largest)
             {
@@ -627,6 +649,15 @@ public class EnemyVisualController : MonoBehaviour
                 mainBody = sr;
             }
         }
+    }
+
+    // ★ 部品に分けた敵：部品も体として扱う（実機では部品の層が Enemy にならないことがあるので、名前で選ばずに足す）
+    void AddPartBodies()
+    {
+        EnemyPartsVisual parts = GetComponent<EnemyPartsVisual>();
+        if (parts == null) return;
+        foreach (SpriteRenderer sr in parts.Renderers)
+            if (!bodies.Contains(sr)) bodies.Add(sr);
     }
 
     // ─── 赤く光る目 ───

@@ -123,8 +123,9 @@ public class EnemyVisualSettings : ScriptableObject
     [Tooltip("次の色へ移り変わる時間の割合（0で一瞬で切り替わる、1でずっと混ざりながら移る）")]
     [Range(0f, 1f)] public float elementCrossfade = 0.35f;
 
-    [Tooltip("外側の輪郭の太さ（素材のドット数）。素材の周りに同じ数以上の透明な余白が必要")]
-    [Range(0f, 4f)] public float outlineWidth = 1f;
+    [Tooltip("外側の輪郭の太さ（素材のドット数）。素材の周りに同じ数以上の透明な余白が必要。\n" +
+             "1より小さくすると、1ドットより細い線になる（画面では1ドットが数ピクセルに広がるため）")]
+    [Range(0f, 4f)] public float outlineWidth = 0.33f;   // 2026-10-21：1 では太すぎた（部品に分けた敵は部品ごとに付くので特に）
 
     [Tooltip("輪郭が明滅する幅（0で一定）。敵ごとにタイミングをずらす")]
     [Range(0f, 1f)] public float outlinePulse = 0.35f;

@@ -95,6 +95,14 @@ py -3 Tools/pixel_snap.py ArtSource/raw/ground/dirt_a.png -o Assets/assets/groun
 | 0章 封印跡：地面（L1 塩の割れ地、L2 塩、L3 枯れ海藻、L4 貝殻・砂紋・干上がった水たまり） | 森と同じ（L1 128×128を4×4分割、他は9px＝1ドット） |
 | 敵（魔物化した姿） | 元画像16px＝1ドット（約50×60px）。`accent=0.1` で目を残す |
 
+## 部品に分けた敵 `build_enemy_parts.py`
+上の段に組み上げた見本、下の段に部品を並べたシート（マゼンタ背景）から、動かせる部品を作る。
+```
+python3 Tools/build_enemy_parts.py Tools/enemy_parts/patrol_guard.json
+```
+レシピ（`Tools/enemy_parts/<名前>.json`）に、部品の名前・役割（head/body/shoulder/hand/skirt/hang）・見本の上での置き場所（中心 cx・上端 top）・描く順を、シートの左からの順に書く。
+出力は `Assets/assets/enemies/<名前>/`（組み上げた姿・parts/・layout.json）。Unity で「Tools/敵/部品の見た目を取り込む」を実行する。
+
 ## 仮スプライト `make_placeholders.py`
 ```
 py -3 Tools/make_placeholders.py          # 無いものだけ作る（本番素材のあるフォルダには作らない）
