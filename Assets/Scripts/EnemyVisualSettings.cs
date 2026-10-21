@@ -222,7 +222,7 @@ public class EnemyVisualSettings : ScriptableObject
     public bool showHeldWeapons = true;
 
     [Tooltip("武器の大きさ（プレイヤーが持った時の大きさに対する倍率）")]
-    [Range(0.2f, 1.5f)] public float heldWeaponScale = 0.7f;
+    [Range(0.2f, 1.5f)] public float heldWeaponScale = 0.85f;   // 2026-10-21：0.7 では小さかった（ひと回り大きく）
 
     [Tooltip("武器の画像の正面の向き補正（プレイヤーの武器Prefabと同じ180）")]
     public float heldWeaponAngleOffset = 180f;

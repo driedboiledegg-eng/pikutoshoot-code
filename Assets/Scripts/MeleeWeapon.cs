@@ -10,6 +10,19 @@ public class MeleeWeapon : WeaponBase
     [Tooltip("斬撃の回数（2〜3）")]
     public int slashCount = 2;
 
+    // ★ 1回の攻撃で振る回数：基本の回数 ＋ そのレベルの「斬撃回数+」（ExtraSlash）。
+    //   プレイヤーは Prefab の slashCount（2）を基本にする。敵の近接攻撃も同じ数え方にそろえる（EnemyVisualController）
+    public const int BaseSlashCount = 2;
+    public static int SlashCountFor(WeaponData data, int level, int baseCount = BaseSlashCount)
+    {
+        int count = baseCount;
+        WeaponLevelData lv = data != null ? data.GetLevelData(level) : null;
+        if (lv != null)
+            foreach (UniqueEffect effect in lv.uniqueEffects)
+                if (effect.effectType == UniqueEffectType.ExtraSlash) count += (int)effect.effectValue;
+        return Mathf.Max(1, count);
+    }
+
     [Tooltip("斬撃の間隔（秒）")]
     public float slashInterval = 0.15f;
 

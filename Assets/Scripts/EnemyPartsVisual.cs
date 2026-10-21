@@ -268,8 +268,8 @@ public class EnemyPartsVisual : MonoBehaviour
         switch (GripFor(data, sr))
         {
             case Grip.Bow:
-                // 弓は、弦を体の側に、弓を相手に向けて立てる
-                angle = tall ? theta : theta + 90f;
+                // 弓は、弦を体の側に、弓を相手に向けて立てる（絵の向きの都合で 180度回す）
+                angle = (tall ? theta : theta + 90f) + 180f;
                 position = hold + (Vector3)(aim * 0.12f);
                 break;
             case Grip.TwoHand:

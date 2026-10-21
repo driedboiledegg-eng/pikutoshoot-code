@@ -421,13 +421,21 @@ public class EnemyVisualController : MonoBehaviour
             held.trail = MeleeMotionRunner.CreateTrail(t, held.renderer, Color.white, 0.08f,
                 RenderLayers.GetName(held.renderer), held.renderer.sortingOrder - 1);
 
+        // ★ プレイヤーの同じ武器と同じ回数だけ振る（槍なら3回突く）。防御で振る時は1回だけ
+        int slashes = defend ? 1 : MeleeWeapon.SlashCountFor(held.data, 1);
+        int firstIndex = Random.Range(0, 2);
+        for (int s = 0; s < slashes; s++)
+        {
+        if (t == null) yield break;
+        Vector2 dirNow = TargetPos() - t.position;
+        if (dirNow.sqrMagnitude < 0.0001f) dirNow = dir;
         MeleeMotionContext c = new MeleeMotionContext
         {
             transform = t,
             motion = held.data.meleeMotion,
             targetPos = TargetPos,
-            dir = dir.normalized,
-            index = Random.Range(0, 2),
+            dir = dirNow.normalized,
+            index = firstIndex + s,   // 振り抜きは左右交互
             angleOf = d => MeleeMotionRunner.AngleAlong(held.renderer, d, settings.heldWeaponAngleOffset),
             setRotation = a => t.rotation = Quaternion.Euler(0f, 0f, a),
             startAngle = t.eulerAngles.z,
@@ -438,6 +446,7 @@ public class EnemyVisualController : MonoBehaviour
             shake = false,   // 敵の攻撃では画面を揺らさない
         };
         yield return MeleeMotionRunner.Run(c);
+        }
 
         // 持っていた位置へ戻る
         Vector3 from = t.position;
