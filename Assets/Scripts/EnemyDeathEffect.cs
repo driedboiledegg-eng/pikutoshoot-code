@@ -315,12 +315,12 @@ public class EnemyDeathEffect : MonoBehaviour
         {
             if (sr == null) continue;
             Transform t = sr.transform;
-            Transform oldParent = t.parent;
             t.SetParent(transform, true);
             // 部品をまとめていた SortingGroup から外れるので、自分で層と順番を持つ
             RenderLayers.Set(sr, RenderLayers.Get(body != null ? body : sr));
             sr.sortingOrder = (body != null ? body.sortingOrder : 0) + 1;
-            if (oldParent != null && oldParent.childCount == 0 && oldParent.name == "Parts") Destroy(oldParent.gameObject);
+            // 空になった部品のまとまり（Parts）は、ここでは消さない（亡骸と一緒に消える）。
+            //   途中で消すと、その中にいたレンダラーの描く順番を変えた時にエラーになるため
 
             bool canDissolve = sr.sharedMaterial != null && sr.sharedMaterial.HasProperty(DissolveId);
             Vector2 dir = (Vector2)(sr.bounds.center - center);

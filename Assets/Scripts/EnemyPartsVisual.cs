@@ -247,6 +247,20 @@ public class EnemyPartsVisual : MonoBehaviour
         foreach (SpriteRenderer g in glows) if (g != null) Destroy(g.gameObject);
         glows.Clear();
 
+        // ★ 持っていた武器を、部品のまとまり（SortingGroup）の外へ戻す。
+        //   まとまりの中のまま落とすと、あとで描く順番を変えた時（奪った武器が光って吸い寄せられる時）に
+        //   「Invalid SortingGroup index set in Renderer」になる
+        if (visual != null)
+        {
+            for (int i = 0; i < visual.HeldWeaponCount; i++)
+            {
+                SpriteRenderer held = visual.GetHeldWeaponRenderer(i);
+                if (held == null || held.transform.parent != partsRoot) continue;
+                held.transform.SetParent(transform, true);
+                held.sortingOrder = (body != null ? body.sortingOrder : 0) + 2;
+            }
+        }
+
         List<SpriteRenderer> result = new List<SpriteRenderer>();
         foreach (Live l in live)
             if (l.renderer != null) result.Add(l.renderer);
