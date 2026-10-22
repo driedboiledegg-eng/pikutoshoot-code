@@ -146,7 +146,7 @@ public class StageCardUI : MonoBehaviour
         baseScale = selected ? selectedScale : 1f;
         transform.localScale = Vector3.one * baseScale;
         transform.localRotation = Quaternion.Euler(0f, 0f, selected ? 0f : restAngle);
-        if (selected) transform.SetAsLastSibling();   // 選んだ依頼書を、重なりのいちばん上に
+        // ★ 並び順は変えない（変えると横並びの中で右端へ動いてしまう）
     }
 
     public void OnCardTapped()
@@ -164,7 +164,11 @@ public class StageCardUI : MonoBehaviour
         StageSelectManager ssm =
             manager as StageSelectManager;
         if (ssm != null)
-            ssm.OnStageCardTapped(stageData);
+        {
+            // ★ 依頼書（ステージの絵がある方）は、押すとそのまま裏返って詳細を開く。地図の印は選ぶだけ
+            if (stageImage != null) ssm.OpenStageFromCard(stageData, this);
+            else ssm.OnStageCardTapped(stageData);
+        }
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

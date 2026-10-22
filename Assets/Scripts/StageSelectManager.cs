@@ -679,9 +679,190 @@ public class StageSelectManager : MonoBehaviour
         ApplySelectionVisual(stage);
     }
 
+    // ★ 依頼書を押した：選んで地図を動かし、その紙が持ち上がりながら裏返って大きくなり、裏が詳細になる（2026-10-22）
+    public void OpenStageFromCard(StageData stage, StageCardUI card)
+    {
+        if (stage == null || flipping) return;
+        selectedStage = stage;
+        PanMapTo(stage, animate: true);
+        ApplySelectionVisual(stage);
+        if (stageDetailPanel == null) return;
+        StageDetailView view = StageDetailView.Attach(stageDetailPanel, this);
+        if (view != null) view.Show(stage);
+        StartCoroutine(FlipOpen(card));
+    }
+
+    bool flipping;
+    StageCardUI openedFrom;
+    Image detailDim;
+    Vector2 detailHome;
+    bool detailHomeSaved;
+
+    // 紙の四隅をパネルの中の位置・大きさに直す
+    static void RectIn(RectTransform target, RectTransform space, out Vector2 pos, out Vector2 size)
+    {
+        Vector3 world = target.TransformPoint(target.rect.center);
+        Vector2 local = space.InverseTransformPoint(world);
+        pos = local - space.rect.center;
+        Vector3 ls = target.lossyScale, ps = space.lossyScale;
+        size = new Vector2(target.rect.width * ls.x / ps.x, target.rect.height * ls.y / ps.y);
+    }
+
+    static float EaseOut(float t) => 1f - (1f - t) * (1f - t);
+    static float EaseInOut(float t) => t * t * (3f - 2f * t);
+
+    // 机の上を少し暗くして、詳細に目が行くように（押すと閉じる）
+    void EnsureDim(RectTransform space)
+    {
+        if (detailDim != null) return;
+        detailDim = UITheme.NewPanel(space, new Color(0.1f, 0.06f, 0.03f, 0f), "DetailDim", true);
+        detailDim.sprite = null;
+        detailDim.type = Image.Type.Simple;
+        UITheme.Stretch(detailDim.rectTransform);
+        Button b = detailDim.gameObject.AddComponent<Button>();
+        b.transition = Selectable.Transition.None;
+        b.onClick.AddListener(OnCloseDetailButton);
+    }
+
+    System.Collections.IEnumerator FlipOpen(StageCardUI card)
+    {
+        RectTransform detail = (RectTransform)stageDetailPanel.transform;
+        RectTransform space = (RectTransform)detail.parent;
+        if (!detailHomeSaved) { detailHome = detail.anchoredPosition; detailHomeSaved = true; }
+        if (card == null) { ShowStageDetail(selectedStage); yield break; }
+
+        flipping = true;
+        openedFrom = card;
+        EnsureDim(space);
+        detailDim.gameObject.SetActive(true);
+        detailDim.transform.SetAsLastSibling();
+        detail.SetAsLastSibling();   // ★ 世界地図・閉じるボタンより上に
+
+        // 表：依頼書の写しを、元の紙の位置に重ねる（元の紙は隠す）
+        RectIn((RectTransform)card.transform, space, out Vector2 startPos, out Vector2 startSize);
+        GameObject ghostObj = Instantiate(card.gameObject, space);
+        foreach (Selectable s in ghostObj.GetComponentsInChildren<Selectable>()) s.enabled = false;
+        foreach (StageCardUI u in ghostObj.GetComponentsInChildren<StageCardUI>()) u.enabled = false;
+        RectTransform ghost = (RectTransform)ghostObj.transform;
+        ghost.anchorMin = ghost.anchorMax = ghost.pivot = new Vector2(0.5f, 0.5f);
+        ghost.sizeDelta = startSize;
+        ghost.anchoredPosition = startPos;
+        ghost.localScale = Vector3.one;
+        ghost.SetAsLastSibling();
+        CanvasGroup cardGroup = card.GetComponent<CanvasGroup>();
+        if (cardGroup == null) cardGroup = card.gameObject.AddComponent<CanvasGroup>();
+        cardGroup.alpha = 0f;
+
+        Vector2 endSize = detail.sizeDelta;
+        Vector2 midPos = Vector2.Lerp(startPos, detailHome, 0.55f) + new Vector2(0f, 80f);
+        float midScale = Mathf.Lerp(1f, endSize.y / Mathf.Max(1f, startSize.y), 0.45f);
+        float startAngle = card.restAngle;
+
+        // ① 持ち上げながら表を半分裏返す（横に縮む）
+        const float half = 0.26f;
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / half)
+        {
+            float e = EaseOut(t);
+            ghost.anchoredPosition = Vector2.Lerp(startPos, midPos, e);
+            float s = Mathf.Lerp(1f, midScale, e);
+            ghost.localScale = new Vector3(s * Mathf.Cos(t * Mathf.PI * 0.5f), s, 1f);
+            ghost.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(startAngle, 0f, e));
+            detailDim.color = new Color(0.1f, 0.06f, 0.03f, 0.45f * e);
+            yield return null;
+        }
+        Destroy(ghostObj);
+
+        // ② 裏（詳細）が出てきて、大きく広がる
+        stageDetailPanel.SetActive(true);
+        float fromScale = startSize.y * midScale / Mathf.Max(1f, endSize.y);
+        const float rest = 0.32f;
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / rest)
+        {
+            float e = EaseInOut(t);
+            detail.anchoredPosition = Vector2.Lerp(midPos, detailHome, e);
+            float s = Mathf.Lerp(fromScale, 1f, e);
+            detail.localScale = new Vector3(s * Mathf.Sin(Mathf.Min(1f, t * 1.6f) * Mathf.PI * 0.5f), s, 1f);
+            detailDim.color = new Color(0.1f, 0.06f, 0.03f, 0.45f + 0.15f * e);
+            yield return null;
+        }
+        detail.anchoredPosition = detailHome;
+        detail.localScale = Vector3.one;
+        flipping = false;
+    }
+
+    // 閉じる：詳細が縮みながら裏返り、依頼書に戻って元の場所へ
+    System.Collections.IEnumerator FlipClose()
+    {
+        RectTransform detail = (RectTransform)stageDetailPanel.transform;
+        RectTransform space = (RectTransform)detail.parent;
+        StageCardUI card = openedFrom;
+        if (card == null || !card.gameObject.activeInHierarchy)
+        {
+            stageDetailPanel.SetActive(false);
+            if (detailDim != null) detailDim.gameObject.SetActive(false);
+            yield break;
+        }
+        flipping = true;
+        RectIn((RectTransform)card.transform, space, out Vector2 endPos, out Vector2 endSize);
+        Vector2 fullSize = detail.sizeDelta;
+        Vector2 midPos = Vector2.Lerp(endPos, detailHome, 0.55f) + new Vector2(0f, 80f);
+        float midScale = Mathf.Lerp(1f, fullSize.y / Mathf.Max(1f, endSize.y), 0.45f);
+        float toScale = endSize.y * midScale / Mathf.Max(1f, fullSize.y);
+
+        const float half = 0.24f;
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / half)
+        {
+            float e = EaseInOut(t);
+            detail.anchoredPosition = Vector2.Lerp(detailHome, midPos, e);
+            float s = Mathf.Lerp(1f, toScale, e);
+            detail.localScale = new Vector3(s * Mathf.Cos(t * Mathf.PI * 0.5f), s, 1f);
+            if (detailDim != null) detailDim.color = new Color(0.1f, 0.06f, 0.03f, 0.6f * (1f - e));
+            yield return null;
+        }
+        stageDetailPanel.SetActive(false);
+        detail.localScale = Vector3.one;
+        detail.anchoredPosition = detailHome;
+
+        GameObject ghostObj = Instantiate(card.gameObject, space);
+        foreach (Selectable s in ghostObj.GetComponentsInChildren<Selectable>()) s.enabled = false;
+        foreach (StageCardUI u in ghostObj.GetComponentsInChildren<StageCardUI>()) u.enabled = false;
+        CanvasGroup gg = ghostObj.GetComponent<CanvasGroup>();
+        if (gg != null) gg.alpha = 1f;
+        RectTransform ghost = (RectTransform)ghostObj.transform;
+        ghost.anchorMin = ghost.anchorMax = ghost.pivot = new Vector2(0.5f, 0.5f);
+        ghost.sizeDelta = endSize;
+        ghost.SetAsLastSibling();
+        float endAngle = card.transform.localEulerAngles.z;
+        const float rest = 0.26f;
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / rest)
+        {
+            float e = EaseOut(t);
+            ghost.anchoredPosition = Vector2.Lerp(midPos, endPos, e);
+            float s = Mathf.Lerp(midScale, 1f, e);
+            ghost.localScale = new Vector3(s * Mathf.Sin(t * Mathf.PI * 0.5f), s, 1f);
+            ghost.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(0f, endAngle, e));
+            yield return null;
+        }
+        Destroy(ghostObj);
+        CanvasGroup cg = card.GetComponent<CanvasGroup>();
+        if (cg != null) cg.alpha = 1f;
+        if (detailDim != null) detailDim.gameObject.SetActive(false);
+        openedFrom = null;
+        flipping = false;
+    }
+
     // ステージ詳細を表示
     void ShowStageDetail(StageData stage)
     {
+        // ★ 依頼書の紙があれば、そこから裏返して開く
+        if (!flipping && cardUIByStage.TryGetValue(stage, out StageCardUI fromCard) && fromCard != null)
+        {
+            StageDetailView v = StageDetailView.Attach(stageDetailPanel, this);
+            if (v != null) v.Show(stage);
+            StartCoroutine(FlipOpen(fromCard));
+            return;
+        }
+        if (stageDetailPanel != null) stageDetailPanel.transform.SetAsLastSibling();
         if (stageDetailPanel == null) return;
 
         // ★ 中身づくりは StageDetailView に任せる。
@@ -720,8 +901,10 @@ public class StageSelectManager : MonoBehaviour
     // 詳細パネルを閉じる
     public void OnCloseDetailButton()
     {
-        if (stageDetailPanel != null)
-            stageDetailPanel.SetActive(false);
+        if (stageDetailPanel == null || flipping) return;
+        if (openedFrom != null) { StartCoroutine(FlipClose()); return; }
+        stageDetailPanel.SetActive(false);
+        if (detailDim != null) detailDim.gameObject.SetActive(false);
     }
 
     // 挑戦ボタン
