@@ -67,5 +67,7 @@ public class CrowPeck : MonoBehaviour
         SkillEffects.Slow(target, slow, slowTime);
         if (defenseDown) SkillStatus.Of(target).Add(3f, damageTaken: 1.1f);
         HitEffectManager.PlayNormalHit(lastTargetPos);
+        // 黒い羽が散る
+        SkillParticles.Burst(lastTargetPos + Vector3.up * 0.2f, new Color(0.3f, 0.2f, 0.45f, 0.9f), 10, 2.5f, 0.7f, 0.14f, 0.3f);
     }
 }

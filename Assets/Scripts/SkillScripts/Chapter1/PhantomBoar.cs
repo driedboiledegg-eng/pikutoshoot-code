@@ -39,6 +39,8 @@ public class PhantomBoar : MonoBehaviour
             SkillEffects.Damage(c, damage);
             SkillEffects.Push(c, dir, knockback);
             HitEffectManager.PlayNormalHit(SkillEffects.PosOf(c));
+            SkillParticles.Burst(SkillEffects.PosOf(c), color, 10, 3f, 0.4f, 0.14f);
+            CameraShake.Shake(0.06f, 0.1f);
         }
 
         if (moved >= length)

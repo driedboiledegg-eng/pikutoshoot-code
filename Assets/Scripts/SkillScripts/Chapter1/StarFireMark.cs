@@ -15,7 +15,9 @@ public class StarFireMark : MonoBehaviour
     {
         caster = c; radius = r; delay = d; damage = dmg; this.burn = burn;
         this.markColor = markColor; this.fireColor = fireColor;
-        markSr = SkillFx.Make("Mark", markSprite, transform.position, r * 2f, SkillFx.A(markColor, 0f), "Shadow", 2, transform);
+        // ★ 地面に星の魔法陣が展開する（コードで描いた魔法陣）。降る直前に光が強まる
+        MagicCircleFx.Spawn(transform.position, r * 2.2f, markColor, MagicCircleTextures.Style.Star, d + 0.15f, unfold: Mathf.Min(0.5f, d * 0.5f));
+        markSr = SkillFx.Make("Mark", SkillFx.Glow, transform.position, r * 2f, SkillFx.A(markColor, 0f), "Shadow", 1, transform);
     }
 
     void Update()
@@ -23,13 +25,20 @@ public class StarFireMark : MonoBehaviour
         timer += Time.deltaTime;
         if (!fell)
         {
-            // 印がはっきりしていき、回る。降る直前に点滅
+            // 下の光がだんだん強くなり、降る直前に点滅
             float t = Mathf.Clamp01(timer / delay);
             float blink = t > 0.75f ? (Mathf.Sin(timer * 40f) > 0 ? 1f : 0.5f) : 1f;
-            if (markSr != null)
+            if (markSr != null) markSr.color = SkillFx.A(fireColor, 0.45f * t * blink);
+            // 降ってくる火（最後の0.25秒で、上から落ちてくる）
+            if (timer >= delay - 0.25f && meteor == null)
+                meteor = SkillFx.Make("Meteor", SkillFx.Glow, transform.position + Vector3.up * 5f, radius * 1.2f, fireColor, "Effect", 10);
+            if (meteor != null)
             {
-                markSr.color = SkillFx.A(markColor, markColor.a * Mathf.Min(1f, t * 2f) * blink);
-                markSr.transform.Rotate(0f, 0f, 120f * Time.deltaTime);
+                float k = Mathf.Clamp01((timer - (delay - 0.25f)) / 0.25f);
+                meteor.transform.position = transform.position + Vector3.up * (5f * (1f - k * k));
+                meteor.transform.localScale = new Vector3(meteor.transform.localScale.x, meteor.transform.localScale.x * 2.2f, 1f);
+                if (Random.value < 0.7f)
+                    SkillFx.Burst(meteor.transform.position + Vector3.up * 0.3f, radius * 0.8f, radius * 0.3f, SkillFx.A(fireColor, 0.5f), 0.2f, SkillFx.Glow, "Effect", 9);
             }
             if (timer >= delay) Fall();
             return;
@@ -50,11 +59,20 @@ public class StarFireMark : MonoBehaviour
         if (burnTimer >= BurnTime) Destroy(gameObject);
     }
 
+    SpriteRenderer meteor;
+
     void Fall()
     {
         fell = true;
+        if (meteor != null) Destroy(meteor.gameObject);
+        SkillParticles.Burst(transform.position, fireColor, 30, 5f, 0.6f, 0.18f, -0.3f);
+        bool hitPlayer = false;
         foreach (Component t in SkillEffects.OpponentsIn(caster, transform.position, radius))
+        {
             SkillEffects.Damage(t, damage);
+            if (t is PlayerController) hitPlayer = true;
+        }
+        CameraShake.Shake(hitPlayer ? 0.15f : 0.05f, 0.15f);
 
         // 火が降る：上から光の筋 → 地面で弾ける
         SkillFx.Burst(transform.position + Vector3.up * 0.4f, radius * 0.6f, radius * 1.2f, fireColor, 0.25f, SkillFx.Glow);

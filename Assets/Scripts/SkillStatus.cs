@@ -33,7 +33,10 @@ public class SkillStatus : MonoBehaviour
     {
         if (c == null) return null;
         SkillStatus s = c.GetComponent<SkillStatus>();
-        return s != null ? s : c.gameObject.AddComponent<SkillStatus>();
+        if (s != null) return s;
+        s = c.gameObject.AddComponent<SkillStatus>();
+        c.gameObject.AddComponent<SkillStatusVisual>(); // ★ 効果の見た目（オーラ・星など）
+        return s;
     }
 
     // 付いていれば返す（付いていない＝効果なし）

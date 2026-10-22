@@ -12,6 +12,8 @@ public class StarFireSkill : SkillBase
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Point;
     protected override float DefaultEnemyWindup => 0.8f;
+    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Star;
+    protected override Color SkillColor => markColor;
     [Header("=== 星読みの火 ===")]
     [Tooltip("印の数（Lv3で+2）")]
     public int markCount = 3;

@@ -41,6 +41,13 @@ public abstract class SkillBase : MonoBehaviour
     // 敵が「ため」の間にするモーション（子クラスで上書きする）
     protected virtual EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.None;
 
+    // ★ 使う時に足元に出す魔法陣の形（null なら出さない）
+    //   （前からあるスキルは自分の演出があるので出さない。1章のスキルが上書きする）
+    protected virtual MagicCircleTextures.Style? CastCircle => null;
+
+    // スキルの色（魔法陣・光の粒）
+    protected virtual Color SkillColor => EnemySkillEffect.ColorFor(skillData);
+
     // 現在のスキルレベル
     [HideInInspector]
     public int currentLevel = 1;
@@ -194,6 +201,7 @@ public abstract class SkillBase : MonoBehaviour
         else
         {
             NotifyActivation();
+            PlayCastBurst();
             OnActivate();
             BeginCooldown();
         }
@@ -245,6 +253,7 @@ public abstract class SkillBase : MonoBehaviour
 
         // スキル発動！
         if (!notified) NotifyActivation();
+        PlayCastBurst();
         OnActivate();
 
         if (postActivateDuration > 0f)
@@ -267,10 +276,25 @@ public abstract class SkillBase : MonoBehaviour
         if (parts != null && p != EnemyPartsVisual.SkillPose.None)
             parts.PlaySkillPose(p, duration + 0.3f, target != null ? target.position : enemy.transform.position + Vector3.down);
 
-        Color c = EnemySkillEffect.ColorFor(skillData);
+        // ★ 足元に魔法陣が展開し、周りから魔力（光の粒）が集まる
+        Color c = SkillColor;
         Vector3 pos = enemy.transform.position;
-        SkillFx.Burst(pos, 2.4f, 0.5f, SkillFx.A(c, 0.6f), duration, SkillFx.Glow);   // 光が集まる
-        SkillFx.Burst(pos, 2.0f, 0.6f, SkillFx.A(c, 0.7f), duration);                 // 輪が縮む
+        if (CastCircle.HasValue)
+            MagicCircleFx.Spawn(pos, 1.8f, SkillFx.A(c, 0.85f), CastCircle.Value, duration + 0.3f, enemy.transform,
+                unfold: Mathf.Min(0.45f, duration * 0.6f));
+        SkillParticles.Gather(pos + Vector3.up * 0.3f, c, 1.4f, duration, enemy.transform);
+        SkillFx.Burst(pos + Vector3.up * 0.3f, 1.6f, 0.4f, SkillFx.A(c, 0.6f), duration, SkillFx.Glow);
+    }
+
+    // ★ 使った瞬間：使い手からはじける光（プレイヤーは足元に魔法陣もぱっと出す）
+    protected void PlayCastBurst()
+    {
+        if (!CasterAlive || !CastCircle.HasValue) return;
+        Color c = SkillColor;
+        Vector3 pos = CasterPosition;
+        SkillParticles.Burst(pos + Vector3.up * 0.3f, c, 24, 3f, 0.5f, 0.14f);
+        if (!IsEnemyCast && CastCircle.HasValue)
+            MagicCircleFx.Spawn(pos, 1.8f, SkillFx.A(c, 0.85f), CastCircle.Value, 0.9f, CasterTransform, unfold: 0.3f);
     }
 
     void BeginCooldown()

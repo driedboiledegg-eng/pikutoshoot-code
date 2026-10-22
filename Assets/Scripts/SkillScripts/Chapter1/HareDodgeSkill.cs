@@ -52,6 +52,7 @@ public class HareDodgeSkill : AutoSkillBase
         // 跳ねてかわす：残像と、名前
         SkillFx.Burst(pos + Vector3.up * 0.3f, 0.6f, 1.4f, SkillFx.A(color, 0.6f), 0.3f, SkillFx.Glow);
         SkillFx.Burst(pos, 0.4f, 1.6f, color, 0.3f);
+        SkillParticles.Burst(pos + Vector3.up * 0.3f, color, 18, 3f, 0.5f, 0.12f);
         if (IsEnemyCast)
         {
             EnemySkillEffect.Play(null, pos, skillName, color);

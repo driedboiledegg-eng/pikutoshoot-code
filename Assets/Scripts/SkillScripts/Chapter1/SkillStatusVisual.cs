@@ -1,0 +1,124 @@
+using UnityEngine;
+
+// ★ スキルの効果がかかっている間の見た目（2026-10-22）。SkillStatus が自動で付ける
+//   強化（攻撃・速さ↑）：足元の魔法陣と立ちのぼる橙の光（強い時は赤）
+//   守り（受けるダメージ↓）：金色の光に包まれる
+//   弱り（受けるダメージ↑）：紫のしずくが落ちる
+//   遅い（速さ↓）：青い粒が落ちる　すくみ：頭の上を星が回る　よけ：足元に白い光の輪
+public class SkillStatusVisual : MonoBehaviour
+{
+    SkillStatus status;
+    MagicCircleFx buffCircle;
+    ParticleSystem buffAura, slowDrip, weakDrip;
+    SpriteRenderer guardGlow, dodgeRing;
+    SpriteRenderer[] stars;
+    bool strongBuff;
+
+    static readonly Color BuffColor = new Color(1f, 0.6f, 0.2f, 0.9f);
+    static readonly Color StrongColor = new Color(1f, 0.2f, 0.12f, 0.95f);
+    static readonly Color GuardColor = new Color(1f, 0.9f, 0.45f, 0.5f);
+    static readonly Color SlowColor = new Color(0.45f, 0.65f, 1f, 0.8f);
+    static readonly Color WeakColor = new Color(0.75f, 0.3f, 1f, 0.8f);
+    static readonly Color StarColor = new Color(1f, 0.95f, 0.4f, 1f);
+
+    void Awake() => status = GetComponent<SkillStatus>();
+
+    float HeadY
+    {
+        get
+        {
+            Collider2D col = GetComponent<Collider2D>();
+            return col != null ? col.bounds.max.y - transform.position.y + 0.35f : 0.9f;
+        }
+    }
+
+    void Update()
+    {
+        if (status == null) { status = GetComponent<SkillStatus>(); if (status == null) return; }
+
+        // 強化
+        bool buff = status.PowerMul > 1.01f || status.SpeedMul > 1.01f;
+        bool strong = status.PowerMul >= 1.45f;
+        if (buff && (buffAura == null || strong != strongBuff))
+        {
+            ClearBuff();
+            strongBuff = strong;
+            Color c = strong ? StrongColor : BuffColor;
+            buffAura = SkillParticles.Rising(transform, c, 0.35f, strong ? 26f : 16f, 1f, strong ? 0.16f : 0.12f);
+            buffCircle = MagicCircleFx.Spawn(transform.position, 1.3f, SkillFx.A(c, 0.7f),
+                strong ? MagicCircleTextures.Style.Beast : MagicCircleTextures.Style.Hex, 9999f, transform);
+        }
+        else if (!buff && buffAura != null) ClearBuff();
+
+        // 守り
+        bool guard = status.DamageTakenMul < 0.99f;
+        if (guard && guardGlow == null)
+            guardGlow = SkillFx.Make("GuardGlow", SkillFx.Glow, transform.position + Vector3.up * 0.3f, 1.4f, GuardColor, "Effect", 2, transform);
+        if (guardGlow != null)
+        {
+            if (!guard) { Destroy(guardGlow.gameObject); guardGlow = null; }
+            else guardGlow.color = SkillFx.A(GuardColor, GuardColor.a * (0.7f + 0.3f * Mathf.Sin(Time.time * 6f)));
+        }
+
+        // 遅い・弱り（落ちる粒）
+        slowDrip = Toggle(slowDrip, status.SpeedMul < 0.99f || status.Stunned, SlowColor);
+        weakDrip = Toggle(weakDrip, status.DamageTakenMul > 1.01f, WeakColor);
+
+        // すくみ：頭の上を星が回る
+        bool stunned = status.Stunned || status.SpeedMul < 0.5f;
+        if (stunned && stars == null)
+        {
+            stars = new SpriteRenderer[3];
+            for (int i = 0; i < 3; i++)
+                stars[i] = SkillFx.Make("StunStar", SkillFx.Glow, transform.position, 0.28f, StarColor, "Effect", 12, transform);
+        }
+        if (stars != null)
+        {
+            if (!stunned) { foreach (var s in stars) if (s != null) Destroy(s.gameObject); stars = null; }
+            else
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = Time.time * 6f + i * Mathf.PI * 2f / 3f;
+                    if (stars[i] != null)
+                        stars[i].transform.position = transform.position + new Vector3(Mathf.Cos(a) * 0.35f, HeadY + Mathf.Sin(a) * 0.1f, 0f);
+                }
+        }
+
+        // よけ：足元の白い光の輪
+        bool dodge = status.DodgeCharges > 0;
+        if (dodge && dodgeRing == null)
+            dodgeRing = SkillFx.Make("DodgeRing", SkillFx.Ring, transform.position, 1.1f, new Color(0.85f, 1f, 0.85f, 0.5f), "Shadow", 3, transform);
+        if (dodgeRing != null)
+        {
+            if (!dodge) { Destroy(dodgeRing.gameObject); dodgeRing = null; }
+            else dodgeRing.color = new Color(0.85f, 1f, 0.85f, 0.35f + 0.2f * Mathf.Sin(Time.time * 4f));
+        }
+    }
+
+    ParticleSystem Toggle(ParticleSystem ps, bool on, Color color)
+    {
+        if (on && ps == null)
+        {
+            ps = SkillParticles.Rising(transform, color, 0.3f, 10f, -0.6f, 0.1f);
+            ps.transform.localPosition = new Vector3(0f, HeadY - 0.2f, 0f);
+        }
+        else if (!on && ps != null)
+        {
+            var em = ps.emission; em.enabled = false;
+            Destroy(ps.gameObject, 1f);
+            ps = null;
+        }
+        return ps;
+    }
+
+    void ClearBuff()
+    {
+        if (buffAura != null) { var em = buffAura.emission; em.enabled = false; Destroy(buffAura.gameObject, 1f); buffAura = null; }
+        if (buffCircle != null) { buffCircle.Close(); buffCircle = null; }
+    }
+
+    void OnDestroy()
+    {
+        if (buffCircle != null) buffCircle.Close();
+    }
+}

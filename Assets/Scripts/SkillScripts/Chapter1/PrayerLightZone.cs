@@ -6,8 +6,8 @@ public class PrayerLightZone : MonoBehaviour
     ISkillCaster caster;
     float radius, duration, tick, healPerSecond, damageTaken, timer, tickTimer;
     Transform follow;
-    SpriteRenderer ringSr, glowSr;
     Color color;
+    ParticleSystem motes;
 
     public void Setup(ISkillCaster c, float r, float d, float tickInterval, float heal,
                       float damageTaken, Transform follow, Color color)
@@ -15,22 +15,16 @@ public class PrayerLightZone : MonoBehaviour
         caster = c; radius = r; duration = d; tick = Mathf.Max(0.1f, tickInterval);
         healPerSecond = heal; this.damageTaken = damageTaken; this.follow = follow; this.color = color;
 
-        // 地面の輪（キャラクターより下）と、中の柔らかい光
-        glowSr = SkillFx.Make("Glow", SkillFx.Glow, transform.position, r * 2f, SkillFx.A(color, color.a * 0.35f), "Shadow", 1, transform);
-        ringSr = SkillFx.Make("Ring", SkillFx.Ring, transform.position, r * 2f, color, "Shadow", 2, transform);
-        SkillFx.Burst(transform.position, r * 0.5f, r * 2.2f, color, 0.5f);
+        // 地面に聖なる魔法陣が展開し、中から光の粒が立ちのぼる
+        MagicCircleFx.Spawn(transform.position, r * 2f, color, MagicCircleTextures.Style.Holy, d, transform, unfold: 0.6f);
+        motes = SkillParticles.Rising(transform, color, r * 0.8f, 18f, 0.7f, 0.12f);
+        SkillParticles.Burst(transform.position, color, 30, 4f, 0.6f, 0.16f);
     }
 
     void Update()
     {
         if (follow != null) transform.position = follow.position;
-
         timer += Time.deltaTime;
-        // 脈打つ光
-        float pulse = 0.8f + 0.2f * Mathf.Sin(timer * 4f);
-        float fade = Mathf.Clamp01((duration - timer) / 0.4f);
-        if (ringSr != null) ringSr.color = SkillFx.A(color, color.a * pulse * fade);
-        if (glowSr != null) glowSr.color = SkillFx.A(color, color.a * 0.35f * pulse * fade);
 
         tickTimer += Time.deltaTime;
         if (tickTimer >= tick)
@@ -40,12 +34,15 @@ public class PrayerLightZone : MonoBehaviour
             {
                 SkillEffects.Heal(ally, healPerSecond * tick);
                 if (damageTaken < 1f) SkillStatus.Of(ally).Add(tick + 0.1f, damageTaken: damageTaken);
-                // 立ちのぼる小さな光
-                Vector3 p = SkillEffects.PosOf(ally) + (Vector3)(Random.insideUnitCircle * 0.3f);
-                SkillFx.Burst(p, 0.15f, 0.45f, SkillFx.A(color, 0.9f), 0.5f, SkillFx.Glow);
+                // 回復した相手から、緑がかった光が立ちのぼる
+                SkillParticles.Burst(SkillEffects.PosOf(ally) + Vector3.up * 0.3f, new Color(0.6f, 1f, 0.6f, 0.9f), 6, 1.2f, 0.7f, 0.12f, -0.3f);
             }
         }
 
-        if (timer >= duration) Destroy(gameObject);
+        if (timer >= duration - 0.3f && motes != null)
+        {
+            var em = motes.emission; em.enabled = false;
+        }
+        if (timer >= duration + 1f) Destroy(gameObject);
     }
 }

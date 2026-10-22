@@ -9,11 +9,15 @@ public class HowlSkill : SkillBase
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Howl;
     protected override float DefaultEnemyWindup => 0.7f;
+    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Beast;
+    protected override Color SkillColor => color;
     [Header("=== 遠吠え ===")]
     [Tooltip("届く半径（レベルの rangeMultiplier を掛ける）")]
-    public float radius = 3f;
+    public float radius = 4f;
     [Tooltip("すくむ時間（秒。レベルの durationMultiplier を掛ける）")]
-    public float stunDuration = 1.5f;
+    public float stunDuration = 2f;
+    [Tooltip("押し返す強さ（敵だけ）")]
+    public float push = 2.5f;
     public Color color = new Color(0.65f, 0.75f, 1f, 0.8f);
 
     // 敵が使う時：プレイヤーが声の届く所にいる時だけ
@@ -27,16 +31,27 @@ public class HowlSkill : SkillBase
         float d = stunDuration * (lv != null ? lv.durationMultiplier : 1f);
         Vector3 pos = CasterPosition;
 
-        // 声の波紋（3重）
-        SkillFx.Burst(pos, 0.4f, r * 2f, color, 0.5f);
-        SkillFx.Burst(pos, 0.2f, r * 1.5f, SkillFx.A(color, 0.6f), 0.4f);
-        SkillFx.Burst(pos, 0.1f, r * 1.0f, SkillFx.A(color, 0.4f), 0.3f);
+        // 声の波紋：輪が時間差で何重にも広がり、土ぼこりが外へ吹き飛ぶ。画面も揺れる
+        StartCoroutine(Waves(pos, r));
+        SkillParticles.Burst(pos, new Color(0.8f, 0.75f, 0.65f, 0.7f), 36, 7f, 0.6f, 0.2f);
+        CameraShake.Shake(IsEnemyCast ? 0.12f : 0.18f, 0.3f);
 
         foreach (Component t in SkillEffects.OpponentsIn(caster, pos, r))
         {
+            Vector3 tp = SkillEffects.PosOf(t);
             SkillEffects.Stun(t, d);
+            SkillEffects.Push(t, tp - pos, push);  // ★ 吹き飛ばされて、すくむ（効いたと分かるように）
             if (currentLevel >= 5) SkillStatus.Of(t).Add(3f, damageTaken: 1.2f);
-            SkillFx.Burst(SkillEffects.PosOf(t) + Vector3.up * 0.5f, 0.2f, 0.7f, color, 0.4f, SkillFx.Glow);
+            SkillParticles.Burst(tp + Vector3.up * 0.5f, color, 10, 2f, 0.5f, 0.12f);
+        }
+    }
+
+    System.Collections.IEnumerator Waves(Vector3 pos, float r)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            SkillFx.Burst(pos, 0.4f, r * 2f * (1f - i * 0.12f), SkillFx.A(color, 0.9f - i * 0.15f), 0.55f);
+            yield return new WaitForSeconds(0.1f);
         }
     }
 }

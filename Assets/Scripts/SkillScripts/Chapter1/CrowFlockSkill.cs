@@ -10,6 +10,8 @@ public class CrowFlockSkill : AutoSkillBase
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Spread;
     protected override float DefaultEnemyWindup => 0.6f;
+    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;
+    protected override Color SkillColor => new Color(0.55f, 0.35f, 0.8f, 0.9f);
     [Header("=== 黒羽の群れ ===")]
     public int crowCount = 3;
     [Tooltip("この距離に相手がいると飛び出す")]

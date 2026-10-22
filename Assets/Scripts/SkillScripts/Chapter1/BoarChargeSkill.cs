@@ -130,6 +130,8 @@ public class BoarChargeSkill : DragSkillBase
         while (t < chargeWindup)
         {
             if (enemy == null) yield break;
+            if (Random.value < 0.15f)
+                SkillParticles.Burst(enemy.transform.position + Vector3.down * 0.3f, new Color(0.7f, 0.6f, 0.45f, 0.7f), 4, 1.5f, 0.5f, 0.18f, -0.2f);
             if (Random.value < 0.5f)
                 SkillFx.Burst(enemy.transform.position + (Vector3)(Random.insideUnitCircle * 0.3f) + Vector3.down * 0.3f,
                     0.2f, 0.7f, new Color(0.7f, 0.6f, 0.45f, 0.7f), 0.4f, SkillFx.Glow, "Shadow", 4);
@@ -158,6 +160,7 @@ public class BoarChargeSkill : DragSkillBase
             t += Time.deltaTime;
             yield return null;
         }
+        if (enemy != null) SkillParticles.Burst(enemy.transform.position, new Color(0.7f, 0.6f, 0.45f, 0.8f), 20, 3f, 0.6f, 0.22f);
         if (enemy != null && currentLevel >= 5) PhantomBoar.Shockwave(caster, enemy.transform.position, damage * 0.5f, phantomColor);
     }
 }

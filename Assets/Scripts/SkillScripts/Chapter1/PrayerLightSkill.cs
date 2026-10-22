@@ -1,15 +1,17 @@
 using UnityEngine;
 
 // ★ 聖職者：祈りの灯（2026-10-22）
-//   足元に光る輪を置く。輪の中にいる味方は、毎秒少しずつ回復する
-//   敵が使う：輪の中の敵が回復する（プレイヤーは輪の中の敵を先に倒すか、押し出す）
-//   Lv3：輪の中では受けるダメージ−15%　Lv5：輪が使い手についてくる
+//   光る魔法陣を置く。輪の中にいる味方は、毎秒少しずつ回復する
+//   敵が使う：自分ではなく、近くの仲間（いちばん傷ついている仲間）の足元に置く（2026-10-22 変更）
+//   Lv3：輪の中では受けるダメージ−15%　Lv5：輪が置いた相手についてくる
 public class PrayerLightSkill : SkillBase
 {
-
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.9f;
+    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Holy;
+    protected override Color SkillColor => color;
+
     [Header("=== 祈りの灯 ===")]
     [Tooltip("輪の半径（レベルの rangeMultiplier を掛ける）")]
     public float radius = 2f;
@@ -17,8 +19,10 @@ public class PrayerLightSkill : SkillBase
     public float duration = 6f;
     [Tooltip("回復する間隔（秒）")]
     public float tickInterval = 0.5f;
+    [Tooltip("敵が使う時、仲間を探す距離")]
+    public float allySearchRadius = 6f;
     [Tooltip("輪の色")]
-    public Color color = new Color(1f, 0.9f, 0.5f, 0.55f);
+    public Color color = new Color(1f, 0.88f, 0.45f, 0.8f);
 
     protected override void OnActivate()
     {
@@ -27,12 +31,36 @@ public class PrayerLightSkill : SkillBase
         float d = duration * (lv != null ? lv.durationMultiplier : 1f);
         float healPerSecond = lv != null ? CalculateHeal(lv) : 4f;
 
+        Transform at = PickPlace();
+        Vector3 pos = at != null ? at.position : CasterPosition;
+
+        // 使い手から置く場所へ、光の筋が飛ぶ
+        if (at != null && at != CasterTransform)
+            SkillFx.Beam(CasterPosition + Vector3.up * 0.4f, pos, color, 0.35f);
+
         GameObject obj = new GameObject("PrayerLight_Auto");
-        obj.transform.position = CasterPosition;
+        obj.transform.position = pos;
         PrayerLightZone zone = obj.AddComponent<PrayerLightZone>();
         zone.Setup(caster, r, d, tickInterval, healPerSecond,
             damageTaken: currentLevel >= 3 ? 0.85f : 1f,
-            follow: currentLevel >= 5 ? CasterTransform : null,
+            follow: currentLevel >= 5 ? at : null,
             color: color);
+    }
+
+    // 置く場所：敵 → 近くでいちばん傷ついている仲間（自分以外を優先）。プレイヤー → 自分
+    Transform PickPlace()
+    {
+        if (!IsEnemyCast || !(caster is EnemySkillCaster ec) || ec.Enemy == null) return CasterTransform;
+        EnemyController best = null;
+        float bestScore = float.MaxValue;
+        foreach (Collider2D hit in Physics2D.OverlapCircleAll(ec.Enemy.transform.position, allySearchRadius))
+        {
+            EnemyController e = hit != null ? hit.GetComponent<EnemyController>() : null;
+            if (e == null || e == ec.Enemy) continue;
+            // 傷ついているほど・周りに仲間が多いほど選ぶ
+            float score = e.HPRatio - 0.05f * Physics2D.OverlapCircleAll(e.transform.position, radius).Length;
+            if (score < bestScore) { bestScore = score; best = e; }
+        }
+        return best != null ? best.transform : ec.Enemy.transform;
     }
 }

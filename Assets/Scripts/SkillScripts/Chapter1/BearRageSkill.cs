@@ -10,6 +10,8 @@ public class BearRageSkill : SkillBase
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Rage;
     protected override float DefaultEnemyWindup => 0.9f;
+    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Beast;
+    protected override Color SkillColor => color;
     [Header("=== 荒熊の怒り ===")]
     [Tooltip("続く時間（秒。レベルの durationMultiplier を掛ける）")]
     public float duration = 10f;
@@ -35,9 +37,11 @@ public class BearRageSkill : SkillBase
                        : caster is PlayerSkillCaster pc ? pc.Player : null;
         if (self != null) SkillStatus.Of(self).Add(d, power: powerMultiplier, knockbackImmune: true);
 
+        // 赤い衝撃と、湯気のように立ちのぼる赤い光（怒っている間のオーラは SkillStatusVisual が出す）
         Vector3 pos = CasterPosition;
-        SkillFx.Burst(pos, 0.5f, 2.6f, color, 0.5f);
-        SkillFx.Burst(pos, 0.8f, 1.8f, SkillFx.A(color, 0.6f), 0.35f, SkillFx.Glow);
-        RallyGlow.Attach(CasterTransform, d, color, 1.8f);
+        SkillFx.Burst(pos, 0.5f, 3f, color, 0.5f);
+        SkillFx.Burst(pos, 0.8f, 2.2f, SkillFx.A(color, 0.6f), 0.35f, SkillFx.Glow);
+        SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 40, 5f, 0.8f, 0.2f, -0.5f);
+        CameraShake.Shake(IsEnemyCast ? 0.1f : 0.15f, 0.3f);
     }
 }

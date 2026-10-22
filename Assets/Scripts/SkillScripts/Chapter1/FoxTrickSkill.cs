@@ -11,6 +11,8 @@ public class FoxTrickSkill : SkillBase
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Puff;
     protected override float DefaultEnemyWindup => 0.5f;
+    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;
+    protected override Color SkillColor => new Color(1f, 0.75f, 0.45f, 0.9f);
     [Header("=== 化かし ===")]
     public int decoyCount = 2;
     [Tooltip("分身が残る時間（秒。レベルの durationMultiplier を掛ける）")]
@@ -43,5 +45,6 @@ public class FoxTrickSkill : SkillBase
         // 煙の「ぼん」（本体から）
         SkillFx.Burst(pos, 0.4f, 2.2f, new Color(1f, 1f, 1f, 0.7f), 0.5f, SkillFx.Glow);
         SkillFx.Burst(pos, 0.3f, 2.6f, new Color(1f, 0.85f, 0.6f, 0.6f), 0.5f);
+        SkillParticles.Burst(pos + Vector3.up * 0.3f, new Color(0.9f, 0.9f, 0.95f, 0.6f), 30, 2.5f, 0.9f, 0.3f, -0.2f);
     }
 }

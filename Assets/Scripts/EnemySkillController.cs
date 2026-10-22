@@ -56,6 +56,8 @@ public class EnemySkillSlot
 
     [HideInInspector] public float cooldownTimer = 0f;
     [HideInInspector] public bool hpThresholdTriggered = false;
+    [System.NonSerialized] public bool readyToCast;   // ★ 確率に当たって、使える時を待っている
+    [System.NonSerialized] public float waitTimer;     // 待っている時間
     [System.NonSerialized] public SkillBase skill; // 作ったスキル本体
 
     public float GetCooldown()
@@ -146,9 +148,20 @@ public class EnemySkillController : MonoBehaviour
                 case SkillTriggerType.Cooldown:
                     slot.cooldownTimer += Time.deltaTime;
                     if (slot.cooldownTimer < slot.GetCooldown()) break;
-                    if (Random.value > slot.activationRate) { slot.cooldownTimer = 0f; break; }
-                    // 条件が合わず使えなかった時（居合斬りで相手が遠い など）は、次のフレームでまた試す
-                    if (slot.skill.CastByAI()) slot.cooldownTimer = 0f;
+                    // ★ 使う確率は、クールタイムが明けた時に1回だけ引く（2026-10-22 修正：
+                    //   以前は条件が合うまで毎フレーム引き直していて、遠吠えなどがほとんど使われなかった）
+                    if (!slot.readyToCast)
+                    {
+                        if (Random.value > slot.activationRate) { slot.cooldownTimer = 0f; break; }
+                        slot.readyToCast = true;
+                        slot.waitTimer = 0f;
+                    }
+                    // 条件が合わず使えなかった時（相手が遠い など）は、次のフレームでまた試す。8秒待っても使えなければ、やり直し
+                    if (slot.skill.CastByAI() || (slot.waitTimer += Time.deltaTime) > 8f)
+                    {
+                        slot.cooldownTimer = 0f;
+                        slot.readyToCast = false;
+                    }
                     break;
 
                 case SkillTriggerType.HPThreshold:

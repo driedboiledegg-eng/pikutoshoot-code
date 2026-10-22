@@ -11,6 +11,8 @@ public class RallySkill : SkillBase
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.7f;
+    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Hex;
+    protected override Color SkillColor => color;
     [Header("=== 号令 ===")]
     [Tooltip("届く半径（敵が使う時。レベルの rangeMultiplier を掛ける）")]
     public float radius = 4f;
@@ -30,15 +32,20 @@ public class RallySkill : SkillBase
         float taken = currentLevel >= 5 ? 0.8f : 1f;
 
         Vector3 pos = CasterPosition;
+        // 号令の波：大きな六芒星が一瞬広がり、輪が何重にも走る
+        MagicCircleFx.Spawn(pos, r * 2f, SkillFx.A(color, 0.7f), MagicCircleTextures.Style.Hex, 0.9f, unfold: 0.25f);
         SkillFx.Burst(pos, 0.5f, r * 2f, color, 0.6f);
-        SkillFx.Burst(pos, 0.3f, r * 1.3f, SkillFx.A(color, 0.5f), 0.45f);
+        SkillFx.Burst(pos, 0.3f, r * 1.4f, SkillFx.A(color, 0.6f), 0.45f);
+        SkillParticles.Burst(pos, color, 40, 6f, 0.7f, 0.16f);
+        if (!IsEnemyCast) CameraShake.Shake(0.08f, 0.15f);
 
+        // かかった味方へ、使い手から光が飛ぶ（強化中のオーラは SkillStatusVisual が出す）
         foreach (Component ally in SkillEffects.AlliesIn(caster, pos, r))
         {
             SkillStatus.Of(ally).Add(d, speed: speedMultiplier, power: powerMultiplier, damageTaken: taken);
-            SkillFx.Burst(SkillEffects.PosOf(ally), 0.3f, 1.2f, color, 0.5f, SkillFx.Glow);
-            if (ally is EnemyController e) RallyGlow.Attach(e.transform, d, color);
+            Vector3 ap = SkillEffects.PosOf(ally);
+            if (Vector2.Distance(ap, pos) > 0.3f) SkillFx.Beam(pos + Vector3.up * 0.4f, ap + Vector3.up * 0.3f, color, 0.3f, 0.25f);
+            SkillParticles.Burst(ap + Vector3.up * 0.3f, color, 12, 2f, 0.5f, 0.12f);
         }
-        if (!IsEnemyCast && CasterAlive) RallyGlow.Attach(CasterTransform, d, color);
     }
 }
