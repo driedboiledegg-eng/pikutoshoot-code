@@ -89,6 +89,33 @@ public static class EnemySkillEffect
         tmp.StartCoroutine(AnimateSkillNameText(obj, tmp));
     }
 
+    // ★ 表示中のスキル名（2026-10-22）。続けて出ると、前の文字を上へ押し上げて重ならないようにする
+    //   （プレイヤーのスキルのバナーが積み上がるのと同じ考え方）
+    class Label
+    {
+        public GameObject obj;
+        public Vector3 basePos;
+        public float push, pushTarget;
+    }
+    static readonly System.Collections.Generic.List<Label> labels = new System.Collections.Generic.List<Label>();
+    const float LineHeight = 0.45f;
+
+    static Label Register(GameObject obj)
+    {
+        labels.RemoveAll(l => l.obj == null);
+        Vector3 p = obj.transform.position;
+        // 近くに出ている文字（同じ敵・すぐ隣の敵）を1行ぶん上へ押し上げる
+        foreach (Label l in labels)
+        {
+            Vector3 lp = l.basePos + Vector3.up * l.pushTarget;
+            if (Mathf.Abs(lp.x - p.x) < 1.8f && lp.y - p.y > -0.3f && lp.y - p.y < LineHeight * 4f)
+                l.pushTarget += LineHeight;
+        }
+        Label label = new Label { obj = obj, basePos = p };
+        labels.Add(label);
+        return label;
+    }
+
     static IEnumerator AnimateSkillNameText(GameObject obj, TextMeshPro tmp)
     {
         // アニメーション設定
@@ -96,17 +123,20 @@ public static class EnemySkillEffect
         float duration = 2.4f; // 表示時間
         float riseSpeed = 0.18f; // 上に浮く速さ
         float timer = 0f;
+        Label label = Register(obj);
 
         while (timer < duration)
         {
             timer += Time.deltaTime;
             float t = timer / duration;
 
-            // 上にゆっくり浮き上がる（出た瞬間だけ少し弾む）
+            // 出た瞬間だけ少し弾む
             float pop = t < 0.08f ? 1f + 0.4f * (t / 0.08f) : Mathf.Lerp(1.4f, 1f, Mathf.Clamp01((t - 0.08f) / 0.1f));
             obj.transform.localScale = Vector3.one * pop;
-            obj.transform.position +=
-                Vector3.up * riseSpeed * Time.deltaTime;
+
+            // ゆっくり浮き上がる＋押し上げられた分（なめらかに）
+            label.push = Mathf.Lerp(label.push, label.pushTarget, 1f - Mathf.Exp(-14f * Time.deltaTime));
+            obj.transform.position = label.basePos + Vector3.up * (riseSpeed * timer + label.push);
 
             // 最初は不透明、後半でフェードアウト
             if (t > 0.75f)
@@ -120,6 +150,7 @@ public static class EnemySkillEffect
             yield return null;
         }
 
+        labels.Remove(label);
         Object.Destroy(obj);
     }
 
