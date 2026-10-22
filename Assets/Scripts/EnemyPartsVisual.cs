@@ -20,7 +20,7 @@ using UnityEngine.Rendering;
 [DefaultExecutionOrder(100)]   // EnemyVisualController（目の位置）の後で動かす
 public class EnemyPartsVisual : MonoBehaviour
 {
-    public enum Role { Body, Head, Shoulder, Hand, Skirt, Hang, Arm }
+    public enum Role { Body, Head, Shoulder, Hand, Skirt, Hang, Arm, Tail, LegFront, LegHind }
 
     [System.Serializable]
     public class Part
@@ -141,6 +141,7 @@ public class EnemyPartsVisual : MonoBehaviour
             obj.transform.localPosition = l.rest;
             live.Add(l);
             if (p.role == Role.Head && head == null) head = l;
+            if (p.role == Role.LegFront || p.role == Role.LegHind) isAnimal = true;
             if (p.role == Role.Hang && p.light && hangLight.a > 0f) CreateGlow(sr);
         }
 
@@ -176,6 +177,7 @@ public class EnemyPartsVisual : MonoBehaviour
             if (p != null) playerTransform = p.transform;
         }
         UpdateHands(dt, playerTransform != null ? playerTransform.position : transform.position + Vector3.down);
+        if (isAnimal) UpdateGait(dt);
 
         float t = Time.time + seed;
         Vector3 headOffset = Vector3.zero;
@@ -204,6 +206,13 @@ public class EnemyPartsVisual : MonoBehaviour
             px.y = Mathf.Round(px.y);
             Vector3 offset = (Vector3)(px / PixelsPerUnit);
             Vector3 goal = l.rest + offset;
+
+            // ★ 動物：浮かずに、地面を歩く（脚を交互に上げる・胴が揺れる・頭がうなずく・尻尾を振る）
+            if (isAnimal)
+            {
+                AnimalPose(l, goal - (Vector3)(new Vector2(sway, bob) / PixelsPerUnit), t);
+                continue;
+            }
 
             // 腕（上腕・手）は、あとでまとめて動かす（上腕の先＝ひじに手を付けるため）
             if (role == Role.Hand || role == Role.Arm)
@@ -409,6 +418,68 @@ public class EnemyPartsVisual : MonoBehaviour
     readonly Dictionary<Live, Vector3> handTargets = new Dictionary<Live, Vector3>();
     readonly Dictionary<Live, float> handAngle = new Dictionary<Live, float>();
     readonly Dictionary<Live, Vector3> limbGoal = new Dictionary<Live, Vector3>();
+
+    // ━━━ 動物の歩き方 ━━━
+    [Header("=== 動物の歩き方 ===")]
+    [Tooltip("1秒に踏み出す歩数（動いていない時もゆっくり足踏みする）")]
+    public float stepRate = 2.2f;
+    [Tooltip("脚を上げる高さ（ドット）")]
+    public float legLift = 2f;
+    [Tooltip("尻尾を振る角度（度）")]
+    public float tailWag = 18f;
+
+    bool isAnimal;
+    float stepPhase;
+
+    void UpdateGait(float dt)
+    {
+        float speed01 = Mathf.Clamp01(velocity.magnitude / 1.5f);
+        stepPhase += dt * stepRate * Mathf.PI * 2f * (0.35f + 0.65f * speed01);
+    }
+
+    // goal：浮く動きを除いた位置（遅れて付いてくる・ばらける動きは入っている）
+    void AnimalPose(Live l, Vector3 goal, float t)
+    {
+        float speed01 = Mathf.Clamp01(velocity.magnitude / 1.5f);
+        float walk = 0.3f + 0.7f * speed01;
+        Transform tr = l.renderer.transform;
+        float px = 1f / PixelsPerUnit;
+        switch (l.part.role)
+        {
+            case Role.LegFront:
+            case Role.LegHind:
+            {
+                // 対角の脚（左前と右後ろ、右前と左後ろ）が同時に上がる
+                bool left = l.part.offset.x < 0f;
+                bool front = l.part.role == Role.LegFront;
+                float offset = (left == front) ? 0f : Mathf.PI;
+                float s = Mathf.Sin(stepPhase + offset);
+                float lift = Mathf.Max(0f, s) * legLift * walk;
+                float length = l.renderer.sprite.bounds.size.y;
+                Vector3 top = goal + new Vector3(0f, length + Mathf.Round(lift) * px, 0f);
+                Quaternion rot = Quaternion.Euler(0f, 0f, (left ? -1f : 1f) * 6f * s * walk);
+                tr.localRotation = rot;
+                tr.localPosition = top + rot * new Vector3(0f, -length, 0f);
+                break;
+            }
+            case Role.Tail:
+            {
+                // 付け根（絵の下端＝ピボット）を中心に振る。歩くと速く
+                float wag = Mathf.Sin(t * (3f + 5f * speed01) + seed) * tailWag;
+                tr.localRotation = Quaternion.Euler(0f, 0f, wag);
+                tr.localPosition = goal;
+                break;
+            }
+            case Role.Head:
+                // 一歩ごとに小さくうなずく
+                tr.localPosition = goal + new Vector3(0f, -Mathf.Round(Mathf.Abs(Mathf.Sin(stepPhase)) * walk) * px, 0f);
+                break;
+            default:
+                // 胴：一歩ごとに上下に揺れる
+                tr.localPosition = goal + new Vector3(0f, Mathf.Round(Mathf.Abs(Mathf.Cos(stepPhase)) * walk) * px, 0f);
+                break;
+        }
+    }
 
     // ★ 腕：付け根（絵の上端＝肩）は動かさず、肩を中心に回して、握った指を武器の持ち手へ向ける
     //   （横へずらして形のまま持たせると不自然なため）。上腕がある敵は、上腕の先（ひじ）に手が付き、手もひじを中心に回る。

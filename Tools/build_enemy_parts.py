@@ -99,7 +99,45 @@ def keep_true_color(img):
     return img, Image.fromarray(mask)
 
 
-ROLE_ORDER = {"body": 2, "hang": 3, "arm": 4, "shoulder": 5, "head": 6, "hand": 7}
+ROLE_ORDER = {"body": 2, "hang": 3, "arm": 4, "shoulder": 5, "head": 6, "hand": 7,
+              "tail": 1, "leg_h": 1, "leg_f": 5}
+
+
+def auto_place_animal(parts, small):
+    """四つ足の動物（正面・やや上から。頭が手前、胴が奥）：尻尾 → 胴 → 後ろ脚（胴の両脇） → 頭（胴の下半分に重ねる）
+      → 前脚（頭の下の両脇）。名前の _l / _r で左右（_l が画面の左）"""
+    def find(role, side=None):
+        for p in parts:
+            if p.get("skip") or p["role"] != role:
+                continue
+            if side and not p["name"].endswith("_" + side):
+                continue
+            return p
+        return None
+
+    def size(p):
+        return small[p["name"]].size if p else (0, 0)
+
+    pos = {}
+    tail, body, head = find("tail"), find("body"), find("head")
+    tw, th = size(tail)
+    bw, bh = size(body)
+    hw, hh = size(head)
+    body_top = round(th * 0.55) if tail else 0
+    if tail: pos[tail["name"]] = (0, 0)
+    if body: pos[body["name"]] = (0, body_top)
+    head_top = body_top + round(bh * 0.35)
+    if head: pos[head["name"]] = (0, head_top)
+    for side, sign in (("l", -1), ("r", 1)):
+        hind, front = find("leg_h", side), find("leg_f", side)
+        if hind:
+            gw, gh = size(hind)
+            pos[hind["name"]] = (sign * (bw / 2 - gw * 0.3), body_top + round(bh * 0.4))
+        if front:
+            fw, fh = size(front)
+            # 前脚は頭の陰から出る（付け根は頭に隠れ、足先だけが頭の下にのぞく）
+            pos[front["name"]] = (sign * (hw / 2 - fw * 0.35), head_top + round(hh * 0.2))
+    return pos
 
 
 def auto_place(parts, small, arm_overlap=None, hand_overlap=3, head_lift=2):
@@ -224,7 +262,10 @@ def compose(name, parts, small, out_dir, recipe):
     (out_dir / "parts").mkdir(parents=True, exist_ok=True)
 
     # 置き場所が書かれていない部品は、大きさから自動で並べる（dx・dy で少しずらせる）
-    auto = auto_place(parts, small, recipe.get("arm_overlap"), recipe.get("hand_overlap", 3), recipe.get("head_lift", 2))
+    if any(p["role"] in ("leg_f", "leg_h") for p in parts):
+        auto = auto_place_animal(parts, small)
+    else:
+        auto = auto_place(parts, small, recipe.get("arm_overlap"), recipe.get("hand_overlap", 3), recipe.get("head_lift", 2))
     for spec in parts:
         if spec.get("skip") or spec.get("weapon"):
             continue
@@ -274,16 +315,23 @@ def compose(name, parts, small, out_dir, recipe):
             "y": height - (y - PAD + tile.height),
         })
 
-    # 目の位置：兜の下の方の暗い所の中心（組み上げた絵に対する割合。左下が0）
+    # 目の位置（組み上げた絵に対する割合。左下が0）
     head = next(p for p in placed if p[0]["role"] == "head")
     h_img, hx, hy = head[1], head[2] - ox, head[3] - oy
-    a = np.array(h_img).astype(int)
-    dark = (a[:, :, 3] > 0) & (a[:, :, :3].sum(2) < 90)
-    dark[: h_img.height // 2] = False
-    ys, xs = np.nonzero(dark)
-    if len(xs):
-        ex, ey = hx + xs.mean() + 0.5, hy + ys.mean() + 0.5
+    if "eye_in_head" in recipe:
+        # 動物など、顔が描いてある頭：レシピで頭の中の目の位置を指定する（頭の絵に対する割合。左上が0）
+        ex = hx + h_img.width * recipe["eye_in_head"][0]
+        ey = hy + h_img.height * recipe["eye_in_head"][1]
         layout["eye"] = [ex / width, 1 - ey / height]
+    else:
+        # 兜・帽子の下の方の暗い所（中身の無い殻の顔）の中心
+        a = np.array(h_img).astype(int)
+        dark = (a[:, :, 3] > 0) & (a[:, :, :3].sum(2) < 90)
+        dark[: h_img.height // 2] = False
+        ys, xs = np.nonzero(dark)
+        if len(xs):
+            ex, ey = hx + xs.mean() + 0.5, hy + ys.mean() + 0.5
+            layout["eye"] = [ex / width, 1 - ey / height]
 
     assembled.save(out_dir / f"{name}_00.png")
     (out_dir / "layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=2), encoding="utf-8")

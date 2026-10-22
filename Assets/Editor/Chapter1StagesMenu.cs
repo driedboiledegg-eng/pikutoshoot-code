@@ -233,6 +233,33 @@ public static class Chapter1StagesMenu
             }),
         };
 
+        // 作ってあった Wave の【仮】の動物を、本物に差し替える（2026-10-21）
+        //   弱い動物（②〜④の【仮：動物】の名もなき民）→ 狐・猪を Wave ごとに交互
+        //   強い動物（⑩〜⑫の突撃兵）→ 狼（3つ目の Wave ごとに熊）。そこに混ざる弱い動物は猪
+        GameObject fox = EnemyOrNull("狐"), boar = EnemyOrNull("猪"), wolf = EnemyOrNull("狼"), bear = EnemyOrNull("熊");
+        for (int i = 0; i < stages.Count; i++)
+        {
+            StageData stage = stages[i];
+            bool changed = false;
+            for (int k = 0; k < stage.waves.Count; k++)
+            {
+                WaveData wave = stage.waves[k];
+                if (i >= 1 && i <= 3 && wave.waveName.Contains("【仮：動物】") && fox != null && boar != null)
+                    changed |= Swap(wave, people, k % 2 == 0 ? fox : boar, "【仮：動物】");
+                if (i >= 9 && i <= 11 && wolf != null && bear != null)
+                {
+                    bool tagged = wave.waveName.Contains("【仮：動物（強）】");
+                    if (tagged && boar != null) changed |= Swap(wave, people, boar, "");
+                    if (tagged || wave.waveName == "獣使い")
+                        changed |= Swap(wave, beast, k % 3 == 2 ? bear : wolf, "【仮：動物（強）】");
+                }
+            }
+            if (!changed) continue;
+            stage.enemies.Clear();
+            Chapter0SetupMenu.FillEnemyList(stage);
+            EditorUtility.SetDirty(stage);
+        }
+
         // 作ってあった Wave の【仮】の漁師（⑤⑥の牧夫）・狩人（⑦の見回り兵・弓）を、本物に差し替える
         //   （①の見回り兵・弓は本物の見回り兵なので、そのまま）
         for (int i = 0; i < stages.Count; i++)
@@ -377,10 +404,11 @@ public static class Chapter1StagesMenu
 
     static bool Swap(WaveData wave, GameObject from, GameObject to, string tag)
     {
-        bool changed = wave.waveName.Contains(tag);
+        bool hasTag = !string.IsNullOrEmpty(tag) && wave.waveName.Contains(tag);
+        bool changed = hasTag;
         foreach (EnemySpawnEntry e in wave.enemyEntries)
             if (e.enemyPrefab == from) { e.enemyPrefab = to; changed = true; }
-        wave.waveName = wave.waveName.Replace(tag, "");
+        if (hasTag) wave.waveName = wave.waveName.Replace(tag, "");   // 空の印で Replace すると例外になる
         return changed;
     }
 

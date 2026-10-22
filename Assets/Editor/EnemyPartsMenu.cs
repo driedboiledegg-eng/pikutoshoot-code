@@ -51,12 +51,17 @@ public static class EnemyPartsMenu
         ("village_chief_parts", new[] { "村長" }),
         ("hunter_parts", new[] { "狩人" }),
         ("fisher", new[] { "漁師" }),
+        ("fox", new[] { "狐" }),
+        ("boar", new[] { "猪" }),
+        ("wolf", new[] { "狼" }),
+        ("bear", new[] { "熊" }),
     };
 
     [MenuItem("Tools/敵/部品の見た目をすべて取り込む")]
     static void All()
     {
         CreateHunterAndFisher();
+        CreateAnimals();
         foreach (var (art, prefabs) in Table) Apply(art, prefabs);
         ApplyNameless("名もなき民");
         AssetDatabase.SaveAssets();
@@ -169,14 +174,38 @@ public static class EnemyPartsMenu
             42f, 0.7f, 7f, 10, EnemyMovementType.Straight, null, eRod);
     }
 
+    // ━━━ 動物（2026-10-21）【性能は仮】：武器は持たない。スキル（倒すと奪える）は、中身が決まってから ━━━
+    //   弱い動物（2〜4）：狐・猪。強い動物（10〜12）：狼・熊
+    static void CreateAnimals()
+    {
+        Animal("狐", "fox", "Profile_Fox", EnemyClass.C, 22f, 1.0f, 5f, 6, EnemyMovementType.Zigzag, 0f);
+        Animal("猪", "boar", "Profile_Boar", EnemyClass.C, 40f, 0.8f, 8f, 8, EnemyMovementType.Charge, 0f);
+        Animal("狼", "wolf", "Profile_Wolf", EnemyClass.B, 70f, 1.1f, 10f, 14, EnemyMovementType.Charge, 0f);
+        Animal("熊", "bear", "Profile_Bear", EnemyClass.B, 160f, 0.5f, 16f, 25, EnemyMovementType.Straight, 0.42f);
+    }
+
+    static void Animal(string name, string art, string profileFile, EnemyClass enemyClass, float hp, float speed, float power,
+                       int gold, EnemyMovementType movement, float colliderRadius)
+    {
+        string profile = EnsureProfile(profileFile, name, "【仮】野生の動物", enemyClass);
+        Chapter0SetupMenu.CreateEnemy(name, $"{EnemyArt}/{art}/{art}_00.png", null, profile,
+            hp, speed, power, gold, movement, null, null, obj =>
+            {
+                if (colliderRadius <= 0f) return;
+                CircleCollider2D col = obj.GetComponent<CircleCollider2D>();
+                if (col != null) col.radius = colliderRadius;   // 体の大きい動物は当たり判定を広げる
+            });
+    }
+
     // 物語のデータ（脅威C）。無ければ農民のものを写して作る
-    static string EnsureProfile(string file, string jobName, string memo)
+    static string EnsureProfile(string file, string jobName, string memo, EnemyClass enemyClass = EnemyClass.C)
     {
         string path = $"{StoryData}/{file}.asset";
         if (AssetDatabase.LoadAssetAtPath<EnemyProfile>(path) != null) return path;
         if (!AssetDatabase.CopyAsset($"{StoryData}/Profile_Farmer.asset", path)) return path;
         EnemyProfile profile = AssetDatabase.LoadAssetAtPath<EnemyProfile>(path);
         profile.jobName = jobName;
+        profile.enemyClass = enemyClass;
         profile.memos = new List<EnemyMemo> { new EnemyMemo { fromChapter = 1, text = memo } };
         EditorUtility.SetDirty(profile);
         return path;
@@ -286,6 +315,9 @@ public static class EnemyPartsMenu
         "skirt" => EnemyPartsVisual.Role.Skirt,
         "hang" => EnemyPartsVisual.Role.Hang,
         "arm" => EnemyPartsVisual.Role.Arm,
+        "tail" => EnemyPartsVisual.Role.Tail,
+        "leg_f" => EnemyPartsVisual.Role.LegFront,
+        "leg_h" => EnemyPartsVisual.Role.LegHind,
         _ => EnemyPartsVisual.Role.Body,
     };
 }
