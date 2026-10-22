@@ -49,6 +49,7 @@ public static class EnemyPartsMenu
         ("fortune_teller_parts", new[] { "占い師" }),
         ("cleric_parts", new[] { "聖職者" }),
         ("village_chief_parts", new[] { "村長" }),
+        ("beastmaster_parts", new[] { "魔族の動物使い" }),   // 1章のボス（2026-10-22）
         ("hunter_parts", new[] { "狩人" }),
         ("fisher", new[] { "漁師" }),
         ("fox", new[] { "狐" }),

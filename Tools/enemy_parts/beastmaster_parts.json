@@ -1,0 +1,46 @@
+{
+  "name": "beastmaster_parts",
+  "raw": "enemy_parts/beastmaster_sheet.png",
+  "_note": "魔族の動物使い（1章のボス、2026-10-22）。parts はシートの左からの順：帽子と髪・コート・上腕2つ（キャラから見た左→右＝画面の右→左）・手2つ・羽飾り。羽飾りはコートの絵に既に入っているので使わない（skip）",
+  "height": 42,
+  "part_scale": 0.95,
+  "merge": 2,
+  "colors": 32,
+  "parts": [
+    {
+      "name": "hat",
+      "role": "head"
+    },
+    {
+      "name": "coat",
+      "role": "body"
+    },
+    {
+      "name": "arm_r",
+      "role": "arm"
+    },
+    {
+      "name": "arm_l",
+      "role": "arm"
+    },
+    {
+      "name": "hand_r",
+      "role": "hand"
+    },
+    {
+      "name": "hand_l",
+      "role": "hand"
+    },
+    {
+      "name": "feathers",
+      "role": "hang",
+      "skip": true
+    }
+  ],
+  "role_scale": {
+    "arm": 0.8,
+    "hand": 0.85
+  },
+  "arm_overlap": 0.55,
+  "hand_overlap": 4
+}
