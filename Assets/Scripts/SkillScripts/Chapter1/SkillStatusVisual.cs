@@ -9,7 +9,8 @@ public class SkillStatusVisual : MonoBehaviour
 {
     SkillStatus status;
     MagicCircleFx buffCircle;
-    ParticleSystem buffAura, slowDrip, weakDrip;
+    ParticleSystem buffAura, slowDrip, weakDrip, charmAura;
+    MagicCircleFx charmCircle;
     SpriteRenderer guardGlow, dodgeRing;
     SpriteRenderer[] stars;
     bool strongBuff;
@@ -84,6 +85,21 @@ public class SkillStatusVisual : MonoBehaviour
                 }
         }
 
+        // 味方になっている（獣語り）：足元の緑の魔法陣と、立ちのぼる緑の光
+        bool charmed = status.Charmed;
+        if (charmed && charmAura == null)
+        {
+            Color g = new Color(0.45f, 1f, 0.6f, 0.9f);
+            charmAura = SkillParticles.Rising(transform, g, 0.3f, 14f, 0.8f, 0.12f);
+            charmCircle = MagicCircleFx.Spawn(transform.position, 1.2f, SkillFx.A(g, 0.7f), MagicCircleTextures.Style.Rune, 9999f, transform);
+        }
+        else if (!charmed && charmAura != null)
+        {
+            var em = charmAura.emission; em.enabled = false;
+            Destroy(charmAura.gameObject, 1f); charmAura = null;
+            if (charmCircle != null) { charmCircle.Close(); charmCircle = null; }
+        }
+
         // よけ：足元の白い光の輪
         bool dodge = status.DodgeCharges > 0;
         if (dodge && dodgeRing == null)
@@ -120,5 +136,6 @@ public class SkillStatusVisual : MonoBehaviour
     void OnDestroy()
     {
         if (buffCircle != null) buffCircle.Close();
+        if (charmCircle != null) charmCircle.Close();
     }
 }

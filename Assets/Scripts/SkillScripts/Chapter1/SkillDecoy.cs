@@ -33,6 +33,23 @@ public class SkillDecoy : MonoBehaviour
         return best;
     }
 
+    // ★ 近くのプレイヤーの分身（身代わりの群れ）
+    public static SkillDecoy NearestPlayerSide(Vector3 pos, float radius)
+    {
+        SkillDecoy best = null;
+        float bd = radius;
+        foreach (SkillDecoy d in all)
+        {
+            if (d == null || d.popped || d.enemySide) continue;
+            float dist = Vector2.Distance(pos, d.transform.position);
+            if (dist <= bd) { bd = dist; best = d; }
+        }
+        return best;
+    }
+
+    // 代わりに攻撃を受けて消える
+    public void Absorb() => Pop();
+
     // 使い手の姿を写して分身を作る
     //   from：本体の位置（ここから pos へ分かれて出てくる）
     public static SkillDecoy Spawn(ISkillCaster owner, Vector3 from, Vector3 pos, float lifetime, float attractRadius,

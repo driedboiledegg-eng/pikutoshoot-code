@@ -1,0 +1,50 @@
+using UnityEngine;
+
+// ★ 魔物使い：半魔の目覚め（2026-10-22）HPが減ると、魔族の血が目覚める（自動・1ステージに1回）
+//   敵が使う：倒れるまで強いまま（ボス戦の2段階目）
+//   プレイヤーが使う：しばらく攻撃と速さが上がり、HPが少しずつ回復する
+//   Lv3：時間+3秒　Lv5：回復が1.5倍
+public class HalfDemonSkill : AutoSkillBase
+{
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Rage;
+    protected override float DefaultEnemyWindup => 1.2f;   // ボスの2段階目なので、じっくり見せる
+    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Star;
+    protected override Color SkillColor => color;
+
+    [Header("=== 半魔の目覚め ===")]
+    [Tooltip("このHPの割合以下で目覚める")]
+    public float triggerHPRatio = 0.4f;
+    [Tooltip("プレイヤーが目覚めている時間（秒）")]
+    public float duration = 12f;
+    public float powerMultiplier = 1.4f;
+    public float speedMultiplier = 1.25f;
+    [Tooltip("毎秒、最大HPのこの割合を回復する")]
+    public float regenPerSecond = 0.02f;
+    public Color color = new Color(0.7f, 0.25f, 1f, 0.95f);
+
+    bool used;
+
+    protected override bool CheckCondition() => !used && CasterAlive && caster.HPRatio <= triggerHPRatio;
+
+    protected override void OnActivate()
+    {
+        if (used || !CasterAlive) return;
+        used = true;
+        SkillLevelData lv = LevelData;
+        float d = IsEnemyCast ? 9999f : (duration + (currentLevel >= 3 ? 3f : 0f)) * (lv != null ? lv.durationMultiplier : 1f);
+        float regen = regenPerSecond * (currentLevel >= 5 ? 1.5f : 1f);
+
+        Component self = caster is EnemySkillCaster ec ? (Component)ec.Enemy
+                       : caster is PlayerSkillCaster pc ? pc.Player : null;
+        if (self == null) return;
+        SkillStatus.Of(self).Add(d, speed: speedMultiplier, power: powerMultiplier, regen: regen);
+
+        // 紫の魔力が噴き出す：大きな星の魔法陣・衝撃・立ちのぼる紫の光
+        Vector3 pos = CasterPosition;
+        MagicCircleFx.Spawn(pos, 3.2f, color, MagicCircleTextures.Style.Star, 1.6f, unfold: 0.35f);
+        SkillFx.Burst(pos, 0.5f, 4f, color, 0.6f);
+        SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 60, 6f, 1f, 0.22f, -0.4f);
+        CameraShake.Shake(0.2f, 0.4f);
+        RallyGlow.Attach(self.transform, d, color, 2f);
+    }
+}

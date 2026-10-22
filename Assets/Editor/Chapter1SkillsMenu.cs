@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 using System.Collections.Generic;
+using System.Linq;
 
 // ★ 1章のスキル（2026-10-22、docs/SKILLS_DRAFT.md）を作り、敵に持たせる
 //   ・スキル本体の Prefab（Assets/Prefab/SkillPrefab/Chapter1）と SkillData（Assets/Resources/SkillData/Chapter1）を作る
@@ -15,6 +16,11 @@ public static class Chapter1SkillsMenu
     const string MagicCircle = "Assets/Effects/Common/Textures/MagicCircle.png";
     const string BoarSprite = "Assets/assets/enemies/boar/boar_00.png";
     const string CrowSprite = "Assets/assets/enemies/crow/crow_00.png";
+    const string Beastmaster = "魔族の動物使い";
+    const string FoxSprite = "Assets/assets/enemies/fox/fox_00.png";
+    const string WolfSprite = "Assets/assets/enemies/wolf/wolf_00.png";
+    const string WolfPet = "Assets/Prefab/SkillPrefab/WolfPet.prefab";
+    static readonly string[] CalledAnimals = { "狐", "猪", "鴉", "狼" };
 
     // 1つのスキルの設定
     class Def
@@ -97,6 +103,38 @@ public static class Chapter1SkillsMenu
             description = "一定時間ごとに「よけ」がたまる。次に受ける攻撃を1回よける",
             rarity = 0, cost = 6, cooldown = new float[] { 20, 19, 16, 15, 14 }, mp = Mp(0),
             enemy = "野うさぎ", enemyCooldown = 20, rate = 1, firstUse = 0 },
+
+        // ─── 魔物使い（ボス）：5つとも奪える（1回倒して奪えるのは1つ。まだ持っていない物が優先）───
+        new Def { type = SkillType.BeastCall, file = "BeastCall", name = "獣の呼び声", component = typeof(BeastCallSkill),
+            description = "動物の仲間を呼ぶ。しばらく一緒に戦う",
+            rarity = 3, cost = 14, cooldown = Same(22), mp = Mp(40),
+            baseDamage = Up(15, 30), attackRef = Up(0.5f, 0.9f), duration = Up(1, 1.3f),
+            enemy = Beastmaster, enemyCooldown = 12, rate = 1, firstUse = 2, steal = 0.15f },
+
+        new Def { type = SkillType.BeastTalk, file = "BeastTalk", name = "獣語り", component = typeof(BeastTalkSkill),
+            description = "動物の言葉で話しかけ、周りの敵の動物をしばらく味方にする",
+            rarity = 3, cost = 12, cooldown = Same(20), mp = Mp(35),
+            range = Up(1, 1.2f), duration = Up(1, 1.3f),
+            enemy = Beastmaster, enemyCooldown = 9, rate = 1, firstUse = 6, steal = 0.15f },
+
+        new Def { type = SkillType.ProxyHerd, file = "ProxyHerd", name = "身代わりの群れ", component = typeof(ProxyHerdSkill),
+            description = "しばらくの間、受けるダメージを呼んだ仲間・分身が代わりに受ける",
+            rarity = 3, cost = 10, cooldown = Same(25), mp = Mp(30),
+            duration = Up(1, 1.2f),
+            enemy = Beastmaster, enemyCooldown = 14, rate = 1, firstUse = 8, steal = 0.15f },
+
+        new Def { type = SkillType.FeatherHide, file = "FeatherHide", name = "羽隠れ", component = typeof(FeatherHideSkill),
+            description = "羽に紛れて姿を隠す。敵は見失い、攻撃が当たらない",
+            rarity = 3, cost = 10, cooldown = Up(20, 16), mp = Mp(25),
+            duration = Up(1, 1.2f),
+            enemy = Beastmaster, enemyCooldown = 7, rate = 1, firstUse = 3, steal = 0.15f },
+
+        new Def { type = SkillType.HalfDemon, file = "HalfDemon", name = "半魔の目覚め", component = typeof(HalfDemonSkill),
+            description = "HPが減ると魔族の血が目覚める（自動・1ステージに1回）。攻撃と速さが上がり、HPが少しずつ回復する",
+            rarity = 3, cost = 12, cooldown = Same(1), mp = Mp(0),
+            duration = Up(1, 1.2f),
+            // 条件（HP40%以下）は スキル側で見るので、1秒ごとに確かめる
+            enemy = Beastmaster, enemyCooldown = 1, rate = 1, firstUse = 0, steal = 0.15f },
     };
 
     [MenuItem("Tools/スキル/1章のスキルを作って敵に持たせる")]
@@ -140,6 +178,19 @@ public static class Chapter1SkillsMenu
         if (skill is StarFireSkill star) star.markSprite = AssetDatabase.LoadAssetAtPath<Sprite>(MagicCircle);
         if (skill is BoarChargeSkill boar) boar.phantomSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BoarSprite);
         if (skill is CrowFlockSkill crow) crow.crowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(CrowSprite);
+        if (skill is BeastCallSkill call)
+        {
+            List<GameObject> animals = new List<GameObject>();
+            foreach (string a in CalledAnimals)
+            {
+                GameObject g = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{a}.prefab");
+                if (g != null) animals.Add(g);
+            }
+            call.animalPrefabs = animals.ToArray();
+            call.petPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WolfPet);
+            call.petSprites = new[] { FoxSprite, BoarSprite, WolfSprite, CrowSprite }
+                .Select(p => AssetDatabase.LoadAssetAtPath<Sprite>(p)).Where(s => s != null).ToArray();
+        }
 
         GameObject saved = PrefabUtility.SaveAsPrefabAsset(obj, path);
         Object.DestroyImmediate(obj);
@@ -204,6 +255,7 @@ public static class Chapter1SkillsMenu
 
         skills.skillSlots.RemoveAll(s => s == null || s.skillData == null || s.skillData == data ||
             s.skillData.skillType == d.type ||
+            (d.enemy == Beastmaster && s.skillData.skillType == SkillType.PetSummon) ||
             (d.type == SkillType.StarFire && s.skillData.skillType == SkillType.Fireball) ||
             (d.type == SkillType.PrayerLight && s.skillData.skillType == SkillType.Heal));
 

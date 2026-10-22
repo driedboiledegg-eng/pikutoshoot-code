@@ -287,3 +287,26 @@ public static class SkillEffects
     // 位置（消えていたら null）
     public static Vector3 PosOf(Component target) => target != null ? target.transform.position : Vector3.zero;
 }
+
+// ★ 動物の見分け（魔物使いのスキル）
+public static class Beasts
+{
+    public static bool IsBeast(EnemyController e)
+    {
+        if (e == null) return false;
+        EnemyPartsVisual v = e.GetComponent<EnemyPartsVisual>();
+        return v != null && v.IsBeast;
+    }
+
+    // 範囲の中の、敵の動物（味方になっているものは除く）
+    public static List<EnemyController> EnemyBeastsIn(Vector3 pos, float radius, EnemyController except = null)
+    {
+        List<EnemyController> result = new List<EnemyController>();
+        foreach (EnemyController e in Object.FindObjectsOfType<EnemyController>())
+        {
+            if (e == except || e.IsCharmed || !IsBeast(e)) continue;
+            if (Vector2.Distance(pos, e.transform.position) <= radius) result.Add(e);
+        }
+        return result;
+    }
+}

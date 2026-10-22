@@ -23,7 +23,13 @@ public enum SkillType
     FoxTrick,      // 狐：化かし
     BoarCharge,    // 猪：幻猪の突進
     CrowFlock,     // 鴉：黒羽の群れ
-    HareDodge      // 野うさぎ：脱兎
+    HareDodge,     // 野うさぎ：脱兎
+    // ★ 魔物使い（1章のボス、2026-10-22）
+    BeastCall,     // 獣の呼び声
+    BeastTalk,     // 獣語り
+    ProxyHerd,     // 身代わりの群れ
+    FeatherHide,   // 羽隠れ
+    HalfDemon      // 半魔の目覚め
 }
 
 [CreateAssetMenu(

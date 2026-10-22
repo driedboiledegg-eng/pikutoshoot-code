@@ -44,6 +44,16 @@ public class EnemyController : MonoBehaviour
     // 今向かっている位置（移動の関数が使う）
     Vector3 MoveTargetPos;
 
+    // ★ スキルで呼ばれた敵（魔物使いの「獣の呼び声」）：倒してもWaveの撃破数・奪取・お金に数えない
+    [HideInInspector] public bool isSummoned;
+
+    // ★ 獣語りで味方になっている間（プレイヤーの味方として、ほかの敵を襲う）
+    public bool IsCharmed => Status != null && Status.Charmed;
+    bool wasCharmed;
+    float charmAttackTimer;
+    Vector2 wanderDir;
+    float wanderTimer;
+
 
     [Tooltip("敵の防御力")]
     public float defensePower = 0f;
@@ -208,10 +218,17 @@ public class EnemyController : MonoBehaviour
             return;
         }
 
+        UpdateCharmTag();
         if (player == null || movementPauseTimer > 0f) return;
 
         // ★ すくみ（遠吠え）の間は動かない（スキルの突進中は PauseMovement で止める）
         if (Status != null && Status.Stunned) return;
+
+        // ★ 獣語りで味方になっている間は、ほかの敵を襲う
+        if (IsCharmed) { CharmedUpdate(); return; }
+
+        // ★ プレイヤーが羽隠れで姿を隠している間は、見失ってうろつく
+        if (SkillStatus.PlayerHidden) { Wander(); return; }
 
         Transform moveTarget = MoveTarget;
         if (moveTarget == null) return;
@@ -232,6 +249,50 @@ public class EnemyController : MonoBehaviour
                 MoveCharge();
                 break;
         }
+    }
+
+    // ★ 味方になった・戻った時にタグを付け替える（味方の間はプレイヤーの武器・スキルに狙われない）
+    void UpdateCharmTag()
+    {
+        bool charmed = IsCharmed;
+        if (charmed == wasCharmed) return;
+        wasCharmed = charmed;
+        gameObject.tag = charmed ? "AllyUnit" : "Enemy";
+    }
+
+    void CharmedUpdate()
+    {
+        EnemyController target = null;
+        float best = 8f;
+        foreach (EnemyController e in FindObjectsOfType<EnemyController>())
+        {
+            if (e == this || e.IsCharmed || e.isDead) continue;
+            float d = Vector2.Distance(transform.position, e.transform.position);
+            if (d < best) { best = d; target = e; }
+        }
+        if (target == null) { Wander(); return; }
+
+        Vector2 dir = (target.transform.position - transform.position).normalized;
+        if (best > 0.5f) transform.position += (Vector3)dir * CurrentSpeed * 1.3f * Time.deltaTime;
+
+        charmAttackTimer -= Time.deltaTime;
+        if (best <= 0.75f && charmAttackTimer <= 0f)
+        {
+            charmAttackTimer = 0.8f;
+            target.TakeDamage(BasePower * 1.5f);
+            target.OnMeleeHit(dir, false, 1.5f);
+        }
+    }
+
+    void Wander()
+    {
+        wanderTimer -= Time.deltaTime;
+        if (wanderTimer <= 0f)
+        {
+            wanderTimer = Random.Range(0.6f, 1.2f);
+            wanderDir = Random.insideUnitCircle.normalized;
+        }
+        transform.position += (Vector3)wanderDir * CurrentSpeed * 0.4f * Time.deltaTime;
     }
 
     // === ① 直進（既存の動き） ===
@@ -360,11 +421,13 @@ public class EnemyController : MonoBehaviour
         if (isDead) return;
 
         // ★ よけ（脱兎）：1回よける。受けるダメージの倍率（祈りの灯・遠吠えLv5など）
+        //   身代わり（身代わりの群れ）：近くの動物が代わりに受ける
         SkillStatus st = Status;
         if (st != null)
         {
             if (st.TryDodge()) return;
             damage *= st.DamageTakenMul;
+            if (st.TryRedirect(damage)) return;
         }
 
         // ★ シールド中はダメージ無効
@@ -476,8 +539,9 @@ public class EnemyController : MonoBehaviour
 
         // ★ 武器・能力の奪取を抽選する（演出で「奪えた／奪えなかった」を見せるので先に決める）
         //   持っていない物（追加のドロップ）も同じ一覧に入れ、同じように地面に落としてから吸い寄せる
-        List<StealResult> steals = RollSteals();
-        steals.AddRange(RollExtraDrops());
+        // ★ スキルで呼ばれた敵は、奪えず・落とさない
+        List<StealResult> steals = isSummoned ? new List<StealResult>() : RollSteals();
+        if (!isSummoned) steals.AddRange(RollExtraDrops());
 
         // ★ キルエフェクト：魔物化した敵は「黒い霧になって散る」演出（亡骸へ引き継ぐ）。
         //   持っていた武器は、奪えたら光ってプレイヤーへ飛び、奪えなかったら落ちて崩れる。
@@ -493,7 +557,7 @@ public class EnemyController : MonoBehaviour
 
         StageScrollManager manager =
             FindObjectOfType<StageScrollManager>();
-        if (manager != null)
+        if (manager != null && !isSummoned)   // ★ 呼ばれた敵はWaveの撃破数に数えない
             manager.OnEnemyDefeated();
         if (GameManager.Instance != null)
             GameManager.Instance.AddGold(goldDrop);
@@ -549,6 +613,9 @@ public class EnemyController : MonoBehaviour
         EnemySkillController skills = GetComponent<EnemySkillController>();
         if (skills != null)
         {
+            // ★ 1回倒して奪えるスキルは1つだけ（2026-10-22）。当たった中から、まだ持っていない物を優先して選ぶ
+            //   （ボスは複数のスキルを持つ。何周かして全部そろえ、重ねてレベル上げの材料にする）
+            List<StealResult> wins = new List<StealResult>();
             foreach (EnemySkillSlot slot in skills.skillSlots)
             {
                 if (slot == null || slot.skillData == null || slot.stealChance <= 0f) continue;
@@ -556,9 +623,14 @@ public class EnemyController : MonoBehaviour
                 float chance = slot.stealChance * stealChanceMultiplier;
                 if (lastHitCritical) chance += s.stealCriticalBonus;
 
-                StealResult r = new StealResult { skill = slot.skillData };
-                r.success = Random.value < Mathf.Min(chance, s.stealMaxChance);
-                results.Add(r);
+                if (Random.value < Mathf.Min(chance, s.stealMaxChance))
+                    wins.Add(new StealResult { skill = slot.skillData, success = true });
+            }
+            if (wins.Count > 0)
+            {
+                List<StealResult> fresh = wins.FindAll(w => IsNewItem(null, w.skill));
+                List<StealResult> pool = fresh.Count > 0 ? fresh : wins;
+                results.Add(pool[Random.Range(0, pool.Count)]);
             }
         }
 
@@ -665,7 +737,7 @@ public class EnemyController : MonoBehaviour
     void OnTriggerEnter2D(Collider2D other)
     {
         // ① プレイヤーへの体当たり（今まで通り）
-        if (other.CompareTag("Player"))
+        if (other.CompareTag("Player") && !IsCharmed)
         {
             PlayerController playerCtrl =
                 other.GetComponent<PlayerController>();

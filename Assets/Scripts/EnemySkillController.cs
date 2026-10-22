@@ -140,6 +140,7 @@ public class EnemySkillController : MonoBehaviour
     void Update()
     {
         if (enemyController == null) return;
+        if (enemyController.IsCharmed) return;   // ★ 味方になっている間はスキルを使わない
         foreach (EnemySkillSlot slot in skillSlots)
         {
             if (slot == null || slot.skill == null) continue;

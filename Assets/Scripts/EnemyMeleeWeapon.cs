@@ -120,6 +120,8 @@ public class EnemyMeleeWeapon : MonoBehaviour
     void Update()
     {
         if (player == null) return;
+        // ★ プレイヤーが姿を隠している（羽隠れ）・持ち主が味方になっている（獣語り）間は攻撃しない
+        if (SkillStatus.PlayerHidden || SkillStatus.IsCharmed(this)) return;
 
         attackTimer += Time.deltaTime;
 

@@ -13,17 +13,27 @@ public class SkillStatus : MonoBehaviour
         public float until;
         public float speed = 1f, power = 1f, damageTaken = 1f;
         public bool knockbackImmune;
+        public float regen;   // 毎秒、最大HPのこの割合を回復する
     }
 
     readonly List<Mod> mods = new List<Mod>();
-    float stunUntil;
+    float stunUntil, charmUntil, redirectUntil;
     int dodgeCharges;
+    System.Func<float, bool> redirect;
+    float regenTimer;
+
+    // ★ プレイヤーが姿を隠している（羽隠れ）間：敵は見失い、攻撃が当たらない
+    static float playerHiddenUntil;
+    public static bool PlayerHidden => Time.time < playerHiddenUntil;
+    public static void HidePlayer(float duration) => playerHiddenUntil = Mathf.Max(playerHiddenUntil, Time.time + duration);
 
     public float SpeedMul { get; private set; } = 1f;
     public float PowerMul { get; private set; } = 1f;
     public float DamageTakenMul { get; private set; } = 1f;
     public bool KnockbackImmune { get; private set; }
     public bool Stunned => Time.time < stunUntil;
+    public bool Charmed => Time.time < charmUntil;              // ★ 獣語り：プレイヤーの味方になっている
+    public float Regen { get; private set; }
     public int DodgeCharges => dodgeCharges;
 
     // ★ よけた時（演出用）
@@ -43,21 +53,33 @@ public class SkillStatus : MonoBehaviour
     public static SkillStatus Find(Component c) =>
         c != null ? c.GetComponentInParent<SkillStatus>() : null;
 
+    public static bool IsCharmed(Component c) { SkillStatus s = Find(c); return s != null && s.Charmed; }
     public static float Power(Component c) { SkillStatus s = Find(c); return s != null ? s.PowerMul : 1f; }
     public static float Speed(Component c) { SkillStatus s = Find(c); return s != null ? s.SpeedMul : 1f; }
 
-    public void Add(float duration, float speed = 1f, float power = 1f, float damageTaken = 1f, bool knockbackImmune = false)
+    public void Add(float duration, float speed = 1f, float power = 1f, float damageTaken = 1f, bool knockbackImmune = false,
+                    float regen = 0f)
     {
         mods.Add(new Mod
         {
             until = Time.time + duration,
             speed = speed, power = power, damageTaken = damageTaken,
-            knockbackImmune = knockbackImmune
+            knockbackImmune = knockbackImmune, regen = regen
         });
         Recalc();
     }
 
     public void Stun(float duration) => stunUntil = Mathf.Max(stunUntil, Time.time + duration);
+    public void Charm(float duration) => charmUntil = Mathf.Max(charmUntil, Time.time + duration);
+
+    // ★ 身代わり：受けるダメージを、ほかの誰かに渡す。f が true を返したら、自分は受けない
+    public void SetRedirect(System.Func<float, bool> f, float duration)
+    {
+        redirect = f;
+        redirectUntil = Time.time + duration;
+    }
+    public bool Redirecting => redirect != null && Time.time < redirectUntil;
+    public bool TryRedirect(float damage) => Redirecting && redirect(damage);
 
     public void AddDodge(int max = 1) => dodgeCharges = Mathf.Min(max, dodgeCharges + 1);
 
@@ -73,12 +95,23 @@ public class SkillStatus : MonoBehaviour
     void Update()
     {
         if (mods.RemoveAll(m => Time.time >= m.until) > 0) Recalc();
+
+        // 回復し続ける（半魔の目覚め）
+        if (Regen > 0f && (regenTimer += Time.deltaTime) >= 0.5f)
+        {
+            float k = Regen * regenTimer;
+            regenTimer = 0f;
+            EnemyController e = GetComponent<EnemyController>();
+            if (e != null) e.HealHP(e.maxHP * k);
+            PlayerController p = GetComponent<PlayerController>();
+            if (p != null) p.Heal(p.MaxHP * k);
+        }
     }
 
     void Recalc()
     {
-        float sp = 1f, pw = 1f, dt = 1f; bool kb = false;
-        foreach (Mod m in mods) { sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; }
-        SpeedMul = sp; PowerMul = pw; DamageTakenMul = dt; KnockbackImmune = kb;
+        float sp = 1f, pw = 1f, dt = 1f, rg = 0f; bool kb = false;
+        foreach (Mod m in mods) { sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; rg += m.regen; }
+        SpeedMul = sp; PowerMul = pw; DamageTakenMul = dt; KnockbackImmune = kb; Regen = rg;
     }
 }

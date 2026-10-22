@@ -117,10 +117,12 @@ public class PlayerController : MonoBehaviour
 
         // ★ スキルの効果：よけ（脱兎）・受けるダメージの倍率（祈りの灯Lv3・遠吠えLv5 など）
         SkillStatus st = GetComponent<SkillStatus>();
+        if (SkillStatus.PlayerHidden) return;   // ★ 羽隠れ：姿を隠している間は当たらない
         if (st != null)
         {
             if (st.TryDodge()) return;
             damage *= st.DamageTakenMul;
+            if (st.TryRedirect(damage)) return; // ★ 身代わりの群れ：仲間・分身が代わりに受ける
         }
 
         // 確率でダメージ無効

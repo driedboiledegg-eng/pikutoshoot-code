@@ -89,6 +89,9 @@ public class EnemyPartsVisual : MonoBehaviour
     readonly List<Vector3> eyeRest = new List<Vector3>();
 
     // ★ 輪郭（属性の色の縁取り）を付けない部品か。腰に下げた小物（ランタンなど）は、縁取るとそこだけ目立つため付けない
+    // ★ 動物か（四つ足・鳥・うさぎ）。魔物使いのスキル（獣語り・身代わりの群れ）が使う
+    public bool IsBeast => isAnimal || isBird || isHopper;
+
     public bool HidesOutline(SpriteRenderer sr)
     {
         foreach (Live l in live)
