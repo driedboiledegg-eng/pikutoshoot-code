@@ -59,6 +59,7 @@ public class SaveManager : MonoBehaviour
         item.isFavorite = sd.isFavorite;
         item.uniqueId   = sd.uniqueId;
         item.level      = sd.level; // ★ レベルを復元
+        item.equipOrder = sd.equipOrder;
     }
 
     Debug.Log($"スキルロード完了：{savedSkills.Count}個");
@@ -178,6 +179,7 @@ foreach (SkillInventoryItem item in
     sd.isFavorite = item.isFavorite;
     sd.uniqueId   = item.uniqueId;
     sd.level      = item.level;
+    sd.equipOrder = item.equipOrder;
     data.skills.Add(sd);
 }
 

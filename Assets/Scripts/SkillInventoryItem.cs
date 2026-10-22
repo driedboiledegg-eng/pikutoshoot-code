@@ -13,6 +13,9 @@ public class SkillInventoryItem
     // ★ レベルを追加（Lv1〜5）
     public int level = 1;
 
+    // ★ 装備した順（2026-10-22）。ステージ中のスキルカードは、この順に左から並ぶ（並びが変わらないので手が覚える）
+    public int equipOrder = 0;
+
    public SkillInventoryItem(SkillData data)
     {
         skillData = data;

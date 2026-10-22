@@ -63,6 +63,9 @@ public class SkillButtonUI : MonoBehaviour,
         return true;
     }
 
+    // ★ 列の中の並び順（装備した順。SkillHandLayout）
+    [HideInInspector] public int order;
+
     // コードで作る部品
     bool built;
     Image selectionFrame;
@@ -173,6 +176,9 @@ public class SkillButtonUI : MonoBehaviour,
         // 残り秒数（窓の中）
         cooldownText = NewText(frameRect, "", 46f, Color.white, TextAlignmentOptions.Center);
         cooldownText.textWrappingMode = TextWrappingModes.NoWrap;
+        cooldownText.enableAutoSizing = true;      // 山に重なって小さくなっても収まるように
+        cooldownText.fontSizeMin = 14f;
+        cooldownText.fontSizeMax = 46f;
         RarityFrames.AnchorTo(cooldownText.rectTransform, layout.window);
         cooldownText.gameObject.SetActive(false);
 
@@ -195,11 +201,16 @@ public class SkillButtonUI : MonoBehaviour,
         RectTransform mpRect = mpPill.rectTransform;
         mpRect.anchorMin = mpRect.anchorMax = new Vector2(1f, 1f);
         mpRect.pivot = new Vector2(1f, 1f);
-        mpRect.anchoredPosition = new Vector2(6f, -2f);
-        mpRect.sizeDelta = new Vector2(100f, 36f);
+        // 大きさはカードに合わせる（山で小さくなった時も）
+        mpRect.anchorMin = new Vector2(0.56f, 0.84f);
+        mpRect.anchorMax = new Vector2(1.03f, 0.99f);
+        mpRect.offsetMin = mpRect.offsetMax = Vector2.zero;
 
         mpText = NewText(mpRect, "", 19f, Color.white, TextAlignmentOptions.Center);
         mpText.textWrappingMode = TextWrappingModes.NoWrap;
+        mpText.enableAutoSizing = true;
+        mpText.fontSizeMin = 8f;
+        mpText.fontSizeMax = 19f;
         Stretch(mpText.rectTransform, 14f, 2f, 10f, 0f);
 
         int cost = skill != null ? skill.mpCost : 0;

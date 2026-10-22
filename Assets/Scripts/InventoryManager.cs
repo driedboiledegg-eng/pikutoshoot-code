@@ -366,6 +366,11 @@ public void ToggleLock(string itemId)
         }
 
         item.isEquipped = true;
+        // ★ 装備した順を覚える（いちばん後ろ＝右に並ぶ）
+        int last = 0;
+        foreach (SkillInventoryItem s in skillInventory)
+            if (s.isEquipped && s != item) last = Mathf.Max(last, s.equipOrder);
+        item.equipOrder = last + 1;
         Debug.Log($"{item.GetDisplayName()} を装備（コスト+{addCost}）");
         return true;
     }

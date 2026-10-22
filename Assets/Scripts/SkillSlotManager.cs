@@ -25,6 +25,8 @@ public class SkillSlotManager : MonoBehaviour
     public GameObject petSummonSkillPrefab;
     public GameObject iaidoSlashSkillPrefab; // ★ 追加：居合斬り
 
+    int spawnIndex;
+
     private List<GameObject> spawnedButtons =
         new List<GameObject>();
 
@@ -41,6 +43,7 @@ public class SkillSlotManager : MonoBehaviour
 
     public void SetupEquippedSkills()
     {
+        spawnIndex = 0;
         foreach (GameObject btn in spawnedButtons)
             Destroy(btn);
         spawnedButtons.Clear();
@@ -50,6 +53,9 @@ public class SkillSlotManager : MonoBehaviour
         List<SkillInventoryItem> equipped =
             InventoryManager.Instance.SkillInventory
                 .FindAll(i => i.isEquipped);
+        // ★ 装備した順に左から並べる（2026-10-22）
+        equipped = System.Linq.Enumerable.ToList(System.Linq.Enumerable.OrderBy(equipped, i => i.equipOrder));   // 同じ順なら今までの並び（安定した並べ替え）
+        if (skillButtonParent != null) SkillHandLayout.Attach(skillButtonParent as RectTransform);
 
         Debug.Log($"装備中スキル：{equipped.Count}個");
 
@@ -76,6 +82,8 @@ public class SkillSlotManager : MonoBehaviour
         {
             Debug.Log($"自動スキル生成（ボタンなし）：{data.skillName}");
             spawnedButtons.Add(skillObj);
+            // ★ カードの列には入れず、列の左上に小さな印を出す（2026-10-22）
+            AutoSkillBadge.Add(skillButtonParent as RectTransform, skillObj.GetComponent<SkillBase>());
             return;
         }
 
@@ -93,6 +101,7 @@ public class SkillSlotManager : MonoBehaviour
             SkillBase skillComponent =
                 skillObj.GetComponent<SkillBase>();
             btnUI.skill = skillComponent;
+            btnUI.order = spawnIndex++;   // ★ 並び順（装備した順に並べた後の番号）
 
             bool hasSkill = skillComponent != null;
             Debug.Log("SkillButton生成："

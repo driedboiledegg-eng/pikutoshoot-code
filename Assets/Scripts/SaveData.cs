@@ -80,6 +80,7 @@ public class SkillSaveData
     public bool isLocked;
     public string uniqueId;
     public int level = 1; // ★ レベルを追加
+    public int equipOrder; // ★ 装備した順（スキルカードの並び）
 }
 
 // ★ 追加
