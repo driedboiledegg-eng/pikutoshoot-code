@@ -29,6 +29,18 @@ public abstract class SkillBase : MonoBehaviour
              "0なら従来通り発動直後にクールタイムが始まる")]
     public float postActivateDuration = 0f;
 
+    [Header("=== 敵が使う時の「ため」（2026-10-22）===")]
+    [Tooltip("敵が使う前に、足を止めてモーション・スキル名・集まる光を見せる時間（秒）。\n" +
+             "マイナスならスキルごとの決まった値")]
+    public float enemyWindup = -1f;
+
+    // スキルごとの「ため」の長さ（子クラスで上書きする）
+    protected virtual float DefaultEnemyWindup => 0.6f;
+    float EnemyWindup => enemyWindup >= 0f ? enemyWindup : DefaultEnemyWindup;
+
+    // 敵が「ため」の間にするモーション（子クラスで上書きする）
+    protected virtual EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.None;
+
     // 現在のスキルレベル
     [HideInInspector]
     public int currentLevel = 1;
@@ -175,7 +187,7 @@ public abstract class SkillBase : MonoBehaviour
             caster.PayHP(caster.MaxHP * hpCostRatio);
 
         // ★ 準備時間・余韻時間が設定されていなければ、従来通り即座に発動する
-        if (prepareDuration > 0f || postActivateDuration > 0f)
+        if (prepareDuration > 0f || postActivateDuration > 0f || (IsEnemyCast && EnemyWindup > 0f))
         {
             StartCoroutine(ActivateWithTiming());
         }
@@ -204,12 +216,25 @@ public abstract class SkillBase : MonoBehaviour
     {
         isBusy = true;
 
+        float prepare = prepareDuration;
+        bool notified = false;
+
+        // ★ 敵：足を止めて、スキル名・モーション・集まる光を見せてから使う
+        if (IsEnemyCast && EnemyWindup > 0f)
+        {
+            prepare = Mathf.Max(prepare, EnemyWindup);
+            NotifyActivation();
+            notified = true;
+            PlayEnemyWindup(prepare);
+        }
+
         if (prepareDuration > 0f)
         {
             // 子クラスでオーバーライドして予兆演出を再生する
             OnPrepareStart();
-            yield return new WaitForSeconds(prepareDuration);
         }
+        if (prepare > 0f)
+            yield return new WaitForSeconds(prepare);
 
         // ★ ためている間に使い手が倒れたら、やめる
         if (!CasterAlive)
@@ -219,7 +244,7 @@ public abstract class SkillBase : MonoBehaviour
         }
 
         // スキル発動！
-        NotifyActivation();
+        if (!notified) NotifyActivation();
         OnActivate();
 
         if (postActivateDuration > 0f)
@@ -227,6 +252,25 @@ public abstract class SkillBase : MonoBehaviour
 
         isBusy = false;
         BeginCooldown();
+    }
+
+    // ★ 敵の「ため」：足を止める・モーション・使い手へ集まる光
+    protected void PlayEnemyWindup(float duration, EnemyPartsVisual.SkillPose? poseOverride = null)
+    {
+        if (!(caster is EnemySkillCaster ec) || ec.Enemy == null) return;
+        EnemyController enemy = ec.Enemy;
+        enemy.PauseMovement(duration + 0.15f);
+
+        Transform target = NearestOpponent();
+        EnemyPartsVisual parts = enemy.GetComponent<EnemyPartsVisual>();
+        EnemyPartsVisual.SkillPose p = poseOverride ?? EnemyPose;
+        if (parts != null && p != EnemyPartsVisual.SkillPose.None)
+            parts.PlaySkillPose(p, duration + 0.3f, target != null ? target.position : enemy.transform.position + Vector3.down);
+
+        Color c = EnemySkillEffect.ColorFor(skillData);
+        Vector3 pos = enemy.transform.position;
+        SkillFx.Burst(pos, 2.4f, 0.5f, SkillFx.A(c, 0.6f), duration, SkillFx.Glow);   // 光が集まる
+        SkillFx.Burst(pos, 2.0f, 0.6f, SkillFx.A(c, 0.7f), duration);                 // 輪が縮む
     }
 
     void BeginCooldown()

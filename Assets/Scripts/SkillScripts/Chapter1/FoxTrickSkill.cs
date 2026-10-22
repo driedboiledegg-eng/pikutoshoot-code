@@ -7,6 +7,10 @@ using UnityEngine;
 //   Lv3：分身+1　Lv5：分身が消える時に小さく爆ぜる
 public class FoxTrickSkill : SkillBase
 {
+
+    // ★ 敵が使う時の「ため」とモーション
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Puff;
+    protected override float DefaultEnemyWindup => 0.5f;
     [Header("=== 化かし ===")]
     public int decoyCount = 2;
     [Tooltip("分身が残る時間（秒。レベルの durationMultiplier を掛ける）")]
@@ -34,9 +38,10 @@ public class FoxTrickSkill : SkillBase
         {
             float a = (start + 360f / count * i) * Mathf.Deg2Rad;
             Vector3 p = pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a)) * dist;
-            SkillDecoy.Spawn(caster, p, life, attractRadius, speed, pop);
+            SkillDecoy.Spawn(caster, pos, p, life, attractRadius, speed, pop);
         }
-        // 煙の「ぼん」
-        SkillFx.Burst(pos, 0.4f, 1.8f, new Color(1f, 1f, 1f, 0.7f), 0.35f, SkillFx.Glow);
+        // 煙の「ぼん」（本体から）
+        SkillFx.Burst(pos, 0.4f, 2.2f, new Color(1f, 1f, 1f, 0.7f), 0.5f, SkillFx.Glow);
+        SkillFx.Burst(pos, 0.3f, 2.6f, new Color(1f, 0.85f, 0.6f, 0.6f), 0.5f);
     }
 }

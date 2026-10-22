@@ -11,6 +11,9 @@ public class SkillDecoy : MonoBehaviour
 
     ISkillCaster owner;
     bool enemySide;
+    // ★ 本体から分かれて出てくる（2026-10-22）
+    Vector3 emergeFrom, emergeTo;
+    const float EmergeTime = 0.5f;
     float attractRadius, lifetime, timer, moveSpeed, popDamage, sway;
     bool popped;
     SpriteRenderer[] renderers;
@@ -31,11 +34,12 @@ public class SkillDecoy : MonoBehaviour
     }
 
     // 使い手の姿を写して分身を作る
-    public static SkillDecoy Spawn(ISkillCaster owner, Vector3 pos, float lifetime, float attractRadius,
+    //   from：本体の位置（ここから pos へ分かれて出てくる）
+    public static SkillDecoy Spawn(ISkillCaster owner, Vector3 from, Vector3 pos, float lifetime, float attractRadius,
                                    float moveSpeed, float popDamage)
     {
         GameObject obj = new GameObject("FoxDecoy_Auto");
-        obj.transform.position = pos;
+        obj.transform.position = from;
         SkillDecoy d = obj.AddComponent<SkillDecoy>();
         d.owner = owner;
         d.enemySide = owner != null && owner.IsEnemySide;
@@ -44,6 +48,8 @@ public class SkillDecoy : MonoBehaviour
         d.moveSpeed = moveSpeed;
         d.popDamage = popDamage;
         d.sway = Random.Range(0f, 10f);
+        d.emergeFrom = from;
+        d.emergeTo = pos;
         d.CopyLook(owner != null ? owner.Transform : null);
 
         if (d.enemySide)
@@ -55,7 +61,6 @@ public class SkillDecoy : MonoBehaviour
             Rigidbody2D rb = obj.AddComponent<Rigidbody2D>();
             rb.bodyType = RigidbodyType2D.Kinematic;
         }
-        SkillFx.Burst(pos, 0.3f, 1.4f, new Color(1f, 1f, 1f, 0.7f), 0.35f, SkillFx.Glow);
         return d;
     }
 
@@ -99,6 +104,18 @@ public class SkillDecoy : MonoBehaviour
     {
         timer += Time.deltaTime;
 
+        // ★ はじめは本体に重なっていて、横へすべるように分かれて出てくる（色も本体から薄くなっていく）
+        if (timer < EmergeTime)
+        {
+            float k = timer / EmergeTime;
+            k = 1f - (1f - k) * (1f - k);
+            transform.position = Vector3.Lerp(emergeFrom, emergeTo, k);
+            SetAlpha(Mathf.Lerp(1f, 0.6f, k));
+            if (Random.value < 0.4f)
+                SkillFx.Burst(transform.position, 0.3f, 0.7f, new Color(1f, 1f, 1f, 0.35f), 0.3f, SkillFx.Glow);
+            return;
+        }
+
         // 敵の分身は、狐のようにジグザグにプレイヤーへ寄っていく
         if (enemySide && moveSpeed > 0f)
         {
@@ -113,18 +130,23 @@ public class SkillDecoy : MonoBehaviour
         }
 
         // ゆらゆら（分身らしく）
-        float a = 0.45f + 0.15f * Mathf.Sin(timer * 8f);
+        float a = 0.5f + 0.1f * Mathf.Sin(timer * 6f);
         float fade = Mathf.Clamp01((lifetime - timer) / 0.4f);
-        if (renderers != null)
-            foreach (SpriteRenderer r in renderers)
-                if (r != null) { Color c = r.color; c.a = a * fade; r.color = c; }
+        SetAlpha(a * fade);
 
         if (timer >= lifetime) Pop();
     }
 
+    void SetAlpha(float a)
+    {
+        if (renderers == null) return;
+        foreach (SpriteRenderer r in renderers)
+            if (r != null) { Color c = r.color; c.a = a; r.color = c; }
+    }
+
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (!enemySide || popped) return;
+        if (!enemySide || popped || timer < EmergeTime) return;
         WeaponProjectile proj = other.GetComponent<WeaponProjectile>();
         if (proj != null && !proj.isEnemyProjectile) Pop();
     }

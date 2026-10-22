@@ -70,7 +70,9 @@ public static class EnemySkillEffect
             tmp.font = font;
 
         tmp.text = skillName;
-        tmp.fontSize = 3f;
+        tmp.fontSize = 3.6f;   // ★ 2026-10-22 読みやすく大きく
+        tmp.outlineWidth = 0.25f;
+        tmp.outlineColor = new Color32(20, 10, 30, 255);
         tmp.color = color;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.fontStyle = FontStyles.Bold;
@@ -90,8 +92,9 @@ public static class EnemySkillEffect
     static IEnumerator AnimateSkillNameText(GameObject obj, TextMeshPro tmp)
     {
         // アニメーション設定
-        float duration = 1.5f; // 表示時間
-        float riseSpeed = 0.5f; // 上に浮く速さ
+        // ★ 2026-10-22：読めるように、ゆっくり・長く（以前は1.5秒・0.5）
+        float duration = 2.4f; // 表示時間
+        float riseSpeed = 0.18f; // 上に浮く速さ
         float timer = 0f;
 
         while (timer < duration)
@@ -99,14 +102,16 @@ public static class EnemySkillEffect
             timer += Time.deltaTime;
             float t = timer / duration;
 
-            // 上にゆっくり浮き上がる
+            // 上にゆっくり浮き上がる（出た瞬間だけ少し弾む）
+            float pop = t < 0.08f ? 1f + 0.4f * (t / 0.08f) : Mathf.Lerp(1.4f, 1f, Mathf.Clamp01((t - 0.08f) / 0.1f));
+            obj.transform.localScale = Vector3.one * pop;
             obj.transform.position +=
                 Vector3.up * riseSpeed * Time.deltaTime;
 
             // 最初は不透明、後半でフェードアウト
-            if (t > 0.6f)
+            if (t > 0.75f)
             {
-                float fadeT = (t - 0.6f) / 0.4f;
+                float fadeT = (t - 0.75f) / 0.25f;
                 Color c = tmp.color;
                 c.a = Mathf.Lerp(1f, 0f, fadeT);
                 tmp.color = c;

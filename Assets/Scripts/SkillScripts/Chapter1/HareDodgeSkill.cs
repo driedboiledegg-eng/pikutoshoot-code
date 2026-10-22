@@ -5,6 +5,9 @@ using UnityEngine;
 //   Lv3：クールタイム短め（SkillLevelData で設定）　Lv5：よけた瞬間に周りの相手をすくませる
 public class HareDodgeSkill : AutoSkillBase
 {
+
+    // ★ 敵が使う時の「ため」とモーション
+    protected override float DefaultEnemyWindup => 0f;  // 自分で予告する／ためは無し
     [Header("=== 脱兎 ===")]
     [Tooltip("Lv5：よけた時にすくませる半径と時間")]
     public float counterRadius = 1.5f;
@@ -49,12 +52,36 @@ public class HareDodgeSkill : AutoSkillBase
         // 跳ねてかわす：残像と、名前
         SkillFx.Burst(pos + Vector3.up * 0.3f, 0.6f, 1.4f, SkillFx.A(color, 0.6f), 0.3f, SkillFx.Glow);
         SkillFx.Burst(pos, 0.4f, 1.6f, color, 0.3f);
-        if (IsEnemyCast) EnemySkillEffect.Play(null, pos, skillName, color);
+        if (IsEnemyCast)
+        {
+            EnemySkillEffect.Play(null, pos, skillName, color);
+            // ★ 跳ねて横へかわす
+            if (caster is EnemySkillCaster ec && ec.Enemy != null)
+            {
+                EnemyPartsVisual parts = ec.Enemy.GetComponent<EnemyPartsVisual>();
+                if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Hop, 0.4f, pos);
+                StartCoroutine(SideHop(ec.Enemy));
+            }
+        }
         else SkillBannerUI.Show(skillName, skillData);
 
         if (currentLevel >= 5)
             foreach (Component t in SkillEffects.OpponentsIn(caster, pos, counterRadius))
                 SkillEffects.Stun(t, counterStun);
+    }
+
+    // 横へ0.8ほど跳ぶ（0.3秒）
+    System.Collections.IEnumerator SideHop(EnemyController enemy)
+    {
+        enemy.PauseMovement(0.35f);
+        Vector2 side = Random.value < 0.5f ? Vector2.left : Vector2.right;
+        float t = 0f;
+        while (t < 0.3f && enemy != null)
+        {
+            enemy.transform.position += (Vector3)(side * (0.8f / 0.3f) * Time.deltaTime);
+            t += Time.deltaTime;
+            yield return null;
+        }
     }
 
     void OnDestroy()

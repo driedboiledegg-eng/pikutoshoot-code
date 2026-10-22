@@ -7,6 +7,10 @@ using UnityEngine;
 //   Lv3：時間+3秒　Lv5：かかった味方の受けるダメージ−20%
 public class RallySkill : SkillBase
 {
+
+    // ★ 敵が使う時の「ため」とモーション
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override float DefaultEnemyWindup => 0.7f;
     [Header("=== 号令 ===")]
     [Tooltip("届く半径（敵が使う時。レベルの rangeMultiplier を掛ける）")]
     public float radius = 4f;

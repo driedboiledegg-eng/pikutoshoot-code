@@ -7,6 +7,9 @@ using System.Collections;
 //   Lv3：幻猪+1（2頭）／敵は突進の距離+30%　Lv5：止まった所で衝撃波
 public class BoarChargeSkill : DragSkillBase
 {
+
+    // ★ 敵が使う時の「ため」とモーション
+    protected override float DefaultEnemyWindup => 0f;  // 自分で予告する／ためは無し
     [Header("=== 幻猪の突進 ===")]
     [Tooltip("幻の猪の絵（猪の組み上げた姿）")]
     public Sprite phantomSprite;
@@ -103,6 +106,24 @@ public class BoarChargeSkill : DragSkillBase
         EnemyController enemy = ec.Enemy;
         float dashTime = len / Mathf.Max(0.1f, enemySpeed);
         enemy.PauseMovement(enemyWindup + dashTime + 0.1f);
+
+        // ★ 身をかがめて足で地面をかく（予告）
+        EnemyPartsVisual parts = enemy.GetComponent<EnemyPartsVisual>();
+        Transform aimAt = NearestOpponent();
+        if (parts != null)
+            parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, enemyWindup,
+                aimAt != null ? aimAt.position : enemy.transform.position);
+        // 突っ込む方向に、うっすら線を出す
+        if (aimAt != null)
+        {
+            Vector2 d0 = ((Vector2)(aimAt.position - enemy.transform.position)).normalized;
+            SpriteRenderer line = SkillFx.Make("BoarWarn_Auto", SkillFx.Glow,
+                enemy.transform.position + (Vector3)(d0 * len * 0.5f), 1f, SkillFx.A(phantomColor, 0.35f), "Shadow", 3);
+            line.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(d0.y, d0.x) * Mathf.Rad2Deg);
+            float native = line.sprite != null ? line.sprite.bounds.size.x : 1f;
+            line.transform.localScale = new Vector3(len / native, 0.5f / native, 1f);
+            Destroy(line.gameObject, enemyWindup);
+        }
 
         // 予告：足元の土煙。狙いは予告の最後に取り直す
         float t = 0f;

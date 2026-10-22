@@ -21,7 +21,10 @@ public class SkillFxAnim : MonoBehaviour
         {
             float e = 1f - (1f - Mathf.Clamp01(t)) * (1f - Mathf.Clamp01(t)); // はじめ速く、だんだんゆっくり
             SkillFx.SetDiameter(sr, Mathf.Lerp(from, to, e));
-            Color c = start; c.a = start.a * (1f - Mathf.Clamp01(t));
+            // 縮む（集まる）時は、ふわっと現れてから消える。広がる時はだんだん消える
+            float k = Mathf.Clamp01(t);
+            float alpha = to < from ? Mathf.Sin(k * Mathf.PI) : 1f - k;
+            Color c = start; c.a = start.a * alpha;
             sr.color = c;
         }
         if (t >= 1f) Destroy(gameObject);

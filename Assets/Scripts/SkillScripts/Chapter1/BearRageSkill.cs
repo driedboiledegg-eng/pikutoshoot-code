@@ -6,6 +6,10 @@ using UnityEngine;
 //   Lv5：時間+5秒
 public class BearRageSkill : SkillBase
 {
+
+    // ★ 敵が使う時の「ため」とモーション
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Rage;
+    protected override float DefaultEnemyWindup => 0.9f;
     [Header("=== 荒熊の怒り ===")]
     [Tooltip("続く時間（秒。レベルの durationMultiplier を掛ける）")]
     public float duration = 10f;

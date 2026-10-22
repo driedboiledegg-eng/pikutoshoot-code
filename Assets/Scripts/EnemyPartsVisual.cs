@@ -102,6 +102,131 @@ public class EnemyPartsVisual : MonoBehaviour
         get { foreach (Live l in live) if (l.renderer != null) yield return l.renderer; }
     }
 
+    // ━━━ スキルを使う時のモーション（2026-10-22）━━━
+    //   敵がスキルを使う前の「ため」の間に、部品を動かして何をするか分かるようにする
+    public enum SkillPose
+    {
+        None,
+        Raise,   // 両手を上に掲げる（祈り・号令）
+        Point,   // 相手を指さす（占い）
+        Howl,    // 頭を上げて吠える（狼）
+        Rage,    // 震えながら大きくなる（熊）
+        Crouch,  // 身をかがめて足をかく（猪の突進の前）
+        Spread,  // 大きく羽ばたいて浮く（鴉）
+        Hop,     // 跳ねる（野うさぎ）
+        Puff,    // ふくらんで、ぼんと戻る（狐）
+    }
+
+    SkillPose pose = SkillPose.None;
+    float poseStart, poseDuration;
+    Vector3 poseTarget;
+
+    // duration：モーションの長さ（秒）。target：指さす先など（ワールド座標）
+    public void PlaySkillPose(SkillPose p, float duration, Vector3 target)
+    {
+        pose = p;
+        poseStart = Time.time;
+        poseDuration = Mathf.Max(0.1f, duration);
+        poseTarget = target;
+    }
+
+    // 0→1（入り）→1（保つ）→0（戻り）
+    float PoseWeight()
+    {
+        if (pose == SkillPose.None) return 0f;
+        float t = Time.time - poseStart;
+        if (t >= poseDuration) { pose = SkillPose.None; return 0f; }
+        float inW = Mathf.Clamp01(t / 0.15f);
+        float outW = Mathf.Clamp01((poseDuration - t) / 0.2f);
+        return Mathf.Min(inW, outW);
+    }
+
+    float PoseTime => Time.time - poseStart;
+
+    // 部品のまとまり全体（位置・大きさ）と、頭を動かす
+    void ApplyPose(float w)
+    {
+        float px = 1f / PixelsPerUnit;
+        Vector3 offset = Vector3.zero;
+        Vector3 scale = Vector3.one;
+        float t = PoseTime;
+
+        switch (pose)
+        {
+            case SkillPose.Raise:
+                offset.y = Mathf.Round(2f * w) * px;                         // 少し伸び上がる
+                scale = new Vector3(1f, 1f + 0.06f * w, 1f);
+                break;
+            case SkillPose.Point:
+                offset.y = Mathf.Round(1f * w) * px;
+                Vector2 to = poseTarget - transform.position;
+                offset.x = Mathf.Round(Mathf.Sign(to.x) * 1f * w) * px;       // 相手の方へ少し乗り出す
+                break;
+            case SkillPose.Howl:
+                offset.y = Mathf.Round(2f * w) * px;
+                scale = new Vector3(1f - 0.05f * w, 1f + 0.12f * w, 1f);     // 背を伸ばす
+                if (head != null)
+                {
+                    head.renderer.transform.localPosition += new Vector3(0f, Mathf.Round(3f * w) * px, 0f);
+                    head.renderer.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 30f) * 4f * w);
+                }
+                break;
+            case SkillPose.Rage:
+                offset = new Vector3(Mathf.Round(Random.Range(-1f, 1f) * w), Mathf.Round(Random.Range(-1f, 1f) * w), 0f) * px; // 震える
+                scale = Vector3.one * (1f + 0.15f * w);
+                break;
+            case SkillPose.Crouch:
+                offset.y = -Mathf.Round(2f * w) * px;                        // 身をかがめる
+                offset.x = Mathf.Round(Mathf.Sin(t * 25f) * 1f * w) * px;     // 足で地面をかく
+                scale = new Vector3(1f + 0.1f * w, 1f - 0.15f * w, 1f);
+                break;
+            case SkillPose.Spread:
+                offset.y = Mathf.Round(4f * w) * px;                         // 浮き上がる
+                scale = new Vector3(1f + 0.1f * w, 1f + 0.05f * w, 1f);
+                break;
+            case SkillPose.Hop:
+                offset.y = Mathf.Round(Mathf.Sin(Mathf.Clamp01(t / poseDuration) * Mathf.PI) * 6f) * px;
+                scale = new Vector3(1f - 0.08f * w, 1f + 0.1f * w, 1f);
+                break;
+            case SkillPose.Puff:
+                float k = Mathf.Clamp01(t / poseDuration);
+                float puff = k < 0.75f ? k / 0.75f : 1f - (k - 0.75f) / 0.25f;  // ふくらんで、最後にぼんと戻る
+                scale = Vector3.one * (1f + 0.2f * puff);
+                break;
+        }
+        partsRoot.localPosition = offset;
+        partsRoot.localScale = scale;
+    }
+
+    // 人の手を、モーションの位置へ（Raise・Point）
+    bool PoseHands(Live right, Live left)
+    {
+        float w = PoseWeight();
+        if (w <= 0f || (pose != SkillPose.Raise && pose != SkillPose.Point)) return false;
+        // 体の絵は隠しているので、絵の大きさから位置を出す
+        Bounds sb = body.sprite != null ? body.sprite.bounds : new Bounds(Vector3.zero, Vector3.one * 0.5f);
+        Bounds b = new Bounds(body.transform.TransformPoint(sb.center),
+            Vector3.Scale(sb.size, body.transform.lossyScale));
+        Vector3 top = new Vector3(b.center.x, b.max.y, 0f);
+        Vector3 chest = new Vector3(b.center.x, b.center.y + b.extents.y * 0.2f, 0f);
+        if (pose == SkillPose.Raise)
+        {
+            float wave = Mathf.Sin(PoseTime * 10f) * 0.04f;
+            if (right != null) handTargets[right] = top + new Vector3(0.28f, 0.2f + wave, 0f);
+            if (left != null) handTargets[left] = top + new Vector3(-0.28f, 0.2f - wave, 0f);
+        }
+        else
+        {
+            Vector2 dir = poseTarget - chest;
+            dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.down;
+            Live pointer = dir.x >= 0f ? right : left;
+            Live other = pointer == right ? left : right;
+            if (pointer != null) handTargets[pointer] = chest + (Vector3)(dir * 0.7f);
+            if (other != null) handTargets[other] = chest + new Vector3(dir.x >= 0f ? -0.1f : 0.1f, -0.05f, 0f);
+        }
+        return true;
+    }
+
     void Awake()
     {
         if (body != null && variants.Count > 0)
@@ -240,6 +365,16 @@ public class EnemyPartsVisual : MonoBehaviour
         }
         UpdateLimbs(dt);
 
+        // ★ スキルのモーション（まとまり全体・頭）
+        float poseW = PoseWeight();
+        if (poseW > 0f) ApplyPose(poseW);
+        else if (partsRoot.localPosition != Vector3.zero || partsRoot.localScale != Vector3.one)
+        {
+            partsRoot.localPosition = Vector3.zero;
+            partsRoot.localScale = Vector3.one;
+            if (head != null) head.renderer.transform.localRotation = Quaternion.identity;
+        }
+
         FollowEyes(headOffset);
         UpdateGlows(t);
     }
@@ -377,6 +512,7 @@ public class EnemyPartsVisual : MonoBehaviour
             if (l.part.offset.x >= 0f) right = l; else left = l;
         }
         handTargets.Clear();
+        if (PoseHands(right, left)) return; // ★ スキルのモーション中は、手を武器から離して動かす
         if (visual == null || visual.HeldWeaponCount == 0) return;
 
         // 武器を部品のまとまりに入れて、胴と手甲の間に描く（手が柄を握って見えるように）
@@ -462,7 +598,10 @@ public class EnemyPartsVisual : MonoBehaviour
     {
         Transform tr = l.renderer.transform;
         float px = 1f / PixelsPerUnit;
-        float flap = Mathf.Sin(t * flapRate * Mathf.PI * 2f);
+        // ★ スキル（黒羽の群れ）の前は、大きく速く羽ばたく
+        float flap = pose == SkillPose.Spread
+            ? Mathf.Sin(PoseTime * flapRate * 2.5f * Mathf.PI * 2f)
+            : Mathf.Sin(t * flapRate * Mathf.PI * 2f);
         float hover = Mathf.Round(Mathf.Sin(t * 1.5f + seed) * 2f - flap) * px;
         bool left = l.part.offset.x < 0f;
         switch (l.part.role)

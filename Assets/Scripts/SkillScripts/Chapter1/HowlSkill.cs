@@ -5,6 +5,10 @@ using UnityEngine;
 //   Lv3：範囲+30%　Lv5：すくんだ相手は受けるダメージ+20%（3秒）
 public class HowlSkill : SkillBase
 {
+
+    // ★ 敵が使う時の「ため」とモーション
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Howl;
+    protected override float DefaultEnemyWindup => 0.7f;
     [Header("=== 遠吠え ===")]
     [Tooltip("届く半径（レベルの rangeMultiplier を掛ける）")]
     public float radius = 3f;

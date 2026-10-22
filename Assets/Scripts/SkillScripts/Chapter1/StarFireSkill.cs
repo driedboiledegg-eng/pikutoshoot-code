@@ -8,6 +8,10 @@ using System.Collections.Generic;
 //   Lv3：印+2　Lv5：火が落ちた所が2秒燃える
 public class StarFireSkill : SkillBase
 {
+
+    // ★ 敵が使う時の「ため」とモーション
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Point;
+    protected override float DefaultEnemyWindup => 0.8f;
     [Header("=== 星読みの火 ===")]
     [Tooltip("印の数（Lv3で+2）")]
     public int markCount = 3;

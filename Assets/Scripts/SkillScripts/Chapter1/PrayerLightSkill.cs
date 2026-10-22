@@ -6,6 +6,10 @@ using UnityEngine;
 //   Lv3：輪の中では受けるダメージ−15%　Lv5：輪が使い手についてくる
 public class PrayerLightSkill : SkillBase
 {
+
+    // ★ 敵が使う時の「ため」とモーション
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override float DefaultEnemyWindup => 0.9f;
     [Header("=== 祈りの灯 ===")]
     [Tooltip("輪の半径（レベルの rangeMultiplier を掛ける）")]
     public float radius = 2f;

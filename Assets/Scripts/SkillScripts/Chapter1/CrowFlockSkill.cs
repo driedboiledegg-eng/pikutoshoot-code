@@ -6,6 +6,10 @@ using System.Collections.Generic;
 //   Lv3：鴉+2　Lv5：つつかれた相手は受けるダメージ+10%（3秒）
 public class CrowFlockSkill : AutoSkillBase
 {
+
+    // ★ 敵が使う時の「ため」とモーション
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Spread;
+    protected override float DefaultEnemyWindup => 0.6f;
     [Header("=== 黒羽の群れ ===")]
     public int crowCount = 3;
     [Tooltip("この距離に相手がいると飛び出す")]
@@ -34,10 +38,10 @@ public class CrowFlockSkill : AutoSkillBase
         for (int i = 0; i < count; i++)
         {
             GameObject obj = new GameObject("Crow_Auto");
-            obj.transform.position = from + (Vector3)(Random.insideUnitCircle * 0.4f);
+            obj.transform.position = from + Vector3.up * 0.3f + (Vector3)(Random.insideUnitCircle * 0.25f); // 体から飛び立つ
             CrowPeck crow = obj.AddComponent<CrowPeck>();
             crow.Setup(caster, targets[i % targets.Count], damage, slowMultiplier, slowDuration,
-                defenseDown: currentLevel >= 5, crowSprite, crowSize, delay: i * 0.08f);
+                defenseDown: currentLevel >= 5, crowSprite, crowSize, delay: i * 0.2f);
         }
     }
 }

@@ -10,7 +10,7 @@ public class CrowPeck : MonoBehaviour
     Vector3 start, lastTargetPos, away;
     float side;
     SpriteRenderer sr;
-    const float FlyTime = 0.45f, LeaveTime = 0.4f;
+    const float FlyTime = 0.9f, LeaveTime = 0.8f;  // ★ 2026-10-22 見えるようにゆっくり
 
     public void Setup(ISkillCaster owner, Component target, float damage, float slow, float slowTime,
                       bool defenseDown, Sprite sprite, float size, float delay)
@@ -33,8 +33,9 @@ public class CrowPeck : MonoBehaviour
 
         if (!pecked)
         {
-            // 弧を描いて近づく
+            // 弧を描いて近づく（はじめはゆっくり飛び立ち、最後に急降下）
             float k = Mathf.Clamp01(t / FlyTime);
+            k = k * k * (3f - 2f * k);
             Vector3 mid = (start + lastTargetPos) * 0.5f + Vector3.Cross((lastTargetPos - start).normalized, Vector3.forward) * side * 1.2f;
             transform.position = Vector3.Lerp(Vector3.Lerp(start, mid, k), Vector3.Lerp(mid, lastTargetPos, k), k);
             Flap();
@@ -44,7 +45,7 @@ public class CrowPeck : MonoBehaviour
 
         // 飛び去りながら消える
         float l = Mathf.Clamp01((t - FlyTime) / LeaveTime);
-        transform.position += away * 6f * Time.deltaTime;
+        transform.position += away * 3f * Time.deltaTime;
         if (sr != null) { Color c = sr.color; c.a = 1f - l; sr.color = c; }
         Flap();
         if (l >= 1f) Destroy(gameObject);
@@ -53,7 +54,7 @@ public class CrowPeck : MonoBehaviour
     void Flap()
     {
         if (sr == null) return;
-        float f = 1f + 0.25f * Mathf.Sin(Time.time * 30f);
+        float f = 1f + 0.25f * Mathf.Sin(Time.time * 14f);
         sr.transform.localScale = new Vector3(Mathf.Abs(sr.transform.localScale.y) * f, sr.transform.localScale.y, 1f);
     }
 
