@@ -201,9 +201,11 @@ public static class Chapter1SkillsMenu
     {
         string path = $"{DataFolder}/{d.file}_Data.asset";
         SkillData data = AssetDatabase.LoadAssetAtPath<SkillData>(path);
+        Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/assets/skills/icons/{d.file}.png");   // ★ アイコン（2026-10-22）
         if (data != null)
         {
             if (data.skillPrefab == null) { data.skillPrefab = prefab; EditorUtility.SetDirty(data); }
+            if (data.iconSprite == null && icon != null) { data.iconSprite = icon; EditorUtility.SetDirty(data); }
             return data;
         }
 
@@ -216,6 +218,7 @@ public static class Chapter1SkillsMenu
         data.cooldown = d.cooldown[0];
         data.mpCost = d.mp[0];
         data.skillPrefab = prefab;
+        data.iconSprite = icon;
         data.levelData = new SkillLevelData[5];
         int[] upgrade = { 0, 100, 200, 400, 800 };
         for (int i = 0; i < 5; i++)
