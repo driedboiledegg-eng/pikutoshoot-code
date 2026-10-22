@@ -26,8 +26,9 @@ public class ExplosionSkill : DragSkillBase
     // 爆発させる位置（ワールド座標）
     private Vector3 explosionWorldPos;
 
-    void Start()
+    protected override void Start()
     {
+        base.Start();
         if (indicatorObject != null)
             indicatorObject.SetActive(false);
         if (explosionObject != null)
@@ -186,16 +187,21 @@ public class ExplosionSkill : DragSkillBase
 
         foreach (Collider2D hit in hits)
         {
-            if (hit.CompareTag("Enemy"))
-            {
-                EnemyController enemy =
-                    hit.GetComponent<EnemyController>();
-                if (enemy != null)
-                {
-                    enemy.TakeDamage(explosionDamage);
-                    Debug.Log($"💥 爆発ヒット！ {hit.name}");
-                }
-            }
+            // ★ 使い手から見た相手（プレイヤーが使えば敵、敵が使えばプレイヤー）
+            DamageOpponent(hit, explosionDamage);
+        }
+    }
+
+    // ★ 敵（AI）が使う時：プレイヤーのいる場所を狙い、予告の魔法陣を出す
+    protected override void AimAtWorld(Vector3 worldPos, Vector2 direction)
+    {
+        worldPos.z = 0f;
+        explosionWorldPos = worldPos;
+        OnDragStarted(Vector2.zero);
+        if (indicatorObject != null)
+        {
+            indicatorObject.transform.position = worldPos;
+            SetIndicatorDiameter(explosionRadius * 2f);
         }
     }
 

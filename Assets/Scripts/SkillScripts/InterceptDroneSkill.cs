@@ -65,7 +65,7 @@ public class InterceptDroneSkill : SkillBase
     {
         if (magicCircleSprite == null) return;
 
-        Vector3 pos = player != null ? player.transform.position : transform.position;
+        Vector3 pos = CasterPosition;
 
         for (int i = 0; i < Mathf.Max(1, magicCircleLayerCount); i++)
         {
@@ -146,9 +146,7 @@ public class InterceptDroneSkill : SkillBase
         // ② プレイヤーの位置を取得する
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         // player は SkillBase が持っている変数
-        Vector3 playerPos = player != null
-            ? player.transform.position
-            : transform.position;
+        Vector3 playerPos = CasterPosition;
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         // ③ 左のドローンを召喚する
@@ -205,6 +203,7 @@ public class InterceptDroneSkill : SkillBase
             drone.deployDistance = deployDistance;
             drone.hpDecayRate    = hpDecayRate;
             drone.attackCooldown = attackCooldown;
+            drone.isEnemyDrone   = IsEnemyCast; // ★ 敵が使うと敵の味方になる
 
             // ★ 展開先の目標位置を伝える
             drone.SetDeployTarget(deployPos);

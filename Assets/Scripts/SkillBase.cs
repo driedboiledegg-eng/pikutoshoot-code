@@ -1,6 +1,10 @@
 using UnityEngine;
 using System.Collections;
 
+// ★ スキルの土台（2026-10-21：プレイヤーと敵で一つの仕組みにまとめた）
+//   ・同じスキルの Prefab を、プレイヤーも敵も使う。違いは「使い手」（ISkillCaster）だけ
+//   ・プレイヤー：ボタン（SkillButtonUI）や自動発動（AutoSkillBase）で使う。MPを使う
+//   ・敵：EnemySkillController が Prefab を作り、使い手を敵にして CastByAI() で使わせる。MPは使わない
 public abstract class SkillBase : MonoBehaviour
 {
     [Header("=== スキル基本設定 ===")]
@@ -30,6 +34,14 @@ public abstract class SkillBase : MonoBehaviour
     [HideInInspector]
     public SkillData skillData;
 
+    // ★ 敵が使う時：回復・守りなどを誰に使うか（プレイヤーは自分だけ）
+    [HideInInspector]
+    public SkillTargetType supportTarget = SkillTargetType.Self;
+
+    // ★ 敵が使う時：弾の速さの倍率（プレイヤーより遅くして避けられるようにする）
+    [HideInInspector]
+    public float projectileSpeedScale = 1f;
+
     // 内部変数
     private float cooldownTimer = 0f;
     private bool isOnCooldown = false;
@@ -37,17 +49,41 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 準備中〜余韻中はtrue。この間は多重発動させない
     private bool isBusy = false;
 
-    // プレイヤーへの参照
+    // 使い手（プレイヤーか敵）
+    protected ISkillCaster caster;
+
+    // プレイヤーへの参照（使い手がプレイヤーの時だけ入る。敵が使う時は null）
     protected PlayerController player;
+
+    // ★ AIが使う（敵）。自動発動スキルも自分では発動せず、EnemySkillController に任せる
+    protected bool aiControlled = false;
 
     // 外から読めるプロパティ
     public float CooldownRatio =>
         isOnCooldown ? cooldownTimer / cooldown : 0f;
     public bool IsReady => !isOnCooldown && !isBusy;
+    public ISkillCaster Caster => caster;
+    public bool IsEnemyCast => caster != null && caster.IsEnemySide;
+
+    // ★ 自動発動のスキルか（AutoSkillBase が true にする。ボタンを作らない）
+    public virtual bool IsAuto => false;
 
     // ★ クールタイムを後から外部で開始するか（ペット召喚など用）
     // trueにするとOnActivate後に自動でクールタイムが始まらない
     protected bool manualCooldown = false;
+
+    // ─── 使い手 ───
+    protected bool CasterAlive => caster != null && caster.IsAlive;
+    protected Vector3 CasterPosition => CasterAlive ? caster.Position : transform.position;
+    protected Transform CasterTransform => CasterAlive ? caster.Transform : transform;
+
+    // ★ 使い手を決める（敵が使う時は、Prefab を作った直後に EnemySkillController が呼ぶ）
+    public void SetCaster(ISkillCaster newCaster, bool byAI)
+    {
+        caster = newCaster;
+        aiControlled = byAI;
+        player = newCaster is PlayerSkillCaster pc ? pc.Player : null;
+    }
 
     protected virtual void Start()
     {
@@ -56,23 +92,18 @@ public abstract class SkillBase : MonoBehaviour
 
     void FindPlayer()
     {
-        if (player != null) return;
+        if (caster != null) return;
 
-        GameObject playerObj =
-            GameObject.FindGameObjectWithTag("Player");
-        if (playerObj != null)
-        {
-            player = playerObj.GetComponent<PlayerController>();
-            return;
-        }
-
-        player = FindObjectOfType<PlayerController>();
+        PlayerController p = null;
+        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        if (playerObj != null) p = playerObj.GetComponent<PlayerController>();
+        if (p == null) p = FindObjectOfType<PlayerController>();
+        if (p != null) SetCaster(new PlayerSkillCaster(p), false);
     }
 
-    void Update()
+    protected virtual void Update()
     {
-        if (player == null)
-            FindPlayer();
+        if (caster == null) FindPlayer();
 
         if (isOnCooldown)
         {
@@ -81,46 +112,55 @@ public abstract class SkillBase : MonoBehaviour
             {
                 cooldownTimer = 0f;
                 isOnCooldown = false;
-                Debug.Log(skillName + " 使用可能！");
             }
+            return;
         }
+
+        // ★ 自動発動：条件を満たしたら自分で使う（敵が使う時は EnemySkillController が決める）
+        if (IsAuto && !aiControlled && !isBusy && CasterAlive && CheckCondition())
+            Activate(playSound: false);
     }
 
+    // 自動発動の条件（AutoSkillBase の子クラスで上書きする）
+    protected virtual bool CheckCondition() => true;
+
+    // ボタンから使う
     public void TryActivate()
     {
-        if (AudioManager.Instance != null)
+        if (AudioManager.Instance != null && !IsEnemyCast)
             AudioManager.Instance.PlaySkillSE();
+        Activate(playSound: true);
+    }
 
-        bool hasPlayer = player != null;
-        Debug.Log("TryActivate呼ばれた！ "
-            + "mpCost=" + mpCost
-            + " player=" + hasPlayer);
+    // ★ 敵（AI）が使う。クールタイム・使う確率は EnemySkillController が管理する
+    //   自動発動のスキルは条件（HPが減った・相手が近い など）を満たした時だけ使う。使えたら true
+    public bool CastByAI()
+    {
+        if (isBusy || !CasterAlive) return false;
+        if (IsAuto && !CheckCondition()) return false;
+        AimForAI();
+        Activate(playSound: false, ignoreCooldown: true);
+        return true;
+    }
+
+    // ★ AIが使う前に狙いを決める（ドラッグで狙うスキルは DragSkillBase が上書きする）
+    protected virtual void AimForAI() { }
+
+    void Activate(bool playSound, bool ignoreCooldown = false)
+    {
+        if (caster == null) FindPlayer();
 
         // ① クールタイム中は発動しない
-        if (isOnCooldown)
-        {
-            Debug.Log(skillName
-                + " クールタイム中："
-                + cooldownTimer.ToString("F1") + "秒");
-            return;
-        }
+        if (isOnCooldown && !ignoreCooldown) return;
 
         // ★ 準備中・余韻中（多重発動防止）
-        if (isBusy)
-        {
-            Debug.Log(skillName + " まだ準備・余韻中！");
-            return;
-        }
+        if (isBusy) return;
 
-        // ② MPが足りるかチェック
-        if (mpCost > 0 && player != null)
+        // ② MPが足りるかチェック（敵はMPを使わない）
+        if (mpCost > 0 && caster != null && !caster.ConsumeMP(mpCost))
         {
-            bool consumed = player.ConsumeMP(mpCost);
-            if (!consumed)
-            {
-                Debug.Log(skillName + " MPが足りない！ 必要:" + mpCost);
-                return;
-            }
+            if (playSound) Debug.Log(skillName + " MPが足りない！ 必要:" + mpCost);
+            return;
         }
 
         // ★ 準備時間・余韻時間が設定されていなければ、従来通り即座に発動する
@@ -136,9 +176,15 @@ public abstract class SkillBase : MonoBehaviour
         }
     }
 
-    // ★ 発動をバナーで知らせる（自動スキルと同じ見た目にそろえる）
+    // ★ 発動を知らせる：プレイヤーはバナー、敵は頭の上にスキル名と光
     protected virtual void NotifyActivation()
     {
+        if (IsEnemyCast)
+        {
+            EnemySkillEffect.Play(null, CasterPosition, skillName,
+                EnemySkillEffect.ColorFor(skillData));
+            return;
+        }
         SkillBannerUI.Show(skillName, skillData);
     }
 
@@ -152,6 +198,13 @@ public abstract class SkillBase : MonoBehaviour
             // 子クラスでオーバーライドして予兆演出を再生する
             OnPrepareStart();
             yield return new WaitForSeconds(prepareDuration);
+        }
+
+        // ★ ためている間に使い手が倒れたら、やめる
+        if (!CasterAlive)
+        {
+            isBusy = false;
+            yield break;
         }
 
         // スキル発動！
@@ -173,7 +226,6 @@ public abstract class SkillBase : MonoBehaviour
         {
             isOnCooldown = true;
             cooldownTimer = cooldown;
-            Debug.Log(skillName + " 発動！ クールタイム：" + cooldown + "秒");
         }
     }
 
@@ -183,60 +235,44 @@ public abstract class SkillBase : MonoBehaviour
 
     // ★ 外部からクールタイムを開始するメソッド
     // コルーチンの最後などから呼ぶ
-    // 使い方：base.StartCooldown(); または StartCooldown();
     public void StartCooldown()
     {
         isOnCooldown  = true;
         cooldownTimer = cooldown;
-        Debug.Log(skillName + " クールタイム開始！ " + cooldown + "秒");
     }
 
-    // ダメージ計算（子クラスから呼ぶ）
+    // ─── 計算（使い手の攻撃力・最大HPを使う）───
+
+    // ダメージ計算（基礎ダメージ + 攻撃力 × 参照率）
     protected float CalculateDamage(SkillLevelData lvData)
     {
         if (lvData == null) return 0f;
-
-        float playerAttack = GetPlayerAttackPower();
-        float damage = lvData.baseDamage
-                     + (playerAttack * lvData.attackReferenceRate);
-
-        Debug.Log(skillName + " ダメージ計算："
-            + "基礎" + lvData.baseDamage
-            + " + 攻撃力" + playerAttack
-            + "x" + lvData.attackReferenceRate
-            + " = " + damage);
-        return damage;
+        float attack = caster != null ? caster.AttackPower : 0f;
+        return lvData.baseDamage + attack * lvData.attackReferenceRate;
     }
 
-    // 回復量計算（子クラスから呼ぶ）
+    // 回復量計算（基礎回復量 + 最大HP × 参照率）
     protected float CalculateHeal(SkillLevelData lvData)
     {
         if (lvData == null) return 0f;
-
-        float maxHP = (player != null) ? player.MaxHP : 100f;
-        float heal = lvData.baseHeal
-                   + (maxHP * lvData.hpReferenceRate);
-
-        Debug.Log(skillName + " 回復計算："
-            + "基礎" + lvData.baseHeal
-            + " + 最大HP" + maxHP
-            + "x" + lvData.hpReferenceRate
-            + " = " + heal);
-        return heal;
+        float maxHP = caster != null ? caster.MaxHP : 100f;
+        return lvData.baseHeal + maxHP * lvData.hpReferenceRate;
     }
 
-    private float GetPlayerAttackPower()
-    {
-        WeaponBase[] weapons = FindObjectsOfType<WeaponBase>();
-        if (weapons == null || weapons.Length == 0)
-            return 0f;
+    // 今のレベルのデータ（無ければ null）
+    protected SkillLevelData LevelData =>
+        skillData != null ? skillData.GetLevelData(currentLevel) : null;
 
-        float total = 0f;
-        foreach (WeaponBase w in weapons)
-            total += w.attackPower;
-
-        return total / weapons.Length;
-    }
+    // ─── 相手・味方 ───
+    protected bool IsOpponent(Collider2D hit) => SkillTargeting.IsOpponent(caster, hit);
+    protected bool DamageOpponent(Collider2D hit, float damage) =>
+        SkillTargeting.DamageOpponent(caster, hit, damage);
+    protected bool IsOpponentProjectile(Collider2D hit) =>
+        SkillTargeting.IsOpponentProjectile(caster, hit);
+    protected Transform NearestOpponent(float maxRange = float.MaxValue) =>
+        SkillTargeting.NearestOpponent(caster, CasterPosition, maxRange);
+    protected System.Collections.Generic.List<ISkillCaster> SupportedAllies(float radius) =>
+        SkillTargeting.Supported(caster, supportTarget, radius);
 
     // 子クラスで必ず実装するメソッド
     protected abstract void OnActivate();

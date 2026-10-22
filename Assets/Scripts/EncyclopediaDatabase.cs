@@ -290,8 +290,6 @@ public static class EncyclopediaDatabase
                 {
                     if (slot == null) continue;
                     if (slot.skillData != null) AddUnique(entry.useSkills, slot.skillData);
-                    if (slot.summonPrefab != null)
-                        RegisterEnemy(slot.summonPrefab, stage, depth + 1);
                 }
             }
         }

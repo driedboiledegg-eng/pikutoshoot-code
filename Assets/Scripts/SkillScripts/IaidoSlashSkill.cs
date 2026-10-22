@@ -152,28 +152,11 @@ public class IaidoSlashSkill : AutoSkillBase
     // いなければ正面方向にslashRadius分だけ進んだ位置
     Vector3 GetTargetPosition(Vector2 fallbackDir)
     {
-        GameObject[] enemies =
-            GameObject.FindGameObjectsWithTag("Enemy");
-
-        GameObject nearest = null;
-        float minDist = float.MaxValue;
-
-        foreach (GameObject enemy in enemies)
-        {
-            if (enemy == null) continue;
-            float dist = Vector2.Distance(
-                transform.position, enemy.transform.position);
-            if (dist < minDist)
-            {
-                minDist = dist;
-                nearest = enemy;
-            }
-        }
-
+        Transform nearest = NearestOpponent();
         if (nearest != null)
-            return nearest.transform.position;
+            return nearest.position;
 
-        return transform.position +
+        return CasterPosition +
             (Vector3)(fallbackDir.normalized * slashRadius);
     }
 
@@ -182,22 +165,14 @@ public class IaidoSlashSkill : AutoSkillBase
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     bool IsAnyThreatInRange()
     {
-        // 自分の周囲 detectionRange の円の中にある全Colliderを取得する
+        // 使い手の周囲 detectionRange の円の中にある全Colliderを取得する
         Collider2D[] hits = Physics2D.OverlapCircleAll(
-            transform.position, detectionRange);
+            CasterPosition, detectionRange);
 
         foreach (Collider2D hit in hits)
         {
-            if (hit == null) continue;
-
-            // 敵キャラが範囲内にいる？
-            if (hit.CompareTag("Enemy"))
-                return true;
-
-            // 敵の弾が範囲内にある？
-            WeaponProjectile proj =
-                hit.GetComponent<WeaponProjectile>();
-            if (proj != null && proj.isEnemyProjectile)
+            // 相手が範囲内にいる？ 相手の弾が範囲内にある？
+            if (IsOpponent(hit) || IsOpponentProjectile(hit))
                 return true;
         }
 
@@ -215,7 +190,7 @@ public class IaidoSlashSkill : AutoSkillBase
 
         // slashRadius の円内にある全Colliderを取得する
         Collider2D[] hits = Physics2D.OverlapCircleAll(
-            transform.position, slashRadius);
+            CasterPosition, slashRadius);
 
         int hitCount = 0;
 
@@ -227,31 +202,18 @@ public class IaidoSlashSkill : AutoSkillBase
             if (!IsInFanShape(hit.transform.position, facingDir))
                 continue;
 
-            // ① 敵キャラへのダメージ
-            if (hit.CompareTag("Enemy"))
+            // ① 相手へのダメージ
+            if (DamageOpponent(hit, damage))
             {
-                EnemyController enemy =
-                    hit.GetComponent<EnemyController>();
-                if (enemy != null)
-                {
-                    enemy.TakeDamage(damage);
-                    HitEffectManager.PlayNormalHit(
-                        hit.transform.position);
-                    hitCount++;
-                }
+                HitEffectManager.PlayNormalHit(hit.transform.position);
+                hitCount++;
             }
-            // ② 敵弾を消す
-            else
+            // ② 相手の弾を消す
+            else if (IsOpponentProjectile(hit))
             {
-                WeaponProjectile proj =
-                    hit.GetComponent<WeaponProjectile>();
-                if (proj != null && proj.isEnemyProjectile)
-                {
-                    HitEffectManager.PlayNormalHit(
-                        hit.transform.position);
-                    Destroy(hit.gameObject);
-                    hitCount++;
-                }
+                HitEffectManager.PlayNormalHit(hit.transform.position);
+                Destroy(hit.gameObject);
+                hitCount++;
             }
         }
 
@@ -265,32 +227,12 @@ public class IaidoSlashSkill : AutoSkillBase
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     Vector2 GetFacingDirection()
     {
-        GameObject[] enemies =
-            GameObject.FindGameObjectsWithTag("Enemy");
-
-        GameObject nearest  = null;
-        float      minDist  = float.MaxValue;
-
-        foreach (GameObject enemy in enemies)
-        {
-            if (enemy == null) continue;
-            float dist = Vector2.Distance(
-                transform.position, enemy.transform.position);
-            if (dist < minDist)
-            {
-                minDist = dist;
-                nearest = enemy;
-            }
-        }
-
+        // 一番近い相手（プレイヤーが使えば敵、敵が使えばプレイヤー）の方向を正面にする
+        Transform nearest = NearestOpponent();
         if (nearest != null)
-        {
-            // 一番近い敵の方向を正面にする
-            return (nearest.transform.position
-                    - transform.position).normalized;
-        }
+            return (nearest.position - CasterPosition).normalized;
 
-        // 敵がいない場合は上方向（画面の上）を向く
+        // 相手がいない場合は上方向（画面の上）を向く
         return Vector2.up;
     }
 
@@ -306,7 +248,7 @@ public class IaidoSlashSkill : AutoSkillBase
     {
         // 自分から対象への方向を計算する
         Vector2 toTarget =
-            (targetPos - transform.position).normalized;
+            (targetPos - CasterPosition).normalized;
 
         // 正面方向と対象方向の角度の差を計算する
         // Vector2.Angle は 0〜180度の値を返す
@@ -353,7 +295,7 @@ public class IaidoSlashSkill : AutoSkillBase
         if (shockwaveRingSprite == null) return;
 
         GameObject obj = new GameObject("IaidoShockwave_Auto");
-        obj.transform.position = transform.position;
+        obj.transform.position = CasterPosition;
 
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = shockwaveRingSprite;
@@ -414,7 +356,7 @@ public class IaidoSlashSkill : AutoSkillBase
             Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg + 90f;
 
         // 扇形の中ほど（半径の半分あたり）に表示する
-        Vector3 pos = transform.position +
+        Vector3 pos = CasterPosition +
             (Vector3)(direction.normalized * slashRadius * 0.5f);
 
         float length = slashRadius * slashArcLengthMultiplier;
@@ -443,7 +385,7 @@ public class IaidoSlashSkill : AutoSkillBase
         Vector2 facingDir = GetFacingDirection();
         float centerAngleRad =
             Mathf.Atan2(facingDir.y, facingDir.x);
-        Vector3 origin = transform.position;
+        Vector3 origin = CasterPosition;
         float halfAngle = slashAngle / 2f;
         int segments = 20; // 分割数（多いほど滑らかな扇形になる）
 
@@ -541,10 +483,10 @@ public class IaidoSlashSkill : AutoSkillBase
     {
         // 感知範囲（青い円）
         Gizmos.color = Color.cyan;
-        Gizmos.DrawWireSphere(transform.position, detectionRange);
+        Gizmos.DrawWireSphere(CasterPosition, detectionRange);
 
         // 攻撃範囲（赤い円）
         Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, slashRadius);
+        Gizmos.DrawWireSphere(CasterPosition, slashRadius);
     }
 }

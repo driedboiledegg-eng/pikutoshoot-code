@@ -6,6 +6,28 @@ using System.Collections;
 // スキル名テキストと光エフェクトを表示するクラス
 public static class EnemySkillEffect
 {
+    // ★ スキルの種類ごとの色（以前の敵のスキルの色と同じ）
+    public static Color ColorFor(SkillData data)
+    {
+        if (data == null) return Color.white;
+        switch (data.skillType)
+        {
+            case SkillType.Heal:
+            case SkillType.AutoHeal: return new Color(0.2f, 1f, 0.2f);
+            case SkillType.Barrier: return new Color(0.2f, 0.6f, 1f);
+            case SkillType.AttackSpeed: return new Color(1f, 0.8f, 0.2f);
+            case SkillType.Fireball:
+            case SkillType.Explosion: return new Color(1f, 0.5f, 0.1f);
+            case SkillType.Laser: return new Color(0.6f, 0.9f, 1f);
+            case SkillType.SpiralLance: return new Color(0.8f, 0.2f, 1f);
+            case SkillType.GigantSword: return new Color(1f, 0.9f, 0.2f);
+            case SkillType.InterceptDrone: return new Color(0.2f, 0.8f, 1f);
+            case SkillType.PetSummon: return new Color(0.6f, 0.4f, 0.2f);
+            case SkillType.IaidoSlash: return Color.white;
+            default: return Color.white;
+        }
+    }
+
     // スキル発動エフェクトを再生する
     // runner   : 以前はコルーチンを動かしていた（今は使わない。呼び出し側をそのままにするため残す）
     // position : エフェクトを出す位置（敵の位置）

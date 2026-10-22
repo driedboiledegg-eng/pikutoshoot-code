@@ -26,16 +26,12 @@ public class LaserSkill : DragSkillBase
              "再生するコンポーネント。このGameObjectに付けてここへ割り当てる")]
     public LaserEffectManager effectManager;
 
-    // プレイヤーの位置
-    private Transform playerTransform;
+    // 使い手の位置（プレイヤーか敵）
+    private Transform playerTransform => CasterAlive ? CasterTransform : null;
 
-    void Start()
+    protected override void Start()
     {
-        // Playerを探す
-        GameObject player =
-            GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-            playerTransform = player.transform;
+        base.Start();
 
         // 最初は非表示
         if (laserObject != null)
@@ -196,21 +192,13 @@ public class LaserSkill : DragSkillBase
 
         foreach (Collider2D hit in hits)
         {
-            if (hit != null && hit.CompareTag("Enemy"))
+            // ★ 使い手から見た相手（プレイヤーが使えば敵、敵が使えばプレイヤー）
+            if (DamageOpponent(hit, damage))
             {
-                EnemyController enemy =
-                    hit.GetComponent<EnemyController>();
-                if (enemy != null)
-               {
-                    enemy.TakeDamage(damage);
-
-                    // ★ 命中位置に着弾スパーク
-                    if (effectManager != null)
-                        effectManager.PlayHitSpark(hit.transform.position);
-
-                    Debug.Log($"⚡ レーザーヒット！ {hit.name}");
-                }
-           }
+                // ★ 命中位置に着弾スパーク
+                if (effectManager != null)
+                    effectManager.PlayHitSpark(hit.transform.position);
+            }
         }
     }
 }

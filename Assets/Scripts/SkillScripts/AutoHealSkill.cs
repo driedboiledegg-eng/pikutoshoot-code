@@ -31,21 +31,21 @@ public class AutoHealSkill : AutoSkillBase
     // 発動条件：HPが設定値以下
     protected override bool CheckCondition()
     {
-        if (player == null) return false;
+        if (!CasterAlive) return false;
 
         // HPRatio = 現在HP / 最大HP（0〜1）
-        return player.HPRatio <= triggerHPRatio;
+        return caster.HPRatio <= triggerHPRatio;
     }
 
     protected override void OnActivate()
     {
-        if (player == null) return;
+        if (!CasterAlive) return;
 
-        player.Heal(healAmount);
+        caster.Heal(healAmount);
 
         // ★ 回復の演出（HealSkillより控えめ：とっさの自動発動なので）
         HealEffectHelper.PlayHealBurst(
-            player.transform.position,
+            CasterPosition,
             glowSprite, ringSprite, sparkleSprite,
             healColor, glowSize, ringSize);
     }

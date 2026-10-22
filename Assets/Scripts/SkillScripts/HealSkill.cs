@@ -24,10 +24,6 @@ public class HealSkill : SkillBase
     // OnActivate はSkillBaseのTryActivate()から呼ばれる
     protected override void OnActivate()
     {
-        PlayerController playerCtrl =
-            FindObjectOfType<PlayerController>();
-        if (playerCtrl == null) return;
-
         // レベルデータを取得
         float healAmount = 0f;
 
@@ -44,13 +40,20 @@ public class HealSkill : SkillBase
             healAmount = 30f;
         }
 
-        playerCtrl.Heal(healAmount);
+        // ★ 使い手を回復する。敵が使う時は「誰に使うか」で周りの仲間も回復する
+        //   回復量は使い手の最大HPで決める（以前の敵のスキルと同じ）
+        float allyRadius = 2f * (LevelData != null ? LevelData.rangeMultiplier : 1f);
+        float look = IsEnemyCast ? 0.7f : 1f; // 敵は少し小さく
+        foreach (ISkillCaster target in SupportedAllies(allyRadius))
+        {
+            target.Heal(healAmount);
 
-        // ★ 回復の演出（光の膨らみ・波紋・上昇する光の粒）
-        HealEffectHelper.PlayHealBurst(
-            playerCtrl.transform.position,
-            glowSprite, ringSprite, sparkleSprite,
-            healColor, glowSize, ringSize);
+            // ★ 回復の演出（光の膨らみ・波紋・上昇する光の粒）
+            HealEffectHelper.PlayHealBurst(
+                target.Position,
+                glowSprite, ringSprite, sparkleSprite,
+                healColor, glowSize * look, ringSize * look);
+        }
 
         Debug.Log($"💚 回復！ +{healAmount:F0}HP（Lv{currentLevel}）");
     }

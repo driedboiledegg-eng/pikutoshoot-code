@@ -12,10 +12,6 @@ public class AttackSpeedSkill : AutoSkillBase
     public AttackSpeedEffectManager effectManager;
 
     private bool isEffectActive = false;
-    private float[] originalCooldowns;
-
-    // ✅ WeaponOrbit → WeaponBase に変更
-    private WeaponBase[] weapons;
 
     protected override bool CheckCondition()
     {
@@ -31,35 +27,20 @@ public class AttackSpeedSkill : AutoSkillBase
     {
         isEffectActive = true;
 
-        // ✅ WeaponBase として取得
-        weapons = FindObjectsOfType<WeaponBase>();
-        originalCooldowns = new float[weapons.Length];
-
-        // 全武器のチャージ時間を短縮
-        for (int i = 0; i < weapons.Length; i++)
-        {
-            originalCooldowns[i] = weapons[i].chargingDuration;
-            weapons[i].chargingDuration *= speedMultiplier;
-        }
-
-        Debug.Log($"⚡ 攻撃速度アップ！{effectDuration}秒間");
+        // ★ 使い手の攻撃を速くする（プレイヤー：全武器の溜め時間を縮める、敵：速さと攻撃力を上げる）
+        if (CasterAlive)
+            caster.BoostAttackSpeed(speedMultiplier, effectDuration, this);
 
         // ★ 発動フラッシュ＋持続中のオーラをまとめて再生
-        if (effectManager != null && player != null)
-            effectManager.PlayBuff(player.transform, effectDuration);
+        if (effectManager != null && CasterAlive)
+            effectManager.PlayBuff(CasterTransform, effectDuration);
 
         yield return new WaitForSeconds(effectDuration);
 
-        // 元に戻す
-        for (int i = 0; i < weapons.Length; i++)
-        {
-            if (weapons[i] != null)
-                weapons[i].chargingDuration = originalCooldowns[i];
-        }
-
         isEffectActive = false;
 
-        SkillBannerUI.ShowMessage(skillName + " の効果終了");
+        if (!IsEnemyCast)
+            SkillBannerUI.ShowMessage(skillName + " の効果終了");
     }
 
     protected override string GetNotifyMessage()

@@ -73,7 +73,7 @@ public class PetSummonSkill : SkillBase
     // 光が集まって魔法陣が拡大・回転しながらフェードインする演出
     protected override void OnPrepareStart()
     {
-        Vector3 pos = player != null ? player.transform.position : transform.position;
+        Vector3 pos = CasterPosition;
         PlayChargeCircles(pos, prepareDuration);
     }
 
@@ -172,9 +172,7 @@ public class PetSummonSkill : SkillBase
     IEnumerator SummonPets(
         int count, float damage, float hp, float interval)
     {
-        Vector3 playerPos = player != null
-            ? player.transform.position
-            : transform.position;
+        Vector3 playerPos = CasterPosition;
 
         for (int i = 0; i < count; i++)
         {
@@ -185,8 +183,8 @@ public class PetSummonSkill : SkillBase
                 yield return new WaitForSeconds(interval);
 
                 // 待っている間にプレイヤーが動いていたら位置を更新
-                if (player != null)
-                    playerPos = player.transform.position;
+                if (!CasterAlive) yield break; // 使い手が倒れたらやめる
+                playerPos = CasterPosition;
             }
         }
 
@@ -220,6 +218,7 @@ public class PetSummonSkill : SkillBase
         {
             pet.attackDamage = damage;
             pet.maxHP        = hp;
+            pet.isEnemyPet   = IsEnemyCast; // ★ 敵が使うと敵の味方になる
         }
         else
         {

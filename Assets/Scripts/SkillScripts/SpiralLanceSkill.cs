@@ -65,7 +65,7 @@ public class SpiralLanceSkill : SkillBase
     {
         if (magicCircleSprite == null) return;
 
-        Vector3 pos = player != null ? player.transform.position : transform.position;
+        Vector3 pos = CasterPosition;
 
         // ① プレイヤー中心の魔法陣（多重）
         for (int i = 0; i < Mathf.Max(1, magicCircleLayerCount); i++)
@@ -146,9 +146,7 @@ public class SpiralLanceSkill : SkillBase
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         // ② プレイヤーの位置を取得する
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        Vector3 playerPos = player != null
-            ? player.transform.position
-            : transform.position;
+        Vector3 playerPos = CasterPosition;
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         // ③ 本数分だけ槍を召喚する
@@ -214,7 +212,9 @@ public class SpiralLanceSkill : SkillBase
             lance.orbitRadius   = orbitRadius;
             lance.orbitSpeed    = orbitSpeed;
             lance.orbitDuration = duration;
-            lance.launchSpeed   = launchSpeed;
+            lance.launchSpeed   = launchSpeed * projectileSpeedScale;
+            lance.isEnemyLance  = IsEnemyCast;            // ★ 敵が使うとプレイヤーを狙う
+            if (CasterAlive) lance.SetOrbitTarget(CasterTransform); // 使い手の周りを回る
             lance.hitInterval   = hitInterval;
             lance.startAngle    = startAngle; // ★ 開始角度を渡す
 

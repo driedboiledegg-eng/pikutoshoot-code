@@ -116,8 +116,10 @@ public class SkillSlotManager : MonoBehaviour
     GameObject CreateSkillObject(SkillInventoryItem item)
     {
         SkillData data = item.skillData;
-        GameObject prefab = null;
+        // ★ スキルデータに本体のPrefabがあればそれを使う（敵と同じもの）。無ければ以前の一覧から
+        GameObject prefab = data.skillPrefab;
 
+        if (prefab == null)
         switch (data.skillType)
         {
             case SkillType.Heal:
@@ -149,6 +151,12 @@ public class SkillSlotManager : MonoBehaviour
         if (prefab == null) return null;
 
         GameObject obj = Instantiate(prefab);
+
+        // ★ 使い手はプレイヤー
+        PlayerController playerCtrl = FindObjectOfType<PlayerController>();
+        SkillBase caster = obj.GetComponent<SkillBase>();
+        if (caster != null && playerCtrl != null)
+            caster.SetCaster(new PlayerSkillCaster(playerCtrl), byAI: false);
 
         SkillBase skill = obj.GetComponent<SkillBase>();
         if (skill != null)

@@ -54,7 +54,7 @@ public class FireballSkill : AutoSkillBase
 
     protected override void OnActivate()
     {
-        GameObject target = FindNearestEnemy();
+        Transform target = NearestOpponent();
         if (target == null || fireballPrefab == null)
         {
             Debug.Log("ファイヤーボール：敵またはPrefabがありません");
@@ -76,12 +76,8 @@ public class FireballSkill : AutoSkillBase
             }
         }
 
-        // プレイヤーの位置を基準にする
-        GameObject playerObj =
-            GameObject.FindGameObjectWithTag("Player");
-        Vector3 spawnPos = playerObj != null
-            ? playerObj.transform.position
-            : transform.position;
+        // 使い手の位置を基準にする
+        Vector3 spawnPos = CasterPosition;
 
         // ★ chargeDuration秒かけて、光を集めながら魔法陣を展開し、
         //   その後に実際にファイヤーボールを発射する
@@ -98,8 +94,11 @@ public class FireballSkill : AutoSkillBase
 
         yield return new WaitForSeconds(chargeDuration);
 
+        // ★ ためている間に使い手が倒れたら撃たない
+        if (!CasterAlive) yield break;
+
         // ★ チャージ中に敵が動いている可能性があるので、狙いはここで取り直す
-        GameObject target = FindNearestEnemy();
+        Transform target = NearestOpponent();
         Vector2 direction = target != null
             ? (target.transform.position - spawnPos).normalized
             : Vector2.up;
@@ -118,8 +117,9 @@ public class FireballSkill : AutoSkillBase
         {
             proj.damage = damage;
             proj.radius = radius;
-            proj.speed = projectileSpeed;
+            proj.speed = projectileSpeed * projectileSpeedScale;
             proj.maxDistance = maxDistance;
+            proj.isEnemyProjectile = IsEnemyCast;
             proj.Launch(direction);
         }
     }
@@ -242,25 +242,4 @@ public class FireballSkill : AutoSkillBase
 
     protected override string GetNotifyMessage()
         => $"🔥 ファイヤーボール！（Lv{currentLevel}）";
-
-    GameObject FindNearestEnemy()
-    {
-        GameObject[] enemies =
-            GameObject.FindGameObjectsWithTag("Enemy");
-        GameObject nearest = null;
-        float minDist = float.MaxValue;
-
-        foreach (GameObject enemy in enemies)
-        {
-            float dist = Vector2.Distance(
-                transform.position,
-                enemy.transform.position);
-            if (dist < minDist)
-            {
-                minDist = dist;
-                nearest = enemy;
-            }
-        }
-        return nearest;
-    }
 }

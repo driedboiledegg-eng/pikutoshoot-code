@@ -28,15 +28,13 @@ public class BarrierSkill : SkillBase
     {
         isBarrierActive = true;
 
-        PlayerController player =
-            FindObjectOfType<PlayerController>();
+        ISkillCaster owner = caster;
 
         if (barrierObject != null)
         {
-            // ★ バリアをプレイヤーの子にする
-            if (player != null)
-                barrierObject.transform.SetParent(
-                    player.transform);
+            // ★ バリアを使い手の子にする
+            if (CasterAlive)
+                barrierObject.transform.SetParent(CasterTransform);
 
             // ★ 位置をプレイヤーの中心にリセット
             barrierObject.transform.localPosition = Vector3.zero;
@@ -49,8 +47,8 @@ public class BarrierSkill : SkillBase
             barrierObject.SetActive(true);
         }
 
-        if (player != null)
-            player.SetInvincible(true);
+        if (owner != null)
+            owner.SetGuard(true);
 
         // ★ ①展開リング・光の粒 ＋ ②持続中の明滅をまとめて再生
         if (effectManager != null && barrierObject != null)
@@ -75,8 +73,8 @@ public class BarrierSkill : SkillBase
             barrierObject.transform.SetParent(transform);
         }
 
-        if (player != null)
-            player.SetInvincible(false);
+        if (owner != null && owner.IsAlive)
+            owner.SetGuard(false);
 
         isBarrierActive = false;
         Debug.Log("バリア終了");

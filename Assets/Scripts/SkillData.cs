@@ -41,6 +41,10 @@ public class SkillData : ScriptableObject
     [Tooltip("スキルのアイコン（UI用）")]
     public Sprite iconSprite;
 
+    [Tooltip("★ スキル本体のPrefab（SkillBase を継承したものが付いている）。\n" +
+             "プレイヤーも敵も同じものを使う（2026-10-21 統一）")]
+    public GameObject skillPrefab;
+
     [Header("=== 装備コスト ===")]
     [Tooltip("スキルの装備コスト（合計40以下でないと装備できない）")]
     public int skillCost = 10;

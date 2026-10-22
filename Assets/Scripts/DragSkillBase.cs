@@ -110,11 +110,24 @@ public abstract class DragSkillBase : SkillBase
 
     Vector2 PlayerScreenPos()
     {
-        if (player == null || Camera.main == null)
+        if (!CasterAlive || Camera.main == null)
             return new Vector2(Screen.width * 0.5f, Screen.height * 0.4f);
 
-        return Camera.main.WorldToScreenPoint(player.transform.position);
+        return Camera.main.WorldToScreenPoint(CasterPosition);
     }
+
+    // ★ 敵（AI）が使う時：いちばん近い相手（プレイヤー）へ向けて狙う
+    protected override void AimForAI()
+    {
+        Transform target = NearestOpponent();
+        Vector3 targetPos = target != null ? target.position : CasterPosition + Vector3.down;
+        Vector2 dir = targetPos - CasterPosition;
+        fireDirection = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.down;
+        AimAtWorld(targetPos, fireDirection);
+    }
+
+    // AIが狙った場所（ワールド座標）。場所を狙うスキル（爆発など）は上書きする
+    protected virtual void AimAtWorld(Vector3 worldPos, Vector2 direction) { }
 
     // 子クラスで実装する関数（任意）
     protected virtual void OnDragStarted(Vector2 screenPos) { }

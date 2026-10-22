@@ -47,7 +47,7 @@ public class GigantSwordSkill : SkillBase
     {
         if (magicCircleSprite == null) return;
 
-        Vector3 pos = player != null ? player.transform.position : transform.position;
+        Vector3 pos = CasterPosition;
 
         for (int i = 0; i < Mathf.Max(1, magicCircleLayerCount); i++)
         {
@@ -124,10 +124,8 @@ public class GigantSwordSkill : SkillBase
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         // ② プレイヤーの位置に剣を生成する
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        // player は SkillBase が持っている変数（すでに見つけてある）
-        Vector3 spawnPos = player != null
-            ? player.transform.position
-            : transform.position;
+        // 使い手の位置から出す
+        Vector3 spawnPos = CasterPosition;
 
         // ★ 魔法陣から光のリングとともに召喚されるバースト演出
         PlayReleaseBurst(spawnPos);
@@ -146,7 +144,8 @@ public class GigantSwordSkill : SkillBase
         if (proj != null)
         {
             proj.damage        = damage;
-            proj.speed         = projectileSpeed;
+            proj.speed         = projectileSpeed * projectileSpeedScale;
+            proj.isEnemyGigantSword = IsEnemyCast; // ★ 敵が使うとプレイヤーへ飛ぶ
             proj.lifetime      = swordLifetime;
             proj.rotateSpeed   = rotateSpeed;
             proj.spinUpDuration = spinUpDuration;
