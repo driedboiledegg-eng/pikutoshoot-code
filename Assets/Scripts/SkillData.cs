@@ -13,7 +13,17 @@ public enum SkillType
     InterceptDrone,
     SpiralLance,
     PetSummon,
-    IaidoSlash
+    IaidoSlash,
+    // ★ 1章のスキル（2026-10-22）
+    PrayerLight,   // 聖職者：祈りの灯
+    Rally,         // 村長：号令
+    StarFire,      // 占い師：星読みの火
+    Howl,          // 狼：遠吠え
+    BearRage,      // 熊：荒熊の怒り
+    FoxTrick,      // 狐：化かし
+    BoarCharge,    // 猪：幻猪の突進
+    CrowFlock,     // 鴉：黒羽の群れ
+    HareDodge      // 野うさぎ：脱兎
 }
 
 [CreateAssetMenu(

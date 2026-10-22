@@ -261,7 +261,8 @@ public class EnemyWeapon : MonoBehaviour
             float basePower = enemyCtrl != null
                 ? enemyCtrl.BasePower : 0f;
 
-            float damage = attackPower +
+            // ★ スキルの強化（BasePower には既に入っているので、武器の攻撃力にだけ掛ける）
+            float damage = attackPower * SkillStatus.Power(this) +
                 (basePower * attackReferenceRate);
             wp.Launch(dir, damage, 0f, projectileSpeed);
             if (weaponData != null && weaponData.projectileSpinSpeed != 0f)

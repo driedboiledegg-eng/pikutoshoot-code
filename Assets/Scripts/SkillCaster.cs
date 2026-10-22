@@ -15,6 +15,7 @@ public interface ISkillCaster
     float HPRatio { get; }
     bool ConsumeMP(int amount);        // 敵はMPを使わない（いつも true）
     void Heal(float amount);
+    void PayHP(float amount);          // HPを払う（HPを使うスキル）。HPは1より下げない
     void SetGuard(bool on);            // バリア：プレイヤーは無敵、敵はシールド
     void BoostAttackSpeed(float speedMultiplier, float duration, MonoBehaviour runner);
 }
@@ -48,6 +49,7 @@ public class PlayerSkillCaster : ISkillCaster
 
     public bool ConsumeMP(int amount) => amount <= 0 || (p != null && p.ConsumeMP(amount));
     public void Heal(float amount) { if (p != null) p.Heal(amount); }
+    public void PayHP(float amount) { if (p != null) p.PayHP(amount); }
     public void SetGuard(bool on) { if (p != null) p.SetInvincible(on); }
 
     // 全武器の溜め時間を縮める（以前の攻撃速度アップと同じ）
@@ -88,6 +90,7 @@ public class EnemySkillCaster : ISkillCaster
 
     public bool ConsumeMP(int amount) => true;
     public void Heal(float amount) { if (e != null) e.HealHP(amount); }
+    public void PayHP(float amount) { if (e != null) e.PayHP(amount); }
     public void SetGuard(bool on) { if (e != null) e.SetShield(on); }
 
     // 敵には武器の溜め時間が無いので、速さと攻撃力を上げる（溜め時間が半分＝2倍）
@@ -201,4 +204,86 @@ public static class SkillTargeting
         }
         return result;
     }
+}
+
+// ★ 1章のスキル（2026-10-22）で使う、相手・味方への効果のまとめ
+public static class SkillEffects
+{
+    // 範囲の中の相手（使い手が敵ならプレイヤー、プレイヤーなら敵）
+    public static List<Component> OpponentsIn(ISkillCaster caster, Vector3 pos, float radius)
+    {
+        List<Component> result = new List<Component>();
+        if (caster != null && caster.IsEnemySide)
+        {
+            PlayerController p = Object.FindObjectOfType<PlayerController>();
+            if (p != null && Vector2.Distance(pos, p.transform.position) <= radius) result.Add(p);
+            return result;
+        }
+        foreach (Collider2D hit in Physics2D.OverlapCircleAll(pos, radius))
+        {
+            if (hit == null || !hit.CompareTag("Enemy")) continue;
+            EnemyController e = hit.GetComponent<EnemyController>();
+            if (e != null && !result.Contains(e)) result.Add(e);
+        }
+        return result;
+    }
+
+    // 範囲の中の味方（使い手がプレイヤーなら自分だけ、敵なら範囲の中の敵）
+    public static List<Component> AlliesIn(ISkillCaster caster, Vector3 pos, float radius)
+    {
+        List<Component> result = new List<Component>();
+        if (caster == null) return result;
+        if (!caster.IsEnemySide)
+        {
+            if (caster is PlayerSkillCaster pc && pc.Player != null &&
+                Vector2.Distance(pos, pc.Player.transform.position) <= radius)
+                result.Add(pc.Player);
+            return result;
+        }
+        foreach (Collider2D hit in Physics2D.OverlapCircleAll(pos, radius))
+        {
+            EnemyController e = hit != null ? hit.GetComponent<EnemyController>() : null;
+            if (e != null && !result.Contains(e)) result.Add(e);
+        }
+        return result;
+    }
+
+    public static void Damage(Component target, float damage)
+    {
+        if (target is EnemyController e) e.TakeDamage(damage);
+        else if (target is PlayerController p) p.TakeDamage(damage);
+    }
+
+    public static void Heal(Component target, float amount)
+    {
+        if (target is EnemyController e) e.HealHP(amount);
+        else if (target is PlayerController p) p.Heal(amount);
+    }
+
+    public static bool IsBoss(Component target) =>
+        target != null && target.GetComponent<BossController>() != null;
+
+    // すくみ：敵は足が止まる（ボスは半分の時間）、プレイヤーは武器の攻撃がとても遅くなる
+    public static void Stun(Component target, float duration)
+    {
+        if (target == null) return;
+        if (target is PlayerController) SkillStatus.Of(target).Add(duration, speed: 0.3f);
+        else SkillStatus.Of(target).Stun(IsBoss(target) ? duration * 0.5f : duration);
+    }
+
+    // 遅くする：敵は移動、プレイヤーは武器の攻撃
+    public static void Slow(Component target, float multiplier, float duration)
+    {
+        if (target == null) return;
+        SkillStatus.Of(target).Add(duration, speed: multiplier);
+    }
+
+    // 押す（敵だけ。プレイヤーは動かない）
+    public static void Push(Component target, Vector2 direction, float scale)
+    {
+        if (target is EnemyController e) e.OnMeleeHit(direction, false, scale);
+    }
+
+    // 位置（消えていたら null）
+    public static Vector3 PosOf(Component target) => target != null ? target.transform.position : Vector3.zero;
 }

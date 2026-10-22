@@ -1,0 +1,227 @@
+using UnityEditor;
+using UnityEngine;
+using System.Collections.Generic;
+
+// ★ 1章のスキル（2026-10-22、docs/SKILLS_DRAFT.md）を作り、敵に持たせる
+//   ・スキル本体の Prefab（Assets/Prefab/SkillPrefab/Chapter1）と SkillData（Assets/Resources/SkillData/Chapter1）を作る
+//     （既にある物は作り直さない＝手で調整した値は残る）
+//   ・敵の Prefab にスキルを持たせる（聖職者・村長・占い師・狼・熊・狐・猪・鴉・野うさぎ）
+//   数値はすべて【仮】
+public static class Chapter1SkillsMenu
+{
+    const string PrefabFolder = "Assets/Prefab/SkillPrefab/Chapter1";
+    const string DataFolder = "Assets/Resources/SkillData/Chapter1";
+    const string EnemyFolder = "Assets/Prefab/Enemy";
+    const string MagicCircle = "Assets/Effects/Common/Textures/MagicCircle.png";
+    const string BoarSprite = "Assets/assets/enemies/boar/boar_00.png";
+    const string CrowSprite = "Assets/assets/enemies/crow/crow_00.png";
+
+    // 1つのスキルの設定
+    class Def
+    {
+        public SkillType type;
+        public string file, name, description;
+        public System.Type component;
+        public int rarity, cost;
+        public float hpCost;
+        // Lv1〜5
+        public float[] cooldown, baseDamage, attackRef, baseHeal, hpRef, range, duration;
+        public int[] mp;
+        // 敵
+        public string enemy;
+        public SkillTriggerType trigger = SkillTriggerType.Cooldown;
+        public float enemyCooldown, rate = 1f, firstUse = 2f, hpThreshold = 0.5f, steal = 0.1f;
+        public SkillTargetType target = SkillTargetType.Self;
+    }
+
+    static float[] Same(float v) => new[] { v, v, v, v, v };
+    static int[] Mp(int v) => new[] { v, v, v, v, v };
+    static float[] Up(float lv1, float lv5)
+    {
+        float[] a = new float[5];
+        for (int i = 0; i < 5; i++) a[i] = Mathf.Round(Mathf.Lerp(lv1, lv5, i / 4f) * 100f) / 100f;
+        return a;
+    }
+
+    static List<Def> Defs() => new List<Def>
+    {
+        new Def { type = SkillType.PrayerLight, file = "PrayerLight", name = "祈りの灯", component = typeof(PrayerLightSkill),
+            description = "足元に光る輪を置く。輪の中にいる間、少しずつ回復する",
+            rarity = 2, cost = 12, cooldown = Up(18, 14), mp = Mp(30),
+            baseHeal = Up(3, 7), hpRef = Up(0.005f, 0.01f), range = Up(1, 1.4f), duration = Up(1, 1.3f),
+            enemy = "聖職者", enemyCooldown = 9, rate = 0.9f, firstUse = 3, target = SkillTargetType.SmallArea },
+
+        new Def { type = SkillType.Rally, file = "Rally", name = "号令", component = typeof(RallySkill),
+            description = "周りの味方の攻撃と速さを上げる。プレイヤーが使うと武器が速く・強くなる",
+            rarity = 2, cost = 10, cooldown = Same(20), mp = Mp(25),
+            range = Up(1, 1.3f), duration = Up(1, 1.2f),
+            enemy = "村長", enemyCooldown = 14, rate = 1, firstUse = 2, target = SkillTargetType.SmallArea },
+
+        new Def { type = SkillType.StarFire, file = "StarFire", name = "星読みの火", component = typeof(StarFireSkill),
+            description = "相手の足元に予言の印を出し、少し後にそこへ火が降る",
+            rarity = 0, cost = 10, cooldown = Same(10), mp = Mp(25),
+            baseDamage = Up(18, 34), attackRef = Up(0.6f, 1f), range = Up(1, 1.2f),
+            enemy = "占い師", enemyCooldown = 7, rate = 0.8f, firstUse = 3 },
+
+        new Def { type = SkillType.Howl, file = "Howl", name = "遠吠え", component = typeof(HowlSkill),
+            description = "周りの相手をすくませる（敵は足が止まる）",
+            rarity = 1, cost = 8, cooldown = Same(15), mp = Mp(20),
+            range = Up(1, 1.2f), duration = Up(1, 1.3f),
+            enemy = "狼", enemyCooldown = 10, rate = 0.8f, firstUse = 3, steal = 0.2f },
+
+        new Def { type = SkillType.BearRage, file = "BearRage", name = "荒熊の怒り", component = typeof(BearRageSkill),
+            description = "HPを払い、しばらく攻撃力1.5倍・ノックバックされない",
+            rarity = 1, cost = 10, hpCost = 0.15f, cooldown = Same(25), mp = Mp(0),
+            duration = Up(1, 1.2f),
+            enemy = "熊", trigger = SkillTriggerType.HPThreshold, hpThreshold = 0.5f, rate = 1, steal = 0.2f },
+
+        new Def { type = SkillType.FoxTrick, file = "FoxTrick", name = "化かし", component = typeof(FoxTrickSkill),
+            description = "分身を出す。近くの敵は分身へ寄っていく",
+            rarity = 0, cost = 8, cooldown = Same(18), mp = Mp(20),
+            baseDamage = Up(15, 25), attackRef = Up(0.5f, 0.8f), duration = Up(1, 1.3f),
+            enemy = "狐", enemyCooldown = 12, rate = 0.8f, firstUse = 2 },
+
+        new Def { type = SkillType.BoarCharge, file = "BoarCharge", name = "幻猪の突進", component = typeof(BoarChargeSkill),
+            description = "狙った方向へ幻の猪を走らせる。通った敵にダメージ＋はじき飛ばす",
+            rarity = 0, cost = 6, cooldown = Same(8), mp = Mp(15),
+            baseDamage = Up(20, 40), attackRef = Up(0.8f, 1.2f), range = Up(1, 1.25f),
+            enemy = "猪", enemyCooldown = 6, rate = 0.9f, firstUse = 2 },
+
+        new Def { type = SkillType.CrowFlock, file = "CrowFlock", name = "黒羽の群れ", component = typeof(CrowFlockSkill),
+            description = "近くに敵がいると、鴉が飛び出してつつく（少しダメージ＋遅くする）",
+            rarity = 0, cost = 6, cooldown = Same(12), mp = Mp(15),
+            baseDamage = Up(5, 10), attackRef = Up(0.3f, 0.5f),
+            enemy = "鴉", enemyCooldown = 8, rate = 1, firstUse = 2 },
+
+        new Def { type = SkillType.HareDodge, file = "HareDodge", name = "脱兎", component = typeof(HareDodgeSkill),
+            description = "一定時間ごとに「よけ」がたまる。次に受ける攻撃を1回よける",
+            rarity = 0, cost = 6, cooldown = new float[] { 20, 19, 16, 15, 14 }, mp = Mp(0),
+            enemy = "野うさぎ", enemyCooldown = 20, rate = 1, firstUse = 0 },
+    };
+
+    [MenuItem("Tools/スキル/1章のスキルを作って敵に持たせる")]
+    public static void Build()
+    {
+        EnsureFolder(PrefabFolder);
+        EnsureFolder(DataFolder);
+
+        foreach (Def d in Defs())
+        {
+            GameObject prefab = EnsurePrefab(d);
+            SkillData data = EnsureData(d, prefab);
+            if (data != null) AssignToEnemy(d, data);
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("1章のスキル：作成と敵への割り当てが終わりました");
+    }
+
+    static void EnsureFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path)) return;
+        string parent = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
+        EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, System.IO.Path.GetFileName(path));
+    }
+
+    static GameObject EnsurePrefab(Def d)
+    {
+        string path = $"{PrefabFolder}/{d.file}Skill.prefab";
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (existing != null) return existing;
+
+        GameObject obj = new GameObject($"{d.file}Skill");
+        SkillBase skill = (SkillBase)obj.AddComponent(d.component);
+        skill.skillName = d.name;
+        skill.cooldown = d.cooldown[0];
+        skill.mpCost = d.mp[0];
+        skill.hpCostRatio = d.hpCost;
+
+        // 絵（専用の絵ができるまでは、今ある物を使う）
+        if (skill is StarFireSkill star) star.markSprite = AssetDatabase.LoadAssetAtPath<Sprite>(MagicCircle);
+        if (skill is BoarChargeSkill boar) boar.phantomSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BoarSprite);
+        if (skill is CrowFlockSkill crow) crow.crowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(CrowSprite);
+
+        GameObject saved = PrefabUtility.SaveAsPrefabAsset(obj, path);
+        Object.DestroyImmediate(obj);
+        return saved;
+    }
+
+    static SkillData EnsureData(Def d, GameObject prefab)
+    {
+        string path = $"{DataFolder}/{d.file}_Data.asset";
+        SkillData data = AssetDatabase.LoadAssetAtPath<SkillData>(path);
+        if (data != null)
+        {
+            if (data.skillPrefab == null) { data.skillPrefab = prefab; EditorUtility.SetDirty(data); }
+            return data;
+        }
+
+        data = ScriptableObject.CreateInstance<SkillData>();
+        data.skillName = d.name;
+        data.description = d.description;
+        data.skillType = d.type;
+        data.rarity = d.rarity;
+        data.skillCost = d.cost;
+        data.cooldown = d.cooldown[0];
+        data.mpCost = d.mp[0];
+        data.skillPrefab = prefab;
+        data.levelData = new SkillLevelData[5];
+        int[] upgrade = { 0, 100, 200, 400, 800 };
+        for (int i = 0; i < 5; i++)
+        {
+            data.levelData[i] = new SkillLevelData
+            {
+                upgradeCost = upgrade[i],
+                mpCost = d.mp[i],
+                cooldown = d.cooldown[i],
+                baseDamage = d.baseDamage != null ? d.baseDamage[i] : 0f,
+                attackReferenceRate = d.attackRef != null ? d.attackRef[i] : 0f,
+                baseHeal = d.baseHeal != null ? d.baseHeal[i] : 0f,
+                hpReferenceRate = d.hpRef != null ? d.hpRef[i] : 0f,
+                rangeMultiplier = d.range != null ? d.range[i] : 1f,
+                durationMultiplier = d.duration != null ? d.duration[i] : 1f,
+                levelDescription = i == 2 ? "特殊効果1が付く" : i == 4 ? "特殊効果2が付く" : "",
+            };
+        }
+        data.effectValue = data.levelData[0].baseDamage + data.levelData[0].baseHeal;
+        AssetDatabase.CreateAsset(data, path);
+        return data;
+    }
+
+    // 敵の Prefab に持たせる。同じスキル・入れ替える前のスキル（占い師の火の玉・聖職者の回復）は外す
+    static void AssignToEnemy(Def d, SkillData data)
+    {
+        string path = $"{EnemyFolder}/{d.enemy}.prefab";
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null)
+        {
+            Debug.LogWarning($"1章のスキル：敵の Prefab がありません：{path}");
+            return;
+        }
+
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        EnemySkillController skills = root.GetComponent<EnemySkillController>();
+        if (skills == null) skills = root.AddComponent<EnemySkillController>();
+
+        skills.skillSlots.RemoveAll(s => s == null || s.skillData == null || s.skillData == data ||
+            s.skillData.skillType == d.type ||
+            (d.type == SkillType.StarFire && s.skillData.skillType == SkillType.Fireball) ||
+            (d.type == SkillType.PrayerLight && s.skillData.skillType == SkillType.Heal));
+
+        skills.skillSlots.Add(new EnemySkillSlot
+        {
+            skillData = data,
+            stealChance = d.steal,
+            targetType = d.target,
+            triggerType = d.trigger,
+            activationRate = d.rate,
+            cooldownOverride = d.enemyCooldown,
+            firstUseDelay = d.firstUse,
+            hpThreshold = d.hpThreshold,
+            level = 1,
+            projectileSpeedScale = 1f,
+        });
+
+        PrefabUtility.SaveAsPrefabAsset(root, path);
+        PrefabUtility.UnloadPrefabContents(root);
+    }
+}

@@ -17,6 +17,9 @@ public abstract class SkillBase : MonoBehaviour
     [Tooltip("MP消費量（0なら消費なし）")]
     public int mpCost = 0;
 
+    [Tooltip("★ HP消費（最大HPに対する割合。0.15なら15%）。HPは1より下げない")]
+    [Range(0f, 0.9f)] public float hpCostRatio = 0f;
+
     [Header("=== 準備・余韻時間（秒）===")]
     [Tooltip("発動するまで力をためる時間。0なら従来通り即座に発動する\n" +
              "この間、予兆の演出をOnPrepareStart()で再生できる")]
@@ -138,10 +141,14 @@ public abstract class SkillBase : MonoBehaviour
     {
         if (isBusy || !CasterAlive) return false;
         if (IsAuto && !CheckCondition()) return false;
+        if (!AIWantsToCast()) return false;
         AimForAI();
         Activate(playSound: false, ignoreCooldown: true);
         return true;
     }
+
+    // ★ AIが今使うべきか（遠吠え：プレイヤーが近い時だけ など）。false なら次のフレームでまた試す
+    protected virtual bool AIWantsToCast() => true;
 
     // ★ AIが使う前に狙いを決める（ドラッグで狙うスキルは DragSkillBase が上書きする）
     protected virtual void AimForAI() { }
@@ -162,6 +169,10 @@ public abstract class SkillBase : MonoBehaviour
             if (playSound) Debug.Log(skillName + " MPが足りない！ 必要:" + mpCost);
             return;
         }
+
+        // ★ HPを払う（荒熊の怒りなど）
+        if (hpCostRatio > 0f && caster != null)
+            caster.PayHP(caster.MaxHP * hpCostRatio);
 
         // ★ 準備時間・余韻時間が設定されていなければ、従来通り即座に発動する
         if (prepareDuration > 0f || postActivateDuration > 0f)

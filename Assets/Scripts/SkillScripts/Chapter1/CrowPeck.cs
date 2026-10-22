@@ -1,0 +1,70 @@
+using UnityEngine;
+
+// ★ 小さな鴉：弧を描いて相手へ飛び、つついて、飛び去る
+public class CrowPeck : MonoBehaviour
+{
+    ISkillCaster owner;
+    Component target;
+    float damage, slow, slowTime, delay, t;
+    bool defenseDown, pecked;
+    Vector3 start, lastTargetPos, away;
+    float side;
+    SpriteRenderer sr;
+    const float FlyTime = 0.45f, LeaveTime = 0.4f;
+
+    public void Setup(ISkillCaster owner, Component target, float damage, float slow, float slowTime,
+                      bool defenseDown, Sprite sprite, float size, float delay)
+    {
+        this.owner = owner; this.target = target; this.damage = damage;
+        this.slow = slow; this.slowTime = slowTime; this.defenseDown = defenseDown; this.delay = delay;
+        start = transform.position;
+        lastTargetPos = SkillEffects.PosOf(target);
+        side = Random.value < 0.5f ? -1f : 1f;
+        sr = SkillFx.Make("Body", sprite != null ? sprite : SkillFx.Glow, start, size,
+            sprite != null ? Color.white : new Color(0.15f, 0.12f, 0.2f, 1f), "Effect", 7, transform);
+        if (sr != null) sr.enabled = delay <= 0f;
+    }
+
+    void Update()
+    {
+        if (delay > 0f) { delay -= Time.deltaTime; if (delay <= 0f && sr != null) sr.enabled = true; return; }
+        t += Time.deltaTime;
+        if (target != null) lastTargetPos = SkillEffects.PosOf(target);
+
+        if (!pecked)
+        {
+            // 弧を描いて近づく
+            float k = Mathf.Clamp01(t / FlyTime);
+            Vector3 mid = (start + lastTargetPos) * 0.5f + Vector3.Cross((lastTargetPos - start).normalized, Vector3.forward) * side * 1.2f;
+            transform.position = Vector3.Lerp(Vector3.Lerp(start, mid, k), Vector3.Lerp(mid, lastTargetPos, k), k);
+            Flap();
+            if (k >= 1f) Peck();
+            return;
+        }
+
+        // 飛び去りながら消える
+        float l = Mathf.Clamp01((t - FlyTime) / LeaveTime);
+        transform.position += away * 6f * Time.deltaTime;
+        if (sr != null) { Color c = sr.color; c.a = 1f - l; sr.color = c; }
+        Flap();
+        if (l >= 1f) Destroy(gameObject);
+    }
+
+    void Flap()
+    {
+        if (sr == null) return;
+        float f = 1f + 0.25f * Mathf.Sin(Time.time * 30f);
+        sr.transform.localScale = new Vector3(Mathf.Abs(sr.transform.localScale.y) * f, sr.transform.localScale.y, 1f);
+    }
+
+    void Peck()
+    {
+        pecked = true;
+        away = (Vector3)(Random.insideUnitCircle.normalized + Vector2.up);
+        if (target == null) return;
+        SkillEffects.Damage(target, damage);
+        SkillEffects.Slow(target, slow, slowTime);
+        if (defenseDown) SkillStatus.Of(target).Add(3f, damageTaken: 1.1f);
+        HitEffectManager.PlayNormalHit(lastTargetPos);
+    }
+}

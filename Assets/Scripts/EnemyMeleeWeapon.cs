@@ -274,7 +274,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
                     Quaternion.identity);
         }
 
-        float damage = attackPower * attackReferenceRate;
+        float damage = attackPower * attackReferenceRate * SkillStatus.Power(this); // ★ スキルの強化
 
         PlayerController pc =
             player.GetComponent<PlayerController>();
@@ -290,7 +290,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
     {
         if (player == null) return false;
         if (this != null) lastPosition = transform.position;
-        float damage = attackPower * attackReferenceRate;
+        float damage = attackPower * attackReferenceRate * (this != null ? SkillStatus.Power(this) : 1f); // ★ スキルの強化
         PlayerController pc = player.GetComponent<PlayerController>();
         if (pc != null) pc.TakeDamage(damage);
 

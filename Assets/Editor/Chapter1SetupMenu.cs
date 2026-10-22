@@ -92,6 +92,9 @@ public static class Chapter1SetupMenu
         // ─── ステージ（12）───
         Chapter1StagesMenu.Build();
 
+        // ─── 1章のスキル（聖職者・村長・占い師・動物）を作って持たせる ───
+        Chapter1SkillsMenu.Build();
+
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Debug.Log("1章を作成しました（武器：" + WeaponFolder + "、敵：Assets/Prefab/Enemy、ステージ：Chapter1StagesMenu）");

@@ -66,6 +66,9 @@ public static class EnemyPartsMenu
         CreateAnimals();
         foreach (var (art, prefabs) in Table) Apply(art, prefabs);
         ApplyNameless("名もなき民");
+
+        // ★ 動物などを作り直した時も、1章のスキルを持たせ直す
+        Chapter1SkillsMenu.Build();
         AssetDatabase.SaveAssets();
         Debug.Log("部品の見た目をすべて取り込みました");
     }

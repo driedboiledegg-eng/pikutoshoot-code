@@ -25,7 +25,25 @@ public class EnemyController : MonoBehaviour
     private float currentHPPublic => GetCurrentHP();
 
     // 外部から basePower を読めるようにする（武器から参照）
-    public float BasePower => basePower;
+    public float BasePower => basePower * SkillStatus.Power(this); // ★ スキルの強化（号令・荒熊の怒り）も入る
+
+    // ★ スキルの効果（すくみ・速さ・よけ など）。付いていなければ null
+    SkillStatus Status => GetComponent<SkillStatus>();
+    float CurrentSpeed => moveSpeed * (Status != null ? Status.SpeedMul : 1f);
+
+    // ★ 向かう相手：近くにおとり（狐の分身）がいればそちら、いなければプレイヤー
+    Transform MoveTarget
+    {
+        get
+        {
+            Transform decoy = SkillDecoy.NearestFor(transform.position, forEnemySide: true);
+            return decoy != null ? decoy : player;
+        }
+    }
+
+    // 今向かっている位置（移動の関数が使う）
+    Vector3 MoveTargetPos;
+
 
     [Tooltip("敵の防御力")]
     public float defensePower = 0f;
@@ -160,6 +178,7 @@ public class EnemyController : MonoBehaviour
         hitStopTimer = (critical ? 0.09f : 0.06f) * Mathf.Max(1f, Mathf.Sqrt(knockbackScale));
         Vector2 dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
         knockbackRemaining = (Vector3)(dir * (critical ? 0.22f : 0.14f) * knockbackScale);
+        if (Status != null && Status.KnockbackImmune) { knockbackRemaining = Vector3.zero; hitStopTimer *= 0.5f; } // ★ 荒熊の怒り
         EnemyVisualController visual = GetComponent<EnemyVisualController>();
         if (visual != null) visual.Flash(critical ? 0.12f : 0.08f);
     }
@@ -191,6 +210,13 @@ public class EnemyController : MonoBehaviour
 
         if (player == null || movementPauseTimer > 0f) return;
 
+        // ★ すくみ（遠吠え）の間は動かない（スキルの突進中は PauseMovement で止める）
+        if (Status != null && Status.Stunned) return;
+
+        Transform moveTarget = MoveTarget;
+        if (moveTarget == null) return;
+        MoveTargetPos = moveTarget.position;
+
         switch (movementType)
         {
             case EnemyMovementType.Straight:
@@ -212,29 +238,29 @@ public class EnemyController : MonoBehaviour
     void MoveStraight()
     {
         float distToPlayer = Vector2.Distance(
-            transform.position, player.position);
+            transform.position, MoveTargetPos);
         if (distToPlayer < 0.3f) return;
 
         Vector2 direction =
-            (player.position - transform.position).normalized;
+            (MoveTargetPos - transform.position).normalized;
         transform.position +=
-            (Vector3)direction * moveSpeed * Time.deltaTime;
+            (Vector3)direction * CurrentSpeed * Time.deltaTime;
     }
 
     // === ② 一定距離で停止（遠距離型） ===
     void MoveKeepDistance()
     {
         float distToPlayer = Vector2.Distance(
-            transform.position, player.position);
+            transform.position, MoveTargetPos);
 
         // 設定距離より遠ければ近づく、近ければ動かない
         if (distToPlayer > keepDistanceRange)
         {
             Vector2 direction = (
-                player.position - transform.position
+                MoveTargetPos - transform.position
             ).normalized;
             transform.position +=
-                (Vector3)direction * moveSpeed * Time.deltaTime;
+                (Vector3)direction * CurrentSpeed * Time.deltaTime;
         }
     }
 
@@ -242,11 +268,11 @@ public class EnemyController : MonoBehaviour
     void MoveZigzag()
     {
         float distToPlayer = Vector2.Distance(
-            transform.position, player.position);
+            transform.position, MoveTargetPos);
         if (distToPlayer < 0.3f) return;
 
         Vector2 forward = (
-            player.position - transform.position
+            MoveTargetPos - transform.position
         ).normalized;
 
         // 進行方向に対して垂直なベクトルを計算
@@ -260,14 +286,14 @@ public class EnemyController : MonoBehaviour
             (forward + perpendicular * sway * 0.3f).normalized;
 
         transform.position +=
-            (Vector3)finalDir * moveSpeed * Time.deltaTime;
+            (Vector3)finalDir * CurrentSpeed * Time.deltaTime;
     }
 
     // === ④ 突進型 ===
     void MoveCharge()
     {
         float distToPlayer = Vector2.Distance(
-            transform.position, player.position);
+            transform.position, MoveTargetPos);
 
         if (isCharging) return; // 突進中はコルーチンが移動を担当
 
@@ -282,11 +308,11 @@ public class EnemyController : MonoBehaviour
         if (distToPlayer > 0.3f)
         {
             Vector2 direction = (
-                player.position - transform.position
+                MoveTargetPos - transform.position
             ).normalized;
             transform.position +=
                 (Vector3)direction
-                * (moveSpeed * 0.5f) * Time.deltaTime;
+                * (CurrentSpeed * 0.5f) * Time.deltaTime;
         }
     }
 
@@ -297,7 +323,7 @@ public class EnemyController : MonoBehaviour
 
         // 突進開始時点の方向に向かって直進する
         Vector2 chargeDir = (
-            player.position - transform.position
+            MoveTargetPos - transform.position
         ).normalized;
 
         float timer = 0f;
@@ -306,7 +332,7 @@ public class EnemyController : MonoBehaviour
             timer += Time.deltaTime;
             transform.position +=
                 (Vector3)chargeDir
-                * (moveSpeed * chargeSpeedMultiplier)
+                * (CurrentSpeed * chargeSpeedMultiplier)
                 * Time.deltaTime;
             yield return null;
         }
@@ -332,6 +358,14 @@ public class EnemyController : MonoBehaviour
 
 
         if (isDead) return;
+
+        // ★ よけ（脱兎）：1回よける。受けるダメージの倍率（祈りの灯・遠吠えLv5など）
+        SkillStatus st = Status;
+        if (st != null)
+        {
+            if (st.TryDodge()) return;
+            damage *= st.DamageTakenMul;
+        }
 
         // ★ シールド中はダメージ無効
         if (isShielded)
@@ -636,7 +670,7 @@ public class EnemyController : MonoBehaviour
             PlayerController playerCtrl =
                 other.GetComponent<PlayerController>();
             if (playerCtrl != null)
-                playerCtrl.TakeDamage(basePower);
+                playerCtrl.TakeDamage(BasePower);
         }
 
         // ★ ② 味方のドローン・ペットへの体当たり
@@ -664,6 +698,13 @@ public class EnemyController : MonoBehaviour
                           $"ダメージ:{basePower}");
             }
         }
+    }
+
+    // ★ HPを払う（荒熊の怒りなど）。HPは1より下げない
+    public void PayHP(float amount)
+    {
+        currentHP = Mathf.Max(1f, currentHP - Mathf.Max(0f, amount));
+        if (hpBar != null) hpBar.UpdateHP(currentHP, maxHP);
     }
 
     // HP回復（スキルから呼ばれる）

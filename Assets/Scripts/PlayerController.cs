@@ -115,6 +115,14 @@ public class PlayerController : MonoBehaviour
     {
         if (isInvincible || isBarrierActive) return;
 
+        // ★ スキルの効果：よけ（脱兎）・受けるダメージの倍率（祈りの灯Lv3・遠吠えLv5 など）
+        SkillStatus st = GetComponent<SkillStatus>();
+        if (st != null)
+        {
+            if (st.TryDodge()) return;
+            damage *= st.DamageTakenMul;
+        }
+
         // 確率でダメージ無効
         if (damageNullifyChance > 0f &&
             Random.value < damageNullifyChance)
@@ -138,6 +146,13 @@ public class PlayerController : MonoBehaviour
 
         if (currentHP <= 0f)
             Die();
+    }
+
+    // ★ HPを払う（荒熊の怒りなど、HPを使うスキル）。攻撃を受けた扱いにはせず、HPは1より下げない
+    public void PayHP(float amount)
+    {
+        currentHP = Mathf.Max(1f, currentHP - Mathf.Max(0f, amount));
+        onHPChanged?.Invoke(HPRatio);
     }
 
     // MPを消費する（スキルから呼ばれる）

@@ -538,7 +538,7 @@ public abstract class WeaponBase : MonoBehaviour
 
     void UpdateState()
     {
-        stateTimer += Time.deltaTime;
+        stateTimer += Time.deltaTime * SkillStatus.Speed(ownerPlayer); // ★ スキルの速さ（号令・遠吠えのすくみ など）
 
         switch (currentState)
         {
@@ -613,6 +613,7 @@ public abstract class WeaponBase : MonoBehaviour
 
         float damage = attackPower +
             (totalPlayerPower * attackReferenceRate);
+        damage *= SkillStatus.Power(playerCtrl); // ★ スキルの強化（号令・荒熊の怒り）
 
         bool isCritical = Random.value < criticalRate;
         if (isCritical)
@@ -846,6 +847,7 @@ public abstract class WeaponBase : MonoBehaviour
 
             if (ownerPlayer == null && player != null) ownerPlayer = player.GetComponent<PlayerController>();
             float damage = attackPower + (ownerPlayer != null ? ownerPlayer.TotalAttackPower : 0f) * attackReferenceRate;
+            damage *= SkillStatus.Power(ownerPlayer); // ★ スキルの強化
             bool critical = Random.value < criticalRate;
             if (critical) damage *= criticalMultiplier;
             damage *= 1f + releaseDamageBonus * ReleasePower;

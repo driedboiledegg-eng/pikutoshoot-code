@@ -1,0 +1,64 @@
+using UnityEngine;
+
+// ★ 野うさぎ：脱兎（2026-10-22）自動で発動・消費なし
+//   「よけ」が1回たまる（クールタイムごと）。たまっていると、次に受ける攻撃を1回よける
+//   Lv3：クールタイム短め（SkillLevelData で設定）　Lv5：よけた瞬間に周りの相手をすくませる
+public class HareDodgeSkill : AutoSkillBase
+{
+    [Header("=== 脱兎 ===")]
+    [Tooltip("Lv5：よけた時にすくませる半径と時間")]
+    public float counterRadius = 1.5f;
+    public float counterStun = 0.8f;
+    public Color color = new Color(0.85f, 1f, 0.85f, 0.85f);
+
+    SkillStatus hooked;
+
+    Component Self => caster is EnemySkillCaster ec ? (Component)ec.Enemy
+                    : caster is PlayerSkillCaster pc ? pc.Player : null;
+
+    // よけがたまっていない時だけ使う
+    protected override bool CheckCondition()
+    {
+        Component self = Self;
+        if (self == null) return false;
+        SkillStatus s = self.GetComponent<SkillStatus>();
+        return s == null || s.DodgeCharges < 1;
+    }
+
+    protected override void NotifyActivation() { } // たまるたびに名前は出さない（よけた時に出す）
+
+    protected override void OnActivate()
+    {
+        Component self = Self;
+        if (self == null) return;
+        SkillStatus s = SkillStatus.Of(self);
+        s.AddDodge(1);
+        if (hooked != s)
+        {
+            if (hooked != null) hooked.OnDodged -= OnDodged;
+            hooked = s;
+            hooked.OnDodged += OnDodged;
+        }
+        SkillFx.Burst(CasterPosition, 0.3f, 1f, SkillFx.A(color, 0.5f), 0.35f, SkillFx.Glow);
+    }
+
+    void OnDodged()
+    {
+        if (!CasterAlive) return;
+        Vector3 pos = CasterPosition;
+        // 跳ねてかわす：残像と、名前
+        SkillFx.Burst(pos + Vector3.up * 0.3f, 0.6f, 1.4f, SkillFx.A(color, 0.6f), 0.3f, SkillFx.Glow);
+        SkillFx.Burst(pos, 0.4f, 1.6f, color, 0.3f);
+        if (IsEnemyCast) EnemySkillEffect.Play(null, pos, skillName, color);
+        else SkillBannerUI.Show(skillName, skillData);
+
+        if (currentLevel >= 5)
+            foreach (Component t in SkillEffects.OpponentsIn(caster, pos, counterRadius))
+                SkillEffects.Stun(t, counterStun);
+    }
+
+    void OnDestroy()
+    {
+        if (hooked != null) hooked.OnDodged -= OnDodged;
+    }
+}
