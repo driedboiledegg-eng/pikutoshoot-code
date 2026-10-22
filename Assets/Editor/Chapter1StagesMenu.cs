@@ -260,6 +260,32 @@ public static class Chapter1StagesMenu
             EditorUtility.SetDirty(stage);
         }
 
+        // ②〜④の弱い動物は、狐 → 猪 → 鴉 → 野うさぎ を Wave ごとに順に（鴉・野うさぎがあれば）
+        GameObject crow = EnemyOrNull("鴉"), hare = EnemyOrNull("野うさぎ");
+        if (fox != null && boar != null && crow != null && hare != null)
+        {
+            GameObject[] weak = { fox, boar, crow, hare };
+            for (int i = 1; i <= 3 && i < stages.Count; i++)
+            {
+                StageData stage = stages[i];
+                bool changed = false;
+                for (int k = 0; k < stage.waves.Count; k++)
+                {
+                    GameObject want = weak[(i * 3 + k) % weak.Length];
+                    foreach (EnemySpawnEntry e in stage.waves[k].enemyEntries)
+                        if (System.Array.IndexOf(weak, e.enemyPrefab) >= 0 && e.enemyPrefab != want)
+                        {
+                            e.enemyPrefab = want;
+                            changed = true;
+                        }
+                }
+                if (!changed) continue;
+                stage.enemies.Clear();
+                Chapter0SetupMenu.FillEnemyList(stage);
+                EditorUtility.SetDirty(stage);
+            }
+        }
+
         // 作ってあった Wave の【仮】の漁師（⑤⑥の牧夫）・狩人（⑦の見回り兵・弓）を、本物に差し替える
         //   （①の見回り兵・弓は本物の見回り兵なので、そのまま）
         for (int i = 0; i < stages.Count; i++)

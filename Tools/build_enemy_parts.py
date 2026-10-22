@@ -100,7 +100,63 @@ def keep_true_color(img):
 
 
 ROLE_ORDER = {"body": 2, "hang": 3, "arm": 4, "shoulder": 5, "head": 6, "hand": 7,
-              "tail": 1, "leg_h": 1, "leg_f": 5}
+              "tail": 1, "leg_h": 1, "leg_f": 5, "wing": 4, "ear": 5}
+
+
+def auto_place_bird(parts, small):
+    """鳥（正面・やや上から、宙に浮く）：尾羽（体の奥＝上に広がる）→ 胴 → 翼（胴の両脇）→ 頭（胴の上に重ねる）"""
+    def find(role, side=None):
+        for p in parts:
+            if p.get("skip") or p["role"] != role:
+                continue
+            if side and not p["name"].endswith("_" + side):
+                continue
+            return p
+        return None
+    size = lambda p: small[p["name"]].size if p else (0, 0)
+    pos = {}
+    tail, body, head = find("tail"), find("body"), find("head")
+    tw, th = size(tail); bw, bh = size(body); hw, hh = size(head)
+    body_top = round(th * 0.55) if tail else 0
+    if tail: pos[tail["name"]] = (0, 0)
+    if body: pos[body["name"]] = (0, body_top)
+    if head: pos[head["name"]] = (0, body_top - round(hh * 0.15))
+    for side, sign in (("l", -1), ("r", 1)):
+        wing = find("wing", side)
+        if wing:
+            ww, wh = size(wing)
+            pos[wing["name"]] = (sign * (bw / 2 - ww * 0.1), body_top + round(bh * 0.05))
+    return pos
+
+
+def auto_place_hopper(parts, small):
+    """うさぎ（正面・やや上から）：胴（上に丸い尻尾）→ 後ろ脚（胴の両脇）→ 頭（胴の下半分に重ねる）→ 耳（頭の上から立つ）"""
+    def find(role, side=None):
+        for p in parts:
+            if p.get("skip") or p["role"] != role:
+                continue
+            if side and not p["name"].endswith("_" + side):
+                continue
+            return p
+        return None
+    size = lambda p: small[p["name"]].size if p else (0, 0)
+    pos = {}
+    body, head = find("body"), find("head")
+    bw, bh = size(body); hw, hh = size(head)
+    ear_h = max((size(find("ear", s))[1] for s in ("l", "r")), default=0)
+    body_top = 0
+    head_top = body_top + round(bh * 0.4)
+    if body: pos[body["name"]] = (0, body_top)
+    if head: pos[head["name"]] = (0, head_top)
+    for side, sign in (("l", -1), ("r", 1)):
+        ear, hind = find("ear", side), find("leg_h", side)
+        if ear:
+            ew, eh = size(ear)
+            pos[ear["name"]] = (sign * (hw * 0.38), head_top - eh + 4)
+        if hind:
+            gw, gh = size(hind)
+            pos[hind["name"]] = (sign * (bw / 2 - gw * 0.15), body_top + round(bh * 0.25))
+    return pos
 
 
 def auto_place_animal(parts, small):
@@ -224,6 +280,8 @@ def load_parts(recipe, height=None, tmp=None):
             continue
         if spec.get("flip"):
             img = img.transpose(Image.FLIP_LEFT_RIGHT)
+        if spec.get("flip_v"):
+            img = img.transpose(Image.FLIP_TOP_BOTTOM)   # 上下反転（鳥の尾羽：下向きに描かれたものを、体の奥へ広げる）
         if "keep_top" in spec:
             img = img.crop((0, 0, img.width, round(img.height * spec["keep_top"])))
         cut = tmp / f"{spec['name']}.png"
@@ -262,7 +320,12 @@ def compose(name, parts, small, out_dir, recipe):
     (out_dir / "parts").mkdir(parents=True, exist_ok=True)
 
     # 置き場所が書かれていない部品は、大きさから自動で並べる（dx・dy で少しずらせる）
-    if any(p["role"] in ("leg_f", "leg_h") for p in parts):
+    roles = {p["role"] for p in parts if not p.get("skip")}
+    if "wing" in roles:
+        auto = auto_place_bird(parts, small)
+    elif "ear" in roles:
+        auto = auto_place_hopper(parts, small)
+    elif roles & {"leg_f", "leg_h"}:
         auto = auto_place_animal(parts, small)
     else:
         auto = auto_place(parts, small, recipe.get("arm_overlap"), recipe.get("hand_overlap", 3), recipe.get("head_lift", 2))

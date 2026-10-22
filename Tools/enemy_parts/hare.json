@@ -1,0 +1,43 @@
+{
+  "name": "hare",
+  "raw": "enemy_parts/hare_sheet.png",
+  "_note": "うさぎ（正面・やや上から）。parts はシートの左からの順：頭・耳（うさぎの左＝画面の右）・耳（右）・胴（尻尾と前脚を含む）・後ろ脚（左）・後ろ脚（右）",
+  "height": 28,
+  "part_scale": 0.9,
+  "merge": 8,
+  "colors": 16,
+  "eye_in_head": [
+    0.5,
+    0.45
+  ],
+  "role_scale": {
+    "head": 1.25,
+    "leg_h": 0.8
+  },
+  "parts": [
+    {
+      "name": "head",
+      "role": "head"
+    },
+    {
+      "name": "ear_r",
+      "role": "ear"
+    },
+    {
+      "name": "ear_l",
+      "role": "ear"
+    },
+    {
+      "name": "body",
+      "role": "body"
+    },
+    {
+      "name": "leg_h_r",
+      "role": "leg_h"
+    },
+    {
+      "name": "leg_h_l",
+      "role": "leg_h"
+    }
+  ]
+}

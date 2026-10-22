@@ -55,6 +55,8 @@ public static class EnemyPartsMenu
         ("boar", new[] { "猪" }),
         ("wolf", new[] { "狼" }),
         ("bear", new[] { "熊" }),
+        ("crow", new[] { "鴉" }),
+        ("hare", new[] { "野うさぎ" }),
     };
 
     [MenuItem("Tools/敵/部品の見た目をすべて取り込む")]
@@ -182,6 +184,8 @@ public static class EnemyPartsMenu
         Animal("猪", "boar", "Profile_Boar", EnemyClass.C, 40f, 0.8f, 8f, 8, EnemyMovementType.Charge, 0f);
         Animal("狼", "wolf", "Profile_Wolf", EnemyClass.B, 70f, 1.1f, 10f, 14, EnemyMovementType.Charge, 0f);
         Animal("熊", "bear", "Profile_Bear", EnemyClass.B, 160f, 0.5f, 16f, 25, EnemyMovementType.Straight, 0.42f);
+        Animal("鴉", "crow", "Profile_Crow", EnemyClass.C, 18f, 1.2f, 4f, 5, EnemyMovementType.Zigzag, 0f);
+        Animal("野うさぎ", "hare", "Profile_Hare", EnemyClass.C, 16f, 1.3f, 4f, 5, EnemyMovementType.Zigzag, 0f);
     }
 
     static void Animal(string name, string art, string profileFile, EnemyClass enemyClass, float hp, float speed, float power,
@@ -318,6 +322,8 @@ public static class EnemyPartsMenu
         "tail" => EnemyPartsVisual.Role.Tail,
         "leg_f" => EnemyPartsVisual.Role.LegFront,
         "leg_h" => EnemyPartsVisual.Role.LegHind,
+        "wing" => EnemyPartsVisual.Role.Wing,
+        "ear" => EnemyPartsVisual.Role.Ear,
         _ => EnemyPartsVisual.Role.Body,
     };
 }

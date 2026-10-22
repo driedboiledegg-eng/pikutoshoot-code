@@ -20,7 +20,7 @@ using UnityEngine.Rendering;
 [DefaultExecutionOrder(100)]   // EnemyVisualController（目の位置）の後で動かす
 public class EnemyPartsVisual : MonoBehaviour
 {
-    public enum Role { Body, Head, Shoulder, Hand, Skirt, Hang, Arm, Tail, LegFront, LegHind }
+    public enum Role { Body, Head, Shoulder, Hand, Skirt, Hang, Arm, Tail, LegFront, LegHind, Wing, Ear }
 
     [System.Serializable]
     public class Part
@@ -142,6 +142,8 @@ public class EnemyPartsVisual : MonoBehaviour
             live.Add(l);
             if (p.role == Role.Head && head == null) head = l;
             if (p.role == Role.LegFront || p.role == Role.LegHind) isAnimal = true;
+            if (p.role == Role.Wing) isBird = true;
+            if (p.role == Role.Ear) isHopper = true;
             if (p.role == Role.Hang && p.light && hangLight.a > 0f) CreateGlow(sr);
         }
 
@@ -178,6 +180,7 @@ public class EnemyPartsVisual : MonoBehaviour
         }
         UpdateHands(dt, playerTransform != null ? playerTransform.position : transform.position + Vector3.down);
         if (isAnimal) UpdateGait(dt);
+        if (isHopper) UpdateHop(dt);
 
         float t = Time.time + seed;
         Vector3 headOffset = Vector3.zero;
@@ -206,6 +209,18 @@ public class EnemyPartsVisual : MonoBehaviour
             px.y = Mathf.Round(px.y);
             Vector3 offset = (Vector3)(px / PixelsPerUnit);
             Vector3 goal = l.rest + offset;
+
+            // ★ 鳥：宙に浮いて羽ばたく／うさぎ：跳ねる
+            if (isBird)
+            {
+                BirdPose(l, goal - (Vector3)(new Vector2(sway, bob) / PixelsPerUnit), t);
+                continue;
+            }
+            if (isHopper)
+            {
+                HopPose(l, goal - (Vector3)(new Vector2(sway, bob) / PixelsPerUnit), t);
+                continue;
+            }
 
             // ★ 動物：浮かずに、地面を歩く（脚を交互に上げる・胴が揺れる・頭がうなずく・尻尾を振る）
             if (isAnimal)
@@ -430,6 +445,91 @@ public class EnemyPartsVisual : MonoBehaviour
 
     bool isAnimal;
     float stepPhase;
+
+    [Header("=== 鳥・うさぎ ===")]
+    [Tooltip("（鳥）1秒に羽ばたく回数")]
+    public float flapRate = 3.5f;
+    [Tooltip("（うさぎ）1秒に跳ねる回数（動いていない時はゆっくり）")]
+    public float hopRate = 1.4f;
+    [Tooltip("（うさぎ）跳ねる高さ（ドット）")]
+    public float hopHeight = 3f;
+
+    bool isBird, isHopper;
+    float hopPhase;
+
+    // 鳥：宙でふわふわ浮き、翼を付け根（絵の上端）から開いて閉じる。翼を打ち下ろす時に体が少し浮く
+    void BirdPose(Live l, Vector3 goal, float t)
+    {
+        Transform tr = l.renderer.transform;
+        float px = 1f / PixelsPerUnit;
+        float flap = Mathf.Sin(t * flapRate * Mathf.PI * 2f);
+        float hover = Mathf.Round(Mathf.Sin(t * 1.5f + seed) * 2f - flap) * px;
+        bool left = l.part.offset.x < 0f;
+        switch (l.part.role)
+        {
+            case Role.Wing:
+            {
+                float length = l.renderer.sprite.bounds.size.y;
+                Vector3 top = goal + new Vector3(0f, length + hover, 0f);
+                float open = 10f + 45f * (0.5f + 0.5f * flap);
+                Quaternion rot = Quaternion.Euler(0f, 0f, left ? -open : open);   // 先を外へ開く
+                tr.localRotation = rot;
+                tr.localPosition = top + rot * new Vector3(0f, -length, 0f);
+                break;
+            }
+            case Role.Tail:
+                tr.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 2.5f + seed) * 8f);
+                tr.localPosition = goal + new Vector3(0f, hover, 0f);
+                break;
+            case Role.Head:
+                tr.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 0.7f + seed) * 6f);   // 首をかしげる
+                tr.localPosition = goal + new Vector3(0f, hover, 0f);
+                break;
+            default:
+                tr.localPosition = goal + new Vector3(0f, hover, 0f);
+                break;
+        }
+    }
+
+    void UpdateHop(float dt)
+    {
+        float speed01 = Mathf.Clamp01(velocity.magnitude / 1.5f);
+        hopPhase += dt * hopRate * Mathf.PI * 2f * (0.4f + 0.6f * speed01);
+    }
+
+    // うさぎ：体・頭・耳が跳ね上がり、後ろ脚が地面を蹴って外へ開く。耳は跳ぶと後ろへ倒れ、ぴくぴく動く
+    void HopPose(Live l, Vector3 goal, float t)
+    {
+        Transform tr = l.renderer.transform;
+        float px = 1f / PixelsPerUnit;
+        float h = Mathf.Max(0f, Mathf.Sin(hopPhase));
+        float lift = Mathf.Round(h * hopHeight) * px;
+        bool left = l.part.offset.x < 0f;
+        switch (l.part.role)
+        {
+            case Role.LegHind:
+            {
+                float length = l.renderer.sprite.bounds.size.y;
+                Vector3 top = goal + new Vector3(0f, length + lift * 0.5f, 0f);
+                float kick = 18f * h;
+                Quaternion rot = Quaternion.Euler(0f, 0f, left ? -kick : kick);
+                tr.localRotation = rot;
+                tr.localPosition = top + rot * new Vector3(0f, -length, 0f);
+                break;
+            }
+            case Role.Ear:
+            {
+                // 付け根（絵の下端＝ピボット）を中心に、外へ倒す
+                float angle = 6f + 14f * h + Mathf.Sin(t * 4f + (left ? 0f : 1.3f) + seed) * 4f;
+                tr.localRotation = Quaternion.Euler(0f, 0f, left ? angle : -angle);
+                tr.localPosition = goal + new Vector3(0f, lift, 0f);
+                break;
+            }
+            default:
+                tr.localPosition = goal + new Vector3(0f, lift, 0f);
+                break;
+        }
+    }
 
     void UpdateGait(float dt)
     {
