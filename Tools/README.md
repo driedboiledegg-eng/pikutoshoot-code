@@ -105,7 +105,7 @@ python3 Tools/build_enemy_parts.py Tools/enemy_parts/patrol_guard.json
 出力は `Assets/assets/enemies/<名前>/`（組み上げた姿・parts/・layout.json）。Unity で「Tools/敵/部品の見た目を取り込む」を実行する。
 
 ## 脅威D（名もなき民）`build_nameless.py`
-ボス以外の敵の頭と胴を、ちがう敵どうしで組み合わせた見た目を作る（12通り、0.85倍、小物・武器なし）。部品のレシピを変えたら作り直す。
+ボス以外の敵の頭と胴を、ちがう敵どうしで組み合わせた見た目を作る（12通り、0.85倍、頭と胴だけ。腕・小物・武器なし）。部品のレシピを変えたら作り直す。
 ```
 python3 Tools/build_nameless.py
 ```

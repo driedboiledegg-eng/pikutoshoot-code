@@ -1,7 +1,7 @@
 """脅威D（名もなき民）の見た目を、ボス以外の敵の部品を組み合わせて作る。
 
 ・頭と胴を、ちがう敵どうしで組み合わせる（元と同じ頭と胴の組み合わせは出さない＝脅威Cと見分けがつくように）
-・上腕と手は胴と同じ敵のもの。腰の小物・武器は付けない（脅威Dは武器もスキルも持たない）
+・腕（上腕・手）・腰の小物・武器は付けない（脅威Dは武器もスキルも持たない。頭と服だけの殻が漂う。胴の絵には短い袖がある）
 ・ひと回り小さく（雑魚の高さ × scale）
 出力：Assets/assets/enemies/nameless_parts/v00〜/（組み上げた姿・parts/・layout.json）と variants.json（一覧）。
 Unity の「Tools/敵/部品の見た目をすべて取り込む」が、名もなき民に入れる（出てくるたびに1つ選ぶ）。
@@ -29,7 +29,7 @@ def main():
         recipe = json.loads((bep.ROOT / "Tools/enemy_parts" / f"{src}.json").read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as tmp:
             parts, small = bep.load_parts(recipe, height=round(recipe["height"] * SCALE), tmp=Path(tmp))
-        keep = [p for p in parts if not p.get("skip") and not p.get("weapon") and p["role"] in ("head", "body", "arm", "hand")]
+        keep = [p for p in parts if not p.get("skip") and not p.get("weapon") and p["role"] in ("head", "body")]
         for p in keep:
             p.pop("cx", None); p.pop("top", None); p.pop("_keep", None)
         pool[src] = (recipe, keep, small)
