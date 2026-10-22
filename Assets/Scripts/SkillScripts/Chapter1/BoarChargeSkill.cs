@@ -27,7 +27,7 @@ public class BoarChargeSkill : DragSkillBase
 
     [Header("=== 敵が使う時（猪本体が突っ込む） ===")]
     [Tooltip("突っ込む前の予告（秒）")]
-    public float enemyWindup = 0.6f;
+    public float chargeWindup = 0.6f;
     [Tooltip("突っ込む距離")]
     public float enemyDistance = 5f;
     [Tooltip("突っ込む速さ")]
@@ -105,13 +105,13 @@ public class BoarChargeSkill : DragSkillBase
         if (!(caster is EnemySkillCaster ec) || ec.Enemy == null) yield break;
         EnemyController enemy = ec.Enemy;
         float dashTime = len / Mathf.Max(0.1f, enemySpeed);
-        enemy.PauseMovement(enemyWindup + dashTime + 0.1f);
+        enemy.PauseMovement(chargeWindup + dashTime + 0.1f);
 
         // ★ 身をかがめて足で地面をかく（予告）
         EnemyPartsVisual parts = enemy.GetComponent<EnemyPartsVisual>();
         Transform aimAt = NearestOpponent();
         if (parts != null)
-            parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, enemyWindup,
+            parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, chargeWindup,
                 aimAt != null ? aimAt.position : enemy.transform.position);
         // 突っ込む方向に、うっすら線を出す
         if (aimAt != null)
@@ -122,12 +122,12 @@ public class BoarChargeSkill : DragSkillBase
             line.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(d0.y, d0.x) * Mathf.Rad2Deg);
             float native = line.sprite != null ? line.sprite.bounds.size.x : 1f;
             line.transform.localScale = new Vector3(len / native, 0.5f / native, 1f);
-            Destroy(line.gameObject, enemyWindup);
+            Destroy(line.gameObject, chargeWindup);
         }
 
         // 予告：足元の土煙。狙いは予告の最後に取り直す
         float t = 0f;
-        while (t < enemyWindup)
+        while (t < chargeWindup)
         {
             if (enemy == null) yield break;
             if (Random.value < 0.5f)
