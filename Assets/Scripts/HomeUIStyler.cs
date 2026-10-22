@@ -127,10 +127,9 @@ public class HomeUIStyler : MonoBehaviour
         Transform existing = canvas.transform.Find("ThemeBackground");
         if (existing != null) return;
 
+        // ★ 木の机（木目を敷き詰める）。紙の書類がこの上に置かれている
         Image back = UITheme.NewPanel(canvas.transform,
             UITheme.Background, "ThemeBackground");
-        back.sprite = null;
-        back.type = Image.Type.Simple;
         UITheme.Stretch(back.rectTransform);
         back.transform.SetAsFirstSibling();
     }
@@ -271,7 +270,8 @@ public class HomeUIStyler : MonoBehaviour
         {
             Transform t = main.Find(name);
             if (t == null) continue;
-            UITheme.MakePanel(t.gameObject, UITheme.Background);
+            // ★ 各タブは、机の上に置いた1枚の大きな紙
+            UITheme.MakePanel(t.gameObject, UITheme.Panel);
         }
     }
 

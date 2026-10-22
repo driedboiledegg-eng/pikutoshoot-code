@@ -41,7 +41,8 @@ public class ResultPanelView : MonoBehaviour
         built = true;
 
         RectTransform root = (RectTransform)transform;
-        UITheme.MakePanel(gameObject, new Color(0.06f, 0.05f, 0.09f, 0.97f));
+        // ★ 2026-10-22：戦いの報告書（古い紙）
+        UITheme.MakePanel(gameObject, UITheme.Panel);
 
         // 見出しの帯
         titleBand = UITheme.NewPanel(root, UITheme.PanelRaised, "TitleBand");
@@ -94,7 +95,7 @@ public class ResultPanelView : MonoBehaviour
             Image scrollImage = scroll.GetComponent<Image>();
             if (scrollImage != null)
             {
-                scrollImage.sprite = GeneratedSprites.RoundedRect;
+                scrollImage.sprite = PaperSprites.Tag;
                 scrollImage.type = Image.Type.Sliced;
                 scrollImage.color = UITheme.PanelSunken;
             }
@@ -130,7 +131,7 @@ public class ResultPanelView : MonoBehaviour
             null, 240f, 160f, 92f);
         StyleButton("RetryButton", UITheme.PanelRaised, UITheme.Text, 34f,
             "もう一度", 0f, 0f, 0f);
-        StyleButton("HomeButton", UITheme.Accent, Color.white, 34f,
+        StyleButton("HomeButton", UITheme.Accent, UITheme.LightText, 34f,
             "ホームへ", 0f, 0f, 0f);
 
         PlaceBottomPair("RetryButton", "HomeButton", 40f, 110f);
@@ -218,14 +219,16 @@ public class ResultPanelView : MonoBehaviour
     {
         Build();
 
+        // ★ クリア：金の札に墨の文字／失敗：赤い札に明るい文字
         if (titleBand != null)
-            titleBand.color = cleared
-                ? new Color(0.28f, 0.22f, 0.08f)
-                : new Color(0.26f, 0.09f, 0.11f);
+            titleBand.color = cleared ? UITheme.Gold : UITheme.Danger;
 
         if (titleText != null)
-            titleText.color = cleared
-                ? UITheme.Gold : new Color(1f, 0.45f, 0.45f);
+            titleText.color = cleared ? UITheme.DarkText : UITheme.LightText;
+
+        // ★ 戦闘中の一時停止ボタンが見出しに重なるので隠す
+        PauseManager pause = FindObjectOfType<PauseManager>();
+        if (pause != null && pause.pauseButton != null) pause.pauseButton.gameObject.SetActive(false);
 
         if (dropHeader != null)
             dropHeader.text = dropCount > 0

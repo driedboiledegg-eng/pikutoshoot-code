@@ -38,9 +38,10 @@ public class ShopCardView : MonoBehaviour
         public System.Action onReserve;
     }
 
-    static readonly Color CardColor     = new Color(0.97f, 0.96f, 0.93f);
-    static readonly Color PoorCardColor = new Color(0.72f, 0.70f, 0.72f);
-    static readonly Color LockedCard    = new Color(0.16f, 0.14f, 0.22f);
+    // ★ 2026-10-22：古い紙の札。買えない＝くすんだ紙、未解放＝焼けて暗い紙
+    static readonly Color CardColor     = new Color(0.97f, 0.90f, 0.74f);
+    static readonly Color PoorCardColor = new Color(0.74f, 0.68f, 0.58f);
+    static readonly Color LockedCard    = new Color(0.62f, 0.50f, 0.36f);
 
     Image background;
     Image rarityStrip;
@@ -81,7 +82,7 @@ public class ShopCardView : MonoBehaviour
         // カード本体（タップで購入）
         background = GetComponent<Image>();
         if (background == null) background = gameObject.AddComponent<Image>();
-        background.sprite = GeneratedSprites.RoundedRect;
+        background.sprite = PaperSprites.Tag;
         background.type = Image.Type.Sliced;
         background.color = CardColor;
         background.raycastTarget = true;
@@ -267,7 +268,7 @@ public class ShopCardView : MonoBehaviour
         CardRarityEffect.Apply(gameObject, info.soldOut ? 0 : rarity, rarityCol);
 
         priceText.text = info.priceLabel ?? "";
-        priceText.color = info.affordable ? UITheme.Gold : new Color(1f, 0.45f, 0.45f);
+        priceText.color = info.affordable ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.55f, 0.5f);
 
         // ─── 状態ごとの見た目 ───
         background.color = info.affordable || info.soldOut

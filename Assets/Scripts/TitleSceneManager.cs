@@ -64,6 +64,8 @@ public class TitleSceneManager : MonoBehaviour
         if (cg != null)
             SetScreenFadeGroup(cg);
     }
+        StyleAsPaper();
+
         // ① タイトルテキストを設定する
         if (titleText != null)
         {
@@ -81,7 +83,7 @@ public class TitleSceneManager : MonoBehaviour
 
         // ③ スタートボタンのテキストを設定する
         if (startButtonText != null)
-            startButtonText.text = "START";
+            startButtonText.text = "旅立つ";   // ★ 2026-10-22
 
         // ④ スタートボタンにクリック処理を登録する
         if (startButton != null)
@@ -301,5 +303,54 @@ public class TitleSceneManager : MonoBehaviour
 
         ps.Play();
         Debug.Log("✨ タイトル背景パーティクル生成！");
+    }
+
+    // ★ 2026-10-22：木の机に置いた古い紙（冒険の始まりの書状）の見た目にする
+    void StyleAsPaper()
+    {
+        Canvas canvas = targetCanvas != null ? targetCanvas : FindObjectOfType<Canvas>();
+        if (canvas == null) return;
+
+        Transform bg = canvas.transform.Find("Background");
+        if (bg != null)
+        {
+            Image img = bg.GetComponent<Image>();
+            if (img != null) { img.sprite = PaperSprites.Wood; img.type = Image.Type.Tiled; img.color = UITheme.Background; }
+            RectTransform br = (RectTransform)bg;
+            br.anchorMin = Vector2.zero; br.anchorMax = Vector2.one; br.offsetMin = br.offsetMax = Vector2.zero;
+        }
+
+        // 書状（古い紙）を、タイトルとボタンの後ろに
+        if (titleText != null && canvas.transform.Find("TitleSheet") == null)
+        {
+            Image sheet = UITheme.NewPanel(canvas.transform, UITheme.Panel, "TitleSheet");
+            sheet.pixelsPerUnitMultiplier = 0.8f;
+            RectTransform sr = sheet.rectTransform;
+            sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.5f);
+            sr.anchoredPosition = new Vector2(0f, -40f);
+            sr.sizeDelta = new Vector2(860f, 760f);
+            sr.localRotation = Quaternion.Euler(0f, 0f, -1.5f);
+            sheet.transform.SetSiblingIndex(titleText.transform.GetSiblingIndex());
+        }
+
+        if (titleText != null)
+        {
+            titleText.color = UITheme.Text;
+            if (GameFonts.Japanese != null) titleText.font = GameFonts.Japanese;
+        }
+        if (subTitleText != null) subTitleText.color = UITheme.SubText;
+
+        if (startButton != null)
+        {
+            UITheme.StyleButton(startButton, UITheme.Accent, UITheme.LightText, 40f, "旅立つ");
+            startButton.transform.SetAsLastSibling();
+        }
+
+        // 舞う粒を、紙の上のほこり・灯りのような暖かい色に
+        particleColor1 = new Color(1f, 0.92f, 0.7f, 0.7f);
+        particleColor2 = new Color(1f, 0.7f, 0.35f, 0.5f);
+
+        Transform fade = canvas.transform.Find("FadePanel");
+        if (fade != null) fade.SetAsLastSibling();
     }
 }

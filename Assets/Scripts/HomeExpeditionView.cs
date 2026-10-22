@@ -86,7 +86,7 @@ public class HomeExpeditionView : MonoBehaviour
         UITheme.MakePanel(area.gameObject, UITheme.Panel);
 
         // ★ 欄の全体（下の「そうびを変える」ボタンの上まで）を、武器が実際に回る様子のプレビューにする
-        Image previewFrame = UITheme.NewPanel(area, UITheme.PanelSunken, "PreviewFrame", true);
+        Image previewFrame = UITheme.NewPanel(area, UITheme.Window, "PreviewFrame", true);
         UITheme.Stretch(previewFrame.rectTransform, 16f, 20f + 84f + 14f, 16f, 16f);
         WeaponPreview.Attach(previewFrame.rectTransform, 4f);
 
@@ -111,8 +111,9 @@ public class HomeExpeditionView : MonoBehaviour
 
     TextMeshProUGUI NewGroupLabel(Transform area, float y)
     {
+        // 暗い窓（武器のプレビュー）の上に重なるので、明るい文字
         TextMeshProUGUI text = UITheme.NewText(area, "", 22f,
-            UITheme.SubText, TextAlignmentOptions.Left, "GroupLabel");
+            SkillFx.A(UITheme.LightText, 0.8f), TextAlignmentOptions.Left, "GroupLabel");
         UITheme.PlaceTopLeft(text.rectTransform, 20f, y, 400f, 34f);
         return text;
     }

@@ -49,7 +49,7 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
         raw.raycastTarget = true;
         WeaponPreview preview = rt.gameObject.AddComponent<WeaponPreview>();
 
-        TextMeshProUGUI hint = UITheme.NewText(rt, HintText, 20f, UITheme.SubText, TextAlignmentOptions.Bottom, "Hint");
+        TextMeshProUGUI hint = UITheme.NewText(rt, HintText, 20f, SkillFx.A(UITheme.LightText, 0.7f), TextAlignmentOptions.Bottom, "Hint");
         UITheme.Stretch(hint.rectTransform, 8f, 8f, 8f, 8f);
         return preview;
     }

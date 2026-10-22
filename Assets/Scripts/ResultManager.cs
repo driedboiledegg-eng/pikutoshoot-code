@@ -493,8 +493,15 @@ public class ResultManager : MonoBehaviour
 
         if (droppedItems.Count == 0)
         {
-            // ドロップなしの表示
-            if (dropItemCardPrefab != null)
+            // ★ ドロップなし：白いカードではなく、一言の書き込みにする（2026-10-22）
+            if (dropItemContent != null)
+            {
+                TMPro.TextMeshProUGUI note = UITheme.NewText(dropItemContent, "今回は何も手に入らなかった",
+                    28f, UITheme.SubText, TMPro.TextAlignmentOptions.Left, "NoDropNote");
+                note.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+                dropCardList.Add(note.gameObject);
+            }
+            else if (dropItemCardPrefab != null)
             {
                 GameObject noDropCard = Instantiate(
                     dropItemCardPrefab, dropItemContent);

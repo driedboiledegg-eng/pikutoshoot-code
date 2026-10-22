@@ -49,14 +49,16 @@ public class ItemCardView : MonoBehaviour
         public System.Action onLock;
     }
 
-    static readonly Color CardColor = Color.white;
-    static readonly Color SelectedCardColor = new Color(1f, 0.95f, 0.78f);
+    // ★ 2026-10-22：古い紙の札（以前は白いカード）
+    static readonly Color CardColor = new Color(0.97f, 0.90f, 0.74f);
+    static readonly Color SelectedCardColor = new Color(1f, 0.93f, 0.66f);
     static readonly Color TextColor = new Color(0.2f, 0.12f, 0.05f);
     static readonly Color SubTextColor = new Color(0.45f, 0.38f, 0.3f);
     // 装備中の色は、レア度のどの色とも被らない水色にする
     //（以前の緑はレア度Rの緑とまぎらわしかった）
-    static readonly Color EquippedColor = new Color(0.1f, 0.86f, 0.8f);
-    static readonly Color EquippedTextColor = new Color(0.03f, 0.18f, 0.17f);
+    // 装備中：緑の判子のような色
+    static readonly Color EquippedColor = new Color(0.26f, 0.52f, 0.30f);
+    static readonly Color EquippedTextColor = new Color(0.98f, 0.95f, 0.85f);
     static readonly Color LockColor = new Color(0.75f, 0.25f, 0.25f);
     static readonly Color LockOffColor = new Color(0.55f, 0.52f, 0.55f, 0.5f);
     static readonly Color FavoriteOnColor = new Color(1f, 0.8f, 0.1f);
@@ -115,7 +117,7 @@ public class ItemCardView : MonoBehaviour
         // カード背景（元からImageが付いていればそれを使う）
         background = GetComponent<Image>();
         if (background == null) background = gameObject.AddComponent<Image>();
-        background.sprite = GeneratedSprites.RoundedRect;
+        background.sprite = PaperSprites.Tag;
         background.type = Image.Type.Sliced;
         background.color = CardColor;
 
@@ -591,13 +593,14 @@ public class ItemCardView : MonoBehaviour
             ? RarityLabels[rarity] : RarityLabels[0];
 
     // カードの下地をレア度でうっすら染める
+    //   ★ 古い紙の色に、レア度の色をほんのり混ぜる
     static readonly Color[] RarityTints =
     {
-        new Color(1f, 1f, 1f),
-        new Color(0.93f, 0.99f, 0.93f),
-        new Color(0.92f, 0.95f, 1f),
-        new Color(0.96f, 0.91f, 1f),
-        new Color(1f, 0.97f, 0.87f),
+        new Color(0.97f, 0.90f, 0.74f),
+        new Color(0.90f, 0.93f, 0.72f),
+        new Color(0.86f, 0.89f, 0.86f),
+        new Color(0.93f, 0.85f, 0.86f),
+        new Color(1f, 0.90f, 0.62f),
     };
 
     public static Color RarityTint(int rarity)

@@ -46,11 +46,37 @@ public class UpgradePanelUI : MonoBehaviour
     public void OpenPanel()
     {
         upgradePanel.SetActive(true);
+        FixLayout();
         currentTab = StrengthenTab.Weapon;
         RefreshItemList();
 
         if (decomposePanelUI != null)
             decomposePanelUI.SetParent(this);
+    }
+
+    // ★ 2026-10-22：古い紙の見た目に塗り直し、上の帯に重なっていた見出し・分解ボタンを直す
+    void FixLayout()
+    {
+        PaperSkin.Apply(upgradePanel);
+        Transform list = upgradePanel.transform.Find("WeaponListPanel");
+        if (list == null) return;
+        Transform title = list.Find("TitleText");
+        if (title != null) title.gameObject.SetActive(false);   // 下のタブ「強化」で分かるので出さない
+        RectTransform decompose = list.Find("DecomposeModeButton") as RectTransform;
+        if (decompose != null)
+        {
+            // 右下に浮かぶボタンにする
+            decompose.anchorMin = decompose.anchorMax = new Vector2(1f, 0f);
+            decompose.pivot = new Vector2(1f, 0f);
+            decompose.anchoredPosition = new Vector2(-24f, 24f);
+            decompose.sizeDelta = new Vector2(220f, 72f);
+            decompose.SetAsLastSibling();
+            if (decomposePanelUI != null)
+            {
+                decomposePanelUI.modeOnColor = new Color(1f, 0.6f, 0.55f);   // ON：赤み（紙の札に掛ける色）
+                decomposePanelUI.modeOffColor = Color.white;
+            }
+        }
     }
 
     // パネルを閉じる

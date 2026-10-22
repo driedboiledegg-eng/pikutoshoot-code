@@ -357,6 +357,7 @@ public class StageSelectManager : MonoBehaviour
 
         EnsureStageListScrollable();
 
+        int index = 0;
         foreach (StageData stage in continent.stages)
         {
             if (stageCardPrefab == null || stage == null) break;
@@ -369,8 +370,10 @@ public class StageSelectManager : MonoBehaviour
             if (cardUI != null)
             {
                 cardUI.Setup(stage, this);
+                StageDocument.Apply(cardUI, index);   // ★ 討伐の依頼書の見た目（2026-10-22）
                 cardUIByStage[stage] = cardUI;
             }
+            index++;
 
             stageCardList.Add(card);
         }
@@ -432,10 +435,37 @@ public class StageSelectManager : MonoBehaviour
         content.anchoredPosition = new Vector2(0f, content.anchoredPosition.y);
         content.sizeDelta = new Vector2(0f, content.sizeDelta.y);
 
+        // ★ 依頼書を少しずつ重ねて並べる（2026-10-22）
+        HorizontalLayoutGroup row = content.GetComponent<HorizontalLayoutGroup>();
+        if (row != null)
+        {
+            row.spacing = -36f;
+            row.padding = new RectOffset(36, 36, 20, 20);
+            row.childAlignment = TextAnchor.MiddleLeft;
+        }
+        StylePanelAsPaper();
+
         ContentSizeFitter fitter = content.GetComponent<ContentSizeFitter>();
         if (fitter == null) fitter = content.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+    }
+
+    // ★ ステージ選択の画面を古い紙の見た目に（2026-10-22）。下のメニューに重なっていた「閉じる」を地図の左上へ
+    void StylePanelAsPaper()
+    {
+        if (continentMapImage == null || continentMapImage.transform.parent == null) return;
+        GameObject panel = continentMapImage.transform.parent.gameObject;
+        PaperSkin.Apply(panel);
+        RectTransform close = panel.transform.Find("CloseButton") as RectTransform;
+        if (close != null)
+        {
+            close.anchorMin = close.anchorMax = new Vector2(0f, 1f);
+            close.pivot = new Vector2(0f, 1f);
+            close.anchoredPosition = new Vector2(20f, -140f);
+            close.sizeDelta = new Vector2(170f, 68f);
+            close.SetAsLastSibling();
+        }
     }
 
     // マップ上のステージマーカーを更新する
@@ -481,9 +511,10 @@ public class StageSelectManager : MonoBehaviour
         rt.sizeDelta = new Vector2(markerSize, markerSize);
         rt.anchoredPosition = anchoredPos;
 
+        // ★ 地図に押した封蝋（赤い丸）
         Image bg = obj.AddComponent<Image>();
         bg.sprite = CircleSprite();
-        bg.color = Color.white;
+        bg.color = UITheme.Accent;
 
         // ロックオーバーレイ
         GameObject lockObj = new GameObject("LockOverlay", typeof(RectTransform));
@@ -543,7 +574,7 @@ public class StageSelectManager : MonoBehaviour
     {
         // 地図のマーカー：色を変えて、選択枠を出して、少し大きく
         foreach (var pair in markerBgByStage)
-            pair.Value.color = (pair.Key == stage) ? selectedMarkerColor : Color.white;
+            pair.Value.color = (pair.Key == stage) ? selectedMarkerColor : UITheme.Accent;
 
         foreach (var pair in markerUIByStage)
             if (pair.Value != null)

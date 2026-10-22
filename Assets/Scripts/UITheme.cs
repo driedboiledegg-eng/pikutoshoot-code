@@ -11,28 +11,51 @@ using TMPro;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class UITheme
 {
+    // ★ 2026-10-22：中世ファンタジーの「木の机に古い紙」の見た目にした（以前は暗い紫）。
+    //   面は古い紙（PaperSprites.Parchment）、ボタンは紙の札（PaperSprites.Tag）、背景は木の机（PaperSprites.Wood）。
+    //   文字は墨色。決める・進むボタンは封蝋の赤
     // ─── 背景・面 ───
-    public static readonly Color Background  = new Color(0.07f, 0.06f, 0.10f);
-    public static readonly Color Panel       = new Color(0.14f, 0.12f, 0.19f);
-    public static readonly Color PanelRaised = new Color(0.20f, 0.18f, 0.28f);
-    public static readonly Color PanelSunken = new Color(0.10f, 0.09f, 0.14f);
-    public static readonly Color Line        = new Color(0.33f, 0.30f, 0.44f);
+    public static readonly Color Background  = new Color(0.45f, 0.30f, 0.19f);   // 木の机（木目の絵に掛ける色）
+    public static readonly Color Panel       = new Color(0.95f, 0.86f, 0.66f);   // 古い紙
+    public static readonly Color PanelRaised = new Color(0.86f, 0.74f, 0.53f);   // 紙の札（ボタン・カード）
+    public static readonly Color PanelSunken = new Color(0.80f, 0.68f, 0.48f);   // 少し焼けた紙（くぼみ・入れ物）
+    public static readonly Color Line        = new Color(0.50f, 0.36f, 0.22f);
+    public static readonly Color Window      = new Color(0.20f, 0.14f, 0.10f);   // 暗い窓（武器が回る様子の枠など、光る物を見せる所）
 
     // ─── 文字 ───
-    public static readonly Color Text     = new Color(0.94f, 0.93f, 0.97f);
-    public static readonly Color SubText   = new Color(0.63f, 0.60f, 0.72f);
-    public static readonly Color DarkText  = new Color(0.14f, 0.11f, 0.06f);
+    public static readonly Color Text     = new Color(0.20f, 0.13f, 0.07f);      // 墨
+    public static readonly Color SubText   = new Color(0.45f, 0.33f, 0.21f);     // うすい墨
+    public static readonly Color DarkText  = new Color(0.18f, 0.11f, 0.05f);
+    public static readonly Color LightText = new Color(0.99f, 0.95f, 0.86f);     // 赤い札・木の上の文字
 
     // ─── 通貨 ───
-    public static readonly Color Gold      = new Color(1f, 0.78f, 0.25f);
-    public static readonly Color Shard     = new Color(0.40f, 0.82f, 0.95f);
-    public static readonly Color DeathCoin = new Color(0.85f, 0.45f, 0.95f);
+    public static readonly Color Gold      = new Color(0.86f, 0.62f, 0.18f);
+    public static readonly Color Shard     = new Color(0.18f, 0.56f, 0.66f);
+    public static readonly Color DeathCoin = new Color(0.55f, 0.27f, 0.66f);
 
     // ─── 状態 ───
-    public static readonly Color Accent   = new Color(0.95f, 0.45f, 0.30f);
-    public static readonly Color Good     = new Color(0.30f, 0.75f, 0.42f);
-    public static readonly Color Danger   = new Color(0.88f, 0.33f, 0.33f);
-    public static readonly Color Disabled = new Color(0.28f, 0.27f, 0.33f);
+    public static readonly Color Accent   = new Color(0.70f, 0.20f, 0.15f);      // 封蝋の赤
+    public static readonly Color Good     = new Color(0.27f, 0.52f, 0.26f);
+    public static readonly Color Danger   = new Color(0.72f, 0.20f, 0.14f);
+    public static readonly Color Disabled = new Color(0.62f, 0.56f, 0.47f);
+
+    // ★ 色から、使う絵を決める（紙の色 → 古い紙、それ以外 → 紙の札、机 → 木目）
+    public static Sprite SpriteFor(Color c, bool button = false)
+    {
+        if (Same(c, Background)) return PaperSprites.Wood;
+        if (!button && (Same(c, Panel) || Same(c, PanelSunken))) return PaperSprites.Parchment;
+        return PaperSprites.Tag;
+    }
+
+    static bool Same(Color a, Color b) =>
+        Mathf.Abs(a.r - b.r) < 0.01f && Mathf.Abs(a.g - b.g) < 0.01f && Mathf.Abs(a.b - b.b) < 0.01f;
+
+    static void ApplySprite(Image img, Color color, bool button = false)
+    {
+        img.sprite = SpriteFor(color, button);
+        img.type = img.sprite == PaperSprites.Wood ? Image.Type.Tiled : Image.Type.Sliced;
+        img.pixelsPerUnitMultiplier = img.sprite == PaperSprites.Parchment ? 1.3f : 1f;
+    }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 基本部品
@@ -117,8 +140,7 @@ public static class UITheme
     {
         RectTransform rt = NewRect(name, parent);
         Image img = rt.gameObject.AddComponent<Image>();
-        img.sprite = GeneratedSprites.RoundedRect;
-        img.type = Image.Type.Sliced;
+        ApplySprite(img, color);
         img.color = color;
         img.raycastTarget = raycast;
         return img;
@@ -130,8 +152,7 @@ public static class UITheme
         if (target == null) return null;
         Image img = target.GetComponent<Image>();
         if (img == null) img = target.AddComponent<Image>();
-        img.sprite = GeneratedSprites.RoundedRect;
-        img.type = Image.Type.Sliced;
+        ApplySprite(img, color);
         img.color = color;
         return img;
     }
@@ -172,9 +193,10 @@ public static class UITheme
 
         Image img = button.GetComponent<Image>();
         if (img == null) img = button.gameObject.AddComponent<Image>();
-        img.sprite = GeneratedSprites.RoundedRect;
-        img.type = Image.Type.Sliced;
+        ApplySprite(img, bgColor, button: true);
         img.color = Color.white;
+        // ★ 暗い色の札（赤など）に墨色の文字は読めないので、明るい文字にする
+        if (Brightness(bgColor) < 0.45f && Brightness(textColor) < 0.45f) textColor = LightText;
         button.targetGraphic = img;
 
         button.transition = Selectable.Transition.ColorTint;
@@ -201,6 +223,8 @@ public static class UITheme
             lr.offsetMax = new Vector2(-6f, 0f);
         }
     }
+
+    public static float Brightness(Color c) => c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
 
     public static Color Lighten(Color c, float amount)
     {

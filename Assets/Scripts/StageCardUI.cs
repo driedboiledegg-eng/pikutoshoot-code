@@ -51,6 +51,9 @@ public class StageCardUI : MonoBehaviour
     [Tooltip("選択枠が本体からどれだけはみ出すか（ピクセル）")]
     public float selectionFramePadding = 10f;
 
+    // ★ 依頼書として置いた時の傾き（選ぶとまっすぐになる。StageDocument）
+    [HideInInspector] public float restAngle;
+
     private MonoBehaviour manager;
     private StageData stageData;
     public StageData Stage => stageData;   // 初めてのホームの案内で、どのステージのカードかを調べる
@@ -142,6 +145,8 @@ public class StageCardUI : MonoBehaviour
 
         baseScale = selected ? selectedScale : 1f;
         transform.localScale = Vector3.one * baseScale;
+        transform.localRotation = Quaternion.Euler(0f, 0f, selected ? 0f : restAngle);
+        if (selected) transform.SetAsLastSibling();   // 選んだ依頼書を、重なりのいちばん上に
     }
 
     public void OnCardTapped()

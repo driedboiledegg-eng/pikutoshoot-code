@@ -115,7 +115,7 @@ public class ShopPanelUI : MonoBehaviour
         RectTransform root = (RectTransform)transform;
 
         // 背景
-        UITheme.MakePanel(gameObject, UITheme.Background);
+        UITheme.MakePanel(gameObject, UITheme.Panel);   // ★ 古い紙（2026-10-22）
 
         // 見出し
         TextMeshProUGUI title = UITheme.NewText(root, "ショップ", 46f,

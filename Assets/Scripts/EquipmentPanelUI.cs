@@ -44,11 +44,20 @@ public class EquipmentPanelUI : MonoBehaviour
     {
         equipmentPanel.SetActive(true);
 
+        // ★ 古い紙の見た目に塗り直す（2026-10-22）。一覧を「閉じる」ボタンの上までにして重ならないように
+        PaperSkin.Apply(equipmentPanel);
+        RectTransform list = equipmentPanel.transform.Find("ItemScrollView") as RectTransform;
+        if (list != null && list.anchoredPosition.y < 100f)
+        {
+            list.anchoredPosition = new Vector2(list.anchoredPosition.x, 130f);
+            list.sizeDelta = new Vector2(list.sizeDelta.x, list.sizeDelta.y - 110f);
+        }
+
         // ★ 上の左の枠：今の装備の武器が実際に回る様子のプレビュー（押すと軌道が変わる）
         RectTransform previewArea = equipmentPanel.transform.Find("TopArea/PreviewArea") as RectTransform;
         if (previewArea != null)
         {
-            UITheme.MakePanel(previewArea.gameObject, UITheme.PanelSunken);
+            UITheme.MakePanel(previewArea.gameObject, UITheme.Window);
             WeaponPreview.Attach(previewArea, 6f);
         }
 
@@ -237,7 +246,7 @@ public class EquipmentPanelUI : MonoBehaviour
 
         skillCostText.text = $"コスト：{current} / {max}";
         skillCostText.color = current >= max
-            ? Color.red : Color.white;
+            ? UITheme.Danger : UITheme.Text;
     }
 
     System.Collections.IEnumerator RestoreScrollPos()

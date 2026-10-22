@@ -70,7 +70,10 @@ public class PauseManager : MonoBehaviour
         Time.timeScale = 0f; // ゲームを止める
 
         if (pausePanel != null)
+        {
             pausePanel.SetActive(true);
+            PaperSkin.Apply(pausePanel);   // ★ 古い紙の見た目（2026-10-22）
+        }
 
         Debug.Log("ポーズ！");
     }
