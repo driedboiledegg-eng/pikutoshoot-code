@@ -110,89 +110,104 @@ public class SkillButtonUI : MonoBehaviour,
             root.GetChild(i).gameObject.SetActive(false);
 
         SkillData data = skill != null ? skill.skillData : null;
-        accent = ItemCardView.RarityColor(data != null ? data.rarity : 0);
+        int rarity = data != null ? Mathf.Clamp(data.rarity, 0, 4) : 0;
+        accent = ItemCardView.RarityColor(rarity);
 
-        // カード本体（ここで指を受ける）
+        // カード本体（ここで指を受ける。見た目は枠の絵に任せるので透明）
         background = GetComponent<Image>();
         if (background == null) background = gameObject.AddComponent<Image>();
-        background.sprite = GeneratedSprites.RoundedRect;
-        background.type = Image.Type.Sliced;
-        background.color = CardColor;
+        background.sprite = null;
+        background.color = new Color(0f, 0f, 0f, 0f);
         background.raycastTarget = true;
 
-        // アイコンの後光
-        iconGlow = NewImage(root, GeneratedSprites.RadialGlow,
-            new Color(accent.r, accent.g, accent.b, 0.28f));
-        SetAnchors(iconGlow.rectTransform, 0.06f, 0.26f, 0.94f, 0.96f);
+        // ★ 選んでいる間の光（白っぽい縁が脈打つ。2026-10-22：レア度の光と分けるため、枠の後ろの柔らかい光＋縁）
+        selectionFrame = NewImage(root, GeneratedSprites.RadialGlow, new Color(1f, 0.95f, 0.8f, 0.8f));
+        Stretch(selectionFrame.rectTransform, -34f, -30f, -34f, -38f);
+        selectionFrame.gameObject.SetActive(false);
 
-        // アイコン
-        iconImage = NewImage(root, data != null ? data.iconSprite : null, Color.white);
+        // ★ レア度の枠（2026-10-22 生成AIの素材。C＝木枠 … UR＝聖なる遺物）。窓の位置がそろうように置く
+        RarityFrames.Layout layout = RarityFrames.LayoutFor(rarity);
+        Sprite frameSprite = RarityFrames.Frame(rarity);
+        frame = NewImage(root, frameSprite, Color.white);
+        RectTransform frameRect = frame.rectTransform;
+        if (frameSprite != null)
+            frame.gameObject.AddComponent<RarityFrameFitter>().layout = layout;
+        else
+        {
+            frame.sprite = GeneratedSprites.RoundedRectThickOutline;
+            frame.type = Image.Type.Sliced;
+            frame.color = accent;
+            Stretch(frameRect, 0f, 0f, 0f, 0f);
+        }
+
+        // アイコンの後光（窓の中）
+        iconGlow = NewImage(frameRect, GeneratedSprites.RadialGlow,
+            new Color(accent.r, accent.g, accent.b, 0.28f));
+        RarityFrames.AnchorTo(iconGlow.rectTransform, layout.window);
+
+        // アイコン（窓の中）
+        iconImage = NewImage(frameRect, data != null ? data.iconSprite : null, Color.white);
         iconImage.preserveAspect = true;
         iconImage.enabled = data != null && data.iconSprite != null;
-        SetAnchors(iconImage.rectTransform, 0.16f, 0.34f, 0.84f, 0.88f);
+        RarityFrames.AnchorTo(iconImage.rectTransform, layout.window, 6f);
 
-        // スキル名
-        nameText = NewText(root, skill != null ? skill.skillName : "", 24f,
-            Color.white, TextAlignmentOptions.Center);
+        // スキル名（下の紙の帯に墨で）
+        nameText = NewText(frameRect, skill != null ? skill.skillName : "", 24f,
+            UITheme.Text, TextAlignmentOptions.Center);
         nameText.textWrappingMode = TextWrappingModes.NoWrap;
         nameText.enableAutoSizing = true;
-        nameText.fontSizeMin = 14f;
+        nameText.fontSizeMin = 12f;
         nameText.fontSizeMax = 24f;
-        SetAnchors(nameText.rectTransform, 0.04f, 0.05f, 0.96f, 0.3f);
+        RarityFrames.AnchorTo(nameText.rectTransform, layout.name, 3f);
 
-        // 消費MP
-        mpPill = NewImage(root, GeneratedSprites.RoundedRect,
-            new Color(0.15f, 0.3f, 0.55f, 0.95f));
-        mpPill.type = Image.Type.Sliced;
-        RectTransform mpRect = mpPill.rectTransform;
-        mpRect.anchorMin = mpRect.anchorMax = new Vector2(1f, 1f);
-        mpRect.pivot = new Vector2(1f, 1f);
-        mpRect.anchoredPosition = new Vector2(-6f, -6f);
-        mpRect.sizeDelta = new Vector2(84f, 32f);
-
-        mpText = NewText(mpRect, "", 19f, Color.white, TextAlignmentOptions.Center);
-        mpText.textWrappingMode = TextWrappingModes.NoWrap;
-        Stretch(mpText.rectTransform, 2f, 0f, 2f, 0f);
-
-        int cost = skill != null ? skill.mpCost : 0;
-        mpText.text = $"MP {cost}";
-        mpPill.gameObject.SetActive(cost > 0);
-
-        // クールタイムの暗幕（時計回りに減る）
-        cooldownOverlay = NewImage(root, GeneratedSprites.RoundedRect,
-            new Color(0.02f, 0.02f, 0.05f, 0.72f));
+        // クールタイムの暗幕（窓の中で、時計回りに減る）
+        cooldownOverlay = NewImage(frameRect, GeneratedSprites.Circle, new Color(0.02f, 0.02f, 0.05f, 0.72f));
+        cooldownOverlay.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));   // 四角（減っていく形を出すため絵が要る）
         cooldownOverlay.type = Image.Type.Filled;
         cooldownOverlay.fillMethod = Image.FillMethod.Radial360;
         cooldownOverlay.fillOrigin = (int)Image.Origin360.Top;
         cooldownOverlay.fillClockwise = true;
         cooldownOverlay.fillAmount = 0f;
-        Stretch(cooldownOverlay.rectTransform, 0f, 0f, 0f, 0f);
+        RarityFrames.AnchorTo(cooldownOverlay.rectTransform, layout.window);
 
-        // 残り秒数
-        cooldownText = NewText(root, "", 46f, Color.white,
-            TextAlignmentOptions.Center);
+        // 残り秒数（窓の中）
+        cooldownText = NewText(frameRect, "", 46f, Color.white, TextAlignmentOptions.Center);
         cooldownText.textWrappingMode = TextWrappingModes.NoWrap;
-        SetAnchors(cooldownText.rectTransform, 0f, 0.3f, 1f, 0.9f);
+        RarityFrames.AnchorTo(cooldownText.rectTransform, layout.window);
         cooldownText.gameObject.SetActive(false);
 
-        // 「MP不足」などの状態
-        stateText = NewText(root, "", 20f, new Color(1f, 0.5f, 0.5f),
-            TextAlignmentOptions.Center);
+        // 「MP不足」などの状態（窓の下のほう）
+        stateText = NewText(frameRect, "", 20f, new Color(1f, 0.5f, 0.5f), TextAlignmentOptions.Bottom);
         stateText.textWrappingMode = TextWrappingModes.NoWrap;
-        SetAnchors(stateText.rectTransform, 0f, 0.3f, 1f, 0.5f);
+        RarityFrames.AnchorTo(stateText.rectTransform, layout.window, 4f);
         stateText.gameObject.SetActive(false);
 
-        // レア度の縁（使えるときは光る）
-        frame = NewImage(root, GeneratedSprites.RoundedRectThickOutline, accent);
-        frame.type = Image.Type.Sliced;
-        Stretch(frame.rectTransform, 0f, 0f, 0f, 0f);
+        // 消費の札（右上：MPは青、HPを使うスキルは赤で「HP15%」）
+        bool hpCost = skill != null && skill.hpCostRatio > 0f;
+        Sprite tag = hpCost ? RarityFrames.TagHP : RarityFrames.TagMP;
+        mpPill = NewImage(root, tag, Color.white);
+        if (tag == null)
+        {
+            mpPill.sprite = GeneratedSprites.RoundedRect;
+            mpPill.type = Image.Type.Sliced;
+            mpPill.color = hpCost ? new Color(0.6f, 0.15f, 0.12f) : new Color(0.15f, 0.3f, 0.55f, 0.95f);
+        }
+        RectTransform mpRect = mpPill.rectTransform;
+        mpRect.anchorMin = mpRect.anchorMax = new Vector2(1f, 1f);
+        mpRect.pivot = new Vector2(1f, 1f);
+        mpRect.anchoredPosition = new Vector2(6f, -2f);
+        mpRect.sizeDelta = new Vector2(100f, 36f);
 
-        // 選んでいる間の金色の枠
-        selectionFrame = NewImage(root, GeneratedSprites.RoundedRectThickOutline,
-            new Color(1f, 0.85f, 0.25f));
-        selectionFrame.type = Image.Type.Sliced;
-        Stretch(selectionFrame.rectTransform, -10f, -10f, -10f, -10f);
-        selectionFrame.gameObject.SetActive(false);
+        mpText = NewText(mpRect, "", 19f, Color.white, TextAlignmentOptions.Center);
+        mpText.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(mpText.rectTransform, 14f, 2f, 10f, 0f);
+
+        int cost = skill != null ? skill.mpCost : 0;
+        mpText.text = hpCost ? $"HP{Mathf.RoundToInt(skill.hpCostRatio * 100f)}%" : $"MP {cost}";
+        mpPill.gameObject.SetActive(cost > 0 || hpCost);
+
+        // ★ SSR・UR の枠の光（絵には入れず、コードで）
+        if (frameSprite != null) CardShine.Attach(frameRect, rarity);
     }
 
     // ★ 選択状態の見た目
@@ -241,24 +256,19 @@ public class SkillButtonUI : MonoBehaviour,
             if (showState) stateText.text = "MP不足";
         }
 
-        // 使えない時はカード全体を暗くする
+        // 使えない時はカード全体をくすませる（枠も灰色に寄せる）
         float dim = usable ? 1f : 0.45f;
         if (iconImage != null)
             iconImage.color = new Color(dim, dim, dim, 1f);
         if (nameText != null)
-            nameText.color = new Color(1f, 1f, 1f, usable ? 1f : 0.5f);
+            nameText.color = new Color(UITheme.Text.r, UITheme.Text.g, UITheme.Text.b, usable ? 1f : 0.55f);
         if (iconGlow != null)
             iconGlow.color = new Color(accent.r, accent.g, accent.b,
                 usable ? 0.3f : 0.08f);
-        if (background != null)
-            background.color = usable ? CardColor
-                : new Color(0.09f, 0.08f, 0.12f, 0.96f);
         if (mpPill != null)
-            mpPill.color = lackMP
-                ? new Color(0.45f, 0.15f, 0.18f, 0.95f)
-                : new Color(0.15f, 0.3f, 0.55f, 0.95f);
+            mpPill.color = lackMP ? new Color(0.6f, 0.5f, 0.5f, 1f) : Color.white;
 
-        // 使えるようになった瞬間に縁を光らせる
+        // 使えるようになった瞬間に、枠がぱっと明るくなる
         if (usable && !wasReady) readyFlash = 1f;
         wasReady = usable;
 
@@ -267,20 +277,17 @@ public class SkillButtonUI : MonoBehaviour,
 
         if (frame != null)
         {
-            float alpha = usable ? 0.85f : 0.3f;
-            Color color = Color.Lerp(accent, Color.white, readyFlash * 0.8f);
-            frame.color = new Color(color.r, color.g, color.b,
-                Mathf.Clamp01(alpha + readyFlash * 0.6f));
-            frame.rectTransform.localScale =
-                Vector3.one * (1f + readyFlash * 0.05f);
+            float g = usable ? 1f : 0.62f;
+            Color baseColor = new Color(g, g * 0.97f, g * 0.92f, 1f);
+            frame.color = Color.Lerp(baseColor, new Color(1.0f, 1.0f, 1.0f, 1f), readyFlash * 0.5f);
+            frame.rectTransform.localScale = Vector3.one * (1f + readyFlash * 0.04f);
         }
 
-        // 選択中の枠はゆっくり明滅させる
+        // 選択中：後ろの白っぽい光がゆっくり脈打つ
         if (isSelected && selectionFrame != null)
         {
             float pulse = (Mathf.Sin(Time.unscaledTime * 6f) + 1f) * 0.5f;
-            selectionFrame.color = new Color(1f, 0.85f, 0.25f,
-                Mathf.Lerp(0.65f, 1f, pulse));
+            selectionFrame.color = new Color(1f, 0.95f, 0.8f, Mathf.Lerp(0.45f, 0.95f, pulse));
         }
     }
 

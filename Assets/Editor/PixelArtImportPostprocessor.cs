@@ -27,8 +27,30 @@ public class PixelArtImportPostprocessor : AssetPostprocessor
     // メニューから再適用を指示されたパス
     static readonly HashSet<string> forcedPaths = new HashSet<string>();
 
+    // ★ UIの素材（2026-10-22、スキルカードの枠など）。コードから Resources.Load で読む
+    const string UIPath = "Assets/Resources/UI/";
+
     void OnPreprocessTexture()
     {
+        if (assetPath.StartsWith(UIPath))
+        {
+            TextureImporter ui = (TextureImporter)assetImporter;
+            if (!ui.importSettingsMissing && !forcedPaths.Remove(assetPath)) return;
+            ui.textureType = TextureImporterType.Sprite;
+            ui.spriteImportMode = SpriteImportMode.Single;
+            ui.spritePixelsPerUnit = 100f;
+            ui.filterMode = FilterMode.Point;
+            ui.textureCompression = TextureImporterCompression.Uncompressed;
+            ui.mipmapEnabled = false;
+            ui.alphaIsTransparency = true;
+            ui.wrapMode = TextureWrapMode.Clamp;
+            TextureImporterSettings us = new TextureImporterSettings();
+            ui.ReadTextureSettings(us);
+            us.spriteAlignment = (int)SpriteAlignment.Center;
+            us.spriteMeshType = SpriteMeshType.FullRect;
+            ui.SetTextureSettings(us);
+            return;
+        }
         if (!assetPath.StartsWith(RootPath)) return;
 
         TextureImporter importer = (TextureImporter)assetImporter;
@@ -85,7 +107,7 @@ public class PixelArtImportPostprocessor : AssetPostprocessor
         foreach (Object obj in Selection.GetFiltered<Texture2D>(SelectionMode.Assets | SelectionMode.DeepAssets))
         {
             string path = AssetDatabase.GetAssetPath(obj);
-            if (!path.StartsWith(RootPath)) continue;
+            if (!path.StartsWith(RootPath) && !path.StartsWith(UIPath)) continue;
 
             forcedPaths.Add(path);
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
