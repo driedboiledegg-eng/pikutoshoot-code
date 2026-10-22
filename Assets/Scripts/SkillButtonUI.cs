@@ -329,7 +329,15 @@ public class SkillButtonUI : MonoBehaviour,
     // ===== ドラッグ中 =====
     public void OnDrag(PointerEventData eventData)
     {
-        // カードの上では何もしない（指を大きく動かしたらやめる）
+        // ★ 横に滑らせると、カードの列を送る（2026-10-22。多い時は端に重ねてある）
+        SkillHandLayout hand = GetComponentInParent<SkillHandLayout>();
+        if (hand != null)
+        {
+            Canvas c = GetComponentInParent<Canvas>();
+            float scale = c != null ? c.rootCanvas.scaleFactor : 1f;
+            hand.ScrollBy(eventData.delta.x / Mathf.Max(0.01f, scale));
+        }
+        // 指を大きく動かしたら、選ぶのはやめる（OnPointerUp で距離を見ている）
     }
 
     // ===== 離した瞬間 =====

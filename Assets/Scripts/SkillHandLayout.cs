@@ -4,21 +4,26 @@ using System.Collections.Generic;
 
 // ★ ステージ中のスキルカードを1列に並べる（2026-10-22）
 //   ・使えるカード（MP不足も含む）は左から大きく並ぶ。並びは装備した順で固定（手が覚える）
+//   ・多い時は小さくせず、見ていない側（はみ出した側）を端にぎゅっと重ねる。カードの上で横に滑らせると列を送れる
 //   ・使ったカード（クールタイム中）は小さくなって右端の山に重なり、窓の中に残り秒数を出す
 //   ・使えるようになると山から元の位置へ戻る（SkillButtonUI が枠をぱっと光らせる）
-//   ・指が画面に触れている間は並びを変えない（押す瞬間にカードがずれないように。離した後でまとめて動かす）
+//   ・指が画面に触れている間は、使える／使ったの入れ替えをしない（押す瞬間にカードがずれないように）
 public class SkillHandLayout : MonoBehaviour
 {
-    [Tooltip("カードのいちばん大きい幅（4枚までならこの大きさ）")]
-    public float maxCardSize = 240f;
+    [Tooltip("カードの大きさ（2026-10-22 実機で小さかったので 240→330）")]
+    public float cardSize = 330f;
     [Tooltip("使えるカードどうしの間")]
-    public float gap = 14f;
+    public float gap = 12f;
+    [Tooltip("端に重ねたカードの間隔（カードの幅に対する倍率）")]
+    public float stackStep = 0.1f;
     [Tooltip("山に重ねたカードの大きさ（使えるカードに対する倍率）")]
-    public float pileScale = 0.5f;
+    public float pileScale = 0.45f;
     [Tooltip("山の中で次のカードがずれる量（小さいカードの幅に対する倍率）")]
-    public float pileStep = 0.38f;
+    public float pileStep = 0.32f;
 
     RectTransform bar;
+    float scroll, velocity;
+    bool dragging;
     readonly HashSet<SkillButtonUI> cooling = new HashSet<SkillButtonUI>();
     readonly Dictionary<SkillButtonUI, (Vector2 pos, float size)> current = new Dictionary<SkillButtonUI, (Vector2, float)>();
 
@@ -35,10 +40,19 @@ public class SkillHandLayout : MonoBehaviour
         if (grid != null) grid.enabled = false;
         ContentSizeFitter fitter = bar.GetComponent<ContentSizeFitter>();
         if (fitter != null) fitter.enabled = false;
-        bar.sizeDelta = new Vector2(bar.sizeDelta.x, h.maxCardSize + 50f);
+        bar.sizeDelta = new Vector2(bar.sizeDelta.x, h.cardSize * 1.15f + 30f);
+        bar.anchoredPosition = new Vector2(bar.anchoredPosition.x, Mathf.Min(bar.anchoredPosition.y, 30f));
         Image back = bar.GetComponent<Image>();
         if (back != null) back.color = new Color(0f, 0f, 0f, 0f);   // 後ろの黒い帯は出さない
         return h;
+    }
+
+    // カードの上で横に滑らせた分だけ送る（右へ滑らせる＝左の重なりを広げる）
+    public void ScrollBy(float dx)
+    {
+        scroll -= dx;
+        velocity = -dx / Mathf.Max(0.001f, Time.unscaledDeltaTime);
+        dragging = true;
     }
 
     static bool Touching => Input.touchCount > 0 || Input.GetMouseButton(0);
@@ -56,43 +70,65 @@ public class SkillHandLayout : MonoBehaviour
         if (cards.Count == 0) return;
         cards = System.Linq.Enumerable.ToList(System.Linq.Enumerable.OrderBy(cards, c => c.order));
 
-        // 使える／使ったの入れ替えは、指を離している時だけ
-        if (!Touching)
+        bool touching = Touching;
+        if (!touching)
+        {
+            // 使える／使ったの入れ替えは、指を離している時だけ
             foreach (SkillButtonUI c in cards)
             {
                 bool cd = c.skill.CooldownRatio > 0f && !SkillSelectionController.IsSelected(c);
                 if (cd) cooling.Add(c); else cooling.Remove(c);
             }
+            // 指を離したら、少し惰性で滑ってから止まる
+            if (dragging) dragging = false;
+            scroll += velocity * Time.unscaledDeltaTime;
+            velocity = Mathf.Lerp(velocity, 0f, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
+        }
 
         List<SkillButtonUI> ready = cards.FindAll(c => !cooling.Contains(c));
         List<SkillButtonUI> pile = cards.FindAll(c => cooling.Contains(c));
 
         float width = bar.rect.width;
-        float big = maxCardSize;
+        float big = cardSize;
         float small = big * pileScale;
         float pileWidth = pile.Count > 0 ? small + (pile.Count - 1) * small * pileStep + gap : 0f;
-        if (ready.Count > 0)
-            big = Mathf.Min(maxCardSize, (width - pileWidth - gap * (ready.Count + 1)) / ready.Count);
-        small = Mathf.Min(small, big);
+        float view = Mathf.Max(big, width - pileWidth - gap);          // 使えるカードを見せる幅
+        float content = ready.Count * big + (ready.Count - 1) * gap;
+        float maxScroll = Mathf.Max(0f, content - view);
+        scroll = Mathf.Clamp(scroll, 0f, maxScroll);
+        if (scroll <= 0f || scroll >= maxScroll) velocity = 0f;
 
         float k = 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime);
-        float x = gap;
-        foreach (SkillButtonUI c in ready)
+        float y = big / 2f + 14f;
+        float step = big * stackStep;
+        float center = view / 2f;
+        List<(SkillButtonUI c, float depth)> order = new List<(SkillButtonUI, float)>();
+        for (int i = 0; i < ready.Count; i++)
         {
-            Place(c, new Vector2(x + big / 2f, big / 2f + 16f), big, k);
-            x += big + gap;
+            // 列の上での位置（左端）。見える範囲から出た分は、端にぎゅっと重ねる
+            float s = gap + i * (big + gap) - scroll;
+            float left = s;
+            float maxLeft = view - big;
+            // はみ出したカード1枚ごとに step だけずらして重ねる
+            if (s > maxLeft) left = maxLeft + (s - maxLeft) / (big + gap) * step;
+            if (s < gap) left = gap + (s - gap) / (big + gap) * step;
+            left = Mathf.Clamp(left, gap - step * 3f, maxLeft + step * 3f);
+            Place(ready[i], new Vector2(left + big / 2f, y), big, k);
+            order.Add((ready[i], -Mathf.Abs(left + big / 2f - center)));
         }
+
         float px = width - pileWidth + small / 2f;
         foreach (SkillButtonUI c in pile)
         {
-            Place(c, new Vector2(px, small / 2f + 16f), small, k);
+            Place(c, new Vector2(px, small / 2f + 14f), small, k);
             px += small * pileStep;
         }
 
-        // 重なり：使えるカードが下、山は右ほど上に
-        int i = 0;
-        foreach (SkillButtonUI c in ready) c.transform.SetSiblingIndex(i++);
-        foreach (SkillButtonUI c in pile) c.transform.SetSiblingIndex(i++);
+        // 重なり：見ている真ん中に近いカードほど上。山は使えるカードより上で、右ほど上
+        order.Sort((a, b) => a.depth.CompareTo(b.depth));
+        int idx = 0;
+        foreach (var o in order) o.c.transform.SetSiblingIndex(idx++);
+        foreach (SkillButtonUI c in pile) c.transform.SetSiblingIndex(idx++);
     }
 
     void Place(SkillButtonUI c, Vector2 target, float size, float k)
@@ -101,7 +137,7 @@ public class SkillHandLayout : MonoBehaviour
         rt.anchorMin = rt.anchorMax = Vector2.zero;
         rt.pivot = new Vector2(0.5f, 0.5f);
         if (!current.TryGetValue(c, out var cur)) cur = (target, size);
-        cur.pos = Vector2.Lerp(cur.pos, target, k);
+        cur.pos = Vector2.Lerp(cur.pos, target, dragging ? 1f : k);   // 指で送っている間は、指にぴったり付いてくる
         cur.size = Mathf.Lerp(cur.size, size, k);
         current[c] = cur;
         rt.anchoredPosition = cur.pos;

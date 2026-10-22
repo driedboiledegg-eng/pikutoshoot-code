@@ -10,7 +10,7 @@ public class AutoSkillBadge : MonoBehaviour
     Image icon, shade;
     float lastRatio, pulse;
 
-    const float Size = 76f;
+    const float Size = 104f;   // 2026-10-22 実機で小さかったので大きく
 
     public static void Add(RectTransform bar, SkillBase skill)
     {
@@ -71,7 +71,7 @@ public class AutoSkillBadge : MonoBehaviour
         RectTransform gr = gear.rectTransform;
         gr.anchorMin = gr.anchorMax = new Vector2(1f, 0f);
         gr.pivot = new Vector2(0.7f, 0.3f);
-        gr.sizeDelta = new Vector2(30f, 30f);
+        gr.sizeDelta = new Vector2(40f, 40f);
     }
 
     void Update()
