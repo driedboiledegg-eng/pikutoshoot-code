@@ -103,13 +103,26 @@ public class EncyclopediaUI : MonoBehaviour
         // Inspectorで指定されていなければ、日本語フォントを読み込む
         if (font == null) font = GameFonts.Japanese;
 
+        if (UIArt.Get("Codex/book_page") != null && panelImage != null)
+            panelImage.color = new Color(1f, 1f, 1f, 0f);   // 背景（書斎）を見せる。紙は本のページ
+        // ★ 2026-10-23：書見台の上の魔物図鑑（UI/Codex）。革の本のページの上に一覧・詳細を書き、
+        //   タブは本の上から垂れるしおりのリボン（敵＝赤・武器＝緑・スキル＝青）
+        book = UIArt.Get("Codex/book_page") != null;
+        if (book)
+        {
+            Image page = UIArt.Icon(root, UIArt.Get("Codex/book_page"), "Book");
+            page.type = Image.Type.Sliced; page.pixelsPerUnitMultiplier = 0.3f; page.preserveAspect = false;
+            Stretch(page.rectTransform, 10f, 10f, 10f, BookTop);
+        }
+
         // ─── 上部タブ ───
         RectTransform tabBar = CreateRect("TabBar", root);
-        SetTopBand(tabBar, 20f, 100f, 20f);
+        SetTopBand(tabBar, book ? 6f : 20f, book ? 240f : 100f, 20f);
         HorizontalLayoutGroup tabLayout = tabBar.gameObject.AddComponent<HorizontalLayoutGroup>();
-        tabLayout.spacing = 12f;
-        tabLayout.childControlWidth = tabLayout.childControlHeight = true;
-        tabLayout.childForceExpandWidth = tabLayout.childForceExpandHeight = true;
+        tabLayout.spacing = book ? 44f : 12f;
+        tabLayout.childControlWidth = tabLayout.childControlHeight = !book;
+        tabLayout.childForceExpandWidth = tabLayout.childForceExpandHeight = !book;
+        if (book) tabLayout.childAlignment = TextAnchor.UpperCenter;
 
         string[] tabNames = { "敵", "武器", "スキル" };
         tabButtons = new Button[tabNames.Length];
@@ -117,11 +130,24 @@ public class EncyclopediaUI : MonoBehaviour
         {
             Tab tab = (Tab)i;
             tabButtons[i] = CreateButton(tabBar, tabNames[i], 40f, () => SwitchTab(tab));
+            if (book)
+            {
+                ((RectTransform)tabButtons[i].transform).sizeDelta = new Vector2(132f, 200f);
+                TextMeshProUGUI l = tabButtons[i].GetComponentInChildren<TextMeshProUGUI>();
+                if (l != null)
+                {
+                    l.rectTransform.anchorMin = new Vector2(0f, 0.42f); l.rectTransform.anchorMax = new Vector2(1f, 0.8f);
+                    l.rectTransform.offsetMin = l.rectTransform.offsetMax = Vector2.zero;
+                    l.fontStyle = FontStyles.Bold;
+                    TextOutline.Set(l, 0.25f, new Color32(30, 14, 6, 255));
+                }
+            }
         }
 
         // ─── 本体 ───
         RectTransform body = CreateRect("Body", root);
-        Stretch(body, 20f, 20f, 20f, 136f);
+        if (book) Stretch(body, 10f + 80f, 10f + 66f, 10f + 64f, BookTop + 70f);
+        else Stretch(body, 20f, 20f, 20f, 136f);
 
         // 一覧画面
         RectTransform listRect = CreateRect("ListView", body);
@@ -169,7 +195,7 @@ public class EncyclopediaUI : MonoBehaviour
         detailView = detailRect.gameObject;
 
         // ★ 2026-10-23：背景の絵（書斎）の上では文字が読めなかったので、詳細は古い紙のページに書く
-        Sprite pageSprite = UIArt.Get("Docs/poster_sheet");
+        Sprite pageSprite = book ? null : UIArt.Get("Docs/poster_sheet");
         float pageSide = 0f, pageTop = 0f, pageBottom = 0f;
         if (pageSprite != null)
         {
@@ -191,6 +217,13 @@ public class EncyclopediaUI : MonoBehaviour
         backRect.anchoredPosition = Vector2.zero;
         backRect.sizeDelta = new Vector2(200f, 0f);
         SetButtonColors(backButton, headerColor, Color.white);
+        if (book && UIArt.Get("Codex/back_tab") != null)
+        {
+            Image bi = backButton.targetGraphic as Image;
+            bi.sprite = UIArt.Get("Codex/back_tab"); bi.type = Image.Type.Sliced; bi.pixelsPerUnitMultiplier = 0.3f; bi.color = Color.white;
+            TextMeshProUGUI bl = backButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (bl != null) { bl.color = UITheme.LightText; bl.text = "戻る"; bl.fontStyle = FontStyles.Bold; bl.rectTransform.offsetMin = new Vector2(30f, 0f); }
+        }
 
         detailTitle = CreateText(detailBar, "", 36f, textColor, TextAlignmentOptions.MidlineLeft);
         Stretch(detailTitle.rectTransform, 224f, 0f, 0f, 0f);
@@ -224,6 +257,7 @@ public class EncyclopediaUI : MonoBehaviour
         for (int i = 0; i < tabButtons.Length; i++)
         {
             bool active = (int)currentTab == i;
+            if (book) { StyleRibbon(tabButtons[i], i, active); continue; }
             SetButtonColors(tabButtons[i],
                 active ? headerColor : unknownColor,
                 active ? Color.white : textColor);
@@ -285,11 +319,36 @@ public class EncyclopediaUI : MonoBehaviour
         pad.childForceExpandWidth = pad.childForceExpandHeight = true;
 
         SetButtonColors(chip, active ? headerColor : cellColor, active ? Color.white : textColor);
+        Sprite brass = book ? UIArt.Get(active ? "Codex/brass_on" : "Codex/brass_off") : null;
+        if (brass != null)
+        {
+            Image ci = chip.targetGraphic as Image;
+            ci.sprite = brass; ci.type = Image.Type.Sliced; ci.pixelsPerUnitMultiplier = 0.3f; ci.color = Color.white;
+            TextMeshProUGUI cl = chip.GetComponentInChildren<TextMeshProUGUI>();
+            if (cl != null) { cl.color = active ? new Color(0.25f, 0.12f, 0.03f) : new Color(0.92f, 0.85f, 0.7f); cl.fontStyle = FontStyles.Bold; }
+        }
     }
 
     void RefreshList()
     {
         ClearChildren(listContent);
+        if (book)
+        {
+            // 敵は横長の札を2列、武器・スキルはスキルカードの形を4列
+            GridLayoutGroup g = listContent.GetComponent<GridLayoutGroup>();
+            float width = ((RectTransform)listScroll.transform).rect.width;
+            if (width < 10f) width = 900f;
+            if (currentTab == Tab.Enemy)
+            {
+                float cw = Mathf.Floor((width - 8f - 16f) / 2f);
+                g.constraintCount = 2; g.cellSize = new Vector2(cw, Mathf.Floor(cw / EnemyRecordCard.Aspect));
+            }
+            else
+            {
+                float cw = Mathf.Floor((width - 8f - 16f * 3f) / 4f);
+                g.constraintCount = 4; g.cellSize = new Vector2(cw, cw);
+            }
+        }
 
         int shown = 0;
         int known = 0;
@@ -320,6 +379,9 @@ public class EncyclopediaUI : MonoBehaviour
                 if (enemyUnreadOnly && !EncyclopediaDatabase.HasUnreadStory(e)) continue;
                 if (!MatchesSearch(search, isKnown, e.displayName)) continue;
 
+                if (book && UIArt.Get("Enemy/enemy_c") != null)
+                    CreateEnemyRecordCell(e, isKnown);
+                else
                 CreateCell(e.order, isKnown, e.icon, e.displayName, null,
                     EncyclopediaDatabase.HasUnreadStory(e), false,
                     () => OpenFromList(() => BuildEnemyDetail(e)),
@@ -350,6 +412,10 @@ public class EncyclopediaUI : MonoBehaviour
                 if (itemRarityFilter >= 0 && (int)w.data.rarity != itemRarityFilter) continue;
                 if (!MatchesSearch(search, isKnown, w.data.weaponName)) continue;
 
+                if (book && RarityFrames.Frame(0) != null)
+                    CreateFrameCell(w.order, isKnown, WeaponIcon(w.data), w.data.weaponName, (int)w.data.rarity,
+                        EncyclopediaDatabase.IsOwned(w.data), () => OpenFromList(() => BuildWeaponDetail(w)));
+                else
                 CreateCell(w.order, isKnown, WeaponIcon(w.data), w.data.weaponName,
                     RarityColor((int)w.data.rarity), false,
                     EncyclopediaDatabase.IsOwned(w.data),
@@ -379,6 +445,10 @@ public class EncyclopediaUI : MonoBehaviour
                 if (itemRarityFilter >= 0 && s.data.rarity != itemRarityFilter) continue;
                 if (!MatchesSearch(search, isKnown, s.data.skillName)) continue;
 
+                if (book && RarityFrames.Frame(0) != null)
+                    CreateFrameCell(s.order, isKnown, s.data.iconSprite, s.data.skillName, s.data.rarity,
+                        EncyclopediaDatabase.IsOwned(s.data), () => OpenFromList(() => BuildSkillDetail(s)));
+                else
                 CreateCell(s.order, isKnown, s.data.iconSprite, s.data.skillName,
                     RarityColor(s.data.rarity), false,
                     EncyclopediaDatabase.IsOwned(s.data),
@@ -560,13 +630,12 @@ public class EncyclopediaUI : MonoBehaviour
         EnemyController ec = e.controller;
 
         AddHeader(e.icon, e.displayName, textColor,
-            $"No.{e.order}　{(e.isBoss ? "ボス" : "通常の敵")}　撃破数 {kills}");
+            $"No.{e.order}　{(e.isBoss ? "ボス" : "通常の敵")}　撃破数 {kills}", -1f, e.isBoss);
 
         if (!string.IsNullOrEmpty(e.info.description))
             AddParagraph(e.info.description, 30f, textColor);
 
-        AddParagraph($"HP {ec.maxHP:0}　攻撃力 {ec.basePower:0}　防御力 {ec.defensePower:0}",
-            26f, subTextColor);
+        AddStats(ec);
 
         // 使う武器・スキル
         AddSectionTitle("使う武器・スキル");
@@ -647,7 +716,8 @@ public class EncyclopediaUI : MonoBehaviour
         detailTitle.text = broken ? "記録" : "脅威記録";
 
         string sub = $"No.{e.order}　図鑑Lv{level}　{StoryText.GetKillsLabel(p, kills)}";
-        AddHeader(e.icon, e.displayName, textColor, sub, StoryText.GetMonsterTone(p, kills));
+        AddHeader(e.icon, e.displayName, textColor, sub, StoryText.GetMonsterTone(p, kills),
+            e.isBoss || p.enemyClass == EnemyClass.S || p.enemyClass == EnemyClass.A);
 
         // 次のLvまで（崩壊前は上限のLvまで）
         int cap = broken ? StoryText.MaxLevel : StorySettings.Instance.levelCapBeforeBroken;
@@ -673,7 +743,7 @@ public class EncyclopediaUI : MonoBehaviour
         // ── Lv2：ステータス ──
         AddSectionTitle("ステータス");
         if (level >= 2)
-            AddParagraph($"HP {ec.maxHP:0}　攻撃力 {ec.basePower:0}　防御力 {ec.defensePower:0}", 26f, subTextColor);
+            AddStats(ec);
         else
             AddParagraph("未解析", 26f, subTextColor);
 
@@ -863,8 +933,9 @@ public class EncyclopediaUI : MonoBehaviour
     }
 
     // iconTone：★ 物語仕様の敵のアイコンに掛ける魔物化の強さ（0＝元の色〜1＝紫の濃淡。負なら掛けない）
-    void AddHeader(Sprite icon, string title, Color titleColor, string subtitle, float iconTone = -1f)
+    void AddHeader(Sprite icon, string title, Color titleColor, string subtitle, float iconTone = -1f, bool boss = false)
     {
+        if (book && UIArt.Get("Codex/specimen_frame") != null) { AddSpecimenHeader(icon, title, subtitle, iconTone, boss); return; }
         RectTransform row = CreateRect("Header", detailContent);
         HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
         h.spacing = 24f;
@@ -902,6 +973,22 @@ public class EncyclopediaUI : MonoBehaviour
 
     void AddSectionTitle(string title)
     {
+        if (book && UIArt.Get("Docs/poster_divider") != null)
+        {
+            // 見出し：真ん中に太い墨の字、下に飾りの線
+            RectTransform row = CreateRect("Section", detailContent);
+            LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
+            le.minHeight = le.preferredHeight = 86f;
+            TextMeshProUGUI tt = CreateText(row, title, 34f, headerColor, TextAlignmentOptions.Bottom);
+            tt.fontStyle = FontStyles.Bold;
+            Stretch(tt.rectTransform, 0f, 26f, 0f, 0f);
+            Image line = UIArt.Icon(row, UIArt.Get("Docs/poster_divider"), "Line");
+            line.preserveAspect = false;
+            RectTransform lr = line.rectTransform;
+            lr.anchorMin = new Vector2(0.12f, 0f); lr.anchorMax = new Vector2(0.88f, 0f);
+            lr.pivot = new Vector2(0.5f, 0f); lr.anchoredPosition = new Vector2(0f, 2f); lr.sizeDelta = new Vector2(0f, 24f);
+            return;
+        }
         TextMeshProUGUI t = CreateText(detailContent, "■ " + title, 34f, headerColor,
             TextAlignmentOptions.Left);
         t.margin = new Vector4(0f, 16f, 0f, 0f);
@@ -931,6 +1018,13 @@ public class EncyclopediaUI : MonoBehaviour
         {
             Button b = CreateButton(gridRect, "", 28f, link.onClick);
             SetButtonColors(b, link.onClick != null ? cellColor : unknownColor, textColor);
+            Sprite strip = book ? UIArt.Get("Paper/strip") : null;
+            if (strip != null)
+            {
+                Image si = b.targetGraphic as Image;
+                si.sprite = strip; si.type = Image.Type.Sliced; si.pixelsPerUnitMultiplier = 0.4f;
+                si.color = link.onClick != null ? Color.white : new Color(0.75f, 0.7f, 0.62f);
+            }
             RectTransform bRect = (RectTransform)b.transform;
 
             float textLeft = 20f;
@@ -964,6 +1058,7 @@ public class EncyclopediaUI : MonoBehaviour
 
     void AddStoryBox(string title, string body, bool unlocked)
     {
+        if (book && UIArt.Get("Codex/letter_open") != null) { AddLetter(title, body, unlocked); return; }
         Image box = CreateImage(detailContent, unlocked ? cellColor : unknownColor,
             GeneratedSprites.RoundedRect);
         box.type = Image.Type.Sliced;
@@ -978,6 +1073,186 @@ public class EncyclopediaUI : MonoBehaviour
             TextAlignmentOptions.Left);
         CreateText(box.rectTransform, body, 28f, unlocked ? textColor : subTextColor,
             TextAlignmentOptions.Left);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-10-23：本の形の部品
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    bool book;
+    const float BookTop = 190f;   // 本のページの上の端（その上にしおりが垂れる）
+    static readonly string[] RibbonColors = { "red", "green", "blue" };
+
+    void StyleRibbon(Button tab, int index, bool active)
+    {
+        Image img = tab.targetGraphic as Image;
+        Sprite sp = UIArt.Get($"Codex/ribbon_{RibbonColors[index]}_{(active ? "on" : "off")}");
+        if (img != null && sp != null) { img.sprite = sp; img.type = Image.Type.Simple; img.preserveAspect = false; img.color = Color.white; }
+        RectTransform rt = (RectTransform)tab.transform;
+        rt.sizeDelta = new Vector2(132f, active ? 236f : 160f);   // 選んでいるしおりは長く垂れて、ページに掛かる
+        TextMeshProUGUI l = tab.GetComponentInChildren<TextMeshProUGUI>();
+        if (l != null) { l.color = active ? Color.white : new Color(0.85f, 0.8f, 0.72f); l.fontSize = active ? 38f : 32f; }
+    }
+
+    // 一覧：押せる透明な入れ物
+    Button CreateCardButton(Action onClick)
+    {
+        Button b = CreateButton(listContent, "", 26f, onClick);
+        Image bg = b.targetGraphic as Image;
+        bg.sprite = null; bg.color = new Color(1f, 1f, 1f, 0f);
+        return b;
+    }
+
+    void CreateEnemyRecordCell(EncyclopediaDatabase.EnemyEntry e, bool isKnown)
+    {
+        Button b = CreateCardButton(isKnown ? () => OpenFromList(() => BuildEnemyDetail(e)) : (Action)null);
+        RectTransform r = (RectTransform)b.transform;
+        int kills = EncyclopediaDatabase.GetKills(e);
+        GameObject card = EnemyRecordCard.Create(r, e, isKnown, isKnown ? $"No.{e.order}　撃破 {kills}" : $"No.{e.order}");
+        Stretch((RectTransform)card.transform, 0f, 0f, 0f, 0f);
+        if (EncyclopediaDatabase.HasUnreadStory(e)) NewDot(r);
+    }
+
+    void CreateFrameCell(int number, bool isKnown, Sprite icon, string name, int rarity, bool owned, Action onClick)
+    {
+        Button b = CreateCardButton(isKnown ? onClick : null);
+        RectTransform r = (RectTransform)b.transform;
+        GameObject card = SkillFrameCard.Create(r, icon, name, rarity, isKnown, isKnown && owned ? "所持" : null);
+        Stretch((RectTransform)card.transform, 0f, 0f, 0f, 0f);
+        TextMeshProUGUI no = CreateText(r, $"No.{number}", 20f, UITheme.LightText, TextAlignmentOptions.TopLeft);
+        TextOutline.Set(no, 0.3f, new Color32(20, 10, 5, 255));
+        Stretch(no.rectTransform, 8f, 0f, 0f, 4f);
+    }
+
+    void NewDot(RectTransform r)
+    {
+        Image dot = CreateImage(r, newBadgeColor, GeneratedSprites.Circle);
+        RectTransform d = dot.rectTransform;
+        d.anchorMin = d.anchorMax = new Vector2(1f, 1f);
+        d.pivot = new Vector2(1f, 1f);
+        d.anchoredPosition = new Vector2(-4f, -4f);
+        d.sizeDelta = new Vector2(28f, 28f);
+    }
+
+    // 詳細のいちばん上：標本の額（ボスは黒い鉄と髑髏）に絵、下の名札に番号、その下に名前と一言
+    void AddSpecimenHeader(Sprite icon, string title, string subtitle, float iconTone, bool boss)
+    {
+        RectTransform block = CreateRect("Specimen", detailContent);
+        LayoutElement le = block.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = le.preferredHeight = 520f;
+
+        Sprite fs = UIArt.Get(boss ? "Codex/specimen_frame_boss" : "Codex/specimen_frame");
+        RectTransform frame = CreateRect("Frame", block);
+        frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 1f);
+        frame.pivot = new Vector2(0.5f, 1f);
+        frame.anchoredPosition = Vector2.zero;
+        frame.sizeDelta = new Vector2(380f, 380f * fs.rect.height / fs.rect.width);
+
+        Rect win = boss ? Rect.MinMaxRect(0.158f, 0.178f, 0.842f, 0.802f) : Rect.MinMaxRect(0.162f, 0.165f, 0.848f, 0.814f);
+        Image back = CreateImage(frame, new Color(0.2f, 0.15f, 0.11f), null);
+        Anchor(back.rectTransform, win);
+        if (icon != null)
+        {
+            Image ic = CreateImage(frame, Color.white, icon);
+            ic.preserveAspect = true;
+            StoryIcon.Apply(ic, iconTone);
+            Anchor(ic.rectTransform, Rect.MinMaxRect(win.xMin + 0.05f, win.yMin + 0.04f, win.xMax - 0.05f, win.yMax - 0.04f));
+        }
+        Image fi = CreateImage(frame, Color.white, fs);
+        Stretch(fi.rectTransform, 0f, 0f, 0f, 0f);
+
+        // 名札：番号など短い文字
+        string plate = subtitle != null && subtitle.StartsWith("No.") ? subtitle.Split('　')[0] : "";
+        TextMeshProUGUI pt = CreateText(frame, plate, 26f, new Color(0.3f, 0.16f, 0.04f), TextAlignmentOptions.Center);
+        pt.fontStyle = FontStyles.Bold;
+        pt.enableAutoSizing = true; pt.fontSizeMin = 12f; pt.fontSizeMax = 26f;
+        Anchor(pt.rectTransform, Rect.MinMaxRect(0.31f, 0.04f, 0.69f, 0.155f));
+
+        TextMeshProUGUI name = CreateText(block, title, 50f, textColor, TextAlignmentOptions.Center);
+        name.fontStyle = FontStyles.Bold;
+        name.textWrappingMode = TextWrappingModes.NoWrap;
+        name.enableAutoSizing = true; name.fontSizeMin = 30f; name.fontSizeMax = 50f;
+        RectTransform nr = name.rectTransform;
+        nr.anchorMin = new Vector2(0f, 0f); nr.anchorMax = new Vector2(1f, 0f);
+        nr.pivot = new Vector2(0.5f, 0f); nr.anchoredPosition = new Vector2(0f, 50f); nr.sizeDelta = new Vector2(0f, 66f);
+
+        string rest = plate.Length > 0 && subtitle.Length > plate.Length ? subtitle.Substring(plate.Length).Trim('　', ' ') : subtitle;
+        TextMeshProUGUI sub = CreateText(block, rest, 26f, subTextColor, TextAlignmentOptions.Center);
+        RectTransform sr = sub.rectTransform;
+        sr.anchorMin = new Vector2(0f, 0f); sr.anchorMax = new Vector2(1f, 0f);
+        sr.pivot = new Vector2(0.5f, 0f); sr.anchoredPosition = Vector2.zero; sr.sizeDelta = new Vector2(0f, 44f);
+    }
+
+    static void Anchor(RectTransform rt, Rect r)
+    {
+        rt.anchorMin = new Vector2(r.xMin, r.yMin);
+        rt.anchorMax = new Vector2(r.xMax, r.yMax);
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+    }
+
+    // 数値：印の絵＋名前＋数を、罫線の帯に1行ずつ
+    void AddStats(EnemyController ec)
+    {
+        if (ec == null) return;
+        if (!book || UIArt.Get("Codex/stat_row") == null)
+        {
+            AddParagraph($"HP {ec.maxHP:0}　攻撃力 {ec.basePower:0}　防御力 {ec.defensePower:0}", 26f, subTextColor);
+            return;
+        }
+        AddStatRow("cost_hp", "HP", $"{ec.maxHP:0}");
+        AddStatRow("type_attack", "攻撃力", $"{ec.basePower:0}");
+        AddStatRow("type_defense", "防御力", $"{ec.defensePower:0}");
+    }
+
+    void AddStatRow(string icon, string label, string value)
+    {
+        Image row = CreateImage(detailContent, Color.white, UIArt.Get("Codex/stat_row"));
+        row.type = Image.Type.Sliced; row.pixelsPerUnitMultiplier = 0.3f;
+        LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = le.preferredHeight = 64f;
+        Sprite ic = UIArt.Get("Types/" + icon);
+        if (ic != null)
+        {
+            Image i = CreateImage(row.rectTransform, Color.white, ic);
+            i.preserveAspect = true;
+            RectTransform ir = i.rectTransform;
+            ir.anchorMin = ir.anchorMax = new Vector2(0f, 0.5f); ir.pivot = new Vector2(0f, 0.5f);
+            ir.anchoredPosition = new Vector2(30f, 0f); ir.sizeDelta = new Vector2(52f, 52f);
+        }
+        TextMeshProUGUI l = CreateText(row.rectTransform, label, 28f, textColor, TextAlignmentOptions.MidlineLeft);
+        Stretch(l.rectTransform, 96f, 0f, 200f, 0f);
+        TextMeshProUGUI v = CreateText(row.rectTransform, value, 32f, headerColor, TextAlignmentOptions.MidlineRight);
+        v.fontStyle = FontStyles.Bold;
+        Stretch(v.rectTransform, 200f, 0f, 30f, 0f);
+    }
+
+    // 物語：読める話は開いた手紙、まだの話は封をした手紙
+    void AddLetter(string title, string body, bool unlocked)
+    {
+        if (!unlocked)
+        {
+            RectTransform row = CreateRect("Sealed", detailContent);
+            LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
+            le.minHeight = le.preferredHeight = 130f;
+            Image env = CreateImage(row, Color.white, UIArt.Get("Codex/letter_sealed"));
+            env.preserveAspect = true;
+            RectTransform er = env.rectTransform;
+            er.anchorMin = new Vector2(0f, 0f); er.anchorMax = new Vector2(0f, 1f); er.pivot = new Vector2(0f, 0.5f);
+            er.anchoredPosition = new Vector2(10f, 0f); er.sizeDelta = new Vector2(220f, 0f);
+            TextMeshProUGUI t = CreateText(row, title + "\n" + body, 26f, subTextColor, TextAlignmentOptions.MidlineLeft);
+            Stretch(t.rectTransform, 250f, 0f, 10f, 0f);
+            return;
+        }
+        Image box = CreateImage(detailContent, Color.white, UIArt.Get("Codex/letter_open"));
+        box.type = Image.Type.Sliced; box.pixelsPerUnitMultiplier = 0.3f;
+        VerticalLayoutGroup v = box.gameObject.AddComponent<VerticalLayoutGroup>();
+        v.padding = new RectOffset(48, 48, 70, 40);
+        v.spacing = 10f;
+        v.childControlWidth = v.childControlHeight = true;
+        v.childForceExpandWidth = true;
+        v.childForceExpandHeight = false;
+        TextMeshProUGUI head = CreateText(box.rectTransform, title, 30f, headerColor, TextAlignmentOptions.Left);
+        head.fontStyle = FontStyles.Bold;
+        CreateText(box.rectTransform, body, 28f, textColor, TextAlignmentOptions.Left);
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -1120,6 +1395,13 @@ public class EncyclopediaUI : MonoBehaviour
 
         RectTransform textArea = CreateRect("TextArea", rt);
         Stretch(textArea, 24f, 8f, 24f, 8f);
+        // ★ 虫眼鏡の付いた付箋（UI/Codex/search_slip）。文字は虫眼鏡の右から
+        Sprite slip = book ? UIArt.Get("Codex/search_slip") : null;
+        if (slip != null)
+        {
+            bg.sprite = slip; bg.type = Image.Type.Sliced; bg.pixelsPerUnitMultiplier = 0.3f; bg.color = Color.white;
+            Stretch(textArea, 96f, 8f, 30f, 8f);
+        }
         textArea.gameObject.AddComponent<RectMask2D>();
 
         TextMeshProUGUI placeholder = CreateText(textArea, "名前で検索", 32f, subTextColor,
