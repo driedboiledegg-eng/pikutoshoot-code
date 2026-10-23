@@ -202,6 +202,18 @@ public static class StageCinematics
         sr.sizeDelta = new Vector2(260f, 96f);
         sr.localRotation = Quaternion.Euler(0f, 0f, -12f);
         TextMeshProUGUI stampText = Text(sr, $"脅威{c}", 54f, Vector2.zero, UITheme.LightText);
+        // ★ 2026-10-23：朱肉で押した判子の絵（UI/Stamps/stamp_rect）。枠も文字も同じ朱色、背景は抜ける
+        Sprite inkStamp = UIArt.Get("Stamps/stamp_rect");
+        if (inkStamp != null)
+        {
+            Color red = new Color(0.95f, 0.16f, 0.1f, 0.95f);
+            stamp.sprite = inkStamp; stamp.type = Image.Type.Simple; stamp.preserveAspect = false; stamp.color = red;
+            sr.sizeDelta = new Vector2(280f, 118f);
+            stampText.color = red;
+            stampText.fontStyle = FontStyles.Bold;
+            stampText.characterSpacing = 10f;
+            stampText.outlineWidth = 0.12f;
+        }
         stamp.gameObject.SetActive(false);
 
         // 名前（1文字ずつ）と墨の線

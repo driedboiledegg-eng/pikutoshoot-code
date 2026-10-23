@@ -127,7 +127,7 @@ public static class Chapter1StagesMenu
         // ━━━ ステージ ━━━
         List<StageData> stages = new List<StageData>
         {
-            Stage(1, "砂浜", "打ち上げられた砂浜。見回りの兵がうろついている。", gBeach, oBeach, new Vector2(0.10f, 0.12f), st =>
+            Stage(1, "砂浜", "打ち上げられた砂浜。見回りの兵がうろついている。", gBeach, oBeach, new Vector2(0.13f, 0.17f), st =>
             {
                 Wave(st, "波打ち際", 2.6f, 0.45f, (people, 2));
                 Wave(st, "見回り", 2.4f, 0.45f, (people, 2), (spear, 1));
@@ -139,19 +139,19 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{beach}/beach_pier_00.png", -2.0f, 3.6f);
                 Piece(st, $"{beach}/beach_net_00.png", -2.6f, -1.6f, true);
             }),
-            Stage(2, "荒れた森", "人の手が入っていない森。獣の気配がする。", gWild, oWild, new Vector2(0.20f, 0.24f), st =>
+            Stage(2, "荒れた森", "人の手が入っていない森。獣の気配がする。", gWild, oWild, new Vector2(0.24f, 0.30f), st =>
             {
                 Wave(st, "下草の中【仮：動物】", 2.6f, 0.45f, (animal, 3));
                 Wave(st, "獣道【仮：動物】", 2.4f, 0.5f, (animal, 3));
                 Wave(st, "巣穴【仮：動物】", 2.2f, 0.5f, (animal, 4));
             }),
-            Stage(3, "けもの道", "獣が踏み固めた細い道。", gWild, oWild, new Vector2(0.30f, 0.34f), st =>
+            Stage(3, "けもの道", "獣が踏み固めた細い道。", gWild, oWild, new Vector2(0.36f, 0.42f), st =>
             {
                 Wave(st, "いばら【仮：動物】", 2.4f, 0.45f, (animal, 3));
                 Wave(st, "倒木【仮：動物】", 2.2f, 0.5f, (animal, 4));
                 Wave(st, "群れ【仮：動物】", 2.1f, 0.5f, (animal, 5));
             }),
-            Stage(4, "村の大門", "森を抜けると、丸太の柵と大きな門。門番が守っている。", gGate, oGate, new Vector2(0.40f, 0.42f), st =>
+            Stage(4, "村の大門", "森を抜けると、丸太の柵と大きな門。門番が守っている。", gGate, oGate, new Vector2(0.50f, 0.63f), st =>
             {
                 Wave(st, "森の外れ【仮：動物】", 2.4f, 0.45f, (animal, 3));
                 Wave(st, "柵の前", 2.3f, 0.45f, (people, 2), (spear, 1));
@@ -166,7 +166,7 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{village}/brazier_00.png", -1.9f, 8.2f);
                 Piece(st, $"{village}/brazier_00.png", 1.9f, 8.2f, true);
             }),
-            Stage(5, "村の畑", "門の内側に広がる畑。", gFarm, oFarm, new Vector2(0.50f, 0.50f), st =>
+            Stage(5, "村の畑", "門の内側に広がる畑。", gFarm, oFarm, new Vector2(0.58f, 0.55f), st =>
             {
                 Wave(st, "畝の間", 2.5f, 0.45f, (people, 2), (farmer, 1));
                 Wave(st, "あぜ道【仮：漁師】", 2.3f, 0.5f, (people, 2), (fisher, 1));
@@ -175,19 +175,19 @@ public static class Chapter1StagesMenu
             {
                 Piece(st, $"{village}/scarecrow_00.png", 1.8f, 2.2f);
             }),
-            Stage(6, "市の立つ広場", "屋台が並ぶ、村の広場。", gVillage, oPlaza, new Vector2(0.58f, 0.58f), st =>
+            Stage(6, "市の立つ広場", "屋台が並ぶ、村の広場。", gVillage, oPlaza, new Vector2(0.42f, 0.74f), st =>
             {
                 Wave(st, "屋台", 2.4f, 0.45f, (people, 3), (farmer, 1));
                 Wave(st, "井戸端【仮：漁師】", 2.3f, 0.5f, (people, 2), (fisher, 1));
                 Wave(st, "人だかり", 2.1f, 0.5f, (people, 3), (farmer, 1), (fisher, 1));
             }),
-            Stage(7, "村の中心", "大きな家が並ぶ、村の中心。", gVillage, oCenter, new Vector2(0.66f, 0.64f), st =>
+            Stage(7, "村の中心", "大きな家が並ぶ、村の中心。", gVillage, oCenter, new Vector2(0.50f, 0.78f), st =>
             {
                 Wave(st, "薪の山", 2.4f, 0.45f, (people, 3), (woodcutter, 1));
                 Wave(st, "物干し【仮：狩人】", 2.2f, 0.5f, (people, 2), (hunter, 1));
                 Wave(st, "家並み", 2.1f, 0.5f, (people, 2), (woodcutter, 1), (hunter, 1));
             }),
-            Stage(8, "村長の家の前", "教会と村長の家。村長と聖職者が待っている。", gVillage, oCenter, new Vector2(0.74f, 0.70f), st =>
+            Stage(8, "村長の家の前", "教会と村長の家。村長と聖職者が待っている。", gVillage, oCenter, new Vector2(0.55f, 0.88f), st =>
             {
                 Wave(st, "教会の前", 2.4f, 0.45f, (people, 3));
                 Wave(st, "村の衆", 2.2f, 0.5f, (people, 2), (farmer, 1));
@@ -198,7 +198,7 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{village}/chief_house_00.png", 4.5f, 7.5f);
                 Piece(st, $"{village}/well2_00.png", 2.0f, 2.0f);
             }),
-            Stage(9, "森へ続く道", "村の裏から、深い森へ続く土の道。", gRoad, oRoad, new Vector2(0.80f, 0.58f), st =>
+            Stage(9, "森へ続く道", "村の裏から、深い森へ続く土の道。", gRoad, oRoad, new Vector2(0.70f, 0.66f), st =>
             {
                 Wave(st, "村の外れ", 2.5f, 0.45f, (people, 3));
                 Wave(st, "荷車", 2.3f, 0.5f, (people, 2), (farmer, 1));
@@ -207,19 +207,19 @@ public static class Chapter1StagesMenu
             {
                 Piece(st, $"{road}/road_signpost_00.png", 1.7f, 2.0f);
             }),
-            Stage(10, "深い森", "日の光が届かない森。大きな獣が棲む。", gDeep, oDeep, new Vector2(0.84f, 0.44f), st =>
+            Stage(10, "深い森", "日の光が届かない森。大きな獣が棲む。", gDeep, oDeep, new Vector2(0.78f, 0.50f), st =>
             {
                 Wave(st, "苔の道【仮：動物（強）】", 2.6f, 0.45f, (beast, 2), (animal, 2));
                 Wave(st, "大きな根【仮：動物（強）】", 2.4f, 0.5f, (beast, 3));
                 Wave(st, "獣の骨【仮：動物（強）】", 2.2f, 0.5f, (beast, 3), (animal, 2));
             }),
-            Stage(11, "森の奥深く", "獣の声が近い。", gDeep, oDeep, new Vector2(0.88f, 0.30f), st =>
+            Stage(11, "森の奥深く", "獣の声が近い。", gDeep, oDeep, new Vector2(0.76f, 0.34f), st =>
             {
                 Wave(st, "毒キノコ【仮：動物（強）】", 2.5f, 0.45f, (beast, 3));
                 Wave(st, "爪痕【仮：動物（強）】", 2.3f, 0.5f, (beast, 3), (animal, 2));
                 Wave(st, "群れ【仮：動物（強）】", 2.1f, 0.5f, (beast, 4));
             }),
-            Stage(12, "獣のねぐら", "骨が積み上がった洞窟の前。獣使いが待っている。", gDeep, oLair, new Vector2(0.90f, 0.16f), st =>
+            Stage(12, "獣のねぐら", "骨が積み上がった洞窟の前。獣使いが待っている。", gDeep, oLair, new Vector2(0.84f, 0.18f), st =>
             {
                 Wave(st, "ねぐらの前【仮：動物（強）】", 2.4f, 0.45f, (beast, 3));
                 Wave(st, "骨の山【仮：動物（強）】", 2.2f, 0.5f, (beast, 2), (animal, 2));
@@ -391,6 +391,15 @@ public static class Chapter1StagesMenu
                 stage.stageImage = old.stageImage;
                 stage.battleBGM = old.battleBGM;
             }
+        }
+
+        // ★ ステージの絵（2026-10-23、生成AI。Assets/Resources/UI/Stages）
+        string[] icons = { "beach", "wild_forest", "beast_trail", "village_gate", "farm", "plaza",
+                           "village_center", "chief_house", "forest_road", "deep_forest", "forest_depths", "beast_lair" };
+        if (number >= 1 && number <= icons.Length)
+        {
+            Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Resources/UI/Stages/{icons[number - 1]}.png");
+            if (icon != null) stage.stageImage = icon;
         }
 
         stage.groundLayerSet = ground;

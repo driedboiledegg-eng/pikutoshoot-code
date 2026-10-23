@@ -241,6 +241,7 @@ public class StageSelectManager : MonoBehaviour
         EnsureMapViewport();
         if (mapContentImage != null && continent.continentMapImage != null)
             mapContentImage.sprite = continent.continentMapImage;
+        EnsureMapViewport();   // 地図の絵の縦横比で、大きさを決め直す
 
         // ステージカード一覧を更新
         RefreshStageList(continent);
@@ -402,6 +403,8 @@ public class StageSelectManager : MonoBehaviour
 
         if (mapContentRect == null)
         {
+            // ★ 2026-10-23：動く中身＝「掲示板（大きめ）」＋「ピンで留めた地図」。地図を動かすと掲示板も一緒に動く
+            //   （以前は地図だけが動き、後ろの掲示板は止まっていて、地図が浮いて見えた）
             GameObject contentObj = new GameObject(
                 "MapContent_Auto", typeof(RectTransform));
             contentObj.transform.SetParent(mapViewportRect, false);
@@ -410,13 +413,65 @@ public class StageSelectManager : MonoBehaviour
             mapContentRect.anchorMin = mapContentRect.anchorMax = new Vector2(0.5f, 0.5f);
             mapContentRect.pivot = new Vector2(0.5f, 0.5f);
 
-            mapContentImage = contentObj.AddComponent<Image>();
-            mapContentImage.raycastTarget = false;
+            Sprite board = UIArt.Get("Backgrounds/board");
+            if (board != null)
+            {
+                Image b = UIArt.Icon(mapContentRect, board, "Board");
+                b.preserveAspect = false;
+                boardRect = b.rectTransform;
+                boardRect.anchorMin = boardRect.anchorMax = new Vector2(0.5f, 0.5f);   // 大きさは下で、地図より大きく決める
+            }
+
+            Image map = UIArt.Icon(mapContentRect, null, "PinnedMap");
+            map.preserveAspect = false;
+            map.raycastTarget = false;
+            RectTransform mr = map.rectTransform;
+            mr.anchorMin = Vector2.zero; mr.anchorMax = Vector2.one;
+            mr.offsetMin = mr.offsetMax = Vector2.zero;
+            mr.localRotation = Quaternion.Euler(0f, 0f, -0.8f);
+            mapContentImage = map;
+
+            // 四隅のピン
+            foreach (Vector2 corner in new[] { new Vector2(0.03f, 0.97f), new Vector2(0.97f, 0.97f), new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.03f) })
+            {
+                Image pin = UITheme.NewPanel(mapContentRect, new Color(0.75f, 0.55f, 0.25f), "Pin");
+                pin.sprite = GeneratedSprites.Circle; pin.type = Image.Type.Simple;
+                RectTransform pr = pin.rectTransform;
+                pr.anchorMin = pr.anchorMax = corner;
+                pr.sizeDelta = new Vector2(34f, 34f);
+                Image shine = UITheme.NewPanel(pr, new Color(1f, 0.9f, 0.6f), "Shine");
+                shine.sprite = GeneratedSprites.Circle; shine.type = Image.Type.Simple;
+                shine.rectTransform.anchorMin = shine.rectTransform.anchorMax = new Vector2(0.38f, 0.62f);
+                shine.rectTransform.sizeDelta = new Vector2(10f, 10f);
+            }
+
+            // ★ 窓を、看板の下から画面の下まで広げる（依頼書の並びは、この上に重なる）
+            mapViewportRect.anchorMin = Vector2.zero;
+            mapViewportRect.anchorMax = Vector2.one;
+            mapViewportRect.offsetMin = Vector2.zero;
+            mapViewportRect.offsetMax = new Vector2(0f, -120f);
+            mapViewportRect.SetAsFirstSibling();
         }
 
+        // 地図の大きさ：地図の絵の縦横比のまま、窓より大きく（動かして見る）
         Vector2 viewportSize = mapViewportRect.rect.size;
-        mapContentRect.sizeDelta = viewportSize * mapZoom;
+        float aspect = 1f;
+        if (mapContentImage != null && mapContentImage.sprite != null)
+            aspect = mapContentImage.sprite.rect.width / Mathf.Max(1f, mapContentImage.sprite.rect.height);
+        float h = Mathf.Max(viewportSize.y, viewportSize.x / aspect) * mapZoom;
+        mapContentRect.sizeDelta = new Vector2(h * aspect, h);
+        // 掲示板：絵の縦横比のまま、地図と窓の端が隠れる大きさ（地図は掲示板の真ん中あたりに貼る）
+        if (boardRect != null)
+        {
+            Image bi = boardRect.GetComponent<Image>();
+            float ba = bi != null && bi.sprite != null ? bi.sprite.rect.width / bi.sprite.rect.height : 0.56f;
+            float bw = Mathf.Max(h * aspect + 800f, viewportSize.x * 2f);
+            float bh = Mathf.Max(bw / ba, h + 1600f);
+            boardRect.sizeDelta = new Vector2(bh * ba, bh);
+            boardRect.anchoredPosition = new Vector2(0f, -bh * 0.08f);   // 掲示板の板（コルク）の真ん中に地図が来るよう少し下げる
+        }
     }
+    RectTransform boardRect;
 
     // ★ ステージ一覧（横スクロール）の中身の幅を、カードの数に合わせて広げる。
     //   以前は中身の幅が画面の幅に固定されていて、カードがはみ出してもスクロールできる幅が増えず、
@@ -758,6 +813,24 @@ public class StageSelectManager : MonoBehaviour
         b.onClick.AddListener(OnCloseDetailButton);
     }
 
+    // ★ 2026-10-23：裏返す途中に見える、依頼書の裏（UI/Docs/quest_back）。詳細の上に一番前で重ねる
+    Image flipBack;
+    Image FlipBackFace(RectTransform detail)
+    {
+        Sprite sp = UIArt.Get("Docs/quest_back");
+        if (sp == null) return null;
+        if (flipBack == null)
+        {
+            flipBack = UIArt.Icon(detail, sp, "FlipBack");
+            flipBack.preserveAspect = false;
+            UITheme.Stretch(flipBack.rectTransform);
+        }
+        flipBack.gameObject.SetActive(true);
+        flipBack.transform.SetAsLastSibling();
+        flipBack.color = Color.white;
+        return flipBack;
+    }
+
     System.Collections.IEnumerator FlipOpen(StageCardUI card)
     {
         RectTransform detail = (RectTransform)stageDetailPanel.transform;
@@ -806,8 +879,9 @@ public class StageSelectManager : MonoBehaviour
         }
         Destroy(ghostObj);
 
-        // ② 裏（詳細）が出てきて、大きく広がる
+        // ② 裏（詳細）が出てきて、大きく広がる。最初は依頼書の裏の絵で、広がりながら詳細に変わる
         stageDetailPanel.SetActive(true);
+        Image back = FlipBackFace(detail);
         float fromScale = startSize.y * midScale / Mathf.Max(1f, endSize.y);
         const float rest = 0.32f;
         for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / rest)
@@ -817,8 +891,10 @@ public class StageSelectManager : MonoBehaviour
             float s = Mathf.Lerp(fromScale, 1f, e);
             detail.localScale = new Vector3(s * Mathf.Sin(Mathf.Min(1f, t * 1.6f) * Mathf.PI * 0.5f), s, 1f);
             detailDim.color = new Color(0.1f, 0.06f, 0.03f, 0.45f + 0.15f * e);
+            if (back != null) back.color = new Color(1f, 1f, 1f, 1f - Mathf.Clamp01((t - 0.25f) / 0.5f));
             yield return null;
         }
+        if (back != null) back.gameObject.SetActive(false);
         detail.anchoredPosition = detailHome;
         detail.localScale = Vector3.one;
         flipping = false;
@@ -843,10 +919,12 @@ public class StageSelectManager : MonoBehaviour
         float midScale = Mathf.Lerp(1f, fullSize.y / Mathf.Max(1f, endSize.y), 0.45f);
         float toScale = endSize.y * midScale / Mathf.Max(1f, fullSize.y);
 
+        Image back = FlipBackFace(detail);
         const float half = 0.24f;
         for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / half)
         {
             float e = EaseInOut(t);
+            if (back != null) back.color = new Color(1f, 1f, 1f, Mathf.Clamp01(t / 0.45f));
             detail.anchoredPosition = Vector2.Lerp(detailHome, midPos, e);
             float s = Mathf.Lerp(1f, toScale, e);
             detail.localScale = new Vector3(s * Mathf.Cos(t * Mathf.PI * 0.5f), s, 1f);
@@ -854,6 +932,7 @@ public class StageSelectManager : MonoBehaviour
             yield return null;
         }
         stageDetailPanel.SetActive(false);
+        if (back != null) back.gameObject.SetActive(false);
         detail.localScale = Vector3.one;
         detail.anchoredPosition = detailHome;
 

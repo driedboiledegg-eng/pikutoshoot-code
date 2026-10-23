@@ -109,3 +109,14 @@
 - ホーム：冒険者の部屋の机の絵。討伐タブは「手配書」（人間側が出した、魔王＝自分の手配書）：
   上に「手 配 書」「生死を問わず」（正体は書かない）、左上に人相書き（武器が回る今の自分）、右上に「出没地帯」（次のステージ）、下に「所持品」（装備）、いちばん下に懸賞金（倒した数×100【仮】）
 - まだ使っていない：真鍮の小さな枠、赤いリボンの紙、見出しの帯、閉じる×、スライダー、オンオフの封蝋（設定・確認・詳細の画面で使う予定）
+
+## 2026-10-23 取り込み済み（書類 `UI/Docs`、判子 `UI/Stamps`、ステージのアイコン `UI/Stages`、地図 `UI/Maps`）
+- ステージ選択：掲示板の絵を地図と一緒に動く中身に入れ、セルペティア島の地図を鋲4つで留めた（`StageSelectManager.EnsureMapViewport`）。動かすと板と地図が一緒に動く
+- ステージのカード（`StageDocument`）：鋲で留めた依頼書（quest_front）。絵は印刷された枠の内側、名前は下の帯。
+  クリア済みは朱の判子「討伐済」（stamp_rect＋同じ朱色の文字）。未解放は麻ひもと封蝋で閉じた依頼書（quest_locked）に「未踏」
+- 裏返す演出の途中は、依頼書の裏（quest_back）が見え、広がりながら詳細に変わる
+- ステージ詳細（`StageDetailView.ApplyContractArt`）：下に赤いリボンと封蝋の付いた書類（contract_sheet）。中身は封蝋より上。
+  絵は印刷の額縁（contract_picture）、見出しは飾りの線（contract_heading）、一覧は枠（contract_list）、敵・手に入る物は小さな紙（contract_slot）、閉じるは Kit/close
+- ホームの手配書：紙（poster_sheet）、人相書きの額（poster_portrait）、飾りの線（poster_divider）。poster_corner はまだ使っていない
+- ボス登場の「脅威A」も朱肉の判子（stamp_rect）。stamp_round・stamp_oval・stamp_square（インクのしみ）はまだ使っていない
+- 1章のステージの絵は12個のアイコン、地図の上の位置（mapPosition）は島の絵に合わせた（`Chapter1StagesMenu` も同じ値）

@@ -12,7 +12,122 @@ public static class StageDocument
     static readonly float[] Tilt = { -3f, 2f, -1.5f, 3f, -2.5f, 1.5f, -2f, 2.5f };
     static readonly string[] Kanji = { "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二" };
 
+    // 判子の朱色（押した墨の色。少し透けて紙になじむ）
+    public static readonly Color Ink = new Color(0.74f, 0.09f, 0.07f, 0.92f);
+
     public static void Apply(StageCardUI card, int index)
+    {
+        if (card == null) return;
+        if (UIArt.Get("Docs/quest_front") == null) { ApplyProcedural(card, index); return; }
+        RectTransform root = (RectTransform)card.transform;
+
+        // ★ 2026-10-23：掲示板に鋲で留めた依頼書の絵（生成AI、UI/Docs）
+        Image paper = card.GetComponent<Image>();
+        if (paper == null) paper = card.gameObject.AddComponent<Image>();
+        paper.sprite = UIArt.Get("Docs/quest_front");
+        paper.type = Image.Type.Simple;
+        paper.preserveAspect = false;
+        paper.color = Color.white;
+        paper.raycastTarget = true;
+        if (card.cardButton != null && card.cardButton.targetGraphic == null) card.cardButton.targetGraphic = paper;
+        root.sizeDelta = new Vector2(300f, 400f);   // 絵の縦横（89x118）に近く
+
+        Transform bg = root.Find("Background");
+        if (bg != null) bg.gameObject.SetActive(false);
+
+        // ステージの絵：紙に印刷された枠の内側
+        if (card.stageImage != null)
+        {
+            Fit(card.stageImage.rectTransform, 0.17f, 0.41f, 0.81f, 0.82f);
+            card.stageImage.preserveAspect = false;
+            card.stageImage.type = Image.Type.Simple;
+        }
+
+        // ステージ名：下の帯
+        if (card.stageNameText != null)
+        {
+            UITheme.StyleText(card.stageNameText, 30f, new Color(0.24f, 0.14f, 0.07f), TextAlignmentOptions.Center);
+            card.stageNameText.enableAutoSizing = true;
+            card.stageNameText.fontSizeMin = 18f; card.stageNameText.fontSizeMax = 30f;
+            card.stageNameText.textWrappingMode = TextWrappingModes.NoWrap;
+            Fit(card.stageNameText.rectTransform, 0.17f, 0.15f, 0.82f, 0.27f);
+        }
+
+        // クリア済み：絵の右下に朱の判子「討伐済」
+        if (card.clearedMark != null)
+        {
+            RectTransform cr = (RectTransform)card.clearedMark.transform;
+            cr.anchorMin = cr.anchorMax = new Vector2(0.72f, 0.46f);
+            cr.pivot = new Vector2(0.5f, 0.5f);
+            cr.anchoredPosition = Vector2.zero;
+            cr.sizeDelta = new Vector2(170f, 72f);
+            cr.localRotation = Quaternion.Euler(0f, 0f, 12f + (index % 3) * 3f);
+            TextMeshProUGUI own = card.clearedMark.GetComponent<TextMeshProUGUI>();
+            if (own != null) own.text = "";
+            Transform old = cr.Find("Stamp");
+            if (old != null && (old.GetComponent<Image>() == null || old.GetComponent<Image>().sprite != UIArt.Get("Stamps/stamp_rect")))
+            {
+                Object.Destroy(old.gameObject);
+                Transform ol = cr.Find("StampLabel"); if (ol != null) Object.Destroy(ol.gameObject);
+                old = null;
+            }
+            if (old == null) MakeStamp(cr, "討伐済", "Stamps/stamp_rect", 30f);
+            card.clearedMark.transform.SetAsLastSibling();
+        }
+
+        // 未解放：麻ひもと封蝋で閉じた依頼書（絵ごと覆う）。帯に「未踏」
+        if (card.lockOverlay != null)
+        {
+            Image lockImg = card.lockOverlay.GetComponent<Image>();
+            if (lockImg == null) lockImg = card.lockOverlay.AddComponent<Image>();
+            lockImg.sprite = UIArt.Get("Docs/quest_locked");
+            lockImg.type = Image.Type.Simple;
+            lockImg.preserveAspect = false;
+            lockImg.color = Color.white;
+            UITheme.Stretch((RectTransform)card.lockOverlay.transform);
+            Transform l = card.lockOverlay.transform.Find("LockLabel");
+            TextMeshProUGUI label = l != null ? l.GetComponent<TextMeshProUGUI>()
+                : UITheme.NewText(card.lockOverlay.transform, "", 30f, Color.white, TextAlignmentOptions.Center, "LockLabel");
+            label.text = "未　踏";
+            label.color = new Color(0.3f, 0.17f, 0.08f);
+            label.fontSize = 30f;
+            Fit(label.rectTransform, 0.17f, 0.15f, 0.82f, 0.27f);
+            card.lockOverlay.transform.SetAsLastSibling();
+            card.RememberLockColor();   // 演出の後に戻す色を、この白に
+        }
+
+        card.restAngle = Tilt[index % Tilt.Length];
+        root.localRotation = Quaternion.Euler(0f, 0f, card.restAngle);
+    }
+
+    // 判子：朱の枠の絵＋同じ色の文字（少しかすれた感じに、文字を少し透かす）
+    public static RectTransform MakeStamp(RectTransform parent, string text, string sprite, float fontSize)
+    {
+        Image stamp = UIArt.Icon(parent, UIArt.Get(sprite), "Stamp");
+        stamp.preserveAspect = false;
+        stamp.color = Ink;
+        stamp.raycastTarget = false;
+        UITheme.Stretch(stamp.rectTransform);
+        TextMeshProUGUI label = UITheme.NewText(parent, text, fontSize, Ink, TextAlignmentOptions.Center, "StampLabel");
+        label.fontStyle = FontStyles.Bold;
+        label.characterSpacing = 8f;
+        label.raycastTarget = false;
+        UITheme.Inset(label.rectTransform, 10f, 6f, 10f, 6f);
+        label.enableAutoSizing = true; label.fontSizeMin = 14f; label.fontSizeMax = fontSize;
+        return stamp.rectTransform;
+    }
+
+    static void Fit(RectTransform rt, float x0, float y0, float x1, float y1)
+    {
+        rt.anchorMin = new Vector2(x0, y0);
+        rt.anchorMax = new Vector2(x1, y1);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        rt.localRotation = Quaternion.identity;
+    }
+
+    // 絵が無い時のための、前の作り（コードで描いた紙）
+    static void ApplyProcedural(StageCardUI card, int index)
     {
         if (card == null) return;
         RectTransform root = (RectTransform)card.transform;

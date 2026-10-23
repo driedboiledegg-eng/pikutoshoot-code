@@ -123,6 +123,81 @@ public class StageDetailView : MonoBehaviour
         // もう使わない古い敵リストは隠す
         Transform oldScroll = transform.Find("StageScrollView");
         if (oldScroll != null) oldScroll.gameObject.SetActive(false);
+        ApplyContractArt(root, challenge, close);
+    }
+
+    // ★ 2026-10-23：依頼の書類の絵（生成AI、UI/Docs）に合わせて並べ直す。書類の縁と、下のリボン・封蝋の内側に収める
+    void ApplyContractArt(RectTransform root, Button challenge, Button close)
+    {
+        Sprite sheet = UIArt.Get("Docs/contract_sheet");
+        if (sheet == null) return;
+        Image bg = root.GetComponent<Image>();
+        if (bg != null) { bg.sprite = sheet; bg.type = Image.Type.Simple; bg.color = Color.white; bg.preserveAspect = false; }
+
+        // 書類は 950x1400。下の 23% はリボンと封蝋なので、中身は上から 1000 までに収める
+        const float side = 100f;
+        UITheme.PlaceTopStretch(titleText.rectTransform, side + 60f, 84f, 58f);
+        titleText.alignment = TextAlignmentOptions.Center;
+        titleText.enableAutoSizing = true; titleText.fontSizeMin = 28f; titleText.fontSizeMax = 44f;
+        if (close != null)
+        {
+            Sprite x = UIArt.Get("Kit/close");
+            Image ci = close.targetGraphic as Image;
+            if (x != null && ci != null)
+            {
+                ci.sprite = x; ci.type = Image.Type.Simple; ci.preserveAspect = true; ci.color = Color.white;
+                close.transition = Selectable.Transition.ColorTint;
+                ColorBlock c = close.colors; c.normalColor = c.selectedColor = Color.white; close.colors = c;
+                foreach (TextMeshProUGUI t in close.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
+            }
+            UITheme.PlaceTopRight((RectTransform)close.transform, 78f, 74f, 70f, 70f);
+        }
+
+        // 絵：印刷された額縁
+        Sprite pic = UIArt.Get("Docs/contract_picture");
+        if (pic != null) { stageFrame.sprite = pic; stageFrame.type = Image.Type.Sliced; stageFrame.pixelsPerUnitMultiplier = 0.3f; stageFrame.color = Color.white; }
+        UITheme.PlaceTopStretch(stageFrame.rectTransform, side, 146f, 250f);
+        stageImage.preserveAspect = true;
+        UITheme.Inset(stageImage.rectTransform, 34f, 30f, 34f, 30f);
+
+        UITheme.PlaceTopStretch(descriptionText.rectTransform, side + 8f, 402f, 62f);
+        descriptionText.fontSizeMax = 22f;
+
+        Heading(root, enemyHeader, 466f);
+        PlaceGrid(root, enemyGrid, "EnemyGridBack", 506f, 206f, side, new Vector2(226f, 86f), 3);
+        Heading(root, dropHeader, 716f);
+        PlaceGrid(root, dropGrid, "DropGridBack", 756f, 186f, side, new Vector2(124f, 158f), 5);
+
+        // 受けるボタンは封蝋の上
+        if (challenge != null)
+            UITheme.PlaceBottomStretch((RectTransform)challenge.transform, 270f, 326f, 74f);
+    }
+
+    // 見出し：真ん中に文字、左右に飾りの線
+    void Heading(RectTransform root, TextMeshProUGUI text, float y)
+    {
+        Sprite orn = UIArt.Get("Docs/contract_heading");
+        UITheme.PlaceTopStretch(text.rectTransform, 100f, y, 38f);
+        text.fontSize = 26f;
+        text.alignment = TextAlignmentOptions.Center;
+        if (orn == null || root.Find(text.name + "_Orn") != null) return;
+        Image o = UIArt.Icon(root, orn, text.name + "_Orn");
+        o.preserveAspect = false;
+        UITheme.PlaceTopStretch(o.rectTransform, 100f, y + 5f, 28f);
+        o.transform.SetSiblingIndex(text.transform.GetSiblingIndex());
+    }
+
+    void PlaceGrid(RectTransform root, RectTransform grid, string backName, float y, float h, float side, Vector2 cell, int columns)
+    {
+        UITheme.PlaceTopStretch(grid, side, y, h);
+        GridLayoutGroup g = grid.GetComponent<GridLayoutGroup>();
+        if (g != null) { g.cellSize = cell; g.padding = new RectOffset(14, 14, 14, 14); g.spacing = new Vector2(8f, 8f); g.childAlignment = TextAnchor.UpperCenter; g.constraintCount = columns; }
+        Transform back = root.Find(backName);
+        if (back == null) return;
+        UITheme.PlaceTopStretch((RectTransform)back, side, y, h);
+        Image bi = back.GetComponent<Image>();
+        Sprite box = UIArt.Get("Docs/contract_list");
+        if (bi != null && box != null) { bi.sprite = box; bi.type = Image.Type.Sliced; bi.pixelsPerUnitMultiplier = 0.35f; bi.color = Color.white; }
     }
 
     RectTransform NewGrid(RectTransform root, string name, float y, float height,
@@ -288,6 +363,9 @@ public class StageDetailView : MonoBehaviour
 
         Image card = UITheme.NewPanel(enemyGrid,
             known ? UITheme.PanelRaised : new Color(0.14f, 0.13f, 0.18f), "EnemyCard");
+        // ★ 書類の小さな枠（2026-10-23）
+        Sprite slot = UIArt.Get("Docs/contract_slot");
+        if (slot != null) { card.sprite = slot; card.type = Image.Type.Sliced; card.pixelsPerUnitMultiplier = 0.3f; card.color = known ? Color.white : new Color(0.55f, 0.48f, 0.4f); }
 
         Image icon = UITheme.NewPanel(card.rectTransform, Color.white, "Icon");
         icon.sprite = known ? entry.icon : null;
@@ -299,8 +377,8 @@ public class StageDetailView : MonoBehaviour
         RectTransform iconRect = icon.rectTransform;
         iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 0.5f);
         iconRect.pivot = new Vector2(0f, 0.5f);
-        iconRect.anchoredPosition = new Vector2(10f, 0f);
-        iconRect.sizeDelta = new Vector2(76f, 76f);
+        iconRect.anchoredPosition = new Vector2(8f, 0f);
+        iconRect.sizeDelta = new Vector2(66f, 66f);
 
         if (!known || entry.icon == null)
         {
@@ -309,8 +387,8 @@ public class StageDetailView : MonoBehaviour
             RectTransform markRect = mark.rectTransform;
             markRect.anchorMin = markRect.anchorMax = new Vector2(0f, 0.5f);
             markRect.pivot = new Vector2(0f, 0.5f);
-            markRect.anchoredPosition = new Vector2(10f, 0f);
-            markRect.sizeDelta = new Vector2(76f, 76f);
+            markRect.anchoredPosition = new Vector2(8f, 0f);
+            markRect.sizeDelta = new Vector2(66f, 66f);
         }
 
         TextMeshProUGUI name = UITheme.NewText(card.rectTransform,
@@ -322,7 +400,7 @@ public class StageDetailView : MonoBehaviour
         RectTransform nameRect = name.rectTransform;
         nameRect.anchorMin = new Vector2(0f, 0.46f);
         nameRect.anchorMax = new Vector2(1f, 1f);
-        nameRect.offsetMin = new Vector2(94f, 0f);
+        nameRect.offsetMin = new Vector2(80f, 0f);
         nameRect.offsetMax = new Vector2(-8f, -10f);
 
         TextMeshProUGUI countText = UITheme.NewText(card.rectTransform,
@@ -330,7 +408,7 @@ public class StageDetailView : MonoBehaviour
         RectTransform countRect = countText.rectTransform;
         countRect.anchorMin = new Vector2(0f, 0f);
         countRect.anchorMax = new Vector2(1f, 0.46f);
-        countRect.offsetMin = new Vector2(96f, 8f);
+        countRect.offsetMin = new Vector2(82f, 8f);
         countRect.offsetMax = new Vector2(-8f, 0f);
 
         // ボスは分かるようにする
@@ -357,6 +435,8 @@ public class StageDetailView : MonoBehaviour
 
         Image card = UITheme.NewPanel(dropGrid,
             known ? UITheme.PanelRaised : new Color(0.14f, 0.13f, 0.18f), "DropCard");
+        Sprite slot = UIArt.Get("Docs/contract_slot");
+        if (slot != null) { card.sprite = slot; card.type = Image.Type.Sliced; card.pixelsPerUnitMultiplier = 0.3f; card.color = known ? Color.white : new Color(0.55f, 0.48f, 0.4f); }
 
         Image strip = UITheme.NewPanel(card.rectTransform, accent, "Strip");
         UITheme.PlaceTopStretch(strip.rectTransform, 0f, 0f, 8f);

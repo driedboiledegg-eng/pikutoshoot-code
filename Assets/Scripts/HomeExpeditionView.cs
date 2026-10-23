@@ -87,6 +87,14 @@ public class HomeExpeditionView : MonoBehaviour
     {
         RectTransform panel = (RectTransform)transform;
         panel.localRotation = Quaternion.Euler(0f, 0f, -0.6f);   // 机に置いた紙らしく、ほんの少し傾ける
+        // ★ 2026-10-23：手配書の紙の絵（生成AI、UI/Docs/poster_sheet）
+        Sprite sheet = UIArt.Get("Docs/poster_sheet");
+        Image panelImage = panel.GetComponent<Image>();
+        if (sheet != null && panelImage != null)
+        {
+            panelImage.sprite = sheet; panelImage.type = Image.Type.Simple;
+            panelImage.preserveAspect = false; panelImage.color = Color.white;
+        }
 
         TextMeshProUGUI title = UITheme.NewText(panel, "手 配 書", 92f, new Color(0.45f, 0.1f, 0.07f), TextAlignmentOptions.Center, "PosterTitle");
         title.characterSpacing = 24f;
@@ -144,6 +152,17 @@ public class HomeExpeditionView : MonoBehaviour
     {
         Image rule = UITheme.NewPanel(panel, UITheme.Line, "Rule");
         rule.sprite = PaperSprites.Rule; rule.type = Image.Type.Sliced;
+        Sprite divider = UIArt.Get("Docs/poster_divider");   // ★ 飾りの付いた墨の線（2026-10-23）
+        if (divider != null)
+        {
+            rule.sprite = divider; rule.type = Image.Type.Simple; rule.color = Color.white; rule.preserveAspect = false;
+            RectTransform d = rule.rectTransform;
+            d.anchorMin = new Vector2(0f, bottom ? 0f : 1f); d.anchorMax = new Vector2(1f, bottom ? 0f : 1f);
+            d.pivot = new Vector2(0.5f, 0.5f);
+            d.anchoredPosition = new Vector2(0f, -y);
+            d.sizeDelta = new Vector2(-140f, 34f);
+            return;
+        }
         RectTransform r = rule.rectTransform;
         r.anchorMin = new Vector2(0f, bottom ? 0f : 1f); r.anchorMax = new Vector2(1f, bottom ? 0f : 1f);
         r.pivot = new Vector2(0.5f, 0.5f);
@@ -162,6 +181,15 @@ public class HomeExpeditionView : MonoBehaviour
         Image previewFrame = UITheme.NewPanel(area, UITheme.Window, "PreviewFrame", true);
         UITheme.Stretch(previewFrame.rectTransform, 16f, 20f + 84f + 14f, 16f, 16f);
         WeaponPreview.Attach(previewFrame.rectTransform, 4f);
+        // ★ 人相書きの額（2026-10-23、UI/Docs/poster_portrait。中は空いているので、プレビューの上に重ねる）
+        Sprite portrait = UIArt.Get("Docs/poster_portrait");
+        if (portrait != null)
+        {
+            Image pf = UIArt.Icon(previewFrame.rectTransform, portrait, "PortraitFrame");
+            pf.preserveAspect = false; pf.type = Image.Type.Sliced; pf.pixelsPerUnitMultiplier = 0.3f;
+            UITheme.Stretch(pf.rectTransform, -10f, -10f, -10f, -10f);
+            pf.transform.SetAsLastSibling();
+        }
 
         // 左上に「武器 2/3」の数だけ重ねて出す（武器のアイコンの段は使わない。数を数えるために作って隠す）
         weaponLabel = NewGroupLabel(area, 24f);

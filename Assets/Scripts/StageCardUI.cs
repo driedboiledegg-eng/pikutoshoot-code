@@ -135,6 +135,13 @@ public class StageCardUI : MonoBehaviour
             stageImage.color = isLocked ? LockedTint : Color.white;
     }
 
+    // 見た目を差し替えた後に、ロックの覆いの色を覚え直す（StageDocument）
+    public void RememberLockColor()
+    {
+        Image overlayImg = lockOverlay != null ? lockOverlay.GetComponent<Image>() : null;
+        if (overlayImg != null) lockOverlayBaseColor = overlayImg.color;
+    }
+
     // ─── 選択中かどうかの表示 ───────────────────
     public void SetSelected(bool selected)
     {
