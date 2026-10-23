@@ -369,6 +369,18 @@ public class ShopCardView : MonoBehaviour
             rarityFrame.gameObject.SetActive(false);
         }
 
+        // ★ 予約ボタン：カードの絵の窓の左上（2026-10-23）
+        if (artCard != null && artCard.ArtRoot != null)
+        {
+            RectTransform rbr = (RectTransform)reserveButton.transform;
+            if (rbr.parent != artCard.ArtRoot) rbr.SetParent(artCard.ArtRoot, false);
+            rbr.anchorMin = rbr.anchorMax = artCard.WindowTopLeft;
+            rbr.pivot = new Vector2(0f, 1f);
+            rbr.anchoredPosition = new Vector2(2f, -2f);
+            rbr.sizeDelta = new Vector2(92f, 50f);
+            rbr.SetAsLastSibling();
+        }
+
         priceText.text = info.priceLabel ?? "";
         priceText.color = info.affordable ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.55f, 0.5f);
 

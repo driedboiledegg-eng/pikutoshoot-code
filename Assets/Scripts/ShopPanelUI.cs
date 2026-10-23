@@ -56,10 +56,10 @@ public class ShopPanelUI : MonoBehaviour
     const float SideMargin    = 30f;
     const float ChipY         = 132f;
     const float ChipHeight    = 68f;
-    const float SectionTop    = 220f;
-    const float SectionStep   = 446f;
+    const float SectionTop    = 118f;   // 2026-10-23 上の札を消したので詰める
+    const float SectionStep   = 502f;
     const float LabelHeight   = 46f;
-    const float GridHeight    = 380f;   // 2026-10-23 枠の絵のカードが入るように少し高く
+    const float GridHeight    = 440f;   // 2026-10-23 カードをひとまわり大きく
 
     // コードで作る部品
     bool layoutBuilt;
@@ -139,6 +139,12 @@ public class ShopPanelUI : MonoBehaviour
         reserveChip = UITheme.NewChip(root, "予約枠", UITheme.Accent, "ReserveChip");
         UITheme.PlaceTopLeft(reserveChip.root.rectTransform,
             SideMargin + 500f, ChipY, 190f, ChipHeight);
+        // ★ 2026-10-23：上の帯と重なるので出さない（ゴールド・かけら・予約枠）。見出しも背景の絵の上では読めないので出さない
+        goldChip.root.gameObject.SetActive(false);
+        shardChip.root.gameObject.SetActive(false);
+        reserveChip.root.gameObject.SetActive(false);
+        title.gameObject.SetActive(false);
+        subtitle.gameObject.SetActive(false);
 
         // 死神ショップボタン（右上）
         if (deathShopButton == null)
@@ -155,8 +161,9 @@ public class ShopPanelUI : MonoBehaviour
         if (refreshButton != null)
         {
             UITheme.StyleButton(refreshButton, UITheme.Accent, Color.white, 26f, "更新");
+            // ★ 死神ショップの左に並べる
             UITheme.PlaceTopRight(
-                (RectTransform)refreshButton.transform, 26f, ChipY, 250f, ChipHeight);
+                (RectTransform)refreshButton.transform, 26f + 300f + 16f, 18f, 250f, 88f);
         }
 
         // 3つの区画
@@ -192,12 +199,12 @@ public class ShopPanelUI : MonoBehaviour
         GridLayoutGroup grid = container.GetComponent<GridLayoutGroup>();
         if (grid == null) grid = container.gameObject.AddComponent<GridLayoutGroup>();
         grid.padding = new RectOffset(14, 14, 14, 14);
-        grid.spacing = new Vector2(18f, 0f);
+        grid.spacing = new Vector2(10f, 0f);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = 4;
         grid.childAlignment = TextAnchor.UpperCenter;
         grid.startAxis = GridLayoutGroup.Axis.Horizontal;
-        grid.cellSize = new Vector2(214f, GridHeight - 28f);
+        grid.cellSize = new Vector2(222f, GridHeight - 28f);
     }
 
     Button FindChildButton(string name)

@@ -193,3 +193,34 @@ Also:
 7. a "selected" outline: a thin soft golden glow border of the same card shape, empty center.
 No glow effects on the five cards themselves.
 ```
+
+---
+
+## 8. ショップの棚（カードの後ろの灰色の板の代わり）
+```
+Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, front view, no text, no letters, no numbers.
+Style: medieval merchant's shop furniture, warm dark wood, iron fittings, crisp 1-pixel outlines, limited palette, 16-bit era.
+1. a long horizontal wooden display shelf seen from the front (about 160x56 pixels): a back board of vertical wooden planks with a thick front shelf edge at the bottom, iron brackets at both ends, a few nails and small scratches. The middle area is plain (it will be stretched horizontally).
+2. a small hanging wooden sign plate for the shelf label (about 48x16 pixels), empty, hanging from two short chains.
+```
+
+## 9. 強化（合成）の画面
+### 画面の形（案）
+- 上半分＝**作業台**。真ん中に選んでいる物の大きなカード。左に**材料の置き場**（必要な数だけ空きの枠が並ぶ）、右に**合成した後の姿**（Lv が1つ上がったカード）。間に矢印
+- 下半分＝持ち物の一覧（クイック装備の小さな札）。武器・スキル・アクセサリのタブ、並べ替え
+- 一覧の札を押す：まだ何も選んでいない／別の物 → 上の真ん中に「選んでいる物」として出る。選んでいる物と同じ物 → 左の材料の置き場へ移る
+- 材料を押す：一覧へ戻る
+- 右の「合成した後」を押す：合成（Lv2 以上の材料を使う時は今までどおり確認）。長押し：合成後の詳細
+- 材料がそろうと、矢印と右のカードが光る。必要なゴールドは右のカードの下
+
+### 素材
+```
+Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, front view, no text, no letters, no numbers.
+Style: a blacksmith-alchemist's fusion workbench, dark wood, iron and brass, faint purple magic glow, crisp 1-pixel outlines, limited palette, 16-bit era.
+1. a wide workbench panel seen from the front (about 160x80 pixels): a thick dark wooden tabletop with iron corner plates and a few tools (tongs, small hammer) lying at the far edges, the middle area plain (it will be stretched).
+2. an EMPTY material slot (about 28x32 pixels): a small iron tray / socket with a faint dashed inner outline, empty center.
+3. the same material slot FILLED state: the tray with a soft warm glow around its rim, empty center.
+4. a big ornate arrow pointing right (about 40x24 pixels) made of iron with brass rivets, two versions side by side: INACTIVE (dull iron) and ACTIVE (glowing purple runes along it).
+5. a result pedestal frame (about 56x64 pixels): a brass and dark wood display stand with a small purple magic circle engraved on its base, the upper part EMPTY transparent (a card will be placed there).
+6. a small cost plate (about 40x14 pixels) of brass with a coin engraved at the left end, the rest empty.
+```

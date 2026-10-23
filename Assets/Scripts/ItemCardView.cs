@@ -271,6 +271,9 @@ public class ItemCardView : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     bool art;
     RectTransform artRoot;
+    // ★ ほかの部品（ショップの予約ボタンなど）を、絵の窓の角に置くため
+    public RectTransform ArtRoot => artRoot;
+    public Vector2 WindowTopLeft { get; private set; }   // ArtRoot の中の位置（0〜1）
     Image windowBack, artFrame;
     Image[] gemImages;
     TextMeshProUGUI[] socketCounts;
@@ -312,6 +315,7 @@ public class ItemCardView : MonoBehaviour
         Box(artFrame.rectTransform, 0f, 0f, 1f, 1f, r);
 
         Rect w = f.window;
+        WindowTopLeft = new Vector2(w.xMin, w.yMax * r);
         Box(windowBack.rectTransform, w.xMin, w.yMin, w.xMax, w.yMax, r);
         windowBack.color = Color.Lerp(RarityTint(rarity), new Color(0.3f, 0.22f, 0.15f), 0.15f);
         Box(iconGlow.rectTransform, w.xMin, w.yMin, w.xMax, w.yMax, r);
