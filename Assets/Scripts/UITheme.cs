@@ -238,8 +238,7 @@ public static class UITheme
             // ★ 2026-10-23：読みやすく。太字にし、文字の色と反対の縁取りを付ける（絵の上でも読める）
             label.fontStyle |= FontStyles.Bold;
             bool lightText = Brightness(label.color) > 0.5f;
-            label.outlineWidth = 0.2f;
-            label.outlineColor = lightText ? new Color32(40, 18, 8, 255) : new Color32(255, 240, 210, 255);
+            TextOutline.Set(label, 0.2f, lightText ? new Color32(40, 18, 8, 255) : new Color32(255, 240, 210, 255));
             RectTransform lr = label.rectTransform;
             lr.anchorMin = Vector2.zero;
             lr.anchorMax = Vector2.one;
