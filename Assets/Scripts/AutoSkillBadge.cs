@@ -10,7 +10,7 @@ public class AutoSkillBadge : MonoBehaviour
     Image icon, shade;
     float lastRatio, pulse;
 
-    const float Size = 104f;   // 2026-10-22 実機で小さかったので大きく
+    const float Size = 128f;   // 2026-10-23 レア度の枠を付けたので少し大きく   // 2026-10-22 実機で小さかったので大きく
 
     public static void Add(RectTransform bar, SkillBase skill)
     {
@@ -35,34 +35,68 @@ public class AutoSkillBadge : MonoBehaviour
         AutoSkillBadge b = root.gameObject.AddComponent<AutoSkillBadge>();
         b.skill = skill;
 
-        Image back = UITheme.NewPanel(root, UITheme.Window, "Back");
-        back.sprite = GeneratedSprites.Circle; back.type = Image.Type.Simple;
-        UITheme.Stretch(back.rectTransform);
-        Color rc = ItemCardView.RarityColor(skill.skillData != null ? skill.skillData.rarity : 0);
-        Image ring = UITheme.NewPanel(root, rc, "Ring");
-        ring.sprite = GeneratedSprites.RoundedRectThickOutline; ring.type = Image.Type.Sliced;
-        UITheme.Stretch(ring.rectTransform);
+        int rarity = skill.skillData != null ? skill.skillData.rarity : 0;
+        Sprite frameSprite = RarityFrames.Frame(rarity);
+        if (frameSprite != null)
+        {
+            // ★ 2026-10-23：スキルカードと同じレア度の枠を小さくした形（C＝木枠 … UR＝聖なる遺物）。SSR・URは光も同じ
+            RarityFrames.Layout layout = RarityFrames.LayoutFor(rarity);
+            Image win = UITheme.NewPanel(root, new Color(0.1f, 0.08f, 0.07f, 1f), "Window");
+            win.sprite = null; win.type = Image.Type.Simple;
+            RarityFrames.AnchorTo(win.rectTransform, layout.window, -2f);
 
-        b.icon = UITheme.NewPanel(root, Color.white, "Icon");
-        b.icon.sprite = skill.skillData != null ? skill.skillData.iconSprite : null;
-        b.icon.type = Image.Type.Simple;
-        b.icon.preserveAspect = true;
-        b.icon.enabled = b.icon.sprite != null;
-        UITheme.Stretch(b.icon.rectTransform, 10f, 10f, 10f, 10f);
+            b.icon = UITheme.NewPanel(root, Color.white, "Icon");
+            b.icon.sprite = skill.skillData != null ? skill.skillData.iconSprite : null;
+            b.icon.type = Image.Type.Simple;
+            b.icon.preserveAspect = true;
+            b.icon.enabled = b.icon.sprite != null;
+            RarityFrames.AnchorTo(b.icon.rectTransform, layout.window, 2f);
+
+            b.shade = UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0.6f), "Shade");
+            b.shade.sprite = GeneratedSprites.RoundedRect;   // 塗り（Filled）は絵が無いと効かない
+            b.shade.type = Image.Type.Filled;
+            b.shade.fillMethod = Image.FillMethod.Radial360;
+            b.shade.fillOrigin = (int)Image.Origin360.Top;
+            RarityFrames.AnchorTo(b.shade.rectTransform, layout.window, 0f);
+
+            Image frame = UIArt.Icon(root, frameSprite, "Frame");
+            frame.preserveAspect = false;
+            UITheme.Stretch(frame.rectTransform);
+            CardShine.Attach(frame.rectTransform, rarity);
+
+            // 名前の帯に短い名前
+            TextMeshProUGUI n = UITheme.NewText(root, skill.skillName, 18f, UITheme.Text, TextAlignmentOptions.Center, "Name");
+            n.enableAutoSizing = true; n.fontSizeMin = 10f; n.fontSizeMax = 18f;
+            n.textWrappingMode = TextWrappingModes.NoWrap;
+            RarityFrames.AnchorTo(n.rectTransform, layout.name, 2f);
+        }
+        else
+        {
+            Image back = UITheme.NewPanel(root, UITheme.Window, "Back");
+            back.sprite = GeneratedSprites.Circle; back.type = Image.Type.Simple;
+            UITheme.Stretch(back.rectTransform);
+            Image ring = UITheme.NewPanel(root, ItemCardView.RarityColor(rarity), "Ring");
+            ring.sprite = GeneratedSprites.RoundedRectThickOutline; ring.type = Image.Type.Sliced;
+            UITheme.Stretch(ring.rectTransform);
+            b.icon = UITheme.NewPanel(root, Color.white, "Icon");
+            b.icon.sprite = skill.skillData != null ? skill.skillData.iconSprite : null;
+            b.icon.type = Image.Type.Simple;
+            b.icon.preserveAspect = true;
+            b.icon.enabled = b.icon.sprite != null;
+            UITheme.Stretch(b.icon.rectTransform, 10f, 10f, 10f, 10f);
+            b.shade = UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0.6f), "Shade");
+            b.shade.sprite = GeneratedSprites.Circle;
+            b.shade.type = Image.Type.Filled;
+            b.shade.fillMethod = Image.FillMethod.Radial360;
+            b.shade.fillOrigin = (int)Image.Origin360.Top;
+            UITheme.Stretch(b.shade.rectTransform);
+        }
         if (b.icon.sprite == null)
         {
             TextMeshProUGUI t = UITheme.NewText(root, skill.skillName.Length > 2 ? skill.skillName.Substring(0, 2) : skill.skillName,
                 22f, UITheme.LightText, TextAlignmentOptions.Center, "Short");
             UITheme.Stretch(t.rectTransform);
         }
-
-        // クールタイムの暗幕（時計回りに減る）
-        b.shade = UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0.6f), "Shade");
-        b.shade.sprite = GeneratedSprites.Circle;
-        b.shade.type = Image.Type.Filled;
-        b.shade.fillMethod = Image.FillMethod.Radial360;
-        b.shade.fillOrigin = (int)Image.Origin360.Top;
-        UITheme.Stretch(b.shade.rectTransform);
 
         // 「自動」の印（歯車）
         Image gear = UITheme.NewPanel(root, Color.white, "Auto");
@@ -72,6 +106,12 @@ public class AutoSkillBadge : MonoBehaviour
         gr.anchorMin = gr.anchorMax = new Vector2(1f, 0f);
         gr.pivot = new Vector2(0.7f, 0.3f);
         gr.sizeDelta = new Vector2(40f, 40f);
+    }
+
+    public static void HideAll()
+    {
+        foreach (AutoSkillBadge b in FindObjectsOfType<AutoSkillBadge>())
+            if (b.transform.parent != null) b.transform.parent.gameObject.SetActive(false);
     }
 
     void Update()

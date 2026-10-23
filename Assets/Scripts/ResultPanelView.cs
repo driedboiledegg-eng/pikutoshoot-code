@@ -229,6 +229,8 @@ public class ResultPanelView : MonoBehaviour
         // ★ 戦闘中の一時停止ボタンが見出しに重なるので隠す
         PauseManager pause = FindObjectOfType<PauseManager>();
         if (pause != null && pause.pauseButton != null) pause.pauseButton.gameObject.SetActive(false);
+        // ★ 自動スキルの印は後から作られて前に出るため、手に入れたものの一覧に重なっていた。隠す（2026-10-23）
+        AutoSkillBadge.HideAll();
 
         if (dropHeader != null)
             dropHeader.text = dropCount > 0

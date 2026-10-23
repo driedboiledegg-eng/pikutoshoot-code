@@ -136,9 +136,9 @@ public class StageDetailView : MonoBehaviour
 
         // 書類は 950x1400。下の 23% はリボンと封蝋なので、中身は上から 1000 までに収める
         const float side = 100f;
-        UITheme.PlaceTopStretch(titleText.rectTransform, side + 60f, 84f, 58f);
+        UITheme.PlaceTopStretch(titleText.rectTransform, side + 70f, 98f, 60f);
         titleText.alignment = TextAlignmentOptions.Center;
-        titleText.enableAutoSizing = true; titleText.fontSizeMin = 28f; titleText.fontSizeMax = 44f;
+        titleText.enableAutoSizing = true; titleText.fontSizeMin = 34f; titleText.fontSizeMax = 54f; titleText.fontStyle = FontStyles.Bold;
         if (close != null)
         {
             Sprite x = UIArt.Get("Kit/close");
@@ -150,23 +150,24 @@ public class StageDetailView : MonoBehaviour
                 ColorBlock c = close.colors; c.normalColor = c.selectedColor = Color.white; close.colors = c;
                 foreach (TextMeshProUGUI t in close.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
             }
-            UITheme.PlaceTopRight((RectTransform)close.transform, 78f, 74f, 70f, 70f);
+            UITheme.PlaceTopRight((RectTransform)close.transform, 74f, 84f, 80f, 80f);
         }
 
         // 絵：印刷された額縁
         Sprite pic = UIArt.Get("Docs/contract_picture");
         if (pic != null) { stageFrame.sprite = pic; stageFrame.type = Image.Type.Sliced; stageFrame.pixelsPerUnitMultiplier = 0.3f; stageFrame.color = Color.white; }
-        UITheme.PlaceTopStretch(stageFrame.rectTransform, side, 146f, 250f);
+        UITheme.PlaceTopStretch(stageFrame.rectTransform, side, 162f, 230f);
         stageImage.preserveAspect = true;
         UITheme.Inset(stageImage.rectTransform, 34f, 30f, 34f, 30f);
 
-        UITheme.PlaceTopStretch(descriptionText.rectTransform, side + 8f, 402f, 62f);
-        descriptionText.fontSizeMax = 22f;
+        UITheme.PlaceTopStretch(descriptionText.rectTransform, side + 8f, 398f, 62f);
+        descriptionText.fontSizeMax = 27f; descriptionText.fontSizeMin = 20f;
+        descriptionText.color = new Color(0.27f, 0.16f, 0.08f);
 
-        Heading(root, enemyHeader, 466f);
+        Heading(root, enemyHeader, 464f);
         PlaceGrid(root, enemyGrid, "EnemyGridBack", 506f, 206f, side, new Vector2(226f, 86f), 3);
-        Heading(root, dropHeader, 716f);
-        PlaceGrid(root, dropGrid, "DropGridBack", 756f, 186f, side, new Vector2(124f, 158f), 5);
+        Heading(root, dropHeader, 714f);
+        PlaceGrid(root, dropGrid, "DropGridBack", 754f, 186f, side, new Vector2(124f, 158f), 5);
 
         // 受けるボタンは封蝋の上
         if (challenge != null)
@@ -178,7 +179,8 @@ public class StageDetailView : MonoBehaviour
     {
         Sprite orn = UIArt.Get("Docs/contract_heading");
         UITheme.PlaceTopStretch(text.rectTransform, 100f, y, 38f);
-        text.fontSize = 26f;
+        text.fontSize = 32f; text.fontStyle = FontStyles.Bold;
+        text.color = new Color(0.3f, 0.15f, 0.07f);
         text.alignment = TextAlignmentOptions.Center;
         if (orn == null || root.Find(text.name + "_Orn") != null) return;
         Image o = UIArt.Icon(root, orn, text.name + "_Orn");
@@ -392,11 +394,12 @@ public class StageDetailView : MonoBehaviour
         }
 
         TextMeshProUGUI name = UITheme.NewText(card.rectTransform,
-            known ? entry.displayName : "？", 22f,
+            known ? entry.displayName : "？", 26f,
             known ? UITheme.Text : UITheme.SubText,
             TextAlignmentOptions.Left, "Name");
         name.textWrappingMode = TextWrappingModes.NoWrap;
         name.overflowMode = TextOverflowModes.Ellipsis;
+        name.enableAutoSizing = true; name.fontSizeMin = 17f; name.fontSizeMax = 26f;
         RectTransform nameRect = name.rectTransform;
         nameRect.anchorMin = new Vector2(0f, 0.46f);
         nameRect.anchorMax = new Vector2(1f, 1f);
@@ -404,7 +407,7 @@ public class StageDetailView : MonoBehaviour
         nameRect.offsetMax = new Vector2(-8f, -10f);
 
         TextMeshProUGUI countText = UITheme.NewText(card.rectTransform,
-            $"×{count}", 22f, UITheme.Gold, TextAlignmentOptions.Left, "Count");
+            $"×{count}", 26f, new Color(0.55f, 0.3f, 0.05f), TextAlignmentOptions.Left, "Count");
         RectTransform countRect = countText.rectTransform;
         countRect.anchorMin = new Vector2(0f, 0f);
         countRect.anchorMax = new Vector2(1f, 0.46f);
@@ -461,7 +464,7 @@ public class StageDetailView : MonoBehaviour
             markRect.offsetMin = markRect.offsetMax = Vector2.zero;
         }
 
-        TextMeshProUGUI nameText = UITheme.NewText(card.rectTransform, name, 20f,
+        TextMeshProUGUI nameText = UITheme.NewText(card.rectTransform, name, 22f,
             known ? UITheme.Text : UITheme.SubText,
             TextAlignmentOptions.Center, "Name");
         nameText.textWrappingMode = TextWrappingModes.NoWrap;

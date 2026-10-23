@@ -171,11 +171,10 @@ public class StageSelectManager : MonoBehaviour
             Button button = rt.gameObject.AddComponent<Button>();
             TextMeshProUGUI label = UITheme.NewText(rt, "世界地図", 30f, UITheme.Text, TextAlignmentOptions.Center);
             UITheme.Stretch(label.rectTransform);
-            UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 30f, "世界地図");
+            UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 36f, "世界地図");
 
-            // 大陸地図の右上に重ねる
-            RectTransform map = continentMapImage.rectTransform;
-            UITheme.PlaceTopRight(rt, 20f, -map.anchoredPosition.y + 20f, 190f, 76f);
+            // ★ 看板の下の段の右（地図の絵には重ねない）
+            UITheme.PlaceTopRight(rt, 24f, 126f, 220f, 80f);
             rt.SetAsLastSibling();
             button.onClick.AddListener(OpenWorldMap);
         }
@@ -448,8 +447,8 @@ public class StageSelectManager : MonoBehaviour
             // ★ 窓を、看板の下から画面の下まで広げる（依頼書の並びは、この上に重なる）
             mapViewportRect.anchorMin = Vector2.zero;
             mapViewportRect.anchorMax = Vector2.one;
-            mapViewportRect.offsetMin = Vector2.zero;
-            mapViewportRect.offsetMax = new Vector2(0f, -120f);
+            mapViewportRect.offsetMin = new Vector2(0f, StripHeight - 70f);   // ★ 下は依頼書の並び（掲示板の板の上）。地図の下の端に少し重ねる
+            mapViewportRect.offsetMax = new Vector2(0f, -(120f + MapTopRow));   // 看板と、ボタンの段の下から
             mapViewportRect.SetAsFirstSibling();
         }
 
@@ -499,11 +498,73 @@ public class StageSelectManager : MonoBehaviour
             row.childAlignment = TextAnchor.MiddleLeft;
         }
         StylePanelAsPaper();
+        FitStageStrip(content, row);
 
         ContentSizeFitter fitter = content.GetComponent<ContentSizeFitter>();
         if (fitter == null) fitter = content.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+    }
+
+    // ★ 2026-10-23：依頼書の並び。カード（300x400）がまるごと入る高さにし、明るい下地は消して掲示板の板の上に直接貼った形に。
+    //   上の端（地図との境目）には影を落として、地図の上に紙が重なって見えるように
+    const float StripHeight = 480f;
+    const float MapTopRow = 96f;   // 「閉じる」「世界地図」を置く段
+    void FitStageStrip(RectTransform content, HorizontalLayoutGroup row)
+    {
+        ScrollRect scroll = content.GetComponentInParent<ScrollRect>();
+        if (scroll == null) return;
+        RectTransform sv = (RectTransform)scroll.transform;
+        sv.anchorMin = new Vector2(0f, 0f); sv.anchorMax = new Vector2(1f, 0f);
+        sv.pivot = new Vector2(0.5f, 0f);
+        sv.anchoredPosition = Vector2.zero;
+        sv.sizeDelta = new Vector2(0f, StripHeight);
+        Image svImage = sv.GetComponent<Image>();
+        if (svImage != null) svImage.color = new Color(1f, 1f, 1f, 0f);   // 押せる範囲は残す
+        // スクロールバーは出さない
+        if (scroll.horizontalScrollbar != null) scroll.horizontalScrollbar.gameObject.SetActive(false);
+        if (scroll.verticalScrollbar != null) scroll.verticalScrollbar.gameObject.SetActive(false);
+        scroll.horizontalScrollbar = null; scroll.verticalScrollbar = null;
+        scroll.vertical = false;
+
+        RectTransform vp = scroll.viewport != null ? scroll.viewport : (RectTransform)content.parent;
+        vp.anchorMin = Vector2.zero; vp.anchorMax = Vector2.one;
+        vp.offsetMin = vp.offsetMax = Vector2.zero;
+        // 上下は切らない（選んだ紙は少し大きく・傾くため）。左右だけ画面の端で切る
+        Mask mask = vp.GetComponent<Mask>();
+        if (mask != null) mask.enabled = false;
+        Image vpImage = vp.GetComponent<Image>();
+        if (vpImage != null) vpImage.color = new Color(1f, 1f, 1f, 0f);
+        RectMask2D rm = vp.GetComponent<RectMask2D>();
+        if (rm == null) rm = vp.gameObject.AddComponent<RectMask2D>();
+        rm.padding = new Vector4(0f, -80f, 0f, -120f);
+
+        // 中身は窓の高さいっぱい、カードは縦の真ん中
+        content.anchorMin = new Vector2(0f, 0f); content.anchorMax = new Vector2(0f, 1f);
+        content.pivot = new Vector2(0f, 0.5f);
+        content.offsetMin = new Vector2(content.offsetMin.x, 0f);
+        content.offsetMax = new Vector2(content.offsetMax.x, 0f);
+        if (row != null)
+        {
+            row.padding = new RectOffset(40, 40, 30, 50);
+            row.childAlignment = TextAnchor.MiddleLeft;
+            row.childControlHeight = false; row.childControlWidth = false;
+            row.childForceExpandHeight = false; row.childForceExpandWidth = false;
+        }
+
+        // 境目の影（上から下へ薄くなる）
+        if (sv.Find("StripShadow") == null)
+        {
+            Image shadow = UIArt.Icon(sv, CommonEffectSprites.Glow, "StripShadow");
+            shadow.preserveAspect = false;
+            shadow.color = new Color(0.08f, 0.04f, 0.02f, 0.55f);
+            RectTransform sr = shadow.rectTransform;
+            sr.anchorMin = new Vector2(-0.2f, 1f); sr.anchorMax = new Vector2(1.2f, 1f);
+            sr.pivot = new Vector2(0.5f, 0.5f);
+            sr.anchoredPosition = new Vector2(0f, -70f);
+            sr.sizeDelta = new Vector2(0f, 90f);
+            shadow.transform.SetAsFirstSibling();
+        }
     }
 
     // ★ ステージ選択の画面を古い紙の見た目に（2026-10-22）。下のメニューに重なっていた「閉じる」を地図の左上へ
@@ -551,8 +612,10 @@ public class StageSelectManager : MonoBehaviour
         {
             close.anchorMin = close.anchorMax = new Vector2(0f, 1f);
             close.pivot = new Vector2(0f, 1f);
-            close.anchoredPosition = new Vector2(20f, -140f);
-            close.sizeDelta = new Vector2(170f, 68f);
+            close.anchoredPosition = new Vector2(24f, -126f);   // ★ 看板の下の段（地図の絵には重ねない）
+            close.sizeDelta = new Vector2(220f, 80f);
+            Button cb = close.GetComponent<Button>();
+            if (cb != null) UITheme.StyleButton(cb, UITheme.PanelRaised, UITheme.Text, 36f);
             close.SetAsLastSibling();
         }
     }

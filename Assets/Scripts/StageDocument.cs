@@ -22,15 +22,28 @@ public static class StageDocument
         RectTransform root = (RectTransform)card.transform;
 
         // ★ 2026-10-23：掲示板に鋲で留めた依頼書の絵（生成AI、UI/Docs）
-        Image paper = card.GetComponent<Image>();
-        if (paper == null) paper = card.gameObject.AddComponent<Image>();
-        paper.sprite = UIArt.Get("Docs/quest_front");
-        paper.type = Image.Type.Simple;
+        //   紙は子（Paper）に描く。本体は透明（押せる範囲だけ）にして、選んだ時の光をその後ろに敷けるように
+        Image hit = card.GetComponent<Image>();
+        if (hit == null) hit = card.gameObject.AddComponent<Image>();
+        hit.sprite = null;
+        hit.color = new Color(1f, 1f, 1f, 0f);
+        hit.raycastTarget = true;
+        Transform pt = root.Find("Paper");
+        Image paper = pt != null ? pt.GetComponent<Image>() : UIArt.Icon(root, UIArt.Get("Docs/quest_front"), "Paper");
         paper.preserveAspect = false;
         paper.color = Color.white;
-        paper.raycastTarget = true;
-        if (card.cardButton != null && card.cardButton.targetGraphic == null) card.cardButton.targetGraphic = paper;
+        UITheme.Stretch(paper.rectTransform);
+        paper.transform.SetAsFirstSibling();
+        if (card.cardButton != null) { card.cardButton.targetGraphic = paper; card.cardButton.transition = Selectable.Transition.ColorTint; }
         root.sizeDelta = new Vector2(300f, 400f);   // 絵の縦横（89x118）に近く
+        LayoutElement le = card.GetComponent<LayoutElement>();
+        if (le != null) { le.preferredWidth = 300f; le.preferredHeight = 400f; }
+
+        // 選んだ時：紙の後ろから、ろうそくの灯りのような柔らかい光（黄色い板は出さない）
+        card.selectionFrameSprite = CommonEffectSprites.Glow;
+        card.selectionFramePadding = 70f;
+        card.selectedFrameColor = new Color(1f, 0.82f, 0.45f, 0.85f);
+        card.pulseSelection = true;
 
         Transform bg = root.Find("Background");
         if (bg != null) bg.gameObject.SetActive(false);

@@ -51,6 +51,19 @@ public class StageCardUI : MonoBehaviour
     [Tooltip("選択枠が本体からどれだけはみ出すか（ピクセル）")]
     public float selectionFramePadding = 10f;
 
+    // ★ 選んだ時の光をゆっくり脈打たせる（依頼書のカード）
+    [HideInInspector] public bool pulseSelection;
+
+    void Update()
+    {
+        if (!pulseSelection || selectionFrameImage == null || !selectionFrameImage.gameObject.activeSelf) return;
+        float k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f);
+        Color c = selectedFrameColor;
+        c.a *= Mathf.Lerp(0.55f, 1f, k);
+        selectionFrameImage.color = c;
+        selectionFrameImage.transform.localScale = Vector3.one * Mathf.Lerp(0.98f, 1.03f, k);
+    }
+
     // ★ 依頼書として置いた時の傾き（選ぶとまっすぐになる。StageDocument）
     [HideInInspector] public float restAngle;
 
