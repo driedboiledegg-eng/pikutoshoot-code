@@ -204,7 +204,7 @@ public class StageDetailView : MonoBehaviour
         // 一覧（同じ場所に重ねる）
         // 敵の札は横長（縦横 2.7）なので2列
         enemyBack = PlaceGrid(root, enemyGrid, "EnemyGridBack", 764f, 310f, side, new Vector2(352f, 130f), 2);
-        dropBack = PlaceGrid(root, dropGrid, "DropGridBack", 764f, 310f, side, new Vector2(118f, 132f), 6);
+        dropBack = PlaceGrid(root, dropGrid, "DropGridBack", 764f, 310f, side, new Vector2(132f, 132f), 5);
 
         if (challenge != null)
         {
@@ -545,6 +545,7 @@ public class StageDetailView : MonoBehaviour
     GameObject CreateDropCard(string name, Sprite icon, int rarity,
         string typeLabel, bool known)
     {
+        if (RarityFrames.Frame(0) != null) return SkillFrameCard.Create(dropGrid, icon, name, rarity, known, typeLabel);   // ★ 戦闘中のスキルカードと同じ見た目（2026-10-23）
         Color accent = known
             ? ItemCardView.RarityColor(rarity) : UITheme.Line;
 

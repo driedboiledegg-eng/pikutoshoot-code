@@ -54,12 +54,24 @@ public class HomeUIStyler : MonoBehaviour
         if (canvas == null) return;
 
         StyleBackground(canvas);
+        HideLeftovers(canvas);
         StyleTopBar(canvas);
         StyleBottomNav(canvas);
         StyleMainContent(canvas);
         AvoidScreenCutout(canvas);
         FitGridsToWidth(canvas);
         SetupExpedition();
+    }
+
+    // ★ 2026-10-23：初期のころの「pikutoshoot」の文字と「ステージかいし」ボタン（画面の真ん中）。
+    //   いつもは紙のパネルの後ろに隠れていたが、背景の絵を見せるタブ（図鑑など）で透けて見えたので消す
+    void HideLeftovers(Canvas canvas)
+    {
+        foreach (string n in new[] { "TitleText", "StartButton" })
+        {
+            Transform t = canvas.transform.Find(n);
+            if (t != null) t.gameObject.SetActive(false);
+        }
     }
 
     // ★ 列の数が決まったカードの並びが、縦長の iPhone の横幅に収まらない時は縮めて収める（GridFitWidth）

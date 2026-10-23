@@ -134,3 +134,41 @@ All cards share the same horizontal shape (about 80x40 pixels): on the left a sq
 5. unknown enemy: the same card but folded and sealed with a dark wax seal over the portrait window, slightly darker paper
 6. a small round red ink stamp shape for the threat rank (about 16x16, empty center, for a letter written by code)
 ```
+
+---
+
+## 6. 図鑑（「書見台の上の魔物図鑑」にする）
+
+### 方針
+- 図鑑のタブは、書斎の背景の上に**分厚い革の本を1冊開いた形**にする。ページの紙の上に一覧・詳細を書くので、背景の上でも読める
+- タブ（敵・武器・スキル）＝本の上から垂れる**しおりのリボン**（3色）。検索＝**紙の付箋に虫眼鏡**。絞り込み＝**真鍮の小さな札**
+- 一覧
+  - 敵：ステージ詳細と同じ**敵の札**（脅威ごとの枠・朱の判子・未遭遇は封）を2列
+  - 武器・スキル：ほかの画面と同じ**レア度の枠のカード**（武器＝縦長のカード、スキル＝戦闘中のスキルカード）を3列。まだ見ていない物は暗い札に「？」
+- 詳細（いま一番見にくい所）
+  - いちばん上に**大きな標本の額**（敵の絵、下に名札、右上に脅威の判子）
+  - その下に「出没する場所」「持っている武器」「奪える能力」を、同じカード（スキルカードの形）で並べる
+  - 数値（HP・攻撃など）は**印の絵＋数**の表。物語の話は**封をした手紙**（読める段階になると封が開く）
+  - 「戻る」は本の左上の**しおり**
+
+### 6-1. 本とページ（縦長）
+```
+Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, front view, no text, no letters, no numbers.
+Style: an old monster encyclopedia, dark brown leather and aged parchment, brass corners, crisp 1-pixel outlines, limited palette, 16-bit era.
+1. a tall single book page (about 96x160 pixels): aged parchment with a dark leather book cover edge visible around it, brass corner protectors on the four corners, a slightly darker binding shadow along the left side, faint stains. The inside is EMPTY plain paper (it will be stretched).
+2. three ribbon bookmarks hanging down (each about 24x48 pixels): red, green, blue silk ribbons with a small brass tip, each in two versions side by side: SELECTED (longer, bright) and NOT SELECTED (shorter, faded).
+3. a search slip (about 96x20 pixels): a torn paper strip pinned at the left with a small brass magnifying glass drawn at the left end, the rest empty.
+4. small brass label plates for filters (about 40x16 pixels), two versions: ON (polished, bright) and OFF (dull, darker).
+5. a back button shaped like a short leather bookmark tab pointing left (about 40x20 pixels), empty.
+```
+
+### 6-2. 標本の額と、物語の手紙
+```
+Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, front view, no text, no letters, no numbers.
+Style: naturalist's specimen display, dark wood and brass, aged parchment, crisp 1-pixel outlines, limited palette, 16-bit era.
+1. a large specimen display frame (about 80x80 pixels): ornate dark wooden frame with brass corners and a small brass nameplate attached at the bottom center (empty plate), the inside is an EMPTY transparent window.
+2. the same frame for a boss: blackened iron with red accents and a small horned skull ornament at the top.
+3. a sealed letter (about 72x40 pixels): folded parchment closed with a red wax seal and a string, slightly worn.
+4. the same letter opened flat (about 72x48 pixels): unfolded parchment with a broken wax seal at the top, the inside EMPTY for text.
+5. a stat row strip (about 96x12 pixels): a faint ink-ruled line with a small dot at the left end, for listing numbers.
+```

@@ -168,8 +168,20 @@ public class EncyclopediaUI : MonoBehaviour
         Stretch(detailRect, 0f, 0f, 0f, 0f);
         detailView = detailRect.gameObject;
 
+        // ★ 2026-10-23：背景の絵（書斎）の上では文字が読めなかったので、詳細は古い紙のページに書く
+        Sprite pageSprite = UIArt.Get("Docs/poster_sheet");
+        float pageSide = 0f, pageTop = 0f, pageBottom = 0f;
+        if (pageSprite != null)
+        {
+            Image page = UIArt.Icon(detailRect, pageSprite, "Page");
+            page.preserveAspect = false;
+            Stretch(page.rectTransform, -8f, -8f, -8f, -8f);
+            page.transform.SetAsFirstSibling();
+            pageSide = 64f; pageTop = 56f; pageBottom = 70f;
+        }
+
         RectTransform detailBar = CreateRect("DetailBar", detailRect);
-        SetTopBand(detailBar, 0f, 96f, 0f);
+        SetTopBand(detailBar, pageTop, 96f, pageSide);
 
         Button backButton = CreateButton(detailBar, "＜ 戻る", 34f, GoBack);
         RectTransform backRect = (RectTransform)backButton.transform;
@@ -184,7 +196,7 @@ public class EncyclopediaUI : MonoBehaviour
         Stretch(detailTitle.rectTransform, 224f, 0f, 0f, 0f);
 
         detailScroll = CreateScrollView(detailRect, out detailContent);
-        Stretch((RectTransform)detailScroll.transform, 0f, 0f, 0f, 112f);
+        Stretch((RectTransform)detailScroll.transform, pageSide, pageBottom, pageSide, 112f + pageTop);
         VerticalLayoutGroup detailLayout = detailContent.gameObject.AddComponent<VerticalLayoutGroup>();
         detailLayout.padding = new RectOffset(8, 8, 8, 60);
         detailLayout.spacing = 18f;
