@@ -35,6 +35,7 @@ public class UpgradePanelUI : MonoBehaviour
     // 現在のタブ
     public enum StrengthenTab { Weapon, Skill, Accessory }
     private StrengthenTab currentTab = StrengthenTab.Weapon;
+    private UpgradeWorkbench bench;
 
     // 並べ替え・絞り込みの帯（コードで一覧の上に作る）
     private ItemSortBar sortBar;
@@ -59,7 +60,23 @@ public class UpgradePanelUI : MonoBehaviour
     {
         PaperSkin.Apply(upgradePanel);
         Transform list = upgradePanel.transform.Find("WeaponListPanel");
-        if (list == null) return;
+        if (list == null) list = upgradePanel.transform;
+        // ★ 2026-10-23：上半分を作業台に、下半分を小さな札の一覧に（UpgradeWorkbench）
+        if (bench == null)
+        {
+            bench = UpgradeWorkbench.Attach(this, (RectTransform)list, 104f);
+            if (bench != null && itemListContent != null)
+            {
+                ScrollRect sr = itemListContent.GetComponentInParent<ScrollRect>(true);
+                if (sr != null)
+                {
+                    RectTransform r = (RectTransform)sr.transform;
+                    r.offsetMax = new Vector2(r.offsetMax.x, -(104f + UpgradeWorkbench.Height + 8f));
+                }
+                GridLayoutGroup g = itemListContent.GetComponent<GridLayoutGroup>();
+                if (g != null) { g.cellSize = new Vector2(196f, 206f); g.constraintCount = 5; g.spacing = new Vector2(10f, 10f); }
+            }
+        }
         Transform title = list.Find("TitleText");
         if (title != null) title.gameObject.SetActive(false);   // 下のタブ「強化」で分かるので出さない
         RectTransform decompose = list.Find("DecomposeModeButton") as RectTransform;
@@ -112,6 +129,7 @@ public class UpgradePanelUI : MonoBehaviour
         listUIItems.Clear();
 
         if (InventoryManager.Instance == null) return;
+        if (bench != null) bench.Validate();
 
         if (sortBar == null)
             sortBar = ItemSortBar.Attach(itemListContent, RefreshItemList);
@@ -123,6 +141,7 @@ public class UpgradePanelUI : MonoBehaviour
                     InventoryManager.Instance.WeaponInventory))
                 {
                     if (upgradeItemPrefab == null) break;
+                    if (bench != null && bench.IsOnBench(item)) continue;   // 作業台の上の物は一覧に出さない
                     GameObject ui = Instantiate(
                         upgradeItemPrefab, itemListContent);
                     UpgradeItemUI itemUI =
@@ -138,6 +157,7 @@ public class UpgradePanelUI : MonoBehaviour
                     InventoryManager.Instance.SkillInventory))
                 {
                     if (skillUpgradeItemPrefab == null) break;
+                    if (bench != null && bench.IsOnBench(item)) continue;
                     GameObject ui = Instantiate(
                         skillUpgradeItemPrefab, itemListContent);
                     SkillEquipItemUI itemUI =
@@ -154,6 +174,7 @@ public class UpgradePanelUI : MonoBehaviour
                     InventoryManager.Instance.AccessoryInventory))
                 {
                     if (skillUpgradeItemPrefab == null) break;
+                    if (bench != null && bench.IsOnBench(item)) continue;
                     GameObject ui = Instantiate(
                         skillUpgradeItemPrefab, itemListContent);
                     SkillEquipItemUI itemUI =
@@ -200,6 +221,7 @@ public class UpgradePanelUI : MonoBehaviour
     public void OnItemSelected(InventoryItem item)
     {
         selectedWeaponItem = item;
+        if (bench != null) { bench.Pick(item); return; }   // ★ 作業台へ（詳細は長押し）
 
         if (detailPanelUI != null)
             detailPanelUI.OpenDetail(item, this);
@@ -210,6 +232,7 @@ public class UpgradePanelUI : MonoBehaviour
     // ★ アクセサリが選択された時 → アクセサリ詳細画面を開く
     public void OnAccessorySelected(AccessoryInventoryItem item)
     {
+        if (bench != null) { bench.Pick(item); return; }
         if (accessoryDetailPanelUI != null)
             accessoryDetailPanelUI.OpenDetail(item, this);
         else
@@ -219,6 +242,7 @@ public class UpgradePanelUI : MonoBehaviour
     // ★ スキルが選択された時（今後スキル詳細画面を追加予定）
     public void OnSkillSelected(SkillInventoryItem item)
     {
+        if (bench != null) { bench.Pick(item); return; }
         if (skillDetailPanelUI != null)
             skillDetailPanelUI.OpenDetail(item, this);
         else

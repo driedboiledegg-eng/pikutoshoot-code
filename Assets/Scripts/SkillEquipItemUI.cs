@@ -85,6 +85,7 @@ public class SkillEquipItemUI : MonoBehaviour
     public void SetupSkillForUpgrade(
         SkillInventoryItem item, UpgradePanelUI parent)
     {
+        LongPressDetail.Attach(gameObject, item);
         skillItem          = item;
         accessoryItem      = null;
         upgradeParentUI    = parent;
@@ -96,6 +97,7 @@ public class SkillEquipItemUI : MonoBehaviour
     public void SetupAccessoryForUpgrade(
         AccessoryInventoryItem item, UpgradePanelUI parent)
     {
+        LongPressDetail.Attach(gameObject, item);
         accessoryItem      = item;
         skillItem          = null;
         upgradeParentUI    = parent;
@@ -106,7 +108,7 @@ public class SkillEquipItemUI : MonoBehaviour
 
     // クイック装備の枠は横長（460x140）なので置き方を変える
     // ★ 2026-10-23：クイック装備もレア度の枠の絵（縦長）にそろえる
-    ItemCardView.Layout CardLayout => quickEquipParentUI != null ? ItemCardView.Layout.Quick : ItemCardView.Layout.Card;   // クイック装備は専用の小さな札
+    ItemCardView.Layout CardLayout => quickEquipParentUI != null || upgradeParentUI != null ? ItemCardView.Layout.Quick : ItemCardView.Layout.Card;   // クイック装備は専用の小さな札
 
     // ===== UI更新 =====
     void UpdateUI()

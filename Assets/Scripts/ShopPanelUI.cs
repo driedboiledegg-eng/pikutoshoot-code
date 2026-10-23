@@ -194,11 +194,31 @@ public class ShopPanelUI : MonoBehaviour
         UITheme.PlaceTopStretch(back.rectTransform,
             SideMargin, top + LabelHeight + 6f, GridHeight);
         back.transform.SetSiblingIndex(rect.GetSiblingIndex());
+        // ★ 2026-10-23：灰色の板の代わりに木の棚（UI/Shop/shop_shelf）、区画の名前は鎖で吊るした木の札
+        Sprite shelf = UIArt.Get("Shop/shop_shelf");
+        if (shelf != null)
+        {
+            back.sprite = shelf; back.type = Image.Type.Sliced; back.pixelsPerUnitMultiplier = 0.45f; back.color = Color.white;
+            Sprite sign = UIArt.Get("Shop/shop_sign");
+            if (sign != null)
+            {
+                Image si = UIArt.Icon(root, sign, label + "Sign");
+                si.preserveAspect = true;
+                UITheme.PlaceTopLeft(si.rectTransform, SideMargin + 40f, top - 50f, 250f, 120f);
+                si.transform.SetSiblingIndex(text.transform.GetSiblingIndex());
+                UITheme.PlaceTopLeft(text.rectTransform, SideMargin + 40f, top + 6f, 250f, 56f);
+                text.alignment = TextAlignmentOptions.Center;
+                text.color = UITheme.LightText;
+                text.fontStyle = FontStyles.Bold;
+                text.enableAutoSizing = true; text.fontSizeMin = 18f; text.fontSizeMax = 30f;
+                TextOutline.Set(text, 0.2f, new Color32(40, 18, 8, 255));
+            }
+        }
 
         // 4枠を横に並べる
         GridLayoutGroup grid = container.GetComponent<GridLayoutGroup>();
         if (grid == null) grid = container.gameObject.AddComponent<GridLayoutGroup>();
-        grid.padding = new RectOffset(14, 14, 14, 14);
+        grid.padding = shelf != null ? new RectOffset(30, 30, 20, 40) : new RectOffset(14, 14, 14, 14);   // 棚の柱と前の板の内側
         grid.spacing = new Vector2(10f, 0f);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = 4;

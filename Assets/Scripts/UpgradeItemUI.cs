@@ -42,6 +42,7 @@ public class UpgradeItemUI : MonoBehaviour
     {
         item     = inventoryItem;
         parentUI = parent;
+        LongPressDetail.Attach(gameObject, inventoryItem);   // ★ 長押しで詳細（タップは作業台へ。2026-10-23）
         UpdateUI(false);
     }
 
@@ -52,7 +53,7 @@ public class UpgradeItemUI : MonoBehaviour
 
         // ★ カードの見た目は共通部品（ItemCardView）に任せる
         //   色の球ではなく、文字つきのバッジで属性と攻防を表示する
-        ItemCardView.Attach(gameObject).Set(new ItemCardView.Info
+        ItemCardView.Attach(gameObject, ItemCardView.Layout.Quick).Set(new ItemCardView.Info
         {
             icon = data.iconSprite != null ? data.iconSprite : data.weaponSprite,
             name = data.weaponName,
