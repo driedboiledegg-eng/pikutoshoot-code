@@ -35,7 +35,9 @@ public class PixelArtImportPostprocessor : AssetPostprocessor
         if (assetPath.StartsWith(UIPath))
         {
             TextureImporter ui = (TextureImporter)assetImporter;
-            if (!ui.importSettingsMissing && !forcedPaths.Remove(assetPath)) return;
+            forcedPaths.Remove(assetPath);
+            // ★ 2026-10-23：UIの絵は、取り込むたびに必ず「1枚の絵」にそろえる（複数の絵に分けるモードになっていると、
+            //   一部だけが引き伸ばされたり、読み込めなかったりする）。9スライスの境目（spriteBorder）は .meta のまま残る
             ui.textureType = TextureImporterType.Sprite;
             ui.spriteImportMode = SpriteImportMode.Single;
             ui.spritePixelsPerUnit = 100f;
