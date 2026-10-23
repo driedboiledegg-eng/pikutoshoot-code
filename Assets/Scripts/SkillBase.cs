@@ -48,6 +48,37 @@ public abstract class SkillBase : MonoBehaviour
     // スキルの色（魔法陣・光の粒）
     protected virtual Color SkillColor => EnemySkillEffect.ColorFor(skillData);
 
+    // ━━━ ★ 狙いの補助（2026-10-23）：スキルを選んでいる間だけ出す ━━━
+    //   範囲のスキルは PreviewRadius（効く半径）を返すと、使い手の周りに円が出る。
+    //   向きを選ぶスキル（猪・狐）は ShowAimPreview / UpdateAimPreview を上書きして帯を出す
+    public virtual float PreviewRadius => 0f;
+    SkillAimPreview aimPreview;
+    protected SkillAimPreview AimPreview
+    {
+        get
+        {
+            if (aimPreview == null) aimPreview = SkillAimPreview.Create(transform, SkillColor);
+            return aimPreview;
+        }
+    }
+    public virtual void ShowAimPreview(bool on)
+    {
+        if (!on) { if (aimPreview != null) aimPreview.Hide(); return; }
+        float r = PreviewRadius;
+        if (r > 0f && CasterAlive) AimPreview.ShowCircle(CasterTransform, r);
+    }
+    // 指でなぞった向き（画面上の向き）
+    public virtual void UpdateAimPreview(Vector2 screenDirection) { }
+    // 効く半径に、レベルの範囲の倍率を掛ける
+    protected float LeveledRadius(float r) => r * (LevelData != null ? LevelData.rangeMultiplier : 1f);
+    // 真似る敵のモーション（SkillMimicGhost）
+    public EnemyPartsVisual.SkillPose MimicPose => EnemyPose;
+
+    protected virtual void OnDestroy()
+    {
+        if (aimPreview != null) Destroy(aimPreview.gameObject);
+    }
+
     // 現在のスキルレベル
     [HideInInspector]
     public int currentLevel = 1;
@@ -224,7 +255,17 @@ public abstract class SkillBase : MonoBehaviour
                 EnemySkillEffect.ColorFor(skillData));
             return;
         }
-        SkillBannerUI.Show(skillName, skillData);
+        NotifyPlayerUse();
+    }
+
+    // ★ プレイヤーが使った時（2026-10-23）：敵と同じように頭の上に名前が浮かび、
+    //   そのスキルを持つ敵の姿が青く透けて現れて、同じモーションで真似る（手に入れた知らせは右のバナー）
+    protected void NotifyPlayerUse()
+    {
+        Color c = SkillColor;
+        if (c.a < 0.5f) c.a = 1f;
+        EnemySkillEffect.Play(null, CasterPosition, skillName, c);
+        SkillMimicGhost.Play(skillData, CasterPosition, EnemyPose);
     }
 
     // ★ 準備時間→発動→余韻時間→クールタイム開始、の流れを行うコルーチン

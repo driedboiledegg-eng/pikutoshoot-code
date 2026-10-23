@@ -24,6 +24,8 @@ public class PrayerLightSkill : SkillBase
     [Tooltip("輪の色")]
     public Color color = new Color(1f, 0.88f, 0.45f, 0.8f);
 
+    public override float PreviewRadius => LeveledRadius(radius);   // ★ 範囲の円（2026-10-23）
+
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;

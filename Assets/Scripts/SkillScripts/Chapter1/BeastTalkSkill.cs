@@ -23,6 +23,8 @@ public class BeastTalkSkill : SkillBase
         IsEnemyCast && caster is EnemySkillCaster ec &&
         Beasts.EnemyBeastsIn(CasterPosition, radius, ec.Enemy).Count > 0;
 
+    public override float PreviewRadius => LeveledRadius(radius) * (currentLevel >= 3 ? 1.3f : 1f);   // ★ 範囲の円
+
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;

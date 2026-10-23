@@ -64,7 +64,7 @@ public class HareDodgeSkill : AutoSkillBase
                 StartCoroutine(SideHop(ec.Enemy));
             }
         }
-        else SkillBannerUI.Show(skillName, skillData);
+        else NotifyPlayerUse();
 
         if (currentLevel >= 5)
             foreach (Component t in SkillEffects.OpponentsIn(caster, pos, counterRadius))
@@ -85,8 +85,9 @@ public class HareDodgeSkill : AutoSkillBase
         }
     }
 
-    void OnDestroy()
+    protected override void OnDestroy()
     {
+        base.OnDestroy();
         if (hooked != null) hooked.OnDodged -= OnDodged;
     }
 }

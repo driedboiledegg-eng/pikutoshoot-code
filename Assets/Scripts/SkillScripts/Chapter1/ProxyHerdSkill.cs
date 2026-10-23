@@ -21,6 +21,8 @@ public class ProxyHerdSkill : SkillBase
     protected override bool AIWantsToCast() =>
         caster is EnemySkillCaster ec && Beasts.EnemyBeastsIn(CasterPosition, radius, ec.Enemy).Count > 0;
 
+    public override float PreviewRadius => radius;   // ★ 範囲の円（代わりに受ける仲間を探す範囲）
+
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;

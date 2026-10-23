@@ -34,6 +34,7 @@ public abstract class DragSkillBase : SkillBase
 
         dragEndPos = screenPos;
         OnDragging(screenPos);
+        UpdateAimPreview(screenPos - dragStartPos);
     }
 
     // ドラッグ終了（SkillButtonUIから呼ばれる）

@@ -24,6 +24,8 @@ public class RallySkill : SkillBase
     public float speedMultiplier = 1.3f;
     public Color color = new Color(1f, 0.55f, 0.2f, 0.8f);
 
+    public override float PreviewRadius => LeveledRadius(radius);   // ★ 範囲の円
+
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;

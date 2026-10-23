@@ -30,6 +30,8 @@ public class SkillBannerUI : MonoBehaviour
     const float PlateHeight = 96f;
 
     static SkillBannerUI instance;
+    static SkillBannerUI instanceRight;   // ★ 2026-10-23：手に入れた知らせは右側に積む（スキルの知らせと分ける）
+    bool right;
 
     public struct Request
     {
@@ -39,6 +41,7 @@ public class SkillBannerUI : MonoBehaviour
         public Color accent;
         public float scale;   // 1=通常、0.7=控えめ
         public float hold;
+        public bool right;    // 右側に出す（手に入れた知らせ）
     }
 
     readonly List<BannerView> active = new List<BannerView>();
@@ -81,6 +84,7 @@ public class SkillBannerUI : MonoBehaviour
             accent = ItemCardView.RarityColor(Mathf.Clamp(rarity, 0, 4)),
             scale = 1f,
             hold = 1.3f,
+            right = true,
         });
     }
 
@@ -97,6 +101,7 @@ public class SkillBannerUI : MonoBehaviour
             accent = ItemCardView.RarityColor(Mathf.Clamp(rarity, 0, 4)),
             scale = isNew ? 1.1f : 1f,
             hold = 1.5f,
+            right = true,
         });
     }
 
@@ -112,6 +117,7 @@ public class SkillBannerUI : MonoBehaviour
             accent = ItemCardView.RarityColor(Mathf.Clamp(rarity, 0, 4)),
             scale = isNew ? 1.1f : 1f,
             hold = 1.5f,
+            right = true,
         });
     }
 
@@ -133,7 +139,8 @@ public class SkillBannerUI : MonoBehaviour
     {
         if (string.IsNullOrEmpty(request.title)) return;
         Ensure();
-        if (instance != null) instance.Spawn(request);
+        SkillBannerUI target = request.right ? instanceRight : instance;
+        if (target != null) target.Spawn(request);
     }
 
     static void Ensure()
@@ -160,6 +167,14 @@ public class SkillBannerUI : MonoBehaviour
         instance.root.pivot = new Vector2(0f, 0f);
         instance.root.anchoredPosition = new Vector2(LeftMargin, 0f);
         instance.root.sizeDelta = Vector2.zero;
+
+        instanceRight = obj.AddComponent<SkillBannerUI>();
+        instanceRight.right = true;
+        instanceRight.root = NewRect("StackRight", obj.transform);
+        instanceRight.root.anchorMin = instanceRight.root.anchorMax = new Vector2(1f, 0f);
+        instanceRight.root.pivot = new Vector2(1f, 0f);
+        instanceRight.root.anchoredPosition = new Vector2(-LeftMargin, 0f);
+        instanceRight.root.sizeDelta = Vector2.zero;
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -187,7 +202,7 @@ public class SkillBannerUI : MonoBehaviour
         foreach (BannerView view in pool)
             if (view.IsFree) return view;
 
-        BannerView created = BannerView.Create(root);
+        BannerView created = BannerView.Create(root, right);
         pool.Add(created);
         return created;
     }
@@ -223,15 +238,18 @@ public class SkillBannerUI : MonoBehaviour
         float targetY;
         bool moving;
 
-        public static BannerView Create(Transform parent)
+        bool fromRight;
+
+        public static BannerView Create(Transform parent, bool fromRight = false)
         {
             RectTransform rt = NewRect("Banner", parent);
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
-            rt.pivot = new Vector2(0f, 0f);
+            rt.pivot = new Vector2(fromRight ? 1f : 0f, 0f);
             rt.sizeDelta = new Vector2(PlateWidth, PlateHeight);
 
             BannerView view = rt.gameObject.AddComponent<BannerView>();
             view.self = rt;
+            view.fromRight = fromRight;
             view.Build();
             rt.gameObject.SetActive(false);
             return view;
@@ -406,7 +424,7 @@ public class SkillBannerUI : MonoBehaviour
                 float eased = EaseOutBack(p);
 
                 plate.anchoredPosition = new Vector2(
-                    Mathf.Lerp(-width * 1.3f, 0f, eased), 0f);
+                    Mathf.Lerp((fromRight ? 1f : -1f) * width * 1.3f, 0f, eased), 0f);
                 SetAlphas(request, p);
 
                 float scale = Mathf.Lerp(1.3f, 1f, p);

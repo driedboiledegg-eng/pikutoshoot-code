@@ -5,7 +5,7 @@ using UnityEngine;
 //   プレイヤーが使う：近くの敵は分身へ寄っていく（敵の群れを引きはがす）
 //   敵が使う：狐が増えて見え、プレイヤーの武器が分身も狙う
 //   Lv3：分身+1　Lv5：分身が消える時に小さく爆ぜる
-public class FoxTrickSkill : SkillBase
+public class FoxTrickSkill : DragSkillBase
 {
 
     // ★ 敵が使う時の「ため」とモーション
@@ -24,6 +24,20 @@ public class FoxTrickSkill : SkillBase
     [Tooltip("プレイヤーの分身が敵を引き寄せる半径")]
     public float attractRadius = 6f;
 
+    // ★ 狙いの補助（2026-10-23）：選んでいる間、1体目の分身を出す所（向き＋円）を出す。画面をなぞる／押した向きに出る
+    public override void ShowAimPreview(bool on)
+    {
+        if (!on || !CasterAlive) { base.ShowAimPreview(false); return; }
+        Transform t = NearestOpponent();
+        Vector2 d = t != null ? (Vector2)(t.position - CasterPosition) : Vector2.up;
+        AimPreview.ShowLane(CasterTransform, d, playerSpawnDistance, 0.35f, endCircle: true, endRadius: 0.6f);
+    }
+
+    public override void UpdateAimPreview(Vector2 screenDirection)
+    {
+        if (screenDirection.sqrMagnitude > 4f) AimPreview.SetDirection(screenDirection);
+    }
+
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;
@@ -36,6 +50,9 @@ public class FoxTrickSkill : SkillBase
 
         Vector3 pos = CasterPosition;
         float start = Random.Range(0f, 360f);
+        // プレイヤーは、選んだ向きに1体目を出す（ほかは等間隔）
+        if (!IsEnemyCast && fireDirection.sqrMagnitude > 0.0001f)
+            start = Mathf.Atan2(fireDirection.y, fireDirection.x) * Mathf.Rad2Deg;
         for (int i = 0; i < count; i++)
         {
             float a = (start + 360f / count * i) * Mathf.Deg2Rad;

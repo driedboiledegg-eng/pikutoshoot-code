@@ -237,6 +237,7 @@ public class SkillSelectionController : MonoBehaviour
 
         selected = button;
         selected.SetSelected(true);
+        if (selected.skill != null) selected.skill.ShowAimPreview(true);   // ★ 狙いの補助（範囲・向き）
 
         // ★ 先に「発動できる状態」を作る。
         //   表示側でつまずいても、スキルが打てなくならないように。
@@ -263,6 +264,7 @@ public class SkillSelectionController : MonoBehaviour
             // 狙いの表示が出たままにならないよう、途中なら取り消す
             DragSkillBase drag = selected.skill as DragSkillBase;
             if (drag != null) drag.CancelDrag();
+            if (selected.skill != null) selected.skill.ShowAimPreview(false);
 
             selected.SetSelected(false);
             selected = null;

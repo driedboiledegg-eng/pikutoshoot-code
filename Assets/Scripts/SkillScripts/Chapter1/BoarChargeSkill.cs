@@ -38,29 +38,19 @@ public class BoarChargeSkill : DragSkillBase
     // 敵が使う時：プレイヤーが突進の届く所にいる時だけ
     protected override bool AIWantsToCast() => NearestOpponent(enemyDistance * 1.2f) != null;
 
-    // ─── 狙い（ドラッグ中の矢印）───
-    protected override void OnDragStarted(Vector2 screenPos)
+    // ─── ★ 狙いの補助（2026-10-23）：選んでいる間、幻の猪が走る帯（届く所まで）を出す。指でなぞると向きが変わる ───
+    public override void ShowAimPreview(bool on)
     {
-        if (aim == null)
-            aim = SkillFx.Make("BoarAim", SkillFx.Glow, CasterPosition, 1f, SkillFx.A(phantomColor, 0.5f), "Effect", 3, transform);
-        aim.gameObject.SetActive(true);
+        if (!on || !CasterAlive) { base.ShowAimPreview(false); return; }
+        Transform t = NearestOpponent();
+        Vector2 d = t != null ? (Vector2)(t.position - CasterPosition) : Vector2.up;
+        AimPreview.ShowLane(CasterTransform, d, LeveledRadius(distance), hitRadius * 2f);
     }
 
-    protected override void OnDragging(Vector2 currentPos)
+    public override void UpdateAimPreview(Vector2 screenDirection)
     {
-        if (aim == null) return;
-        Vector2 dir = (currentPos - dragStartPos);
-        if (dir.sqrMagnitude < 1f) return;
-        dir.Normalize();
-        float len = distance * (LevelData != null ? LevelData.rangeMultiplier : 1f);
-        aim.transform.position = CasterPosition + (Vector3)(dir * len * 0.5f);
-        aim.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
-        float native = aim.sprite != null ? aim.sprite.bounds.size.x : 1f;
-        aim.transform.localScale = new Vector3(len / native, 0.35f / native, 1f);
+        if (screenDirection.sqrMagnitude > 4f) AimPreview.SetDirection(screenDirection);
     }
-
-    protected override void OnDragCancelled() { if (aim != null) aim.gameObject.SetActive(false); }
-    protected override void OnDragEnded(Vector2 direction) { if (aim != null) aim.gameObject.SetActive(false); }
 
     protected override void OnActivate()
     {

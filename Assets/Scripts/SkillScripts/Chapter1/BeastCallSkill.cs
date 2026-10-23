@@ -84,8 +84,26 @@ public class BeastCallSkill : SkillBase
         }
     }
 
+    // ★ 2026-10-23：プレイヤーの仲間は、敵の動物と同じ見た目・動き（足・羽の動き、速さ）で作る（AllyBeast）。
+    //   以前のペット召喚（狼の Prefab の絵を差し替えただけ）は、敵の動物の Prefab が無い時だけ使う
     IEnumerator CallPets(int count)
     {
+        if (animalPrefabs != null && animalPrefabs.Length > 0)
+        {
+            SkillLevelData lvA = LevelData;
+            float dmg = lvA != null ? CalculateDamage(lvA) : 20f;
+            float life = 20f * (lvA != null ? lvA.durationMultiplier : 1f) * (currentLevel >= 5 ? 2f : 1f);
+            for (int i = 0; i < count; i++)
+            {
+                if (!CasterAlive) yield break;
+                Vector3 p = SpotAround(i, count);
+                yield return Arrive(p);
+                GameObject prefab = animalPrefabs[Random.Range(0, animalPrefabs.Length)];
+                AllyBeast.Spawn(caster, prefab, p, dmg, life, color);
+                yield return new WaitForSeconds(0.15f);
+            }
+            yield break;
+        }
         if (petPrefab == null) yield break;
         SkillLevelData lv = LevelData;
         float damage = lv != null ? CalculateDamage(lv) : 20f;

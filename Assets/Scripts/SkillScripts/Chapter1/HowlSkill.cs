@@ -24,6 +24,8 @@ public class HowlSkill : SkillBase
     protected override bool AIWantsToCast() =>
         NearestOpponent(radius * (LevelData != null ? LevelData.rangeMultiplier : 1f)) != null;
 
+    public override float PreviewRadius => LeveledRadius(radius) * (currentLevel >= 3 ? 1.3f : 1f);   // ★ 範囲の円
+
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;
