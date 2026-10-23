@@ -4,7 +4,7 @@ using System.Collections.Generic;
 // ★ 合成によるレベル上げ（2026-10-22、docs/DESIGN.md「武器・スキル・アクセサリーの決まりごと」）
 //   レベルを1つ上げるには「同じ物の重複」と「ゴールド」を使う。
 //   ・必要な重複：Lv1→2：1個、2→3：2個、3→4：3個、4→5：4個（最大まで合計10個）
-//   ・材料にするのは、同じ物で「装備中・ロック・お気に入り」でない物（レベルの低い物から使う）
+//   ・材料にできるのは、同じ物で「装備中・ロック・お気に入り」でない物。どれを使うかはプレイヤーが選ぶ（SynthesisPicker）
 //   ・重複が足りない分は、スキルのかけらで埋められる（1個分のかけらはレア度で決まる）
 public static class Synthesis
 {
@@ -19,19 +19,36 @@ public static class Synthesis
     {
         public bool isMax;
         public int need;            // 必要な重複
-        public int have;            // 材料にできる重複
+        public int have;            // 材料にできる重複（候補の数）
+        public object target;       // 強化する物
+        public List<object> candidates = new List<object>();   // 材料にできる物（レベルの低い順）
         public int missing;         // 足りない重複（かけらで埋める）
         public int shardCost;       // 埋めるのに要るかけら
         public int gold;            // 要るゴールド
         public bool enoughGold, enoughShards;
         public bool CanUpgrade => !isMax && enoughGold && enoughShards;
-        public List<object> materials = new List<object>();   // 使う材料（必要な数だけ）
+        public List<object> materials = new List<object>();   // 選んだ材料
+
+        // 選んだ材料に合わせて、足りない数・かけら・足りるかを計算し直す
+        public void Recalc()
+        {
+            if (isMax) return;
+            missing = Mathf.Max(0, need - materials.Count);
+            shardCost = missing * ShardsPerCopy(rarity);
+            enoughGold = Gold >= gold;
+            enoughShards = Shards >= shardCost;
+        }
+        public int rarity;
 
         // 画面に出す説明（1行目：重複、2行目：ゴールド）
         public string CopiesLine =>
             isMax ? "最大レベルです"
-            : missing <= 0 ? $"同じ物　{need}個（所持 {have}）"
-            : $"同じ物　{need}個（所持 {have}・足りない{missing}個はかけら{shardCost}で）";
+            : $"同じ物　{need}個（材料にできる物 {have}個。足りない分はかけらで）";
+
+        // 選んでいる時の説明
+        public string ChosenLine =>
+            missing <= 0 ? $"選んだ材料　{materials.Count}/{need}"
+            : $"選んだ材料　{materials.Count}/{need}　足りない{missing}個はかけら{shardCost}（所持 {Shards}）";
     }
 
     static int Gold => GameManager.Instance != null ? GameManager.Instance.gold : 0;
@@ -48,12 +65,11 @@ public static class Synthesis
             if (!ReferenceEquals(other, item) && sameKind(other) && usable(other)) pool.Add(other);
         pool.Sort((a, b) => levelOf(a).CompareTo(levelOf(b)));
         p.have = pool.Count;
-        for (int i = 0; i < Mathf.Min(p.need, pool.Count); i++) p.materials.Add(pool[i]);
-        p.missing = Mathf.Max(0, p.need - pool.Count);
-        p.shardCost = p.missing * ShardsPerCopy(rarity);
+        p.target = item;
+        foreach (T c in pool) p.candidates.Add(c);
+        p.rarity = rarity;
         p.gold = cost;
-        p.enoughGold = Gold >= cost;
-        p.enoughShards = Shards >= p.shardCost;
+        p.Recalc();   // まだ何も選んでいない（全部かけらで埋める計算）
         return p;
     }
 
@@ -82,6 +98,30 @@ public static class Synthesis
         return Make(item, item.level, item.accessoryData.rarity, next != null ? next.upgradeCost : 0,
             InventoryManager.Instance.AccessoryInventory,
             o => o.accessoryData == item.accessoryData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level);
+    }
+
+    // ★ 選んだ材料・かけら・ゴールドを使って、レベルを1つ上げる
+    public static bool Execute(Plan p)
+    {
+        if (p == null) return false;
+        p.Recalc();
+        if (!Pay(p)) return false;
+        if (p.target is InventoryItem w) w.level++;
+        else if (p.target is SkillInventoryItem s) s.level++;
+        else if (p.target is AccessoryInventoryItem a) a.level++;
+        return true;
+    }
+
+    // 候補1つの表示用の情報（名前・レベル・アイコン・レア度）
+    public static (string name, int level, Sprite icon, int rarity) Describe(object o)
+    {
+        if (o is InventoryItem w && w.weaponData != null)
+            return (w.weaponData.weaponName, w.level, w.weaponData.iconSprite != null ? w.weaponData.iconSprite : w.weaponData.weaponSprite, (int)w.weaponData.rarity);
+        if (o is SkillInventoryItem s && s.skillData != null)
+            return (s.skillData.skillName, s.level, s.skillData.iconSprite, s.skillData.rarity);
+        if (o is AccessoryInventoryItem a && a.accessoryData != null)
+            return (a.accessoryData.accessoryName, a.level, a.accessoryData.iconSprite, a.accessoryData.rarity);
+        return ("?", 1, null, 0);
     }
 
     // 計画どおりに材料・かけら・ゴールドを使う（足りなければ何もしないで false）

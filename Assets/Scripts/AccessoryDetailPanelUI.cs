@@ -289,7 +289,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
             return;
         }
         upgradeButtonText.text = "合成";
-        upgradeButton.interactable = plan.CanUpgrade;
+        upgradeButton.interactable = true;   // 材料を選ぶ画面で、足りるか確かめる
         if (upgradeCostText != null)
         {
             upgradeCostText.text = plan.CopiesLine + "\n" + $"ゴールド {plan.gold}" + (plan.enoughGold ? "" : "（足りません）");
@@ -310,15 +310,12 @@ public class AccessoryDetailPanelUI : MonoBehaviour
     {
         if (currentItem == null) return;
 
-        bool success = InventoryManager.Instance
-            .UpgradeAccessory(currentItem.uniqueId);
-
-        if (success)
+        // ★ 2026-10-22：材料を自分で選ぶ画面を開く
+        SynthesisPicker.Open(this, Synthesis.ForAccessory(currentItem), () =>
         {
             RefreshUI();
-            if (parentUI != null)
-                parentUI.RefreshListFromDetail();
-        }
+            if (parentUI != null) parentUI.RefreshListFromDetail();
+        });
     }
 
     // 戻るボタン

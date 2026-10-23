@@ -378,14 +378,14 @@ public class WeaponDetailPanelUI : MonoBehaviour
         else
         {
             costLabel.text = plan.CopiesLine;
-            costLabel.color = plan.enoughShards ? textColor : shortGoldColor;
+            costLabel.color = textColor;
             goldLabel.text = plan.enoughGold
                 ? $"ゴールド　{plan.gold:N0}（所持 {gold:N0}）"
                 : $"ゴールド　{plan.gold:N0}（{plan.gold - gold:N0} 足りません）";
             goldLabel.color = plan.enoughGold ? subTextColor : shortGoldColor;
         }
 
-        bool canUpgrade = plan.CanUpgrade;
+        bool canUpgrade = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
         upgradeButton.interactable = canUpgrade;
         upgradeButtonLabel.text = plan.isMax ? "MAX" : "合成する";
 
@@ -415,11 +415,12 @@ public class WeaponDetailPanelUI : MonoBehaviour
     {
         if (InventoryManager.Instance == null || currentItem == null) return;
 
-        if (InventoryManager.Instance.UpgradeWeapon(currentItem.uniqueId))
+        // ★ 2026-10-22：材料を自分で選ぶ画面を開く（合成できたら描き直す）
+        SynthesisPicker.Open(this, Synthesis.ForWeapon(currentItem), () =>
         {
             RefreshAll();
             if (parentUI != null) parentUI.RefreshListFromDetail();
-        }
+        });
     }
 
     public void OnBackButton()
