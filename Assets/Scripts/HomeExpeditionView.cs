@@ -96,40 +96,63 @@ public class HomeExpeditionView : MonoBehaviour
             panelImage.preserveAspect = false; panelImage.color = Color.white;
         }
 
-        TextMeshProUGUI title = UITheme.NewText(panel, "手 配 書", 92f, new Color(0.45f, 0.1f, 0.07f), TextAlignmentOptions.Center, "PosterTitle");
-        title.characterSpacing = 24f;
-        UITheme.PlaceTopStretch(title.rectTransform, 0f, 18f, 110f);
-        TextMeshProUGUI sub = UITheme.NewText(panel, "― 生 死 を 問 わ ず ―", 28f, UITheme.SubText, TextAlignmentOptions.Center, "PosterSub");
-        UITheme.PlaceTopStretch(sub.rectTransform, 0f, 126f, 40f);
-        Rule(panel, 170f);
+        // ★ 2026-10-23：見出し・出没地帯・懸賞金は、読めない「この世界の文字」（RuneText）で書く。
+        //   紙の縁（左右 80・上下 90 ほど）の内側に、すべて収める
+        const float side = 82f;
+        Color red = new Color(0.5f, 0.1f, 0.07f);
+        RectTransform title = RuneText.Make(panel, 3, 92f, red, 11, "PosterTitle");
+        TopCenter(title, 96f);
+        RectTransform sub = RuneText.Make(panel, 7, 24f, SkillFx.A(UITheme.SubText, 0.9f), 23, "PosterSub");
+        TopCenter(sub, 198f);
+        Rule(panel, 240f);
 
         // 3つの欄は、紙に直接刷ったように（下地の紙は出さない）
-        Move("PreviewArea", -190f);
-        Move("MapArea", -190f);
+        Place("PreviewArea", true, side, 258f, 440f, 600f);
+        Place("MapArea", false, side, 258f, 440f, 600f);
         RectTransform quick = transform.Find("QuickEquipArea") as RectTransform;
         if (quick != null)
         {
             quick.anchorMin = Vector2.zero; quick.anchorMax = Vector2.one;
-            quick.offsetMin = new Vector2(30f, 130f);
-            quick.offsetMax = new Vector2(-30f, -890f);
+            quick.offsetMin = new Vector2(side, 200f);
+            quick.offsetMax = new Vector2(-side, -912f);
             Clear(quick);
             TextMeshProUGUI label = UITheme.NewText(panel, "所 持 品", 30f, UITheme.Text, TextAlignmentOptions.Center, "QuickLabel");
             RectTransform lr = label.rectTransform;
             lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f);
             lr.pivot = new Vector2(0.5f, 1f);
-            lr.anchoredPosition = new Vector2(0f, -858f);
-            lr.sizeDelta = new Vector2(0f, 34f);
+            lr.anchoredPosition = new Vector2(0f, -868f);
+            lr.sizeDelta = new Vector2(0f, 38f);
         }
 
-        // 懸賞金
-        Rule(panel, -120f, false, bottom: true);
-        bountyText = UITheme.NewText(panel, "", 50f, new Color(0.45f, 0.1f, 0.07f), TextAlignmentOptions.Center, "Bounty");
-        bountyText.characterSpacing = 6f;
+        // 懸賞金：文字（読めない）＋金額
+        Rule(panel, -186f, false, bottom: true);
+        RectTransform runes = RuneText.Make(panel, 3, 46f, red, 37, "BountyRunes");
+        runes.anchorMin = runes.anchorMax = new Vector2(0.5f, 0f);
+        runes.pivot = new Vector2(1f, 0f);
+        runes.anchoredPosition = new Vector2(-30f, 112f);
+        bountyText = UITheme.NewText(panel, "", 48f, red, TextAlignmentOptions.Left, "Bounty");
+        bountyText.characterSpacing = 4f;
         RectTransform br = bountyText.rectTransform;
-        br.anchorMin = new Vector2(0f, 0f); br.anchorMax = new Vector2(1f, 0f);
-        br.pivot = new Vector2(0.5f, 0f);
-        br.anchoredPosition = new Vector2(0f, 34f);
-        br.sizeDelta = new Vector2(0f, 72f);
+        br.anchorMin = br.anchorMax = new Vector2(0.5f, 0f);
+        br.pivot = new Vector2(0f, 0f);
+        br.anchoredPosition = new Vector2(-10f, 104f);
+        br.sizeDelta = new Vector2(380f, 62f);
+    }
+
+    static void TopCenter(RectTransform r, float y)
+    {
+        r.anchorMin = r.anchorMax = new Vector2(0.5f, 1f);
+        r.pivot = new Vector2(0.5f, 1f);
+        r.anchoredPosition = new Vector2(0f, -y);
+    }
+
+    void Place(string name, bool left, float x, float y, float w, float h)
+    {
+        RectTransform r = transform.Find(name) as RectTransform;
+        if (r == null) return;
+        if (left) UITheme.PlaceTopLeft(r, x, y, w, h);
+        else UITheme.PlaceTopRight(r, x, y, w, h);
+        Clear(r);
     }
 
     void Move(string name, float y)
@@ -259,9 +282,11 @@ public class HomeExpeditionView : MonoBehaviour
 
         UITheme.MakePanel(area.gameObject, UITheme.Panel);
 
-        TextMeshProUGUI header = UITheme.NewText(area, "出 没 地 帯", 30f,
-            UITheme.Text, TextAlignmentOptions.Left, "Header");
-        UITheme.PlaceTopLeft(header.rectTransform, 20f, 14f, 400f, 42f);
+        // ★ 見出しは読めない文字（2026-10-23）
+        RectTransform header = RuneText.Make(area, 4, 30f, UITheme.Text, 53, "Header");
+        header.anchorMin = header.anchorMax = new Vector2(0.5f, 1f);
+        header.pivot = new Vector2(0.5f, 1f);
+        header.anchoredPosition = new Vector2(0f, -20f);
 
         Image frame = UITheme.NewPanel(area, UITheme.PanelSunken, "StageFrame");
         UITheme.PlaceTopStretch(frame.rectTransform, 20f, 66f, 280f);
@@ -353,6 +378,13 @@ public class HomeExpeditionView : MonoBehaviour
             scrollImage.sprite = GeneratedSprites.RoundedRect;
             scrollImage.type = Image.Type.Sliced;
             scrollImage.color = UITheme.PanelSunken;
+            // ★ 紙に刷った枠（2026-10-23）。明るい板が浮いて見えたので、中は透かす
+            Sprite box = UIArt.Get("Docs/contract_list");
+            if (box != null)
+            {
+                scrollImage.sprite = box; scrollImage.pixelsPerUnitMultiplier = 0.35f;
+                scrollImage.color = new Color(1f, 1f, 1f, 1f);
+            }
         }
 
         Transform viewport = scroll.Find("Viewport");
@@ -420,7 +452,7 @@ public class HomeExpeditionView : MonoBehaviour
         RefreshStage();
         RefreshQuickTabs();
         if (bountyText != null)
-            bountyText.text = $"懸賞金　{EncyclopediaProgress.TotalKills() * 100:N0} G";   // 倒した数×100【仮】
+            bountyText.text = $"{EncyclopediaProgress.TotalKills() * 100:N0}";   // 倒した数×100【仮】
     }
 
     void RefreshLoadout()

@@ -83,7 +83,7 @@ public class SkillSlotManager : MonoBehaviour
             Debug.Log($"自動スキル生成（ボタンなし）：{data.skillName}");
             spawnedButtons.Add(skillObj);
             // ★ カードの列には入れず、列の左上に小さな印を出す（2026-10-22）
-            AutoSkillBadge.Add(skillButtonParent as RectTransform, skillObj.GetComponent<SkillBase>());
+            AutoSkillBadge.Add(skillButtonParent as RectTransform, skillObj.GetComponent<SkillBase>(), data);
             return;
         }
 

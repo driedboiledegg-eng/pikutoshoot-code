@@ -73,18 +73,8 @@ public class HomeUIStyler : MonoBehaviour
     //   切り欠きの分（Screen.safeArea の外側）だけ、上の帯と中身を下げる。切り欠きの無い画面では何もしない
     void AvoidScreenCutout(Canvas canvas)
     {
-        float scale = canvas.rootCanvas.scaleFactor;
-        if (scale <= 0f) return;
-        float topInset = (Screen.height - Screen.safeArea.yMax) / scale;
-        if (topInset <= 0f) return;
-
-        RectTransform topBar = canvas.transform.Find("TopBar") as RectTransform;
-        if (topBar != null)
-            topBar.anchoredPosition -= new Vector2(0f, topInset);
-
-        RectTransform main = canvas.transform.Find("MainContent") as RectTransform;
-        if (main != null)
-            main.offsetMax -= new Vector2(0f, topInset);
+        // ★ 2026-10-23：1回だけの計算では、画面の倍率が決まる前だとずれたままだった。変わるたびに置き直す
+        SafeAreaFitter.Attach(canvas);
     }
 
     // ★ ホームのパネルが乗っているCanvasを探す

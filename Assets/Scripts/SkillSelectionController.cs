@@ -228,6 +228,7 @@ public class SkillSelectionController : MonoBehaviour
     public void Select(SkillButtonUI button)
     {
         if (button == null || button.skill == null) return;
+        if (autoShown != null) CloseAutoDetail();
 
         // ★ 使えないスキルでも「選ぶ」ことはできる。
         //   中身を確かめたいだけのこともあるので、
@@ -293,6 +294,13 @@ public class SkillSelectionController : MonoBehaviour
 
     void Update()
     {
+        if (selected == null && autoShown != null)
+        {
+            bool stop = (PauseManager.Instance != null && PauseManager.Instance.IsPaused)
+                || (ResultManager.Instance != null && ResultManager.Instance.resultPanel != null
+                    && ResultManager.Instance.resultPanel.activeInHierarchy);
+            if (stop) CloseAutoDetail();
+        }
         if (selected == null) return;
 
         // ★ 以前は「timeScaleが0なら解除」にしていたが、
@@ -308,6 +316,7 @@ public class SkillSelectionController : MonoBehaviour
 
         if (paused || result)
         {
+            if (autoShown != null) CloseAutoDetail();
             // 時間は止まっているので、SlowMotion 側は触らずに解除だけする
             Deselect(paused ? "ポーズ" : "リザル");
         }
@@ -338,6 +347,7 @@ public class SkillSelectionController : MonoBehaviour
     void OnFieldUp(PointerEventData eventData)
     {
         ShowCancelHint(false);
+        if (selected == null && autoShown != null) { CloseAutoDetail(); return; }   // 自動スキルの詳細は、ほかの場所を押すと閉じる
         if (selected == null) return;
 
         SkillBase skill = selected.skill;
@@ -436,11 +446,83 @@ public class SkillSelectionController : MonoBehaviour
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 自動発動のスキル（2026-10-23）：印をタップすると、ほかのスキルと同じ詳細が出る。
+    //   下のボタンで「自動で発動する／しない」を切り替える。もう一度印を押す・ほかの場所を押すと閉じる
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    SkillBase autoShown;
+    Button autoToggle;
+    Image autoToggleImage;
+    TextMeshProUGUI autoToggleLabel;
+    public static bool IsAutoShown(SkillBase skill) => Instance != null && skill != null && Instance.autoShown == skill;
+
+    public void ToggleAutoDetail(SkillBase skill)
+    {
+        if (skill == null || detailRoot == null) return;
+        if (autoShown == skill) { CloseAutoDetail(); return; }
+        if (selected != null) Deselect("自動スキルの詳細を開いた");
+        autoShown = skill;
+        if (field != null) field.gameObject.SetActive(true);
+        EnterSlowMotion();
+        try { ShowDetailFor(skill); }
+        catch (System.Exception e) { Debug.LogError("自動スキルの詳細の表示で失敗：" + e); }
+        ShowAutoToggle(true);
+    }
+
+    public void CloseAutoDetail()
+    {
+        if (autoShown == null) return;
+        autoShown = null;
+        ShowAutoToggle(false);
+        if (detailRoot != null) detailRoot.gameObject.SetActive(false);
+        if (selected == null && field != null) field.gameObject.SetActive(false);
+        RestoreTime();
+    }
+
+    void ShowAutoToggle(bool show)
+    {
+        if (detailHint != null) detailHint.gameObject.SetActive(!show);
+        if (!show) { if (autoToggle != null) autoToggle.gameObject.SetActive(false); return; }
+        if (autoToggle == null)
+        {
+            RectTransform rt = UITheme.NewRect("AutoToggle", detailRoot);
+            autoToggleImage = rt.gameObject.AddComponent<Image>();
+            autoToggle = rt.gameObject.AddComponent<Button>();
+            autoToggleLabel = UITheme.NewText(rt, "", 26f, UITheme.Text, TextAlignmentOptions.Center, "Label");
+            UITheme.Stretch(autoToggleLabel.rectTransform);
+            UITheme.PlaceBottomStretch(rt, 24f, 14f, 70f);
+            autoToggle.onClick.AddListener(() =>
+            {
+                if (autoShown == null) return;
+                autoShown.AutoOff = !autoShown.AutoOff;
+                RefreshAutoToggle();
+                AutoSkillBadge.RefreshAll();
+            });
+        }
+        autoToggle.gameObject.SetActive(true);
+        RefreshAutoToggle();
+    }
+
+    void RefreshAutoToggle()
+    {
+        if (autoToggle == null || autoShown == null) return;
+        bool off = autoShown.AutoOff;
+        UITheme.StyleButton(autoToggle, off ? UITheme.PanelRaised : UITheme.Accent,
+            off ? UITheme.Text : Color.white, 26f, off ? "自動で発動：しない" : "自動で発動：する");
+        foreach (Graphic g in autoToggle.GetComponentsInChildren<Graphic>(true))
+            g.raycastTarget = g == autoToggleImage;
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 左側の詳細表示
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     void ShowDetail(SkillButtonUI button)
     {
-        SkillBase skill = button.skill;
+        ShowAutoToggle(false);
+        ShowDetailFor(button.skill);
+    }
+
+    void ShowDetailFor(SkillBase skill)
+    {
         SkillData data = skill.skillData;
 
         int rarity = data != null ? data.rarity : 0;

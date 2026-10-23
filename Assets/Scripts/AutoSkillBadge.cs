@@ -8,13 +8,17 @@ public class AutoSkillBadge : MonoBehaviour
 {
     SkillBase skill;
     Image icon, shade;
+    TextMeshProUGUI offMark;
+    CanvasGroup group;
     float lastRatio, pulse;
 
-    const float Size = 128f;   // 2026-10-23 レア度の枠を付けたので少し大きく   // 2026-10-22 実機で小さかったので大きく
+    const float Size = 170f;   // 2026-10-23 レア度の枠を付け、実機で小さかったのでさらに大きく
 
-    public static void Add(RectTransform bar, SkillBase skill)
+    public static void Add(RectTransform bar, SkillBase skill, SkillData dataOverride = null)
     {
         if (bar == null || skill == null || bar.parent == null) return;
+        // ★ 作った直後はスキルにデータがまだ入っていないことがあり、絵が出なかった。装備の側のデータを使う
+        SkillData data = dataOverride != null ? dataOverride : skill.skillData;
         Transform row = bar.parent.Find("AutoSkillRow");
         if (row == null)
         {
@@ -35,7 +39,7 @@ public class AutoSkillBadge : MonoBehaviour
         AutoSkillBadge b = root.gameObject.AddComponent<AutoSkillBadge>();
         b.skill = skill;
 
-        int rarity = skill.skillData != null ? skill.skillData.rarity : 0;
+        int rarity = data != null ? data.rarity : 0;
         Sprite frameSprite = RarityFrames.Frame(rarity);
         if (frameSprite != null)
         {
@@ -45,8 +49,13 @@ public class AutoSkillBadge : MonoBehaviour
             win.sprite = null; win.type = Image.Type.Simple;
             RarityFrames.AnchorTo(win.rectTransform, layout.window, -2f);
 
+            // 枠を先に描き、絵・暗幕はその上（枠の窓は塗られているため、後ろに置くと絵が隠れていた）
+            Image frame = UIArt.Icon(root, frameSprite, "Frame");
+            frame.preserveAspect = false;
+            UITheme.Stretch(frame.rectTransform);
+            CardShine.Attach(frame.rectTransform, rarity);
             b.icon = UITheme.NewPanel(root, Color.white, "Icon");
-            b.icon.sprite = skill.skillData != null ? skill.skillData.iconSprite : null;
+            b.icon.sprite = data != null ? data.iconSprite : null;
             b.icon.type = Image.Type.Simple;
             b.icon.preserveAspect = true;
             b.icon.enabled = b.icon.sprite != null;
@@ -59,14 +68,10 @@ public class AutoSkillBadge : MonoBehaviour
             b.shade.fillOrigin = (int)Image.Origin360.Top;
             RarityFrames.AnchorTo(b.shade.rectTransform, layout.window, 0f);
 
-            Image frame = UIArt.Icon(root, frameSprite, "Frame");
-            frame.preserveAspect = false;
-            UITheme.Stretch(frame.rectTransform);
-            CardShine.Attach(frame.rectTransform, rarity);
 
             // 名前の帯に短い名前
             TextMeshProUGUI n = UITheme.NewText(root, skill.skillName, 18f, UITheme.Text, TextAlignmentOptions.Center, "Name");
-            n.enableAutoSizing = true; n.fontSizeMin = 10f; n.fontSizeMax = 18f;
+            n.enableAutoSizing = true; n.fontSizeMin = 12f; n.fontSizeMax = 24f;
             n.textWrappingMode = TextWrappingModes.NoWrap;
             RarityFrames.AnchorTo(n.rectTransform, layout.name, 2f);
         }
@@ -79,7 +84,7 @@ public class AutoSkillBadge : MonoBehaviour
             ring.sprite = GeneratedSprites.RoundedRectThickOutline; ring.type = Image.Type.Sliced;
             UITheme.Stretch(ring.rectTransform);
             b.icon = UITheme.NewPanel(root, Color.white, "Icon");
-            b.icon.sprite = skill.skillData != null ? skill.skillData.iconSprite : null;
+            b.icon.sprite = data != null ? data.iconSprite : null;
             b.icon.type = Image.Type.Simple;
             b.icon.preserveAspect = true;
             b.icon.enabled = b.icon.sprite != null;
@@ -98,6 +103,27 @@ public class AutoSkillBadge : MonoBehaviour
             UITheme.Stretch(t.rectTransform);
         }
 
+        // 止めている時の印
+        b.offMark = UITheme.NewText(root, "停止", 34f, Color.white, TextAlignmentOptions.Center, "Off");
+        b.offMark.fontStyle = FontStyles.Bold;
+        TextOutline.Set(b.offMark, 0.25f, new Color32(60, 10, 8, 255));
+        UITheme.Stretch(b.offMark.rectTransform);
+        b.group = root.gameObject.AddComponent<CanvasGroup>();
+
+        // タップで詳細（ほかのスキルと同じ）と、自動で発動する・しないの切り替え
+        Image hit = root.gameObject.AddComponent<Image>();
+        hit.color = new Color(1f, 1f, 1f, 0f);
+        Button btn = root.gameObject.AddComponent<Button>();
+        btn.transition = Selectable.Transition.None;
+        btn.onClick.AddListener(() =>
+        {
+            SkillSelectionController c = SkillSelectionController.Instance != null
+                ? SkillSelectionController.Instance : SkillSelectionController.Ensure(root.GetComponentInParent<Canvas>());
+            if (c != null) c.ToggleAutoDetail(skill);
+        });
+        foreach (Graphic g in root.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = g == hit;
+        b.Refresh();
+
         // 「自動」の印（歯車）
         Image gear = UITheme.NewPanel(root, Color.white, "Auto");
         gear.sprite = RarityFrames.AutoMark; gear.type = Image.Type.Simple;
@@ -105,7 +131,21 @@ public class AutoSkillBadge : MonoBehaviour
         RectTransform gr = gear.rectTransform;
         gr.anchorMin = gr.anchorMax = new Vector2(1f, 0f);
         gr.pivot = new Vector2(0.7f, 0.3f);
-        gr.sizeDelta = new Vector2(40f, 40f);
+        gr.sizeDelta = new Vector2(56f, 56f);
+    }
+
+    public static void RefreshAll()
+    {
+        foreach (AutoSkillBadge b in FindObjectsOfType<AutoSkillBadge>()) b.Refresh();
+    }
+
+    // 止めている時は灰色にして「停止」
+    void Refresh()
+    {
+        bool off = skill != null && skill.AutoOff;
+        if (offMark != null) offMark.gameObject.SetActive(off);
+        if (icon != null) icon.color = off ? new Color(0.45f, 0.45f, 0.45f, 1f) : Color.white;
+        if (group != null) group.alpha = off ? 0.75f : 1f;
     }
 
     public static void HideAll()
@@ -123,6 +163,7 @@ public class AutoSkillBadge : MonoBehaviour
         if (ratio > 0f && lastRatio <= 0f) pulse = 1f;
         lastRatio = ratio;
         pulse = Mathf.Max(0f, pulse - Time.deltaTime * 3f);
-        transform.localScale = Vector3.one * (1f + 0.25f * pulse);
+        bool shown = SkillSelectionController.IsAutoShown(skill);
+        transform.localScale = Vector3.one * (1f + 0.25f * pulse + (shown ? 0.08f : 0f));
     }
 }

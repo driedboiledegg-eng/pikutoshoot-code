@@ -90,6 +90,14 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 自動発動のスキルか（AutoSkillBase が true にする。ボタンを作らない）
     public virtual bool IsAuto => false;
 
+    // ★ 自動発動を止めているか（プレイヤーが印をタップして選ぶ。スキル名ごとに覚える。2026-10-23）
+    public bool AutoOff
+    {
+        get => PlayerPrefs.GetInt(AutoOffKey, 0) == 1;
+        set { PlayerPrefs.SetInt(AutoOffKey, value ? 1 : 0); PlayerPrefs.Save(); }
+    }
+    string AutoOffKey => "AutoSkillOff_" + (skillData != null ? skillData.name : skillName);
+
     // ★ クールタイムを後から外部で開始するか（ペット召喚など用）
     // trueにするとOnActivate後に自動でクールタイムが始まらない
     protected bool manualCooldown = false;
@@ -139,7 +147,7 @@ public abstract class SkillBase : MonoBehaviour
         }
 
         // ★ 自動発動：条件を満たしたら自分で使う（敵が使う時は EnemySkillController が決める）
-        if (IsAuto && !aiControlled && !isBusy && CasterAlive && CheckCondition())
+        if (IsAuto && !aiControlled && !isBusy && CasterAlive && !AutoOff && CheckCondition())
             Activate(playSound: false);
     }
 

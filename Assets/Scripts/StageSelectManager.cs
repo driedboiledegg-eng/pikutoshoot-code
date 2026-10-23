@@ -510,6 +510,7 @@ public class StageSelectManager : MonoBehaviour
     //   上の端（地図との境目）には影を落として、地図の上に紙が重なって見えるように
     const float StripHeight = 480f;
     const float MapTopRow = 96f;   // 「閉じる」「世界地図」を置く段
+    const float StripOverflow = 120f;   // 選んで大きく・傾いた紙が切れないよう、窓を上下に広げる分
     void FitStageStrip(RectTransform content, HorizontalLayoutGroup row)
     {
         ScrollRect scroll = content.GetComponentInParent<ScrollRect>();
@@ -529,7 +530,9 @@ public class StageSelectManager : MonoBehaviour
 
         RectTransform vp = scroll.viewport != null ? scroll.viewport : (RectTransform)content.parent;
         vp.anchorMin = Vector2.zero; vp.anchorMax = Vector2.one;
-        vp.offsetMin = vp.offsetMax = Vector2.zero;
+        // ★ 窓は並びの上下に余白を取って大きく（切り抜きの余白をマイナスにする方法では、下が切れたままだった）
+        vp.offsetMin = new Vector2(0f, -StripOverflow);
+        vp.offsetMax = new Vector2(0f, StripOverflow);
         // 上下は切らない（選んだ紙は少し大きく・傾くため）。左右だけ画面の端で切る
         Mask mask = vp.GetComponent<Mask>();
         if (mask != null) mask.enabled = false;
@@ -537,7 +540,7 @@ public class StageSelectManager : MonoBehaviour
         if (vpImage != null) vpImage.color = new Color(1f, 1f, 1f, 0f);
         RectMask2D rm = vp.GetComponent<RectMask2D>();
         if (rm == null) rm = vp.gameObject.AddComponent<RectMask2D>();
-        rm.padding = new Vector4(0f, -80f, 0f, -120f);
+        rm.padding = Vector4.zero;
 
         // 中身は窓の高さいっぱい、カードは縦の真ん中
         content.anchorMin = new Vector2(0f, 0f); content.anchorMax = new Vector2(0f, 1f);
@@ -546,7 +549,9 @@ public class StageSelectManager : MonoBehaviour
         content.offsetMax = new Vector2(content.offsetMax.x, 0f);
         if (row != null)
         {
-            row.padding = new RectOffset(40, 40, 30, 50);
+            // 並びの高さ（StripHeight）の中で、カード（400）を上下の真ん中に
+            int pad = Mathf.RoundToInt(StripOverflow + (StripHeight - 400f) / 2f);
+            row.padding = new RectOffset(40, 40, pad, pad);
             row.childAlignment = TextAnchor.MiddleLeft;
             row.childControlHeight = false; row.childControlWidth = false;
             row.childForceExpandHeight = false; row.childForceExpandWidth = false;
