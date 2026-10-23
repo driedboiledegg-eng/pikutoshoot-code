@@ -18,8 +18,7 @@ public static class BattleHUDArt
         PauseManager pause = Object.FindObjectOfType<PauseManager>();
         if (pause != null && pause.pauseButton != null) Pause(pause.pauseButton);
 
-        WaveTextUI wave = Object.FindObjectOfType<WaveTextUI>();
-        if (wave != null && wave.waveText != null) Wave(wave);
+        // Waveの旗は StageCinematics が出す（2026-10-23）
     }
 
     static void Gauge(Image fill, string frameName)

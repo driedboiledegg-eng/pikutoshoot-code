@@ -44,6 +44,9 @@ public class EnemyController : MonoBehaviour
     // 今向かっている位置（移動の関数が使う）
     Vector3 MoveTargetPos;
 
+    // ★ 最後にダメージを受けた時刻（ボスのHPの枠で、どの敵を出すか決めるのに使う）
+    [HideInInspector] public float lastDamagedTime = -1f;
+
     // ★ スキルで呼ばれた敵（魔物使いの「獣の呼び声」）：倒してもWaveの撃破数・奪取・お金に数えない
     [HideInInspector] public bool isSummoned;
 
@@ -170,8 +173,10 @@ public class EnemyController : MonoBehaviour
 
         zigzagTimer = Random.Range(0f, 10f); // 揺れの位相をズラす
 
-        // ★ ボス・中ボスは、画面の上に大きなHPの枠を出す（2026-10-22）
+        // ★ ボス・中ボスは、画面の上に大きなHPの枠を出す（2026-10-22。1つだけ。BossHealthHUD が選ぶ）
         BossHealthHUD.Register(this);
+        // ★ ボス・中ボスが初めて出てきた時の登場の演出（2026-10-23）
+        StageCinematics.BossEntrance(this);
 
         // ★ 魔物化フィルター（シルエット・赤い目）。Prefabに無ければ自動で付ける
         if (GetComponent<EnemyVisualController>() == null)
@@ -432,6 +437,8 @@ public class EnemyController : MonoBehaviour
             damage *= st.DamageTakenMul;
             if (st.TryRedirect(damage)) return;
         }
+
+        lastDamagedTime = Time.time;
 
         // ★ シールド中はダメージ無効
         if (isShielded)

@@ -235,6 +235,7 @@ public class EnemyTapDetail : MonoBehaviour
         if (SkillSelectionController.Instance != null) SkillSelectionController.Instance.Deselect("敵のタップ詳細");
 
         target = enemy;
+        BossHealthHUD.Focus(enemy);   // ★ 詳細を見た敵（脅威B以上）のHPを、上の枠に出す
         panel.gameObject.SetActive(true);
         SlowMotion.Request(this, SlowScale);
         BuildContent();

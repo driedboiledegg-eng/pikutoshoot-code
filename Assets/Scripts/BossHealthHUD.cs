@@ -3,7 +3,10 @@ using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
 
-// ★ ボス・中ボスのHP（2026-10-22）。脅威S・A・Bの敵が出てくると、画面の上に大きな枠と名前を出す（2体なら2段）
+// ★ ボス・中ボスのHP（2026-10-22、2026-10-23 1つだけに）
+//   画面の上に、脅威B以上の敵のHPを1体ぶんだけ出す。どの敵を出すかは次の順で決める：
+//   ① プレイヤーが詳細を見た敵（EnemyTapDetail → Focus）。倒れるまで、または別の敵の詳細を見るまで
+//   ② それ以外は、脅威が上の敵（S＞A＞B）。同じ脅威なら、最後にダメージを受けた敵（まだなら先に出てきた敵）
 public class BossHealthHUD : MonoBehaviour
 {
     // 枠の絵（260x58）の中で、HPの棒を描く所・名前の札（ドット、上から）
@@ -11,46 +14,72 @@ public class BossHealthHUD : MonoBehaviour
     static readonly Rect Inner = Rect.MinMaxRect(37f, 25f, 233f, 35f);
     static readonly Rect Plate = Rect.MinMaxRect(96f, 4f, 164f, 22f);
 
-    static readonly List<BossHealthHUD> bars = new List<BossHealthHUD>();
-    EnemyController enemy;
+    static readonly List<EnemyController> candidates = new List<EnemyController>();
+    static EnemyController focused;
+    static BossHealthHUD instance;
+
+    EnemyController shownEnemy;
     Image fill, lag;
+    TextMeshProUGUI nameText;
     CanvasGroup group;
-    float shown = 1f, fade = 0f;
+    float shown = 1f, alpha, swap;
+
+    static int Rank(EnemyController e)
+    {
+        if (e == null || e.profile == null) return -1;
+        switch (e.profile.enemyClass)
+        {
+            case EnemyClass.S: return 3;
+            case EnemyClass.A: return 2;
+            case EnemyClass.B: return 1;
+            default: return -1;
+        }
+    }
 
     public static void Register(EnemyController e)
     {
-        if (e == null || e.profile == null) return;
-        EnemyClass c = e.profile.enemyClass;
-        if (c != EnemyClass.S && c != EnemyClass.A && c != EnemyClass.B) return;
+        if (Rank(e) < 1 || e.isSummoned) return;   // 魔物使いに呼ばれた狼などは出さない
+        candidates.RemoveAll(c => c == null);
+        if (!candidates.Contains(e)) candidates.Add(e);
+        Ensure();
+    }
+
+    // プレイヤーが詳細を見た敵（脅威B以上なら、上の枠に出す）
+    public static void Focus(EnemyController e)
+    {
+        if (Rank(e) < 1) return;
+        focused = e;
+        Register(e);
+    }
+
+    static void Ensure()
+    {
+        if (instance != null) return;
         Sprite frame = UIArt.Get("HUD/boss_bar");
         PauseManager pause = FindObjectOfType<PauseManager>();
         Canvas canvas = pause != null && pause.pauseButton != null ? pause.pauseButton.GetComponentInParent<Canvas>() : FindObjectOfType<Canvas>();
         if (frame == null || canvas == null) return;
-        bars.RemoveAll(b => b == null);
 
-        RectTransform root = UITheme.NewRect("BossHP_" + e.name, canvas.rootCanvas.transform);
+        RectTransform root = UITheme.NewRect("BossHP", canvas.rootCanvas.transform);
         root.anchorMin = root.anchorMax = new Vector2(0.5f, 1f);
         root.pivot = new Vector2(0.5f, 1f);
-        float width = 880f, height = width * H / W;
-        root.sizeDelta = new Vector2(width, height);
-        root.anchoredPosition = new Vector2(0f, -190f - bars.Count * (height + 10f));
-        BossHealthHUD hud = root.gameObject.AddComponent<BossHealthHUD>();
-        hud.enemy = e;
-        hud.group = root.gameObject.AddComponent<CanvasGroup>();
-        hud.group.blocksRaycasts = false;
+        float width = 880f;
+        root.sizeDelta = new Vector2(width, width * H / W);
+        root.anchoredPosition = new Vector2(0f, -190f);
+        instance = root.gameObject.AddComponent<BossHealthHUD>();
+        instance.group = root.gameObject.AddComponent<CanvasGroup>();
+        instance.group.blocksRaycasts = false;
+        instance.group.alpha = 0f;
 
-        // HPの棒（減った分は少し遅れて白っぽく消える）
-        hud.lag = Bar(root, new Color(1f, 0.9f, 0.7f, 0.9f), "Lag");
-        hud.fill = Bar(root, new Color(0.78f, 0.12f, 0.1f), "Fill");
+        instance.lag = Bar(root, new Color(1f, 0.9f, 0.7f, 0.9f), "Lag");
+        instance.fill = Bar(root, new Color(0.78f, 0.12f, 0.1f), "Fill");
         Image f = UIArt.Icon(root, frame, "Frame");
         f.preserveAspect = false;
         UITheme.Stretch(f.rectTransform);
-
-        // 名前（脅威A 魔族の動物使い など）
-        TextMeshProUGUI name = UITheme.NewText(root, $"脅威{c} {e.profile.jobName}", 30f, UITheme.Text, TextAlignmentOptions.Center, "Name");
-        name.enableAutoSizing = true; name.fontSizeMin = 14f; name.fontSizeMax = 30f;
-        Place(name.rectTransform, Plate, 2f);
-        bars.Add(hud);
+        instance.nameText = UITheme.NewText(root, "", 30f, UITheme.Text, TextAlignmentOptions.Center, "Name");
+        instance.nameText.enableAutoSizing = true;
+        instance.nameText.fontSizeMin = 14f; instance.nameText.fontSizeMax = 30f;
+        Place(instance.nameText.rectTransform, Plate, 2f);
     }
 
     static Sprite white;
@@ -66,7 +95,6 @@ public class BossHealthHUD : MonoBehaviour
         return img;
     }
 
-    // 絵の中の範囲（ドット、上から）に合わせる
     static void Place(RectTransform rt, Rect px, float inset)
     {
         rt.anchorMin = new Vector2(px.xMin / W, 1f - px.yMax / H);
@@ -75,18 +103,55 @@ public class BossHealthHUD : MonoBehaviour
         rt.offsetMax = new Vector2(-inset, -inset);
     }
 
+    static bool Alive(EnemyController e) => e != null && e.HPRatio > 0f;
+
+    EnemyController Pick()
+    {
+        if (Alive(focused)) return focused;
+        focused = null;
+        candidates.RemoveAll(c => !Alive(c));
+        EnemyController best = null;
+        foreach (EnemyController c in candidates)
+        {
+            if (best == null) { best = c; continue; }
+            int rc = Rank(c), rb = Rank(best);
+            if (rc > rb || (rc == rb && c.lastDamagedTime > best.lastDamagedTime)) best = c;
+        }
+        return best;
+    }
+
     void Update()
     {
-        float ratio = enemy != null ? Mathf.Clamp01(enemy.HPRatio) : 0f;
+        EnemyController target = Pick();
+        if (target != shownEnemy)
+        {
+            // 出す敵が変わった：名前を差し替え、棒をすぐ合わせる
+            shownEnemy = target;
+            if (target != null)
+            {
+                nameText.text = $"脅威{target.profile.enemyClass} {target.profile.jobName}";
+                shown = target.HPRatio;
+                swap = 1f;
+            }
+        }
+
+        float goal = shownEnemy != null ? 1f : 0f;
+        alpha = Mathf.MoveTowards(alpha, goal, Time.unscaledDeltaTime * (goal > 0f ? 3f : 1.2f));
+        group.alpha = alpha;
+        if (shownEnemy == null) return;
+
+        float ratio = Mathf.Clamp01(shownEnemy.HPRatio);
         fill.fillAmount = ratio;
         shown = Mathf.MoveTowards(shown, ratio, Time.deltaTime * 0.6f);
         lag.fillAmount = Mathf.Max(shown, ratio);
-        // 倒れたら少し待って消える
-        if (enemy == null || ratio <= 0f)
-        {
-            fade += Time.deltaTime;
-            group.alpha = Mathf.Clamp01(1f - (fade - 0.8f) / 0.6f);
-            if (fade > 1.5f) { bars.Remove(this); Destroy(gameObject); }
-        }
+
+        // 切り替わった時、名前の札が一瞬ぽんと大きくなる
+        swap = Mathf.Max(0f, swap - Time.unscaledDeltaTime * 4f);
+        nameText.rectTransform.localScale = Vector3.one * (1f + 0.25f * swap);
+    }
+
+    void OnDestroy()
+    {
+        if (instance == this) { instance = null; candidates.Clear(); focused = null; }
     }
 }

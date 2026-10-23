@@ -81,8 +81,11 @@ public class WaveTextUI : MonoBehaviour
             waveText.color = Color.white;
         }
 
-        StopAllCoroutines();
-        StartCoroutine(PlayPopAnimation());
+        // ★ 2026-10-23：旗が降りてくる演出に変えた（StageCinematics）。前の文字だけの演出は出さない
+        waveText.text = "";
+        StageCinematics.Wave(waveIndex, total,
+            wave.isSpecialWave ? wave.specialWaveText : null,
+            wave.isSpecialWave ? wave.specialWaveColor : (Color?)null);
     }
 
     // スケールポップ＋フェードの演出本体
