@@ -126,7 +126,15 @@ public class StageDetailView : MonoBehaviour
         ApplyContractArt(root, challenge, close);
     }
 
-    // ★ 2026-10-23：依頼の書類の絵（生成AI、UI/Docs）に合わせて並べ直す。書類の縁と、下のリボン・封蝋の内側に収める
+    // ★ 2026-10-23：依頼の書類の絵（生成AI、UI/Docs）に合わせて並べ直す（2回目）
+    //   ・ステージの絵を大きく
+    //   ・「出現する敵」「手に入るもの」はタブで切り替え（同じ場所に出す）
+    //   ・見出しの飾りの線に文字が重なっていたので、線は使わない
+    //   ・挑戦するボタンは紙の下（封蝋とリボンの外）
+    //   ・閉じるボタンは紙の右上の角に大きく（暗い丸の上に×）
+    Button enemyTab, dropTab;
+    Image enemyBack, dropBack;
+
     void ApplyContractArt(RectTransform root, Button challenge, Button close)
     {
         Sprite sheet = UIArt.Get("Docs/contract_sheet");
@@ -134,72 +142,124 @@ public class StageDetailView : MonoBehaviour
         Image bg = root.GetComponent<Image>();
         if (bg != null) { bg.sprite = sheet; bg.type = Image.Type.Simple; bg.color = Color.white; bg.preserveAspect = false; }
 
-        // 書類は 950x1400。下の 23% はリボンと封蝋なので、中身は上から 1000 までに収める
-        const float side = 100f;
-        UITheme.PlaceTopStretch(titleText.rectTransform, side + 70f, 98f, 60f);
+        // 書類は 950x1400。上の飾りは 120 まで、下の 23%（1075 から）はリボンと封蝋
+        const float side = 96f;
+        UITheme.PlaceTopStretch(titleText.rectTransform, side + 90f, 122f, 62f);
         titleText.alignment = TextAlignmentOptions.Center;
-        titleText.enableAutoSizing = true; titleText.fontSizeMin = 34f; titleText.fontSizeMax = 54f; titleText.fontStyle = FontStyles.Bold;
+        titleText.enableAutoSizing = true; titleText.fontSizeMin = 34f; titleText.fontSizeMax = 54f;
+        titleText.fontStyle = FontStyles.Bold;
+        titleText.color = new Color(0.3f, 0.12f, 0.06f);
+
         if (close != null)
         {
-            Sprite x = UIArt.Get("Kit/close");
             Image ci = close.targetGraphic as Image;
-            if (x != null && ci != null)
+            if (ci != null)
             {
-                ci.sprite = x; ci.type = Image.Type.Simple; ci.preserveAspect = true; ci.color = Color.white;
-                close.transition = Selectable.Transition.ColorTint;
-                ColorBlock c = close.colors; c.normalColor = c.selectedColor = Color.white; close.colors = c;
-                foreach (TextMeshProUGUI t in close.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
+                ci.sprite = GeneratedSprites.Circle; ci.type = Image.Type.Simple; ci.preserveAspect = true;
+                ci.color = new Color(0.16f, 0.09f, 0.05f, 0.92f);
             }
-            UITheme.PlaceTopRight((RectTransform)close.transform, 74f, 84f, 80f, 80f);
+            close.transition = Selectable.Transition.ColorTint;
+            ColorBlock c = close.colors; c.normalColor = c.selectedColor = Color.white; c.pressedColor = new Color(0.7f, 0.7f, 0.7f); close.colors = c;
+            foreach (TextMeshProUGUI t in close.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
+            Transform xt = close.transform.Find("X");
+            Sprite x = UIArt.Get("Kit/close");
+            if (xt == null && x != null)
+            {
+                Image xi = UIArt.Icon(close.transform, x, "X");
+                UITheme.Inset(xi.rectTransform, 14f, 14f, 14f, 14f);
+            }
+            UITheme.PlaceTopRight((RectTransform)close.transform, 18f, 22f, 112f, 112f);
+            close.transform.SetAsLastSibling();
         }
 
-        // 絵：印刷された額縁
+        // 絵：大きく、印刷された額縁
         Sprite pic = UIArt.Get("Docs/contract_picture");
         if (pic != null) { stageFrame.sprite = pic; stageFrame.type = Image.Type.Sliced; stageFrame.pixelsPerUnitMultiplier = 0.3f; stageFrame.color = Color.white; }
-        UITheme.PlaceTopStretch(stageFrame.rectTransform, side, 162f, 230f);
+        UITheme.PlaceTopStretch(stageFrame.rectTransform, side, 194f, 430f);
         stageImage.preserveAspect = true;
-        UITheme.Inset(stageImage.rectTransform, 34f, 30f, 34f, 30f);
+        UITheme.Inset(stageImage.rectTransform, 30f, 26f, 30f, 26f);
 
-        UITheme.PlaceTopStretch(descriptionText.rectTransform, side + 8f, 398f, 62f);
+        UITheme.PlaceTopStretch(descriptionText.rectTransform, side + 10f, 634f, 66f);
         descriptionText.fontSizeMax = 27f; descriptionText.fontSizeMin = 20f;
+        descriptionText.alignment = TextAlignmentOptions.Center;
         descriptionText.color = new Color(0.27f, 0.16f, 0.08f);
 
-        Heading(root, enemyHeader, 464f);
-        PlaceGrid(root, enemyGrid, "EnemyGridBack", 506f, 206f, side, new Vector2(226f, 86f), 3);
-        Heading(root, dropHeader, 714f);
-        PlaceGrid(root, dropGrid, "DropGridBack", 754f, 186f, side, new Vector2(124f, 158f), 5);
+        // タブ
+        enemyHeader.gameObject.SetActive(false);
+        dropHeader.gameObject.SetActive(false);
+        enemyTab = NewTab(root, "EnemyTab", side, 0);
+        dropTab = NewTab(root, "DropTab", side, 1);
 
-        // 受けるボタンは封蝋の上
+        // 一覧（同じ場所に重ねる）
+        enemyBack = PlaceGrid(root, enemyGrid, "EnemyGridBack", 782f, 282f, side, new Vector2(232f, 116f), 3);
+        dropBack = PlaceGrid(root, dropGrid, "DropGridBack", 782f, 282f, side, new Vector2(118f, 120f), 6);
+
         if (challenge != null)
-            UITheme.PlaceBottomStretch((RectTransform)challenge.transform, 270f, 326f, 74f);
+        {
+            UITheme.PlaceBottomStretch((RectTransform)challenge.transform, 230f, -118f, 104f);
+            challenge.transform.SetAsLastSibling();
+        }
     }
 
-    // 見出し：真ん中に文字、左右に飾りの線
-    void Heading(RectTransform root, TextMeshProUGUI text, float y)
+    Button NewTab(RectTransform root, string name, float side, int index)
     {
-        Sprite orn = UIArt.Get("Docs/contract_heading");
-        UITheme.PlaceTopStretch(text.rectTransform, 100f, y, 38f);
-        text.fontSize = 32f; text.fontStyle = FontStyles.Bold;
-        text.color = new Color(0.3f, 0.15f, 0.07f);
-        text.alignment = TextAlignmentOptions.Center;
-        if (orn == null || root.Find(text.name + "_Orn") != null) return;
-        Image o = UIArt.Icon(root, orn, text.name + "_Orn");
-        o.preserveAspect = false;
-        UITheme.PlaceTopStretch(o.rectTransform, 100f, y + 5f, 28f);
-        o.transform.SetSiblingIndex(text.transform.GetSiblingIndex());
+        Transform t = root.Find(name);
+        if (t != null) return t.GetComponent<Button>();
+        RectTransform rt = UITheme.NewRect(name, root);
+        rt.gameObject.AddComponent<Image>();
+        Button b = rt.gameObject.AddComponent<Button>();
+        TextMeshProUGUI label = UITheme.NewText(rt, "", 28f, UITheme.Text, TextAlignmentOptions.Center, "Label");
+        UITheme.Stretch(label.rectTransform);
+        // 左右に半分ずつ
+        rt.anchorMin = new Vector2(index == 0 ? 0f : 0.5f, 1f);
+        rt.anchorMax = new Vector2(index == 0 ? 0.5f : 1f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.offsetMin = new Vector2(index == 0 ? side : 6f, 0f);
+        rt.offsetMax = new Vector2(index == 0 ? -6f : -side, 0f);
+        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -708f);
+        rt.sizeDelta = new Vector2(rt.sizeDelta.x, 66f);
+        b.onClick.AddListener(() => SelectTab(index));
+        return b;
     }
 
-    void PlaceGrid(RectTransform root, RectTransform grid, string backName, float y, float h, float side, Vector2 cell, int columns)
+    void SetTabLabel(Button tab, string text)
+    {
+        TextMeshProUGUI l = tab.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (l != null) l.text = text;
+    }
+
+    void SelectTab(int index)
+    {
+        if (enemyTab == null || dropTab == null) return;
+        bool enemies = index == 0;
+        enemyGrid.gameObject.SetActive(enemies);
+        if (enemyBack != null) enemyBack.gameObject.SetActive(enemies);
+        dropGrid.gameObject.SetActive(!enemies);
+        if (dropBack != null) dropBack.gameObject.SetActive(!enemies);
+        StyleTab(enemyTab, enemies);
+        StyleTab(dropTab, !enemies);
+    }
+
+    static void StyleTab(Button tab, bool selected)
+    {
+        TextMeshProUGUI l = tab.GetComponentInChildren<TextMeshProUGUI>(true);
+        string text = l != null ? l.text : null;
+        UITheme.StyleButton(tab, selected ? UITheme.Gold : UITheme.PanelRaised,
+            selected ? UITheme.DarkText : UITheme.SubText, selected ? 28f : 25f, text);
+    }
+
+    Image PlaceGrid(RectTransform root, RectTransform grid, string backName, float y, float h, float side, Vector2 cell, int columns)
     {
         UITheme.PlaceTopStretch(grid, side, y, h);
         GridLayoutGroup g = grid.GetComponent<GridLayoutGroup>();
-        if (g != null) { g.cellSize = cell; g.padding = new RectOffset(14, 14, 14, 14); g.spacing = new Vector2(8f, 8f); g.childAlignment = TextAnchor.UpperCenter; g.constraintCount = columns; }
+        if (g != null) { g.cellSize = cell; g.padding = new RectOffset(16, 16, 16, 16); g.spacing = new Vector2(8f, 8f); g.childAlignment = TextAnchor.UpperCenter; g.constraintCount = columns; }
         Transform back = root.Find(backName);
-        if (back == null) return;
+        if (back == null) return null;
         UITheme.PlaceTopStretch((RectTransform)back, side, y, h);
         Image bi = back.GetComponent<Image>();
         Sprite box = UIArt.Get("Docs/contract_list");
         if (bi != null && box != null) { bi.sprite = box; bi.type = Image.Type.Sliced; bi.pixelsPerUnitMultiplier = 0.35f; bi.color = Color.white; }
+        return bi;
     }
 
     RectTransform NewGrid(RectTransform root, string name, float y, float height,
@@ -268,13 +328,18 @@ public class StageDetailView : MonoBehaviour
         if (enemies.Count == 0)
             spawned.Add(CreateEmptyNote(enemyGrid, "情報なし"));
 
-        int dropCount = BuildDropList(enemies);
+        int dropCount = BuildDropList(stage);
         if (dropHeader != null)
             dropHeader.text = dropCount > 0
                 ? $"手に入るもの　{dropCount}種" : "手に入るもの";
 
         if (dropCount == 0)
-            spawned.Add(CreateEmptyNote(dropGrid, "ドロップなし"));
+            spawned.Add(CreateEmptyNote(dropGrid, "手に入る物はない"));
+
+        // ★ タブの文字（数つき）。開くたびに「出現する敵」から
+        if (enemyTab != null) SetTabLabel(enemyTab, $"出現する敵　{enemies.Count}");
+        if (dropTab != null) SetTabLabel(dropTab, $"手に入るもの　{dropCount}");
+        SelectTab(0);
     }
 
     // ─── 出現する敵を集める（ウェーブの設定が正） ───
@@ -322,18 +387,42 @@ public class StageDetailView : MonoBehaviour
     }
 
     // ─── 出現する敵から、手に入るものを集める ───
-    int BuildDropList(List<EncyclopediaDatabase.EnemyEntry> enemies)
+    // ★ 2026-10-23：実際に手に入る物を、出てくる敵の中身から集める（以前は「追加のドロップ」だけで、ほとんど空だった）
+    //   ・敵が持っている武器を倒して奪う（奪うと手に入る武器 stealResult）
+    //   ・敵のスキルを倒して奪う（奪える確率がある物）
+    //   ・確率で落とす物（dropItems / dropSkills）
+    //   ・ステージに落ちている武器（weaponPickups）
+    int BuildDropList(StageData stage)
     {
         List<WeaponData> weapons = new List<WeaponData>();
         List<SkillData> skills = new List<SkillData>();
-
-        foreach (EncyclopediaDatabase.EnemyEntry enemy in enemies)
-        {
-            foreach (WeaponData w in enemy.dropWeapons)
-                if (w != null && !weapons.Contains(w)) weapons.Add(w);
-            foreach (SkillData s in enemy.dropSkills)
-                if (s != null && !skills.Contains(s)) skills.Add(s);
-        }
+        if (stage != null && stage.waves != null)
+            foreach (WaveData wave in stage.waves)
+            {
+                if (wave == null || wave.enemyEntries == null) continue;
+                foreach (EnemySpawnEntry e in wave.enemyEntries)
+                {
+                    if (e == null || e.enemyPrefab == null) continue;
+                    GameObject prefab = e.enemyPrefab;
+                    foreach (EnemyWeapon w in prefab.GetComponentsInChildren<EnemyWeapon>(true))
+                        if (w.weaponData != null && w.weaponData.stealResult != null && !weapons.Contains(w.weaponData.stealResult)) weapons.Add(w.weaponData.stealResult);
+                    foreach (EnemyMeleeWeapon w in prefab.GetComponentsInChildren<EnemyMeleeWeapon>(true))
+                        if (w.weaponData != null && w.weaponData.stealResult != null && !weapons.Contains(w.weaponData.stealResult)) weapons.Add(w.weaponData.stealResult);
+                    EnemySkillController sc = prefab.GetComponent<EnemySkillController>();
+                    if (sc != null && sc.skillSlots != null)
+                        foreach (EnemySkillSlot slot in sc.skillSlots)
+                            if (slot != null && slot.skillData != null && slot.stealChance > 0f && !skills.Contains(slot.skillData)) skills.Add(slot.skillData);
+                    EnemyController ec = prefab.GetComponent<EnemyController>();
+                    if (ec != null)
+                    {
+                        foreach (WeaponData w in ec.dropItems) if (w != null && !weapons.Contains(w)) weapons.Add(w);
+                        foreach (SkillData sk in ec.dropSkills) if (sk != null && !skills.Contains(sk)) skills.Add(sk);
+                    }
+                }
+            }
+        if (stage != null && stage.weaponPickups != null)
+            foreach (StageWeaponPickup p in stage.weaponPickups)
+                if (p != null && p.weapon != null && !weapons.Contains(p.weapon)) weapons.Add(p.weapon);
 
         foreach (WeaponData w in weapons)
         {

@@ -117,3 +117,20 @@ Pixel art icon sheet on a flat magenta (#FF00FF) background, 16 round cut gems i
 - 色だけに頼らない（色が見分けにくい人でも、形で分かる）
 - 「遠」のような1文字は、印の絵が来るまでのつなぎに使う（今の「遠距離」より短く、カードの絵を邪魔しない）
 - 下の縁の宝石の穴（4.）で、合成で付いた特殊能力が一目で分かる。詳細の画面では、宝石を押すとその説明が出る
+
+---
+
+## 5. 敵の札（ステージ詳細の「出現する敵」・図鑑で使う）
+敵の絵（今ある敵のドット絵をそのまま中に置く）を入れる横長の札。脅威の段階（C・B・A・S）で枠を変え、まだ会っていない敵は封をした札。
+名前・数・脅威の文字はコードで書く。
+```
+Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, front view, no text, no letters, no numbers.
+Style: medieval bounty hunter's monster record cards, aged parchment and dark wood, crisp 1-pixel outlines, limited palette, 16-bit era.
+All cards share the same horizontal shape (about 80x40 pixels): on the left a square EMPTY transparent portrait window (about 32x32) with a small inner frame, on the right a plain parchment area with two faint ruled lines for writing (empty, no writing).
+1. threat C: plain worn parchment card with a thin brown ink border
+2. threat B: parchment card with a dark wooden border and iron corner rivets
+3. threat A: parchment card with a dark red leather border, small claw-mark ornaments at the corners
+4. threat S: black iron border with a crimson glow edge and a small horned skull emblem at the top center
+5. unknown enemy: the same card but folded and sealed with a dark wax seal over the portrait window, slightly darker paper
+6. a small round red ink stamp shape for the threat rank (about 16x16, empty center, for a letter written by code)
+```
