@@ -144,11 +144,21 @@ public class StageDetailView : MonoBehaviour
 
         // 書類は 950x1400。上の飾りは 120 まで、下の 23%（1075 から）はリボンと封蝋
         const float side = 96f;
-        UITheme.PlaceTopStretch(titleText.rectTransform, side + 90f, 122f, 62f);
+        // ステージ名：絵の上の端に、見出しの帯（Kit/ribbon_heading）をかけて書く
+        Sprite ribbon = UIArt.Get("Kit/ribbon_heading");
+        Transform rb = root.Find("TitleRibbon");
+        Image ribbonImg = rb != null ? rb.GetComponent<Image>() : (ribbon != null ? UIArt.Icon(root, ribbon, "TitleRibbon") : null);
+        if (ribbonImg != null)
+        {
+            ribbonImg.type = Image.Type.Sliced; ribbonImg.pixelsPerUnitMultiplier = 0.25f; ribbonImg.preserveAspect = false;
+            UITheme.PlaceTopStretch(ribbonImg.rectTransform, side + 110f, 118f, 96f);
+        }
+        UITheme.PlaceTopStretch(titleText.rectTransform, side + 150f, 126f, 74f);
         titleText.alignment = TextAlignmentOptions.Center;
-        titleText.enableAutoSizing = true; titleText.fontSizeMin = 34f; titleText.fontSizeMax = 54f;
+        titleText.enableAutoSizing = true; titleText.fontSizeMin = 30f; titleText.fontSizeMax = 50f;
         titleText.fontStyle = FontStyles.Bold;
-        titleText.color = new Color(0.3f, 0.12f, 0.06f);
+        titleText.color = ribbonImg != null ? UITheme.LightText : new Color(0.3f, 0.12f, 0.06f);
+        TextOutline.Set(titleText, 0.2f, new Color32(50, 14, 8, 255));
 
         if (close != null)
         {
@@ -172,14 +182,15 @@ public class StageDetailView : MonoBehaviour
             close.transform.SetAsLastSibling();
         }
 
-        // 絵：大きく、印刷された額縁
-        Sprite pic = UIArt.Get("Docs/contract_picture");
-        if (pic != null) { stageFrame.sprite = pic; stageFrame.type = Image.Type.Sliced; stageFrame.pixelsPerUnitMultiplier = 0.3f; stageFrame.color = Color.white; }
-        UITheme.PlaceTopStretch(stageFrame.rectTransform, side, 194f, 430f);
+        // 絵：枠なしで大きく（帯の下から）
+        stageFrame.sprite = null; stageFrame.color = new Color(1f, 1f, 1f, 0f);
+        UITheme.PlaceTopStretch(stageFrame.rectTransform, side - 20f, 150f, 480f);
         stageImage.preserveAspect = true;
-        UITheme.Inset(stageImage.rectTransform, 30f, 26f, 30f, 26f);
+        UITheme.Inset(stageImage.rectTransform, 0f, 0f, 0f, 0f);
+        if (ribbonImg != null) ribbonImg.transform.SetAsLastSibling();   // 帯は絵の上の端に重ねる
+        titleText.transform.SetAsLastSibling();
 
-        UITheme.PlaceTopStretch(descriptionText.rectTransform, side + 10f, 634f, 66f);
+        UITheme.PlaceTopStretch(descriptionText.rectTransform, side + 10f, 636f, 60f);
         descriptionText.fontSizeMax = 27f; descriptionText.fontSizeMin = 20f;
         descriptionText.alignment = TextAlignmentOptions.Center;
         descriptionText.color = new Color(0.27f, 0.16f, 0.08f);
@@ -191,8 +202,9 @@ public class StageDetailView : MonoBehaviour
         dropTab = NewTab(root, "DropTab", side, 1);
 
         // 一覧（同じ場所に重ねる）
-        enemyBack = PlaceGrid(root, enemyGrid, "EnemyGridBack", 782f, 282f, side, new Vector2(232f, 116f), 3);
-        dropBack = PlaceGrid(root, dropGrid, "DropGridBack", 782f, 282f, side, new Vector2(118f, 120f), 6);
+        // 敵の札は横長（縦横 2.7）なので2列
+        enemyBack = PlaceGrid(root, enemyGrid, "EnemyGridBack", 764f, 310f, side, new Vector2(352f, 130f), 2);
+        dropBack = PlaceGrid(root, dropGrid, "DropGridBack", 764f, 310f, side, new Vector2(118f, 132f), 6);
 
         if (challenge != null)
         {
@@ -216,8 +228,8 @@ public class StageDetailView : MonoBehaviour
         rt.pivot = new Vector2(0.5f, 1f);
         rt.offsetMin = new Vector2(index == 0 ? side : 6f, 0f);
         rt.offsetMax = new Vector2(index == 0 ? -6f : -side, 0f);
-        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -708f);
-        rt.sizeDelta = new Vector2(rt.sizeDelta.x, 66f);
+        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -700f);
+        rt.sizeDelta = new Vector2(rt.sizeDelta.x, 64f);
         b.onClick.AddListener(() => SelectTab(index));
         return b;
     }
@@ -240,12 +252,22 @@ public class StageDetailView : MonoBehaviour
         StyleTab(dropTab, !enemies);
     }
 
+    // ★ 栞の形のタブ（UI/Paper/tab_on・tab_off）。黄色一色の箱だったのを、ほかの画面のタブとそろえる
     static void StyleTab(Button tab, bool selected)
     {
+        Image img = tab.GetComponent<Image>();
+        if (img != null) tab.targetGraphic = img;
+        tab.transition = Selectable.Transition.ColorTint;
+        UIArt.Tab(tab, selected);
         TextMeshProUGUI l = tab.GetComponentInChildren<TextMeshProUGUI>(true);
-        string text = l != null ? l.text : null;
-        UITheme.StyleButton(tab, selected ? UITheme.Gold : UITheme.PanelRaised,
-            selected ? UITheme.DarkText : UITheme.SubText, selected ? 28f : 25f, text);
+        if (l != null)
+        {
+            l.fontSize = selected ? 28f : 25f;
+            l.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+            l.alignment = TextAlignmentOptions.Center;
+        }
+        RectTransform rt = (RectTransform)tab.transform;
+        rt.localScale = Vector3.one * (selected ? 1f : 0.94f);
     }
 
     Image PlaceGrid(RectTransform root, RectTransform grid, string backName, float y, float h, float side, Vector2 cell, int columns)
@@ -451,6 +473,7 @@ public class StageDetailView : MonoBehaviour
     GameObject CreateEnemyCard(EncyclopediaDatabase.EnemyEntry entry, int count)
     {
         bool known = EncyclopediaDatabase.IsKnown(entry);
+        if (UIArt.Get("Enemy/enemy_c") != null) return EnemyRecordCard.Create(enemyGrid, entry, known, $"×{count}");
 
         Image card = UITheme.NewPanel(enemyGrid,
             known ? UITheme.PanelRaised : new Color(0.14f, 0.13f, 0.18f), "EnemyCard");
