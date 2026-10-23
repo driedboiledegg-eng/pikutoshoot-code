@@ -79,7 +79,7 @@ public class HomeExpeditionView : MonoBehaviour
         BuildPoster();
     }
 
-    // ★ 2026-10-23：討伐タブ全体を「机に広げた手配書」にする（人間側が出した、魔王＝自分の手配書）
+    // ★ 2026-10-23：討伐タブ全体を「机に広げた手配書」にする（人間側が出した、自分の手配書。正体＝魔王であることは書かない）
     //   上：「手 配 書」と「生死を問わず」／左上：人相書き（今の自分）／右上：出没地帯（次のステージ）／
     //   下：所持品（装備）／いちばん下：懸賞金（これまでに倒した数で上がる）
     TextMeshProUGUI bountyText;
@@ -91,7 +91,7 @@ public class HomeExpeditionView : MonoBehaviour
         TextMeshProUGUI title = UITheme.NewText(panel, "手 配 書", 92f, new Color(0.45f, 0.1f, 0.07f), TextAlignmentOptions.Center, "PosterTitle");
         title.characterSpacing = 24f;
         UITheme.PlaceTopStretch(title.rectTransform, 0f, 18f, 110f);
-        TextMeshProUGUI sub = UITheme.NewText(panel, "― 生 死 を 問 わ ず ―　討伐対象：魔王", 28f, UITheme.SubText, TextAlignmentOptions.Center, "PosterSub");
+        TextMeshProUGUI sub = UITheme.NewText(panel, "― 生 死 を 問 わ ず ―", 28f, UITheme.SubText, TextAlignmentOptions.Center, "PosterSub");
         UITheme.PlaceTopStretch(sub.rectTransform, 0f, 126f, 40f);
         Rule(panel, 170f);
 
