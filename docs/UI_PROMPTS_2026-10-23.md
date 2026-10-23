@@ -172,3 +172,24 @@ Style: naturalist's specimen display, dark wood and brass, aged parchment, crisp
 4. the same letter opened flat (about 72x48 pixels): unfolded parchment with a broken wax seal at the top, the inside EMPTY for text.
 5. a stat row strip (about 96x12 pixels): a faint ink-ruled line with a small dot at the left end, for listing numbers.
 ```
+
+---
+
+## 7. クイック装備の札（ホームの所持品。武器・アクセサリ・スキル共通）
+手配書の下の狭い場所に、たくさん並べて一目で選べる小さな札。今の縦長のカードより背が低く、横に4〜5枚並ぶ大きさ。
+左上に絵の窓、下に名前の帯、右に種類の印を縦に3つはめる小さな穴。レア度で縁の素材が変わる（ほかのカードと同じ5段階）。
+装備中は、札の上の端に掛ける赤い紐のタグで見せる。
+```
+Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, front view, no text, no letters, no numbers.
+Style: small inventory tags for a medieval adventurer's equipment, crisp 1-pixel outlines, limited palette, 16-bit era.
+Five compact cards of the same shape (each about 48x40 pixels): a square EMPTY transparent picture window on the left two thirds, a thin plain name strip along the bottom, and along the right edge a column of three tiny round empty sockets (for small icons). Only the border material changes:
+1. C: plain worn wood with iron nails
+2. R: green-stained wood with leaves
+3. SR: polished silver with blue enamel
+4. SSR: dark purple and gold filigree
+5. UR: white marble and radiant gold
+Also:
+6. an "equipped" marker: a small red cloth tag hanging on a short string (about 14x20 pixels), empty.
+7. a "selected" outline: a thin soft golden glow border of the same card shape, empty center.
+No glow effects on the five cards themselves.
+```

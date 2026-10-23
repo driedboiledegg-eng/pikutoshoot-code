@@ -57,9 +57,9 @@ public class ShopPanelUI : MonoBehaviour
     const float ChipY         = 132f;
     const float ChipHeight    = 68f;
     const float SectionTop    = 220f;
-    const float SectionStep   = 420f;
+    const float SectionStep   = 446f;
     const float LabelHeight   = 46f;
-    const float GridHeight    = 330f;
+    const float GridHeight    = 380f;   // 2026-10-23 枠の絵のカードが入るように少し高く
 
     // コードで作る部品
     bool layoutBuilt;
@@ -369,6 +369,7 @@ public class ShopPanelUI : MonoBehaviour
         {
             icon = entry.GetIcon(),
             name = entry.GetItemName(),
+            badges = BadgesOf(entry),
             rarity = RarityOf(entry),
             priceLabel = usesGold
                 ? $"{entry.price} G"
@@ -388,6 +389,21 @@ public class ShopPanelUI : MonoBehaviour
                     ShopManager.Instance.ToggleReserve(entry);
             },
         };
+    }
+
+    // ★ 種類の印（装備のカードと同じ。2026-10-23）
+    static ItemCardView.Badge[] BadgesOf(ShopItemEntry entry)
+    {
+        if (entry.itemType == ShopItemEntry.ShopItemType.Weapon && entry.weaponData != null)
+            return new[]
+            {
+                ItemCardView.ElementBadge(entry.weaponData.element),
+                ItemCardView.WeaponTypeBadge(entry.weaponData.weaponType),
+                ItemCardView.MoveTypeBadge(entry.weaponData.moveType),
+            };
+        if (entry.itemType == ShopItemEntry.ShopItemType.Skill && entry.skillData != null)
+            return ItemCardView.SkillBadges(entry.skillData);
+        return null;
     }
 
     static int RarityOf(ShopItemEntry entry)

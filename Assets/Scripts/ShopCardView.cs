@@ -34,6 +34,8 @@ public class ShopCardView : MonoBehaviour
         public bool reserved;
         public bool canReserve;     // 予約枠が空いているか
 
+        public ItemCardView.Badge[] badges;   // ★ 種類の印（装備のカードと同じ）
+
         public System.Action onPurchase;
         public System.Action onReserve;
     }
@@ -198,7 +200,30 @@ public class ShopCardView : MonoBehaviour
         hintRect.offsetMin = hintRect.offsetMax = Vector2.zero;
 
         ApplyArt(root);
+
+        // ★ 2026-10-23：装備のタブと同じレア度の枠のカードを、値札の上に置く
+        if (UIArt.Get("Cards/card_c") != null)
+        {
+            RectTransform ar = UITheme.NewRect("ItemArt", root);
+            ar.anchorMin = new Vector2(0f, 0.2f); ar.anchorMax = new Vector2(1f, 1f);
+            ar.offsetMin = new Vector2(2f, 0f); ar.offsetMax = new Vector2(-2f, -4f);
+            artCard = ItemCardView.Attach(ar.gameObject);
+            ar.SetSiblingIndex(priceBar.transform.GetSiblingIndex());
+            RectTransform pr = priceBar.rectTransform;
+            pr.anchorMin = new Vector2(0.08f, 0.02f); pr.anchorMax = new Vector2(0.92f, 0.19f);
+        }
+        // ★ 予約ボタン：カードの右上の角に、ひとまわり大きく
+        RectTransform rbr = (RectTransform)reserveButton.transform;
+        rbr.anchorMin = rbr.anchorMax = new Vector2(1f, 1f);
+        rbr.pivot = new Vector2(1f, 1f);
+        rbr.anchoredPosition = new Vector2(10f, 10f);
+        rbr.sizeDelta = new Vector2(100f, 56f);
+        reserveLabel.fontSize = 25f;
+        reserveLabel.fontStyle = FontStyles.Bold;
+        reserveButton.transform.SetAsLastSibling();
+        reservedFrame.transform.SetSiblingIndex(reserveButton.transform.GetSiblingIndex());
     }
+    ItemCardView artCard;
 
     // ★ 生成AIの部品（2026-10-22）：値札・予約の札・売り切れの紙・封蝋で閉じた手紙
     Image sealedImage;
@@ -265,6 +290,7 @@ public class ShopCardView : MonoBehaviour
     {
         // ─── 未解放のスロット ───
         if (sealedImage != null) sealedImage.gameObject.SetActive(info.locked);
+        if (artCard != null) artCard.gameObject.SetActive(!info.locked);
         if (info.locked)
         {
             background.color = LockedCard;
@@ -324,7 +350,24 @@ public class ShopCardView : MonoBehaviour
         iconGlow.color = new Color(rarityCol.r, rarityCol.g, rarityCol.b, glow);
         iconGlow.gameObject.SetActive(glow > 0f);
 
-        CardRarityEffect.Apply(gameObject, info.soldOut ? 0 : rarity, rarityCol);
+        CardRarityEffect.Apply(gameObject, info.soldOut || artCard != null ? 0 : rarity, rarityCol);   // 枠の絵のカードは自分で光る
+
+        if (artCard != null)
+        {
+            artCard.Set(new ItemCardView.Info
+            {
+                icon = info.icon,
+                name = info.name,
+                rarity = rarity,
+                badges = info.badges,
+            });
+            // 自分の古い部品（色の帯・絵・名前・縁）は隠し、紙の下地も透かす
+            rarityStrip.gameObject.SetActive(false);
+            iconImage.gameObject.SetActive(false);
+            nameText.gameObject.SetActive(false);
+            iconGlow.gameObject.SetActive(false);
+            rarityFrame.gameObject.SetActive(false);
+        }
 
         priceText.text = info.priceLabel ?? "";
         priceText.color = info.affordable ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.55f, 0.5f);
@@ -332,6 +375,16 @@ public class ShopCardView : MonoBehaviour
         // ─── 状態ごとの見た目 ───
         background.color = info.affordable || info.soldOut
             ? ItemCardView.RarityTint(rarity) : PoorCardColor;
+        if (artCard != null)
+        {
+            background.sprite = null;
+            background.color = new Color(1f, 1f, 1f, 0f);   // 押せる範囲だけ残す
+            // 買えない時はカード全体を少し暗く
+            CanvasGroup cg = artCard.GetComponent<CanvasGroup>();
+            if (cg == null) cg = artCard.gameObject.AddComponent<CanvasGroup>();
+            cg.alpha = info.affordable || info.soldOut ? 1f : 0.6f;
+            cg.blocksRaycasts = false;   // タップは下の札（購入）へ
+        }
 
         soldOutCover.gameObject.SetActive(info.soldOut);
         reservedFrame.gameObject.SetActive(info.reserved && !info.soldOut);

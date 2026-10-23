@@ -104,41 +104,53 @@ public class HomeExpeditionView : MonoBehaviour
         Color red = new Color(0.5f, 0.1f, 0.07f);
         RectTransform title = RuneText.Make(panel, 3, 92f, red, 11, "PosterTitle");
         TopCenter(title, 96f);
-        RectTransform sub = RuneText.Make(panel, 7, 24f, SkillFx.A(UITheme.SubText, 0.9f), 23, "PosterSub");
-        TopCenter(sub, 198f);
-        Rule(panel, 240f);
+        // ★ 2026-10-23：懸賞金は見出しのすぐ下（いちばん下は大きな「出発」ボタンにしたため）
+        Rule(panel, 248f);
 
         // 3つの欄は、紙に直接刷ったように（下地の紙は出さない）
-        Place("PreviewArea", true, side, 258f, 440f, 600f);
-        Place("MapArea", false, side, 258f, 440f, 600f);
+        Place("PreviewArea", true, side, 264f, 440f, 540f);
+        Place("MapArea", false, side, 264f, 440f, 540f);
         RectTransform quick = transform.Find("QuickEquipArea") as RectTransform;
         if (quick != null)
         {
             quick.anchorMin = Vector2.zero; quick.anchorMax = Vector2.one;
-            quick.offsetMin = new Vector2(side, 200f);
-            quick.offsetMax = new Vector2(-side, -912f);
+            quick.offsetMin = new Vector2(side, 290f);
+            quick.offsetMax = new Vector2(-side, -860f);
             Clear(quick);
             TextMeshProUGUI label = UITheme.NewText(panel, "所 持 品", 30f, UITheme.Text, TextAlignmentOptions.Center, "QuickLabel");
             RectTransform lr = label.rectTransform;
             lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f);
             lr.pivot = new Vector2(0.5f, 1f);
-            lr.anchoredPosition = new Vector2(0f, -868f);
+            lr.anchoredPosition = new Vector2(0f, -816f);
             lr.sizeDelta = new Vector2(0f, 38f);
         }
 
-        // 懸賞金：文字（読めない）＋金額
-        Rule(panel, -186f, false, bottom: true);
-        RectTransform runes = RuneText.Make(panel, 3, 46f, red, 37, "BountyRunes");
-        runes.anchorMin = runes.anchorMax = new Vector2(0.5f, 0f);
-        runes.pivot = new Vector2(1f, 0f);
-        runes.anchoredPosition = new Vector2(-30f, 112f);
-        bountyText = UITheme.NewText(panel, "", 48f, red, TextAlignmentOptions.Left, "Bounty");
+        // 懸賞金：文字（読めない）＋金額。見出しの下
+        RectTransform runes = RuneText.Make(panel, 3, 34f, red, 37, "BountyRunes");
+        runes.anchorMin = runes.anchorMax = new Vector2(0.5f, 1f);
+        runes.pivot = new Vector2(1f, 1f);
+        runes.anchoredPosition = new Vector2(-20f, -196f);
+        bountyText = UITheme.NewText(panel, "", 38f, red, TextAlignmentOptions.Left, "Bounty");
         bountyText.characterSpacing = 4f;
+        bountyText.fontStyle = FontStyles.Bold;
         RectTransform br = bountyText.rectTransform;
-        br.anchorMin = br.anchorMax = new Vector2(0.5f, 0f);
-        br.pivot = new Vector2(0f, 0f);
-        br.anchoredPosition = new Vector2(-10f, 104f);
-        br.sizeDelta = new Vector2(380f, 62f);
+        br.anchorMin = br.anchorMax = new Vector2(0.5f, 1f);
+        br.pivot = new Vector2(0f, 1f);
+        br.anchoredPosition = new Vector2(0f, -190f);
+        br.sizeDelta = new Vector2(380f, 46f);
+
+        // ★ 2026-10-23：「出発」は紙の下の真ん中に大きく（右上では分かりにくかった）
+        if (DepartButton != null)
+        {
+            RectTransform d = (RectTransform)DepartButton.transform;
+            d.SetParent(panel, false);
+            d.anchorMin = d.anchorMax = new Vector2(0.5f, 0f);
+            d.pivot = new Vector2(0.5f, 0f);
+            d.anchoredPosition = new Vector2(0f, 110f);
+            d.sizeDelta = new Vector2(600f, 150f);
+            UITheme.StyleButton(DepartButton, UITheme.Accent, Color.white, 56f, "出 発");
+            d.SetAsLastSibling();
+        }
     }
 
     static void TopCenter(RectTransform r, float y)
@@ -321,7 +333,44 @@ public class HomeExpeditionView : MonoBehaviour
         progressFill.anchoredPosition = Vector2.zero;
         progressFill.sizeDelta = new Vector2(0f, 0f);
 
-        Button button = FindFirstButton(area);
+        Button departFound = FindFirstButton(area);   // 依頼書のボタンを作る前に、シーンの「出発」ボタンを見つけておく
+        // ★ 2026-10-23：前回挑んだステージ（無ければ次のステージ）の依頼書。押すとそのステージを開く
+        Sprite quest = UIArt.Get("Docs/quest_front");
+        if (quest != null)
+        {
+            header.gameObject.SetActive(false);
+            frame.gameObject.SetActive(false);
+            barBack.gameObject.SetActive(false);
+            RectTransform doc = UITheme.NewRect("QuestDoc", area);
+            UITheme.Stretch(doc);
+            doc.localRotation = Quaternion.Euler(0f, 0f, 2f);
+            AspectRatioFitter fit = doc.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = quest.rect.width / quest.rect.height;
+            Image paper = doc.gameObject.AddComponent<Image>();
+            paper.sprite = quest;
+            Button open = doc.gameObject.AddComponent<Button>();
+            open.onClick.AddListener(() =>
+            {
+                if (shownStage != null && HomeSceneManager.Instance != null) HomeSceneManager.Instance.OpenStageSelectAt(shownStage);
+            });
+            stageImage.transform.SetParent(doc, false);
+            QuestBox(stageImage.rectTransform, 0.16f, 0.4f, 0.82f, 0.83f);
+            stageImage.preserveAspect = false;
+            stageNameText.transform.SetParent(doc, false);
+            QuestBox(stageNameText.rectTransform, 0.16f, 0.15f, 0.83f, 0.27f);
+            stageNameText.enableAutoSizing = true; stageNameText.fontSizeMin = 18f; stageNameText.fontSizeMax = 32f;
+            stageNameText.fontStyle = FontStyles.Bold;
+            stageProgressText.transform.SetParent(doc, false);
+            QuestBox(stageProgressText.rectTransform, 0.16f, 0.29f, 0.83f, 0.38f);
+            questStamp = UITheme.NewRect("Stamp", doc);
+            questStamp.anchorMin = questStamp.anchorMax = new Vector2(0.68f, 0.48f);
+            questStamp.sizeDelta = new Vector2(150f, 64f);
+            questStamp.localRotation = Quaternion.Euler(0f, 0f, 14f);
+            StageDocument.MakeStamp(questStamp, "討伐済", "Stamps/stamp_rect", 28f);
+        }
+
+        Button button = departFound;
         DepartButton = button;
         if (button != null)
         {
@@ -526,6 +575,15 @@ public class HomeExpeditionView : MonoBehaviour
         }
     }
 
+    StageData shownStage;
+    RectTransform questStamp;
+
+    static void QuestBox(RectTransform rt, float x0, float y0, float x1, float y1)
+    {
+        rt.anchorMin = new Vector2(x0, y0); rt.anchorMax = new Vector2(x1, y1);
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+    }
+
     void RefreshStage()
     {
         if (stageNameText == null) return;
@@ -559,6 +617,11 @@ public class HomeExpeditionView : MonoBehaviour
         }
 
         if (next == null) next = last;
+        // ★ 前回挑んだステージ（このプレイ中に挑戦した物）があれば、そちらの依頼書
+        if (GameManager.Instance != null && GameManager.Instance.currentStageData != null)
+            next = GameManager.Instance.currentStageData;
+        shownStage = next;
+        if (questStamp != null) questStamp.gameObject.SetActive(next != null && StageProgress.IsCleared(next));
 
         if (next != null)
         {
