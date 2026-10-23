@@ -365,11 +365,11 @@ public class WeaponDetailPanelUI : MonoBehaviour
     // 下部バー：費用と強化ボタン
     void RefreshBottomBar(WeaponLevelData next, bool isMax)
     {
+        // ★ 2026-10-22：合成（同じ物の重複＋ゴールド。足りない重複はかけらで）
+        Synthesis.Plan plan = Synthesis.ForWeapon(currentItem);
         int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
-        int cost = isMax ? 0 : next.upgradeCost;
-        bool canAfford = gold >= cost;
 
-        if (isMax)
+        if (plan.isMax)
         {
             costLabel.text = "最大レベルです";
             costLabel.color = subTextColor;
@@ -377,17 +377,17 @@ public class WeaponDetailPanelUI : MonoBehaviour
         }
         else
         {
-            costLabel.text = $"強化に必要なゴールド　{cost:N0}";
-            costLabel.color = canAfford ? textColor : shortGoldColor;
-            goldLabel.text = canAfford
-                ? $"所持　{gold:N0}"
-                : $"所持　{gold:N0}（{cost - gold:N0} 足りません）";
-            goldLabel.color = canAfford ? subTextColor : shortGoldColor;
+            costLabel.text = plan.CopiesLine;
+            costLabel.color = plan.enoughShards ? textColor : shortGoldColor;
+            goldLabel.text = plan.enoughGold
+                ? $"ゴールド　{plan.gold:N0}（所持 {gold:N0}）"
+                : $"ゴールド　{plan.gold:N0}（{plan.gold - gold:N0} 足りません）";
+            goldLabel.color = plan.enoughGold ? subTextColor : shortGoldColor;
         }
 
-        bool canUpgrade = !isMax && canAfford;
+        bool canUpgrade = plan.CanUpgrade;
         upgradeButton.interactable = canUpgrade;
-        upgradeButtonLabel.text = isMax ? "MAX" : "強化する";
+        upgradeButtonLabel.text = plan.isMax ? "MAX" : "合成する";
 
         Image buttonImage = upgradeButton.targetGraphic as Image;
         if (buttonImage != null)

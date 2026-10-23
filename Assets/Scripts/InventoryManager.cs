@@ -235,31 +235,15 @@ public void ToggleLock(string itemId)
         Debug.Log($"装備反映完了：{equipped.Count}個");
     }
 
+    // ★ 2026-10-22：合成でレベルを上げる（同じ物の重複＋ゴールド。足りない重複はかけらで）。Synthesis
     public bool UpgradeWeapon(string itemId)
     {
         InventoryItem item = GetItemById(itemId);
         if (item == null) return false;
-
-        if (item.level >= 5)
-        {
-            Debug.Log("最大レベルです");
-            return false;
-        }
-
-        WeaponLevelData nextLvData =
-            item.weaponData.GetLevelData(item.level + 1);
-        int cost = nextLvData.upgradeCost;
-
-        if (GameManager.Instance == null) return false;
-        bool paid = GameManager.Instance.SpendGold(cost);
-        if (!paid)
-        {
-            Debug.Log("ゴールドが足りません");
-            return false;
-        }
-
+        Synthesis.Plan plan = Synthesis.ForWeapon(item);
+        if (!Synthesis.Pay(plan)) { Debug.Log("強化できません：" + plan.CopiesLine); return false; }
         item.level++;
-        Debug.Log($"強化成功！{item.GetDisplayName()} (-{cost}G)");
+        Debug.Log($"合成で強化！{item.GetDisplayName()}（材料{plan.materials.Count}個・かけら{plan.shardCost}・{plan.gold}G）");
         return true;
     }
 
@@ -497,44 +481,15 @@ public List<AccessoryInventoryItem> GetFavoriteAccessories()
 
     // スキルをレベルアップする
     // 成功したらtrue、失敗したらfalseを返す
+    // ★ 2026-10-22：合成でレベルを上げる（Synthesis）
     public bool UpgradeSkill(string itemId)
     {
-        // IDからアイテムを探す
         SkillInventoryItem item = GetSkillItemById(itemId);
-        if (item == null)
-        {
-            Debug.Log("スキルが見つかりません");
-            return false;
-        }
-
-        // すでにLv5なら強化不可
-        if (item.level >= 5)
-        {
-            Debug.Log("すでに最大レベルです！");
-            return false;
-        }
-
-        // 次のレベルの強化費用を確認
-        int nextLevel = item.level + 1;
-        SkillLevelData nextLvData =
-            item.skillData.GetLevelData(nextLevel);
-
-        if (nextLvData == null)
-        {
-            Debug.Log("レベルデータがありません");
-            return false;
-        }
-
-        // ゴールドが足りるか確認して消費
-        if (!GameManager.Instance.SpendGold(nextLvData.upgradeCost))
-        {
-            Debug.Log($"ゴールドが足りない！ 必要:{nextLvData.upgradeCost}G");
-            return false;
-        }
-
-        // レベルアップ！
+        if (item == null) return false;
+        Synthesis.Plan plan = Synthesis.ForSkill(item);
+        if (!Synthesis.Pay(plan)) { Debug.Log("強化できません：" + plan.CopiesLine); return false; }
         item.level++;
-        Debug.Log($"✨ {item.skillData.skillName} Lv{item.level - 1}→Lv{item.level} 強化！");
+        Debug.Log($"合成で強化！{item.skillData.skillName} Lv{item.level}");
         return true;
     }
 
@@ -555,44 +510,15 @@ public List<AccessoryInventoryItem> GetFavoriteAccessories()
 
     // アクセサリをレベルアップする
     // 成功したらtrue、失敗したらfalseを返す
+    // ★ 2026-10-22：合成でレベルを上げる（Synthesis）
     public bool UpgradeAccessory(string itemId)
     {
-        // IDからアイテムを探す
         AccessoryInventoryItem item = GetAccessoryItemById(itemId);
-        if (item == null)
-        {
-            Debug.Log("アクセサリが見つかりません");
-            return false;
-        }
-
-        // すでにLv5なら強化不可
-        if (item.level >= 5)
-        {
-            Debug.Log("すでに最大レベルです！");
-            return false;
-        }
-
-        // 次のレベルの強化費用を確認
-        int nextLevel = item.level + 1;
-        AccessoryLevelData nextLvData =
-            item.accessoryData.GetLevelData(nextLevel);
-
-        if (nextLvData == null)
-        {
-            Debug.Log("レベルデータがありません");
-            return false;
-        }
-
-        // ゴールドが足りるか確認して消費
-        if (!GameManager.Instance.SpendGold(nextLvData.upgradeCost))
-        {
-            Debug.Log($"ゴールドが足りない！ 必要:{nextLvData.upgradeCost}G");
-            return false;
-        }
-
-        // レベルアップ！
+        if (item == null) return false;
+        Synthesis.Plan plan = Synthesis.ForAccessory(item);
+        if (!Synthesis.Pay(plan)) { Debug.Log("強化できません：" + plan.CopiesLine); return false; }
         item.level++;
-        Debug.Log($"✨ {item.accessoryData.accessoryName} Lv{item.level - 1}→Lv{item.level} 強化！");
+        Debug.Log($"合成で強化！{item.accessoryData.accessoryName} Lv{item.level}");
         return true;
     }
 

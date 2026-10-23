@@ -279,28 +279,22 @@ public class AccessoryDetailPanelUI : MonoBehaviour
     void UpdateUpgradeButton()
     {
         if (upgradeButton == null) return;
-
-        if (currentItem.level >= 5)
+        // ★ 2026-10-22：合成（同じ物の重複＋ゴールド。足りない重複はかけらで）
+        Synthesis.Plan plan = Synthesis.ForAccessory(currentItem);
+        if (plan.isMax)
         {
-            // Lv5はMAX表示
             upgradeButtonText.text = "MAX";
             upgradeButton.interactable = false;
-            if (upgradeCostText != null)
-                upgradeCostText.text = "";
+            if (upgradeCostText != null) upgradeCostText.text = "";
+            return;
         }
-        else
+        upgradeButtonText.text = "合成";
+        upgradeButton.interactable = plan.CanUpgrade;
+        if (upgradeCostText != null)
         {
-            int nextLv = currentItem.level + 1;
-            AccessoryLevelData nextData =
-                currentItem.accessoryData.GetLevelData(nextLv);
-            int cost = nextData != null
-                ? nextData.upgradeCost : 0;
-
-            upgradeButtonText.text = "強化";
-            upgradeButton.interactable = true;
-
-            if (upgradeCostText != null)
-                upgradeCostText.text = $"費用：{cost}G";
+            upgradeCostText.text = plan.CopiesLine + "\n" + $"ゴールド {plan.gold}" + (plan.enoughGold ? "" : "（足りません）");
+            upgradeCostText.enableAutoSizing = true;
+            upgradeCostText.fontSizeMin = 14f;
         }
     }
 

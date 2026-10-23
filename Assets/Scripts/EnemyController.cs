@@ -588,6 +588,11 @@ public class EnemyController : MonoBehaviour
         List<StealResult> results = new List<StealResult>();
         EnemyVisualSettings s = EnemyVisualSettings.Instance;
 
+        // ★ ボス・中ボス（脅威S・A・B）を初めて倒した時は、必ず1つ奪える（2026-10-22。撃破数はこの直前に数えている）
+        bool firstBossKill = profile != null &&
+            (profile.enemyClass == EnemyClass.S || profile.enemyClass == EnemyClass.A || profile.enemyClass == EnemyClass.B) &&
+            EncyclopediaProgress.GetKills(EncyclopediaDatabase.GetEnemyId(gameObject)) <= 1;
+
         // 武器
         List<WeaponData> held = new List<WeaponData>();
         foreach (EnemyWeapon w in GetComponentsInChildren<EnemyWeapon>(true))
@@ -604,8 +609,10 @@ public class EnemyController : MonoBehaviour
                 chance *= s.stealSameElementMultiplier;
             if (lastHitCritical) chance += s.stealCriticalBonus;
 
+            chance += StealPity.Bonus(data.name);   // ★ 外れるたびに少しずつ上がる
             StealResult r = new StealResult { enemyWeapon = data, weapon = data.stealResult };
             r.success = Random.value < Mathf.Min(chance, s.stealMaxChance);
+            StealPity.Record(data.name, r.success);
             results.Add(r);
         }
 
@@ -623,15 +630,29 @@ public class EnemyController : MonoBehaviour
                 float chance = slot.stealChance * stealChanceMultiplier;
                 if (lastHitCritical) chance += s.stealCriticalBonus;
 
-                if (Random.value < Mathf.Min(chance, s.stealMaxChance))
-                    wins.Add(new StealResult { skill = slot.skillData, success = true });
+                chance += StealPity.Bonus(slot.skillData.name);   // ★ 外れるたびに少しずつ上がる
+                bool hit = Random.value < Mathf.Min(chance, s.stealMaxChance);
+                StealPity.Record(slot.skillData.name, hit);
+                if (hit) wins.Add(new StealResult { skill = slot.skillData, success = true });
             }
+            // ★ ボス・中ボスを初めて倒した時：何も奪えていなければ、スキルを1つ必ず（持っていない物を優先）
+            if (firstBossKill && wins.Count == 0 && !results.Exists(r => r.success))
+                foreach (EnemySkillSlot slot in skills.skillSlots)
+                    if (slot != null && slot.skillData != null && slot.stealChance > 0f)
+                        wins.Add(new StealResult { skill = slot.skillData, success = true });
             if (wins.Count > 0)
             {
                 List<StealResult> fresh = wins.FindAll(w => IsNewItem(null, w.skill));
                 List<StealResult> pool = fresh.Count > 0 ? fresh : wins;
                 results.Add(pool[Random.Range(0, pool.Count)]);
             }
+        }
+
+        // ★ ボス・中ボスを初めて倒した時：スキルが無く、何も奪えていなければ、持っていた武器を1つ必ず
+        if (firstBossKill && !results.Exists(r => r.success))
+        {
+            StealResult w = results.Find(r => r.weapon != null);
+            if (w != null) w.success = true;
         }
 
         // 奪えた物を登録する（NEWかどうかは、登録する前に調べる）
