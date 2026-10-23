@@ -43,6 +43,10 @@ public static class UITheme
     public static Sprite SpriteFor(Color c, bool button = false)
     {
         if (Same(c, Background)) return PaperSprites.Wood;
+        // ★ 生成AIの共通の部品（2026-10-23、UI/Kit）
+        if (Same(c, Window) && UIArt.Get("Kit/frame_wood") != null) return UIArt.Get("Kit/frame_wood");
+        if (button && Same(c, PanelRaised) && UIArt.Get("Kit/btn_normal") != null) return UIArt.Get("Kit/btn_normal");
+        if (button && Same(c, Accent) && UIArt.Get("Kit/btn_primary") != null) return UIArt.Get("Kit/btn_primary");
         if (!button && (Same(c, Panel) || Same(c, PanelSunken))) return PaperSprites.Parchment;
         return PaperSprites.Tag;
     }
@@ -55,6 +59,9 @@ public static class UITheme
         img.sprite = SpriteFor(color, button);
         img.type = img.sprite == PaperSprites.Wood ? Image.Type.Tiled : Image.Type.Sliced;
         img.pixelsPerUnitMultiplier = img.sprite == PaperSprites.Parchment ? 1.3f : 1f;
+        // 生成AIの部品は小さい絵なので、ドットが見える大きさに（縁が太くなりすぎないよう）
+        if (img.sprite != null && img.sprite.name.StartsWith("btn_")) img.pixelsPerUnitMultiplier = 0.22f;
+        if (img.sprite != null && img.sprite.name == "frame_wood") img.pixelsPerUnitMultiplier = 0.3f;
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -195,19 +202,31 @@ public static class UITheme
         if (img == null) img = button.gameObject.AddComponent<Image>();
         ApplySprite(img, bgColor, button: true);
         img.color = Color.white;
+        // ★ 共通の部品のボタン（2026-10-23）：色は絵のまま。押した・押せない時は絵を差し替える
+        bool kit = img.sprite != null && img.sprite.name.StartsWith("btn_");
         // ★ 暗い色の札（赤など）に墨色の文字は読めないので、明るい文字にする
         if (Brightness(bgColor) < 0.45f && Brightness(textColor) < 0.45f) textColor = LightText;
         button.targetGraphic = img;
 
         button.transition = Selectable.Transition.ColorTint;
         ColorBlock colors = button.colors;
-        colors.normalColor      = bgColor;
-        colors.highlightedColor = Lighten(bgColor, 0.12f);
-        colors.pressedColor     = Lighten(bgColor, -0.15f);
-        colors.selectedColor    = bgColor;
-        colors.disabledColor    = Disabled;
+        Color tint = kit ? Color.white : bgColor;
+        colors.normalColor      = tint;
+        colors.highlightedColor = kit ? new Color(1f, 0.97f, 0.92f) : Lighten(bgColor, 0.12f);
+        colors.pressedColor     = kit ? new Color(0.8f, 0.76f, 0.7f) : Lighten(bgColor, -0.15f);
+        colors.selectedColor    = tint;
+        colors.disabledColor    = kit ? new Color(0.75f, 0.72f, 0.68f) : Disabled;
         colors.fadeDuration     = 0.08f;
         button.colors = colors;
+        if (kit && img.sprite.name == "btn_normal")
+        {
+            // ふつうのボタン：押すと沈んだ絵、押せない時は灰色の絵
+            button.transition = Selectable.Transition.SpriteSwap;
+            SpriteState st = button.spriteState;
+            st.pressedSprite = UIArt.Get("Kit/btn_pressed");
+            st.disabledSprite = UIArt.Get("Kit/btn_disabled");
+            button.spriteState = st;
+        }
 
         TextMeshProUGUI label =
             button.GetComponentInChildren<TextMeshProUGUI>(true);

@@ -59,10 +59,18 @@ public static class PaperSkin
         img.sprite = PaperSprites.Tag;
         img.type = Image.Type.Sliced;
         img.color = Color.white;
+        // ★ 共通の部品のボタン（2026-10-23）があれば、それを使う（色は絵のまま）
+        Sprite kit = UIArt.Get(strong ? "Kit/btn_primary" : "Kit/btn_normal");
+        if (kit != null && !button.name.Contains("Tab"))
+        {
+            img.sprite = kit;
+            img.pixelsPerUnitMultiplier = 0.22f;
+            bg = Color.white;
+        }
         button.transition = Selectable.Transition.ColorTint;
         ColorBlock c = button.colors;
         c.normalColor = bg;
-        c.highlightedColor = UITheme.Lighten(bg, 0.06f);
+        c.highlightedColor = UITheme.Lighten(bg, bg == Color.white ? -0.03f : 0.06f);
         c.pressedColor = UITheme.Lighten(bg, -0.12f);
         c.selectedColor = bg;
         // タブ（選ばれている時は押せなくしている）は、選ばれている時に金色にする

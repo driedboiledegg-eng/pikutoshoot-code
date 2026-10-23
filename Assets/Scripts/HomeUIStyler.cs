@@ -130,6 +130,19 @@ public class HomeUIStyler : MonoBehaviour
         // ★ 木の机（木目を敷き詰める）。紙の書類がこの上に置かれている
         Image back = UITheme.NewPanel(canvas.transform,
             UITheme.Background, "ThemeBackground");
+        // ★ 2026-10-23：冒険者の部屋の机の絵（生成AI）。画面いっぱいに（はみ出す分は切れる）
+        Sprite room = UIArt.Get("Backgrounds/home");
+        if (room != null)
+        {
+            back.sprite = room; back.type = Image.Type.Simple; back.color = Color.white;
+            RectTransform rr = back.rectTransform;
+            rr.anchorMin = rr.anchorMax = new Vector2(0.5f, 0.5f);
+            AspectRatioFitter fit = back.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = room.rect.width / room.rect.height;
+            back.transform.SetAsFirstSibling();
+            return;
+        }
         UITheme.Stretch(back.rectTransform);
         back.transform.SetAsFirstSibling();
     }

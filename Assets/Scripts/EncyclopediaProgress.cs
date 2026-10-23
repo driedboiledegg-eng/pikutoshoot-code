@@ -30,6 +30,15 @@ public static class EncyclopediaProgress
         kills[enemyId] = GetKills(enemyId) + 1;
     }
 
+    // ★ これまでに倒した敵の合計（ホームの手配書の懸賞金に使う）
+    public static int TotalKills()
+    {
+        GetKillLists(out _, out List<int> counts);
+        int total = 0;
+        foreach (int c in counts) total += c;
+        return total;
+    }
+
     public static int GetKills(string enemyId)
         => enemyId != null && kills.TryGetValue(enemyId, out int n) ? n : 0;
 

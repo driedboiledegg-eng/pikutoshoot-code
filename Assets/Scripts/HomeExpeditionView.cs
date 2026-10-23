@@ -76,6 +76,79 @@ public class HomeExpeditionView : MonoBehaviour
         BuildLoadout(transform.Find("PreviewArea"));
         BuildStage(transform.Find("MapArea"));
         StyleQuickEquip(transform.Find("QuickEquipArea"));
+        BuildPoster();
+    }
+
+    // ★ 2026-10-23：討伐タブ全体を「机に広げた手配書」にする（人間側が出した、魔王＝自分の手配書）
+    //   上：「手 配 書」と「生死を問わず」／左上：人相書き（今の自分）／右上：出没地帯（次のステージ）／
+    //   下：所持品（装備）／いちばん下：懸賞金（これまでに倒した数で上がる）
+    TextMeshProUGUI bountyText;
+    void BuildPoster()
+    {
+        RectTransform panel = (RectTransform)transform;
+        panel.localRotation = Quaternion.Euler(0f, 0f, -0.6f);   // 机に置いた紙らしく、ほんの少し傾ける
+
+        TextMeshProUGUI title = UITheme.NewText(panel, "手 配 書", 92f, new Color(0.45f, 0.1f, 0.07f), TextAlignmentOptions.Center, "PosterTitle");
+        title.characterSpacing = 24f;
+        UITheme.PlaceTopStretch(title.rectTransform, 0f, 18f, 110f);
+        TextMeshProUGUI sub = UITheme.NewText(panel, "― 生 死 を 問 わ ず ―　討伐対象：魔王", 28f, UITheme.SubText, TextAlignmentOptions.Center, "PosterSub");
+        UITheme.PlaceTopStretch(sub.rectTransform, 0f, 126f, 40f);
+        Rule(panel, 170f);
+
+        // 3つの欄は、紙に直接刷ったように（下地の紙は出さない）
+        Move("PreviewArea", -190f);
+        Move("MapArea", -190f);
+        RectTransform quick = transform.Find("QuickEquipArea") as RectTransform;
+        if (quick != null)
+        {
+            quick.anchorMin = Vector2.zero; quick.anchorMax = Vector2.one;
+            quick.offsetMin = new Vector2(30f, 130f);
+            quick.offsetMax = new Vector2(-30f, -890f);
+            Clear(quick);
+            TextMeshProUGUI label = UITheme.NewText(panel, "所 持 品", 30f, UITheme.Text, TextAlignmentOptions.Center, "QuickLabel");
+            RectTransform lr = label.rectTransform;
+            lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f);
+            lr.pivot = new Vector2(0.5f, 1f);
+            lr.anchoredPosition = new Vector2(0f, -858f);
+            lr.sizeDelta = new Vector2(0f, 34f);
+        }
+
+        // 懸賞金
+        Rule(panel, -120f, false, bottom: true);
+        bountyText = UITheme.NewText(panel, "", 50f, new Color(0.45f, 0.1f, 0.07f), TextAlignmentOptions.Center, "Bounty");
+        bountyText.characterSpacing = 6f;
+        RectTransform br = bountyText.rectTransform;
+        br.anchorMin = new Vector2(0f, 0f); br.anchorMax = new Vector2(1f, 0f);
+        br.pivot = new Vector2(0.5f, 0f);
+        br.anchoredPosition = new Vector2(0f, 34f);
+        br.sizeDelta = new Vector2(0f, 72f);
+    }
+
+    void Move(string name, float y)
+    {
+        RectTransform r = transform.Find(name) as RectTransform;
+        if (r == null) return;
+        r.anchoredPosition = new Vector2(r.anchoredPosition.x, y);
+        Clear(r);
+    }
+
+    // 欄の下地を消す（紙に直接刷った見た目）
+    static void Clear(RectTransform r)
+    {
+        Image img = r.GetComponent<Image>();
+        if (img != null) img.color = new Color(1f, 1f, 1f, 0f);
+    }
+
+    // 墨の横線
+    void Rule(RectTransform panel, float y, bool thin = false, bool bottom = false)
+    {
+        Image rule = UITheme.NewPanel(panel, UITheme.Line, "Rule");
+        rule.sprite = PaperSprites.Rule; rule.type = Image.Type.Sliced;
+        RectTransform r = rule.rectTransform;
+        r.anchorMin = new Vector2(0f, bottom ? 0f : 1f); r.anchorMax = new Vector2(1f, bottom ? 0f : 1f);
+        r.pivot = new Vector2(0.5f, 0.5f);
+        r.anchoredPosition = new Vector2(0f, bottom ? -y : -y);
+        r.sizeDelta = new Vector2(-60f, thin ? 6f : 10f);
     }
 
     // ─── 左：そうび ───
@@ -158,7 +231,7 @@ public class HomeExpeditionView : MonoBehaviour
 
         UITheme.MakePanel(area.gameObject, UITheme.Panel);
 
-        TextMeshProUGUI header = UITheme.NewText(area, "つぎのステージ", 30f,
+        TextMeshProUGUI header = UITheme.NewText(area, "出 没 地 帯", 30f,
             UITheme.Text, TextAlignmentOptions.Left, "Header");
         UITheme.PlaceTopLeft(header.rectTransform, 20f, 14f, 400f, 42f);
 
@@ -318,6 +391,8 @@ public class HomeExpeditionView : MonoBehaviour
         RefreshLoadout();
         RefreshStage();
         RefreshQuickTabs();
+        if (bountyText != null)
+            bountyText.text = $"懸賞金　{EncyclopediaProgress.TotalKills() * 100:N0} G";   // 倒した数×100【仮】
     }
 
     void RefreshLoadout()

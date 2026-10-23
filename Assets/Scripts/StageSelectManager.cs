@@ -457,6 +457,40 @@ public class StageSelectManager : MonoBehaviour
         if (continentMapImage == null || continentMapImage.transform.parent == null) return;
         GameObject panel = continentMapImage.transform.parent.gameObject;
         PaperSkin.Apply(panel);
+
+        // ★ 2026-10-23：ギルドの掲示板の絵（依頼書が貼られている形）・大陸名の吊り看板・矢印
+        Sprite board = UIArt.Get("Backgrounds/board");
+        Image panelImage = panel.GetComponent<Image>();
+        if (board != null && panelImage != null)
+        {
+            panelImage.sprite = board; panelImage.type = Image.Type.Simple; panelImage.color = Color.white;
+            panelImage.preserveAspect = false;
+        }
+        Transform selector = panel.transform.Find("ContinentSelector");
+        Sprite sign = UIArt.Get("Kit/signboard");
+        if (selector != null && sign != null)
+        {
+            Image si = selector.GetComponent<Image>();
+            if (si == null) si = selector.gameObject.AddComponent<Image>();
+            si.sprite = sign; si.type = Image.Type.Sliced; si.pixelsPerUnitMultiplier = 0.3f; si.color = Color.white;
+            if (continentNameText != null)
+            {
+                continentNameText.color = UITheme.LightText;
+                continentNameText.rectTransform.anchoredPosition = new Vector2(0f, -10f);
+            }
+            foreach (string n in new[] { "LeftArrow", "RightArrow" })
+            {
+                Transform a = selector.Find(n);
+                Sprite s = UIArt.Get(n == "LeftArrow" ? "Kit/arrow_left" : "Kit/arrow_right");
+                Image ai = a != null ? a.GetComponent<Image>() : null;
+                if (ai == null || s == null) continue;
+                ai.sprite = s; ai.type = Image.Type.Simple; ai.preserveAspect = true; ai.color = Color.white;
+                Button ab = a.GetComponent<Button>();
+                if (ab != null) { ColorBlock c = ab.colors; c.normalColor = c.selectedColor = Color.white; ab.colors = c; }
+                foreach (TextMeshProUGUI t in a.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
+                ((RectTransform)a).anchoredPosition = new Vector2(n == "LeftArrow" ? -330f : 330f, -10f);
+            }
+        }
         RectTransform close = panel.transform.Find("CloseButton") as RectTransform;
         if (close != null)
         {
