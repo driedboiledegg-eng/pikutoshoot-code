@@ -53,31 +53,41 @@ public static class StageCinematics
         runner.StartCoroutine(WaveRoutine(root, title, sub, tint, last || specialColor.HasValue));
     }
 
+    // 演出の途中か（ボスの登場は、Waveの演出が終わってから）
+    static bool waveBusy;
+
     static IEnumerator WaveRoutine(RectTransform root, string title, string sub, Color tint, bool strong)
     {
+        waveBusy = true;
         RectTransform group = UITheme.NewRect("Wave", root);
         UITheme.Stretch(group);
         CanvasGroup cg = group.gameObject.AddComponent<CanvasGroup>();
         cg.blocksRaycasts = false;
 
         Image top = Bar(group, true), bottom = Bar(group, false);
-        List<Image> circle = UICircle(group, new Vector2(0f, 150f), 760f, new Color(1f, 0.85f, 0.45f, 0.55f), strong ? MagicCircleTextures.Style.Star : MagicCircleTextures.Style.Rune);
 
-        // 旗
+        // 旗：上の黒い帯の中に吊るす（2026-10-23：真ん中に出すとボスの名前などと重なるため）
         Sprite bannerSprite = UIArt.Get("HUD/wave_banner");
         Image banner = UIArt.Icon(group, bannerSprite != null ? bannerSprite : PaperSprites.Tag, "Banner");
         banner.color = tint;
         RectTransform br = banner.rectTransform;
-        br.anchorMin = br.anchorMax = new Vector2(0.5f, 0.5f);
+        br.anchorMin = br.anchorMax = new Vector2(0.5f, 1f);
         br.pivot = new Vector2(0.5f, 1f);   // 上の棒を支点に揺れる
-        br.sizeDelta = new Vector2(820f, 820f * 52f / 145f);
-        TextMeshProUGUI big = Text(br, title, 104f, new Vector2(0f, -0.62f), UITheme.LightText);
-        big.characterSpacing = 18f;
-        TextMeshProUGUI small = Text(group, sub, 38f, new Vector2(0f, -0.06f), new Color(1f, 0.95f, 0.85f, 1f));
+        br.sizeDelta = new Vector2(600f, 600f * 52f / 145f);
+        TextMeshProUGUI big = Text(br, title, 76f, Vector2.zero, UITheme.LightText);
+        big.characterSpacing = 14f;
+        // 小さな文字は下の黒い帯の中に
+        TextMeshProUGUI small = UITheme.NewText(group, sub, 40f, new Color(1f, 0.92f, 0.8f, 1f), TextAlignmentOptions.Center, "Sub");
+        small.outlineWidth = 0.2f; small.outlineColor = new Color32(25, 12, 8, 255);
+        RectTransform smr = small.rectTransform;
+        smr.anchorMin = new Vector2(0f, 0f); smr.anchorMax = new Vector2(1f, 0f);
+        smr.pivot = new Vector2(0.5f, 0f);
+        smr.anchoredPosition = new Vector2(0f, 70f);
+        smr.sizeDelta = new Vector2(0f, 70f);
 
-        Vector2 home = new Vector2(0f, 330f);
         float t = 0f;
         const float drop = 0.45f, hold = 1.15f, rise = 0.4f;
+        float homeY = -SafeTop(root) - 4f;
         if (strong) CameraShake.Shake(0.1f, 0.25f);
         while (t < drop + hold + rise)
         {
@@ -85,43 +95,86 @@ public static class StageCinematics
             float bars = t < 0.25f ? t / 0.25f : t > drop + hold ? 1f - (t - drop - hold) / rise : 1f;
             SetBars(top, bottom, Mathf.Clamp01(bars));
 
-            // 旗：上から降りて、少し行き過ぎて止まり、揺れが収まる
+            // 旗：画面の上から降りて、少し行き過ぎて止まり、揺れが収まる
             float y;
-            if (t < drop) y = Mathf.Lerp(900f, home.y, EaseOutBack(t / drop));
-            else if (t < drop + hold) y = home.y;
-            else y = Mathf.Lerp(home.y, 1000f, Ease((t - drop - hold) / rise));
+            if (t < drop) y = Mathf.Lerp(260f, homeY, EaseOutBack(t / drop));
+            else if (t < drop + hold) y = homeY;
+            else y = Mathf.Lerp(homeY, 300f, Ease((t - drop - hold) / rise));
             br.anchoredPosition = new Vector2(0f, y);
-            float swing = t < drop ? 0f : Mathf.Sin((t - drop) * 9f) * 7f * Mathf.Exp(-(t - drop) * 3f);
+            float swing = t < drop ? 0f : Mathf.Sin((t - drop) * 9f) * 6f * Mathf.Exp(-(t - drop) * 3f);
             br.localRotation = Quaternion.Euler(0f, 0f, swing);
 
-            // 魔法陣：広がりながら回る
-            float k = Mathf.Clamp01(t / 0.5f);
-            for (int i = 0; i < circle.Count; i++)
-            {
-                circle[i].rectTransform.localScale = Vector3.one * EaseOutBack(Mathf.Clamp01((t - i * 0.08f) / 0.45f));
-                circle[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1 : -1) * t * (30f + i * 25f));
-            }
             small.alpha = Mathf.Clamp01((t - drop) / 0.25f) * (t > drop + hold ? 1f - (t - drop - hold) / rise : 1f);
-            cg.alpha = t > drop + hold ? 1f - Mathf.Clamp01((t - drop - hold) / rise) : Mathf.Min(1f, k * 2f);
+            cg.alpha = t > drop + hold ? 1f - Mathf.Clamp01((t - drop - hold) / rise) : Mathf.Min(1f, t * 4f);
             yield return null;
         }
         Object.Destroy(group.gameObject);
+        waveBusy = false;
+    }
+
+    // 画面の上の切り欠き（ノッチ）の分（この層の単位）
+    static float SafeTop(RectTransform root)
+    {
+        float scale = canvas != null ? canvas.scaleFactor : 1f;
+        return scale > 0f ? (Screen.height - Screen.safeArea.yMax) / scale : 0f;
     }
 
     // ━━━ ボスの登場 ━━━
     public static void BossEntrance(EnemyController e)
     {
-        if (e == null || e.profile == null || e.isSummoned) return;
-        EnemyClass c = e.profile.enemyClass;
-        if (c != EnemyClass.S && c != EnemyClass.A && c != EnemyClass.B) return;
+        // ★ 登場の演出をするかは、敵の設定（EnemyProfile.entranceCinematic）で決める（2026-10-23）
+        if (e == null || e.profile == null || e.isSummoned || !e.profile.entranceCinematic) return;
         string key = e.profile.name;
         if (introduced.Contains(key)) return;
         RectTransform root = Root();
         introduced.Add(key);
-        runner.StartCoroutine(BossRoutine(root, e.profile, c));
+        runner.StartCoroutine(BossWithCamera(root, e));
     }
 
-    static IEnumerator BossRoutine(RectTransform root, EnemyProfile profile, EnemyClass c)
+    // Waveの演出が終わるのを待ってから、カメラが引きながらボスの方へ動いて映し、名前を出す。終わったらゆっくり戻る
+    static IEnumerator BossWithCamera(RectTransform root, EnemyController e)
+    {
+        yield return null;   // 出てきた位置が決まるのを待つ
+        while (waveBusy) yield return null;
+        if (e == null) yield break;
+
+        Camera cam = Camera.main;
+        Vector3 home = cam != null ? cam.transform.position : Vector3.zero;
+        float baseSize = cam != null ? cam.orthographicSize : 5f;
+        bool done = false;
+        runner.StartCoroutine(BossRoutine(root, e.profile, e.profile.enemyClass, () => done = true));
+
+        float t = 0f;
+        while (!done && cam != null)
+        {
+            t += Time.unscaledDeltaTime;
+            Vector3 boss = e != null ? e.transform.position : home;
+            // 自分とボスの真ん中あたりへ。両方が入るように引く
+            Vector3 mid = Vector3.Lerp(home, new Vector3(boss.x, boss.y, home.z), 0.6f);
+            float need = Mathf.Max(baseSize * 1.15f, Vector2.Distance(home, boss) * 0.75f + 2f);
+            float k = Ease(Mathf.Clamp01(t / 0.6f));
+            cam.transform.position = Vector3.Lerp(home, mid, k);
+            CameraAutoZoom.CinematicSize = Mathf.Lerp(baseSize, need, k);
+            yield return null;
+        }
+        // ゆっくり元へ
+        if (cam != null)
+        {
+            Vector3 from = cam.transform.position;
+            float fromSize = cam.orthographicSize;
+            for (float r = 0f; r < 1f; r += Time.unscaledDeltaTime / 1.4f)
+            {
+                float k = r * r * (3f - 2f * r);
+                cam.transform.position = Vector3.Lerp(from, home, k);
+                CameraAutoZoom.CinematicSize = Mathf.Lerp(fromSize, baseSize, k);
+                yield return null;
+            }
+            cam.transform.position = home;
+        }
+        CameraAutoZoom.CinematicSize = 0f;
+    }
+
+    static IEnumerator BossRoutine(RectTransform root, EnemyProfile profile, EnemyClass c, System.Action onDone)
     {
         bool major = c != EnemyClass.B;
         Color theme = c == EnemyClass.S ? new Color(1f, 0.8f, 0.3f) : c == EnemyClass.A ? new Color(0.85f, 0.25f, 0.35f) : new Color(1f, 0.6f, 0.25f);
@@ -198,6 +251,7 @@ public static class StageCinematics
         }
         SlowMotion.Release(slowOwner);
         Object.Destroy(group.gameObject);
+        onDone?.Invoke();
     }
 
     // ─── 部品 ───
@@ -214,7 +268,7 @@ public static class StageCinematics
 
     static void SetBars(Image top, Image bottom, float k)
     {
-        float h = 210f * Ease(k);
+        float h = 230f * Ease(k);
         top.rectTransform.sizeDelta = new Vector2(0f, h);
         bottom.rectTransform.sizeDelta = new Vector2(0f, h);
     }

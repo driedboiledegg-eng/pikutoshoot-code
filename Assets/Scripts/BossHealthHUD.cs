@@ -63,9 +63,12 @@ public class BossHealthHUD : MonoBehaviour
         RectTransform root = UITheme.NewRect("BossHP", canvas.rootCanvas.transform);
         root.anchorMin = root.anchorMax = new Vector2(0.5f, 1f);
         root.pivot = new Vector2(0.5f, 1f);
-        float width = 880f;
+        float width = 800f;
         root.sizeDelta = new Vector2(width, width * H / W);
-        root.anchoredPosition = new Vector2(0f, -190f);
+        // ★ 画面のいちばん上（切り欠きの下）。右上の一時停止ボタンとは重ならない幅
+        float scale = canvas.rootCanvas.scaleFactor > 0f ? canvas.rootCanvas.scaleFactor : 1f;
+        float safeTop = (Screen.height - Screen.safeArea.yMax) / scale;
+        root.anchoredPosition = new Vector2(-30f, -safeTop - 6f);
         instance = root.gameObject.AddComponent<BossHealthHUD>();
         instance.group = root.gameObject.AddComponent<CanvasGroup>();
         instance.group.blocksRaycasts = false;

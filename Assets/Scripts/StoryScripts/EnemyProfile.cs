@@ -27,6 +27,9 @@ public class EnemyProfile : ScriptableObject
     [Header("=== 呼び名 ===")]
     public EnemyClass enemyClass = EnemyClass.C;
 
+    [Tooltip("★ 初めて出てきた時に登場の演出をするか（カメラがボスを映し、名前が出る。2026-10-23）。1章は門番・村長・魔物使い")]
+    public bool entranceCinematic = false;
+
     [Tooltip("職業・肩書（「見回り兵」「狩人」）。表記は「脅威C 狩人」になる。Dクラスは空")]
     public string jobName = "";
 

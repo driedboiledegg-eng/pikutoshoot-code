@@ -31,6 +31,9 @@ public class CameraAutoZoom : MonoBehaviour
 
     private Camera cam;
 
+    // ★ 演出（ボスの登場）の間だけ、引き具合を上書きする（0なら使わない。StageCinematics）
+    public static float CinematicSize;
+
     // ★ 基準より縦長の画面（iPhone など）では、横幅が基準と同じになるよう引いて写す倍率。
     //   基準と同じか横に広い画面（iPad など）では 1（縦の範囲が基準と同じ）。
     //   UI の「Expand」と同じ考え方なので、画面中央を基準にした UI と、世界の物の位置関係が崩れない。
@@ -67,6 +70,8 @@ public class CameraAutoZoom : MonoBehaviour
         float targetSize = Mathf.Clamp(
             Mathf.Max(baseSize, requiredSize),
             baseSize, maxOrthographicSize * scale);
+
+        if (CinematicSize > 0f) { cam.orthographicSize = Mathf.Max(targetSize, CinematicSize); return; }
 
         cam.orthographicSize = Mathf.Lerp(
             cam.orthographicSize, targetSize, zoomLerpSpeed * Time.deltaTime);

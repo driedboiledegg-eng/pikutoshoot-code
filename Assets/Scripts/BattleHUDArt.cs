@@ -60,6 +60,15 @@ public static class BattleHUDArt
         SpriteState st = button.spriteState;
         st.pressedSprite = pressed;
         button.spriteState = st;
+        // ★ 小さくして右上の角へ（ボスのHPの枠と重ならないように。2026-10-23）
+        RectTransform r = (RectTransform)button.transform;
+        Canvas c = button.GetComponentInParent<Canvas>();
+        float scale = c != null && c.rootCanvas.scaleFactor > 0f ? c.rootCanvas.scaleFactor : 1f;
+        float safeTop = (Screen.height - Screen.safeArea.yMax) / scale;
+        r.anchorMin = r.anchorMax = new Vector2(1f, 1f);
+        r.pivot = new Vector2(1f, 1f);
+        r.sizeDelta = new Vector2(92f, 92f);
+        r.anchoredPosition = new Vector2(-14f, -safeTop - 14f);
         foreach (TextMeshProUGUI t in button.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
         foreach (Text t in button.GetComponentsInChildren<Text>(true)) t.gameObject.SetActive(false);
     }
