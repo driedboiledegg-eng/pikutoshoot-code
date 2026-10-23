@@ -106,7 +106,7 @@ public class SkillEquipItemUI : MonoBehaviour
 
     // クイック装備の枠は横長（460x140）なので置き方を変える
     // ★ 2026-10-23：クイック装備もレア度の枠の絵（縦長）にそろえる
-    ItemCardView.Layout CardLayout => ItemCardView.Layout.Card;
+    ItemCardView.Layout CardLayout => quickEquipParentUI != null ? ItemCardView.Layout.Quick : ItemCardView.Layout.Card;   // クイック装備は専用の小さな札
 
     // ===== UI更新 =====
     void UpdateUI()

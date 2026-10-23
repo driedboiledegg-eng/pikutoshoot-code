@@ -48,8 +48,8 @@ public class HomeExpeditionView : MonoBehaviour
     const float QuickGridSpacing = 12f;
     const float QuickGridPadding = 8f;
     const float QuickGridHeight = 150f;
-    const int QuickColumns = 3;   // 2026-10-23 実機で小さかったので 5→3
-    const float QuickCardAspect = 100f / 64f;   // 縦÷横（カードの枠の絵）
+    const int QuickColumns = 4;   // 2026-10-23 クイック装備専用の小さな札（ほぼ正方形）を4列
+    const float QuickCardAspect = 63f / 60f;   // 縦÷横（クイック装備の札の絵）
     GridLayoutGroup quickGrid;
     RectTransform quickViewport;
 

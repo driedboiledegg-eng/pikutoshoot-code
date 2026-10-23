@@ -21,6 +21,7 @@ public class ItemCardView : MonoBehaviour
     {
         Card, // 縦長
         Row,  // 横長
+        Quick, // ★ 2026-10-23：クイック装備の小さな札（UI/Quick。窓の右に印の穴が縦に3つ）
     }
 
     public struct Badge
@@ -131,14 +132,16 @@ public class ItemCardView : MonoBehaviour
         rarityStrip = CreateImage(root, Color.gray, GeneratedSprites.RoundedRect);
         rarityStrip.type = Image.Type.Sliced;
 
-        art = layout == Layout.Card && UIArt.Get("Cards/card_c") != null;
+        art = (layout == Layout.Card && UIArt.Get("Cards/card_c") != null)
+           || (layout == Layout.Quick && UIArt.Get("Quick/quick_c") != null);
+        if (layout == Layout.Quick && !art) layout = Layout.Card;
         if (art)
         {
             artRoot = CreateRect("CardArt", root);
             Stretch(artRoot, 0f, 0f, 0f, 0f);
             AspectRatioFitter fit = artRoot.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fit.aspectRatio = BodyAspect;
+            fit.aspectRatio = Body;
             windowBack = CreateImage(artRoot, CardColor, null);
         }
 
@@ -272,6 +275,18 @@ public class ItemCardView : MonoBehaviour
     Image[] gemImages;
     TextMeshProUGUI[] socketCounts;
     const float BodyAspect = 64f / 100f;   // 横÷縦（C の枠）
+    const float QuickBodyAspect = 60f / 63f;
+    float Body => layout == Layout.Quick ? QuickBodyAspect : BodyAspect;
+    Image quickTag, quickGlow;
+
+    static readonly FrameLayout[] QuickFrames =
+    {
+        new FrameLayout { sprite = "Quick/quick_c",   window = Rect.MinMaxRect(0.167f, 0.286f, 0.7f, 0.825f),   plateY0 = 0.048f, plateY1 = 0.222f },
+        new FrameLayout { sprite = "Quick/quick_r",   window = Rect.MinMaxRect(0.177f, 0.284f, 0.677f, 0.791f), plateY0 = 0.09f,  plateY1 = 0.224f },
+        new FrameLayout { sprite = "Quick/quick_sr",  window = Rect.MinMaxRect(0.169f, 0.254f, 0.695f, 0.761f), plateY0 = 0.06f,  plateY1 = 0.194f },
+        new FrameLayout { sprite = "Quick/quick_ssr", window = Rect.MinMaxRect(0.167f, 0.25f, 0.7f, 0.75f),     plateY0 = 0.059f, plateY1 = 0.191f },
+        new FrameLayout { sprite = "Quick/quick_ur",  window = Rect.MinMaxRect(0.167f, 0.224f, 0.7f, 0.671f),   plateY0 = 0.026f, plateY1 = 0.184f },
+    };
 
     struct FrameLayout { public string sprite; public Rect window; public float plateY0, plateY1; }
     static readonly FrameLayout[] Frames =
@@ -285,11 +300,12 @@ public class ItemCardView : MonoBehaviour
 
     void ApplyCardArt(int rarity, Info info)
     {
-        FrameLayout f = Frames[Mathf.Clamp(rarity, 0, 4)];
+        bool quick = layout == Layout.Quick;
+        FrameLayout f = (quick ? QuickFrames : Frames)[Mathf.Clamp(rarity, 0, 4)];
         Sprite sp = UIArt.Get(f.sprite);
         if (sp == null) return;
         // 枠の縦の長さ ÷ 体の縦の長さ（1 より大きい分、上にはみ出す）
-        float r = (sp.rect.height / sp.rect.width) / (1f / BodyAspect);
+        float r = (sp.rect.height / sp.rect.width) / (1f / Body);
 
         artFrame.sprite = sp;
         artFrame.preserveAspect = false;
@@ -320,6 +336,16 @@ public class ItemCardView : MonoBehaviour
         float gy = (0.02f + f.plateY0) * 0.5f;
         float gr = 0.135f, gh = gr * sp.rect.width / sp.rect.height;
         float[] gx = { 0.235f, 0.5f, 0.765f };
+        float[] gys = { gy, gy, gy };
+        if (quick)
+        {
+            // 小さな札：窓の右の縦に3つ
+            gr = 0.1f; gh = gr * sp.rect.width / sp.rect.height;
+            float cx = (w.xMax + 0.97f) * 0.5f;
+            gx = new[] { cx, cx, cx };
+            float hgt = w.yMax - w.yMin;
+            gys = new[] { w.yMax - hgt / 6f, w.yMax - hgt / 2f, w.yMax - hgt * 5f / 6f };
+        }
         for (int i = 0; i < 3; i++)
         {
             Sprite gs = null;
@@ -338,7 +364,7 @@ public class ItemCardView : MonoBehaviour
             gemImages[i].enabled = gs != null;
             socketCounts[i].text = count;
             socketCounts[i].gameObject.SetActive(gs != null && count.Length > 0);
-            Box(gemImages[i].rectTransform, gx[i] - gr, gy - gh, gx[i] + gr, gy + gh, r);
+            Box(gemImages[i].rectTransform, gx[i] - gr, gys[i] - gh, gx[i] + gr, gys[i] + gh, r);
         }
 
         // 窓の角：左上にレベル、右上に★、左の下にロック、右の下に装備中の判子
@@ -348,6 +374,30 @@ public class ItemCardView : MonoBehaviour
         Corner(lockBg.rectTransform, w.xMax, w.yMax, r, new Vector2(1f, 1f), new Vector2(-6f, -50f), new Vector2(34f, 40f));   // ★ のすぐ下
         Corner(equippedRibbon.rectTransform, w.xMax, w.yMin, r, new Vector2(1f, 0f), new Vector2(2f, 2f), new Vector2(58f, 58f));
         equippedRibbon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -12f);
+
+        if (quick)
+        {
+            // 小さな札：レベルは窓の左上、★と錠前は窓の右上の内側、装備中は左上に掛けた赤い札＋金の光
+            Corner(levelPill.rectTransform, w.xMin, w.yMax, r, new Vector2(0f, 1f), new Vector2(2f, -2f), new Vector2(64f, 28f));
+            levelText.fontSize = 20f;
+            Corner(favoriteBg.rectTransform, w.xMax, w.yMax, r, new Vector2(1f, 1f), new Vector2(-2f, -2f), new Vector2(34f, 34f));
+            Corner(lockBg.rectTransform, w.xMax, w.yMax, r, new Vector2(1f, 1f), new Vector2(-4f, -38f), new Vector2(26f, 32f));
+            equippedRibbon.gameObject.SetActive(false);
+            if (quickGlow == null)
+            {
+                quickGlow = CreateImage(artRoot, Color.white, UIArt.Get("Quick/quick_selected"));
+                quickGlow.transform.SetAsFirstSibling();
+                quickTag = CreateImage(artRoot, Color.white, UIArt.Get("Quick/quick_equipped"));
+                quickTag.preserveAspect = true;
+            }
+            quickGlow.gameObject.SetActive(info.equipped || info.selected);
+            quickGlow.color = info.selected ? Color.white : new Color(1f, 1f, 1f, 0.75f);
+            Box(quickGlow.rectTransform, -0.04f, 0.2f, 1.04f, 1.04f, r);
+            quickTag.gameObject.SetActive(info.equipped);
+            Corner(quickTag.rectTransform, 0.06f, 1f, r, new Vector2(0.5f, 0.75f), Vector2.zero, new Vector2(40f, 64f));
+            quickTag.transform.SetAsLastSibling();
+            nameText.fontSizeMax = 26f;
+        }
 
         // 古い飾り（色の縁取り・緑の太枠・下地）は使わない
         if (rarityFrame != null) rarityFrame.gameObject.SetActive(false);

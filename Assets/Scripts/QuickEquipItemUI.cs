@@ -44,7 +44,7 @@ public class QuickEquipItemUI : MonoBehaviour
         if (item == null || item.weaponData == null) return;
         WeaponData data = item.weaponData;
 
-        ItemCardView.Attach(gameObject, ItemCardView.Layout.Card)   // ★ 2026-10-23：レア度の枠の絵（縦長）に
+        ItemCardView.Attach(gameObject, ItemCardView.Layout.Quick)   // ★ 2026-10-23：クイック装備専用の小さな札
             .Set(new ItemCardView.Info
             {
                 icon = data.iconSprite != null ? data.iconSprite : data.weaponSprite,
