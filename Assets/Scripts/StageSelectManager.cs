@@ -513,7 +513,8 @@ public class StageSelectManager : MonoBehaviour
     const float StripOverflow = 120f;   // 選んで大きく・傾いた紙が切れないよう、窓を上下に広げる分
     void FitStageStrip(RectTransform content, HorizontalLayoutGroup row)
     {
-        ScrollRect scroll = content.GetComponentInParent<ScrollRect>();
+        // ★ 画面が非表示のうちに呼ばれるので、非表示の親も探す（true が無いと見つからず、この整え方が丸ごと効いていなかった）
+        ScrollRect scroll = content.GetComponentInParent<ScrollRect>(true);
         if (scroll == null) return;
         RectTransform sv = (RectTransform)scroll.transform;
         sv.anchorMin = new Vector2(0f, 0f); sv.anchorMax = new Vector2(1f, 0f);
@@ -550,8 +551,10 @@ public class StageSelectManager : MonoBehaviour
         if (row != null)
         {
             // 並びの高さ（StripHeight）の中で、カード（400）を上下の真ん中に
-            int pad = Mathf.RoundToInt(StripOverflow + (StripHeight - 400f) / 2f);
-            row.padding = new RectOffset(40, 40, pad, pad);
+            //   全体を少し下げて、下の余白は小さく（掲示板の下の縁の近くまで）
+            int top = Mathf.RoundToInt(StripOverflow + (StripHeight - 400f) - 16f);
+            int bottom = Mathf.RoundToInt(StripOverflow + 16f);
+            row.padding = new RectOffset(40, 40, top, bottom);
             row.childAlignment = TextAnchor.MiddleLeft;
             row.childControlHeight = false; row.childControlWidth = false;
             row.childForceExpandHeight = false; row.childForceExpandWidth = false;

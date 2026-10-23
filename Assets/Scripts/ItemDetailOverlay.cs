@@ -1,0 +1,99 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+// ★ 強化画面の詳細（武器・スキル・アクセサリ）を、ほかの画面の上に借りて出す（2026-10-23）
+//   詳細の画面は強化タブの中にあるので、開いている間だけ中身の画面（MainContent）のいちばん上へ移し、
+//   閉じたら元の場所に戻す。元の画面（装備の変更など）が隠れたら、一緒に閉じる
+public class ItemDetailOverlay : MonoBehaviour
+{
+    Transform homeParent;
+    int homeIndex;
+    GameObject origin;
+    bool lifted;
+
+    public static void Open(object item, Transform from)
+    {
+        UpgradePanelUI up = FindObjectOfType<UpgradePanelUI>(true);
+        if (up == null) { Debug.Log("強化画面が見つからないので、詳細を出せません"); return; }
+
+        MonoBehaviour panel =
+            item is InventoryItem ? (MonoBehaviour)up.detailPanelUI :
+            item is SkillInventoryItem ? up.skillDetailPanelUI :
+            item is AccessoryInventoryItem ? (MonoBehaviour)up.accessoryDetailPanelUI : null;
+        if (panel == null) return;
+
+        // 移す先：強化タブと同じ大きさの、中身の画面
+        Transform tab = TabOf(panel.transform);
+        Transform stage = tab != null ? tab.parent : null;
+        if (stage == null) return;
+
+        ItemDetailOverlay o = panel.GetComponent<ItemDetailOverlay>();
+        if (o == null) o = panel.gameObject.AddComponent<ItemDetailOverlay>();
+        if (!o.lifted)
+        {
+            o.homeParent = panel.transform.parent;
+            o.homeIndex = panel.transform.GetSiblingIndex();
+            panel.transform.SetParent(stage, false);
+            o.lifted = true;
+        }
+        Transform originTab = TabOf(from);
+        o.origin = originTab != null ? originTab.gameObject : null;
+        panel.transform.SetAsLastSibling();
+
+        if (item is InventoryItem w) up.detailPanelUI.OpenDetail(w, up);
+        else if (item is SkillInventoryItem s) up.skillDetailPanelUI.OpenDetail(s, up);
+        else if (item is AccessoryInventoryItem a) up.accessoryDetailPanelUI.OpenDetail(a, up);
+    }
+
+    // 中身の画面（MainContent）の、すぐ下の子（各タブ）
+    static Transform TabOf(Transform t)
+    {
+        while (t != null && t.parent != null && t.parent.name != "MainContent") t = t.parent;
+        return t != null && t.parent != null ? t : null;
+    }
+
+    void Update()
+    {
+        // 元の画面が隠れた（タブを切り替えた）ら閉じる
+        if (lifted && origin != null && !origin.activeInHierarchy) gameObject.SetActive(false);
+    }
+
+    void OnDisable()
+    {
+        if (!lifted || homeParent == null) return;
+        // 消える最中は親を変えられないので、次のフレームで戻す
+        Returner.Run(this);
+    }
+
+    void ReturnHome()
+    {
+        if (!lifted || gameObject.activeSelf) return;
+        transform.SetParent(homeParent, false);
+        transform.SetSiblingIndex(Mathf.Min(homeIndex, homeParent.childCount - 1));
+        lifted = false;
+        origin = null;
+    }
+
+    // 戻す係（いつも動いている物に付ける）
+    class Returner : MonoBehaviour
+    {
+        ItemDetailOverlay target;
+        static Returner instance;
+        public static void Run(ItemDetailOverlay o)
+        {
+            if (instance == null)
+            {
+                GameObject g = new GameObject("ItemDetailOverlayReturner");
+                instance = g.AddComponent<Returner>();
+            }
+            instance.target = o;
+            instance.enabled = true;
+        }
+        void LateUpdate()
+        {
+            if (target != null) target.ReturnHome();
+            target = null;
+            enabled = false;
+        }
+    }
+}

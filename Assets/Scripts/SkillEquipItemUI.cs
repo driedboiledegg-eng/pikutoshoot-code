@@ -40,6 +40,7 @@ public class SkillEquipItemUI : MonoBehaviour
         parentUI        = parent;
         quickEquipParentUI = null;
         upgradeParentUI = null;
+        LongPressDetail.Attach(gameObject, item);   // ★ 長押しで詳細（2026-10-23）
         UpdateUI();
     }
 
@@ -51,6 +52,7 @@ public class SkillEquipItemUI : MonoBehaviour
         parentUI        = parent;
         quickEquipParentUI = null;
         upgradeParentUI = null;
+        LongPressDetail.Attach(gameObject, item);   // ★ 長押しで詳細（2026-10-23）
         UpdateUI();
     }
 
@@ -63,6 +65,7 @@ public class SkillEquipItemUI : MonoBehaviour
         quickEquipParentUI = parent;
         parentUI           = null;
         upgradeParentUI    = null;
+        LongPressDetail.Attach(gameObject, item);   // ★ 長押しで詳細（2026-10-23）
         UpdateUI();
     }
 
@@ -74,6 +77,7 @@ public class SkillEquipItemUI : MonoBehaviour
         quickEquipParentUI = parent;
         parentUI           = null;
         upgradeParentUI    = null;
+        LongPressDetail.Attach(gameObject, item);   // ★ 長押しで詳細（2026-10-23）
         UpdateUI();
     }
 

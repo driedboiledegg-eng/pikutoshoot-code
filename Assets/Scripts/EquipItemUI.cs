@@ -35,6 +35,7 @@ public class EquipItemUI : MonoBehaviour
     {
         item     = inventoryItem;
         parentUI = parent;
+        LongPressDetail.Attach(gameObject, inventoryItem);   // ★ 長押しで詳細（2026-10-23）
         UpdateUI();
     }
 
