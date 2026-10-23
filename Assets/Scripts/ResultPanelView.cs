@@ -121,7 +121,7 @@ public class ResultPanelView : MonoBehaviour
                     grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
                     grid.constraintCount = 4;
                     grid.childAlignment = TextAnchor.UpperLeft;
-                    grid.cellSize = new Vector2(196f, 250f);
+                    grid.cellSize = new Vector2(196f, 306f);   // カードの枠の絵の縦横（2026-10-23）
                 }
             }
         }

@@ -48,6 +48,7 @@ public class ItemCardView : MonoBehaviour
         public bool selected;
         // ★ 2026-10-23：下の縁の宝石（最大3つ）。絵の名前（UI/Gems）、null＝まだ開いていない穴、""＝空の穴
         public string[] gems;
+        public bool showGems;   // 宝石を出すのは詳細の画面だけ。一覧では穴に種類の印を出す
 
         // ★や🔒を押せるようにしたい画面だけ入れる
         public System.Action onFavorite;
@@ -154,7 +155,17 @@ public class ItemCardView : MonoBehaviour
             iconImage.transform.SetParent(artRoot, false);
             artFrame = CreateImage(artRoot, Color.white, null);
             gemImages = new Image[3];
-            for (int i = 0; i < 3; i++) { gemImages[i] = CreateImage(artRoot, Color.white, null); gemImages[i].preserveAspect = true; }
+            socketCounts = new TextMeshProUGUI[3];
+            for (int i = 0; i < 3; i++)
+            {
+                gemImages[i] = CreateImage(artRoot, Color.white, null);
+                gemImages[i].preserveAspect = true;
+                socketCounts[i] = CreateText(gemImages[i].rectTransform, "", 22f, Color.white, TextAlignmentOptions.BottomRight);
+                socketCounts[i].enableAutoSizing = true; socketCounts[i].fontSizeMin = 12f; socketCounts[i].fontSizeMax = 26f;
+                socketCounts[i].fontStyle = FontStyles.Bold;
+                TextOutline.Set(socketCounts[i], 0.3f, new Color32(20, 10, 5, 255));
+                Stretch(socketCounts[i].rectTransform, -10f, -8f, -8f, 0f);
+            }
         }
 
         levelPill = CreateImage(root, new Color(0.25f, 0.18f, 0.1f, 0.85f),
@@ -259,6 +270,7 @@ public class ItemCardView : MonoBehaviour
     RectTransform artRoot;
     Image windowBack, artFrame;
     Image[] gemImages;
+    TextMeshProUGUI[] socketCounts;
     const float BodyAspect = 64f / 100f;   // 横÷縦（C の枠）
 
     struct FrameLayout { public string sprite; public Rect window; public float plateY0, plateY1; }
@@ -292,33 +304,49 @@ public class ItemCardView : MonoBehaviour
 
         // 名前：枠の名札
         Box(nameText.rectTransform, w.xMin, f.plateY0, w.xMax, f.plateY1, r);
-        nameText.enableAutoSizing = true; nameText.fontSizeMin = 12f; nameText.fontSizeMax = 24f;
+        nameText.enableAutoSizing = true; nameText.fontSizeMin = 16f; nameText.fontSizeMax = 32f;
+        nameText.fontStyle = FontStyles.Bold;
         nameText.color = TextColor;
 
-        // 種類の印：窓の下の端に横並び。消費などの文字の札しか無い時は窓の下に小さく
-        float bh = 0.2f * sp.rect.width / sp.rect.height;   // 印の高さ（枠の横幅の 2 割）
-        Box(badgeRow, w.xMin + 0.02f, w.yMin + 0.01f, w.xMax, w.yMin + 0.01f + bh, r);
+        // ★ 下の縁の3つの穴：一覧では種類の印（武器：物理/魔法/血・攻/防・近接/遠距離、スキル：自動/選択・消費）を
+        //   大きくはめる。詳細の画面（showGems）では特殊能力の宝石。位置は決め打ちなので、押し直しても動かない
+        badgeRow.gameObject.SetActive(false);
+        float bh = 0.2f * sp.rect.width / sp.rect.height;
+        bool hasBadges = info.badges != null && info.badges.Length > 0;
         Box(subText.rectTransform, w.xMin, w.yMin, w.xMax, w.yMin + bh, r);
         subText.color = TextColor;
+        subText.gameObject.SetActive(!hasBadges && !info.showGems && !string.IsNullOrEmpty(info.subLabel));
 
-        // 宝石：下の縁の3つの穴
         float gy = (0.02f + f.plateY0) * 0.5f;
-        float gr = 0.115f, gh = gr * sp.rect.width / sp.rect.height;
+        float gr = 0.135f, gh = gr * sp.rect.width / sp.rect.height;
         float[] gx = { 0.235f, 0.5f, 0.765f };
         for (int i = 0; i < 3; i++)
         {
-            string g = info.gems != null && i < info.gems.Length ? info.gems[i] : "";
-            Sprite gs = g == null ? UIArt.Get("Gems/gem_locked") : (g.Length > 0 ? UIArt.Get("Gems/" + g) : null);
+            Sprite gs = null;
+            string count = "";
+            if (info.showGems)
+            {
+                string g = info.gems != null && i < info.gems.Length ? info.gems[i] : "";
+                gs = g == null ? UIArt.Get("Gems/gem_locked") : (g.Length > 0 ? UIArt.Get("Gems/" + g) : null);
+            }
+            else if (hasBadges && i < info.badges.Length && !string.IsNullOrEmpty(info.badges[i].icon))
+            {
+                gs = UIArt.Get(info.badges[i].icon);
+                count = info.badges[i].count ?? "";
+            }
             gemImages[i].sprite = gs;
             gemImages[i].enabled = gs != null;
+            socketCounts[i].text = count;
+            socketCounts[i].gameObject.SetActive(gs != null && count.Length > 0);
             Box(gemImages[i].rectTransform, gx[i] - gr, gy - gh, gx[i] + gr, gy + gh, r);
         }
 
         // 窓の角：左上にレベル、右上に★、左の下にロック、右の下に装備中の判子
-        Corner(levelPill.rectTransform, w.xMin, w.yMax, r, new Vector2(0f, 1f), new Vector2(4f, -4f), new Vector2(64f, 30f));
+        Corner(levelPill.rectTransform, w.xMin, w.yMax, r, new Vector2(0f, 1f), new Vector2(4f, -4f), new Vector2(76f, 34f));
+        levelText.fontSize = 24f;
         Corner(favoriteBg.rectTransform, w.xMax, w.yMax, r, new Vector2(1f, 1f), new Vector2(-2f, -2f), new Vector2(42f, 42f));
-        Corner(lockBg.rectTransform, w.xMin, w.yMin + bh, r, new Vector2(0f, 0f), new Vector2(2f, 4f), new Vector2(34f, 40f));
-        Corner(equippedRibbon.rectTransform, w.xMax, w.yMin + bh, r, new Vector2(1f, 0f), new Vector2(0f, 2f), new Vector2(56f, 56f));
+        Corner(lockBg.rectTransform, w.xMax, w.yMax, r, new Vector2(1f, 1f), new Vector2(-6f, -50f), new Vector2(34f, 40f));   // ★ のすぐ下
+        Corner(equippedRibbon.rectTransform, w.xMax, w.yMin, r, new Vector2(1f, 0f), new Vector2(2f, 2f), new Vector2(58f, 58f));
         equippedRibbon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -12f);
 
         // 古い飾り（色の縁取り・緑の太枠・下地）は使わない
@@ -671,7 +699,6 @@ public class ItemCardView : MonoBehaviour
 
         // SR以上は光らせる・きらめかせる
         CardRarityEffect.Apply(gameObject, rarity, rarityCol);
-        if (art) ApplyCardArt(rarity, info);
 
         if (selectionFrame != null)
             selectionFrame.gameObject.SetActive(info.selected);
@@ -732,6 +759,7 @@ public class ItemCardView : MonoBehaviour
         }
 
         if (hasBadges) RebuildBadges(info.badges);
+        if (art) ApplyCardArt(rarity, info);   // 最後に（上で出した札・下地を、絵の枠の置き方で上書きする）
     }
 
     // 装備中の枠をゆっくり明滅させる
@@ -747,6 +775,7 @@ public class ItemCardView : MonoBehaviour
 
     void RebuildBadges(Badge[] badges)
     {
+        if (art) return;   // 絵の枠では、下の縁の穴に出す（ApplyCardArt）
         for (int i = badgeRow.childCount - 1; i >= 0; i--)
         {
             GameObject child = badgeRow.GetChild(i).gameObject;

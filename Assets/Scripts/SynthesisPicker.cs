@@ -68,7 +68,7 @@ public class SynthesisPicker : MonoBehaviour
         content.anchorMin = new Vector2(0f, 1f); content.anchorMax = new Vector2(1f, 1f);
         content.pivot = new Vector2(0.5f, 1f);
         GridLayoutGroup grid = content.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(190f, 230f);
+        grid.cellSize = new Vector2(190f, 297f);   // カードの枠の絵の縦横（2026-10-23）
         grid.spacing = new Vector2(14f, 14f);
         grid.padding = new RectOffset(8, 8, 8, 8);
         content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;

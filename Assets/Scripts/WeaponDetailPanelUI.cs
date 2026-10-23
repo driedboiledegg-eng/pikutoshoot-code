@@ -221,6 +221,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
                 levelLabel = $"Lv {lv}",
                 rarity = (int)data.rarity,
                 gems = ItemCardView.WeaponGems(data, currentItem != null ? currentItem.level : lv),
+                showGems = true,   // 詳細では、穴に特殊能力の宝石
             });
             icon = null;   // 下の古い置き方はしない
         }
