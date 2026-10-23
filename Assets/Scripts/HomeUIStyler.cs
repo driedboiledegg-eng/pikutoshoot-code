@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -115,11 +116,12 @@ public class HomeUIStyler : MonoBehaviour
     void StyleBackground(Canvas canvas)
     {
         Transform existing = canvas.transform.Find("ThemeBackground");
-        if (existing != null) return;
+        if (existing != null) { themeBack = existing.GetComponent<Image>(); return; }
 
         // ★ 木の机（木目を敷き詰める）。紙の書類がこの上に置かれている
         Image back = UITheme.NewPanel(canvas.transform,
             UITheme.Background, "ThemeBackground");
+        themeBack = back;
         // ★ 2026-10-23：冒険者の部屋の机の絵（生成AI）。画面いっぱいに（はみ出す分は切れる）
         Sprite room = UIArt.Get("Backgrounds/home");
         if (room != null)
@@ -252,6 +254,7 @@ public class HomeUIStyler : MonoBehaviour
     // 今いるタブだけ金色にする
     public void SetTab(HomeTab tab)
     {
+        ApplyTabBackground(tab);
         for (int i = 0; i < navButtons.Length; i++)
         {
             if (navButtons[i] == null) continue;
@@ -262,6 +265,50 @@ public class HomeUIStyler : MonoBehaviour
                 selected ? UITheme.DarkText : UITheme.Text,
                 selected ? 26f : 24f);
             PlaceNavIcon(navButtons[i], NavIcons[i], selected);
+        }
+    }
+
+    // ★ 2026-10-23：タブごとの背景の絵（ショップ＝夜の店、実績＝獲物と勲章の広間、図鑑＝書斎）。
+    //   絵の無いタブは冒険者の部屋の机。絵のあるタブは、紙のパネルを透かして絵を見せる
+    Image themeBack;
+    static readonly Dictionary<HomeTab, string> TabBackgrounds = new Dictionary<HomeTab, string>
+    {
+        { HomeTab.Shop, "Backgrounds/shop" },
+        { HomeTab.Achievement, "Backgrounds/achievement" },
+        { HomeTab.Encyclopedia, "Backgrounds/encyclopedia" },
+        { HomeTab.Strengthen, "Backgrounds/forge" },
+    };
+
+    void ApplyTabBackground(HomeTab tab)
+    {
+        if (themeBack == null) return;
+        Sprite s = TabBackgrounds.TryGetValue(tab, out string path) ? UIArt.Get(path) : null;
+        bool own = s != null;
+        if (!own) s = UIArt.Get("Backgrounds/home");
+        if (s == null) return;
+        themeBack.sprite = s;
+        themeBack.color = Color.white;
+        AspectRatioFitter fit = themeBack.GetComponent<AspectRatioFitter>();
+        if (fit != null) fit.aspectRatio = s.rect.width / s.rect.height;
+
+        GameObject panel = PanelFor(tab);
+        if (own && panel != null)
+        {
+            Image pi = panel.GetComponent<Image>();
+            if (pi != null) pi.color = new Color(pi.color.r, pi.color.g, pi.color.b, 0f);
+        }
+    }
+
+    GameObject PanelFor(HomeTab tab)
+    {
+        if (manager == null) return null;
+        switch (tab)
+        {
+            case HomeTab.Shop: return manager.shopPanel;
+            case HomeTab.Achievement: return manager.achievementPanel;
+            case HomeTab.Encyclopedia: return manager.encyclopediaPanel;
+            case HomeTab.Strengthen: return manager.strengthenPanel;
+            default: return null;
         }
     }
 

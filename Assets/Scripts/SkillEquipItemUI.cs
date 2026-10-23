@@ -105,8 +105,8 @@ public class SkillEquipItemUI : MonoBehaviour
     }
 
     // クイック装備の枠は横長（460x140）なので置き方を変える
-    ItemCardView.Layout CardLayout => quickEquipParentUI != null
-        ? ItemCardView.Layout.Row : ItemCardView.Layout.Card;
+    // ★ 2026-10-23：クイック装備もレア度の枠の絵（縦長）にそろえる
+    ItemCardView.Layout CardLayout => ItemCardView.Layout.Card;
 
     // ===== UI更新 =====
     void UpdateUI()
@@ -134,6 +134,7 @@ public class SkillEquipItemUI : MonoBehaviour
             name = data.skillName,
             levelLabel = $"Lv {skillItem.level}",
             subLabel = $"コスト {data.skillCost}　MP {data.mpCost}",
+            badges = ItemCardView.SkillBadges(data),   // ★ 自動か選択か・消費（2026-10-23）
             rarity = data.rarity,
             equipped = skillItem.isEquipped,
             favorite = skillItem.isFavorite,

@@ -27,7 +27,10 @@ public class ItemCardView : MonoBehaviour
     {
         public string label;
         public Color color;
-        public Badge(string label, Color color) { this.label = label; this.color = color; }
+        public string icon;    // ★ 2026-10-23：種類の印の絵（UI/Types）。絵があれば文字の札の代わりに出す
+        public string count;   // 印の右下に重ねる数（消費MPなど）
+        public Badge(string label, Color color) { this.label = label; this.color = color; icon = null; count = null; }
+        public Badge(string label, Color color, string icon, string count = null) { this.label = label; this.color = color; this.icon = icon; this.count = count; }
     }
 
     public struct Info
@@ -43,6 +46,8 @@ public class ItemCardView : MonoBehaviour
         public bool favorite;
         public bool locked;
         public bool selected;
+        // ★ 2026-10-23：下の縁の宝石（最大3つ）。絵の名前（UI/Gems）、null＝まだ開いていない穴、""＝空の穴
+        public string[] gems;
 
         // ★や🔒を押せるようにしたい画面だけ入れる
         public System.Action onFavorite;
@@ -125,12 +130,32 @@ public class ItemCardView : MonoBehaviour
         rarityStrip = CreateImage(root, Color.gray, GeneratedSprites.RoundedRect);
         rarityStrip.type = Image.Type.Sliced;
 
+        art = layout == Layout.Card && UIArt.Get("Cards/card_c") != null;
+        if (art)
+        {
+            artRoot = CreateRect("CardArt", root);
+            Stretch(artRoot, 0f, 0f, 0f, 0f);
+            AspectRatioFitter fit = artRoot.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = BodyAspect;
+            windowBack = CreateImage(artRoot, CardColor, null);
+        }
+
         // アイコンの後ろに差すレア度の光（アイコンより先に作って後ろに置く）
         iconGlow = CreateImage(root, new Color(1f, 1f, 1f, 0f),
             GeneratedSprites.RadialGlow);
 
         iconImage = CreateImage(root, Color.white, null);
         iconImage.preserveAspect = true;
+
+        if (art)
+        {
+            iconGlow.transform.SetParent(artRoot, false);
+            iconImage.transform.SetParent(artRoot, false);
+            artFrame = CreateImage(artRoot, Color.white, null);
+            gemImages = new Image[3];
+            for (int i = 0; i < 3; i++) { gemImages[i] = CreateImage(artRoot, Color.white, null); gemImages[i].preserveAspect = true; }
+        }
 
         levelPill = CreateImage(root, new Color(0.25f, 0.18f, 0.1f, 0.85f),
             GeneratedSprites.RoundedRect);
@@ -210,6 +235,167 @@ public class ItemCardView : MonoBehaviour
         if (layout == Layout.Row) PlaceRow();
         else PlaceCard();
         ApplyArt();
+        if (art)
+        {
+            // 絵の枠に重ねる物は、枠と同じ入れ物へ（この順で前に出る）
+            foreach (Transform t in new Transform[] { badgeRow, nameText.transform, subText.transform, levelPill.transform,
+                         favoriteBg.transform, lockBg.transform, equippedRibbon.transform })
+                t.SetParent(artRoot, false);
+            rarityPill.gameObject.SetActive(false);
+            rarityStrip.gameObject.SetActive(false);
+            HorizontalLayoutGroup h = badgeRow.GetComponent<HorizontalLayoutGroup>();
+            h.childControlWidth = false; h.childControlHeight = true;
+            h.childForceExpandWidth = false; h.childForceExpandHeight = true;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.spacing = 2f;
+        }
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-10-23：レア度ごとの縦長の枠の絵（UI/Cards）。下の縁に宝石の穴が3つ
+    //   枠の体（いちばん素朴な C の枠の縦横）をカードの中に収め、上の飾り（UR の光輪など）は上にはみ出す
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    bool art;
+    RectTransform artRoot;
+    Image windowBack, artFrame;
+    Image[] gemImages;
+    const float BodyAspect = 64f / 100f;   // 横÷縦（C の枠）
+
+    struct FrameLayout { public string sprite; public Rect window; public float plateY0, plateY1; }
+    static readonly FrameLayout[] Frames =
+    {
+        new FrameLayout { sprite = "Cards/card_c",   window = Rect.MinMaxRect(0.156f, 0.37f, 0.844f, 0.86f),  plateY0 = 0.2f,   plateY1 = 0.36f },
+        new FrameLayout { sprite = "Cards/card_r",   window = Rect.MinMaxRect(0.182f, 0.369f, 0.833f, 0.845f), plateY0 = 0.204f, plateY1 = 0.359f },
+        new FrameLayout { sprite = "Cards/card_sr",  window = Rect.MinMaxRect(0.182f, 0.359f, 0.833f, 0.835f), plateY0 = 0.194f, plateY1 = 0.359f },
+        new FrameLayout { sprite = "Cards/card_ssr", window = Rect.MinMaxRect(0.167f, 0.346f, 0.833f, 0.804f), plateY0 = 0.187f, plateY1 = 0.327f },
+        new FrameLayout { sprite = "Cards/card_ur",  window = Rect.MinMaxRect(0.179f, 0.316f, 0.836f, 0.735f), plateY0 = 0.171f, plateY1 = 0.316f },
+    };
+
+    void ApplyCardArt(int rarity, Info info)
+    {
+        FrameLayout f = Frames[Mathf.Clamp(rarity, 0, 4)];
+        Sprite sp = UIArt.Get(f.sprite);
+        if (sp == null) return;
+        // 枠の縦の長さ ÷ 体の縦の長さ（1 より大きい分、上にはみ出す）
+        float r = (sp.rect.height / sp.rect.width) / (1f / BodyAspect);
+
+        artFrame.sprite = sp;
+        artFrame.preserveAspect = false;
+        Box(artFrame.rectTransform, 0f, 0f, 1f, 1f, r);
+
+        Rect w = f.window;
+        Box(windowBack.rectTransform, w.xMin, w.yMin, w.xMax, w.yMax, r);
+        windowBack.color = Color.Lerp(RarityTint(rarity), new Color(0.3f, 0.22f, 0.15f), 0.15f);
+        Box(iconGlow.rectTransform, w.xMin, w.yMin, w.xMax, w.yMax, r);
+        float ix = (w.xMax - w.xMin) * 0.1f, iy = (w.yMax - w.yMin) * 0.1f;
+        Box(iconImage.rectTransform, w.xMin + ix, w.yMin + iy, w.xMax - ix, w.yMax - iy, r);
+
+        // 名前：枠の名札
+        Box(nameText.rectTransform, w.xMin, f.plateY0, w.xMax, f.plateY1, r);
+        nameText.enableAutoSizing = true; nameText.fontSizeMin = 12f; nameText.fontSizeMax = 24f;
+        nameText.color = TextColor;
+
+        // 種類の印：窓の下の端に横並び。消費などの文字の札しか無い時は窓の下に小さく
+        float bh = 0.2f * sp.rect.width / sp.rect.height;   // 印の高さ（枠の横幅の 2 割）
+        Box(badgeRow, w.xMin + 0.02f, w.yMin + 0.01f, w.xMax, w.yMin + 0.01f + bh, r);
+        Box(subText.rectTransform, w.xMin, w.yMin, w.xMax, w.yMin + bh, r);
+        subText.color = TextColor;
+
+        // 宝石：下の縁の3つの穴
+        float gy = (0.02f + f.plateY0) * 0.5f;
+        float gr = 0.115f, gh = gr * sp.rect.width / sp.rect.height;
+        float[] gx = { 0.235f, 0.5f, 0.765f };
+        for (int i = 0; i < 3; i++)
+        {
+            string g = info.gems != null && i < info.gems.Length ? info.gems[i] : "";
+            Sprite gs = g == null ? UIArt.Get("Gems/gem_locked") : (g.Length > 0 ? UIArt.Get("Gems/" + g) : null);
+            gemImages[i].sprite = gs;
+            gemImages[i].enabled = gs != null;
+            Box(gemImages[i].rectTransform, gx[i] - gr, gy - gh, gx[i] + gr, gy + gh, r);
+        }
+
+        // 窓の角：左上にレベル、右上に★、左の下にロック、右の下に装備中の判子
+        Corner(levelPill.rectTransform, w.xMin, w.yMax, r, new Vector2(0f, 1f), new Vector2(4f, -4f), new Vector2(64f, 30f));
+        Corner(favoriteBg.rectTransform, w.xMax, w.yMax, r, new Vector2(1f, 1f), new Vector2(-2f, -2f), new Vector2(42f, 42f));
+        Corner(lockBg.rectTransform, w.xMin, w.yMin + bh, r, new Vector2(0f, 0f), new Vector2(2f, 4f), new Vector2(34f, 40f));
+        Corner(equippedRibbon.rectTransform, w.xMax, w.yMin + bh, r, new Vector2(1f, 0f), new Vector2(0f, 2f), new Vector2(56f, 56f));
+        equippedRibbon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -12f);
+
+        // 古い飾り（色の縁取り・緑の太枠・下地）は使わない
+        if (rarityFrame != null) rarityFrame.gameObject.SetActive(false);
+        if (equippedFrame != null) equippedFrame.gameObject.SetActive(false);
+        background.sprite = null;
+        background.color = new Color(1f, 1f, 1f, 0f);   // 押せる範囲だけ残す
+    }
+
+    // 枠の中の位置（0〜1、左下が0）を、カードの中の位置に直して置く
+    static void Box(RectTransform rt, float x0, float y0, float x1, float y1, float r)
+    {
+        rt.anchorMin = new Vector2(x0, y0 * r);
+        rt.anchorMax = new Vector2(x1, y1 * r);
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+    }
+
+    static void Corner(RectTransform rt, float x, float y, float r, Vector2 pivot, Vector2 offset, Vector2 size)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(x, y * r);
+        rt.pivot = pivot;
+        rt.anchoredPosition = offset;
+        rt.sizeDelta = size;
+    }
+
+    // ★ スキルの印：自動（歯車）か選んで使う（指）か、消費（MP は青いしずく＋数、HP は赤いハート＋％）
+    public static Badge[] SkillBadges(SkillData data)
+    {
+        SkillBase sb = data != null && data.skillPrefab != null ? data.skillPrefab.GetComponent<SkillBase>() : null;
+        bool auto = sb != null && sb.IsAuto;
+        Badge kind = auto ? new Badge("自動", PhysicalColor, "Types/type_auto") : new Badge("選択", AttackColor, "Types/type_manual");
+        if (sb != null && sb.hpCostRatio > 0f)
+            return new[] { kind, new Badge("HP", BloodColor, "Types/cost_hp", Mathf.RoundToInt(sb.hpCostRatio * 100f) + "%") };
+        int mp = data != null ? data.mpCost : 0;
+        if (mp <= 0) return new[] { kind };
+        return new[] { kind, new Badge("MP", RangedColor, "Types/cost_mp", mp.ToString()) };
+    }
+
+    // ★ 武器の特殊能力を宝石の名前に
+    public static string GemFor(UniqueEffectType t)
+    {
+        switch (t)
+        {
+            case UniqueEffectType.TripleShot: return "gem_triple";
+            case UniqueEffectType.Penetrate: return "gem_penetrate";
+            case UniqueEffectType.Explosion: return "gem_explosion";
+            case UniqueEffectType.Lifesteal: return "gem_lifesteal";
+            case UniqueEffectType.SlowEnemy: return "gem_slow";
+            case UniqueEffectType.DefenseDown: return "gem_defdown";
+            case UniqueEffectType.BulletSizeUp: return "gem_bigshot";
+            case UniqueEffectType.ExtraSlash: return "gem_extraslash";
+            case UniqueEffectType.Chain: return "gem_chain";
+            case UniqueEffectType.Homing: return "gem_homing";
+            case UniqueEffectType.Bounce: return "gem_bounce";
+            case UniqueEffectType.Reflect: return "gem_reflect";
+            case UniqueEffectType.Boomerang: return "gem_boomerang";
+            case UniqueEffectType.MultiLock: return "gem_multilock";
+            default: return "";
+        }
+    }
+
+    // 武器の宝石：今のレベルで付いている能力は宝石、合成すると付く能力は錠前、付かない穴は空
+    public static string[] WeaponGems(WeaponData data, int level)
+    {
+        string[] gems = { "", "", "" };
+        if (data == null) return gems;
+        WeaponLevelData cur = data.GetLevelData(level);
+        WeaponLevelData max = null;
+        for (int lv = 10; lv >= level && max == null; lv--) max = data.GetLevelData(lv);
+        int have = cur != null && cur.uniqueEffects != null ? cur.uniqueEffects.Count : 0;
+        int will = max != null && max.uniqueEffects != null ? max.uniqueEffects.Count : have;
+        for (int i = 0; i < 3; i++)
+        {
+            if (i < have) gems[i] = GemFor(cur.uniqueEffects[i].effectType);
+            else if (i < will) gems[i] = null;
+        }
+        return gems;
     }
 
     // ★ 生成AIの部品を当てる（2026-10-22）：星・錠前・装備中の判子・横長の札
@@ -485,6 +671,7 @@ public class ItemCardView : MonoBehaviour
 
         // SR以上は光らせる・きらめかせる
         CardRarityEffect.Apply(gameObject, rarity, rarityCol);
+        if (art) ApplyCardArt(rarity, info);
 
         if (selectionFrame != null)
             selectionFrame.gameObject.SetActive(info.selected);
@@ -496,7 +683,7 @@ public class ItemCardView : MonoBehaviour
             equippedText.color = EquippedTextColor;
         }
         if (equippedFrame != null)
-            equippedFrame.gameObject.SetActive(info.equipped);
+            equippedFrame.gameObject.SetActive(info.equipped && !art);
 
         // ★：押せる画面では常に出す（金色＝お気に入り）
         if (favoriteBg != null)
@@ -550,7 +737,7 @@ public class ItemCardView : MonoBehaviour
     // 装備中の枠をゆっくり明滅させる
     void Update()
     {
-        if (!equipped || equippedFrame == null) return;
+        if (!equipped || equippedFrame == null || art) return;
 
         float pulse = (Mathf.Sin(Time.unscaledTime * 2.6f) + 1f) * 0.5f;
         equippedFrame.color = new Color(
@@ -569,6 +756,24 @@ public class ItemCardView : MonoBehaviour
 
         foreach (Badge badge in badges)
         {
+            Sprite iconSprite = art && !string.IsNullOrEmpty(badge.icon) ? UIArt.Get(badge.icon) : null;
+            if (iconSprite != null)
+            {
+                Image ic = CreateImage(badgeRow, Color.white, iconSprite);
+                ic.preserveAspect = true;
+                AspectRatioFitter af = ic.gameObject.AddComponent<AspectRatioFitter>();
+                af.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+                af.aspectRatio = 1f;
+                if (!string.IsNullOrEmpty(badge.count))
+                {
+                    TextMeshProUGUI n = CreateText(ic.rectTransform, badge.count, 20f, Color.white, TextAlignmentOptions.BottomRight);
+                    n.enableAutoSizing = true; n.fontSizeMin = 10f; n.fontSizeMax = 22f;
+                    n.fontStyle = FontStyles.Bold;
+                    TextOutline.Set(n, 0.3f, new Color32(20, 10, 5, 255));
+                    Stretch(n.rectTransform, -4f, -6f, -6f, 0f);
+                }
+                continue;
+            }
             // ★ 属性の小札（2026-10-22）：色の近い札の絵（無ければ角丸）
             Sprite badgeSprite = UIArt.BadgeFor(badge.color);
             Image bg = CreateImage(badgeRow, badgeSprite != null ? Color.white : badge.color,
@@ -693,9 +898,9 @@ public class ItemCardView : MonoBehaviour
     {
         switch (element)
         {
-            case WeaponElement.Magic: return new Badge("魔法", MagicColor);
-            case WeaponElement.Blood: return new Badge("血", BloodColor);
-            default: return new Badge("物理", PhysicalColor);
+            case WeaponElement.Magic: return new Badge("魔法", MagicColor, "Types/type_magic");
+            case WeaponElement.Blood: return new Badge("血", BloodColor, "Types/type_blood");
+            default: return new Badge("物理", PhysicalColor, "Types/type_physical");
         }
     }
 
@@ -703,13 +908,13 @@ public class ItemCardView : MonoBehaviour
     {
         switch (moveType)
         {
-            case WeaponMoveType.Melee: return new Badge("近接", MeleeColor);
-            case WeaponMoveType.InstantLaser: return new Badge("光線", RangedColor);
-            default: return new Badge("遠距離", RangedColor);
+            case WeaponMoveType.Melee: return new Badge("近接", MeleeColor, "Types/type_melee");
+            case WeaponMoveType.InstantLaser: return new Badge("光線", RangedColor, "Types/type_ranged");
+            default: return new Badge("遠距離", RangedColor, "Types/type_ranged");
         }
     }
 
     public static Badge WeaponTypeBadge(WeaponType type)
         => type == WeaponType.Attack
-            ? new Badge("攻", AttackColor) : new Badge("防", DefenseColor);
+            ? new Badge("攻", AttackColor, "Types/type_attack") : new Badge("防", DefenseColor, "Types/type_defense");
 }

@@ -48,6 +48,8 @@ public class HomeExpeditionView : MonoBehaviour
     const float QuickGridSpacing = 12f;
     const float QuickGridPadding = 8f;
     const float QuickGridHeight = 150f;
+    const int QuickColumns = 5;
+    const float QuickCardAspect = 100f / 64f;   // 縦÷横（カードの枠の絵）
     GridLayoutGroup quickGrid;
     RectTransform quickViewport;
 
@@ -414,7 +416,7 @@ public class HomeExpeditionView : MonoBehaviour
                 (int)QuickGridPadding, (int)QuickGridPadding,
                 (int)QuickGridPadding, (int)QuickGridPadding);
             quickGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            quickGrid.constraintCount = 2;
+            quickGrid.constraintCount = QuickColumns;   // ★ 2026-10-23：縦長のレア度の枠のカードを並べる
             quickGrid.childAlignment = TextAnchor.UpperCenter;
         }
     }
@@ -429,12 +431,13 @@ public class HomeExpeditionView : MonoBehaviour
         if (width <= 1f) return;
 
         // 縦のスクロールバーが出ている分を引く
-        float usable = width - QuickGridPadding * 2f - QuickGridSpacing;
-        float cell = Mathf.Floor(usable / 2f);
-        if (cell < 100f) return;
+        float usable = width - QuickGridPadding * 2f - QuickGridSpacing * (QuickColumns - 1);
+        float cell = Mathf.Floor(usable / QuickColumns);
+        if (cell < 60f) return;
 
-        if (!Mathf.Approximately(quickGrid.cellSize.x, cell))
-            quickGrid.cellSize = new Vector2(cell, QuickGridHeight);
+        Vector2 size = new Vector2(cell, Mathf.Floor(cell * QuickCardAspect));
+        if (quickGrid.cellSize != size)
+            quickGrid.cellSize = size;
     }
 
     Button FindFirstButton(Transform area)

@@ -206,6 +206,24 @@ public class WeaponDetailPanelUI : MonoBehaviour
         SetLeft(iconBg.rectTransform, 20f, 200f, 200f);
 
         Sprite icon = data.iconSprite != null ? data.iconSprite : data.weaponSprite;
+        // ★ 2026-10-23：一覧と同じレア度の枠のカード（宝石つき）を大きく出す
+        if (UIArt.Get("Cards/card_c") != null)
+        {
+            iconBg.color = new Color(0f, 0f, 0f, 0f);
+            SetLeft(iconBg.rectTransform, 20f, 160f, 240f);
+            RectTransform cardRect = new GameObject("BigCard", typeof(RectTransform)).GetComponent<RectTransform>();
+            cardRect.SetParent(iconBg.rectTransform, false);
+            Stretch(cardRect, 0f, 0f, 0f, 0f);
+            ItemCardView.Attach(cardRect.gameObject).Set(new ItemCardView.Info
+            {
+                icon = icon,
+                name = data.weaponName,
+                levelLabel = $"Lv {lv}",
+                rarity = (int)data.rarity,
+                gems = ItemCardView.WeaponGems(data, currentItem != null ? currentItem.level : lv),
+            });
+            icon = null;   // 下の古い置き方はしない
+        }
         if (icon != null)
         {
             Image iconImage = CreateImage(iconBg.rectTransform, Color.white, icon);
@@ -245,14 +263,34 @@ public class WeaponDetailPanelUI : MonoBehaviour
         float x = 240f;
         for (int i = 0; i < labels.Length; i++)
         {
-            float width = 60f + labels[i].Length * 28f;
+            float width = (UIArt.Get("Types/type_melee") != null ? 90f : 60f) + labels[i].Length * 25f;
             Image badge = CreateImage(card, colors[i], GeneratedSprites.RoundedRect);
             badge.type = Image.Type.Sliced;
             SetBox(badge.rectTransform, x, -130f, width, 50f);
 
+            // ★ 種類の印の絵（2026-10-23）を文字の左に
+            string[] icons =
+            {
+                data.moveType == WeaponMoveType.Melee ? "Types/type_melee" : "Types/type_ranged",
+                data.element == WeaponElement.Magic ? "Types/type_magic"
+                    : data.element == WeaponElement.Blood ? "Types/type_blood" : "Types/type_physical",
+                data.weaponType == WeaponType.Attack ? "Types/type_attack" : "Types/type_defense",
+            };
+            Sprite mark = UIArt.Get(icons[i]);
+            float textLeft = 0f;
+            if (mark != null)
+            {
+                Image m = UIArt.Icon(badge.rectTransform, mark, "Mark");
+                RectTransform mr = m.rectTransform;
+                mr.anchorMin = mr.anchorMax = new Vector2(0f, 0.5f);
+                mr.pivot = new Vector2(0f, 0.5f);
+                mr.anchoredPosition = new Vector2(2f, 0f);
+                mr.sizeDelta = new Vector2(46f, 46f);
+                textLeft = 44f;
+            }
             TextMeshProUGUI badgeText = CreateText(badge.rectTransform, labels[i], 24f,
                 Color.white, TextAlignmentOptions.Center);
-            Stretch(badgeText.rectTransform, 0f, 0f, 0f, 0f);
+            Stretch(badgeText.rectTransform, textLeft, 0f, 0f, 0f);
 
             x += width + 12f;
         }
@@ -346,10 +384,24 @@ public class WeaponDetailPanelUI : MonoBehaviour
             chip.type = Image.Type.Sliced;
             SetBox(chip.rectTransform, 24f, y, 740f, 56f);
 
+            // ★ 2026-10-23：能力の絵の宝石（UI/Gems）を左に。まだ付いていない能力は暗く
+            Sprite gem = UIArt.Get("Gems/" + ItemCardView.GemFor(effect.effectType));
+            float textLeft = 20f;
+            if (gem != null)
+            {
+                Image g = UIArt.Icon(chip.rectTransform, gem, "Gem");
+                RectTransform gr = g.rectTransform;
+                gr.anchorMin = gr.anchorMax = new Vector2(0f, 0.5f);
+                gr.pivot = new Vector2(0f, 0.5f);
+                gr.anchoredPosition = new Vector2(6f, 0f);
+                gr.sizeDelta = new Vector2(52f, 52f);
+                if (isNew) g.color = new Color(0.55f, 0.55f, 0.55f, 0.9f);
+                textLeft = 66f;
+            }
             TextMeshProUGUI text = CreateText(chip.rectTransform,
                 EffectLabel(effect), 26f,
                 isNew ? improvedStatColor : textColor, TextAlignmentOptions.MidlineLeft);
-            Stretch(text.rectTransform, 20f, 0f, 120f, 0f);
+            Stretch(text.rectTransform, textLeft, 0f, 120f, 0f);
 
             if (isNew)
             {

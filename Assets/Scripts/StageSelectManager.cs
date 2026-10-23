@@ -639,6 +639,7 @@ public class StageSelectManager : MonoBehaviour
 
         if (mapContentRect == null) return;
 
+        DrawMapRoute(continent);
         foreach (StageData stage in continent.stages)
         {
             if (stage == null) continue;
@@ -646,6 +647,148 @@ public class StageSelectManager : MonoBehaviour
             Vector2 anchoredPos = GetAnchoredPosition(mapContentRect, stage.mapPosition);
             CreateStageMarker(stage, anchoredPos);
         }
+        PlacePlayerToken(continent);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-10-23：地図の印の絵（UI/Map）
+    //   未解放＝霧の中の石積み、挑戦できる＝赤い旗のピン、クリア済み＝×の札、
+    //   ボスのステージ＝黒い旗（髑髏）、ボスを倒した＝旗が落ちて×。選んだ印の足もとに金の輪。
+    //   次に挑むステージの横に、自分（フードの駒）。ステージの間は点線の道でつなぐ
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    const float PinHeight = 96f;
+
+    void CreatePinMarker(StageData stage, Vector2 pos)
+    {
+        bool boss = IsBossStage(stage);
+        GameObject obj = new GameObject($"StageMarker_{stage.stageName}", typeof(RectTransform));
+        obj.transform.SetParent(mapContentRect, false);
+        RectTransform rt = (RectTransform)obj.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.12f);   // 足もとが、その場所
+        rt.sizeDelta = new Vector2(PinHeight * 0.8f, PinHeight);
+        rt.anchoredPosition = pos;
+
+        Image hit = obj.AddComponent<Image>();
+        hit.color = new Color(1f, 1f, 1f, 0f);
+
+        // 選んだ時の輪（いちばん後ろ）
+        Image ring = Pin(rt, "Map/marker_selected", "Ring", PinHeight * 1.2f, PinHeight * 0.45f, -PinHeight * 0.02f);
+        ring.gameObject.SetActive(false);
+
+        Image open = Pin(rt, boss ? "Map/marker_boss" : "Map/marker_open", "Open", 0f, PinHeight, 0f);
+        Image cleared = Pin(rt, boss ? "Map/marker_boss_cleared" : "Map/marker_cleared", "ClearedMark", 0f, PinHeight, 0f);
+        Image locked = Pin(rt, "Map/marker_locked", "LockOverlay", 0f, PinHeight * 0.72f, 0f);
+
+        Button btn = obj.AddComponent<Button>();
+        btn.targetGraphic = hit;
+        btn.transition = Selectable.Transition.None;
+
+        StageCardUI markerUI = obj.AddComponent<StageCardUI>();
+        markerUI.clearedMark = cleared.gameObject;
+        markerUI.lockOverlay = locked.gameObject;
+        markerUI.cardButton = btn;
+        markerUI.selectionFrameSprite = null;
+        markerUI.selectedFrameColor = new Color(0f, 0f, 0f, 0f);
+        markerUI.selectedScale = 1.15f;
+        obj.AddComponent<MapPinState>().Init(open, cleared.gameObject, locked.gameObject);
+        markerUI.Setup(stage, this);
+
+        markerBgByStage[stage] = ring;
+        markerUIByStage[stage] = markerUI;
+        mapMarkerObjects.Add(obj);
+    }
+
+    // 絵1枚を、足もと（下の真ん中）をそろえて置く。width 0 なら絵の縦横比から
+    Image Pin(RectTransform parent, string sprite, string name, float width, float height, float y)
+    {
+        Sprite sp = UIArt.Get(sprite);
+        Image img = UIArt.Icon(parent, sp, name);
+        img.preserveAspect = false;
+        RectTransform r = img.rectTransform;
+        r.anchorMin = r.anchorMax = new Vector2(0.5f, 0f);
+        r.pivot = new Vector2(0.5f, 0f);
+        float w = width > 0f ? width : (sp != null ? height * sp.rect.width / sp.rect.height : height);
+        r.sizeDelta = new Vector2(w, height);
+        r.anchoredPosition = new Vector2(0f, y);
+        return img;
+    }
+
+    static bool IsBossStage(StageData stage)
+    {
+        if (stage == null || stage.waves == null) return false;
+        foreach (WaveData w in stage.waves)
+        {
+            if (w == null || w.enemyEntries == null) continue;
+            foreach (EnemySpawnEntry e in w.enemyEntries)
+            {
+                if (e == null || e.enemyPrefab == null) continue;
+                EncyclopediaDatabase.EnemyEntry entry = EncyclopediaDatabase.GetEnemy(e.enemyPrefab.name);
+                if (entry != null && entry.isBoss) return true;
+            }
+        }
+        return false;
+    }
+
+    // ステージの間の点線の道
+    void DrawMapRoute(ContinentData continent)
+    {
+        Sprite dots = UIArt.Get("Map/marker_path");
+        if (dots == null || mapContentRect == null) return;
+        StageData prev = null;
+        foreach (StageData stage in continent.stages)
+        {
+            if (stage == null) continue;
+            if (prev != null)
+            {
+                Vector2 a = GetAnchoredPosition(mapContentRect, prev.mapPosition);
+                Vector2 b = GetAnchoredPosition(mapContentRect, stage.mapPosition);
+                Vector2 d = b - a;
+                float len = d.magnitude;
+                const float seg = 70f;
+                int n = Mathf.Max(1, Mathf.FloorToInt((len - 60f) / seg));
+                bool reached = StageProgress.IsUnlocked(stage);
+                for (int i = 0; i < n; i++)
+                {
+                    float t = (30f + seg * (i + 0.5f)) / len;
+                    if (t > 1f) break;
+                    Image p = UIArt.Icon(mapContentRect, dots, "Route");
+                    p.preserveAspect = false;
+                    p.color = reached ? new Color(1f, 1f, 1f, 0.95f) : new Color(1f, 1f, 1f, 0.4f);
+                    RectTransform r = p.rectTransform;
+                    r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+                    r.sizeDelta = new Vector2(seg * 0.9f, seg * 0.9f * 14f / 78f);
+                    r.anchoredPosition = a + d * t;
+                    r.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                    mapMarkerObjects.Add(p.gameObject);
+                }
+            }
+            prev = stage;
+        }
+    }
+
+    // 次に挑むステージ（解放済みで、まだクリアしていない最初の物）の左に、自分の駒
+    void PlacePlayerToken(ContinentData continent)
+    {
+        Sprite token = UIArt.Get("Map/marker_player");
+        if (token == null || mapContentRect == null) return;
+        StageData next = null, last = null;
+        foreach (StageData s in continent.stages)
+        {
+            if (s == null || !StageProgress.IsUnlocked(s)) continue;
+            last = s;
+            if (next == null && !StageProgress.IsCleared(s)) next = s;
+        }
+        StageData at = next != null ? next : last;
+        if (at == null) return;
+        Image img = UIArt.Icon(mapContentRect, token, "PlayerToken");
+        img.preserveAspect = true;
+        RectTransform r = img.rectTransform;
+        r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+        r.pivot = new Vector2(0.5f, 0f);
+        r.sizeDelta = new Vector2(PinHeight * 0.6f, PinHeight * 0.75f);
+        r.anchoredPosition = GetAnchoredPosition(mapContentRect, at.mapPosition) + new Vector2(-PinHeight * 0.65f, -PinHeight * 0.1f);
+        mapMarkerObjects.Add(img.gameObject);
     }
 
     // 正規化座標（0〜1）を、地図中心基準のanchoredPositionに変換する
@@ -661,6 +804,7 @@ public class StageSelectManager : MonoBehaviour
     // ロック・クリア演出はStageCardUIをそのまま使い回す
     void CreateStageMarker(StageData stage, Vector2 anchoredPos)
     {
+        if (UIArt.Get("Map/marker_open") != null) { CreatePinMarker(stage, anchoredPos); return; }
         GameObject obj = new GameObject(
             $"StageMarker_{stage.stageName}", typeof(RectTransform));
         obj.transform.SetParent(mapContentRect, false);
@@ -734,7 +878,10 @@ public class StageSelectManager : MonoBehaviour
     {
         // 地図のマーカー：色を変えて、選択枠を出して、少し大きく
         foreach (var pair in markerBgByStage)
-            pair.Value.color = (pair.Key == stage) ? selectedMarkerColor : UITheme.Accent;
+            if (pair.Value != null && pair.Value.sprite != null && pair.Value.sprite.name.StartsWith("marker_selected"))
+                pair.Value.gameObject.SetActive(pair.Key == stage);   // ★ 印の絵：選んだ印の足もとに金の輪
+            else if (pair.Value != null)
+                pair.Value.color = (pair.Key == stage) ? selectedMarkerColor : UITheme.Accent;
 
         foreach (var pair in markerUIByStage)
             if (pair.Value != null)

@@ -44,7 +44,7 @@ public class QuickEquipItemUI : MonoBehaviour
         if (item == null || item.weaponData == null) return;
         WeaponData data = item.weaponData;
 
-        ItemCardView.Attach(gameObject, ItemCardView.Layout.Row)
+        ItemCardView.Attach(gameObject, ItemCardView.Layout.Card)   // ★ 2026-10-23：レア度の枠の絵（縦長）に
             .Set(new ItemCardView.Info
             {
                 icon = data.iconSprite != null ? data.iconSprite : data.weaponSprite,
@@ -57,6 +57,7 @@ public class QuickEquipItemUI : MonoBehaviour
                     ItemCardView.WeaponTypeBadge(data.weaponType),
                     ItemCardView.MoveTypeBadge(data.moveType),
                 },
+                gems = ItemCardView.WeaponGems(data, item.level),   // ★ 特殊能力の宝石（2026-10-23）
                 equipped = item.isEquipped,
                 favorite = item.isFavorite,
                 locked = item.isLocked,
