@@ -271,11 +271,14 @@ public static class UITheme
         Image dot = NewPanel(chip.root.rectTransform, dotColor, "Dot");
         dot.sprite = GeneratedSprites.Circle;
         dot.type = Image.Type.Simple;
+        // ★ 通貨の印（金貨・結晶・髑髏のコイン。2026-10-22）
+        Sprite currency = UIArt.CurrencyIcon(label);
+        if (currency != null) { dot.sprite = currency; dot.color = Color.white; dot.preserveAspect = true; }
         RectTransform dotRect = dot.rectTransform;
         dotRect.anchorMin = dotRect.anchorMax = new Vector2(0f, 0.5f);
         dotRect.pivot = new Vector2(0f, 0.5f);
-        dotRect.anchoredPosition = new Vector2(12f, 0f);
-        dotRect.sizeDelta = new Vector2(34f, 34f);
+        dotRect.anchoredPosition = new Vector2(currency != null ? 8f : 12f, 0f);
+        dotRect.sizeDelta = currency != null ? new Vector2(46f, 46f) : new Vector2(34f, 34f);
 
         chip.label = NewText(chip.root.rectTransform, label, 18f, SubText,
             TextAlignmentOptions.BottomLeft, "Label");

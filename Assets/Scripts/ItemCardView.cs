@@ -209,6 +209,55 @@ public class ItemCardView : MonoBehaviour
 
         if (layout == Layout.Row) PlaceRow();
         else PlaceCard();
+        ApplyArt();
+    }
+
+    // ★ 生成AIの部品を当てる（2026-10-22）：星・錠前・装備中の判子・横長の札
+    Image starImage;
+    void ApplyArt()
+    {
+        // お気に入り：★の文字の代わりに星の絵
+        Sprite starOn = UIArt.Get("Icons/icon_star_on");
+        if (starOn != null && favoriteBg != null)
+        {
+            starImage = UIArt.Icon(favoriteBg.rectTransform, starOn, "Star");
+            Stretch(starImage.rectTransform, 2f, 2f, 2f, 2f);
+            favoriteIcon.gameObject.SetActive(false);
+        }
+        // ロック：錠前の絵（文字は出さない）
+        Sprite lockSprite = UIArt.Get("Icons/icon_lock");
+        if (lockSprite != null && lockBg != null)
+        {
+            lockBg.sprite = lockSprite;
+            lockBg.type = Image.Type.Simple;
+            lockBg.preserveAspect = true;
+            lockText.gameObject.SetActive(false);
+            RectTransform lr = lockBg.rectTransform;
+            lr.sizeDelta = new Vector2(Mathf.Min(lr.sizeDelta.x, 40f), 46f);
+        }
+        // 装備中：赤い封蝋の判子に「装」
+        Sprite stamp = UIArt.Get("Paper/stamp");
+        if (stamp != null && equippedRibbon != null)
+        {
+            equippedRibbon.sprite = stamp;
+            equippedRibbon.type = Image.Type.Simple;
+            equippedRibbon.preserveAspect = true;
+            equippedText.text = "装";
+            equippedText.fontSize = 26f;
+            RectTransform er = equippedRibbon.rectTransform;
+            er.anchorMin = er.anchorMax = new Vector2(1f, 0f);
+            er.pivot = new Vector2(1f, 0f);
+            er.anchoredPosition = layout == Layout.Row ? new Vector2(-8f, 6f) : new Vector2(-6f, 40f);
+            er.sizeDelta = new Vector2(58f, 58f);
+            er.localRotation = Quaternion.Euler(0f, 0f, -12f);
+            equippedRibbon.transform.SetAsLastSibling();
+        }
+        // 横長の札（クイック装備の一覧など）：破れた紙の帯
+        if (layout == Layout.Row && UIArt.Get("Paper/strip") != null)
+        {
+            background.sprite = UIArt.Get("Paper/strip");
+            background.pixelsPerUnitMultiplier = 0.4f;
+        }
     }
 
     // ─── 縦長の札（強化画面・装備画面） ───
@@ -427,6 +476,12 @@ public class ItemCardView : MonoBehaviour
         if (background != null)
             background.color = info.selected
                 ? SelectedCardColor : RarityTint(rarity);
+        // ★ 横長の札：装備中は緑の封蝋が押された帯
+        if (layout == Layout.Row && background != null)
+        {
+            Sprite strip = UIArt.Get(info.equipped ? "Paper/strip_equipped" : "Paper/strip");
+            if (strip != null) { background.sprite = strip; background.color = info.selected ? SelectedCardColor : Color.white; }
+        }
 
         // SR以上は光らせる・きらめかせる
         CardRarityEffect.Apply(gameObject, rarity, rarityCol);
@@ -451,6 +506,12 @@ public class ItemCardView : MonoBehaviour
             favoriteBg.color = tappable
                 ? new Color(0.15f, 0.12f, 0.1f, 0.18f) : new Color(0f, 0f, 0f, 0f);
             favoriteIcon.color = info.favorite ? FavoriteOnColor : FavoriteOffColor;
+            if (starImage != null)
+            {
+                Sprite s = UIArt.Get(info.favorite ? "Icons/icon_star_on" : "Icons/icon_star_off");
+                if (s != null) starImage.sprite = s;
+                favoriteBg.color = new Color(0f, 0f, 0f, 0f);
+            }
 
             // 押せない時はタップを通す（カード本体のタップを邪魔しない）
             favoriteBg.raycastTarget = tappable;
@@ -465,6 +526,8 @@ public class ItemCardView : MonoBehaviour
             bool tappable = info.onLock != null;
             lockBg.gameObject.SetActive(info.locked || tappable);
             lockBg.color = info.locked ? LockColor : LockOffColor;
+            if (lockBg.sprite == UIArt.Get("Icons/icon_lock"))
+                lockBg.color = info.locked ? Color.white : new Color(1f, 1f, 1f, 0.3f);
 
             lockBg.raycastTarget = tappable;
             lockButton.interactable = tappable;
@@ -506,8 +569,12 @@ public class ItemCardView : MonoBehaviour
 
         foreach (Badge badge in badges)
         {
-            Image bg = CreateImage(badgeRow, badge.color, GeneratedSprites.RoundedRect);
+            // ★ 属性の小札（2026-10-22）：色の近い札の絵（無ければ角丸）
+            Sprite badgeSprite = UIArt.BadgeFor(badge.color);
+            Image bg = CreateImage(badgeRow, badgeSprite != null ? Color.white : badge.color,
+                badgeSprite != null ? badgeSprite : GeneratedSprites.RoundedRect);
             bg.type = Image.Type.Sliced;
+            if (badgeSprite != null) bg.pixelsPerUnitMultiplier = 0.4f;
 
             TextMeshProUGUI text = CreateText(bg.rectTransform, badge.label, 18f,
                 Color.white, TextAlignmentOptions.Center);

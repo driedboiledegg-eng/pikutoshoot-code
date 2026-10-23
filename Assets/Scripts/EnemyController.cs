@@ -170,6 +170,9 @@ public class EnemyController : MonoBehaviour
 
         zigzagTimer = Random.Range(0f, 10f); // 揺れの位相をズラす
 
+        // ★ ボス・中ボスは、画面の上に大きなHPの枠を出す（2026-10-22）
+        BossHealthHUD.Register(this);
+
         // ★ 魔物化フィルター（シルエット・赤い目）。Prefabに無ければ自動で付ける
         if (GetComponent<EnemyVisualController>() == null)
             gameObject.AddComponent<EnemyVisualController>();

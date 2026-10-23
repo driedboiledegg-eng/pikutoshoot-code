@@ -457,18 +457,7 @@ public class HomeExpeditionView : MonoBehaviour
             if (quickTabs[i] == null) continue;
 
             bool selected = order[i] == tab;
-            ColorBlock colors = quickTabs[i].colors;
-            Color bg = selected ? UITheme.Gold : UITheme.PanelRaised;
-            colors.normalColor = bg;
-            colors.highlightedColor = UITheme.Lighten(bg, 0.12f);
-            colors.pressedColor = UITheme.Lighten(bg, -0.15f);
-            colors.selectedColor = bg;
-            quickTabs[i].colors = colors;
-
-            TextMeshProUGUI label =
-                quickTabs[i].GetComponentInChildren<TextMeshProUGUI>(true);
-            if (label != null)
-                label.color = selected ? UITheme.DarkText : UITheme.Text;
+            UIArt.Tab(quickTabs[i], selected);   // ★ 栞の形のタブ（2026-10-22）
         }
     }
 }

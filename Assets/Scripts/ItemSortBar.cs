@@ -159,14 +159,7 @@ public class ItemSortBar : MonoBehaviour
             if (sortButtons[i] == null) continue;
 
             bool selected = modes[i] == sortMode;
-            Image bg = sortButtons[i].targetGraphic as Image;
-            if (bg != null)
-                bg.color = selected ? UITheme.Gold : UITheme.PanelRaised;
-
-            TextMeshProUGUI label =
-                sortButtons[i].GetComponentInChildren<TextMeshProUGUI>(true);
-            if (label != null)
-                label.color = selected ? UITheme.DarkText : UITheme.Text;
+            UIArt.Tab(sortButtons[i], selected);   // ★ 栞の形のタブ（2026-10-22）
         }
 
         if (filterLabel != null)

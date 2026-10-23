@@ -156,10 +156,22 @@ public class HomeUIStyler : MonoBehaviour
         if (topBar.Find("SettingsButton") != null) return;
 
         Image bg = UITheme.NewPanel(topBar, UITheme.PanelRaised, "SettingsButton", true);
-        UITheme.NewText(bg.rectTransform, "設定", 30f, UITheme.Text, TextAlignmentOptions.Center, "Label");
+        TextMeshProUGUI settingsLabel = UITheme.NewText(bg.rectTransform, "設定", 30f, UITheme.Text, TextAlignmentOptions.Center, "Label");
         Button button = bg.gameObject.AddComponent<Button>();
-        UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 30f);
+        UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 26f);
         UITheme.PlaceTopRight(bg.rectTransform, 16f, 17f, 160f, 86f);
+        // ★ 歯車の印（2026-10-22）
+        Sprite gear = UIArt.Get("Icons/icon_settings");
+        if (gear != null)
+        {
+            Image gi = UIArt.Icon(bg.rectTransform, gear, "Gear");
+            RectTransform gr = gi.rectTransform;
+            gr.anchorMin = new Vector2(0.06f, 0.15f); gr.anchorMax = new Vector2(0.44f, 0.85f);
+            gr.offsetMin = gr.offsetMax = Vector2.zero;
+            RectTransform lr = settingsLabel.rectTransform;
+            lr.anchorMin = new Vector2(0.42f, 0f); lr.anchorMax = new Vector2(1f, 1f);
+            lr.offsetMin = lr.offsetMax = Vector2.zero;
+        }
         button.onClick.AddListener(SettingsPanel.Open);
     }
 
@@ -245,7 +257,30 @@ public class HomeUIStyler : MonoBehaviour
             UITheme.StyleButton(navButtons[i],
                 selected ? UITheme.Gold : UITheme.PanelRaised,
                 selected ? UITheme.DarkText : UITheme.Text,
-                selected ? 28f : 26f);
+                selected ? 26f : 24f);
+            PlaceNavIcon(navButtons[i], NavIcons[i], selected);
+        }
+    }
+
+    // ★ 下のメニューのアイコン（2026-10-22）：上にアイコン、下に文字
+    static readonly string[] NavIcons = { "nav_shop", "nav_achievement", "nav_hunt", "nav_strengthen", "nav_codex" };
+
+    void PlaceNavIcon(Button button, string iconName, bool selected)
+    {
+        Sprite s = UIArt.Get("Icons/" + iconName);
+        if (s == null) return;
+        Transform t = button.transform.Find("NavIcon");
+        Image icon = t != null ? t.GetComponent<Image>() : UIArt.Icon(button.transform, s, "NavIcon");
+        RectTransform ir = icon.rectTransform;
+        ir.anchorMin = new Vector2(0.18f, 0.36f); ir.anchorMax = new Vector2(0.82f, 0.94f);
+        ir.offsetMin = ir.offsetMax = Vector2.zero;
+        ir.localScale = Vector3.one * (selected ? 1.12f : 1f);
+        TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (label != null)
+        {
+            RectTransform lr = label.rectTransform;
+            lr.anchorMin = new Vector2(0f, 0.02f); lr.anchorMax = new Vector2(1f, 0.38f);
+            lr.offsetMin = lr.offsetMax = Vector2.zero;
         }
     }
 

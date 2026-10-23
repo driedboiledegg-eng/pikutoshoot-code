@@ -196,6 +196,56 @@ public class ShopCardView : MonoBehaviour
         hintRect.anchorMin = new Vector2(0.05f, 0.24f);
         hintRect.anchorMax = new Vector2(0.95f, 0.46f);
         hintRect.offsetMin = hintRect.offsetMax = Vector2.zero;
+
+        ApplyArt(root);
+    }
+
+    // ★ 生成AIの部品（2026-10-22）：値札・予約の札・売り切れの紙・封蝋で閉じた手紙
+    Image sealedImage;
+    void ApplyArt(RectTransform root)
+    {
+        Sprite price = UIArt.Get("Paper/price_tag");
+        if (price != null)
+        {
+            priceBar.sprite = price; priceBar.type = Image.Type.Sliced;
+            priceBar.pixelsPerUnitMultiplier = 0.4f; priceBar.color = Color.white;
+            // 値段の前に金貨の印
+            Sprite gold = UIArt.Get("Icons/icon_gold");
+            if (gold != null)
+            {
+                Image g = UIArt.Icon(priceBar.rectTransform, gold, "Coin");
+                RectTransform gr = g.rectTransform;
+                gr.anchorMin = new Vector2(0.06f, 0.12f); gr.anchorMax = new Vector2(0.3f, 0.88f);
+                gr.offsetMin = gr.offsetMax = Vector2.zero;
+                RectTransform pr = priceText.rectTransform;
+                pr.anchorMin = new Vector2(0.28f, 0f); pr.anchorMax = Vector2.one;
+                pr.offsetMin = pr.offsetMax = Vector2.zero;
+            }
+        }
+        Sprite reserve = UIArt.Get("Paper/reserve_tag");
+        if (reserve != null)
+        {
+            Image rb = reserveButton.targetGraphic as Image;
+            if (rb != null) { rb.sprite = reserve; rb.type = Image.Type.Simple; }
+        }
+        Sprite sold = UIArt.Get("Paper/sold_out");
+        if (sold != null)
+        {
+            soldOutCover.sprite = sold; soldOutCover.type = Image.Type.Simple;
+            soldOutCover.preserveAspect = true; soldOutCover.color = new Color(1f, 1f, 1f, 0.95f);
+            soldOutText.color = UITheme.LightText;
+            soldOutText.rectTransform.anchorMin = new Vector2(0f, 0.02f);
+            soldOutText.rectTransform.anchorMax = new Vector2(1f, 0.2f);
+        }
+        Sprite sealedSprite = UIArt.Get("Paper/sealed");
+        if (sealedSprite != null)
+        {
+            sealedImage = UIArt.Icon(root, sealedSprite, "Sealed");
+            RectTransform sr = sealedImage.rectTransform;
+            sr.anchorMin = new Vector2(0.15f, 0.42f); sr.anchorMax = new Vector2(0.85f, 0.92f);
+            sr.offsetMin = sr.offsetMax = Vector2.zero;
+            sealedImage.gameObject.SetActive(false);
+        }
     }
 
     // 透けない色合い（押せない時も背景の色がそのまま読めるようにする）
@@ -214,9 +264,18 @@ public class ShopCardView : MonoBehaviour
     public void Set(Info info)
     {
         // ─── 未解放のスロット ───
+        if (sealedImage != null) sealedImage.gameObject.SetActive(info.locked);
         if (info.locked)
         {
             background.color = LockedCard;
+            if (sealedImage != null)
+            {
+                // 未解放：封蝋で閉じた手紙の下に「未解放」と書く
+                lockedText.rectTransform.anchorMin = new Vector2(0f, 0.26f);
+                lockedText.rectTransform.anchorMax = new Vector2(1f, 0.42f);
+                lockedHintText.rectTransform.anchorMin = new Vector2(0.05f, 0.04f);
+                lockedHintText.rectTransform.anchorMax = new Vector2(0.95f, 0.26f);
+            }
             cardButton.interactable = false;
             rarityStrip.gameObject.SetActive(false);
             iconImage.gameObject.SetActive(false);
@@ -291,7 +350,9 @@ public class ShopCardView : MonoBehaviour
             reserveLabel.color = info.reserved ? UITheme.DarkText : UITheme.Text;
             Image bg = reserveButton.targetGraphic as Image;
             if (bg != null)
-                bg.color = info.reserved ? UITheme.Gold : UITheme.PanelRaised;
+                bg.color = bg.sprite == UIArt.Get("Paper/reserve_tag")
+                    ? (info.reserved ? new Color(1f, 0.85f, 0.5f) : Color.white)
+                    : (info.reserved ? UITheme.Gold : UITheme.PanelRaised);
 
             // 予約枠が埋まっている時は、新しく予約できないので押せなくする
             reserveButton.interactable = info.reserved || info.canReserve;

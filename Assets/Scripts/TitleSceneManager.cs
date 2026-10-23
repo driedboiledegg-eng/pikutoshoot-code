@@ -305,50 +305,74 @@ public class TitleSceneManager : MonoBehaviour
         Debug.Log("✨ タイトル背景パーティクル生成！");
     }
 
-    // ★ 2026-10-22：木の机に置いた古い紙（冒険の始まりの書状）の見た目にする
+    // ★ 2026-10-22：生成AIのタイトルの絵（夕暮れの森の机）とロゴ。絵が無い時は木の机に書状
     void StyleAsPaper()
     {
         Canvas canvas = targetCanvas != null ? targetCanvas : FindObjectOfType<Canvas>();
         if (canvas == null) return;
+        Sprite bgArt = UIArt.Get("Title/background");
+        Sprite logoArt = UIArt.Get("Title/logo");
 
         Transform bg = canvas.transform.Find("Background");
         if (bg != null)
         {
             Image img = bg.GetComponent<Image>();
-            if (img != null) { img.sprite = PaperSprites.Wood; img.type = Image.Type.Tiled; img.color = UITheme.Background; }
             RectTransform br = (RectTransform)bg;
-            br.anchorMin = Vector2.zero; br.anchorMax = Vector2.one; br.offsetMin = br.offsetMax = Vector2.zero;
+            br.anchorMin = br.anchorMax = new Vector2(0.5f, 0.5f);
+            if (img != null && bgArt != null)
+            {
+                // 画面いっぱいに（はみ出す分は切れる）
+                img.sprite = bgArt; img.type = Image.Type.Simple; img.color = Color.white;
+                AspectRatioFitter fit = bg.GetComponent<AspectRatioFitter>();
+                if (fit == null) fit = bg.gameObject.AddComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fit.aspectRatio = bgArt.rect.width / bgArt.rect.height;
+            }
+            else if (img != null)
+            {
+                img.sprite = PaperSprites.Wood; img.type = Image.Type.Tiled; img.color = UITheme.Background;
+                br.anchorMin = Vector2.zero; br.anchorMax = Vector2.one; br.offsetMin = br.offsetMax = Vector2.zero;
+            }
         }
 
-        // 書状（古い紙）を、タイトルとボタンの後ろに
-        if (titleText != null && canvas.transform.Find("TitleSheet") == null)
+        if (logoArt != null && titleText != null)
         {
-            Image sheet = UITheme.NewPanel(canvas.transform, UITheme.Panel, "TitleSheet");
-            sheet.pixelsPerUnitMultiplier = 0.8f;
-            RectTransform sr = sheet.rectTransform;
-            sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.5f);
-            sr.anchoredPosition = new Vector2(0f, -40f);
-            sr.sizeDelta = new Vector2(860f, 760f);
-            sr.localRotation = Quaternion.Euler(0f, 0f, -1.5f);
-            sheet.transform.SetSiblingIndex(titleText.transform.GetSiblingIndex());
+            // ロゴの絵を、題字の代わりに（題字は隠す）
+            if (canvas.transform.Find("TitleLogo") == null)
+            {
+                Image logo = UIArt.Icon(canvas.transform, logoArt, "TitleLogo");
+                RectTransform lr = logo.rectTransform;
+                lr.anchorMin = lr.anchorMax = new Vector2(0.5f, 0.5f);
+                lr.anchoredPosition = new Vector2(0f, 330f);
+                lr.sizeDelta = new Vector2(980f, 980f * logoArt.rect.height / logoArt.rect.width);
+                logo.gameObject.AddComponent<TitleLogoBob>();
+            }
+            titleText.gameObject.SetActive(false);
         }
-
-        if (titleText != null)
+        else if (titleText != null)
         {
             titleText.color = UITheme.Text;
             if (GameFonts.Japanese != null) titleText.font = GameFonts.Japanese;
         }
-        if (subTitleText != null) subTitleText.color = UITheme.SubText;
+        if (subTitleText != null)
+        {
+            subTitleText.color = UITheme.LightText;
+            RectTransform sr = subTitleText.rectTransform;
+            sr.anchoredPosition = new Vector2(sr.anchoredPosition.x, 20f);
+        }
 
         if (startButton != null)
         {
             UITheme.StyleButton(startButton, UITheme.Accent, UITheme.LightText, 40f, "旅立つ");
+            RectTransform b = (RectTransform)startButton.transform;
+            b.anchoredPosition = new Vector2(0f, -520f);
+            b.sizeDelta = new Vector2(460f, 120f);
             startButton.transform.SetAsLastSibling();
         }
 
-        // 舞う粒を、紙の上のほこり・灯りのような暖かい色に
+        // 舞う粒を、灯りのような暖かい色に
         particleColor1 = new Color(1f, 0.92f, 0.7f, 0.7f);
-        particleColor2 = new Color(1f, 0.7f, 0.35f, 0.5f);
+        particleColor2 = new Color(0.8f, 0.55f, 1f, 0.5f);
 
         Transform fade = canvas.transform.Find("FadePanel");
         if (fade != null) fade.SetAsLastSibling();
