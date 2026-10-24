@@ -319,6 +319,9 @@
   - **案3 クラスごとの色味**（試作済み）：D＝灰紫、C＝紫、B＝赤紫、A＝深紅、S＝黒に近い深紅（`EnemyVisualSettings.classTones`、`useClassTones` で切り替え）。比較画像 `docs/design_tone_preview.png`
   - 図鑑のアイコン（`StoryIcon`）はまだクラスの色味に対応していない
 
+### 0章のチュートリアル（2026-10-23 作り直し）
+**最新は `docs/CHAPTER0_PLAN.md`**（流れ・落とす物・案内の見た目・溜め撃ち・近接の防御）。下の 2026-10-16 の台本は古い。
+
 ### 0章のチュートリアルの台本（2026-10-16 実装）
 進行役：戦闘中は `Chapter0Tutorial`、ホームは `HomeTutorial`。文言は `Chapter0Tutorial.Text` にまとめてある。
 大事な場面では地面と敵の出現を止め（`TutorialHold`）、時間をほぼ止める（`SlowMotion` 0.15）。

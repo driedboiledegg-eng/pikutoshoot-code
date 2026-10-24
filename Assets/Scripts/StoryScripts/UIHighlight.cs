@@ -12,6 +12,7 @@ public class UIHighlight : MonoBehaviour
     static readonly Color FrameColor = new Color(1f, 0.85f, 0.45f, 1f);
 
     RectTransform target;
+    RectTransform[] corners;
     Image fill;
     Outline outline;
     float time;
@@ -28,6 +29,24 @@ public class UIHighlight : MonoBehaviour
         h.outline = h.fill.gameObject.AddComponent<Outline>();
         h.outline.effectColor = FrameColor;
         h.outline.effectDistance = new Vector2(4f, -4f);
+        // ★ 2026-10-23：四隅の光る角（UI/Tutorial/corner_*）
+        if (UIArt.Get("Tutorial/corner_tl") != null)
+        {
+            h.outline.enabled = false;
+            h.fill.color = new Color(0.75f, 0.45f, 1f, 0.12f);
+            string[] names = { "corner_tl", "corner_tr", "corner_bl", "corner_br" };
+            Vector2[] anchors = { new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(1f, 0f) };
+            h.corners = new RectTransform[4];
+            for (int i = 0; i < 4; i++)
+            {
+                Image c = UIArt.Icon(root, UIArt.Get("Tutorial/" + names[i]), names[i]);
+                RectTransform cr = c.rectTransform;
+                cr.anchorMin = cr.anchorMax = anchors[i];
+                cr.pivot = anchors[i];
+                cr.sizeDelta = new Vector2(70f, 70f);
+                h.corners[i] = cr;
+            }
+        }
         h.Place();
         return h;
     }
@@ -50,6 +69,15 @@ public class UIHighlight : MonoBehaviour
         Place();
 
         float pulse = 0.5f + 0.5f * Mathf.Sin(time * 5f);
+        if (corners != null)
+        {
+            // 角が外へ少し開いたり閉じたりして、そこを押せと示す
+            fill.color = new Color(0.75f, 0.45f, 1f, 0.06f + 0.12f * pulse);
+            float o = 14f + 10f * pulse;
+            Vector2[] dirs = { new Vector2(-1f, 1f), new Vector2(1f, 1f), new Vector2(-1f, -1f), new Vector2(1f, -1f) };
+            for (int i = 0; i < 4; i++) corners[i].anchoredPosition = dirs[i] * o;
+            return;
+        }
         fill.color = new Color(FrameColor.r, FrameColor.g, FrameColor.b, 0.08f + 0.15f * pulse);
         outline.effectColor = new Color(FrameColor.r, FrameColor.g, FrameColor.b, 0.55f + 0.45f * pulse);
         transform.localScale = Vector3.one * (1f + 0.04f * pulse);

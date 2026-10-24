@@ -77,4 +77,9 @@ public static class BattleEvents
     public static void RaiseEnemyBlocked(Vector3 position) => EnemyBlocked?.Invoke(position);
     public static void RaisePlayerBlocked(Vector3 position) => PlayerBlocked?.Invoke(position);
     public static void RaiseEnemyFired(EnemyController enemy) => EnemyFired?.Invoke(enemy);
+    // ★ 2026-10-23：敵がスキルで攻撃をかわした／敵から奪った（0章の説明に使う）
+    public static event System.Action<EnemyController> EnemyDodged;
+    public static event System.Action<StealResult> Stolen;
+    public static void RaiseEnemyDodged(EnemyController enemy) => EnemyDodged?.Invoke(enemy);
+    public static void RaiseStolen(StealResult steal) => Stolen?.Invoke(steal);
 }

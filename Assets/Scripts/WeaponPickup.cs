@@ -34,6 +34,8 @@ public class WeaponPickup : MonoBehaviour
     float sparkTimer;
 
 
+    public WeaponData Weapon => weapon;
+
     public void Init(WeaponData data, SpriteRenderer sr)
     {
         weapon = data;

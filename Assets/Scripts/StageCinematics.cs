@@ -120,11 +120,12 @@ public static class StageCinematics
     }
 
     // ━━━ ボスの登場 ━━━
-    public static void BossEntrance(EnemyController e)
+    public static void BossEntrance(EnemyController e, bool force = false)
     {
         // ★ 登場の演出をするかは、敵の設定（EnemyProfile.entranceCinematic）で決める（2026-10-23）
-        if (e == null || e.profile == null || e.isSummoned || !e.profile.entranceCinematic) return;
-        string key = e.profile.name;
+        //   force：設定に関わらず出す（0章③の見回り兵など、その場でボスにした敵）
+        if (e == null || e.profile == null || e.isSummoned || (!force && !e.profile.entranceCinematic)) return;
+        string key = force ? "force_" + e.GetInstanceID() : e.profile.name;
         if (introduced.Contains(key)) return;
         RectTransform root = Root();
         introduced.Add(key);

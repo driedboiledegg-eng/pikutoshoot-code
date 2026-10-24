@@ -622,6 +622,16 @@ public class HomeExpeditionView : MonoBehaviour
             next = GameManager.Instance.currentStageData;
         shownStage = next;
         if (questStamp != null) questStamp.gameObject.SetActive(next != null && StageProgress.IsCleared(next));
+        // ★ 0章の間は白紙の依頼書（押しても何も起きない。2026-10-23）
+        if (!StoryProgress.TutorialDone)
+        {
+            shownStage = null;
+            if (questStamp != null) questStamp.gameObject.SetActive(false);
+            stageImage.gameObject.SetActive(false);
+            stageNameText.text = "";
+            stageProgressText.text = "";
+            return;
+        }
 
         if (next != null)
         {

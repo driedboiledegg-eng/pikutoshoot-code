@@ -14,6 +14,15 @@ public class EnemyController : MonoBehaviour
 {
     [Header("=== 敵の基本設定 ===")]
     public float maxHP = 30f;
+    [HideInInspector] public bool tutorialUnkillable;   // ★ 2026-10-23 0章のチュートリアル用
+
+    // ★ ボスにする（0章③：ボスの演出つきの見回り兵。2026-10-23）。HPと大きさを増やす
+    public void MakeBoss(float hpMultiplier, float sizeMultiplier)
+    {
+        maxHP *= hpMultiplier;
+        currentHP = maxHP;
+        transform.localScale *= sizeMultiplier;
+    }
     public float moveSpeed = 1.5f;
 
     [Tooltip("敵の基礎攻撃力\n" +
@@ -427,6 +436,8 @@ public class EnemyController : MonoBehaviour
 
 
         if (isDead) return;
+        // ★ チュートリアルで倒れない敵（0章①の最初の名もなき民。HPは1より下がらない）
+        if (tutorialUnkillable) damage = Mathf.Min(damage, Mathf.Max(0f, currentHP - 1f));
 
         // ★ よけ（脱兎）：1回よける。受けるダメージの倍率（祈りの灯・遠吠えLv5など）
         //   身代わり（身代わりの群れ）：近くの動物が代わりに受ける

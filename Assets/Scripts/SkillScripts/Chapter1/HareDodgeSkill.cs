@@ -59,6 +59,7 @@ public class HareDodgeSkill : AutoSkillBase
             // ★ 跳ねて横へかわす
             if (caster is EnemySkillCaster ec && ec.Enemy != null)
             {
+                BattleEvents.RaiseEnemyDodged(ec.Enemy);   // ★ 0章の説明（敵もスキルを使う）
                 EnemyPartsVisual parts = ec.Enemy.GetComponent<EnemyPartsVisual>();
                 if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Hop, 0.4f, pos);
                 StartCoroutine(SideHop(ec.Enemy));

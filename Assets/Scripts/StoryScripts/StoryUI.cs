@@ -285,6 +285,7 @@ public class StoryUI : MonoBehaviour
     {
         if (steal == null) return;
         Log($"{steal.TypeLabel}を奪取");
+        BattleEvents.RaiseStolen(steal);
         // ★ 奪った時の「もっと」は出さない（2026-10-15。別の演出にする）
     }
 
@@ -334,12 +335,19 @@ public class StoryUI : MonoBehaviour
     // ━━━ 説明カード：画面中央の短い説明。タップで閉じる（開いている間は時間がほぼ止まる）━━━
     //   onClosed：閉じた時に呼ぶ
     public static void ShowCard(string title, string body, System.Action onClosed = null)
+        => ShowCard(title, body, null, onClosed);
+
+    // icon：説明する物の絵（武器・スキル）。枠の左に丸い額で出す
+    public static void ShowCard(string title, string body, Sprite icon, System.Action onClosed)
     {
         StoryUI ui = Ensure();
-        ui.StartCoroutine(ui.CardRoutine(title, body, onClosed));
+        ui.StartCoroutine(ui.CardRoutine(title, body, icon, onClosed));
     }
 
-    System.Collections.IEnumerator CardRoutine(string title, string body, System.Action onClosed)
+    // ★ 2026-10-23：チュートリアルの案内の素材（UI/Tutorial）。無ければ以前のコードで描いた枠
+    static Sprite Art(string name) => UIArt.Get("Tutorial/" + name);
+
+    System.Collections.IEnumerator CardRoutine(string title, string body, Sprite icon, System.Action onClosed)
     {
         // 時間をほぼ止める（タップ詳細・スキル選択と同じ仕組み）
         object owner = new object();
@@ -354,17 +362,54 @@ public class StoryUI : MonoBehaviour
         Image panel = UITheme.NewPanel(dim.rectTransform, HintFillColor, "Card");
         RectTransform rt = panel.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.55f);
-        rt.sizeDelta = new Vector2(820f, 420f);
-        Outline line = panel.gameObject.AddComponent<Outline>();
-        line.effectColor = HintFrameColor;
-        line.effectDistance = new Vector2(2f, -2f);
+        rt.sizeDelta = new Vector2(900f, 480f);
+        Sprite panelArt = Art("panel");
+        if (panelArt != null)
+        {
+            panel.sprite = panelArt; panel.type = Image.Type.Sliced; panel.pixelsPerUnitMultiplier = 0.3f; panel.color = Color.white;
+        }
+        else
+        {
+            Outline line = panel.gameObject.AddComponent<Outline>();
+            line.effectColor = HintFrameColor;
+            line.effectDistance = new Vector2(2f, -2f);
+        }
 
-        TextMeshProUGUI titleText = UITheme.NewText(rt, title, 46f, WhisperColor, TextAlignmentOptions.Center, "Title");
-        UITheme.PlaceTopStretch(titleText.rectTransform, 30f, 30f, 60f);
-        TextMeshProUGUI bodyText = UITheme.NewText(rt, body, 34f, new Color(0.92f, 0.9f, 0.97f), TextAlignmentOptions.Center, "Body");
-        UITheme.Inset(bodyText.rectTransform, 40f, 110f, 40f, 80f);
-        TextMeshProUGUI next = UITheme.NewText(rt, "タップで閉じる", 26f, PerceptionColor, TextAlignmentOptions.Center, "Next");
-        UITheme.PlaceBottomStretch(next.rectTransform, 30f, 24f, 40f);
+        float textLeft = 60f;
+        if (icon != null)
+        {
+            // 説明する物の絵：左に丸い額
+            Image ringImg = UIArt.Icon(rt, Art("icon_ring") != null ? Art("icon_ring") : StolenLoot.GlowSprite(), "IconRing");
+            RectTransform rr = ringImg.rectTransform;
+            rr.anchorMin = rr.anchorMax = new Vector2(0f, 0.5f);
+            rr.pivot = new Vector2(0f, 0.5f);
+            rr.anchoredPosition = new Vector2(56f, 0f);
+            rr.sizeDelta = new Vector2(200f, 200f);
+            Image ic = UIArt.Icon(rr, icon, "Icon");
+            UITheme.Inset(ic.rectTransform, 36f, 36f, 36f, 36f);
+            ic.transform.SetAsFirstSibling();
+            textLeft = 280f;
+        }
+
+        TextMeshProUGUI titleText = UITheme.NewText(rt, title, 48f, WhisperColor, TextAlignmentOptions.Center, "Title");
+        titleText.fontStyle = FontStyles.Bold;
+        UITheme.PlaceTopStretch(titleText.rectTransform, 60f, 50f, 64f);
+        titleText.rectTransform.offsetMin = new Vector2(textLeft, titleText.rectTransform.offsetMin.y);
+        TextMeshProUGUI bodyText = UITheme.NewText(rt, body, 34f, new Color(0.94f, 0.92f, 0.98f), TextAlignmentOptions.Center, "Body");
+        bodyText.enableAutoSizing = true; bodyText.fontSizeMin = 22f; bodyText.fontSizeMax = 34f;
+        UITheme.Inset(bodyText.rectTransform, textLeft, 128f, 60f, 110f);
+        TextMeshProUGUI next = UITheme.NewText(rt, "タップで閉じる", 26f, PerceptionColor, TextAlignmentOptions.Right, "Next");
+        UITheme.PlaceBottomStretch(next.rectTransform, 140f, 46f, 40f);
+        Sprite seal = Art("next_seal");
+        if (seal != null)
+        {
+            Image s = UIArt.Icon(rt, seal, "NextSeal");
+            RectTransform sr = s.rectTransform;
+            sr.anchorMin = sr.anchorMax = new Vector2(1f, 0f);
+            sr.pivot = new Vector2(1f, 0f);
+            sr.anchoredPosition = new Vector2(-40f, 30f);
+            sr.sizeDelta = new Vector2(84f, 80f);
+        }
 
         CanvasGroup group = dim.gameObject.AddComponent<CanvasGroup>();
         for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.2f)
@@ -405,6 +450,12 @@ public class StoryUI : MonoBehaviour
         label.outlineWidth = 0.18f;
         label.outlineColor = new Color(0.05f, 0.03f, 0.08f, 1f);
         rt.sizeDelta = BackSize(label, 1000f, GuideBackPadding);
+        Sprite panelArt = Art("panel");
+        if (panelArt != null)
+        {
+            back.sprite = panelArt; back.type = Image.Type.Sliced; back.pixelsPerUnitMultiplier = 0.35f; back.color = Color.white;
+            rt.sizeDelta += new Vector2(80f, 60f);
+        }
         CanvasGroup group = back.gameObject.AddComponent<CanvasGroup>();
         ui.StartCoroutine(ui.FadeGroup(group, 0f, 1f, 0.25f, false));
         return back.gameObject;
@@ -466,12 +517,21 @@ public class StoryUI : MonoBehaviour
         glow.type = Image.Type.Simple;
         UITheme.Stretch(glow.rectTransform, -40f, -40f, -40f, -40f);
 
-        // 暗紫の細線の枠
+        // 暗紫の細線の枠（素材があれば札の絵）
         Image frame = UITheme.NewPanel(root, HintFillColor, "Frame");
         UITheme.Stretch(frame.rectTransform);
-        Outline line = frame.gameObject.AddComponent<Outline>();
-        line.effectColor = HintFrameColor;
-        line.effectDistance = new Vector2(2f, -2f);
+        Sprite tag = Art("hint_tag");
+        if (tag != null)
+        {
+            frame.sprite = tag; frame.type = Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 0.3f; frame.color = Color.white;
+            UITheme.Stretch(frame.rectTransform, -30f, -10f, -30f, -10f);
+        }
+        else
+        {
+            Outline line = frame.gameObject.AddComponent<Outline>();
+            line.effectColor = HintFrameColor;
+            line.effectDistance = new Vector2(2f, -2f);
+        }
 
         TextMeshProUGUI label = UITheme.NewText(root, text, 38f, new Color(0.95f, 0.92f, 1f), TextAlignmentOptions.Center);
         UITheme.Stretch(label.rectTransform);

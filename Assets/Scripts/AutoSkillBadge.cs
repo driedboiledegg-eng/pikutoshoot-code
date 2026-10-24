@@ -134,6 +134,14 @@ public class AutoSkillBadge : MonoBehaviour
         gr.sizeDelta = new Vector2(56f, 56f);
     }
 
+    // ★ 最初の印（0章③の説明で、光らせて押させる）
+    public static AutoSkillBadge First()
+    {
+        foreach (AutoSkillBadge b in FindObjectsOfType<AutoSkillBadge>()) return b;
+        return null;
+    }
+    public SkillBase Skill => skill;
+
     public static void RefreshAll()
     {
         foreach (AutoSkillBadge b in FindObjectsOfType<AutoSkillBadge>()) b.Refresh();

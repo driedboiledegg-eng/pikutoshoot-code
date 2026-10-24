@@ -26,6 +26,7 @@ public class SkillEquipItemUI : MonoBehaviour
     public Color normalColor   = new Color(1f, 1f, 1f);
 
     private SkillInventoryItem skillItem;
+    public SkillInventoryItem SkillItem => skillItem;   // チュートリアルの案内で、どのスキルのカードかを調べる
     private AccessoryInventoryItem accessoryItem;
     private EquipmentPanelUI parentUI;
     private QuickEquipUI quickEquipParentUI;
