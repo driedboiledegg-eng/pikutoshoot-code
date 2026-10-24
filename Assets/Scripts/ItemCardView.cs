@@ -142,6 +142,12 @@ public class ItemCardView : MonoBehaviour
             AspectRatioFitter fit = artRoot.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = Body;
+            // ★ 装備中：カードの後ろから緑の光（2026-10-23。小さな判子だけでは分かりにくかった）
+            equipGlow = CreateImage(artRoot, new Color(0.35f, 1f, 0.45f, 0f), CommonEffectSprites.Glow);
+            equipGlow.rectTransform.anchorMin = new Vector2(-0.35f, -0.25f);
+            equipGlow.rectTransform.anchorMax = new Vector2(1.35f, 1.25f);
+            equipGlow.rectTransform.offsetMin = equipGlow.rectTransform.offsetMax = Vector2.zero;
+            equipGlow.gameObject.SetActive(false);
             windowBack = CreateImage(artRoot, CardColor, null);
         }
 
@@ -274,7 +280,7 @@ public class ItemCardView : MonoBehaviour
     // ★ ほかの部品（ショップの予約ボタンなど）を、絵の窓の角に置くため
     public RectTransform ArtRoot => artRoot;
     public Vector2 WindowTopLeft { get; private set; }   // ArtRoot の中の位置（0〜1）
-    Image windowBack, artFrame;
+    Image windowBack, artFrame, equipGlow;
     Image[] gemImages;
     TextMeshProUGUI[] socketCounts;
     const float BodyAspect = 64f / 100f;   // 横÷縦（C の枠）
@@ -394,14 +400,16 @@ public class ItemCardView : MonoBehaviour
                 quickTag = CreateImage(artRoot, Color.white, UIArt.Get("Quick/quick_equipped"));
                 quickTag.preserveAspect = true;
             }
-            quickGlow.gameObject.SetActive(info.equipped || info.selected);
-            quickGlow.color = info.selected ? Color.white : new Color(1f, 1f, 1f, 0.75f);
+            quickGlow.gameObject.SetActive(info.selected);   // 選んだ時の金の縁（装備中は緑の光）
+            quickGlow.color = Color.white;
             Box(quickGlow.rectTransform, -0.04f, 0.2f, 1.04f, 1.04f, r);
             quickTag.gameObject.SetActive(info.equipped);
             Corner(quickTag.rectTransform, 0.06f, 1f, r, new Vector2(0.5f, 0.75f), Vector2.zero, new Vector2(40f, 64f));
             quickTag.transform.SetAsLastSibling();
             nameText.fontSizeMax = 26f;
         }
+
+        if (equipGlow != null) equipGlow.gameObject.SetActive(info.equipped);
 
         // 古い飾り（色の縁取り・緑の太枠・下地）は使わない
         if (rarityFrame != null) rarityFrame.gameObject.SetActive(false);
@@ -819,7 +827,17 @@ public class ItemCardView : MonoBehaviour
     // 装備中の枠をゆっくり明滅させる
     void Update()
     {
-        if (!equipped || equippedFrame == null || art) return;
+        if (art)
+        {
+            // 装備中の緑の光をゆっくり脈打たせる
+            if (equipped && equipGlow != null)
+            {
+                float k = (Mathf.Sin(Time.unscaledTime * 2.6f) + 1f) * 0.5f;
+                equipGlow.color = new Color(0.35f, 1f, 0.45f, Mathf.Lerp(0.45f, 0.85f, k));
+            }
+            return;
+        }
+        if (!equipped || equippedFrame == null) return;
 
         float pulse = (Mathf.Sin(Time.unscaledTime * 2.6f) + 1f) * 0.5f;
         equippedFrame.color = new Color(

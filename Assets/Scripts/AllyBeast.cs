@@ -24,8 +24,7 @@ public class AllyBeast : MonoBehaviour
         root.tag = "AllyUnit";
         AllyBeast b = root.AddComponent<AllyBeast>();
         b.owner = owner;
-        b.visual = EnemyVisualClone.Create(animalPrefab, pos, root.transform);
-        b.visual.transform.localPosition = Vector3.zero;
+        b.visual = EnemyVisualClone.Create(animalPrefab, pos, root.transform);   // 1フレーム後に表示される
         EnemyController ec = animalPrefab.GetComponent<EnemyController>();
         b.speed = (ec != null ? ec.moveSpeed : 2f) * 1.15f;   // 敵の動物の速さを基に、少しだけ速く
         b.damage = damage;
@@ -35,9 +34,11 @@ public class AllyBeast : MonoBehaviour
         return b;
     }
 
-    void Start()
+    IEnumerator Start()
     {
         parts = visual != null ? visual.GetComponent<EnemyPartsVisual>() : null;
+        yield return null;
+        yield return null;   // 見た目が表示されるのを待つ
         StartCoroutine(Brain());
     }
 

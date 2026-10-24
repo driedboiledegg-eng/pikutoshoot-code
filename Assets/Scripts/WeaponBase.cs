@@ -896,7 +896,7 @@ public abstract class WeaponBase : MonoBehaviour
 
             Vector3 enemyPos = enemy.transform.position;
             Vector2 away = player != null ? (Vector2)(enemyPos - player.position) : Vector2.up;
-            enemy.TakeDamage(damage, defenseBreakRate, critical, element);
+            enemy.TakePushDamage(damage, defenseBreakRate, critical, element);   // ★ 押し出しの一撃（0章①の押し出しだけ効く敵にも効く）
             enemy.OnMeleeHit(away, critical, releaseKnockback * (0.5f + 0.5f * ReleasePower));
             MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), away, element, critical || ReleasePower >= 1f);
 

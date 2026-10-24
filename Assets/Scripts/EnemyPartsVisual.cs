@@ -432,11 +432,14 @@ public class EnemyPartsVisual : MonoBehaviour
     }
 
     // ━━━ 武器の持ち方 ━━━
-    public enum Grip { OneHand, TwoHand, Bow }
+    public enum Grip { OneHand, TwoHand, Bow, Shield }
 
     public static Grip GripFor(WeaponData data, SpriteRenderer sr)
     {
         if (data == null) return Grip.OneHand;
+        // ★ 盾（防御の近接・押し出し）：体の前に立てて、片手で裏から持つ（2026-10-23）
+        if (data.weaponType == WeaponType.Defense && data.moveType == WeaponMoveType.Melee && data.meleeMotion == MeleeMotion.Bash)
+            return Grip.Shield;
         if (data.moveType == WeaponMoveType.Ranged && data.rangedMotion == RangedMotion.Draw) return Grip.Bow;
         if (data.moveType == WeaponMoveType.Melee && (data.meleeMotion == MeleeMotion.Thrust || data.meleeMotion == MeleeMotion.Smash))
             return Grip.TwoHand;
@@ -481,6 +484,14 @@ public class EnemyPartsVisual : MonoBehaviour
                 angle = (tall ? theta : theta + 90f) + 180f;
                 position = hold + (Vector3)(aim * 0.12f);
                 break;
+            case Grip.Shield:
+            {
+                // 盾は、まっすぐ立てて、相手の側の体の横・少し前に構える（胴を隠しすぎない）
+                float sideX = aim.x >= 0f ? 1f : -1f;
+                angle = tall ? 0f : 90f;
+                position = hold + new Vector3(sideX * 0.2f, -0.04f, 0f) + (Vector3)(aim * 0.08f);
+                break;
+            }
             case Grip.TwoHand:
                 // 長い武器は、先を相手に向けて、柄の後ろ寄りを体の前で握る
                 angle = tall ? theta - 90f : theta;
@@ -551,6 +562,10 @@ public class EnemyPartsVisual : MonoBehaviour
             case Grip.TwoHand:
                 a = PointOnWeapon(w, -0.55f);
                 b = PointOnWeapon(w, -0.05f);
+                break;
+            case Grip.Shield:
+                a = PointOnWeapon(w, 0f);              // 盾の真ん中（裏の取っ手）
+                b = Vector3.positiveInfinity;          // もう片手は持たない
                 break;
             default:
                 a = PointOnWeapon(w, -0.6f);

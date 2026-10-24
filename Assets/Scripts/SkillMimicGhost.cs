@@ -36,9 +36,15 @@ public class SkillMimicGhost : MonoBehaviour
         GameObject g = EnemyVisualClone.Create(prefab, pos);
         if (g == null) return;
         g.transform.localScale = Vector3.one * 1.25f;
-        SkillMimicGhost ghost = g.AddComponent<SkillMimicGhost>();
-        ghost.StartCoroutine(ghost.Run(pose, duration));
+        EnemyVisualClone.Tint(g, new Color(GhostColor.r, GhostColor.g, GhostColor.b, 0f));
+        SkillMimicGhost ghost = g.AddComponent<SkillMimicGhost>();   // 表示されてから（1フレーム後）Start で動き出す
+        ghost.pose = pose;
+        ghost.duration = duration;
     }
+
+    EnemyPartsVisual.SkillPose pose;
+    float duration;
+    void Start() => StartCoroutine(Run(pose, duration));
 
     IEnumerator Run(EnemyPartsVisual.SkillPose pose, float duration)
     {

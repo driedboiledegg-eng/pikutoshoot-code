@@ -15,6 +15,15 @@ public class EnemyController : MonoBehaviour
     [Header("=== 敵の基本設定 ===")]
     public float maxHP = 30f;
     [HideInInspector] public bool tutorialUnkillable;   // ★ 2026-10-23 0章のチュートリアル用
+    // ★ 近接武器の押し出し（長押しを離した一撃）だけが効く敵（0章①の最初の名もなき民）。押し出しを受けると倒れる
+    [HideInInspector] public bool onlyPushDamage;
+    bool pushHit;
+    public void TakePushDamage(float damage, float defenseBreakRate, bool isCritical, WeaponElement? sourceElement)
+    {
+        pushHit = true;
+        TakeDamage(onlyPushDamage ? Mathf.Max(damage, currentHP + 1f) : damage, defenseBreakRate, isCritical, sourceElement);
+        pushHit = false;
+    }
 
     // ★ ボスにする（0章③：ボスの演出つきの見回り兵。2026-10-23）。HPと大きさを増やす
     public void MakeBoss(float hpMultiplier, float sizeMultiplier)
@@ -436,6 +445,7 @@ public class EnemyController : MonoBehaviour
 
 
         if (isDead) return;
+        if (onlyPushDamage && !pushHit) return;   // ★ 押し出しのほかは効かない
         // ★ チュートリアルで倒れない敵（0章①の最初の名もなき民。HPは1より下がらない）
         if (tutorialUnkillable) damage = Mathf.Min(damage, Mathf.Max(0f, currentHP - 1f));
 

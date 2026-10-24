@@ -88,15 +88,21 @@ public class HomeIntro : MonoBehaviour
         // ⑤ 挑戦（ここで見たことにする）
         StoryProgress.SetFlag(SeenFlag);
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
-        if (select != null && select.challengeButton != null && select.challengeButton.gameObject.activeInHierarchy)
+        // ★ 2026-10-23：詳細の画面の「挑戦する」ボタン（名前で探す）。以前は別のボタン（閉じる×）を指していた
+        yield return new WaitForSecondsRealtime(0.4f);   // 裏返って広がり切るのを待つ
+        Transform challengeT = select != null && select.stageDetailPanel != null ? select.stageDetailPanel.transform.Find("ChallengeButton") : null;
+        if (challengeT == null && select != null && select.challengeButton != null) challengeT = select.challengeButton.transform;
+        if (challengeT != null && challengeT.gameObject.activeInHierarchy)
         {
-            RectTransform challenge = (RectTransform)select.challengeButton.transform;
+            RectTransform challenge = (RectTransform)challengeT;
+            TutorialPointer pointer = TutorialPointer.OnUI(challenge, TutorialPointer.Mode.Tap);
             HintHandle hint = StoryUI.ShowHintOnUI(Text.Challenge, challenge);
             UIHighlight frame = UIHighlight.On(challenge);
             // 詳細を閉じたり、挑戦したりしたら消す
             while (select != null && select.stageDetailPanel != null && select.stageDetailPanel.activeInHierarchy) yield return null;
             hint.Dismiss();
             if (frame != null) frame.Off();
+            pointer.Off();
         }
         Destroy(gameObject);
     }

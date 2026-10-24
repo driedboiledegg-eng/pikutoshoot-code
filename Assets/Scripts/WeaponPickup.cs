@@ -35,6 +35,7 @@ public class WeaponPickup : MonoBehaviour
 
 
     public WeaponData Weapon => weapon;
+    public bool Picked => picked;
 
     public void Init(WeaponData data, SpriteRenderer sr)
     {

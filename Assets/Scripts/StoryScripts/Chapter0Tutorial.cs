@@ -35,7 +35,7 @@ public class Chapter0Tutorial : MonoBehaviour
         public const string AutoBody = "武器は、射程に入った敵を\n自分で狙って攻撃する。";
         public const string PushGuide = "長押しすると、近接武器が手元に集まる。\n離すと、周りへ押し出す";
         public const string RangedTitle = "遠距離武器";
-        public const string RangedBody = "石は遠距離武器。離れた敵を撃つ。\n近づかれる前に倒せる。\n石の射程は短い。";
+        public const string RangedBody = "石は遠距離武器。離れた敵を撃つ。\n近づかれる前に倒せる。";
         public const string CheckGuide = "敵をタップすると、持ち物が分かる";
         public const string ChargeTitle = "溜め撃ち";
         public const string ChargeBody = "長押しで溜めると、遠距離武器が光る。\n光った時に離すと、射程の外まで強く撃つ。\n撃った後は熱を持ち、しばらく撃てない\n（オーバーヒート）。";
@@ -96,7 +96,7 @@ public class Chapter0Tutorial : MonoBehaviour
         if (demoEnemy == null || player == null) return;
         demoEnemy.transform.position = player.position + DemoEnemyOffset;
         demoEnemy.PauseMovement(9999f);
-        demoEnemy.tutorialUnkillable = true;
+        demoEnemy.onlyPushDamage = true;   // ★ 武器の自動攻撃は効かない。長押しを離した押し出しでだけ倒れる
     }
 
     void Start()
@@ -125,6 +125,17 @@ public class Chapter0Tutorial : MonoBehaviour
     {
         TutorialHold.Hold(this);
 
+        // 石は第二波まで隠しておく（最初に落ちているのは木の枝だけ）
+        yield return null;
+        WeaponPickup stoneHidden = FindPickup(stone: true);
+        if (stoneHidden != null)
+        {
+            // 置き物のまとまりは画面の外へ流れると消えるので、石は地面（grid）へ付け替えておく
+            Transform piecesRoot = stoneHidden.transform.parent;
+            if (piecesRoot != null && piecesRoot.parent != null) stoneHidden.transform.SetParent(piecesRoot.parent, true);
+            stoneHidden.gameObject.SetActive(false);
+        }
+
         // プロローグ（初めての時だけ）→ 暗転から明ける
         PrologueView prologue = PrologueView.StartIfNeeded();
         while (prologue != null && !prologue.Finished) yield return null;
@@ -140,43 +151,45 @@ public class Chapter0Tutorial : MonoBehaviour
         yield return new WaitForSeconds(1.8f);
         yield return Card(Text.AutoTitle, Text.AutoBody, IconOf(stick));
 
-        // 長押しで引き寄せ、離して押し出す → 目の前の敵が吹き飛んで倒れる
+        // 長押しで引き寄せ、離して押し出す → 目の前の敵が吹き飛んで倒れる（この敵は押し出しでしか倒れない）
         Focus(true);
         GameObject pushGuide = StoryUI.ShowGuide(Text.PushGuide);
         TutorialPointer pointer = TutorialPointer.OnWorld(PlayerTransform(), TutorialPointer.Mode.Hold);
         HintHandle holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));
-        while (true)
+        while (demoEnemy != null && demoEnemy.GetCurrentHP() > 0f)
         {
-            while (!IsHolding()) yield return null;
+            if (!IsHolding()) { yield return null; continue; }
             Focus(false);                     // 押し始めたら時間を戻し、武器が集まるのを見せる
-            holdHint.Dismiss();
-            float held = 0f;
-            while (IsHolding()) { held += Time.unscaledDeltaTime; yield return null; }
-            if (held >= 0.45f) break;         // 短すぎた時はもう一度
-            holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));
+            if (holdHint != null) { holdHint.Dismiss(); holdHint = null; }
+            HintHandle releaseHint = StoryUI.ShowHint(Text.Release, PlayerTransform(), new Vector2(0.5f, 0.35f));
+            while (IsHolding()) yield return null;
+            releaseHint.Dismiss();
+            yield return new WaitForSeconds(0.6f);   // 押し出しが届くのを待つ
+            if (demoEnemy != null && demoEnemy.GetCurrentHP() > 0f)
+                holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));   // 溜めが足りなかった。もう一度
         }
+        if (holdHint != null) holdHint.Dismiss();
+        Focus(false);
         pointer.Off();
         StoryUI.HideGuide(pushGuide);
-        if (demoEnemy != null)
-        {
-            demoEnemy.tutorialUnkillable = false;
-            Transform p = PlayerTransform();
-            Vector2 away = p != null ? (Vector2)(demoEnemy.transform.position - p.position) : Vector2.up;
-            demoEnemy.OnMeleeHit(away, true, 4f);   // 大きく吹き飛ばす
-            yield return new WaitForSeconds(0.45f);
-            if (demoEnemy != null) demoEnemy.TakeDamage(9999f);
-        }
         yield return new WaitForSecondsRealtime(0.8f);
 
         // 第二波：石を拾う → 遠距離武器
         TutorialHold.Release(this);
         StageScrollManager scroll = FindObjectOfType<StageScrollManager>();
         while (scroll != null && scroll.CurrentWaveIndex < 1 && !scroll.StageFinished) yield return null;
-        WeaponPickup stone = FindPickup(stone: true);
-        if (stone != null) stone.Pick();
-        yield return new WaitForSecondsRealtime(1.2f);
-        yield return WaitUntilEnemy(e => true);
-        yield return Card(Text.RangedTitle, Text.RangedBody, IconOf(stone));
+        // 第二波：少し先の床に石が現れ、流れてきて拾う → 遠距離武器の説明
+        WeaponPickup stone = stoneHidden;
+        Sprite stoneIcon = IconOf(stone);
+        if (stone != null)
+        {
+            Transform pl = PlayerTransform();
+            stone.gameObject.SetActive(true);
+            if (pl != null) stone.transform.position = pl.position + new Vector3(0.4f, 2.6f, 0f);
+            while (stone != null && !stone.Picked) yield return null;
+            yield return new WaitForSecondsRealtime(1.2f);
+        }
+        yield return Card(Text.RangedTitle, Text.RangedBody, stoneIcon);
 
         // 最終波：弓の見回り兵が撃ってきたら、タップで持ち物を確かめる
         EnemyController archer = null;
@@ -209,7 +222,7 @@ public class Chapter0Tutorial : MonoBehaviour
         yield return new WaitForSeconds(1.5f);
         if (archer == null) yield break;   // もう倒した
         StoryUI.Log(Text.OutOfRange);
-        yield return Card(Text.ChargeTitle, Text.ChargeBody, IconOf(stone));
+        yield return Card(Text.ChargeTitle, Text.ChargeBody, stoneIcon);
         GameObject chargeGuide = StoryUI.ShowGuide(Text.ChargeGuide);
         TutorialPointer chargePointer = TutorialPointer.OnWorld(PlayerTransform(), TutorialPointer.Mode.Hold);
         float wait = 0f;
