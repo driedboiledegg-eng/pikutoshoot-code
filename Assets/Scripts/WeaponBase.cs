@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum WeaponState
@@ -801,6 +802,37 @@ public abstract class WeaponBase : MonoBehaviour
     // 近接：離すと武器が元の軌道へ広がりながら薙ぎ払う。届くのは、元の軌道＋当たりの半径まで
     public float ReleaseReach => defaultRadius + releaseHitRadius * SizeMultiplier;
     public bool ReleaseCharged => Charge01 >= minReleaseCharge;
+    public float SweepHitRadius => releaseHitRadius * SizeMultiplier;
+
+    // ★ 今離したら、この武器が通る道（ワールド座標）。薙ぎ払いは、この道の上で SweepHitRadius 以内の敵に当たる。
+    //   離した時と同じ、ばねで元の軌道へ戻る動き（MoveRadius）と、回る速さ（AdvanceOrbitAngle）をなぞって先読みする
+    public void PredictReleaseSweep(List<Vector3> points, float step = 1f / 60f)
+    {
+        points.Clear();
+        if (player == null) return;
+        float fullTime = Mathf.Max(0.2f, radiusChangeTime * (1f + radiusEaseExtra));
+        float lnO = Mathf.Log(Mathf.Clamp(releaseOvershoot, 0.01f, 0.6f));
+        float zeta = -lnO / Mathf.Sqrt(Mathf.PI * Mathf.PI + lnO * lnO);
+        float reach = Mathf.Max(0.08f, fullTime * releaseTimeScale);
+        float omega = (Mathf.PI / (reach * 1.6f)) / Mathf.Sqrt(1f - zeta * zeta);
+        float duration = reach * 2.2f;
+        float r = currentRadius, v = radiusVelocity, ang = currentAngle + orbitLead;
+        for (float t = 0f; t <= duration; t += step)
+        {
+            const int Steps = 4;
+            float h = step / Steps;
+            for (int i = 0; i < Steps; i++)
+            {
+                float a = -omega * omega * (r - defaultRadius) - 2f * zeta * omega * v;
+                v += a * h;
+                r += v * h;
+            }
+            float k = 1f - Mathf.InverseLerp(MinRadius, defaultRadius, r);
+            ang += Mathf.Lerp(orbitSpeed, orbitSpeedAtMinRadius, k) * step;
+            Vector2 off = CalculateOrbitOffset(ang, r);
+            points.Add(new Vector3(player.position.x + off.x, player.position.y + off.y, 0f));
+        }
+    }
     // 遠距離：満タンで離すと、射程を無視して一番近い敵を撃つ。その敵
     public GameObject ReleaseShotTarget()
     {
