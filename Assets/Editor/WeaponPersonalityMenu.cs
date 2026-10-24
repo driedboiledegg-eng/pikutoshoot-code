@@ -13,6 +13,7 @@ using UnityEngine;
 //     粗末な槍は、0章の遠近の説明（弓の見回り兵と槍の見回り兵）のため、敵もプレイヤーも近接のまま。
 //   ・投げた武器の弾は、軌道を回る武器と同じ大きさで見えるようにする（WeaponBase.SizeMultiplier）。
 //   ・長押しで軌道が切り替わる速さ（radiusChangeTime）も、軽い物は素早く、重い物はゆったり。
+//   ・2026-10-23：攻撃の間隔を全体に遅く、振る回数を武器ごとに（枝・槍・釣り竿1回、木剣・熊手2回、鎌3回。斬撃回数+ は Lv5 だけ）。docs/BALANCE.md
 // 何度実行しても同じ値になる。敵用の武器（E_～）は変えない（敵の動きは今のまま）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class WeaponPersonalityMenu
@@ -30,7 +31,7 @@ public static class WeaponPersonalityMenu
         Edit($"{Chapter0}/P_CrudeBow.asset", w =>
         {
             Orbit(w, 1.0f, 2.4f, 100f, 60f, 0.2f);
-            Attack(w, 4.5f, 0.15f, 0.25f, 0.4f, 8f);
+            Attack(w, 4.5f, 0.15f, 0.55f, 0.9f, 10f);
             w.projectileSpeed = 12f;
             w.projectileSpinSpeed = 0f;
         });
@@ -39,7 +40,7 @@ public static class WeaponPersonalityMenu
         Edit($"{Chapter0}/P_Stone.asset", w =>
         {
             Orbit(w, 0.9f, 2.0f, 110f, 70f, 0.2f);
-            Attack(w, 3.5f, 0.2f, 0.4f, 0.6f, 5f);
+            Attack(w, 2.8f, 0.2f, 0.7f, 1.0f, 7f);
             w.projectileSpeed = 9f;
             w.projectileSpinSpeed = 480f;
         });
@@ -50,7 +51,7 @@ public static class WeaponPersonalityMenu
             MakeThrown(w, "Projectile_HandAxe");
             Orbit(w, 1.1f, 2.3f, 80f, 50f, 0.35f);
             Shape(w, 0.8f, 15f);
-            Attack(w, 4.0f, 0.25f, 0.6f, 0.95f, 13f);
+            Attack(w, 4.0f, 0.25f, 1.0f, 1.45f, 17f);
             w.projectileSpeed = 9f;
             w.projectileSpinSpeed = 900f;
         });
@@ -61,7 +62,7 @@ public static class WeaponPersonalityMenu
             MakeThrown(w, "Projectile_Hoe");
             Orbit(w, 1.3f, 2.6f, 50f, 30f, 0.7f);
             Shape(w, 1f, 0f);
-            Attack(w, 4.5f, 0.45f, 1.0f, 1.75f, 22f);
+            Attack(w, 4.5f, 0.45f, 1.5f, 2.25f, 30f);
             w.projectileSpeed = 6f;
             w.projectileSpinSpeed = 600f;
         });
@@ -72,8 +73,8 @@ public static class WeaponPersonalityMenu
         {
             Orbit(w, 1.3f, 0.6f, 120f, 200f, 0.15f);
             Shape(w, 1f, 0f);
-            Attack(w, 2.0f, 0.1f, 0.5f, 0.9f, 6f);
-            w.slashCount = 1;
+            Attack(w, 2.0f, 0.1f, 0.9f, 1.2f, 9f);
+            Hits(w, 1);
         });
 
         // 粗末な槍：近接の突き。大きくゆったり回り、遠くまで突く（0章の遠近の説明のため近接のまま）
@@ -85,8 +86,8 @@ public static class WeaponPersonalityMenu
             w.projectileSpinSpeed = 0f;
             Orbit(w, 2.1f, 1.0f, 45f, 80f, 0.45f);
             Shape(w, 0.85f, 6f);
-            Attack(w, 3.0f, 0.1f, 1.0f, 1.7f, 12f);
-            w.slashCount = 1;
+            Attack(w, 3.0f, 0.1f, 1.3f, 1.9f, 18f);
+            Hits(w, 1);
         });
 
         // 門番の槍：投げる。いちばん遠く・速く・重い。軌道はゆったり
@@ -95,7 +96,7 @@ public static class WeaponPersonalityMenu
             MakeThrown(w, "Projectile_GateSpear");
             Orbit(w, 1.4f, 2.8f, 50f, 30f, 0.55f);
             Shape(w, 0.9f, 4f);
-            Attack(w, 5.5f, 0.25f, 0.9f, 1.4f, 17f);
+            Attack(w, 5.5f, 0.25f, 1.3f, 1.95f, 23f);
             w.projectileSpeed = 14f;
             w.projectileSpinSpeed = 0f;
         });
@@ -105,8 +106,8 @@ public static class WeaponPersonalityMenu
         {
             Orbit(w, 2.0f, 0.9f, 60f, 110f, 0.4f);
             Shape(w, 0.55f, 20f);
-            Attack(w, 2.6f, 0.1f, 0.8f, 1.4f, 11f);
-            w.slashCount = 2;
+            Attack(w, 2.6f, 0.1f, 1.1f, 1.6f, 13f);
+            Hits(w, 2);
         });
 
         // 草刈り鎌：小さめの軌道を、いちばん速く回る。切り替えも一瞬
@@ -114,8 +115,8 @@ public static class WeaponPersonalityMenu
         {
             Orbit(w, 1.5f, 0.7f, 150f, 240f, 0.12f);
             Shape(w, 1f, 0f);
-            Attack(w, 2.0f, 0.08f, 0.35f, 0.6f, 7f);
-            w.slashCount = 2;
+            Attack(w, 2.0f, 0.08f, 0.8f, 1.1f, 5f);
+            Hits(w, 3);
         });
 
         // 村長の木剣：花びらのような軌道（楕円がくるくる回る）
@@ -123,8 +124,15 @@ public static class WeaponPersonalityMenu
         {
             Orbit(w, 1.8f, 0.8f, 75f, 130f, 0.3f);
             Shape(w, 0.75f, 30f);
-            Attack(w, 2.5f, 0.1f, 0.7f, 1.2f, 14f);
-            w.slashCount = 2;
+            Attack(w, 2.5f, 0.1f, 1.0f, 1.5f, 15f);
+            Hits(w, 2);
+        });
+
+        // 釣り竿：しなって遠くまで振り抜く。1回だけ、ゆったり
+        Edit($"{Chapter1}/P_FishingRod.asset", w =>
+        {
+            Attack(w, 2.5f, 0.1f, 1.2f, 1.7f, 15f);
+            Hits(w, 1);
         });
 
         // ━━━ 防御 ━━━
@@ -133,6 +141,9 @@ public static class WeaponPersonalityMenu
         {
             Orbit(w, 1.2f, 0.8f, 120f, 200f, 0.25f);
             Shape(w, 0.8f, 40f);
+            w.firingDuration = 0.1f; w.postFireDuration = 0.45f; w.chargingDuration = 0.75f;
+            w.slashCount = 2;
+            NoExtraSlash(w, false);
         });
 
         AssetDatabase.SaveAssets();
@@ -169,6 +180,28 @@ public static class WeaponPersonalityMenu
         w.orbitPrecessionSpeed = precession;
     }
 
+    // 近接：1回の攻撃で振る回数（武器ごと）。斬撃回数+ は Lv5 だけ（強化の楽しみ）
+    static void Hits(WeaponData w, int count)
+    {
+        w.slashCount = count;
+        NoExtraSlash(w, true);
+    }
+
+    // 斬撃回数+（ExtraSlash）を外す。lv5Bonus なら Lv5 にだけ +1 を付ける
+    static void NoExtraSlash(WeaponData w, bool lv5Bonus)
+    {
+        if (w.levelData == null) return;
+        for (int i = 0; i < w.levelData.Length; i++)
+        {
+            WeaponLevelData lv = w.levelData[i];
+            if (lv == null) continue;
+            if (lv.uniqueEffects == null) lv.uniqueEffects = new System.Collections.Generic.List<UniqueEffect>();
+            lv.uniqueEffects.RemoveAll(e => e.effectType == UniqueEffectType.ExtraSlash);
+            if (lv5Bonus && i == w.levelData.Length - 1)
+                lv.uniqueEffects.Add(new UniqueEffect { effectType = UniqueEffectType.ExtraSlash, effectValue = 1f });
+        }
+    }
+
     // 攻撃：射程、攻撃の間隔（放つ・撃った後・次の構え）、Lv1 の威力（レベルごとに2割ずつ上がる）
     static void Attack(WeaponData w, float range, float firing, float postFire, float charging, float power)
     {
@@ -176,6 +209,7 @@ public static class WeaponPersonalityMenu
         w.firingDuration = firing;
         w.postFireDuration = postFire;
         w.chargingDuration = charging;
+        if (w.moveType == WeaponMoveType.Ranged) NoExtraSlash(w, false);   // 遠距離に斬撃回数+ は要らない
         if (w.levelData == null) return;
         for (int i = 0; i < w.levelData.Length; i++)
             if (w.levelData[i] != null)

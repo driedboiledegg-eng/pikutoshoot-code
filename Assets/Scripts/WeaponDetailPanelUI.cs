@@ -185,7 +185,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         ClearChildren(contentRoot);
 
         BuildHeaderCard(data, lv, isMax);
-        BuildStatsCard(cur, next, isMax);
+        BuildStatsCard(data, lv, cur, next, isMax);
         BuildEffectsCard(data, lv, isMax);
 
         RefreshBottomBar(next, isMax);
@@ -305,7 +305,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
     }
 
     // ステータス（現在 → 次のレベル）
-    void BuildStatsCard(WeaponLevelData cur, WeaponLevelData next, bool isMax)
+    void BuildStatsCard(WeaponData data, int lv, WeaponLevelData cur, WeaponLevelData next, bool isMax)
     {
         AddSectionTitle(isMax ? "ステータス" : "ステータス（強化後の変化）");
 
@@ -324,6 +324,16 @@ public class WeaponDetailPanelUI : MonoBehaviour
             ("クリティカル倍率", $"{cur.criticalMultiplier:0.#}", $"{next.criticalMultiplier:0.#}",
                 next.criticalMultiplier > cur.criticalMultiplier),
         };
+
+        // ★ 武器の個性：攻撃の間隔と、近接なら1回の攻撃で振る回数
+        float cycle = data.firingDuration + data.postFireDuration + data.chargingDuration;
+        rows.Insert(0, ("攻撃の間隔", $"{cycle:0.0}秒", $"{cycle:0.0}秒", false));
+        if (data.moveType == WeaponMoveType.Melee && data.weaponType == WeaponType.Attack)
+        {
+            int curHits = MeleeWeapon.SlashCountFor(data, lv);
+            int nextHits = MeleeWeapon.SlashCountFor(data, isMax ? lv : lv + 1);
+            rows.Insert(1, ("振る回数", $"{curHits}回", $"{nextHits}回", nextHits > curHits));
+        }
 
         RectTransform card = CreateCard(rows.Count * 56f + 24f);
 

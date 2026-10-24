@@ -10,12 +10,12 @@ public class MeleeWeapon : WeaponBase
     [Tooltip("斬撃の回数（2〜3）")]
     public int slashCount = 2;
 
-    // ★ 1回の攻撃で振る回数：基本の回数 ＋ そのレベルの「斬撃回数+」（ExtraSlash）。
-    //   プレイヤーは Prefab の slashCount（2）を基本にする。敵の近接攻撃も同じ数え方にそろえる（EnemyVisualController）
+    // ★ 1回の攻撃で振る回数：武器のデータの slashCount ＋ そのレベルの「斬撃回数+」（ExtraSlash）。
+    //   武器ごとに違う（木の枝は1回、木剣は2回、鎌は3回など）。敵の近接攻撃も同じ数え方（EnemyVisualController）
     public const int BaseSlashCount = 2;
-    public static int SlashCountFor(WeaponData data, int level, int baseCount = BaseSlashCount)
+    public static int SlashCountFor(WeaponData data, int level, int baseCount = -1)
     {
-        int count = baseCount;
+        int count = baseCount > 0 ? baseCount : (data != null ? data.slashCount : BaseSlashCount);
         WeaponLevelData lv = data != null ? data.GetLevelData(level) : null;
         if (lv != null)
             foreach (UniqueEffect effect in lv.uniqueEffects)
@@ -60,6 +60,7 @@ public class MeleeWeapon : WeaponBase
 
         minRadius = data.altRadius;
         orbitSpeedAtMinRadius = data.orbitSpeedAtMax;
+        slashCount = Mathf.Max(1, data.slashCount);   // ★ 振る回数は武器ごと（以前は Prefab の2回に固定）
     }
 
     // 目標の位置を記録

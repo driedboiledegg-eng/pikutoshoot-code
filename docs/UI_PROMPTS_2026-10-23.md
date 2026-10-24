@@ -241,3 +241,63 @@ Style: classic medieval fantasy RPG tutorial interface, like an adventurer's gui
 6. a "next" button (about 24x24 pixels): a round gold medallion with a blue gem in the center and a small right-pointing chevron engraved, empty around it.
 7. a small round icon frame (about 32x32 pixels): gold ring with four small blue gems, EMPTY transparent center (for showing a weapon or skill icon inside the explanation panel).
 ```
+
+---
+
+## 11. 武器のアイコン（カード・クイック装備・知らせの帯で使う）
+戦闘で回る武器の絵は縦に細長い（幅12〜50・高さ100）ので、四角い枠に入れると細い線にしか見えない。
+アイコン専用に、**斜め45度に置いて、太く短く、持ち手を切り詰めて頭の部分を大きく**描いた絵を作る。
+1枚の大きさは 64x64 くらい。枠はカードの側で付けるので、アイコンには枠も背景も描かない。
+```
+Pixel art item icon sheet on a flat magenta (#FF00FF) background, 12 icons in a 4x3 grid, each icon about 64x64 pixels, wide gaps between icons, no frames, no background plates, no text, no letters.
+Style: chunky readable inventory icons for a medieval fantasy RPG, each weapon drawn diagonally (handle at bottom-left, head at top-right), the handle shortened and the head drawn large and bold so the weapon reads clearly at small size, thick dark 1-pixel outline, strong light from top-left, limited warm palette (old wood browns, dull iron grey, twine and leather), 16-bit era.
+1. a crooked wooden stick with a small side twig and a few leaves
+2. a rough grey fist-sized stone with a chipped edge
+3. a crude bow made of a bent branch and twine, with one arrow nocked across it
+4. a crude spear: a wooden pole with a sharp stone tip tied on with rope
+5. a crude round-ish wooden shield made of planks bound with rope, seen from the front (not diagonal), slightly tilted
+6. a farmer's hoe: wooden handle with a wide flat iron blade bent at a right angle
+7. a woodcutter's hand axe: short handle, heavy iron axe head with a shiny edge
+8. a grass sickle: short wooden grip with a large curved iron blade
+9. a pitchfork: wooden pole with three long iron tines (show the three tines clearly)
+10. a fishing rod: a bent bamboo rod with a reel, a line and a small red-white float
+11. a gate guard's spear: a long pole with a broad leaf-shaped iron spearhead and a small red tassel
+12. a village chief's wooden sword: a carved wooden sword with a sun emblem on the guard
+```
+
+## 12. 魔物使いの武器とアクセサリ（案）
+今の魔物使いは武器を持たない（動物が戦う）。持たせるなら、この2つを案にする（名前・中身は後で決める）。
+- 武器「羽飾りの獣杖」：遠距離（念じる）。獣の牙の形をした紫の光を飛ばす。奪うとプレイヤーが使える
+- アクセサリ「獣語りの首飾り」：呼んだ動物（仲間）が強くなる。奪える
+戦闘で回る武器の絵（縦長）と、アイコン（四角）を1枚にまとめて作る。
+```
+Pixel art game sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, no text, no letters.
+Style: medieval dark fantasy, belongs to a half-demon beast tamer who wears a purple coat with feathers, crisp 1-pixel dark outlines, 16-bit era, limited palette (dark wood, bone white, deep purple, faint violet glow).
+1. WEAPON in-game sprite, standing vertically, about 30x100 pixels: a beast tamer's staff made of dark twisted wood, the top carved like a wolf's skull holding a small glowing purple orb in its jaws, two long black and purple feathers and a few small bones tied below the head with leather cords.
+2. the same staff as an inventory ICON, about 64x64 pixels, drawn diagonally (handle bottom-left, head top-right), handle shortened and the wolf-skull head drawn large and bold.
+3. the staff's PROJECTILE, about 24x24 pixels: a ghostly purple fang-shaped spirit flame flying to the right, with a short faint trail.
+4. ACCESSORY icon, about 64x64 pixels: a necklace of wolf and boar fangs strung on a leather cord with two small purple-black feathers and a central carved bone charm shaped like an animal paw, a faint purple glow around the charm.
+```
+
+## 13. 奪った・拾った時の知らせ（右側に積む帯）
+今はコードで描いた四角の板。帯は横長 560x96（9スライスで伸ばす）。左にアイコンの丸い台、右に名前と「〜を奪い取った！」の文字をコードで載せる。
+奪った時は「魔王側の紫の力」、拾った・買った時は「冒険者の羊皮紙」で、ひと目で区別できるように。
+```
+Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, front view, no text, no letters, no numbers.
+Style: medieval dark fantasy RPG notification UI, crisp 1-pixel outlines, 16-bit era, the middle areas plain and flat so the pieces can be 9-slice stretched and text placed on top.
+1. STOLEN banner: a long horizontal plate (about 280x48 pixels) of dark violet-black torn parchment, edged with thin glowing purple magic lines, small claw-scratch marks at both ends, a faint purple mist leaking from the right edge. The center is plain dark so white text is readable.
+2. GAINED banner: the same shape (about 280x48 pixels) but made of warm cream parchment with a thin brown ink border and small gold corner rivets, calm and clean.
+3. a round icon socket for the left end of the STOLEN banner (about 52x52 pixels): a dark stone ring with purple runes faintly glowing around it, empty dark center.
+4. a round icon socket for the GAINED banner (about 52x52 pixels): a brass ring with a dark leather center, empty.
+5. a "new item" seal (about 32x32 pixels): a red wax seal stamp with a small star shape pressed into it, no letters.
+6. a burst effect behind the icon when something is stolen (about 64x64 pixels): purple magic sparks bursting outward in a ring, transparent center.
+7. three small type badges (about 24x24 pixels each, round): a sword (weapon), an open spell book with a sparkle (skill), a ring with a gem (accessory), each on a dark round coin.
+```
+
+## 14. ヒール（回復スキル）のアイコン
+1章のスキルのアイコン（星読みの火・祈りの灯など）と同じ描き方。64x64 くらい。
+```
+Pixel art skill icon on a flat magenta (#FF00FF) background, single icon about 64x64 pixels, no frame, no text, no letters.
+Style: matches a set of medieval fantasy skill icons, each icon is a small glowing scene above a faint magic circle drawn in perspective, crisp 1-pixel outlines, 16-bit era, vivid but soft glow.
+Subject: HEAL. A pair of cupped hands holding a soft green-white glowing light shaped like a small leaf-heart, tiny sparkles and green light particles rising upward, a faint pale green holy magic circle under the hands. Gentle, warm, clearly "restore health".
+```
