@@ -45,7 +45,7 @@ public class ReleaseRangePreview : MonoBehaviour
         {
             if (!show) break;
             if (w == null || !w.HasPlayerHold || !w.IsHoldInput) continue;
-            if (w.IsMeleeOrbit) DrawSweep(w, pulse);
+            if (w.IsMeleeOrbit) { if (!w.IsMeleeRecovering) DrawSweep(w, pulse); }   // 薙ぎ払いの後の待ちの間は、離しても何も起きないので出さない
             else if (w.IsReleaseShotReady) DrawShot(w, pulse);
         }
 

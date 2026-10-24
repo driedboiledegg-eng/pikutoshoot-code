@@ -12,6 +12,9 @@ public static class BattleHUDArt
     public static void Apply(HPBarUI hud)
     {
         if (hud == null) return;
+        // ★ 2026-10-23：見にくかったので太く大きく（以前は 350x30 を 36 間隔で2本）
+        Resize(hud.hpBarFill, BarWidth, BarHeight, BarTopY);
+        Resize(hud.mpBarFill, BarWidth, BarHeight, BarTopY - BarHeight - BarGap);
         Gauge(hud.hpBarFill, "HUD/gauge_hp");
         Gauge(hud.mpBarFill, "HUD/gauge_mp");
 
@@ -19,6 +22,20 @@ public static class BattleHUDArt
         if (pause != null && pause.pauseButton != null) Pause(pause.pauseButton);
 
         // Waveの旗は StageCinematics が出す（2026-10-23）
+    }
+
+    // HP・MPのバーの大きさ（画面の真ん中から。上の辺の高さ）
+    const float BarWidth = 520f, BarHeight = 52f, BarGap = 8f, BarTopY = -262f;
+
+    static void Resize(Image fill, float width, float height, float topY)
+    {
+        if (fill == null || fill.transform.parent == null) return;
+        RectTransform r = fill.transform.parent as RectTransform;
+        if (r == null) return;
+        r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+        r.pivot = new Vector2(0.5f, 1f);
+        r.sizeDelta = new Vector2(width, height);
+        r.anchoredPosition = new Vector2(0f, topY);
     }
 
     static void Gauge(Image fill, string frameName)

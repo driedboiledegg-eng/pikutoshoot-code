@@ -59,7 +59,7 @@ public static class BeastGrimoireMenu
             Common(w, book, icon, orb);
             w.attackRange = 6f;
             Timing(w, 0.5f, 1.6f, 2.0f);
-            Levels(w, 7f, 0.5f);
+            Levels(w, 3f, 0.25f);   // 強すぎたので下げた（2026-10-23）。魔物使いの基礎攻撃力も 14→11
             w.stealResult = player;
             w.stealChance = 0.35f;
         });
@@ -196,6 +196,8 @@ public static class BeastGrimoireMenu
         held.weaponLevel = 1;
         held.attackRange = 6f;
         held.weaponOffset = new Vector2(0.5f, 0f);
+        EnemyController ec = contents.GetComponent<EnemyController>();
+        if (ec != null) ec.basePower = 11f;
         PrefabUtility.SaveAsPrefabAsset(contents, TamerPath);
         PrefabUtility.UnloadPrefabContents(contents);
     }

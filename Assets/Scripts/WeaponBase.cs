@@ -54,6 +54,10 @@ public abstract class WeaponBase : MonoBehaviour
     [Tooltip("（遠距離武器）満タン＋撃てる状態で離した時の、射程を無視した一撃のあと、\n" +
              "次の攻撃までの時間を何倍にするか")]
     public float releaseShotCooldownScale = 2f;
+    [Tooltip("（近接武器）薙ぎ払いの後、次に溜められるまでの時間。武器の攻撃の間隔（撃った後＋次の構え）の何倍か。\n" +
+             "待っている間は長押ししても溜まらない（短く押して離すだけで薙ぎ払いを続けられないように）")]
+    public float meleeReleaseCooldownScale = 1f;
+
     [Tooltip("（遠距離武器）満タン＋撃てる状態の目印：武器の縁取りの色")]
     public Color releaseReadyColor = new Color(1f, 0.85f, 0.35f, 1f);
 
@@ -296,6 +300,9 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ 遠距離武器の、溜め（光が集まって大きくなる）と、溜め撃ちの後のオーバーヒート（赤く熱を持ち、湯気）（2026-10-23）
         if (!InvertHoldRadius && holdSource == null && GetComponent<WeaponChargeFx>() == null)
             gameObject.AddComponent<WeaponChargeFx>().weapon = this;
+        // ★ 近接の、薙ぎ払いの後の待ち（時計のように点が灯っていく・灰色に沈む・戻ると白く光る）
+        if (InvertHoldRadius && holdSource == null && weaponType == WeaponType.Attack && GetComponent<MeleeRecoverFx>() == null)
+            gameObject.AddComponent<MeleeRecoverFx>().weapon = this;
 
         // ★ 軌道上の魔法陣リング。ゴーストパスと役割が重なるので、リングがある時はパスを出さない
         if (enableOrbitRing && player != null)
@@ -739,7 +746,18 @@ public abstract class WeaponBase : MonoBehaviour
         float dt = Time.deltaTime;
         if (dt <= 0f) return;
 
-        if (isHolding)
+        if (meleeRecoverTimer > 0f)
+        {
+            meleeRecoverTimer = Mathf.Max(0f, meleeRecoverTimer - dt);
+            if (meleeRecoverTimer <= 0f) OnMeleeRecovered?.Invoke();
+        }
+
+        if (isHolding && IsMeleeRecovering)
+        {
+            // ★ 薙ぎ払いの後の待ち：長押しで武器は寄るが、溜まらない
+            Charge01 = 0f;
+        }
+        else if (isHolding)
         {
             bool wasFull = Charge01 >= 1f;
             Charge01 = Mathf.Min(1f, Charge01 + dt / ChargeDuration);
@@ -760,6 +778,13 @@ public abstract class WeaponBase : MonoBehaviour
                 {
                     ReleasePower = Charge01;
                     releaseHits.Clear();
+                    // ★ 近接：薙ぎ払いの後は、しばらく溜められない（溜まった分だけ長く。満タンで攻撃の間隔×倍率）
+                    if (InvertHoldRadius && holdSource == null)
+                    {
+                        meleeRecoverDuration = (postFireDuration + chargingDuration) * meleeReleaseCooldownScale
+                                               * Mathf.Lerp(0.5f, 1f, Charge01);
+                        meleeRecoverTimer = meleeRecoverDuration;
+                    }
                 }
             }
             Charge01 = 0f;
@@ -795,6 +820,12 @@ public abstract class WeaponBase : MonoBehaviour
         }
     }
     public bool IsHoldingCharge => IsHoldInput && Charge01 > 0f;
+
+    // ★ 近接の薙ぎ払いの後の待ち（2026-10-23）。0〜1で残り（1＝薙ぎ払った直後）
+    float meleeRecoverTimer, meleeRecoverDuration;
+    public bool IsMeleeRecovering => meleeRecoverTimer > 0f;
+    public float MeleeRecoverRemaining01 => meleeRecoverDuration > 0f ? Mathf.Clamp01(meleeRecoverTimer / meleeRecoverDuration) : 0f;
+    public System.Action OnMeleeRecovered;
 
     // ━━━ ★ 長押しを離した時に当たる所（見せるため。2026-10-23 ReleaseRangePreview）━━━
     public bool IsMeleeOrbit => InvertHoldRadius;
