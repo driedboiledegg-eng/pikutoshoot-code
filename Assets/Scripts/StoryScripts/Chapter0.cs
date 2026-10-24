@@ -39,6 +39,10 @@ public static class Chapter0
         Continent != null && Continent.stages.Count > 0 ? Continent.stages[0] : null;
 
     // このステージは0章のものか
+    // ★ 今、0章のステージを遊んでいるか（2026-10-23：落とす物の決まりに使う）
+    public static bool IsPlaying =>
+        GameManager.Instance != null && Contains(GameManager.Instance.currentStageData);
+
     public static bool Contains(StageData stage) =>
         stage != null && Continent != null && Continent.stages.Contains(stage);
 

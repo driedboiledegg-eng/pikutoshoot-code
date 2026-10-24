@@ -18,7 +18,7 @@ public static class Chapter1BalanceMenu
     const string WeaponFolder = "Assets/Resources/WeaponData/Chapter1";
     const string EnemyFolder = "Assets/Prefab/Enemy";
     const string StageFolder = "Assets/Resources/StageData";
-    const string RangedEnemyTemplate = "Assets/Prefab/Enemy/弓兵.prefab";   // 遠距離の部品（EnemyWeapon）の設定の手本
+    const string RangedEnemyTemplate = "Assets/Prefab/Enemy/見回り兵_弓.prefab";   // 2026-10-23 弓兵（部品の動きの前の敵）は消した   // 遠距離の部品（EnemyWeapon）の設定の手本
 
     [MenuItem("Tools/ストーリー/1章の敵を整える（同じ武器・武器持ちを減らす）")]
     static void Apply()
@@ -36,8 +36,8 @@ public static class Chapter1BalanceMenu
         // ━━━ ② Wave：武器を持つ敵は少なく。数合わせは名もなき民 ━━━
         GameObject people = Load("名もなき民");
         GameObject farmer = Load("農民");          // 鍬（投げる）
-        GameObject cutter = Load("草刈り");        // 鎌（近接）
-        GameObject herder = Load("牧夫");          // 熊手（近接）
+        GameObject cutter = Load("農民");          // 2026-10-23 草刈り（部品の動きの前の敵）は消したので農民で
+        GameObject herder = Load("木こり");        // 2026-10-23 牧夫（同上）は消したので木こりで
         GameObject woodcutter = Load("木こり");    // 手斧（投げる）
         GameObject teller = Load("占い師");        // ファイヤーボール（武器なし）
         GameObject cleric = Load("聖職者");        // ヒール（武器なし）

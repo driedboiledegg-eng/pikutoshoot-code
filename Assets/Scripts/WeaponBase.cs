@@ -288,6 +288,10 @@ public abstract class WeaponBase : MonoBehaviour
         if (GetComponent<WeaponOutline>() == null)
             gameObject.AddComponent<WeaponOutline>();
 
+        // ★ 遠距離武器の、溜め（光が集まって大きくなる）と、溜め撃ちの後のオーバーヒート（赤く熱を持ち、湯気）（2026-10-23）
+        if (!InvertHoldRadius && holdSource == null && GetComponent<WeaponChargeFx>() == null)
+            gameObject.AddComponent<WeaponChargeFx>().weapon = this;
+
         // ★ 軌道上の魔法陣リング。ゴーストパスと役割が重なるので、リングがある時はパスを出さない
         if (enableOrbitRing && player != null)
             OrbitRingRenderer.Attach(this, player, GetElementBaseColor());
@@ -773,6 +777,44 @@ public abstract class WeaponBase : MonoBehaviour
     // 縮む瞬間に、射程を無視して一番近い敵へ（1＋releaseDamageBonus）倍の一撃を撃つ。撃った後は次の攻撃まで長く待つ。
     float attackDamageMultiplier = 1f;   // ExecuteAttack の威力に掛ける（解放の一撃の時だけ 1 より大きい）
     float extraChargingTime;             // 解放の一撃のあと、次の攻撃までに足す待ち時間
+
+    // ★ オーバーヒート中か（溜め撃ちの後、撃てずに冷めるのを待っている間）。0〜1で残り（1＝撃った直後）
+    public bool IsOverheated => extraChargingTime > 0f;
+    public float OverheatRemaining01
+    {
+        get
+        {
+            if (extraChargingTime <= 0f) return 0f;
+            float elapsed = currentState == WeaponState.Charging ? postFireDuration + stateTimer : stateTimer;
+            return Mathf.Clamp01(1f - elapsed / Mathf.Max(0.01f, postFireDuration + chargingDuration + extraChargingTime));
+        }
+    }
+    public bool IsHoldingCharge => IsHoldInput && Charge01 > 0f;
+
+    // ━━━ ★ 近接の攻撃を、近接の防御武器で受け止める（2026-10-23。敵も味方も同じ決まり）━━━
+    //   防御武器が動ける（待っている）時だけ。打ち消す量は、飛んでくる攻撃を消す時と同じ計算
+    //   （自分の一撃×5 が相手のダメージ以上なら全部消す。足りなければ、自分の一撃の分だけ減らす）
+    public bool CanParryMelee =>
+        weaponType == WeaponType.Defense && InvertHoldRadius && holdSource == null && currentState == WeaponState.Ready;
+
+    public float ParryPower
+    {
+        get
+        {
+            if (ownerPlayer == null && player != null) ownerPlayer = player.GetComponent<PlayerController>();
+            return (attackPower + (ownerPlayer != null ? ownerPlayer.TotalAttackPower : 0f) * attackReferenceRate) * SkillStatus.Power(ownerPlayer);
+        }
+    }
+
+    // 受け止めた：火花と光、少しの間は動けない（次の攻撃までの待ちに入る）
+    public void PlayParry(Vector3 attackerPos)
+    {
+        Vector3 at = Vector3.Lerp(player != null ? player.position : transform.position, attackerPos, 0.35f);
+        MeleeImpactEffect.PlayParry(at, attackerPos - at);
+        SkillFx.Burst(transform.position, 0.3f, 1.2f, new Color(1f, 0.95f, 0.7f, 0.8f), 0.2f, SkillFx.Glow);
+        BattleEvents.RaisePlayerBlocked(at);
+        ChangeState(WeaponState.PostFire);
+    }
 
     public bool IsReleaseShotReady =>
         !InvertHoldRadius && holdSource == null && Charge01 >= 1f && currentState == WeaponState.Ready;

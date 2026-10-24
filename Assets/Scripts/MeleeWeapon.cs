@@ -242,8 +242,11 @@ public class MeleeWeapon : WeaponBase
             Vector2 dir = enemyPos - transform.position;
             if (dir.sqrMagnitude < 0.01f && player != null) dir = enemyPos - player.position;
 
+            // ★ 相手の盾が受け止める（2026-10-23。MeleeParry）。全部消されたら当たらない
+            float dealt = weaponType == WeaponType.Attack ? MeleeParry.DefendEnemy(enemy, transform.position, perEnemyDamage) : perEnemyDamage;
+            if (dealt <= 0f) continue;
             enemy.TakeDamage(
-                perEnemyDamage, strikeBreakRate, strikeCritical, element);
+                dealt, strikeBreakRate, strikeCritical, element);
 
             // ★ 手応え：敵が一瞬止まり、白く光って少し押される
             if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical);

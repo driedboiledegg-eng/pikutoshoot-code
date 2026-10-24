@@ -42,7 +42,7 @@ public static class EnemyPartsMenu
     // 素材（Assets/assets/enemies/<名前>）→ その見た目にする敵。もとからある敵の絵のフォルダと重なる物は <名前>_parts
     static readonly (string art, string[] prefabs)[] Table =
     {
-        ("militia", new[] { "見回り兵_槍", "見回り兵_弓" }),
+        ("militia", new[] { "見回り兵_槍", "見回り兵_弓", "盾兵" }),   // 盾兵：2026-10-23 0章（槍の見回り兵の部品で、盾を持つ）
         ("gatekeeper", new[] { "村の門番" }),
         ("farmer_parts", new[] { "農民" }),
         ("woodcutter_parts", new[] { "木こり" }),

@@ -599,7 +599,9 @@ public class EnemyController : MonoBehaviour
         EnemyVisualSettings s = EnemyVisualSettings.Instance;
 
         // ★ ボス・中ボス（脅威S・A・B）を初めて倒した時は、必ず1つ奪える（2026-10-22。撃破数はこの直前に数えている）
-        bool firstBossKill = profile != null &&
+        // ★ 0章（2026-10-23）：まだ持っていない物だけ、必ず落とす。持っている物・ほかの物は落とさない（0章で手に入るのは1つずつ）
+        bool chapter0 = Chapter0.IsPlaying;
+        bool firstBossKill = !chapter0 && profile != null &&
             (profile.enemyClass == EnemyClass.S || profile.enemyClass == EnemyClass.A || profile.enemyClass == EnemyClass.B) &&
             EncyclopediaProgress.GetKills(EncyclopediaDatabase.GetEnemyId(gameObject)) <= 1;
 
@@ -619,10 +621,14 @@ public class EnemyController : MonoBehaviour
                 chance *= s.stealSameElementMultiplier;
             if (lastHitCritical) chance += s.stealCriticalBonus;
 
-            chance += StealPity.Bonus(data.name);   // ★ 外れるたびに少しずつ上がる
             StealResult r = new StealResult { enemyWeapon = data, weapon = data.stealResult };
-            r.success = Random.value < Mathf.Min(chance, s.stealMaxChance);
-            StealPity.Record(data.name, r.success);
+            if (chapter0) r.success = IsNewItem(data.stealResult, null);
+            else
+            {
+                chance += StealPity.Bonus(data.name);   // ★ 外れるたびに少しずつ上がる
+                r.success = Random.value < Mathf.Min(chance, s.stealMaxChance);
+                StealPity.Record(data.name, r.success);
+            }
             results.Add(r);
         }
 
@@ -640,9 +646,14 @@ public class EnemyController : MonoBehaviour
                 float chance = slot.stealChance * stealChanceMultiplier;
                 if (lastHitCritical) chance += s.stealCriticalBonus;
 
-                chance += StealPity.Bonus(slot.skillData.name);   // ★ 外れるたびに少しずつ上がる
-                bool hit = Random.value < Mathf.Min(chance, s.stealMaxChance);
-                StealPity.Record(slot.skillData.name, hit);
+                bool hit;
+                if (chapter0) hit = IsNewItem(null, slot.skillData);
+                else
+                {
+                    chance += StealPity.Bonus(slot.skillData.name);   // ★ 外れるたびに少しずつ上がる
+                    hit = Random.value < Mathf.Min(chance, s.stealMaxChance);
+                    StealPity.Record(slot.skillData.name, hit);
+                }
                 if (hit) wins.Add(new StealResult { skill = slot.skillData, success = true });
             }
             // ★ ボス・中ボスを初めて倒した時：何も奪えていなければ、スキルを1つ必ず（持っていない物を優先）
@@ -707,6 +718,7 @@ public class EnemyController : MonoBehaviour
     {
         List<StealResult> results = new List<StealResult>();
         if (ResultManager.Instance == null) return results;
+        if (Chapter0.IsPlaying) return results;   // ★ 0章は確率で落とす物は無し（2026-10-23）
 
         // 武器ドロップの抽選
         if (dropItems.Count > 0 && Random.value <= dropRate)

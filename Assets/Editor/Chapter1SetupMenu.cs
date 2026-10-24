@@ -54,8 +54,7 @@ public static class Chapter1SetupMenu
 
         // ─── 敵（脅威C）───
         GameObject farmer = Enemy("農民", "farmer", "Profile_Farmer", 45f, 0.7f, 8f, 10, EnemyMovementType.Straight, eHoe);
-        GameObject cutter = Enemy("草刈り", "grass_cutter", "Profile_GrassCutter", 28f, 1.1f, 6f, 8, EnemyMovementType.Zigzag, eSickle);
-        GameObject herder = Enemy("牧夫", "herder", "Profile_Herder", 40f, 0.8f, 7f, 9, EnemyMovementType.Straight, eFork);
+        // 2026-10-23：草刈り・牧夫（部品の動きの前の敵）は消した。作り直さない
         GameObject woodcutter = Enemy("木こり", "woodcutter", "Profile_Woodcutter", 65f, 0.55f, 10f, 12, EnemyMovementType.Straight, eAxe);
 
         // 占い師・聖職者：スキルだけを使う（武器なし）

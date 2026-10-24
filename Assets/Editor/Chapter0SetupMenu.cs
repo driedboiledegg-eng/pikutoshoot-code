@@ -27,7 +27,7 @@ public static class Chapter0SetupMenu
     internal const string MeleeTemplate = "Assets/Resources/WeaponData/Prototype_Weapon/P_A_M_GreatstSword.asset";
     internal const string RangedTemplate = "Assets/Resources/WeaponData/Prototype_Weapon/P_A_R_PracticeBow.asset";
     internal const string EnemyBowTemplate = "Assets/Resources/WeaponData/EnemyWeapon/EnemyBow.asset";
-    const string EnemyTemplate = "Assets/Prefab/Enemy/弓兵.prefab";
+    const string EnemyTemplate = "Assets/Prefab/Enemy/見回り兵_弓.prefab";   // 2026-10-23 弓兵（部品の動きの前の敵）は消した
 
     // 素材
     const string SpriteStick = "Assets/assets/weapons/stick_00.png";
@@ -67,7 +67,7 @@ public static class Chapter0SetupMenu
     const string SealCirclePath = "Assets/assets/story/seal_circle_00.png";
     const string SealObjectFolder = "Assets/assets/objects_seal";
 
-    [MenuItem("Tools/ストーリー/0章を作成（敵・武器・大陸・ステージ）")]
+    // ★ 2026-10-23：このメニューは「0章を作り直す」（Chapter0RebuildMenu）に置き換えた。部品の見た目の敵の絵を上書きしてしまうため、メニューからは外す
     static void Create()
     {
         EnsureFolder(WeaponFolder);

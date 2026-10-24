@@ -249,6 +249,20 @@ public class EnemyMeleeWeapon : MonoBehaviour
         }
     }
 
+    // ★ プレイヤーの近接の一撃を、この盾（防御の近接武器）で受け止める（2026-10-23。MeleeParry）
+    public bool TryParryMelee(Vector3 attackerPos, ref float damage)
+    {
+        if (weaponType != WeaponType.Defense || attackTimer < attackCooldown) return false;
+        attackTimer = 0f;
+        float power = attackPower * attackReferenceRate * SkillStatus.Power(this);
+        damage = MeleeParry.Reduce(damage, power);
+        Vector3 at = Vector3.Lerp(transform.position, attackerPos, 0.35f);
+        MeleeImpactEffect.PlayParry(at, attackerPos - at);
+        BattleEvents.RaiseEnemyBlocked(at);
+        PlayMotion(() => attackerPos, () => true, defend: true);
+        return true;
+    }
+
     // プレイヤーを直接攻撃
     void AttackPlayer()
     {
@@ -277,6 +291,8 @@ public class EnemyMeleeWeapon : MonoBehaviour
         }
 
         float damage = attackPower * attackReferenceRate * SkillStatus.Power(this); // ★ スキルの強化
+        damage = MeleeParry.DefendPlayer(transform.position, damage);   // ★ プレイヤーの盾が受け止める
+        if (damage <= 0f) return;
 
         PlayerController pc =
             player.GetComponent<PlayerController>();
@@ -293,6 +309,8 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (player == null) return false;
         if (this != null) lastPosition = transform.position;
         float damage = attackPower * attackReferenceRate * (this != null ? SkillStatus.Power(this) : 1f); // ★ スキルの強化
+        damage = MeleeParry.DefendPlayer(lastPosition, damage);   // ★ プレイヤーの盾が受け止める（2026-10-23）
+        if (damage <= 0f) return true;
         PlayerController pc = player.GetComponent<PlayerController>();
         if (pc != null) pc.TakeDamage(damage);
 

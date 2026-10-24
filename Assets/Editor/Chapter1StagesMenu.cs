@@ -118,9 +118,9 @@ public static class Chapter1StagesMenu
         GameObject chief = Enemy("村長");
         GameObject beastmaster = Enemy("魔族の動物使い");
         GameObject animal = people;            // 【仮】動物（弱）
-        GameObject beast = Enemy("突撃兵");    // 【仮】動物（強）
+        GameObject beast = EnemyOrNull("熊") ?? people;    // 動物（強）。2026-10-23 部品の動きの前の敵（突撃兵）は消した
         // 漁師・狩人（2026-10-21、部品の見た目と一緒に作った。「Tools/敵/部品の見た目をすべて取り込む」）。無ければ仮の代わり
-        GameObject herder = Enemy("牧夫");
+        GameObject herder = EnemyOrNull("農民") ?? people;   // 2026-10-23 部品の動きの前の敵（牧夫）は消した
         GameObject fisher = EnemyOrNull("漁師") ?? herder;
         GameObject hunter = EnemyOrNull("狩人") ?? bow;
 
