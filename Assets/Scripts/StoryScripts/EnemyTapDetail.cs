@@ -106,9 +106,13 @@ public class EnemyTapDetail : MonoBehaviour
         marker.transform.localScale = Vector3.one * pulse;
     }
 
+    // ★ チュートリアルが「敵をタップして持ち物を確かめる」を教えるまでは使えない（0章①。2026-10-23）
+    public static bool Locked;
+
     // ポーズ・リザルト中は使えない
     static bool IsBlocked()
     {
+        if (Locked) return true;
         bool paused = PauseManager.Instance != null && PauseManager.Instance.IsPaused;
         bool result = ResultManager.Instance != null && ResultManager.Instance.resultPanel != null &&
                       ResultManager.Instance.resultPanel.activeInHierarchy;

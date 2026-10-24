@@ -288,6 +288,10 @@ public abstract class WeaponBase : MonoBehaviour
         if (GetComponent<WeaponOutline>() == null)
             gameObject.AddComponent<WeaponOutline>();
 
+        // ★ 長押しを離した時に当たる所を見せる（プレイヤーに1つ）
+        if (holdSource == null && player != null && player.GetComponent<ReleaseRangePreview>() == null && player.CompareTag("Player"))
+            player.gameObject.AddComponent<ReleaseRangePreview>();
+
         // ★ 遠距離武器の、溜め（光が集まって大きくなる）と、溜め撃ちの後のオーバーヒート（赤く熱を持ち、湯気）（2026-10-23）
         if (!InvertHoldRadius && holdSource == null && GetComponent<WeaponChargeFx>() == null)
             gameObject.AddComponent<WeaponChargeFx>().weapon = this;
@@ -790,6 +794,22 @@ public abstract class WeaponBase : MonoBehaviour
         }
     }
     public bool IsHoldingCharge => IsHoldInput && Charge01 > 0f;
+
+    // ━━━ ★ 長押しを離した時に当たる所（見せるため。2026-10-23 ReleaseRangePreview）━━━
+    public bool IsMeleeOrbit => InvertHoldRadius;
+    public bool HasPlayerHold => holdSource == null;
+    // 近接：離すと武器が元の軌道へ広がりながら薙ぎ払う。届くのは、元の軌道＋当たりの半径まで
+    public float ReleaseReach => defaultRadius + releaseHitRadius * SizeMultiplier;
+    public bool ReleaseCharged => Charge01 >= minReleaseCharge;
+    // 遠距離：満タンで離すと、射程を無視して一番近い敵を撃つ。その敵
+    public GameObject ReleaseShotTarget()
+    {
+        float range = attackRange;
+        attackRange = float.MaxValue;
+        GameObject t = FindNearestEnemy();
+        attackRange = range;
+        return t;
+    }
 
     // ━━━ ★ 近接の攻撃を、近接の防御武器で受け止める（2026-10-23。敵も味方も同じ決まり）━━━
     //   防御武器が動ける（待っている）時だけ。打ち消す量は、飛んでくる攻撃を消す時と同じ計算

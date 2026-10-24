@@ -33,7 +33,7 @@ public class Chapter0Tutorial : MonoBehaviour
         // 説明（タイトル・本文）
         public const string AutoTitle = "武器は自動で戦う";
         public const string AutoBody = "武器は、射程に入った敵を\n自分で狙って攻撃する。";
-        public const string PushGuide = "長押しすると、近接武器が手元に集まる。\n離すと、周りへ押し出す";
+        public const string PushGuide = "長押しすると、近接武器が手元に集まる。\n離すと、光った範囲の敵を薙ぎ払い、押し出す";
         public const string RangedTitle = "遠距離武器";
         public const string RangedBody = "石は遠距離武器。離れた敵を撃つ。\n近づかれる前に倒せる。";
         public const string CheckGuide = "敵をタップすると、持ち物が分かる";
@@ -76,6 +76,7 @@ public class Chapter0Tutorial : MonoBehaviour
         // ① は、この時点で地面と敵の出現を止め、最初に出た敵を射程内に立たせておく（プロローグ中に近づかないように）
         if (tutorial.stageIndex == 0)
         {
+            EnemyTapDetail.Locked = true;   // 持ち物を確かめる場面までは、敵をタップしても詳細を出さない
             TutorialHold.Hold(tutorial);
             tutorial.PrepareDemoEnemy();
         }
@@ -112,6 +113,7 @@ public class Chapter0Tutorial : MonoBehaviour
 
     void OnDestroy()
     {
+        EnemyTapDetail.Locked = false;
         Focus(false);
         foreach (object owner in briefSlowOwners) { SlowMotion.Release(owner); TutorialHold.Release(owner); }   // 途中でシーンが変わっても戻す
         TutorialHold.Release(this);
@@ -202,6 +204,7 @@ public class Chapter0Tutorial : MonoBehaviour
         BattleEvents.EnemyFired -= onFired;
 
         Focus(true);
+        EnemyTapDetail.Locked = false;   // ここで初めて、敵をタップして詳細を見られる
         TutorialHighlight highlight = TutorialHighlight.On(archer.transform);
         GameObject guide = StoryUI.ShowGuide(Text.CheckGuide);
         TutorialPointer tapPointer = TutorialPointer.OnWorld(archer.transform, TutorialPointer.Mode.Tap, withArrow: true);
