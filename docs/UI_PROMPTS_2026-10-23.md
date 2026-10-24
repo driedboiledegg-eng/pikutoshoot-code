@@ -224,3 +224,19 @@ Style: a blacksmith-alchemist's fusion workbench, dark wood, iron and brass, fai
 5. a result pedestal frame (about 56x64 pixels): a brass and dark wood display stand with a small purple magic circle engraved on its base, the upper part EMPTY transparent (a card will be placed there).
 6. a small cost plate (about 40x14 pixels) of brass with a coin engraved at the left end, the rest empty.
 ```
+
+---
+
+## 10. チュートリアル（0章）の案内の素材
+魔王の本能・直感の声なので、紙の書類とは分けて「暗い紫の魔力の枠＋淡い光」でそろえる（操作ヒントの決まり：docs/story_spec.md §7-4）。
+```
+Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, front view, no text, no letters, no numbers.
+Style: dark sorcery, the instincts of an awakened demon lord: dark violet translucent panels, thin glowing purple rune lines, faint mist, crisp 1-pixel outlines, limited palette, 16-bit era.
+1. a large explanation panel (about 128x72 pixels): a dark translucent violet slab with a thin glowing purple rune border, small ornaments at the four corners, faint mist at the edges. The inside is EMPTY and plain (it will be stretched).
+2. a small operation hint tag (about 48x16 pixels): a short dark violet plate with a glowing thin border, empty.
+3. a pointing hand cursor in two frames side by side (each about 20x24 pixels): a pale ghostly hand made of purple light with the index finger pointing down; frame A finger up, frame B finger pressing down.
+4. a highlight bracket set (about 40x40 pixels): four glowing purple corner brackets forming a square around an EMPTY center (it will be stretched around a target).
+5. a downward pointing arrow (about 16x20 pixels) made of purple light, for bouncing above a target.
+6. a "next" seal (about 24x24 pixels): a round dark wax seal with a faint glowing purple rune, empty center.
+7. a small round icon frame (about 32x32 pixels) of dark iron with purple glow, empty center (for showing a weapon or skill icon inside the explanation panel).
+```
