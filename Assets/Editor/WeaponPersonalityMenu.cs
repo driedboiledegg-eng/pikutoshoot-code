@@ -13,7 +13,7 @@ using UnityEngine;
 //     粗末な槍は、0章の遠近の説明（弓の見回り兵と槍の見回り兵）のため、敵もプレイヤーも近接のまま。
 //   ・投げた武器の弾は、軌道を回る武器と同じ大きさで見えるようにする（WeaponBase.SizeMultiplier）。
 //   ・長押しで軌道が切り替わる速さ（radiusChangeTime）も、軽い物は素早く、重い物はゆったり。
-//   ・2026-10-23：攻撃の間隔を全体に遅く、振る回数を武器ごとに（枝・槍・釣り竿1回、木剣・熊手2回、鎌3回。斬撃回数+ は Lv5 だけ）。docs/BALANCE.md
+//   ・2026-10-23：攻撃の間隔を全体に遅く、振る回数を武器ごとに（枝1回、熊手2回、槍・木剣・鎌3回。釣り竿は消した。斬撃回数+ は Lv5 だけ）。docs/BALANCE.md
 // 何度実行しても同じ値になる。敵用の武器（E_～）は変えない（敵の動きは今のまま）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class WeaponPersonalityMenu
@@ -75,6 +75,7 @@ public static class WeaponPersonalityMenu
             Shape(w, 1f, 0f);
             Attack(w, 2.0f, 0.1f, 0.9f, 1.2f, 9f);
             Hits(w, 1);
+            w.slashRadius = 0.8f;
         });
 
         // 粗末な槍：近接の突き。大きくゆったり回り、遠くまで突く（0章の遠近の説明のため近接のまま）
@@ -86,8 +87,9 @@ public static class WeaponPersonalityMenu
             w.projectileSpinSpeed = 0f;
             Orbit(w, 2.1f, 1.0f, 45f, 80f, 0.45f);
             Shape(w, 0.85f, 6f);
-            Attack(w, 3.0f, 0.1f, 1.3f, 1.9f, 18f);
-            Hits(w, 1);
+            Attack(w, 3.0f, 0.1f, 1.2f, 1.7f, 9f);
+            Hits(w, 3);   // 中くらいの威力で3回突く
+            w.slashRadius = 0.75f;
         });
 
         // 門番の槍：投げる。いちばん遠く・速く・重い。軌道はゆったり
@@ -106,8 +108,9 @@ public static class WeaponPersonalityMenu
         {
             Orbit(w, 2.0f, 0.9f, 60f, 110f, 0.4f);
             Shape(w, 0.55f, 20f);
-            Attack(w, 2.6f, 0.1f, 1.1f, 1.6f, 13f);
-            Hits(w, 2);
+            Attack(w, 2.6f, 0.1f, 1.2f, 1.7f, 20f);
+            Hits(w, 2);   // 重い2回
+            w.slashRadius = 0.85f;
         });
 
         // 草刈り鎌：小さめの軌道を、いちばん速く回る。切り替えも一瞬
@@ -117,6 +120,7 @@ public static class WeaponPersonalityMenu
             Shape(w, 1f, 0f);
             Attack(w, 2.0f, 0.08f, 0.8f, 1.1f, 5f);
             Hits(w, 3);
+            w.slashRadius = 0.8f;
         });
 
         // 村長の木剣：花びらのような軌道（楕円がくるくる回る）
@@ -124,15 +128,9 @@ public static class WeaponPersonalityMenu
         {
             Orbit(w, 1.8f, 0.8f, 75f, 130f, 0.3f);
             Shape(w, 0.75f, 30f);
-            Attack(w, 2.5f, 0.1f, 1.0f, 1.5f, 15f);
-            Hits(w, 2);
-        });
-
-        // 釣り竿：しなって遠くまで振り抜く。1回だけ、ゆったり
-        Edit($"{Chapter1}/P_FishingRod.asset", w =>
-        {
-            Attack(w, 2.5f, 0.1f, 1.2f, 1.7f, 15f);
-            Hits(w, 1);
+            Attack(w, 2.5f, 0.1f, 1.1f, 1.6f, 11f);
+            Hits(w, 3);   // 中くらいの威力で、広く3回
+            w.slashRadius = 1.4f;
         });
 
         // ━━━ 防御 ━━━
@@ -143,6 +141,7 @@ public static class WeaponPersonalityMenu
             Shape(w, 0.8f, 40f);
             w.firingDuration = 0.1f; w.postFireDuration = 0.45f; w.chargingDuration = 0.75f;
             w.slashCount = 2;
+            w.slashRadius = 0.8f;
             NoExtraSlash(w, false);
         });
 

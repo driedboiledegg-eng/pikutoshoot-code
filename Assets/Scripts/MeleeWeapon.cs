@@ -61,6 +61,7 @@ public class MeleeWeapon : WeaponBase
         minRadius = data.altRadius;
         orbitSpeedAtMinRadius = data.orbitSpeedAtMax;
         slashCount = Mathf.Max(1, data.slashCount);   // ★ 振る回数は武器ごと（以前は Prefab の2回に固定）
+        if (data.slashRadius > 0f) slashRadius = data.slashRadius;   // ★ 当たる広さも武器ごと（村長の木剣は広い）
     }
 
     // 目標の位置を記録

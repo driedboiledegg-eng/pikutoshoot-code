@@ -6,7 +6,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 部品に分けた敵の絵を、敵の Prefab に取り込むメニュー
 //
-// 「Tools/敵/部品の見た目をすべて取り込む」：下の表の敵すべてに取り込む。狩人・漁師（と釣り竿）が無ければ作る
+// 「Tools/敵/部品の見た目をすべて取り込む」：下の表の敵すべてに取り込む。狩人・漁師（武器は熊手）が無ければ作る
 //   見回り兵（槍・弓）＝農民兵（鍋の兜）、村の門番＝甲冑（肩当てつき）、農民・木こり・占い師・聖職者・村長・狩人・漁師
 // 「Tools/敵/部品の見た目を取り込む（見回り兵）」など、1種類ずつのメニューもある
 //   Tools/build_enemy_parts.py が作った Assets/assets/enemies/<名前>/（組み上げた姿・parts/・layout.json）を読み、
@@ -148,36 +148,24 @@ public static class EnemyPartsMenu
     [MenuItem("Tools/敵/部品の見た目を取り込む（見回り兵）")]
     static void PatrolGuard() => Apply("militia", "見回り兵_槍", "見回り兵_弓");
 
-    // ━━━ 狩人（弓）・漁師（釣り竿）：まだ無ければ作る【性能は仮】━━━
+    // ━━━ 狩人（弓）・漁師（熊手）：まだ無ければ作る【性能は仮】━━━
     const string Chapter0Weapons = "Assets/Resources/WeaponData/Chapter0";
     const string Chapter1Weapons = "Assets/Resources/WeaponData/Chapter1";
     const string StoryData = "Assets/Resources/StoryData";
 
     static void CreateHunterAndFisher()
     {
-        // 釣り竿（漁師の武器）：素材は漁師のシートから（Tools/build_enemy_parts.py が weapons/fishing_rod_00.png を作る）
-        const string rodSprite = "Assets/assets/weapons/fishing_rod_00.png";
-        WeaponData rod = Chapter0SetupMenu.CreateWeapon("P_FishingRod", Chapter0SetupMenu.MeleeTemplate, rodSprite,
-            Chapter0SetupMenu.LongWeaponScale, "釣り竿", "漁師の釣り竿。しなって振り抜く。【性能は仮】", 10f,
-            w => { w.meleeMotion = MeleeMotion.Swing; w.weaponType = WeaponType.Attack; }, Chapter1Weapons);
-        WeaponData eRod = Chapter0SetupMenu.CreateWeapon("E_FishingRod", Chapter0SetupMenu.MeleeTemplate, rodSprite,
-            Chapter0SetupMenu.LongWeaponScale, "釣り竿（敵）", "漁師の釣り竿。", 6f,
-            w =>
-            {
-                w.meleeMotion = MeleeMotion.Swing;
-                w.weaponType = WeaponType.Attack;
-                w.stealResult = rod;
-                w.stealChance = 0.2f;
-            }, Chapter1Weapons);
+        // 漁師の武器は熊手（2026-10-23。釣り竿は使わないので消した）
+        WeaponData ePitchfork = AssetDatabase.LoadAssetAtPath<WeaponData>($"{Chapter1Weapons}/E_Pitchfork.asset");
         WeaponData eBow = AssetDatabase.LoadAssetAtPath<WeaponData>($"{Chapter0Weapons}/E_CrudeBow.asset");
 
         string hunterProfile = EnsureProfile("Profile_Hunter", "狩人", "装備：粗末な弓、矢筒（仮）");
-        string fisherProfile = EnsureProfile("Profile_Fisher", "漁師", "装備：釣り竿、魚籠（仮）");
+        string fisherProfile = EnsureProfile("Profile_Fisher", "漁師", "装備：熊手、魚籠（仮）");
 
         Chapter0SetupMenu.CreateEnemy("狩人", $"{EnemyArt}/hunter_parts/hunter_parts_00.png", null, hunterProfile,
             34f, 0.6f, 8f, 10, EnemyMovementType.KeepDistance, eBow, null);
         Chapter0SetupMenu.CreateEnemy("漁師", $"{EnemyArt}/fisher/fisher_00.png", null, fisherProfile,
-            42f, 0.7f, 7f, 10, EnemyMovementType.Straight, null, eRod);
+            42f, 0.7f, 7f, 10, EnemyMovementType.Straight, null, ePitchfork);
     }
 
     // ━━━ 動物（2026-10-21）【性能は仮】：武器は持たない。スキル（倒すと奪える）は、中身が決まってから ━━━
