@@ -178,6 +178,15 @@ public class EnemyController : MonoBehaviour
     private bool isCharging = false;
     private bool chargeOnCooldown = false;
 
+    // ★ ステージの難しさ（StageData.enemyHpScale・enemyPowerScale）を、ほかの部品が読む前（Awake）に掛ける（2026-10-23）
+    void Awake()
+    {
+        StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+        if (stage == null) return;
+        maxHP *= Mathf.Max(0.1f, stage.enemyHpScale);
+        basePower *= Mathf.Max(0.1f, stage.enemyPowerScale);
+    }
+
     void Start()
     {
         currentHP = maxHP;
@@ -635,7 +644,7 @@ public class EnemyController : MonoBehaviour
 
         foreach (WeaponData data in held)
         {
-            if (data.stealResult == null) continue;   // 奪えない武器
+            if (data.stealResult == null || RetiredContent.IsRetired(data.stealResult)) continue;   // 奪えない武器・今は使わない武器
 
             float chance = data.stealChance * stealChanceMultiplier;
             if (lastHitElement.HasValue && lastHitElement.Value == data.element)
@@ -662,7 +671,7 @@ public class EnemyController : MonoBehaviour
             List<StealResult> wins = new List<StealResult>();
             foreach (EnemySkillSlot slot in skills.skillSlots)
             {
-                if (slot == null || slot.skillData == null || slot.stealChance <= 0f) continue;
+                if (slot == null || slot.skillData == null || slot.stealChance <= 0f || RetiredContent.IsRetired(slot.skillData)) continue;
 
                 float chance = slot.stealChance * stealChanceMultiplier;
                 if (lastHitCritical) chance += s.stealCriticalBonus;
@@ -680,7 +689,7 @@ public class EnemyController : MonoBehaviour
             // ★ ボス・中ボスを初めて倒した時：何も奪えていなければ、スキルを1つ必ず（持っていない物を優先）
             if (firstBossKill && wins.Count == 0 && !results.Exists(r => r.success))
                 foreach (EnemySkillSlot slot in skills.skillSlots)
-                    if (slot != null && slot.skillData != null && slot.stealChance > 0f)
+                    if (slot != null && slot.skillData != null && slot.stealChance > 0f && !RetiredContent.IsRetired(slot.skillData))
                         wins.Add(new StealResult { skill = slot.skillData, success = true });
             if (wins.Count > 0)
             {
@@ -740,6 +749,8 @@ public class EnemyController : MonoBehaviour
         List<StealResult> results = new List<StealResult>();
         if (ResultManager.Instance == null) return results;
         if (Chapter0.IsPlaying) return results;   // ★ 0章は確率で落とす物は無し（2026-10-23）
+        dropItems.RemoveAll(RetiredContent.IsRetired);    // ★ 今は使わない物は落とさない
+        dropSkills.RemoveAll(RetiredContent.IsRetired);
 
         // 武器ドロップの抽選
         if (dropItems.Count > 0 && Random.value <= dropRate)

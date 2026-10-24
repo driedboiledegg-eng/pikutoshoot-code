@@ -110,7 +110,7 @@ public class InventoryManager : MonoBehaviour
         // デバッグ武器を追加
         foreach (WeaponData data in debugWeapons)
         {
-            if (data == null) continue;
+            if (data == null || RetiredContent.IsRetired(data)) continue;
             InventoryItem item = AddWeapon(data, 1);
             item.isFavorite = true;
         }
@@ -118,7 +118,7 @@ public class InventoryManager : MonoBehaviour
         // デバッグスキルを追加
         foreach (SkillData data in debugSkills)
         {
-            if (data == null) continue;
+            if (data == null || RetiredContent.IsRetired(data)) continue;   // ★ 仮のスキルは持たせない（2026-10-23）
             AddSkill(data);
         }
 

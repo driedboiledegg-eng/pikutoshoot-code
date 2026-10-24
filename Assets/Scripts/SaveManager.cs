@@ -52,6 +52,7 @@ public class SaveManager : MonoBehaviour
             Debug.Log($"スキルデータが見つかりません：{sd.skillName}");
             continue;
         }
+        if (RetiredContent.IsRetired(found)) continue;   // ★ 今は使わないスキルは手持ちから外す（2026-10-23）
 
         SkillInventoryItem item =
             InventoryManager.Instance.AddSkill(found);
@@ -113,7 +114,7 @@ void LoadDebugSkills()
     foreach (SkillData data in
         InventoryManager.Instance.debugSkills)
     {
-        if (data == null) continue;
+        if (data == null || RetiredContent.IsRetired(data)) continue;
         InventoryManager.Instance.AddSkill(data);
     }
 }
@@ -441,6 +442,7 @@ public void ApplyLoadedCurrency()
             Debug.Log($"武器データが見つかりません：{wd.weaponName}");
             continue;
         }
+        if (RetiredContent.IsRetired(found)) continue;   // ★ 今は使わない武器は手持ちから外す（2026-10-23）
 
         InventoryItem item =
             InventoryManager.Instance.AddWeapon(

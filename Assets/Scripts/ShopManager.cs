@@ -175,6 +175,7 @@ public class ShopManager : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ShopItemEntry GenerateWeaponEntry()
     {
+        weaponPool.RemoveAll(RetiredContent.IsRetired);   // ★ 今は使わない武器は並べない（2026-10-23）
         if (weaponPool.Count == 0) return null;
 
         WeaponData data =
@@ -207,6 +208,7 @@ public class ShopManager : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ShopItemEntry GenerateSkillEntry()
     {
+        skillPool.RemoveAll(RetiredContent.IsRetired);    // ★ 仮のスキルは並べない（2026-10-23）
         if (skillPool.Count == 0) return null;
 
         SkillData data =

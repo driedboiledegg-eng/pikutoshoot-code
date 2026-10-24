@@ -96,6 +96,12 @@ public class StageData : ScriptableObject
     [Tooltip("（0章）このステージの前に持たせて装備するスキル（2ステージ目の回復スキルなど）")]
     public SkillData grantSkill;
 
+    [Header("=== 難しさ（2026-10-23）===")]
+    [Tooltip("このステージに出る敵の HP の倍率（敵の Prefab の値に掛ける）")]
+    public float enemyHpScale = 1f;
+    [Tooltip("このステージに出る敵の攻撃力（basePower）の倍率")]
+    public float enemyPowerScale = 1f;
+
     [Header("=== Wave設定 ===")]
     public List<WaveData> waves = new List<WaveData>();
 
