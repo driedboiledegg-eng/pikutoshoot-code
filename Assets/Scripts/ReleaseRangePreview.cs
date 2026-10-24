@@ -2,35 +2,43 @@ using UnityEngine;
 using System.Collections.Generic;
 
 // ★ 長押しを「今離したら」どこに当たるかを、武器ごとに見せる（2026-10-23）
-//   ・近接武器：離すと、武器はばねのように元の軌道へ戻りながら回り、その通り道の近く（当たりの半径）の敵を薙ぎ払う。
-//     なので、武器ごとに、その通り道を光の帯で描く（武器ごとに位置・範囲が違う）。溜まる前は淡く、薙ぎ払える溜めで明るく。
-//     帯の中にいる敵の足元に印
-//   ・遠距離武器：満タン（光った）になった武器ごとに、撃つ相手（一番近い敵）へ、武器から点線と矢じりを引き、相手に照準
+//   ・近接武器：離すと、武器はばねのように元の軌道へ戻りながら回り、その通り道の近くの敵を薙ぎ払う。
+//     武器から伸びる台形（武器の所は細く、戻り着く所ほど広い）で、その通り道を描く（通り道に沿って少し曲がる）。
+//     溜まる前は淡く、薙ぎ払える溜めになると明るくなり、範囲の中の敵の足元に印
+//   ・遠距離武器：満タン（光った）になった武器ごとに、武器から撃つ相手へ光の筋（武器の所は太く）を伸ばし、
+//     武器を輪で囲み、相手の照準の上にその武器の絵を出す（敵の方だけ見ていても、どの武器が撃つか分かる）
 public class ReleaseRangePreview : MonoBehaviour
 {
     static readonly Color MeleeColor = new Color(1f, 0.85f, 0.4f, 1f);
     static readonly Color RangedColor = new Color(1f, 0.55f, 0.3f, 1f);
-    const int BandEvery = 2;        // 通り道の何点おきに光の丸を置くか
-    const float DotSpacing = 0.28f; // 遠距離の点線の間隔
 
+    class Strip
+    {
+        public GameObject obj;
+        public Mesh mesh;
+        public bool used;
+    }
+    readonly List<Strip> strips = new List<Strip>();
     readonly List<SpriteRenderer> pool = new List<SpriteRenderer>();
-    int used;
+    int usedSprites;
     readonly List<Vector3> path = new List<Vector3>();
-    readonly HashSet<EnemyController> markedEnemies = new HashSet<EnemyController>();
+    readonly HashSet<EnemyController> marked = new HashSet<EnemyController>();
     float time;
-    static Sprite triangle;
+    static Material material;
 
     void OnDestroy()
     {
-        foreach (SpriteRenderer s in pool) if (s != null) Destroy(s.gameObject);
+        foreach (Strip s in strips) if (s.obj != null) Destroy(s.obj);
+        foreach (SpriteRenderer r in pool) if (r != null) Destroy(r.gameObject);
     }
 
     void LateUpdate()
     {
         time += Time.unscaledDeltaTime;
         float pulse = 0.5f + 0.5f * Mathf.Sin(time * 8f);
-        used = 0;
-        markedEnemies.Clear();
+        foreach (Strip s in strips) s.used = false;
+        usedSprites = 0;
+        marked.Clear();
 
         foreach (WeaponBase w in GetComponentsInChildren<WeaponBase>())
         {
@@ -39,118 +47,153 @@ public class ReleaseRangePreview : MonoBehaviour
             else if (w.IsReleaseShotReady) DrawShot(w, pulse);
         }
 
-        // 薙ぎ払いの範囲の中の敵に印
-        foreach (EnemyController e in markedEnemies)
+        foreach (EnemyController e in marked)
         {
             SpriteRenderer m = Take(SkillFx.Ring, 5);
             m.transform.position = e.transform.position;
-            m.transform.rotation = Quaternion.identity;
             SkillFx.SetDiameter(m, 0.75f + 0.12f * pulse);
             m.color = SkillFx.A(MeleeColor, 0.85f);
         }
 
-        for (int i = used; i < pool.Count; i++)
+        foreach (Strip s in strips) if (s.obj != null && s.obj.activeSelf != s.used) s.obj.SetActive(s.used);
+        for (int i = usedSprites; i < pool.Count; i++)
             if (pool[i] != null && pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);
     }
 
-    // 近接：この武器の通り道を、当たりの半径の光の丸でなぞる
+    // ━━━ 近接：武器から伸びる台形 ━━━
     void DrawSweep(WeaponBase w, float pulse)
     {
         w.PredictReleaseSweep(path);
-        if (path.Count == 0) return;
+        if (path.Count < 2) return;
         bool charged = w.ReleaseCharged;
         float r = w.SweepHitRadius;
-        float alpha = charged ? 0.16f + 0.08f * pulse : 0.05f;
-        for (int i = 0; i < path.Count; i += BandEvery)
-        {
-            SpriteRenderer s = Take(SkillFx.Glow, 1);
-            s.transform.position = path[i];
-            s.transform.rotation = Quaternion.identity;
-            SkillFx.SetDiameter(s, r * 2.4f);
-            s.color = SkillFx.A(MeleeColor, alpha);
-        }
-        // 戻り着く所（元の軌道）に輪
-        SpriteRenderer end = Take(SkillFx.Ring, 2);
-        end.transform.position = path[path.Count - 1];
-        end.transform.rotation = Quaternion.identity;
-        SkillFx.SetDiameter(end, r * 2f);
-        end.color = SkillFx.A(MeleeColor, charged ? 0.6f + 0.3f * pulse : 0.2f);
+        // 武器の所は細く（当たりの半径の0.75倍）、戻り着く所は広く（1.25倍）。平均すると実際の当たりの幅になる
+        float edgeA = charged ? 0.65f + 0.25f * pulse : 0.25f;
+        float fillA = charged ? 0.2f + 0.08f * pulse : 0.07f;
+        BuildStrip(path, i => Mathf.Lerp(r * 0.75f, r * 1.25f, (float)i / (path.Count - 1)), MeleeColor, edgeA, fillA, 1);
 
         if (!charged) return;
-        for (int i = 0; i < path.Count; i += BandEvery)
-            foreach (Collider2D hit in Physics2D.OverlapCircleAll(path[i], r))
+        for (int i = 0; i < path.Count; i += 2)
+        {
+            foreach (Collider2D hit in Physics2D.OverlapCircleAll(path[i], r))   // 印は実際の当たり（半径 r）で
             {
                 EnemyController e = hit.GetComponentInParent<EnemyController>();
-                if (e != null && e.GetCurrentHP() > 0f) markedEnemies.Add(e);
+                if (e != null && e.GetCurrentHP() > 0f) marked.Add(e);
             }
+        }
     }
 
-    // 遠距離：武器から撃つ相手へ、点線＋矢じり。相手に照準
+    // ━━━ 遠距離：武器から相手へ光の筋、武器を囲む輪、相手の上に武器の絵 ━━━
     void DrawShot(WeaponBase w, float pulse)
     {
         GameObject target = w.ReleaseShotTarget();
         if (target == null) return;
         Vector3 from = w.transform.position, to = target.transform.position;
-        Vector3 d = to - from;
-        float len = d.magnitude;
-        if (len < 0.05f) return;
-        Vector3 dir = d / len;
-        float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        if ((to - from).sqrMagnitude < 0.01f) return;
 
-        // 点線（先へ流れる）
-        float offset = Mathf.Repeat(time * 1.2f, DotSpacing);
-        for (float t = offset; t < len - 0.35f; t += DotSpacing)
-        {
-            SpriteRenderer dot = Take(SkillFx.Glow, 5);
-            dot.transform.position = from + dir * t;
-            dot.transform.rotation = Quaternion.identity;
-            SkillFx.SetDiameter(dot, 0.18f);
-            dot.color = SkillFx.A(RangedColor, 0.85f);
-        }
-        // 矢じり（相手の手前）
-        SpriteRenderer head = Take(Triangle(), 6);
-        head.transform.position = to - dir * 0.45f;
-        head.transform.rotation = Quaternion.Euler(0f, 0f, ang - 90f);
-        head.transform.localScale = new Vector3(0.35f, 0.3f, 1f);
-        head.color = SkillFx.A(RangedColor, 0.95f);
-        // 照準
+        // 光の筋：武器の所は太く、相手の所は細く。先へ流れる明るさの波
+        path.Clear();
+        const int N = 16;
+        for (int i = 0; i <= N; i++) path.Add(Vector3.Lerp(from, to, (float)i / N));
+        BuildStrip(path, i => Mathf.Lerp(0.16f, 0.05f, (float)i / N), RangedColor,
+            0.75f + 0.2f * pulse, 0.45f, 6, flow: true);
+
+        // 撃つ武器を囲む輪
+        SpriteRenderer ring = Take(SkillFx.Ring, 7);
+        ring.transform.position = from;
+        SkillFx.SetDiameter(ring, 0.7f + 0.1f * pulse);
+        ring.color = SkillFx.A(RangedColor, 0.9f);
+
+        // 相手の照準と、その上にこの武器の絵
         SpriteRenderer ret = Take(SkillFx.Ring, 6);
         ret.transform.position = to;
-        ret.transform.rotation = Quaternion.identity;
         SkillFx.SetDiameter(ret, 0.9f + 0.15f * pulse);
-        ret.color = SkillFx.A(RangedColor, 0.7f + 0.3f * pulse);
+        ret.color = SkillFx.A(RangedColor, 0.75f + 0.25f * pulse);
+        Sprite icon = w.weaponData != null ? (w.weaponData.iconSprite != null ? w.weaponData.iconSprite : w.weaponData.weaponSprite) : null;
+        if (icon != null)
+        {
+            SpriteRenderer back = Take(SkillFx.Glow, 7);
+            back.transform.position = to + new Vector3(0f, 0.75f, 0f);
+            SkillFx.SetDiameter(back, 0.75f);
+            back.color = new Color(0.1f, 0.05f, 0.02f, 0.75f);
+            SpriteRenderer ic = Take(icon, 8);
+            ic.transform.position = to + new Vector3(0f, 0.75f + 0.04f * pulse, 0f);
+            SkillFx.SetDiameter(ic, 0.5f);
+            ic.color = Color.white;
+        }
+    }
+
+    // 点の並びに沿った帯（幅は点ごと）。縁を明るく、中を淡く。flow：明るさの波が先へ流れる
+    void BuildStrip(List<Vector3> pts, System.Func<int, float> halfWidth, Color color, float edgeAlpha, float fillAlpha, int order, bool flow = false)
+    {
+        Strip s = TakeStrip(order);
+        int n = pts.Count;
+        Vector3[] v = new Vector3[n * 3];
+        Color[] c = new Color[n * 3];
+        int[] tri = new int[(n - 1) * 12];
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 d = i < n - 1 ? pts[i + 1] - pts[i] : pts[i] - pts[i - 1];
+            Vector3 normal = new Vector3(-d.y, d.x, 0f).normalized;
+            float hw = halfWidth(i);
+            v[i * 3] = pts[i] + normal * hw;
+            v[i * 3 + 1] = pts[i];
+            v[i * 3 + 2] = pts[i] - normal * hw;
+            float wave = flow ? 0.6f + 0.4f * Mathf.Sin((float)i / n * 12f - time * 10f) : 1f;
+            c[i * 3] = SkillFx.A(color, edgeAlpha * wave);
+            c[i * 3 + 1] = SkillFx.A(color, fillAlpha * wave);
+            c[i * 3 + 2] = SkillFx.A(color, edgeAlpha * wave);
+        }
+        for (int i = 0; i < n - 1; i++)
+        {
+            int a = i * 3, b = (i + 1) * 3, t = i * 12;
+            tri[t] = a; tri[t + 1] = b; tri[t + 2] = a + 1;
+            tri[t + 3] = a + 1; tri[t + 4] = b; tri[t + 5] = b + 1;
+            tri[t + 6] = a + 1; tri[t + 7] = b + 1; tri[t + 8] = a + 2;
+            tri[t + 9] = a + 2; tri[t + 10] = b + 1; tri[t + 11] = b + 2;
+        }
+        s.mesh.Clear();
+        s.mesh.vertices = v;
+        s.mesh.colors = c;
+        s.mesh.triangles = tri;
+        s.mesh.RecalculateBounds();
+    }
+
+    Strip TakeStrip(int order)
+    {
+        Strip s = strips.Find(x => !x.used);
+        if (s == null)
+        {
+            s = new Strip { obj = new GameObject("ReleasePreviewStrip"), mesh = new Mesh() };
+            s.mesh.MarkDynamic();
+            s.obj.AddComponent<MeshFilter>().sharedMesh = s.mesh;
+            MeshRenderer mr = s.obj.AddComponent<MeshRenderer>();
+            if (material == null) material = new Material(Shader.Find("Sprites/Default"));
+            mr.sharedMaterial = material;
+            strips.Add(s);
+        }
+        s.used = true;
+        MeshRenderer renderer = s.obj.GetComponent<MeshRenderer>();
+        RenderLayers.Set(renderer, "Effect");
+        renderer.sortingOrder = order;
+        return s;
     }
 
     SpriteRenderer Take(Sprite sprite, int order)
     {
         SpriteRenderer s;
-        if (used < pool.Count && pool[used] != null) s = pool[used];
+        if (usedSprites < pool.Count && pool[usedSprites] != null) s = pool[usedSprites];
         else
         {
             s = SkillFx.Make("ReleasePreview", sprite, Vector3.zero, 1f, Color.clear, "Effect", order, null);
-            if (used < pool.Count) pool[used] = s; else pool.Add(s);
+            if (usedSprites < pool.Count) pool[usedSprites] = s; else pool.Add(s);
         }
-        used++;
+        usedSprites++;
         if (s.sprite != sprite) s.sprite = sprite;
         s.sortingOrder = order;
+        s.transform.rotation = Quaternion.identity;
         s.transform.localScale = Vector3.one;
         if (!s.gameObject.activeSelf) s.gameObject.SetActive(true);
         return s;
-    }
-
-    // 上向きの三角（矢じり）。大きさ1ユニット
-    static Sprite Triangle()
-    {
-        if (triangle != null) return triangle;
-        const int n = 32;
-        Texture2D t = new Texture2D(n, n) { filterMode = FilterMode.Point };
-        for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++)
-            {
-                float half = (1f - (float)y / n) * n * 0.5f;
-                t.SetPixel(x, y, Mathf.Abs(x - n * 0.5f) <= half ? Color.white : new Color(1f, 1f, 1f, 0f));
-            }
-        t.Apply();
-        return triangle = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
     }
 }
