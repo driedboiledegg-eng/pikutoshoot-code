@@ -268,7 +268,7 @@ Style: chunky readable inventory icons for a medieval fantasy RPG, each weapon d
 ## 12. 魔物使いの武器とアクセサリ
 - 武器「ボロボロの魔導書」（決定）：遠距離（念じる）。**葉の球を2つ続けて放つ**。倒すと奪える。
   今は使わなくなった青の魔導書の絵で仮置き。絵ができたら `Assets/assets/weapons/beast_grimoire_00.png`（本）と
-  `Assets/assets/weapons/leaf_orb.png`（葉の球）に置き、「Tools/ストーリー/魔物使いに魔導書を持たせる」をもう一度実行すると差し替わる
+  `Assets/assets/weapons/leaf_orb_0〜2.png`（葉の球・3コマ）に置き（2026-10-23 取り込み済み）、「Tools/ストーリー/魔物使いに魔導書を持たせる」をもう一度実行すると差し替わる
 - アクセサリ「獣語りの首飾り」（案）：呼んだ動物（仲間）が強くなる。奪える
 ```
 Pixel art game sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, no text, no letters.
