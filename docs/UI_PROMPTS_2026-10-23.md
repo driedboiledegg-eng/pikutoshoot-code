@@ -227,16 +227,17 @@ Style: a blacksmith-alchemist's fusion workbench, dark wood, iron and brass, fai
 
 ---
 
-## 10. チュートリアル（0章）の案内の素材
-魔王の本能・直感の声なので、紙の書類とは分けて「暗い紫の魔力の枠＋淡い光」でそろえる（操作ヒントの決まり：docs/story_spec.md §7-4）。
+## 10. チュートリアル（0章）の案内の素材（2回目：王道の中世ファンタジーRPG）
+1回目（暗い紫の魔力）は怪しすぎ、プレイヤーが魔王側だと悟られるので、王道のRPGの案内の見た目にする。
+古い羊皮紙＋金の縁＋青い淡い光（ギルドや冒険者の手引き書のような雰囲気）。
 ```
 Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, front view, no text, no letters, no numbers.
-Style: dark sorcery, the instincts of an awakened demon lord: dark violet translucent panels, thin glowing purple rune lines, faint mist, crisp 1-pixel outlines, limited palette, 16-bit era.
-1. a large explanation panel (about 128x72 pixels): a dark translucent violet slab with a thin glowing purple rune border, small ornaments at the four corners, faint mist at the edges. The inside is EMPTY and plain (it will be stretched).
-2. a small operation hint tag (about 48x16 pixels): a short dark violet plate with a glowing thin border, empty.
-3. a pointing hand cursor in two frames side by side (each about 20x24 pixels): a pale ghostly hand made of purple light with the index finger pointing down; frame A finger up, frame B finger pressing down.
-4. a highlight bracket set (about 40x40 pixels): four glowing purple corner brackets forming a square around an EMPTY center (it will be stretched around a target).
-5. a downward pointing arrow (about 16x20 pixels) made of purple light, for bouncing above a target.
-6. a "next" seal (about 24x24 pixels): a round dark wax seal with a faint glowing purple rune, empty center.
-7. a small round icon frame (about 32x32 pixels) of dark iron with purple glow, empty center (for showing a weapon or skill icon inside the explanation panel).
+Style: classic medieval fantasy RPG tutorial interface, like an adventurer's guidebook: warm aged parchment, polished gold and brass trim, small blue gemstones, a soft gentle light-blue glow. Friendly and heroic, nothing dark, no skulls, no purple, no smoke. Crisp 1-pixel outlines, limited palette, 16-bit era.
+1. a large explanation panel (about 128x72 pixels): a parchment sheet set in a thin gold frame with a small blue gem in each corner and a tiny gold ornament at the middle of the top and bottom edges. The inside is EMPTY plain parchment (it will be stretched).
+2. a small operation hint tag (about 48x16 pixels): a short ribbon-shaped parchment label with gold edges, empty.
+3. a pointing hand cursor in two frames side by side (each about 20x24 pixels): a white gloved hand with a gold cuff, index finger pointing down; frame A finger up, frame B finger pressing down with a small light-blue ripple under the fingertip.
+4. a highlight bracket set (about 40x40 pixels): four gold corner brackets with small blue gems, forming a square around an EMPTY center (they will be placed around a target).
+5. a downward pointing arrow (about 16x20 pixels): gold with a light-blue gem, for bouncing above a target.
+6. a "next" button (about 24x24 pixels): a round gold medallion with a blue gem in the center and a small right-pointing chevron engraved, empty around it.
+7. a small round icon frame (about 32x32 pixels): gold ring with four small blue gems, EMPTY transparent center (for showing a weapon or skill icon inside the explanation panel).
 ```
