@@ -331,6 +331,7 @@ public class EnemyTapDetail : MonoBehaviour
             img.sprite = icon;
             img.preserveAspect = true;
             img.raycastTarget = false;
+            IconTilt.Attach(img);
         }
 
         TextMeshProUGUI label = UITheme.NewText(row, name, 26f, UITheme.Text, TextAlignmentOptions.Left);

@@ -157,6 +157,7 @@ public class ItemCardView : MonoBehaviour
 
         iconImage = CreateImage(root, Color.white, null);
         iconImage.preserveAspect = true;
+        IconTilt.Attach(iconImage);   // 細長い武器の絵は斜めにして大きく
 
         if (art)
         {

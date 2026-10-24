@@ -953,6 +953,7 @@ public class EncyclopediaUI : MonoBehaviour
         {
             Image iconImg = CreateImage(iconBg.rectTransform, Color.white, icon);
             iconImg.preserveAspect = true;
+            IconTilt.Attach(iconImg);
             Stretch(iconImg.rectTransform, 16f, 16f, 16f, 16f);
             StoryIcon.Apply(iconImg, iconTone);
         }

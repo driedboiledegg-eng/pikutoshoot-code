@@ -572,6 +572,7 @@ public class HomeExpeditionView : MonoBehaviour
             bool hasIcon = i < icons.Count && icons[i] != null;
             slots[i].gameObject.SetActive(hasIcon);
             if (hasIcon) slots[i].sprite = icons[i];
+            IconTilt.Attach(slots[i]);
         }
     }
 

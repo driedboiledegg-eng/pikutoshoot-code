@@ -387,6 +387,7 @@ public class StoryUI : MonoBehaviour
             rr.sizeDelta = new Vector2(200f, 200f);
             Image ic = UIArt.Icon(rr, icon, "Icon");
             UITheme.Inset(ic.rectTransform, 36f, 36f, 36f, 36f);
+            IconTilt.Attach(ic);
             ic.transform.SetAsFirstSibling();
             textLeft = 280f;
         }

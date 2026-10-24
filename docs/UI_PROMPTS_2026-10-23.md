@@ -265,17 +265,17 @@ Style: chunky readable inventory icons for a medieval fantasy RPG, each weapon d
 12. a village chief's wooden sword: a carved wooden sword with a sun emblem on the guard
 ```
 
-## 12. 魔物使いの武器とアクセサリ（案）
-今の魔物使いは武器を持たない（動物が戦う）。持たせるなら、この2つを案にする（名前・中身は後で決める）。
-- 武器「羽飾りの獣杖」：遠距離（念じる）。獣の牙の形をした紫の光を飛ばす。奪うとプレイヤーが使える
-- アクセサリ「獣語りの首飾り」：呼んだ動物（仲間）が強くなる。奪える
-戦闘で回る武器の絵（縦長）と、アイコン（四角）を1枚にまとめて作る。
+## 12. 魔物使いの武器とアクセサリ
+- 武器「ボロボロの魔導書」（決定）：遠距離（念じる）。**葉の球を2つ続けて放つ**。倒すと奪える。
+  今は使わなくなった青の魔導書の絵で仮置き。絵ができたら `Assets/assets/weapons/beast_grimoire_00.png`（本）と
+  `Assets/assets/weapons/leaf_orb.png`（葉の球）に置き、「Tools/ストーリー/魔物使いに魔導書を持たせる」をもう一度実行すると差し替わる
+- アクセサリ「獣語りの首飾り」（案）：呼んだ動物（仲間）が強くなる。奪える
 ```
 Pixel art game sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, no text, no letters.
-Style: medieval dark fantasy, belongs to a half-demon beast tamer who wears a purple coat with feathers, crisp 1-pixel dark outlines, 16-bit era, limited palette (dark wood, bone white, deep purple, faint violet glow).
-1. WEAPON in-game sprite, standing vertically, about 30x100 pixels: a beast tamer's staff made of dark twisted wood, the top carved like a wolf's skull holding a small glowing purple orb in its jaws, two long black and purple feathers and a few small bones tied below the head with leather cords.
-2. the same staff as an inventory ICON, about 64x64 pixels, drawn diagonally (handle bottom-left, head top-right), handle shortened and the wolf-skull head drawn large and bold.
-3. the staff's PROJECTILE, about 24x24 pixels: a ghostly purple fang-shaped spirit flame flying to the right, with a short faint trail.
+Style: medieval dark fantasy, belongs to a half-demon beast tamer who wears a purple coat with feathers, crisp 1-pixel dark outlines, 16-bit era, limited palette (old leather browns, yellowed paper, moss green, deep purple, faint green glow).
+1. WEAPON in-game sprite, about 48x56 pixels: a tattered old spellbook floating half open, cracked dark brown leather cover with torn corners, loose yellowed pages sticking out, a few dry leaves and a small black-purple feather tucked between the pages, a faint green glow leaking from inside. Seen from the front, slightly tilted.
+2. the same book as an inventory ICON, about 64x64 pixels, drawn larger and bolder so it reads at small size.
+3. the PROJECTILE, about 24x24 pixels: a round orb of swirling green leaves with a soft bright green core, a few small leaves trailing behind it, flying to the right.
 4. ACCESSORY icon, about 64x64 pixels: a necklace of wolf and boar fangs strung on a leather cord with two small purple-black feathers and a central carved bone charm shaped like an animal paw, a faint purple glow around the charm.
 ```
 

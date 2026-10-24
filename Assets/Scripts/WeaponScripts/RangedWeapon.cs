@@ -50,8 +50,27 @@ public class RangedWeapon : WeaponBase
     {
         FireProjectile(target, damage,
             defenseBreakRate, bulletScale, 0f, isCritical);
+        // ★ 続けて放つ（魔導書の葉の球など。WeaponData.burstCount）
+        int burst = weaponData != null ? weaponData.burstCount : 1;
+        if (burst > 1)
+            StartCoroutine(FireBurst(target, burst - 1, weaponData.burstInterval,
+                damage, defenseBreakRate, bulletScale, isCritical));
     }
 }
+
+    System.Collections.IEnumerator FireBurst(GameObject target, int count, float interval,
+        float damage, float defenseBreakRate, float bulletScale, bool isCritical)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            yield return new WaitForSeconds(interval);
+            // 狙った敵が倒れていたら、今の狙い
+            GameObject t = target != null ? target : currentTarget;
+            if (t == null) yield break;
+            PlayFireRelease();
+            FireProjectile(t, damage, defenseBreakRate, bulletScale, 0f, isCritical);
+        }
+    }
 
     // ★追加：近くの敵を複数まとめて狙って、それぞれに1発ずつ撃つ
     // 近くの敵（または敵の弾）を複数まとめて狙って、それぞれに1発ずつ撃つ

@@ -74,7 +74,8 @@ public class UpgradePanelUI : MonoBehaviour
                     r.offsetMax = new Vector2(r.offsetMax.x, -(104f + UpgradeWorkbench.Height + 8f));
                 }
                 GridLayoutGroup g = itemListContent.GetComponent<GridLayoutGroup>();
-                if (g != null) { g.cellSize = new Vector2(196f, 206f); g.constraintCount = 5; g.spacing = new Vector2(10f, 10f); }
+                // ★ 横4列に。札を大きくしてアイコンを見やすく（以前は5列で小さかった）
+                if (g != null) { g.cellSize = new Vector2(248f, 260f); g.constraintCount = 4; g.spacing = new Vector2(12f, 12f); }
             }
         }
         Transform title = list.Find("TitleText");

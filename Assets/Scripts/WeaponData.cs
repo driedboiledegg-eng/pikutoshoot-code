@@ -167,6 +167,12 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("弾の速度（遠距離のみ）")]
     public float projectileSpeed = 10f;
 
+    [Tooltip("1回の攻撃で続けて放つ弾の数（遠距離のみ）。魔導書は2つ")]
+    [Min(1)] public int burstCount = 1;
+
+    [Tooltip("続けて放つ弾の間（秒）")]
+    public float burstInterval = 0.18f;
+
     [Tooltip("状態遷移時間")]
     public float firingDuration = 0.3f;
     public float postFireDuration = 3f;

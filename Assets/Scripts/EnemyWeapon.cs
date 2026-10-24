@@ -232,7 +232,25 @@ public class EnemyWeapon : MonoBehaviour
         }
     }
 
+    // ★ 続けて放つ（WeaponData.burstCount）。2発目からは同じ構えの位置から
     void FireAtPlayer(Vector3 from)
+    {
+        FireOne(from);
+        int burst = weaponData != null ? weaponData.burstCount : 1;
+        if (burst > 1) StartCoroutine(FireRest(from - transform.position, burst - 1, weaponData.burstInterval));
+    }
+
+    System.Collections.IEnumerator FireRest(Vector3 offset, int count, float interval)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            yield return new WaitForSeconds(interval);
+            if (player == null || SkillStatus.PlayerHidden) yield break;
+            FireOne(transform.position + offset);
+        }
+    }
+
+    void FireOne(Vector3 from)
     {
         if (player == null || projectilePrefab == null) return;
         BattleEvents.RaiseEnemyFired(GetComponentInParent<EnemyController>());

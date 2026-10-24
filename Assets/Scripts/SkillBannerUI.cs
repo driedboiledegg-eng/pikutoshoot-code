@@ -42,6 +42,23 @@ public class SkillBannerUI : MonoBehaviour
         public float scale;   // 1=通常、0.7=控えめ
         public float hold;
         public bool right;    // 右側に出す（手に入れた知らせ）
+        public Style style;   // ★ 2026-10-23：奪った（紫の帯）／手に入れた（羊皮紙の帯）
+        public bool isNew;    // 初めて手に入れた（封蝋の印）
+        public string typeLabel;
+    }
+
+    // 帯の見た目。絵（UI/Loot）が無ければ以前の板（Plain）
+    public enum Style { Plain, Steal, Gain }
+    static readonly Color GainTitle = new Color(0.25f, 0.15f, 0.08f, 1f);
+    static readonly Color GainSub = new Color(0.45f, 0.28f, 0.12f, 1f);
+    static readonly Color StealSub = new Color(0.85f, 0.7f, 1f, 1f);
+
+    static string TypeArt(string label)
+    {
+        if (string.IsNullOrEmpty(label)) return null;
+        if (label.Contains("武器")) return "Loot/type_weapon";
+        if (label.Contains("アクセ")) return "Loot/type_accessory";
+        return "Loot/type_skill";
     }
 
     readonly List<BannerView> active = new List<BannerView>();
@@ -85,6 +102,8 @@ public class SkillBannerUI : MonoBehaviour
             scale = 1f,
             hold = 1.3f,
             right = true,
+            style = Style.Gain,
+            typeLabel = typeLabel,
         });
     }
 
@@ -95,15 +114,20 @@ public class SkillBannerUI : MonoBehaviour
     {
         Push(new Request
         {
-            title = isNew ? "NEW  " + itemName : itemName,
+            title = isNew && !HasArt ? "NEW  " + itemName : itemName,
             sub = typeLabel + "を奪い取った！",
             icon = icon,
             accent = ItemCardView.RarityColor(Mathf.Clamp(rarity, 0, 4)),
             scale = isNew ? 1.1f : 1f,
             hold = 1.5f,
             right = true,
+            style = Style.Steal,
+            isNew = isNew,
+            typeLabel = typeLabel,
         });
     }
+
+    static bool HasArt => UIArt.Get("Loot/banner_steal") != null;
 
     // ★ 落ちている武器を拾った時（0章の木の枝・石）
     public static void ShowPickup(string itemName, Sprite icon, int rarity,
@@ -111,13 +135,16 @@ public class SkillBannerUI : MonoBehaviour
     {
         Push(new Request
         {
-            title = isNew ? "NEW  " + itemName : itemName,
+            title = isNew && !HasArt ? "NEW  " + itemName : itemName,
             sub = typeLabel + "を手に入れた",
             icon = icon,
             accent = ItemCardView.RarityColor(Mathf.Clamp(rarity, 0, 4)),
             scale = isNew ? 1.1f : 1f,
             hold = 1.5f,
             right = true,
+            style = Style.Gain,
+            isNew = isNew,
+            typeLabel = typeLabel,
         });
     }
 
@@ -231,6 +258,8 @@ public class SkillBannerUI : MonoBehaviour
         RectTransform self;      // 段の位置を受け持つ
         RectTransform plate;     // 横から滑り込む板
         Image plateImage, plateFrame, edgeBar, iconGlow, iconImage, flash, shine;
+        Image burst, socket, seal, typeBadge;   // ★ 帯の絵（UI/Loot）を使う時だけ
+        Style style;
         TextMeshProUGUI titleText, subText;
         RectTransform[] streaks, sparkles;
         Image[] streakImages, sparkleImages;
@@ -306,8 +335,15 @@ public class SkillBannerUI : MonoBehaviour
             iconGlow = NewImage(plate, GeneratedSprites.RadialGlow);
             PlaceLeft(iconGlow.rectTransform, 64f, 112f);
 
+            // ★ 奪った時の紫の弾ける光と、アイコンの丸い台（絵がある時）
+            burst = NewImage(plate, null);
+            burst.preserveAspect = true;
+            socket = NewImage(plate, null);
+            socket.preserveAspect = true;
+
             iconImage = NewImage(plate, null);
             iconImage.preserveAspect = true;
+            IconTilt.Attach(iconImage);
             PlaceLeft(iconImage.rectTransform, 64f, 70f);
 
             // 名前
@@ -330,6 +366,12 @@ public class SkillBannerUI : MonoBehaviour
             subRect.anchorMax = new Vector2(1f, 0.36f);
             subRect.offsetMin = new Vector2(114f, 8f);
             subRect.offsetMax = new Vector2(-18f, 0f);
+
+            // ★ 封蝋（初めて手に入れた）と種類の印
+            seal = NewImage(plate, null);
+            seal.preserveAspect = true;
+            typeBadge = NewImage(plate, null);
+            typeBadge.preserveAspect = true;
 
             // 板のふち
             plateFrame = NewImage(plate, GeneratedSprites.RoundedRectThickOutline);
@@ -431,6 +473,7 @@ public class SkillBannerUI : MonoBehaviour
                 titleText.rectTransform.localScale = new Vector3(scale, scale, 1f);
 
                 UpdateFlash(p, request.accent, width, height);
+                UpdateBurst(t);
                 UpdateStreaks(p, request.accent, width, height);
                 UpdateSparkles(p, request.accent, width, height);
                 yield return null;
@@ -450,6 +493,7 @@ public class SkillBannerUI : MonoBehaviour
                 shine.rectTransform.anchoredPosition =
                     new Vector2(Mathf.Lerp(-width * 0.8f, width * 0.8f, p), 0f);
                 SetAlpha(shine, Mathf.Sin(p * Mathf.PI) * 0.32f);
+                UpdateBurst(inTime + shown);
 
                 UpdateSparkles(1f + shown, request.accent, width, height);
                 yield return null;
@@ -477,6 +521,7 @@ public class SkillBannerUI : MonoBehaviour
 
         void Apply(Request request)
         {
+            ApplyStyle(request);
             titleText.text = request.title;
             titleText.fontSizeMax = 36f * request.scale;
             titleText.fontSizeMin = 19f * request.scale;
@@ -504,13 +549,68 @@ public class SkillBannerUI : MonoBehaviour
         void SetAlphas(Request request, float a)
         {
             a = Mathf.Clamp01(a);
-            SetAlpha(plateImage, a * 0.94f);
-            plateFrame.color = WithAlpha(request.accent, a);
-            edgeBar.color = WithAlpha(request.accent, a);
+            bool art = style != Style.Plain;
+            SetAlpha(plateImage, art ? a : a * 0.94f);
+            plateFrame.color = WithAlpha(request.accent, art ? 0f : a);
+            edgeBar.color = WithAlpha(request.accent, art ? 0f : a);
             iconGlow.color = WithAlpha(request.accent, a * 0.5f);
             SetAlpha(iconImage, request.icon != null ? a : 0f);
-            titleText.color = WithAlpha(Color.white, a);
-            subText.color = WithAlpha(request.accent, a * 0.95f);
+            titleText.color = WithAlpha(style == Style.Gain ? GainTitle : Color.white, a);
+            subText.color = style == Style.Gain ? WithAlpha(GainSub, a)
+                : style == Style.Steal ? WithAlpha(StealSub, a) : WithAlpha(request.accent, a * 0.95f);
+            if (socket.enabled) SetAlpha(socket, a);
+            if (seal.enabled) SetAlpha(seal, a);
+            if (typeBadge.enabled) SetAlpha(typeBadge, a);
+            if (burst.enabled && a < 1f && style == Style.Steal) SetAlpha(burst, Mathf.Min(burst.color.a, a));
+        }
+
+        // ★ 帯の絵（UI/Loot）：奪った＝紫の破れた羊皮紙、手に入れた＝羊皮紙。台・封蝋・種類の印
+        void ApplyStyle(Request request)
+        {
+            Sprite plateArt = request.style == Style.Steal ? UIArt.Get("Loot/banner_steal")
+                : request.style == Style.Gain ? UIArt.Get("Loot/banner_gain") : null;
+            style = plateArt != null ? request.style : Style.Plain;
+            bool art = style != Style.Plain;
+            float s = request.scale;
+
+            plateImage.sprite = art ? plateArt : GeneratedSprites.RoundedRect;
+            plateImage.type = Image.Type.Sliced;
+            // 小さな絵を大きな帯に伸ばすので、ふちの太さを帯の高さに合わせる
+            plateImage.pixelsPerUnitMultiplier = art ? plateArt.rect.height / (PlateHeight * s) : 1f;
+            plateImage.color = art ? Color.white : new Color(0.07f, 0.06f, 0.11f, 0.94f);
+
+            Sprite socketArt = art ? UIArt.Get(style == Style.Steal ? "Loot/socket_steal" : "Loot/socket_gain") : null;
+            socket.sprite = socketArt;
+            socket.enabled = socketArt != null && request.icon != null;
+            if (socket.enabled) PlaceLeft(socket.rectTransform, 62f * s, 112f * s);
+
+            Sprite burstArt = style == Style.Steal ? UIArt.Get("Loot/burst") : null;
+            burst.sprite = burstArt;
+            burst.enabled = burstArt != null && request.icon != null;
+            if (burst.enabled) { PlaceLeft(burst.rectTransform, 62f * s, 170f * s); SetAlpha(burst, 0f); }
+
+            Sprite sealArt = art && request.isNew ? UIArt.Get("Loot/seal_new") : null;
+            seal.sprite = sealArt;
+            seal.enabled = sealArt != null;
+            if (seal.enabled) PlaceLeft(seal.rectTransform, 22f * s, 46f * s, 30f * s);
+
+            Sprite typeArt = art && request.icon != null ? UIArt.Get(TypeArt(request.typeLabel)) : null;
+            typeBadge.sprite = typeArt;
+            typeBadge.enabled = typeArt != null;
+            if (typeBadge.enabled) PlaceLeft(typeBadge.rectTransform, 100f * s, 38f * s, -30f * s);
+
+            iconGlow.gameObject.SetActive(!art);   // 絵の台がある時は、丸い光は出さない
+        }
+
+        // 奪った時：紫の光が弾けて広がり、消える
+        void UpdateBurst(float t)
+        {
+            if (!burst.enabled) return;
+            float p = Mathf.Clamp01(t / 0.7f);
+            float k = Mathf.Lerp(0.6f, 1.25f, 1f - (1f - p) * (1f - p));
+            burst.rectTransform.localScale = new Vector3(k, k, 1f);
+            burst.rectTransform.localRotation = Quaternion.Euler(0f, 0f, p * 40f);
+            SetAlpha(burst, p < 0.2f ? p / 0.2f : 1f - (p - 0.2f) / 0.8f);
         }
 
         void UpdateFlash(float p, Color accent, float width, float height)
@@ -565,11 +665,11 @@ public class SkillBannerUI : MonoBehaviour
             rt.pivot = new Vector2(0.5f, 0.5f);
         }
 
-        static void PlaceLeft(RectTransform rt, float x, float size)
+        static void PlaceLeft(RectTransform rt, float x, float size, float y = 0f)
         {
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(x, 0f);
+            rt.anchoredPosition = new Vector2(x, y);
             rt.sizeDelta = new Vector2(size, size);
         }
     }

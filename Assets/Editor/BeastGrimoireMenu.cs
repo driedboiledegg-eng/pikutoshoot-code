@@ -1,0 +1,178 @@
+using UnityEditor;
+using UnityEngine;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 魔物使いの武器「ボロボロの魔導書」を作って持たせる（2026-10-23。値は【仮】）
+//
+// 「Tools/ストーリー/魔物使いに魔導書を持たせる」
+//   ・P_BeastGrimoire（プレイヤー用）と E_BeastGrimoire（敵用。倒すと奪える）を Chapter1 に作る
+//   ・攻撃：葉の球を2つ続けて放つ（WeaponData.burstCount = 2）。念じる動き（Cast）
+//   ・弾：Projectile_LeafOrb。葉の球の絵（assets/weapons/leaf_orb.png）があれば使い、無ければ青の魔導書の弾を緑に染める
+//   ・武器の絵：assets/weapons/beast_grimoire_00.png があれば使い、無ければ青の魔導書（使わなくなった武器）の絵を借りる
+//   ・魔族の動物使いに EnemyWeapon（E_BeastGrimoire）を付ける
+// 絵が届いたら、もう一度実行すると差し替わる。何度実行しても同じ値になる。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public static class BeastGrimoireMenu
+{
+    const string Chapter1 = "Assets/Resources/WeaponData/Chapter1";
+    const string PlaceholderWeapon = "Assets/Resources/WeaponData/Prototype_Weapon/M_A_R_AzureGrimoire.asset";
+    const string BookSpritePath = "Assets/assets/weapons/beast_grimoire_00.png";
+    const string OrbSpritePath = "Assets/assets/weapons/leaf_orb.png";
+    const string OrbPrefabPath = "Assets/Prefab/Projectile/Projectile_LeafOrb.prefab";
+    const string TamerPath = "Assets/Prefab/Enemy/魔族の動物使い.prefab";
+    static readonly Color LeafGreen = new Color(0.55f, 1f, 0.45f, 1f);
+
+    [MenuItem("Tools/ストーリー/魔物使いに魔導書を持たせる")]
+    static void Apply()
+    {
+        WeaponData placeholder = AssetDatabase.LoadAssetAtPath<WeaponData>(PlaceholderWeapon);
+        Sprite book = AssetDatabase.LoadAssetAtPath<Sprite>(BookSpritePath);
+        if (book == null && placeholder != null) book = placeholder.weaponSprite;
+        GameObject orb = LeafOrb(placeholder);
+
+        WeaponData player = Make($"{Chapter1}/P_BeastGrimoire.asset", w =>
+        {
+            w.weaponName = "ボロボロの魔導書";
+            w.description = "魔物使いが持っていた、破れかけの魔導書。葉の球を2つ続けて放つ。【性能は仮】";
+            w.rarity = WeaponRarity.SR;
+            w.shopPrice = 0;
+            Common(w, book, orb);
+            w.attackRange = 4.5f;
+            Timing(w, 0.35f, 1.3f, 1.85f);   // 3.5秒に1回、2発
+            Levels(w, 11f, 0.6f);
+            w.defaultRadius = 1.2f; w.altRadius = 2.5f;
+            w.orbitSpeed = 70f; w.orbitSpeedAtMax = 45f; w.radiusChangeTime = 0.35f;
+            w.orbitShape = OrbitShape.Ellipse; w.orbitEllipseRatio = 0.85f; w.orbitPrecessionSpeed = 12f;
+            w.stealResult = null;
+        });
+
+        WeaponData enemy = Make($"{Chapter1}/E_BeastGrimoire.asset", w =>
+        {
+            w.weaponName = "ボロボロの魔導書（敵）";
+            w.description = "魔物使いの魔導書。";
+            w.rarity = WeaponRarity.SR;
+            w.shopPrice = 0;
+            Common(w, book, orb);
+            w.attackRange = 6f;
+            Timing(w, 0.5f, 1.6f, 2.0f);
+            Levels(w, 7f, 0.5f);
+            w.stealResult = player;
+            w.stealChance = 0.35f;
+        });
+
+        AttachToTamer(enemy);
+        AssetDatabase.SaveAssets();
+        Debug.Log("魔物使いに「ボロボロの魔導書」を持たせました（葉の球を2つ続けて放つ。値は【仮】）");
+    }
+
+    static void Common(WeaponData w, Sprite book, GameObject orb)
+    {
+        w.weaponSprite = book;
+        w.iconSprite = book;
+        w.weaponScale = new Vector2(0.4f, 0.4f);
+        w.projectilePrefab = orb;
+        w.projectileSpeed = 7f;
+        w.projectileSpinSpeed = 0f;
+        w.element = WeaponElement.Magic;
+        w.weaponType = WeaponType.Attack;
+        w.moveType = WeaponMoveType.Ranged;
+        w.rangedMotion = RangedMotion.Cast;
+        w.burstCount = 2;
+        w.burstInterval = 0.2f;
+        w.slashCount = 1;
+    }
+
+    static void Timing(WeaponData w, float firing, float post, float charging)
+    {
+        w.firingDuration = firing;
+        w.postFireDuration = post;
+        w.chargingDuration = charging;
+    }
+
+    // Lv1 の威力（1発あたり。レベルごとに2割ずつ上がる）
+    static void Levels(WeaponData w, float power, float reference)
+    {
+        int[] cost = { 0, 300, 700, 1400, 2800 };
+        w.levelData = new WeaponLevelData[5];
+        for (int i = 0; i < 5; i++)
+            w.levelData[i] = new WeaponLevelData
+            {
+                attackPower = Mathf.Round(power * (1f + 0.2f * i)),
+                defensePower = 0f,
+                attackReferenceRate = reference,
+                criticalRate = 0.08f,
+                criticalMultiplier = 2f,
+                maxDamagePercent = 100f,
+                upgradeCost = cost[i],
+            };
+    }
+
+    static WeaponData Make(string path, System.Action<WeaponData> setup)
+    {
+        WeaponData w = AssetDatabase.LoadAssetAtPath<WeaponData>(path);
+        bool isNew = w == null;
+        if (isNew) w = ScriptableObject.CreateInstance<WeaponData>();
+        setup(w);
+        if (isNew) AssetDatabase.CreateAsset(w, path);
+        EditorUtility.SetDirty(w);
+        return w;
+    }
+
+    // 葉の球：絵があればそれを、無ければ魔導書の弾を緑に染める
+    static GameObject LeafOrb(WeaponData placeholder)
+    {
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(OrbPrefabPath);
+        GameObject obj;
+        if (existing != null) obj = PrefabUtility.LoadPrefabContents(OrbPrefabPath);
+        else
+        {
+            if (placeholder == null || placeholder.projectilePrefab == null)
+            {
+                Debug.LogError("葉の球の元にする弾が見つかりません");
+                return null;
+            }
+            obj = Object.Instantiate(placeholder.projectilePrefab);
+        }
+        obj.name = "Projectile_LeafOrb";
+
+        Sprite orbSprite = AssetDatabase.LoadAssetAtPath<Sprite>(OrbSpritePath);
+        foreach (SpriteRenderer sr in obj.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (orbSprite != null) { sr.sprite = orbSprite; sr.color = Color.white; }
+            else sr.color = LeafGreen;
+        }
+        foreach (TrailRenderer tr in obj.GetComponentsInChildren<TrailRenderer>(true))
+        {
+            tr.startColor = LeafGreen;
+            tr.endColor = new Color(LeafGreen.r, LeafGreen.g, LeafGreen.b, 0f);
+        }
+        foreach (ParticleSystem ps in obj.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            ParticleSystem.MainModule main = ps.main;
+            main.startColor = LeafGreen;
+        }
+
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(obj, OrbPrefabPath);
+        if (existing != null) PrefabUtility.UnloadPrefabContents(obj);
+        else Object.DestroyImmediate(obj);
+        return prefab;
+    }
+
+    static void AttachToTamer(WeaponData weapon)
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(TamerPath) == null)
+        {
+            Debug.LogWarning($"見つかりません：{TamerPath}");
+            return;
+        }
+        GameObject contents = PrefabUtility.LoadPrefabContents(TamerPath);
+        EnemyWeapon held = contents.GetComponent<EnemyWeapon>();
+        if (held == null) held = contents.AddComponent<EnemyWeapon>();
+        held.weaponData = weapon;
+        held.weaponLevel = 1;
+        held.attackRange = 6f;
+        held.weaponOffset = new Vector2(0.5f, 0f);
+        PrefabUtility.SaveAsPrefabAsset(contents, TamerPath);
+        PrefabUtility.UnloadPrefabContents(contents);
+    }
+}
