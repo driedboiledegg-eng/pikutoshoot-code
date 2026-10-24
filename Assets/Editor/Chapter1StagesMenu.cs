@@ -24,7 +24,7 @@ public static class Chapter1StagesMenu
     const string GroundData = "Assets/Resources/GroundData";
     const string StageFolder = "Assets/Resources/StageData";
     const string ContinentPath = StageFolder + "/Continent_01_Data.asset";
-    const string OldStage1Path = StageFolder + "/Stage1_Data.asset";   // 以前の1章の1ステージ目（絵・BGMを借りる）
+    const string OldStage1Path = StageFolder + "/C1_Stage01_Data.asset";   // 1章の1ステージ目（絵・BGMを借りる。以前の Stage1_Data は 2026-10-23 に消した）
     const string EnemyFolder = "Assets/Prefab/Enemy";
     const string A = "Assets/assets";
 
@@ -384,7 +384,7 @@ public static class Chapter1StagesMenu
             stage.goldReward = 200;
             stage.deathCoinReward = 5;
 
-            // 【仮】ステージの絵とBGMは、以前の1ステージ目の物を借りる
+            // 【仮】ステージの絵とBGMは、1章の1ステージ目の物を借りる
             StageData old = AssetDatabase.LoadAssetAtPath<StageData>(OldStage1Path);
             if (old != null)
             {
