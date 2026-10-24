@@ -6,7 +6,7 @@ using TMPro;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 設定画面（ホームの上の帯の「設定」ボタンから開く。コードで組み立て）
 //
-//   BGM の音量／効果音の音量／フレームレート（30・60）／画面の揺れ（オン・オフ）
+//   BGM の音量／効果音の音量／フレームレート（30・60）／画面の揺れ・振動・長押しの攻撃範囲の表示（オン・オフ）
 //   一番下に「データを削除」：確認してから、セーブデータを消してタイトルからやり直す（GameDataReset）
 // 変えた値はその場で反映・保存する（GameSettings）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -22,6 +22,7 @@ public class SettingsPanel : MonoBehaviour
         public const string FrameRateNote = "60 の方がなめらか。30 は電池が長もちする";
         public const string ScreenShake = "画面の揺れ";
         public const string Vibration = "振動";
+        public const string ReleaseGuide = "長押しの攻撃範囲";
         public const string On = "オン";
         public const string Off = "オフ";
         public const string DeleteData = "データを削除";
@@ -34,7 +35,7 @@ public class SettingsPanel : MonoBehaviour
 
     const int SortingOrder = 300;          // ホームの画面より手前、案内（StoryUI：400）より奥
     const float PanelWidth = 880f;
-    const float PanelHeight = 1240f;
+    const float PanelHeight = 1390f;
     const float RowHeight = 150f;
     const float SePreviewInterval = 0.15f;
 
@@ -43,6 +44,7 @@ public class SettingsPanel : MonoBehaviour
     Button[] frameRateButtons;
     Button shakeOnButton, shakeOffButton;
     Button vibrationOnButton, vibrationOffButton;
+    Button guideOnButton, guideOffButton;
     GameObject confirmDialog;
     float lastSePreview;
 
@@ -106,6 +108,8 @@ public class SettingsPanel : MonoBehaviour
             GameSettings.Vibration = v;
             if (v) Haptics.Medium();   // オンにした時に、どんな振動か分かるように
         }, out vibrationOnButton, out vibrationOffButton);
+        y += RowHeight;
+        AddOnOffRow(pr, Text.ReleaseGuide, y, v => GameSettings.ReleaseGuide = v, out guideOnButton, out guideOffButton);
 
         // 一番下：データを削除
         Image line = UITheme.NewPanel(pr, UITheme.Line, "Line");
@@ -201,6 +205,8 @@ public class SettingsPanel : MonoBehaviour
         SetSelected(shakeOffButton, !GameSettings.ScreenShake);
         SetSelected(vibrationOnButton, GameSettings.Vibration);
         SetSelected(vibrationOffButton, !GameSettings.Vibration);
+        SetSelected(guideOnButton, GameSettings.ReleaseGuide);
+        SetSelected(guideOffButton, !GameSettings.ReleaseGuide);
     }
 
     static void SetSelected(Button button, bool selected)

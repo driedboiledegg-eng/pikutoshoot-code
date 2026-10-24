@@ -21,6 +21,7 @@ public static class GameSettings
     const string FrameRateKey = "settings.frameRate";
     const string ScreenShakeKey = "settings.screenShake";
     const string VibrationKey = "settings.vibration";
+    const string ReleaseGuideKey = "settings.releaseGuide";
 
     const int DefaultFrameRate = 60;
 
@@ -63,6 +64,17 @@ public static class GameSettings
         set
         {
             PlayerPrefs.SetInt(ScreenShakeKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+
+    // ★ 長押しを離した時に当たる所の表示（近接の台形・遠距離の光の筋。ReleaseRangePreview）。2026-10-23
+    public static bool ReleaseGuide
+    {
+        get => PlayerPrefs.GetInt(ReleaseGuideKey, 1) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(ReleaseGuideKey, value ? 1 : 0);
             PlayerPrefs.Save();
         }
     }

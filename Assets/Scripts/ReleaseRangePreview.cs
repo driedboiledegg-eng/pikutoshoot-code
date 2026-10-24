@@ -40,8 +40,10 @@ public class ReleaseRangePreview : MonoBehaviour
         usedSprites = 0;
         marked.Clear();
 
+        bool show = GameSettings.ReleaseGuide;   // ★ 設定でオフにできる
         foreach (WeaponBase w in GetComponentsInChildren<WeaponBase>())
         {
+            if (!show) break;
             if (w == null || !w.HasPlayerHold || !w.IsHoldInput) continue;
             if (w.IsMeleeOrbit) DrawSweep(w, pulse);
             else if (w.IsReleaseShotReady) DrawShot(w, pulse);
