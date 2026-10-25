@@ -223,6 +223,11 @@ public class StageSelectManager : MonoBehaviour
             selectedStage = stage;
             PanMapTo(stage, animate: false);
             ApplySelectionVisual(stage);
+            if (isActiveAndEnabled)
+            {
+                if (stripCenterCoroutine != null) StopCoroutine(stripCenterCoroutine);
+                stripCenterCoroutine = StartCoroutine(CenterStripWhenShown(stage));
+            }
             return;
         }
     }
@@ -260,6 +265,9 @@ public class StageSelectManager : MonoBehaviour
         selectedStage = initialStage;
         PanMapTo(initialStage, animate: false);
         ApplySelectionVisual(initialStage);
+        // ★ 2026-10-25：下の依頼書の並びも、選んでいるステージ（前回のステージ）が真ん中に来るように
+        if (stripCenterCoroutine != null) StopCoroutine(stripCenterCoroutine);
+        if (isActiveAndEnabled) stripCenterCoroutine = StartCoroutine(CenterStripWhenShown(initialStage));
 
         // ★ ステージ選択画面が実際に開かれたら、
         //   解放・クリアの演出を再生する
@@ -298,37 +306,84 @@ public class StageSelectManager : MonoBehaviour
         // ★ ステージ選択画面が表示されるまで待つ
         yield return new WaitUntil(IsStageSelectVisible);
 
-        yield return new WaitForSeconds(0.2f); // 画面が開ききるのを少し待つ
+        yield return new WaitForSeconds(0.35f); // 画面が開ききるのを少し待つ
 
+        // ★ 2026-10-25：同時に全部出すのをやめ、順番に見せる。
+        //   ① クリアしたステージへ地図と並びを寄せて「討伐済」 → ② 新しく解放されたステージへ寄せて解放 → ③ そこを選んだ状態に
+        List<StageData> cleared = new List<StageData>(), unlocked = new List<StageData>();
         foreach (StageData stage in continent.stages)
         {
             if (stage == null) continue;
-
-            if (GameManager.Instance.HasPendingUnlockAnim(stage.stageName))
-            {
-                if (cardUIByStage.TryGetValue(stage, out StageCardUI card)
-                    && card != null)
-                    card.PlayUnlockEffect();
-
-                if (markerUIByStage.TryGetValue(stage, out StageCardUI marker)
-                    && marker != null)
-                    marker.PlayUnlockEffect();
-            }
-
-            if (GameManager.Instance.HasPendingClearAnim(stage.stageName))
-            {
-                if (cardUIByStage.TryGetValue(stage, out StageCardUI card)
-                    && card != null)
-                    card.PlayClearEffect();
-
-                if (markerUIByStage.TryGetValue(stage, out StageCardUI marker)
-                    && marker != null)
-                    marker.PlayClearEffect();
-            }
+            if (GameManager.Instance.HasPendingClearAnim(stage.stageName)) cleared.Add(stage);
+            if (GameManager.Instance.HasPendingUnlockAnim(stage.stageName)) unlocked.Add(stage);
+        }
+        foreach (StageData stage in cleared)
+        {
+            yield return FocusForEffect(stage);
+            if (cardUIByStage.TryGetValue(stage, out StageCardUI card) && card != null) card.PlayClearEffect();
+            if (markerUIByStage.TryGetValue(stage, out StageCardUI marker) && marker != null) marker.PlayClearEffect();
+            yield return new WaitForSeconds(0.9f);
+        }
+        foreach (StageData stage in unlocked)
+        {
+            yield return FocusForEffect(stage);
+            if (cardUIByStage.TryGetValue(stage, out StageCardUI card) && card != null) card.PlayUnlockEffect();
+            if (markerUIByStage.TryGetValue(stage, out StageCardUI marker) && marker != null) marker.PlayUnlockEffect();
+            yield return new WaitForSeconds(0.8f);
         }
 
         // 再生し終えたので予約を消費済みにする
         GameManager.Instance.ClearPendingAnims();
+    }
+
+    // そのステージを選び、地図と下の並びをそこへ寄せる（演出の前）
+    IEnumerator FocusForEffect(StageData stage)
+    {
+        selectedStage = stage;
+        PanMapTo(stage, animate: true);
+        ApplySelectionVisual(stage);
+        yield return CenterStripOn(stage, animate: true);
+        yield return new WaitForSeconds(0.15f);
+    }
+
+    // ━━━ ★ 2026-10-25：下の依頼書の並びを、そのステージの紙が真ん中に来るように送る ━━━
+    Coroutine stripCenterCoroutine;
+
+    IEnumerator CenterStripWhenShown(StageData stage)
+    {
+        yield return new WaitUntil(IsStageSelectVisible);
+        yield return null;   // 並びの大きさが決まるのを待つ
+        yield return CenterStripOn(stage, animate: false);
+    }
+
+    IEnumerator CenterStripOn(StageData stage, bool animate)
+    {
+        if (stage == null || stageListContent == null) yield break;
+        if (!cardUIByStage.TryGetValue(stage, out StageCardUI card) || card == null) yield break;
+        RectTransform content = stageListContent as RectTransform;
+        ScrollRect scroll = content != null ? content.GetComponentInParent<ScrollRect>(true) : null;
+        if (content == null || scroll == null) yield break;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+        RectTransform vp = scroll.viewport != null ? scroll.viewport : (RectTransform)content.parent;
+        RectTransform cr = (RectTransform)card.transform;
+        float cardX = content.InverseTransformPoint(cr.TransformPoint(cr.rect.center)).x - content.rect.xMin;
+        float vw = vp.rect.width;
+        float maxScroll = Mathf.Max(0f, content.rect.width - vw);
+        float targetX = -Mathf.Clamp(cardX - vw * 0.5f, 0f, maxScroll);
+        scroll.StopMovement();
+        if (!animate)
+        {
+            content.anchoredPosition = new Vector2(targetX, content.anchoredPosition.y);
+            yield break;
+        }
+        float startX = content.anchoredPosition.x;
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.35f)
+        {
+            float k = 1f - (1f - t) * (1f - t);
+            content.anchoredPosition = new Vector2(Mathf.Lerp(startX, targetX, k), content.anchoredPosition.y);
+            yield return null;
+        }
+        content.anchoredPosition = new Vector2(targetX, content.anchoredPosition.y);
     }
 
     // ← ボタン
@@ -986,10 +1041,11 @@ public class StageSelectManager : MonoBehaviour
             return;
         }
 
-        // 1回目：選択を切り替えて、地図をそのステージまで移動させる
+        // 1回目：選択を切り替えて、地図をそのステージまで移動させる（下の並びも、その紙を真ん中へ）
         selectedStage = stage;
         PanMapTo(stage, animate: true);
         ApplySelectionVisual(stage);
+        StartCoroutine(CenterStripOn(stage, animate: true));
     }
 
     // ★ 依頼書を押した：選んで地図を動かし、その紙が持ち上がりながら裏返って大きくなり、裏が詳細になる（2026-10-22）

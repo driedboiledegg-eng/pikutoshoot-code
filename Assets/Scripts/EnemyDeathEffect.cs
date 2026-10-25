@@ -42,6 +42,43 @@ public class EnemyDeathEffect : MonoBehaviour
         public StealResult steal;   // 武器：奪取の抽選結果（null＝奪えない武器）
         public bool resolved;       // 武器：着地後の「奪う／割れる」を済ませたか
         public bool fadeByAlpha;    // 破片：崩れて消える処理が使えない素材なので、透明にして消す
+        // ★ 2026-10-25：会心で白く光った・凍って青くなった…など、色が変わったまま倒れた時、散りながら元の色に戻す
+        public bool restoreColor;
+        public Color startColor, endColor;
+        public float startFlash, colorTime;
+    }
+
+    static readonly int FlashPropId = Shader.PropertyToID("_Flash");
+    const float ColorRestoreTime = 0.45f;
+
+    // 破片の色を、元の色（白＝絵のまま）へ戻し始める
+    static void BeginRestore(Falling f, Color end)
+    {
+        if (f.renderer == null) return;
+        f.restoreColor = true;
+        f.startColor = f.renderer.color;
+        f.endColor = new Color(end.r, end.g, end.b, f.startColor.a);
+        MaterialPropertyBlock b = new MaterialPropertyBlock();
+        f.renderer.GetPropertyBlock(b);
+        f.startFlash = b.GetFloat(FlashPropId);
+    }
+
+    static void UpdateRestore(Falling f, float dt)
+    {
+        if (!f.restoreColor || f.renderer == null) return;
+        f.colorTime += dt;
+        float k = Mathf.Clamp01(f.colorTime / ColorRestoreTime);
+        Color c = Color.Lerp(f.startColor, f.endColor, k);
+        c.a = f.renderer.color.a;   // 透け具合は消える処理が受け持つ
+        f.renderer.color = c;
+        if (f.startFlash > 0f)
+        {
+            MaterialPropertyBlock b = new MaterialPropertyBlock();
+            f.renderer.GetPropertyBlock(b);
+            b.SetFloat(FlashPropId, Mathf.Lerp(f.startFlash, 0f, k));
+            f.renderer.SetPropertyBlock(b);
+        }
+        if (k >= 1f) f.restoreColor = false;
     }
 
     // 破片の飛ばし方
@@ -204,6 +241,17 @@ public class EnemyDeathEffect : MonoBehaviour
                       float ground, float force, Color? tint = null)
     {
         if (from == null || from.sprite == null) return;
+        int firstNew = falling.Count;
+        try { CreateDebrisInner(from, grid, maxCount, mode, ground, force, tint); }
+        finally
+        {
+            for (int i = firstNew; i < falling.Count; i++) BeginRestore(falling[i], tint ?? Color.white);
+        }
+    }
+
+    void CreateDebrisInner(SpriteRenderer from, Vector2Int grid, int maxCount, DebrisMode mode,
+                      float ground, float force, Color? tint)
+    {
 
         Sprite source = from.sprite;
         Rect rect = source.rect;
@@ -306,6 +354,13 @@ public class EnemyDeathEffect : MonoBehaviour
     public void AddParts(List<SpriteRenderer> parts)
     {
         if (parts.Count == 0) return;
+        int firstNew = falling.Count;
+        AddPartsInner(parts);
+        for (int i = firstNew; i < falling.Count; i++) BeginRestore(falling[i], Color.white);
+    }
+
+    void AddPartsInner(List<SpriteRenderer> parts)
+    {
         Bounds all = parts[0].bounds;
         foreach (SpriteRenderer p in parts) if (p != null) all.Encapsulate(p.bounds);
         Vector3 center = all.center;
@@ -406,6 +461,7 @@ public class EnemyDeathEffect : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             Falling f = falling[i];
+            UpdateRestore(f, dt);
             if (f.renderer == null) continue;
             Transform t = f.renderer.transform;
 

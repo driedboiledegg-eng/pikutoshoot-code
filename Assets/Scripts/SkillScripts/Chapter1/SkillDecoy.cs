@@ -97,6 +97,9 @@ public class SkillDecoy : MonoBehaviour
         {
             if (!src.enabled || src.sprite == null || !src.gameObject.activeInHierarchy) continue;
             if (src.GetComponentInParent<RallyGlow>() != null) continue;
+            // ★ 2026-10-25：本体だけを写す（周りを回る武器・その光は写さない。画面がごちゃごちゃするので）
+            if (src.GetComponentInParent<WeaponBase>() != null) continue;
+            if (src.name.StartsWith("HeldWeapon") || src.name.StartsWith("Charge") || src.name.StartsWith("Release")) continue;
             GameObject c = new GameObject(src.name);
             c.transform.SetParent(transform, false);
             c.transform.localPosition = source.InverseTransformPoint(src.transform.position);

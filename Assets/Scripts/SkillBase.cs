@@ -178,9 +178,18 @@ public abstract class SkillBase : MonoBehaviour
         }
 
         // ★ 自動発動：条件を満たしたら自分で使う（敵が使う時は EnemySkillController が決める）
-        if (IsAuto && !aiControlled && !isBusy && CasterAlive && !AutoOff && CheckCondition())
+        //   2026-10-25：プレイヤーの自動スキルは、同時に発動しない（同じスキルを2つ付けていても、攻撃のスキルでも、前の発動が終わってから）
+        if (IsAuto && !aiControlled && !isBusy && CasterAlive && !AutoOff
+            && Time.time >= playerAutoNextTime && CheckCondition())
+        {
+            playerAutoNextTime = Time.time + Mathf.Max(AutoGap, prepareDuration + postActivateDuration + 0.3f);
             Activate(playSound: false);
+        }
     }
+
+    // プレイヤーの自動スキルの、次に発動してよい時刻（全部の自動スキルで共有）
+    static float playerAutoNextTime;
+    const float AutoGap = 1.2f;
 
     // 自動発動の条件（AutoSkillBase の子クラスで上書きする）
     protected virtual bool CheckCondition() => true;
@@ -348,6 +357,10 @@ public abstract class SkillBase : MonoBehaviour
 
     void BeginCooldown()
     {
+        // ★ 2026-10-25：プレイヤーの自動スキルが、ステージの始まってすぐに発動した時（脱兎の最初の「よけ」など）は、
+        //   クールタイムに入らない（最初の1回は準備済み。以前はステージの始めからクールタイム中に見えた）
+        if (IsAuto && !IsEnemyCast && Time.timeSinceLevelLoad < 2f) return;
+
         // ★ manualCooldown=true の場合はここでは開始しない
         //    （PetSummonSkillなど「最後の処理が終わってから」開始したいスキル用）
         if (!manualCooldown)

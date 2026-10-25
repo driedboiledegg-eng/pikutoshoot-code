@@ -17,50 +17,46 @@ public abstract class DragSkillBase : SkillBase
     // 発射方向
     protected Vector2 fireDirection;
 
-    // ドラッグ開始（SkillButtonUIから呼ばれる）
+    // ━━━ ★ 2026-10-25 作り直し：指を置いた所を狙う ━━━
+    //   ・選んだだけでは範囲を出さない
+    //   ・指を置いた瞬間、その場所を狙う範囲を出す（プレイヤーから指の方へ）
+    //   ・指を動かすと、動かした分×感度（設定）だけ狙う所が動く。遅れや、急に向きが変わることはない
+    //   ・離すと、その狙いで撃つ（やめる時は、カードの並びの上か、画面の上のキャンセルの置き場で離す）
+    Vector2 aimPoint;
+
+    // 感度：設定の 0〜1 を、指の動きに掛ける倍率 0.4〜1.6 にする（0.5 で指と同じだけ動く）
+    static float SensitivityScale => Mathf.Lerp(0.4f, 1.6f, GameSettings.DragSensitivity);
+
     public void OnDragStart(Vector2 screenPos)
     {
         if (!IsReady) return;
 
         isDragging = true;
         dragStartPos = screenPos;
-        hasAim = false;
+        aimPoint = screenPos;
         OnDragStarted(screenPos);
+        ShowAimPreview(true);
+        UpdateAimPreview(AimDirection());
     }
 
-    // ドラッグ中（SkillButtonUIから毎フレーム呼ばれる）
     public void OnDragUpdate(Vector2 screenPos)
     {
         if (!isDragging) return;
 
         dragEndPos = screenPos;
-        OnDragging(screenPos);
-
-        // ★ 2026-10-25：感度（設定）。少し動かしただけでは向きを変えず（遊び）、向きは指の方へ滑らかに回る
-        Vector2 delta = screenPos - dragStartPos;
-        float s = GameSettings.DragSensitivity;
-        float deadZone = Screen.height * Mathf.Lerp(0.07f, 0.015f, s);
-        if (delta.magnitude < deadZone) return;
-        Vector2 target = delta.normalized;
-        if (!hasAim) { aimDirection = target; hasAim = true; }
-        else
-        {
-            float maxDegrees = Mathf.Lerp(150f, 1100f, s) * Time.unscaledDeltaTime;
-            float angle = Vector2.SignedAngle(aimDirection, target);
-            float stepAngle = Mathf.Clamp(angle, -maxDegrees, maxDegrees) * Mathf.Deg2Rad;
-            aimDirection = new Vector2(
-                aimDirection.x * Mathf.Cos(stepAngle) - aimDirection.y * Mathf.Sin(stepAngle),
-                aimDirection.x * Mathf.Sin(stepAngle) + aimDirection.y * Mathf.Cos(stepAngle)).normalized;
-        }
-        UpdateAimPreview(aimDirection * 100f);
+        aimPoint = dragStartPos + (screenPos - dragStartPos) * SensitivityScale;
+        OnDragging(aimPoint);
+        UpdateAimPreview(AimDirection());
     }
 
-    // 指で選んでいる向き（感度で滑らかにした物）
-    protected Vector2 aimDirection = Vector2.up;
-    protected bool hasAim;
+    // プレイヤーから狙う所への向き（画面の上で）
+    Vector2 AimDirection()
+    {
+        Vector2 d = aimPoint - PlayerScreenPos();
+        return d.sqrMagnitude < 1f ? Vector2.up * 100f : d;
+    }
 
-    // ドラッグ終了（SkillButtonUIから呼ばれる）
-    // releasedOnButton：スキルボタンの上で離したか
+    // ドラッグ終了。releasedOnButton：やめる所（カードの並び・キャンセルの置き場）で離したか
     public void OnDragEnd(
         Vector2 screenPos,
         bool releasedOnButton = false)
@@ -70,38 +66,15 @@ public abstract class DragSkillBase : SkillBase
         isDragging = false;
         dragEndPos = screenPos;
 
-        // ★ スキルボタンの上で離した → キャンセル！
         if (releasedOnButton)
         {
-            Debug.Log(skillName
-                + " キャンセル（ボタンの上で離した）");
+            Debug.Log(skillName + " キャンセル");
             OnDragCancelled();
             return;
         }
 
-        // ドラッグ距離が短すぎる場合もキャンセル
-        float distance =
-            Vector2.Distance(dragStartPos, dragEndPos);
-
-        if (distance < minDragDistance)
-        {
-            Debug.Log(skillName
-                + " キャンセル（ドラッグ距離が短すぎる）");
-            OnDragCancelled();
-            return;
-        }
-
-        // ★ 狙いの表示と同じ向きで撃つ（感度で滑らかにした向き）
-        Vector2 screenDir = hasAim
-            ? aimDirection
-            : (dragEndPos - dragStartPos).normalized;
-        fireDirection =
-            new Vector2(screenDir.x, screenDir.y);
-
-        // OnDragEndedを先に呼ぶ（位置を記録してからスキル発動）
+        fireDirection = AimDirection().normalized;
         OnDragEnded(fireDirection);
-
-        // その後にスキルを発動する
         TryActivate();
     }
 

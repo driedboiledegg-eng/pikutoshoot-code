@@ -45,9 +45,17 @@ public class HareDodgeSkill : AutoSkillBase
         SkillFx.Burst(CasterPosition, 0.3f, 1f, SkillFx.A(color, 0.5f), 0.35f, SkillFx.Glow);
     }
 
+    static int lastDodgeFrame = -1;
+    static Component lastDodgeOwner;
+
     void OnDodged()
     {
         if (!CasterAlive) return;
+        // ★ 2026-10-25：脱兎を2つ付けていると、2つとも名前を出していた。同じ使い手・同じフレームでは1回だけ
+        Component self = Self;
+        if (Time.frameCount == lastDodgeFrame && self == lastDodgeOwner) return;
+        lastDodgeFrame = Time.frameCount;
+        lastDodgeOwner = self;
         Vector3 pos = CasterPosition;
         // 跳ねてかわす：残像と、名前
         SkillFx.Burst(pos + Vector3.up * 0.3f, 0.6f, 1.4f, SkillFx.A(color, 0.6f), 0.3f, SkillFx.Glow);

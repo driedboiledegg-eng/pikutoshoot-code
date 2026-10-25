@@ -244,7 +244,8 @@ public class SkillSelectionController : MonoBehaviour
 
         selected = button;
         selected.SetSelected(true);
-        if (selected.skill != null) selected.skill.ShowAimPreview(true);   // ★ 狙いの補助（範囲・向き）
+        // ★ 狙いの補助（範囲・向き）。ドラッグで狙うスキルは、指を置いた時に出す（選んだだけでは出さない）
+        if (selected.skill != null && !(selected.skill is DragSkillBase)) selected.skill.ShowAimPreview(true);
 
         // ★ 先に「発動できる状態」を作る。
         //   表示側でつまずいても、スキルが打てなくならないように。
@@ -427,15 +428,7 @@ public class SkillSelectionController : MonoBehaviour
         DragSkillBase drag = skill as DragSkillBase;
 
         if (drag != null)
-        {
-            float distance = Vector2.Distance(downPos, eventData.position);
-
-            if (distance >= drag.minDragDistance)
-                drag.OnDragEnd(eventData.position, false);
-            else
-                // 短いタップは「その場所へ撃つ」として扱う
-                drag.FireTowards(eventData.position);
-        }
+            drag.OnDragEnd(eventData.position, false);   // ★ 指を置いた所（＋動かした分×感度）を狙って撃つ
         else
         {
             skill.TryActivate();

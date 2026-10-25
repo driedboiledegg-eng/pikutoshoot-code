@@ -522,27 +522,30 @@ public class EnemyVisualController : MonoBehaviour
             return m <= reach || m < 0.0001f ? body + to : body + to / m * reach;
         }
 
-        // ★ 体ごと踏み込む（攻撃だけ）。動きが終わったら下がる
+        // ★ 2026-10-25：体ごと相手の目の前まで飛びかかり、振ってから元の位置へ戻る（攻撃も防御も）。
+        //   以前は少しだけ踏み込み、届かない時は斬撃の波を飛ばしていた（射程から弾が出ているように見えた）
         EnemyController controller = GetComponent<EnemyController>();
         Vector3 lunge = Vector3.zero;
-        if (!defend && settings.meleeLungeDistance > 0f)
         {
             Vector3 to = RealTarget() - transform.position;
             to.z = 0f;
-            float amount = Mathf.Clamp(to.magnitude - settings.meleeLungeMinGap, 0f, settings.meleeLungeDistance);
+            float amount = defend
+                ? Mathf.Clamp(to.magnitude - 0.4f, 0f, 1.2f)                          // 防御：弾の方へ少し飛び出す
+                : Mathf.Clamp(to.magnitude - settings.meleeLungeMinGap, 0f, 4f);      // 攻撃：相手の目の前まで
             if (amount > 0.01f) lunge = to.normalized * amount;
         }
-        if (controller != null) controller.PauseMovement(1f);
-        if (lunge != Vector3.zero) StartCoroutine(MoveBody(lunge, 0.1f));
+        if (controller != null) controller.PauseMovement(2f);
+        if (lunge != Vector3.zero)
+        {
+            // 飛びかかる：距離に合わせて時間を取り、着いてから振る
+            float jump = Mathf.Clamp(lunge.magnitude * 0.07f, 0.08f, 0.22f);
+            yield return MoveBody(lunge, jump);
+        }
 
-        // ★ 一撃：近ければそのまま当てる。武器が届かない遠さなら、斬撃の波を飛ばして届いた時に当てる
+        // ★ 一撃：届く所にいれば当てる（飛びかかった後に相手が離れていたら空振り）
         System.Func<bool> strikeOrWave = () =>
         {
-            if (!defend && Vector2.Distance(transform.position, RealTarget()) > reach + 0.25f)
-            {
-                SlashWave.Fire(t.position, RealTarget, new Color(1f, 0.92f, 0.85f, 0.9f), () => strike());
-                return false;
-            }
+            if (!defend && Vector2.Distance(transform.position, RealTarget()) > reach + 0.6f) return false;
             return strike();
         };
 
@@ -592,8 +595,8 @@ public class EnemyVisualController : MonoBehaviour
         }
         if (t != null) t.localScale = holdScale;
 
-        // 踏み込んだ分だけ下がってから、また自分で動き出す
-        if (lunge != Vector3.zero) yield return MoveBody(-lunge, 0.15f);
+        // 飛びかかった分だけ戻ってから、また自分で動き出す
+        if (lunge != Vector3.zero) yield return MoveBody(-lunge, Mathf.Clamp(lunge.magnitude * 0.09f, 0.12f, 0.3f));
         if (controller != null) controller.PauseMovement(0f);
         held.busy = false;
     }

@@ -244,6 +244,7 @@ public class ResultPanelView : MonoBehaviour
     //   紙＝戦いの報告書（封蝋は伸ばすとゆがむので別の絵で上に）、見出し＝勝ち：金の月桂樹の赤い旗／負け：割れたコアの黒い破れ旗、
     //   稼ぎ＝木の札（左の丸にお金の印）、助言＝釘で留めた紙切れ、手に入れたもの＝赤い布張りの木の盆。勝ちは旗の後ろにきらめき
     Image seal, sparkle, crack;
+    Image lootFrame, lootOrnament;
 
     static Sprite Art(string name) => UIArt.Get("Result/" + name);
 
@@ -314,12 +315,43 @@ public class ResultPanelView : MonoBehaviour
 
         // 手に入れたもの：木の盆
         Transform scroll = transform.Find("DropScrollView");
-        Sprite tray = Art("tray");
-        if (scroll != null && tray != null)
+        // ★ 2026-10-25 作り直し：真正面から見た木の額（縁だけ伸ばす）＋中は赤い布の模様を敷き詰める＋上の真ん中に飾り
+        Sprite frameArt = Art("loot_frame"), velvet = Art("velvet_tile");
+        if (scroll != null && frameArt != null && velvet != null)
         {
             Image img = scroll.GetComponent<Image>();
-            // 布は引き伸ばすと縞になるので、並べて敷き詰める（Tiled）
-            if (img != null) { Sliced(img, tray, Px); img.type = Image.Type.Tiled; img.color = Color.white; }
+            if (img != null)
+            {
+                img.sprite = velvet;
+                img.type = Image.Type.Tiled;
+                img.pixelsPerUnitMultiplier = 1f / Px;
+                img.color = Color.white;
+            }
+            if (lootFrame == null)
+            {
+                lootFrame = MakeImage((RectTransform)scroll.parent, frameArt, "LootFrame");
+                lootFrame.preserveAspect = false;
+                lootFrame.type = Image.Type.Sliced;
+                lootFrame.fillCenter = false;
+                lootFrame.pixelsPerUnitMultiplier = 1f / Px;
+                lootOrnament = MakeImage(lootFrame.rectTransform, Art("loot_ornament"), "Ornament");
+            }
+            // 額は一覧と同じ四角に重ね、縁の分だけ外へ広げる（カードに縁がかぶらないように）
+            RectTransform fr = lootFrame.rectTransform;
+            RectTransform sr = (RectTransform)scroll;
+            fr.anchorMin = sr.anchorMin; fr.anchorMax = sr.anchorMax;
+            fr.pivot = sr.pivot;
+            fr.offsetMin = sr.offsetMin - new Vector2(14f, 14f);
+            fr.offsetMax = sr.offsetMax + new Vector2(14f, 14f);
+            lootFrame.transform.SetSiblingIndex(scroll.GetSiblingIndex() + 1);
+            if (lootOrnament != null)
+            {
+                RectTransform orr = lootOrnament.rectTransform;
+                orr.anchorMin = orr.anchorMax = new Vector2(0.5f, 1f);
+                orr.pivot = new Vector2(0.5f, 1f);
+                orr.anchoredPosition = Vector2.zero;
+                orr.sizeDelta = lootOrnament.sprite.rect.size * Px;
+            }
         }
         if (dropHeader != null) dropHeader.color = UITheme.Text;
 

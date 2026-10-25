@@ -764,7 +764,13 @@ public abstract class WeaponBase : MonoBehaviour
             if (!wasFull && Charge01 >= 1f)
             {
                 OnChargeFull?.Invoke();
-                if (IsMainWeapon()) Haptics.Medium();
+                // ★ 2026-10-25：武器が1本満タンになるたびに軽く震え、全部が満タンになったらはっきり震える
+                //   （以前は1本目の武器が満タンになった時だけだった）
+                if (holdSource == null)
+                {
+                    if (AllPlayerWeaponsFull()) Haptics.Heavy();
+                    else Haptics.Light();
+                }
             }
         }
         else if (wasHolding)
@@ -772,7 +778,13 @@ public abstract class WeaponBase : MonoBehaviour
             if (Charge01 >= minReleaseCharge)
             {
                 OnRelease?.Invoke(Charge01);
-                if (IsMainWeapon()) { if (Charge01 >= 1f) Haptics.Heavy(); else Haptics.Light(); }
+                // ★ 2026-10-25：放った瞬間は強く震え、画面も揺れる（1回の離しで1回だけ）
+                if (holdSource == null && Time.frameCount != lastReleaseFeedbackFrame)
+                {
+                    lastReleaseFeedbackFrame = Time.frameCount;
+                    Haptics.Heavy();
+                    CameraShake.Shake(Charge01 >= 1f ? 0.14f : 0.08f, 0.18f);
+                }
                 // 遠距離武器が満タン＋撃てる状態なら、射程を無視して一番近い敵へ強い一撃（薙ぎ払いの代わり）
                 if (!(IsReleaseShotReady && FireReleaseShot()))
                 {
@@ -950,6 +962,17 @@ public abstract class WeaponBase : MonoBehaviour
 
     // 振動は、武器が何本あっても1回だけ（いちばん上の武器が鳴らす）
     bool IsMainWeapon() => player == null || transform.GetSiblingIndex() == FirstWeaponIndex();
+
+    static int lastReleaseFeedbackFrame = -1;
+
+    // プレイヤーの武器（軌道を回っている物）が、全部満タンか
+    bool AllPlayerWeaponsFull()
+    {
+        if (player == null) return true;
+        foreach (WeaponBase w in player.GetComponentsInChildren<WeaponBase>())
+            if (w != null && w.enabled && w.holdSource == null && !w.IsOverheated && !w.IsMeleeRecovering && w.Charge01 < 1f) return false;
+        return true;
+    }
 
     int FirstWeaponIndex()
     {

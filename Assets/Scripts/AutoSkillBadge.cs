@@ -162,11 +162,41 @@ public class AutoSkillBadge : MonoBehaviour
             if (b.transform.parent != null) b.transform.parent.gameObject.SetActive(false);
     }
 
+    TextMeshProUGUI cdText;
+
     void Update()
     {
         if (skill == null) { Destroy(gameObject); return; }
         float ratio = skill.CooldownRatio;
-        if (shade != null) shade.fillAmount = ratio;
+        if (shade != null)
+        {
+            shade.fillAmount = ratio;
+            shade.color = new Color(0.02f, 0.02f, 0.05f, 0.72f);   // ★ 2026-10-25：ほかのスキルのカードと同じ暗さ
+        }
+        // ★ 残り秒数（ほかのスキルのカードと同じ）と、使えない間はアイコンをくすませる
+        if (cdText == null && shade != null)
+        {
+            cdText = UITheme.NewText(shade.transform.parent, "", 46f, Color.white, TextAlignmentOptions.Center, "CooldownText");
+            cdText.textWrappingMode = TextWrappingModes.NoWrap;
+            cdText.enableAutoSizing = true; cdText.fontSizeMin = 14f; cdText.fontSizeMax = 46f;
+            cdText.outlineWidth = 0.2f; cdText.outlineColor = new Color32(0, 0, 0, 255);
+            cdText.raycastTarget = false;
+            RectTransform cr = cdText.rectTransform;
+            RectTransform sr = shade.rectTransform;
+            cr.anchorMin = sr.anchorMin; cr.anchorMax = sr.anchorMax;
+            cr.offsetMin = sr.offsetMin; cr.offsetMax = sr.offsetMax;
+            cdText.transform.SetAsLastSibling();
+        }
+        if (cdText != null)
+        {
+            cdText.gameObject.SetActive(ratio > 0f);
+            if (ratio > 0f) cdText.text = (ratio * skill.cooldown).ToString("F1");
+        }
+        if (icon != null && !skill.AutoOff)
+        {
+            float dim = ratio > 0f ? 0.45f : 1f;
+            icon.color = new Color(dim, dim, dim, 1f);
+        }
         // 発動した瞬間（クールタイムが始まった）にぽんと大きくなる
         if (ratio > 0f && lastRatio <= 0f) pulse = 1f;
         lastRatio = ratio;

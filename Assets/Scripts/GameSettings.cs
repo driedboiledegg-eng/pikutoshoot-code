@@ -68,11 +68,11 @@ public static class GameSettings
         }
     }
 
-    // ★ 2026-10-25：ドラッグで狙うスキルの感度（0＝鈍い〜1＝敏感）。低いほど、指を大きく動かさないと向きが変わらず、向きもゆっくり回る
+    // ★ 2026-10-25：ドラッグで狙うスキルの感度（0＝鈍い〜1＝敏感）。指を動かした分に掛ける倍率（0.4〜1.6倍）
     const string DragSensitivityKey = "settings.dragSensitivity";
     public static float DragSensitivity
     {
-        get => PlayerPrefs.GetFloat(DragSensitivityKey, 0.35f);
+        get => PlayerPrefs.GetFloat(DragSensitivityKey, 0.5f);   // 0.5＝指と同じだけ動く
         set { PlayerPrefs.SetFloat(DragSensitivityKey, Mathf.Clamp01(value)); PlayerPrefs.Save(); }
     }
 

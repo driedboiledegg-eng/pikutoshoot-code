@@ -158,8 +158,14 @@ public class ResultManager : MonoBehaviour
         PlayClearShockwave();
         StartCoroutine(PlayClearBanner());
 
-        // ④ ドロップ品の回収を待つ
-        yield return new WaitForSecondsRealtime(clearToResultDelay);
+        // ④ ドロップ品の回収を待つ（2026-10-25：いつも3秒待つのをやめ、拾い終えたら次へ。最低 1.2 秒・最大 clearToResultDelay）
+        float waited = 0f;
+        while (waited < clearToResultDelay)
+        {
+            waited += Time.unscaledDeltaTime;
+            if (waited >= 1.2f && FindObjectOfType<DropItem>() == null && FindObjectOfType<StolenLoot>() == null) break;
+            yield return null;
+        }
 
         // ⑤ リザルト画面へ
         foreach (GameObject obj in clearEffectObjects)
