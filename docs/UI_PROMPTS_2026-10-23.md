@@ -341,3 +341,17 @@ Style: medieval dark fantasy RPG, a grim reaper's shop serving a demon lord, cri
 7. death coin pouch (about 48x48 pixels): a small black leather pouch tied with a cord, a few purple skull coins spilling out.
 8. candle flame flicker (about 16x24 pixels, 3 frames in a row): a small warm candle flame.
 ```
+
+---
+
+## 17. クリア画面の「手に入れたもの」の置き場（作り直し、2026-10-25）
+前の木の盆は斜めから見た絵で、縦に大きく伸ばすと布が縞になった。
+今度は**真正面から見た平らな額**（縁は9スライスで伸ばしても崩れない形）と、**継ぎ目なく並べられる布の模様**を別々に作る。
+画面での大きさは、横 930 × 縦 1100 くらい（縦長。カードが横4枚×2〜3段並ぶ）。
+```
+Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, no text, no letters, no numbers.
+Style: medieval dark fantasy RPG, 16-bit era, crisp 1-pixel dark outlines, warm wood, brass and deep red velvet, consistent pixel size.
+1. LOOT FRAME, exactly front view, completely flat, NO perspective, NO tilt, NO shadow falling inside: a tall rectangular display frame about 200x240 pixels (portrait, width:height about 5:6). The border is a uniform dark wooden molding about 14 pixels thick on every side, with small brass corner caps on the four corners only, and one small brass ornament in the middle of the top edge. The edges between the corners are straight and repeat evenly so they can be stretched. The inside is FLAT deep red velvet with only a very faint, even texture, no folds, no wrinkles, no light spots, no gradient, so it can be stretched or tiled without visible seams.
+2. VELVET TILE: a perfectly seamless tileable square of the same deep red velvet, 64x64 pixels, very subtle even texture only, no folds, no highlights, no border, edges must match when repeated.
+3. CARD SLOT MARK (optional): a faint darker rectangular dent in the velvet, about 40x62 pixels, soft inner shadow, to show where one item card sits.
+```
