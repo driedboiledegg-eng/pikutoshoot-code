@@ -20,6 +20,7 @@ public class WeaponProjectile : MonoBehaviour
 
     // 外部から弾の移動方向を読めるようにする
     public Vector2 MoveDirection => moveDirection;
+    public float Speed => speed;   // ★ 盾が先回りするため
     
     [Tooltip("最大飛距離")]
     public float maxDistance = 15f;

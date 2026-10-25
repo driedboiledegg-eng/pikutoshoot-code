@@ -113,6 +113,7 @@ public class PlayerController : MonoBehaviour
     // ダメージを受ける
     public void TakeDamage(float damage)
     {
+        if (dying) return;   // 倒れる演出の間は受けない
         if (isInvincible || isBarrierActive) return;
 
         // ★ スキルの効果：よけ（脱兎）・受けるダメージの倍率（祈りの灯Lv3・遠吠えLv5 など）
@@ -203,9 +204,15 @@ public class PlayerController : MonoBehaviour
     }
 
     // 死亡処理
+    // ★ 倒れる時は、すぐゲームオーバーにせず、スローでコアが砕ける演出を見せてから（PlayerDeathFx、2026-10-25）
+    bool dying;
+    public bool IsDying => dying;
     void Die()
     {
+        if (dying) return;
+        dying = true;
         Debug.Log("=== ゲームオーバー ===");
-        onDeath?.Invoke();
+        GameOverAdvice.Capture();   // 倒れた瞬間の敵を見て、次に勝つための助言を決める
+        PlayerDeathFx.Play(this, () => onDeath?.Invoke());
     }
 }

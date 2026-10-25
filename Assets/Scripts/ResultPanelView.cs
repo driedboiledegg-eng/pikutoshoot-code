@@ -235,5 +235,41 @@ public class ResultPanelView : MonoBehaviour
         if (dropHeader != null)
             dropHeader.text = dropCount > 0
                 ? $"手に入れたもの　{dropCount}個" : "手に入れたもの";
+
+        ApplyAdvice(!cleared && GameOverAdvice.HasAdvice);
+    }
+
+    // ★ ゲームオーバー：次に勝つための助言を、稼ぎの下に出す（手に入れたものは下へずらす）（2026-10-25）
+    const float AdviceTop = 392f, AdviceHeight = 250f;
+    Image adviceBox;
+    TextMeshProUGUI adviceTitle, adviceBody;
+
+    void ApplyAdvice(bool show)
+    {
+        RectTransform root = (RectTransform)transform;
+        if (show && adviceBox == null)
+        {
+            adviceBox = UITheme.NewPanel(root, UITheme.PanelSunken, "AdviceBox");
+            UITheme.PlaceTopStretch(adviceBox.rectTransform, 36f, AdviceTop, AdviceHeight);
+            adviceTitle = UITheme.NewText(adviceBox.rectTransform, "", 34f, UITheme.Danger, TextAlignmentOptions.TopLeft, "AdviceTitle");
+            UITheme.PlaceTopStretch(adviceTitle.rectTransform, 28f, 18f, 48f);
+            adviceBody = UITheme.NewText(adviceBox.rectTransform, "", 27f, UITheme.Text, TextAlignmentOptions.TopLeft, "AdviceBody");
+            UITheme.PlaceTopStretch(adviceBody.rectTransform, 28f, 72f, AdviceHeight - 86f);
+            adviceBody.enableAutoSizing = true;
+            adviceBody.fontSizeMin = 20f;
+            adviceBody.fontSizeMax = 27f;
+        }
+        if (adviceBox != null) adviceBox.gameObject.SetActive(show);
+        if (show)
+        {
+            adviceTitle.text = "次に勝つために：" + GameOverAdvice.Current.title;
+            adviceBody.text = GameOverAdvice.Current.body;
+        }
+
+        // 手に入れたものの見出しと一覧を、助言の分だけ下へ
+        float shift = show ? AdviceHeight + 16f : 0f;
+        if (dropHeader != null) UITheme.PlaceTopLeft(dropHeader.rectTransform, 44f, 392f + shift, 600f, 46f);
+        Transform scroll = transform.Find("DropScrollView");
+        if (scroll != null) UITheme.Inset((RectTransform)scroll, 36f, 448f + shift, 36f, 300f);
     }
 }

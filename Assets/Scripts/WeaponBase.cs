@@ -806,7 +806,7 @@ public abstract class WeaponBase : MonoBehaviour
     // そこで、満タン＋撃てる状態（次の攻撃までの待ちが終わり、敵を待っている）で離すと、
     // 縮む瞬間に、射程を無視して一番近い敵へ（1＋releaseDamageBonus）倍の一撃を撃つ。撃った後は次の攻撃まで長く待つ。
     float attackDamageMultiplier = 1f;   // ExecuteAttack の威力に掛ける（解放の一撃の時だけ 1 より大きい）
-    float extraChargingTime;             // 解放の一撃のあと、次の攻撃までに足す待ち時間
+    protected float extraChargingTime;   // 解放の一撃のあと、次の攻撃までに足す待ち時間（盾が弾を弾いた後はマイナス＝早く戻る）
 
     // ★ オーバーヒート中か（溜め撃ちの後、撃てずに冷めるのを待っている間）。0〜1で残り（1＝撃った直後）
     public bool IsOverheated => extraChargingTime > 0f;
@@ -1281,8 +1281,18 @@ public abstract class WeaponBase : MonoBehaviour
         Debug.Log($"{data.weaponName} Lv{level} データ適用！");
     }
 
+    [Tooltip("（防御武器）向かってくる敵の弾を見張る広さ（プレイヤーから）。射程より広く見て、早めに迎えに行く")]
+    public float bulletWatchRange = 3.5f;
+
     GameObject FindNearestEnemy()
     {
+        // ★ 防御武器は、向かってくる弾を敵より先に狙う（2026-10-25。以前は近い方を狙い、敵を殴っている間に弾が通り抜けていた）
+        if (weaponType == WeaponType.Defense)
+        {
+            GameObject bullet = FindIncomingBullet();
+            if (bullet != null) return bullet;
+        }
+
         GameObject nearest = null;
         float minDist = attackRange;
 
@@ -1314,41 +1324,24 @@ public abstract class WeaponBase : MonoBehaviour
             }
         }
 
-        if (weaponType == WeaponType.Defense)
+        return nearest;
+    }
+
+    // 向かってくる敵の弾（打ち消せる属性だけ）のうち、プレイヤーにいちばん近い物
+    GameObject FindIncomingBullet()
+    {
+        Vector3 center = player != null ? player.position : transform.position;
+        float range = Mathf.Max(attackRange, bulletWatchRange);
+        GameObject nearest = null;
+        float minDist = range;
+        foreach (WeaponProjectile proj in FindObjectsOfType<WeaponProjectile>())
         {
-            WeaponProjectile[] projectiles =
-                FindObjectsOfType<WeaponProjectile>();
-
-            Vector3 searchCenter = transform.position;
-            PlayerController playerCtrl =
-                FindObjectOfType<PlayerController>();
-            if (playerCtrl != null)
-                searchCenter = playerCtrl.transform.position;
-
-            foreach (WeaponProjectile proj in projectiles)
-            {
-                if (!proj.isEnemyProjectile) continue;
-
-                CollisionResult result =
-                    WeaponAttributeSystem.GetResult(
-                        proj.element, element, weaponType);
-
-                if (result != CollisionResult.Cancel) continue;
-
-                if (!DamageDistributionHelper.IsApproaching(
-                    searchCenter, proj)) continue;
-
-                float dist = Vector2.Distance(
-                    searchCenter, proj.transform.position);
-
-                if (dist < minDist)
-                {
-                    minDist = dist;
-                    nearest = proj.gameObject;
-                }
-            }
+            if (!proj.isEnemyProjectile) continue;
+            if (WeaponAttributeSystem.GetResult(proj.element, element, weaponType) != CollisionResult.Cancel) continue;
+            if (!DamageDistributionHelper.IsApproaching(center, proj)) continue;
+            float dist = Vector2.Distance(center, proj.transform.position);
+            if (dist < minDist) { minDist = dist; nearest = proj.gameObject; }
         }
-
         return nearest;
     }
 

@@ -69,6 +69,7 @@ public class MeleeWeapon : WeaponBase
 
     // 攻撃中フラグ（斬撃コルーチン中）
     private bool isAttacking = false;
+    bool blockingBullet;   // 盾が弾に触れた：振りかぶらずに弾く
 
     // Firing状態に入った瞬間
     protected override void OnFiringEnter()
@@ -137,6 +138,20 @@ public class MeleeWeapon : WeaponBase
                     }
                 }
             }
+        }
+
+        // ★ 弾を弾く時は、振りかぶらずに1回だけ、すぐ当てる。弾いた後は次まで早く戻る
+        if (blockingBullet)
+        {
+            blockingBullet = false;
+            PlayFireRelease();
+            Strike(0, 1);
+            yield return new WaitForSeconds(0.08f);
+            transform.localScale = BaseLocalScale;
+            isAttacking = false;
+            extraChargingTime = -chargingDuration * 0.6f;
+            ChangeState(WeaponState.PostFire);
+            yield break;
         }
 
         for (int i = 0; i < totalSlashCount; i++)
@@ -421,6 +436,26 @@ public class MeleeWeapon : WeaponBase
         {
             // 目標を見失ったら帰還
             ForceReturnToOrbit();
+            return;
+        }
+
+        // ★ 弾を迎えに行く盾：弾の来る先へ先回りし、触れる距離に入ったら振りかぶらずにすぐ弾く（2026-10-25）
+        WeaponProjectile bullet = weaponType == WeaponType.Defense ? currentTarget.GetComponent<WeaponProjectile>() : null;
+        if (bullet != null)
+        {
+            Vector3 bp = bullet.transform.position;
+            float gap = Vector3.Distance(transform.position, bp);
+            if (gap <= slashRadius)
+            {
+                blockingBullet = true;
+                NotifyReachedTarget();
+                return;
+            }
+            float lead = gap / Mathf.Max(1f, dashSpeed);
+            targetPosition = bp + (Vector3)(bullet.MoveDirection * bullet.Speed * lead);
+            Vector3 toward = (targetPosition - transform.position).normalized;
+            transform.position += toward * dashSpeed * Time.deltaTime;
+            FaceDirection(toward);
             return;
         }
 

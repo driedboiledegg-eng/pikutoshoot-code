@@ -78,7 +78,7 @@ public static class BeastGrimoireMenu
         w.projectilePrefab = orb;
         w.projectileSpeed = 7f;
         w.projectileSpinSpeed = 0f;
-        w.element = WeaponElement.Magic;
+        w.element = WeaponElement.Physical;   // 2026-10-25：盾で防げるように物理に（魔物使い戦は盾で耐える持久戦）
         w.weaponType = WeaponType.Attack;
         w.moveType = WeaponMoveType.Ranged;
         w.rangedMotion = RangedMotion.Cast;
