@@ -237,6 +237,137 @@ public class ResultPanelView : MonoBehaviour
                 ? $"手に入れたもの　{dropCount}個" : "手に入れたもの";
 
         ApplyAdvice(!cleared && GameOverAdvice.HasAdvice);
+        ApplyArt(cleared);
+    }
+
+    // ━━━ ★ 2026-10-25：生成AIの絵（UI/Result）━━━
+    //   紙＝戦いの報告書（封蝋は伸ばすとゆがむので別の絵で上に）、見出し＝勝ち：金の月桂樹の赤い旗／負け：割れたコアの黒い破れ旗、
+    //   稼ぎ＝木の札（左の丸にお金の印）、助言＝釘で留めた紙切れ、手に入れたもの＝赤い布張りの木の盆。勝ちは旗の後ろにきらめき
+    Image seal, sparkle, crack;
+
+    static Sprite Art(string name) => UIArt.Get("Result/" + name);
+
+    void ApplyArt(bool cleared)
+    {
+        Sprite paper = Art("report_paper");
+        if (paper == null) return;   // 絵がまだ無い時は、以前の見た目のまま
+        RectTransform root = (RectTransform)transform;
+        const float Px = 4f;         // 絵の1ドットを、画面で何ユニットにするか
+
+        Image bg = GetComponent<Image>();
+        if (bg != null) Sliced(bg, paper, Px);
+
+        // 見出しの旗
+        if (titleBand != null)
+        {
+            Sprite band = Art(cleared ? "banner_victory" : "banner_defeat");
+            if (band != null)
+            {
+                UITheme.PlaceTopStretch(titleBand.rectTransform, 20f, 46f, 200f);
+                Sliced(titleBand, band, 200f / band.rect.height);
+                titleBand.color = Color.white;
+                if (titleText != null)
+                {
+                    UITheme.Inset(titleText.rectTransform, 150f, 36f, 150f, 44f);
+                    titleText.color = cleared ? UITheme.LightText : new Color(1f, 0.78f, 0.72f);
+                    titleText.outlineWidth = 0.18f;
+                    titleText.outlineColor = new Color32(30, 8, 6, 255);
+                }
+            }
+        }
+
+        // 勝ち：旗の後ろのきらめき（旗より奥）
+        if (sparkle == null)
+        {
+            sparkle = MakeImage(root, Art("sparkle"), "VictorySparkle");
+            if (sparkle != null && titleBand != null) sparkle.transform.SetSiblingIndex(titleBand.transform.GetSiblingIndex());
+        }
+        if (sparkle != null)
+        {
+            Place(sparkle.rectTransform, 0f, 146f, 300f, 300f);
+            sparkle.gameObject.SetActive(cleared);
+        }
+
+        // 封蝋：旗の下の真ん中に下げる
+        if (seal == null) seal = MakeImage(root, Art("report_seal"), "ReportSeal");
+        if (seal != null) Place(seal.rectTransform, 0f, 250f, 92f, 92f * seal.sprite.rect.height / seal.sprite.rect.width);
+
+        // 稼ぎの札（木の札、左の丸にお金の印）
+        Sprite plaque = Art("plaque");
+        foreach (UITheme.Chip chip in new[] { goldChip, coinChip })
+        {
+            if (chip.root == null || plaque == null) continue;
+            Sliced(chip.root, plaque, 100f / plaque.rect.height);
+            chip.root.color = Color.white;
+            Transform dot = chip.root.transform.Find("Dot");
+            if (dot != null) ((RectTransform)dot).anchoredPosition = new Vector2(26f, 0f);
+            chip.label.color = new Color(0.95f, 0.85f, 0.65f);
+            chip.value.color = UITheme.LightText;
+            chip.label.rectTransform.offsetMin = new Vector2(100f, chip.label.rectTransform.offsetMin.y);
+            chip.value.rectTransform.offsetMin = new Vector2(100f, chip.value.rectTransform.offsetMin.y);
+        }
+
+        // 手に入れたもの：木の盆
+        Transform scroll = transform.Find("DropScrollView");
+        Sprite tray = Art("tray");
+        if (scroll != null && tray != null)
+        {
+            Image img = scroll.GetComponent<Image>();
+            if (img != null) { Sliced(img, tray, Px); img.color = Color.white; }
+        }
+        if (dropHeader != null) dropHeader.color = UITheme.Text;
+
+        // 助言：釘で留めた紙切れ。題の左に割れたコアの印
+        Sprite note = Art("note");
+        if (adviceBox != null && note != null)
+        {
+            Sliced(adviceBox, note, Px);
+            adviceBox.color = Color.white;
+            UITheme.PlaceTopStretch(adviceTitle.rectTransform, 96f, 30f, 48f);
+            UITheme.PlaceTopStretch(adviceBody.rectTransform, 52f, 84f, AdviceHeight - 110f);
+            if (crack == null)
+            {
+                crack = MakeImage(adviceBox.rectTransform, Art("crack"), "DefeatCrack");
+                if (crack != null)
+                {
+                    RectTransform cr = crack.rectTransform;
+                    cr.anchorMin = cr.anchorMax = new Vector2(0f, 1f);
+                    cr.pivot = new Vector2(0f, 1f);
+                    cr.anchoredPosition = new Vector2(40f, -22f);
+                    cr.sizeDelta = new Vector2(52f, 52f * crack.sprite.rect.height / crack.sprite.rect.width);
+                }
+            }
+        }
+    }
+
+    // 9スライスの絵を、1ドット＝px ユニットの大きさで張る
+    static void Sliced(Image img, Sprite sprite, float px)
+    {
+        img.sprite = sprite;
+        img.type = Image.Type.Sliced;
+        // 絵（100 ドット＝1ユニット）の1ドットが、画面で px ユニットになる
+        img.pixelsPerUnitMultiplier = 1f / Mathf.Max(0.01f, px);
+    }
+
+    static Image MakeImage(RectTransform parent, Sprite sprite, string name)
+    {
+        if (sprite == null) return null;
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        Image img = go.AddComponent<Image>();
+        img.sprite = sprite;
+        img.preserveAspect = true;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    // 上の真ん中から y の所に、中心を置く
+    static void Place(RectTransform rt, float x, float y, float w, float h)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(x, -y);
+        rt.sizeDelta = new Vector2(w, h);
     }
 
     // ★ ゲームオーバー：次に勝つための助言を、稼ぎの下に出す（手に入れたものは下へずらす）（2026-10-25）
