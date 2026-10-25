@@ -24,6 +24,7 @@ public abstract class DragSkillBase : SkillBase
 
         isDragging = true;
         dragStartPos = screenPos;
+        hasAim = false;
         OnDragStarted(screenPos);
     }
 
@@ -34,8 +35,29 @@ public abstract class DragSkillBase : SkillBase
 
         dragEndPos = screenPos;
         OnDragging(screenPos);
-        UpdateAimPreview(screenPos - dragStartPos);
+
+        // ★ 2026-10-25：感度（設定）。少し動かしただけでは向きを変えず（遊び）、向きは指の方へ滑らかに回る
+        Vector2 delta = screenPos - dragStartPos;
+        float s = GameSettings.DragSensitivity;
+        float deadZone = Screen.height * Mathf.Lerp(0.07f, 0.015f, s);
+        if (delta.magnitude < deadZone) return;
+        Vector2 target = delta.normalized;
+        if (!hasAim) { aimDirection = target; hasAim = true; }
+        else
+        {
+            float maxDegrees = Mathf.Lerp(150f, 1100f, s) * Time.unscaledDeltaTime;
+            float angle = Vector2.SignedAngle(aimDirection, target);
+            float stepAngle = Mathf.Clamp(angle, -maxDegrees, maxDegrees) * Mathf.Deg2Rad;
+            aimDirection = new Vector2(
+                aimDirection.x * Mathf.Cos(stepAngle) - aimDirection.y * Mathf.Sin(stepAngle),
+                aimDirection.x * Mathf.Sin(stepAngle) + aimDirection.y * Mathf.Cos(stepAngle)).normalized;
+        }
+        UpdateAimPreview(aimDirection * 100f);
     }
+
+    // 指で選んでいる向き（感度で滑らかにした物）
+    protected Vector2 aimDirection = Vector2.up;
+    protected bool hasAim;
 
     // ドラッグ終了（SkillButtonUIから呼ばれる）
     // releasedOnButton：スキルボタンの上で離したか
@@ -69,8 +91,10 @@ public abstract class DragSkillBase : SkillBase
             return;
         }
 
-        Vector2 screenDir =
-            (dragEndPos - dragStartPos).normalized;
+        // ★ 狙いの表示と同じ向きで撃つ（感度で滑らかにした向き）
+        Vector2 screenDir = hasAim
+            ? aimDirection
+            : (dragEndPos - dragStartPos).normalized;
         fireDirection =
             new Vector2(screenDir.x, screenDir.y);
 

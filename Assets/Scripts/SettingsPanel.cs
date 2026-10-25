@@ -23,6 +23,9 @@ public class SettingsPanel : MonoBehaviour
         public const string ScreenShake = "画面の揺れ";
         public const string Vibration = "振動";
         public const string ReleaseGuide = "長押しの攻撃範囲";
+        public const string DragSensitivity = "ドラッグの感度";
+        public const string HandFreeScroll = "スキル一覧を外まで送る";
+        public const string Cooldown = "使ったスキル";
         public const string On = "オン";
         public const string Off = "オフ";
         public const string DeleteData = "データを削除";
@@ -35,8 +38,8 @@ public class SettingsPanel : MonoBehaviour
 
     const int SortingOrder = 300;          // ホームの画面より手前、案内（StoryUI：400）より奥
     const float PanelWidth = 880f;
-    const float PanelHeight = 1390f;
-    const float RowHeight = 150f;
+    const float PanelHeight = 1840f;   // 2026-10-25：ドラッグの感度・スキル一覧の送り方・使ったスキルの置き場所を足した
+    const float RowHeight = 128f;
     const float SePreviewInterval = 0.15f;
 
     static SettingsPanel instance;
@@ -143,6 +146,12 @@ public class SettingsPanel : MonoBehaviour
         }, out vibrationOnButton, out vibrationOffButton);
         y += RowHeight;
         AddOnOffRow(pr, Text.ReleaseGuide, y, v => GameSettings.ReleaseGuide = v, out guideOnButton, out guideOffButton);
+        y += RowHeight;
+        AddSliderRow(pr, Text.DragSensitivity, y, GameSettings.DragSensitivity, v => GameSettings.DragSensitivity = v);
+        y += RowHeight;
+        AddOnOffRow(pr, Text.HandFreeScroll, y, v => GameSettings.HandFreeScroll = v, out Button _, out Button _);
+        y += RowHeight;
+        AddCooldownRow(pr, y);
 
         // 一番下：データを削除
         Image line = UITheme.NewPanel(pr, UITheme.Line, "Line");
@@ -207,6 +216,27 @@ public class SettingsPanel : MonoBehaviour
         UITheme.PlaceTopLeft(note.rectTransform, 48f, y + 92f, PanelWidth - 96f, 40f);
     }
 
+    // ★ 使ったスキルの置き場所（右に重ねる／そのまま／左上に重ねる）を選ぶ行
+    Button[] cooldownButtons;
+    void AddCooldownRow(RectTransform parent, float y)
+    {
+        TextMeshProUGUI name = UITheme.NewText(parent, Text.Cooldown, 30f, UITheme.Text, TextAlignmentOptions.Left, "Cooldown");
+        UITheme.PlaceTopLeft(name.rectTransform, 48f, y, 220f, 80f);
+        string[] names = GameSettings.CooldownPlacementNames;
+        cooldownButtons = new Button[names.Length];
+        for (int i = 0; i < names.Length; i++)
+        {
+            int choice = i;
+            Button b = NewButton(parent, names[i], UITheme.PanelRaised, 24f, () =>
+            {
+                GameSettings.CooldownPlacement = choice;
+                RefreshChoices();
+            });
+            UITheme.PlaceTopRight((RectTransform)b.transform, 48f + (names.Length - 1 - i) * 186f, y, 176f, 80f);
+            cooldownButtons[i] = b;
+        }
+    }
+
     // オン・オフを選ぶ行（画面の揺れ・振動）
     void AddOnOffRow(RectTransform parent, string label, float y, System.Action<bool> set, out Button onButton, out Button offButton)
     {
@@ -224,7 +254,9 @@ public class SettingsPanel : MonoBehaviour
             UITheme.PlaceTopRight(state.rectTransform, 48f, y, 130f, 80f);
             Button b = seal.gameObject.AddComponent<Button>();
             System.Func<bool> get = label == Text.ScreenShake ? () => GameSettings.ScreenShake
-                : label == Text.Vibration ? () => GameSettings.Vibration : (System.Func<bool>)(() => GameSettings.ReleaseGuide);
+                : label == Text.Vibration ? () => GameSettings.Vibration
+                : label == Text.HandFreeScroll ? () => GameSettings.HandFreeScroll
+                : (System.Func<bool>)(() => GameSettings.ReleaseGuide);
             b.onClick.AddListener(() => { set(!get()); RefreshChoices(); });
             toggles.Add((seal, state, get));
             onButton = null;
@@ -253,6 +285,9 @@ public class SettingsPanel : MonoBehaviour
     // 選んでいる方を目立たせる
     void RefreshChoices()
     {
+        if (cooldownButtons != null)
+            for (int i = 0; i < cooldownButtons.Length; i++)
+                SetSelected(cooldownButtons[i], GameSettings.CooldownPlacement == i, 24f);
         foreach (var t in toggles)
         {
             bool on = t.get();
@@ -271,11 +306,11 @@ public class SettingsPanel : MonoBehaviour
         SetSelected(guideOffButton, !GameSettings.ReleaseGuide);
     }
 
-    static void SetSelected(Button button, bool selected)
+    static void SetSelected(Button button, bool selected, float fontSize = 30f)
     {
         if (button == null) return;
         UITheme.StyleButton(button, selected ? UITheme.Accent : UITheme.PanelRaised,
-            selected ? UITheme.Text : UITheme.SubText, 30f);
+            selected ? UITheme.Text : UITheme.SubText, fontSize);
     }
 
     void PreviewSe()

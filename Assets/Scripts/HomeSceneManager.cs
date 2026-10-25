@@ -60,9 +60,28 @@ public class HomeSceneManager : MonoBehaviour
     private HomeUIStyler styler;
 
     // タブを切り替える
+    // ★ 2026-10-25：タブを移る時、開いていた画面（装備の変更・詳細・死神の店・ステージ詳細など）を閉じる。
+    //   以前は、装備の画面などが別のタブの上に出たままになっていた
+    void CloseOpenPopups()
+    {
+        foreach (EquipmentPanelUI p in FindObjectsOfType<EquipmentPanelUI>(true))
+            if (p.equipmentPanel != null && p.equipmentPanel.activeSelf) p.ClosePanel();
+        foreach (WeaponDetailPanelUI p in FindObjectsOfType<WeaponDetailPanelUI>(true))
+            if (p.detailPanel != null && p.detailPanel.activeSelf) p.CloseDetail();
+        foreach (SkillDetailPanelUI p in FindObjectsOfType<SkillDetailPanelUI>(true))
+            if (p.gameObject.activeSelf) p.gameObject.SetActive(false);
+        foreach (AccessoryDetailPanelUI p in FindObjectsOfType<AccessoryDetailPanelUI>(true))
+            if (p.gameObject.activeSelf) p.gameObject.SetActive(false);
+        foreach (DeathShopPanelUI p in FindObjectsOfType<DeathShopPanelUI>(true))
+            if (p.deathShopPanel != null && p.deathShopPanel.activeSelf) p.ClosePanel();
+        foreach (StageSelectManager p in FindObjectsOfType<StageSelectManager>(true))
+            if (p.stageDetailPanel != null && p.stageDetailPanel.activeSelf) p.OnCloseDetailButton();
+    }
+
     public void SwitchTab(HomeTab tab)
     {
         currentTab = tab;
+        CloseOpenPopups();
 
         // 全パネルを非表示
         if (shopPanel != null)        shopPanel.SetActive(false);

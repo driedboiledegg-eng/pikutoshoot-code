@@ -15,6 +15,10 @@ public static class BattleHUDArt
         // ★ 2026-10-23：見にくかったので太く大きく（以前は 350x30 を 36 間隔で2本）
         Resize(hud.hpBarFill, BarWidth, BarHeight, BarTopY);
         Resize(hud.mpBarFill, BarWidth, BarHeight, BarTopY - BarHeight - BarGap);
+        // ★ バーの上を押しても長押し（武器の軌道を広げる）が効くように、バーは押せない絵にする（2026-10-25）
+        foreach (Image fill in new[] { hud.hpBarFill, hud.mpBarFill })
+            if (fill != null && fill.transform.parent != null)
+                foreach (Graphic g in fill.transform.parent.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
         Gauge(hud.hpBarFill, "HUD/gauge_hp");
         Gauge(hud.mpBarFill, "HUD/gauge_mp");
 

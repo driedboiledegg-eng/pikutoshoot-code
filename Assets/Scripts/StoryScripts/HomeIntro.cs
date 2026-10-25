@@ -46,6 +46,7 @@ public class HomeIntro : MonoBehaviour
         StoryUI.Ensure();
         HomeSceneManager home = FindObjectOfType<HomeSceneManager>();
         if (home == null) yield break;
+        TutorialInputBlock.Begin();   // ★ 2026-10-25：案内の間は、押してほしい所以外を押せなくする
         home.SwitchTab(HomeTab.Expedition);
         yield return null;
 
@@ -58,17 +59,17 @@ public class HomeIntro : MonoBehaviour
         Button depart = view != null ? view.DepartButton : null;
         if (depart != null && (home.stageSelectPanel == null || !home.stageSelectPanel.activeInHierarchy))
         {
+            TutorialInputBlock.Allow((RectTransform)depart.transform);
             HintHandle hint = StoryUI.ShowHintOnUI(Text.Depart, (RectTransform)depart.transform);
             UIHighlight frame = UIHighlight.On((RectTransform)depart.transform);
             while (home.stageSelectPanel != null && !home.stageSelectPanel.activeInHierarchy) yield return null;
             hint.Dismiss();
             if (frame != null) frame.Off();
+            TutorialInputBlock.Begin();
             yield return new WaitForSecondsRealtime(0.4f);
         }
 
-        // ③ 世界地図
-        GameObject mapButton = GameObject.Find("WorldMapButton");
-        yield return InfoStep(Text.MapGuide, mapButton != null ? (RectTransform)mapButton.transform : null);
+        // ③ 世界地図の案内は、1章の魔物使いを倒した後に初めて地図を開いた時へ移した（WorldMapTutorial、2026-10-25）
 
         // ④ ステージを選ぶ → 詳細
         StageSelectManager select = FindObjectOfType<StageSelectManager>();
@@ -76,12 +77,14 @@ public class HomeIntro : MonoBehaviour
         if (select != null && card != null && select.stageDetailPanel != null && !select.stageDetailPanel.activeInHierarchy)
         {
             GameObject guide = StoryUI.ShowGuide(Text.StageGuide);
+            TutorialInputBlock.Allow((RectTransform)card.transform);
             HintHandle hint = StoryUI.ShowHintOnUI(Text.Select, (RectTransform)card.transform);
             UIHighlight frame = UIHighlight.On((RectTransform)card.transform);
             while (!select.stageDetailPanel.activeInHierarchy) yield return null;
             hint.Dismiss();
             StoryUI.HideGuide(guide);
             if (frame != null) frame.Off();
+            TutorialInputBlock.Begin();
             yield return new WaitForSecondsRealtime(0.3f);
         }
 
@@ -95,8 +98,9 @@ public class HomeIntro : MonoBehaviour
         if (challengeT != null && challengeT.gameObject.activeInHierarchy)
         {
             RectTransform challenge = (RectTransform)challengeT;
+            TutorialInputBlock.Allow(challenge);
             TutorialPointer pointer = TutorialPointer.OnUI(challenge, TutorialPointer.Mode.Tap);
-            HintHandle hint = StoryUI.ShowHintOnUI(Text.Challenge, challenge);
+            HintHandle hint = StoryUI.ShowHintOnUI(Text.Challenge, challenge, avoidPointer: true);
             UIHighlight frame = UIHighlight.On(challenge);
             // 詳細を閉じたり、挑戦したりしたら消す
             while (select != null && select.stageDetailPanel != null && select.stageDetailPanel.activeInHierarchy) yield return null;
@@ -104,6 +108,7 @@ public class HomeIntro : MonoBehaviour
             if (frame != null) frame.Off();
             pointer.Off();
         }
+        TutorialInputBlock.End();
         Destroy(gameObject);
     }
 
@@ -113,9 +118,15 @@ public class HomeIntro : MonoBehaviour
         ShowBlocker(true);
         UIHighlight frame = target != null ? UIHighlight.On(target) : null;
         GameObject guide = StoryUI.ShowGuide(text + "\n<size=70%>" + Text.TapToNext + "</size>");
+        // ★ 案内が出た後に押し直したタップでだけ次へ（出る前から押していた指を離しただけで進まないように）
         yield return new WaitForSecondsRealtime(0.5f);
-        while (!(Input.GetMouseButtonUp(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended)))
+        bool pressedAfterShown = false;
+        while (true)
+        {
+            if (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began)) pressedAfterShown = true;
+            if (pressedAfterShown && (Input.GetMouseButtonUp(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended))) break;
             yield return null;
+        }
         StoryUI.HideGuide(guide);
         if (frame != null) frame.Off();
         ShowBlocker(false);
@@ -143,6 +154,7 @@ public class HomeIntro : MonoBehaviour
     void OnDestroy()
     {
         if (blocker != null) Destroy(blocker);
+        TutorialInputBlock.End();
     }
 
     // 最初に挑むステージ：解放済みで、まだクリアしていない最初のステージ（無ければ表示中の最初の1つ）

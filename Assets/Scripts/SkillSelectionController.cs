@@ -233,6 +233,13 @@ public class SkillSelectionController : MonoBehaviour
         // ★ 使えないスキルでも「選ぶ」ことはできる。
         //   中身を確かめたいだけのこともあるので、
         //   打てるかどうかは発動の瞬間に見る。
+        // ★ 2026-10-25：別のスキルに選び直した時、前のスキルの狙いの表示（範囲）が出続けていたので消す
+        if (selected != null && selected != button)
+        {
+            DragSkillBase prevDrag = selected.skill as DragSkillBase;
+            if (prevDrag != null) prevDrag.CancelDrag();
+            if (selected.skill != null) selected.skill.ShowAimPreview(false);
+        }
         if (selected != null) selected.SetSelected(false);
 
         selected = button;
@@ -258,6 +265,7 @@ public class SkillSelectionController : MonoBehaviour
     public void Deselect(string reason = "")
     {
         ShowCancelHint(false);
+        ShowCancelZone(false, false);
 
         if (selected != null)
         {
@@ -344,6 +352,47 @@ public class SkillSelectionController : MonoBehaviour
         DragSkillBase drag = selected.skill as DragSkillBase;
         if (drag != null) drag.OnDragUpdate(eventData.position);
         ShowCancelHint(IsOverSkillCards(eventData.position));
+        // ★ 画面の上に「ここまでドラッグしてキャンセル」の置き場。指が入ると赤く光る
+        if (drag != null && Vector2.Distance(downPos, eventData.position) > 20f)
+            ShowCancelZone(true, IsOverCancelZone(eventData.position));
+    }
+
+    // ━━━ ★ 2026-10-25：画面の上のキャンセルの置き場（手元に戻してキャンセルは気付きにくいため）━━━
+    const float CancelZoneHeight = 0.13f;   // 画面の高さに対する割合（上から）
+    const string CancelZoneText = "ここまでドラッグしてキャンセル";
+    Image cancelZone;
+    TextMeshProUGUI cancelZoneLabel;
+
+    bool IsOverCancelZone(Vector2 screenPos) => screenPos.y >= Screen.height * (1f - CancelZoneHeight);
+
+    void ShowCancelZone(bool show, bool hot)
+    {
+        if (!show)
+        {
+            if (cancelZone != null) cancelZone.gameObject.SetActive(false);
+            return;
+        }
+        if (canvas == null) return;
+        if (cancelZone == null)
+        {
+            cancelZone = UITheme.NewPanel(canvas.transform, new Color(0.1f, 0.02f, 0.02f, 0.55f), "SkillCancelZone");
+            cancelZone.sprite = null;
+            cancelZone.raycastTarget = false;
+            RectTransform r = cancelZone.rectTransform;
+            r.anchorMin = new Vector2(0f, 1f - CancelZoneHeight);
+            r.anchorMax = Vector2.one;
+            r.offsetMin = r.offsetMax = Vector2.zero;
+            cancelZoneLabel = UITheme.NewText(r, "×  " + CancelZoneText, 36f, UITheme.LightText, TextAlignmentOptions.Center, "Label");
+            cancelZoneLabel.outlineWidth = 0.2f;
+            cancelZoneLabel.outlineColor = new Color(0f, 0f, 0f, 1f);
+            cancelZoneLabel.raycastTarget = false;
+            UITheme.Stretch(cancelZoneLabel.rectTransform, 20f, 30f, 20f, 10f);
+        }
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f);
+        cancelZone.color = hot ? new Color(0.75f, 0.1f, 0.08f, 0.6f + 0.2f * pulse) : new Color(0.1f, 0.02f, 0.02f, 0.5f);
+        cancelZoneLabel.color = hot ? Color.white : new Color(1f, 0.85f, 0.8f, 0.9f);
+        cancelZone.transform.SetAsLastSibling();
+        cancelZone.gameObject.SetActive(true);
     }
 
     void OnFieldUp(PointerEventData eventData)
@@ -354,8 +403,11 @@ public class SkillSelectionController : MonoBehaviour
 
         SkillBase skill = selected.skill;
 
-        // ★ スキルカードの並びの上で離した → 使わずにやめる
-        if (IsOverSkillCards(eventData.position))
+        bool inZone = cancelZone != null && cancelZone.gameObject.activeSelf && IsOverCancelZone(eventData.position);
+        ShowCancelZone(false, false);
+
+        // ★ スキルカードの並びの上・画面の上のキャンセルの置き場で離した → 使わずにやめる
+        if (inZone || IsOverSkillCards(eventData.position))
         {
             DragSkillBase cancelled = skill as DragSkillBase;
             if (cancelled != null) cancelled.OnDragEnd(eventData.position, true);

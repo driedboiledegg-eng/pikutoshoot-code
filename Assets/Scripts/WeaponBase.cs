@@ -752,9 +752,9 @@ public abstract class WeaponBase : MonoBehaviour
             if (meleeRecoverTimer <= 0f) OnMeleeRecovered?.Invoke();
         }
 
-        if (isHolding && IsMeleeRecovering)
+        if (isHolding && (IsMeleeRecovering || IsOverheated))
         {
-            // ★ 薙ぎ払いの後の待ち：長押しで武器は寄るが、溜まらない
+            // ★ 薙ぎ払いの後の待ち・溜め撃ちの後のオーバーヒートの間は、長押ししても溜まらない（溜めの光も出ない）
             Charge01 = 0f;
         }
         else if (isHolding)

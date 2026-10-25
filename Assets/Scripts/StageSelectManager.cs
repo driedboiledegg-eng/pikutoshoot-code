@@ -122,6 +122,10 @@ public class StageSelectManager : MonoBehaviour
     {
         if (continents.Count > 0)
             ShowContinent(hasShownContinent ? currentContinentIndex : InitialContinentIndex());
+        // ★ 魔物使いを倒した後、まだ地図を開いていなければ「世界地図」ボタンを光らせる
+        Transform mapButton = continentMapImage != null && continentMapImage.transform.parent != null
+            ? continentMapImage.transform.parent.Find("WorldMapButton") : null;
+        WorldMapTutorial.HighlightButton(mapButton as RectTransform);
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -198,6 +202,8 @@ public class StageSelectManager : MonoBehaviour
 
         WorldMapView.Open(canvas.rootCanvas.transform, continents, currentContinentIndex,
             index => ShowContinent(index));
+        WorldMapTutorial.HighlightButton(null);
+        WorldMapTutorial.OnMapOpened();   // ★ 魔物使いを倒した後、初めて開いた時に地図の説明
     }
 
     // ★ 指定したステージを選択した状態にする（図鑑から飛んできた時に使う）

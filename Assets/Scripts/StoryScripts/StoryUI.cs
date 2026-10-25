@@ -325,9 +325,10 @@ public class StoryUI : MonoBehaviour
     // ━━━ 操作ヒント ━━━
     // target：ヒントを出す対象（ワールドの物）。null なら画面上の位置 viewportPos に出す
     // UIの部品（ボタン・カード）の上に操作ヒントを出す
-    public static HintHandle ShowHintOnUI(string text, RectTransform target)
+    public static HintHandle ShowHintOnUI(string text, RectTransform target, bool avoidPointer = false)
     {
         HintHandle handle = ShowHint(text, null, new Vector2(0.5f, 0.5f));
+        handle.avoidPointer = avoidPointer;
         handle.InitOnUI(target);
         return handle;
     }
@@ -420,11 +421,17 @@ public class StoryUI : MonoBehaviour
         }
         group.alpha = 1f;
 
-        // 誤って閉じないよう、少し待ってからタップを受け付ける
-        yield return new WaitForSecondsRealtime(0.5f);
-        while (!(Input.GetMouseButtonUp(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended)))
+        // 誤って閉じないよう、少し待ってからタップを受け付ける。
+        // ★ 2026-10-25：カードが出る前から押していた指を離しただけで閉じていたので、出た後に押し直したタップでだけ閉じる
+        yield return new WaitForSecondsRealtime(0.6f);
+        bool pressedAfterShown = false;
+        while (true)
         {
             next.alpha = 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 4f);
+            bool down = Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began);
+            bool up = Input.GetMouseButtonUp(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended);
+            if (down) pressedAfterShown = true;
+            if (up && pressedAfterShown) break;
             yield return null;
         }
 

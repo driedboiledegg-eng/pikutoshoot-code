@@ -24,6 +24,8 @@ public class HintHandle : MonoBehaviour
     }
 
     // UIの部品の上に出す
+    public bool avoidPointer;   // 指の印と重ならない所に出す
+
     public void InitOnUI(RectTransform ui)
     {
         uiTarget = ui;
@@ -77,6 +79,17 @@ public class HintHandle : MonoBehaviour
             uiTarget.GetWorldCorners(corners);
             Vector2 top = RectTransformUtility.WorldToScreenPoint(cam, (corners[1] + corners[2]) * 0.5f);
             screen = top + new Vector2(0f, 50f * Screen.height / 1920f);
+            // ★ 2026-10-25：押す所を指す指（手は上に伸びる）がある時は、吹き出しを部品の下に（下に余裕が無ければ左に）出して重ねない
+            if (avoidPointer)
+            {
+                Vector2 bottom = RectTransformUtility.WorldToScreenPoint(cam, (corners[0] + corners[3]) * 0.5f);
+                screen = bottom - new Vector2(0f, 60f * Screen.height / 1920f);
+                if (screen.y < Screen.height * 0.07f)
+                {
+                    Vector2 left = RectTransformUtility.WorldToScreenPoint(cam, (corners[0] + corners[1]) * 0.5f);
+                    screen = left - new Vector2(170f * Screen.height / 1920f, 0f);
+                }
+            }
         }
         else if (target != null && Camera.main != null)
             screen = Camera.main.WorldToScreenPoint(target.position + new Vector3(0f, 1.1f, 0f));

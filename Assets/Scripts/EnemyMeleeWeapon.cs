@@ -155,22 +155,33 @@ public class EnemyMeleeWeapon : MonoBehaviour
         }
     }
 
+    const float BulletWatchRange = 2.2f;
+
+    // ★ 防ぐ力：プレイヤーの武器と同じ計算（武器の威力＋持ち主の攻撃力×参照率）。以前は持ち主の攻撃力が入っておらず、弾を消しきれなかった
+    float GuardPower()
+    {
+        EnemyController ec = GetComponentInParent<EnemyController>();
+        float basePower = ec != null ? ec.BasePower : 0f;
+        return (attackPower + basePower * attackReferenceRate) * SkillStatus.Power(this);
+    }
+
     // 射程内にあり、プレイヤーに向かってきている弾を探す
     List<WeaponProjectile> FindIncomingPlayerBullets()
     {
         List<WeaponProjectile> result =
             new List<WeaponProjectile>();
 
+        // ★ 2026-10-25：プレイヤーの盾と同じく、早めに（射程より広く）見て、向かってくる弾を弾く
         Collider2D[] hits = Physics2D.OverlapCircleAll(
-            transform.position, attackRange);
+            transform.position, Mathf.Max(attackRange, BulletWatchRange));
 
         foreach (Collider2D hit in hits)
         {
             WeaponProjectile proj =
                 hit.GetComponent<WeaponProjectile>();
 
-            // ★ 射程内にあるプレイヤーの弾は無条件で迎撃対象
             if (proj == null || proj.isEnemyProjectile) continue;
+            if (!DamageDistributionHelper.IsApproaching(transform.position, proj, 75f)) continue;
 
             result.Add(proj);
         }
@@ -206,7 +217,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
         bullets = DamageDistributionHelper.LimitTargets(
             bullets, maxBulletIntercept);
 
-        float fullDamage = attackPower * attackReferenceRate;
+        float fullDamage = GuardPower();
 
         // ★ ダメージを分配
         float perBulletDamage =
@@ -254,7 +265,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
     {
         if (weaponType != WeaponType.Defense || attackTimer < attackCooldown) return false;
         attackTimer = 0f;
-        float power = attackPower * attackReferenceRate * SkillStatus.Power(this);
+        float power = GuardPower();
         damage = MeleeParry.Reduce(damage, power);
         Vector3 at = Vector3.Lerp(transform.position, attackerPos, 0.35f);
         MeleeImpactEffect.PlayParry(at, attackerPos - at);

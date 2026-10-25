@@ -254,6 +254,10 @@ public class Chapter0Tutorial : MonoBehaviour
         if (healButton == null) yield break;
         RectTransform card = (RectTransform)healButton.transform;
 
+        // ★ 2026-10-25：うさぎの説明のカードと同時に進まないよう、カードが閉じるのを待ってから始め、案内の間はカードを待たせる
+        while (cardOpen) yield return null;
+        guideBusy = true;
+
         // ① 画面を暗くして、スキルのカードだけ明るく。指がカードを押す
         Focus(true);
         TutorialSpotlight spot = TutorialSpotlight.On(card);
@@ -262,7 +266,7 @@ public class Chapter0Tutorial : MonoBehaviour
         while (true)
         {
             TutorialPointer selectPointer = TutorialPointer.OnUI(card, TutorialPointer.Mode.Tap, withArrow: true);
-            HintHandle select = StoryUI.ShowHintOnUI(Text.Select, card);
+            HintHandle select = StoryUI.ShowHintOnUI(Text.Select, card, avoidPointer: true);
             while (!SkillSelectionController.IsSelected(healButton)) yield return null;
             select.Dismiss();
             selectPointer.Off();
@@ -283,6 +287,7 @@ public class Chapter0Tutorial : MonoBehaviour
         Focus(false);
         StoryUI.HideGuide(guide);
         if (frame != null) frame.Off();
+        guideBusy = false;
         StoryUI.Log(Text.Repaired);
     }
 
@@ -304,6 +309,7 @@ public class Chapter0Tutorial : MonoBehaviour
 
     // ━━━ ③ 岸辺：自動スキル・防御武器・ボス ━━━
     bool defenseShown, cardOpen;
+    bool guideBusy;   // 回復スキルの案内の最中（ほかの説明のカードは待つ）
 
     IEnumerator Stage3()
     {
@@ -383,8 +389,10 @@ public class Chapter0Tutorial : MonoBehaviour
 
     IEnumerator ShowCardAfter(float delay, string title, string body, Sprite icon)
     {
-        while (cardOpen) yield return null;
+        while (cardOpen || guideBusy) yield return null;
         yield return new WaitForSecondsRealtime(delay);
+        // 待っている間に、ほかのカードや案内が始まっていたら、それが終わるまで待つ（2つ同時に進まないように）
+        while (cardOpen || guideBusy) yield return null;
         yield return Card(title, body, icon);
     }
 

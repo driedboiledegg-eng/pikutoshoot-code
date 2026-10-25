@@ -68,6 +68,31 @@ public static class GameSettings
         }
     }
 
+    // ★ 2026-10-25：ドラッグで狙うスキルの感度（0＝鈍い〜1＝敏感）。低いほど、指を大きく動かさないと向きが変わらず、向きもゆっくり回る
+    const string DragSensitivityKey = "settings.dragSensitivity";
+    public static float DragSensitivity
+    {
+        get => PlayerPrefs.GetFloat(DragSensitivityKey, 0.35f);
+        set { PlayerPrefs.SetFloat(DragSensitivityKey, Mathf.Clamp01(value)); PlayerPrefs.Save(); }
+    }
+
+    // ★ 2026-10-25：ステージ中のスキル一覧を、端に重ねずに画面の外まで送る（最初と最後のカードは画面の外へ出ない）
+    const string HandFreeScrollKey = "settings.handFreeScroll";
+    public static bool HandFreeScroll
+    {
+        get => PlayerPrefs.GetInt(HandFreeScrollKey, 0) == 1;
+        set { PlayerPrefs.SetInt(HandFreeScrollKey, value ? 1 : 0); PlayerPrefs.Save(); }
+    }
+
+    // ★ 2026-10-25：使ったスキル（クールタイム中）の置き場所。0＝右端に小さく重ねる／1＝その場に同じ大きさで残す／2＝一覧の上の左に小さく重ねる
+    public static readonly string[] CooldownPlacementNames = { "右に重ねる", "そのまま", "左上に重ねる" };
+    const string CooldownPlacementKey = "settings.cooldownPlacement";
+    public static int CooldownPlacement
+    {
+        get => Mathf.Clamp(PlayerPrefs.GetInt(CooldownPlacementKey, 0), 0, 2);
+        set { PlayerPrefs.SetInt(CooldownPlacementKey, Mathf.Clamp(value, 0, 2)); PlayerPrefs.Save(); }
+    }
+
     // ★ 長押しを離した時に当たる所の表示（近接の台形・遠距離の光の筋。ReleaseRangePreview）。2026-10-23
     public static bool ReleaseGuide
     {

@@ -120,6 +120,8 @@ public class HomeTutorial : MonoBehaviour
     IEnumerator Start()
     {
         StoryUI.Ensure();
+        // ★ 2026-10-25：案内の間は、押してほしい所以外を押せなくする（案内の印が出る前から）
+        TutorialInputBlock.Begin();
 
         HomeSceneManager home = FindObjectOfType<HomeSceneManager>();
         if (home != null) home.SwitchTab(HomeTab.Expedition);
@@ -234,9 +236,10 @@ public class HomeTutorial : MonoBehaviour
                 if (pointer != null) pointer.Off();
                 hint = null; frame = null; pointer = null;
                 current = found;
+                if (current != null) TutorialInputBlock.Allow(current); else TutorialInputBlock.Begin();
                 if (current != null)
                 {
-                    hint = StoryUI.ShowHintOnUI(text, current);
+                    hint = StoryUI.ShowHintOnUI(text, current, avoidPointer: true);
                     frame = UIHighlight.On(current);
                     pointer = TutorialPointer.OnUI(current, TutorialPointer.Mode.Tap);
                 }
@@ -246,8 +249,11 @@ public class HomeTutorial : MonoBehaviour
         if (hint != null) hint.Dismiss();
         if (frame != null) frame.Off();
         if (pointer != null) pointer.Off();
+        TutorialInputBlock.Begin();
         yield return new WaitForSecondsRealtime(0.2f);
     }
+
+    void OnDestroy() => TutorialInputBlock.End();
 
     static RectTransform FindEquipCard(System.Func<InventoryItem, bool> match)
     {
@@ -277,6 +283,7 @@ public class HomeTutorial : MonoBehaviour
     {
         if (departed) return;
         departed = true;
+        TutorialInputBlock.End();
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
         if (GameManager.Instance != null) GameManager.Instance.currentStageData = stage;
         SceneManager.LoadScene(stage.sceneName);

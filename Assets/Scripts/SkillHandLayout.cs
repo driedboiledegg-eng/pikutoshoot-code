@@ -70,13 +70,18 @@ public class SkillHandLayout : MonoBehaviour
         if (cards.Count == 0) return;
         cards = System.Linq.Enumerable.ToList(System.Linq.Enumerable.OrderBy(cards, c => c.order));
 
+        // ★ 2026-10-25：設定（GameSettings）で並べ方を変えられる
+        int placement = GameSettings.CooldownPlacement;   // 0＝右に重ねる／1＝その場に残す／2＝上の左に重ねる
+        bool freeScroll = GameSettings.HandFreeScroll;    // 端に重ねずに、画面の外まで送る
+
         bool touching = Touching;
+        if (placement == 1) cooling.Clear();
         if (!touching)
         {
             // 使える／使ったの入れ替えは、指を離している時だけ
             foreach (SkillButtonUI c in cards)
             {
-                bool cd = c.skill.CooldownRatio > 0f && !SkillSelectionController.IsSelected(c);
+                bool cd = placement != 1 && c.skill.CooldownRatio > 0f && !SkillSelectionController.IsSelected(c);
                 if (cd) cooling.Add(c); else cooling.Remove(c);
             }
             // 指を離したら、少し惰性で滑ってから止まる
@@ -92,6 +97,7 @@ public class SkillHandLayout : MonoBehaviour
         float big = cardSize;
         float small = big * pileScale;
         float pileWidth = pile.Count > 0 ? small + (pile.Count - 1) * small * pileStep + gap : 0f;
+        if (placement == 2) pileWidth = 0f;   // 山は一覧の上に出すので、横の幅は取らない
         float view = Mathf.Max(big, width - pileWidth - gap);          // 使えるカードを見せる幅
         float content = ready.Count * big + (ready.Count - 1) * gap;
         float maxScroll = Mathf.Max(0f, content - view);
@@ -109,19 +115,29 @@ public class SkillHandLayout : MonoBehaviour
             float s = gap + i * (big + gap) - scroll;
             float left = s;
             float maxLeft = view - big;
-            // はみ出したカード1枚ごとに step だけずらして重ねる
-            if (s > maxLeft) left = maxLeft + (s - maxLeft) / (big + gap) * step;
-            if (s < gap) left = gap + (s - gap) / (big + gap) * step;
-            left = Mathf.Clamp(left, gap - step * 3f, maxLeft + step * 3f);
+            // はみ出したカード1枚ごとに step だけずらして重ねる（設定で「画面の外まで送る」なら重ねずにそのまま）
+            if (!freeScroll)
+            {
+                if (s > maxLeft) left = maxLeft + (s - maxLeft) / (big + gap) * step;
+                if (s < gap) left = gap + (s - gap) / (big + gap) * step;
+                left = Mathf.Clamp(left, gap - step * 3f, maxLeft + step * 3f);
+            }
             Place(ready[i], new Vector2(left + big / 2f, y), big, k);
             order.Add((ready[i], -Mathf.Abs(left + big / 2f - center)));
         }
 
         float px = width - pileWidth + small / 2f;
+        float py = small / 2f + 14f;
+        if (placement == 2)
+        {
+            // 一覧の少し上（自動スキルの印のあたり）の左から
+            px = gap + small / 2f;
+            py = big + 14f + 24f + small / 2f;
+        }
         foreach (SkillButtonUI c in pile)
         {
-            Place(c, new Vector2(px, small / 2f + 14f), small, k);
-            px += small * pileStep;
+            Place(c, new Vector2(px, py), small, k);
+            px += placement == 2 ? small + 8f : small * pileStep;   // 上の左に出す時は、重ねずに並べる
         }
 
         // 重なり：見ている真ん中に近いカードほど上。山は使えるカードより上で、右ほど上

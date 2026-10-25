@@ -190,7 +190,9 @@ public class EnemyWeapon : MonoBehaviour
         bullets = DamageDistributionHelper.LimitTargets(
             bullets, maxBulletIntercept);
 
-        float fullDamage = attackPower * attackReferenceRate;
+        // ★ 2026-10-25：プレイヤーの武器と同じ計算（武器の威力＋持ち主の攻撃力×参照率）
+        EnemyController ec = GetComponentInParent<EnemyController>();
+        float fullDamage = (attackPower + (ec != null ? ec.BasePower : 0f) * attackReferenceRate) * SkillStatus.Power(this);
 
         float perBulletDamage =
             DamageDistributionHelper.CalculatePerTargetDamage(
