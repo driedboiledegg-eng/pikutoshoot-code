@@ -40,7 +40,7 @@ public static class WeaponPersonalityMenu
         Edit($"{Chapter0}/P_Stone.asset", w =>
         {
             Orbit(w, 0.9f, 2.0f, 110f, 70f, 0.2f);
-            Attack(w, 2.8f, 0.2f, 0.7f, 1.0f, 7f);
+            Attack(w, 3.7f, 0.2f, 0.7f, 1.0f, 9f);   // 2026-10-25：射程 2.8→3.7、威力 7→9（0章①の弓の見回り兵に撃ち負けないように）
             w.projectileSpeed = 9f;
             w.projectileSpinSpeed = 480f;
         });

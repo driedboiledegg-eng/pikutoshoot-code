@@ -29,7 +29,7 @@ public static class Chapter0RebuildMenu
         WeaponData stone = Load<WeaponData>($"{WeaponFolder}/P_Stone.asset");
         if (stone != null)
         {
-            stone.attackRange = 2.8f;
+            stone.attackRange = 3.7f;   // 2026-10-25：2.8→3.7（①の最後の弓の見回り兵に、何もしなくても撃ち負けないように）
             stone.defaultRadius = 0.6f;
             stone.altRadius = 1.3f;
             EditorUtility.SetDirty(stone);
