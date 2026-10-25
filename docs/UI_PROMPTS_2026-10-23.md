@@ -323,3 +323,21 @@ BOTTOM ROW, the same character split into separate parts, laid out left to right
 6. HAND (the character's right hand): the mirrored gloved fist.
 7. HIP ITEM: the small bundle of cut grass tied with twine.
 ```
+
+---
+
+## 16. 死神コインの店（2026-10-25）
+ゲームオーバーの後などに開く、死神コインで永続の強化を買う店（`DeathShopPanelUI`。今はコードの紫の板だけ）。
+魔王に仕える死神の、骨と蝋燭の屋台にする。品は縦に並ぶ横長の札（左にアイコン、右に値段と買うボタン）。
+```
+Pixel art game UI sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, front view, no text, no letters, no numbers.
+Style: medieval dark fantasy RPG, a grim reaper's shop serving a demon lord, crisp 1-pixel outlines, 16-bit era, palette of bone white, dusty purple cloth, black iron and warm candle light, the middle areas of panels plain so they can be 9-slice stretched and text placed on top.
+1. shop header (about 300x70 pixels): a crooked wooden signboard hanging from two short iron chains, a small carved skull at the center top, a hooded reaper's scythe crossed behind it, the board itself plain.
+2. shop background panel (about 180x260 pixels): a dark purple velvet cloth draped over an old wooden stall, small melted candles on both upper corners with warm flames, bone ornaments at the corners, the middle plain and dark.
+3. item row plate (about 280x64 pixels): a long horizontal plate of dark wood with bone corner caps, a round dark socket on the left for an item icon, the rest plain.
+4. item row plate SOLD OUT version: the same plate covered by a torn grey cloth with a black wax seal, dull and faded.
+5. buy button (about 96x40 pixels): a small purple wax tablet with a bone frame, plain center.
+6. buy button disabled: the same tablet cracked and greyed out.
+7. death coin pouch (about 48x48 pixels): a small black leather pouch tied with a cord, a few purple skull coins spilling out.
+8. candle flame flicker (about 16x24 pixels, 3 frames in a row): a small warm candle flame.
+```
