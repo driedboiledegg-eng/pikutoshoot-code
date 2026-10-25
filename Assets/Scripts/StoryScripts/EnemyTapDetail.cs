@@ -386,6 +386,15 @@ public class EnemyTapDetail : MonoBehaviour
 
         Image portraitBg = UITheme.NewPanel(panel, new Color(0f, 0f, 0f, 0.35f), "PortraitBg");
         UITheme.PlaceTopStretch(portraitBg.rectTransform, 22f, 100f, 200f);
+        // ★ 2026-10-25：姿は真鍮の額の中に（Kit/frame_brass）
+        Sprite brass = UIArt.Get("Kit/frame_brass");
+        if (brass != null)
+        {
+            portraitBg.sprite = brass;
+            portraitBg.type = Image.Type.Sliced;
+            portraitBg.pixelsPerUnitMultiplier = 0.25f;
+            portraitBg.color = Color.white;
+        }
         portrait = UITheme.NewPanel(portraitBg.rectTransform, Color.white, "Portrait");
         portrait.type = Image.Type.Simple;
         portrait.preserveAspect = true;
@@ -395,7 +404,7 @@ public class EnemyTapDetail : MonoBehaviour
         UITheme.PlaceTopStretch(hpText.rectTransform, 22f, 310f, 32f);
 
         Image hpBg = UITheme.NewPanel(panel, new Color(0f, 0f, 0f, 0.5f), "HPBar");
-        UITheme.PlaceTopStretch(hpBg.rectTransform, 22f, 344f, 14f);
+        UITheme.PlaceTopStretch(hpBg.rectTransform, 22f, 344f, 18f);
         hpFill = UITheme.NewPanel(hpBg.rectTransform, UITheme.Danger, "Fill");
         hpFill.type = Image.Type.Filled;
         hpFill.sprite = null;

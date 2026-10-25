@@ -84,11 +84,44 @@ public class SettingsPanel : MonoBehaviour
         pr.pivot = new Vector2(0.5f, 0.5f);
         pr.sizeDelta = new Vector2(PanelWidth, PanelHeight);
 
-        TextMeshProUGUI title = UITheme.NewText(pr, Text.Title, 48f, UITheme.Text, TextAlignmentOptions.Left, "Title");
-        UITheme.PlaceTopLeft(title.rectTransform, 48f, 40f, 400f, 70f);
+        // ★ 2026-10-25：見出しは赤い帯（Kit/ribbon_heading）、閉じるは×の印（Kit/close）。絵が無ければ以前の文字
+        Sprite ribbon = UIArt.Get("Kit/ribbon_heading");
+        if (ribbon != null)
+        {
+            Image band = UITheme.NewPanel(pr, Color.white, "TitleRibbon");
+            band.sprite = ribbon;
+            band.type = Image.Type.Sliced;
+            band.pixelsPerUnitMultiplier = ribbon.rect.height / 110f;
+            RectTransform rr = band.rectTransform;
+            rr.anchorMin = rr.anchorMax = new Vector2(0.5f, 1f);
+            rr.pivot = new Vector2(0.5f, 0.5f);
+            rr.anchoredPosition = new Vector2(0f, -70f);
+            rr.sizeDelta = new Vector2(480f, 110f);
+            TextMeshProUGUI t = UITheme.NewText(rr, Text.Title, 44f, UITheme.LightText, TextAlignmentOptions.Center, "Title");
+            UITheme.Stretch(t.rectTransform, 70f, 14f, 70f, 26f);
+        }
+        else
+        {
+            TextMeshProUGUI title = UITheme.NewText(pr, Text.Title, 48f, UITheme.Text, TextAlignmentOptions.Left, "Title");
+            UITheme.PlaceTopLeft(title.rectTransform, 48f, 40f, 400f, 70f);
+        }
 
-        Button close = NewButton(pr, Text.Close, UITheme.PanelRaised, 30f, Close);
-        UITheme.PlaceTopRight((RectTransform)close.transform, 36f, 36f, 180f, 80f);
+        Sprite x = UIArt.Get("Kit/close");
+        if (x != null)
+        {
+            Image xi = UITheme.NewPanel(pr, Color.white, "CloseButton", true);
+            xi.sprite = x;
+            xi.type = Image.Type.Simple;
+            xi.preserveAspect = true;
+            Button xb = xi.gameObject.AddComponent<Button>();
+            xb.onClick.AddListener(Close);
+            UITheme.PlaceTopRight(xi.rectTransform, 28f, 28f, 96f, 96f);
+        }
+        else
+        {
+            Button close = NewButton(pr, Text.Close, UITheme.PanelRaised, 30f, Close);
+            UITheme.PlaceTopRight((RectTransform)close.transform, 36f, 36f, 180f, 80f);
+        }
 
         float y = 160f;
         AddSliderRow(pr, Text.Bgm, y, GameSettings.BgmVolume, v => GameSettings.BgmVolume = v);
@@ -178,7 +211,26 @@ public class SettingsPanel : MonoBehaviour
     void AddOnOffRow(RectTransform parent, string label, float y, System.Action<bool> set, out Button onButton, out Button offButton)
     {
         TextMeshProUGUI name = UITheme.NewText(parent, label, 34f, UITheme.Text, TextAlignmentOptions.Left, label);
-        UITheme.PlaceTopLeft(name.rectTransform, 48f, y, 300f, 80f);
+        UITheme.PlaceTopLeft(name.rectTransform, 48f, y, 420f, 80f);
+
+        // ★ 2026-10-25：封蝋のスイッチ（オン＝緑、オフ＝灰）。押すたびに切り替わる。右に「オン／オフ」の文字
+        if (UIArt.Get("Kit/toggle_on") != null)
+        {
+            Image seal = UITheme.NewPanel(parent, Color.white, label + "Toggle", true);
+            seal.type = Image.Type.Simple;
+            seal.preserveAspect = true;
+            UITheme.PlaceTopRight(seal.rectTransform, 190f, y - 4f, 88f, 88f);
+            TextMeshProUGUI state = UITheme.NewText(parent, "", 30f, UITheme.Text, TextAlignmentOptions.Left, label + "State");
+            UITheme.PlaceTopRight(state.rectTransform, 48f, y, 130f, 80f);
+            Button b = seal.gameObject.AddComponent<Button>();
+            System.Func<bool> get = label == Text.ScreenShake ? () => GameSettings.ScreenShake
+                : label == Text.Vibration ? () => GameSettings.Vibration : (System.Func<bool>)(() => GameSettings.ReleaseGuide);
+            b.onClick.AddListener(() => { set(!get()); RefreshChoices(); });
+            toggles.Add((seal, state, get));
+            onButton = null;
+            offButton = null;
+            return;
+        }
 
         onButton = NewButton(parent, Text.On, UITheme.PanelRaised, 30f, () =>
         {
@@ -195,9 +247,19 @@ public class SettingsPanel : MonoBehaviour
         UITheme.PlaceTopRight((RectTransform)offButton.transform, 48f, y, 150f, 80f);
     }
 
+    readonly System.Collections.Generic.List<(Image seal, TextMeshProUGUI state, System.Func<bool> get)> toggles =
+        new System.Collections.Generic.List<(Image, TextMeshProUGUI, System.Func<bool>)>();
+
     // 選んでいる方を目立たせる
     void RefreshChoices()
     {
+        foreach (var t in toggles)
+        {
+            bool on = t.get();
+            t.seal.sprite = UIArt.Get(on ? "Kit/toggle_on" : "Kit/toggle_off");
+            t.state.text = on ? Text.On : Text.Off;
+            t.state.color = on ? UITheme.Text : UITheme.SubText;
+        }
         int[] choices = GameSettings.FrameRateChoices;
         for (int i = 0; i < frameRateButtons.Length; i++)
             SetSelected(frameRateButtons[i], GameSettings.FrameRate == choices[i]);
@@ -211,6 +273,7 @@ public class SettingsPanel : MonoBehaviour
 
     static void SetSelected(Button button, bool selected)
     {
+        if (button == null) return;
         UITheme.StyleButton(button, selected ? UITheme.Accent : UITheme.PanelRaised,
             selected ? UITheme.Text : UITheme.SubText, 30f);
     }
@@ -307,6 +370,23 @@ public class SettingsPanel : MonoBehaviour
         handle.type = Image.Type.Simple;
         handle.preserveAspect = true;
         handle.rectTransform.sizeDelta = new Vector2(52f, 0f);
+
+        // ★ 2026-10-25：木の軌道と真鍮のつまみ（Kit/slider_track・slider_knob）。満たした所は軌道を明るく
+        Sprite trackArt = UIArt.Get("Kit/slider_track"), knobArt = UIArt.Get("Kit/slider_knob");
+        if (trackArt != null && knobArt != null)
+        {
+            foreach (Image img in new[] { track, fill })
+            {
+                img.sprite = trackArt;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = trackArt.rect.height / 26f;
+            }
+            track.color = new Color(0.55f, 0.5f, 0.45f, 1f);
+            fill.color = Color.white;
+            handle.sprite = knobArt;
+            handle.color = Color.white;
+            handle.rectTransform.sizeDelta = new Vector2(64f, 0f);
+        }
 
         slider.fillRect = fill.rectTransform;
         slider.handleRect = handle.rectTransform;
