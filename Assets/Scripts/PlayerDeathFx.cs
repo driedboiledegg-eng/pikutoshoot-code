@@ -44,14 +44,18 @@ public class PlayerDeathFx : MonoBehaviour
     IEnumerator Run()
     {
         Playing = true;
+        Haptics.SetHold(false);
         Vector3 center = transform.position;
         CameraShake.Shake(0.12f, 0.35f);
 
         // 武器は力を失う（攻撃をやめ、落ちる）
+        // ★ 2026-10-25：敵を倒した時の武器と同じく、地面に落ちて1回跳ね、横たわって止まる（以前は画面の外へ落ちていった）
         foreach (WeaponBase w in GetComponentsInChildren<WeaponBase>())
         {
             w.enabled = false;
-            StartCoroutine(Drop(w.transform, Random.Range(-1.2f, 1.2f), Random.Range(0.8f, 1.8f)));
+            float side = w.transform.position.x >= center.x ? 1f : -1f;
+            StartCoroutine(Drop(w.transform, side * Random.Range(0.3f, 0.7f), Random.Range(0.8f, 1.3f),
+                center.y - 0.45f + Random.Range(-0.06f, 0.06f)));
         }
         foreach (ParticleSystem ps in GetComponentsInChildren<ParticleSystem>())
             ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
@@ -242,21 +246,40 @@ public class PlayerDeathFx : MonoBehaviour
         if (piece != null) Destroy(piece.gameObject);
     }
 
-    // 武器：力を失って、回りながら落ちて消える
-    IEnumerator Drop(Transform weapon, float vx, float vy)
+    // 武器：力を失って跳ね上がり、回りながら地面に落ち、1回小さく跳ねて、横たわって止まる（敵を倒した時の武器と同じ）
+    IEnumerator Drop(Transform weapon, float vx, float vy, float groundY)
     {
         if (weapon == null) yield break;
-        SpriteRenderer sr = weapon.GetComponent<SpriteRenderer>();
+        weapon.SetParent(null, true);   // プレイヤーと一緒に動かないように
         Vector2 v = new Vector2(vx, vy);
-        float t = 0f, spin = Random.Range(-360f, 360f);
-        while (t < 2f && weapon != null)
+        float spin = (vx >= 0f ? -1f : 1f) * Random.Range(180f, 360f);
+        float lieAngle = Random.Range(80f, 100f) * (Random.value < 0.5f ? 1f : -1f);
+        int bounces = 0;
+        bool landed = false;
+        float t = 0f;
+        while (weapon != null && t < 4f)
         {
             float dt = Time.unscaledDeltaTime;
             t += dt;
-            v.y -= 6f * dt;
-            weapon.position += (Vector3)(v * dt);
-            weapon.Rotate(0f, 0f, spin * dt);
-            if (sr != null) { Color c = sr.color; c.a = Mathf.Clamp01(1.6f - t); sr.color = c; }
+            if (!landed)
+            {
+                v.y -= 7f * dt;
+                Vector3 p = weapon.position + (Vector3)(v * dt);
+                if (p.y <= groundY && v.y < 0f)
+                {
+                    p.y = groundY;
+                    if (bounces == 0) { v = new Vector2(v.x * 0.4f, -v.y * 0.3f); spin *= 0.4f; bounces++; }
+                    else landed = true;
+                }
+                weapon.position = p;
+                weapon.Rotate(0f, 0f, spin * dt);
+            }
+            else
+            {
+                // 地面に横たわる向きへ
+                float a = Mathf.MoveTowardsAngle(weapon.eulerAngles.z, lieAngle, 540f * dt);
+                weapon.rotation = Quaternion.Euler(0f, 0f, a);
+            }
             yield return null;
         }
     }

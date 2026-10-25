@@ -14,7 +14,22 @@ public static class Haptics
 {
 #if UNITY_IOS && !UNITY_EDITOR
     [DllImport("__Internal")] static extern void _PikutoHaptic(int style);
+    [DllImport("__Internal")] static extern void _PikutoHapticHoldStart(float intensity, float sharpness);
+    [DllImport("__Internal")] static extern void _PikutoHapticHoldStop();
 #endif
+
+    // ★ 2026-10-25：震え続ける（全部の武器の溜めが満タンの間）。何度呼んでもよい（変わった時だけ始める・止める）
+    static bool holding;
+    public static void SetHold(bool on)
+    {
+        if (on && !GameSettings.Vibration) on = false;
+        if (on == holding) return;
+        holding = on;
+#if UNITY_IOS && !UNITY_EDITOR
+        if (on) _PikutoHapticHoldStart(0.55f, 0.35f);
+        else _PikutoHapticHoldStop();
+#endif
+    }
 
     public static void Light() => Play(0);
     public static void Medium() => Play(1);

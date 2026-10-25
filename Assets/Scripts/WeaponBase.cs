@@ -319,8 +319,14 @@ public abstract class WeaponBase : MonoBehaviour
             ownerPlayer.OnDamaged += OnOwnerDamaged;
     }
 
+    void OnDisable()
+    {
+        if (holdSource == null) Haptics.SetHold(false);   // 武器が止められた時（倒れる演出など）も震えを止める
+    }
+
     protected virtual void OnDestroy()
     {
+        if (holdSource == null) Haptics.SetHold(false);   // 震え続けたまま画面が変わらないように
         if (ownerPlayer != null)
             ownerPlayer.OnDamaged -= OnOwnerDamaged;
     }
@@ -346,6 +352,7 @@ public abstract class WeaponBase : MonoBehaviour
     void Update()
     {
         HandleRadius();
+        UpdateHoldHaptics();
 
         // ★ 軌道上の「本来の位置（角度）」は攻撃中も進め続ける。
         // こうしないと、攻撃にかかった時間の分だけ武器ごとに
@@ -965,13 +972,27 @@ public abstract class WeaponBase : MonoBehaviour
 
     static int lastReleaseFeedbackFrame = -1;
 
-    // プレイヤーの武器（軌道を回っている物）が、全部満タンか
+    // プレイヤーの武器（軌道を回っている物）が、全部満タンか（待ち・オーバーヒート中の武器は数えない。満タンが1本も無ければ false）
     bool AllPlayerWeaponsFull()
     {
-        if (player == null) return true;
+        if (player == null) return false;
+        int full = 0;
         foreach (WeaponBase w in player.GetComponentsInChildren<WeaponBase>())
-            if (w != null && w.enabled && w.holdSource == null && !w.IsOverheated && !w.IsMeleeRecovering && w.Charge01 < 1f) return false;
-        return true;
+        {
+            if (w == null || !w.enabled || w.holdSource != null || w.IsOverheated || w.IsMeleeRecovering) continue;
+            if (w.Charge01 < 1f) return false;
+            full++;
+        }
+        return full > 0;
+    }
+
+    // ★ 2026-10-25：全部の武器が満タンの間、手に震え続ける振動（いちばん前の武器だけが見張る）
+    void UpdateHoldHaptics()
+    {
+        if (holdSource != null || player == null || !IsMainWeapon()) return;
+        bool on = IsHoldInput && Time.timeScale > 0f && AllPlayerWeaponsFull()
+                  && !PlayerDeathFx.Playing;
+        Haptics.SetHold(on);
     }
 
     int FirstWeaponIndex()
