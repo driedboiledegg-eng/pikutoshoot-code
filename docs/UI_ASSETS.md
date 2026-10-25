@@ -189,4 +189,5 @@
   稼ぎ＝木の札（左の丸にお金の印）、助言＝釘で留めた紙切れ＋割れたコア、手に入れたもの＝赤い布張りの木の盆。もと：`ArtSource/raw/ui/result_sheet.png`
 - 設定（`SettingsPanel`）：見出し＝Kit/ribbon_heading、閉じる＝Kit/close、スライダー＝Kit/slider を軌道（slider_track）とつまみ（slider_knob）に分けた、オン・オフ＝封蝋のスイッチ（toggle_on/off）
 - 敵の詳細（戦闘中）：姿を Kit/frame_brass の額に
-- まだコードの見た目のまま：死神コインの店（`DeathShopPanelUI`）、スキルを選ぶ画面（`SkillSelectionController`）、世界地図（`WorldMapView`）、プロローグ（`PrologueView`）、スキル・アクセサリの詳細の行と見出し
+- 死神コインの店（`DeathShopPanelUI.ApplyChromeArt` と品の札、`UI/DeathShop`、もと：`ArtSource/raw/ui/deathshop_sheet.png`）：屋台・看板・品の札・売り切れの札・買うボタン（灰色＝足りない／強化ずみ）・革袋。蝋燭の3コマ（candle_0〜2）はまだ使っていない
+- まだコードの見た目のまま：スキルを選ぶ画面（`SkillSelectionController`）、世界地図（`WorldMapView`）、プロローグ（`PrologueView`）、スキル・アクセサリの詳細の行と見出し

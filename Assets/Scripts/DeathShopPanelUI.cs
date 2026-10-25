@@ -125,6 +125,9 @@ public class DeathShopPanelUI : MonoBehaviour
     static readonly Color CoinColor    = new Color(0.85f, 0.45f, 0.95f);
 
     bool chromeBuilt;
+    TextMeshProUGUI chromeTitle, chromeSubtitle;
+    UITheme.Chip chromeChip;
+    Image chromeGlow, chromeLine;
     RectTransform[] ambientSparkles;
     float[] ambientSpeed;
     float[] ambientPhase;
@@ -187,6 +190,7 @@ public class DeathShopPanelUI : MonoBehaviour
         Image line = UITheme.NewPanel(root,
             new Color(0.55f, 0.35f, 0.75f, 0.6f), "Divider");
         UITheme.PlaceTopStretch(line.rectTransform, 30f, 152f, 3f);
+        chromeTitle = title; chromeSubtitle = subtitle; chromeChip = chip; chromeGlow = glow; chromeLine = line;
 
         // 閉じるボタン
         if (closeButton != null)
@@ -223,6 +227,85 @@ public class DeathShopPanelUI : MonoBehaviour
                     if (mask != null) mask.showMaskGraphic = false;
                 }
             }
+        }
+
+        ApplyChromeArt(root, chromeTitle, chromeSubtitle, chromeChip, chromeGlow, chromeLine);
+    }
+
+    // ━━━ ★ 2026-10-25：生成AIの絵（UI/DeathShop）━━━
+    //   背景＝骨と蝋燭の屋台に紫の布、見出し＝鎖で吊るした看板（死神と大鎌）、閉じる＝×、所持コイン＝革袋
+    static Sprite DS(string name) => UIArt.Get("DeathShop/" + name);
+
+    void ApplyChromeArt(RectTransform root, TextMeshProUGUI title, TextMeshProUGUI subtitle, UITheme.Chip chip, Image glow, Image line)
+    {
+        Sprite stall = DS("stall"), header = DS("header");
+        if (stall == null || header == null) return;
+
+        Image stallImg = CreateImage(root, Color.white, stall);
+        stallImg.type = Image.Type.Sliced;
+        stallImg.pixelsPerUnitMultiplier = 1f / 5f;
+        RectTransform sr = stallImg.rectTransform;
+        sr.anchorMin = Vector2.zero; sr.anchorMax = Vector2.one;
+        sr.offsetMin = new Vector2(-10f, -10f); sr.offsetMax = new Vector2(10f, 60f);
+        stallImg.transform.SetSiblingIndex(0);
+        if (glow != null) glow.gameObject.SetActive(false);
+        if (line != null) line.gameObject.SetActive(false);
+
+        // 看板：上の真ん中に、絵の縦横のまま
+        const float headerWidth = 760f;
+        float headerHeight = headerWidth * header.rect.height / header.rect.width;
+        Image sign = CreateImage(root, Color.white, header);
+        sign.preserveAspect = true;
+        RectTransform hr = sign.rectTransform;
+        hr.anchorMin = hr.anchorMax = new Vector2(0.5f, 1f);
+        hr.pivot = new Vector2(0.5f, 1f);
+        hr.anchoredPosition = new Vector2(0f, 10f);
+        hr.sizeDelta = new Vector2(headerWidth, headerHeight);
+
+        // 見出しの文字は、看板の板の上に
+        title.transform.SetParent(hr, false);
+        RectTransform tr = title.rectTransform;
+        tr.anchorMin = new Vector2(0.18f, 0.18f);
+        tr.anchorMax = new Vector2(0.82f, 0.62f);
+        tr.offsetMin = tr.offsetMax = Vector2.zero;
+        title.alignment = TextAlignmentOptions.Center;
+        title.color = new Color(1f, 0.92f, 0.78f);
+        title.fontSize = 50f;
+        title.outlineWidth = 0.2f;
+        title.outlineColor = new Color32(30, 12, 8, 255);
+
+        float below = headerHeight + 10f;
+        UITheme.PlaceTopLeft(subtitle.rectTransform, 60f, below, 560f, 40f);
+        subtitle.color = new Color(0.9f, 0.82f, 1f);
+
+        // 所持コイン：革袋の絵を左に
+        UITheme.PlaceTopRight(chip.root.rectTransform, 50f, below - 16f, 300f, 86f);
+        Sprite pouch = DS("pouch");
+        Transform dot = chip.root.transform.Find("Dot");
+        if (pouch != null && dot != null)
+        {
+            Image d = dot.GetComponent<Image>();
+            d.sprite = pouch; d.color = Color.white; d.preserveAspect = true;
+            ((RectTransform)dot).sizeDelta = new Vector2(64f, 52f);
+        }
+
+        // 閉じる：×の印
+        Sprite x = UIArt.Get("Kit/close");
+        if (closeButton != null && x != null)
+        {
+            Image img = closeButton.GetComponent<Image>();
+            if (img != null) { img.sprite = x; img.type = Image.Type.Simple; img.preserveAspect = true; img.color = Color.white; }
+            foreach (TextMeshProUGUI t in closeButton.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
+            closeButton.transition = Selectable.Transition.ColorTint;
+            UITheme.PlaceTopRight((RectTransform)closeButton.transform, 34f, 34f, 92f, 92f);
+            closeButton.transform.SetAsLastSibling();
+        }
+
+        // 一覧は、看板と所持コインの下から
+        if (itemContainer != null)
+        {
+            ScrollRect scroll = itemContainer.GetComponentInParent<ScrollRect>();
+            if (scroll != null) UITheme.Inset((RectTransform)scroll.transform, 70f, below + 90f, 70f, 90f);
         }
     }
 
@@ -395,6 +478,16 @@ public class DeathShopPanelUI : MonoBehaviour
         bg.type = Image.Type.Sliced;
         bg.color = isSoldOut ? CardSoldOut : canAfford ? CardPurple : CardPoor;
 
+        // ★ 2026-10-25：骨の飾りの木の札（売り切れは灰色の布をかけた札）。左の丸にアイコン
+        Sprite rowArt = DS(isSoldOut ? "row_soldout" : "row");
+        bool art = rowArt != null;
+        if (art)
+        {
+            bg.sprite = rowArt;
+            bg.pixelsPerUnitMultiplier = rowArt.rect.height / cardHeight;
+            bg.color = canAfford || isSoldOut ? Color.white : new Color(0.75f, 0.72f, 0.78f);
+        }
+
         RectTransform cardRect = (RectTransform)card.transform;
         cardRect.sizeDelta = new Vector2(0f, cardHeight);
 
@@ -403,7 +496,7 @@ public class DeathShopPanelUI : MonoBehaviour
         layout.preferredHeight = cardHeight;
 
         // -- 今すぐ買える物は金の枠で囲う（どれが買えるか一目で分かる）--
-        if (canBuy)
+        if (canBuy && !art)
         {
             Image frame = CreateImage(cardRect, new Color(1f, 0.78f, 0.3f, 0.9f),
                 GeneratedSprites.RoundedRectOutline);
@@ -427,6 +520,7 @@ public class DeathShopPanelUI : MonoBehaviour
         accentRect.pivot = new Vector2(0f, 0.5f);
         accentRect.anchoredPosition = Vector2.zero;
         accentRect.sizeDelta = new Vector2(14f, 0f);
+        accent.gameObject.SetActive(!art);
 
         float textLeft = 38f;
 
@@ -434,7 +528,7 @@ public class DeathShopPanelUI : MonoBehaviour
         if (item.icon != null)
         {
             Image iconGlow = CreateImage(cardRect,
-                new Color(0.8f, 0.55f, 1f, isSoldOut ? 0f : 0.3f),
+                new Color(0.8f, 0.55f, 1f, isSoldOut || art ? 0f : 0.3f),
                 GeneratedSprites.RadialGlow);
             RectTransform glowRect = iconGlow.rectTransform;
             glowRect.anchorMin = glowRect.anchorMax = new Vector2(0f, 0.5f);
@@ -447,9 +541,9 @@ public class DeathShopPanelUI : MonoBehaviour
             RectTransform iconRect = icon.rectTransform;
             iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 0.5f);
             iconRect.pivot = new Vector2(0f, 0.5f);
-            iconRect.anchoredPosition = new Vector2(34f, 0f);
-            iconRect.sizeDelta = new Vector2(108f, 108f);
-            textLeft = 164f;
+            iconRect.anchoredPosition = new Vector2(art ? 40f : 34f, 0f);
+            iconRect.sizeDelta = art ? new Vector2(96f, 96f) : new Vector2(108f, 108f);
+            textLeft = art ? 184f : 164f;
         }
 
         // -- 右側：購入ボタン（または強化ずみ）--
@@ -460,6 +554,8 @@ public class DeathShopPanelUI : MonoBehaviour
             Image done = CreateImage(cardRect, new Color(0.3f, 0.3f, 0.36f),
                 GeneratedSprites.RoundedRect);
             done.type = Image.Type.Sliced;
+            Sprite doneArt = DS("buy_disabled");
+            if (doneArt != null) { done.sprite = doneArt; done.color = Color.white; done.pixelsPerUnitMultiplier = doneArt.rect.height / 76f; }
             PlaceRight(done.rectTransform, buyWidth, 0f, 76f);
 
             TextMeshProUGUI doneText = CreateText(done.rectTransform, "強化ずみ", 26f,
@@ -474,6 +570,8 @@ public class DeathShopPanelUI : MonoBehaviour
                 GeneratedSprites.RoundedRect);
             buyBg.type = Image.Type.Sliced;
             buyBg.raycastTarget = true;
+            Sprite buyArt = DS(canAfford ? "buy" : "buy_disabled");
+            if (buyArt != null) { buyBg.sprite = buyArt; buyBg.color = Color.white; buyBg.pixelsPerUnitMultiplier = buyArt.rect.height / 84f; }
             PlaceRight(buyBg.rectTransform, buyWidth, 10f, 84f);
 
             TextMeshProUGUI priceTextUI = CreateText(buyBg.rectTransform,
@@ -519,7 +617,7 @@ public class DeathShopPanelUI : MonoBehaviour
 
         // -- 項目名 --
         TextMeshProUGUI title = CreateText(cardRect, item.itemName, 29f,
-            isSoldOut ? new Color(0.72f, 0.72f, 0.78f) : textColor,
+            isSoldOut ? (art ? new Color(0.25f, 0.22f, 0.24f) : new Color(0.72f, 0.72f, 0.78f)) : textColor,
             TextAlignmentOptions.TopLeft);
         title.textWrappingMode = TextWrappingModes.NoWrap;
         title.overflowMode = TextOverflowModes.Ellipsis;
@@ -534,7 +632,7 @@ public class DeathShopPanelUI : MonoBehaviour
 
         // -- 説明文 --
         TextMeshProUGUI desc = CreateText(cardRect, item.description, 22f,
-            descriptionColor, TextAlignmentOptions.TopLeft);
+            isSoldOut && art ? new Color(0.32f, 0.28f, 0.3f) : descriptionColor, TextAlignmentOptions.TopLeft);
         RectTransform descRect = desc.rectTransform;
         descRect.anchorMin = new Vector2(0f, 0f);
         descRect.anchorMax = new Vector2(1f, 1f);
