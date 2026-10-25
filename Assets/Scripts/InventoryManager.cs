@@ -11,6 +11,9 @@ public class InventoryItem
     public bool isLocked = false; // ★ 追加
     public bool isEquipped = false;
     public string uniqueId;
+    // ★ 2026-10-25：プレイヤーが選ぶ、この武器の狙い方（WeaponTargeting）。防御の武器は「敵の弾より敵を先に」も選べる
+    public TargetPriority targetPriority = TargetPriority.Nearest;
+    public bool enemiesBeforeBullets = false;
 
     public InventoryItem(WeaponData data, int lv = 1)
     {

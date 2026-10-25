@@ -212,6 +212,8 @@ foreach (AccessoryInventoryItem item in
                 wd.isEquipped = item.isEquipped;
                 wd.isFavorite = item.isFavorite;
                 wd.uniqueId   = item.uniqueId;
+                wd.targetPriority = (int)item.targetPriority;
+                wd.enemiesBeforeBullets = item.enemiesBeforeBullets;
 
                 data.weapons.Add(wd);
             }
@@ -451,6 +453,8 @@ public void ApplyLoadedCurrency()
         item.isEquipped = wd.isEquipped;
         item.isFavorite = wd.isFavorite;
         item.uniqueId   = wd.uniqueId;
+        item.targetPriority = (TargetPriority)Mathf.Clamp(wd.targetPriority, 0, System.Enum.GetValues(typeof(TargetPriority)).Length - 1);
+        item.enemiesBeforeBullets = wd.enemiesBeforeBullets;
     }
 
     Debug.Log($"インベントリロード完了：{savedWeapons.Count}個");

@@ -49,6 +49,11 @@ public class DecomposePanelUI : MonoBehaviour
     {
         isDecomposeMode = !isDecomposeMode;
         UpdateButtonAppearance();
+        // ★ 2026-10-25：分解は UpgradePanelUI が複数選んでまとめて行う（以前の1つずつの確認の画面は使わない）
+        if (confirmDialog != null) confirmDialog.SetActive(false);
+        if (messagePanel != null) messagePanel.SetActive(false);
+        if (parentUI == null) parentUI = FindObjectOfType<UpgradePanelUI>();
+        if (parentUI != null) parentUI.OnDecomposeModeChanged(isDecomposeMode);
 
         Debug.Log($"分解モード：{isDecomposeMode}");
     }

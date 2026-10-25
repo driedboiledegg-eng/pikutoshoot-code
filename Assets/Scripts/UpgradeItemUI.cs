@@ -78,19 +78,7 @@ public class UpgradeItemUI : MonoBehaviour
     {
         if (parentUI == null || item == null) return;
 
-        DecomposePanelUI decomposeUI = parentUI.decomposePanelUI;
-
-        Debug.Log($"タップ！分解モード：" +
-                  $"{(decomposeUI != null ? decomposeUI.isDecomposeMode.ToString() : "UIなし")}");
-
-        if (decomposeUI != null && decomposeUI.isDecomposeMode)
-        {
-            decomposeUI.OnItemTappedInDecomposeMode(item);
-        }
-        else
-        {
-            parentUI.OnItemSelected(item);
-            UpdateUI(true);
-        }
+        // ★ 分解モードかどうかは UpgradePanelUI が見分ける（2026-10-25）
+        parentUI.OnItemSelected(item);
     }
 }

@@ -186,6 +186,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
         BuildHeaderCard(data, lv, isMax);
         BuildStatsCard(data, lv, cur, next, isMax);
+        BuildTargetingCard(data);
         BuildEffectsCard(data, lv, isMax);
 
         RefreshBottomBar(next, isMax);
@@ -360,6 +361,53 @@ public class WeaponDetailPanelUI : MonoBehaviour
             }
 
             y -= 56f;
+        }
+    }
+
+    // ★ 2026-10-25：狙う敵（武器ごとに選ぶ。次の戦いから効く）
+    void BuildTargetingCard(WeaponData data)
+    {
+        if (currentItem == null) return;
+        AddSectionTitle("狙う敵");
+        bool defense = data.weaponType == WeaponType.Defense;
+        string[] names = WeaponTargeting.Names;
+        const int Columns = 3;
+        int rows = (names.Length + Columns - 1) / Columns;
+        float height = 24f + rows * 76f + 64f + (defense ? 80f : 0f);
+        RectTransform card = CreateCard(height);
+
+        float colWidth = 236f;
+        for (int i = 0; i < names.Length; i++)
+        {
+            TargetPriority p = (TargetPriority)i;
+            bool on = currentItem.targetPriority == p;
+            Button b = CreateButton(card, names[i], 26f, () =>
+            {
+                currentItem.targetPriority = p;
+                if (SaveManager.Instance != null) SaveManager.Instance.Save();
+                RefreshAll();
+            }, on ? headerColor : new Color(0.85f, 0.8f, 0.7f), on ? Color.white : textColor);
+            SetBox((RectTransform)b.transform, 20f + (i % Columns) * (colWidth + 12f), -16f - (i / Columns) * 76f, colWidth, 64f);
+        }
+
+        float y = -16f - rows * 76f;
+        TextMeshProUGUI note = CreateText(card, WeaponTargeting.Notes[(int)currentItem.targetPriority]
+            + "。弾や斬撃は、途中に別の敵がいればそちらに当たる", 21f, subTextColor, TextAlignmentOptions.TopLeft);
+        note.enableAutoSizing = true; note.fontSizeMin = 16f; note.fontSizeMax = 21f;
+        SetBox(note.rectTransform, 24f, y - 4f, 740f, 56f);
+
+        if (defense)
+        {
+            bool enemiesFirst = currentItem.enemiesBeforeBullets;
+            Button t = CreateButton(card, enemiesFirst ? "敵を先に狙う（弾は敵がいない時）" : "敵の弾を先に消す（いつもの）", 24f, () =>
+            {
+                currentItem.enemiesBeforeBullets = !currentItem.enemiesBeforeBullets;
+                if (SaveManager.Instance != null) SaveManager.Instance.Save();
+                RefreshAll();
+            }, enemiesFirst ? headerColor : new Color(0.85f, 0.8f, 0.7f), enemiesFirst ? Color.white : textColor);
+            SetBox((RectTransform)t.transform, 20f, y - 64f, 520f, 64f);
+            TextMeshProUGUI tn = CreateText(card, "押すと切り替わる", 20f, subTextColor, TextAlignmentOptions.MidlineLeft);
+            SetBox(tn.rectTransform, 556f, y - 64f, 220f, 64f);
         }
     }
 

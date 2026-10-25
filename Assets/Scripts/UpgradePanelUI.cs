@@ -107,33 +107,43 @@ public class UpgradePanelUI : MonoBehaviour
     public void OnWeaponTabButton()
     {
         currentTab = StrengthenTab.Weapon;
+        OnTabChanged();
         RefreshItemList();
     }
 
     public void OnSkillTabButton()
     {
         currentTab = StrengthenTab.Skill;
+        OnTabChanged();
         RefreshItemList();
     }
 
     public void OnAccessoryTabButton()
     {
         currentTab = StrengthenTab.Accessory;
+        OnTabChanged();
         RefreshItemList();
     }
 
     // リストを更新する
+    //   ★ 2026-10-25：強化する物を選んでいる時は、材料にできる物だけを並べる。選んだ材料・分解に選んだ物は消さずに「選択中」で暗くする
+    readonly Dictionary<object, RectTransform> cardOf = new Dictionary<object, RectTransform>();
+
     void RefreshItemList()
     {
         foreach (GameObject obj in listUIItems)
             Destroy(obj);
         listUIItems.Clear();
+        cardOf.Clear();
 
         if (InventoryManager.Instance == null) return;
         if (bench != null) bench.Validate();
 
         if (sortBar == null)
             sortBar = ItemSortBar.Attach(itemListContent, RefreshItemList);
+
+        bool decomposing = IsDecomposing;
+        bool choosing = !decomposing && bench != null && bench.HasTarget;
 
         switch (currentTab)
         {
@@ -142,14 +152,14 @@ public class UpgradePanelUI : MonoBehaviour
                     InventoryManager.Instance.WeaponInventory))
                 {
                     if (upgradeItemPrefab == null) break;
-                    if (bench != null && bench.IsOnBench(item)) continue;   // 作業台の上の物は一覧に出さない
+                    if (choosing && !bench.IsCandidate(item)) continue;   // 材料にできる物だけ
                     GameObject ui = Instantiate(
                         upgradeItemPrefab, itemListContent);
                     UpgradeItemUI itemUI =
                         ui.GetComponent<UpgradeItemUI>();
                     if (itemUI != null)
                         itemUI.Setup(item, this);
-                    listUIItems.Add(ui);
+                    AddCard(item, ui, choosing);
                 }
                 break;
 
@@ -158,7 +168,7 @@ public class UpgradePanelUI : MonoBehaviour
                     InventoryManager.Instance.SkillInventory))
                 {
                     if (skillUpgradeItemPrefab == null) break;
-                    if (bench != null && bench.IsOnBench(item)) continue;
+                    if (choosing && !bench.IsCandidate(item)) continue;
                     GameObject ui = Instantiate(
                         skillUpgradeItemPrefab, itemListContent);
                     SkillEquipItemUI itemUI =
@@ -166,7 +176,7 @@ public class UpgradePanelUI : MonoBehaviour
                     if (itemUI != null)
                         // ★ 強化画面用のSetupを呼ぶ
                         itemUI.SetupSkillForUpgrade(item, this);
-                    listUIItems.Add(ui);
+                    AddCard(item, ui, choosing);
                 }
                 break;
 
@@ -175,7 +185,7 @@ public class UpgradePanelUI : MonoBehaviour
                     InventoryManager.Instance.AccessoryInventory))
                 {
                     if (skillUpgradeItemPrefab == null) break;
-                    if (bench != null && bench.IsOnBench(item)) continue;
+                    if (choosing && !bench.IsCandidate(item)) continue;
                     GameObject ui = Instantiate(
                         skillUpgradeItemPrefab, itemListContent);
                     SkillEquipItemUI itemUI =
@@ -183,10 +193,40 @@ public class UpgradePanelUI : MonoBehaviour
                     if (itemUI != null)
                         // ★ 強化画面用のSetupを呼ぶ
                         itemUI.SetupAccessoryForUpgrade(item, this);
-                    listUIItems.Add(ui);
+                    AddCard(item, ui, choosing);
                 }
                 break;
         }
+        if (decomposing) RefreshDecomposeSummary();
+    }
+
+    void AddCard(object item, GameObject ui, bool choosing)
+    {
+        listUIItems.Add(ui);
+        cardOf[item] = (RectTransform)ui.transform;
+        bool picked = IsDecomposing ? decomposeSelection.Contains(item) : (choosing && bench.IsMaterial(item));
+        SetPickedMark(ui, picked);
+    }
+
+    // 一覧の札の場所（作業台へ飛んでいく演出に使う）
+    public RectTransform FindListCard(object item)
+        => item != null && cardOf.TryGetValue(item, out RectTransform rt) ? rt : null;
+
+    // 選んだ札：暗くして「選択中」
+    static void SetPickedMark(GameObject card, bool on)
+    {
+        Transform old = card.transform.Find("PickedMark");
+        if (!on) { if (old != null) Destroy(old.gameObject); return; }
+        if (old != null) return;
+        Image dim = UITheme.NewPanel(card.transform, new Color(0f, 0f, 0f, 0.6f), "PickedMark");
+        dim.sprite = null; dim.type = Image.Type.Simple;
+        dim.raycastTarget = false;
+        UITheme.Stretch(dim.rectTransform);
+        TextMeshProUGUI t = UITheme.NewText(dim.rectTransform, "選択中", 34f, UITheme.LightText, TextAlignmentOptions.Center, "Label");
+        t.fontStyle = FontStyles.Bold;
+        t.raycastTarget = false;
+        UITheme.Stretch(t.rectTransform);
+        dim.transform.SetAsLastSibling();
     }
 
     // ─── 並べ替え・絞り込み（型ごとに取り出し方を渡す）───
@@ -221,6 +261,7 @@ public class UpgradePanelUI : MonoBehaviour
     // 武器が選択された時 → 武器詳細画面を開く
     public void OnItemSelected(InventoryItem item)
     {
+        if (IsDecomposing) { ToggleDecompose(item); return; }
         selectedWeaponItem = item;
         if (bench != null) { bench.Pick(item); return; }   // ★ 作業台へ（詳細は長押し）
 
@@ -233,6 +274,7 @@ public class UpgradePanelUI : MonoBehaviour
     // ★ アクセサリが選択された時 → アクセサリ詳細画面を開く
     public void OnAccessorySelected(AccessoryInventoryItem item)
     {
+        if (IsDecomposing) { ToggleDecompose(item); return; }
         if (bench != null) { bench.Pick(item); return; }
         if (accessoryDetailPanelUI != null)
             accessoryDetailPanelUI.OpenDetail(item, this);
@@ -243,6 +285,7 @@ public class UpgradePanelUI : MonoBehaviour
     // ★ スキルが選択された時（今後スキル詳細画面を追加予定）
     public void OnSkillSelected(SkillInventoryItem item)
     {
+        if (IsDecomposing) { ToggleDecompose(item); return; }
         if (bench != null) { bench.Pick(item); return; }
         if (skillDetailPanelUI != null)
             skillDetailPanelUI.OpenDetail(item, this);
@@ -261,6 +304,192 @@ public class UpgradePanelUI : MonoBehaviour
     public void RefreshListFromDetail()
     {
         RefreshItemList();
+    }
+
+    void OnTabChanged()
+    {
+        decomposeSelection.Clear();
+        if (bench != null && bench.HasTarget) bench.SetTarget(null);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 分解（2026-10-25 作り直し）：札をタップして複数選ぶ → 「分解する」 → 確かめる → 分解
+    //   以前は1つ押すたびにシーンの確認の画面を出していて、「いいえ」の後に画面が真っ白になって戻れなかった
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    readonly HashSet<object> decomposeSelection = new HashSet<object>();
+    RectTransform decomposeArea;
+    TextMeshProUGUI decomposeSummary, decomposeNote;
+    Button decomposeButton;
+    GameObject decomposeConfirm;
+
+    bool IsDecomposing => decomposePanelUI != null && decomposePanelUI.isDecomposeMode;
+
+    // 分解モードのオン・オフ（DecomposePanelUI のボタンから）
+    public void OnDecomposeModeChanged(bool on)
+    {
+        decomposeSelection.Clear();
+        if (bench != null)
+        {
+            if (bench.HasTarget) bench.SetTarget(null);
+            bench.SetVisible(!on);
+        }
+        EnsureDecomposeArea();
+        if (decomposeArea != null) decomposeArea.gameObject.SetActive(on);
+        if (decomposeConfirm != null) Destroy(decomposeConfirm);
+        RefreshItemList();
+    }
+
+    void ToggleDecompose(object item)
+    {
+        if (item == null) return;
+        if (decomposeSelection.Contains(item)) decomposeSelection.Remove(item);
+        else
+        {
+            string why = CannotDecompose(item);
+            if (why != null) { SayDecompose(why, true); return; }
+            decomposeSelection.Add(item);
+        }
+        RefreshItemList();
+    }
+
+    static string CannotDecompose(object item)
+    {
+        bool eq = false, fav = false, lk = false;
+        if (item is InventoryItem w) { eq = w.isEquipped; fav = w.isFavorite; lk = w.isLocked; }
+        else if (item is SkillInventoryItem s) { eq = s.isEquipped; fav = s.isFavorite; lk = s.isLocked; }
+        else if (item is AccessoryInventoryItem a) { eq = a.isEquipped; fav = a.isFavorite; lk = a.isLocked; }
+        if (eq) return "装備中の物は分解できません";
+        if (fav) return "お気に入りの物は分解できません";
+        if (lk) return "ロック中の物は分解できません";
+        return null;
+    }
+
+    static int LevelOfItem(object item) => Synthesis.Describe(item).level;
+    static int DecomposeGold(int level) => level switch { 1 => 50, 2 => 120, 3 => 250, 4 => 450, 5 => 700, _ => 50 };
+    static int DecomposeShards(int level) => level switch { 1 => 1, 2 => 3, 3 => 6, 4 => 10, 5 => 15, _ => 1 };
+
+    (int gold, int shards) SelectionRewards()
+    {
+        int g = 0, sh = 0;
+        foreach (object o in decomposeSelection) { int lv = LevelOfItem(o); g += DecomposeGold(lv); sh += DecomposeShards(lv); }
+        return (g, sh);
+    }
+
+    void EnsureDecomposeArea()
+    {
+        if (decomposeArea != null || upgradePanel == null) return;
+        Transform list = upgradePanel.transform.Find("WeaponListPanel");
+        if (list == null) list = upgradePanel.transform;
+        decomposeArea = UITheme.NewRect("DecomposeArea", list);
+        UITheme.PlaceTopStretch(decomposeArea, 30f, 104f + 60f, UpgradeWorkbench.Height - 120f);
+        Image frame = decomposeArea.gameObject.AddComponent<Image>();
+        Sprite wood = UIArt.Get("Kit/frame_wood");
+        frame.sprite = wood != null ? wood : GeneratedSprites.RoundedRect;
+        frame.type = Image.Type.Sliced;
+        frame.pixelsPerUnitMultiplier = wood != null ? 0.25f : 1f;
+        frame.color = wood != null ? Color.white : new Color(0.25f, 0.15f, 0.08f, 0.95f);
+
+        TextMeshProUGUI title = UITheme.NewText(decomposeArea, "分解", 48f, UITheme.LightText, TextAlignmentOptions.Center, "Title");
+        title.fontStyle = FontStyles.Bold;
+        UITheme.PlaceTopStretch(title.rectTransform, 40f, 40f, 64f);
+        TextMeshProUGUI how = UITheme.NewText(decomposeArea, "下の一覧から、分解する物をタップで選ぶ（いくつでも）\nもう一度タップすると外れる", 26f,
+            new Color(0.95f, 0.88f, 0.75f), TextAlignmentOptions.Center, "How");
+        UITheme.PlaceTopStretch(how.rectTransform, 40f, 112f, 80f);
+        decomposeSummary = UITheme.NewText(decomposeArea, "", 32f, UITheme.LightText, TextAlignmentOptions.Center, "Summary");
+        decomposeSummary.fontStyle = FontStyles.Bold;
+        UITheme.PlaceTopStretch(decomposeSummary.rectTransform, 40f, 210f, 50f);
+        decomposeNote = UITheme.NewText(decomposeArea, "", 24f, new Color(1f, 0.65f, 0.6f), TextAlignmentOptions.Center, "Note");
+        UITheme.PlaceTopStretch(decomposeNote.rectTransform, 40f, 266f, 40f);
+
+        RectTransform br = UITheme.NewRect("DecomposeButton", decomposeArea);
+        br.gameObject.AddComponent<Image>();
+        decomposeButton = br.gameObject.AddComponent<Button>();
+        TextMeshProUGUI bt = UITheme.NewText(br, "分解する", 36f, Color.white, TextAlignmentOptions.Center, "Label");
+        UITheme.Stretch(bt.rectTransform);
+        UITheme.StyleButton(decomposeButton, UITheme.Danger, Color.white, 36f, "分解する");
+        br.anchorMin = br.anchorMax = new Vector2(0.5f, 0f);
+        br.pivot = new Vector2(0.5f, 0f);
+        br.anchoredPosition = new Vector2(0f, 50f);
+        br.sizeDelta = new Vector2(340f, 96f);
+        decomposeButton.onClick.AddListener(ShowDecomposeConfirm);
+        decomposeArea.gameObject.SetActive(false);
+    }
+
+    void RefreshDecomposeSummary()
+    {
+        if (decomposeSummary == null) return;
+        var (g, sh) = SelectionRewards();
+        decomposeSummary.text = decomposeSelection.Count == 0
+            ? "まだ選んでいません"
+            : $"{decomposeSelection.Count}個　→　ゴールド +{g:N0}　かけら +{sh}";
+        if (decomposeButton != null) decomposeButton.interactable = decomposeSelection.Count > 0;
+    }
+
+    void SayDecompose(string text, bool bad)
+    {
+        if (decomposeNote == null) return;
+        decomposeNote.text = text;
+        decomposeNote.color = bad ? new Color(1f, 0.65f, 0.6f) : new Color(0.75f, 1f, 0.75f);
+        CancelInvoke(nameof(ClearDecomposeNote));
+        Invoke(nameof(ClearDecomposeNote), 2.5f);
+    }
+
+    void ClearDecomposeNote() { if (decomposeNote != null) decomposeNote.text = ""; }
+
+    void ShowDecomposeConfirm()
+    {
+        if (decomposeSelection.Count == 0) return;
+        if (decomposeConfirm != null) Destroy(decomposeConfirm);
+        Canvas canvas = GetComponentInParent<Canvas>();
+        Transform parent = canvas != null ? canvas.rootCanvas.transform : transform;
+        Image dim = UITheme.NewPanel(parent, new Color(0.08f, 0.05f, 0.03f, 0.55f), "DecomposeConfirm", true);
+        dim.sprite = null; dim.type = Image.Type.Simple;
+        UITheme.Stretch(dim.rectTransform);
+        decomposeConfirm = dim.gameObject;
+
+        Image box = UITheme.NewPanel(dim.rectTransform, UITheme.Panel, "Box", true);
+        RectTransform br = box.rectTransform;
+        br.anchorMin = br.anchorMax = new Vector2(0.5f, 0.5f);
+        br.sizeDelta = new Vector2(820f, 600f);
+        TextMeshProUGUI t = UITheme.NewText(br, $"{decomposeSelection.Count}個を分解しますか？", 38f, UITheme.Danger, TextAlignmentOptions.Center, "Title");
+        UITheme.PlaceTopStretch(t.rectTransform, 30f, 40f, 56f);
+        List<string> names = new List<string>();
+        foreach (object o in decomposeSelection) { var d = Synthesis.Describe(o); names.Add($"Lv{d.level} {d.name}"); }
+        var (g, sh) = SelectionRewards();
+        TextMeshProUGUI body = UITheme.NewText(br, string.Join("、", names) + $"\n\nゴールド +{g:N0}　かけら +{sh}\n分解した物は戻りません。",
+            28f, UITheme.Text, TextAlignmentOptions.Center, "Body");
+        body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = 28f;
+        UITheme.Stretch(body.rectTransform, 40f, 120f, 40f, 130f);
+
+        Button no = UpgradeWorkbench.DialogButton(br, "やめる", UITheme.PanelRaised, 0.06f);
+        no.onClick.AddListener(() => { Destroy(decomposeConfirm); decomposeConfirm = null; });
+        Button yes = UpgradeWorkbench.DialogButton(br, "分解する", UITheme.Danger, 0.54f);
+        yes.onClick.AddListener(() => { Destroy(decomposeConfirm); decomposeConfirm = null; DoDecompose(); });
+    }
+
+    void DoDecompose()
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null) return;
+        var (g, sh) = SelectionRewards();
+        int done = 0;
+        foreach (object o in new List<object>(decomposeSelection))
+        {
+            if (CannotDecompose(o) != null) continue;
+            if (o is InventoryItem w) { if (inv.WeaponInventory.Remove(w)) done++; }
+            else if (o is SkillInventoryItem s) { if (inv.SkillInventory.Remove(s)) done++; }
+            else if (o is AccessoryInventoryItem a) { if (inv.AccessoryInventory.Remove(a)) done++; }
+        }
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.AddGold(g);
+            GameManager.Instance.skillPoints += sh;
+        }
+        decomposeSelection.Clear();
+        if (SaveManager.Instance != null) SaveManager.Instance.Save();
+        foreach (QuickEquipUI ui in Resources.FindObjectsOfTypeAll<QuickEquipUI>()) ui.RefreshList();
+        RefreshItemList();
+        SayDecompose($"{done}個を分解した　ゴールド +{g:N0}　かけら +{sh}", false);
     }
 
     void ShowMessage(string msg)

@@ -1,30 +1,40 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using System.Collections;
 using System.Collections.Generic;
 
-// ★ 強化（合成）の作業台（2026-10-23、UI/Workbench）
-//   画面の上半分が作業台、下半分が持ち物の一覧（クイック装備の小さな札）。
-//   ・一覧の札を押す：何も選んでいない／別の物 → 作業台の真ん中に「強化する物」として置く
-//                     強化する物と同じ物 → 左の材料の置き場へ移る（一覧からは消える）
-//   ・材料の置き場の札を押す → 一覧へ戻る
-//   ・右の台の上の「合成した後」のカードを押す → 合成（Lv2 以上の材料がある時は確かめる）。長押し → 詳細
-//   ・材料がそろうと矢印が光る。足りない分は、今までどおりスキルのかけらで埋める
+// ★ 強化（合成）の作業台（2026-10-23、UI/Workbench。2026-10-25 作り直し）
+//   画面の上半分が作業台、下半分が持ち物の一覧。
+//   ・何も選んでいない：「下の一覧から強化する物を選ぶ」（枠つき）
+//   ・一覧の札を押す → 作業台の真ん中に「強化する物」を置く。一覧には材料にできる物だけが残る
+//   ・材料にできる札を押す → 札が左の材料の置き場へ飛んでいく。一覧の札は暗くなり「選択中」（もう一度押すと戻る）
+//   ・材料が足りない分は、置き場にスキルのかけらの印と使う数を出す
+//   ・強化する物の下：赤い「解除」（強化をやめる）と「強化」のボタン
+//   ・右の台の上の「強化した後」のカードは、押すと詳細が見られるだけ
+//   ・強化した時：材料の札がばらばらに砕けて霧のように消え、真ん中の札が光って強くなる
 public class UpgradeWorkbench : MonoBehaviour
 {
     UpgradePanelUI owner;
     object target;
     Synthesis.Plan plan;
+    bool busy;   // 演出の間は操作しない
 
     RectTransform root;
     ItemCardView targetCard, resultCard;
-    RectTransform targetRect, resultRect, slotRow;
+    RectTransform targetRect, resultRect, slotRow, hintFrame, buttonsRow;
     Image arrow, pedestal;
-    TextMeshProUGUI hint, status, goldText, maxText;
+    TextMeshProUGUI status, goldText, maxText, materialsLabel;
+    Button upgradeButton, cancelButton;
     readonly List<GameObject> slotObjects = new List<GameObject>();
+    readonly List<(object item, RectTransform slot)> filledSlots = new List<(object, RectTransform)>();
     GameObject confirmDialog;
 
     public const float Height = 700f;   // 作業台の高さ（上のタブの下から）
+    const float TargetWidth = 230f, TargetHeight = 368f;
+
+    public object Target => target;
+    public bool HasTarget => target != null && plan != null;
 
     public static UpgradeWorkbench Attach(UpgradePanelUI owner, RectTransform panel, float top)
     {
@@ -38,6 +48,11 @@ public class UpgradeWorkbench : MonoBehaviour
         return w;
     }
 
+    public void SetVisible(bool on)
+    {
+        if (root != null) root.gameObject.SetActive(on);
+    }
+
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 組み立て
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -47,8 +62,7 @@ public class UpgradeWorkbench : MonoBehaviour
         UITheme.PlaceTopStretch(root, 0f, top, Height);
 
         // 台（いちばん後ろ。下の端にそろえて横いっぱい）
-        Sprite benchSprite = UIArt.Get("Workbench/workbench");
-        Image bench = UIArt.Icon(root, benchSprite, "Bench");
+        Image bench = UIArt.Icon(root, UIArt.Get("Workbench/workbench"), "Bench");
         bench.preserveAspect = false;
         RectTransform br = bench.rectTransform;
         br.anchorMin = new Vector2(0f, 0f); br.anchorMax = new Vector2(1f, 0f);
@@ -61,61 +75,71 @@ public class UpgradeWorkbench : MonoBehaviour
         slotRow = UITheme.NewRect("Materials", root);
         slotRow.anchorMin = slotRow.anchorMax = new Vector2(0f, 1f);
         slotRow.pivot = new Vector2(0f, 1f);
-        slotRow.anchoredPosition = new Vector2(24f, -150f);
-        slotRow.sizeDelta = new Vector2(262f, 280f);
+        slotRow.anchoredPosition = new Vector2(20f, -150f);
+        slotRow.sizeDelta = new Vector2(252f, 280f);
         GridLayoutGroup g = slotRow.gameObject.AddComponent<GridLayoutGroup>();
-        g.cellSize = new Vector2(124f, 130f);
+        g.cellSize = new Vector2(118f, 124f);
         g.spacing = new Vector2(10f, 10f);
         g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         g.constraintCount = 2;
-        g.childAlignment = TextAnchor.MiddleCenter;
-        TextMeshProUGUI matLabel = UITheme.NewText(root, "材 料", 28f, UITheme.LightText, TextAlignmentOptions.Center, "MaterialsLabel");
-        matLabel.fontStyle = FontStyles.Bold;
-        TextOutline.Set(matLabel, 0.25f, new Color32(30, 14, 6, 255));
-        UITheme.PlaceTopLeft(matLabel.rectTransform, 24f, 104f, 262f, 40f);
+        g.childAlignment = TextAnchor.UpperCenter;
+        materialsLabel = UITheme.NewText(root, "材 料", 28f, UITheme.LightText, TextAlignmentOptions.Center, "MaterialsLabel");
+        materialsLabel.fontStyle = FontStyles.Bold;
+        TextOutline.Set(materialsLabel, 0.25f, new Color32(30, 14, 6, 255));
+        UITheme.PlaceTopLeft(materialsLabel.rectTransform, 20f, 104f, 252f, 40f);
 
-        // 真ん中：強化する物
+        // 真ん中：強化する物（画面の真ん中）
         targetRect = UITheme.NewRect("Target", root);
         targetRect.anchorMin = targetRect.anchorMax = new Vector2(0.5f, 1f);
         targetRect.pivot = new Vector2(0.5f, 1f);
-        targetRect.anchoredPosition = new Vector2(-80f, -20f);
-        targetRect.sizeDelta = new Vector2(250f, 400f);
+        targetRect.anchoredPosition = new Vector2(0f, -16f);
+        targetRect.sizeDelta = new Vector2(TargetWidth, TargetHeight);
         targetCard = ItemCardView.Attach(UITheme.NewRect("Card", targetRect).gameObject);
         UITheme.Stretch((RectTransform)targetCard.transform);
 
-        hint = UITheme.NewText(root, "下の一覧から\n強化する物を選ぶ", 30f, UITheme.LightText, TextAlignmentOptions.Center, "Hint");
+        // 何も選んでいない時の案内（枠つき）
+        hintFrame = UITheme.NewRect("HintFrame", root);
+        hintFrame.anchorMin = hintFrame.anchorMax = new Vector2(0.5f, 1f);
+        hintFrame.pivot = new Vector2(0.5f, 1f);
+        hintFrame.anchoredPosition = new Vector2(-40f, -120f);
+        hintFrame.sizeDelta = new Vector2(400f, 170f);
+        Image frame = hintFrame.gameObject.AddComponent<Image>();
+        Sprite wood = UIArt.Get("Kit/frame_wood");
+        frame.sprite = wood != null ? wood : GeneratedSprites.RoundedRect;
+        frame.type = Image.Type.Sliced;
+        frame.pixelsPerUnitMultiplier = wood != null ? 0.25f : 1f;
+        frame.color = wood != null ? Color.white : new Color(0.25f, 0.15f, 0.08f, 0.9f);
+        frame.raycastTarget = false;
+        TextMeshProUGUI hint = UITheme.NewText(hintFrame, "下の一覧から\n強化する物を選ぶ", 30f, UITheme.LightText, TextAlignmentOptions.Center, "Hint");
         hint.fontStyle = FontStyles.Bold;
         TextOutline.Set(hint, 0.25f, new Color32(30, 14, 6, 255));
-        hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-        hint.rectTransform.pivot = new Vector2(0.5f, 1f);
-        hint.rectTransform.anchoredPosition = new Vector2(-80f, -140f);
-        hint.rectTransform.sizeDelta = new Vector2(320f, 120f);
+        UITheme.Stretch(hint.rectTransform, 30f, 20f, 30f, 20f);
 
-        // 矢印
+        // 矢印（強化する物と台の間）
         arrow = UIArt.Icon(root, UIArt.Get("Workbench/arrow_off"), "Arrow");
         RectTransform ar = arrow.rectTransform;
         ar.anchorMin = ar.anchorMax = new Vector2(0.5f, 1f);
-        ar.anchoredPosition = new Vector2(100f, -230f);
-        ar.sizeDelta = new Vector2(120f, 85f);
+        ar.anchoredPosition = new Vector2(TargetWidth / 2f + 44f, -190f);
+        ar.sizeDelta = new Vector2(80f, 58f);
 
-        // 右：合成した後（台の上）
+        // 右：強化した後（台の上）。押すと詳細を見るだけ
         pedestal = UIArt.Icon(root, UIArt.Get("Workbench/pedestal"), "Pedestal");
         RectTransform pr = pedestal.rectTransform;
         pr.anchorMin = pr.anchorMax = new Vector2(1f, 1f);
         pr.pivot = new Vector2(1f, 1f);
-        pr.anchoredPosition = new Vector2(-14f, -40f);
-        pr.sizeDelta = new Vector2(300f, 342f);
+        pr.anchoredPosition = new Vector2(-10f, -40f);
+        pr.sizeDelta = new Vector2(260f, 300f);
 
         resultRect = UITheme.NewRect("Result", root);
         resultRect.anchorMin = resultRect.anchorMax = new Vector2(1f, 1f);
         resultRect.pivot = new Vector2(0.5f, 1f);
-        resultRect.anchoredPosition = new Vector2(-164f, -60f);
-        resultRect.sizeDelta = new Vector2(190f, 236f);
+        resultRect.anchoredPosition = new Vector2(-140f, -58f);
+        resultRect.sizeDelta = new Vector2(166f, 206f);
         Image hit = resultRect.gameObject.AddComponent<Image>();
         hit.color = new Color(1f, 1f, 1f, 0f);
-        Button doIt = resultRect.gameObject.AddComponent<Button>();
-        doIt.transition = Selectable.Transition.None;
-        doIt.onClick.AddListener(OnResultTapped);
+        Button detail = resultRect.gameObject.AddComponent<Button>();
+        detail.transition = Selectable.Transition.None;
+        detail.onClick.AddListener(() => { if (target != null && !busy) ItemDetailOverlay.Open(target, resultRect); });
         resultCard = ItemCardView.Attach(UITheme.NewRect("Card", resultRect).gameObject);
         UITheme.Stretch((RectTransform)resultCard.transform);
         foreach (Graphic gr in resultCard.GetComponentsInChildren<Graphic>(true)) gr.raycastTarget = false;
@@ -131,49 +155,89 @@ public class UpgradeWorkbench : MonoBehaviour
         RectTransform cr = plate.rectTransform;
         cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f);
         cr.pivot = new Vector2(0.5f, 1f);
-        cr.anchoredPosition = new Vector2(-164f, -392f);
-        cr.sizeDelta = new Vector2(250f, 64f);
-        goldText = UITheme.NewText(cr, "", 28f, new Color(0.3f, 0.16f, 0.04f), TextAlignmentOptions.Center, "Gold");
+        cr.anchoredPosition = new Vector2(-140f, -352f);
+        cr.sizeDelta = new Vector2(230f, 60f);
+        goldText = UITheme.NewText(cr, "", 26f, new Color(0.3f, 0.16f, 0.04f), TextAlignmentOptions.Center, "Gold");
         goldText.fontStyle = FontStyles.Bold;
-        UITheme.Inset(goldText.rectTransform, 64f, 4f, 10f, 4f);
+        UITheme.Inset(goldText.rectTransform, 60f, 4f, 10f, 4f);
+
+        // 強化する物の下：赤い「解除」と「強化」
+        buttonsRow = UITheme.NewRect("Buttons", root);
+        buttonsRow.anchorMin = buttonsRow.anchorMax = new Vector2(0.5f, 1f);
+        buttonsRow.pivot = new Vector2(0.5f, 1f);
+        buttonsRow.anchoredPosition = new Vector2(0f, -(16f + TargetHeight + 10f));
+        buttonsRow.sizeDelta = new Vector2(380f, 84f);
+        cancelButton = RowButton(buttonsRow, "解除", UITheme.Danger, Color.white, 0f, 140f);
+        cancelButton.onClick.AddListener(() => { if (!busy) SetTarget(null); });
+        upgradeButton = RowButton(buttonsRow, "強化", UITheme.Accent, Color.white, 152f, 228f);
+        upgradeButton.onClick.AddListener(OnUpgradePressed);
 
         // いちばん下の説明（材料の数・かけら）
-        status = UITheme.NewText(root, "", 26f, UITheme.LightText, TextAlignmentOptions.Center, "Status");
-        status.enableAutoSizing = true; status.fontSizeMin = 16f; status.fontSizeMax = 26f;
+        status = UITheme.NewText(root, "", 24f, UITheme.LightText, TextAlignmentOptions.Center, "Status");
+        status.enableAutoSizing = true; status.fontSizeMin = 16f; status.fontSizeMax = 24f;
         TextOutline.Set(status, 0.25f, new Color32(30, 14, 6, 255));
         UITheme.PlaceBottomStretch(status.rectTransform, 20f, 0f, 44f);
+    }
+
+    static Button RowButton(RectTransform parent, string label, Color color, Color textColor, float x, float width)
+    {
+        RectTransform rt = UITheme.NewRect(label + "Button", parent);
+        rt.gameObject.AddComponent<Image>();
+        Button b = rt.gameObject.AddComponent<Button>();
+        TextMeshProUGUI t = UITheme.NewText(rt, label, 32f, textColor, TextAlignmentOptions.Center, "Label");
+        UITheme.Stretch(t.rectTransform);
+        UITheme.StyleButton(b, color, textColor, 32f, label);
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.pivot = new Vector2(0f, 0.5f);
+        rt.anchoredPosition = new Vector2(x, 0f);
+        rt.sizeDelta = new Vector2(width, 80f);
+        return b;
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 一覧の札が押された
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    object lastPicked;
+    float lastPickTime;
+
     public void Pick(object item)
     {
-        if (item == null) return;
-        if (target == null || !SameKind(item, target) || ReferenceEquals(item, target))
+        if (item == null || busy) return;
+        // 同じ札が一瞬で2回押されたら1回として扱う（以前は1回のタップで材料が2つ入っていた）
+        if (ReferenceEquals(item, lastPicked) && Time.unscaledTime - lastPickTime < 0.25f) return;
+        lastPicked = item; lastPickTime = Time.unscaledTime;
+
+        if (!HasTarget)
         {
             SetTarget(item);
             return;
         }
-        if (plan == null || plan.isMax) { SetTarget(item); return; }
-        if (!plan.candidates.Contains(item))
+        if (plan.materials.Contains(item))
         {
-            Say("装備中・ロック・お気に入りの物は、材料にできません", true);
+            RemoveMaterial(item);   // 選択中の札をもう一度押した → 一覧へ戻す
             return;
         }
+        if (plan.isMax) { Say("最大レベルです", false); return; }
+        if (!plan.candidates.Contains(item)) return;
         if (plan.materials.Count >= plan.need)
         {
-            Say("材料はもう足りています。置き場の札を押すと一覧へ戻せます", false);
+            Say("材料はもう足りています。選択中の札を押すと外せます", false);
             return;
         }
+        RectTransform from = owner.FindListCard(item);
         plan.materials.Add(item);
+        plan.Recalc();
         Refresh();
         owner.RefreshListFromDetail();
+        // 札が一覧から材料の置き場へ飛んでいく
+        RectTransform to = SlotOf(item);
+        if (from != null && to != null) StartCoroutine(FlyToSlot(item, from, to));
     }
 
-    // 作業台の上にある物（一覧には出さない）
-    public bool IsOnBench(object item)
-        => item != null && (ReferenceEquals(item, target) || (plan != null && plan.materials.Contains(item)));
+    // 作業台の上にある物（強化する物）
+    public bool IsOnBench(object item) => item != null && ReferenceEquals(item, target);
+    public bool IsMaterial(object item) => plan != null && item != null && plan.materials.Contains(item);
+    public bool IsCandidate(object item) => plan != null && item != null && plan.candidates.Contains(item);
 
     // 一覧が作り直された時：もう持っていない物を作業台から下ろす
     public void Validate()
@@ -183,10 +247,10 @@ public class UpgradeWorkbench : MonoBehaviour
         Refresh();
     }
 
-    void SetTarget(object item)
+    public void SetTarget(object item)
     {
         target = item;
-        plan = PlanFor(item);
+        plan = item != null ? PlanFor(item) : null;
         if (plan != null) { plan.materials.Clear(); plan.Recalc(); }
         Refresh();
         owner.RefreshListFromDetail();
@@ -196,8 +260,15 @@ public class UpgradeWorkbench : MonoBehaviour
     {
         if (plan == null) return;
         plan.materials.Remove(m);
+        plan.Recalc();
         Refresh();
         owner.RefreshListFromDetail();
+    }
+
+    RectTransform SlotOf(object item)
+    {
+        foreach (var s in filledSlots) if (ReferenceEquals(s.item, item)) return s.slot;
+        return null;
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -206,14 +277,17 @@ public class UpgradeWorkbench : MonoBehaviour
     void Refresh()
     {
         if (root == null) return;
-        bool has = target != null && plan != null;
+        bool has = HasTarget;
         targetRect.gameObject.SetActive(has);
-        hint.gameObject.SetActive(!has);
+        hintFrame.gameObject.SetActive(!has);
         resultRect.gameObject.SetActive(has);
+        buttonsRow.gameObject.SetActive(has);
+        materialsLabel.gameObject.SetActive(has);
         pedestal.color = has ? Color.white : new Color(0.75f, 0.75f, 0.75f);
 
         foreach (GameObject o in slotObjects) if (o != null) Destroy(o);
         slotObjects.Clear();
+        filledSlots.Clear();
 
         if (!has)
         {
@@ -235,15 +309,17 @@ public class UpgradeWorkbench : MonoBehaviour
             goldText.text = "－";
             status.text = "最大レベルです";
             status.color = UITheme.LightText;
+            upgradeButton.interactable = false;
             return;
         }
 
         resultCard.gameObject.SetActive(true);
         maxText.gameObject.SetActive(false);
         resultCard.Set(InfoFor(target, level + 1));
-        LongPressDetail.Attach(resultRect.gameObject, target);
 
-        // 材料の置き場：必要な数だけ。入っている物は小さな札、空きは空の枠
+        // 材料の置き場：必要な数だけ。入っている物は小さな札、足りない分はかけらの印と使う数
+        int shardEach = Synthesis.ShardsPerCopy(plan.rarity);
+        int shards = GameManager.Instance != null ? GameManager.Instance.skillPoints : 0;
         for (int i = 0; i < plan.need; i++)
         {
             object m = i < plan.materials.Count ? plan.materials[i] : null;
@@ -260,13 +336,30 @@ public class UpgradeWorkbench : MonoBehaviour
                 Button b = slot.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.ColorTint;
                 object captured = m;
-                b.onClick.AddListener(() => RemoveMaterial(captured));
+                b.onClick.AddListener(() => { if (!busy) RemoveMaterial(captured); });
+                filledSlots.Add((m, slot));
+            }
+            else
+            {
+                // かけらで埋める分
+                Image shard = UIArt.Icon(slot, UIArt.Get("Icons/icon_shard"), "Shard");
+                RectTransform sr = shard.rectTransform;
+                sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.62f);
+                sr.sizeDelta = new Vector2(56f, 56f);
+                TextMeshProUGUI n = UITheme.NewText(slot, $"×{shardEach}", 26f,
+                    shards >= plan.shardCost ? UITheme.LightText : new Color(1f, 0.55f, 0.5f), TextAlignmentOptions.Center, "ShardCount");
+                n.fontStyle = FontStyles.Bold;
+                TextOutline.Set(n, 0.25f, new Color32(30, 14, 6, 255));
+                RectTransform nr = n.rectTransform;
+                nr.anchorMin = new Vector2(0f, 0f); nr.anchorMax = new Vector2(1f, 0.38f);
+                nr.offsetMin = nr.offsetMax = Vector2.zero;
             }
             slotObjects.Add(slot.gameObject);
         }
 
         bool ready = plan.CanUpgrade;
         arrow.sprite = UIArt.Get(ready ? "Workbench/arrow_on" : "Workbench/arrow_off");
+        upgradeButton.interactable = ready;
         int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
         goldText.text = $"{plan.gold:N0} G";
         goldText.color = plan.enoughGold ? new Color(0.3f, 0.16f, 0.04f) : UITheme.Danger;
@@ -276,11 +369,11 @@ public class UpgradeWorkbench : MonoBehaviour
 
     void Update()
     {
-        // 矢印と、合成した後のカードを、そろった時にゆっくり脈打たせる
-        if (plan == null || resultRect == null || !resultRect.gameObject.activeSelf) return;
+        // 矢印と強化ボタンを、そろった時にゆっくり脈打たせる
+        if (plan == null || busy || resultRect == null || !resultRect.gameObject.activeSelf) return;
         float k = plan.CanUpgrade ? 1f + 0.04f * Mathf.Sin(Time.unscaledTime * 4f) : 1f;
-        resultRect.localScale = Vector3.one * k;
         arrow.rectTransform.localScale = Vector3.one * k;
+        if (upgradeButton != null) upgradeButton.transform.localScale = Vector3.one * k;
     }
 
     void Say(string text, bool bad)
@@ -290,11 +383,11 @@ public class UpgradeWorkbench : MonoBehaviour
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 合成
+    // 強化
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    void OnResultTapped()
+    void OnUpgradePressed()
     {
-        if (plan == null || plan.isMax) return;
+        if (busy || plan == null || plan.isMax) return;
         plan.Recalc();
         if (!plan.CanUpgrade) { Refresh(); return; }
         List<string> leveled = new List<string>();
@@ -304,27 +397,126 @@ public class UpgradeWorkbench : MonoBehaviour
             if (info.level >= 2) leveled.Add($"Lv{info.level} {info.name}");
         }
         if (leveled.Count > 0) { ShowConfirm(leveled); return; }
-        DoSynthesis();
+        StartCoroutine(DoSynthesis());
     }
 
-    void DoSynthesis()
+    IEnumerator DoSynthesis()
     {
-        if (!Synthesis.Execute(plan)) { Refresh(); return; }
+        busy = true;
+        // 材料の札の位置を覚えておく（強化すると持ち物から消えるので）
+        List<(Vector3 pos, Vector2 size, Sprite icon)> shards = new List<(Vector3, Vector2, Sprite)>();
+        foreach (var s in filledSlots)
+            if (s.slot != null)
+                shards.Add((s.slot.position, s.slot.rect.size, Synthesis.Describe(s.item).icon));
+
+        if (!Synthesis.Execute(plan)) { busy = false; Refresh(); yield break; }
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
+
+        // ① 材料がばらばらに砕けて、真ん中へ吸い込まれながら霧のように消える
+        foreach (var s in filledSlots) if (s.slot != null) s.slot.gameObject.SetActive(false);
+        foreach (var sh in shards) StartCoroutine(Shatter(sh.pos, sh.size, sh.icon));
+        yield return new WaitForSecondsRealtime(0.55f);
+
+        // ② 真ん中の札が光って強くなる
+        yield return StartCoroutine(Glow(targetRect));
+
         object t = target;
+        busy = false;
         SetTarget(t);   // 次のレベルの計画に
-        Say($"合成しました！ Lv{LevelOf(t)} になった", false);
-        StartCoroutine(Pop(targetRect));
+        Say($"強化しました！ Lv{LevelOf(t)} になった", false);
     }
 
-    System.Collections.IEnumerator Pop(RectTransform rt)
+    // 札のかけら：小さな四角が飛び散り、少し回りながら真ん中の札の方へ流れて、薄れて消える
+    IEnumerator Shatter(Vector3 center, Vector2 size, Sprite icon)
     {
-        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.35f)
+        Canvas canvas = GetComponentInParent<Canvas>();
+        Transform layer = canvas != null ? canvas.rootCanvas.transform : root;
+        const int Pieces = 14;
+        List<(RectTransform rt, Image img, Vector2 v, float spin)> pieces = new List<(RectTransform, Image, Vector2, float)>();
+        for (int i = 0; i < Pieces; i++)
         {
-            rt.localScale = Vector3.one * (1f + 0.18f * Mathf.Sin(t * Mathf.PI));
+            RectTransform p = UITheme.NewRect("Shard", layer);
+            Image img = p.gameObject.AddComponent<Image>();
+            img.raycastTarget = false;
+            img.color = i % 3 == 0 ? new Color(0.95f, 0.85f, 0.6f) : i % 3 == 1 ? new Color(0.6f, 0.4f, 0.2f) : new Color(0.85f, 0.75f, 1f);
+            p.position = center + (Vector3)(Random.insideUnitCircle * size.x * 0.3f * p.lossyScale.x);
+            float s = Random.Range(10f, 22f);
+            p.sizeDelta = new Vector2(s, s);
+            Vector2 v = Random.insideUnitCircle.normalized * Random.Range(180f, 420f);
+            pieces.Add((p, img, v, Random.Range(-540f, 540f)));
+        }
+        Vector3 goal = targetRect != null ? targetRect.TransformPoint(targetRect.rect.center) : center;
+        for (float t = 0f; t < 0.9f; t += Time.unscaledDeltaTime)
+        {
+            float k = t / 0.9f;
+            foreach (var pc in pieces)
+            {
+                if (pc.rt == null) continue;
+                Vector3 drift = (Vector3)(pc.v * Time.unscaledDeltaTime * (1f - k)) * pc.rt.lossyScale.x;
+                pc.rt.position = Vector3.Lerp(pc.rt.position + drift, goal, k * k * 0.12f);
+                pc.rt.Rotate(0f, 0f, pc.spin * Time.unscaledDeltaTime);
+                Color c = pc.img.color; c.a = 1f - k; pc.img.color = c;
+                pc.rt.localScale = Vector3.one * (1f - 0.6f * k);
+            }
             yield return null;
         }
-        rt.localScale = Vector3.one;
+        foreach (var pc in pieces) if (pc.rt != null) Destroy(pc.rt.gameObject);
+    }
+
+    // 真ん中の札が光る：白く光って大きく脈打ち、光の輪が広がる
+    IEnumerator Glow(RectTransform card)
+    {
+        Image flash = UITheme.NewPanel(card, new Color(1f, 1f, 0.85f, 0f), "UpgradeFlash");
+        flash.sprite = GeneratedSprites.RadialGlow;
+        flash.type = Image.Type.Simple;
+        flash.raycastTarget = false;
+        RectTransform fr = flash.rectTransform;
+        fr.anchorMin = fr.anchorMax = new Vector2(0.5f, 0.5f);
+        fr.sizeDelta = new Vector2(TargetWidth * 1.8f, TargetWidth * 1.8f);
+        Image ring = UITheme.NewPanel(card, new Color(1f, 0.85f, 0.4f, 0f), "UpgradeRing");
+        ring.sprite = SkillFx.Ring != null ? SkillFx.Ring : GeneratedSprites.RadialGlow;
+        ring.type = Image.Type.Simple;
+        ring.raycastTarget = false;
+        RectTransform rr = ring.rectTransform;
+        rr.anchorMin = rr.anchorMax = new Vector2(0.5f, 0.5f);
+        for (float t = 0f; t < 0.7f; t += Time.unscaledDeltaTime)
+        {
+            float k = t / 0.7f;
+            card.localScale = Vector3.one * (1f + 0.16f * Mathf.Sin(k * Mathf.PI));
+            flash.color = new Color(1f, 1f, 0.85f, 0.9f * Mathf.Sin(k * Mathf.PI));
+            float d = Mathf.Lerp(TargetWidth * 0.6f, TargetWidth * 2.2f, k);
+            rr.sizeDelta = new Vector2(d, d);
+            ring.color = new Color(1f, 0.85f, 0.4f, 0.9f * (1f - k));
+            yield return null;
+        }
+        card.localScale = Vector3.one;
+        Destroy(flash.gameObject);
+        Destroy(ring.gameObject);
+    }
+
+    // 札が一覧から材料の置き場へ飛んでいく（置き場の札は、飛んできた札が着くまで隠しておく）
+    IEnumerator FlyToSlot(object item, RectTransform from, RectTransform to)
+    {
+        Canvas canvas = GetComponentInParent<Canvas>();
+        Transform layer = canvas != null ? canvas.rootCanvas.transform : root;
+        Transform slotCard = to.Find("Card");
+        if (slotCard != null) slotCard.gameObject.SetActive(false);
+
+        RectTransform ghost = UITheme.NewRect("FlyingCard", layer);
+        ItemCardView.Attach(ghost.gameObject, ItemCardView.Layout.Quick).Set(InfoFor(item, LevelOf(item)));
+        foreach (Graphic gr in ghost.GetComponentsInChildren<Graphic>(true)) gr.raycastTarget = false;
+        Vector3 start = from.TransformPoint(from.rect.center);
+        Vector3 end = to.TransformPoint(to.rect.center);
+        Vector2 startSize = from.rect.size, endSize = to.rect.size * 0.84f;
+        for (float t = 0f; t < 0.32f; t += Time.unscaledDeltaTime)
+        {
+            float k = 1f - Mathf.Pow(1f - t / 0.32f, 3f);
+            ghost.position = Vector3.Lerp(start, end, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 60f * ghost.lossyScale.y;
+            ghost.sizeDelta = Vector2.Lerp(startSize, endSize, k);
+            yield return null;
+        }
+        Destroy(ghost.gameObject);
+        if (slotCard != null) slotCard.gameObject.SetActive(true);
     }
 
     void ShowConfirm(List<string> leveled)
@@ -343,25 +535,25 @@ public class UpgradeWorkbench : MonoBehaviour
         br.sizeDelta = new Vector2(820f, 560f);
         TextMeshProUGUI t = UITheme.NewText(br, "レベルを上げた物が材料に入っています", 34f, UITheme.Danger, TextAlignmentOptions.Center, "Title");
         UITheme.PlaceTopStretch(t.rectTransform, 30f, 40f, 50f);
-        TextMeshProUGUI body = UITheme.NewText(br, string.Join("\n", leveled) + "\n\n合成すると消えてしまいます。よろしいですか？",
+        TextMeshProUGUI body = UITheme.NewText(br, string.Join("\n", leveled) + "\n\n強化すると消えてしまいます。よろしいですか？",
             28f, UITheme.Text, TextAlignmentOptions.Center, "Body");
         body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = 28f;
         UITheme.Stretch(body.rectTransform, 40f, 160f, 40f, 110f);
 
-        Button no = NewButton(br, "やめる", UITheme.PanelRaised, 0.06f);
+        Button no = DialogButton(br, "やめる", UITheme.PanelRaised, 0.06f);
         no.onClick.AddListener(() => { Destroy(confirmDialog); confirmDialog = null; });
-        Button yes = NewButton(br, "材料にする", UITheme.Accent, 0.54f);
-        yes.onClick.AddListener(() => { Destroy(confirmDialog); confirmDialog = null; DoSynthesis(); });
+        Button yes = DialogButton(br, "材料にする", UITheme.Accent, 0.54f);
+        yes.onClick.AddListener(() => { Destroy(confirmDialog); confirmDialog = null; StartCoroutine(DoSynthesis()); });
     }
 
-    static Button NewButton(RectTransform parent, string label, Color color, float x)
+    public static Button DialogButton(RectTransform parent, string label, Color color, float x)
     {
         RectTransform rt = UITheme.NewRect("Button", parent);
         rt.gameObject.AddComponent<Image>();
         Button b = rt.gameObject.AddComponent<Button>();
         TextMeshProUGUI t = UITheme.NewText(rt, label, 30f, UITheme.Text, TextAlignmentOptions.Center, "Label");
         UITheme.Stretch(t.rectTransform);
-        UITheme.StyleButton(b, color, color == UITheme.Accent ? Color.white : UITheme.Text, 30f, label);
+        UITheme.StyleButton(b, color, color == UITheme.Accent || color == UITheme.Danger ? Color.white : UITheme.Text, 30f, label);
         rt.anchorMin = new Vector2(x, 0.06f); rt.anchorMax = new Vector2(x + 0.4f, 0.06f);
         rt.pivot = new Vector2(0.5f, 0f);
         rt.offsetMin = rt.offsetMax = Vector2.zero;
@@ -380,14 +572,6 @@ public class UpgradeWorkbench : MonoBehaviour
         return null;
     }
 
-    static bool SameKind(object a, object b)
-    {
-        if (a is InventoryItem wa && b is InventoryItem wb) return wa.weaponData == wb.weaponData;
-        if (a is SkillInventoryItem sa && b is SkillInventoryItem sb) return sa.skillData == sb.skillData;
-        if (a is AccessoryInventoryItem aa && b is AccessoryInventoryItem ab) return aa.accessoryData == ab.accessoryData;
-        return false;
-    }
-
     static int LevelOf(object o) => Synthesis.Describe(o).level;
 
     static bool Owned(object o)
@@ -400,7 +584,7 @@ public class UpgradeWorkbench : MonoBehaviour
         return false;
     }
 
-    static ItemCardView.Info InfoFor(object o, int level)
+    public static ItemCardView.Info InfoFor(object o, int level)
     {
         if (o is InventoryItem w && w.weaponData != null)
         {

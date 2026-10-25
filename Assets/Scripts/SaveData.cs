@@ -67,6 +67,8 @@ public class WeaponSaveData
     public bool   isEquipped;
     public bool   isFavorite;
     public string uniqueId;
+    public int    targetPriority;        // ★ 狙い方（TargetPriority）
+    public bool   enemiesBeforeBullets;  // ★ 防御の武器：敵の弾より敵を先に
 }
 
 

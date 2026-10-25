@@ -1284,47 +1284,43 @@ public abstract class WeaponBase : MonoBehaviour
     [Tooltip("（防御武器）向かってくる敵の弾を見張る広さ（プレイヤーから）。射程より広く見て、早めに迎えに行く")]
     public float bulletWatchRange = 3.5f;
 
+    [Tooltip("狙い方（プレイヤーが武器ごとに選ぶ。WeaponTargeting）")]
+    public TargetPriority targetPriority = TargetPriority.Nearest;
+    [Tooltip("（防御武器）敵の弾より、敵を先に狙う")]
+    public bool enemiesBeforeBullets;
+
+    static readonly List<GameObject> targetCandidates = new List<GameObject>();
+
+    // ★ 2026-10-25：名前は「いちばん近い敵」のままだが、狙い方（targetPriority）に合わせて射程の中の敵から選ぶ
     GameObject FindNearestEnemy()
     {
-        // ★ 防御武器は、向かってくる弾を敵より先に狙う（2026-10-25。以前は近い方を狙い、敵を殴っている間に弾が通り抜けていた）
-        if (weaponType == WeaponType.Defense)
+        // 防御武器は、向かってくる弾を敵より先に狙う（設定で「敵を先に」にもできる）
+        if (weaponType == WeaponType.Defense && !enemiesBeforeBullets)
         {
             GameObject bullet = FindIncomingBullet();
             if (bullet != null) return bullet;
         }
 
-        GameObject nearest = null;
-        float minDist = attackRange;
-
-        GameObject[] enemies =
-            GameObject.FindGameObjectsWithTag(enemyTag);
-
-        foreach (GameObject enemy in enemies)
-        {
-            float dist = Vector2.Distance(
-                transform.position, enemy.transform.position);
-            if (dist < minDist)
-            {
-                minDist = dist;
-                nearest = enemy;
-            }
-        }
+        targetCandidates.Clear();
+        foreach (GameObject enemy in GameObject.FindGameObjectsWithTag(enemyTag))
+            if (Vector2.Distance(transform.position, enemy.transform.position) < attackRange)
+                targetCandidates.Add(enemy);
 
         // ★ 敵が呼んだペット（狼など。タグ EnemyUnit）も狙う
         if (CanTargetEnemyPets)
-        {
             foreach (GameObject pet in GameObject.FindGameObjectsWithTag(EnemyPetTag))
-            {
-                float dist = Vector2.Distance(transform.position, pet.transform.position);
-                if (dist < minDist)
-                {
-                    minDist = dist;
-                    nearest = pet;
-                }
-            }
-        }
+                if (Vector2.Distance(transform.position, pet.transform.position) < attackRange)
+                    targetCandidates.Add(pet);
 
-        return nearest;
+        Vector3 playerPos = player != null ? player.position : transform.position;
+        GameObject chosen = WeaponTargeting.Choose(targetCandidates, targetPriority, transform.position, playerPos);
+        targetCandidates.Clear();
+        if (chosen != null) return chosen;
+
+        // 「敵を先に」の防御武器：狙える敵がいなければ弾を
+        if (weaponType == WeaponType.Defense && enemiesBeforeBullets)
+            return FindIncomingBullet();
+        return null;
     }
 
     // 向かってくる敵の弾（打ち消せる属性だけ）のうち、プレイヤーにいちばん近い物
