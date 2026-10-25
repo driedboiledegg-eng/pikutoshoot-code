@@ -84,8 +84,8 @@ public static class GameSettings
         set { PlayerPrefs.SetInt(HandFreeScrollKey, value ? 1 : 0); PlayerPrefs.Save(); }
     }
 
-    // ★ 2026-10-25：使ったスキル（クールタイム中）の置き場所。0＝右端に小さく重ねる／1＝その場に同じ大きさで残す／2＝一覧の上の左に小さく重ねる
-    public static readonly string[] CooldownPlacementNames = { "右に重ねる", "そのまま", "左上に重ねる" };
+    // ★ 2026-10-25：使ったスキル（クールタイム中）の置き場所。0＝右端に小さく重ねる／1＝その場に同じ大きさで残す／2＝一覧の上の右に小さく並べる
+    public static readonly string[] CooldownPlacementNames = { "右に重ねる", "そのまま", "右上に並べる" };
     const string CooldownPlacementKey = "settings.cooldownPlacement";
     public static int CooldownPlacement
     {

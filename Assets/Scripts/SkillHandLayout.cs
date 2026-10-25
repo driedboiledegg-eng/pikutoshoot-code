@@ -130,17 +130,15 @@ public class SkillHandLayout : MonoBehaviour
         float py = small / 2f + 14f;
         if (placement == 2)
         {
-            // 一覧のすぐ上の左（自動スキルの印と同じ高さ）。自動スキルの印があれば、その右隣から並べる
-            Transform autoRow = bar.parent != null ? bar.parent.Find("AutoSkillRow") : null;
-            int autoCount = 0;
-            if (autoRow != null) foreach (Transform t in autoRow) if (t.gameObject.activeSelf) autoCount++;
-            px = 14f + autoCount * 180f + small / 2f;
+            // 一覧のすぐ上の右（自動スキルの印は左に並ぶので、反対側）。右の端から左へ並べる
+            px = width - 14f - small / 2f;
             py = bar.rect.height + 4f + small / 2f;
         }
         foreach (SkillButtonUI c in pile)
         {
             Place(c, new Vector2(px, py), small, k);
-            px += placement == 2 ? small + 8f : small * pileStep;   // 上の左に出す時は、重ねずに並べる
+            if (placement == 2) px -= small + 8f;   // 上の右に出す時は、重ねずに右から並べる
+            else px += small * pileStep;
         }
 
         // 重なり：見ている真ん中に近いカードほど上。山は使えるカードより上で、右ほど上
