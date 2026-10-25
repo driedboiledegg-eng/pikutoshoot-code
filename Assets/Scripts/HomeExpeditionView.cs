@@ -114,7 +114,7 @@ public class HomeExpeditionView : MonoBehaviour
         if (quick != null)
         {
             quick.anchorMin = Vector2.zero; quick.anchorMax = Vector2.one;
-            quick.offsetMin = new Vector2(side, 290f);
+            quick.offsetMin = new Vector2(side, 320f);   // 2026-10-25：出発を上げた分、所持品の欄の下を上げる
             quick.offsetMax = new Vector2(-side, -860f);
             Clear(quick);
             TextMeshProUGUI label = UITheme.NewText(panel, "所 持 品", 30f, UITheme.Text, TextAlignmentOptions.Center, "QuickLabel");
@@ -146,7 +146,7 @@ public class HomeExpeditionView : MonoBehaviour
             d.SetParent(panel, false);
             d.anchorMin = d.anchorMax = new Vector2(0.5f, 0f);
             d.pivot = new Vector2(0.5f, 0f);
-            d.anchoredPosition = new Vector2(0f, 110f);
+            d.anchoredPosition = new Vector2(0f, 145f);   // 2026-10-25：少し上に（所持品の欄と紙の下の縁の間の真ん中）
             d.sizeDelta = new Vector2(600f, 150f);
             UITheme.StyleButton(DepartButton, UITheme.Accent, Color.white, 56f, "出 発");
             d.SetAsLastSibling();

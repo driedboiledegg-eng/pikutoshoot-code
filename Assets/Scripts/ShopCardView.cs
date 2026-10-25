@@ -376,9 +376,10 @@ public class ShopCardView : MonoBehaviour
             if (rbr.parent != artCard.ArtRoot) rbr.SetParent(artCard.ArtRoot, false);
             rbr.anchorMin = rbr.anchorMax = artCard.WindowTopLeft;
             rbr.pivot = new Vector2(0f, 1f);
-            rbr.anchoredPosition = new Vector2(2f, -2f);
-            rbr.sizeDelta = new Vector2(92f, 50f);
+            rbr.anchoredPosition = new Vector2(0f, 0f);
+            rbr.sizeDelta = new Vector2(136f, 74f);   // ★ 2026-10-25：大きく（92x50 → 136x74）
             rbr.SetAsLastSibling();
+            reserveLabel.fontSize = 30f;
         }
 
         priceText.text = info.priceLabel ?? "";
@@ -406,6 +407,18 @@ public class ShopCardView : MonoBehaviour
         if (info.onPurchase != null)
             cardButton.onClick.AddListener(() => info.onPurchase());
 
+        // ★ 2026-10-25：カードの上半分を押すと予約、下半分を押すと購入。
+        //   以前は予約の札をカードの絵の中に置いていて、絵がタップを通す設定のため札が押せなかった
+        EnsureReserveZone();
+        reserveZone.gameObject.SetActive(!info.soldOut && info.onReserve != null);
+        reserveZone.onClick.RemoveAllListeners();
+        if (info.onReserve != null)
+            reserveZone.onClick.AddListener(() =>
+            {
+                if (info.reserved || info.canReserve) info.onReserve();
+                else StartCoroutine(Shake((RectTransform)reserveButton.transform));   // 予約枠がいっぱい
+            });
+
         // 予約ボタン
         bool showReserve = !info.soldOut;
         reserveButton.gameObject.SetActive(showReserve);
@@ -426,5 +439,32 @@ public class ShopCardView : MonoBehaviour
             if (info.onReserve != null)
                 reserveButton.onClick.AddListener(() => info.onReserve());
         }
+    }
+
+    // 上半分の見えない押し場所（予約）
+    Button reserveZone;
+    void EnsureReserveZone()
+    {
+        if (reserveZone != null) return;
+        RectTransform z = UITheme.NewRect("ReserveZone", transform);
+        z.anchorMin = new Vector2(0f, 0.5f);
+        z.anchorMax = Vector2.one;
+        z.offsetMin = z.offsetMax = Vector2.zero;
+        Image hit = z.gameObject.AddComponent<Image>();
+        hit.color = new Color(1f, 1f, 1f, 0f);
+        reserveZone = z.gameObject.AddComponent<Button>();
+        reserveZone.transition = Selectable.Transition.None;
+        z.SetAsLastSibling();
+    }
+
+    System.Collections.IEnumerator Shake(RectTransform rt)
+    {
+        Vector2 basePos = rt.anchoredPosition;
+        for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
+        {
+            rt.anchoredPosition = basePos + new Vector2(Mathf.Sin(t * 60f) * 6f * (1f - t / 0.3f), 0f);
+            yield return null;
+        }
+        rt.anchoredPosition = basePos;
     }
 }

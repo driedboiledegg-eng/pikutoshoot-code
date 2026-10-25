@@ -130,9 +130,12 @@ public class SkillHandLayout : MonoBehaviour
         float py = small / 2f + 14f;
         if (placement == 2)
         {
-            // 一覧の少し上（自動スキルの印のあたり）の左から
-            px = gap + small / 2f;
-            py = big + 14f + 24f + small / 2f;
+            // 一覧のすぐ上の左（自動スキルの印と同じ高さ）。自動スキルの印があれば、その右隣から並べる
+            Transform autoRow = bar.parent != null ? bar.parent.Find("AutoSkillRow") : null;
+            int autoCount = 0;
+            if (autoRow != null) foreach (Transform t in autoRow) if (t.gameObject.activeSelf) autoCount++;
+            px = 14f + autoCount * 180f + small / 2f;
+            py = bar.rect.height + 4f + small / 2f;
         }
         foreach (SkillButtonUI c in pile)
         {

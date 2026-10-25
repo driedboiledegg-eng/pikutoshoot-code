@@ -28,6 +28,7 @@ public class UpgradeWorkbench : MonoBehaviour
     Button upgradeButton, cancelButton;
     readonly List<GameObject> slotObjects = new List<GameObject>();
     readonly List<(object item, RectTransform slot)> filledSlots = new List<(object, RectTransform)>();
+    readonly List<RectTransform> shardSlots = new List<RectTransform>();   // かけらで埋める分の置き場
     GameObject confirmDialog;
 
     public const float Height = 700f;   // 作業台の高さ（上のタブの下から）
@@ -97,23 +98,23 @@ public class UpgradeWorkbench : MonoBehaviour
         targetCard = ItemCardView.Attach(UITheme.NewRect("Card", targetRect).gameObject);
         UITheme.Stretch((RectTransform)targetCard.transform);
 
-        // 何も選んでいない時の案内（枠つき）
-        hintFrame = UITheme.NewRect("HintFrame", root);
+        // 何も選んでいない時：真ん中に「ここに強化する物が入る」空の枠（材料の置き場と同じ黒い枠を大きく）
+        hintFrame = UITheme.NewRect("TargetPlaceholder", root);
         hintFrame.anchorMin = hintFrame.anchorMax = new Vector2(0.5f, 1f);
         hintFrame.pivot = new Vector2(0.5f, 1f);
-        hintFrame.anchoredPosition = new Vector2(-40f, -120f);
-        hintFrame.sizeDelta = new Vector2(400f, 170f);
+        hintFrame.anchoredPosition = new Vector2(0f, -16f);
+        hintFrame.sizeDelta = new Vector2(TargetWidth, TargetHeight);
         Image frame = hintFrame.gameObject.AddComponent<Image>();
-        Sprite wood = UIArt.Get("Kit/frame_wood");
-        frame.sprite = wood != null ? wood : GeneratedSprites.RoundedRect;
+        Sprite empty = UIArt.Get("Workbench/slot_empty");
+        frame.sprite = empty != null ? empty : GeneratedSprites.RoundedRect;
         frame.type = Image.Type.Sliced;
-        frame.pixelsPerUnitMultiplier = wood != null ? 0.25f : 1f;
-        frame.color = wood != null ? Color.white : new Color(0.25f, 0.15f, 0.08f, 0.9f);
+        frame.pixelsPerUnitMultiplier = 0.25f;
+        frame.color = empty != null ? Color.white : new Color(0.1f, 0.07f, 0.05f, 0.85f);
         frame.raycastTarget = false;
-        TextMeshProUGUI hint = UITheme.NewText(hintFrame, "下の一覧から\n強化する物を選ぶ", 30f, UITheme.LightText, TextAlignmentOptions.Center, "Hint");
+        TextMeshProUGUI hint = UITheme.NewText(hintFrame, "強化する物を\n下の一覧から選ぶ", 26f, UITheme.LightText, TextAlignmentOptions.Center, "Hint");
         hint.fontStyle = FontStyles.Bold;
         TextOutline.Set(hint, 0.25f, new Color32(30, 14, 6, 255));
-        UITheme.Stretch(hint.rectTransform, 30f, 20f, 30f, 20f);
+        UITheme.Stretch(hint.rectTransform, 20f, 20f, 20f, 20f);
 
         // 矢印（強化する物と台の間）
         arrow = UIArt.Icon(root, UIArt.Get("Workbench/arrow_off"), "Arrow");
@@ -282,15 +283,23 @@ public class UpgradeWorkbench : MonoBehaviour
         hintFrame.gameObject.SetActive(!has);
         resultRect.gameObject.SetActive(has);
         buttonsRow.gameObject.SetActive(has);
-        materialsLabel.gameObject.SetActive(has);
+        materialsLabel.gameObject.SetActive(true);
         pedestal.color = has ? Color.white : new Color(0.75f, 0.75f, 0.75f);
 
         foreach (GameObject o in slotObjects) if (o != null) Destroy(o);
         slotObjects.Clear();
         filledSlots.Clear();
+        shardSlots.Clear();
 
         if (!has)
         {
+            // 材料の置き場：選ぶ前も、材料が入る空の枠を1つ置いておく
+            RectTransform slot = UITheme.NewRect("Slot", slotRow);
+            Image si = slot.gameObject.AddComponent<Image>();
+            si.sprite = UIArt.Get("Workbench/slot_empty");
+            si.preserveAspect = false;
+            si.raycastTarget = false;
+            slotObjects.Add(slot.gameObject);
             arrow.sprite = UIArt.Get("Workbench/arrow_off");
             goldText.text = "";
             status.text = "";
@@ -353,6 +362,7 @@ public class UpgradeWorkbench : MonoBehaviour
                 RectTransform nr = n.rectTransform;
                 nr.anchorMin = new Vector2(0f, 0f); nr.anchorMax = new Vector2(1f, 0.38f);
                 nr.offsetMin = nr.offsetMax = Vector2.zero;
+                shardSlots.Add(slot);
             }
             slotObjects.Add(slot.gameObject);
         }
@@ -408,13 +418,19 @@ public class UpgradeWorkbench : MonoBehaviour
         foreach (var s in filledSlots)
             if (s.slot != null)
                 shards.Add((s.slot.position, s.slot.rect.size, Synthesis.Describe(s.item).icon));
+        // ★ かけらで埋めた分も、かけらが砕けて消える（青い結晶のかけら）
+        List<(Vector3 pos, Vector2 size)> crystalSlots = new List<(Vector3, Vector2)>();
+        foreach (RectTransform r in shardSlots)
+            if (r != null) crystalSlots.Add((r.position, r.rect.size));
 
         if (!Synthesis.Execute(plan)) { busy = false; Refresh(); yield break; }
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
 
         // ① 材料がばらばらに砕けて、真ん中へ吸い込まれながら霧のように消える
         foreach (var s in filledSlots) if (s.slot != null) s.slot.gameObject.SetActive(false);
+        foreach (RectTransform r in shardSlots) if (r != null) r.gameObject.SetActive(false);
         foreach (var sh in shards) StartCoroutine(Shatter(sh.pos, sh.size, sh.icon));
+        foreach (var cs in crystalSlots) StartCoroutine(Shatter(cs.pos, cs.size, null, crystal: true));
         yield return new WaitForSecondsRealtime(0.55f);
 
         // ② 真ん中の札が光って強くなる
@@ -427,7 +443,7 @@ public class UpgradeWorkbench : MonoBehaviour
     }
 
     // 札のかけら：小さな四角が飛び散り、少し回りながら真ん中の札の方へ流れて、薄れて消える
-    IEnumerator Shatter(Vector3 center, Vector2 size, Sprite icon)
+    IEnumerator Shatter(Vector3 center, Vector2 size, Sprite icon, bool crystal = false)
     {
         Canvas canvas = GetComponentInParent<Canvas>();
         Transform layer = canvas != null ? canvas.rootCanvas.transform : root;
@@ -438,7 +454,10 @@ public class UpgradeWorkbench : MonoBehaviour
             RectTransform p = UITheme.NewRect("Shard", layer);
             Image img = p.gameObject.AddComponent<Image>();
             img.raycastTarget = false;
-            img.color = i % 3 == 0 ? new Color(0.95f, 0.85f, 0.6f) : i % 3 == 1 ? new Color(0.6f, 0.4f, 0.2f) : new Color(0.85f, 0.75f, 1f);
+            img.color = crystal
+                ? (i % 3 == 0 ? new Color(0.55f, 0.85f, 1f) : i % 3 == 1 ? new Color(0.3f, 0.55f, 1f) : new Color(0.9f, 0.97f, 1f))   // かけら：青い結晶
+                : (i % 3 == 0 ? new Color(0.95f, 0.85f, 0.6f) : i % 3 == 1 ? new Color(0.6f, 0.4f, 0.2f) : new Color(0.85f, 0.75f, 1f));
+            if (crystal) p.localRotation = Quaternion.Euler(0f, 0f, 45f);   // ひし形
             p.position = center + (Vector3)(Random.insideUnitCircle * size.x * 0.3f * p.lossyScale.x);
             float s = Random.Range(10f, 22f);
             p.sizeDelta = new Vector2(s, s);
