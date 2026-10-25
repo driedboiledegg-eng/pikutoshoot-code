@@ -16,7 +16,19 @@ public static class Haptics
     [DllImport("__Internal")] static extern void _PikutoHaptic(int style);
     [DllImport("__Internal")] static extern void _PikutoHapticHoldStart(float intensity, float sharpness);
     [DllImport("__Internal")] static extern void _PikutoHapticHoldStop();
+    [DllImport("__Internal")] static extern void _PikutoHapticBurst(float duration);
 #endif
+
+    public static bool IsHolding => holding;
+
+    // ★ 2026-10-25：いちばん強い振動を短く（震え続けている時に放った時など）。iPhone 8 より前は「重い」1回
+    public static void Burst(float duration = 0.35f)
+    {
+        if (!GameSettings.Vibration) return;
+#if UNITY_IOS && !UNITY_EDITOR
+        _PikutoHapticBurst(duration);
+#endif
+    }
 
     // ★ 2026-10-25：震え続ける（全部の武器の溜めが満タンの間）。何度呼んでもよい（変わった時だけ始める・止める）
     static bool holding;

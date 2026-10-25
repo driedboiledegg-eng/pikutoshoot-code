@@ -789,7 +789,9 @@ public abstract class WeaponBase : MonoBehaviour
                 if (holdSource == null && Time.frameCount != lastReleaseFeedbackFrame)
                 {
                     lastReleaseFeedbackFrame = Time.frameCount;
-                    Haptics.Heavy();
+                    // 震え続けている（全部満タン）時に放ったら、いちばん強く。そうでなければ強めの1回
+                    if (Haptics.IsHolding) { Haptics.SetHold(false); Haptics.Burst(); }
+                    else Haptics.Heavy();
                     CameraShake.Shake(Charge01 >= 1f ? 0.14f : 0.08f, 0.18f);
                 }
                 // 遠距離武器が満タン＋撃てる状態なら、射程を無視して一番近い敵へ強い一撃（薙ぎ払いの代わり）
@@ -980,7 +982,8 @@ public abstract class WeaponBase : MonoBehaviour
         foreach (WeaponBase w in player.GetComponentsInChildren<WeaponBase>())
         {
             if (w == null || !w.enabled || w.holdSource != null || w.IsOverheated || w.IsMeleeRecovering) continue;
-            if (w.Charge01 < 1f) return false;
+            // ★ 満タンで、構えて待っている時だけ数える（攻撃中・攻撃の後の構え直しの間は数えない）
+            if (w.Charge01 < 1f || w.currentState != WeaponState.Ready) return false;
             full++;
         }
         return full > 0;

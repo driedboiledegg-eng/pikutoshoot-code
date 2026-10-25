@@ -90,7 +90,7 @@ public class ResultPanelView : MonoBehaviour
         Transform scroll = transform.Find("DropScrollView");
         if (scroll != null)
         {
-            UITheme.Inset((RectTransform)scroll, 36f, 448f, 36f, 300f);
+            UITheme.Inset((RectTransform)scroll, ListSide, 448f, ListSide, 300f);
 
             Image scrollImage = scroll.GetComponent<Image>();
             if (scrollImage != null)
@@ -231,6 +231,7 @@ public class ResultPanelView : MonoBehaviour
         if (pause != null && pause.pauseButton != null) pause.pauseButton.gameObject.SetActive(false);
         // ★ 自動スキルの印は後から作られて前に出るため、手に入れたものの一覧に重なっていた。隠す（2026-10-23）
         AutoSkillBadge.HideAll();
+        BossHealthHUD.HideAll();   // ★ ボスのHPバーがリザルトの上に出たままだった
 
         if (dropHeader != null)
             dropHeader.text = dropCount > 0
@@ -336,13 +337,24 @@ public class ResultPanelView : MonoBehaviour
                 lootFrame.pixelsPerUnitMultiplier = 1f / Px;
                 lootOrnament = MakeImage(lootFrame.rectTransform, Art("loot_ornament"), "Ornament");
             }
-            // 額は一覧と同じ四角に重ね、縁の分だけ外へ広げる（カードに縁がかぶらないように）
+            // ★ 額の縁は、一覧の四角の外側に置く（以前は縁がカードの左にかぶって、カードが切れて見えた）
+            lootFrame.pixelsPerUnitMultiplier = frameArt.border.x / FrameBorder;   // 縁の太さを FrameBorder に
             RectTransform fr = lootFrame.rectTransform;
             RectTransform sr = (RectTransform)scroll;
             fr.anchorMin = sr.anchorMin; fr.anchorMax = sr.anchorMax;
             fr.pivot = sr.pivot;
-            fr.offsetMin = sr.offsetMin - new Vector2(14f, 14f);
-            fr.offsetMax = sr.offsetMax + new Vector2(14f, 14f);
+            fr.offsetMin = sr.offsetMin - new Vector2(FrameBorder - 6f, FrameBorder - 6f);
+            fr.offsetMax = sr.offsetMax + new Vector2(FrameBorder - 6f, FrameBorder - 6f);
+            // カードは横4枚に収める（額の内側の幅に合わせて小さめに）
+            Transform content = scroll.Find("Viewport/Content");
+            GridLayoutGroup grid = content != null ? content.GetComponent<GridLayoutGroup>() : null;
+            if (grid != null)
+            {
+                grid.padding = new RectOffset(12, 12, 14, 14);
+                grid.spacing = new Vector2(10f, 12f);
+                grid.cellSize = new Vector2(190f, 296f);
+                grid.childAlignment = TextAnchor.UpperCenter;
+            }
             lootFrame.transform.SetSiblingIndex(scroll.GetSiblingIndex() + 1);
             if (lootOrnament != null)
             {
@@ -410,6 +422,8 @@ public class ResultPanelView : MonoBehaviour
 
     // ★ ゲームオーバー：次に勝つための助言を、稼ぎの下に出す（手に入れたものは下へずらす）（2026-10-25）
     const float AdviceTop = 392f, AdviceHeight = 250f;
+    // 手に入れたものの一覧の左右の余白・上の余白（額の縁が一覧の外に来るように。額の縁は FrameBorder の太さ）
+    const float ListSide = 76f, ListTopGap = 20f, FrameBorder = 44f;
     Image adviceBox;
     TextMeshProUGUI adviceTitle, adviceBody;
 
@@ -439,6 +453,6 @@ public class ResultPanelView : MonoBehaviour
         float shift = show ? AdviceHeight + 16f : 0f;
         if (dropHeader != null) UITheme.PlaceTopLeft(dropHeader.rectTransform, 44f, 392f + shift, 600f, 46f);
         Transform scroll = transform.Find("DropScrollView");
-        if (scroll != null) UITheme.Inset((RectTransform)scroll, 36f, 448f + shift, 36f, 300f);
+        if (scroll != null) UITheme.Inset((RectTransform)scroll, ListSide, 448f + shift + ListTopGap, ListSide, 300f);
     }
 }

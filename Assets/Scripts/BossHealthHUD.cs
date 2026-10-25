@@ -36,6 +36,12 @@ public class BossHealthHUD : MonoBehaviour
         }
     }
 
+    // ★ 2026-10-25：リザルトの画面の上に出たままにならないよう隠す
+    public static void HideAll()
+    {
+        if (instance != null) instance.gameObject.SetActive(false);
+    }
+
     public static void Register(EnemyController e)
     {
         if (Rank(e) < 1 || e.isSummoned) return;   // 魔物使いに呼ばれた狼などは出さない

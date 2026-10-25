@@ -61,3 +61,42 @@ extern "C" void _PikutoHapticHoldStart(float intensity, float sharpness)
         pikutoPlayer = player;
     }
 }
+
+// ★ いちばん強い振動を短く（震え続けている時に放った時）。使えない機種は「重い」1回
+extern "C" void _PikutoHapticBurst(float duration)
+{
+    if (@available(iOS 13.0, *))
+    {
+        if ([CHHapticEngine capabilitiesForHardware].supportsHaptics)
+        {
+            NSError *error = nil;
+            if (pikutoEngine == nil)
+            {
+                CHHapticEngine *e = [[CHHapticEngine alloc] initAndReturnError:&error];
+                if (error == nil && e != nil)
+                {
+                    e.autoShutdownEnabled = YES;
+                    e.resetHandler = ^{ [(CHHapticEngine *)pikutoEngine startAndReturnError:nil]; };
+                    pikutoEngine = e;
+                }
+            }
+            CHHapticEngine *engine = (CHHapticEngine *)pikutoEngine;
+            if (engine != nil && [engine startAndReturnError:&error] && error == nil)
+            {
+                CHHapticEventParameter *i = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity value:1.0f];
+                CHHapticEventParameter *s = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness value:0.9f];
+                CHHapticEvent *hit = [[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticTransient
+                                                                   parameters:@[i, s] relativeTime:0];
+                CHHapticEvent *rumble = [[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous
+                                                                      parameters:@[i, s] relativeTime:0 duration:duration];
+                CHHapticPattern *pattern = [[CHHapticPattern alloc] initWithEvents:@[hit, rumble] parameters:@[] error:&error];
+                if (error == nil && pattern != nil)
+                {
+                    id<CHHapticPatternPlayer> player = [engine createPlayerWithPattern:pattern error:&error];
+                    if (error == nil && player != nil && [player startAtTime:CHHapticTimeImmediate error:&error]) return;
+                }
+            }
+        }
+    }
+    _PikutoHaptic(2);
+}
