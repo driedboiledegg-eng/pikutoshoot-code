@@ -302,9 +302,14 @@ public class ResultPanelView : MonoBehaviour
             Transform dot = chip.root.transform.Find("Dot");
             if (dot != null) ((RectTransform)dot).anchoredPosition = new Vector2(26f, 0f);
             chip.label.color = new Color(0.95f, 0.85f, 0.65f);
-            chip.value.color = UITheme.LightText;
             chip.label.rectTransform.offsetMin = new Vector2(100f, chip.label.rectTransform.offsetMin.y);
-            chip.value.rectTransform.offsetMin = new Vector2(100f, chip.value.rectTransform.offsetMin.y);
+            // 数字（もとの GoldRewardText などを札に移した物）も、木の上で読めるよう明るく
+            foreach (TextMeshProUGUI t in chip.root.GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
+                if (t == chip.label) continue;
+                t.color = UITheme.LightText;
+                t.rectTransform.offsetMin = new Vector2(100f, t.rectTransform.offsetMin.y);
+            }
         }
 
         // 手に入れたもの：木の盆
@@ -313,7 +318,8 @@ public class ResultPanelView : MonoBehaviour
         if (scroll != null && tray != null)
         {
             Image img = scroll.GetComponent<Image>();
-            if (img != null) { Sliced(img, tray, Px); img.color = Color.white; }
+            // 布は引き伸ばすと縞になるので、並べて敷き詰める（Tiled）
+            if (img != null) { Sliced(img, tray, Px); img.type = Image.Type.Tiled; img.color = Color.white; }
         }
         if (dropHeader != null) dropHeader.color = UITheme.Text;
 

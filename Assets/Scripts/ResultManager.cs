@@ -491,7 +491,7 @@ public class ResultManager : MonoBehaviour
             Destroy(card);
         dropCardList.Clear();
 
-        if (droppedItems.Count == 0)
+        if (droppedItems.Count == 0 && droppedSkills.Count == 0)   // ★ スキルだけ手に入れた時も並べる（以前は武器が無いと何も出なかった）
         {
             // ★ ドロップなし：白いカードではなく、一言の書き込みにする（2026-10-22）
             if (dropItemContent != null)

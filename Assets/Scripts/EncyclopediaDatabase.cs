@@ -76,6 +76,14 @@ public static class EncyclopediaDatabase
     public static EnemyEntry GetEnemy(string id)
         => id != null && enemyById.TryGetValue(id, out EnemyEntry e) ? e : null;
 
+    // 図鑑に並べる武器：プレイヤーが手に入れられる物だけ（敵用 E_～・Enemy～、使わない試作・退役した物は除く）
+    public static bool ShowInCodex(WeaponData w)
+    {
+        if (w == null || RetiredContent.IsRetired(w)) return false;
+        if (w.name.StartsWith("E_") || w.name.StartsWith("Enemy")) return false;
+        return true;
+    }
+
     public static WeaponEntry GetWeapon(WeaponData data)
         => data != null && weaponByData.TryGetValue(data, out WeaponEntry e) ? e : null;
 
@@ -99,6 +107,7 @@ public static class EncyclopediaDatabase
         foreach (WeaponData w in allWeapons)
         {
             if (w == null || weaponByData.ContainsKey(w)) continue;
+            if (!ShowInCodex(w)) continue;   // ★ 敵用の武器・手に入らない武器は並べない（2026-10-25）
             WeaponEntry entry = new WeaponEntry { data = w };
             weaponByData[w] = entry;
             Weapons.Add(entry);
@@ -108,6 +117,7 @@ public static class EncyclopediaDatabase
         foreach (SkillData s in allSkills)
         {
             if (s == null || skillByData.ContainsKey(s)) continue;
+            if (RetiredContent.IsRetired(s)) continue;   // ★ 使わないスキル（仮の物）は並べない
             SkillEntry entry = new SkillEntry { data = s };
             skillByData[s] = entry;
             Skills.Add(entry);
@@ -145,8 +155,17 @@ public static class EncyclopediaDatabase
             }
             foreach (WeaponData w in enemy.useWeapons)
             {
-                WeaponEntry we = GetWeapon(w);
-                if (we != null) AddUnique(we.usedBy, enemy);
+                // 敵が使うのは敵用の武器。図鑑には、奪うと手に入るプレイヤー用の武器の方に書く
+                WeaponData shown = w != null && w.stealResult != null ? w.stealResult : w;
+                WeaponEntry we = GetWeapon(shown);
+                if (we == null) continue;
+                AddUnique(we.usedBy, enemy);
+                if (shown != w)
+                {
+                    AddUnique(we.droppedBy, enemy);   // 倒して奪える
+                    foreach (StageData st in enemy.stages)
+                        AddUnique(we.dropStages, st);
+                }
             }
             foreach (SkillData s in enemy.dropSkills)
             {

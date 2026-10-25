@@ -31,7 +31,7 @@ public static class WeaponPersonalityMenu
         Edit($"{Chapter0}/P_CrudeBow.asset", w =>
         {
             Orbit(w, 1.0f, 2.4f, 100f, 60f, 0.2f);
-            Attack(w, 4.5f, 0.15f, 0.55f, 0.9f, 10f);
+            Attack(w, 4.5f, 0.1f, 0.35f, 0.55f, 10f);   // 2026-10-25：もっと速く（1.6→1.0秒）
             w.projectileSpeed = 12f;
             w.projectileSpinSpeed = 0f;
         });
@@ -48,12 +48,18 @@ public static class WeaponPersonalityMenu
         // 手斧：投げる。速く回りながら飛ぶ。中くらいの間隔
         Edit($"{Chapter1}/P_HandAxe.asset", w =>
         {
-            MakeThrown(w, "Projectile_HandAxe");
-            Orbit(w, 1.1f, 2.3f, 80f, 50f, 0.35f);
+            // 2026-10-25：投げるのをやめ、近接の重い一撃（叩きつけ1回・高い威力・遅い）にした
+            w.moveType = WeaponMoveType.Melee;
+            w.meleeMotion = MeleeMotion.Smash;
+            w.weaponType = WeaponType.Attack;
+            w.projectilePrefab = null;
+            w.projectileSpinSpeed = 0f;
+            Orbit(w, 1.6f, 0.8f, 60f, 100f, 0.35f);
             Shape(w, 0.8f, 15f);
-            Attack(w, 4.0f, 0.25f, 1.0f, 1.45f, 17f);
-            w.projectileSpeed = 9f;
-            w.projectileSpinSpeed = 900f;
+            Attack(w, 2.4f, 0.1f, 1.5f, 2.0f, 30f);
+            Hits(w, 1);
+            NoExtraSlash(w, false);
+            w.slashRadius = 1.0f;
         });
 
         // 鍬：投げる。めったに投げないが重い一撃。ゆっくり大きく回る。軌道の切り替えもゆったり
@@ -98,7 +104,7 @@ public static class WeaponPersonalityMenu
             MakeThrown(w, "Projectile_GateSpear");
             Orbit(w, 1.4f, 2.8f, 50f, 30f, 0.55f);
             Shape(w, 0.9f, 4f);
-            Attack(w, 5.5f, 0.25f, 1.3f, 1.95f, 23f);
+            Attack(w, 5.5f, 0.25f, 1.3f, 1.95f, 32f);   // 2026-10-25：23→32
             w.projectileSpeed = 14f;
             w.projectileSpinSpeed = 0f;
         });
@@ -106,11 +112,15 @@ public static class WeaponPersonalityMenu
         // 熊手：平たい楕円が回って、前を掃くように動く
         Edit($"{Chapter1}/P_Pitchfork.asset", w =>
         {
-            Orbit(w, 2.0f, 0.9f, 60f, 110f, 0.4f);
-            Shape(w, 0.55f, 20f);
-            Attack(w, 2.6f, 0.1f, 1.2f, 1.7f, 20f);
-            Hits(w, 2);   // 重い2回
-            w.slashRadius = 0.85f;
+            // 2026-10-25：遠距離の防御（投げて、敵の弾を打ち消す）にした
+            MakeThrown(w, "Projectile_Pitchfork");
+            w.weaponType = WeaponType.Defense;
+            Orbit(w, 1.3f, 2.4f, 70f, 45f, 0.4f);
+            Shape(w, 0.75f, 20f);
+            Attack(w, 4.0f, 0.15f, 0.6f, 0.9f, 13f);
+            w.slashCount = 1;
+            w.projectileSpeed = 9f;
+            w.projectileSpinSpeed = 0f;
         });
 
         // 草刈り鎌：小さめの軌道を、いちばん速く回る。切り替えも一瞬
@@ -131,6 +141,7 @@ public static class WeaponPersonalityMenu
             Attack(w, 2.5f, 0.1f, 1.1f, 1.6f, 11f);
             Hits(w, 3);   // 中くらいの威力で、広く3回
             w.slashRadius = 1.4f;
+            w.weaponType = WeaponType.Defense;   // 2026-10-25：近接の防御（敵の弾を打ち消し、近接の一撃も受け止める）
         });
 
         // ━━━ 防御 ━━━
@@ -140,7 +151,7 @@ public static class WeaponPersonalityMenu
             Orbit(w, 1.2f, 0.8f, 120f, 200f, 0.25f);
             Shape(w, 0.8f, 40f);
             w.firingDuration = 0.1f; w.postFireDuration = 0.45f; w.chargingDuration = 0.75f;
-            w.slashCount = 2;
+            w.slashCount = 1;   // 2026-10-25：2→1
             w.slashRadius = 0.8f;
             NoExtraSlash(w, false);
         });

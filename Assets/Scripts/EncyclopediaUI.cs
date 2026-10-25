@@ -896,6 +896,8 @@ public class EncyclopediaUI : MonoBehaviour
 
     LinkData ItemLink(WeaponData w)
     {
+        // ★ 敵用の武器は図鑑に無いので、奪うと手に入るプレイヤー用の武器で出す（2026-10-25）
+        if (w != null && w.stealResult != null && !EncyclopediaDatabase.ShowInCodex(w)) w = w.stealResult;
         var entry = EncyclopediaDatabase.GetWeapon(w);
         bool known = EncyclopediaDatabase.IsKnown(entry);
         return new LinkData

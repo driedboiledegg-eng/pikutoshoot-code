@@ -243,7 +243,7 @@ public class DeathShopPanelUI : MonoBehaviour
 
         Image stallImg = CreateImage(root, Color.white, stall);
         stallImg.type = Image.Type.Sliced;
-        stallImg.pixelsPerUnitMultiplier = 1f / 5f;
+        stallImg.pixelsPerUnitMultiplier = 1f / 4f;   // 上の垂れ幕・柱・床は縁（伸ばさない）。真ん中の布だけ伸びる
         RectTransform sr = stallImg.rectTransform;
         sr.anchorMin = Vector2.zero; sr.anchorMax = Vector2.one;
         sr.offsetMin = new Vector2(-10f, -10f); sr.offsetMax = new Vector2(10f, 60f);
@@ -275,11 +275,11 @@ public class DeathShopPanelUI : MonoBehaviour
         title.outlineColor = new Color32(30, 12, 8, 255);
 
         float below = headerHeight + 10f;
-        UITheme.PlaceTopLeft(subtitle.rectTransform, 60f, below, 560f, 40f);
+        UITheme.PlaceTopLeft(subtitle.rectTransform, 112f, below + 6f, 520f, 40f);   // 屋台の柱（左右 約100）の内側
         subtitle.color = new Color(0.9f, 0.82f, 1f);
 
         // 所持コイン：革袋の絵を左に
-        UITheme.PlaceTopRight(chip.root.rectTransform, 50f, below - 16f, 300f, 86f);
+        UITheme.PlaceTopRight(chip.root.rectTransform, 112f, below - 12f, 280f, 86f);
         Sprite pouch = DS("pouch");
         Transform dot = chip.root.transform.Find("Dot");
         if (pouch != null && dot != null)
@@ -305,7 +305,7 @@ public class DeathShopPanelUI : MonoBehaviour
         if (itemContainer != null)
         {
             ScrollRect scroll = itemContainer.GetComponentInParent<ScrollRect>();
-            if (scroll != null) UITheme.Inset((RectTransform)scroll.transform, 70f, below + 90f, 70f, 90f);
+            if (scroll != null) UITheme.Inset((RectTransform)scroll.transform, 108f, below + 90f, 116f, 130f);
         }
     }
 
@@ -525,7 +525,10 @@ public class DeathShopPanelUI : MonoBehaviour
         float textLeft = 38f;
 
         // -- アイコン（左）--
-        if (item.icon != null)
+        // ★ 絵の札には左に丸い台があるので、アイコンが無い項目も死神コインの印を入れる
+        Sprite iconSprite = item.icon != null ? item.icon : (art ? UIArt.Get("Icons/icon_deathcoin") : null);
+        if (art) textLeft = 184f;
+        if (iconSprite != null)
         {
             Image iconGlow = CreateImage(cardRect,
                 new Color(0.8f, 0.55f, 1f, isSoldOut || art ? 0f : 0.3f),
@@ -536,7 +539,7 @@ public class DeathShopPanelUI : MonoBehaviour
             glowRect.anchoredPosition = new Vector2(18f, 0f);
             glowRect.sizeDelta = new Vector2(140f, 140f);
 
-            Image icon = CreateImage(cardRect, Color.white, item.icon);
+            Image icon = CreateImage(cardRect, isSoldOut ? new Color(0.6f, 0.6f, 0.6f) : Color.white, iconSprite);
             icon.preserveAspect = true;
             RectTransform iconRect = icon.rectTransform;
             iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 0.5f);
