@@ -301,3 +301,25 @@ Pixel art skill icon on a flat magenta (#FF00FF) background, single icon about 6
 Style: matches a set of medieval fantasy skill icons, each icon is a small glowing scene above a faint magic circle drawn in perspective, crisp 1-pixel outlines, 16-bit era, vivid but soft glow.
 Subject: HEAL. A pair of cupped hands holding a soft green-white glowing light shaped like a small leaf-heart, tiny sparkles and green light particles rising upward, a faint pale green holy magic circle under the hands. Gentle, warm, clearly "restore health".
 ```
+
+---
+
+## 15. 新しい敵「草刈りの娘」（脅威C・草刈り鎌）（2026-10-24）
+畑で草を刈っていた村の娘。ジグザグに素早く走り込み、鎌で細かく3回斬る。出す所は畑のステージ（5面あたり）。
+ほかの敵と同じ部品のシート（上の段に組み上げた見本、下の段に部品を左から）。顔は黒い空洞、武器は描かない（草刈り鎌は今の絵を持たせる）。
+保存先：`ArtSource/raw/enemy_parts/sickle_girl_sheet.png`（取り込みのレシピ `Tools/enemy_parts/sickle_girl.json` は用意済み）
+```
+Pixel art game character parts sheet on a flat magenta (#FF00FF) background, no text, no letters, no weapon.
+Style: 16-bit era medieval fantasy RPG enemy, crisp 1-pixel dark outlines, limited palette, same style as a set of hollow village enemies: the character is an empty shell of clothes floating in the air, the face is a solid black void with no features, no visible skin, no legs and no feet (the skirt ends in a ragged hem and nothing is below it).
+Character: a young village girl who cuts grass in the fields. Slim and light, smaller and narrower than a grown farmer. A faded green headscarf tied under the chin with two short braids of straw-blond hair hanging out from under it. A simple brown linen dress with rolled-up sleeves, a stained cream apron tied at the waist with a cord, a few blades of grass stuck to the apron. Worn leather work gloves. A small bundle of cut grass tied with twine hanging at her right hip.
+Layout:
+TOP ROW: the fully assembled character once, front view, centered, floating, arms slightly away from the body with empty hands (no weapon).
+BOTTOM ROW, the same character split into separate parts, laid out left to right with wide gaps between them, each part complete and not overlapping:
+1. HEAD: the headscarf with the two braids, the black void face inside it.
+2. TORSO: the dress body with the apron and the ragged skirt hem, the neck opening dark and empty, no arms attached.
+3. UPPER ARM (the character's left arm, appears on the right side of the picture): a short puffed rolled-up sleeve.
+4. UPPER ARM (the character's right arm, appears on the left side of the picture): the mirrored sleeve.
+5. HAND (the character's left hand): a gloved fist with a short cuff, slightly open as if gripping a handle.
+6. HAND (the character's right hand): the mirrored gloved fist.
+7. HIP ITEM: the small bundle of cut grass tied with twine.
+```
