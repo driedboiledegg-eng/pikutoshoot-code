@@ -144,14 +144,14 @@ public class EnemyMeleeWeapon : MonoBehaviour
         // クールタイムチェック
         if (attackTimer < attackCooldown) return;
 
-        // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を攻撃する
-        AllyBeast ally = AllyBeast.Nearest(transform.position);
-        if (ally != null)
+        // ★ 2026-10-26：近くに分身（化かし）・呼び出した動物がいれば、プレイヤーより先にそちらを攻撃する
+        Transform standIn = EnemyTargets.For(transform.position, null);
+        if (standIn != null)
         {
-            if (Vector2.Distance(transform.position, ally.transform.position) <= attackRange)
+            if (Vector2.Distance(transform.position, standIn.position) <= attackRange)
             {
                 attackTimer = 0f;
-                AttackAlly(ally);
+                AttackStandIn(standIn);
             }
             return;
         }
@@ -286,20 +286,20 @@ public class EnemyMeleeWeapon : MonoBehaviour
         return true;
     }
 
-    // 呼び出した動物を攻撃（プレイヤーと同じ動き。一撃の瞬間に動物へダメージ）
-    void AttackAlly(AllyBeast ally)
+    // 分身・呼び出した動物を攻撃（プレイヤーと同じ動き。一撃の瞬間に当てる）
+    void AttackStandIn(Transform target)
     {
         float damage = attackPower * attackReferenceRate * SkillStatus.Power(this);
-        Vector3 last = ally.transform.position;
+        Vector3 last = target.position;
         bool Strike()
         {
-            if (ally == null || !ally.Alive) return false;
-            ally.TakeDamage(damage);
+            if (!EnemyTargets.Alive(target)) return false;
             Vector3 from = this != null ? transform.position : last;
-            MeleeImpactEffect.PlaySlash(ally.transform.position + new Vector3(0f, 0.15f, 0f), ally.transform.position - from, element, false);
+            MeleeImpactEffect.PlaySlash(target.position + new Vector3(0f, 0.15f, 0f), target.position - from, element, false);
+            EnemyTargets.HitStandIn(target, damage);
             return true;
         }
-        if (PlayMotion(() => ally != null ? (last = ally.transform.position) : last, Strike)) return;
+        if (PlayMotion(() => target != null ? (last = target.position) : last, Strike)) return;
         Strike();
     }
 

@@ -140,7 +140,7 @@ public class EnemyWeapon : MonoBehaviour
         if (attackTimer < attackCooldown) return;
 
         // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を撃つ
-        Transform target = AllyBeast.TargetFor(transform.position, player, Mathf.Max(AllyBeast.AggroRadius, attackRange));
+        Transform target = EnemyTargets.For(transform.position, player, Mathf.Max(AllyBeast.AggroRadius, attackRange));
         aimTarget = target;
 
         if (attackRange > 0)

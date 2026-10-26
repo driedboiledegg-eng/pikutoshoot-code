@@ -35,13 +35,13 @@ public class EnemyNaturalAttack : MonoBehaviour
         if (enemy.IsCharmed || SkillStatus.PlayerHidden) return;
         if (enemy.Status != null && enemy.Status.Stunned) return;
         // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を襲う
-        AllyBeast ally = AllyBeast.Nearest(transform.position);
-        Transform victim = ally != null ? ally.transform : player;
+        Transform standIn = EnemyTargets.For(transform.position, null);   // 分身・呼び出した動物
+        Transform victim = standIn != null ? standIn : player;
         if (Vector2.Distance(transform.position, victim.position) > Reach) return;
-        StartCoroutine(Attack(victim, ally));
+        StartCoroutine(Attack(victim, standIn != null));
     }
 
-    IEnumerator Attack(Transform victim, AllyBeast ally)
+    IEnumerator Attack(Transform victim, bool standIn)
     {
         attacking = true;
         Vector3 target = victim.position;
@@ -51,7 +51,7 @@ public class EnemyNaturalAttack : MonoBehaviour
         // 予兆：体が赤く光って縮む（何をしてくるか分かるように）
         SkillFx.Burst(transform.position + Vector3.up * 0.25f, 0.9f, 0.4f, new Color(1f, 0.25f, 0.2f, 0.55f), Windup, SkillFx.Glow);
         yield return new WaitForSeconds(Windup);
-        if (enemy == null || enemy.IsDeadNow || victim == null || (ally != null && !ally.Alive)) { attacking = false; yield break; }
+        if (enemy == null || enemy.IsDeadNow || !EnemyTargets.Alive(victim)) { attacking = false; yield break; }
 
         // 振る：相手の方へ少し飛び込み、届けば当たる。ひっかき傷の光
         Vector3 to = victim.position - transform.position; to.z = 0f;
@@ -60,9 +60,9 @@ public class EnemyNaturalAttack : MonoBehaviour
         Vector3 hitPos = Vector3.Lerp(transform.position, victim.position, 0.6f);
         MeleeImpactEffect.PlaySlash(hitPos + Vector3.up * 0.1f, to, WeaponElement.Physical, false);
         bool inReach = Vector2.Distance(transform.position, victim.position) <= Reach + 0.35f;
-        if (ally != null)
+        if (standIn)
         {
-            if (inReach) ally.TakeDamage(enemy.BasePower);
+            if (inReach) EnemyTargets.HitStandIn(victim, enemy.BasePower);
         }
         else if (!SkillStatus.PlayerHidden && inReach)
         {

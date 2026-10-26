@@ -49,6 +49,7 @@ public class SkillDecoy : MonoBehaviour
 
     // 代わりに攻撃を受けて消える
     public void Absorb() => Pop();
+    public bool Alive => !popped && this != null;
 
     // 使い手の姿を写して分身を作る
     //   from：本体の位置（ここから pos へ分かれて出てくる）
@@ -69,15 +70,13 @@ public class SkillDecoy : MonoBehaviour
         d.emergeTo = pos;
         d.CopyLook(owner != null ? owner.Transform : null);
 
-        if (d.enemySide)
-        {
-            obj.tag = "Enemy";
-            CircleCollider2D col = obj.AddComponent<CircleCollider2D>();
-            col.isTrigger = true;
-            col.radius = 0.35f;
-            Rigidbody2D rb = obj.AddComponent<Rigidbody2D>();
-            rb.bodyType = RigidbodyType2D.Kinematic;
-        }
+        // 当たり判定：敵の分身はプレイヤーの弾が、プレイヤーの分身は敵の弾が当たると消える（2026-10-26 プレイヤーの分身にも付けた）
+        if (d.enemySide) obj.tag = "Enemy";
+        CircleCollider2D col = obj.AddComponent<CircleCollider2D>();
+        col.isTrigger = true;
+        col.radius = 0.35f;
+        Rigidbody2D rb = obj.AddComponent<Rigidbody2D>();
+        rb.bodyType = RigidbodyType2D.Kinematic;
         return d;
     }
 
@@ -166,9 +165,11 @@ public class SkillDecoy : MonoBehaviour
 
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (!enemySide || popped || timer < EmergeTime) return;
+        if (popped || timer < EmergeTime) return;
         WeaponProjectile proj = other.GetComponent<WeaponProjectile>();
-        if (proj != null && !proj.isEnemyProjectile) Pop();
+        if (proj == null) return;
+        if (enemySide && !proj.isEnemyProjectile) Pop();
+        else if (!enemySide && proj.isEnemyProjectile) { Destroy(proj.gameObject); Pop(); }   // 敵の弾を代わりに受ける
     }
 
     // 消える（Lv5は小さく爆ぜる）

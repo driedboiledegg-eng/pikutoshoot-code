@@ -72,9 +72,7 @@ public class EnemyController : MonoBehaviour
     {
         get
         {
-            Transform decoy = SkillDecoy.NearestFor(transform.position, forEnemySide: true);
-            if (decoy != null) return decoy;
-            return AllyBeast.TargetFor(transform.position, player);   // ★ 2026-10-26 近くに呼び出した動物がいれば、そちらへ
+            return EnemyTargets.For(transform.position, player);   // ★ 2026-10-26 分身・呼び出した動物がいれば、そちらへ
         }
     }
 
