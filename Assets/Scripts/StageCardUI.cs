@@ -104,6 +104,8 @@ public class StageCardUI : MonoBehaviour
         if (stageImage != null && data.stageImage != null)
             stageImage.sprite = data.stageImage;
 
+        holdLocked = GameManager.Instance != null && GameManager.Instance.HasPendingUnlockAnim(data.stageName);
+
         // ★ まず必ず「正しい最終的な見た目」を適用する
         //   （演出は後からStageSelectManagerが重ねて再生する。
         //     こうしておけば、演出が再生されなかった・途中で
@@ -118,11 +120,14 @@ public class StageCardUI : MonoBehaviour
     // 演出の途中で画面が閉じられても破綻しないよう、
     // Setup時とOnDisable時に必ずこれを通す。
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-10-26：これから解放の演出をするステージは、演出が始まるまで鍵の掛かった見た目のまま（地図を開いた時から）
+    [System.NonSerialized] public bool holdLocked;
+
     void ApplyFinalVisual()
     {
         if (stageData == null) return;
 
-        bool isLocked = !StageProgress.IsUnlocked(stageData);
+        bool isLocked = !StageProgress.IsUnlocked(stageData) || holdLocked;
         bool isCleared = StageProgress.IsCleared(stageData);
 
         if (clearedMark != null)
@@ -224,7 +229,8 @@ public class StageCardUI : MonoBehaviour
 
     IEnumerator UnlockEffectCoroutine()
     {
-        // ① まずロック中の見た目（鍵の覆い・暗い絵）を見せる
+        // ① まずロック中の見た目（鍵の覆い・暗い絵）を見せる（地図を開いた時から、この見た目になっている）
+        holdLocked = true;
         Image overlayImg = lockOverlay != null ? lockOverlay.GetComponent<Image>() : null;
         if (lockOverlay != null)
         {
@@ -250,6 +256,7 @@ public class StageCardUI : MonoBehaviour
             yield return null;
         }
         if (lockOverlay != null) lockOverlay.SetActive(false);
+        holdLocked = false;
         ApplyFinalVisual();
         for (float t = 0f; t < half; t += Time.unscaledDeltaTime)
         {
@@ -341,6 +348,7 @@ public class StageCardUI : MonoBehaviour
     void OnDisable()
     {
         StopAllCoroutines();
+        holdLocked = false;   // 演出の途中で閉じた：次に開いた時は解放済みの見た目で
         transform.localScale = Vector3.one * baseScale;   // 裏返る途中で止まっても、細いまま残らないように
         ApplyFinalVisual();
     }

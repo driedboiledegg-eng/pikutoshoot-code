@@ -48,14 +48,14 @@ public class HareDodgeSkill : AutoSkillBase
     Component Self => caster is EnemySkillCaster ec ? (Component)ec.Enemy
                     : caster is PlayerSkillCaster pc ? pc.Player : null;
 
-    // よけがたまっていない時だけ使う
-    protected override bool CheckCondition()
-    {
-        Component self = Self;
-        if (self == null) return false;
-        SkillStatus s = self.GetComponent<SkillStatus>();
-        return s == null || s.DodgeCharges < 1;
-    }
+    // ★ 2026-10-26：脱兎は1つずつ独立して動く。この脱兎が「よけ」を持っていない時だけためる
+    //   （2つ付ければ「よけ」を2つまで持てる。1つ使うと、使った脱兎だけがクールタイムに入り、ほかの脱兎のよけは残る）
+    bool charged;
+    int handledSerial;
+    static readonly System.Collections.Generic.Dictionary<SkillStatus, int> claimedSerial =
+        new System.Collections.Generic.Dictionary<SkillStatus, int>();
+
+    protected override bool CheckCondition() => !charged && Self != null;
 
     protected override void NotifyActivation() { } // たまるたびに名前は出さない（よけた時に出す）
 
@@ -64,7 +64,8 @@ public class HareDodgeSkill : AutoSkillBase
         Component self = Self;
         if (self == null) return;
         SkillStatus s = SkillStatus.Of(self);
-        s.AddDodge(1);
+        charged = true;
+        s.AddDodge(99);   // 上限は付けている脱兎の数（よけを持っている脱兎の数だけたまる）
         Hook(s);
         SkillFx.Burst(CasterPosition, 0.3f, 1f, SkillFx.A(color, 0.5f), 0.35f, SkillFx.Glow);
     }
@@ -74,8 +75,15 @@ public class HareDodgeSkill : AutoSkillBase
 
     void OnDodged()
     {
-        if (!CasterAlive) return;
-        // ★ よけを使った：この脱兎（同じ使い手の脱兎は全部、それぞれ OnDodged が呼ばれる）はクールタイムへ
+        if (!CasterAlive || hooked == null) return;
+        // ★ このよけを使ったのは、よけを持っている脱兎のうち最初の1つだけ。その脱兎だけがクールタイムへ
+        int serial = hooked.DodgeSerial;
+        if (serial == handledSerial) return;
+        handledSerial = serial;
+        if (!charged) return;
+        if (claimedSerial.TryGetValue(hooked, out int c) && c == serial) return;   // ほかの脱兎が使った
+        claimedSerial[hooked] = serial;
+        charged = false;
         StartCooldown();
         // ★ 2026-10-25：脱兎を2つ付けていると、2つとも名前を出していた。同じ使い手・同じフレームでは1回だけ
         Component self = Self;

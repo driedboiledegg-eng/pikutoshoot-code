@@ -369,14 +369,18 @@ public class ResultManager : MonoBehaviour
                     // 次のステージが同じ大陸内にあれば解放
                     if (i + 1 < continent.stages.Count)
                     {
+                        // ★ 2026-10-26：もう解放済みなら演出しない（以前はクリアするたびに解放の演出を予約していた）
+                        bool wasUnlocked = StageProgress.IsUnlocked(continent.stages[i + 1]);
+
                         // ★ こちらもアセットではなくStageProgressに記録する
                         StageProgress.MarkUnlocked(
                             continent.stages[i + 1]);
 
                         // ★ ステージ選択画面で解放演出を
-                        //   再生できるよう予約しておく
-                        GameManager.Instance.QueueUnlockAnim(
-                            continent.stages[i + 1].stageName);
+                        //   再生できるよう予約しておく（初めて解放された時だけ）
+                        if (!wasUnlocked)
+                            GameManager.Instance.QueueUnlockAnim(
+                                continent.stages[i + 1].stageName);
 
                         Debug.Log("★ 次のステージ解放：" +
                             continent.stages[i + 1]

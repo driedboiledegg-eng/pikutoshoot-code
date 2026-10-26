@@ -87,10 +87,14 @@ public class SkillStatus : MonoBehaviour
     public void AddDodge(int max = 1) => dodgeCharges = Mathf.Min(max, dodgeCharges + 1);
 
     // 攻撃を受けた時に呼ぶ。よけたら true
+    // 何回目のよけか（脱兎を何個も付けた時、どの脱兎がこのよけを使ったかを1つに決めるため）
+    public int DodgeSerial { get; private set; }
+
     public bool TryDodge()
     {
         if (dodgeCharges <= 0) return false;
         dodgeCharges--;
+        DodgeSerial++;
         OnDodged?.Invoke();
         return true;
     }

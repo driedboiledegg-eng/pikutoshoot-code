@@ -294,6 +294,7 @@ public class StageSelectManager : MonoBehaviour
 
         // 再生する演出がなければ何もしない
         bool hasPending = false;
+        EffectsPlaying = false;
         foreach (StageData stage in continent.stages)
         {
             if (stage == null) continue;
@@ -306,6 +307,8 @@ public class StageSelectManager : MonoBehaviour
         // ★ ステージ選択画面が表示されるまで待つ
         yield return new WaitUntil(IsStageSelectVisible);
 
+        // ★ 2026-10-26：演出の間はステージに挑めない（以前は見終わる前に挑むと、予約が残り、次のクリアの時にまとめて出ていた）
+        EffectsPlaying = true;
         yield return new WaitForSeconds(0.35f); // 画面が開ききるのを少し待つ
 
         // ★ 2026-10-25：同時に全部出すのをやめ、順番に見せる。
@@ -317,6 +320,8 @@ public class StageSelectManager : MonoBehaviour
             if (GameManager.Instance.HasPendingClearAnim(stage.stageName)) cleared.Add(stage);
             if (GameManager.Instance.HasPendingUnlockAnim(stage.stageName)) unlocked.Add(stage);
         }
+        // ★ 2026-10-26：始めた時点で見たことにする（途中で画面を閉じても、もう一度は出さない）
+        GameManager.Instance.ClearPendingAnims();
         // ★ 2026-10-25：次のステージを自動で選ぶのはやめた（地図も並びも動かさず、その場で見せる）
         foreach (StageData stage in cleared)
         {
@@ -330,10 +335,13 @@ public class StageSelectManager : MonoBehaviour
             if (markerUIByStage.TryGetValue(stage, out StageCardUI marker) && marker != null) marker.PlayUnlockEffect();
             yield return new WaitForSeconds(0.8f);
         }
-
-        // 再生し終えたので予約を消費済みにする
-        GameManager.Instance.ClearPendingAnims();
+        yield return new WaitForSeconds(0.4f);   // 最後の演出が落ち着くまで
+        EffectsPlaying = false;
     }
+
+    // ★ 2026-10-26：判子・解放の演出の最中か（この間はステージを開けない・挑めない）
+    public static bool EffectsPlaying { get; private set; }
+    void OnDisable() => EffectsPlaying = false;
 
     // ━━━ ★ 2026-10-25：下の依頼書の並びを、そのステージの紙が真ん中に来るように送る ━━━
     Coroutine stripCenterCoroutine;
@@ -1021,6 +1029,7 @@ public class StageSelectManager : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     public void OnStageCardTapped(StageData stage)
     {
+        if (EffectsPlaying) return;   // ★ 演出の最中は選べない
         if (stage == null) return;
 
         if (selectedStage == stage)
@@ -1040,6 +1049,7 @@ public class StageSelectManager : MonoBehaviour
     // ★ 依頼書を押した：選んで地図を動かし、その紙が持ち上がりながら裏返って大きくなり、裏が詳細になる（2026-10-22）
     public void OpenStageFromCard(StageData stage, StageCardUI card)
     {
+        if (EffectsPlaying) return;   // ★ 演出の最中は開けない
         if (stage == null || flipping) return;
         selectedStage = stage;
         PanMapTo(stage, animate: true);
@@ -1292,6 +1302,7 @@ public class StageSelectManager : MonoBehaviour
     // 挑戦ボタン
     public void OnChallengeButton()
     {
+        if (EffectsPlaying) return;   // ★ 演出の最中は挑めない
         if (selectedStage == null) return;
 
         // ★ 選択したステージをGameManagerに保存
