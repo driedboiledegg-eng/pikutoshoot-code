@@ -827,7 +827,7 @@ public abstract class WeaponBase : MonoBehaviour
     // 遠距離武器は長押しで軌道が広がると敵に届かず、撃てるのに撃てない時間が長くなる。
     // そこで、満タン＋撃てる状態（次の攻撃までの待ちが終わり、敵を待っている）で離すと、
     // 縮む瞬間に、射程を無視して一番近い敵へ（1＋releaseDamageBonus）倍の一撃を撃つ。撃った後は次の攻撃まで長く待つ。
-    float attackDamageMultiplier = 1f;   // ExecuteAttack の威力に掛ける（解放の一撃の時だけ 1 より大きい）
+    protected float attackDamageMultiplier = 1f;   // ExecuteAttack の威力に掛ける（解放の一撃の時だけ 1 より大きい）
     protected float extraChargingTime;   // 解放の一撃のあと、次の攻撃までに足す待ち時間（盾が弾を弾いた後はマイナス＝早く戻る）
 
     // ★ オーバーヒート中か（溜め撃ちの後、撃てずに冷めるのを待っている間）。0〜1で残り（1＝撃った直後）

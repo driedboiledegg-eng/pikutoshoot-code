@@ -296,6 +296,9 @@ public class RangedWeapon : WeaponBase
             wp.weaponType = weaponType;
             wp.isEnemyProjectile = false;
             wp.uniqueEffects = effects;
+            // ★ 2026-10-26：当たった手応え（押し返し・足止め）は、連射の速い武器ほど弱く。溜めて放つ一撃はいつも強く
+            float cycle = weaponData != null ? weaponData.firingDuration + weaponData.postFireDuration + weaponData.chargingDuration : 2f;
+            wp.hitFeel = attackDamageMultiplier > 1f ? 1f : Mathf.Clamp((cycle - 0.8f) / 2.6f, 0.15f, 1f);
 
             // ★追加：ブーメランが戻ってくる先を
             //         「この武器（弓）自身」にする

@@ -244,10 +244,11 @@ public class EnemyController : MonoBehaviour
     float hitStopTimer;
     Vector3 knockbackRemaining;
     //   knockbackScale：押す強さの倍率（溜めて解放した一撃は大きく押す）
-    public void OnMeleeHit(Vector2 direction, bool critical, float knockbackScale = 1f)
+    // hitStopScale：一瞬止まる時間の倍率（2026-10-26。連射の速い遠距離武器は小さく）
+    public void OnMeleeHit(Vector2 direction, bool critical, float knockbackScale = 1f, float hitStopScale = 1f)
     {
         if (isDead) return;
-        hitStopTimer = (critical ? 0.09f : 0.06f) * Mathf.Max(1f, Mathf.Sqrt(knockbackScale));
+        hitStopTimer = (critical ? 0.09f : 0.06f) * Mathf.Max(1f, Mathf.Sqrt(knockbackScale)) * Mathf.Clamp01(hitStopScale);
         Vector2 dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
         knockbackRemaining = (Vector3)(dir * (critical ? 0.22f : 0.14f) * knockbackScale);
         if (Status != null && Status.KnockbackImmune) { knockbackRemaining = Vector3.zero; hitStopTimer *= 0.5f; } // ★ 荒熊の怒り

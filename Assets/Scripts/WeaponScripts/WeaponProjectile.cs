@@ -30,6 +30,9 @@ public class WeaponProjectile : MonoBehaviour
     [HideInInspector] public bool isEnemyProjectile = false;
 
     // 固有効果リスト
+    // ★ 当たった手応えの強さ（0.15〜1。連射の速い武器ほど小さい。RangedWeapon が入れる）
+    [HideInInspector] public float hitFeel = 1f;
+
     [HideInInspector] public List<UniqueEffect> uniqueEffects =
         new List<UniqueEffect>();
 
@@ -494,18 +497,20 @@ public class WeaponProjectile : MonoBehaviour
     void HitFeedback(EnemyController enemy)
     {
         if (enemy == null) return;
-        float weight = Mathf.Clamp(perHitDamage / 25f, 0.5f, 2.2f);
-        enemy.OnMeleeHit(moveDirection, isCritical, weight);
-        bool heavy = isCritical || perHitDamage >= 40f;
+        // 2026-10-26：連射の速い武器ほど、押し返し・足止め・火花・揺れ・振動を弱く（弓が敵を止め続けて強すぎた）
+        float feel = Mathf.Clamp(hitFeel, 0.1f, 1f);
+        float weight = Mathf.Clamp(perHitDamage / 25f, 0.5f, 2.2f) * feel;
+        enemy.OnMeleeHit(moveDirection, isCritical, weight, feel);
+        bool heavy = (isCritical || perHitDamage >= 40f) && feel >= 0.6f;
         Vector3 at = enemy.transform.position + new Vector3(0f, 0.15f, 0f);
         Color spark = isCritical ? new Color(1f, 0.85f, 0.35f, 1f) : new Color(1f, 0.95f, 0.8f, 1f);
-        SkillParticles.Burst(at, spark, heavy ? 14 : 7, heavy ? 4f : 2.6f, 0.25f, 0.08f);
-        SkillFx.Burst(at, 0.2f, heavy ? 1.3f : 0.8f, new Color(1f, 1f, 1f, 0.6f), 0.15f, SkillFx.Glow);
+        SkillParticles.Burst(at, spark, heavy ? 14 : Mathf.Max(3, Mathf.RoundToInt(7 * feel)), heavy ? 4f : 2.6f, 0.25f, 0.08f);
+        SkillFx.Burst(at, 0.2f, heavy ? 1.3f : Mathf.Lerp(0.5f, 0.8f, feel), new Color(1f, 1f, 1f, 0.6f * Mathf.Lerp(0.5f, 1f, feel)), 0.15f, SkillFx.Glow);
         if (heavy) CameraShake.Shake(0.04f, 0.1f);
         if (Time.unscaledTime - lastHitHaptic > 0.08f)
         {
             lastHitHaptic = Time.unscaledTime;
-            if (heavy) Haptics.Medium(); else Haptics.Light();
+            if (heavy) Haptics.Medium(); else if (feel >= 0.4f) Haptics.Light();   // 連射の速い武器は振動させない
         }
     }
 
