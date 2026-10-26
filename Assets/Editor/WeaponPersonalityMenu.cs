@@ -164,8 +164,9 @@ public static class WeaponPersonalityMenu
             Shape(w, 0.8f, 40f);
             w.firingDuration = 0.1f; w.postFireDuration = 0.45f; w.chargingDuration = 0.75f;
             w.slashCount = 1;   // 2026-10-25：2→1
-            w.blockMultiplier = 6f;   // 2026-10-26：盾は防ぐ倍率を高く
-            Power(w, 12f, 0.55f, 0f);   // 2026-10-25：参照率 0.5→0.55（攻撃力の計算が変わり、実際の威力は約2倍）
+            w.blockMultiplier = 4f;   // 2026-10-26：盾の防ぐ倍率（6→4）
+            Power(w, 12f, 0.2f, 0f);   // 2026-10-26：0.55→0.2（攻撃も守りも強すぎた）
+            foreach (WeaponLevelData lv in w.levelData) if (lv != null) lv.criticalMultiplier = 1.5f;   // 2026-10-26：会心 2.5→1.5
             w.slashRadius = 0.8f;
             NoExtraSlash(w, false);
         });
