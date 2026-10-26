@@ -374,10 +374,11 @@ public class ShopCardView : MonoBehaviour
         {
             RectTransform rbr = (RectTransform)reserveButton.transform;
             if (rbr.parent != artCard.ArtRoot) rbr.SetParent(artCard.ArtRoot, false);
-            rbr.anchorMin = rbr.anchorMax = artCard.WindowTopLeft;
+            // ★ 2026-10-25：絵の窓に重ならないよう、カードの左上の角の外寄りに（以前は武器の絵にかぶっていた）
+            rbr.anchorMin = rbr.anchorMax = new Vector2(0f, 1f);
             rbr.pivot = new Vector2(0f, 1f);
-            rbr.anchoredPosition = new Vector2(0f, 0f);
-            rbr.sizeDelta = new Vector2(136f, 74f);   // ★ 2026-10-25：大きく（92x50 → 136x74）
+            rbr.anchoredPosition = new Vector2(-14f, 18f);
+            rbr.sizeDelta = new Vector2(120f, 66f);
             rbr.SetAsLastSibling();
             reserveLabel.fontSize = 30f;
         }

@@ -252,18 +252,63 @@ public class StageCardUI : MonoBehaviour
     }
 
     // ─── クリア演出：金色に光ってクリアマークがポップインする ───
+    // ─── クリア演出：「討伐済」の判子が上から押される（2026-10-25。以前は光るだけだった）───
+    //   判子が大きく・薄く浮かんだ所から、勢いよく紙に押し付けられ（少しつぶれて戻る）、紙が揺れ、朱肉の粒が散る
     IEnumerator ClearEffectCoroutine()
     {
-        PlayFlash(clearFlashColor);
-        PlayRing(clearFlashColor);
+        if (clearedMark == null) { ApplyFinalVisual(); yield break; }
+        clearedMark.SetActive(true);
+        Transform mark = clearedMark.transform;
+        CanvasGroup cg = clearedMark.GetComponent<CanvasGroup>();
+        if (cg == null) cg = clearedMark.AddComponent<CanvasGroup>();
+        Quaternion rest = mark.localRotation;
 
-        if (clearedMark != null)
+        // ① 浮かんで構える（大きく・薄く、少し傾いて）
+        for (float t = 0f; t < 0.22f; t += Time.unscaledDeltaTime)
         {
-            clearedMark.SetActive(true);
-            yield return StartCoroutine(PopScale(clearedMark.transform, 1f));
+            float k = t / 0.22f;
+            mark.localScale = Vector3.one * Mathf.Lerp(3.2f, 2.6f, k);
+            mark.localRotation = rest * Quaternion.Euler(0f, 0f, Mathf.Lerp(-14f, -8f, k));
+            cg.alpha = Mathf.Lerp(0f, 0.55f, k);
+            yield return null;
         }
-
+        // ② 勢いよく押し付ける
+        for (float t = 0f; t < 0.12f; t += Time.unscaledDeltaTime)
+        {
+            float k = t / 0.12f;
+            k = k * k;
+            mark.localScale = Vector3.one * Mathf.Lerp(2.6f, 0.88f, k);
+            mark.localRotation = rest * Quaternion.Euler(0f, 0f, Mathf.Lerp(-8f, 0f, k));
+            cg.alpha = Mathf.Lerp(0.55f, 1f, k);
+            yield return null;
+        }
+        // ③ 押した瞬間：紙が揺れ、朱肉の粒が散る
+        StartCoroutine(ShakeCard(0.18f, 7f));
+        PlayRing(new Color(0.72f, 0.12f, 0.08f, 0.55f));
+        Haptics.Light();
+        // ④ 少しつぶれた判子が戻る
+        for (float t = 0f; t < 0.16f; t += Time.unscaledDeltaTime)
+        {
+            mark.localScale = Vector3.one * Mathf.Lerp(0.88f, 1f, t / 0.16f);
+            yield return null;
+        }
+        mark.localScale = Vector3.one;
+        mark.localRotation = rest;
+        cg.alpha = 1f;
         ApplyFinalVisual();
+    }
+
+    IEnumerator ShakeCard(float duration, float amount)
+    {
+        RectTransform rt = (RectTransform)transform;
+        Vector2 basePos = rt.anchoredPosition;
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            float a = amount * (1f - t / duration);
+            rt.anchoredPosition = basePos + new Vector2(Random.Range(-a, a), Random.Range(-a, a));
+            yield return null;
+        }
+        rt.anchoredPosition = basePos;
     }
 
     // ★ 演出の途中で画面が閉じられてもおかしな見た目で固まらないよう、

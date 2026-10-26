@@ -309,7 +309,7 @@ public class StageSelectManager : MonoBehaviour
         yield return new WaitForSeconds(0.35f); // 画面が開ききるのを少し待つ
 
         // ★ 2026-10-25：同時に全部出すのをやめ、順番に見せる。
-        //   ① クリアしたステージへ地図と並びを寄せて「討伐済」 → ② 新しく解放されたステージへ寄せて解放 → ③ そこを選んだ状態に
+        //   ① クリアしたステージ（初めてクリアした時だけ）に「討伐済」の判子 → ② 新しく解放されたステージの解放
         List<StageData> cleared = new List<StageData>(), unlocked = new List<StageData>();
         foreach (StageData stage in continent.stages)
         {
@@ -317,16 +317,15 @@ public class StageSelectManager : MonoBehaviour
             if (GameManager.Instance.HasPendingClearAnim(stage.stageName)) cleared.Add(stage);
             if (GameManager.Instance.HasPendingUnlockAnim(stage.stageName)) unlocked.Add(stage);
         }
+        // ★ 2026-10-25：次のステージを自動で選ぶのはやめた（地図も並びも動かさず、その場で見せる）
         foreach (StageData stage in cleared)
         {
-            yield return FocusForEffect(stage);
             if (cardUIByStage.TryGetValue(stage, out StageCardUI card) && card != null) card.PlayClearEffect();
             if (markerUIByStage.TryGetValue(stage, out StageCardUI marker) && marker != null) marker.PlayClearEffect();
             yield return new WaitForSeconds(0.9f);
         }
         foreach (StageData stage in unlocked)
         {
-            yield return FocusForEffect(stage);
             if (cardUIByStage.TryGetValue(stage, out StageCardUI card) && card != null) card.PlayUnlockEffect();
             if (markerUIByStage.TryGetValue(stage, out StageCardUI marker) && marker != null) marker.PlayUnlockEffect();
             yield return new WaitForSeconds(0.8f);
@@ -334,16 +333,6 @@ public class StageSelectManager : MonoBehaviour
 
         // 再生し終えたので予約を消費済みにする
         GameManager.Instance.ClearPendingAnims();
-    }
-
-    // そのステージを選び、地図と下の並びをそこへ寄せる（演出の前）
-    IEnumerator FocusForEffect(StageData stage)
-    {
-        selectedStage = stage;
-        PanMapTo(stage, animate: true);
-        ApplySelectionVisual(stage);
-        yield return CenterStripOn(stage, animate: true);
-        yield return new WaitForSeconds(0.15f);
     }
 
     // ━━━ ★ 2026-10-25：下の依頼書の並びを、そのステージの紙が真ん中に来るように送る ━━━

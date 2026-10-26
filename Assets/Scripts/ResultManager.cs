@@ -343,13 +343,14 @@ public class ResultManager : MonoBehaviour
 
         // 現在のステージをクリア済みにする
         // ★ StageData（アセット）には書き込まず、StageProgressに記録する
+        bool firstClear = !StageProgress.IsCleared(currentStage);   // ★ 判子の演出は初めてクリアした時だけ（2026-10-25）
         StageProgress.MarkCleared(currentStage);
 
         // ★ 0章のステージをクリア（最後のステージなら0章を終えた）
         if (Chapter0.Contains(currentStage)) Chapter0.OnStageCleared(currentStage);
 
         // ★ ステージ選択画面でクリア演出を再生できるよう予約しておく
-        GameManager.Instance.QueueClearAnim(currentStage.stageName);
+        if (firstClear) GameManager.Instance.QueueClearAnim(currentStage.stageName);
 
         // 全大陸データを読み込む
         ContinentData[] allContinents =
