@@ -20,7 +20,7 @@ public static class PaperSkin
             if (img == null || img.GetComponent<PaperSkinned>() != null) continue;
             if (!IsPlain(img.sprite)) continue;            // 絵（アイコンなど）は触らない
             if (img.color.a < 0.05f) continue;             // 透明な当たり判定などはそのまま
-            if (img.GetComponentInParent<ItemCardView>() != null) continue; // カードは自分で整える
+            if (img.GetComponentInParent<ItemCardView>(true) != null) continue; // カードは自分で整える（★ 隠れているカードも。2026-10-25：隠れた強化台のカードの絵が「札」に塗られて伸びていた）
             img.gameObject.AddComponent<PaperSkinned>();
 
             Button button = img.GetComponent<Button>();

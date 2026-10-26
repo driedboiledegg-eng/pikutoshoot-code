@@ -713,6 +713,8 @@ public class ItemCardView : MonoBehaviour
         {
             iconImage.sprite = info.icon;
             iconImage.enabled = info.icon != null;
+            iconImage.type = Image.Type.Simple;   // ★ 縦横の比率を保つ（他の処理に札の形式へ変えられても戻す）
+            iconImage.preserveAspect = true;
         }
 
         if (nameText != null) nameText.text = info.name ?? "";
