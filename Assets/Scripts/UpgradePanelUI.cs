@@ -471,6 +471,7 @@ public class UpgradePanelUI : MonoBehaviour
     {
         InventoryManager inv = InventoryManager.Instance;
         if (inv == null) return;
+        Sound.Play(Sound.UiDecompose);   // ★ 2026-10-26
         var (g, sh) = SelectionRewards();
         int done = 0;
         foreach (object o in new List<object>(decomposeSelection))

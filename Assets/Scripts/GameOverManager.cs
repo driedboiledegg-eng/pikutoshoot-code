@@ -24,7 +24,7 @@ public class GameOverManager : MonoBehaviour
 
     // ★ ヒット音を再生する
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayGameOverSE();
+            Sound.Play(Sound.JingleGameOver, 1f, AudioManager.Instance.gameOverSE);
 
     Debug.Log("ゲームオーバー画面を表示！");
     Time.timeScale = 0f;

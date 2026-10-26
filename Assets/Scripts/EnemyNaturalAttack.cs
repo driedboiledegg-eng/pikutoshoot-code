@@ -48,6 +48,7 @@ public class EnemyNaturalAttack : MonoBehaviour
         enemy.PauseMovement(Windup + StrikeTime + 0.2f);
         if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Attack, Windup + StrikeTime, target);
 
+        Sound.Play(Sound.EnemyWindup, 0.6f, null, 0.1f);   // ★ 2026-10-26
         // 予兆：体が赤く光って縮む（何をしてくるか分かるように）
         SkillFx.Burst(transform.position + Vector3.up * 0.25f, 0.9f, 0.4f, new Color(1f, 0.25f, 0.2f, 0.55f), Windup, SkillFx.Glow);
         yield return new WaitForSeconds(Windup);

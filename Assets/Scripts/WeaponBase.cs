@@ -776,6 +776,7 @@ public abstract class WeaponBase : MonoBehaviour
                 {
                     if (AllPlayerWeaponsFull()) Haptics.Heavy();
                     else Haptics.Light();
+                    Sound.Play(Sound.ChargeFull, 0.7f, null, 0.12f);   // ★ 2026-10-26
                 }
             }
         }
@@ -788,6 +789,7 @@ public abstract class WeaponBase : MonoBehaviour
                 if (holdSource == null && Time.frameCount != lastReleaseFeedbackFrame)
                 {
                     lastReleaseFeedbackFrame = Time.frameCount;
+                    Sound.Play(Sound.Release, Charge01 >= 1f ? 1f : 0.7f);   // ★ 2026-10-26
                     // 震え続けている（全部満タン）時に放ったら、いちばん強く。そうでなければ強めの1回
                     if (Haptics.IsHolding) { Haptics.SetHold(false); Haptics.Burst(); }
                     else Haptics.Heavy();

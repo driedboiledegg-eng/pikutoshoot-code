@@ -218,7 +218,7 @@ public class WeaponPickup : MonoBehaviour
             SkillBannerUI.ShowPickup(data.weaponName, data.iconSprite != null ? data.iconSprite : data.weaponSprite,
                                      (int)data.rarity, "武器", isNew);
             StoryUI.Log("武器を入手");
-            if (AudioManager.Instance != null) AudioManager.Instance.PlaySkillSE();
+            Sound.Play(Sound.Pickup, 1f, AudioManager.Instance != null ? AudioManager.Instance.skillSE : null);
             if (WeaponSlotManager.Instance != null) WeaponSlotManager.Instance.AddWeaponNow(data);
         });
         Destroy(this);

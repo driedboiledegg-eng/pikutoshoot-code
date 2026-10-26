@@ -35,6 +35,6 @@ public class StealResult
     {
         SkillBannerUI.ShowSteal(ItemName, Icon, Rarity, TypeLabel, isNew);
         StoryUI.OnSteal(this);   // 知覚ログ「武器を奪取」、初回はささやき
-        if (AudioManager.Instance != null) AudioManager.Instance.PlaySkillSE();
+        Sound.Play(Sound.Steal, 1f, AudioManager.Instance != null ? AudioManager.Instance.skillSE : null);
     }
 }

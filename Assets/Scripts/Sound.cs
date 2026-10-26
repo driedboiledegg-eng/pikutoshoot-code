@@ -1,0 +1,172 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using System.Collections.Generic;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 名前で鳴らす音（2026-10-26）
+//   置き場所：Assets/Resources/Audio/BGM/<名前>.mp3（.wav・.ogg も可）、Assets/Resources/Audio/SE/<名前>.mp3
+//   ファイルを置くだけで鳴る（コードを変えなくてよい）。置いていない音は鳴らない
+//   （AudioManager に入れてある前の音があれば、そちらを鳴らす）。名前の一覧と鳴る場面は docs/SOUND_LIST.md
+//   音量は設定画面の BGM・効果音の音量に従う。同じ音が短い間に重なりすぎないよう、間を空ける
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public static class Sound
+{
+    // ━━━ BGM ━━━
+    public const string BgmHome = "bgm_home";               // ホーム
+    public const string BgmBattle = "bgm_battle";           // 戦闘（章ごとの物が無い時）
+    public const string BgmBattleCh0 = "bgm_battle_ch0";    // 0章の戦闘
+    public const string BgmBattleCh1 = "bgm_battle_ch1";    // 1章の戦闘
+    public const string BgmBoss = "bgm_boss";               // ボス・中ボスの Wave
+
+    // ━━━ 画面・操作 ━━━
+    public const string UiTap = "ui_tap";                   // ボタンを押した
+    public const string UiTab = "ui_tab";                   // ホームの下のタブを切り替えた
+    public const string UiEquip = "ui_equip";               // 装備した
+    public const string UiUnequip = "ui_unequip";           // 外した
+    public const string UiUpgrade = "ui_upgrade";           // 強化できた
+    public const string UiDecompose = "ui_decompose";       // 分解した
+    public const string UiBuy = "ui_buy";                   // ショップで買った
+    public const string UiStamp = "ui_stamp";               // ステージに「討伐済」の判子が押される
+    public const string UiUnlock = "ui_unlock";             // ステージが解放される（裏返った瞬間）
+
+    // ━━━ プレイヤーの武器 ━━━
+    public const string MeleeSwing = "melee_swing";         // 近接武器を振る
+    public const string RangedShot = "ranged_shot";         // 弓などで撃つ
+    public const string Throw = "throw";                    // 鍬・槍などを投げる
+    public const string ChargeFull = "charge_full";         // 長押しの溜めが満タンになった
+    public const string Release = "release";                // 長押しを離して放つ
+    public const string Block = "block";                    // 盾・防御武器が弾や攻撃を防いだ（敵の盾も）
+    public const string BulletFall = "bullet_fall";         // はじかれた弾が床に落ちる
+
+    // ━━━ 当たる・倒す ━━━
+    public const string EnemyHit = "enemy_hit";             // 敵に当たった
+    public const string EnemyHitCrit = "enemy_hit_crit";    // 会心で当たった（無ければ enemy_hit）
+    public const string EnemyDeath = "enemy_death";         // 敵が倒れた
+    public const string BossDeath = "boss_death";           // ボス・中ボスが倒れた（無ければ enemy_death）
+    public const string EnemyWindup = "enemy_windup";       // 武器を持たない敵が、ひっかく・かみつく前にためる
+
+    // ━━━ プレイヤー ━━━
+    public const string PlayerHurt = "player_hurt";         // ダメージを受けた
+    public const string PlayerHeal = "player_heal";         // 回復した
+    public const string PlayerDeath = "player_death";       // 倒れた（コアが砕ける）
+
+    // ━━━ スキル ━━━
+    public const string SkillCast = "skill_cast";           // スキルを使った
+    public const string SkillAuto = "skill_auto";           // 自動のスキルが発動した（無ければ skill_cast）
+    public const string EnemySkill = "enemy_skill";         // 敵がスキルを使った
+
+    // ━━━ 戦闘の流れ ━━━
+    public const string WaveStart = "wave_start";           // Wave が始まる
+    public const string BossAppear = "boss_appear";         // ボス・中ボスの登場
+    public const string Steal = "steal";                    // 敵から奪った
+    public const string Pickup = "pickup";                  // 落ちている武器・物を拾った
+    public const string Gold = "gold";                      // お金が入った
+    public const string JingleClear = "jingle_clear";       // ステージクリア
+    public const string JingleGameOver = "jingle_gameover"; // ゲームオーバー
+
+    // ━━━ 読み込み ━━━
+    static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
+    static readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
+
+    public static AudioClip Clip(string folder, string name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        string key = folder + "/" + name;
+        if (cache.TryGetValue(key, out AudioClip c)) return c;
+        c = Resources.Load<AudioClip>("Audio/" + key);
+        cache[key] = c;   // 無い物も覚える（毎回探さない）
+        return c;
+    }
+
+    public static bool Has(string name) => Clip("SE", name) != null;
+
+    // ━━━ 効果音 ━━━
+    // fallback：名前の音が無い時に鳴らす前の音（AudioManager の物）。minInterval：同じ音を続けて鳴らす間隔
+    public static void Play(string name, float volume = 1f, AudioClip fallback = null, float minInterval = 0.05f, float pitchJitter = 0.06f)
+    {
+        AudioClip clip = Clip("SE", name);
+        if (clip == null) clip = fallback;
+        if (clip == null) return;
+        float now = Time.unscaledTime;
+        if (lastPlayed.TryGetValue(name, out float t) && now - t < minInterval) return;
+        lastPlayed[name] = now;
+        Player.Instance.PlayOneShot(clip, volume, pitchJitter);
+    }
+
+    // 1つ目が無ければ2つ目（会心の音 → ふつうの音、など）
+    public static void PlayFirst(string first, string second, float volume = 1f, AudioClip fallback = null, float minInterval = 0.05f)
+        => Play(Has(first) ? first : second, volume, fallback, minInterval);
+
+    // ━━━ BGM ━━━
+    // names の中で最初に見つかった物を流す。どれも無ければ fallback（ステージに設定してある物など）
+    public static void PlayBgm(AudioClip fallback, params string[] names)
+    {
+        if (AudioManager.Instance == null) return;
+        foreach (string n in names)
+        {
+            AudioClip c = Clip("BGM", n);
+            if (c != null) { AudioManager.Instance.PlayBGM(c); return; }
+        }
+        AudioManager.Instance.PlayBGM(fallback);
+    }
+
+    // ━━━ 鳴らす係（音を重ねて鳴らせるよう、いくつかの AudioSource を順に使う）━━━
+    class Player : MonoBehaviour
+    {
+        static Player instance;
+        readonly List<AudioSource> sources = new List<AudioSource>();
+        int next;
+        const int Count = 10;
+
+        public static Player Instance
+        {
+            get
+            {
+                if (instance != null) return instance;
+                GameObject g = new GameObject("SoundPlayer");
+                DontDestroyOnLoad(g);
+                instance = g.AddComponent<Player>();
+                for (int i = 0; i < Count; i++)
+                {
+                    AudioSource s = g.AddComponent<AudioSource>();
+                    s.playOnAwake = false;
+                    instance.sources.Add(s);
+                }
+                g.AddComponent<UiTapListener>();
+                return instance;
+            }
+        }
+
+        public void PlayOneShot(AudioClip clip, float volume, float pitchJitter)
+        {
+            AudioSource s = sources[next];
+            next = (next + 1) % sources.Count;
+            s.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
+            s.volume = Mathf.Clamp01(volume) * GameSettings.SeVolume;
+            s.PlayOneShot(clip);
+        }
+    }
+
+    // ━━━ ボタンを押した音：どの画面のボタンでも、押した瞬間に ui_tap ━━━
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Boot() { _ = Player.Instance; }
+
+    class UiTapListener : MonoBehaviour
+    {
+        static readonly List<RaycastResult> hits = new List<RaycastResult>();
+
+        void Update()
+        {
+            bool down = Input.touchCount > 0 ? Input.GetTouch(0).phase == TouchPhase.Began : Input.GetMouseButtonDown(0);
+            if (!down || EventSystem.current == null) return;
+            if (!Has(UiTap)) return;
+            Vector2 pos = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
+            hits.Clear();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = pos }, hits);
+            if (hits.Count == 0) return;
+            Selectable sel = hits[0].gameObject.GetComponentInParent<Selectable>();
+            if (sel != null && sel.interactable && sel is Button) Play(UiTap, 0.8f);
+        }
+    }
+}

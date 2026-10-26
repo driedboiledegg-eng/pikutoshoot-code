@@ -152,7 +152,7 @@ public class ResultManager : MonoBehaviour
 
         // ③ クリア演出
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayClearSE();
+            Sound.Play(Sound.JingleClear, 1f, AudioManager.Instance.clearSE);
 
         PlayClearScreenFlash();
         PlayClearShockwave();

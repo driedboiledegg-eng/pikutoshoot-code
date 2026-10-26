@@ -477,9 +477,9 @@ public class EnemyController : MonoBehaviour
                        bool isCritical = false,
                        WeaponElement? sourceElement = null)
     {
-        // ★ ヒット音を再生する
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayHitSE();
+        // ★ ヒット音を再生する（2026-10-26 会心は enemy_hit_crit があればそれ）
+        Sound.PlayFirst(isCritical ? Sound.EnemyHitCrit : Sound.EnemyHit, Sound.EnemyHit, 0.8f,
+            AudioManager.Instance != null ? AudioManager.Instance.hitSE : null);
 
 
         if (isDead) return;
@@ -599,6 +599,10 @@ public class EnemyController : MonoBehaviour
     {
         if (isDead) return;
         isDead = true;
+
+        // ★ 2026-10-26 倒れた音（ボス・中ボスは boss_death があればそれ）
+        bool bigOne = profile != null && (profile.enemyClass == EnemyClass.S || profile.enemyClass == EnemyClass.A || profile.enemyClass == EnemyClass.B);
+        Sound.PlayFirst(bigOne ? Sound.BossDeath : Sound.EnemyDeath, Sound.EnemyDeath, 0.9f);
 
         // ★ 図鑑：撃破数を記録する（画面外で倒された場合も遭遇扱いにする）
         string enemyId = EncyclopediaDatabase.GetEnemyId(gameObject);

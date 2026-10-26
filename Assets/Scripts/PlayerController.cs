@@ -165,6 +165,7 @@ public class PlayerController : MonoBehaviour
 
         // ★ 被弾を通知する（周回中の武器がブレる演出などに使う）
         OnDamaged?.Invoke();
+        Sound.Play(Sound.PlayerHurt, 1f, null, 0.15f);   // ★ 2026-10-26
 
         isInvincible = true;
         invincibleTimer = invincibleDuration;
@@ -211,6 +212,8 @@ public class PlayerController : MonoBehaviour
     // HPを回復する（スキルで使う）
     public void Heal(float amount)
     {
+        // ★ 2026-10-26 回復の音（少しずつ回復する時に鳴り続けないよう、最大HPの3%以上の時だけ・間を空ける）
+        if (amount >= maxHP * 0.03f && currentHP < maxHP) Sound.Play(Sound.PlayerHeal, 0.8f, null, 0.6f);
         currentHP += amount;
         currentHP = Mathf.Min(currentHP, maxHP);
 

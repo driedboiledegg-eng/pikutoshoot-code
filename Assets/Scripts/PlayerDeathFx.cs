@@ -36,6 +36,7 @@ public class PlayerDeathFx : MonoBehaviour
     public static void Play(PlayerController player, System.Action onDone)
     {
         if (player == null) { onDone?.Invoke(); return; }
+        Sound.Play(Sound.PlayerDeath);
         PlayerDeathFx fx = player.gameObject.AddComponent<PlayerDeathFx>();
         fx.onDone = onDone;
         fx.StartCoroutine(fx.Run());

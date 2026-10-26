@@ -50,7 +50,7 @@ public class AudioManager : MonoBehaviour
 
     void Start()
     {
-        PlayBGM(homeBGM);
+        Sound.PlayBgm(homeBGM, Sound.BgmHome);
     }
 
     // ===== BGM =====

@@ -178,6 +178,7 @@ public static class StageCinematics
     static IEnumerator BossRoutine(RectTransform root, EnemyProfile profile, EnemyClass c, System.Action onDone)
     {
         bool major = c != EnemyClass.B;
+        Sound.Play(Sound.BossAppear);   // ★ 2026-10-26
         Color theme = c == EnemyClass.S ? new Color(1f, 0.8f, 0.3f) : c == EnemyClass.A ? new Color(0.85f, 0.25f, 0.35f) : new Color(1f, 0.6f, 0.25f);
         object slowOwner = new object();
         SlowMotion.Request(slowOwner, major ? 0.25f : 0.5f);

@@ -196,7 +196,7 @@ public void ToggleLock(string itemId)
 
         if (item.isEquipped)
         {
-            item.isEquipped = false;
+            item.isEquipped = false; Sound.Play(Sound.UiUnequip, 0.8f);   // ★ 2026-10-26
             Debug.Log($"{item.GetDisplayName()} を外した");
             return true;
         }
@@ -211,7 +211,7 @@ public void ToggleLock(string itemId)
                 return false;
             }
 
-            item.isEquipped = true;
+            item.isEquipped = true; Sound.Play(Sound.UiEquip, 0.8f);   // ★ 2026-10-26
             Debug.Log($"{item.GetDisplayName()} を装備した");
             return true;
         }
@@ -330,7 +330,7 @@ public void ToggleLock(string itemId)
     if (item.isEquipped)
     {
         // 外す → コストチェック不要
-        item.isEquipped = false;
+        item.isEquipped = false; Sound.Play(Sound.UiUnequip, 0.8f);   // ★ 2026-10-26
         Debug.Log($"{item.GetDisplayName()} を外した");
         return true;
     }
@@ -352,7 +352,7 @@ public void ToggleLock(string itemId)
             return false;
         }
 
-        item.isEquipped = true;
+        item.isEquipped = true; Sound.Play(Sound.UiEquip, 0.8f);   // ★ 2026-10-26
         // ★ 装備した順を覚える（いちばん後ろ＝右に並ぶ）
         int last = 0;
         foreach (SkillInventoryItem s in skillInventory)
@@ -448,7 +448,7 @@ public List<AccessoryInventoryItem> GetFavoriteAccessories()
     if (item.isEquipped)
     {
         // 外す
-        item.isEquipped = false;
+        item.isEquipped = false; Sound.Play(Sound.UiUnequip, 0.8f);   // ★ 2026-10-26
         Debug.Log($"{item.GetDisplayName()} を外した");
         return true;
     }
@@ -466,7 +466,7 @@ public List<AccessoryInventoryItem> GetFavoriteAccessories()
             return false;
         }
 
-        item.isEquipped = true;
+        item.isEquipped = true; Sound.Play(Sound.UiEquip, 0.8f);   // ★ 2026-10-26
         Debug.Log($"{item.GetDisplayName()} を装備した");
         return true;
     }

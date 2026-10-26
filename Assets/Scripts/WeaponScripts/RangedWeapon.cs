@@ -258,9 +258,9 @@ public class RangedWeapon : WeaponBase
             Quaternion.identity);
 
             // ★ 遠距離攻撃音を再生する
-        if (AudioManager.Instance != null)
-            AudioManager.Instance
-                .PlayRangedAttackSE();
+        bool thrown = weaponData != null && weaponData.rangedMotion == RangedMotion.Throw;
+        Sound.PlayFirst(thrown ? Sound.Throw : Sound.RangedShot, Sound.RangedShot, 0.8f,
+            AudioManager.Instance != null ? AudioManager.Instance.rangedAttackSE : null);
 
         // ✅ 弾のサイズを変更
         if (scaleMultiplier != 1f)

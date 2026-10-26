@@ -263,6 +263,7 @@ public class StageCardUI : MonoBehaviour
         PlayFlash(UnlockGold);
         PlayRing(UnlockGold);
         Haptics.Light();
+        Sound.Play(Sound.UiUnlock);   // ★ 2026-10-26
         for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
         {
             transform.localScale = rest * (1f + 0.08f * Mathf.Sin(t / 0.3f * Mathf.PI));
@@ -306,6 +307,7 @@ public class StageCardUI : MonoBehaviour
             yield return null;
         }
         // ③ 押した瞬間：紙が揺れ、朱肉の粒が散る
+        Sound.Play(Sound.UiStamp);   // ★ 2026-10-26 判子が押された
         StartCoroutine(ShakeCard(0.18f, 7f));
         PlayRing(new Color(0.72f, 0.12f, 0.08f, 0.55f));
         Haptics.Light();

@@ -47,8 +47,7 @@ public class HomeSceneManager : MonoBehaviour
 
     // ★ ホーム画面に戻ったらホームBGMを再生する
     if (AudioManager.Instance != null)
-        AudioManager.Instance.PlayBGM(
-            AudioManager.Instance.homeBGM);
+        Sound.PlayBgm(AudioManager.Instance.homeBGM, Sound.BgmHome);   // ★ 2026-10-26 名前の音があればそれ
 
     // ★ 仮の色のままだった画面の見た目をここで整える
     styler = HomeUIStyler.Apply(this);
@@ -80,6 +79,7 @@ public class HomeSceneManager : MonoBehaviour
 
     public void SwitchTab(HomeTab tab)
     {
+        Sound.Play(Sound.UiTab, 0.8f);   // ★ 2026-10-26
         currentTab = tab;
         CloseOpenPopups();
 

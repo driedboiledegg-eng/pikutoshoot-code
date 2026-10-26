@@ -98,6 +98,7 @@ public class GameManager : MonoBehaviour
     // ★ ゴールド倍率を適用
     int finalAmount = Mathf.RoundToInt(amount * goldMultiplier);
     gold += finalAmount;
+    if (finalAmount > 0) Sound.Play(Sound.Gold, 0.6f, null, 0.08f);   // ★ 2026-10-26
     Debug.Log($"Gold+{finalAmount} (倍率x{goldMultiplier})");
 }
 

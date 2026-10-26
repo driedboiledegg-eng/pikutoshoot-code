@@ -347,7 +347,7 @@ public class SettingsPanel : MonoBehaviour
     {
         if (Time.unscaledTime - lastSePreview < SePreviewInterval) return;
         lastSePreview = Time.unscaledTime;
-        if (AudioManager.Instance != null) AudioManager.Instance.PlayHitSE();
+        Sound.Play(Sound.EnemyHit, 1f, AudioManager.Instance != null ? AudioManager.Instance.hitSE : null, 0f);   // 2026-10-26 名前の音があればそれで試し聞き
     }
 
     void Close()

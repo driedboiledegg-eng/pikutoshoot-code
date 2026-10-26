@@ -42,7 +42,8 @@ public class StageScrollManager : MonoBehaviour
                 GameManager.Instance
                     .currentStageData.battleBGM;
 
-            AudioManager.Instance.PlayBGM(bgm);
+            // ★ 2026-10-26：名前の音（章ごと → 共通）があればそれ。無ければステージに設定してある物
+            Sound.PlayBgm(bgm, Chapter0.IsPlaying ? Sound.BgmBattleCh0 : Sound.BgmBattleCh1, Sound.BgmBattle);
         }
 
         // ★ GameManagerから選択中ステージのWaveデータを取得
@@ -161,7 +162,11 @@ public class StageScrollManager : MonoBehaviour
             bool isFinalWave =
             index == waves.Count - 1;
 
-            if (isFinalWave &&
+            // ★ 2026-10-26：ボス・中ボスの Wave（特別な Wave）は bgm_boss があればそれ
+            WaveData startWave = index < waves.Count ? waves[index] : null;
+            if (startWave != null && startWave.isSpecialWave && Sound.Clip("BGM", Sound.BgmBoss) != null)
+                Sound.PlayBgm(null, Sound.BgmBoss);
+            else if (isFinalWave &&
                 stage.finalWaveBGM != null)
             {
                 // 最終Wave用BGMに切り替え
@@ -170,6 +175,7 @@ public class StageScrollManager : MonoBehaviour
                 Debug.Log("🎵 最終Wave BGMに切り替え！");
             }
         }
+        Sound.Play(Sound.WaveStart);
         currentWaveIndex = index;
         enemiesSpawned   = 0;
         enemiesDefeated  = 0;

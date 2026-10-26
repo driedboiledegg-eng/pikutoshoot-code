@@ -118,6 +118,7 @@ public static class Synthesis
         if (p == null) return false;
         p.Recalc();
         if (!Pay(p)) return false;
+        Sound.Play(Sound.UiUpgrade);   // ★ 2026-10-26
         if (p.target is InventoryItem w) w.level++;
         else if (p.target is SkillInventoryItem s) s.level++;
         else if (p.target is AccessoryInventoryItem a) a.level++;

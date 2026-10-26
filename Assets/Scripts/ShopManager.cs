@@ -311,6 +311,7 @@ public class ShopManager : MonoBehaviour
                   $"（{entry.price}）");
 
         OnShopUpdated?.Invoke();
+        Sound.Play(Sound.UiBuy);   // ★ 2026-10-26
         return true;
     }
 

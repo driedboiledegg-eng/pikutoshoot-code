@@ -188,9 +188,8 @@ public class MeleeWeapon : WeaponBase
     bool Strike(int index, int total)
     {
         // ★ 近接攻撃音を再生する
-        if (AudioManager.Instance != null)
-            AudioManager.Instance
-                .PlayMeleeAttackSE();
+        if (holdSource == null)
+            Sound.Play(Sound.MeleeSwing, 0.8f, AudioManager.Instance != null ? AudioManager.Instance.meleeAttackSE : null);
 
         Collider2D[] hits = Physics2D.OverlapCircleAll(
             transform.position, slashRadius);

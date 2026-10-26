@@ -183,6 +183,7 @@ public abstract class SkillBase : MonoBehaviour
             && Time.time >= playerAutoNextTime && CheckCondition())
         {
             playerAutoNextTime = Time.time + Mathf.Max(AutoGap, prepareDuration + postActivateDuration + 0.3f);
+            Sound.PlayFirst(Sound.SkillAuto, Sound.SkillCast, 0.8f);
             Activate(playSound: false);
         }
     }
@@ -197,8 +198,8 @@ public abstract class SkillBase : MonoBehaviour
     // ボタンから使う
     public void TryActivate()
     {
-        if (AudioManager.Instance != null && !IsEnemyCast)
-            AudioManager.Instance.PlaySkillSE();
+        if (!IsEnemyCast)
+            Sound.Play(Sound.SkillCast, 1f, AudioManager.Instance != null ? AudioManager.Instance.skillSE : null);
         Activate(playSound: true);
     }
 
@@ -222,7 +223,9 @@ public abstract class SkillBase : MonoBehaviour
         if (!AIWantsToCast()) return false;
         AimForAI();
         Activate(playSound: true);
-        return isOnCooldown || isBusy;
+        bool cast = isOnCooldown || isBusy;
+        if (cast) Sound.Play(Sound.SkillCast, 1f, AudioManager.Instance != null ? AudioManager.Instance.skillSE : null);
+        return cast;
     }
 
     // 相手が r の中にいるか（自動モードで、攻撃のスキルを空振りしないように）
@@ -274,6 +277,7 @@ public abstract class SkillBase : MonoBehaviour
     {
         if (IsEnemyCast)
         {
+            Sound.Play(Sound.EnemySkill);
             EnemySkillEffect.Play(null, CasterPosition, skillName,
                 EnemySkillEffect.ColorFor(skillData));
             return;

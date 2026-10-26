@@ -23,6 +23,7 @@ public class ProjectileFall : MonoBehaviour
             p.Stop(true, ParticleSystemStopBehavior.StopEmitting);
         proj.enabled = false;   // 自分では動かない・当たらない
 
+        Sound.Play(Sound.BulletFall, 0.6f, null, 0.06f);   // はじかれた音
         ProjectileFall f = g.AddComponent<ProjectileFall>();
         Vector2 away = (Vector2)(g.transform.position - from);
         if (away.sqrMagnitude < 0.0001f) away = Random.insideUnitCircle;
