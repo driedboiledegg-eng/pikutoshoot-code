@@ -261,8 +261,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
         if (myEffectiveHP >= projHP)
         {
-            Destroy(proj.gameObject);
-            Debug.Log("🛡️ 敵が近接防御で弾を破壊！");
+            ProjectileFall.Drop(proj, transform.position);   // ★ 2026-10-26 はじかれて回って落ちる
         }
         else
         {

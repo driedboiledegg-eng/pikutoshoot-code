@@ -398,7 +398,7 @@ public class MeleeWeapon : WeaponBase
                 if (!useImpactEffects)
                     HitEffectManager.PlayNormalHit(
                         proj.transform.position);
-                Destroy(proj.gameObject);
+                ProjectileFall.Drop(proj, transform.position);   // ★ 2026-10-26 はじかれて回って落ちる
                 Debug.Log("⚔️ 敵の弾を斬撃で相殺！");
             }
         }

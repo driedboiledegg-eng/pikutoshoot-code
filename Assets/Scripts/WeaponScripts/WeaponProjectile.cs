@@ -393,6 +393,7 @@ public class WeaponProjectile : MonoBehaviour
                 enemy.TakeDamage(
                     perHitDamage, defenseBreakRate, isCritical, element);
                 ApplyEffectsToEnemy(enemy);
+                HitFeedback(enemy);   // ★ 2026-10-26 当たった手応え
             }
             else if (drone != null)
             {
@@ -487,6 +488,27 @@ public class WeaponProjectile : MonoBehaviour
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     }
 
+    // ★ 2026-10-26：プレイヤーの弾が当たった手応え（近接と同じく、敵が一瞬止まって白く光り、押される）。
+    //   重い一撃・会心は、火花を多く、画面を少し揺らし、手に小さく振動
+    static float lastHitHaptic;
+    void HitFeedback(EnemyController enemy)
+    {
+        if (enemy == null) return;
+        float weight = Mathf.Clamp(perHitDamage / 25f, 0.5f, 2.2f);
+        enemy.OnMeleeHit(moveDirection, isCritical, weight);
+        bool heavy = isCritical || perHitDamage >= 40f;
+        Vector3 at = enemy.transform.position + new Vector3(0f, 0.15f, 0f);
+        Color spark = isCritical ? new Color(1f, 0.85f, 0.35f, 1f) : new Color(1f, 0.95f, 0.8f, 1f);
+        SkillParticles.Burst(at, spark, heavy ? 14 : 7, heavy ? 4f : 2.6f, 0.25f, 0.08f);
+        SkillFx.Burst(at, 0.2f, heavy ? 1.3f : 0.8f, new Color(1f, 1f, 1f, 0.6f), 0.15f, SkillFx.Glow);
+        if (heavy) CameraShake.Shake(0.04f, 0.1f);
+        if (Time.unscaledTime - lastHitHaptic > 0.08f)
+        {
+            lastHitHaptic = Time.unscaledTime;
+            if (heavy) Haptics.Medium(); else Haptics.Light();
+        }
+    }
+
     // 弾同士の衝突処理
     void HandleProjectileCollision(WeaponProjectile other)
     {
@@ -551,10 +573,10 @@ public class WeaponProjectile : MonoBehaviour
 
         // 攻撃が上回る → 防御弾消滅・攻撃弾HP減少
         attacker.projectileHP -= defEffectiveHP;
-        Destroy(defender.gameObject);
+        ProjectileFall.Drop(defender, attacker.transform.position);   // ★ 2026-10-26 はじかれて回って落ちる
 
         if (attacker.projectileHP <= 0)
-            Destroy(attacker.gameObject);
+            ProjectileFall.Drop(attacker, defender.transform.position);   // 相打ち：両方落ちる
     }
     else
     {
@@ -580,7 +602,7 @@ public class WeaponProjectile : MonoBehaviour
             if (defender.projectileHP <= 0)
             {
                 Debug.Log("🛡️ 防弾消滅！");
-                Destroy(defender.gameObject);
+                ProjectileFall.Drop(defender, attacker.transform.position);
             }
         }
         else
@@ -588,11 +610,11 @@ public class WeaponProjectile : MonoBehaviour
             // ★ 相殺エフェクト
             HitEffectManager.PlayClashEffect(attacker.transform.position);
 
-            // 通常相殺：攻撃弾を消す
-            Destroy(attacker.gameObject);
+            // 通常相殺：攻撃弾がはじかれて回って落ちる（防弾も力尽きたら、両方落ちる）
+            ProjectileFall.Drop(attacker, defender.transform.position);
 
             if (defender.projectileHP <= 0)
-                Destroy(defender.gameObject);
+                ProjectileFall.Drop(defender, attacker.transform.position);
         }
     }
 }

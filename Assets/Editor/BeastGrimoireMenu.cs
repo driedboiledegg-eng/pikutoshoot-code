@@ -41,9 +41,9 @@ public static class BeastGrimoireMenu
             w.rarity = WeaponRarity.SR;
             w.shopPrice = 0;
             Common(w, book, icon, orb);
-            w.attackRange = 4.5f;
+            w.attackRange = 5.85f;   // 2026-10-26 射程 ×1.3
             Timing(w, 0.35f, 1.3f, 1.85f);   // 3.5秒に1回、2発
-            Levels(w, 18f, 0.4f);   // 2026-10-25：攻撃力の計算の変更に合わせた（11・0.6 → 18・0.4）
+            Levels(w, 18f, 0.56f);   // 2026-10-26 遠距離 ×1.4   // 2026-10-25：攻撃力の計算の変更に合わせた（11・0.6 → 18・0.4）
             WeaponPersonalityMenu.EngraveGrimoire(w);   // 2026-10-26：刻印
             w.defaultRadius = 1.2f; w.altRadius = 2.5f;
             w.orbitSpeed = 70f; w.orbitSpeedAtMax = 45f; w.radiusChangeTime = 0.35f;

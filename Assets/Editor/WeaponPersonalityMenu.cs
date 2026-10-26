@@ -31,8 +31,8 @@ public static class WeaponPersonalityMenu
         Edit($"{Chapter0}/P_CrudeBow.asset", w =>
         {
             Orbit(w, 1.0f, 2.4f, 100f, 60f, 0.2f);
-            Attack(w, 4.5f, 0.1f, 0.35f, 0.55f, 10f);   // 2026-10-25：もっと速く（1.6→1.0秒）
-            Power(w, 16f, 0.30f, 0f);
+            Attack(w, 5.85f, 0.1f, 0.35f, 0.55f, 10f);   // 2026-10-25：もっと速く（1.6→1.0秒）
+            Power(w, 16f, 0.42f, 0f);   // 2026-10-26 遠距離 ×1.4・射程 ×1.3
             w.projectileSpeed = 12f;
             w.projectileSpinSpeed = 0f;
         });
@@ -41,8 +41,8 @@ public static class WeaponPersonalityMenu
         Edit($"{Chapter0}/P_Stone.asset", w =>
         {
             Orbit(w, 0.9f, 2.0f, 110f, 70f, 0.2f);
-            Attack(w, 3.7f, 0.2f, 0.7f, 1.0f, 9f);   // 2026-10-25：射程 2.8→3.7、威力 7→9（0章①の弓の見回り兵に撃ち負けないように）
-            Power(w, 15f, 0.31f, 0f);
+            Attack(w, 4.8f, 0.2f, 0.7f, 1.0f, 9f);   // 2026-10-25：射程 2.8→3.7、威力 7→9（0章①の弓の見回り兵に撃ち負けないように）
+            Power(w, 15f, 0.43f, 0f);   // 2026-10-26 遠距離 ×1.4・射程 ×1.3
             w.projectileSpeed = 9f;
             w.projectileSpinSpeed = 480f;
         });
@@ -71,8 +71,8 @@ public static class WeaponPersonalityMenu
             MakeThrown(w, "Projectile_Hoe");
             Orbit(w, 1.3f, 2.6f, 50f, 30f, 0.7f);
             Shape(w, 1f, 0f);
-            Attack(w, 4.5f, 0.42f, 1.39f, 2.09f, 33f);   // 2026-10-25：4.2→3.9秒
-            Power(w, 33f, 0.95f, 0.35f);
+            Attack(w, 5.85f, 0.42f, 1.39f, 2.09f, 33f);   // 2026-10-25：4.2→3.9秒
+            Power(w, 33f, 1.33f, 0.35f);   // 2026-10-26 遠距離 ×1.4・射程 ×1.3
             w.projectileSpeed = 6f;
             w.projectileSpinSpeed = 600f;
         });
@@ -110,8 +110,8 @@ public static class WeaponPersonalityMenu
             MakeThrown(w, "Projectile_GateSpear");
             Orbit(w, 1.4f, 2.8f, 50f, 30f, 0.55f);
             Shape(w, 0.9f, 4f);
-            Attack(w, 5.5f, 0.24f, 1.22f, 1.84f, 33f);   // 2026-10-25：23→32→33、3.5→3.3秒
-            Power(w, 33f, 0.85f, 0.3f);
+            Attack(w, 7.15f, 0.24f, 1.22f, 1.84f, 33f);   // 2026-10-25：23→32→33、3.5→3.3秒
+            Power(w, 33f, 1.19f, 0.3f);   // 2026-10-26 遠距離 ×1.4・射程 ×1.3
             w.projectileSpeed = 14f;
             w.projectileSpinSpeed = 0f;
         });
@@ -124,8 +124,8 @@ public static class WeaponPersonalityMenu
             w.weaponType = WeaponType.Defense;
             Orbit(w, 1.3f, 2.4f, 70f, 45f, 0.4f);
             Shape(w, 0.75f, 20f);
-            Attack(w, 4.0f, 0.12f, 0.47f, 0.71f, 20f);   // 2026-10-25：1.65→1.3秒
-            Power(w, 20f, 0.30f, 0.1f);
+            Attack(w, 5.2f, 0.12f, 0.47f, 0.71f, 20f);   // 2026-10-25：1.65→1.3秒。2026-10-26 射程 ×1.3
+            Power(w, 20f, 0.36f, 0.1f);   // 2026-10-26 遠距離の防御 ×1.2
             w.slashCount = 1;
             w.projectileSpeed = 12f;   // 2026-10-25：9→12
             w.projectileSpinSpeed = 0f;

@@ -78,7 +78,8 @@ public class HoldInputManager : MonoBehaviour
 
         IsPressed = pressed;
 
-        bool holding = pressed && !pressStartedOnUI && !IsPointerOverUI();
+        bool holding = pressed && !pressStartedOnUI && !IsPointerOverUI()
+            && !CameraPan.Panning;   // ★ 2026-10-26：2本の指でカメラを動かしている間は長押しにしない
 
         if (holding && !IsHolding) OnHoldStart?.Invoke();
         if (!holding && IsHolding) OnHoldEnd?.Invoke();

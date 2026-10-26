@@ -52,6 +52,9 @@ public class CameraAutoZoom : MonoBehaviour
         // ★ 引いた時に地面の外側が見えないよう、
         //   背景を左右へ継ぎ足せる仕組みを用意しておく
         BackgroundWidthFitter.Ensure();
+
+        // ★ 2026-10-26：2本の指で、カメラを少しだけ動かせる
+        if (GetComponent<CameraPan>() == null) gameObject.AddComponent<CameraPan>();
     }
 
     void LateUpdate()
