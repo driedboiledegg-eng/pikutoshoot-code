@@ -24,7 +24,7 @@ public class BackgroundWidthFitter : MonoBehaviour
     const string CopyPrefix = "SideCopy_";
 
     [Tooltip("片側に継ぎ足す最大枚数")]
-    public int maxCopiesPerSide = 3;   // 2026-10-26：2→3（カメラを横に動かせるようにした）
+    public int maxCopiesPerSide = 2;
 
     class Entry
     {
@@ -102,9 +102,7 @@ public class BackgroundWidthFitter : MonoBehaviour
         if (worldWidth <= 0.0001f) return;
 
         // 画面の半分を覆うのに、片側へ何枚足りないか
-        // ★ 2026-10-26：カメラを横に動かせるようにしたので、ずれた分も覆う
-        float cameraHalf = cam.orthographicSize * cam.aspect
-            + Mathf.Abs(cam.transform.position.x - source.transform.position.x);
+        float cameraHalf = cam.orthographicSize * cam.aspect;
         float covered = worldWidth * 0.5f;
 
         int need = Mathf.Clamp(
