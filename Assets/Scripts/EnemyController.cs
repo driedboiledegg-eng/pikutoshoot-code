@@ -46,7 +46,25 @@ public class EnemyController : MonoBehaviour
     public float BasePower => basePower * SkillStatus.Power(this); // ★ スキルの強化（号令・荒熊の怒り）も入る
 
     // ★ スキルの効果（すくみ・速さ・よけ など）。付いていなければ null
-    SkillStatus Status => GetComponent<SkillStatus>();
+    public SkillStatus Status => GetComponent<SkillStatus>();
+    public bool IsDeadNow => isDead;
+
+    // ★ 2026-10-25：プレイヤーに重ならないよう、ここで止まる（中心どうしの距離）
+    //   近接武器を持つ敵：武器の射程の少し手前（そこから飛びかかって振り、戻る）
+    //   武器を持たない敵：ひっかく・かみつく届く所（EnemyNaturalAttack）
+    float stopDistance = -1f;
+    float StopDistance
+    {
+        get
+        {
+            if (stopDistance >= 0f) return stopDistance;
+            stopDistance = 0.3f;
+            foreach (EnemyMeleeWeapon m in GetComponentsInChildren<EnemyMeleeWeapon>())
+                if (m.weaponData != null) stopDistance = Mathf.Max(stopDistance, Mathf.Max(0.9f, m.weaponData.attackRange * 0.85f));
+            if (GetComponent<EnemyNaturalAttack>() != null) stopDistance = Mathf.Max(stopDistance, EnemyNaturalAttack.Reach * 0.8f);
+            return stopDistance;
+        }
+    }
     float CurrentSpeed => moveSpeed * (Status != null ? Status.SpeedMul : 1f);
 
     // ★ 向かう相手：近くにおとり（狐の分身）がいればそちら、いなければプレイヤー
@@ -211,6 +229,11 @@ public class EnemyController : MonoBehaviour
 
         // ★ ストーリーの戦闘中UI（知覚ログ・タップ詳細など）。シーンに1つだけ自動で作る
         StoryUI.Ensure();
+
+        // ★ 2026-10-25：武器を持たない敵は、ためてからひっかく・かみつく攻撃をする（体が触れただけではダメージにしない）
+        if (GetComponentInChildren<EnemyWeapon>() == null && GetComponentInChildren<EnemyMeleeWeapon>() == null
+            && GetComponent<EnemyNaturalAttack>() == null)
+            gameObject.AddComponent<EnemyNaturalAttack>();
     }
 
     // ★ 近接攻撃を受けた：一瞬止まり（ヒットストップ）、白く光って、少し押される（のけぞり）
@@ -335,7 +358,7 @@ public class EnemyController : MonoBehaviour
     {
         float distToPlayer = Vector2.Distance(
             transform.position, MoveTargetPos);
-        if (distToPlayer < 0.3f) return;
+        if (distToPlayer < StopDistance) return;
 
         Vector2 direction =
             (MoveTargetPos - transform.position).normalized;
@@ -365,7 +388,7 @@ public class EnemyController : MonoBehaviour
     {
         float distToPlayer = Vector2.Distance(
             transform.position, MoveTargetPos);
-        if (distToPlayer < 0.3f) return;
+        if (distToPlayer < StopDistance) return;
 
         Vector2 forward = (
             MoveTargetPos - transform.position
@@ -401,7 +424,7 @@ public class EnemyController : MonoBehaviour
         }
 
         // 通常時はゆっくり接近
-        if (distToPlayer > 0.3f)
+        if (distToPlayer > StopDistance)
         {
             Vector2 direction = (
                 MoveTargetPos - transform.position
@@ -426,6 +449,8 @@ public class EnemyController : MonoBehaviour
         while (timer < chargeDuration)
         {
             timer += Time.deltaTime;
+            // ★ 相手の目の前で止まる（突き抜けて体当たりしない。そこからひっかく・かみつく）
+            if (Vector2.Distance(transform.position, MoveTargetPos) <= StopDistance) break;
             transform.position +=
                 (Vector3)chargeDir
                 * (CurrentSpeed * chargeSpeedMultiplier)
@@ -811,14 +836,9 @@ public class EnemyController : MonoBehaviour
 
     void OnTriggerEnter2D(Collider2D other)
     {
-        // ① プレイヤーへの体当たり（今まで通り）
-        if (other.CompareTag("Player") && !IsCharmed)
-        {
-            PlayerController playerCtrl =
-                other.GetComponent<PlayerController>();
-            if (playerCtrl != null)
-                playerCtrl.TakeDamage(BasePower);
-        }
+        // ① プレイヤーへの体当たり：2026-10-25 にやめた（体が触れただけではダメージにしない。
+        //    武器を持たない敵は EnemyNaturalAttack で、ためてから攻撃する）
+        if (other.CompareTag("Player")) { }
 
         // ★ ② 味方のドローン・ペットへの体当たり
         // 敵は「AllyUnit」タグのオブジェクトにもダメージを与える

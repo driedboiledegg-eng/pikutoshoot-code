@@ -118,6 +118,21 @@ public class EnemyPartsVisual : MonoBehaviour
         Spread,  // 大きく羽ばたいて浮く（鴉）
         Hop,     // 跳ねる（野うさぎ）
         Puff,    // ふくらんで、ぼんと戻る（狐）
+        Attack,  // ★ 2026-10-25：武器を持たない敵の攻撃。のけぞってためてから、相手へ乗り出して前脚でひっかく・頭でかみつく（人は手を伸ばす）
+    }
+
+    // 攻撃のポーズの進み（0〜1）と、ためている（のけぞる）間か
+    float AttackK => pose == SkillPose.Attack ? Mathf.Clamp01(PoseTime / poseDuration) : 0f;
+    const float AttackWindup = 0.55f;   // ここまでが「ため」、そこから素早く振る
+
+    // ため → 振る の強さ（-1＝いちばんのけぞる、+1＝いちばん乗り出す）
+    float AttackSwing()
+    {
+        float k = AttackK;
+        if (pose != SkillPose.Attack) return 0f;
+        if (k < AttackWindup) return -Mathf.Sin(k / AttackWindup * Mathf.PI * 0.5f);
+        float s = (k - AttackWindup) / (1f - AttackWindup);
+        return s < 0.35f ? Mathf.Lerp(-1f, 1f, s / 0.35f) : Mathf.Lerp(1f, 0f, (s - 0.35f) / 0.65f);
     }
 
     SkillPose pose = SkillPose.None;
@@ -196,6 +211,19 @@ public class EnemyPartsVisual : MonoBehaviour
                 float puff = k < 0.75f ? k / 0.75f : 1f - (k - 0.75f) / 0.25f;  // ふくらんで、最後にぼんと戻る
                 scale = Vector3.one * (1f + 0.2f * puff);
                 break;
+            case SkillPose.Attack:
+            {
+                // ためる間は相手と反対へのけぞって縮み、振る瞬間に相手へ大きく乗り出して伸びる
+                Vector2 toTarget = poseTarget - transform.position;
+                Vector2 dir = toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : Vector2.down;
+                float sw = AttackSwing();
+                float lean = sw >= 0f ? sw * 4f : sw * 2f;
+                offset = new Vector3(Mathf.Round(dir.x * lean), Mathf.Round(dir.y * lean), 0f) * px;
+                scale = sw < 0f ? new Vector3(1f + 0.06f * -sw, 1f - 0.1f * -sw, 1f) : new Vector3(1f + 0.08f * sw, 1f, 1f);
+                if (head != null && sw > 0f)
+                    head.renderer.transform.localPosition += new Vector3(Mathf.Round(dir.x * 2f * sw), Mathf.Round(dir.y * 2f * sw), 0f) * px;   // かみつく
+                break;
+            }
         }
         partsRoot.localPosition = offset;
         partsRoot.localScale = scale;
@@ -205,7 +233,7 @@ public class EnemyPartsVisual : MonoBehaviour
     bool PoseHands(Live right, Live left)
     {
         float w = PoseWeight();
-        if (w <= 0f || (pose != SkillPose.Raise && pose != SkillPose.Point)) return false;
+        if (w <= 0f || (pose != SkillPose.Raise && pose != SkillPose.Point && pose != SkillPose.Attack)) return false;
         // 体の絵は隠しているので、絵の大きさから位置を出す
         Bounds sb = body.sprite != null ? body.sprite.bounds : new Bounds(Vector3.zero, Vector3.one * 0.5f);
         Bounds b = new Bounds(body.transform.TransformPoint(sb.center),
@@ -224,7 +252,9 @@ public class EnemyPartsVisual : MonoBehaviour
             dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.down;
             Live pointer = dir.x >= 0f ? right : left;
             Live other = pointer == right ? left : right;
-            if (pointer != null) handTargets[pointer] = chest + (Vector3)(dir * 0.7f);
+            // 攻撃：ためる間は手を引き、振る瞬間に相手へ伸ばす
+            float reachK = pose == SkillPose.Attack ? Mathf.Lerp(0.2f, 0.85f, (AttackSwing() + 1f) * 0.5f) : 0.7f;
+            if (pointer != null) handTargets[pointer] = chest + (Vector3)(dir * reachK);
             if (other != null) handTargets[other] = chest + new Vector3(dir.x >= 0f ? -0.1f : 0.1f, -0.05f, 0f);
         }
         return true;
@@ -703,6 +733,22 @@ public class EnemyPartsVisual : MonoBehaviour
         float px = 1f / PixelsPerUnit;
         switch (l.part.role)
         {
+            case Role.LegFront when pose == SkillPose.Attack:
+            {
+                // ★ 攻撃：前脚を振り上げて（ため）、相手の方へ素早く振り下ろしてひっかく
+                bool leftLeg = l.part.offset.x < 0f;
+                float sw = AttackSwing();
+                Vector2 to = poseTarget - transform.position;
+                float side = Mathf.Abs(to.x) > 0.05f ? Mathf.Sign(to.x) : (leftLeg ? -1f : 1f);
+                float length = l.renderer.sprite.bounds.size.y;
+                float raise = sw < 0f ? -sw : Mathf.Max(0f, 1f - sw * 1.4f);       // 振り上げ → 振り下ろす
+                float angle = side * (sw < 0f ? 55f * -sw : Mathf.Lerp(55f, -25f, sw));
+                Vector3 top = goal + new Vector3(0f, length + Mathf.Round(raise * 3f) * px, 0f);
+                Quaternion rot = Quaternion.Euler(0f, 0f, angle);
+                tr.localRotation = rot;
+                tr.localPosition = top + rot * new Vector3(0f, -length, 0f);
+                break;
+            }
             case Role.LegFront:
             case Role.LegHind:
             {
