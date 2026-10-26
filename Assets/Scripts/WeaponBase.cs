@@ -925,7 +925,7 @@ public abstract class WeaponBase : MonoBehaviour
     }
 
     public bool IsReleaseShotReady =>
-        !InvertHoldRadius && holdSource == null && Charge01 >= 1f && currentState == WeaponState.Ready;
+        !InvertHoldRadius && holdSource == null && Charge01 >= 1f && currentState == WeaponState.Ready && !BlockOnly;
 
     bool FireReleaseShot()
     {
@@ -1013,6 +1013,7 @@ public abstract class WeaponBase : MonoBehaviour
     static readonly Collider2D[] releaseOverlap = new Collider2D[16];
     void ReleaseSweep()
     {
+        if (BlockOnly) return;   // 防ぐだけの武器は、薙ぎ払いでも敵を攻撃しない
         if (holdSource != null) return;   // ホームのプレビューでは当てない
         int count = Physics2D.OverlapCircleNonAlloc(transform.position, releaseHitRadius * SizeMultiplier, releaseOverlap);
         for (int i = 0; i < count; i++)
@@ -1345,12 +1346,18 @@ public abstract class WeaponBase : MonoBehaviour
     public TargetPriority targetPriority = TargetPriority.Nearest;
     [Tooltip("（防御武器）敵の弾より、敵を先に狙う")]
     public bool enemiesBeforeBullets;
+    [Tooltip("（防御武器）防ぐだけ：敵を攻撃しない（弾を消し、近接の一撃を受け止めるだけ。長押しを離した薙ぎ払いもしない）")]
+    public bool blockOnly;
+    bool BlockOnly => blockOnly && weaponType == WeaponType.Defense;
 
     static readonly List<GameObject> targetCandidates = new List<GameObject>();
 
     // ★ 2026-10-25：名前は「いちばん近い敵」のままだが、狙い方（targetPriority）に合わせて射程の中の敵から選ぶ
     GameObject FindNearestEnemy()
     {
+        // ★ 2026-10-26：防ぐだけ：弾だけを狙う
+        if (BlockOnly) return FindIncomingBullet();
+
         // 防御武器は、向かってくる弾を敵より先に狙う（設定で「敵を先に」にもできる）
         if (weaponType == WeaponType.Defense && !enemiesBeforeBullets)
         {

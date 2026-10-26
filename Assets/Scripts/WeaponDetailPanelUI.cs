@@ -407,13 +407,18 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
         if (defense)
         {
-            bool enemiesFirst = currentItem.enemiesBeforeBullets;
-            Button t = CreateButton(card, enemiesFirst ? "敵を先に狙う（弾は敵がいない時）" : "敵の弾を先に消す（いつもの）", 24f, () =>
+            // ★ 2026-10-26：押すたびに「弾を先に（いつもの）→ 敵を先に → 防ぐだけ（敵を攻撃しない）」
+            int mode = currentItem.blockOnly ? 2 : currentItem.enemiesBeforeBullets ? 1 : 0;
+            string[] labels = { "敵の弾を先に消す（いつもの）", "敵を先に狙う（弾は敵がいない時）", "防ぐだけ（敵を攻撃しない）" };
+            bool changed = mode != 0;
+            Button t = CreateButton(card, labels[mode], 24f, () =>
             {
-                currentItem.enemiesBeforeBullets = !currentItem.enemiesBeforeBullets;
+                int next = (mode + 1) % 3;
+                currentItem.enemiesBeforeBullets = next == 1;
+                currentItem.blockOnly = next == 2;
                 if (SaveManager.Instance != null) SaveManager.Instance.Save();
                 RefreshAll();
-            }, enemiesFirst ? headerColor : new Color(0.85f, 0.8f, 0.7f), enemiesFirst ? Color.white : textColor);
+            }, changed ? headerColor : new Color(0.85f, 0.8f, 0.7f), changed ? Color.white : textColor);
             SetBox((RectTransform)t.transform, 20f, y - 64f, 520f, 64f);
             TextMeshProUGUI tn = CreateText(card, "押すと切り替わる", 20f, subTextColor, TextAlignmentOptions.MidlineLeft);
             SetBox(tn.rectTransform, 556f, y - 64f, 220f, 64f);

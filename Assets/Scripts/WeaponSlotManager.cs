@@ -26,7 +26,7 @@ public class WeaponSlotManager : MonoBehaviour
     // WeaponSlotManager.csに追加する変数
     [Header("=== 武器データ（ScriptableObject）===")]
     // ★ 装備した武器ごとの狙い方（equippedWeaponData と同じ順。拾った武器などは無い＝いつもの狙い方）
-    readonly List<(TargetPriority priority, bool enemiesFirst)> equippedTargeting = new List<(TargetPriority, bool)>();
+    readonly List<(TargetPriority priority, bool enemiesFirst, bool blockOnly)> equippedTargeting = new List<(TargetPriority, bool, bool)>();
 
     public List<WeaponData> equippedWeaponData =
         new List<WeaponData>();
@@ -80,7 +80,7 @@ public class WeaponSlotManager : MonoBehaviour
         {
             equippedWeaponData.Add(item.weaponData);
             equippedWeaponLevels.Add(item.level);
-            equippedTargeting.Add((item.targetPriority, item.enemiesBeforeBullets));
+            equippedTargeting.Add((item.targetPriority, item.enemiesBeforeBullets, item.blockOnly));
         }
 
         Debug.Log($"装備反映：{equipped.Count}本");
@@ -198,6 +198,7 @@ public class WeaponSlotManager : MonoBehaviour
             {
                 weapon.targetPriority = equippedTargeting[i].priority;
                 weapon.enemiesBeforeBullets = equippedTargeting[i].enemiesFirst;
+                weapon.blockOnly = equippedTargeting[i].blockOnly;
             }
             activeWeapons.Add(weapon);
         }

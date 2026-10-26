@@ -14,6 +14,8 @@ public class InventoryItem
     // ★ 2026-10-25：プレイヤーが選ぶ、この武器の狙い方（WeaponTargeting）。防御の武器は「敵の弾より敵を先に」も選べる
     public TargetPriority targetPriority = TargetPriority.Nearest;
     public bool enemiesBeforeBullets = false;
+    // ★ 2026-10-26：防御の武器：防ぐだけ（敵を攻撃しない。弾を消し・近接の一撃を受け止めるだけ）
+    public bool blockOnly = false;
 
     public InventoryItem(WeaponData data, int lv = 1)
     {

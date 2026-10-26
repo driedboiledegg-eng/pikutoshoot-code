@@ -209,7 +209,7 @@ public class MeleeWeapon : WeaponBase
         foreach (Collider2D hit in hits)
         {
             // ★ 敵が呼んだペット（狼など）も斬る
-            if (hit.CompareTag(EnemyPetTag))
+            if (hit.CompareTag(EnemyPetTag) && !(blockOnly && weaponType == WeaponType.Defense))
             {
                 PetBase pet = hit.GetComponent<PetBase>();
                 if (pet != null && pet.isEnemyPet)
@@ -239,6 +239,9 @@ public class MeleeWeapon : WeaponBase
             if (proj != null && proj.isEnemyProjectile)
                 bulletTargets.Add(proj);
         }
+
+        // ★ 2026-10-26：防ぐだけの武器は、弾を消すだけで敵には当てない
+        if (blockOnly && weaponType == WeaponType.Defense) enemyTargets.Clear();
 
         // ★ 敵キャラへの攻撃数を制限
         enemyTargets = DamageDistributionHelper

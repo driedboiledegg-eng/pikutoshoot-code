@@ -16,6 +16,35 @@ public class HareDodgeSkill : AutoSkillBase
 
     SkillStatus hooked;
 
+    // ★ 2026-10-26：クールタイムは「よけを使った時」から数える（ためた時ではなく）。
+    //   以前は、ステージの始めの1回目がクールタイムに入らない決まりのため、1回よけるとすぐに次の「よけ」がたまり、
+    //   クールタイム中なのに何度も発動したり、続けて飛んできた2発目の球までよけたりしていた
+    protected override void Start()
+    {
+        base.Start();
+        manualCooldown = true;
+    }
+
+    // よけを使ったことを知る（まだ一度も「よけ」をためていない脱兎も、最初から知るようにする。
+    //   そうしないと、2つ目以降の脱兎が、よけを使った直後にすぐためてしまう）
+    void Hook(SkillStatus s)
+    {
+        if (s == null || hooked == s) return;
+        if (hooked != null) hooked.OnDodged -= OnDodged;
+        hooked = s;
+        hooked.OnDodged += OnDodged;
+    }
+
+    protected override void Update()
+    {
+        if (hooked == null && caster != null)
+        {
+            Component self = Self;
+            if (self != null) Hook(SkillStatus.Of(self));
+        }
+        base.Update();
+    }
+
     Component Self => caster is EnemySkillCaster ec ? (Component)ec.Enemy
                     : caster is PlayerSkillCaster pc ? pc.Player : null;
 
@@ -36,12 +65,7 @@ public class HareDodgeSkill : AutoSkillBase
         if (self == null) return;
         SkillStatus s = SkillStatus.Of(self);
         s.AddDodge(1);
-        if (hooked != s)
-        {
-            if (hooked != null) hooked.OnDodged -= OnDodged;
-            hooked = s;
-            hooked.OnDodged += OnDodged;
-        }
+        Hook(s);
         SkillFx.Burst(CasterPosition, 0.3f, 1f, SkillFx.A(color, 0.5f), 0.35f, SkillFx.Glow);
     }
 
@@ -51,6 +75,8 @@ public class HareDodgeSkill : AutoSkillBase
     void OnDodged()
     {
         if (!CasterAlive) return;
+        // ★ よけを使った：この脱兎（同じ使い手の脱兎は全部、それぞれ OnDodged が呼ばれる）はクールタイムへ
+        StartCooldown();
         // ★ 2026-10-25：脱兎を2つ付けていると、2つとも名前を出していた。同じ使い手・同じフレームでは1回だけ
         Component self = Self;
         if (Time.frameCount == lastDodgeFrame && self == lastDodgeOwner) return;

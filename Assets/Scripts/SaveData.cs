@@ -69,6 +69,7 @@ public class WeaponSaveData
     public string uniqueId;
     public int    targetPriority;        // ★ 狙い方（TargetPriority）
     public bool   enemiesBeforeBullets;  // ★ 防御の武器：敵の弾より敵を先に
+    public bool   blockOnly;             // ★ 防御の武器：防ぐだけ（敵を攻撃しない）
 }
 
 
