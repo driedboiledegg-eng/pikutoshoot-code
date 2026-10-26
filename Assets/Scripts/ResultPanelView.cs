@@ -228,7 +228,12 @@ public class ResultPanelView : MonoBehaviour
 
         // ★ 戦闘中の一時停止ボタンが見出しに重なるので隠す
         PauseManager pause = FindObjectOfType<PauseManager>();
-        if (pause != null && pause.pauseButton != null) pause.pauseButton.gameObject.SetActive(false);
+        if (pause != null && pause.pauseButton != null)
+        {
+            pause.pauseButton.gameObject.SetActive(false);
+            Transform controls = pause.pauseButton.transform.parent != null ? pause.pauseButton.transform.parent.Find("BattleControls") : null;
+            if (controls != null) controls.gameObject.SetActive(false);   // ★ 2026-10-26「自動」「×1」も隠す
+        }
         // ★ 自動スキルの印は後から作られて前に出るため、手に入れたものの一覧に重なっていた。隠す（2026-10-23）
         AutoSkillBadge.HideAll();
         BossHealthHUD.HideAll();   // ★ ボスのHPバーがリザルトの上に出たままだった

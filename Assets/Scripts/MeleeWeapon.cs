@@ -261,6 +261,7 @@ public class MeleeWeapon : WeaponBase
             if (dealt <= 0f) continue;
             enemy.TakeDamage(
                 dealt, strikeBreakRate, strikeCritical, element);
+            ApplyMeleeEngravings(enemy, dealt);   // ★ 2026-10-26 刻印（鈍足・防御ダウン・吸血）
 
             // ★ 手応え：敵が一瞬止まり、白く光って少し押される
             if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical);
@@ -405,6 +406,26 @@ public class MeleeWeapon : WeaponBase
         {
             proj.projectileHP -= myEffectiveHP / 5f;
             Debug.Log($"⚔️ 弾HP残り：{proj.projectileHP}");
+        }
+    }
+
+    // ★ 2026-10-26：近接の刻印を、当たった敵に（鈍足・防御ダウン）、自分に（吸血）
+    void ApplyMeleeEngravings(EnemyController enemy, float dealt)
+    {
+        if (weaponData == null || enemy == null || holdSource != null) return;
+        WeaponLevelData lv = weaponData.GetLevelData(currentLevel);
+        if (lv == null || lv.uniqueEffects == null) return;
+        foreach (UniqueEffect e in lv.uniqueEffects)
+        {
+            switch (e.effectType)
+            {
+                case UniqueEffectType.SlowEnemy: enemy.ApplySlow(e.effectValue, e.duration); break;
+                case UniqueEffectType.DefenseDown: enemy.ApplyDefenseDown(e.effectValue, e.duration); break;
+                case UniqueEffectType.Lifesteal:
+                    PlayerController pc = player != null ? player.GetComponent<PlayerController>() : null;
+                    if (pc != null) pc.Heal(dealt * e.effectValue);
+                    break;
+            }
         }
     }
 

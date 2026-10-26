@@ -164,10 +164,65 @@ public class AutoSkillBadge : MonoBehaviour
 
     TextMeshProUGUI cdText;
 
+    // ━━━ ★ 2026-10-26：設定「自動スキルの印」（全部／まとめる／隠す）━━━
+    static readonly System.Collections.Generic.List<AutoSkillBadge> all = new System.Collections.Generic.List<AutoSkillBadge>();
+    void OnEnable() { if (!all.Contains(this)) all.Add(this); }
+    void OnDestroy() => all.Remove(this);
+    LayoutElement layoutElement;
+    TextMeshProUGUI countText;
+
+    object Key => skill != null && skill.skillData != null ? (object)skill.skillData : skill != null ? skill.skillName : null;
+
+    // まとめる時：同じスキルの印のうち、いちばん前（最初に作られた物）だけ出す。数と、いちばん早く戻る物の時間を出す
+    //   戻り値：この印に出すスキル（隠す印は null）、count：まとめた数
+    SkillBase Shown(out int count)
+    {
+        count = 1;
+        int mode = StoryProgress.TutorialDone ? GameSettings.AutoSkillIcon : 0;   // 0章の説明の間は全部出す（印を押させるため）
+        if (mode == 2) return null;
+        if (mode == 0) return skill;
+        object key = Key;
+        AutoSkillBadge leader = null;
+        SkillBase fastest = skill;
+        count = 0;
+        foreach (AutoSkillBadge b in all)
+        {
+            if (b == null || b.skill == null || !Equals(b.Key, key)) continue;
+            if (leader == null) leader = b;
+            count++;
+            if (b.skill.CooldownRatio * b.skill.cooldown < fastest.CooldownRatio * fastest.cooldown) fastest = b.skill;
+        }
+        return leader == this ? fastest : null;
+    }
+
     void Update()
     {
         if (skill == null) { Destroy(gameObject); return; }
-        float ratio = skill.CooldownRatio;
+        SkillBase shownSkill = Shown(out int count);
+        bool visible = shownSkill != null;
+        if (layoutElement == null) layoutElement = gameObject.AddComponent<LayoutElement>();
+        if (layoutElement.ignoreLayout == visible) layoutElement.ignoreLayout = !visible;
+        if (group != null)
+        {
+            group.alpha = !visible ? 0f : skill.AutoOff ? 0.75f : 1f;
+            group.blocksRaycasts = visible;
+        }
+        if (!visible) return;
+        if (countText == null && count > 1)
+        {
+            countText = UITheme.NewText(transform, "", 40f, Color.white, TextAlignmentOptions.TopRight, "Count");
+            countText.fontStyle = FontStyles.Bold;
+            countText.outlineWidth = 0.25f; countText.outlineColor = new Color32(0, 0, 0, 255);
+            countText.raycastTarget = false;
+            UITheme.Stretch(countText.rectTransform, 0f, 4f, 10f, 0f);
+        }
+        if (countText != null)
+        {
+            countText.gameObject.SetActive(count > 1);
+            countText.text = "×" + count;
+            countText.transform.SetAsLastSibling();
+        }
+        float ratio = shownSkill.CooldownRatio;
         if (shade != null)
         {
             shade.fillAmount = ratio;
@@ -190,7 +245,7 @@ public class AutoSkillBadge : MonoBehaviour
         if (cdText != null)
         {
             cdText.gameObject.SetActive(ratio > 0f);
-            if (ratio > 0f) cdText.text = (ratio * skill.cooldown).ToString("F1");
+            if (ratio > 0f) cdText.text = (ratio * shownSkill.cooldown).ToString("F1");
         }
         if (icon != null && !skill.AutoOff)
         {

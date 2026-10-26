@@ -92,6 +92,7 @@ public static class BattleHUDArt
         r.anchoredPosition = new Vector2(-14f, -safeTop - 14f);
         foreach (TextMeshProUGUI t in button.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
         foreach (Text t in button.GetComponentsInChildren<Text>(true)) t.gameObject.SetActive(false);
+        BattleControls.Create(r);   // ★ 2026-10-26：横に「自動」と「×1」のボタン
     }
 
     static void Wave(WaveTextUI wave)

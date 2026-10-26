@@ -93,6 +93,36 @@ public static class GameSettings
         set { PlayerPrefs.SetInt(CooldownPlacementKey, Mathf.Clamp(value, 0, 2)); PlayerPrefs.Save(); }
     }
 
+    // ★ 2026-10-26：自動スキルの印の出し方。0＝全部出す／1＝同じスキルは1つにまとめる（いちばん早く戻る物の時間を出す）／2＝出さない
+    public static readonly string[] AutoSkillIconNames = { "全部", "まとめる", "隠す" };
+    const string AutoSkillIconKey = "settings.autoSkillIcon";
+    public static int AutoSkillIcon
+    {
+        get => Mathf.Clamp(PlayerPrefs.GetInt(AutoSkillIconKey, 0), 0, 2);
+        set { PlayerPrefs.SetInt(AutoSkillIconKey, Mathf.Clamp(value, 0, 2)); PlayerPrefs.Save(); }
+    }
+
+    // ★ 2026-10-26：戦闘中のスキル自動モード（右上の「自動」ボタン）。HPが減っていれば回復、減っていなければ攻撃のスキルを敵へ
+    const string AutoBattleKey = "settings.autoBattle";
+    public static bool AutoBattle
+    {
+        get => PlayerPrefs.GetInt(AutoBattleKey, 0) == 1;
+        set { PlayerPrefs.SetInt(AutoBattleKey, value ? 1 : 0); PlayerPrefs.Save(); }
+    }
+
+    // ★ 2026-10-26：戦闘の速さ（右上の「×1」ボタンで切り替え）。3倍速を足す時は、ここに 3 を足すだけ
+    public static readonly int[] BattleSpeedChoices = { 1, 2 };
+    const string BattleSpeedKey = "settings.battleSpeed";
+    public static int BattleSpeed
+    {
+        get
+        {
+            int v = PlayerPrefs.GetInt(BattleSpeedKey, 1);
+            return System.Array.IndexOf(BattleSpeedChoices, v) >= 0 ? v : 1;
+        }
+        set { PlayerPrefs.SetInt(BattleSpeedKey, value); PlayerPrefs.Save(); }
+    }
+
     // ★ 長押しを離した時に当たる所の表示（近接の台形・遠距離の光の筋。ReleaseRangePreview）。2026-10-23
     public static bool ReleaseGuide
     {

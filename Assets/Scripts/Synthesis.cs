@@ -4,12 +4,14 @@ using System.Collections.Generic;
 // ★ 合成によるレベル上げ（2026-10-22、docs/DESIGN.md「武器・スキル・アクセサリーの決まりごと」）
 //   レベルを1つ上げるには「同じ物の重複」と「ゴールド」を使う。
 //   ・必要な重複：Lv1→2：1個、2→3：2個、3→4：3個、4→5：4個（最大まで合計10個）
+//     2026-10-26：武器・スキルは倍（2・4・6・8個、合計20個）。アクセサリはそのまま
 //   ・材料にできるのは、同じ物で「装備中・ロック・お気に入り」でない物。どれを使うかはプレイヤーが選ぶ（SynthesisPicker）
 //   ・重複が足りない分は、スキルのかけらで埋められる（1個分のかけらはレア度で決まる）
 public static class Synthesis
 {
     // 次のレベルに必要な重複の数
     public static int CopiesFor(int level) => Mathf.Clamp(level, 1, 4);
+    public const int WeaponSkillCopyScale = 2;
 
     // 重複1個の代わりになる、スキルのかけらの数（C・R・SR・SSR・UR）【仮】
     static readonly int[] ShardsByRarity = { 5, 10, 20, 40, 80 };
@@ -55,11 +57,11 @@ public static class Synthesis
     static int Shards => GameManager.Instance != null ? GameManager.Instance.skillPoints : 0;
 
     static Plan Make<T>(T item, int level, int rarity, int cost, IEnumerable<T> inventory,
-                        System.Func<T, bool> sameKind, System.Func<T, bool> usable, System.Func<T, int> levelOf)
+                        System.Func<T, bool> sameKind, System.Func<T, bool> usable, System.Func<T, int> levelOf, int copyScale = 1)
     {
         Plan p = new Plan();
         if (level >= 5) { p.isMax = true; return p; }
-        p.need = CopiesFor(level);
+        p.need = CopiesFor(level) * copyScale;
         List<T> pool = new List<T>();
         foreach (T other in inventory)
             if (!ReferenceEquals(other, item) && sameKind(other) && usable(other)) pool.Add(other);
@@ -79,7 +81,7 @@ public static class Synthesis
         WeaponLevelData next = item.level < 5 ? item.weaponData.GetLevelData(item.level + 1) : null;
         return Make(item, item.level, (int)item.weaponData.rarity, next != null ? next.upgradeCost : 0,
             InventoryManager.Instance.WeaponInventory,
-            o => o.weaponData == item.weaponData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level);
+            o => o.weaponData == item.weaponData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level, WeaponSkillCopyScale);
     }
 
     public static Plan ForSkill(SkillInventoryItem item)
@@ -88,7 +90,7 @@ public static class Synthesis
         SkillLevelData next = item.level < 5 ? item.skillData.GetLevelData(item.level + 1) : null;
         return Make(item, item.level, item.skillData.rarity, next != null ? next.upgradeCost : 0,
             InventoryManager.Instance.SkillInventory,
-            o => o.skillData == item.skillData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level);
+            o => o.skillData == item.skillData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level, WeaponSkillCopyScale);
     }
 
     public static Plan ForAccessory(AccessoryInventoryItem item)

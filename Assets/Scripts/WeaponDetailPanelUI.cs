@@ -425,18 +425,12 @@ public class WeaponDetailPanelUI : MonoBehaviour
     {
         AddSectionTitle("固有効果");
 
-        List<UniqueEffect> curEffects = data.GetLevelData(lv).uniqueEffects;
-        List<UniqueEffect> showEffects = isMax
-            ? curEffects : data.GetLevelData(lv + 1).uniqueEffects;
-
-        if (showEffects == null || showEffects.Count == 0)
-        {
-            RectTransform empty = CreateCard(70f);
-            TextMeshProUGUI text = CreateText(empty, "この武器に固有効果はありません", 24f,
-                subTextColor, TextAlignmentOptions.MidlineLeft);
-            Stretch(text.rectTransform, 24f, 0f, 24f, 0f);
-            return;
-        }
+        // ★ 2026-10-26：刻印はレベルごとに1つずつ増える。最大レベルまでの全部を並べ、まだの物は「LvN で」
+        WeaponLevelData maxLv = data.levelData != null && data.levelData.Length > 0 ? data.levelData[data.levelData.Length - 1] : null;
+        List<UniqueEffect> showEffects = maxLv != null ? maxLv.uniqueEffects : null;
+        List<int> unlockAt = new List<int>();
+        if (showEffects != null)
+            foreach (UniqueEffect e in showEffects) unlockAt.Add(UnlockLevel(data, e));
 
         RectTransform card = CreateCard(showEffects.Count * 64f + 24f);
 
@@ -444,7 +438,9 @@ public class WeaponDetailPanelUI : MonoBehaviour
         for (int i = 0; i < showEffects.Count; i++)
         {
             UniqueEffect effect = showEffects[i];
-            bool isNew = !isMax && i >= curEffects.Count;
+            int at = unlockAt[i];
+            bool isNew = at > lv;                    // まだ付いていない
+            bool isNext = at == lv + 1;              // 次の強化で付く
 
             Image chip = CreateImage(card, isNew
                 ? new Color(0.85f, 0.95f, 0.85f) : new Color(0.95f, 0.93f, 0.88f),
@@ -468,13 +464,13 @@ public class WeaponDetailPanelUI : MonoBehaviour
             }
             TextMeshProUGUI text = CreateText(chip.rectTransform,
                 EffectLabel(effect), 26f,
-                isNew ? improvedStatColor : textColor, TextAlignmentOptions.MidlineLeft);
+                isNew ? (isNext ? improvedStatColor : subTextColor) : textColor, TextAlignmentOptions.MidlineLeft);
             Stretch(text.rectTransform, textLeft, 0f, 120f, 0f);
 
             if (isNew)
             {
-                TextMeshProUGUI tag = CreateText(chip.rectTransform, "強化で追加", 22f,
-                    improvedStatColor, TextAlignmentOptions.MidlineRight);
+                TextMeshProUGUI tag = CreateText(chip.rectTransform, isNext ? "次の強化で" : $"Lv{at}で", 22f,
+                    isNext ? improvedStatColor : subTextColor, TextAlignmentOptions.MidlineRight);
                 Stretch(tag.rectTransform, 0f, 0f, 16f, 0f);
             }
 
@@ -572,6 +568,19 @@ public class WeaponDetailPanelUI : MonoBehaviour
         }
     }
 
+    // その刻印が付くレベル（斬撃回数+ は、今の数に届いたレベル）
+    static int UnlockLevel(WeaponData data, UniqueEffect target)
+    {
+        for (int i = 0; i < data.levelData.Length; i++)
+        {
+            WeaponLevelData l = data.levelData[i];
+            if (l == null || l.uniqueEffects == null) continue;
+            UniqueEffect e = l.uniqueEffects.Find(x => x.effectType == target.effectType);
+            if (e != null && e.effectValue >= target.effectValue - 0.001f) return i + 1;
+        }
+        return data.levelData.Length;
+    }
+
     static string EffectLabel(UniqueEffect effect)
     {
         switch (effect.effectType)
@@ -583,7 +592,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             case UniqueEffectType.Lifesteal:
                 return $"吸血　ダメージの {effect.effectValue * 100:0}%";
             case UniqueEffectType.SlowEnemy:
-                return $"速度ダウン　{effect.effectValue * 100:0}% / {effect.duration:0.#}秒";
+                return $"鈍足　速さ -{(1f - effect.effectValue) * 100:0}% / {effect.duration:0.#}秒";
             case UniqueEffectType.DefenseDown:
                 return $"防御ダウン　{effect.effectValue * 100:0}% / {effect.duration:0.#}秒";
             case UniqueEffectType.BulletSizeUp:

@@ -293,6 +293,8 @@ public class UpgradeWorkbench : MonoBehaviour
 
         if (!has)
         {
+            GridLayoutGroup g0 = slotRow.GetComponent<GridLayoutGroup>();
+            if (g0 != null) { g0.cellSize = new Vector2(118f, 124f); g0.spacing = new Vector2(10f, 10f); g0.constraintCount = 2; }
             // 材料の置き場：選ぶ前も、材料が入る空の枠を1つ置いておく
             RectTransform slot = UITheme.NewRect("Slot", slotRow);
             Image si = slot.gameObject.AddComponent<Image>();
@@ -329,6 +331,15 @@ public class UpgradeWorkbench : MonoBehaviour
         // 材料の置き場：必要な数だけ。入っている物は小さな札、足りない分はかけらの印と使う数
         int shardEach = Synthesis.ShardsPerCopy(plan.rarity);
         int shards = GameManager.Instance != null ? GameManager.Instance.skillPoints : 0;
+        // ★ 2026-10-26：必要な数が倍（最大8個）になったので、5個以上は小さく3列にする
+        GridLayoutGroup grid = slotRow.GetComponent<GridLayoutGroup>();
+        if (grid != null)
+        {
+            bool many = plan.need > 4;
+            grid.cellSize = many ? new Vector2(76f, 80f) : new Vector2(118f, 124f);
+            grid.spacing = many ? new Vector2(8f, 8f) : new Vector2(10f, 10f);
+            grid.constraintCount = many ? 3 : 2;
+        }
         for (int i = 0; i < plan.need; i++)
         {
             object m = i < plan.materials.Count ? plan.materials[i] : null;

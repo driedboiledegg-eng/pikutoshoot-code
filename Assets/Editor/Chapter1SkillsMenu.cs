@@ -42,8 +42,11 @@ public static class Chapter1SkillsMenu
 
     static float[] Same(float v) => new[] { v, v, v, v, v };
     static int[] Mp(int v) => new[] { v, v, v, v, v };
+    // ★ 2026-10-26：レベルで上がる分を倍に（Lv1→Lv5 の差 ×2）。下がる値（クールタイムなど）はそのまま
+    const float LevelGainScale = 2f;
     static float[] Up(float lv1, float lv5)
     {
+        if (lv5 > lv1) lv5 = lv1 + (lv5 - lv1) * LevelGainScale;
         float[] a = new float[5];
         for (int i = 0; i < 5; i++) a[i] = Mathf.Round(Mathf.Lerp(lv1, lv5, i / 4f) * 100f) / 100f;
         return a;

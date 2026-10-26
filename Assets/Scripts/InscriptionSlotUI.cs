@@ -52,7 +52,7 @@ public class InscriptionSlotUI : MonoBehaviour
             case UniqueEffectType.Lifesteal:
                 return "吸血";
             case UniqueEffectType.SlowEnemy:
-                return "速度ダウン";
+                return "鈍足";
             case UniqueEffectType.DefenseDown:
                 return "防御ダウン";
             case UniqueEffectType.BulletSizeUp:

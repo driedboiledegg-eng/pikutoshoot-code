@@ -84,6 +84,9 @@ public class EnemyController : MonoBehaviour
     // ★ 最後にダメージを受けた時刻（ボスのHPの枠で、どの敵を出すか決めるのに使う）
     [HideInInspector] public float lastDamagedTime = -1f;
 
+    // ★ 何体も出てくる敵（脅威C・D）の奪える確率の倍率（2026-10-26）
+    public const float GroupStealScale = 0.5f;
+
     // ★ スキルで呼ばれた敵（魔物使いの「獣の呼び声」）：倒してもWaveの撃破数・奪取・お金に数えない
     [HideInInspector] public bool isSummoned;
 
@@ -661,6 +664,9 @@ public class EnemyController : MonoBehaviour
             (profile.enemyClass == EnemyClass.S || profile.enemyClass == EnemyClass.A || profile.enemyClass == EnemyClass.B) &&
             EncyclopediaProgress.GetKills(EncyclopediaDatabase.GetEnemyId(gameObject)) <= 1;
 
+        // ★ 2026-10-26：何体も出てくる敵（職業名の敵・名もなき民・弱い動物＝脅威C・D）は、奪える確率を半分に
+        float groupScale = profile == null || profile.enemyClass == EnemyClass.C || profile.enemyClass == EnemyClass.D ? GroupStealScale : 1f;
+
         // 武器
         List<WeaponData> held = new List<WeaponData>();
         foreach (EnemyWeapon w in GetComponentsInChildren<EnemyWeapon>(true))
@@ -682,6 +688,7 @@ public class EnemyController : MonoBehaviour
             else
             {
                 chance += StealPity.Bonus(data.name);   // ★ 外れるたびに少しずつ上がる
+                chance *= groupScale;
                 r.success = Random.value < Mathf.Min(chance, s.stealMaxChance);
                 StealPity.Record(data.name, r.success);
             }
@@ -707,6 +714,7 @@ public class EnemyController : MonoBehaviour
                 else
                 {
                     chance += StealPity.Bonus(slot.skillData.name);   // ★ 外れるたびに少しずつ上がる
+                    chance *= groupScale;
                     hit = Random.value < Mathf.Min(chance, s.stealMaxChance);
                     StealPity.Record(slot.skillData.name, hit);
                 }

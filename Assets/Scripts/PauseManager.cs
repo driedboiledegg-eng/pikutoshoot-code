@@ -31,8 +31,9 @@ public class PauseManager : MonoBehaviour
         if (pausePanel != null)
             pausePanel.SetActive(false);
 
-        // 念のためTimeScaleを1にする
-        Time.timeScale = 1f;
+        // ★ 2026-10-26：戦闘の速さ（倍速）で始める
+        GameSpeed.InBattle = true;
+        Time.timeScale = GameSpeed.Normal;
     }
 
     // ポーズボタンが押された時
@@ -82,7 +83,7 @@ public class PauseManager : MonoBehaviour
     public void Resume()
     {
         IsPaused = false;
-        Time.timeScale = 1f; // ゲームを再開
+        Time.timeScale = GameSpeed.Normal; // ゲームを再開（倍速なら倍速で）
 
         if (pausePanel != null)
             pausePanel.SetActive(false);
@@ -93,6 +94,7 @@ public class PauseManager : MonoBehaviour
     // シーンが終わる時にTimeScaleを戻す（安全対策）
     void OnDestroy()
     {
+        GameSpeed.InBattle = false;
         Time.timeScale = 1f;
     }
 }

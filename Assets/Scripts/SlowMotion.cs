@@ -41,7 +41,7 @@ public static class SlowMotion
         {
             // ★ ほかの処理（ポーズ等）が時間をいじっている時は触らない
             if (appliedScale > 0f && Mathf.Approximately(Time.timeScale, appliedScale))
-                Time.timeScale = 1f;
+                Time.timeScale = GameSpeed.Normal;   // ★ 倍速の時は倍速へ戻す
             Time.fixedDeltaTime = defaultFixedDelta;
             appliedScale = -1f;
             return;

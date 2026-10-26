@@ -214,6 +214,20 @@ public abstract class SkillBase : MonoBehaviour
         return true;
     }
 
+    // ★ 2026-10-26：プレイヤーのスキル自動モード（AutoBattle）が使う。敵の AI と同じ狙い方（いちばん近い相手）で、
+    //   クールタイム・MP はふつうに使う。発動できたら true
+    public bool CastAuto()
+    {
+        if (IsAuto || IsEnemyCast || !IsReady || !CasterAlive) return false;
+        if (!AIWantsToCast()) return false;
+        AimForAI();
+        Activate(playSound: true);
+        return isOnCooldown || isBusy;
+    }
+
+    // 相手が r の中にいるか（自動モードで、攻撃のスキルを空振りしないように）
+    public bool HasOpponentWithin(float r) => NearestOpponent(r) != null;
+
     // ★ AIが今使うべきか（遠吠え：プレイヤーが近い時だけ など）。false なら次のフレームでまた試す
     protected virtual bool AIWantsToCast() => true;
 

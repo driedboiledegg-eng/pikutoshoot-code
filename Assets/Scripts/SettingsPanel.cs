@@ -26,6 +26,7 @@ public class SettingsPanel : MonoBehaviour
         public const string DragSensitivity = "ドラッグの感度";
         public const string HandFreeScroll = "スキル一覧を外まで送る";
         public const string Cooldown = "使ったスキル";
+        public const string AutoSkillIcon = "自動スキルの印";
         public const string On = "オン";
         public const string Off = "オフ";
         public const string DeleteData = "データを削除";
@@ -152,6 +153,9 @@ public class SettingsPanel : MonoBehaviour
         AddOnOffRow(pr, Text.HandFreeScroll, y, v => GameSettings.HandFreeScroll = v, out Button _, out Button _);
         y += RowHeight;
         AddCooldownRow(pr, y);
+        y += RowHeight;
+        AddChoiceRow(pr, Text.AutoSkillIcon, y, GameSettings.AutoSkillIconNames, () => GameSettings.AutoSkillIcon,
+            v => GameSettings.AutoSkillIcon = v, out autoIconButtons);
 
         // 一番下：データを削除
         Image line = UITheme.NewPanel(pr, UITheme.Line, "Line");
@@ -237,6 +241,29 @@ public class SettingsPanel : MonoBehaviour
         }
     }
 
+    // ★ 2026-10-26：いくつかから1つを選ぶ行（自動スキルの印：全部／まとめる／隠す）
+    Button[] autoIconButtons;
+    readonly System.Collections.Generic.List<(Button[] buttons, System.Func<int> get)> choiceRows =
+        new System.Collections.Generic.List<(Button[], System.Func<int>)>();
+    void AddChoiceRow(RectTransform parent, string label, float y, string[] names, System.Func<int> get, System.Action<int> set, out Button[] buttons)
+    {
+        TextMeshProUGUI name = UITheme.NewText(parent, label, 30f, UITheme.Text, TextAlignmentOptions.Left, label);
+        UITheme.PlaceTopLeft(name.rectTransform, 48f, y, 240f, 80f);
+        buttons = new Button[names.Length];
+        for (int i = 0; i < names.Length; i++)
+        {
+            int choice = i;
+            Button b = NewButton(parent, names[i], UITheme.PanelRaised, 24f, () =>
+            {
+                set(choice);
+                RefreshChoices();
+            });
+            UITheme.PlaceTopRight((RectTransform)b.transform, 48f + (names.Length - 1 - i) * 186f, y, 176f, 80f);
+            buttons[i] = b;
+        }
+        choiceRows.Add((buttons, get));
+    }
+
     // オン・オフを選ぶ行（画面の揺れ・振動）
     void AddOnOffRow(RectTransform parent, string label, float y, System.Action<bool> set, out Button onButton, out Button offButton)
     {
@@ -288,6 +315,9 @@ public class SettingsPanel : MonoBehaviour
         if (cooldownButtons != null)
             for (int i = 0; i < cooldownButtons.Length; i++)
                 SetSelected(cooldownButtons[i], GameSettings.CooldownPlacement == i, 24f);
+        foreach (var row in choiceRows)
+            for (int i = 0; i < row.buttons.Length; i++)
+                SetSelected(row.buttons[i], row.get() == i, 24f);
         foreach (var t in toggles)
         {
             bool on = t.get();

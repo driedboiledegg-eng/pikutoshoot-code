@@ -83,6 +83,9 @@ public class SkillSelectionController : MonoBehaviour
         return Instance;
     }
 
+    // ★ 2026-10-26：プレイヤーがカードを選んでいる・詳細を開いている間（スキル自動モードは待つ）
+    public bool IsHandling => selected != null || autoShown != null;
+
     public static bool IsSelected(SkillButtonUI button)
         => Instance != null && Instance.selected == button;
 

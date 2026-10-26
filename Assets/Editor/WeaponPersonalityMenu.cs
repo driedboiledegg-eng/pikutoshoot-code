@@ -167,8 +167,57 @@ public static class WeaponPersonalityMenu
             NoExtraSlash(w, false);
         });
 
+        Engravings();
+
         AssetDatabase.SaveAssets();
         Debug.Log("0章・1章の武器に個性を付けました（値は【仮】。docs/DESIGN.md「武器の個性」）");
+    }
+
+    // ━━━ ★ 2026-10-26：刻印（レベルが上がるたびに1つずつ増える。Lv2〜Lv5 で4つ）━━━
+    //   近接：斬撃回数+・反射（防御武器）・鈍足・防御ダウン・吸血。遠距離：弾の大きさ・貫通・3連射・跳弾・爆発・追尾・連鎖・反射
+    //   武器の性格に合わせる（軽い武器は鈍足や斬撃回数、重い武器は防御ダウン・爆発・貫通、防御武器は反射）
+    static (UniqueEffectType, float, float) E(UniqueEffectType t, float value = 1f, float duration = 3f) => (t, value, duration);
+    const UniqueEffectType Slow = UniqueEffectType.SlowEnemy, DefDown = UniqueEffectType.DefenseDown, Slash = UniqueEffectType.ExtraSlash,
+        Size = UniqueEffectType.BulletSizeUp, Pierce = UniqueEffectType.Penetrate, Triple = UniqueEffectType.TripleShot,
+        Steal = UniqueEffectType.Lifesteal, Reflect = UniqueEffectType.Reflect;
+
+    static void Engravings()
+    {
+        Edit($"{Chapter0}/P_Stick.asset", w => Engrave(w, E(Slow, 0.7f, 1.5f), E(Slash), E(DefDown, 0.3f), E(Slash)));
+        Edit($"{Chapter0}/P_Stone.asset", w => Engrave(w, E(Size, 1.3f), E(Slow, 0.6f, 1.5f), E(UniqueEffectType.Bounce, 2f), E(UniqueEffectType.Explosion, 1.2f)));
+        Edit($"{Chapter0}/P_CrudeBow.asset", w => Engrave(w, E(Size, 1.25f), E(Pierce), E(Slow, 0.7f, 1.5f), E(Triple)));
+        Edit($"{Chapter0}/P_CrudeSpear.asset", w => Engrave(w, E(DefDown, 0.3f), E(Slow, 0.65f, 1.5f), E(Steal, 0.05f), E(Slash)));
+        Edit($"{Chapter0}/P_CrudeShield.asset", w => Engrave(w, E(Reflect), E(Slow, 0.6f, 2f), E(DefDown, 0.3f), E(Slash)));
+        Edit($"{Chapter1}/P_Sickle.asset", w => Engrave(w, E(Slow, 0.75f, 1.5f), E(Slash), E(Steal, 0.05f), E(DefDown, 0.4f)));
+        Edit($"{Chapter1}/P_WoodenSword.asset", w => Engrave(w, E(Reflect), E(Slow, 0.65f, 2f), E(Slash), E(Steal, 0.08f)));
+        Edit($"{Chapter1}/P_Pitchfork.asset", w => Engrave(w, E(Size, 1.3f), E(Pierce), E(Slow, 0.6f, 2f), E(Reflect)));
+        Edit($"{Chapter1}/P_BeastGrimoire.asset", EngraveGrimoire);
+        Edit($"{Chapter1}/P_HandAxe.asset", w => Engrave(w, E(DefDown, 0.4f), E(Slow, 0.5f, 2f), E(Steal, 0.1f), E(Slash)));
+        Edit($"{Chapter1}/P_Hoe.asset", w => Engrave(w, E(DefDown, 0.4f), E(Size, 1.3f), E(UniqueEffectType.Explosion, 1.3f), E(Pierce)));
+        Edit($"{Chapter1}/P_GateSpear.asset", w => Engrave(w, E(Pierce), E(Slow, 0.6f, 2f), E(DefDown, 0.4f), E(Triple)));
+    }
+
+    internal static void EngraveGrimoire(WeaponData w) =>
+        Engrave(w, E(UniqueEffectType.Homing, 3f), E(Slow, 0.65f, 2f), E(UniqueEffectType.Chain, 2f), E(Size, 1.4f));
+
+    // perLevel[k] は Lv(k+2) で増える刻印。各レベルには、そこまでの刻印を全部入れる（効果は今のレベルの物だけを見るため）。
+    //   斬撃回数+ が2つあれば、1つにまとめて +2
+    static void Engrave(WeaponData w, params (UniqueEffectType type, float value, float duration)[] perLevel)
+    {
+        if (w.levelData == null) return;
+        for (int i = 0; i < w.levelData.Length; i++)
+        {
+            WeaponLevelData lv = w.levelData[i];
+            if (lv == null) continue;
+            lv.uniqueEffects = new System.Collections.Generic.List<UniqueEffect>();
+            for (int k = 0; k < perLevel.Length && k < i; k++)
+            {
+                var e = perLevel[k];
+                UniqueEffect same = lv.uniqueEffects.Find(x => x.effectType == e.type);
+                if (same != null) { if (e.type == UniqueEffectType.ExtraSlash) same.effectValue += e.value; continue; }
+                lv.uniqueEffects.Add(new UniqueEffect { effectType = e.type, effectValue = e.value, duration = e.duration });
+            }
+        }
     }
 
     static void Edit(string path, System.Action<WeaponData> setup)
@@ -224,7 +273,7 @@ public static class WeaponPersonalityMenu
     }
 
     // ★ 2026-10-25：攻撃力の計算を「（本体＋アクセサリ＋装備している武器の基礎攻撃力の合計）× 攻撃参照率」にしたのに合わせた値
-    //   基礎攻撃力はレベルごとに2割、攻撃参照率は5分ずつ上がる。防御貫通率は全レベル同じ。docs/BALANCE.md「攻撃力の計算（2026-10-25）」
+    //   基礎攻撃力はレベルごとに4割、攻撃参照率は1割ずつ上がる（2026-10-26 に倍へ）。防御貫通率は全レベル同じ。docs/BALANCE.md「攻撃力の計算（2026-10-25）」
     static void Power(WeaponData w, float basePower, float referenceRate, float defenseBreak)
     {
         if (w.levelData == null) return;
@@ -232,8 +281,8 @@ public static class WeaponPersonalityMenu
         {
             WeaponLevelData lv = w.levelData[i];
             if (lv == null) continue;
-            lv.attackPower = Mathf.Round(basePower * (1f + 0.2f * i));
-            lv.attackReferenceRate = Mathf.Round(referenceRate * (1f + 0.05f * i) * 100f) / 100f;
+            lv.attackPower = Mathf.Round(basePower * (1f + 0.4f * i));   // 2026-10-26：2割→4割
+            lv.attackReferenceRate = Mathf.Round(referenceRate * (1f + 0.1f * i) * 100f) / 100f;   // 2026-10-26：5分→1割
             lv.defenseBreakRate = defenseBreak;
         }
     }

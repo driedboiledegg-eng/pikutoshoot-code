@@ -44,6 +44,7 @@ public static class BeastGrimoireMenu
             w.attackRange = 4.5f;
             Timing(w, 0.35f, 1.3f, 1.85f);   // 3.5秒に1回、2発
             Levels(w, 18f, 0.4f);   // 2026-10-25：攻撃力の計算の変更に合わせた（11・0.6 → 18・0.4）
+            WeaponPersonalityMenu.EngraveGrimoire(w);   // 2026-10-26：刻印
             w.defaultRadius = 1.2f; w.altRadius = 2.5f;
             w.orbitSpeed = 70f; w.orbitSpeedAtMax = 45f; w.radiusChangeTime = 0.35f;
             w.orbitShape = OrbitShape.Ellipse; w.orbitEllipseRatio = 0.85f; w.orbitPrecessionSpeed = 12f;
@@ -102,9 +103,9 @@ public static class BeastGrimoireMenu
         for (int i = 0; i < 5; i++)
             w.levelData[i] = new WeaponLevelData
             {
-                attackPower = Mathf.Round(power * (1f + 0.2f * i)),
+                attackPower = Mathf.Round(power * (1f + 0.4f * i)),   // 2026-10-26：2割→4割
                 defensePower = 0f,
-                attackReferenceRate = Mathf.Round(reference * (1f + 0.05f * i) * 100f) / 100f,
+                attackReferenceRate = Mathf.Round(reference * (1f + 0.1f * i) * 100f) / 100f,
                 criticalRate = 0.08f,
                 criticalMultiplier = 2f,
                 maxDamagePercent = 100f,
