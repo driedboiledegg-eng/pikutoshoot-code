@@ -468,6 +468,18 @@ public class WeaponProjectile : MonoBehaviour
             Destroy(gameObject);
         }
 
+        // ★ 2026-10-26：敵の弾が、プレイヤーが呼び出した動物（AllyBeast）に当たった
+        if (isEnemyProjectile)
+        {
+            AllyBeast ally = other.GetComponent<AllyBeast>();
+            if (ally != null && ally.Alive)
+            {
+                ally.TakeDamage(damage);
+                Destroy(gameObject);
+                return;
+            }
+        }
+
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         // 敵の弾が味方ユニット（AllyUnit）に当たった
         // ドローンやペットへのダメージはそれぞれの

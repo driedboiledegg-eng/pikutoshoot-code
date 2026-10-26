@@ -139,10 +139,14 @@ public class EnemyWeapon : MonoBehaviour
 
         if (attackTimer < attackCooldown) return;
 
+        // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を撃つ
+        Transform target = AllyBeast.TargetFor(transform.position, player, Mathf.Max(AllyBeast.AggroRadius, attackRange));
+        aimTarget = target;
+
         if (attackRange > 0)
         {
             float dist = Vector2.Distance(
-                transform.position, player.position);
+                transform.position, target.position);
             if (dist > attackRange) return;
         }
 
@@ -152,7 +156,7 @@ public class EnemyWeapon : MonoBehaviour
         // ★ 浮かべている武器で、型に合わせて構えてから撃つ（弓は引き絞る、投げる武器は振りかぶる…）。
         //   弾は放った瞬間の武器の位置から出る。動きが無い時はその場で撃つ
         EnemyVisualController ev = GetComponentInParent<EnemyVisualController>();
-        if (ev != null && ev.PlayHeldRangedMotion(weaponData, () => player != null ? player.position : transform.position,
+        if (ev != null && ev.PlayHeldRangedMotion(weaponData, () => AimPos,
                                                   from => FireAtPlayer(from)))
             return;
         FireAtPlayer(transform.position);
@@ -252,6 +256,10 @@ public class EnemyWeapon : MonoBehaviour
         }
     }
 
+    // 撃つ先（動物が消えていればプレイヤー）
+    Transform aimTarget;
+    Vector3 AimPos => aimTarget != null ? aimTarget.position : player != null ? player.position : transform.position;
+
     void FireOne(Vector3 from)
     {
         if (player == null || projectilePrefab == null) return;
@@ -275,7 +283,7 @@ public class EnemyWeapon : MonoBehaviour
             wp.maxDamagePercent = maxDamagePercent;
 
             Vector2 dir = (
-                player.position - from
+                AimPos - from
             ).normalized;
 
             EnemyController enemyCtrl =

@@ -5,9 +5,53 @@ using System.Collections;
 //   以前はペット召喚の狼の動きのままだったので、敵の動物の見た目・動き（足・羽の部品の動き）と速さで作り直した。
 //   ・敵を見つけたら、敵の動物と同じ速さで近づき、身をかがめて（ため）→飛びかかって噛む→少し下がる、をくり返す
 //   ・敵がいない時は、プレイヤーの周りをうろうろついて回る
-//   ・時間がたつと煙になって消える（ステージの敵には数えない・敵からは狙われない）
+//   ・時間がたつと煙になって消える（ステージの敵には数えない）
+//   ・2026-10-26：HPを持ち、近くの敵はプレイヤーより先に動物を狙う（向かう・撃つ・斬る・ひっかく）。倒されたら煙になって消える
+//     HP ＝ もとの敵の動物の最大HP × 1.5（最低30）。敵の弾は動物にも当たる
 public class AllyBeast : MonoBehaviour
 {
+    // 敵がこの距離の中に動物を見つけたら、プレイヤーより先に動物を狙う
+    public const float AggroRadius = 4.5f;
+    static readonly System.Collections.Generic.List<AllyBeast> all = new System.Collections.Generic.List<AllyBeast>();
+
+    float hp, maxHp;
+    float hurtFlash;
+    bool dead;
+    public bool Alive => !dead && this != null;
+
+    // 敵から見て、狙う動物（radius の中でいちばん近い。いなければ null）
+    public static AllyBeast Nearest(Vector3 pos, float radius = AggroRadius)
+    {
+        AllyBeast best = null;
+        float bd = radius;
+        foreach (AllyBeast b in all)
+        {
+            if (b == null || b.dead) continue;
+            float d = Vector2.Distance(pos, b.transform.position);
+            if (d <= bd) { bd = d; best = b; }
+        }
+        return best;
+    }
+
+    // 敵の狙う先：近くに動物がいれば動物、いなければ fallback（プレイヤー）
+    public static Transform TargetFor(Vector3 pos, Transform fallback, float radius = AggroRadius)
+    {
+        AllyBeast b = Nearest(pos, radius);
+        return b != null ? b.transform : fallback;
+    }
+
+    // 敵の攻撃を受ける
+    public void TakeDamage(float damage)
+    {
+        if (dead || damage <= 0f) return;
+        hp -= damage;
+        hurtFlash = 0.15f;
+        HitEffectManager.PlayNormalHit(transform.position + Vector3.up * 0.2f);
+        if (hp <= 0f) { dead = true; Vanish(); }
+    }
+
+    void OnEnable() => all.Add(this);
+    void OnDisable() => all.Remove(this);
     ISkillCaster owner;
     GameObject visual;
     EnemyPartsVisual parts;
@@ -30,6 +74,14 @@ public class AllyBeast : MonoBehaviour
         b.damage = damage;
         b.life = life;
         b.glow = glow;
+        b.maxHp = b.hp = Mathf.Max(30f, (ec != null ? ec.maxHP : 30f) * 1.5f);
+        // 敵の弾が当たるように（当たり判定だけ。押し合いはしない）
+        CircleCollider2D col = root.AddComponent<CircleCollider2D>();
+        col.isTrigger = true;
+        CircleCollider2D src = animalPrefab.GetComponent<CircleCollider2D>();
+        col.radius = src != null ? src.radius : 0.3f;
+        Rigidbody2D rb = root.AddComponent<Rigidbody2D>();
+        rb.bodyType = RigidbodyType2D.Kinematic;
         RallyGlow.Attach(root.transform, 9999f, glow, 1.1f);
         return b;
     }
@@ -46,6 +98,13 @@ public class AllyBeast : MonoBehaviour
     {
         age += Time.deltaTime;
         if (age >= life) { Vanish(); return; }
+        // 攻撃を受けた時は赤く光る
+        if (hurtFlash > 0f)
+        {
+            hurtFlash -= Time.deltaTime;
+            if (visual != null) EnemyVisualClone.Tint(visual, hurtFlash > 0f ? new Color(1f, 0.45f, 0.45f, 1f) : Color.white);
+            if (hurtFlash > 0f) return;
+        }
         // 消える前の数秒は点滅
         if (life - age < 2f && visual != null)
             EnemyVisualClone.Tint(visual, Mathf.Repeat(age * 6f, 1f) < 0.5f ? new Color(1f, 1f, 1f, 0.5f) : Color.white);
@@ -115,6 +174,7 @@ public class AllyBeast : MonoBehaviour
 
     void Vanish()
     {
+        dead = true;
         SkillParticles.Burst(transform.position + Vector3.up * 0.3f, new Color(0.9f, 0.9f, 0.95f, 0.6f), 18, 2f, 0.6f, 0.2f, -0.2f);
         Destroy(gameObject);
     }

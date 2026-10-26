@@ -144,6 +144,18 @@ public class EnemyMeleeWeapon : MonoBehaviour
         // クールタイムチェック
         if (attackTimer < attackCooldown) return;
 
+        // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を攻撃する
+        AllyBeast ally = AllyBeast.Nearest(transform.position);
+        if (ally != null)
+        {
+            if (Vector2.Distance(transform.position, ally.transform.position) <= attackRange)
+            {
+                attackTimer = 0f;
+                AttackAlly(ally);
+            }
+            return;
+        }
+
         // 弾が無い、または攻撃タイプの場合：プレイヤーを直接攻撃
         float dist = Vector2.Distance(
             transform.position, player.position);
@@ -272,6 +284,23 @@ public class EnemyMeleeWeapon : MonoBehaviour
         BattleEvents.RaiseEnemyBlocked(at);
         PlayMotion(() => attackerPos, () => true, defend: true);
         return true;
+    }
+
+    // 呼び出した動物を攻撃（プレイヤーと同じ動き。一撃の瞬間に動物へダメージ）
+    void AttackAlly(AllyBeast ally)
+    {
+        float damage = attackPower * attackReferenceRate * SkillStatus.Power(this);
+        Vector3 last = ally.transform.position;
+        bool Strike()
+        {
+            if (ally == null || !ally.Alive) return false;
+            ally.TakeDamage(damage);
+            Vector3 from = this != null ? transform.position : last;
+            MeleeImpactEffect.PlaySlash(ally.transform.position + new Vector3(0f, 0.15f, 0f), ally.transform.position - from, element, false);
+            return true;
+        }
+        if (PlayMotion(() => ally != null ? (last = ally.transform.position) : last, Strike)) return;
+        Strike();
     }
 
     // プレイヤーを直接攻撃
