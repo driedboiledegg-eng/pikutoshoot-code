@@ -5,7 +5,7 @@ using UnityEngine;
 // ★ 敵の武器を、プレイヤーの武器とまったく同じ仕様にする（2026-10-25）
 //
 // 「Tools/武器/敵の武器をプレイヤーと同じにする」
-//   ・敵用の武器（E_～。奪うと手に入る P_～ が stealResult にある物）に、P_～ の中身をまるごと写す
+//   ・敵用の武器（E_～。奪うと手に入る P_～ が stealResult にある物）に、P_～ の中身を写す（レベルごとの威力の数値だけは敵用のまま）
 //     （種類・動き・回数・間隔・射程・弾・レベルごとの威力…）。名前・説明・奪える物・奪える確率だけは敵用のまま
 //   ・近接と遠距離が入れ替わった武器（手斧＝近接に、熊手＝遠距離に）は、その武器を持つ敵の部品
 //     （EnemyMeleeWeapon ⇔ EnemyWeapon）も付け替える
@@ -45,7 +45,11 @@ public static class EnemyWeaponSyncMenu
         float chance = enemy.stealChance;
         string assetName = enemy.name;
 
+        // ★ 2026-10-25：威力（レベルごとの数値）は敵用のまま。プレイヤーは「装備している武器の基礎攻撃力の合計 × 参照率」、
+        //   敵は「武器の基礎攻撃力 ＋ 敵の基礎攻撃力 × 参照率」と計算が違うので、同じ数値を写すと敵の一撃が大きく変わる
+        WeaponLevelData[] enemyLevels = enemy.levelData;
         EditorUtility.CopySerialized(player, enemy);
+        if (enemyLevels != null && enemyLevels.Length > 0) enemy.levelData = enemyLevels;
 
         enemy.name = assetName;
         enemy.weaponName = name;

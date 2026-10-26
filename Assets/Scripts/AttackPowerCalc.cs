@@ -1,0 +1,45 @@
+using UnityEngine;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 攻撃力と理論火力（2026-10-25）
+//   攻撃力 ＝ 本体の基礎攻撃力 ＋ アクセサリの攻撃力 ＋ 装備している武器の基礎攻撃力の合計
+//   理論火力（武器1本の1回のダメージ）＝ 攻撃力 × その武器の攻撃参照率（敵の防御・クリティカル・スキルの強化は入れない）
+//   戦闘中は PlayerController.TotalAttackPower が同じ計算をする。ここは装備・強化の画面用（持ち物から数える）
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public static class AttackPowerCalc
+{
+    // item をレベル level で数えた攻撃力。item を装備していなければ、装備した時の値（足して数える）
+    public static float Total(InventoryItem item = null, int level = -1)
+    {
+        float total = PlayerController.LastBasePower;
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null) return total + WeaponBasePower(item, level);
+
+        foreach (AccessoryInventoryItem a in inv.AccessoryInventory)
+        {
+            if (a == null || !a.isEquipped || a.accessoryData == null) continue;
+            AccessoryLevelData lv = a.accessoryData.GetLevelData(a.level);
+            if (lv != null) total += lv.attackBonus;
+        }
+
+        bool counted = false;
+        foreach (InventoryItem w in inv.WeaponInventory)
+        {
+            if (w == null || !w.isEquipped || w.weaponData == null) continue;
+            if (w == item) { total += WeaponBasePower(item, level); counted = true; continue; }
+            WeaponLevelData lv = w.weaponData.GetLevelData(w.level);
+            if (lv != null) total += lv.attackPower;
+        }
+        if (!counted) total += WeaponBasePower(item, level);
+        return total;
+    }
+
+    public static bool IsEquipped(InventoryItem item) => item != null && item.isEquipped;
+
+    static float WeaponBasePower(InventoryItem item, int level)
+    {
+        if (item == null || item.weaponData == null) return 0f;
+        WeaponLevelData lv = item.weaponData.GetLevelData(level > 0 ? level : item.level);
+        return lv != null ? lv.attackPower : 0f;
+    }
+}

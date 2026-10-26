@@ -123,6 +123,7 @@ public static class Chapter1StagesMenu
         GameObject herder = EnemyOrNull("農民") ?? people;   // 2026-10-23 部品の動きの前の敵（牧夫）は消した
         GameObject fisher = EnemyOrNull("漁師") ?? herder;
         GameObject hunter = EnemyOrNull("狩人") ?? bow;
+        GameObject girl = EnemyOrNull(EnemyPartsMenu.SickleGirl) ?? people;   // 2026-10-25 草刈りの娘（Tools/敵/草刈りの娘を作る）
 
         // ━━━ ステージ ━━━
         List<StageData> stages = new List<StageData>
@@ -169,8 +170,8 @@ public static class Chapter1StagesMenu
             Stage(5, "村の畑", "門の内側に広がる畑。", gFarm, oFarm, new Vector2(0.58f, 0.55f), st =>
             {
                 Wave(st, "畝の間", 2.5f, 0.45f, (people, 2), (farmer, 1));
-                Wave(st, "あぜ道【仮：漁師】", 2.3f, 0.5f, (people, 2), (fisher, 1));
-                Wave(st, "干し草", 2.2f, 0.5f, (people, 2), (farmer, 1), (fisher, 1));
+                Wave(st, "あぜ道【仮：漁師】", 2.3f, 0.5f, (people, 2), (fisher, 1), (girl, 2));
+                Wave(st, "干し草", 2.2f, 0.5f, (people, 2), (farmer, 1), (fisher, 1), (girl, 2));
             }, st =>
             {
                 Piece(st, $"{village}/scarecrow_00.png", 1.8f, 2.2f);
@@ -179,7 +180,7 @@ public static class Chapter1StagesMenu
             {
                 Wave(st, "屋台", 2.4f, 0.45f, (people, 3), (farmer, 1));
                 Wave(st, "井戸端【仮：漁師】", 2.3f, 0.5f, (people, 2), (fisher, 1));
-                Wave(st, "人だかり", 2.1f, 0.5f, (people, 3), (farmer, 1), (fisher, 1));
+                Wave(st, "人だかり", 2.1f, 0.5f, (people, 3), (farmer, 1), (fisher, 1), (girl, 2));
             }),
             Stage(7, "村の中心", "大きな家が並ぶ、村の中心。", gVillage, oCenter, new Vector2(0.50f, 0.78f), st =>
             {

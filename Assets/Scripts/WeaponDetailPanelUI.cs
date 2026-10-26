@@ -326,14 +326,23 @@ public class WeaponDetailPanelUI : MonoBehaviour
                 next.criticalMultiplier > cur.criticalMultiplier),
         };
 
+        // ★ 2026-10-25：攻撃力（本体＋アクセサリ＋装備している武器の基礎攻撃力の合計）と、理論火力（攻撃力 × 攻撃参照率）
+        //   装備している武器で変わる。装備していない武器は、装備した時の値
+        int nextLv = isMax ? lv : lv + 1;
+        float curTotal = AttackPowerCalc.Total(currentItem, lv), nextTotal = AttackPowerCalc.Total(currentItem, nextLv);
+        float curFire = curTotal * cur.attackReferenceRate, nextFire = nextTotal * next.attackReferenceRate;
+        string when = AttackPowerCalc.IsEquipped(currentItem) ? "" : "（装備した時）";
+        rows.Insert(0, ("理論火力" + when, $"{curFire:0}", $"{nextFire:0}", nextFire > curFire + 0.01f));
+        rows.Insert(1, ("攻撃力" + when, $"{curTotal:0}", $"{nextTotal:0}", nextTotal > curTotal + 0.01f));
+
         // ★ 武器の個性：攻撃の間隔と、近接なら1回の攻撃で振る回数
         float cycle = data.firingDuration + data.postFireDuration + data.chargingDuration;
-        rows.Insert(0, ("攻撃の間隔", $"{cycle:0.0}秒", $"{cycle:0.0}秒", false));
+        rows.Insert(2, ("攻撃の間隔", $"{cycle:0.0}秒", $"{cycle:0.0}秒", false));
         if (data.moveType == WeaponMoveType.Melee && data.weaponType == WeaponType.Attack)
         {
             int curHits = MeleeWeapon.SlashCountFor(data, lv);
             int nextHits = MeleeWeapon.SlashCountFor(data, isMax ? lv : lv + 1);
-            rows.Insert(1, ("振る回数", $"{curHits}回", $"{nextHits}回", nextHits > curHits));
+            rows.Insert(3, ("振る回数", $"{curHits}回", $"{nextHits}回", nextHits > curHits));
         }
 
         RectTransform card = CreateCard(rows.Count * 56f + 24f);

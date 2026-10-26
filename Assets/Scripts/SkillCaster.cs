@@ -34,18 +34,10 @@ public class PlayerSkillCaster : ISkillCaster
     public float MaxHP => p != null ? p.MaxHP : 100f;
     public float HPRatio => p != null ? p.HPRatio : 1f;
 
-    // 持っている武器の攻撃力の平均（以前と同じ）
-    public float AttackPower
-    {
-        get
-        {
-            WeaponBase[] weapons = Object.FindObjectsOfType<WeaponBase>();
-            if (weapons == null || weapons.Length == 0) return 0f;
-            float total = 0f;
-            foreach (WeaponBase w in weapons) total += w.attackPower;
-            return total / weapons.Length;
-        }
-    }
+    // ★ スキルの攻撃力（2026-10-25）＝ プレイヤーの攻撃力（本体＋アクセサリ＋装備している武器の基礎攻撃力の合計）× 1/4
+    //   スキルのデータは敵と同じ物を使い、敵は基礎攻撃力（10前後）を参照するので、同じくらいの大きさにそろえる
+    public const float SkillPowerScale = 0.25f;
+    public float AttackPower => p != null ? p.TotalAttackPower * SkillPowerScale : 0f;
 
     public bool ConsumeMP(int amount) => amount <= 0 || (p != null && p.ConsumeMP(amount));
     public void Heal(float amount) { if (p != null) p.Heal(amount); }

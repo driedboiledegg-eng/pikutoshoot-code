@@ -32,6 +32,7 @@ public static class WeaponPersonalityMenu
         {
             Orbit(w, 1.0f, 2.4f, 100f, 60f, 0.2f);
             Attack(w, 4.5f, 0.1f, 0.35f, 0.55f, 10f);   // 2026-10-25：もっと速く（1.6→1.0秒）
+            Power(w, 16f, 0.30f, 0f);
             w.projectileSpeed = 12f;
             w.projectileSpinSpeed = 0f;
         });
@@ -41,6 +42,7 @@ public static class WeaponPersonalityMenu
         {
             Orbit(w, 0.9f, 2.0f, 110f, 70f, 0.2f);
             Attack(w, 3.7f, 0.2f, 0.7f, 1.0f, 9f);   // 2026-10-25：射程 2.8→3.7、威力 7→9（0章①の弓の見回り兵に撃ち負けないように）
+            Power(w, 15f, 0.31f, 0f);
             w.projectileSpeed = 9f;
             w.projectileSpinSpeed = 480f;
         });
@@ -56,7 +58,8 @@ public static class WeaponPersonalityMenu
             w.projectileSpinSpeed = 0f;
             Orbit(w, 1.6f, 0.8f, 60f, 100f, 0.35f);
             Shape(w, 0.8f, 15f);
-            Attack(w, 2.4f, 0.1f, 1.5f, 2.0f, 30f);
+            Attack(w, 2.4f, 0.1f, 1.42f, 1.88f, 32f);   // 2026-10-25：3.6→3.4秒
+            Power(w, 32f, 0.85f, 0.3f);
             Hits(w, 1);
             NoExtraSlash(w, false);
             w.slashRadius = 1.0f;
@@ -68,7 +71,8 @@ public static class WeaponPersonalityMenu
             MakeThrown(w, "Projectile_Hoe");
             Orbit(w, 1.3f, 2.6f, 50f, 30f, 0.7f);
             Shape(w, 1f, 0f);
-            Attack(w, 4.5f, 0.45f, 1.5f, 2.25f, 30f);
+            Attack(w, 4.5f, 0.42f, 1.39f, 2.09f, 33f);   // 2026-10-25：4.2→3.9秒
+            Power(w, 33f, 0.95f, 0.35f);
             w.projectileSpeed = 6f;
             w.projectileSpinSpeed = 600f;
         });
@@ -80,6 +84,7 @@ public static class WeaponPersonalityMenu
             Orbit(w, 1.3f, 0.6f, 120f, 200f, 0.15f);
             Shape(w, 1f, 0f);
             Attack(w, 2.0f, 0.1f, 0.9f, 1.2f, 9f);
+            Power(w, 15f, 0.36f, 0.1f);
             Hits(w, 1);
             w.slashRadius = 0.8f;
         });
@@ -94,6 +99,7 @@ public static class WeaponPersonalityMenu
             Orbit(w, 2.1f, 1.0f, 45f, 80f, 0.45f);
             Shape(w, 0.85f, 6f);
             Attack(w, 3.0f, 0.1f, 1.2f, 1.7f, 9f);
+            Power(w, 16f, 0.30f, 0.1f);
             Hits(w, 3);   // 中くらいの威力で3回突く
             w.slashRadius = 0.75f;
         });
@@ -104,7 +110,8 @@ public static class WeaponPersonalityMenu
             MakeThrown(w, "Projectile_GateSpear");
             Orbit(w, 1.4f, 2.8f, 50f, 30f, 0.55f);
             Shape(w, 0.9f, 4f);
-            Attack(w, 5.5f, 0.25f, 1.3f, 1.95f, 32f);   // 2026-10-25：23→32
+            Attack(w, 5.5f, 0.24f, 1.22f, 1.84f, 33f);   // 2026-10-25：23→32→33、3.5→3.3秒
+            Power(w, 33f, 0.85f, 0.3f);
             w.projectileSpeed = 14f;
             w.projectileSpinSpeed = 0f;
         });
@@ -117,9 +124,10 @@ public static class WeaponPersonalityMenu
             w.weaponType = WeaponType.Defense;
             Orbit(w, 1.3f, 2.4f, 70f, 45f, 0.4f);
             Shape(w, 0.75f, 20f);
-            Attack(w, 4.0f, 0.15f, 0.6f, 0.9f, 13f);
+            Attack(w, 4.0f, 0.12f, 0.47f, 0.71f, 20f);   // 2026-10-25：1.65→1.3秒
+            Power(w, 20f, 0.30f, 0.1f);
             w.slashCount = 1;
-            w.projectileSpeed = 9f;
+            w.projectileSpeed = 12f;   // 2026-10-25：9→12
             w.projectileSpinSpeed = 0f;
         });
 
@@ -129,6 +137,7 @@ public static class WeaponPersonalityMenu
             Orbit(w, 1.5f, 0.7f, 150f, 240f, 0.12f);
             Shape(w, 1f, 0f);
             Attack(w, 2.0f, 0.08f, 0.8f, 1.1f, 5f);
+            Power(w, 15f, 0.23f, 0f);
             Hits(w, 3);
             w.slashRadius = 0.8f;
         });
@@ -139,6 +148,7 @@ public static class WeaponPersonalityMenu
             Orbit(w, 1.8f, 0.8f, 75f, 130f, 0.3f);
             Shape(w, 0.75f, 30f);
             Attack(w, 2.5f, 0.1f, 1.1f, 1.6f, 11f);
+            Power(w, 20f, 0.30f, 0.1f);
             Hits(w, 3);   // 中くらいの威力で、広く3回
             w.slashRadius = 1.4f;
             w.weaponType = WeaponType.Defense;   // 2026-10-25：近接の防御（敵の弾を打ち消し、近接の一撃も受け止める）
@@ -152,6 +162,7 @@ public static class WeaponPersonalityMenu
             Shape(w, 0.8f, 40f);
             w.firingDuration = 0.1f; w.postFireDuration = 0.45f; w.chargingDuration = 0.75f;
             w.slashCount = 1;   // 2026-10-25：2→1
+            Power(w, 12f, 0.55f, 0f);   // 2026-10-25：参照率 0.5→0.55（攻撃力の計算が変わり、実際の威力は約2倍）
             w.slashRadius = 0.8f;
             NoExtraSlash(w, false);
         });
@@ -209,6 +220,21 @@ public static class WeaponPersonalityMenu
             lv.uniqueEffects.RemoveAll(e => e.effectType == UniqueEffectType.ExtraSlash);
             if (lv5Bonus && i == w.levelData.Length - 1)
                 lv.uniqueEffects.Add(new UniqueEffect { effectType = UniqueEffectType.ExtraSlash, effectValue = 1f });
+        }
+    }
+
+    // ★ 2026-10-25：攻撃力の計算を「（本体＋アクセサリ＋装備している武器の基礎攻撃力の合計）× 攻撃参照率」にしたのに合わせた値
+    //   基礎攻撃力はレベルごとに2割、攻撃参照率は5分ずつ上がる。防御貫通率は全レベル同じ。docs/BALANCE.md「攻撃力の計算（2026-10-25）」
+    static void Power(WeaponData w, float basePower, float referenceRate, float defenseBreak)
+    {
+        if (w.levelData == null) return;
+        for (int i = 0; i < w.levelData.Length; i++)
+        {
+            WeaponLevelData lv = w.levelData[i];
+            if (lv == null) continue;
+            lv.attackPower = Mathf.Round(basePower * (1f + 0.2f * i));
+            lv.attackReferenceRate = Mathf.Round(referenceRate * (1f + 0.05f * i) * 100f) / 100f;
+            lv.defenseBreakRate = defenseBreak;
         }
     }
 

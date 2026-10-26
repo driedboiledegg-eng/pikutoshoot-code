@@ -65,6 +65,7 @@ public static class EnemyPartsMenu
     {
         CreateHunterAndFisher();
         CreateAnimals();
+        CreateSickleGirl();
         foreach (var (art, prefabs) in Table) Apply(art, prefabs);
         ApplyNameless("名もなき民");
 
@@ -166,6 +167,64 @@ public static class EnemyPartsMenu
             34f, 0.6f, 8f, 10, EnemyMovementType.KeepDistance, eBow, null);
         Chapter0SetupMenu.CreateEnemy("漁師", $"{EnemyArt}/fisher/fisher_00.png", null, fisherProfile,
             42f, 0.7f, 7f, 10, EnemyMovementType.Straight, null, ePitchfork);
+    }
+
+    // ━━━ 草刈りの娘（2026-10-25）【性能は仮】━━━
+    //   畑で草を刈っていた村の娘。草刈り鎌を手に、ジグザグに素早く走り込んで細かい3連撃。体力は低い
+    //   絵（Assets/assets/enemies/sickle_girl/）が届くまでは、農民の部品の見た目を小さくして代わりにする
+    //   村の畑（5面）・市の立つ広場（6面）の Wave に足す。倒すと草刈り鎌を奪える（E_Sickle の奪える確率）
+    public const string SickleGirl = "草刈りの娘";
+    const string SickleGirlArt = "sickle_girl";
+
+    [MenuItem("Tools/敵/草刈りの娘を作る")]
+    static void SickleGirlMenu()
+    {
+        CreateSickleGirl();
+        AddSickleGirlToStages();
+        AssetDatabase.SaveAssets();
+        Debug.Log("草刈りの娘を作り、村の畑（5面）・市の立つ広場（6面）に足しました");
+    }
+
+    static void CreateSickleGirl()
+    {
+        WeaponData eSickle = AssetDatabase.LoadAssetAtPath<WeaponData>($"{Chapter1Weapons}/E_Sickle.asset");
+        string profile = EnsureProfile("Profile_SickleGirl", SickleGirl, "装備：草刈り鎌、刈った草の束（仮）");
+        bool ownArt = File.Exists($"{EnemyArt}/{SickleGirlArt}/layout.json");
+        string art = ownArt ? SickleGirlArt : "farmer_parts";
+        Chapter0SetupMenu.CreateEnemy(SickleGirl, $"{EnemyArt}/{art}/{art}_00.png", null, profile,
+            30f, 1.15f, 6f, 9, EnemyMovementType.Zigzag, null, eSickle, obj =>
+            {
+                EnemyController ec = obj.GetComponent<EnemyController>();
+                ec.zigzagAmplitude = 1.0f;
+                ec.zigzagFrequency = 3.2f;
+                obj.transform.localScale = obj.transform.localScale * 0.85f;   // 小柄
+            });
+        Apply(art, SickleGirl);
+    }
+
+    // 村の畑（5面）：2つ目・3つ目の Wave に2体ずつ。市の立つ広場（6面）：3つ目の Wave に2体。何度実行しても増えない
+    static void AddSickleGirlToStages()
+    {
+        GameObject girl = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyPrefabs}/{SickleGirl}.prefab");
+        if (girl == null) return;
+        AddToWaves("Assets/Resources/StageData/C1_Stage05_Data.asset", girl, 2, 1, 2);
+        AddToWaves("Assets/Resources/StageData/C1_Stage06_Data.asset", girl, 2, 2);
+    }
+
+    static void AddToWaves(string stagePath, GameObject enemy, int count, params int[] waveIndices)
+    {
+        StageData stage = AssetDatabase.LoadAssetAtPath<StageData>(stagePath);
+        if (stage == null) { Debug.LogWarning($"ステージが見つかりません：{stagePath}"); return; }
+        foreach (int i in waveIndices)
+        {
+            if (i < 0 || i >= stage.waves.Count) continue;
+            WaveData wave = stage.waves[i];
+            if (wave.enemyEntries.Exists(e => e.enemyPrefab == enemy)) continue;
+            wave.enemyEntries.Add(new EnemySpawnEntry { enemyPrefab = enemy, count = count });
+        }
+        stage.enemies.Clear();
+        Chapter0SetupMenu.FillEnemyList(stage);
+        EditorUtility.SetDirty(stage);
     }
 
     // ━━━ 動物（2026-10-21）【性能は仮】：武器は持たない。スキル（倒すと奪える）は、中身が決まってから ━━━

@@ -43,7 +43,7 @@ public static class BeastGrimoireMenu
             Common(w, book, icon, orb);
             w.attackRange = 4.5f;
             Timing(w, 0.35f, 1.3f, 1.85f);   // 3.5秒に1回、2発
-            Levels(w, 11f, 0.6f);
+            Levels(w, 18f, 0.4f);   // 2026-10-25：攻撃力の計算の変更に合わせた（11・0.6 → 18・0.4）
             w.defaultRadius = 1.2f; w.altRadius = 2.5f;
             w.orbitSpeed = 70f; w.orbitSpeedAtMax = 45f; w.radiusChangeTime = 0.35f;
             w.orbitShape = OrbitShape.Ellipse; w.orbitEllipseRatio = 0.85f; w.orbitPrecessionSpeed = 12f;
@@ -104,7 +104,7 @@ public static class BeastGrimoireMenu
             {
                 attackPower = Mathf.Round(power * (1f + 0.2f * i)),
                 defensePower = 0f,
-                attackReferenceRate = reference,
+                attackReferenceRate = Mathf.Round(reference * (1f + 0.05f * i) * 100f) / 100f,
                 criticalRate = 0.08f,
                 criticalMultiplier = 2f,
                 maxDamagePercent = 100f,
