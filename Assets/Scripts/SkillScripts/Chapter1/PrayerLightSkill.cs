@@ -21,6 +21,11 @@ public class PrayerLightSkill : SkillBase
     public float tickInterval = 0.5f;
     [Tooltip("敵が使う時、仲間を探す距離")]
     public float allySearchRadius = 6f;
+    [Header("=== 敵（聖職者）が使う時（2026-10-26）===")]
+    [Tooltip("毎秒、輪の中の仲間の最大HPのこの割合を回復する（村長戦：輪がある間に守り、消えた瞬間に叩く）")]
+    public float enemyHealRatioPerSecond = 0.05f;
+    [Tooltip("輪の中の仲間が受けるダメージの倍率（守りが上がる）")]
+    public float enemyDamageTaken = 0.55f;
     [Tooltip("輪の色")]
     public Color color = new Color(1f, 0.88f, 0.45f, 0.8f);
 
@@ -36,6 +41,16 @@ public class PrayerLightSkill : SkillBase
         Transform at = PickPlace();
         Vector3 pos = at != null ? at.position : CasterPosition;
 
+        // ★ 2026-10-26：敵が使う時は、置いた相手の最大HPに合わせて大きく回復し、守りも大きく上げる
+        //   （以前は毎秒3ほどで、村長の大きなHPにはほとんど効かなかった）
+        float taken = currentLevel >= 3 ? 0.85f : 1f;
+        if (IsEnemyCast)
+        {
+            EnemyController target = at != null ? at.GetComponent<EnemyController>() : null;
+            if (target != null) healPerSecond = Mathf.Max(healPerSecond, target.maxHP * enemyHealRatioPerSecond);
+            taken = Mathf.Min(taken, enemyDamageTaken);
+        }
+
         // 使い手から置く場所へ、光の筋が飛ぶ
         if (at != null && at != CasterTransform)
             SkillFx.Beam(CasterPosition + Vector3.up * 0.4f, pos, color, 0.35f);
@@ -44,7 +59,7 @@ public class PrayerLightSkill : SkillBase
         obj.transform.position = pos;
         PrayerLightZone zone = obj.AddComponent<PrayerLightZone>();
         zone.Setup(caster, r, d, tickInterval, healPerSecond,
-            damageTaken: currentLevel >= 3 ? 0.85f : 1f,
+            damageTaken: taken,
             follow: currentLevel >= 5 ? at : null,
             color: color);
     }

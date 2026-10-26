@@ -31,7 +31,7 @@ public static class WeaponPersonalityMenu
         Edit($"{Chapter0}/P_CrudeBow.asset", w =>
         {
             Orbit(w, 1.0f, 2.4f, 100f, 60f, 0.2f);
-            Attack(w, 5.85f, 0.1f, 0.35f, 0.55f, 10f);   // 2026-10-25：もっと速く（1.6→1.0秒）
+            Attack(w, 5.85f, 0.1f, 0.5f, 0.8f, 10f);   // 2026-10-26：1.0→1.4秒（敵の弓も同じ。速すぎた）   // 2026-10-25：もっと速く（1.6→1.0秒）
             Power(w, 16f, 0.29f, 0f);   // 2026-10-26 遠距離 ×1.4・射程 ×1.3 → 強すぎたので ×0.7（連射が速い）
             w.projectileSpeed = 12f;
             w.projectileSpinSpeed = 0f;
@@ -127,6 +127,7 @@ public static class WeaponPersonalityMenu
             Attack(w, 5.2f, 0.12f, 0.47f, 0.71f, 20f);   // 2026-10-25：1.65→1.3秒。2026-10-26 射程 ×1.3
             Power(w, 20f, 0.29f, 0.1f);   // 2026-10-26 遠距離の防御 ×1.2 → ×0.8
             w.slashCount = 1;
+            w.blockMultiplier = 2f;   // 2026-10-26：防ぐ倍率は低め
             w.projectileSpeed = 12f;   // 2026-10-25：9→12
             w.projectileSpinSpeed = 0f;
         });
@@ -152,6 +153,7 @@ public static class WeaponPersonalityMenu
             Hits(w, 3);   // 中くらいの威力で、広く3回
             w.slashRadius = 1.4f;
             w.weaponType = WeaponType.Defense;   // 2026-10-25：近接の防御（敵の弾を打ち消し、近接の一撃も受け止める）
+            w.blockMultiplier = 2.5f;   // 2026-10-26：防ぐ倍率は低め（攻撃もできる武器なので）
         });
 
         // ━━━ 防御 ━━━
@@ -162,6 +164,7 @@ public static class WeaponPersonalityMenu
             Shape(w, 0.8f, 40f);
             w.firingDuration = 0.1f; w.postFireDuration = 0.45f; w.chargingDuration = 0.75f;
             w.slashCount = 1;   // 2026-10-25：2→1
+            w.blockMultiplier = 6f;   // 2026-10-26：盾は防ぐ倍率を高く
             Power(w, 12f, 0.55f, 0f);   // 2026-10-25：参照率 0.5→0.55（攻撃力の計算が変わり、実際の威力は約2倍）
             w.slashRadius = 0.8f;
             NoExtraSlash(w, false);

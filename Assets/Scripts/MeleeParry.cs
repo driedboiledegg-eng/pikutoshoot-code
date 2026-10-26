@@ -6,9 +6,10 @@ using UnityEngine;
 public static class MeleeParry
 {
     // 打ち消した後のダメージ
-    public static float Reduce(float incoming, float defensePower)
+    // multiplier：防御武器ごとの防ぐ倍率（WeaponData.blockMultiplier。2026-10-26 以前はどれも 5）
+    public static float Reduce(float incoming, float defensePower, float multiplier = 5f)
     {
-        if (defensePower * 5f >= incoming) return 0f;
+        if (defensePower * multiplier >= incoming) return 0f;
         return Mathf.Max(0f, incoming - defensePower);
     }
 
@@ -20,7 +21,7 @@ public static class MeleeParry
         foreach (MeleeWeapon w in p.GetComponentsInChildren<MeleeWeapon>())
         {
             if (w == null || !w.CanParryMelee) continue;
-            float left = Reduce(damage, w.ParryPower);
+            float left = Reduce(damage, w.ParryPower, w.BlockMultiplier);
             w.PlayParry(attackerPos);
             return left;
         }

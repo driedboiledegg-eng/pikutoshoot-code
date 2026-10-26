@@ -182,6 +182,10 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("突進速度（近接のみ）")]
     public float dashSpeed = 15f;
 
+    [Tooltip("防御武器が防ぐ時の倍率（2026-10-26）。防ぐ力 ＝ 一撃 × この倍率 が、来た攻撃・弾以上なら全部消す。\n" +
+             "盾は高く、木剣・熊手などは低く。攻撃の武器では使わない")]
+    public float blockMultiplier = 5f;
+
     [Tooltip("斬撃回数（近接のみ）")]
     public int slashCount = 2;
 

@@ -58,7 +58,7 @@ public static class Chapter1SkillsMenu
             description = "足元に光る輪を置く。輪の中にいる間、少しずつ回復する",
             rarity = 2, cost = 12, cooldown = Up(18, 14), mp = Mp(30),
             baseHeal = Up(3, 7), hpRef = Up(0.005f, 0.01f), range = Up(1, 1.4f), duration = Up(1, 1.3f),
-            enemy = "聖職者", enemyCooldown = 9, rate = 0.9f, firstUse = 3, target = SkillTargetType.SmallArea },
+            enemy = "聖職者", enemyCooldown = 11, rate = 0.9f, firstUse = 3, target = SkillTargetType.SmallArea },
 
         new Def { type = SkillType.Rally, file = "Rally", name = "号令", component = typeof(RallySkill),
             description = "周りの味方の攻撃と速さを上げる。プレイヤーが使うと武器が速く・強くなる",

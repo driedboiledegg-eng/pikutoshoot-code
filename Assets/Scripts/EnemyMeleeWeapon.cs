@@ -252,7 +252,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
         if (result != CollisionResult.Cancel) return;
 
-        float myEffectiveHP = myDamage * 5f;
+        float myEffectiveHP = myDamage * BlockMultiplier;   // 2026-10-26 武器ごとの倍率
         float projHP = proj.projectileHP;
 
         // ★ 防いだ時：弾を弾くような光と火花（プレイヤーの近接武器と同じ演出）
@@ -265,7 +265,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
         }
         else
         {
-            proj.projectileHP -= myEffectiveHP / 5f;
+            proj.projectileHP -= myDamage;
             Debug.Log("🛡️ 敵の近接防御で弾HP減少：" +
                 proj.projectileHP);
         }
@@ -277,7 +277,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (weaponType != WeaponType.Defense || attackTimer < attackCooldown) return false;
         attackTimer = 0f;
         float power = GuardPower();
-        damage = MeleeParry.Reduce(damage, power);
+        damage = MeleeParry.Reduce(damage, power, BlockMultiplier);
         Vector3 at = Vector3.Lerp(transform.position, attackerPos, 0.35f);
         MeleeImpactEffect.PlayParry(at, attackerPos - at);
         BattleEvents.RaiseEnemyBlocked(at);
@@ -285,10 +285,23 @@ public class EnemyMeleeWeapon : MonoBehaviour
         return true;
     }
 
+    // ★ 2026-10-26：近接の一撃 ＝（武器の威力 ＋ 敵の攻撃力 × 0.5）× 参照率。
+    //   以前は敵の攻撃力（ステージの倍率込み）が入らず、村長などの近接のボスが弱すぎた
+    const float OwnerPowerShare = 0.5f;
+    float BlockMultiplier => weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f;
+    float lastStrikeDamage;
+    float StrikeDamage()
+    {
+        EnemyController ec = GetComponentInParent<EnemyController>();
+        float bp = ec != null ? ec.BasePower : 0f;   // スキルの強化込み
+        lastStrikeDamage = (attackPower * SkillStatus.Power(this) + bp * OwnerPowerShare) * attackReferenceRate;
+        return lastStrikeDamage;
+    }
+
     // 分身・呼び出した動物を攻撃（プレイヤーと同じ動き。一撃の瞬間に当てる）
     void AttackStandIn(Transform target)
     {
-        float damage = attackPower * attackReferenceRate * SkillStatus.Power(this);
+        float damage = StrikeDamage();
         Vector3 last = target.position;
         bool Strike()
         {
@@ -329,7 +342,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
                     Quaternion.identity);
         }
 
-        float damage = attackPower * attackReferenceRate * SkillStatus.Power(this); // ★ スキルの強化
+        float damage = StrikeDamage(); // ★ スキルの強化・敵の攻撃力も入る
         damage = MeleeParry.DefendPlayer(transform.position, damage);   // ★ プレイヤーの盾が受け止める
         if (damage <= 0f) return;
 
@@ -347,7 +360,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
     {
         if (player == null) return false;
         if (this != null) lastPosition = transform.position;
-        float damage = attackPower * attackReferenceRate * (this != null ? SkillStatus.Power(this) : 1f); // ★ スキルの強化
+        float damage = this != null ? StrikeDamage() : lastStrikeDamage; // ★ スキルの強化・敵の攻撃力も入る
         damage = MeleeParry.DefendPlayer(lastPosition, damage);   // ★ プレイヤーの盾が受け止める（2026-10-23）
         if (damage <= 0f) return true;
         PlayerController pc = player.GetComponent<PlayerController>();

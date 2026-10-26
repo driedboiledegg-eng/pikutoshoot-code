@@ -226,6 +226,7 @@ public class EnemyWeapon : MonoBehaviour
             wp.element = element;
             wp.weaponType = weaponType;
             wp.isEnemyProjectile = true;
+            wp.blockMultiplier = weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f;   // 2026-10-26
 
             Vector2 dir = (
                 incomingProj.transform.position -
@@ -278,6 +279,7 @@ public class EnemyWeapon : MonoBehaviour
             wp.element = element;
             wp.weaponType = weaponType;
             wp.isEnemyProjectile = true;
+            wp.blockMultiplier = weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f;   // 2026-10-26
             wp.maxTargetCount = maxBulletIntercept > 0
                 ? maxBulletIntercept : 0;
             wp.maxDamagePercent = maxDamagePercent;

@@ -902,6 +902,9 @@ public abstract class WeaponBase : MonoBehaviour
     public bool CanParryMelee =>
         weaponType == WeaponType.Defense && InvertHoldRadius && holdSource == null && currentState == WeaponState.Ready;
 
+    // ★ 2026-10-26：防ぐ時の倍率（武器ごと）
+    public float BlockMultiplier => weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f;
+
     public float ParryPower
     {
         get

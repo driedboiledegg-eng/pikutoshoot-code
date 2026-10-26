@@ -149,6 +149,19 @@ public class StageScrollManager : MonoBehaviour
     }
 
     // Wave開始
+    // ★ 2026-10-26：ボス・中ボスが出る Wave か（ボス・章のボス、または体力の大きい中ボス：門番・村長・魔物使い）
+    static bool IsBossWave(WaveData wave)
+    {
+        foreach (EnemySpawnEntry e in wave.enemyEntries)
+        {
+            EnemyController ec = e.enemyPrefab != null ? e.enemyPrefab.GetComponent<EnemyController>() : null;
+            if (ec == null || ec.profile == null) continue;
+            EnemyClass c = ec.profile.enemyClass;
+            if (c == EnemyClass.S || c == EnemyClass.A || (c == EnemyClass.B && ec.maxHP >= 200f)) return true;
+        }
+        return false;
+    }
+
     void StartWave(int index)
     {
         // ★ 最終WaveになったらBGMを切り替える
@@ -164,7 +177,7 @@ public class StageScrollManager : MonoBehaviour
 
             // ★ 2026-10-26：ボス・中ボスの Wave（特別な Wave）は bgm_boss があればそれ
             WaveData startWave = index < waves.Count ? waves[index] : null;
-            if (startWave != null && startWave.isSpecialWave && Sound.Clip("BGM", Sound.BgmBoss) != null)
+            if (startWave != null && (startWave.isSpecialWave || IsBossWave(startWave)) && Sound.Clip("BGM", Sound.BgmBoss) != null)
                 Sound.PlayBgm(null, Sound.BgmBoss);
             else if (isFinalWave &&
                 stage.finalWaveBGM != null)

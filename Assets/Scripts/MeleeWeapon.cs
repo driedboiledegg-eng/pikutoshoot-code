@@ -365,7 +365,7 @@ public class MeleeWeapon : WeaponBase
 
         if (result != CollisionResult.Cancel) return;
 
-        float myEffectiveHP = myDamage * 5f;
+        float myEffectiveHP = myDamage * BlockMultiplier;   // 2026-10-26 武器ごとの倍率
         float projHP = proj.projectileHP;
 
         Debug.Log($"⚔️ 斬撃相殺！ " +
@@ -403,7 +403,7 @@ public class MeleeWeapon : WeaponBase
         }
         else
         {
-            proj.projectileHP -= myEffectiveHP / 5f;
+            proj.projectileHP -= myDamage;
             Debug.Log($"⚔️ 弾HP残り：{proj.projectileHP}");
         }
     }

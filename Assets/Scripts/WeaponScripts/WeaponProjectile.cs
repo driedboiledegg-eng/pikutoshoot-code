@@ -32,6 +32,8 @@ public class WeaponProjectile : MonoBehaviour
     // 固有効果リスト
     // ★ 当たった手応えの強さ（0.15〜1。連射の速い武器ほど小さい。RangedWeapon が入れる）
     [HideInInspector] public float hitFeel = 1f;
+    // ★ 防御の弾が防ぐ時の倍率（撃った武器の WeaponData.blockMultiplier。2026-10-26）
+    [HideInInspector] public float blockMultiplier = 5f;
 
     [HideInInspector] public List<UniqueEffect> uniqueEffects =
         new List<UniqueEffect>();
@@ -563,7 +565,7 @@ public class WeaponProjectile : MonoBehaviour
 
     bool isDefenseType =
         defender.weaponType == WeaponType.Defense;
-    float defMultiplier = isDefenseType ? 5f : 1f;
+    float defMultiplier = isDefenseType ? defender.blockMultiplier : 1f;   // 2026-10-26 武器ごとの倍率
     float defEffectiveHP =
         defender.projectileHP * defMultiplier;
 
