@@ -183,7 +183,7 @@ public abstract class SkillBase : MonoBehaviour
             && Time.time >= playerAutoNextTime && CheckCondition())
         {
             playerAutoNextTime = Time.time + Mathf.Max(AutoGap, prepareDuration + postActivateDuration + 0.3f);
-            Sound.PlayFirst(Sound.SkillAuto, Sound.SkillCast, 0.8f);
+            Sound.Play(Sound.SkillAuto, 0.8f);   // 自動のスキルは、skill_auto を置いた時だけ鳴る（元は音なし）
             Activate(playSound: false);
         }
     }

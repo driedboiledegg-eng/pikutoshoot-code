@@ -156,6 +156,7 @@ public class DeathShopPanelUI : MonoBehaviour
 
         // ただよう光（飾り）
         CreateAmbientSparkles(root);
+        EnsureCloseButton(root);   // 光の飾りより上に
 
         // 見出し
         TextMeshProUGUI title = UITheme.NewText(root, "死神ショップ", 46f,
@@ -192,7 +193,8 @@ public class DeathShopPanelUI : MonoBehaviour
         UITheme.PlaceTopStretch(line.rectTransform, 30f, 152f, 3f);
         chromeTitle = title; chromeSubtitle = subtitle; chromeChip = chip; chromeGlow = glow; chromeLine = line;
 
-        // 閉じるボタン
+        // 閉じるボタン（★ 2026-10-26：見えていなかった。無ければ作り、必ずこの画面のいちばん上に置く）
+        EnsureCloseButton(root);
         if (closeButton != null)
         {
             UITheme.StyleButton(closeButton, CardPurple,
@@ -298,8 +300,8 @@ public class DeathShopPanelUI : MonoBehaviour
             foreach (TextMeshProUGUI t in closeButton.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
             closeButton.transition = Selectable.Transition.ColorTint;
             UITheme.PlaceTopRight((RectTransform)closeButton.transform, 34f, 34f, 92f, 92f);
-            closeButton.transform.SetAsLastSibling();
         }
+        EnsureCloseButton(root);   // 背景の屋台・看板を足した後に、もう一度いちばん上へ
 
         // 一覧は、看板と所持コインの下から
         if (itemContainer != null)
@@ -307,6 +309,28 @@ public class DeathShopPanelUI : MonoBehaviour
             ScrollRect scroll = itemContainer.GetComponentInParent<ScrollRect>();
             if (scroll != null) UITheme.Inset((RectTransform)scroll.transform, 108f, below + 90f, 116f, 130f);
         }
+    }
+
+    // ★ 閉じるボタン：無ければ作る。この画面（root）の直下・いちばん上に置き、表示して押せるようにする
+    //   （以前は別の親の下にあり、屋台の背景の後ろに隠れて押せなかった）
+    void EnsureCloseButton(RectTransform root)
+    {
+        if (closeButton == null)
+        {
+            Image img = UITheme.NewPanel(root, Color.white, "CloseButton", true);
+            img.sprite = UIArt.Get("Kit/close");
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            closeButton = img.gameObject.AddComponent<Button>();
+            closeButton.onClick.AddListener(ClosePanel);
+            UITheme.PlaceTopRight((RectTransform)closeButton.transform, 34f, 34f, 92f, 92f);
+        }
+        if (closeButton.transform.parent != root) closeButton.transform.SetParent(root, true);
+        closeButton.gameObject.SetActive(true);
+        closeButton.interactable = true;
+        Graphic g = closeButton.targetGraphic != null ? closeButton.targetGraphic : closeButton.GetComponent<Graphic>();
+        if (g != null) g.raycastTarget = true;
+        closeButton.transform.SetAsLastSibling();
     }
 
     // 背景にただよう光を作る（豪華さを出すための飾り）

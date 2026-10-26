@@ -61,9 +61,11 @@
 | `jingle_gameover` | ゲームオーバー | 2〜4秒 |
 
 ## 今入っている効果音（2026-10-26）
-34個すべて、効果音ラボ（https://soundeffect-lab.info/）の音を入れた。どの音を使ったかは docs/SOUND_CANDIDATES.md。
+数が多すぎたので、元から鳴っていた6種類だけにした（効果音ラボの音）：
+`melee_swing`（近接の攻撃）・`ranged_shot`（遠距離の攻撃。投げる時もこれ）・`enemy_hit`（当たる。会心もこれ）・`skill_cast`（スキル）・`jingle_clear`・`jingle_gameover`
+- ほかの名前は置いていないので鳴らない（奪う・拾うは、元どおり AudioManager のスキルの音）。自動のスキルは元どおり音なし
+- 外した28個は docs/SOUND_CANDIDATES.md に題名が残っているので、増やす時はそこから選び直せる
 - 条件：ゲームへの組み込みは無料・商用可・クレジット不要。**効果音のファイルそのものを配るのは禁止**（リポジトリを公開する時は、Assets/Resources/Audio/SE の音を外す）
-- 気に入らない音は、同じ名前のファイルで上書きすれば差し替わる
 - 以前のレトロな手作りの音は `python3 Tools/make_sfx.py <出力先>` で作り直せる（.wav）
 
 ## 使う前に

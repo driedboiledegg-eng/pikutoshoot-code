@@ -356,7 +356,7 @@ Style: medieval dark fantasy RPG, 16-bit era, crisp 1-pixel dark outlines, warm 
 3. CARD SLOT MARK (optional): a faint darker rectangular dent in the velvet, about 40x62 pixels, soft inner shadow, to show where one item card sits.
 ```
 
-## 18. 魔物使いの魔導書（作り直し）と、鋭い落ち葉の弾（2026-10-26）
+## 18. 魔物使いの魔導書（作り直し）と、鋭い落ち葉の弾（2026-10-26。取り込み済み）
 - 前の本はきれいすぎた（ボロボロに見えない）。弾も「葉の球」で、風の玉に見えた → 鋭い落ち葉が刃のように飛ぶ弾にする
 - 取り込み先は前と同じ：本 `Assets/assets/weapons/beast_grimoire_00.png`、アイコン `beast_grimoire_icon.png`、弾 `leaf_orb_0〜2.png`（3コマ）。置いたら「Tools/ストーリー/魔物使いに魔導書を持たせる」をもう一度実行
 - 向き：本は**まっすぐ立てた正面向き**（ゲームでは回さずに立てたまま揺らす）。弾は**右向き**（先が右・尾が左。進む向きに合わせて回す）
