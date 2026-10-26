@@ -558,8 +558,9 @@ public class EnemyVisualController : MonoBehaviour
             held.trail = MeleeMotionRunner.CreateTrail(t, held.renderer, Color.white, 0.08f,
                 RenderLayers.GetName(held.renderer), held.renderer.sortingOrder - 1);
 
-        // ★ プレイヤーの同じ武器と同じ回数だけ振る（槍なら3回突く）。防御で振る時は1回だけ
-        int slashes = defend ? 1 : MeleeWeapon.SlashCountFor(held.data, 1);
+        // ★ プレイヤーの同じ武器と同じ回数だけ振る（槍なら3回突く）。防御で振る時も同じ回数
+        // ★ 2026-10-25：防御で振る時も、本来の回数だけ振る（村長の木剣なら3回）
+        int slashes = MeleeWeapon.SlashCountFor(held.data, 1);
         int firstIndex = Random.Range(0, 2);
         for (int s = 0; s < slashes; s++)
         {

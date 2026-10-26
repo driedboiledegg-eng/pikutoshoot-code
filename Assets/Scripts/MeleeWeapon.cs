@@ -140,18 +140,14 @@ public class MeleeWeapon : WeaponBase
             }
         }
 
-        // ★ 弾を弾く時は、振りかぶらずに1回だけ、すぐ当てる。弾いた後は次まで早く戻る
+        // ★ 弾を弾く時：触れた瞬間に1回当てて弾を消し（間に合わせるため）、
+        //   そのまま武器の振る動きを本来の回数だけ振る（2026-10-25。以前は動きを省いて1回当てるだけで、村長の木剣も1回しか振らなかった）。
+        //   弾いた後は、次まで早く戻る
+        bool blocked = blockingBullet;
         if (blockingBullet)
         {
             blockingBullet = false;
-            PlayFireRelease();
-            Strike(0, 1);
-            yield return new WaitForSeconds(0.08f);
-            transform.localScale = BaseLocalScale;
-            isAttacking = false;
-            extraChargingTime = -chargingDuration * 0.6f;
-            ChangeState(WeaponState.PostFire);
-            yield break;
+            Strike(0, totalSlashCount);
         }
 
         for (int i = 0; i < totalSlashCount; i++)
@@ -184,6 +180,7 @@ public class MeleeWeapon : WeaponBase
         transform.localScale = BaseLocalScale;
         if (swingTrail != null) swingTrail.emitting = false;
         isAttacking = false;
+        if (blocked) extraChargingTime = -chargingDuration * 0.6f;
         ChangeState(WeaponState.PostFire);
     }
 
