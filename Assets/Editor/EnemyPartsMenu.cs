@@ -192,7 +192,7 @@ public static class EnemyPartsMenu
         bool ownArt = File.Exists($"{EnemyArt}/{SickleGirlArt}/layout.json");
         string art = ownArt ? SickleGirlArt : "farmer_parts";
         Chapter0SetupMenu.CreateEnemy(SickleGirl, $"{EnemyArt}/{art}/{art}_00.png", null, profile,
-            30f, 1.15f, 6f, 9, EnemyMovementType.Zigzag, null, eSickle, obj =>
+            30f, 0.85f, 6f, 9, EnemyMovementType.Zigzag, null, eSickle, obj =>   // 2026-10-26 速さ 1.15→0.85
             {
                 EnemyController ec = obj.GetComponent<EnemyController>();
                 ec.zigzagAmplitude = 1.0f;
