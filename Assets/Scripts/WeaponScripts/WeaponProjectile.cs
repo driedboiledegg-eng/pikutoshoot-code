@@ -32,6 +32,9 @@ public class WeaponProjectile : MonoBehaviour
     // 固有効果リスト
     // ★ 当たった手応えの強さ（0.15〜1。連射の速い武器ほど小さい。RangedWeapon が入れる）
     [HideInInspector] public float hitFeel = 1f;
+
+    [Tooltip("弾の絵が向いている方向（度）。90＝上向き（矢など、今までの弾）、0＝右向き（葉の球など）。進む向きに絵の先を合わせる")]
+    public float spriteForwardAngle = 90f;
     // ★ 防御の弾が防ぐ時の倍率（撃った武器の WeaponData.blockMultiplier。2026-10-26）
     [HideInInspector] public float blockMultiplier = 5f;
 
@@ -230,7 +233,7 @@ public class WeaponProjectile : MonoBehaviour
 
         float angle = Mathf.Atan2(direction.y, direction.x)
                       * Mathf.Rad2Deg;
-        transform.rotation = Quaternion.Euler(0, 0, angle - 90f);
+        transform.rotation = Quaternion.Euler(0, 0, angle - spriteForwardAngle);
 
         // ★ 属性に応じた色の軌跡パーティクルを付ける
         AttachElementTrailParticle();
@@ -268,7 +271,7 @@ public class WeaponProjectile : MonoBehaviour
                 moveDirection.y, moveDirection.x)
                 * Mathf.Rad2Deg;
             transform.rotation =
-                Quaternion.Euler(0, 0, angle - 90f);
+                Quaternion.Euler(0, 0, angle - spriteForwardAngle);
         }
 
         // ★変更：ブーメランの動き（弧を描きながら進む）
@@ -438,7 +441,7 @@ public class WeaponProjectile : MonoBehaviour
                         moveDirection.y, moveDirection.x)
                         * Mathf.Rad2Deg;
                     transform.rotation =
-                        Quaternion.Euler(0, 0, angle - 90f);
+                        Quaternion.Euler(0, 0, angle - spriteForwardAngle);
 
                     if (isHoming)
                         homingTarget = nextEnemy.transform;
@@ -785,7 +788,7 @@ bool CheckReflect(WeaponProjectile proj)
             moveDirection.y, moveDirection.x)
             * Mathf.Rad2Deg;
         transform.rotation =
-            Quaternion.Euler(0, 0, angle - 90f);
+            Quaternion.Euler(0, 0, angle - spriteForwardAngle);
     }
 
     // ★追加：ある地点に向かって、弧を描きながら進む方向を計算する

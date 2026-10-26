@@ -177,6 +177,10 @@ public static class BeastGrimoireMenu
             main.startColor = LeafGreen;
         }
 
+        // ★ 2026-10-26：葉の球の絵は右向き（頭が右・尾が左）。進む向きに頭を合わせる
+        WeaponProjectile wpOrb = obj.GetComponent<WeaponProjectile>();
+        if (wpOrb != null) wpOrb.spriteForwardAngle = 0f;
+
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(obj, OrbPrefabPath);
         if (existing != null) PrefabUtility.UnloadPrefabContents(obj);
         else Object.DestroyImmediate(obj);

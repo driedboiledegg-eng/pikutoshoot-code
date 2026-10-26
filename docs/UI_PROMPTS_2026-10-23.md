@@ -355,3 +355,16 @@ Style: medieval dark fantasy RPG, 16-bit era, crisp 1-pixel dark outlines, warm 
 2. VELVET TILE: a perfectly seamless tileable square of the same deep red velvet, 64x64 pixels, very subtle even texture only, no folds, no highlights, no border, edges must match when repeated.
 3. CARD SLOT MARK (optional): a faint darker rectangular dent in the velvet, about 40x62 pixels, soft inner shadow, to show where one item card sits.
 ```
+
+## 18. 魔物使いの魔導書（作り直し）と、鋭い落ち葉の弾（2026-10-26）
+- 前の本はきれいすぎた（ボロボロに見えない）。弾も「葉の球」で、風の玉に見えた → 鋭い落ち葉が刃のように飛ぶ弾にする
+- 取り込み先は前と同じ：本 `Assets/assets/weapons/beast_grimoire_00.png`、アイコン `beast_grimoire_icon.png`、弾 `leaf_orb_0〜2.png`（3コマ）。置いたら「Tools/ストーリー/魔物使いに魔導書を持たせる」をもう一度実行
+- 向き：本は**まっすぐ立てた正面向き**（ゲームでは回さずに立てたまま揺らす）。弾は**右向き**（先が右・尾が左。進む向きに合わせて回す）
+```
+Pixel art game sprite sheet on a flat magenta (#FF00FF) background, pieces clearly separated with wide gaps, no text, no letters, no numbers.
+Style: medieval dark fantasy, belongs to a half-demon beast tamer who wears a purple coat with feathers, crisp 1-pixel dark outlines, 16-bit era, limited palette (rotten leather browns, stained yellow-grey paper, dark moss green, deep purple, a faint sickly green glow). Serious and grim, not cute.
+
+1. WEAPON in-game sprite, about 48x56 pixels: a badly ruined grimoire standing upright, front view, not tilted, cover facing the viewer and slightly open at the top. The dark leather cover is cracked, scorched black at the edges, with a large chunk torn out of one corner and claw marks raking across it. The spine is split and held together with crude stitches and a rusted chain wrapped around it. Loose, torn, curling pages stick out at odd angles, some half burnt, one page hanging by a thread. Patches of moss and a few withered dark leaves grow out of the cracks, one black-purple feather jammed in the binding. A faint green glow seeps out only through the cracks and torn spots.
+2. the same ruined book as an inventory ICON, about 64x64 pixels, drawn larger and bolder with the same damage, readable at small size.
+3. the PROJECTILE, 3 animation frames in one row, each about 40x16 pixels, all pointing to the RIGHT: a single long, razor-sharp dead leaf shaped like a curved blade, dark green fading to rusty brown at the edges, with a hard bright edge along the cutting side and a pointed tip at the right end. Behind it on the left, two or three thin motion streaks and a few tiny torn leaf fragments. The three frames show the leaf fluttering slightly as it flies (frame 1 level, frame 2 tip tilted a little up, frame 3 tip tilted a little down), same size and position in each frame. No glowing orb, no round shape, no swirl of wind.
+```

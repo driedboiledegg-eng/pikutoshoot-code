@@ -1281,6 +1281,12 @@ public abstract class WeaponBase : MonoBehaviour
         WeaponLevelData lvData = data.GetLevelData(level);
         if (lvData == null) return;
 
+        // ★ 2026-10-26：本（念じる武器）は回さず、まっすぐ立てたまま
+        bool upright = data.moveType == WeaponMoveType.Ranged && data.rangedMotion == RangedMotion.Cast;
+        KeepUpright keep = GetComponent<KeepUpright>();
+        if (upright && keep == null) gameObject.AddComponent<KeepUpright>();
+        else if (!upright && keep != null) Destroy(keep);
+
         attackPower = lvData.attackPower;
         attackReferenceRate = lvData.attackReferenceRate;
         criticalRate = lvData.criticalRate;

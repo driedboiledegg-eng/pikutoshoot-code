@@ -462,7 +462,7 @@ public class EnemyPartsVisual : MonoBehaviour
     }
 
     // ━━━ 武器の持ち方 ━━━
-    public enum Grip { OneHand, TwoHand, Bow, Shield }
+    public enum Grip { OneHand, TwoHand, Bow, Shield, Book }
 
     public static Grip GripFor(WeaponData data, SpriteRenderer sr)
     {
@@ -471,6 +471,8 @@ public class EnemyPartsVisual : MonoBehaviour
         if (data.weaponType == WeaponType.Defense && data.moveType == WeaponMoveType.Melee && data.meleeMotion == MeleeMotion.Bash)
             return Grip.Shield;
         if (data.moveType == WeaponMoveType.Ranged && data.rangedMotion == RangedMotion.Draw) return Grip.Bow;
+        // ★ 2026-10-26：本（念じる武器）は、まっすぐ立てて体の前に開いて持つ（相手の方へ回さない）
+        if (data.moveType == WeaponMoveType.Ranged && data.rangedMotion == RangedMotion.Cast) return Grip.Book;
         if (data.moveType == WeaponMoveType.Melee && (data.meleeMotion == MeleeMotion.Thrust || data.meleeMotion == MeleeMotion.Smash))
             return Grip.TwoHand;
         // 投げる武器でも、細長い物（鍬・手斧・槍）は両手で構える
@@ -520,6 +522,14 @@ public class EnemyPartsVisual : MonoBehaviour
                 float sideX = aim.x >= 0f ? 1f : -1f;
                 angle = tall ? 0f : 90f;
                 position = hold + new Vector3(sideX * 0.2f, -0.04f, 0f) + (Vector3)(aim * 0.08f);
+                break;
+            }
+            case Grip.Book:
+            {
+                // 本は立てたまま、体の前（相手の側へ少し）に。ゆっくり上下に揺れる
+                float sideX = aim.x >= 0f ? 1f : -1f;
+                angle = Mathf.Sin(Time.time * 1.6f) * 4f;
+                position = hold + new Vector3(sideX * 0.18f, 0.06f + Mathf.Sin(Time.time * 2.2f) * 0.02f, 0f) + (Vector3)(aim * 0.1f);
                 break;
             }
             case Grip.TwoHand:
@@ -592,6 +602,10 @@ public class EnemyPartsVisual : MonoBehaviour
             case Grip.TwoHand:
                 a = PointOnWeapon(w, -0.55f);
                 b = PointOnWeapon(w, -0.05f);
+                break;
+            case Grip.Book:
+                a = PointOnWeapon(w, -0.5f, -0.6f);    // 本の下の両端を持つ
+                b = PointOnWeapon(w, -0.5f, 0.6f);
                 break;
             case Grip.Shield:
                 a = PointOnWeapon(w, 0f);              // 盾の真ん中（裏の取っ手）
