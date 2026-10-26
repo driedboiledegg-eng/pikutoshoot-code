@@ -24,7 +24,7 @@ public class StageCardUI : MonoBehaviour
 
     [Header("=== 演出：解放・クリア ===")]
     [Tooltip("解放された瞬間に光るフラッシュの色")]
-    public Color unlockFlashColor = new Color(0.7f, 0.9f, 1f, 0.85f);
+    public Color unlockFlashColor = new Color(1f, 0.82f, 0.3f, 0.9f);   // 2026-10-26 青→金（演出は UnlockGold を使う）
 
     [Tooltip("クリアした瞬間に光るフラッシュの色")]
     public Color clearFlashColor = new Color(1f, 0.85f, 0.2f, 0.85f);
@@ -218,36 +218,59 @@ public class StageCardUI : MonoBehaviour
         StartCoroutine(ClearEffectCoroutine());
     }
 
-    // ─── 解放演出：光が弾けてロックオーバーレイが解けていく ───
+    // ─── 解放演出（2026-10-26）：鍵の掛かったカードが震え、くるりと裏返って、解放されたカードになる。光は金色 ───
+    //   以前は、解放済みのカードが小さくなり、青く光って戻るだけだった
+    static readonly Color UnlockGold = new Color(1f, 0.82f, 0.3f, 0.9f);
+
     IEnumerator UnlockEffectCoroutine()
     {
-        // ★ 演出のために、一瞬だけロック中の見た目に戻してから解放する
-        Image overlayImg = lockOverlay != null
-            ? lockOverlay.GetComponent<Image>() : null;
-
+        // ① まずロック中の見た目（鍵の覆い・暗い絵）を見せる
+        Image overlayImg = lockOverlay != null ? lockOverlay.GetComponent<Image>() : null;
         if (lockOverlay != null)
         {
             lockOverlay.SetActive(true);
-            if (overlayImg != null && lockOverlayBaseColor.a > 0f)
-                overlayImg.color = lockOverlayBaseColor;
+            if (overlayImg != null && lockOverlayBaseColor.a > 0f) overlayImg.color = lockOverlayBaseColor;
         }
         if (stageImage != null) stageImage.color = LockedTint;
+        if (cardButton != null) cardButton.interactable = false;
+        Vector3 rest = Vector3.one * baseScale;
+        transform.localScale = rest;
+        yield return new WaitForSecondsRealtime(0.25f);
 
-        PlayFlash(unlockFlashColor);
-        PlayRing(unlockFlashColor);
-        StartCoroutine(PopScale(transform, baseScale));
+        // ② 鍵がガタガタ震え、金色の光がにじむ
+        PlayFlash(new Color(UnlockGold.r, UnlockGold.g, UnlockGold.b, 0.35f));
+        yield return StartCoroutine(ShakeCard(0.35f, 6f));
 
-        if (overlayImg != null)
-            yield return StartCoroutine(
-                FadeOutOverlay(overlayImg, lockOverlay, unlockRevealDuration));
-        else if (lockOverlay != null)
-            lockOverlay.SetActive(false);
+        // ③ くるりと裏返る（横に縮む → 解放の見た目に替える → 広がる）
+        const float half = 0.16f;
+        for (float t = 0f; t < half; t += Time.unscaledDeltaTime)
+        {
+            float k = t / half;
+            transform.localScale = new Vector3(rest.x * Mathf.Cos(k * Mathf.PI * 0.5f), rest.y * (1f + 0.08f * k), 1f);
+            yield return null;
+        }
+        if (lockOverlay != null) lockOverlay.SetActive(false);
+        ApplyFinalVisual();
+        for (float t = 0f; t < half; t += Time.unscaledDeltaTime)
+        {
+            float k = t / half;
+            transform.localScale = new Vector3(rest.x * Mathf.Sin(k * Mathf.PI * 0.5f), rest.y * (1.08f - 0.08f * k), 1f);
+            yield return null;
+        }
+        transform.localScale = rest;
 
-        if (stageImage != null)
-            yield return StartCoroutine(
-                ColorLerp(stageImage, stageImage.color, Color.white, unlockRevealDuration));
+        // ④ 表になった瞬間に金色の光と輪、少し弾む
+        PlayFlash(UnlockGold);
+        PlayRing(UnlockGold);
+        Haptics.Light();
+        for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
+        {
+            transform.localScale = rest * (1f + 0.08f * Mathf.Sin(t / 0.3f * Mathf.PI));
+            yield return null;
+        }
 
         // ★ 最後に必ず正しい見た目へ揃えて終わる
+        transform.localScale = rest;
         ApplyFinalVisual();
     }
 
@@ -316,6 +339,7 @@ public class StageCardUI : MonoBehaviour
     void OnDisable()
     {
         StopAllCoroutines();
+        transform.localScale = Vector3.one * baseScale;   // 裏返る途中で止まっても、細いまま残らないように
         ApplyFinalVisual();
     }
 

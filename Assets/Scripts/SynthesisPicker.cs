@@ -160,7 +160,7 @@ public class SynthesisPicker : MonoBehaviour
         plan.Recalc();
         foreach (var kv in marks) kv.Value.gameObject.SetActive(plan.materials.Contains(kv.Key));
         status.text = plan.ChosenLine;
-        status.color = plan.enoughShards ? UITheme.Text : UITheme.Danger;
+        status.color = plan.enoughShards && plan.hasRequiredCopy ? UITheme.Text : UITheme.Danger;
         int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
         goldLine.text = $"ゴールド　{plan.gold:N0}（所持 {gold:N0}）" + (plan.enoughGold ? "" : "　足りません");
         goldLine.color = plan.enoughGold ? UITheme.SubText : UITheme.Danger;

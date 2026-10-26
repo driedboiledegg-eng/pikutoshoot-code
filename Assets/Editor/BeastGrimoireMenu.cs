@@ -62,7 +62,7 @@ public static class BeastGrimoireMenu
             Timing(w, 0.5f, 1.6f, 2.0f);
             Levels(w, 3f, 0.25f);   // 強すぎたので下げた（2026-10-23）。魔物使いの基礎攻撃力も 14→11
             w.stealResult = player;
-            w.stealChance = 0.35f;
+            w.stealChance = 0.15f;   // 2026-10-26：0.35→0.15
         });
 
         AttachToTamer(enemy);

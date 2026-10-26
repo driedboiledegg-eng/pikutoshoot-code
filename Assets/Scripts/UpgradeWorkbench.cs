@@ -329,8 +329,8 @@ public class UpgradeWorkbench : MonoBehaviour
         resultCard.Set(InfoFor(target, level + 1));
 
         // 材料の置き場：必要な数だけ。入っている物は小さな札、足りない分はかけらの印と使う数
-        int shardEach = Synthesis.ShardsPerCopy(plan.rarity);
         int shards = GameManager.Instance != null ? GameManager.Instance.skillPoints : 0;
+        int firstShardSlot = Mathf.Max(plan.materials.Count, 1);   // ★ 2026-10-26 1つ目は必ず同じ物
         // ★ 2026-10-26：必要な数が倍（最大8個）になったので、5個以上は小さく3列にする
         GridLayoutGroup grid = slotRow.GetComponent<GridLayoutGroup>();
         if (grid != null)
@@ -359,9 +359,19 @@ public class UpgradeWorkbench : MonoBehaviour
                 b.onClick.AddListener(() => { if (!busy) RemoveMaterial(captured); });
                 filledSlots.Add((m, slot));
             }
+            else if (i == 0)
+            {
+                // ★ 2026-10-26：1つ目は必ず同じ物（かけらでは埋められない）
+                TextMeshProUGUI need = UITheme.NewText(slot, "同じ物\nが必要", plan.need > 4 ? 18f : 24f,
+                    new Color(1f, 0.85f, 0.5f), TextAlignmentOptions.Center, "NeedCopy");
+                need.fontStyle = FontStyles.Bold;
+                TextOutline.Set(need, 0.25f, new Color32(30, 14, 6, 255));
+                UITheme.Stretch(need.rectTransform, 4f, 4f, 4f, 4f);
+            }
             else
             {
-                // かけらで埋める分
+                // かけらで埋める分（枠が増えるほど多く要る：1枠目＝1個分、2枠目＝2個分…）
+                int shardEach = Synthesis.ShardsForSlot(i - firstShardSlot + 1, plan.rarity);
                 Image shard = UIArt.Icon(slot, UIArt.Get("Icons/icon_shard"), "Shard");
                 RectTransform sr = shard.rectTransform;
                 sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.62f);
@@ -385,7 +395,7 @@ public class UpgradeWorkbench : MonoBehaviour
         goldText.text = $"{plan.gold:N0} G";
         goldText.color = plan.enoughGold ? new Color(0.3f, 0.16f, 0.04f) : UITheme.Danger;
         status.text = plan.ChosenLine + (plan.enoughGold ? "" : $"　ゴールドが足りません（所持 {gold:N0}）");
-        status.color = plan.enoughShards && plan.enoughGold ? UITheme.LightText : new Color(1f, 0.6f, 0.55f);
+        status.color = plan.enoughShards && plan.enoughGold && plan.hasRequiredCopy ? UITheme.LightText : new Color(1f, 0.6f, 0.55f);
     }
 
     void Update()

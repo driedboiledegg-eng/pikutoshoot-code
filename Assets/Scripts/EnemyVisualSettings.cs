@@ -256,7 +256,7 @@ public class EnemyVisualSettings : ScriptableObject
     [Min(1f)] public float stealSameElementMultiplier = 2f;
 
     [Tooltip("クリティカルで止めを刺した時、奪う確率に足す値")]
-    [Range(0f, 1f)] public float stealCriticalBonus = 0.1f;
+    [Range(0f, 1f)] public float stealCriticalBonus = 0.05f;   // 2026-10-26：0.1→0.05
 
     [Tooltip("奪う確率の上限")]
     [Range(0f, 1f)] public float stealMaxChance = 0.9f;

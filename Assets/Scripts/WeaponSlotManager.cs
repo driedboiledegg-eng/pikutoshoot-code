@@ -122,6 +122,24 @@ public class WeaponSlotManager : MonoBehaviour
         return true;
     }
 
+    // ★ 2026-10-26：武器の最初の角度。同じ武器どうしで等間隔にする（弓2・剣1なら、弓は180度ずつ）。
+    //   ちがう武器のグループは、そのグループの最初の武器が以前並んでいた位置（全体を等分した位置）からずらす
+    //   ホームの軌道のプレビュー（WeaponPreview）も同じ並べ方
+    public static float StartAngle(System.Func<int, WeaponData> dataAt, int count, int i)
+    {
+        WeaponData data = dataAt(i);
+        int groupFirst = -1, groupIndex = 0, groupCount = 0;
+        for (int j = 0; j < count; j++)
+        {
+            if (dataAt(j) != data) continue;
+            if (groupFirst < 0) groupFirst = j;
+            if (j < i) groupIndex++;
+            groupCount++;
+        }
+        if (groupFirst < 0) { groupFirst = i; groupCount = 1; }
+        return 90f + (360f / count) * groupFirst + (360f / groupCount) * groupIndex;
+    }
+
     // 装備中の武器を全て生成する
     public void SpawnEquippedWeapons()
 {
@@ -154,8 +172,7 @@ public class WeaponSlotManager : MonoBehaviour
 
         if (prefab == null) continue;
 
-        float startAngle = 90f +
-            (360f / weaponCount) * i;
+        float startAngle = StartAngle(k => equippedWeaponData[k], weaponCount, i);
 
         GameObject weaponObj = Instantiate(
             prefab,

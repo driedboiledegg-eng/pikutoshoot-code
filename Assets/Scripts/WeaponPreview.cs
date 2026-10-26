@@ -186,7 +186,7 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
                 Destroy(obj);
                 continue;
             }
-            weapon.startAngle = 90f + 360f / equipped.Count * i;
+            weapon.startAngle = WeaponSlotManager.StartAngle(k => equipped[k].weaponData, equipped.Count, i);
             weapon.holdSource = () => holding;
             weapon.ApplyWeaponData(data, equipped[i].level);
             weapons.Add(weapon);

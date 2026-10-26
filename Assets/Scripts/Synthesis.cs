@@ -7,6 +7,8 @@ using System.Collections.Generic;
 //     2026-10-26：武器・スキルは倍（2・4・6・8個、合計20個）。アクセサリはそのまま
 //   ・材料にできるのは、同じ物で「装備中・ロック・お気に入り」でない物。どれを使うかはプレイヤーが選ぶ（SynthesisPicker）
 //   ・重複が足りない分は、スキルのかけらで埋められる（1個分のかけらはレア度で決まる）
+//   ・2026-10-26：同じ物が1つは必ず要る。かけらで埋める枠は、増えるほど高くなる
+//     （C で4個要る時：同じ物1つ＋かけら 5・10・15。1枠目＝1個分、2枠目＝2個分…）
 public static class Synthesis
 {
     // 次のレベルに必要な重複の数
@@ -16,6 +18,11 @@ public static class Synthesis
     // 重複1個の代わりになる、スキルのかけらの数（C・R・SR・SSR・UR）【仮】
     static readonly int[] ShardsByRarity = { 5, 10, 20, 40, 80 };
     public static int ShardsPerCopy(int rarity) => ShardsByRarity[Mathf.Clamp(rarity, 0, 4)];
+
+    // かけらで埋める k 枠目（1から）に要るかけら：1個分 × k
+    public static int ShardsForSlot(int k, int rarity) => ShardsPerCopy(rarity) * Mathf.Max(1, k);
+    // missing 枠をかけらで埋める合計（1個分 ×（1＋2＋…＋missing））
+    public static int ShardCostFor(int missing, int rarity) => ShardsPerCopy(rarity) * missing * (missing + 1) / 2;
 
     public class Plan
     {
@@ -28,7 +35,8 @@ public static class Synthesis
         public int shardCost;       // 埋めるのに要るかけら
         public int gold;            // 要るゴールド
         public bool enoughGold, enoughShards;
-        public bool CanUpgrade => !isMax && enoughGold && enoughShards;
+        public bool hasRequiredCopy;   // 同じ物を1つ以上選んでいる
+        public bool CanUpgrade => !isMax && enoughGold && enoughShards && hasRequiredCopy;
         public List<object> materials = new List<object>();   // 選んだ材料
 
         // 選んだ材料に合わせて、足りない数・かけら・足りるかを計算し直す
@@ -36,7 +44,8 @@ public static class Synthesis
         {
             if (isMax) return;
             missing = Mathf.Max(0, need - materials.Count);
-            shardCost = missing * ShardsPerCopy(rarity);
+            shardCost = ShardCostFor(missing, rarity);
+            hasRequiredCopy = materials.Count >= 1;
             enoughGold = Gold >= gold;
             enoughShards = Shards >= shardCost;
         }
@@ -45,11 +54,12 @@ public static class Synthesis
         // 画面に出す説明（1行目：重複、2行目：ゴールド）
         public string CopiesLine =>
             isMax ? "最大レベルです"
-            : $"同じ物　{need}個（材料にできる物 {have}個。足りない分はかけらで）";
+            : $"同じ物　{need}個（1つは必ず同じ物。材料にできる物 {have}個。足りない分はかけらで、枠が増えるほど多く要る）";
 
         // 選んでいる時の説明
         public string ChosenLine =>
-            missing <= 0 ? $"選んだ材料　{materials.Count}/{need}"
+            materials.Count == 0 ? $"同じ物を1つ選んでください（{need}個のうち1つは必ず同じ物）"
+            : missing <= 0 ? $"選んだ材料　{materials.Count}/{need}"
             : $"選んだ材料　{materials.Count}/{need}　足りない{missing}個はかけら{shardCost}（所持 {Shards}）";
     }
 

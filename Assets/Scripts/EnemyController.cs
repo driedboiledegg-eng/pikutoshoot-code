@@ -86,6 +86,8 @@ public class EnemyController : MonoBehaviour
 
     // ★ 何体も出てくる敵（脅威C・D）の奪える確率の倍率（2026-10-26）
     public const float GroupStealScale = 0.5f;
+    // ★ すべての敵の奪える確率の倍率（2026-10-26）
+    public const float GlobalStealScale = 0.6f;
 
     // ★ スキルで呼ばれた敵（魔物使いの「獣の呼び声」）：倒してもWaveの撃破数・奪取・お金に数えない
     [HideInInspector] public bool isSummoned;
@@ -666,6 +668,7 @@ public class EnemyController : MonoBehaviour
 
         // ★ 2026-10-26：何体も出てくる敵（職業名の敵・名もなき民・弱い動物＝脅威C・D）は、奪える確率を半分に
         float groupScale = profile == null || profile.enemyClass == EnemyClass.C || profile.enemyClass == EnemyClass.D ? GroupStealScale : 1f;
+        groupScale *= GlobalStealScale;   // ★ 2026-10-26 すべての敵を下げる
 
         // 武器
         List<WeaponData> held = new List<WeaponData>();
@@ -702,12 +705,18 @@ public class EnemyController : MonoBehaviour
             // ★ 1回倒して奪えるスキルは1つだけ（2026-10-22）。当たった中から、まだ持っていない物を優先して選ぶ
             //   （ボスは複数のスキルを持つ。何周かして全部そろえ、重ねてレベル上げの材料にする）
             List<StealResult> wins = new List<StealResult>();
+            // ★ 2026-10-26：スキルをいくつも持つ敵（魔物使いは5つ）は、1つずつ別に当たりを引くと、ほぼ毎回何か奪えていた。
+            //   確率をスキルの数で割り、何か1つ奪える確率が、スキル1つの敵と同じくらいになるようにする
+            int stealable = 0;
+            foreach (EnemySkillSlot slot in skills.skillSlots)
+                if (slot != null && slot.skillData != null && slot.stealChance > 0f && !RetiredContent.IsRetired(slot.skillData)) stealable++;
+            float perSlot = 1f / Mathf.Max(1, stealable);
             foreach (EnemySkillSlot slot in skills.skillSlots)
             {
                 if (slot == null || slot.skillData == null || slot.stealChance <= 0f || RetiredContent.IsRetired(slot.skillData)) continue;
 
-                float chance = slot.stealChance * stealChanceMultiplier;
-                if (lastHitCritical) chance += s.stealCriticalBonus;
+                float chance = slot.stealChance * stealChanceMultiplier * perSlot;
+                if (lastHitCritical) chance += s.stealCriticalBonus * perSlot;
 
                 bool hit;
                 if (chapter0) hit = IsNewItem(null, slot.skillData);
