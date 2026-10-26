@@ -14,6 +14,7 @@ public class SkillStatus : MonoBehaviour
         public float speed = 1f, power = 1f, damageTaken = 1f;
         public bool knockbackImmune;
         public float regen;   // 毎秒、最大HPのこの割合を回復する
+        public float regenLeft = float.MaxValue;   // ★ 2026-10-26 回復できる残り（最大HPの割合）。使い切ったら回復だけ止まる
     }
 
     readonly List<Mod> mods = new List<Mod>();
@@ -57,14 +58,16 @@ public class SkillStatus : MonoBehaviour
     public static float Power(Component c) { SkillStatus s = Find(c); return s != null ? s.PowerMul : 1f; }
     public static float Speed(Component c) { SkillStatus s = Find(c); return s != null ? s.SpeedMul : 1f; }
 
+    // regenCap：持続回復で回復する合計（最大HPの割合）。0以下なら上限なし
     public void Add(float duration, float speed = 1f, float power = 1f, float damageTaken = 1f, bool knockbackImmune = false,
-                    float regen = 0f)
+                    float regen = 0f, float regenCap = 0f)
     {
         mods.Add(new Mod
         {
             until = Time.time + duration,
             speed = speed, power = power, damageTaken = damageTaken,
-            knockbackImmune = knockbackImmune, regen = regen
+            knockbackImmune = knockbackImmune, regen = regen,
+            regenLeft = regenCap > 0f ? regenCap : float.MaxValue
         });
         Recalc();
     }
@@ -96,22 +99,33 @@ public class SkillStatus : MonoBehaviour
     {
         if (mods.RemoveAll(m => Time.time >= m.until) > 0) Recalc();
 
-        // 回復し続ける（半魔の目覚め）
+        // 回復し続ける（半魔の目覚め）。効果ごとに回復できる残りがあり、使い切ったらその効果の回復は止まる
         if (Regen > 0f && (regenTimer += Time.deltaTime) >= 0.5f)
         {
-            float k = Regen * regenTimer;
+            float k = 0f;
+            foreach (Mod m in mods)
+            {
+                if (m.regen <= 0f || m.regenLeft <= 0f) continue;
+                float h = Mathf.Min(m.regen * regenTimer, m.regenLeft);
+                m.regenLeft -= h;
+                k += h;
+            }
             regenTimer = 0f;
-            EnemyController e = GetComponent<EnemyController>();
-            if (e != null) e.HealHP(e.maxHP * k);
-            PlayerController p = GetComponent<PlayerController>();
-            if (p != null) p.Heal(p.MaxHP * k);
+            if (k > 0f)
+            {
+                EnemyController e = GetComponent<EnemyController>();
+                if (e != null) e.HealHP(e.maxHP * k);
+                PlayerController p = GetComponent<PlayerController>();
+                if (p != null) p.Heal(p.MaxHP * k);
+            }
+            else Recalc();   // 全部使い切った：回復の表示（Regen）を消す
         }
     }
 
     void Recalc()
     {
         float sp = 1f, pw = 1f, dt = 1f, rg = 0f; bool kb = false;
-        foreach (Mod m in mods) { sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; rg += m.regen; }
+        foreach (Mod m in mods) { sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; }
         SpeedMul = sp; PowerMul = pw; DamageTakenMul = dt; KnockbackImmune = kb; Regen = rg;
     }
 }

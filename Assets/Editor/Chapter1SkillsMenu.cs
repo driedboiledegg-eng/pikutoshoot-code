@@ -130,7 +130,7 @@ public static class Chapter1SkillsMenu
             enemy = Beastmaster, enemyCooldown = 7, rate = 1, firstUse = 3, steal = 0.15f },
 
         new Def { type = SkillType.HalfDemon, file = "HalfDemon", name = "半魔の目覚め", component = typeof(HalfDemonSkill),
-            description = "HPが減ると魔族の血が目覚める（自動・1ステージに1回）。攻撃と速さが上がり、HPが少しずつ回復する",
+            description = "HPが減ると魔族の血が目覚める（自動・1ステージに1回）。目覚めた瞬間にHPを2割回復し、攻撃と速さが上がり、HPが少しずつ回復する（合計5割まで）。代わりに防御が大きく下がる",
             rarity = 3, cost = 12, cooldown = Same(1), mp = Mp(0),
             duration = Up(1, 1.2f),
             // 条件（HP40%以下）は スキル側で見るので、1秒ごとに確かめる

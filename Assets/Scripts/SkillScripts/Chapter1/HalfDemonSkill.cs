@@ -3,6 +3,8 @@ using UnityEngine;
 // ★ 魔物使い：半魔の目覚め（2026-10-22）HPが減ると、魔族の血が目覚める（自動・1ステージに1回）
 //   敵が使う：倒れるまで強いまま（ボス戦の2段階目）
 //   プレイヤーが使う：しばらく攻撃と速さが上がり、HPが少しずつ回復する
+//   2026-10-26：目覚めた瞬間に最大HPの2割を回復。持続回復は合計で最大HPの5割まで（そこで止まる）。
+//   代わりに防御が大きく下がる（目覚めている間、受けるダメージ1.5倍）。敵（ボス）もプレイヤーも同じ
 //   Lv3：時間+3秒　Lv5：回復が1.5倍
 public class HalfDemonSkill : AutoSkillBase
 {
@@ -20,6 +22,12 @@ public class HalfDemonSkill : AutoSkillBase
     public float speedMultiplier = 1.25f;
     [Tooltip("毎秒、最大HPのこの割合を回復する")]
     public float regenPerSecond = 0.02f;
+    [Tooltip("目覚めた瞬間に回復する（最大HPの割合）")]
+    public float instantHealRatio = 0.2f;
+    [Tooltip("持続回復で回復する合計の上限（最大HPの割合）")]
+    public float regenCapRatio = 0.5f;
+    [Tooltip("目覚めている間の受けるダメージの倍率（防御が大きく下がる）")]
+    public float damageTakenMultiplier = 1.5f;
     public Color color = new Color(0.7f, 0.25f, 1f, 0.95f);
 
     bool used;
@@ -37,7 +45,12 @@ public class HalfDemonSkill : AutoSkillBase
         Component self = caster is EnemySkillCaster ec ? (Component)ec.Enemy
                        : caster is PlayerSkillCaster pc ? pc.Player : null;
         if (self == null) return;
-        SkillStatus.Of(self).Add(d, speed: speedMultiplier, power: powerMultiplier, regen: regen);
+        SkillStatus.Of(self).Add(d, speed: speedMultiplier, power: powerMultiplier, damageTaken: damageTakenMultiplier,
+            regen: regen, regenCap: regenCapRatio);
+
+        // 目覚めた瞬間の回復
+        if (self is EnemyController enemy) enemy.HealHP(enemy.maxHP * instantHealRatio);
+        else if (self is PlayerController player) player.Heal(player.MaxHP * instantHealRatio);
 
         // 紫の魔力が噴き出す：大きな星の魔法陣・衝撃・立ちのぼる紫の光
         Vector3 pos = CasterPosition;
