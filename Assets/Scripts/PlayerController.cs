@@ -3,6 +3,11 @@ using UnityEngine.Events;
 
 public class PlayerController : MonoBehaviour
 {
+    // ★ 2026-10-26：いまのプレイヤー（タグで毎回探さないように）
+    public static PlayerController Current { get; private set; }
+    void OnEnable() => Current = this;
+    void OnDisable() { if (Current == this) Current = null; }
+
     [Header("=== HPの設定 ===")]
     public float maxHP = 100f;
 
@@ -22,6 +27,7 @@ public class PlayerController : MonoBehaviour
     // 戦闘の外（装備・強化の画面）で攻撃力を計算する時の本体の基礎攻撃力（戦闘に出た時の値を覚える。main の Player と同じ 12）
     public static float LastBasePower = 12f;
 
+    static readonly System.Collections.Generic.List<WeaponBase> weaponBuffer = new System.Collections.Generic.List<WeaponBase>();
     int weaponPowerFrame = -1;
     float weaponPowerSum;
     public float WeaponPowerSum
@@ -32,7 +38,8 @@ public class PlayerController : MonoBehaviour
             {
                 weaponPowerFrame = Time.frameCount;
                 weaponPowerSum = 0f;
-                foreach (WeaponBase w in GetComponentsInChildren<WeaponBase>())
+                GetComponentsInChildren(weaponBuffer);   // ★ 毎フレーム配列を作らない
+                foreach (WeaponBase w in weaponBuffer)
                     if (w != null && w.enabled) weaponPowerSum += w.attackPower;
             }
             return weaponPowerSum;
@@ -152,14 +159,14 @@ public class PlayerController : MonoBehaviour
         if (damageNullifyChance > 0f &&
             Random.value < damageNullifyChance)
         {
-            Debug.Log("🛡️ ダメージ無効！");
+            GameLog.Verbose("🛡️ ダメージ無効！");
             return;
         }
 
         currentHP -= damage;
         currentHP = Mathf.Max(currentHP, 0f);
 
-        Debug.Log($"Player HP: {currentHP}/{maxHP}");
+        GameLog.Verbose($"Player HP: {currentHP}/{maxHP}");
 
         onHPChanged?.Invoke(HPRatio);
 
@@ -187,14 +194,14 @@ public class PlayerController : MonoBehaviour
     {
         if (currentMP < amount)
         {
-            Debug.Log($"MPが足りない！ 現在:{currentMP:F0} 必要:{amount}");
+            GameLog.Verbose($"MPが足りない！ 現在:{currentMP:F0} 必要:{amount}");
             return false;
         }
 
         currentMP -= amount;
         currentMP = Mathf.Max(currentMP, 0f);
 
-        Debug.Log($"MP消費: -{amount} 残り:{currentMP:F0}/{maxMP}");
+        GameLog.Verbose($"MP消費: -{amount} 残り:{currentMP:F0}/{maxMP}");
 
         onMPChanged?.Invoke(MPRatio);
         return true;
@@ -217,7 +224,7 @@ public class PlayerController : MonoBehaviour
         currentHP += amount;
         currentHP = Mathf.Min(currentHP, maxHP);
 
-        Debug.Log($"回復！ Player HP: {currentHP}/{maxHP}");
+        GameLog.Verbose($"回復！ Player HP: {currentHP}/{maxHP}");
 
         onHPChanged?.Invoke(HPRatio);
     }
@@ -236,7 +243,7 @@ public class PlayerController : MonoBehaviour
     {
         if (dying) return;
         dying = true;
-        Debug.Log("=== ゲームオーバー ===");
+        GameLog.Verbose("=== ゲームオーバー ===");
         GameOverAdvice.Capture();   // 倒れた瞬間の敵を見て、次に勝つための助言を決める
         PlayerDeathFx.Play(this, () => onDeath?.Invoke());
     }

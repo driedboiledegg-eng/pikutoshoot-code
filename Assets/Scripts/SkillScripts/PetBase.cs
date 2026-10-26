@@ -13,6 +13,11 @@ using UnityEngine;
 //   ・タグ = EnemyUnit（プレイヤーの武器の標的になる）
 public abstract class PetBase : MonoBehaviour
 {
+    // ★ 2026-10-26：いる数（0なら、武器が毎フレームタグで探さなくて済む）
+    public static int Count { get; private set; }
+    void OnEnable() => Count++;
+    void OnDisable() => Count--;
+
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 外から設定される値
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

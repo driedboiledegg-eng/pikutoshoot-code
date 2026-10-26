@@ -9,7 +9,7 @@ public class RangedWeapon : WeaponBase
 
     protected override void OnFiringEnter()
     {
-        Debug.Log($"{gameObject.name} 弓を引く...");
+        GameLog.Verbose($"{gameObject.name} 弓を引く...");
     }
 
     protected override void OnAttack(

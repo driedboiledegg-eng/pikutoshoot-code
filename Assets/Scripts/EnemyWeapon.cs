@@ -162,28 +162,20 @@ public class EnemyWeapon : MonoBehaviour
         FireAtPlayer(transform.position);
     }
 
+    // ★ 2026-10-26：弾の名簿から探す（以前は毎フレーム OverlapCircleAll で配列を作り、1つずつ GetComponent していた）
+    readonly List<WeaponProjectile> incomingBuffer = new List<WeaponProjectile>();
     List<WeaponProjectile> FindIncomingPlayerBullets()
     {
-        List<WeaponProjectile> result =
-            new List<WeaponProjectile>();
-
-        Vector3 searchCenter = player != null
-            ? player.position : transform.position;
-
-        float searchRadius =
-            attackRange > 0 ? attackRange : 5f;
-
-        Collider2D[] hits = Physics2D.OverlapCircleAll(
-            searchCenter, searchRadius);
-
-        foreach (Collider2D hit in hits)
+        List<WeaponProjectile> result = incomingBuffer;
+        result.Clear();
+        Vector3 center = player != null ? player.position : transform.position;
+        float radius = attackRange > 0 ? attackRange : 5f;
+        foreach (WeaponProjectile proj in WeaponProjectile.Active)
         {
-            WeaponProjectile proj =
-                hit.GetComponent<WeaponProjectile>();
             if (proj == null || proj.isEnemyProjectile) continue;
+            if (Vector2.Distance(center, proj.transform.position) > radius) continue;
             result.Add(proj);
         }
-
         return result;
     }
 
@@ -205,7 +197,7 @@ public class EnemyWeapon : MonoBehaviour
         foreach (WeaponProjectile incomingProj in bullets)
             FireInterceptProjectile(incomingProj, perBulletDamage);
 
-        Debug.Log($"🛡️ 敵が防御弾を{bullets.Count}発発射！");
+        GameLog.Verbose($"🛡️ 敵が防御弾を{bullets.Count}発発射！");
     }
 
     void FireInterceptProjectile(
@@ -441,6 +433,6 @@ public class EnemyWeapon : MonoBehaviour
             element == WeaponElement.Magic ? "青紫（魔法）" :
             element == WeaponElement.Blood ? "赤（血）"     :
                                              "緑（物理）";
-        Debug.Log($"👾 敵に{colorName}の軌跡パーティクルを付けた！");
+        GameLog.Verbose($"👾 敵に{colorName}の軌跡パーティクルを付けた！");
     }
 }

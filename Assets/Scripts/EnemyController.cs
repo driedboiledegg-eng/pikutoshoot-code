@@ -12,6 +12,11 @@ public enum EnemyMovementType
 
 public class EnemyController : MonoBehaviour
 {
+    // ★ 2026-10-26：いま出ている敵の名簿（毎フレーム FindObjectsOfType / FindGameObjectsWithTag で探すと重いので）
+    public static readonly List<EnemyController> Active = new List<EnemyController>();
+    void OnEnable() { if (!Active.Contains(this)) Active.Add(this); }
+    void OnDisable() => Active.Remove(this);
+
     [Header("=== 敵の基本設定 ===")]
     public float maxHP = 30f;
     [HideInInspector] public bool tutorialUnkillable;   // ★ 2026-10-23 0章のチュートリアル用
@@ -327,7 +332,7 @@ public class EnemyController : MonoBehaviour
     {
         EnemyController target = null;
         float best = 8f;
-        foreach (EnemyController e in FindObjectsOfType<EnemyController>())
+        foreach (EnemyController e in Active)
         {
             if (e == this || e.IsCharmed || e.isDead) continue;
             float d = Vector2.Distance(transform.position, e.transform.position);
@@ -503,7 +508,7 @@ public class EnemyController : MonoBehaviour
         // ★ シールド中はダメージ無効
         if (isShielded)
         {
-            Debug.Log($"🛡️ {gameObject.name} シールドでダメージ無効！");
+            GameLog.Verbose($"🛡️ {gameObject.name} シールドでダメージ無効！");
             return;
         }
 
@@ -521,7 +526,7 @@ public class EnemyController : MonoBehaviour
         ShowDamageText(finalDamage, isCritical);
         TryShowDyingLine();
 
-        Debug.Log($"{gameObject.name} " +
+        GameLog.Verbose($"{gameObject.name} " +
                   $"ダメージ:{finalDamage} " +
                   $"HP:{currentHP}/{maxHP}");
 
@@ -760,7 +765,7 @@ public class EnemyController : MonoBehaviour
             if (ResultManager.Instance == null) continue;
             if (r.weapon != null) ResultManager.Instance.AddDropItem(r.weapon, showBanner: false);
             else ResultManager.Instance.AddDropSkill(r.skill, showBanner: false);
-            Debug.Log($"奪取！{r.ItemName}");
+            GameLog.Verbose($"奪取！{r.ItemName}");
         }
         return results;
     }
@@ -806,7 +811,7 @@ public class EnemyController : MonoBehaviour
             {
                 results.Add(new StealResult { weapon = item, success = true, isNew = IsNewItem(item, null) });
                 ResultManager.Instance.AddDropItem(item, showBanner: false);
-                Debug.Log($"💎 武器ドロップ！{item.weaponName}");
+                GameLog.Verbose($"💎 武器ドロップ！{item.weaponName}");
             }
         }
 
@@ -818,7 +823,7 @@ public class EnemyController : MonoBehaviour
             {
                 results.Add(new StealResult { skill = skill, success = true, isNew = IsNewItem(null, skill) });
                 ResultManager.Instance.AddDropSkill(skill, showBanner: false);
-                Debug.Log($"✨ スキルドロップ！{skill.skillName}");
+                GameLog.Verbose($"✨ スキルドロップ！{skill.skillName}");
             }
         }
         return results;
@@ -871,7 +876,7 @@ public class EnemyController : MonoBehaviour
             if (drone != null)
             {
                 drone.TakeDamage(basePower);
-                Debug.Log($"👾 {gameObject.name} → " +
+                GameLog.Verbose($"👾 {gameObject.name} → " +
                           $"味方ドローンに体当たり！ " +
                           $"ダメージ:{basePower}");
             }
@@ -881,7 +886,7 @@ public class EnemyController : MonoBehaviour
             if (pet != null)
             {
                 pet.TakeDamage(basePower);
-                Debug.Log($"👾 {gameObject.name} → " +
+                GameLog.Verbose($"👾 {gameObject.name} → " +
                           $"味方ペットに体当たり！ " +
                           $"ダメージ:{basePower}");
             }
@@ -904,7 +909,7 @@ public class EnemyController : MonoBehaviour
         if (hpBar != null)
             hpBar.UpdateHP(currentHP, maxHP);
 
-        Debug.Log($"💚 {gameObject.name} HP回復 +{amount} " +
+        GameLog.Verbose($"💚 {gameObject.name} HP回復 +{amount} " +
                   $"→ {currentHP}/{maxHP}");
     }
 
@@ -915,7 +920,7 @@ public class EnemyController : MonoBehaviour
         moveSpeed *= multiplier;
         basePower *= multiplier;
 
-        Debug.Log($"⬆️ {gameObject.name} バフ！" +
+        GameLog.Verbose($"⬆️ {gameObject.name} バフ！" +
                   $"速度×{multiplier} 攻撃力×{multiplier}");
 
         yield return new WaitForSeconds(duration);
@@ -923,7 +928,7 @@ public class EnemyController : MonoBehaviour
         moveSpeed /= multiplier;
         basePower /= multiplier;
 
-        Debug.Log($"⬆️ {gameObject.name} バフ終了");
+        GameLog.Verbose($"⬆️ {gameObject.name} バフ終了");
     }
 
     // シールド（ダメージ無効）
@@ -932,7 +937,7 @@ public class EnemyController : MonoBehaviour
     public void SetShield(bool active)
     {
         isShielded = active;
-        Debug.Log($"🛡️ {gameObject.name} " +
+        GameLog.Verbose($"🛡️ {gameObject.name} " +
                   $"シールド:{(active ? "ON" : "OFF")}");
     }
 
@@ -945,14 +950,14 @@ public class EnemyController : MonoBehaviour
         {
             isRaging = true;
             moveSpeed *= multiplier;
-            Debug.Log($"😡 {gameObject.name} レイジ！" +
+            GameLog.Verbose($"😡 {gameObject.name} レイジ！" +
                       $"速度×{multiplier}");
         }
         else if (!active && isRaging)
         {
             isRaging = false;
             moveSpeed /= multiplier;
-            Debug.Log($"😡 {gameObject.name} レイジ終了");
+            GameLog.Verbose($"😡 {gameObject.name} レイジ終了");
         }
     }
 

@@ -32,6 +32,8 @@ public class ReleaseRangePreview : MonoBehaviour
         foreach (SpriteRenderer r in pool) if (r != null) Destroy(r.gameObject);
     }
 
+    static readonly System.Collections.Generic.List<WeaponBase> weaponBuffer = new System.Collections.Generic.List<WeaponBase>();
+
     void LateUpdate()
     {
         time += Time.unscaledDeltaTime;
@@ -41,7 +43,9 @@ public class ReleaseRangePreview : MonoBehaviour
         marked.Clear();
 
         bool show = GameSettings.ReleaseGuide;   // ★ 設定でオフにできる
-        foreach (WeaponBase w in GetComponentsInChildren<WeaponBase>())
+        weaponBuffer.Clear();
+        if (show) GetComponentsInChildren(weaponBuffer);   // ★ 2026-10-26 毎フレーム配列を作らない
+        foreach (WeaponBase w in weaponBuffer)
         {
             if (!show) break;
             if (w == null || !w.HasPlayerHold || !w.IsHoldInput) continue;
@@ -75,13 +79,13 @@ public class ReleaseRangePreview : MonoBehaviour
         BuildStrip(path, i => Mathf.Lerp(r * 0.75f, r * 1.25f, (float)i / (path.Count - 1)), MeleeColor, edgeA, fillA, 1);
 
         if (!charged) return;
-        for (int i = 0; i < path.Count; i += 2)
+        // ★ 2026-10-26：敵の名簿から（以前は毎フレーム、道の点ごとに OverlapCircleAll で配列を作っていた）。体の大きさの分 0.3 足す
+        foreach (EnemyController e in EnemyController.Active)
         {
-            foreach (Collider2D hit in Physics2D.OverlapCircleAll(path[i], r))   // 印は実際の当たり（半径 r）で
-            {
-                EnemyController e = hit.GetComponentInParent<EnemyController>();
-                if (e != null && e.GetCurrentHP() > 0f) marked.Add(e);
-            }
+            if (e == null || e.GetCurrentHP() <= 0f) continue;
+            Vector3 ep = e.transform.position;
+            for (int i = 0; i < path.Count; i += 2)
+                if (Vector2.Distance(path[i], ep) <= r + 0.3f) { marked.Add(e); break; }
         }
     }
 

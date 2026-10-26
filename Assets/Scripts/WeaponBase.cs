@@ -620,7 +620,7 @@ public abstract class WeaponBase : MonoBehaviour
     {
         currentState = newState;
         stateTimer = 0f;
-        Debug.Log($"{gameObject.name} → {newState}");
+        GameLog.Verbose($"{gameObject.name} → {newState}");
     }
 
     protected void ExecuteAttack()
@@ -629,8 +629,8 @@ public abstract class WeaponBase : MonoBehaviour
             currentTarget = FindNearestEnemy();
         if (currentTarget == null) return;
 
-        PlayerController playerCtrl =
-            FindObjectOfType<PlayerController>();
+        if (ownerPlayer == null && player != null) ownerPlayer = player.GetComponent<PlayerController>();
+        PlayerController playerCtrl = ownerPlayer;   // ★ 2026-10-26 攻撃のたびに FindObjectOfType していた
         float totalPlayerPower = playerCtrl != null
             ? playerCtrl.TotalAttackPower : attackPower;
 
@@ -641,7 +641,7 @@ public abstract class WeaponBase : MonoBehaviour
         if (isCritical)
         {
             damage *= criticalMultiplier;
-            Debug.Log("クリティカル！");
+            GameLog.Verbose("クリティカル！");
         }
         damage *= attackDamageMultiplier;   // 解放の一撃（遠距離・射程無視）の時だけ大きい
 
@@ -979,11 +979,13 @@ public abstract class WeaponBase : MonoBehaviour
     static int lastReleaseFeedbackFrame = -1;
 
     // プレイヤーの武器（軌道を回っている物）が、全部満タンか（待ち・オーバーヒート中の武器は数えない。満タンが1本も無ければ false）
+    static readonly List<WeaponBase> weaponBuffer = new List<WeaponBase>();
     bool AllPlayerWeaponsFull()
     {
         if (player == null) return false;
         int full = 0;
-        foreach (WeaponBase w in player.GetComponentsInChildren<WeaponBase>())
+        player.GetComponentsInChildren(weaponBuffer);   // ★ 2026-10-26 毎フレーム配列を作らない
+        foreach (WeaponBase w in weaponBuffer)
         {
             if (w == null || !w.enabled || w.holdSource != null || w.IsOverheated || w.IsMeleeRecovering) continue;
             // ★ 満タンで、構えて待っている時だけ数える（攻撃中・攻撃の後の構え直しの間は数えない）
@@ -1336,7 +1338,7 @@ public abstract class WeaponBase : MonoBehaviour
         //   正しいサイズを基準に縮み・膨らみするように）
         baseLocalScale = transform.localScale;
 
-        Debug.Log($"{data.weaponName} Lv{level} データ適用！");
+        GameLog.Verbose($"{data.weaponName} Lv{level} データ適用！");
     }
 
     [Tooltip("（防御武器）向かってくる敵の弾を見張る広さ（プレイヤーから）。射程より広く見て、早めに迎えに行く")]
@@ -1365,13 +1367,21 @@ public abstract class WeaponBase : MonoBehaviour
             if (bullet != null) return bullet;
         }
 
+        // ★ 2026-10-26：敵の名簿から探す（以前は毎フレーム、タグで全体を探していた）。敵の分身（タグ Enemy）も含める
         targetCandidates.Clear();
-        foreach (GameObject enemy in GameObject.FindGameObjectsWithTag(enemyTag))
-            if (Vector2.Distance(transform.position, enemy.transform.position) < attackRange)
-                targetCandidates.Add(enemy);
+        foreach (EnemyController ec in EnemyController.Active)
+            if (ec != null && ec.CompareTag(enemyTag) && Vector2.Distance(transform.position, ec.transform.position) < attackRange)
+                targetCandidates.Add(ec.gameObject);
+        if (enemyTag == "Enemy")
+        {
+            int before = targetCandidates.Count;
+            SkillDecoy.AddEnemySide(targetCandidates);
+            for (int i = targetCandidates.Count - 1; i >= before; i--)
+                if (Vector2.Distance(transform.position, targetCandidates[i].transform.position) >= attackRange) targetCandidates.RemoveAt(i);
+        }
 
         // ★ 敵が呼んだペット（狼など。タグ EnemyUnit）も狙う
-        if (CanTargetEnemyPets)
+        if (CanTargetEnemyPets && PetBase.Count > 0)   // ★ 2026-10-26 ペットがいない時は探さない
             foreach (GameObject pet in GameObject.FindGameObjectsWithTag(EnemyPetTag))
                 if (Vector2.Distance(transform.position, pet.transform.position) < attackRange)
                     targetCandidates.Add(pet);
@@ -1394,9 +1404,9 @@ public abstract class WeaponBase : MonoBehaviour
         float range = Mathf.Max(attackRange, bulletWatchRange);
         GameObject nearest = null;
         float minDist = range;
-        foreach (WeaponProjectile proj in FindObjectsOfType<WeaponProjectile>())
+        foreach (WeaponProjectile proj in WeaponProjectile.Active)   // ★ 2026-10-26 弾の名簿から（以前は毎フレーム FindObjectsOfType）
         {
-            if (!proj.isEnemyProjectile) continue;
+            if (proj == null || !proj.isEnemyProjectile) continue;
             if (WeaponAttributeSystem.GetResult(proj.element, element, weaponType) != CollisionResult.Cancel) continue;
             if (!DamageDistributionHelper.IsApproaching(center, proj)) continue;
             float dist = Vector2.Distance(center, proj.transform.position);
@@ -1640,6 +1650,6 @@ public abstract class WeaponBase : MonoBehaviour
             element == WeaponElement.Magic ? "青紫（魔法）" :
             element == WeaponElement.Blood ? "赤（血）"     :
                                              "緑（物理）";
-        Debug.Log($"✨ 武器に{colorName}の公転軌跡パーティクルを付けた！");
+        GameLog.Verbose($"✨ 武器に{colorName}の公転軌跡パーティクルを付けた！");
     }
 }

@@ -4,6 +4,11 @@ using System.Collections.Generic;
 
 public class WeaponProjectile : MonoBehaviour
 {
+    // ★ 2026-10-26：いま飛んでいる弾の名簿（防御武器が毎フレーム FindObjectsOfType で探していたので）
+    public static readonly List<WeaponProjectile> Active = new List<WeaponProjectile>();
+    void OnEnable() { if (!Active.Contains(this)) Active.Add(this); }
+    void OnDisable() => Active.Remove(this);
+
     [Header("=== 弾の属性設定 ===")]
     public WeaponElement element = WeaponElement.Physical;
     public WeaponType weaponType = WeaponType.Attack;
@@ -134,7 +139,7 @@ public class WeaponProjectile : MonoBehaviour
                        float spd,
                        bool critical = false)
     {
-        Debug.Log($"Launch呼ばれた！speed={spd} dir={direction}"); // ← 追加
+        GameLog.Verbose($"Launch呼ばれた！speed={spd} dir={direction}"); // ← 追加
         moveDirection = direction.normalized;
         moveDirection = direction.normalized;
         damage = dmg;
@@ -302,7 +307,7 @@ public class WeaponProjectile : MonoBehaviour
                     isReturning = true;
                     traveledDistance = 0f;
                     hitEnemies.Clear();
-                    Debug.Log("🎯 目標に到達したので折り返し！");
+                    GameLog.Verbose("🎯 目標に到達したので折り返し！");
                 }
             }
             else if (isReturning && boomerangOwner != null)
@@ -343,7 +348,7 @@ public class WeaponProjectile : MonoBehaviour
                 isReturning = true;
                 traveledDistance = 0f;
                 hitEnemies.Clear();
-                Debug.Log("🪃 ブーメラン折り返し！");
+                GameLog.Verbose("🪃 ブーメラン折り返し！");
             }
             else if (!isBoomerang)
             {
@@ -354,7 +359,7 @@ public class WeaponProjectile : MonoBehaviour
         // 3秒以上飛び続けていたら、保険として自動で消す
         if (isBoomerang && totalFlightTime > 3f)
         {
-            Debug.Log("🪃 3秒たったので消えました");
+            GameLog.Verbose("🪃 3秒たったので消えました");
             Destroy(gameObject);
         }
     }
@@ -446,7 +451,7 @@ public class WeaponProjectile : MonoBehaviour
                     if (isHoming)
                         homingTarget = nextEnemy.transform;
 
-                    Debug.Log($"🏀 跳弾！ 残り:{remainingBounces}回");
+                    GameLog.Verbose($"🏀 跳弾！ 残り:{remainingBounces}回");
                     return;
                 }
             }
@@ -553,7 +558,7 @@ public class WeaponProjectile : MonoBehaviour
                 break;
 
             case CollisionResult.Penetrate:
-                Debug.Log($"💨 貫通！ " +
+                GameLog.Verbose($"💨 貫通！ " +
                           $"{attacker.element}攻 vs " +
                           $"{defender.element}防");
                 break;
@@ -572,7 +577,7 @@ public class WeaponProjectile : MonoBehaviour
     float defEffectiveHP =
         defender.projectileHP * defMultiplier;
 
-    Debug.Log($"⚔️ 相殺！ 攻HP:{atkHP} vs " +
+    GameLog.Verbose($"⚔️ 相殺！ 攻HP:{atkHP} vs " +
               $"防HP:{defEffectiveHP}" +
               $"（元:{defender.projectileHP}×{defMultiplier}）");
 
@@ -595,7 +600,7 @@ public class WeaponProjectile : MonoBehaviour
         float hpReduction = atkHP / defMultiplier;
         defender.projectileHP -= hpReduction;
 
-        Debug.Log($"🛡️ 防弾残りHP：{defender.projectileHP}");
+        GameLog.Verbose($"🛡️ 防弾残りHP：{defender.projectileHP}");
 
         // 反射チェック
         bool hasReflect = CheckReflect(defender);
@@ -605,13 +610,13 @@ public class WeaponProjectile : MonoBehaviour
             // ✅ 反射：敵弾を跳ね返す
             attacker.isEnemyProjectile = false;
             attacker.ReflectDirection();
-            Debug.Log($"🪞 反射！ 防弾残りHP：" +
+            GameLog.Verbose($"🪞 反射！ 防弾残りHP：" +
                       $"{defender.projectileHP}");
 
             // ✅ 防弾のHPが0以下になったら消滅
             if (defender.projectileHP <= 0)
             {
-                Debug.Log("🛡️ 防弾消滅！");
+                GameLog.Verbose("🛡️ 防弾消滅！");
                 ProjectileFall.Drop(defender, attacker.transform.position);
             }
         }
@@ -655,7 +660,7 @@ bool CheckReflect(WeaponProjectile proj)
                     enemy.ApplySlow(
                         effect.effectValue,
                         effect.duration);
-                    Debug.Log($"🐌 速度ダウン！" +
+                    GameLog.Verbose($"🐌 速度ダウン！" +
                               $"×{effect.effectValue}" +
                               $" {effect.duration}秒");
                     break;
@@ -664,7 +669,7 @@ bool CheckReflect(WeaponProjectile proj)
                     enemy.ApplyDefenseDown(
                         effect.effectValue,
                         effect.duration);
-                    Debug.Log($"🛡️↓ 防御ダウン！" +
+                    GameLog.Verbose($"🛡️↓ 防御ダウン！" +
                               $"{effect.duration}秒");
                     break;
 
@@ -683,7 +688,7 @@ bool CheckReflect(WeaponProjectile proj)
                                 e.TakeDamage(damage * 0.5f);
                         }
                     }
-                    Debug.Log($"💥 爆発！ 半径:{effect.effectValue}");
+                    GameLog.Verbose($"💥 爆発！ 半径:{effect.effectValue}");
                     break;
 
                 case UniqueEffectType.Lifesteal:
@@ -692,7 +697,7 @@ bool CheckReflect(WeaponProjectile proj)
                         FindObjectOfType<PlayerController>();
                     if (player != null)
                         player.Heal(healAmount);
-                    Debug.Log($"🩸 吸血！ +{healAmount}HP");
+                    GameLog.Verbose($"🩸 吸血！ +{healAmount}HP");
                     break;
 
                 case UniqueEffectType.Chain:
@@ -700,7 +705,7 @@ bool CheckReflect(WeaponProjectile proj)
                         enemy,
                         effect.effectValue,
                         damage));
-                    Debug.Log($"⚡ 連鎖発動！ {effect.effectValue}回");
+                    GameLog.Verbose($"⚡ 連鎖発動！ {effect.effectValue}回");
                     break;
             }
         }
@@ -751,7 +756,7 @@ bool CheckReflect(WeaponProjectile proj)
                 wp.Launch(dir, chainDamage * 0.7f, 0f, speed);
             }
 
-            Debug.Log($"⚡ 連鎖！ 残り:{remaining - 1}回");
+            GameLog.Verbose($"⚡ 連鎖！ 残り:{remaining - 1}回");
 
             currentEnemy = nextEnemy;
             remaining--;
@@ -770,7 +775,7 @@ bool CheckReflect(WeaponProjectile proj)
             isReturning = true;
             traveledDistance = 0f;
             hitEnemies.Clear();
-            Debug.Log("🪃 ダメージを使い切ったので早期折り返し！");
+            GameLog.Verbose("🪃 ダメージを使い切ったので早期折り返し！");
         }
         else
         {
@@ -1068,6 +1073,6 @@ bool CheckReflect(WeaponProjectile proj)
         string bulletType = isEnemyProjectile
             ? "敵の弾（属性色のみ）"
             : "プレイヤーの弾（属性色＋紫のランダム）";
-        Debug.Log($"✨ {bulletType}に{colorName}の軌跡を付けた！");
+        GameLog.Verbose($"✨ {bulletType}に{colorName}の軌跡を付けた！");
     }
 }

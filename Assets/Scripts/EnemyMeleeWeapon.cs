@@ -177,27 +177,21 @@ public class EnemyMeleeWeapon : MonoBehaviour
         return (attackPower + basePower * attackReferenceRate) * SkillStatus.Power(this);
     }
 
-    // 射程内にあり、プレイヤーに向かってきている弾を探す
+    // ★ 2026-10-26：弾の名簿から探す（以前は毎フレーム OverlapCircleAll で配列を作り、1つずつ GetComponent していた）
+    readonly List<WeaponProjectile> incomingBuffer = new List<WeaponProjectile>();
     List<WeaponProjectile> FindIncomingPlayerBullets()
     {
-        List<WeaponProjectile> result =
-            new List<WeaponProjectile>();
-
-        // ★ 2026-10-25：プレイヤーの盾と同じく、早めに（射程より広く）見て、向かってくる弾を弾く
-        Collider2D[] hits = Physics2D.OverlapCircleAll(
-            transform.position, Mathf.Max(attackRange, BulletWatchRange));
-
-        foreach (Collider2D hit in hits)
+        List<WeaponProjectile> result = incomingBuffer;
+        result.Clear();
+        Vector3 center = transform.position;
+        float radius = Mathf.Max(attackRange, BulletWatchRange);
+        foreach (WeaponProjectile proj in WeaponProjectile.Active)
         {
-            WeaponProjectile proj =
-                hit.GetComponent<WeaponProjectile>();
-
             if (proj == null || proj.isEnemyProjectile) continue;
+            if (Vector2.Distance(center, proj.transform.position) > radius) continue;
             if (!DamageDistributionHelper.IsApproaching(transform.position, proj, 75f)) continue;
-
             result.Add(proj);
         }
-
         return result;
     }
 
@@ -266,7 +260,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
         else
         {
             proj.projectileHP -= myDamage;
-            Debug.Log("🛡️ 敵の近接防御で弾HP減少：" +
+            GameLog.Verbose("🛡️ 敵の近接防御で弾HP減少：" +
                 proj.projectileHP);
         }
     }
@@ -500,7 +494,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
             element == WeaponElement.Magic ? "青紫（魔法）" :
             element == WeaponElement.Blood ? "赤（血）"     :
                                              "緑（物理）";
-        Debug.Log($"⚔️ 敵近接武器に{colorName}のパーティクルを付けた！");
+        GameLog.Verbose($"⚔️ 敵近接武器に{colorName}のパーティクルを付けた！");
     }
 
 }

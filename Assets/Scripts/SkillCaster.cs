@@ -138,18 +138,24 @@ public static class SkillTargeting
     {
         if (caster != null && caster.IsEnemySide)
         {
-            GameObject p = GameObject.FindGameObjectWithTag("Player");
+            PlayerController pc = PlayerController.Current;
+            Transform p = pc != null ? pc.transform : null;
+            if (p == null) { GameObject g = GameObject.FindGameObjectWithTag("Player"); p = g != null ? g.transform : null; }
             if (p == null) return null;
-            return Vector2.Distance(from, p.transform.position) <= maxRange ? p.transform : null;
+            return Vector2.Distance(from, p.position) <= maxRange ? p : null;
         }
 
+        // ★ 2026-10-26：敵の名簿から探す（以前は毎回タグで全体を探していた）。敵の分身（タグ Enemy）も含める
         Transform nearest = null;
         float best = maxRange;
-        foreach (GameObject enemy in GameObject.FindGameObjectsWithTag("Enemy"))
+        foreach (EnemyController e in EnemyController.Active)
         {
-            float d = Vector2.Distance(from, enemy.transform.position);
-            if (d < best) { best = d; nearest = enemy.transform; }
+            if (e == null || !e.CompareTag("Enemy")) continue;
+            float d = Vector2.Distance(from, e.transform.position);
+            if (d < best) { best = d; nearest = e.transform; }
         }
+        Transform decoy = SkillDecoy.NearestEnemySide(from, best);
+        if (decoy != null) nearest = decoy;
         return nearest;
     }
 
@@ -169,13 +175,13 @@ public static class SkillTargeting
         switch (target)
         {
             case SkillTargetType.AllAllies:
-                foreach (EnemyController e in Object.FindObjectsOfType<EnemyController>())
+                foreach (EnemyController e in EnemyController.Active)
                     result.Add(new EnemySkillCaster(e));
                 break;
             case SkillTargetType.NearestAlly:
                 EnemyController nearest = null;
                 float best = float.MaxValue;
-                foreach (EnemyController e in Object.FindObjectsOfType<EnemyController>())
+                foreach (EnemyController e in EnemyController.Active)
                 {
                     if (e == ec.Enemy) continue;
                     float d = Vector2.Distance(caster.Position, e.transform.position);
@@ -294,7 +300,7 @@ public static class Beasts
     public static List<EnemyController> EnemyBeastsIn(Vector3 pos, float radius, EnemyController except = null)
     {
         List<EnemyController> result = new List<EnemyController>();
-        foreach (EnemyController e in Object.FindObjectsOfType<EnemyController>())
+        foreach (EnemyController e in EnemyController.Active)
         {
             if (e == except || e.IsCharmed || !IsBeast(e)) continue;
             if (Vector2.Distance(pos, e.transform.position) <= radius) result.Add(e);

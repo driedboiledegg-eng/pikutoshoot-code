@@ -133,7 +133,7 @@ public class MeleeWeapon : WeaponBase
                         UniqueEffectType.ExtraSlash)
                     {
                         totalSlashCount += (int)effect.effectValue;
-                        Debug.Log($"⚔️ 斬撃回数+{(int)effect.effectValue}！" +
+                        GameLog.Verbose($"⚔️ 斬撃回数+{(int)effect.effectValue}！" +
                                   $" 合計:{totalSlashCount}回");
                     }
                 }
@@ -309,7 +309,7 @@ public class MeleeWeapon : WeaponBase
             HandleBulletIntercept(proj, perBulletDamage);
         }
 
-        Debug.Log($"⚔️ 斬撃 {index + 1}/{total}！ " +
+        GameLog.Verbose($"⚔️ 斬撃 {index + 1}/{total}！ " +
             $"敵{enemyTargets.Count}体・弾{bulletTargets.Count}個");
         return enemyTargets.Count > 0 || hitPet;
     }
@@ -371,7 +371,7 @@ public class MeleeWeapon : WeaponBase
         float myEffectiveHP = myDamage * BlockMultiplier;   // 2026-10-26 武器ごとの倍率
         float projHP = proj.projectileHP;
 
-        Debug.Log($"⚔️ 斬撃相殺！ " +
+        GameLog.Verbose($"⚔️ 斬撃相殺！ " +
              $"斬撃HP:{myEffectiveHP} vs 弾HP:{projHP}");
 
         bool hasReflect = CheckHasReflect();
@@ -393,7 +393,7 @@ public class MeleeWeapon : WeaponBase
             {
                 proj.isEnemyProjectile = false;
                 proj.ReflectDirection();
-                Debug.Log("🪞 反射！敵の弾を跳ね返した！");
+                GameLog.Verbose("🪞 反射！敵の弾を跳ね返した！");
             }
             else
             {
@@ -401,13 +401,13 @@ public class MeleeWeapon : WeaponBase
                     HitEffectManager.PlayNormalHit(
                         proj.transform.position);
                 ProjectileFall.Drop(proj, transform.position);   // ★ 2026-10-26 はじかれて回って落ちる
-                Debug.Log("⚔️ 敵の弾を斬撃で相殺！");
+                GameLog.Verbose("⚔️ 敵の弾を斬撃で相殺！");
             }
         }
         else
         {
             proj.projectileHP -= myDamage;
-            Debug.Log($"⚔️ 弾HP残り：{proj.projectileHP}");
+            GameLog.Verbose($"⚔️ 弾HP残り：{proj.projectileHP}");
         }
     }
 
@@ -496,7 +496,7 @@ public class MeleeWeapon : WeaponBase
         float stopDistance = UsesMeleeMotion ? 0.6f : 0.3f;
         if (dist < stopDistance)
         {
-            Debug.Log($"⚔️ {gameObject.name} 目標に到達！");
+            GameLog.Verbose($"⚔️ {gameObject.name} 目標に到達！");
             NotifyReachedTarget();
         }
     }
@@ -523,7 +523,7 @@ public class MeleeWeapon : WeaponBase
         // 軌道に十分近づいたら完了
         if (dist < 0.1f)
         {
-            Debug.Log($"⚔️ {gameObject.name} 軌道に戻った！");
+            GameLog.Verbose($"⚔️ {gameObject.name} 軌道に戻った！");
             NotifyReturnedToOrbit();
         }
     }

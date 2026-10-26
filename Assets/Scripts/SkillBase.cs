@@ -250,7 +250,7 @@ public abstract class SkillBase : MonoBehaviour
         // ② MPが足りるかチェック（敵はMPを使わない）
         if (mpCost > 0 && caster != null && !caster.ConsumeMP(mpCost))
         {
-            if (playSound) Debug.Log(skillName + " MPが足りない！ 必要:" + mpCost);
+            if (playSound) GameLog.Verbose(skillName + " MPが足りない！ 必要:" + mpCost);
             return;
         }
 

@@ -33,6 +33,26 @@ public class SkillDecoy : MonoBehaviour
         return best;
     }
 
+    // ★ 2026-10-26：敵の分身（タグ Enemy）のうち、maxRange より近い物（プレイヤーの武器・スキルが狙う。無ければ null）
+    public static Transform NearestEnemySide(Vector3 pos, float maxRange)
+    {
+        Transform best = null;
+        float bd = maxRange;
+        foreach (SkillDecoy d in all)
+        {
+            if (d == null || d.popped || !d.enemySide) continue;
+            float dist = Vector2.Distance(pos, d.transform.position);
+            if (dist < bd) { bd = dist; best = d.transform; }
+        }
+        return best;
+    }
+
+    public static void AddEnemySide(List<GameObject> list)
+    {
+        foreach (SkillDecoy d in all)
+            if (d != null && !d.popped && d.enemySide) list.Add(d.gameObject);
+    }
+
     // ★ 近くのプレイヤーの分身（身代わりの群れ）
     public static SkillDecoy NearestPlayerSide(Vector3 pos, float radius)
     {
@@ -138,7 +158,7 @@ public class SkillDecoy : MonoBehaviour
         // 敵の分身は、狐のようにジグザグにプレイヤーへ寄っていく
         if (enemySide && moveSpeed > 0f)
         {
-            GameObject p = GameObject.FindGameObjectWithTag("Player");
+            PlayerController p = PlayerController.Current;   // ★ 2026-10-26 毎フレームタグで探さない
             if (p != null)
             {
                 Vector2 fwd = (p.transform.position - transform.position).normalized;
