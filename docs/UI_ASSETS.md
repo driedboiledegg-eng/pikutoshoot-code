@@ -191,3 +191,11 @@
 - 敵の詳細（戦闘中）：姿を Kit/frame_brass の額に
 - 死神コインの店（`DeathShopPanelUI.ApplyChromeArt` と品の札、`UI/DeathShop`、もと：`ArtSource/raw/ui/deathshop_sheet.png`）：屋台・看板・品の札・売り切れの札・買うボタン（灰色＝足りない／強化ずみ）・革袋。蝋燭の3コマ（candle_0〜2）はまだ使っていない
 - まだコードの見た目のまま：スキルを選ぶ画面（`SkillSelectionController`）、世界地図（`WorldMapView`）、プロローグ（`PrologueView`）、スキル・アクセサリの詳細の行と見出し
+
+### 詳細画面の作り直し用（2026-10-27 取り込み済み）
+もと：`ArtSource/raw/ui/detail_parts_sheet.png`・`detail_tiles_sheet.png`・`target_icons_sheet.png`・`stat_icons_sheet.png`（プロンプトは `docs/UI_PROMPTS_2026-10-27.md`）。
+マゼンタを抜き（アイコンは外側の縁だけ色かぶり取り。紫を残すため）、1ドット＝元の6pxでドットに揃えた。
+- `Types/stat_*`（8）：数値のアイコン（理論火力・攻撃の間隔・会心・防御貫通・スキルのダメージ・範囲・持続・回復）
+- `Target/target_*`（8）：狙う敵（近い・遠い・HP多い・HP少ない・脅威・自分に近い・撃ってくる）と弾消し
+- `Kit/tile_cream`・`tile_parchment`・`tile_highlight`（9スライス 12）・`tag_pill`（9スライス 10/6）
+- `Kit/pip_on`・`pip_off`（Lvの点）・`btn_round`（？のボタンの下地）・`chevron_down`・`medal_frame`（顔の札。窓は透明）
