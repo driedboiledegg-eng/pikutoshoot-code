@@ -21,6 +21,10 @@ public class BossHealthHUD : MonoBehaviour
     EnemyController shownEnemy;
     Image fill, lag;
     TextMeshProUGUI nameText;
+    // ★ 2026-10-27：詳細を見ている間、枠を光らせてHPの数字を重ねる（HPバーを2つに増やさない）
+    static EnemyController highlighted;
+    Image glow;
+    TextMeshProUGUI hpText;
     CanvasGroup group;
     float shown = 1f, alpha, swap;
 
@@ -58,6 +62,16 @@ public class BossHealthHUD : MonoBehaviour
         Register(e);
     }
 
+    // 詳細を見ている敵の枠を光らせ、数字を出す。null で戻す。
+    //   戻り値：その敵が上の枠に出ている（＝詳細の板にHPバーはいらない）
+    public static bool Highlight(EnemyController e)
+    {
+        highlighted = e;
+        if (e == null) return false;
+        Focus(e);
+        return Rank(e) >= 1 && instance != null;
+    }
+
     static void Ensure()
     {
         if (instance != null) return;
@@ -80,6 +94,10 @@ public class BossHealthHUD : MonoBehaviour
         instance.group.blocksRaycasts = false;
         instance.group.alpha = 0f;
 
+        instance.glow = UITheme.NewPanel(root, new Color(1f, 0.85f, 0.45f, 0f), "Glow");
+        instance.glow.sprite = GeneratedSprites.RadialGlow;
+        instance.glow.type = Image.Type.Simple;
+        UITheme.Stretch(instance.glow.rectTransform, -40f, -30f, -40f, -10f);
         instance.lag = Bar(root, new Color(1f, 0.9f, 0.7f, 0.9f), "Lag");
         instance.fill = Bar(root, new Color(0.78f, 0.12f, 0.1f), "Fill");
         Image f = UIArt.Icon(root, frame, "Frame");
@@ -89,6 +107,13 @@ public class BossHealthHUD : MonoBehaviour
         instance.nameText.enableAutoSizing = true;
         instance.nameText.fontSizeMin = 14f; instance.nameText.fontSizeMax = 30f;
         Place(instance.nameText.rectTransform, Plate, 2f);
+        instance.hpText = UITheme.NewText(root, "", 30f, Color.white, TextAlignmentOptions.Center, "HP");
+        if (GameFonts.Heavy != null) instance.hpText.font = GameFonts.Heavy;
+        instance.hpText.outlineWidth = 0.3f;
+        instance.hpText.outlineColor = new Color(0.25f, 0f, 0f);
+        instance.hpText.textWrappingMode = TextWrappingModes.NoWrap;
+        Place(instance.hpText.rectTransform, Rect.MinMaxRect(Inner.xMin, Inner.yMin - 6f, Inner.xMax, Inner.yMax + 6f), 0f);
+        instance.hpText.gameObject.SetActive(false);
 
         // ★ 2026-10-26：バフ・デバフの印（枠は画面のいちばん上なので、枠のすぐ下に左から並べる）
         BossHealthHUD self = instance;
@@ -164,6 +189,15 @@ public class BossHealthHUD : MonoBehaviour
         shown = Mathf.MoveTowards(shown, ratio, Time.deltaTime * 0.6f);
         lag.fillAmount = Mathf.Max(shown, ratio);
 
+        // 詳細を見ている敵なら、枠を光らせて数字を重ねる
+        bool lit = highlighted != null && highlighted == shownEnemy;
+        hpText.gameObject.SetActive(lit);
+        if (lit) hpText.text = $"HP {Mathf.Max(0f, shownEnemy.GetCurrentHP()):0} / {shownEnemy.maxHP:0}";
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f);
+        Color gc = glow.color;
+        gc.a = Mathf.MoveTowards(gc.a, lit ? 0.45f + 0.25f * pulse : 0f, Time.unscaledDeltaTime * 4f);
+        glow.color = gc;
+
         // 切り替わった時、名前の札が一瞬ぽんと大きくなる
         swap = Mathf.Max(0f, swap - Time.unscaledDeltaTime * 4f);
         nameText.rectTransform.localScale = Vector3.one * (1f + 0.25f * swap);
@@ -171,6 +205,6 @@ public class BossHealthHUD : MonoBehaviour
 
     void OnDestroy()
     {
-        if (instance == this) { instance = null; candidates.Clear(); focused = null; }
+        if (instance == this) { instance = null; candidates.Clear(); focused = null; highlighted = null; }
     }
 }

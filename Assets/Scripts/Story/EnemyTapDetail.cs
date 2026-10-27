@@ -8,8 +8,9 @@ using System.Collections.Generic;
 // ★ 敵のタップ詳細（docs/STORY_IMPL.md §5-2）
 //
 // 敵を短くタップすると、スキル選択と同じスローモーションになり、詳細が出る。
-// ★ 2026-10-26：左のカードをやめ、カメラが上がって空いた画面の上に「名前・HP・状態の印・能力とクールタイム」、
-//   画面の右に敵の姿（立ち絵があれば奥に）を出す（SelectionFocus）。
+// ★ 2026-10-27：スキルと同じ形にそろえる。左下（スキルカードの並びの上）の板（FocusPanel）に
+//   「脅威・大きな名前・HP・状態の印・能力とクールタイム」、右に敵の姿（立ち絵があれば奥に。SelectionFocus）。
+//   ボス（脅威B以上）は上のHPの枠を光らせて数字を出し、板にはHPバー・状態の印を出さない（二重にしない）
 //   ・押してすぐ離した時だけ（長押しは軌道拡大なので区別する）。UIの上は除く
 //   ・同じ敵をもう一度タップ、または敵以外の場所をタップで閉じる。敵が倒れたら自動で閉じる
 //   ・スキルカードを選んだら閉じる（同じ場所に出るので、同時に1つだけ）。ポーズ・リザルト中も閉じる
@@ -27,9 +28,6 @@ public class EnemyTapDetail : MonoBehaviour
     const float TapPadding = 0.3f;        // 敵の体の絵より、この分だけ広くタップを受け付ける（ユニット）
     const float SlowScale = 0.25f;        // スキル選択と同じ速さ
 
-    static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.6f);
-    static readonly Color FrameColor = new Color(0.55f, 0.35f, 0.85f, 1f);
-
     EnemyController target;
 
     // 入力
@@ -38,27 +36,31 @@ public class EnemyTapDetail : MonoBehaviour
     float pressTime;
     Vector2 pressPos;
 
-    // 画面（画面の上の帯。敵の姿は右側に SelectionFocus が出す）
-    RectTransform panel;
-    CanvasGroup panelGroup;
-    float panelY, openTime;
+    // 画面（左下の板。敵の姿は右側に SelectionFocus が出す）
+    FocusPanel panel;
+    Image classPill;
     TextMeshProUGUI classText;
     TextMeshProUGUI nameText;
+    RectTransform hpRow;
     TextMeshProUGUI hpText;
     Image hpFill;
+    StatusIconRow statusRow;
     RectTransform abilityList;
     TextMeshProUGUI noAbility;
     SpriteRenderer marker;
+    bool onBossBar;   // 上のボスのHPの枠に出ている
 
     class Ability
     {
         public GameObject root;
         public EnemySkillSlot slot;   // スキル（武器は null）
-        public Image shade;
+        public Image ring, shade;
         public TextMeshProUGUI time;
     }
     readonly List<Ability> abilities = new List<Ability>();
-    static readonly Color LightSub = new Color(0.78f, 0.74f, 0.86f);
+    static readonly Color RingNormal = new Color(0.78f, 0.66f, 0.43f);
+    static readonly Color RingSoon = new Color(1f, 0.82f, 0.3f);
+    static readonly Color RingReady = new Color(1f, 0.35f, 0.3f);
 
     public static bool IsOpen => instance != null && instance.target != null;
 
@@ -247,22 +249,24 @@ public class EnemyTapDetail : MonoBehaviour
         // スキル選択と同時には出さない
         if (SkillSelectionController.Instance != null) SkillSelectionController.Instance.Deselect("敵のタップ詳細");
 
+        bool reopen = target != null;
         target = enemy;
-        BossHealthHUD.Focus(enemy);   // ★ 詳細を見た敵（脅威B以上）のHPを、上の枠に出す
-        PlacePanel();
-        panel.gameObject.SetActive(true);
+        onBossBar = BossHealthHUD.Highlight(enemy);   // ★ 脅威B以上は上の枠を光らせ、数字を出す
         SlowMotion.Request(this, SlowScale);
-        SelectionFocus.ShowEnemy(enemy);   // ★ 2026-10-26：カメラが上がり、右側に敵の姿が出る
+        SelectionFocus.ShowEnemy(enemy);   // ★ 右側に敵の姿が出る
         BuildContent();
+        panel.PlaceAboveLane();
+        panel.Open();
+        if (reopen) panel.Restart();
         Refresh();
-        openTime = Time.unscaledTime;
     }
 
     void Close()
     {
         if (target == null && !panel.gameObject.activeSelf) return;
         target = null;
-        panel.gameObject.SetActive(false);
+        panel.Close();
+        BossHealthHUD.Highlight(null);
         SlowMotion.Release(this);
         SelectionFocus.Hide();
     }
@@ -276,62 +280,83 @@ public class EnemyTapDetail : MonoBehaviour
         string fallback = target.encyclopedia != null && !string.IsNullOrEmpty(target.encyclopedia.displayName)
             ? target.encyclopedia.displayName : id;
 
-        classText.text = p != null ? $"脅威{p.enemyClass}" : "脅威";
-        nameText.text = StoryText.GetDisplayName(p, fallback, kills);
+        Color accent = p != null ? FocusPanel.ThreatColor(p.enemyClass) : FocusPanel.ThreatColor(EnemyClass.D);
+        panel.SetAccent(accent);
+        classPill.color = accent;
+        classText.text = p != null ? $"脅威 {p.enemyClass}" : "脅威";
+        string shownName = StoryText.GetDisplayName(p, fallback, kills);
+        if (string.IsNullOrEmpty(shownName)) shownName = p != null && !string.IsNullOrEmpty(p.jobName) ? p.jobName : "？？？";
+        nameText.text = shownName;
+
+        // ボスは上の枠にHP・状態の印が出ているので、板には出さない
+        hpRow.gameObject.SetActive(!onBossBar);
+        statusRow.gameObject.SetActive(!onBossBar);
 
         // 持っている武器・能力とクールタイム（横に並べる）
         foreach (Ability a in abilities) if (a.root != null) Destroy(a.root);
         abilities.Clear();
 
+        List<(Sprite icon, string name, EnemySkillSlot slot, float cycle)> list = new List<(Sprite, string, EnemySkillSlot, float)>();
         foreach (EnemyWeapon w in target.GetComponentsInChildren<EnemyWeapon>(true))
-            if (w.weaponData != null) AddWeapon(w.weaponData);
+            if (w.weaponData != null) list.Add(WeaponEntry(w.weaponData));
         foreach (EnemyMeleeWeapon w in target.GetComponentsInChildren<EnemyMeleeWeapon>(true))
-            if (w.weaponData != null) AddWeapon(w.weaponData);
-
+            if (w.weaponData != null) list.Add(WeaponEntry(w.weaponData));
         EnemySkillController skills = target.GetComponent<EnemySkillController>();
         if (skills != null)
             foreach (EnemySkillSlot slot in skills.skillSlots)
                 if (slot != null && slot.skillData != null)
-                    AddAbility(slot.skillData.iconSprite, slot.skillData.skillName, slot, 0f);
+                    list.Add((slot.skillData.iconSprite, slot.skillData.skillName, slot, 0f));
+
+        float avail = Mathf.Max(200f, abilityList.rect.width);
+        float gap = list.Count > 0 ? Mathf.Min(CellGap, avail / list.Count) : CellGap;
+        for (int i = 0; i < list.Count; i++)
+            AddAbility(list[i].icon, list[i].slot, list[i].cycle, i * gap, Mathf.Min(CellIcon, gap - 12f));
 
         noAbility.gameObject.SetActive(abilities.Count == 0);
     }
 
-    // 武器：奪うと手に入る武器の名前・見た目で出す（敵用のデータ名は見せない）
-    void AddWeapon(WeaponData enemyWeapon)
+    // 武器：奪うと手に入る武器の見た目で出す（敵用のデータ名は見せない）
+    static (Sprite, string, EnemySkillSlot, float) WeaponEntry(WeaponData enemyWeapon)
     {
         WeaponData shown = enemyWeapon.stealResult != null ? enemyWeapon.stealResult : enemyWeapon;
         Sprite icon = shown.iconSprite != null ? shown.iconSprite : shown.weaponSprite;
         float cycle = enemyWeapon.firingDuration + enemyWeapon.postFireDuration + enemyWeapon.chargingDuration;
-        AddAbility(icon, shown.weaponName, null, cycle);
+        return (icon, shown.weaponName, null, cycle);
     }
 
-    // 能力の印：アイコン、残りのクールタイム（暗い扇形が減っていく）、秒数、名前
-    void AddAbility(Sprite icon, string name, EnemySkillSlot slot, float cycle)
+    const float CellIcon = 84f, CellGap = 104f;
+
+    // 能力の印：丸いアイコン（残りのクールタイムは暗い扇形）、その下に秒数。
+    //   もうすぐ使う→黄、構えた→赤の輪
+    void AddAbility(Sprite icon, EnemySkillSlot slot, float cycle, float x, float size)
     {
-        const float Size = 76f, Gap = 128f;
         RectTransform cell = UITheme.NewRect("Ability", abilityList);
         cell.anchorMin = cell.anchorMax = new Vector2(0f, 1f);
         cell.pivot = new Vector2(0f, 1f);
-        cell.sizeDelta = new Vector2(Gap - 8f, Size + 30f);
-        cell.anchoredPosition = new Vector2(abilities.Count * Gap, 0f);
-
-        Image back = UITheme.NewPanel(cell, new Color(1f, 1f, 1f, 0.08f), "Back");
-        back.sprite = GeneratedSprites.Circle;
-        back.type = Image.Type.Simple;
-        PlaceTopCenter(back.rectTransform, Size);
+        cell.sizeDelta = new Vector2(size + 12f, size + 34f);
+        cell.anchoredPosition = new Vector2(x, 0f);
 
         Ability a = new Ability { root = cell.gameObject, slot = slot };
+        a.ring = UITheme.NewPanel(cell, RingNormal, "Ring");
+        a.ring.sprite = GeneratedSprites.Circle;
+        a.ring.type = Image.Type.Simple;
+        PlaceTopCenter(a.ring.rectTransform, size + 8f);
+
+        Image back = UITheme.NewPanel(a.ring.rectTransform, new Color(0.08f, 0.06f, 0.1f, 1f), "Back");
+        back.sprite = GeneratedSprites.Circle;
+        back.type = Image.Type.Simple;
+        UITheme.Stretch(back.rectTransform, 4f, 4f, 4f, 4f);
+
         if (icon != null)
         {
             Image img = UITheme.NewPanel(back.rectTransform, Color.white, "Icon");
             img.sprite = icon;
             img.type = Image.Type.Simple;
             img.preserveAspect = true;
-            UITheme.Stretch(img.rectTransform, 8f, 8f, 8f, 8f);
+            UITheme.Stretch(img.rectTransform, 6f, 6f, 6f, 6f);
         }
 
-        a.shade = UITheme.NewPanel(back.rectTransform, new Color(0f, 0f, 0f, 0.62f), "Cooldown");
+        a.shade = UITheme.NewPanel(back.rectTransform, new Color(0f, 0f, 0f, 0.55f), "Cooldown");
         a.shade.sprite = GeneratedSprites.Circle;
         a.shade.type = Image.Type.Filled;
         a.shade.fillMethod = Image.FillMethod.Radial360;
@@ -340,21 +365,15 @@ public class EnemyTapDetail : MonoBehaviour
         a.shade.fillAmount = 0f;
         UITheme.Stretch(a.shade.rectTransform);
 
-        a.time = UITheme.NewText(back.rectTransform, slot == null ? $"{cycle:0.0}秒" : "", 24f, Color.white,
-            TextAlignmentOptions.Center, "Time");
-        a.time.outlineWidth = 0.25f;
-        a.time.outlineColor = Color.black;
-        UITheme.Stretch(a.time.rectTransform);
-        if (slot == null) { a.time.fontSize = 20f; UITheme.Stretch(a.time.rectTransform, 0f, -4f, 0f, Size * 0.6f); }   // 武器は周期を下に小さく
-
-        TextMeshProUGUI label = UITheme.NewText(cell, name, 19f, LightSub, TextAlignmentOptions.Top, "Name");
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.overflowMode = TextOverflowModes.Ellipsis;
-        label.rectTransform.anchorMin = new Vector2(0f, 0f);
-        label.rectTransform.anchorMax = new Vector2(1f, 0f);
-        label.rectTransform.pivot = new Vector2(0.5f, 0f);
-        label.rectTransform.sizeDelta = new Vector2(0f, 26f);
-        label.rectTransform.anchoredPosition = Vector2.zero;
+        a.time = UITheme.NewText(cell, slot == null ? $"{cycle:0.0}秒" : "", 22f,
+            slot == null ? FocusPanel.Sub : FocusPanel.Text, TextAlignmentOptions.Bottom, "Time");
+        a.time.textWrappingMode = TextWrappingModes.NoWrap;
+        FocusPanel.Outline(a.time, 0.25f, Color.black);
+        a.time.rectTransform.anchorMin = new Vector2(0f, 0f);
+        a.time.rectTransform.anchorMax = new Vector2(1f, 0f);
+        a.time.rectTransform.pivot = new Vector2(0.5f, 0f);
+        a.time.rectTransform.sizeDelta = new Vector2(20f, 28f);
+        a.time.rectTransform.anchoredPosition = Vector2.zero;
 
         foreach (Graphic g in cell.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
         abilities.Add(a);
@@ -381,96 +400,100 @@ public class EnemyTapDetail : MonoBehaviour
             float ct = Mathf.Max(a.slot.GetCooldown(), 0.01f);
             float left = a.slot.readyToCast ? 0f : Mathf.Max(0f, ct - a.slot.cooldownTimer);
             a.shade.fillAmount = left / ct;
-            a.time.text = a.slot.readyToCast ? "!" : left > 0.05f ? $"{left:0.0}" : "";
+            bool ready = a.slot.readyToCast;
+            bool soon = !ready && left <= 1.5f;
+            Color ring = ready ? RingReady : soon ? RingSoon : RingNormal;
+            if (ready || soon) ring = Color.Lerp(ring, Color.white, 0.25f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)));
+            a.ring.color = ring;
+            a.time.text = ready ? "構え!" : left > 0.05f ? $"{left:0.0}秒" : "";
+            a.time.color = ready ? RingReady : soon ? RingSoon : FocusPanel.Text;
         }
-
-        // 現れる時：上から少し下りながら、ふわっと
-        float k = Mathf.Clamp01((Time.unscaledTime - openTime) / 0.3f);
-        k = 1f - (1f - k) * (1f - k);
-        panelGroup.alpha = k;
-        panel.anchoredPosition = new Vector2(0f, panelY + 30f * (1f - k));
     }
 
-    // 画面の上（切り欠き・ボスのHPの枠の下）に置く
-    void PlacePanel()
-    {
-        Canvas canvas = panel.GetComponentInParent<Canvas>();
-        float scale = canvas != null && canvas.rootCanvas.scaleFactor > 0f ? canvas.rootCanvas.scaleFactor : 1f;
-        float safeTop = (Screen.height - Screen.safeArea.yMax) / scale;
-        panelY = -safeTop - TopMargin;
-        panel.anchoredPosition = new Vector2(0f, panelY);
-    }
-
-    // ━━━ 組み立て：画面の上の、半透明の黒い帯 ━━━
-    const float TopMargin = 150f;   // 画面の上から（ボスのHPの枠・一時停止ボタンの下）
+    // ━━━ 組み立て：左下の板（スキルと同じ形）━━━
+    const float PanelHeight = 460f;
 
     void Build()
     {
         RectTransform root = StoryUI.Ensure().Root;
+        panel = FocusPanel.Create(root, "EnemyTapDetail", PanelHeight);
 
-        Image bg = UITheme.NewPanel(root, PanelColor, "EnemyTapDetail");
-        bg.sprite = null;
-        bg.type = Image.Type.Simple;
-        panel = bg.rectTransform;
-        panel.anchorMin = new Vector2(0f, 1f);
-        panel.anchorMax = new Vector2(1f, 1f);
-        panel.pivot = new Vector2(0.5f, 1f);
-        panel.sizeDelta = new Vector2(-48f, 300f);
-        panel.anchoredPosition = new Vector2(0f, -TopMargin);
-        panelGroup = bg.gameObject.AddComponent<CanvasGroup>();
-        panelGroup.blocksRaycasts = false;
-        Outline line = bg.gameObject.AddComponent<Outline>();
-        line.effectColor = FrameColor;
-        line.effectDistance = new Vector2(2f, -2f);
+        // 脅威の札
+        classPill = UITheme.NewPanel(panel.Rect, Color.gray, "ClassPill");
+        classPill.sprite = null;
+        FocusPanel.Place(classPill.rectTransform, 28f, 26f, 128f, 42f);
+        classText = UITheme.NewText(classPill.rectTransform, "", 26f, Color.white, TextAlignmentOptions.Center, "Class");
+        if (GameFonts.Heavy != null) classText.font = GameFonts.Heavy;
+        UITheme.Stretch(classText.rectTransform);
 
-        classText = UITheme.NewText(panel, "", 26f, FrameColor, TextAlignmentOptions.Left, "Class");
-        UITheme.PlaceTopLeft(classText.rectTransform, 24f, 16f, 130f, 44f);
+        // 大きな名前
+        nameText = panel.NewText("Name", 64f, Color.white, true, TextAlignmentOptions.BottomLeft);
+        nameText.enableAutoSizing = true;
+        nameText.fontSizeMin = 36f;
+        nameText.fontSizeMax = 64f;
+        FocusPanel.Outline(nameText, 0.22f, new Color(0.12f, 0f, 0.04f));
+        RectTransform nr = nameText.rectTransform;   // 拡大は左下を中心に
+        nr.anchorMin = new Vector2(0f, 1f);
+        nr.anchorMax = new Vector2(1f, 1f);
+        nr.pivot = new Vector2(0f, 0f);
+        nr.offsetMin = new Vector2(28f, -156f);
+        nr.offsetMax = new Vector2(-FocusPanel.RightPad, -74f);
+        panel.AddSlam(nameText.rectTransform);
 
-        nameText = UITheme.NewText(panel, "", 36f, UITheme.LightText, TextAlignmentOptions.Left, "Name");
-        nameText.textWrappingMode = TextWrappingModes.NoWrap;
-        nameText.overflowMode = TextOverflowModes.Ellipsis;
-        UITheme.PlaceTopStretch(nameText.rectTransform, 24f, 12f, 48f);
-        nameText.rectTransform.offsetMin = new Vector2(150f, nameText.rectTransform.offsetMin.y);
-
-        // HPバー（数字はバーの上に重ねる）
-        Image hpBg = UITheme.NewPanel(panel, new Color(0f, 0f, 0f, 0.6f), "HPBar");
+        // HP（ボスでない時だけ。細いバーと数字）
+        hpRow = UITheme.NewRect("HPRow", panel.Rect);
+        FocusPanel.PlaceRow(hpRow, 166f, 30f);
+        Image hpBg = UITheme.NewPanel(hpRow, new Color(0f, 0f, 0f, 0.7f), "HPBar");
         hpBg.sprite = null;
-        UITheme.PlaceTopStretch(hpBg.rectTransform, 24f, 68f, 34f);
+        hpBg.rectTransform.anchorMin = new Vector2(0f, 0.15f);
+        hpBg.rectTransform.anchorMax = new Vector2(0.62f, 0.85f);
+        hpBg.rectTransform.offsetMin = hpBg.rectTransform.offsetMax = Vector2.zero;
         hpFill = UITheme.NewPanel(hpBg.rectTransform, UITheme.Danger, "Fill");
         hpFill.type = Image.Type.Filled;
         hpFill.sprite = null;
         hpFill.fillMethod = Image.FillMethod.Horizontal;
-        UITheme.Stretch(hpFill.rectTransform, 3f, 3f, 3f, 3f);
-        hpText = UITheme.NewText(hpBg.rectTransform, "", 24f, Color.white, TextAlignmentOptions.Center, "HP");
-        hpText.outlineWidth = 0.25f;
-        hpText.outlineColor = Color.black;
-        UITheme.Stretch(hpText.rectTransform);
+        UITheme.Stretch(hpFill.rectTransform, 2f, 2f, 2f, 2f);
+        hpText = UITheme.NewText(hpRow, "", 26f, FocusPanel.Text, TextAlignmentOptions.Left, "HP");
+        hpText.textWrappingMode = TextWrappingModes.NoWrap;
+        hpText.rectTransform.anchorMin = new Vector2(0.64f, 0f);
+        hpText.rectTransform.anchorMax = new Vector2(1f, 1f);
+        hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;
 
-        // 状態（バフ・デバフの印）
-        TextMeshProUGUI statusTitle = UITheme.NewText(panel, "状態", 22f, LightSub, TextAlignmentOptions.Left, "StatusTitle");
-        UITheme.PlaceTopLeft(statusTitle.rectTransform, 24f, 116f, 80f, 52f);
-        StatusIconRow row = StatusIconRow.Create(panel, 48f, 6f, true, () => target != null ? target.gameObject : null);
-        RectTransform rr = row.Rect;
+        // 状態（バフ・デバフの印。かかっている時だけ印が並ぶ）
+        statusRow = StatusIconRow.Create(panel.Rect, 40f, 6f, true, () => target != null ? target.gameObject : null);
+        RectTransform rr = statusRow.Rect;
         rr.anchorMin = rr.anchorMax = new Vector2(0f, 1f);
-        rr.pivot = new Vector2(0f, 0.5f);
-        rr.sizeDelta = new Vector2(600f, 48f);
-        rr.anchoredPosition = new Vector2(104f, -142f);
+        rr.pivot = new Vector2(0f, 1f);
+        rr.sizeDelta = new Vector2(560f, 40f);
+        rr.anchoredPosition = new Vector2(28f, -204f);
 
-        // 能力（武器・スキルとクールタイム）
-        TextMeshProUGUI abilityTitle = UITheme.NewText(panel, "能力", 22f, LightSub, TextAlignmentOptions.Left, "AbilityTitle");
-        UITheme.PlaceTopLeft(abilityTitle.rectTransform, 24f, 178f, 80f, 40f);
-        abilityList = UITheme.NewRect("Abilities", panel);
-        UITheme.Inset(abilityList, 104f, 178f, 24f, 8f);
-        noAbility = UITheme.NewText(abilityList, "なし", 24f, LightSub, TextAlignmentOptions.TopLeft, "None");
+        // 能力（武器・スキルとクールタイム）。板の下の方
+        TextMeshProUGUI abilityTitle = panel.NewText("AbilityTitle", 26f, new Color(0.9f, 0.78f, 0.47f));
+        abilityTitle.text = "能力";
+        FocusPanel.PlaceBottom(abilityTitle.rectTransform, 28f, 168f, 120f, 34f);
+        abilityList = UITheme.NewRect("Abilities", panel.Rect);
+        abilityList.anchorMin = new Vector2(0f, 0f);
+        abilityList.anchorMax = new Vector2(1f, 0f);
+        abilityList.pivot = new Vector2(0f, 1f);
+        abilityList.offsetMin = new Vector2(24f, 0f);
+        abilityList.offsetMax = new Vector2(-FocusPanel.RightPad, 0f);
+        abilityList.sizeDelta = new Vector2(abilityList.sizeDelta.x, CellIcon + 34f);
+        abilityList.anchoredPosition = new Vector2(abilityList.anchoredPosition.x, 162f);
+        noAbility = UITheme.NewText(abilityList, "なし", 24f, FocusPanel.Sub, TextAlignmentOptions.TopLeft, "None");
         UITheme.Stretch(noAbility.rectTransform);
 
-        foreach (Graphic g in panel.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+        TextMeshProUGUI hint = panel.NewText("Hint", 20f, new Color(0.6f, 0.58f, 0.66f));
+        hint.text = "敵以外の場所を押すと閉じる";
+        FocusPanel.PlaceBottom(hint.rectTransform, 28f, 10f, 520f, 28f);
 
-        // 選んだ敵の足元の印（紫の輪）
+        foreach (Graphic g in panel.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+        panel.Group.blocksRaycasts = false;
+
+        // 選んだ敵の足元の印（脅威の色の輪）
         GameObject markerObj = new GameObject("EnemyTapMarker");
         marker = markerObj.AddComponent<SpriteRenderer>();
         marker.sprite = MarkerSprite();
-        marker.color = new Color(FrameColor.r, FrameColor.g, FrameColor.b, 0.9f);
+        marker.color = new Color(1f, 0.86f, 0.5f, 0.9f);
         RenderLayers.Set(marker, "Effect");
         marker.sortingOrder = 5;
         marker.enabled = false;

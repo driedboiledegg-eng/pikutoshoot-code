@@ -42,4 +42,19 @@ public static class GameFonts
             return japanese;
         }
     }
+
+    // ★ 2026-10-27：太い見出し用（スキル・敵を選んだ時の名前や大きな数字）。Dela Gothic One
+    private static TMP_FontAsset heavy;
+    private static bool heavySearched;
+    public static TMP_FontAsset Heavy
+    {
+        get
+        {
+            if (heavySearched) return heavy;
+            heavySearched = true;
+            heavy = Resources.Load<TMP_FontAsset>(FallbackFontPath);
+            if (heavy == null) heavy = Japanese;
+            return heavy;
+        }
+    }
 }

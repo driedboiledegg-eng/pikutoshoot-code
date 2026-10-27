@@ -2,25 +2,34 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ スキル・敵を選んでいる間の見せ方（2026-10-26）
+// ★ スキル・敵を選んでいる間の見せ方（2026-10-26、2026-10-27 見本に合わせて作り直し）
 //
-// ・カメラ：ゆるやかに上へ動き、敵陣に寄る（画面の上に空きができ、そこに敵の情報を出す：EnemyTapDetail）
-// ・画面の右側に、右からすべり込みながら現れる：
+// ・盤面を少し暗くする（大事な物は透けて見えるくらい）
+// ・画面の右下（スキルカードの並びの上）に、右から斜めの色の帯がシュッと走り、速さの線が流れる
+//     色：スキルは水色、敵は脅威の色（FocusPanel.ThreatColor）
+// ・その上に、右からすべり込んで（少し行き過ぎて戻る）姿が出る。着いた瞬間に白く光る
 //     スキル … そのスキルを使っていた敵の姿（水色に透ける）と、その奥に半透明の大きなアイコン
 //     敵   … 盤面の敵の姿をそのまま大きく写す（魔物化の見た目・動きもそのまま）。
 //              立ち絵（EnemyProfile.portrait）がある敵は、その奥に立ち絵（脅威S・Aは物語のとおり黒塗り）
-// ・閉じると、右へ抜けながら消え、カメラは元の高さへ戻る
+//   姿はドットがにじまないよう、1ドットが画面の整数ピクセルになる大きさにそろえる
+// ・左下の情報の板は FocusPanel（スキル：SkillSelectionController、敵：EnemyTapDetail）
+// ・見ている間は、プレイヤーのHP・MPのバーと自動スキルの印を薄くする
+// ・カメラは動かさない（2026-10-27：上げないと、プレイヤーがちょうど板の上に見える）
 // スローモーション中も同じ速さで動くよう、時間は unscaled で数える。
 // 使い方：SelectionFocus.ShowSkill(data) / ShowEnemy(enemy) / Hide()
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SelectionFocus : MonoBehaviour
 {
-    // 選んでいる間、カメラが上がる量（画面の高さに対する割合）
-    public static float CameraRise = 0.13f;
-    // 右側の姿の高さ（画面の高さに対する割合）
-    public static float FigureHeight = 0.26f;
+    // 姿の高さ（画面の高さに対する割合）
+    public static float FigureHeight = 0.235f;
+    // 姿の足元の高さ（スキルカードの並びの上から、画面の高さに対する割合）
+    public static float FigureLift = 0.055f;
+    // 姿の横の位置（画面の幅に対する割合。0＝左端、1＝右端）
+    public static float FigureX = 0.76f;
+    // 盤面を暗くする濃さ（大事な物は透けて見えるくらい）
+    public static float DimAlpha = 0.32f;
 
-    const float SlideInTime = 0.4f, SlideOutTime = 0.25f;
+    const float BandTime = 0.18f, FigureDelay = 0.08f, FigureTime = 0.36f, LeaveTime = 0.22f;
     const int SortBase = 300;   // 盤面の物より手前（Effect の層）
 
     static SelectionFocus instance;
@@ -29,17 +38,17 @@ public class SelectionFocus : MonoBehaviour
     Mode mode;
     SkillData skill;
     EnemyController enemy;
+    Color accent = FocusPanel.SkillAccent;
 
-    // カメラ
     Camera cam;
-    float camOffset, camVelocity;
-    Vector3 camApplied;
-
-    // 右側の姿（盤面の上に置く）
-    Transform figure;              // 入れ物（すべり込み・大きさ）
-    float appear;                  // 0（右の外）〜1（定位置）
+    Transform stage;               // カメラに付いていく入れ物（暗幕・帯・姿）
+    Transform figure;              // 姿の入れ物（すべり込み・大きさ）
+    float showTime, leaveStart;
     bool leaving;
-    SpriteRenderer backShade, icon, portrait;
+    float pixelWorld;              // 姿の元の絵の1ドットの大きさ（ワールド、入れ物の大きさ1の時）
+    SpriteRenderer dim, band, aura, flash, icon, portrait;
+    readonly List<SpriteRenderer> lines = new List<SpriteRenderer>();
+    readonly List<float> lineSeeds = new List<float>();
     bool portraitSecret;
     GameObject ghost;
     Transform mirrorRoot;
@@ -51,6 +60,10 @@ public class SelectionFocus : MonoBehaviour
     float mirrorScale = 1f;
     float nextPeek, peekEnd;
 
+    // 薄くするHUD（プレイヤーのHP・MPのバー、自動スキルの印）
+    readonly List<CanvasGroup> faded = new List<CanvasGroup>();
+    static readonly string[] FadeNames = { "HPBar_Background", "MPBar_Background", "AutoSkillRow" };
+
     public static void ShowSkill(SkillData data)
     {
         if (data == null) return;
@@ -59,6 +72,7 @@ public class SelectionFocus : MonoBehaviour
         f.Clear();
         f.mode = Mode.Skill;
         f.skill = data;
+        f.accent = FocusPanel.SkillAccent;
         f.BuildSkill();
     }
 
@@ -70,6 +84,7 @@ public class SelectionFocus : MonoBehaviour
         f.Clear();
         f.mode = Mode.Enemy;
         f.enemy = e;
+        f.accent = e.profile != null ? FocusPanel.ThreatColor(e.profile.enemyClass) : FocusPanel.ThreatColor(EnemyClass.D);
         f.BuildEnemy();
     }
 
@@ -78,6 +93,7 @@ public class SelectionFocus : MonoBehaviour
         if (instance == null || instance.mode == Mode.None) return;
         instance.mode = Mode.None;
         instance.leaving = true;
+        instance.leaveStart = Time.unscaledTime;
     }
 
     static SelectionFocus Get()
@@ -90,26 +106,60 @@ public class SelectionFocus : MonoBehaviour
     void OnDestroy()
     {
         if (instance == this) instance = null;
-        if (cam != null) cam.transform.position -= camApplied;
         Clear();
+        SetHudAlpha(1f);
+    }
+
+    // スキルカードの並びの上の端（画面のピクセル。見つからなければ -1）
+    static readonly Vector3[] corners = new Vector3[4];
+    public static float LaneTopScreenY()
+    {
+        SkillButtonUI any = FindObjectOfType<SkillButtonUI>();
+        RectTransform lane = any != null ? any.transform.parent as RectTransform : null;
+        if (lane == null) return -1f;
+        Canvas c = lane.GetComponentInParent<Canvas>();
+        Camera uiCam = c != null && c.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? c.rootCanvas.worldCamera : null;
+        float top = -1f;
+        foreach (Transform child in lane)
+        {
+            if (!child.gameObject.activeInHierarchy || !(child is RectTransform rt)) continue;
+            rt.GetWorldCorners(corners);
+            top = Mathf.Max(top, RectTransformUtility.WorldToScreenPoint(uiCam, corners[1]).y);
+        }
+        return top;
     }
 
     // ━━━ 組み立て ━━━
-    void MakeFigureRoot()
+    void MakeStage()
     {
+        stage = new GameObject("FocusStage").transform;
         figure = new GameObject("FocusFigure").transform;
-        appear = 0f;
+        figure.SetParent(stage, false);
+        showTime = Time.unscaledTime;
         leaving = false;
+        pixelWorld = 0f;
 
-        // 姿の後ろの暗いもや（にぎやかな盤面の上でも、姿が浮き上がって見えるように）
-        backShade = NewSprite("Shade", SkillFx.Glow, SortBase - 20);
-        backShade.color = new Color(0f, 0f, 0f, 0f);
+        dim = NewSprite("Dim", White, SortBase - 60, stage);
+        band = NewSprite("Band", BandSprite(), SortBase - 50, stage);
+        for (int i = 0; i < 9; i++)
+        {
+            lines.Add(NewSprite("SpeedLine", White, SortBase - 45, stage));
+            lineSeeds.Add(Random.value);
+        }
+        aura = NewSprite("Aura", SkillFx.Glow, SortBase - 30, figure);
+        flash = NewSprite("Flash", SkillFx.Glow, SortBase + 80, figure);
+        Hidden(dim); Hidden(band); Hidden(aura); Hidden(flash);
+        foreach (SpriteRenderer l in lines) Hidden(l);
+
+        CollectHud();
     }
 
-    SpriteRenderer NewSprite(string name, Sprite sprite, int order)
+    static void Hidden(SpriteRenderer sr) => sr.color = new Color(0f, 0f, 0f, 0f);
+
+    SpriteRenderer NewSprite(string name, Sprite sprite, int order, Transform parent)
     {
         SpriteRenderer sr = new GameObject(name).AddComponent<SpriteRenderer>();
-        sr.transform.SetParent(figure, false);
+        sr.transform.SetParent(parent, false);
         sr.sprite = sprite;
         RenderLayers.Set(sr, "Effect");
         sr.sortingOrder = order;
@@ -118,16 +168,16 @@ public class SelectionFocus : MonoBehaviour
 
     void BuildSkill()
     {
-        MakeFigureRoot();
+        MakeStage();
         GameObject owner = SkillMimicGhost.OwnerPrefab(skill);
 
         // 奥に、半透明の大きなアイコン
         if (skill.iconSprite != null)
         {
-            icon = NewSprite("SkillIcon", skill.iconSprite, SortBase - 10);
+            icon = NewSprite("SkillIcon", skill.iconSprite, SortBase - 10, figure);
             float h = Mathf.Max(skill.iconSprite.bounds.size.y, 0.01f);
-            icon.transform.localScale = Vector3.one * (owner != null ? 0.85f : 1f) / h;   // 姿の高さを1とした大きさ
-            icon.transform.localPosition = owner != null ? new Vector3(0.15f, 0.12f, 0f) : Vector3.zero;
+            icon.transform.localScale = Vector3.one * (owner != null ? 0.9f : 1f) / h;   // 姿の高さを1とした大きさ
+            icon.transform.localPosition = owner != null ? new Vector3(0.2f, 0.08f, 0f) : Vector3.zero;
         }
 
         // そのスキルを使っていた敵の姿（水色に透ける）
@@ -136,8 +186,10 @@ public class SelectionFocus : MonoBehaviour
             ghost = EnemyVisualClone.Create(owner, figure.position, figure);
             if (ghost != null)
             {
-                float h = PrefabHeight(owner);
-                ghost.transform.localScale = Vector3.one / Mathf.Max(h, 0.3f);   // 表示される時、入れ物の中心に置かれる
+                float h = PrefabHeight(owner, out float px);
+                float s = 1f / Mathf.Max(h, 0.3f);
+                ghost.transform.localScale = Vector3.one * s;   // 表示される時、入れ物の中心に置かれる
+                pixelWorld = px * s;
                 EnemyVisualClone.Tint(ghost, new Color(0f, 0f, 0f, 0f));
             }
         }
@@ -145,7 +197,7 @@ public class SelectionFocus : MonoBehaviour
 
     void BuildEnemy()
     {
-        MakeFigureRoot();
+        MakeStage();
 
         // 盤面の敵をそのまま写す
         mirrorRoot = new GameObject("Mirror").transform;
@@ -155,15 +207,20 @@ public class SelectionFocus : MonoBehaviour
         mirrorScale = 1f / Mathf.Max(b.size.y, 0.3f);
         mirrorRoot.localScale = Vector3.one * mirrorScale;
         RebuildMirror();
+        if (mirrorSrc.Count > 0 && mirrorSrc[0] != null && mirrorSrc[0].sprite != null)
+        {
+            SpriteRenderer s0 = mirrorSrc[0];
+            pixelWorld = s0.sprite.bounds.size.y / Mathf.Max(s0.sprite.rect.height, 1f) * Mathf.Abs(s0.transform.lossyScale.y) * mirrorScale;
+        }
 
         // 立ち絵（あれば、写した姿の奥に大きく）
         EnemyProfile p = enemy.profile;
         if (p != null && p.portrait != null)
         {
-            portrait = NewSprite("Portrait", p.portrait, SortBase - 10);
+            portrait = NewSprite("Portrait", p.portrait, SortBase - 10, figure);
             float h = Mathf.Max(p.portrait.bounds.size.y, 0.01f);
-            portrait.transform.localScale = Vector3.one * 1.9f / h;
-            portrait.transform.localPosition = new Vector3(0.25f, 0.35f, 0f);
+            portrait.transform.localScale = Vector3.one * 1.45f / h;
+            portrait.transform.localPosition = new Vector3(-0.32f, 0.3f, 0f);
             portraitSecret = p.enemyClass == EnemyClass.S || p.enemyClass == EnemyClass.A;
             nextPeek = Time.unscaledTime + Random.Range(1f, 3f);
         }
@@ -201,39 +258,86 @@ public class SelectionFocus : MonoBehaviour
     // ━━━ 毎フレーム ━━━
     void LateUpdate()
     {
-        float dt = Time.unscaledDeltaTime;
-        UpdateCamera(dt);
-
-        if (figure == null) return;
+        if (stage == null) { SetHudAlpha(1f); return; }
         if (mode == Mode.Enemy && (enemy == null || !enemy.gameObject.activeInHierarchy)) Hide();
 
-        appear = leaving ? Mathf.MoveTowards(appear, 0f, dt / SlideOutTime)
-                         : Mathf.MoveTowards(appear, 1f, dt / SlideInTime);
-        if (leaving && appear <= 0f) { Clear(); return; }
+        float now = Time.unscaledTime;
+        float t = now - showTime;
+        float leave = leaving ? Mathf.Clamp01((now - leaveStart) / LeaveTime) : 0f;
+        if (leaving && leave >= 1f) { Clear(); SetHudAlpha(1f); return; }
+        float fadeOut = 1f - leave;
 
         Camera c = Cam();
         if (c == null) return;
         float halfH = c.orthographicSize, halfW = halfH * c.aspect;
-        float size = halfH * 2f * FigureHeight;
-        float k = leaving ? appear * appear : 1f - (1f - appear) * (1f - appear) * (1f - appear);   // 入りはなめらかに止まる
         Vector3 camPos = c.transform.position;
-        float inX = camPos.x + halfW * 0.5f, outX = camPos.x + halfW * 1.25f;
-        figure.position = new Vector3(Mathf.Lerp(outX, inX, k), camPos.y + halfH * 0.12f, 0f);
-        figure.localScale = Vector3.one * size;
-        float a = Mathf.Clamp01(appear * 1.4f);
+        stage.position = new Vector3(camPos.x, camPos.y, 0f);
 
-        if (backShade != null)
+        // 画面の位置（ワールド、カメラの中心から）
+        float laneTop = LaneTopScreenY();
+        float bottom01 = (laneTop > 0f ? laneTop / Screen.height : 0.2f) + FigureLift;
+        float size = halfH * 2f * FigureHeight;
+        size *= PixelSnap(size, halfH);
+        float footY = -halfH + bottom01 * halfH * 2f;
+        float centerY = footY + size * 0.5f;
+        float inX = -halfW + FigureX * halfW * 2f;
+
+        // 暗幕（White は 4px＝0.25ユニット）
+        float dimK = Mathf.Clamp01(t / 0.15f) * fadeOut;
+        dim.transform.localPosition = Vector3.zero;
+        dim.transform.localScale = new Vector3(halfW * 2.4f * 4f, halfH * 2.4f * 4f, 1f);
+        dim.color = new Color(0.02f, 0.01f, 0.05f, DimAlpha * dimK);
+
+        // 斜めの色帯（右の端を基準に、右から左へ伸びる）
+        float bandK = Ease3(Mathf.Clamp01(t / BandTime));
+        float bandW = halfW * 2f * 0.72f, bandH = size * 1.08f;
+        Vector2 bandPx = band.sprite.bounds.size;
+        band.transform.localScale = new Vector3(bandW / bandPx.x * bandK, bandH / bandPx.y, 1f);
+        band.transform.localPosition = new Vector3(halfW + 0.05f, centerY - size * 0.02f, 0f);
+        band.color = new Color(accent.r, accent.g, accent.b, 0.62f * fadeOut * Mathf.Clamp01(t / 0.08f));
+
+        // 速さの線（帯の中を右から左へ流れる）
+        float pxWorld = halfH * 2f / Screen.height;
+        for (int i = 0; i < lines.Count; i++)
         {
-            backShade.transform.localScale = Vector3.one * 2.4f / Mathf.Max(backShade.sprite != null ? backShade.sprite.bounds.size.y : 1f, 0.01f);
-            backShade.color = new Color(0f, 0f, 0f, 0.55f * a);
+            float seed = lineSeeds[i];
+            float speed = halfW * (2.2f + seed * 1.6f);
+            float x = halfW - Mathf.Repeat(now * speed + seed * 97f, bandW * 1.2f);
+            float y = centerY + (Mathf.Repeat(seed * 7.31f, 1f) - 0.5f) * bandH * 0.9f;
+            float len = halfW * (0.18f + 0.3f * Mathf.Repeat(seed * 3.7f, 1f));
+            float th = pxWorld * (2f + Mathf.Floor(seed * 3f));
+            SpriteRenderer l = lines[i];
+            l.transform.localPosition = new Vector3(x, y, 0f);
+            l.transform.localScale = new Vector3(len * 4f, th * 4f, 1f);
+            float edge = Mathf.Clamp01((x - (halfW - bandW)) / (bandW * 0.3f));   // 帯の左の端では消える
+            l.color = new Color(1f, 1f, 1f, (0.18f + 0.22f * seed) * edge * bandK * fadeOut);
         }
-        if (icon != null) icon.color = new Color(1f, 1f, 1f, (ghost != null ? 0.35f : 0.6f) * a);
+
+        // 姿：右からすべり込み、少し行き過ぎて戻る。閉じる時は右へ抜ける
+        float ft = Mathf.Clamp01((t - FigureDelay) / FigureTime);
+        float k = t < FigureDelay ? 0f : EaseBack(ft);
+        float outX = halfW + size * 0.8f;
+        float fx = Mathf.LerpUnclamped(outX, inX, k);
+        if (leaving) fx = Mathf.Lerp(fx, outX, leave * leave);
+        figure.localPosition = new Vector3(fx, centerY, 0f);
+        figure.localScale = Vector3.one * size;
+        float a = Mathf.Clamp01((t - FigureDelay) / 0.12f) * fadeOut;
+
+        // 姿の後ろの色の光と、着いた瞬間の白い光
+        aura.transform.localScale = Vector3.one * 1.5f / Mathf.Max(aura.sprite.bounds.size.y, 0.01f);
+        aura.color = new Color(accent.r, accent.g, accent.b, 0.45f * a);
+        float landT = t - (FigureDelay + FigureTime * 0.55f);
+        float fl = landT < 0f ? 0f : Mathf.Clamp01(1f - landT / 0.28f);
+        flash.transform.localScale = Vector3.one * (0.9f + 0.9f * (1f - fl)) / Mathf.Max(flash.sprite.bounds.size.y, 0.01f);
+        flash.color = new Color(1f, 1f, 1f, 0.85f * fl * fl * fadeOut);
+
+        if (icon != null) icon.color = new Color(1f, 1f, 1f, (ghost != null ? 0.38f : 0.6f) * a);
 
         if (ghost != null)
         {
-            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
-            Color g = Color.Lerp(SkillMimicGhost.GhostColor, new Color(0.9f, 0.98f, 1f), 0.2f * pulse);
-            EnemyVisualClone.Tint(ghost, new Color(g.r, g.g, g.b, SkillMimicGhost.GhostColor.a * a));
+            float pulse = 0.5f + 0.5f * Mathf.Sin(now * 4f);
+            Color g = Color.Lerp(SkillMimicGhost.GhostColor, new Color(0.9f, 0.98f, 1f), 0.2f * pulse + 0.6f * fl);
+            EnemyVisualClone.Tint(ghost, new Color(g.r, g.g, g.b, Mathf.Max(SkillMimicGhost.GhostColor.a, 0.92f) * a));
             // 部品は表示された後に作られるので、毎回、盤面より手前の層へ移す（移した物は飛ばす）
             foreach (SpriteRenderer sr in ghost.GetComponentsInChildren<SpriteRenderer>(true))
             {
@@ -255,17 +359,36 @@ public class SelectionFocus : MonoBehaviour
                 col = new Color(0.05f, 0.04f, 0.08f, 1f);
                 if (StoryProgress.CurrentStagePerception == PerceptionState.Unstable)
                 {
-                    if (Time.unscaledTime >= nextPeek)
+                    if (now >= nextPeek)
                     {
-                        peekEnd = Time.unscaledTime + Random.Range(0.06f, 0.12f);
+                        peekEnd = now + Random.Range(0.06f, 0.12f);
                         nextPeek = peekEnd + Random.Range(1.5f, 4f);
                     }
-                    if (Time.unscaledTime < peekEnd) col = new Color(0.7f, 0.66f, 0.74f, 1f);
+                    if (now < peekEnd) col = new Color(0.7f, 0.66f, 0.74f, 1f);
                 }
             }
-            col.a = 0.95f * a;
+            col.a = 0.92f * a;
             portrait.color = col;
         }
+
+        SetHudAlpha(Mathf.Lerp(1f, 0.3f, dimK));
+    }
+
+    // 1ドットが画面の整数ピクセルになるよう、大きさを少しだけ変える倍率
+    float PixelSnap(float size, float halfH)
+    {
+        if (pixelWorld <= 0f) return 1f;
+        float px = pixelWorld * size * Screen.height / (halfH * 2f);
+        if (px < 0.5f) return 1f;
+        return Mathf.Max(1f, Mathf.Round(px)) / px;
+    }
+
+    static float Ease3(float x) => 1f - (1f - x) * (1f - x) * (1f - x);
+    static float EaseBack(float x)
+    {
+        const float c1 = 1.70158f, c3 = c1 + 1f;
+        float u = x - 1f;
+        return 1f + c3 * u * u * u + c1 * u * u;
     }
 
     void UpdateMirror(float alpha)
@@ -302,41 +425,97 @@ public class SelectionFocus : MonoBehaviour
         mirrorRoot.localScale = Vector3.one * mirrorScale;
     }
 
-    // ━━━ カメラ：選んでいる間は上へ ━━━
-    // ほかの処理（揺れ・ボスの登場）もカメラを動かすので、前のフレームに足した分を引いてから、新しい分を足す
-    void UpdateCamera(float dt)
+    // ━━━ 見ている間、プレイヤーのHP・MPのバーと自動スキルの印を薄くする ━━━
+    void CollectHud()
     {
-        Camera c = Cam();
-        if (c == null) return;
-        float target = mode != Mode.None ? c.orthographicSize * 2f * CameraRise : 0f;
-        camOffset = Mathf.SmoothDamp(camOffset, target, ref camVelocity, 0.35f, Mathf.Infinity, dt);
-        if (mode == Mode.None && Mathf.Abs(camOffset) < 0.002f) camOffset = 0f;
-        c.transform.position -= camApplied;
-        camApplied = new Vector3(0f, camOffset, 0f);
-        c.transform.position += camApplied;
+        faded.RemoveAll(g => g == null);
+        foreach (string n in FadeNames)
+        {
+            GameObject o = GameObject.Find(n);
+            if (o == null) continue;
+            CanvasGroup g = o.GetComponent<CanvasGroup>();
+            if (g == null) g = o.AddComponent<CanvasGroup>();
+            if (!faded.Contains(g)) faded.Add(g);
+        }
+    }
+
+    void SetHudAlpha(float alpha)
+    {
+        for (int i = faded.Count - 1; i >= 0; i--)
+        {
+            if (faded[i] == null) { faded.RemoveAt(i); continue; }
+            faded[i].alpha = alpha;
+        }
     }
 
     Camera Cam()
     {
-        if (cam == null)
-        {
-            cam = Camera.main;
-            camApplied = Vector3.zero;
-        }
+        if (cam == null) cam = Camera.main;
         return cam;
     }
 
     void Clear()
     {
-        if (figure != null) Destroy(figure.gameObject);
+        if (stage != null) Destroy(stage.gameObject);
+        stage = null;
         figure = null;
         ghost = null;
         mirrorRoot = null;
-        icon = portrait = backShade = null;
+        icon = portrait = dim = band = aura = flash = null;
+        lines.Clear();
+        lineSeeds.Clear();
         mirrorSrc.Clear();
         mirrorDst.Clear();
         leaving = false;
-        appear = 0f;
+    }
+
+    // ━━━ 絵 ━━━
+    static Sprite white;
+    static Sprite White
+    {
+        get
+        {
+            if (white == null)
+                white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 16f);
+            return white;
+        }
+    }
+
+    // 斜めの帯（右が濃く、左へ消える。上下の縁に明るい線）。右の端が基準点
+    static Sprite bandSprite;
+    static Sprite BandSprite()
+    {
+        if (bandSprite != null) return bandSprite;
+        const int w = 160, h = 48, slant = 16;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Point,
+            name = "FocusBand"
+        };
+        Color[] px = new Color[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            int shift = Mathf.RoundToInt((float)y / (h - 1) * slant);   // 上ほど右へずれる（右上がりの斜め）
+            bool rim = y <= 1 || y >= h - 2;
+            for (int x = 0; x < w; x++)
+            {
+                int lx = x - shift;
+                float a = 0f;
+                if (lx >= 0)
+                {
+                    float u = (float)lx / (w - slant);
+                    a = Mathf.Round(Mathf.Clamp01(u * 1.7f) * 6f) / 6f;   // ドットらしく段をつける
+                    if (rim) a = Mathf.Clamp01(u * 3f);
+                }
+                float lum = rim ? 1f : 0.85f;
+                px[y * w + x] = new Color(lum, lum, lum, a);
+            }
+        }
+        tex.SetPixels(px);
+        tex.Apply();
+        bandSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(1f, 0.5f), 32f);
+        return bandSprite;
     }
 
     // ━━━ 大きさを測る ━━━
@@ -357,14 +536,21 @@ public class SelectionFocus : MonoBehaviour
         return bounds;
     }
 
-    // Prefab の絵の高さ（並べる前なので、絵の大きさ×拡大率で見積もる）
-    static float PrefabHeight(GameObject prefab)
+    // Prefab の絵の高さ（並べる前なので、絵の大きさ×拡大率で見積もる）。pixel：その絵の1ドットの大きさ
+    static float PrefabHeight(GameObject prefab, out float pixel)
     {
         float h = 0f;
+        pixel = 0f;
         foreach (SpriteRenderer sr in prefab.GetComponentsInChildren<SpriteRenderer>(true))
         {
             if (sr.sprite == null || sr.gameObject.name.StartsWith("HeldWeapon")) continue;
-            h = Mathf.Max(h, sr.sprite.bounds.size.y * Mathf.Abs(sr.transform.lossyScale.y));
+            float s = Mathf.Abs(sr.transform.lossyScale.y);
+            float sh = sr.sprite.bounds.size.y * s;
+            if (sh > h)
+            {
+                h = sh;
+                pixel = sr.sprite.bounds.size.y / Mathf.Max(sr.sprite.rect.height, 1f) * s;
+            }
         }
         return h > 0f ? h : 1f;
     }
