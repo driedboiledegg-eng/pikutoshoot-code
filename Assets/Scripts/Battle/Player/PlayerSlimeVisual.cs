@@ -1,73 +1,63 @@
 using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ プレイヤー（魔王）の見た目：コアと、それを包んで燃える魂（2026-10-26、開発者のラフをもとに作り直し）
+// ★ プレイヤー（魔王）の見た目：回る紫の結晶と、それを包む水色の魂の火（2026-10-26、開発者のラフをもとに作り直し）
 //
-// ・弾：真ん中に、怪しく光る弾（紫の芯・青い輪・水色の光）。光はゆらぐ。
-// ・赤いスライム：弾を囲んで浮かぶ、変幻自在の赤い物体。
-//       あちこちに穴が開いたりふさがったりする（ノイズで決める。穴からは奥の暗い赤や、真ん中の弾が見える）。
-//       縁はうねり、ちぎれた粒が離れてはまたくっつく。心臓のように2回ずつ脈打ち、動くと伸び、攻撃を受けると大きく乱れる。
-// ・魂：水色の炎。コアの後ろから強く燃え上がり、コアの下側と横からも手前にあふれ出す。
-//       炎は上へ流れ、いくつもの舌に分かれて揺れる。動くと後ろへなびく。火の粉が昇り、足元を水色に照らす。
+// ・結晶：二等辺三角形でできた縦長の8面体。縦の軸を中心に、くるくる回る。ふわりと上下に揺れる。
+//         面ごとに光の当たり方で明るさが変わり（左上から光）、面の境目は明るい紫の線。
+// ・魂の火：結晶を包んで燃える水色の炎。上へ流れ、細い舌に分かれて揺れる。手前にも半透明の筋が重なる。
+//         動くと後ろへなびく。攻撃を受けると燃え上がり、結晶が白く光る。火の粉が昇り、足元を水色に照らす。
 // 絵はコードでドット絵として描く（1ドット＝1/32ユニット。ドット絵らしく12コマ/秒で描き直す）。
 // 付けると、元の1枚絵（同じ GameObject の SpriteRenderer）は隠す。PlayerController が自動で付ける。
-// 絵を描く子の名前は "SlimeVisual"（PlayerDeathFx が探して消す）。
+// 絵を描く子の名前は "SlimeVisual"（PlayerDeathFx が探して消す）。クラス名は前の見た目（スライム）のまま。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class PlayerSlimeVisual : MonoBehaviour
 {
-    const int W = 56, H = 68;         // 絵の範囲（ドット）
-    const float CX = 28f, CY = 22f;   // コアの中心（左下から）
+    const int W = 36, H = 50;         // 絵の範囲（ドット）
+    const float CX = 18f, CY = 16f;   // 結晶の中心（左下から）
     const float PixelsPerUnit = 32f;
 
-    [Header("=== コア ===")]
-    [Tooltip("赤いスライムの半径（ドット）")]
-    public float coreRadius = 11f;
-    [Tooltip("真ん中の弾の半径（ドット）")]
-    public float bulletRadius = 3.2f;
-    [Tooltip("穴の開きやすさ（0＝ほとんど開かない、1＝よく開く）")]
-    [Range(0f, 1f)] public float holeAmount = 0.5f;
-    [Tooltip("穴が開いたりふさがったりする速さ（倍率）")]
-    public float holeSpeed = 1f;
-    [Tooltip("ちぎれて離れる粒の数")]
-    [Range(0, 6)] public int dropCount = 4;
+    [Header("=== 結晶（8面体）===")]
+    [Tooltip("結晶の半分の高さ（ドット）")]
+    public float crystalHalfHeight = 9f;
+    [Tooltip("結晶の横の半径（ドット）")]
+    public float crystalRadius = 5.5f;
+    [Tooltip("回る速さ（1秒に何度・ラジアン）")]
+    public float spinSpeed = 2.2f;
+    [Tooltip("上下に揺れる幅（ドット）")]
+    public float bobAmount = 1f;
     [Tooltip("1秒に描き直す回数（ドット絵らしく、少なめ）")]
     public float framesPerSecond = 12f;
-    [Tooltip("動いた時に伸びる強さ")]
-    public float moveStretch = 0.2f;
 
-    [Header("=== 魂（水色の炎）===")]
-    [Tooltip("炎の高さ（コアの中心から、ドット）")]
-    public float flameHeight = 34f;
-    [Tooltip("炎の幅（コアの縁から外へ、ドット）")]
-    public float flameWidth = 9f;
+    [Header("=== 魂の火 ===")]
+    [Tooltip("炎の高さ（結晶の中心から、ドット）")]
+    public float flameHeight = 24f;
+    [Tooltip("炎の幅（結晶の縁から外へ、ドット）")]
+    public float flameWidth = 5f;
     [Tooltip("炎が上へ流れる速さ")]
-    public float flameSpeed = 2.6f;
+    public float flameSpeed = 2.4f;
     [Tooltip("動いた時に炎が後ろへなびく強さ")]
     public float flameLean = 2f;
     [Tooltip("火の粉の数（1秒に）")]
-    public float sparkRate = 6f;
+    public float sparkRate = 4f;
     [Tooltip("炎が足元を照らす光の濃さ")]
-    [Range(0f, 1f)] public float groundLight = 0.25f;
+    [Range(0f, 1f)] public float groundLight = 0.22f;
 
     // 色
-    static readonly Color32[] Red =
+    static readonly Color32[] Facet =
     {
-        new Color32(0x4a, 0x04, 0x08, 0xff), new Color32(0x7a, 0x08, 0x08, 0xff), new Color32(0xb8, 0x0e, 0x06, 0xff),
-        new Color32(0xd8, 0x1a, 0x0a, 0xff), new Color32(0xf0, 0x44, 0x28, 0xff),
+        new Color32(0x2a, 0x0c, 0x5a, 0xff), new Color32(0x4a, 0x18, 0x90, 0xff), new Color32(0x7a, 0x3a, 0xd8, 0xff),
+        new Color32(0xa8, 0x78, 0xf0, 0xff), new Color32(0xdc, 0xc8, 0xfc, 0xff),
     };
-    static readonly Color32 Inner = new Color32(0x6a, 0x06, 0x06, 0xff);     // 穴の奥（裏側の暗い赤）・穴の縁
-    static readonly Color32 Outline = new Color32(0x2a, 0x02, 0x06, 0xff);
-    static readonly Color32 Violet = new Color32(0xb0, 0x60, 0xff, 0xff);
-    static readonly Color32 VioletHi = new Color32(0xe0, 0xb8, 0xff, 0xff);
-    static readonly Color32 Blue = new Color32(0x0a, 0x50, 0xe0, 0xff);
-    static readonly Color32 Halo = new Color32(0x9c, 0xfc, 0xff, 0xff);
-    static readonly Color32 HaloDim = new Color32(0x5c, 0xe8, 0xff, 0xff);
-    static readonly Color32 FlameOut = new Color32(0x3c, 0xf8, 0xff, 90);
-    static readonly Color32 FlameMid = new Color32(0x3c, 0xf8, 0xff, 170);
-    static readonly Color32 FlameBody = new Color32(0x46, 0xfa, 0xff, 215);
-    static readonly Color32 FlameHot = new Color32(0xc8, 0xff, 0xff, 235);
-    static readonly Color32 FlameDark = new Color32(0x00, 0xa8, 0xb0, 230);
-    static readonly Color32 FlameDeep = new Color32(0x00, 0x8a, 0x94, 240);
+    static readonly Color32 Edge = new Color32(0xb8, 0x84, 0xff, 0xff);
+    static readonly Color32 Outline = new Color32(0x1a, 0x06, 0x38, 0xff);
+    static readonly Color32 Flash = new Color32(0xf4, 0xee, 0xff, 0xff);
+    static readonly Color32 FlameOut = new Color32(0x20, 0xe8, 0xff, 80);
+    static readonly Color32 FlameMid = new Color32(0x20, 0xe8, 0xff, 150);
+    static readonly Color32 FlameBody = new Color32(0x30, 0xee, 0xff, 205);
+    static readonly Color32 FlameHot = new Color32(0xb8, 0xfc, 0xff, 230);
+    static readonly Color32 FlameDark = new Color32(0x00, 0xb4, 0xd0, 220);
+    static readonly Color32 Streak = new Color32(0x40, 0xf4, 0xff, 120);
     static readonly Color32 Clear = new Color32(0, 0, 0, 0);
 
     SpriteRenderer original;
@@ -76,19 +66,17 @@ public class PlayerSlimeVisual : MonoBehaviour
     Transform visual;
     Texture2D texture;
     Color32[] pixels;
-    readonly bool[] solid = new bool[W * H];       // 赤いスライムのある所
-    readonly bool[] hole = new bool[W * H];        // 手前の面に穴が開いている所
-    readonly float[] radiusAt = new float[W * H];  // その向きのスライムの縁までの距離
-    readonly float[] coreX = new float[W * H], coreY = new float[W * H];   // 伸びを戻したコアの座標
-    readonly float[] rowSway = new float[H], rowSide = new float[H];
-    readonly float[] colLine = new float[W];
-    const int AngleSteps = 64;
-    readonly float[] edgeNoise = new float[AngleSteps];
-    readonly Vector3[] drops = new Vector3[6];      // ちぎれた粒：x, y（ドット）, 半径
-    ParticleSystem sparks;
+    readonly int[] owner = new int[W * H];   // そのドットに見えている結晶の面（-1＝無し）
 
+    // 見えている面（多くて4つ）：画面上の3つの頂点と明るさ
+    readonly Vector2[] faceA = new Vector2[8], faceB = new Vector2[8], faceC = new Vector2[8];
+    readonly float[] faceLight = new float[8];
+    int faceCount;
+    readonly Vector3[] equator = new Vector3[4];
+
+    ParticleSystem sparks;
     float time, redrawTimer;
-    float hitWobble;                 // 攻撃を受けた時の乱れ（1→0）
+    float hitFlash;                  // 攻撃を受けた時（1→0）
     Vector3 lastPosition;
     Vector2 smoothVelocity;
     PlayerController player;
@@ -108,7 +96,7 @@ public class PlayerSlimeVisual : MonoBehaviour
         {
             filterMode = FilterMode.Point,
             wrapMode = TextureWrapMode.Clamp,
-            name = "PlayerCore"
+            name = "PlayerCrystal"
         };
         pixels = new Color32[W * H];
         bodyRenderer.sprite = Sprite.Create(texture, new Rect(0, 0, W, H), new Vector2(CX / W, CY / H), PixelsPerUnit);
@@ -132,7 +120,7 @@ public class PlayerSlimeVisual : MonoBehaviour
         if (texture != null) Destroy(texture);
     }
 
-    void OnDamaged() => hitWobble = 1f;
+    void OnDamaged() => hitFlash = 1f;
 
     void LateUpdate()
     {
@@ -143,19 +131,21 @@ public class PlayerSlimeVisual : MonoBehaviour
         float dt = Time.deltaTime;
         if (dt <= 0f) return;   // 止まっている間は動かさない
         time += dt;
-        hitWobble = Mathf.MoveTowards(hitWobble, 0f, dt * 2f);
+        hitFlash = Mathf.MoveTowards(hitFlash, 0f, dt * 2.5f);
 
         Vector3 delta = transform.position - lastPosition;
         lastPosition = transform.position;
         smoothVelocity = Vector2.Lerp(smoothVelocity, (Vector2)delta / dt, 1f - Mathf.Exp(-8f * dt));
 
         // 元の絵に色を付ける処理（点滅・透明になるなど）があれば引き継ぐ
+        float alpha = 1f;
         if (original != null)
         {
             bodyRenderer.color = original.color;
-            if (lightRenderer != null)
-                lightRenderer.color = new Color(0.3f, 0.95f, 1f, groundLight * original.color.a * (0.85f + 0.15f * Mathf.Sin(time * 9f)));
+            alpha = original.color.a;
         }
+        if (lightRenderer != null)
+            lightRenderer.color = new Color(0.3f, 0.95f, 1f, groundLight * alpha * (0.85f + 0.15f * Mathf.Sin(time * 9f)));
 
         redrawTimer -= dt;
         if (redrawTimer <= 0f)
@@ -169,146 +159,49 @@ public class PlayerSlimeVisual : MonoBehaviour
     void Redraw()
     {
         float t = time;
-        float R0 = coreRadius;
-        float beat = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 5.5f)), 6f)
-                   + 0.6f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 5.5f - 0.9f)), 6f);
-        float th = t * holeSpeed;
+        BuildFaces(t * spinSpeed, Mathf.Round(Mathf.Sin(t * 2.5f) * bobAmount));
 
-        // 動く方へ伸びる（体積は保つ）
-        float speed = smoothVelocity.magnitude;
-        Vector2 dir = speed > 0.01f ? smoothVelocity / speed : Vector2.up;
-        float elong = 1f + moveStretch * Mathf.Clamp01(speed / 4f);
-        float sq = Mathf.Sqrt(elong);
-
-        // 縁のうねり（向きごと）。攻撃を受けると大きく
-        float wobble = 0.16f + hitWobble * 0.25f;
-        for (int a = 0; a < AngleSteps; a++)
-        {
-            float ang = a * Mathf.PI * 2f / AngleSteps;
-            edgeNoise[a] = 1f + wobble * (Noise3(Mathf.Cos(ang) * 1.3f + 5f, Mathf.Sin(ang) * 1.3f, t * 0.7f) - 0.5f);
-        }
-        float coreScale = 1f + 0.04f * beat;
-
-        // ちぎれた粒：コアの周りを巡り、ときどき離れては戻る（離れると小さくなる）
-        int dropN = Mathf.Clamp(dropCount, 0, drops.Length);
-        for (int k = 0; k < dropN; k++)
-        {
-            float a = t * (k % 2 == 1 ? 0.5f : -0.4f) + k * 1.7f + Noise1(t * 0.3f + k * 7f) * 3f;
-            float o = Mathf.Clamp01((Noise1(t * 0.55f + k * 13f + 2f) - 0.45f) / 0.35f + hitWobble * 0.6f);
-            float outAmount = o * o * (3f - 2f * o);
-            float dist = R0 * (0.7f + 0.75f * outAmount);
-            drops[k] = new Vector3(Mathf.Cos(a) * dist, Mathf.Sin(a) * dist, 2f + 0.9f * (1f - outAmount));
-        }
-
-        // ① 赤いスライムの形と、手前の面の穴
-        float holeBase = 0.72f - 0.24f * Mathf.Clamp01(holeAmount) - hitWobble * 0.12f;
+        // 結晶：ドットごとに、見えている面を探す
         for (int y = 0; y < H; y++)
-        {
             for (int x = 0; x < W; x++)
             {
-                int i = y * W + x;
-                float dx = x + 0.5f - CX, dy = y + 0.5f - CY;
-                float along = dx * dir.x + dy * dir.y;
-                float px = dx - dir.x * along, py = dy - dir.y * along;
-                along /= elong;
-                dx = px * sq + dir.x * along;
-                dy = py * sq + dir.y * along;
-                coreX[i] = dx; coreY[i] = dy;
-
-                float r = Mathf.Sqrt(dx * dx + dy * dy);
-                float ang = Mathf.Atan2(dy, dx);
-                int ai = ((int)Mathf.Round(ang / (Mathf.PI * 2f) * AngleSteps) % AngleSteps + AngleSteps) % AngleSteps;
-                float reff = R0 * coreScale * edgeNoise[ai];
-                radiusAt[i] = reff;
-
-                // 玉をなめらかにくっつける（メタボール）。本体の縁はちょうど reff になる
-                float field = Blob(dx, dy, reff / 0.672f);
-                for (int k = 0; k < dropN; k++)
-                    field += Blob(dx - drops[k].x, dy - drops[k].y, drops[k].z / 0.672f);
-                solid[i] = field > 0.3f;
-
-                // 真ん中ほど開きやすい（弾がのぞく）
-                float bias = Mathf.Max(0f, 1f - r / (R0 * 0.7f));
-                hole[i] = r < reff - 1.2f && Noise3(dx * 0.3f, dy * 0.3f, th * 0.5f) > holeBase - 0.16f * bias;
+                Vector2 p = new Vector2(x + 0.5f - CX, y + 0.5f - CY);
+                int found = -1;
+                for (int f = 0; f < faceCount; f++)
+                    if (InTriangle(p, faceA[f], faceB[f], faceC[f])) { found = f; break; }
+                owner[y * W + x] = found;
             }
-        }
 
-        // ② 炎の、行ごと・列ごとに決まる値
-        float flameH = flameHeight * (0.8f + 0.35f * Noise1(t * 1.3f + 5f)) * (1f + 0.25f * hitWobble);
+        // 炎の、時間で決まる値
+        float flameH = flameHeight * (0.85f + 0.3f * Noise1(t * 1.3f + 5f)) * (1f + 0.35f * hitFlash);
+        float lean = -smoothVelocity.x * flameLean;
+        float tonguePhase = Noise1(t * 0.6f) * 6f;
+
         for (int y = 0; y < H; y++)
         {
             float fy = y + 0.5f - CY;
-            rowSway[y] = (Noise3(fy * 0.08f, t * 0.9f, 3f) - 0.5f) * 7f;
-            rowSide[y] = 3f * (Noise3(fy * 0.2f, t * 1.6f, 21f) - 0.5f);
-        }
-        for (int x = 0; x < W; x++)
-            colLine[x] = 6f * (Noise3((x + 0.5f - CX) * 0.3f, t * 1.6f, 9f) - 0.5f);
-        float lean = -smoothVelocity.x * flameLean;
-        float tonguePhase = Noise1(t * 0.6f) * 6f;
-        float halo = 5.4f + 0.6f * Mathf.Sin(t * 7f);
-        bool haloBright = Mathf.Sin(t * 13f) > -0.3f;   // 怪しく、ちらつく
-
-        // ③ 1ドットずつ色を決める：後ろの炎 → コア → 手前の炎
-        for (int y = 0; y < H; y++)
-        {
+            float sway = (Noise3(fy * 0.1f, t * 0.9f, 3f) - 0.5f) * 5f;
             for (int x = 0; x < W; x++)
             {
                 int i = y * W + x;
-                float fx = x + 0.5f - CX, fy = y + 0.5f - CY;
-                float hn;
-                float I = FlameIntensity(fx, fy, t, flameH, lean, rowSway[y], tonguePhase, out hn);
-                Color32 back = FlameColor(I, fy);
-                Color32 col = back;
+                float fx = x + 0.5f - CX;
+                float I = FlameIntensity(fx, fy, t, flameH, lean, sway, tonguePhase);
+                Color32 col = FlameColor(I, fy);
 
-                bool isSolid = solid[i];
-                if (isSolid)
+                int f = owner[i];
+                if (f >= 0)
                 {
-                    float dx = coreX[i], dy = coreY[i];
-                    float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    if (!Solid(x + 1, y) || !Solid(x - 1, y) || !Solid(x, y + 1) || !Solid(x, y - 1))
+                    if (Owner(x + 1, y) < 0 || Owner(x - 1, y) < 0 || Owner(x, y + 1) < 0 || Owner(x, y - 1) < 0)
                         col = Outline;
-                    else if (hole[i])
-                    {
-                        // 穴の向こう：真ん中の弾、その周りの光、奥の暗い赤。奥にも穴があれば後ろの炎が見える
-                        if (r < bulletRadius) col = (dx < -0.5f && dy > 0.5f && r < bulletRadius - 1f) ? VioletHi : Violet;
-                        else if (r < bulletRadius + 1.1f) col = Blue;
-                        else if (r < halo) col = haloBright ? Halo : HaloDim;
-                        else if (Noise3(dx * 0.2f + 40f, dy * 0.2f, th * 0.45f) > 0.72f) col = back;
-                        else col = Inner;
-                    }
-                    else if (Hole(x + 1, y) || Hole(x - 1, y) || Hole(x, y + 1) || Hole(x, y - 1))
-                        col = Inner;   // 穴の縁は厚みが見えて暗い
+                    else if (Owner(x + 1, y) != f || Owner(x, y + 1) != f)
+                        col = Edge;   // 面の境目
                     else
-                    {
-                        // 左上が明るい球
-                        float rn = Mathf.Min(1f, r / Mathf.Max(radiusAt[i], 0.1f));
-                        float nz = Mathf.Sqrt(Mathf.Max(0f, 1f - rn * rn));
-                        float v = 1.2f + nz * 1.6f + (-dx * 0.55f + dy * 0.65f) / R0 * 1.3f;
-                        if (beat > 0.6f) v += 0.5f;   // 脈打つ時、一瞬明るく
-                        col = Red[Mathf.Clamp((int)v, 0, Red.Length - 1)];
-                    }
-                }
+                        col = Facet[Mathf.Clamp((int)(faceLight[f] * 4.2f), 0, Facet.Length - 1)];
+                    if (hitFlash > 0.5f && col.r > 0x60) col = Flash;   // 攻撃を受けた直後、白く光る
 
-                // 手前の炎：下の器と、横から立ちのぼる舌
-                if (I > 0f)
-                {
-                    float line = -R0 * 0.62f + colLine[x] + 2f * (Mathf.Abs(fx) / R0);
-                    bool below = fy < line;
-                    bool side = Mathf.Abs(fx) > R0 * 0.62f + rowSide[y] && fy < R0 * 0.2f;
-                    if (below || side)
-                    {
-                        Color32 fc = FlameColor(I, fy);
-                        if (fc.a > 0)
-                        {
-                            if (fc.Equals(FlameHot)) fc = FlameBody;
-                            if (isSolid)
-                            {
-                                // コアの上は、半透明にすると灰色に濁るので、濃い所だけ不透明で重ねる
-                                if (I > (below ? 0.2f : 0.5f)) { fc.a = 255; col = fc; }
-                            }
-                            else col = Over(col, fc);
-                        }
-                    }
+                    // 手前に重なる炎の筋（半透明）
+                    if (I > 0.25f && Noise3(fx * 0.5f, fy * 0.08f - t * flameSpeed, 7f) > 0.62f)
+                        col = Over(col, Streak);
                 }
                 pixels[i] = col;
             }
@@ -318,47 +211,82 @@ public class PlayerSlimeVisual : MonoBehaviour
         texture.Apply(false);
     }
 
-    // 炎の濃さ（0以下は炎の外）。コアの後ろから上へ燃え上がり、いくつもの舌に分かれる
-    float FlameIntensity(float fx, float fy, float t, float flameH, float lean, float sway, float tonguePhase, out float hn)
+    // 8面体の、こちらを向いている面を求める（縦の軸で angle だけ回す。見る人は z の負の側）
+    void BuildFaces(float angle, float bob)
     {
-        float R0 = coreRadius;
-        float wb = R0 + flameWidth;
-        float width;
+        float hh = crystalHalfHeight, rr = crystalRadius;
+        Vector3 top = new Vector3(0f, hh + bob, 0f), bottom = new Vector3(0f, -hh + bob, 0f);
+        for (int k = 0; k < 4; k++)
+        {
+            float a = angle + k * Mathf.PI * 0.5f;
+            equator[k] = new Vector3(rr * Mathf.Cos(a), bob, rr * Mathf.Sin(a));
+        }
+        Vector3 light = new Vector3(-0.5f, 0.55f, -0.67f).normalized;   // 左上・手前から
+        faceCount = 0;
+        for (int k = 0; k < 4; k++)
+        {
+            Vector3 a = equator[k], b = equator[(k + 1) % 4];
+            for (int s = 0; s < 2; s++)
+            {
+                Vector3 apex = s == 0 ? top : bottom;
+                Vector3 n = Vector3.Cross(a - apex, b - apex).normalized;
+                Vector3 center = (apex + a + b) / 3f - new Vector3(0f, bob, 0f);
+                if (Vector3.Dot(n, center) < 0f) n = -n;   // 外向きにそろえる
+                if (n.z >= 0f) continue;                    // 向こう側の面
+                faceA[faceCount] = apex; faceB[faceCount] = a; faceC[faceCount] = b;
+                faceLight[faceCount] = 0.12f + Mathf.Max(0f, Vector3.Dot(n, light));
+                faceCount++;
+            }
+        }
+    }
+
+    static bool InTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+    {
+        float d1 = Side(p, a, b), d2 = Side(p, b, c), d3 = Side(p, c, a);
+        bool neg = d1 < 0f || d2 < 0f || d3 < 0f, pos = d1 > 0f || d2 > 0f || d3 > 0f;
+        return !(neg && pos);
+    }
+
+    static float Side(Vector2 p1, Vector2 p2, Vector2 p3) => (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+
+    int Owner(int x, int y) => x >= 0 && y >= 0 && x < W && y < H ? owner[y * W + x] : -1;
+
+    // 炎の濃さ（0以下は炎の外）。結晶を包み、上へ細い舌に分かれて燃える
+    float FlameIntensity(float fx, float fy, float t, float flameH, float lean, float sway, float tonguePhase)
+    {
+        float wb = crystalRadius + flameWidth;
+        float width, hn;
         if (fy >= 0f)
         {
             hn = fy / flameH;
             if (hn >= 1f) return -1f;
-            width = wb * Mathf.Pow(1f - hn, 0.55f);
+            width = wb * Mathf.Pow(1f - hn, 0.6f);
         }
         else
         {
             hn = 0f;
-            float q = 1f - Sq(fy / (R0 + 4.5f));
+            float q = 1f - Sq(fy / (crystalHalfHeight + 2.5f));
             if (q <= 0f) return -1f;
             width = wb * Mathf.Sqrt(q);
         }
         float center = sway * hn + lean * hn * hn;
         float d = Mathf.Abs(fx - center) / Mathf.Max(width, 0.01f);
         if (d > 1.05f) return -1f;
-        float tn = Noise3(fx * 0.2f, fy * 0.13f - t * flameSpeed, t * 0.5f);
-        float I = (1f - d) - tn * (0.25f + 0.75f * hn);
-        if (hn > 0f)
-        {
-            float ph = (fx - center * 0.6f) * (Mathf.PI * 2f / 6.5f) + tonguePhase + Mathf.Sin(fy * 0.25f - t * 4f) * 0.8f;
-            float tongue = 0.5f + 0.5f * Mathf.Cos(ph);
-            I -= (1f - tongue) * 0.6f * Mathf.Min(1f, hn * 1.6f);
-        }
+        float tn = Noise3(fx * 0.35f, fy * 0.1f - t * flameSpeed, t * 0.5f);
+        float I = (1f - d) - tn * (0.3f + 0.6f * hn);
+        float ph = (fx - center * 0.6f) * (Mathf.PI * 2f / 4.5f) + tonguePhase + Mathf.Sin(fy * 0.25f - t * 4f) * 0.6f;
+        float tongue = 0.5f + 0.5f * Mathf.Cos(ph);
+        I -= (1f - tongue) * 0.45f * Mathf.Min(1f, 0.4f + hn * 1.4f);
         return I;
     }
 
     Color32 FlameColor(float I, float fy)
     {
         if (I <= 0f) return Clear;
-        float R0 = coreRadius;
-        if (fy < -R0 * 0.55f && I > 0.18f) return fy < -R0 * 0.85f && I > 0.3f ? FlameDeep : FlameDark;
+        if (fy < -crystalHalfHeight * 0.7f && I > 0.2f) return FlameDark;
         if (I > 0.55f) return FlameHot;
-        if (I > 0.32f) return FlameBody;
-        if (I > 0.14f) return FlameMid;
+        if (I > 0.3f) return FlameBody;
+        if (I > 0.12f) return FlameMid;
         return FlameOut;
     }
 
@@ -372,16 +300,6 @@ public class PlayerSlimeVisual : MonoBehaviour
         return new Color32(
             (byte)((src.r * sa + dst.r * k) / oa), (byte)((src.g * sa + dst.g * k) / oa),
             (byte)((src.b * sa + dst.b * k) / oa), (byte)(oa * 255f));
-    }
-
-    bool Solid(int x, int y) => x >= 0 && y >= 0 && x < W && y < H && solid[y * W + x];
-    bool Hole(int x, int y) => x >= 0 && y >= 0 && x < W && y < H && solid[y * W + x] && hole[y * W + x];
-
-    // 玉1つ分の濃さ（中心で1、半径で0。外は0）
-    static float Blob(float dx, float dy, float r)
-    {
-        float q = 1f - (dx * dx + dy * dy) / (r * r);
-        return q > 0f ? q * q : 0f;
     }
 
     static float Sq(float v) => v * v;
@@ -433,7 +351,7 @@ public class PlayerSlimeVisual : MonoBehaviour
         if (lightSprite == null)
         {
             // 縁がぼやけた横長の丸（白。色は使う側で付ける）。ドット絵らしく4段階
-            const int L = 32;
+            const int L = 24;
             Texture2D tex = new Texture2D(L, L, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "SoulLight"
@@ -450,11 +368,11 @@ public class PlayerSlimeVisual : MonoBehaviour
             }
             tex.SetPixels32(lp);
             tex.Apply(false);
-            lightSprite = Sprite.Create(tex, new Rect(0, 0, L, L), new Vector2(0.5f, 0.5f), PixelsPerUnit * 0.6f);
+            lightSprite = Sprite.Create(tex, new Rect(0, 0, L, L), new Vector2(0.5f, 0.5f), PixelsPerUnit * 0.75f);
         }
         lightRenderer = new GameObject("SoulLight").AddComponent<SpriteRenderer>();
         lightRenderer.transform.SetParent(visual, false);
-        lightRenderer.transform.localPosition = new Vector3(0f, -(coreRadius + 3f) / PixelsPerUnit, 0f);
+        lightRenderer.transform.localPosition = new Vector3(0f, -(crystalHalfHeight + 3f) / PixelsPerUnit, 0f);
         lightRenderer.sprite = lightSprite;
         RenderLayers.Set(lightRenderer, "Shadow");
         lightRenderer.sortingOrder = 8;
@@ -476,25 +394,25 @@ public class PlayerSlimeVisual : MonoBehaviour
         main.playOnAwake = false;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.0f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.8f);
         main.startSpeed = 0f;
-        main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.09f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.07f);
         main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.55f, 1f, 1f, 1f), new Color(0.25f, 0.95f, 1f, 0.9f));
-        main.maxParticles = 24;
+        main.maxParticles = 16;
 
         var emission = ps.emission;
         emission.rateOverTime = sparkRate;
 
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Box;
-        shape.position = new Vector3(0f, (coreRadius + 2f) / PixelsPerUnit, 0f);
-        shape.scale = new Vector3((coreRadius + flameWidth) * 1.4f / PixelsPerUnit, 0.3f, 0.01f);
+        shape.position = new Vector3(0f, crystalHalfHeight / PixelsPerUnit, 0f);
+        shape.scale = new Vector3((crystalRadius + flameWidth) * 1.2f / PixelsPerUnit, 0.2f, 0.01f);
 
         var velocity = ps.velocityOverLifetime;
         velocity.enabled = true;
         velocity.space = ParticleSystemSimulationSpace.World;
-        velocity.x = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
-        velocity.y = new ParticleSystem.MinMaxCurve(0.6f, 1.2f);
+        velocity.x = new ParticleSystem.MinMaxCurve(-0.1f, 0.1f);
+        velocity.y = new ParticleSystem.MinMaxCurve(0.5f, 1.0f);
         velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
 
         var color = ps.colorOverLifetime;
@@ -511,7 +429,7 @@ public class PlayerSlimeVisual : MonoBehaviour
 
         var noise = ps.noise;
         noise.enabled = true;
-        noise.strength = 0.4f;
+        noise.strength = 0.3f;
         noise.frequency = 1.2f;
         noise.scrollSpeed = 0.6f;
 

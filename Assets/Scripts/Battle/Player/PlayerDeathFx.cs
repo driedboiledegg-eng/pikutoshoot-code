@@ -5,24 +5,24 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ プレイヤー（魔王のコア）が倒れる演出（2026-10-25。以前はHPが0になった瞬間にゲームオーバーで、あっけなかった）
 //   ① 時間がゆっくりになる（スロー）。画面が揺れ、赤く明滅する
-//   ② スライムの体がはがれ落ち、むき出しになった赤いコアが速く脈打ちながら、ひびが走っていく
-//   ③ コアが砕け、かけらが飛び散って地面で跳ねて消える。武器も力を失って落ち、水色の炎が消える
+//   ② 魂の火が落ちて消え、むき出しになった紫の結晶が速く脈打ちながら、ひびが走っていく
+//   ③ 結晶が砕け、かけらが飛び散って地面で跳ねて消える。武器も力を失って落ちる
 //   ④ 時間を戻して、ゲームオーバー（onDone）
 // 時間は unscaled で数える（スローの間も同じ速さで進む）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class PlayerDeathFx : MonoBehaviour
 {
     const float PixelsPerUnit = 32f;
-    const int CoreSize = 21;          // コアの絵（ドット）
-    const float CoreRadius = 9.5f;
+    const int CoreSize = 21;          // 結晶の絵（ドット）
+    const float CoreHalfWidth = 6f, CoreHalfHeight = 10f;
     const float SlowScale = 0.15f;    // スローの速さ
 
-    static readonly Color32 Dark = new Color32(0x8a, 0x08, 0x10, 0xff);
-    static readonly Color32 Mid = new Color32(0xd8, 0x14, 0x1c, 0xff);
-    static readonly Color32 Bright = new Color32(0xff, 0x30, 0x2a, 0xff);
-    static readonly Color32 Light = new Color32(0xff, 0x6a, 0x50, 0xff);
-    static readonly Color32 Shine = new Color32(0xff, 0xb0, 0x90, 0xff);
-    static readonly Color32 Crack = new Color32(0x24, 0x02, 0x06, 0xff);
+    static readonly Color32 Mid = new Color32(0x4a, 0x18, 0x90, 0xff);
+    static readonly Color32 Bright = new Color32(0x7a, 0x3a, 0xd8, 0xff);
+    static readonly Color32 Light = new Color32(0xa8, 0x78, 0xf0, 0xff);
+    static readonly Color32 Shine = new Color32(0xdc, 0xc8, 0xfc, 0xff);
+    static readonly Color32 Outline = new Color32(0x1a, 0x06, 0x38, 0xff);
+    static readonly Color32 Crack = new Color32(0x0c, 0x02, 0x1a, 0xff);
     static readonly Color32 Clear = new Color32(0, 0, 0, 0);
 
     public static bool Playing { get; private set; }
@@ -72,7 +72,7 @@ public class PlayerDeathFx : MonoBehaviour
         core = SkillFx.Make("DyingCore", null, center, 1f, Color.white, "Effect", 20, null);
         core.sprite = Sprite.Create(texture, new Rect(0, 0, CoreSize, CoreSize), new Vector2(0.5f, 0.5f), PixelsPerUnit);
         core.transform.localScale = Vector3.one;
-        SpriteRenderer flash = SkillFx.Make("DeathFlash", SkillFx.Glow, center, 2.5f, new Color(1f, 0.15f, 0.1f, 0f), "Effect", 19, null);
+        SpriteRenderer flash = SkillFx.Make("DeathFlash", SkillFx.Glow, center, 2.5f, new Color(0.6f, 0.3f, 1f, 0f), "Effect", 19, null);
 
         // ①② スロー：コアが速く脈打ち、ひびが広がる
         const float crackTime = 1.3f;
@@ -97,7 +97,7 @@ public class PlayerDeathFx : MonoBehaviour
             float s = 1f + 0.12f * beat * (1f - k * 0.5f);
             core.transform.localScale = new Vector3(s, s, 1f);
             core.transform.position = center + (Vector3)(Random.insideUnitCircle * 0.03f * k);
-            flash.color = new Color(1f, 0.15f, 0.1f, 0.35f * beat);
+            flash.color = new Color(0.6f, 0.3f, 1f, 0.35f * beat);
 
             // ひび：少しずつ伸ばす
             GrowCracks(Mathf.CeilToInt(k * 70f));
@@ -106,8 +106,8 @@ public class PlayerDeathFx : MonoBehaviour
 
         // ③ 砕ける
         CameraShake.Shake(0.2f, 0.4f);
-        SkillFx.Burst(center, 0.4f, 3.2f, new Color(1f, 0.25f, 0.2f, 0.9f), 0.45f, SkillFx.Ring);
-        SkillFx.Burst(center, 0.6f, 2.4f, new Color(1f, 0.6f, 0.5f, 0.8f), 0.3f, SkillFx.Glow);
+        SkillFx.Burst(center, 0.4f, 3.2f, new Color(0.6f, 0.4f, 1f, 0.9f), 0.45f, SkillFx.Ring);
+        SkillFx.Burst(center, 0.6f, 2.4f, new Color(0.4f, 0.95f, 1f, 0.8f), 0.3f, SkillFx.Glow);
         SkillParticles.Burst(center, new Color(0.45f, 0.15f, 0.7f, 0.8f), 22, 2.2f, 1.0f, 0.18f);   // 紫の靄
         Shatter(center);
         Destroy(core.gameObject);
@@ -119,7 +119,7 @@ public class PlayerDeathFx : MonoBehaviour
         {
             t += Time.unscaledDeltaTime;
             Time.timeScale = Mathf.Lerp(SlowScale, 1f, Mathf.Clamp01((t - 0.5f) / 0.6f));
-            flash.color = new Color(1f, 0.15f, 0.1f, Mathf.Max(0f, 0.6f - t));
+            flash.color = new Color(0.6f, 0.3f, 1f, Mathf.Max(0f, 0.6f - t));
             yield return null;
         }
         Destroy(flash.gameObject);
@@ -130,7 +130,7 @@ public class PlayerDeathFx : MonoBehaviour
         onDone?.Invoke();
     }
 
-    // ─── コアの絵（明るい赤の球、左上に光、右下に濃い影、ワンポイントの斑点）───
+    // ─── 結晶の絵（縦長のひし形。正面から見た8面体。左上の面が明るく、右下が暗い）───
     void BuildCore()
     {
         texture = new Texture2D(CoreSize, CoreSize, TextureFormat.RGBA32, false)
@@ -145,12 +145,12 @@ public class PlayerDeathFx : MonoBehaviour
             for (int x = 0; x < CoreSize; x++)
             {
                 float dx = x - c, dy = y - c;
-                float r = Mathf.Sqrt(dx * dx + dy * dy);
-                if (r > CoreRadius) { pixels[y * CoreSize + x] = Clear; continue; }
-                float l = (-dx * 0.6f + dy * 0.8f) / CoreRadius;   // 左上が明るい
-                Color32 col = l > 0.55f ? Shine : l > 0.25f ? Light : l > -0.2f ? Bright : Mid;
-                if (r > CoreRadius - 1.2f) col = Dark;
-                if ((dx - 2.5f) * (dx - 2.5f) / 4f + (dy + 2f) * (dy + 2f) / 6f < 1f) col = Dark;   // 斑点
+                float q = Mathf.Abs(dx) / CoreHalfWidth + Mathf.Abs(dy) / CoreHalfHeight;
+                if (q > 1f) { pixels[y * CoreSize + x] = Clear; continue; }
+                // 面：左上・右上・左下・右下の4枚（左上が明るい）
+                Color32 col = dy >= 0f ? (dx < 0f ? Shine : Bright) : (dx < 0f ? Light : Mid);
+                if (Mathf.Abs(dx) < 0.6f) col = Light;                          // 縦の稜線
+                if (q > 1f - 1.3f / CoreHalfWidth) col = Outline;               // 輪郭
                 pixels[y * CoreSize + x] = col;
             }
         texture.SetPixels32(pixels);
