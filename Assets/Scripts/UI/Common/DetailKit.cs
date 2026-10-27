@@ -66,10 +66,11 @@ public static class DetailKit
     }
 
     // 「37 → 43」の文字（上がる時は緑。変わらない・最大の時は今の数だけ）
-    public static string ValueText(string now, string next, bool up, float nextScale = 0.55f)
+    //   upHex：上がる時の色（暗い下地の上では明るい緑を渡す）
+    public static string ValueText(string now, string next, bool up, float nextScale = 0.55f, string upHex = null)
     {
         if (string.IsNullOrEmpty(next) || next == now) return now;
-        string col = up ? UpHex : "#8C7660";
+        string col = up ? (upHex ?? UpHex) : "#8C7660";
         return $"{now}<size={nextScale * 100f:0}%><color={col}>  → {next}</color></size>";
     }
 
