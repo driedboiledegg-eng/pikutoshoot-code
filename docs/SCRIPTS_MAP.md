@@ -93,7 +93,7 @@ Chapter0、Chapter0Tutorial、EnemyMemoTemplate、EnemyProfile、EnemyTapDetail�
 ### UI/Common
 画面の共通部品（色・紙の見た目・フォント・カード・枠・並べ替え・設定）
 
-CardRarityEffect、CardShine、DetailKit、GameFonts、GeneratedSprites、GridFitWidth、IconTilt、ItemCardView、ItemDetailOverlay、ItemSortBar、LongPressDetail、PaperSkin、PaperSprites、RarityFrameFitter、RarityFrames、RuneGlyphs、RuneText、SettingsPanel、TextOutline、UIArt、UITheme
+CardRarityEffect、CardShine、DetailKit、GameFonts、GeneratedSprites、GridFitWidth、IconTilt、ItemCardView、ItemDetailOverlay、ItemSortBar、LongPressDetail、LongPressTip、PaperSkin、PaperSprites、RarityFrameFitter、RarityFrames、RuneGlyphs、RuneText、SettingsPanel、TextOutline、UIArt、UITheme
 
 ### UI/Encyclopedia
 図鑑

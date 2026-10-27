@@ -482,61 +482,112 @@ public class WeaponDetailPanelUI : MonoBehaviour
         return b;
     }
 
-    // 固有効果（刻印）
+    // 刻印：丸を上・下・上…とジグザグに並べる。長押しで効果の吹き出し（LongPressTip）
+    //   ★ 2026-10-27：一覧の文字をやめ、宝石の丸だけにした。付いている物は明るく金の光、
+    //   次の強化で付く物は緑の輪、まだの物は暗く「LvN」の札
+    const float GemSize = 170f, GemRise = 62f;
+
     void BuildEffectsCard(WeaponData data, int lv, bool isMax)
     {
-        AddSectionTitle("固有効果");
-
-        // ★ 2026-10-26：刻印はレベルごとに1つずつ増える。最大レベルまでの全部を並べ、まだの物は「LvN で」
         WeaponLevelData maxLv = data.levelData != null && data.levelData.Length > 0 ? data.levelData[data.levelData.Length - 1] : null;
         List<UniqueEffect> showEffects = maxLv != null ? maxLv.uniqueEffects : null;
-        List<int> unlockAt = new List<int>();
-        if (showEffects != null)
-            foreach (UniqueEffect e in showEffects) unlockAt.Add(UnlockLevel(data, e));
+        if (showEffects == null || showEffects.Count == 0) return;
 
-        RectTransform card = CreateCard(showEffects.Count * 64f + 24f);
+        TextMeshProUGUI title = AddSectionTitle("刻印");
+        TextMeshProUGUI hint = CreateText(title.rectTransform, "長押しで効果", 22f, subTextColor, TextAlignmentOptions.MidlineRight);
+        Stretch(hint.rectTransform, 0f, 0f, 12f, 0f);   // 見出しの行の右に
 
-        float y = -16f;
-        for (int i = 0; i < showEffects.Count; i++)
+        RectTransform area = CreateRect("Engravings", contentRoot);
+        LayoutElement le = area.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = le.preferredHeight = GemSize + GemRise * 2f + 20f;
+
+        int n = showEffects.Count;
+        for (int i = 0; i < n; i++)
         {
             UniqueEffect effect = showEffects[i];
-            int at = unlockAt[i];
-            bool isNew = at > lv;                    // まだ付いていない
-            bool isNext = at == lv + 1;              // 次の強化で付く
+            int at = UnlockLevel(data, effect);
+            bool owned = at <= lv;
+            bool isNext = at == lv + 1;
 
-            Image chip = CreateImage(card, isNew
-                ? new Color(0.85f, 0.95f, 0.85f) : new Color(0.95f, 0.93f, 0.88f),
-                GeneratedSprites.RoundedRect);
-            chip.type = Image.Type.Sliced;
-            SetBox(chip.rectTransform, 24f, y, 740f, 56f);
+            RectTransform slot = CreateRect("Engraving" + (i + 1), area);
+            slot.anchorMin = slot.anchorMax = new Vector2((i + 0.5f) / n, 0.5f);
+            slot.pivot = new Vector2(0.5f, 0.5f);
+            slot.sizeDelta = new Vector2(GemSize, GemSize);
+            slot.anchoredPosition = new Vector2(0f, i % 2 == 0 ? GemRise : -GemRise);
 
-            // ★ 2026-10-23：能力の絵の宝石（UI/Gems）を左に。まだ付いていない能力は暗く
+            // 後ろの光（付いている＝金、次で付く＝緑）
+            if (owned || isNext)
+            {
+                Image glow = CreateImage(slot, owned ? new Color(1f, 0.78f, 0.3f, 0.55f) : new Color(0.35f, 0.85f, 0.4f, 0.6f),
+                    owned ? GeneratedSprites.RadialGlow : GeneratedSprites.Circle);
+                glow.raycastTarget = false;
+                float pad = owned ? -GemSize * 0.22f : -8f;
+                Stretch(glow.rectTransform, pad, pad, pad, pad);
+            }
+
+            // 丸い台
+            Image disc = CreateImage(slot, owned ? Color.white : new Color(0.78f, 0.74f, 0.7f), null);
+            Sprite round = UIArt.Get("Kit/btn_round");
+            if (round != null) { disc.sprite = round; disc.preserveAspect = true; }
+            else { disc.sprite = GeneratedSprites.Circle; disc.color = owned ? new Color(0.93f, 0.86f, 0.72f) : new Color(0.75f, 0.71f, 0.66f); }
+            Stretch(disc.rectTransform, 0f, 0f, 0f, 0f);
+
+            // 宝石（まだの物は暗く）
             Sprite gem = UIArt.Get("Gems/" + ItemCardView.GemFor(effect.effectType));
-            float textLeft = 20f;
             if (gem != null)
             {
-                Image g = UIArt.Icon(chip.rectTransform, gem, "Gem");
-                RectTransform gr = g.rectTransform;
-                gr.anchorMin = gr.anchorMax = new Vector2(0f, 0.5f);
-                gr.pivot = new Vector2(0f, 0.5f);
-                gr.anchoredPosition = new Vector2(6f, 0f);
-                gr.sizeDelta = new Vector2(52f, 52f);
-                if (isNew) g.color = new Color(0.55f, 0.55f, 0.55f, 0.9f);
-                textLeft = 66f;
+                Image g = UIArt.Icon(disc.rectTransform, gem, "Gem");
+                g.preserveAspect = true;
+                g.raycastTarget = false;
+                Stretch(g.rectTransform, GemSize * 0.2f, GemSize * 0.2f, GemSize * 0.2f, GemSize * 0.2f);
+                if (!owned) g.color = isNext ? new Color(0.8f, 0.8f, 0.8f, 1f) : new Color(0.42f, 0.4f, 0.4f, 0.9f);
             }
-            TextMeshProUGUI text = CreateText(chip.rectTransform,
-                EffectLabel(effect), 26f,
-                isNew ? (isNext ? improvedStatColor : subTextColor) : textColor, TextAlignmentOptions.MidlineLeft);
-            Stretch(text.rectTransform, textLeft, 0f, 120f, 0f);
 
-            if (isNew)
+            // まだの物は「LvN」（次の強化で付く物は「次」）の札を下に
+            if (!owned)
             {
-                TextMeshProUGUI tag = CreateText(chip.rectTransform, isNext ? "次の強化で" : $"Lv{at}で", 22f,
-                    isNext ? improvedStatColor : subTextColor, TextAlignmentOptions.MidlineRight);
-                Stretch(tag.rectTransform, 0f, 0f, 16f, 0f);
+                RectTransform pill = DetailKit.Pill(slot, isNext ? "次" : $"Lv{at}",
+                    isNext ? improvedStatColor : new Color(0.42f, 0.36f, 0.32f), Color.white, 40f, 24f);
+                pill.anchorMin = pill.anchorMax = new Vector2(0.5f, 0f);
+                pill.pivot = new Vector2(0.5f, 0.5f);
+                pill.anchoredPosition = new Vector2(0f, 4f);
+                LayoutElement pl = pill.GetComponent<LayoutElement>();
+                pill.sizeDelta = new Vector2(pl != null && pl.preferredWidth > 0f ? pl.preferredWidth : 90f, 40f);
             }
 
-            y -= 64f;
+            UniqueEffect e = effect;
+            LongPressTip.Add(disc, () => EffectTip(e, at, lv));
+        }
+    }
+
+    // 長押しの吹き出しの文：名前・数値・どうなるか・付く時
+    static string EffectTip(UniqueEffect e, int at, int lv)
+    {
+        string state = at <= lv ? "<color=#F2C45A>付いている</color>"
+            : at == lv + 1 ? "<color=#7CE07A>次の強化で付く</color>"
+            : $"<color=#B8ADA2>Lv{at}で付く</color>";
+        return $"<size=34><b>{EffectLabel(e)}</b></size>\n{EffectDesc(e)}\n{state}";
+    }
+
+    static string EffectDesc(UniqueEffect e)
+    {
+        switch (e.effectType)
+        {
+            case UniqueEffectType.TripleShot: return "一度に3発撃つ";
+            case UniqueEffectType.Penetrate: return "弾が敵をつらぬいて進む";
+            case UniqueEffectType.Explosion: return "当たった所で爆発し、まわりの敵にもダメージ";
+            case UniqueEffectType.Lifesteal: return "与えたダメージの一部だけHPが回復する";
+            case UniqueEffectType.SlowEnemy: return "当てた敵の動きを遅くする";
+            case UniqueEffectType.DefenseDown: return "当てた敵の防御を下げる";
+            case UniqueEffectType.BulletSizeUp: return "弾が大きくなり、当てやすくなる";
+            case UniqueEffectType.ExtraSlash: return "1回の攻撃で斬る回数が増える";
+            case UniqueEffectType.Chain: return "当たると近くの敵へつながって当たる";
+            case UniqueEffectType.Homing: return "弾が敵を追いかける";
+            case UniqueEffectType.Bounce: return "弾が敵に当たってはね返り、次の敵に当たる";
+            case UniqueEffectType.Reflect: return "敵の弾をはね返す";
+            case UniqueEffectType.Boomerang: return "弾が手元に戻ってきて、帰りも当たる";
+            case UniqueEffectType.MultiLock: return "何体もの敵を同時に狙う";
+            default: return "";
         }
     }
 
@@ -692,12 +743,13 @@ public class WeaponDetailPanelUI : MonoBehaviour
     // ======================
     //  UI部品
     // ======================
-    void AddSectionTitle(string title)
+    TextMeshProUGUI AddSectionTitle(string title)
     {
         TextMeshProUGUI text = CreateText(contentRoot, "■ " + title, 30f, headerColor,
             TextAlignmentOptions.Left);
         LayoutElement layout = text.gameObject.AddComponent<LayoutElement>();
         layout.minHeight = layout.preferredHeight = 44f;
+        return text;
     }
 
     // 縦に積むカードを1枚作る
