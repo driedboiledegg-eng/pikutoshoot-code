@@ -3,87 +3,96 @@ using UnityEngine.UI;
 using TMPro;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 戦闘の右上、一時停止の横のボタン（2026-10-26）
+// ★ スキル自動モードと戦闘の速さ（2026-10-26）
 //   ・「自動」：スキル自動モードのオン・オフ（GameSettings.AutoBattle）
 //       HPが減っていれば回復のスキルを最優先で、減っていなければ攻撃のスキルを、いちばん近い敵へ自動で使う。
 //       自動で発動するスキル（脱兎など）はもとから自動。強化・守りのスキル（号令など）は自動では使わない
-//   ・「×1」：戦闘の速さ。押すたびに GameSettings.BattleSpeedChoices を順に切り替える（今は×1・×2）
-//   BattleHUDArt が一時停止ボタンを右上に置いた後に作る
+//   ・「速さ」：押すたびに GameSettings.BattleSpeedChoices を順に切り替える（今は×1・×2）
+//   ★ 2026-10-26：ボタンは戦闘の画面から外し、ポーズ画面の真ん中に置く（AddToPausePanel）。
+//     戦闘中は見えない入れ物（BattleControls）だけが残り、自動モードを動かす
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class BattleControls : MonoBehaviour
 {
-    const float Size = 92f, Gap = 10f;
+    const float ButtonW = 300f, ButtonH = 130f, ButtonGapX = 500f;
     const float HealBelowHP = 0.75f;      // HPがこれより少なければ回復を先に
     const float AttackRange = 7.5f;       // この中に敵がいる時だけ、攻撃のスキルを使う
     const float CastGap = 0.9f;           // 自動で使う間隔
 
-    Image autoBack, speedBack;
-    TextMeshProUGUI autoLabel, speedLabel;
+    static Image autoBack, speedBack;
+    static TextMeshProUGUI autoLabel, speedLabel;
     float nextCast;
     PlayerController player;
 
+    // 戦闘の画面には何も出さず、自動モードを動かす入れ物だけを作る
     public static void Create(RectTransform pauseButton)
     {
         if (pauseButton == null || pauseButton.parent == null) return;
         if (pauseButton.parent.Find("BattleControls") != null) return;
         RectTransform root = UITheme.NewRect("BattleControls", pauseButton.parent);
-        root.anchorMin = root.anchorMax = new Vector2(1f, 1f);
-        root.pivot = new Vector2(1f, 1f);
-        root.sizeDelta = new Vector2(Size * 2f + Gap, Size);
-        root.anchoredPosition = pauseButton.anchoredPosition + new Vector2(-pauseButton.sizeDelta.x - Gap, 0f);
-        BattleControls c = root.gameObject.AddComponent<BattleControls>();
-        c.autoBack = c.NewButton(root, 0, out c.autoLabel, () =>
-        {
-            GameSettings.AutoBattle = !GameSettings.AutoBattle;
-            c.Refresh();
-        });
-        c.speedBack = c.NewButton(root, 1, out c.speedLabel, () =>
-        {
-            int[] choices = GameSettings.BattleSpeedChoices;
-            int i = System.Array.IndexOf(choices, GameSettings.BattleSpeed);
-            GameSettings.BattleSpeed = choices[(i + 1) % choices.Length];
-            GameSpeed.Reapply();
-            c.Refresh();
-        });
-        c.Refresh();
+        root.sizeDelta = Vector2.zero;
+        root.gameObject.AddComponent<BattleControls>();
     }
 
-    // index 0＝右（一時停止のすぐ左）、1＝その左
-    Image NewButton(RectTransform root, int index, out TextMeshProUGUI label, UnityEngine.Events.UnityAction onClick)
+    // ポーズ画面の真ん中に「自動」と「速さ」のボタンを置く（何度呼んでも1回だけ作る）
+    public static void AddToPausePanel(GameObject panel)
     {
-        Image back = UITheme.NewPanel(root, Color.white, index == 0 ? "AutoButton" : "SpeedButton", true);
-        back.sprite = GeneratedSprites.Circle;
-        back.type = Image.Type.Simple;
+        if (panel == null) return;
+        if (panel.transform.Find("BattleOptions") == null)
+        {
+            RectTransform row = UITheme.NewRect("BattleOptions", panel.transform);
+            row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
+            row.pivot = new Vector2(0.5f, 0.5f);
+            row.sizeDelta = new Vector2(ButtonGapX + ButtonW, ButtonH);
+            row.anchoredPosition = new Vector2(0f, 40f);
+            autoBack = NewButton(row, -ButtonGapX * 0.5f, "AutoButton", out autoLabel, () =>
+            {
+                GameSettings.AutoBattle = !GameSettings.AutoBattle;
+                Refresh();
+            });
+            speedBack = NewButton(row, ButtonGapX * 0.5f, "SpeedButton", out speedLabel, () =>
+            {
+                int[] choices = GameSettings.BattleSpeedChoices;
+                int i = System.Array.IndexOf(choices, GameSettings.BattleSpeed);
+                GameSettings.BattleSpeed = choices[(i + 1) % choices.Length];
+                GameSpeed.Reapply();
+                Refresh();
+            });
+        }
+        Refresh();
+    }
+
+    static Image NewButton(RectTransform root, float x, string name, out TextMeshProUGUI label, UnityEngine.Events.UnityAction onClick)
+    {
+        Image back = UITheme.NewPanel(root, Color.white, name, true);
+        back.gameObject.AddComponent<PaperSkinned>();   // 紙の塗り直しで色（オン・オフ）を消されないように
+        Sprite kit = UIArt.Get("Kit/btn_normal");
+        if (kit != null) { back.sprite = kit; back.type = Image.Type.Sliced; back.pixelsPerUnitMultiplier = 0.22f; }
+        else { back.sprite = PaperSprites.Tag; back.type = Image.Type.Sliced; }
         RectTransform r = back.rectTransform;
-        r.anchorMin = r.anchorMax = new Vector2(1f, 0.5f);
-        r.pivot = new Vector2(1f, 0.5f);
-        r.sizeDelta = new Vector2(Size, Size);
-        r.anchoredPosition = new Vector2(-index * (Size + Gap), 0f);
-        Image ring = UITheme.NewPanel(r, UITheme.Gold, "Ring");
-        ring.sprite = GeneratedSprites.Circle;
-        ring.type = Image.Type.Simple;
-        UITheme.Stretch(ring.rectTransform, -4f, -4f, -4f, -4f);
-        ring.transform.SetAsFirstSibling();
-        ring.raycastTarget = false;
-        label = UITheme.NewText(r, "", 30f, UITheme.LightText, TextAlignmentOptions.Center, "Label");
+        r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+        r.pivot = new Vector2(0.5f, 0.5f);
+        r.sizeDelta = new Vector2(ButtonW, ButtonH);
+        r.anchoredPosition = new Vector2(x, 0f);
+        label = UITheme.NewText(r, "", 40f, UITheme.LightText, TextAlignmentOptions.Center, "Label");
         label.fontStyle = FontStyles.Bold;
         label.raycastTarget = false;
-        TextOutline.Set(label, 0.25f, new Color32(30, 14, 6, 255));
         UITheme.Stretch(label.rectTransform);
         Button b = back.gameObject.AddComponent<Button>();
         b.onClick.AddListener(onClick);
         return back;
     }
 
-    void Refresh()
+    static void Refresh()
     {
+        if (autoBack == null || speedBack == null) return;
         bool on = GameSettings.AutoBattle;
-        autoLabel.text = "自動";
-        autoBack.color = on ? new Color(0.25f, 0.6f, 0.3f, 1f) : new Color(0.22f, 0.16f, 0.12f, 0.9f);
-        autoLabel.color = on ? Color.white : new Color(0.75f, 0.7f, 0.62f, 1f);
+        autoLabel.text = on ? "自動：オン" : "自動：オフ";
+        autoBack.color = on ? new Color(0.6f, 0.9f, 0.6f, 1f) : Color.white;
+        autoLabel.color = UITheme.Text;
         int speed = GameSettings.BattleSpeed;
-        speedLabel.text = "×" + speed;
-        speedBack.color = speed > 1 ? new Color(0.75f, 0.45f, 0.15f, 1f) : new Color(0.22f, 0.16f, 0.12f, 0.9f);
+        speedLabel.text = "速さ：×" + speed;
+        speedBack.color = speed > 1 ? new Color(1f, 0.78f, 0.45f, 1f) : Color.white;
+        speedLabel.color = UITheme.Text;
     }
 
     // ━━━ スキル自動モード ━━━

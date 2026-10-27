@@ -196,6 +196,8 @@ public class EnemyController : MonoBehaviour
     private float originalDefense;
     private bool isSlowed = false;
     private bool isDefenseDown = false;
+    public bool IsSlowed => isSlowed;            // ★ 2026-10-26 印（StatusIcons）用
+    public bool IsDefenseDown => isDefenseDown;
 
     // Zigzag用
     private float zigzagTimer = 0f;
@@ -229,6 +231,7 @@ public class EnemyController : MonoBehaviour
 
         // ★ ボス・中ボスは、画面の上に大きなHPの枠を出す（2026-10-22。1つだけ。BossHealthHUD が選ぶ）
         BossHealthHUD.Register(this);
+        AttachStatusIcons();   // ★ 2026-10-26：頭の上のHPバーの上に、バフ・デバフの印
         // ★ ボス・中ボスが初めて出てきた時の登場の演出（2026-10-23）
         StageCinematics.BossEntrance(this);
 
@@ -827,6 +830,23 @@ public class EnemyController : MonoBehaviour
             }
         }
         return results;
+    }
+
+    // ★ 2026-10-26：頭の上のHPバー（小さいキャンバス）の上に、バフ・デバフの印の行を置く
+    void AttachStatusIcons()
+    {
+        if (hpBar == null) return;
+        Canvas c = hpBar.GetComponentInParent<Canvas>();
+        RectTransform bar = c != null ? (RectTransform)c.transform : hpBar.transform as RectTransform;
+        if (bar == null) return;
+        float s = Mathf.Max(0.01f, Mathf.Abs(bar.lossyScale.x));
+        float size = 0.24f / s;   // 敵の大きさに関わらず、画面での大きさをそろえる
+        GameObject self = gameObject;
+        StatusIconRow row = StatusIconRow.Create(bar, size, size * 0.12f, false, () => self);
+        RectTransform r = row.Rect;
+        r.anchorMin = r.anchorMax = new Vector2(0.5f, 1f);
+        r.pivot = new Vector2(0.5f, 0f);
+        r.anchoredPosition = new Vector2(0f, size * 0.15f);
     }
 
     public void ApplySlow(float multiplier, float duration)

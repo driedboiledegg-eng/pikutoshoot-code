@@ -1,0 +1,200 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System.Collections.Generic;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ バフ・デバフの小さい印（2026-10-26）
+//   敵の頭の上のHPバーの上、ボスの大きいHPバーの下、プレイヤーのHPバーの上に、いまかかっている効果の印を並べる。
+//   ・効果は SkillStatus（スキルの効果）と、敵の武器の刻印（鈍足・防御ダウン）から読む
+//   ・絵は Assets/Resources/UI/Status/status_<名前>.png（例：status_attack_up）。
+//     絵が無い間は、色の付いた丸に1文字（攻・鈍など）で代わりに出す
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public enum StatusKind
+{
+    // よい効果
+    AttackUp, SpeedUp, DefenseUp, Regen, Steadfast, Dodge, Hidden, Charm,
+    // 悪い効果
+    AttackDown, Slow, DefenseDown, Stun,
+}
+
+public static class StatusIcons
+{
+    // 絵のファイル名（Assets/Resources/UI/Status/status_<これ>.png）
+    public static string FileName(StatusKind k)
+    {
+        switch (k)
+        {
+            case StatusKind.AttackUp: return "attack_up";
+            case StatusKind.SpeedUp: return "speed_up";
+            case StatusKind.DefenseUp: return "defense_up";
+            case StatusKind.Regen: return "regen";
+            case StatusKind.Steadfast: return "steadfast";
+            case StatusKind.Dodge: return "dodge";
+            case StatusKind.Hidden: return "hidden";
+            case StatusKind.Charm: return "charm";
+            case StatusKind.AttackDown: return "attack_down";
+            case StatusKind.Slow: return "slow";
+            case StatusKind.DefenseDown: return "defense_down";
+            default: return "stun";
+        }
+    }
+
+    public static Sprite Icon(StatusKind k) => UIArt.Get("Status/status_" + FileName(k));
+
+    // 絵が無い間の代わり：1文字と丸の色
+    public static string Letter(StatusKind k)
+    {
+        switch (k)
+        {
+            case StatusKind.AttackUp: return "攻";
+            case StatusKind.SpeedUp: return "速";
+            case StatusKind.DefenseUp: return "守";
+            case StatusKind.Regen: return "癒";
+            case StatusKind.Steadfast: return "不";
+            case StatusKind.Dodge: return "避";
+            case StatusKind.Hidden: return "隠";
+            case StatusKind.Charm: return "魅";
+            case StatusKind.AttackDown: return "弱";
+            case StatusKind.Slow: return "鈍";
+            case StatusKind.DefenseDown: return "脆";
+            default: return "竦";
+        }
+    }
+
+    public static bool IsBad(StatusKind k) => k >= StatusKind.AttackDown;
+
+    public static Color Tint(StatusKind k)
+    {
+        switch (k)
+        {
+            case StatusKind.AttackUp: return new Color(0.85f, 0.35f, 0.2f);
+            case StatusKind.SpeedUp: return new Color(0.3f, 0.65f, 0.3f);
+            case StatusKind.DefenseUp: return new Color(0.4f, 0.55f, 0.75f);
+            case StatusKind.Regen: return new Color(0.35f, 0.75f, 0.45f);
+            case StatusKind.Steadfast: return new Color(0.55f, 0.42f, 0.28f);
+            case StatusKind.Dodge: return new Color(0.75f, 0.75f, 0.7f);
+            case StatusKind.Hidden: return new Color(0.4f, 0.4f, 0.45f);
+            case StatusKind.Charm: return new Color(0.85f, 0.45f, 0.65f);
+            case StatusKind.AttackDown: return new Color(0.45f, 0.25f, 0.2f);
+            case StatusKind.Slow: return new Color(0.25f, 0.35f, 0.6f);
+            case StatusKind.DefenseDown: return new Color(0.5f, 0.25f, 0.55f);
+            default: return new Color(0.75f, 0.65f, 0.15f);
+        }
+    }
+
+    // いまかかっている効果（よい効果が先、悪い効果が後）
+    public static void Collect(GameObject who, List<StatusKind> into)
+    {
+        into.Clear();
+        if (who == null) return;
+        SkillStatus s = who.GetComponent<SkillStatus>();
+        EnemyController e = who.GetComponent<EnemyController>();
+        bool player = who.GetComponent<PlayerController>() != null;
+
+        if (s != null)
+        {
+            if (s.PowerMul > 1.01f) into.Add(StatusKind.AttackUp);
+            if (s.SpeedMul > 1.01f) into.Add(StatusKind.SpeedUp);
+            if (s.DamageTakenMul < 0.99f) into.Add(StatusKind.DefenseUp);
+            if (s.Regen > 0f) into.Add(StatusKind.Regen);
+            if (s.KnockbackImmune) into.Add(StatusKind.Steadfast);
+            if (s.DodgeCharges > 0) into.Add(StatusKind.Dodge);
+            if (s.Charmed) into.Add(StatusKind.Charm);
+        }
+        if (player && SkillStatus.PlayerHidden) into.Add(StatusKind.Hidden);
+
+        if (s != null && s.PowerMul < 0.99f) into.Add(StatusKind.AttackDown);
+        if ((s != null && s.SpeedMul < 0.99f) || (e != null && e.IsSlowed)) into.Add(StatusKind.Slow);
+        if ((s != null && s.DamageTakenMul > 1.01f) || (e != null && e.IsDefenseDown)) into.Add(StatusKind.DefenseDown);
+        if (s != null && s.Stunned) into.Add(StatusKind.Stun);
+    }
+}
+
+// 印を横に並べる行（画面のUIにも、敵の頭の上の小さいキャンバスにも使う）
+public class StatusIconRow : MonoBehaviour
+{
+    System.Func<GameObject> target;
+    float size, gap;
+    bool alignLeft;
+    float timer;
+    readonly List<StatusKind> now = new List<StatusKind>(), shown = new List<StatusKind>();
+    readonly List<GameObject> icons = new List<GameObject>();
+
+    // parent の中に行を作る。pivot・anchor は呼んだ側で置き直してよい（行の高さは size）
+    public static StatusIconRow Create(RectTransform parent, float size, float gap, bool alignLeft, System.Func<GameObject> target)
+    {
+        RectTransform r = UITheme.NewRect("StatusIcons", parent);
+        r.sizeDelta = new Vector2(size, size);
+        StatusIconRow row = r.gameObject.AddComponent<StatusIconRow>();
+        row.size = size; row.gap = gap; row.alignLeft = alignLeft; row.target = target;
+        return row;
+    }
+
+    public RectTransform Rect => (RectTransform)transform;
+
+    void Update()
+    {
+        timer -= Time.unscaledDeltaTime;
+        if (timer > 0f) return;
+        timer = 0.2f;   // 毎フレームは調べない
+        StatusIcons.Collect(target != null ? target() : null, now);
+        if (Same()) return;
+        shown.Clear(); shown.AddRange(now);
+        Rebuild();
+    }
+
+    bool Same()
+    {
+        if (now.Count != shown.Count) return false;
+        for (int i = 0; i < now.Count; i++) if (now[i] != shown[i]) return false;
+        return true;
+    }
+
+    void Rebuild()
+    {
+        foreach (GameObject g in icons) if (g != null) Destroy(g);
+        icons.Clear();
+        int n = shown.Count;
+        float total = n * size + Mathf.Max(0, n - 1) * gap;
+        for (int i = 0; i < n; i++)
+        {
+            StatusKind k = shown[i];
+            float x = alignLeft ? i * (size + gap) + size * 0.5f : -total * 0.5f + i * (size + gap) + size * 0.5f;
+            icons.Add(MakeIcon(k, x));
+        }
+    }
+
+    GameObject MakeIcon(StatusKind k, float x)
+    {
+        RectTransform r = UITheme.NewRect("Status_" + StatusIcons.FileName(k), transform);
+        r.anchorMin = r.anchorMax = new Vector2(alignLeft ? 0f : 0.5f, 0.5f);
+        r.pivot = new Vector2(0.5f, 0.5f);
+        r.sizeDelta = new Vector2(size, size);
+        r.anchoredPosition = new Vector2(x, 0f);
+        Image img = r.gameObject.AddComponent<Image>();
+        img.raycastTarget = false;
+        Sprite art = StatusIcons.Icon(k);
+        if (art != null)
+        {
+            img.sprite = art;
+            img.preserveAspect = true;
+            return r.gameObject;
+        }
+        // 絵が無い間：色の付いた丸に1文字（悪い効果は縁を赤く）
+        img.sprite = GeneratedSprites.Circle;
+        img.color = StatusIcons.IsBad(k) ? new Color(0.75f, 0.15f, 0.12f) : new Color(0.95f, 0.85f, 0.55f);
+        RectTransform innerR = UITheme.NewRect("Inner", r);
+        UITheme.Stretch(innerR, size * 0.1f, size * 0.1f, size * 0.1f, size * 0.1f);
+        Image inner = innerR.gameObject.AddComponent<Image>();
+        inner.sprite = GeneratedSprites.Circle;
+        inner.color = StatusIcons.Tint(k);
+        inner.raycastTarget = false;
+        TextMeshProUGUI t = UITheme.NewText(r, StatusIcons.Letter(k), size * 0.6f, Color.white, TextAlignmentOptions.Center, "Letter");
+        t.raycastTarget = false;
+        t.enableWordWrapping = false;
+        t.overflowMode = TextOverflowModes.Overflow;
+        UITheme.Stretch(t.rectTransform);
+        return r.gameObject;
+    }
+}

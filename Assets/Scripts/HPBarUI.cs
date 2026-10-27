@@ -17,6 +17,20 @@ public class HPBarUI : MonoBehaviour
     void Start()
     {
         BattleHUDArt.Apply(this);
+
+        // ★ 2026-10-26：HPバーの上に、バフ・デバフの印を左から並べる
+        RectTransform frame = hpBarFill != null ? hpBarFill.transform.parent as RectTransform : null;
+        if (frame != null)
+        {
+            HPBarUI self = this;
+            StatusIconRow row = StatusIconRow.Create(frame, 44f, 6f, true,
+                () => self != null && self.player != null ? self.player.gameObject : null);
+            RectTransform r = row.Rect;
+            r.anchorMin = r.anchorMax = new Vector2(0f, 1f);
+            r.pivot = new Vector2(0f, 0f);
+            r.sizeDelta = new Vector2(500f, 44f);
+            r.anchoredPosition = new Vector2(8f, 6f);
+        }
     }
 
     void Update()

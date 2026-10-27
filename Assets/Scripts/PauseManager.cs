@@ -74,6 +74,7 @@ public class PauseManager : MonoBehaviour
         {
             pausePanel.SetActive(true);
             PaperSkin.Apply(pausePanel);   // ★ 古い紙の見た目（2026-10-22）
+            BattleControls.AddToPausePanel(pausePanel);   // ★ 2026-10-26：「自動」「速さ」はポーズ画面に（紙の塗り直しの後）
         }
 
         Debug.Log("ポーズ！");

@@ -69,12 +69,12 @@ public class BossHealthHUD : MonoBehaviour
         RectTransform root = UITheme.NewRect("BossHP", canvas.rootCanvas.transform);
         root.anchorMin = root.anchorMax = new Vector2(0.5f, 1f);
         root.pivot = new Vector2(0.5f, 1f);
-        float width = 640f;   // 2026-10-26：800→640（右上に「自動」「×1」のボタンを足したので、重ならないよう左へ寄せる）
+        float width = 800f;
         root.sizeDelta = new Vector2(width, width * H / W);
         // ★ 画面のいちばん上（切り欠きの下）。右上の一時停止ボタンとは重ならない幅
         float scale = canvas.rootCanvas.scaleFactor > 0f ? canvas.rootCanvas.scaleFactor : 1f;
         float safeTop = (Screen.height - Screen.safeArea.yMax) / scale;
-        root.anchoredPosition = new Vector2(-150f, -safeTop - 6f);
+        root.anchoredPosition = new Vector2(-30f, -safeTop - 6f);
         instance = root.gameObject.AddComponent<BossHealthHUD>();
         instance.group = root.gameObject.AddComponent<CanvasGroup>();
         instance.group.blocksRaycasts = false;
@@ -89,6 +89,16 @@ public class BossHealthHUD : MonoBehaviour
         instance.nameText.enableAutoSizing = true;
         instance.nameText.fontSizeMin = 14f; instance.nameText.fontSizeMax = 30f;
         Place(instance.nameText.rectTransform, Plate, 2f);
+
+        // ★ 2026-10-26：バフ・デバフの印（枠は画面のいちばん上なので、枠のすぐ下に左から並べる）
+        BossHealthHUD self = instance;
+        StatusIconRow row = StatusIconRow.Create(root, 46f, 6f, true,
+            () => self != null && self.shownEnemy != null ? self.shownEnemy.gameObject : null);
+        RectTransform rr = row.Rect;
+        rr.anchorMin = rr.anchorMax = new Vector2(Inner.xMin / W, 0f);
+        rr.pivot = new Vector2(0f, 1f);
+        rr.sizeDelta = new Vector2(600f, 46f);
+        rr.anchoredPosition = new Vector2(0f, -4f);
     }
 
     static Sprite white;
