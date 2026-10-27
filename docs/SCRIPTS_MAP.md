@@ -139,14 +139,16 @@ DecomposePanelUI、SynthesisPicker、UpgradeItemUI、UpgradePanelUI、UpgradeWor
 - SlashWave（斬撃の波。呼ぶ所が無くなっていた）
 - `Prefab/Effects` の AreaWarning・AreaAttackEffect（範囲攻撃の演出）
 
-## 使われていないかもしれない素材（まだ消していない）
+## 削除した素材（2026-10-26）
 
-シーン・Prefab・データから参照されていない素材。エディタのメニューやツールが場所の名前で読む物（`assets/enemies`・`ground_gate` など）は除いた。後で使う予定が無ければ消せる。
+シーン・Prefab・データ・コードのどこからも参照されていなかった素材56個。git の履歴から戻せる。
+エディタのメニューやツールが場所の名前で読む物（`assets/enemies`・`ground_gate` など）は残した。
 
-- `Assets/Image/test_Enemy`（16枚。試作の敵の絵）
+- `Assets/Image/test_Enemy`（16枚。試作の敵の絵。フォルダごと）
 - `Assets/Image/Backgrounds`（7枚。古い背景・地図の絵）
-- `Assets/Image/Weapons`（34枚のうち16枚）・`Assets/Image/Misc`（2枚）・`Assets/Image/UI`（スキルバー・宝箱）・`Assets/Image/Pets` のペット狼・`Assets/Image/Skills` の回復スキル
+- `Assets/Image/Weapons`（使われていない16枚）・`Assets/Image/Misc`（2枚。フォルダごと）・`Assets/Image/UI`（スキルバー・宝箱）・`Assets/Image/Pets` のペット狼・`Assets/Image/Skills` の回復スキル
 - `Assets/Prototype/WeaponImage`（見習いの魔導書・サビた鉄検）・`Assets/Prototype/BulletPrefab`（MagicBullet・MagicBarrier）
 - `Assets/Prefab/test_Bullet`（Arrow 1〜3）・`Assets/Prefab/Projectile` の Projectile_HandAxe
-- `Assets/Effects/MagicCrcle/SpeedAura.png`・`Assets/Fonts/YujiSyuku-Regular SDF.asset`
-- `Assets/Resources/Scenes/SampleScene.unity`（ビルドの一覧に入っているが、どこからも読み込まない）
+- `Assets/Effects/MagicCrcle/SpeedAura.png`（フォルダごと）・`Assets/Fonts/YujiSyuku-Regular SDF.asset`
+- `Assets/Resources/Scenes/SampleScene.unity`（ビルドの一覧からも外した）
+- 空だったフォルダ `Assets/Effects/Barrier/Textures`
