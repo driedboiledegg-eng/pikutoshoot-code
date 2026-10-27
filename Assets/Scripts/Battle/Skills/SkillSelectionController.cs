@@ -59,7 +59,7 @@ public class SkillSelectionController : MonoBehaviour
     TextMeshProUGUI detailStats;
     TextMeshProUGUI detailHint;
 
-    const float BandHeight = 330f;
+    const float BandHeight = 372f;
     static readonly Color BandText = new Color(0.96f, 0.94f, 0.9f);
     static readonly Color BandSub = new Color(0.78f, 0.75f, 0.84f);
     const string Red = "#FF5C4D";     // ダメージ・デバフ
@@ -138,55 +138,64 @@ public class SkillSelectionController : MonoBehaviour
                 g.raycastTarget = false;
         }
 
-        // ─── スキルの並びの上の、半透明の黒い帯 ───
-        Image panel = UITheme.NewPanel(canvasRect, new Color(0f, 0f, 0f, 0.62f), "SkillDetail");
+        // ─── スキルの並びの上の、半透明の黒い帯（2026-10-27 見本に合わせて作り直し）───
+        //   左の自動スキルの印の右から画面の右端まで。
+        //   上の段：アイコン・名前／レア度・Lv・MP・CT、まん中：説明と数値、下：ヒントか「自動で発動」のボタン
+        Image panel = UITheme.NewPanel(canvasRect, new Color(0f, 0f, 0f, 0.72f), "SkillDetail");
         panel.sprite = null;
         panel.type = Image.Type.Simple;
         detailRoot = panel.rectTransform;
         UITheme.PlaceBottomStretch(detailRoot, 0f, 300f, BandHeight);
         detailGroup = panel.gameObject.AddComponent<CanvasGroup>();
 
-        // アイコン
+        // 縁取り（細い線）と、上の辺のレア度の色の線
+        AddEdge(detailRoot, "EdgeL", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(2f, 0f));
+        AddEdge(detailRoot, "EdgeR", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(2f, 0f));
+        AddEdge(detailRoot, "EdgeB", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 2f));
+        detailAccentLine = AddEdge(detailRoot, "EdgeT", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 4f));
+
+        // アイコン（左上）
         detailIconGlow = UITheme.NewPanel(detailRoot, new Color(1f, 1f, 1f, 0f), "IconGlow");
         detailIconGlow.sprite = GeneratedSprites.RadialGlow;
         detailIconGlow.type = Image.Type.Simple;
-        UITheme.PlaceTopLeft(detailIconGlow.rectTransform, 12f, 12f, 140f, 140f);
+        UITheme.PlaceTopLeft(detailIconGlow.rectTransform, 4f, 6f, 150f, 150f);
 
         detailIcon = UITheme.NewPanel(detailRoot, Color.white, "Icon");
         detailIcon.sprite = null;
         detailIcon.type = Image.Type.Simple;
         detailIcon.preserveAspect = true;
-        UITheme.PlaceTopLeft(detailIcon.rectTransform, 28f, 28f, 108f, 108f);
+        UITheme.PlaceTopLeft(detailIcon.rectTransform, 22f, 24f, 114f, 114f);
 
-        // 名前・レア度・レベル・消費MPとクールタイム
-        detailName = UITheme.NewText(detailRoot, "", 36f, BandText, TextAlignmentOptions.Left, "Name");
+        // 名前（アイコンの右）
+        detailName = UITheme.NewText(detailRoot, "", 38f, BandText, TextAlignmentOptions.Left, "Name");
         detailName.textWrappingMode = TextWrappingModes.NoWrap;
         detailName.enableAutoSizing = true;
         detailName.fontSizeMin = 24f;
-        detailName.fontSizeMax = 36f;
-        UITheme.PlaceTopLeft(detailName.rectTransform, 168f, 16f, 560f, 50f);
+        detailName.fontSizeMax = 38f;
+        UITheme.PlaceTopLeft(detailName.rectTransform, 156f, 26f, 460f, 52f);
 
+        // 名前の下：レア度・Lv・MP・CT
         detailRarityPill = UITheme.NewPanel(detailRoot, Color.gray, "RarityPill");
-        UITheme.PlaceTopLeft(detailRarityPill.rectTransform, 168f, 72f, 70f, 34f);
+        UITheme.PlaceTopLeft(detailRarityPill.rectTransform, 156f, 88f, 64f, 34f);
         detailRarity = UITheme.NewText(detailRarityPill.rectTransform, "", 20f,
             Color.white, TextAlignmentOptions.Center, "Label");
         UITheme.Stretch(detailRarity.rectTransform, 2f, 0f, 2f, 0f);
 
-        detailLevel = UITheme.NewText(detailRoot, "", 24f, UITheme.Gold, TextAlignmentOptions.Left, "Level");
-        UITheme.PlaceTopLeft(detailLevel.rectTransform, 250f, 72f, 140f, 34f);
+        detailLevel = UITheme.NewText(detailRoot, "", 26f, UITheme.Gold, TextAlignmentOptions.Left, "Level");
+        detailLevel.textWrappingMode = TextWrappingModes.NoWrap;
+        UITheme.PlaceTopLeft(detailLevel.rectTransform, 232f, 88f, 100f, 34f);
 
-        detailCost = UITheme.NewText(detailRoot, "", 24f, BandSub, TextAlignmentOptions.Right, "Cost");
+        detailCost = UITheme.NewText(detailRoot, "", 22f, BandSub, TextAlignmentOptions.Left, "Cost");
         detailCost.textWrappingMode = TextWrappingModes.NoWrap;
-        UITheme.PlaceTopRight(detailCost.rectTransform, 24f, 24f, 330f, 34f);
+        UITheme.PlaceTopLeft(detailCost.rectTransform, 330f, 88f, 330f, 34f);
 
-        // 効果の説明
-        detailDesc = UITheme.NewText(detailRoot, "", 24f, BandText, TextAlignmentOptions.TopLeft, "Description");
+        // 効果の説明（アイコンの下から、帯の幅いっぱい）
+        detailDesc = UITheme.NewText(detailRoot, "", 25f, BandText, TextAlignmentOptions.TopLeft, "Description");
         detailDesc.textWrappingMode = TextWrappingModes.Normal;
         detailDesc.enableAutoSizing = true;
         detailDesc.fontSizeMin = 18f;
-        detailDesc.fontSizeMax = 24f;
-        UITheme.PlaceTopStretch(detailDesc.rectTransform, 24f, 116f, 88f);
-        detailDesc.rectTransform.offsetMin = new Vector2(168f, detailDesc.rectTransform.offsetMin.y);
+        detailDesc.fontSizeMax = 25f;
+        UITheme.PlaceTopStretch(detailDesc.rectTransform, 24f, 152f, 84f);
 
         // 数値（与えるダメージ・状態異常は赤）
         detailStats = UITheme.NewText(detailRoot, "", 26f, BandText, TextAlignmentOptions.TopLeft, "Stats");
@@ -195,17 +204,36 @@ public class SkillSelectionController : MonoBehaviour
         detailStats.fontSizeMin = 18f;
         detailStats.fontSizeMax = 26f;
         detailStats.richText = true;
-        UITheme.PlaceTopStretch(detailStats.rectTransform, 24f, 212f, 72f);
+        UITheme.PlaceTopStretch(detailStats.rectTransform, 24f, 240f, 66f);
 
-        // 使い方のヒント
+        // 使い方のヒント（いちばん下。自動スキルの時はここに切り替えのボタンが出る）
         detailHint = UITheme.NewText(detailRoot,
             "画面をタップ／ドラッグで発動　・　もう一度カードを押すとやめる", 20f,
-            BandSub, TextAlignmentOptions.Right, "Hint");
+            BandSub, TextAlignmentOptions.Center, "Hint");
         detailHint.textWrappingMode = TextWrappingModes.NoWrap;
-        UITheme.PlaceBottomStretch(detailHint.rectTransform, 24f, 8f, 32f);
+        detailHint.enableAutoSizing = true;
+        detailHint.fontSizeMin = 14f;
+        detailHint.fontSizeMax = 20f;
+        UITheme.PlaceBottomStretch(detailHint.rectTransform, 20f, 12f, 30f);
 
         detailRoot.gameObject.SetActive(false);
         SetRaycastOff(detailRoot);
+    }
+
+    Image detailAccentLine;
+
+    static Image AddEdge(RectTransform parent, string name, Vector2 aMin, Vector2 aMax, Vector2 size)
+    {
+        Image e = UITheme.NewPanel(parent, new Color(1f, 1f, 1f, 0.22f), name);
+        e.sprite = null;
+        e.type = Image.Type.Simple;
+        RectTransform rt = e.rectTransform;
+        rt.anchorMin = aMin;
+        rt.anchorMax = aMax;
+        rt.pivot = new Vector2(aMin.x == aMax.x ? aMin.x : 0.5f, aMin.y == aMax.y ? aMin.y : 0.5f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = size;
+        return e;
     }
 
     static void SetRaycastOff(Transform root)
@@ -542,10 +570,10 @@ public class SkillSelectionController : MonoBehaviour
             autoToggle = rt.gameObject.AddComponent<Button>();
             autoToggleLabel = UITheme.NewText(rt, "", 26f, UITheme.Text, TextAlignmentOptions.Center, "Label");
             UITheme.Stretch(autoToggleLabel.rectTransform);
-            rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
-            rt.pivot = new Vector2(1f, 0f);
-            rt.sizeDelta = new Vector2(380f, 62f);
-            rt.anchoredPosition = new Vector2(-24f, 10f);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = new Vector2(380f, 58f);
+            rt.anchoredPosition = new Vector2(0f, 10f);
             autoToggle.onClick.AddListener(() =>
             {
                 if (autoShown == null) return;
@@ -591,6 +619,7 @@ public class SkillSelectionController : MonoBehaviour
         SelectionFocus.ShowSkill(data);   // カメラが上がり、右側にそのスキルを使っていた敵の姿が出る
 
         detailRarityPill.color = accent;
+        if (detailAccentLine != null) detailAccentLine.color = new Color(accent.r, accent.g, accent.b, 0.9f);
         detailRarity.text = ItemCardView.RarityLabel(rarity);
         detailRarity.color = Luminance(accent) > 0.62f
             ? new Color(0.14f, 0.1f, 0.03f) : Color.white;
@@ -602,7 +631,7 @@ public class SkillSelectionController : MonoBehaviour
 
         detailName.text = skill.skillName;
         detailLevel.text = $"Lv {skill.currentLevel}";
-        detailCost.text = $"MP {skill.mpCost}　・　CT {skill.cooldown:0.#}秒";
+        detailCost.text = $"MP {skill.mpCost}　CT {skill.cooldown:0.#}秒";
 
         detailDesc.text = data != null && !string.IsNullOrEmpty(data.description)
             ? data.description : "（説明がまだ書かれていない）";
@@ -610,9 +639,25 @@ public class SkillSelectionController : MonoBehaviour
         detailStats.text = BuildStats(skill, data);
     }
 
-    // 帯を、スキルカードの並びのすぐ上に置く
+    // 帯を、スキルカードの並びのすぐ上に置く。左は自動スキルの印の右から、右は画面の端まで
     void PlaceBand()
     {
+        RectTransform parent = detailRoot.parent as RectTransform;
+        float left = 12f;
+        if (parent != null)
+        {
+            foreach (AutoSkillBadge b in FindObjectsOfType<AutoSkillBadge>())
+            {
+                if (!b.gameObject.activeInHierarchy) continue;
+                ((RectTransform)b.transform).GetWorldCorners(cardCorners);
+                float x = parent.InverseTransformPoint(cardCorners[2]).x - parent.rect.xMin;
+                left = Mathf.Max(left, x + 36f);   // 歯車の印が右下にはみ出す分も空ける
+            }
+            left = Mathf.Min(left, parent.rect.width * 0.4f);
+        }
+        detailRoot.offsetMin = new Vector2(left, detailRoot.offsetMin.y);
+        detailRoot.offsetMax = new Vector2(-12f, detailRoot.offsetMax.y);
+
         SkillButtonUI any = selected != null ? selected : FindObjectOfType<SkillButtonUI>();
         RectTransform lane = any != null ? any.transform.parent as RectTransform : null;
         if (lane == null) return;
@@ -626,7 +671,7 @@ public class SkillSelectionController : MonoBehaviour
         if (top == float.MinValue) return;
         Vector3 p = detailRoot.position;
         detailRoot.position = new Vector3(p.x, top, p.z);
-        detailRoot.anchoredPosition += new Vector2(0f, 14f);
+        detailRoot.anchoredPosition += new Vector2(0f, 12f);
     }
 
     // 数値の並び（1つの文。与えるダメージ・状態異常は赤、回復は緑）
