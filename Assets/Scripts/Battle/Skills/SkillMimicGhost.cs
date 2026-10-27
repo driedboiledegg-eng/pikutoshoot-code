@@ -26,6 +26,14 @@ public class SkillMimicGhost : MonoBehaviour
         }
     }
 
+    // ★ 2026-10-26：そのスキルを使う敵の Prefab（無ければ null）。スキルを選んでいる時、右側に姿を出すのに使う
+    public static GameObject OwnerPrefab(SkillData data)
+    {
+        if (data == null) return null;
+        Prepare();
+        return owners.TryGetValue(data, out GameObject prefab) ? prefab : null;
+    }
+
     public static void Play(SkillData data, Vector3 casterPos, EnemyPartsVisual.SkillPose pose, float duration = 1.8f)
     {
         if (data == null) return;

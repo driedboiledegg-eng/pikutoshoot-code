@@ -36,9 +36,9 @@ CommonEffectSprites、DepthOverlayController、DepthOverlayGenerator、HitEffect
 BossController、EnemyController、EnemyDeathEffect、EnemyMeleeWeapon、EnemyNaturalAttack、EnemyPartsVisual、EnemySkillController、EnemySkillEffect、EnemySpriteVariants、EnemyTargets、EnemyVisualClone、EnemyVisualController、EnemyWeapon
 
 ### Battle/HUD
-戦闘中の画面の表示（HP・MPのバー、ボスのHPの枠、バフ・デバフの印、ダメージの数字、Wave）
+戦闘中の画面の表示（HP・MPのバー、ボスのHPの枠、バフ・デバフの印、ダメージの数字、Wave、スキル・敵を選んでいる間のカメラと右側の姿）
 
-BattleHUDArt、BossHealthHUD、BossPhaseTextUI、DamageText、EnemyHPBar、GoldTextUI、HPBarUI、StatusIcons、WaveBannerFollow、WaveTextUI
+BattleHUDArt、BossHealthHUD、BossPhaseTextUI、DamageText、EnemyHPBar、GoldTextUI、HPBarUI、SelectionFocus、StatusIcons、WaveBannerFollow、WaveTextUI
 
 ### Battle/Player
 プレイヤー（コア）とアクセサリの効果

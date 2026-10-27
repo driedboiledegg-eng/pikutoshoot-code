@@ -418,6 +418,10 @@ public abstract class SkillBase : MonoBehaviour
         return lvData.baseHeal + maxHP * lvData.hpReferenceRate;
     }
 
+    // ★ 2026-10-26：スキルの詳細（選んでいる時の下の帯）に出す、今の攻撃力・最大HPでの値
+    public float PreviewDamage => CalculateDamage(LevelData);
+    public float PreviewHeal => CalculateHeal(LevelData);
+
     // 今のレベルのデータ（無ければ null）
     protected SkillLevelData LevelData =>
         skillData != null ? skillData.GetLevelData(currentLevel) : null;

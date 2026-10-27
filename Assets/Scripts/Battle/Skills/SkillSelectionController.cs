@@ -13,7 +13,9 @@ using System.Collections.Generic;
 //
 // 【新しい作り】
 //  ① カードをタップ → 選択状態になり、ゲームがスローモーションになる
-//  ② 画面左にそのスキルの詳細（数値と効果説明）が出る
+//  ② スキルの詳細（数値と効果説明）が出る
+//     ★ 2026-10-26：左のカードをやめ、スキルの並びのすぐ上の半透明の黒い帯に書く（ダメージ・デバフは赤文字）。
+//       カメラが少し上がり、右側にそのスキルを使っていた敵の姿（水色）とアイコンが出る（SelectionFocus）
 //  ③ カード以外の場所をタップ、またはドラッグして離すと発動
 //  ④ 同じカードをもう一度タップすると選択解除
 //  ⑤ ドラッグしてスキルカードの並びの上まで戻して離すと、使わずにやめる（キャンセル）
@@ -42,19 +44,26 @@ public class SkillSelectionController : MonoBehaviour
     TextMeshProUGUI cancelHint;
     readonly Vector3[] cardCorners = new Vector3[4];
 
-    // 左側の詳細パネル
+    // スキルの並びの上の詳細の帯（半透明の黒）
     RectTransform detailRoot;
+    CanvasGroup detailGroup;
+    float detailOpenTime;
     Image detailIconGlow;
     Image detailIcon;
-    Image detailFrame;
     Image detailRarityPill;
     TextMeshProUGUI detailRarity;
     TextMeshProUGUI detailName;
     TextMeshProUGUI detailLevel;
+    TextMeshProUGUI detailCost;
     TextMeshProUGUI detailDesc;
+    TextMeshProUGUI detailStats;
     TextMeshProUGUI detailHint;
-    RectTransform statRoot;
-    readonly List<GameObject> statRows = new List<GameObject>();
+
+    const float BandHeight = 330f;
+    static readonly Color BandText = new Color(0.96f, 0.94f, 0.9f);
+    static readonly Color BandSub = new Color(0.78f, 0.75f, 0.84f);
+    const string Red = "#FF5C4D";     // ダメージ・デバフ
+    const string Green = "#7CE07A";   // 回復
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 入口
@@ -129,83 +138,71 @@ public class SkillSelectionController : MonoBehaviour
                 g.raycastTarget = false;
         }
 
-        // ─── 左側の詳細パネル ───
-        Image panel = UITheme.NewPanel(canvasRect,
-            new Color(0.07f, 0.06f, 0.11f, 0.93f), "SkillDetail");
+        // ─── スキルの並びの上の、半透明の黒い帯 ───
+        Image panel = UITheme.NewPanel(canvasRect, new Color(0f, 0f, 0f, 0.62f), "SkillDetail");
+        panel.sprite = null;
+        panel.type = Image.Type.Simple;
         detailRoot = panel.rectTransform;
-        detailRoot.anchorMin = detailRoot.anchorMax = new Vector2(0f, 0.5f);
-        detailRoot.pivot = new Vector2(0f, 0.5f);
-        detailRoot.anchoredPosition = new Vector2(24f, 110f);
-        detailRoot.sizeDelta = new Vector2(380f, 620f);
-
-        detailFrame = UITheme.NewPanel(detailRoot, Color.gray, "Frame");
-        detailFrame.sprite = GeneratedSprites.RoundedRectThickOutline;
-        detailFrame.type = Image.Type.Sliced;
-        UITheme.Stretch(detailFrame.rectTransform);
+        UITheme.PlaceBottomStretch(detailRoot, 0f, 300f, BandHeight);
+        detailGroup = panel.gameObject.AddComponent<CanvasGroup>();
 
         // アイコン
-        detailIconGlow = UITheme.NewPanel(detailRoot,
-            new Color(1f, 1f, 1f, 0f), "IconGlow");
+        detailIconGlow = UITheme.NewPanel(detailRoot, new Color(1f, 1f, 1f, 0f), "IconGlow");
         detailIconGlow.sprite = GeneratedSprites.RadialGlow;
         detailIconGlow.type = Image.Type.Simple;
-        UITheme.PlaceTopLeft(detailIconGlow.rectTransform, 6f, 6f, 124f, 124f);
+        UITheme.PlaceTopLeft(detailIconGlow.rectTransform, 12f, 12f, 140f, 140f);
 
         detailIcon = UITheme.NewPanel(detailRoot, Color.white, "Icon");
         detailIcon.sprite = null;
         detailIcon.type = Image.Type.Simple;
         detailIcon.preserveAspect = true;
-        UITheme.PlaceTopLeft(detailIcon.rectTransform, 22f, 22f, 92f, 92f);
+        UITheme.PlaceTopLeft(detailIcon.rectTransform, 28f, 28f, 108f, 108f);
 
-        // 名前
-        detailName = UITheme.NewText(detailRoot, "", 30f, UITheme.Text,
-            TextAlignmentOptions.TopLeft, "Name");
+        // 名前・レア度・レベル・消費MPとクールタイム
+        detailName = UITheme.NewText(detailRoot, "", 36f, BandText, TextAlignmentOptions.Left, "Name");
         detailName.textWrappingMode = TextWrappingModes.NoWrap;
         detailName.enableAutoSizing = true;
-        detailName.fontSizeMin = 20f;
-        detailName.fontSizeMax = 30f;
-        UITheme.PlaceTopLeft(detailName.rectTransform, 126f, 24f, 238f, 44f);
+        detailName.fontSizeMin = 24f;
+        detailName.fontSizeMax = 36f;
+        UITheme.PlaceTopLeft(detailName.rectTransform, 168f, 16f, 560f, 50f);
 
-        // レア度とレベル
         detailRarityPill = UITheme.NewPanel(detailRoot, Color.gray, "RarityPill");
-        UITheme.PlaceTopLeft(detailRarityPill.rectTransform, 126f, 72f, 64f, 32f);
+        UITheme.PlaceTopLeft(detailRarityPill.rectTransform, 168f, 72f, 70f, 34f);
         detailRarity = UITheme.NewText(detailRarityPill.rectTransform, "", 20f,
             Color.white, TextAlignmentOptions.Center, "Label");
         UITheme.Stretch(detailRarity.rectTransform, 2f, 0f, 2f, 0f);
 
-        detailLevel = UITheme.NewText(detailRoot, "", 22f, UITheme.Gold,
-            TextAlignmentOptions.Left, "Level");
-        UITheme.PlaceTopLeft(detailLevel.rectTransform, 198f, 72f, 160f, 32f);
+        detailLevel = UITheme.NewText(detailRoot, "", 24f, UITheme.Gold, TextAlignmentOptions.Left, "Level");
+        UITheme.PlaceTopLeft(detailLevel.rectTransform, 250f, 72f, 140f, 34f);
+
+        detailCost = UITheme.NewText(detailRoot, "", 24f, BandSub, TextAlignmentOptions.Right, "Cost");
+        detailCost.textWrappingMode = TextWrappingModes.NoWrap;
+        UITheme.PlaceTopRight(detailCost.rectTransform, 24f, 24f, 330f, 34f);
 
         // 効果の説明
-        detailDesc = UITheme.NewText(detailRoot, "", 21f, UITheme.SubText,
-            TextAlignmentOptions.TopLeft, "Description");
+        detailDesc = UITheme.NewText(detailRoot, "", 24f, BandText, TextAlignmentOptions.TopLeft, "Description");
         detailDesc.textWrappingMode = TextWrappingModes.Normal;
         detailDesc.enableAutoSizing = true;
-        detailDesc.fontSizeMin = 16f;
-        detailDesc.fontSizeMax = 21f;
-        UITheme.PlaceTopStretch(detailDesc.rectTransform, 22f, 130f, 124f);
+        detailDesc.fontSizeMin = 18f;
+        detailDesc.fontSizeMax = 24f;
+        UITheme.PlaceTopStretch(detailDesc.rectTransform, 24f, 116f, 88f);
+        detailDesc.rectTransform.offsetMin = new Vector2(168f, detailDesc.rectTransform.offsetMin.y);
 
-        Image divider = UITheme.NewPanel(detailRoot,
-            new Color(0.4f, 0.36f, 0.5f, 0.6f), "Divider");
-        UITheme.PlaceTopStretch(divider.rectTransform, 22f, 264f, 2f);
-
-        // 数値の並び
-        statRoot = UITheme.NewRect("Stats", detailRoot);
-        UITheme.PlaceTopStretch(statRoot, 22f, 278f, 266f);
-
-        VerticalLayoutGroup layout = statRoot.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.spacing = 6f;
-        layout.childControlWidth = true;
-        layout.childControlHeight = true;
-        layout.childForceExpandWidth = true;
-        layout.childForceExpandHeight = false;
+        // 数値（与えるダメージ・状態異常は赤）
+        detailStats = UITheme.NewText(detailRoot, "", 26f, BandText, TextAlignmentOptions.TopLeft, "Stats");
+        detailStats.textWrappingMode = TextWrappingModes.Normal;
+        detailStats.enableAutoSizing = true;
+        detailStats.fontSizeMin = 18f;
+        detailStats.fontSizeMax = 26f;
+        detailStats.richText = true;
+        UITheme.PlaceTopStretch(detailStats.rectTransform, 24f, 212f, 72f);
 
         // 使い方のヒント
         detailHint = UITheme.NewText(detailRoot,
-            "画面をタップ／ドラッグで発動\nもう一度カードを押すとやめる", 19f,
-            new Color(0.75f, 0.72f, 0.85f), TextAlignmentOptions.Center, "Hint");
-        detailHint.textWrappingMode = TextWrappingModes.Normal;
-        UITheme.PlaceBottomStretch(detailHint.rectTransform, 16f, 14f, 66f);
+            "画面をタップ／ドラッグで発動　・　もう一度カードを押すとやめる", 20f,
+            BandSub, TextAlignmentOptions.Right, "Hint");
+        detailHint.textWrappingMode = TextWrappingModes.NoWrap;
+        UITheme.PlaceBottomStretch(detailHint.rectTransform, 24f, 8f, 32f);
 
         detailRoot.gameObject.SetActive(false);
         SetRaycastOff(detailRoot);
@@ -284,6 +281,7 @@ public class SkillSelectionController : MonoBehaviour
 
         if (field != null) field.gameObject.SetActive(false);
         if (detailRoot != null) detailRoot.gameObject.SetActive(false);
+        if (autoShown == null) SelectionFocus.Hide();
         RestoreTime();
     }
 
@@ -308,6 +306,10 @@ public class SkillSelectionController : MonoBehaviour
 
     void Update()
     {
+        // 詳細の帯：ふわっと現れる
+        if (detailRoot != null && detailRoot.gameObject.activeSelf && detailGroup != null)
+            detailGroup.alpha = Mathf.Clamp01((Time.unscaledTime - detailOpenTime) / 0.2f);
+
         if (selected == null && autoShown != null)
         {
             bool stop = (PauseManager.Instance != null && PauseManager.Instance.IsPaused)
@@ -525,6 +527,7 @@ public class SkillSelectionController : MonoBehaviour
         ShowAutoToggle(false);
         if (detailRoot != null) detailRoot.gameObject.SetActive(false);
         if (selected == null && field != null) field.gameObject.SetActive(false);
+        if (selected == null) SelectionFocus.Hide();
         RestoreTime();
     }
 
@@ -539,7 +542,10 @@ public class SkillSelectionController : MonoBehaviour
             autoToggle = rt.gameObject.AddComponent<Button>();
             autoToggleLabel = UITheme.NewText(rt, "", 26f, UITheme.Text, TextAlignmentOptions.Center, "Label");
             UITheme.Stretch(autoToggleLabel.rectTransform);
-            UITheme.PlaceBottomStretch(rt, 24f, 14f, 70f);
+            rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(1f, 0f);
+            rt.sizeDelta = new Vector2(380f, 62f);
+            rt.anchoredPosition = new Vector2(-24f, 10f);
             autoToggle.onClick.AddListener(() =>
             {
                 if (autoShown == null) return;
@@ -578,96 +584,98 @@ public class SkillSelectionController : MonoBehaviour
         int rarity = data != null ? data.rarity : 0;
         Color accent = ItemCardView.RarityColor(rarity);
 
+        if (!detailRoot.gameObject.activeSelf) detailOpenTime = Time.unscaledTime;
         detailRoot.gameObject.SetActive(true);
-        detailFrame.color = accent;
+        detailRoot.SetAsLastSibling();
+        PlaceBand();
+        SelectionFocus.ShowSkill(data);   // カメラが上がり、右側にそのスキルを使っていた敵の姿が出る
+
         detailRarityPill.color = accent;
         detailRarity.text = ItemCardView.RarityLabel(rarity);
         detailRarity.color = Luminance(accent) > 0.62f
             ? new Color(0.14f, 0.1f, 0.03f) : Color.white;
 
-        detailIconGlow.color = new Color(accent.r, accent.g, accent.b, 0.3f);
+        detailIconGlow.color = new Color(accent.r, accent.g, accent.b, 0.35f);
         detailIcon.sprite = data != null ? data.iconSprite : null;
         detailIcon.enabled = detailIcon.sprite != null;
         detailIconGlow.enabled = detailIcon.sprite != null;
 
         detailName.text = skill.skillName;
         detailLevel.text = $"Lv {skill.currentLevel}";
+        detailCost.text = $"MP {skill.mpCost}　・　CT {skill.cooldown:0.#}秒";
 
         detailDesc.text = data != null && !string.IsNullOrEmpty(data.description)
             ? data.description : "（説明がまだ書かれていない）";
 
-        BuildStats(skill, data, accent);
+        detailStats.text = BuildStats(skill, data);
     }
 
-    void BuildStats(SkillBase skill, SkillData data, Color accent)
+    // 帯を、スキルカードの並びのすぐ上に置く
+    void PlaceBand()
     {
-        foreach (GameObject row in statRows)
-            if (row != null) { row.SetActive(false); Destroy(row); }
-        statRows.Clear();
+        SkillButtonUI any = selected != null ? selected : FindObjectOfType<SkillButtonUI>();
+        RectTransform lane = any != null ? any.transform.parent as RectTransform : null;
+        if (lane == null) return;
+        float top = float.MinValue;
+        foreach (Transform child in lane)
+        {
+            if (!child.gameObject.activeInHierarchy || !(child is RectTransform rt)) continue;
+            rt.GetWorldCorners(cardCorners);
+            top = Mathf.Max(top, cardCorners[1].y);
+        }
+        if (top == float.MinValue) return;
+        Vector3 p = detailRoot.position;
+        detailRoot.position = new Vector3(p.x, top, p.z);
+        detailRoot.anchoredPosition += new Vector2(0f, 14f);
+    }
 
-        AddStat("消費MP", skill.mpCost.ToString(), accent);
-        AddStat("クールタイム", $"{skill.cooldown:0.#} 秒", accent);
-
-        SkillLevelData lv = data != null
-            ? data.GetLevelData(skill.currentLevel) : null;
+    // 数値の並び（1つの文。与えるダメージ・状態異常は赤、回復は緑）
+    string BuildStats(SkillBase skill, SkillData data)
+    {
+        List<string> parts = new List<string>();
+        SkillLevelData lv = data != null ? data.GetLevelData(skill.currentLevel) : null;
 
         if (lv != null)
         {
             if (lv.baseDamage > 0f || lv.attackReferenceRate > 0f)
-                AddStat("ダメージ", DamageLabel(lv), accent);
+                parts.Add($"<color={Red}>ダメージ {skill.PreviewDamage:0}</color><size=80%>（{DamageLabel(lv)}）</size>");
 
             if (lv.baseHeal > 0f || lv.hpReferenceRate > 0f)
-                AddStat("回復量", HealLabel(lv), accent);
+                parts.Add($"<color={Green}>回復 {skill.PreviewHeal:0}</color><size=80%>（{HealLabel(lv)}）</size>");
 
             if (!Mathf.Approximately(lv.rangeMultiplier, 1f))
-                AddStat("範囲", $"×{lv.rangeMultiplier:0.##}", accent);
+                parts.Add($"範囲 ×{lv.rangeMultiplier:0.##}");
 
             if (!Mathf.Approximately(lv.durationMultiplier, 1f))
-                AddStat("持続", $"×{lv.durationMultiplier:0.##}", accent);
+                parts.Add($"持続 ×{lv.durationMultiplier:0.##}");
         }
 
         // このレベルまでに解放されている特殊効果
         if (data != null)
         {
             int shown = 0;
-            for (int level = 1; level <= skill.currentLevel && shown < 3; level++)
+            for (int level = 1; level <= skill.currentLevel && shown < 4; level++)
             {
                 SkillLevelData step = data.GetLevelData(level);
                 if (step == null || step.unlockedEffects == null) continue;
 
                 foreach (SkillUniqueEffect effect in step.unlockedEffects)
                 {
-                    if (shown >= 3) break;
-                    AddStat("効果", EffectLabel(effect.effectType, effect.effectValue),
-                        accent);
+                    if (shown >= 4) break;
+                    string label = EffectLabel(effect.effectType, effect.effectValue);
+                    parts.Add(IsHarmful(effect.effectType) ? $"<color={Red}>{label}</color>" : label);
                     shown++;
                 }
             }
         }
+
+        return parts.Count > 0 ? string.Join("　／　", parts) : "";
     }
 
-    void AddStat(string label, string value, Color accent)
-    {
-        Image row = UITheme.NewPanel(statRoot,
-            new Color(1f, 1f, 1f, 0.05f), "Stat");
-
-        LayoutElement element = row.gameObject.AddComponent<LayoutElement>();
-        element.preferredHeight = 36f;
-        element.minHeight = 36f;
-
-        TextMeshProUGUI labelText = UITheme.NewText(row.rectTransform, label, 19f,
-            UITheme.SubText, TextAlignmentOptions.Left, "Label");
-        labelText.textWrappingMode = TextWrappingModes.NoWrap;
-        UITheme.Stretch(labelText.rectTransform, 10f, 0f, 170f, 0f);
-
-        TextMeshProUGUI valueText = UITheme.NewText(row.rectTransform, value, 19f,
-            UITheme.Text, TextAlignmentOptions.Right, "Value");
-        valueText.textWrappingMode = TextWrappingModes.NoWrap;
-        valueText.overflowMode = TextOverflowModes.Ellipsis;
-        UITheme.Stretch(valueText.rectTransform, 110f, 0f, 10f, 0f);
-
-        statRows.Add(row.gameObject);
-    }
+    // 相手に与える害（赤文字にする）
+    static bool IsHarmful(SkillEffectType type) =>
+        type == SkillEffectType.SlowOnHit || type == SkillEffectType.DefDownOnHit ||
+        type == SkillEffectType.DebuffDurationUp;
 
     // ─── 表示用の文字づくり ───
     string DamageLabel(SkillLevelData lv)
