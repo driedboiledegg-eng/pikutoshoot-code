@@ -1,0 +1,311 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 詳細画面の共通部品（2026-10-27）
+//   武器の詳細・スキルの詳細（強化）・図鑑で使う。文字を減らし、数字とアイコンで見せる。
+//   ・数値のタイル（アイコン＋小さな名前＋大きな数字＋「→ 次」）
+//   ・Lv の点（●●○○○）・短い札・★や鍵のアイコンのボタン・「？」の丸いボタン
+//   素材：UI/Kit/tile_*・tag_pill・pip_on/off・btn_round、UI/Types/*（無ければ角丸の板で代わりに描く）
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public static class DetailKit
+{
+    public enum TileStyle { Cream, Parchment, Highlight }
+
+    public static readonly Color Ink = new Color(0.24f, 0.15f, 0.1f);
+    public static readonly Color Sub = new Color(0.52f, 0.43f, 0.35f);
+    public static readonly Color Up = new Color(0.12f, 0.58f, 0.22f);
+    public static readonly Color Red = new Color(0.8f, 0.2f, 0.16f);
+    const string UpHex = "#1E9438";
+
+    // ━━━ 下地 ━━━
+    public static Image Tile(Transform parent, TileStyle style, string name = "Tile")
+    {
+        string path = style == TileStyle.Parchment ? "Kit/tile_parchment"
+            : style == TileStyle.Highlight ? "Kit/tile_highlight" : "Kit/tile_cream";
+        Sprite sp = UIArt.Get(path);
+        Image img = UITheme.NewPanel(parent, Color.white, name);
+        if (sp != null)
+        {
+            img.sprite = sp;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 0.3f;   // 縁の飾りを、ドットが見える大きさに
+        }
+        else
+        {
+            img.sprite = GeneratedSprites.RoundedRect;
+            img.type = Image.Type.Sliced;
+            img.color = style == TileStyle.Highlight ? new Color(1f, 0.93f, 0.9f)
+                : style == TileStyle.Parchment ? new Color(0.94f, 0.87f, 0.74f) : new Color(0.99f, 0.97f, 0.92f);
+        }
+        img.raycastTarget = false;
+        return img;
+    }
+
+    public static TextMeshProUGUI Text(Transform parent, string text, float size, Color color,
+        TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft, bool heavy = false, string name = "Text")
+    {
+        TextMeshProUGUI t = UITheme.NewText(parent, text, size, color, align, name);
+        if (heavy) GameFonts.UseHeavy(t);
+        t.richText = true;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.raycastTarget = false;
+        return t;
+    }
+
+    public static Image Icon(Transform parent, string path, string name = "Icon")
+    {
+        Sprite sp = UIArt.Get(path);
+        if (sp == null) return null;
+        Image i = UIArt.Icon(parent, sp, name);
+        i.preserveAspect = true;
+        i.raycastTarget = false;
+        return i;
+    }
+
+    // 「37 → 43」の文字（上がる時は緑。変わらない・最大の時は今の数だけ）
+    public static string ValueText(string now, string next, bool up, float nextScale = 0.55f)
+    {
+        if (string.IsNullOrEmpty(next) || next == now) return now;
+        string col = up ? UpHex : "#8C7660";
+        return $"{now}<size={nextScale * 100f:0}%><color={col}>  → {next}</color></size>";
+    }
+
+    // ━━━ 数値のタイル ━━━
+    //   左上にアイコンと小さな名前、下に大きな数字（と「→ 次」）。大きさは親のレイアウトに任せる
+    public static RectTransform StatTile(Transform parent, string iconPath, string label, string value,
+        TileStyle style = TileStyle.Cream, float valueSize = 46f, Color? valueColor = null, string note = null)
+    {
+        Image tile = Tile(parent, style, "Stat_" + label);
+        RectTransform r = tile.rectTransform;
+
+        float textLeft = 22f;
+        Image ic = iconPath != null ? Icon(r, iconPath) : null;
+        if (ic != null)
+        {
+            RectTransform ir = ic.rectTransform;
+            ir.anchorMin = ir.anchorMax = new Vector2(0f, 1f);
+            ir.pivot = new Vector2(0f, 1f);
+            ir.anchoredPosition = new Vector2(14f, -12f);
+            ir.sizeDelta = new Vector2(52f, 52f);
+            textLeft = 74f;
+        }
+        TextMeshProUGUI l = Text(r, label, 24f, Sub, TextAlignmentOptions.MidlineLeft, false, "Label");
+        RectTransform lr = l.rectTransform;
+        lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f);
+        lr.pivot = new Vector2(0f, 1f);
+        lr.offsetMin = new Vector2(textLeft, -64f); lr.offsetMax = new Vector2(-12f, -12f);
+
+        TextMeshProUGUI v = Text(r, value, valueSize, valueColor ?? Ink, TextAlignmentOptions.BottomLeft, true, "Value");
+        v.enableAutoSizing = true;
+        v.fontSizeMin = valueSize * 0.5f;
+        v.fontSizeMax = valueSize;
+        RectTransform vr = v.rectTransform;
+        vr.anchorMin = new Vector2(0f, 0f); vr.anchorMax = new Vector2(1f, 0f);
+        vr.pivot = new Vector2(0f, 0f);
+        vr.offsetMin = new Vector2(20f, 12f); vr.offsetMax = new Vector2(-14f, 12f + valueSize * 1.3f);
+
+        if (!string.IsNullOrEmpty(note))
+        {
+            TextMeshProUGUI n = Text(r, note, 22f, Sub, TextAlignmentOptions.TopRight, false, "Note");
+            RectTransform nr = n.rectTransform;
+            nr.anchorMin = nr.anchorMax = new Vector2(1f, 1f);
+            nr.pivot = new Vector2(1f, 1f);
+            nr.anchoredPosition = new Vector2(-14f, -16f);
+            nr.sizeDelta = new Vector2(160f, 30f);
+        }
+        return r;
+    }
+
+    // タイルを横に n 個並べる入れ物（高さ固定）
+    public static RectTransform TileGrid(Transform parent, int columns, float cellHeight, float width = 1000f, float gap = 14f)
+    {
+        RectTransform g = UITheme.NewRect("TileGrid", parent);
+        GridLayoutGroup grid = g.gameObject.AddComponent<GridLayoutGroup>();
+        grid.cellSize = new Vector2((width - gap * (columns - 1)) / columns, cellHeight);
+        grid.spacing = new Vector2(gap, gap);
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = columns;
+        g.gameObject.AddComponent<FitGridWidth>().Setup(columns, gap);
+        return g;
+    }
+
+    // 幅が決まってから、マスの幅を親の幅に合わせ直す
+    public class FitGridWidth : MonoBehaviour
+    {
+        int columns; float gap; float lastWidth = -1f;
+        public void Setup(int c, float g) { columns = c; gap = g; }
+        void LateUpdate()
+        {
+            RectTransform r = (RectTransform)transform;
+            float w = r.rect.width;
+            if (w <= 1f || Mathf.Abs(w - lastWidth) < 0.5f) return;
+            lastWidth = w;
+            GridLayoutGroup grid = GetComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2((w - gap * (columns - 1)) / columns, grid.cellSize.y);
+        }
+    }
+
+    // ━━━ Lv の点（●●○○○）━━━
+    public static RectTransform Pips(Transform parent, int on, int total, float size = 26f)
+    {
+        RectTransform row = UITheme.NewRect("Pips", parent);
+        HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.spacing = size * 0.3f;
+        h.childAlignment = TextAnchor.MiddleLeft;
+        h.childControlWidth = h.childControlHeight = false;
+        h.childForceExpandWidth = h.childForceExpandHeight = false;
+        Sprite onSp = UIArt.Get("Kit/pip_on"), offSp = UIArt.Get("Kit/pip_off");
+        for (int i = 0; i < total; i++)
+        {
+            bool lit = i < on;
+            Image p = UITheme.NewPanel(row, Color.white, "Pip");
+            Sprite sp = lit ? onSp : offSp;
+            if (sp != null) { p.sprite = sp; p.type = Image.Type.Simple; p.preserveAspect = true; }
+            else { p.sprite = GeneratedSprites.Circle; p.color = lit ? new Color(0.85f, 0.62f, 0.15f) : new Color(0.8f, 0.76f, 0.7f); }
+            p.raycastTarget = false;
+            p.rectTransform.sizeDelta = new Vector2(size, size);
+        }
+        row.sizeDelta = new Vector2(total * size * 1.3f, size);
+        return row;
+    }
+
+    // ━━━ 短い札（レア度・MP・効果など）。幅は文字に合わせる ━━━
+    public static RectTransform Pill(Transform parent, string text, Color bg, Color fg, float height = 44f, float fontSize = 24f)
+    {
+        Image img = UITheme.NewPanel(parent, bg, "Pill_" + text);
+        Sprite sp = UIArt.Get("Kit/tag_pill");
+        if (sp != null) { img.sprite = sp; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 0.4f; }
+        else { img.sprite = GeneratedSprites.RoundedRect; img.type = Image.Type.Sliced; }
+        img.raycastTarget = false;
+        TextMeshProUGUI t = Text(img.rectTransform, text, fontSize, fg, TextAlignmentOptions.Center, true);
+        UITheme.Stretch(t.rectTransform, 10f, 0f, 10f, 0f);
+        float w = t.GetPreferredValues(text).x + 44f;
+        img.rectTransform.sizeDelta = new Vector2(Mathf.Max(w, height * 1.4f), height);
+        LayoutElement le = img.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = le.minWidth = img.rectTransform.sizeDelta.x;
+        le.preferredHeight = le.minHeight = height;
+        return img.rectTransform;
+    }
+
+    // 札を横に並べる行（入りきらなければ縮めず折り返さない。数は少ない前提）
+    public static RectTransform Row(Transform parent, float height, float spacing = 10f, TextAnchor align = TextAnchor.MiddleLeft)
+    {
+        RectTransform row = UITheme.NewRect("Row", parent);
+        HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.spacing = spacing;
+        h.childAlignment = align;
+        h.childControlWidth = h.childControlHeight = true;
+        h.childForceExpandWidth = h.childForceExpandHeight = false;
+        LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
+        le.preferredHeight = le.minHeight = height;
+        return row;
+    }
+
+    // ━━━ ボタン ━━━
+    // アイコンだけの四角いボタン（★お気に入り・鍵）。on の時は明るく、off の時は灰色
+    public static Button IconButton(Transform parent, string spritePath, bool on, Action onClick, float size = 76f)
+    {
+        Image bg = UITheme.NewPanel(parent, on ? new Color(1f, 0.93f, 0.7f) : new Color(1f, 0.98f, 0.94f), "IconButton", true);
+        bg.sprite = GeneratedSprites.RoundedRect;
+        bg.type = Image.Type.Sliced;
+        Button b = bg.gameObject.AddComponent<Button>();
+        b.targetGraphic = bg;
+        if (onClick != null) b.onClick.AddListener(() => onClick());
+        Image ic = Icon(bg.rectTransform, spritePath);
+        if (ic != null)
+        {
+            UITheme.Stretch(ic.rectTransform, size * 0.16f, size * 0.16f, size * 0.16f, size * 0.16f);
+            ic.color = on ? Color.white : new Color(0.55f, 0.52f, 0.5f, 0.85f);
+        }
+        bg.rectTransform.sizeDelta = new Vector2(size, size);
+        return b;
+    }
+
+    // 「？」の丸いボタン。押すと吹き出し（text）が開いたり閉じたりする
+    public static Button HelpButton(Transform parent, Func<string> text, float size = 56f)
+    {
+        Image bg = UITheme.NewPanel(parent, Color.white, "Help", true);
+        Sprite sp = UIArt.Get("Kit/btn_round");
+        if (sp != null) { bg.sprite = sp; bg.type = Image.Type.Simple; bg.preserveAspect = true; }
+        else { bg.sprite = GeneratedSprites.Circle; bg.color = new Color(0.9f, 0.84f, 0.74f); }
+        Button b = bg.gameObject.AddComponent<Button>();
+        b.targetGraphic = bg;
+        TextMeshProUGUI q = Text(bg.rectTransform, "？", size * 0.48f, new Color(0.38f, 0.2f, 0.08f), TextAlignmentOptions.Center, true);
+        UITheme.Stretch(q.rectTransform);
+        bg.rectTransform.sizeDelta = new Vector2(size, size);
+
+        RectTransform bubble = null;
+        b.onClick.AddListener(() =>
+        {
+            if (bubble != null) { UnityEngine.Object.Destroy(bubble.gameObject); bubble = null; return; }
+            Canvas c = bg.GetComponentInParent<Canvas>();
+            if (c == null) return;
+            Image box = UITheme.NewPanel(c.rootCanvas.transform, new Color(0.16f, 0.1f, 0.06f, 0.94f), "HelpBubble", true);
+            box.sprite = GeneratedSprites.RoundedRect; box.type = Image.Type.Sliced;
+            bubble = box.rectTransform;
+            bubble.pivot = new Vector2(0.5f, 0f);
+            bubble.sizeDelta = new Vector2(760f, 10f);
+            TextMeshProUGUI t = Text(bubble, text != null ? text() : "", 26f, new Color(0.98f, 0.94f, 0.86f), TextAlignmentOptions.TopLeft);
+            t.textWrappingMode = TextWrappingModes.Normal;
+            UITheme.Stretch(t.rectTransform, 24f, 18f, 24f, 18f);
+            float h = t.GetPreferredValues(t.text, 712f, 0f).y + 40f;
+            bubble.sizeDelta = new Vector2(760f, h);
+            bubble.position = bg.rectTransform.position;
+            bubble.anchoredPosition += new Vector2(0f, size * 0.7f);
+            // 画面の外にはみ出さない
+            RectTransform cr = (RectTransform)c.rootCanvas.transform;
+            Vector2 p = bubble.anchoredPosition;
+            float halfW = cr.rect.width * 0.5f;
+            p.x = Mathf.Clamp(p.x, -halfW + 400f, halfW - 400f);
+            bubble.anchoredPosition = p;
+            Button close = box.gameObject.AddComponent<Button>();
+            close.onClick.AddListener(() => { UnityEngine.Object.Destroy(box.gameObject); bubble = null; });
+        });
+        return b;
+    }
+
+    // 合成の材料の枠（集まった数だけ埋まる）
+    public static RectTransform MaterialSlots(Transform parent, int have, int need, float size = 64f)
+    {
+        RectTransform row = UITheme.NewRect("Slots", parent);
+        HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.spacing = 8f;
+        h.childAlignment = TextAnchor.MiddleLeft;
+        h.childControlWidth = h.childControlHeight = false;
+        h.childForceExpandWidth = h.childForceExpandHeight = false;
+        Sprite filled = UIArt.Get("Workbench/slot_filled"), empty = UIArt.Get("Workbench/slot_empty");
+        for (int i = 0; i < need; i++)
+        {
+            bool ok = i < have;
+            Image s = UITheme.NewPanel(row, Color.white, "Slot");
+            Sprite sp = ok ? filled : empty;
+            if (sp != null) { s.sprite = sp; s.type = Image.Type.Simple; s.preserveAspect = true; }
+            else { s.sprite = GeneratedSprites.RoundedRect; s.color = ok ? new Color(0.85f, 0.7f, 0.4f) : new Color(0.85f, 0.8f, 0.72f); }
+            s.raycastTarget = false;
+            s.rectTransform.sizeDelta = new Vector2(size, size);
+        }
+        row.sizeDelta = new Vector2(need * (size + 8f), size);
+        return row;
+    }
+
+    // 左上に固定で置く（親の左上から x, y）
+    public static void PlaceTL(RectTransform rt, float x, float y, float w, float h)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = new Vector2(x, -y);
+        rt.sizeDelta = new Vector2(w, h);
+    }
+
+    // 高さを決めてレイアウトに入れる
+    public static LayoutElement Height(Component c, float h)
+    {
+        LayoutElement le = c.GetComponent<LayoutElement>();
+        if (le == null) le = c.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = le.preferredHeight = h;
+        return le;
+    }
+}

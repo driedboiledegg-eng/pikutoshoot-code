@@ -630,7 +630,7 @@ public class EncyclopediaUI : MonoBehaviour
         EnemyController ec = e.controller;
 
         AddHeader(e.icon, e.displayName, textColor,
-            $"No.{e.order}　{(e.isBoss ? "ボス" : "通常の敵")}　撃破数 {kills}", -1f, e.isBoss);
+            $"No.{e.order}　{(e.isBoss ? "ボス　" : "")}倒した数 {kills}", -1f, e.isBoss);
 
         if (!string.IsNullOrEmpty(e.info.description))
             AddParagraph(e.info.description, 30f, textColor);
@@ -638,22 +638,22 @@ public class EncyclopediaUI : MonoBehaviour
         AddStats(ec);
 
         // 使う武器・スキル
-        AddSectionTitle("使う武器・スキル");
+        AddSectionTitle("技");
         List<LinkData> uses = new List<LinkData>();
         foreach (WeaponData w in e.useWeapons)
             uses.Add(ItemLink(w));
         foreach (SkillData s in e.useSkills)
             uses.Add(ItemLink(s));
-        AddLinks(uses, "なし");
+        AddLinks(uses, "―");
 
         // 落とすもの
-        AddSectionTitle("落とすもの");
+        AddSectionTitle("落とす");
         List<LinkData> drops = new List<LinkData>();
         foreach (WeaponData w in e.dropWeapons)
             drops.Add(ItemLink(w));
         foreach (SkillData s in e.dropSkills)
             drops.Add(ItemLink(s));
-        AddLinks(drops, "なし");
+        AddLinks(drops, "―");
         if (drops.Count > 0)
             AddParagraph($"ドロップ率 {ec.dropRate * 100f:0.#}%", 24f, subTextColor);
 
@@ -715,37 +715,43 @@ public class EncyclopediaUI : MonoBehaviour
 
         detailTitle.text = broken ? "記録" : "脅威記録";
 
-        string sub = $"No.{e.order}　図鑑Lv{level}　{StoryText.GetKillsLabel(p, kills)}";
-        AddHeader(e.icon, e.displayName, textColor, sub, StoryText.GetMonsterTone(p, kills),
+        // ★ 2026-10-27：名前の下は「脅威の札・倒した数・記録Lv（●●○○○）」の1行に
+        AddHeader(e.icon, e.displayName, textColor, $"No.{e.order}", StoryText.GetMonsterTone(p, kills),
             e.isBoss || p.enemyClass == EnemyClass.S || p.enemyClass == EnemyClass.A);
-
-        // 次のLvまで（崩壊前は上限のLvまで）
         int cap = broken ? StoryText.MaxLevel : StorySettings.Instance.levelCapBeforeBroken;
+        RectTransform info = DetailKit.Row(detailContent, 48f, 16f, TextAnchor.MiddleCenter);
+        DetailKit.Pill(info, $"脅威 {p.enemyClass}", FocusPanel.ThreatColor(p.enemyClass), Color.white, 44f, 24f);
+        TextMeshProUGUI killText = DetailKit.Text(info, StoryText.GetKillsLabel(p, kills), 26f, subTextColor);
+        killText.gameObject.AddComponent<LayoutElement>().preferredWidth = killText.GetPreferredValues(killText.text).x + 4f;
+        RectTransform pips = DetailKit.Pips(info, level, cap, 26f);
+        LayoutElement pl = pips.gameObject.AddComponent<LayoutElement>();
+        pl.preferredWidth = pips.sizeDelta.x; pl.preferredHeight = 26f;
+        // 次のLvまで（崩壊前は上限のLvまで）
         if (level < cap)
         {
             int need = StoryText.GetKillsForLevel(p, level + 1) - kills;
-            AddParagraph($"図鑑Lv{level + 1}まで：あと{Mathf.Max(need, 1)}", 24f, subTextColor);
+            TextMeshProUGUI nx = DetailKit.Text(detailContent, $"次のLvまで あと{Mathf.Max(need, 1)}", 22f, subTextColor, TextAlignmentOptions.Center);
+            DetailKit.Height(nx, 30f);
         }
 
-        // ── Lv1：使う物・落とす物 ──
-        AddSectionTitle("使う武器・スキル");
-        List<LinkData> uses = new List<LinkData>();
-        foreach (WeaponData w in e.useWeapons) uses.Add(ItemLink(w));
-        foreach (SkillData s in e.useSkills) uses.Add(ItemLink(s));
-        AddLinks(uses, "なし");
-
-        AddSectionTitle("落とすもの");
-        List<LinkData> drops = new List<LinkData>();
-        foreach (WeaponData w in e.dropWeapons) drops.Add(ItemLink(w));
-        foreach (SkillData s in e.dropSkills) drops.Add(ItemLink(s));
-        AddLinks(drops, "なし");
-
-        // ── Lv2：ステータス ──
-        AddSectionTitle("ステータス");
+        // ── Lv2：ステータス（大きな数字のタイル3つ）──
         if (level >= 2)
             AddStats(ec);
         else
-            AddParagraph("未解析", 26f, subTextColor);
+            AddParagraph("ステータス：未解析（図鑑Lv2で開く）", 24f, subTextColor);
+
+        // ── Lv1：使う物・落とす物 ──
+        AddSectionTitle("技");
+        List<LinkData> uses = new List<LinkData>();
+        foreach (WeaponData w in e.useWeapons) uses.Add(ItemLink(w));
+        foreach (SkillData s in e.useSkills) uses.Add(ItemLink(s));
+        AddLinks(uses, "―");
+
+        AddSectionTitle("落とす");
+        List<LinkData> drops = new List<LinkData>();
+        foreach (WeaponData w in e.dropWeapons) drops.Add(ItemLink(w));
+        foreach (SkillData s in e.dropSkills) drops.Add(ItemLink(s));
+        AddLinks(drops, "―");
 
         // ── システムメモ（章の進行で開く）──
         AddSectionTitle("システムメモ");
@@ -802,20 +808,22 @@ public class EncyclopediaUI : MonoBehaviour
         WeaponData d = w.data;
         int rarity = (int)d.rarity;
 
-        string owned = EncyclopediaDatabase.IsOwned(d) ? "　所持中" : "";
-        AddHeader(WeaponIcon(d), d.weaponName, RarityColor(rarity),
-            $"No.{w.order}　{RarityLabel(rarity)}　{ElementLabel(d.element)}・" +
-            $"{(d.weaponType == WeaponType.Attack ? "攻" : "防")}・{MoveTypeLabel(d.moveType)}{owned}");
+        // ★ 2026-10-27：名前の下は札の1行（レア度・属性・攻防・遠近・所持）
+        AddHeader(WeaponIcon(d), d.weaponName, RarityColor(rarity), $"No.{w.order}");
+        RectTransform tags = DetailKit.Row(detailContent, 48f, 10f, TextAnchor.MiddleCenter);
+        DetailKit.Pill(tags, RarityLabel(rarity), RarityTextColors[Mathf.Clamp(rarity, 0, RarityTextColors.Length - 1)], Color.white);
+        DetailKit.Pill(tags, ElementLabel(d.element), new Color(0.45f, 0.5f, 0.45f), Color.white);
+        DetailKit.Pill(tags, d.weaponType == WeaponType.Attack ? "攻" : "防", d.weaponType == WeaponType.Attack ? new Color(0.8f, 0.38f, 0.2f) : new Color(0.25f, 0.5f, 0.72f), Color.white);
+        DetailKit.Pill(tags, MoveTypeLabel(d.moveType), new Color(0.55f, 0.42f, 0.3f), Color.white);
+        if (EncyclopediaDatabase.IsOwned(d)) DetailKit.Pill(tags, "所持", new Color(0.2f, 0.55f, 0.28f), Color.white);
 
         if (!string.IsNullOrEmpty(d.description))
-            AddParagraph(d.description, 30f, textColor);
+            AddParagraph(d.description, 28f, textColor);
 
         AddObtainSections(w.droppedBy, w.dropStages, w.inShop);
 
         AddSectionTitle("使う敵");
-        List<LinkData> users = new List<LinkData>();
-        foreach (var e in w.usedBy) users.Add(EnemyLink(e));
-        AddLinks(users, "なし");
+        AddFaceLinks(w.usedBy);
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -826,49 +834,59 @@ public class EncyclopediaUI : MonoBehaviour
         detailTitle.text = "スキル図鑑";
         SkillData d = s.data;
 
-        string owned = EncyclopediaDatabase.IsOwned(d) ? "　所持中" : "";
-        AddHeader(d.iconSprite, d.skillName, RarityColor(d.rarity),
-            $"No.{s.order}　{RarityLabel(d.rarity)}　コスト{d.skillCost}　MP{d.mpCost}　" +
-            $"CT{d.cooldown:0.#}秒{owned}");
+        // ★ 2026-10-27：名前の下は札の1行（レア度・MP・CT・コスト・所持）
+        AddHeader(d.iconSprite, d.skillName, RarityColor(d.rarity), $"No.{s.order}");
+        RectTransform tags = DetailKit.Row(detailContent, 48f, 10f, TextAnchor.MiddleCenter);
+        DetailKit.Pill(tags, RarityLabel(d.rarity), RarityTextColors[Mathf.Clamp(d.rarity, 0, RarityTextColors.Length - 1)], Color.white);
+        DetailKit.Pill(tags, $"MP {d.mpCost}", new Color(0.24f, 0.43f, 0.78f), Color.white);
+        DetailKit.Pill(tags, $"CT {d.cooldown:0.#}秒", new Color(0.43f, 0.35f, 0.66f), Color.white);
+        DetailKit.Pill(tags, $"コスト {d.skillCost}", new Color(0.55f, 0.42f, 0.3f), Color.white);
+        if (EncyclopediaDatabase.IsOwned(d)) DetailKit.Pill(tags, "所持", new Color(0.2f, 0.55f, 0.28f), Color.white);
 
         if (!string.IsNullOrEmpty(d.description))
-            AddParagraph(d.description, 30f, textColor);
+            AddParagraph(d.description, 28f, textColor);
 
         AddObtainSections(s.droppedBy, s.dropStages, s.inShop);
 
         AddSectionTitle("使う敵");
-        List<LinkData> users = new List<LinkData>();
-        foreach (var e in s.usedBy) users.Add(EnemyLink(e));
-        AddLinks(users, "なし");
+        AddFaceLinks(s.usedBy);
     }
 
     // 武器・スキル共通：入手方法
     void AddObtainSections(List<EncyclopediaDatabase.EnemyEntry> droppedBy,
                            List<StageData> dropStages, bool inShop)
     {
-        AddSectionTitle("入手方法");
+        AddSectionTitle("手に入れる");
 
         if (droppedBy.Count == 0 && !inShop)
         {
-            AddParagraph("入手方法は見つかっていません", 26f, subTextColor);
+            // ★ 2026-10-27：分からない時は「？ まだ分からない」の1行
+            RectTransform row = DetailKit.Row(detailContent, 64f, 14f);
+            RectTransform q = UITheme.NewRect("Unknown", row);
+            Image qi = UITheme.NewPanel(q, Color.white, "Q");
+            Sprite qs = UIArt.Get("Kit/btn_round");
+            if (qs != null) { qi.sprite = qs; qi.type = Image.Type.Simple; qi.preserveAspect = true; }
+            UITheme.Stretch(qi.rectTransform);
+            TextMeshProUGUI qt = DetailKit.Text(q, "？", 28f, headerColor, TextAlignmentOptions.Center, true);
+            UITheme.Stretch(qt.rectTransform);
+            LayoutElement ql = q.gameObject.AddComponent<LayoutElement>();
+            ql.preferredWidth = ql.minWidth = 56f; ql.preferredHeight = 56f;
+            TextMeshProUGUI t = DetailKit.Text(row, "まだ分からない", 28f, subTextColor);
+            t.gameObject.AddComponent<LayoutElement>().preferredWidth = 400f;
             return;
         }
 
         if (droppedBy.Count > 0)
         {
-            AddParagraph("落とす敵", 26f, subTextColor);
-            List<LinkData> enemies = new List<LinkData>();
-            foreach (var e in droppedBy) enemies.Add(EnemyLink(e));
-            AddLinks(enemies, "なし");
-
-            AddParagraph("落とす敵が出るステージ", 26f, subTextColor);
+            AddParagraph("落とす敵", 22f, subTextColor);
+            AddFaceLinks(droppedBy);
             List<LinkData> stages = new List<LinkData>();
             foreach (StageData st in dropStages) stages.Add(StageLink(st));
-            AddLinks(stages, "なし");
+            AddLinks(stages, "―");
         }
 
         if (inShop)
-            AddParagraph("ショップに並ぶことがあります", 26f, textColor);
+            AddParagraph("ショップに並ぶことがある", 26f, textColor);
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -1192,18 +1210,61 @@ public class EncyclopediaUI : MonoBehaviour
         rt.offsetMin = rt.offsetMax = Vector2.zero;
     }
 
-    // 数値：印の絵＋名前＋数を、罫線の帯に1行ずつ
+    // 数値：★ 2026-10-27 アイコン付きの大きな数字のタイルを3つ横に（点線の長い行をやめる）
     void AddStats(EnemyController ec)
     {
         if (ec == null) return;
-        if (!book || UIArt.Get("Codex/stat_row") == null)
+        RectTransform grid = DetailKit.TileGrid(detailContent, 3, 150f, 1000f);
+        DetailKit.StatTile(grid, "Types/cost_hp", "HP", $"{ec.maxHP:0}", DetailKit.TileStyle.Parchment, 52f, new Color(0.78f, 0.22f, 0.18f));
+        DetailKit.StatTile(grid, "Types/type_attack", "攻撃", $"{ec.basePower:0}", DetailKit.TileStyle.Parchment, 52f, new Color(0.62f, 0.32f, 0.14f));
+        DetailKit.StatTile(grid, "Types/type_defense", "防御", $"{ec.defensePower:0}", DetailKit.TileStyle.Parchment, 52f, new Color(0.24f, 0.43f, 0.66f));
+    }
+
+    // ★ 2026-10-27：敵の顔の札を横に並べる（押すとその敵の記録へ。会っていない敵は ？）
+    void AddFaceLinks(List<EncyclopediaDatabase.EnemyEntry> enemies)
+    {
+        if (enemies == null || enemies.Count == 0) { AddParagraph("―", 30f, subTextColor); return; }
+        RectTransform gridRect = CreateRect("Faces", detailContent);
+        GridLayoutGroup grid = gridRect.gameObject.AddComponent<GridLayoutGroup>();
+        grid.cellSize = new Vector2(168f, 214f);
+        grid.spacing = new Vector2(16f, 16f);
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = 5;
+        Sprite frame = UIArt.Get("Kit/medal_frame");
+        foreach (var e in enemies)
         {
-            AddParagraph($"HP {ec.maxHP:0}　攻撃力 {ec.basePower:0}　防御力 {ec.defensePower:0}", 26f, subTextColor);
-            return;
+            bool known = EncyclopediaDatabase.IsKnown(e);
+            Button b = CreateButton(gridRect, "", 22f, known ? () => OpenEnemy(e) : (Action)null);
+            Image bg = b.targetGraphic as Image;
+            RectTransform r = (RectTransform)b.transform;
+            if (frame != null) { bg.sprite = null; bg.color = new Color(1f, 1f, 1f, 0f); }   // 押せる範囲だけ。枠は顔の上に重ねる
+            // 窓（上の方）に顔
+            Image back = CreateImage(r, new Color(0.18f, 0.13f, 0.1f), null);
+            Anchor(back.rectTransform, Rect.MinMaxRect(0.17f, 0.32f, 0.82f, 0.85f));
+            if (known && e.icon != null)
+            {
+                Image face = CreateImage(r, Color.white, e.icon);
+                face.preserveAspect = true;
+                StoryIcon.Apply(face, e.profile != null ? StoryText.GetMonsterTone(e.profile, EncyclopediaDatabase.GetKills(e)) : -1f);
+                Anchor(face.rectTransform, Rect.MinMaxRect(0.21f, 0.35f, 0.78f, 0.82f));
+            }
+            else
+            {
+                TextMeshProUGUI q = CreateText(r, "？", 50f, new Color(0.8f, 0.72f, 0.6f), TextAlignmentOptions.Center);
+                Anchor(q.rectTransform, Rect.MinMaxRect(0.19f, 0.33f, 0.8f, 0.84f));
+            }
+            if (frame != null)
+            {
+                Image fi = CreateImage(r, known ? Color.white : new Color(0.7f, 0.66f, 0.6f), frame);
+                Stretch(fi.rectTransform, 0f, 0f, 0f, 0f);
+            }
+            // 名札
+            string label = known ? e.displayName : "？？？";
+            TextMeshProUGUI n = CreateText(r, label, 20f, textColor, TextAlignmentOptions.Center);
+            n.textWrappingMode = TextWrappingModes.NoWrap;
+            n.enableAutoSizing = true; n.fontSizeMin = 12f; n.fontSizeMax = 20f;
+            Anchor(n.rectTransform, Rect.MinMaxRect(0.12f, 0.07f, 0.88f, 0.23f));
         }
-        AddStatRow("cost_hp", "HP", $"{ec.maxHP:0}");
-        AddStatRow("type_attack", "攻撃力", $"{ec.basePower:0}");
-        AddStatRow("type_defense", "防御力", $"{ec.defensePower:0}");
     }
 
     void AddStatRow(string icon, string label, string value)

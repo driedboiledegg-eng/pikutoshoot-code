@@ -1,20 +1,28 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ スキルの詳細・強化（2026-10-27 作り直し。武器の詳細と同じ部品：DetailKit）
+//   ・「現在のLv／次のLv」のタブをやめ、1画面で「今 → 次」（上がる所は緑）
+//   ・白い四角の絵をやめ、レア度の枠に入れたアイコン。名前・レア度・Lv（●●○○○）・1〜2行の説明・★と鍵
+//   ・いちばん大事な数字（ダメージ・回復）を大きく。MP・CT・範囲・持続は小さなタイル（×1.0 や 0 は出さない）
+//   ・特殊効果は札（デバフは赤、次のLvで付く物は緑、まだの物は灰色で「LvN」）
+//   ・合成は材料の枠とゴールドだけ（長い説明は「？」）
+// 画面はコードで組み立てる。シーンに置いてあった古い部品は隠す（Inspector の参照は残っていても使わない）
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SkillDetailPanelUI : MonoBehaviour
 {
-    [Header("=== 基本情報表示 ===")]
+    // 以前のシーンの部品（残っていても使わない。消すとシーンの参照が切れるので残す）
+    [Header("=== 以前の部品（使わない） ===")]
     public TextMeshProUGUI nameText;
     public TextMeshProUGUI levelText;
     public Image iconImage;
     public Image rarityFrame;
-
-    [Header("=== タブボタン ===")]
     public Button currentLvTabButton;
     public Button nextLvTabButton;
-
-    [Header("=== ステータス表示 ===")]
     public TextMeshProUGUI cooldownText;
     public TextMeshProUGUI mpCostText;
     public TextMeshProUGUI baseDamageText;
@@ -23,302 +31,328 @@ public class SkillDetailPanelUI : MonoBehaviour
     public TextMeshProUGUI hpRateText;
     public TextMeshProUGUI rangeText;
     public TextMeshProUGUI durationText;
-
-    [Header("=== ボタン ===")]
     public Button upgradeButton;
     public TextMeshProUGUI upgradeButtonText;
     public Button backButton;
-
-    [Header("=== 強化費用表示 ===")]
     public TextMeshProUGUI upgradeCostText;
+    public Transform effectListContent;
+    public GameObject effectEntryPrefab;
 
-    [Header("=== 特殊効果リスト ===")]
-    public Transform effectListContent;   // ScrollViewのContent
-    public GameObject effectEntryPrefab;  // 1行分のPrefab（アクセサリと共用可）
+    const int MaxLevel = 5;
+    static readonly Color Brown = new Color(0.42f, 0.23f, 0.12f);
+    static readonly string[] RarityLabels = { "C", "R", "SR", "SSR", "UR" };
 
-    // 内部変数
-    private SkillInventoryItem currentItem;
-    private UpgradePanelUI parentUI;
-    private bool showingCurrentLv = true;
+    SkillInventoryItem currentItem;
+    UpgradePanelUI parentUI;
 
-    void Start()
-    {
-        if (backButton != null)
-            backButton.onClick.AddListener(OnBackButton);
-        if (upgradeButton != null)
-            upgradeButton.onClick.AddListener(OnUpgradeButton);
-        if (currentLvTabButton != null)
-            currentLvTabButton.onClick.AddListener(
-                () => SwitchTab(true));
-        if (nextLvTabButton != null)
-            nextLvTabButton.onClick.AddListener(
-                () => SwitchTab(false));
-    }
+    bool built;
+    RectTransform content;     // スクロールの中身
+    ScrollRect scroll;
+    RectTransform barInfo;     // 合成の欄の左側
+    Button synthButton;
+    TextMeshProUGUI synthLabel;
 
-    // 詳細画面を開く
-    public void OpenDetail(
-        SkillInventoryItem item, UpgradePanelUI parent)
+    public void OpenDetail(SkillInventoryItem item, UpgradePanelUI parent)
     {
         currentItem = item;
-        parentUI    = parent;
-        showingCurrentLv = true;
-
+        parentUI = parent;
         gameObject.SetActive(true);
+        Build();
         RefreshUI();
     }
 
-    // UI全体を更新する
+    // ━━━ 組み立て ━━━
+    void Build()
+    {
+        if (built) return;
+        built = true;
+        RectTransform root = (RectTransform)transform;
+        for (int i = root.childCount - 1; i >= 0; i--) root.GetChild(i).gameObject.SetActive(false);
+
+        Image dim = GetComponent<Image>();
+        if (dim == null) dim = gameObject.AddComponent<Image>();
+        dim.sprite = null;
+        dim.color = new Color(0.06f, 0.03f, 0.02f, 0.72f);
+        dim.raycastTarget = true;   // 後ろの一覧を押せないように
+
+        // 本体のカード
+        Image card = DetailKit.Tile(root, DetailKit.TileStyle.Cream, "Card");
+        card.raycastTarget = true;
+        UITheme.Stretch(card.rectTransform, 20f, 20f, 20f, 20f);
+
+        // 閉じる
+        Image closeBg = UITheme.NewPanel(card.rectTransform, new Color(0.93f, 0.88f, 0.8f), "Close", true);
+        closeBg.sprite = GeneratedSprites.Circle;
+        Button close = closeBg.gameObject.AddComponent<Button>();
+        close.targetGraphic = closeBg;
+        close.onClick.AddListener(OnBackButton);
+        Sprite x = UIArt.Get("Kit/close");
+        if (x != null) { Image xi = UIArt.Icon(closeBg.rectTransform, x, "X"); UITheme.Stretch(xi.rectTransform, 16f, 16f, 16f, 16f); }
+        else { TextMeshProUGUI xt = DetailKit.Text(closeBg.rectTransform, "×", 40f, Brown, TextAlignmentOptions.Center, true); UITheme.Stretch(xt.rectTransform); }
+        RectTransform cr = closeBg.rectTransform;
+        cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f);
+        cr.pivot = new Vector2(1f, 1f);
+        cr.anchoredPosition = new Vector2(-18f, -18f);
+        cr.sizeDelta = new Vector2(72f, 72f);
+
+        // 中身（スクロール）
+        RectTransform view = UITheme.NewRect("Scroll", card.rectTransform);
+        UITheme.Stretch(view, 24f, 170f, 24f, 24f);
+        Image hit = view.gameObject.AddComponent<Image>();
+        hit.color = new Color(1f, 1f, 1f, 0f);
+        view.gameObject.AddComponent<RectMask2D>();
+        content = UITheme.NewRect("Content", view);
+        content.anchorMin = new Vector2(0f, 1f); content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero; content.sizeDelta = Vector2.zero;
+        VerticalLayoutGroup v = content.gameObject.AddComponent<VerticalLayoutGroup>();
+        v.spacing = 16f;
+        v.padding = new RectOffset(0, 0, 0, 20);
+        v.childControlWidth = v.childControlHeight = true;
+        v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+        ContentSizeFitter fit = content.gameObject.AddComponent<ContentSizeFitter>();
+        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        scroll = view.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = view; scroll.content = content;
+        scroll.horizontal = false; scroll.scrollSensitivity = 30f;
+
+        // 合成の欄（下に固定）
+        Image bar = DetailKit.Tile(card.rectTransform, DetailKit.TileStyle.Parchment, "SynthBar");
+        RectTransform br = bar.rectTransform;
+        br.anchorMin = new Vector2(0f, 0f); br.anchorMax = new Vector2(1f, 0f);
+        br.pivot = new Vector2(0.5f, 0f);
+        br.offsetMin = new Vector2(20f, 20f); br.offsetMax = new Vector2(-20f, 150f);
+        barInfo = UITheme.NewRect("Info", br);
+        UITheme.Stretch(barInfo, 0f, 0f, 330f, 0f);
+
+        Image sb = UITheme.NewPanel(br, Brown, "Synth", true);
+        sb.sprite = GeneratedSprites.RoundedRect; sb.type = Image.Type.Sliced;
+        synthButton = sb.gameObject.AddComponent<Button>();
+        synthButton.targetGraphic = sb;
+        synthButton.onClick.AddListener(OnUpgradeButton);
+        RectTransform sbr = sb.rectTransform;
+        sbr.anchorMin = sbr.anchorMax = new Vector2(1f, 0.5f);
+        sbr.pivot = new Vector2(1f, 0.5f);
+        sbr.anchoredPosition = new Vector2(-16f, 0f);
+        sbr.sizeDelta = new Vector2(290f, 96f);
+        synthLabel = DetailKit.Text(sbr, "合成する", 36f, new Color(1f, 0.96f, 0.88f), TextAlignmentOptions.Center, true);
+        UITheme.Stretch(synthLabel.rectTransform);
+    }
+
+    // ━━━ 中身 ━━━
     void RefreshUI()
     {
-        if (currentItem == null) return;
-
+        if (currentItem == null || currentItem.skillData == null) return;
         SkillData data = currentItem.skillData;
+        int lv = currentItem.level;
+        bool isMax = lv >= MaxLevel;
+        SkillLevelData cur = data.GetLevelData(lv);
+        SkillLevelData next = isMax ? cur : data.GetLevelData(lv + 1) ?? cur;
 
-        // 表示するレベルを決める
-        int lv = showingCurrentLv
-            ? currentItem.level
-            : Mathf.Min(currentItem.level + 1, 5);
+        for (int i = content.childCount - 1; i >= 0; i--) { GameObject c = content.GetChild(i).gameObject; c.SetActive(false); Destroy(c); }
 
-        // 基本情報
-        if (nameText != null)
-            nameText.text = data.skillName;
-        if (levelText != null)
-            levelText.text = $"Lv {currentItem.level}";
-        if (iconImage != null && data.iconSprite != null)
-            iconImage.sprite = data.iconSprite;
-        if (rarityFrame != null)
-            rarityFrame.color = data.GetRarityColor();
+        BuildHeader(data, lv);
+        if (cur != null) BuildStats(data, cur, next, isMax);
+        BuildEffects(data, lv);
+        RefreshBar();
 
-        // タブの色を更新
-        UpdateTabColors();
-
-        // レベルデータを取得
-        SkillLevelData lvData   = data.GetLevelData(lv);
-        SkillLevelData currData =
-            data.GetLevelData(currentItem.level);
-
-        if (lvData == null) return;
-
-        // 次Lvタブの時、上昇する値は緑色で表示
-        bool isNext = !showingCurrentLv;
-
-        SetStatText(cooldownText,
-            $"クールタイム：{lvData.cooldown:F1}秒",
-            isNext && lvData.cooldown < currData.cooldown);
-
-        SetStatText(mpCostText,
-            $"MP消費：{lvData.mpCost}",
-            isNext && lvData.mpCost < currData.mpCost);
-
-        SetStatText(baseDamageText,
-            $"基礎ダメージ：{lvData.baseDamage:F0}",
-            isNext && lvData.baseDamage > currData.baseDamage);
-
-        SetStatText(attackRateText,
-            $"攻撃参照率：{lvData.attackReferenceRate * 100:F0}%",
-            isNext && lvData.attackReferenceRate
-                    > currData.attackReferenceRate);
-
-        SetStatText(baseHealText,
-            $"基礎回復量：{lvData.baseHeal:F0}",
-            isNext && lvData.baseHeal > currData.baseHeal);
-
-        SetStatText(hpRateText,
-            $"HP参照率：{lvData.hpReferenceRate * 100:F0}%",
-            isNext && lvData.hpReferenceRate
-                    > currData.hpReferenceRate);
-
-        SetStatText(rangeText,
-            $"範囲倍率：{lvData.rangeMultiplier:F1}倍",
-            isNext && lvData.rangeMultiplier
-                    > currData.rangeMultiplier);
-
-        SetStatText(durationText,
-            $"持続時間倍率：{lvData.durationMultiplier:F1}倍",
-            isNext && lvData.durationMultiplier
-                    > currData.durationMultiplier);
-
-        // 特殊効果リストを更新
-        RefreshEffectList();
-
-        // 強化ボタンの表示を更新
-        UpdateUpgradeButton();
+        Canvas.ForceUpdateCanvases();
+        scroll.verticalNormalizedPosition = 1f;
     }
 
-    // テキストをセット（improved=trueで緑色）
-    void SetStatText(
-        TextMeshProUGUI text, string content, bool improved)
+    void BuildHeader(SkillData data, int lv)
     {
-        if (text == null) return;
-        text.text  = content;
-        text.color = improved
-            ? new Color(0f, 0.8f, 0f) // 緑
-            : Color.white;
-    }
+        RectTransform head = UITheme.NewRect("Header", content);
+        DetailKit.Height(head, 300f);
 
-    // タブの色を更新する
-    void UpdateTabColors()
-    {
-        Color activeColor   = Color.white;
-        Color inactiveColor = new Color(0.6f, 0.6f, 0.6f);
+        GameObject frame = SkillFrameCard.Create(head, data.iconSprite, data.skillName, data.rarity, true, null);
+        DetailKit.PlaceTL((RectTransform)frame.transform, 0f, 0f, 220f, 290f);
 
-        if (currentLvTabButton != null)
+        TextMeshProUGUI name = DetailKit.Text(head, data.skillName, 50f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, true, "Name");
+        name.enableAutoSizing = true; name.fontSizeMin = 30f; name.fontSizeMax = 50f;
+        DetailKit.PlaceTL(name.rectTransform, 244f, 8f, 600f, 64f);
+
+        int r = Mathf.Clamp(data.rarity, 0, RarityLabels.Length - 1);
+        RectTransform pill = DetailKit.Pill(head, RarityLabels[r], data.GetRarityColor(), Color.white, 44f, 24f);
+        DetailKit.PlaceTL(pill, 244f, 84f, pill.sizeDelta.x, 44f);
+        TextMeshProUGUI lvText = DetailKit.Text(head, lv >= MaxLevel ? $"Lv {lv} MAX" : $"Lv {lv}", 34f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, true, "Lv");
+        float lvW = lvText.GetPreferredValues(lvText.text).x;
+        DetailKit.PlaceTL(lvText.rectTransform, 256f + pill.sizeDelta.x, 80f, lvW + 10f, 52f);
+        RectTransform pips = DetailKit.Pips(head, lv, MaxLevel, 26f);
+        DetailKit.PlaceTL(pips, 276f + pill.sizeDelta.x + lvW, 93f, pips.sizeDelta.x, 26f);
+
+        TextMeshProUGUI desc = DetailKit.Text(head, data.description, 25f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Desc");
+        desc.textWrappingMode = TextWrappingModes.Normal;
+        desc.overflowMode = TextOverflowModes.Ellipsis;
+        desc.rectTransform.anchorMin = new Vector2(0f, 1f); desc.rectTransform.anchorMax = new Vector2(1f, 1f);
+        desc.rectTransform.pivot = new Vector2(0f, 1f);
+        desc.rectTransform.offsetMin = new Vector2(244f, -232f); desc.rectTransform.offsetMax = new Vector2(-90f, -144f);
+
+        Button fav = DetailKit.IconButton(head, currentItem.isFavorite ? "Icons/icon_star_on" : "Icons/icon_star_off", currentItem.isFavorite, () =>
         {
-            ColorBlock cb = currentLvTabButton.colors;
-            cb.normalColor = showingCurrentLv
-                ? activeColor : inactiveColor;
-            currentLvTabButton.colors = cb;
+            if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillFavorite(currentItem.uniqueId);
+            RefreshUI();
+        }, 64f);
+        DetailKit.PlaceTL((RectTransform)fav.transform, 244f, 236f, 64f, 64f);
+        Button lk = DetailKit.IconButton(head, "Icons/icon_lock", currentItem.isLocked, () =>
+        {
+            if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillLock(currentItem.uniqueId);
+            RefreshUI();
+        }, 64f);
+        DetailKit.PlaceTL((RectTransform)lk.transform, 320f, 236f, 64f, 64f);
+    }
+
+    void BuildStats(SkillData data, SkillLevelData cur, SkillLevelData next, bool isMax)
+    {
+        Section(isMax ? "ステータス" : "次のLvで");
+        string V(string now, string nxt, bool up) => isMax ? now : DetailKit.ValueText(now, nxt, up, 0.6f);
+
+        bool damage = cur.baseDamage > 0f || cur.attackReferenceRate > 0f;
+        bool heal = cur.baseHeal > 0f || cur.hpReferenceRate > 0f;
+        if (damage)
+        {
+            string now = DamageLabel(cur), nxt = DamageLabel(next);
+            bool up = next.baseDamage > cur.baseDamage || next.attackReferenceRate > cur.attackReferenceRate;
+            RectTransform t = DetailKit.StatTile(content, "Types/stat_damage", "ダメージ", V(now, nxt, up),
+                DetailKit.TileStyle.Highlight, 56f, DetailKit.Red);
+            DetailKit.Height(t, 170f);
+        }
+        if (heal)
+        {
+            string now = HealLabel(cur), nxt = HealLabel(next);
+            bool up = next.baseHeal > cur.baseHeal || next.hpReferenceRate > cur.hpReferenceRate;
+            RectTransform t = DetailKit.StatTile(content, "Types/stat_heal", "回復", V(now, nxt, up),
+                DetailKit.TileStyle.Cream, 52f, new Color(0.15f, 0.55f, 0.2f));
+            DetailKit.Height(t, 160f);
         }
 
-        if (nextLvTabButton != null)
+        // 小さなタイル：MP・CT は必ず、範囲・持続は ×1.0 でない時だけ
+        var tiles = new List<(string icon, string label, string value)>
         {
-            // Lv5は次Lvタブを押せなくする
-            nextLvTabButton.interactable =
-                currentItem.level < 5;
+            ("Types/cost_mp", "MP", V($"{cur.mpCost}", $"{next.mpCost}", next.mpCost < cur.mpCost)),
+            ("Types/cost_cooldown", "CT", V($"{cur.cooldown:0.#}秒", $"{next.cooldown:0.#}秒", next.cooldown < cur.cooldown)),
+        };
+        if (!Mathf.Approximately(cur.rangeMultiplier, 1f) || !Mathf.Approximately(next.rangeMultiplier, 1f))
+            tiles.Add(("Types/stat_area", "範囲", V($"×{cur.rangeMultiplier:0.##}", $"×{next.rangeMultiplier:0.##}", next.rangeMultiplier > cur.rangeMultiplier)));
+        if (!Mathf.Approximately(cur.durationMultiplier, 1f) || !Mathf.Approximately(next.durationMultiplier, 1f))
+            tiles.Add(("Types/stat_duration", "持続", V($"×{cur.durationMultiplier:0.##}", $"×{next.durationMultiplier:0.##}", next.durationMultiplier > cur.durationMultiplier)));
+        RectTransform grid = DetailKit.TileGrid(content, Mathf.Min(tiles.Count, 3), 140f, 1000f);
+        foreach (var t in tiles) DetailKit.StatTile(grid, t.icon, t.label, t.value, DetailKit.TileStyle.Parchment, 40f);
+    }
 
-            ColorBlock cb = nextLvTabButton.colors;
-            cb.normalColor = !showingCurrentLv
-                ? activeColor : inactiveColor;
-            nextLvTabButton.colors = cb;
+    void BuildEffects(SkillData data, int lv)
+    {
+        var list = new List<(SkillUniqueEffect e, int at)>();
+        for (int l = 1; l <= MaxLevel; l++)
+        {
+            SkillLevelData d = data.GetLevelData(l);
+            if (d == null || d.unlockedEffects == null) continue;
+            foreach (SkillUniqueEffect e in d.unlockedEffects) list.Add((e, l));
+        }
+        if (list.Count == 0) return;
+
+        Section("効果");
+        RectTransform flow = UITheme.NewRect("Effects", content);
+        GridLayoutGroup g = flow.gameObject.AddComponent<GridLayoutGroup>();
+        g.cellSize = new Vector2(320f, 56f);
+        g.spacing = new Vector2(12f, 12f);
+        g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        g.constraintCount = 3;
+        foreach (var (e, at) in list)
+        {
+            bool have = at <= lv, isNext = at == lv + 1;
+            Color bg = !have ? (isNext ? new Color(0.2f, 0.6f, 0.28f) : new Color(0.62f, 0.58f, 0.54f))
+                : IsHarmful(e.effectType) ? new Color(0.78f, 0.22f, 0.18f) : new Color(0.45f, 0.36f, 0.28f);
+            string label = EffectLabel(e.effectType, e.effectValue) + (have ? "" : isNext ? "　次" : $"　Lv{at}");
+            DetailKit.Pill(flow, label, bg, Color.white, 56f, 24f);
         }
     }
 
-    // 強化ボタンの表示を更新する
-    void UpdateUpgradeButton()
+    void Section(string title)
     {
-        if (upgradeButton == null) return;
+        TextMeshProUGUI t = DetailKit.Text(content, title, 28f, Brown, TextAlignmentOptions.BottomLeft, true, "Section");
+        DetailKit.Height(t, 48f);
+    }
+
+    // ━━━ 合成の欄 ━━━
+    void RefreshBar()
+    {
         // ★ 2026-10-22：合成（同じ物の重複＋ゴールド。足りない重複はかけらで）
         Synthesis.Plan plan = Synthesis.ForSkill(currentItem);
+        for (int i = barInfo.childCount - 1; i >= 0; i--) Destroy(barInfo.GetChild(i).gameObject);
+
         if (plan.isMax)
         {
-            upgradeButtonText.text = "MAX";
-            upgradeButton.interactable = false;
-            if (upgradeCostText != null) upgradeCostText.text = "";
-            return;
+            TextMeshProUGUI m = DetailKit.Text(barInfo, "最大レベル", 32f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, true);
+            UITheme.Stretch(m.rectTransform, 28f, 0f, 0f, 0f);
         }
-        upgradeButtonText.text = "合成";
-        upgradeButton.interactable = true;   // 材料を選ぶ画面で、足りるか確かめる
-        if (upgradeCostText != null)
+        else
         {
-            upgradeCostText.text = plan.CopiesLine + "\n" + $"ゴールド {plan.gold}" + (plan.enoughGold ? "" : "（足りません）");
-            upgradeCostText.enableAutoSizing = true;
-            upgradeCostText.fontSizeMin = 14f;
+            int have = Mathf.Min(plan.have, plan.need);
+            RectTransform slots = DetailKit.MaterialSlots(barInfo, have, plan.need, 56f);
+            DetailKit.PlaceTL(slots, 24f, 14f, slots.sizeDelta.x, 56f);
+            TextMeshProUGUI count = DetailKit.Text(barInfo, $"{have}/{plan.need}", 30f, have >= plan.need ? DetailKit.Up : DetailKit.Red, TextAlignmentOptions.MidlineLeft, true);
+            DetailKit.PlaceTL(count.rectTransform, 32f + slots.sizeDelta.x, 14f, 120f, 56f);
+            Image coin = DetailKit.Icon(barInfo, "Icons/icon_gold");
+            if (coin != null) DetailKit.PlaceTL(coin.rectTransform, 26f, 80f, 34f, 34f);
+            TextMeshProUGUI gold = DetailKit.Text(barInfo, $"{plan.gold:N0}", 28f, plan.enoughGold ? DetailKit.Ink : DetailKit.Red, TextAlignmentOptions.MidlineLeft, true);
+            DetailKit.PlaceTL(gold.rectTransform, 68f, 78f, 220f, 38f);
+            int now = GameManager.Instance != null ? GameManager.Instance.gold : 0;
+            Button help = DetailKit.HelpButton(barInfo, () => plan.CopiesLine + "\n" +
+                (plan.enoughGold ? $"ゴールド {plan.gold:N0}（所持 {now:N0}）" : $"ゴールド {plan.gold:N0}（{plan.gold - now:N0} 足りない）"));
+            RectTransform hr = (RectTransform)help.transform;
+            hr.anchorMin = hr.anchorMax = new Vector2(1f, 0.5f);
+            hr.pivot = new Vector2(1f, 0.5f);
+            hr.anchoredPosition = new Vector2(-8f, 0f);
         }
+        synthButton.interactable = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
+        synthLabel.text = plan.isMax ? "MAX" : "合成する";
+        ((Image)synthButton.targetGraphic).color = plan.isMax ? new Color(0.6f, 0.55f, 0.5f) : Brown;
     }
 
-    // 特殊効果リストを更新する
-    void RefreshEffectList()
+    // ━━━ 文字 ━━━
+    static string DamageLabel(SkillLevelData lv)
     {
-        if (effectListContent == null) return;
-
-        // 既存の行を全削除
-        foreach (Transform child in effectListContent)
-            Destroy(child.gameObject);
-
-        if (currentItem == null) return;
-
-        // Lv1〜5の全効果を表示
-        for (int lv = 1; lv <= 5; lv++)
-        {
-            SkillLevelData lvData =
-                currentItem.skillData.GetLevelData(lv);
-            if (lvData == null) continue;
-            if (lvData.unlockedEffects == null) continue;
-
-            foreach (SkillUniqueEffect effect
-                in lvData.unlockedEffects)
-            {
-                SpawnEffectEntry(
-                    effect, lv,
-                    lv <= currentItem.level,
-                    lv == Mathf.Min(
-                        currentItem.level + 1, 5)
-                        && !showingCurrentLv);
-            }
-        }
+        if (lv.attackReferenceRate <= 0f) return $"{lv.baseDamage:0.#}";
+        if (lv.baseDamage <= 0f) return $"攻×{lv.attackReferenceRate * 100f:0}%";
+        return $"{lv.baseDamage:0.#}<size=55%> + 攻×{lv.attackReferenceRate * 100f:0}%</size>";
     }
 
-    // 特殊効果の1行を生成する
-    void SpawnEffectEntry(
-        SkillUniqueEffect effect,
-        int unlockLevel,
-        bool isUnlocked,
-        bool isNew)
+    static string HealLabel(SkillLevelData lv)
     {
-        if (effectEntryPrefab == null) return;
-
-        GameObject entry = Instantiate(
-            effectEntryPrefab, effectListContent);
-
-        TextMeshProUGUI text =
-            entry.GetComponentInChildren<TextMeshProUGUI>();
-
-        if (text != null)
-        {
-            string effectName =
-                GetEffectName(effect.effectType, effect.effectValue);
-            string lockIcon = isUnlocked ? "✅" : "🔒";
-            string lvLabel  = $"[Lv{unlockLevel}]";
-
-            text.text = $"{lockIcon} {lvLabel} {effectName}";
-
-            if (isNew)
-                text.color = new Color(0f, 0.8f, 0f);
-            else if (isUnlocked)
-                text.color = Color.white;
-            else
-                text.color = new Color(0.5f, 0.5f, 0.5f);
-        }
+        if (lv.hpReferenceRate <= 0f) return $"{lv.baseHeal:0.#}";
+        if (lv.baseHeal <= 0f) return $"HP{lv.hpReferenceRate * 100f:0}%";
+        return $"{lv.baseHeal:0.#}<size=55%> + HP{lv.hpReferenceRate * 100f:0}%</size>";
     }
 
-    // 効果の種類を日本語名に変換する
-    string GetEffectName(SkillEffectType type, float value)
+    static bool IsHarmful(SkillEffectType type) =>
+        type == SkillEffectType.SlowOnHit || type == SkillEffectType.DefDownOnHit || type == SkillEffectType.DebuffDurationUp;
+
+    static string EffectLabel(SkillEffectType type, float value)
     {
         switch (type)
         {
-            case SkillEffectType.DurationUp:
-                return $"持続時間+{value:F1}秒";
-            case SkillEffectType.DebuffDurationUp:
-                return $"デバフ時間+{value:F1}秒";
-            case SkillEffectType.AreaDurationUp:
-                return $"エリア持続+{value:F1}秒";
-            case SkillEffectType.ExtraProjectile:
-                return $"発射回数+{(int)value}回";
-            case SkillEffectType.SplashRadius:
-                return $"範囲+{value:F1}";
-            case SkillEffectType.ChainCount:
-                return $"連鎖回数+{(int)value}回";
-            case SkillEffectType.SlowOnHit:
-                return $"命中時スロウ（{value*100:F0}%速度低下）";
-            case SkillEffectType.DefDownOnHit:
-                return $"命中時防御ダウン（{value*100:F0}%）";
-            case SkillEffectType.HealBonus:
-                return $"回復量+{value:F0}";
-            case SkillEffectType.MPCostDown:
-                return $"MP消費-{value*100:F0}%";
-            case SkillEffectType.CooldownDown:
-                return $"CT-{value*100:F0}%";
-            case SkillEffectType.DoubleCast:
-                return $"2回発動確率{value*100:F0}%";
-            case SkillEffectType.Piercing:
-                return "貫通付与";
-            default:
-                return $"効果+{value:F0}";
+            case SkillEffectType.DurationUp: return $"持続+{value:0.#}秒";
+            case SkillEffectType.DebuffDurationUp: return $"デバフ+{value:0.#}秒";
+            case SkillEffectType.AreaDurationUp: return $"エリア+{value:0.#}秒";
+            case SkillEffectType.ExtraProjectile: return $"発射+{(int)value}";
+            case SkillEffectType.SplashRadius: return $"範囲+{value:0.#}";
+            case SkillEffectType.ChainCount: return $"連鎖+{(int)value}";
+            case SkillEffectType.SlowOnHit: return $"スロウ{value * 100f:0}%";
+            case SkillEffectType.DefDownOnHit: return $"防御down{value * 100f:0}%";
+            case SkillEffectType.HealBonus: return $"回復+{value:0}";
+            case SkillEffectType.MPCostDown: return $"MP-{value * 100f:0}%";
+            case SkillEffectType.CooldownDown: return $"CT-{value * 100f:0}%";
+            case SkillEffectType.DoubleCast: return $"2回発動{value * 100f:0}%";
+            case SkillEffectType.Piercing: return "貫通";
+            default: return $"+{value:0.#}";
         }
     }
 
-    // タブ切り替え
-    void SwitchTab(bool isCurrent)
-    {
-        showingCurrentLv = isCurrent;
-        RefreshUI();
-    }
-
-    // 強化ボタン
+    // ━━━ ボタン ━━━
     void OnUpgradeButton()
     {
         if (currentItem == null) return;
-
         // ★ 2026-10-22：材料を自分で選ぶ画面を開く
         SynthesisPicker.Open(this, Synthesis.ForSkill(currentItem), () =>
         {
@@ -327,11 +361,9 @@ public class SkillDetailPanelUI : MonoBehaviour
         });
     }
 
-    // 戻るボタン
     void OnBackButton()
     {
         gameObject.SetActive(false);
-        if (parentUI != null)
-            parentUI.ShowListPanel();
+        if (parentUI != null) parentUI.ShowListPanel();
     }
 }
