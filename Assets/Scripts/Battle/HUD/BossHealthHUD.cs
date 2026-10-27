@@ -109,8 +109,7 @@ public class BossHealthHUD : MonoBehaviour
         Place(instance.nameText.rectTransform, Plate, 2f);
         instance.hpText = UITheme.NewText(root, "", 30f, Color.white, TextAlignmentOptions.Center, "HP");
         GameFonts.UseHeavy(instance.hpText);
-        instance.hpText.outlineWidth = 0.3f;
-        instance.hpText.outlineColor = new Color(0.25f, 0f, 0f);
+        FocusPanel.Outline(instance.hpText, 0.3f, new Color(0.25f, 0f, 0f));
         instance.hpText.textWrappingMode = TextWrappingModes.NoWrap;
         Place(instance.hpText.rectTransform, Rect.MinMaxRect(Inner.xMin, Inner.yMin - 6f, Inner.xMax, Inner.yMax + 6f), 0f);
         instance.hpText.gameObject.SetActive(false);

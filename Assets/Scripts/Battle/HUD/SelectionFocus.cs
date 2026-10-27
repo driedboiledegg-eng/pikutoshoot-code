@@ -56,6 +56,15 @@ public class SelectionFocus : MonoBehaviour
     readonly List<SpriteRenderer> mirrorDst = new List<SpriteRenderer>();
     readonly List<SpriteRenderer> scan = new List<SpriteRenderer>();
     MaterialPropertyBlock block;
+    readonly List<int> rank = new List<int>();
+    readonly Dictionary<SpriteRenderer, long> ghostKeys = new Dictionary<SpriteRenderer, long>();
+
+    // 元の重なりの順（層が上の物ほど、同じ層なら順番が大きい物ほど手前）
+    static long SortKey(SpriteRenderer sr)
+    {
+        if (sr == null) return long.MinValue;
+        return (long)SortingLayer.GetLayerValueFromID(sr.sortingLayerID) * 1000000L + sr.sortingOrder;
+    }
     Vector3 mirrorCenter;          // 敵の体の中心（敵の位置から、ワールド）
     float mirrorScale = 1f;
     float nextPeek, peekEnd;
@@ -171,13 +180,15 @@ public class SelectionFocus : MonoBehaviour
         MakeStage();
         GameObject owner = SkillMimicGhost.OwnerPrefab(skill);
 
-        // 奥に、半透明の大きなアイコン
+        // 姿の手前・左下に、半透明のアイコン（2026-10-27：奥だと隠れて右の端からはみ出していた）
         if (skill.iconSprite != null)
         {
-            icon = NewSprite("SkillIcon", skill.iconSprite, SortBase - 10, figure);
+            icon = NewSprite("SkillIcon", skill.iconSprite, SortBase + 60, figure);
             float h = Mathf.Max(skill.iconSprite.bounds.size.y, 0.01f);
-            icon.transform.localScale = Vector3.one * (owner != null ? 0.9f : 1f) / h;   // 姿の高さを1とした大きさ
-            icon.transform.localPosition = owner != null ? new Vector3(0.2f, 0.08f, 0f) : Vector3.zero;
+            float iconSize = owner != null ? 0.62f : 1f;   // 姿の高さを1とした大きさ
+            icon.transform.localScale = Vector3.one * iconSize / h;
+            Vector3 want = owner != null ? new Vector3(-0.42f, -0.14f, 0f) : Vector3.zero;
+            icon.transform.localPosition = want - skill.iconSprite.bounds.center * (iconSize / h);   // 絵の基準点が中心でなくても、絵の中心をそこに置く
         }
 
         // そのスキルを使っていた敵の姿（水色に透ける）
@@ -217,10 +228,12 @@ public class SelectionFocus : MonoBehaviour
         EnemyProfile p = enemy.profile;
         if (p != null && p.portrait != null)
         {
+            // 姿の真後ろ、少し上に（立ち絵の基準点は足元なので、絵の中心で合わせる）
             portrait = NewSprite("Portrait", p.portrait, SortBase - 10, figure);
             float h = Mathf.Max(p.portrait.bounds.size.y, 0.01f);
-            portrait.transform.localScale = Vector3.one * 1.45f / h;
-            portrait.transform.localPosition = new Vector3(-0.32f, 0.3f, 0f);
+            float k = 1.28f / h;
+            portrait.transform.localScale = Vector3.one * k;
+            portrait.transform.localPosition = new Vector3(-0.04f, 0.32f, 0f) - p.portrait.bounds.center * k;
             portraitSecret = p.enemyClass == EnemyClass.S || p.enemyClass == EnemyClass.A;
             nextPeek = Time.unscaledTime + Random.Range(1f, 3f);
         }
@@ -331,20 +344,23 @@ public class SelectionFocus : MonoBehaviour
         flash.transform.localScale = Vector3.one * (0.9f + 0.9f * (1f - fl)) / Mathf.Max(flash.sprite.bounds.size.y, 0.01f);
         flash.color = new Color(1f, 1f, 1f, 0.85f * fl * fl * fadeOut);
 
-        if (icon != null) icon.color = new Color(1f, 1f, 1f, (ghost != null ? 0.38f : 0.6f) * a);
+        if (icon != null) icon.color = new Color(1f, 1f, 1f, (ghost != null ? 0.6f : 0.7f) * a);
 
         if (ghost != null)
         {
             float pulse = 0.5f + 0.5f * Mathf.Sin(now * 4f);
             Color g = Color.Lerp(SkillMimicGhost.GhostColor, new Color(0.9f, 0.98f, 1f), 0.2f * pulse + 0.6f * fl);
             EnemyVisualClone.Tint(ghost, new Color(g.r, g.g, g.b, Mathf.Max(SkillMimicGhost.GhostColor.a, 0.92f) * a));
-            // 部品は表示された後に作られるので、毎回、盤面より手前の層へ移す（移した物は飛ばす）
-            foreach (SpriteRenderer sr in ghost.GetComponentsInChildren<SpriteRenderer>(true))
+            // 部品は表示された後に作られるので、毎回、盤面より手前の層へ移す。
+            //   重なりの順は元の順（層→順番）のまま、1つずつ番号を振り直す（元の順を縮めると同じ番号になり、手が顔の手前に出ていた）
+            ghost.GetComponentsInChildren(true, scan);
+            foreach (SpriteRenderer sr in scan)
+                if (!ghostKeys.ContainsKey(sr)) ghostKeys[sr] = SortKey(sr);
+            scan.Sort((x, y) => ghostKeys[x].CompareTo(ghostKeys[y]));
+            for (int i = 0; i < scan.Count; i++)
             {
-                if (sr.sortingLayerName == "Effect") continue;
-                int order = Mathf.Clamp(sr.sortingOrder, -200, 200) / 4;
-                RenderLayers.Set(sr, "Effect");
-                sr.sortingOrder = SortBase + order;
+                if (scan[i].sortingLayerName != "Effect") RenderLayers.Set(scan[i], "Effect");
+                scan[i].sortingOrder = SortBase + i;
             }
         }
 
@@ -398,6 +414,13 @@ public class SelectionFocus : MonoBehaviour
         if (scan.Count != mirrorSrc.Count) RebuildMirror();   // 部品が増えた・減った
         if (block == null) block = new MaterialPropertyBlock();
 
+        // 重なりの順：元の順（層→順番）で並べ、1つずつ番号を振る
+        rank.Clear();
+        for (int i = 0; i < mirrorSrc.Count; i++) rank.Add(i);
+        rank.Sort((x, y) => SortKey(mirrorSrc[x]).CompareTo(SortKey(mirrorSrc[y])));
+        for (int r = 0; r < rank.Count; r++)
+            if (mirrorDst[rank[r]] != null) mirrorDst[rank[r]].sortingOrder = SortBase + r;
+
         Vector3 origin = enemy.transform.position + mirrorCenter;
         for (int i = 0; i < mirrorSrc.Count; i++)
         {
@@ -415,7 +438,6 @@ public class SelectionFocus : MonoBehaviour
             Color c = src.color;
             c.a *= alpha;
             dst.color = c;
-            dst.sortingOrder = SortBase + Mathf.Clamp(src.sortingOrder, -200, 200) / 4;
             Transform t = dst.transform;
             t.localPosition = src.transform.position - origin;
             t.localRotation = src.transform.rotation;
@@ -464,6 +486,7 @@ public class SelectionFocus : MonoBehaviour
         icon = portrait = dim = band = aura = flash = null;
         lines.Clear();
         lineSeeds.Clear();
+        ghostKeys.Clear();
         mirrorSrc.Clear();
         mirrorDst.Clear();
         leaving = false;

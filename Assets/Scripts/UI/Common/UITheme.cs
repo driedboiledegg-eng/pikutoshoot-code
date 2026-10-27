@@ -169,7 +169,12 @@ public static class UITheme
     {
         RectTransform rt = NewRect(name, parent);
         TextMeshProUGUI tmp = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        if (GameFonts.Japanese != null) tmp.font = GameFonts.Japanese;
+        if (GameFonts.Japanese != null)
+        {
+            tmp.font = GameFonts.Japanese;
+            // ★ 2026-10-27：マテリアルも渡す（無いまま縁取り outlineWidth を付けると NullReference になる）
+            if (GameFonts.Japanese.material != null) tmp.fontSharedMaterial = GameFonts.Japanese.material;
+        }
         tmp.text = text;
         tmp.fontSize = size;
         tmp.color = color;
