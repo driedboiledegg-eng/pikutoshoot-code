@@ -254,10 +254,10 @@ public class EnemyTapDetail : MonoBehaviour
         onBossBar = BossHealthHUD.Highlight(enemy);   // ★ 脅威B以上は上の枠を光らせ、数字を出す
         SlowMotion.Request(this, SlowScale);
         SelectionFocus.ShowEnemy(enemy);   // ★ 右側に敵の姿が出る
+        panel.Open();   // 先に表示する（非表示のまま中身を作ると、文字の準備ができていない）
+        if (reopen) panel.Restart();
         BuildContent();
         panel.PlaceAboveLane();
-        panel.Open();
-        if (reopen) panel.Restart();
         Refresh();
     }
 

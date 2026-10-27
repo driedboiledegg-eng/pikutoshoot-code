@@ -132,12 +132,11 @@ public class FocusPanel : MonoBehaviour
     }
 
     // 太い縁取り（にぎやかな盤面の上でも読める）
+    //   非表示のまま作った文字は描画の準備がまだで、すぐ縁取りを付けると止まる（NullReference）。
+    //   その時は表示された時に付ける（TextOutline）
     public static void Outline(TextMeshProUGUI t, float width, Color color)
     {
-        if (t.fontSharedMaterial == null && t.font != null) t.fontSharedMaterial = t.font.material;
-        if (t.fontSharedMaterial == null) return;
-        t.outlineWidth = width;
-        t.outlineColor = color;
+        TextOutline.Set(t, width, color);
     }
 
     // 左上から置く（拡大は左下を中心に）
