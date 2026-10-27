@@ -3,7 +3,7 @@
 発表会で「Unity の中の状態を読み取る所が多く、重い」と助言を受けて調べた結果と、直したこと。
 
 ## 直したこと
-1. **ログ**（`Assets/Scripts/GameLog.cs`）
+1. **ログ**（`Assets/Scripts/Core/GameLog.cs`）
    - 開発用でないビルド（実機の通常のビルド）では、ふつうのログ（Debug.Log）を止める。警告・エラーは残る
    - 攻撃・命中・武器の状態の切り替えなど、毎回出ていたログ55か所を `GameLog.Verbose` に替えた。
      Player Settings の Scripting Define Symbols に `PIKUTO_VERBOSE` を入れた時だけ出る（入れていなければ、文字列を作る処理ごと消える）

@@ -282,7 +282,7 @@
 ---
 
 ### S1 の実装メモ
-- スクリプト：`Assets/Scripts/StoryScripts/`（`StoryEnums` `StorySettings` `StoryProgress` `EnemyProfile` `EnemyMemoTemplate` `StoryText`）
+- スクリプト：`Assets/Scripts/Story/`（`StoryEnums` `StorySettings` `StoryProgress` `EnemyProfile` `EnemyMemoTemplate` `StoryText`）
 - データ：`Resources/StorySettings.asset`、`Resources/StoryData/`（`Memo_C_Common`、`Profile_*` ×6）。各敵Prefabの `EnemyController.profile` から参照
 - 初期のクラス：門番＝A、魔術師＝B、弓兵・盾兵・突撃兵・遊撃兵＝C。職業名は仮に敵の名前。**本文は弓兵だけ仮の文章（「（仮）」付き）**
 - 図鑑：物語データのある敵は新しい詳細ページ（`EncyclopediaUI.BuildStoryEnemyDetail`）。アイコンは**戦闘中と同じ紫の濃淡**（UI用シェーダー `Custom/UIMonsterTone`、`StoryIcon.Apply`）。黒塗りだと形が読めなかったため（2026-10-15 変更）。

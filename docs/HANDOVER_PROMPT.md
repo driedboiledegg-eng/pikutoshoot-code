@@ -108,11 +108,11 @@
 ## 6. 主な仕組みとファイル（探す時の手がかり）
 | 用途 | ファイル |
 |---|---|
-| 物語の状態・章・フラグ | `Assets/Scripts/StoryScripts/StoryProgress.cs`、`StorySettings.cs`（確認用：`debugOverride`・`debugPlayChapter0`・`debugPlayHomeIntro`） |
+| 物語の状態・章・フラグ | `Assets/Scripts/Story/StoryProgress.cs`、`StorySettings.cs`（確認用：`debugOverride`・`debugPlayChapter0`・`debugPlayHomeIntro`） |
 | 0章の入口・進行役 | `StoryScripts/Chapter0.cs`、`Chapter0Tutorial.cs`、`HomeTutorial.cs`、`HomeIntro.cs`、`PrologueView.cs`、`TutorialHold.cs`（地面・出現を止める＋`BattleEvents`） |
 | 戦闘中の文字・ヒント | `StoryScripts/StoryUI.cs`（ログ・囁き・ヒント・案内文・説明カード・暗転）、`HintHandle.cs`、`UIHighlight.cs`、`TutorialHighlight.cs`、`EnemyTapDetail.cs` |
 | 0章・1章のデータ作成メニュー | `Assets/Editor/Chapter0SetupMenu.cs`、`Chapter1SetupMenu.cs`、`GroundSetupMenu.cs`、`FontSetupMenu.cs`、`StorySettingsMenu.cs`（セーブ削除もここ） |
-| 武器 | `WeaponData.cs`、`WeaponBase.cs`、`MeleeWeapon.cs`、`WeaponScripts/RangedWeapon.cs`、`MeleeMotionRunner.cs`、`MeleeImpactEffect.cs`、`WeaponSlotManager.cs`（`AddWeaponNow`、`maxWeaponsInBattle`） |
+| 武器 | `WeaponData.cs`、`WeaponBase.cs`、`MeleeWeapon.cs`、`RangedWeapon.cs`、`MeleeMotionRunner.cs`、`MeleeImpactEffect.cs`、`WeaponSlotManager.cs`（`AddWeaponNow`、`maxWeaponsInBattle`） |
 | 敵 | `EnemyController.cs`、`EnemyVisualController.cs`・`EnemyVisualSettings.cs`（見た目・クラスの色味・近接攻撃の踏み込み）、`EnemyMeleeWeapon.cs`、`EnemyWeapon.cs`、`EnemySkillController.cs`、`SlashWave.cs`、`Shaders/SpriteColorAdjust.shader` |
 | 素材の取り込み | `Tools/build_assets.py`（レシピ）、`Tools/pixel_snap.py`、`Tools/remove_bg.py`、`Assets/Editor/PixelArtImportPostprocessor.cs` |
 

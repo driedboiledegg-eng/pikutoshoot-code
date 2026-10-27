@@ -1,7 +1,7 @@
 # 1章のスキル（2026-10-22、数値はすべて【仮】）
 
 **実装済み（2026-10-22、エディタ確認待ち）**：魔物使い以外の9つ。メニュー「Tools/スキル/1章のスキルを作って敵に持たせる」で、スキル本体（`Assets/Prefab/SkillPrefab/Chapter1`）・SkillData（`Assets/Resources/SkillData/Chapter1`）を作り、敵に持たせる。
-コード：`Assets/Scripts/SkillScripts/Chapter1/`。効果（強化・すくみ・遅くする・よけ・受けるダメージ）は `SkillStatus`、分身は `SkillDecoy`。
+コード：`Assets/Scripts/Battle/Skills/Chapter1/`。効果（強化・すくみ・遅くする・よけ・受けるダメージ）は `SkillStatus`、分身は `SkillDecoy`。
 魔物使いは最後に考える（今は以前のペット召喚のまま）。
 
 敵が使うスキルは、倒すと奪える（同じ物をプレイヤーが使える）。
