@@ -28,6 +28,8 @@ public class SelectionFocus : MonoBehaviour
     public static float FigureX = 0.76f;
     // 盤面を暗くする濃さ（大事な物は透けて見えるくらい）
     public static float DimAlpha = 0.32f;
+    // スキルの時、使っていた敵の姿の濃さ（アイコンの後ろにぼんやり見えるくらい）
+    public static float GhostAlpha = 0.28f;
 
     const float BandTime = 0.18f, FigureDelay = 0.08f, FigureTime = 0.36f, LeaveTime = 0.22f;
     const int SortBase = 300;   // 盤面の物より手前（Effect の層）
@@ -180,14 +182,14 @@ public class SelectionFocus : MonoBehaviour
         MakeStage();
         GameObject owner = SkillMimicGhost.OwnerPrefab(skill);
 
-        // 姿の手前・左下に、半透明のアイコン（2026-10-27：奥だと隠れて右の端からはみ出していた）
+        // アイコンが主役：大きく、はっきり手前に。使っていた敵の姿は後ろに薄く（2026-10-27）
         if (skill.iconSprite != null)
         {
             icon = NewSprite("SkillIcon", skill.iconSprite, SortBase + 60, figure);
             float h = Mathf.Max(skill.iconSprite.bounds.size.y, 0.01f);
-            float iconSize = owner != null ? 0.62f : 1f;   // 姿の高さを1とした大きさ
+            float iconSize = 1.05f;   // 姿の高さを1とした大きさ
             icon.transform.localScale = Vector3.one * iconSize / h;
-            Vector3 want = owner != null ? new Vector3(-0.42f, -0.14f, 0f) : Vector3.zero;
+            Vector3 want = new Vector3(-0.22f, -0.02f, 0f);
             icon.transform.localPosition = want - skill.iconSprite.bounds.center * (iconSize / h);   // 絵の基準点が中心でなくても、絵の中心をそこに置く
         }
 
@@ -199,8 +201,8 @@ public class SelectionFocus : MonoBehaviour
             {
                 float h = PrefabHeight(owner, out float px);
                 float s = 1f / Mathf.Max(h, 0.3f);
-                ghost.transform.localScale = Vector3.one * s;   // 表示される時、入れ物の中心に置かれる
-                pixelWorld = px * s;
+                ghost.transform.localScale = Vector3.one * s * 1.1f;   // 表示される時、入れ物の中心に置かれる
+                pixelWorld = px * s * 1.1f;
                 EnemyVisualClone.Tint(ghost, new Color(0f, 0f, 0f, 0f));
             }
         }
@@ -344,13 +346,13 @@ public class SelectionFocus : MonoBehaviour
         flash.transform.localScale = Vector3.one * (0.9f + 0.9f * (1f - fl)) / Mathf.Max(flash.sprite.bounds.size.y, 0.01f);
         flash.color = new Color(1f, 1f, 1f, 0.85f * fl * fl * fadeOut);
 
-        if (icon != null) icon.color = new Color(1f, 1f, 1f, (ghost != null ? 0.6f : 0.7f) * a);
+        if (icon != null) icon.color = new Color(1f, 1f, 1f, 0.95f * a);
 
         if (ghost != null)
         {
             float pulse = 0.5f + 0.5f * Mathf.Sin(now * 4f);
-            Color g = Color.Lerp(SkillMimicGhost.GhostColor, new Color(0.9f, 0.98f, 1f), 0.2f * pulse + 0.6f * fl);
-            EnemyVisualClone.Tint(ghost, new Color(g.r, g.g, g.b, Mathf.Max(SkillMimicGhost.GhostColor.a, 0.92f) * a));
+            Color g = Color.Lerp(SkillMimicGhost.GhostColor, new Color(0.9f, 0.98f, 1f), 0.15f * pulse);
+            EnemyVisualClone.Tint(ghost, new Color(g.r, g.g, g.b, GhostAlpha * a));   // 後ろにぼんやり
             // 部品は表示された後に作られるので、毎回、盤面より手前の層へ移す。
             //   重なりの順は元の順（層→順番）のまま、1つずつ番号を振り直す（元の順を縮めると同じ番号になり、手が顔の手前に出ていた）
             ghost.GetComponentsInChildren(true, scan);
