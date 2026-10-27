@@ -57,4 +57,13 @@ public static class GameFonts
             return heavy;
         }
     }
+
+    // ★ 文字のフォントを太い見出し用に替える。マテリアルも一緒に渡す
+    //   （替えた直後はマテリアルがまだ無く、続けて縁取り（outlineWidth）を付けると NullReference になる）
+    public static void UseHeavy(TMP_Text t)
+    {
+        if (t == null || Heavy == null) return;
+        t.font = Heavy;
+        if (Heavy.material != null) t.fontSharedMaterial = Heavy.material;
+    }
 }

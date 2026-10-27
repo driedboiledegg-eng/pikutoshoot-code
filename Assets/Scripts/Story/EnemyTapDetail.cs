@@ -423,7 +423,7 @@ public class EnemyTapDetail : MonoBehaviour
         classPill.sprite = null;
         FocusPanel.Place(classPill.rectTransform, 28f, 26f, 128f, 42f);
         classText = UITheme.NewText(classPill.rectTransform, "", 26f, Color.white, TextAlignmentOptions.Center, "Class");
-        if (GameFonts.Heavy != null) classText.font = GameFonts.Heavy;
+        GameFonts.UseHeavy(classText);
         UITheme.Stretch(classText.rectTransform);
 
         // 大きな名前

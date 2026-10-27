@@ -146,7 +146,7 @@ public class SkillSelectionController : MonoBehaviour
         FocusPanel.Place(detailRarityPill.rectTransform, 28f, 26f, 64f, 40f);
         detailRarity = UITheme.NewText(detailRarityPill.rectTransform, "", 24f,
             Color.white, TextAlignmentOptions.Center, "Label");
-        if (GameFonts.Heavy != null) detailRarity.font = GameFonts.Heavy;
+        GameFonts.UseHeavy(detailRarity);
         UITheme.Stretch(detailRarity.rectTransform, 2f, 0f, 2f, 0f);
 
         detailLevel = detailPanel.NewText("Level", 30f, UITheme.Gold, true, TextAlignmentOptions.Left);

@@ -125,7 +125,7 @@ public class FocusPanel : MonoBehaviour
         TextAlignmentOptions align = TextAlignmentOptions.TopLeft)
     {
         TextMeshProUGUI t = UITheme.NewText(Rect, "", size, color, align, name);
-        if (heavy && GameFonts.Heavy != null) t.font = GameFonts.Heavy;
+        if (heavy) GameFonts.UseHeavy(t);
         t.textWrappingMode = TextWrappingModes.NoWrap;
         t.raycastTarget = false;
         return t;
@@ -134,6 +134,8 @@ public class FocusPanel : MonoBehaviour
     // 太い縁取り（にぎやかな盤面の上でも読める）
     public static void Outline(TextMeshProUGUI t, float width, Color color)
     {
+        if (t.fontSharedMaterial == null && t.font != null) t.fontSharedMaterial = t.font.material;
+        if (t.fontSharedMaterial == null) return;
         t.outlineWidth = width;
         t.outlineColor = color;
     }
