@@ -631,7 +631,10 @@ public class SkillSelectionController : MonoBehaviour
             bool heal = lv.baseHeal > 0f || lv.hpReferenceRate > 0f;
             if (damage)
             {
-                bigLabel = $"<color={Red}>ダメージ</color>";
+                // ★ 2026-10-28：理論火力（今の攻撃力で。号令・鷹の目などの強化がかかっていれば、それも込み）
+                Component me = skill.Caster is PlayerSkillCaster pcs ? pcs.Player : null;
+                float pw = me != null ? SkillStatus.Power(me) : 1f;
+                bigLabel = $"<color={Red}>理論火力</color>" + (pw > 1.001f ? $"<size=70%><color=#E8A69E>（強化 ×{pw:0.##} 込み）</color></size>" : "");
                 big = $"<color={Red}>{skill.PreviewDamage:0}</color><size=30%><color=#E8A69E>　{DamageLabel(lv)}</color></size>";
                 if (heal) side.Add($"<color={Green}>回復 {skill.PreviewHeal:0}</color><size=80%>（{HealLabel(lv)}）</size>");
             }
@@ -646,6 +649,26 @@ public class SkillSelectionController : MonoBehaviour
 
             if (!Mathf.Approximately(lv.durationMultiplier, 1f))
                 side.Add($"持続 ×{lv.durationMultiplier:0.##}");
+        }
+
+        // ★ 2026-10-28：使った結果（今の状態に重ねた値）：攻撃・速さ・受けるダメージは「今 → 使うと」、回復は合計とHPの行き先
+        if (skill.Caster is PlayerSkillCaster pc && pc.Player != null &&
+            skill.Preview(lv, skill.currentLevel, pc.Player.MaxHP, out SkillBase.Outcome oc))
+        {
+            SkillStatus st = SkillStatus.Of(pc.Player);
+            string Arrow(float now, float mul) => $"×{now:0.##} → <b>×{now * mul:0.##}</b>";
+            if (!Mathf.Approximately(oc.power, 1f)) side.Add($"<color=#C8BFD8>攻撃</color> {Arrow(st.PowerMul, oc.power)}");
+            if (!Mathf.Approximately(oc.speed, 1f)) side.Add($"<color=#C8BFD8>速さ</color> {Arrow(st.SpeedMul, oc.speed)}");
+            if (!Mathf.Approximately(oc.taken, 1f)) side.Add($"<color=#C8BFD8>受けるダメージ</color> {Arrow(st.DamageTakenMul, oc.taken)}");
+            if (oc.guard > 0) side.Add($"<color=#C8BFD8>守り</color> よけ {st.DodgeCharges} → <b>{Mathf.Max(st.DodgeCharges, oc.guard)}</b>");
+            if (Mathf.Abs(oc.heal) >= 0.5f)
+            {
+                float hp = pc.Player.HPRatio * pc.Player.MaxHP, max = pc.Player.MaxHP;
+                float after = Mathf.Clamp(hp + oc.heal, 1f, max);
+                side.Add(oc.heal > 0f
+                    ? $"<color={Green}>回復の合計 {oc.heal:0}</color>　HP {hp:0} → <b>{after:0}</b>/{max:0}"
+                    : $"<color={Red}>HPを払う {-oc.heal:0}</color>　HP {hp:0} → <b>{after:0}</b>");
+            }
         }
 
         // ★ 2026-10-28：効き目（強さ・時間・範囲など。スキルごとの Describe）

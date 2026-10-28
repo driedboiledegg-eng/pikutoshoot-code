@@ -89,4 +89,15 @@ public class PrayerLightSkill : SkillBase
         o.Add(("受けるダメージ", "-" + Pct(1f - enemyDamageTaken)));
         if (level >= 5) o.Add(("Lv5", "輪が置いた相手についてくる"));
     }
+
+    public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)
+    {
+        o = Neutral;
+        float d = duration * Dur(lv);
+        o.taken = Mathf.Min(level >= 3 ? 0.85f : 1f, enemyDamageTaken);
+        o.duration = d;
+        float perSecond = lv != null ? lv.baseHeal + maxHP * lv.hpReferenceRate : 0f;
+        o.heal = perSecond * d;   // 輪の中にいる間ずっと
+        return true;
+    }
 }

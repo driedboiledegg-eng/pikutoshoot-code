@@ -59,4 +59,12 @@ public class RallySkill : SkillBase
         o.Add(("時間", Sec((duration + (level >= 3 ? 3f : 0f)) * Dur(lv))));
         if (level >= 5) o.Add(("受けるダメージ", "-20%"));
     }
+
+    public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)
+    {
+        o = Neutral;
+        o.power = powerMultiplier; o.speed = speedMultiplier; o.taken = level >= 5 ? 0.8f : 1f;
+        o.duration = (duration + (level >= 3 ? 3f : 0f)) * Dur(lv);
+        return true;
+    }
 }

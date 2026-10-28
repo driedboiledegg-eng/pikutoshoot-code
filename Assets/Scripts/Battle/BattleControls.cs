@@ -128,7 +128,8 @@ public class BattleControls : MonoBehaviour
     {
         SkillType t = s.skillData.skillType;
         return t == SkillType.Heal || t == SkillType.PrayerLight || t == SkillType.AutoHeal
-            || t == SkillType.HealingDrops || t == SkillType.CheekPouch || t == SkillType.SaplingBlessing;   // ★ 2章の回復
+            || t == SkillType.HealingDrops || t == SkillType.CheekPouch || t == SkillType.SaplingBlessing
+            || t == SkillType.MorningDew || t == SkillType.ForestBreath;   // ★ 2章の回復
     }
 
     static bool IsAttack(SkillBase s)

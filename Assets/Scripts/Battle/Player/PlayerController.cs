@@ -26,6 +26,8 @@ public class PlayerController : MonoBehaviour
 
     // 戦闘の外（装備・強化の画面）で攻撃力を計算する時の本体の基礎攻撃力（戦闘に出た時の値を覚える。main の Player と同じ 12）
     public static float LastBasePower = 12f;
+    // ★ 2026-10-28：戦闘の外（スキルの詳細）で回復の合計を出す時の最大HP（最後に戦った時の値。アクセサリ込み）
+    public static float LastMaxHP = 200f;
 
     static readonly System.Collections.Generic.List<WeaponBase> weaponBuffer = new System.Collections.Generic.List<WeaponBase>();
     int weaponPowerFrame = -1;
@@ -108,6 +110,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        LastMaxHP = maxHP;
         // バリア中は無敵タイマーに関係なく無敵を維持
         if (!isBarrierActive)
         {

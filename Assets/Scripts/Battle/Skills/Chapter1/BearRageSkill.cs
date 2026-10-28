@@ -53,4 +53,13 @@ public class BearRageSkill : SkillBase
         o.Add(("時間", Sec((duration + (level >= 5 ? 5f : 0f)) * Dur(lv))));
         o.Add(("ほか", "はじかれない"));
     }
+
+    public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)
+    {
+        o = Neutral;
+        o.power = powerMultiplier;
+        o.duration = (duration + (level >= 5 ? 5f : 0f)) * Dur(lv);
+        o.heal = -(level >= 3 ? hpCostLv3 : hpCostRatio) * maxHP;   // 払うHP（マイナスの回復）
+        return true;
+    }
 }

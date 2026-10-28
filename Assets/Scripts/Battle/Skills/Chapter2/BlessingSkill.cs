@@ -143,7 +143,31 @@ public class BlessingSkill : SkillBase
         if (knockbackImmune) o.Add(("ほか", "はじかれない"));
         if (instantHealRatio > 0f) o.Add(("すぐ回復", "最大HPの" + Pct(instantHealRatio)));
         if (regen > 0f) o.Add(("持続回復", $"毎秒{Pct(regen * boost)}" + (regenCap > 0f ? $"（合計{Pct(regenCap)}まで）" : "")));
+        if (regen > 0f)
+        {
+            float d = duration * Dur(lv) * (level >= 3 ? 1.3f : 1f);
+            float total = regen * boost * d; if (regenCap > 0f) total = Mathf.Min(total, regenCap);
+            o.Add(("持続回復の合計", "最大HPの" + Pct(total)));
+        }
         if (guardCharges > 0) o.Add(("守り", $"攻撃を{guardCharges}回防ぐ"));
         if (power != 1f || speed != 1f || damageTaken != 1f || regen > 0f) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
+    }
+
+    public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)
+    {
+        o = Neutral;
+        float boost = level >= 5 ? 1.3f : 1f;
+        float Up(float m) => m == 1f ? 1f : 1f + (m - 1f) * boost;
+        float d = duration * Dur(lv) * (level >= 3 ? 1.3f : 1f);
+        o.power = Up(power); o.speed = Up(speed);
+        o.taken = damageTaken == 1f ? 1f : Mathf.Max(0.2f, 1f - (1f - damageTaken) * boost);
+        o.duration = d;
+        o.guard = guardCharges;
+        float flat = lv != null ? lv.baseHeal + maxHP * lv.hpReferenceRate : 0f;
+        float instant = instantHealRatio * maxHP + (instantHealRatio > 0f || regen > 0f ? flat : 0f);
+        float over = regen * boost * d;
+        if (regenCap > 0f) over = Mathf.Min(over, regenCap);
+        o.heal = instant + over * maxHP;
+        return true;
     }
 }

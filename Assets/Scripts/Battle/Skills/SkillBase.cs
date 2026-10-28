@@ -74,6 +74,12 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 2026-10-28：詳細に出す「効き目」（名前と値）。lv はそのレベルのデータ、level は Lv の数字。
     //   スキルの設定（Prefab の値）とレベルから計算する。強化の画面（Prefab のまま）でも戦闘中でも同じ物を出す
     public virtual void Describe(List<(string label, string value)> o, SkillLevelData lv, int level) { }
+    // ★ 2026-10-28：使った結果（自分にかかる強化・守り・回復の合計）。詳細の画面で「今 → 使うと」を出すのに使う。
+    //   power・speed・taken は掛ける倍率（重ねがけは掛け算）。heal は回復の合計（すぐ＋持続）。maxHP は使い手の最大HP
+    public struct Outcome { public float power, speed, taken, heal, duration; public int guard; }
+    protected static Outcome Neutral => new Outcome { power = 1f, speed = 1f, taken = 1f };
+    public virtual bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o) { o = Neutral; return false; }
+
     protected static float Rng(SkillLevelData lv) => lv != null ? lv.rangeMultiplier : 1f;
     protected static float Dur(SkillLevelData lv) => lv != null ? lv.durationMultiplier : 1f;
     protected static string Sec(float s) => $"{s:0.#}秒";

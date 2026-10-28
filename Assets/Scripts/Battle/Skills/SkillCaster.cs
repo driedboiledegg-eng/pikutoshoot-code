@@ -37,7 +37,8 @@ public class PlayerSkillCaster : ISkillCaster
     // ★ スキルの攻撃力（2026-10-25）＝ プレイヤーの攻撃力（本体＋アクセサリ＋装備している武器の基礎攻撃力の合計）× 1/4
     //   スキルのデータは敵と同じ物を使い、敵は基礎攻撃力（10前後）を参照するので、同じくらいの大きさにそろえる
     public const float SkillPowerScale = 0.25f;
-    public float AttackPower => p != null ? p.TotalAttackPower * SkillPowerScale : 0f;
+    // ★ 2026-10-28：スキルの強化（号令・鷹の目など）もスキルのダメージに入れる（武器と同じ）
+    public float AttackPower => p != null ? p.TotalAttackPower * SkillPowerScale * SkillStatus.Power(p) : 0f;
 
     public bool ConsumeMP(int amount) => amount <= 0 || (p != null && p.ConsumeMP(amount));
     public void Heal(float amount) { if (p != null) p.Heal(amount); }

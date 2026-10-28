@@ -216,11 +216,25 @@ public class SkillDetailPanelUI : MonoBehaviour
         bool heal = cur.baseHeal > 0f || cur.hpReferenceRate > 0f;
         if (damage)
         {
-            string now = DamageLabel(cur), nxt = DamageLabel(next);
-            bool up = next.baseDamage > cur.baseDamage || next.attackReferenceRate > cur.attackReferenceRate;
-            RectTransform t = DetailKit.StatTile(content, "Types/stat_damage", "ダメージ", V(now, nxt, up),
-                DetailKit.TileStyle.Highlight, 56f, DetailKit.Red);
+            // ★ 2026-10-28：理論火力（今の装備の攻撃力で。武器の詳細と同じ。戦闘中の強化は入れない）
+            float attack = AttackPowerCalc.Total() * PlayerSkillCaster.SkillPowerScale;
+            float dNow = cur.baseDamage + attack * cur.attackReferenceRate, dNext = next.baseDamage + attack * next.attackReferenceRate;
+            RectTransform t = DetailKit.StatTile(content, "Types/stat_damage", "理論火力", V($"{dNow:0}", $"{dNext:0}", dNext > dNow + 0.01f),
+                DetailKit.TileStyle.Highlight, 56f, DetailKit.Red, DamageLabel(cur));
             DetailKit.Height(t, 170f);
+        }
+        // ★ 2026-10-28：回復の合計（すぐ回復＋持続回復。最大HPは最後に戦った時の値）
+        SkillBase body = data.skillPrefab != null ? data.skillPrefab.GetComponent<SkillBase>() : null;
+        int lvNum = currentItem != null ? currentItem.level : 1;
+        float maxHP = PlayerController.LastMaxHP;
+        if (body != null && body.Preview(cur, lvNum, maxHP, out SkillBase.Outcome oNow) && oNow.heal > 0.5f)
+        {
+            float hNext = oNow.heal;
+            if (!isMax && body.Preview(next, lvNum + 1, maxHP, out SkillBase.Outcome oNext)) hNext = oNext.heal;
+            RectTransform t = DetailKit.StatTile(content, "Types/stat_heal", "回復の合計", V($"{oNow.heal:0}", $"{hNext:0}", hNext > oNow.heal + 0.5f),
+                DetailKit.TileStyle.Cream, 52f, new Color(0.15f, 0.55f, 0.2f), $"最大HP {maxHP:0} の時");
+            DetailKit.Height(t, 160f);
+            heal = false;   // 下の「回復」のタイルは出さない（合計に入っている）
         }
         if (heal)
         {

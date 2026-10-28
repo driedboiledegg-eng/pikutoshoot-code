@@ -35,6 +35,7 @@ public enum SkillType
     HealingDrops, CheekPouch, SaplingBlessing,                                          // 回復
     LeafGuard, BubbleGuard, AntlerWard, TreeVeil,                                       // 守り
     VineBind, LightArrowRain, Dive, ArrowRain, HawkCall,                                // 攻撃・呼び出し
+    MorningDew, ForestBreath, LifeSeed,                                                 // ★ 回復を足す（2026-10-28）
 }
 
 [CreateAssetMenu(

@@ -28,7 +28,7 @@ public static class Chapter2SkillsMenu
     class Def
     {
         public SkillType type;
-        public string file, name, description;
+        public string file, name, description, icon;   // icon：アイコンのファイル名（無ければ file と同じ）
         public System.Type component;
         public System.Action<SkillBase> setup;
         public int rarity, cost;
@@ -111,6 +111,22 @@ public static class Chapter2SkillsMenu
             setup = Bless(BlessingSkill.Target.WoundedAlly, 5f, heal: 0.15f, regen: 0.02f, regenCap: 0.1f, circle: MagicCircleTextures.Style.Holy, color: Gold),
             rarity = 2, cost = 12, cooldown = Up(20, 16), mp = Mp(35), baseHeal = Up(10, 20), duration = Up(1, 1.2f),
             enemies = new[] { "樹の巫女" }, enemyCooldown = 8, firstUse = 4, steal = 0.15f, target = SkillTargetType.SmallArea },
+
+        // ─── 回復を足す（2026-10-28）：すぐ大きく／長く少しずつ／自動の保険、で役割を分ける ───
+        new Def { type = SkillType.MorningDew, file = "MorningDew", name = "朝露の祈り", component = typeof(BlessingSkill), icon = "SaplingBlessing",
+            description = "朝露の光で、すぐに大きく回復する（最大HPの30%）。クールタイムは長い",
+            setup = Bless(BlessingSkill.Target.WoundedAlly, 1f, heal: 0.3f, circle: MagicCircleTextures.Style.Holy, color: Water),
+            rarity = 2, cost = 12, cooldown = Up(26, 20), mp = Mp(35), baseHeal = Up(10, 24),
+            enemies = new[] { "樹の巫女" }, enemyCooldown = 14, firstUse = 6, steal = 0.15f, target = SkillTargetType.SmallArea },
+        new Def { type = SkillType.ForestBreath, file = "ForestBreath", name = "森の息吹", component = typeof(BlessingSkill), icon = "HealingDrops",
+            description = "森の息吹をまとう。長い間、少しずつ回復する（合計で最大HPの36%まで）。使い続けるほど得",
+            setup = Bless(BlessingSkill.Target.Self, 12f, regen: 0.03f, regenCap: 0.36f, circle: MagicCircleTextures.Style.Holy, color: Leaf),
+            rarity = 1, cost = 10, cooldown = Up(22, 18), mp = Mp(25), duration = Up(1, 1.1f),
+            enemies = new[] { "大鹿" }, enemyCooldown = 16, firstUse = 4, steal = 0.2f },
+        new Def { type = SkillType.LifeSeed, file = "LifeSeed", name = "生命の種", component = typeof(LifeSeedSkill), icon = "SaplingBlessing",
+            description = "自動：HPが30%以下になると芽吹き、すぐ最大HPの25%を回復し、次の攻撃を1回防ぐ。クールタイムは長い。MPを使わない",
+            rarity = 2, cost = 10, cooldown = Up(60, 45), mp = Mp(0), baseHeal = Up(5, 15),
+            enemies = new[] { "エルフの癒し手" }, enemyCooldown = 40, firstUse = 0, steal = 0.1f },
 
         // ─── 守り ───
         new Def { type = SkillType.LeafGuard, file = "LeafGuard", name = "葉の守り", component = typeof(BlessingSkill),
@@ -226,7 +242,7 @@ public static class Chapter2SkillsMenu
     {
         string path = $"{DataFolder}/{d.file}_Data.asset";
         SkillData data = AssetDatabase.LoadAssetAtPath<SkillData>(path);
-        Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{IconFolder}/{d.file}.png");
+        Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{IconFolder}/{d.icon ?? d.file}.png");
         if (data != null)
         {
             data.skillPrefab = prefab;

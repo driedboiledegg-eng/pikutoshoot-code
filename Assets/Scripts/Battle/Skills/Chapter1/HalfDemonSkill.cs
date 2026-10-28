@@ -71,4 +71,13 @@ public class HalfDemonSkill : AutoSkillBase
         o.Add(("受けるダメージ", Mul(damageTakenMultiplier)));
         o.Add(("時間", Sec((duration + (level >= 3 ? 3f : 0f)) * Dur(lv))));
     }
+
+    public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)
+    {
+        o = Neutral;
+        float d = (duration + (level >= 3 ? 3f : 0f)) * Dur(lv);
+        o.power = powerMultiplier; o.speed = speedMultiplier; o.taken = damageTakenMultiplier; o.duration = d;
+        o.heal = (instantHealRatio + Mathf.Min(regenPerSecond * (level >= 5 ? 1.5f : 1f) * d, regenCapRatio)) * maxHP;
+        return true;
+    }
 }
