@@ -111,6 +111,49 @@ public class DeathShopManager : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // ある項目が売り切れ（上限到達）かどうか
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-10-28：章で決まる上限（maxCountByChapter）
+    //   今の章で買える回数。章が進むと増える（maxPurchaseCount より多くはならない）
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    public static int MaxCountNow(DeathShopItemData item)
+    {
+        if (item == null) return 0;
+        int max = item.maxPurchaseCount > 0 ? item.maxPurchaseCount : int.MaxValue;
+        int[] byChapter = item.maxCountByChapter;
+        if (byChapter == null || byChapter.Length == 0) return max;
+        int chapter = Mathf.Clamp(StoryProgress.ReachedChapter, 0, byChapter.Length - 1);
+        return Mathf.Min(max, byChapter[chapter]);
+    }
+
+    // 今の章で買える分は買い終えた（売り切れではない。章が進むと買える）
+    public bool IsChapterLocked(DeathShopItemData item)
+    {
+        if (item == null || IsSoldOut(item)) return false;
+        return GetPurchaseCount(item) >= MaxCountNow(item);
+    }
+
+    // 次に買えるようになる章（その章に着く＝ひとつ前の章をクリア）。見つからなければ -1
+    public int NextChapterFor(DeathShopItemData item)
+    {
+        if (item == null || item.maxCountByChapter == null) return -1;
+        int count = GetPurchaseCount(item);
+        int reached = StoryProgress.ReachedChapter;
+        for (int c = reached + 1; c < item.maxCountByChapter.Length; c++)
+            if (item.maxCountByChapter[c] > count) return c;
+        return -1;
+    }
+
+    // ある効果を、買った分だけ足した合計（レベルの上限など、買った回数から決まる物）
+    public static float SumEffect(DeathShopItemData.EffectType type)
+    {
+        if (Instance == null) return 0f;
+        float sum = 0f;
+        foreach (DeathShopItemData item in Instance.shopItems)
+            if (item != null && item.effectType == type)
+                sum += Instance.GetPurchaseCount(item) * item.effectValue;
+        return sum;
+    }
+
     public bool IsSoldOut(DeathShopItemData item)
     {
         if (item == null) return true;
@@ -135,6 +178,13 @@ public class DeathShopManager : MonoBehaviour
         if (IsSoldOut(item))
         {
             Debug.Log($"💀 {item.itemName} は上限に達しています");
+            return false;
+        }
+
+        // ①' 章の上限（章が進むと買える）
+        if (IsChapterLocked(item))
+        {
+            Debug.Log($"💀 {item.itemName} は、今の章ではここまでです");
             return false;
         }
 
@@ -229,6 +279,13 @@ public class DeathShopManager : MonoBehaviour
                         Mathf.Min(GameManager.WeaponEquipSlots,
                                   WeaponSlotManager.Instance.maxSlots);
                 Debug.Log($"💀 → 武器の装備枠 +{value}！");
+                break;
+
+            // ★ 2026-10-28：レベルの上限は、買った回数から LevelCaps が計算する（ここでは何もしない）
+            case DeathShopItemData.EffectType.IncreaseWeaponLevelCap:
+            case DeathShopItemData.EffectType.IncreaseSkillLevelCap:
+            case DeathShopItemData.EffectType.IncreaseAccessoryLevelCap:
+                Debug.Log($"💀 → {item.itemName}：上限 +{value}！");
                 break;
         }
     }

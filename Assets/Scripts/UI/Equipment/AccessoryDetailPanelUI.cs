@@ -283,9 +283,9 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         Synthesis.Plan plan = Synthesis.ForAccessory(currentItem);
         if (plan.isMax)
         {
-            upgradeButtonText.text = "MAX";
+            upgradeButtonText.text = plan.capped ? "上限" : "MAX";
             upgradeButton.interactable = false;
-            if (upgradeCostText != null) upgradeCostText.text = "";
+            if (upgradeCostText != null) upgradeCostText.text = plan.capped ? plan.CopiesLine : "";   // ★ 2026-10-28
             return;
         }
         upgradeButtonText.text = "合成";

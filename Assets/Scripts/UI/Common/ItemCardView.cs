@@ -39,6 +39,7 @@ public class ItemCardView : MonoBehaviour
         public Sprite icon;
         public string name;
         public string levelLabel;   // 「Lv 3」。空なら非表示
+        public int level;           // ★ 2026-10-28：強化のレベル（0 なら levelLabel の数字を使う）。高いほど豪華に光る
         public string subLabel;     // 「コスト 4」など。空なら非表示
         public int rarity;          // 0=C 1=R 2=SR 3=SSR 4=UR
         public Color rarityColor;   // 省略可（入れた時だけ色を上書きする）
@@ -449,6 +450,20 @@ public class ItemCardView : MonoBehaviour
     }
 
     // ★ 武器の特殊能力を宝石の名前に
+    // 強化のレベル（info.level が無ければ「Lv 3」の数字を読む。読めなければ 1）
+    static int LevelOf(Info info)
+    {
+        if (info.level > 0) return info.level;
+        if (string.IsNullOrEmpty(info.levelLabel)) return 1;
+        int n = 0; bool found = false;
+        foreach (char ch in info.levelLabel)
+        {
+            if (ch >= '0' && ch <= '9') { n = n * 10 + (ch - '0'); found = true; }
+            else if (found) break;
+        }
+        return found ? n : 1;
+    }
+
     public static string GemFor(UniqueEffectType t)
     {
         switch (t)
@@ -763,7 +778,7 @@ public class ItemCardView : MonoBehaviour
         }
 
         // SR以上は光らせる・きらめかせる
-        CardRarityEffect.Apply(gameObject, rarity, rarityCol);
+        CardRarityEffect.Apply(gameObject, rarity, rarityCol, LevelOf(info));
 
         if (selectionFrame != null)
             selectionFrame.gameObject.SetActive(info.selected);

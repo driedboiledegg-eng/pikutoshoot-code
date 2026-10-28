@@ -283,7 +283,9 @@ public class SkillDetailPanelUI : MonoBehaviour
 
         if (plan.isMax)
         {
-            TextMeshProUGUI m = DetailKit.Text(barInfo, "最大レベル", 32f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, true);
+            // ★ 2026-10-28：上限（死神ショップで上げる）の時は、その知らせ
+            TextMeshProUGUI m = DetailKit.Text(barInfo, plan.capped ? $"上限 Lv{plan.cap}<size=70%><color=#8C7660>　死神ショップで解放</color></size>" : "最大レベル",
+                32f, plan.capped ? DetailKit.Ink : DetailKit.Sub, TextAlignmentOptions.MidlineLeft, true);
             UITheme.Stretch(m.rectTransform, 28f, 0f, 0f, 0f);
         }
         else
@@ -306,7 +308,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             hr.anchoredPosition = new Vector2(-8f, 0f);
         }
         synthButton.interactable = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
-        synthLabel.text = plan.isMax ? "MAX" : "合成する";
+        synthLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "合成する";
         ((Image)synthButton.targetGraphic).color = plan.isMax ? new Color(0.6f, 0.55f, 0.5f) : Brown;
     }
 

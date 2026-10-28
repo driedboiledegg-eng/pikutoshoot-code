@@ -759,7 +759,15 @@ public class WeaponDetailPanelUI : MonoBehaviour
         Synthesis.Plan plan = Synthesis.ForWeapon(currentItem);
         ClearChildren(bottomInfo);
 
-        if (plan.isMax)
+        if (plan.capped)
+        {
+            // ★ 2026-10-28：上限（死神ショップで上げる）
+            TextMeshProUGUI m = CreateText(bottomInfo, $"上限 Lv{plan.cap}<size=70%><color=#BFA88C>　死神ショップで解放</color></size>", 32f, CardGold, TextAlignmentOptions.MidlineLeft);
+            m.richText = true;
+            GameFonts.UseHeavy(m);
+            Stretch(m.rectTransform, 28f, 0f, 0f, 0f);
+        }
+        else if (plan.isMax)
         {
             TextMeshProUGUI m = CreateText(bottomInfo, "最大レベル", 32f, subTextColor, TextAlignmentOptions.MidlineLeft);
             GameFonts.UseHeavy(m);
@@ -796,7 +804,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
         bool canUpgrade = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
         upgradeButton.interactable = canUpgrade;
-        upgradeButtonLabel.text = plan.isMax ? "MAX" : "合成する";
+        upgradeButtonLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "合成する";
 
         Image buttonImage = upgradeButton.targetGraphic as Image;
         if (buttonImage != null)

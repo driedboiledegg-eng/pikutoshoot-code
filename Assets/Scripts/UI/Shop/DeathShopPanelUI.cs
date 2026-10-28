@@ -487,11 +487,12 @@ public class DeathShopPanelUI : MonoBehaviour
         DeathShopManager mgr = DeathShopManager.Instance;
 
         bool isSoldOut = mgr.IsSoldOut(item);
+        bool chapterLocked = mgr.IsChapterLocked(item);   // ★ 2026-10-28：今の章ではここまで（章が進むと買える）
         int price = mgr.GetCurrentPrice(item);
         int count = mgr.GetPurchaseCount(item);
         int coins = GameManager.Instance != null ? GameManager.Instance.deathCoins : 0;
         bool canAfford = coins >= price;
-        bool canBuy = !isSoldOut && canAfford;
+        bool canBuy = !isSoldOut && !chapterLocked && canAfford;
 
         // -- カード本体 --
         GameObject card = new GameObject("DeathShopCard", typeof(RectTransform));
@@ -576,7 +577,20 @@ public class DeathShopPanelUI : MonoBehaviour
         // -- 右側：購入ボタン（または強化ずみ）--
         const float buyWidth = 210f;
 
-        if (isSoldOut)
+        if (chapterLocked)
+        {
+            Image wait = CreateImage(cardRect, new Color(0.3f, 0.3f, 0.36f), GeneratedSprites.RoundedRect);
+            wait.type = Image.Type.Sliced;
+            Sprite waitArt = DS("buy_disabled");
+            if (waitArt != null) { wait.sprite = waitArt; wait.color = Color.white; wait.pixelsPerUnitMultiplier = waitArt.rect.height / 76f; }
+            PlaceRight(wait.rectTransform, buyWidth, 0f, 76f);
+            int next = mgr.NextChapterFor(item);
+            TextMeshProUGUI waitText = CreateText(wait.rectTransform, next > 0 ? $"{next - 1}章クリアで" : "まだ買えない", 24f,
+                new Color(0.86f, 0.82f, 0.92f), TextAlignmentOptions.Center);
+            waitText.textWrappingMode = TextWrappingModes.NoWrap;
+            StretchIn(waitText.rectTransform);
+        }
+        else if (isSoldOut)
         {
             Image done = CreateImage(cardRect, new Color(0.3f, 0.3f, 0.36f),
                 GeneratedSprites.RoundedRect);

@@ -11,6 +11,11 @@ using UnityEngine.UI;
 //   SSR … 上の光 ＋ きらきら
 //   UR  … 上の2つ ＋ カードの周りをらせんに回る光
 //
+// ★ 2026-10-28：強化したレベルでも、枠はそのままで豪華になる（レア度と高い方の演出）
+//   Lv2 … 縁がうっすら金に光る（Lv が上がるほど強く）
+//   Lv3 … ＋ 斜めに横切る光　　Lv4 … ＋ きらきら　　Lv5 … ＋ 周りを回る光
+//   レベルで付いた演出は、金色に寄せる。
+//
 // 演出はカードの中だけに収まるように切り抜く（RectMask2D）ので、
 // 隣のカードにはみ出さない。
 // 時間は unscaledDeltaTime を使うので、ポーズ中でも止まらない。
@@ -48,12 +53,17 @@ public class CardRarityEffect : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // カードに演出を付ける（レア度が低い時は消す）
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    public static void Apply(GameObject card, int rarity, Color color)
+    public static void Apply(GameObject card, int rarity, Color color, int level = 1)
     {
         CardRarityEffect effect = card.GetComponent<CardRarityEffect>();
 
-        // SR未満は演出なし
-        if (rarity < 2)
+        // レベルで決まる演出の強さ（Lv3＝SR、Lv4＝SSR、Lv5＝UR と同じ）
+        int levelTier = level >= 3 ? level - 1 : 0;
+        int tier = Mathf.Max(rarity, Mathf.Min(levelTier, 4));
+        bool glow = level >= 2;
+
+        // SR未満・Lv1 は演出なし
+        if (tier < 2 && !glow)
         {
             if (effect != null) effect.Disable();
             return;
@@ -64,7 +74,34 @@ public class CardRarityEffect : MonoBehaviour
             effect = card.AddComponent<CardRarityEffect>();
             effect.Build();
         }
-        effect.Configure(rarity, color);
+        // レベルの方が強い時は、金色に寄せる
+        Color c = levelTier > rarity ? Color.Lerp(color, LevelGold, 0.7f) : color;
+        effect.Configure(tier, c);
+        effect.ConfigureLevelGlow(level);
+    }
+
+    static readonly Color LevelGold = new Color(1f, 0.82f, 0.36f);
+
+    // ─── 縁の金の光（Lv2 から。Lv が上がるほど強い）───
+    Image levelGlow;
+    float levelGlowAlpha;
+
+    void ConfigureLevelGlow(int level)
+    {
+        if (levelGlow == null)
+        {
+            levelGlow = NewImage(maskRoot, GeneratedSprites.RoundedRectThickOutline);
+            levelGlow.type = Image.Type.Sliced;
+            levelGlow.name = "LevelGlow";
+            RectTransform r = levelGlow.rectTransform;
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = r.offsetMax = Vector2.zero;
+            levelGlow.transform.SetAsFirstSibling();
+        }
+        levelGlowAlpha = level >= 2 ? Mathf.Lerp(0.3f, 0.75f, (Mathf.Min(level, 5) - 2) / 3f) : 0f;
+        levelGlow.gameObject.SetActive(levelGlowAlpha > 0f);
+        levelGlow.color = WithAlpha(LevelGold, levelGlowAlpha);
     }
 
     void Build()
@@ -125,6 +162,7 @@ public class CardRarityEffect : MonoBehaviour
         Color shineColor = Color.Lerp(newColor, Color.white, 0.6f);
         if (shineImage != null)
         {
+            shineImage.gameObject.SetActive(rarity >= 2);
             shineImage.color = new Color(shineColor.r, shineColor.g, shineColor.b, 0f);
             shineTimer = Random.Range(0f, ShineWait);
         }
@@ -166,6 +204,11 @@ public class CardRarityEffect : MonoBehaviour
 
         float dt = Time.unscaledDeltaTime;
 
+        // 縁の金の光は、ゆっくり明るくなったり暗くなったり
+        if (levelGlow != null && levelGlowAlpha > 0f)
+            levelGlow.color = WithAlpha(levelGlow.color, levelGlowAlpha * (0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 2.2f)));
+
+        if (rarity < 2) return;   // 光の帯などは SR 以上の強さから
         UpdateShine(rect, dt);
         if (rarity >= 3) UpdateSparkles(rect, dt);
         if (rarity >= 4) UpdateOrbits(rect, dt);

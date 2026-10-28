@@ -27,6 +27,8 @@ public static class Synthesis
     public class Plan
     {
         public bool isMax;
+        public bool capped;         // ★ 2026-10-28：上限（死神ショップで上げる）で止まっている。isMax も true
+        public int cap;             // その時の上限のレベル
         public int need;            // 必要な重複
         public int have;            // 材料にできる重複（候補の数）
         public object target;       // 強化する物
@@ -53,7 +55,8 @@ public static class Synthesis
 
         // 画面に出す説明（1行目：重複、2行目：ゴールド）
         public string CopiesLine =>
-            isMax ? "最大レベルです"
+            capped ? $"今の上限は Lv{cap}。死神ショップで上限を上げると、もっと強化できる"
+            : isMax ? "最大レベルです"
             : $"同じ物　{need}個（1つは必ず同じ物。材料にできる物 {have}個。足りない分はかけらで、枠が増えるほど多く要る）";
 
         // 選んでいる時の説明
@@ -67,10 +70,11 @@ public static class Synthesis
     static int Shards => GameManager.Instance != null ? GameManager.Instance.skillPoints : 0;
 
     static Plan Make<T>(T item, int level, int rarity, int cost, IEnumerable<T> inventory,
-                        System.Func<T, bool> sameKind, System.Func<T, bool> usable, System.Func<T, int> levelOf, int copyScale = 1)
+                        System.Func<T, bool> sameKind, System.Func<T, bool> usable, System.Func<T, int> levelOf, int copyScale = 1, int cap = 5)
     {
         Plan p = new Plan();
         if (level >= 5) { p.isMax = true; return p; }
+        if (level >= cap) { p.isMax = true; p.capped = true; p.cap = cap; return p; }   // ★ 上限（死神ショップで上げる）
         p.need = CopiesFor(level) * copyScale;
         List<T> pool = new List<T>();
         foreach (T other in inventory)
@@ -91,7 +95,7 @@ public static class Synthesis
         WeaponLevelData next = item.level < 5 ? item.weaponData.GetLevelData(item.level + 1) : null;
         return Make(item, item.level, (int)item.weaponData.rarity, next != null ? next.upgradeCost : 0,
             InventoryManager.Instance.WeaponInventory,
-            o => o.weaponData == item.weaponData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level, WeaponSkillCopyScale);
+            o => o.weaponData == item.weaponData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level, WeaponSkillCopyScale, LevelCaps.Weapon);
     }
 
     public static Plan ForSkill(SkillInventoryItem item)
@@ -100,7 +104,7 @@ public static class Synthesis
         SkillLevelData next = item.level < 5 ? item.skillData.GetLevelData(item.level + 1) : null;
         return Make(item, item.level, item.skillData.rarity, next != null ? next.upgradeCost : 0,
             InventoryManager.Instance.SkillInventory,
-            o => o.skillData == item.skillData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level, WeaponSkillCopyScale);
+            o => o.skillData == item.skillData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level, WeaponSkillCopyScale, LevelCaps.Skill);
     }
 
     public static Plan ForAccessory(AccessoryInventoryItem item)
@@ -109,7 +113,7 @@ public static class Synthesis
         AccessoryLevelData next = item.level < 5 ? item.accessoryData.GetLevelData(item.level + 1) : null;
         return Make(item, item.level, item.accessoryData.rarity, next != null ? next.upgradeCost : 0,
             InventoryManager.Instance.AccessoryInventory,
-            o => o.accessoryData == item.accessoryData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level);
+            o => o.accessoryData == item.accessoryData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level, 1, LevelCaps.Accessory);
     }
 
     // ★ 選んだ材料・かけら・ゴールドを使って、レベルを1つ上げる

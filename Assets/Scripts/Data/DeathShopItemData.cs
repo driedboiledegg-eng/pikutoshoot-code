@@ -17,7 +17,11 @@ public class DeathShopItemData : ScriptableObject
         IncreaseMaxSkillCost,// 装備スキルコスト上限アップ
         IncreaseGoldMultiplier, // ゴールド獲得倍率アップ
         IncreaseAccessorySlot,  // 装備アクセサリ枠アップ
-        IncreaseWeaponEquipSlot // 装備できる武器の数アップ
+        IncreaseWeaponEquipSlot, // 装備できる武器の数アップ
+        // ★ 2026-10-28：強化できるレベルの上限（武器・スキル・アクセサリそれぞれ。LevelCaps）
+        IncreaseWeaponLevelCap,
+        IncreaseSkillLevelCap,
+        IncreaseAccessoryLevelCap,
     }
 
     [Header("=== 表示情報 ===")]
@@ -52,4 +56,10 @@ public class DeathShopItemData : ScriptableObject
     [Tooltip("この項目を買える最大回数\n" +
              "1なら1回だけ、0以下なら無制限")]
     public int maxPurchaseCount = 1;
+
+    [Header("=== 章で決まる購入回数の上限（2026-10-28）===")]
+    [Tooltip("到達した章ごとに、ここまで買える回数。\n" +
+             "要素0＝0章、要素1＝1章に着いた時（0章クリア）…。最後の要素より先の章は最後の値。\n" +
+             "空なら章の制限なし（maxPurchaseCount だけ）")]
+    public int[] maxCountByChapter;
 }

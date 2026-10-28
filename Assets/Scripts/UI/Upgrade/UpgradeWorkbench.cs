@@ -218,7 +218,7 @@ public class UpgradeWorkbench : MonoBehaviour
             RemoveMaterial(item);   // 選択中の札をもう一度押した → 一覧へ戻す
             return;
         }
-        if (plan.isMax) { Say("最大レベルです", false); return; }
+        if (plan.isMax) { Say(plan.capped ? $"上限 Lv{plan.cap}。死神ショップで上限を上げられる" : "最大レベルです", false); return; }
         if (!plan.candidates.Contains(item)) return;
         if (plan.materials.Count >= plan.need)
         {
@@ -318,7 +318,7 @@ public class UpgradeWorkbench : MonoBehaviour
             maxText.gameObject.SetActive(true);
             arrow.sprite = UIArt.Get("Workbench/arrow_off");
             goldText.text = "－";
-            status.text = "最大レベルです";
+            status.text = plan.capped ? $"上限 Lv{plan.cap}（死神ショップで上限を上げられる）" : "最大レベルです";
             status.color = UITheme.LightText;
             upgradeButton.interactable = false;
             return;

@@ -68,7 +68,7 @@ Flamearea、InstantLaserWeapon、KeepUpright、MeleeImpactEffect、MeleeMotionRu
 ### Core
 ゲーム全体（GameManager・セーブ・設定・速さ・ログ・音・所持品・合成）
 
-AudioManager、GameDataReset、GameLog、GameManager、GameSettings、GameSpeed、Haptics、InventoryManager、RenderLayers、RetiredContent、SafeAreaFitter、SaveData、SaveManager、SceneLoader、SkillInventoryItem、SortingLayerFallback、Sound、StageProgress、StealPity、Synthesis
+AudioManager、GameDataReset、GameLog、GameManager、GameSettings、GameSpeed、Haptics、InventoryManager、LevelCaps、RenderLayers、RetiredContent、SafeAreaFitter、SaveData、SaveManager、SceneLoader、SkillInventoryItem、SortingLayerFallback、Sound、StageProgress、StealPity、Synthesis
 
 ### Data
 ScriptableObject の型（武器・スキル・アクセサリ・ステージ・Wave・ショップ）
