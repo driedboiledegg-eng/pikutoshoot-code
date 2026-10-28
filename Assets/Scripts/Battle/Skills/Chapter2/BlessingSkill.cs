@@ -11,10 +11,22 @@ using UnityEngine;
 //   使う物：鷹の目・風の加護・樹皮の構え・小さな灯・さえずり・森駆け・癒しの雫・頬袋・若葉の祝福・
 //           葉の守り・泡の守り・角の結界・樹の帳
 //   Lv3：時間+30%　Lv5：効き目がもう一段強い（倍率の分を1.3倍）
+//   ★ 2026-10-28 使い方（mode）：選んで使う／自動（条件を満たすと自分で使う）／常時（戦いの間ずっと効く。値は弱め）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class BlessingSkill : SkillBase
 {
     public enum Target { Self, Allies, WoundedAlly }
+    public enum Mode { Manual, Auto, Passive }
+
+    [Header("=== 使い方（2026-10-28）===")]
+    public Mode mode = Mode.Manual;
+    [Tooltip("自動：自分のHPがこの割合以下で使う（0で見ない）")]
+    public float autoHpBelow;
+    [Tooltip("自動：相手がこの距離にいる時に使う（0で見ない）")]
+    public float autoNear;
+
+    public override bool IsAuto => mode == Mode.Auto;
+    public override bool IsPassive => mode == Mode.Passive;
 
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.7f;
@@ -65,6 +77,47 @@ public class BlessingSkill : SkillBase
     public Color color = new Color(0.55f, 0.95f, 0.5f, 0.85f);
 
     public override float PreviewRadius => target == Target.Allies ? LeveledRadius(radius) : 0f;
+
+    // ★ 自動の条件（プレイヤーが使う時。敵は AIWantsToCast で決める）
+    protected override bool CheckCondition()
+    {
+        if (IsEnemyCast) return true;
+        Component self = Self;
+        if (autoHpBelow > 0f && (self == null || HPRatio(self) > autoHpBelow)) return false;
+        if (autoNear > 0f && NearestOpponent(autoNear) == null) return false;
+        if (guardCharges > 0 && self != null)
+        {
+            SkillStatus st = SkillStatus.Find(self);
+            if (st != null && st.DodgeCharges > 0) return false;   // まだ守りが残っている
+        }
+        return true;
+    }
+
+    // ★ 常時：効き目を保ち続ける（0.5秒ごとに、続く時間を延ばす。重ならない）
+    float passiveTimer, repelTimer;
+    protected override void Update()
+    {
+        base.Update();
+        if (mode != Mode.Passive || !CasterAlive) return;
+        if (caster is EnemySkillCaster ec && ec.Enemy != null && ec.Enemy.IsCharmed) return;
+        if ((passiveTimer -= Time.deltaTime) <= 0f)
+        {
+            passiveTimer = 0.5f;
+            float boost = currentLevel >= 5 ? 1.3f : 1f;
+            float Up(float m) => m == 1f ? 1f : 1f + (m - 1f) * boost;
+            foreach (Component c in Targets())
+                SkillStatus.Of(c).Keep(this, 0.8f, Up(speed), Up(power),
+                    damageTaken == 1f ? 1f : Mathf.Max(0.2f, 1f - (1f - damageTaken) * boost), knockbackImmune,
+                    regen * boost, critBonus * boost, magicTaken == 1f ? 1f : Mathf.Max(0.1f, 1f - (1f - magicTaken) * boost));
+        }
+        if (repelRadius > 0f && (repelTimer -= Time.deltaTime) <= 0f)
+        {
+            repelTimer = 0.3f;
+            Vector3 p = CasterPosition;
+            foreach (Component t in SkillEffects.OpponentsIn(caster, p, LeveledRadius(repelRadius)))
+                SkillEffects.Push(t, SkillEffects.PosOf(t) - p, 0.8f);
+        }
+    }
 
     // 敵が使う時：回復は、傷ついた仲間がいる時だけ
     protected override bool AIWantsToCast()
@@ -183,6 +236,9 @@ public class BlessingSkill : SkillBase
     {
         float boost = level >= 5 ? 1.3f : 1f;
         float Up(float m) => m == 1f ? 1f : 1f + (m - 1f) * boost;
+        if (mode == Mode.Passive) o.Add(("発動", "常に（戦いの間ずっと）"));
+        else if (mode == Mode.Auto)
+            o.Add(("発動", "自動：" + (autoHpBelow > 0f ? $"HPが{Pct(autoHpBelow)}以下の時" : guardCharges > 0 ? "守りが無くなった時" : autoNear > 0f ? $"相手が{autoNear:0.#}以内に来た時" : "使えるようになったら")));
         o.Add(("かける相手", target == Target.Self ? "自分" : target == Target.Allies ? $"周りの味方（半径{radius * Rng(lv):0.#}）" : "いちばん傷ついた味方"));
         if (power != 1f) o.Add(("攻撃", Mul(Up(power))));
         if (speed != 1f) o.Add(("速さ", Mul(Up(speed))));
@@ -190,7 +246,7 @@ public class BlessingSkill : SkillBase
         if (knockbackImmune) o.Add(("ほか", "はじかれない"));
         if (instantHealRatio > 0f) o.Add(("すぐ回復", "最大HPの" + Pct(instantHealRatio)));
         if (regen > 0f) o.Add(("持続回復", $"毎秒{Pct(regen * boost)}" + (regenCap > 0f ? $"（合計{Pct(regenCap)}まで）" : "")));
-        if (regen > 0f)
+        if (regen > 0f && mode != Mode.Passive)
         {
             float d = duration * Dur(lv) * (level >= 3 ? 1.3f : 1f);
             float total = regen * boost * d; if (regenCap > 0f) total = Mathf.Min(total, regenCap);
@@ -202,7 +258,7 @@ public class BlessingSkill : SkillBase
         if (repelRadius > 0f) o.Add(("結界", $"半径{repelRadius * Rng(lv):0.#}に近づく相手を押し返し続ける"));
         if (guardPushRadius > 0f) o.Add(("防いだ時", $"半径{guardPushRadius:0.#}の相手を押し返す"));
         if (guardCharges > 0) o.Add(("守り", $"攻撃を{guardCharges}回防ぐ"));
-        if (power != 1f || speed != 1f || damageTaken != 1f || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
+        if (mode != Mode.Passive && (power != 1f || speed != 1f || damageTaken != 1f || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f)) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
     }
 
     public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)
@@ -213,14 +269,14 @@ public class BlessingSkill : SkillBase
         float d = duration * Dur(lv) * (level >= 3 ? 1.3f : 1f);
         o.power = Up(power); o.speed = Up(speed);
         o.taken = damageTaken == 1f ? 1f : Mathf.Max(0.2f, 1f - (1f - damageTaken) * boost);
-        o.duration = d;
+        o.duration = mode == Mode.Passive ? 0f : d;
         o.guard = guardCharges;
         o.crit = critBonus * boost;
         o.magicTaken = magicTaken == 1f ? 1f : Mathf.Max(0.1f, 1f - (1f - magicTaken) * boost);
         o.mp = mpRestoreRatio * boost;
         float flat = lv != null ? lv.baseHeal + maxHP * lv.hpReferenceRate : 0f;
         float instant = instantHealRatio * maxHP + (instantHealRatio > 0f || regen > 0f ? flat : 0f);
-        float over = regen * boost * d;
+        float over = mode == Mode.Passive ? 0f : regen * boost * d;   // 常時は合計を出さない（毎秒の量を効き目に出す）
         if (regenCap > 0f) over = Mathf.Min(over, regenCap);
         o.heal = instant + over * maxHP;
         return true;

@@ -137,6 +137,9 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 自動発動のスキルか（AutoSkillBase が true にする。ボタンを作らない）
     public virtual bool IsAuto => false;
 
+    // ★ 2026-10-28：常に効いているスキルか（ボタンを作らない・MPもクールタイムも使わない。効き目はスキル自身が毎フレーム保つ）
+    public virtual bool IsPassive => false;
+
     // ★ 自動発動を止めているか（プレイヤーが印をタップして選ぶ。スキル名ごとに覚える。2026-10-23）
     public bool AutoOff
     {
@@ -223,7 +226,7 @@ public abstract class SkillBase : MonoBehaviour
     //   自動発動のスキルは条件（HPが減った・相手が近い など）を満たした時だけ使う。使えたら true
     public bool CastByAI()
     {
-        if (isBusy || !CasterAlive) return false;
+        if (isBusy || !CasterAlive || IsPassive) return false;
         if (IsAuto && !CheckCondition()) return false;
         if (!AIWantsToCast()) return false;
         AimForAI();
@@ -235,7 +238,7 @@ public abstract class SkillBase : MonoBehaviour
     //   クールタイム・MP はふつうに使う。発動できたら true
     public bool CastAuto()
     {
-        if (IsAuto || IsEnemyCast || !IsReady || !CasterAlive) return false;
+        if (IsAuto || IsPassive || IsEnemyCast || !IsReady || !CasterAlive) return false;
         if (!AIWantsToCast()) return false;
         AimForAI();
         Activate(playSound: true);

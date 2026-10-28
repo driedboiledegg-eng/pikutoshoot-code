@@ -441,10 +441,12 @@ public class ItemCardView : MonoBehaviour
     {
         SkillBase sb = data != null && data.skillPrefab != null ? data.skillPrefab.GetComponent<SkillBase>() : null;
         bool auto = sb != null && sb.IsAuto;
-        Badge kind = auto ? new Badge("自動", PhysicalColor, "Types/type_auto") : new Badge("選択", AttackColor, "Types/type_manual");
+        bool passive = sb != null && sb.IsPassive;   // ★ 2026-10-28 常時（アイコンは自動と同じ）
+        Badge kind = passive ? new Badge("常時", PhysicalColor, "Types/type_auto")
+                   : auto ? new Badge("自動", PhysicalColor, "Types/type_auto") : new Badge("選択", AttackColor, "Types/type_manual");
         if (sb != null && sb.hpCostRatio > 0f)
             return new[] { kind, new Badge("HP", BloodColor, "Types/cost_hp", Mathf.RoundToInt(sb.hpCostRatio * 100f) + "%") };
-        int mp = data != null ? data.mpCost : 0;
+        int mp = data != null && !passive ? data.mpCost : 0;
         if (mp <= 0) return new[] { kind };
         return new[] { kind, new Badge("MP", RangedColor, "Types/cost_mp", mp.ToString()) };
     }

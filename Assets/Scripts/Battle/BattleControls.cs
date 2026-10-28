@@ -108,7 +108,7 @@ public class BattleControls : MonoBehaviour
         SkillBase heal = null, attack = null;
         foreach (SkillBase s in FindObjectsOfType<SkillBase>())
         {
-            if (s == null || s.IsAuto || s.IsEnemyCast || !s.IsReady || s.skillData == null) continue;
+            if (s == null || s.IsAuto || s.IsPassive || s.IsEnemyCast || !s.IsReady || s.skillData == null) continue;
             if (!(s.Caster is PlayerSkillCaster)) continue;
             if (s.mpCost > p.CurrentMP) continue;
             if (IsHeal(s)) { if (heal == null) heal = s; }

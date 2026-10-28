@@ -561,7 +561,7 @@ public class SkillSelectionController : MonoBehaviour
             rt.anchoredPosition = new Vector2(-FocusPanel.RightPad + 8f, 12f);
             autoToggle.onClick.AddListener(() =>
             {
-                if (autoShown == null) return;
+                if (autoShown == null || autoShown.IsPassive) return;   // ★ 常時のスキルは切り替えない
                 autoShown.AutoOff = !autoShown.AutoOff;
                 RefreshAutoToggle();
                 AutoSkillBadge.RefreshAll();
@@ -575,6 +575,9 @@ public class SkillSelectionController : MonoBehaviour
     {
         if (autoToggle == null || autoShown == null) return;
         bool off = autoShown.AutoOff;
+        if (autoShown.IsPassive)
+            UITheme.StyleButton(autoToggle, UITheme.PanelRaised, UITheme.Text, 26f, "常に効いている");
+        else
         UITheme.StyleButton(autoToggle, off ? UITheme.PanelRaised : UITheme.Accent,
             off ? UITheme.Text : Color.white, 26f, off ? "自動で発動：しない" : "自動で発動：する");
         foreach (Graphic g in autoToggle.GetComponentsInChildren<Graphic>(true))

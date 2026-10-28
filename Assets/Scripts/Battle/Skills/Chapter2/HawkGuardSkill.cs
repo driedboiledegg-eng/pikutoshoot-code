@@ -32,6 +32,10 @@ public class HawkGuardSkill : SkillBase
     float Duration(SkillLevelData lv, int level) => duration * Dur(lv) * (level >= 3 ? 1.3f : 1f);
     int Count(int level) => level >= 5 ? 2 : 1;
 
+    // ★ 2026-10-28：自動のスキル（プレイヤーが使う時は、相手が近くに来たら自分で呼ぶ）
+    public override bool IsAuto => true;
+    protected override bool CheckCondition() => IsEnemyCast || NearestOpponent(6f) != null;
+
     protected override bool AIWantsToCast()
     {
         summoned.RemoveAll(g => g == null);

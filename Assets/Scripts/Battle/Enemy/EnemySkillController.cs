@@ -144,6 +144,7 @@ public class EnemySkillController : MonoBehaviour
         foreach (EnemySkillSlot slot in skillSlots)
         {
             if (slot == null || slot.skill == null) continue;
+            if (slot.skill.IsPassive) continue;   // ★ 常時のスキルは、スキル自身が効き目を保つ
             switch (slot.triggerType)
             {
                 case SkillTriggerType.Cooldown:

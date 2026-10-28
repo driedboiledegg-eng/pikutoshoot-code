@@ -157,21 +157,21 @@ public static class Chapter2SetupMenu
             AccessoryEffectType.CooldownDown, new[] { 0.05f, 0.02f, 0.02f, 0.02f, 0.04f });
 
         // ━━━ 敵：エルフ（脅威C）━━━
+        //   2026-10-28：雑魚は「武器の敵」か「スキルの敵」のどちらか。癒し手・魔術師・鷹匠はスキルだけ（武器なし）
         GameObject scout = Elf("エルフの斥候", "elf_scout", "Profile_ElfScout", EnemyClass.C, 40f, 0.7f, 8f, 12, EnemyMovementType.KeepDistance, eLeafBow, null);
         GameObject swordsman = Elf("エルフの剣士", "elf_swordsman", "Profile_ElfSwordsman", EnemyClass.C, 50f, 0.85f, 9f, 12, EnemyMovementType.Zigzag, null, eSword);
         GameObject spearguard = Elf("エルフの槍衛士", "elf_spearguard", "Profile_ElfSpearguard", EnemyClass.C, 70f, 0.6f, 10f, 14, EnemyMovementType.Charge, null, eSpear,
             obj => obj.GetComponent<EnemyController>().defensePower = 5f);
-        GameObject healer = Elf("エルフの癒し手", "elf_healer", "Profile_ElfHealer", EnemyClass.C, 45f, 0.55f, 6f, 12, EnemyMovementType.KeepDistance, null, eBarrier);
+        GameObject healer = Elf("エルフの癒し手", "elf_healer", "Profile_ElfHealer", EnemyClass.C, 45f, 0.55f, 6f, 12, EnemyMovementType.KeepDistance, null, null);
         GameObject apprentice = Elf("エルフの見習い術士", "elf_apprentice", "Profile_ElfApprentice", EnemyClass.C, 32f, 0.7f, 6f, 10, EnemyMovementType.KeepDistance, eApprentice, null);
-        GameObject mage = Elf("エルフの魔術師", "elf_mage", "Profile_ElfMage", EnemyClass.C, 45f, 0.6f, 8f, 14, EnemyMovementType.KeepDistance, eSapling, null);
+        GameObject mage = Elf("エルフの魔術師", "elf_mage", "Profile_ElfMage", EnemyClass.C, 45f, 0.6f, 8f, 14, EnemyMovementType.KeepDistance, null, null);
         GameObject sorcerer = Elf("エルフの魔導士", "elf_sorcerer", "Profile_ElfSorcerer", EnemyClass.C, 60f, 0.55f, 10f, 18, EnemyMovementType.KeepDistance, eGrimoire, null);
-        // 鷹匠：【仮】鷹を呼ぶスキル（鷹の呼び声）を作るまで、葉の弓を持たせる
-        GameObject falconer = Elf("エルフの鷹匠", "elf_falconer", "Profile_ElfFalconer", EnemyClass.C, 45f, 0.6f, 7f, 14, EnemyMovementType.KeepDistance, eLeafBow, null);
+        GameObject falconer = Elf("エルフの鷹匠", "elf_falconer", "Profile_ElfFalconer", EnemyClass.C, 45f, 0.6f, 7f, 14, EnemyMovementType.KeepDistance, null, null);
 
         // ━━━ 中ボス・ボス ━━━
         GameObject bowCaptain = Elf("浅瀬の弓長", "elf_bow_captain", "Profile_ElfBowCaptain", EnemyClass.B, 300f, 0.5f, 14f, 50, EnemyMovementType.KeepDistance, eLongbow, null,
             obj => { Big(obj, 0.36f); Hold(obj, quiver); });
-        GameObject maiden = Elf("樹の巫女", "elf_shrine_maiden", "Profile_ElfShrineMaiden", EnemyClass.B, 220f, 0.5f, 10f, 40, EnemyMovementType.KeepDistance, eSapling, null,
+        GameObject maiden = Elf("樹の巫女", "elf_shrine_maiden", "Profile_ElfShrineMaiden", EnemyClass.B, 220f, 0.5f, 10f, 40, EnemyMovementType.KeepDistance, eSapling, eBarrier,   // 葉の障壁は癒し手から移した（2026-10-28）
             obj => { Big(obj, 0.34f); Hold(obj, leaf); });
         GameObject warden = Elf("守り人", "elf_warden", "Profile_ElfWarden", EnemyClass.B, 360f, 0.45f, 14f, 50, EnemyMovementType.Straight, null, eGreatsword,
             obj => { Big(obj, 0.4f); obj.GetComponent<EnemyController>().defensePower = 8f; });
@@ -351,10 +351,18 @@ public static class Chapter2SetupMenu
         {
             ec.maxHP = hp; ec.moveSpeed = speed; ec.basePower = power; ec.goldDrop = gold; ec.movementType = movement;
         }
+        // ★ 2026-10-28：武器はここの設定に合わせる（null なら外す。近接が無ければ付ける。遠距離は後から付けられないので外すだけ）
         EnemyWeapon rw = root.GetComponent<EnemyWeapon>();
         if (rw != null && ranged != null) rw.weaponData = ranged;
+        else if (rw != null) Object.DestroyImmediate(rw);
+        else if (ranged != null) Debug.LogWarning($"2章：{name} に遠距離の武器を付けられません（Prefab を消して作り直す）");
         EnemyMeleeWeapon mw = root.GetComponent<EnemyMeleeWeapon>();
-        if (mw != null && melee != null) mw.weaponData = melee;
+        if (melee == null) { if (mw != null) Object.DestroyImmediate(mw); }
+        else
+        {
+            if (mw == null) { mw = root.AddComponent<EnemyMeleeWeapon>(); mw.weaponOffset = new Vector2(0.5f, 0f); }
+            mw.weaponData = melee;
+        }
         extra?.Invoke(root);
         PrefabUtility.SaveAsPrefabAsset(root, path);
         PrefabUtility.UnloadPrefabContents(root);

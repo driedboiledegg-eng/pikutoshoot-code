@@ -24,6 +24,10 @@ public class DiveStrikeSkill : SkillBase
 
     protected override bool AIWantsToCast() => NearestOpponent(Range(currentLevel)) != null;
 
+    // ★ 2026-10-28：自動のスキル（相手が届く所に来たら自分で使う）
+    public override bool IsAuto => true;
+    protected override bool CheckCondition() => IsEnemyCast || AIWantsToCast();
+
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;

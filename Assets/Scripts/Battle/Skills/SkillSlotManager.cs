@@ -77,8 +77,8 @@ public class SkillSlotManager : MonoBehaviour
             return;
         }
 
-        bool isAutoSkill =
-            skillObj.GetComponent<AutoSkillBase>() != null;
+        SkillBase sbase = skillObj.GetComponent<SkillBase>();
+        bool isAutoSkill = sbase != null && (sbase.IsAuto || sbase.IsPassive);   // ★ 2026-10-28：常時のスキルも印だけ
         if (isAutoSkill)
         {
             Debug.Log($"自動スキル生成（ボタンなし）：{data.skillName}");

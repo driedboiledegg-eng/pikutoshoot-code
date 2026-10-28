@@ -21,6 +21,10 @@ public class HowlSkill : SkillBase
     public float push = 2.5f;
     public Color color = new Color(0.65f, 0.75f, 1f, 0.8f);
 
+    // ★ 2026-10-28：自動のスキル（プレイヤーが使う時も、相手が声の届く所に来たら自分で使う）
+    public override bool IsAuto => true;
+    protected override bool CheckCondition() => IsEnemyCast || AIWantsToCast();
+
     // 敵が使う時：プレイヤーが声の届く所にいる時だけ
     protected override bool AIWantsToCast() =>
         NearestOpponent(radius * (LevelData != null ? LevelData.rangeMultiplier : 1f)) != null;

@@ -17,6 +17,7 @@ public class SkillStatus : MonoBehaviour
         public float regenLeft = float.MaxValue;   // ★ 2026-10-26 回復できる残り（最大HPの割合）。使い切ったら回復だけ止まる
         public float crit;                 // ★ 2026-10-28 会心率に足す（鷹の目）
         public float magicTaken = 1f;      // ★ 2026-10-28 魔法の攻撃で受けるダメージの倍率（樹の帳）
+        public object key;                 // ★ 2026-10-28 常時のスキル（Keep）で、同じ効果を重ねずに続けるため
     }
 
     readonly List<Mod> mods = new List<Mod>();
@@ -47,6 +48,18 @@ public class SkillStatus : MonoBehaviour
     public void AddSpecial(float duration, float crit = 0f, float magicTaken = 1f)
     {
         mods.Add(new Mod { until = Time.time + duration, crit = crit, magicTaken = magicTaken });
+        Recalc();
+    }
+
+    // ★ 2026-10-28：常時のスキル。key ごとに1つだけ持ち、呼ぶたびに続く時間を延ばす（重ならない）
+    public void Keep(object key, float duration, float speed = 1f, float power = 1f, float damageTaken = 1f,
+                     bool knockbackImmune = false, float regen = 0f, float crit = 0f, float magicTaken = 1f)
+    {
+        Mod m = mods.Find(x => x.key == key);
+        if (m == null) { m = new Mod { key = key }; mods.Add(m); }
+        m.until = Time.time + duration;
+        m.speed = speed; m.power = power; m.damageTaken = damageTaken; m.knockbackImmune = knockbackImmune;
+        m.regen = regen; m.regenLeft = float.MaxValue; m.crit = crit; m.magicTaken = magicTaken;
         Recalc();
     }
 

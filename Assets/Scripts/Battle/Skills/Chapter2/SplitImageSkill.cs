@@ -66,6 +66,9 @@ public class SplitImageSkill : SkillBase
     IEnumerator Run(List<Sprite> sprites, float d, float damage)
     {
         List<SpriteRenderer> ghosts = new List<SpriteRenderer>();
+        // ★ 2026-10-28：敵の写しは、本体と同じ大きさにして、本体に重ならない距離の輪に並べる
+        Bounds body = CasterBounds();
+        float ringR = IsEnemyCast ? Mathf.Max(1.6f, Mathf.Max(body.size.x, body.size.y) + 0.35f) : 0.9f;
         for (int i = 0; i < sprites.Count; i++)
         {
             GameObject g = new GameObject("SplitImage_Ghost");
@@ -74,6 +77,9 @@ public class SplitImageSkill : SkillBase
             sr.color = new Color(1f, 0.97f, 0.75f, 0.55f);
             sr.sortingOrder = 50;
             if (!IsEnemyCast) g.transform.localScale = Vector3.one * 0.38f * WeaponBase.SizeMultiplier;
+            else if (sr.sprite != null && body.size.y > 0.01f)
+                g.transform.localScale = Vector3.one * (body.size.y / Mathf.Max(0.01f, sr.sprite.bounds.size.y));
+            g.transform.position = CasterPosition;
             ghosts.Add(sr);
         }
 
@@ -85,12 +91,21 @@ public class SplitImageSkill : SkillBase
             for (int i = 0; i < ghosts.Count; i++)
             {
                 if (ghosts[i] == null) continue;
-                float spread = ghosts.Count == 1 ? 0f : (i / (ghosts.Count - 1f) - 0.5f) * 2f;
-                float r = IsEnemyCast ? 1.4f : 0.9f;
-                Vector3 off = new Vector3(spread * r, (IsEnemyCast ? 0.4f : -0.6f) - Mathf.Abs(spread) * 0.3f, 0f);
+                Vector3 off;
+                if (IsEnemyCast)
+                {
+                    // 左下〜上〜右下の輪（本体の真上・左右。真ん中＝本体の位置には置かない）
+                    float t = ghosts.Count == 1 ? 0f : i / (ghosts.Count - 1f);
+                    float a = (ghosts.Count == 1 ? 180f : Mathf.Lerp(200f, -20f, t)) * Mathf.Deg2Rad;
+                    off = new Vector3(Mathf.Cos(a) * ringR, Mathf.Sin(a) * ringR * 0.8f, 0f);
+                }
+                else
+                {
+                    float spread = ghosts.Count == 1 ? 0f : (i / (ghosts.Count - 1f) - 0.5f) * 2f;
+                    off = new Vector3(spread * ringR, -0.6f - Mathf.Abs(spread) * 0.3f, 0f);
+                }
                 off.y += Mathf.Sin(Time.time * 3f + i) * 0.08f;
-                ghosts[i].transform.position = Vector3.Lerp(ghosts[i].transform.position == Vector3.zero ? center : ghosts[i].transform.position,
-                    center + off, 0.2f);
+                ghosts[i].transform.position = Vector3.Lerp(ghosts[i].transform.position, center + off, 0.2f);
                 ghosts[i].color = new Color(1f, 0.97f, 0.75f, 0.45f + 0.15f * Mathf.Sin(Time.time * 5f + i));
             }
 
@@ -109,6 +124,22 @@ public class SplitImageSkill : SkillBase
                 SkillParticles.Burst(g.transform.position, color, 10, 2f, 0.4f, 0.12f);
                 Destroy(g.gameObject);
             }
+    }
+
+    // 使い手の絵の大きさ（敵：体の部品をまとめた大きさ。無ければ 1×1）
+    Bounds CasterBounds()
+    {
+        Bounds b = new Bounds(CasterPosition, Vector3.one);
+        if (caster is EnemySkillCaster ec && ec.Enemy != null)
+        {
+            bool first = true;
+            foreach (SpriteRenderer r in ec.Enemy.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (r.sprite == null || !r.enabled) continue;
+                if (first) { b = r.bounds; first = false; } else b.Encapsulate(r.bounds);
+            }
+        }
+        return b;
     }
 
     // 写し・分身がいっせいに撃つ（敵が使う時は、射線が先に光る）
