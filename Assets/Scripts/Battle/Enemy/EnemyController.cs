@@ -494,7 +494,7 @@ public class EnemyController : MonoBehaviour
 
         if (isDead) return;
         if (PlayerController.Downed) return;      // ★ 2026-10-28：ゲームオーバーの演出中は、敵は減らない（倒れてクリアにならない）
-        if (tutorialInvincible) return;
+        if (tutorialInvincible || Chapter0Tutorial.IsGuardedArcher(this)) return;
         if (onlyPushDamage && !pushHit) return;   // ★ 押し出しのほかは効かない
         // ★ チュートリアルで倒れない敵（0章①の最初の名もなき民。HPは1より下がらない）
         if (tutorialUnkillable) damage = Mathf.Min(damage, Mathf.Max(0f, currentHP - 1f));

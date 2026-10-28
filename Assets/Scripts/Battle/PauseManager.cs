@@ -31,6 +31,10 @@ public class PauseManager : MonoBehaviour
         if (pausePanel != null)
             pausePanel.SetActive(false);
 
+        // ★ 2026-10-28：0章（チュートリアル）の間は、ポーズボタンを出さない
+        if (pauseButton != null && StoryProgress.IsTutorialStage)
+            pauseButton.gameObject.SetActive(false);
+
         // ★ 2026-10-26：戦闘の速さ（倍速）で始める
         GameSpeed.InBattle = true;
         Time.timeScale = GameSpeed.Normal;

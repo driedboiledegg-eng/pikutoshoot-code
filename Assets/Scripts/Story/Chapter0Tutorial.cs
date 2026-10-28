@@ -113,6 +113,7 @@ public class Chapter0Tutorial : MonoBehaviour
 
     void OnDestroy()
     {
+        ArchersGuarded = false;
         EnemyTapDetail.Locked = false;
         Focus(false);
         foreach (object owner in briefSlowOwners) { SlowMotion.Release(owner); TutorialHold.Release(owner); }   // 途中でシーンが変わっても戻す
@@ -125,6 +126,7 @@ public class Chapter0Tutorial : MonoBehaviour
     // ━━━ ① 封印跡：自動攻撃・押し出し・遠距離・持ち物・溜め撃ち ━━━
     IEnumerator Stage1()
     {
+        ArchersGuarded = true;
         TutorialHold.Hold(this);
 
         // 石は第二波まで隠しておく（最初に落ちているのは木の枝だけ）
@@ -204,7 +206,6 @@ public class Chapter0Tutorial : MonoBehaviour
         BattleEvents.EnemyFired -= onFired;
 
         Focus(true);
-        archer.tutorialInvincible = true;   // ★ 2026-10-28：詳細を開いて閉じるまで、溜め撃ちなどで倒れないように
         EnemyTapDetail.Locked = false;   // ここで初めて、敵をタップして詳細を見られる
         TutorialHighlight highlight = TutorialHighlight.On(archer.transform);
         GameObject guide = StoryUI.ShowGuide(Text.CheckGuide);
@@ -220,7 +221,7 @@ public class Chapter0Tutorial : MonoBehaviour
             while (EnemyTapDetail.IsOpen) yield return null;
             closeHint.Dismiss();
         }
-        if (archer != null) archer.tutorialInvincible = false;
+        ArchersGuarded = false;   // 詳細を閉じた：ここからは普通に倒せる
         Focus(false);
 
         // 射程で負けている：少し撃たれるのを見せてから、溜め撃ち
@@ -237,6 +238,11 @@ public class Chapter0Tutorial : MonoBehaviour
         if (AnyWeaponOverheated()) StoryUI.Log(Text.Overheat);
         // 弓の見回り兵は必ず弓を落とす（0章の決まり：持っていない物だけ必ず）
     }
+
+    // ★ 2026-10-28：①の弓の見回り兵は、出てきた瞬間から、詳細を開いて閉じるまで無敵（先に倒すと説明が飛ぶ）
+    //   敵がダメージを受ける時に見る（EnemyController.TakeDamage）。①が始まった時から立てておく
+    public static bool ArchersGuarded;
+    public static bool IsGuardedArcher(EnemyController e) => ArchersGuarded && e != null && e.name.StartsWith("見回り兵");
 
     // ━━━ ② 外れ：回復スキル・敵のスキル・奪う ━━━
     bool dodgeShown, stealShown;

@@ -135,6 +135,24 @@ public class ResultPanelView : MonoBehaviour
             "ホームへ", 0f, 0f, 0f);
 
         PlaceBottomPair("RetryButton", "HomeButton", 40f, 110f);
+
+        // ★ 2026-10-28：0章（チュートリアル）の間は「もう一度」と死神ショップのボタンを出さない。「ホームへ」を横いっぱいに
+        if (StoryProgress.IsTutorialStage)
+        {
+            Transform retry = transform.Find("RetryButton");
+            Transform shop = transform.Find("DeathShopButton");
+            if (retry != null) retry.gameObject.SetActive(false);
+            if (shop != null) shop.gameObject.SetActive(false);
+            Transform home = transform.Find("HomeButton");
+            if (home != null)
+            {
+                RectTransform rt = (RectTransform)home;
+                rt.anchorMin = new Vector2(0f, 0f);
+                rt.anchorMax = new Vector2(1f, 0f);
+                rt.offsetMin = new Vector2(40f, rt.offsetMin.y);
+                rt.offsetMax = new Vector2(-40f, rt.offsetMax.y);
+            }
+        }
     }
 
     void StyleButton(string name, Color bg, Color textColor, float size,
