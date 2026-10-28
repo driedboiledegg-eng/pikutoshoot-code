@@ -194,6 +194,63 @@ RECIPES = [
     dict(raw="deep/claw_rock.png", out="objects_deep", name="deep_claw_rock", width=88, merge=160),
     dict(raw="deep/bone_pile.png", out="objects_deep", name="deep_bone_pile", width=128, merge=200, keep_specks=True),
     dict(raw="deep/cave.png", out="objects_deep", name="deep_cave", width=160, merge=200),
+    # ━━━ 2章（エルフの森、2026-10-28）━━━ 元の絵は ArtSource/raw/ch2/（シートは段ごとに切った物：_l2＝広い模様、_l3＝茂み、_l4＝小物）
+    #   L1 は make_l1.py（README の NEAREST の手順）で別に作る。L2〜L4 は 5px＝1ドット（1章と同じくらいの大きさになる）
+    #   草原（1・2）
+    dict(raw="ch2/meadow_l2.png", out="ground_meadow/L2_moss",         name="c2_meadow_l2", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch2/meadow_l3.png", out="ground_meadow/L3_undergrowth",  name="c2_meadow_l3", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch2/meadow_l4.png", out="ground_meadow/L4_decor",        name="c2_meadow_l4", sheet=True, merge=8, cell=5, colors=32, keep_specks=True),
+    #   河原（3・4）
+    dict(raw="ch2/river_l2.png", out="ground_river/L2_moss",         name="c2_river_l2", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch2/river_l3.png", out="ground_river/L3_undergrowth",  name="c2_river_l3", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch2/river_l4.png", out="ground_river/L4_decor",        name="c2_river_l4", sheet=True, merge=8, cell=5, colors=32, keep_specks=True),
+    #   苔の森（5・6・9）
+    dict(raw="ch2/mossforest_l2.png", out="ground_mossforest/L2_moss",         name="c2_mossforest_l2", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch2/mossforest_l3.png", out="ground_mossforest/L3_undergrowth",  name="c2_mossforest_l3", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch2/mossforest_l4.png", out="ground_mossforest/L4_decor",        name="c2_mossforest_l4", sheet=True, merge=8, cell=5, colors=32, keep_specks=True),
+    #   樹上の里（7・8）
+    dict(raw="ch2/treetop_l2a.png", out="ground_treetop/L2_moss", name="c2_treetop_l2a", cell=5, colors=32, merge=40),
+    dict(raw="ch2/treetop_l2b.png", out="ground_treetop/L2_moss", name="c2_treetop_l2b", cell=5, colors=32, merge=40),
+    dict(raw="ch2/treetop_l2c.png", out="ground_treetop/L2_moss", name="c2_treetop_l2c", cell=5, colors=32, merge=40),
+    dict(raw="ch2/treetop_l2d.png", out="ground_treetop/L2_moss", name="c2_treetop_l2d", cell=5, colors=32, merge=40),
+    dict(raw="ch2/treetop_l3.png", out="ground_treetop/L3_undergrowth",  name="c2_treetop_l3", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch2/treetop_l4.png", out="ground_treetop/L4_decor",        name="c2_treetop_l4", sheet=True, merge=8, cell=5, colors=32, keep_specks=True),
+    #   光る苔と世界樹（10〜12）
+    dict(raw="ch2/worldtree_l2a.png", out="ground_worldtree/L2_moss", name="c2_worldtree_l2a", cell=5, colors=32, merge=40),
+    dict(raw="ch2/worldtree_l2b.png", out="ground_worldtree/L2_moss", name="c2_worldtree_l2b", cell=5, colors=32, merge=40),
+    dict(raw="ch2/worldtree_l2c.png", out="ground_worldtree/L2_moss", name="c2_worldtree_l2c", cell=5, colors=32, merge=40),
+    dict(raw="ch2/worldtree_l2d.png", out="ground_worldtree/L2_moss", name="c2_worldtree_l2d", cell=5, colors=32, merge=40),
+    dict(raw="ch2/worldtree_l3.png", out="ground_worldtree/L3_undergrowth",  name="c2_worldtree_l3", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch2/worldtree_l4.png", out="ground_worldtree/L4_decor",        name="c2_worldtree_l4", sheet=True, merge=8, cell=5, colors=32, keep_specks=True),
+    #   地上物（シートから1つずつ切った物。width は出力の横幅、32px＝1マス）
+    dict(raw="ch2/meadow_tree.png", out="objects_meadow", name="c2_meadow_tree", width=112, merge=40),
+    dict(raw="ch2/meadow_flower_bush.png", out="objects_meadow", name="c2_meadow_flower_bush", width=112, merge=40),
+    dict(raw="ch2/meadow_boulder.png", out="objects_meadow", name="c2_meadow_boulder", width=72, merge=40),
+    dict(raw="ch2/meadow_rock.png", out="objects_meadow", name="c2_meadow_rock", width=32, merge=40),
+    dict(raw="ch2/meadow_standing_stone.png", out="objects_meadow", name="c2_meadow_standing_stone", width=48, merge=40),
+    dict(raw="ch2/meadow_signpost.png", out="objects_meadow", name="c2_meadow_signpost", width=40, merge=40),
+    dict(raw="ch2/meadow_tall_grass.png", out="objects_meadow", name="c2_meadow_tall_grass", width=48, merge=40),
+    dict(raw="ch2/river_driftwood.png", out="objects_river", name="c2_river_driftwood", width=112, merge=40),
+    dict(raw="ch2/river_stone_stack.png", out="objects_river", name="c2_river_stone_stack", width=48, merge=40),
+    dict(raw="ch2/river_post.png", out="objects_river", name="c2_river_post", width=28, merge=40),
+    dict(raw="ch2/river_boat.png", out="objects_river", name="c2_river_boat", width=112, merge=40),
+    dict(raw="ch2/river_reeds.png", out="objects_river", name="c2_river_reeds", width=56, merge=40),
+    dict(raw="ch2/river_log_bridge.png", out="objects_river", name="c2_river_log_bridge", width=144, merge=40),
+    dict(raw="ch2/river_watch_post.png", out="objects_river", name="c2_river_watch_post", width=88, merge=40),
+    dict(raw="ch2/mossforest_tree.png", out="objects_mossforest", name="c2_mossforest_tree", width=112, merge=40),
+    dict(raw="ch2/mossforest_fallen_log.png", out="objects_mossforest", name="c2_mossforest_fallen_log", width=128, merge=40),
+    dict(raw="ch2/mossforest_giant_mushroom.png", out="objects_mossforest", name="c2_mossforest_giant_mushroom", width=96, merge=40),
+    dict(raw="ch2/mossforest_fern.png", out="objects_mossforest", name="c2_mossforest_fern", width=72, merge=40),
+    dict(raw="ch2/mossforest_hollow_stump.png", out="objects_mossforest", name="c2_mossforest_hollow_stump", width=56, merge=40),
+    dict(raw="ch2/mossforest_glow_flowers.png", out="objects_mossforest", name="c2_mossforest_glow_flowers", width=48, merge=40),
+    dict(raw="ch2/mossforest_vine_rock.png", out="objects_mossforest", name="c2_mossforest_vine_rock", width=72, merge=40),
+    dict(raw="ch2/treetop_treehouse.png", out="objects_treetop", name="c2_treetop_treehouse", width=176, merge=40),
+    dict(raw="ch2/treetop_rope_bridge.png", out="objects_treetop", name="c2_treetop_rope_bridge", width=144, merge=40),
+    dict(raw="ch2/treetop_lookout.png", out="objects_treetop", name="c2_treetop_lookout", width=96, merge=40),
+    dict(raw="ch2/treetop_lantern.png", out="objects_treetop", name="c2_treetop_lantern", width=40, merge=40),
+    dict(raw="ch2/treetop_banner.png", out="objects_treetop", name="c2_treetop_banner", width=44, merge=40),
+    dict(raw="ch2/treetop_barrels.png", out="objects_treetop", name="c2_treetop_barrels", width=96, merge=40),
+    dict(raw="ch2/treetop_shrine.png", out="objects_treetop", name="c2_treetop_shrine", width=80, merge=40),
 ]
 
 

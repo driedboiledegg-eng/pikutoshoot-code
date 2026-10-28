@@ -180,3 +180,17 @@
 | 10 | 光る苔の森 | ch2_glowing_moss | (0.90, 0.79) |
 | 11 | 世界樹の根 | ch2_world_tree_roots | (0.80, 0.80) |
 | 12 | 世界樹 | ch2_world_tree_crown | (0.78, 0.90) |
+
+## 9. 地面・地上物（2026-10-28 取り込み）
+元の絵は `ArtSource/raw/ch2/`。取り込みのレシピは `Tools/build_assets.py` の「2章」（`python3 Tools/build_assets.py c2_`）。L1 は `Tools/make_l1.py`。
+L2〜L4 は、1枚のシートを段ごとに切った物（_l2・_l3・_l4）。樹上の里・世界樹の L2 は葉がくっつくので4等分した（_l2a〜d）。
+
+| セット | 面 | 地面（`Assets/assets/`） | 地上物 |
+|---|---|---|---|
+| 草原 | 1・2 | `ground_meadow`（L1 16枚・L2 4・L3 4・L4 6） | `objects_meadow`：木・花の茂み・苔の岩・小岩・葉の石碑・道標・背の高い草 |
+| 河原 | 3・4 | `ground_river`（同） | `objects_river`：流木・積み石・杭・小舟・葦・丸太の橋・見張りの台 |
+| 苔の森 | 5・6・9 | `ground_mossforest`（同） | `objects_mossforest`：細い木・苔の倒木・大きなキノコ・シダ・うろの切り株・光る花・蔦の岩 |
+| 樹上の里 | 7・8 | `ground_treetop`（同） | `objects_treetop`：樹上の家・吊り橋・見張り台・灯り・旗・樽と木箱・祠 |
+| 光る苔と世界樹 | 10〜12 | `ground_worldtree`（同） | （世界樹の地上物 D-5 はまだ届いていない） |
+
+地面のレイヤーセット・地上物のセット（GroundData）は、2章のステージを作る時にまとめて作る（1章の `Chapter1StagesMenu` と同じ形）。
