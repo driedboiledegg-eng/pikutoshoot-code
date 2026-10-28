@@ -319,8 +319,20 @@ public class MeleeWeapon : WeaponBase
     // 目標の今の位置（倒れて消えたら最後の位置）
     Vector3 TargetPos()
     {
+        DropReflectedTarget();
         if (currentTarget != null) lastTargetPosition = currentTarget.transform.position;
         return lastTargetPosition;
+    }
+
+    // ★ 2026-10-28：狙っていた敵の弾が反射されて（自分の弾になって）飛んでいったら、もう追わない。
+    //   以前は、盾・村長の木剣が反射した弾を追いかけ、2回目以降の斬撃が弾の飛ぶ先（射程の外の敵）まで届いていた
+    bool DropReflectedTarget()
+    {
+        if (currentTarget == null) return false;
+        WeaponProjectile p = currentTarget.GetComponent<WeaponProjectile>();
+        if (p == null || p.isEnemyProjectile) return false;
+        currentTarget = null;   // 斬る位置は、反射した時の位置（lastTargetPosition）のまま
+        return true;
     }
 
     IEnumerator PlayMotion(int index)
@@ -452,6 +464,7 @@ public class MeleeWeapon : WeaponBase
     // ── Preparing：目標に向かって飛ぶ ──
     public override void OnPreparingUpdate()
     {
+        DropReflectedTarget();   // ★ ほかの武器が反射した弾は追わない
         if (currentTarget == null)
         {
             // 目標を見失ったら帰還
