@@ -51,6 +51,8 @@
 | `player_death` | 倒れた（コアが砕ける） | 1〜2秒 |
 | `skill_cast` | スキルを使った | 0.4秒 |
 | `skill_auto` | 自動のスキルが発動した（無ければ skill_cast） | 0.3秒 |
+| `skill_charge` | スキルの「ため」が始まった（2026-10-28） | 0.3〜0.6秒 |
+| `skill_release` | スキルを放った瞬間（2026-10-28） | 0.3秒 |
 | `enemy_skill` | 敵がスキルを使った | 0.4秒 |
 | `wave_start` | Wave が始まる | 0.5〜1秒 |
 | `boss_appear` | ボス・中ボスの登場 | 1〜2秒 |

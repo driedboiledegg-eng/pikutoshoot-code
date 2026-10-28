@@ -8,6 +8,8 @@ using System.Collections.Generic;
 //   Lv3：隠れる時間+0.5秒　Lv5：隠れた瞬間、周りの敵をすくませる
 public class FeatherHideSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Wind;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Puff;
     protected override float DefaultEnemyWindup => 0.25f;   // とっさに使う
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;

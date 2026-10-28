@@ -8,6 +8,8 @@ using System.Collections;
 //   Lv3：幻猪+1（2頭）／敵は突進の距離+30%　Lv5：止まった所で衝撃波
 public class BoarChargeSkill : DragSkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Summon;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
 
     // ★ 敵が使う時の「ため」とモーション
     protected override float DefaultEnemyWindup => 0f;  // 自分で予告する／ためは無し
@@ -35,6 +37,23 @@ public class BoarChargeSkill : DragSkillBase
     public float enemySpeed = 9f;
 
     SpriteRenderer aim;
+
+    // ★ 2026-10-28：ためている間、幻の猪が魔法陣からせり上がり、足踏みしてから突っ込む
+    SkillCastFx.Emerging emerging;
+    protected override float PlayerChargeTime => 0.55f;
+    protected override Vector2 CastAim => fireDirection.sqrMagnitude > 0.0001f ? fireDirection : base.CastAim;
+    protected override SkillCastFx.Charge BeginChargeFx(float duration)
+    {
+        SkillCastFx.Charge c = base.BeginChargeFx(duration);
+        if (!IsEnemyCast)
+        {
+            Vector2 d = fireDirection.sqrMagnitude > 0.0001f ? fireDirection.normalized : Vector2.up;
+            emerging = SkillCastFx.Emerge(phantomSprite, CasterPosition - (Vector3)(d * 0.35f) + Vector3.down * 0.3f,
+                phantomSize, phantomColor, duration * 0.9f, d.x < 0f);
+        }
+        return c;
+    }
+    protected override void OnChargeCancelled() { if (emerging != null) emerging.Vanish(); }
 
     // 敵が使う時：プレイヤーが突進の届く所にいる時だけ
     protected override bool AIWantsToCast() => NearestOpponent(enemyDistance * 1.2f) != null;
@@ -67,6 +86,7 @@ public class BoarChargeSkill : DragSkillBase
         }
 
         float len = distance * range;
+        if (emerging != null) { emerging.Vanish(); emerging = null; }
         if (currentLevel >= 3)
         {
             Launch(Rotate(dir, 12f), damage, len);

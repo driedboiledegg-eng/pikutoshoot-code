@@ -246,17 +246,22 @@ public class SkillDetailPanelUI : MonoBehaviour
         }
 
         // 小さなタイル：MP・CT は必ず、範囲・持続は ×1.0 でない時だけ
-        var tiles = new List<(string icon, string label, string value)>
+        // ★ 2026-10-28：プレイヤーが使う時に意味のある物だけ（常時のスキルは MP・CT を出さない。範囲・持続はスキルが使う時だけ）
+        var tiles = new List<(string icon, string label, string value)>();
+        if (body == null || !body.IsPassive)
         {
-            ("Types/cost_mp", "MP", V($"{cur.mpCost}", $"{next.mpCost}", next.mpCost < cur.mpCost)),
-            ("Types/cost_cooldown", "CT", V($"{cur.cooldown:0.#}秒", $"{next.cooldown:0.#}秒", next.cooldown < cur.cooldown)),
-        };
-        if (!Mathf.Approximately(cur.rangeMultiplier, 1f) || !Mathf.Approximately(next.rangeMultiplier, 1f))
+            tiles.Add(("Types/cost_mp", "MP", V($"{cur.mpCost}", $"{next.mpCost}", next.mpCost < cur.mpCost)));
+            tiles.Add(("Types/cost_cooldown", "CT", V($"{cur.cooldown:0.#}秒", $"{next.cooldown:0.#}秒", next.cooldown < cur.cooldown)));
+        }
+        if ((body == null || body.PlayerUsesRange) && (!Mathf.Approximately(cur.rangeMultiplier, 1f) || !Mathf.Approximately(next.rangeMultiplier, 1f)))
             tiles.Add(("Types/stat_area", "範囲", V($"×{cur.rangeMultiplier:0.##}", $"×{next.rangeMultiplier:0.##}", next.rangeMultiplier > cur.rangeMultiplier)));
-        if (!Mathf.Approximately(cur.durationMultiplier, 1f) || !Mathf.Approximately(next.durationMultiplier, 1f))
+        if ((body == null || body.PlayerUsesDuration) && (!Mathf.Approximately(cur.durationMultiplier, 1f) || !Mathf.Approximately(next.durationMultiplier, 1f)))
             tiles.Add(("Types/stat_duration", "持続", V($"×{cur.durationMultiplier:0.##}", $"×{next.durationMultiplier:0.##}", next.durationMultiplier > cur.durationMultiplier)));
-        RectTransform grid = DetailKit.TileGrid(content, Mathf.Min(tiles.Count, 3), 140f, 1000f);
-        foreach (var t in tiles) DetailKit.StatTile(grid, t.icon, t.label, t.value, DetailKit.TileStyle.Parchment, 40f);
+        if (tiles.Count > 0)
+        {
+            RectTransform grid = DetailKit.TileGrid(content, Mathf.Min(tiles.Count, 3), 140f, 1000f);
+            foreach (var t in tiles) DetailKit.StatTile(grid, t.icon, t.label, t.value, DetailKit.TileStyle.Parchment, 40f);
+        }
 
         BuildInfo(data, cur, next, isMax);
     }

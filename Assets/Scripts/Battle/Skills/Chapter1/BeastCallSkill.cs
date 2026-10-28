@@ -8,6 +8,8 @@ using System.Collections.Generic;
 //   Lv3：+1体　Lv5：仲間（プレイヤー）は2倍長く残る
 public class BeastCallSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Summon;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.8f;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Beast;

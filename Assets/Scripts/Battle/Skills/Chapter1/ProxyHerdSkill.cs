@@ -8,6 +8,8 @@ using UnityEngine;
 //   Lv3：代わりに受ける量 −20%　Lv5：時間+3秒
 public class ProxyHerdSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Summon;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.6f;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Beast;

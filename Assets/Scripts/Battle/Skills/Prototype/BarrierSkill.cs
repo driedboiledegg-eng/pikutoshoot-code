@@ -3,6 +3,7 @@ using System.Collections;
 
 public class BarrierSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Guard;   // ★ 2026-10-28 ための演出
     [Header("=== バリアスキル設定 ===")]
     public float barrierDuration = 5f;
     public float barrierRadius   = 1.5f;

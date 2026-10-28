@@ -6,6 +6,7 @@ using System.Collections.Generic;
 //   Lv3：鴉+2　Lv5：つつかれた相手は受けるダメージ+10%（3秒）
 public class CrowFlockSkill : AutoSkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Summon;   // ★ 2026-10-28 ための演出
 
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Spread;

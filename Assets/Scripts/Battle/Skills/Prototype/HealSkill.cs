@@ -2,6 +2,7 @@ using UnityEngine;
 
 public class HealSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Holy;   // ★ 2026-10-28 ための演出
     [Header("=== 回復演出 ===")]
     [Tooltip("光の膨らみのスプライト（Common/Glow流用可）")]
     public Sprite glowSprite;

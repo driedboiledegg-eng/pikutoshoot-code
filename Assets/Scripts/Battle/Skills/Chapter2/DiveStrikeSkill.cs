@@ -10,6 +10,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class DiveStrikeSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Wind;   // ★ 2026-10-28 ための演出
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Spread;
     protected override float DefaultEnemyWindup => 0.5f;
     protected override Color SkillColor => color;
@@ -28,8 +29,21 @@ public class DiveStrikeSkill : SkillBase
     public override bool IsAuto => true;
     protected override bool CheckCondition() => IsEnemyCast || AIWantsToCast();
 
+    // ★ 2026-10-28：ためている間、鷹が魔法陣から現れる（放つ時に本物の動きへ入れ替わる）
+    SkillCastFx.Emerging emerging;
+    protected override SkillCastFx.Charge BeginChargeFx(float duration)
+    {
+        SkillCastFx.Charge c = base.BeginChargeFx(duration);
+        if (!IsEnemyCast && hawkSprite != null)
+            emerging = SkillCastFx.Emerge(hawkSprite, CasterPosition + new Vector3(0.7f, -0.2f, 0f), 0.85f, Color.white, duration * 0.9f, false,
+                MagicCircleTextures.Style.Rune);
+        return c;
+    }
+    protected override void OnChargeCancelled() { if (emerging != null) emerging.Vanish(); }
+
     protected override void OnActivate()
     {
+        if (emerging != null) { emerging.Vanish(); emerging = null; }
         SkillLevelData lv = LevelData;
         float damage = lv != null ? CalculateDamage(lv) : 20f;
         Transform t = NearestOpponent(Range(currentLevel));

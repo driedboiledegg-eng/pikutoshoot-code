@@ -6,6 +6,9 @@ using UnityEngine;
 //   Lv3：範囲+30%　Lv5：すくんだ相手は受けるダメージ+20%（3秒）
 public class HowlSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Roar;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
+    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
 
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Howl;

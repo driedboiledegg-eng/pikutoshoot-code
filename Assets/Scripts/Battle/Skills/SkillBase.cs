@@ -49,6 +49,23 @@ public abstract class SkillBase : MonoBehaviour
     // スキルの色（魔法陣・光の粒）
     protected virtual Color SkillColor => EnemySkillEffect.ColorFor(skillData);
 
+    // ━━━ ★ 2026-10-28：使う前の「ため」と、放つ瞬間の演出（SkillCastFx）━━━
+    //   CastMotif：ための種類（子クラスで上書きする）　PlayerChargeTime：プレイヤーがためる秒数（自動は短め）
+    //   BeginChargeFx を上書きすると、専用の「ため」を足せる（幻の猪が魔法陣からせり上がる など）
+    protected virtual SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Arcane;
+    protected virtual float PlayerChargeTime => IsAuto ? 0.3f : 0.5f;
+    protected virtual Vector2 CastAim
+    {
+        get { Transform t = NearestOpponent(); return t != null ? (Vector2)(t.position - CasterPosition) : Vector2.up; }
+    }
+    protected SkillCastFx.Look CastLook() => new SkillCastFx.Look
+    {
+        motif = CastMotif, color = SkillColor, circle = CastCircle ?? MagicCircleTextures.Style.Rune,
+        icon = skillData != null ? skillData.iconSprite : null, enemy = IsEnemyCast, auto = IsAuto, aim = CastAim,
+    };
+    protected virtual SkillCastFx.Charge BeginChargeFx(float duration) =>
+        SkillCastFx.Begin(CastLook(), CasterTransform, CasterPosition, duration);
+
     // ━━━ ★ 狙いの補助（2026-10-23）：スキルを選んでいる間だけ出す ━━━
     //   範囲のスキルは PreviewRadius（効く半径）を返すと、使い手の周りに円が出る。
     //   向きを選ぶスキル（猪・狐）は ShowAimPreview / UpdateAimPreview を上書きして帯を出す
@@ -74,6 +91,10 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 2026-10-28：詳細に出す「効き目」（名前と値）。lv はそのレベルのデータ、level は Lv の数字。
     //   スキルの設定（Prefab の値）とレベルから計算する。強化の画面（Prefab のまま）でも戦闘中でも同じ物を出す
     public virtual void Describe(List<(string label, string value)> o, SkillLevelData lv, int level) { }
+    // ★ 2026-10-28：強化の画面で「範囲」「持続」を出すか（プレイヤーが使う時に、その値で何かが変わるスキルだけ true）
+    //   号令の範囲（味方にかける広さ）などは、プレイヤーには味方がいないので出さない
+    public virtual bool PlayerUsesRange => false;
+    public virtual bool PlayerUsesDuration => false;
     // ★ 2026-10-28：使った結果（自分にかかる強化・守り・回復の合計）。詳細の画面で「今 → 使うと」を出すのに使う。
     //   power・speed・taken は掛ける倍率（重ねがけは掛け算）。heal は回復の合計（すぐ＋持続）。maxHP は使い手の最大HP
     public struct Outcome { public float power, speed, taken, heal, duration, crit, magicTaken, mp; public int guard; }
@@ -278,7 +299,8 @@ public abstract class SkillBase : MonoBehaviour
             caster.PayHP(caster.MaxHP * hpCostRatio);
 
         // ★ 準備時間・余韻時間が設定されていなければ、従来通り即座に発動する
-        if (prepareDuration > 0f || postActivateDuration > 0f || (IsEnemyCast && EnemyWindup > 0f))
+        bool playerCharge = !IsEnemyCast && prepareDuration <= 0f && PlayerChargeTime > 0f;   // ★ 2026-10-28 プレイヤーもためる
+        if (prepareDuration > 0f || postActivateDuration > 0f || (IsEnemyCast && EnemyWindup > 0f) || playerCharge)
         {
             StartCoroutine(ActivateWithTiming());
         }
@@ -286,6 +308,7 @@ public abstract class SkillBase : MonoBehaviour
         {
             NotifyActivation();
             PlayCastBurst();
+            if (IsEnemyCast && CasterAlive) SkillCastFx.ReleaseOnly(CastLook(), CasterPosition);   // ★ ためない敵のスキルも、放つ瞬間ははじける
             OnActivate();
             BeginCooldown();
         }
@@ -321,6 +344,7 @@ public abstract class SkillBase : MonoBehaviour
 
         float prepare = prepareDuration;
         bool notified = false;
+        SkillCastFx.Charge charge = null;
 
         // ★ 敵：足を止めて、スキル名・モーション・集まる光を見せてから使う
         if (IsEnemyCast && EnemyWindup > 0f)
@@ -329,6 +353,15 @@ public abstract class SkillBase : MonoBehaviour
             NotifyActivation();
             notified = true;
             PlayEnemyWindup(prepare);
+            charge = BeginChargeFx(prepare);
+        }
+        // ★ 2026-10-28 プレイヤー：名前を出し、ためてから放つ
+        else if (!IsEnemyCast && prepareDuration <= 0f && PlayerChargeTime > 0f && CasterAlive)
+        {
+            prepare = PlayerChargeTime;
+            NotifyActivation();
+            notified = true;
+            charge = BeginChargeFx(prepare);
         }
 
         if (prepareDuration > 0f)
@@ -342,13 +375,15 @@ public abstract class SkillBase : MonoBehaviour
         // ★ ためている間に使い手が倒れたら、やめる
         if (!CasterAlive)
         {
+            if (charge != null) charge.Cancel();
+            OnChargeCancelled();
             isBusy = false;
             yield break;
         }
 
         // スキル発動！
         if (!notified) NotifyActivation();
-        PlayCastBurst();
+        if (charge != null) charge.Release(); else PlayCastBurst();
         OnActivate();
 
         if (postActivateDuration > 0f)
@@ -410,6 +445,9 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 準備時間の開始時に呼ばれる（子クラスでオーバーライドして
     //   「力をためている」予兆演出を再生する）
     protected virtual void OnPrepareStart() { }
+
+    // ★ ためている間に使い手が倒れて、やめた時（せり上がった絵を消す など）
+    protected virtual void OnChargeCancelled() { }
 
     // ★ 外部からクールタイムを開始するメソッド
     // コルーチンの最後などから呼ぶ

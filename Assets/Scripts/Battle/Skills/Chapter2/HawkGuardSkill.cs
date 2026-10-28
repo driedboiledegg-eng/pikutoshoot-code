@@ -10,6 +10,8 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class HawkGuardSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Wind;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.7f;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Beast;
@@ -42,8 +44,21 @@ public class HawkGuardSkill : SkillBase
         return summoned.Count < maxSummoned;
     }
 
+    // ★ 2026-10-28：ためている間、鷹が魔法陣から現れる（放つ時に本物の動きへ入れ替わる）
+    SkillCastFx.Emerging emerging;
+    protected override SkillCastFx.Charge BeginChargeFx(float duration)
+    {
+        SkillCastFx.Charge c = base.BeginChargeFx(duration);
+        if (!IsEnemyCast && hawkSprite != null)
+            emerging = SkillCastFx.Emerge(hawkSprite, CasterPosition + new Vector3(0.7f, -0.2f, 0f), 0.85f, Color.white, duration * 0.9f, false,
+                MagicCircleTextures.Style.Rune);
+        return c;
+    }
+    protected override void OnChargeCancelled() { if (emerging != null) emerging.Vanish(); }
+
     protected override void OnActivate()
     {
+        if (emerging != null) { emerging.Vanish(); emerging = null; }
         if (IsEnemyCast)
         {
             if (hawkEnemy == null) return;

@@ -9,6 +9,8 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class LifeSeedSkill : AutoSkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Nature;   // ★ 2026-10-28 ための演出
+    protected override float PlayerChargeTime => 0.15f;   // 危ない時の助けなので、ためは短く
     protected override float DefaultEnemyWindup => 0f;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Holy;
     protected override Color SkillColor => color;

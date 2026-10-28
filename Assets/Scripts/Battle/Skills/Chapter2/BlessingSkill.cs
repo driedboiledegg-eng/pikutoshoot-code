@@ -26,6 +26,20 @@ public class BlessingSkill : SkillBase
     public float autoNear;
 
     public override bool IsAuto => mode == Mode.Auto;
+    // ★ 強化の画面：範囲は押し返す結界だけ、持続は時間で切れる強化・持続回復だけ（常時・すぐ回復・守りは出さない）
+    public override bool PlayerUsesRange => repelRadius > 0f;
+    public override bool PlayerUsesDuration => mode != Mode.Passive &&
+        (power != 1f || speed != 1f || damageTaken != 1f || knockbackImmune || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f);
+    // 効き目の強さ：常時はLvごとに1割ずつ（Lv5で1.4倍）、ほかはLv5で1.3倍
+    float Boost(int level) => mode == Mode.Passive ? 1f + 0.1f * (level - 1) : level >= 5 ? 1.3f : 1f;
+
+    // ★ ための演出：回復＝光の柱、守り＝殻、速さ＝風、会心＝星、攻撃＝縮む魔法陣
+    protected override SkillCastFx.Motif CastMotif =>
+        instantHealRatio > 0f || regen > 0f || mpRestoreRatio > 0f ? SkillCastFx.Motif.Holy
+        : guardCharges > 0 || repelRadius > 0f || damageTaken < 1f || magicTaken < 1f || knockbackImmune ? SkillCastFx.Motif.Guard
+        : speed > 1f ? SkillCastFx.Motif.Wind
+        : critBonus > 0f ? SkillCastFx.Motif.Star
+        : power > 1f ? SkillCastFx.Motif.Rally : SkillCastFx.Motif.Arcane;
     public override bool IsPassive => mode == Mode.Passive;
 
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
@@ -105,7 +119,7 @@ public class BlessingSkill : SkillBase
         if ((passiveTimer -= Time.deltaTime) <= 0f)
         {
             passiveTimer = 0.5f;
-            float boost = currentLevel >= 5 ? 1.3f : 1f;
+            float boost = Boost(currentLevel);
             float Up(float m) => m == 1f ? 1f : 1f + (m - 1f) * boost;
             foreach (Component c in Targets())
                 SkillStatus.Of(c).Keep(this, 0.8f, Up(speed), Up(power),
@@ -133,7 +147,7 @@ public class BlessingSkill : SkillBase
     {
         SkillLevelData lv = LevelData;
         float d = duration * (lv != null ? lv.durationMultiplier : 1f) * (currentLevel >= 3 ? 1.3f : 1f);
-        float boost = currentLevel >= 5 ? 1.3f : 1f;
+        float boost = Boost(currentLevel);
         float Up(float m) => m == 1f ? 1f : 1f + (m - 1f) * boost;
         float flatHeal = lv != null ? CalculateHeal(lv) : 0f;
 
@@ -236,12 +250,12 @@ public class BlessingSkill : SkillBase
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
-        float boost = level >= 5 ? 1.3f : 1f;
+        float boost = Boost(level);
         float Up(float m) => m == 1f ? 1f : 1f + (m - 1f) * boost;
         if (mode == Mode.Passive) o.Add(("発動", "常に（戦いの間ずっと）"));
         else if (mode == Mode.Auto)
             o.Add(("発動", "自動：" + (autoHpBelow > 0f ? $"HPが{Pct(autoHpBelow)}以下の時" : guardCharges > 0 ? "守りが無くなった時" : autoNear > 0f ? $"相手が{autoNear:0.#}以内に来た時" : "使えるようになったら")));
-        o.Add(("かける相手", target == Target.Self ? "自分" : target == Target.Allies ? $"周りの味方（半径{radius * Rng(lv):0.#}）" : "いちばん傷ついた味方"));
+        o.Add(("かける相手", target == Target.Self ? "自分" : "自分（敵が使うと周りの仲間にも）"));
         if (power != 1f) o.Add(("攻撃", Mul(Up(power))));
         if (speed != 1f) o.Add(("速さ", Mul(Up(speed))));
         if (damageTaken != 1f) o.Add(("受けるダメージ", "-" + Pct(Mathf.Min(0.8f, (1f - damageTaken) * boost))));
@@ -267,7 +281,7 @@ public class BlessingSkill : SkillBase
     public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)
     {
         o = Neutral;
-        float boost = level >= 5 ? 1.3f : 1f;
+        float boost = Boost(level);
         float Up(float m) => m == 1f ? 1f : 1f + (m - 1f) * boost;
         float d = duration * Dur(lv) * (level >= 3 ? 1.3f : 1f);
         o.power = Up(power); o.speed = Up(speed);

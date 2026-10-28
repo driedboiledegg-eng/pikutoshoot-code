@@ -8,6 +8,8 @@ using System.Collections.Generic;
 //   Lv3：印+2　Lv5：火が落ちた所が2秒燃える
 public class StarFireSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Star;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
 
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Point;

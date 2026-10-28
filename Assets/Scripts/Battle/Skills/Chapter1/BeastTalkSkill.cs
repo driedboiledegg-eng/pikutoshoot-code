@@ -7,6 +7,9 @@ using UnityEngine;
 //   Lv3：範囲+30%　Lv5：時間+2秒
 public class BeastTalkSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Arcane;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
+    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Point;
     protected override float DefaultEnemyWindup => 0.7f;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;

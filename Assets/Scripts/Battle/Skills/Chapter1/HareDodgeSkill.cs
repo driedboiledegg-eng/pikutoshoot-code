@@ -6,6 +6,8 @@ using UnityEngine;
 //   Lv3：クールタイム短め（SkillLevelData で設定）　Lv5：よけた瞬間に周りの相手をすくませる
 public class HareDodgeSkill : AutoSkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Wind;   // ★ 2026-10-28 ための演出
+    protected override float PlayerChargeTime => 0.15f;   // 危ない時の助けなので、ためは短く
 
     // ★ 敵が使う時の「ため」とモーション
     protected override float DefaultEnemyWindup => 0f;  // 自分で予告する／ためは無し

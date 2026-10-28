@@ -10,6 +10,9 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class VineBindSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Nature;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
+    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Point;
     protected override float DefaultEnemyWindup => 0.7f;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;

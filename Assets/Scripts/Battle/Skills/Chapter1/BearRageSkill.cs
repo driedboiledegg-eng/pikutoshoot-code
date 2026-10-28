@@ -7,6 +7,8 @@ using UnityEngine;
 //   Lv5：時間+5秒
 public class BearRageSkill : SkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Rage;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
 
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Rage;

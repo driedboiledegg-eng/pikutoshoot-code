@@ -2,6 +2,7 @@ using UnityEngine;
 
 public class AutoHealSkill : AutoSkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Holy;   // ★ 2026-10-28 ための演出
     [Header("=== 自動回復設定 ===")]
     [Tooltip("このHP割合以下になると発動（0〜1）")]
     public float triggerHPRatio = 0.3f;

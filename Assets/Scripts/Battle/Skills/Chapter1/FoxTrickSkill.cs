@@ -8,6 +8,8 @@ using UnityEngine;
 //   Lv3：分身+1　Lv5：分身が消える時に小さく爆ぜる
 public class FoxTrickSkill : DragSkillBase
 {
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Summon;   // ★ 2026-10-28 ための演出
+    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
 
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Puff;
