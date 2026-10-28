@@ -159,6 +159,8 @@ public class RangedWeapon : WeaponBase
         {
             // 敵が撃った弾ではないなら対象外
             if (!proj.isEnemyProjectile) continue;
+            // ★ 2026-10-28：打ち消せない属性の弾は狙わない（魔法の守りは物理の弾を、物理の守りは魔法の弾を素通りする）
+            if (WeaponAttributeSystem.GetResult(proj.element, element, WeaponType.Defense) != CollisionResult.Cancel) continue;
 
             float dist = Vector2.Distance(
                 transform.position, proj.transform.position);

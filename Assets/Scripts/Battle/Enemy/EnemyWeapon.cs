@@ -174,6 +174,8 @@ public class EnemyWeapon : MonoBehaviour
         {
             if (proj == null || proj.isEnemyProjectile) continue;
             if (Vector2.Distance(center, proj.transform.position) > radius) continue;
+            // ★ 2026-10-28：打ち消せない属性の弾は狙わない
+            if (WeaponAttributeSystem.GetResult(proj.element, element, WeaponType.Defense) != CollisionResult.Cancel) continue;
             result.Add(proj);
         }
         return result;

@@ -45,8 +45,9 @@ public static class Chapter2SetupMenu
                 Engrave(w, (UniqueEffectType.BulletSizeUp, 1.25f, 0f), (UniqueEffectType.Penetrate, 1f, 0f),
                     (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.TripleShot, 1f, 0f));
             });
-        WeaponData slenderSword = Weapon("SlenderSword", "slender_sword", "細身の剣", "エルフの剣士の剣。1体を素早く4回斬る（強い1体を削る）。", WeaponRarity.C,
-            WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
+        // ★ 2026-10-28：魔法の近接にした（光をまとった斬撃。物理の守りに受け止められない・魔法の守りに弱い）
+        WeaponData slenderSword = Weapon("SlenderSword", "slender_sword", "細身の剣", "エルフの剣士の剣。光をまとい、1体を素早く4回斬る（魔法の近接。強い1体を削る）。", WeaponRarity.C,
+            WeaponElement.Magic, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Swing, WeaponType.Attack);
                 Orbit(w, 1.4f, 0.65f, 140f, 220f, 0.13f); Shape(w, 1f, 0f); Timing(w, 2.1f, 0.06f, 0.7f, 0.84f);
@@ -72,11 +73,13 @@ public static class Chapter2SetupMenu
                 Engrave(w, (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f),
                     (UniqueEffectType.SlowEnemy, 0.7f, 2f), (UniqueEffectType.Chain, 1f, 0f));
             });
-        WeaponData saplingStaff = Weapon("SaplingStaff", "sapling_staff", "若木の杖", "魔術師の杖。当てた敵を遅くする魔法の弾（妨害）。", WeaponRarity.R,
+        // ★ 2026-10-28：遠距離の魔法の守りにした（熊手の魔法版。遠くの魔法の弾を打ち消す。弾が無い時は敵を撃つ）
+        WeaponData saplingStaff = Weapon("SaplingStaff", "sapling_staff", "若木の杖", "樹の巫女の杖。若木の種を飛ばし、遠くの魔法の弾を打ち消す（遠距離の魔法の守り。物理の弾は通す）。弾が無い時は敵を撃ち、遅くする。", WeaponRarity.R,
             WeaponElement.Magic, MagicTemplate, LongScale, w =>
             {
-                w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Cast; w.weaponType = WeaponType.Attack;
-                Orbit(w, 1.1f, 2.4f, 85f, 55f, 0.3f); Timing(w, 5.5f, 0.15f, 0.8f, 1.2f); Power(w, 19f, 0.28f, 0f);   // 魔法の妨害
+                w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Cast; w.weaponType = WeaponType.Defense;
+                Orbit(w, 1.1f, 2.4f, 85f, 55f, 0.3f); Timing(w, 5.5f, 0.12f, 0.5f, 0.8f); Power(w, 20f, 0.29f, 0.1f);   // 遠距離の魔法の守り（熊手と同じくらい）
+                w.blockMultiplier = 2f;
                 w.projectileSpeed = 7f; w.burstCount = 1;
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.Homing, 3f, 0f),
                     (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.BulletSizeUp, 1.4f, 0f));
