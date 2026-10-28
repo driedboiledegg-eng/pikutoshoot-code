@@ -1,0 +1,39 @@
+{
+  "name": "songbird",
+  "raw": "enemy_parts/songbird_sheet.png",
+  "_note": "2章の小鳥（2026-10-28。1章の動物と同じ見下ろしの見え方）。parts はシートの左からの順",
+  "height": 22,
+  "part_scale": 0.9,
+  "merge": 8,
+  "colors": 16,
+  "eye_in_head": [
+    0.5,
+    0.42
+  ],
+  "role_scale": {
+    "head": 1.2
+  },
+  "parts": [
+    {
+      "name": "head",
+      "role": "head"
+    },
+    {
+      "name": "body",
+      "role": "body"
+    },
+    {
+      "name": "wing_r",
+      "role": "wing"
+    },
+    {
+      "name": "wing_l",
+      "role": "wing"
+    },
+    {
+      "name": "tail",
+      "role": "tail",
+      "flip_v": true
+    }
+  ]
+}

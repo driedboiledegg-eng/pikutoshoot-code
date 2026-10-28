@@ -203,3 +203,10 @@ L2〜L4 は、1枚のシートを段ごとに切った物（_l2・_l3・_l4）�
 - 立ち絵：`Assets/assets/story/portraits/elf_prince_clone_portrait.png`（240ドット幅。透けた分身に混ざったマゼンタを抜いた）
 - エルフの魔導士（E-7）も取り込んだ（30ドット）
 - 敵（プレハブ）は、2章の敵を作る時に「部品の見た目を取り込む」と一緒に作る（1章の EnemyPartsMenu と同じ形）
+
+## 11. 動物・武器・スキル・アクセサリの絵（2026-10-28 取り込み）
+- 動物（作り直した見下ろしの絵）：`Assets/assets/enemies/{songbird,squirrel,frog,deer,great_stag,hawk}`（レシピ `Tools/enemy_parts/*.json`。四つ足は狐、鳥は鴉と同じ形）
+- 武器：`Assets/assets/weapons/c2_*_00.png`（高さ100。魔導書と葉の障壁は幅80）。元 `ArtSource/raw/ch2/weapons/`
+- スキルのアイコン：`Assets/assets/skills/icons_ch2/*.png`（幅70、19個）。元 `ArtSource/raw/ch2/skills/`
+- アクセサリ：`Assets/assets/accessories/{hawk_quiver,sapling_leaf,leaf_crown}.png`（幅48）
+- 光のふちに混ざったマゼンタは、混ざった分を引き算して抜いた（さえずりの輪など、ふちが少し桃色に残った物がある）
