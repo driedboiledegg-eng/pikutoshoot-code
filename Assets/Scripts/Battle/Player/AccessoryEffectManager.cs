@@ -26,6 +26,7 @@ public class AccessoryEffectManager : MonoBehaviour
         float totalMaxMP         = 0f;
         float totalMPRecovery    = 0f;
         float totalAttackSpeed   = 0f; // チャージ時間短縮率
+        float totalRangedSpeed   = 0f; // ★ 2026-10-28 遠距離の武器だけ
         float totalCritRate      = 0f;
         float totalCritDamage    = 0f;
         float totalCooldown      = 0f; // CT短縮率
@@ -76,6 +77,9 @@ public class AccessoryEffectManager : MonoBehaviour
                         break;
                     case AccessoryEffectType.AttackSpeedUp:
                         totalAttackSpeed += effect.effectValue;
+                        break;
+                    case AccessoryEffectType.RangedAttackSpeedUp:
+                        totalRangedSpeed += effect.effectValue;
                         break;
                     case AccessoryEffectType.CriticalRateUp:
                         totalCritRate += effect.effectValue;
@@ -155,6 +159,8 @@ public class AccessoryEffectManager : MonoBehaviour
             if (totalAttackSpeed > 0)
                 weapon.chargingDuration *=
                     (1f - totalAttackSpeed);
+            if (totalRangedSpeed > 0 && weapon.weaponData != null && weapon.weaponData.moveType == WeaponMoveType.Ranged)
+                weapon.chargingDuration *= (1f - totalRangedSpeed);
         }
 
         // ===== GameManagerへの反映 =====

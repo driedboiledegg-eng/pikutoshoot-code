@@ -52,10 +52,12 @@ public static class Chapter2SkillsMenu
 
     static System.Action<SkillBase> Bless(BlessingSkill.Target target, float duration, float power = 1f, float speed = 1f,
         float taken = 1f, bool immune = false, float heal = 0f, float regen = 0f, float regenCap = 0f, int guard = 0,
-        float radius = 3f, MagicCircleTextures.Style circle = MagicCircleTextures.Style.Rune, Color? color = null)
+        float radius = 3f, MagicCircleTextures.Style circle = MagicCircleTextures.Style.Rune, Color? color = null,
+        float crit = 0f, float magicTaken = 1f, float mp = 0f, float repel = 0f, float guardPush = 0f)
         => s =>
         {
             BlessingSkill b = (BlessingSkill)s;
+            b.critBonus = crit; b.magicTaken = magicTaken; b.mpRestoreRatio = mp; b.repelRadius = repel; b.guardPushRadius = guardPush;
             b.target = target; b.duration = duration; b.power = power; b.speed = speed; b.damageTaken = taken;
             b.knockbackImmune = immune; b.instantHealRatio = heal; b.regen = regen; b.regenCap = regenCap;
             b.guardCharges = guard; b.radius = radius; b.circle = circle; b.color = color ?? Leaf;
@@ -65,8 +67,8 @@ public static class Chapter2SkillsMenu
     {
         // ─── 強化 ───
         new Def { type = SkillType.HawkEye, file = "HawkEye", name = "鷹の目", component = typeof(BlessingSkill),
-            description = "狙いを研ぎ澄ます。しばらく攻撃が強くなる",
-            setup = Bless(BlessingSkill.Target.Self, 8f, power: 1.25f, color: Gold),
+            description = "狙いを研ぎ澄ます。しばらく会心率が大きく上がる（会心の多い武器と相性がよい）",
+            setup = Bless(BlessingSkill.Target.Self, 8f, crit: 0.25f, color: Gold),
             rarity = 0, cost = 8, cooldown = Same(16), mp = Mp(20), duration = Up(1, 1.2f),
             enemies = new[] { "エルフの斥候", "浅瀬の弓長" }, enemyCooldown = 12, firstUse = 3 },
         new Def { type = SkillType.WindBlessing, file = "WindBlessing", name = "風の加護", component = typeof(BlessingSkill),
@@ -80,31 +82,31 @@ public static class Chapter2SkillsMenu
             rarity = 1, cost = 10, cooldown = Same(18), mp = Mp(25), duration = Up(1, 1.2f),
             enemies = new[] { "エルフの槍衛士" }, enemyCooldown = 13, firstUse = 2 },
         new Def { type = SkillType.LittleLight, file = "LittleLight", name = "小さな灯", component = typeof(BlessingSkill),
-            description = "小さな灯をともす。周りの味方の攻撃が少し上がる",
-            setup = Bless(BlessingSkill.Target.Allies, 8f, power: 1.15f, radius: 3f, color: Gold),
-            rarity = 0, cost = 6, cooldown = Same(15), mp = Mp(15), range = Up(1, 1.2f), duration = Up(1, 1.2f),
+            description = "小さな灯をともす。長い間、周りの味方の攻撃が少し上がる（かけっぱなし向き）",
+            setup = Bless(BlessingSkill.Target.Allies, 20f, power: 1.15f, radius: 3f, color: Gold),
+            rarity = 0, cost = 6, cooldown = Same(22), mp = Mp(10), range = Up(1, 1.2f), duration = Up(1, 1.2f),
             enemies = new[] { "エルフの見習い術士" }, enemyCooldown = 11, firstUse = 3, target = SkillTargetType.SmallArea },
         new Def { type = SkillType.Chirp, file = "Chirp", name = "さえずり", component = typeof(BlessingSkill),
-            description = "さえずりで仲間を急かす。周りの味方の攻撃と動きが少し速くなる",
-            setup = Bless(BlessingSkill.Target.Allies, 6f, speed: 1.2f, radius: 3f, color: Gold),
+            description = "さえずりで気を晴らす。MPが回復する（敵が使うと、周りの敵が少し速くなる）",
+            setup = s => { Bless(BlessingSkill.Target.Allies, 6f, speed: 1.2f, radius: 3f, color: Gold, mp: 0.3f)(s); },
             rarity = 0, cost = 6, cooldown = Same(14), mp = Mp(15), range = Up(1, 1.2f), duration = Up(1, 1.2f),
             enemies = new[] { "小鳥" }, enemyCooldown = 10, firstUse = 2, steal = 0.15f, target = SkillTargetType.SmallArea },
         new Def { type = SkillType.ForestDash, file = "ForestDash", name = "森駆け", component = typeof(BlessingSkill),
-            description = "森を駆け抜ける。短い間、とても速くなる",
-            setup = Bless(BlessingSkill.Target.Self, 4f, speed: 1.5f, color: Leaf),
+            description = "森を駆け抜ける。一瞬だけ、とても速くなる（短く強い）",
+            setup = Bless(BlessingSkill.Target.Self, 3f, speed: 2.0f, color: Leaf),
             rarity = 0, cost = 6, cooldown = Same(12), mp = Mp(15), duration = Up(1, 1.3f),
             enemies = new[] { "鹿" }, enemyCooldown = 9, firstUse = 2, steal = 0.15f },
 
         // ─── 回復 ───
         new Def { type = SkillType.HealingDrops, file = "HealingDrops", name = "癒しの雫", component = typeof(BlessingSkill),
-            description = "癒しの雫を降らせる。周りの味方が少しずつ回復する",
-            setup = Bless(BlessingSkill.Target.Allies, 6f, regen: 0.04f, regenCap: 0.25f, radius: 3.5f, circle: MagicCircleTextures.Style.Holy, color: Water),
+            description = "癒しの雫を降らせる。周りの味方が少しずつ回復し、MPも少し戻る",
+            setup = Bless(BlessingSkill.Target.Allies, 6f, regen: 0.04f, regenCap: 0.25f, radius: 3.5f, circle: MagicCircleTextures.Style.Holy, color: Water, mp: 0.1f),
             rarity = 1, cost = 10, cooldown = Up(18, 14), mp = Mp(30), baseHeal = Up(4, 8), range = Up(1, 1.3f), duration = Up(1, 1.2f),
             enemies = new[] { "エルフの癒し手" }, enemyCooldown = 9, firstUse = 3, target = SkillTargetType.SmallArea },
         new Def { type = SkillType.CheekPouch, file = "CheekPouch", name = "頬袋", component = typeof(BlessingSkill),
-            description = "頬袋の木の実をかじる。少しずつ回復する",
-            setup = Bless(BlessingSkill.Target.Self, 6f, regen: 0.03f, regenCap: 0.2f, circle: MagicCircleTextures.Style.Holy, color: Leaf),
-            rarity = 0, cost = 6, cooldown = Same(16), mp = Mp(15), baseHeal = Up(3, 6), duration = Up(1, 1.2f),
+            description = "頬袋の木の実をかじる。小さく、すぐ回復する。何度も使える",
+            setup = Bless(BlessingSkill.Target.Self, 1f, heal: 0.08f, circle: MagicCircleTextures.Style.Holy, color: Leaf),
+            rarity = 0, cost = 6, cooldown = Same(8), mp = Mp(10), baseHeal = Up(3, 6), duration = Up(1, 1.2f),
             enemies = new[] { "リス" }, enemyCooldown = 10, firstUse = 4, steal = 0.15f },
         new Def { type = SkillType.SaplingBlessing, file = "SaplingBlessing", name = "若葉の祝福", component = typeof(BlessingSkill),
             description = "若葉の光で、いちばん傷ついた味方を大きく回復する",
@@ -130,23 +132,23 @@ public static class Chapter2SkillsMenu
 
         // ─── 守り ───
         new Def { type = SkillType.LeafGuard, file = "LeafGuard", name = "葉の守り", component = typeof(BlessingSkill),
-            description = "葉の盾をかける。次に受ける攻撃を1回防ぐ（敵が使うと、傷ついた仲間にかける）",
-            setup = Bless(BlessingSkill.Target.WoundedAlly, 1f, guard: 1, circle: MagicCircleTextures.Style.Rune, color: Leaf),
-            rarity = 1, cost = 8, cooldown = Up(14, 11), mp = Mp(20),
+            description = "葉の盾を重ねる。攻撃を3回まで防ぐ。クールタイムは長い（敵が使うと、傷ついた仲間にかける）",
+            setup = Bless(BlessingSkill.Target.WoundedAlly, 1f, guard: 3, circle: MagicCircleTextures.Style.Rune, color: Leaf),
+            rarity = 1, cost = 10, cooldown = Up(28, 22), mp = Mp(30),
             enemies = new[] { "エルフの癒し手" }, enemyCooldown = 11, firstUse = 5, target = SkillTargetType.SmallArea },
         new Def { type = SkillType.BubbleGuard, file = "BubbleGuard", name = "泡の守り", component = typeof(BlessingSkill),
-            description = "泡に包まれる。次に受ける攻撃を1回防ぐ",
-            setup = Bless(BlessingSkill.Target.Self, 1f, guard: 1, color: Water),
+            description = "泡に包まれる。次の攻撃を1回防ぎ、防いだ時に周りの敵を押し返す",
+            setup = Bless(BlessingSkill.Target.Self, 1f, guard: 1, color: Water, guardPush: 2.2f),
             rarity = 0, cost = 6, cooldown = Up(16, 12), mp = Mp(15),
             enemies = new[] { "蛙" }, enemyCooldown = 12, firstUse = 1, steal = 0.15f },
         new Def { type = SkillType.AntlerWard, file = "AntlerWard", name = "角の結界", component = typeof(BlessingSkill),
-            description = "角から結界を広げる。周りの味方の受けるダメージが減る",
-            setup = Bless(BlessingSkill.Target.Allies, 6f, taken: 0.7f, radius: 3.5f, circle: MagicCircleTextures.Style.Hex, color: Gold),
+            description = "角から結界を広げる。しばらくの間、近づく敵を押し返し続ける",
+            setup = Bless(BlessingSkill.Target.Self, 6f, circle: MagicCircleTextures.Style.Hex, color: Gold, repel: 2.4f),
             rarity = 2, cost = 12, cooldown = Same(20), mp = Mp(30), range = Up(1, 1.25f), duration = Up(1, 1.2f),
             enemies = new[] { "大鹿" }, enemyCooldown = 12, firstUse = 2, steal = 0.2f, target = SkillTargetType.SmallArea },
         new Def { type = SkillType.TreeVeil, file = "TreeVeil", name = "樹の帳", component = typeof(BlessingSkill),
-            description = "光る葉の帳で包む。しばらく受けるダメージが大きく減る（敵が使うと、傷ついた仲間を包む）",
-            setup = Bless(BlessingSkill.Target.WoundedAlly, 6f, taken: 0.4f, circle: MagicCircleTextures.Style.Holy, color: Gold),
+            description = "光る葉の帳で包む。しばらく魔法の攻撃で受けるダメージが大きく減る（敵が使うと、傷ついた仲間を包む）",
+            setup = Bless(BlessingSkill.Target.WoundedAlly, 6f, magicTaken: 0.3f, circle: MagicCircleTextures.Style.Holy, color: Gold),
             rarity = 2, cost = 14, cooldown = Same(24), mp = Mp(35), duration = Up(1, 1.2f),
             enemies = new[] { "樹の巫女" }, enemyCooldown = 12, firstUse = 2, steal = 0.15f, target = SkillTargetType.SmallArea },
 
@@ -156,37 +158,32 @@ public static class Chapter2SkillsMenu
             rarity = 1, cost = 10, cooldown = Same(12), mp = Mp(25),
             baseDamage = Up(12, 24), attackRef = Up(0.4f, 0.7f), range = Up(1, 1.2f), duration = Up(1, 1.2f),
             enemies = new[] { "エルフの魔術師" }, enemyCooldown = 9, firstUse = 3 },
-        new Def { type = SkillType.LightArrowRain, file = "LightArrowRain", name = "光矢の雨", component = typeof(StarFireSkill),
-            description = "印を出し、少し後にそこへ光の矢が降る",
-            setup = s => { StarFireSkill f = (StarFireSkill)s; f.markCount = 4; f.delay = 1.1f; f.radius = 0.9f;
-                           f.markColor = new Color(1f, 0.95f, 0.6f, 0.85f); f.fireColor = new Color(1f, 1f, 0.85f, 0.95f); },
+        new Def { type = SkillType.LightArrowRain, file = "LightArrowRain", name = "光矢の雨", component = typeof(VolleySkill),
+            description = "すぐに光の矢が5本、近い相手から順に追いかけて当たる（遅れて降る星読みの火とちがい、すぐ当たる）",
+            setup = s => { VolleySkill v = (VolleySkill)s; v.mode = VolleySkill.Mode.HomingLight; v.arrows = 5; v.range = 7f;
+                           v.color = new Color(1f, 0.97f, 0.7f, 0.9f); },
             rarity = 2, cost = 12, cooldown = Same(12), mp = Mp(30),
-            baseDamage = Up(20, 36), attackRef = Up(0.6f, 1f), range = Up(1, 1.2f),
+            baseDamage = Up(8, 14), attackRef = Up(0.25f, 0.4f), range = Up(1, 1.2f),
             enemies = new[] { "エルフの魔導士" }, enemyCooldown = 8, firstUse = 3 },
-        new Def { type = SkillType.Dive, file = "Dive", name = "急降下", component = typeof(BoarChargeSkill),
-            description = "狙った方向へ鷹が急降下する。通った敵にダメージ",
-            setup = s => { BoarChargeSkill b = (BoarChargeSkill)s; b.phantomSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite);
-                           b.phantomColor = new Color(1f, 0.9f, 0.6f, 0.75f); b.speed = 14f; },
+        new Def { type = SkillType.Dive, file = "Dive", name = "急降下", component = typeof(DiveStrikeSkill),
+            description = "いちばん近い相手へ、鷹が自動で急降下する。単体に大きなダメージ（向きを決める幻猪の突進とちがう）",
+            setup = s => { DiveStrikeSkill d = (DiveStrikeSkill)s; d.hawkSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite); d.range = 6f; },
             rarity = 1, cost = 8, cooldown = Same(9), mp = Mp(20),
-            baseDamage = Up(22, 42), attackRef = Up(0.8f, 1.2f), range = Up(1, 1.25f),
+            baseDamage = Up(26, 48), attackRef = Up(0.9f, 1.3f),
             enemies = new[] { "鷹" }, enemyCooldown = 7, firstUse = 2, steal = 0.2f },
-        new Def { type = SkillType.ArrowRain, file = "ArrowRain", name = "矢雨", component = typeof(StarFireSkill),
-            description = "広い範囲に印を出し、少し後に矢がまとめて降る",
-            setup = s => { StarFireSkill f = (StarFireSkill)s; f.markCount = 5; f.delay = 1.3f; f.radius = 1.1f;
-                           f.markColor = new Color(0.9f, 0.7f, 0.4f, 0.85f); f.fireColor = new Color(0.85f, 0.75f, 0.55f, 0.95f); },
+        new Def { type = SkillType.ArrowRain, file = "ArrowRain", name = "矢雨", component = typeof(VolleySkill),
+            description = "いちばん近い相手の方向へ、扇の形にすぐ矢が降る。当たった相手は遅くなる",
+            setup = s => { VolleySkill v = (VolleySkill)s; v.mode = VolleySkill.Mode.Fan; v.fanAngle = 70f; v.range = 6f;
+                           v.slowMultiplier = 0.6f; v.slowDuration = 2f; v.color = new Color(0.9f, 0.75f, 0.5f, 0.9f); },
             rarity = 2, cost = 12, cooldown = Same(13), mp = Mp(30),
-            baseDamage = Up(16, 30), attackRef = Up(0.5f, 0.9f), range = Up(1, 1.2f),
+            baseDamage = Up(14, 26), attackRef = Up(0.45f, 0.8f), range = Up(1, 1.2f),
             enemies = new[] { "浅瀬の弓長" }, enemyCooldown = 9, firstUse = 4, steal = 0.15f },
-        new Def { type = SkillType.HawkCall, file = "HawkCall", name = "鷹の呼び声", component = typeof(BeastCallSkill),
-            description = "鷹を呼ぶ。しばらく一緒に戦う",
-            setup = s => { BeastCallSkill c = (BeastCallSkill)s; c.callCount = 1; c.maxSummoned = 3; c.color = Gold;
-                           GameObject hawk = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/鷹.prefab");
-                           c.animalPrefabs = hawk != null ? new[] { hawk } : new GameObject[0];
-                           c.petPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WolfPet);
-                           Sprite hs = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite);
-                           c.petSprites = hs != null ? new[] { hs } : new Sprite[0]; },
-            rarity = 1, cost = 10, cooldown = Same(20), mp = Mp(30),
-            baseDamage = Up(12, 24), attackRef = Up(0.4f, 0.8f), duration = Up(1, 1.3f),
+        new Def { type = SkillType.HawkCall, file = "HawkCall", name = "鷹の呼び声", component = typeof(HawkGuardSkill),
+            description = "護衛の鷹を呼ぶ。しばらく周りを飛び、近づく敵の弾を落とす（敵が使うと、鷹を呼ぶ）",
+            setup = s => { HawkGuardSkill h = (HawkGuardSkill)s; h.duration = 10f; h.interval = 0.45f; h.guardRadius = 2.6f; h.color = Gold;
+                           h.hawkSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite);
+                           h.hawkEnemy = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/鷹.prefab"); h.maxSummoned = 3; },
+            rarity = 1, cost = 10, cooldown = Same(22), mp = Mp(30), duration = Up(1, 1.3f),
             enemies = new[] { "エルフの鷹匠" }, enemyCooldown = 12, firstUse = 2 },
         new Def { type = SkillType.SplitImage, file = "SplitImage", name = "分身", component = typeof(SplitImageSkill),
             description = "しばらくの間、装備している武器が光の分身になり、援護射撃をする（敵が使うと、写しが同時に光の矢を放つ）",
@@ -225,6 +222,9 @@ public static class Chapter2SkillsMenu
         string path = $"{PrefabFolder}/{d.file}Skill.prefab";
         bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
         GameObject obj = exists ? PrefabUtility.LoadPrefabContents(path) : new GameObject($"{d.file}Skill");
+        // ★ 仕組みを替えたスキル（光矢の雨：星読みの火 → 一斉射など）は、前の仕組みを外す
+        foreach (SkillBase old in obj.GetComponents<SkillBase>())
+            if (old.GetType() != d.component) Object.DestroyImmediate(old);
         SkillBase skill = (SkillBase)obj.GetComponent(d.component);
         if (skill == null) skill = (SkillBase)obj.AddComponent(d.component);
         skill.skillName = d.name;
@@ -243,15 +243,9 @@ public static class Chapter2SkillsMenu
         string path = $"{DataFolder}/{d.file}_Data.asset";
         SkillData data = AssetDatabase.LoadAssetAtPath<SkillData>(path);
         Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{IconFolder}/{d.icon ?? d.file}.png");
-        if (data != null)
-        {
-            data.skillPrefab = prefab;
-            if (icon != null) data.iconSprite = icon;
-            EditorUtility.SetDirty(data);
-            return data;
-        }
-
-        data = ScriptableObject.CreateInstance<SkillData>();
+        // ★ 2026-10-28：2章のスキルは、ここの値が正（毎回入れ直す。役割分けで値を直したため）
+        bool isNew = data == null;
+        if (isNew) data = ScriptableObject.CreateInstance<SkillData>();
         data.skillName = d.name;
         data.description = d.description;
         data.skillType = d.type;
@@ -278,7 +272,8 @@ public static class Chapter2SkillsMenu
                 levelDescription = i == 2 ? "特殊効果1が付く" : i == 4 ? "特殊効果2が付く" : "",
             };
         data.effectValue = data.levelData[0].baseDamage + data.levelData[0].baseHeal;
-        AssetDatabase.CreateAsset(data, path);
+        if (isNew) AssetDatabase.CreateAsset(data, path);
+        EditorUtility.SetDirty(data);
         return data;
     }
 

@@ -48,6 +48,18 @@ public class BlessingSkill : SkillBase
     [Tooltip("攻撃を1回防ぐ「よけ」を、この数まで持たせる（0で無し）")]
     public int guardCharges;
 
+    [Header("=== 2026-10-28 足した効き目 ===")]
+    [Tooltip("会心率に足す（0.25＝+25%）")]
+    public float critBonus;
+    [Tooltip("魔法の攻撃で受けるダメージの倍率（0.3＝−70%）")]
+    public float magicTaken = 1f;
+    [Tooltip("すぐ回復するMP（最大MPの割合。プレイヤーだけ）")]
+    public float mpRestoreRatio;
+    [Tooltip("続く間、この半径に入った相手を押し返し続ける（0で無し）")]
+    public float repelRadius;
+    [Tooltip("守りで攻撃を防いだ時、この半径の相手を押し返す（0で無し）")]
+    public float guardPushRadius;
+
     [Header("=== 見た目 ===")]
     public MagicCircleTextures.Style circle = MagicCircleTextures.Style.Rune;
     public Color color = new Color(0.55f, 0.95f, 0.5f, 0.85f);
@@ -82,6 +94,10 @@ public class BlessingSkill : SkillBase
             if (hasBuff)
                 s.Add(d, speed: Up(speed), power: Up(power), damageTaken: damageTaken == 1f ? 1f : Mathf.Max(0.2f, 1f - (1f - damageTaken) * boost),
                       knockbackImmune: knockbackImmune, regen: regen * boost, regenCap: regenCap);
+            if (critBonus > 0f || magicTaken != 1f)
+                s.AddSpecial(d, critBonus * boost, magicTaken == 1f ? 1f : Mathf.Max(0.1f, 1f - (1f - magicTaken) * boost));
+            if (mpRestoreRatio > 0f && c is PlayerController pcMp) pcMp.RecoverMPInstant(pcMp.MaxMP * mpRestoreRatio * boost);
+            if (guardPushRadius > 0f && guardCharges > 0) PushOnGuard(s, c);
             float heal = instantHealRatio * MaxHP(c) + (instantHealRatio > 0f || regen > 0f ? flatHeal : 0f);
             if (heal > 0f) SkillEffects.Heal(c, heal);
             for (int i = 0; i < guardCharges; i++) s.AddDodge(guardCharges);
@@ -89,6 +105,37 @@ public class BlessingSkill : SkillBase
             if (Vector2.Distance(p, from) > 0.3f) SkillFx.Beam(from + Vector3.up * 0.4f, p + Vector3.up * 0.3f, color, 0.3f, 0.25f);
             SkillFx.Burst(p, 0.3f, 1.6f, SkillFx.A(color, 0.7f), 0.45f);
             SkillParticles.Burst(p + Vector3.up * 0.3f, color, 12, 2f, 0.5f, 0.12f);
+        }
+        if (repelRadius > 0f) StartCoroutine(Repel(LeveledRadius(repelRadius), d));
+    }
+
+    // 守りで防いだ時、周りの相手を押し返す（1回だけ）
+    void PushOnGuard(SkillStatus s, Component owner)
+    {
+        System.Action handler = null;
+        handler = () =>
+        {
+            s.OnDodged -= handler;
+            if (owner == null) return;
+            Vector3 p = owner.transform.position;
+            SkillFx.Burst(p, 0.35f, guardPushRadius * 2f, color, 0.4f);
+            foreach (Component t in SkillEffects.OpponentsIn(caster, p, guardPushRadius))
+                SkillEffects.Push(t, SkillEffects.PosOf(t) - p, 3f);
+        };
+        s.OnDodged += handler;
+    }
+
+    // 続く間、近づく相手を押し返し続ける結界
+    System.Collections.IEnumerator Repel(float r, float d)
+    {
+        float end = Time.time + d;
+        while (Time.time < end && CasterAlive)
+        {
+            Vector3 p = CasterPosition;
+            foreach (Component t in SkillEffects.OpponentsIn(caster, p, r))
+                SkillEffects.Push(t, SkillEffects.PosOf(t) - p, 1.2f);
+            SkillFx.Burst(p, 0.3f, r * 2f, SkillFx.A(color, 0.35f), 0.3f);
+            yield return new WaitForSeconds(0.3f);
         }
     }
 
@@ -149,8 +196,13 @@ public class BlessingSkill : SkillBase
             float total = regen * boost * d; if (regenCap > 0f) total = Mathf.Min(total, regenCap);
             o.Add(("持続回復の合計", "最大HPの" + Pct(total)));
         }
+        if (critBonus > 0f) o.Add(("会心率", "+" + Pct(critBonus * boost)));
+        if (magicTaken != 1f) o.Add(("魔法の受けるダメージ", "-" + Pct(Mathf.Min(0.9f, (1f - magicTaken) * boost))));
+        if (mpRestoreRatio > 0f) o.Add(("MP回復", "最大MPの" + Pct(mpRestoreRatio * boost)));
+        if (repelRadius > 0f) o.Add(("結界", $"半径{repelRadius * Rng(lv):0.#}に近づく相手を押し返し続ける"));
+        if (guardPushRadius > 0f) o.Add(("防いだ時", $"半径{guardPushRadius:0.#}の相手を押し返す"));
         if (guardCharges > 0) o.Add(("守り", $"攻撃を{guardCharges}回防ぐ"));
-        if (power != 1f || speed != 1f || damageTaken != 1f || regen > 0f) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
+        if (power != 1f || speed != 1f || damageTaken != 1f || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
     }
 
     public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)
@@ -163,6 +215,9 @@ public class BlessingSkill : SkillBase
         o.taken = damageTaken == 1f ? 1f : Mathf.Max(0.2f, 1f - (1f - damageTaken) * boost);
         o.duration = d;
         o.guard = guardCharges;
+        o.crit = critBonus * boost;
+        o.magicTaken = magicTaken == 1f ? 1f : Mathf.Max(0.1f, 1f - (1f - magicTaken) * boost);
+        o.mp = mpRestoreRatio * boost;
         float flat = lv != null ? lv.baseHeal + maxHP * lv.hpReferenceRate : 0f;
         float instant = instantHealRatio * maxHP + (instantHealRatio > 0f || regen > 0f ? flat : 0f);
         float over = regen * boost * d;

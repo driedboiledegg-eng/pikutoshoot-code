@@ -147,8 +147,12 @@ public class PlayerController : MonoBehaviour
     }
 
     // ダメージを受ける
-    public void TakeDamage(float damage)
+    public void TakeDamage(float damage) => TakeDamage(damage, null);
+
+    // ★ 2026-10-28：攻撃の属性つき（魔法の攻撃は、樹の帳などで減らせる）
+    public void TakeDamage(float damage, WeaponElement? element)
     {
+        if (element == WeaponElement.Magic) damage *= SkillStatus.MagicTaken(this);
         if (dying) return;   // 倒れる演出の間は受けない
         if (isInvincible || isBarrierActive) return;
 

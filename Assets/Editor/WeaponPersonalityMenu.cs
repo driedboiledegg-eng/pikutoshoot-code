@@ -172,6 +172,7 @@ public static class WeaponPersonalityMenu
         });
 
         Engravings();
+        Roles();   // ★ 2026-10-28：役割分け（docs/ROLE_PLAN.md）。上の値を一部上書きする
 
         AssetDatabase.SaveAssets();
         Debug.Log("0章・1章の武器に個性を付けました（値は【仮】。docs/DESIGN.md「武器の個性」）");
@@ -199,6 +200,62 @@ public static class WeaponPersonalityMenu
         Edit($"{Chapter1}/P_HandAxe.asset", w => Engrave(w, E(DefDown, 0.4f), E(Slow, 0.5f, 2f), E(Steal, 0.1f), E(Slash)));
         Edit($"{Chapter1}/P_Hoe.asset", w => Engrave(w, E(DefDown, 0.4f), E(Size, 1.3f), E(UniqueEffectType.Explosion, 1.3f), E(Pierce)));
         Edit($"{Chapter1}/P_GateSpear.asset", w => Engrave(w, E(Pierce), E(Slow, 0.6f, 2f), E(DefDown, 0.4f), E(Triple)));
+    }
+
+    // ━━━ ★ 2026-10-28：役割分け（docs/ROLE_PLAN.md・docs/ROLES.xlsx）━━━
+    //   メイン武器（参照率が高い）とサブ武器（基礎攻撃力が高く参照率が低い＝ほかの武器を全部強くする）、
+    //   近接は「1回の重さ × 回数 × 当たる広さ × 最大攻撃対数」で被らないように分ける
+    static void Roles()
+    {
+        // 木の枝：サブ（底上げ）の入門
+        Edit($"{Chapter0}/P_Stick.asset", w => Power(w, 20f, 0.20f, 0.1f));
+        // 草刈り鎌：近づけない。多段・多数・低火力・強く押し返す
+        Edit($"{Chapter1}/P_Sickle.asset", w => { Power(w, 15f, 0.12f, 0f); w.slashCount = 3; w.slashRadius = 1.0f; w.hitKnockback = 3f; Targets(w, 6); });
+        // 粗末な槍：リーチ（遠めに届く3連突き）
+        Edit($"{Chapter0}/P_CrudeSpear.asset", w => { w.defaultRadius = 2.2f; Power(w, 16f, 0.30f, 0f); });
+        // 手斧：一撃高火力・単体
+        Edit($"{Chapter1}/P_HandAxe.asset", w => { Power(w, 32f, 0.95f, 0.3f); w.slashRadius = 0.8f; Targets(w, 1); });
+        // 石：入門・足止め（鈍足を Lv1 から）
+        Edit($"{Chapter0}/P_Stone.asset", w => FromLv1(w, UniqueEffectType.SlowEnemy, 0.7f, 1.5f));
+        // 粗末な弓：連射・低火力
+        Edit($"{Chapter0}/P_CrudeBow.asset", w => { w.firingDuration = 0.1f; w.postFireDuration = 0.35f; w.chargingDuration = 0.55f; Power(w, 16f, 0.20f, 0f); });
+        // 門番の槍：長射程・単体の重撃
+        Edit($"{Chapter1}/P_GateSpear.asset", w => { w.attackRange = 7.2f; Power(w, 33f, 1.1f, 0.3f); });
+        // 鍬：最重・爆発（範囲）
+        Edit($"{Chapter1}/P_Hoe.asset", w =>
+        {
+            w.firingDuration = 0.42f; w.postFireDuration = 1.45f; w.chargingDuration = 2.13f;
+            Power(w, 33f, 1.3f, 0.35f);
+            FromLv1(w, UniqueEffectType.Explosion, 1.2f, 0f);
+        });
+    }
+
+    // 近接：1回の攻撃で当てる最大の数（0＝制限なし）
+    internal static void Targets(WeaponData w, int count)
+    {
+        if (w.levelData == null) return;
+        foreach (WeaponLevelData lv in w.levelData) if (lv != null) lv.maxTargetCount = count;
+    }
+
+    // 会心率と会心の倍率（全レベル）
+    internal static void Crit(WeaponData w, float rate, float multiplier)
+    {
+        if (w.levelData == null) return;
+        foreach (WeaponLevelData lv in w.levelData) if (lv != null) { lv.criticalRate = rate; lv.criticalMultiplier = multiplier; }
+    }
+
+    // 刻印を Lv1 から全レベルに（もうあれば値を入れ直す）
+    internal static void FromLv1(WeaponData w, UniqueEffectType type, float value, float duration)
+    {
+        if (w.levelData == null) return;
+        foreach (WeaponLevelData lv in w.levelData)
+        {
+            if (lv == null) continue;
+            if (lv.uniqueEffects == null) lv.uniqueEffects = new System.Collections.Generic.List<UniqueEffect>();
+            UniqueEffect e = lv.uniqueEffects.Find(x => x.effectType == type);
+            if (e == null) lv.uniqueEffects.Add(new UniqueEffect { effectType = type, effectValue = value, duration = duration });
+            else { e.effectValue = Mathf.Max(e.effectValue, value); e.duration = Mathf.Max(e.duration, duration); }
+        }
     }
 
     internal static void EngraveGrimoire(WeaponData w) =>

@@ -513,6 +513,7 @@ public class EnemyController : MonoBehaviour
             if (st.TryDodge()) return;
             damage *= st.DamageTakenMul;
             if (st.TryRedirect(damage)) return;
+            if (sourceElement == WeaponElement.Magic) damage *= st.MagicTakenMul;   // ★ 2026-10-28 樹の帳
         }
 
         lastDamagedTime = Time.time;

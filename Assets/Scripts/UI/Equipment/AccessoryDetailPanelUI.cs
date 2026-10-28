@@ -243,6 +243,10 @@ public class AccessoryDetailPanelUI : MonoBehaviour
                 return $"Wave開始時HP+{value:F0}回復";
             case AccessoryEffectType.ExplosionOnHit:
                 return $"攻撃時爆発{value * 100:F0}%";
+            case AccessoryEffectType.FlameTrail:
+                return "弾の通った所に炎";
+            case AccessoryEffectType.RangedAttackSpeedUp:
+                return $"遠距離の攻撃速度+{value * 100:F0}%";
             default:
                 return $"効果値+{value:F0}";
         }

@@ -191,6 +191,8 @@ public WeaponRarity rarity = WeaponRarity.C;
 
     [Tooltip("斬撃範囲（近接のみ）")]
     public float slashRadius = 0.8f;
+    [Tooltip("★ 2026-10-28 近接：当てた敵を押し返す強さ（1＝ふつう。草刈り鎌は強く押し返す）")]
+    public float hitKnockback = 1f;
 
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]

@@ -660,6 +660,9 @@ public class SkillSelectionController : MonoBehaviour
             if (!Mathf.Approximately(oc.power, 1f)) side.Add($"<color=#C8BFD8>攻撃</color> {Arrow(st.PowerMul, oc.power)}");
             if (!Mathf.Approximately(oc.speed, 1f)) side.Add($"<color=#C8BFD8>速さ</color> {Arrow(st.SpeedMul, oc.speed)}");
             if (!Mathf.Approximately(oc.taken, 1f)) side.Add($"<color=#C8BFD8>受けるダメージ</color> {Arrow(st.DamageTakenMul, oc.taken)}");
+            if (oc.crit > 0f) side.Add($"<color=#C8BFD8>会心率</color> +{st.CritBonus * 100f:0}% → <b>+{(st.CritBonus + oc.crit) * 100f:0}%</b>");
+            if (!Mathf.Approximately(oc.magicTaken, 1f)) side.Add($"<color=#C8BFD8>魔法の受けるダメージ</color> {Arrow(st.MagicTakenMul, oc.magicTaken)}");
+            if (oc.mp > 0f) side.Add($"<color=#C8BFD8>MP</color> {pc.Player.CurrentMP:0} → <b>{Mathf.Min(pc.Player.MaxMP, pc.Player.CurrentMP + pc.Player.MaxMP * oc.mp):0}</b>/{pc.Player.MaxMP:0}");
             if (oc.guard > 0) side.Add($"<color=#C8BFD8>守り</color> よけ {st.DodgeCharges} → <b>{Mathf.Max(st.DodgeCharges, oc.guard)}</b>");
             if (Mathf.Abs(oc.heal) >= 0.5f)
             {

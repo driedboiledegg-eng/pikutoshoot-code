@@ -32,6 +32,7 @@ public enum AccessoryEffectType
     HPRegenPerWave,     // Wave開始時にHP回復
     ExplosionOnHit,     // 武器攻撃時に確率で爆発
     FlameTrail,         // 弾の軌跡に炎エリアを生成
+    RangedAttackSpeedUp,// ★ 2026-10-28 遠距離の武器だけ攻撃速度アップ（鷹羽の矢筒）
 }
 
 // アクセサリの特殊効果1つ分のデータ

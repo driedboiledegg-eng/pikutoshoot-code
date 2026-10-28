@@ -15,6 +15,8 @@ public class SkillStatus : MonoBehaviour
         public bool knockbackImmune;
         public float regen;   // 毎秒、最大HPのこの割合を回復する
         public float regenLeft = float.MaxValue;   // ★ 2026-10-26 回復できる残り（最大HPの割合）。使い切ったら回復だけ止まる
+        public float crit;                 // ★ 2026-10-28 会心率に足す（鷹の目）
+        public float magicTaken = 1f;      // ★ 2026-10-28 魔法の攻撃で受けるダメージの倍率（樹の帳）
     }
 
     readonly List<Mod> mods = new List<Mod>();
@@ -36,6 +38,17 @@ public class SkillStatus : MonoBehaviour
     public bool Charmed => Time.time < charmUntil;              // ★ 獣語り：プレイヤーの味方になっている
     public float Regen { get; private set; }
     public int DodgeCharges => dodgeCharges;
+    public float CritBonus { get; private set; }
+    public float MagicTakenMul { get; private set; } = 1f;
+    public static float Crit(Component c) { SkillStatus s = Find(c); return s != null ? s.CritBonus : 0f; }
+    public static float MagicTaken(Component c) { SkillStatus s = Find(c); return s != null ? s.MagicTakenMul : 1f; }
+
+    // ★ 2026-10-28：会心率・魔法の受けるダメージ（鷹の目・樹の帳）
+    public void AddSpecial(float duration, float crit = 0f, float magicTaken = 1f)
+    {
+        mods.Add(new Mod { until = Time.time + duration, crit = crit, magicTaken = magicTaken });
+        Recalc();
+    }
 
     // ★ よけた時（演出用）
     public event System.Action OnDodged;
@@ -128,8 +141,8 @@ public class SkillStatus : MonoBehaviour
 
     void Recalc()
     {
-        float sp = 1f, pw = 1f, dt = 1f, rg = 0f; bool kb = false;
-        foreach (Mod m in mods) { sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; }
-        SpeedMul = sp; PowerMul = pw; DamageTakenMul = dt; KnockbackImmune = kb; Regen = rg;
+        float sp = 1f, pw = 1f, dt = 1f, rg = 0f, cr = 0f, mt = 1f; bool kb = false;
+        foreach (Mod m in mods) { sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; cr += m.crit; mt *= m.magicTaken; }
+        SpeedMul = sp; PowerMul = pw; DamageTakenMul = dt; KnockbackImmune = kb; Regen = rg; CritBonus = cr; MagicTakenMul = mt;
     }
 }

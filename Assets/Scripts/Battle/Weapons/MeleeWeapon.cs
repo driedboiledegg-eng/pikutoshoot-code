@@ -266,7 +266,7 @@ public class MeleeWeapon : WeaponBase
             ApplyMeleeEngravings(enemy, dealt);   // ★ 2026-10-26 刻印（鈍足・防御ダウン・吸血）
 
             // ★ 手応え：敵が一瞬止まり、白く光って少し押される
-            if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical);
+            if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical, weaponData != null ? weaponData.hitKnockback : 1f);
 
             if (useImpactEffects)
             {

@@ -639,7 +639,7 @@ public abstract class WeaponBase : MonoBehaviour
         float damage = totalPlayerPower * attackReferenceRate;   // ★ 攻撃力（武器の基礎攻撃力の合計を含む）× 参照率
         damage *= SkillStatus.Power(playerCtrl); // ★ スキルの強化（号令・荒熊の怒り）
 
-        bool isCritical = Random.value < criticalRate;
+        bool isCritical = Random.value < criticalRate + SkillStatus.Crit(playerCtrl);   // ★ 鷹の目
         if (isCritical)
         {
             damage *= criticalMultiplier;
@@ -1029,7 +1029,7 @@ public abstract class WeaponBase : MonoBehaviour
             if (ownerPlayer == null && player != null) ownerPlayer = player.GetComponent<PlayerController>();
             float damage = (ownerPlayer != null ? ownerPlayer.TotalAttackPower : attackPower) * attackReferenceRate;
             damage *= SkillStatus.Power(ownerPlayer); // ★ スキルの強化
-            bool critical = Random.value < criticalRate;
+            bool critical = Random.value < criticalRate + SkillStatus.Crit(ownerPlayer);
             if (critical) damage *= criticalMultiplier;
             damage *= 1f + releaseDamageBonus * ReleasePower;
 

@@ -36,47 +36,47 @@ public static class Chapter2SetupMenu
         Chapter0SetupMenu.EnsureFolder(WeaponFolder);
 
         // ━━━ 武器 ━━━
-        WeaponData leafBow = Weapon("LeafBow", "leaf_bow", "葉の弓", "エルフの斥候の弓。軽く、素早く射る。", WeaponRarity.C,
+        WeaponData leafBow = Weapon("LeafBow", "leaf_bow", "葉の弓", "エルフの斥候の弓。自分は弱いが、持つだけでほかの武器が強くなる（サブ）。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Draw; w.weaponType = WeaponType.Attack;
-                Orbit(w, 1.0f, 2.4f, 100f, 60f, 0.2f); Timing(w, 6.2f, 0.1f, 0.45f, 0.75f); Power(w, 18f, 0.30f, 0.05f);
+                Orbit(w, 1.0f, 2.4f, 100f, 60f, 0.2f); Timing(w, 6.2f, 0.1f, 0.5f, 0.8f); Power(w, 26f, 0.15f, 0.05f);   // サブ（底上げ）
                 w.projectileSpeed = 13f; w.projectileSpinSpeed = 0f;
                 Engrave(w, (UniqueEffectType.BulletSizeUp, 1.25f, 0f), (UniqueEffectType.Penetrate, 1f, 0f),
                     (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.TripleShot, 1f, 0f));
             });
-        WeaponData slenderSword = Weapon("SlenderSword", "slender_sword", "細身の剣", "エルフの剣士の剣。素早く2回斬る。", WeaponRarity.C,
+        WeaponData slenderSword = Weapon("SlenderSword", "slender_sword", "細身の剣", "エルフの剣士の剣。1体を素早く4回斬る（強い1体を削る）。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Swing, WeaponType.Attack);
-                Orbit(w, 1.4f, 0.65f, 140f, 220f, 0.13f); Shape(w, 1f, 0f); Timing(w, 2.1f, 0.08f, 0.8f, 1.0f);
-                Power(w, 17f, 0.24f, 0.05f); Hits(w, 2); w.slashRadius = 0.85f;
+                Orbit(w, 1.4f, 0.65f, 140f, 220f, 0.13f); Shape(w, 1f, 0f); Timing(w, 2.1f, 0.06f, 0.7f, 0.84f);
+                Power(w, 17f, 0.20f, 0.05f); Hits(w, 4); w.slashRadius = 0.85f; Targets(w, 1);   // 多段・単体
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.75f, 1.5f), (UniqueEffectType.ExtraSlash, 1f, 0f),
                     (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f));
             });
-        WeaponData leafSpear = Weapon("LeafbladeSpear", "leafblade_spear", "葉刃の槍", "槍衛士の槍。葉の形の刃で、硬い相手も突き通す。", WeaponRarity.C,
+        WeaponData leafSpear = Weapon("LeafbladeSpear", "leafblade_spear", "葉刃の槍", "槍衛士の槍。防御を大きく貫き、2体まで突き抜ける（硬い敵向け）。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Thrust, WeaponType.Attack);
                 Orbit(w, 2.0f, 1.0f, 50f, 85f, 0.4f); Shape(w, 0.85f, 6f); Timing(w, 3.0f, 0.1f, 1.1f, 1.5f);
-                Power(w, 19f, 0.32f, 0.25f); Hits(w, 2); w.slashRadius = 0.75f;
+                Power(w, 19f, 0.45f, 0.5f); Hits(w, 1); w.slashRadius = 0.75f; Targets(w, 2);   // 貫通特化
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.65f, 1.5f),
                     (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        WeaponData apprenticeStaff = Weapon("ApprenticeStaff", "apprentice_staff", "見習いの杖", "見習い術士の杖。遅く弱いが、魔法の弾は物理の盾では消せない。", WeaponRarity.C,
+        WeaponData apprenticeStaff = Weapon("ApprenticeStaff", "apprentice_staff", "見習いの杖", "見習い術士の杖。自分は弱いが、持つだけでほかの武器が強くなる（魔法のサブ）。魔法の弾は物理の盾では消せない。", WeaponRarity.C,
             WeaponElement.Magic, MagicTemplate, LongScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Cast; w.weaponType = WeaponType.Attack;
-                Orbit(w, 1.0f, 2.2f, 90f, 60f, 0.25f); Timing(w, 5.0f, 0.15f, 0.7f, 1.1f); Power(w, 15f, 0.30f, 0f);
+                Orbit(w, 1.0f, 2.2f, 90f, 60f, 0.25f); Timing(w, 5.0f, 0.15f, 0.7f, 1.1f); Power(w, 22f, 0.15f, 0f);   // 魔法のサブ
                 w.projectileSpeed = 6f; w.burstCount = 1;
                 Engrave(w, (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f),
                     (UniqueEffectType.SlowEnemy, 0.7f, 2f), (UniqueEffectType.Chain, 1f, 0f));
             });
-        WeaponData saplingStaff = Weapon("SaplingStaff", "sapling_staff", "若木の杖", "魔術師の杖。生きた若木で、魔法の弾を放つ。", WeaponRarity.R,
+        WeaponData saplingStaff = Weapon("SaplingStaff", "sapling_staff", "若木の杖", "魔術師の杖。当てた敵を遅くする魔法の弾（妨害）。", WeaponRarity.R,
             WeaponElement.Magic, MagicTemplate, LongScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Cast; w.weaponType = WeaponType.Attack;
-                Orbit(w, 1.1f, 2.4f, 85f, 55f, 0.3f); Timing(w, 5.5f, 0.15f, 0.8f, 1.2f); Power(w, 19f, 0.38f, 0f);
+                Orbit(w, 1.1f, 2.4f, 85f, 55f, 0.3f); Timing(w, 5.5f, 0.15f, 0.8f, 1.2f); Power(w, 19f, 0.28f, 0f);   // 魔法の妨害
                 w.projectileSpeed = 7f; w.burstCount = 1;
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.Homing, 3f, 0f),
                     (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.BulletSizeUp, 1.4f, 0f));
@@ -90,39 +90,39 @@ public static class Chapter2SetupMenu
                 Engrave(w, (UniqueEffectType.Reflect, 1f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 2f),
                     (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
             });
-        WeaponData grimoire = Weapon("EmeraldGrimoire", "emerald_grimoire", "翠の魔導書", "魔導士の魔導書。追いかける光の球を2つ放つ。", WeaponRarity.R,
+        WeaponData grimoire = Weapon("EmeraldGrimoire", "emerald_grimoire", "翠の魔導書", "魔導士の魔導書。追いかける小さな光の球を5つ放つ（弾幕）。", WeaponRarity.R,
             WeaponElement.Magic, MagicTemplate, SquareScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Cast; w.weaponType = WeaponType.Attack;
-                Orbit(w, 1.1f, 2.4f, 80f, 50f, 0.35f); Timing(w, 5.5f, 0.2f, 1.0f, 1.6f); Power(w, 20f, 0.42f, 0f);
-                w.projectileSpeed = 6f; w.burstCount = 2; w.burstInterval = 0.2f;
+                Orbit(w, 1.1f, 2.4f, 80f, 50f, 0.35f); Timing(w, 5.5f, 0.2f, 1.0f, 1.6f); Power(w, 20f, 0.12f, 0f);
+                w.projectileSpeed = 6f; w.burstCount = 5; w.burstInterval = 0.12f;   // 追尾の弾幕
                 Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.SlowEnemy, 0.65f, 2f),
                     (UniqueEffectType.Chain, 2f, 0f), (UniqueEffectType.BulletSizeUp, 1.4f, 0f));
             });
-        WeaponData longbow = Weapon("Longbow", "longbow", "長弓", "浅瀬の弓長の長弓。重い一矢が敵をつらぬく。", WeaponRarity.R,
+        WeaponData longbow = Weapon("Longbow", "longbow", "長弓", "浅瀬の弓長の長弓。直線上の敵をつらぬく一矢。会心が出やすい（狙撃）。", WeaponRarity.R,
             WeaponElement.Physical, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Draw; w.weaponType = WeaponType.Attack;
-                Orbit(w, 1.3f, 2.8f, 55f, 35f, 0.5f); Timing(w, 7.0f, 0.15f, 1.3f, 1.9f); Power(w, 30f, 0.95f, 0.3f);
+                Orbit(w, 1.3f, 2.8f, 55f, 35f, 0.5f); Timing(w, 7.0f, 0.15f, 1.3f, 1.9f); Power(w, 30f, 0.7f, 0.3f);   // 狙撃
                 w.projectileSpeed = 15f; w.projectileSpinSpeed = 0f;
                 Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f),
                     (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.TripleShot, 1f, 0f));
             });
-        WeaponData greatsword = Weapon("WardenGreatsword", "warden_greatsword", "守り人の大剣", "樹皮と青銅の大剣。重く叩きつける。", WeaponRarity.R,
+        WeaponData greatsword = Weapon("WardenGreatsword", "warden_greatsword", "守り人の大剣", "樹皮と青銅の大剣。遅いが、広い範囲を重く叩きつける（5体まで）。", WeaponRarity.R,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Smash, WeaponType.Attack);
-                Orbit(w, 1.7f, 0.85f, 55f, 95f, 0.4f); Shape(w, 0.85f, 10f); Timing(w, 2.5f, 0.12f, 1.4f, 1.9f);
-                Power(w, 32f, 0.85f, 0.3f); Hits(w, 1); w.slashRadius = 1.05f;
+                Orbit(w, 1.7f, 0.85f, 55f, 95f, 0.4f); Shape(w, 0.85f, 10f); Timing(w, 2.5f, 0.12f, 1.6f, 2.08f);
+                Power(w, 36f, 0.75f, 0.3f); Hits(w, 1); w.slashRadius = 1.3f; Targets(w, 5);   // 一撃高火力・範囲
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f),
                     (UniqueEffectType.Lifesteal, 0.1f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        WeaponData rapier = Weapon("RoyalRapier", "royal_rapier", "王家の細剣", "エルフの王家の細剣。速く広く斬る。", WeaponRarity.SR,
+        WeaponData rapier = Weapon("RoyalRapier", "royal_rapier", "王家の細剣", "エルフの王家の細剣。速い3連斬り。会心が出やすく、会心の一撃がとても重い（会心特化）。", WeaponRarity.SR,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Swing, WeaponType.Attack);
                 Orbit(w, 1.5f, 0.7f, 150f, 240f, 0.12f); Shape(w, 1f, 0f); Timing(w, 2.3f, 0.06f, 0.7f, 0.9f);
-                Power(w, 22f, 0.26f, 0.15f); Hits(w, 3); w.slashRadius = 1.0f;
+                Power(w, 22f, 0.26f, 0.15f); Hits(w, 3); w.slashRadius = 1.0f; Targets(w, 3);   // 会心特化
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.Lifesteal, 0.06f, 0f),
                     (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
@@ -136,14 +136,21 @@ public static class Chapter2SetupMenu
                     (UniqueEffectType.Chain, 2f, 0f), (UniqueEffectType.TripleShot, 1f, 0f));
             });
 
+        // ★ 2026-10-28：役割分けの会心・Lv1 からの刻印（docs/ROLE_PLAN.md）
+        WeaponPersonalityMenu.Crit(rapier, 0.3f, 2.5f);
+        WeaponPersonalityMenu.Crit(longbow, 0.25f, 2.0f);
+        WeaponPersonalityMenu.FromLv1(longbow, UniqueEffectType.Penetrate, 1f, 0f);
+        WeaponPersonalityMenu.FromLv1(saplingStaff, UniqueEffectType.SlowEnemy, 0.6f, 2f);
+        foreach (WeaponData w in new[] { rapier, longbow, saplingStaff }) EditorUtility.SetDirty(w);
+
         WeaponData eLeafBow = EnemyCopy(leafBow), eSword = EnemyCopy(slenderSword), eSpear = EnemyCopy(leafSpear),
             eApprentice = EnemyCopy(apprenticeStaff), eSapling = EnemyCopy(saplingStaff), eBarrier = EnemyCopy(leafBarrier),
             eGrimoire = EnemyCopy(grimoire), eLongbow = EnemyCopy(longbow), eGreatsword = EnemyCopy(greatsword),
             eRapier = EnemyCopy(rapier), eWtBow = EnemyCopy(worldtreeBow);
 
         // ━━━ アクセサリ（中ボス・ボスが身に付ける）━━━
-        AccessoryData quiver = Accessory("HawkQuiver_Data", "hawk_quiver", "鷹羽の矢筒", "浅瀬の弓長の矢筒。攻撃の速さが上がる【仮】", 1,
-            AccessoryEffectType.AttackSpeedUp, new[] { 0.05f, 0.02f, 0.02f, 0.02f, 0.04f });
+        AccessoryData quiver = Accessory("HawkQuiver_Data", "hawk_quiver", "鷹羽の矢筒", "浅瀬の弓長の矢筒。遠距離の武器だけ、攻撃の速さが上がる【仮】", 1,
+            AccessoryEffectType.RangedAttackSpeedUp, new[] { 0.05f, 0.02f, 0.02f, 0.02f, 0.04f });
         AccessoryData leaf = Accessory("SaplingLeaf_Data", "sapling_leaf", "世界樹の若葉", "樹の巫女の若葉。MPの回復が速くなる【仮】", 1,
             AccessoryEffectType.MPRecoveryUp, new[] { 0.5f, 0.2f, 0.2f, 0.2f, 0.4f });
         AccessoryData crown = Accessory("LeafCrown_Data", "leaf_crown", "王家の葉冠", "王子の分身の葉冠。スキルのクールタイムが短くなる【仮】", 2,
@@ -279,6 +286,7 @@ public static class Chapter2SetupMenu
     }
 
     static void Hits(WeaponData w, int count) => w.slashCount = count;
+    static void Targets(WeaponData w, int count) => WeaponPersonalityMenu.Targets(w, count);
 
     // 刻印：Lv2〜Lv5 に1つずつ（1章と同じ）
     static void Engrave(WeaponData w, params (UniqueEffectType, float, float)[] perLevel)

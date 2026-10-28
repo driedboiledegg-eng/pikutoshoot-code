@@ -479,7 +479,7 @@ public class WeaponProjectile : MonoBehaviour
             PlayerController player =
                 other.GetComponent<PlayerController>();
             if (player != null)
-                player.TakeDamage(damage);
+                player.TakeDamage(damage, element);   // ★ 属性つき（魔法は樹の帳で減る）
 
             HitEffectManager.PlayNormalHit(transform.position);
             Destroy(gameObject);

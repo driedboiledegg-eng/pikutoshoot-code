@@ -117,7 +117,7 @@ public class SplitImageSkill : SkillBase
         if (IsEnemyCast)
         {
             foreach (SpriteRenderer g in ghosts)
-                if (g != null) SkillFx.Beam(g.transform.position, target.position, SkillFx.A(color, 0.35f), 0.06f, warnTime);
+                if (g != null) SkillFx.Beam(g.transform.position, target.position, SkillFx.A(color, 0.35f), warnTime, 0.06f);   // 細い射線
             yield return new WaitForSeconds(warnTime);
         }
         foreach (SpriteRenderer g in ghosts)
