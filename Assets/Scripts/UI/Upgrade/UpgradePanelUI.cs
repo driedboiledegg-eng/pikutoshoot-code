@@ -293,6 +293,20 @@ public class UpgradePanelUI : MonoBehaviour
             Debug.Log("skillDetailPanelUIが未設定です！");
     }
 
+    // ★ 2026-10-28：詳細の「合成する」から：強化タブへ移り、その物の種類のタブを開いて、作業台に置いた状態にする
+    public static void OpenOnBench(object item)
+    {
+        if (item == null) return;
+        if (HomeSceneManager.Instance != null) HomeSceneManager.Instance.SwitchTab(HomeTab.Strengthen);   // 開いていた詳細も閉じる
+        UpgradePanelUI up = FindObjectOfType<UpgradePanelUI>(true);
+        if (up == null) return;
+        if (up.upgradePanel != null && !up.upgradePanel.activeSelf) up.OpenPanel();
+        if (item is SkillInventoryItem) up.OnSkillTabButton();
+        else if (item is AccessoryInventoryItem) up.OnAccessoryTabButton();
+        else up.OnWeaponTabButton();
+        if (up.bench != null) up.bench.SetTarget(item);
+    }
+
     // 詳細画面から戻ってきた時
     public void ShowListPanel()
     {

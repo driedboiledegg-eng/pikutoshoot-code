@@ -61,6 +61,8 @@ public class SkillDetailPanelUI : MonoBehaviour
         RefreshUI();
     }
 
+    RectTransform closeRect;
+
     // ━━━ 組み立て ━━━
     void Build()
     {
@@ -96,6 +98,8 @@ public class SkillDetailPanelUI : MonoBehaviour
         cr.sizeDelta = new Vector2(100f, 100f);   // ★ 2026-10-28：72→100（小さくて押せなかった。押せる範囲は CloseTapArea がさらに広げる）
 
         // 中身（スクロール）
+        // ★ 2026-10-28：×はスクロールより後ろに作っていたため、スクロールの当たり判定に隠れて押せなかった。Build の最後で前へ出す
+        closeRect = cr;
         RectTransform view = UITheme.NewRect("Scroll", card.rectTransform);
         UITheme.Stretch(view, 24f, 170f, 24f, 24f);
         Image hit = view.gameObject.AddComponent<Image>();
@@ -137,6 +141,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         sbr.sizeDelta = new Vector2(290f, 96f);
         synthLabel = DetailKit.Text(sbr, "合成する", 36f, new Color(1f, 0.96f, 0.88f), TextAlignmentOptions.Center, true);
         UITheme.Stretch(synthLabel.rectTransform);
+        if (closeRect != null) closeRect.SetAsLastSibling();
     }
 
     // ━━━ 中身 ━━━
@@ -399,12 +404,8 @@ public class SkillDetailPanelUI : MonoBehaviour
     void OnUpgradeButton()
     {
         if (currentItem == null) return;
-        // ★ 2026-10-22：材料を自分で選ぶ画面を開く
-        SynthesisPicker.Open(this, Synthesis.ForSkill(currentItem), () =>
-        {
-            RefreshUI();
-            if (parentUI != null) parentUI.RefreshListFromDetail();
-        });
+        // ★ 2026-10-28：強化タブの作業台に、このスキルを置いた状態で移る
+        UpgradePanelUI.OpenOnBench(currentItem);
     }
 
     void OnBackButton()

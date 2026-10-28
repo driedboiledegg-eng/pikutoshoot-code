@@ -309,16 +309,10 @@ public class AccessoryDetailPanelUI : MonoBehaviour
     void OnUpgradeButton()
     {
         if (currentItem == null) return;
-
-        // ★ 2026-10-22：材料を自分で選ぶ画面を開く
-        SynthesisPicker.Open(this, Synthesis.ForAccessory(currentItem), () =>
-        {
-            RefreshUI();
-            if (parentUI != null) parentUI.RefreshListFromDetail();
-        });
+        // ★ 2026-10-28：強化タブの作業台に、このアクセサリを置いた状態で移る
+        UpgradePanelUI.OpenOnBench(currentItem);
     }
 
-    // 戻るボタン
     void OnBackButton()
     {
         gameObject.SetActive(false);

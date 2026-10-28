@@ -837,13 +837,8 @@ public class WeaponDetailPanelUI : MonoBehaviour
     public void OnUpgradeButton()
     {
         if (InventoryManager.Instance == null || currentItem == null) return;
-
-        // ★ 2026-10-22：材料を自分で選ぶ画面を開く（合成できたら描き直す）
-        SynthesisPicker.Open(this, Synthesis.ForWeapon(currentItem), () =>
-        {
-            RefreshAll();
-            if (parentUI != null) parentUI.RefreshListFromDetail();
-        });
+        // ★ 2026-10-28：強化タブの作業台に、この武器を置いた状態で移る（以前はここで材料を選ぶ画面を開いていた）
+        UpgradePanelUI.OpenOnBench(currentItem);
     }
 
     public void OnBackButton()
