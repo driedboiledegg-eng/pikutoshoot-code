@@ -79,17 +79,17 @@ public static class Chapter2SkillsMenu
             description = "常時：風をまとい、攻撃と動きが少し速くなる（×1.1）",
             setup = Bless(BlessingSkill.Target.Self, 1f, speed: 1.1f, color: Leaf, mode: BlessingSkill.Mode.Passive),
             rarity = 0, cost = 8, cooldown = Same(0), mp = Mp(0),
-            enemies = new[] { "エルフの王子の分身" }, enemyCooldown = 12, firstUse = 2 },
+            enemies = new string[0], enemyCooldown = 12, firstUse = 2 },   // ★ 2026-10-28 2章からは外す（データは残す。6章で持たせる予定）
         new Def { type = SkillType.BarkStance, file = "BarkStance", name = "樹皮の構え", component = typeof(BlessingSkill),
             description = "常時：樹皮のように身が固く、受けるダメージが少し減り（−8%）、はじかれない",
             setup = Bless(BlessingSkill.Target.Self, 1f, taken: 0.92f, immune: true, circle: MagicCircleTextures.Style.Hex, color: Bark, mode: BlessingSkill.Mode.Passive),
             rarity = 1, cost = 10, cooldown = Same(0), mp = Mp(0),
-            enemies = new[] { "守り人" }, enemyCooldown = 13, firstUse = 2 },
+            enemies = new string[0], enemyCooldown = 13, firstUse = 2 },   // ★ 2026-10-28 2章からは外す（データは残す。3章で持たせる予定）
         new Def { type = SkillType.LittleLight, file = "LittleLight", name = "小さな灯", component = typeof(BlessingSkill),
             description = "常時：小さな灯がともり、攻撃が少し上がる（×1.06。敵が持つと周りの敵も）",
             setup = Bless(BlessingSkill.Target.Allies, 1f, power: 1.06f, radius: 3f, color: Gold, mode: BlessingSkill.Mode.Passive),
             rarity = 0, cost = 6, cooldown = Same(0), mp = Mp(0), range = Up(1, 1.2f),
-            enemies = new[] { "エルフの癒し手" }, enemyCooldown = 11, firstUse = 3, target = SkillTargetType.SmallArea },
+            enemies = new string[0], enemyCooldown = 11, firstUse = 3, target = SkillTargetType.SmallArea },   // ★ 2026-10-28 2章からは外す（データは残す。5章で持たせる予定）
         new Def { type = SkillType.Chirp, file = "Chirp", name = "さえずり", component = typeof(BlessingSkill),
             description = "さえずりで気を晴らす。MPが回復する（敵が使うと、周りの敵が少し速くなる）",
             setup = s => { Bless(BlessingSkill.Target.Allies, 6f, speed: 1.2f, radius: 3f, color: Gold, mp: 0.3f)(s); },
@@ -129,7 +129,7 @@ public static class Chapter2SkillsMenu
             description = "常時：森の息吹をまとい、少しずつ回復し続ける（毎秒 最大HPの0.3%）",
             setup = Bless(BlessingSkill.Target.Self, 1f, regen: 0.003f, circle: MagicCircleTextures.Style.Holy, color: Leaf, mode: BlessingSkill.Mode.Passive),
             rarity = 1, cost = 10, cooldown = Same(0), mp = Mp(0),
-            enemies = new[] { "大鹿" }, enemyCooldown = 16, firstUse = 4, steal = 0.2f },
+            enemies = new string[0], enemyCooldown = 16, firstUse = 4, steal = 0.2f },   // ★ 2026-10-28 2章からは外す（データは残す。10章で持たせる予定）
         new Def { type = SkillType.LifeSeed, file = "LifeSeed", name = "生命の種", component = typeof(LifeSeedSkill), icon = "SaplingBlessing",
             description = "自動：HPが30%以下になると芽吹き、すぐ最大HPの25%を回復し、次の攻撃を1回防ぐ。クールタイムは長い。MPを使わない",
             rarity = 2, cost = 10, cooldown = Up(60, 45), mp = Mp(0), baseHeal = Up(5, 15),
@@ -140,7 +140,7 @@ public static class Chapter2SkillsMenu
             description = "自動：守りが無く、相手が近くにいる時に葉の盾を重ねる。攻撃を3回まで防ぐ。クールタイムは長い（敵が使うと、傷ついた仲間にかける）",
             setup = Bless(BlessingSkill.Target.WoundedAlly, 1f, guard: 3, circle: MagicCircleTextures.Style.Rune, color: Leaf, mode: BlessingSkill.Mode.Auto, autoNear: 6f),
             rarity = 1, cost = 10, cooldown = Up(28, 22), mp = Mp(30),
-            enemies = new[] { "エルフの癒し手" }, enemyCooldown = 11, firstUse = 5, target = SkillTargetType.SmallArea },
+            enemies = new string[0], enemyCooldown = 11, firstUse = 5, target = SkillTargetType.SmallArea },   // ★ 2026-10-28 2章からは外す（データは残す。5章で持たせる予定）
         new Def { type = SkillType.BubbleGuard, file = "BubbleGuard", name = "泡の守り", component = typeof(BlessingSkill),
             description = "自動：守りが無く、相手が近くにいる時に泡に包まれる。次の攻撃を1回防ぎ、防いだ時に周りの敵を押し返す",
             setup = Bless(BlessingSkill.Target.Self, 1f, guard: 1, color: Water, guardPush: 2.2f, mode: BlessingSkill.Mode.Auto, autoNear: 4f),
