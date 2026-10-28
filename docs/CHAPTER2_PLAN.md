@@ -158,3 +158,25 @@
 - 中ボス：この案のまま（足りなければ後で直す）
 - 王子本人：2章では出さない。**4章で登場**
 - 敵の数：作って遊んでから決める
+
+---
+
+## 8. 地図とステージの絵（2026-10-28 取り込み）
+- 大陸の地図：`Assets/Resources/UI/Maps/elf_forest.png`（元 `ArtSource/raw/ui/map_ch2.png`）。`Continent_02_Data` の地図に付けた（大陸の名前は今「アルポリア大陸」のまま）
+- ステージの絵：`Assets/Resources/UI/Stages/ch2_*.png`（100 ドット幅。元 `ArtSource/raw/stages/`）
+- 2章の StageData はまだ無い（敵ができてから作る）。作る時は下の絵と地図の位置を使う（x は左から、y は下から）
+
+| 面 | 名前 | 絵 | 地図の位置 |
+|---|---|---|---|
+| 1 | 森の外の草原 | ch2_meadow | (0.20, 0.38) |
+| 2 | 花の丘 | ch2_flower_hill | (0.38, 0.30) |
+| 3 | 河原 | ch2_riverbank | (0.60, 0.34) |
+| 4 | 浅瀬の渡し | ch2_ford | (0.53, 0.43) |
+| 5 | 苔の森の入口 | ch2_moss_forest_gate | (0.63, 0.48) |
+| 6 | 森の小道 | ch2_forest_path | (0.66, 0.58) |
+| 7 | 樹上の見張り台 | ch2_lookout | (0.78, 0.61) |
+| 8 | 樹上の里 | ch2_treetop_village | (0.55, 0.71) |
+| 9 | 巨木の回廊 | ch2_giant_tree_corridor | (0.62, 0.80) |
+| 10 | 光る苔の森 | ch2_glowing_moss | (0.90, 0.79) |
+| 11 | 世界樹の根 | ch2_world_tree_roots | (0.80, 0.80) |
+| 12 | 世界樹 | ch2_world_tree_crown | (0.78, 0.90) |
