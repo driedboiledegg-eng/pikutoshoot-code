@@ -266,7 +266,7 @@ public static class EnemyPartsMenu
         return path;
     }
 
-    static void Apply(string artName, params string[] prefabNames)
+    internal static void Apply(string artName, params string[] prefabNames)
     {
         string folder = $"{EnemyArt}/{artName}";
         string layoutPath = $"{folder}/layout.json";

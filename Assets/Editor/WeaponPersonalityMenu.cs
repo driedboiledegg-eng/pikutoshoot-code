@@ -206,7 +206,7 @@ public static class WeaponPersonalityMenu
 
     // perLevel[k] は Lv(k+2) で増える刻印。各レベルには、そこまでの刻印を全部入れる（効果は今のレベルの物だけを見るため）。
     //   斬撃回数+ が2つあれば、1つにまとめて +2
-    static void Engrave(WeaponData w, params (UniqueEffectType type, float value, float duration)[] perLevel)
+    internal static void Engrave(WeaponData w, params (UniqueEffectType type, float value, float duration)[] perLevel)
     {
         if (w.levelData == null) return;
         for (int i = 0; i < w.levelData.Length; i++)
