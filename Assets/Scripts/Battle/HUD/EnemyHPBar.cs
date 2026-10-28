@@ -18,6 +18,18 @@ public class EnemyHPBar : MonoBehaviour
     private float hideTimer = 0f;
     private bool isVisible  = false;
 
+    // ★ 2026-10-28：HPバーにタップの当たり判定を持たせない。
+    //   バーは敵の上の UI（ワールドの Canvas）なので、当たり判定があると「UI の上を押した」扱いになり、
+    //   敵をタップしても詳細が開かない・長押しが効かないことがあった
+    void Awake()
+    {
+        Canvas canvas = GetComponentInParent<Canvas>();
+        Transform root = canvas != null && canvas.renderMode == RenderMode.WorldSpace ? canvas.transform : transform;
+        foreach (Graphic g in root.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+        if (root == (canvas != null ? canvas.transform : null))
+            foreach (GraphicRaycaster r in root.GetComponentsInChildren<GraphicRaycaster>(true)) r.enabled = false;
+    }
+
     void Start()
     {
         // 最初は非表示

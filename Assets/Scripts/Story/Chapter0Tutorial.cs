@@ -214,7 +214,7 @@ public class Chapter0Tutorial : MonoBehaviour
         Focus(true);
         EnemyTapDetail.Locked = false;   // ここで初めて、敵をタップして詳細を見られる
         TutorialHighlight highlight = TutorialHighlight.On(archer.transform);
-        GameObject guide = StoryUI.ShowGuide(Text.CheckGuide);
+        GameObject guide = StoryUI.ShowGuide(Text.CheckGuide, 0.56f);   // ★ 2026-10-28：上の方の弓兵に重ならないよう、少し下に
         TutorialPointer tapPointer = TutorialPointer.OnWorld(archer.transform, TutorialPointer.Mode.Tap, withArrow: true);
         TutorialGate.Guide(enemy: archer);   // 案内の間は、この弓兵をタップするほかの操作をできなくする
         while (!EnemyTapDetail.IsOpen && archer != null) yield return null;

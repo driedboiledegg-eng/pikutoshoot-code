@@ -465,13 +465,14 @@ public class StoryUI : MonoBehaviour
     }
 
     // ━━━ 案内の文：画面の上の方に出し続ける（チュートリアルで、何をすればよいかを示す）━━━
-    public static GameObject ShowGuide(string text)
+    // viewportY：画面の下から何割の高さに出すか（いつもは 0.74。敵に重なる場面では下げる）
+    public static GameObject ShowGuide(string text, float viewportY = 0.74f)
     {
         StoryUI ui = Ensure();
         // 後ろに薄い黒を敷き、その中に文字を置く（消す時は黒ごと消える）
         Image back = NewTextBack(ui.Root, "Guide");
         RectTransform rt = back.rectTransform;
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.74f);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, viewportY);
         // ★ 2026-10-28：分かりにくい・文字が小さいとのことで、ひと回り大きく、明るい文字・太い枠・後ろに紫の光
         TextMeshProUGUI label = UITheme.NewText(rt, text, 52f, GuideTextColor, TextAlignmentOptions.Center, "GuideText");
         UITheme.Stretch(label.rectTransform);

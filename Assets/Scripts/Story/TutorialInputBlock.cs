@@ -24,10 +24,17 @@ public class TutorialInputBlock : MonoBehaviour
     static TutorialInputBlock Ensure()
     {
         if (instance != null) return instance;
-        RectTransform root = UITheme.NewRect("TutorialInputBlock", StoryUI.Ensure().Root);
-        UITheme.Stretch(root);
-        root.SetAsFirstSibling();
-        instance = root.gameObject.AddComponent<TutorialInputBlock>();
+        // ★ 2026-10-28：自分の Canvas（タップを受け止める GraphicRaycaster つき）に置く。
+        //   以前は StoryUI の中に置いていたが、StoryUI には GraphicRaycaster が無く、タップを止められていなかった
+        //   （クイック装備の説明中に「出撃」を押せて、開けないはずの地図が開いた）。
+        //   順番は StoryUI（400）の一つ下：案内の文・指・カードより後ろ、ホームや装備の画面より前
+        GameObject go = new GameObject("TutorialInputBlock", typeof(RectTransform));
+        Canvas canvas = go.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 399;
+        go.AddComponent<GraphicRaycaster>();
+        RectTransform root = (RectTransform)go.transform;
+        instance = go.AddComponent<TutorialInputBlock>();
         for (int i = 0; i < 4; i++)
         {
             Image img = UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0f), "Block");
