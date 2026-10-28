@@ -79,10 +79,26 @@ public class EquipmentPanelUI : MonoBehaviour
             quickEquipUI.RefreshList();
     }
 
+    // ★ 2026-10-28：タブを開いた時に装備していた物（一覧の一番上に並べる）。
+    //   装備を付け外ししても、タブを開き直すまで並びは変えない（押した札が動くと操作しにくい）
+    readonly HashSet<object> pinnedAtOpen = new HashSet<object>();
+
+    void RememberEquipped()
+    {
+        pinnedAtOpen.Clear();
+        if (InventoryManager.Instance == null) return;
+        foreach (InventoryItem i in InventoryManager.Instance.WeaponInventory) if (i != null && i.isEquipped) pinnedAtOpen.Add(i);
+        foreach (SkillInventoryItem i in InventoryManager.Instance.SkillInventory) if (i != null && i.isEquipped) pinnedAtOpen.Add(i);
+        foreach (AccessoryInventoryItem i in InventoryManager.Instance.AccessoryInventory) if (i != null && i.isEquipped) pinnedAtOpen.Add(i);
+    }
+
+    bool Pinned(object item) => pinnedAtOpen.Contains(item);
+
     public void SwitchTab(EquipmentTab tab)
     {
         currentTab = tab;
         savedScrollPos = 1f;
+        RememberEquipped();
         RefreshItemGrid();
         UpdateTabButtons();
 
@@ -179,7 +195,8 @@ public class EquipmentPanelUI : MonoBehaviour
         return sortBar.Apply(source,
             i => i.weaponData != null ? (int)i.weaponData.rarity : 0,
             i => i.level,
-            i => i.isEquipped);
+            i => i.isEquipped,
+            i => Pinned(i));
     }
 
     List<SkillInventoryItem> SortSkills(List<SkillInventoryItem> source)
@@ -188,7 +205,8 @@ public class EquipmentPanelUI : MonoBehaviour
         return sortBar.Apply(source,
             i => i.skillData != null ? i.skillData.rarity : 0,
             i => i.level,
-            i => i.isEquipped);
+            i => i.isEquipped,
+            i => Pinned(i));
     }
 
     List<AccessoryInventoryItem> SortAccessories(
@@ -198,7 +216,8 @@ public class EquipmentPanelUI : MonoBehaviour
         return sortBar.Apply(source,
             i => i.accessoryData != null ? i.accessoryData.rarity : 0,
             i => i.level,
-            i => i.isEquipped);
+            i => i.isEquipped,
+            i => Pinned(i));
     }
 
     void UpdateSlotDisplay()

@@ -212,7 +212,8 @@ public class ItemSortBar : MonoBehaviour
         List<T> source,
         System.Func<T, int> getRarity,
         System.Func<T, int> getLevel,
-        System.Func<T, bool> isEquipped)
+        System.Func<T, bool> isEquipped,
+        System.Func<T, bool> pinFirst = null)   // ★ 上に並べる物（省略すると今装備している物）
     {
         List<T> result = new List<T>();
         if (source == null) return result;
@@ -242,10 +243,12 @@ public class ItemSortBar : MonoBehaviour
             });
 
         // ★ 2026-10-28：装備しているものを一番上に（それぞれの中の順番はそのまま）
-        List<T> equipped = result.FindAll(i => isEquipped(i));
+        //   装備の画面では「タブを開いた時に装備していた物」を渡す（装備を変えても並びが動かない）
+        System.Func<T, bool> pin = pinFirst ?? isEquipped;
+        List<T> equipped = result.FindAll(i => pin(i));
         if (equipped.Count > 0 && equipped.Count < result.Count)
         {
-            result.RemoveAll(i => isEquipped(i));
+            result.RemoveAll(i => pin(i));
             result.InsertRange(0, equipped);
         }
 
