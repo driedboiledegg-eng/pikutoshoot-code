@@ -300,6 +300,7 @@ public class RangedWeapon : WeaponBase
             // ★ 2026-10-26：当たった手応え（押し返し・足止め）は、連射の速い武器ほど弱く。溜めて放つ一撃はいつも強く
             float cycle = weaponData != null ? weaponData.firingDuration + weaponData.postFireDuration + weaponData.chargingDuration : 2f;
             wp.hitFeel = attackDamageMultiplier > 1f ? 1f : Mathf.Clamp((cycle - 0.8f) / 2.6f, 0.15f, 1f);
+            wp.releaseShot = attackDamageMultiplier > 1f;   // ★ 溜め撃ちの弾（0章の弓兵のとどめに使う）
 
             // ★追加：ブーメランが戻ってくる先を
             //         「この武器（弓）自身」にする
@@ -341,7 +342,11 @@ public class RangedWeapon : WeaponBase
     EnemyController enemy =
         target.GetComponent<EnemyController>();
     if (enemy != null)
+    {
+        enemy.releaseShotHit = attackDamageMultiplier > 1f;   // ★ 溜め撃ち
         enemy.TakeDamage(damage, defenseBreakRate, isCritical, element); // ★ 属性も渡す（奪取の判定用）
+        if (enemy != null) enemy.releaseShotHit = false;
+    }
 }
 
     // 現在レベルの固有効果リストを取得

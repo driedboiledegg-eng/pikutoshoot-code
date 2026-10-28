@@ -24,6 +24,8 @@ public class EnemyController : MonoBehaviour
     // ★ 近接武器の押し出し（長押しを離した一撃）だけが効く敵（0章①の最初の名もなき民）。押し出しを受けると倒れる
     [HideInInspector] public bool onlyPushDamage;
     bool pushHit;
+    // ★ 2026-10-28：遠距離武器の溜め撃ち（満タンで放った一撃）が当たっている最中（WeaponProjectile・RangedWeapon が立てる）
+    [System.NonSerialized] public bool releaseShotHit;
     public void TakePushDamage(float damage, float defenseBreakRate, bool isCritical, WeaponElement? sourceElement)
     {
         pushHit = true;
@@ -174,6 +176,12 @@ public class EnemyController : MonoBehaviour
 
     [Tooltip("ドロップするスキルのリスト")]
     public List<SkillData> dropSkills = new List<SkillData>();
+
+    [Header("=== 身に付けているアクセサリ（2026-10-28）===")]
+    [Tooltip("倒した時に奪えることがあるアクセサリ（1つ）。魔物使いの角など")]
+    public AccessoryData heldAccessory;
+    [Tooltip("アクセサリを奪える確率（0〜1）。武器と同じく、外れるたびに少しずつ上がる【仮】")]
+    public float accessoryStealChance = 0.15f;
 
     [Header("=== 図鑑 ===")]
     [Tooltip("図鑑に表示する名前・アイコン・説明・撃破数で解放されるストーリー")]
@@ -496,8 +504,6 @@ public class EnemyController : MonoBehaviour
         if (PlayerController.Downed) return;      // ★ 2026-10-28：ゲームオーバーの演出中は、敵は減らない（倒れてクリアにならない）
         if (tutorialInvincible || Chapter0Tutorial.IsGuardedArcher(this)) return;
         if (onlyPushDamage && !pushHit) return;   // ★ 押し出しのほかは効かない
-        // ★ チュートリアルで倒れない敵（0章①の最初の名もなき民。HPは1より下がらない）
-        if (tutorialUnkillable) damage = Mathf.Min(damage, Mathf.Max(0f, currentHP - 1f));
 
         // ★ よけ（脱兎）：1回よける。受けるダメージの倍率（祈りの灯・遠吠えLv5など）
         //   身代わり（身代わりの群れ）：近くの動物が代わりに受ける
@@ -522,6 +528,12 @@ public class EnemyController : MonoBehaviour
             defensePower * (1f - defenseBreakRate);
         float finalDamage =
             Mathf.Max(1f, damage - effectiveDefense);
+
+        // ★ チュートリアルで倒れない敵（HPは1より下がらない）。最低ダメージ1の後で決めないと、HP1から倒れてしまう
+        //   ・tutorialUnkillable：0章①の最初の名もなき民
+        //   ・0章①の弓の見回り兵は、石の溜め撃ちでしかとどめを刺せない（2026-10-28）
+        bool keepAlive = tutorialUnkillable || (Chapter0Tutorial.NeedsChargeShot(this) && !releaseShotHit);
+        if (keepAlive) finalDamage = Mathf.Min(finalDamage, Mathf.Max(0f, currentHP - 1f));
 
         currentHP -= finalDamage;
 
@@ -757,6 +769,22 @@ public class EnemyController : MonoBehaviour
             }
         }
 
+        // ★ 2026-10-28：身に付けていたアクセサリ（武器と同じように、確率で奪える。0章はまだ持っていない時だけ）
+        if (heldAccessory != null)
+        {
+            StealResult r = new StealResult { accessory = heldAccessory };
+            if (chapter0) r.success = IsNewAccessory(heldAccessory);
+            else
+            {
+                float chance = accessoryStealChance * stealChanceMultiplier + StealPity.Bonus(heldAccessory.name);
+                if (lastHitCritical) chance += s.stealCriticalBonus;
+                chance *= groupScale;
+                r.success = Random.value < Mathf.Min(chance, s.stealMaxChance);
+                StealPity.Record(heldAccessory.name, r.success);
+            }
+            results.Add(r);
+        }
+
         // ★ ボス・中ボスを初めて倒した時：スキルが無く、何も奪えていなければ、持っていた武器を1つ必ず
         if (firstBossKill && !results.Exists(r => r.success))
         {
@@ -768,9 +796,10 @@ public class EnemyController : MonoBehaviour
         foreach (StealResult r in results)
         {
             if (!r.success) continue;
-            r.isNew = IsNewItem(r.weapon, r.skill);
+            r.isNew = r.accessory != null ? IsNewAccessory(r.accessory) : IsNewItem(r.weapon, r.skill);
             if (ResultManager.Instance == null) continue;
             if (r.weapon != null) ResultManager.Instance.AddDropItem(r.weapon, showBanner: false);
+            else if (r.accessory != null) ResultManager.Instance.AddDropAccessory(r.accessory);
             else ResultManager.Instance.AddDropSkill(r.skill, showBanner: false);
             GameLog.Verbose($"奪取！{r.ItemName}");
         }
@@ -788,6 +817,14 @@ public class EnemyController : MonoBehaviour
         if (weapon != null)
             return !InventoryManager.Instance.WeaponInventory.Exists(i => i.weaponData == weapon);
         return !InventoryManager.Instance.SkillInventory.Exists(i => i.skillData == skill);
+    }
+
+    static bool IsNewAccessory(AccessoryData a)
+    {
+        if (a == null) return false;
+        if (ResultManager.Instance != null && ResultManager.Instance.HasDropped(a)) return false;
+        if (InventoryManager.Instance == null) return true;
+        return !InventoryManager.Instance.AccessoryInventory.Exists(i => i.accessoryData == a);
     }
 
     // 奪った物（見た目の無い物）を、アイコンで光らせてプレイヤーへ飛ばす

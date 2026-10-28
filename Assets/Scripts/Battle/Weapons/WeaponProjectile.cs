@@ -37,6 +37,7 @@ public class WeaponProjectile : MonoBehaviour
     // 固有効果リスト
     // ★ 当たった手応えの強さ（0.15〜1。連射の速い武器ほど小さい。RangedWeapon が入れる）
     [HideInInspector] public float hitFeel = 1f;
+    [HideInInspector] public bool releaseShot;   // ★ 2026-10-28：溜め撃ち（満タンで放った一撃）の弾
 
     [Tooltip("弾の絵が向いている方向（度）。90＝上向き（矢など、今までの弾）、0＝右向き（葉の球など）。進む向きに絵の先を合わせる")]
     public float spriteForwardAngle = 90f;
@@ -403,8 +404,10 @@ public class WeaponProjectile : MonoBehaviour
             if (enemy != null)
             {
                 // ★ 弾の属性も渡す（止めを刺した属性で、武器を奪う確率が上がる）
+                enemy.releaseShotHit = releaseShot;
                 enemy.TakeDamage(
                     perHitDamage, defenseBreakRate, isCritical, element);
+                if (enemy != null) enemy.releaseShotHit = false;
                 ApplyEffectsToEnemy(enemy);
                 HitFeedback(enemy);   // ★ 2026-10-26 当たった手応え
             }

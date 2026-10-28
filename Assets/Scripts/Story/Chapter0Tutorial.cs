@@ -115,6 +115,7 @@ public class Chapter0Tutorial : MonoBehaviour
     void OnDestroy()
     {
         ArchersGuarded = false;
+        ArchersNeedChargeShot = false;
         TutorialGate.ResetAll();
         EnemyTapDetail.Locked = false;
         Focus(false);
@@ -129,6 +130,7 @@ public class Chapter0Tutorial : MonoBehaviour
     IEnumerator Stage1()
     {
         ArchersGuarded = true;
+        ArchersNeedChargeShot = true;
         // ★ 2026-10-28：長押しは説明してから。近接（押し出し）と遠距離（溜め撃ち）は別々に解放する
         TutorialGate.MeleeHoldLocked = true;
         TutorialGate.RangedHoldLocked = true;
@@ -241,11 +243,15 @@ public class Chapter0Tutorial : MonoBehaviour
         TutorialGate.RangedHoldLocked = false;   // 説明した：ここから溜め撃ちが使える
         GameObject chargeGuide = StoryUI.ShowGuide(Text.ChargeGuide);
         TutorialPointer chargePointer = TutorialPointer.OnWorld(PlayerTransform(), TutorialPointer.Mode.Hold);
-        float wait = 0f;
-        while (!AnyWeaponOverheated() && archer != null && wait < 40f) { wait += Time.deltaTime; yield return null; }
+        // ★ 2026-10-28：弓兵は溜め撃ちでしか倒れないので、倒すまで案内を出しておく（撃った後のオーバーヒートは知覚ログで）
+        bool overheatLogged = false;
+        while (archer != null && archer.GetCurrentHP() > 0f)
+        {
+            if (!overheatLogged && AnyWeaponOverheated()) { StoryUI.Log(Text.Overheat); overheatLogged = true; }
+            yield return null;
+        }
         chargePointer.Off();
         StoryUI.HideGuide(chargeGuide);
-        if (AnyWeaponOverheated()) StoryUI.Log(Text.Overheat);
         // 弓の見回り兵は必ず弓を落とす（0章の決まり：持っていない物だけ必ず）
     }
 
@@ -253,6 +259,10 @@ public class Chapter0Tutorial : MonoBehaviour
     //   敵がダメージを受ける時に見る（EnemyController.TakeDamage）。①が始まった時から立てておく
     public static bool ArchersGuarded;
     public static bool IsGuardedArcher(EnemyController e) => ArchersGuarded && e != null && e.name.StartsWith("見回り兵");
+
+    // ★ 2026-10-28：①の弓の見回り兵は、石の溜め撃ちでしかとどめを刺せない（溜め撃ちを必ず試してもらう）
+    public static bool ArchersNeedChargeShot;
+    public static bool NeedsChargeShot(EnemyController e) => ArchersNeedChargeShot && e != null && e.name.StartsWith("見回り兵_弓");
 
     // ━━━ ② 外れ：回復スキル・敵のスキル・奪う ━━━
     bool dodgeShown, stealShown;

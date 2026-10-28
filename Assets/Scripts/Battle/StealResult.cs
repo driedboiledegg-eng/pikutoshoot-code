@@ -13,19 +13,21 @@ public class StealResult
     public WeaponData enemyWeapon;  // 敵が持っていた武器（見た目の対応づけに使う）
     public WeaponData weapon;       // 奪って手に入る武器（スキルの時は null）
     public SkillData skill;         // 奪って手に入る能力（武器の時は null）
+    public AccessoryData accessory; // ★ 2026-10-28：奪って手に入るアクセサリ（身に付けていた物）
     public bool success;
     public bool isNew;
     public bool handled;
 
-    public int Rarity => weapon != null ? (int)weapon.rarity : skill != null ? skill.rarity : 0;
-    public string ItemName => weapon != null ? weapon.weaponName : skill != null ? skill.skillName : "";
-    public string TypeLabel => weapon != null ? "武器" : "能力";
+    public int Rarity => weapon != null ? (int)weapon.rarity : skill != null ? skill.rarity : accessory != null ? accessory.rarity : 0;
+    public string ItemName => weapon != null ? weapon.weaponName : skill != null ? skill.skillName : accessory != null ? accessory.accessoryName : "";
+    public string TypeLabel => weapon != null ? "武器" : accessory != null ? "アクセサリ" : "能力";
 
     public Sprite Icon
     {
         get
         {
             if (weapon != null) return weapon.iconSprite != null ? weapon.iconSprite : weapon.weaponSprite;
+            if (accessory != null) return accessory.iconSprite;
             return skill != null ? skill.iconSprite : null;
         }
     }

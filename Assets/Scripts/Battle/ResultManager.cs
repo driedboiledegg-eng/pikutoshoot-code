@@ -47,6 +47,7 @@ public class ResultManager : MonoBehaviour
     private bool rewardsGranted = false;
     private List<WeaponData> droppedItems = new List<WeaponData>();
     private List<SkillData> droppedSkills = new List<SkillData>(); // ★追加
+    private List<AccessoryData> droppedAccessories = new List<AccessoryData>(); // ★ 2026-10-28 敵から奪ったアクセサリ
     private bool isCleared = false;
 
     // ★ クリア演出の最中かどうか
@@ -98,6 +99,13 @@ public class ResultManager : MonoBehaviour
             SkillBannerUI.ShowGain(skill.skillName, skill.iconSprite,
                 skill.rarity, "スキル");
     }
+
+    // ★ 2026-10-28：奪ったアクセサリ（帯は奪った物が届いた時に出す）
+    public void AddDropAccessory(AccessoryData accessory)
+    {
+        if (accessory != null) droppedAccessories.Add(accessory);
+    }
+    public bool HasDropped(AccessoryData a) => a != null && droppedAccessories.Contains(a);
 
     // ★ このプレイ中に、既に同じ物を手に入れているか（NEW表示の判定用）
     public bool HasDropped(WeaponData item) => item != null && droppedItems.Contains(item);
@@ -425,7 +433,7 @@ public class ResultManager : MonoBehaviour
         // ★ 画面の体裁を整える（見出しの帯・報酬の札・カードの並び）
         ResultPanelView view = ResultPanelView.Attach(resultPanel);
         if (view != null)
-            view.Apply(isCleared, droppedItems.Count + droppedSkills.Count);
+            view.Apply(isCleared, droppedItems.Count + droppedSkills.Count + droppedAccessories.Count);
 
         // タイトルテキスト
         if (resultTitleText != null)
@@ -487,6 +495,9 @@ public class ResultManager : MonoBehaviour
 
             foreach (SkillData skill in droppedSkills)
                 InventoryManager.Instance.AddSkill(skill);
+
+            foreach (AccessoryData a in droppedAccessories)
+                InventoryManager.Instance.AddAccessory(a);
         }
 
         // ★ 受け取ったすぐに保存する。
@@ -503,7 +514,7 @@ public class ResultManager : MonoBehaviour
             Destroy(card);
         dropCardList.Clear();
 
-        if (droppedItems.Count == 0 && droppedSkills.Count == 0)   // ★ スキルだけ手に入れた時も並べる（以前は武器が無いと何も出なかった）
+        if (droppedItems.Count == 0 && droppedSkills.Count == 0 && droppedAccessories.Count == 0)   // ★ スキルだけ手に入れた時も並べる（以前は武器が無いと何も出なかった）
         {
             // ★ ドロップなし：白いカードではなく、一言の書き込みにする（2026-10-22）
             if (dropItemContent != null)
@@ -558,6 +569,16 @@ public class ResultManager : MonoBehaviour
 
             dropCardList.Add(card);
         }
+
+        // ★ 2026-10-28：アクセサリのカード
+        foreach (AccessoryData a in droppedAccessories)
+        {
+            if (dropItemCardPrefab == null) break;
+            GameObject card = Instantiate(dropItemCardPrefab, dropItemContent);
+            DropItemCardUI cardUI = card.GetComponent<DropItemCardUI>();
+            if (cardUI != null) cardUI.SetupAccessory(a);
+            dropCardList.Add(card);
+        }
     }
 
     // もう一度ボタン
@@ -589,6 +610,7 @@ public void OnHomeButton()
         deathCoinsEarned = 0;
         droppedItems.Clear();
         droppedSkills.Clear(); // ★追加
+        droppedAccessories.Clear();
         isCleared = false;
         isClearSequenceRunning = false;
         rewardsGranted = false;

@@ -73,6 +73,9 @@ public static class Chapter1SetupMenu
             {
                 Big(obj, 0.42f);
                 AddSkill(obj, PetSlot());   // 【仮】狼を呼ぶ。スキル・武器・アクセサリはキャラクターができてから
+                // ★ 2026-10-28：身に付けている魔族の短いツノ（倒すと奪えることがある。最大MPが上がる【仮】）
+                EnemyController ec = obj.GetComponent<EnemyController>();
+                if (ec != null) ec.heldAccessory = AssetDatabase.LoadAssetAtPath<AccessoryData>("Assets/Resources/AccessoryData/DemonHorn_Data.asset");
             });
 
         // 動物使い（Aクラス）の立ち絵：タップ詳細・図鑑で黒塗りで出す

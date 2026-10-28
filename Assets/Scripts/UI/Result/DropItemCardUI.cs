@@ -42,6 +42,19 @@ public class DropItemCardUI : MonoBehaviour
         });
     }
 
+    // ★ 2026-10-28：アクセサリ
+    public void SetupAccessory(AccessoryData data)
+    {
+        if (data == null) return;
+        ItemCardView.Attach(gameObject).Set(new ItemCardView.Info
+        {
+            icon = data.iconSprite,
+            name = data.accessoryName,
+            subLabel = "アクセサリ",
+            rarity = data.rarity,
+        });
+    }
+
     // ドロップなし表示
     public void SetupNoDrop()
     {
