@@ -117,6 +117,7 @@ public class AutoSkillBadge : MonoBehaviour
         btn.transition = Selectable.Transition.None;
         btn.onClick.AddListener(() =>
         {
+            if (!TutorialGate.AllowsUI(root)) return;   // ★ チュートリアルの案内中は、案内している印だけ
             SkillSelectionController c = SkillSelectionController.Instance != null
                 ? SkillSelectionController.Instance : SkillSelectionController.Ensure(root.GetComponentInParent<Canvas>());
             if (c != null) c.ToggleAutoDetail(skill);

@@ -78,7 +78,7 @@ public class BattleControls : MonoBehaviour
         label.raycastTarget = false;
         UITheme.Stretch(label.rectTransform);
         Button b = back.gameObject.AddComponent<Button>();
-        b.onClick.AddListener(onClick);
+        b.onClick.AddListener(() => { if (TutorialGate.AllowsUI(back.transform)) onClick(); });   // ★ チュートリアルの案内中は押せない
         return back;
     }
 

@@ -103,6 +103,7 @@ public class Chapter0Tutorial : MonoBehaviour
     void Start()
     {
         StoryUI.Ensure();
+        TutorialGate.ResetAll();
         switch (stageIndex)
         {
             case 0: StartCoroutine(Stage1()); break;
@@ -114,6 +115,7 @@ public class Chapter0Tutorial : MonoBehaviour
     void OnDestroy()
     {
         ArchersGuarded = false;
+        TutorialGate.ResetAll();
         EnemyTapDetail.Locked = false;
         Focus(false);
         foreach (object owner in briefSlowOwners) { SlowMotion.Release(owner); TutorialHold.Release(owner); }   // 途中でシーンが変わっても戻す
@@ -127,6 +129,9 @@ public class Chapter0Tutorial : MonoBehaviour
     IEnumerator Stage1()
     {
         ArchersGuarded = true;
+        // ★ 2026-10-28：長押しは説明してから。近接（押し出し）と遠距離（溜め撃ち）は別々に解放する
+        TutorialGate.MeleeHoldLocked = true;
+        TutorialGate.RangedHoldLocked = true;
         TutorialHold.Hold(this);
 
         // 石は第二波まで隠しておく（最初に落ちているのは木の枝だけ）
@@ -158,6 +163,7 @@ public class Chapter0Tutorial : MonoBehaviour
         // 長押しで引き寄せ、離して押し出す → 目の前の敵が吹き飛んで倒れる（この敵は押し出しでしか倒れない）
         Focus(true);
         GameObject pushGuide = StoryUI.ShowGuide(Text.PushGuide);
+        TutorialGate.MeleeHoldLocked = false;   // 説明が出た：ここから近接の長押しが使える
         TutorialPointer pointer = TutorialPointer.OnWorld(PlayerTransform(), TutorialPointer.Mode.Hold);
         HintHandle holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));
         while (demoEnemy != null && demoEnemy.GetCurrentHP() > 0f)
@@ -210,6 +216,7 @@ public class Chapter0Tutorial : MonoBehaviour
         TutorialHighlight highlight = TutorialHighlight.On(archer.transform);
         GameObject guide = StoryUI.ShowGuide(Text.CheckGuide);
         TutorialPointer tapPointer = TutorialPointer.OnWorld(archer.transform, TutorialPointer.Mode.Tap, withArrow: true);
+        TutorialGate.Guide(enemy: archer);   // 案内の間は、この弓兵をタップするほかの操作をできなくする
         while (!EnemyTapDetail.IsOpen && archer != null) yield return null;
         tapPointer.Off();
         StoryUI.HideGuide(guide);
@@ -217,18 +224,21 @@ public class Chapter0Tutorial : MonoBehaviour
         if (EnemyTapDetail.IsOpen)
         {
             yield return new WaitForSecondsRealtime(1.2f);   // 詳細を読む間
+            TutorialGate.Guide();   // 何もない所をタップして閉じるだけ
             HintHandle closeHint = StoryUI.ShowHint(Text.TapEmpty, null, new Vector2(0.5f, 0.25f));
             while (EnemyTapDetail.IsOpen) yield return null;
             closeHint.Dismiss();
         }
+        TutorialGate.EndGuide();
         ArchersGuarded = false;   // 詳細を閉じた：ここからは普通に倒せる
         Focus(false);
 
         // 射程で負けている：少し撃たれるのを見せてから、溜め撃ち
         yield return new WaitForSeconds(1.5f);
-        if (archer == null) yield break;   // もう倒した
+        if (archer == null) { TutorialGate.RangedHoldLocked = false; yield break; }   // もう倒した
         StoryUI.Log(Text.OutOfRange);
         yield return Card(Text.ChargeTitle, Text.ChargeBody, stoneIcon);
+        TutorialGate.RangedHoldLocked = false;   // 説明した：ここから溜め撃ちが使える
         GameObject chargeGuide = StoryUI.ShowGuide(Text.ChargeGuide);
         TutorialPointer chargePointer = TutorialPointer.OnWorld(PlayerTransform(), TutorialPointer.Mode.Hold);
         float wait = 0f;
@@ -270,6 +280,7 @@ public class Chapter0Tutorial : MonoBehaviour
 
         // ① 画面を暗くして、スキルのカードだけ明るく。指がカードを押す
         Focus(true);
+        TutorialGate.Guide(ui: healButton);   // 案内の間は、回復のカードと「どこかを押して使う」だけ
         TutorialSpotlight spot = TutorialSpotlight.On(card);
         UIHighlight frame = UIHighlight.On(card);
         GameObject guide = StoryUI.ShowGuide(Text.HealGuide);
@@ -295,6 +306,7 @@ public class Chapter0Tutorial : MonoBehaviour
             yield return new WaitForSecondsRealtime(0.3f);
         }
         Focus(false);
+        TutorialGate.EndGuide();
         StoryUI.HideGuide(guide);
         if (frame != null) frame.Off();
         guideBusy = false;
@@ -333,6 +345,7 @@ public class Chapter0Tutorial : MonoBehaviour
         {
             RectTransform br = (RectTransform)badge.transform;
             Focus(true);
+            TutorialGate.Guide(ui: badge);   // 案内の間は、この印と「ほかの所を押して閉じる」だけ
             TutorialSpotlight spot = TutorialSpotlight.On(br);
             UIHighlight frame = UIHighlight.On(br);
             GameObject guide = StoryUI.ShowGuide(Text.AutoSkillGuide);
@@ -346,6 +359,7 @@ public class Chapter0Tutorial : MonoBehaviour
             HintHandle close = StoryUI.ShowHint(Text.CloseDetail, null, new Vector2(0.5f, 0.25f));
             while (SkillSelectionController.IsAutoShown(badge.Skill)) yield return null;
             close.Dismiss();
+            TutorialGate.EndGuide();
             Focus(false);
         }
     }

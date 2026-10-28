@@ -21,11 +21,12 @@ public class StoryUI : MonoBehaviour
     // 文言の色
     static readonly Color PerceptionColor = new Color(0.78f, 0.74f, 0.86f, 1f);   // 知覚：くすんだ白紫
     static readonly Color WhisperColor = new Color(0.86f, 0.74f, 1f, 1f);         // 本能：淡い紫
+    static readonly Color GuideTextColor = new Color(0.97f, 0.93f, 1f, 1f);      // ★ 2026-10-28 案内の文字：明るく（紫の上で読みやすく）
     static readonly Color HintFrameColor = new Color(0.55f, 0.35f, 0.85f, 1f);    // 操作ヒント：暗紫の線
     static readonly Color HintFillColor = new Color(0.07f, 0.04f, 0.12f, 0.82f);
     // ★ 薄紫の文字が背景に紛れて読みにくいので、文字の後ろに敷く薄い黒（案内・囁き・ログ）
     static readonly Color TextBackColor = new Color(0f, 0f, 0f, 0.55f);
-    static readonly Vector2 GuideBackPadding = new Vector2(64f, 28f);
+    static readonly Vector2 GuideBackPadding = new Vector2(96f, 44f);   // ★ 2026-10-28：ひと回り大きく
     static readonly Vector2 WhisperBackPadding = new Vector2(80f, 24f);
     const float LogBackPadding = 24f;
 
@@ -160,6 +161,21 @@ public class StoryUI : MonoBehaviour
     {
         Destroy(line.text.gameObject);
         if (line.back != null) Destroy(line.back.gameObject);
+    }
+
+    // ★ 2026-10-28：案内の枠の後ろに、ゆっくり明滅する紫の光（目に留まるように）
+    static void AddPurpleGlow(RectTransform frame, float spread)
+    {
+        // 枠より後ろに描くため、枠と同じ親に、枠のすぐ前の順で置く（位置と大きさは枠に合わせ続ける）
+        Image glow = UITheme.NewPanel(frame.parent, new Color(HintFrameColor.r, HintFrameColor.g, HintFrameColor.b, 0.5f), "PurpleGlow");
+        glow.sprite = StolenLoot.GlowSprite();
+        glow.type = Image.Type.Simple;
+        glow.raycastTarget = false;
+        glow.transform.SetSiblingIndex(frame.GetSiblingIndex());
+        TutorialGlowPulse pulse = glow.gameObject.AddComponent<TutorialGlowPulse>();
+        pulse.follow = frame;
+        pulse.spread = spread;
+        pulse.LateUpdate();
     }
 
     // 文字の後ろに敷く、薄い黒の角丸
@@ -363,11 +379,11 @@ public class StoryUI : MonoBehaviour
         Image panel = UITheme.NewPanel(dim.rectTransform, HintFillColor, "Card");
         RectTransform rt = panel.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.55f);
-        rt.sizeDelta = new Vector2(900f, 480f);
+        rt.sizeDelta = new Vector2(1000f, 600f);   // ★ 2026-10-28：ひと回り大きく（文字も大きく）
         Sprite panelArt = Art("panel");
         if (panelArt != null)
         {
-            panel.sprite = panelArt; panel.type = Image.Type.Sliced; panel.pixelsPerUnitMultiplier = 0.3f; panel.color = Color.white;
+            panel.sprite = panelArt; panel.type = Image.Type.Sliced; panel.pixelsPerUnitMultiplier = 0.22f; panel.color = Color.white;
         }
         else
         {
@@ -375,6 +391,7 @@ public class StoryUI : MonoBehaviour
             line.effectColor = HintFrameColor;
             line.effectDistance = new Vector2(2f, -2f);
         }
+        AddPurpleGlow(rt, 70f);
 
         float textLeft = 60f;
         if (icon != null)
@@ -385,23 +402,25 @@ public class StoryUI : MonoBehaviour
             rr.anchorMin = rr.anchorMax = new Vector2(0f, 0.5f);
             rr.pivot = new Vector2(0f, 0.5f);
             rr.anchoredPosition = new Vector2(56f, 0f);
-            rr.sizeDelta = new Vector2(200f, 200f);
+            rr.sizeDelta = new Vector2(230f, 230f);
             Image ic = UIArt.Icon(rr, icon, "Icon");
             UITheme.Inset(ic.rectTransform, 36f, 36f, 36f, 36f);
             IconTilt.Attach(ic);
             ic.transform.SetAsFirstSibling();
-            textLeft = 280f;
+            textLeft = 310f;
         }
 
-        TextMeshProUGUI titleText = UITheme.NewText(rt, title, 48f, WhisperColor, TextAlignmentOptions.Center, "Title");
+        TextMeshProUGUI titleText = UITheme.NewText(rt, title, 60f, GuideTextColor, TextAlignmentOptions.Center, "Title");
         titleText.fontStyle = FontStyles.Bold;
-        UITheme.PlaceTopStretch(titleText.rectTransform, 60f, 50f, 64f);
+        titleText.outlineWidth = 0.2f;
+        titleText.outlineColor = new Color(0.05f, 0.03f, 0.08f, 1f);
+        UITheme.PlaceTopStretch(titleText.rectTransform, 60f, 56f, 80f);
         titleText.rectTransform.offsetMin = new Vector2(textLeft, titleText.rectTransform.offsetMin.y);
-        TextMeshProUGUI bodyText = UITheme.NewText(rt, body, 34f, new Color(0.94f, 0.92f, 0.98f), TextAlignmentOptions.Center, "Body");
-        bodyText.enableAutoSizing = true; bodyText.fontSizeMin = 22f; bodyText.fontSizeMax = 34f;
-        UITheme.Inset(bodyText.rectTransform, textLeft, 128f, 60f, 110f);
-        TextMeshProUGUI next = UITheme.NewText(rt, "タップで閉じる", 26f, PerceptionColor, TextAlignmentOptions.Right, "Next");
-        UITheme.PlaceBottomStretch(next.rectTransform, 140f, 46f, 40f);
+        TextMeshProUGUI bodyText = UITheme.NewText(rt, body, 42f, new Color(0.97f, 0.95f, 1f), TextAlignmentOptions.Center, "Body");
+        bodyText.enableAutoSizing = true; bodyText.fontSizeMin = 28f; bodyText.fontSizeMax = 42f;
+        UITheme.Inset(bodyText.rectTransform, textLeft, 150f, 60f, 130f);
+        TextMeshProUGUI next = UITheme.NewText(rt, "タップで閉じる", 32f, PerceptionColor, TextAlignmentOptions.Right, "Next");
+        UITheme.PlaceBottomStretch(next.rectTransform, 150f, 50f, 46f);
         Sprite seal = Art("next_seal");
         if (seal != null)
         {
@@ -410,7 +429,7 @@ public class StoryUI : MonoBehaviour
             sr.anchorMin = sr.anchorMax = new Vector2(1f, 0f);
             sr.pivot = new Vector2(1f, 0f);
             sr.anchoredPosition = new Vector2(-40f, 30f);
-            sr.sizeDelta = new Vector2(84f, 80f);
+            sr.sizeDelta = new Vector2(100f, 96f);
         }
 
         CanvasGroup group = dim.gameObject.AddComponent<CanvasGroup>();
@@ -453,17 +472,20 @@ public class StoryUI : MonoBehaviour
         Image back = NewTextBack(ui.Root, "Guide");
         RectTransform rt = back.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.74f);
-        TextMeshProUGUI label = UITheme.NewText(rt, text, 40f, WhisperColor, TextAlignmentOptions.Center, "GuideText");
+        // ★ 2026-10-28：分かりにくい・文字が小さいとのことで、ひと回り大きく、明るい文字・太い枠・後ろに紫の光
+        TextMeshProUGUI label = UITheme.NewText(rt, text, 52f, GuideTextColor, TextAlignmentOptions.Center, "GuideText");
         UITheme.Stretch(label.rectTransform);
-        label.outlineWidth = 0.18f;
+        label.fontStyle = FontStyles.Bold;
+        label.outlineWidth = 0.22f;
         label.outlineColor = new Color(0.05f, 0.03f, 0.08f, 1f);
-        rt.sizeDelta = BackSize(label, 1000f, GuideBackPadding);
+        rt.sizeDelta = BackSize(label, 860f, GuideBackPadding);   // 枠を足しても画面（1080）に収まる幅
         Sprite panelArt = Art("panel");
         if (panelArt != null)
         {
-            back.sprite = panelArt; back.type = Image.Type.Sliced; back.pixelsPerUnitMultiplier = 0.35f; back.color = Color.white;
-            rt.sizeDelta += new Vector2(80f, 60f);
+            back.sprite = panelArt; back.type = Image.Type.Sliced; back.pixelsPerUnitMultiplier = 0.24f; back.color = Color.white;
+            rt.sizeDelta += new Vector2(90f, 70f);
         }
+        AddPurpleGlow(rt, 60f);
         CanvasGroup group = back.gameObject.AddComponent<CanvasGroup>();
         ui.StartCoroutine(ui.FadeGroup(group, 0f, 1f, 0.25f, false));
         return back.gameObject;
@@ -517,10 +539,10 @@ public class StoryUI : MonoBehaviour
     {
         StoryUI ui = Ensure();
         RectTransform root = UITheme.NewRect("OperationHint", ui.Root);
-        root.sizeDelta = new Vector2(Mathf.Max(140f, text.Length * 44f + 60f), 76f);
+        root.sizeDelta = new Vector2(Mathf.Clamp(text.Length * 56f + 80f, 180f, 960f), 100f);   // ★ 2026-10-28：ひと回り大きく
 
         // 淡い発光（後ろ）
-        Image glow = UITheme.NewPanel(root, new Color(HintFrameColor.r, HintFrameColor.g, HintFrameColor.b, 0.35f), "Glow");
+        Image glow = UITheme.NewPanel(root, new Color(HintFrameColor.r, HintFrameColor.g, HintFrameColor.b, 0.55f), "Glow");
         glow.sprite = StolenLoot.GlowSprite();
         glow.type = Image.Type.Simple;
         UITheme.Stretch(glow.rectTransform, -40f, -40f, -40f, -40f);
@@ -531,8 +553,8 @@ public class StoryUI : MonoBehaviour
         Sprite tag = Art("hint_tag");
         if (tag != null)
         {
-            frame.sprite = tag; frame.type = Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 0.3f; frame.color = Color.white;
-            UITheme.Stretch(frame.rectTransform, -30f, -10f, -30f, -10f);
+            frame.sprite = tag; frame.type = Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 0.22f; frame.color = Color.white;
+            UITheme.Stretch(frame.rectTransform, -34f, -14f, -34f, -14f);
         }
         else
         {
@@ -541,11 +563,48 @@ public class StoryUI : MonoBehaviour
             line.effectDistance = new Vector2(2f, -2f);
         }
 
-        TextMeshProUGUI label = UITheme.NewText(root, text, 38f, new Color(0.95f, 0.92f, 1f), TextAlignmentOptions.Center);
+        TextMeshProUGUI label = UITheme.NewText(root, text, 50f, GuideTextColor, TextAlignmentOptions.Center);
+        label.fontStyle = FontStyles.Bold;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.enableAutoSizing = true; label.fontSizeMin = 30f; label.fontSizeMax = 50f;   // 長い文は少し小さく
+        label.outlineWidth = 0.22f;
+        label.outlineColor = new Color(0.05f, 0.03f, 0.08f, 1f);
         UITheme.Stretch(label.rectTransform);
 
         HintHandle handle = root.gameObject.AddComponent<HintHandle>();
         handle.Init(target, viewportPos, glow);
         return handle;
+    }
+}
+
+// ★ 2026-10-28：案内の枠の後ろの紫の光。ゆっくり明るくなったり暗くなったりし、枠が消えたら一緒に消える
+public class TutorialGlowPulse : MonoBehaviour
+{
+    public RectTransform follow;
+    public float spread;
+    Image image;
+    float baseAlpha = -1f;
+
+    public void LateUpdate()
+    {
+        if (follow == null) { Destroy(gameObject); return; }
+        if (image == null) image = GetComponent<Image>();
+        if (baseAlpha < 0f) baseAlpha = image != null ? image.color.a : 0.5f;
+        RectTransform rt = (RectTransform)transform;
+        rt.anchorMin = follow.anchorMin;
+        rt.anchorMax = follow.anchorMax;
+        rt.pivot = follow.pivot;
+        rt.anchoredPosition = follow.anchoredPosition;
+        rt.sizeDelta = follow.sizeDelta + Vector2.one * spread * 2f;
+        rt.localScale = follow.localScale;
+        CanvasGroup g = follow.GetComponentInParent<CanvasGroup>();
+        float a = g != null ? g.alpha : 1f;
+        if (image != null)
+        {
+            Color c = image.color;
+            c.a = baseAlpha * a * (0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 3f));
+            image.color = c;
+            image.enabled = follow.gameObject.activeInHierarchy;
+        }
     }
 }

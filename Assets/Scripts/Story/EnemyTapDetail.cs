@@ -186,6 +186,8 @@ public class EnemyTapDetail : MonoBehaviour
             Close();   // 敵以外、または同じ敵をもう一度タップ
             return;
         }
+        // ★ 2026-10-28：チュートリアルの案内中は、案内している敵だけ開ける（ほかの敵を押したら閉じるだけ）
+        if (!TutorialGate.AllowsEnemy(hit)) { Close(); return; }
         Open(hit);
     }
 

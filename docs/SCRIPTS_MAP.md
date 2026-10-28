@@ -88,7 +88,7 @@ GroundLayerSet、GroundObjectPlacer、GroundObjectSet、GroundTileGenerator、St
 ### Story
 ストーリー・チュートリアル・敵の札（知覚）
 
-Chapter0、Chapter0Tutorial、EnemyMemoTemplate、EnemyProfile、EnemyTapDetail、HintHandle、HomeIntro、HomeTutorial、PrologueView、StoryEnums、StoryIcon、StoryProgress、StorySettings、StoryText、StoryUI、TutorialHighlight、TutorialHold、TutorialInputBlock、TutorialPointer、TutorialProgress、TutorialSpotlight、UIHighlight、WorldFollower、WorldMapTutorial
+Chapter0、Chapter0Tutorial、EnemyMemoTemplate、EnemyProfile、EnemyTapDetail、HintHandle、HomeIntro、HomeTutorial、PrologueView、StoryEnums、StoryIcon、StoryProgress、StorySettings、StoryText、StoryUI、TutorialGate、TutorialHighlight、TutorialHold、TutorialInputBlock、TutorialPointer、TutorialProgress、TutorialSpotlight、UIHighlight、WorldFollower、WorldMapTutorial
 
 ### UI/Common
 画面の共通部品（色・紙の見た目・フォント・カード・枠・並べ替え・設定）

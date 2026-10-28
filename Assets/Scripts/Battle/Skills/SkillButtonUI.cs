@@ -318,6 +318,7 @@ public class SkillButtonUI : MonoBehaviour,
     public void OnPointerDown(PointerEventData eventData)
     {
         if (skill == null) return;
+        if (!TutorialGate.AllowsUI(transform)) { isTapPressing = false; return; }   // ★ チュートリアルの案内中は、案内しているカードだけ
 
         isTapPressing = true;
         tapStartPos = eventData.position;

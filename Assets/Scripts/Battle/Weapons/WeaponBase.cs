@@ -248,7 +248,9 @@ public abstract class WeaponBase : MonoBehaviour
     readonly System.Collections.Generic.HashSet<EnemyController> releaseHits =
         new System.Collections.Generic.HashSet<EnemyController>();
     float lastReleaseHapticTime = -10f;
-    public bool IsHoldInput => holdSource != null ? holdSource() : HoldInputManager.Instance.IsHolding;
+    // ★ 2026-10-28：チュートリアルで説明する前・タップの案内中は、長押しが効かない（近接と遠距離は別々。TutorialGate）
+    public bool IsHoldInput => holdSource != null ? holdSource()
+        : HoldInputManager.Instance.IsHolding && TutorialGate.HoldAllowed(this is MeleeWeapon);
     // ★ 軌道が変わる時の回転（ApplyRadiusChangeSpin）
     float spinAngle;            // 今の回転のずれ（度）
     float spinGoal;             // 回し終わる角度（1周ごとに360度ずつ足す）
