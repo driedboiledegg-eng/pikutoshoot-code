@@ -142,8 +142,7 @@ public class SkillEquipItemUI : MonoBehaviour
             equipped = skillItem.isEquipped,
             favorite = skillItem.isFavorite,
             locked = skillItem.isLocked,
-            onFavorite = OnFavoriteButtonTapped,
-            onLock = OnLockButtonTapped,
+            // ★ 2026-10-28：一覧では★・鍵を押せない（詳細画面でだけ切り替える。付いている時は印だけ出る）
         });
     }
 
@@ -162,8 +161,7 @@ public class SkillEquipItemUI : MonoBehaviour
             equipped = accessoryItem.isEquipped,
             favorite = accessoryItem.isFavorite,
             locked = accessoryItem.isLocked,
-            onFavorite = OnFavoriteButtonTapped,
-            onLock = OnLockButtonTapped,
+            // ★ 2026-10-28：一覧では★・鍵を押せない（詳細画面でだけ切り替える。付いている時は印だけ出る）
         });
     }
 

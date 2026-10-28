@@ -109,8 +109,8 @@ public void OnAccessoryEquipButtonPressed(string itemId)
         switch (currentTab)
         {
             case QuickEquipTab.Weapon:
-                List<InventoryItem> weapons =
-                    InventoryManager.Instance.GetQuickEquipList();
+                List<InventoryItem> weapons = EquippedFirst(
+                    InventoryManager.Instance.GetQuickEquipList(), i => i.isEquipped);
                 foreach (InventoryItem item in weapons)
                 {
                     if (quickEquipItemPrefab == null) break;
@@ -128,7 +128,7 @@ public void OnAccessoryEquipButtonPressed(string itemId)
             case QuickEquipTab.Skill:
     // ★ お気に入りのスキルのみ表示
     foreach (SkillInventoryItem item in
-        InventoryManager.Instance.SkillInventory)
+        EquippedFirst(InventoryManager.Instance.SkillInventory, i => i.isEquipped))
     {
         if (!item.isFavorite && !item.isEquipped) continue; // ← 追加
         if (skillEquipItemPrefab == null) break;
@@ -145,7 +145,7 @@ public void OnAccessoryEquipButtonPressed(string itemId)
 case QuickEquipTab.Accessory:
     // ★ お気に入りのアクセサリのみ表示
     foreach (AccessoryInventoryItem item in
-        InventoryManager.Instance.AccessoryInventory)
+        EquippedFirst(InventoryManager.Instance.AccessoryInventory, i => i.isEquipped))
     {
         if (!item.isFavorite && !item.isEquipped) continue; // ← 追加
         if (skillEquipItemPrefab == null) break;
@@ -209,6 +209,17 @@ case QuickEquipTab.Accessory:
         }
 
         UpdateSlotDisplay();
+    }
+
+    // ★ 2026-10-28：装備しているものを一番上に（それぞれの中の順番はそのまま）
+    static List<T> EquippedFirst<T>(IEnumerable<T> source, System.Func<T, bool> equipped)
+    {
+        List<T> on = new List<T>(), off = new List<T>();
+        if (source != null)
+            foreach (T item in source)
+                if (item != null) (equipped(item) ? on : off).Add(item);
+        on.AddRange(off);
+        return on;
     }
 
     void ShowError(string message)

@@ -96,8 +96,12 @@ public class PlayerController : MonoBehaviour
         if (GetComponent<PlayerSlimeVisual>() == null) gameObject.AddComponent<PlayerSlimeVisual>();
     }
 
+    // ★ 2026-10-28：倒れた（ゲームオーバーの演出が始まった）。この後は敵にダメージが入らず、ステージクリアにもならない
+    public static bool Downed { get; private set; }
+
     void Start()
     {
+        Downed = false;
         currentHP = maxHP;
         currentMP = maxMP; // MPは最初は満タン
     }
@@ -165,6 +169,9 @@ public class PlayerController : MonoBehaviour
 
         currentHP -= damage;
         currentHP = Mathf.Max(currentHP, 0f);
+        // ★ 2026-10-28：0章（チュートリアル）では倒れない。HPは必ず1残る
+        if (Chapter0.Contains(GameManager.Instance != null ? GameManager.Instance.currentStageData : null))
+            currentHP = Mathf.Max(currentHP, 1f);
 
         GameLog.Verbose($"Player HP: {currentHP}/{maxHP}");
 
@@ -179,6 +186,16 @@ public class PlayerController : MonoBehaviour
 
         if (currentHP <= 0f)
             Die();
+    }
+
+    // ★ 2026-10-28：チュートリアル用。無敵やよけに関係なく、必ずダメージを受ける（HPは1より下げない）
+    public void ForceDamage(float damage)
+    {
+        if (dying) return;
+        currentHP = Mathf.Max(1f, currentHP - Mathf.Max(0f, damage));
+        onHPChanged?.Invoke(HPRatio);
+        OnDamaged?.Invoke();
+        Sound.Play(Sound.PlayerHurt, 1f, null, 0.15f);
     }
 
     // ★ HPを払う（荒熊の怒りなど、HPを使うスキル）。攻撃を受けた扱いにはせず、HPは1より下げない
@@ -243,6 +260,7 @@ public class PlayerController : MonoBehaviour
     {
         if (dying) return;
         dying = true;
+        Downed = true;
         GameLog.Verbose("=== ゲームオーバー ===");
         GameOverAdvice.Capture();   // 倒れた瞬間の敵を見て、次に勝つための助言を決める
         PlayerDeathFx.Play(this, () => onDeath?.Invoke());

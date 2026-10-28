@@ -204,6 +204,7 @@ public class Chapter0Tutorial : MonoBehaviour
         BattleEvents.EnemyFired -= onFired;
 
         Focus(true);
+        archer.tutorialInvincible = true;   // ★ 2026-10-28：詳細を開いて閉じるまで、溜め撃ちなどで倒れないように
         EnemyTapDetail.Locked = false;   // ここで初めて、敵をタップして詳細を見られる
         TutorialHighlight highlight = TutorialHighlight.On(archer.transform);
         GameObject guide = StoryUI.ShowGuide(Text.CheckGuide);
@@ -219,6 +220,7 @@ public class Chapter0Tutorial : MonoBehaviour
             while (EnemyTapDetail.IsOpen) yield return null;
             closeHint.Dismiss();
         }
+        if (archer != null) archer.tutorialInvincible = false;
         Focus(false);
 
         // 射程で負けている：少し撃たれるのを見せてから、溜め撃ち
@@ -249,6 +251,8 @@ public class Chapter0Tutorial : MonoBehaviour
         float start = Time.time;
         PlayerController player = FindObjectOfType<PlayerController>();
         while (player != null && player.HPRatio > 0.6f && Time.time - start < 30f) yield return null;
+        // ★ 2026-10-28：HPが満タンのままだと回復を試せないので、必ず20減らす
+        if (player != null && player.HPRatio >= 0.999f) player.ForceDamage(20f);
 
         SkillButtonUI healButton = FindHealButton();
         if (healButton == null) yield break;

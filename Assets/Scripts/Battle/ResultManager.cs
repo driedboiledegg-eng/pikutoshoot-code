@@ -113,6 +113,7 @@ public class ResultManager : MonoBehaviour
     public void ShowClearResult()
     {
         if (isClearSequenceRunning) return;
+        if (PlayerController.Downed) return;   // ★ 2026-10-28：倒れた後は、クリア（次のステージの解放）にしない
 
         isCleared = true;
         isClearSequenceRunning = true;

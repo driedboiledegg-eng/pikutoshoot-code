@@ -241,6 +241,14 @@ public class ItemSortBar : MonoBehaviour
                 return diff != 0 ? diff : getRarity(b).CompareTo(getRarity(a));
             });
 
+        // ★ 2026-10-28：装備しているものを一番上に（それぞれの中の順番はそのまま）
+        List<T> equipped = result.FindAll(i => isEquipped(i));
+        if (equipped.Count > 0 && equipped.Count < result.Count)
+        {
+            result.RemoveAll(i => isEquipped(i));
+            result.InsertRange(0, equipped);
+        }
+
         lastCount = result.Count;
         RefreshButtons();
         return result;

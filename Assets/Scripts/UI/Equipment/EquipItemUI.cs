@@ -61,8 +61,7 @@ public class EquipItemUI : MonoBehaviour
             equipped = item.isEquipped,
             favorite = item.isFavorite,
             locked = item.isLocked,
-            onFavorite = OnFavoriteButtonTapped,
-            onLock = OnLockButtonTapped,
+            // ★ 2026-10-28：一覧では★・鍵を押せない（詳細画面でだけ切り替える。付いている時は印だけ出る）
         });
     }
 

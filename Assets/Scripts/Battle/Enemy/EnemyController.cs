@@ -20,6 +20,7 @@ public class EnemyController : MonoBehaviour
     [Header("=== 敵の基本設定 ===")]
     public float maxHP = 30f;
     [HideInInspector] public bool tutorialUnkillable;   // ★ 2026-10-23 0章のチュートリアル用
+    [HideInInspector] public bool tutorialInvincible;   // ★ 2026-10-28 0章①の弓兵：詳細の説明が終わるまで、ダメージを受けない
     // ★ 近接武器の押し出し（長押しを離した一撃）だけが効く敵（0章①の最初の名もなき民）。押し出しを受けると倒れる
     [HideInInspector] public bool onlyPushDamage;
     bool pushHit;
@@ -492,6 +493,8 @@ public class EnemyController : MonoBehaviour
 
 
         if (isDead) return;
+        if (PlayerController.Downed) return;      // ★ 2026-10-28：ゲームオーバーの演出中は、敵は減らない（倒れてクリアにならない）
+        if (tutorialInvincible) return;
         if (onlyPushDamage && !pushHit) return;   // ★ 押し出しのほかは効かない
         // ★ チュートリアルで倒れない敵（0章①の最初の名もなき民。HPは1より下がらない）
         if (tutorialUnkillable) damage = Mathf.Min(damage, Mathf.Max(0f, currentHP - 1f));
@@ -607,6 +610,7 @@ public class EnemyController : MonoBehaviour
     void Die()
     {
         if (isDead) return;
+        if (PlayerController.Downed) return;   // ★ ゲームオーバーの後は倒れない
         isDead = true;
 
         // ★ 2026-10-26 倒れた音（ボス・中ボスは boss_death があればそれ）

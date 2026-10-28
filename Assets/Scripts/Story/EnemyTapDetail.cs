@@ -99,6 +99,10 @@ public class EnemyTapDetail : MonoBehaviour
 
         ReadTap();
 
+        // ★ 2026-10-28：見ている敵が倒れて消えた（Destroy された）時も、閉じてスローを戻す
+        //   （消えた敵は target != null が偽になり、下で閉じられずにスローのままになっていた）
+        if (!ReferenceEquals(target, null) && target == null) { Close(); return; }
+
         if (target != null)
         {
             // 敵が倒れた・消えたら閉じる

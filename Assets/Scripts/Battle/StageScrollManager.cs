@@ -239,6 +239,7 @@ public class StageScrollManager : MonoBehaviour
 
     void OnWaveEnd(WaveData wave)
     {
+        if (PlayerController.Downed) return;   // ★ 2026-10-28：ゲームオーバーの後は、次の波にもクリアにも進まない
         if (showDebugInfo)
             Debug.Log($"=== Wave終了：{wave.waveName} ===");
 
