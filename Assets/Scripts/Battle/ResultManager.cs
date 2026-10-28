@@ -514,30 +514,9 @@ public class ResultManager : MonoBehaviour
             Destroy(card);
         dropCardList.Clear();
 
-        if (droppedItems.Count == 0 && droppedSkills.Count == 0 && droppedAccessories.Count == 0)   // ★ スキルだけ手に入れた時も並べる（以前は武器が無いと何も出なかった）
-        {
-            // ★ ドロップなし：白いカードではなく、一言の書き込みにする（2026-10-22）
-            if (dropItemContent != null)
-            {
-                TMPro.TextMeshProUGUI note = UITheme.NewText(dropItemContent, "今回は何も手に入らなかった",
-                    28f, UITheme.SubText, TMPro.TextAlignmentOptions.Left, "NoDropNote");
-                note.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
-                dropCardList.Add(note.gameObject);
-            }
-            else if (dropItemCardPrefab != null)
-            {
-                GameObject noDropCard = Instantiate(
-                    dropItemCardPrefab, dropItemContent);
-
-                DropItemCardUI cardUI =
-                    noDropCard.GetComponent<DropItemCardUI>();
-                if (cardUI != null)
-                    cardUI.SetupNoDrop();
-
-                dropCardList.Add(noDropCard);
-            }
-            return;
-        }
+        // ★ 2026-10-28：ゴールド・死神コインも一覧のカードで見せる（先頭に）。何も無い時の文字は出さない
+        AddCurrencyCard("Icons/icon_gold", goldEarned, "ゴールド");
+        AddCurrencyCard("Icons/icon_deathcoin", isCleared ? deathCoinsEarned : 0, "死神コイン");
 
         foreach (WeaponData item in droppedItems)
         {
@@ -579,6 +558,15 @@ public class ResultManager : MonoBehaviour
             if (cardUI != null) cardUI.SetupAccessory(a);
             dropCardList.Add(card);
         }
+    }
+
+    void AddCurrencyCard(string icon, int amount, string label)
+    {
+        if (amount <= 0 || dropItemCardPrefab == null || dropItemContent == null) return;
+        GameObject card = Instantiate(dropItemCardPrefab, dropItemContent);
+        DropItemCardUI cardUI = card.GetComponent<DropItemCardUI>();
+        if (cardUI != null) cardUI.SetupCurrency(UIArt.Get(icon), amount, label);
+        dropCardList.Add(card);
     }
 
     // もう一度ボタン

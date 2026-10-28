@@ -55,6 +55,18 @@ public class DropItemCardUI : MonoBehaviour
         });
     }
 
+    // ★ 2026-10-28：ゴールド・死神コイン（名前の所に量、下に種類）
+    public void SetupCurrency(Sprite icon, int amount, string label)
+    {
+        ItemCardView.Attach(gameObject).Set(new ItemCardView.Info
+        {
+            icon = icon,
+            name = $"{amount:N0}",
+            subLabel = label,
+            rarity = 0,
+        });
+    }
+
     // ドロップなし表示
     public void SetupNoDrop()
     {

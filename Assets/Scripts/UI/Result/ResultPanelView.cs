@@ -86,11 +86,16 @@ public class ResultPanelView : MonoBehaviour
             TextAlignmentOptions.Left, "DropHeader");
         UITheme.PlaceTopLeft(dropHeader.rectTransform, 44f, 392f, 600f, 46f);
 
+        // ★ 2026-10-28：ゴールド・死神コインは「手に入れたもの」の一覧のカードで見せる（上の札・見出しの文字は出さない）
+        goldChip.root.gameObject.SetActive(false);
+        coinChip.root.gameObject.SetActive(false);
+        dropHeader.gameObject.SetActive(false);
+
         // ドロップ品の置き場
         Transform scroll = transform.Find("DropScrollView");
         if (scroll != null)
         {
-            UITheme.Inset((RectTransform)scroll, ListSide, 448f, ListSide, 300f);
+            UITheme.Inset((RectTransform)scroll, ListSide, ListTop, ListSide, ListBottom);
 
             Image scrollImage = scroll.GetComponent<Image>();
             if (scrollImage != null)
@@ -122,19 +127,22 @@ public class ResultPanelView : MonoBehaviour
                     grid.constraintCount = 4;
                     grid.childAlignment = TextAnchor.UpperLeft;
                     grid.cellSize = new Vector2(196f, 306f);   // カードの枠の絵の縦横（2026-10-23）
+                    // ★ 2026-10-28：カードは横4枚でちょうど一覧の幅いっぱいになる大きさに（ResultGridFit）
+                    if (content.GetComponent<ResultGridFit>() == null) content.gameObject.AddComponent<ResultGridFit>();
                 }
             }
         }
 
         // ボタン
+        // ★ 2026-10-28：ボタンが画面の下すぎて気付きにくかったので、上へ
         StyleButton("DeathShopButton", UITheme.PanelRaised, UITheme.Text, 30f,
-            null, 240f, 160f, 92f);
+            null, 240f, ButtonBottom + 124f, 92f);
         StyleButton("RetryButton", UITheme.PanelRaised, UITheme.Text, 34f,
             "もう一度", 0f, 0f, 0f);
         StyleButton("HomeButton", UITheme.Accent, UITheme.LightText, 34f,
             "ホームへ", 0f, 0f, 0f);
 
-        PlaceBottomPair("RetryButton", "HomeButton", 40f, 110f);
+        PlaceBottomPair("RetryButton", "HomeButton", ButtonBottom, 110f);
 
         // ★ 2026-10-28：0章（チュートリアル）の間は「もう一度」と死神ショップのボタンを出さない。「ホームへ」を横いっぱいに
         if (StoryProgress.IsTutorialStage)
@@ -375,8 +383,7 @@ public class ResultPanelView : MonoBehaviour
             {
                 grid.padding = new RectOffset(12, 12, 14, 14);
                 grid.spacing = new Vector2(10f, 12f);
-                grid.cellSize = new Vector2(190f, 296f);
-                grid.childAlignment = TextAnchor.UpperCenter;
+                grid.childAlignment = TextAnchor.UpperLeft;   // 大きさは ResultGridFit が横4枚に合わせる
             }
             lootFrame.transform.SetSiblingIndex(scroll.GetSiblingIndex() + 1);
             if (lootOrnament != null)
@@ -444,7 +451,9 @@ public class ResultPanelView : MonoBehaviour
     }
 
     // ★ ゲームオーバー：次に勝つための助言を、稼ぎの下に出す（手に入れたものは下へずらす）（2026-10-25）
-    const float AdviceTop = 392f, AdviceHeight = 250f;
+    const float AdviceTop = 300f, AdviceHeight = 250f;
+    // ★ 2026-10-28：一覧は封蝋のすぐ下から。下はボタンの上まで（ボタンを上げた分、一覧の下も上がる）
+    const float ListTop = 316f, ButtonBottom = 230f, ListBottom = ButtonBottom + 124f + 92f + 56f;
     // 手に入れたものの一覧の左右の余白・上の余白（額の縁が一覧の外に来るように。額の縁は FrameBorder の太さ）
     const float ListSide = 76f, ListTopGap = 20f, FrameBorder = 44f;
     Image adviceBox;
@@ -474,8 +483,28 @@ public class ResultPanelView : MonoBehaviour
 
         // 手に入れたものの見出しと一覧を、助言の分だけ下へ
         float shift = show ? AdviceHeight + 16f : 0f;
-        if (dropHeader != null) UITheme.PlaceTopLeft(dropHeader.rectTransform, 44f, 392f + shift, 600f, 46f);
         Transform scroll = transform.Find("DropScrollView");
-        if (scroll != null) UITheme.Inset((RectTransform)scroll, ListSide, 448f + shift + ListTopGap, ListSide, 300f);
+        if (scroll != null) UITheme.Inset((RectTransform)scroll, ListSide, ListTop + shift + ListTopGap, ListSide, ListBottom);
+    }
+}
+
+// ★ 2026-10-28：結果の一覧のカードを、横4枚でちょうど幅いっぱいになる大きさにする（カードの縦横の比はそのまま）
+[RequireComponent(typeof(GridLayoutGroup))]
+public class ResultGridFit : MonoBehaviour
+{
+    const float Aspect = 306f / 196f;
+    GridLayoutGroup grid;
+    float lastWidth = -1f;
+
+    void LateUpdate()
+    {
+        if (grid == null) grid = GetComponent<GridLayoutGroup>();
+        RectTransform parent = transform.parent as RectTransform;   // Viewport の幅
+        float width = parent != null ? parent.rect.width : ((RectTransform)transform).rect.width;
+        if (width <= 0f || Mathf.Approximately(width, lastWidth)) return;
+        lastWidth = width;
+        int columns = Mathf.Max(1, grid.constraintCount);
+        float w = (width - grid.padding.left - grid.padding.right - grid.spacing.x * (columns - 1)) / columns;
+        grid.cellSize = new Vector2(Mathf.Floor(w), Mathf.Floor(w * Aspect));
     }
 }
