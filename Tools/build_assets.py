@@ -251,6 +251,13 @@ RECIPES = [
     dict(raw="ch2/treetop_lantern.png", out="objects_treetop", name="c2_treetop_lantern", width=40, merge=40),
     dict(raw="ch2/treetop_banner.png", out="objects_treetop", name="c2_treetop_banner", width=44, merge=40),
     dict(raw="ch2/treetop_barrels.png", out="objects_treetop", name="c2_treetop_barrels", width=96, merge=40),
+    dict(raw="ch2/worldtree_arch_root.png", out="objects_worldtree", name="c2_worldtree_arch_root", width=160, merge=40),
+    dict(raw="ch2/worldtree_moss_rock.png", out="objects_worldtree", name="c2_worldtree_moss_rock", width=72, merge=40),
+    dict(raw="ch2/worldtree_seed_pod.png", out="objects_worldtree", name="c2_worldtree_seed_pod", width=64, merge=40),
+    dict(raw="ch2/worldtree_shrine.png", out="objects_worldtree", name="c2_worldtree_shrine", width=80, merge=40),
+    dict(raw="ch2/worldtree_pool.png", out="objects_worldtree", name="c2_worldtree_pool", width=96, merge=40),
+    dict(raw="ch2/worldtree_golden_flowers.png", out="objects_worldtree", name="c2_worldtree_golden_flowers", width=56, merge=40),
+    dict(raw="ch2/worldtree_trunk.png", out="objects_worldtree", name="c2_worldtree_trunk", width=176, merge=40),
     dict(raw="ch2/treetop_shrine.png", out="objects_treetop", name="c2_treetop_shrine", width=80, merge=40),
 ]
 
