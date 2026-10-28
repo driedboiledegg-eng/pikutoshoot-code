@@ -10,7 +10,7 @@
 | 武器の動き・ダメージ | `Battle/Weapons`（WeaponBase・MeleeWeapon・RangedWeapon・WeaponProjectile） |
 | 武器・スキルの数値の型 | `Data`（WeaponData・SkillData） |
 | 敵の動き・攻撃 | `Battle/Enemy`（EnemyController・EnemyWeapon・EnemyMeleeWeapon） |
-| スキルの中身 | `Battle/Skills/Chapter1` |
+| スキルの中身 | `Battle/Skills/Chapter1`・`Battle/Skills/Chapter2`（2章：BlessingSkill・VineBindSkill・SplitImageSkill） |
 | バフ・デバフ | `Battle/Skills/SkillStatus`、印は `Battle/HUD/StatusIcons` |
 | 戦闘の画面の表示 | `Battle/HUD` |
 | セーブ・設定 | `Core`（SaveManager・SaveData・GameSettings） |

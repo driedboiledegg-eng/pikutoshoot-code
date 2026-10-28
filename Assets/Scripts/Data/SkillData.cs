@@ -29,7 +29,12 @@ public enum SkillType
     BeastTalk,     // 獣語り
     ProxyHerd,     // 身代わりの群れ
     FeatherHide,   // 羽隠れ
-    HalfDemon      // 半魔の目覚め
+    HalfDemon,     // 半魔の目覚め
+    // ★ 2章（エルフの森、2026-10-28）。末尾に足す（保存されている番号を変えないため）
+    HawkEye, WindBlessing, BarkStance, LittleLight, Chirp, ForestDash, SplitImage,      // 強化・分身
+    HealingDrops, CheekPouch, SaplingBlessing,                                          // 回復
+    LeafGuard, BubbleGuard, AntlerWard, TreeVeil,                                       // 守り
+    VineBind, LightArrowRain, Dive, ArrowRain, HawkCall,                                // 攻撃・呼び出し
 }
 
 [CreateAssetMenu(

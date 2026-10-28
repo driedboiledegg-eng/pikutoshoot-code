@@ -11,7 +11,7 @@ using UnityEngine;
 //   敵        ：エルフ8・中ボス3（浅瀬の弓長・樹の巫女・守り人）・ボス（王子の分身）・動物6。部品の見た目も入れる
 //   アクセサリ：鷹羽の矢筒・世界樹の若葉・王家の葉冠（中ボス・ボスが身に付け、倒すと奪える）
 //   ステージ  ：C2_Stage01〜12。地面・地上物のセット、決まった配置、Wave、難しさの倍率。大陸 Continent_02_Data に並べる
-// 2章のスキル（回復・守り・強化・分身など）は、まだ作っていない（Chapter2SkillsMenu で作る予定）。
+// 2章のスキルは Chapter2SkillsMenu が作って持たせる（このメニューの最後に呼ぶ）。
 // 何度実行してもよい：武器・敵の値は毎回この値に、Wave は、まだ1つも無いステージにだけ作る。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter2SetupMenu
@@ -189,6 +189,9 @@ public static class Chapter2SetupMenu
             ["bird"] = songbird, ["squirrel"] = squirrel, ["frog"] = frog, ["deer"] = deer, ["hawk"] = hawk, ["stag"] = stag,
             ["people"] = Load("名もなき民"),
         });
+
+        // ━━━ 2章のスキルを作って持たせる ━━━
+        Chapter2SkillsMenu.Build();
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
