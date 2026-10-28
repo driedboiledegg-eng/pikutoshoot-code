@@ -194,3 +194,12 @@ L2〜L4 は、1枚のシートを段ごとに切った物（_l2・_l3・_l4）�
 | 光る苔と世界樹 | 10〜12 | `ground_worldtree`（同） | （世界樹の地上物 D-5 はまだ届いていない） |
 
 地面のレイヤーセット・地上物のセット（GroundData）は、2章のステージを作る時にまとめて作る（1章の `Chapter1StagesMenu` と同じ形）。
+
+## 10. エルフの部品・立ち絵（2026-10-28 取り込み）
+レシピ `Tools/enemy_parts/elf_*.json` → `python3 Tools/build_enemy_parts.py Tools/enemy_parts/<名前>.json`。出力 `Assets/assets/enemies/elf_*`。
+- 雑魚（30ドット）：斥候・剣士・槍衛士・癒し手・見習い術士（28）・魔術師・鷹匠
+- 中ボス（36〜38）：浅瀬の弓長・樹の巫女・守り人　ボス（42）：王子の分身（光の飾りで48ドットになった）
+- 王子の分身のシートは、髪と胴がくっついていたので、元の絵に1本の切れ目を入れた
+- 立ち絵：`Assets/assets/story/portraits/elf_prince_clone_portrait.png`（240ドット幅。透けた分身に混ざったマゼンタを抜いた）
+- **まだ届いていない**：エルフの魔導士（E-7）
+- 敵（プレハブ）は、2章の敵を作る時に「部品の見た目を取り込む」と一緒に作る（1章の EnemyPartsMenu と同じ形）

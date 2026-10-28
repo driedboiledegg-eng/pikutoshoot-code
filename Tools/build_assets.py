@@ -105,6 +105,7 @@ RECIPES = [
     dict(raw="enemies/beastmaster.png",        out="enemies/beastmaster",        name="beastmaster",        height=46, accent_dots=40, pad=1, merge=120, min_area=500),
     # 動物使い（Aクラス）の立ち絵：タップ詳細・図鑑で黒塗りで出す
     dict(raw="story/beastmaster_portrait.png", out="story/portraits", name="beastmaster_portrait", width=200, keep_specks=True, merge=200),
+    # 2章のボスの立ち絵（elf_prince_clone_portrait）は、透けた分身が背景の判定を乱すので、マゼンタにごく近い色だけ抜いて pixel_snap --width 240 で作った（2026-10-28）
     dict(raw="weapons/gate_spear.png",   out="weapons", name="gate_spear",   height=100, keep_specks=True),
     dict(raw="weapons/wooden_sword.png", out="weapons", name="wooden_sword", height=100, keep_specks=True),
     # 1章の武器（農具）。0章の武器と同じく高めの解像度で作り、weaponScale で縮める
