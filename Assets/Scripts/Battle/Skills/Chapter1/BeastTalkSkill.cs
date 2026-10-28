@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 魔物使い：獣語り（2026-10-22）動物の言葉で話しかける
@@ -54,5 +55,11 @@ public class BeastTalkSkill : SkillBase
             }
             SkillParticles.Burst(bp + Vector3.up * 0.3f, color, 12, 2f, 0.5f, 0.12f);
         }
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("範囲", $"半径{radius * Rng(lv) * (level >= 3 ? 1.3f : 1f):0.#}"));
+        o.Add(("味方にする", Sec((charmDuration + (level >= 5 ? 2f : 0f)) * Dur(lv))));
     }
 }

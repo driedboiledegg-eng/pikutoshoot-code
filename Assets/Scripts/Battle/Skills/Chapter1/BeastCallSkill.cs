@@ -133,4 +133,10 @@ public class BeastCallSkill : SkillBase
             yield return new WaitForSeconds(0.15f);
         }
     }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("呼ぶ数", $"{callCount + (level >= 3 ? 1 : 0)}体"));
+        o.Add(("残る", Sec(20f * Dur(lv) * (level >= 5 ? 2f : 1f))));
+    }
 }

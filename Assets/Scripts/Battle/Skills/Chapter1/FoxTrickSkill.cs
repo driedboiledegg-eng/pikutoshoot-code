@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 狐：化かし（2026-10-22）
@@ -63,5 +64,13 @@ public class FoxTrickSkill : DragSkillBase
         SkillFx.Burst(pos, 0.4f, 2.2f, new Color(1f, 1f, 1f, 0.7f), 0.5f, SkillFx.Glow);
         SkillFx.Burst(pos, 0.3f, 2.6f, new Color(1f, 0.85f, 0.6f, 0.6f), 0.5f);
         SkillParticles.Burst(pos + Vector3.up * 0.3f, new Color(0.9f, 0.9f, 0.95f, 0.6f), 30, 2.5f, 0.9f, 0.3f, -0.2f);
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("分身", $"{decoyCount + (level >= 3 ? 1 : 0)}体"));
+        o.Add(("残る", Sec(lifetime * Dur(lv))));
+        o.Add(("引き寄せ", $"半径{attractRadius:0.#}"));
+        if (level >= 5) o.Add(("Lv5", "消える時に爆ぜる"));
     }
 }

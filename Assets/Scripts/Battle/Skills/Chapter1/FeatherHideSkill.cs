@@ -86,4 +86,10 @@ public class FeatherHideSkill : SkillBase
         }
         foreach (SpriteRenderer r in rs) if (r != null) { Color c = r.color; c.a = 1f; r.color = c; }
     }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("隠れる", Sec((hideDuration + (level >= 3 ? 0.5f : 0f)) * Dur(lv))));
+        if (level >= 5) o.Add(("Lv5", "隠れた瞬間、周りをすくませる"));
+    }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 魔物使い：身代わりの群れ（2026-10-22）
@@ -77,5 +78,11 @@ public class ProxyHerdSkill : SkillBase
         }
         SkillDecoy decoy = SkillDecoy.NearestPlayerSide(pos, fd);
         return decoy != null ? decoy : found;
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("時間", Sec((duration + (level >= 5 ? 3f : 0f)) * Dur(lv))));
+        o.Add(("代わりに受ける量", level >= 3 ? "80%" : "100%"));
     }
 }

@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
 
 // ★ スキルの土台（2026-10-21：プレイヤーと敵で一つの仕組みにまとめた）
 //   ・同じスキルの Prefab を、プレイヤーも敵も使う。違いは「使い手」（ISkillCaster）だけ
@@ -70,6 +71,15 @@ public abstract class SkillBase : MonoBehaviour
     // 指でなぞった向き（画面上の向き）
     public virtual void UpdateAimPreview(Vector2 screenDirection) { }
     // 効く半径に、レベルの範囲の倍率を掛ける
+    // ★ 2026-10-28：詳細に出す「効き目」（名前と値）。lv はそのレベルのデータ、level は Lv の数字。
+    //   スキルの設定（Prefab の値）とレベルから計算する。強化の画面（Prefab のまま）でも戦闘中でも同じ物を出す
+    public virtual void Describe(List<(string label, string value)> o, SkillLevelData lv, int level) { }
+    protected static float Rng(SkillLevelData lv) => lv != null ? lv.rangeMultiplier : 1f;
+    protected static float Dur(SkillLevelData lv) => lv != null ? lv.durationMultiplier : 1f;
+    protected static string Sec(float s) => $"{s:0.#}秒";
+    protected static string Mul(float m) => $"×{m:0.##}";
+    protected static string Pct(float r) => $"{r * 100f:0}%";
+
     protected float LeveledRadius(float r) => r * (LevelData != null ? LevelData.rangeMultiplier : 1f);
     // 真似る敵のモーション（SkillMimicGhost）
     public EnemyPartsVisual.SkillPose MimicPose => EnemyPose;

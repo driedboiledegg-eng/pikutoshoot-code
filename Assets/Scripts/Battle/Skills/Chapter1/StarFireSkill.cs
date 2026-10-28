@@ -70,4 +70,12 @@ public class StarFireSkill : SkillBase
             spots.Add(enemies[i].transform.position);
         return spots;
     }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("印", $"{markCount + (level >= 3 ? 2 : 0)}か所"));
+        o.Add(("範囲", $"半径{radius * Rng(lv):0.#}"));
+        o.Add(("降るまで", Sec(delay)));
+        if (level >= 5) o.Add(("Lv5", "落ちた所が2秒燃える"));
+    }
 }

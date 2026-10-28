@@ -46,4 +46,12 @@ public class CrowFlockSkill : AutoSkillBase
                 defenseDown: currentLevel >= 5, crowSprite, crowSize, delay: i * 0.2f);
         }
     }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("鴉", $"{crowCount + (level >= 3 ? 2 : 0)}羽"));
+        o.Add(("届く", $"{triggerRange:0.#}以内の相手"));
+        o.Add(("遅くする", $"{Mul(slowMultiplier)}・{Sec(slowDuration)}"));
+        if (level >= 5) o.Add(("つつかれた相手", "受けるダメージ+10%"));
+    }
 }

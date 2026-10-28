@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 野うさぎ：脱兎（2026-10-22）自動で発動・消費なし
@@ -132,5 +133,12 @@ public class HareDodgeSkill : AutoSkillBase
     {
         base.OnDestroy();
         if (hooked != null) hooked.OnDodged -= OnDodged;
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("よけ", "次の攻撃を1回よける"));
+        o.Add(("たまる", "クールタイムごと（よけた時から数える）"));
+        if (level >= 5) o.Add(("Lv5", $"よけた時、半径{counterRadius:0.#}をすくませる"));
     }
 }

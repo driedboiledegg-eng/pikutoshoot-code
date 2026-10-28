@@ -465,7 +465,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         // 「くわしく ▼」は見出しの右（開いた時だけ細かい数値。両方 0 の行は出さない）
         Button toggle = CreateButton(head, "", 24f, () => { showDetails = !showDetails; keepScroll = true; RefreshAll(); },
             new Color(0f, 0f, 0f, 0f), CardSub);
-        SetRight((RectTransform)toggle.transform, 0f, 170f, 48f);
+        SetRight((RectTransform)toggle.transform, 8f, 180f, 48f);
         TextMeshProUGUI tl = toggle.GetComponentInChildren<TextMeshProUGUI>();
         tl.text = "くわしく";
         tl.alignment = TextAlignmentOptions.MidlineRight;
@@ -473,7 +473,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         Image chev = DetailKit.Icon(toggle.transform, "Kit/chevron_down");
         if (chev != null)
         {
-            SetRight(chev.rectTransform, 4f, 32f, 32f);
+            SetRight(chev.rectTransform, 6f, 34f, 34f);
             chev.color = CardGold;
             chev.rectTransform.localEulerAngles = showDetails ? new Vector3(0f, 0f, 180f) : Vector3.zero;
         }
@@ -494,13 +494,17 @@ public class WeaponDetailPanelUI : MonoBehaviour
             Image ic = DetailKit.Icon(card, row.icon);
             if (ic != null) SetBox(ic.rectTransform, 24f, y - 6f, 44f, 44f);
             TextMeshProUGUI label = CreateText(card, row.label, 26f, subTextColor, TextAlignmentOptions.MidlineLeft);
-            SetBox(label.rectTransform, 82f, y, 320f, 56f);
+            SetBox(label.rectTransform, 82f, y, 300f, 56f);
             bool up = row.n > row.c + 0.001f;
             TextMeshProUGUI val = CreateText(card, isMax ? row.c.ToString(row.fmt)
                 : DetailKit.ValueText(row.c.ToString(row.fmt), row.n.ToString(row.fmt), up, 0.85f, UpHexLight), 30f, textColor, TextAlignmentOptions.MidlineRight);
             val.richText = true;
             GameFonts.UseHeavy(val);
-            SetBox(val.rectTransform, 360f, y, 560f, 56f);
+            // ★ 2026-10-28：右の端から置く（以前は左からの位置で、カードの右からはみ出していた）
+            val.rectTransform.anchorMin = new Vector2(0f, 1f); val.rectTransform.anchorMax = new Vector2(1f, 1f);
+            val.rectTransform.pivot = new Vector2(1f, 1f);
+            val.rectTransform.offsetMin = new Vector2(330f, y - 56f); val.rectTransform.offsetMax = new Vector2(-24f, y);
+            val.enableAutoSizing = true; val.fontSizeMin = 18f; val.fontSizeMax = 30f;
             y -= 60f;
         }
     }

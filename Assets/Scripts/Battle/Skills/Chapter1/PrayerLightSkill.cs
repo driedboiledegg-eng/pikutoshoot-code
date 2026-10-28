@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 聖職者：祈りの灯（2026-10-22）
@@ -43,12 +44,12 @@ public class PrayerLightSkill : SkillBase
 
         // ★ 2026-10-26：敵が使う時は、置いた相手の最大HPに合わせて大きく回復し、守りも大きく上げる
         //   （以前は毎秒3ほどで、村長の大きなHPにはほとんど効かなかった）
-        float taken = currentLevel >= 3 ? 0.85f : 1f;
+        // ★ 2026-10-28：守り（受けるダメージの倍率）は、敵が使う時と同じにする（以前はプレイヤーが使うと Lv3 まで守りが上がらなかった）
+        float taken = Mathf.Min(currentLevel >= 3 ? 0.85f : 1f, enemyDamageTaken);
         if (IsEnemyCast)
         {
             EnemyController target = at != null ? at.GetComponent<EnemyController>() : null;
             if (target != null) healPerSecond = Mathf.Max(healPerSecond, target.maxHP * enemyHealRatioPerSecond);
-            taken = Mathf.Min(taken, enemyDamageTaken);
         }
 
         // 使い手から置く場所へ、光の筋が飛ぶ
@@ -79,5 +80,13 @@ public class PrayerLightSkill : SkillBase
             if (score < bestScore) { bestScore = score; best = e; }
         }
         return best != null ? best.transform : ec.Enemy.transform;
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("範囲", $"半径{radius * Rng(lv):0.#}"));
+        o.Add(("時間", Sec(duration * Dur(lv))));
+        o.Add(("受けるダメージ", "-" + Pct(1f - enemyDamageTaken)));
+        if (level >= 5) o.Add(("Lv5", "輪が置いた相手についてくる"));
     }
 }

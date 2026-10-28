@@ -648,18 +648,24 @@ public class SkillSelectionController : MonoBehaviour
                 side.Add($"持続 ×{lv.durationMultiplier:0.##}");
         }
 
+        // ★ 2026-10-28：効き目（強さ・時間・範囲など。スキルごとの Describe）
+        var info = new List<(string label, string value)>();
+        skill.Describe(info, lv, skill.currentLevel);
+        foreach (var (label, value) in info)
+            side.Add($"<color=#C8BFD8>{label}</color> {value}");
+
         // このレベルまでに解放されている特殊効果
         if (data != null)
         {
             int shown = 0;
-            for (int level = 1; level <= skill.currentLevel && shown < 4; level++)
+            for (int level = 1; level <= skill.currentLevel && shown < 2; level++)
             {
                 SkillLevelData step = data.GetLevelData(level);
                 if (step == null || step.unlockedEffects == null) continue;
 
                 foreach (SkillUniqueEffect effect in step.unlockedEffects)
                 {
-                    if (shown >= 4) break;
+                    if (shown >= 2) break;
                     string label = EffectLabel(effect.effectType, effect.effectValue);
                     side.Add(IsHarmful(effect.effectType) ? $"<color={Red}>{label}</color>" : label);
                     shown++;

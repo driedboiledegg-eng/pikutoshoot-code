@@ -87,13 +87,13 @@ public class SkillDetailPanelUI : MonoBehaviour
         close.targetGraphic = closeBg;
         close.onClick.AddListener(OnBackButton);
         Sprite x = UIArt.Get("Kit/close");
-        if (x != null) { Image xi = UIArt.Icon(closeBg.rectTransform, x, "X"); UITheme.Stretch(xi.rectTransform, 16f, 16f, 16f, 16f); }
+        if (x != null) { Image xi = UIArt.Icon(closeBg.rectTransform, x, "X"); UITheme.Stretch(xi.rectTransform, 18f, 18f, 18f, 18f); }
         else { TextMeshProUGUI xt = DetailKit.Text(closeBg.rectTransform, "×", 40f, Brown, TextAlignmentOptions.Center, true); UITheme.Stretch(xt.rectTransform); }
         RectTransform cr = closeBg.rectTransform;
         cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f);
         cr.pivot = new Vector2(1f, 1f);
-        cr.anchoredPosition = new Vector2(-18f, -18f);
-        cr.sizeDelta = new Vector2(72f, 72f);
+        cr.anchoredPosition = new Vector2(-14f, -14f);
+        cr.sizeDelta = new Vector2(100f, 100f);   // ★ 2026-10-28：72→100（小さくて押せなかった。押せる範囲は CloseTapArea がさらに広げる）
 
         // 中身（スクロール）
         RectTransform view = UITheme.NewRect("Scroll", card.rectTransform);
@@ -238,6 +238,50 @@ public class SkillDetailPanelUI : MonoBehaviour
             tiles.Add(("Types/stat_duration", "持続", V($"×{cur.durationMultiplier:0.##}", $"×{next.durationMultiplier:0.##}", next.durationMultiplier > cur.durationMultiplier)));
         RectTransform grid = DetailKit.TileGrid(content, Mathf.Min(tiles.Count, 3), 140f, 1000f);
         foreach (var t in tiles) DetailKit.StatTile(grid, t.icon, t.label, t.value, DetailKit.TileStyle.Parchment, 40f);
+
+        BuildInfo(data, cur, next, isMax);
+    }
+
+    // ★ 2026-10-28：効き目（強さ・時間・範囲・数など）。スキルの本体（Prefab）の設定とレベルから。次のLvで変わる所は緑
+    void BuildInfo(SkillData data, SkillLevelData cur, SkillLevelData next, bool isMax)
+    {
+        SkillBase skill = data.skillPrefab != null ? data.skillPrefab.GetComponent<SkillBase>() : null;
+        if (skill == null) return;
+        int lv = currentItem != null ? currentItem.level : 1;
+        var now = new List<(string label, string value)>();
+        var after = new List<(string label, string value)>();
+        skill.Describe(now, cur, lv);
+        if (!isMax) skill.Describe(after, next, lv + 1);
+        if (now.Count == 0 && after.Count == 0) return;
+
+        Section("効き目");
+        Image box = DetailKit.Tile(content, DetailKit.TileStyle.Parchment, "Info");
+        VerticalLayoutGroup v = box.gameObject.AddComponent<VerticalLayoutGroup>();
+        v.padding = new RectOffset(28, 28, 18, 18);
+        v.spacing = 4f;
+        v.childControlWidth = v.childControlHeight = true;
+        v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+        ContentSizeFitter fit = box.gameObject.AddComponent<ContentSizeFitter>();
+        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        // 今のLvの行。次のLvで値が変わる・増える行は「→ 次」を緑で
+        var rows = new List<(string label, string value)>(now);
+        foreach (var a in after) if (!rows.Exists(r => r.label == a.label)) rows.Add((a.label, null));
+        foreach (var (label, value) in rows)
+        {
+            string nextValue = after.Find(a => a.label == label).value;
+            string text = value ?? "―";
+            if (!isMax && nextValue != null && nextValue != value) text += $"<color=#1E9438>　→ {nextValue}</color>";
+            RectTransform row = UITheme.NewRect("Row", box.rectTransform);
+            DetailKit.Height(row, 44f);
+            TextMeshProUGUI l = DetailKit.Text(row, label, 26f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Label");
+            l.rectTransform.anchorMin = new Vector2(0f, 0f); l.rectTransform.anchorMax = new Vector2(0.38f, 1f);
+            l.rectTransform.offsetMin = l.rectTransform.offsetMax = Vector2.zero;
+            TextMeshProUGUI val = DetailKit.Text(row, text, 28f, DetailKit.Ink, TextAlignmentOptions.MidlineRight, true, "Value");
+            val.enableAutoSizing = true; val.fontSizeMin = 18f; val.fontSizeMax = 28f;
+            val.rectTransform.anchorMin = new Vector2(0.38f, 0f); val.rectTransform.anchorMax = new Vector2(1f, 1f);
+            val.rectTransform.offsetMin = val.rectTransform.offsetMax = Vector2.zero;
+        }
     }
 
     void BuildEffects(SkillData data, int lv)

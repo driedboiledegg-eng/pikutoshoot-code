@@ -131,4 +131,19 @@ public class BlessingSkill : SkillBase
 
     static float MaxHP(Component c) =>
         c is EnemyController e ? e.maxHP : c is PlayerController p ? p.MaxHP : 100f;
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        float boost = level >= 5 ? 1.3f : 1f;
+        float Up(float m) => m == 1f ? 1f : 1f + (m - 1f) * boost;
+        o.Add(("かける相手", target == Target.Self ? "自分" : target == Target.Allies ? $"周りの味方（半径{radius * Rng(lv):0.#}）" : "いちばん傷ついた味方"));
+        if (power != 1f) o.Add(("攻撃", Mul(Up(power))));
+        if (speed != 1f) o.Add(("速さ", Mul(Up(speed))));
+        if (damageTaken != 1f) o.Add(("受けるダメージ", "-" + Pct(Mathf.Min(0.8f, (1f - damageTaken) * boost))));
+        if (knockbackImmune) o.Add(("ほか", "はじかれない"));
+        if (instantHealRatio > 0f) o.Add(("すぐ回復", "最大HPの" + Pct(instantHealRatio)));
+        if (regen > 0f) o.Add(("持続回復", $"毎秒{Pct(regen * boost)}" + (regenCap > 0f ? $"（合計{Pct(regenCap)}まで）" : "")));
+        if (guardCharges > 0) o.Add(("守り", $"攻撃を{guardCharges}回防ぐ"));
+        if (power != 1f || speed != 1f || damageTaken != 1f || regen > 0f) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
+    }
 }

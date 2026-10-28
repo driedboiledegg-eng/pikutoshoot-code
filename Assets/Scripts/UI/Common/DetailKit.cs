@@ -99,14 +99,15 @@ public static class DetailKit
         lr.pivot = new Vector2(0f, 1f);
         lr.offsetMin = new Vector2(textLeft, -64f); lr.offsetMax = new Vector2(-12f, -12f);
 
-        TextMeshProUGUI v = Text(r, value, valueSize, valueColor ?? Ink, TextAlignmentOptions.BottomLeft, true, "Value");
+        // ★ 2026-10-28：数字はタイルの真ん中寄せ（以前は左下に寄りすぎて、縁にかかっていた）
+        TextMeshProUGUI v = Text(r, value, valueSize, valueColor ?? Ink, TextAlignmentOptions.Center, true, "Value");
         v.enableAutoSizing = true;
         v.fontSizeMin = valueSize * 0.5f;
         v.fontSizeMax = valueSize;
         RectTransform vr = v.rectTransform;
-        vr.anchorMin = new Vector2(0f, 0f); vr.anchorMax = new Vector2(1f, 0f);
-        vr.pivot = new Vector2(0f, 0f);
-        vr.offsetMin = new Vector2(20f, 12f); vr.offsetMax = new Vector2(-14f, 12f + valueSize * 1.3f);
+        vr.anchorMin = new Vector2(0f, 0f); vr.anchorMax = new Vector2(1f, 1f);
+        vr.pivot = new Vector2(0.5f, 0.5f);
+        vr.offsetMin = new Vector2(24f, 14f); vr.offsetMax = new Vector2(-24f, -58f);
 
         if (!string.IsNullOrEmpty(note))
         {
@@ -130,6 +131,9 @@ public static class DetailKit
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = columns;
         g.gameObject.AddComponent<FitGridWidth>().Setup(columns, gap);
+        // ★ 2026-10-28：並びの最小の幅を0に（以前は 1000 の幅を最小として伝え、カードからはみ出していた）
+        LayoutElement le = g.gameObject.AddComponent<LayoutElement>();
+        le.minWidth = 0f; le.preferredWidth = 0f; le.flexibleWidth = 1f;
         return g;
     }
 

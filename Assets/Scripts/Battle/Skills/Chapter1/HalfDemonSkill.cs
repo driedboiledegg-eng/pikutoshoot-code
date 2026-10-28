@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 魔物使い：半魔の目覚め（2026-10-22）HPが減ると、魔族の血が目覚める（自動・1ステージに1回）
@@ -59,5 +60,15 @@ public class HalfDemonSkill : AutoSkillBase
         SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 60, 6f, 1f, 0.22f, -0.4f);
         CameraShake.Shake(0.2f, 0.4f);
         RallyGlow.Attach(self.transform, d, color, 2f);
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("目覚める", "HPが" + Pct(triggerHPRatio) + "以下"));
+        o.Add(("すぐ回復", "最大HPの" + Pct(instantHealRatio)));
+        o.Add(("持続回復", $"毎秒{Pct(regenPerSecond * (level >= 5 ? 1.5f : 1f))}（合計{Pct(regenCapRatio)}まで）"));
+        o.Add(("攻撃・速さ", $"{Mul(powerMultiplier)}・{Mul(speedMultiplier)}"));
+        o.Add(("受けるダメージ", Mul(damageTakenMultiplier)));
+        o.Add(("時間", Sec((duration + (level >= 3 ? 3f : 0f)) * Dur(lv))));
     }
 }

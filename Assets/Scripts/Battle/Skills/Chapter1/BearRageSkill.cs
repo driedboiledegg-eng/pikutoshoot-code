@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 熊：荒熊の怒り（2026-10-22）HPを使うスキル
@@ -43,5 +44,13 @@ public class BearRageSkill : SkillBase
         SkillFx.Burst(pos, 0.8f, 2.2f, SkillFx.A(color, 0.6f), 0.35f, SkillFx.Glow);
         SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 40, 5f, 0.8f, 0.2f, -0.5f);
         CameraShake.Shake(IsEnemyCast ? 0.1f : 0.15f, 0.3f);
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("払うHP", "最大HPの" + Pct(level >= 3 ? hpCostLv3 : hpCostRatio)));
+        o.Add(("攻撃", Mul(powerMultiplier)));
+        o.Add(("時間", Sec((duration + (level >= 5 ? 5f : 0f)) * Dur(lv))));
+        o.Add(("ほか", "はじかれない"));
     }
 }

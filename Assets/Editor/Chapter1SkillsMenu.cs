@@ -55,7 +55,7 @@ public static class Chapter1SkillsMenu
     static List<Def> Defs() => new List<Def>
     {
         new Def { type = SkillType.PrayerLight, file = "PrayerLight", name = "祈りの灯", component = typeof(PrayerLightSkill),
-            description = "足元に光る輪を置く。輪の中にいる間、少しずつ回復する",
+            description = "足元に光る輪を置く。輪の中にいる間、少しずつ回復し、受けるダメージが減る",
             rarity = 2, cost = 12, cooldown = Up(18, 14), mp = Mp(30),
             baseHeal = Up(3, 7), hpRef = Up(0.005f, 0.01f), range = Up(1, 1.4f), duration = Up(1, 1.3f),
             enemy = "聖職者", enemyCooldown = 11, rate = 0.9f, firstUse = 3, target = SkillTargetType.SmallArea },

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 狼：遠吠え（2026-10-22）
@@ -55,5 +56,12 @@ public class HowlSkill : SkillBase
             SkillFx.Burst(pos, 0.4f, r * 2f * (1f - i * 0.12f), SkillFx.A(color, 0.9f - i * 0.15f), 0.55f);
             yield return new WaitForSeconds(0.1f);
         }
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("範囲", $"半径{radius * Rng(lv) * (level >= 3 ? 1.3f : 1f):0.#}"));
+        o.Add(("すくむ", Sec(stunDuration * Dur(lv))));
+        if (level >= 5) o.Add(("すくんだ相手", "受けるダメージ+20%"));
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections;
 using UnityEngine;
 
@@ -66,5 +67,13 @@ public class VineBindSkill : SkillBase
             SkillEffects.Stun(t, d);
             SkillParticles.Burst(SkillEffects.PosOf(t) + Vector3.up * 0.3f, color, 10, 1.5f, d, 0.12f);
         }
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("印", level >= 5 ? "2か所" : "1か所"));
+        o.Add(("範囲", $"半径{radius * Rng(lv):0.#}"));
+        o.Add(("縛る", Sec(bindDuration * Dur(lv) * (level >= 3 ? 1.5f : 1f))));
+        o.Add(("届く", $"{range:0.#}以内"));
     }
 }

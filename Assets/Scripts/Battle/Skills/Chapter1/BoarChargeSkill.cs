@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using System.Collections;
 
@@ -152,5 +153,13 @@ public class BoarChargeSkill : DragSkillBase
         }
         if (enemy != null) SkillParticles.Burst(enemy.transform.position, new Color(0.7f, 0.6f, 0.45f, 0.8f), 20, 3f, 0.6f, 0.22f);
         if (enemy != null && currentLevel >= 5) PhantomBoar.Shockwave(caster, enemy.transform.position, damage * 0.5f, phantomColor);
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("幻猪", level >= 3 ? "2頭" : "1頭"));
+        o.Add(("距離", $"{distance * Rng(lv):0.#}"));
+        o.Add(("ほか", "はじき飛ばす"));
+        if (level >= 5) o.Add(("Lv5", "止まった所で衝撃波"));
     }
 }

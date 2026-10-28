@@ -131,4 +131,12 @@ public class SplitImageSkill : SkillBase
             if (c != null) SkillEffects.Damage(c, damage);
         }
     }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("分身", "装備している武器の数" + (level >= 5 ? "＋1" : "")));
+        o.Add(("撃つ間隔", Sec(fireInterval)));
+        o.Add(("1発", "スキルのダメージの" + Pct(playerDamageScale)));
+        o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
+    }
 }

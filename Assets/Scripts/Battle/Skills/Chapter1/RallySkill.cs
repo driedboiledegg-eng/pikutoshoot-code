@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 村長：号令（2026-10-22）
@@ -49,5 +50,13 @@ public class RallySkill : SkillBase
             if (Vector2.Distance(ap, pos) > 0.3f) SkillFx.Beam(pos + Vector3.up * 0.4f, ap + Vector3.up * 0.3f, color, 0.3f, 0.25f);
             SkillParticles.Burst(ap + Vector3.up * 0.3f, color, 12, 2f, 0.5f, 0.12f);
         }
+    }
+
+    public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
+    {
+        o.Add(("攻撃", Mul(powerMultiplier)));
+        o.Add(("速さ", Mul(speedMultiplier)));
+        o.Add(("時間", Sec((duration + (level >= 3 ? 3f : 0f)) * Dur(lv))));
+        if (level >= 5) o.Add(("受けるダメージ", "-20%"));
     }
 }
