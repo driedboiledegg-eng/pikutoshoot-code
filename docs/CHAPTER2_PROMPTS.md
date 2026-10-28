@@ -482,3 +482,21 @@ Pixel art RPG item icon sheet on a flat magenta (#FF00FF) background, 3 items in
 2. World Tree Sapling Leaf: a single bright young leaf glowing softly gold-green, with a tiny dewdrop
 3. Royal Leaf Crown: a slim golden circlet made of small leaves with a green gem in front
 ```
+
+
+### F（作り直し・2026-10-28）1章の狐・猪・狼・鴉に合わせる
+1回目の動物は、横や斜めから見た可愛い絵になり、1章の動物（上から見下ろし、顔がこちらを向き、少し怖い）と合わなかった。
+共通の書き出し（1章の狐・野うさぎと同じ見え方）：
+```
+Pixel art game sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, thick dark 1-pixel outlines, realistic wild animal (not cute, no big shiny eyes), slightly fierce, muted natural colors.
+Viewed from high above at a steep angle: the animal walks straight toward the viewer, its face looking up at the viewer, the back and body seen from above as a rounded shape, legs sticking out at the sides of the body.
+Top row (centered): the fully assembled animal.
+Bottom row, left to right, each part separated by wide gaps, parts must not touch:
+```
+各動物のプロンプトは、上の書き出しの後に次の行を付ける（全文は会話に貼った物と同じ）。
+- 小鳥：a small round wild songbird, olive green and dull yellow, wings spread, hovering, sharp small beak. Parts: 1. head 2. round body with small talons 3. wing (bird's left) 4. wing (right) 5. tail feathers
+- リス：a wild red squirrel running toward the viewer, ears with tufts, long bushy tail raised behind. Parts: 1. head 2. body 3-4. front legs 5-6. hind legs 7. bushy tail
+- 蛙：a big warty river frog crouching toward the viewer, olive with dark blotches, wide mouth. Parts: 1. head 2. body 3-4. front legs 5-6. long folded hind legs
+- 鹿：a wild forest deer with short antlers walking toward the viewer, brown coat with pale spots. Parts: 1. head with antlers 2. body 3-4. front legs 5-6. hind legs 7. short tail
+- 鷹：a fierce hawk diving toward the viewer, wings spread wide, brown and cream, talons out. Parts: 1. head 2. body with talons 3. wing (hawk's left) 4. wing (right) 5. tail feathers
+- 大鹿：a huge ancient forest stag walking toward the viewer, enormous branching antlers covered in moss and small glowing flowers, dark brown coat with a heavy white mane, imposing. Parts: 1. head with the huge antlers 2. large body with mane 3-4. front legs 5-6. hind legs 7. short tail
