@@ -965,6 +965,7 @@ public class EnemyController : MonoBehaviour
     // HP回復（スキルから呼ばれる）
     public void HealHP(float amount)
     {
+        amount *= SkillStatus.HealBoost(this);   // ★ 2026-10-28 若葉の祝福
         currentHP += amount;
         currentHP = Mathf.Min(currentHP, maxHP);
 

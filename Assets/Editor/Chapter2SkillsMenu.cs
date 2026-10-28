@@ -113,9 +113,10 @@ public static class Chapter2SkillsMenu
             rarity = 0, cost = 6, cooldown = Same(8), mp = Mp(10), baseHeal = Up(3, 6), duration = Up(1, 1.2f),
             enemies = new[] { "リス" }, enemyCooldown = 10, firstUse = 4, steal = 0.15f },
         new Def { type = SkillType.SaplingBlessing, file = "SaplingBlessing", name = "若葉の祝福", component = typeof(BlessingSkill),
-            description = "自動：HPが60%以下になると若葉の光で回復する（すぐ＋少し持続）。敵が使うと、いちばん傷ついた仲間を回復",
-            setup = Bless(BlessingSkill.Target.WoundedAlly, 5f, heal: 0.15f, regen: 0.02f, regenCap: 0.1f, circle: MagicCircleTextures.Style.Holy, color: Gold, mode: BlessingSkill.Mode.Auto, autoHp: 0.6f),
-            rarity = 2, cost = 12, cooldown = Up(20, 16), mp = Mp(35), baseHeal = Up(10, 20), duration = Up(1, 1.2f),
+            description = "常時：若葉の祝福を受け、回復が効きやすくなる（受ける回復 +25%。ほかの回復のスキル・吸血と相性がよい。敵が持つと周りの敵も）",
+            setup = s => { Bless(BlessingSkill.Target.Allies, 1f, radius: 3f, circle: MagicCircleTextures.Style.Holy, color: Gold, mode: BlessingSkill.Mode.Passive)(s);
+                           ((BlessingSkill)s).healBoost = 1.25f; },
+            rarity = 2, cost = 10, cooldown = Same(0), mp = Mp(0), range = Up(1, 1.2f),
             enemies = new[] { "樹の巫女" }, enemyCooldown = 8, firstUse = 4, steal = 0.15f, target = SkillTargetType.SmallArea },
 
         // ─── 回復を足す（2026-10-28）：すぐ大きく／長く少しずつ／自動の保険、で役割を分ける ───

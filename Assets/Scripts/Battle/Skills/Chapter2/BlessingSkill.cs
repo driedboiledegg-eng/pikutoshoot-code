@@ -71,6 +71,8 @@ public class BlessingSkill : SkillBase
     public float repelRadius;
     [Tooltip("守りで攻撃を防いだ時、この半径の相手を押し返す（0で無し）")]
     public float guardPushRadius;
+    [Tooltip("受ける回復の倍率（1.25＝+25%。常時のスキルだけ）")]
+    public float healBoost = 1f;
 
     [Header("=== 見た目 ===")]
     public MagicCircleTextures.Style circle = MagicCircleTextures.Style.Rune;
@@ -108,7 +110,7 @@ public class BlessingSkill : SkillBase
             foreach (Component c in Targets())
                 SkillStatus.Of(c).Keep(this, 0.8f, Up(speed), Up(power),
                     damageTaken == 1f ? 1f : Mathf.Max(0.2f, 1f - (1f - damageTaken) * boost), knockbackImmune,
-                    regen * boost, critBonus * boost, magicTaken == 1f ? 1f : Mathf.Max(0.1f, 1f - (1f - magicTaken) * boost));
+                    regen * boost, critBonus * boost, magicTaken == 1f ? 1f : Mathf.Max(0.1f, 1f - (1f - magicTaken) * boost), Up(healBoost));
         }
         if (repelRadius > 0f && (repelTimer -= Time.deltaTime) <= 0f)
         {
@@ -252,6 +254,7 @@ public class BlessingSkill : SkillBase
             float total = regen * boost * d; if (regenCap > 0f) total = Mathf.Min(total, regenCap);
             o.Add(("持続回復の合計", "最大HPの" + Pct(total)));
         }
+        if (healBoost != 1f) o.Add(("受ける回復", "+" + Pct((healBoost - 1f) * boost)));
         if (critBonus > 0f) o.Add(("会心率", "+" + Pct(critBonus * boost)));
         if (magicTaken != 1f) o.Add(("魔法の受けるダメージ", "-" + Pct(Mathf.Min(0.9f, (1f - magicTaken) * boost))));
         if (mpRestoreRatio > 0f) o.Add(("MP回復", "最大MPの" + Pct(mpRestoreRatio * boost)));

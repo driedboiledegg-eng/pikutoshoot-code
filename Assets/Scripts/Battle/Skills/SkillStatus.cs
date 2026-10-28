@@ -17,6 +17,7 @@ public class SkillStatus : MonoBehaviour
         public float regenLeft = float.MaxValue;   // ★ 2026-10-26 回復できる残り（最大HPの割合）。使い切ったら回復だけ止まる
         public float crit;                 // ★ 2026-10-28 会心率に足す（鷹の目）
         public float magicTaken = 1f;      // ★ 2026-10-28 魔法の攻撃で受けるダメージの倍率（樹の帳）
+        public float healMul = 1f;         // ★ 2026-10-28 受ける回復の倍率（若葉の祝福）
         public object key;                 // ★ 2026-10-28 常時のスキル（Keep）で、同じ効果を重ねずに続けるため
     }
 
@@ -41,6 +42,8 @@ public class SkillStatus : MonoBehaviour
     public int DodgeCharges => dodgeCharges;
     public float CritBonus { get; private set; }
     public float MagicTakenMul { get; private set; } = 1f;
+    public float HealMul { get; private set; } = 1f;
+    public static float HealBoost(Component c) { SkillStatus s = Find(c); return s != null ? s.HealMul : 1f; }
     public static float Crit(Component c) { SkillStatus s = Find(c); return s != null ? s.CritBonus : 0f; }
     public static float MagicTaken(Component c) { SkillStatus s = Find(c); return s != null ? s.MagicTakenMul : 1f; }
 
@@ -53,13 +56,13 @@ public class SkillStatus : MonoBehaviour
 
     // ★ 2026-10-28：常時のスキル。key ごとに1つだけ持ち、呼ぶたびに続く時間を延ばす（重ならない）
     public void Keep(object key, float duration, float speed = 1f, float power = 1f, float damageTaken = 1f,
-                     bool knockbackImmune = false, float regen = 0f, float crit = 0f, float magicTaken = 1f)
+                     bool knockbackImmune = false, float regen = 0f, float crit = 0f, float magicTaken = 1f, float healMul = 1f)
     {
         Mod m = mods.Find(x => x.key == key);
         if (m == null) { m = new Mod { key = key }; mods.Add(m); }
         m.until = Time.time + duration;
         m.speed = speed; m.power = power; m.damageTaken = damageTaken; m.knockbackImmune = knockbackImmune;
-        m.regen = regen; m.regenLeft = float.MaxValue; m.crit = crit; m.magicTaken = magicTaken;
+        m.regen = regen; m.regenLeft = float.MaxValue; m.crit = crit; m.magicTaken = magicTaken; m.healMul = healMul;
         Recalc();
     }
 
@@ -154,8 +157,8 @@ public class SkillStatus : MonoBehaviour
 
     void Recalc()
     {
-        float sp = 1f, pw = 1f, dt = 1f, rg = 0f, cr = 0f, mt = 1f; bool kb = false;
-        foreach (Mod m in mods) { sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; cr += m.crit; mt *= m.magicTaken; }
-        SpeedMul = sp; PowerMul = pw; DamageTakenMul = dt; KnockbackImmune = kb; Regen = rg; CritBonus = cr; MagicTakenMul = mt;
+        float sp = 1f, pw = 1f, dt = 1f, rg = 0f, cr = 0f, mt = 1f, hm = 1f; bool kb = false;
+        foreach (Mod m in mods) { sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; cr += m.crit; mt *= m.magicTaken; hm *= m.healMul; }
+        SpeedMul = sp; PowerMul = pw; DamageTakenMul = dt; KnockbackImmune = kb; Regen = rg; CritBonus = cr; MagicTakenMul = mt; HealMul = hm;
     }
 }
