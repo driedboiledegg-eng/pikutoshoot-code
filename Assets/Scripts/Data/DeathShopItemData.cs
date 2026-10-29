@@ -22,6 +22,11 @@ public class DeathShopItemData : ScriptableObject
         IncreaseWeaponLevelCap,
         IncreaseSkillLevelCap,
         IncreaseAccessoryLevelCap,
+        // ★ 2026-10-28：プレイヤーの基礎の値（買った回数 × 効果の量を足す）と、ショップのレベル
+        BaseAttackUp,   // 基礎攻撃力アップ
+        BaseHpUp,       // 基礎HPアップ
+        BaseMpUp,       // 基礎MPアップ
+        ShopLevelUp,    // ショップのレベルアップ（レア度の高い物が並びやすくなる）
     }
 
     [Header("=== 表示情報 ===")]

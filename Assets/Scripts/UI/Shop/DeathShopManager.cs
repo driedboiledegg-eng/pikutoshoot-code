@@ -285,6 +285,11 @@ public class DeathShopManager : MonoBehaviour
             case DeathShopItemData.EffectType.IncreaseWeaponLevelCap:
             case DeathShopItemData.EffectType.IncreaseSkillLevelCap:
             case DeathShopItemData.EffectType.IncreaseAccessoryLevelCap:
+            // ★ 2026-10-28：基礎の値・ショップのレベルも、買った回数から計算する（PlayerController・ShopManager）
+            case DeathShopItemData.EffectType.BaseAttackUp:
+            case DeathShopItemData.EffectType.BaseHpUp:
+            case DeathShopItemData.EffectType.BaseMpUp:
+            case DeathShopItemData.EffectType.ShopLevelUp:
                 Debug.Log($"💀 → {item.itemName}：上限 +{value}！");
                 break;
         }

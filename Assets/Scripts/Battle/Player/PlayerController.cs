@@ -93,6 +93,10 @@ public class PlayerController : MonoBehaviour
 
     void Awake()
     {
+        // ★ 2026-10-28：死神ショップで買った基礎の値を足す（買った回数 × 効果の量）
+        basePower += DeathShopManager.SumEffect(DeathShopItemData.EffectType.BaseAttackUp);
+        maxHP += DeathShopManager.SumEffect(DeathShopItemData.EffectType.BaseHpUp);
+        maxMP += DeathShopManager.SumEffect(DeathShopItemData.EffectType.BaseMpUp);
         LastBasePower = basePower;
         // ★ 見た目はスライム（PlayerSlimeVisual）。シーンに置いた1枚絵は隠す
         if (GetComponent<PlayerSlimeVisual>() == null) gameObject.AddComponent<PlayerSlimeVisual>();

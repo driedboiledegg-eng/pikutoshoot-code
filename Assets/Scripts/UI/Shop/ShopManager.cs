@@ -9,9 +9,10 @@ public class ShopManager : MonoBehaviour
 {
     public static ShopManager Instance;
 
-    [Header("=== 商品プール（抽選候補）===")]
-    [Tooltip("ショップに並ぶ可能性のある武器一覧\n" +
-             "とりあえず全武器を入れておく")]
+    // ★ 2026-10-28：並ぶ物は「倒したことのある敵」が持つ武器・スキル・アクセサリ（更新のたびに下の一覧を作り直す）。
+    //   レア度が高いほど並びにくい。死神ショップの「ショップのレベルアップ」で、高いレア度が並びやすくなる
+    [Header("=== 商品プール（抽選候補。更新のたびに、倒した敵の持ち物から作り直す）===")]
+    [Tooltip("ショップに並ぶ可能性のある武器一覧（自動）")]
     public List<WeaponData> weaponPool = new List<WeaponData>();
 
     [Tooltip("ショップに並ぶ可能性のあるアクセサリ一覧")]
@@ -70,12 +71,16 @@ public class ShopManager : MonoBehaviour
     // 在庫が更新されたことをUIに知らせるイベント
     public System.Action OnShopUpdated;
 
+    // ★ 2026-10-28：はじめから並ぶ棚の数（アクセサリ・スキルも並ぶように）
+    public const int BaseWeaponSlots = 2, BaseAccessorySlots = 2, BaseSkillSlots = 2;
+
     void Awake()
     {
         if (Instance == null)
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            ApplyBaseSlots();
         }
         else
         {
@@ -103,6 +108,12 @@ public class ShopManager : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     public void RefreshShop(bool forceRefresh = false)
     {
+        BuildPoolsFromDefeated();
+        picked.Clear();
+        if (!forceRefresh)
+            foreach (ShopItemEntry e in weaponStock.Concat(accessoryStock).Concat(skillStock))
+                if (e.isReserved && !e.isSoldOut) picked.Add(ItemOf(e));
+
         // 各種類ごとに在庫を更新する
         weaponStock = RefreshStock(
             weaponStock,
@@ -167,56 +178,92 @@ public class ShopManager : MonoBehaviour
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 武器の商品を1つ抽選して生成する
-    //
-    // ★ 今はランダム抽選。
-    //   後でレア度確率や図鑑連動を追加する場合は
-    //   このメソッドを書き換えればよい
+    // ★ 2026-10-28：並ぶ候補を、倒したことのある敵の持ち物から作る
+    //   武器：使っている武器（奪うと手に入る物）と落とす武器。スキル：使うスキルと落とすスキル。アクセサリ：身に付けている物
+    //   プレイヤーが手に入れられない物（敵用の武器・使わない試作）は並べない
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void BuildPoolsFromDefeated()
+    {
+        if (EncyclopediaDatabase.Enemies.Count == 0) EncyclopediaDatabase.Build();
+        List<WeaponData> w = new List<WeaponData>();
+        List<SkillData> sk = new List<SkillData>();
+        List<AccessoryData> ac = new List<AccessoryData>();
+        foreach (EncyclopediaDatabase.EnemyEntry e in EncyclopediaDatabase.Enemies)
+        {
+            if (e == null || EncyclopediaDatabase.GetKills(e) <= 0) continue;
+            foreach (WeaponData u in e.useWeapons)
+                AddOnce(w, u != null && u.stealResult != null ? u.stealResult : u);
+            foreach (WeaponData d in e.dropWeapons) AddOnce(w, d != null && d.stealResult != null ? d.stealResult : d);
+            foreach (SkillData k in e.useSkills) AddOnce(sk, k);
+            foreach (SkillData k in e.dropSkills) AddOnce(sk, k);
+            if (e.controller != null) AddOnce(ac, e.controller.heldAccessory);
+        }
+        w.RemoveAll(x => RetiredContent.IsRetired(x) || !EncyclopediaDatabase.ShowInCodex(x));
+        sk.RemoveAll(RetiredContent.IsRetired);
+        weaponPool = w;
+        skillPool = sk;
+        accessoryPool = ac;
+    }
+
+    static void AddOnce<T>(List<T> list, T item) where T : Object
+    {
+        if (item != null && !list.Contains(item)) list.Add(item);
+    }
+
+    // ━━━ レア度で並びやすさを変える ━━━
+    // 並びやすさ ＝ 下がり方 ^ レア度（0＝いちばん低い）。下がり方はショップのレベルで上がる
+    //   Lv0：0.35（R は C の 35%、SR は 12%、SSR は 4%）… Lv5：0.85（ほぼ同じくらい並ぶ）
+    public static int ShopLevel =>
+        Mathf.Max(0, Mathf.RoundToInt(DeathShopManager.SumEffect(DeathShopItemData.EffectType.ShopLevelUp)));
+    public static float RarityFalloff => Mathf.Min(0.9f, 0.35f + 0.1f * ShopLevel);
+    public static float RarityWeight(int tier) => Mathf.Pow(RarityFalloff, Mathf.Max(0, tier));
+
+    // 今回の更新で並べた物（同じ物を2つ並べない）
+    readonly HashSet<Object> picked = new HashSet<Object>();
+
+    static Object ItemOf(ShopItemEntry e) =>
+        e.weaponData != null ? (Object)e.weaponData : e.accessoryData != null ? (Object)e.accessoryData : e.skillData;
+
+    T PickWeighted<T>(List<T> pool, System.Func<T, int> tier) where T : Object
+    {
+        List<T> cands = pool.Where(x => x != null && !picked.Contains(x)).ToList();
+        if (cands.Count == 0) return null;
+        float total = 0f;
+        foreach (T c in cands) total += RarityWeight(tier(c));
+        float r = Random.value * total;
+        foreach (T c in cands)
+        {
+            r -= RarityWeight(tier(c));
+            if (r <= 0f) { picked.Add(c); return c; }
+        }
+        picked.Add(cands[cands.Count - 1]);
+        return cands[cands.Count - 1];
+    }
+
+    // 武器の商品を1つ抽選して生成する
     ShopItemEntry GenerateWeaponEntry()
     {
-        weaponPool.RemoveAll(RetiredContent.IsRetired);   // ★ 今は使わない武器は並べない（2026-10-23）
-        if (weaponPool.Count == 0) return null;
-
-        WeaponData data =
-            weaponPool[Random.Range(0, weaponPool.Count)];
-
-        int price = data.shopPrice > 0
-            ? data.shopPrice : 100; // 未設定なら100
-
+        WeaponData data = PickWeighted(weaponPool, x => (int)x.rarity);
+        if (data == null) return null;
+        int price = data.shopPrice > 0 ? data.shopPrice : 100; // 未設定なら100
         return ShopItemEntry.CreateWeapon(data, price);
     }
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // アクセサリの商品を1つ抽選して生成する
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ShopItemEntry GenerateAccessoryEntry()
     {
-        if (accessoryPool.Count == 0) return null;
-
-        AccessoryData data =
-            accessoryPool[Random.Range(0, accessoryPool.Count)];
-
-        int price = data.shopPrice > 0
-            ? data.shopPrice : 100;
-
+        AccessoryData data = PickWeighted(accessoryPool, x => x.rarity);
+        if (data == null) return null;
+        int price = data.shopPrice > 0 ? data.shopPrice : 100;
         return ShopItemEntry.CreateAccessory(data, price);
     }
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // スキルの商品を1つ抽選して生成する
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ShopItemEntry GenerateSkillEntry()
     {
-        skillPool.RemoveAll(RetiredContent.IsRetired);    // ★ 仮のスキルは並べない（2026-10-23）
-        if (skillPool.Count == 0) return null;
-
-        SkillData data =
-            skillPool[Random.Range(0, skillPool.Count)];
-
-        int price = data.shopPrice > 0
-            ? data.shopPrice : 5; // スキルは安め
-
+        SkillData data = PickWeighted(skillPool, x => x.rarity);
+        if (data == null) return null;
+        int price = data.shopPrice > 0 ? data.shopPrice : 5; // スキルは安め
         return ShopItemEntry.CreateSkill(data, price);
     }
 
@@ -436,6 +483,7 @@ public class ShopManager : MonoBehaviour
         unlockedAccessorySlots = saveData.unlockedAccessorySlots;
         unlockedSkillSlots     = saveData.unlockedSkillSlots;
         unlockedReserveSlots   = saveData.unlockedReserveSlots;
+        ApplyBaseSlots();   // ★ 2026-10-28 前のセーブ（アクセサリ・スキルが0）でも、はじめの数は並ぶ
 
         // 在庫を復元
         weaponStock =
@@ -453,6 +501,19 @@ public class ShopManager : MonoBehaviour
         OnShopUpdated?.Invoke();
     }
 
+    // はじめから並ぶ棚の数より少なければ、そこまで増やす
+    void ApplyBaseSlots()
+    {
+        unlockedWeaponSlots    = Mathf.Clamp(Mathf.Max(unlockedWeaponSlots, BaseWeaponSlots), 0, Mathf.Max(maxWeaponSlots, BaseWeaponSlots));
+        unlockedAccessorySlots = Mathf.Clamp(Mathf.Max(unlockedAccessorySlots, BaseAccessorySlots), 0, Mathf.Max(maxAccessorySlots, BaseAccessorySlots));
+        unlockedSkillSlots     = Mathf.Clamp(Mathf.Max(unlockedSkillSlots, BaseSkillSlots), 0, Mathf.Max(maxSkillSlots, BaseSkillSlots));
+    }
+
+    // ★ 2026-10-28：在庫の復元は、候補の一覧（倒した敵で変わる）ではなく、すべてのデータから名前で探す
+    static WeaponData[] allWeapons;
+    static AccessoryData[] allAccessories;
+    static SkillData[] allSkills;
+
     // 保存された在庫リストから ShopItemEntry を復元する
     List<ShopItemEntry> RestoreStock(
         List<ShopEntrySaveData> savedList,
@@ -460,6 +521,9 @@ public class ShopManager : MonoBehaviour
     {
         List<ShopItemEntry> result = new List<ShopItemEntry>();
         if (savedList == null) return result;
+        if (allWeapons == null) allWeapons = Resources.LoadAll<WeaponData>("");
+        if (allAccessories == null) allAccessories = Resources.LoadAll<AccessoryData>("");
+        if (allSkills == null) allSkills = Resources.LoadAll<SkillData>("");
 
         foreach (ShopEntrySaveData saved in savedList)
         {
@@ -468,8 +532,8 @@ public class ShopManager : MonoBehaviour
             // アイテム名から元のデータを探す
             if (type == ShopItemEntry.ShopItemType.Weapon)
             {
-                WeaponData data = weaponPool.Find(
-                    w => w != null &&
+                WeaponData data = System.Array.Find(allWeapons,
+                    w => w != null && EncyclopediaDatabase.ShowInCodex(w) &&
                          w.weaponName == saved.itemName);
                 if (data != null)
                     entry = ShopItemEntry.CreateWeapon(
@@ -477,7 +541,7 @@ public class ShopManager : MonoBehaviour
             }
             else if (type == ShopItemEntry.ShopItemType.Accessory)
             {
-                AccessoryData data = accessoryPool.Find(
+                AccessoryData data = System.Array.Find(allAccessories,
                     a => a != null &&
                          a.accessoryName == saved.itemName);
                 if (data != null)
@@ -486,7 +550,7 @@ public class ShopManager : MonoBehaviour
             }
             else // Skill
             {
-                SkillData data = skillPool.Find(
+                SkillData data = System.Array.Find(allSkills,
                     s => s != null &&
                          s.skillName == saved.itemName);
                 if (data != null)
