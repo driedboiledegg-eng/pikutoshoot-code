@@ -123,7 +123,7 @@ public static class Chapter2SkillsMenu
 
         // ─── 回復を足す（2026-10-28）：すぐ大きく／長く少しずつ／自動の保険、で役割を分ける ───
         // ★ 2026-10-29 作り替え：回復 → 結界（中の相手はすくみ、中の味方は守りが上がりシールドが付く）
-        new Def { type = SkillType.MorningDew, file = "MorningDew", name = "朝露の祈り", component = typeof(DewSanctuarySkill), icon = "SaplingBlessing",
+        new Def { type = SkillType.MorningDew, file = "MorningDew", name = "朝露の祈り", component = typeof(DewSanctuarySkill),
             description = "自分を中心に朝露の魔法陣を広げ、5秒の結界を張る。中の相手はすくみ、中の味方は受けるダメージが減り、最大HPの50%のシールドが付く",
             setup = s => { DewSanctuarySkill d = (DewSanctuarySkill)s; d.radius = 3.2f; d.duration = 5f; d.damageTaken = 0.7f; d.shieldRatio = 0.5f; d.color = Water; },
             rarity = 2, cost = 14, cooldown = Up(30, 24), mp = Mp(40), range = Up(1, 1.2f), duration = Up(1, 1.2f),
@@ -204,17 +204,17 @@ public static class Chapter2SkillsMenu
             enemies = new[] { "エルフの王子の分身" }, enemyCooldown = 14, firstUse = 3, steal = 0.15f },
 
         // ─── 2026-10-29 足した物 ───
-        new Def { type = SkillType.ForestGrace, file = "ForestGrace", name = "森の恵み", component = typeof(BlessingSkill), icon = "HealingDrops",
+        new Def { type = SkillType.ForestGrace, file = "ForestGrace", name = "森の恵み", component = typeof(BlessingSkill),
             description = "森の恵みで、すぐに回復する（最大HPの20%）（敵が使うと、いちばん傷ついた仲間を回復する）",
             setup = Bless(BlessingSkill.Target.WoundedAlly, 1f, heal: 0.2f, circle: MagicCircleTextures.Style.Holy, color: Leaf),
             rarity = 1, cost = 8, cooldown = Up(14, 10), mp = Mp(25), baseHeal = Up(6, 14),
             enemies = new[] { "鹿", "エルフの癒し手" }, enemyCooldown = 10, firstUse = 3, steal = 0.15f, target = SkillTargetType.SmallArea },
-        new Def { type = SkillType.UnyieldingAntler, file = "UnyieldingAntler", name = "不倒の角", component = typeof(BlessingSkill), icon = "AntlerWard",
+        new Def { type = SkillType.UnyieldingAntler, file = "UnyieldingAntler", name = "不倒の角", component = typeof(BlessingSkill),
             description = "常時：倒れるダメージを受けても、HPが1残り、5秒の間ダメージを受けない（戦いで1回だけ）",
             setup = Bless(BlessingSkill.Target.Self, 1f, circle: MagicCircleTextures.Style.Hex, color: Gold, mode: BlessingSkill.Mode.Passive, lastStand: 5f),
             rarity = 2, cost = 12, cooldown = Same(0), mp = Mp(0),
             enemies = new[] { "大鹿" }, enemyCooldown = 12, firstUse = 0, steal = 0.2f },
-        new Def { type = SkillType.WardenWrath, file = "WardenWrath", name = "大樹の怒り", component = typeof(BlessingSkill), icon = "BarkStance",
+        new Def { type = SkillType.WardenWrath, file = "WardenWrath", name = "大樹の怒り", component = typeof(BlessingSkill),
             description = "常時：傷つくほど怒りが増し、HPが減るほど攻撃が上がる（HPが0に近いと×1.6）",
             setup = Bless(BlessingSkill.Target.Self, 1f, circle: MagicCircleTextures.Style.Beast, color: Bark, mode: BlessingSkill.Mode.Passive, wrath: 1.6f),
             rarity = 2, cost = 12, cooldown = Same(0), mp = Mp(0),

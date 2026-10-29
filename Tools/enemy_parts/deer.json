@@ -24,23 +24,32 @@
     },
     {
       "name": "leg_f_r",
-      "role": "leg_f"
+      "role": "leg_f",
+      "dx": -5,
+      "dy": 10
     },
     {
       "name": "leg_f_l",
-      "role": "leg_f"
+      "role": "leg_f",
+      "dx": 5,
+      "dy": 10
     },
     {
       "name": "leg_h_r",
-      "role": "leg_h"
+      "role": "leg_h",
+      "dx": -2,
+      "dy": 0
     },
     {
       "name": "leg_h_l",
-      "role": "leg_h"
+      "role": "leg_h",
+      "dx": 2,
+      "dy": 0
     },
     {
       "name": "tail",
       "role": "tail"
     }
-  ]
+  ],
+  "_fix": "2026-10-29 角で頭の幅が広いので、前脚が外へ開きすぎていた。前脚はあごの下に寄せ、後ろ脚は胴の陰に寄せる"
 }

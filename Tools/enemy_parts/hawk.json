@@ -24,16 +24,21 @@
     },
     {
       "name": "wing_r",
-      "role": "wing"
+      "role": "wing",
+      "dx": 13,
+      "dy": -5
     },
     {
       "name": "wing_l",
-      "role": "wing"
+      "role": "wing",
+      "dx": -13,
+      "dy": -5
     },
     {
       "name": "tail",
       "role": "tail",
       "flip_v": true
     }
-  ]
+  ],
+  "_fix": "2026-10-29 翼が胴に重なって垂れていた。肩から外へ広げ、少し上げる（羽ばたきは EnemyPartsVisual が付け根を中心に動かす）"
 }

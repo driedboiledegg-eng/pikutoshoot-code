@@ -668,6 +668,20 @@ public class EnemyPartsVisual : MonoBehaviour
         bool left = l.part.offset.x < 0f;
         switch (l.part.role)
         {
+            case Role.Wing when l.renderer.sprite.bounds.size.x > l.renderer.sprite.bounds.size.y * 1.1f:
+            {
+                // ★ 2026-10-29 横に広げた翼（鷹）：付け根（体の側の端）を中心に、先を上下に振って羽ばたく。
+                //   打ち下ろす時は少し縮めて、見下ろしで翼が下へ振れて見えるようにする
+                Vector2 size = l.renderer.sprite.bounds.size;
+                Vector3 pivot = new Vector3(left ? size.x * 0.5f : -size.x * 0.5f, size.y * 0.5f, 0f);   // 絵の足元から見た付け根
+                Vector3 root = goal + pivot + new Vector3(0f, hover, 0f);
+                Quaternion rot = Quaternion.Euler(0f, 0f, (left ? -1f : 1f) * 16f * flap);
+                Vector3 scale = new Vector3(0.82f + 0.18f * (0.5f + 0.5f * flap), 1f, 1f);
+                tr.localRotation = rot;
+                tr.localScale = scale;
+                tr.localPosition = root + rot * Vector3.Scale(-pivot, scale);
+                break;
+            }
             case Role.Wing:
             {
                 float length = l.renderer.sprite.bounds.size.y;

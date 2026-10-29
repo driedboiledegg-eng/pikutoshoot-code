@@ -206,12 +206,12 @@ public static class Chapter2SetupMenu
         // ━━━ 敵：エルフ（脅威C）━━━
         //   2026-10-28：雑魚は「武器の敵」か「スキルの敵」のどちらか。癒し手・魔術師・鷹匠はスキルだけ（武器なし）
         //   2026-10-29：武器を作り直した。0章の粗末な槍・弓・盾もエルフに持たせて使い回す（槍衛士・弓兵・盾持ち）
-        //   弓兵・騎士・魔弓手は、絵がまだ無いので、斥候・剣士の絵を仮に使う
+        //   弓兵・魔弓手・騎士の絵は 2026-10-29 に取り込んだ（elf_archer・elf_magic_archer・elf_knight）
         GameObject scout = Elf("エルフの斥候", "elf_scout", "Profile_ElfScout", EnemyClass.C, 40f, 0.7f, 8f, 12, EnemyMovementType.KeepDistance, eShortbow, null);
-        GameObject archer = Elf("エルフの弓兵", "elf_scout", "Profile_ElfArcher", EnemyClass.C, 38f, 0.65f, 8f, 10, EnemyMovementType.KeepDistance, eCrudeBow, null);
-        GameObject magicArcher = Elf("エルフの魔弓手", "elf_scout", "Profile_ElfMagicArcher", EnemyClass.C, 45f, 0.65f, 9f, 14, EnemyMovementType.KeepDistance, eWtBow, null);
+        GameObject archer = Elf("エルフの弓兵", "elf_archer", "Profile_ElfArcher", EnemyClass.C, 38f, 0.65f, 8f, 10, EnemyMovementType.KeepDistance, eCrudeBow, null);
+        GameObject magicArcher = Elf("エルフの魔弓手", "elf_magic_archer", "Profile_ElfMagicArcher", EnemyClass.C, 45f, 0.65f, 9f, 14, EnemyMovementType.KeepDistance, eWtBow, null);
         GameObject swordsman = Elf("エルフの剣士", "elf_swordsman", "Profile_ElfSwordsman", EnemyClass.C, 50f, 0.85f, 9f, 12, EnemyMovementType.Zigzag, null, eDagger);
-        GameObject knight = Elf("エルフの騎士", "elf_swordsman", "Profile_ElfKnight", EnemyClass.C, 75f, 0.6f, 10f, 16, EnemyMovementType.Straight, null, eKnight,
+        GameObject knight = Elf("エルフの騎士", "elf_knight", "Profile_ElfKnight", EnemyClass.C, 75f, 0.6f, 10f, 16, EnemyMovementType.Straight, null, eKnight,
             obj => obj.GetComponent<EnemyController>().defensePower = 5f);
         GameObject spearguard = Elf("エルフの槍衛士", "elf_spearguard", "Profile_ElfSpearguard", EnemyClass.C, 60f, 0.6f, 9f, 12, EnemyMovementType.Charge, null, eCrudeSpear,
             obj => obj.GetComponent<EnemyController>().defensePower = 3f);
