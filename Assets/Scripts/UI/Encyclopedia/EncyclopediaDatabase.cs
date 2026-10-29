@@ -81,6 +81,7 @@ public static class EncyclopediaDatabase
     {
         if (w == null || RetiredContent.IsRetired(w)) return false;
         if (w.name.StartsWith("E_") || w.name.StartsWith("Enemy")) return false;
+        if (w.stealResult != null && w.stealResult != w) return false;   // ★ 2026-10-29 敵用の写し（奪うと別の武器になる。2章の E2_～ など）
         return true;
     }
 

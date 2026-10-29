@@ -157,6 +157,13 @@ public class SettingsPanel : MonoBehaviour
         AddChoiceRow(pr, Text.AutoSkillIcon, y, GameSettings.AutoSkillIconNames, () => GameSettings.AutoSkillIcon,
             v => GameSettings.AutoSkillIcon = v, out autoIconButtons);
 
+        // ★ 2026-10-29：デバッグ（確認用）。エディタと Development Build の時だけ。【リリースの時に消す】
+        if (DebugPanel.Enabled)
+        {
+            Button debug = NewButton(pr, "デバッグ", UITheme.PanelSunken, 30f, DebugPanel.Open);
+            UITheme.PlaceTopLeft((RectTransform)debug.transform, 48f, 1470f, 260f, 90f);
+        }
+
         // 一番下：データを削除
         Image line = UITheme.NewPanel(pr, UITheme.Line, "Line");
         line.sprite = null;

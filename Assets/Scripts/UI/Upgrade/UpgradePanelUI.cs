@@ -95,6 +95,37 @@ public class UpgradePanelUI : MonoBehaviour
                 decomposePanelUI.modeOffColor = Color.white;
             }
         }
+        AddBulkUpgradeButton(list);
+    }
+
+    // ★ 2026-10-29：左下に「まとめて強化」（かけらを使わずに上げられる物を一覧で見せて、一斉に上げる）
+    Button bulkButton;
+    void AddBulkUpgradeButton(Transform list)
+    {
+        if (bulkButton != null) return;
+        RectTransform rt = UITheme.NewRect("BulkUpgradeButton", list);
+        rt.gameObject.AddComponent<Image>();
+        bulkButton = rt.gameObject.AddComponent<Button>();
+        TextMeshProUGUI t = UITheme.NewText(rt, "まとめて強化", 28f, UITheme.LightText, TextAlignmentOptions.Center, "Label");
+        UITheme.Stretch(t.rectTransform);
+        UITheme.StyleButton(bulkButton, UITheme.Accent, UITheme.LightText, 28f, "まとめて強化");
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+        rt.pivot = new Vector2(0f, 0f);
+        rt.anchoredPosition = new Vector2(24f, 24f);
+        rt.sizeDelta = new Vector2(240f, 72f);
+        rt.SetAsLastSibling();
+        bulkButton.onClick.AddListener(() =>
+        {
+            if (IsDecomposing) return;
+            Canvas canvas = GetComponentInParent<Canvas>();
+            Transform root = canvas != null ? canvas.rootCanvas.transform : transform;
+            BulkUpgradeDialog.Open(root, () =>
+            {
+                if (bench != null && bench.HasTarget) bench.SetTarget(null);
+                foreach (QuickEquipUI ui in Resources.FindObjectsOfTypeAll<QuickEquipUI>()) ui.RefreshList();
+                RefreshItemList();
+            });
+        });
     }
 
     // パネルを閉じる
