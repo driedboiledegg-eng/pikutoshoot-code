@@ -36,6 +36,7 @@ public enum SkillType
     LeafGuard, BubbleGuard, AntlerWard, TreeVeil,                                       // 守り
     VineBind, LightArrowRain, Dive, ArrowRain, HawkCall,                                // 攻撃・呼び出し
     MorningDew, ForestBreath, LifeSeed,                                                 // ★ 回復を足す（2026-10-28）
+    ForestGrace, UnyieldingAntler,                                                      // ★ 2026-10-29 鹿：森の恵み、大鹿：不倒の角
 }
 
 [CreateAssetMenu(

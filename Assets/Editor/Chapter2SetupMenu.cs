@@ -244,8 +244,7 @@ public static class Chapter2SetupMenu
         SetPortrait("Profile_ElfPrinceClone", $"{A}/story/portraits/elf_prince_clone_portrait.png");
 
         // ━━━ 動物 ━━━
-        GameObject songbird = Animal("小鳥", "songbird", "Profile_Songbird", EnemyClass.C, 16f, 1.25f, 4f, 4, EnemyMovementType.Zigzag, 0f);
-        GameObject squirrel = Animal("リス", "squirrel", "Profile_Squirrel", EnemyClass.C, 18f, 1.2f, 4f, 5, EnemyMovementType.Zigzag, 0f);
+        // ★ 2026-10-29：小鳥・リスは2章から外し、1章の狐・野うさぎを出す（作らない。Prefab は残る）
         GameObject frog = Animal("蛙", "frog", "Profile_Frog", EnemyClass.C, 28f, 0.8f, 6f, 6, EnemyMovementType.Charge, 0f);
         GameObject deer = Animal("鹿", "deer", "Profile_Deer", EnemyClass.C, 55f, 0.9f, 9f, 9, EnemyMovementType.Charge, 0f);
         GameObject hawk = Animal("鷹", "hawk", "Profile_Hawk", EnemyClass.B, 60f, 1.15f, 10f, 12, EnemyMovementType.Charge, 0f);
@@ -259,7 +258,7 @@ public static class Chapter2SetupMenu
             ["shield"] = shieldBearer, ["barrier"] = barrierKeeper,
             ["archer"] = archer, ["knight"] = knight, ["magicArcher"] = magicArcher,
             ["captain"] = bowCaptain, ["maiden"] = maiden, ["warden"] = warden, ["prince"] = prince,
-            ["bird"] = songbird, ["squirrel"] = squirrel, ["frog"] = frog, ["deer"] = deer, ["hawk"] = hawk, ["stag"] = stag,
+            ["fox"] = Load("狐"), ["rabbit"] = Load("野うさぎ"), ["frog"] = frog, ["deer"] = deer, ["hawk"] = hawk, ["stag"] = stag,
             ["people"] = Load("名もなき民"),
         });
 
@@ -530,21 +529,21 @@ public static class Chapter2SetupMenu
         {
             Stage(1, "森の外の草原", "エルフの森の手前に広がる草原。見慣れた槍や弓を持ったエルフが見張っている。", "ch2_meadow", gMeadow, oMeadow, new Vector2(0.20f, 0.38f), 2.6f, 1.6f, st =>
             {
-                Wave(st, "草原", 2.4f, 0.45f, (P("bird"), 4), (people, 2));
-                Wave(st, "見張り", 2.3f, 0.5f, (P("archer"), 2), (P("spear"), 2), (P("bird"), 2));
+                Wave(st, "草原", 2.4f, 0.45f, (P("fox"), 4), (people, 2));
+                Wave(st, "見張り", 2.3f, 0.5f, (P("archer"), 2), (P("spear"), 2), (P("fox"), 2));
                 // ★ 2026-10-29：見習い術士（宿木の杖）と障壁番（葉守りの短剣）を1体ずつ。初めて倒すと、その武器を必ず奪える
                 Wave(st, "石碑のそば", 2.2f, 0.5f, (P("apprentice"), 1), (P("barrier"), 1), (P("archer"), 1), (people, 2));
             }, st => Piece(st, $"{meadow}/c2_meadow_standing_stone_00.png", 1.8f, 3.0f)),
             Stage(2, "花の丘", "花の咲く丘。盾を持ったエルフが道をふさぎ、見習い術士が魔法の弾を撃ってくる。", "ch2_flower_hill", gMeadow, oMeadow, new Vector2(0.38f, 0.30f), 2.7f, 1.63f, st =>
             {
-                Wave(st, "花畑", 2.4f, 0.45f, (P("squirrel"), 4), (P("archer"), 2));
+                Wave(st, "花畑", 2.4f, 0.45f, (P("rabbit"), 4), (P("archer"), 2));
                 // ★ 2026-10-29：盾持ち（物理の盾。魔法の弾はすり抜ける）と、見習い術士（魔法の弾。葉守りの短剣で防げる）
                 Wave(st, "盾の列", 2.3f, 0.5f, (P("shield"), 3), (P("spear"), 1));
-                Wave(st, "魔法の弾", 2.2f, 0.5f, (P("apprentice"), 2), (P("shield"), 1), (P("squirrel"), 2));
+                Wave(st, "魔法の弾", 2.2f, 0.5f, (P("apprentice"), 2), (P("shield"), 1), (P("rabbit"), 2));
             }, st => Piece(st, $"{meadow}/c2_meadow_signpost_00.png", -1.8f, 2.6f)),
             Stage(3, "河原", "石の多い河原。短弓のエルフが素早く矢を射かけてくる。", "ch2_riverbank", gRiver, oRiver, new Vector2(0.60f, 0.34f), 2.8f, 1.66f, st =>
             {
-                Wave(st, "川べり", 2.4f, 0.45f, (P("frog"), 4), (P("bird"), 2));
+                Wave(st, "川べり", 2.4f, 0.45f, (P("frog"), 4), (P("fox"), 2));
                 Wave(st, "斥候", 2.3f, 0.5f, (P("scout"), 2), (P("sword"), 2), (P("frog"), 2));
                 Wave(st, "浅瀬の手前", 2.2f, 0.5f, (P("scout"), 2), (P("apprentice"), 1), (P("spear"), 1));
             }),
@@ -562,25 +561,25 @@ public static class Chapter2SetupMenu
             }),
             Stage(5, "苔の森の入口", "苔に覆われた森の入口。傷を癒やすエルフがいる。", "ch2_moss_forest_gate", gMoss, oMoss, new Vector2(0.63f, 0.48f), 3.1f, 1.8f, st =>
             {
-                Wave(st, "木漏れ日", 2.4f, 0.45f, (P("squirrel"), 4), (P("deer"), 1));
+                Wave(st, "木漏れ日", 2.4f, 0.45f, (P("rabbit"), 4), (P("deer"), 1));
                 Wave(st, "癒し手", 2.3f, 0.5f, (P("healer"), 1), (P("sword"), 2), (P("shield"), 1));
-                Wave(st, "苔の門", 2.2f, 0.5f, (P("healer"), 1), (P("knight"), 1), (P("sword"), 1), (P("squirrel"), 2));
+                Wave(st, "苔の門", 2.2f, 0.5f, (P("healer"), 1), (P("knight"), 1), (P("sword"), 1), (P("rabbit"), 2));
             }),
             Stage(6, "森の小道", "蔦の垂れた細い道。強い魔法を使うエルフが待つ。", "ch2_forest_path", gMoss, oMoss, new Vector2(0.66f, 0.58f), 3.2f, 1.83f, st =>
             {
-                Wave(st, "蔦の下", 2.4f, 0.45f, (P("squirrel"), 3), (P("hawk"), 1));
+                Wave(st, "蔦の下", 2.4f, 0.45f, (P("rabbit"), 3), (P("hawk"), 1));
                 Wave(st, "魔術師", 2.3f, 0.5f, (P("mage"), 1), (P("apprentice"), 2), (P("sword"), 1));
                 Wave(st, "青い花の道", 2.2f, 0.5f, (P("mage"), 2), (P("healer"), 1), (P("knight"), 1));
             }),
             Stage(7, "樹上の見張り台", "高い木の上の見張り台。鷹が空から襲ってくる。", "ch2_lookout", gTreetop, oTreetop, new Vector2(0.78f, 0.61f), 3.4f, 1.9f, st =>
             {
-                Wave(st, "見張り台", 2.4f, 0.45f, (P("hawk"), 2), (P("bird"), 3));
+                Wave(st, "見張り台", 2.4f, 0.45f, (P("hawk"), 2), (P("fox"), 3));
                 Wave(st, "鷹匠", 2.3f, 0.5f, (P("falconer"), 1), (P("hawk"), 1), (P("magicArcher"), 1), (P("scout"), 1));
                 Wave(st, "見張りの交代", 2.2f, 0.5f, (P("sword"), 2), (P("knight"), 1), (P("mage"), 1), (P("falconer"), 1));
             }, st => Piece(st, $"{treetop}/c2_treetop_lookout_00.png", -2.4f, 6.5f)),
             Stage(8, "樹上の里", "枝の上の里。樹の巫女と守り人が待っている。", "ch2_treetop_village", gTreetop, oTreetop, new Vector2(0.55f, 0.71f), 3.5f, 1.95f, st =>
             {
-                Wave(st, "吊り橋", 2.4f, 0.45f, (P("healer"), 1), (P("sword"), 2), (P("bird"), 2));
+                Wave(st, "吊り橋", 2.4f, 0.45f, (P("healer"), 1), (P("sword"), 2), (P("fox"), 2));
                 Wave(st, "里の衆", 2.2f, 0.5f, (P("apprentice"), 2), (P("knight"), 1), (P("magicArcher"), 1));
                 Wave(st, "樹の巫女と守り人", 2f, 0.4f, (P("maiden"), 1), (P("warden"), 1), (P("sword"), 2));
             }, st =>
@@ -591,7 +590,7 @@ public static class Chapter2SetupMenu
             }),
             Stage(9, "巨木の回廊", "柱のような巨木が並ぶ。魔導士の重い魔法の弾が飛んでくる。", "ch2_giant_tree_corridor", gMoss, oMoss, new Vector2(0.62f, 0.80f), 3.6f, 2.0f, st =>
             {
-                Wave(st, "根のアーチ", 2.4f, 0.45f, (P("deer"), 2), (P("squirrel"), 3), (people, 2));
+                Wave(st, "根のアーチ", 2.4f, 0.45f, (P("deer"), 2), (P("rabbit"), 3), (people, 2));
                 Wave(st, "魔導士", 2.3f, 0.5f, (P("sorcerer"), 1), (P("healer"), 1), (P("sword"), 2));
                 Wave(st, "回廊の奥", 2.2f, 0.5f, (P("sorcerer"), 1), (P("mage"), 1), (P("knight"), 2));
             }),
@@ -609,7 +608,7 @@ public static class Chapter2SetupMenu
             }),
             Stage(12, "世界樹", "世界樹の上。王子の姿をした分身が待っている。", "ch2_world_tree_crown", gWorldTree, oRoots, new Vector2(0.78f, 0.90f), 4.0f, 1.9f, st =>
             {
-                Wave(st, "枝の上", 2.4f, 0.45f, (P("bird"), 4), (P("hawk"), 2));
+                Wave(st, "枝の上", 2.4f, 0.45f, (P("fox"), 4), (P("hawk"), 2));
                 Wave(st, "金の葉", 2.2f, 0.5f, (P("hawk"), 2), (P("sword"), 2), (P("healer"), 1));
                 // ★ 2026-10-29：本体（曙光の王弓）が1人で出る。戦いの途中で分身のスキルを使い、剣の分身を呼ぶ。
                 //   弱いエルフ（斥候・剣士・見習い術士）の増援も出続ける（2026-10-28）

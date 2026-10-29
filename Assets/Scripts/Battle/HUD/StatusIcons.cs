@@ -96,7 +96,7 @@ public static class StatusIcons
         {
             if (s.PowerMul > 1.01f) into.Add(StatusKind.AttackUp);
             if (s.SpeedMul > 1.01f) into.Add(StatusKind.SpeedUp);
-            if (s.DamageTakenMul < 0.99f) into.Add(StatusKind.DefenseUp);
+            if (s.DamageTakenMul < 0.99f || s.Shield > 0f || s.Invincible) into.Add(StatusKind.DefenseUp);   // ★ 2026-10-29 シールド・無敵も
             if (s.Regen > 0f) into.Add(StatusKind.Regen);
             if (s.KnockbackImmune) into.Add(StatusKind.Steadfast);
             if (s.DodgeCharges > 0) into.Add(StatusKind.Dodge);

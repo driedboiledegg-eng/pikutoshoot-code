@@ -13,6 +13,8 @@ public static class RetiredContent
         "SpiralLanceSkill_Data", "GigantSwordSkill_Data", "LaserSkill_Data", "PetSummonSkill_Data",
         "InterceptDroneSkill_Data", "FireballSkill_Data", "ExplosionSkill_Data", "BarrierSkill_Data",
         "AttackSpeedSkill_Data", "IaidoSlashSkill_Data", "AutoHealSkill_Data",
+        // ★ 2026-10-29：2章でやめたスキル（鷹の目・癒しの雫・蔓縛り）
+        "HawkEye_Data", "HealingDrops_Data", "VineBind_Data",
     };
 
     static readonly HashSet<string> Weapons = new HashSet<string>

@@ -165,9 +165,12 @@ public class PlayerController : MonoBehaviour
         if (SkillStatus.PlayerHidden) return;   // ★ 羽隠れ：姿を隠している間は当たらない
         if (st != null)
         {
+            if (st.Invincible) return;            // ★ 2026-10-29 不倒の角の無敵
             if (st.TryDodge()) return;
             damage *= st.DamageTakenMul;
             if (st.TryRedirect(damage)) return; // ★ 身代わりの群れ：仲間・分身が代わりに受ける
+            damage = st.AbsorbShield(damage);   // ★ 2026-10-29 泡の守りのシールド
+            if (damage <= 0f) return;
         }
 
         // 確率でダメージ無効
@@ -180,6 +183,7 @@ public class PlayerController : MonoBehaviour
 
         currentHP -= damage;
         currentHP = Mathf.Max(currentHP, 0f);
+        if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;   // ★ 2026-10-29 不倒の角：HPを1残して無敵
         // ★ 2026-10-28：0章（チュートリアル）では倒れない。HPは必ず1残る
         if (Chapter0.Contains(GameManager.Instance != null ? GameManager.Instance.currentStageData : null))
             currentHP = Mathf.Max(currentHP, 1f);

@@ -5,13 +5,14 @@ using UnityEngine;
 //   守り（受けるダメージ↓）：金色の光に包まれる
 //   弱り（受けるダメージ↑）：紫のしずくが落ちる
 //   遅い（速さ↓）：青い粒が落ちる　すくみ：頭の上を星が回る　よけ：足元に白い光の輪
+//   ★ 2026-10-29 シールド（泡の守り）：水色の泡の膜　無敵（不倒の角）：強く光る金色の輪
 public class SkillStatusVisual : MonoBehaviour
 {
     SkillStatus status;
     MagicCircleFx buffCircle;
     ParticleSystem buffAura, slowDrip, weakDrip, charmAura;
     MagicCircleFx charmCircle;
-    SpriteRenderer guardGlow, dodgeRing;
+    SpriteRenderer guardGlow, dodgeRing, shieldBubble, invincibleGlow;
     SpriteRenderer[] stars;
     bool strongBuff;
 
@@ -108,6 +109,33 @@ public class SkillStatusVisual : MonoBehaviour
         {
             if (!dodge) { Destroy(dodgeRing.gameObject); dodgeRing = null; }
             else dodgeRing.color = new Color(0.85f, 1f, 0.85f, 0.35f + 0.2f * Mathf.Sin(Time.time * 4f));
+        }
+    }
+
+    // ★ 2026-10-29 シールドと無敵
+    void LateUpdate()
+    {
+        if (status == null) return;
+        bool shield = status.Shield > 0f;
+        if (shield && shieldBubble == null)
+            shieldBubble = SkillFx.Make("ShieldBubble", SkillFx.Glow, transform.position + Vector3.up * 0.3f, 1.7f, new Color(0.55f, 0.9f, 1f, 0.45f), "Effect", 3, transform);
+        if (shieldBubble != null)
+        {
+            if (!shield) { SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.3f, 1.8f, new Color(0.6f, 0.9f, 1f, 0.6f), 0.35f); Destroy(shieldBubble.gameObject); shieldBubble = null; }
+            else shieldBubble.color = new Color(0.55f, 0.9f, 1f, 0.35f + 0.12f * Mathf.Sin(Time.time * 5f));
+        }
+        bool inv = status.Invincible;
+        if (inv && invincibleGlow == null)
+            invincibleGlow = SkillFx.Make("InvincibleGlow", SkillFx.Ring, transform.position + Vector3.up * 0.3f, 1.9f, new Color(1f, 0.85f, 0.3f, 0.8f), "Effect", 4, transform);
+        if (invincibleGlow != null)
+        {
+            if (!inv) { Destroy(invincibleGlow.gameObject); invincibleGlow = null; }
+            else
+            {
+                // 終わりが近いと速く点滅する
+                float f = status.InvincibleLeft < 1.5f ? 18f : 6f;
+                invincibleGlow.color = new Color(1f, 0.85f, 0.3f, 0.45f + 0.35f * Mathf.Sin(Time.time * f));
+            }
         }
     }
 

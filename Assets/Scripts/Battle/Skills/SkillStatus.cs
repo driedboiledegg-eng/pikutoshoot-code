@@ -69,6 +69,42 @@ public class SkillStatus : MonoBehaviour
     // ★ よけた時（演出用）
     public event System.Action OnDodged;
 
+    // ★ 2026-10-29 シールド（泡の守り）：受けるダメージを、残りの量まで先に吸う。時間か、吸いきると消える
+    float shield, shieldUntil;
+    public float Shield => Time.time < shieldUntil ? shield : 0f;
+    public event System.Action OnShieldBroken;
+    public void AddShield(float amount, float duration)
+    {
+        shield = Mathf.Max(Shield, amount);
+        shieldUntil = Time.time + duration;
+    }
+    // 吸ったあとに残るダメージを返す
+    public float AbsorbShield(float damage)
+    {
+        float left = Shield;
+        if (left <= 0f || damage <= 0f) return damage;
+        float used = Mathf.Min(left, damage);
+        shield = left - used;
+        if (shield <= 0.001f) { shield = 0f; shieldUntil = 0f; OnShieldBroken?.Invoke(); }
+        return damage - used;
+    }
+
+    // ★ 2026-10-29 不倒（不倒の角）：倒れるダメージを受けた時、HPを1残して、少しの間ダメージを受けない（1回だけ）
+    float lastStandDuration, invincibleUntil;
+    public bool Invincible => Time.time < invincibleUntil;
+    public bool LastStandReady => lastStandDuration > 0f;
+    public float InvincibleLeft => Mathf.Max(0f, invincibleUntil - Time.time);
+    public event System.Action OnLastStand;
+    public void ArmLastStand(float duration) => lastStandDuration = Mathf.Max(lastStandDuration, duration);
+    public bool TryLastStand()
+    {
+        if (lastStandDuration <= 0f) return false;
+        invincibleUntil = Time.time + lastStandDuration;
+        lastStandDuration = 0f;
+        OnLastStand?.Invoke();
+        return true;
+    }
+
     public static SkillStatus Of(Component c)
     {
         if (c == null) return null;

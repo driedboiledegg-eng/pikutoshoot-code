@@ -7,6 +7,8 @@ using UnityEngine;
 //     強化：攻撃（power）・速さ（speed）・受けるダメージ（damageTaken）・はじかれない
 //     回復：すぐ回復（instantHealRatio ＋ レベルの回復量）・少しずつ回復（regen）
 //     守り：攻撃を1回防ぐ「よけ」（guardCharges）
+//           ★ 2026-10-29 シールド（shieldRatio：最大HPの割合だけダメージを吸う。泡の守り）
+//           ★ 2026-10-29 不倒（lastStandSeconds：倒れるダメージでHPが1残り、その秒数ダメージを受けない。1回だけ。不倒の角）
 //   かける相手：自分／周りの味方（敵が使うと周りの敵）／いちばん傷ついた味方
 //   使う物：鷹の目・風の加護・樹皮の構え・小さな灯・さえずり・森駆け・癒しの雫・頬袋・若葉の祝福・
 //           葉の守り・泡の守り・角の結界・樹の帳
@@ -29,14 +31,14 @@ public class BlessingSkill : SkillBase
     // ★ 強化の画面：範囲は押し返す結界だけ、持続は時間で切れる強化・持続回復だけ（常時・すぐ回復・守りは出さない）
     public override bool PlayerUsesRange => repelRadius > 0f;
     public override bool PlayerUsesDuration => mode != Mode.Passive &&
-        (power != 1f || speed != 1f || damageTaken != 1f || knockbackImmune || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f);
+        (shieldRatio > 0f || power != 1f || speed != 1f || damageTaken != 1f || knockbackImmune || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f);
     // 効き目の強さ：常時はLvごとに1割ずつ（Lv5で1.4倍）、ほかはLv5で1.3倍
     float Boost(int level) => mode == Mode.Passive ? 1f + 0.1f * (level - 1) : level >= 5 ? 1.3f : 1f;
 
     // ★ ための演出：回復＝光の柱、守り＝殻、速さ＝風、会心＝星、攻撃＝縮む魔法陣
     protected override SkillCastFx.Motif CastMotif =>
         instantHealRatio > 0f || regen > 0f || mpRestoreRatio > 0f ? SkillCastFx.Motif.Holy
-        : guardCharges > 0 || repelRadius > 0f || damageTaken < 1f || magicTaken < 1f || knockbackImmune ? SkillCastFx.Motif.Guard
+        : guardCharges > 0 || shieldRatio > 0f || lastStandSeconds > 0f || repelRadius > 0f || damageTaken < 1f || magicTaken < 1f || knockbackImmune ? SkillCastFx.Motif.Guard
         : speed > 1f ? SkillCastFx.Motif.Wind
         : critBonus > 0f ? SkillCastFx.Motif.Star
         : power > 1f ? SkillCastFx.Motif.Rally : SkillCastFx.Motif.Arcane;
@@ -74,6 +76,12 @@ public class BlessingSkill : SkillBase
     [Tooltip("攻撃を1回防ぐ「よけ」を、この数まで持たせる（0で無し）")]
     public int guardCharges;
 
+    [Header("=== 2026-10-29 シールド・不倒 ===")]
+    [Tooltip("シールド：最大HPのこの割合だけ、受けるダメージを先に吸う（続く時間は duration。0で無し）")]
+    public float shieldRatio;
+    [Tooltip("不倒（常時）：倒れるダメージを受けた時にHPが1残り、この秒数ダメージを受けない。戦いで1回だけ（0で無し）")]
+    public float lastStandSeconds;
+
     [Header("=== 2026-10-28 足した効き目 ===")]
     [Tooltip("会心率に足す（0.25＝+25%）")]
     public float critBonus;
@@ -106,16 +114,41 @@ public class BlessingSkill : SkillBase
             SkillStatus st = SkillStatus.Find(self);
             if (st != null && st.DodgeCharges > 0) return false;   // まだ守りが残っている
         }
+        if (shieldRatio > 0f && self != null)
+        {
+            SkillStatus st = SkillStatus.Find(self);
+            if (st != null && st.Shield > 0f) return false;        // まだシールドが残っている
+        }
         return true;
     }
 
     // ★ 常時：効き目を保ち続ける（0.5秒ごとに、続く時間を延ばす。重ならない）
     float passiveTimer, repelTimer;
+    bool lastStandArmed;
     protected override void Update()
     {
         base.Update();
         if (mode != Mode.Passive || !CasterAlive) return;
         if (caster is EnemySkillCaster ec && ec.Enemy != null && ec.Enemy.IsCharmed) return;
+        // ★ 2026-10-29 不倒：戦いの始めに1回分だけ用意する
+        if (lastStandSeconds > 0f && !lastStandArmed && Self != null)
+        {
+            lastStandArmed = true;
+            SkillStatus st = SkillStatus.Of(Self);
+            st.ArmLastStand(lastStandSeconds * Boost(currentLevel));
+            Component owner = Self;
+            System.Action handler = null;
+            handler = () =>
+            {
+                st.OnLastStand -= handler;
+                if (owner == null) return;
+                Vector3 p = owner.transform.position;
+                MagicCircleFx.Spawn(p, 1.8f, SkillFx.A(color, 0.8f), circle, 0.9f, unfold: 0.2f);
+                SkillFx.Burst(p, 0.4f, 3f, color, 0.5f);
+                SkillParticles.Burst(p + Vector3.up * 0.3f, color, 30, 4f, 0.7f, 0.14f);
+            };
+            st.OnLastStand += handler;
+        }
         if ((passiveTimer -= Time.deltaTime) <= 0f)
         {
             passiveTimer = 0.5f;
@@ -167,6 +200,11 @@ public class BlessingSkill : SkillBase
                 s.AddSpecial(d, critBonus * boost, magicTaken == 1f ? 1f : Mathf.Max(0.1f, 1f - (1f - magicTaken) * boost));
             if (mpRestoreRatio > 0f && c is PlayerController pcMp) pcMp.RecoverMPInstant(pcMp.MaxMP * mpRestoreRatio * boost);
             if (guardPushRadius > 0f && guardCharges > 0) PushOnGuard(s, c);
+            if (shieldRatio > 0f)
+            {
+                s.AddShield(MaxHP(c) * shieldRatio * boost, d);
+                if (guardPushRadius > 0f) PushOnShieldBreak(s, c);
+            }
             float heal = instantHealRatio * MaxHP(c) + (instantHealRatio > 0f || regen > 0f ? flatHeal : 0f);
             if (heal > 0f) SkillEffects.Heal(c, heal);
             for (int i = 0; i < guardCharges; i++) s.AddDodge(guardCharges);
@@ -192,6 +230,22 @@ public class BlessingSkill : SkillBase
                 SkillEffects.Push(t, SkillEffects.PosOf(t) - p, 3f);
         };
         s.OnDodged += handler;
+    }
+
+    // シールドが割れた時、周りの相手を押し返す（1回だけ）
+    void PushOnShieldBreak(SkillStatus s, Component owner)
+    {
+        System.Action handler = null;
+        handler = () =>
+        {
+            s.OnShieldBroken -= handler;
+            if (owner == null) return;
+            Vector3 p = owner.transform.position;
+            SkillFx.Burst(p, 0.35f, guardPushRadius * 2f, color, 0.4f);
+            foreach (Component t in SkillEffects.OpponentsIn(caster, p, guardPushRadius))
+                SkillEffects.Push(t, SkillEffects.PosOf(t) - p, 3f);
+        };
+        s.OnShieldBroken += handler;
     }
 
     // 続く間、近づく相手を押し返し続ける結界
@@ -254,7 +308,7 @@ public class BlessingSkill : SkillBase
         float Up(float m) => m == 1f ? 1f : 1f + (m - 1f) * boost;
         if (mode == Mode.Passive) o.Add(("発動", "常に（戦いの間ずっと）"));
         else if (mode == Mode.Auto)
-            o.Add(("発動", "自動：" + (autoHpBelow > 0f ? $"HPが{Pct(autoHpBelow)}以下の時" : guardCharges > 0 ? "守りが無くなった時" : autoNear > 0f ? $"相手が{autoNear:0.#}以内に来た時" : "使えるようになったら")));
+            o.Add(("発動", "自動：" + (autoHpBelow > 0f ? $"HPが{Pct(autoHpBelow)}以下の時" : guardCharges > 0 || shieldRatio > 0f ? "守りが無くなった時" : autoNear > 0f ? $"相手が{autoNear:0.#}以内に来た時" : "使えるようになったら")));
         o.Add(("かける相手", target == Target.Self ? "自分" : "自分（敵が使うと周りの仲間にも）"));
         if (power != 1f) o.Add(("攻撃", Mul(Up(power))));
         if (speed != 1f) o.Add(("速さ", Mul(Up(speed))));
@@ -273,8 +327,11 @@ public class BlessingSkill : SkillBase
         if (magicTaken != 1f) o.Add(("魔法の受けるダメージ", "-" + Pct(Mathf.Min(0.9f, (1f - magicTaken) * boost))));
         if (mpRestoreRatio > 0f) o.Add(("MP回復", "最大MPの" + Pct(mpRestoreRatio * boost)));
         if (repelRadius > 0f) o.Add(("結界", $"半径{repelRadius * Rng(lv):0.#}に近づく相手を押し返し続ける"));
-        if (guardPushRadius > 0f) o.Add(("防いだ時", $"半径{guardPushRadius:0.#}の相手を押し返す"));
+        if (guardPushRadius > 0f && guardCharges > 0) o.Add(("防いだ時", $"半径{guardPushRadius:0.#}の相手を押し返す"));
         if (guardCharges > 0) o.Add(("守り", $"攻撃を{guardCharges}回防ぐ"));
+        if (shieldRatio > 0f) o.Add(("シールド", $"最大HPの{Pct(shieldRatio * boost)}のダメージを吸う（{Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))}）"));
+        if (shieldRatio > 0f && guardPushRadius > 0f) o.Add(("割れた時", $"半径{guardPushRadius:0.#}の相手を押し返す"));
+        if (lastStandSeconds > 0f) o.Add(("不倒", $"倒れるダメージを受けるとHPが1残り、{lastStandSeconds * boost:0.#}秒ダメージを受けない（戦いで1回）"));
         if (mode != Mode.Passive && (power != 1f || speed != 1f || damageTaken != 1f || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f)) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
     }
 

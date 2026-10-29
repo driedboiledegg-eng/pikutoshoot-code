@@ -541,10 +541,13 @@ public class EnemyController : MonoBehaviour
         SkillStatus st = Status;
         if (st != null)
         {
+            if (st.Invincible) return;   // ★ 2026-10-29 不倒の角の無敵
             if (st.TryDodge()) return;
             damage *= st.DamageTakenMul;
             if (st.TryRedirect(damage)) return;
             if (sourceElement == WeaponElement.Magic) damage *= st.MagicTakenMul;   // ★ 2026-10-28 樹の帳
+            damage = st.AbsorbShield(damage);   // ★ 2026-10-29 泡の守りのシールド（防御の前に吸う）
+            if (damage <= 0f) return;
         }
 
         lastDamagedTime = Time.time;
@@ -568,6 +571,7 @@ public class EnemyController : MonoBehaviour
         if (keepAlive) finalDamage = Mathf.Min(finalDamage, Mathf.Max(0f, currentHP - 1f));
 
         currentHP -= finalDamage;
+        if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;   // ★ 2026-10-29 不倒の角：HPを1残して無敵
 
         // ★ 止めを刺した攻撃を判定できるよう、最後に当たった攻撃を覚える
         lastHitElement = sourceElement;
