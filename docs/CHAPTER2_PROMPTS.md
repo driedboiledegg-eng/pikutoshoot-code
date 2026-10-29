@@ -500,3 +500,103 @@ Bottom row, left to right, each part separated by wide gaps, parts must not touc
 - 鹿：a wild forest deer with short antlers walking toward the viewer, brown coat with pale spots. Parts: 1. head with antlers 2. body 3-4. front legs 5-6. hind legs 7. short tail
 - 鷹：a fierce hawk diving toward the viewer, wings spread wide, brown and cream, talons out. Parts: 1. head 2. body with talons 3. wing (hawk's left) 4. wing (right) 5. tail feathers
 - 大鹿：a huge ancient forest stag walking toward the viewer, enormous branching antlers covered in moss and small glowing flowers, dark brown coat with a heavy white mane, imposing. Parts: 1. head with the huge antlers 2. large body with mane 3-4. front legs 5-6. hind legs 7. short tail
+
+---
+
+# 2026-10-29 追加（武器・スキルの作り直しの分）
+決まりは上と同じ（マゼンタ #FF00FF の単色の背景・文字なし・ドット絵・間を広く空ける）。置いてもらえれば、こちらで切り出して取り込む。
+
+## G-3. 新しい武器（1枚）　→ `ArtSource/raw/weapons/ch2_weapons_c.png`
+ゲームでは高さ約100ドット（細長い物は幅25〜45ドットくらい）。今は前の武器の絵を仮に使っている。
+```
+Pixel art weapon sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, each weapon drawn upright (blade or tip pointing up), wide gaps between weapons, no text, no hands.
+Elven weapons, graceful, with leaf motifs:
+1. leaf-rustle dagger: a short wide curved elven dagger, the blade shaped like a long green-tinted leaf with visible leaf veins, a wrapped leather grip
+2. forest knight sword: a long straight elven knight's sword, narrow silver blade with a faint pale-blue magic glow along the edge, a leaf-shaped crossguard, a green gem in the pommel
+3. treetop shortbow: a small compact recurve bow of dark twisted branch wood, wrapped with green cord, a few small leaves at the tips
+4. mistletoe staff: a short staff of pale twisted wood with a cluster of mistletoe leaves and white berries at the top, a softly glowing pale-green orb nestled in the leaves
+5. leaf-ward dagger: a slim elven parrying dagger whose blade is made of translucent glowing green leaf-light with a faint rune engraved on it (magic blade, not metal)
+6. bloom-seed grimoire: a thick spellbook bound in dark green bark, a carved rose on the cover, small rose vines and a single glowing seed set in the center
+7. dawnlight royal bow: an ornate royal elven bow of white wood and gold filigree, a sun-like gem at the grip, a radiant golden light string
+8. twin guard sword: one slim elegant royal guard sword, white-silver blade with gold leaf engravings and a small wing-like guard (only one sword)
+```
+（作り直す時だけ。今の絵のままでもよい）
+```
+Pixel art weapon sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, each weapon drawn upright, wide gaps between weapons, no text, no hands.
+1. star-piercer longbow: a tall elegant longbow of dark blue wood with silver star-shaped fittings, a faintly glowing white string (a magic bow)
+2. great-tree sweeping greatsword: a huge broad greatsword whose blade looks like polished bark and bronze with a long curved edge for sweeping, moss and a small leaf on the hilt
+```
+置いたら：武器の画像は `Assets/assets/weapons/c2_<名前>_00.png`（leaf_rustle_dagger / forest_knight_sword / treetop_shortbow / mistletoe_staff / leaf_ward_dagger / bloom_seed_grimoire / dawnlight_royal_bow / twin_guard_swords、作り直しは longbow / warden_greatsword）にする。「2章を作成」を実行し直すと、仮の絵から切り替わる。
+
+## E-11〜13. 新しいエルフの部品（3枚）　→ `ArtSource/raw/enemy_parts/<名前>_sheet.png`
+今は斥候・剣士の絵を仮に使っている。上の E と同じ並び（上に見本、下に部品7つ）。
+```
+E-11. elf_archer（エルフの弓兵・粗末な弓）
+Pixel art game sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, front view slightly from above, no text, no weapon in the hands.
+The character is an empty hollow shell: where the face should be there is only a pitch-black empty hole, no eyes, no face, no skin. Long pointed elf ears stick out from the hair or hood.
+A young low-rank elf militia archer, plain and rustic.
+Top row (centered): the fully assembled character, floating, arms slightly out to the sides, empty hands closed as if gripping something.
+Bottom row, left to right, each part separated by wide gaps, parts must not touch:
+1. head: a plain brown cloth hood, messy light-brown hair, the face a solid black hole
+2. torso: a simple undyed linen tunic with a patched brown vest and a rope belt
+3. upper arm (pointing down): plain linen sleeve, rolled up
+4. upper arm (mirror of 3)
+5. hand: a worn simple leather glove, closed fist
+6. hand (mirror of 5)
+7. a small cloth quiver with a few plain arrows, to hang at the waist
+```
+```
+E-12. elf_magic_archer（エルフの魔弓手・世界樹の弓）
+Pixel art game sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, front view slightly from above, no text, no weapon in the hands.
+The character is an empty hollow shell: where the face should be there is only a pitch-black empty hole, no eyes, no face, no skin. Long pointed elf ears stick out from the hair or hood.
+An elf archer who shoots arrows of light, mystical and elegant.
+Top row (centered): the fully assembled character, floating, arms slightly out to the sides, empty hands closed as if gripping something.
+Bottom row, left to right, each part separated by wide gaps, parts must not touch:
+1. head: long silver-white hair with a thin golden leaf diadem, the face a solid black hole
+2. torso: a pale blue and white archer coat with glowing golden leaf embroidery, a light shoulder cape
+3. upper arm (pointing down): pale blue sleeve with a thin golden armband
+4. upper arm (mirror of 3)
+5. hand: a white archery glove with a faintly glowing rune on the back, closed fist
+6. hand (mirror of 5)
+7. a slim white quiver holding arrows made of soft golden light, to hang at the waist
+```
+```
+E-13. elf_knight（エルフの騎士・森騎士の長剣）
+Pixel art game sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, front view slightly from above, no text, no weapon in the hands.
+The character is an empty hollow shell: where the face should be there is only a pitch-black empty hole, no eyes, no face, no skin. Long pointed elf ears stick out from the helmet.
+A disciplined elven knight of the forest, armored but graceful.
+Top row (centered): the fully assembled character, floating, arms slightly out to the sides, empty hands closed as if gripping something.
+Bottom row, left to right, each part separated by wide gaps, parts must not touch:
+1. head: a sleek silver-green helmet with a leaf crest and ear openings, a short green plume, the face a solid black hole
+2. torso: a fitted silver-green breastplate with a carved leaf emblem over a dark green tabard
+3. upper arm (pointing down): silver-green pauldron and armored sleeve
+4. upper arm (mirror of 3)
+5. hand: a silver gauntlet, closed fist
+6. hand (mirror of 5)
+7. an empty long scabbard with a leaf ornament, to hang at the waist
+```
+置いたら：こちらで部品を切り出し、弓兵・魔弓手・騎士の絵を仮の絵から切り替える。
+
+## H-4. 新しいスキルのアイコン（1枚・4つ）　→ `ArtSource/raw/skills/ch2_skills_d.png`
+上の H と同じ（枠なし・約70ドット）。
+```
+Pixel art skill icon sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp outlines, dynamic emblem-like icons without frames, each about 70x70 pixels, wide gaps between icons, no text.
+1. Forest Grace: a small deer head in profile above a glowing green leaf, soft healing sparkles rising
+2. Unyielding Antler: a pair of massive antlers glowing bright gold, standing firm, a radiant golden ring around them
+3. Great Tree's Wrath: an old tree trunk with a cracked bark face of glowing red-orange cracks, angry red aura and flying splinters
+4. Morning Dew Prayer: a glowing pale-blue magic circle on the ground with a large dewdrop floating in the center, a translucent dome barrier rising from the circle
+```
+置いたら：アイコンは `Assets/assets/skills/icons_ch2/ForestGrace.png`・`UnyieldingAntler.png`・`WardenWrath.png`・`MorningDew.png` にする（今は前のアイコンを仮に使っている）。
+
+## R. 咲き種の魔導書の薔薇（あとで作る仕組み用・先に作ってもよい）　→ `ArtSource/raw/effects/bloom_rose.png`
+種が止まった所で薔薇が咲き、障壁と続けて効くダメージの範囲を残す仕組みに使う。
+```
+Pixel art effect sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, top-down view, one horizontal row of 5 frames with wide gaps, no text.
+A magical rose blooming from a glowing seed:
+1. a small glowing green seed
+2. the seed cracking with a tiny sprout
+3. a closed rose bud on short thorny vines
+4. a half-open glowing pink-red rose
+5. a fully bloomed large magical rose, petals glowing at the edges, thorny vines spreading in a small circle around it
+Also below the row: 3 single loose rose petals of different angles, and one faint translucent pink circular barrier ring made of thorny vines.
+```
