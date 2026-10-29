@@ -84,7 +84,7 @@ public static class Chapter2SetupMenu
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.Homing, 3f, 0f),
                     (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.BulletSizeUp, 1.4f, 0f));
             });
-        WeaponData leafBarrier = Weapon("LeafBarrier", "leaf_barrier", "葉の障壁", "癒し手の魔法の守り。向かってくる魔法の弾を打ち消す（物理の弾は通す）。", WeaponRarity.R,
+        WeaponData leafBarrier = Weapon("LeafBarrier", "leaf_barrier", "葉の障壁", "樹の巫女の魔法の守り。向かってくる魔法の弾を打ち消す（物理の弾は通す）。", WeaponRarity.R,
             WeaponElement.Magic, Chapter0SetupMenu.DefenseMeleeTemplate, SquareScale, w =>
             {
                 Melee(w, MeleeMotion.Bash, WeaponType.Defense);
