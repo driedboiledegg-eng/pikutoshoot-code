@@ -191,11 +191,11 @@ public static class Chapter2SkillsMenu
             rarity = 1, cost = 10, cooldown = Same(22), mp = Mp(30), duration = Up(1, 1.3f),
             enemies = new[] { "エルフの鷹匠" }, enemyCooldown = 12, firstUse = 2 },
         new Def { type = SkillType.SplitImage, file = "SplitImage", name = "分身", component = typeof(SplitImageSkill),
-            description = "しばらくの間、装備している武器が光の分身になり、援護射撃をする（王子が使うと、弓の分身と剣の分身を呼ぶ）",
-            setup = s => { SplitImageSkill si = (SplitImageSkill)s;   // ★ 2026-10-28 王子は本物の分身を呼ぶ
+            description = "しばらくの間、装備している武器が光の分身になり、援護射撃をする（王子が使うと、剣の分身を呼ぶ）",
+            setup = s => { SplitImageSkill si = (SplitImageSkill)s;   // ★ 2026-10-29 王子は戦いの途中（HPが75%を切ったら）で、剣の分身を呼ぶ
                            si.enemyClonePrefabs = new[] {
-                               AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{Chapter2SetupMenu.PrinceBowImage}.prefab"),
-                               AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{Chapter2SetupMenu.PrinceSwordImage}.prefab") }; },
+                               AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{Chapter2SetupMenu.PrinceSwordImage}.prefab") };
+                           si.enemyCallBelowHP = 0.75f; },
             rarity = 3, cost = 16, cooldown = Same(24), mp = Mp(40),
             baseDamage = Up(10, 18), attackRef = Up(0.35f, 0.6f), duration = Up(1, 1.2f),
             enemies = new[] { "エルフの王子の分身" }, enemyCooldown = 14, firstUse = 3, steal = 0.15f },
@@ -290,7 +290,7 @@ public static class Chapter2SkillsMenu
     // 2章の敵から、2章のスキルを全部外す（武器を持つ雑魚はスキルを持たない。2026-10-28）
     static readonly string[] Chapter2Enemies =
     {
-        "エルフの斥候", "エルフの剣士", "エルフの槍衛士", "エルフの癒し手", "エルフの見習い術士", "エルフの魔術師", "エルフの魔導士",
+        "エルフの斥候", "エルフの弓兵", "エルフの魔弓手", "エルフの騎士", "エルフの盾持ち", "エルフの障壁番", "エルフの剣士", "エルフの槍衛士", "エルフの癒し手", "エルフの見習い術士", "エルフの魔術師", "エルフの魔導士",
         "エルフの鷹匠", "浅瀬の弓長", "樹の巫女", "守り人", "エルフの王子の分身", "小鳥", "リス", "蛙", "鹿", "鷹", "大鹿",
     };
 

@@ -9,7 +9,7 @@ using UnityEngine;
 //   敵が使う：自分の写し（光の姿）を周りに出す。写しは本体といっしょに、同時に光の矢を放つ。
 //             放つ前に、射線が細く光る（見てかわす）
 //   ★ 2026-10-28：敵の分身の敵（enemyClonePrefabs）が入っていれば、光の写しの代わりに、本物の分身を呼ぶ
-//     （王子：弓を持った体力の少ない分身と、剣を持った攻撃の弱い分身）。1種類につき1体まで。
+//     （王子：2026-10-29 から、HPが75%を切ったら、対の近衛剣を持った分身を呼ぶ。enemyCallBelowHP）。1種類につき1体まで。
 //     分身は倒しても奪えず・お金も無く・Wave の撃破数に数えない。本体が倒れると消える
 //   Lv3：時間+30%　Lv5：分身・写しが1つ増える
 //   【仮】写しは攻撃を受けない（時間で消える）。「一撃で消える写し」は、写しに当たり判定を付ける時に足す
@@ -39,13 +39,19 @@ public class SplitImageSkill : SkillBase
     public Color color = new Color(0.95f, 0.9f, 0.45f, 0.85f);
     [Tooltip("敵が使う時に呼ぶ分身（敵の Prefab）。入っていれば、光の写しの代わりにこの敵を1体ずつ呼ぶ（いる間は呼ばない）")]
     public GameObject[] enemyClonePrefabs;
+    [Tooltip("敵が分身を呼ぶのは、自分のHPがこの割合を切ってから（1 なら初めから。2026-10-29：王子は戦いの途中で呼ぶ）")]
+    [Range(0f, 1f)] public float enemyCallBelowHP = 1f;
 
     readonly List<GameObject> clones = new List<GameObject>();
     bool CallsClones => IsEnemyCast && enemyClonePrefabs != null && enemyClonePrefabs.Length > 0;
 
     protected override bool AIWantsToCast()
     {
-        if (CallsClones) return MissingClone() >= 0 && NearestOpponent(range + 4f) != null;
+        if (CallsClones)
+        {
+            if (caster is EnemySkillCaster ec && ec.Enemy != null && ec.Enemy.HPRatio >= enemyCallBelowHP) return false;
+            return MissingClone() >= 0 && NearestOpponent(range + 4f) != null;
+        }
         return NearestOpponent(range + 2f) != null;
     }
 

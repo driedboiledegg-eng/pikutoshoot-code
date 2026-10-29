@@ -2,25 +2,24 @@ using System.Collections;
 using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 2章：属性のチュートリアル（戦闘中。2026-10-28）
-//   1ステージ：見習い術士を初めて倒すと、見習いの杖（魔法の遠距離）を必ず奪える（EnemyController.guaranteedFirstWeapon）
+// ★ 2章：属性のチュートリアル（戦闘中。2026-10-28、2026-10-29 作り直し）
+//   1ステージ：見習い術士・障壁番を初めて倒すと、宿木の杖（魔法の遠距離）・葉守りの短剣（魔法の守り）を
+//              1本ずつ必ず奪える（EnemyController.guaranteedFirstWeapon。ここでは何もしない）
 //   2ステージ：魔法の弾が、エルフの盾持ちの粗末な盾（物理）をすり抜けた時に説明。
-//              エルフの障壁番を初めて倒すと、葉の障壁（魔法の盾）を必ず奪える
-//   3ステージ：敵の魔法の弾が初めて近づいた時に説明。装備した葉の障壁が防いだら一言
+//              敵（見習い術士）の魔法の弾が初めて近づいた時に説明。装備した葉守りの短剣が防いだら一言
 //   ステージの前の装備の案内は Chapter2HomeTutorial。どれも一度だけ（TutorialProgress）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class ElementTutorial : MonoBehaviour
 {
     public const string IdGuardFail = "ch2_magic_through_shield";
-    public const string IdMagicBullet = "ch2_magic_bullet";
+    public const string IdMagicBullet = "ch2_magic_bullet_ward";   // 2026-10-29 作り直したので名前を変えた
 
     const string GuardFailTitle = "物理の盾は、魔法を防げない";
-    const string GuardFailBody = "粗末な木の盾のような物理の盾は、魔法の弾を止められない。\n魔法の弾は、魔法の盾でしか打ち消せない。";
+    const string GuardFailBody = "粗末な木の盾のような物理の盾は、魔法の弾を止められない。\n魔法の弾は、魔法の守り（葉守りの短剣など）でしか打ち消せない。";
     const string MagicTitle = "魔法の弾";
-    const string MagicBody = "見習い術士は、魔法の弾を撃ってくる。物理の盾では防げない。\n装備した葉の障壁（魔法の盾）が、近づく魔法の弾を打ち消す。";
-    const string BlockedWhisper = "葉の障壁が、魔法の弾を打ち消した";
+    const string MagicBody = "見習い術士は、魔法の弾を撃ってくる。物理の盾では防げない。\n装備した葉守りの短剣（魔法の守り）が、近づく魔法の弾を斬って打ち消す。";
+    const string BlockedWhisper = "葉守りの短剣が、魔法の弾を打ち消した";
 
-    int stageIndex;
     bool guardFailShown, magicShown, blockWhispered, cardOpen;
 
     // 戦闘の始めに呼ぶ（StageScrollManager.Start）
@@ -29,10 +28,12 @@ public class ElementTutorial : MonoBehaviour
         if (StoryProgress.CurrentStageChapter != 2 || GameManager.Instance == null) return;
         StageData stage = GameManager.Instance.currentStageData;
         int index = Chapter2HomeTutorial.StageIndex(stage);
-        if (index != 1 && index != 2) return;
-        if (index == 1 && TutorialProgress.IsCompleted(IdGuardFail)) return;
-        if (index == 2 && TutorialProgress.IsCompleted(IdMagicBullet)) return;
-        new GameObject("ElementTutorial").AddComponent<ElementTutorial>().stageIndex = index;
+        if (index != 1) return;   // 2ステージだけ
+        if (TutorialProgress.IsCompleted(IdGuardFail) && TutorialProgress.IsCompleted(IdMagicBullet)) return;
+        ElementTutorial t = new GameObject("ElementTutorial").AddComponent<ElementTutorial>();
+        t.guardFailShown = TutorialProgress.IsCompleted(IdGuardFail);
+        t.magicShown = TutorialProgress.IsCompleted(IdMagicBullet);
+        t.blockWhispered = t.magicShown;
     }
 
     void OnEnable()
@@ -51,16 +52,16 @@ public class ElementTutorial : MonoBehaviour
     // 2ステージ：物理の盾を、魔法の弾がすり抜けた
     void OnGuardFailed(Vector3 pos)
     {
-        if (stageIndex != 1 || guardFailShown || cardOpen) return;
+        if (guardFailShown || cardOpen) return;
         guardFailShown = true;
         TutorialProgress.MarkCompleted(IdGuardFail);
-        StartCoroutine(Card(GuardFailTitle, GuardFailBody, Icon("P2_LeafBarrier")));
+        StartCoroutine(Card(GuardFailTitle, GuardFailBody, Icon("P2_MistletoeStaff")));
     }
 
-    // 3ステージ：敵の魔法の弾が、プレイヤーの近くに来た
+    // 2ステージ：敵の魔法の弾が、プレイヤーの近くに来た
     void Update()
     {
-        if (stageIndex != 2 || magicShown || cardOpen) return;
+        if (magicShown || cardOpen) return;
         PlayerController p = PlayerController.Current;
         if (p == null) return;
         foreach (WeaponProjectile proj in WeaponProjectile.Active)
@@ -69,15 +70,15 @@ public class ElementTutorial : MonoBehaviour
             if (Vector2.Distance(proj.transform.position, p.transform.position) > 4.5f) continue;
             magicShown = true;
             TutorialProgress.MarkCompleted(IdMagicBullet);
-            StartCoroutine(Card(MagicTitle, MagicBody, Icon("P2_LeafBarrier")));
+            StartCoroutine(Card(MagicTitle, MagicBody, Icon("P2_LeafWardDagger")));
             break;
         }
     }
 
-    // 3ステージ：説明の後、初めて防いだ時に一言
+    // 2ステージ：説明の後、初めて防いだ時に一言
     void OnPlayerBlocked(Vector3 pos)
     {
-        if (stageIndex != 2 || !magicShown || blockWhispered || cardOpen) return;
+        if (!magicShown || blockWhispered || cardOpen) return;
         blockWhispered = true;
         StoryUI.Whisper(BlockedWhisper);
     }

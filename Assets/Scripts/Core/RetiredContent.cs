@@ -4,7 +4,8 @@ using System.Collections.Generic;
 //   手持ち（セーブの読み込み・最初に持たせる物）、敵から奪う物・落とす物、ショップには出さない。ファイルは残す（後で使う・ひな形）
 //   スキル：螺旋槍・ギガントソード・レーザー・ペット召喚・迎撃ドローン・ファイヤーボール・爆発・バリア・攻撃速度・居合・自動回復
 //           （ヒールは0章の回復スキルで使うので残す）
-//   武器  ：test_ で始まる物（大砲・反射レーザー・ブーメランの弓・複数ロックの弓）、Prototype_Weapon の試作の武器
+//   武器  ：test_ で始まる物（大砲・反射レーザー・ブーメランの弓・複数ロックの弓）、Prototype_Weapon の試作の武器、
+//           前の2章の武器（2026-10-29 作り直し）
 public static class RetiredContent
 {
     static readonly HashSet<string> Skills = new HashSet<string>
@@ -20,6 +21,11 @@ public static class RetiredContent
         "P_A_R_Boomerang", "P_A_R_PracticeBow", "P_A_R_RicochetGun", "P_A_R_TrackingBow",
         "P_D_M_dagger", "P_D_R_ProtectiveTalisman", "P_D_R_ReflectiveShield",
         "BowWeapon_Data", "daggerweapon_Data",
+        // ★ 2026-10-29：2章の武器を作り直したので、前の2章の武器（プレイヤー用・敵用）
+        "P2_LeafBow", "P2_SlenderSword", "P2_LeafbladeSpear", "P2_ApprenticeStaff", "P2_SaplingStaff", "P2_LeafBarrier",
+        "P2_EmeraldGrimoire", "P2_RoyalRapier",
+        "E2_LeafBow", "E2_SlenderSword", "E2_LeafbladeSpear", "E2_ApprenticeStaff", "E2_SaplingStaff", "E2_LeafBarrier",
+        "E2_EmeraldGrimoire", "E2_RoyalRapier",
     };
 
     public static bool IsRetired(SkillData s) => s != null && Skills.Contains(s.name);
