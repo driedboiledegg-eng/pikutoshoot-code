@@ -25,7 +25,8 @@ public enum MeleeMotion
     Thrust,  // 突き：少し引いてから、まっすぐ素早く突き出す。槍
     Smash,   // 叩きつけ：大きく振り上げて叩きつける。当たった瞬間につぶれる。棍棒・大剣・農具
     Bash,    // 押し出し：体当たりのように前へ押す。盾
-    Legacy   // 以前の動き（その場で拡大・縮小）
+    Legacy,  // 以前の動き（その場で拡大・縮小）
+    Sweep    // ★ 2026-10-29 薙ぎ払い：大きく後ろへ引き、広い弧で横一文字に薙ぐ。大剣（大樹薙ぎの大剣）
 }
 
 // ★ 遠距離武器の攻撃の動き（RangedWeapon など。構えている間と、撃った直後）
@@ -193,6 +194,21 @@ public WeaponRarity rarity = WeaponRarity.C;
     public float slashRadius = 0.8f;
     [Tooltip("★ 2026-10-28 近接：当てた敵を押し返す強さ（1＝ふつう。草刈り鎌は強く押し返す）")]
     public float hitKnockback = 1f;
+
+    [Header("=== 2026-10-29 対の剣・咲く種 ===")]
+    [Tooltip("近接：もう1本の剣（分身の刃）が並んで振る。射程に別の敵がいればそちらを、1体しかいなければ同じ敵を斬る（対の近衛剣）。敵が持つと振る回数が2倍")]
+    public bool twinStrike;
+    [Tooltip("遠距離：弾が敵か敵の弾に当たった所で止まり、花が咲く（絵が入っていれば有効。咲き種の魔導書）。花は続く間、相手の弾を打ち消し、中の相手に少しずつダメージ")]
+    public Sprite[] bloomFrames;
+    public Sprite bloomRing;
+    public Sprite[] bloomPetals;
+    [Tooltip("花が咲いている時間（秒）")]
+    public float bloomDuration = 3f;
+    [Tooltip("花の半径（障壁と、ダメージの範囲）")]
+    public float bloomRadius = 1f;
+    [Tooltip("花の中の相手に、0.5秒ごとに与えるダメージ（弾のダメージに掛ける）")]
+    public float bloomDamageRate = 0.2f;
+    public bool HasBloom => bloomFrames != null && bloomFrames.Length > 0;
 
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]

@@ -150,11 +150,24 @@ public class MeleeWeapon : WeaponBase
             Strike(0, totalSlashCount);
         }
 
+        // ★ 2026-10-29 対の剣：もう1本の刃を出して、並んで振る（対の近衛剣）
+        bool twin = UsesMeleeMotion && weaponData != null && weaponData.twinStrike && holdSource == null;
+        if (twin) CreateTwin();
+
         for (int i = 0; i < totalSlashCount; i++)
         {
             if (UsesMeleeMotion)
             {
                 // ★ 型ごとの動き（溜め → 速い一撃 → 余韻）。一撃の瞬間に Strike を呼ぶ
+                if (twin && twinBlade != null)
+                {
+                    bool twinDone = false;
+                    StartCoroutine(PlayTwinMotion(i, totalSlashCount, () => twinDone = true));
+                    yield return StartCoroutine(PlayMotion(i));
+                    while (!twinDone) yield return null;
+                    yield return new WaitForSeconds(0.02f);
+                    continue;
+                }
                 yield return StartCoroutine(PlayMotion(i));
                 yield return new WaitForSeconds(0.02f);
                 continue;
@@ -179,20 +192,24 @@ public class MeleeWeapon : WeaponBase
 
         transform.localScale = BaseLocalScale;
         if (swingTrail != null) swingTrail.emitting = false;
+        if (twinBlade != null) StartCoroutine(FadeTwin(twinBlade));
+        twinBlade = null;
         isAttacking = false;
         if (blocked) extraChargingTime = -chargingDuration * 0.6f;
         ChangeState(WeaponState.PostFire);
     }
 
     // 斬撃1回分の当たり判定・ダメージ・当たりの演出。敵に当たったら true
-    bool Strike(int index, int total)
+    bool Strike(int index, int total) => Strike(index, total, transform.position);
+
+    bool Strike(int index, int total, Vector3 center)
     {
         // ★ 近接攻撃音を再生する
         if (holdSource == null)
             Sound.Play(Sound.MeleeSwing, 0.8f, AudioManager.Instance != null ? AudioManager.Instance.meleeAttackSE : null);
 
         Collider2D[] hits = Physics2D.OverlapCircleAll(
-            transform.position, slashRadius);
+            center, slashRadius);
 
         // ★ 敵キャラと敵弾を別々にリストアップ
         System.Collections.Generic.List<EnemyController>
@@ -255,11 +272,11 @@ public class MeleeWeapon : WeaponBase
         foreach (EnemyController enemy in enemyTargets)
         {
             Vector3 enemyPos = enemy.transform.position;
-            Vector2 dir = enemyPos - transform.position;
+            Vector2 dir = enemyPos - center;
             if (dir.sqrMagnitude < 0.01f && player != null) dir = enemyPos - player.position;
 
             // ★ 相手の盾が受け止める（2026-10-23。MeleeParry）。全部消されたら当たらない
-            float dealt = weaponType == WeaponType.Attack ? MeleeParry.DefendEnemy(enemy, transform.position, perEnemyDamage) : perEnemyDamage;
+            float dealt = weaponType == WeaponType.Attack ? MeleeParry.DefendEnemy(enemy, center, perEnemyDamage) : perEnemyDamage;
             if (dealt <= 0f) continue;
             enemy.TakeDamage(
                 dealt, strikeBreakRate, strikeCritical, element);
@@ -357,6 +374,104 @@ public class MeleeWeapon : WeaponBase
             trail = swingTrail,
         };
         yield return StartCoroutine(MeleeMotionRunner.Run(c));
+    }
+
+    // ━━━ 2026-10-29 対の剣（twinStrike）━━━
+    //   もう1本の刃（光る写し）が、射程の中の別の敵を同時に斬る。1体しかいなければ、同じ敵を反対側から斬る
+    Transform twinBlade;
+    GameObject twinTarget;
+    Vector3 twinLastPos;
+
+    void CreateTwin()
+    {
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        if (sr == null || sr.sprite == null) return;
+        GameObject g = new GameObject("TwinBlade");
+        SpriteRenderer t = g.AddComponent<SpriteRenderer>();
+        t.sprite = sr.sprite;
+        t.color = new Color(1f, 0.97f, 0.85f, 0.85f);
+        t.sharedMaterial = sr.sharedMaterial;
+        RenderLayers.Set(t, RenderLayers.GetName(sr));
+        t.sortingOrder = sr.sortingOrder - 1;
+        g.transform.localScale = transform.lossyScale;
+        Vector2 side = player != null ? (Vector2)(transform.position - player.position) : Vector2.right;
+        side = side.sqrMagnitude > 0.0001f ? new Vector2(-side.y, side.x).normalized : Vector2.right;
+        g.transform.position = transform.position + (Vector3)(side * 0.45f);
+        g.transform.rotation = transform.rotation;
+        twinBlade = g.transform;
+        twinTarget = null;   // 攻撃ごとに選び直す
+        MeleeImpactEffect.PlayParry(g.transform.position, side);   // 現れる時に小さく光る
+    }
+
+    // もう1本が狙う相手：射程の中で、今の目標とは別の、目標にいちばん近い敵。いなければ同じ目標
+    GameObject PickTwinTarget()
+    {
+        Vector3 from = player != null ? player.position : transform.position;
+        Vector3 near = TargetPos();
+        EnemyController best = null;
+        float bestD = float.MaxValue;
+        foreach (EnemyController e in EnemyController.Active)
+        {
+            if (e == null || e.IsDeadNow || e.IsCharmed || e.gameObject == currentTarget) continue;
+            if (Vector2.Distance(e.transform.position, from) > attackRange) continue;
+            float d = Vector2.Distance(e.transform.position, near);
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        return best != null ? best.gameObject : currentTarget;
+    }
+
+    Vector3 TwinTargetPos()
+    {
+        if (twinTarget != null) twinLastPos = twinTarget.transform.position;
+        return twinLastPos;
+    }
+
+    IEnumerator PlayTwinMotion(int index, int total, System.Action done)
+    {
+        Transform t = twinBlade;
+        if (t == null) { done(); yield break; }
+        if (twinTarget == null || twinTarget == currentTarget || !twinTarget.activeInHierarchy) twinTarget = PickTwinTarget();
+        twinLastPos = twinTarget != null ? twinTarget.transform.position : TargetPos();
+        Vector2 dir = TwinTargetPos() - t.position;
+        if (dir.sqrMagnitude < 0.0001f) dir = Vector2.up;
+        Vector3 baseScale = t.localScale;
+        MeleeMotionContext c = new MeleeMotionContext
+        {
+            transform = t,
+            motion = weaponData.meleeMotion,
+            targetPos = TwinTargetPos,
+            dir = dir.normalized,
+            index = index + 1,   // 反対側から
+            angleOf = MotionAngle,
+            setRotation = a => { if (t != null) t.rotation = Quaternion.Euler(0f, 0f, a); },
+            startAngle = t.eulerAngles.z,
+            baseScale = baseScale,
+            strike = () => t != null && Strike(index, total, t.position),
+            trail = null,
+            shake = false,
+        };
+        yield return StartCoroutine(MeleeMotionRunner.Run(c));
+        done();
+    }
+
+    IEnumerator FadeTwin(Transform t)
+    {
+        SpriteRenderer sr = t != null ? t.GetComponent<SpriteRenderer>() : null;
+        Color c0 = sr != null ? sr.color : Color.white;
+        for (float k = 0f; k < 1f && t != null; k += Time.deltaTime / 0.2f)
+        {
+            if (sr != null) sr.color = new Color(c0.r, c0.g, c0.b, c0.a * (1f - k));
+            t.position = Vector3.Lerp(t.position, transform.position, 0.2f);
+            yield return null;
+        }
+        if (t != null) Destroy(t.gameObject);
+    }
+
+    protected override void OnDestroy()
+    {
+        base.OnDestroy();
+        if (twinBlade != null) Destroy(twinBlade.gameObject);
+        twinBlade = null;
     }
 
     // ━━━ 振った軌跡（一撃の間だけ出す細い残像の弧）━━━

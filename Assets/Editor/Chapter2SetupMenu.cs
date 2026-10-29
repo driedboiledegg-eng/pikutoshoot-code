@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -51,7 +52,7 @@ public static class Chapter2SetupMenu
         // ━━━ 武器 ━━━
         // ★ 2026-10-29：2章の武器を作り直した（11個。docs/MASTER_PLAN.md）。画像がまだ無い物は、前の武器の画像を仮に使う（Sprite の2つ目）。
         //   前の武器（葉の弓・細身の剣・葉刃の槍・見習いの杖・若木の杖・葉の障壁・翠の魔導書・王家の細剣）は作らない（RetiredContent。ファイルは残る）
-        //   【まだ無い仕組み】大剣の薙ぎ払いの動き・近衛剣の2体同時・魔導書の薔薇（止まった所の障壁と続けて効くダメージ）は、次に作る
+        //   2026-10-29 大剣の薙ぎ払い（MeleeMotion.Sweep）・近衛剣の2体同時（twinStrike）・魔導書の薔薇（bloomFrames → RoseBloom）を作った
 
         // 近距離・物理：大振りで広く5回当たる。1回は弱い。足止め向き
         WeaponData dagger = Weapon("LeafRustleDagger", SpritePath("leaf_rustle_dagger", "slender_sword"), "葉擦れの短剣",
@@ -120,15 +121,23 @@ public static class Chapter2SetupMenu
                     (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
         // 遠距離・魔法の守り：魔導書。速い種を敵の弾へ飛ばして打ち消す。弾へのダメージ5倍。敵へはとても弱い
-        //   【まだ無い仕組み】当たった所で種が止まり、薔薇が咲いて障壁と続けて効くダメージの範囲を残す
+        //   ★ 2026-10-29 当たった所で種が止まり、薔薇が咲いて障壁と続けて効くダメージの範囲を残す（RoseBloom。3秒・半径1）
         WeaponData grimoire = Weapon("BloomSeedGrimoire", SpritePath("bloom_seed_grimoire", "emerald_grimoire"), "咲き種の魔導書",
-            "樹の巫女の魔導書。速い種を敵の弾へ飛ばして打ち消す（弾へは5倍の力）。敵へはとても弱い。", WeaponRarity.R,
+            "樹の巫女の魔導書。速い種を敵の弾へ飛ばして打ち消す（弾へは5倍の力）。当たった所に薔薇が咲き、3秒の間、魔法の弾を防ぎ、中の敵を少しずつ傷つける。", WeaponRarity.R,
             WeaponElement.Magic, MagicTemplate, SquareScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Cast; w.weaponType = WeaponType.Defense;
                 Orbit(w, 1.1f, 2.4f, 85f, 55f, 0.3f); Timing(w, 5.5f, 0.1f, 0.4f, 0.6f); Power(w, 10f, 0.12f, 0f);   // 弱い
                 w.blockMultiplier = 5f;   // 弾へは5倍
                 w.projectileSpeed = 12f; w.burstCount = 1;
+                string rose = $"{A}/effects/bloom_rose";
+                w.bloomFrames = new[] { "bloom_00", "bloom_01", "bloom_02", "bloom_03", "bloom_04" }
+                    .Select(n => AssetDatabase.LoadAssetAtPath<Sprite>($"{rose}/{n}.png")).Where(x => x != null).ToArray();
+                w.bloomRing = AssetDatabase.LoadAssetAtPath<Sprite>($"{rose}/ring.png");
+                w.bloomPetals = new[] { "petal_00", "petal_01", "petal_02" }
+                    .Select(n => AssetDatabase.LoadAssetAtPath<Sprite>($"{rose}/{n}.png")).Where(x => x != null).ToArray();
+                w.bloomDuration = 3f; w.bloomRadius = 1f; w.bloomDamageRate = 0.2f;
+                if (w.bloomFrames.Length == 0) Debug.LogWarning($"2章：薔薇の絵が見つかりません（{rose}）。咲き種の魔導書の薔薇は咲きません");
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.Homing, 3f, 0f),
                     (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.BulletSizeUp, 1.4f, 0f));
             });
@@ -144,12 +153,12 @@ public static class Chapter2SetupMenu
                     (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f));
             });
         // 中ボス：精巧な大剣。多くの敵へ重く当たる、高火力・低頻度。前の守り人の大剣のファイルを使う
-        //   【まだ無い仕組み】薙ぎ払いの動き（今は叩きつけ）
+        //   ★ 2026-10-29 薙ぎ払いの動き（MeleeMotion.Sweep）
         WeaponData greatsword = Weapon("WardenGreatsword", SpritePath("warden_greatsword", null), "大樹薙ぎの大剣",
             "守り人の精巧な大剣。遅いが、広く8体までを重く薙ぎ払う。", WeaponRarity.R,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
-                Melee(w, MeleeMotion.Smash, WeaponType.Attack);
+                Melee(w, MeleeMotion.Sweep, WeaponType.Attack);
                 Orbit(w, 1.7f, 0.85f, 55f, 95f, 0.4f); Shape(w, 0.85f, 10f); Timing(w, 2.6f, 0.12f, 1.8f, 2.3f);
                 Power(w, 40f, 0.85f, 0.3f); Hits(w, 1); w.slashRadius = 1.6f; Targets(w, 8);   // 一撃高火力・広い
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f),
@@ -167,14 +176,15 @@ public static class Chapter2SetupMenu
                     (UniqueEffectType.SlowEnemy, 0.65f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f));
             });
         // ボス：近衛の剣。長く届く2本の剣。範囲は狭い
-        //   【まだ無い仕組み】2体を同時に狙う（1体しかいない時は2本ともその1体へ）。今は同じ相手へ2回突く
+        //   ★ 2026-10-29 2体を同時に狙う（twinStrike。1体しかいない時は2本ともその1体へ）
         WeaponData guardSwords = Weapon("TwinGuardSwords", SpritePath("twin_guard_swords", "royal_rapier"), "対の近衛剣",
             "王族を守る近衛の、対の剣。長く届き、2体を同時に突く（1体しかいない時は2本ともその1体へ）。", WeaponRarity.SR,
             WeaponElement.Magic, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Thrust, WeaponType.Attack);
                 Orbit(w, 1.9f, 0.95f, 60f, 95f, 0.35f); Shape(w, 0.9f, 4f); Timing(w, 3.0f, 0.08f, 0.9f, 1.2f);
-                Power(w, 22f, 0.30f, 0.2f); Hits(w, 2); w.slashRadius = 0.6f; Targets(w, 2);   // 狭い・2体
+                Power(w, 22f, 0.30f, 0.2f); Hits(w, 1); w.slashRadius = 0.6f; Targets(w, 2);   // 狭い・2体（2本で1回ずつ）
+                w.twinStrike = true;
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f),
                     (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });

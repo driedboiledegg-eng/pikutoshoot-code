@@ -473,7 +473,7 @@ public class EnemyPartsVisual : MonoBehaviour
         if (data.moveType == WeaponMoveType.Ranged && data.rangedMotion == RangedMotion.Draw) return Grip.Bow;
         // ★ 2026-10-26：本（念じる武器）は、まっすぐ立てて体の前に開いて持つ（相手の方へ回さない）
         if (data.moveType == WeaponMoveType.Ranged && data.rangedMotion == RangedMotion.Cast) return Grip.Book;
-        if (data.moveType == WeaponMoveType.Melee && (data.meleeMotion == MeleeMotion.Thrust || data.meleeMotion == MeleeMotion.Smash))
+        if (data.moveType == WeaponMoveType.Melee && (data.meleeMotion == MeleeMotion.Thrust || data.meleeMotion == MeleeMotion.Smash || data.meleeMotion == MeleeMotion.Sweep))
             return Grip.TwoHand;
         // 投げる武器でも、細長い物（鍬・手斧・槍）は両手で構える
         if (sr != null && sr.sprite != null)

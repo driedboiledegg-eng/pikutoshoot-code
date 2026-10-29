@@ -221,6 +221,7 @@ public class EnemyWeapon : MonoBehaviour
             wp.weaponType = weaponType;
             wp.isEnemyProjectile = true;
             wp.blockMultiplier = weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f;   // 2026-10-26
+            wp.bloom = weaponData != null && weaponData.HasBloom ? weaponData : null;   // ★ 2026-10-29 咲く種（樹の巫女の咲き種の魔導書）
 
             Vector2 dir = (
                 incomingProj.transform.position -
@@ -274,6 +275,7 @@ public class EnemyWeapon : MonoBehaviour
             wp.weaponType = weaponType;
             wp.isEnemyProjectile = true;
             wp.blockMultiplier = weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f;   // 2026-10-26
+            wp.bloom = weaponData != null && weaponData.HasBloom ? weaponData : null;   // ★ 2026-10-29 咲く種（樹の巫女の咲き種の魔導書）
             wp.maxTargetCount = maxBulletIntercept > 0
                 ? maxBulletIntercept : 0;
             wp.maxDamagePercent = maxDamagePercent;

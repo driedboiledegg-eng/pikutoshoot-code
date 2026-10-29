@@ -561,6 +561,7 @@ public class EnemyVisualController : MonoBehaviour
         // ★ プレイヤーの同じ武器と同じ回数だけ振る（槍なら3回突く）。防御で振る時も同じ回数
         // ★ 2026-10-25：防御で振る時も、本来の回数だけ振る（村長の木剣なら3回）
         int slashes = MeleeWeapon.SlashCountFor(held.data, 1);
+        if (held.data.twinStrike) slashes *= 2;   // ★ 2026-10-29 対の剣：相手は1人なので、2本とも同じ相手へ（2倍振る）
         int firstIndex = Random.Range(0, 2);
         for (int s = 0; s < slashes; s++)
         {

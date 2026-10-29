@@ -111,6 +111,19 @@ public class WeaponProjectile : MonoBehaviour
     private float flameTrailTimer = 0f;
     private const float flameTrailInterval = 0.15f; // 0.15秒ごとに1つ置く
 
+    // ★ 2026-10-29 咲く種（咲き種の魔導書）：敵か敵の弾に当たった所で止まり、薔薇が咲く（RoseBloom）
+    [HideInInspector] public WeaponData bloom;
+    bool bloomed;
+
+    public bool TryBloom()
+    {
+        if (bloom == null || bloomed) return false;
+        bloomed = true;
+        RoseBloom.Spawn(transform.position, bloom, damage, element, isEnemyProjectile);
+        Destroy(gameObject);
+        return true;
+    }
+
     private int currentHitCount = 0; // 今まで何体に当てたか
     private float perHitDamage;      // 1体あたりの実際のダメージ
 
@@ -422,6 +435,7 @@ public class WeaponProjectile : MonoBehaviour
 
             // ★ 今まで何体に当てたかを数える
             currentHitCount++;
+            if (TryBloom()) return;   // ★ 2026-10-29 咲く種：当たった所で薔薇が咲く
 
             // ★ ヒットエフェクト
             if (isCritical)
@@ -482,6 +496,7 @@ public class WeaponProjectile : MonoBehaviour
                 player.TakeDamage(damage, element);   // ★ 属性つき（魔法は樹の帳で減る）
 
             HitEffectManager.PlayNormalHit(transform.position);
+            if (TryBloom()) return;   // ★ 2026-10-29 咲く種
             Destroy(gameObject);
         }
 
@@ -635,6 +650,9 @@ public class WeaponProjectile : MonoBehaviour
                 ProjectileFall.Drop(defender, attacker.transform.position);
         }
     }
+
+    // ★ 2026-10-29 咲く種：敵の弾に当たったら、勝ち負けに関係なく、その場で止まって薔薇が咲く
+    if (defender != null && defender.bloom != null) defender.TryBloom();
 }
 
 // 反射効果を持っているか確認する

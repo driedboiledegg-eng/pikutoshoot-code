@@ -9,6 +9,7 @@ using System.Collections;
 //   Thrust 突き    ：少し引いてから、まっすぐ素早く突き出し、すぐ引き戻す
 //   Smash  叩きつけ：大きく振り上げて叩きつける。当たった瞬間につぶれ、画面が少し揺れる
 //   Bash   押し出し：盾の面を目標に向けて少し引き、体当たりのように押す
+//   Sweep  薙ぎ払い：大きく後ろへ引き、広い弧（約260度）で横一文字に薙ぐ。重く、少し揺れる（2026-10-29）
 // 一撃の瞬間に strike を呼ぶ（当たり判定・ダメージは呼び出し側）。当たったら少し止まる（ヒットストップ）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class MeleeMotionContext
@@ -39,6 +40,7 @@ public static class MeleeMotionRunner
             case MeleeMotion.Thrust: yield return Thrust(c); break;
             case MeleeMotion.Smash: yield return Smash(c); break;
             case MeleeMotion.Bash: yield return Bash(c); break;
+            case MeleeMotion.Sweep: yield return Sweep(c); break;
             default: yield return Swing(c); break;
         }
         c.transform.localScale = c.baseScale;
@@ -205,6 +207,39 @@ public static class MeleeMotionRunner
         c.transform.localScale = squashed;
         if (hit) yield return new WaitForSeconds(HitStopTime);
         yield return Tween(0.1f, t => c.transform.localScale = Vector3.Lerp(squashed, s, EaseOut(t)));
+    }
+
+    // 薙ぎ払い：支点を目標の手前に深く取り、刃を遠くまで伸ばして、反対側から大きく横に払う
+    static IEnumerator Sweep(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        const float back = 1.25f, reach = 1.1f;
+
+        // 溜め：体の後ろまで大きく引く（ゆっくり・重く）
+        yield return Tween(0.17f, t =>
+            PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(-side * 40f, -side * 130f, EaseOut(t)), EaseOut(t)));
+
+        // 一撃：広い弧で一気に払う（真ん中を通った瞬間に当てる）
+        bool struck = false, hit = false;
+        TrailOn(c);
+        yield return Tween(0.11f, t =>
+        {
+            float sweep = Mathf.Lerp(-side * 130f, side * 130f, t < 0.5f ? EaseIn(t * 2f) * 0.5f : 0.5f + EaseOut((t - 0.5f) * 2f) * 0.5f);
+            PlaceOnArc(c, startPos, back, reach, sweep, 1f);
+            if (!struck && sweep * side >= 0f)
+            {
+                struck = true;
+                hit = c.strike();
+                if (c.shake) CameraShake.Shake(hit ? 0.03f : 0.015f, 0.08f);
+            }
+        });
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+
+        // 余韻：勢いで行き過ぎてから、ゆっくり止まる
+        yield return Tween(0.12f, t =>
+            PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(side * 130f, side * 150f, EaseOut(t)), 1f));
+        TrailOff(c);
     }
 
     static IEnumerator Bash(MeleeMotionContext c)
