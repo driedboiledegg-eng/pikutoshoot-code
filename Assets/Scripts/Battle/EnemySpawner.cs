@@ -118,9 +118,8 @@ public class EnemySpawner : MonoBehaviour
         && prefab.GetComponent<EnemySkillController>() == null;
 
     // index / count：まとめて出す時の何体目か（横に散らして、重ならないように）
-    // ★ 2026-10-28：2章からは、敵の出る場所をばらけさせる（上の端から端まで・高さもばらばら・ときどき左右の横から）
+    // ★ 2026-10-28：2章からは、敵の出る場所をばらけさせる（上の端から端まで・高さもばらばら。2026-10-29 横からはやめた）
     static bool Scatter => !Chapter0.IsPlaying && StoryProgress.CurrentStageChapter >= 2;
-    int lastSide;   // 横から出す時、同じ側が続きすぎないように
 
     GameObject SpawnEnemy(GameObject prefab, int index = 0, int count = 1)
     {
@@ -144,7 +143,8 @@ public class EnemySpawner : MonoBehaviour
         return Instantiate(prefab, spawnPos, Quaternion.identity);
     }
 
-    // 画面の外の、上（広い幅・高さもばらばら）か、左右の横（画面の上半分の高さ）
+    // 画面の外の上から出す（広い幅・高さもばらばら）
+    // ★ 2026-10-29：横から出すのはやめた（上からだけ）。そのかわり上の幅を広げた（画面の端より外まで）
     Vector3 ScatterPosition()
     {
         float top = spawnMargin;
@@ -155,15 +155,7 @@ public class EnemySpawner : MonoBehaviour
         if (cam != null && cam.orthographic) halfW = cam.orthographicSize * cam.aspect;
         Vector3 center = cam != null ? new Vector3(cam.transform.position.x, 0f, 0f) : Vector3.zero;
 
-        if (UnityEngine.Random.value < 0.3f)
-        {
-            // 横から：続けて同じ側にならないよう、少し反対側に寄せる
-            int side = UnityEngine.Random.value < (lastSide > 0 ? 0.3f : lastSide < 0 ? 0.7f : 0.5f) ? 1 : -1;
-            lastSide = side;
-            float y = UnityEngine.Random.Range(top * 0.25f, top * 0.85f);
-            return center + new Vector3(side * (halfW + 1.2f), y, 0f);
-        }
-        float x = UnityEngine.Random.Range(-(halfW + 0.4f), halfW + 0.4f);
+        float x = UnityEngine.Random.Range(-(halfW + 1.0f), halfW + 1.0f);
         return center + new Vector3(x, top + UnityEngine.Random.Range(0f, 2.5f), 0f);
     }
 }

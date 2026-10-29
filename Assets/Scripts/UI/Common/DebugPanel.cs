@@ -7,7 +7,7 @@ using System.Collections.Generic;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ デバッグ（確認用）の画面（2026-10-29）。【リリースの時に消す】
-//   設定画面の「デバッグ」から開く。エディタと Development Build の時だけボタンが出る（Enabled）
+//   設定画面の「デバッグ」から開く。今はどのビルドでもボタンが出る（Enabled。リリースの時に false にする）
 //   ・章をクリアした状態にする（0章〜。選んだ章までのステージをすべてクリア・解放にして、ホームを開き直す）
 //   ・すべての武器・スキル・アクセサリを1つずつ手に入れる（押すたびに1つずつ増える）
 //   ・ゴールド・かけら・コインをたくさん手に入れる
@@ -15,11 +15,9 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class DebugPanel : MonoBehaviour
 {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // ★ 2026-10-29：スマホの普通のビルドでも出す（前は エディタと Development Build だけで、スマホに出なかった）。
+    //   【リリースの時】ここを false にする（またはこのファイルと SettingsPanel のボタンを消す）
     public const bool Enabled = true;
-#else
-    public const bool Enabled = false;
-#endif
 
     const int SortingOrder = 310;   // 設定画面（300）より手前
     const float PanelWidth = 880f;

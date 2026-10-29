@@ -24,7 +24,7 @@ public static class StageCinematics
         if (!hooked)
         {
             hooked = true;
-            SceneManager.sceneLoaded += (s, m) => introduced.Clear();
+            SceneManager.sceneLoaded += (s, m) => { introduced.Clear(); bossBusy = false; };
         }
         if (canvas != null) return (RectTransform)canvas.transform;
         GameObject go = new GameObject("StageCinematics");
@@ -137,7 +137,18 @@ public static class StageCinematics
     {
         yield return null;   // 出てきた位置が決まるのを待つ
         while (waveBusy) yield return null;
+        // ★ 2026-10-29：2体が同時に出た時（樹の巫女と守り人）は、1体ずつ順に見せる
+        while (bossBusy) yield return null;
         if (e == null) yield break;
+        bossBusy = true;
+        try { yield return BossWithCameraBody(root, e); }
+        finally { bossBusy = false; }
+    }
+
+    static bool bossBusy;
+
+    static IEnumerator BossWithCameraBody(RectTransform root, EnemyController e)
+    {
 
         Camera cam = Camera.main;
         Vector3 home = cam != null ? cam.transform.position : Vector3.zero;

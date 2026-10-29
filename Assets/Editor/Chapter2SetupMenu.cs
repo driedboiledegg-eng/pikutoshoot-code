@@ -253,6 +253,9 @@ public static class Chapter2SetupMenu
         Elf(PrinceSwordImage, "elf_prince_clone", "Profile_ElfPrinceClone", EnemyClass.A, 160f, 0.8f, 7f, 0, EnemyMovementType.Straight, null, eGuardSwords,
             obj => Big(obj, 0.42f));
         SetPortrait("Profile_ElfPrinceClone", $"{A}/story/portraits/elf_prince_clone_portrait.png");
+        // ★ 2026-10-29：中ボス3体とボスは、初めて出た時に登場の演出（StageCinematics.BossEntrance）
+        foreach (string p in new[] { "Profile_ElfBowCaptain", "Profile_ElfShrineMaiden", "Profile_ElfWarden", "Profile_ElfPrinceClone" })
+            Entrance(p);
 
         // ━━━ 動物 ━━━
         // ★ 2026-10-29：小鳥・リスは2章から外し、1章の狐・野うさぎを出す（作らない。Prefab は残る）
@@ -486,6 +489,14 @@ public static class Chapter2SetupMenu
             EditorUtility.SetDirty(profile);
         }
         return path;
+    }
+
+    static void Entrance(string profileFile)
+    {
+        EnemyProfile p = AssetDatabase.LoadAssetAtPath<EnemyProfile>($"{StoryData}/{profileFile}.asset");
+        if (p == null || p.entranceCinematic) return;
+        p.entranceCinematic = true;
+        EditorUtility.SetDirty(p);
     }
 
     static void SetPortrait(string profileFile, string spritePath)
