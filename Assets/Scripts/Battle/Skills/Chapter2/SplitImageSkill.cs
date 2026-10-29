@@ -8,6 +8,9 @@ using UnityEngine;
 //                     いちばん近い敵へ光の矢で援護射撃をする（分身は本物より弱く、溜め撃ちはしない）
 //   敵が使う：自分の写し（光の姿）を周りに出す。写しは本体といっしょに、同時に光の矢を放つ。
 //             放つ前に、射線が細く光る（見てかわす）
+//   ★ 2026-10-28：敵の分身の敵（enemyClonePrefabs）が入っていれば、光の写しの代わりに、本物の分身を呼ぶ
+//     （王子：弓を持った体力の少ない分身と、剣を持った攻撃の弱い分身）。1種類につき1体まで。
+//     分身は倒しても奪えず・お金も無く・Wave の撃破数に数えない。本体が倒れると消える
 //   Lv3：時間+30%　Lv5：分身・写しが1つ増える
 //   【仮】写しは攻撃を受けない（時間で消える）。「一撃で消える写し」は、写しに当たり判定を付ける時に足す
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -34,8 +37,26 @@ public class SplitImageSkill : SkillBase
     [Tooltip("プレイヤーの分身1本あたりのダメージの倍率（スキルのダメージに掛ける）")]
     public float playerDamageScale = 0.6f;
     public Color color = new Color(0.95f, 0.9f, 0.45f, 0.85f);
+    [Tooltip("敵が使う時に呼ぶ分身（敵の Prefab）。入っていれば、光の写しの代わりにこの敵を1体ずつ呼ぶ（いる間は呼ばない）")]
+    public GameObject[] enemyClonePrefabs;
 
-    protected override bool AIWantsToCast() => NearestOpponent(range + 2f) != null;
+    readonly List<GameObject> clones = new List<GameObject>();
+    bool CallsClones => IsEnemyCast && enemyClonePrefabs != null && enemyClonePrefabs.Length > 0;
+
+    protected override bool AIWantsToCast()
+    {
+        if (CallsClones) return MissingClone() >= 0 && NearestOpponent(range + 4f) != null;
+        return NearestOpponent(range + 2f) != null;
+    }
+
+    // まだいない分身の番号（全部いれば -1）
+    int MissingClone()
+    {
+        while (clones.Count < enemyClonePrefabs.Length) clones.Add(null);
+        for (int i = 0; i < enemyClonePrefabs.Length; i++)
+            if (enemyClonePrefabs[i] != null && clones[i] == null) return i;
+        return -1;
+    }
 
     protected override void OnActivate()
     {
@@ -43,6 +64,8 @@ public class SplitImageSkill : SkillBase
         float d = duration * (lv != null ? lv.durationMultiplier : 1f) * (currentLevel >= 3 ? 1.3f : 1f);
         float damage = lv != null ? CalculateDamage(lv) : 12f;
         int extra = currentLevel >= 5 ? 1 : 0;
+
+        if (CallsClones) { StartCoroutine(CallClones()); return; }
 
         List<Sprite> sprites = new List<Sprite>();
         if (IsEnemyCast && caster is EnemySkillCaster ec && ec.Enemy != null)
@@ -126,6 +149,43 @@ public class SplitImageSkill : SkillBase
                 SkillParticles.Burst(g.transform.position, color, 10, 2f, 0.4f, 0.12f);
                 Destroy(g.gameObject);
             }
+    }
+
+    // ━━━ 本物の分身を呼ぶ（敵）━━━
+    //   本体の左右（本体に重ならない距離）に魔法陣が開き、そこから分身が現れる
+    IEnumerator CallClones()
+    {
+        EnemyController body = caster is EnemySkillCaster ec ? ec.Enemy : null;
+        if (body == null) yield break;
+        Bounds b = CasterBounds();
+        float side = Mathf.Max(1.8f, Mathf.Max(b.size.x, b.size.y) + 0.6f);
+        SkillParticles.Burst(CasterPosition + Vector3.up * 0.3f, color, 30, 4f, 0.6f, 0.14f);
+
+        for (int n = 0; n < enemyClonePrefabs.Length; n++)
+        {
+            int i = MissingClone();
+            if (i < 0 || !CasterAlive) yield break;
+            // 1体目は左、2体目は右（それ以上は上）
+            Vector3 off = i == 0 ? new Vector3(-side, 0.2f) : i == 1 ? new Vector3(side, 0.2f) : new Vector3(0f, side);
+            Vector3 p = CasterPosition + off;
+            MagicCircleFx.Spawn(p, 1.5f, color, MagicCircleTextures.Style.Hex, 0.9f, unfold: 0.3f);
+            SkillParticles.Gather(p + Vector3.up * 0.3f, color, 0.9f, 0.35f);
+            SkillFx.Beam(CasterPosition, p, SkillFx.A(color, 0.5f), 0.35f, 0.08f);   // 本体から光が分かれる
+            yield return new WaitForSeconds(0.35f);
+            if (!CasterAlive) yield break;
+
+            GameObject obj = Instantiate(enemyClonePrefabs[i], p, Quaternion.identity);
+            EnemyController e = obj.GetComponent<EnemyController>();
+            if (e != null) { e.isSummoned = true; e.goldDrop = 0; }
+            // 光の分身と分かるよう、少し金色に透けて光る
+            foreach (SpriteRenderer sr in obj.GetComponentsInChildren<SpriteRenderer>(true))
+                sr.color = new Color(1f, 0.95f, 0.75f, 0.85f);
+            RallyGlow.Attach(obj.transform, 9999f, SkillFx.A(color, 0.6f), 1.3f);
+            SummonTether.Bind(obj, body);
+            clones[i] = obj;
+            SkillParticles.Burst(p + Vector3.up * 0.2f, color, 20, 3f, 0.5f, 0.15f);
+            yield return new WaitForSeconds(0.2f);
+        }
     }
 
     // 使い手の絵の大きさ（敵：体の部品をまとめた大きさ。無ければ 1×1）

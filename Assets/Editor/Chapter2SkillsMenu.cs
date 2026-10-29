@@ -191,7 +191,11 @@ public static class Chapter2SkillsMenu
             rarity = 1, cost = 10, cooldown = Same(22), mp = Mp(30), duration = Up(1, 1.3f),
             enemies = new[] { "エルフの鷹匠" }, enemyCooldown = 12, firstUse = 2 },
         new Def { type = SkillType.SplitImage, file = "SplitImage", name = "分身", component = typeof(SplitImageSkill),
-            description = "しばらくの間、装備している武器が光の分身になり、援護射撃をする（敵が使うと、写しが同時に光の矢を放つ）",
+            description = "しばらくの間、装備している武器が光の分身になり、援護射撃をする（王子が使うと、弓の分身と剣の分身を呼ぶ）",
+            setup = s => { SplitImageSkill si = (SplitImageSkill)s;   // ★ 2026-10-28 王子は本物の分身を呼ぶ
+                           si.enemyClonePrefabs = new[] {
+                               AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{Chapter2SetupMenu.PrinceBowImage}.prefab"),
+                               AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{Chapter2SetupMenu.PrinceSwordImage}.prefab") }; },
             rarity = 3, cost = 16, cooldown = Same(24), mp = Mp(40),
             baseDamage = Up(10, 18), attackRef = Up(0.35f, 0.6f), duration = Up(1, 1.2f),
             enemies = new[] { "エルフの王子の分身" }, enemyCooldown = 14, firstUse = 3, steal = 0.15f },
