@@ -226,11 +226,11 @@ public static class Chapter2SetupMenu
         GameObject spearguard = Elf("エルフの槍衛士", "elf_spearguard", "Profile_ElfSpearguard", EnemyClass.C, 60f, 0.6f, 9f, 12, EnemyMovementType.Charge, null, eCrudeSpear,
             obj => obj.GetComponent<EnemyController>().defensePower = 3f);
         GameObject healer = Elf("エルフの癒し手", "elf_healer", "Profile_ElfHealer", EnemyClass.C, 45f, 0.55f, 6f, 12, EnemyMovementType.KeepDistance, null, null);
-        // ★ 属性のチュートリアル（2026-10-29 作り直し）
-        //   1ステージ：見習い術士（宿木の杖）と障壁番（葉守りの短剣）を初めて倒した時は、その武器を必ず奪える（1本ずつ）
-        //   2ステージ：盾持ち（粗末な盾＝物理）を魔法の弾がすり抜ける。見習い術士の魔法の弾を、葉守りの短剣で防ぐ
+        // ★ 魔法の守りのチュートリアル（2026-10-29 作り直し）
+        //   1ステージ：障壁番（葉守りの短剣）を初めて倒した時だけ、必ず奪える。ホームに戻ると説明が出る（Chapter2HomeTutorial）
+        //   見習い術士（宿木の杖）の必ず奪えるのはやめた（ふつうの確率）
         GameObject apprentice = Elf("エルフの見習い術士", "elf_apprentice", "Profile_ElfApprentice", EnemyClass.C, 32f, 0.7f, 6f, 10, EnemyMovementType.KeepDistance, eStaff, null,
-            obj => obj.GetComponent<EnemyController>().guaranteedFirstWeapon = true);
+            obj => obj.GetComponent<EnemyController>().guaranteedFirstWeapon = false);
         GameObject shieldBearer = Elf("エルフの盾持ち", "elf_swordsman", "Profile_ElfShieldBearer", EnemyClass.C, 60f, 0.7f, 8f, 12, EnemyMovementType.Straight, null, eCrudeShield);
         GameObject barrierKeeper = Elf("エルフの障壁番", "elf_healer", "Profile_ElfBarrierKeeper", EnemyClass.C, 55f, 0.65f, 7f, 14, EnemyMovementType.Straight, null, eWard,
             obj => obj.GetComponent<EnemyController>().guaranteedFirstWeapon = true);
@@ -553,13 +553,12 @@ public static class Chapter2SetupMenu
             {
                 Wave(st, "草原", 2.4f, 0.45f, (P("fox"), 4), (people, 2));
                 Wave(st, "見張り", 2.3f, 0.5f, (P("archer"), 2), (P("spear"), 2), (P("fox"), 2));
-                // ★ 2026-10-29：見習い術士（宿木の杖）と障壁番（葉守りの短剣）を1体ずつ。初めて倒すと、その武器を必ず奪える
+                // ★ 2026-10-29：障壁番（葉守りの短剣）を初めて倒すと、必ず奪える
                 Wave(st, "石碑のそば", 2.2f, 0.5f, (P("apprentice"), 1), (P("barrier"), 1), (P("archer"), 1), (people, 2));
             }, st => Piece(st, $"{meadow}/c2_meadow_standing_stone_00.png", 1.8f, 3.0f)),
             Stage(2, "花の丘", "花の咲く丘。盾を持ったエルフが道をふさぎ、見習い術士が魔法の弾を撃ってくる。", "ch2_flower_hill", gMeadow, oMeadow, new Vector2(0.38f, 0.30f), 2.7f, 1.63f, st =>
             {
                 Wave(st, "花畑", 2.4f, 0.45f, (P("rabbit"), 4), (P("archer"), 2));
-                // ★ 2026-10-29：盾持ち（物理の盾。魔法の弾はすり抜ける）と、見習い術士（魔法の弾。葉守りの短剣で防げる）
                 Wave(st, "盾の列", 2.3f, 0.5f, (P("shield"), 3), (P("spear"), 1));
                 Wave(st, "魔法の弾", 2.2f, 0.5f, (P("apprentice"), 2), (P("shield"), 1), (P("rabbit"), 2));
             }, st => Piece(st, $"{meadow}/c2_meadow_signpost_00.png", -1.8f, 2.6f)),

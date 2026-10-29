@@ -1304,8 +1304,6 @@ public class StageSelectManager : MonoBehaviour
     {
         if (EffectsPlaying) return;   // ★ 演出の最中は挑めない
         if (selectedStage == null) return;
-        // ★ 2026-10-28：2章の属性のチュートリアル（ステージの前に魔法の武器・盾を装備させる）。案内の後にそのステージへ進む
-        if (Chapter2HomeTutorial.StartIfNeeded(selectedStage)) return;
 
         // ★ 選択したステージをGameManagerに保存
         if (GameManager.Instance != null)

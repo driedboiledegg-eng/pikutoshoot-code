@@ -69,7 +69,6 @@ public class StageScrollManager : MonoBehaviour
 
         // ★ 0章のステージなら、チュートリアルの進行役を置く
         Chapter0Tutorial.StartIfNeeded();
-        ElementTutorial.StartIfNeeded();   // ★ 2026-10-28 2章の属性のチュートリアル
     }
 
     // ステージごとの背景・装飾設定を反映する

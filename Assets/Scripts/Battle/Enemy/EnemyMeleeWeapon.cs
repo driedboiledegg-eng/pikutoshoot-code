@@ -270,15 +270,12 @@ public class EnemyMeleeWeapon : MonoBehaviour
         }
     }
 
-    // 防げなかった時：盾が空を切り、頭の上に「防げない」（同じ盾では少し間をあけて出す）
+    // 防げなかった時：すり抜けた所に小さな光（2026-10-29：頭の上の「防げない」の文字はやめた）
     float guardFailShown = -10f;
     void GuardFailed(WeaponProjectile proj)
     {
         if (Time.time - guardFailShown < 1.5f) return;
         guardFailShown = Time.time;
-        EnemyController ec = GetComponentInParent<EnemyController>();
-        Vector3 head = ec != null ? ec.transform.position : transform.position;
-        EnemySkillEffect.Play(null, head, proj.element == WeaponElement.Magic ? "魔法は防げない！" : "防げない！", new Color(0.75f, 0.45f, 1f));
         SkillParticles.Burst(proj.transform.position, new Color(0.75f, 0.5f, 1f, 0.9f), 10, 2.5f, 0.35f, 0.1f);
         BattleEvents.RaiseEnemyGuardFailed(proj.transform.position);
     }

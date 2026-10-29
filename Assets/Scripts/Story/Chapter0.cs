@@ -95,6 +95,7 @@ public static class Chapter0
         {
             // 0章を終えていれば、初めてホームに来た時の案内（1回だけ）
             HomeIntro.StartIfNeeded();
+            Chapter2HomeTutorial.StartIfNeeded();   // ★ 2026-10-29 2章：葉守りの短剣を手に入れた後、魔法の守りの説明（1回だけ）
             yield break;
         }
 
