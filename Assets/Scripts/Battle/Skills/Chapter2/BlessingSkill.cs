@@ -38,6 +38,7 @@ public class BlessingSkill : SkillBase
     // ★ ための演出：回復＝光の柱、守り＝殻、速さ＝風、会心＝星、攻撃＝縮む魔法陣
     protected override SkillCastFx.Motif CastMotif =>
         instantHealRatio > 0f || regen > 0f || mpRestoreRatio > 0f ? SkillCastFx.Motif.Holy
+        : powerAtZeroHP > 1f ? SkillCastFx.Motif.Rage
         : guardCharges > 0 || shieldRatio > 0f || lastStandSeconds > 0f || repelRadius > 0f || damageTaken < 1f || magicTaken < 1f || knockbackImmune ? SkillCastFx.Motif.Guard
         : speed > 1f ? SkillCastFx.Motif.Wind
         : critBonus > 0f ? SkillCastFx.Motif.Star
@@ -81,6 +82,8 @@ public class BlessingSkill : SkillBase
     public float shieldRatio;
     [Tooltip("不倒（常時）：倒れるダメージを受けた時にHPが1残り、この秒数ダメージを受けない。戦いで1回だけ（0で無し）")]
     public float lastStandSeconds;
+    [Tooltip("怒り（常時）：HPが減るほど攻撃が上がる。HPが0に近い時の攻撃の倍率（1で無し。大樹の怒り）")]
+    public float powerAtZeroHP = 1f;
 
     [Header("=== 2026-10-28 足した効き目 ===")]
     [Tooltip("会心率に足す（0.25＝+25%）")]
@@ -154,8 +157,10 @@ public class BlessingSkill : SkillBase
             passiveTimer = 0.5f;
             float boost = Boost(currentLevel);
             float Up(float m) => m == 1f ? 1f : 1f + (m - 1f) * boost;
+            // ★ 2026-10-29 怒り：HPが減った分だけ攻撃が上がる
+            float wrath = powerAtZeroHP == 1f || Self == null ? 1f : Mathf.Lerp(1f, Up(powerAtZeroHP), 1f - HPRatio(Self));
             foreach (Component c in Targets())
-                SkillStatus.Of(c).Keep(this, 0.8f, Up(speed), Up(power),
+                SkillStatus.Of(c).Keep(this, 0.8f, Up(speed), Up(power) * wrath,
                     damageTaken == 1f ? 1f : Mathf.Max(0.2f, 1f - (1f - damageTaken) * boost), knockbackImmune,
                     regen * boost, critBonus * boost, magicTaken == 1f ? 1f : Mathf.Max(0.1f, 1f - (1f - magicTaken) * boost), Up(healBoost));
         }
@@ -331,6 +336,7 @@ public class BlessingSkill : SkillBase
         if (guardCharges > 0) o.Add(("守り", $"攻撃を{guardCharges}回防ぐ"));
         if (shieldRatio > 0f) o.Add(("シールド", $"最大HPの{Pct(shieldRatio * boost)}のダメージを吸う（{Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))}）"));
         if (shieldRatio > 0f && guardPushRadius > 0f) o.Add(("割れた時", $"半径{guardPushRadius:0.#}の相手を押し返す"));
+        if (powerAtZeroHP != 1f) o.Add(("怒り", $"HPが減るほど攻撃が上がる（HPが0に近いと{Mul(Up(powerAtZeroHP))}）"));
         if (lastStandSeconds > 0f) o.Add(("不倒", $"倒れるダメージを受けるとHPが1残り、{lastStandSeconds * boost:0.#}秒ダメージを受けない（戦いで1回）"));
         if (mode != Mode.Passive && (power != 1f || speed != 1f || damageTaken != 1f || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f)) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
     }

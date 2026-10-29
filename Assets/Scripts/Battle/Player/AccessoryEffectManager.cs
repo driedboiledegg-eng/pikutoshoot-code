@@ -27,6 +27,7 @@ public class AccessoryEffectManager : MonoBehaviour
         float totalMPRecovery    = 0f;
         float totalAttackSpeed   = 0f; // チャージ時間短縮率
         float totalRangedSpeed   = 0f; // ★ 2026-10-28 遠距離の武器だけ
+        float totalHealBoost     = 0f; // ★ 2026-10-29 受ける回復
         float totalCritRate      = 0f;
         float totalCritDamage    = 0f;
         float totalCooldown      = 0f; // CT短縮率
@@ -81,6 +82,9 @@ public class AccessoryEffectManager : MonoBehaviour
                     case AccessoryEffectType.RangedAttackSpeedUp:
                         totalRangedSpeed += effect.effectValue;
                         break;
+                    case AccessoryEffectType.HealBoost:
+                        totalHealBoost += effect.effectValue;
+                        break;
                     case AccessoryEffectType.CriticalRateUp:
                         totalCritRate += effect.effectValue;
                         break;
@@ -130,6 +134,9 @@ public class AccessoryEffectManager : MonoBehaviour
 
             // ダメージ無効確率をセット
             player.damageNullifyChance = totalDamageNullify;
+
+            // ★ 2026-10-29 受ける回復が増える（世界樹の若葉）
+            player.healBoostBonus = totalHealBoost;
 
             Debug.Log($"[AccessoryEffect] 防御+{totalDefense} " +
                       $"HP+{totalHP} MP+{totalMaxMP} " +

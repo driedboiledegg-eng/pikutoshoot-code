@@ -33,6 +33,7 @@ public enum AccessoryEffectType
     ExplosionOnHit,     // 武器攻撃時に確率で爆発
     FlameTrail,         // 弾の軌跡に炎エリアを生成
     RangedAttackSpeedUp,// ★ 2026-10-28 遠距離の武器だけ攻撃速度アップ（鷹羽の矢筒）
+    HealBoost,          // ★ 2026-10-29 受ける回復が増える（世界樹の若葉。0.15＝+15%）
 }
 
 // アクセサリの特殊効果1つ分のデータ

@@ -80,6 +80,8 @@ public class PlayerController : MonoBehaviour
     // アクセサリ効果：確率でダメージ無効（0〜1）
     [HideInInspector]
     public float damageNullifyChance = 0f;
+    [Tooltip("受ける回復の追加（アクセサリ。0.15＝+15%）")]
+    public float healBoostBonus = 0f;   // ★ 2026-10-29
 
     // 外からHPを読めるようにする
     public float CurrentHP => currentHP;
@@ -251,7 +253,7 @@ public class PlayerController : MonoBehaviour
     // HPを回復する（スキルで使う）
     public void Heal(float amount)
     {
-        amount *= SkillStatus.HealBoost(this);   // ★ 2026-10-28 若葉の祝福（受ける回復が増える）
+        amount *= SkillStatus.HealBoost(this) * (1f + healBoostBonus);   // ★ 受ける回復が増える（2026-10-29 世界樹の若葉。アクセサリ）
         // ★ 2026-10-26 回復の音（少しずつ回復する時に鳴り続けないよう、最大HPの3%以上の時だけ・間を空ける）
         if (amount >= maxHP * 0.03f && currentHP < maxHP) Sound.Play(Sound.PlayerHeal, 0.8f, null, 0.6f);
         currentHP += amount;

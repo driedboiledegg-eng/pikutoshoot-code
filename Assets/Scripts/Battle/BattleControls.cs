@@ -129,7 +129,7 @@ public class BattleControls : MonoBehaviour
         SkillType t = s.skillData.skillType;
         return t == SkillType.Heal || t == SkillType.PrayerLight || t == SkillType.AutoHeal
             || t == SkillType.HealingDrops || t == SkillType.CheekPouch || t == SkillType.SaplingBlessing
-            || t == SkillType.MorningDew || t == SkillType.ForestBreath;   // ★ 2章の回復
+            || t == SkillType.MorningDew || t == SkillType.ForestBreath || t == SkillType.ForestGrace;   // ★ 2章の回復（朝露の祈りは2026-10-29から結界。HPが少ない時に使う）
     }
 
     static bool IsAttack(SkillBase s)

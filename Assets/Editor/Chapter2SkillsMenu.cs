@@ -57,11 +57,11 @@ public static class Chapter2SkillsMenu
         float radius = 3f, MagicCircleTextures.Style circle = MagicCircleTextures.Style.Rune, Color? color = null,
         float crit = 0f, float magicTaken = 1f, float mp = 0f, float repel = 0f, float guardPush = 0f,
         BlessingSkill.Mode mode = BlessingSkill.Mode.Manual, float autoHp = 0f, float autoNear = 0f,
-        float shield = 0f, float lastStand = 0f)
+        float shield = 0f, float lastStand = 0f, float wrath = 1f)
         => s =>
         {
             BlessingSkill b = (BlessingSkill)s;
-            b.shieldRatio = shield; b.lastStandSeconds = lastStand;   // ★ 2026-10-29
+            b.shieldRatio = shield; b.lastStandSeconds = lastStand; b.powerAtZeroHP = wrath;   // ★ 2026-10-29
             b.mode = mode; b.autoHpBelow = autoHp; b.autoNear = autoNear;
             b.critBonus = crit; b.magicTaken = magicTaken; b.mpRestoreRatio = mp; b.repelRadius = repel; b.guardPushRadius = guardPush;
             b.target = target; b.duration = duration; b.power = power; b.speed = speed; b.damageTaken = taken;
@@ -119,14 +119,15 @@ public static class Chapter2SkillsMenu
             setup = s => { Bless(BlessingSkill.Target.Allies, 1f, radius: 3f, circle: MagicCircleTextures.Style.Holy, color: Gold, mode: BlessingSkill.Mode.Passive)(s);
                            ((BlessingSkill)s).healBoost = 1.25f; },
             rarity = 2, cost = 10, cooldown = Same(0), mp = Mp(0), range = Up(1, 1.2f),
-            enemies = new[] { "樹の巫女" }, enemyCooldown = 8, firstUse = 4, steal = 0.15f, target = SkillTargetType.SmallArea },
+            enemies = new string[0], enemyCooldown = 8, firstUse = 4, steal = 0.15f, target = SkillTargetType.SmallArea },   // ★ 2026-10-29 やめた（受ける回復は、アクセサリの世界樹の若葉へ）
 
         // ─── 回復を足す（2026-10-28）：すぐ大きく／長く少しずつ／自動の保険、で役割を分ける ───
-        new Def { type = SkillType.MorningDew, file = "MorningDew", name = "朝露の祈り", component = typeof(BlessingSkill), icon = "SaplingBlessing",
-            description = "自動：HPが40%以下になると朝露の光で、すぐに大きく回復する（最大HPの30%）。クールタイムは長い",
-            setup = Bless(BlessingSkill.Target.WoundedAlly, 1f, heal: 0.3f, circle: MagicCircleTextures.Style.Holy, color: Water, mode: BlessingSkill.Mode.Auto, autoHp: 0.4f),
-            rarity = 2, cost = 12, cooldown = Up(26, 20), mp = Mp(35), baseHeal = Up(10, 24),
-            enemies = new[] { "樹の巫女" }, enemyCooldown = 14, firstUse = 6, steal = 0.15f, target = SkillTargetType.SmallArea },
+        // ★ 2026-10-29 作り替え：回復 → 結界（中の相手はすくみ、中の味方は守りが上がりシールドが付く）
+        new Def { type = SkillType.MorningDew, file = "MorningDew", name = "朝露の祈り", component = typeof(DewSanctuarySkill), icon = "SaplingBlessing",
+            description = "自分を中心に朝露の魔法陣を広げ、5秒の結界を張る。中の相手はすくみ、中の味方は受けるダメージが減り、最大HPの50%のシールドが付く",
+            setup = s => { DewSanctuarySkill d = (DewSanctuarySkill)s; d.radius = 3.2f; d.duration = 5f; d.damageTaken = 0.7f; d.shieldRatio = 0.5f; d.color = Water; },
+            rarity = 2, cost = 14, cooldown = Up(30, 24), mp = Mp(40), range = Up(1, 1.2f), duration = Up(1, 1.2f),
+            enemies = new[] { "樹の巫女" }, enemyCooldown = 16, firstUse = 4, steal = 0.15f, target = SkillTargetType.SmallArea },
         new Def { type = SkillType.ForestBreath, file = "ForestBreath", name = "森の息吹", component = typeof(BlessingSkill), icon = "HealingDrops",
             description = "常時：森の息吹をまとい、少しずつ回復し続ける（毎秒 最大HPの0.3%）",
             setup = Bless(BlessingSkill.Target.Self, 1f, regen: 0.003f, circle: MagicCircleTextures.Style.Holy, color: Leaf, mode: BlessingSkill.Mode.Passive),
@@ -135,7 +136,7 @@ public static class Chapter2SkillsMenu
         new Def { type = SkillType.LifeSeed, file = "LifeSeed", name = "生命の種", component = typeof(LifeSeedSkill), icon = "SaplingBlessing",
             description = "自動：HPが30%以下になると芽吹き、すぐ最大HPの25%を回復し、次の攻撃を1回防ぐ。クールタイムは長い。MPを使わない",
             rarity = 2, cost = 10, cooldown = Up(60, 45), mp = Mp(0), baseHeal = Up(5, 15),
-            enemies = new[] { "樹の巫女" }, enemyCooldown = 40, firstUse = 0, steal = 0.1f },
+            enemies = new string[0], enemyCooldown = 40, firstUse = 0, steal = 0.1f },   // ★ 2026-10-29 やめた（RetiredContent）
 
         // ─── 守り ───
         new Def { type = SkillType.LeafGuard, file = "LeafGuard", name = "葉の守り", component = typeof(BlessingSkill),
@@ -157,7 +158,7 @@ public static class Chapter2SkillsMenu
             description = "常時：光る葉の帳に包まれ、魔法の攻撃で受けるダメージが減る（−15%。敵が持つと周りの敵も）",
             setup = Bless(BlessingSkill.Target.Allies, 1f, magicTaken: 0.85f, radius: 3f, circle: MagicCircleTextures.Style.Holy, color: Gold, mode: BlessingSkill.Mode.Passive),
             rarity = 2, cost = 14, cooldown = Same(0), mp = Mp(0),
-            enemies = new[] { "樹の巫女" }, enemyCooldown = 12, firstUse = 2, steal = 0.15f, target = SkillTargetType.SmallArea },
+            enemies = new string[0], enemyCooldown = 12, firstUse = 2, steal = 0.15f, target = SkillTargetType.SmallArea },   // ★ 2026-10-29 やめた（RetiredContent）
 
         // ─── 攻撃・呼び出し ───
         new Def { type = SkillType.VineBind, file = "VineBind", name = "蔓縛り", component = typeof(VineBindSkill),
@@ -213,6 +214,11 @@ public static class Chapter2SkillsMenu
             setup = Bless(BlessingSkill.Target.Self, 1f, circle: MagicCircleTextures.Style.Hex, color: Gold, mode: BlessingSkill.Mode.Passive, lastStand: 5f),
             rarity = 2, cost = 12, cooldown = Same(0), mp = Mp(0),
             enemies = new[] { "大鹿" }, enemyCooldown = 12, firstUse = 0, steal = 0.2f },
+        new Def { type = SkillType.WardenWrath, file = "WardenWrath", name = "大樹の怒り", component = typeof(BlessingSkill), icon = "BarkStance",
+            description = "常時：傷つくほど怒りが増し、HPが減るほど攻撃が上がる（HPが0に近いと×1.6）",
+            setup = Bless(BlessingSkill.Target.Self, 1f, circle: MagicCircleTextures.Style.Beast, color: Bark, mode: BlessingSkill.Mode.Passive, wrath: 1.6f),
+            rarity = 2, cost = 12, cooldown = Same(0), mp = Mp(0),
+            enemies = new[] { "守り人" }, enemyCooldown = 12, firstUse = 0, steal = 0.15f },
     };
 
     [MenuItem("Tools/スキル/2章のスキルを作って敵に持たせる")]

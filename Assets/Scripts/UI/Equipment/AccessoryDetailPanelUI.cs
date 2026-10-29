@@ -385,6 +385,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
             case AccessoryEffectType.ExplosionOnHit: return "当たると爆発";
             case AccessoryEffectType.FlameTrail: return "弾の通った所に炎";
             case AccessoryEffectType.RangedAttackSpeedUp: return "遠距離の攻撃の速さ";
+            case AccessoryEffectType.HealBoost: return "受ける回復";
             default: return type.ToString();
         }
     }
@@ -410,6 +411,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
             case AccessoryEffectType.GoldUp:
             case AccessoryEffectType.LifestealRate:
             case AccessoryEffectType.RangedAttackSpeedUp:
+            case AccessoryEffectType.HealBoost:
                 return $"+{v * 100f:0}%";
             default: return $"{v * 100f:0}%";
         }

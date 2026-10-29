@@ -15,6 +15,7 @@ public static class RetiredContent
         "AttackSpeedSkill_Data", "IaidoSlashSkill_Data", "AutoHealSkill_Data",
         // ★ 2026-10-29：2章でやめたスキル（鷹の目・癒しの雫・蔓縛り）
         "HawkEye_Data", "HealingDrops_Data", "VineBind_Data",
+        "SaplingBlessing_Data", "TreeVeil_Data", "LifeSeed_Data",   // 若葉の祝福（アクセサリへ）・樹の帳・生命の種
     };
 
     static readonly HashSet<string> Weapons = new HashSet<string>

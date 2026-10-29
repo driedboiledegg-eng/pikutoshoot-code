@@ -197,8 +197,9 @@ public static class Chapter2SetupMenu
         // ━━━ アクセサリ（中ボス・ボスが身に付ける）━━━
         AccessoryData quiver = Accessory("HawkQuiver_Data", "hawk_quiver", "鷹羽の矢筒", "浅瀬の弓長の矢筒。遠距離の武器だけ、攻撃の速さが上がる【仮】", 1,
             AccessoryEffectType.RangedAttackSpeedUp, new[] { 0.05f, 0.02f, 0.02f, 0.02f, 0.04f });
-        AccessoryData leaf = Accessory("SaplingLeaf_Data", "sapling_leaf", "世界樹の若葉", "樹の巫女の若葉。MPの回復が速くなる【仮】", 1,
-            AccessoryEffectType.MPRecoveryUp, new[] { 0.5f, 0.2f, 0.2f, 0.2f, 0.4f });
+        // ★ 2026-10-29：若葉の祝福（スキル）の「受ける回復が増える」を、このアクセサリに移した（前は MPの回復）
+        AccessoryData leaf = Accessory("SaplingLeaf_Data", "sapling_leaf", "世界樹の若葉", "樹の巫女の若葉。受ける回復が増える（回復のスキル・吸血と相性がよい）【仮】", 2,
+            AccessoryEffectType.HealBoost, new[] { 0.15f, 0.05f, 0.05f, 0.05f, 0.1f });
         AccessoryData crown = Accessory("LeafCrown_Data", "leaf_crown", "王家の葉冠", "王子の分身の葉冠。スキルのクールタイムが短くなる【仮】", 2,
             AccessoryEffectType.CooldownDown, new[] { 0.05f, 0.02f, 0.02f, 0.02f, 0.04f });
 
