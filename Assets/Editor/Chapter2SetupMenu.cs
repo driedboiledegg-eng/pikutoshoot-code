@@ -178,8 +178,10 @@ public static class Chapter2SetupMenu
             obj => { Big(obj, 0.34f); Hold(obj, leaf); });
         GameObject warden = Elf("守り人", "elf_warden", "Profile_ElfWarden", EnemyClass.B, 360f, 0.45f, 14f, 50, EnemyMovementType.Straight, null, eGreatsword,
             obj => { Big(obj, 0.4f); obj.GetComponent<EnemyController>().defensePower = 8f; });
-        GameObject prince = Elf("エルフの王子の分身", "elf_prince_clone", "Profile_ElfPrinceClone", EnemyClass.A, 600f, 0.55f, 15f, 120, EnemyMovementType.KeepDistance, eWtBow, eRapier,
-            obj => { Big(obj, 0.42f); Hold(obj, crown); });
+        // ★ 2026-10-28：2体で出すので弱めた（体力 600→320、攻撃 15→12）。時々近づいて細剣で斬りに来る（以前は距離を取ったままで弓しか使わなかった）
+        GameObject prince = Elf("エルフの王子の分身", "elf_prince_clone", "Profile_ElfPrinceClone", EnemyClass.A, 320f, 0.55f, 12f, 120, EnemyMovementType.KeepDistance, eWtBow, eRapier,
+            obj => { Big(obj, 0.42f); Hold(obj, crown);
+                     EnemyController ec = obj.GetComponent<EnemyController>(); ec.meleeRushInterval = 6f; ec.meleeRushDuration = 3f; });
         SetPortrait("Profile_ElfPrinceClone", $"{A}/story/portraits/elf_prince_clone_portrait.png");
 
         // ━━━ 動物 ━━━
@@ -535,7 +537,9 @@ public static class Chapter2SetupMenu
             {
                 Wave(st, "枝の上", 2.4f, 0.45f, (P("bird"), 4), (P("hawk"), 2));
                 Wave(st, "金の葉", 2.2f, 0.5f, (P("hawk"), 2), (P("sword"), 2), (P("healer"), 1));
-                Wave(st, "王子の分身", 2f, 0.4f, (P("prince"), 1), (P("bird"), 3));
+                // ★ 2026-10-28：分身は2体。1対1にならないよう、弱いエルフ（斥候・剣士・見習い術士）が増援で出続ける
+                WaveData boss = Wave(st, "王子の分身", 2.5f, 0.4f, (P("prince"), 2), (P("bird"), 2));
+                Reinforce(boss, 7f, 3, 6f, P("scout"), P("sword"), P("apprentice"));
             }, st =>
             {
                 Piece(st, $"{world}/c2_worldtree_shrine_00.png", 0f, 10.0f);
@@ -622,8 +626,22 @@ public static class Chapter2SetupMenu
         return stage;
     }
 
-    static void Wave(StageData stage, string name, float interval, float scroll, params (GameObject, int)[] entries)
-        => stage.waves.Add(Chapter0SetupMenu.NewWave(name, interval, scroll, false, entries));
+    static WaveData Wave(StageData stage, string name, float interval, float scroll, params (GameObject, int)[] entries)
+    {
+        WaveData w = Chapter0SetupMenu.NewWave(name, interval, scroll, false, entries);
+        stage.waves.Add(w);
+        return w;
+    }
+
+    // 増援：Wave の間、この中から1体ずつ、interval 秒ごとに出し続ける（同時に max 体まで。最初は delay 秒後）
+    static void Reinforce(WaveData wave, float interval, int max, float delay, params GameObject[] enemies)
+    {
+        wave.reinforcements = new List<GameObject>();
+        foreach (GameObject e in enemies) if (e != null) wave.reinforcements.Add(e);
+        wave.reinforceInterval = interval;
+        wave.reinforceMax = max;
+        wave.reinforceDelay = delay;
+    }
 
     static void Piece(StageData stage, string path, float x, float y, bool flip = false)
     {

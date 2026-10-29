@@ -117,6 +117,15 @@ public class EnemyController : MonoBehaviour
     [Header("--- KeepDistance用設定 ---")]
     [Tooltip("プレイヤーとの停止距離")]
     public float keepDistanceRange = 4f;
+    // ★ 2026-10-28：遠近両方の武器を持つ敵（王子の分身など）。距離を取ったままだと近接の武器が届かないので、
+    //   この秒数ごとに一気に近づいて斬りに来て、終わったら離れる。0 なら今までどおり距離を取るだけ
+    [Tooltip("0より大きいと、この秒数ごとに近づいて近接の武器で斬りに来る（KeepDistance の敵）")]
+    public float meleeRushInterval = 0f;
+    [Tooltip("近づいている長さ（秒）")]
+    public float meleeRushDuration = 3f;
+    float meleeRushTimer;
+    float meleeRushLeft;
+    EnemyMeleeWeapon rushMelee;
 
     [Header("--- Zigzag用設定 ---")]
     [Tooltip("左右に揺れる幅")]
@@ -394,15 +403,33 @@ public class EnemyController : MonoBehaviour
         float distToPlayer = Vector2.Distance(
             transform.position, MoveTargetPos);
 
-        // 設定距離より遠ければ近づく、近ければ動かない
-        if (distToPlayer > keepDistanceRange)
+        // ★ 近づいて斬る敵：時々、近接の武器が届く所まで速く寄る
+        float stop = keepDistanceRange;
+        float speedMul = 1f;
+        bool rusher = meleeRushInterval > 0f;
+        if (rusher)
         {
-            Vector2 direction = (
-                MoveTargetPos - transform.position
-            ).normalized;
-            transform.position +=
-                (Vector3)direction * CurrentSpeed * Time.deltaTime;
+            if (rushMelee == null) rushMelee = GetComponentInChildren<EnemyMeleeWeapon>();
+            if (meleeRushLeft > 0f)
+            {
+                meleeRushLeft -= Time.deltaTime;
+                stop = rushMelee != null ? rushMelee.attackRange * 0.7f : 1.2f;
+                speedMul = 2.6f;
+            }
+            else if ((meleeRushTimer += Time.deltaTime) >= meleeRushInterval)
+            {
+                meleeRushTimer = 0f;
+                meleeRushLeft = meleeRushDuration;
+            }
         }
+
+        Vector2 direction = (MoveTargetPos - transform.position).normalized;
+        // 設定距離より遠ければ近づく、近ければ動かない
+        if (distToPlayer > stop)
+            transform.position += (Vector3)direction * CurrentSpeed * speedMul * Time.deltaTime;
+        // 斬り終わったら、元の距離まで下がる（近づいて斬る敵だけ）
+        else if (rusher && meleeRushLeft <= 0f && distToPlayer < keepDistanceRange * 0.8f)
+            transform.position -= (Vector3)direction * CurrentSpeed * 1.4f * Time.deltaTime;
     }
 
     // === ③ ジグザグ接近 ===

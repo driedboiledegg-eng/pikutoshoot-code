@@ -23,6 +23,18 @@ public class WaveData
     public List<EnemySpawnEntry> enemyEntries =
         new List<EnemySpawnEntry>();
 
+    // ★ 2026-10-28：増援。この Wave の間、ここの敵が一定の間隔で出続ける（ボスとの1対1にしないため）。
+    //   増援は Wave の撃破数・奪取・お金に数えず、Wave が終わると消える
+    [Header("=== 増援（Wave の間、出続ける） ===")]
+    [Tooltip("増援の敵（この中から毎回1体を選ぶ）。空なら増援なし")]
+    public List<GameObject> reinforcements = new List<GameObject>();
+    [Tooltip("増援が出る間隔（秒）")]
+    public float reinforceInterval = 7f;
+    [Tooltip("増援が同時にいられる数")]
+    public int reinforceMax = 3;
+    [Tooltip("Wave が始まってから最初の増援までの秒数")]
+    public float reinforceDelay = 6f;
+
     [Header("敵の出現間隔（秒）")]
     public float spawnInterval = 2f;
 

@@ -242,6 +242,7 @@ public class StageScrollManager : MonoBehaviour
         if (PlayerController.Downed) return;   // ★ 2026-10-28：ゲームオーバーの後は、次の波にもクリアにも進まない
         if (showDebugInfo)
             Debug.Log($"=== Wave終了：{wave.waveName} ===");
+        if (enemySpawner != null) enemySpawner.StopReinforcements();   // ★ 2026-10-28 増援を止めて消す
 
         int nextIndex = currentWaveIndex + 1;
 

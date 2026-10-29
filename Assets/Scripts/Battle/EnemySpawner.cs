@@ -14,7 +14,55 @@ public class EnemySpawner : MonoBehaviour
         Action onEnemySpawned)
     {
         StopAllCoroutines();
+        DismissReinforcements();
         StartCoroutine(SpawnLoop(waveData, onEnemySpawned));
+        if (waveData.reinforcements != null && waveData.reinforcements.Exists(p => p != null))
+            StartCoroutine(ReinforceLoop(waveData));
+    }
+
+    // ━━━ 増援（2026-10-28）━━━
+    //   Wave の間、一定の間隔で弱い敵を出し続ける。同時にいられる数まで。
+    //   呼ばれた敵と同じ扱い（Wave の撃破数・奪取・お金に数えない）
+    readonly List<GameObject> reinforced = new List<GameObject>();
+
+    IEnumerator ReinforceLoop(WaveData wave)
+    {
+        yield return new WaitForSeconds(Mathf.Max(0f, wave.reinforceDelay));
+        while (true)
+        {
+            while (TutorialHold.SpawnStopped || PlayerController.Downed) yield return null;
+            reinforced.RemoveAll(g => g == null);
+            if (reinforced.Count < Mathf.Max(1, wave.reinforceMax))
+            {
+                GameObject prefab = wave.reinforcements[UnityEngine.Random.Range(0, wave.reinforcements.Count)];
+                GameObject obj = SpawnEnemy(prefab);
+                if (obj != null)
+                {
+                    EnemyController e = obj.GetComponent<EnemyController>();
+                    if (e != null) { e.isSummoned = true; e.goldDrop = 0; }
+                    reinforced.Add(obj);
+                }
+            }
+            yield return new WaitForSeconds(Mathf.Max(1f, wave.reinforceInterval));
+        }
+    }
+
+    // Wave が終わったら増援を止め、残っている増援は消す（倒した扱いにはしない）
+    public void StopReinforcements()
+    {
+        StopAllCoroutines();
+        DismissReinforcements();
+    }
+
+    void DismissReinforcements()
+    {
+        foreach (GameObject g in reinforced)
+        {
+            if (g == null) continue;
+            HitEffectManager.PlayKillEffect(g.transform.position);
+            Destroy(g);
+        }
+        reinforced.Clear();
     }
 
     IEnumerator SpawnLoop(
@@ -66,9 +114,9 @@ public class EnemySpawner : MonoBehaviour
         && prefab.GetComponent<EnemySkillController>() == null;
 
     // index / count：まとめて出す時の何体目か（横に散らして、重ならないように）
-    void SpawnEnemy(GameObject prefab, int index = 0, int count = 1)
+    GameObject SpawnEnemy(GameObject prefab, int index = 0, int count = 1)
     {
-        if (prefab == null) return;
+        if (prefab == null) return null;
 
         float x = UnityEngine.Random.Range(-2.5f, 2.5f);
         if (count > 1)
@@ -84,6 +132,6 @@ public class EnemySpawner : MonoBehaviour
 
         if (count > 1) y += UnityEngine.Random.Range(0f, 0.8f);   // 横一列にならないよう少しずらす
         Vector3 spawnPos = new Vector3(x, y, 0);
-        Instantiate(prefab, spawnPos, Quaternion.identity);
+        return Instantiate(prefab, spawnPos, Quaternion.identity);
     }
 }
