@@ -186,6 +186,10 @@ public class EnemyController : MonoBehaviour
     [Tooltip("ドロップするスキルのリスト")]
     public List<SkillData> dropSkills = new List<SkillData>();
 
+    [Header("=== 初めて倒した時の確定ドロップ（2026-10-28）===")]
+    [Tooltip("この敵を初めて倒した時は、持っている武器を必ず奪える（まだ持っていない物だけ）。2章の属性のチュートリアルの敵など")]
+    public bool guaranteedFirstWeapon;
+
     [Header("=== 身に付けているアクセサリ（2026-10-28）===")]
     [Tooltip("倒した時に奪えることがあるアクセサリ（1つ）。魔物使いの角など")]
     public AccessoryData heldAccessory;
@@ -743,6 +747,10 @@ public class EnemyController : MonoBehaviour
 
             StealResult r = new StealResult { enemyWeapon = data, weapon = data.stealResult };
             if (chapter0) r.success = IsNewItem(data.stealResult, null);
+            // ★ 2026-10-28：初めて倒した時の確定ドロップ（撃破数はこの直前に数えている）
+            else if (guaranteedFirstWeapon && IsNewItem(data.stealResult, null) &&
+                     EncyclopediaProgress.GetKills(EncyclopediaDatabase.GetEnemyId(gameObject)) <= 1)
+                r.success = true;
             else
             {
                 chance += StealPity.Bonus(data.name);   // ★ 外れるたびに少しずつ上がる

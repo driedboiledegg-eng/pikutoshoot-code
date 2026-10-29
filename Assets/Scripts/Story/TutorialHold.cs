@@ -77,6 +77,9 @@ public static class BattleEvents
     public static void RaiseEnemyBlocked(Vector3 position) { Sound.Play(Sound.Block, 0.8f, null, 0.08f); EnemyBlocked?.Invoke(position); }
     public static void RaisePlayerBlocked(Vector3 position) { Sound.Play(Sound.Block, 0.9f, null, 0.08f); PlayerBlocked?.Invoke(position); }
     public static void RaiseEnemyFired(EnemyController enemy) => EnemyFired?.Invoke(enemy);
+    // ★ 2026-10-28：敵の盾が、属性のちがう弾（物理の盾に魔法の弾など）を防げなかった
+    public static event System.Action<Vector3> EnemyGuardFailed;
+    public static void RaiseEnemyGuardFailed(Vector3 position) => EnemyGuardFailed?.Invoke(position);
     // ★ 2026-10-23：敵がスキルで攻撃をかわした／敵から奪った（0章の説明に使う）
     public static event System.Action<EnemyController> EnemyDodged;
     public static event System.Action<StealResult> Stolen;

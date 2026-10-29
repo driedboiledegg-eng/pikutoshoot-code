@@ -92,6 +92,7 @@ public class EnemySpawner : MonoBehaviour
             else groups.Add(new List<GameObject> { prefab });
         }
 
+        bool scatter = Scatter;
         foreach (List<GameObject> group in groups)
         {
             // ★ チュートリアルで止めている間は出さない
@@ -100,9 +101,12 @@ public class EnemySpawner : MonoBehaviour
             {
                 SpawnEnemy(group[i], i, group.Count);
                 onEnemySpawned?.Invoke();
+                // ★ 2026-10-28 2章から：まとめて出す敵も、少しずつずらして出す
+                if (scatter && i < group.Count - 1) yield return new WaitForSeconds(UnityEngine.Random.Range(0.1f, 0.45f));
             }
-            yield return new WaitForSeconds(
-                waveData.spawnInterval);
+            // ★ 2章から：出る間隔も少しばらつかせる（±35%）
+            float wait = waveData.spawnInterval * (scatter ? UnityEngine.Random.Range(0.65f, 1.35f) : 1f);
+            yield return new WaitForSeconds(wait);
         }
     }
 
@@ -114,9 +118,14 @@ public class EnemySpawner : MonoBehaviour
         && prefab.GetComponent<EnemySkillController>() == null;
 
     // index / count：まとめて出す時の何体目か（横に散らして、重ならないように）
+    // ★ 2026-10-28：2章からは、敵の出る場所をばらけさせる（上の端から端まで・高さもばらばら・ときどき左右の横から）
+    static bool Scatter => !Chapter0.IsPlaying && StoryProgress.CurrentStageChapter >= 2;
+    int lastSide;   // 横から出す時、同じ側が続きすぎないように
+
     GameObject SpawnEnemy(GameObject prefab, int index = 0, int count = 1)
     {
         if (prefab == null) return null;
+        if (Scatter) return Instantiate(prefab, ScatterPosition(), Quaternion.identity);
 
         float x = UnityEngine.Random.Range(-2.5f, 2.5f);
         if (count > 1)
@@ -133,5 +142,28 @@ public class EnemySpawner : MonoBehaviour
         if (count > 1) y += UnityEngine.Random.Range(0f, 0.8f);   // 横一列にならないよう少しずらす
         Vector3 spawnPos = new Vector3(x, y, 0);
         return Instantiate(prefab, spawnPos, Quaternion.identity);
+    }
+
+    // 画面の外の、上（広い幅・高さもばらばら）か、左右の横（画面の上半分の高さ）
+    Vector3 ScatterPosition()
+    {
+        float top = spawnMargin;
+        Camera cam = Camera.main;
+        float halfW = 2.8f;
+        CameraAutoZoom zoom = cam != null ? cam.GetComponent<CameraAutoZoom>() : null;
+        if (zoom != null) top += zoom.baseOrthographicSize * (CameraAutoZoom.AspectScale(cam) - 1f);
+        if (cam != null && cam.orthographic) halfW = cam.orthographicSize * cam.aspect;
+        Vector3 center = cam != null ? new Vector3(cam.transform.position.x, 0f, 0f) : Vector3.zero;
+
+        if (UnityEngine.Random.value < 0.3f)
+        {
+            // 横から：続けて同じ側にならないよう、少し反対側に寄せる
+            int side = UnityEngine.Random.value < (lastSide > 0 ? 0.3f : lastSide < 0 ? 0.7f : 0.5f) ? 1 : -1;
+            lastSide = side;
+            float y = UnityEngine.Random.Range(top * 0.25f, top * 0.85f);
+            return center + new Vector3(side * (halfW + 1.2f), y, 0f);
+        }
+        float x = UnityEngine.Random.Range(-(halfW + 0.4f), halfW + 0.4f);
+        return center + new Vector3(x, top + UnityEngine.Random.Range(0f, 2.5f), 0f);
     }
 }

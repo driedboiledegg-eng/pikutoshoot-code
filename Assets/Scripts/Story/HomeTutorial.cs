@@ -208,7 +208,7 @@ public class HomeTutorial : MonoBehaviour
         yield return GuideOn(HintDepart, () => (RectTransform)depart.transform, () => departed);
     }
 
-    IEnumerator Card(string title, string body, Sprite icon)
+    internal static IEnumerator Card(string title, string body, Sprite icon)
     {
         bool closed = false;
         StoryUI.ShowCard(title, body, icon, () => closed = true);
@@ -220,7 +220,7 @@ public class HomeTutorial : MonoBehaviour
 
     // 部品の上に、指・光る角・操作ヒントを出し、done になるまで待つ。
     //   一覧は作り直されることがあるので、部品は探し直し続ける（変わったら出し直す）
-    IEnumerator GuideOn(string text, System.Func<RectTransform> find, System.Func<bool> done)
+    internal static IEnumerator GuideOn(string text, System.Func<RectTransform> find, System.Func<bool> done)
     {
         RectTransform current = null;
         HintHandle hint = null;
@@ -255,7 +255,7 @@ public class HomeTutorial : MonoBehaviour
 
     void OnDestroy() => TutorialInputBlock.End();
 
-    static RectTransform FindEquipCard(System.Func<InventoryItem, bool> match)
+    internal static RectTransform FindEquipCard(System.Func<InventoryItem, bool> match)
     {
         foreach (EquipItemUI card in FindObjectsOfType<EquipItemUI>())
             if (card.Item != null && card.gameObject.activeInHierarchy && match(card.Item))
@@ -272,7 +272,7 @@ public class HomeTutorial : MonoBehaviour
     }
 
     // 装備画面の「閉じる」ボタン（名前に Close を含むボタン）
-    static Button FindCloseButton(GameObject panel)
+    internal static Button FindCloseButton(GameObject panel)
     {
         foreach (Button b in panel.GetComponentsInChildren<Button>(true))
             if (b.name.Contains("Close")) return b;
@@ -289,6 +289,6 @@ public class HomeTutorial : MonoBehaviour
         SceneManager.LoadScene(stage.sceneName);
     }
 
-    static int EquippedCount() =>
+    internal static int EquippedCount() =>
         InventoryManager.Instance != null ? InventoryManager.Instance.GetEquippedWeapons().Count : 0;
 }

@@ -166,13 +166,23 @@ public static class Chapter2SetupMenu
         GameObject spearguard = Elf("エルフの槍衛士", "elf_spearguard", "Profile_ElfSpearguard", EnemyClass.C, 70f, 0.6f, 10f, 14, EnemyMovementType.Charge, null, eSpear,
             obj => obj.GetComponent<EnemyController>().defensePower = 5f);
         GameObject healer = Elf("エルフの癒し手", "elf_healer", "Profile_ElfHealer", EnemyClass.C, 45f, 0.55f, 6f, 12, EnemyMovementType.KeepDistance, null, null);
-        GameObject apprentice = Elf("エルフの見習い術士", "elf_apprentice", "Profile_ElfApprentice", EnemyClass.C, 32f, 0.7f, 6f, 10, EnemyMovementType.KeepDistance, eApprentice, null);
+        // ★ 2026-10-28：初めて倒した時は、見習いの杖（魔法の遠距離）を必ず奪える（属性のチュートリアル。1ステージに1体）
+        GameObject apprentice = Elf("エルフの見習い術士", "elf_apprentice", "Profile_ElfApprentice", EnemyClass.C, 32f, 0.7f, 6f, 10, EnemyMovementType.KeepDistance, eApprentice, null,
+            obj => obj.GetComponent<EnemyController>().guaranteedFirstWeapon = true);
+        // ★ 2026-10-28：属性のチュートリアル（2ステージ）
+        //   盾持ち：粗末な盾（物理）だけ。物理の弾は防ぐが、魔法の弾はすり抜ける（「魔法は防げない！」）
+        //   障壁番：葉の障壁（魔法の盾）だけ。初めて倒した時は、葉の障壁を必ず奪える
+        WeaponData eCrudeShield = AssetDatabase.LoadAssetAtPath<WeaponData>("Assets/Resources/WeaponData/Chapter0/E_CrudeShield.asset");
+        GameObject shieldBearer = Elf("エルフの盾持ち", "elf_swordsman", "Profile_ElfShieldBearer", EnemyClass.C, 60f, 0.7f, 8f, 12, EnemyMovementType.Straight, null, eCrudeShield);
+        GameObject barrierKeeper = Elf("エルフの障壁番", "elf_healer", "Profile_ElfBarrierKeeper", EnemyClass.C, 55f, 0.65f, 7f, 14, EnemyMovementType.Straight, null, eBarrier,
+            obj => obj.GetComponent<EnemyController>().guaranteedFirstWeapon = true);
         GameObject mage = Elf("エルフの魔術師", "elf_mage", "Profile_ElfMage", EnemyClass.C, 45f, 0.6f, 8f, 14, EnemyMovementType.KeepDistance, null, null);
         GameObject sorcerer = Elf("エルフの魔導士", "elf_sorcerer", "Profile_ElfSorcerer", EnemyClass.C, 60f, 0.55f, 10f, 18, EnemyMovementType.KeepDistance, eGrimoire, null);
         GameObject falconer = Elf("エルフの鷹匠", "elf_falconer", "Profile_ElfFalconer", EnemyClass.C, 45f, 0.6f, 7f, 14, EnemyMovementType.KeepDistance, null, null);
 
         // ━━━ 中ボス・ボス ━━━
-        GameObject bowCaptain = Elf("浅瀬の弓長", "elf_bow_captain", "Profile_ElfBowCaptain", EnemyClass.B, 300f, 0.5f, 14f, 50, EnemyMovementType.KeepDistance, eLongbow, null,
+        // ★ 2026-10-28：強すぎたので攻撃 14→10（取り巻きの斥候も 2→1 に減らした）
+        GameObject bowCaptain = Elf("浅瀬の弓長", "elf_bow_captain", "Profile_ElfBowCaptain", EnemyClass.B, 300f, 0.5f, 10f, 50, EnemyMovementType.KeepDistance, eLongbow, null,
             obj => { Big(obj, 0.36f); Hold(obj, quiver); });
         GameObject maiden = Elf("樹の巫女", "elf_shrine_maiden", "Profile_ElfShrineMaiden", EnemyClass.B, 220f, 0.5f, 10f, 40, EnemyMovementType.KeepDistance, eSapling, eBarrier,   // 葉の障壁は癒し手から移した（2026-10-28）
             obj => { Big(obj, 0.34f); Hold(obj, leaf); });
@@ -203,6 +213,7 @@ public static class Chapter2SetupMenu
         {
             ["scout"] = scout, ["sword"] = swordsman, ["spear"] = spearguard, ["healer"] = healer,
             ["apprentice"] = apprentice, ["mage"] = mage, ["sorcerer"] = sorcerer, ["falconer"] = falconer,
+            ["shield"] = shieldBearer, ["barrier"] = barrierKeeper,
             ["captain"] = bowCaptain, ["maiden"] = maiden, ["warden"] = warden, ["prince"] = prince,
             ["bird"] = songbird, ["squirrel"] = squirrel, ["frog"] = frog, ["deer"] = deer, ["hawk"] = hawk, ["stag"] = stag,
             ["people"] = Load("名もなき民"),
@@ -469,13 +480,15 @@ public static class Chapter2SetupMenu
             {
                 Wave(st, "草原", 2.4f, 0.45f, (P("bird"), 4), (people, 2));
                 Wave(st, "見張り", 2.3f, 0.5f, (P("bird"), 3), (P("scout"), 2));
-                Wave(st, "石碑のそば", 2.2f, 0.5f, (people, 2), (P("scout"), 2), (P("deer"), 1));
+                // ★ 2026-10-28：見習い術士を1体（初めて倒すと見習いの杖を必ず奪える）
+                Wave(st, "石碑のそば", 2.2f, 0.5f, (people, 2), (P("scout"), 2), (P("apprentice"), 1));
             }, st => Piece(st, $"{meadow}/c2_meadow_standing_stone_00.png", 1.8f, 3.0f)),
-            Stage(2, "花の丘", "花の咲く丘。剣を持ったエルフが駆け下りてくる。", "ch2_flower_hill", gMeadow, oMeadow, new Vector2(0.38f, 0.30f), 2.7f, 1.63f, st =>
+            Stage(2, "花の丘", "花の咲く丘。盾を持ったエルフが道をふさぐ。", "ch2_flower_hill", gMeadow, oMeadow, new Vector2(0.38f, 0.30f), 2.7f, 1.63f, st =>
             {
                 Wave(st, "花畑", 2.4f, 0.45f, (P("squirrel"), 4), (P("bird"), 2));
-                Wave(st, "丘の上", 2.3f, 0.5f, (P("sword"), 2), (P("scout"), 1), (P("deer"), 1));
-                Wave(st, "見下ろす弓", 2.2f, 0.5f, (P("sword"), 2), (P("scout"), 2), (P("squirrel"), 3));
+                // ★ 2026-10-28：盾持ち（物理の盾。魔法はすり抜ける）と、障壁番（魔法の盾。初めて倒すと葉の障壁）
+                Wave(st, "盾の列", 2.3f, 0.5f, (P("shield"), 2), (P("sword"), 1), (P("scout"), 1));
+                Wave(st, "障壁の番", 2.2f, 0.5f, (P("barrier"), 1), (P("shield"), 1), (P("sword"), 1), (P("squirrel"), 3));
             }, st => Piece(st, $"{meadow}/c2_meadow_signpost_00.png", -1.8f, 2.6f)),
             Stage(3, "河原", "石の多い河原。初めて魔法の弾を撃つエルフが現れる。", "ch2_riverbank", gRiver, oRiver, new Vector2(0.60f, 0.34f), 2.8f, 1.66f, st =>
             {
@@ -487,7 +500,7 @@ public static class Chapter2SetupMenu
             {
                 Wave(st, "渡しの前", 2.4f, 0.45f, (P("frog"), 3), (P("scout"), 2));
                 Wave(st, "見張りの台", 2.3f, 0.5f, (P("spear"), 2), (P("scout"), 2), (P("apprentice"), 1));
-                Wave(st, "浅瀬の弓長", 2f, 0.4f, (P("captain"), 1), (P("scout"), 2));
+                Wave(st, "浅瀬の弓長", 2f, 0.4f, (P("captain"), 1), (P("scout"), 1));
             }, st =>
             {
                 Piece(st, $"{river}/c2_river_post_00.png", -1.6f, 4.5f);
