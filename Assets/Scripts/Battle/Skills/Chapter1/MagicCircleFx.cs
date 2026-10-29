@@ -16,6 +16,7 @@ public class MagicCircleFx : MonoBehaviour
     Transform follow;
     Color color;
     float diameter, duration, unfold, t, closeAt = -1f;
+    bool hadFollow;
     const float FadeOut = 0.35f;
 
     // pos：中心　diameter：直径　duration：出ている時間（展開を含む）　unfold：展開にかける時間
@@ -28,6 +29,7 @@ public class MagicCircleFx : MonoBehaviour
         obj.transform.position = new Vector3(pos.x, pos.y, 0f);
         MagicCircleFx fx = obj.AddComponent<MagicCircleFx>();
         fx.follow = follow;
+        fx.hadFollow = follow != null;
         fx.color = color;
         fx.diameter = diameter;
         fx.duration = Mathf.Max(unfold + 0.1f, duration);
@@ -56,6 +58,8 @@ public class MagicCircleFx : MonoBehaviour
     {
         t += Time.deltaTime;
         if (follow != null) transform.position = follow.position;
+        // ★ 2026-10-28：付いていく相手が消えたら（倒れた敵の強化の魔法陣など、とても長い時間の物）閉じる
+        else if (hadFollow) Close();
         if (closeAt < 0f && t >= duration - FadeOut) closeAt = duration - FadeOut;
 
         float fade = closeAt >= 0f ? 1f - Mathf.Clamp01((t - closeAt) / FadeOut) : 1f;

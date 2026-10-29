@@ -183,11 +183,11 @@ public static class SkillCastFx
         readonly List<float> seeds = new List<float>();
         ParticleSystem rising;
         float tick, shakeTick;
-        bool ended;
+        bool ended, hadFollow;
 
         public void Init(Look look, Transform follow, float duration)
         {
-            this.look = look; this.follow = follow; d = duration;
+            this.look = look; this.follow = follow; d = duration; hadFollow = follow != null;
             c = Opaque(look.color);
             Vector3 p = transform.position;
 
@@ -259,6 +259,13 @@ public static class SkillCastFx
         void Update()
         {
             if (ended) return;
+            // ★ 2026-10-28：使い手が消えた（倒れた）・放つ合図が来ないまま時間が過ぎたら、自分で片付ける
+            //   （敵が倒れると、敵に付いているスキルのコルーチンも止まり、Cancel が呼ばれずに残っていた）
+            if ((hadFollow && (follow == null || !follow.gameObject.activeInHierarchy)) || t > d + 1.5f)
+            {
+                Cancel();
+                return;
+            }
             if (follow != null) transform.position = follow.position;
             t += Time.deltaTime;
             float k = Mathf.Clamp01(t / d);                 // 0 → 1
@@ -527,6 +534,8 @@ public static class SkillCastFx
         void Update()
         {
             t += Time.deltaTime;
+            // ★ 2026-10-28：入れ替わりの合図（Vanish）が来ないまま（使い手が倒れたなど）時間が過ぎたら消える
+            if (t > d + 2.5f) { Vanish(); return; }
             float k = Mathf.Clamp01(t / d);
             float rise = 1f + 2.70158f * Mathf.Pow(k - 1f, 3f) + 1.70158f * Mathf.Pow(k - 1f, 2f);   // 少し行き過ぎる
             body.localScale = new Vector3(1f, Mathf.Max(0.01f, rise), 1f);
