@@ -75,7 +75,8 @@ public static class BeastGrimoireMenu
         w.weaponSprite = book;
         w.iconSprite = icon;
         // 新しい本の絵（72ドット・32ドットで1）は 0.45 で盾くらいの大きさ。仮の青の魔導書は 0.4
-        w.weaponScale = book != null && book.pixelsPerUnit < 64f ? new Vector2(0.45f, 0.45f) : new Vector2(0.4f, 0.4f);
+        // ★ 2026-10-30：盾より大きかったので、ひと回り小さく（0.45 → 0.34）
+        w.weaponScale = book != null && book.pixelsPerUnit < 64f ? new Vector2(0.34f, 0.34f) : new Vector2(0.3f, 0.3f);
         w.projectilePrefab = orb;
         w.projectileSpeed = 7f;
         w.projectileSpinSpeed = 0f;

@@ -109,10 +109,28 @@ public class EnemySpawner : MonoBehaviour
 
         bool scatter = Scatter;
         if (groups.Count == 0) yield break;
+
+        // ★ 2026-10-30：壊す Wave は、置物の周りに護衛を最初から並べておく
+        //   （上から出てくるのを待つ間に、置物を壊し切ってしまったため）。並べた分は一覧の先頭から使う
+        int skip = 0;
+        if (waveData.goal == WaveGoal.Destroy && ObjectiveTarget.Active.Count > 0)
+        {
+            List<GameObject> guards = new List<GameObject>();
+            foreach (List<GameObject> g in groups)
+            {
+                if (guards.Count >= GuardMax(ObjectiveTarget.Active.Count)) break;
+                guards.AddRange(g);
+                skip++;
+            }
+            PlaceGuards(guards, onEnemySpawned);
+        }
+
+        bool first = true;
         do
         {
-        foreach (List<GameObject> group in groups)
+        for (int gi = first ? skip : 0; gi < groups.Count; gi++)
         {
+            List<GameObject> group = groups[gi];
             // ★ チュートリアルで止めている間は出さない
             while (TutorialHold.SpawnStopped) yield return null;
             // ★ 出し続ける Wave は、画面に敵が多すぎる間は待つ（増え続けないように）
@@ -128,7 +146,34 @@ public class EnemySpawner : MonoBehaviour
             float wait = waveData.spawnInterval * (scatter ? UnityEngine.Random.Range(0.65f, 1.35f) : 1f);
             yield return new WaitForSeconds(wait);
         }
+        first = false;
         } while (loop);
+    }
+
+    // 置物1つにつき2体、全部で4体まで
+    static int GuardMax(int objectives) => Mathf.Min(4, objectives * 2);
+
+    // 置物の周り（プレイヤーの側）に、土ぼこりと一緒に置く
+    void PlaceGuards(List<GameObject> guards, Action onEnemySpawned)
+    {
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        Vector3 me = player != null ? player.transform.position : Vector3.zero;
+        for (int i = 0; i < guards.Count; i++)
+        {
+            ObjectiveTarget o = ObjectiveTarget.Active[i % ObjectiveTarget.Active.Count];
+            if (o == null || guards[i] == null) continue;
+            Vector3 c = o.Home;
+            Vector3 toMe = (me - c); toMe.z = 0f;
+            float baseAngle = toMe.sqrMagnitude > 0.01f ? Mathf.Atan2(toMe.y, toMe.x) : -Mathf.PI * 0.5f;
+            // 1体目は置物の左前、2体目は右前（プレイヤーとの間に立つ）
+            int side = (i / ObjectiveTarget.Active.Count) % 2 == 0 ? -1 : 1;
+            float a = baseAngle + side * UnityEngine.Random.Range(0.5f, 0.9f);
+            Vector3 pos = c + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * UnityEngine.Random.Range(1.1f, 1.5f);
+            GameObject obj = Instantiate(guards[i], pos, Quaternion.identity);
+            if (obj == null) continue;
+            SkillParticles.Burst(pos, new Color(0.8f, 0.68f, 0.55f, 0.85f), 14, 2.5f, 0.5f, 0.12f, 4f);
+            onEnemySpawned?.Invoke();
+        }
     }
 
     const int PackSize = 3;

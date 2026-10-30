@@ -195,8 +195,19 @@ public class EnemyWeapon : MonoBehaviour
     {
         if (projectilePrefab == null) return;
 
-        bullets = DamageDistributionHelper.LimitTargets(
-            bullets, maxBulletIntercept);
+        // ★ 2026-10-30 実機：プレイヤーが2つの弾を撃つと、同時に2発撃っていた。1回に撃つのは1発だけ。
+        //   狙うのは、いちばんプレイヤーに近い（いちばん危ない）弾
+        WeaponProjectile pick = null;
+        float best = float.MaxValue;
+        Vector3 guard = player != null ? player.position : transform.position;
+        foreach (WeaponProjectile b in bullets)
+        {
+            if (b == null) continue;
+            float d = Vector2.Distance(guard, b.transform.position);
+            if (d < best) { best = d; pick = b; }
+        }
+        if (pick == null) return;
+        bullets = new List<WeaponProjectile> { pick };
 
         // ★ 2026-10-25：プレイヤーの武器と同じ計算（武器の威力＋持ち主の攻撃力×参照率）
         EnemyController ec = GetComponentInParent<EnemyController>();

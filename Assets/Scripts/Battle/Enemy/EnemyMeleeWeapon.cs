@@ -199,6 +199,8 @@ public class EnemyMeleeWeapon : MonoBehaviour
             if (proj == null || proj.isEnemyProjectile) continue;
             if (Vector2.Distance(center, proj.transform.position) > radius) continue;
             if (!DamageDistributionHelper.IsApproaching(transform.position, proj, 75f)) continue;
+            // ★ 2026-10-30 実機：消せない属性の弾（物理の盾に魔法の弾など）にも振りに行き、消そうとしているように見えた。狙わない
+            if (WeaponAttributeSystem.GetResult(proj.element, element, weaponType) != CollisionResult.Cancel) continue;
             result.Add(proj);
         }
         return result;

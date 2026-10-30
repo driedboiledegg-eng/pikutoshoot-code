@@ -167,7 +167,9 @@ public static class StageCinematics
         }
 
         float t = 0f;
-        float drop = 0.45f, hold = hasGoal ? 1.75f : 1.15f, rise = 0.4f;
+        // ★ 2026-10-30 実機：帯がいきなり現れて違和感があったので、開くのを 0.25秒 → 0.6秒にし、薄い色から濃くする
+        const float open = 0.6f;
+        float drop = 0.6f, hold = hasGoal ? 1.75f : 1.15f, rise = 0.5f;
         bool sealed_ = false;
         float sealAt = drop + 0.05f, typeAt = drop + 0.25f;
         float homeY = -4f;
@@ -175,12 +177,12 @@ public static class StageCinematics
         while (t < drop + hold + rise)
         {
             t += Time.unscaledDeltaTime;
-            float bars = t < 0.25f ? t / 0.25f : t > drop + hold ? 1f - (t - drop - hold) / rise : 1f;
-            SetBars(top, bottom, Mathf.Clamp01(bars));
+            float bars = t < open ? t / open : t > drop + hold ? 1f - (t - drop - hold) / rise : 1f;
+            SetBars(top, bottom, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(bars)));
 
             // 旗：画面の上から降りて、少し行き過ぎて止まり、揺れが収まる
             float y;
-            if (t < drop) y = Mathf.Lerp(180f, homeY, EaseOutBack(t / drop));
+            if (t < drop) y = Mathf.Lerp(140f, homeY, EaseOutBack(t / drop));
             else if (t < drop + hold) y = homeY;
             else y = Mathf.Lerp(homeY, 180f, Ease((t - drop - hold) / rise));
             br.anchoredPosition = new Vector2(0f, y);
@@ -193,7 +195,7 @@ public static class StageCinematics
             {
                 float fadeOut = t > drop + hold ? 1f - Mathf.Clamp01((t - drop - hold) / rise) : 1f;
                 // 見出し：帯が開いたら、字の間が詰まりながら現れる
-                float hk = Mathf.Clamp01((t - 0.2f) / 0.3f);
+                float hk = Mathf.Clamp01((t - 0.35f) / 0.35f);
                 head.alpha = hk * fadeOut;
                 head.characterSpacing = Mathf.Lerp(40f, 18f, Ease(hk));
                 // 判子：大きく上から落ちてきて、どんと押される
@@ -224,7 +226,7 @@ public static class StageCinematics
                 goalInk.rectTransform.sizeDelta = new Vector2(goalText.rectTransform.sizeDelta.x * lk, 12f);
                 Color ic = goalInk.color; ic.a = 0.9f * fadeOut; goalInk.color = ic;
             }
-            cg.alpha = t > drop + hold ? 1f - Mathf.Clamp01((t - drop - hold) / rise) : Mathf.Min(1f, t * 4f);
+            cg.alpha = t > drop + hold ? 1f - Mathf.Clamp01((t - drop - hold) / rise) : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.45f));
             yield return null;
         }
         Object.Destroy(group.gameObject);

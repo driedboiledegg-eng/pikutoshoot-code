@@ -20,6 +20,8 @@ public class ObjectiveTarget : MonoBehaviour
     SpriteRenderer body, marker, barBack, barFill;
     Collider2D col;
     Vector3 home;
+    // 落ち着く場所（落ちてくる前から分かる。護衛の敵を周りに置くため）
+    public Vector3 Home => home;
     float lastHp, flash, shake, born;
     bool landed;
 

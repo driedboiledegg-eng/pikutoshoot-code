@@ -33,6 +33,8 @@ public static class Chapter2SetupMenu
 
     static readonly Vector2 LongScale = Chapter0SetupMenu.LongWeaponScale;
     static readonly Vector2 SquareScale = new Vector2(0.34f, 0.34f);
+    // ★ 2026-10-30：魔導書は盾より大きかったので、ひと回り小さく
+    static readonly Vector2 BookScale = new Vector2(0.26f, 0.26f);
 
     [MenuItem("Tools/ストーリー/2章を作成（武器・敵・ステージ）")]
     static void Create() => Create(false);
@@ -124,7 +126,7 @@ public static class Chapter2SetupMenu
         //   ★ 2026-10-29 当たった所で種が止まり、薔薇が咲いて障壁と続けて効くダメージの範囲を残す（RoseBloom。3秒・半径1）
         WeaponData grimoire = Weapon("BloomSeedGrimoire", SpritePath("bloom_seed_grimoire", "emerald_grimoire"), "咲き種の魔導書",
             "樹の巫女の魔導書。速い種を敵の弾へ飛ばして打ち消す（弾へは5倍の力）。当たった所に薔薇が咲き、3秒の間、魔法の弾を防ぎ、中の敵を少しずつ傷つける。", WeaponRarity.R,
-            WeaponElement.Magic, MagicTemplate, SquareScale, w =>
+            WeaponElement.Magic, MagicTemplate, BookScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Cast; w.weaponType = WeaponType.Defense;
                 // ★ 2026-10-29：強すぎたので連射を遅く（1回の間隔 1.1秒 → 2.9秒）

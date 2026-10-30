@@ -4,14 +4,14 @@ using UnityEngine.UI;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ HPが少ない・攻撃を受けた時に、画面の縁を赤く光らせる（2026-10-30）
 //   実機で「HPを見逃す」と言われたため。目は真ん中の敵を見ているので、縁の色で気づけるようにする
-//   ・攻撃を受けた：受けた量に合わせて、縁が一瞬赤くなる
 //   ・HPが lowRatio 以下：心臓の鼓動のように「どくん・どくん」と赤く脈打つ。少ないほど濃く速い
+//   ★ 2026-10-30 実機：目立ちすぎたので、受けた時の一瞬の赤はやめ、かなり減った時（25%）だけにして薄くした
 //   HPBarUI が始まる時に作る。押す操作は邪魔しない
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class LowHPWarning : MonoBehaviour
 {
     [Tooltip("これ以下の割合で脈打ち始める")]
-    public float lowRatio = 0.3f;
+    public float lowRatio = 0.25f;
     public Color color = new Color(0.9f, 0.08f, 0.05f, 1f);
 
     static LowHPWarning instance;
@@ -43,8 +43,10 @@ public class LowHPWarning : MonoBehaviour
     // 攻撃を受けた時（HPBarUI が呼ぶ）
     public static void Hit(float amount, float maxHP)
     {
-        if (instance == null || maxHP <= 0f) return;
-        instance.flash = Mathf.Min(0.6f, Mathf.Max(instance.flash, 0.22f + amount / maxHP * 2.5f));
+        // ★ HPがかなり減っている時だけ、受けた時に少し強く脈打たせる
+        if (instance == null || maxHP <= 0f || instance.hud == null || instance.hud.player == null) return;
+        if (instance.hud.player.HPRatio > instance.lowRatio) return;
+        instance.flash = Mathf.Max(instance.flash, 0.3f);
     }
 
     void Update()
@@ -61,7 +63,7 @@ public class LowHPWarning : MonoBehaviour
             beatT = (beatT + dt / period) % 1f;
             // どくん（強）・どくん（弱）
             float beat = Mathf.Max(Pulse(beatT, 0f), Pulse(beatT, 0.22f) * 0.6f);
-            low = Mathf.Lerp(0.18f, 0.32f, k) + Mathf.Lerp(0.15f, 0.3f, k) * beat;
+            low = Mathf.Lerp(0.08f, 0.18f, k) + Mathf.Lerp(0.1f, 0.2f, k) * beat;
         }
         else beatT = 0f;
 
