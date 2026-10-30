@@ -196,7 +196,7 @@ def auto_place_animal(parts, small):
     return pos
 
 
-def auto_place(parts, small, arm_overlap=None, hand_overlap=3, head_lift=2):
+def auto_place(parts, small, arm_overlap=None, hand_overlap=3, head_lift=2, head_overlap=0.35):
     """置き場所（cx・top）が書かれていない部品を、大きさから決まった形に並べる（ドット。中心 x=0）
       頭（帽子・兜）を一番上に → 胴は頭の下3割に重ねる → 上腕は胴の肩の外側 → 手は上腕の下（上腕が無ければ胴の脇）
       → 肩当ては胴の上の角 → 腰の小物は胴の右下。名前の _l / _r で左右を決める（_l が画面の左）"""
@@ -217,7 +217,8 @@ def auto_place(parts, small, arm_overlap=None, hand_overlap=3, head_lift=2):
     hw, hh = size(head)
     bw, bh = size(body)
     # 胴は頭の下3割に重ねる。head_lift ドットだけ胴を下げて、頭が少し浮いて見えるようにする（中身の無い殻が浮いている）
-    torso_top = hh - round(hh * 0.35) + head_lift if head else 0
+    # head_overlap：頭の高さのうち胴に重ねる割合（ドワーフは長いひげが胸に垂れるので大きく。2026-10-30）
+    torso_top = hh - round(hh * head_overlap) + head_lift if head else 0
     if head: pos[head["name"]] = (0, 0)
     if body: pos[body["name"]] = (0, torso_top)
     for side, sign in (("l", -1), ("r", 1)):
@@ -328,7 +329,8 @@ def compose(name, parts, small, out_dir, recipe):
     elif roles & {"leg_f", "leg_h"}:
         auto = auto_place_animal(parts, small)
     else:
-        auto = auto_place(parts, small, recipe.get("arm_overlap"), recipe.get("hand_overlap", 3), recipe.get("head_lift", 2))
+        auto = auto_place(parts, small, recipe.get("arm_overlap"), recipe.get("hand_overlap", 3), recipe.get("head_lift", 2),
+                          recipe.get("head_overlap", 0.35))
     for spec in parts:
         if spec.get("skip") or spec.get("weapon"):
             continue

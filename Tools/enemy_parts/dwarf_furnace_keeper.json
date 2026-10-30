@@ -1,0 +1,46 @@
+{
+  "name": "dwarf_furnace_keeper",
+  "raw": "enemy_parts/dwarf_furnace_keeper_sheet.png",
+  "_note": "3章のドワーフ：炉の番人（鍛え直し）（2026-10-30）。parts はシートの左からの順：頭（兜とひげ）・胴・腕2つ・手2つ・腰の小物。武器は描かない",
+  "height": 28,
+  "part_scale": 0.9,
+  "merge": 2,
+  "colors": 32,
+  "parts": [
+    {
+      "name": "cap",
+      "role": "head"
+    },
+    {
+      "name": "torso",
+      "role": "body"
+    },
+    {
+      "name": "arm_r",
+      "role": "arm"
+    },
+    {
+      "name": "arm_l",
+      "role": "arm"
+    },
+    {
+      "name": "hand_r",
+      "role": "hand"
+    },
+    {
+      "name": "hand_l",
+      "role": "hand"
+    },
+    {
+      "name": "coal_bag",
+      "role": "hang"
+    }
+  ],
+  "role_scale": {
+    "arm": 0.8,
+    "hand": 0.85
+  },
+  "arm_overlap": 0.55,
+  "hand_overlap": 4,
+  "head_overlap": 0.62
+}
