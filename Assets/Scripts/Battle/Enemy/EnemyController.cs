@@ -97,6 +97,8 @@ public class EnemyController : MonoBehaviour
 
     // ★ スキルで呼ばれた敵（魔物使いの「獣の呼び声」）：倒してもWaveの撃破数・奪取・お金に数えない
     [HideInInspector] public bool isSummoned;
+    // ★ 2026-10-30：壊す置物（火薬の樽・水門の歯車など。ObjectiveTarget が作る）。動かず・攻撃せず・奪えず・Wave の撃破数に数えない
+    [HideInInspector] public bool isObjective;
 
     // ★ 獣語りで味方になっている間（プレイヤーの味方として、ほかの敵を襲う）
     public bool IsCharmed => Status != null && Status.Charmed;
@@ -243,6 +245,7 @@ public class EnemyController : MonoBehaviour
         currentHP = maxHP;
         originalMoveSpeed = moveSpeed;
         originalDefense = defensePower;
+        if (isObjective) return;   // ★ 置物：ボスの枠・登場の演出・魔物化の見た目・ひっかく攻撃は付けない
 
         GameObject playerObj =
             GameObject.FindGameObjectWithTag("Player");
@@ -278,6 +281,7 @@ public class EnemyController : MonoBehaviour
     public void OnMeleeHit(Vector2 direction, bool critical, float knockbackScale = 1f, float hitStopScale = 1f)
     {
         if (isDead) return;
+        if (isObjective) return;   // ★ 置物は押されない（光るのは ObjectiveTarget）
         hitStopTimer = (critical ? 0.09f : 0.06f) * Mathf.Max(1f, Mathf.Sqrt(knockbackScale)) * Mathf.Clamp01(hitStopScale);
         Vector2 dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
         knockbackRemaining = (Vector3)(dir * (critical ? 0.22f : 0.14f) * knockbackScale);
@@ -296,6 +300,7 @@ public class EnemyController : MonoBehaviour
 
     void Update()
     {
+        if (isObjective) return;   // ★ 置物は動かない
         // ★ 図鑑：画面に出てきたら「遭遇済み」にする
         if (!encounterRecorded) CheckEncounter();
 
@@ -660,6 +665,15 @@ public class EnemyController : MonoBehaviour
         if (isDead) return;
         if (PlayerController.Downed) return;   // ★ ゲームオーバーの後は倒れない
         isDead = true;
+
+        // ★ 2026-10-30 置物：壊れる演出だけ（図鑑・奪取・お金・撃破数は無し）
+        if (isObjective)
+        {
+            ObjectiveTarget o = GetComponent<ObjectiveTarget>();
+            if (o != null) o.Broken();
+            Destroy(gameObject);
+            return;
+        }
 
         // ★ 2026-10-26 倒れた音（ボス・中ボスは boss_death があればそれ）
         bool bigOne = profile != null && (profile.enemyClass == EnemyClass.S || profile.enemyClass == EnemyClass.A || profile.enemyClass == EnemyClass.B);

@@ -83,9 +83,11 @@ public class WaveTextUI : MonoBehaviour
 
         // ★ 2026-10-23：旗が降りてくる演出に変えた（StageCinematics）。前の文字だけの演出は出さない
         waveText.text = "";
+        // ★ 2026-10-30：勝利条件（殲滅せよ・生き残れ・破壊せよ）も出す
         StageCinematics.Wave(waveIndex, total,
             wave.isSpecialWave ? wave.specialWaveText : null,
-            wave.isSpecialWave ? wave.specialWaveColor : (Color?)null);
+            wave.isSpecialWave ? wave.specialWaveColor : (Color?)null,
+            Chapter0.IsPlaying ? null : stageScrollManager.GoalText(waveIndex), wave.goal);
     }
 
     // スケールポップ＋フェードの演出本体

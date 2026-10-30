@@ -24,6 +24,16 @@ public class StageScrollManager : MonoBehaviour
     // EnemySpawnerへの参照
     private EnemySpawner enemySpawner;
 
+    // ★ 2026-10-30 勝利条件（WaveData.goal）
+    float surviveTimer;
+    int objectivesTotal, objectivesBroken;
+    bool goalReached;
+    public WaveData CurrentWave => waves.Count > 0 && currentWaveIndex < waves.Count ? waves[currentWaveIndex] : null;
+    public float SurviveLeft => CurrentWave != null ? Mathf.Max(0f, CurrentWave.surviveSeconds - surviveTimer) : 0f;
+    public int ObjectivesTotal => objectivesTotal;
+    public int ObjectivesBroken => objectivesBroken;
+    public bool IsFastForwarding => isFastForwarding;
+
     // 外から読めるプロパティ
     public float CurrentScrollSpeed => currentScrollSpeed;
     public int CurrentWaveIndex => currentWaveIndex;
@@ -137,6 +147,13 @@ public class StageScrollManager : MonoBehaviour
             return;
         }
 
+        // ★ 壊す Wave は、置物が画面の外へ流れていかないよう止める
+        if (wave.goal == WaveGoal.Destroy && objectivesTotal > 0)
+        {
+            currentScrollSpeed = 0f;
+            return;
+        }
+
         switch (wave.scrollMode)
         {
             case ScrollMode.Constant:
@@ -203,9 +220,78 @@ public class StageScrollManager : MonoBehaviour
             Debug.Log($"=== Wave開始：{wave.waveName} " +
                       $"（敵{wave.GetTotalEnemyCount()}体）===");
 
+        // ★ 2026-10-30 勝利条件
+        surviveTimer = 0f;
+        goalReached = false;
+        SpawnObjectives(wave);
+
         // ★ WaveData丸ごと渡す
+        bool loop = wave.goal == WaveGoal.Survive || (wave.goal == WaveGoal.Destroy && wave.spawnUntilGoal);
         if (enemySpawner != null)
-            enemySpawner.StartWaveSpawn(wave, OnEnemySpawned);
+            enemySpawner.StartWaveSpawn(wave, OnEnemySpawned, loop);
+        WaveGoalHUD.Show(this);
+    }
+
+    // ━━━ 勝利条件（2026-10-30）━━━
+    void SpawnObjectives(WaveData wave)
+    {
+        ObjectiveTarget.OnBroken -= OnObjectiveBroken;
+        objectivesTotal = 0;
+        objectivesBroken = 0;
+        if (wave.goal != WaveGoal.Destroy) return;
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        Vector3 origin = player != null ? player.transform.position : Vector3.zero;
+        origin.z = 0f;
+        int i = 0;
+        foreach (WaveObjective o in wave.objectives)
+            if (ObjectiveTarget.Spawn(o, origin + (Vector3)o.position, i) != null) { i++; objectivesTotal++; }
+        if (objectivesTotal > 0) ObjectiveTarget.OnBroken += OnObjectiveBroken;
+    }
+
+    void OnObjectiveBroken(ObjectiveTarget t)
+    {
+        objectivesBroken++;
+        WaveGoalHUD.Pulse();
+    }
+
+    void OnDestroy() => ObjectiveTarget.OnBroken -= OnObjectiveBroken;
+
+    // Wave の勝利条件の文（始まりの演出と画面の上に出す）
+    public string GoalText(int index)
+    {
+        if (index < 0 || index >= waves.Count) return "";
+        WaveData w = waves[index];
+        if (!string.IsNullOrEmpty(w.goalTextOverride)) return w.goalTextOverride;
+        switch (w.goal)
+        {
+            case WaveGoal.Survive:
+                return $"{Mathf.RoundToInt(w.surviveSeconds)}秒間 生き残れ";
+            case WaveGoal.Destroy:
+            {
+                int n = 0;
+                foreach (WaveObjective o in w.objectives) if (o != null && o.sprite != null) n++;
+                string name = string.IsNullOrEmpty(w.goalTargetName) ? "標的" : w.goalTargetName;
+                if (n <= 1) return $"{name}を破壊せよ";
+                return $"{name}を{n}{(n <= 9 ? "つ" : "個")}破壊せよ";
+            }
+            default:
+                string boss = BossName(w);
+                return boss != null ? $"{boss}を討て" : "敵を殲滅せよ";
+        }
+    }
+
+    static string BossName(WaveData wave)
+    {
+        if (!IsBossWave(wave)) return null;
+        foreach (EnemySpawnEntry e in wave.enemyEntries)
+        {
+            EnemyController ec = e.enemyPrefab != null ? e.enemyPrefab.GetComponent<EnemyController>() : null;
+            if (ec == null || ec.profile == null) continue;
+            EnemyClass c = ec.profile.enemyClass;
+            if (c == EnemyClass.S || c == EnemyClass.A || (c == EnemyClass.B && ec.maxHP >= 200f))
+                return string.IsNullOrEmpty(ec.profile.jobName) ? null : ec.profile.jobName;
+        }
+        return null;
     }
 
     // 敵が1体出現するたびに呼ばれる
@@ -232,12 +318,46 @@ public class StageScrollManager : MonoBehaviour
     // Waveクリア確認
     void CheckWaveClear()
     {
+        if (goalReached) return;
+        WaveData w = waves[currentWaveIndex];
+        if (w.goal == WaveGoal.Survive)
+        {
+            if (!TutorialHold.SpawnStopped && !PlayerController.Downed) surviveTimer += Time.deltaTime;
+            if (surviveTimer >= w.surviveSeconds) ReachGoal(w);
+            return;
+        }
+        if (w.goal == WaveGoal.Destroy && objectivesTotal > 0)
+        {
+            if (objectivesBroken >= objectivesTotal) ReachGoal(w);
+            return;
+        }
+
         if (!allEnemiesSpawned) return;
 
         // ★ GetTotalEnemyCount()で合計数を取得
         if (enemiesDefeated >=
             waves[currentWaveIndex].GetTotalEnemyCount())
             OnWaveEnd(waves[currentWaveIndex]);
+    }
+
+    // 「生き残れ」「壊せ」を満たした：残っている敵を消して、「達成」の判子を押してから次へ
+    void ReachGoal(WaveData wave)
+    {
+        if (PlayerController.Downed) return;
+        goalReached = true;
+        ObjectiveTarget.OnBroken -= OnObjectiveBroken;
+        if (enemySpawner != null) enemySpawner.DismissWaveEnemies();
+        WaveGoalHUD.Complete();
+        StartCoroutine(AfterGoal(wave));
+    }
+
+    IEnumerator AfterGoal(WaveData wave)
+    {
+        currentScrollSpeed = 0f;
+        isFastForwarding = true;   // 判子の間は Update を止める
+        yield return new WaitForSeconds(0.9f);
+        isFastForwarding = false;
+        OnWaveEnd(wave);
     }
 
     void OnWaveEnd(WaveData wave)
@@ -249,6 +369,7 @@ public class StageScrollManager : MonoBehaviour
 
         int nextIndex = currentWaveIndex + 1;
 
+        WaveGoalHUD.Hide();
         if (nextIndex < waves.Count)
         {
             StartCoroutine(

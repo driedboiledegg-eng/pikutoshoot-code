@@ -43,21 +43,32 @@ public static class StageCinematics
     static string Num(int n) => n >= 1 && n <= Kanji.Length ? Kanji[n - 1] : n.ToString();
 
     // ━━━ Waveの切り替え ━━━
-    public static void Wave(int index, int total, string specialText = null, Color? specialColor = null)
+    // ★ 2026-10-30：goal（勝利条件の文）を、下の黒い帯に出す。「勝利条件」の見出し → 判子がどんと押され → 文が1文字ずつ → 墨の線
+    public static void Wave(int index, int total, string specialText = null, Color? specialColor = null,
+                            string goal = null, WaveGoal kind = WaveGoal.Annihilate)
     {
         RectTransform root = Root();
         bool last = index == total - 1 && total > 1;
         string title = !string.IsNullOrEmpty(specialText) ? specialText : last ? "最終波" : $"第{Num(index + 1)}波";
         string sub = last ? "これが最後の群れ" : $"残り {total - index - 1} 波";
         Color tint = specialColor ?? (last ? new Color(1f, 0.55f, 0.5f) : Color.white);
-        runner.StartCoroutine(WaveRoutine(root, title, sub, tint, last || specialColor.HasValue));
+        runner.StartCoroutine(WaveRoutine(root, title, sub, tint, last || specialColor.HasValue, goal, kind));
     }
+
+    // 勝利条件の種類ごとの判子の字と色
+    public static string GoalSeal(WaveGoal kind) => kind == WaveGoal.Survive ? "守" : kind == WaveGoal.Destroy ? "破" : "討";
+    public static Color GoalColor(WaveGoal kind) =>
+        kind == WaveGoal.Survive ? new Color(0.55f, 0.85f, 1f) :
+        kind == WaveGoal.Destroy ? new Color(1f, 0.66f, 0.3f) :
+        new Color(1f, 0.88f, 0.6f);
 
     // 演出の途中か（ボスの登場は、Waveの演出が終わってから）
     static bool waveBusy;
 
-    static IEnumerator WaveRoutine(RectTransform root, string title, string sub, Color tint, bool strong)
+    static IEnumerator WaveRoutine(RectTransform root, string title, string sub, Color tint, bool strong,
+                                   string goal = null, WaveGoal kind = WaveGoal.Annihilate)
     {
+        bool hasGoal = !string.IsNullOrEmpty(goal);
         waveBusy = true;
         RectTransform group = UITheme.NewRect("Wave", root);
         UITheme.Stretch(group);
@@ -85,8 +96,79 @@ public static class StageCinematics
         smr.anchoredPosition = new Vector2(0f, 70f);
         smr.sizeDelta = new Vector2(0f, 70f);
 
+        // ━━━ 勝利条件（下の黒い帯）━━━
+        //   上の段：「― 勝利条件 ―」の小さな見出し
+        //   中の段：左に朱の判子（討・守・破）、右に条件の文（1文字ずつ）。下を墨の線が走る
+        //   下の段：今までの「残り N 波」を小さく
+        TextMeshProUGUI head = null, goalText = null, seal = null;
+        Image sealImg = null, goalInk = null;
+        RectTransform goalRow = null;
+        Color goalColor = GoalColor(kind);
+        if (hasGoal)
+        {
+            small.fontSize = 28f;
+            smr.anchoredPosition = new Vector2(0f, 18f);
+            smr.sizeDelta = new Vector2(0f, 40f);
+            small.color = new Color(1f, 0.92f, 0.8f, 0.75f);
+
+            head = UITheme.NewText(group, "― 勝利条件 ―", 30f, new Color(0.95f, 0.78f, 0.45f, 1f), TextAlignmentOptions.Center, "GoalHead");
+            head.characterSpacing = 18f;
+            RectTransform hr = head.rectTransform;
+            hr.anchorMin = new Vector2(0f, 0f); hr.anchorMax = new Vector2(1f, 0f);
+            hr.pivot = new Vector2(0.5f, 0f);
+            hr.anchoredPosition = new Vector2(0f, 168f);
+            hr.sizeDelta = new Vector2(0f, 40f);
+
+            goalRow = UITheme.NewRect("GoalRow", group);
+            goalRow.anchorMin = goalRow.anchorMax = new Vector2(0.5f, 0f);
+            goalRow.pivot = new Vector2(0.5f, 0.5f);
+            goalRow.anchoredPosition = new Vector2(0f, 110f);
+            goalRow.sizeDelta = new Vector2(980f, 90f);
+
+            // 文の幅に合わせて、判子と文を真ん中にそろえる
+            float fontSize = goal.Length > 12 ? 50f : 60f;
+            goalText = UITheme.NewText(goalRow, goal, fontSize, goalColor, TextAlignmentOptions.Left, "Goal");
+            goalText.textWrappingMode = TextWrappingModes.NoWrap;
+            goalText.outlineWidth = 0.22f; goalText.outlineColor = new Color32(25, 12, 8, 255);
+            goalText.characterSpacing = 6f;
+            goalText.ForceMeshUpdate();
+            float textW = Mathf.Min(820f, goalText.preferredWidth);
+            const float sealW = 84f, gap = 22f;
+            float left = -(sealW + gap + textW) * 0.5f;
+            RectTransform gr = goalText.rectTransform;
+            gr.anchorMin = gr.anchorMax = new Vector2(0.5f, 0.5f);
+            gr.pivot = new Vector2(0f, 0.5f);
+            gr.anchoredPosition = new Vector2(left + sealW + gap, 0f);
+            gr.sizeDelta = new Vector2(textW + 40f, 90f);
+            goalText.maxVisibleCharacters = 0;
+
+            sealImg = UITheme.NewPanel(goalRow, new Color(0.9f, 0.18f, 0.12f, 0.95f), "Seal");
+            Sprite ink = UIArt.Get("Stamps/stamp_rect");
+            if (ink != null) { sealImg.sprite = ink; sealImg.type = Image.Type.Simple; }
+            RectTransform sr = sealImg.rectTransform;
+            sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.5f);
+            sr.anchoredPosition = new Vector2(left + sealW * 0.5f, 0f);
+            sr.sizeDelta = new Vector2(sealW, sealW);
+            sr.localRotation = Quaternion.Euler(0f, 0f, -8f);
+            seal = Text(sr, GoalSeal(kind), 56f, Vector2.zero, ink != null ? new Color(0.95f, 0.16f, 0.1f, 1f) : UITheme.LightText);
+            seal.fontStyle = FontStyles.Bold;
+            seal.outlineWidth = 0.1f;
+            sealImg.gameObject.SetActive(false);
+
+            goalInk = UITheme.NewPanel(goalRow, new Color(goalColor.r * 0.55f, goalColor.g * 0.35f, goalColor.b * 0.25f, 0.9f), "GoalInk");
+            goalInk.sprite = PaperSprites.Rule; goalInk.type = Image.Type.Sliced;
+            RectTransform ir = goalInk.rectTransform;
+            ir.anchorMin = ir.anchorMax = new Vector2(0.5f, 0.5f);
+            ir.pivot = new Vector2(0f, 0.5f);
+            ir.anchoredPosition = new Vector2(left + sealW + gap, -40f);
+            ir.sizeDelta = new Vector2(0f, 12f);
+            goalInk.transform.SetSiblingIndex(0);
+        }
+
         float t = 0f;
-        const float drop = 0.45f, hold = 1.15f, rise = 0.4f;
+        float drop = 0.45f, hold = hasGoal ? 1.75f : 1.15f, rise = 0.4f;
+        bool sealed_ = false;
+        float sealAt = drop + 0.05f, typeAt = drop + 0.25f;
         float homeY = -SafeTop(root) - 4f;
         if (strong) CameraShake.Shake(0.1f, 0.25f);
         while (t < drop + hold + rise)
@@ -105,6 +187,42 @@ public static class StageCinematics
             br.localRotation = Quaternion.Euler(0f, 0f, swing);
 
             small.alpha = Mathf.Clamp01((t - drop) / 0.25f) * (t > drop + hold ? 1f - (t - drop - hold) / rise : 1f);
+
+            if (hasGoal)
+            {
+                float fadeOut = t > drop + hold ? 1f - Mathf.Clamp01((t - drop - hold) / rise) : 1f;
+                // 見出し：帯が開いたら、字の間が詰まりながら現れる
+                float hk = Mathf.Clamp01((t - 0.2f) / 0.3f);
+                head.alpha = hk * fadeOut;
+                head.characterSpacing = Mathf.Lerp(40f, 18f, Ease(hk));
+                // 判子：大きく上から落ちてきて、どんと押される
+                float sk = (t - sealAt) / 0.16f;
+                if (sk > 0f)
+                {
+                    sealImg.gameObject.SetActive(true);
+                    sealImg.rectTransform.localScale = Vector3.one * Mathf.Lerp(2.6f, 1f, Mathf.Clamp01(sk));
+                    Color c = sealImg.color; c.a = 0.95f * Mathf.Clamp01(sk * 2f) * fadeOut; sealImg.color = c;
+                    seal.alpha = Mathf.Clamp01(sk * 2f) * fadeOut;
+                    if (sk >= 1f && !sealed_)
+                    {
+                        sealed_ = true;
+                        CameraShake.Shake(0.06f, 0.15f);
+                        Sound.Play(Sound.UiStamp, 0.8f);
+                    }
+                }
+                // 条件の文：1文字ずつ。全部出たら、ぽんと少し大きくなって戻る
+                int n = goalText.text.Length;
+                int shown = Mathf.Clamp(Mathf.FloorToInt((t - typeAt) / 0.05f), 0, n);
+                goalText.maxVisibleCharacters = shown;
+                float doneT = typeAt + n * 0.05f;
+                float pop = t > doneT ? Mathf.Sin(Mathf.Clamp01((t - doneT) / 0.2f) * Mathf.PI) : 0f;
+                goalText.rectTransform.localScale = Vector3.one * (1f + 0.08f * pop);
+                goalText.alpha = fadeOut;
+                // 墨の線：文を追いかけて左から右へ
+                float lk = Ease(Mathf.Clamp01((t - typeAt - 0.1f) / Mathf.Max(0.3f, n * 0.05f)));
+                goalInk.rectTransform.sizeDelta = new Vector2(goalText.rectTransform.sizeDelta.x * lk, 12f);
+                Color ic = goalInk.color; ic.a = 0.9f * fadeOut; goalInk.color = ic;
+            }
             cg.alpha = t > drop + hold ? 1f - Mathf.Clamp01((t - drop - hold) / rise) : Mathf.Min(1f, t * 4f);
             yield return null;
         }

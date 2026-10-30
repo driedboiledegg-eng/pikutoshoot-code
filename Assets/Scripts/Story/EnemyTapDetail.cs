@@ -199,7 +199,7 @@ public class EnemyTapDetail : MonoBehaviour
         float hitDistance = float.MaxValue;
         foreach (EnemyController ec in FindObjectsOfType<EnemyController>())
         {
-            if (ec.GetCurrentHP() <= 0f) continue;
+            if (ec.GetCurrentHP() <= 0f || ec.isObjective) continue;
             Bounds b = BodyBounds(ec);
             b.Expand(TapPadding * 2f);
             if (!b.Contains(new Vector3(world.x, world.y, b.center.z))) continue;
@@ -215,14 +215,14 @@ public class EnemyTapDetail : MonoBehaviour
         foreach (Collider2D col in Physics2D.OverlapPointAll(world))
         {
             EnemyController ec = col.GetComponentInParent<EnemyController>();
-            if (ec != null && ec.GetCurrentHP() > 0f) return ec;
+            if (ec != null && ec.GetCurrentHP() > 0f && !ec.isObjective) return ec;
         }
 
         EnemyController best = null;
         float bestDistance = PickRadius;
         foreach (EnemyController ec in FindObjectsOfType<EnemyController>())
         {
-            if (ec.GetCurrentHP() <= 0f) continue;
+            if (ec.GetCurrentHP() <= 0f || ec.isObjective) continue;
             float d = Vector2.Distance(world, ec.transform.position);
             if (d < bestDistance)
             {

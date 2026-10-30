@@ -9,13 +9,15 @@ public class EnemySpawner : MonoBehaviour
     public float spawnMargin = 6f;
 
     // Wave開始（StageScrollManagerから呼ばれる）
+    // loop：一覧を出し終えたら、また最初から出し続ける（2026-10-30 勝利条件が「生き残れ」「壊せ」の Wave）
     public void StartWaveSpawn(
         WaveData waveData,
-        Action onEnemySpawned)
+        Action onEnemySpawned,
+        bool loop = false)
     {
         StopAllCoroutines();
         DismissReinforcements();
-        StartCoroutine(SpawnLoop(waveData, onEnemySpawned));
+        StartCoroutine(SpawnLoop(waveData, onEnemySpawned, loop));
         if (waveData.reinforcements != null && waveData.reinforcements.Exists(p => p != null))
             StartCoroutine(ReinforceLoop(waveData));
     }
@@ -54,6 +56,18 @@ public class EnemySpawner : MonoBehaviour
         DismissReinforcements();
     }
 
+    // ★ 2026-10-30：勝利条件を満たした時、残っている敵を消す（倒した扱いにはしない。奪取・お金も無し）
+    public void DismissWaveEnemies()
+    {
+        StopReinforcements();
+        foreach (EnemyController e in new List<EnemyController>(EnemyController.Active))
+        {
+            if (e == null || e.isObjective || e.IsDeadNow) continue;
+            HitEffectManager.PlayKillEffect(e.transform.position);
+            Destroy(e.gameObject);
+        }
+    }
+
     void DismissReinforcements()
     {
         foreach (GameObject g in reinforced)
@@ -67,7 +81,8 @@ public class EnemySpawner : MonoBehaviour
 
     IEnumerator SpawnLoop(
         WaveData waveData,
-        Action onEnemySpawned)
+        Action onEnemySpawned,
+        bool loop)
     {
         // 敵のリストを順番通りに並べる
         // 例：EnemyA×3, EnemyB×2 → [A,A,A,B,B]
@@ -93,10 +108,15 @@ public class EnemySpawner : MonoBehaviour
         }
 
         bool scatter = Scatter;
+        if (groups.Count == 0) yield break;
+        do
+        {
         foreach (List<GameObject> group in groups)
         {
             // ★ チュートリアルで止めている間は出さない
             while (TutorialHold.SpawnStopped) yield return null;
+            // ★ 出し続ける Wave は、画面に敵が多すぎる間は待つ（増え続けないように）
+            while (loop && AliveCount() >= LoopCap) yield return null;
             for (int i = 0; i < group.Count; i++)
             {
                 SpawnEnemy(group[i], i, group.Count);
@@ -108,9 +128,19 @@ public class EnemySpawner : MonoBehaviour
             float wait = waveData.spawnInterval * (scatter ? UnityEngine.Random.Range(0.65f, 1.35f) : 1f);
             yield return new WaitForSeconds(wait);
         }
+        } while (loop);
     }
 
     const int PackSize = 3;
+    const int LoopCap = 10;
+
+    static int AliveCount()
+    {
+        int n = 0;
+        foreach (EnemyController e in EnemyController.Active)
+            if (e != null && !e.isObjective && !e.isSummoned && !e.IsDeadNow) n++;
+        return n;
+    }
 
     static bool IsUnarmed(GameObject prefab) =>
         prefab != null && prefab.GetComponentInChildren<EnemyWeapon>(true) == null
