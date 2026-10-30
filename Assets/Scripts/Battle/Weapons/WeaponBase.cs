@@ -299,12 +299,10 @@ public abstract class WeaponBase : MonoBehaviour
         if (holdSource == null && player != null && player.GetComponent<ReleaseRangePreview>() == null && player.CompareTag("Player"))
             player.gameObject.AddComponent<ReleaseRangePreview>();
 
-        // ★ 遠距離武器の、溜め（光が集まって大きくなる）と、溜め撃ちの後のオーバーヒート（赤く熱を持ち、湯気）（2026-10-23）
-        if (!InvertHoldRadius && holdSource == null && GetComponent<WeaponChargeFx>() == null)
+        // ★ 溜め（光が集まって大きくなる・満タンで金色に光る）と、溜められない時間（オーバーヒート：赤く熱を持ち、湯気）（2026-10-23）
+        //   2026-10-29：近接にも付けた（遠距離と同じ見た目。前の近接の待ちの見た目 MeleeRecoverFx はやめた）
+        if (holdSource == null && GetComponent<WeaponChargeFx>() == null)
             gameObject.AddComponent<WeaponChargeFx>().weapon = this;
-        // ★ 近接の、薙ぎ払いの後の待ち（時計のように点が灯っていく・灰色に沈む・戻ると白く光る）
-        if (InvertHoldRadius && holdSource == null && weaponType == WeaponType.Attack && GetComponent<MeleeRecoverFx>() == null)
-            gameObject.AddComponent<MeleeRecoverFx>().weapon = this;
 
         // ★ 軌道上の魔法陣リング。ゴーストパスと役割が重なるので、リングがある時はパスを出さない
         if (enableOrbitRing && player != null)
