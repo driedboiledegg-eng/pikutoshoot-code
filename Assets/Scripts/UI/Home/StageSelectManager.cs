@@ -211,6 +211,7 @@ public class StageSelectManager : MonoBehaviour
     public void FocusStage(StageData stage)
     {
         if (stage == null) return;
+        if (!StageProgress.IsUnlocked(stage)) return;   // ★ 2026-10-29 まだ行けないステージは選ばない（図鑑などから）
 
         for (int i = 0; i < continents.Count; i++)
         {
@@ -1304,6 +1305,13 @@ public class StageSelectManager : MonoBehaviour
     {
         if (EffectsPlaying) return;   // ★ 演出の最中は挑めない
         if (selectedStage == null) return;
+        // ★ 2026-10-29：まだ行けないステージには挑めない（図鑑から選べてしまう不具合の、最後の守り）
+        if (!StageProgress.IsUnlocked(selectedStage))
+        {
+            StoryUI.Ensure();
+            StoryUI.Whisper("まだ行けない場所だ");
+            return;
+        }
 
         // ★ 選択したステージをGameManagerに保存
         if (GameManager.Instance != null)

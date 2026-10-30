@@ -609,6 +609,7 @@ public class EncyclopediaUI : MonoBehaviour
 
     void JumpToStage(StageData stage)
     {
+        if (!StageProgress.IsUnlocked(stage)) return;   // ★ 2026-10-29 まだ行けないステージへは飛ばない
         if (HomeSceneManager.Instance != null)
             HomeSceneManager.Instance.OpenStageSelectAt(stage);
     }
@@ -942,13 +943,15 @@ public class EncyclopediaUI : MonoBehaviour
 
     LinkData StageLink(StageData st)
     {
+        // ★ 2026-10-29：まだ行けないステージは、名前も絵も伏せて「未開放」。押してもステージへ飛ばない
+        //   （前は名前の後に「（未解放）」と付くだけで、押すとそのステージを選んで挑戦できてしまった）
         bool unlocked = StageProgress.IsUnlocked(st);
         return new LinkData
         {
-            label = st.stageName + (unlocked ? "" : "（未解放）"),
-            icon = st.stageImage,
+            label = unlocked ? st.stageName : "？？？（未開放）",
+            icon = unlocked ? st.stageImage : null,
             labelColor = unlocked ? textColor : subTextColor,
-            onClick = () => JumpToStage(st),
+            onClick = unlocked ? () => JumpToStage(st) : (Action)null,
         };
     }
 
