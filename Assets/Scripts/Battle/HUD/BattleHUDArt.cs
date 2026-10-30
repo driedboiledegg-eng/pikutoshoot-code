@@ -29,7 +29,9 @@ public static class BattleHUDArt
     }
 
     // HP・MPのバーの大きさ（画面の真ん中から。上の辺の高さ）
-    const float BarWidth = 520f, BarHeight = 52f, BarGap = 8f, BarTopY = -262f;
+    public const float BarWidth = 520f, BarHeight = 52f, BarGap = 8f, BarTopY = -262f;
+    // HPの上の辺から、MPの下の辺までの高さ
+    public const float BarsHeight = BarHeight * 2f + BarGap;
 
     static void Resize(Image fill, float width, float height, float topY)
     {

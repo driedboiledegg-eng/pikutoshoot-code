@@ -26,16 +26,71 @@ public class HPBarUI : MonoBehaviour
             StatusIconRow row = StatusIconRow.Create(frame, 44f, 6f, true,
                 () => self != null && self.player != null ? self.player.gameObject : null);
             RectTransform r = row.Rect;
-            r.anchorMin = r.anchorMax = new Vector2(0f, 1f);
-            r.pivot = new Vector2(0f, 0f);
+            // ★ 2026-10-30：バーをキャラクターの足元へ寄せたので、印は MP バーの下へ（上だとキャラクターに重なる）
+            r.anchorMin = r.anchorMax = new Vector2(0f, 0f);
+            r.pivot = new Vector2(0f, 1f);
             r.sizeDelta = new Vector2(500f, 44f);
-            r.anchoredPosition = new Vector2(8f, 6f);
+            r.anchoredPosition = new Vector2(8f, -(BattleHUDArt.BarHeight + BattleHUDArt.BarGap) - 6f);
         }
+        hpFrame = frame;
+        mpFrame = mpBarFill != null ? mpBarFill.transform.parent as RectTransform : null;
+        lastHP = player != null ? player.CurrentHP : 0f;
+        LowHPWarning.Create(this);
+    }
+
+    // ━━━ キャラクターの足元に付いて動く（2026-10-30）━━━
+    //   実機で「HP・MPを見逃す」と言われたため。画面に固定の位置だと、カメラが引くとキャラクターから離れていた
+    [Header("足元に付ける")]
+    [Tooltip("キャラクターの中心から、HPバーの上の辺までの距離（世界の単位。結晶と足元の光の下）")]
+    public float feetOffset = 0.55f;
+    [Tooltip("スキルボタンの上の辺（画面の下から）。バーはこれより下へは行かない")]
+    public float skillBarTop = 560f;
+
+    RectTransform hpFrame, mpFrame;
+    float lastHP, shakeT;
+    const float ShakeTime = 0.25f;
+
+    void FollowPlayer()
+    {
+        if (hpFrame == null || player == null) return;
+        RectTransform parent = hpFrame.parent as RectTransform;
+        Camera cam = Camera.main;
+        if (parent == null || cam == null) return;
+        Vector3 feet = player.transform.position + Vector3.down * feetOffset;
+        Vector2 screen = cam.WorldToScreenPoint(feet);
+        Canvas c = parent.GetComponentInParent<Canvas>();
+        Camera uiCam = c != null && c.renderMode != RenderMode.ScreenSpaceOverlay ? c.worldCamera : null;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, uiCam, out Vector2 local)) return;
+
+        // 親（Canvas）の真ん中からの位置にする（バーの anchor は真ん中）
+        Vector2 center = parent.rect.center;
+        float top = local.y - center.y;
+        // スキルボタン・状態の印と重ならない高さまで
+        float lowest = -parent.rect.height * 0.5f + skillBarTop + BattleHUDArt.BarsHeight + 56f;
+        top = Mathf.Max(top, lowest);
+
+        // 攻撃を受けた時に少し揺らす
+        float shake = 0f;
+        if (shakeT > 0f)
+        {
+            shakeT -= Time.unscaledDeltaTime;
+            shake = Mathf.Sin(shakeT * 90f) * 10f * Mathf.Clamp01(shakeT / ShakeTime);
+        }
+        hpFrame.anchoredPosition = new Vector2(shake, top);
+        if (mpFrame != null) mpFrame.anchoredPosition = new Vector2(0f, top - BattleHUDArt.BarHeight - BattleHUDArt.BarGap);
     }
 
     void Update()
     {
         if (player == null) return;
+
+        if (player.CurrentHP < lastHP - 0.01f)
+        {
+            shakeT = ShakeTime;
+            LowHPWarning.Hit(lastHP - player.CurrentHP, player.MaxHP);
+        }
+        lastHP = player.CurrentHP;
+        FollowPlayer();
 
         // HPバー更新
         // ★ 数字（バーの上に「152 / 200」）。2026-10-23：バーだけでは残りが分かりにくかった
