@@ -4,8 +4,9 @@ using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 2章：分身（エルフの王子の分身。2026-10-28）
-//   プレイヤーが使う：しばらくの間、装備している武器が1本ずつ光の分身になって後ろに浮き、
-//                     いちばん近い敵へ光の矢で援護射撃をする（分身は本物より弱く、溜め撃ちはしない）
+//   プレイヤーが使う（2026-10-29 作り直し）：使った瞬間、装備している武器それぞれの幻影が、その武器の所に現れる。
+//                     幻影は元の武器と同じ動きの武器で、強さは半分・元の武器と逆回り・溜めはしない（WeaponSlotManager.SpawnPhantom）。
+//                     （前は、武器の絵が後ろに浮いて光の矢を撃つだけで、使っているか分かりにくかった）
 //   敵が使う：自分の写し（光の姿）を周りに出す。写しは本体といっしょに、同時に光の矢を放つ。
 //             放つ前に、射線が細く光る（見てかわす）
 //   ★ 2026-10-28：敵の分身の敵（enemyClonePrefabs）が入っていれば、光の写しの代わりに、本物の分身を呼ぶ
@@ -34,8 +35,10 @@ public class SplitImageSkill : SkillBase
     public int enemyCopies = 2;
     [Tooltip("射線が光ってから放つまで（秒。敵が使う時）")]
     public float warnTime = 0.45f;
-    [Tooltip("プレイヤーの分身1本あたりのダメージの倍率（スキルのダメージに掛ける）")]
+    [Tooltip("（前の作り）プレイヤーの分身1本あたりのダメージの倍率。2026-10-29 から使わない")]
     public float playerDamageScale = 0.6f;
+    [Tooltip("プレイヤーの武器の幻影の強さ（元の武器の何倍か。2026-10-29）")]
+    public float phantomScale = 0.5f;
     public Color color = new Color(0.95f, 0.9f, 0.45f, 0.85f);
     [Tooltip("敵が使う時に呼ぶ分身（敵の Prefab）。入っていれば、光の写しの代わりにこの敵を1体ずつ呼ぶ（いる間は呼ばない）")]
     public GameObject[] enemyClonePrefabs;
@@ -82,10 +85,11 @@ public class SplitImageSkill : SkillBase
         }
         else if (caster is PlayerSkillCaster pc && pc.Player != null)
         {
-            foreach (WeaponBase w in pc.Player.GetComponentsInChildren<WeaponBase>())
-                if (w.weaponData != null) sprites.Add(w.weaponData.weaponSprite != null ? w.weaponData.weaponSprite : w.weaponData.iconSprite);
-            for (int i = 0; i < extra && sprites.Count > 0; i++) sprites.Add(sprites[0]);
-            damage *= playerDamageScale;
+            // ★ 2026-10-29：プレイヤーが使うと、装備している武器それぞれの幻影が、その場に現れる。
+            //   幻影は元の武器と同じ動きをする武器で、強さは半分（phantomScale）、回る向きは元の武器と逆。時間がたつと消える
+            //   Lv5：いちばん前の武器の幻影がもう1つ（反対側から）
+            PlayerPhantoms(pc.Player, d, extra);
+            return;
         }
         if (sprites.Count == 0) return;
 
@@ -169,6 +173,32 @@ public class SplitImageSkill : SkillBase
             }
     }
 
+    // ━━━ プレイヤー：武器の幻影（2026-10-29）━━━
+    void PlayerPhantoms(PlayerController player, float d, int extra)
+    {
+        WeaponSlotManager slots = WeaponSlotManager.Instance;
+        if (slots == null) return;
+        List<WeaponBase> originals = new List<WeaponBase>();
+        foreach (WeaponBase w in player.GetComponentsInChildren<WeaponBase>())
+            if (w != null && w.weaponData != null && !w.isPhantom && w.holdSource == null) originals.Add(w);
+        if (originals.Count == 0) return;
+
+        SkillFx.Burst(CasterPosition, 0.4f, 3f, color, 0.5f);
+        SkillParticles.Burst(CasterPosition + Vector3.up * 0.3f, color, 30, 4f, 0.6f, 0.14f);
+        RallyGlow.Attach(player.transform, d, SkillFx.A(color, 0.7f), 1.6f);   // 続いている間、足元が光る
+        Color tint = new Color(1f, 0.93f, 0.6f, 1f);
+        foreach (WeaponBase w in originals)
+        {
+            SkillFx.Beam(CasterPosition, w.transform.position, SkillFx.A(color, 0.6f), 0.3f, 0.12f);   // 本体から光が分かれる
+            slots.SpawnPhantom(w, phantomScale, d, tint);
+        }
+        for (int i = 0; i < extra; i++)
+        {
+            WeaponBase p = slots.SpawnPhantom(originals[0], phantomScale, d, tint);
+            if (p != null) p.startAngle = originals[0].CurrentAngle + 180f;
+        }
+    }
+
     // ━━━ 本物の分身を呼ぶ（敵）━━━
     //   本体の左右（本体に重ならない距離）に魔法陣が開き、そこから分身が現れる
     IEnumerator CallClones()
@@ -245,9 +275,9 @@ public class SplitImageSkill : SkillBase
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
-        o.Add(("分身", "装備している武器の数" + (level >= 5 ? "＋1" : "")));
-        o.Add(("撃つ間隔", Sec(fireInterval)));
-        o.Add(("1発", "スキルのダメージの" + Pct(playerDamageScale)));
+        o.Add(("幻影", "装備している武器それぞれ" + (level >= 5 ? "＋1" : "")));
+        o.Add(("強さ", "元の武器の" + Pct(phantomScale)));
+        o.Add(("回り方", "元の武器と逆回り"));
         o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
     }
 }

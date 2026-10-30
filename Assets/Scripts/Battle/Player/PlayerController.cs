@@ -42,7 +42,7 @@ public class PlayerController : MonoBehaviour
                 weaponPowerSum = 0f;
                 GetComponentsInChildren(weaponBuffer);   // ★ 毎フレーム配列を作らない
                 foreach (WeaponBase w in weaponBuffer)
-                    if (w != null && w.enabled) weaponPowerSum += w.attackPower;
+                    if (w != null && w.enabled && !w.isPhantom) weaponPowerSum += w.attackPower;   // ★ 2026-10-29 分身の幻影は数えない
             }
             return weaponPowerSum;
         }

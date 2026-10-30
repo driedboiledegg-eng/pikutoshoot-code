@@ -217,6 +217,12 @@ public abstract class WeaponBase : MonoBehaviour
     private float stateTimer = 0f;
 
     protected float currentAngle = 0f;
+    public float CurrentAngle => currentAngle;
+
+    // ★ 2026-10-29 分身の幻影（SplitImageSkill）：元の武器の写し。強さは powerScale 倍、回る向きは orbitDirection（-1 で逆回り）
+    [HideInInspector] public bool isPhantom;
+    [HideInInspector] public float powerScale = 1f;
+    [HideInInspector] public float orbitDirection = 1f;
     protected float currentRadius;
 
     // ★ カメラの自動ズームなど、外部から現在の公転半径を
@@ -644,6 +650,7 @@ public abstract class WeaponBase : MonoBehaviour
             GameLog.Verbose("クリティカル！");
         }
         damage *= attackDamageMultiplier;   // 解放の一撃（遠距離・射程無視）の時だけ大きい
+        damage *= powerScale;               // ★ 2026-10-29 分身の幻影は半分
 
         // ★ 発射の瞬間、縮んだ状態から一気に弾けるように拡大させる（新しい動きの武器では使わない）
         PlayFireRelease();
@@ -881,7 +888,7 @@ public abstract class WeaponBase : MonoBehaviour
                 r += v * h;
             }
             float k = 1f - Mathf.InverseLerp(MinRadius, defaultRadius, r);
-            ang += Mathf.Lerp(orbitSpeed, orbitSpeedAtMinRadius, k) * step;
+            ang += Mathf.Lerp(orbitSpeed, orbitSpeedAtMinRadius, k) * step * orbitDirection;
             Vector2 off = CalculateOrbitOffset(ang, r);
             points.Add(new Vector3(player.position.x + off.x, player.position.y + off.y, 0f));
         }
@@ -1167,8 +1174,9 @@ public abstract class WeaponBase : MonoBehaviour
             speed = Mathf.Lerp(orbitSpeed, orbitSpeedAtMaxRadius, t);
         }
 
-        currentAngle += speed * Time.deltaTime;
+        currentAngle += speed * Time.deltaTime * orbitDirection;   // ★ 2026-10-29 幻影は逆回り
         if (currentAngle >= 360f) currentAngle -= 360f;
+        if (currentAngle < 0f) currentAngle += 360f;
 
         // ★ 攻撃時の加速：本来の角度は変えず、「先へ進んだ量」をばねで0へ戻す。
         //   これで一瞬速く回ってから減速して元の位置に収まり、武器同士の間隔が崩れない

@@ -194,7 +194,7 @@ public static class Chapter2SkillsMenu
             rarity = 1, cost = 10, cooldown = Same(22), mp = Mp(30), duration = Up(1, 1.3f),
             enemies = new[] { "エルフの鷹匠" }, enemyCooldown = 12, firstUse = 2 },
         new Def { type = SkillType.SplitImage, file = "SplitImage", name = "分身", component = typeof(SplitImageSkill),
-            description = "しばらくの間、装備している武器が光の分身になり、援護射撃をする（王子が使うと、剣の分身を呼ぶ）",
+            description = "しばらくの間、装備している武器それぞれの幻影が現れる。幻影は元の武器の半分の強さで、元の武器と逆回りに回って戦う（王子が使うと、剣の分身を呼ぶ）",
             setup = s => { SplitImageSkill si = (SplitImageSkill)s;   // ★ 2026-10-29 王子は戦いの途中（HPが75%を切ったら）で、剣の分身を呼ぶ
                            si.enemyClonePrefabs = new[] {
                                AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{Chapter2SetupMenu.PrinceSwordImage}.prefab") };

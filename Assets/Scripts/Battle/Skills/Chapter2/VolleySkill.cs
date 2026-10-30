@@ -50,6 +50,9 @@ public class VolleySkill : SkillBase
     float FanAngle(int level) => fanAngle + (level >= 3 ? 20f : 0f);
     float SlowTime(int level) => slowDuration + (level >= 5 ? 1f : 0f);
 
+    // ★ 2026-10-29：前は細い光の線が一瞬出るだけで分かりにくかった。光の矢（光る筋）が実際に飛んで、当たった所で弾けるようにした
+    //   光矢の雨：使い手から光の矢が1本ずつ弧を描いて飛び出し、近い相手から順に追いかけて刺さる
+    //   矢雨　　：狙った方向の扇の地面が光り、空から扇の中へ矢がたくさん降り注ぐ（当たった相手は遅くなる）
     IEnumerator Homing(float damage)
     {
         float r = LeveledRadius(range);
@@ -58,18 +61,27 @@ public class VolleySkill : SkillBase
         targets.Sort((a, b) => Vector2.Distance(from, a.transform.position).CompareTo(Vector2.Distance(from, b.transform.position)));
         int n = ArrowCount(currentLevel);
         if (targets.Count == 0) yield break;
+        SkillFx.Burst(from, 0.3f, 1.6f, SkillFx.A(color, 0.7f), 0.3f, SkillFx.Ring);
         for (int i = 0; i < n; i++)
         {
             Component t = targets[i % targets.Count];   // 相手が少なければ、近い相手にもう一度
             if (t == null) continue;
-            Vector3 tp = t.transform.position;
-            if (IsEnemyCast) { SkillFx.Burst(tp, warn, 1.2f, SkillFx.A(color, 0.4f), warn); yield return new WaitForSeconds(warn * 0.5f); }
+            if (IsEnemyCast) { SkillFx.Burst(t.transform.position, warn, 1.2f, SkillFx.A(color, 0.4f), warn); yield return new WaitForSeconds(warn * 0.5f); }
             if (t == null) continue;
-            tp = t.transform.position;
-            SkillFx.Beam(tp + new Vector3(Random.Range(-0.6f, 0.6f), 3.2f), tp + Vector3.up * 0.2f, color, 0.18f, 0.18f);
-            SkillParticles.Burst(tp + Vector3.up * 0.2f, color, 8, 2f, 0.3f, 0.1f);
-            SkillEffects.Damage(t, damage);
-            yield return new WaitForSeconds(0.08f);
+            // 使い手の周りから、左右に開いて飛び出し、弧を描いて相手へ
+            float side = (i % 2 == 0 ? 1f : -1f) * (1f + 0.3f * (i / 2));
+            Vector3 start = CasterPosition + new Vector3(side * 0.3f, 0.3f, 0f);
+            Vector3 bend = start + new Vector3(side * 1.4f, 1.8f, 0f);
+            Component target = t;
+            StartCoroutine(Arrow(start, bend, () => target != null ? target.transform.position + Vector3.up * 0.2f : (Vector3?)null, 0.32f, 0.22f, 0.9f, () =>
+            {
+                if (target == null) return;
+                Vector3 tp = target.transform.position + Vector3.up * 0.2f;
+                SkillFx.Burst(tp, 0.25f, 1.1f, color, 0.3f, SkillFx.Glow);
+                SkillParticles.Burst(tp, color, 10, 2.5f, 0.3f, 0.1f);
+                SkillEffects.Damage(target, damage);
+            }));
+            yield return new WaitForSeconds(0.09f);
         }
     }
 
@@ -82,23 +94,72 @@ public class VolleySkill : SkillBase
         Vector2 dir = (first.position - from).normalized;
         float half = FanAngle(currentLevel) * 0.5f;
 
-        // 扇の予告（敵が使う時）・矢が降る見た目
-        for (int i = -2; i <= 2; i++)
+        // 扇の地面が光る（敵が使う時は予告として長く）
+        float show = IsEnemyCast ? warn : 0.35f;
+        for (int i = -3; i <= 3; i++)
         {
-            Vector2 d = Quaternion.Euler(0f, 0f, half * i / 2f) * dir;
-            SkillFx.Beam(from, from + (Vector3)(d * r), SkillFx.A(color, IsEnemyCast ? 0.3f : 0.6f), IsEnemyCast ? warn : 0.25f, 0.08f);
+            Vector2 d = Quaternion.Euler(0f, 0f, half * i / 3f) * dir;
+            SkillFx.Beam(from, from + (Vector3)(d * r), SkillFx.A(color, IsEnemyCast ? 0.3f : 0.45f), show, 0.12f);
         }
         if (IsEnemyCast) yield return new WaitForSeconds(warn);
+
+        // 空から扇の中へ矢が降り注ぐ（見た目の矢。当たりは扇の中の相手全員）
+        int rain = 14;
+        for (int i = 0; i < rain; i++)
+        {
+            float ang = Random.Range(-half, half);
+            float dist = Random.Range(r * 0.25f, r);
+            Vector3 land = from + (Vector3)((Vector2)(Quaternion.Euler(0f, 0f, ang) * dir) * dist);
+            Vector3 sky = land + new Vector3(0.6f, 3.2f, 0f);
+            StartCoroutine(Arrow(sky, Vector3.Lerp(sky, land, 0.5f), () => land, 0.2f, 0.12f, 0.7f, () =>
+            {
+                SkillParticles.Burst(land, color, 3, 1.2f, 0.25f, 0.08f);
+                SkillFx.Burst(land, 0.15f, 0.5f, SkillFx.A(color, 0.6f), 0.2f, SkillFx.Glow);
+            }));
+            if (i % 3 == 2) yield return new WaitForSeconds(0.03f);
+        }
+        yield return new WaitForSeconds(0.2f);
         foreach (Component t in SkillEffects.OpponentsIn(caster, from, r))
         {
             Vector2 to = t.transform.position - from;
             if (Vector2.Angle(dir, to) > half) continue;
             Vector3 tp = t.transform.position;
-            SkillFx.Beam(tp + new Vector3(0.3f, 2.6f), tp, color, 0.15f, 0.12f);
             SkillEffects.Damage(t, damage);
             SkillEffects.Slow(t, slowMultiplier, SlowTime(currentLevel));
-            SkillParticles.Burst(tp, color, 6, 1.5f, 0.3f, 0.1f);
+            SkillFx.Burst(tp, 0.25f, 1.2f, color, 0.3f, SkillFx.Glow);
+            SkillParticles.Burst(tp, color, 8, 2f, 0.3f, 0.1f);
         }
+    }
+
+    // 光の矢：細長い光の筋が、start → bend を通る弧で目標へ飛ぶ。進む向きを向き、後ろに光の粒を残す。着いたら onHit
+    IEnumerator Arrow(Vector3 start, Vector3 bend, System.Func<Vector3?> end, float time, float width, float length, System.Action onHit)
+    {
+        SpriteRenderer head = SkillFx.Make("LightArrow", SkillFx.Glow, start, 1f, color, "Effect", 9);
+        float native = head.sprite != null ? Mathf.Max(0.0001f, head.sprite.bounds.size.x) : 1f;
+        head.transform.localScale = new Vector3(width / native, length / native, 1f);   // 細長い光の筋
+        Vector3 last = start, goal = end() ?? start;
+        float t = 0f, trail = 0f;
+        while (t < time)
+        {
+            t += Time.deltaTime;
+            Vector3? e = end();
+            if (e != null) goal = e.Value;
+            float k = Mathf.Clamp01(t / time);
+            Vector3 p = (1 - k) * (1 - k) * start + 2 * (1 - k) * k * bend + k * k * goal;
+            Vector3 v = p - last;
+            if (v.sqrMagnitude > 0.000001f)
+                head.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg - 90f);
+            head.transform.position = p;
+            last = p;
+            if ((trail -= Time.deltaTime) <= 0f)
+            {
+                trail = 0.025f;
+                SkillParticles.Burst(p, SkillFx.A(color, 0.7f), 1, 0.3f, 0.2f, 0.07f);
+            }
+            yield return null;
+        }
+        Destroy(head.gameObject);
+        onHit?.Invoke();
     }
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)

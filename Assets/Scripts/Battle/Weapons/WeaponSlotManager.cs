@@ -205,6 +205,32 @@ public class WeaponSlotManager : MonoBehaviour
     }
 }
 
+    // ━━━ 2026-10-29 分身の幻影（SplitImageSkill）━━━
+    //   元の武器と同じ武器を、今の位置から逆回りで回す。強さは scale 倍。長押し（溜め）はしない。duration 秒で消える
+    public WeaponBase SpawnPhantom(WeaponBase src, float scale, float duration, Color tint)
+    {
+        if (src == null || src.weaponData == null || playerTransform == null) return null;
+        WeaponData data = src.weaponData;
+        GameObject prefab = data.moveType == WeaponMoveType.Ranged ? rangedWeaponPrefab
+                          : data.moveType == WeaponMoveType.InstantLaser ? instantLaserWeaponPrefab : meleeWeaponPrefab;
+        if (prefab == null) return null;
+        GameObject obj = Instantiate(prefab, src.transform.position, Quaternion.identity, playerTransform);
+        obj.name = data.weaponName + "（幻影）";
+        WeaponBase w = obj.GetComponent<WeaponBase>();
+        if (w == null) { Destroy(obj); return null; }
+        w.holdSource = () => false;   // 長押しで溜めない（溜めの見た目・震えも出ない）
+        w.isPhantom = true;
+        w.powerScale = scale;
+        w.orbitDirection = -src.orbitDirection;
+        w.startAngle = src.CurrentAngle;
+        w.ApplyWeaponData(data, src.currentLevel);
+        w.targetPriority = src.targetPriority;
+        w.enemiesBeforeBullets = src.enemiesBeforeBullets;
+        w.blockOnly = src.blockOnly;
+        PhantomWeapon.Attach(w, duration, tint);
+        return w;
+    }
+
     // スロットを追加で解放する（育成・実績で使う）
     public void UnlockSlot()
     {
