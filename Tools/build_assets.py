@@ -259,6 +259,23 @@ RECIPES = [
     dict(raw="ch2/worldtree_golden_flowers.png", out="objects_worldtree", name="c2_worldtree_golden_flowers", width=56, merge=40),
     dict(raw="ch2/worldtree_trunk.png", out="objects_worldtree", name="c2_worldtree_trunk", width=176, merge=40),
     dict(raw="ch2/treetop_shrine.png", out="objects_treetop", name="c2_treetop_shrine", width=80, merge=40),
+    # ━━━ 3章（ドワーフの鉱山、2026-10-30）━━━ 元の絵は ArtSource/raw/ch3/（シートは段ごとに切った物：_l2＝広い模様、_l3＝茂みや小物の山、_l4＝小さな飾り）
+    #   L1 は make_l1.py で別に作る。渓谷（1・2）・鉱山（3・4・11）・洞窟（5・6）・鍛冶の街（7・8・10）・溶鉱炉（9・12）
+    dict(raw="ch3/canyon_l2.png", out="ground_canyon/L2_moss", name="c3_canyon_l2", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch3/canyon_l3.png", out="ground_canyon/L3_undergrowth", name="c3_canyon_l3", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch3/canyon_l4.png", out="ground_canyon/L4_decor", name="c3_canyon_l4", sheet=True, merge=16, cell=5, colors=32, keep_specks=True),
+    dict(raw="ch3/mine_l2.png", out="ground_mine/L2_moss", name="c3_mine_l2", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch3/mine_l3.png", out="ground_mine/L3_undergrowth", name="c3_mine_l3", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch3/mine_l4.png", out="ground_mine/L4_decor", name="c3_mine_l4", sheet=True, merge=8, cell=5, colors=32, keep_specks=True),
+    dict(raw="ch3/cave_l2.png", out="ground_cave/L2_moss", name="c3_cave_l2", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch3/cave_l3.png", out="ground_cave/L3_undergrowth", name="c3_cave_l3", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch3/cave_l4.png", out="ground_cave/L4_decor", name="c3_cave_l4", sheet=True, merge=8, cell=5, colors=32, keep_specks=True),
+    dict(raw="ch3/forgetown_l2.png", out="ground_forgetown/L2_moss", name="c3_forgetown_l2", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch3/forgetown_l3.png", out="ground_forgetown/L3_undergrowth", name="c3_forgetown_l3", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch3/forgetown_l4.png", out="ground_forgetown/L4_decor", name="c3_forgetown_l4", sheet=True, merge=8, cell=5, colors=32, keep_specks=True),
+    dict(raw="ch3/smelter_l2.png", out="ground_smelter/L2_moss", name="c3_smelter_l2", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch3/smelter_l3.png", out="ground_smelter/L3_undergrowth", name="c3_smelter_l3", sheet=True, merge=6, cell=5, colors=32),
+    dict(raw="ch3/smelter_l4.png", out="ground_smelter/L4_decor", name="c3_smelter_l4", sheet=True, merge=8, cell=5, colors=32, keep_specks=True),
 ]
 
 
