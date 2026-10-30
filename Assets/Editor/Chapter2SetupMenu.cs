@@ -241,9 +241,11 @@ public static class Chapter2SetupMenu
         // ━━━ 中ボス・ボス ━━━
         GameObject bowCaptain = Elf("浅瀬の弓長", "elf_bow_captain", "Profile_ElfBowCaptain", EnemyClass.B, 300f, 0.5f, 10f, 50, EnemyMovementType.KeepDistance, eLongbow, null,
             obj => { Big(obj, 0.36f); Hold(obj, quiver); });
-        GameObject maiden = Elf("樹の巫女", "elf_shrine_maiden", "Profile_ElfShrineMaiden", EnemyClass.B, 220f, 0.5f, 10f, 40, EnemyMovementType.KeepDistance, eGrimoire, eWard,
+        // ★ 2026-10-29：強すぎたので、葉守りの短剣を外し（魔導書だけ）、HP 220→160・攻撃 10→7
+        GameObject maiden = Elf("樹の巫女", "elf_shrine_maiden", "Profile_ElfShrineMaiden", EnemyClass.B, 160f, 0.5f, 7f, 40, EnemyMovementType.KeepDistance, eGrimoire, null,
             obj => { Big(obj, 0.34f); Hold(obj, leaf); });
-        GameObject warden = Elf("守り人", "elf_warden", "Profile_ElfWarden", EnemyClass.B, 360f, 0.45f, 14f, 50, EnemyMovementType.Straight, null, eGreatsword,
+        // ★ 2026-10-29：強すぎたので HP 360→260
+        GameObject warden = Elf("守り人", "elf_warden", "Profile_ElfWarden", EnemyClass.B, 260f, 0.45f, 14f, 50, EnemyMovementType.Straight, null, eGreatsword,
             obj => { Big(obj, 0.4f); obj.GetComponent<EnemyController>().defensePower = 8f; });
         // ★ 2026-10-29：本体は曙光の王弓だけで、1人で戦い始める。戦いの途中で分身のスキルを使い、対の近衛剣を持った分身を呼ぶ
         GameObject prince = Elf("エルフの王子の分身", "elf_prince_clone", "Profile_ElfPrinceClone", EnemyClass.A, 520f, 0.55f, 14f, 120, EnemyMovementType.KeepDistance, eRoyalBow, null,

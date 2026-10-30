@@ -24,7 +24,7 @@ public static class StageCinematics
         if (!hooked)
         {
             hooked = true;
-            SceneManager.sceneLoaded += (s, m) => { introduced.Clear(); bossBusy = false; };
+            SceneManager.sceneLoaded += (s, m) => { introduced.Clear(); bossBusy = false; bossWaiting = 0; inChain = false; };
         }
         if (canvas != null) return (RectTransform)canvas.transform;
         GameObject go = new GameObject("StageCinematics");
@@ -133,26 +133,45 @@ public static class StageCinematics
     }
 
     // Waveの演出が終わるのを待ってから、カメラが引きながらボスの方へ動いて映し、名前を出す。終わったらゆっくり戻る
+    // ★ 2026-10-29：2体が同時に出た時（樹の巫女と守り人）は、1体ずつ順に見せる。
+    //   1体目が終わってもカメラは戻さず、そのまま2体目へ動いて続けて見せ、最後にまとめて元へ戻す
+    static bool bossBusy;
+    static int bossWaiting;              // 順番を待っているボスの数
+    static bool inChain;                 // カメラがまだ元に戻っていない（続けて見せている途中）
+    static Vector3 chainHome;
+    static float chainBaseSize;
+
     static IEnumerator BossWithCamera(RectTransform root, EnemyController e)
     {
         yield return null;   // 出てきた位置が決まるのを待つ
         while (waveBusy) yield return null;
-        // ★ 2026-10-29：2体が同時に出た時（樹の巫女と守り人）は、1体ずつ順に見せる
+        bossWaiting++;
         while (bossBusy) yield return null;
-        if (e == null) yield break;
+        bossWaiting--;
         bossBusy = true;
-        try { yield return BossWithCameraBody(root, e); }
+        try
+        {
+            if (e != null) yield return BossWithCameraBody(root, e);
+            // 次に見せるボスがいなければ、元へ戻す
+            if (bossWaiting == 0 && inChain) yield return ReturnCamera();
+        }
         finally { bossBusy = false; }
     }
 
-    static bool bossBusy;
-
     static IEnumerator BossWithCameraBody(RectTransform root, EnemyController e)
     {
-
         Camera cam = Camera.main;
-        Vector3 home = cam != null ? cam.transform.position : Vector3.zero;
-        float baseSize = cam != null ? cam.orthographicSize : 5f;
+        if (!inChain)
+        {
+            chainHome = cam != null ? cam.transform.position : Vector3.zero;
+            chainBaseSize = cam != null ? cam.orthographicSize : 5f;
+            inChain = true;
+        }
+        Vector3 home = chainHome;
+        float baseSize = chainBaseSize;
+        // 動き出す所：前のボスを映していた所から（続けて見せる時）、そうでなければ元の位置から
+        Vector3 start = cam != null ? cam.transform.position : home;
+        float startSize = cam != null ? cam.orthographicSize : baseSize;
         bool done = false;
         runner.StartCoroutine(BossRoutine(root, e.profile, e.profile.enemyClass, () => done = true));
 
@@ -165,11 +184,16 @@ public static class StageCinematics
             Vector3 mid = Vector3.Lerp(home, new Vector3(boss.x, boss.y, home.z), 0.6f);
             float need = Mathf.Max(baseSize * 1.15f, Vector2.Distance(home, boss) * 0.75f + 2f);
             float k = Ease(Mathf.Clamp01(t / 0.6f));
-            cam.transform.position = Vector3.Lerp(home, mid, k);
-            CameraAutoZoom.CinematicSize = Mathf.Lerp(baseSize, need, k);
+            cam.transform.position = Vector3.Lerp(start, mid, k);
+            CameraAutoZoom.CinematicSize = Mathf.Lerp(startSize, need, k);
             yield return null;
         }
-        // ゆっくり元へ
+    }
+
+    // ゆっくり元へ
+    static IEnumerator ReturnCamera()
+    {
+        Camera cam = Camera.main;
         if (cam != null)
         {
             Vector3 from = cam.transform.position;
@@ -177,13 +201,14 @@ public static class StageCinematics
             for (float r = 0f; r < 1f; r += Time.unscaledDeltaTime / 1.4f)
             {
                 float k = r * r * (3f - 2f * r);
-                cam.transform.position = Vector3.Lerp(from, home, k);
-                CameraAutoZoom.CinematicSize = Mathf.Lerp(fromSize, baseSize, k);
+                cam.transform.position = Vector3.Lerp(from, chainHome, k);
+                CameraAutoZoom.CinematicSize = Mathf.Lerp(fromSize, chainBaseSize, k);
                 yield return null;
             }
-            cam.transform.position = home;
+            cam.transform.position = chainHome;
         }
         CameraAutoZoom.CinematicSize = 0f;
+        inChain = false;
     }
 
     static IEnumerator BossRoutine(RectTransform root, EnemyProfile profile, EnemyClass c, System.Action onDone)
