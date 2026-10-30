@@ -99,7 +99,7 @@ public class VolleySkill : SkillBase
         for (int i = -3; i <= 3; i++)
         {
             Vector2 d = Quaternion.Euler(0f, 0f, half * i / 3f) * dir;
-            SkillFx.Beam(from, from + (Vector3)(d * r), SkillFx.A(color, IsEnemyCast ? 0.3f : 0.45f), show, 0.12f);
+            SkillFx.Beam(from, from + (Vector3)(d * r), SkillFx.A(color, IsEnemyCast ? 0.45f : 0.6f), show, 0.45f);   // ★ 2026-10-29 太く（細いと見えなかった）
         }
         if (IsEnemyCast) yield return new WaitForSeconds(warn);
 
@@ -131,14 +131,36 @@ public class VolleySkill : SkillBase
         }
     }
 
-    // 光の矢：細長い光の筋が、start → bend を通る弧で目標へ飛ぶ。進む向きを向き、後ろに光の粒を残す。着いたら onHit
+    // 光の矢：ドット絵の矢が、start → bend を通る弧で目標へ飛ぶ。進む向きを向き、後ろに光の尾、周りにぼんやりした光。着いたら onHit
+    // ★ 2026-10-29：前は大きなぼかしの光（Glow）を細く縮めて矢にしていたので、ほとんど透明で見えなかった。小さなドット絵の矢を作って使う
     IEnumerator Arrow(Vector3 start, Vector3 bend, System.Func<Vector3?> end, float time, float width, float length, System.Action onHit)
     {
-        SpriteRenderer head = SkillFx.Make("LightArrow", SkillFx.Glow, start, 1f, color, "Effect", 9);
-        float native = head.sprite != null ? Mathf.Max(0.0001f, head.sprite.bounds.size.x) : 1f;
-        head.transform.localScale = new Vector3(width / native, length / native, 1f);   // 細長い光の筋
+        GameObject obj = new GameObject("LightArrow");
+        obj.transform.position = start;
+        SpriteRenderer head = obj.AddComponent<SpriteRenderer>();
+        head.sprite = ArrowSprite;
+        head.color = Color.Lerp(color, Color.white, 0.35f);
+        RenderLayers.Set(head, "Effect");
+        head.sortingOrder = 12;
+        float scale = Mathf.Max(0.8f, length * 1.6f);
+        obj.transform.localScale = Vector3.one * scale;
+        SpriteRenderer halo = SkillFx.Make("ArrowHalo", SkillFx.Glow, start, 0.7f, SkillFx.A(color, 0.55f), "Effect", 11, obj.transform);
+        halo.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+        TrailRenderer trail = obj.AddComponent<TrailRenderer>();
+        trail.time = 0.14f;
+        trail.minVertexDistance = 0.02f;
+        trail.widthCurve = new AnimationCurve(new Keyframe(0f, Mathf.Max(0.12f, width * 0.8f)), new Keyframe(1f, 0f));
+        Shader shader = Shader.Find("Sprites/Default");
+        if (shader != null) trail.material = new Material(shader);
+        Gradient g = new Gradient();
+        g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(color, 1f) },
+                  new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+        trail.colorGradient = g;
+        RenderLayers.Set(trail, "Effect");
+        trail.sortingOrder = 10;
+
         Vector3 last = start, goal = end() ?? start;
-        float t = 0f, trail = 0f;
+        float t = 0f;
         while (t < time)
         {
             t += Time.deltaTime;
@@ -148,18 +170,53 @@ public class VolleySkill : SkillBase
             Vector3 p = (1 - k) * (1 - k) * start + 2 * (1 - k) * k * bend + k * k * goal;
             Vector3 v = p - last;
             if (v.sqrMagnitude > 0.000001f)
-                head.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg - 90f);
-            head.transform.position = p;
+                obj.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg - 90f);   // 矢の先（絵の上）を進む向きへ
+            obj.transform.position = p;
             last = p;
-            if ((trail -= Time.deltaTime) <= 0f)
-            {
-                trail = 0.025f;
-                SkillParticles.Burst(p, SkillFx.A(color, 0.7f), 1, 0.3f, 0.2f, 0.07f);
-            }
             yield return null;
         }
-        Destroy(head.gameObject);
+        Destroy(obj);
         onHit?.Invoke();
+    }
+
+    // ドット絵の矢（上が先端。白で作り、色は SpriteRenderer で付ける）
+    static Sprite arrowSprite;
+    static Sprite ArrowSprite
+    {
+        get
+        {
+            if (arrowSprite != null) return arrowSprite;
+            string[] rows =
+            {
+                "...#...",
+                "..###..",
+                ".#####.",
+                "#######",
+                "...#...",
+                "...#...",
+                "...#...",
+                "...#...",
+                "...#...",
+                "...#...",
+                "...#...",
+                "...#...",
+                "...#...",
+                "..#.#..",
+                ".#.#.#.",
+                "#..#..#",
+                ".#.#.#.",
+                "#..#..#",
+            };
+            int w = rows[0].Length, h = rows.Length;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    tex.SetPixel(x, h - 1 - y, rows[y][x] == '#' ? Color.white : new Color(1f, 1f, 1f, 0f));
+            tex.Apply();
+            arrowSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 32f);
+            arrowSprite.name = "LightArrow";
+            return arrowSprite;
+        }
     }
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
