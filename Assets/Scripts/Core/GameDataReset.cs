@@ -19,6 +19,7 @@ public static class GameDataReset
         if (SaveManager.Instance != null)
             SaveManager.Instance.DeleteSave();
         StealPity.ResetAll();   // ★ 奪う確率の天井の数えも消す（2026-10-22）
+        StageStats.Clear();     // ★ ステージごとの記録も消す（2026-10-29）
 
         DestroyIfAlive(InventoryManager.Instance);
         DestroyIfAlive(GameManager.Instance);

@@ -36,6 +36,7 @@ public class UpgradePanelUI : MonoBehaviour
     public enum StrengthenTab { Weapon, Skill, Accessory }
     private StrengthenTab currentTab = StrengthenTab.Weapon;
     private UpgradeWorkbench bench;
+    public UpgradeWorkbench Bench => bench;   // ★ 2026-10-29 強化のチュートリアルが使う
 
     // 並べ替え・絞り込みの帯（コードで一覧の上に作る）
     private ItemSortBar sortBar;
@@ -329,6 +330,12 @@ public class UpgradePanelUI : MonoBehaviour
     public static void OpenOnBench(object item)
     {
         if (item == null) return;
+        if (!FeatureUnlock.IsOpen(FeatureUnlock.Feature.Strengthen))   // ★ 2026-10-29 強化がまだ開いていない
+        {
+            StoryUI.Ensure();
+            StoryUI.Whisper(FeatureUnlock.LockedMessage(FeatureUnlock.Feature.Strengthen));
+            return;
+        }
         if (HomeSceneManager.Instance != null) HomeSceneManager.Instance.SwitchTab(HomeTab.Strengthen);   // 開いていた詳細も閉じる
         UpgradePanelUI up = FindObjectOfType<UpgradePanelUI>(true);
         if (up == null) return;

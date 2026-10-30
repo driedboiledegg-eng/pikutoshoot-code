@@ -125,6 +125,7 @@ public class ResultManager : MonoBehaviour
 
         isCleared = true;
         isClearSequenceRunning = true;
+        if (GameManager.Instance != null) StageStats.OnClear(GameManager.Instance.currentStageData);   // ★ 2026-10-29 記録
 
         // ★ 進行状況の記録は、演出より先に済ませておく
         //   （演出中にアプリを閉じられてもクリアが記録されるように）
@@ -414,6 +415,12 @@ public class ResultManager : MonoBehaviour
 
         isCleared = false;
         deathCoinsEarned = 0;
+        // ★ 2026-10-29 記録と、初めて負けた時の死神コイン（FeatureUnlock）
+        if (GameManager.Instance != null)
+        {
+            StageStats.OnDefeat(GameManager.Instance.currentStageData);
+            deathCoinsEarned = FeatureUnlock.OnDefeat(GameManager.Instance.currentStageData);
+        }
         ShowResult();
     }
 
@@ -450,9 +457,7 @@ public class ResultManager : MonoBehaviour
 
         // 死神コイン表示
         if (deathCoinRewardText != null)
-            deathCoinRewardText.text = isCleared
-                ? $" {deathCoinsEarned}"
-                : " 0";
+            deathCoinRewardText.text = $" {deathCoinsEarned}";   // ★ 2026-10-29 初めて負けた時は死神コインがもらえる
 
         // ドロップ品を表示
         RefreshDropList();
@@ -516,7 +521,7 @@ public class ResultManager : MonoBehaviour
 
         // ★ 2026-10-28：ゴールド・死神コインも一覧のカードで見せる（先頭に）。何も無い時の文字は出さない
         AddCurrencyCard("Icons/icon_gold", goldEarned, "ゴールド");
-        AddCurrencyCard("Icons/icon_deathcoin", isCleared ? deathCoinsEarned : 0, "死神コイン");
+        AddCurrencyCard("Icons/icon_deathcoin", deathCoinsEarned, "死神コイン");   // ★ 2026-10-29 負けた時も（初めて負けた時の20枚）
 
         foreach (WeaponData item in droppedItems)
         {

@@ -35,6 +35,7 @@ public class UpgradeWorkbench : MonoBehaviour
     const float TargetWidth = 230f, TargetHeight = 368f;
 
     public object Target => target;
+    public Button UpgradeButton => upgradeButton;   // ★ 2026-10-29 強化のチュートリアルが使う
     public bool HasTarget => target != null && plan != null;
 
     public static UpgradeWorkbench Attach(UpgradePanelUI owner, RectTransform panel, float top)

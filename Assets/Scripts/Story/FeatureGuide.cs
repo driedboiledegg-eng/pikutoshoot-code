@@ -1,0 +1,279 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ ホームの機能が開いた時の案内と、苦戦の助け（2026-10-29。開く決まりは FeatureUnlock）
+//   ホームに戻った時（Chapter0.EnterIfNeeded から）に、まだ案内していない開いた機能を1つずつ案内する。
+//     図鑑・ショップ・実績：説明のカード → 下のタブを指で示して開かせる
+//     死神ショップ：説明のカード（初めて負けた時は、死神コインを20枚もらったこと）→ ボタン → 「武器の装備枠をふやす」を買わせる → 閉じる
+//     強化：いちばん前に装備している攻撃の武器を、Lv1 → Lv2 に強化させる（足りない同じ武器とゴールドは渡す）
+//   苦戦の助け：同じステージで続けて2回負けたら見直しのカード、3回負けたらゴールドを少し渡す（ステージごとに1回）
+//   プレイヤーは魔王の側。敵（村長など）とは話さないので、案内はカードと指だけ
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class FeatureGuide : MonoBehaviour
+{
+    const int StruggleGold = 300;   // 3回続けて負けた時に渡すゴールド（章の番号を掛ける）
+
+    public static void StartIfNeeded()
+    {
+        if (FindObjectOfType<FeatureGuide>() != null) return;
+        new GameObject("FeatureGuide").AddComponent<FeatureGuide>();
+    }
+
+    bool blocking;
+
+    IEnumerator Start()
+    {
+        // ほかの案内・演出が終わるのを待つ
+        yield return new WaitForSecondsRealtime(0.6f);
+        while (StageSelectManager.EffectsPlaying || FindObjectOfType<HomeIntro>() != null
+               || FindObjectOfType<Chapter2HomeTutorial>() != null || FindObjectOfType<HomeTutorial>() != null)
+            yield return null;
+
+        HomeSceneManager home = HomeSceneManager.Instance;
+        if (home == null || InventoryManager.Instance == null) { Destroy(gameObject); yield break; }
+        FeatureUnlock.InitIfNeeded();
+        StoryUI.Ensure();
+
+        yield return Struggle();
+
+        FeatureUnlock.Feature[] order =
+        {
+            FeatureUnlock.Feature.Encyclopedia, FeatureUnlock.Feature.DeathShop, FeatureUnlock.Feature.Strengthen,
+            FeatureUnlock.Feature.Shop, FeatureUnlock.Feature.Achievement,
+        };
+        foreach (FeatureUnlock.Feature f in order)
+        {
+            if (!FeatureUnlock.IsOpen(f) || FeatureUnlock.Announced(f)) continue;
+            FeatureUnlock.MarkAnnounced(f);   // 先に印を付ける（途中で画面が変わっても、もう一度出て邪魔をしない）
+            Save();
+            home.RefreshLocks();
+            Block(true);
+            switch (f)
+            {
+                case FeatureUnlock.Feature.Encyclopedia:
+                    yield return TabGuide(HomeTab.Encyclopedia, "EncyclopediaButton", "図鑑が使えるようになった",
+                        "出会った敵と、奪った武器・スキルが図鑑に記録される。\n敵について分かったことのメモも読める。");
+                    break;
+                case FeatureUnlock.Feature.Shop:
+                    yield return TabGuide(HomeTab.Shop, "ShopButton", "ショップが使えるようになった",
+                        "倒した敵が持っていた物が並ぶ。武器はゴールド、スキルはスキルのかけら、アクセサリは死神コインで買える。\nステージをクリアすると、並ぶ物が入れ替わる。");
+                    break;
+                case FeatureUnlock.Feature.Achievement:
+                    yield return TabGuide(HomeTab.Achievement, "AchievementButton", "実績が使えるようになった",
+                        "これまでの戦いの記録。達成した実績の報酬を受け取れる。");
+                    break;
+                case FeatureUnlock.Feature.DeathShop:
+                    yield return DeathShopGuide();
+                    break;
+                case FeatureUnlock.Feature.Strengthen:
+                    yield return StrengthenGuide();
+                    break;
+            }
+            Block(false);
+            home.SwitchTab(HomeTab.Expedition);
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+        home.RefreshLocks();
+        Destroy(gameObject);
+    }
+
+    void OnDestroy() { if (blocking) TutorialInputBlock.End(); }
+
+    void Block(bool on)
+    {
+        if (on && !blocking) TutorialInputBlock.Begin();
+        if (!on && blocking) TutorialInputBlock.End();
+        blocking = on;
+    }
+
+    static void Save() { if (SaveManager.Instance != null) SaveManager.Instance.Save(); }
+
+    // ━━━ 図鑑・ショップ・実績：カード → 下のタブを押させる ━━━
+    IEnumerator TabGuide(HomeTab tab, string button, string title, string body)
+    {
+        yield return HomeTutorial.Card(title, body, null);
+        RectTransform nav = NavButton(button);
+        if (nav == null) yield break;
+        yield return HomeTutorial.GuideOn("開く", () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == tab);
+        yield return new WaitForSecondsRealtime(0.8f);   // 開いた画面を少し見せる
+    }
+
+    static RectTransform NavButton(string name)
+    {
+        foreach (Canvas c in FindObjectsOfType<Canvas>())
+        {
+            Transform t = c.transform.Find("BottomNav/" + name);
+            if (t != null) return (RectTransform)t;
+        }
+        return null;
+    }
+
+    // ━━━ 死神ショップ ━━━
+    IEnumerator DeathShopGuide()
+    {
+        bool defeat = FeatureUnlock.FirstDefeatDone;
+        string body = defeat
+            ? $"魔王が倒れると、死神が現れる。\n死神コインを{FeatureUnlock.FirstDefeatCoins}枚受け取った。死神ショップで、魔王そのものを強くできる。"
+            : "死神コインがたまってきた。\n死神ショップで、魔王そのものを強くできる（装備の枠・HP・攻撃力・強化の上限など）。";
+        yield return HomeTutorial.Card("死神ショップが使えるようになった", body, UIArt.Get("Icons/icon_deathcoin"));
+
+        Button open = DeathShopButton();
+        DeathShopPanelUI panel = FindObjectOfType<DeathShopPanelUI>(true);
+        if (open == null || panel == null || panel.deathShopPanel == null) yield break;
+        yield return HomeTutorial.GuideOn("開く", () => (RectTransform)open.transform, () => panel.deathShopPanel.activeInHierarchy);
+        yield return new WaitForSecondsRealtime(0.5f);
+
+        // 「武器の装備枠をふやす」を買う（買えるだけのコインがあれば）
+        DeathShopManager mgr = DeathShopManager.Instance;
+        DeathShopItemData slot = mgr != null ? mgr.shopItems.Find(i => i != null && i.name == "WeaponEquipSlot_Up") : null;
+        int coins = GameManager.Instance != null ? GameManager.Instance.deathCoins : 0;
+        if (slot != null && mgr.GetPurchaseCount(slot) == 0 && coins >= mgr.GetCurrentPrice(slot))
+        {
+            int before = mgr.GetPurchaseCount(slot);
+            yield return HomeTutorial.GuideOn("買う", () => BuyButtonOf(panel, slot), () => mgr.GetPurchaseCount(slot) > before || !panel.deathShopPanel.activeInHierarchy);
+            if (mgr.GetPurchaseCount(slot) > before)
+                yield return HomeTutorial.Card("武器の装備枠がふえた", "次の戦いから、武器を1つ多く持っていける。\n装備の画面で、もう1つ武器を付けよう。", null);
+        }
+
+        Button close = HomeTutorial.FindCloseButton(panel.deathShopPanel);
+        if (close != null && panel.deathShopPanel.activeInHierarchy)
+            yield return HomeTutorial.GuideOn("閉じる", () => (RectTransform)close.transform, () => !panel.deathShopPanel.activeInHierarchy);
+    }
+
+    static Button DeathShopButton()
+    {
+        foreach (Button b in Resources.FindObjectsOfTypeAll<Button>())
+            if (b != null && b.name == "DeathShopButton" && b.gameObject.scene.IsValid() && b.gameObject.activeInHierarchy) return b;
+        return null;
+    }
+
+    // 死神ショップの札のうち、その品の「買う」ボタン（品の名前の文字がある札の中のボタン）
+    static RectTransform BuyButtonOf(DeathShopPanelUI panel, DeathShopItemData item)
+    {
+        foreach (TMPro.TextMeshProUGUI t in panel.deathShopPanel.GetComponentsInChildren<TMPro.TextMeshProUGUI>())
+        {
+            if (t.text != item.itemName) continue;
+            Transform card = t.transform.parent;
+            if (card == null) continue;
+            Button b = card.GetComponentInChildren<Button>();
+            if (b != null) return (RectTransform)b.transform;
+        }
+        return null;
+    }
+
+    // ━━━ 強化 ━━━
+    IEnumerator StrengthenGuide()
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        InventoryItem target = PickTarget(inv);
+        if (target == null)
+        {
+            yield return HomeTutorial.Card("強化が使えるようになった", "同じ武器・スキル・アクセサリを重ねると、レベルが上がる。\n下の「強化」から使える。", null);
+            yield break;
+        }
+        WeaponData data = target.weaponData;
+        int from = target.level;
+        int need = Synthesis.CopiesFor(from) * Synthesis.WeaponSkillCopyScale;
+
+        // 足りない同じ武器と、ゴールドを渡す（このチュートリアルの時だけ）
+        int spare = inv.WeaponInventory.FindAll(o => o != target && o.weaponData == data && !o.isEquipped && !o.isLocked && !o.isFavorite).Count;
+        int give = Mathf.Max(0, need - spare);
+        for (int i = 0; i < give; i++) inv.AddWeapon(data, 1);
+        WeaponLevelData next = data.GetLevelData(from + 1);
+        int cost = next != null ? next.upgradeCost : 0;
+        if (GameManager.Instance != null && GameManager.Instance.gold < cost)
+        {
+            GameManager.Instance.gold = cost;
+            GameManager.Instance.onCurrencyChanged?.Invoke();
+        }
+        Save();
+
+        string got = give > 0 ? $"\n強化の材料に、{data.weaponName}が{give}つ手に入った。" : "";
+        yield return HomeTutorial.Card("強化が使えるようになった",
+            $"同じ武器を重ねると、武器のレベルが上がる。{got}\n装備している{data.weaponName}を強化しよう。", data.iconSprite != null ? data.iconSprite : data.weaponSprite);
+
+        RectTransform nav = NavButton("StrengthenButton");
+        if (nav != null)
+            yield return HomeTutorial.GuideOn("開く", () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
+        yield return new WaitForSecondsRealtime(0.4f);
+
+        UpgradePanelUI up = FindObjectOfType<UpgradePanelUI>();
+        if (up == null || up.Bench == null) yield break;
+        up.OnWeaponTabButton();
+        yield return null;
+
+        // ① 強化する武器を選ぶ
+        yield return HomeTutorial.GuideOn("選ぶ", () => up.FindListCard(target), () => ReferenceEquals(up.Bench.Target, target) || target.level > from);
+        // ② 材料を選ぶ（要る数まで）
+        System.Func<int> picked = () => inv.WeaponInventory.FindAll(o => up.Bench.IsMaterial(o)).Count;
+        while (picked() < need && target.level == from && ReferenceEquals(up.Bench.Target, target))
+        {
+            int now = picked();
+            yield return HomeTutorial.GuideOn("材料", () => MaterialCard(up, inv, target), () => picked() > now || target.level > from || !ReferenceEquals(up.Bench.Target, target));
+        }
+        // ③ 強化する
+        if (target.level == from && up.Bench.UpgradeButton != null)
+            yield return HomeTutorial.GuideOn("強化", () => (RectTransform)up.Bench.UpgradeButton.transform, () => target.level > from);
+        yield return new WaitForSecondsRealtime(1.2f);   // 光る演出を見せる
+
+        if (target.level > from)
+            yield return HomeTutorial.Card($"{data.weaponName}が Lv{target.level} になった",
+                "同じ物が集まったら、ここで強化できる。\n上げられる物は「まとめて強化」で一度に上げられる。\n上げられるレベルの上限は、死神ショップで上げられる。", data.iconSprite != null ? data.iconSprite : data.weaponSprite);
+    }
+
+    // いちばん前に装備している攻撃の武器（上限まで上げていない物）。無ければ持っている武器の先頭
+    static InventoryItem PickTarget(InventoryManager inv)
+    {
+        int cap = Mathf.Min(LevelCaps.Weapon, 5);
+        InventoryItem best = inv.WeaponInventory.Find(i => i.isEquipped && i.weaponData != null && i.weaponData.weaponType == WeaponType.Attack && i.level < cap);
+        if (best == null) best = inv.WeaponInventory.Find(i => i.isEquipped && i.weaponData != null && i.level < cap);
+        if (best == null) best = inv.WeaponInventory.Find(i => i.weaponData != null && i.level < cap);
+        return best;
+    }
+
+    static RectTransform MaterialCard(UpgradePanelUI up, InventoryManager inv, InventoryItem target)
+    {
+        foreach (InventoryItem o in inv.WeaponInventory)
+            if (o != target && o.weaponData == target.weaponData && up.Bench.IsCandidate(o) && !up.Bench.IsMaterial(o))
+            {
+                RectTransform r = up.FindListCard(o);
+                if (r != null && r.gameObject.activeInHierarchy) return r;
+            }
+        return null;
+    }
+
+    // ━━━ 苦戦の助け ━━━
+    IEnumerator Struggle()
+    {
+        if (!StageStats.LastWasDefeat) yield break;
+        StageStats.Entry e = StageStats.Get(StageStats.LastStage);
+        if (e == null || e.defeatsInRow < 2) yield break;
+
+        string key2 = "struggle2_" + e.stage, key3 = "struggle3_" + e.stage;
+        if (e.defeatsInRow >= 3 && !StoryProgress.HasFlag(key3))
+        {
+            StoryProgress.SetFlag(key3);
+            StoryProgress.SetFlag(key2);
+            int chapter = Mathf.Max(1, StoryProgress.ReachedChapter);
+            int gold = StruggleGold * chapter;
+            if (GameManager.Instance != null) { GameManager.Instance.gold += gold; GameManager.Instance.onCurrencyChanged?.Invoke(); }
+            Save();
+            Block(true);
+            yield return HomeTutorial.Card("死神からの差し入れ",
+                $"「{e.stage}」で続けて負けている魔王を見かねて、死神が{gold:N0}ゴールドを置いていった。\nショップで武器を買うか、強化に使おう。", UIArt.Get("Icons/icon_gold"));
+            Block(false);
+        }
+        else if (!StoryProgress.HasFlag(key2))
+        {
+            StoryProgress.SetFlag(key2);
+            FeatureUnlock.Open(FeatureUnlock.Feature.Strengthen);   // 2回負けたら、強化は必ず開く
+            Save();
+            Block(true);
+            yield return HomeTutorial.Card("なかなか勝てない時は",
+                "・装備を見直す（敵の攻撃に合った守りの武器・属性の武器）\n・強化で武器のレベルを上げる\n・死神ショップで魔王を強くする", null);
+            Block(false);
+        }
+    }
+}

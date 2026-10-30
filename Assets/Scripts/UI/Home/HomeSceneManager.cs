@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 // ホーム画面のタブの種類
 public enum HomeTab
@@ -27,6 +28,7 @@ public class HomeSceneManager : MonoBehaviour
 
     // 現在選択中のタブ
     private HomeTab currentTab = HomeTab.Expedition;
+    public HomeTab CurrentTab => currentTab;   // ★ 2026-10-29 案内（FeatureGuide）が使う
 
     void Awake()
     {
@@ -53,7 +55,58 @@ public class HomeSceneManager : MonoBehaviour
     styler = HomeUIStyler.Apply(this);
 
     SwitchTab(HomeTab.Expedition);
+    FeatureUnlock.InitIfNeeded();
+    RefreshLocks();
 }
+
+    // ━━━ 2026-10-29：まだ開いていない機能（FeatureUnlock）━━━
+    static FeatureUnlock.Feature? FeatureOf(HomeTab tab)
+    {
+        switch (tab)
+        {
+            case HomeTab.Shop: return FeatureUnlock.Feature.Shop;
+            case HomeTab.Achievement: return FeatureUnlock.Feature.Achievement;
+            case HomeTab.Strengthen: return FeatureUnlock.Feature.Strengthen;
+            case HomeTab.Encyclopedia: return FeatureUnlock.Feature.Encyclopedia;
+            default: return null;
+        }
+    }
+
+    public static bool IsTabOpen(HomeTab tab)
+    {
+        FeatureUnlock.Feature? f = FeatureOf(tab);
+        return f == null || FeatureUnlock.IsOpen(f.Value);
+    }
+
+    // 下のタブ：開いていない物は薄く。死神ショップのボタンは、開くまで出さない
+    public void RefreshLocks()
+    {
+        Transform nav = null;
+        foreach (Canvas c in FindObjectsOfType<Canvas>())
+        {
+            nav = c.transform.Find("BottomNav");
+            if (nav != null) break;
+        }
+        if (nav != null)
+        {
+            (string name, HomeTab tab)[] buttons =
+            {
+                ("ShopButton", HomeTab.Shop), ("AchievementButton", HomeTab.Achievement),
+                ("StrengthenButton", HomeTab.Strengthen), ("EncyclopediaButton", HomeTab.Encyclopedia),
+            };
+            foreach (var (name, tab) in buttons)
+            {
+                Transform t = nav.Find(name);
+                if (t == null) continue;
+                CanvasGroup g = t.GetComponent<CanvasGroup>();
+                if (g == null) g = t.gameObject.AddComponent<CanvasGroup>();
+                g.alpha = IsTabOpen(tab) ? 1f : 0.4f;   // 押すと「〜をクリアすると使える」と出る（SwitchTab）
+            }
+        }
+        foreach (Button b in Resources.FindObjectsOfTypeAll<Button>())
+            if (b != null && b.name == "DeathShopButton" && b.gameObject.scene.IsValid())
+                b.gameObject.SetActive(FeatureUnlock.IsOpen(FeatureUnlock.Feature.DeathShop));
+    }
 
     // ホーム画面の見た目を整える係
     private HomeUIStyler styler;
@@ -79,6 +132,14 @@ public class HomeSceneManager : MonoBehaviour
 
     public void SwitchTab(HomeTab tab)
     {
+        // ★ 2026-10-29：まだ開いていないタブは開かず、いつ開くかを伝える
+        FeatureUnlock.Feature? locked = FeatureOf(tab);
+        if (locked != null && !FeatureUnlock.IsOpen(locked.Value))
+        {
+            StoryUI.Ensure();
+            StoryUI.Whisper(FeatureUnlock.LockedMessage(locked.Value));
+            return;
+        }
         Sound.Play(Sound.UiTab, 0.8f);   // ★ 2026-10-26
         currentTab = tab;
         CloseOpenPopups();

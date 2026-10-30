@@ -100,6 +100,15 @@ public class DebugPanel : MonoBehaviour
         Button money = NewButton(pr, $"ゴールド +{GoldAmount:N0}　かけら +{ShardAmount:N0}　コイン +{CoinAmount:N0}",
             UITheme.PanelRaised, 26f, AddMoney);
         UITheme.PlaceTopStretch((RectTransform)money.transform, 48f, y, 96f);
+        y += 130f;
+
+        // ★ 2026-10-29 ステージごとの記録（挑戦・負け・クリア・時間・残りHP。StageStats）
+        Heading(pr, "ステージの記録", y);
+        y += 70f;
+        Button show = NewButton(pr, "見る", UITheme.PanelRaised, 28f, ShowStats);
+        UITheme.PlaceTopLeft((RectTransform)show.transform, 48f, y, 380f, 90f);
+        Button wipe = NewButton(pr, "消す", UITheme.PanelRaised, 28f, () => { StageStats.Clear(); Say("ステージの記録を消した", true); });
+        UITheme.PlaceTopLeft((RectTransform)wipe.transform, 452f, y, 380f, 90f);
 
         status = UITheme.NewText(pr, "", 28f, UITheme.Good, TextAlignmentOptions.Center, "Status");
         status.textWrappingMode = TextWrappingModes.Normal;
@@ -131,6 +140,7 @@ public class DebugPanel : MonoBehaviour
         foreach (ContinentData c in Continents())
             if (c != null && c.continentNumber >= 1 && c.continentNumber <= chapter) MarkAll(c);
 
+        FeatureUnlock.MarkOpenAnnounced();   // ★ 2026-10-29 開いた機能の案内をまとめて出さない
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
         Time.timeScale = 1f;
         SceneManager.LoadScene(HomeScene);   // 地図・ステージの並びを作り直す
@@ -175,6 +185,31 @@ public class DebugPanel : MonoBehaviour
         gm.onCurrencyChanged?.Invoke();
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
         Say($"ゴールド +{GoldAmount:N0}　かけら +{ShardAmount:N0}　コイン +{CoinAmount:N0}", true);
+    }
+
+    // ━━━ ステージの記録の一覧 ━━━
+    void ShowStats()
+    {
+        Image back = UITheme.NewPanel(transform, UITheme.Panel, "StatsView", true);
+        RectTransform br = back.rectTransform;
+        br.anchorMin = br.anchorMax = new Vector2(0.5f, 0.5f);
+        br.sizeDelta = new Vector2(PanelWidth - 40f, PanelHeight - 40f);
+        Button close = NewButton(br, "閉じる", UITheme.PanelRaised, 30f, () => Destroy(back.gameObject));
+        UITheme.PlaceTopRight((RectTransform)close.transform, 24f, 24f, 180f, 80f);
+
+        RectTransform view = UITheme.NewRect("Scroll", br);
+        UITheme.Stretch(view, 24f, 24f, 24f, 120f);
+        view.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
+        view.gameObject.AddComponent<RectMask2D>();
+        TextMeshProUGUI text = UITheme.NewText(view, StageStats.Report(), 24f, UITheme.Text, TextAlignmentOptions.TopLeft, "Text");
+        text.textWrappingMode = TextWrappingModes.Normal;
+        RectTransform tr = text.rectTransform;
+        tr.anchorMin = new Vector2(0f, 1f); tr.anchorMax = new Vector2(1f, 1f); tr.pivot = new Vector2(0.5f, 1f);
+        tr.anchoredPosition = Vector2.zero; tr.sizeDelta = Vector2.zero;
+        ContentSizeFitter fit = text.gameObject.AddComponent<ContentSizeFitter>();
+        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        ScrollRect sr = view.gameObject.AddComponent<ScrollRect>();
+        sr.viewport = view; sr.content = tr; sr.horizontal = false;
     }
 
     // ━━━ 部品 ━━━

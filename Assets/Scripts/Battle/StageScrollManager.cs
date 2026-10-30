@@ -69,6 +69,9 @@ public class StageScrollManager : MonoBehaviour
 
         // ★ 0章のステージなら、チュートリアルの進行役を置く
         Chapter0Tutorial.StartIfNeeded();
+
+        // ★ 2026-10-29 ステージごとの記録（挑戦した回数・時間）
+        if (GameManager.Instance != null) StageStats.OnStart(GameManager.Instance.currentStageData);
     }
 
     // ステージごとの背景・装飾設定を反映する
