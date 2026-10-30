@@ -37,6 +37,18 @@ public class RangedWeapon : WeaponBase
         FireAtMultipleTargets(
             damage, defenseBreakRate, bulletScale, isCritical);
     }
+    // ★ 2026-10-30 石弓：満タンの溜めで撃つと、矢が横に並んで飛ぶ
+    else if (attackDamageMultiplier > 1f && weaponData != null && weaponData.releaseVolley > 1)
+    {
+        int n = weaponData.releaseVolley;
+        Vector2 aim = target != null ? (Vector2)(target.transform.position - transform.position) : Vector2.up;
+        Vector2 side = aim.sqrMagnitude > 0.0001f ? new Vector2(-aim.y, aim.x).normalized : Vector2.right;
+        for (int i = 0; i < n; i++)
+        {
+            float off = (i - (n - 1) * 0.5f) * 0.35f;
+            FireProjectile(target, damage, defenseBreakRate, bulletScale, 0f, isCritical, (Vector3)(side * off));
+        }
+    }
     else if (isTripleShot)
     {
         FireProjectile(target, damage,
@@ -239,8 +251,21 @@ public class RangedWeapon : WeaponBase
         float defenseBreakRate,
         float scaleMultiplier,
         float angleOffset,
-        bool isCritical = false)
+        bool isCritical = false,
+        Vector3 spawnOffset = default)
     {
+        // ★ 2026-10-30 発破筒：ふつうの弾ではなく、落ちてから爆発する筒を投げる
+        if (weaponData != null && weaponData.fuseSeconds > 0f && target != null)
+        {
+            Sprite tube = weaponData.fuseSprite != null ? weaponData.fuseSprite : GetComponent<SpriteRenderer>()?.sprite;
+            Sound.PlayFirst(Sound.Throw, Sound.RangedShot, 0.8f);
+            FuseBomb.Throw(transform.position, target.transform.position, weaponData.projectileSpeed, weaponData.fuseSeconds,
+                weaponData.fuseRadius * scaleMultiplier, damage, defenseBreakRate, isCritical, element, tube,
+                transform.lossyScale, true, GetCurrentEffects());
+            FaceDirection((target.transform.position - transform.position).normalized);
+            return;
+        }
+
         // Prefabの優先順位：
         // WeaponData > Inspector直接設定
         GameObject prefab = projectilePrefab;
@@ -256,7 +281,7 @@ public class RangedWeapon : WeaponBase
 
         GameObject proj = Instantiate(
             prefab,
-            transform.position,
+            transform.position + spawnOffset,
             Quaternion.identity);
 
             // ★ 遠距離攻撃音を再生する

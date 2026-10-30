@@ -567,6 +567,8 @@ public class EnemyController : MonoBehaviour
         float effectiveDefense =
             defensePower * (1f - defenseBreakRate);
         if (SkillStatus.PlayerPiercing) effectiveDefense = 0f;   // ★ 2026-10-30 焼き入れ：プレイヤーの攻撃は防御を無視
+        effectiveDefense = Mathf.Max(0f, effectiveDefense - CurrentShred);   // ★ 2026-10-30 つるはしで砕いた分
+        if (IsShattered) damage *= shatterMul;                               // ★ 砕けた：受けるダメージが増える
         float finalDamage =
             Mathf.Max(1f, damage - effectiveDefense);
 
@@ -959,6 +961,33 @@ public class EnemyController : MonoBehaviour
         yield return new WaitForSeconds(duration);
         moveSpeed = originalMoveSpeed;
         isSlowed = false;
+    }
+
+    // ━━━ 2026-10-30 守りを砕く（つるはし）━━━
+    //   当てるたびに防御を amount だけ下げて重ねる。4秒当てないと元に戻る。防御が0になったら「砕けた」
+    float shredAmount, shredUntil, shatterMul = 1.3f;
+    bool shatterShown;
+    public float CurrentShred => Time.time < shredUntil ? shredAmount : 0f;
+    public bool IsShattered => Time.time < shredUntil && originalDefense > 0f && shredAmount >= defensePower;
+
+    public void ShredArmor(float amount, float bonus, float duration = 4f)
+    {
+        if (isDead || amount <= 0f || originalDefense <= 0f) return;
+        if (Time.time >= shredUntil) { shredAmount = 0f; shatterShown = false; }
+        bool was = IsShattered;
+        shredAmount = Mathf.Min(shredAmount + amount, originalDefense * 2f);
+        shredUntil = Time.time + duration;
+        shatterMul = Mathf.Max(1f, bonus);
+        Vector3 p = transform.position + new Vector3(0f, 0.25f, 0f);
+        SkillParticles.Burst(p, new Color(0.75f, 0.78f, 0.85f, 0.9f), 5, 2f, 0.3f, 0.08f, 3f);
+        if (!was && IsShattered && !shatterShown)
+        {
+            shatterShown = true;
+            SkillParticles.Burst(p, new Color(1f, 0.7f, 0.35f, 1f), 18, 3.5f, 0.5f, 0.12f, 4f);
+            SkillFx.Burst(p, 0.3f, 1.4f, new Color(1f, 0.75f, 0.4f, 0.8f), 0.3f);
+            WorldPopup.Show(p + new Vector3(0f, 0.45f, 0f), "砕けた！", new Color(1f, 0.72f, 0.3f));
+            CameraShake.Shake(0.05f, 0.1f);
+        }
     }
 
     public void ApplyDefenseDown(float reduction, float duration)

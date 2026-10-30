@@ -140,6 +140,22 @@ public class MeleeWeapon : WeaponBase
             }
         }
 
+        // ★ 2026-10-30 3章：その場で3回転（不壊の盾）・回転斬り（両刃の大斧・王の両刃）
+        if (spinGuardPending && weaponData != null && weaponData.spinGuardSeconds > 0f)
+        {
+            spinGuardPending = false;
+            blockingBullet = false;
+            yield return StartCoroutine(SpinGuard(weaponData.spinGuardSeconds));
+            FinishAttack(true);
+            yield break;
+        }
+        if (UsesMeleeMotion && weaponData.spinRounds > 0 && holdSource == null && !blockingBullet)
+        {
+            yield return StartCoroutine(SpinAttack(weaponData.spinRounds + Mathf.Max(0, totalSlashCount - slashCount)));
+            FinishAttack(false);
+            yield break;
+        }
+
         // ★ 弾を弾く時：触れた瞬間に1回当てて弾を消し（間に合わせるため）、
         //   そのまま武器の振る動きを本来の回数だけ振る（2026-10-25。以前は動きを省いて1回当てるだけで、村長の木剣も1回しか振らなかった）。
         //   弾いた後は、次まで早く戻る
@@ -197,6 +213,140 @@ public class MeleeWeapon : WeaponBase
         isAttacking = false;
         if (blocked) extraChargingTime = -chargingDuration * 0.6f;
         ChangeState(WeaponState.PostFire);
+    }
+
+    void FinishAttack(bool blocked)
+    {
+        transform.localScale = BaseLocalScale;
+        if (swingTrail != null) swingTrail.emitting = false;
+        isAttacking = false;
+        if (blocked) extraChargingTime = -chargingDuration * 0.6f;
+        ChangeState(WeaponState.PostFire);
+    }
+
+    // ━━━ 2026-10-30 3章の仕組み ━━━
+    int blockStacks;            // 鉄の大盾：防いだ弾の数（次の体当たりが強くなる）
+    bool spinGuardPending;      // 不壊の盾：弾を見つけたので、その場で回る
+
+    // 回転斬り：狙った所の周りを rounds 周回る。1周ごとに1回当たり、回っている間は近くの敵の弾を弾く
+    IEnumerator SpinAttack(int rounds)
+    {
+        Vector3 center = TargetPos();
+        float r = Mathf.Clamp(slashRadius * 0.7f, 0.8f, 1.4f);
+        if (weaponData.spinPull > 0f)
+        {
+            // 王の両刃：回る前に、周りの敵を中心へ引き寄せる
+            foreach (EnemyController e in EnemyController.Active)
+            {
+                if (e == null || e.IsDeadNow || e.IsCharmed || e.isObjective) continue;
+                Vector2 to = center - e.transform.position;
+                if (to.magnitude > weaponData.spinPull || to.magnitude < 0.3f) continue;
+                e.OnMeleeHit(to, false, 3f);
+                SkillFx.Beam(e.transform.position, center, new Color(1f, 0.85f, 0.5f, 0.6f), 0.2f, 0.12f);
+            }
+            SkillFx.Burst(center, weaponData.spinPull * 2f, 0.4f, new Color(1f, 0.85f, 0.5f, 0.5f), 0.25f);
+        }
+        Vector2 d0 = transform.position - center;
+        if (d0.sqrMagnitude < 0.01f) d0 = Vector2.right;
+        float a0 = Mathf.Atan2(d0.y, d0.x) * Mathf.Rad2Deg;
+        const float per = 0.3f;
+        float total = per * rounds, t = 0f;
+        int struck = 0;
+        if (swingTrail != null) { swingTrail.Clear(); swingTrail.emitting = true; }
+        while (t < total)
+        {
+            t += Time.deltaTime;
+            float ang = (a0 + 360f * Mathf.Min(t, total) / per) * Mathf.Deg2Rad;
+            Vector2 dir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+            transform.position = center + (Vector3)(dir * r);
+            SetMotionRotation(MotionAngle(new Vector2(-dir.y, dir.x)));
+            DeflectNear(center, r + 0.6f);
+            int should = Mathf.Min(rounds, Mathf.FloorToInt(t / per + 0.5f));
+            while (struck < should)
+            {
+                if (Strike(struck, rounds, center)) CameraShake.Shake(0.03f, 0.06f);
+                struck++;
+            }
+            yield return null;
+        }
+        while (struck < rounds) { Strike(struck, rounds, center); struck++; }
+        if (swingTrail != null) swingTrail.emitting = false;
+    }
+
+    // 回っている武器の近くの敵の弾を、はじいて落とす
+    void DeflectNear(Vector3 center, float radius)
+    {
+        for (int i = WeaponProjectile.Active.Count - 1; i >= 0; i--)
+        {
+            WeaponProjectile p = WeaponProjectile.Active[i];
+            if (p == null || !p.isEnemyProjectile) continue;
+            if (Vector2.Distance(p.transform.position, center) > radius) continue;
+            MeleeImpactEffect.PlayParry(p.transform.position, p.transform.position - center);
+            BattleEvents.RaisePlayerBlocked(p.transform.position);
+            ProjectileFall.Drop(p, center);
+        }
+    }
+
+    // 不壊の盾：飛んでいかずに、その場で3回転。回っている間ずっと弾を消し、1回転ごとに周りの敵に当たる
+    IEnumerator SpinGuard(float duration)
+    {
+        float start = facingAngle, t = 0f;
+        int hits = 0;
+        Vector3 s = BaseLocalScale;
+        Sound.Play(Sound.MeleeSwing, 0.8f);
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            float k = Mathf.Clamp01(t / duration);
+            SetMotionRotation(start + 1080f * k);
+            transform.localScale = s * (1f + 0.18f * Mathf.Sin(k * Mathf.PI));
+            for (int i = WeaponProjectile.Active.Count - 1; i >= 0; i--)
+            {
+                WeaponProjectile p = WeaponProjectile.Active[i];
+                if (p == null || !p.isEnemyProjectile) continue;
+                if (Vector2.Distance(p.transform.position, transform.position) > slashRadius) continue;
+                HandleBulletIntercept(p, strikeDamage);
+            }
+            int should = Mathf.Min(3, Mathf.FloorToInt(k * 3f + 0.34f));
+            while (hits < should) { Strike(hits, 3); hits++; }
+            if (Random.value < 0.4f)
+                SkillParticles.Burst(transform.position, new Color(0.9f, 0.9f, 1f, 0.6f), 1, 1.5f, 0.2f, 0.07f);
+            yield return null;
+        }
+        transform.localScale = s;
+    }
+
+    // 敵に当たった時の3章の仕組み（つるはしの砕き・戦鎚の気絶）
+    void ApplyChapter3Hit(EnemyController enemy)
+    {
+        if (weaponData == null || enemy == null || holdSource != null) return;
+        if (weaponData.armorShred > 0f)
+            enemy.ShredArmor(weaponData.armorShred * (1f + 0.1f * (currentLevel - 1)), weaponData.shatterBonus);
+        if (weaponData.stunOnHit > 0f && !enemy.isObjective)
+            SkillEffects.Stun(enemy, weaponData.stunOnHit);
+    }
+
+    // 戦鎚：満タンで離した一撃が最初の敵に当たった時、地面を叩いて周りに衝撃波
+    protected override void OnReleaseHit(EnemyController enemy, float damage, bool first, bool full)
+    {
+        if (weaponData == null || holdSource != null || enemy == null) return;
+        ApplyChapter3Hit(enemy);
+        if (!first || !full || weaponData.releaseShockwave <= 0f) return;
+        Vector3 p = enemy.transform.position;
+        float r = weaponData.releaseShockwave;
+        CameraShake.Shake(0.16f, 0.25f);
+        SkillFx.Burst(p, 0.4f, r * 2f, new Color(1f, 0.85f, 0.6f, 0.75f), 0.35f);
+        SkillFx.Burst(p, 0.3f, r * 2.3f, new Color(0.8f, 0.65f, 0.5f, 0.5f), 0.45f);
+        SkillParticles.Burst(p, new Color(0.7f, 0.58f, 0.45f, 0.9f), 24, 4f, 0.55f, 0.14f, 5f);
+        foreach (EnemyController e in new System.Collections.Generic.List<EnemyController>(EnemyController.Active))
+        {
+            if (e == null || e == enemy || e.IsDeadNow || e.IsCharmed) continue;
+            Vector2 away = e.transform.position - p;
+            if (away.magnitude > r) continue;
+            e.TakeDamage(damage * 0.6f, defenseBreakRate, false, element);
+            e.OnMeleeHit(away, false, 2f);
+            ApplyChapter3Hit(e);
+        }
     }
 
     // 斬撃1回分の当たり判定・ダメージ・当たりの演出。敵に当たったら true
@@ -269,6 +419,16 @@ public class MeleeWeapon : WeaponBase
             DamageDistributionHelper.CalculatePerTargetDamage(
                 strikeDamage, enemyTargets.Count, strikeMaxDamagePercent);
 
+        // ★ 2026-10-30 鉄の大盾：防いだ弾の数だけ、この一撃が強い
+        bool stacked = weaponData != null && weaponData.blockStackBonus > 0f && blockStacks > 0 && enemyTargets.Count > 0;
+        if (stacked)
+        {
+            perEnemyDamage *= 1f + weaponData.blockStackBonus * blockStacks;
+            SkillFx.Burst(center, 0.3f, 1.6f + 0.2f * blockStacks, new Color(1f, 0.9f, 0.6f, 0.8f), 0.3f);
+            SkillParticles.Burst(center, new Color(1f, 0.85f, 0.5f, 0.9f), 6 + 3 * blockStacks, 3f, 0.4f, 0.1f);
+            blockStacks = 0;
+        }
+
         foreach (EnemyController enemy in enemyTargets)
         {
             Vector3 enemyPos = enemy.transform.position;
@@ -281,6 +441,7 @@ public class MeleeWeapon : WeaponBase
             enemy.TakeDamage(
                 dealt, strikeBreakRate, strikeCritical, element);
             ApplyMeleeEngravings(enemy, dealt);   // ★ 2026-10-26 刻印（鈍足・防御ダウン・吸血）
+            ApplyChapter3Hit(enemy);              // ★ 2026-10-30 つるはしの砕き・戦鎚の気絶
 
             // ★ 手応え：敵が一瞬止まり、白く光って少し押される
             if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical, weaponData != null ? weaponData.hitKnockback : 1f);
@@ -310,6 +471,18 @@ public class MeleeWeapon : WeaponBase
                     hitSlashEffectPrefab,
                     enemy.transform.position,
                     Quaternion.identity);
+        }
+
+        // ★ 2026-10-30 大地砕き：叩いた所に地割れ。王家の戦旗：1回目の突きで旗を立てる
+        if (weaponData != null && holdSource == null && weaponType == WeaponType.Attack)
+        {
+            if (weaponData.fissureSeconds > 0f)
+                Fissure.Spawn(center, weaponData.fissureRadius, weaponData.fissureSeconds,
+                    strikeDamage * weaponData.fissureDamageRate, false, weaponData.fissureSprite);
+            if (weaponData.bannerSeconds > 0f && index == 0)
+                WarBanner.Plant(this, center, weaponData.bannerSeconds, weaponData.bannerRadius, weaponData.bannerPower,
+                    weaponData.bannerSprite != null ? weaponData.bannerSprite : GetComponent<SpriteRenderer>()?.sprite,
+                    transform.lossyScale * 1.3f, true);
         }
 
         // ★ 敵弾への迎撃数を制限
@@ -516,6 +689,12 @@ public class MeleeWeapon : WeaponBase
 
         if (myEffectiveHP >= projHP)
         {
+            // ★ 2026-10-30 鉄の大盾：防いだ数を数える（最大5）。数だけ武器が光る
+            if (weaponData != null && weaponData.blockStackBonus > 0f && blockStacks < 5)
+            {
+                blockStacks++;
+                SkillParticles.Burst(transform.position, new Color(1f, 0.85f, 0.5f, 0.9f), 2 + blockStacks, 1.5f, 0.3f, 0.08f);
+            }
             if (hasReflect)
             {
                 proj.isEnemyProjectile = false;
@@ -589,6 +768,13 @@ public class MeleeWeapon : WeaponBase
 
         // ★ 弾を迎えに行く盾：弾の来る先へ先回りし、触れる距離に入ったら振りかぶらずにすぐ弾く（2026-10-25）
         WeaponProjectile bullet = weaponType == WeaponType.Defense ? currentTarget.GetComponent<WeaponProjectile>() : null;
+        // ★ 2026-10-30 不壊の盾：弾を見つけたら飛んでいかず、その場で回る
+        if (bullet != null && weaponData != null && weaponData.spinGuardSeconds > 0f && holdSource == null)
+        {
+            spinGuardPending = true;
+            NotifyReachedTarget();
+            return;
+        }
         if (bullet != null)
         {
             Vector3 bp = bullet.transform.position;

@@ -8,8 +8,8 @@ using UnityEngine;
 // 「Tools/ストーリー/3章を作成（武器・敵・ステージ）」
 //   案は docs/CHAPTER3_PLAN.md。値はすべて【仮】。2章より少し難しく（ステージの倍率を上げ、ドワーフは防御が高い）
 //   武器      ：プレイヤー用 P3_～ と、敵用 E3_～（中身はプレイヤー用と同じ。奪うとプレイヤー用になる）
-//               いまは今ある動きで作った仮の物。つるはしの防御の重なり・大斧の回転斬り・発破筒の遅れる爆発・
-//               不壊の盾の3回転・戦旗・地割れは、仕組みを作ってから入れ直す
+//               2026-10-30 3章の仕組みを入れた（WeaponData の armorShred・stunOnHit・releaseShockwave・fissure・spinRounds・
+//               spinGuardSeconds・blockStackBonus・fuseSeconds・releaseVolley・banner）
 //   敵        ：ドワーフ14・中ボス2（鉱山の親方・鍛冶の名工）・ボス（ドワーフの王）・からくりの番兵・動物2
 //               スキルは Chapter3SkillsMenu が作って持たせる（このメニューの最後に呼ぶ）
 //   アクセサリ：鉱石の指輪・重い腕輪（中ボス・ボスが身に付け、倒すと奪える。効果は仮）
@@ -51,69 +51,76 @@ public static class Chapter3SetupMenu
         Chapter0SetupMenu.EnsureFolder(WeaponFolder);
 
         // ━━━ 武器（11）━━━
-        // 近・物理：素早く2回突き刺す。防御を大きく無視する（防御の重なりは仕組みを作ってから）
+        // 近・物理：素早く2回突き刺す。守りを砕くのに振り切った武器（2026-10-30）
+        //   当てるたびに敵の防御が2ずつ下がって重なり、0になると「砕けた」（受けるダメージ×1.3）。防御ダウンの刻印とは被らないよう、刻印には入れない
         WeaponData pickaxe = Weapon("Pickaxe", "pickaxe", "つるはし",
-            "ドワーフの鉱夫のつるはし。素早く2回突き刺し、硬い守りを崩す（当てた敵の防御を下げる）。", WeaponRarity.C,
+            "ドワーフの鉱夫のつるはし。素早く2回突き刺す。当てるたびに敵の防御が下がって重なり、0になると「砕けた」となって、その敵へのダメージが増える。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Thrust, WeaponType.Attack);
                 Orbit(w, 1.2f, 0.7f, 110f, 160f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.05f, 0.55f, 0.8f);
-                Power(w, 11f, 0.2f, 0.5f); Hits(w, 2); w.slashRadius = 0.7f; Targets(w, 1);
-                Engrave(w, (UniqueEffectType.DefenseDown, 0.35f, 4f), (UniqueEffectType.ExtraSlash, 1f, 0f),
-                    (UniqueEffectType.SlowEnemy, 0.75f, 1.2f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+                Power(w, 11f, 0.2f, 0f); Hits(w, 2); w.slashRadius = 0.7f; Targets(w, 1);
+                w.armorShred = 2f; w.shatterBonus = 1.3f;
+                Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.SlowEnemy, 0.75f, 1.2f),
+                    (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // 近・物理：遅く重い叩きつけ。押し返しが強い（気絶・衝撃波は仕組みを作ってから）
+        // 近・物理：遅く重い叩きつけ。当てた敵を気絶させる。満タンの溜めで離すと、地面を叩いて衝撃波
         WeaponData hammer = Weapon("WarHammer", "war_hammer", "戦鎚",
-            "ドワーフの鍛冶屋の戦鎚。遅いが、重く叩きつけて周りの敵をまとめて押し返す。", WeaponRarity.C,
+            "ドワーフの鍛冶屋の戦鎚。遅いが重く叩きつけ、当てた敵を気絶させる。満タンまで溜めて離すと、地面を叩いて周りに衝撃波を起こす。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Smash, WeaponType.Attack);
                 Orbit(w, 1.5f, 0.8f, 60f, 100f, 0.35f); Shape(w, 0.9f, 4f); Timing(w, 2.2f, 0.12f, 1.6f, 2.0f);
                 Power(w, 34f, 0.7f, 0.3f); Hits(w, 1); w.slashRadius = 1.1f; Targets(w, 4); w.hitKnockback = 2.2f;
+                w.stunOnHit = 0.8f; w.releaseShockwave = 2.0f;
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.5f, 1.5f), (UniqueEffectType.DefenseDown, 0.4f, 3f),
                     (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // 近・物理：広く薙ぐ（回転斬り・弾を弾くのは仕組みを作ってから）
+        // 近・物理：狙った所の周りを一周する回転斬り。回っている間、近くの敵の弾も弾く
         WeaponData doubleAxe = Weapon("DoubleAxe", "double_axe", "両刃の大斧",
-            "酒場の用心棒の両刃の大斧。大きく振り回し、周りの敵を広く斬る。", WeaponRarity.C,
+            "酒場の用心棒の両刃の大斧。狙った所の周りをぐるりと一周する回転斬りで、周りの敵を広く斬る。回っている間、近くの敵の弾も弾く。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Sweep, WeaponType.Attack);
                 Orbit(w, 1.3f, 0.75f, 80f, 130f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.1f, 1.3f, 1.7f);
                 Power(w, 24f, 0.45f, 0.2f); Hits(w, 1); w.slashRadius = 1.5f; Targets(w, 8);
+                w.spinRounds = 1;
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f),
                     (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
         // 遠・物理：とても遅いが重い矢。防御を大きく無視し、強く押し返す
         WeaponData crossbow = Weapon("HeavyCrossbow", "heavy_crossbow", "石弓",
-            "ドワーフの石弓。とても遅いが、重い矢が守りを大きく無視して突き刺さり、強く押し返す。", WeaponRarity.C,
+            "ドワーフの石弓。とても遅いが、重い矢が守りを大きく無視して突き刺さり、強く押し返す。満タンまで溜めて撃つと、矢が3本並んで飛ぶ。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Recoil; w.weaponType = WeaponType.Attack;
                 Orbit(w, 1.2f, 2.6f, 60f, 40f, 0.4f); Timing(w, 6.5f, 0.15f, 1.8f, 2.3f); Power(w, 38f, 0.9f, 0.6f);
                 w.projectileSpeed = 16f; w.projectileSpinSpeed = 0f; w.burstCount = 1; w.hitKnockback = 2.5f;
-                Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f),
-                    (UniqueEffectType.TripleShot, 1f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f));
+                w.releaseVolley = 3;
+                Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f),
+                    (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Homing, 2f, 0f));
             });
-        // 遠・物理：筒を投げる。落ちた所で爆発（1.5秒遅れる爆発は仕組みを作ってから。いまは当たった所で爆発）
+        // 遠・物理：筒を投げる。落ちた所で1.5秒後に大爆発。爆風は敵の弾も消す
         WeaponData blastTube = Weapon("BlastingTube", "blasting_tube", "発破筒",
-            "発破師の発破筒。投げた筒が爆発し、周りの敵をまとめて吹き飛ばす。", WeaponRarity.C,
+            "発破師の発破筒。投げた筒が落ちた所で、1.5秒後に大爆発する。爆風は周りの敵をまとめて吹き飛ばし、敵の弾も消す。", WeaponRarity.C,
             WeaponElement.Physical, ThrowTemplate, SquareScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Throw; w.weaponType = WeaponType.Attack;
                 Orbit(w, 1.1f, 2.2f, 85f, 60f, 0.3f); Timing(w, 5.0f, 0.1f, 1.5f, 2.0f); Power(w, 26f, 0.5f, 0.2f);
                 w.projectileSpeed = 7f; w.projectileSpinSpeed = 540f; w.burstCount = 1;
-                Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f),
-                    (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Explosion, 1.6f, 0f));
+                w.fuseSeconds = 1.5f; w.fuseRadius = 1.6f; w.fuseSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{FX}/blast_tube_lit.png");
+                Engrave(w, (UniqueEffectType.BulletSizeUp, 1.25f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f),   // 大きさ＝爆発の広さ
+                    (UniqueEffectType.DefenseDown, 0.4f, 3f));
             });
         // 近・物理の守り：体当たりで弾を消す（防いだ数だけ強くなるのは仕組みを作ってから）
         WeaponData ironShield = Weapon("IronGreatShield", "iron_great_shield", "鉄の大盾",
-            "坑道の衛兵の鉄の大盾。体当たりで近づく物理の弾を消し、敵を押し返す。", WeaponRarity.C,
+            "坑道の衛兵の鉄の大盾。体当たりで近づく物理の弾を消し、敵を押し返す。防いだ弾の数だけ、次の体当たりが強くなる（5つまで）。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.DefenseMeleeTemplate, SquareScale, w =>
             {
                 Melee(w, MeleeMotion.Bash, WeaponType.Defense);
                 Orbit(w, 1.0f, 0.7f, 80f, 110f, 0.2f); Shape(w, 1f, 0f); Timing(w, 1.6f, 0.06f, 0.7f, 1.0f);
                 Power(w, 14f, 0.35f, 0.1f); Hits(w, 1); w.blockMultiplier = 5f; w.slashRadius = 1.0f; w.hitKnockback = 2.5f;
+                w.blockStackBonus = 0.25f;
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f),
                     (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
@@ -128,61 +135,66 @@ public static class Chapter3SetupMenu
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.DefenseDown, 0.3f, 3f),
                     (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // 中ボス（鉱山の親方）：戦鎚の上位（地割れは仕組みを作ってから）
+        // 中ボス（鉱山の親方）：戦鎚の上位。叩いた所に地割れが残り、上にいる敵に当たり続ける
         WeaponData earthBreaker = Weapon("EarthBreaker", "earth_breaker", "大地砕き",
-            "鉱山の親方の大鎚。地面ごと叩き割り、広く6体までを重く打つ。", WeaponRarity.R,
+            "鉱山の親方の大鎚。地面ごと叩き割り、広く6体までを重く打って気絶させる。叩いた所に地割れが3秒残り、上にいる敵に当たり続ける。満タンで離すと衝撃波。", WeaponRarity.R,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Smash, WeaponType.Attack);
                 Orbit(w, 1.6f, 0.85f, 55f, 95f, 0.4f); Shape(w, 0.85f, 8f); Timing(w, 2.4f, 0.14f, 1.9f, 2.4f);
                 Power(w, 48f, 1.0f, 0.4f); Hits(w, 1); w.slashRadius = 1.5f; Targets(w, 6); w.hitKnockback = 2.5f;
+                w.stunOnHit = 0.6f; w.releaseShockwave = 2.4f;
+                w.fissureSeconds = 3f; w.fissureRadius = 0.9f; w.fissureDamageRate = 0.2f;
+                w.fissureSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{FX}/earth_fissure.png");
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f),
                     (UniqueEffectType.Lifesteal, 0.1f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // 中ボス（鍛冶の名工）：不壊の盾（その場で3回転は仕組みを作ってから。反射は Lv3 以降の刻印）
+        // 中ボス（鍛冶の名工）：弾を見つけたら、飛んでいかずにその場で3回転（約0.8秒）。反射は Lv3 以降の刻印
         WeaponData unbreakable = Weapon("UnbreakableShield", "unbreakable_shield", "不壊の盾",
-            "鍛冶の名工が鍛えた盾。どんな弾も受け止めて消し、敵を強く押し返す。", WeaponRarity.R,
+            "鍛冶の名工が鍛えた盾。弾を見つけると、飛んでいかずにその場で3回転し、回っている間ずっと弾を消して、近くの敵を打つ（Lv3から弾を跳ね返す）。", WeaponRarity.R,
             WeaponElement.Physical, Chapter0SetupMenu.DefenseMeleeTemplate, SquareScale, w =>
             {
                 Melee(w, MeleeMotion.Bash, WeaponType.Defense);
                 Orbit(w, 1.1f, 0.75f, 75f, 105f, 0.25f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.08f, 0.8f, 1.1f);
                 Power(w, 18f, 0.4f, 0.2f); Hits(w, 1); w.blockMultiplier = 8f; w.slashRadius = 1.2f; w.hitKnockback = 2.5f;
+                w.spinGuardSeconds = 0.8f;
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Reflect, 1f, 0f),
                     (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
             });
-        // ボス（ドワーフの王）：両刃の大斧の上位（2周の回転・引き寄せは仕組みを作ってから）
+        // ボス（ドワーフの王）：両刃の大斧の上位。回転斬りが2周し、回る前に周りの敵を引き寄せる
         WeaponData kingsAxe = Weapon("KingsTwinAxe", "kings_twin_axe", "王の両刃",
-            "ドワーフの王の両刃の大斧。広く10体までを、2度続けて重く斬る。", WeaponRarity.SR,
+            "ドワーフの王の両刃の大斧。周りの敵を引き寄せてから、回転斬りで2周し、10体までを重く斬る。回っている間、近くの敵の弾も弾く。", WeaponRarity.SR,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Sweep, WeaponType.Attack);
                 Orbit(w, 1.5f, 0.85f, 70f, 115f, 0.3f); Shape(w, 1f, 0f); Timing(w, 2.3f, 0.12f, 1.5f, 1.9f);
-                Power(w, 36f, 0.6f, 0.3f); Hits(w, 2); w.slashRadius = 1.8f; Targets(w, 10);
+                Power(w, 36f, 0.6f, 0.3f); Hits(w, 1); w.slashRadius = 1.8f; Targets(w, 10);
+                w.spinRounds = 2; w.spinPull = 2.8f;
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Lifesteal, 0.08f, 0f),
                     (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // ボス（ドワーフの王）：王家の戦旗（突き立てた旗の周りが強くなるのは仕組みを作ってから。いまは突き）
+        // ボス（ドワーフの王）：突いた所に旗を立てる。旗の輪の中で攻撃する武器が強くなる
         WeaponData banner = Weapon("RoyalWarBanner", "royal_war_banner", "王家の戦旗",
-            "ドワーフの王家の戦旗。長い竿で突き、3体まで突き抜ける。", WeaponRarity.SR,
+            "ドワーフの王家の戦旗。長い竿で突き、突いた所に旗を6秒立てる。旗の輪の中で攻撃する武器は、攻撃が×1.25になる。", WeaponRarity.SR,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Thrust, WeaponType.Attack);
                 Orbit(w, 1.8f, 0.9f, 60f, 95f, 0.35f); Shape(w, 0.9f, 4f); Timing(w, 2.8f, 0.1f, 1.1f, 1.4f);
                 Power(w, 20f, 0.4f, 0.2f); Hits(w, 1); w.slashRadius = 0.8f; Targets(w, 3);
+                w.bannerSeconds = 6f; w.bannerRadius = 2.2f; w.bannerPower = 1.25f;
+                w.bannerSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{FX}/war_banner_planted.png");
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.65f, 1.5f),
                     (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
 
-        WeaponPersonalityMenu.FromLv1(pickaxe, UniqueEffectType.DefenseDown, 0.25f, 3f);   // つるはし：Lv1 から防御を下げる
-        WeaponPersonalityMenu.FromLv1(blastTube, UniqueEffectType.Explosion, 1.3f, 0f);    // 発破筒：Lv1 から爆発
         WeaponPersonalityMenu.Crit(crossbow, 0.08f, 2.0f);
-        foreach (WeaponData w in new[] { pickaxe, blastTube, crossbow }) if (w != null) EditorUtility.SetDirty(w);
+        if (crossbow != null) EditorUtility.SetDirty(crossbow);
 
         WeaponData ePickaxe = EnemyCopy(pickaxe), eHammer = EnemyCopy(hammer), eDoubleAxe = EnemyCopy(doubleAxe),
             eCrossbow = EnemyCopy(crossbow), eBlastTube = EnemyCopy(blastTube), eIronShield = EnemyCopy(ironShield),
             eRuneShield = EnemyCopy(runeShield), eEarthBreaker = EnemyCopy(earthBreaker), eUnbreakable = EnemyCopy(unbreakable),
             eKingsAxe = EnemyCopy(kingsAxe);
-        EnemyCopy(banner);   // 王は武器を近接1つ・遠距離1つまでしか持てない。戦旗は仕組みを作る時に持たせる
+        EnemyCopy(banner);   // 王は近接の武器を1つまでしか持てないので、戦旗は持たせず、倒すと確率で落とす（下の王の dropItems）
 
         // 前の章の武器（敵用）を使い回す
         WeaponData eHandAxe = AssetDatabase.LoadAssetAtPath<WeaponData>("Assets/Resources/WeaponData/Chapter1/E_HandAxe.asset");
@@ -221,7 +233,9 @@ public static class Chapter3SetupMenu
         GameObject masterSmith = Dwarf("鍛冶の名工", "dwarf_master_smith", "Profile_DwarfMasterSmith", EnemyClass.B, 300f, 0.45f, 13f, 60, 10f, EnemyMovementType.Straight, null, eUnbreakable,
             obj => { Big(obj, 0.4f); Hold(obj, oreRing); });
         GameObject king = Dwarf("ドワーフの王", "dwarf_king", "Profile_DwarfKing", EnemyClass.A, 620f, 0.45f, 16f, 140, 12f, EnemyMovementType.Straight, null, eKingsAxe,
-            obj => { Big(obj, 0.46f); Hold(obj, bracelet); });
+            obj => { Big(obj, 0.46f); Hold(obj, bracelet);
+                     EnemyController ec = obj.GetComponent<EnemyController>();
+                     ec.dropItems = new List<WeaponData> { banner }; ec.dropRate = 0.25f; });   // 王家の戦旗は確率で落とす
         SetPortrait("Profile_DwarfKing", $"{A}/story/portraits/dwarf_king_portrait.png");
         foreach (string p in new[] { "Profile_DwarfMineBoss", "Profile_DwarfMasterSmith", "Profile_DwarfKing" })
             Entrance(p);

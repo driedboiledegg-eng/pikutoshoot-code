@@ -210,6 +210,54 @@ public WeaponRarity rarity = WeaponRarity.C;
     public float bloomDamageRate = 0.2f;
     public bool HasBloom => bloomFrames != null && bloomFrames.Length > 0;
 
+    // ★ 2026-10-30 3章（ドワーフの鉱山）の武器の仕組み。0 / 空なら使わない
+    [Header("=== 2026-10-30 3章：守りを砕く（つるはし）===")]
+    [Tooltip("当てるたびに、敵の防御をこの値だけ下げて重ねる（4秒。当て続けると延びる）。防御が0になると「砕けた」になり、受けるダメージが増える。武器のレベルで1割ずつ増える")]
+    public float armorShred;
+    [Tooltip("砕けた敵が受けるダメージの倍率")]
+    public float shatterBonus = 1.3f;
+
+    [Header("=== 2026-10-30 3章：重い一撃（戦鎚・大地砕き）===")]
+    [Tooltip("当てた敵を気絶させる秒数（ボスは半分）")]
+    public float stunOnHit;
+    [Tooltip("満タンの溜めで離した一撃が当たった時、地面を叩いて周りに衝撃波（この半径）")]
+    public float releaseShockwave;
+    [Tooltip("叩いた所に地割れが残る秒数。上にいる敵に当たり続ける（大地砕き）")]
+    public float fissureSeconds;
+    [Tooltip("地割れの半径")]
+    public float fissureRadius = 0.9f;
+    [Tooltip("地割れの中の敵に、0.5秒ごとに与えるダメージ（一撃のダメージに掛ける）")]
+    public float fissureDamageRate = 0.2f;
+    public Sprite fissureSprite;
+
+    [Header("=== 2026-10-30 3章：回転斬り（両刃の大斧・王の両刃）===")]
+    [Tooltip("回転斬りで回る周の数（0なら回転斬りにしない）。武器は狙った所の周りを回り、回っている間は近くの敵の弾を弾く")]
+    public int spinRounds;
+    [Tooltip("回り始める前に、この半径の敵を回る中心へ引き寄せる（王の両刃）")]
+    public float spinPull;
+
+    [Header("=== 2026-10-30 3章：盾（鉄の大盾・不壊の盾）===")]
+    [Tooltip("防いだ弾1つごとに、次の体当たりのダメージがこの割合だけ上がる（最大5つ。鉄の大盾）")]
+    public float blockStackBonus;
+    [Tooltip("弾を見つけたら、飛んでいかずにその場でこの秒数だけ回る（3回転。回っている間ずっと弾を消し、敵に当たる。不壊の盾）")]
+    public float spinGuardSeconds;
+
+    [Header("=== 2026-10-30 3章：遠距離（発破筒・石弓）===")]
+    [Tooltip("投げた筒が落ちてから、この秒数で爆発する（0ならふつうの弾。発破筒）")]
+    public float fuseSeconds;
+    [Tooltip("爆発の半径。爆風は相手の弾も消す")]
+    public float fuseRadius = 1.6f;
+    public Sprite fuseSprite;
+    [Tooltip("満タンの溜めで撃つと、矢がこの本数だけ横に並んで飛ぶ（石弓）")]
+    public int releaseVolley;
+
+    [Header("=== 2026-10-30 3章：戦旗（王家の戦旗）===")]
+    [Tooltip("突いた所に旗を立てる秒数（0なら立てない）。旗の近くを回る武器の攻撃が上がる（敵が使うと、近くの仲間の攻撃が上がる）")]
+    public float bannerSeconds;
+    public float bannerRadius = 2.2f;
+    public float bannerPower = 1.25f;
+    public Sprite bannerSprite;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

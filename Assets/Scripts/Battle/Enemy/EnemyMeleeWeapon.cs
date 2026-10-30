@@ -383,6 +383,14 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (damage <= 0f) return true;
         PlayerController pc = player.GetComponent<PlayerController>();
         if (pc != null) pc.TakeDamage(damage);
+        // ★ 2026-10-30 3章：戦鎚の気絶（プレイヤーは武器が遅くなる。短め）・大地砕きの地割れ
+        if (weaponData != null && pc != null)
+        {
+            if (weaponData.stunOnHit > 0f) SkillEffects.Stun(pc, weaponData.stunOnHit * 0.5f);
+            if (weaponData.fissureSeconds > 0f)
+                Fissure.Spawn(player.position, weaponData.fissureRadius, weaponData.fissureSeconds,
+                    damage * weaponData.fissureDamageRate, true, weaponData.fissureSprite);
+        }
 
         Vector2 dir = player.position - lastPosition;
         MeleeImpactEffect.PlaySlash(player.position + new Vector3(0f, 0.15f, 0f), dir, element, false);

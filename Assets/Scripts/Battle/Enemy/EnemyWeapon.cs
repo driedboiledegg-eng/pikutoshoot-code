@@ -268,7 +268,19 @@ public class EnemyWeapon : MonoBehaviour
 
     void FireOne(Vector3 from)
     {
-        if (player == null || projectilePrefab == null) return;
+        if (player == null) return;
+        // ★ 2026-10-30 発破師：落ちてから爆発する筒を、プレイヤーの所へ投げる（弾の Prefab は使わない）
+        if (weaponData != null && weaponData.fuseSeconds > 0f)
+        {
+            BattleEvents.RaiseEnemyFired(GetComponentInParent<EnemyController>());
+            EnemyController owner = GetComponentInParent<EnemyController>();
+            float dmg = attackPower * SkillStatus.Power(this) + (owner != null ? owner.BasePower : 0f) * attackReferenceRate;
+            Sprite tube = weaponData.fuseSprite != null ? weaponData.fuseSprite : weaponData.weaponSprite;
+            FuseBomb.Throw(from, AimPos, weaponData.projectileSpeed, weaponData.fuseSeconds, weaponData.fuseRadius, dmg, 0f, false,
+                element, tube, new Vector3(weaponData.weaponScale.x, weaponData.weaponScale.y, 1f), false);
+            return;
+        }
+        if (projectilePrefab == null) return;
         BattleEvents.RaiseEnemyFired(GetComponentInParent<EnemyController>());
 
         GameObject proj = Instantiate(

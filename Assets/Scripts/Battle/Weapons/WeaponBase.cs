@@ -640,7 +640,7 @@ public abstract class WeaponBase : MonoBehaviour
         float damage = total * attackReferenceRate * SkillStatus.Power(ownerPlayer);
         critical = Random.value < criticalRate + SkillStatus.Crit(ownerPlayer);
         if (critical) damage *= criticalMultiplier;
-        return damage * powerScale;
+        return damage * powerScale * WarBanner.PlayerBoost(transform.position);
     }
 
     // 遠距離：target へいま撃つ（弾は射程の外まで飛ぶ）
@@ -680,6 +680,7 @@ public abstract class WeaponBase : MonoBehaviour
         }
         damage *= attackDamageMultiplier;   // 解放の一撃（遠距離・射程無視）の時だけ大きい
         damage *= powerScale;               // ★ 2026-10-29 分身の幻影は半分
+        if (ownerPlayer != null) damage *= WarBanner.PlayerBoost(transform.position);   // ★ 2026-10-30 戦旗の輪の中
 
         // ★ 発射の瞬間、縮んだ状態から一気に弾けるように拡大させる（新しい動きの武器では使わない）
         PlayFireRelease();
@@ -1071,6 +1072,7 @@ public abstract class WeaponBase : MonoBehaviour
             Vector2 away = player != null ? (Vector2)(enemyPos - player.position) : Vector2.up;
             enemy.TakePushDamage(damage, defenseBreakRate, critical, element);   // ★ 押し出しの一撃（0章①の押し出しだけ効く敵にも効く）
             enemy.OnMeleeHit(away, critical, releaseKnockback * (0.5f + 0.5f * ReleasePower));
+            OnReleaseHit(enemy, damage, releaseHits.Count == 1, ReleasePower >= 1f);   // ★ 2026-10-30 戦鎚の衝撃波など
             MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), away, element, critical || ReleasePower >= 1f);
 
             if (ReleasePower >= 1f && releaseHits.Count == 1) CameraShake.Shake(0.05f, 0.12f);   // 満タンの一撃は、画面を少し揺らす
@@ -1457,6 +1459,9 @@ public abstract class WeaponBase : MonoBehaviour
     protected virtual bool CanTargetEnemyPets => true;
 
     protected virtual void OnFiringEnter() { }
+
+    // ★ 2026-10-30 長押しを離した一撃が敵に当たった（first：この一撃で最初の敵、full：満タンの溜め）
+    protected virtual void OnReleaseHit(EnemyController enemy, float damage, bool first, bool full) { }
 
     protected abstract void OnAttack(
         GameObject target,
