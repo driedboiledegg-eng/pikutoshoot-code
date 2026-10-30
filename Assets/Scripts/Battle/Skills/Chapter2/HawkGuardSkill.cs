@@ -77,7 +77,7 @@ public class HawkGuardSkill : SkillBase
     IEnumerator Guard(float d, float phase)
     {
         SpriteRenderer sr = new GameObject("GuardHawk").AddComponent<SpriteRenderer>();
-        sr.sprite = hawkSprite; sr.sortingOrder = 55; sr.transform.localScale = Vector3.one * 0.9f;
+        sr.sprite = hawkSprite; RenderLayers.Set(sr, "Effect"); sr.sortingOrder = 55; sr.transform.localScale = Vector3.one * 0.9f;   // ★ 2026-10-29 層を決める
         float end = Time.time + d, next = 0f;
         while (Time.time < end && CasterAlive)
         {

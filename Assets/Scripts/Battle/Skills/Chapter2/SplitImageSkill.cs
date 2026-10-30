@@ -106,14 +106,24 @@ public class SplitImageSkill : SkillBase
             SpriteRenderer sr = g.AddComponent<SpriteRenderer>();
             sr.sprite = sprites[i];
             sr.color = new Color(1f, 0.97f, 0.75f, 0.55f);
+            RenderLayers.Set(sr, "Effect");   // ★ 2026-10-29 層を決める（前は決めておらず、地面などの下に隠れて見えにくかった）
             sr.sortingOrder = 50;
-            if (!IsEnemyCast) g.transform.localScale = Vector3.one * 0.38f * WeaponBase.SizeMultiplier;
+            if (!IsEnemyCast)
+            {
+                g.transform.localScale = Vector3.one * 0.5f * WeaponBase.SizeMultiplier;   // ★ 2026-10-29 大きく（0.38 → 0.5）
+                // 分身の後ろに光（どこに分身がいるか分かるように）
+                SpriteRenderer halo = SkillFx.Make("GhostHalo", SkillFx.Glow, g.transform.position, 0.9f, SkillFx.A(color, 0.55f), "Effect", 49, g.transform);
+                halo.transform.localPosition = Vector3.zero;
+            }
             else if (sr.sprite != null && body.size.y > 0.01f)
                 g.transform.localScale = Vector3.one * (body.size.y / Mathf.Max(0.01f, sr.sprite.bounds.size.y));
             g.transform.position = CasterPosition;
             ghosts.Add(sr);
         }
 
+        // ★ 2026-10-29：プレイヤーが使っている間は、プレイヤーの周りに金色の光の輪（使っていると分かるように）
+        if (!IsEnemyCast && caster is PlayerSkillCaster pcAura && pcAura.Player != null)
+            RallyGlow.Attach(pcAura.Player.transform, d, SkillFx.A(color, 0.7f), 1.6f);
         float end = Time.time + d, next = Time.time + 0.4f;
         while (Time.time < end && CasterAlive)
         {
@@ -137,7 +147,9 @@ public class SplitImageSkill : SkillBase
                 }
                 off.y += Mathf.Sin(Time.time * 3f + i) * 0.08f;
                 ghosts[i].transform.position = Vector3.Lerp(ghosts[i].transform.position, center + off, 0.2f);
-                ghosts[i].color = new Color(1f, 0.97f, 0.75f, 0.45f + 0.15f * Mathf.Sin(Time.time * 5f + i));
+                ghosts[i].color = IsEnemyCast
+                    ? new Color(1f, 0.97f, 0.75f, 0.45f + 0.15f * Mathf.Sin(Time.time * 5f + i))
+                    : new Color(1f, 0.97f, 0.8f, 0.8f + 0.15f * Mathf.Sin(Time.time * 5f + i));   // ★ プレイヤーの分身は濃く
             }
 
             if (Time.time >= next)
