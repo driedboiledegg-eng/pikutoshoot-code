@@ -127,7 +127,8 @@ public static class Chapter2SetupMenu
             WeaponElement.Magic, MagicTemplate, SquareScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Cast; w.weaponType = WeaponType.Defense;
-                Orbit(w, 1.1f, 2.4f, 85f, 55f, 0.3f); Timing(w, 5.5f, 0.1f, 0.4f, 0.6f); Power(w, 10f, 0.12f, 0f);   // 弱い
+                // ★ 2026-10-29：強すぎたので連射を遅く（1回の間隔 1.1秒 → 2.9秒）
+                Orbit(w, 1.1f, 2.4f, 85f, 55f, 0.3f); Timing(w, 5.5f, 0.1f, 1.2f, 1.6f); Power(w, 10f, 0.12f, 0f);   // 弱い
                 w.blockMultiplier = 5f;   // 弾へは5倍
                 w.projectileSpeed = 12f; w.burstCount = 1;
                 string rose = $"{A}/effects/bloom_rose";

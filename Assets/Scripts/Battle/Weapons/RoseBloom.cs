@@ -168,10 +168,14 @@ public class RosePetal : MonoBehaviour
 {
     public Vector2 velocity;
     float age;
-    float spin = Random.Range(-180f, 180f);
+    float spin;   // ★ 2026-10-29 乱数は Start で決める（初期値で Random を呼ぶと Unity のエラーになる）
     SpriteRenderer sr;
 
-    void Start() => sr = GetComponent<SpriteRenderer>();
+    void Start()
+    {
+        sr = GetComponent<SpriteRenderer>();
+        spin = Random.Range(-180f, 180f);
+    }
 
     void Update()
     {
