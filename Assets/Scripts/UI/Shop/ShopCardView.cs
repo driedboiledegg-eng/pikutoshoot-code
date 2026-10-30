@@ -29,6 +29,7 @@ public class ShopCardView : MonoBehaviour
         public Color rarityColor;   // 省略可（入れた時だけ色を上書きする）
 
         public string priceLabel;   // 「G 100」
+        public string currencyIcon; // ★ 2026-10-29 値段の前の印（Icons/icon_gold・icon_shard・icon_deathcoin）。無ければ金貨
         public bool affordable;
         public bool soldOut;
         public bool reserved;
@@ -384,6 +385,10 @@ public class ShopCardView : MonoBehaviour
         }
 
         priceText.text = info.priceLabel ?? "";
+        Transform coinT = priceBar.transform.Find("Coin");
+        Image coinImg = coinT != null ? coinT.GetComponent<Image>() : null;
+        Sprite coinSprite = UIArt.Get(string.IsNullOrEmpty(info.currencyIcon) ? "Icons/icon_gold" : info.currencyIcon);
+        if (coinImg != null && coinSprite != null) coinImg.sprite = coinSprite;
         priceText.color = info.affordable ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.55f, 0.5f);
 
         // ─── 状態ごとの見た目 ───

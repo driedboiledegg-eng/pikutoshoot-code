@@ -167,9 +167,10 @@ public class ShopPanelUI : MonoBehaviour
         }
 
         // 3つの区画
+        // ★ 2026-10-29：武器 → スキル → アクセサリ の順（ほかの画面のタブとそろえる）
         BuildSection(0, "武器", weaponContainer);
-        BuildSection(1, "アクセサリ", accessoryContainer);
-        BuildSection(2, "スキル", skillContainer);
+        BuildSection(1, "スキル", skillContainer);
+        BuildSection(2, "アクセサリ", accessoryContainer);
     }
 
     void BuildSection(int index, string label, Transform container)
@@ -260,8 +261,8 @@ public class ShopPanelUI : MonoBehaviour
             "死神ショップで\nスキルの枠を解放");
 
         SetSectionLabel(0, "武器", shop.unlockedWeaponSlots, shop.maxWeaponSlots);
-        SetSectionLabel(1, "アクセサリ", shop.unlockedAccessorySlots, shop.maxAccessorySlots);
-        SetSectionLabel(2, "スキル", shop.unlockedSkillSlots, shop.maxSkillSlots);
+        SetSectionLabel(1, "スキル", shop.unlockedSkillSlots, shop.maxSkillSlots);
+        SetSectionLabel(2, "アクセサリ", shop.unlockedAccessorySlots, shop.maxAccessorySlots);
 
         UpdateCurrencyDisplay();
 
@@ -382,10 +383,11 @@ public class ShopPanelUI : MonoBehaviour
     // 商品1件分の表示内容を作る（ShopItemCardUI からも使う）
     public static ShopCardView.Info BuildInfo(ShopItemEntry entry)
     {
-        bool usesGold = entry.UsesGold();
-        int held = GameManager.Instance != null
-            ? (usesGold ? GameManager.Instance.gold : GameManager.Instance.skillPoints)
-            : 0;
+        ShopItemEntry.Currency pay = entry.PayWith;
+        int held = GameManager.Instance == null ? 0
+            : pay == ShopItemEntry.Currency.Gold ? GameManager.Instance.gold
+            : pay == ShopItemEntry.Currency.Shard ? GameManager.Instance.skillPoints
+            : GameManager.Instance.deathCoins;
 
         int reserved = ShopManager.Instance != null
             ? ShopManager.Instance.GetReservedCount() : 0;
@@ -398,9 +400,9 @@ public class ShopPanelUI : MonoBehaviour
             name = entry.GetItemName(),
             badges = BadgesOf(entry),
             rarity = RarityOf(entry),
-            priceLabel = usesGold
-                ? $"{entry.price} G"
-                : $"{entry.price} かけら",
+            priceLabel = $"{entry.price:N0}",   // ★ 2026-10-29 何で払うかは値段の前の印で見せる（アクセサリは死神コイン）
+            currencyIcon = pay == ShopItemEntry.Currency.Gold ? "Icons/icon_gold"
+                : pay == ShopItemEntry.Currency.Shard ? "Icons/icon_shard" : "Icons/icon_deathcoin",
             affordable = held >= entry.price,
             soldOut = entry.isSoldOut,
             reserved = entry.isReserved,

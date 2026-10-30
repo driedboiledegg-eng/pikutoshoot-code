@@ -66,6 +66,9 @@ public class EquipmentPanelUI : MonoBehaviour
                 .GetComponentInParent<ScrollRect>();
 
         savedScrollPos = 1f;
+        // ★ 2026-10-29：タブは左から 武器 → スキル → アクセサリ
+        if (weaponTabButton != null && skillTabButton != null && accessoryTabButton != null)
+            TabOrder.Arrange(weaponTabButton.transform, skillTabButton.transform, accessoryTabButton.transform);
         SwitchTab(EquipmentTab.Weapon);
     }
 

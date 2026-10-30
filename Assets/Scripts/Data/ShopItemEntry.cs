@@ -113,8 +113,13 @@ public class ShopItemEntry
     // 武器・アクセサリ → ゴールド
     // スキル → スキルのかけら
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-10-29：払う物。武器＝ゴールド、スキル＝スキルのかけら、アクセサリ＝死神コイン（前はゴールド）
+    public enum Currency { Gold, Shard, DeathCoin }
+    public Currency PayWith => itemType == ShopItemType.Weapon ? Currency.Gold
+                             : itemType == ShopItemType.Skill ? Currency.Shard : Currency.DeathCoin;
+
     public bool UsesGold()
     {
-        return itemType != ShopItemType.Skill;
+        return PayWith == Currency.Gold;
     }
 }

@@ -124,6 +124,38 @@ public class StageDetailView : MonoBehaviour
         Transform oldScroll = transform.Find("StageScrollView");
         if (oldScroll != null) oldScroll.gameObject.SetActive(false);
         ApplyContractArt(root, challenge, close);
+
+        // ★ 2026-10-29：敵・手に入る物が多い時に枠からはみ出ていたので、枠の中でスクロールできるようにする
+        enemyScroll = Scrollify(enemyGrid);
+        dropScroll = Scrollify(dropGrid);
+    }
+
+    ScrollRect enemyScroll, dropScroll;
+
+    // 一覧（Grid）を、同じ場所・大きさのスクロールの枠に入れる。一覧は中身の高さに合わせて伸びる
+    static ScrollRect Scrollify(RectTransform grid)
+    {
+        if (grid == null) return null;
+        RectTransform view = UITheme.NewRect(grid.name + "Scroll", grid.parent);
+        view.SetSiblingIndex(grid.GetSiblingIndex());
+        view.anchorMin = grid.anchorMin; view.anchorMax = grid.anchorMax; view.pivot = grid.pivot;
+        view.anchoredPosition = grid.anchoredPosition; view.sizeDelta = grid.sizeDelta;
+        Image hit = view.gameObject.AddComponent<Image>();
+        hit.color = new Color(1f, 1f, 1f, 0f);   // 指で引っぱれるように（見えない）
+        view.gameObject.AddComponent<RectMask2D>();
+
+        grid.SetParent(view, false);
+        grid.anchorMin = new Vector2(0f, 1f); grid.anchorMax = new Vector2(1f, 1f); grid.pivot = new Vector2(0.5f, 1f);
+        grid.anchoredPosition = Vector2.zero; grid.sizeDelta = Vector2.zero;
+        ContentSizeFitter fit = grid.gameObject.AddComponent<ContentSizeFitter>();
+        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        ScrollRect sr = view.gameObject.AddComponent<ScrollRect>();
+        sr.viewport = view; sr.content = grid;
+        sr.horizontal = false; sr.vertical = true;
+        sr.movementType = ScrollRect.MovementType.Clamped;
+        sr.scrollSensitivity = 30f;
+        return sr;
     }
 
     // ★ 2026-10-23：依頼の書類の絵（生成AI、UI/Docs）に合わせて並べ直す（2回目）
@@ -244,6 +276,8 @@ public class StageDetailView : MonoBehaviour
     {
         if (enemyTab == null || dropTab == null) return;
         bool enemies = index == 0;
+        if (enemyScroll != null) enemyScroll.gameObject.SetActive(enemies);
+        if (dropScroll != null) dropScroll.gameObject.SetActive(!enemies);
         enemyGrid.gameObject.SetActive(enemies);
         if (enemyBack != null) enemyBack.gameObject.SetActive(enemies);
         dropGrid.gameObject.SetActive(!enemies);
@@ -345,7 +379,13 @@ public class StageDetailView : MonoBehaviour
             enemyHeader.text = $"出現する敵　{enemies.Count}種";
 
         for (int i = 0; i < enemies.Count; i++)
-            spawned.Add(CreateEnemyCard(enemies[i], counts[i]));
+        {
+            EncyclopediaDatabase.EnemyEntry en = enemies[i];
+            bool known = EncyclopediaDatabase.IsKnown(en);
+            GameObject card = CreateEnemyCard(en, counts[i]);
+            AddTip(card, () => EnemyTip(en, known));   // ★ 長押しで中身
+            spawned.Add(card);
+        }
 
         if (enemies.Count == 0)
             spawned.Add(CreateEmptyNote(enemyGrid, "情報なし"));
@@ -362,6 +402,10 @@ public class StageDetailView : MonoBehaviour
         if (enemyTab != null) SetTabLabel(enemyTab, $"出現する敵　{enemies.Count}");
         if (dropTab != null) SetTabLabel(dropTab, $"手に入るもの　{dropCount}");
         SelectTab(0);
+        // 開くたびに一番上から
+        if (enemyScroll != null) enemyScroll.verticalNormalizedPosition = 1f;
+        if (dropScroll != null) dropScroll.verticalNormalizedPosition = 1f;
+        enemyGrid.anchoredPosition = Vector2.zero; dropGrid.anchoredPosition = Vector2.zero;
     }
 
     // ─── 出現する敵を集める（ウェーブの設定が正） ───
@@ -395,17 +439,66 @@ public class StageDetailView : MonoBehaviour
             }
         }
 
+        // ★ 2026-10-29：脅威の高い順（S → A → B → C …）。同じ脅威の中は出てくる順
+        List<(EncyclopediaDatabase.EnemyEntry e, int n, int rank, int at)> list = new List<(EncyclopediaDatabase.EnemyEntry, int, int, int)>();
         foreach (string id in order)
         {
             EncyclopediaDatabase.EnemyEntry entry =
                 EncyclopediaDatabase.GetEnemy(id);
             if (entry == null) continue;
-
-            result.Add(entry);
-            counts.Add(total[id]);
+            list.Add((entry, total[id], ThreatRank(entry), list.Count));
         }
+        list.Sort((a, b) => a.rank != b.rank ? a.rank.CompareTo(b.rank) : a.at.CompareTo(b.at));
+        foreach (var x in list) { result.Add(x.e); counts.Add(x.n); }
 
         return result;
+    }
+
+    // 脅威の順位（小さいほど強い）。物語のデータが無い敵は、ボスなら A、ほかは C と同じ
+    static int ThreatRank(EncyclopediaDatabase.EnemyEntry e)
+    {
+        if (e.profile != null) return (int)e.profile.enemyClass;
+        return e.isBoss ? (int)EnemyClass.A : (int)EnemyClass.C;
+    }
+
+    // ─── 長押しの説明（2026-10-29）───
+    static string EnemyTip(EncyclopediaDatabase.EnemyEntry e, bool known)
+    {
+        if (!known) return "まだ出会っていない敵";
+        System.Text.StringBuilder b = new System.Text.StringBuilder();
+        b.Append($"<b>{e.displayName}</b>");
+        if (e.profile != null) b.Append($"　脅威{e.profile.enemyClass}");
+        if (e.controller != null) b.Append($"\nHP {e.controller.maxHP:0}　攻撃 {e.controller.basePower:0}");
+        List<string> w = new List<string>();
+        foreach (WeaponData d in e.useWeapons) if (d != null) w.Add(d.stealResult != null ? d.stealResult.weaponName : d.weaponName);
+        if (w.Count > 0) b.Append("\n武器：" + string.Join("・", w));
+        List<string> sk = new List<string>();
+        foreach (SkillData d in e.useSkills) if (d != null) sk.Add(d.skillName);
+        if (sk.Count > 0) b.Append("\nスキル：" + string.Join("・", sk));
+        return b.ToString();
+    }
+
+    static string WeaponTip(WeaponData w, bool known)
+    {
+        if (!known) return "まだ見たことのない武器";
+        string kind = w.moveType == WeaponMoveType.Melee ? "近接" : "遠距離";
+        string elem = w.element == WeaponElement.Magic ? "魔法" : "物理";
+        string role = w.weaponType == WeaponType.Defense ? "守り" : "攻撃";
+        return $"<b>{w.weaponName}</b>　{w.rarity}\n{kind}・{elem}・{role}\n{w.description}";
+    }
+
+    static string SkillTip(SkillData s, bool known)
+    {
+        if (!known) return "まだ見たことのないスキル";
+        return $"<b>{s.skillName}</b>\n{s.description}";
+    }
+
+    static void AddTip(GameObject card, System.Func<string> text)
+    {
+        if (card == null) return;
+        Graphic g = card.GetComponent<Graphic>();
+        if (g == null) g = card.GetComponentInChildren<Graphic>();
+        if (g != null) LongPressTip.Add(g, text);
     }
 
     // ─── 出現する敵から、手に入るものを集める ───
@@ -450,20 +543,24 @@ public class StageDetailView : MonoBehaviour
         {
             bool known = EncyclopediaDatabase.IsKnown(
                 EncyclopediaDatabase.GetWeapon(w));
-            spawned.Add(CreateDropCard(
+            GameObject card = CreateDropCard(
                 known ? w.weaponName : "？",
                 known ? w.iconSprite : null,
-                (int)w.rarity, "武器", known));
+                (int)w.rarity, "武器", known);
+            AddTip(card, () => WeaponTip(w, known));   // ★ 長押しで中身
+            spawned.Add(card);
         }
 
         foreach (SkillData s in skills)
         {
             bool known = EncyclopediaDatabase.IsKnown(
                 EncyclopediaDatabase.GetSkill(s));
-            spawned.Add(CreateDropCard(
+            GameObject card = CreateDropCard(
                 known ? s.skillName : "？",
                 known ? s.iconSprite : null,
-                s.rarity, "スキル", known));
+                s.rarity, "スキル", known);
+            AddTip(card, () => SkillTip(s, known));   // ★ 長押しで中身
+            spawned.Add(card);
         }
 
         return weapons.Count + skills.Count;

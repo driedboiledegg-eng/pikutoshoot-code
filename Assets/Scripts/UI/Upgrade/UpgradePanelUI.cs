@@ -48,6 +48,7 @@ public class UpgradePanelUI : MonoBehaviour
     {
         upgradePanel.SetActive(true);
         FixLayout();
+        TabOrder.Arrange(upgradePanel.transform, this);   // ★ 2026-10-29：タブは左から 武器 → スキル → アクセサリ
         currentTab = StrengthenTab.Weapon;
         RefreshItemList();
 

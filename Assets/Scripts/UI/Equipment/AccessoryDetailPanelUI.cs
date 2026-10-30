@@ -289,20 +289,24 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         if (list.Count == 0) return;
 
         Section("Lvごとに付く効果");
+        // ★ 2026-10-29：3列の札だと、横にはみ出て見切れていた。幅いっぱいの札を縦に並べる
         RectTransform flow = UITheme.NewRect("Effects", content);
-        GridLayoutGroup g = flow.gameObject.AddComponent<GridLayoutGroup>();
-        g.cellSize = new Vector2(320f, 56f);
-        g.spacing = new Vector2(12f, 12f);
-        g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        g.constraintCount = 3;
+        VerticalLayoutGroup v = flow.gameObject.AddComponent<VerticalLayoutGroup>();
+        v.spacing = 10f;
+        v.childControlWidth = true; v.childForceExpandWidth = true;
+        v.childControlHeight = true; v.childForceExpandHeight = false;
         foreach (var (e, at) in list)
         {
             bool have = at <= lv, isNext = at == lv + 1;
             Color bg = !have ? (isNext ? new Color(0.2f, 0.6f, 0.28f) : new Color(0.62f, 0.58f, 0.54f)) : new Color(0.45f, 0.36f, 0.28f);
-            string label = $"Lv{at} {EffectName(e.effectType)} {EffectValue(e.effectType, e.effectValue)}".TrimEnd() + (have ? "" : isNext ? "　次" : "");
-            RectTransform p = DetailKit.Pill(flow, label, bg, Color.white, 56f, 22f);
+            string label = $"Lv{at}　{EffectName(e.effectType)}　{EffectValue(e.effectType, e.effectValue)}".TrimEnd() + (have ? "" : isNext ? "　（次のLvで付く）" : "");
+            RectTransform p = DetailKit.Pill(flow, label, bg, Color.white, 64f, 26f);
+            LayoutElement le = p.GetComponent<LayoutElement>();
+            if (le == null) le = p.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = 64f; le.minHeight = 64f;
+            le.preferredWidth = -1f; le.minWidth = -1f; le.flexibleWidth = 1f;   // 幅いっぱい
             TextMeshProUGUI t = p.GetComponentInChildren<TextMeshProUGUI>();
-            if (t != null) { t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 22f; }
+            if (t != null) { t.enableAutoSizing = true; t.fontSizeMin = 18f; t.fontSizeMax = 26f; t.alignment = TextAlignmentOptions.MidlineLeft; t.margin = new Vector4(24f, 0f, 16f, 0f); }
         }
     }
 

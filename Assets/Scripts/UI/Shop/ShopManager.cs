@@ -245,8 +245,7 @@ public class ShopManager : MonoBehaviour
     {
         WeaponData data = PickWeighted(weaponPool, x => (int)x.rarity);
         if (data == null) return null;
-        int price = data.shopPrice > 0 ? data.shopPrice : 100; // 未設定なら100
-        return ShopItemEntry.CreateWeapon(data, price);
+        return ShopItemEntry.CreateWeapon(data, WeaponPrice(data));
     }
 
     // アクセサリの商品を1つ抽選して生成する
@@ -254,8 +253,24 @@ public class ShopManager : MonoBehaviour
     {
         AccessoryData data = PickWeighted(accessoryPool, x => x.rarity);
         if (data == null) return null;
-        int price = data.shopPrice > 0 ? data.shopPrice : 100;
-        return ShopItemEntry.CreateAccessory(data, price);
+        return ShopItemEntry.CreateAccessory(data, AccessoryPrice(data));
+    }
+
+    // ★ 2026-10-29：武器の値段を上げた（前は未設定なら100G）。レア度で決める（武器のデータに値段があればそれ）
+    static readonly int[] WeaponPrices = { 800, 2000, 5000, 12000, 30000 };   // C・R・SR・SSR・UR
+    public static int WeaponPrice(WeaponData w)
+    {
+        if (w == null) return 0;
+        int r = Mathf.Clamp((int)w.rarity, 0, WeaponPrices.Length - 1);
+        return Mathf.Max(w.shopPrice, WeaponPrices[r]);
+    }
+
+    // ★ 2026-10-29：アクセサリは死神コインで買う。レア度で決める
+    static readonly int[] AccessoryPrices = { 15, 30, 60, 120, 240 };
+    public static int AccessoryPrice(AccessoryData a)
+    {
+        if (a == null) return 0;
+        return AccessoryPrices[Mathf.Clamp(a.rarity, 0, AccessoryPrices.Length - 1)];
     }
 
     // スキルの商品を1つ抽選して生成する
@@ -310,14 +325,25 @@ public class ShopManager : MonoBehaviour
         if (InventoryManager.Instance == null) return false;
 
         // ① 通貨が足りるかチェックして支払う
-        if (entry.UsesGold())
+        if (entry.PayWith == ShopItemEntry.Currency.Gold)
         {
-            // 武器・アクセサリ → ゴールドで購入
+            // 武器 → ゴールドで購入
             if (!GameManager.Instance.SpendGold(entry.price))
             {
                 Debug.Log("🏪 ゴールドが足りません！");
                 return false;
             }
+        }
+        else if (entry.PayWith == ShopItemEntry.Currency.DeathCoin)
+        {
+            // ★ 2026-10-29 アクセサリ → 死神コインで購入
+            if (GameManager.Instance.deathCoins < entry.price)
+            {
+                Debug.Log("🏪 死神コインが足りません！");
+                return false;
+            }
+            GameManager.Instance.deathCoins -= entry.price;
+            GameManager.Instance.onCurrencyChanged?.Invoke();
         }
         else
         {
@@ -495,6 +521,10 @@ public class ShopManager : MonoBehaviour
         skillStock =
             RestoreStock(saveData.skillStock,
                          ShopItemEntry.ShopItemType.Skill);
+
+        // ★ 2026-10-29：値段の決まりを変えたので、前のセーブの棚も今の値段に直す
+        foreach (ShopItemEntry e in weaponStock) if (e != null && e.weaponData != null) e.price = WeaponPrice(e.weaponData);
+        foreach (ShopItemEntry e in accessoryStock) if (e != null && e.accessoryData != null) e.price = AccessoryPrice(e.accessoryData);
 
         Debug.Log("🏪 ショップをセーブデータから復元しました");
 

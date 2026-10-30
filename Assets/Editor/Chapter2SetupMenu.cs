@@ -694,8 +694,6 @@ public static class Chapter2SetupMenu
         if (isNew)
         {
             stage = ScriptableObject.CreateInstance<StageData>();
-            stage.stageName = name;
-            stage.description = description;
             stage.isUnlocked = number == 1;
             stage.sceneName = "main";
             stage.goldReward = 260;
@@ -706,6 +704,9 @@ public static class Chapter2SetupMenu
             StageData c1 = AssetDatabase.LoadAssetAtPath<StageData>($"{StageFolder}/C1_Stage01_Data.asset");
             if (c1 != null) stage.battleBGM = c1.battleBGM;
         }
+        // ★ 2026-10-29：名前と説明は毎回入れ直す（前は新しく作る時だけで、敵を変えた後も古い説明が残っていた）
+        stage.stageName = name;
+        stage.description = description;
         stage.mapPosition = mapPosition;
         Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Resources/UI/Stages/{image}.png");
         if (icon != null) stage.stageImage = icon;

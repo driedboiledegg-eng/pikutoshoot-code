@@ -388,7 +388,7 @@ public class HomeExpeditionView : MonoBehaviour
         UITheme.MakePanel(area.gameObject, UITheme.Panel);
         quickEquip = area.GetComponent<QuickEquipUI>();
 
-        string[] names = { "WeaponTabButton", "AccessoryTabButton", "SkillTabButton" };
+        string[] names = { "WeaponTabButton", "SkillTabButton", "AccessoryTabButton" };   // ★ 2026-10-29 武器 → スキル → アクセサリ
         for (int i = 0; i < names.Length; i++)
         {
             Transform t = area.Find(names[i]);
@@ -660,8 +660,8 @@ public class HomeExpeditionView : MonoBehaviour
         QuickEquipUI.QuickEquipTab[] order =
         {
             QuickEquipUI.QuickEquipTab.Weapon,
-            QuickEquipUI.QuickEquipTab.Accessory,
-            QuickEquipUI.QuickEquipTab.Skill
+            QuickEquipUI.QuickEquipTab.Skill,
+            QuickEquipUI.QuickEquipTab.Accessory
         };
 
         for (int i = 0; i < quickTabs.Length; i++)

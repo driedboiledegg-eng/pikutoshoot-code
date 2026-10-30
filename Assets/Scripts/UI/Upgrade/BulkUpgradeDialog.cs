@@ -4,16 +4,28 @@ using TMPro;
 using System.Collections.Generic;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ まとめて強化の確認の画面（2026-10-29。強化タブの「まとめて強化」から開く）
-//   かけらを使わずに上げられる物と、使う材料・ゴールドを一覧で見せ、「強化する」で一斉に上げる（BulkUpgrade）
+// ★ まとめて強化の画面（2026-10-29。強化タブの「まとめて強化」から開く）
+//   かけらを使わずに上げられる物と、使う材料・ゴールドを一覧で見せる（BulkUpgrade）。
+//   2026-10-29：全部をまとめて上げるのをやめ、一覧から押して選んだ物だけ上げる（はじめは何も選んでいない。「全部選ぶ」もある）
+//   選んだ物のゴールドの合計が、持っているゴールドを超えたら「強化する」は押せない
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class BulkUpgradeDialog
 {
     const float RowHeight = 120f;
+    static readonly Color Picked = new Color(0.82f, 0.93f, 0.74f);
+
+    class Row
+    {
+        public BulkUpgrade.Step step;
+        public bool on;
+        public Image back;
+        public TextMeshProUGUI check;
+    }
 
     public static void Open(Transform root, System.Action onDone)
     {
-        List<BulkUpgrade.Step> steps = BulkUpgrade.Plan();
+        List<BulkUpgrade.Step> steps = BulkUpgrade.Plan(limitByGold: false);
+        List<Row> rows = new List<Row>();
 
         Image dim = UITheme.NewPanel(root, new Color(0.08f, 0.05f, 0.03f, 0.6f), "BulkUpgradeDialog", true);
         dim.sprite = null; dim.type = Image.Type.Simple;
@@ -28,12 +40,41 @@ public static class BulkUpgradeDialog
         TextMeshProUGUI title = UITheme.NewText(br, "まとめて強化", 44f, UITheme.Text, TextAlignmentOptions.Center, "Title");
         title.fontStyle = FontStyles.Bold;
         UITheme.PlaceTopStretch(title.rectTransform, 30f, 36f, 60f);
-        TextMeshProUGUI how = UITheme.NewText(br, "かけらは使わず、同じ物の重複とゴールドだけで上げられる物です\n装備中・お気に入り・ロックの物は材料にしません", 24f,
+        TextMeshProUGUI how = UITheme.NewText(br, "かけらを使わず、同じ物の重複とゴールドだけで上げられる物です。押して選んでください\n装備中・お気に入り・ロックの物は材料にしません", 24f,
             UITheme.SubText, TextAlignmentOptions.Center, "How");
+        how.textWrappingMode = TextWrappingModes.Normal;
         UITheme.PlaceTopStretch(how.rectTransform, 30f, 104f, 70f);
 
         int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
-        int total = BulkUpgrade.TotalGold(steps);
+        TextMeshProUGUI sum = UITheme.NewText(br, "", 30f, UITheme.Text, TextAlignmentOptions.Center, "Sum");
+        sum.fontStyle = FontStyles.Bold;
+        UITheme.PlaceBottomStretch(sum.rectTransform, 30f, 200f, 50f);
+
+        Button no = UpgradeWorkbench.DialogButton(br, steps.Count == 0 ? "閉じる" : "やめる", UITheme.PanelRaised, 0.06f);
+        no.onClick.AddListener(() => Object.Destroy(dialog));
+        Button yes = UpgradeWorkbench.DialogButton(br, "強化する", UITheme.Accent, 0.54f);
+        Button all = null;
+
+        void Refresh()
+        {
+            int n = 0, total = 0;
+            foreach (Row r in rows)
+            {
+                if (r.on) { n++; total += r.step.gold; }
+                r.back.color = r.on ? Picked : UITheme.PanelRaised;
+                r.check.text = r.on ? "<color=#2E7D32>●</color>" : "<color=#9A8C7A>○</color>";   // フォントにある記号だけ使う
+            }
+            bool enough = total <= gold;
+            sum.text = steps.Count == 0 ? ""
+                : n == 0 ? "上げる物を選んでください"
+                : $"{n}個を強化　ゴールド <color={(enough ? "#3A2A1A" : "#C0392B")}>{total:N0}</color>（所持 {gold:N0}）";
+            yes.interactable = n > 0 && enough;
+            if (all != null)
+            {
+                TextMeshProUGUI l = all.GetComponentInChildren<TextMeshProUGUI>();
+                if (l != null) l.text = n == rows.Count ? "全部外す" : "全部選ぶ";
+            }
+        }
 
         if (steps.Count == 0)
         {
@@ -42,55 +83,84 @@ public static class BulkUpgradeDialog
         }
         else
         {
+            // 全部選ぶ／全部外す（一覧の右上）
+            RectTransform allRt = UITheme.NewRect("AllButton", br);
+            allRt.gameObject.AddComponent<Image>();
+            all = allRt.gameObject.AddComponent<Button>();
+            TextMeshProUGUI allLabel = UITheme.NewText(allRt, "全部選ぶ", 26f, UITheme.Text, TextAlignmentOptions.Center, "Label");
+            UITheme.Stretch(allLabel.rectTransform);
+            UITheme.StyleButton(all, UITheme.PanelRaised, UITheme.Text, 26f, "全部選ぶ");
+            UITheme.PlaceTopRight(allRt, 34f, 184f, 200f, 64f);
+            all.onClick.AddListener(() =>
+            {
+                bool every = rows.TrueForAll(r => r.on);
+                foreach (Row r in rows) r.on = !every;
+                Refresh();
+            });
+
             ScrollRect scroll = CreateScroll(br, out RectTransform content);
-            UITheme.Stretch((RectTransform)scroll.transform, 30f, 260f, 30f, 190f);
-            foreach (BulkUpgrade.Step s in steps) AddRow(content, s);
+            UITheme.Stretch((RectTransform)scroll.transform, 30f, 260f, 30f, 260f);
+            foreach (BulkUpgrade.Step s in steps)
+            {
+                Row r = AddRow(content, s);
+                rows.Add(r);
+                Button rb = r.back.gameObject.AddComponent<Button>();
+                rb.transition = Selectable.Transition.None;
+                rb.onClick.AddListener(() => { r.on = !r.on; Refresh(); });
+            }
         }
 
-        TextMeshProUGUI sum = UITheme.NewText(br,
-            steps.Count == 0 ? "" : $"{steps.Count}個を強化　ゴールド {total:N0}（所持 {gold:N0}）",
-            30f, UITheme.Text, TextAlignmentOptions.Center, "Sum");
-        sum.fontStyle = FontStyles.Bold;
-        UITheme.PlaceBottomStretch(sum.rectTransform, 30f, 200f, 50f);
-
-        Button no = UpgradeWorkbench.DialogButton(br, steps.Count == 0 ? "閉じる" : "やめる", UITheme.PanelRaised, 0.06f);
-        no.onClick.AddListener(() => Object.Destroy(dialog));
-        Button yes = UpgradeWorkbench.DialogButton(br, "強化する", UITheme.Accent, 0.54f);
-        yes.interactable = steps.Count > 0;
         yes.onClick.AddListener(() =>
         {
-            BulkUpgrade.Execute(steps);
+            List<BulkUpgrade.Step> chosen = new List<BulkUpgrade.Step>();
+            foreach (Row r in rows) if (r.on) chosen.Add(r.step);
+            if (chosen.Count == 0) return;
+            BulkUpgrade.Execute(chosen);
             Object.Destroy(dialog);
             onDone?.Invoke();
         });
+        Refresh();
     }
 
-    static void AddRow(RectTransform content, BulkUpgrade.Step s)
+    static Row AddRow(RectTransform content, BulkUpgrade.Step s)
     {
-        Image row = UITheme.NewPanel(content, UITheme.PanelRaised, "Row");
+        Image row = UITheme.NewPanel(content, UITheme.PanelRaised, "Row", true);
         LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
         le.preferredHeight = RowHeight;
         RectTransform rr = row.rectTransform;
+
+        // 選んだ印（左）
+        TextMeshProUGUI check = UITheme.NewText(rr, "○", 44f, UITheme.Text, TextAlignmentOptions.Center, "Check");
+        RectTransform cr = check.rectTransform;
+        cr.anchorMin = cr.anchorMax = new Vector2(0f, 0.5f);
+        cr.pivot = new Vector2(0f, 0.5f);
+        cr.anchoredPosition = new Vector2(8f, 0f);
+        cr.sizeDelta = new Vector2(60f, 80f);
 
         Image icon = UITheme.NewPanel(rr, Color.white, "Icon");
         icon.sprite = s.icon;
         icon.type = Image.Type.Simple;
         icon.preserveAspect = true;
+        icon.raycastTarget = false;
         if (s.icon == null) icon.color = new Color(1f, 1f, 1f, 0f);
         RectTransform ir = icon.rectTransform;
         ir.anchorMin = ir.anchorMax = new Vector2(0f, 0.5f);
         ir.pivot = new Vector2(0f, 0.5f);
-        ir.anchoredPosition = new Vector2(16f, 0f);
+        ir.anchoredPosition = new Vector2(72f, 0f);
         ir.sizeDelta = new Vector2(92f, 92f);
 
         TextMeshProUGUI name = UITheme.NewText(rr, $"{s.name}　<color=#2E7D32>Lv{s.fromLevel} → Lv{s.toLevel}</color>", 30f,
             UITheme.Text, TextAlignmentOptions.Left, "Name");
         name.fontStyle = FontStyles.Bold;
-        UITheme.Stretch(name.rectTransform, 124f, 60f, 16f, 12f);
+        name.raycastTarget = false;
+        UITheme.Stretch(name.rectTransform, 180f, 60f, 16f, 12f);
 
         TextMeshProUGUI mats = UITheme.NewText(rr, $"{s.MaterialsLine}　ゴールド {s.gold:N0}", 24f,
             UITheme.SubText, TextAlignmentOptions.Left, "Materials");
-        UITheme.Stretch(mats.rectTransform, 124f, 12f, 16f, 62f);
+        mats.raycastTarget = false;
+        UITheme.Stretch(mats.rectTransform, 180f, 12f, 16f, 62f);
+
+        return new Row { step = s, back = row, check = check };
     }
 
     static ScrollRect CreateScroll(Transform parent, out RectTransform content)

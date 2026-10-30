@@ -39,12 +39,13 @@ public static class BulkUpgrade
         }
     }
 
-    public static List<Step> Plan()
+    // limitByGold：false なら、今のゴールドに関係なく上げられるだけ並べる（選ぶ画面で、選んだ分の合計を見る。2026-10-29）
+    public static List<Step> Plan(bool limitByGold = true)
     {
         List<Step> steps = new List<Step>();
         InventoryManager inv = InventoryManager.Instance;
         if (inv == null || GameManager.Instance == null) return steps;
-        int gold = GameManager.Instance.gold;
+        int gold = limitByGold ? GameManager.Instance.gold : int.MaxValue;
 
         PlanKind(inv.WeaponInventory, i => i.weaponData, i => i.level,
             i => i.isEquipped, i => i.isFavorite || i.isLocked,
