@@ -18,6 +18,7 @@ public class SkillStatus : MonoBehaviour
         public float crit;                 // ★ 2026-10-28 会心率に足す（鷹の目）
         public float magicTaken = 1f;      // ★ 2026-10-28 魔法の攻撃で受けるダメージの倍率（樹の帳）
         public float healMul = 1f;         // ★ 2026-10-28 受ける回復の倍率（若葉の祝福）
+        public float reflect;              // ★ 2026-10-30 受けたダメージのこの割合を、相手に返す（鉄壁・山の守り）
         public object key;                 // ★ 2026-10-28 常時のスキル（Keep）で、同じ効果を重ねずに続けるため
     }
 
@@ -30,6 +31,21 @@ public class SkillStatus : MonoBehaviour
     // ★ プレイヤーが姿を隠している（羽隠れ）間：敵は見失い、攻撃が当たらない
     static float playerHiddenUntil;
     public static bool PlayerHidden => Time.time < playerHiddenUntil;
+
+    // ★ 2026-10-30 焼き入れ：プレイヤーの攻撃が、敵の防御を無視する間
+    static float playerPierceUntil;
+    public static bool PlayerPiercing => Time.time < playerPierceUntil;
+    public static float PlayerPierceLeft => Mathf.Max(0f, playerPierceUntil - Time.time);
+    public static void PlayerPierce(float duration) => playerPierceUntil = Mathf.Max(playerPierceUntil, Time.time + duration);
+
+    // ★ 2026-10-30 鉄壁・山の守り：受けたダメージの一部を返す
+    public float ReflectRatio { get; private set; }
+    public void AddReflect(float duration, float ratio)
+    {
+        mods.Add(new Mod { until = Time.time + duration, reflect = ratio });
+        Recalc();
+    }
+    public static float Reflect(Component c) { SkillStatus s = Find(c); return s != null ? s.ReflectRatio : 0f; }
     public static void HidePlayer(float duration) => playerHiddenUntil = Mathf.Max(playerHiddenUntil, Time.time + duration);
 
     public float SpeedMul { get; private set; } = 1f;
@@ -193,8 +209,9 @@ public class SkillStatus : MonoBehaviour
 
     void Recalc()
     {
-        float sp = 1f, pw = 1f, dt = 1f, rg = 0f, cr = 0f, mt = 1f, hm = 1f; bool kb = false;
-        foreach (Mod m in mods) { sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; cr += m.crit; mt *= m.magicTaken; hm *= m.healMul; }
+        float sp = 1f, pw = 1f, dt = 1f, rg = 0f, cr = 0f, mt = 1f, hm = 1f, rf = 0f; bool kb = false;
+        foreach (Mod m in mods) { rf = Mathf.Max(rf, m.reflect); sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; cr += m.crit; mt *= m.magicTaken; hm *= m.healMul; }
+        ReflectRatio = rf;
         SpeedMul = sp; PowerMul = pw; DamageTakenMul = dt; KnockbackImmune = kb; Regen = rg; CritBonus = cr; MagicTakenMul = mt; HealMul = hm;
     }
 }

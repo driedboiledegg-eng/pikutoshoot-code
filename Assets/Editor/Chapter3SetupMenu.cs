@@ -11,7 +11,7 @@ using UnityEngine;
 //               いまは今ある動きで作った仮の物。つるはしの防御の重なり・大斧の回転斬り・発破筒の遅れる爆発・
 //               不壊の盾の3回転・戦旗・地割れは、仕組みを作ってから入れ直す
 //   敵        ：ドワーフ14・中ボス2（鉱山の親方・鍛冶の名工）・ボス（ドワーフの王）・からくりの番兵・動物2
-//               スキルの敵（炉の番人など6人）のスキルは、3章のスキルを作る時に持たせる（いまは武器もスキルも無い）
+//               スキルは Chapter3SkillsMenu が作って持たせる（このメニューの最後に呼ぶ）
 //   アクセサリ：鉱石の指輪・重い腕輪（中ボス・ボスが身に付け、倒すと奪える。効果は仮）
 //   ステージ  ：C3_Stage01〜12。地面・地上物のセット、Wave、勝利条件（3：火薬の樽・6：水門の歯車・10：動力炉を壊す、9：生き残る）
 // 何度実行してもよい：武器・敵の値は毎回この値に、Wave は、まだ1つも無いステージにだけ作る。
@@ -207,7 +207,7 @@ public static class Chapter3SetupMenu
         GameObject runecarver = Dwarf("ルーン刻み", "dwarf_runecarver", "Profile_DwarfRunecarver", EnemyClass.C, 60f, 0.5f, 9f, 16, 4f, EnemyMovementType.KeepDistance, eStaff, eRuneShield);
         GameObject bouncer = Dwarf("酒場の用心棒", "dwarf_bouncer", "Profile_DwarfBouncer", EnemyClass.C, 85f, 0.7f, 11f, 16, 4f, EnemyMovementType.Charge, null, eDoubleAxe);
         GameObject royalGuard = Dwarf("近衛の重装兵", "dwarf_royal_guard", "Profile_DwarfRoyalGuard", EnemyClass.C, 110f, 0.45f, 12f, 20, 12f, EnemyMovementType.Straight, null, eHammer);
-        // スキルの敵（スキルは3章のスキルを作る時に持たせる）
+        // スキルの敵（スキルは Chapter3SkillsMenu が持たせる）
         GameObject furnaceKeeper = Dwarf("炉の番人", "dwarf_furnace_keeper", "Profile_DwarfFurnaceKeeper", EnemyClass.C, 65f, 0.5f, 10f, 14, 4f, EnemyMovementType.KeepDistance, null, null);
         GameObject aleCarrier = Dwarf("酒樽運び", "dwarf_ale_carrier", "Profile_DwarfAleCarrier", EnemyClass.C, 80f, 0.55f, 10f, 14, 3f, EnemyMovementType.Straight, null, null);
         GameObject hexer = Dwarf("鉱山の呪い師", "dwarf_hexer", "Profile_DwarfHexer", EnemyClass.C, 55f, 0.5f, 8f, 14, 2f, EnemyMovementType.KeepDistance, null, null);
@@ -244,6 +244,9 @@ public static class Chapter3SetupMenu
             ["mineBoss"] = mineBoss, ["masterSmith"] = masterSmith, ["king"] = king, ["sentinel"] = sentinel,
             ["lizard"] = lizard, ["mole"] = mole,
         });
+
+        // ━━━ 3章のスキルを作って持たせる ━━━
+        Chapter3SkillsMenu.Build();
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();

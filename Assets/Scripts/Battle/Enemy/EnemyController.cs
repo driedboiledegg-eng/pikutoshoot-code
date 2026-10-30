@@ -566,6 +566,7 @@ public class EnemyController : MonoBehaviour
 
         float effectiveDefense =
             defensePower * (1f - defenseBreakRate);
+        if (SkillStatus.PlayerPiercing) effectiveDefense = 0f;   // ★ 2026-10-30 焼き入れ：プレイヤーの攻撃は防御を無視
         float finalDamage =
             Mathf.Max(1f, damage - effectiveDefense);
 
@@ -576,6 +577,7 @@ public class EnemyController : MonoBehaviour
         if (keepAlive) finalDamage = Mathf.Min(finalDamage, Mathf.Max(0f, currentHP - 1f));
 
         currentHP -= finalDamage;
+        if (st != null && st.ReflectRatio > 0f) SkillReflect.FromEnemy(this, finalDamage * st.ReflectRatio);   // ★ 2026-10-30 鉄壁
         if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;   // ★ 2026-10-29 不倒の角：HPを1残して無敵
 
         // ★ 止めを刺した攻撃を判定できるよう、最後に当たった攻撃を覚える

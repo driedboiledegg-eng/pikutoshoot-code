@@ -185,6 +185,7 @@ public class PlayerController : MonoBehaviour
 
         currentHP -= damage;
         currentHP = Mathf.Max(currentHP, 0f);
+        if (st != null && st.ReflectRatio > 0f) SkillReflect.FromPlayer(this, damage * st.ReflectRatio);   // ★ 2026-10-30 鉄壁
         if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;   // ★ 2026-10-29 不倒の角：HPを1残して無敵
         // ★ 2026-10-28：0章（チュートリアル）では倒れない。HPは必ず1残る
         if (Chapter0.Contains(GameManager.Instance != null ? GameManager.Instance.currentStageData : null))

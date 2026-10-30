@@ -167,6 +167,15 @@ public class EnemyMeleeWeapon : MonoBehaviour
         }
     }
 
+    // ★ 2026-10-30 総掛かりの号令（王）：距離に関係なく、武器がプレイヤーへ飛んでいって斬る
+    public Vector3 WeaponPosition => transform.position;
+    public bool AllOutStrike()
+    {
+        if (player == null) return false;
+        attackTimer = 0f;
+        return StrikePlayer();
+    }
+
     const float BulletWatchRange = 2.2f;
 
     // ★ 防ぐ力：プレイヤーの武器と同じ計算（武器の威力＋持ち主の攻撃力×参照率）。以前は持ち主の攻撃力が入っておらず、弾を消しきれなかった

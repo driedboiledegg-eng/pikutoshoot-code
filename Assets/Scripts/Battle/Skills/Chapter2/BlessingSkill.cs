@@ -31,7 +31,7 @@ public class BlessingSkill : SkillBase
     // ★ 強化の画面：範囲は押し返す結界だけ、持続は時間で切れる強化・持続回復だけ（常時・すぐ回復・守りは出さない）
     public override bool PlayerUsesRange => repelRadius > 0f;
     public override bool PlayerUsesDuration => mode != Mode.Passive &&
-        (shieldRatio > 0f || power != 1f || speed != 1f || damageTaken != 1f || knockbackImmune || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f);
+        (shieldRatio > 0f || reflectRatio > 0f || pierceDefense || power != 1f || speed != 1f || damageTaken != 1f || knockbackImmune || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f);
     // 効き目の強さ：常時はLvごとに1割ずつ（Lv5で1.4倍）、ほかはLv5で1.3倍
     float Boost(int level) => mode == Mode.Passive ? 1f + 0.1f * (level - 1) : level >= 5 ? 1.3f : 1f;
 
@@ -39,7 +39,8 @@ public class BlessingSkill : SkillBase
     protected override SkillCastFx.Motif CastMotif =>
         instantHealRatio > 0f || regen > 0f || mpRestoreRatio > 0f ? SkillCastFx.Motif.Holy
         : powerAtZeroHP > 1f ? SkillCastFx.Motif.Rage
-        : guardCharges > 0 || shieldRatio > 0f || lastStandSeconds > 0f || repelRadius > 0f || damageTaken < 1f || magicTaken < 1f || knockbackImmune ? SkillCastFx.Motif.Guard
+        : pierceDefense ? SkillCastFx.Motif.Rage
+        : guardCharges > 0 || reflectRatio > 0f || shieldRatio > 0f || lastStandSeconds > 0f || repelRadius > 0f || damageTaken < 1f || magicTaken < 1f || knockbackImmune ? SkillCastFx.Motif.Guard
         : speed > 1f ? SkillCastFx.Motif.Wind
         : critBonus > 0f ? SkillCastFx.Motif.Star
         : power > 1f ? SkillCastFx.Motif.Rally : SkillCastFx.Motif.Arcane;
@@ -98,6 +99,14 @@ public class BlessingSkill : SkillBase
     public float guardPushRadius;
     [Tooltip("受ける回復の倍率（1.25＝+25%。常時のスキルだけ）")]
     public float healBoost = 1f;
+
+    [Header("=== 2026-10-30 3章 ===")]
+    [Tooltip("続く間、受けたダメージのこの割合を相手に返す（0.3＝30%。鉄壁・山の守り）")]
+    public float reflectRatio;
+    [Tooltip("焼き入れ：プレイヤーが使うと、続く間プレイヤーの攻撃が敵の防御を無視する。敵が使うと、周りの仲間の攻撃が上がる（プレイヤーに防御は無いため）")]
+    public bool pierceDefense;
+    [Tooltip("焼き入れを敵が使った時の、仲間の攻撃の倍率")]
+    public float pierceEnemyPower = 1.3f;
 
     [Header("=== 見た目 ===")]
     public MagicCircleTextures.Style circle = MagicCircleTextures.Style.Rune;
@@ -201,6 +210,12 @@ public class BlessingSkill : SkillBase
             if (hasBuff)
                 s.Add(d, speed: Up(speed), power: Up(power), damageTaken: damageTaken == 1f ? 1f : Mathf.Max(0.2f, 1f - (1f - damageTaken) * boost),
                       knockbackImmune: knockbackImmune, regen: regen * boost, regenCap: regenCap);
+            if (reflectRatio > 0f) s.AddReflect(d, Mathf.Min(0.9f, reflectRatio * boost));
+            if (pierceDefense)
+            {
+                if (c is PlayerController) SkillStatus.PlayerPierce(d);
+                else s.Add(d, power: pierceEnemyPower);
+            }
             if (critBonus > 0f || magicTaken != 1f)
                 s.AddSpecial(d, critBonus * boost, magicTaken == 1f ? 1f : Mathf.Max(0.1f, 1f - (1f - magicTaken) * boost));
             if (mpRestoreRatio > 0f && c is PlayerController pcMp) pcMp.RecoverMPInstant(pcMp.MaxMP * mpRestoreRatio * boost);
@@ -336,9 +351,11 @@ public class BlessingSkill : SkillBase
         if (guardCharges > 0) o.Add(("守り", $"攻撃を{guardCharges}回防ぐ"));
         if (shieldRatio > 0f) o.Add(("シールド", $"最大HPの{Pct(shieldRatio * boost)}のダメージを吸う（{Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))}）"));
         if (shieldRatio > 0f && guardPushRadius > 0f) o.Add(("割れた時", $"半径{guardPushRadius:0.#}の相手を押し返す"));
+        if (reflectRatio > 0f) o.Add(("返す", $"受けたダメージの{Pct(Mathf.Min(0.9f, reflectRatio * boost))}を相手に返す"));
+        if (pierceDefense) o.Add(("焼き入れ", "武器もスキルも、敵の防御を無視する"));
         if (powerAtZeroHP != 1f) o.Add(("怒り", $"HPが減るほど攻撃が上がる（HPが0に近いと{Mul(Up(powerAtZeroHP))}）"));
         if (lastStandSeconds > 0f) o.Add(("不倒", $"倒れるダメージを受けるとHPが1残り、{lastStandSeconds * boost:0.#}秒ダメージを受けない（戦いで1回）"));
-        if (mode != Mode.Passive && (power != 1f || speed != 1f || damageTaken != 1f || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f)) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
+        if (mode != Mode.Passive && (reflectRatio > 0f || pierceDefense || power != 1f || speed != 1f || damageTaken != 1f || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f)) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
     }
 
     public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)

@@ -38,6 +38,9 @@ public enum SkillType
     MorningDew, ForestBreath, LifeSeed,                                                 // ★ 回復を足す（2026-10-28）
     ForestGrace, UnyieldingAntler,                                                      // ★ 2026-10-29 鹿：森の恵み、大鹿：不倒の角
     WardenWrath,                                                                        // ★ 2026-10-29 守り人：大樹の怒り
+    // ★ 3章（ドワーフの鉱山、2026-10-30）
+    Reforge, GroundRumble, Rockfall, IronWall, StoutAle, MinersLamp,                   // 雑魚・動物
+    GreatCaveIn, Quenching, MountainGuard, AllOutCharge,                               // 中ボス・ボス
 }
 
 [CreateAssetMenu(

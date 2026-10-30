@@ -162,6 +162,16 @@ public class EnemyWeapon : MonoBehaviour
         FireAtPlayer(transform.position);
     }
 
+    // ★ 2026-10-30 総掛かりの号令（王）：射程・間隔に関係なく、いまプレイヤーへ撃つ
+    public bool AllOutFire()
+    {
+        if (player == null || projectilePrefab == null || weaponType == WeaponType.Defense) return false;
+        attackTimer = 0f;
+        aimTarget = player;
+        FireAtPlayer(transform.position);
+        return true;
+    }
+
     // ★ 2026-10-26：弾の名簿から探す（以前は毎フレーム OverlapCircleAll で配列を作り、1つずつ GetComponent していた）
     readonly List<WeaponProjectile> incomingBuffer = new List<WeaponProjectile>();
     List<WeaponProjectile> FindIncomingPlayerBullets()

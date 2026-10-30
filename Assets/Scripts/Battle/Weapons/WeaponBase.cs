@@ -629,6 +629,35 @@ public abstract class WeaponBase : MonoBehaviour
         GameLog.Verbose($"{gameObject.name} → {newState}");
     }
 
+    // ━━━ 2026-10-30 総掛かりの号令：射程・攻撃の間隔に関係なく、いま1回攻撃する ━━━
+    public bool IsMeleeWeapon => this is MeleeWeapon;
+
+    // 1回の攻撃のダメージ（ExecuteAttack と同じ計算。解放の一撃の倍率は入れない）
+    public float AllOutDamage(out bool critical)
+    {
+        if (ownerPlayer == null && player != null) ownerPlayer = player.GetComponent<PlayerController>();
+        float total = ownerPlayer != null ? ownerPlayer.TotalAttackPower : attackPower;
+        float damage = total * attackReferenceRate * SkillStatus.Power(ownerPlayer);
+        critical = Random.value < criticalRate + SkillStatus.Crit(ownerPlayer);
+        if (critical) damage *= criticalMultiplier;
+        return damage * powerScale;
+    }
+
+    // 遠距離：target へいま撃つ（弾は射程の外まで飛ぶ）
+    public void AllOutFire(GameObject target, float multiplier)
+    {
+        if (target == null) return;
+        float keep = attackDamageMultiplier;
+        attackDamageMultiplier = keep * multiplier;
+        currentTarget = target;
+        ExecuteAttack();
+        attackDamageMultiplier = keep;
+        ChangeState(WeaponState.PostFire);
+    }
+
+    // 近接：飛んでいって斬った後、次の攻撃までの待ちから始める
+    public void AllOutRest() => ChangeState(WeaponState.PostFire);
+
     protected void ExecuteAttack()
     {
         if (currentTarget == null)
