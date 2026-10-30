@@ -141,14 +141,8 @@ public void OnConfirmYes()
     if (parentUI != null)
         parentUI.RefreshListFromDetail();
 
-    // ★ Resources.FindObjectsOfTypeAllで非表示も検索
-    QuickEquipUI[] allQuickEquipUIs =
-        Resources.FindObjectsOfTypeAll<QuickEquipUI>();
-    foreach (QuickEquipUI ui in allQuickEquipUIs)
-    {
-        Debug.Log($"QuickEquipUI発見：{ui.gameObject.name}");
-        ui.RefreshList();
-    }
+    // ★ 非表示の物も作り直す（2026-10-29：閉じている時のエラーを直した QuickEquipUI.RefreshAll を使う）
+    QuickEquipUI.RefreshAll();
 }
 
     // 「いいえ」ボタン

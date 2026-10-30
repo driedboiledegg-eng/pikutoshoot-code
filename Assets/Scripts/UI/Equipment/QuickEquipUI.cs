@@ -162,8 +162,19 @@ case QuickEquipTab.Accessory:
 
         UpdateSlotDisplay();
 
+        // ★ 2026-10-29：閉じている（非表示の）時はコルーチンを始められないので、その場で戻す
         if (scrollRect != null)
-            StartCoroutine(RestoreScrollPos());
+        {
+            if (isActiveAndEnabled) StartCoroutine(RestoreScrollPos());
+            else scrollRect.verticalNormalizedPosition = savedScrollPos;
+        }
+    }
+
+    // ★ 2026-10-29：シーンにある所持品の欄をすべて作り直す（閉じている物も。Prefab の元は除く）
+    public static void RefreshAll()
+    {
+        foreach (QuickEquipUI ui in Resources.FindObjectsOfTypeAll<QuickEquipUI>())
+            if (ui != null && ui.gameObject.scene.IsValid()) ui.RefreshList();
     }
 
     System.Collections.IEnumerator RestoreScrollPos()

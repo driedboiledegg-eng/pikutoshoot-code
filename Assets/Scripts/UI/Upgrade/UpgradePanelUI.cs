@@ -122,7 +122,7 @@ public class UpgradePanelUI : MonoBehaviour
             BulkUpgradeDialog.Open(root, () =>
             {
                 if (bench != null && bench.HasTarget) bench.SetTarget(null);
-                foreach (QuickEquipUI ui in Resources.FindObjectsOfTypeAll<QuickEquipUI>()) ui.RefreshList();
+                QuickEquipUI.RefreshAll();
                 RefreshItemList();
             });
         });
@@ -533,7 +533,7 @@ public class UpgradePanelUI : MonoBehaviour
         }
         decomposeSelection.Clear();
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
-        foreach (QuickEquipUI ui in Resources.FindObjectsOfTypeAll<QuickEquipUI>()) ui.RefreshList();
+        QuickEquipUI.RefreshAll();
         RefreshItemList();
         SayDecompose($"{done}個を分解した　ゴールド +{g:N0}　かけら +{sh}", false);
     }

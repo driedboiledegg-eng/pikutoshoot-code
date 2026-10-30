@@ -160,7 +160,7 @@ public class DebugPanel : MonoBehaviour
         foreach (AccessoryData d in Resources.LoadAll<AccessoryData>(""))
             if (d != null && seen.Add(d)) { inv.AddAccessory(d); a++; }
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
-        foreach (QuickEquipUI ui in Resources.FindObjectsOfTypeAll<QuickEquipUI>()) ui.RefreshList();
+        QuickEquipUI.RefreshAll();
         Say($"武器 {w}・スキル {s}・アクセサリ {a} を1つずつ手に入れた", true);
     }
 
