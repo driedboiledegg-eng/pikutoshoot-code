@@ -208,10 +208,11 @@ public class EnemySpawner : MonoBehaviour
             x = -2.5f + lane * (index + 0.5f) + UnityEngine.Random.Range(-lane * 0.3f, lane * 0.3f);
         }
         // ★ 縦長の画面ではカメラが上下に広く写すので、広がった分だけ上から出す（画面の中に急に現れないように）
+        // ★ 2026-10-30：カメラを少し上へずらし、引き気味にしたので、画面の上の辺から測る（spawnMargin 6 は、以前の上の辺 5 の 1 上）
         float y = spawnMargin;
         CameraAutoZoom zoom = Camera.main != null ? Camera.main.GetComponent<CameraAutoZoom>() : null;
         if (zoom != null)
-            y += zoom.baseOrthographicSize * (CameraAutoZoom.AspectScale(Camera.main) - 1f);
+            y = zoom.BaseViewTop(Camera.main) + (spawnMargin - 5f);
 
         if (count > 1) y += UnityEngine.Random.Range(0f, 0.8f);   // 横一列にならないよう少しずらす
         Vector3 spawnPos = new Vector3(x, y, 0);
@@ -226,7 +227,7 @@ public class EnemySpawner : MonoBehaviour
         Camera cam = Camera.main;
         float halfW = 2.8f;
         CameraAutoZoom zoom = cam != null ? cam.GetComponent<CameraAutoZoom>() : null;
-        if (zoom != null) top += zoom.baseOrthographicSize * (CameraAutoZoom.AspectScale(cam) - 1f);
+        if (zoom != null) top = zoom.BaseViewTop(cam) + (spawnMargin - 5f);
         if (cam != null && cam.orthographic) halfW = cam.orthographicSize * cam.aspect;
         Vector3 center = cam != null ? new Vector3(cam.transform.position.x, 0f, 0f) : Vector3.zero;
 

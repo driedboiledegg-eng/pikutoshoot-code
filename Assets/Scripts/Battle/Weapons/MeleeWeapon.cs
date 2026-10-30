@@ -226,7 +226,7 @@ public class MeleeWeapon : WeaponBase
 
     // ━━━ 2026-10-30 3章の仕組み ━━━
     int blockStacks;            // 鉄の大盾：防いだ弾の数（次の体当たりが強くなる）
-    bool spinGuardPending;      // 不壊の盾：弾を見つけたので、その場で回る
+    bool spinGuardPending;      // 不壊の盾：弾の所へ着いたので、そこで回る
 
     // 回転斬り：狙った所の周りを rounds 周回る。1周ごとに1回当たり、回っている間は近くの敵の弾を弾く
     IEnumerator SpinAttack(int rounds)
@@ -287,7 +287,7 @@ public class MeleeWeapon : WeaponBase
         }
     }
 
-    // 不壊の盾：飛んでいかずに、その場で3回転。回っている間ずっと弾を消し、1回転ごとに周りの敵に当たる
+    // 不壊の盾：弾の所へ飛んで着いた場所で止まり、3回転。回っている間ずっと弾を消し、1回転ごとに周りの敵に当たる
     IEnumerator SpinGuard(float duration)
     {
         float start = facingAngle, t = 0f;
@@ -768,20 +768,16 @@ public class MeleeWeapon : WeaponBase
 
         // ★ 弾を迎えに行く盾：弾の来る先へ先回りし、触れる距離に入ったら振りかぶらずにすぐ弾く（2026-10-25）
         WeaponProjectile bullet = weaponType == WeaponType.Defense ? currentTarget.GetComponent<WeaponProjectile>() : null;
-        // ★ 2026-10-30 不壊の盾：弾を見つけたら飛んでいかず、その場で回る
-        if (bullet != null && weaponData != null && weaponData.spinGuardSeconds > 0f && holdSource == null)
-        {
-            spinGuardPending = true;
-            NotifyReachedTarget();
-            return;
-        }
+        // ★ 2026-10-30 不壊の盾：弾の来る先へ飛んでいき、着いた所で止まって3回転する（以前はその場で回っていた）
+        bool spinGuard = bullet != null && weaponData != null && weaponData.spinGuardSeconds > 0f && holdSource == null;
         if (bullet != null)
         {
             Vector3 bp = bullet.transform.position;
             float gap = Vector3.Distance(transform.position, bp);
             if (gap <= slashRadius)
             {
-                blockingBullet = true;
+                if (spinGuard) spinGuardPending = true;
+                else blockingBullet = true;
                 NotifyReachedTarget();
                 return;
             }

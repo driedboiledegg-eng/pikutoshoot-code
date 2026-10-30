@@ -7,15 +7,17 @@ using UnityEngine;
 // カメラが固定サイズのままだと画面から見切れてしまうことがある。
 // このスクリプトは、今アクティブな武器の中で一番遠いものに合わせて
 // Orthographic Sizeを自動で広げ、武器が近づいたら元のサイズへ戻す。
+// ★ 2026-10-30：武器が狙っている敵（射程の長い武器は画面の外の敵も狙う）が写るところまでも引く。
+//   狙いが近くなっても、すぐには寄らない（holdSeconds 待つ。寄ったり引いたりを繰り返さないように）
+// ★ 2026-10-30：カメラをプレイヤーより少し上に置き、プレイヤーを画面の少し下に写す（敵の来る上を広く見せる）
 //
 // Main CameraにアタッチするMonoBehaviour。
-// カメラの「位置」は変更しない（自動ズームのみ、パン等は行わない）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 [RequireComponent(typeof(Camera))]
 public class CameraAutoZoom : MonoBehaviour
 {
     [Tooltip("通常時のOrthographic Size（これより内側にはズームインしない）")]
-    public float baseOrthographicSize = 5f;
+    public float baseOrthographicSize = 5.6f;   // ★ 2026-10-30 5 → 5.6（画面の外で敵がスキルを使うことが多かったので、少し引く）
 
     [Tooltip("際限なく広がらないためのズームアウト上限")]
     public float maxOrthographicSize = 10f;
@@ -25,6 +27,15 @@ public class CameraAutoZoom : MonoBehaviour
 
     [Tooltip("ズームが変化する速さ（大きいほど素早く追従する）")]
     public float zoomLerpSpeed = 3f;
+
+    [Tooltip("狙っている敵の周りに残す余白（ユニット）")]
+    public float targetMargin = 1.0f;
+    [Tooltip("狙いが近くなってから、寄り始めるまで待つ秒数")]
+    public float holdSeconds = 1.5f;
+    [Tooltip("プレイヤーを画面の真ん中からどれだけ下に写すか（画面の高さの半分に対する割合。0.16 で画面の下から42%の高さ）")]
+    [Range(0f, 0.4f)] public float playerLower = 0.16f;
+
+    float homeX, playerY, targetHold, holdTimer;
 
     // ★ 画面の形の基準（1080×1920）。UI の Canvas Scaler と同じ
     public const float DesignAspect = 1080f / 1920f;
@@ -48,6 +59,10 @@ public class CameraAutoZoom : MonoBehaviour
         cam = GetComponent<Camera>();
         if (cam.orthographic)
             cam.orthographicSize = baseOrthographicSize * AspectScale(cam);
+        PlayerController p = FindObjectOfType<PlayerController>();
+        homeX = transform.position.x;
+        playerY = p != null ? p.transform.position.y : transform.position.y;
+        ApplyOffset();
 
         // ★ 引いた時に地面の外側が見えないよう、
         //   背景を左右へ継ぎ足せる仕組みを用意しておく
@@ -65,6 +80,12 @@ public class CameraAutoZoom : MonoBehaviour
         //   横幅基準で必要なOrthographic Sizeを逆算する
         float requiredSize = requiredRadius / Mathf.Min(cam.aspect, 1f);
 
+        // ★ 狙っている敵が写るところまで（近くなっても holdSeconds の間はそのまま）
+        float need = TargetsSize();
+        if (need >= targetHold) { targetHold = need; holdTimer = holdSeconds; }
+        else if ((holdTimer -= Time.deltaTime) <= 0f) targetHold = need;
+        requiredSize = Mathf.Max(requiredSize, targetHold);
+
         float scale = AspectScale(cam);
         float baseSize = baseOrthographicSize * scale;
         float targetSize = Mathf.Clamp(
@@ -75,6 +96,43 @@ public class CameraAutoZoom : MonoBehaviour
 
         cam.orthographicSize = Mathf.Lerp(
             cam.orthographicSize, targetSize, zoomLerpSpeed * Time.deltaTime);
+        ApplyOffset();
+    }
+
+    // プレイヤーが画面の少し下に来るよう、カメラを上へずらす（引くほど、ずらす量も大きくなる）
+    void ApplyOffset()
+    {
+        if (cam == null || !cam.orthographic) return;
+        Vector3 p = transform.position;
+        transform.position = new Vector3(homeX, playerY + cam.orthographicSize * playerLower, p.z);
+    }
+
+    // 引いていない時の、画面の上の辺の高さ（敵を出す所の目安。EnemySpawner）
+    public float BaseViewTop(Camera camera)
+    {
+        float size = baseOrthographicSize * AspectScale(camera);
+        return playerY + size * (1f + playerLower);
+    }
+
+    // 武器が狙っている敵（弾は除く）が、余白つきで全部写る大きさ
+    float TargetsSize()
+    {
+        if (WeaponSlotManager.Instance == null) return 0f;
+        float aspect = Mathf.Max(0.1f, cam.aspect);
+        float up = 1f + playerLower, down = 1f - playerLower;
+        float size = 0f;
+        foreach (WeaponBase w in WeaponSlotManager.Instance.ActiveWeapons)
+        {
+            if (w == null || w.CurrentTarget == null) continue;
+            GameObject t = w.CurrentTarget;
+            if (t.GetComponent<WeaponProjectile>() != null) continue;
+            Vector3 d = t.transform.position - new Vector3(homeX, playerY, 0f);
+            float m = targetMargin;
+            if (d.y >= 0f) size = Mathf.Max(size, (d.y + m) / up);
+            else size = Mathf.Max(size, (-d.y + m) / down);
+            size = Mathf.Max(size, (Mathf.Abs(d.x) + m) / aspect);
+        }
+        return size;
     }
 
     // 現在アクティブな武器の中で、一番プレイヤーから離れている公転半径を返す

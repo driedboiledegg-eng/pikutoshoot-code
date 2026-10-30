@@ -265,6 +265,8 @@ public abstract class WeaponBase : MonoBehaviour
     float spinPendingDirection;
 
     protected GameObject currentTarget;
+    // ★ 2026-10-30：カメラが、狙っている敵まで写るように引くため
+    public GameObject CurrentTarget => currentTarget;
     protected Transform player;
 
     // ★ 発射の構え・解き放ちアニメーション用

@@ -149,9 +149,9 @@ public static class Chapter3SetupMenu
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f),
                     (UniqueEffectType.Lifesteal, 0.1f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // 中ボス（鍛冶の名工）：弾を見つけたら、飛んでいかずにその場で3回転（約0.8秒）。反射は Lv3 以降の刻印
+        // 中ボス（鍛冶の名工）：弾を見つけたら、弾の所へ飛んでいき、着いた所で止まって3回転（約0.8秒。2026-10-30 以前はその場）。反射は Lv3 以降の刻印
         WeaponData unbreakable = Weapon("UnbreakableShield", "unbreakable_shield", "不壊の盾",
-            "鍛冶の名工が鍛えた盾。弾を見つけると、飛んでいかずにその場で3回転し、回っている間ずっと弾を消して、近くの敵を打つ（Lv3から弾を跳ね返す）。", WeaponRarity.R,
+            "鍛冶の名工が鍛えた盾。弾を見つけると、弾の所へ飛んでいき、着いた所で止まって3回転し、回っている間ずっと弾を消して、近くの敵を打つ（Lv3から弾を跳ね返す）。", WeaponRarity.R,
             WeaponElement.Physical, Chapter0SetupMenu.DefenseMeleeTemplate, SquareScale, w =>
             {
                 Melee(w, MeleeMotion.Bash, WeaponType.Defense);
