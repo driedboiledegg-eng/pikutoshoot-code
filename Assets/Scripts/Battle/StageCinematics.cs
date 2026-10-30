@@ -7,7 +7,7 @@ using System.Collections.Generic;
 
 // ★ ステージ中の演出（2026-10-23）：Waveの切り替え・ボスの登場
 //   画面のいちばん上に専用の層（Canvas）を作って出す。押す操作は邪魔しない
-//   ・Wave：上下から黒い帯 → 後ろで魔法陣が開く → 旗が上から揺れながら降りてきて「第一波」（最後は赤い「最終波」）→ 上へ戻る
+//   ・Wave：中央寄りの上下に黒い帯（2026-10-30。以前は画面の端）→ 後ろで魔法陣が開く → 旗が上から揺れながら降りてきて「第一波」（最後は赤い「最終波」）→ 上へ戻る
 //   ・ボス（脅威S・A。Bは短い版）：初めて出た時だけ。時間がゆっくりになり、帯・暗幕・大きな魔法陣、
 //     赤い判子「脅威A」がどんと押され（画面が揺れる）、名前が1文字ずつ出て、墨の線が走る
 public static class StageCinematics
@@ -75,14 +75,15 @@ public static class StageCinematics
         CanvasGroup cg = group.gameObject.AddComponent<CanvasGroup>();
         cg.blocksRaycasts = false;
 
-        Image top = Bar(group, true), bottom = Bar(group, false);
+        // ★ 2026-10-30：帯を画面の端から中央寄りへ（端だと見逃すため）。上の帯は BandTop から下へ、下の帯は BandBottom から上へ開く
+        Image top = Bar(group, true, BandTop), bottom = Bar(group, false, BandBottom);
 
         // 旗：上の黒い帯の中に吊るす（2026-10-23：真ん中に出すとボスの名前などと重なるため）
         Sprite bannerSprite = UIArt.Get("HUD/wave_banner");
         Image banner = UIArt.Icon(group, bannerSprite != null ? bannerSprite : PaperSprites.Tag, "Banner");
         banner.color = tint;
         RectTransform br = banner.rectTransform;
-        br.anchorMin = br.anchorMax = new Vector2(0.5f, 1f);
+        br.anchorMin = br.anchorMax = new Vector2(0.5f, BandTop);
         br.pivot = new Vector2(0.5f, 1f);   // 上の棒を支点に揺れる
         br.sizeDelta = new Vector2(600f, 600f * 52f / 145f);
         TextMeshProUGUI big = Text(br, title, 76f, Vector2.zero, UITheme.LightText);
@@ -91,7 +92,7 @@ public static class StageCinematics
         TextMeshProUGUI small = UITheme.NewText(group, sub, 40f, new Color(1f, 0.92f, 0.8f, 1f), TextAlignmentOptions.Center, "Sub");
         small.outlineWidth = 0.2f; small.outlineColor = new Color32(25, 12, 8, 255);
         RectTransform smr = small.rectTransform;
-        smr.anchorMin = new Vector2(0f, 0f); smr.anchorMax = new Vector2(1f, 0f);
+        smr.anchorMin = new Vector2(0f, BandBottom); smr.anchorMax = new Vector2(1f, BandBottom);
         smr.pivot = new Vector2(0.5f, 0f);
         smr.anchoredPosition = new Vector2(0f, 70f);
         smr.sizeDelta = new Vector2(0f, 70f);
@@ -114,13 +115,13 @@ public static class StageCinematics
             head = UITheme.NewText(group, "― 勝利条件 ―", 30f, new Color(0.95f, 0.78f, 0.45f, 1f), TextAlignmentOptions.Center, "GoalHead");
             head.characterSpacing = 18f;
             RectTransform hr = head.rectTransform;
-            hr.anchorMin = new Vector2(0f, 0f); hr.anchorMax = new Vector2(1f, 0f);
+            hr.anchorMin = new Vector2(0f, BandBottom); hr.anchorMax = new Vector2(1f, BandBottom);
             hr.pivot = new Vector2(0.5f, 0f);
             hr.anchoredPosition = new Vector2(0f, 168f);
             hr.sizeDelta = new Vector2(0f, 40f);
 
             goalRow = UITheme.NewRect("GoalRow", group);
-            goalRow.anchorMin = goalRow.anchorMax = new Vector2(0.5f, 0f);
+            goalRow.anchorMin = goalRow.anchorMax = new Vector2(0.5f, BandBottom);
             goalRow.pivot = new Vector2(0.5f, 0.5f);
             goalRow.anchoredPosition = new Vector2(0f, 110f);
             goalRow.sizeDelta = new Vector2(980f, 90f);
@@ -169,7 +170,7 @@ public static class StageCinematics
         float drop = 0.45f, hold = hasGoal ? 1.75f : 1.15f, rise = 0.4f;
         bool sealed_ = false;
         float sealAt = drop + 0.05f, typeAt = drop + 0.25f;
-        float homeY = -SafeTop(root) - 4f;
+        float homeY = -4f;
         if (strong) CameraShake.Shake(0.1f, 0.25f);
         while (t < drop + hold + rise)
         {
@@ -179,9 +180,9 @@ public static class StageCinematics
 
             // 旗：画面の上から降りて、少し行き過ぎて止まり、揺れが収まる
             float y;
-            if (t < drop) y = Mathf.Lerp(260f, homeY, EaseOutBack(t / drop));
+            if (t < drop) y = Mathf.Lerp(180f, homeY, EaseOutBack(t / drop));
             else if (t < drop + hold) y = homeY;
-            else y = Mathf.Lerp(homeY, 300f, Ease((t - drop - hold) / rise));
+            else y = Mathf.Lerp(homeY, 180f, Ease((t - drop - hold) / rise));
             br.anchoredPosition = new Vector2(0f, y);
             float swing = t < drop ? 0f : Mathf.Sin((t - drop) * 9f) * 6f * Mathf.Exp(-(t - drop) * 3f);
             br.localRotation = Quaternion.Euler(0f, 0f, swing);
@@ -228,13 +229,6 @@ public static class StageCinematics
         }
         Object.Destroy(group.gameObject);
         waveBusy = false;
-    }
-
-    // 画面の上の切り欠き（ノッチ）の分（この層の単位）
-    static float SafeTop(RectTransform root)
-    {
-        float scale = canvas != null ? canvas.scaleFactor : 1f;
-        return scale > 0f ? (Screen.height - Screen.safeArea.yMax) / scale : 0f;
     }
 
     // ━━━ ボスの登場 ━━━
@@ -423,12 +417,17 @@ public static class StageCinematics
     }
 
     // ─── 部品 ───
-    static Image Bar(RectTransform parent, bool top)
+    // Waveの帯の位置（画面の高さの割合）。上の帯の上の辺・下の帯の下の辺
+    const float BandTop = 0.76f, BandBottom = 0.24f;
+
+    // edge：帯の付け根の高さ（画面の割合）。省くと画面の端（ボスの登場）
+    static Image Bar(RectTransform parent, bool top, float edge = -1f)
     {
         Image b = UITheme.NewPanel(parent, new Color(0.04f, 0.02f, 0.02f, 0.92f), top ? "BarTop" : "BarBottom");
         b.sprite = null; b.type = Image.Type.Simple;
         RectTransform r = b.rectTransform;
-        r.anchorMin = new Vector2(0f, top ? 1f : 0f); r.anchorMax = new Vector2(1f, top ? 1f : 0f);
+        float y = edge >= 0f ? edge : top ? 1f : 0f;
+        r.anchorMin = new Vector2(0f, y); r.anchorMax = new Vector2(1f, y);
         r.pivot = new Vector2(0.5f, top ? 1f : 0f);
         r.sizeDelta = new Vector2(0f, 0f);
         return b;
