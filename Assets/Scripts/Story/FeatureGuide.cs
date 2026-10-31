@@ -269,8 +269,8 @@ public class FeatureGuide : MonoBehaviour
         if (fresh == 0) yield break;
         Save();
 
-        string title = fresh == 1 ? $"{last}章をクリア：魔王が強くなった" : "魔王が強くなった";
-        string head = fresh == 1 ? "章をクリアしたので、魔王の力が増した。" : $"これまでにクリアした{fresh}つの章の分、魔王の力が増した。";
+        string title = fresh == 1 ? $"{last}章をクリア：強くなった" : "強くなった";
+        string head = fresh == 1 ? "章をクリアして、強くなった。" : $"これまでにクリアした{fresh}つの章の分、強くなった。";
         Block(true);
         yield return HomeTutorial.Card(title, head + "\n" + ChapterClearBonus.Describe(fresh) +
             "\n（死神ショップの強化とは別に、章をクリアするたびに上がる）", null);
