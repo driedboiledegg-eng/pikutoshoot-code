@@ -76,6 +76,10 @@ public class GameManager : MonoBehaviour
     public static int WeaponEquipSlots =>
         Instance != null ? Instance.maxWeaponEquipSlots : 2;
 
+    // ★ 2026-10-31：スキルコストの上限＝死神ショップで上げた値（maxSkillCost。セーブされる）＋章をクリアするごとの強化
+    public static int SkillCostLimit =>
+        (Instance != null ? Instance.maxSkillCost : 40) + ChapterClearBonus.SkillCost;
+
     // 通貨が変化した時に通知するイベント
     public UnityEvent onCurrencyChanged;
 

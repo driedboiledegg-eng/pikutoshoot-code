@@ -22,7 +22,9 @@ public class PlayerController : MonoBehaviour
 
     // ★ 攻撃力（2026-10-25）＝ 本体の基礎攻撃力 ＋ アクセサリ ＋ 装備している武器の基礎攻撃力の合計
     //   武器1本のダメージは、この攻撃力 × その武器の攻撃参照率（武器の基礎攻撃力は、全部の武器の攻撃力を底上げする）
-    public float TotalAttackPower => basePower + attackBonus + WeaponPowerSum;
+    //   ★ 2026-10-31：章をクリアするごとの強化（ChapterClearBonus）の割合を掛ける
+    public float TotalAttackPower => (basePower + attackBonus + WeaponPowerSum) * chapterAttackRate;
+    float chapterAttackRate = 1f;
 
     // 戦闘の外（装備・強化の画面）で攻撃力を計算する時の本体の基礎攻撃力（戦闘に出た時の値を覚える。main の Player と同じ 12）
     public static float LastBasePower = 12f;
@@ -99,6 +101,10 @@ public class PlayerController : MonoBehaviour
         basePower += DeathShopManager.SumEffect(DeathShopItemData.EffectType.BaseAttackUp);
         maxHP += DeathShopManager.SumEffect(DeathShopItemData.EffectType.BaseHpUp);
         maxMP += DeathShopManager.SumEffect(DeathShopItemData.EffectType.BaseMpUp);
+        // ★ 2026-10-31：章をクリアするごとの強化（死神ショップとは別）
+        maxHP += ChapterClearBonus.Hp;
+        maxMP += ChapterClearBonus.Mp;
+        chapterAttackRate = ChapterClearBonus.AttackMultiplier;
         LastBasePower = basePower;
         // ★ 見た目はスライム（PlayerSlimeVisual）。シーンに置いた1枚絵は隠す
         if (GetComponent<PlayerSlimeVisual>() == null) gameObject.AddComponent<PlayerSlimeVisual>();

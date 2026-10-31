@@ -342,8 +342,7 @@ public void ToggleLock(string itemId)
         int currentCost = GetTotalEquippedSkillCost();
         int addCost = item.skillData != null
             ? item.skillData.skillCost : 0;
-        int maxCost = GameManager.Instance != null
-            ? GameManager.Instance.maxSkillCost : 40;
+        int maxCost = GameManager.SkillCostLimit;
 
         if (currentCost + addCost > maxCost)
         {

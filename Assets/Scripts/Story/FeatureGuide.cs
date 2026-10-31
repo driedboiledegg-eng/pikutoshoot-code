@@ -37,6 +37,7 @@ public class FeatureGuide : MonoBehaviour
         StoryUI.Ensure();
 
         yield return Struggle();
+        yield return ChapterBonus();
 
         FeatureUnlock.Feature[] order =
         {
@@ -249,6 +250,31 @@ public class FeatureGuide : MonoBehaviour
         foreach (string f in StoryProgress.GetFlags())
             if (f.StartsWith(prefix)) return true;
         return false;
+    }
+
+    // ━━━ 章をクリアするごとの強化の知らせ（2026-10-31。強化そのものは ChapterClearBonus が計算する）━━━
+    //   まだ知らせていない章の分をまとめて1枚のカードで知らせる（以前の保存データなら、クリア済みの章の分を1回で）
+    IEnumerator ChapterBonus()
+    {
+        if (StorySettings.Instance.debugOverride) yield break;   // 確認用に章を変えている時は、印を付けない
+        int cleared = StoryProgress.ClearedChapters;
+        int fresh = 0, last = 0;
+        for (int c = 1; c <= cleared; c++)
+        {
+            string key = "chapterbonus_" + c;
+            if (StoryProgress.HasFlag(key)) continue;
+            StoryProgress.SetFlag(key);
+            fresh++; last = c;
+        }
+        if (fresh == 0) yield break;
+        Save();
+
+        string title = fresh == 1 ? $"{last}章をクリア：魔王が強くなった" : "魔王が強くなった";
+        string head = fresh == 1 ? "章をクリアしたので、魔王の力が増した。" : $"これまでにクリアした{fresh}つの章の分、魔王の力が増した。";
+        Block(true);
+        yield return HomeTutorial.Card(title, head + "\n" + ChapterClearBonus.Describe(fresh) +
+            "\n（死神ショップの強化とは別に、章をクリアするたびに上がる）", null);
+        Block(false);
     }
 
     // ━━━ 苦戦の助け ━━━

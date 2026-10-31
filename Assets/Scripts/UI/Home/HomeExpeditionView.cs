@@ -549,8 +549,7 @@ public class HomeExpeditionView : MonoBehaviour
         SetRow(skillSlots, skillIcons, Mathf.Max(skillIcons.Count, 4));
 
         int usedCost = inv != null ? inv.GetTotalEquippedSkillCost() : 0;
-        int maxCost = GameManager.Instance != null
-            ? GameManager.Instance.maxSkillCost : 40;
+        int maxCost = GameManager.SkillCostLimit;
         if (skillLabel != null)
             skillLabel.text = $"スキル   コスト {usedCost}/{maxCost}";
     }

@@ -2,7 +2,7 @@ using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 攻撃力と理論火力（2026-10-25）
-//   攻撃力 ＝ 本体の基礎攻撃力 ＋ アクセサリの攻撃力 ＋ 装備している武器の基礎攻撃力の合計
+//   攻撃力 ＝（本体の基礎攻撃力 ＋ アクセサリの攻撃力 ＋ 装備している武器の基礎攻撃力の合計）× 章をクリアするごとの強化（2026-10-31）
 //   理論火力（武器1本の1回のダメージ）＝ 攻撃力 × その武器の攻撃参照率（敵の防御・クリティカル・スキルの強化は入れない）
 //   戦闘中は PlayerController.TotalAttackPower が同じ計算をする。ここは装備・強化の画面用（持ち物から数える）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -13,7 +13,7 @@ public static class AttackPowerCalc
     {
         float total = PlayerController.LastBasePower;
         InventoryManager inv = InventoryManager.Instance;
-        if (inv == null) return total + WeaponBasePower(item, level);
+        if (inv == null) return (total + WeaponBasePower(item, level)) * ChapterClearBonus.AttackMultiplier;
 
         foreach (AccessoryInventoryItem a in inv.AccessoryInventory)
         {
@@ -31,7 +31,7 @@ public static class AttackPowerCalc
             if (lv != null) total += lv.attackPower;
         }
         if (!counted) total += WeaponBasePower(item, level);
-        return total;
+        return total * ChapterClearBonus.AttackMultiplier;   // ★ 章をクリアするごとの強化
     }
 
     public static bool IsEquipped(InventoryItem item) => item != null && item.isEquipped;

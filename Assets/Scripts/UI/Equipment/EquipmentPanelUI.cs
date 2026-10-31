@@ -263,8 +263,7 @@ public class EquipmentPanelUI : MonoBehaviour
 
         int current =
             InventoryManager.Instance.GetTotalEquippedSkillCost();
-        int max = GameManager.Instance != null
-            ? GameManager.Instance.maxSkillCost : 40;
+        int max = GameManager.SkillCostLimit;
 
         skillCostText.text = $"コスト：{current} / {max}";
         skillCostText.color = current >= max
@@ -325,8 +324,7 @@ public class EquipmentPanelUI : MonoBehaviour
             int current =
                 InventoryManager.Instance
                     .GetTotalEquippedSkillCost();
-            int max = GameManager.Instance != null
-                ? GameManager.Instance.maxSkillCost : 40;
+            int max = GameManager.SkillCostLimit;
             ShowError($"コスト超過！（{current}/{max}）");
         }
 

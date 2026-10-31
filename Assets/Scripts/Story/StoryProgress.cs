@@ -38,6 +38,21 @@ public static class StoryProgress
         }
     }
 
+    // ─── クリアした章の数（1章以降の大陸で、ステージを全部クリアした数。章をクリアするごとの強化に使う）───
+    public static int ClearedChapters
+    {
+        get
+        {
+            StorySettings s = StorySettings.Instance;
+            if (s.debugOverride) return Mathf.Max(0, s.debugChapter - 1);
+
+            int n = 0;
+            foreach (ContinentData c in GetContinents())
+                if (c != null && c.continentNumber >= 1 && c.IsCleared) n++;
+            return n;
+        }
+    }
+
     // ─── 知覚の状態（図鑑など、どのステージにもいない時の見え方）───
     public static PerceptionState Perception => PerceptionForChapter(ReachedChapter);
 
