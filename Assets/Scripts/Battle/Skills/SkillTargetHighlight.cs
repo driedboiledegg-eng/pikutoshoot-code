@@ -6,13 +6,17 @@ using UnityEngine;
 //   何が届くかはスキルが決める（SkillBase.CollectHighlights）。矢雨＝扇に入る敵、幻猪＝帯に入る敵、
 //   焼き入れ＝自分の武器、星読みの火＝印が落ちる敵、ヒール＝自分 など
 //   ・敵：攻撃を受けた時と同じ白い光（EnemyVisualController.SetHighlight）
-//   ・武器・自分・そのほか：白い光の絵を重ねる
+//   ・武器・自分・そのほか：その絵を白く塗った写しを、すぐ上の順番に重ねる（2026-10-31 実機：光の丸を重ねる形は、
+//     スライム・武器の層（Player）の下に隠れて見えなかった）
 //   SkillSelectionController が毎フレーム Tick を呼ぶ（選んでいなければ null で消す）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class SkillTargetHighlight
 {
     static readonly List<Component> now = new List<Component>();
-    static readonly Dictionary<Component, SpriteRenderer> glows = new Dictionary<Component, SpriteRenderer>();
+    // 相手ごとの白い写し（相手の絵1枚ごとに1枚）
+    static readonly Dictionary<Component, List<(SpriteRenderer src, SpriteRenderer copy)>> glows =
+        new Dictionary<Component, List<(SpriteRenderer, SpriteRenderer)>>();
+    static Material whiteMat;
     static readonly List<Component> stale = new List<Component>();
     static float nextCollect;
 
@@ -46,39 +50,70 @@ public static class SkillTargetHighlight
             if (kv.Key == null || !now.Contains(kv.Key)) stale.Add(kv.Key);
         foreach (Component c in stale)
         {
-            if (glows.TryGetValue(c, out SpriteRenderer sr) && sr != null) Object.Destroy(sr.gameObject);
+            Remove(c);
             glows.Remove(c);
         }
+    }
+
+    static void Remove(Component c)
+    {
+        if (!glows.TryGetValue(c, out var list)) return;
+        foreach (var p in list) if (p.copy != null) Object.Destroy(p.copy.gameObject);
     }
 
     public static void Clear()
     {
         now.Clear();
-        foreach (var kv in glows) if (kv.Value != null) Object.Destroy(kv.Value.gameObject);
+        foreach (Component c in new List<Component>(glows.Keys)) Remove(c);
         glows.Clear();
+    }
+
+    // 白く塗る材質（敵の白い光と同じシェーダー。無ければ文字用のシェーダーで形だけ白く）
+    static Material WhiteMat
+    {
+        get
+        {
+            if (whiteMat != null) return whiteMat;
+            Shader sh = Shader.Find("Custom/SpriteColorAdjust");
+            if (sh != null) { whiteMat = new Material(sh); if (whiteMat.HasProperty("_Flash")) whiteMat.SetFloat("_Flash", 1f); }
+            else
+            {
+                sh = Shader.Find("GUI/Text Shader");
+                whiteMat = sh != null ? new Material(sh) : null;
+            }
+            return whiteMat;
+        }
     }
 
     static void Glow(Component c, float pulse)
     {
-        if (!glows.TryGetValue(c, out SpriteRenderer sr) || sr == null)
+        if (!glows.TryGetValue(c, out var list))
         {
-            sr = SkillFx.Make("TargetGlow", SkillFx.Glow, c.transform.position, 1f, Color.white, "Effect", 40);
-            glows[c] = sr;
+            list = new List<(SpriteRenderer, SpriteRenderer)>();
+            foreach (SpriteRenderer src in c.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (src == null || src.sprite == null || !src.enabled) continue;
+                if (src.name == "TargetWhite") continue;
+                string layer = RenderLayers.GetName(src);
+                if (layer == "Shadow" || layer == "Ground" || layer == "Background") continue;   // 足元の光・影は塗らない
+                GameObject g = new GameObject("TargetWhite");
+                g.transform.SetParent(src.transform, false);
+                SpriteRenderer copy = g.AddComponent<SpriteRenderer>();
+                if (WhiteMat != null) copy.sharedMaterial = WhiteMat;
+                RenderLayers.Set(copy, RenderLayers.Get(src));
+                copy.sortingOrder = src.sortingOrder + 1;
+                list.Add((src, copy));
+            }
+            glows[c] = list;
         }
-        sr.transform.position = c.transform.position;
-        SkillFx.SetDiameter(sr, SizeOf(c) * (1.5f + 0.15f * pulse));
-        sr.color = new Color(1f, 1f, 1f, 0.25f + 0.6f * pulse);
-    }
-
-    // 見た目の大きさ（武器・自分のスプライトから）
-    static float SizeOf(Component c)
-    {
-        SpriteRenderer r = c.GetComponentInChildren<SpriteRenderer>();
-        if (r != null && r.sprite != null)
+        foreach (var p in list)
         {
-            Vector3 s = r.bounds.size;
-            return Mathf.Clamp(Mathf.Max(s.x, s.y), 0.5f, 2.2f);
+            if (p.src == null || p.copy == null) continue;
+            p.copy.sprite = p.src.sprite;
+            p.copy.flipX = p.src.flipX;
+            p.copy.flipY = p.src.flipY;
+            p.copy.enabled = p.src.enabled && p.src.gameObject.activeInHierarchy;
+            p.copy.color = new Color(1f, 1f, 1f, Mathf.Clamp01(0.2f + 0.8f * pulse) * p.src.color.a);
         }
-        return 1f;
     }
 }
