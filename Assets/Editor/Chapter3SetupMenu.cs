@@ -210,15 +210,15 @@ public static class Chapter3SetupMenu
 
         // ━━━ 敵：ドワーフ（脅威C）━━━
         //   武器の敵とスキルの敵に分ける。防御が高い（細かい攻撃だと半分くらいに減る）。足は遅め
-        GameObject miner = Dwarf("ドワーフの鉱夫", "dwarf_miner", "Profile_DwarfMiner", EnemyClass.C, 55f, 0.85f, 9f, 12, 3f, EnemyMovementType.Straight, null, ePickaxe,
+        GameObject miner = Dwarf("ドワーフの鉱夫", "dwarf_miner", "Profile_DwarfMiner", EnemyClass.C, 66f, 0.75f, 9f, 12, 3f, EnemyMovementType.Straight, null, ePickaxe,
             obj => obj.GetComponent<EnemyController>().guaranteedFirstWeapon = true);   // 初めて倒すと、つるはしを必ず奪える（1ステージのチュートリアル）
-        GameObject smith = Dwarf("ドワーフの鍛冶屋", "dwarf_smith", "Profile_DwarfSmith", EnemyClass.C, 70f, 0.75f, 11f, 14, 5f, EnemyMovementType.Straight, null, eHammer);
-        GameObject tunnelGuard = Dwarf("坑道の衛兵", "dwarf_tunnel_guard", "Profile_DwarfTunnelGuard", EnemyClass.C, 75f, 0.7f, 9f, 14, 7f, EnemyMovementType.Straight, eHandAxe, eIronShield);
-        GameObject crossbowman = Dwarf("ドワーフの石弓兵", "dwarf_crossbowman", "Profile_DwarfCrossbowman", EnemyClass.C, 50f, 0.5f, 11f, 14, 4f, EnemyMovementType.KeepDistance, eCrossbow, null);
-        GameObject blaster = Dwarf("ドワーフの発破師", "dwarf_blaster", "Profile_DwarfBlaster", EnemyClass.C, 50f, 0.55f, 10f, 14, 3f, EnemyMovementType.KeepDistance, eBlastTube, null);
-        GameObject runecarver = Dwarf("ルーン刻み", "dwarf_runecarver", "Profile_DwarfRunecarver", EnemyClass.C, 60f, 0.5f, 9f, 16, 4f, EnemyMovementType.KeepDistance, eStaff, eRuneShield);
-        GameObject bouncer = Dwarf("酒場の用心棒", "dwarf_bouncer", "Profile_DwarfBouncer", EnemyClass.C, 85f, 0.95f, 11f, 16, 4f, EnemyMovementType.Charge, null, eDoubleAxe);
-        GameObject royalGuard = Dwarf("近衛の重装兵", "dwarf_royal_guard", "Profile_DwarfRoyalGuard", EnemyClass.C, 110f, 0.65f, 12f, 20, 12f, EnemyMovementType.Straight, null, eHammer);
+        GameObject smith = Dwarf("ドワーフの鍛冶屋", "dwarf_smith", "Profile_DwarfSmith", EnemyClass.C, 84f, 0.68f, 11f, 14, 5f, EnemyMovementType.Straight, null, eHammer);
+        GameObject tunnelGuard = Dwarf("坑道の衛兵", "dwarf_tunnel_guard", "Profile_DwarfTunnelGuard", EnemyClass.C, 90f, 0.63f, 9f, 14, 7f, EnemyMovementType.Straight, eHandAxe, eIronShield);
+        GameObject crossbowman = Dwarf("ドワーフの石弓兵", "dwarf_crossbowman", "Profile_DwarfCrossbowman", EnemyClass.C, 36f, 0.5f, 11f, 14, 4f, EnemyMovementType.KeepDistance, eCrossbow, null);
+        GameObject blaster = Dwarf("ドワーフの発破師", "dwarf_blaster", "Profile_DwarfBlaster", EnemyClass.C, 42f, 0.55f, 10f, 14, 3f, EnemyMovementType.KeepDistance, eBlastTube, null);
+        GameObject runecarver = Dwarf("ルーン刻み", "dwarf_runecarver", "Profile_DwarfRunecarver", EnemyClass.C, 52f, 0.5f, 9f, 16, 4f, EnemyMovementType.KeepDistance, eStaff, eRuneShield);
+        GameObject bouncer = Dwarf("酒場の用心棒", "dwarf_bouncer", "Profile_DwarfBouncer", EnemyClass.C, 100f, 0.85f, 11f, 16, 4f, EnemyMovementType.Charge, null, eDoubleAxe);
+        GameObject royalGuard = Dwarf("近衛の重装兵", "dwarf_royal_guard", "Profile_DwarfRoyalGuard", EnemyClass.C, 130f, 0.58f, 12f, 20, 12f, EnemyMovementType.Straight, null, eHammer);
         // スキルの敵（スキルは Chapter3SkillsMenu が持たせる）
         GameObject furnaceKeeper = Dwarf("炉の番人", "dwarf_furnace_keeper", "Profile_DwarfFurnaceKeeper", EnemyClass.C, 65f, 0.5f, 10f, 14, 4f, EnemyMovementType.KeepDistance, null, null);
         GameObject aleCarrier = Dwarf("酒樽運び", "dwarf_ale_carrier", "Profile_DwarfAleCarrier", EnemyClass.C, 80f, 0.75f, 10f, 14, 3f, EnemyMovementType.Straight, null, null);
