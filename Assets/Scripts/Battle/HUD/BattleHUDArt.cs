@@ -90,7 +90,7 @@ public static class BattleHUDArt
         float safeTop = (Screen.height - Screen.safeArea.yMax) / scale;
         r.anchorMin = r.anchorMax = new Vector2(1f, 1f);
         r.pivot = new Vector2(1f, 1f);
-        r.sizeDelta = new Vector2(92f, 92f);
+        r.sizeDelta = new Vector2(BattleHUDLayout.PauseSize, BattleHUDLayout.PauseSize);   // 2026-10-31 少し小さく（92→84）
         r.anchoredPosition = new Vector2(-14f, -safeTop - 14f);
         foreach (TextMeshProUGUI t in button.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
         foreach (Text t in button.GetComponentsInChildren<Text>(true)) t.gameObject.SetActive(false);

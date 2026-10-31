@@ -86,10 +86,11 @@ public static class GameSettings
 
     // ★ 2026-10-25：使ったスキル（クールタイム中）の置き場所。0＝右端に小さく重ねる／1＝その場に同じ大きさで残す／2＝一覧の上の右に小さく並べる
     public static readonly string[] CooldownPlacementNames = { "右に重ねる", "そのまま", "右上に並べる" };
-    const string CooldownPlacementKey = "settings.cooldownPlacement";
+    //   ★ 2026-10-31 戦闘画面の作り直しで「そのまま」（決まった場所）を標準に。以前の設定は引き継がない（新しい名前で覚える）
+    const string CooldownPlacementKey = "settings.cooldownPlacement.v2";
     public static int CooldownPlacement
     {
-        get => Mathf.Clamp(PlayerPrefs.GetInt(CooldownPlacementKey, 0), 0, 2);
+        get => Mathf.Clamp(PlayerPrefs.GetInt(CooldownPlacementKey, 1), 0, 2);
         set { PlayerPrefs.SetInt(CooldownPlacementKey, Mathf.Clamp(value, 0, 2)); PlayerPrefs.Save(); }
     }
 

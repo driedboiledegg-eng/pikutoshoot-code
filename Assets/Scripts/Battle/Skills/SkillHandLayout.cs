@@ -74,8 +74,10 @@ public class SkillHandLayout : MonoBehaviour
         int placement = GameSettings.CooldownPlacement;   // 0＝右に重ねる／1＝その場に残す／2＝上の左に重ねる
         bool freeScroll = GameSettings.HandFreeScroll;    // 端に重ねずに、画面の外まで送る
 
+        // ★ 2026-10-31 「そのまま」：カードは決まった場所。5枚までは1段、6枚からは2段。画面の幅に収まる大きさにする
+        if (placement == 1) { cooling.Clear(); PlaceFixed(cards); return; }
+
         bool touching = Touching;
-        if (placement == 1) cooling.Clear();
         if (!touching)
         {
             // 使える／使ったの入れ替えは、指を離している時だけ
@@ -146,6 +148,31 @@ public class SkillHandLayout : MonoBehaviour
         int idx = 0;
         foreach (var o in order) o.c.transform.SetSiblingIndex(idx++);
         foreach (SkillButtonUI c in pile) c.transform.SetSiblingIndex(idx++);
+    }
+
+    const int MaxPerRow = 5;
+    void PlaceFixed(List<SkillButtonUI> cards)
+    {
+        int n = cards.Count;
+        int rows = n > MaxPerRow ? 2 : 1;
+        int perRow = Mathf.CeilToInt(n / (float)rows);
+        float width = bar.rect.width;
+        float size = Mathf.Min(cardSize, (width - gap * (perRow + 1)) / perRow);
+        float k = 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime);
+        // 列の高さ（カードの大きさと段の数に合わせる。説明の板・選んだ時の浮き上がりが、この上に乗る）
+        float h = rows * size + (rows - 1) * gap + 30f;
+        if (Mathf.Abs(bar.sizeDelta.y - h) > 0.5f) bar.sizeDelta = new Vector2(bar.sizeDelta.x, h);
+        for (int i = 0; i < n; i++)
+        {
+            int row = i / perRow, col = i % perRow;
+            int inRow = Mathf.Min(perRow, n - row * perRow);
+            float rowWidth = inRow * size + (inRow - 1) * gap;
+            float x = (width - rowWidth) / 2f + col * (size + gap) + size / 2f;
+            float y = 14f + size / 2f + (rows - 1 - row) * (size + gap);   // 上の段が先
+            if (SkillSelectionController.IsSelected(cards[i])) y += size * 0.14f;   // 選んだカードは少し浮く
+            Place(cards[i], new Vector2(x, y), size, k);
+            cards[i].transform.SetSiblingIndex(i);
+        }
     }
 
     void Place(SkillButtonUI c, Vector2 target, float size, float k)

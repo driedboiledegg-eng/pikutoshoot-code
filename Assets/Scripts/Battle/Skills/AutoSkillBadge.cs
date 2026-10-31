@@ -12,25 +12,29 @@ public class AutoSkillBadge : MonoBehaviour
     CanvasGroup group;
     float lastRatio, pulse;
 
-    const float Size = 170f;   // 2026-10-23 レア度の枠を付け、実機で小さかったのでさらに大きく
+    const float Size = BattleHUDLayout.AutoSkillSize;   // 2026-10-31 右の端に縦に並べるので小さく（以前は 170。カードの列の上）
 
     public static void Add(RectTransform bar, SkillBase skill, SkillData dataOverride = null)
     {
         if (bar == null || skill == null || bar.parent == null) return;
         // ★ 作った直後はスキルにデータがまだ入っていないことがあり、絵が出なかった。装備の側のデータを使う
         SkillData data = dataOverride != null ? dataOverride : skill.skillData;
-        Transform row = bar.parent.Find("AutoSkillRow");
+        // ★ 2026-10-31 戦闘画面の作り直し：押す物ではなく「動いているか」を見る物なので、
+        //   カードの列の上から、右の端（一時停止の下）に縦に並べる（BattleHUDLayout）
+        Canvas canvas = bar.GetComponentInParent<Canvas>();
+        Transform top = canvas != null ? canvas.rootCanvas.transform : bar.parent;
+        Transform row = top.Find("AutoSkillRow");
         if (row == null)
         {
-            RectTransform r = UITheme.NewRect("AutoSkillRow", bar.parent);
-            r.anchorMin = r.anchorMax = bar.anchorMin;
-            r.pivot = new Vector2(0f, 0f);
-            r.anchoredPosition = bar.anchoredPosition + new Vector2(-bar.sizeDelta.x / 2f + 14f, bar.sizeDelta.y + 4f);
-            r.sizeDelta = new Vector2(bar.sizeDelta.x, Size);
-            HorizontalLayoutGroup h = r.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = 10f; h.childAlignment = TextAnchor.LowerLeft;
-            h.childControlWidth = h.childControlHeight = false;
-            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            RectTransform r = UITheme.NewRect("AutoSkillRow", top);
+            r.anchorMin = r.anchorMax = new Vector2(1f, 1f);
+            r.pivot = new Vector2(1f, 1f);
+            r.anchoredPosition = new Vector2(-14f, -BattleHUDLayout.SafeTop(canvas) - BattleHUDLayout.AutoSkillTop);
+            r.sizeDelta = new Vector2(Size, Size * 6f);
+            VerticalLayoutGroup v = r.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.spacing = 8f; v.childAlignment = TextAnchor.UpperRight;
+            v.childControlWidth = v.childControlHeight = false;
+            v.childForceExpandWidth = v.childForceExpandHeight = false;
             row = r;
         }
 

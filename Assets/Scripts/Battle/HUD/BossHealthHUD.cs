@@ -17,6 +17,10 @@ public class BossHealthHUD : MonoBehaviour
     static readonly List<EnemyController> candidates = new List<EnemyController>();
     static EnemyController focused;
     static BossHealthHUD instance;
+    const float Width = 680f;
+    // ★ 2026-10-31 勝利条件の札が、ボスのバーの下へよけるため
+    public static bool Visible => instance != null && instance.alpha > 0.5f;
+    public static float ShownHeight => Width * H / W;
 
     EnemyController shownEnemy;
     Image fill, lag;
@@ -83,12 +87,12 @@ public class BossHealthHUD : MonoBehaviour
         RectTransform root = UITheme.NewRect("BossHP", canvas.rootCanvas.transform);
         root.anchorMin = root.anchorMax = new Vector2(0.5f, 1f);
         root.pivot = new Vector2(0.5f, 1f);
-        float width = 800f;
+        float width = Width;
         root.sizeDelta = new Vector2(width, width * H / W);
-        // ★ 画面のいちばん上（切り欠きの下）。右上の一時停止ボタンとは重ならない幅
+        // ★ 2026-10-31 戦闘画面の作り直し：いちばん上はプレイヤーのHP・MP。ボスのバーはその下の2段目
         float scale = canvas.rootCanvas.scaleFactor > 0f ? canvas.rootCanvas.scaleFactor : 1f;
         float safeTop = (Screen.height - Screen.safeArea.yMax) / scale;
-        root.anchoredPosition = new Vector2(-30f, -safeTop - 6f);
+        root.anchoredPosition = new Vector2(-40f, -safeTop - BattleHUDLayout.Row2Top);
         instance = root.gameObject.AddComponent<BossHealthHUD>();
         instance.group = root.gameObject.AddComponent<CanvasGroup>();
         instance.group.blocksRaycasts = false;

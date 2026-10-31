@@ -26,6 +26,16 @@ public class WaveGoalHUD : MonoBehaviour
     float pulse, homeY, safeTop;
     int lastBroken;
     Coroutine routine;
+
+    // ★ 2026-10-31 ボスのバーが出ている間は、その下へよける（演出の途中は動かさない）
+    float bossShift;
+    void LateUpdate()
+    {
+        if (plate == null) return;
+        float want = BossHealthHUD.Visible ? BossHealthHUD.ShownHeight + 6f : 0f;
+        bossShift = Mathf.MoveTowards(bossShift, want, Time.unscaledDeltaTime * 600f);
+        if (routine == null && !completing) plate.anchoredPosition = new Vector2(0f, homeY - bossShift);
+    }
     bool completing;
 
     const float DelayAfterBanner = 1.9f;
@@ -101,7 +111,7 @@ public class WaveGoalHUD : MonoBehaviour
         plate.anchorMin = plate.anchorMax = new Vector2(0.5f, 1f);
         plate.pivot = new Vector2(0.5f, 1f);
         plate.sizeDelta = new Vector2(560f, 92f);
-        homeY = -safeTop - 18f;
+        homeY = -safeTop - BattleHUDLayout.Row2Top;   // ★ 2026-10-31 いちばん上はプレイヤーのHP・MP
         plate.anchoredPosition = new Vector2(0f, homeY);
 
         // 左の小さな朱の判子（守・破）

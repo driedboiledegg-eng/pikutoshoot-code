@@ -73,7 +73,8 @@ public class SelectionFocus : MonoBehaviour
 
     // 薄くするHUD（プレイヤーのHP・MPのバー、自動スキルの印）
     readonly List<CanvasGroup> faded = new List<CanvasGroup>();
-    static readonly string[] FadeNames = { "HPBar_Background", "MPBar_Background", "AutoSkillRow" };
+    // ★ 2026-10-31 HP・MP・自動スキルは画面の上へ移したので、選んでいる間も薄くしない（下の板と重ならない）
+    static readonly string[] FadeNames = { };
 
     public static void ShowSkill(SkillData data)
     {
