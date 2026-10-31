@@ -6,12 +6,11 @@ using UnityEngine.UI;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ プレイヤーの専用エリア（2026-10-31 作り直し。docs/ui_mock_battle_v2.png・絵は UI/HUD/Console）
 //   上は敵のことだけにし、自分のこと（HP・MP・状態・自動のスキル・スキルのカード）は下のエリアを見れば分かるようにする
-//   ・エリア：暗い木の板に真鍮の縁（少し透ける）。高さはカードの列（1段・2段）に合わせて変わる
-//   ・左：MPの球
-//   ・上の段：状態の印（ある時だけ。溝ごと出る）・自動のスキル（右）
-//   ・その下：HPのバー（50%・25%の印、減った分を白く残す）。2026-10-31 実機で上の段から下げた
-//   ・下：スキルのカード（受け皿に乗る。SkillHandLayout）
-//   ・HPが25%以下：上の縁の宝石とHPのハートが赤く脈打つ
+//   ・枠：暗い木の板に真鍮の縁（少し透ける）。スキルのカードだけを囲む（2026-10-31 実機）。高さはカードの段の数に合わせる
+//   ・枠のすぐ上に浮かべる：左にMPの球（枠の左上の角に少しかかる）、その右にHPのバー（50%・25%の印、減った分を白く残す）
+//   ・HPのバーの上：状態の印（ある時だけ。溝ごと出る）・自動のスキル（右）。スキルを選んでいる間は、ここに短い説明
+//   ・カード：受け皿に乗る（SkillHandLayout）
+//   ・HPが25%以下：枠の右上の宝石とHPのハートが赤く脈打つ
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class HPBarUI : MonoBehaviour
 {
@@ -25,12 +24,15 @@ public class HPBarUI : MonoBehaviour
     public PlayerController player;
 
     // ━━━ 並び（1080x1920 の単位）━━━
-    const float TopArea = 196f;        // エリアの上の辺から、カードの列の上の辺まで
-    const float PanelAlpha = 0.86f;    // エリアの透け具合（1で透けない）
+    // ★ 2026-10-31 実機：枠（木の板）はスキルのカードだけを囲む。HP・MP・状態の印は枠の外（すぐ上）に浮かべる
+    //   下の数値は「枠の上の辺」からの高さ（上が＋）
+    const float FrameAbove = 18f;      // カードの列の上の辺から、枠の上の辺まで
+    const float HudHeight = 190f;      // 枠の上に浮かべる物の入れ物の高さ
+    const float PanelAlpha = 0.86f;    // 枠の透け具合（1で透けない）
     const float PanelPixel = 3.2f;     // 板の絵の1ドットの大きさ
-    const float HpTop = 106f, HpHeight = 66f, HpLeft = 178f, HpRight = 22f;
-    const float OrbWidth = 152f, OrbLeft = 14f, OrbAbove = -8f;   // 2026-10-31 実機：ひと回り大きく、エリアの中に下げた（以前は 124・上へはみ出していた）
-    const float RowTop = 32f, RowHeight = 50f;                     // 状態の印・自動のスキルの段（HPのバーの上）
+    const float HpBottom = 10f, HpHeight = 60f, HpLeft = 214f, HpRight = 110f;   // HPのバー（幅を狭めて、枠のすぐ上）
+    const float OrbWidth = 152f, OrbLeft = 46f, OrbBottom = -34f;                // MPの球（右へ寄せ、枠の左上の角に少しかかる）
+    const float RowBottom = HpBottom + HpHeight + 8f, RowHeight = 50f;           // 状態の印・自動のスキルの段（HPのバーの上）
     const float AutoSize = 78f;
     // HPの枠の絵（386x63）の中の、中身の溝（ドット）
     const float FrameH = 63f, ChanL = 68f, ChanR = 28f, ChanTop = 19f, ChanBottom = 22f;
@@ -43,7 +45,7 @@ public class HPBarUI : MonoBehaviour
     // エリアの上の辺（画面の下からの高さ・ピクセル）
     public static float PanelTopScreenY { get; private set; }
 
-    RectTransform panel, hpFrame, skillBar, groove;
+    RectTransform panel, hud, hpFrame, skillBar, groove;
     StatusIconRow statusRow;
     Image gem, heartGlow, hpLag;
     Sprite gemNormal, gemRed;
@@ -93,7 +95,16 @@ public class HPBarUI : MonoBehaviour
         panel.anchorMax = new Vector2(1f, 0f);
         panel.pivot = new Vector2(0.5f, 0f);
         panel.offsetMin = new Vector2(-6f, -10f);
-        panel.offsetMax = new Vector2(6f, 450f);
+        panel.offsetMax = new Vector2(6f, 300f);
+
+        // 枠の上に浮かべる物（HP・MP・状態の印・自動のスキル・短い説明）の入れ物。下の辺＝枠の上の辺
+        hud = UITheme.NewRect("PlayerHud", root);
+        hud.SetSiblingIndex(panel.GetSiblingIndex() + 1);
+        hud.anchorMin = new Vector2(0f, 0f);
+        hud.anchorMax = new Vector2(1f, 0f);
+        hud.pivot = new Vector2(0.5f, 0f);
+        hud.offsetMin = new Vector2(0f, 300f);
+        hud.offsetMax = new Vector2(0f, 300f + HudHeight);
 
         // 上の縁の真ん中の宝石
         gemNormal = Art("console_gem"); gemRed = Art("console_gem_red");
@@ -101,10 +112,10 @@ public class HPBarUI : MonoBehaviour
         {
             gem = UIArt.Icon(panel, gemNormal, "Gem");
             RectTransform g = gem.rectTransform;
-            g.anchorMin = g.anchorMax = new Vector2(0.5f, 1f);
+            g.anchorMin = g.anchorMax = new Vector2(1f, 1f);   // 真ん中はHPのバーの下になるので、右の端
             g.pivot = new Vector2(0.5f, 0.5f);
             g.sizeDelta = new Vector2(64f, 64f);
-            g.anchoredPosition = new Vector2(0f, -14f);
+            g.anchoredPosition = new Vector2(-62f, -14f);
         }
 
         BuildHp();
@@ -116,17 +127,18 @@ public class HPBarUI : MonoBehaviour
         if (gold != null) gold.SetActive(false);
         // 長押し（武器の軌道を広げる）・スキルを放つタップを邪魔しない
         foreach (Graphic gph in panel.GetComponentsInChildren<Graphic>(true)) gph.raycastTarget = false;
+        foreach (Graphic gph in hud.GetComponentsInChildren<Graphic>(true)) gph.raycastTarget = false;
     }
 
     void BuildHp()
     {
         if (hpFrame == null || hpBarFill == null) return;
-        hpFrame.SetParent(panel, false);
-        hpFrame.anchorMin = new Vector2(0f, 1f);
-        hpFrame.anchorMax = new Vector2(1f, 1f);
-        hpFrame.pivot = new Vector2(0f, 1f);
-        hpFrame.offsetMin = new Vector2(HpLeft, -HpTop - HpHeight);
-        hpFrame.offsetMax = new Vector2(-HpRight, -HpTop);
+        hpFrame.SetParent(hud, false);
+        hpFrame.anchorMin = new Vector2(0f, 0f);
+        hpFrame.anchorMax = new Vector2(1f, 0f);
+        hpFrame.pivot = new Vector2(0f, 0f);
+        hpFrame.offsetMin = new Vector2(HpLeft, HpBottom);
+        hpFrame.offsetMax = new Vector2(-HpRight, HpBottom + HpHeight);
         hpHome = hpFrame.anchoredPosition;
         float k = HpHeight / FrameH;   // 絵の1ドットの大きさ
 
@@ -191,11 +203,11 @@ public class HPBarUI : MonoBehaviour
         if (mpFrame != null) mpFrame.gameObject.SetActive(false);
 
         float h = OrbWidth * 115f / 99f;
-        RectTransform orb = UITheme.NewRect("MPOrb", panel);
-        orb.anchorMin = orb.anchorMax = new Vector2(0f, 1f);
-        orb.pivot = new Vector2(0f, 1f);
+        RectTransform orb = UITheme.NewRect("MPOrb", hud);
+        orb.anchorMin = orb.anchorMax = new Vector2(0f, 0f);
+        orb.pivot = new Vector2(0f, 0f);
         orb.sizeDelta = new Vector2(OrbWidth, h);
-        orb.anchoredPosition = new Vector2(OrbLeft, OrbAbove);
+        orb.anchoredPosition = new Vector2(OrbLeft, OrbBottom);
 
         RectTransform glass = UITheme.NewRect("Glass", orb);
         glass.anchorMin = Glass.min; glass.anchorMax = Glass.max;
@@ -226,40 +238,40 @@ public class HPBarUI : MonoBehaviour
     void BuildRow()
     {
         // 状態の印の溝（HPのバーの下の左）
-        Image gi = UITheme.NewPanel(panel, Color.white, "StatusGroove");
+        Image gi = UITheme.NewPanel(hud, Color.white, "StatusGroove");
         Sprite gs = Art("status_groove");
         float k = RowHeight / 29f;
         if (gs != null) { gi.sprite = gs; gi.type = Image.Type.Sliced; gi.pixelsPerUnitMultiplier = 1f / k; }
         else gi.color = new Color(0f, 0f, 0f, 0.4f);
         RectTransform gr = gi.rectTransform;
         groove = gr;
-        gr.anchorMin = gr.anchorMax = new Vector2(0f, 1f);
-        gr.pivot = new Vector2(0f, 1f);
+        gr.anchorMin = gr.anchorMax = new Vector2(0f, 0f);
+        gr.pivot = new Vector2(0f, 0f);
         gr.sizeDelta = new Vector2(560f, RowHeight);
-        gr.anchoredPosition = new Vector2(HpLeft, -RowTop);
+        gr.anchoredPosition = new Vector2(HpLeft, RowBottom);
 
         HPBarUI self = this;
         // 印の列は溝の子にしない（溝を隠している間も、印の数を調べ続けるため）
-        StatusIconRow row = StatusIconRow.Create(panel, RowHeight - 14f, 6f, true,
+        StatusIconRow row = StatusIconRow.Create(hud, RowHeight - 14f, 6f, true,
             () => self != null && self.player != null ? self.player.gameObject : null);
         statusRow = row;
         RectTransform r = row.Rect;
-        r.anchorMin = r.anchorMax = new Vector2(0f, 1f);
+        r.anchorMin = r.anchorMax = new Vector2(0f, 0f);
         r.pivot = new Vector2(0f, 0.5f);
         r.sizeDelta = new Vector2(540f, RowHeight - 14f);
-        r.anchoredPosition = new Vector2(HpLeft + 18f, -RowTop - RowHeight * 0.5f);
+        r.anchoredPosition = new Vector2(HpLeft + 18f, RowBottom + RowHeight * 0.5f);
 
         // 自動のスキル（同じ段の右）。先に作られていたら、ここへ移す
-        AutoRow = UITheme.NewRect("AutoSkillRow", panel);
-        AutoRow.anchorMin = AutoRow.anchorMax = new Vector2(1f, 1f);
-        AutoRow.pivot = new Vector2(1f, 1f);
+        AutoRow = UITheme.NewRect("AutoSkillRow", hud);
+        AutoRow.anchorMin = AutoRow.anchorMax = new Vector2(1f, 0f);
+        AutoRow.pivot = new Vector2(1f, 0f);
         AutoRow.sizeDelta = new Vector2(AutoSize * 4f + 24f, AutoSize);
-        AutoRow.anchoredPosition = new Vector2(-HpRight, -RowTop + (AutoSize - RowHeight) * 0.5f);
+        AutoRow.anchoredPosition = new Vector2(-24f, RowBottom - (AutoSize - RowHeight) * 0.5f);
         HorizontalLayoutGroup hl = AutoRow.gameObject.AddComponent<HorizontalLayoutGroup>();
         hl.spacing = 8f; hl.childAlignment = TextAnchor.MiddleRight;
         hl.childControlWidth = hl.childControlHeight = false;
         hl.childForceExpandWidth = hl.childForceExpandHeight = false;
-        Transform old = panel.parent.Find("AutoSkillRow");
+        Transform old = panel.parent.Find("AutoSkillRow");   // 専用エリアができる前に仮に置いた列
         if (old != null && old != AutoRow)
         {
             for (int i = old.childCount - 1; i >= 0; i--)
@@ -310,14 +322,14 @@ public class HPBarUI : MonoBehaviour
     void BuildInfo()
     {
         if (infoRoot != null) return;
-        infoBack = UITheme.NewPanel(panel, new Color(0f, 0f, 0f, 0.9f), "SkillInfo");
+        infoBack = UITheme.NewPanel(hud, new Color(0f, 0f, 0f, 0.9f), "SkillInfo");
         infoBack.raycastTarget = false;
         infoRoot = infoBack.rectTransform;
-        infoRoot.anchorMin = new Vector2(0f, 1f);
-        infoRoot.anchorMax = new Vector2(1f, 1f);
-        infoRoot.pivot = new Vector2(0.5f, 1f);
-        infoRoot.offsetMin = new Vector2(HpLeft, -HpTop + 6f);
-        infoRoot.offsetMax = new Vector2(-HpRight, -14f);
+        infoRoot.anchorMin = new Vector2(0f, 0f);
+        infoRoot.anchorMax = new Vector2(1f, 0f);
+        infoRoot.pivot = new Vector2(0.5f, 0f);
+        infoRoot.offsetMin = new Vector2(HpLeft, RowBottom - 2f);
+        infoRoot.offsetMax = new Vector2(-24f, RowBottom + 88f);
         infoTitle = UITheme.NewText(infoRoot, "", 30f, new Color(0.24f, 0.9f, 1f), TextAlignmentOptions.TopLeft, "Title");
         infoTitle.textWrappingMode = TextWrappingModes.NoWrap;
         infoTitle.overflowMode = TextOverflowModes.Ellipsis;
@@ -334,17 +346,21 @@ public class HPBarUI : MonoBehaviour
     void LateUpdate()
     {
         // エリアの高さを、カードの列の上の辺に合わせる（1段・2段で変わる）
-        if (panel == null) return;
+        if (panel == null || hud == null) return;
         RectTransform parent = panel.parent as RectTransform;
-        float top = 460f;
+        float frameTop = 300f;
         if (skillBar != null && parent != null)
         {
             skillBar.GetWorldCorners(corners);
             Vector3 local = parent.InverseTransformPoint(corners[1]);
-            top = local.y - parent.rect.yMin + TopArea;
+            frameTop = local.y - parent.rect.yMin + FrameAbove;
         }
-        float h = top - panel.offsetMin.y;
-        if (Mathf.Abs(panel.offsetMax.y - h) > 0.5f) panel.offsetMax = new Vector2(panel.offsetMax.x, h);
+        if (Mathf.Abs(panel.offsetMax.y - frameTop) > 0.5f)
+        {
+            panel.offsetMax = new Vector2(panel.offsetMax.x, frameTop);
+            hud.offsetMin = new Vector2(0f, frameTop);
+            hud.offsetMax = new Vector2(0f, frameTop + HudHeight);
+        }
 
         // 状態の印：ある時だけ、印の数に合わせた長さの溝で出す
         if (groove != null && statusRow != null && !rowHidden)
@@ -354,7 +370,7 @@ public class HPBarUI : MonoBehaviour
             if (groove.gameObject.activeSelf != on) groove.gameObject.SetActive(on);
             if (on) groove.sizeDelta = new Vector2(36f + n * (RowHeight - 14f + 6f), RowHeight);
         }
-        panel.GetWorldCorners(corners);
+        hud.GetWorldCorners(corners);   // 浮かべた物の上の辺（説明の板・敵の姿は、これより上に出す）
         Canvas cv = panel.GetComponentInParent<Canvas>();
         Camera uiCam = cv != null && cv.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? cv.rootCanvas.worldCamera : null;
         PanelTopScreenY = RectTransformUtility.WorldToScreenPoint(uiCam, corners[1]).y;
