@@ -29,7 +29,7 @@ public class PlayerController : MonoBehaviour
     // 戦闘の外（装備・強化の画面）で攻撃力を計算する時の本体の基礎攻撃力（戦闘に出た時の値を覚える。main の Player と同じ 12）
     public static float LastBasePower = 12f;
     // ★ 2026-10-28：戦闘の外（スキルの詳細）で回復の合計を出す時の最大HP（最後に戦った時の値。アクセサリ込み）
-    public static float LastMaxHP = 200f;
+    public static float LastMaxHP = 400f;
 
     static readonly System.Collections.Generic.List<WeaponBase> weaponBuffer = new System.Collections.Generic.List<WeaponBase>();
     int weaponPowerFrame = -1;
@@ -189,6 +189,13 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
+        // ★ 2026-10-31 一度に溶けないように（プレイヤーは動けないので、気づく前に倒れていた）
+        //   ③ 当たった直後に重なった攻撃は半分。② 節目の守りの間は半分。② 1回の攻撃ではHPの節目（50%・25%）を越えない
+        if (Time.time - lastHitTime < StackWindow) damage *= StackRate;
+        if (Time.time < thresholdGuardUntil) damage *= ThresholdGuardRate;
+        damage = ClampToThreshold(damage);
+        lastHitTime = Time.time;
+
         currentHP -= damage;
         currentHP = Mathf.Max(currentHP, 0f);
         if (st != null && st.ReflectRatio > 0f) SkillReflect.FromPlayer(this, damage * st.ReflectRatio);   // ★ 2026-10-30 鉄壁
@@ -210,6 +217,31 @@ public class PlayerController : MonoBehaviour
 
         if (currentHP <= 0f)
             Die();
+    }
+
+    // ━━━ HPの節目（2026-10-31）━━━
+    //   1回の攻撃では、HPの50%・25%の節目を越えて減らない。節目で止まったら、画面の縁が赤く光り、少しの間受けるダメージが半分になる
+    //   回復して節目より上に戻れば、また効く
+    static readonly float[] Thresholds = { 0.5f, 0.25f };
+    const float ThresholdGuardSeconds = 1.5f;
+    const float ThresholdGuardRate = 0.5f;
+    const float StackWindow = 0.3f;   // 当たってからこの秒数の間に重なった攻撃は
+    const float StackRate = 0.5f;     // この倍率（4人のボス・一斉射撃でまとめて削られないように）
+    float lastHitTime = -10f, thresholdGuardUntil;
+
+    float ClampToThreshold(float damage)
+    {
+        foreach (float r in Thresholds)
+        {
+            float line = maxHP * r;
+            if (currentHP > line && currentHP - damage < line)
+            {
+                thresholdGuardUntil = Time.time + ThresholdGuardSeconds;
+                LowHPWarning.Threshold();
+                return currentHP - line;
+            }
+        }
+        return damage;
     }
 
     // ★ 2026-10-28：チュートリアル用。無敵やよけに関係なく、必ずダメージを受ける（HPは1より下げない）

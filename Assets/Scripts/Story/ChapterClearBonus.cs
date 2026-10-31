@@ -7,7 +7,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class ChapterClearBonus
 {
-    public const int HpPerChapter = 20;
+    public const int HpPerChapter = 40;   // 2026-10-31 プレイヤーのHPを2倍（200→400）にしたので +20 → +40
     public const int MpPerChapter = 5;
     public const int SkillCostPerChapter = 4;
     public const float AttackRatePerChapter = 0.04f;   // 攻撃力 +4%（足し算。12章の前で +44%）

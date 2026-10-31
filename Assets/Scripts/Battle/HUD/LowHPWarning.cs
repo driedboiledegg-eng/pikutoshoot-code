@@ -49,6 +49,13 @@ public class LowHPWarning : MonoBehaviour
         instance.flash = Mathf.Max(instance.flash, 0.3f);
     }
 
+    // ★ 2026-10-31 HPの節目（50%・25%）で止まった時：はっきり赤く光らせる（PlayerController）
+    public static void Threshold()
+    {
+        if (instance == null) return;
+        instance.flash = Mathf.Max(instance.flash, 0.45f);
+    }
+
     void Update()
     {
         PlayerController p = hud != null ? hud.player : null;
