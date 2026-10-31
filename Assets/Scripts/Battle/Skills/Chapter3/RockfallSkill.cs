@@ -11,6 +11,16 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class RockfallSkill : SkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        // 岩が落ちる所（近い敵から順に）と、その岩の範囲に入る敵
+        float r = Radius(currentLevel);
+        foreach (Component m in NearestOpponents(range, Count(currentLevel)))
+            foreach (Component c in SkillEffects.OpponentsIn(caster, m.transform.position, r))
+                if (!into.Contains(c)) into.Add(c);
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Rage;
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.6f;

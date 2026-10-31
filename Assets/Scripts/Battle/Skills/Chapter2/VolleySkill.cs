@@ -12,6 +12,21 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class VolleySkill : SkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        float r = LeveledRadius(range);
+        if (mode == Mode.HomingLight) { into.AddRange(NearestOpponents(r, ArrowCount(currentLevel))); return; }
+        // 矢雨：いちばん近い相手の方向の扇に入る相手
+        Transform first = NearestOpponent(r);
+        if (first == null) return;
+        Vector3 from = CasterPosition;
+        Vector2 dir = (first.position - from).normalized;
+        float half = FanAngle(currentLevel) * 0.5f;
+        foreach (Component t in SkillEffects.OpponentsIn(caster, from, r))
+            if (Vector2.Angle(dir, t.transform.position - from) <= half) into.Add(t);
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Volley;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
     public enum Mode { HomingLight, Fan }

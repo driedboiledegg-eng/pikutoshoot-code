@@ -62,6 +62,8 @@ public class SkillAimPreview : MonoBehaviour
     }
 
     public void Hide() => gameObject.SetActive(false);
+    public Vector2 Direction => dir;                      // ★ 2026-10-31 光らせる相手を決めるため
+    public bool Visible => gameObject.activeSelf;
 
     void LateUpdate() => Apply();
 

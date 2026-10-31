@@ -11,6 +11,12 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class GroundRumbleSkill : SkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        into.AddRange(SkillEffects.OpponentsIn(caster, CasterPosition, Radius(currentLevel)));
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Dark;
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.8f;

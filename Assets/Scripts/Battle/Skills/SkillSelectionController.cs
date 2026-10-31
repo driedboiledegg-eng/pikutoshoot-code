@@ -97,6 +97,7 @@ public class SkillSelectionController : MonoBehaviour
 
     void OnDestroy()
     {
+        SkillTargetHighlight.Clear();
         if (Instance == this)
         {
             RestoreTime();
@@ -322,6 +323,9 @@ public class SkillSelectionController : MonoBehaviour
 
     void Update()
     {
+        // ★ 2026-10-31 選んでいる間（ドラッグで狙っている間も）、効き目が届く相手を白く点滅させる
+        SkillTargetHighlight.Tick(selected != null ? selected.skill : null);
+
         // 詳細の帯：ふわっと現れる
 
         if (selected == null && autoShown != null)

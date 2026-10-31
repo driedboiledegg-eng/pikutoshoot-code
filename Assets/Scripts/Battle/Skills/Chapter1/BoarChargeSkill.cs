@@ -8,6 +8,32 @@ using System.Collections;
 //   Lv3：幻猪+1（2頭）／敵は突進の距離+30%　Lv5：止まった所で衝撃波
 public class BoarChargeSkill : DragSkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        // 狙っている向き（指でなぞった帯）。無ければ近い相手の方。Lv3からは左右に2頭
+        Vector2 d;
+        if (!AimPreviewDirection(out d))
+        {
+            Transform t = NearestOpponent();
+            d = t != null ? (Vector2)(t.position - CasterPosition) : Vector2.up;
+        }
+        d.Normalize();
+        float len = LeveledRadius(distance);
+        Vector2[] lanes = currentLevel >= 3 ? new[] { Rotate(d, 12f), Rotate(d, -12f) } : new[] { d };
+        Vector2 o = CasterPosition;
+        foreach (Component c in SkillEffects.OpponentsIn(caster, CasterPosition, len + hitRadius + 0.5f))
+        {
+            Vector2 p = (Vector2)c.transform.position - o;
+            foreach (Vector2 l in lanes)
+            {
+                float along = Vector2.Dot(p, l);
+                if (along < -hitRadius || along > len + hitRadius) continue;
+                if (Mathf.Abs(l.x * p.y - l.y * p.x) <= hitRadius + 0.45f) { into.Add(c); break; }
+            }
+        }
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Summon;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
 

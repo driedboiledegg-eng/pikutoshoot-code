@@ -17,6 +17,14 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class BlessingSkill : SkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        // 武器を強める（焼き入れ・攻撃や速さの強化）なら自分の武器、そうでなければ自分（回復・守り）
+        if (pierceDefense || power != 1f || speed != 1f || critBonus > 0f) AddPlayerWeapons(into);
+        else base.CollectHighlights(into);
+    }
+
     public enum Target { Self, Allies, WoundedAlly }
     public enum Mode { Manual, Auto, Passive }
 

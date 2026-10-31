@@ -6,6 +6,12 @@ using UnityEngine;
 //   Lv3：範囲+30%　Lv5：すくんだ相手は受けるダメージ+20%（3秒）
 public class HowlSkill : SkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        into.AddRange(SkillEffects.OpponentsIn(caster, CasterPosition, PreviewRadius));
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Roar;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す

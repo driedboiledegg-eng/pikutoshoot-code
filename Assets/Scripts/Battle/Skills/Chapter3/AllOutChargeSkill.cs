@@ -12,6 +12,12 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class AllOutChargeSkill : SkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        AddPlayerWeapons(into);   // 全部の武器がいっせいに攻撃する
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Rally;
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 1.3f;

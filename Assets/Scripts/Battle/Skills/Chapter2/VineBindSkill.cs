@@ -10,6 +10,15 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class VineBindSkill : SkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        // いちばん近い相手の所に蔓が生え、その範囲の相手を縛る
+        Transform first = NearestOpponent(range);
+        if (first == null) return;
+        into.AddRange(SkillEffects.OpponentsIn(caster, first.position, LeveledRadius(radius)));
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Nature;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す

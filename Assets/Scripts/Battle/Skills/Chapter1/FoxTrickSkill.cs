@@ -8,6 +8,12 @@ using UnityEngine;
 //   Lv3：分身+1　Lv5：分身が消える時に小さく爆ぜる
 public class FoxTrickSkill : DragSkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        // おとりを置くだけなので、光らせる相手は無い
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Summon;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
 

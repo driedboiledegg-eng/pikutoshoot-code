@@ -8,6 +8,13 @@ using System.Collections.Generic;
 //   Lv3：印+2　Lv5：火が落ちた所が2秒燃える
 public class StarFireSkill : SkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        // 印が落ちる敵（近い敵から順に）
+        into.AddRange(NearestOpponents(float.MaxValue, markCount + (currentLevel >= 3 ? 2 : 0)));
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Star;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
 

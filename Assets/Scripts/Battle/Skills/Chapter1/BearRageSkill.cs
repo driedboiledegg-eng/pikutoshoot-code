@@ -7,6 +7,12 @@ using UnityEngine;
 //   Lv5：時間+5秒
 public class BearRageSkill : SkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        AddPlayerWeapons(into);   // 攻撃が上がる＝武器が強くなる
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Rage;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
 

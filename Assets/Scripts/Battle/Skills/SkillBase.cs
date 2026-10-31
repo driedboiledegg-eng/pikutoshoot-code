@@ -87,6 +87,39 @@ public abstract class SkillBase : MonoBehaviour
     }
     // 指でなぞった向き（画面上の向き）
     public virtual void UpdateAimPreview(Vector2 screenDirection) { }
+
+    // ━━━ ★ 2026-10-31 選んでいる間に白く点滅させる相手（効き目が届く物。SkillTargetHighlight）━━━
+    //   既定は自分（回復・守り・強化）。攻撃のスキル・武器を強めるスキルは、それぞれ上書きする
+    public virtual void CollectHighlights(List<Component> into)
+    {
+        PlayerController p = HighlightPlayer;
+        if (p != null) into.Add(p);
+    }
+    protected PlayerController HighlightPlayer => caster is PlayerSkillCaster pc ? pc.Player : null;
+    // 自分の武器（回っている物すべて）
+    protected static void AddPlayerWeapons(List<Component> into)
+    {
+        if (WeaponSlotManager.Instance == null) return;
+        foreach (WeaponBase w in WeaponSlotManager.Instance.ActiveWeapons)
+            if (w != null && w.gameObject.activeInHierarchy) into.Add(w);
+    }
+    // 狙いの帯が出ていれば、その向き（ワールド）
+    protected bool AimPreviewDirection(out Vector2 d)
+    {
+        d = Vector2.zero;
+        if (aimPreview == null || !aimPreview.Visible) return false;
+        d = aimPreview.Direction;
+        return d.sqrMagnitude > 0.0001f;
+    }
+    // 近い相手から順に count 体
+    protected List<Component> NearestOpponents(float range, int count)
+    {
+        List<Component> list = SkillEffects.OpponentsIn(caster, CasterPosition, range);
+        Vector3 from = CasterPosition;
+        list.Sort((a, b) => Vector2.Distance(from, a.transform.position).CompareTo(Vector2.Distance(from, b.transform.position)));
+        if (list.Count > count) list.RemoveRange(count, list.Count - count);
+        return list;
+    }
     // 効く半径に、レベルの範囲の倍率を掛ける
     // ★ 2026-10-28：詳細に出す「効き目」（名前と値）。lv はそのレベルのデータ、level は Lv の数字。
     //   スキルの設定（Prefab の値）とレベルから計算する。強化の画面（Prefab のまま）でも戦闘中でも同じ物を出す

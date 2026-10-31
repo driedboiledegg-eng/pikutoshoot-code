@@ -8,6 +8,12 @@ using UnityEngine;
 //   Lv3：時間+3秒　Lv5：かかった味方の受けるダメージ−20%
 public class RallySkill : SkillBase
 {
+    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
+    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    {
+        AddPlayerWeapons(into);   // 攻撃と速さが上がる＝武器が強くなる
+    }
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Rally;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
 

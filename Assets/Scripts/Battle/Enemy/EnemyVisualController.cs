@@ -133,6 +133,14 @@ public class EnemyVisualController : MonoBehaviour
     public WeaponData GetHeldWeaponData(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].data : null;
     public float GetHeldWeaponDraw(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].draw : 0f;
 
+    // ★ 2026-10-31 スキルを選んでいる間、効き目が届く敵を白く点滅させる（SkillTargetHighlight が毎フレーム呼ぶ。呼ばれなくなると消える）
+    float highlight, highlightUntil;
+    public void SetHighlight(float amount)
+    {
+        highlight = Mathf.Clamp01(amount);
+        highlightUntil = Time.unscaledTime + 0.12f;
+    }
+
     public void Flash(float duration)
     {
         flashDuration = Mathf.Max(0.01f, duration);
@@ -223,7 +231,7 @@ public class EnemyVisualController : MonoBehaviour
             if (sr == null) continue;
             sr.GetPropertyBlock(block);
             block.SetColor(ShadowColorId, shadowTone);
-            block.SetFloat(FlashId, flash * 0.85f);
+            block.SetFloat(FlashId, Mathf.Max(flash * 0.85f, Time.unscaledTime < highlightUntil ? highlight : 0f));
             block.SetColor(LightColorId, lightTone);
             block.SetFloat(SilhouetteId, shown);
             block.SetFloat(GlitchId, glitching ? 0.8f : 0f);
