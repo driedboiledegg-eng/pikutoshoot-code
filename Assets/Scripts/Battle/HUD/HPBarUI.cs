@@ -274,6 +274,62 @@ public class HPBarUI : MonoBehaviour
         }
     }
 
+    // ━━━ スキルを選んでいる間の短い説明（2026-10-31。詳しい板はカードの長押し）━━━
+    //   状態の印・自動のスキルの段の上に重ねて出す（戦場は隠さない。HPのバーは見えたまま）
+    RectTransform infoRoot;
+    TextMeshProUGUI infoTitle, infoBody;
+    Image infoBack;
+
+    public static void ShowSkillInfo(string title, string body, Color accent)
+    {
+        if (Instance == null || Instance.panel == null) return;
+        Instance.BuildInfo();
+        Instance.infoRoot.gameObject.SetActive(true);
+        Instance.infoTitle.text = title;
+        Instance.infoBody.text = body;
+        Instance.infoBack.color = new Color(accent.r * 0.25f, accent.g * 0.25f, accent.b * 0.25f, 0.92f);
+        Instance.SetRowVisible(false);
+    }
+
+    public static void HideSkillInfo()
+    {
+        if (Instance == null || Instance.infoRoot == null) return;
+        Instance.infoRoot.gameObject.SetActive(false);
+        Instance.SetRowVisible(true);
+    }
+
+    bool rowHidden;
+    void SetRowVisible(bool on)
+    {
+        rowHidden = !on;
+        if (statusRow != null) statusRow.gameObject.SetActive(on);
+        if (AutoRow != null) AutoRow.gameObject.SetActive(on);
+        if (!on && groove != null) groove.gameObject.SetActive(false);
+    }
+
+    void BuildInfo()
+    {
+        if (infoRoot != null) return;
+        infoBack = UITheme.NewPanel(panel, new Color(0f, 0f, 0f, 0.9f), "SkillInfo");
+        infoBack.raycastTarget = false;
+        infoRoot = infoBack.rectTransform;
+        infoRoot.anchorMin = new Vector2(0f, 1f);
+        infoRoot.anchorMax = new Vector2(1f, 1f);
+        infoRoot.pivot = new Vector2(0.5f, 1f);
+        infoRoot.offsetMin = new Vector2(HpLeft, -HpTop + 6f);
+        infoRoot.offsetMax = new Vector2(-HpRight, -14f);
+        infoTitle = UITheme.NewText(infoRoot, "", 30f, new Color(0.24f, 0.9f, 1f), TextAlignmentOptions.TopLeft, "Title");
+        infoTitle.textWrappingMode = TextWrappingModes.NoWrap;
+        infoTitle.overflowMode = TextOverflowModes.Ellipsis;
+        infoTitle.raycastTarget = false;
+        UITheme.Stretch(infoTitle.rectTransform, 14f, 0f, 12f, 4f);
+        infoBody = UITheme.NewText(infoRoot, "", 26f, Color.white, TextAlignmentOptions.BottomLeft, "Body");
+        infoBody.textWrappingMode = TextWrappingModes.NoWrap;
+        infoBody.overflowMode = TextOverflowModes.Ellipsis;
+        infoBody.raycastTarget = false;
+        UITheme.Stretch(infoBody.rectTransform, 14f, 4f, 12f, 0f);
+    }
+
     // ━━━ 毎フレーム ━━━
     void LateUpdate()
     {
@@ -291,7 +347,7 @@ public class HPBarUI : MonoBehaviour
         if (Mathf.Abs(panel.offsetMax.y - h) > 0.5f) panel.offsetMax = new Vector2(panel.offsetMax.x, h);
 
         // 状態の印：ある時だけ、印の数に合わせた長さの溝で出す
-        if (groove != null && statusRow != null)
+        if (groove != null && statusRow != null && !rowHidden)
         {
             int n = statusRow.Count;
             bool on = n > 0;

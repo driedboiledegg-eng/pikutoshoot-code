@@ -297,6 +297,7 @@ public class SkillSelectionController : MonoBehaviour
         if (field != null) field.gameObject.SetActive(false);
         if (detailRoot != null) detailRoot.gameObject.SetActive(false);
         if (autoShown == null) SelectionFocus.Hide();
+        HPBarUI.HideSkillInfo();
         RestoreTime();
     }
 
@@ -587,10 +588,52 @@ public class SkillSelectionController : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 左側の詳細表示
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-10-31 実機：詳しい板が戦場を大きく隠していた。タップで選んだ時は、下の専用エリアの中に短く出す。
+    //   詳しい板（説明の文・使っていた敵の姿）は、カードを長押ししている間だけ（ShowFull / HideFull）
     void ShowDetail(SkillButtonUI button)
     {
         ShowAutoToggle(false);
-        ShowDetailFor(button.skill);
+        if (detailRoot != null) detailRoot.gameObject.SetActive(false);
+        SelectionFocus.Hide();
+        ShowCompact(button.skill);
+    }
+
+    void ShowCompact(SkillBase skill)
+    {
+        SkillData data = skill.skillData;
+        int rarity = data != null ? data.rarity : 0;
+        string title = $"{skill.skillName}　<size=80%><color=#E8C870>Lv{skill.currentLevel}</color>　<color=#B8B4C8>MP {skill.mpCost}・CT {skill.cooldown:0.#}秒</color></size>";
+        string body;
+        SkillLevelData lv = data != null ? data.GetLevelData(skill.currentLevel) : null;
+        bool damage = lv != null && (lv.baseDamage > 0f || lv.attackReferenceRate > 0f);
+        bool heal = lv != null && (lv.baseHeal > 0f || lv.hpReferenceRate > 0f);
+        if (damage) body = $"<color={Red}>ダメージ {skill.PreviewDamage:0}</color>" + (heal ? $"　<color={Green}>回復 {skill.PreviewHeal:0}</color>" : "");
+        else if (heal) body = $"<color={Green}>回復 {skill.PreviewHeal:0}</color>";
+        else body = FirstSentence(data != null ? data.description : "");
+        body += "　<size=75%><color=#9894A8>長押しで詳しく</color></size>";
+        HPBarUI.ShowSkillInfo(title, body, ItemCardView.RarityColor(rarity));
+    }
+
+    static string FirstSentence(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        int i = s.IndexOfAny(new[] { '。', '\n' });
+        return i > 0 ? s.Substring(0, i) : s;
+    }
+
+    // カードの長押し：詳しい板（指を離すと消える。選んだ状態はそのまま）
+    public void ShowFull(SkillButtonUI button)
+    {
+        if (button == null || button.skill == null) return;
+        if (selected != button) Select(button);
+        try { ShowDetailFor(button.skill); }
+        catch (System.Exception e) { Debug.LogError("スキル詳細の表示で失敗：" + e); }
+    }
+
+    public void HideFull()
+    {
+        if (detailRoot != null) detailRoot.gameObject.SetActive(false);
+        if (autoShown == null) SelectionFocus.Hide();
     }
 
     void ShowDetailFor(SkillBase skill)

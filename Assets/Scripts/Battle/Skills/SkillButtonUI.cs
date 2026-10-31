@@ -41,7 +41,11 @@ public class SkillButtonUI : MonoBehaviour,
 
     // タップ系スキルの状態管理
     private bool isTapPressing = false;
-    private Vector2 tapStartPos;
+    private Vector2 tapStartPos, tapLastPos;
+    // ★ 2026-10-31 長押しで詳しい説明（指を離すと消える）。タップは選ぶだけ（説明は下の専用エリアに短く）
+    private float tapStartTime;
+    private bool longPressed;
+    const float LongPressSeconds = 0.4f;
 
     // ★ 今このスキルが使えるか（選択できるか）
     //
@@ -90,6 +94,7 @@ public class SkillButtonUI : MonoBehaviour,
 
     void Update()
     {
+        CheckLongPress();
         if (skill == null) return;
 
         if (dragSkill == null) dragSkill = skill as DragSkillBase;
@@ -311,6 +316,18 @@ public class SkillButtonUI : MonoBehaviour,
         return cachedPlayer;
     }
 
+    void CheckLongPress()
+    {
+        if (!isTapPressing || longPressed || skill == null) return;
+        if (Time.unscaledTime - tapStartTime < LongPressSeconds) return;
+        if (Vector2.Distance(tapStartPos, tapLastPos) > tapCancelDistance) return;
+        longPressed = true;
+        Canvas oc = GetComponentInParent<Canvas>();
+        SkillSelectionController sc = SkillSelectionController.Ensure(oc != null ? oc : FindObjectOfType<Canvas>());
+        if (sc != null) sc.ShowFull(this);
+        Haptics.Light();
+    }
+
     // ===== 押した瞬間 =====
     //
     // ★ ここでは発動しない。カードは「選ぶ」だけ。
@@ -321,7 +338,9 @@ public class SkillButtonUI : MonoBehaviour,
         if (!TutorialGate.AllowsUI(transform)) { isTapPressing = false; return; }   // ★ チュートリアルの案内中は、案内しているカードだけ
 
         isTapPressing = true;
-        tapStartPos = eventData.position;
+        tapStartPos = tapLastPos = eventData.position;
+        tapStartTime = Time.unscaledTime;
+        longPressed = false;
 
         if (!SkillSelectionController.IsSelected(this))
             transform.localScale = Vector3.one * 0.94f;
@@ -330,6 +349,7 @@ public class SkillButtonUI : MonoBehaviour,
     // ===== ドラッグ中 =====
     public void OnDrag(PointerEventData eventData)
     {
+        tapLastPos = eventData.position;
         // ★ 横に滑らせると、カードの列を送る（2026-10-22。多い時は端に重ねてある）
         SkillHandLayout hand = GetComponentInParent<SkillHandLayout>();
         if (hand != null)
@@ -347,6 +367,16 @@ public class SkillButtonUI : MonoBehaviour,
         if (skill == null) return;
         if (!isTapPressing) return;
         isTapPressing = false;
+        if (longPressed)
+        {
+            // 長押しの後は選び直さない。詳しい板だけ消す
+            longPressed = false;
+            transform.localScale = Vector3.one * (SkillSelectionController.IsSelected(this) ? 1.06f : 1f);
+            Canvas oc = GetComponentInParent<Canvas>();
+            SkillSelectionController sc = SkillSelectionController.Ensure(oc != null ? oc : FindObjectOfType<Canvas>());
+            if (sc != null) sc.HideFull();
+            return;
+        }
 
         transform.localScale =
             Vector3.one * (SkillSelectionController.IsSelected(this) ? 1.06f : 1f);

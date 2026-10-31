@@ -187,6 +187,18 @@ public static class SkillCastFx
 
         public void Init(Look look, Transform follow, float duration)
         {
+            // ★ 2026-10-31 演出の途中で例外が出ても、半端な物が残って毎フレームエラーを出さないように片付ける
+            try { InitInner(look, follow, duration); }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("スキルのため演出を作れなかったので省きます：" + e);
+                ended = true;
+                Destroy(gameObject);
+            }
+        }
+
+        void InitInner(Look look, Transform follow, float duration)
+        {
             this.look = look; this.follow = follow; d = duration; hadFollow = follow != null;
             c = Opaque(look.color);
             Vector3 p = transform.position;
@@ -258,7 +270,17 @@ public static class SkillCastFx
 
         void Update()
         {
-            if (ended) return;
+            if (ended || look == null) return;
+            try { Tick(); }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("スキルのため演出が途中で止まったので片付けます：" + e);
+                Cancel();
+            }
+        }
+
+        void Tick()
+        {
             // ★ 2026-10-28：使い手が消えた（倒れた）・放つ合図が来ないまま時間が過ぎたら、自分で片付ける
             //   （敵が倒れると、敵に付いているスキルのコルーチンも止まり、Cancel が呼ばれずに残っていた）
             if ((hadFollow && (follow == null || !follow.gameObject.activeInHierarchy)) || t > d + 1.5f)
@@ -274,7 +296,7 @@ public static class SkillCastFx
             Vector3 mid = p + Vector3.up * 0.3f;
 
             // アイコン：ぽんと出て、浮かびながら光を増す
-            if (icon != null)
+            if (icon != null && halo != null)
             {
                 float pop = EaseOutBack(Mathf.Clamp01(t / Mathf.Min(0.22f, d * 0.5f)));
                 float s = (look.auto ? 0.55f : 0.68f) * pop;
