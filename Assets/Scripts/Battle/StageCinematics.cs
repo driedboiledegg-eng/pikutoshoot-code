@@ -43,7 +43,7 @@ public static class StageCinematics
     static string Num(int n) => n >= 1 && n <= Kanji.Length ? Kanji[n - 1] : n.ToString();
 
     // ━━━ Waveの切り替え ━━━
-    // ★ 2026-10-30：goal（勝利条件の文）を、下の黒い帯に出す。「勝利条件」の見出し → 判子がどんと押され → 文が1文字ずつ → 墨の線
+    // ★ 2026-10-30：goal（勝利条件の文）を、黒い帯に出す（2026-10-31 帯は1本・旗の下）。「勝利条件」の見出し → 判子がどんと押され → 文が1文字ずつ → 墨の線
     public static void Wave(int index, int total, string specialText = null, Color? specialColor = null,
                             string goal = null, WaveGoal kind = WaveGoal.Annihilate)
     {
@@ -75,8 +75,11 @@ public static class StageCinematics
         CanvasGroup cg = group.gameObject.AddComponent<CanvasGroup>();
         cg.blocksRaycasts = false;
 
-        // ★ 2026-10-30：帯を画面の端から中央寄りへ（端だと見逃すため）。上の帯は BandTop から下へ、下の帯は BandBottom から上へ開く
-        Image top = Bar(group, true, BandTop), bottom = Bar(group, false, BandBottom);
+        // ★ 2026-10-30：帯を画面の端から中央寄りへ（端だと見逃すため）
+        // ★ 2026-10-31 実機：下の帯が下の専用エリアと重なったので、帯は1本にする。BandTop から下へ開き、
+        //   旗の下に「勝利条件」・判子と文・「残り N 波」を順に並べる
+        float bandH = hasGoal ? 430f : 320f;
+        Image top = Bar(group, true, BandTop);
 
         // 旗：上の黒い帯の中に吊るす（2026-10-23：真ん中に出すとボスの名前などと重なるため）
         Sprite bannerSprite = UIArt.Get("HUD/wave_banner");
@@ -92,12 +95,12 @@ public static class StageCinematics
         TextMeshProUGUI small = UITheme.NewText(group, sub, 40f, new Color(1f, 0.92f, 0.8f, 1f), TextAlignmentOptions.Center, "Sub");
         small.outlineWidth = 0.2f; small.outlineColor = new Color32(25, 12, 8, 255);
         RectTransform smr = small.rectTransform;
-        smr.anchorMin = new Vector2(0f, BandBottom); smr.anchorMax = new Vector2(1f, BandBottom);
-        smr.pivot = new Vector2(0.5f, 0f);
-        smr.anchoredPosition = new Vector2(0f, 70f);
+        smr.anchorMin = new Vector2(0f, BandTop); smr.anchorMax = new Vector2(1f, BandTop);
+        smr.pivot = new Vector2(0.5f, 1f);
+        smr.anchoredPosition = new Vector2(0f, -236f);
         smr.sizeDelta = new Vector2(0f, 70f);
 
-        // ━━━ 勝利条件（下の黒い帯）━━━
+        // ━━━ 勝利条件（帯の中、旗の下）━━━
         //   上の段：「― 勝利条件 ―」の小さな見出し
         //   中の段：左に朱の判子（討・守・破）、右に条件の文（1文字ずつ）。下を墨の線が走る
         //   下の段：今までの「残り N 波」を小さく
@@ -108,22 +111,22 @@ public static class StageCinematics
         if (hasGoal)
         {
             small.fontSize = 28f;
-            smr.anchoredPosition = new Vector2(0f, 18f);
+            smr.anchoredPosition = new Vector2(0f, -372f);
             smr.sizeDelta = new Vector2(0f, 40f);
             small.color = new Color(1f, 0.92f, 0.8f, 0.75f);
 
             head = UITheme.NewText(group, "― 勝利条件 ―", 30f, new Color(0.95f, 0.78f, 0.45f, 1f), TextAlignmentOptions.Center, "GoalHead");
             head.characterSpacing = 18f;
             RectTransform hr = head.rectTransform;
-            hr.anchorMin = new Vector2(0f, BandBottom); hr.anchorMax = new Vector2(1f, BandBottom);
-            hr.pivot = new Vector2(0.5f, 0f);
-            hr.anchoredPosition = new Vector2(0f, 168f);
+            hr.anchorMin = new Vector2(0f, BandTop); hr.anchorMax = new Vector2(1f, BandTop);
+            hr.pivot = new Vector2(0.5f, 1f);
+            hr.anchoredPosition = new Vector2(0f, -226f);
             hr.sizeDelta = new Vector2(0f, 40f);
 
             goalRow = UITheme.NewRect("GoalRow", group);
-            goalRow.anchorMin = goalRow.anchorMax = new Vector2(0.5f, BandBottom);
+            goalRow.anchorMin = goalRow.anchorMax = new Vector2(0.5f, BandTop);
             goalRow.pivot = new Vector2(0.5f, 0.5f);
-            goalRow.anchoredPosition = new Vector2(0f, 110f);
+            goalRow.anchoredPosition = new Vector2(0f, -310f);
             goalRow.sizeDelta = new Vector2(980f, 90f);
 
             // 文の幅に合わせて、判子と文を真ん中にそろえる
@@ -178,7 +181,7 @@ public static class StageCinematics
         {
             t += Time.unscaledDeltaTime;
             float bars = t < open ? t / open : t > drop + hold ? 1f - (t - drop - hold) / rise : 1f;
-            SetBars(top, bottom, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(bars)));
+            top.rectTransform.sizeDelta = new Vector2(0f, bandH * Ease(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(bars))));
 
             // 旗：画面の上から降りて、少し行き過ぎて止まり、揺れが収まる
             float y;
@@ -419,8 +422,8 @@ public static class StageCinematics
     }
 
     // ─── 部品 ───
-    // Waveの帯の位置（画面の高さの割合）。上の帯の上の辺・下の帯の下の辺
-    const float BandTop = 0.76f, BandBottom = 0.24f;
+    // Waveの帯の上の辺（画面の高さの割合）。2026-10-31 下の帯はやめた（下の専用エリアと重なるため）
+    const float BandTop = 0.76f;
 
     // edge：帯の付け根の高さ（画面の割合）。省くと画面の端（ボスの登場）
     static Image Bar(RectTransform parent, bool top, float edge = -1f)
