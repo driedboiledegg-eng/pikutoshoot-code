@@ -244,6 +244,13 @@ public class FeatureGuide : MonoBehaviour
         return null;
     }
 
+    static bool AnyFlag(string prefix)
+    {
+        foreach (string f in StoryProgress.GetFlags())
+            if (f.StartsWith(prefix)) return true;
+        return false;
+    }
+
     // ━━━ 苦戦の助け ━━━
     IEnumerator Struggle()
     {
@@ -251,8 +258,11 @@ public class FeatureGuide : MonoBehaviour
         StageStats.Entry e = StageStats.Get(StageStats.LastStage);
         if (e == null || e.defeatsInRow < 2) yield break;
 
+        // ★ 2026-10-31 差し入れ・アドバイスは、ゲーム全体でそれぞれ1回だけ（以前はステージごとに1回）
+        //   以前の保存データの「ステージごとの印」が1つでもあれば、もう見たことにする
         string key2 = "struggle2_" + e.stage, key3 = "struggle3_" + e.stage;
-        if (e.defeatsInRow >= 3 && !StoryProgress.HasFlag(key3))
+        bool seen2 = AnyFlag("struggle2_"), seen3 = AnyFlag("struggle3_");
+        if (e.defeatsInRow >= 3 && !seen3)
         {
             StoryProgress.SetFlag(key3);
             StoryProgress.SetFlag(key2);
@@ -265,7 +275,7 @@ public class FeatureGuide : MonoBehaviour
                 $"「{e.stage}」で続けて負けている魔王を見かねて、死神が{gold:N0}ゴールドを置いていった。\nショップで武器を買うか、強化に使おう。", UIArt.Get("Icons/icon_gold"));
             Block(false);
         }
-        else if (!StoryProgress.HasFlag(key2))
+        else if (!seen2 && !seen3)
         {
             StoryProgress.SetFlag(key2);
             FeatureUnlock.Open(FeatureUnlock.Feature.Strengthen);   // 2回負けたら、強化は必ず開く
