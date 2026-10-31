@@ -51,13 +51,13 @@ public static class Chapter3SetupMenu
         Chapter0SetupMenu.EnsureFolder(WeaponFolder);
 
         // ━━━ 武器（11）━━━
-        // 近・物理：素早く2回突き刺す。守りを砕くのに振り切った武器（2026-10-30）
+        // 近・物理：素早く2回振り下ろす（剣のような振り。2026-10-30 突きから変更）。守りを砕くのに振り切った武器（2026-10-30）
         //   当てるたびに敵の防御が2ずつ下がって重なり、0になると「砕けた」（受けるダメージ×1.3）。防御ダウンの刻印とは被らないよう、刻印には入れない
         WeaponData pickaxe = Weapon("Pickaxe", "pickaxe", "つるはし",
-            "ドワーフの鉱夫のつるはし。素早く2回突き刺す。当てるたびに敵の防御が下がって重なり、0になると「砕けた」となって、その敵へのダメージが増える。", WeaponRarity.C,
+            "ドワーフの鉱夫のつるはし。素早く2回振り下ろす。当てるたびに敵の防御が下がって重なり、0になると「砕けた」となって、その敵へのダメージが増える。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
-                Melee(w, MeleeMotion.Thrust, WeaponType.Attack);
+                Melee(w, MeleeMotion.Swing, WeaponType.Attack);
                 Orbit(w, 1.2f, 0.7f, 110f, 160f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.05f, 0.55f, 0.8f);
                 Power(w, 11f, 0.2f, 0f); Hits(w, 2); w.slashRadius = 0.7f; Targets(w, 1);
                 w.armorShred = 2f; w.shatterBonus = 1.3f;
@@ -76,9 +76,9 @@ public static class Chapter3SetupMenu
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.5f, 1.5f), (UniqueEffectType.DefenseDown, 0.4f, 3f),
                     (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // 近・物理：狙った所の周りを一周する回転斬り。回っている間、近くの敵の弾も弾く
+        // 近・物理：狙った所を軸に、コンパスのように一周する回転斬り。回っている間、近くの敵の弾も弾く
         WeaponData doubleAxe = Weapon("DoubleAxe", "double_axe", "両刃の大斧",
-            "酒場の用心棒の両刃の大斧。狙った所の周りをぐるりと一周する回転斬りで、周りの敵を広く斬る。回っている間、近くの敵の弾も弾く。", WeaponRarity.C,
+            "酒場の用心棒の両刃の大斧。狙った所に柄を置き、コンパスのように刃をぐるりと一周させる回転斬りで、周りの敵を広く斬る。回っている間、近くの敵の弾も弾く。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Sweep, WeaponType.Attack);
@@ -90,13 +90,13 @@ public static class Chapter3SetupMenu
             });
         // 遠・物理：とても遅いが重い矢。防御を大きく無視し、強く押し返す
         WeaponData crossbow = Weapon("HeavyCrossbow", "heavy_crossbow", "石弓",
-            "ドワーフの石弓。とても遅いが、重い矢が守りを大きく無視して突き刺さり、強く押し返す。満タンまで溜めて撃つと、矢が3本並んで飛ぶ。", WeaponRarity.C,
+            "ドワーフの石弓。とても遅いが、重い矢が守りを大きく無視して突き刺さり、強く押し返す。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Recoil; w.weaponType = WeaponType.Attack;
                 Orbit(w, 1.2f, 2.6f, 60f, 40f, 0.4f); Timing(w, 6.5f, 0.15f, 1.8f, 2.3f); Power(w, 38f, 0.9f, 0.6f);
                 w.projectileSpeed = 16f; w.projectileSpinSpeed = 0f; w.burstCount = 1; w.hitKnockback = 2.5f;
-                w.releaseVolley = 3;
+                w.releaseVolley = 0;   // 2026-10-30 溜めで矢が3本になるのは強すぎたのでやめた
                 Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f),
                     (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Homing, 2f, 0f));
             });
@@ -210,29 +210,29 @@ public static class Chapter3SetupMenu
 
         // ━━━ 敵：ドワーフ（脅威C）━━━
         //   武器の敵とスキルの敵に分ける。防御が高い（細かい攻撃だと半分くらいに減る）。足は遅め
-        GameObject miner = Dwarf("ドワーフの鉱夫", "dwarf_miner", "Profile_DwarfMiner", EnemyClass.C, 55f, 0.6f, 9f, 12, 3f, EnemyMovementType.Straight, null, ePickaxe,
+        GameObject miner = Dwarf("ドワーフの鉱夫", "dwarf_miner", "Profile_DwarfMiner", EnemyClass.C, 55f, 0.85f, 9f, 12, 3f, EnemyMovementType.Straight, null, ePickaxe,
             obj => obj.GetComponent<EnemyController>().guaranteedFirstWeapon = true);   // 初めて倒すと、つるはしを必ず奪える（1ステージのチュートリアル）
-        GameObject smith = Dwarf("ドワーフの鍛冶屋", "dwarf_smith", "Profile_DwarfSmith", EnemyClass.C, 70f, 0.55f, 11f, 14, 5f, EnemyMovementType.Straight, null, eHammer);
-        GameObject tunnelGuard = Dwarf("坑道の衛兵", "dwarf_tunnel_guard", "Profile_DwarfTunnelGuard", EnemyClass.C, 75f, 0.5f, 9f, 14, 7f, EnemyMovementType.Straight, eHandAxe, eIronShield);
+        GameObject smith = Dwarf("ドワーフの鍛冶屋", "dwarf_smith", "Profile_DwarfSmith", EnemyClass.C, 70f, 0.75f, 11f, 14, 5f, EnemyMovementType.Straight, null, eHammer);
+        GameObject tunnelGuard = Dwarf("坑道の衛兵", "dwarf_tunnel_guard", "Profile_DwarfTunnelGuard", EnemyClass.C, 75f, 0.7f, 9f, 14, 7f, EnemyMovementType.Straight, eHandAxe, eIronShield);
         GameObject crossbowman = Dwarf("ドワーフの石弓兵", "dwarf_crossbowman", "Profile_DwarfCrossbowman", EnemyClass.C, 50f, 0.5f, 11f, 14, 4f, EnemyMovementType.KeepDistance, eCrossbow, null);
         GameObject blaster = Dwarf("ドワーフの発破師", "dwarf_blaster", "Profile_DwarfBlaster", EnemyClass.C, 50f, 0.55f, 10f, 14, 3f, EnemyMovementType.KeepDistance, eBlastTube, null);
         GameObject runecarver = Dwarf("ルーン刻み", "dwarf_runecarver", "Profile_DwarfRunecarver", EnemyClass.C, 60f, 0.5f, 9f, 16, 4f, EnemyMovementType.KeepDistance, eStaff, eRuneShield);
-        GameObject bouncer = Dwarf("酒場の用心棒", "dwarf_bouncer", "Profile_DwarfBouncer", EnemyClass.C, 85f, 0.7f, 11f, 16, 4f, EnemyMovementType.Charge, null, eDoubleAxe);
-        GameObject royalGuard = Dwarf("近衛の重装兵", "dwarf_royal_guard", "Profile_DwarfRoyalGuard", EnemyClass.C, 110f, 0.45f, 12f, 20, 12f, EnemyMovementType.Straight, null, eHammer);
+        GameObject bouncer = Dwarf("酒場の用心棒", "dwarf_bouncer", "Profile_DwarfBouncer", EnemyClass.C, 85f, 0.95f, 11f, 16, 4f, EnemyMovementType.Charge, null, eDoubleAxe);
+        GameObject royalGuard = Dwarf("近衛の重装兵", "dwarf_royal_guard", "Profile_DwarfRoyalGuard", EnemyClass.C, 110f, 0.65f, 12f, 20, 12f, EnemyMovementType.Straight, null, eHammer);
         // スキルの敵（スキルは Chapter3SkillsMenu が持たせる）
         GameObject furnaceKeeper = Dwarf("炉の番人", "dwarf_furnace_keeper", "Profile_DwarfFurnaceKeeper", EnemyClass.C, 65f, 0.5f, 10f, 14, 4f, EnemyMovementType.KeepDistance, null, null);
-        GameObject aleCarrier = Dwarf("酒樽運び", "dwarf_ale_carrier", "Profile_DwarfAleCarrier", EnemyClass.C, 80f, 0.55f, 10f, 14, 3f, EnemyMovementType.Straight, null, null);
+        GameObject aleCarrier = Dwarf("酒樽運び", "dwarf_ale_carrier", "Profile_DwarfAleCarrier", EnemyClass.C, 80f, 0.75f, 10f, 14, 3f, EnemyMovementType.Straight, null, null);
         GameObject hexer = Dwarf("鉱山の呪い師", "dwarf_hexer", "Profile_DwarfHexer", EnemyClass.C, 55f, 0.5f, 8f, 14, 2f, EnemyMovementType.KeepDistance, null, null);
         GameObject blastChief = Dwarf("発破頭", "dwarf_blast_chief", "Profile_DwarfBlastChief", EnemyClass.C, 60f, 0.5f, 10f, 16, 3f, EnemyMovementType.KeepDistance, null, null);
-        GameObject veteran = Dwarf("古参の盾持ち", "dwarf_veteran", "Profile_DwarfVeteran", EnemyClass.C, 90f, 0.45f, 10f, 16, 8f, EnemyMovementType.Straight, null, null);
+        GameObject veteran = Dwarf("古参の盾持ち", "dwarf_veteran", "Profile_DwarfVeteran", EnemyClass.C, 90f, 0.65f, 10f, 16, 8f, EnemyMovementType.Straight, null, null);
         GameObject guide = Dwarf("坑道の案内人", "dwarf_guide", "Profile_DwarfGuide", EnemyClass.C, 55f, 0.55f, 8f, 12, 3f, EnemyMovementType.KeepDistance, null, null);
 
         // ━━━ 中ボス・ボス ━━━
-        GameObject mineBoss = Dwarf("鉱山の親方", "dwarf_mine_boss", "Profile_DwarfMineBoss", EnemyClass.B, 340f, 0.45f, 14f, 60, 9f, EnemyMovementType.Straight, null, eEarthBreaker,
+        GameObject mineBoss = Dwarf("鉱山の親方", "dwarf_mine_boss", "Profile_DwarfMineBoss", EnemyClass.B, 340f, 0.6f, 14f, 60, 9f, EnemyMovementType.Straight, null, eEarthBreaker,
             obj => Big(obj, 0.4f));
-        GameObject masterSmith = Dwarf("鍛冶の名工", "dwarf_master_smith", "Profile_DwarfMasterSmith", EnemyClass.B, 300f, 0.45f, 13f, 60, 10f, EnemyMovementType.Straight, null, eUnbreakable,
+        GameObject masterSmith = Dwarf("鍛冶の名工", "dwarf_master_smith", "Profile_DwarfMasterSmith", EnemyClass.B, 300f, 0.6f, 13f, 60, 10f, EnemyMovementType.Straight, null, eUnbreakable,
             obj => { Big(obj, 0.4f); Hold(obj, oreRing); });
-        GameObject king = Dwarf("ドワーフの王", "dwarf_king", "Profile_DwarfKing", EnemyClass.A, 620f, 0.45f, 16f, 140, 12f, EnemyMovementType.Straight, null, eKingsAxe,
+        GameObject king = Dwarf("ドワーフの王", "dwarf_king", "Profile_DwarfKing", EnemyClass.A, 620f, 0.6f, 16f, 140, 12f, EnemyMovementType.Straight, null, eKingsAxe,
             obj => { Big(obj, 0.46f); Hold(obj, bracelet);
                      EnemyController ec = obj.GetComponent<EnemyController>();
                      ec.dropItems = new List<WeaponData> { banner }; ec.dropRate = 0.25f; });   // 王家の戦旗は確率で落とす

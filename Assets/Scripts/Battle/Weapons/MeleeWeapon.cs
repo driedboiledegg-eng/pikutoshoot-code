@@ -228,11 +228,18 @@ public class MeleeWeapon : WeaponBase
     int blockStacks;            // 鉄の大盾：防いだ弾の数（次の体当たりが強くなる）
     bool spinGuardPending;      // 不壊の盾：弾の所へ着いたので、そこで回る
 
-    // 回転斬り：狙った所の周りを rounds 周回る。1周ごとに1回当たり、回っている間は近くの敵の弾を弾く
+    // 回転斬り：狙った所に柄を置き、そこを軸にコンパスのように刃を rounds 周回す。1周ごとに1回当たり、回っている間は近くの敵の弾を弾く
     IEnumerator SpinAttack(int rounds)
     {
         Vector3 center = TargetPos();
-        float r = Mathf.Clamp(slashRadius * 0.7f, 0.8f, 1.4f);
+        // 武器の中心は、柄（軸）から武器の長さの半分だけ外側
+        float r = 0.5f;
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        if (sr != null && sr.sprite != null)
+        {
+            Vector2 size = sr.sprite.bounds.size;
+            r = Mathf.Clamp(Mathf.Max(size.x * Mathf.Abs(transform.lossyScale.x), size.y * Mathf.Abs(transform.lossyScale.y)) * 0.45f, 0.3f, 1.2f);
+        }
         if (weaponData.spinPull > 0f)
         {
             // 王の両刃：回る前に、周りの敵を中心へ引き寄せる
@@ -259,8 +266,8 @@ public class MeleeWeapon : WeaponBase
             float ang = (a0 + 360f * Mathf.Min(t, total) / per) * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
             transform.position = center + (Vector3)(dir * r);
-            SetMotionRotation(MotionAngle(new Vector2(-dir.y, dir.x)));
-            DeflectNear(center, r + 0.6f);
+            SetMotionRotation(MotionAngle(dir));   // 刃先は外向き、柄は軸の方
+            DeflectNear(center, r * 2f + 0.4f);
             int should = Mathf.Min(rounds, Mathf.FloorToInt(t / per + 0.5f));
             while (struck < should)
             {

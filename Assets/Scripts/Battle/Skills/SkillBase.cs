@@ -302,7 +302,7 @@ public abstract class SkillBase : MonoBehaviour
         bool playerCharge = !IsEnemyCast && prepareDuration <= 0f && PlayerChargeTime > 0f;   // ★ 2026-10-28 プレイヤーもためる
         if (prepareDuration > 0f || postActivateDuration > 0f || (IsEnemyCast && EnemyWindup > 0f) || playerCharge)
         {
-            StartCoroutine(ActivateWithTiming());
+            timingRoutine = StartCoroutine(ActivateWithTiming());
         }
         else
         {
@@ -338,9 +338,31 @@ public abstract class SkillBase : MonoBehaviour
     }
 
     // ★ 準備時間→発動→余韻時間→クールタイム開始、の流れを行うコルーチン
+    // ★ 2026-10-30 敵の使い手が倒れた時：ため中ならその場でやめて消える。
+    //   放った後の効き目（落石の影・岩など、スキル本体が後で片付ける物）は、終わるまで待ってから本体を消す
+    //   （以前は敵と一緒に本体がすぐ消え、片付けられなかった影や岩が残っていた）
+    Coroutine timingRoutine;
+    SkillCastFx.Charge pendingCharge;
+    bool charging;
+    public void ReleaseFromDeadCaster(float linger = 10f)
+    {
+        if (IsPassive) { Destroy(gameObject); return; }
+        if (charging)
+        {
+            if (timingRoutine != null) StopCoroutine(timingRoutine);
+            if (pendingCharge != null) pendingCharge.Cancel();
+            OnChargeCancelled();
+            charging = false; isBusy = false;
+            Destroy(gameObject);
+            return;
+        }
+        Destroy(gameObject, linger);
+    }
+
     IEnumerator ActivateWithTiming()
     {
         isBusy = true;
+        charging = true;
 
         float prepare = prepareDuration;
         bool notified = false;
@@ -369,8 +391,11 @@ public abstract class SkillBase : MonoBehaviour
             // 子クラスでオーバーライドして予兆演出を再生する
             OnPrepareStart();
         }
+        pendingCharge = charge;
         if (prepare > 0f)
             yield return new WaitForSeconds(prepare);
+        charging = false;
+        pendingCharge = null;
 
         // ★ ためている間に使い手が倒れたら、やめる
         if (!CasterAlive)

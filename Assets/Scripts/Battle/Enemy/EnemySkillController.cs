@@ -131,10 +131,17 @@ public class EnemySkillController : MonoBehaviour
         return skill;
     }
 
+    // ★ 2026-10-30 敵が倒れた時：放ったスキルの効き目（落石など）は最後まで動かしてから消す。ため中のスキルはその場でやめる
     void OnDestroy()
     {
+        bool unloading = !gameObject.scene.isLoaded;
         foreach (GameObject obj in spawned)
-            if (obj != null) Destroy(obj);
+        {
+            if (obj == null) continue;
+            SkillBase skill = obj.GetComponent<SkillBase>();
+            if (unloading || skill == null) Destroy(obj);
+            else skill.ReleaseFromDeadCaster();
+        }
     }
 
     void Update()

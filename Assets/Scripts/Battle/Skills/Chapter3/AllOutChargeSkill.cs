@@ -138,6 +138,7 @@ public class AllOutChargeSkill : SkillBase
         for (int round = 0; round < Times(currentLevel); round++)
         {
             if (round > 0) yield return new WaitForSeconds(0.7f);
+            if (!CasterAlive) yield break;   // 号令をかけた敵が倒れたら、そこで止める
             GameObject player = GameObject.FindGameObjectWithTag("Player");
             if (player == null) yield break;
             Vector3 center = CasterPosition;
@@ -149,6 +150,7 @@ public class AllOutChargeSkill : SkillBase
             }
             foreach (EnemyController e in troop)
             {
+                if (!CasterAlive) yield break;
                 if (e == null) continue;
                 bool acted = false;
                 foreach (EnemyMeleeWeapon mw in e.GetComponentsInChildren<EnemyMeleeWeapon>())
