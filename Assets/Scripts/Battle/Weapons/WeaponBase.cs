@@ -567,9 +567,19 @@ public abstract class WeaponBase : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, 0f, facingAngle);
     }
 
+    // ★ 2026-10-31 この武器だけ少しの間鈍る（敵の地割れに触れている間。回る速さと攻撃の間隔）
+    float hinderUntil, hinderRate = 1f;
+    public void Hinder(float rate, float seconds)
+    {
+        hinderRate = Mathf.Clamp(rate, 0.1f, 1f);
+        hinderUntil = Mathf.Max(hinderUntil, Time.time + seconds);
+    }
+    float HinderRate => Time.time < hinderUntil ? hinderRate : 1f;
+    public bool Hindered => Time.time < hinderUntil;
+
     void UpdateState()
     {
-        stateTimer += Time.deltaTime * SkillStatus.Speed(ownerPlayer); // ★ スキルの速さ（号令・遠吠えのすくみ など）
+        stateTimer += Time.deltaTime * SkillStatus.Speed(ownerPlayer) * HinderRate; // ★ スキルの速さ（号令・遠吠えのすくみ など）・地割れで鈍る
 
         switch (currentState)
         {
@@ -1207,7 +1217,7 @@ public abstract class WeaponBase : MonoBehaviour
             speed = Mathf.Lerp(orbitSpeed, orbitSpeedAtMaxRadius, t);
         }
 
-        currentAngle += speed * Time.deltaTime * orbitDirection;   // ★ 2026-10-29 幻影は逆回り
+        currentAngle += speed * Time.deltaTime * orbitDirection * HinderRate;   // ★ 2026-10-29 幻影は逆回り。2026-10-31 地割れで鈍る
         if (currentAngle >= 360f) currentAngle -= 360f;
         if (currentAngle < 0f) currentAngle += 360f;
 
@@ -1452,6 +1462,14 @@ public abstract class WeaponBase : MonoBehaviour
             if (!DamageDistributionHelper.IsApproaching(center, proj)) continue;
             float dist = Vector2.Distance(center, proj.transform.position);
             if (dist < minDist) { minDist = dist; nearest = proj.gameObject; }
+        }
+        // ★ 2026-10-31 敵の発破筒も弾く（飛んでいる間と、落ちて燃えている間）
+        foreach (FuseBomb bomb in FuseBomb.Active)
+        {
+            if (bomb == null || bomb.ByPlayer || bomb.Knocked) continue;
+            if (WeaponAttributeSystem.GetResult(bomb.Element, element, weaponType) != CollisionResult.Cancel) continue;
+            float dist = Vector2.Distance(center, bomb.transform.position);
+            if (dist < minDist) { minDist = dist; nearest = bomb.gameObject; }
         }
         return nearest;
     }

@@ -3,11 +3,14 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 3章：地割れ（大地砕き。2026-10-30）
 //   叩いた所の地面に割れ目が残り、上にいる相手に0.5秒ごとに当たり続ける。時間がたつと薄れて消える
-//   プレイヤーの武器なら敵に、敵の武器ならプレイヤーに当たる
+//   プレイヤーの武器なら敵に当たる
+//   ★ 2026-10-31 敵の地割れ：プレイヤーは動けず逃げられないので、プレイヤーには当たらない。
+//     プレイヤーの手前（敵の側）にでき、上を通るプレイヤーの武器を鈍らせる（回る速さ・攻撃の間隔）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class Fissure : MonoBehaviour
 {
     float radius, until, tick, damage;
+    const float HinderRate = 0.4f;   // 敵の地割れの上の武器は、速さが 40% になる
     bool hurtsPlayer;
     SpriteRenderer sr;
     float born;
@@ -47,9 +50,17 @@ public class Fissure : MonoBehaviour
             tick = 0.5f;
             if (hurtsPlayer)
             {
-                GameObject p = GameObject.FindGameObjectWithTag("Player");
-                PlayerController pc = p != null ? p.GetComponent<PlayerController>() : null;
-                if (pc != null && Vector2.Distance(pc.transform.position, transform.position) <= radius) pc.TakeDamage(damage);
+                tick = 0.1f;
+                WeaponSlotManager slots = WeaponSlotManager.Instance;
+                if (slots != null)
+                    foreach (WeaponBase w in slots.ActiveWeapons)
+                    {
+                        if (w == null || !w.gameObject.activeInHierarchy) continue;
+                        if (Vector2.Distance(w.transform.position, transform.position) > radius) continue;
+                        if (!w.Hindered)
+                            SkillParticles.Burst(w.transform.position, new Color(0.65f, 0.5f, 0.38f, 0.9f), 4, 1.2f, 0.3f, 0.08f);
+                        w.Hinder(HinderRate, 0.6f);
+                    }
             }
             else
             {

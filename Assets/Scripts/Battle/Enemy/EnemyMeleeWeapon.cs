@@ -305,6 +305,19 @@ public class EnemyMeleeWeapon : MonoBehaviour
         return true;
     }
 
+    const float FissureStrikeBonus = 0.6f;   // 地割れのある武器の一撃は +60%
+    const float FissureOffset = 1.5f;        // 地割れの中心は、プレイヤーから叩いた敵の方へ 1.5
+
+    // ★ 2026-10-31 プレイヤーの発破筒を、この盾（防御の近接武器・打ち消せる属性）で弾く（FuseBomb）
+    public bool TryParryBomb(Vector3 bombPos, WeaponElement bombElement)
+    {
+        if (weaponType != WeaponType.Defense || attackTimer < attackCooldown) return false;
+        if (WeaponAttributeSystem.GetResult(bombElement, element, WeaponType.Defense) != CollisionResult.Cancel) return false;
+        attackTimer = 0f;
+        PlayMotion(() => bombPos, () => true, defend: true);
+        return true;
+    }
+
     // ★ 2026-10-26：近接の一撃 ＝（武器の威力 ＋ 敵の攻撃力 × 0.5）× 参照率。
     //   以前は敵の攻撃力（ステージの倍率込み）が入らず、村長などの近接のボスが弱すぎた
     const float OwnerPowerShare = 0.5f;
@@ -381,6 +394,8 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (player == null) return false;
         if (this != null) lastPosition = transform.position;
         float damage = this != null ? StrikeDamage() : lastStrikeDamage; // ★ スキルの強化・敵の攻撃力も入る
+        // ★ 2026-10-31 地割れはプレイヤーに当たらなくなったので、その分を叩いた一撃に移す（地割れの合計の半分）
+        if (weaponData != null && weaponData.fissureSeconds > 0f) damage *= 1f + FissureStrikeBonus;
         damage = MeleeParry.DefendPlayer(lastPosition, damage);   // ★ プレイヤーの盾が受け止める（2026-10-23）
         if (damage <= 0f) return true;
         PlayerController pc = player.GetComponent<PlayerController>();
@@ -390,8 +405,13 @@ public class EnemyMeleeWeapon : MonoBehaviour
         {
             if (weaponData.stunOnHit > 0f) SkillEffects.Stun(pc, weaponData.stunOnHit * 0.5f);
             if (weaponData.fissureSeconds > 0f)
-                Fissure.Spawn(player.position, weaponData.fissureRadius, weaponData.fissureSeconds,
-                    damage * weaponData.fissureDamageRate, true, weaponData.fissureSprite);
+            {
+                // ★ 2026-10-31 プレイヤーの足元ではなく、手前（叩いた敵の側）の武器が回る辺りにできる
+                Vector2 toward = lastPosition - player.position;
+                if (toward.sqrMagnitude < 0.0001f) toward = Vector2.up;
+                Vector3 at = player.position + (Vector3)(toward.normalized * FissureOffset);
+                Fissure.Spawn(at, weaponData.fissureRadius, weaponData.fissureSeconds, 0f, true, weaponData.fissureSprite);
+            }
         }
 
         Vector2 dir = player.position - lastPosition;
