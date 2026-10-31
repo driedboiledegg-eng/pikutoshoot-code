@@ -132,6 +132,7 @@ public class StatusIconRow : MonoBehaviour
     }
 
     public RectTransform Rect => (RectTransform)transform;
+    public int Count => shown.Count;   // ★ 2026-10-31 出している印の数（専用エリアで、無い時は溝ごと隠す）
 
     void Update()
     {

@@ -7,8 +7,9 @@ using UnityEngine.UI;
 // ★ プレイヤーの専用エリア（2026-10-31 作り直し。docs/ui_mock_battle_v2.png・絵は UI/HUD/Console）
 //   上は敵のことだけにし、自分のこと（HP・MP・状態・自動のスキル・スキルのカード）は下のエリアを見れば分かるようにする
 //   ・エリア：暗い木の板に真鍮の縁（少し透ける）。高さはカードの列（1段・2段）に合わせて変わる
-//   ・いちばん上：左にMPの球、右へHPのバー（50%・25%の印、減った分を白く残す）
-//   ・その下：状態の印の溝（左）・自動のスキル（右）
+//   ・左：MPの球
+//   ・上の段：状態の印（ある時だけ。溝ごと出る）・自動のスキル（右）
+//   ・その下：HPのバー（50%・25%の印、減った分を白く残す）。2026-10-31 実機で上の段から下げた
 //   ・下：スキルのカード（受け皿に乗る。SkillHandLayout）
 //   ・HPが25%以下：上の縁の宝石とHPのハートが赤く脈打つ
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -27,9 +28,9 @@ public class HPBarUI : MonoBehaviour
     const float TopArea = 196f;        // エリアの上の辺から、カードの列の上の辺まで
     const float PanelAlpha = 0.86f;    // エリアの透け具合（1で透けない）
     const float PanelPixel = 3.2f;     // 板の絵の1ドットの大きさ
-    const float HpTop = 30f, HpHeight = 66f, HpLeft = 178f, HpRight = 22f;
+    const float HpTop = 106f, HpHeight = 66f, HpLeft = 178f, HpRight = 22f;
     const float OrbWidth = 152f, OrbLeft = 14f, OrbAbove = -8f;   // 2026-10-31 実機：ひと回り大きく、エリアの中に下げた（以前は 124・上へはみ出していた）
-    const float RowTop = 106f, RowHeight = 50f;                    // 状態の印・自動のスキルの段
+    const float RowTop = 32f, RowHeight = 50f;                     // 状態の印・自動のスキルの段（HPのバーの上）
     const float AutoSize = 78f;
     // HPの枠の絵（386x63）の中の、中身の溝（ドット）
     const float FrameH = 63f, ChanL = 68f, ChanR = 28f, ChanTop = 19f, ChanBottom = 22f;
@@ -42,7 +43,8 @@ public class HPBarUI : MonoBehaviour
     // エリアの上の辺（画面の下からの高さ・ピクセル）
     public static float PanelTopScreenY { get; private set; }
 
-    RectTransform panel, hpFrame, skillBar;
+    RectTransform panel, hpFrame, skillBar, groove;
+    StatusIconRow statusRow;
     Image gem, heartGlow, hpLag;
     Sprite gemNormal, gemRed;
     Vector2 hpHome;
@@ -224,25 +226,28 @@ public class HPBarUI : MonoBehaviour
     void BuildRow()
     {
         // 状態の印の溝（HPのバーの下の左）
-        Image groove = UITheme.NewPanel(panel, Color.white, "StatusGroove");
+        Image gi = UITheme.NewPanel(panel, Color.white, "StatusGroove");
         Sprite gs = Art("status_groove");
         float k = RowHeight / 29f;
-        if (gs != null) { groove.sprite = gs; groove.type = Image.Type.Sliced; groove.pixelsPerUnitMultiplier = 1f / k; }
-        else groove.color = new Color(0f, 0f, 0f, 0.4f);
-        RectTransform gr = groove.rectTransform;
+        if (gs != null) { gi.sprite = gs; gi.type = Image.Type.Sliced; gi.pixelsPerUnitMultiplier = 1f / k; }
+        else gi.color = new Color(0f, 0f, 0f, 0.4f);
+        RectTransform gr = gi.rectTransform;
+        groove = gr;
         gr.anchorMin = gr.anchorMax = new Vector2(0f, 1f);
         gr.pivot = new Vector2(0f, 1f);
         gr.sizeDelta = new Vector2(560f, RowHeight);
         gr.anchoredPosition = new Vector2(HpLeft, -RowTop);
 
         HPBarUI self = this;
-        StatusIconRow row = StatusIconRow.Create(gr, RowHeight - 14f, 6f, true,
+        // 印の列は溝の子にしない（溝を隠している間も、印の数を調べ続けるため）
+        StatusIconRow row = StatusIconRow.Create(panel, RowHeight - 14f, 6f, true,
             () => self != null && self.player != null ? self.player.gameObject : null);
+        statusRow = row;
         RectTransform r = row.Rect;
-        r.anchorMin = r.anchorMax = new Vector2(0f, 0.5f);
+        r.anchorMin = r.anchorMax = new Vector2(0f, 1f);
         r.pivot = new Vector2(0f, 0.5f);
         r.sizeDelta = new Vector2(540f, RowHeight - 14f);
-        r.anchoredPosition = new Vector2(18f, 0f);
+        r.anchoredPosition = new Vector2(HpLeft + 18f, -RowTop - RowHeight * 0.5f);
 
         // 自動のスキル（同じ段の右）。先に作られていたら、ここへ移す
         AutoRow = UITheme.NewRect("AutoSkillRow", panel);
@@ -284,6 +289,15 @@ public class HPBarUI : MonoBehaviour
         }
         float h = top - panel.offsetMin.y;
         if (Mathf.Abs(panel.offsetMax.y - h) > 0.5f) panel.offsetMax = new Vector2(panel.offsetMax.x, h);
+
+        // 状態の印：ある時だけ、印の数に合わせた長さの溝で出す
+        if (groove != null && statusRow != null)
+        {
+            int n = statusRow.Count;
+            bool on = n > 0;
+            if (groove.gameObject.activeSelf != on) groove.gameObject.SetActive(on);
+            if (on) groove.sizeDelta = new Vector2(36f + n * (RowHeight - 14f + 6f), RowHeight);
+        }
         panel.GetWorldCorners(corners);
         Canvas cv = panel.GetComponentInParent<Canvas>();
         Camera uiCam = cv != null && cv.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? cv.rootCanvas.worldCamera : null;
