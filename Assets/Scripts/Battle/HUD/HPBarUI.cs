@@ -27,8 +27,8 @@ public class HPBarUI : MonoBehaviour
     const float TopArea = 196f;        // エリアの上の辺から、カードの列の上の辺まで
     const float PanelAlpha = 0.86f;    // エリアの透け具合（1で透けない）
     const float PanelPixel = 3.2f;     // 板の絵の1ドットの大きさ
-    const float HpTop = 30f, HpHeight = 66f, HpLeft = 150f, HpRight = 22f;
-    const float OrbWidth = 124f, OrbLeft = 12f, OrbAbove = 22f;   // 球の上の辺は、エリアの上の辺より少し上
+    const float HpTop = 30f, HpHeight = 66f, HpLeft = 178f, HpRight = 22f;
+    const float OrbWidth = 152f, OrbLeft = 14f, OrbAbove = -8f;   // 2026-10-31 実機：ひと回り大きく、エリアの中に下げた（以前は 124・上へはみ出していた）
     const float RowTop = 106f, RowHeight = 50f;                    // 状態の印・自動のスキルの段
     const float AutoSize = 78f;
     // HPの枠の絵（386x63）の中の、中身の溝（ドット）
@@ -109,15 +109,9 @@ public class HPBarUI : MonoBehaviour
         BuildOrb();
         BuildRow();
 
-        // ゴールドの数字は、MPの球の下
+        // ゴールドの数字は戦闘中は出さない（2026-10-31 実機：MPの球の場所を広く使う）
         GameObject gold = GameObject.Find("GoldText");
-        if (gold != null && gold.transform is RectTransform gr)
-        {
-            gr.SetParent(panel, false);
-            gr.anchorMin = gr.anchorMax = new Vector2(0f, 1f);
-            gr.pivot = new Vector2(0f, 1f);
-            gr.anchoredPosition = new Vector2(OrbLeft, -(OrbWidth * 115f / 99f) + OrbAbove - 2f);
-        }
+        if (gold != null) gold.SetActive(false);
         // 長押し（武器の軌道を広げる）・スキルを放つタップを邪魔しない
         foreach (Graphic gph in panel.GetComponentsInChildren<Graphic>(true)) gph.raycastTarget = false;
     }
