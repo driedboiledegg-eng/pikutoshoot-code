@@ -76,6 +76,7 @@ public class SkillHandLayout : MonoBehaviour
 
         // ★ 2026-10-31 「そのまま」：カードは決まった場所。5枚までは1段、6枚からは2段。画面の幅に収まる大きさにする
         if (placement == 1) { cooling.Clear(); PlaceFixed(cards); return; }
+        foreach (Image so in sockets) if (so != null) so.gameObject.SetActive(false);   // 受け皿は「そのまま」の時だけ
 
         bool touching = Touching;
         if (!touching)
@@ -151,27 +152,70 @@ public class SkillHandLayout : MonoBehaviour
     }
 
     const int MaxPerRow = 5;
+    // ★ 2026-10-31 下の専用エリア：カードは木の受け皿に乗る。カードが少ない時も受け皿は5つ見せる（寂しくならない・場所が決まる）
+    readonly List<Image> sockets = new List<Image>();
+    static Sprite socketNormal, socketOn;
+
     void PlaceFixed(List<SkillButtonUI> cards)
     {
         int n = cards.Count;
         int rows = n > MaxPerRow ? 2 : 1;
-        int perRow = Mathf.CeilToInt(n / (float)rows);
+        int perRow = rows == 1 ? MaxPerRow : Mathf.Max(4, Mathf.CeilToInt(n / 2f));
+        int slots = rows * perRow;
         float width = bar.rect.width;
         float size = Mathf.Min(cardSize, (width - gap * (perRow + 1)) / perRow);
         float k = 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime);
-        // 列の高さ（カードの大きさと段の数に合わせる。説明の板・選んだ時の浮き上がりが、この上に乗る）
+        // 列の高さ（カードの大きさと段の数に合わせる。説明の板・専用エリアの高さが、この上に合わせる）
         float h = rows * size + (rows - 1) * gap + 30f;
         if (Mathf.Abs(bar.sizeDelta.y - h) > 0.5f) bar.sizeDelta = new Vector2(bar.sizeDelta.x, h);
+
+        EnsureSockets(slots);
+        float rowWidth = perRow * size + (perRow - 1) * gap;
+        for (int i = 0; i < sockets.Count; i++)
+        {
+            Image so = sockets[i];
+            bool on = i < slots;
+            so.gameObject.SetActive(on);
+            if (!on) continue;
+            Vector2 p = SlotPos(i, perRow, rows, size, width, rowWidth);
+            RectTransform sr = so.rectTransform;
+            sr.anchorMin = sr.anchorMax = Vector2.zero;
+            sr.pivot = new Vector2(0.5f, 0.5f);
+            sr.anchoredPosition = p;
+            sr.sizeDelta = new Vector2(size * 1.08f, size * 1.08f);
+            bool selected = i < n && SkillSelectionController.IsSelected(cards[i]);
+            Sprite want = selected && socketOn != null ? socketOn : socketNormal;
+            if (so.sprite != want) so.sprite = want;
+            so.transform.SetSiblingIndex(i);
+        }
         for (int i = 0; i < n; i++)
         {
-            int row = i / perRow, col = i % perRow;
-            int inRow = Mathf.Min(perRow, n - row * perRow);
-            float rowWidth = inRow * size + (inRow - 1) * gap;
-            float x = (width - rowWidth) / 2f + col * (size + gap) + size / 2f;
-            float y = 14f + size / 2f + (rows - 1 - row) * (size + gap);   // 上の段が先
-            if (SkillSelectionController.IsSelected(cards[i])) y += size * 0.14f;   // 選んだカードは少し浮く
-            Place(cards[i], new Vector2(x, y), size, k);
-            cards[i].transform.SetSiblingIndex(i);
+            Vector2 p = SlotPos(i, perRow, rows, size, width, rowWidth);
+            if (SkillSelectionController.IsSelected(cards[i])) p.y += size * 0.14f;   // 選んだカードは少し浮く
+            Place(cards[i], p, size * 0.94f, k);
+            cards[i].transform.SetSiblingIndex(sockets.Count + i);
+        }
+    }
+
+    Vector2 SlotPos(int i, int perRow, int rows, float size, float width, float rowWidth)
+    {
+        int row = i / perRow, col = i % perRow;
+        float x = (width - rowWidth) / 2f + col * (size + gap) + size / 2f;
+        float y = 14f + size / 2f + (rows - 1 - row) * (size + gap);   // 上の段が先
+        return new Vector2(x, y);
+    }
+
+    void EnsureSockets(int count)
+    {
+        if (socketNormal == null) { socketNormal = UIArt.Get("HUD/Console/card_socket"); socketOn = UIArt.Get("HUD/Console/card_socket_on"); }
+        if (socketNormal == null) return;
+        while (sockets.Count < count)
+        {
+            Image s = UIArt.Icon(bar, socketNormal, "Socket");
+            s.preserveAspect = false;
+            s.type = Image.Type.Simple;
+            s.raycastTarget = false;
+            sockets.Add(s);
         }
     }
 

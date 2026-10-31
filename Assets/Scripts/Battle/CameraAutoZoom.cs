@@ -33,7 +33,7 @@ public class CameraAutoZoom : MonoBehaviour
     [Tooltip("狙いが近くなってから、寄り始めるまで待つ秒数")]
     public float holdSeconds = 1.5f;
     [Tooltip("プレイヤーを画面の真ん中からどれだけ下に写すか（画面の高さの半分に対する割合。0.16 で画面の下から42%の高さ）")]
-    [Range(0f, 0.4f)] public float playerLower = 0.16f;
+    [Range(0f, 0.4f)] public float playerLower = 0.10f;   // 2026-10-31 下に専用エリアができたので 0.16→0.10（キャラクターと武器をエリアの上に写す）
 
     float homeX, playerY, targetHold, holdTimer;
 

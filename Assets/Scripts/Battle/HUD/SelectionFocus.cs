@@ -290,7 +290,7 @@ public class SelectionFocus : MonoBehaviour
         stage.position = new Vector3(camPos.x, camPos.y, 0f);
 
         // 画面の位置（ワールド、カメラの中心から）
-        float laneTop = LaneTopScreenY();
+        float laneTop = Mathf.Max(LaneTopScreenY(), HPBarUI.PanelTopScreenY);   // ★ 2026-10-31 下の専用エリアの上
         float bottom01 = (laneTop > 0f ? laneTop / Screen.height : 0.2f) + FigureLift;
         float size = halfH * 2f * FigureHeight;
         size *= PixelSnap(size, halfH);

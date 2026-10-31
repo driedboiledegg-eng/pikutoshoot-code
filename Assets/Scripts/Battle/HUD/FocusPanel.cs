@@ -109,7 +109,7 @@ public class FocusPanel : MonoBehaviour
         RectTransform parent = Rect.parent as RectTransform;
         if (parent == null) return;
         float y = 300f;
-        float screenY = SelectionFocus.LaneTopScreenY();
+        float screenY = Mathf.Max(SelectionFocus.LaneTopScreenY(), HPBarUI.PanelTopScreenY);   // ★ 2026-10-31 下の専用エリアの上
         if (screenY > 0f)
         {
             Canvas c = parent.GetComponentInParent<Canvas>();

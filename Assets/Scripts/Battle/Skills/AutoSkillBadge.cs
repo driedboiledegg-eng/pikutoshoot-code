@@ -19,29 +19,34 @@ public class AutoSkillBadge : MonoBehaviour
         if (bar == null || skill == null || bar.parent == null) return;
         // ★ 作った直後はスキルにデータがまだ入っていないことがあり、絵が出なかった。装備の側のデータを使う
         SkillData data = dataOverride != null ? dataOverride : skill.skillData;
-        // ★ 2026-10-31 戦闘画面の作り直し：押す物ではなく「動いているか」を見る物なので、
-        //   カードの列の上から、右の端（一時停止の下）に縦に並べる（BattleHUDLayout）
-        Canvas canvas = bar.GetComponentInParent<Canvas>();
-        Transform top = canvas != null ? canvas.rootCanvas.transform : bar.parent;
-        Transform row = top.Find("AutoSkillRow");
+        // ★ 2026-10-31 下の専用エリアの「状態の印の段」の右に並べる（HPBarUI.AutoRow）。まだ無ければ画面の右下に仮に置き、エリアができた時に移す
+        Transform row = HPBarUI.AutoRow;
+        float size = HPBarUI.AutoRow != null ? HPBarUI.AutoBadgeSize : Size;
         if (row == null)
         {
-            RectTransform r = UITheme.NewRect("AutoSkillRow", top);
-            r.anchorMin = r.anchorMax = new Vector2(1f, 1f);
-            r.pivot = new Vector2(1f, 1f);
-            r.anchoredPosition = new Vector2(-14f, -BattleHUDLayout.SafeTop(canvas) - BattleHUDLayout.AutoSkillTop);
-            r.sizeDelta = new Vector2(Size, Size * 6f);
-            VerticalLayoutGroup v = r.gameObject.AddComponent<VerticalLayoutGroup>();
-            v.spacing = 8f; v.childAlignment = TextAnchor.UpperRight;
-            v.childControlWidth = v.childControlHeight = false;
-            v.childForceExpandWidth = v.childForceExpandHeight = false;
-            row = r;
+            Canvas canvas = bar.GetComponentInParent<Canvas>();
+            Transform top = canvas != null ? canvas.rootCanvas.transform : bar.parent;
+            row = top.Find("AutoSkillRow");
+            if (row == null)
+            {
+                RectTransform r = UITheme.NewRect("AutoSkillRow", top);
+                r.anchorMin = r.anchorMax = new Vector2(1f, 0f);
+                r.pivot = new Vector2(1f, 0f);
+                r.anchoredPosition = new Vector2(-14f, 400f);
+                r.sizeDelta = new Vector2(Size * 4f, Size);
+                HorizontalLayoutGroup h = r.gameObject.AddComponent<HorizontalLayoutGroup>();
+                h.spacing = 8f; h.childAlignment = TextAnchor.MiddleRight;
+                h.childControlWidth = h.childControlHeight = false;
+                h.childForceExpandWidth = h.childForceExpandHeight = false;
+                row = r;
+            }
         }
 
         RectTransform root = UITheme.NewRect("AutoSkill_" + skill.skillName, row);
-        root.sizeDelta = new Vector2(Size, Size);
+        root.sizeDelta = new Vector2(size, size);
         AutoSkillBadge b = root.gameObject.AddComponent<AutoSkillBadge>();
         b.skill = skill;
+        if (HPBarUI.AutoRow != null) AddSocket(root);
 
         int rarity = data != null ? data.rarity : 0;
         Sprite frameSprite = RarityFrames.Frame(rarity);
@@ -200,9 +205,30 @@ public class AutoSkillBadge : MonoBehaviour
         return leader == this ? fastest : null;
     }
 
+    // ★ 2026-10-31 専用エリアでは、印の後ろに真鍮のメダルの受けを敷く。発動した時は緑に光る版
+    Image socket;
+    static Sprite socketNormal, socketOn;
+    public static void AddSocket(RectTransform root)
+    {
+        if (root == null || root.Find("Socket") != null) return;
+        if (socketNormal == null) { socketNormal = UIArt.Get("HUD/Console/auto_socket"); socketOn = UIArt.Get("HUD/Console/auto_socket_on"); }
+        if (socketNormal == null) return;
+        Image s = UIArt.Icon(root, socketNormal, "Socket");
+        s.preserveAspect = true;
+        UITheme.Stretch(s.rectTransform, -10f, -10f, -10f, -10f);
+        s.transform.SetAsFirstSibling();
+        AutoSkillBadge b = root.GetComponent<AutoSkillBadge>();
+        if (b != null) b.socket = s;
+    }
+
     void Update()
     {
         if (skill == null) { Destroy(gameObject); return; }
+        if (socket != null)
+        {
+            Sprite want = pulse > 0.05f && socketOn != null ? socketOn : socketNormal;
+            if (socket.sprite != want) socket.sprite = want;
+        }
         SkillBase shownSkill = Shown(out int count);
         bool visible = shownSkill != null;
         if (layoutElement == null) layoutElement = gameObject.AddComponent<LayoutElement>();

@@ -4,10 +4,13 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ プレイヤーのHP・MP（2026-10-31 作り直し。並びは BattleHUDLayout）
-//   目は敵が来る画面の上を見ているので、いちばん上に置く（以前はキャラクターの足元に付いて動いていた）
-//   ・HP：横長のバー。50%・25%の節目の印（1回の攻撃ではそこを越えて減らない。PlayerController）、減った分を少しの間白く残す
-//   ・MP：左の端の球。下から溜まる。装備しているスキルの消費MPの所に印
+// ★ プレイヤーの専用エリア（2026-10-31 作り直し。docs/ui_mock_battle_v2.png・絵は UI/HUD/Console）
+//   上は敵のことだけにし、自分のこと（HP・MP・状態・自動のスキル・スキルのカード）は下のエリアを見れば分かるようにする
+//   ・エリア：暗い木の板に真鍮の縁（少し透ける）。高さはカードの列（1段・2段）に合わせて変わる
+//   ・いちばん上：左にMPの球、右へHPのバー（50%・25%の印、減った分を白く残す）
+//   ・その下：状態の印の溝（左）・自動のスキル（右）
+//   ・下：スキルのカード（受け皿に乗る。SkillHandLayout）
+//   ・HPが25%以下：上の縁の宝石とHPのハートが赤く脈打つ
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class HPBarUI : MonoBehaviour
 {
@@ -20,157 +23,291 @@ public class HPBarUI : MonoBehaviour
     [Header("プレイヤー")]
     public PlayerController player;
 
-    RectTransform hpFrame;
+    // ━━━ 並び（1080x1920 の単位）━━━
+    const float TopArea = 196f;        // エリアの上の辺から、カードの列の上の辺まで
+    const float PanelAlpha = 0.86f;    // エリアの透け具合（1で透けない）
+    const float PanelPixel = 3.2f;     // 板の絵の1ドットの大きさ
+    const float HpTop = 30f, HpHeight = 66f, HpLeft = 150f, HpRight = 22f;
+    const float OrbWidth = 124f, OrbLeft = 12f, OrbAbove = 22f;   // 球の上の辺は、エリアの上の辺より少し上
+    const float RowTop = 106f, RowHeight = 50f;                    // 状態の印・自動のスキルの段
+    const float AutoSize = 78f;
+    // HPの枠の絵（386x63）の中の、中身の溝（ドット）
+    const float FrameH = 63f, ChanL = 68f, ChanR = 28f, ChanTop = 19f, ChanBottom = 22f;
+    // MPの球の絵（99x115）の中の、ガラスの内側（0〜1。左・下・右・上）
+    static readonly Rect Glass = Rect.MinMaxRect(0.071f, 0.243f, 0.929f, 0.939f);
+
+    public static HPBarUI Instance { get; private set; }
+    public static RectTransform AutoRow { get; private set; }
+    public static float AutoBadgeSize => AutoSize;
+    // エリアの上の辺（画面の下からの高さ・ピクセル）
+    public static float PanelTopScreenY { get; private set; }
+
+    RectTransform panel, hpFrame, skillBar;
+    Image gem, heartGlow, hpLag;
+    Sprite gemNormal, gemRed;
     Vector2 hpHome;
-    Image hpLag;
-    float lagValue = 1f, lagWait;
-    float lastHP, shakeT;
+    float lagValue = 1f, lagWait, lastHP, shakeT, beat;
     const float ShakeTime = 0.25f;
 
-    // MPの球
     Image orbFill;
     RectTransform orbTicks;
-    TextMeshProUGUI orbNumber;
+    TextMeshProUGUI orbNumber, hpNumber;
     readonly List<RectTransform> ticks = new List<RectTransform>();
+    readonly Vector3[] corners = new Vector3[4];
     float tickRefresh;
+    int shownHp = -1, shownMaxHp = -1, shownMp = -1;
+
+    void Awake() { Instance = this; }
+    void OnDestroy() { if (Instance == this) { Instance = null; AutoRow = null; } }
 
     void Start()
     {
-        BattleHUDArt.Apply(this);   // 枠の絵・一時停止ボタン
+        BattleHUDArt.Apply(this);   // 一時停止ボタンなど
         hpFrame = hpBarFill != null ? hpBarFill.transform.parent as RectTransform : null;
-        PlaceTop();
-
-        // HPのバーのすぐ下に、バフ・デバフの印を左から並べる
-        if (hpFrame != null)
-        {
-            HPBarUI self = this;
-            StatusIconRow row = StatusIconRow.Create(hpFrame, 40f, 6f, true,
-                () => self != null && self.player != null ? self.player.gameObject : null);
-            RectTransform r = row.Rect;
-            r.anchorMin = r.anchorMax = new Vector2(0f, 0f);
-            r.pivot = new Vector2(0f, 1f);
-            r.sizeDelta = new Vector2(560f, 40f);
-            r.anchoredPosition = new Vector2(6f, -6f);
-        }
+        SkillSlotManager slots = FindObjectOfType<SkillSlotManager>();
+        skillBar = slots != null ? slots.skillButtonParent as RectTransform : null;
+        BuildConsole();
         lastHP = player != null ? player.CurrentHP : 0f;
         LowHPWarning.Create(this);
     }
 
-    // ━━━ いちばん上に置く ━━━
-    void PlaceTop()
+    static Sprite Art(string name) => UIArt.Get("HUD/Console/" + name);
+
+    // ━━━ エリアを作る ━━━
+    void BuildConsole()
     {
-        Canvas canvas = hpFrame != null ? hpFrame.GetComponentInParent<Canvas>() : null;
+        Canvas canvas = hpFrame != null ? hpFrame.GetComponentInParent<Canvas>() : FindObjectOfType<Canvas>();
         if (canvas == null) return;
         Transform root = canvas.rootCanvas.transform;
-        float safeTop = BattleHUDLayout.SafeTop(canvas);
 
-        // HPの枠を、画面全体の入れ物（いちばん外の Canvas）に移す。描く順は元のHUDのすぐ上（ポーズ画面より下）
-        int index = SiblingUnderRoot(hpFrame, root) + 1;
-        hpFrame.SetParent(root, false);
-        hpFrame.SetSiblingIndex(Mathf.Min(index, root.childCount - 1));
+        // 板：画面の幅いっぱい。いちばん奥（戦場の上、ほかのUIの下）
+        Image back = UITheme.NewPanel(root, new Color(1f, 1f, 1f, PanelAlpha), "PlayerConsole");
+        Sprite ps = Art("console_panel");
+        if (ps != null) { back.sprite = ps; back.type = Image.Type.Sliced; back.pixelsPerUnitMultiplier = 1f / PanelPixel; }
+        else back.color = new Color(0.1f, 0.08f, 0.12f, PanelAlpha);
+        panel = back.rectTransform;
+        panel.SetAsFirstSibling();
+        panel.anchorMin = new Vector2(0f, 0f);
+        panel.anchorMax = new Vector2(1f, 0f);
+        panel.pivot = new Vector2(0.5f, 0f);
+        panel.offsetMin = new Vector2(-6f, -10f);
+        panel.offsetMax = new Vector2(6f, 450f);
+
+        // 上の縁の真ん中の宝石
+        gemNormal = Art("console_gem"); gemRed = Art("console_gem_red");
+        if (gemNormal != null)
+        {
+            gem = UIArt.Icon(panel, gemNormal, "Gem");
+            RectTransform g = gem.rectTransform;
+            g.anchorMin = g.anchorMax = new Vector2(0.5f, 1f);
+            g.pivot = new Vector2(0.5f, 0.5f);
+            g.sizeDelta = new Vector2(64f, 64f);
+            g.anchoredPosition = new Vector2(0f, -14f);
+        }
+
+        BuildHp();
+        BuildOrb();
+        BuildRow();
+
+        // ゴールドの数字は、MPの球の下
+        GameObject gold = GameObject.Find("GoldText");
+        if (gold != null && gold.transform is RectTransform gr)
+        {
+            gr.SetParent(panel, false);
+            gr.anchorMin = gr.anchorMax = new Vector2(0f, 1f);
+            gr.pivot = new Vector2(0f, 1f);
+            gr.anchoredPosition = new Vector2(OrbLeft, -(OrbWidth * 115f / 99f) + OrbAbove - 2f);
+        }
+        // 長押し（武器の軌道を広げる）・スキルを放つタップを邪魔しない
+        foreach (Graphic gph in panel.GetComponentsInChildren<Graphic>(true)) gph.raycastTarget = false;
+    }
+
+    void BuildHp()
+    {
+        if (hpFrame == null || hpBarFill == null) return;
+        hpFrame.SetParent(panel, false);
         hpFrame.anchorMin = new Vector2(0f, 1f);
         hpFrame.anchorMax = new Vector2(1f, 1f);
         hpFrame.pivot = new Vector2(0f, 1f);
-        hpFrame.offsetMin = new Vector2(BattleHUDLayout.HpLeft, -safeTop - BattleHUDLayout.Row1Top - BattleHUDLayout.HpHeight);
-        hpFrame.offsetMax = new Vector2(-BattleHUDLayout.HpRight, -safeTop - BattleHUDLayout.Row1Top);
+        hpFrame.offsetMin = new Vector2(HpLeft, -HpTop - HpHeight);
+        hpFrame.offsetMax = new Vector2(-HpRight, -HpTop);
         hpHome = hpFrame.anchoredPosition;
+        float k = HpHeight / FrameH;   // 絵の1ドットの大きさ
 
-        // 減った分を白く残す棒（中身の後ろ）と、節目の印（中身の前）
-        if (hpBarFill != null)
+        Image frame = hpFrame.GetComponent<Image>();
+        Sprite fs = Art("hp_frame");
+        if (frame != null && fs != null)
         {
-            hpLag = Instantiate(hpBarFill.gameObject, hpBarFill.transform.parent).GetComponent<Image>();
-            hpLag.name = "Lag";
-            foreach (Transform c in hpLag.transform) Destroy(c.gameObject);
-            hpLag.transform.SetSiblingIndex(hpBarFill.transform.GetSiblingIndex());
-            hpLag.color = new Color(1f, 0.96f, 0.9f, 0.9f);
-            hpLag.raycastTarget = false;
-
-            foreach (float r in new[] { 0.5f, 0.25f })
-            {
-                Image n = UITheme.NewPanel(hpBarFill.transform.parent, new Color(1f, 0.84f, 0.35f, 0.95f), "Notch" + r);
-                n.raycastTarget = false;
-                RectTransform nr = n.rectTransform;
-                RectTransform fr = hpBarFill.rectTransform;
-                // 中身の棒と同じ範囲の中の r の位置
-                nr.anchorMin = new Vector2(Mathf.Lerp(fr.anchorMin.x, fr.anchorMax.x, r), fr.anchorMin.y);
-                nr.anchorMax = new Vector2(nr.anchorMin.x, fr.anchorMax.y);
-                float w = hpFrame.rect.width > 0f ? hpFrame.rect.width : 800f;
-                float x = Mathf.Lerp(fr.offsetMin.x, w + fr.offsetMax.x, r) - w * nr.anchorMin.x;
-                nr.offsetMin = new Vector2(x - 2f, -6f);
-                nr.offsetMax = new Vector2(x + 2f, 6f);
-            }
+            frame.sprite = fs; frame.type = Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 1f / k; frame.color = Color.white;
+            RectTransform fr = hpBarFill.rectTransform;
+            fr.anchorMin = new Vector2(0f, ChanBottom / FrameH);
+            fr.anchorMax = new Vector2(1f, 1f - ChanTop / FrameH);
+            fr.offsetMin = new Vector2(ChanL * k, 0f);
+            fr.offsetMax = new Vector2(-ChanR * k, 0f);
         }
 
-        // MPの棒は使わず、球にする
+        // 減った分を白く残す棒（中身の後ろ）
+        hpLag = Instantiate(hpBarFill.gameObject, hpBarFill.transform.parent).GetComponent<Image>();
+        hpLag.name = "Lag";
+        foreach (Transform c in hpLag.transform) Destroy(c.gameObject);
+        hpLag.transform.SetSiblingIndex(hpBarFill.transform.GetSiblingIndex());
+        hpLag.color = new Color(1f, 0.96f, 0.9f, 0.9f);
+
+        // 50%・25%の印（中身の溝の上）
+        Sprite tick = Art("hp_tick");
+        RectTransform fill = hpBarFill.rectTransform;
+        float w = hpFrame.rect.width > 0f ? hpFrame.rect.width : 900f;
+        foreach (float r in new[] { 0.5f, 0.25f })
+        {
+            Image n = tick != null ? UIArt.Icon(hpFrame, tick, "Notch" + r) : UITheme.NewPanel(hpFrame, new Color(1f, 0.84f, 0.35f), "Notch" + r);
+            RectTransform nr = n.rectTransform;
+            nr.anchorMin = nr.anchorMax = new Vector2(0f, 0.5f);
+            nr.pivot = new Vector2(0.5f, 0.5f);
+            float x0 = fill.offsetMin.x, x1 = w + fill.offsetMax.x;
+            nr.anchoredPosition = new Vector2(Mathf.Lerp(x0, x1, r), (ChanBottom - ChanTop) * k * 0.5f);
+            nr.sizeDelta = new Vector2(9f * k, 29f * k);
+        }
+
+        // ハートが光る版（HPが少ない時に重ねて脈打たせる）
+        Sprite glow = Art("hp_heart_glow");
+        if (glow != null)
+        {
+            heartGlow = UIArt.Icon(hpFrame, glow, "HeartGlow");
+            RectTransform hr = heartGlow.rectTransform;
+            hr.anchorMin = hr.anchorMax = new Vector2(0f, 0.5f);
+            hr.pivot = new Vector2(0.5f, 0.5f);
+            hr.sizeDelta = new Vector2(49f * k * 1.15f, 48f * k * 1.15f);
+            hr.anchoredPosition = new Vector2(34f * k, 0f);
+            heartGlow.color = new Color(1f, 1f, 1f, 0f);
+        }
+
+        foreach (TextMeshProUGUI t in hpFrame.GetComponentsInChildren<TextMeshProUGUI>(true))
+            t.gameObject.SetActive(false);   // 前の「HP」の文字・数字
+        hpNumber = UITheme.NewText(hpFrame, "", 30f, Color.white, TextAlignmentOptions.Right, "Number");
+        hpNumber.outlineWidth = 0.25f;
+        hpNumber.outlineColor = new Color32(20, 12, 8, 255);
+        UITheme.Stretch(hpNumber.rectTransform, 0f, 0f, ChanR * k + 14f, 0f);
+    }
+
+    void BuildOrb()
+    {
         RectTransform mpFrame = mpBarFill != null ? mpBarFill.transform.parent as RectTransform : null;
         if (mpFrame != null) mpFrame.gameObject.SetActive(false);
-        BuildOrb(root, safeTop, index);
 
-        // ゴールドの数字は、以前は左上（球と同じ所）だったので、球の下へ
-        GameObject gold = GameObject.Find("GoldText");
-        if (gold != null && gold.transform is RectTransform g)
-        {
-            g.anchorMin = g.anchorMax = new Vector2(0f, 1f);
-            g.pivot = new Vector2(0f, 1f);
-            g.anchoredPosition = new Vector2(BattleHUDLayout.OrbLeft, -safeTop - BattleHUDLayout.OrbTop - BattleHUDLayout.OrbSize - 6f);
-        }
-    }
-
-    static int SiblingUnderRoot(Transform t, Transform root)
-    {
-        Transform a = t;
-        while (a.parent != null && a.parent != root) a = a.parent;
-        return a.parent == root ? a.GetSiblingIndex() : root.childCount - 1;
-    }
-
-    void BuildOrb(Transform root, float safeTop, int index)
-    {
-        RectTransform orb = UITheme.NewRect("MPOrb", root);
-        orb.SetSiblingIndex(Mathf.Min(index, root.childCount - 1));
+        float h = OrbWidth * 115f / 99f;
+        RectTransform orb = UITheme.NewRect("MPOrb", panel);
         orb.anchorMin = orb.anchorMax = new Vector2(0f, 1f);
         orb.pivot = new Vector2(0f, 1f);
-        orb.sizeDelta = new Vector2(BattleHUDLayout.OrbSize, BattleHUDLayout.OrbSize);
-        orb.anchoredPosition = new Vector2(BattleHUDLayout.OrbLeft, -safeTop - BattleHUDLayout.OrbTop);
+        orb.sizeDelta = new Vector2(OrbWidth, h);
+        orb.anchoredPosition = new Vector2(OrbLeft, OrbAbove);
 
-        Image rim = UITheme.NewPanel(orb, new Color(0.78f, 0.62f, 0.32f, 1f), "Rim");
-        rim.sprite = GeneratedSprites.Circle; rim.type = Image.Type.Simple;
-        UITheme.Stretch(rim.rectTransform);
-        Image back = UITheme.NewPanel(orb, new Color(0.05f, 0.05f, 0.1f, 0.92f), "Back");
-        back.sprite = GeneratedSprites.Circle; back.type = Image.Type.Simple;
-        UITheme.Stretch(back.rectTransform, 6f, 6f, 6f, 6f);
-        orbFill = UITheme.NewPanel(orb, new Color(0.3f, 0.52f, 1f, 1f), "Fill");
+        RectTransform glass = UITheme.NewRect("Glass", orb);
+        glass.anchorMin = Glass.min; glass.anchorMax = Glass.max;
+        glass.offsetMin = glass.offsetMax = Vector2.zero;
+        Image dark = UITheme.NewPanel(glass, new Color(0.04f, 0.05f, 0.1f, 0.85f), "Back");
+        dark.sprite = GeneratedSprites.Circle; dark.type = Image.Type.Simple;
+        UITheme.Stretch(dark.rectTransform);
+        orbFill = UITheme.NewPanel(glass, new Color(0.3f, 0.52f, 1f, 1f), "Fill");
         orbFill.sprite = GeneratedSprites.Circle;
         orbFill.type = Image.Type.Filled;
         orbFill.fillMethod = Image.FillMethod.Vertical;
         orbFill.fillOrigin = (int)Image.OriginVertical.Bottom;
-        UITheme.Stretch(orbFill.rectTransform, 10f, 10f, 10f, 10f);
-        // 上の方を少し明るく（球らしく）
-        Image shine = UITheme.NewPanel(orb, new Color(1f, 1f, 1f, 0.16f), "Shine");
-        shine.sprite = GeneratedSprites.Circle; shine.type = Image.Type.Simple;
-        RectTransform sr = shine.rectTransform;
-        sr.anchorMin = new Vector2(0.22f, 0.55f); sr.anchorMax = new Vector2(0.62f, 0.86f);
-        sr.offsetMin = sr.offsetMax = Vector2.zero;
+        UITheme.Stretch(orbFill.rectTransform);
 
-        orbTicks = UITheme.NewRect("Ticks", orb);
-        UITheme.Stretch(orbTicks, 10f, 10f, 10f, 10f);
+        Sprite fs = Art("mp_orb");
+        if (fs != null) { Image f = UIArt.Icon(orb, fs, "Frame"); f.preserveAspect = false; UITheme.Stretch(f.rectTransform); }
+        Sprite sh = Art("mp_orb_shine");
+        if (sh != null) { Image s = UIArt.Icon(orb, sh, "Shine"); s.preserveAspect = false; UITheme.Stretch(s.rectTransform); }
 
-        orbNumber = UITheme.NewText(orb, "", 34f, Color.white, TextAlignmentOptions.Center, "Number");
+        orbTicks = UITheme.NewRect("Ticks", glass);
+        UITheme.Stretch(orbTicks);
+        orbNumber = UITheme.NewText(glass, "", 32f, Color.white, TextAlignmentOptions.Center, "Number");
         orbNumber.outlineWidth = 0.25f;
         orbNumber.outlineColor = new Color32(10, 10, 30, 255);
         UITheme.Stretch(orbNumber.rectTransform);
-        foreach (Graphic g in orb.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
     }
 
-    // 装備しているスキルの消費MPの所に、球の右の縁へ短い横線
+    void BuildRow()
+    {
+        // 状態の印の溝（HPのバーの下の左）
+        Image groove = UITheme.NewPanel(panel, Color.white, "StatusGroove");
+        Sprite gs = Art("status_groove");
+        float k = RowHeight / 29f;
+        if (gs != null) { groove.sprite = gs; groove.type = Image.Type.Sliced; groove.pixelsPerUnitMultiplier = 1f / k; }
+        else groove.color = new Color(0f, 0f, 0f, 0.4f);
+        RectTransform gr = groove.rectTransform;
+        gr.anchorMin = gr.anchorMax = new Vector2(0f, 1f);
+        gr.pivot = new Vector2(0f, 1f);
+        gr.sizeDelta = new Vector2(560f, RowHeight);
+        gr.anchoredPosition = new Vector2(HpLeft, -RowTop);
+
+        HPBarUI self = this;
+        StatusIconRow row = StatusIconRow.Create(gr, RowHeight - 14f, 6f, true,
+            () => self != null && self.player != null ? self.player.gameObject : null);
+        RectTransform r = row.Rect;
+        r.anchorMin = r.anchorMax = new Vector2(0f, 0.5f);
+        r.pivot = new Vector2(0f, 0.5f);
+        r.sizeDelta = new Vector2(540f, RowHeight - 14f);
+        r.anchoredPosition = new Vector2(18f, 0f);
+
+        // 自動のスキル（同じ段の右）。先に作られていたら、ここへ移す
+        AutoRow = UITheme.NewRect("AutoSkillRow", panel);
+        AutoRow.anchorMin = AutoRow.anchorMax = new Vector2(1f, 1f);
+        AutoRow.pivot = new Vector2(1f, 1f);
+        AutoRow.sizeDelta = new Vector2(AutoSize * 4f + 24f, AutoSize);
+        AutoRow.anchoredPosition = new Vector2(-HpRight, -RowTop + (AutoSize - RowHeight) * 0.5f);
+        HorizontalLayoutGroup hl = AutoRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+        hl.spacing = 8f; hl.childAlignment = TextAnchor.MiddleRight;
+        hl.childControlWidth = hl.childControlHeight = false;
+        hl.childForceExpandWidth = hl.childForceExpandHeight = false;
+        Transform old = panel.parent.Find("AutoSkillRow");
+        if (old != null && old != AutoRow)
+        {
+            for (int i = old.childCount - 1; i >= 0; i--)
+            {
+                Transform c = old.GetChild(i);
+                c.SetParent(AutoRow, false);
+                c.SetAsFirstSibling();
+                if (c is RectTransform cr) cr.sizeDelta = new Vector2(AutoSize, AutoSize);
+                AutoSkillBadge.AddSocket(c as RectTransform);
+            }
+            Destroy(old.gameObject);
+        }
+    }
+
+    // ━━━ 毎フレーム ━━━
+    void LateUpdate()
+    {
+        // エリアの高さを、カードの列の上の辺に合わせる（1段・2段で変わる）
+        if (panel == null) return;
+        RectTransform parent = panel.parent as RectTransform;
+        float top = 460f;
+        if (skillBar != null && parent != null)
+        {
+            skillBar.GetWorldCorners(corners);
+            Vector3 local = parent.InverseTransformPoint(corners[1]);
+            top = local.y - parent.rect.yMin + TopArea;
+        }
+        float h = top - panel.offsetMin.y;
+        if (Mathf.Abs(panel.offsetMax.y - h) > 0.5f) panel.offsetMax = new Vector2(panel.offsetMax.x, h);
+        panel.GetWorldCorners(corners);
+        Canvas cv = panel.GetComponentInParent<Canvas>();
+        Camera uiCam = cv != null && cv.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? cv.rootCanvas.worldCamera : null;
+        PanelTopScreenY = RectTransformUtility.WorldToScreenPoint(uiCam, corners[1]).y;
+    }
+
+    // 装備しているスキルの消費MPの所に、ガラスの右の縁へ短い横線
     void RefreshTicks()
     {
         if (orbTicks == null || player == null || player.MaxMP <= 0f) return;
         List<int> costs = new List<int>();
         foreach (SkillButtonUI b in FindObjectsOfType<SkillButtonUI>())
             if (b != null && b.skill != null && b.skill.mpCost > 0 && !costs.Contains(b.skill.mpCost)) costs.Add(b.skill.mpCost);
+        Sprite ts = Art("mp_tick");
         while (ticks.Count < costs.Count)
         {
-            Image t = UITheme.NewPanel(orbTicks, new Color(1f, 1f, 1f, 0.85f), "Tick");
+            Image t = ts != null ? UIArt.Icon(orbTicks, ts, "Tick") : UITheme.NewPanel(orbTicks, new Color(1f, 1f, 1f, 0.85f), "Tick");
+            t.preserveAspect = false;
             t.raycastTarget = false;
             ticks.Add(t.rectTransform);
         }
@@ -179,15 +316,14 @@ public class HPBarUI : MonoBehaviour
             bool on = i < costs.Count && costs[i] <= player.MaxMP;
             ticks[i].gameObject.SetActive(on);
             if (!on) continue;
-            float h = costs[i] / player.MaxMP;
-            // 円の右の縁の、その高さの所
-            float y = h * 2f - 1f;
+            float hh = costs[i] / player.MaxMP;
+            float y = hh * 2f - 1f;
             float x = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y));
             RectTransform r = ticks[i];
-            r.anchorMin = r.anchorMax = new Vector2(0.5f + x * 0.5f, h);
+            r.anchorMin = r.anchorMax = new Vector2(0.5f + x * 0.5f, hh);
             r.pivot = new Vector2(1f, 0.5f);
-            r.sizeDelta = new Vector2(22f, 4f);
-            r.anchoredPosition = new Vector2(6f, 0f);
+            r.sizeDelta = new Vector2(20f, 8f);
+            r.anchoredPosition = new Vector2(4f, 0f);
         }
     }
 
@@ -203,7 +339,6 @@ public class HPBarUI : MonoBehaviour
         }
         lastHP = player.CurrentHP;
 
-        // 攻撃を受けた時に少し揺らす
         if (hpFrame != null)
         {
             float shake = 0f;
@@ -216,7 +351,6 @@ public class HPBarUI : MonoBehaviour
         }
 
         // HP
-        if (hpNumber == null) hpNumber = MakeNumber(hpBarFill);
         SetHpNumber(player.CurrentHP, player.MaxHP);
         float ratio = player.HPRatio;
         if (hpBarFill != null)
@@ -226,10 +360,21 @@ public class HPBarUI : MonoBehaviour
             else if (ratio > 0.25f) hpBarFill.color = new Color(0.95f, 0.75f, 0.2f);
             else hpBarFill.color = new Color(0.85f, 0.2f, 0.15f);
         }
-        // 減った分：少し待ってから追いかけて縮む。回復した時はすぐ合わせる
         if (ratio >= lagValue) lagValue = ratio;
         else if ((lagWait -= Time.unscaledDeltaTime) <= 0f) lagValue = Mathf.MoveTowards(lagValue, ratio, Time.unscaledDeltaTime * 0.5f);
         if (hpLag != null) hpLag.fillAmount = lagValue;
+
+        // HPが少ない：宝石を赤に替え、ハートと一緒に脈打たせる
+        bool low = ratio <= 0.25f && player.CurrentHP > 0f;
+        beat = low ? (beat + Time.unscaledDeltaTime * Mathf.Lerp(1.2f, 2.2f, 1f - ratio / 0.25f)) % 1f : 0f;
+        float pulse = low ? 0.55f + 0.45f * Mathf.Sin(beat * Mathf.PI * 2f) : 0f;
+        if (gem != null)
+        {
+            Sprite want = low && gemRed != null ? gemRed : gemNormal;
+            if (gem.sprite != want) gem.sprite = want;
+            gem.rectTransform.localScale = Vector3.one * (1f + 0.12f * pulse);
+        }
+        if (heartGlow != null) heartGlow.color = new Color(1f, 1f, 1f, pulse);
 
         // MP
         if (orbFill != null) orbFill.fillAmount = player.MPRatio;
@@ -239,28 +384,6 @@ public class HPBarUI : MonoBehaviour
             if (mp != shownMp) { shownMp = mp; orbNumber.text = mp.ToString(); }
         }
         if ((tickRefresh -= Time.unscaledDeltaTime) <= 0f) { tickRefresh = 1f; RefreshTicks(); }
-    }
-
-    TextMeshProUGUI hpNumber;
-    int shownHp = -1, shownMaxHp = -1, shownMp = -1;
-
-    static TextMeshProUGUI MakeNumber(Image fill)
-    {
-        if (fill == null || fill.transform.parent == null) return null;
-        GameObject go = new GameObject("Number", typeof(RectTransform));
-        RectTransform r = (RectTransform)go.transform;
-        r.SetParent(fill.transform.parent, false);
-        r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
-        r.offsetMin = new Vector2(52f, 0f); r.offsetMax = new Vector2(-28f, 0f);   // 左のハートを避ける
-        TextMeshProUGUI t = go.AddComponent<TextMeshProUGUI>();
-        if (GameFonts.Japanese != null) t.font = GameFonts.Japanese;
-        t.fontSize = 30f;
-        t.alignment = TextAlignmentOptions.Right;
-        t.color = Color.white;
-        t.outlineWidth = 0.25f;
-        t.outlineColor = new Color32(20, 12, 8, 255);
-        t.raycastTarget = false;
-        return t;
     }
 
     void SetHpNumber(float value, float max)
