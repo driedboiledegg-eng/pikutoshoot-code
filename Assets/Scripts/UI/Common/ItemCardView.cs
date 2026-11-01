@@ -518,20 +518,31 @@ public class ItemCardView : MonoBehaviour
     }
 
     // 武器の宝石：今のレベルで付いている能力は宝石、合成すると付く能力は錠前、付かない穴は空
+    // ★ 2026-11-01 刻印は持ち物の1本ずつに付く（Engravings）。札の穴は3つなので、メインと最初のサブ2つを見せる
+    //   level：その時のレベルで見る（強化した後の札。省略すると今のレベル）
+    public static string[] WeaponGems(InventoryItem item, int level = -1)
+    {
+        string[] gems = { "", "", "" };
+        if (item == null || item.weaponData == null) return gems;
+        Engravings.EnsureRolled(item);
+        int lv = level > 0 ? level : item.level;
+        for (int i = 0; i < 3; i++)
+        {
+            UniqueEffect e = item.engravings != null && i < item.engravings.Length ? item.engravings[i] : null;
+            bool open = Engravings.OpenLevel(item.weaponData.rarity, i) <= lv || e != null;
+            if (e != null) gems[i] = GemFor(e.effectType);
+            else gems[i] = open ? "" : null;   // 開いているが空＝空の穴、まだ＝錠前
+        }
+        return gems;
+    }
+
     public static string[] WeaponGems(WeaponData data, int level)
     {
         string[] gems = { "", "", "" };
         if (data == null) return gems;
         WeaponLevelData cur = data.GetLevelData(level);
-        WeaponLevelData max = null;
-        for (int lv = 10; lv >= level && max == null; lv--) max = data.GetLevelData(lv);
         int have = cur != null && cur.uniqueEffects != null ? cur.uniqueEffects.Count : 0;
-        int will = max != null && max.uniqueEffects != null ? max.uniqueEffects.Count : have;
-        for (int i = 0; i < 3; i++)
-        {
-            if (i < have) gems[i] = GemFor(cur.uniqueEffects[i].effectType);
-            else if (i < will) gems[i] = null;
-        }
+        for (int i = 0; i < 3 && i < have; i++) gems[i] = GemFor(cur.uniqueEffects[i].effectType);
         return gems;
     }
 

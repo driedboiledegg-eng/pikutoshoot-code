@@ -92,9 +92,12 @@ public class LongPressTip : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
         bubble.SetAsLastSibling();
     }
 
+    // ★ 2026-11-01 吹き出しを閉じた時刻（長押しの指を離した時に、押した扱いにしないため）
+    public float LastHiddenAt { get; private set; } = -10f;
+
     void Hide()
     {
-        if (bubble != null) Destroy(bubble.gameObject);
+        if (bubble != null) { Destroy(bubble.gameObject); LastHiddenAt = Time.unscaledTime; }
         bubble = null;
     }
 }

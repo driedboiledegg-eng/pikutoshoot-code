@@ -56,6 +56,10 @@ public class SaveData
     public bool storyTutorialDone = false;               // 0章を終えたか
     public List<string> storySeenBossDialogues = new List<string>();
     public List<string> storyFlags = new List<string>();
+
+    // ★ 2026-11-01 刻印のカケラ（種類と数を別リストで）
+    public List<int> engraveFragTypes = new List<int>();
+    public List<int> engraveFragCounts = new List<int>();
 }
 
 // 武器1つ分のセーブデータ
@@ -70,6 +74,18 @@ public class WeaponSaveData
     public int    targetPriority;        // ★ 狙い方（TargetPriority）
     public bool   enemiesBeforeBullets;  // ★ 防御の武器：敵の弾より敵を先に
     public bool   blockOnly;             // ★ 防御の武器：防ぐだけ（敵を攻撃しない）
+    // ★ 2026-11-01 刻印（枠ごと。slot 0＝メイン）。engraveInit が false の古いデータは、元の刻印を引き継ぐ
+    public bool engraveInit;
+    public List<EngraveSaveData> engravings = new List<EngraveSaveData>();
+}
+
+[System.Serializable]
+public class EngraveSaveData
+{
+    public int slot;
+    public int type;
+    public float value;
+    public float duration;
 }
 
 

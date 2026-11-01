@@ -766,8 +766,8 @@ bool CheckReflect(WeaponProjectile proj)
                 wp.element = element;
                 wp.weaponType = weaponType;
                 wp.isEnemyProjectile = false;
-                // 連鎖弾は連鎖しない（無限ループ防止）
-                wp.uniqueEffects = new List<UniqueEffect>();
+                // 連鎖弾は連鎖しない（無限ループ防止）。★ 2026-11-01 共鳴「連鎖する火」などの時だけ、ほかの刻印を引き継ぐ
+                wp.uniqueEffects = Engravings.ForChain(uniqueEffects);
 
                 Vector2 dir = (
                     nextEnemy.transform.position -

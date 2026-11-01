@@ -378,19 +378,8 @@ public class RangedWeapon : WeaponBase
 }
 
     // 現在レベルの固有効果リストを取得
-    List<UniqueEffect> GetCurrentEffects()
-    {
-        if (weaponData == null)
-            return new List<UniqueEffect>();
-
-        WeaponLevelData lvData =
-            weaponData.GetLevelData(currentLevel);
-
-        if (lvData == null)
-            return new List<UniqueEffect>();
-
-        return lvData.uniqueEffects;
-    }
+    // ★ 2026-11-01 この1本の刻印（WeaponBase.Engravings。無ければ元のデータの固有効果）
+    List<UniqueEffect> GetCurrentEffects() => Engravings;
 
     // 指定した効果を持っているか
     bool HasEffect(List<UniqueEffect> effects,

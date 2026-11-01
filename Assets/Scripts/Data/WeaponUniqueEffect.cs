@@ -42,4 +42,7 @@ public class UniqueEffect
 
     [Tooltip("状態異常の持続時間（秒）")]
     public float duration = 3f;
+
+    // ★ 2026-11-01 共鳴「連鎖する火」など：連鎖した弾にも、ほかの刻印を引き継ぐ（Engravings が戦闘用に作る時だけ使う）
+    [System.NonSerialized] public bool carry;
 }

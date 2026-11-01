@@ -245,5 +245,13 @@ L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・�
 - 水色の炎（鬼火）：4つが周りを巡りながら現れては消え、足元を水色に照らす
 - コアの大きさ・スライムの太さ・這う速さ・伸び縮み・触手の長さと間隔・靄の量・炎の数と距離・照らす光の濃さは、Player の `PlayerSlimeVisual` の Inspector で変えられる
 
+### 刻印のランダム化（2026-11-01 実装、エディタ確認待ち）
+詳しくは `docs/ENGRAVING_PLAN.md`。
+- [x] 武器1本ずつにランダムで付く（メイン1＋サブ3、枠はレア度と強化で開く）。`Core/Engravings.cs`
+- [x] 分解・合成の材料でカケラ、同じ物5個で付け替え（`EngravePicker`）。共鳴（メイン × サブ）
+- [x] 詳細の刻印の表示、作業台の「刻印」ボタン、2章の案内（`EngraveTutorial`）
+- [ ] エディタで確認（`docs/TEST_CHECKLIST.md` その101）
+- [ ] 遊んでみて サブ60%・カケラ5個・得意1.5倍 を直す
+
 ## 並行して行う整理
 `Debug.Log` と `FindObjectOfType` の削減、`AccessoryEffectManager..cs` などファイル名の修正、`SampleScene` の要否確認

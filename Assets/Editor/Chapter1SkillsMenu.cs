@@ -108,23 +108,12 @@ public static class Chapter1SkillsMenu
             enemy = "野うさぎ", enemyCooldown = 20, rate = 1, firstUse = 0 },
 
         // ─── 魔物使い（ボス）：5つとも奪える（1回倒して奪えるのは1つ。まだ持っていない物が優先）───
-        new Def { type = SkillType.BeastCall, file = "BeastCall", name = "獣の呼び声", component = typeof(BeastCallSkill),
-            description = "動物の仲間を呼ぶ。しばらく一緒に戦う",
-            rarity = 3, cost = 14, cooldown = Same(22), mp = Mp(40),
-            baseDamage = Up(15, 30), attackRef = Up(0.5f, 0.9f), duration = Up(1, 1.3f),
+        // ★ 2026-11-01 獣の呼び声・獣語り・身代わりの群れを1つにまとめた（魔物使いのスキルが多すぎた）
+        new Def { type = SkillType.BeastLord, file = "BeastLord", name = "獣使いの笛", component = typeof(BeastLordSkill),
+            description = "動物の仲間を呼び、周りの敵の動物をしばらく味方にする。獣がいる間、受けるダメージを獣が代わりに受ける",
+            rarity = 3, cost = 16, cooldown = Same(24), mp = Mp(45),
+            baseDamage = Up(15, 30), attackRef = Up(0.5f, 0.9f), range = Up(1, 1.2f), duration = Up(1, 1.3f),
             enemy = Beastmaster, enemyCooldown = 12, rate = 1, firstUse = 2, steal = 0.15f },
-
-        new Def { type = SkillType.BeastTalk, file = "BeastTalk", name = "獣語り", component = typeof(BeastTalkSkill),
-            description = "動物の言葉で話しかけ、周りの敵の動物をしばらく味方にする",
-            rarity = 3, cost = 12, cooldown = Same(20), mp = Mp(35),
-            range = Up(1, 1.2f), duration = Up(1, 1.3f),
-            enemy = Beastmaster, enemyCooldown = 9, rate = 1, firstUse = 6, steal = 0.15f },
-
-        new Def { type = SkillType.ProxyHerd, file = "ProxyHerd", name = "身代わりの群れ", component = typeof(ProxyHerdSkill),
-            description = "しばらくの間、受けるダメージを呼んだ仲間・分身が代わりに受ける",
-            rarity = 3, cost = 10, cooldown = Same(25), mp = Mp(30),
-            duration = Up(1, 1.2f),
-            enemy = Beastmaster, enemyCooldown = 14, rate = 1, firstUse = 8, steal = 0.15f },
 
         new Def { type = SkillType.FeatherHide, file = "FeatherHide", name = "羽隠れ", component = typeof(FeatherHideSkill),
             description = "羽に紛れて姿を隠す。敵は見失い、攻撃が当たらない",
@@ -181,6 +170,19 @@ public static class Chapter1SkillsMenu
         if (skill is StarFireSkill star) star.markSprite = AssetDatabase.LoadAssetAtPath<Sprite>(MagicCircle);
         if (skill is BoarChargeSkill boar) boar.phantomSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BoarSprite);
         if (skill is CrowFlockSkill crow) crow.crowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(CrowSprite);
+        if (skill is BeastLordSkill lord)   // ★ 2026-11-01
+        {
+            List<GameObject> animals = new List<GameObject>();
+            foreach (string a in CalledAnimals)
+            {
+                GameObject g = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{a}.prefab");
+                if (g != null) animals.Add(g);
+            }
+            lord.animalPrefabs = animals.ToArray();
+            lord.petPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WolfPet);
+            lord.petSprites = new[] { FoxSprite, BoarSprite, WolfSprite, CrowSprite }
+                .Select(p => AssetDatabase.LoadAssetAtPath<Sprite>(p)).Where(x => x != null).ToArray();
+        }
         if (skill is BeastCallSkill call)
         {
             List<GameObject> animals = new List<GameObject>();
@@ -205,6 +207,7 @@ public static class Chapter1SkillsMenu
         string path = $"{DataFolder}/{d.file}_Data.asset";
         SkillData data = AssetDatabase.LoadAssetAtPath<SkillData>(path);
         Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/assets/skills/icons/{d.file}.png");   // ★ アイコン（2026-10-22）
+        if (icon == null && d.type == SkillType.BeastLord) icon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/assets/skills/icons/BeastCall.png");   // ★ 2026-11-01 専用の絵ができるまで
         if (data != null)
         {
             if (data.skillPrefab == null) { data.skillPrefab = prefab; EditorUtility.SetDirty(data); }
@@ -262,6 +265,8 @@ public static class Chapter1SkillsMenu
         skills.skillSlots.RemoveAll(s => s == null || s.skillData == null || s.skillData == data ||
             s.skillData.skillType == d.type ||
             (d.enemy == Beastmaster && s.skillData.skillType == SkillType.PetSummon) ||
+            // ★ 2026-11-01 獣使いの笛に、まとめる前の3つを置き換える
+            (d.type == SkillType.BeastLord && (s.skillData.skillType == SkillType.BeastCall || s.skillData.skillType == SkillType.BeastTalk || s.skillData.skillType == SkillType.ProxyHerd)) ||
             (d.type == SkillType.StarFire && s.skillData.skillType == SkillType.Fireball) ||
             (d.type == SkillType.PrayerLight && s.skillData.skillType == SkillType.Heal));
 

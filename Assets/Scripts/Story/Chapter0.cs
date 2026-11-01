@@ -97,6 +97,7 @@ public static class Chapter0
             HomeIntro.StartIfNeeded();
             Chapter2HomeTutorial.StartIfNeeded();   // ★ 2026-10-29 2章：葉守りの短剣を手に入れた後、魔法の守りの説明（1回だけ）
             FeatureGuide.StartIfNeeded();           // ★ 2026-10-29 機能が開いた時の案内・初めて負けた時・苦戦の助け
+            EngraveTutorial.StartIfNeeded();        // ★ 2026-11-01 2章：刻印の説明（FeatureGuide の後に出る）
             yield break;
         }
 

@@ -21,6 +21,7 @@ public static class GameDataReset
         StealPity.ResetAll();   // ★ 奪う確率の天井の数えも消す（2026-10-22）
         StageStats.Clear();     // ★ ステージごとの記録も消す（2026-10-29）
         SavedBuilds.Clear();    // ★ 保存したビルドも消す（2026-11-01）
+        Engravings.ClearFragments();   // ★ 刻印のカケラ（2026-11-01）
 
         DestroyIfAlive(InventoryManager.Instance);
         DestroyIfAlive(GameManager.Instance);

@@ -92,10 +92,15 @@ public class WeaponDetailPanelUI : MonoBehaviour
     //  外部から呼ぶ関数
     // ======================
 
-    public void OpenDetail(InventoryItem item, UpgradePanelUI parent)
+    public void OpenDetail(InventoryItem item, UpgradePanelUI parent) => OpenDetail(item, parent, false);
+
+    // ★ 2026-11-01 focusEngrave：開いた時に刻印の所までスクロールする（作業台の「刻印」から）
+    public void OpenDetail(InventoryItem item, UpgradePanelUI parent, bool focusEngrave)
     {
         currentItem = item;
         parentUI = parent;
+        Engravings.EnsureRolled(item);
+        focusEngraveOnOpen = focusEngrave;
 
         // パネルが未設定なら、このスクリプトが付いているオブジェクトを使う
         if (detailPanel == null) detailPanel = gameObject;
@@ -295,6 +300,20 @@ public class WeaponDetailPanelUI : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         if (scroll != null) scroll.verticalNormalizedPosition = keepScroll ? keep : 1f;
         keepScroll = false;
+        if (focusEngraveOnOpen) { focusEngraveOnOpen = false; StartCoroutine(ScrollToEngrave()); }
+    }
+
+    bool focusEngraveOnOpen;
+    System.Collections.IEnumerator ScrollToEngrave()
+    {
+        yield return null;
+        Canvas.ForceUpdateCanvases();
+        RectTransform card = EngraveCard;
+        if (card == null || scroll == null || contentRoot == null) yield break;
+        float contentH = contentRoot.rect.height, viewH = ((RectTransform)scroll.transform).rect.height;
+        if (contentH <= viewH) yield break;
+        float top = -card.anchoredPosition.y - 60f;   // 枠の上の辺（中身の上からの距離）
+        scroll.verticalNormalizedPosition = Mathf.Clamp01(1f - top / (contentH - viewH));
     }
 
     bool keepScroll;   // 「くわしい数値」・狙う敵を切り替えた時は、見ている所のまま
@@ -443,8 +462,9 @@ public class WeaponDetailPanelUI : MonoBehaviour
         string hits = null;
         if (data.moveType == WeaponMoveType.Melee && data.weaponType == WeaponType.Attack)
         {
-            int curHits = MeleeWeapon.SlashCountFor(data, lv);
-            int nextHits = MeleeWeapon.SlashCountFor(data, nextLv);
+            List<UniqueEffect> eng = Engravings.Effective(currentItem);   // ★ 2026-11-01 この1本の刻印
+            int curHits = MeleeWeapon.SlashCountFor(data, eng);
+            int nextHits = curHits;
             hits = !isMax && nextHits > curHits ? $"×{curHits}→{nextHits}回" : $"×{curHits}回";
         }
 
@@ -649,107 +669,167 @@ public class WeaponDetailPanelUI : MonoBehaviour
     //   次の強化で付く物は緑の輪、まだの物は暗く「LvN」の札
     const float GemSize = 140f, GemRise = 54f;
 
-    void BuildEffectsCard(WeaponData data, int lv, bool isMax)
-    {
-        WeaponLevelData maxLv = data.levelData != null && data.levelData.Length > 0 ? data.levelData[data.levelData.Length - 1] : null;
-        List<UniqueEffect> showEffects = maxLv != null ? maxLv.uniqueEffects : null;
-        if (showEffects == null || showEffects.Count == 0) return;
 
-        RectTransform head = AddSectionTitle("刻印", 170f);
-        TextMeshProUGUI hint = CreateText(head, "長押しで効果", 22f, CardSub, TextAlignmentOptions.MidlineRight);
-        SetRight(hint.rectTransform, 0f, 170f, 40f);
-
-        RectTransform area = CreateCard(GemSize + GemRise * 2f + 30f);
-        area.name = "Engravings";
-
-        int n = showEffects.Count;
-        for (int i = 0; i < n; i++)
-        {
-            UniqueEffect effect = showEffects[i];
-            int at = UnlockLevel(data, effect);
-            bool owned = at <= lv;
-            bool isNext = at == lv + 1;
-
-            RectTransform slot = CreateRect("Engraving" + (i + 1), area);
-            slot.anchorMin = slot.anchorMax = new Vector2((i + 0.5f) / n, 0.5f);
-            slot.pivot = new Vector2(0.5f, 0.5f);
-            slot.sizeDelta = new Vector2(GemSize, GemSize);
-            slot.anchoredPosition = new Vector2(0f, i % 2 == 0 ? GemRise : -GemRise);
-
-            // 後ろの光（付いている＝金、次で付く＝緑）
-            if (owned || isNext)
-            {
-                Image glow = CreateImage(slot, owned ? new Color(1f, 0.78f, 0.3f, 0.55f) : new Color(0.35f, 0.85f, 0.4f, 0.6f),
-                    owned ? GeneratedSprites.RadialGlow : GeneratedSprites.Circle);
-                glow.raycastTarget = false;
-                float pad = owned ? -GemSize * 0.22f : -8f;
-                Stretch(glow.rectTransform, pad, pad, pad, pad);
-            }
-
-            // 丸い台
-            Image disc = CreateImage(slot, owned ? Color.white : new Color(0.78f, 0.74f, 0.7f), null);
-            Sprite round = UIArt.Get("Kit/btn_round");
-            if (round != null) { disc.sprite = round; disc.preserveAspect = true; }
-            else { disc.sprite = GeneratedSprites.Circle; disc.color = owned ? new Color(0.93f, 0.86f, 0.72f) : new Color(0.75f, 0.71f, 0.66f); }
-            Stretch(disc.rectTransform, 0f, 0f, 0f, 0f);
-
-            // 宝石（まだの物は暗く）
-            Sprite gem = UIArt.Get("Gems/" + ItemCardView.GemFor(effect.effectType));
-            if (gem != null)
-            {
-                Image g = UIArt.Icon(disc.rectTransform, gem, "Gem");
-                g.preserveAspect = true;
-                g.raycastTarget = false;
-                Stretch(g.rectTransform, GemSize * 0.2f, GemSize * 0.2f, GemSize * 0.2f, GemSize * 0.2f);
-                if (!owned) g.color = isNext ? new Color(0.8f, 0.8f, 0.8f, 1f) : new Color(0.42f, 0.4f, 0.4f, 0.9f);
-            }
-
-            // まだの物は「LvN」（次の強化で付く物は「次」）の札を下に
-            if (!owned)
-            {
-                RectTransform pill = DetailKit.Pill(slot, isNext ? "次" : $"Lv{at}",
-                    isNext ? improvedStatColor : new Color(0.42f, 0.36f, 0.32f), Color.white, 40f, 24f);
-                pill.anchorMin = pill.anchorMax = new Vector2(0.5f, 0f);
-                pill.pivot = new Vector2(0.5f, 0.5f);
-                pill.anchoredPosition = new Vector2(0f, 4f);
-                LayoutElement pl = pill.GetComponent<LayoutElement>();
-                pill.sizeDelta = new Vector2(pl != null && pl.preferredWidth > 0f ? pl.preferredWidth : 90f, 40f);
-            }
-
-            UniqueEffect e = effect;
-            LongPressTip.Add(disc, () => EffectTip(e, at, lv));
-        }
-    }
 
     // 長押しの吹き出しの文：名前・数値・どうなるか・付く時
-    static string EffectTip(UniqueEffect e, int at, int lv)
+
+
+
+
+    void BuildEffectsCard(WeaponData data, int lv, bool isMax)
     {
-        string state = at <= lv ? "<color=#F2C45A>付いている</color>"
-            : at == lv + 1 ? "<color=#7CE07A>次の強化で付く</color>"
-            : $"<color=#B8ADA2>Lv{at}で付く</color>";
-        return $"<size=34><b>{EffectLabel(e)}</b></size>\n{EffectDesc(e)}\n{state}";
+        // ★ 2026-11-01 刻印の新しい仕組み（Engravings）：メイン1つ＋サブ3つ。枠はレア度と強化で開く
+        //   押すと付け替え（カケラ。EngravePicker）、長押しで効果の吹き出し。下に効いている共鳴
+        RectTransform head = AddSectionTitle("刻印", 300f);
+        TextMeshProUGUI hint = CreateText(head, $"押して付け替え　カケラ {Engravings.TotalFragments}", 22f, CardSub, TextAlignmentOptions.MidlineRight);
+        SetRight(hint.rectTransform, 0f, 300f, 40f);
+
+        var resonances = Engravings.ActiveResonances(currentItem);
+        float resoH = resonances.Count > 0 ? 12f + resonances.Count * 36f : 40f;
+        RectTransform area = CreateCard(MainSize + 70f + resoH);
+        area.name = "Engravings";
+        engraveSlots.Clear();
+
+        int open = Engravings.OpenSlots(currentItem);
+        List<UniqueEffectType> fav = Engravings.Favorites(data);
+        for (int i = 0; i < Engravings.Slots; i++)
+        {
+            bool main = i == 0;
+            float size = main ? MainSize : SubSize;
+            bool isOpen = i < open;
+            UniqueEffect e = currentItem.engravings != null && i < currentItem.engravings.Length ? currentItem.engravings[i] : null;
+            int at = Engravings.OpenLevel(data.rarity, i);
+            bool isNext = !isOpen && at == lv + 1;
+
+            RectTransform slot = CreateRect("EngraveSlot" + i, area);
+            slot.anchorMin = slot.anchorMax = new Vector2(0f, 1f);
+            slot.pivot = new Vector2(0.5f, 1f);
+            slot.sizeDelta = new Vector2(size, size);
+            float x = main ? 30f + MainSize * 0.5f : 60f + MainSize + 36f + (i - 1) * (SubSize + 44f) + SubSize * 0.5f;
+            slot.anchoredPosition = new Vector2(x, main ? -22f : -22f - (MainSize - SubSize) * 0.5f);
+            engraveSlots.Add(slot);
+
+            // 後ろの光（付いている＝金、次の強化で開く＝緑、メインは金の輪）
+            if (e != null || isNext)
+            {
+                Image glow = CreateImage(slot, e != null ? new Color(1f, 0.78f, 0.3f, main ? 0.6f : 0.4f) : new Color(0.35f, 0.85f, 0.4f, 0.6f),
+                    e != null ? GeneratedSprites.RadialGlow : GeneratedSprites.Circle);
+                glow.raycastTarget = false;
+                float pad = e != null ? -size * 0.22f : -8f;
+                Stretch(glow.rectTransform, pad, pad, pad, pad);
+            }
+            if (main)
+            {
+                Image ring = CreateImage(slot, CardGold, Ring);
+                ring.raycastTarget = false;
+                Stretch(ring.rectTransform, -10f, -10f, -10f, -10f);
+            }
+
+            Image disc = CreateImage(slot, isOpen ? Color.white : new Color(0.78f, 0.74f, 0.7f), null);
+            Sprite round = UIArt.Get("Kit/btn_round");
+            if (round != null) { disc.sprite = round; disc.preserveAspect = true; }
+            else { disc.sprite = GeneratedSprites.Circle; disc.color = isOpen ? new Color(0.93f, 0.86f, 0.72f) : new Color(0.75f, 0.71f, 0.66f); }
+            Stretch(disc.rectTransform, 0f, 0f, 0f, 0f);
+
+            if (e != null)
+            {
+                Sprite gem = UIArt.Get("Gems/" + ItemCardView.GemFor(e.effectType));
+                if (gem != null)
+                {
+                    Image g = UIArt.Icon(disc.rectTransform, gem, "Gem");
+                    g.preserveAspect = true;
+                    g.raycastTarget = false;
+                    Stretch(g.rectTransform, size * 0.2f, size * 0.2f, size * 0.2f, size * 0.2f);
+                }
+                else
+                {
+                    TextMeshProUGUI t = CreateText(disc.rectTransform, Engravings.Name(e.effectType), 20f, textColor, TextAlignmentOptions.Center);
+                    t.enableAutoSizing = true; t.fontSizeMin = 12f; t.fontSizeMax = 20f;
+                    Stretch(t.rectTransform, 8f, 8f, 8f, 8f);
+                }
+            }
+            else if (isOpen)
+            {
+                TextMeshProUGUI plus = CreateText(disc.rectTransform, "＋", 40f, CardSub, TextAlignmentOptions.Center);
+                plus.raycastTarget = false;
+                Stretch(plus.rectTransform, 0f, 0f, 0f, 0f);
+            }
+
+            // 下の札：メイン／サブ、まだの枠は「LvN」（次の強化で開く物は「次」）、得意な物は「得意」
+            string tag = main ? "メイン" : "サブ";
+            Color tagBg = main ? CardGoldDark : new Color(0.42f, 0.36f, 0.32f);
+            if (!isOpen) { tag = isNext ? "次" : $"Lv{at}"; tagBg = isNext ? improvedStatColor : new Color(0.42f, 0.36f, 0.32f); }
+            else if (main && e != null && fav.Contains(e.effectType)) { tag = "得意 ×1.5"; tagBg = new Color(0.72f, 0.42f, 0.1f); }
+            RectTransform pill = DetailKit.Pill(slot, tag, tagBg, Color.white, 34f, 20f);
+            pill.anchorMin = pill.anchorMax = new Vector2(0.5f, 0f);
+            pill.pivot = new Vector2(0.5f, 0.5f);
+            pill.anchoredPosition = new Vector2(0f, -6f);
+            LayoutElement pl = pill.GetComponent<LayoutElement>();
+            pill.sizeDelta = new Vector2(pl != null && pl.preferredWidth > 0f ? pl.preferredWidth : 90f, 34f);
+
+            int slotIndex = i;
+            UniqueEffect ee = e;
+            LongPressTip tip = LongPressTip.Add(disc, () => EffectTip(slotIndex, ee, isOpen, at, lv));
+            if (isOpen)
+            {
+                Button b = disc.gameObject.AddComponent<Button>();
+                b.targetGraphic = disc;
+                b.transition = Selectable.Transition.None;
+                b.onClick.AddListener(() =>
+                {
+                    if (tip != null && Time.unscaledTime - tip.LastHiddenAt < 0.15f) return;   // 長押しの吹き出しを閉じた指では開かない
+                    EngravePicker.Open(currentItem, slotIndex, transform, () => { keepScroll = true; RefreshAll(); QuickEquipUI.RefreshAll(); });
+                });
+            }
+        }
+
+        // 共鳴
+        float ry = -(MainSize + 50f);
+        if (resonances.Count == 0)
+        {
+            TextMeshProUGUI none = CreateText(area, "共鳴：メインとサブの組み合わせで効き目が増す（長押しで調べる）", 20f, CardSub, TextAlignmentOptions.MidlineLeft);
+            none.enableAutoSizing = true; none.fontSizeMin = 14f; none.fontSizeMax = 20f;
+            SetBox(none.rectTransform, 24f, ry, 980f, 34f);
+        }
+        else
+            foreach (var (r, sub) in resonances)
+            {
+                TextMeshProUGUI t = CreateText(area, $"<color=#F2C45A>共鳴「{r.name}」</color>　{Engravings.Name(r.main)} × {Engravings.Name(r.sub)}：{r.desc}", 22f, CardCream, TextAlignmentOptions.MidlineLeft);
+                t.richText = true;
+                t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 22f;
+                SetBox(t.rectTransform, 24f, ry, 980f, 34f);
+                ry -= 36f;
+            }
     }
 
-    static string EffectDesc(UniqueEffect e)
+    const float MainSize = 150f, SubSize = 112f;
+    readonly List<RectTransform> engraveSlots = new List<RectTransform>();
+    public RectTransform EngraveSlot(int i) => i >= 0 && i < engraveSlots.Count ? engraveSlots[i] : null;   // チュートリアルが使う
+    public RectTransform EngraveCard => engraveSlots.Count > 0 ? (RectTransform)engraveSlots[0].parent : null;
+
+    // 長押しの吹き出しの文：名前・数値（効き目を計算した値）・どうなるか・枠の状態・共鳴の候補
+    string EffectTip(int slot, UniqueEffect e, bool isOpen, int at, int lv)
     {
-        switch (e.effectType)
+        string where = slot == 0 ? "メインの枠（100%）" : $"サブの枠{slot}（{Engravings.SubRate * 100:0}%）";
+        if (!isOpen) return $"<size=34><b>{where}</b></size>\n{(at == lv + 1 ? "<color=#7CE07A>次の強化で開く</color>" : $"<color=#B8ADA2>Lv{at}で開く</color>")}";
+        if (e == null) return $"<size=34><b>{where}</b></size>\n空いている。押して、カケラで刻印を付ける";
+        UniqueEffect eff = Engravings.EffectiveAt(currentItem, slot) ?? e;
+        string body = $"<size=34><b>{Engravings.Label(eff)}</b></size>\n{Engravings.Desc(e.effectType)}\n<color=#B8ADA2>{where}</color>";
+        if (slot == 0 && Engravings.IsFavorite(currentItem.weaponData, e.effectType)) body += "　<color=#F2C45A>この武器の得意な刻印 ×1.5</color>";
+        // 共鳴の候補
+        List<string> res = new List<string>();
+        if (slot == 0)
         {
-            case UniqueEffectType.TripleShot: return "一度に3発撃つ";
-            case UniqueEffectType.Penetrate: return "弾が敵をつらぬいて進む";
-            case UniqueEffectType.Explosion: return "当たった所で爆発し、まわりの敵にもダメージ";
-            case UniqueEffectType.Lifesteal: return "与えたダメージの一部だけHPが回復する";
-            case UniqueEffectType.SlowEnemy: return "当てた敵の動きを遅くする";
-            case UniqueEffectType.DefenseDown: return "当てた敵の防御を下げる";
-            case UniqueEffectType.BulletSizeUp: return "弾が大きくなり、当てやすくなる";
-            case UniqueEffectType.ExtraSlash: return "1回の攻撃で斬る回数が増える";
-            case UniqueEffectType.Chain: return "当たると近くの敵へつながって当たる";
-            case UniqueEffectType.Homing: return "弾が敵を追いかける";
-            case UniqueEffectType.Bounce: return "弾が敵に当たってはね返り、次の敵に当たる";
-            case UniqueEffectType.Reflect: return "敵の弾をはね返す";
-            case UniqueEffectType.Boomerang: return "弾が手元に戻ってきて、帰りも当たる";
-            case UniqueEffectType.MultiLock: return "何体もの敵を同時に狙う";
-            default: return "";
+            foreach (Engravings.Resonance r in Engravings.Resonances)
+                if (r.main == e.effectType) res.Add($"{Engravings.Name(r.sub)}（サブ）→「{r.name}」{r.desc}");
         }
+        else if (currentItem.engravings[0] != null)
+        {
+            Engravings.Resonance r = Engravings.Find(currentItem.engravings[0].effectType, e.effectType);
+            if (r != null) res.Add($"<color=#F2C45A>共鳴中「{r.name}」</color>{r.desc}");
+        }
+        if (res.Count > 0) body += "\n" + string.Join("\n", res);
+        return body;
     }
 
     // 下部バー：材料の枠（集まった数）・ゴールド・「？」（長い説明はここ）・合成ボタン
@@ -867,49 +947,9 @@ public class WeaponDetailPanelUI : MonoBehaviour
     }
 
     // その刻印が付くレベル（斬撃回数+ は、今の数に届いたレベル）
-    static int UnlockLevel(WeaponData data, UniqueEffect target)
-    {
-        for (int i = 0; i < data.levelData.Length; i++)
-        {
-            WeaponLevelData l = data.levelData[i];
-            if (l == null || l.uniqueEffects == null) continue;
-            UniqueEffect e = l.uniqueEffects.Find(x => x.effectType == target.effectType);
-            if (e != null && e.effectValue >= target.effectValue - 0.001f) return i + 1;
-        }
-        return data.levelData.Length;
-    }
 
-    static string EffectLabel(UniqueEffect effect)
-    {
-        switch (effect.effectType)
-        {
-            case UniqueEffectType.TripleShot: return "3連射";
-            case UniqueEffectType.Penetrate: return "貫通";
-            case UniqueEffectType.Explosion:
-                return $"爆発　半径 {effect.effectValue:0.#}";
-            case UniqueEffectType.Lifesteal:
-                return $"吸血　ダメージの {effect.effectValue * 100:0}%";
-            case UniqueEffectType.SlowEnemy:
-                return $"鈍足　速さ -{(1f - effect.effectValue) * 100:0}% / {effect.duration:0.#}秒";
-            case UniqueEffectType.DefenseDown:
-                return $"防御ダウン　{effect.effectValue * 100:0}% / {effect.duration:0.#}秒";
-            case UniqueEffectType.BulletSizeUp:
-                return $"弾のサイズ　{effect.effectValue:0.#}倍";
-            case UniqueEffectType.ExtraSlash:
-                return $"斬撃回数　+{effect.effectValue:0}";
-            case UniqueEffectType.Chain:
-                return $"連鎖　{effect.effectValue:0}回";
-            case UniqueEffectType.Homing:
-                return $"追尾　強さ {effect.effectValue:0.#}";
-            case UniqueEffectType.Bounce:
-                return $"跳弾　{effect.effectValue:0}回";
-            case UniqueEffectType.Reflect: return "反射";
-            case UniqueEffectType.Boomerang: return "ブーメラン";
-            case UniqueEffectType.MultiLock:
-                return $"複数ロックオン　{effect.effectValue:0}体";
-            default: return "なし";
-        }
-    }
+
+
 
     // ======================
     //  UI部品

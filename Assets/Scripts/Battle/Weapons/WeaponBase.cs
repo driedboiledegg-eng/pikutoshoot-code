@@ -211,6 +211,19 @@ public abstract class WeaponBase : MonoBehaviour
     public float ghostTrailAlpha = 0.35f;
 
     [HideInInspector] public int currentLevel = 1;
+
+    // ★ 2026-11-01 刻印：持ち物の1本ずつに付いた物（WeaponSlotManager が渡す）。無ければ元のデータのレベルの固有効果
+    [HideInInspector] public List<UniqueEffect> engravings;
+    public List<UniqueEffect> Engravings
+    {
+        get
+        {
+            if (engravings != null) return engravings;
+            WeaponLevelData lv = weaponData != null ? weaponData.GetLevelData(currentLevel) : null;
+            return lv != null && lv.uniqueEffects != null ? lv.uniqueEffects : empty;
+        }
+    }
+    static readonly List<UniqueEffect> empty = new List<UniqueEffect>();
     [HideInInspector] public float startAngle = 90f;
 
     private WeaponState currentState = WeaponState.Ready;

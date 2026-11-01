@@ -41,6 +41,8 @@ public enum SkillType
     // ★ 3章（ドワーフの鉱山、2026-10-30）
     Reforge, GroundRumble, Rockfall, IronWall, StoutAle, MinersLamp,                   // 雑魚・動物
     GreatCaveIn, Quenching, MountainGuard, AllOutCharge,                               // 中ボス・ボス
+    // ★ 2026-11-01 魔物使い：獣の呼び声・獣語り・身代わりの群れを1つにまとめた「獣使いの笛」（古い3つの番号は残す）
+    BeastLord,
 }
 
 [CreateAssetMenu(

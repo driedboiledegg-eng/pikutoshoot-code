@@ -16,6 +16,9 @@ public class InventoryItem
     public bool enemiesBeforeBullets = false;
     // ★ 2026-10-26：防御の武器：防ぐだけ（敵を攻撃しない。弾を消し・近接の一撃を受け止めるだけ）
     public bool blockOnly = false;
+    // ★ 2026-11-01 刻印：この1本に付いている物（0＝メイン、1〜3＝サブ。null＝空か、まだ開いていない枠）。Engravings
+    public UniqueEffect[] engravings = new UniqueEffect[Engravings.Slots];
+    public bool engraveInit;   // 刻印を決めたか（false の古いセーブは、元のデータの刻印を引き継ぐ）
 
     public InventoryItem(WeaponData data, int lv = 1)
     {
@@ -143,6 +146,7 @@ public class InventoryManager : MonoBehaviour
     {
         InventoryItem item = new InventoryItem(data, level);
         weaponInventory.Add(item);
+        Engravings.FillOpenSlots(item);   // ★ 2026-11-01 刻印をランダムで付ける（セーブの読み込みは、この後で上書きする）
         Debug.Log($"武器追加：{item.GetDisplayName()}");
         return item;
     }
@@ -227,14 +231,18 @@ public void ToggleLock(string itemId)
         List<WeaponData> dataList = new List<WeaponData>();
         List<int> levelList = new List<int>();
 
+        List<List<UniqueEffect>> engraveList = new List<List<UniqueEffect>>();
         foreach (InventoryItem item in equipped)
         {
+            Engravings.EnsureRolled(item);
             dataList.Add(item.weaponData);
             levelList.Add(item.level);
+            engraveList.Add(Engravings.Effective(item));   // ★ 2026-11-01 この1本の刻印
         }
 
         WeaponSlotManager.Instance.equippedWeaponData = dataList;
         WeaponSlotManager.Instance.equippedWeaponLevels = levelList;
+        WeaponSlotManager.Instance.equippedEngravings = engraveList;
         WeaponSlotManager.Instance.SpawnEquippedWeapons();
 
         Debug.Log($"装備反映完了：{equipped.Count}個");
@@ -248,6 +256,7 @@ public void ToggleLock(string itemId)
         Synthesis.Plan plan = Synthesis.ForWeapon(item);
         if (!Synthesis.Pay(plan)) { Debug.Log("強化できません：" + plan.CopiesLine); return false; }
         item.level++;
+        Engravings.FillOpenSlots(item);   // ★ 2026-11-01 強化で開いた枠にランダムで付ける
         Debug.Log($"合成で強化！{item.GetDisplayName()}（材料{plan.materials.Count}個・かけら{plan.shardCost}・{plan.gold}G）");
         return true;
     }
@@ -273,6 +282,7 @@ public void ToggleLock(string itemId)
         int shards = GetDecomposeShards(item.level);
 
         weaponInventory.Remove(item);
+        Engravings.Salvage(item);   // ★ 2026-11-01 付いていた刻印のカケラ
 
         if (GameManager.Instance != null)
             GameManager.Instance.AddGold(gold);

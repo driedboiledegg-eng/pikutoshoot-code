@@ -39,6 +39,18 @@ public class FeatureGuide : MonoBehaviour
         yield return Struggle();
         yield return ChapterBonus();
 
+        // ★ 2026-11-01 初めて負けた時の死神ショップの案内（死神ショップが先に開いて案内済みだと、下の一覧では出なかった）
+        if (FeatureUnlock.FirstDefeatDone && !StoryProgress.HasFlag(FirstDefeatGuideFlag) && FeatureUnlock.Announced(FeatureUnlock.Feature.DeathShop))
+        {
+            StoryProgress.SetFlag(FirstDefeatGuideFlag);
+            Save();
+            Block(true);
+            yield return DeathShopGuide();
+            Block(false);
+            home.SwitchTab(HomeTab.Expedition);
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+
         FeatureUnlock.Feature[] order =
         {
             FeatureUnlock.Feature.Encyclopedia, FeatureUnlock.Feature.DeathShop, FeatureUnlock.Feature.Strengthen,
@@ -112,13 +124,17 @@ public class FeatureGuide : MonoBehaviour
     }
 
     // ━━━ 死神ショップ ━━━
+    const string FirstDefeatGuideFlag = "seen_first_defeat_guide";
+
     IEnumerator DeathShopGuide()
     {
         bool defeat = FeatureUnlock.FirstDefeatDone;
+        bool again = defeat && FeatureUnlock.Announced(FeatureUnlock.Feature.DeathShop) && !StoryProgress.HasFlag(FirstDefeatGuideFlag + "_fresh");
+        if (defeat) { StoryProgress.SetFlag(FirstDefeatGuideFlag); StoryProgress.SetFlag(FirstDefeatGuideFlag + "_fresh"); }
         string body = defeat
             ? $"魔王が倒れると、死神が現れる。\n死神コインを{FeatureUnlock.FirstDefeatCoins}枚受け取った。死神ショップで、魔王そのものを強くできる。"
             : "死神コインがたまってきた。\n死神ショップで、魔王そのものを強くできる（装備の枠・HP・攻撃力・強化の上限など）。";
-        yield return HomeTutorial.Card("死神ショップが使えるようになった", body, UIArt.Get("Icons/icon_deathcoin"));
+        yield return HomeTutorial.Card(again ? "死神コインを受け取った" : "死神ショップが使えるようになった", body, UIArt.Get("Icons/icon_deathcoin"));
 
         Button open = DeathShopButton();
         DeathShopPanelUI panel = FindObjectOfType<DeathShopPanelUI>(true);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using System.Collections;
 
@@ -15,11 +16,17 @@ public class MeleeWeapon : WeaponBase
     public const int BaseSlashCount = 2;
     public static int SlashCountFor(WeaponData data, int level, int baseCount = -1)
     {
-        int count = baseCount > 0 ? baseCount : (data != null ? data.slashCount : BaseSlashCount);
         WeaponLevelData lv = data != null ? data.GetLevelData(level) : null;
-        if (lv != null)
-            foreach (UniqueEffect effect in lv.uniqueEffects)
-                if (effect.effectType == UniqueEffectType.ExtraSlash) count += (int)effect.effectValue;
+        return SlashCountFor(data, lv != null ? lv.uniqueEffects : null, baseCount);
+    }
+
+    // ★ 2026-11-01 刻印の一覧から数える（持ち物の1本ずつの刻印。Engravings.Effective）
+    public static int SlashCountFor(WeaponData data, List<UniqueEffect> effects, int baseCount = -1)
+    {
+        int count = baseCount > 0 ? baseCount : (data != null ? data.slashCount : BaseSlashCount);
+        if (effects != null)
+            foreach (UniqueEffect effect in effects)
+                if (effect != null && effect.effectType == UniqueEffectType.ExtraSlash) count += (int)effect.effectValue;
         return Mathf.Max(1, count);
     }
 
@@ -127,7 +134,7 @@ public class MeleeWeapon : WeaponBase
                 strikeMaxBullets = lvData.maxBulletIntercept;
                 strikeMaxDamagePercent = lvData.maxDamagePercent;
 
-                foreach (UniqueEffect effect in lvData.uniqueEffects)
+                foreach (UniqueEffect effect in Engravings)   // ★ 2026-11-01 この1本の刻印
                 {
                     if (effect.effectType ==
                         UniqueEffectType.ExtraSlash)
@@ -728,10 +735,9 @@ public class MeleeWeapon : WeaponBase
     void ApplyMeleeEngravings(EnemyController enemy, float dealt)
     {
         if (weaponData == null || enemy == null || holdSource != null) return;
-        WeaponLevelData lv = weaponData.GetLevelData(currentLevel);
-        if (lv == null || lv.uniqueEffects == null) return;
-        foreach (UniqueEffect e in lv.uniqueEffects)
+        foreach (UniqueEffect e in Engravings)   // ★ 2026-11-01 この1本の刻印
         {
+            if (e == null) continue;
             switch (e.effectType)
             {
                 case UniqueEffectType.SlowEnemy: enemy.ApplySlow(e.effectValue, e.duration); break;
@@ -748,17 +754,8 @@ public class MeleeWeapon : WeaponBase
     bool CheckHasReflect()
     {
         if (weaponData == null) return false;
-
-        WeaponLevelData lvData =
-            weaponData.GetLevelData(currentLevel);
-
-        if (lvData == null) return false;
-
-        foreach (UniqueEffect e in lvData.uniqueEffects)
-        {
-            if (e.effectType == UniqueEffectType.Reflect)
-                return true;
-        }
+        foreach (UniqueEffect e in Engravings)   // ★ 2026-11-01 この1本の刻印
+            if (e != null && e.effectType == UniqueEffectType.Reflect) return true;
         return false;
     }
 

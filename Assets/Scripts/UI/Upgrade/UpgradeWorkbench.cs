@@ -36,6 +36,8 @@ public class UpgradeWorkbench : MonoBehaviour
 
     public object Target => target;
     public Button UpgradeButton => upgradeButton;   // ★ 2026-10-29 強化のチュートリアルが使う
+    public Button EngraveButton => engraveButton;   // ★ 2026-11-01 刻印のチュートリアルが使う
+    Button engraveButton;
     public bool HasTarget => target != null && plan != null;
 
     public static UpgradeWorkbench Attach(UpgradePanelUI owner, RectTransform panel, float top)
@@ -168,10 +170,13 @@ public class UpgradeWorkbench : MonoBehaviour
         buttonsRow.anchorMin = buttonsRow.anchorMax = new Vector2(0.5f, 1f);
         buttonsRow.pivot = new Vector2(0.5f, 1f);
         buttonsRow.anchoredPosition = new Vector2(0f, -(16f + TargetHeight + 10f));
-        buttonsRow.sizeDelta = new Vector2(380f, 84f);
-        cancelButton = RowButton(buttonsRow, "解除", UITheme.Danger, Color.white, 0f, 140f);
+        buttonsRow.sizeDelta = new Vector2(540f, 84f);
+        cancelButton = RowButton(buttonsRow, "解除", UITheme.Danger, Color.white, 0f, 130f);
         cancelButton.onClick.AddListener(() => { if (!busy) SetTarget(null); });
-        upgradeButton = RowButton(buttonsRow, "強化", UITheme.Accent, Color.white, 152f, 228f);
+        // ★ 2026-11-01 武器の時だけ：刻印の付け替え（詳細の刻印の所を開く）
+        engraveButton = RowButton(buttonsRow, "刻印", UITheme.Line, Color.white, 142f, 140f);
+        engraveButton.onClick.AddListener(() => { if (!busy && target is InventoryItem w) owner.OpenEngrave(w); });
+        upgradeButton = RowButton(buttonsRow, "強化", UITheme.Accent, Color.white, 294f, 246f);
         upgradeButton.onClick.AddListener(OnUpgradePressed);
 
         // いちばん下の説明（材料の数・かけら）
@@ -284,6 +289,7 @@ public class UpgradeWorkbench : MonoBehaviour
         hintFrame.gameObject.SetActive(!has);
         resultRect.gameObject.SetActive(has);
         buttonsRow.gameObject.SetActive(has);
+        if (engraveButton != null) engraveButton.gameObject.SetActive(has && target is InventoryItem);
         materialsLabel.gameObject.SetActive(true);
         pedestal.color = has ? Color.white : new Color(0.75f, 0.75f, 0.75f);
 
@@ -637,7 +643,7 @@ public class UpgradeWorkbench : MonoBehaviour
                 levelLabel = $"Lv {Mathf.Min(level, 5)}",
                 rarity = (int)d.rarity,
                 badges = new[] { ItemCardView.ElementBadge(d.element), ItemCardView.WeaponTypeBadge(d.weaponType), ItemCardView.MoveTypeBadge(d.moveType) },
-                gems = ItemCardView.WeaponGems(d, Mathf.Min(level, 5)),
+                gems = ItemCardView.WeaponGems(w, Mathf.Min(level, 5)),   // ★ 2026-11-01 この1本の刻印
                 equipped = w.isEquipped,
             };
         }

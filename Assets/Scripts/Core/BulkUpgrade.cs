@@ -150,7 +150,7 @@ public static class BulkUpgrade
             if (!ok || !Has(inv, s.target)) continue;
             gm.SpendGold(s.gold);
             foreach (object m in s.materials) Remove(inv, m);
-            if (s.target is InventoryItem w) w.level = s.toLevel;
+            if (s.target is InventoryItem w) { w.level = s.toLevel; Engravings.FillOpenSlots(w); }   // ★ 2026-11-01
             else if (s.target is SkillInventoryItem sk) sk.level = s.toLevel;
             else if (s.target is AccessoryInventoryItem a) a.level = s.toLevel;
             done++;

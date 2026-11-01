@@ -52,7 +52,15 @@ public class SaveManager : MonoBehaviour
             Debug.Log($"スキルデータが見つかりません：{sd.skillName}");
             continue;
         }
-        if (RetiredContent.IsRetired(found)) continue;   // ★ 今は使わないスキルは手持ちから外す（2026-10-23）
+        if (RetiredContent.IsRetired(found))   // ★ 今は使わないスキルは手持ちから外す（2026-10-23）
+        {
+            // ★ 2026-11-01 まとめたスキルの代わりを渡す（1つだけ）
+            string repName = RetiredContent.Replacement(found);
+            SkillData rep = repName != null ? System.Array.Find(allSkills, x => x != null && x.name == repName) : null;
+            if (rep != null && !InventoryManager.Instance.SkillInventory.Exists(i => i.skillData == rep))
+                InventoryManager.Instance.AddSkill(rep);
+            continue;
+        }
 
         SkillInventoryItem item =
             InventoryManager.Instance.AddSkill(found);
@@ -168,6 +176,7 @@ void LoadDebugAccessories()
         data.storyTutorialDone = StoryProgress.TutorialDone;
         data.storySeenBossDialogues = StoryProgress.GetSeenBossDialogues();
         data.storyFlags = StoryProgress.GetFlags();
+        Engravings.GetFragmentLists(out data.engraveFragTypes, out data.engraveFragCounts);   // ★ 2026-11-01 刻印のカケラ
 
         // スキルをセーブ
 foreach (SkillInventoryItem item in
@@ -215,6 +224,15 @@ foreach (AccessoryInventoryItem item in
                 wd.targetPriority = (int)item.targetPriority;
                 wd.enemiesBeforeBullets = item.enemiesBeforeBullets;
                 wd.blockOnly = item.blockOnly;
+                // ★ 2026-11-01 刻印
+                Engravings.EnsureRolled(item);
+                wd.engraveInit = item.engraveInit;
+                for (int si = 0; si < Engravings.Slots && si < item.engravings.Length; si++)
+                {
+                    UniqueEffect e = item.engravings[si];
+                    if (e == null || e.effectType == UniqueEffectType.None) continue;
+                    wd.engravings.Add(new EngraveSaveData { slot = si, type = (int)e.effectType, value = e.effectValue, duration = e.duration });
+                }
 
                 data.weapons.Add(wd);
             }
@@ -318,6 +336,8 @@ foreach (AccessoryInventoryItem item in
 
     // ★ データを一時保存しておく
     loadedData = data;
+
+    Engravings.RestoreFragments(data.engraveFragTypes, data.engraveFragCounts);   // ★ 2026-11-01 刻印のカケラ
 
     // インベントリをロード
     if (InventoryManager.Instance != null)
@@ -457,6 +477,18 @@ public void ApplyLoadedCurrency()
         item.targetPriority = (TargetPriority)Mathf.Clamp(wd.targetPriority, 0, System.Enum.GetValues(typeof(TargetPriority)).Length - 1);
         item.enemiesBeforeBullets = wd.enemiesBeforeBullets;
         item.blockOnly = wd.blockOnly;
+        // ★ 2026-11-01 刻印：保存してあればそれを、古いデータなら元の刻印を引き継ぐ
+        if (wd.engraveInit)
+        {
+            item.engravings = new UniqueEffect[Engravings.Slots];
+            if (wd.engravings != null)
+                foreach (EngraveSaveData es in wd.engravings)
+                    if (es != null && es.slot >= 0 && es.slot < Engravings.Slots)
+                        item.engravings[es.slot] = new UniqueEffect { effectType = (UniqueEffectType)es.type, effectValue = es.value, duration = es.duration };
+            item.engraveInit = true;
+            Engravings.FillOpenSlots(item);   // 強化で開いたのに空の枠があれば埋める
+        }
+        else Engravings.Inherit(item);
     }
 
     Debug.Log($"インベントリロード完了：{savedWeapons.Count}個");

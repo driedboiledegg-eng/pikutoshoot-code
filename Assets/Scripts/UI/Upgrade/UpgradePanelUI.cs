@@ -346,6 +346,13 @@ public class UpgradePanelUI : MonoBehaviour
         if (up.bench != null) up.bench.SetTarget(item);
     }
 
+    // ★ 2026-11-01 作業台の「刻印」：その武器の詳細を、刻印の所まで送って開く
+    public void OpenEngrave(InventoryItem item)
+    {
+        if (item == null || detailPanelUI == null) return;
+        detailPanelUI.OpenDetail(item, this, true);
+    }
+
     // 詳細画面から戻ってきた時
     public void ShowListPanel()
     {
@@ -472,9 +479,12 @@ public class UpgradePanelUI : MonoBehaviour
     {
         if (decomposeSummary == null) return;
         var (g, sh) = SelectionRewards();
+        int eng = 0;   // ★ 2026-11-01 刻印のカケラの数
+        foreach (object o in decomposeSelection)
+            if (o is InventoryItem w && w.engravings != null) foreach (UniqueEffect e in w.engravings) if (e != null) eng++;
         decomposeSummary.text = decomposeSelection.Count == 0
             ? "まだ選んでいません"
-            : $"{decomposeSelection.Count}個　→　ゴールド +{g:N0}　かけら +{sh}";
+            : $"{decomposeSelection.Count}個　→　ゴールド +{g:N0}　かけら +{sh}" + (eng > 0 ? $"　刻印のカケラ +{eng}" : "");
         if (decomposeButton != null) decomposeButton.interactable = decomposeSelection.Count > 0;
     }
 
@@ -527,10 +537,18 @@ public class UpgradePanelUI : MonoBehaviour
         Sound.Play(Sound.UiDecompose);   // ★ 2026-10-26
         var (g, sh) = SelectionRewards();
         int done = 0;
+        Dictionary<UniqueEffectType, int> frag = new Dictionary<UniqueEffectType, int>();   // ★ 2026-11-01 刻印のカケラ
         foreach (object o in new List<object>(decomposeSelection))
         {
             if (CannotDecompose(o) != null) continue;
-            if (o is InventoryItem w) { if (inv.WeaponInventory.Remove(w)) done++; }
+            if (o is InventoryItem w)
+            {
+                if (inv.WeaponInventory.Remove(w))
+                {
+                    done++;
+                    foreach (var kv in Engravings.Salvage(w)) frag[kv.Key] = (frag.TryGetValue(kv.Key, out int n) ? n : 0) + kv.Value;
+                }
+            }
             else if (o is SkillInventoryItem s) { if (inv.SkillInventory.Remove(s)) done++; }
             else if (o is AccessoryInventoryItem a) { if (inv.AccessoryInventory.Remove(a)) done++; }
         }
@@ -543,7 +561,8 @@ public class UpgradePanelUI : MonoBehaviour
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
         QuickEquipUI.RefreshAll();
         RefreshItemList();
-        SayDecompose($"{done}個を分解した　ゴールド +{g:N0}　かけら +{sh}", false);
+        string fragText = Engravings.SalvageText(frag);
+        SayDecompose($"{done}個を分解した　ゴールド +{g:N0}　かけら +{sh}" + (fragText.Length > 0 ? "　" + fragText : ""), false);
     }
 
     void ShowMessage(string msg)

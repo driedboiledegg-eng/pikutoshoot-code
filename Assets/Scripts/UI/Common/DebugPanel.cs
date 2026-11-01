@@ -21,7 +21,7 @@ public class DebugPanel : MonoBehaviour
 
     const int SortingOrder = 310;   // 設定画面（300）より手前
     const float PanelWidth = 880f;
-    const float PanelHeight = 1500f;
+    const float PanelHeight = 1600f;   // ★ 2026-11-01 刻印のカケラのボタンを足した分
     const string HomeScene = "Home";
 
     // たくさん：困らない量
@@ -100,7 +100,17 @@ public class DebugPanel : MonoBehaviour
         Button money = NewButton(pr, $"ゴールド +{GoldAmount:N0}　かけら +{ShardAmount:N0}　コイン +{CoinAmount:N0}",
             UITheme.PanelRaised, 26f, AddMoney);
         UITheme.PlaceTopStretch((RectTransform)money.transform, 48f, y, 96f);
-        y += 130f;
+        y += 106f;
+        // ★ 2026-11-01 刻印のカケラ（付け替えの確認用）
+        Button frag = NewButton(pr, "刻印のカケラ　全部の種類 +10", UITheme.PanelRaised, 26f, () =>
+        {
+            foreach (UniqueEffectType t in System.Enum.GetValues(typeof(UniqueEffectType)))
+                if (t != UniqueEffectType.None) Engravings.AddFragments(t, 10);
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+            Say("刻印のカケラを全部の種類に +10", true);
+        });
+        UITheme.PlaceTopStretch((RectTransform)frag.transform, 48f, y, 80f);
+        y += 110f;
 
         // ★ 2026-10-29 ステージごとの記録（挑戦・負け・クリア・時間・残りHP。StageStats）
         Heading(pr, "ステージの記録", y);

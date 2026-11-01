@@ -35,6 +35,9 @@ public class WeaponSlotManager : MonoBehaviour
     public List<int> equippedWeaponLevels =
         new List<int>();
 
+    // ★ 2026-11-01 装備した武器ごとの刻印（equippedWeaponData と同じ順。拾った武器などは無い＝元のデータの刻印）
+    [HideInInspector] public List<List<UniqueEffect>> equippedEngravings = new List<List<UniqueEffect>>();
+
     // 実際に生成された武器オブジェクト
     private List<WeaponBase> activeWeapons =
         new List<WeaponBase>();
@@ -75,12 +78,15 @@ public class WeaponSlotManager : MonoBehaviour
         equippedWeaponData.Clear();
         equippedWeaponLevels.Clear();
         equippedTargeting.Clear();
+        equippedEngravings.Clear();
 
         foreach (InventoryItem item in equipped)
         {
+            Engravings.EnsureRolled(item);
             equippedWeaponData.Add(item.weaponData);
             equippedWeaponLevels.Add(item.level);
             equippedTargeting.Add((item.targetPriority, item.enemiesBeforeBullets, item.blockOnly));
+            equippedEngravings.Add(Engravings.Effective(item));   // ★ 2026-11-01 刻印
         }
 
         Debug.Log($"装備反映：{equipped.Count}本");
@@ -193,6 +199,8 @@ public class WeaponSlotManager : MonoBehaviour
 
             // WeaponDataを適用
             weapon.ApplyWeaponData(data, level);
+            // ★ 2026-11-01 この1本の刻印（無ければ元のデータの刻印を使う：拾った武器・敵の武器）
+            weapon.engravings = i < equippedEngravings.Count ? equippedEngravings[i] : null;
             // ★ 狙い方（プレイヤーが武器ごとに選んだ物）
             if (i < equippedTargeting.Count)
             {
@@ -224,6 +232,7 @@ public class WeaponSlotManager : MonoBehaviour
         w.orbitDirection = -src.orbitDirection;
         w.startAngle = src.CurrentAngle;
         w.ApplyWeaponData(data, src.currentLevel);
+        w.engravings = src.engravings;   // ★ 2026-11-01 元の武器と同じ刻印
         w.targetPriority = src.targetPriority;
         w.enemiesBeforeBullets = src.enemiesBeforeBullets;
         w.blockOnly = src.blockOnly;

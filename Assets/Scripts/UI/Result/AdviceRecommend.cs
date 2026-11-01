@@ -123,7 +123,7 @@ public static class AdviceRecommend
             case "magic_atk": return atk && magic;
             case "magic_ranged": return atk && magic && !melee;
             case "phys_atk": return atk && phys;
-            case "def_down": return atk && (w.armorShred > 0f || HasEffect(w, UniqueEffectType.DefenseDown));
+            case "def_down": return atk && (w.armorShred > 0f || Engravings.IsFavorite(w, UniqueEffectType.DefenseDown));   // ★ 2026-11-01 得意な刻印で
             case "many_hits": return atk && (w.burstCount > 1 || (melee && w.slashCount >= 3));
             case "heavy": return atk && !melee && w.burstCount <= 1;
             case "knock": return atk && melee && w.hitKnockback >= 1.5f;
@@ -143,12 +143,4 @@ public static class AdviceRecommend
         return false;
     }
 
-    static bool HasEffect(WeaponData w, UniqueEffectType t)
-    {
-        if (w.levelData == null) return false;
-        foreach (WeaponLevelData l in w.levelData)
-            if (l != null && l.uniqueEffects != null)
-                foreach (UniqueEffect e in l.uniqueEffects) if (e != null && e.effectType == t) return true;
-        return false;
-    }
 }

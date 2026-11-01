@@ -16,7 +16,20 @@ public static class RetiredContent
         // ★ 2026-10-29：2章でやめたスキル（鷹の目・癒しの雫・蔓縛り）
         "HawkEye_Data", "HealingDrops_Data", "VineBind_Data",
         "SaplingBlessing_Data", "TreeVeil_Data", "LifeSeed_Data",   // 若葉の祝福（アクセサリへ）・樹の帳・生命の種
+        // ★ 2026-11-01 魔物使いの3つを「獣使いの笛」（BeastLord）にまとめた。持っていた人には笛を渡す（Replacement）
+        "BeastCall_Data", "BeastTalk_Data", "ProxyHerd_Data",
     };
+
+    // 退役したスキルの代わりに渡す物（セーブの読み込みで1回だけ。無ければ null）
+    public static string Replacement(SkillData s)
+    {
+        if (s == null) return null;
+        switch (s.name)
+        {
+            case "BeastCall_Data": case "BeastTalk_Data": case "ProxyHerd_Data": return "BeastLord_Data";
+            default: return null;
+        }
+    }
 
     static readonly HashSet<string> Weapons = new HashSet<string>
     {

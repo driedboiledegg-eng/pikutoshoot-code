@@ -65,7 +65,7 @@ public class UpgradeItemUI : MonoBehaviour
                 ItemCardView.WeaponTypeBadge(data.weaponType),
                 ItemCardView.MoveTypeBadge(data.moveType),
             },
-            gems = ItemCardView.WeaponGems(data, item.level),   // ★ 特殊能力の宝石（2026-10-23）
+            gems = ItemCardView.WeaponGems(item),   // ★ 特殊能力の宝石（2026-10-23）
             equipped = item.isEquipped,
             favorite = item.isFavorite,
             locked = item.isLocked,
