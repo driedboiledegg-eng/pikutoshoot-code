@@ -33,7 +33,7 @@ public class HPBarUI : MonoBehaviour
     const float HpBottom = 10f, HpHeight = 60f, HpLeft = 214f, HpRight = 110f;   // HPのバー（幅を狭めて、枠のすぐ上）
     const float OrbWidth = 152f, OrbLeft = 46f, OrbBottom = -34f;                // MPの球（右へ寄せ、枠の左上の角に少しかかる）
     const float RowBottom = HpBottom + HpHeight + 8f, RowHeight = 50f;           // 状態の印・自動のスキルの段（HPのバーの上）
-    const float AutoSize = 78f;
+    const float AutoSize = 96f;   // 自動のスキルの印（2026-11-01 78→96。もう一回り大きく）
     // HPの枠の絵（386x63）の中の、中身の溝（ドット）
     const float FrameH = 63f, ChanL = 68f, ChanR = 28f, ChanTop = 19f, ChanBottom = 22f;
     // MPの球の絵（99x115）の中の、ガラスの内側（0〜1。左・下・右・上）
@@ -127,7 +127,9 @@ public class HPBarUI : MonoBehaviour
         if (gold != null) gold.SetActive(false);
         // 長押し（武器の軌道を広げる）・スキルを放つタップを邪魔しない
         foreach (Graphic gph in panel.GetComponentsInChildren<Graphic>(true)) gph.raycastTarget = false;
-        foreach (Graphic gph in hud.GetComponentsInChildren<Graphic>(true)) gph.raycastTarget = false;
+        //   ★ 2026-11-01 自動のスキルの印は押せるまま（タップで詳細。以前はこれで押せなくなり、0章③の案内で先へ進めなかった）
+        foreach (Graphic gph in hud.GetComponentsInChildren<Graphic>(true))
+            if (AutoRow == null || !gph.transform.IsChildOf(AutoRow)) gph.raycastTarget = false;
     }
 
     void BuildHp()

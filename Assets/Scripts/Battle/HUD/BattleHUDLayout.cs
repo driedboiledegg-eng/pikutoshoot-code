@@ -11,7 +11,7 @@ public static class BattleHUDLayout
 {
     public const float PauseSize = 84f;
     public const float Row2Top = 14f;         // ボスのバー・勝利条件の札の上の辺（いちばん上）
-    public const float AutoSkillSize = 90f;   // 自動のスキルの印（専用エリアができる前に仮に置く時の大きさ）
+    public const float AutoSkillSize = 96f;   // 自動のスキルの印（専用エリアができる前に仮に置く時の大きさ）
 
     public static float SafeTop(Canvas any)
     {
