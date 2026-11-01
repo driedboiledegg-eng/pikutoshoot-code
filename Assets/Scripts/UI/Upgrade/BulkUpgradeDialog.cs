@@ -22,9 +22,11 @@ public static class BulkUpgradeDialog
         public TextMeshProUGUI check;
     }
 
-    public static void Open(Transform root, System.Action onDone)
+    // ★ 2026-11-01 kind：今開いている強化のタブの物だけ（0＝武器、1＝スキル、2＝アクセサリ。-1 なら全部）
+    static readonly string[] KindNames = { "武器", "スキル", "アクセサリ" };
+    public static void Open(Transform root, int kind, System.Action onDone)
     {
-        List<BulkUpgrade.Step> steps = BulkUpgrade.Plan(limitByGold: false);
+        List<BulkUpgrade.Step> steps = BulkUpgrade.Plan(limitByGold: false, kind: kind);
         List<Row> rows = new List<Row>();
 
         Image dim = UITheme.NewPanel(root, new Color(0.08f, 0.05f, 0.03f, 0.6f), "BulkUpgradeDialog", true);
@@ -37,7 +39,7 @@ public static class BulkUpgradeDialog
         br.anchorMin = br.anchorMax = new Vector2(0.5f, 0.5f);
         br.sizeDelta = new Vector2(900f, 1400f);
 
-        TextMeshProUGUI title = UITheme.NewText(br, "まとめて強化", 44f, UITheme.Text, TextAlignmentOptions.Center, "Title");
+        TextMeshProUGUI title = UITheme.NewText(br, kind >= 0 && kind < KindNames.Length ? $"まとめて強化（{KindNames[kind]}）" : "まとめて強化", 44f, UITheme.Text, TextAlignmentOptions.Center, "Title");
         title.fontStyle = FontStyles.Bold;
         UITheme.PlaceTopStretch(title.rectTransform, 30f, 36f, 60f);
         TextMeshProUGUI how = UITheme.NewText(br, "かけらを使わず、同じ物の重複とゴールドだけで上げられる物です。押して選んでください\n装備中・お気に入り・ロックの物は材料にしません", 24f,

@@ -340,17 +340,17 @@ public class WeaponDetailPanelUI : MonoBehaviour
     // 武器の絵の場所：レア度の色の光と輪、左上に Lv、右に種類の丸いバッジ、下に説明1行
     void BuildHero(WeaponData data, int lv, bool isMax)
     {
-        RectTransform hero = CreateRect("Hero", contentRoot);
-        LayoutElement le = hero.gameObject.AddComponent<LayoutElement>();
-        le.minHeight = le.preferredHeight = 440f;
+        // ★ 2026-11-01 釣り合いを直す：下の枠と同じ暗い枠に入れ、絵を真ん中に。輪と絵を少し小さく、左の Lv・レア度を大きく
+        RectTransform hero = CreateCard(400f);
+        hero.name = "Hero";
 
         int rarity = (int)data.rarity;
         Color warm = Color.Lerp(new Color(0.62f, 0.45f, 0.28f), RarityColor(rarity), 0.35f);
-        Vector2 center = new Vector2(0.56f, 0.53f);
+        Vector2 center = new Vector2(0.5f, 0.5f);
 
         Image glow = CreateImage(hero, new Color(warm.r, warm.g, warm.b, 0.6f), GeneratedSprites.RadialGlow);
-        PlaceCentered(glow.rectTransform, center, Vector2.zero, 560f);
-        foreach (float size in new[] { 150f, 250f, 350f, 450f })
+        PlaceCentered(glow.rectTransform, center, Vector2.zero, 480f);
+        foreach (float size in new[] { 140f, 230f, 320f })
         {
             Image ring = CreateImage(hero, new Color(0.85f, 0.7f, 0.46f, 0.28f), Ring);
             PlaceCentered(ring.rectTransform, center, Vector2.zero, size);
@@ -360,30 +360,38 @@ public class WeaponDetailPanelUI : MonoBehaviour
         if (art != null)
         {
             Image shine = CreateImage(hero, new Color(1f, 0.86f, 0.6f, 0.35f), GeneratedSprites.RadialGlow);
-            PlaceCentered(shine.rectTransform, center, Vector2.zero, 300f);
+            PlaceCentered(shine.rectTransform, center, Vector2.zero, 260f);
             Image w = CreateImage(hero, Color.white, art);
             w.preserveAspect = true;
-            PlaceCentered(w.rectTransform, center, Vector2.zero, 360f);
+            PlaceCentered(w.rectTransform, center, Vector2.zero, 310f);
             // 縦に長い絵（弓・槍など）は少し傾けて、大きく見せる
             if (art.rect.height > art.rect.width * 1.6f) w.rectTransform.localEulerAngles = new Vector3(0f, 0f, -28f);
         }
 
         // 左上：Lv の点・「Lv 3 / 5」・レア度（最大なら MAX）
         RectTransform pips = DetailKit.Pips(hero, lv, MaxLevel, 30f);
-        SetBox(pips, 8f, -10f, pips.sizeDelta.x, 30f);
+        SetBox(pips, 24f, -22f, pips.sizeDelta.x, 30f);
         TextMeshProUGUI lvText = CreateText(hero,
             $"<size=50%><color=#BFA88C>Lv </color></size>{lv}<size=50%><color=#BFA88C> / {MaxLevel}</color></size>",
             64f, CardCream, TextAlignmentOptions.BottomLeft);
         lvText.richText = true;
         GameFonts.UseHeavy(lvText);
-        SetBox(lvText.rectTransform, 8f, -46f, 300f, 80f);
+        SetBox(lvText.rectTransform, 24f, -56f, 300f, 80f);
         TextOutline.Set(lvText, 0.2f, TitleShadow);
-        RectTransform pill = DetailKit.Pill(hero, RarityLabel(rarity), RarityColor(rarity), Color.white, 40f, 24f);
-        SetBox(pill, 8f, -136f, pill.sizeDelta.x, 40f);
+        RectTransform pill = DetailKit.Pill(hero, RarityLabel(rarity), RarityColor(rarity), Color.white, 48f, 30f);
+        SetBox(pill, 24f, -146f, Mathf.Max(pill.sizeDelta.x, 84f), 48f);
         if (isMax)
         {
-            RectTransform max = DetailKit.Pill(hero, "MAX", CardGold, new Color(0.3f, 0.17f, 0.04f), 40f, 24f);
-            SetBox(max, 18f + pill.sizeDelta.x, -136f, max.sizeDelta.x, 40f);
+            RectTransform max = DetailKit.Pill(hero, "MAX", CardGold, new Color(0.3f, 0.17f, 0.04f), 48f, 28f);
+            SetBox(max, 36f + Mathf.Max(pill.sizeDelta.x, 84f), -146f, max.sizeDelta.x, 48f);
+        }
+        // 左下：装備中かどうか
+        if (currentItem != null && currentItem.isEquipped)
+        {
+            RectTransform eq = DetailKit.Pill(hero, "装備中", new Color(0.26f, 0.52f, 0.30f), Color.white, 40f, 22f);
+            eq.anchorMin = eq.anchorMax = new Vector2(0f, 0f);
+            eq.pivot = new Vector2(0f, 0f);
+            eq.anchoredPosition = new Vector2(24f, 20f);
         }
 
         // 右：種類の丸いバッジ（遠近・属性・攻防）を縦に
@@ -410,12 +418,12 @@ public class WeaponDetailPanelUI : MonoBehaviour
         };
         for (int i = 0; i < labels.Length; i++)
         {
-            float top = 14f + i * 116f;
+            float top = 22f + i * 122f;   // ★ 2026-11-01 枠の高さ 400 に合わせて等間隔
             Image mark = DetailKit.Icon(hero, icons[i]);
             if (mark == null) { mark = CreateImage(hero, colors[i], GeneratedSprites.Circle); }
-            PlaceTopRight(mark.rectTransform, 14f, top, 80f, 80f);
+            PlaceTopRight(mark.rectTransform, 26f, top, 80f, 80f);
             TextMeshProUGUI l = CreateText(hero, labels[i], 24f, CardCream, TextAlignmentOptions.Center);
-            PlaceTopRight(l.rectTransform, 0f, top + 78f, 108f, 32f);
+            PlaceTopRight(l.rectTransform, 12f, top + 78f, 108f, 32f);
             TextOutline.Set(l, 0.25f, TitleShadow);
         }
 

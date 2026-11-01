@@ -243,6 +243,7 @@ public class EncyclopediaUI : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     void SwitchTab(Tab tab)
     {
+        OpenPopups.CloseDetails();   // ★ 2026-11-01
         currentTab = tab;
         ShowList();
     }

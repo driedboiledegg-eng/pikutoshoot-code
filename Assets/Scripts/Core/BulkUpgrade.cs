@@ -40,21 +40,25 @@ public static class BulkUpgrade
     }
 
     // limitByGold：false なら、今のゴールドに関係なく上げられるだけ並べる（選ぶ画面で、選んだ分の合計を見る。2026-10-29）
-    public static List<Step> Plan(bool limitByGold = true)
+    // kind：0＝武器だけ、1＝スキルだけ、2＝アクセサリだけ、-1＝全部（2026-11-01 強化のタブに合わせる）
+    public static List<Step> Plan(bool limitByGold = true, int kind = -1)
     {
         List<Step> steps = new List<Step>();
         InventoryManager inv = InventoryManager.Instance;
         if (inv == null || GameManager.Instance == null) return steps;
         int gold = limitByGold ? GameManager.Instance.gold : int.MaxValue;
 
+        if (kind < 0 || kind == 0)
         PlanKind(inv.WeaponInventory, i => i.weaponData, i => i.level,
             i => i.isEquipped, i => i.isFavorite || i.isLocked,
             (i, lv) => { WeaponLevelData d = i.weaponData.GetLevelData(lv + 1); return d != null ? d.upgradeCost : 0; },
             Synthesis.WeaponSkillCopyScale, LevelCaps.Weapon, ref gold, steps);
+        if (kind < 0 || kind == 1)
         PlanKind(inv.SkillInventory, i => i.skillData, i => i.level,
             i => i.isEquipped, i => i.isFavorite || i.isLocked,
             (i, lv) => { SkillLevelData d = i.skillData.GetLevelData(lv + 1); return d != null ? d.upgradeCost : 0; },
             Synthesis.WeaponSkillCopyScale, LevelCaps.Skill, ref gold, steps);
+        if (kind < 0 || kind == 2)
         PlanKind(inv.AccessoryInventory, i => i.accessoryData, i => i.level,
             i => i.isEquipped, i => i.isFavorite || i.isLocked,
             (i, lv) => { AccessoryLevelData d = i.accessoryData.GetLevelData(lv + 1); return d != null ? d.upgradeCost : 0; },

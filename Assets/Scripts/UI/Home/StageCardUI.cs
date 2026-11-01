@@ -192,7 +192,7 @@ public class StageCardUI : MonoBehaviour
         {
             // ★ 依頼書（ステージの絵がある方）は、押すとそのまま裏返って詳細を開く。地図の印は選ぶだけ
             if (stageImage != null) ssm.OpenStageFromCard(stageData, this);
-            else ssm.OnStageCardTapped(stageData);
+            else ssm.OnMapMarkerTapped(stageData);   // ★ 2026-11-01 地図の印：下の依頼書をそこまで送って詳細を開く
         }
     }
 

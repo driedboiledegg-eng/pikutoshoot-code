@@ -121,7 +121,7 @@ public class UpgradePanelUI : MonoBehaviour
             if (IsDecomposing) return;
             Canvas canvas = GetComponentInParent<Canvas>();
             Transform root = canvas != null ? canvas.rootCanvas.transform : transform;
-            BulkUpgradeDialog.Open(root, () =>
+            BulkUpgradeDialog.Open(root, (int)currentTab, () =>
             {
                 if (bench != null && bench.HasTarget) bench.SetTarget(null);
                 QuickEquipUI.RefreshAll();
@@ -368,6 +368,7 @@ public class UpgradePanelUI : MonoBehaviour
 
     void OnTabChanged()
     {
+        OpenPopups.CloseDetails();   // ★ 2026-11-01 ほかのタブの詳細を開いたままにしない
         decomposeSelection.Clear();
         if (bench != null && bench.HasTarget) bench.SetTarget(null);
     }

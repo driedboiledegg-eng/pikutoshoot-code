@@ -118,12 +118,7 @@ public class HomeSceneManager : MonoBehaviour
     {
         foreach (EquipmentPanelUI p in FindObjectsOfType<EquipmentPanelUI>(true))
             if (p.equipmentPanel != null && p.equipmentPanel.activeSelf) p.ClosePanel();
-        foreach (WeaponDetailPanelUI p in FindObjectsOfType<WeaponDetailPanelUI>(true))
-            if (p.detailPanel != null && p.detailPanel.activeSelf) p.CloseDetail();
-        foreach (SkillDetailPanelUI p in FindObjectsOfType<SkillDetailPanelUI>(true))
-            if (p.gameObject.activeSelf) p.gameObject.SetActive(false);
-        foreach (AccessoryDetailPanelUI p in FindObjectsOfType<AccessoryDetailPanelUI>(true))
-            if (p.gameObject.activeSelf) p.gameObject.SetActive(false);
+        OpenPopups.CloseDetails();   // ★ 2026-11-01 詳細と、その上の小さな画面（刻印・まとめて強化・ビルドなど）
         foreach (DeathShopPanelUI p in FindObjectsOfType<DeathShopPanelUI>(true))
             if (p.deathShopPanel != null && p.deathShopPanel.activeSelf) p.ClosePanel();
         foreach (StageSelectManager p in FindObjectsOfType<StageSelectManager>(true))

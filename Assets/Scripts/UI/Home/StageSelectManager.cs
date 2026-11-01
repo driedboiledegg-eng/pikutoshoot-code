@@ -457,7 +457,11 @@ public class StageSelectManager : MonoBehaviour
         // ビューポート自体の画像は使わない（窓としてのみ使うため透明にする）
         continentMapImage.sprite = null;
         continentMapImage.color = new Color(1f, 1f, 1f, 0f);
-        continentMapImage.raycastTarget = false;
+        // ★ 2026-11-01 指で地図を動かせるように、透明なまま押せる面にする（MapDrag）
+        continentMapImage.raycastTarget = true;
+        MapDrag drag = continentMapImage.GetComponent<MapDrag>();
+        if (drag == null) drag = continentMapImage.gameObject.AddComponent<MapDrag>();
+        drag.owner = this;
 
         if (mapContentRect == null)
         {
@@ -744,6 +748,7 @@ public class StageSelectManager : MonoBehaviour
         btn.transition = Selectable.Transition.None;
 
         StageCardUI markerUI = obj.AddComponent<StageCardUI>();
+        btn.onClick.AddListener(markerUI.OnCardTapped);   // ★ 2026-11-01 押した時の動きがつながっていなかった（地図の印が押せなかった）
         markerUI.clearedMark = cleared.gameObject;
         markerUI.lockOverlay = locked.gameObject;
         markerUI.cardButton = btn;
@@ -991,6 +996,8 @@ public class StageSelectManager : MonoBehaviour
             Mathf.Clamp(-pointLocal.x, -maxOffset.x, maxOffset.x),
             Mathf.Clamp(-pointLocal.y, -maxOffset.y, maxOffset.y));
 
+        MapDrag drag = continentMapImage != null ? continentMapImage.GetComponent<MapDrag>() : null;
+        if (drag != null) drag.Stop();   // ★ 2026-11-01 指で動かした後の滑りを止める
         if (animate)
         {
             if (panCoroutine != null) StopCoroutine(panCoroutine);
@@ -1046,6 +1053,39 @@ public class StageSelectManager : MonoBehaviour
         ApplySelectionVisual(stage);
         StartCoroutine(CenterStripOn(stage, animate: true));
     }
+
+    // ★ 2026-11-01 地図の印を押した：選んで地図を動かし、下の依頼書をそのステージまで送ってから、その紙を裏返して詳細を開く
+    //   まだ行けないステージは何もしない
+    public void OnMapMarkerTapped(StageData stage)
+    {
+        if (EffectsPlaying || stage == null || flipping) return;
+        if (!StageProgress.IsUnlocked(stage)) return;
+        selectedStage = stage;
+        PanMapTo(stage, animate: true);
+        ApplySelectionVisual(stage);
+        if (stripCenterCoroutine != null) StopCoroutine(stripCenterCoroutine);
+        stripCenterCoroutine = StartCoroutine(CenterThenOpen(stage));
+    }
+
+    IEnumerator CenterThenOpen(StageData stage)
+    {
+        yield return CenterStripOn(stage, animate: true);
+        yield return new WaitForSecondsRealtime(0.05f);
+        if (cardUIByStage.TryGetValue(stage, out StageCardUI card) && card != null) OpenStageFromCard(stage, card);
+        else ShowStageDetail(stage);
+    }
+
+    // ★ 2026-11-01 指で地図を動かす（MapDrag から）。動かしている間は、自動で動かすのを止める
+    public void DragMap(Vector2 delta)
+    {
+        if (mapContentRect == null || mapViewportRect == null) return;
+        if (panCoroutine != null) { StopCoroutine(panCoroutine); panCoroutine = null; }
+        Vector2 maxOffset = Vector2.Max((mapContentRect.rect.size - mapViewportRect.rect.size) * 0.5f, Vector2.zero);
+        Vector2 p = mapContentRect.anchoredPosition + delta;
+        mapContentRect.anchoredPosition = new Vector2(Mathf.Clamp(p.x, -maxOffset.x, maxOffset.x), Mathf.Clamp(p.y, -maxOffset.y, maxOffset.y));
+    }
+
+    public RectTransform MapViewport => mapViewportRect;
 
     // ★ 依頼書を押した：選んで地図を動かし、その紙が持ち上がりながら裏返って大きくなり、裏が詳細になる（2026-10-22）
     public void OpenStageFromCard(StageData stage, StageCardUI card)

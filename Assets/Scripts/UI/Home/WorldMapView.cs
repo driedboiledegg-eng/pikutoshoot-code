@@ -93,6 +93,7 @@ public class WorldMapView : MonoBehaviour
 
         CreateLockOverlays();
         CreateCursor();
+        CreateNameTags();
         CreateHud();
 
         Select(selected, animate: false);
@@ -134,9 +135,58 @@ public class WorldMapView : MonoBehaviour
             img.color = new Color(0.03f, 0.02f, 0.06f, 0.6f);
             img.raycastTarget = false;
 
-            TextMeshProUGUI label = UITheme.NewText(rt, "未解放", Mathf.Clamp(d * 0.18f, 22f, 40f),
-                UITheme.SubText, TextAlignmentOptions.Center);
+            // ★ 2026-11-01 暗い所で読めなかったので、明るい字に縁取り（名前は下の名札で出す）
+            TextMeshProUGUI label = UITheme.NewText(rt, "未解放", Mathf.Clamp(d * 0.16f, 24f, 40f),
+                new Color(0.85f, 0.8f, 0.72f), TextAlignmentOptions.Center);
+            TextOutline.Set(label, 0.25f, new Color32(10, 6, 4, 255));
+            label.raycastTarget = false;
             UITheme.Stretch(label.rectTransform);
+        }
+    }
+
+    // ─── ★ 2026-11-01 大陸の名札：地図の上の、それぞれの大陸の下側に名前（未解放は「？？？」）。選んでいる大陸は金色 ───
+    readonly List<(Image back, TextMeshProUGUI text)> nameTags = new List<(Image, TextMeshProUGUI)>();
+
+    void CreateNameTags()
+    {
+        nameTags.Clear();
+        for (int i = 0; i < continents.Count; i++)
+        {
+            ContinentData c = continents[i];
+            if (c == null) { nameTags.Add((null, null)); continue; }
+            bool open = ContinentData.IsUnlocked(continents, i);
+            float r = c.worldMapRadius * content.rect.width;
+            Image back = UITheme.NewPanel(content, new Color(0.1f, 0.07f, 0.05f, 0.82f), "NameTag_" + c.continentNumber);
+            back.sprite = GeneratedSprites.RoundedRect; back.type = Image.Type.Sliced;
+            back.raycastTarget = false;
+            RectTransform rt = back.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = MapToLocal(c.worldMapPosition) + new Vector2(0f, -r * 0.55f);
+            string label = open ? $"{c.continentNumber}　{c.continentName}" : $"{c.continentNumber}　？？？";
+            TextMeshProUGUI t = UITheme.NewText(rt, label, 30f, open ? UITheme.LightText : new Color(0.65f, 0.6f, 0.55f), TextAlignmentOptions.Center, "Name");
+            t.fontStyle = FontStyles.Bold;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.raycastTarget = false;
+            float w = t.GetPreferredValues(label).x + 36f;
+            rt.sizeDelta = new Vector2(w, 52f);
+            UITheme.Stretch(t.rectTransform);
+            nameTags.Add((back, t));
+        }
+    }
+
+    void HighlightTag(int index)
+    {
+        for (int i = 0; i < nameTags.Count; i++)
+        {
+            var (back, text) = nameTags[i];
+            if (back == null) continue;
+            bool on = i == index;
+            back.color = on ? new Color(0.86f, 0.62f, 0.18f, 0.95f) : new Color(0.1f, 0.07f, 0.05f, 0.82f);
+            if (on) text.color = new Color(0.2f, 0.12f, 0.04f);
+            else text.color = ContinentData.IsUnlocked(continents, i) ? UITheme.LightText : new Color(0.65f, 0.6f, 0.55f);
+            back.transform.localScale = on ? Vector3.one * 1.12f : Vector3.one;
+            if (on) back.transform.SetAsLastSibling();
         }
     }
 
@@ -162,37 +212,49 @@ public class WorldMapView : MonoBehaviour
     }
 
     // ─── 画面の上下の表示・ボタン ───
+    //   ★ 2026-11-01 見やすく：上の見出しは明るい字に縁取り。下は紙の札に、大陸名（濃い字）・状態の札・ステージの進み具合
     void CreateHud()
     {
         // 上：見出しと戻るボタン
         // 上下のパネルはタップを受け止める（パネルの上を押しても地図のタップにならないように）
-        Image top = Plain(UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0.55f), "TopBar", raycast: true));
+        Image top = Plain(UITheme.NewPanel(root, new Color(0.06f, 0.04f, 0.03f, 0.78f), "TopBar", raycast: true));
         UITheme.PlaceTopStretch(top.rectTransform, 0f, 0f, 120f);
-        TextMeshProUGUI title = UITheme.NewText(top.rectTransform, "世界地図", 46f, UITheme.Text,
+        TextMeshProUGUI title = UITheme.NewText(top.rectTransform, "世界地図", 46f, UITheme.LightText,
             TextAlignmentOptions.Center, "Title");
+        title.fontStyle = FontStyles.Bold;
+        TextOutline.Set(title, 0.25f, new Color32(10, 6, 4, 255));
         UITheme.Stretch(title.rectTransform);
 
         Button back = NewButton(top.rectTransform, "戻る", UITheme.PanelRaised, UITheme.Text, 30f);
         UITheme.PlaceTopLeft((RectTransform)back.transform, 20f, 20f, 150f, 80f);
         back.onClick.AddListener(() => { if (!busy) StartCoroutine(Close(null)); });
 
-        // 下：大陸名・状態・左右・決定
-        Image bottom = Plain(UITheme.NewPanel(root, new Color(0.07f, 0.06f, 0.10f, 0.88f), "BottomBar", raycast: true));
-        UITheme.PlaceBottomStretch(bottom.rectTransform, 0f, 0f, 330f);
+        // 下：紙の札（大陸名・状態・進み具合・左右・決定）
+        Image bottom = Plain(UITheme.NewPanel(root, new Color(0.06f, 0.04f, 0.03f, 0.85f), "BottomBar", raycast: true));
+        UITheme.PlaceBottomStretch(bottom.rectTransform, 0f, 0f, 360f);
         RectTransform b = bottom.rectTransform;
+        Image paper = DetailKit.Tile(b, DetailKit.TileStyle.Parchment, "Paper");
+        paper.raycastTarget = false;
+        UITheme.Stretch(paper.rectTransform, 150f, 168f, 150f, 18f);
+        RectTransform pr = paper.rectTransform;
 
-        nameText = UITheme.NewText(b, "", 52f, UITheme.Text, TextAlignmentOptions.Center, "ContinentName");
-        UITheme.PlaceTopStretch(nameText.rectTransform, 140f, 28f, 70f);
+        nameText = UITheme.NewText(pr, "", 44f, DetailKit.Ink, TextAlignmentOptions.Center, "ContinentName");
+        nameText.fontStyle = FontStyles.Bold;
+        nameText.enableAutoSizing = true; nameText.fontSizeMin = 26f; nameText.fontSizeMax = 44f;
+        nameText.textWrappingMode = TextWrappingModes.NoWrap;
+        UITheme.PlaceTopStretch(nameText.rectTransform, 20f, 10f, 64f);
 
-        statusText = UITheme.NewText(b, "", 30f, UITheme.SubText, TextAlignmentOptions.Center, "Status");
-        UITheme.PlaceTopStretch(statusText.rectTransform, 140f, 100f, 44f);
+        statusText = UITheme.NewText(pr, "", 28f, DetailKit.Sub, TextAlignmentOptions.Center, "Status");
+        statusText.richText = true;
+        statusText.enableAutoSizing = true; statusText.fontSizeMin = 18f; statusText.fontSizeMax = 28f;
+        UITheme.PlaceTopStretch(statusText.rectTransform, 20f, 80f, 70f);
 
         // ◀▶はフォントに無い記号なので、全角の＜＞を使う
         Button left = NewButton(b, "＜", UITheme.PanelRaised, UITheme.Text, 48f);
         RectTransform lr = (RectTransform)left.transform;
         lr.anchorMin = lr.anchorMax = new Vector2(0f, 1f);
         lr.pivot = new Vector2(0f, 1f);
-        lr.anchoredPosition = new Vector2(24f, -30f);
+        lr.anchoredPosition = new Vector2(24f, -40f);
         lr.sizeDelta = new Vector2(110f, 110f);
         left.onClick.AddListener(() => Step(-1));
 
@@ -200,15 +262,15 @@ public class WorldMapView : MonoBehaviour
         RectTransform rr = (RectTransform)right.transform;
         rr.anchorMin = rr.anchorMax = new Vector2(1f, 1f);
         rr.pivot = new Vector2(1f, 1f);
-        rr.anchoredPosition = new Vector2(-24f, -30f);
+        rr.anchoredPosition = new Vector2(-24f, -40f);
         rr.sizeDelta = new Vector2(110f, 110f);
         right.onClick.AddListener(() => Step(1));
 
-        decideButton = NewButton(b, "この大陸へ", UITheme.Accent, UITheme.Text, 40f);
+        decideButton = NewButton(b, "この大陸へ", UITheme.Accent, UITheme.LightText, 40f);
         RectTransform dr = (RectTransform)decideButton.transform;
         dr.anchorMin = dr.anchorMax = new Vector2(0.5f, 0f);
         dr.pivot = new Vector2(0.5f, 0f);
-        dr.anchoredPosition = new Vector2(0f, 40f);
+        dr.anchoredPosition = new Vector2(0f, 36f);
         dr.sizeDelta = new Vector2(460f, 110f);
         decideButton.onClick.AddListener(() => { if (!busy) StartCoroutine(Decide()); });
 
@@ -306,11 +368,10 @@ public class WorldMapView : MonoBehaviour
         selected = index;
         ContinentData c = continents[index];
 
-        nameText.text = $"第{c.continentNumber}大陸　{c.continentName}";
-        statusText.color = UITheme.SubText;
-        statusText.text = c.IsCleared ? "クリア済み"
-            : c.stages.Count == 0 ? "準備中（ステージがありません）"
-            : "挑戦中";
+        nameText.text = $"<size=60%>第{c.continentNumber}大陸</size>　{c.continentName}";
+        statusText.color = DetailKit.Sub;
+        statusText.text = StatusLine(c);
+        HighlightTag(index);
         decideButton.interactable = c.stages.Count > 0;
 
         Vector2 cursorTarget = MapToLocal(c.worldMapPosition);
@@ -330,12 +391,22 @@ public class WorldMapView : MonoBehaviour
         }
     }
 
+    // 状態の行：クリア済み（緑）・挑戦中（金）・準備中（灰）と、クリアしたステージの数
+    static string StatusLine(ContinentData c)
+    {
+        if (c.stages == null || c.stages.Count == 0) return "<color=#8A7C6A>準備中（ステージがありません）</color>";
+        int cleared = 0;
+        foreach (StageData st in c.stages) if (st != null && StageProgress.IsCleared(st)) cleared++;
+        string state = c.IsCleared ? "<color=#2E7D32><b>クリア済み</b></color>" : "<color=#B3741A><b>挑戦中</b></color>";
+        return $"{state}　ステージ {cleared} / {c.stages.Count}";
+    }
+
     // 地図の外（端の背景）が見えないよう、動かせる範囲を制限する
     Vector2 ClampContent(Vector2 position)
     {
         Vector2 max = Vector2.Max((content.rect.size - viewport.rect.size) * 0.5f, Vector2.zero);
         // 下の操作パネルぶん、大陸を少し上に寄せる
-        position.y += 110f;
+        position.y += 130f;
         return new Vector2(Mathf.Clamp(position.x, -max.x, max.x), Mathf.Clamp(position.y, -max.y, max.y));
     }
 
@@ -369,7 +440,7 @@ public class WorldMapView : MonoBehaviour
         if (statusText != null)
         {
             statusText.text = previous;
-            statusText.color = UITheme.SubText;
+            statusText.color = DetailKit.Sub;
         }
     }
 

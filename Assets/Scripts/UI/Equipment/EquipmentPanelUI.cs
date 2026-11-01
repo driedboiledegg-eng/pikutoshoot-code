@@ -132,6 +132,7 @@ public class EquipmentPanelUI : MonoBehaviour
 
     public void SwitchTab(EquipmentTab tab)
     {
+        if (tab != currentTab) OpenPopups.CloseDetails();   // ★ 2026-11-01 ほかのタブの詳細を開いたままにしない
         currentTab = tab;
         savedScrollPos = 1f;
         RememberEquipped();
