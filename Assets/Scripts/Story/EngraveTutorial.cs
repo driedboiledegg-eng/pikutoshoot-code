@@ -7,14 +7,16 @@ using UnityEngine;
 //   2章の2ステージ目をクリアしてホームに戻った時、一度だけ。強化が開いていること
 //   ①カード：刻印の仕組み（1本ずつ違う・メインとサブ・カケラで付け替え）
 //   ②装備している武器を1本選び、そのサブの枠（無ければメイン）に付けられる刻印のカケラを5個渡す
-//     （今のメインと共鳴する物があればそれ）
+//     （今のメインと共鳴する物があればそれ）。★ 2026-11-01 枠が1つも開いていない武器しか無ければ、
+//     その武器を Lv2 まで上げる分の枠を開けて渡す（案内のための特別。メインが開く）
+//   ここから刻印の付け替えが使えるようになる（Engravings.SwapUnlocked）
 //   ③「強化」を開く → 武器を選ぶ → 「刻印」→ 枠を押す → カケラで「つける」
 //   ④カード：共鳴の説明
 //   ほかの案内（FeatureGuide など）が終わるのを待ってから出す
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class EngraveTutorial : MonoBehaviour
 {
-    const string Id = "ch2_engrave_guide";
+    const string Id = Engravings.TutorialId;
     const int StageIndex = 1;   // 2章の何番目（0から）をクリアしたら
 
     public static void StartIfNeeded()
@@ -56,8 +58,15 @@ public class EngraveTutorial : MonoBehaviour
 
         // 相手の武器と枠、渡す刻印
         InventoryItem target = PickTarget(inv);
-        if (target == null) { Destroy(gameObject); yield break; }
+        if (target == null) { TutorialProgress.MarkCompleted(Id); Save(); Destroy(gameObject); yield break; }
         Engravings.EnsureRolled(target);
+        if (Engravings.OpenSlots(target) == 0)
+        {
+            // 枠が開いていない（C・R の Lv1）：案内のため、メインの枠が開くレベルまで上げる
+            target.level = Mathf.Max(target.level, Engravings.OpenLevel(target.weaponData.rarity, 0));
+            Engravings.FillOpenSlots(target);
+            if (target.isEquipped) inv.ApplyEquipmentToSlots();
+        }
         int slot = Engravings.OpenSlots(target) >= 2 ? 1 : 0;
         UniqueEffectType type = PickType(target, slot);
         if (type == UniqueEffectType.None) { Destroy(gameObject); yield break; }
@@ -72,10 +81,10 @@ public class EngraveTutorial : MonoBehaviour
         WeaponData data = target.weaponData;
         Sprite icon = data.iconSprite != null ? data.iconSprite : data.weaponSprite;
         string got = give > 0 ? $"\n「{Engravings.Name(type)}」のカケラが{give}個手に入った。" : "";
-        yield return HomeTutorial.Card("刻印",
-            "武器の刻印は、手に入れた1本ずつで違う。\n" +
-            "メインの枠は100%、サブの枠は60%の効き目。枠は強化で開く。\n" +
-            "武器を分解すると刻印の「カケラ」が手に入り、同じ物5個で好きな枠に付け替えられる。" + got, icon);
+        yield return HomeTutorial.Card("刻印の付け替えが使えるようになった",
+            "武器の刻印は、強化すると開く枠にランダムで付く。同じ武器でも1本ずつ違う。\n" +
+            "メインの枠は100%、サブの枠は60%の効き目。\n" +
+            "刻印の付いた武器を分解すると「カケラ」が手に入り、同じ物5個で好きな枠に付け替えられる。" + got, icon);
 
         // 強化を開く
         RectTransform nav = NavButton("StrengthenButton");
@@ -157,7 +166,7 @@ public class EngraveTutorial : MonoBehaviour
     }
 
     static int Score(InventoryItem i) =>
-        (Engravings.OpenSlots(i) >= 2 ? 10 : 0) + (i.weaponData.weaponType == WeaponType.Attack ? 1 : 0);
+        (Engravings.OpenSlots(i) >= 2 ? 10 : 0) + (Engravings.OpenSlots(i) >= 1 ? 5 : 0) + (i.weaponData.weaponType == WeaponType.Attack ? 1 : 0);
 
     // その枠に付けられて、まだ付いていない物。サブの枠なら今のメインと共鳴する物を先に
     static UniqueEffectType PickType(InventoryItem item, int slot)

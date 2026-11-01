@@ -681,7 +681,8 @@ public class WeaponDetailPanelUI : MonoBehaviour
         // ★ 2026-11-01 刻印の新しい仕組み（Engravings）：メイン1つ＋サブ3つ。枠はレア度と強化で開く
         //   押すと付け替え（カケラ。EngravePicker）、長押しで効果の吹き出し。下に効いている共鳴
         RectTransform head = AddSectionTitle("刻印", 300f);
-        TextMeshProUGUI hint = CreateText(head, $"押して付け替え　カケラ {Engravings.TotalFragments}", 22f, CardSub, TextAlignmentOptions.MidlineRight);
+        bool canSwap = Engravings.SwapUnlocked;   // ★ 2026-11-01 付け替えは2章の案内から
+        TextMeshProUGUI hint = CreateText(head, canSwap ? $"押して付け替え　カケラ {Engravings.TotalFragments}" : "長押しで効果", 22f, CardSub, TextAlignmentOptions.MidlineRight);
         SetRight(hint.rectTransform, 0f, 300f, 40f);
 
         var resonances = Engravings.ActiveResonances(currentItem);
@@ -748,7 +749,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
                     Stretch(t.rectTransform, 8f, 8f, 8f, 8f);
                 }
             }
-            else if (isOpen)
+            else if (isOpen && canSwap)
             {
                 TextMeshProUGUI plus = CreateText(disc.rectTransform, "＋", 40f, CardSub, TextAlignmentOptions.Center);
                 plus.raycastTarget = false;
@@ -778,6 +779,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
                 b.onClick.AddListener(() =>
                 {
                     if (tip != null && Time.unscaledTime - tip.LastHiddenAt < 0.15f) return;   // 長押しの吹き出しを閉じた指では開かない
+                    if (!Engravings.SwapUnlocked) { StoryUI.Ensure(); StoryUI.Whisper(Engravings.LockedMessage); return; }
                     EngravePicker.Open(currentItem, slotIndex, transform, () => { keepScroll = true; RefreshAll(); QuickEquipUI.RefreshAll(); });
                 });
             }
@@ -787,7 +789,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         float ry = -(MainSize + 50f);
         if (resonances.Count == 0)
         {
-            TextMeshProUGUI none = CreateText(area, "共鳴：メインとサブの組み合わせで効き目が増す（長押しで調べる）", 20f, CardSub, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI none = CreateText(area, canSwap ? "共鳴：メインとサブの組み合わせで効き目が増す（長押しで調べる）" : "刻印は強化すると開く。付け替えは2章を進めると使える", 20f, CardSub, TextAlignmentOptions.MidlineLeft);
             none.enableAutoSizing = true; none.fontSizeMin = 14f; none.fontSizeMax = 20f;
             SetBox(none.rectTransform, 24f, ry, 980f, 34f);
         }
@@ -812,7 +814,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
     {
         string where = slot == 0 ? "メインの枠（100%）" : $"サブの枠{slot}（{Engravings.SubRate * 100:0}%）";
         if (!isOpen) return $"<size=34><b>{where}</b></size>\n{(at == lv + 1 ? "<color=#7CE07A>次の強化で開く</color>" : $"<color=#B8ADA2>Lv{at}で開く</color>")}";
-        if (e == null) return $"<size=34><b>{where}</b></size>\n空いている。押して、カケラで刻印を付ける";
+        if (e == null) return $"<size=34><b>{where}</b></size>\n" + (Engravings.SwapUnlocked ? "空いている。押して、カケラで刻印を付ける" : "空いている");
         UniqueEffect eff = Engravings.EffectiveAt(currentItem, slot) ?? e;
         string body = $"<size=34><b>{Engravings.Label(eff)}</b></size>\n{Engravings.Desc(e.effectType)}\n<color=#B8ADA2>{where}</color>";
         if (slot == 0 && Engravings.IsFavorite(currentItem.weaponData, e.effectType)) body += "　<color=#F2C45A>この武器の得意な刻印 ×1.5</color>";

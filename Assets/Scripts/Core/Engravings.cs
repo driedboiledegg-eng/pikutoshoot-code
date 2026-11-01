@@ -4,10 +4,13 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 刻印（武器の固有効果）の新しい仕組み（2026-11-01。docs/ENGRAVING_PLAN.md）
 //   ・武器1本ずつに、手に入れた時にランダムで付く（以前は武器の種類ごとに決まっていた）
-//   ・枠は4つ：メイン1つ（100%）＋サブ3つ（60%）。枠はレア度と強化で開く（Lv5で全部）
-//       C・R   ：Lv1 で1つ、Lv2・Lv4・Lv5 で1つずつ
-//       SR・SSR：Lv1 で2つ、Lv3・Lv5 で1つずつ
-//       UR     ：Lv1 で3つ、Lv5 で1つ
+//   ・枠は4つ：メイン1つ（100%）＋サブ3つ（60%）。枠は強化で開く（Lv5で全部）
+//     ★ 2026-11-01 見直し：手に入れた時から付いていると序盤が簡単すぎたので、前の仕組み（Lv1は0、強化ごとに1つ）と同じ速さに。
+//       レア度の差は、メインが早く開くことだけ
+//       C・R   ：Lv2・Lv3・Lv4・Lv5 で1つずつ（Lv1 は無し）
+//       SR・SSR：Lv1 でメイン、Lv3・Lv4・Lv5 で1つずつ
+//       UR     ：Lv1 でメイン、Lv2・Lv3・Lv5 で1つずつ
+//   ・付け替え（カケラ）は2章の刻印の案内で使えるようになる（SwapUnlocked）。それまでは付いた刻印のまま
 //   ・動きを変える刻印（3連射・貫通・連鎖・追尾・跳弾・ブーメラン・複数ロック・反射）はメインにだけ付く
 //   ・武器ごとの得意な刻印（元のデータの Lv1 に付いていた物）は、ランダムで出やすく、メインに付けると1.5倍
 //   ・カケラ：分解・合成の材料にした武器の刻印1つにつき、その刻印のカケラ1個。同じ物5個で好きな枠に付け替えられる
@@ -26,12 +29,18 @@ public static class Engravings
     {
         switch (rarity)
         {
-            case WeaponRarity.UR: return slot < 3 ? 1 : 5;
+            case WeaponRarity.UR: return slot == 0 ? 1 : slot == 1 ? 2 : slot == 2 ? 3 : 5;
             case WeaponRarity.SSR:
-            case WeaponRarity.SR: return slot < 2 ? 1 : slot == 2 ? 3 : 5;
-            default: return slot == 0 ? 1 : slot == 1 ? 2 : slot == 2 ? 4 : 5;
+            case WeaponRarity.SR: return slot == 0 ? 1 : slot + 2;   // 1・3・4・5
+            default: return slot + 2;                                  // 2・3・4・5
         }
     }
+
+    // ━━━ 付け替えが使えるか（2026-11-01）━━━
+    //   2章の刻印の案内（EngraveTutorial）を始めた時から。案内が出なかった時のために、2章をクリアしていれば使える
+    public const string TutorialId = "ch2_engrave_guide";
+    public static bool SwapUnlocked => TutorialProgress.IsCompleted(TutorialId) || StoryProgress.ClearedChapters >= 2;
+    public const string LockedMessage = "刻印の付け替えは、2章を進めると使えるようになる";
 
     // 中身の無い刻印（effectType が None）は null にそろえる（Unity の直列化で空の物が入ることがある）
     static void Normalize(InventoryItem item)
@@ -266,6 +275,7 @@ public static class Engravings
     // カケラで付け替える。前に付いていた刻印はカケラ1個になって戻る
     public static bool SetFromFragments(InventoryItem item, int slot, UniqueEffectType t)
     {
+        if (!SwapUnlocked) return false;
         if (item == null || !IsOpen(item, slot) || !Allowed(item.weaponData, slot, t)) return false;
         if (FragmentCount(t) < FragmentsToSet) return false;
         AddFragments(t, -FragmentsToSet);

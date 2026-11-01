@@ -289,7 +289,7 @@ public class UpgradeWorkbench : MonoBehaviour
         hintFrame.gameObject.SetActive(!has);
         resultRect.gameObject.SetActive(has);
         buttonsRow.gameObject.SetActive(has);
-        if (engraveButton != null) engraveButton.gameObject.SetActive(has && target is InventoryItem);
+        if (engraveButton != null) engraveButton.gameObject.SetActive(has && target is InventoryItem && Engravings.SwapUnlocked);   // ★ 付け替えは2章の案内から
         materialsLabel.gameObject.SetActive(true);
         pedestal.color = has ? Color.white : new Color(0.75f, 0.75f, 0.75f);
 
