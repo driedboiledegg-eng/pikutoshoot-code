@@ -101,6 +101,9 @@ public class ItemSortBar : MonoBehaviour
         return sortBar;
     }
 
+    // ★ 2026-11-01 見やすく作り直し（以前は栞の形の小さな札が左に寄っていて、文字が読めなかった）
+    //   上の段：「並び」＋ 入手順・レア度・レベル・種類（つながった切り替え）＋ 向き（高い順・低い順など）
+    //   下の段：表示（全部・装備中・レア度）と種類の絞り込み。帯の幅いっぱいに割り付ける
     void Build(RectTransform bar)
     {
         // 前に選んだ並べ方を覚えておく
@@ -110,18 +113,22 @@ public class ItemSortBar : MonoBehaviour
         string[] names = { "入手順", "レア度", "レベル", "種類" };
         SortMode[] modes = { SortMode.Acquired, SortMode.Rarity, SortMode.Level, SortMode.Kind };
 
+        TextMeshProUGUI head = UITheme.NewText(bar, "並び", 24f, UITheme.SubText, TextAlignmentOptions.Center, "SortLabel");
+        Span((RectTransform)head.transform, 0f, 0.1f, 8f, 52f);
+
+        const float x0 = 0.1f, x1 = 0.84f;
         for (int i = 0; i < names.Length; i++)
         {
             SortMode mode = modes[i];
-            Button button = NewButton(bar, names[i], 22f);
-            UITheme.PlaceTopLeft((RectTransform)button.transform,
-                12f + i * 122f, 8f, 116f, 52f);
+            Button button = NewButton(bar, names[i], 24f);
+            float a = Mathf.Lerp(x0, x1, i / (float)names.Length), b = Mathf.Lerp(x0, x1, (i + 1) / (float)names.Length);
+            Span((RectTransform)button.transform, a, b, 8f, 52f, 2f);
             button.onClick.AddListener(() => SetSort(mode));
             sortButtons[i] = button;
         }
 
-        reverseButton = NewButton(bar, "逆順", 22f);
-        UITheme.PlaceTopLeft((RectTransform)reverseButton.transform, 12f + 4 * 122f + 8f, 8f, 110f, 52f);
+        reverseButton = NewButton(bar, "高い順", 22f);
+        Span((RectTransform)reverseButton.transform, x1, 1f, 8f, 52f, 6f);
         reverseButton.onClick.AddListener(() =>
         {
             reverse = !reverse;
@@ -131,29 +138,59 @@ public class ItemSortBar : MonoBehaviour
         });
 
         filterButton = NewButton(bar, "", 22f);
-        UITheme.PlaceTopLeft((RectTransform)filterButton.transform, 12f, 68f, 300f, 52f);
+        Span((RectTransform)filterButton.transform, 0f, 0.5f, 68f, 52f, 6f);
         filterLabel = filterButton.GetComponentInChildren<TextMeshProUGUI>(true);
         filterButton.onClick.AddListener(NextFilter);
 
         kindButton = NewButton(bar, "", 22f);
-        UITheme.PlaceTopLeft((RectTransform)kindButton.transform, 324f, 68f, 300f, 52f);
+        Span((RectTransform)kindButton.transform, 0.5f, 1f, 68f, 52f, 6f);
         kindLabel = kindButton.GetComponentInChildren<TextMeshProUGUI>(true);
         kindButton.onClick.AddListener(NextKind);
 
         RefreshButtons();
     }
 
+    // 帯の幅の割合（a〜b）で横に置く。pad は左右の隙間、12 は帯の両端の余白
+    static void Span(RectTransform rt, float a, float b, float top, float height, float pad = 0f)
+    {
+        rt.anchorMin = new Vector2(a, 1f);
+        rt.anchorMax = new Vector2(b, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.offsetMin = new Vector2((a <= 0f ? 12f : 0f) + pad, -top - height);
+        rt.offsetMax = new Vector2(-(b >= 1f ? 12f : 0f) - pad, -top);
+    }
+
     Button NewButton(Transform parent, string text, float fontSize)
     {
         Image bg = UITheme.NewPanel(parent, UITheme.PanelRaised, "Button", true);
+        bg.sprite = GeneratedSprites.RoundedRect;
+        bg.type = Image.Type.Sliced;
+        bg.gameObject.AddComponent<PaperSkinned>();   // 紙の塗り直しで形を変えられないように
         TextMeshProUGUI label = UITheme.NewText(bg.rectTransform, text, fontSize,
             UITheme.Text, TextAlignmentOptions.Center, "Label");
         label.textWrappingMode = TextWrappingModes.NoWrap;
-        UITheme.Stretch(label.rectTransform, 4f, 0f, 4f, 0f);
+        label.enableAutoSizing = true; label.fontSizeMin = 16f; label.fontSizeMax = fontSize;
+        UITheme.Stretch(label.rectTransform, 6f, 0f, 6f, 0f);
 
         Button button = bg.gameObject.AddComponent<Button>();
         button.targetGraphic = bg;
         return button;
+    }
+
+    // 選んでいる札：濃い茶に白い文字。選んでいない札：紙の色に墨の文字
+    static void Style(Button b, bool on, Color onColor)
+    {
+        if (b == null) return;
+        Image img = b.targetGraphic as Image;
+        if (img != null) img.color = on ? onColor : UITheme.PanelRaised;
+        ColorBlock c = b.colors;
+        c.normalColor = c.selectedColor = Color.white;
+        c.highlightedColor = new Color(1f, 0.97f, 0.9f);
+        c.pressedColor = new Color(0.85f, 0.8f, 0.72f);
+        c.disabledColor = Color.white;
+        b.colors = c;
+        TextMeshProUGUI t = b.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (t != null) { t.color = on ? UITheme.LightText : UITheme.Text; t.fontStyle = on ? FontStyles.Bold : FontStyles.Normal; }
     }
 
     void SetSort(SortMode mode)
@@ -186,24 +223,22 @@ public class ItemSortBar : MonoBehaviour
         SortMode[] modes = { SortMode.Acquired, SortMode.Rarity, SortMode.Level, SortMode.Kind };
 
         for (int i = 0; i < sortButtons.Length; i++)
-        {
-            if (sortButtons[i] == null) continue;
+            Style(sortButtons[i], modes[i] == sortMode, UITheme.Line);
 
-            bool selected = modes[i] == sortMode;
-            UIArt.Tab(sortButtons[i], selected);   // ★ 栞の形のタブ（2026-10-22）
+        // 逆順：今の向きを文字で見せる（入手順は「新しい順／古い順」、ほかは「高い順／低い順」）
+        if (reverseButton != null)
+        {
+            TextMeshProUGUI rl = reverseButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (rl != null)
+                rl.text = sortMode == SortMode.Acquired ? (reverse ? "新しい順" : "古い順")
+                        : sortMode == SortMode.Kind ? (reverse ? "逆順" : "通常")
+                        : (reverse ? "低い順" : "高い順");
+            Style(reverseButton, reverse, UITheme.Line);
         }
-        if (reverseButton != null) UIArt.Tab(reverseButton, reverse);
 
         if (filterLabel != null)
-            filterLabel.text = $"表示：{FilterName(filterMode)}　{lastCount}件";
-
-        if (filterButton != null)
-        {
-            Image bg = filterButton.targetGraphic as Image;
-            if (bg != null)
-                bg.color = filterMode == FilterMode.All
-                    ? UITheme.PanelRaised : UITheme.Accent;
-        }
+            filterLabel.text = $"表示：{FilterName(filterMode)}　<size=80%>{lastCount}件</size>";
+        Style(filterButton, filterMode != FilterMode.All, UITheme.Accent);
 
         int kind = lastType != null && kindFilter.TryGetValue(lastType, out int kk) ? kk : 0;
         string[] opts = lastType != null ? KindOptions(lastType) : new[] { "全部" };
@@ -211,8 +246,7 @@ public class ItemSortBar : MonoBehaviour
         if (kindButton != null)
         {
             kindButton.gameObject.SetActive(opts.Length > 1);
-            Image bg = kindButton.targetGraphic as Image;
-            if (bg != null) bg.color = kind == 0 ? UITheme.PanelRaised : UITheme.Accent;
+            Style(kindButton, kind != 0, UITheme.Accent);
         }
     }
 

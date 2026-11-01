@@ -34,6 +34,9 @@ public class EquipmentPanelUI : MonoBehaviour
 
     // 並べ替え・絞り込みの帯（コードで一覧の上に作る）
     private ItemSortBar sortBar;
+    // ★ 2026-11-01 右上の枠：今装備している物（押すと外す）
+    private EquippedListUI equippedList;
+    private bool topFitted;
 
     private EquipmentTab currentTab = EquipmentTab.Weapon;
     private List<GameObject> itemUIList = new List<GameObject>();
@@ -61,6 +64,11 @@ public class EquipmentPanelUI : MonoBehaviour
             WeaponPreview.Attach(previewArea, 6f);
         }
 
+        // ★ 2026-11-01 上の右の枠：今装備している物を、クイック装備と同じ札で並べる
+        RectTransform slotArea = equipmentPanel.transform.Find("TopArea/QuickSlotArea") as RectTransform;
+        if (slotArea != null && equippedList == null)
+            equippedList = EquippedListUI.Attach(slotArea, this, slotCountText, skillCostText);
+
         if (scrollRect == null)
             scrollRect = itemGridContent
                 .GetComponentInParent<ScrollRect>();
@@ -70,6 +78,26 @@ public class EquipmentPanelUI : MonoBehaviour
         if (weaponTabButton != null && skillTabButton != null && accessoryTabButton != null)
             TabOrder.Arrange(weaponTabButton.transform, skillTabButton.transform, accessoryTabButton.transform);
         SwitchTab(EquipmentTab.Weapon);
+        if (!topFitted) StartCoroutine(FitTopArea());
+    }
+
+    // ★ 2026-11-01 上の枠（プレビュー・装備中）を、並べ替えの帯のすぐ上まで伸ばす（間が空いていた）
+    System.Collections.IEnumerator FitTopArea()
+    {
+        yield return null;
+        RectTransform top = equipmentPanel.transform.Find("TopArea") as RectTransform;
+        RectTransform bar = equipmentPanel.transform.Find("ItemSortBar") as RectTransform;
+        RectTransform parent = top != null ? top.parent as RectTransform : null;
+        if (top == null || bar == null || parent == null) yield break;
+        Canvas.ForceUpdateCanvases();
+        Vector3[] t = new Vector3[4], b = new Vector3[4], p = new Vector3[4];
+        top.GetWorldCorners(t); bar.GetWorldCorners(b); parent.GetWorldCorners(p);
+        float scale = Mathf.Max(0.0001f, top.lossyScale.y);
+        float inset = (p[1].y - t[1].y) / scale;
+        float height = (t[1].y - b[1].y) / scale - 10f;
+        if (height > top.rect.height) top.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, inset, height);
+        topFitted = true;
+        if (equippedList != null) equippedList.Refresh(currentTab);
     }
 
     public void ClosePanel()
@@ -186,6 +214,7 @@ public class EquipmentPanelUI : MonoBehaviour
 
         if (currentTab == EquipmentTab.Skill)
             UpdateSkillCostDisplay();
+        if (equippedList != null) equippedList.Refresh(currentTab);
 
         if (scrollRect != null)
             StartCoroutine(RestoreScrollPos());

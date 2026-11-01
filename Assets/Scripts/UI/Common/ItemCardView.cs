@@ -41,6 +41,7 @@ public class ItemCardView : MonoBehaviour
         public string levelLabel;   // 「Lv 3」。空なら非表示
         public int level;           // ★ 2026-10-28：強化のレベル（0 なら levelLabel の数字を使う）。高いほど豪華に光る
         public string subLabel;     // 「コスト 4」など。空なら非表示
+        public string costLabel;    // ★ 2026-11-01 スキルのコスト。窓の左下に小さな札で出す（空なら非表示）
         public int rarity;          // 0=C 1=R 2=SR 3=SSR 4=UR
         public Color rarityColor;   // 省略可（入れた時だけ色を上書きする）
         public Badge[] badges;      // 属性・攻防など（最大3つ）
@@ -279,6 +280,8 @@ public class ItemCardView : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     bool art;
     RectTransform artRoot;
+    Image costPill;            // ★ 2026-11-01 スキルのコストの札
+    TextMeshProUGUI costText;
     // ★ ほかの部品（ショップの予約ボタンなど）を、絵の窓の角に置くため
     public RectTransform ArtRoot => artRoot;
     public Vector2 WindowTopLeft { get; private set; }   // ArtRoot の中の位置（0〜1）
@@ -409,6 +412,32 @@ public class ItemCardView : MonoBehaviour
             Corner(quickTag.rectTransform, 0.06f, 1f, r, new Vector2(0.5f, 0.75f), Vector2.zero, new Vector2(40f, 64f));
             quickTag.transform.SetAsLastSibling();
             nameText.fontSizeMax = 26f;
+        }
+
+        // ★ 2026-11-01 スキルのコスト：窓の左下の札（装備のコストの上限を見ながら選べるように）
+        bool hasCost = !string.IsNullOrEmpty(info.costLabel);
+        if (hasCost && costPill == null)
+        {
+            costPill = CreateImage(artRoot, new Color(0.3f, 0.2f, 0.42f, 0.92f), GeneratedSprites.RoundedRect);
+            costPill.type = Image.Type.Sliced;
+            costPill.raycastTarget = false;
+            costText = CreateText(costPill.rectTransform, "", 20f, new Color(1f, 0.95f, 0.85f), TextAlignmentOptions.Center);
+            costText.textWrappingMode = TextWrappingModes.NoWrap;
+            costText.fontStyle = FontStyles.Bold;
+            RectTransform ct = costText.rectTransform;
+            ct.anchorMin = Vector2.zero; ct.anchorMax = Vector2.one; ct.offsetMin = ct.offsetMax = Vector2.zero;
+        }
+        if (costPill != null)
+        {
+            costPill.gameObject.SetActive(hasCost);
+            if (hasCost)
+            {
+                costText.text = info.costLabel;
+                costText.fontSize = quick ? 18f : 22f;
+                float cw = costText.GetPreferredValues(info.costLabel).x + 16f;
+                Corner(costPill.rectTransform, w.xMin, w.yMin, r, new Vector2(0f, 0f), new Vector2(3f, 3f), new Vector2(cw, quick ? 26f : 32f));
+                costPill.transform.SetAsLastSibling();
+            }
         }
 
         if (equipGlow != null) equipGlow.gameObject.SetActive(info.equipped);
