@@ -69,6 +69,11 @@ public class EquipmentPanelUI : MonoBehaviour
         if (slotArea != null && equippedList == null)
             equippedList = EquippedListUI.Attach(slotArea, this, slotCountText, skillCostText);
 
+        // ★ 2026-11-01 左下の「ビルド」：今の装備を名前をつけて保存・呼び出し（BuildPanelUI）
+        BuildPanelUI.AttachButton(equipmentPanel, () => SwitchTab(currentTab));
+        Transform buildPanel = equipmentPanel.transform.Find("BuildPanel");
+        if (buildPanel != null) buildPanel.gameObject.SetActive(false);
+
         if (scrollRect == null)
             scrollRect = itemGridContent
                 .GetComponentInParent<ScrollRect>();

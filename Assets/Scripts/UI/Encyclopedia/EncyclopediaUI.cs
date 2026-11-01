@@ -474,7 +474,7 @@ public class EncyclopediaUI : MonoBehaviour
     {
         if (string.IsNullOrEmpty(search)) return true;
         if (!isKnown || string.IsNullOrEmpty(name)) return false;
-        return name.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0;
+        return NameSearch.Matches(name, search);   // ★ 2026-11-01 ひらがな・カタカナ・ローマ字・読みでも当たる
     }
 
     // 一覧の1マス

@@ -13,6 +13,9 @@ public static class GameOverAdvice
     {
         public string title;
         public string body;
+        // ★ 2026-11-01 おすすめの武器・スキル（図鑑で見つけている物だけ。AdviceRecommend）
+        public List<WeaponData> weapons;
+        public List<SkillData> skills;
     }
 
     // 敵の名前（Prefab の名前の始め）→ 助言。上ほど優先
@@ -105,17 +108,20 @@ public static class GameOverAdvice
             foreach (string n in alive)
                 if (n.StartsWith(row.enemy))
                 {
-                    Set(row.title, row.body);
+                    Set(row.title, row.body, AdviceRecommend.Wants.TryGetValue(row.enemy, out string want) ? want : AdviceRecommend.GeneralWants);
                     return;
                 }
         }
         var g = General[Random.Range(0, General.Length)];
-        Set(g.title, g.body);
+        Set(g.title, g.body, AdviceRecommend.GeneralWants);
     }
 
-    static void Set(string title, string body)
+    static void Set(string title, string body, string wants)
     {
-        Current = new Advice { title = title, body = body };
+        Advice a = new Advice { title = title, body = body, weapons = new List<WeaponData>(), skills = new List<SkillData>() };
+        try { AdviceRecommend.Pick(wants, a.weapons, a.skills); }
+        catch (System.Exception e) { Debug.LogWarning("おすすめを選べなかった：" + e.Message); }
+        Current = a;
         HasAdvice = true;
     }
 

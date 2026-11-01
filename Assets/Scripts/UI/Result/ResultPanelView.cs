@@ -458,6 +458,13 @@ public class ResultPanelView : MonoBehaviour
     const float ListSide = 76f, ListTopGap = 20f, FrameBorder = 44f;
     Image adviceBox;
     TextMeshProUGUI adviceTitle, adviceBody;
+    // ★ 2026-11-01 おすすめの武器・スキルの段（助言の紙の下の方。ある時だけ紙を伸ばす）
+    const float RecHeight = 176f;
+    RectTransform recRow;
+    float AdviceH => AdviceHeight + (HasRecs ? RecHeight : 0f);
+    static bool HasRecs => GameOverAdvice.HasAdvice
+        && ((GameOverAdvice.Current.weapons != null && GameOverAdvice.Current.weapons.Count > 0)
+         || (GameOverAdvice.Current.skills != null && GameOverAdvice.Current.skills.Count > 0));
 
     void ApplyAdvice(bool show)
     {
@@ -479,12 +486,72 @@ public class ResultPanelView : MonoBehaviour
         {
             adviceTitle.text = "次に勝つために：" + GameOverAdvice.Current.title;
             adviceBody.text = GameOverAdvice.Current.body;
+            UITheme.PlaceTopStretch(adviceBox.rectTransform, 36f, AdviceTop, AdviceH);
+            BuildRecommend();
         }
 
         // 手に入れたものの見出しと一覧を、助言の分だけ下へ
-        float shift = show ? AdviceHeight + 16f : 0f;
+        float shift = show ? AdviceH + 16f : 0f;
         Transform scroll = transform.Find("DropScrollView");
         if (scroll != null) UITheme.Inset((RectTransform)scroll, ListSide, ListTop + shift + ListTopGap, ListSide, ListBottom);
+    }
+
+    // ★ 2026-11-01 おすすめ：図鑑で見つけている武器・スキルの中から、助言に合う物を並べる。長押しで説明
+    void BuildRecommend()
+    {
+        if (recRow != null) { Destroy(recRow.gameObject); recRow = null; }
+        if (!HasRecs || adviceBox == null) return;
+        recRow = UITheme.NewRect("Recommend", adviceBox.rectTransform);
+        recRow.anchorMin = new Vector2(0f, 0f); recRow.anchorMax = new Vector2(1f, 0f);
+        recRow.pivot = new Vector2(0.5f, 0f);
+        recRow.offsetMin = new Vector2(52f, 26f); recRow.offsetMax = new Vector2(-52f, 26f + RecHeight - 26f);
+
+        TextMeshProUGUI head = UITheme.NewText(recRow, "おすすめ", 26f, UITheme.Danger, TextAlignmentOptions.MidlineLeft, "Label");
+        head.fontStyle = FontStyles.Bold;
+        RectTransform hr = head.rectTransform;
+        hr.anchorMin = new Vector2(0f, 0f); hr.anchorMax = new Vector2(0f, 1f);
+        hr.pivot = new Vector2(0f, 0.5f);
+        hr.anchoredPosition = Vector2.zero; hr.sizeDelta = new Vector2(130f, 0f);
+
+        float h = RecHeight - 26f, w = h * 0.76f, x = 136f;
+        GameOverAdvice.Advice a = GameOverAdvice.Current;
+        if (a.weapons != null)
+            foreach (WeaponData d in a.weapons)
+            {
+                WeaponData wd = d;
+                bool owned = ItemTips.IsOwned(wd);
+                AddRec(x, w, h, d.iconSprite != null ? d.iconSprite : d.weaponSprite, d.weaponName, (int)d.rarity, "武器", owned, () => ItemTips.Weapon(wd));
+                x += w + 10f;
+            }
+        if (a.skills != null)
+            foreach (SkillData d in a.skills)
+            {
+                SkillData sd = d;
+                AddRec(x, w, h, d.iconSprite, d.skillName, d.rarity, "スキル", ItemTips.IsOwned(sd), () => ItemTips.Skill(sd));
+                x += w + 10f;
+            }
+    }
+
+    void AddRec(float x, float w, float h, Sprite icon, string name, int rarity, string tag, bool owned, System.Func<string> tip)
+    {
+        GameObject card = SkillFrameCard.Create(recRow, icon, name, rarity, true, tag);
+        RectTransform rt = (RectTransform)card.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.pivot = new Vector2(0f, 0.5f);
+        rt.anchoredPosition = new Vector2(x, 0f);
+        rt.sizeDelta = new Vector2(w, h);
+        Graphic g = card.GetComponent<Graphic>();
+        if (g != null) LongPressTip.Add(g, tip);
+        if (owned)
+        {
+            Image pill = UITheme.NewPill(rt, "所持", new Color(0.18f, 0.55f, 0.24f), Color.white, 16f);
+            foreach (Graphic pg in pill.GetComponentsInChildren<Graphic>()) pg.raycastTarget = false;
+            RectTransform p = pill.rectTransform;
+            p.anchorMin = p.anchorMax = new Vector2(1f, 1f);
+            p.pivot = new Vector2(1f, 1f);
+            p.anchoredPosition = new Vector2(0f, 0f);
+            p.sizeDelta = new Vector2(54f, 26f);
+        }
     }
 }
 

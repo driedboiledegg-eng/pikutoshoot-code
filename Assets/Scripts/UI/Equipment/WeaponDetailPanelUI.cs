@@ -235,7 +235,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
     // 武器の絵の後ろの細い輪
     static Sprite ringSprite;
-    static Sprite Ring
+    internal static Sprite Ring   // ★ 2026-11-01 スキル・アクセサリの詳細（DetailHero）でも使う
     {
         get
         {

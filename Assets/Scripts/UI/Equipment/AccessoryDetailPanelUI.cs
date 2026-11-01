@@ -158,52 +158,17 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         scroll.verticalNormalizedPosition = 1f;
     }
 
+    // ★ 2026-11-01 武器の詳細と同じ形に（大きな絵の窓）。DetailHero
     void BuildHeader(AccessoryData data, int lv)
     {
-        RectTransform head = UITheme.NewRect("Header", content);
-        DetailKit.Height(head, 300f);
-
-        GameObject frame = SkillFrameCard.Create(head, data.iconSprite, data.accessoryName, data.rarity, true, null);
-        DetailKit.PlaceTL((RectTransform)frame.transform, 0f, 0f, 220f, 290f);
-
-        TextMeshProUGUI name = DetailKit.Text(head, data.accessoryName, 50f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, true, "Name");
-        name.enableAutoSizing = true; name.fontSizeMin = 30f; name.fontSizeMax = 50f;
-        DetailKit.PlaceTL(name.rectTransform, 244f, 8f, 600f, 64f);
-
         int r = Mathf.Clamp(data.rarity, 0, RarityLabels.Length - 1);
-        RectTransform pill = DetailKit.Pill(head, RarityLabels[r], RarityColor(r), Color.white, 44f, 24f);
-        DetailKit.PlaceTL(pill, 244f, 84f, pill.sizeDelta.x, 44f);
-        TextMeshProUGUI lvText = DetailKit.Text(head, lv >= MaxLevel ? $"Lv {lv} MAX" : $"Lv {lv}", 34f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, true, "Lv");
-        float lvW = lvText.GetPreferredValues(lvText.text).x;
-        DetailKit.PlaceTL(lvText.rectTransform, 256f + pill.sizeDelta.x, 80f, lvW + 10f, 52f);
-        RectTransform pips = DetailKit.Pips(head, lv, MaxLevel, 26f);
-        DetailKit.PlaceTL(pips, 276f + pill.sizeDelta.x + lvW, 93f, pips.sizeDelta.x, 26f);
-
-        TextMeshProUGUI desc = DetailKit.Text(head, data.description, 25f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Desc");
-        desc.textWrappingMode = TextWrappingModes.Normal;
-        // ★ 2026-11-01 長い説明を「…」で切らずに全文出す。入りきらない分だけ見出しを縦に伸ばし、★と鍵を下へずらす
-        desc.overflowMode = TextOverflowModes.Overflow;
-        float descW = (content.rect.width > 1f ? content.rect.width : 940f) - 334f;
-        float descH = Mathf.Max(88f, desc.GetPreferredValues(data.description, descW, 0f).y + 4f);
-        float extra = descH - 88f;
-        DetailKit.Height(head, 300f + extra);
-        desc.rectTransform.anchorMin = new Vector2(0f, 1f); desc.rectTransform.anchorMax = new Vector2(1f, 1f);
-        desc.rectTransform.pivot = new Vector2(0f, 1f);
-        desc.rectTransform.offsetMin = new Vector2(244f, -144f - descH); desc.rectTransform.offsetMax = new Vector2(-90f, -144f);
-
-        Button fav = DetailKit.IconButton(head, currentItem.isFavorite ? "Icons/icon_star_on" : "Icons/icon_star_off", currentItem.isFavorite, () =>
-        {
-            if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleAccessoryFavorite(currentItem.uniqueId);
-            RefreshUI();
-        }, 64f);
-        DetailKit.PlaceTL((RectTransform)fav.transform, 244f, 236f + extra, 64f, 64f);
-        Button lk = DetailKit.IconButton(head, "Icons/icon_lock", currentItem.isLocked, () =>
-        {
-            if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleAccessoryLock(currentItem.uniqueId);
-            RefreshUI();
-        }, 64f);
-        DetailKit.PlaceTL((RectTransform)lk.transform, 320f, 236f + extra, 64f, 64f);
+        DetailHero.Build(content, data.iconSprite, data.accessoryName, r, RarityLabels[r], RarityColor(r),
+            lv, MaxLevel, null, currentItem.isFavorite, currentItem.isLocked,
+            () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleAccessoryFavorite(currentItem.uniqueId); RefreshUI(); },
+            () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleAccessoryLock(currentItem.uniqueId); RefreshUI(); },
+            data.description);
     }
+
 
     // 攻撃・防御・HP のボーナス（そのLvの値。0 の物は出さない）
     void BuildBonuses(AccessoryData data, int lv, bool isMax)
