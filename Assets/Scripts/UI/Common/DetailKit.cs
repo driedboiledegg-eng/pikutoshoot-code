@@ -195,6 +195,27 @@ public static class DetailKit
         return img.rectTransform;
     }
 
+    // ★ 2026-11-01 幅いっぱいの札。長い文は「…」で切らずに折り返し、その分だけ高くする
+    //   flow は幅と高さを子に任せる縦の並び（VerticalLayoutGroup）。width は札の幅（分からなければ目安）
+    public static RectTransform WideTag(Transform flow, string text, Color bg, Color fg, float width,
+        float fontSize = 26f, float minHeight = 64f)
+    {
+        Image img = UITheme.NewPanel(flow, bg, "Tag");
+        Sprite sp = UIArt.Get("Kit/tag_pill");
+        if (sp != null) { img.sprite = sp; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 0.4f; }
+        else { img.sprite = GeneratedSprites.RoundedRect; img.type = Image.Type.Sliced; }
+        img.raycastTarget = false;
+        TextMeshProUGUI t = Text(img.rectTransform, text, fontSize, fg, TextAlignmentOptions.MidlineLeft, true);
+        t.textWrappingMode = TextWrappingModes.Normal;
+        t.overflowMode = TextOverflowModes.Overflow;
+        UITheme.Stretch(t.rectTransform, 24f, 8f, 16f, 8f);
+        float h = Mathf.Max(minHeight, t.GetPreferredValues(text, width - 40f, 0f).y + 20f);
+        LayoutElement le = img.gameObject.AddComponent<LayoutElement>();
+        le.preferredHeight = le.minHeight = h;
+        le.flexibleWidth = 1f;
+        return img.rectTransform;
+    }
+
     // 札を横に並べる行（入りきらなければ縮めず折り返さない。数は少ない前提）
     public static RectTransform Row(Transform parent, float height, float spacing = 10f, TextAnchor align = TextAnchor.MiddleLeft)
     {

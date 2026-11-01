@@ -188,23 +188,28 @@ public class SkillDetailPanelUI : MonoBehaviour
 
         TextMeshProUGUI desc = DetailKit.Text(head, data.description, 25f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Desc");
         desc.textWrappingMode = TextWrappingModes.Normal;
-        desc.overflowMode = TextOverflowModes.Ellipsis;
+        // ★ 2026-11-01 長い説明を「…」で切らずに全文出す。入りきらない分だけ見出しを縦に伸ばし、★と鍵を下へずらす
+        desc.overflowMode = TextOverflowModes.Overflow;
+        float descW = (content.rect.width > 1f ? content.rect.width : 940f) - 334f;
+        float descH = Mathf.Max(88f, desc.GetPreferredValues(data.description, descW, 0f).y + 4f);
+        float extra = descH - 88f;
+        DetailKit.Height(head, 300f + extra);
         desc.rectTransform.anchorMin = new Vector2(0f, 1f); desc.rectTransform.anchorMax = new Vector2(1f, 1f);
         desc.rectTransform.pivot = new Vector2(0f, 1f);
-        desc.rectTransform.offsetMin = new Vector2(244f, -232f); desc.rectTransform.offsetMax = new Vector2(-90f, -144f);
+        desc.rectTransform.offsetMin = new Vector2(244f, -144f - descH); desc.rectTransform.offsetMax = new Vector2(-90f, -144f);
 
         Button fav = DetailKit.IconButton(head, currentItem.isFavorite ? "Icons/icon_star_on" : "Icons/icon_star_off", currentItem.isFavorite, () =>
         {
             if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillFavorite(currentItem.uniqueId);
             RefreshUI();
         }, 64f);
-        DetailKit.PlaceTL((RectTransform)fav.transform, 244f, 236f, 64f, 64f);
+        DetailKit.PlaceTL((RectTransform)fav.transform, 244f, 236f + extra, 64f, 64f);
         Button lk = DetailKit.IconButton(head, "Icons/icon_lock", currentItem.isLocked, () =>
         {
             if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillLock(currentItem.uniqueId);
             RefreshUI();
         }, 64f);
-        DetailKit.PlaceTL((RectTransform)lk.transform, 320f, 236f, 64f, 64f);
+        DetailKit.PlaceTL((RectTransform)lk.transform, 320f, 236f + extra, 64f, 64f);
     }
 
     void BuildStats(SkillData data, SkillLevelData cur, SkillLevelData next, bool isMax)
@@ -321,18 +326,19 @@ public class SkillDetailPanelUI : MonoBehaviour
 
         Section("効果");
         RectTransform flow = UITheme.NewRect("Effects", content);
-        GridLayoutGroup g = flow.gameObject.AddComponent<GridLayoutGroup>();
-        g.cellSize = new Vector2(320f, 56f);
-        g.spacing = new Vector2(12f, 12f);
-        g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        g.constraintCount = 3;
+        // ★ 2026-11-01 3列の札だと長い効果が見切れていた。幅いっぱいの札を縦に並べ、長い文は折り返す
+        VerticalLayoutGroup v = flow.gameObject.AddComponent<VerticalLayoutGroup>();
+        v.spacing = 10f;
+        v.childControlWidth = true; v.childForceExpandWidth = true;
+        v.childControlHeight = true; v.childForceExpandHeight = false;
+        float w = content.rect.width > 1f ? content.rect.width : 940f;
         foreach (var (e, at) in list)
         {
             bool have = at <= lv, isNext = at == lv + 1;
             Color bg = !have ? (isNext ? new Color(0.2f, 0.6f, 0.28f) : new Color(0.62f, 0.58f, 0.54f))
                 : IsHarmful(e.effectType) ? new Color(0.78f, 0.22f, 0.18f) : new Color(0.45f, 0.36f, 0.28f);
             string label = EffectLabel(e.effectType, e.effectValue) + (have ? "" : isNext ? "　次" : $"　Lv{at}");
-            DetailKit.Pill(flow, label, bg, Color.white, 56f, 24f);
+            DetailKit.WideTag(flow, label, bg, Color.white, w, 24f, 56f);
         }
     }
 

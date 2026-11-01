@@ -534,6 +534,8 @@ public class ResultManager : MonoBehaviour
                 card.GetComponent<DropItemCardUI>();
             if (cardUI != null)
                 cardUI.Setup(item);
+            WeaponData w = item;
+            AddTip(card, () => ItemTips.Weapon(w, true, false));   // ★ 2026-11-01 長押しで中身
 
             dropCardList.Add(card);
         }
@@ -550,6 +552,8 @@ public class ResultManager : MonoBehaviour
                 card.GetComponent<DropItemCardUI>();
             if (cardUI != null)
                 cardUI.SetupSkill(skill); // ★ スキル用のSetupを呼ぶ
+            SkillData sk = skill;
+            AddTip(card, () => ItemTips.Skill(sk, true, false));   // ★ 2026-11-01 長押しで中身
 
             dropCardList.Add(card);
         }
@@ -561,8 +565,19 @@ public class ResultManager : MonoBehaviour
             GameObject card = Instantiate(dropItemCardPrefab, dropItemContent);
             DropItemCardUI cardUI = card.GetComponent<DropItemCardUI>();
             if (cardUI != null) cardUI.SetupAccessory(a);
+            AccessoryData ac = a;
+            AddTip(card, () => ItemTips.Accessory(ac, true, false));   // ★ 2026-11-01 長押しで中身
             dropCardList.Add(card);
         }
+    }
+
+    // ★ 2026-11-01 手に入れた物のカードを長押しすると、説明の吹き出しを出す
+    static void AddTip(GameObject card, System.Func<string> text)
+    {
+        if (card == null) return;
+        Graphic g = card.GetComponent<Graphic>();
+        if (g == null) g = card.GetComponentInChildren<Graphic>();
+        if (g != null) LongPressTip.Add(g, text);
     }
 
     void AddCurrencyCard(string icon, int amount, string label)

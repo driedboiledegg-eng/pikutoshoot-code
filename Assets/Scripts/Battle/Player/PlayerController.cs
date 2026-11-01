@@ -222,7 +222,11 @@ public class PlayerController : MonoBehaviour
     // ━━━ HPの節目（2026-10-31）━━━
     //   1回の攻撃では、HPの50%・25%の節目を越えて減らない。節目で止まったら、画面の縁が赤く光り、少しの間受けるダメージが半分になる
     //   回復して節目より上に戻れば、また効く
+    //   ★ 2026-11-01 ただし一度効いた節目は、しばらく（ThresholdCooldown 秒）効かない
+    //     （持続回復で節目のすぐ上に戻るたびに止まり続け、50%から削れなかった）
     static readonly float[] Thresholds = { 0.5f, 0.25f };
+    const float ThresholdCooldown = 10f;
+    readonly float[] thresholdReadyAt = new float[2];
     const float ThresholdGuardSeconds = 1.5f;
     const float ThresholdGuardRate = 0.5f;
     const float StackWindow = 0.3f;   // 当たってからこの秒数の間に重なった攻撃は
@@ -231,11 +235,13 @@ public class PlayerController : MonoBehaviour
 
     float ClampToThreshold(float damage)
     {
-        foreach (float r in Thresholds)
+        for (int i = 0; i < Thresholds.Length; i++)
         {
-            float line = maxHP * r;
+            float line = maxHP * Thresholds[i];
             if (currentHP > line && currentHP - damage < line)
             {
+                if (Time.time < thresholdReadyAt[i]) continue;   // しばらく前に効いたばかり
+                thresholdReadyAt[i] = Time.time + ThresholdCooldown;
                 thresholdGuardUntil = Time.time + ThresholdGuardSeconds;
                 LowHPWarning.Threshold();
                 return currentHP - line;

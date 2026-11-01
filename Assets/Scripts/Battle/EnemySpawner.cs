@@ -110,6 +110,11 @@ public class EnemySpawner : MonoBehaviour
         bool scatter = Scatter;
         if (groups.Count == 0) yield break;
 
+        // ★ 2026-11-01 登場の演出があるボスは、出る場所を決めておく（斜めから来るか上から来るかで難しさが変わるため）
+        //   この Wave に1体なら画面の上の真ん中、2体なら左上と右上
+        int bossTotal = 0, bossIndex = 0;
+        foreach (GameObject prefab in spawnList) if (HasEntrance(prefab)) bossTotal++;
+
         // ★ 2026-10-30：壊す Wave は、置物の周りに護衛を最初から並べておく
         //   （上から出てくるのを待つ間に、置物を壊し切ってしまったため）。並べた分は一覧の先頭から使う
         int skip = 0;
@@ -137,7 +142,8 @@ public class EnemySpawner : MonoBehaviour
             while (loop && AliveCount() >= LoopCap) yield return null;
             for (int i = 0; i < group.Count; i++)
             {
-                SpawnEnemy(group[i], i, group.Count);
+                if (HasEntrance(group[i])) Instantiate(group[i], BossPosition(bossIndex++ % Mathf.Max(1, bossTotal), bossTotal), Quaternion.identity);
+                else SpawnEnemy(group[i], i, group.Count);
                 onEnemySpawned?.Invoke();
                 // ★ 2026-10-28 2章から：まとめて出す敵も、少しずつずらして出す
                 if (scatter && i < group.Count - 1) yield return new WaitForSeconds(UnityEngine.Random.Range(0.1f, 0.45f));
@@ -217,6 +223,28 @@ public class EnemySpawner : MonoBehaviour
         if (count > 1) y += UnityEngine.Random.Range(0f, 0.8f);   // 横一列にならないよう少しずらす
         Vector3 spawnPos = new Vector3(x, y, 0);
         return Instantiate(prefab, spawnPos, Quaternion.identity);
+    }
+
+    static bool HasEntrance(GameObject prefab)
+    {
+        if (prefab == null || Chapter0.IsPlaying) return false;   // 0章は段取りどおり
+        EnemyController e = prefab.GetComponent<EnemyController>();
+        return e != null && e.profile != null && e.profile.entranceCinematic;
+    }
+
+    // 登場の演出があるボスの出る場所：画面の上の辺の少し外。1体なら真ん中、2体なら左右（3体以上は左から右へ等間隔）
+    Vector3 BossPosition(int index, int total)
+    {
+        Camera cam = Camera.main;
+        float top = spawnMargin;
+        float halfW = 2.8f;
+        CameraAutoZoom zoom = cam != null ? cam.GetComponent<CameraAutoZoom>() : null;
+        if (zoom != null) top = zoom.BaseViewTop(cam) + (spawnMargin - 5f);
+        if (cam != null && cam.orthographic) halfW = cam.orthographicSize * cam.aspect;
+        float cx = cam != null ? cam.transform.position.x : 0f;
+        float side = halfW * 0.6f;
+        float x = total <= 1 ? 0f : Mathf.Lerp(-side, side, index / (float)(total - 1));
+        return new Vector3(cx + x, top, 0f);
     }
 
     // 画面の外の上から出す（広い幅・高さもばらばら）

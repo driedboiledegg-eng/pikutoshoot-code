@@ -478,21 +478,6 @@ public class StageDetailView : MonoBehaviour
         return b.ToString();
     }
 
-    static string WeaponTip(WeaponData w, bool known)
-    {
-        if (!known) return "まだ見たことのない武器";
-        string kind = w.moveType == WeaponMoveType.Melee ? "近接" : "遠距離";
-        string elem = w.element == WeaponElement.Magic ? "魔法" : "物理";
-        string role = w.weaponType == WeaponType.Defense ? "守り" : "攻撃";
-        return $"<b>{w.weaponName}</b>　{w.rarity}\n{kind}・{elem}・{role}\n{w.description}";
-    }
-
-    static string SkillTip(SkillData s, bool known)
-    {
-        if (!known) return "まだ見たことのないスキル";
-        return $"<b>{s.skillName}</b>\n{s.description}";
-    }
-
     static void AddTip(GameObject card, System.Func<string> text)
     {
         if (card == null) return;
@@ -511,6 +496,7 @@ public class StageDetailView : MonoBehaviour
     {
         List<WeaponData> weapons = new List<WeaponData>();
         List<SkillData> skills = new List<SkillData>();
+        List<AccessoryData> accessories = new List<AccessoryData>();   // ★ 2026-11-01 敵が身に付けているアクセサリ
         if (stage != null && stage.waves != null)
             foreach (WaveData wave in stage.waves)
             {
@@ -532,6 +518,7 @@ public class StageDetailView : MonoBehaviour
                     {
                         foreach (WeaponData w in ec.dropItems) if (w != null && !weapons.Contains(w)) weapons.Add(w);
                         foreach (SkillData sk in ec.dropSkills) if (sk != null && !skills.Contains(sk)) skills.Add(sk);
+                        if (ec.heldAccessory != null && ec.accessoryStealChance > 0f && !accessories.Contains(ec.heldAccessory)) accessories.Add(ec.heldAccessory);
                     }
                 }
             }
@@ -547,7 +534,8 @@ public class StageDetailView : MonoBehaviour
                 known ? w.weaponName : "？",
                 known ? w.iconSprite : null,
                 (int)w.rarity, "武器", known);
-            AddTip(card, () => WeaponTip(w, known));   // ★ 長押しで中身
+            AddTip(card, () => ItemTips.Weapon(w, known));   // ★ 長押しで中身
+            if (ItemTips.IsOwned(w)) AddOwnedMark(card);      // ★ 2026-11-01 持っている物に印
             spawned.Add(card);
         }
 
@@ -559,11 +547,40 @@ public class StageDetailView : MonoBehaviour
                 known ? s.skillName : "？",
                 known ? s.iconSprite : null,
                 s.rarity, "スキル", known);
-            AddTip(card, () => SkillTip(s, known));   // ★ 長押しで中身
+            AddTip(card, () => ItemTips.Skill(s, known));   // ★ 長押しで中身
+            if (ItemTips.IsOwned(s)) AddOwnedMark(card);
             spawned.Add(card);
         }
 
-        return weapons.Count + skills.Count;
+        foreach (AccessoryData a in accessories)
+        {
+            bool known = ItemTips.IsOwned(a);   // アクセサリは図鑑が無いので、持っていれば見せる
+            GameObject card = CreateDropCard(
+                known ? a.accessoryName : "？",
+                known ? a.iconSprite : null,
+                a.rarity, "アクセサリ", known);
+            AddTip(card, () => ItemTips.Accessory(a, known));
+            if (known) AddOwnedMark(card);
+            spawned.Add(card);
+        }
+
+        return weapons.Count + skills.Count + accessories.Count;
+    }
+
+    // ★ 2026-11-01 持っている物の印（カードの右上の緑の札。カードも少し暗くする）
+    static void AddOwnedMark(GameObject card)
+    {
+        if (card == null) return;
+        RectTransform rt = (RectTransform)card.transform;
+        Image pill = UITheme.NewPill(rt, "所持", new Color(0.18f, 0.55f, 0.24f), Color.white, 18f);
+        pill.raycastTarget = false;
+        foreach (UnityEngine.UI.Graphic g in pill.GetComponentsInChildren<UnityEngine.UI.Graphic>()) g.raycastTarget = false;
+        RectTransform p = pill.rectTransform;
+        p.anchorMin = p.anchorMax = new Vector2(1f, 1f);
+        p.pivot = new Vector2(1f, 1f);
+        p.anchoredPosition = new Vector2(-2f, -2f);
+        p.sizeDelta = new Vector2(62f, 30f);
+        pill.transform.SetAsLastSibling();
     }
 
     // ─── 敵カード ───

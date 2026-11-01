@@ -400,17 +400,13 @@ public class WeaponDetailPanelUI : MonoBehaviour
             TextOutline.Set(l, 0.25f, TitleShadow);
         }
 
-        // 下：説明は1行（長い分は「…」）
+        // 下：説明（★ 2026-11-01 1行で「…」と切っていたのをやめ、絵の下に全文を折り返して出す）
         if (!string.IsNullOrEmpty(data.description))
         {
-            TextMeshProUGUI desc = CreateText(hero, data.description, 24f, CardSub, TextAlignmentOptions.Center);
-            desc.textWrappingMode = TextWrappingModes.NoWrap;
-            desc.overflowMode = TextOverflowModes.Ellipsis;
-            desc.rectTransform.anchorMin = new Vector2(0f, 0f);
-            desc.rectTransform.anchorMax = new Vector2(1f, 0f);
-            desc.rectTransform.pivot = new Vector2(0.5f, 0f);
-            desc.rectTransform.offsetMin = new Vector2(10f, 4f);
-            desc.rectTransform.offsetMax = new Vector2(-10f, 40f);
+            TextMeshProUGUI desc = CreateText(contentRoot, data.description, 24f, CardSub, TextAlignmentOptions.Top);
+            desc.textWrappingMode = TextWrappingModes.Normal;
+            desc.overflowMode = TextOverflowModes.Overflow;
+            desc.margin = new Vector4(16f, 0f, 16f, 6f);
         }
     }
 
