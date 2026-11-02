@@ -89,6 +89,7 @@ public class ChapterKit
         w.hpPowerRate = 0f; w.counterRate = 0f;
         w.crackHits = 0; w.shotsVsBig = 0; w.chargeToStrike = 0; w.giantGuard = false;
         w.paidHpPowerRate = 0f; w.everyThirdShot = false; w.solarHeatRatio = 0f;
+        w.soulDrain = false;
     }
 
     public static void Melee(WeaponData w, MeleeMotion motion, WeaponType type)

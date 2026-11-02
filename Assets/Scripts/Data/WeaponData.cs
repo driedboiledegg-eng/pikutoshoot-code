@@ -382,6 +382,11 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("日輪の大剣：払ったHPが熱としてたまり、最大HPのこの割合に達すると4秒、周りを焼き続ける（0なら使わない）")]
     public float solarHeatRatio;
 
+    // ★ 2026-11-02 11章（大戦跡地）
+    [Header("=== 2026-11-02 11章：魂を吸う（宰相の王笏）===")]
+    [Tooltip("当てた時、近くの魂（倒れた英霊が残す光）を吸って、ダメージがその数だけ増える（1つにつき+50%）。魂は消える")]
+    public bool soulDrain;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

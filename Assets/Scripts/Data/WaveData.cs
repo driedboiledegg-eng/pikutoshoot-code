@@ -85,6 +85,8 @@ public class WaveData
     public float timeLimitSeconds = 90f;
     [Tooltip("時間内に倒す：置物（objectives）を1つ壊すと延びる秒数")]
     public float timeExtendPerObjective = 8f;
+    // ★ 2026-11-02 11章 呪いの鐘楼：この Wave の間（壊す物が残っている間）、英霊の魂が起き上がるまでの秒数を短くする（0＝普通）
+    public float soulRiseAfter = 0f;
     [Tooltip("Destroy：壊す物の名前（「火薬の樽」→「火薬の樽を3つ破壊せよ」）")]
     public string goalTargetName = "";
     [Tooltip("Destroy：置く物")]

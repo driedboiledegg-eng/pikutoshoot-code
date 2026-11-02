@@ -59,6 +59,10 @@ public enum SkillType
     Roar, Molt, GiantStomp, DragonBreath, GiantSlayerBlessing, MarchOfGiants, MountainCollapse, Storm, GreatDragonBreath, DragonsWisdom,
     // ★ 10章（魔力の大陸、2026-11-02）
     MagicSwordFlash, MagicBulletDownpour, MeteorDrop, SatelliteBurst, ManaOverload, SpiritSummon, BloodToMana, EbbAndFlow, GravityWell, NoonSunlight,
+    // ★ 11章（大戦跡地、2026-11-02）
+    SoldiersOfTheDead, Curse, Weakness, RequiemBell, BlessingOfHeroicSpirits, MarchOfTheDead,
+    // ★ 12章（空島、2026-11-02）
+    SealingFlash,
 }
 
 [CreateAssetMenu(

@@ -442,6 +442,7 @@ public class WeaponProjectile : MonoBehaviour
                 if (source != null) Chapter7Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current);   // ★ 7章 毒・縫い止め
                 Chapter8Field.OnHitEnemy(enemy, perHitDamage, PlayerController.Current, element);   // ★ 8章 出血・降臨・試練
                 if (source != null) Chapter9Hits.OnHitEnemy(source, enemy, perHitDamage, element);   // ★ 9章 ひび・雷ため
+                if (source != null && source.soulDrain) Chapter11Field.SoulDrainHit(enemy, perHitDamage, element);   // ★ 11章 宰相の王笏
                 // ★ 2026-11-02 4章：鉤縄・衝角・歯車・雷。true なら弾はここで役目を終える（歯車が食い込む・雷が跳ねる）
                 if (source != null && Chapter4Hits.OnProjectileHitEnemy(this, enemy, perHitDamage))
                 {
