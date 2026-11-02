@@ -7,6 +7,15 @@ public class RangedWeapon : WeaponBase
     public GameObject projectilePrefab;
     public float projectileSpeed = 10f;
 
+    ClockworkSoldier soldier;   // ★ 2026-11-02 ゼンマイ兵：いま置いている兵
+
+    // ★ 2026-11-02 鉤縄銃：いちばん奥（遠い）の敵を狙う
+    public override void ApplyWeaponData(WeaponData data, int level)
+    {
+        base.ApplyWeaponData(data, level);
+        if (data != null && data.pullDistance > 0f) targetPriority = TargetPriority.Farthest;
+    }
+
     protected override void OnFiringEnter()
     {
         GameLog.Verbose($"{gameObject.name} 弓を引く...");
@@ -255,14 +264,31 @@ public class RangedWeapon : WeaponBase
         Vector3 spawnOffset = default)
     {
         // ★ 2026-10-30 発破筒：ふつうの弾ではなく、落ちてから爆発する筒を投げる
+        //   ★ 2026-11-02 霜の機雷：落ちた機雷は、敵が近づくとすぐ爆発する（mineTriggerRadius）
         if (weaponData != null && weaponData.fuseSeconds > 0f && target != null)
         {
             Sprite tube = weaponData.fuseSprite != null ? weaponData.fuseSprite : GetComponent<SpriteRenderer>()?.sprite;
             Sound.PlayFirst(Sound.Throw, Sound.RangedShot, 0.8f);
-            FuseBomb.Throw(transform.position, target.transform.position, weaponData.projectileSpeed, weaponData.fuseSeconds,
+            FuseBomb bomb = FuseBomb.Throw(transform.position, target.transform.position, weaponData.projectileSpeed, weaponData.fuseSeconds,
                 weaponData.fuseRadius * scaleMultiplier, damage, defenseBreakRate, isCritical, element, tube,
                 transform.lossyScale, true, GetCurrentEffects());
+            if (bomb != null) bomb.triggerRadius = weaponData.mineTriggerRadius;
             FaceDirection((target.transform.position - transform.position).normalized);
+            return;
+        }
+
+        // ★ 2026-11-02 ゼンマイ兵：狙った敵の手前に機械の兵を置く。兵が動いている間、この武器は攻撃しない
+        if (weaponData != null && weaponData.clockworkSeconds > 0f && target != null)
+        {
+            if (soldier != null && soldier.Alive) return;
+            Vector3 to = target.transform.position;
+            Vector3 from = transform.position;
+            Vector3 at = Vector3.Lerp(from, to, 0.6f);
+            Sprite look = GetComponent<SpriteRenderer>()?.sprite;
+            Sound.PlayFirst(Sound.Throw, Sound.RangedShot, 0.8f);
+            soldier = ClockworkSoldier.Deploy(from, at, weaponData.clockworkSeconds, damage * 0.5f, element, look, transform.lossyScale);
+            extraChargingTime = weaponData.clockworkSeconds * 0.8f;
+            FaceDirection((to - from).normalized);
             return;
         }
 
@@ -325,6 +351,7 @@ public class RangedWeapon : WeaponBase
             wp.uniqueEffects = effects;
             wp.blockMultiplier = BlockMultiplier;
             wp.bloom = weaponData != null && weaponData.HasBloom && holdSource == null ? weaponData : null;   // ★ 2026-10-29 咲く種
+            wp.source = holdSource == null ? weaponData : null;   // ★ 2026-11-02 4章の仕組み（分身の幻影の弾には付けない）
             // ★ 2026-10-26：当たった手応え（押し返し・足止め）は、連射の速い武器ほど弱く。溜めて放つ一撃はいつも強く
             float cycle = weaponData != null ? weaponData.firingDuration + weaponData.postFireDuration + weaponData.chargingDuration : 2f;
             wp.hitFeel = attackDamageMultiplier > 1f ? 1f : Mathf.Clamp((cycle - 0.8f) / 2.6f, 0.15f, 1f);

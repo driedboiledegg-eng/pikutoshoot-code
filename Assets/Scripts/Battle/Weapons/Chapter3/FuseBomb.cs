@@ -34,7 +34,10 @@ public class FuseBomb : MonoBehaviour
 
     static readonly Color Fire = new Color(1f, 0.55f, 0.2f, 0.9f);
 
-    public static void Throw(Vector3 from, Vector3 to, float speed, float fuse, float radius, float damage, float breakRate,
+    // ★ 2026-11-02 霜の機雷：落ちた後、相手がこの距離まで来たらすぐ爆発する（0なら導火線のまま）
+    [HideInInspector] public float triggerRadius;
+
+    public static FuseBomb Throw(Vector3 from, Vector3 to, float speed, float fuse, float radius, float damage, float breakRate,
         bool critical, WeaponElement element, Sprite sprite, Vector3 scale, bool byPlayer, List<UniqueEffect> effects = null)
     {
         from.z = 0f; to.z = 0f;
@@ -51,6 +54,7 @@ public class FuseBomb : MonoBehaviour
         b.sr.sortingOrder = 30;
         go.transform.localScale = scale;
         b.spin = Random.Range(500f, 720f) * (Random.value < 0.5f ? -1f : 1f);
+        return b;
     }
 
     void Update()
@@ -69,6 +73,7 @@ public class FuseBomb : MonoBehaviour
         }
         TryIntercept();
         if (this == null) return;
+        if (triggerRadius > 0f && Triggered()) { Explode(); return; }
         // 導火線：火花が散り、筒が赤く明滅して、だんだん速くなる
         float left = fuse - t;
         float beat = Mathf.Sin(t * Mathf.Lerp(8f, 30f, 1f - Mathf.Clamp01(left / fuse)));
@@ -175,6 +180,24 @@ public class FuseBomb : MonoBehaviour
         t = 0f;
         landed = false;
         explodeOnLand = true;
+    }
+
+    // ★ 2026-11-02 霜の機雷：プレイヤーの機雷は敵が、敵の機雷はプレイヤーの武器（かプレイヤー）が近づくと爆発
+    bool Triggered()
+    {
+        Vector3 p = transform.position;
+        if (byPlayer)
+        {
+            foreach (EnemyController e in EnemyController.Active)
+                if (e != null && !e.IsDeadNow && !e.IsCharmed && Vector2.Distance(e.transform.position, p) <= triggerRadius) return true;
+            return false;
+        }
+        if (Vector2.Distance(PlayerPos(), p) <= triggerRadius) return true;
+        WeaponSlotManager slots = WeaponSlotManager.Instance;
+        if (slots != null)
+            foreach (WeaponBase w in slots.ActiveWeapons)
+                if (w != null && w.gameObject.activeInHierarchy && Vector2.Distance(w.transform.position, p) <= triggerRadius) return true;
+        return false;
     }
 
     void Explode()

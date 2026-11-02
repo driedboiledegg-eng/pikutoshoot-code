@@ -150,7 +150,8 @@ public class EnemyWeapon : MonoBehaviour
             if (dist > attackRange) return;
         }
 
-        if (projectilePrefab == null) return;
+        // ★ 2026-11-02 発破筒・霜の機雷は弾の Prefab を使わない（以前はここで止まって、投げていなかった）
+        if (projectilePrefab == null && (weaponData == null || weaponData.fuseSeconds <= 0f)) return;
 
         attackTimer = 0f;
         // ★ 浮かべている武器で、型に合わせて構えてから撃つ（弓は引き絞る、投げる武器は振りかぶる…）。
@@ -287,8 +288,9 @@ public class EnemyWeapon : MonoBehaviour
             EnemyController owner = GetComponentInParent<EnemyController>();
             float dmg = attackPower * SkillStatus.Power(this) + (owner != null ? owner.BasePower : 0f) * attackReferenceRate;
             Sprite tube = weaponData.fuseSprite != null ? weaponData.fuseSprite : weaponData.weaponSprite;
-            FuseBomb.Throw(from, AimPos, weaponData.projectileSpeed, weaponData.fuseSeconds, weaponData.fuseRadius, dmg, 0f, false,
+            FuseBomb bomb = FuseBomb.Throw(from, AimPos, weaponData.projectileSpeed, weaponData.fuseSeconds, weaponData.fuseRadius, dmg, 0f, false,
                 element, tube, new Vector3(weaponData.weaponScale.x, weaponData.weaponScale.y, 1f), false);
+            if (bomb != null) bomb.triggerRadius = weaponData.mineTriggerRadius;   // ★ 2026-11-02 霜の機雷：プレイヤーの武器が触れると爆発
             return;
         }
         if (projectilePrefab == null) return;
@@ -309,6 +311,7 @@ public class EnemyWeapon : MonoBehaviour
             wp.isEnemyProjectile = true;
             wp.blockMultiplier = weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f;   // 2026-10-26
             wp.bloom = weaponData != null && weaponData.HasBloom ? weaponData : null;   // ★ 2026-10-29 咲く種（樹の巫女の咲き種の魔導書）
+            wp.source = weaponData;   // ★ 2026-11-02 4章：鉤縄・衝角・歯車の、当たった時の仕組み
             wp.maxTargetCount = maxBulletIntercept > 0
                 ? maxBulletIntercept : 0;
             wp.maxDamagePercent = maxDamagePercent;

@@ -396,10 +396,14 @@ public class EnemyMeleeWeapon : MonoBehaviour
         float damage = this != null ? StrikeDamage() : lastStrikeDamage; // ★ スキルの強化・敵の攻撃力も入る
         // ★ 2026-10-31 地割れはプレイヤーに当たらなくなったので、その分を叩いた一撃に移す（地割れの合計の半分）
         if (weaponData != null && weaponData.fissureSeconds > 0f) damage *= 1f + FissureStrikeBonus;
+        float raw = damage;
         damage = MeleeParry.DefendPlayer(lastPosition, damage);   // ★ プレイヤーの盾が受け止める（2026-10-23）
+        // ★ 2026-11-02 4章：杭打ち機は、守りの武器ごと貫く（受け止められても6割は通る）
+        if (weaponData != null && weaponData.pierceBehind > 0f) damage = Mathf.Max(damage, raw * 0.6f);
         if (damage <= 0f) return true;
         PlayerController pc = player.GetComponent<PlayerController>();
         if (pc != null) pc.TakeDamage(damage);
+        if (weaponData != null) Chapter4Hits.EnemyAlchemyOnPlayer(this, weaponData, pc, damage);   // ★ 2026-11-02 王子の双剣の薬
         // ★ 2026-10-30 3章：戦鎚の気絶（プレイヤーは武器が遅くなる。短め）・大地砕きの地割れ
         if (weaponData != null && pc != null)
         {

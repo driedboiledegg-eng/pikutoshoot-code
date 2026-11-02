@@ -69,6 +69,37 @@ public class MeleeWeapon : WeaponBase
         orbitSpeedAtMinRadius = data.orbitSpeedAtMax;
         slashCount = Mathf.Max(1, data.slashCount);   // ★ 振る回数は武器ごと（以前は Prefab の2回に固定）
         if (data.slashRadius > 0f) slashRadius = data.slashRadius;   // ★ 当たる広さも武器ごと（村長の木剣は広い）
+        // ★ 2026-11-02 4章の守り：蒸気の噴出口（弾がたまった時だけ噴く）・魔導の避雷針（魔法の弾を吸う）
+        if (holdSource == null)
+        {
+            SteamVentGuard.Attach(this, data);
+            LightningRodGuard.Attach(this, data);
+        }
+    }
+
+    // ★ 2026-11-02 蒸気の噴出口：ふつうの狙い・攻撃はしない（SteamVentGuard が噴く）
+    protected override bool SuppressTargeting => weaponData != null && weaponData.ventMinBullets > 0 && holdSource == null;
+
+    // ━━━ 2026-11-02 4章：鎖鋸の重ね（当て続けるほど速く強い）━━━
+    int rampStacks;
+    float lastRampHit = -99f;
+    const int RampMax = 6;
+    float RampDamage => weaponData != null && weaponData.rampPerHit > 0f ? 1f + weaponData.rampPerHit * rampStacks : 1f;
+
+    // 敵に当たった時の4章の仕組み（杭打ち機の後ろ抜き・鎖鋸の重ね・双剣の薬）
+    void ApplyChapter4Hit(EnemyController enemy, float dealt, Vector3 center, int index)
+    {
+        if (weaponData == null || enemy == null || holdSource != null) return;
+        if (weaponData.pierceBehind > 0f)
+            Chapter4Hits.PierceBehind(enemy, player != null ? player.position : center, dealt, weaponData.pierceBehind, strikeCritical, element);
+        if (weaponData.rampPerHit > 0f)
+        {
+            if (rampStacks < RampMax) rampStacks++;
+            lastRampHit = Time.time;
+            if (rampStacks >= 3) SkillParticles.Burst(enemy.transform.position, new Color(1f, 0.7f, 0.3f, 1f), rampStacks, 2.5f, 0.2f, 0.06f);
+        }
+        if (weaponData.alchemyBurstRadius > 0f)
+            Chapter4Hits.Alchemy(enemy, index % 2 == 0, dealt, weaponData.alchemyBurstRadius, weaponData.alchemyBurstRate, element);
     }
 
     // 目標の位置を記録
@@ -113,6 +144,7 @@ public class MeleeWeapon : WeaponBase
         bool isCritical = false)
     {
         isAttacking = true;
+        if (Time.time - lastRampHit > 1.2f) rampStacks = 0;   // ★ 2026-11-02 鎖鋸：しばらく当てないと元に戻る
 
         // WeaponDataから斬撃回数の追加・多段制限値を取得
         int totalSlashCount = slashCount;
@@ -219,6 +251,7 @@ public class MeleeWeapon : WeaponBase
         twinBlade = null;
         isAttacking = false;
         if (blocked) extraChargingTime = -chargingDuration * 0.6f;
+        else if (rampStacks > 0) extraChargingTime = -chargingDuration * Mathf.Min(0.6f, 0.1f * rampStacks);   // ★ 鎖鋸：重ねるほど次が早い
         ChangeState(WeaponState.PostFire);
     }
 
@@ -443,6 +476,7 @@ public class MeleeWeapon : WeaponBase
             blockStacks = 0;
         }
 
+        perEnemyDamage *= RampDamage;   // ★ 2026-11-02 鎖鋸の重ね
         foreach (EnemyController enemy in enemyTargets)
         {
             Vector3 enemyPos = enemy.transform.position;
@@ -456,6 +490,7 @@ public class MeleeWeapon : WeaponBase
                 dealt, strikeBreakRate, strikeCritical, element);
             ApplyMeleeEngravings(enemy, dealt);   // ★ 2026-10-26 刻印（鈍足・防御ダウン・吸血）
             ApplyChapter3Hit(enemy);              // ★ 2026-10-30 つるはしの砕き・戦鎚の気絶
+            ApplyChapter4Hit(enemy, dealt, center, index);   // ★ 2026-11-02 杭打ち機の後ろ抜き・鎖鋸・双剣の薬
 
             // ★ 手応え：敵が一瞬止まり、白く光って少し押される
             if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical, weaponData != null ? weaponData.hitKnockback : 1f);
@@ -490,6 +525,9 @@ public class MeleeWeapon : WeaponBase
         // ★ 2026-10-30 大地砕き：叩いた所に地割れ。王家の戦旗：1回目の突きで旗を立てる
         if (weaponData != null && holdSource == null && weaponType == WeaponType.Attack)
         {
+            // ★ 2026-11-02 大杭打ち機：打ち込んだ所から蒸気が噴き出し、周りを押し返す
+            if (weaponData.steamBurstRadius > 0f && enemyTargets.Count > 0)
+                Chapter4Hits.SteamBurst(enemyTargets[0].transform.position, weaponData.steamBurstRadius, strikeDamage * 0.3f, element);
             if (weaponData.fissureSeconds > 0f)
                 Fissure.Spawn(center, weaponData.fissureRadius, weaponData.fissureSeconds,
                     strikeDamage * weaponData.fissureDamageRate, false, weaponData.fissureSprite);

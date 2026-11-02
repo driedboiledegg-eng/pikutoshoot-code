@@ -113,6 +113,17 @@ public class WeaponProjectile : MonoBehaviour
 
     // ★ 2026-10-29 咲く種（咲き種の魔導書）：敵か敵の弾に当たった所で止まり、薔薇が咲く（RoseBloom）
     [HideInInspector] public WeaponData bloom;
+    // ★ 2026-11-02 4章：撃った武器のデータ（鉤縄・衝角・歯車・雷などの仕組みに使う。Chapter4Hits）
+    [HideInInspector] public WeaponData source;
+
+    // ★ 2026-11-02 4章：魔導の避雷針が、飛ぶ向きを少しずつ曲げる
+    public void Steer(Vector2 toward, float rate)
+    {
+        if (toward.sqrMagnitude < 0.0001f) return;
+        moveDirection = Vector2.Lerp(moveDirection, toward.normalized, Mathf.Clamp01(rate * Time.deltaTime)).normalized;
+        float angle = Mathf.Atan2(moveDirection.y, moveDirection.x) * Mathf.Rad2Deg;
+        if (spinSpeed == 0f) transform.rotation = Quaternion.Euler(0, 0, angle - spriteForwardAngle);
+    }
     bool bloomed;
 
     public bool TryBloom()
@@ -423,6 +434,14 @@ public class WeaponProjectile : MonoBehaviour
                 if (enemy != null) enemy.releaseShotHit = false;
                 ApplyEffectsToEnemy(enemy);
                 HitFeedback(enemy);   // ★ 2026-10-26 当たった手応え
+                // ★ 2026-11-02 4章：鉤縄・衝角・歯車・雷。true なら弾はここで役目を終える（歯車が食い込む・雷が跳ねる）
+                if (source != null && Chapter4Hits.OnProjectileHitEnemy(this, enemy, perHitDamage))
+                {
+                    if (isCritical) HitEffectManager.PlayCriticalHit(transform.position);
+                    else HitEffectManager.PlayNormalHit(transform.position);
+                    Destroy(gameObject);
+                    return;
+                }
             }
             else if (drone != null)
             {
@@ -494,6 +513,7 @@ public class WeaponProjectile : MonoBehaviour
                 other.GetComponent<PlayerController>();
             if (player != null)
                 player.TakeDamage(damage, element);   // ★ 属性つき（魔法は樹の帳で減る）
+            if (source != null && player != null) Chapter4Hits.OnProjectileHitPlayer(this, player);   // ★ 2026-11-02 4章
 
             HitEffectManager.PlayNormalHit(transform.position);
             if (TryBloom()) return;   // ★ 2026-10-29 咲く種

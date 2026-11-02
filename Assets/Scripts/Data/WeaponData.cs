@@ -258,6 +258,55 @@ public WeaponRarity rarity = WeaponRarity.C;
     public float bannerPower = 1.25f;
     public Sprite bannerSprite;
 
+    // ★ 2026-11-02 4章（蒸気機関の雪国）の武器の仕組み。0 / false なら使わない（Battle/Weapons/Chapter4/）
+    [Header("=== 2026-11-02 4章：引く・貫く（鉤縄銃・杭打ち機）===")]
+    [Tooltip("弾が当たった敵を、プレイヤーの方へこの距離だけ引きずる（鉤縄銃。いちばん遠い敵を狙う）。敵が撃つと、当たったプレイヤーの武器が少しの間止まる")]
+    public float pullDistance;
+    [Tooltip("当てた敵のすぐ後ろ（この距離まで）の敵にも、同じダメージを与える（蒸気杭打ち機）。敵が持つと、プレイヤーの守りの武器ごと貫く")]
+    public float pierceBehind;
+    [Tooltip("当てた所から蒸気が噴き出し、この半径の敵を押し返す（大杭打ち機）")]
+    public float steamBurstRadius;
+
+    [Header("=== 2026-11-02 4章：削り続ける（鎖鋸・歯車弾）===")]
+    [Tooltip("当て続けるほど速く強くなる：1回当てるごとに、ダメージがこの割合だけ上がり、次の攻撃が早くなる（最大6重ね。1.2秒当てないと元に戻る。鎖鋸）")]
+    public float rampPerHit;
+    [Tooltip("当たった敵に歯車が食い込み、この秒数のあいだ0.2秒ごとに削り続ける。その敵が倒れたら、近くの敵へ転がって残りを続ける（歯車弾）")]
+    public float grindSeconds;
+    [Tooltip("食い込んだ歯車が0.2秒ごとに与えるダメージ（弾のダメージに掛ける）")]
+    public float grindDamageRate = 0.25f;
+
+    [Header("=== 2026-11-02 4章：押す・跳ねる（衝角砲・雷撃コイル・大放電）===")]
+    [Tooltip("当てた敵を大きく押し返し、押された先（後ろ）の敵にも、弾のダメージ×この割合を与える（衝角砲）")]
+    public float ramCollisionRate;
+    [Tooltip("雷が近くの敵から敵へ跳ねる回数（雷撃コイル・大放電）。0なら跳ねない")]
+    public int lightningJumps;
+    [Tooltip("跳ねるたびに、ダメージがこの割合だけ上がる（ふつうの連鎖の刻印は下がる）")]
+    public float lightningRamp = 0.25f;
+    [Tooltip("跳ねる先を探す距離")]
+    public float lightningRange = 2.6f;
+    [Tooltip("跳ね終わった後、最初の敵へ戻ってもう一度当たる（大放電）")]
+    public bool lightningReturn;
+
+    [Header("=== 2026-11-02 4章：置く（霜の機雷・ゼンマイ兵）===")]
+    [Tooltip("落ちた機雷は、相手がこの距離まで近づくとすぐ爆発する（霜の機雷。来なければ fuseSeconds で爆発）。敵が置いた機雷は、プレイヤーの武器が触れると爆発する")]
+    public float mineTriggerRadius;
+    [Tooltip("投げた機械の兵が、この秒数のあいだ前へ歩いて敵を叩き、敵の足を止める壁になる（ゼンマイ兵）。置いている間、武器は攻撃しない。敵が持つと、兵がプレイヤーへ歩いてくる（守りの武器・近接の武器で壊せる）")]
+    public float clockworkSeconds;
+
+    [Header("=== 2026-11-02 4章：守り（蒸気の噴出口・魔導の避雷針）===")]
+    [Tooltip("近くに相手の弾がこの数以上あると、扇に蒸気を噴いてまとめて消す（蒸気の噴出口）。1発ずつの弾には反応しない")]
+    public int ventMinBullets;
+    [Tooltip("近くを飛ぶ魔法の弾を引き寄せて吸い、この数だけ吸うと近くの敵へ雷を落とす（魔導の避雷針）")]
+    public int rodAbsorbCount;
+    [Tooltip("魔法の弾を引き寄せる半径")]
+    public float rodPullRadius = 2.2f;
+
+    [Header("=== 2026-11-02 4章：調合（調合の双剣）===")]
+    [Tooltip("赤と青の薬が同じ敵に両方付くと反応して爆発する。その半径（0なら使わない）。1回目の振りが赤、2回目が青")]
+    public float alchemyBurstRadius;
+    [Tooltip("反応の爆発のダメージ（一撃のダメージに掛ける）")]
+    public float alchemyBurstRate = 1.5f;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

@@ -8,8 +8,8 @@ using UnityEngine;
 // 「Tools/ストーリー/4章を作成（武器・敵・ステージ）」
 //   案は docs/CHAPTER4_PLAN.md。値はすべて【仮】。難しさは MASTER_PLAN の表（HP 5.7→6.6、攻撃 2.6→2.85）
 //   武器      ：プレイヤー用 P4_～ と、敵用 E4_～（奪うとプレイヤー用になる）
-//               ★ 4章の武器の新しい動き（鉤縄で引く・杭が後ろへ抜ける・歯車が食い込む・跳ねるほど強い雷 など）はまだ無い。
-//                  今は今ある動き（突き・振り・撃つ・投げて爆発・盾）で近い物にしてある。動きを作ったら、ここの値を入れ直す
+//               2026-11-02 4章の仕組みを入れた（WeaponData の「4章」の項目、Battle/Weapons/Chapter4/）：
+//               鉤縄で引きずる・杭が後ろへ抜ける・鎖鋸の重ね・衝角でぶつける・歯車が食い込む・跳ねるほど強い雷・機雷・ゼンマイ兵・噴出口・避雷針・双剣の薬
 //   敵        ：人間4・ドワーフ4・エルフ4（武器の敵）、スキルの敵6、動物2、中ボス2（砲兵隊長・機関長）、ボス2（科学の女王・エルフの王子）
 //   スキル    ：4章のスキル8つはまだ無い。スキルの敵には、前の章の似たスキルを仮で持たせる（奪えない）。雪狼・白熊は1章のスキル（本物）
 //   陣形      ：Wave の敵に前衛・中衛・後衛を付け、隊にして出す（Battle/Enemy/Formation.cs）
@@ -52,168 +52,183 @@ public static class Chapter4SetupMenu
         rebuildWaves = rebuild;
         Chapter0SetupMenu.EnsureFolder(WeaponFolder);
 
-        // ━━━ 武器（14）。動きは【仮】：4章の仕組みを作るまで、今ある動きで近い物 ━━━
-        // 遠・物理：感知がとても広い。【仮】今は遠くの敵に弱い鉤を撃つだけ（引きずる動きは後で）
+        // ━━━ 武器（14）。2026-11-02 4章の仕組みを入れた（WeaponData の「4章」の項目・Battle/Weapons/Chapter4/）━━━
+        // 遠・物理：感知がとても広く、いちばん奥の敵に鉤を撃ち込み、プレイヤーの近くまで引きずる。攻撃は弱い
         WeaponData grapple = Weapon("GrappleGun", "grapple_gun", "鉤縄銃",
-            "エルフの狩人の鉤縄銃。とても遠くの敵まで届く。いちばん奥の敵に鉤を撃ち込み、手元まで引きずる（引きずる動きは作る途中）。攻撃は弱い。", WeaponRarity.C,
+            "エルフの狩人の鉤縄銃。とても遠くまで届き、いちばん奥の敵に鉤を撃ち込んで、手元まで引きずる。後ろで撃つ敵や回復役を、前衛から引きはがす。攻撃は弱く、危ない敵も手元に来る。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 Ranged(w, RangedMotion.Recoil, WeaponType.Attack);
-                Orbit(w, 1.2f, 2.4f, 70f, 45f, 0.35f); Timing(w, 8.0f, 0.12f, 1.6f, 2.2f); Power(w, 10f, 0.2f, 0f);
+                Orbit(w, 1.2f, 2.4f, 70f, 45f, 0.35f); Timing(w, 8.5f, 0.12f, 2.4f, 3.0f); Power(w, 10f, 0.2f, 0f);
                 w.projectileSpeed = 14f; w.projectileSpinSpeed = 0f; w.burstCount = 1; w.hitKnockback = 0.5f;
-                Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Homing, 2f, 0f),
-                    (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.BulletSizeUp, 1.25f, 0f));
+                Clear4(w); w.pullDistance = 3.5f;
+                Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f),
+                    (UniqueEffectType.BulletSizeUp, 1.25f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
             });
-        // 近・物理：溜めて一突き。盾の前衛と、そのすぐ後ろの敵を一緒に貫く。【仮】今は2体まで貫く重い突き
+        // 近・物理：溜めて一突き。盾の前衛を貫き、すぐ後ろの敵にも同じダメージ。間隔がとても長い
         WeaponData steamPile = Weapon("SteamPile", "steam_pile", "蒸気杭打ち機",
-            "ドワーフの機械工の杭打ち機。長く溜めて一突きし、盾を持つ敵ごと貫いて、すぐ後ろの敵にも同じダメージを与える。撃つ間がとても長い。", WeaponRarity.C,
+            "ドワーフの機械工の杭打ち機。長く溜めて一突きし、盾を持つ敵ごと貫いて、すぐ後ろの敵にも同じダメージを与える。撃つ間がとても長く、群れには弱い。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Thrust, WeaponType.Attack);
                 Orbit(w, 1.4f, 0.8f, 60f, 95f, 0.35f); Shape(w, 1f, 0f); Timing(w, 2.4f, 0.12f, 2.2f, 2.6f);
-                Power(w, 46f, 0.8f, 0.3f); Hits(w, 1); w.slashRadius = 0.9f; Targets(w, 2); w.hitKnockback = 1.5f;
+                Power(w, 42f, 0.75f, 0.3f); Hits(w, 1); w.slashRadius = 0.8f; Targets(w, 1); w.hitKnockback = 1.5f;
+                Clear4(w); w.pierceBehind = 1.6f;
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f),
                     (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // 近・物理：感知がとても狭い。手元の敵を細かく削り続ける。【仮】続くほど速くなるのは後で
+        // 近・物理：感知がとても狭い。手元の敵に当て続け、続くほど速く強くなる（最大6重ね）
         WeaponData chainsaw = Weapon("Chainsaw", "chainsaw", "鎖鋸",
-            "ドワーフの鎖鋸。手元まで来た敵にしか届かないが、当て続けるほど速く強く削る（速くなる動きは作る途中）。", WeaponRarity.C,
+            "ドワーフの鎖鋸。手元まで来た敵にしか届かないが、当て続けるほど速く強く削る（1.2秒当てないと元に戻る）。押し寄せる前衛の群れに強い。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Swing, WeaponType.Attack);
-                Orbit(w, 0.9f, 0.6f, 120f, 170f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.2f, 0.04f, 0.35f, 0.5f);
-                Power(w, 7f, 0.15f, 0f); Hits(w, 4); w.slashRadius = 0.7f; Targets(w, 2);
+                Orbit(w, 0.9f, 0.6f, 120f, 170f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.1f, 0.04f, 0.35f, 0.5f);
+                Power(w, 6f, 0.13f, 0f); Hits(w, 3); w.slashRadius = 0.7f; Targets(w, 2);
+                Clear4(w); w.rampPerHit = 0.15f;
                 Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.04f, 0f),
                     (UniqueEffectType.SlowEnemy, 0.75f, 1f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // 遠・物理：重い弾で大きく押し返す。【仮】押された敵がぶつかった敵へのダメージは後で
+        // 遠・物理：重い弾で当てた敵を後ろへ大きく押し返し、押された先の敵にもダメージ
         WeaponData ramCannon = Weapon("RamCannon", "ram_cannon", "衝角砲",
-            "人間の砲兵の衝角砲。重い弾で当てた敵を後ろへ大きく押し返し、押された敵がぶつかった敵にもダメージを与える（ぶつかる動きは作る途中）。", WeaponRarity.C,
+            "人間の砲兵の衝角砲。重い弾で当てた敵を後ろへ大きく押し返し、押された先にいる敵にもダメージを与える。前衛を後ろの敵にぶつけて陣形を崩す。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 Ranged(w, RangedMotion.Recoil, WeaponType.Attack);
                 Orbit(w, 1.2f, 2.4f, 65f, 45f, 0.35f); Timing(w, 5.0f, 0.12f, 1.6f, 2.0f); Power(w, 18f, 0.4f, 0.1f);
                 w.projectileSpeed = 11f; w.projectileSpinSpeed = 0f; w.burstCount = 1; w.hitKnockback = 4f;
+                Clear4(w); w.ramCollisionRate = 0.6f;
                 Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f),
-                    (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Explosion, 1.2f, 0f));
+                    (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
             });
         // 遠・物理：約10秒に1発。一直線に全部を貫き、会心が出やすい
         WeaponData longRifle = Weapon("LongRifle", "long_rifle", "長銃",
-            "雪原の銃兵の長銃。撃つのは約10秒に1発だが、一直線に全部を貫き、会心が出やすい。", WeaponRarity.C,
+            "雪原の銃兵の長銃。撃つのは約10秒に1発だが、一直線に全部を貫き、会心が出やすい。縦に並んで来る隊列やボスに強い。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 Ranged(w, RangedMotion.Recoil, WeaponType.Attack);
                 Orbit(w, 1.2f, 2.8f, 55f, 35f, 0.4f); Timing(w, 9.0f, 0.15f, 8.0f, 9.5f); Power(w, 44f, 1.0f, 0.4f);
                 w.projectileSpeed = 24f; w.projectileSpinSpeed = 0f; w.burstCount = 1; w.hitKnockback = 1.2f;
+                Clear4(w);
                 Engrave(w, (UniqueEffectType.BulletSizeUp, 1.2f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f),
                     (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Homing, 1.5f, 0f));
                 WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Penetrate, 1f, 0f);
                 WeaponPersonalityMenu.Crit(w, 0.25f, 2.2f);
             });
-        // 遠・物理（多段）：回る歯車。【仮】食い込んで削り続け、倒したら次へ転がるのは後で。今は跳ねる歯車
+        // 遠・物理（多段）：回る歯車が食い込み、3秒の間0.2秒ごとに削り続ける。倒れたら次の敵へ転がる
         WeaponData gear = Weapon("GearLauncher", "gear_launcher", "歯車弾",
-            "歯車の兵の銃。回る歯車を撃ち、当たった敵に食い込んで3秒削り続け、その敵が倒れたら次の敵へ転がる（食い込む動きは作る途中）。防御の高い敵には効きにくい。", WeaponRarity.C,
-            WeaponElement.Physical, ThrowTemplate, SquareScale, w =>
+            "歯車の兵の銃。回る歯車を撃ち、当たった敵に食い込んで3秒削り続け、その敵が倒れたら近くの敵へ転がる。HPが多く防御の低い敵に強いが、防御の高い敵にはほとんど効かない。", WeaponRarity.C,
+            WeaponElement.Physical, Chapter0SetupMenu.RangedTemplate, SquareScale, w =>
             {
                 Ranged(w, RangedMotion.Recoil, WeaponType.Attack);
-                Orbit(w, 1.1f, 2.2f, 80f, 55f, 0.3f); Timing(w, 5.5f, 0.1f, 1.2f, 1.6f); Power(w, 6f, 0.15f, 0f);
+                Orbit(w, 1.1f, 2.2f, 80f, 55f, 0.3f); Timing(w, 5.5f, 0.1f, 2.0f, 2.4f); Power(w, 6f, 0.15f, 0f);
                 w.projectileSpeed = 9f; w.projectileSpinSpeed = 900f; w.burstCount = 1; w.hitKnockback = 0.3f;
-                Engrave(w, (UniqueEffectType.Bounce, 2f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f),
-                    (UniqueEffectType.Bounce, 3f, 0f), (UniqueEffectType.BulletSizeUp, 1.25f, 0f));
-                WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Bounce, 2f, 0f);
+                Clear4(w); w.grindSeconds = 3f; w.grindDamageRate = 0.3f;
+                Engrave(w, (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.25f, 0f),
+                    (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.04f, 0f));
             });
-        // 遠・魔法：敵から敵へ跳ねる雷。【仮】跳ねるほど強くなるのは後で。今は連鎖の刻印を最初から
+        // 遠・魔法：近くの敵から敵へ跳ね、跳ねるたびにダメージが上がる
         WeaponData coil = Weapon("LightningCoil", "lightning_coil", "雷撃コイル",
-            "エルフの電工の雷撃コイル。近くの敵から敵へ跳ねる雷を放ち、跳ねるたびにダメージが上がる（上がる動きは作る途中）。固まった敵ほど多く跳ねる。", WeaponRarity.C,
+            "エルフの電工の雷撃コイル。雷が近くの敵から敵へ3回まで跳ね、跳ねるたびにダメージが上がる。固まった陣形ほど多く跳ね、最後の1体に大きく入る。ばらけた敵には1体だけ。", WeaponRarity.C,
             WeaponElement.Magic, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 Ranged(w, RangedMotion.Cast, WeaponType.Attack);
-                Orbit(w, 1.2f, 2.4f, 70f, 50f, 0.3f); Timing(w, 5.5f, 0.1f, 1.4f, 1.8f); Power(w, 14f, 0.35f, 0f);
+                Orbit(w, 1.2f, 2.4f, 70f, 50f, 0.3f); Timing(w, 5.5f, 0.1f, 1.6f, 2.0f); Power(w, 13f, 0.32f, 0f);
                 w.projectileSpeed = 13f; w.projectileSpinSpeed = 0f; w.burstCount = 1; w.hitKnockback = 0.4f;
-                Engrave(w, (UniqueEffectType.Chain, 3f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f),
-                    (UniqueEffectType.Chain, 4f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
-                WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Chain, 2f, 0f);
+                Clear4(w); w.lightningJumps = 3; w.lightningRamp = 0.25f; w.lightningRange = 2.6f;
+                Engrave(w, (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f),
+                    (UniqueEffectType.BulletSizeUp, 1.2f, 0f), (UniqueEffectType.Lifesteal, 0.04f, 0f));
             });
-        // 遠・物理（置く）：投げた機雷が落ちた所で、少し待って爆発し、周りを押し返す（3章の発破筒の仕組み）。【仮】踏まれたら爆発は後で
+        // 遠・物理（置く）：敵が来る道の先に置き、踏まれる（近づかれる）と爆発して押し返す。来なければ6秒で爆発
         WeaponData frostMine = Weapon("FrostMine", "frost_mine", "霜の機雷",
-            "エルフの罠師の機雷。敵が来る道の先に置き、少しの後に爆発して周りを押し返し、凍えさせる（踏まれて爆発する動きは作る途中）。", WeaponRarity.C,
+            "エルフの罠師の機雷。敵が来る道の先に置き、敵が近づくと爆発して周りを押し返し、凍えさせる（来なければ6秒で爆発）。走ってくる前衛や突進に強い。", WeaponRarity.C,
             WeaponElement.Physical, ThrowTemplate, SquareScale, w =>
             {
                 Ranged(w, RangedMotion.Throw, WeaponType.Attack);
-                Orbit(w, 1.1f, 2.2f, 80f, 55f, 0.3f); Timing(w, 5.0f, 0.1f, 1.8f, 2.2f); Power(w, 22f, 0.45f, 0.1f);
+                Orbit(w, 1.1f, 2.2f, 80f, 55f, 0.3f); Timing(w, 5.0f, 0.1f, 2.4f, 2.8f); Power(w, 22f, 0.45f, 0.1f);
                 w.projectileSpeed = 6f; w.projectileSpinSpeed = 180f; w.burstCount = 1; w.hitKnockback = 2.5f;
-                w.fuseSeconds = 2.0f; w.fuseRadius = 1.5f; w.fuseSprite = Fx("frost_mine_placed");
+                w.fuseSeconds = 6.0f; w.fuseRadius = 1.5f; w.fuseSprite = Fx("frost_mine_placed");
+                Clear4(w); w.mineTriggerRadius = 0.9f;
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.BulletSizeUp, 1.25f, 0f),
                     (UniqueEffectType.DefenseDown, 0.3f, 3f));
             });
-        // 遠・物理（置いて自分で動く）：【仮】機械の兵が歩いて壁になるのは後で。今はゆっくり飛ぶ重い投げ物
+        // 遠・物理（置いて自分で動く）：機械の兵を前へ置く。兵は歩いて敵を叩き、前衛を足止めする壁になる（10秒）
         WeaponData clockwork = Weapon("ClockworkSoldier", "clockwork_soldier", "ゼンマイ兵",
-            "ドワーフのゼンマイ技師の機械の兵。前へ投げて置くと、兵が歩いて近くの敵を叩き、前衛を足止めする壁になる（歩く動きは作る途中）。", WeaponRarity.C,
-            WeaponElement.Physical, ThrowTemplate, SquareScale, w =>
+            "ドワーフのゼンマイ技師の機械の兵。前へ投げて置くと、兵が10秒歩いて近くの敵を叩き、触れた敵の足を止める壁になる（敵の弾を3つ受けると壊れる）。置いている間、武器そのものは攻撃しない。", WeaponRarity.C,
+            WeaponElement.Physical, Chapter0SetupMenu.RangedTemplate, SquareScale, w =>
             {
                 Ranged(w, RangedMotion.Throw, WeaponType.Attack);
                 Orbit(w, 1.1f, 2.0f, 75f, 55f, 0.3f); Timing(w, 4.5f, 0.1f, 2.0f, 2.4f); Power(w, 20f, 0.4f, 0.1f);
-                w.projectileSpeed = 4f; w.projectileSpinSpeed = 0f; w.burstCount = 1; w.hitKnockback = 1.5f;
-                Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 2f),
-                    (UniqueEffectType.BulletSizeUp, 1.3f, 0f));
+                w.projectileSpeed = 1.6f; w.projectileSpinSpeed = 0f; w.burstCount = 1; w.hitKnockback = 1.5f;   // 速さは敵の兵（歩いてくる）の物
+                Clear4(w); w.clockworkSeconds = 10f;
+                Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.DefenseDown, 0.3f, 3f),
+                    (UniqueEffectType.Lifesteal, 0.05f, 0f));
             });
-        // 近・物理の守り：感知が広く、遅いが強く弾を消す。【仮】一度にたくさん来た時に扇で噴くのは後で
+        // 近・物理の守り：弾が一度に3つ以上来た時に、扇に噴き出して全部消す。1発ずつの弾には反応しない
         WeaponData steamVent = Weapon("SteamVent", "steam_vent", "蒸気の噴出口",
-            "ドワーフの噴出口。弾が一度にたくさん来た時に、扇に蒸気を噴き出してまとめて消す（扇の動きは作る途中）。間隔が長い。", WeaponRarity.C,
+            "ドワーフの噴出口。近くに敵の弾が3つ以上たまった時に、扇に蒸気を噴き出してまとめて消し、近くの敵を押し返す。1発ずつの弾には反応しない。間隔が長い。", WeaponRarity.C,
             WeaponElement.Physical, Chapter0SetupMenu.DefenseMeleeTemplate, SquareScale, w =>
             {
                 Melee(w, MeleeMotion.Bash, WeaponType.Defense);
-                Orbit(w, 1.1f, 0.8f, 70f, 100f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.4f, 0.1f, 1.6f, 2.0f);
+                Orbit(w, 1.1f, 0.8f, 70f, 100f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.8f, 0.1f, 2.4f, 3.0f);
                 Power(w, 10f, 0.25f, 0f); Hits(w, 1); w.blockMultiplier = 9f; w.slashRadius = 1.5f; w.hitKnockback = 2.5f;
+                Clear4(w); w.ventMinBullets = 3;
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f),
                     (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // 近・魔法の守り：魔法の弾を消す。【仮】引き寄せて吸い、5発で雷を返すのは後で
+        // 近・魔法の守り：近くを飛ぶ魔法の弾を引き寄せて吸い、5発で近くの敵へ雷を落とす。ふつうの守りもする
         WeaponData lightningRod = Weapon("LightningRod", "lightning_rod", "魔導の避雷針",
-            "エルフの避雷針。近くを飛ぶ魔法の弾を引き寄せて吸い、5発吸うと近くの敵へ雷を落とす（吸う動きは作る途中）。物理の弾は通す。", WeaponRarity.C,
+            "エルフの避雷針。近くを飛ぶ魔法の弾を引き寄せて吸い、5発吸うと近くの敵へ雷を落とす。物理の弾は引き寄せない。", WeaponRarity.C,
             WeaponElement.Magic, Chapter0SetupMenu.DefenseMeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Bash, WeaponType.Defense);
                 Orbit(w, 1.0f, 0.75f, 75f, 105f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.08f, 1.0f, 1.3f);
                 Power(w, 12f, 0.3f, 0f); Hits(w, 1); w.blockMultiplier = 7f; w.slashRadius = 1.1f;
+                Clear4(w); w.rodAbsorbCount = 5; w.rodPullRadius = 2.2f;
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.DefenseDown, 0.3f, 3f),
                     (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // ボス（王子）：近・魔法の二刀。【仮】赤と青が両方付くと爆発するのは後で。今は2回斬り＋小さな爆発の刻印
+        // ボス（王子）：近・魔法の二刀。1回目の振りが赤、2回目が青。同じ敵に両方付くと反応して爆発し、周りも巻き込む
         WeaponData twinSwords = Weapon("AlchemistTwinSwords", "alchemist_twin_swords", "調合の双剣",
-            "エルフの王子の二刀。右の剣は赤い薬、左の剣は青い薬をまとい、同じ敵に赤と青が両方付くと反応して爆発し、周りも巻き込む（反応の動きは作る途中）。", WeaponRarity.SR,
+            "エルフの王子の二刀。右の剣は赤い薬、左の剣は青い薬をまとい、同じ敵に赤と青が両方付くと反応して爆発し、周りも巻き込む。片方の色だけでは何も起きない。", WeaponRarity.SR,
             WeaponElement.Magic, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Swing, WeaponType.Attack);
                 Orbit(w, 1.3f, 0.75f, 100f, 150f, 0.2f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.06f, 0.7f, 1.0f);
-                Power(w, 20f, 0.4f, 0.1f); Hits(w, 2); w.slashRadius = 0.9f; Targets(w, 3);
-                Engrave(w, (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.Lifesteal, 0.06f, 0f),
-                    (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+                Power(w, 18f, 0.36f, 0.1f); Hits(w, 2); w.slashRadius = 0.9f; Targets(w, 3);
+                Clear4(w); w.alchemyBurstRadius = 1.4f; w.alchemyBurstRate = 1.5f;
+                Engrave(w, (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 2f),
+                    (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // 中ボス（機関長）：杭打ち機の上位。貫いた後、杭から蒸気が噴き出して周りを押し返す（今は満タンで離すと衝撃波）
+        // 中ボス（機関長）：杭打ち機の上位。後ろまで打ち抜き、打ち込んだ杭から蒸気が噴き出して周りを押し返す
         WeaponData greatPile = Weapon("GreatPileDriver", "great_pile_driver", "大杭打ち機",
-            "機関長の大杭打ち機。長く溜めて守りの武器ごと貫き、すぐ後ろの敵まで打ち抜く。打ち込んだ杭から蒸気が噴き出して、周りを押し返す。", WeaponRarity.R,
+            "機関長の大杭打ち機。長く溜めて一突きし、すぐ後ろの敵まで打ち抜く。打ち込んだ杭から蒸気が噴き出して、周りの敵を押し返す。", WeaponRarity.R,
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Thrust, WeaponType.Attack);
                 Orbit(w, 1.5f, 0.85f, 55f, 90f, 0.4f); Shape(w, 1f, 0f); Timing(w, 2.6f, 0.14f, 2.2f, 2.6f);
-                Power(w, 62f, 1.1f, 0.4f); Hits(w, 1); w.slashRadius = 1.1f; Targets(w, 3); w.hitKnockback = 2f;
-                w.releaseShockwave = 2.2f;
+                Power(w, 58f, 1.05f, 0.4f); Hits(w, 1); w.slashRadius = 0.9f; Targets(w, 1); w.hitKnockback = 2f;
+                w.releaseShockwave = 0f;
+                Clear4(w); w.pierceBehind = 1.9f; w.steamBurstRadius = 1.8f;
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f),
                     (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // ボス（女王）：雷撃コイルの上位。連鎖が多い
+        // ボス（女王）：雷撃コイルの上位。5回まで跳ね、最後に最初の敵へ戻ってもう一度当たる
         WeaponData discharge = Weapon("GreatDischarge", "great_discharge", "大放電",
-            "科学の女王の王笏。敵から敵へ跳ねる大きな雷を放ち、跳ねるたびに強くなり、最後に戻ってもう一度当たる（戻る動きは作る途中）。", WeaponRarity.SR,
+            "科学の女王の王笏。大きな雷が敵から敵へ5回まで跳ね、跳ねるたびに強くなり、最後に最初の敵へ戻ってもう一度当たる。", WeaponRarity.SR,
             WeaponElement.Magic, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 Ranged(w, RangedMotion.Cast, WeaponType.Attack);
-                Orbit(w, 1.3f, 2.6f, 65f, 45f, 0.3f); Timing(w, 6.5f, 0.12f, 1.6f, 2.0f); Power(w, 24f, 0.55f, 0.1f);
+                Orbit(w, 1.3f, 2.6f, 65f, 45f, 0.3f); Timing(w, 6.5f, 0.12f, 1.8f, 2.2f); Power(w, 22f, 0.5f, 0.1f);
                 w.projectileSpeed = 14f; w.projectileSpinSpeed = 0f; w.burstCount = 1; w.hitKnockback = 0.6f;
-                Engrave(w, (UniqueEffectType.Chain, 4f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 2f),
-                    (UniqueEffectType.Chain, 6f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f));
-                WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Chain, 3f, 0f);
+                Clear4(w); w.lightningJumps = 5; w.lightningRamp = 0.25f; w.lightningRange = 3.0f; w.lightningReturn = true;
+                Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.DefenseDown, 0.4f, 3f),
+                    (UniqueEffectType.BulletSizeUp, 1.25f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
             });
+
+        // 歯車弾・ゼンマイ兵の弾は、武器の絵そのもの（弾の絵は12章までの武器を作った後にまとめて作る：docs/PROJECTILES.md）
+        Thrown(gear, "Projectile_Gear", 0.8f);
+        Thrown(clockwork, "Projectile_ClockworkSoldier", 1f);
 
         WeaponData eGrapple = EnemyCopy(grapple), eSteamPile = EnemyCopy(steamPile), eChainsaw = EnemyCopy(chainsaw),
             eRamCannon = EnemyCopy(ramCannon), eLongRifle = EnemyCopy(longRifle), eGear = EnemyCopy(gear),
@@ -388,6 +403,50 @@ public static class Chapter4SetupMenu
     }
 
     static void Hits(WeaponData w, int count) => w.slashCount = count;
+
+    // 4章の項目を全部0に戻す（武器ごとに、使う物だけを入れ直す）
+    static void Clear4(WeaponData w)
+    {
+        w.pullDistance = 0f; w.pierceBehind = 0f; w.steamBurstRadius = 0f;
+        w.rampPerHit = 0f; w.grindSeconds = 0f; w.grindDamageRate = 0.25f;
+        w.ramCollisionRate = 0f; w.lightningJumps = 0; w.lightningRamp = 0.25f; w.lightningRange = 2.6f; w.lightningReturn = false;
+        w.mineTriggerRadius = 0f; w.clockworkSeconds = 0f;
+        w.ventMinBullets = 0; w.rodAbsorbCount = 0; w.rodPullRadius = 2.2f;
+        w.alchemyBurstRadius = 0f; w.alchemyBurstRate = 1.5f;
+    }
+
+    // 武器の絵そのものを弾にする（練習の弓の矢をひな形に、見た目だけ武器の絵。もうあれば絵と大きさだけ入れ直す）
+    static void Thrown(WeaponData w, string name, float scale)
+    {
+        if (w == null || w.weaponSprite == null) return;
+        string path = $"Assets/Prefab/Projectile/{name}.prefab";
+        bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
+        GameObject obj;
+        if (exists) obj = PrefabUtility.LoadPrefabContents(path);
+        else
+        {
+            WeaponData template = AssetDatabase.LoadAssetAtPath<WeaponData>(Chapter0SetupMenu.RangedTemplate);
+            if (template == null || template.projectilePrefab == null) return;
+            obj = Object.Instantiate(template.projectilePrefab);
+            obj.name = name;
+        }
+        Vector2 s = w.weaponScale * WeaponBase.SizeMultiplier * scale;
+        obj.transform.localScale = new Vector3(s.x, s.y, 1f);
+        SpriteRenderer sr = obj.GetComponentInChildren<SpriteRenderer>();
+        if (sr != null) { sr.sprite = w.weaponSprite; sr.drawMode = SpriteDrawMode.Simple; }
+        BoxCollider2D box = obj.GetComponent<BoxCollider2D>();
+        if (box != null)
+        {
+            Vector2 size = w.weaponSprite.bounds.size;
+            float side = Mathf.Max(size.x, size.y) * 0.7f;
+            box.size = new Vector2(side, side);
+            box.offset = Vector2.zero;
+        }
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(obj, path);
+        if (exists) PrefabUtility.UnloadPrefabContents(obj); else Object.DestroyImmediate(obj);
+        w.projectilePrefab = prefab;
+        EditorUtility.SetDirty(w);
+    }
     static void Targets(WeaponData w, int count) => WeaponPersonalityMenu.Targets(w, count);
     static void Engrave(WeaponData w, params (UniqueEffectType, float, float)[] perLevel) => WeaponPersonalityMenu.Engrave(w, perLevel);
 

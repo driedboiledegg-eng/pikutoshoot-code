@@ -1419,8 +1419,12 @@ public abstract class WeaponBase : MonoBehaviour
     static readonly List<GameObject> targetCandidates = new List<GameObject>();
 
     // ★ 2026-10-25：名前は「いちばん近い敵」のままだが、狙い方（targetPriority）に合わせて射程の中の敵から選ぶ
+    // ★ 2026-11-02 ふつうの狙い・攻撃をしない武器（蒸気の噴出口：弾がたまった時だけ、別の係が噴く）
+    protected virtual bool SuppressTargeting => false;
+
     GameObject FindNearestEnemy()
     {
+        if (SuppressTargeting) return null;
         // ★ 2026-10-26：防ぐだけ：弾だけを狙う
         if (BlockOnly) return FindIncomingBullet();
 
