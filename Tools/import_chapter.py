@@ -226,17 +226,19 @@ CONFIG = {
         stages=["rusted_field", "bone_plain", "ruined_fort", "general_camp", "old_trenches", "misty_graveyard", "ruined_village", "mage_tower_ruins",
                 "sealing_battlefield", "cursed_belfry", "hero_mausoleum", "war_center_altar"],
     ),
-    # 12章（空島）：2026-11-02 時点で元の絵は武器1・スキル1のシートだけ（地面・地上物・敵5・立ち絵2・地図・ステージの絵3はまだ無い）。
-    #   --only sheets で取り込む。残りの絵ができたら grounds / enemies / portraits / stages / map を書いて、その部分だけやり直す
     12: dict(
         map="sky_island",
-        grounds={},
+        grounds={
+            "sky_island": ["floating_rock", "stone_archway", "watch_post", "sky_tree", "stone_lantern", "broken_bridge", "clouds"],
+            "temple": ["sealing_pillar", "broken_chain", "temple_pillar", "spirit_statue", "emblem_stone", "light_altar", "light_feather"],
+        },
         weapons=["sealing_spirit_sword"],
         skills=["SealingFlash"],
-        enemies=[],
+        enemies=[("c12_watch_spear", 30, "horn"), ("c12_watch_bow", 30, "arrows"), ("c12_spirit_guardian", 36, "spirit_charm"),
+                 ("c12_hero_descendant", 40, "village_charm"), ("c12_spirit", 40, "sealing_rune")],
         animals=[],
-        portraits=[],
-        stages=[],
+        portraits=["hero_descendant", "original_spirit"],
+        stages=["cloud_road", "spirit_temple", "sealing_altar"],
     ),
 }
 
