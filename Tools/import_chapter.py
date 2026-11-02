@@ -135,6 +135,16 @@ MID = ("cart", "stall", "shelf", "bookshelf", "podium", "well", "post", "sign", 
        "candelabra", "frame", "telescope", "stone", "rock", "boulder", "stand", "table", "desk", "cage", "coffin", "grave")
 
 
+def folder_for(kind, ch, ground):
+    """ground_<地面> / objects_<地面>。前の章の同じ名前のフォルダ（0章の浜・1章の村など）が既にあれば ground_cN_<地面> にする。"""
+    plain = ASSETS / f"{kind}_{ground}"
+    if plain.exists():
+        for f in plain.rglob("*.png"):
+            if not (f.name.startswith(f"c{ch}_") or f.name.startswith(f"{ground}_ground")):
+                return f"{kind}_c{ch}_{ground}"
+    return f"{kind}_{ground}"
+
+
 def object_width(name):
     n = name.lower()
     if any(k in n for k in BIG): return 128
@@ -172,16 +182,16 @@ def do_ground(ch, cfg, check):
         if not check:
             shutil.copy(l1, out / f"{ground}_l1.png")
             subprocess.run([sys.executable, str(TOOLS / "make_l1.py"), str(l1),
-                            str(ASSETS / f"ground_{ground}" / "L1_base"), f"{ground}_ground"], check=True)
+                            str(ASSETS / folder_for("ground", ch, ground) / "L1_base"), f"{ground}_ground"], check=True)
         cca.cut_bands(RAW / "ground" / f"ch{ch}_{ground}_sheet.png", out, ground, check)
         try_merges(lambda m: cca.cut_objects(RAW / "objects" / f"ch{ch}_{ground}_objects.png", names, out, ground, m, check), [20, 14, 10, 7, 5, 3])
         if check: continue
         for layer, merge, extra in [("l2", 6, {}), ("l3", 6, {}), ("l4", 8, dict(keep_specks=True))]:
             folder = {"l2": "L2_moss", "l3": "L3_undergrowth", "l4": "L4_decor"}[layer]
-            ba.build(dict(raw=f"ch{ch}/{ground}_{layer}.png", out=f"ground_{ground}/{folder}", name=f"c{ch}_{ground}_{layer}",
+            ba.build(dict(raw=f"ch{ch}/{ground}_{layer}.png", out=f"{folder_for('ground', ch, ground)}/{folder}", name=f"c{ch}_{ground}_{layer}",
                           sheet=True, merge=merge, cell=4, colors=32, **extra))
         for n in names:
-            ba.build(dict(raw=f"ch{ch}/{ground}_{n}.png", out=f"objects_{ground}", name=f"c{ch}_{ground}_{n}", width=object_width(n), merge=40))
+            ba.build(dict(raw=f"ch{ch}/{ground}_{n}.png", out=folder_for("objects", ch, ground), name=f"c{ch}_{ground}_{n}", width=object_width(n), merge=40))
 
 
 # ─── 3. 武器・アイコン・置物 ───

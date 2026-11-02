@@ -276,10 +276,14 @@ public class ChapterKit
         return set;
     }
 
+    // 地面の名前が "cN_浜" のように章の印付き（前の章と同じ名前のフォルダがある時）なら、ファイル名の印は "cN_浜_"
+    string Base(string ground) => ground.StartsWith($"c{N}_") ? ground.Substring(3) : ground;
+
     // 地上物のセット：objects_<ground> の中の cN_<ground>_* 全部（kinds を渡した時はその物だけ）
     public GroundObjectSet Objects(string name, int seed, float density, string ground, params string[] kinds)
     {
         string root = $"{A}/objects_{ground}";
+        ground = Base(ground);
         string path = $"{GroundData}/Objects_C{N}_{name}.asset";
         bool isNew = AssetDatabase.LoadAssetAtPath<GroundObjectSet>(path) == null;
         HashSet<string> only = null;
@@ -294,7 +298,7 @@ public class ChapterKit
 
     public void Tune(GroundObjectSet set, string ground, string kind, float weight, float minDistanceFromCenter, float noiseMin)
     {
-        GroundObjectEntry entry = set.entries.Find(x => x.name == $"c{N}_{ground}_{kind}");
+        GroundObjectEntry entry = set.entries.Find(x => x.name == $"c{N}_{Base(ground)}_{kind}");
         if (entry == null) return;
         entry.weight = weight; entry.minDistanceFromCenter = minDistanceFromCenter; entry.noiseMin = noiseMin; entry.noiseMax = 1f;
         EditorUtility.SetDirty(set);
@@ -359,7 +363,7 @@ public class ChapterKit
 
     public void Piece(StageData stage, string ground, string kind, float x, float y, bool flip = false)
     {
-        string path = $"{A}/objects_{ground}/c{N}_{ground}_{kind}_00.png";
+        string path = $"{A}/objects_{ground}/c{N}_{Base(ground)}_{kind}_00.png";
         Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
         if (sprite == null) { Debug.LogWarning($"配置する画像が見つかりません：{path}"); return; }
         stage.setPieces.Add(new StageSetPiece { sprite = sprite, position = new Vector2(x, y), flipX = flip });
