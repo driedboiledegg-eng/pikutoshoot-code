@@ -55,6 +55,8 @@ public enum SkillType
     PoisonMist, Prison, InkVeil, LavaPool, ExecutionGround, Mimicry, SwallowWhole, DeadlySwamp, TableOfEquals,
     // ★ 8章（教皇国の岩場、2026-11-02）
     BloodPact, BloodBlade, VampiricMist, DescentOfWarGod, SleeplessVigil, Salvation, TrialOfWarGod,
+    // ★ 9章（巨大生物の大陸、2026-11-02）
+    Roar, Molt, GiantStomp, DragonBreath, GiantSlayerBlessing, MarchOfGiants, MountainCollapse, Storm, GreatDragonBreath, DragonsWisdom,
 }
 
 [CreateAssetMenu(

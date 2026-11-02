@@ -362,6 +362,7 @@ public class WeaponProjectile : MonoBehaviour
         float step = speed * Time.deltaTime;
         step *= Chapter4Field.BulletSpeedScale(isEnemyProjectile);   // ★ 2026-11-02 吹雪の帳
         transform.position += (Vector3)moveDirection * step;
+        if (Chapter9Field.WindOn) transform.position += (Vector3)(Chapter9Field.Wind * Time.deltaTime);   // ★ 9章 嵐：横に流される
         traveledDistance += step;
 
         // ブーメランは専用の距離（boomerangDistance）で判定する
@@ -440,6 +441,7 @@ public class WeaponProjectile : MonoBehaviour
                 if (source != null) Chapter6Hits.OnHitEnemy(source, enemy);   // ★ 6章 金貨袋・鎖
                 if (source != null) Chapter7Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current);   // ★ 7章 毒・縫い止め
                 Chapter8Field.OnHitEnemy(enemy, perHitDamage, PlayerController.Current, element);   // ★ 8章 出血・降臨・試練
+                if (source != null) Chapter9Hits.OnHitEnemy(source, enemy, perHitDamage, element);   // ★ 9章 ひび・雷ため
                 // ★ 2026-11-02 4章：鉤縄・衝角・歯車・雷。true なら弾はここで役目を終える（歯車が食い込む・雷が跳ねる）
                 if (source != null && Chapter4Hits.OnProjectileHitEnemy(this, enemy, perHitDamage))
                 {

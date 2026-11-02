@@ -362,6 +362,17 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("前の一撃から今までに受けたダメージ×この割合を、次の一撃に足して返す（武神の拳）")]
     public float counterRate;
 
+    // ★ 2026-11-02 9章（巨大生物の大陸）の武器の仕組み（Battle/Weapons/Chapter9/）。大きい敵＝当たり判定の半径が 0.45 以上（中ボス・ボス・巨大生物）
+    [Header("=== 2026-11-02 9章：巨大特効・部位 ===")]
+    [Tooltip("当てた所にひびを入れ、この回数で部位が割れる。割れた敵は10秒、受けるダメージ×1.5（大角の破城槌）")]
+    public int crackHits;
+    [Tooltip("相手が大きいほど弾が増える：大きい敵にはこの本数（嵐鷲の風切り羽。小さい敵には1本）")]
+    public int shotsVsBig;
+    [Tooltip("斬るたびに雷がたまり（大きい敵は5倍）、この数で周りの小さい敵全部に落雷（雷鹿の角剣）")]
+    public int chargeToStrike;
+    [Tooltip("巨大生物の大技（山崩し・竜の大息）を受け止められる守り（古亀の甲羅）")]
+    public bool giantGuard;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

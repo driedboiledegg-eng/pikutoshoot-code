@@ -15,6 +15,7 @@ public static class Chapter7Hits
     static bool runnerOn;
 
     public static int PoisonStacks(Component c) => c != null && poisons.TryGetValue(c, out Poison p) && Time.time < p.until ? p.stacks : 0;
+    public static void Cure(Component c) { if (c != null) poisons.Remove(c); }   // ★ 9章 脱皮
 
     // 毒を1つ重ねる（tickDamage：1つにつき0.5秒ごとのダメージ。防御を無視する）
     public static void AddPoison(Component c, float tickDamage, int max = 5, float seconds = 6f)

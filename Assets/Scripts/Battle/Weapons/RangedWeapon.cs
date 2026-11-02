@@ -68,6 +68,12 @@ public class RangedWeapon : WeaponBase
             FireProjectile(target, damage, defenseBreakRate, bulletScale, 0f, isCritical, (Vector3)(side * off));
         }
     }
+    // ★ 2026-11-02 9章 嵐鷲の風切り羽：相手が大きいほど矢が増える
+    else if (weaponData != null && weaponData.shotsVsBig > 1 && target != null && Chapter9Hits.IsBig(target))
+    {
+        int n = weaponData.shotsVsBig;
+        for (int i = 0; i < n; i++) FireProjectile(target, damage, defenseBreakRate, bulletScale, (i - (n - 1) * 0.5f) * 8f, isCritical);
+    }
     else if (isTripleShot)
     {
         FireProjectile(target, damage,

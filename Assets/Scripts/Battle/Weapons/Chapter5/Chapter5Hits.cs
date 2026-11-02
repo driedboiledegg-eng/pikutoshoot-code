@@ -21,6 +21,7 @@ public static class Chapter5Hits
     static bool runnerOn;
 
     public static bool IsBurning(Component c) => c != null && burns.TryGetValue(c, out Burn b) && Time.time < b.until;
+    public static void Cure(Component c) { if (c != null) { burns.Remove(c); chills.Remove(c); } }   // ★ 9章 脱皮
 
     static void Ignite(Component c, float seconds, float tickDamage, bool spread, WeaponElement element)
     {

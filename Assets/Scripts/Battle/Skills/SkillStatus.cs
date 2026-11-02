@@ -88,6 +88,13 @@ public class SkillStatus : MonoBehaviour
     // ★ 2026-10-29 シールド（泡の守り）：受けるダメージを、残りの量まで先に吸う。時間か、吸いきると消える
     float shield, shieldUntil;
     public float Shield => Time.time < shieldUntil ? shield : 0f;
+    // ★ 2026-11-02 9章 脱皮：弱体（遅い・受けるダメージ増）を消す。強化は残す
+    public void ClearDebuffs()
+    {
+        mods.RemoveAll(m => m.speed < 1f || m.damageTaken > 1f);
+        stunUntil = 0f;
+        Recalc();
+    }
     // ★ 2026-11-02 5章 消散：強化（攻撃・速さ・受けるダメージ減）とシールドを消す。弱体（遅い・受けるダメージ増）は残す
     public void Dispel()
     {
