@@ -46,6 +46,9 @@ public enum SkillType
     // ★ 4章（蒸気機関の雪国、2026-11-02）
     OverheatFurnace, BoilerDoll, ScoutDrone, BlizzardVeil, RecoilCannon, OrbitExpander,   // 雑魚
     MirrorCharge, GrandExperiment,                                                         // 王子・女王
+    // ★ 5章（学問の大陸、2026-11-02）
+    Silence, Dispel, FreezingChant, DoubleChant, ChantChain, ManaSpring, ManaReflect, SwordVolley, GunVolley,
+    WaxingWaning,                                                                          // 人工精霊の少女
 }
 
 [CreateAssetMenu(

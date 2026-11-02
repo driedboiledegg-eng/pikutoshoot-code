@@ -307,6 +307,32 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("反応の爆発のダメージ（一撃のダメージに掛ける）")]
     public float alchemyBurstRate = 1.5f;
 
+    // ★ 2026-11-02 5章（学問の大陸）の武器の仕組み（Battle/Weapons/Chapter5/）
+    [Header("=== 2026-11-02 5章：燃える・凍える（炎の杖・業火の杖・氷の杖）===")]
+    [Tooltip("当てた相手がこの秒数燃える。燃えている敵は回復を受けられない（プレイヤーは回復が半分）")]
+    public float burnSeconds;
+    [Tooltip("燃えている敵が倒れると、周りの敵に燃え移る（業火の杖）")]
+    public bool burnSpread;
+    [Tooltip("当てるたびに相手が冷えて遅くなり（×この値ずつ）、4回重なると2秒凍る（ボスは遅くなるだけ）。0なら使わない")]
+    public float chillPerHit;
+
+    [Header("=== 2026-11-02 5章：回復・吸い寄せ・結界（錫杖・挑発の大盾・結界の魔導書）===")]
+    [Tooltip("当てるたびに、与えたダメージ×この割合だけ持ち主が回復する（敵が持つと周りの仲間も）")]
+    public float healOnHit;
+    [Tooltip("近くを飛ぶ相手の弾（打ち消せる物）を自分へ引き寄せて受け止める（挑発の大盾・不動の大盾。半径は rodPullRadius）")]
+    public bool tauntPull;
+    [Tooltip("弾が来る方へ光の板を飛ばして張る枚数（結界の魔導書。0なら使わない）。板1枚で barrierHits 発防ぎ、数秒で消える")]
+    public int barrierPanels;
+    public int barrierHits = 3;
+    public float barrierSeconds = 6f;
+    public Sprite barrierSprite;
+
+    [Header("=== 2026-11-02 5章：駆け抜ける・血の代償（疾風の剣・緋の大鎌）===")]
+    [Tooltip("狙った敵の向こうまで、この距離の直線上の敵をまとめて斬る（疾風の剣）")]
+    public float lineSweep;
+    [Tooltip("1回攻撃するたびに、持ち主が最大HPのこの割合を払う（血の武器。プレイヤーも敵も）")]
+    public float bloodCost;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

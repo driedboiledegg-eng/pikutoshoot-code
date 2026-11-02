@@ -705,6 +705,12 @@ public abstract class WeaponBase : MonoBehaviour
             damage *= criticalMultiplier;
             GameLog.Verbose("クリティカル！");
         }
+        // ★ 2026-11-02 5章：血の武器は攻撃するたびに最大HPの一部を払う
+        if (weaponData != null && weaponData.bloodCost > 0f && playerCtrl != null && holdSource == null)
+        {
+            playerCtrl.PayHP(playerCtrl.MaxHP * weaponData.bloodCost);
+            SkillParticles.Burst(transform.position, new Color(0.9f, 0.1f, 0.15f, 0.9f), 5, 1.5f, 0.3f, 0.07f);
+        }
         damage *= attackDamageMultiplier;   // 解放の一撃（遠距離・射程無視）の時だけ大きい
         damage *= powerScale;               // ★ 2026-10-29 分身の幻影は半分
         if (ownerPlayer != null) damage *= WarBanner.PlayerBoost(transform.position);   // ★ 2026-10-30 戦旗の輪の中

@@ -228,6 +228,15 @@ public class EnemyWeapon : MonoBehaviour
         WeaponProjectile incomingProj, float damage)
     {
         if (incomingProj == null) return;
+        // ★ 2026-11-02 結界の魔導書（学院の守衛）：自分と弾の間に光の板を張る
+        if (weaponData != null && weaponData.barrierPanels > 0)
+        {
+            if (!BarrierPanel.CanPlace(this, weaponData.barrierPanels)) return;
+            Vector3 at = Vector3.Lerp(transform.position, incomingProj.transform.position, 0.4f);
+            BarrierPanel.Place(this, at, (Vector2)(incomingProj.transform.position - at), weaponData.barrierHits, weaponData.barrierSeconds,
+                weaponData.barrierSprite, element, true);
+            return;
+        }
 
         GameObject proj = Instantiate(
             projectilePrefab,
@@ -295,6 +304,12 @@ public class EnemyWeapon : MonoBehaviour
         }
         if (projectilePrefab == null) return;
         BattleEvents.RaiseEnemyFired(GetComponentInParent<EnemyController>());
+        // ★ 2026-11-02 5章：血の武器は撃つたびにHPを払う
+        if (weaponData != null && weaponData.bloodCost > 0f)
+        {
+            EnemyController o = GetComponentInParent<EnemyController>();
+            if (o != null) o.PayHP(o.maxHP * weaponData.bloodCost);
+        }
 
         GameObject proj = Instantiate(
             projectilePrefab,
@@ -312,6 +327,7 @@ public class EnemyWeapon : MonoBehaviour
             wp.blockMultiplier = weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f;   // 2026-10-26
             wp.bloom = weaponData != null && weaponData.HasBloom ? weaponData : null;   // ★ 2026-10-29 咲く種（樹の巫女の咲き種の魔導書）
             wp.source = weaponData;   // ★ 2026-11-02 4章：鉤縄・衝角・歯車の、当たった時の仕組み
+            wp.ownerEnemy = GetComponentInParent<EnemyController>();   // ★ 2026-11-02 5章：聖者の錫杖の回復
             wp.maxTargetCount = maxBulletIntercept > 0
                 ? maxBulletIntercept : 0;
             wp.maxDamagePercent = maxDamagePercent;

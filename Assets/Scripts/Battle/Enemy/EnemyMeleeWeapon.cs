@@ -404,6 +404,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
         PlayerController pc = player.GetComponent<PlayerController>();
         if (pc != null) pc.TakeDamage(damage);
         if (weaponData != null) Chapter4Hits.EnemyAlchemyOnPlayer(this, weaponData, pc, damage);   // ★ 2026-11-02 王子の双剣の薬
+        if (weaponData != null && this != null) Chapter5Hits.OnHitPlayer(weaponData, pc, damage, GetComponentInParent<EnemyController>());   // ★ 5章
         // ★ 2026-10-30 3章：戦鎚の気絶（プレイヤーは武器が遅くなる。短め）・大地砕きの地割れ
         if (weaponData != null && pc != null)
         {

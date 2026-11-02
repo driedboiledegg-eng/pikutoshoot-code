@@ -1053,6 +1053,7 @@ public class EnemyController : MonoBehaviour
     // HP回復（スキルから呼ばれる）
     public void HealHP(float amount)
     {
+        if (Chapter5Hits.IsBurning(this)) return;   // ★ 2026-11-02 5章：燃えている間は回復しない
         amount *= SkillStatus.HealBoost(this);   // ★ 2026-10-28 若葉の祝福
         currentHP += amount;
         currentHP = Mathf.Min(currentHP, maxHP);

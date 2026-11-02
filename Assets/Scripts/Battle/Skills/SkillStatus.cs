@@ -88,6 +88,13 @@ public class SkillStatus : MonoBehaviour
     // ★ 2026-10-29 シールド（泡の守り）：受けるダメージを、残りの量まで先に吸う。時間か、吸いきると消える
     float shield, shieldUntil;
     public float Shield => Time.time < shieldUntil ? shield : 0f;
+    // ★ 2026-11-02 5章 消散：強化（攻撃・速さ・受けるダメージ減）とシールドを消す。弱体（遅い・受けるダメージ増）は残す
+    public void Dispel()
+    {
+        mods.RemoveAll(m => m.power > 1f || m.speed > 1f || m.damageTaken < 1f || m.knockbackImmune || m.crit > 0f || m.reflect > 0f || m.regen > 0f);
+        shield = 0f; shieldUntil = 0f;
+        Recalc();
+    }
     public event System.Action OnShieldBroken;
     public void AddShield(float amount, float duration)
     {

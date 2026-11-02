@@ -115,6 +115,7 @@ public class WeaponProjectile : MonoBehaviour
     [HideInInspector] public WeaponData bloom;
     // ★ 2026-11-02 4章：撃った武器のデータ（鉤縄・衝角・歯車・雷などの仕組みに使う。Chapter4Hits）
     [HideInInspector] public WeaponData source;
+    [HideInInspector] public EnemyController ownerEnemy;   // ★ 2026-11-02 5章：撃った敵（錫杖の回復など）
 
     // ★ 2026-11-02 4章：魔導の避雷針が、飛ぶ向きを少しずつ曲げる
     public void Steer(Vector2 toward, float rate)
@@ -435,6 +436,7 @@ public class WeaponProjectile : MonoBehaviour
                 if (enemy != null) enemy.releaseShotHit = false;
                 ApplyEffectsToEnemy(enemy);
                 HitFeedback(enemy);   // ★ 2026-10-26 当たった手応え
+                if (source != null) Chapter5Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current, transform.position, element);   // ★ 2026-11-02 5章
                 // ★ 2026-11-02 4章：鉤縄・衝角・歯車・雷。true なら弾はここで役目を終える（歯車が食い込む・雷が跳ねる）
                 if (source != null && Chapter4Hits.OnProjectileHitEnemy(this, enemy, perHitDamage))
                 {
@@ -515,6 +517,7 @@ public class WeaponProjectile : MonoBehaviour
             if (player != null)
                 player.TakeDamage(damage, element);   // ★ 属性つき（魔法は樹の帳で減る）
             if (source != null && player != null) Chapter4Hits.OnProjectileHitPlayer(this, player);   // ★ 2026-11-02 4章
+            if (source != null && player != null) Chapter5Hits.OnHitPlayer(source, player, damage, ownerEnemy);   // ★ 2026-11-02 5章
 
             HitEffectManager.PlayNormalHit(transform.position);
             if (TryBloom()) return;   // ★ 2026-10-29 咲く種

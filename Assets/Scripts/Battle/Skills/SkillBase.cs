@@ -316,6 +316,12 @@ public abstract class SkillBase : MonoBehaviour
 
         // ① クールタイム中は発動しない
         if (isOnCooldown && !ignoreCooldown) return;
+        // ★ 2026-11-02 5章 沈黙：使えない
+        if (!IsPassive && caster != null && Chapter5Field.IsSilenced(caster.Transform))
+        {
+            if (playSound) SkillParticles.Burst(CasterPosition + Vector3.up * 0.5f, new Color(0.6f, 0.4f, 0.8f, 0.9f), 6, 1.5f, 0.3f, 0.08f);
+            return;
+        }
 
         // ★ 準備中・余韻中（多重発動防止）
         if (isBusy) return;
@@ -342,7 +348,7 @@ public abstract class SkillBase : MonoBehaviour
             NotifyActivation();
             PlayCastBurst();
             if (IsEnemyCast && CasterAlive) SkillCastFx.ReleaseOnly(CastLook(), CasterPosition);   // ★ ためない敵のスキルも、放つ瞬間ははじける
-            OnActivate();
+            InvokeActivate();
             BeginCooldown();
         }
     }
@@ -442,7 +448,7 @@ public abstract class SkillBase : MonoBehaviour
         // スキル発動！
         if (!notified) NotifyActivation();
         if (charge != null) charge.Release(); else PlayCastBurst();
-        OnActivate();
+        InvokeActivate();
 
         if (postActivateDuration > 0f)
             yield return new WaitForSeconds(postActivateDuration);
@@ -498,6 +504,7 @@ public abstract class SkillBase : MonoBehaviour
             isOnCooldown = true;
             cooldownTimer = cooldown;
         }
+        if (!IsEnemyCast && !IsPassive) PlayerSkillUsed?.Invoke(this);   // ★ 2026-11-02 5章 詠唱連鎖
     }
 
     // ★ 準備時間の開始時に呼ばれる（子クラスでオーバーライドして
@@ -551,6 +558,26 @@ public abstract class SkillBase : MonoBehaviour
         SkillTargeting.NearestOpponent(caster, CasterPosition, maxRange);
     protected System.Collections.Generic.List<ISkillCaster> SupportedAllies(float radius) =>
         SkillTargeting.Supported(caster, supportTarget, radius);
+
+    // ★ 2026-11-02 5章 連唱：次のスキルが2回続けて出る
+    void InvokeActivate()
+    {
+        OnActivate();
+        if (IsPassive || caster == null || !Chapter5Field.ConsumeDoubleChant(caster.IsEnemySide)) return;
+        StartCoroutine(ActivateAgain());
+    }
+
+    System.Collections.IEnumerator ActivateAgain()
+    {
+        yield return new WaitForSeconds(0.35f);
+        if (!CasterAlive) yield break;
+        SkillFx.Burst(CasterPosition, 0.3f, 1.6f, new Color(0.7f, 0.85f, 1f, 0.8f), 0.3f, SkillFx.Glow);
+        OnActivate();
+    }
+
+    // ★ 2026-11-02 5章 詠唱連鎖：プレイヤーがスキルを使った（常時のスキルは除く）。クールタイムを縮める
+    public static event System.Action<SkillBase> PlayerSkillUsed;
+    public void ReduceCooldown(float seconds) { if (isOnCooldown) cooldownTimer = Mathf.Max(0f, cooldownTimer - seconds); }
 
     // 子クラスで必ず実装するメソッド
     protected abstract void OnActivate();

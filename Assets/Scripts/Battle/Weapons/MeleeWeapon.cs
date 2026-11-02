@@ -491,6 +491,7 @@ public class MeleeWeapon : WeaponBase
             ApplyMeleeEngravings(enemy, dealt);   // ★ 2026-10-26 刻印（鈍足・防御ダウン・吸血）
             ApplyChapter3Hit(enemy);              // ★ 2026-10-30 つるはしの砕き・戦鎚の気絶
             ApplyChapter4Hit(enemy, dealt, center, index);   // ★ 2026-11-02 杭打ち機の後ろ抜き・鎖鋸・双剣の薬
+            if (holdSource == null) Chapter5Hits.OnHitEnemy(weaponData, enemy, dealt, player != null ? player.GetComponent<PlayerController>() : null, center, element);   // ★ 5章
 
             // ★ 手応え：敵が一瞬止まり、白く光って少し押される
             if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical, weaponData != null ? weaponData.hitKnockback : 1f);
@@ -525,6 +526,9 @@ public class MeleeWeapon : WeaponBase
         // ★ 2026-10-30 大地砕き：叩いた所に地割れ。王家の戦旗：1回目の突きで旗を立てる
         if (weaponData != null && holdSource == null && weaponType == WeaponType.Attack)
         {
+            // ★ 2026-11-02 5章 疾風の剣：狙った敵の向こうまで直線上の敵をまとめて斬る
+            if (weaponData.lineSweep > 0f && enemyTargets.Count > 0 && player != null)
+                Chapter5Hits.LineSweep(player.position, enemyTargets[0].transform.position, weaponData.lineSweep, strikeDamage, strikeCritical, element, enemyTargets);
             // ★ 2026-11-02 大杭打ち機：打ち込んだ所から蒸気が噴き出し、周りを押し返す
             if (weaponData.steamBurstRadius > 0f && enemyTargets.Count > 0)
                 Chapter4Hits.SteamBurst(enemyTargets[0].transform.position, weaponData.steamBurstRadius, strikeDamage * 0.3f, element);

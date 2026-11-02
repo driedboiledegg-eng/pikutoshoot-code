@@ -277,6 +277,18 @@ public class RangedWeapon : WeaponBase
             return;
         }
 
+        // ★ 2026-11-02 結界の魔導書：弾が来る方へ光の板を張る（弾は撃たない）
+        if (weaponData != null && weaponData.barrierPanels > 0 && target != null)
+        {
+            if (!BarrierPanel.CanPlace(this, weaponData.barrierPanels)) return;
+            Vector3 from = transform.position;
+            Vector3 at = Vector3.Lerp(player != null ? player.position : from, target.transform.position, 0.45f);
+            BarrierPanel.Place(this, at, (Vector2)(target.transform.position - at), weaponData.barrierHits, weaponData.barrierSeconds,
+                weaponData.barrierSprite, element, false);
+            FaceDirection((at - from).normalized);
+            return;
+        }
+
         // ★ 2026-11-02 ゼンマイ兵：狙った敵の手前に機械の兵を置く。兵が動いている間、この武器は攻撃しない
         if (weaponData != null && weaponData.clockworkSeconds > 0f && target != null)
         {

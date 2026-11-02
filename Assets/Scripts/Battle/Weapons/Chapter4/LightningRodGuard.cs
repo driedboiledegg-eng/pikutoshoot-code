@@ -15,7 +15,7 @@ public class LightningRodGuard : MonoBehaviour
     public static void Attach(WeaponBase weapon, WeaponData data)
     {
         LightningRodGuard g = weapon.GetComponent<LightningRodGuard>();
-        if (data == null || data.rodAbsorbCount <= 0) { if (g != null) Destroy(g); return; }
+        if (data == null || (data.rodAbsorbCount <= 0 && !data.tauntPull)) { if (g != null) Destroy(g); return; }
         if (g == null) g = weapon.gameObject.AddComponent<LightningRodGuard>();
         g.weapon = weapon; g.data = data;
     }
@@ -27,7 +27,10 @@ public class LightningRodGuard : MonoBehaviour
         for (int i = WeaponProjectile.Active.Count - 1; i >= 0; i--)
         {
             WeaponProjectile p = WeaponProjectile.Active[i];
-            if (p == null || !p.isEnemyProjectile || p.element != WeaponElement.Magic) continue;
+            if (p == null || !p.isEnemyProjectile) continue;
+            // 避雷針は魔法の弾だけ。挑発の大盾（tauntPull）は打ち消せる弾を全部引き寄せる（5章）
+            if (data.tauntPull) { if (WeaponAttributeSystem.GetResult(p.element, weapon.element, WeaponType.Defense) != CollisionResult.Cancel) continue; }
+            else if (p.element != WeaponElement.Magic) continue;
             float d = Vector2.Distance(p.transform.position, rod);
             if (d > data.rodPullRadius) continue;
             if (d < 0.35f)
@@ -45,7 +48,7 @@ public class LightningRodGuard : MonoBehaviour
         BattleEvents.RaisePlayerBlocked(p.transform.position);
         Destroy(p.gameObject);
         absorbed++;
-        if (absorbed < data.rodAbsorbCount) return;
+        if (data.rodAbsorbCount <= 0 || absorbed < data.rodAbsorbCount) return;
         absorbed = 0;
         Strike();
     }
