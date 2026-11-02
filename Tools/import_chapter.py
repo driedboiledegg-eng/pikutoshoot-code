@@ -102,6 +102,31 @@ CONFIG = {
         stages=["harbor_pier", "fish_market", "warehouses", "mercenary_tavern", "canal_city", "money_street", "vault_basement",
                 "judgment_square", "black_market", "guild_garden", "treasure_corridor", "grand_hall"],
     ),
+    7: dict(
+        map="exile_island",
+        grounds={
+            "beach": ["wrecked_ship", "driftwood", "black_rock", "palm_tree", "iron_cage", "broken_anchor", "crate"],
+            "jungle": ["giant_fern", "huge_tree", "vines", "mossy_rock", "carnivorous_plant", "fallen_log", "bush"],
+            "swamp": ["dead_tree", "toxic_vent", "reeds", "sunken_totem", "giant_mushroom", "bones", "rotten_log"],
+            "volcano": ["smoking_vent", "obsidian_spire", "lava_rock", "charred_tree", "beacon_tower", "boulder", "sulfur_rock"],
+            "village": ["totem_pole", "straw_hut", "watchtower", "big_drum", "prison_wall", "quarry_block", "stone_table"],
+        },
+        weapons=["demon_thorn_club", "sling", "mighty_bow", "poison_blowgun", "obsidian_blood_sword", "beast_bone_hex_shield", "foresight_twin_blades"],
+        skills=["PoisonMist", "Prison", "InkVeil", "LavaPool", "ExecutionGround", "Mimicry", "SwallowWhole", "DeadlySwamp", "TableOfEquals"],
+        special=["toxic_vent", "toxic_vent_broken", "beacon_tower", "beacon_tower_broken", "prison_bars", "ink_cloud", "lava_ring", "executioner_axe",
+                 "prisoner_shackle", "venom_fang"], acc=2,
+        fx_width={"beacon_tower": 56, "beacon_tower_broken": 56, "prison_bars": 72, "ink_cloud": 72, "lava_ring": 72},
+        enemies=[
+            ("c7_club_warrior", 32, "bone_trophy"), ("c7_slinger", 30, "stone_pouch"), ("c7_mighty_archer", 30, "quiver"),
+            ("c7_blowgun_hunter", 30, "dart_pouch"), ("c7_obsidian_swordsman", 32, "obsidian_pendant"), ("c7_hex_shaman", 28, "curse_charms"),
+            ("c7_prison_warden", 30, "jail_keys"), ("c7_executioner", 30, "shackle"), ("c7_island_leader", 40, "coin_pouch"),
+        ],
+        animals=[("c7_poison_frog", "quad", 24), ("c7_ink_octopus", "quad", 30), ("c7_volcano_lizard", "quad", 30), ("c7_mimic_lizard", "quad", 28),
+                 ("c7_great_jaw", "quad", 50), ("c7_swamp_queen", "quad", 52)],
+        portraits=["island_leader"],
+        stages=["exile_beach", "jungle_edge", "miasma_marsh", "great_jaw_river", "warrior_village", "obsidian_cliff", "volcano_foot",
+                "deep_swamp", "prison_quarry", "prison_ruins", "chief_plaza", "table_of_equals"],
+    ),
 }
 
 BIG = ("house", "tower", "gate", "tree", "bridge", "statue", "fountain", "ship", "boat", "wagon", "tent", "shrine", "portcullis",
