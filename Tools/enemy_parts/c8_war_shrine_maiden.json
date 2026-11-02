@@ -1,0 +1,45 @@
+{
+  "name": "c8_war_shrine_maiden",
+  "raw": "enemy_parts/c8_war_shrine_maiden_sheet.png",
+  "_note": "c8_war_shrine_maiden（import_chapter.py が作った）。parts はシートの左からの順：頭・胴・腕2つ・手2つ・腰の小物",
+  "height": 30,
+  "part_scale": 1.0,
+  "merge": 2,
+  "colors": 32,
+  "parts": [
+    {
+      "name": "head",
+      "role": "head"
+    },
+    {
+      "name": "torso",
+      "role": "body"
+    },
+    {
+      "name": "arm_r",
+      "role": "arm"
+    },
+    {
+      "name": "arm_l",
+      "role": "arm"
+    },
+    {
+      "name": "hand_r",
+      "role": "hand"
+    },
+    {
+      "name": "hand_l",
+      "role": "hand"
+    },
+    {
+      "name": "golden_bell",
+      "role": "hang"
+    }
+  ],
+  "role_scale": {
+    "arm": 0.8,
+    "hand": 0.85
+  },
+  "arm_overlap": 0.55,
+  "hand_overlap": 4
+}

@@ -127,6 +127,33 @@ CONFIG = {
         stages=["exile_beach", "jungle_edge", "miasma_marsh", "great_jaw_river", "warrior_village", "obsidian_cliff", "volcano_foot",
                 "deep_swamp", "prison_quarry", "prison_ruins", "chief_plaza", "table_of_equals"],
     ),
+    8: dict(
+        map="papal_rocks",
+        grounds={
+            "sand": ["border_gate", "sandstone_pillar", "camel_cart", "stone_sign", "desert_shrub", "boulder", "water_well"],
+            "rocks": ["rock_spire", "cave_entrance", "boulder", "red_spring", "prayer_flag", "dead_tree", "stacked_stones"],
+            "wasteland": ["rib_cage", "giant_skull", "pilgrim_marker", "bell_tower", "dead_shrub", "stone_altar", "broken_pillar"],
+            "town": ["brick_house", "market_awning", "forge_anvil", "training_dummy", "water_jars", "palm_tree", "stone_bench"],
+            "cathedral": ["war_god_statue", "candle_stand", "chalice_altar", "gold_pillar", "sun_banner", "prayer_bench", "brazier"],
+        },
+        weapons=["training_knuckles", "great_shield_of_salvation", "giant_beast_bone_hammer", "vigil_javelin", "sandstorm_chakram", "chain_of_oaths",
+                 "true_bone_hammer", "true_great_shield", "fist_of_war_god"],
+        skills=["BloodPact", "BloodBlade", "VampiricMist", "DescentOfWarGod", "SleeplessVigil", "Salvation", "TrialOfWarGod"],
+        special=["warning_bell", "warning_bell_broken", "chalice_altar", "chalice_altar_broken", "effect_a", "effect_b", "effect_c",
+                 "blood_chalice", "war_god_beads"], acc=2,
+        fx_width={"warning_bell": 56, "warning_bell_broken": 56, "chalice_altar": 56, "chalice_altar_broken": 56, "effect_a": 72, "effect_b": 72, "effect_c": 72},
+        enemies=[
+            ("c8_monk", 30, "prayer_beads"), ("c8_guardian_monk", 28, "holy_relic"), ("c8_war_priest", 28, "bone_charm"), ("c8_temple_smith", 28, "small_hammer"),
+            ("c8_patrol", 30, "small_bell"), ("c8_desert_hunter", 30, "water_skin"), ("c8_townsman", 30, "basket"), ("c8_town_dwarf", 28, "toolbag"),
+            ("c8_blood_priest", 30, "chalice"), ("c8_blood_bishop", 32, "censer"), ("c8_blood_supplicant", 28, "knife_sheath"), ("c8_war_shrine_maiden", 30, "golden_bell"),
+            ("c8_sleepless_ascetic", 30, "candle"), ("c8_salvation_nun", 28, "bandage"),
+            ("c8_training_head", 36, "bone_relic"), ("c8_cardinal", 38, "blood_chalice"), ("c8_pope", 42, "gold_beads"),
+        ],
+        animals=[],
+        portraits=["pope"],
+        stages=["sand_gate", "dry_canyon", "pilgrim_road", "training_temple", "rock_town", "forge_grounds", "bone_valley", "cathedral_court",
+                "blood_spring", "chalice_hall", "cathedral_corridor", "war_god_hall"],
+    ),
 }
 
 BIG = ("house", "tower", "gate", "tree", "bridge", "statue", "fountain", "ship", "boat", "wagon", "tent", "shrine", "portcullis",
