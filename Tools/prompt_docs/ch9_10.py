@@ -181,4 +181,5 @@ d.stages([
  ("sunrise_stairs","","a long white staircase at sunrise."),
  ("zenith_altar","（ボス：太陽の精霊）","a golden altar near the sky with a blazing sun overhead."),
 ])
-print("ch10", d.save(D + "CHAPTER10_PROMPTS.md"))
+# 2026-11-02：docs/CHAPTER10_PROMPTS.md は手で書き直した（朽ちた集落と魔力の森・白陽と褐羽）ので、ここからは保存しない
+print("ch10", "手書きのため保存しない（docs/CHAPTER10_PROMPTS.md）")

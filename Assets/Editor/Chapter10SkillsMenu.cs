@@ -54,18 +54,18 @@ public static class Chapter10SkillsMenu
             description = "4秒、狙った所の範囲の敵と弾を中心へ引き寄せる（土星が使うと、こちらの回る武器が引っ張られて遅くなる）",
             setup = s => { FieldSkill f = (FieldSkill)s; f.kind = FieldZone.Kind.Gravity; f.radius = 2.6f; f.distance = 4f; f.seconds = 4f; f.tickRate = 0f; f.color = new Color(0.5f, 0.3f, 0.7f, 0.9f); f.look = k.Fx("effect_b"); },
             rarity = 2, cost = 14, cooldown = Same(25), mp = Mp(35), range = Up(1, 1.2f), duration = Up(1, 1.2f),
-            enemies = new[] { "土星の精霊" }, enemyCooldown = 14, firstUse = 4, steal = 0.1f, target = SkillTargetType.PlayerPosition },
+            enemies = new[] { "褐羽" }, enemyCooldown = 14, firstUse = 4, steal = 0.1f, target = SkillTargetType.PlayerPosition },
         new Def { type = SkillType.NoonSunlight, file = "NoonSunlight", name = "正午の陽光", component = typeof(NoonSunlightSkill),
             description = "8秒、画面の全部の敵が燃え続け、自分の攻撃×1.3（太陽が使うと正午の大きな炎。合図の後、血の守りで受ける）",
             setup = s => { NoonSunlightSkill n = (NoonSunlightSkill)s; n.seconds = 8f; n.power = 1.3f; },
             rarity = 3, cost = 18, cooldown = Same(45), mp = Mp(50), baseDamage = Up(30, 55), attackRef = Up(0.9f, 1.5f), duration = Up(1, 1.2f),
-            enemies = new[] { "太陽の精霊" }, enemyCooldown = 20, firstUse = 6, steal = 0.1f },
+            enemies = new[] { "白陽" }, enemyCooldown = 20, firstUse = 6, steal = 0.1f },
     };
 
     static readonly string[] Enemies =
     {
         "剣の精霊兵", "術の精霊", "彗星の精霊", "衛星の精霊", "血の術の精霊", "癒しの精霊", "暴走の研究員", "精霊の呼び手",
-        "海王星の精霊", "天王星の精霊", "土星の精霊", "太陽の精霊",
+        "海王星の精霊", "天王星の精霊", "褐羽", "白陽",
     };
 
     [MenuItem("Tools/スキル/10章のスキルを作って敵に持たせる")]
