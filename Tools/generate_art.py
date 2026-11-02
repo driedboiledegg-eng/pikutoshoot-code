@@ -100,7 +100,7 @@ def generate(prompt, size, model, quality, key):
 
 def main():
     ap = argparse.ArgumentParser(description="プロンプトの文書から素材を生成する")
-    ap.add_argument("doc", help="プロンプトの文書（例：docs/CHAPTER4_PROMPTS.md）")
+    ap.add_argument("docs", nargs="+", help="プロンプトの文書（例：docs/CHAPTER4_PROMPTS.md。いくつでも並べられる。docs/CHAPTER*_PROMPTS.md も可）")
     ap.add_argument("--only", action="append", default=[], help="置き場所にこの文字を含む物だけ（何度でも指定できる）")
     ap.add_argument("--list", action="store_true", help="作る物を並べるだけ（生成しない）")
     ap.add_argument("--force", action="store_true", help="もう置いてある絵も作り直す（前の絵は .old.png に残す）")
@@ -109,8 +109,15 @@ def main():
     ap.add_argument("--quality", default="medium", choices=["low", "medium", "high", "xhigh", "max"], help="質（高いほどお金がかかる。xhigh・max は 2.5 のモデルだけ）")
     args = ap.parse_args()
 
-    doc = args.doc if os.path.isabs(args.doc) else os.path.join(ROOT, args.doc)
-    jobs = parse(doc)
+    import glob
+    paths = []
+    for d in args.docs:
+        d = d if os.path.isabs(d) else os.path.join(ROOT, d)
+        hits = sorted(glob.glob(d), key=lambda x: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", x)])
+        paths.extend(hits or [d])
+    jobs = []
+    for doc in paths:
+        jobs.extend(parse(doc))
     if args.only:
         jobs = [j for j in jobs if any(o in j[0] for o in args.only)]
 
@@ -124,7 +131,7 @@ def main():
     if args.limit > 0:
         todo = todo[:args.limit]
 
-    print(f"文書：{os.path.relpath(doc, ROOT)}　見つけた絵：{len(jobs)}枚　これから作る：{len(todo)}枚（モデル {args.model}・質 {args.quality}）")
+    print(f"文書：{', '.join(os.path.relpath(p, ROOT) for p in paths)}　見つけた絵：{len(jobs)}枚　これから作る：{len(todo)}枚（モデル {args.model}・質 {args.quality}）")
     for path, prompt, _ in todo:
         print(f"  {path}  [{size_for(path)}]  {prompt.splitlines()[0][:60]}…")
     if args.list or not todo:

@@ -30,6 +30,12 @@ python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md --only weapons    # 置�
 python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md --limit 1         # まず1枚だけ試す
 python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md                   # まだ無い絵を全部
 ```
+4〜12章をまとめて作る（文書をいくつでも並べられる。取り込み済みの2・3章の文書は入れない）：
+```
+python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md docs/CHAPTER5_PROMPTS.md docs/CHAPTER6_PROMPTS.md docs/CHAPTER7_PROMPTS.md docs/CHAPTER8_PROMPTS.md docs/CHAPTER9_PROMPTS.md docs/CHAPTER10_PROMPTS.md docs/CHAPTER11_PROMPTS.md docs/CHAPTER12_PROMPTS.md --list
+```
+- 5〜12章のプロンプトの文書は `Tools/prompt_docs/` のスクリプトで作った（`python3 Tools/prompt_docs/ch5_6.py` など）。計画が変わったら、スクリプトを直して作り直す
+
 | 項目 | 説明 |
 |---|---|
 | `--only 文字` | 置き場所にその文字を含む物だけ（何度でも付けられる。例 `--only enemy_parts --only ground`） |
