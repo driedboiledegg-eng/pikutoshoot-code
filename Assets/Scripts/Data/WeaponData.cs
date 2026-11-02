@@ -344,6 +344,17 @@ public WeaponRarity rarity = WeaponRarity.C;
     public float linkRatio = 0.5f;
     public float linkSeconds = 6f;
 
+    // ★ 2026-11-02 7章（流刑の島）の武器の仕組み（Battle/Weapons/Chapter7/）
+    [Header("=== 2026-11-02 7章：毒・縫い止め・ためる・血の見返り ===")]
+    [Tooltip("当てるたびに毒を1つ重ねる（最大5）。毒は防御を無視し、0.5秒ごとに弾のダメージ×この割合×重ねた数だけ削る（毒の吹き矢）")]
+    public float poisonPerHit;
+    [Tooltip("当てた敵をこの秒数その場に縫い止める（剛弓。プレイヤーが受けると武器が遅くなる）")]
+    public float pinSeconds;
+    [Tooltip("撃たずに待った時間で力がたまり、ダメージが最大この倍率まで上がる（投石紐。8秒で最大）。1以下なら使わない")]
+    public float idleChargeMax;
+    [Tooltip("血の武器で、その一振りで倒すと払ったHPの倍を取り戻す（黒曜の血剣。bloodCost と一緒に使う）")]
+    public bool bloodRefund;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

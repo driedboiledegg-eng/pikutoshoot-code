@@ -1433,6 +1433,7 @@ public abstract class WeaponBase : MonoBehaviour
     GameObject FindNearestEnemy()
     {
         if (SuppressTargeting) return null;
+        if (holdSource == null && !Chapter7Field.WeaponAllowed(this)) return null;   // ★ 7章 対等の卓：2本だけ攻撃できる
         // ★ 2026-10-26：防ぐだけ：弾だけを狙う
         if (BlockOnly) return FindIncomingBullet();
 
@@ -1448,7 +1449,7 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ 2026-11-02 吹雪の帳：遠距離の武器の射程が半分
         float reach = this is RangedWeapon ? attackRange * Chapter4Field.RangedRangeScale(holdSource != null) : attackRange;
         foreach (EnemyController ec in EnemyController.Active)
-            if (ec != null && ec.CompareTag(enemyTag) && Vector2.Distance(transform.position, ec.transform.position) < reach)
+            if (ec != null && ec.CompareTag(enemyTag) && !Chapter7Field.IsHidden(ec) && Vector2.Distance(transform.position, ec.transform.position) < reach)   // ★ 7章 擬態
                 targetCandidates.Add(ec.gameObject);
         if (enemyTag == "Enemy")
         {

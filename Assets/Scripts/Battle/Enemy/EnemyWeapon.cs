@@ -138,6 +138,7 @@ public class EnemyWeapon : MonoBehaviour
         }
 
         if (attackTimer < attackCooldown) return;
+        if (!Chapter7Field.EnemyMayAttack(GetComponentInParent<EnemyController>())) return;   // ★ 7章 対等の卓
 
         // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を撃つ
         Transform target = EnemyTargets.For(transform.position, player, Mathf.Max(AllyBeast.AggroRadius, attackRange));

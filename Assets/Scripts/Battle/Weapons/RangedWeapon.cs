@@ -8,6 +8,7 @@ public class RangedWeapon : WeaponBase
     public float projectileSpeed = 10f;
 
     ClockworkSoldier soldier;   // ★ 2026-11-02 ゼンマイ兵：いま置いている兵
+    float lastShotTime = -99f;  // ★ 7章 投石紐
 
     // ★ 2026-11-02 鉤縄銃：いちばん奥（遠い）の敵を狙う
     public override void ApplyWeaponData(WeaponData data, int level)
@@ -28,6 +29,15 @@ public class RangedWeapon : WeaponBase
     bool isCritical = false)
 {
     List<UniqueEffect> effects = GetCurrentEffects();
+
+    // ★ 2026-11-02 7章 投石紐：撃たずに待った時間で力がたまる（8秒で最大）
+    if (weaponData != null && weaponData.idleChargeMax > 1f && holdSource == null)
+    {
+        float idle = Mathf.Clamp01((Time.time - lastShotTime) / 8f);
+        damage *= Mathf.Lerp(1f, weaponData.idleChargeMax, idle);
+        if (idle > 0.5f) SkillFx.Burst(transform.position, 0.2f, 1f + idle, new Color(1f, 0.9f, 0.6f, 0.7f), 0.25f);
+        lastShotTime = Time.time;
+    }
 
     bool isTripleShot = HasEffect(
         effects, UniqueEffectType.TripleShot);
