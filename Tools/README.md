@@ -16,6 +16,31 @@ AIで生成（マゼンタ #FF00FF の単色背景・推奨）
 - PPU 32、Point、圧縮なし
 - ピボット：地面タイルは中央、それ以外は足元
 
+## 生成の自動化 `generate_art.py`（2026-11-01）
+
+プロンプトの文書（`docs/CHAPTER4_PROMPTS.md` など）を読み、「→ `ArtSource/raw/...png`」の置き場所と、すぐ下のコードの枠のプロンプトを組にして、OpenAI の画像API で生成して保存する。**もう置いてある絵は飛ばす**ので、途中で止めても続きから作れる。追加のライブラリは要らない。
+
+準備（1回だけ）：OpenAI の API キーを作り、環境変数に入れる（キーはファイルに書かない・コミットしない）。お金の上限を OpenAI の画面で決めておく。
+```
+export OPENAI_API_KEY="（自分のキー）"     # ~/.zshrc に書いておくと毎回入れなくてよい
+```
+```
+python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md --list            # 作る物を並べるだけ（お金はかからない）
+python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md --only weapons    # 置き場所に weapons を含む物だけ
+python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md --limit 1         # まず1枚だけ試す
+python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md                   # まだ無い絵を全部
+```
+| 項目 | 説明 |
+|---|---|
+| `--only 文字` | 置き場所にその文字を含む物だけ（何度でも付けられる。例 `--only enemy_parts --only ground`） |
+| `--force` | 置いてある絵も作り直す（前の絵は `.old.png` に残す） |
+| `--quality` | low・medium（既定）・high。高いほど細かく、お金がかかる |
+| `--model` | 既定は `gpt-image-1`。環境変数 `ART_MODEL` でも変えられる |
+
+- 絵の形は置き場所で決める：ステージの絵・武器やスキルのシート・地上物は横長（1536x1024）、立ち絵は縦長（1024x1536）、ほかは正方形（1024x1024）
+- 使ったプロンプトは `ArtSource/work/prompts/` に残る
+- 生成した後は、今まで通り `build_assets.py` や敵の部品の取り込みで切り出す。並びが崩れた絵は `--only 名前 --force` で作り直す
+
 ## 一括取り込み `build_assets.py`
 
 `RECIPES` に素材ごとの設定を書いておき、まとめて実行する。同じファイル名で上書きされるので、Unity側の参照は保たれる。

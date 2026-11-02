@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 素材の生成を自動にする（2026-11-01）
+#   プロンプトの文書（docs/CHAPTER4_PROMPTS.md など）を読み、
+#   「→ `ArtSource/raw/...png`」の置き場所と、すぐ下のコードの枠のプロンプトを組にして、
+#   OpenAI の画像API で生成して保存する。もう置いてある絵は飛ばす。
+#
+#   使い方（プロジェクトのルートで）：
+#     python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md --list          # 何が作られるかを見るだけ
+#     python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md --only weapons  # 置き場所に weapons を含む物だけ
+#     python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md                 # まだ無い絵を全部
+#   API キーは環境変数 OPENAI_API_KEY に入れておく（このファイルには書かない）
+#   追加のライブラリは要らない（Python 3 の標準だけ）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+import argparse
+import base64
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+
+API_URL = "https://api.openai.com/v1/images/generations"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+ARROW = re.compile(r"→\s*`([^`]+\.png)`")
+LIST_ITEM = re.compile(r"^\s*\d+\.\s*`([^`]+)`[^：:]*[：:]\s*(.+)$")
+
+
+def parse(doc_path):
+    """文書から (置き場所, プロンプト) の組を順に取り出す"""
+    jobs = []
+    lines = open(doc_path, encoding="utf-8").read().splitlines()
+    target = None        # 直前の → の置き場所
+    prefix = None        # <名前> の入った置き場所の、共通の書き出し
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("## "):
+            prefix = None
+        m = ARROW.search(line)
+        if m:
+            target = m.group(1)
+            prefix = None
+        if line.strip().startswith("```"):
+            # コードの枠を読む
+            block = []
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                block.append(lines[i])
+                i += 1
+            text = "\n".join(block).strip()
+            if target and text:
+                if "<名前>" in target:
+                    prefix = (target, text)      # 下の箇条書きと組み合わせる
+                else:
+                    jobs.append((target, text))
+                    target = None
+            i += 1
+            continue
+        if prefix:
+            m = LIST_ITEM.match(line)
+            if m:
+                name, scene = m.group(1), m.group(2).strip()
+                tpl = prefix[0]
+                head = tpl[:tpl.index("<名前>")]
+                lead = head[head.rfind("/") + 1:]          # 例：ch4_
+                if lead and name.startswith(lead):          # 名前に ch4_ が付いていれば二重にしない
+                    tpl = tpl.replace(lead + "<名前>", "<名前>")
+                jobs.append((tpl.replace("<名前>", name), prefix[1] + "\n" + scene))
+        i += 1
+    return jobs
+
+
+def size_for(path):
+    """置き場所から絵の形を決める（横長・縦長・正方形）"""
+    p = path.lower()
+    if "/stages/" in p or "/weapons/" in p or "/skills/" in p or "special_objects" in p or "/objects/" in p:
+        return "1536x1024"
+    if "portrait" in p:
+        return "1024x1536"
+    return "1024x1024"
+
+
+def generate(prompt, size, model, quality, key):
+    body = json.dumps({"model": model, "prompt": prompt, "size": size, "quality": quality, "n": 1}).encode("utf-8")
+    req = urllib.request.Request(API_URL, data=body, headers={
+        "Authorization": "Bearer " + key,
+        "Content-Type": "application/json",
+    })
+    with urllib.request.urlopen(req, timeout=300) as res:
+        data = json.loads(res.read().decode("utf-8"))
+    item = data["data"][0]
+    if "b64_json" in item:
+        return base64.b64decode(item["b64_json"])
+    with urllib.request.urlopen(item["url"], timeout=120) as res:   # 古いモデルは URL で返す
+        return res.read()
+
+
+def main():
+    ap = argparse.ArgumentParser(description="プロンプトの文書から素材を生成する")
+    ap.add_argument("doc", help="プロンプトの文書（例：docs/CHAPTER4_PROMPTS.md）")
+    ap.add_argument("--only", action="append", default=[], help="置き場所にこの文字を含む物だけ（何度でも指定できる）")
+    ap.add_argument("--list", action="store_true", help="作る物を並べるだけ（生成しない）")
+    ap.add_argument("--force", action="store_true", help="もう置いてある絵も作り直す（前の絵は .old.png に残す）")
+    ap.add_argument("--limit", type=int, default=0, help="この枚数で止める（0＝止めない）")
+    ap.add_argument("--model", default=os.environ.get("ART_MODEL", "gpt-image-1"), help="モデル（既定 gpt-image-1。環境変数 ART_MODEL でも変えられる）")
+    ap.add_argument("--quality", default="medium", choices=["low", "medium", "high"], help="質（高いほどお金がかかる）")
+    args = ap.parse_args()
+
+    doc = args.doc if os.path.isabs(args.doc) else os.path.join(ROOT, args.doc)
+    jobs = parse(doc)
+    if args.only:
+        jobs = [j for j in jobs if any(o in j[0] for o in args.only)]
+
+    todo = []
+    for path, prompt in jobs:
+        full = os.path.join(ROOT, path)
+        exists = os.path.exists(full)
+        if exists and not args.force:
+            continue
+        todo.append((path, prompt, full))
+    if args.limit > 0:
+        todo = todo[:args.limit]
+
+    print(f"文書：{os.path.relpath(doc, ROOT)}　見つけた絵：{len(jobs)}枚　これから作る：{len(todo)}枚（モデル {args.model}・質 {args.quality}）")
+    for path, prompt, _ in todo:
+        print(f"  {path}  [{size_for(path)}]  {prompt.splitlines()[0][:60]}…")
+    if args.list or not todo:
+        return
+
+    key = os.environ.get("OPENAI_API_KEY")
+    if not key:
+        sys.exit("環境変数 OPENAI_API_KEY がありません。キーを入れてからもう一度実行してください。")
+
+    log_dir = os.path.join(ROOT, "ArtSource", "work", "prompts")
+    os.makedirs(log_dir, exist_ok=True)
+    done = failed = 0
+    for n, (path, prompt, full) in enumerate(todo, 1):
+        print(f"[{n}/{len(todo)}] {path} …", flush=True)
+        for attempt in range(3):
+            try:
+                png = generate(prompt, size_for(path), args.model, args.quality, key)
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                if os.path.exists(full):
+                    os.replace(full, full[:-4] + ".old.png")
+                with open(full, "wb") as f:
+                    f.write(png)
+                with open(os.path.join(log_dir, os.path.basename(full)[:-4] + ".txt"), "w", encoding="utf-8") as f:
+                    f.write(prompt + "\n")
+                done += 1
+                print("    保存しました")
+                break
+            except urllib.error.HTTPError as e:
+                msg = e.read().decode("utf-8", "replace")[:300]
+                print(f"    失敗（{e.code}）：{msg}")
+                if e.code in (400, 401, 403):    # プロンプト・キーの問題は、やり直しても同じ
+                    failed += 1
+                    break
+                time.sleep(10 * (attempt + 1))
+            except Exception as e:  # 通信の途切れなど
+                print(f"    失敗：{e}")
+                time.sleep(10 * (attempt + 1))
+        else:
+            failed += 1
+    print(f"おわり：作った {done}枚・失敗 {failed}枚。次は Tools/build_assets.py などで切り出す")
+
+
+if __name__ == "__main__":
+    main()
