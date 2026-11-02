@@ -175,6 +175,29 @@ CONFIG = {
         stages=["giant_forest", "beast_grassland", "horn_valley", "turtle_lake", "ape_mountain", "thunder_plateau", "dragon_village", "storm_cliff",
                 "giant_graveyard", "dragon_road", "dragon_gate", "dragon_nest"],
     ),
+    10: dict(
+        map="mana_continent",
+        grounds={
+            "plain": ["giant_crystal", "floating_rock", "glowing_tree", "crystal_cluster", "rune_monolith", "lake_rock", "violet_bush"],
+            "city": ["floating_lamp", "spire_tower", "magic_fountain", "crystal_planter", "bench", "rune_sign", "book_stand"],
+            "workshop": ["incubation_tank", "conduit_junction", "big_furnace", "work_table", "crystal_crate", "blueprint_stand", "cable_spool"],
+            "observatory": ["giant_telescope", "armillary", "globe", "floating_rubble", "star_chart", "broken_pillar", "lens_rack"],
+            "altar": ["sun_altar", "white_pillar", "golden_brazier", "staircase", "cloud_bank", "offering_bowl", "sun_banner"],
+        },
+        weapons=["blood_mana_greatsword", "blood_chant_grimoire", "comet_tail_spear", "twin_satellite_orbs", "azure_sea_trident", "tilted_ice_ring", "gravity_ring", "solar_greatsword"],
+        skills=["MagicSwordFlash", "MagicBulletDownpour", "MeteorDrop", "SatelliteBurst", "ManaOverload", "SpiritSummon", "BloodToMana", "EbbAndFlow", "GravityWell", "NoonSunlight"],
+        special=["incubation_tank", "incubation_tank_broken", "mana_conduit", "mana_conduit_broken", "effect_a", "effect_b", "effect_c", "effect_d", "spirit_core"], acc=1,
+        fx_width={"incubation_tank": 56, "incubation_tank_broken": 56, "mana_conduit": 64, "mana_conduit_broken": 64, "effect_a": 64, "effect_b": 64, "effect_c": 64, "effect_d": 64},
+        enemies=[
+            ("c10_sword_spirit", 32, "meteor_shard"), ("c10_chant_spirit", 30, "floating_rune"), ("c10_comet_spirit", 30, "comet_charm"), ("c10_satellite_spirit", 30, "orbiting_orb"),
+            ("c10_blood_spirit", 30, "blood_crystal"), ("c10_healing_spirit", 30, "leaf_of_light"), ("c10_overload_researcher", 30, "cracked_crystal"), ("c10_spirit_caller", 30, "summoning_crystal"),
+            ("c10_neptune_spirit", 38, "wave_charm"), ("c10_uranus_spirit", 38, "ice_ring_charm"), ("c10_saturn_spirit", 40, "rubble_piece"), ("c10_sun_spirit", 44, "sun_disc"),
+        ],
+        animals=[],
+        portraits=["sun_spirit"],
+        stages=["mana_plain", "city_outer_wall", "spirit_workshop", "twin_lakes", "magic_avenue", "star_observatory", "mana_furnace", "ring_garden",
+                "star_corridor", "research_tower", "sunrise_stairs", "zenith_altar"],
+    ),
 }
 
 BIG = ("house", "tower", "gate", "tree", "bridge", "statue", "fountain", "ship", "boat", "wagon", "tent", "shrine", "portcullis",
