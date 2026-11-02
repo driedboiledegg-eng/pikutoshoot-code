@@ -32,6 +32,7 @@ ASSETS = ROOT / "Assets" / "assets"
 # accent_dots : 縮めて消えた目・宝石を1ドットで描き足す（元画像でこのpx数以上のまとまりが対象）
 # pad    : 出力の周りの透明な余白（シェーダーの外側の輪郭用）
 # keep_specks : 孤立した1ドットを消さない（細い線が途切れる素材用）
+# plain  : 出力名に _00 を付けない（スキルのアイコン・技の見た目・アクセサリ。コードが名前で探す物）
 RECIPES = [
     # 地面（L1の土は不透明のシームレス画像なので、README の --split 手順で別に作る）
     dict(raw="ground/grass_sheet.png",       out="ground/L2_moss",        name="grass",       sheet=True, merge=10, cell=9, colors=24),
@@ -365,6 +366,42 @@ RECIPES = [
     dict(raw="ch4/laboratory_cable_spool.png", out="objects_laboratory", name="c4_laboratory_cable_spool", width=64, merge=40),
     dict(raw="ch4/laboratory_broken_capsule.png", out="objects_laboratory", name="c4_laboratory_broken_capsule", width=88, merge=40),
     dict(raw="ch4/laboratory_telescope.png", out="objects_laboratory", name="c4_laboratory_telescope", width=80, merge=40),
+    #   武器（高さをそろえる。Tools/cut_chapter_art.py 4 で raw/ch4/weapons/cut/ に切った物）
+    dict(raw="ch4/weapons/cut/grapple_gun.png", out="weapons", name="c4_grapple_gun", height=80, merge=40),
+    dict(raw="ch4/weapons/cut/steam_pile.png", out="weapons", name="c4_steam_pile", height=90, merge=40),
+    dict(raw="ch4/weapons/cut/chainsaw.png", out="weapons", name="c4_chainsaw", height=90, merge=40),
+    dict(raw="ch4/weapons/cut/ram_cannon.png", out="weapons", name="c4_ram_cannon", height=80, merge=40),
+    dict(raw="ch4/weapons/cut/long_rifle.png", out="weapons", name="c4_long_rifle", height=100, merge=40),
+    dict(raw="ch4/weapons/cut/gear_launcher.png", out="weapons", name="c4_gear_launcher", height=80, merge=40),
+    dict(raw="ch4/weapons/cut/lightning_coil.png", out="weapons", name="c4_lightning_coil", height=96, merge=40),
+    dict(raw="ch4/weapons/cut/frost_mine.png", out="weapons", name="c4_frost_mine", height=56, merge=40),
+    dict(raw="ch4/weapons/cut/clockwork_soldier.png", out="weapons", name="c4_clockwork_soldier", height=64, merge=40),
+    dict(raw="ch4/weapons/cut/steam_vent.png", out="weapons", name="c4_steam_vent", height=80, merge=40),
+    dict(raw="ch4/weapons/cut/lightning_rod.png", out="weapons", name="c4_lightning_rod", height=96, merge=40),
+    dict(raw="ch4/weapons/cut/alchemist_twin_swords.png", out="weapons", name="c4_alchemist_twin_swords", height=90, merge=40),
+    dict(raw="ch4/weapons/cut/great_pile_driver.png", out="weapons", name="c4_great_pile_driver", height=100, merge=40),
+    dict(raw="ch4/weapons/cut/great_discharge.png", out="weapons", name="c4_great_discharge", height=100, merge=40),
+    #   スキルのアイコン（Assets/assets/skills/icons_ch4/<名前>.png）
+    dict(raw="ch4/skills/cut/OverheatFurnace.png", out="skills/icons_ch4", name="c4_icon_OverheatFurnace", file="OverheatFurnace", plain=True, width=70, merge=40),
+    dict(raw="ch4/skills/cut/BoilerDoll.png", out="skills/icons_ch4", name="c4_icon_BoilerDoll", file="BoilerDoll", plain=True, width=70, merge=40),
+    dict(raw="ch4/skills/cut/ScoutDrone.png", out="skills/icons_ch4", name="c4_icon_ScoutDrone", file="ScoutDrone", plain=True, width=70, merge=40),
+    dict(raw="ch4/skills/cut/BlizzardVeil.png", out="skills/icons_ch4", name="c4_icon_BlizzardVeil", file="BlizzardVeil", plain=True, width=70, merge=40),
+    dict(raw="ch4/skills/cut/RecoilCannon.png", out="skills/icons_ch4", name="c4_icon_RecoilCannon", file="RecoilCannon", plain=True, width=70, merge=40),
+    dict(raw="ch4/skills/cut/OrbitExpander.png", out="skills/icons_ch4", name="c4_icon_OrbitExpander", file="OrbitExpander", plain=True, width=70, merge=40),
+    dict(raw="ch4/skills/cut/MirrorCharge.png", out="skills/icons_ch4", name="c4_icon_MirrorCharge", file="MirrorCharge", plain=True, width=70, merge=40),
+    dict(raw="ch4/skills/cut/GrandExperiment.png", out="skills/icons_ch4", name="c4_icon_GrandExperiment", file="GrandExperiment", plain=True, width=70, merge=40),
+    #   壊す置物・技の見た目（effects/ch4/）とアクセサリ（accessories/）
+    dict(raw="ch4/special/cut/steam_valve.png", out="effects/ch4", name="c4_fx_steam_valve", file="steam_valve", plain=True, width=52, merge=40),
+    dict(raw="ch4/special/cut/steam_valve_broken.png", out="effects/ch4", name="c4_fx_steam_valve_broken", file="steam_valve_broken", plain=True, width=52, merge=40),
+    dict(raw="ch4/special/cut/lightning_pillar.png", out="effects/ch4", name="c4_fx_lightning_pillar", file="lightning_pillar", plain=True, width=40, merge=40),
+    dict(raw="ch4/special/cut/lightning_pillar_broken.png", out="effects/ch4", name="c4_fx_lightning_pillar_broken", file="lightning_pillar_broken", plain=True, width=40, merge=40),
+    dict(raw="ch4/special/cut/boiler_doll.png", out="effects/ch4", name="c4_fx_boiler_doll", file="boiler_doll", plain=True, width=40, merge=40),
+    dict(raw="ch4/special/cut/scout_drone.png", out="effects/ch4", name="c4_fx_scout_drone", file="scout_drone", plain=True, width=44, merge=40),
+    dict(raw="ch4/special/cut/steam_stake.png", out="effects/ch4", name="c4_fx_steam_stake", file="steam_stake", plain=True, width=28, merge=40),
+    dict(raw="ch4/special/cut/frost_mine_placed.png", out="effects/ch4", name="c4_fx_frost_mine_placed", file="frost_mine_placed", plain=True, width=48, merge=40),
+    dict(raw="ch4/special/cut/vial_burst.png", out="effects/ch4", name="c4_fx_vial_burst", file="vial_burst", plain=True, width=44, merge=40),
+    dict(raw="ch4/special/cut/aiming_goggles.png", out="accessories", name="c4_acc_aiming_goggles", file="aiming_goggles", plain=True, width=48, merge=40),
+    dict(raw="ch4/special/cut/spare_gear.png", out="accessories", name="c4_acc_spare_gear", file="spare_gear", plain=True, width=48, merge=40),
 ]
 
 
@@ -411,6 +448,10 @@ def build(r):
 
     run(TOOLS / "pixel_snap.py", work / "pieces", "-o", out_dir, *size_opt,
         "--colors", r.get("colors", 40), "--accent", r.get("accent", 0), *extra)
+
+    if r.get("plain"):
+        made = out_dir / f"{name}_00.png"
+        made.replace(out_dir / f"{r.get('file', name)}.png")
 
     count = len(list((work / "pieces").glob("*.png")))
     print(f"[build_assets] {name}：{count}枚 -> Assets/assets/{r['out']}")

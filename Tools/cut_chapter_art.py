@@ -3,6 +3,7 @@
   ground/chN_<地面>_l1.png     → raw/chN/<地面>_l1.png（そのまま写す）
   ground/chN_<地面>_sheet.png  → raw/chN/<地面>_l2/_l3/_l4.png（上・中・下の段で切る）
   objects/chN_<地面>_objects.png → raw/chN/<地面>_<名前>.png（1つずつ。隣の物は背景色で塗りつぶす）
+  chN/weapons/sheet_a.png などのまとめたシート → raw/chN/<weapons|skills|special>/cut/<名前>.png（SHEETS）
 
 地上物は、上の段から左→右の順に、CHAPTERS の名前を当てる（プロンプトの 1. 2. … の順）。
 数が合わない時は止まるので、合わない絵だけ作り直すか、--merge を変える。
@@ -37,6 +38,21 @@ CHAPTERS = {
         "factory": ["boiler", "conveyor", "crane", "iron_plates", "toolbox_cart", "giant_gear", "furnace"],
         "laboratory": ["tesla_coil", "glass_tank", "lab_desk", "crystal_pillar", "cable_spool", "broken_capsule", "telescope"],
     },
+}
+
+
+# 1枚にまとめたシート → 1つずつ（raw/chN/ からの相対パス, 出力フォルダ, 名前の並び（上の段から左→右）, merge）
+SHEETS = {
+    4: [
+        ("weapons/sheet_a.png", "weapons", ["grapple_gun", "steam_pile", "chainsaw", "ram_cannon", "long_rifle",
+         "gear_launcher", "lightning_coil", "frost_mine", "clockwork_soldier", "steam_vent", "lightning_rod",
+         "alchemist_twin_swords*2", "great_pile_driver", "great_discharge"], 6),
+        ("skills/sheet_a.png", "skills", ["OverheatFurnace", "BoilerDoll", "ScoutDrone", "BlizzardVeil",
+         "RecoilCannon", "OrbitExpander", "MirrorCharge", "GrandExperiment"], 8),
+        ("special_objects.png", "special", ["steam_valve", "steam_valve_broken", "lightning_pillar",
+         "lightning_pillar_broken", "boiler_doll", "scout_drone", "steam_stake", "frost_mine_placed",
+         "vial_burst", "aiming_goggles", "spare_gear"], 10),
+    ],
 }
 
 
@@ -86,25 +102,38 @@ def reading_order(items):
 
 
 def cut_objects(src, names, out_dir, prefix, merge, check):
+    """名前の後ろに *2 と書くと、並びで続く2つのかけらを1つの絵にする（離して描かれた双剣など）。"""
     img = Image.open(src).convert("RGB")
+    plan = []
+    for n in names:
+        base, _, k = n.partition("*")
+        plan.append((base, int(k) if k else 1))
+    need = sum(k for _, k in plan)
     found = [b for b in blobs(img, merge) if b["area"] >= 1500]
     found = sorted(found, key=lambda b: -b["area"])
-    if len(found) < len(names):
-        raise SystemExit(f"{src.name}：{len(names)}個のはずが {len(found)}個しか見つからない（--merge を下げる）")
-    keep = reading_order(found[: len(names)])
-    extra = found[len(names):]
-    print(f"  {src.name}：{len(keep)}個" + (f"（小さなかけら {len(extra)}個は捨てる）" if extra else ""))
+    if len(found) < need:
+        raise SystemExit(f"{src.name}：{need}個のはずが {len(found)}個しか見つからない（merge を下げる）")
+    keep = reading_order(found[:need])
+    extra = found[need:]
+    print(f"  {src.name}：{len(plan)}個" + (f"（小さなかけら {len(extra)}個は捨てる）" if extra else ""))
     if check:
         return
-    a = np.asarray(img).copy()
-    for name, it in zip(names, keep):
-        x0, y0, x1, y1 = it["box"]
+    a = np.asarray(img)
+    i = 0
+    for name, k in plan:
+        group = keep[i:i + k]
+        i += k
+        mask = np.zeros(a.shape[:2], bool)
+        for it in group:
+            mask |= it["mask"]
+        x0 = min(it["box"][0] for it in group); y0 = min(it["box"][1] for it in group)
+        x1 = max(it["box"][2] for it in group); y1 = max(it["box"][3] for it in group)
         pad = 12
         x0, y0 = max(0, x0 - pad), max(0, y0 - pad)
         x1, y1 = min(img.width, x1 + pad), min(img.height, y1 + pad)
         piece = a[y0:y1, x0:x1].copy()
-        piece[~it["mask"][y0:y1, x0:x1]] = MAGENTA  # 隣の物やかけらを消す
-        Image.fromarray(piece).save(out_dir / f"{prefix}_{name}.png")
+        piece[~mask[y0:y1, x0:x1]] = MAGENTA  # 隣の物やかけらを消す
+        Image.fromarray(piece).save(out_dir / (f"{prefix}_{name}.png" if prefix else f"{name}.png"))
 
 
 def cut_bands(src, out_dir, prefix, check):
@@ -161,6 +190,12 @@ def main():
                                 str(ASSETS / f"ground_{ground}" / "L1_base"), f"{ground}_ground"], check=True)
         cut_bands(RAW / "ground" / f"ch{ch}_{ground}_sheet.png", out_dir, ground, args.check)
         cut_objects(RAW / "objects" / f"ch{ch}_{ground}_objects.png", names, out_dir, ground, args.merge, args.check)
+
+    for src, sub, names, merge in SHEETS.get(ch, []):
+        print(f"[{sub}]")
+        dst = out_dir / sub / "cut"
+        dst.mkdir(parents=True, exist_ok=True)
+        cut_objects(out_dir / src, names, dst, "", merge, args.check)
 
 
 if __name__ == "__main__":
