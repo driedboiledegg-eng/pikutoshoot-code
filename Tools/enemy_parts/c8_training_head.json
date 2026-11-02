@@ -3,7 +3,7 @@
   "raw": "enemy_parts/c8_training_head_sheet.png",
   "_note": "c8_training_head（import_chapter.py が作った）。parts はシートの左からの順：頭・胴・腕2つ・手2つ・腰の小物",
   "height": 36,
-  "part_scale": 0.46,
+  "part_scale": 0.55,
   "merge": 2,
   "colors": 32,
   "parts": [

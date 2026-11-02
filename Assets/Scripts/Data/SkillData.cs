@@ -53,6 +53,8 @@ public enum SkillType
     HireMercenaries, GoldenShield, Jackpot, ProofOfStrength, ShadowStitch, ExecutionOfJustice, EliteFew, LavishFeast,
     // ★ 7章（流刑の島、2026-11-02）
     PoisonMist, Prison, InkVeil, LavaPool, ExecutionGround, Mimicry, SwallowWhole, DeadlySwamp, TableOfEquals,
+    // ★ 8章（教皇国の岩場、2026-11-02）
+    BloodPact, BloodBlade, VampiricMist, DescentOfWarGod, SleeplessVigil, Salvation, TrialOfWarGod,
 }
 
 [CreateAssetMenu(

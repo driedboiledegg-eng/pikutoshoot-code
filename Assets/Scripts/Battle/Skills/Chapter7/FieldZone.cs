@@ -11,7 +11,7 @@ using UnityEngine;
 //   Table    対等の卓：中では数の差が消える（Chapter7Field が読む：プレイヤーの武器は2本だけ／敵は1体ずつしか攻撃できない）
 public class FieldZone : MonoBehaviour
 {
-    public enum Kind { Poison, Prison, Ink, Lava, Execution, Swamp, Table }
+    public enum Kind { Poison, Prison, Ink, Lava, Execution, Swamp, Table, Vampiric, Trial }   // Vampiric・Trial は8章（吸血の霧・武神の試練）
     public static readonly List<FieldZone> all = new List<FieldZone>();
 
     public Kind kind;
@@ -80,6 +80,14 @@ public class FieldZone : MonoBehaviour
                 if (owner != null && owner.IsAlive) owner.PayHP(owner.MaxHP * 0.004f);
                 SkillParticles.Burst(transform.position + (Vector3)(Random.insideUnitCircle * radius), new Color(1f, 0.5f, 0.15f, 0.9f), 3, 1.5f, 0.4f, 0.1f, 1f);
                 break;
+            case Kind.Vampiric:
+                foreach (Component c in Opponents())
+                {
+                    SkillEffects.Damage(c, tickDamage);
+                    if (owner != null && owner.IsAlive) owner.Heal(tickDamage * 0.3f);
+                    Chapter4Runner.Line(c.transform.position, owner != null ? owner.Position : transform.position, new Color(0.9f, 0.2f, 0.3f, 0.6f), 0.04f, 0.3f);
+                }
+                break;
             case Kind.Execution:
                 foreach (Component c in Opponents())
                 {
@@ -122,6 +130,13 @@ public class FieldZone : MonoBehaviour
     }
 
     void OnDestroy() => all.Remove(this);
+
+    // この種類のフィールドに p が入っているか（enemySide：その側が置いた物）
+    public static bool Inside(Kind kind, Vector3 p, bool enemySide)
+    {
+        foreach (FieldZone z in all) if (z != null && z.kind == kind && z.enemySide == enemySide && z.Contains(p)) return true;
+        return false;
+    }
 
     // 対等の卓の中か（side：その側が置いた卓）
     public static FieldZone TableAt(Vector3 p, bool enemySide)

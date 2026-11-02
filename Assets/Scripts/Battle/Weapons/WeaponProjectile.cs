@@ -439,6 +439,7 @@ public class WeaponProjectile : MonoBehaviour
                 if (source != null) Chapter5Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current, transform.position, element);   // ★ 2026-11-02 5章
                 if (source != null) Chapter6Hits.OnHitEnemy(source, enemy);   // ★ 6章 金貨袋・鎖
                 if (source != null) Chapter7Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current);   // ★ 7章 毒・縫い止め
+                Chapter8Field.OnHitEnemy(enemy, perHitDamage, PlayerController.Current, element);   // ★ 8章 出血・降臨・試練
                 // ★ 2026-11-02 4章：鉤縄・衝角・歯車・雷。true なら弾はここで役目を終える（歯車が食い込む・雷が跳ねる）
                 if (source != null && Chapter4Hits.OnProjectileHitEnemy(this, enemy, perHitDamage))
                 {
@@ -522,6 +523,7 @@ public class WeaponProjectile : MonoBehaviour
             if (source != null && player != null) Chapter5Hits.OnHitPlayer(source, player, damage, ownerEnemy);   // ★ 2026-11-02 5章
             if (source != null && player != null) Chapter6Hits.OnHitPlayer(source, player);   // ★ 6章
             if (source != null && player != null) Chapter7Hits.OnHitPlayer(source, player, damage, ownerEnemy);   // ★ 7章
+            if (player != null) Chapter8Field.OnHitPlayer(player, damage, ownerEnemy);   // ★ 8章
 
             HitEffectManager.PlayNormalHit(transform.position);
             if (TryBloom()) return;   // ★ 2026-10-29 咲く種

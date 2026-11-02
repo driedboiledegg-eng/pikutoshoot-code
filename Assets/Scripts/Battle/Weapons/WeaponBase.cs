@@ -705,6 +705,12 @@ public abstract class WeaponBase : MonoBehaviour
             damage *= criticalMultiplier;
             GameLog.Verbose("クリティカル！");
         }
+        // ★ 2026-11-02 8章：体で撃つ（最大HP×割合を足す）・返す拳（受けたダメージを足す）
+        if (weaponData != null && playerCtrl != null && holdSource == null)
+        {
+            if (weaponData.hpPowerRate > 0f) damage += playerCtrl.MaxHP * weaponData.hpPowerRate;
+            if (weaponData.counterRate > 0f) damage += Chapter8Field.ConsumeStored(playerCtrl) * weaponData.counterRate;
+        }
         // ★ 2026-11-02 5章：血の武器は攻撃するたびに最大HPの一部を払う
         if (weaponData != null && weaponData.bloodCost > 0f && playerCtrl != null && holdSource == null)
         {

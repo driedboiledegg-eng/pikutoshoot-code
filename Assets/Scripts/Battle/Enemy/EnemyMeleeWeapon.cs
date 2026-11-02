@@ -329,6 +329,12 @@ public class EnemyMeleeWeapon : MonoBehaviour
         EnemyController ec = GetComponentInParent<EnemyController>();
         float bp = ec != null ? ec.BasePower : 0f;   // スキルの強化込み
         lastStrikeDamage = (attackPower * SkillStatus.Power(this) + bp * OwnerPowerShare) * attackReferenceRate;
+        // ★ 2026-11-02 8章：体で撃つ・返す拳
+        if (weaponData != null && ec != null)
+        {
+            if (weaponData.hpPowerRate > 0f) lastStrikeDamage += ec.maxHP * weaponData.hpPowerRate * 0.5f;
+            if (weaponData.counterRate > 0f) lastStrikeDamage += Chapter8Field.ConsumeStored(ec) * weaponData.counterRate;
+        }
         return lastStrikeDamage;
     }
 
@@ -408,6 +414,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (weaponData != null && this != null) Chapter5Hits.OnHitPlayer(weaponData, pc, damage, GetComponentInParent<EnemyController>());   // ★ 5章
         if (weaponData != null) Chapter6Hits.OnHitPlayer(weaponData, pc);   // ★ 6章
         if (weaponData != null && this != null) Chapter7Hits.OnHitPlayer(weaponData, pc, damage, GetComponentInParent<EnemyController>());   // ★ 7章
+        if (this != null) Chapter8Field.OnHitPlayer(pc, damage, GetComponentInParent<EnemyController>());   // ★ 8章
         // ★ 2026-10-30 3章：戦鎚の気絶（プレイヤーは武器が遅くなる。短め）・大地砕きの地割れ
         if (weaponData != null && pc != null)
         {

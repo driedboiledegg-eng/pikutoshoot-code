@@ -494,6 +494,7 @@ public class MeleeWeapon : WeaponBase
             if (holdSource == null) Chapter5Hits.OnHitEnemy(weaponData, enemy, dealt, player != null ? player.GetComponent<PlayerController>() : null, center, element);   // ★ 5章
             if (holdSource == null) Chapter6Hits.OnHitEnemy(weaponData, enemy);   // ★ 6章
             if (holdSource == null) Chapter7Hits.OnHitEnemy(weaponData, enemy, dealt, player != null ? player.GetComponent<PlayerController>() : null);   // ★ 7章
+            if (holdSource == null) Chapter8Field.OnHitEnemy(enemy, dealt, player != null ? player.GetComponent<PlayerController>() : null, element);   // ★ 8章
 
             // ★ 手応え：敵が一瞬止まり、白く光って少し押される
             if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical, weaponData != null ? weaponData.hitKnockback : 1f);

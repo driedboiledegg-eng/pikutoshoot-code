@@ -195,6 +195,7 @@ public class PlayerController : MonoBehaviour
         if (Time.time < thresholdGuardUntil) damage *= ThresholdGuardRate;
         damage = ClampToThreshold(damage);
         lastHitTime = Time.time;
+        Chapter8Field.Record(this, damage);   // ★ 2026-11-02 8章 武神の拳
 
         currentHP -= damage;
         currentHP = Mathf.Max(currentHP, 0f);
@@ -299,6 +300,7 @@ public class PlayerController : MonoBehaviour
     public void Heal(float amount)
     {
         if (Chapter5Hits.IsBurning(this)) amount *= 0.5f;   // ★ 2026-11-02 5章：燃えている間は回復が半分
+        if (Chapter8Field.HealBlocked(this)) return;         // ★ 8章 武神の試練：領域の中では回復しない
         amount *= SkillStatus.HealBoost(this) * (1f + healBoostBonus);   // ★ 受ける回復が増える（2026-10-29 世界樹の若葉。アクセサリ）
         // ★ 2026-10-26 回復の音（少しずつ回復する時に鳴り続けないよう、最大HPの3%以上の時だけ・間を空ける）
         if (amount >= maxHP * 0.03f && currentHP < maxHP) Sound.Play(Sound.PlayerHeal, 0.8f, null, 0.6f);

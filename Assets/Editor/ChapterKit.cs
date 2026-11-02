@@ -86,6 +86,7 @@ public class ChapterKit
         w.barrierHits = 3; w.barrierSeconds = 6f; w.barrierSprite = null; w.lineSweep = 0f; w.bloodCost = 0f;
         w.goldOnHit = 0; w.ignoreGuard = false; w.linkCount = 0; w.linkRatio = 0.5f; w.linkSeconds = 6f;
         w.poisonPerHit = 0f; w.pinSeconds = 0f; w.idleChargeMax = 0f; w.bloodRefund = false;
+        w.hpPowerRate = 0f; w.counterRate = 0f;
     }
 
     public static void Melee(WeaponData w, MeleeMotion motion, WeaponType type)

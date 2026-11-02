@@ -355,6 +355,13 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("血の武器で、その一振りで倒すと払ったHPの倍を取り戻す（黒曜の血剣。bloodCost と一緒に使う）")]
     public bool bloodRefund;
 
+    // ★ 2026-11-02 8章（教皇国の岩場）の武器の仕組み（Battle/Weapons/Chapter8/）
+    [Header("=== 2026-11-02 8章：体で撃つ・返す拳 ===")]
+    [Tooltip("一撃に、持ち主の最大HP×この割合を足す（巨獣骨の大槌。体で撃つ）")]
+    public float hpPowerRate;
+    [Tooltip("前の一撃から今までに受けたダメージ×この割合を、次の一撃に足して返す（武神の拳）")]
+    public float counterRate;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

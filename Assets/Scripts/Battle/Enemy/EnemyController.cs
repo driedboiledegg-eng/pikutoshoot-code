@@ -594,6 +594,7 @@ public class EnemyController : MonoBehaviour
         ShowDamageText(finalDamage, isCritical);
         TryShowDyingLine();
         Chapter6Hits.ShareLinked(this, finalDamage, sourceElement);   // ★ 2026-11-02 6章 捕縛の鎖：つながった敵にも入る
+        Chapter8Field.Record(this, finalDamage);   // ★ 8章 武神の拳
 
         GameLog.Verbose($"{gameObject.name} " +
                   $"ダメージ:{finalDamage} " +
@@ -1057,6 +1058,7 @@ public class EnemyController : MonoBehaviour
     public void HealHP(float amount)
     {
         if (Chapter5Hits.IsBurning(this)) return;   // ★ 2026-11-02 5章：燃えている間は回復しない
+        if (Chapter8Field.HealBlocked(this)) return;   // ★ 8章 武神の試練
         amount *= SkillStatus.HealBoost(this);   // ★ 2026-10-28 若葉の祝福
         currentHP += amount;
         currentHP = Mathf.Min(currentHP, maxHP);
