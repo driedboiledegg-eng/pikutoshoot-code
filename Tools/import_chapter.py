@@ -198,6 +198,33 @@ CONFIG = {
         stages=["mana_plain", "city_outer_wall", "spirit_workshop", "twin_lakes", "magic_avenue", "star_observatory", "mana_furnace", "ring_garden",
                 "star_corridor", "research_tower", "sunrise_stairs", "zenith_altar"],
     ),
+    11: dict(
+        map="war_ruins",
+        grounds={
+            "battlefield": ["rusted_greatsword", "empty_armor", "broken_banner", "crater_rock", "dead_tree", "shield_pile", "broken_catapult"],
+            "fort": ["collapsed_tower", "command_tent", "wooden_stakes", "broken_wall", "rusted_cannon", "weapon_rack", "calling_lantern"],
+            "graveyard": ["bell_tower", "tombstone", "angel_statue", "dead_tree", "iron_fence", "crypt_door", "candles"],
+            "ruins": ["collapsed_house", "burnt_well", "broken_fence", "fallen_cart", "charred_tree", "tower_base", "barrier_pillar"],
+            "altar": ["black_altar", "stone_coffin", "skull_pillar", "black_brazier", "broken_seal", "candles", "hero_statue"],
+        },
+        weapons=["unyielding_spirit_spear", "heroic_spirit_holy_shield", "chancellors_scepter", "heros_round_shield", "sealing_stone_pillar", "heroic_elf_leaf_bow"],
+        skills=["SoldiersOfTheDead", "Curse", "Weakness", "RequiemBell", "BlessingOfHeroicSpirits", "MarchOfTheDead"],
+        special=["calling_lantern", "calling_lantern_broken", "cursed_bell", "cursed_bell_broken", "barrier_pillar", "barrier_pillar_broken", "effect_a", "effect_b", "heroic_spirit_medal"], acc=1,
+        fx_width={"calling_lantern": 48, "calling_lantern_broken": 48, "cursed_bell": 56, "cursed_bell_broken": 56, "barrier_pillar": 48, "barrier_pillar_broken": 48, "effect_a": 56, "effect_b": 56,
+                  "soul_bright": 28, "soul_dim": 28, "soul_shatter": 32, "spark_a": 12, "spark_b": 12, "spark_c": 12, "spark_d": 12},
+        extra=[("enemy_parts/c11_soul_sheet.png", "soul", ["soul_bright", "soul_dim", "soul_shatter"])],   # 小さな火花4つは小さすぎて切れないので使わない
+        enemies=[
+            ("c11_spirit_spearman", 30, "belt_buckle"), ("c11_spirit_paladin", 30, "holy_symbol"), ("c11_spirit_archer", 30, "leaf_clasp"), ("c11_spirit_heavy", 28, "key_ring"),
+            ("c11_spirit_mage", 30, "cracked_crystal"), ("c11_spirit_gravekeeper", 28, "lantern"), ("c11_spirit_hexer", 30, "curse_doll"), ("c11_spirit_wraith", 30, "locket"),
+            ("c11_spirit_bellringer", 28, "bell"), ("c11_spirit_prayer", 30, "prayer_beads"),
+            ("c11_spirit_general", 36, "general_medal"), ("c11_spirit_bannerman", 34, "horn"), ("c11_spirit_archmage", 36, "spellbook_charm"),
+            ("c11_spirit_hero", 40, "sun_charm"), ("c11_spirit_dwarf_hero", 36, "chain_link"), ("c11_spirit_elf_hero", 40, "leaf_brooch"), ("c11_chancellor", 44, "royal_seal"),
+        ],
+        animals=[("c11_skeleton_soldier", "ape", 28)],
+        portraits=["chancellor", "ancient_hero"],
+        stages=["rusted_field", "bone_plain", "ruined_fort", "general_camp", "old_trenches", "misty_graveyard", "ruined_village", "mage_tower_ruins",
+                "sealing_battlefield", "cursed_belfry", "hero_mausoleum", "war_center_altar"],
+    ),
 }
 
 BIG = ("house", "tower", "gate", "tree", "bridge", "statue", "fountain", "ship", "boat", "wagon", "tent", "shrine", "portcullis",
@@ -270,6 +297,18 @@ def do_sheets(ch, cfg, check):
     out = RAW / f"ch{ch}"
     jobs = [("weapons/sheet_a.png", "weapons", cfg["weapons"]), ("skills/sheet_a.png", "skills", cfg["skills"])]
     if cfg.get("special"): jobs.append(("special_objects.png", "special", cfg["special"]))
+    # ほかのシート（魂の絵など）：(raw からの相対パス, 出力の名前, 名前の並び) → effects/chN に
+    for src, sub, names in cfg.get("extra", []):
+        print(f"[{sub}]")
+        dst = out / sub / "cut"
+        dst.mkdir(parents=True, exist_ok=True)
+        try:
+            try_merges(lambda m: cca.cut_objects(RAW / src, names, dst, "", m, check), [6, 4, 10, 3, 14])
+        except SystemExit as e:
+            print(f"  ✗ {src}：{e}（飛ばす）"); continue
+        if check: continue
+        for n in names:
+            ba.build(dict(raw=f"ch{ch}/{sub}/cut/{n}.png", out=f"effects/ch{ch}", name=f"c{ch}_fx_{n}", file=n, plain=True, width=cfg.get("fx_width", {}).get(n, 40), merge=40))
     for src, sub, names in jobs:
         if not (out / src).exists(): print(f"  無い：{src}"); continue
         print(f"[{sub}]")
