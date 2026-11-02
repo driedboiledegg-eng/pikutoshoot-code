@@ -76,6 +76,8 @@ public class PauseManager : MonoBehaviour
 
         if (pausePanel != null)
         {
+            EnsureBackdrop();
+            if (backdrop != null) backdrop.SetActive(true);
             pausePanel.SetActive(true);
             PaperSkin.Apply(pausePanel);   // ★ 古い紙の見た目（2026-10-22）
             BattleControls.AddToPausePanel(pausePanel);   // ★ 2026-10-26：「自動」「速さ」はポーズ画面に（紙の塗り直しの後）
@@ -92,8 +94,26 @@ public class PauseManager : MonoBehaviour
 
         if (pausePanel != null)
             pausePanel.SetActive(false);
+        if (backdrop != null) backdrop.SetActive(false);
 
         Debug.Log("再開！");
+    }
+
+    // ★ 2026-11-02 ポーズ画面の外（透明な全画面）を押すと再開する。パネルのすぐ後ろに置くので、パネルの中の押し物が先に受ける
+    GameObject backdrop;
+    void EnsureBackdrop()
+    {
+        if (backdrop != null || pausePanel == null || pausePanel.transform.parent == null) return;
+        RectTransform rt = UITheme.NewRect("PauseBackdrop", pausePanel.transform.parent);
+        rt.SetSiblingIndex(pausePanel.transform.GetSiblingIndex());
+        UITheme.Stretch(rt);
+        UnityEngine.UI.Image img = rt.gameObject.AddComponent<UnityEngine.UI.Image>();
+        img.color = new Color(0f, 0f, 0f, 0.001f);
+        img.raycastTarget = true;
+        Button b = rt.gameObject.AddComponent<Button>();
+        b.transition = Selectable.Transition.None;
+        b.onClick.AddListener(() => { if (IsPaused) Resume(); });
+        backdrop = rt.gameObject;
     }
 
     // シーンが終わる時にTimeScaleを戻す（安全対策）

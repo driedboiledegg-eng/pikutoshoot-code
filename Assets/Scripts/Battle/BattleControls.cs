@@ -64,17 +64,20 @@ public class BattleControls : MonoBehaviour
     }
 
     // ★ 2026-11-02 HPのバーの右上の小さな「×1」ボタン（戦闘中に押せる）。parent の右下を基準に置く
-    public static void CreateHudSpeedButton(RectTransform parent, Vector2 anchoredPosition, float width = 104f, float height = 48f)
+    public static RectTransform HudSpeedButton { get; private set; }
+    public static void CreateHudSpeedButton(RectTransform parent, Vector2 anchoredPosition, float width = 124f, float height = 56f)
     {
         if (parent == null || parent.Find("HudSpeedButton") != null) return;
         hudBack = NewButton(parent, 0f, "HudSpeedButton", out hudLabel, NextSpeed);
         RectTransform r = hudBack.rectTransform;
-        r.anchorMin = r.anchorMax = new Vector2(1f, 0f);
-        r.pivot = new Vector2(1f, 0f);
+        HudSpeedButton = r;
+        r.anchorMin = r.anchorMax = new Vector2(0f, 0f);
+        r.pivot = new Vector2(0f, 0f);
         r.sizeDelta = new Vector2(width, height);
         r.anchoredPosition = anchoredPosition;
         hudBack.pixelsPerUnitMultiplier = 0.5f;
-        hudLabel.fontSize = 30f;
+        hudBack.raycastTarget = true;
+        hudLabel.fontSize = 34f;
         Refresh();
     }
 

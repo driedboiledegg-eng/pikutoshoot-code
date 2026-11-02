@@ -33,6 +33,7 @@ public class HPBarUI : MonoBehaviour
     const float HpBottom = 10f, HpHeight = 60f, HpLeft = 214f, HpRight = 110f;   // HPのバー（幅を狭めて、枠のすぐ上）
     const float OrbWidth = 152f, OrbLeft = 46f, OrbBottom = -34f;                // MPの球（右へ寄せ、枠の左上の角に少しかかる）
     const float RowBottom = HpBottom + HpHeight + 8f, RowHeight = 50f;           // 状態の印・自動のスキルの段（HPのバーの上）
+    const float SpeedW = 124f, SpeedGap = 10f;   // ★ 2026-11-02 速さのボタン（段の左端）。状態の印はその右から
     const float AutoSize = 96f;   // 自動のスキルの印（2026-11-01 78→96。もう一回り大きく）
     // HPの枠の絵（386x63）の中の、中身の溝（ドット）
     const float FrameH = 63f, ChanL = 68f, ChanR = 28f, ChanTop = 19f, ChanBottom = 22f;
@@ -121,7 +122,7 @@ public class HPBarUI : MonoBehaviour
         BuildHp();
         BuildOrb();
         BuildRow();
-        BattleControls.CreateHudSpeedButton(hud, new Vector2(-6f, HpBottom + 4f), 98f, HpHeight - 8f);   // ★ 2026-11-02 HPのバーの右どなり（自動のスキルの段と重ならない所）に速さのボタン
+        BattleControls.CreateHudSpeedButton(hud, new Vector2(HpLeft, RowBottom - 3f), SpeedW, RowHeight + 6f);   // ★ 2026-11-02 HPのバーの左上（状態の印の段の左端）に速さのボタン
 
         // ゴールドの数字は戦闘中は出さない（2026-10-31 実機：MPの球の場所を広く使う）
         GameObject gold = GameObject.Find("GoldText");
@@ -130,7 +131,7 @@ public class HPBarUI : MonoBehaviour
         foreach (Graphic gph in panel.GetComponentsInChildren<Graphic>(true)) gph.raycastTarget = false;
         //   ★ 2026-11-01 自動のスキルの印は押せるまま（タップで詳細。以前はこれで押せなくなり、0章③の案内で先へ進めなかった）
         foreach (Graphic gph in hud.GetComponentsInChildren<Graphic>(true))
-            if (AutoRow == null || !gph.transform.IsChildOf(AutoRow)) gph.raycastTarget = false;
+            if ((AutoRow == null || !gph.transform.IsChildOf(AutoRow)) && (BattleControls.HudSpeedButton == null || !gph.transform.IsChildOf(BattleControls.HudSpeedButton))) gph.raycastTarget = false;   // ★ 速さのボタンも押せるまま
     }
 
     void BuildHp()
@@ -250,8 +251,8 @@ public class HPBarUI : MonoBehaviour
         groove = gr;
         gr.anchorMin = gr.anchorMax = new Vector2(0f, 0f);
         gr.pivot = new Vector2(0f, 0f);
-        gr.sizeDelta = new Vector2(560f, RowHeight);
-        gr.anchoredPosition = new Vector2(HpLeft, RowBottom);
+        gr.sizeDelta = new Vector2(560f - SpeedW - SpeedGap, RowHeight);
+        gr.anchoredPosition = new Vector2(HpLeft + SpeedW + SpeedGap, RowBottom);
 
         HPBarUI self = this;
         // 印の列は溝の子にしない（溝を隠している間も、印の数を調べ続けるため）
@@ -262,7 +263,7 @@ public class HPBarUI : MonoBehaviour
         r.anchorMin = r.anchorMax = new Vector2(0f, 0f);
         r.pivot = new Vector2(0f, 0.5f);
         r.sizeDelta = new Vector2(540f, RowHeight - 14f);
-        r.anchoredPosition = new Vector2(HpLeft + 18f, RowBottom + RowHeight * 0.5f);
+        r.anchoredPosition = new Vector2(HpLeft + SpeedW + SpeedGap + 18f, RowBottom + RowHeight * 0.5f);
 
         // 自動のスキル（同じ段の右）。先に作られていたら、ここへ移す
         AutoRow = UITheme.NewRect("AutoSkillRow", hud);
