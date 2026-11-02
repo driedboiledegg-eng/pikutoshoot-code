@@ -1485,6 +1485,7 @@ public abstract class WeaponBase : MonoBehaviour
         foreach (WeaponProjectile proj in WeaponProjectile.Active)   // ★ 2026-10-26 弾の名簿から（以前は毎フレーム FindObjectsOfType）
         {
             if (proj == null || !proj.isEnemyProjectile) continue;
+            if (proj.source != null && proj.source.ignoreGuard) continue;   // ★ 2026-11-02 6章 隠し短剣：守りの武器は狙わない
             if (WeaponAttributeSystem.GetResult(proj.element, element, weaponType) != CollisionResult.Cancel) continue;
             if (!DamageDistributionHelper.IsApproaching(center, proj)) continue;
             float dist = Vector2.Distance(center, proj.transform.position);

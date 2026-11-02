@@ -49,6 +49,8 @@ public enum SkillType
     // ★ 5章（学問の大陸、2026-11-02）
     Silence, Dispel, FreezingChant, DoubleChant, ChantChain, ManaSpring, ManaReflect, SwordVolley, GunVolley,
     WaxingWaning,                                                                          // 人工精霊の少女
+    // ★ 6章（商人の大陸、2026-11-02）
+    HireMercenaries, GoldenShield, Jackpot, ProofOfStrength, ShadowStitch, ExecutionOfJustice, EliteFew, LavishFeast,
 }
 
 [CreateAssetMenu(

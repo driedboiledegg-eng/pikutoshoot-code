@@ -184,6 +184,7 @@ public class EnemyWeapon : MonoBehaviour
         foreach (WeaponProjectile proj in WeaponProjectile.Active)
         {
             if (proj == null || proj.isEnemyProjectile) continue;
+            if (proj.source != null && proj.source.ignoreGuard) continue;   // ★ 2026-11-02 6章 隠し短剣
             if (Vector2.Distance(center, proj.transform.position) > radius) continue;
             // ★ 2026-10-28：打ち消せない属性の弾は狙わない
             if (WeaponAttributeSystem.GetResult(proj.element, element, WeaponType.Defense) != CollisionResult.Cancel) continue;

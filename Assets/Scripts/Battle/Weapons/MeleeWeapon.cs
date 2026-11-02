@@ -492,6 +492,7 @@ public class MeleeWeapon : WeaponBase
             ApplyChapter3Hit(enemy);              // ★ 2026-10-30 つるはしの砕き・戦鎚の気絶
             ApplyChapter4Hit(enemy, dealt, center, index);   // ★ 2026-11-02 杭打ち機の後ろ抜き・鎖鋸・双剣の薬
             if (holdSource == null) Chapter5Hits.OnHitEnemy(weaponData, enemy, dealt, player != null ? player.GetComponent<PlayerController>() : null, center, element);   // ★ 5章
+            if (holdSource == null) Chapter6Hits.OnHitEnemy(weaponData, enemy);   // ★ 6章
 
             // ★ 手応え：敵が一瞬止まり、白く光って少し押される
             if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical, weaponData != null ? weaponData.hitKnockback : 1f);

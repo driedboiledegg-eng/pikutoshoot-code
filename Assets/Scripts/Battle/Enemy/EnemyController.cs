@@ -573,6 +573,7 @@ public class EnemyController : MonoBehaviour
         if (SkillStatus.PlayerPiercing) effectiveDefense = 0f;   // ★ 2026-10-30 焼き入れ：プレイヤーの攻撃は防御を無視
         effectiveDefense = Mathf.Max(0f, effectiveDefense - CurrentShred);   // ★ 2026-10-30 つるはしで砕いた分
         if (IsShattered) damage *= shatterMul;                               // ★ 砕けた：受けるダメージが増える
+        if (Chapter6Field.PlayerExecution && HPRatio < 0.5f) damage *= 2f;   // ★ 2026-11-02 6章 正義の執行
         float finalDamage =
             Mathf.Max(1f, damage - effectiveDefense);
 
@@ -592,6 +593,7 @@ public class EnemyController : MonoBehaviour
 
         ShowDamageText(finalDamage, isCritical);
         TryShowDyingLine();
+        Chapter6Hits.ShareLinked(this, finalDamage, sourceElement);   // ★ 2026-11-02 6章 捕縛の鎖：つながった敵にも入る
 
         GameLog.Verbose($"{gameObject.name} " +
                   $"ダメージ:{finalDamage} " +
@@ -670,6 +672,7 @@ public class EnemyController : MonoBehaviour
 
     void Die()
     {
+        Chapter6Field.NotifyEnemyDied(this);   // ★ 2026-11-02 6章（実力の証明の重ね）
         if (isDead) return;
         if (PlayerController.Downed) return;   // ★ ゲームオーバーの後は倒れない
         isDead = true;
@@ -716,7 +719,7 @@ public class EnemyController : MonoBehaviour
         if (manager != null && !isSummoned)   // ★ 呼ばれた敵はWaveの撃破数に数えない
             manager.OnEnemyDefeated();
         if (GameManager.Instance != null)
-            GameManager.Instance.AddGold(goldDrop);
+            GameManager.Instance.AddGold(Chapter6Field.ScaleGold(goldDrop));
 
         if (ResultManager.Instance != null)
             ResultManager.Instance.AddGold(goldDrop);

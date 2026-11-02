@@ -333,6 +333,17 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("1回攻撃するたびに、持ち主が最大HPのこの割合を払う（血の武器。プレイヤーも敵も）")]
     public float bloodCost;
 
+    // ★ 2026-11-02 6章（商人の大陸）の武器の仕組み（Battle/Weapons/Chapter6/）
+    [Header("=== 2026-11-02 6章：金貨・盾の裏・鎖（金貨袋・隠し短剣・捕縛の鎖）===")]
+    [Tooltip("当てるたびにゴールドがこの数だけ手に入る（金貨袋。敵が当てるとプレイヤーのゴールドが減る）")]
+    public int goldOnHit;
+    [Tooltip("弾が守りの武器に狙われない（盾の裏に回り込む。隠し短剣・影の短剣）。近くを振る近接の武器では叩き落とせる")]
+    public bool ignoreGuard;
+    [Tooltip("当てた敵と、その近くの敵をこの数までつなぐ（捕縛の鎖＝2・断罪の鎖枷＝3）。片方へのダメージの linkRatio がもう片方にも入る")]
+    public int linkCount;
+    public float linkRatio = 0.5f;
+    public float linkSeconds = 6f;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

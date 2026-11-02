@@ -84,6 +84,7 @@ public class ChapterKit
         w.alchemyBurstRadius = 0f; w.alchemyBurstRate = 1.5f;
         w.burnSeconds = 0f; w.burnSpread = false; w.chillPerHit = 0f; w.healOnHit = 0f; w.tauntPull = false; w.barrierPanels = 0;
         w.barrierHits = 3; w.barrierSeconds = 6f; w.barrierSprite = null; w.lineSweep = 0f; w.bloodCost = 0f;
+        w.goldOnHit = 0; w.ignoreGuard = false; w.linkCount = 0; w.linkRatio = 0.5f; w.linkSeconds = 6f;
     }
 
     public static void Melee(WeaponData w, MeleeMotion motion, WeaponType type)
