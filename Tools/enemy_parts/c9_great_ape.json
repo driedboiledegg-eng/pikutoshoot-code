@@ -1,0 +1,47 @@
+{
+  "name": "c9_great_ape",
+  "raw": "enemy_parts/c9_great_ape_sheet.png",
+  "_note": "c9_great_ape（大猿。頭・胴・腕2・脚2（使わない）・拳。import_chapter.py が作った）",
+  "height": 56,
+  "part_scale": 1.17,
+  "merge": 1,
+  "colors": 24,
+  "parts": [
+    {
+      "name": "head",
+      "role": "head"
+    },
+    {
+      "name": "torso",
+      "role": "body"
+    },
+    {
+      "name": "arm_r",
+      "role": "arm"
+    },
+    {
+      "name": "arm_l",
+      "role": "arm"
+    },
+    {
+      "name": "leg_r",
+      "role": "hang",
+      "skip": true
+    },
+    {
+      "name": "leg_l",
+      "role": "hang",
+      "skip": true
+    },
+    {
+      "name": "hand_r",
+      "role": "hand"
+    }
+  ],
+  "role_scale": {
+    "arm": 0.9,
+    "hand": 1.0
+  },
+  "arm_overlap": 0.5,
+  "hand_overlap": 4
+}

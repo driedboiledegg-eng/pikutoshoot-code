@@ -154,6 +154,27 @@ CONFIG = {
         stages=["sand_gate", "dry_canyon", "pilgrim_road", "training_temple", "rock_town", "forge_grounds", "bone_valley", "cathedral_court",
                 "blood_spring", "chalice_hall", "cathedral_corridor", "war_god_hall"],
     ),
+    9: dict(
+        map="giant_continent",
+        grounds={
+            "forest": ["giant_trunk", "huge_mushroom", "mossy_boulder", "dragon_statue", "fern", "fallen_log", "wooden_hut"],
+            "grassland": ["lone_tree", "thunder_pillar", "big_rock", "giant_footprint", "bush", "grass_clump", "scorched_stump"],
+            "rocky_mountain": ["rock_pillar", "giant_nest", "boulder", "cliff_edge", "mountain_shrub", "cave_entrance", "scarred_rock"],
+            "lakeside": ["rib_cage", "huge_skull", "reeds", "smooth_rock", "driftwood_pile", "island_rock", "water_lilies"],
+            "dragon_nest": ["dragon_statue", "horn_stand", "treasure_pile", "shed_scale", "gate_pillar", "burnt_tree", "bones"],
+        },
+        weapons=["great_horn_ram", "storm_eagle_feather", "ancient_turtle_shell", "thunder_stag_antler_sword"],
+        skills=["Roar", "Molt", "GiantStomp", "DragonBreath", "GiantSlayerBlessing", "MarchOfGiants", "MountainCollapse", "Storm", "GreatDragonBreath", "DragonsWisdom"],
+        special=["thunder_pillar", "thunder_pillar_broken", "horn_stand", "horn_stand_broken", "effect_a", "effect_b", "effect_c", "giants_fang", "dragon_scale"], acc=2,
+        fx_width={"thunder_pillar": 48, "thunder_pillar_broken": 48, "horn_stand": 64, "horn_stand_broken": 64, "effect_a": 72, "effect_b": 72, "effect_c": 72},
+        enemies=[("c9_dragon_warrior", 32, "dragon_tooth_charm"), ("c9_dragon_archer", 30, "arrows"), ("c9_dragon_guardian", 28, "dragon_idol"), ("c9_dragon_priestess", 30, "fire_charm")],
+        animals=[("c9_tusk_boar", "quad", 30), ("c9_big_lizard", "quad", 30), ("c9_hunting_eagle", "bird", 26),
+                 ("c9_rock_horn_beast", "quad", 52), ("c9_thunder_stag", "quad", 54), ("c9_great_ape", "ape", 56),
+                 ("c9_mountain_turtle", "quad", 64), ("c9_storm_eagle", "bird", 60), ("c9_dragon", "dragon", 80)],
+        portraits=["dragon"],
+        stages=["giant_forest", "beast_grassland", "horn_valley", "turtle_lake", "ape_mountain", "thunder_plateau", "dragon_village", "storm_cliff",
+                "giant_graveyard", "dragon_road", "dragon_gate", "dragon_nest"],
+    ),
 }
 
 BIG = ("house", "tower", "gate", "tree", "bridge", "statue", "fountain", "ship", "boat", "wagon", "tent", "shrine", "portcullis",
@@ -259,6 +280,17 @@ def enemy_recipe(name, height, hang, kind="human"):
                  dict(name="tail", role="tail", flip_v=True)]
         return dict(name=name, raw=f"enemy_parts/{name}_sheet.png", _note=f"{name}（鳥。import_chapter.py が作った）",
                     height=height, part_scale=0.9, merge=8, colors=16, eye_in_head=[0.5, 0.45], role_scale={"head": 1.2}, parts=parts)
+    if kind == "ape":
+        parts = [dict(name="head", role="head"), dict(name="torso", role="body"), dict(name="arm_r", role="arm"), dict(name="arm_l", role="arm"),
+                 dict(name="leg_r", role="hang", skip=True), dict(name="leg_l", role="hang", skip=True), dict(name="hand_r", role="hand")]
+        return dict(name=name, raw=f"enemy_parts/{name}_sheet.png", _note=f"{name}（大猿。頭・胴・腕2・脚2（使わない）・拳。import_chapter.py が作った）",
+                    height=height, part_scale=0.9, merge=4, colors=24, parts=parts, role_scale={"arm": 0.9, "hand": 1.0}, arm_overlap=0.5, hand_overlap=4)
+    if kind == "dragon":
+        parts = [dict(name="head", role="head"), dict(name="neck", role="hang", skip=True), dict(name="body", role="body"),
+                 dict(name="wing_l", role="wing", dx=-16, dy=-6), dict(name="wing_r", role="wing", dx=16, dy=-6),
+                 dict(name="claws", role="hang", skip=True), dict(name="tail", role="tail", flip_v=True)]
+        return dict(name=name, raw=f"enemy_parts/{name}_sheet.png", _note=f"{name}（ドラゴン。頭・首（使わない）・胴・翼2・爪（使わない）・尾。import_chapter.py が作った）",
+                    height=height, part_scale=0.9, merge=6, colors=24, eye_in_head=[0.5, 0.45], role_scale={"head": 1.1}, parts=parts)
     if kind == "quad":
         parts = [dict(name="head", role="head"), dict(name="body", role="body"), dict(name="leg_f_r", role="leg_f"), dict(name="leg_f_l", role="leg_f"),
                  dict(name="leg_h_r", role="leg_h"), dict(name="leg_h_l", role="leg_h"), dict(name="tail", role="tail")]

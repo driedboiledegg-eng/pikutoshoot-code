@@ -1,0 +1,53 @@
+{
+  "name": "c9_hunting_eagle",
+  "raw": "enemy_parts/c9_hunting_eagle_sheet.png",
+  "_note": "c9_hunting_eagle（鳥。import_chapter.py が作った）",
+  "height": 26,
+  "part_scale": 1.2,
+  "merge": 8,
+  "colors": 16,
+  "eye_in_head": [
+    0.5,
+    0.45
+  ],
+  "role_scale": {
+    "head": 1.2
+  },
+  "parts": [
+    {
+      "name": "head",
+      "role": "head"
+    },
+    {
+      "name": "body",
+      "role": "body"
+    },
+    {
+      "name": "wing_r",
+      "role": "wing",
+      "dx": 13,
+      "dy": -5
+    },
+    {
+      "name": "wing_l",
+      "role": "wing",
+      "dx": -13,
+      "dy": -5
+    },
+    {
+      "name": "foot_r",
+      "role": "hang",
+      "skip": true
+    },
+    {
+      "name": "foot_l",
+      "role": "hang",
+      "skip": true
+    },
+    {
+      "name": "tail",
+      "role": "tail",
+      "flip_v": true
+    }
+  ]
+}
