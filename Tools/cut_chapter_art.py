@@ -1,0 +1,167 @@
+"""章の地面と地上物のシートを、build_assets.py が読める形に切り分ける（4章から。5〜12章も CHAPTERS に足せば使える）。
+
+  ground/chN_<地面>_l1.png     → raw/chN/<地面>_l1.png（そのまま写す）
+  ground/chN_<地面>_sheet.png  → raw/chN/<地面>_l2/_l3/_l4.png（上・中・下の段で切る）
+  objects/chN_<地面>_objects.png → raw/chN/<地面>_<名前>.png（1つずつ。隣の物は背景色で塗りつぶす）
+
+地上物は、上の段から左→右の順に、CHAPTERS の名前を当てる（プロンプトの 1. 2. … の順）。
+数が合わない時は止まるので、合わない絵だけ作り直すか、--merge を変える。
+
+使い方：
+    python3 Tools/cut_chapter_art.py 4             # 4章を全部
+    python3 Tools/cut_chapter_art.py 4 --check     # 切らずに、見つかった数だけ表示
+その後：
+    python3 Tools/build_assets.py c4_              # 透過・ドットに揃えて Assets/assets へ
+    python3 Tools/make_l1.py ...                   # L1（下の CHAPTERS を見て、build_assets の後に自動で実行される）
+"""
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW = ROOT / "ArtSource" / "raw"
+ASSETS = ROOT / "Assets" / "assets"
+MAGENTA = (255, 0, 255)
+
+# 地面の名前 → 地上物の名前（プロンプトの 1〜7 の順）
+CHAPTERS = {
+    4: {
+        "snowfield": ["pine", "boulder", "rock", "fence", "lamp_post", "cart", "snow_pile"],
+        "steam_town": ["chimney", "street_lamp", "crates", "pressure_tank", "gear_sign", "house", "pipe_junction"],
+        "railway": ["signal_post", "water_tower", "coal_pile", "snow_rock", "sleeper_stack", "pine", "switch_lever"],
+        "factory": ["boiler", "conveyor", "crane", "iron_plates", "toolbox_cart", "giant_gear", "furnace"],
+        "laboratory": ["tesla_coil", "glass_tank", "lab_desk", "crystal_pillar", "cable_spool", "broken_capsule", "telescope"],
+    },
+}
+
+
+def bg_mask(img):
+    """背景（マゼンタに近い色）なら True。"""
+    a = np.asarray(img.convert("RGB")).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (r > 180) & (b > 180) & (g < 110)
+
+
+def blobs(img, merge):
+    """背景でない所を merge px 太らせてつなげ、まとまりごとの (箱, 元の画素の印) を返す。"""
+    fg = ~bg_mask(img)
+    fg = ndimage.binary_opening(fg, iterations=1)  # フチのにじみの点を消す
+    grown = ndimage.binary_dilation(fg, iterations=merge)
+    labels, n = ndimage.label(grown)
+    out = []
+    for i, sl in enumerate(ndimage.find_objects(labels), start=1):
+        part = fg & (labels == i)
+        area = int(part.sum())
+        if area == 0:
+            continue
+        ys, xs = np.nonzero(part)
+        box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+        out.append(dict(box=box, mask=part, area=area))
+    return out
+
+
+def reading_order(items):
+    """上の段から、左→右に並べる（中心の高さが近い物を同じ段とみなす）。"""
+    items = sorted(items, key=lambda it: (it["box"][1] + it["box"][3]) / 2)
+    rows, cur = [], []
+    for it in items:
+        cy = (it["box"][1] + it["box"][3]) / 2
+        h = it["box"][3] - it["box"][1]
+        if cur:
+            prev = cur[-1]
+            pcy = (prev["box"][1] + prev["box"][3]) / 2
+            ph = prev["box"][3] - prev["box"][1]
+            if abs(cy - pcy) > max(h, ph) * 0.5:
+                rows.append(cur)
+                cur = []
+        cur.append(it)
+    if cur:
+        rows.append(cur)
+    return [it for row in rows for it in sorted(row, key=lambda it: it["box"][0])]
+
+
+def cut_objects(src, names, out_dir, prefix, merge, check):
+    img = Image.open(src).convert("RGB")
+    found = [b for b in blobs(img, merge) if b["area"] >= 1500]
+    found = sorted(found, key=lambda b: -b["area"])
+    if len(found) < len(names):
+        raise SystemExit(f"{src.name}：{len(names)}個のはずが {len(found)}個しか見つからない（--merge を下げる）")
+    keep = reading_order(found[: len(names)])
+    extra = found[len(names):]
+    print(f"  {src.name}：{len(keep)}個" + (f"（小さなかけら {len(extra)}個は捨てる）" if extra else ""))
+    if check:
+        return
+    a = np.asarray(img).copy()
+    for name, it in zip(names, keep):
+        x0, y0, x1, y1 = it["box"]
+        pad = 12
+        x0, y0 = max(0, x0 - pad), max(0, y0 - pad)
+        x1, y1 = min(img.width, x1 + pad), min(img.height, y1 + pad)
+        piece = a[y0:y1, x0:x1].copy()
+        piece[~it["mask"][y0:y1, x0:x1]] = MAGENTA  # 隣の物やかけらを消す
+        Image.fromarray(piece).save(out_dir / f"{prefix}_{name}.png")
+
+
+def cut_bands(src, out_dir, prefix, check):
+    """飾りのシートを、背景だけの横の帯で上・中・下の3段に切る。"""
+    img = Image.open(src).convert("RGB")
+    fg = ~bg_mask(img)
+    rows = fg.sum(axis=1) > 2
+    bands, start = [], None
+    for y, on in enumerate(rows):
+        if on and start is None:
+            start = y
+        elif not on and start is not None:
+            bands.append([start, y])
+            start = None
+    if start is not None:
+        bands.append([start, len(rows)])
+    # 段の中の小さな隙間でつながりが切れた物を、近い段に合わせて3つにまとめる
+    while len(bands) > 3:
+        gaps = [bands[i + 1][0] - bands[i][1] for i in range(len(bands) - 1)]
+        i = int(np.argmin(gaps))
+        bands[i] = [bands[i][0], bands[i + 1][1]]
+        del bands[i + 1]
+    if len(bands) != 3:
+        raise SystemExit(f"{src.name}：3段に分けられない（{len(bands)}段）")
+    print(f"  {src.name}：3段（高さ {', '.join(str(b - a) for a, b in bands)}）")
+    if check:
+        return
+    for (y0, y1), layer in zip(bands, ["l2", "l3", "l4"]):
+        y0, y1 = max(0, y0 - 8), min(img.height, y1 + 8)
+        img.crop((0, y0, img.width, y1)).save(out_dir / f"{prefix}_{layer}.png")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("chapter", type=int)
+    ap.add_argument("--check", action="store_true", help="切らずに数だけ見る")
+    ap.add_argument("--merge", type=int, default=20, help="地上物で、この距離(px)以内の破片を同じ物にする")
+    ap.add_argument("--no-l1", action="store_true", help="L1 のタイルを作らない")
+    args = ap.parse_args()
+
+    ch = args.chapter
+    if ch not in CHAPTERS:
+        raise SystemExit(f"{ch}章の名前が CHAPTERS にない")
+    out_dir = RAW / f"ch{ch}"
+    out_dir.mkdir(exist_ok=True)
+
+    for ground, names in CHAPTERS[ch].items():
+        print(f"[{ground}]")
+        l1 = RAW / "ground" / f"ch{ch}_{ground}_l1.png"
+        if not args.check:
+            Image.open(l1).convert("RGB").save(out_dir / f"{ground}_l1.png")
+            if not args.no_l1:
+                subprocess.run([sys.executable, str(ROOT / "Tools" / "make_l1.py"), str(l1),
+                                str(ASSETS / f"ground_{ground}" / "L1_base"), f"{ground}_ground"], check=True)
+        cut_bands(RAW / "ground" / f"ch{ch}_{ground}_sheet.png", out_dir, ground, args.check)
+        cut_objects(RAW / "objects" / f"ch{ch}_{ground}_objects.png", names, out_dir, ground, args.merge, args.check)
+
+
+if __name__ == "__main__":
+    main()
