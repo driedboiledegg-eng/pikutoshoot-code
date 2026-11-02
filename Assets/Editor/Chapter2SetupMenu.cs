@@ -577,7 +577,8 @@ public static class Chapter2SetupMenu
             {
                 Wave(st, "渡しの前", 2.4f, 0.45f, (P("frog"), 3), (P("scout"), 2));
                 Wave(st, "見張りの台", 2.3f, 0.5f, (P("spear"), 2), (P("archer"), 2), (P("apprentice"), 1));
-                Wave(st, "浅瀬の弓長", 2f, 0.4f, (P("captain"), 1), (P("scout"), 1));
+                WaveData boss = Wave(st, "浅瀬の弓長", 2f, 0.4f, (P("captain"), 1), (P("scout"), 2), (P("archer"), 1));
+                Reinforce(boss, 9f, 2, 8f, P("scout"), P("frog"));
             }, st =>
             {
                 Piece(st, $"{river}/c2_river_post_00.png", -1.6f, 4.5f);
@@ -607,7 +608,8 @@ public static class Chapter2SetupMenu
             {
                 Wave(st, "吊り橋", 2.4f, 0.45f, (P("healer"), 1), (P("sword"), 2), (P("fox"), 2));
                 Wave(st, "里の衆", 2.2f, 0.5f, (P("apprentice"), 2), (P("knight"), 1), (P("magicArcher"), 1));
-                Wave(st, "樹の巫女と守り人", 2f, 0.4f, (P("maiden"), 1), (P("warden"), 1), (P("sword"), 2));
+                WaveData boss = Wave(st, "樹の巫女と守り人", 2f, 0.4f, (P("maiden"), 1), (P("warden"), 1), (P("sword"), 2), (P("knight"), 1));
+                Reinforce(boss, 9f, 2, 8f, P("sword"), P("apprentice"));
             }, st =>
             {
                 Piece(st, $"{treetop}/c2_treetop_shrine_00.png", 0f, 9.0f);

@@ -182,7 +182,7 @@ public static class Chapter6SetupMenu
             {
                 Wave(st, "酒場の入口", 2.4f, 0.45f, 1, F(redTwin, 2, Fr), F(blueIai, 2, Fr), F(redGambler, 1, Mi));
                 WaveData boss = Wave(st, "二人の幹部", 2.5f, 0.4f, 1, F(redOfficer, 1, Fr), F(blueOfficer, 1, Fr), F(redGambler, 1, Mi));
-                Reinforce(boss, 9f, 2, 8f, redTwin, blueIai);
+                Reinforce(boss, 9f, 3, 8f, Nameless, redTwin, blueIai);
             }),
             k.Stage(5, "運河の街", "水路と石橋の街。正義の団員が小盾で受け流し、鼓手が風を送る。魔法剣士の斧槍。", "canal_city", gCanal, oCanal, new Vector2(0.50f, 0.50f), 8.4f, 3.3f, st =>
             {
@@ -206,7 +206,7 @@ public static class Chapter6SetupMenu
             {
                 Wave(st, "広場の入口", 2.4f, 0.45f, 1, F(whiteShield, 2, Fr), F(blackKnifer, 2, N0), F(whiteVault, 1, Mi));
                 WaveData boss = Wave(st, "二人の幹部", 2.5f, 0.4f, 1, F(whiteOfficer, 1, Mi), F(blackOfficer, 1, Bk), F(whiteShield, 1, Fr));
-                Reinforce(boss, 9f, 2, 8f, blackKnifer, whiteShield);
+                Reinforce(boss, 9f, 3, 8f, Nameless, blackKnifer, whiteShield);
             }, st => k.Piece(st, "backstreet", "gallows", 0f, 7.5f)),
             k.Stage(9, "闇市", "灯りの暗い裏通りの市。4つの団の団員が混ざる。", "black_market", gBack, oBack, new Vector2(0.80f, 0.72f), 8.8f, 3.4f, st =>
             {
@@ -232,7 +232,7 @@ public static class Chapter6SetupMenu
                 Wave(st, "大広間の衛兵", 2.4f, 0.45f, 1, F(whiteShield, 2, Fr), F(blueIai, 2, Fr), F(whiteDrummer, 1, Bk), F(blackPick, 1, Bk));
                 // 会長＋実力主義・少数精鋭の団長。遅れて隠密・正義の団長が加わる【仮：2人ずつの交代は、増援で代わりにしている】
                 WaveData boss = Wave(st, "会長と団長", 2.5f, 0.4f, 1, F(redLeader, 1, Fr), F(blueLeader, 1, Fr), F(master, 1, Bk));
-                Reinforce(boss, 30f, 2, 25f, blackLeader, whiteLeader);
+                Reinforce(boss, 12f, 3, 10f, Nameless, Nameless, blackLeader, whiteLeader);
             }, st => k.Piece(st, "mansion", "ledger_desk", 0f, 8.0f)),
         };
         continent.stages = stages;

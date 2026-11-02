@@ -132,8 +132,8 @@ public static class Chapter7SetupMenu
             k.Stage(4, "大顎の川", "濁った大きな川。大顎の主が待つ。飲み込まれた敵は吐き出されるまで戦えない。", "great_jaw_river", gJungle, oJungle, new Vector2(0.38f, 0.55f), 9.5f, 3.57f, st =>
             {
                 Wave(st, "川辺", 2.8f, 0.45f, 1, F(frog, 2, N0), F(hunter, 1, Mi), F(mimicLizard, 1, N0));
-                WaveData boss = Wave(st, "大顎の主", 2.8f, 0.4f, 1, F(greatJaw, 1, N0), F(frog, 1, N0));
-                Reinforce(boss, 10f, 2, 8f, frog, mimicLizard);
+                WaveData boss = Wave(st, "大顎の主", 2.8f, 0.4f, 1, F(greatJaw, 1, N0), F(frog, 2, N0), F(mimicLizard, 1, N0));
+                Reinforce(boss, 10f, 3, 8f, Nameless, frog, mimicLizard);
             }),
             k.Stage(5, "戦士の村", "木の柵と見張り台の村。剛弓の戦士が縫い止め、骨盾の呪い師が魔法を消す。", "warrior_village", gVillage, oVillage, new Vector2(0.52f, 0.47f), 9.6f, 3.6f, st =>
             {
@@ -156,8 +156,8 @@ public static class Chapter7SetupMenu
             k.Stage(8, "毒沼の奥", "紫の毒沼と枯れ木。毒沼の女王の猛毒の沼が広がり続ける。", "deep_swamp", gSwamp, oSwamp, new Vector2(0.20f, 0.75f), 9.9f, 3.67f, st =>
             {
                 Wave(st, "毒沼", 2.8f, 0.45f, 1, F(frog, 2, N0), F(hunter, 2, Mi));
-                WaveData boss = Wave(st, "毒沼の女王", 2.8f, 0.4f, 1, F(swampQueen, 1, N0), F(frog, 1, N0));
-                Reinforce(boss, 10f, 2, 8f, frog, hunter);
+                WaveData boss = Wave(st, "毒沼の女王", 2.8f, 0.4f, 1, F(swampQueen, 1, N0), F(frog, 2, N0), F(hunter, 1, N0));
+                Reinforce(boss, 10f, 3, 8f, Nameless, frog, hunter);
             }, st => k.Piece(st, "swamp", "dead_tree", 2.4f, 6.5f)),
             k.Stage(9, "囚人の採石場", "石切り場と鎖。牢番の牢獄と首切り役人の処刑場。フィールドが出そろう。", "prison_quarry", gVillage, oVillage, new Vector2(0.65f, 0.85f), 10.0f, 3.7f, st =>
             {
@@ -181,8 +181,8 @@ public static class Chapter7SetupMenu
             k.Stage(12, "対等の卓", "島の真ん中の大きな石の卓。島のリーダーが軽い双刃の手数で攻め、対等の卓を開く。", "table_of_equals", gVillage, oVillage, new Vector2(0.52f, 0.72f), 10.3f, 3.7f, st =>
             {
                 Wave(st, "卓の前", 2.8f, 0.45f, 1, F(swordsman, 1, Fr), F(shaman, 1, Fr), F(archer, 1, Bk), F(hunter, 1, Mi));
-                WaveData boss = Wave(st, "島のリーダー", 2.8f, 0.4f, 1, F(leader, 1, N0));
-                Reinforce(boss, 10f, 3, 8f, clubWarrior, archer, hunter);
+                WaveData boss = Wave(st, "島のリーダー", 2.8f, 0.4f, 1, F(leader, 1, N0), F(clubWarrior, 2, N0), F(archer, 1, N0));
+                Reinforce(boss, 10f, 4, 8f, Nameless, clubWarrior, archer, hunter);
             }, st => k.Piece(st, "c7_village", "stone_table", 0f, 7.5f)),
         };
         continent.stages = stages;

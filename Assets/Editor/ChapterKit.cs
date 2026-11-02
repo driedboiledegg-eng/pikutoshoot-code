@@ -267,6 +267,8 @@ public class ChapterKit
     }
     public void Portrait(string profileFile, string name) => SetPortrait(profileFile, $"{A}/story/portraits/{name}_portrait.png");
 
+    // 脅威Dの名もなき民：4〜9章のボス戦で無限に湧く肉壁（2026-11-02）
+    public static GameObject Nameless => LoadEnemy("名もなき民");
     public static GameObject LoadEnemy(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{name}.prefab");
 
     // ━━━ ステージ ━━━

@@ -281,6 +281,8 @@ public class EnemyController : MonoBehaviour
     Vector3 knockbackRemaining;
     //   knockbackScale：押す強さの倍率（溜めて解放した一撃は大きく押す）
     // hitStopScale：一瞬止まる時間の倍率（2026-10-26。連射の速い遠距離武器は小さく）
+    public float KnockbackResist => profile == null ? 0f : profile.enemyClass == EnemyClass.S || profile.enemyClass == EnemyClass.A ? 0.6f : profile.enemyClass == EnemyClass.B ? 0.4f : 0f;
+
     public void OnMeleeHit(Vector2 direction, bool critical, float knockbackScale = 1f, float hitStopScale = 1f)
     {
         if (isDead) return;
@@ -288,6 +290,9 @@ public class EnemyController : MonoBehaviour
         hitStopTimer = (critical ? 0.09f : 0.06f) * Mathf.Max(1f, Mathf.Sqrt(knockbackScale)) * Mathf.Clamp01(hitStopScale);
         Vector2 dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
         knockbackRemaining = (Vector3)(dir * (critical ? 0.22f : 0.14f) * knockbackScale);
+        // ★ 2026-11-02 ボスは押されにくい（A・S 60%減、B 40%減）。押し続けて攻撃させない戦い方を防ぐ
+        float resist = KnockbackResist;
+        if (resist > 0f) { knockbackRemaining *= 1f - resist; hitStopTimer *= 1f - resist * 0.5f; }
         if (Status != null && Status.KnockbackImmune) { knockbackRemaining = Vector3.zero; hitStopTimer *= 0.5f; } // ★ 荒熊の怒り
         EnemyVisualController visual = GetComponent<EnemyVisualController>();
         if (visual != null) visual.Flash(critical ? 0.12f : 0.08f);

@@ -169,7 +169,8 @@ public static class Chapter10SetupMenu
             k.Stage(8, "環の庭", "森の中の円い空き地。褐羽は重力で瓦礫を集め、溜まり切ると自爆する。時間内に倒せ。浮かぶ瓦礫を壊すと時間が少し延びる。", "ring_glade", gForest, oForest, new Vector2(0.66f, 0.58f), 15.9f, 5.25f, st =>
             {
                 Wave(st, "空き地の入口", 2.8f, 0.45f, 1, F(satelliteSpirit, 2, Mi), F(chantSpirit, 1, Bk));
-                WaveData boss = Wave(st, "褐羽", 2.8f, 0.4f, 1, F(saturn, 1, N0));
+                WaveData boss = Wave(st, "褐羽", 2.8f, 0.4f, 1, F(saturn, 1, N0), F(satelliteSpirit, 1, N0), F(chantSpirit, 1, N0));
+                Reinforce(boss, 12f, 2, 10f, satelliteSpirit, chantSpirit);
                 TimeLimit(boss, "褐羽", 90f, 8f,
                     k.Target("effect_a", "effect_a", -2.4f, 4.0f, 160f, 4f), k.Target("effect_a", "effect_a", -1.2f, 5.0f, 160f, 4f),
                     k.Target("effect_a", "effect_a", 1.2f, 5.0f, 160f, 4f), k.Target("effect_a", "effect_a", 2.4f, 4.0f, 160f, 4f));
@@ -196,7 +197,7 @@ public static class Chapter10SetupMenu
             k.Stage(12, "日の社", "古い太陽の社。白陽は戦いが長引くほど日が昇り、正午に大きな炎を放つ。", "sun_shrine", gShrine, oShrine, new Vector2(0.52f, 0.96f), 16.7f, 5.4f, st =>
             {
                 Wave(st, "社の前", 2.8f, 0.45f, 1, F(swordSpirit, 2, Fr), F(chantSpirit, 1, Bk), F(satelliteSpirit, 1, Mi), F(healingSpirit, 1, Bk));
-                WaveData boss = Wave(st, "白陽", 2.8f, 0.4f, 1, F(sun, 1, N0));
+                WaveData boss = Wave(st, "白陽", 2.8f, 0.4f, 1, F(sun, 1, N0), F(swordSpirit, 2, N0), F(healingSpirit, 1, N0));
                 Reinforce(boss, 9f, 3, 8f, swordSpirit, chantSpirit, cometSpirit);
             }, st => k.Piece(st, sh, "sun_shrine", 0f, 8.0f)),
         };

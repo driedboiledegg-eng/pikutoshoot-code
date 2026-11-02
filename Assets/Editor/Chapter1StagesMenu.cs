@@ -156,7 +156,8 @@ public static class Chapter1StagesMenu
             {
                 Wave(st, "森の外れ【仮：動物】", 2.4f, 0.45f, (animal, 3));
                 Wave(st, "柵の前", 2.3f, 0.45f, (people, 2), (spear, 1));
-                Wave(st, "門番", 2f, 0.4f, (gatekeeper, 1), (people, 2));
+                WaveData boss = Wave(st, "門番", 2f, 0.4f, (gatekeeper, 1), (people, 2), (spear, 1));
+                Reinforce(boss, 9f, 2, 8f, people);
             }, st =>
             {
                 // 少し進むと、正面に大門。左右は丸太の柵と見張り台
@@ -192,7 +193,8 @@ public static class Chapter1StagesMenu
             {
                 Wave(st, "教会の前", 2.4f, 0.45f, (people, 3));
                 Wave(st, "村の衆", 2.2f, 0.5f, (people, 2), (farmer, 1));
-                Wave(st, "村長と聖職者", 2f, 0.4f, (chief, 1), (cleric, 1), (people, 2));
+                WaveData boss = Wave(st, "村長と聖職者", 2f, 0.4f, (chief, 1), (cleric, 1), (people, 2), (farmer, 1));
+                Reinforce(boss, 9f, 2, 8f, people, farmer);
             }, st =>
             {
                 Piece(st, $"{village}/church_00.png", -4.0f, 3.5f);
@@ -224,7 +226,8 @@ public static class Chapter1StagesMenu
             {
                 Wave(st, "ねぐらの前【仮：動物（強）】", 2.4f, 0.45f, (beast, 3));
                 Wave(st, "骨の山【仮：動物（強）】", 2.2f, 0.5f, (beast, 2), (animal, 2));
-                Wave(st, "獣使い", 2f, 0.4f, (beastmaster, 1), (beast, 2));
+                WaveData boss = Wave(st, "獣使い", 2f, 0.4f, (beastmaster, 1), (beast, 2), (animal, 2));
+                Reinforce(boss, 9f, 2, 8f, animal, beast);
             }, st =>
             {
                 Piece(st, $"{deep}/deep_bone_pile_00.png", -2.6f, 4.5f);
@@ -421,9 +424,19 @@ public static class Chapter1StagesMenu
         return stage;
     }
 
-    static void Wave(StageData stage, string name, float interval, float scroll, params (GameObject, int)[] entries)
+    static WaveData Wave(StageData stage, string name, float interval, float scroll, params (GameObject, int)[] entries)
     {
-        stage.waves.Add(Chapter0SetupMenu.NewWave(name, interval, scroll, false, entries));
+        WaveData w = Chapter0SetupMenu.NewWave(name, interval, scroll, false, entries);
+        stage.waves.Add(w);
+        return w;
+    }
+
+    // 増援（2026-11-02）：ボスの Wave の間、弱い敵が出続ける
+    static void Reinforce(WaveData wave, float interval, int max, float delay, params GameObject[] enemies)
+    {
+        wave.reinforcements = new List<GameObject>();
+        foreach (GameObject g in enemies) if (g != null) wave.reinforcements.Add(g);
+        wave.reinforceInterval = interval; wave.reinforceMax = max; wave.reinforceDelay = delay;
     }
 
     // 決まった配置：位置はプレイヤーの開始位置から（ユニット。画面の横幅は約5.6、yが正＝前方）

@@ -647,7 +647,7 @@ public static class Chapter4SetupMenu
                 Wave(st, "広場の口", 2.4f, 0.45f, 1, F("soldier", 2, Fr), F("gunner", 2, Mi), F("rifle", 1, Bk));
                 Wave(st, "砲列", 2.3f, 0.5f, 2, F("soldier", 2, Fr), F("gunner", 2, Mi), F("pilot", 1, Bk), F("rifle", 1, Bk));
                 WaveData boss = Wave(st, "砲兵隊長", 2.5f, 0.4f, 1, F("soldier", 2, Fr), F("gunner", 1, Mi), F("captain", 1, Bk));
-                Reinforce(boss, 8f, 2, 7f, P("soldier"), P("gunner"), P("rifle"));
+                Reinforce(boss, 8f, 3, 7f, ChapterKit.Nameless, P("soldier"), P("gunner"), P("rifle"));
             }, st => Piece(st, $"{town}/c4_steam_town_gear_sign_00.png", 0f, 7.5f)),
             Stage(5, "工房通り", "工房が並ぶ通り。人形技師とゼンマイ技師が、機械仕掛けで道をふさぐ。", "ch4_workshop_street", gTown, oTown, new Vector2(0.20f, 0.57f), 6.1f, 2.68f, st =>
             {
@@ -674,7 +674,7 @@ public static class Chapter4SetupMenu
                 Wave(st, "車庫の口", 2.4f, 0.45f, 1, F("mechanic", 2, Fr), F("vent", 1, Mi), F("clock", 1, Mi), F("hook", 1, Bk));
                 Wave(st, "機関車の間", 2.3f, 0.5f, 2, F("sawyer", 2, Fr), F("mechanic", 1, Fr), F("engineer", 1, Mi), F("puppet", 1, Mi), F("rifle", 1, Bk));
                 WaveData boss = Wave(st, "機関長", 2.5f, 0.4f, 1, F("chief", 1, Fr), F("mechanic", 1, Fr), F("vent", 1, Mi));
-                Reinforce(boss, 8f, 2, 7f, P("mechanic"), P("sawyer"), P("engineer"));
+                Reinforce(boss, 8f, 3, 7f, ChapterKit.Nameless, P("mechanic"), P("sawyer"), P("engineer"));
             }, st => Piece(st, $"{factory}/c4_factory_giant_gear_00.png", -2.4f, 7.0f)),
             Stage(9, "白熊の峠", "吹雪の峠道。白熊と雪狼が、雪原の斥候と一緒に押し寄せる。", "ch4_polar_pass", gSnow, oSnow, new Vector2(0.83f, 0.75f), 6.45f, 2.76f, st =>
             {
@@ -704,7 +704,7 @@ public static class Chapter4SetupMenu
                 Wave(st, "女王の衛兵", 2.3f, 0.5f, 2, F("mechanic", 2, Fr), F("recoil", 1, Mi), F("trapper", 1, Mi), F("electric", 1, Bk), F("rifle", 1, Bk));
                 // 王子が前衛で斬り込み、女王が後ろから撃つ（2人とも倒すとクリア）。片方が倒れるともう片方が強くなるのは仕組みを作ってから
                 WaveData boss = Wave(st, "女王と王子", 2.5f, 0.4f, 1, F("prince", 1, Fr), F("queen", 1, Bk));
-                Reinforce(boss, 8f, 3, 7f, P("soldier"), P("electric"), P("rifle"));
+                Reinforce(boss, 8f, 4, 7f, ChapterKit.Nameless, P("soldier"), P("electric"), P("rifle"));
             }, st => Piece(st, $"{lab}/c4_laboratory_tesla_coil_00.png", -2.6f, 8.0f)),
         };
 

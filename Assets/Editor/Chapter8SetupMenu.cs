@@ -150,7 +150,7 @@ public static class Chapter8SetupMenu
             {
                 Wave(st, "院の門", 2.8f, 0.45f, 1, F(monk, 2, Fr), F(guardian, 1, Fr), F(patrol, 1, Bk));
                 WaveData boss = Wave(st, "修練院の長", 2.8f, 0.4f, 1, F(trainingHead, 1, Fr), F(monk, 2, Fr));
-                Reinforce(boss, 10f, 2, 8f, monk, guardian);
+                Reinforce(boss, 10f, 3, 8f, Nameless, monk, guardian);
             }),
             k.Stage(5, "岩場の町", "日干しレンガの町。町の人も全員が強い。救済の尼僧が傷ついた仲間を回復する。", "rock_town", gTown, oTown, new Vector2(0.48f, 0.50f), 10.9f, 3.9f, st =>
             {
@@ -174,7 +174,7 @@ public static class Chapter8SetupMenu
             {
                 Wave(st, "前庭", 2.8f, 0.45f, 1, F(guardian, 2, Fr), F(patrol, 2, Bk), F(nun, 1, Mi));
                 WaveData boss = Wave(st, "枢機卿", 2.8f, 0.4f, 1, F(cardinal, 1, Fr), F(guardian, 2, Fr), F(patrol, 1, Bk));
-                Reinforce(boss, 10f, 2, 8f, guardian, patrol);
+                Reinforce(boss, 10f, 3, 8f, Nameless, guardian, patrol);
             }),
             k.Stage(9, "血の泉", "赤い泉の湧く岩の洞。血の司祭の血の契約と、血の司教の吸血の霧。", "blood_spring", gRocks, oRocks, new Vector2(0.80f, 0.82f), 11.3f, 4.0f, st =>
             {
@@ -198,8 +198,8 @@ public static class Chapter8SetupMenu
             k.Stage(12, "武神の間", "巨大な武神の像の前の広間。教皇の拳は受けたダメージをためて一撃で返す。", "war_god_hall", gCathedral, oCathedral, new Vector2(0.50f, 0.90f), 11.6f, 4.0f, st =>
             {
                 Wave(st, "武神の間", 2.8f, 0.45f, 1, F(guardian, 2, Fr), F(maiden, 1, Mi), F(patrol, 1, Bk), F(nun, 1, Mi));
-                WaveData boss = Wave(st, "教皇", 2.8f, 0.4f, 1, F(pope, 1, N0));
-                Reinforce(boss, 10f, 3, 8f, guardian, monk, maiden);
+                WaveData boss = Wave(st, "教皇", 2.8f, 0.4f, 1, F(pope, 1, N0), F(guardian, 2, N0), F(monk, 1, N0));
+                Reinforce(boss, 10f, 4, 8f, Nameless, guardian, monk, maiden);
             }, st => k.Piece(st, "cathedral", "war_god_statue", 0f, 8.0f)),
         };
         continent.stages = stages;

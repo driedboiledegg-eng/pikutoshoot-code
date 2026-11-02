@@ -68,13 +68,14 @@ public static class Chapter12SetupMenu
             k.Stage(2, "精霊の神殿", "白い石の神殿と光る紋様。精霊の守り手は勇者の村の出身で、精霊の力を少し借りる。", "spirit_temple", gTemple, oTemple, new Vector2(0.55f, 0.55f), 19.0f, 6.1f, st =>
             {
                 Wave(st, "神殿の前", 2.8f, 0.45f, 1, F(watchSpear, 2, Fr), F(watchBow, 2, Bk));
-                WaveData boss = Wave(st, "精霊の守り手", 2.8f, 0.4f, 1, F(guardian, 1, N0));
+                WaveData boss = Wave(st, "精霊の守り手", 2.8f, 0.4f, 1, F(guardian, 1, N0), F(watchSpear, 2, N0), F(watchBow, 1, N0));
                 Reinforce(boss, 12f, 2, 10f, watchSpear, watchBow);
             }, st => k.Piece(st, "temple", "spirit_statue", 0f, 7.0f)),
             k.Stage(3, "封印の祭壇", "島の頂の祭壇。勇者の子孫と精霊。精霊が子孫に守りの膜を張るので、精霊に当てて膜を割ってから子孫を削れ。精霊が倒れるか子孫のHPが半分を切ると、精霊が剣に変わる。", "sealing_altar", gTemple, oTemple, new Vector2(0.70f, 0.85f), 19.5f, 6.2f, st =>
             {
                 Wave(st, "祭壇の階段", 2.8f, 0.45f, 1, F(watchSpear, 2, Fr), F(watchBow, 1, Bk), F(Pick(veterans, 0, watchSpear), 1, Fr));
-                Wave(st, "勇者の子孫と精霊", 2.8f, 0.4f, 1, F(descendant, 1, N0), F(spirit, 1, N0));
+                WaveData last = Wave(st, "勇者の子孫と精霊", 2.8f, 0.4f, 1, F(descendant, 1, N0), F(spirit, 1, N0), F(watchSpear, 1, N0), F(watchBow, 1, N0));
+                Reinforce(last, 12f, 2, 10f, watchSpear, watchBow);
             }, st => k.Piece(st, "temple", "sealing_pillar", -2.4f, 7.0f)),
         };
         continent.stages = stages;

@@ -166,7 +166,7 @@ public static class Chapter11SetupMenu
                 WaveData w = Wave(st, "結界の柱", 3.0f, 0.4f, 1, F(mage, 1, Bk), F(hexer, 1, Bk));
                 Destroy(w, "結界の柱", true,
                     k.Target("barrier_pillar", "barrier_pillar_broken", -2.2f, 4.2f, 700f, 12f, 1.5f, 80f, 1.2f), k.Target("barrier_pillar", "barrier_pillar_broken", 0f, 4.8f, 700f, 12f, 1.5f, 80f, 1.2f), k.Target("barrier_pillar", "barrier_pillar_broken", 2.2f, 4.2f, 700f, 12f, 1.5f, 80f, 1.2f));
-                WaveData boss = Wave(st, "大戦の大魔導士", 2.8f, 0.4f, 1, F(archmage, 1, N0));
+                WaveData boss = Wave(st, "大戦の大魔導士", 2.8f, 0.4f, 1, F(archmage, 1, N0), F(mage, 1, N0), F(hexer, 1, N0));
                 Reinforce(boss, 12f, 2, 10f, mage, hexer);
             }, st => k.Piece(st, "ruins", "tower_base", 0f, 7.5f)),
             k.Stage(9, "封印の戦場", "巨大なクレーターの戦場。全部の英霊が混ざる。", "sealing_battlefield", gField, oField, new Vector2(0.80f, 0.55f), 17.1f, 5.6f, st =>
@@ -192,9 +192,10 @@ public static class Chapter11SetupMenu
             k.Stage(12, "大戦の中心", "封印の戦いがあった中心の祭壇。半魔族の宰相は死者の行軍で骸骨を起こし、倒れると三英傑を呼び出す。宰相が集めた魂が多いほど3人は強い。", "war_center_altar", gAltar, oAltar, new Vector2(0.50f, 0.93f), 17.7f, 5.7f, st =>
             {
                 Wave(st, "祭壇", 2.8f, 0.45f, 1, F(spearman, 2, Fr), F(paladin, 1, Fr), F(archer, 1, Bk), F(mage, 1, Bk));
-                WaveData boss = Wave(st, "半魔族の宰相", 2.8f, 0.4f, 1, F(chancellor, 1, N0));
+                WaveData boss = Wave(st, "半魔族の宰相", 2.8f, 0.4f, 1, F(chancellor, 1, N0), F(spearman, 2, N0), F(gravekeeper, 1, N0));
                 Reinforce(boss, 10f, 3, 8f, spearman, gravekeeper, hexer);
-                Wave(st, "三英傑", 2.8f, 0.4f, 1, F(hero, 1, N0), F(dwarfHero, 1, N0), F(elfHero, 1, N0));
+                WaveData heroes = Wave(st, "三英傑", 2.8f, 0.4f, 1, F(hero, 1, N0), F(dwarfHero, 1, N0), F(elfHero, 1, N0), F(paladin, 1, N0), F(archer, 1, N0));
+                Reinforce(heroes, 12f, 2, 10f, spearman, archer);
             }, st => k.Piece(st, "c11_altar", "black_altar", 0f, 8.0f)),
         };
         continent.stages = stages;

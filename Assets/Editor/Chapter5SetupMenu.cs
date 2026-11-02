@@ -241,7 +241,7 @@ public static class Chapter5SetupMenu
             {
                 Wave(st, "前座", 2.4f, 0.45f, 1, F(swordPupil, 2, Fr), F(shootingPupil, 2, Bk), F(priest, 1, Mi));
                 WaveData boss = Wave(st, "冒険者パーティ", 2.5f, 0.4f, 1, F(pTank, 1, Fr), F(pSwordsman, 1, Fr), F(pPriest, 1, Mi), F(pMage, 1, Bk));
-                Reinforce(boss, 9f, 2, 8f, swordPupil, shootingPupil);
+                Reinforce(boss, 9f, 3, 8f, Nameless, swordPupil, shootingPupil);
             }),
             k.Stage(5, "王都の外壁", "白い城壁と跳ね橋。射撃の門下生が奥から一斉に撃つ。学院の守衛を初めて倒すと結界の魔導書が手に入る。", "capital_wall", gRoad, oRoad, new Vector2(0.42f, 0.47f), 7.2f, 3.0f, st =>
             {
@@ -269,7 +269,7 @@ public static class Chapter5SetupMenu
                 Wave(st, "練兵", 2.4f, 0.45f, 1, F(knight, 2, Fr), F(soldierShield, 1, Fr), F(studentFire, 2, Bk));
                 Wave(st, "騎士の隊列", 2.3f, 0.5f, 2, F(knight, 2, Fr), F(tank, 1, Fr), F(researcher, 1, Bk), F(frostMage, 1, Bk), F(studentIce, 1, Bk));
                 WaveData boss = Wave(st, "騎士団長", 2.5f, 0.4f, 1, F(commander, 1, Fr), F(knight, 2, Fr), F(researcher, 1, Bk), F(studentFire, 1, Bk));
-                Reinforce(boss, 8f, 2, 7f, knight, studentFire, studentIce);
+                Reinforce(boss, 8f, 3, 7f, Nameless, knight, studentFire, studentIce);
             }),
             k.Stage(9, "城下町の大通り", "石畳の大通りと市場。全部の種類が混ざる。", "capital_street", gCapital, oCapital, new Vector2(0.43f, 0.60f), 7.6f, 3.1f, st =>
             {
@@ -293,10 +293,10 @@ public static class Chapter5SetupMenu
             k.Stage(12, "月見の塔", "城の最上の塔、夜空と満月。人工精霊の少女が待つ。星を撃ち尽くした後、緋の大鎌を手に襲いかかる。", "moon_tower", gCastle, oCastle, new Vector2(0.62f, 0.93f), 7.9f, 3.1f, st =>
             {
                 Wave(st, "塔の上", 2.4f, 0.45f, 1, F(knight, 1, Fr), F(soldierShield, 1, Fr), F(researcher, 1, Bk), F(seniorStudent, 1, Bk), F(owl, 2, N0));
-                WaveData p1 = Wave(st, "月の少女", 2.5f, 0.4f, 1, F(moonGirl, 1, N0));
-                Reinforce(p1, 9f, 2, 8f, studentFire, studentIce, owl);
-                WaveData p2 = Wave(st, "緋の大鎌", 2.5f, 0.4f, 1, F(moonGirl2, 1, N0));
-                Reinforce(p2, 9f, 2, 8f, knight, seniorStudent);
+                WaveData p1 = Wave(st, "月の少女", 2.5f, 0.4f, 1, F(moonGirl, 1, N0), F(studentFire, 1, Bk), F(owl, 2, N0));
+                Reinforce(p1, 9f, 3, 8f, Nameless, studentFire, studentIce, owl);
+                WaveData p2 = Wave(st, "緋の大鎌", 2.5f, 0.4f, 1, F(moonGirl2, 1, N0), F(knight, 1, Fr), F(seniorStudent, 1, Bk));
+                Reinforce(p2, 9f, 3, 8f, Nameless, knight, seniorStudent);
             }, st => k.Piece(st, "castle", "throne_chair", 0f, 8.0f)),
         };
         continent.stages = stages;

@@ -547,7 +547,7 @@ public static class Chapter3SetupMenu
             {
                 Wave(st, "坑道の口", 2.4f, 0.45f, (P("miner"), 2), (P("guide"), 1), (P("lizard"), 2), (P("mole"), 1));
                 Wave(st, "鍛冶屋", 2.3f, 0.5f, (P("smith"), 2), (P("blaster"), 1), (P("tunnel"), 1), (P("miner"), 1));
-                WaveData boss = Wave(st, "鉱山の親方", 2.5f, 0.4f, (P("mineBoss"), 1), (P("miner"), 1));
+                WaveData boss = Wave(st, "鉱山の親方", 2.5f, 0.4f, (P("mineBoss"), 1), (P("miner"), 2), (P("lizard"), 1));
                 Reinforce(boss, 8f, 2, 7f, P("miner"), P("blaster"));
             }),
             Stage(5, "水晶の坑", "青く光る水晶の洞窟。ルーンを刻むドワーフが、魔法の守りを固めている。", "ch3_crystal_cave", gCave, oCave, new Vector2(0.41f, 0.66f), 4.6f, 2.3f, st =>
@@ -605,8 +605,8 @@ public static class Chapter3SetupMenu
             {
                 Wave(st, "大広間", 2.4f, 0.45f, (P("royal"), 1), (P("miner"), 2), (P("crossbow"), 2), (P("lizard"), 1));
                 Wave(st, "王の衆", 2.2f, 0.5f, (P("bouncer"), 2), (P("smith"), 2), (P("veteran"), 1));
-                // 王が1人で出る。弱いドワーフ（鉱夫・石弓兵・鍛冶屋）の増援が出続ける
-                WaveData boss = Wave(st, "ドワーフの王", 2.5f, 0.4f, (P("king"), 1));
+                // 王は近衛と鉱夫を連れて出る（総掛かりの号令の相手がいるように）。弱いドワーフの増援も出続ける
+                WaveData boss = Wave(st, "ドワーフの王", 2.5f, 0.4f, (P("king"), 1), (P("royal"), 1), (P("miner"), 2), (P("crossbow"), 1));
                 Reinforce(boss, 8f, 3, 7f, P("miner"), P("crossbow"), P("smith"));
             }, st => Piece(st, $"{smelter}/c3_smelter_dwarf_statue_00.png", -2.6f, 8.0f)),
         };

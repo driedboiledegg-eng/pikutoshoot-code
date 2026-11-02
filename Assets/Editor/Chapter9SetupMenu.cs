@@ -109,8 +109,8 @@ public static class Chapter9SetupMenu
             k.Stage(4, "古亀の湖", "島のような亀が眠る湖。山のような大亀が甲羅にこもり、山崩しを踏む。", "turtle_lake", gLake, oLake, new Vector2(0.22f, 0.55f), 12.6f, 4.35f, st =>
             {
                 Wave(st, "湖畔", 2.8f, 0.45f, 1, F(lizard, 2, N0), F(eagle, 1, N0), F(boar, 1, N0));
-                WaveData boss = Wave(st, "山のような大亀", 2.8f, 0.4f, 1, F(turtle, 1, N0));
-                Reinforce(boss, 12f, 2, 10f, lizard, boar);
+                WaveData boss = Wave(st, "山のような大亀", 2.8f, 0.4f, 1, F(turtle, 1, N0), F(lizard, 2, N0));
+                Reinforce(boss, 12f, 3, 10f, Nameless, lizard, boar);
             }),
             k.Stage(5, "大猿の岩山", "岩の柱が並ぶ山。群れの長の大猿の巨獣の行進。", "ape_mountain", gRocky, oRocky, new Vector2(0.72f, 0.62f), 12.8f, 4.4f, st =>
             {
@@ -133,8 +133,8 @@ public static class Chapter9SetupMenu
             k.Stage(8, "嵐の断崖", "風の吹き荒れる断崖。嵐を呼ぶ大鷲が風で武器を押し広げ、急降下する。", "storm_cliff", gRocky, oRocky, new Vector2(0.85f, 0.72f), 13.4f, 4.55f, st =>
             {
                 Wave(st, "断崖", 2.8f, 0.45f, 1, F(eagle, 3, N0), F(hawk, 2, N0));
-                WaveData boss = Wave(st, "嵐を呼ぶ大鷲", 2.8f, 0.4f, 1, F(stormEagle, 1, N0));
-                Reinforce(boss, 12f, 2, 10f, eagle, hawk);
+                WaveData boss = Wave(st, "嵐を呼ぶ大鷲", 2.8f, 0.4f, 1, F(stormEagle, 1, N0), F(hawk, 2, N0));
+                Reinforce(boss, 12f, 3, 10f, Nameless, eagle, hawk);
             }),
             k.Stage(9, "巨獣の墓場", "巨大な骨が眠る谷。全部の動物。最後に岩角の巨獣と雷を呼ぶ大鹿。", "giant_graveyard", gLake, oLake, new Vector2(0.22f, 0.80f), 13.6f, 4.6f, st =>
             {
@@ -155,8 +155,8 @@ public static class Chapter9SetupMenu
             k.Stage(12, "竜の巣", "山の頂の巨大な巣。ドラゴンを中心に、竜に仕える民が無限に湧く。ドラゴンが倒れると、人の敵の黒い影が薄くなる。", "dragon_nest", gNest, oNest, new Vector2(0.50f, 0.95f), 14.2f, 4.7f, st =>
             {
                 Wave(st, "巣の縁", 2.8f, 0.45f, 1, F(guardian, 2, Fr), F(warrior, 2, Fr), F(archer, 1, Bk), F(priestess, 1, Bk));
-                WaveData boss = Wave(st, "ドラゴン", 2.8f, 0.4f, 1, F(dragon, 1, N0));
-                Reinforce(boss, 7f, 4, 6f, warrior, archer, guardian, priestess);
+                WaveData boss = Wave(st, "ドラゴン", 2.8f, 0.4f, 1, F(dragon, 1, N0), F(warrior, 2, N0), F(archer, 1, N0));
+                Reinforce(boss, 7f, 5, 6f, Nameless, warrior, archer, guardian, priestess);
             }, st => k.Piece(st, "dragon_nest", "treasure_pile", 2.4f, 6.5f)),
         };
         continent.stages = stages;
