@@ -109,10 +109,11 @@ public static class Chapter10SetupMenu
         ContinentData continent = k.Continent();
         if (continent == null) return;
         // 地面のフォルダ：forest・village は前の章にもあるので ground_c10_forest / objects_c10_forest（取り込みの時に付け替わる）
-        string G(string g) => AssetDatabase.IsValidFolder($"Assets/assets/ground_c10_{g}") ? $"c10_{g}" : g;
-        string fo = G("forest"), vi = G("village"), ro = G("roots"), ma = G("marsh"), sh = G("shrine");
-        GroundLayerSet gForest = k.Layers("ManaForest", 11001, $"ground_{fo}"), gVillage = k.Layers("RuinedVillage", 11002, $"ground_{vi}"), gRoots = k.Layers("RootHollow", 11003, $"ground_{ro}"),
-            gMarsh = k.Layers("ManaMarsh", 11004, $"ground_{ma}"), gShrine = k.Layers("SunShrine", 11005, $"ground_{sh}");
+        string G(string g) => AssetDatabase.IsValidFolder($"Assets/assets/ground_c10_{g}") ? $"ground_c10_{g}" : $"ground_{g}";
+        string O(string g) => AssetDatabase.IsValidFolder($"Assets/assets/objects_c10_{g}") ? $"c10_{g}" : g;
+        string fo = O("forest"), vi = O("village"), ro = O("roots"), ma = O("marsh"), sh = O("shrine");
+        GroundLayerSet gForest = k.Layers("ManaForest", 11001, G("forest")), gVillage = k.Layers("RuinedVillage", 11002, G("village")), gRoots = k.Layers("RootHollow", 11003, G("roots")),
+            gMarsh = k.Layers("ManaMarsh", 11004, G("marsh")), gShrine = k.Layers("SunShrine", 11005, G("shrine"));
         GroundObjectSet oForest = k.Objects("ManaForest", 21001, 0.2f, fo), oVillage = k.Objects("RuinedVillage", 21002, 0.18f, vi), oRoots = k.Objects("RootHollow", 21003, 0.18f, ro),
             oMarsh = k.Objects("ManaMarsh", 21004, 0.16f, ma), oShrine = k.Objects("SunShrine", 21005, 0.14f, sh);
         k.Tune(oForest, fo, "giant_glowing_tree", 0.8f, 2.4f, 0.3f); k.Tune(oVillage, vi, "collapsed_hut", 0.8f, 2.6f, 0.3f); k.Tune(oVillage, vi, "root_house", 0.6f, 2.6f, 0.3f);

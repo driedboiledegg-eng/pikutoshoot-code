@@ -255,14 +255,14 @@ Bottom row, left to right, each part separated by wide gaps, parts must not touc
 下地（L1）は不透明のシームレス（マゼンタは使わない）。飾り（L2〜L4）はマゼンタ背景のシート。
 
 ### 魔力の森（1・8・9面）・下地（L1）
-→ `ArtSource/raw/ground/ch10_c10_forest_l1.png`
+→ `ArtSource/raw/ground/ch10_forest_l1.png`
 ```
 Seamless tileable top-down ground texture in pixel art, viewed straight from above, 1254x1254 pixels where each pixel dot is about 10 pixels, opaque, no magenta, no objects, no shadows from above.
 Mana forest floor: glowing teal moss over dark soil, thick twisted roots crossing the ground, scattered glowing spores, eerie but soft, even so it tiles without visible seams.
 ```
 
 ### 魔力の森（1・8・9面）・飾り（L2〜L4）
-→ `ArtSource/raw/ground/ch10_c10_forest_sheet.png`
+→ `ArtSource/raw/ground/ch10_forest_sheet.png`
 ```
 Top-down pixel art ground decal sheet on a flat magenta (#FF00FF) background, viewed straight from above, 16-bit, crisp, wide gaps between pieces so they never touch, no text.
 Top row: 4 patches: glowing teal moss, dark soil with roots, a patch of glowing mushrooms, a mana puddle glowing violet.
@@ -271,14 +271,14 @@ Bottom row: 6 details: a glowing spore, a fallen leaf, a pebble, a bone, a root 
 ```
 
 ### 朽ちた集落（2・5面）・下地（L1）
-→ `ArtSource/raw/ground/ch10_c10_village_l1.png`
+→ `ArtSource/raw/ground/ch10_village_l1.png`
 ```
 Seamless tileable top-down ground texture in pixel art, viewed straight from above, 1254x1254 pixels where each pixel dot is about 10 pixels, opaque, no magenta, no objects, no shadows from above.
 Ruined settlement ground: old cracked flagstones half covered with moss and creeping glowing roots, patches of bare earth, a few scattered boards, even so it tiles without visible seams.
 ```
 
 ### 朽ちた集落（2・5面）・飾り（L2〜L4）
-→ `ArtSource/raw/ground/ch10_c10_village_sheet.png`
+→ `ArtSource/raw/ground/ch10_village_sheet.png`
 ```
 Top-down pixel art ground decal sheet on a flat magenta (#FF00FF) background, viewed straight from above, 16-bit, crisp, wide gaps between pieces so they never touch, no text.
 Top row: 4 patches: mossy flagstones, bare earth, flagstones with glowing roots, a patch of ash.
@@ -336,14 +336,14 @@ Bottom row: 6 details: a golden leaf, a pebble, a sun coin, a crack, a petal, a 
 
 ## 6. 地上物（5枚）
 ### 魔力の森の地上物
-→ `ArtSource/raw/objects/ch10_c10_forest_objects.png`
+→ `ArtSource/raw/objects/ch10_forest_objects.png`
 ```
 Pixel art game objects sprite sheet on a flat magenta (#FF00FF) background, 16-bit, crisp 1-pixel dark outlines, front view slightly from above, wide gaps between objects so they never touch, no text.
 Objects for a mana-grown forest: 1. a giant glowing tree with teal moss (big), 2. a cluster of huge glowing mushrooms, 3. a twisted root arch, 4. a crystal bloom growing from the ground, 5. a floating rock wrapped in glowing roots, 6. a glowing fern, 7. an old rotten signpost.
 ```
 
 ### 朽ちた集落の地上物
-→ `ArtSource/raw/objects/ch10_c10_village_objects.png`
+→ `ArtSource/raw/objects/ch10_village_objects.png`
 ```
 Pixel art game objects sprite sheet on a flat magenta (#FF00FF) background, 16-bit, crisp 1-pixel dark outlines, front view slightly from above, wide gaps between objects so they never touch, no text.
 Objects for a ruined pre-war settlement swallowed by mana: 1. a collapsed wooden hut with glowing roots growing through it (big), 2. an overgrown stone well, 3. a broken fence, 4. a mossy cart, 5. a leaning lantern post with a violet flame, 6. a stone hut half covered by roots (big), 7. a cracked stone oven.

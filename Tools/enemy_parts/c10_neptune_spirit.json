@@ -3,7 +3,7 @@
   "raw": "enemy_parts/c10_neptune_spirit_sheet.png",
   "_note": "c10_neptune_spirit（import_chapter.py が作った）。parts はシートの左からの順：頭・胴・腕2つ・手2つ・腰の小物",
   "height": 38,
-  "part_scale": 1.22,
+  "part_scale": 0.98,
   "merge": 2,
   "colors": 32,
   "parts": [

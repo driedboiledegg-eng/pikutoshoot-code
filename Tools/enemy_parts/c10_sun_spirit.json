@@ -2,8 +2,8 @@
   "name": "c10_sun_spirit",
   "raw": "enemy_parts/c10_sun_spirit_sheet.png",
   "_note": "c10_sun_spirit（import_chapter.py が作った）。parts はシートの左からの順：頭・胴・腕2つ・手2つ・腰の小物",
-  "height": 44,
-  "part_scale": 1.78,
+  "height": 38,
+  "part_scale": 1.14,
   "merge": 2,
   "colors": 32,
   "parts": [
@@ -32,7 +32,7 @@
       "role": "hand"
     },
     {
-      "name": "sun_disc",
+      "name": "sun_charm",
       "role": "hang"
     }
   ],

@@ -8,7 +8,7 @@ using static ChapterKit;
 //   仕組み（Battle/Skills/Chapter12/Chapter12Field.cs）：守りの膜（GuardianMembrane）→ 精霊が倒れるか子孫のHPが半分で第2形態（精霊が剣に変わる）
 //   【仮】2026-11-02 時点で12章の絵は武器とスキルのアイコンだけ。敵の絵・地面・ステージの絵は前の章の物で代用している：
 //     見張り役（槍）＝0章の見回り兵、見張り役（弓）＝0章の狩人、精霊の守り手＝1章の村長、勇者の子孫＝0章の見回りの隊長、精霊＝10章の癒しの精霊
-//     地面：空島＝10章の天文台（星）、神殿＝10章の祭壇（金）。ステージの絵・地図は無い（警告が出るが動く）
+//     地面：空島・神殿＝10章の日の社。ステージの絵・地図は無い（警告が出るが動く）
 public static class Chapter12SetupMenu
 {
     [MenuItem("Tools/ストーリー/12章を作成（武器・敵・ステージ）")]
@@ -48,9 +48,10 @@ public static class Chapter12SetupMenu
 
         ContinentData continent = k.Continent();
         if (continent == null) return;
-        GroundLayerSet gSky = k.Layers("SkyIsland", 13001, "ground_observatory"), gTemple = k.Layers("Temple", 13002, "ground_altar");
-        GroundObjectSet oSky = k.Objects("SkyIsland", 23001, 0.14f, "observatory"), oTemple = k.Objects("Temple", 23002, 0.12f, "altar");
-        k.Tune(oSky, "observatory", "giant_telescope", 0.2f, 3f, 0.4f); k.Tune(oTemple, "altar", "sun_altar", 0.3f, 3f, 0.4f);
+        // 【仮】地面は10章の日の社で代用（空島・神殿の絵ができたら差し替える）
+        GroundLayerSet gSky = k.Layers("SkyIsland", 13001, "ground_shrine"), gTemple = k.Layers("Temple", 13002, "ground_shrine");
+        GroundObjectSet oSky = k.Objects("SkyIsland", 23001, 0.10f, "shrine"), oTemple = k.Objects("Temple", 23002, 0.12f, "shrine");
+        k.Tune(oSky, "shrine", "sun_shrine", 0.1f, 3f, 0.4f); k.Tune(oTemple, "shrine", "sun_shrine", 0.3f, 3f, 0.4f);
 
         // 前の章の強い敵（あれば混ぜる）
         GameObject[] veterans = Vets("英霊の槍兵", "英霊の聖騎士", "剣の精霊兵", "術の精霊", "竜の戦士", "修行僧", "棍棒の戦士", "商会の用心棒", "王国の兵（剣）", "雪原の兵", "ドワーフの石弓兵", "エルフの弓兵", "見回り兵_槍");

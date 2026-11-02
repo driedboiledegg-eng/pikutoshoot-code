@@ -2,9 +2,9 @@
   "name": "c10_saturn_spirit",
   "raw": "enemy_parts/c10_saturn_spirit_sheet.png",
   "_note": "c10_saturn_spirit（import_chapter.py が作った）。parts はシートの左からの順：頭・胴・腕2つ・手2つ・腰の小物",
-  "height": 40,
-  "part_scale": 1.58,
-  "merge": 2,
+  "height": 36,
+  "part_scale": 0.98,
+  "merge": 12,
   "colors": 32,
   "parts": [
     {
@@ -32,7 +32,7 @@
       "role": "hand"
     },
     {
-      "name": "rubble_piece",
+      "name": "crystal_sword",
       "role": "hang"
     }
   ],

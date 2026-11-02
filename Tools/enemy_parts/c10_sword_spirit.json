@@ -3,8 +3,8 @@
   "raw": "enemy_parts/c10_sword_spirit_sheet.png",
   "_note": "c10_sword_spirit（import_chapter.py が作った）。parts はシートの左からの順：頭・胴・腕2つ・手2つ・腰の小物",
   "height": 32,
-  "part_scale": 1.62,
-  "merge": 4,
+  "part_scale": 1.43,
+  "merge": 2,
   "colors": 32,
   "parts": [
     {

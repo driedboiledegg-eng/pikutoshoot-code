@@ -3,8 +3,8 @@
   "raw": "enemy_parts/c10_overload_researcher_sheet.png",
   "_note": "c10_overload_researcher（import_chapter.py が作った）。parts はシートの左からの順：頭・胴・腕2つ・手2つ・腰の小物",
   "height": 30,
-  "part_scale": 1.12,
-  "merge": 4,
+  "part_scale": 0.96,
+  "merge": 2,
   "colors": 32,
   "parts": [
     {
