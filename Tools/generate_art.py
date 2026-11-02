@@ -95,8 +95,7 @@ def generate(prompt, size, model, quality, key):
     item = data["data"][0]
     if "b64_json" in item:
         return base64.b64decode(item["b64_json"])
-    with urllib.request.urlopen(item["url"], timeout=120) as res:   # 古いモデルは URL で返す
-        return res.read()
+    raise RuntimeError("絵が返ってこなかった：" + json.dumps(item)[:200])
 
 
 def main():
@@ -106,8 +105,8 @@ def main():
     ap.add_argument("--list", action="store_true", help="作る物を並べるだけ（生成しない）")
     ap.add_argument("--force", action="store_true", help="もう置いてある絵も作り直す（前の絵は .old.png に残す）")
     ap.add_argument("--limit", type=int, default=0, help="この枚数で止める（0＝止めない）")
-    ap.add_argument("--model", default=os.environ.get("ART_MODEL", "gpt-image-1"), help="モデル（既定 gpt-image-1。環境変数 ART_MODEL でも変えられる）")
-    ap.add_argument("--quality", default="medium", choices=["low", "medium", "high"], help="質（高いほどお金がかかる）")
+    ap.add_argument("--model", default=os.environ.get("ART_MODEL", "gpt-image-2.5-flare"), help="モデル（既定 gpt-image-2.5-flare。細かさ重視なら gpt-image-2.5-sunburst。環境変数 ART_MODEL でも変えられる）")
+    ap.add_argument("--quality", default="medium", choices=["low", "medium", "high", "xhigh", "max"], help="質（高いほどお金がかかる。xhigh・max は 2.5 のモデルだけ）")
     args = ap.parse_args()
 
     doc = args.doc if os.path.isabs(args.doc) else os.path.join(ROOT, args.doc)

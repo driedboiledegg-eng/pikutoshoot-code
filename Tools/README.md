@@ -34,8 +34,8 @@ python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md                   # ま�
 |---|---|
 | `--only 文字` | 置き場所にその文字を含む物だけ（何度でも付けられる。例 `--only enemy_parts --only ground`） |
 | `--force` | 置いてある絵も作り直す（前の絵は `.old.png` に残す） |
-| `--quality` | low・medium（既定）・high。高いほど細かく、お金がかかる |
-| `--model` | 既定は `gpt-image-1`。環境変数 `ART_MODEL` でも変えられる |
+| `--quality` | low・medium（既定）・high・xhigh・max。高いほど細かく、お金がかかる |
+| `--model` | 既定は `gpt-image-2.5-flare`（速い）。細かさ重視なら `gpt-image-2.5-sunburst`（遅い）。環境変数 `ART_MODEL` でも変えられる。gpt-image-1 は 2026-10-23 に終わった |
 
 - 絵の形は置き場所で決める：ステージの絵・武器やスキルのシート・地上物は横長（1536x1024）、立ち絵は縦長（1024x1536）、ほかは正方形（1024x1024）
 - 使ったプロンプトは `ArtSource/work/prompts/` に残る
