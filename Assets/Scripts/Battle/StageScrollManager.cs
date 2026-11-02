@@ -29,7 +29,7 @@ public class StageScrollManager : MonoBehaviour
     int objectivesTotal, objectivesBroken;
     bool goalReached;
     public WaveData CurrentWave => waves.Count > 0 && currentWaveIndex < waves.Count ? waves[currentWaveIndex] : null;
-    public float SurviveLeft => CurrentWave != null ? Mathf.Max(0f, CurrentWave.surviveSeconds - surviveTimer) : 0f;
+    public float SurviveLeft => CurrentWave != null ? Mathf.Max(0f, (CurrentWave.goal == WaveGoal.TimeLimit ? CurrentWave.timeLimitSeconds : CurrentWave.surviveSeconds) - surviveTimer) : 0f;
     public int ObjectivesTotal => objectivesTotal;
     public int ObjectivesBroken => objectivesBroken;
     public bool IsFastForwarding => isFastForwarding;
@@ -238,7 +238,7 @@ public class StageScrollManager : MonoBehaviour
         ObjectiveTarget.OnBroken -= OnObjectiveBroken;
         objectivesTotal = 0;
         objectivesBroken = 0;
-        if (wave.goal != WaveGoal.Destroy) return;
+        if (wave.goal != WaveGoal.Destroy && wave.goal != WaveGoal.TimeLimit) return;
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         Vector3 origin = player != null ? player.transform.position : Vector3.zero;
         origin.z = 0f;
@@ -252,6 +252,9 @@ public class StageScrollManager : MonoBehaviour
     {
         objectivesBroken++;
         WaveGoalHUD.Pulse();
+        // ★ 2026-11-02 時間内に倒す：置物（瓦礫）を壊すと時間が延びる
+        WaveData w = currentWaveIndex >= 0 && currentWaveIndex < waves.Count ? waves[currentWaveIndex] : null;
+        if (w != null && w.goal == WaveGoal.TimeLimit) surviveTimer = Mathf.Max(0f, surviveTimer - w.timeExtendPerObjective);
     }
 
     void OnDestroy() => ObjectiveTarget.OnBroken -= OnObjectiveBroken;
@@ -266,6 +269,8 @@ public class StageScrollManager : MonoBehaviour
         {
             case WaveGoal.Survive:
                 return $"{Mathf.RoundToInt(w.surviveSeconds)}秒間 生き残れ";
+            case WaveGoal.TimeLimit:
+                return $"{(string.IsNullOrEmpty(w.goalTargetName) ? "敵" : w.goalTargetName)}を{Mathf.RoundToInt(w.timeLimitSeconds)}秒以内に倒せ";
             case WaveGoal.Destroy:
             {
                 int n = 0;
@@ -330,6 +335,17 @@ public class StageScrollManager : MonoBehaviour
         {
             if (objectivesBroken >= objectivesTotal) ReachGoal(w);
             return;
+        }
+        // ★ 2026-11-02 時間内に倒す：時間が過ぎたら負け（土星の自爆）
+        if (w.goal == WaveGoal.TimeLimit)
+        {
+            if (!TutorialHold.SpawnStopped && !PlayerController.Downed) surviveTimer += Time.deltaTime;
+            if (surviveTimer >= w.timeLimitSeconds && PlayerController.Current != null)
+            {
+                CameraShake.Shake(0.3f, 0.6f);
+                PlayerController.Current.ForceDown();
+                return;
+            }
         }
 
         if (!allEnemiesSpawned) return;

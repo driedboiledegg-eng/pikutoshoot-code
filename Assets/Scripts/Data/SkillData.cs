@@ -57,6 +57,8 @@ public enum SkillType
     BloodPact, BloodBlade, VampiricMist, DescentOfWarGod, SleeplessVigil, Salvation, TrialOfWarGod,
     // ★ 9章（巨大生物の大陸、2026-11-02）
     Roar, Molt, GiantStomp, DragonBreath, GiantSlayerBlessing, MarchOfGiants, MountainCollapse, Storm, GreatDragonBreath, DragonsWisdom,
+    // ★ 10章（魔力の大陸、2026-11-02）
+    MagicSwordFlash, MagicBulletDownpour, MeteorDrop, SatelliteBurst, ManaOverload, SpiritSummon, BloodToMana, EbbAndFlow, GravityWell, NoonSunlight,
 }
 
 [CreateAssetMenu(

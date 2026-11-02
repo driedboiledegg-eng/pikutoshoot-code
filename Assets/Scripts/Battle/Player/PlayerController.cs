@@ -266,6 +266,7 @@ public class PlayerController : MonoBehaviour
     {
         currentHP = Mathf.Max(1f, currentHP - Mathf.Max(0f, amount));
         onHPChanged?.Invoke(HPRatio);
+        Chapter10Field.OnPaid(this, Mathf.Max(0f, amount));   // ★ 2026-11-02 10章 血を魔力に
     }
 
     // MPを消費する（スキルから呼ばれる）
@@ -322,6 +323,7 @@ public class PlayerController : MonoBehaviour
     // ★ 倒れる時は、すぐゲームオーバーにせず、スローでコアが砕ける演出を見せてから（PlayerDeathFx、2026-10-25）
     bool dying;
     public bool IsDying => dying;
+    public void ForceDown() => Die();   // ★ 2026-11-02 時間内に倒す（10章の土星の自爆）で負け
     void Die()
     {
         if (dying) return;

@@ -373,6 +373,15 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("巨大生物の大技（山崩し・竜の大息）を受け止められる守り（古亀の甲羅）")]
     public bool giantGuard;
 
+    // ★ 2026-11-02 10章（魔力の大陸）の武器の仕組み（Battle/Skills/Chapter10/Chapter10Field.cs）。血の武器は払ったHPが仕組みの元
+    [Header("=== 2026-11-02 10章：血を魔力に ===")]
+    [Tooltip("この戦いで払ったHP×この割合を一撃に足す（血魔の大剣：刃が長くなる＝重くなる。血唱の魔導書：3発目が大きい）")]
+    public float paidHpPowerRate;
+    [Tooltip("血唱の魔導書：3発目だけ paidHpPowerRate が効く（1・2発目は軽い）")]
+    public bool everyThirdShot;
+    [Tooltip("日輪の大剣：払ったHPが熱としてたまり、最大HPのこの割合に達すると4秒、周りを焼き続ける（0なら使わない）")]
+    public float solarHeatRatio;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

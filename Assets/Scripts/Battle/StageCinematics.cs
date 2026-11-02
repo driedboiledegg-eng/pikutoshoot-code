@@ -56,10 +56,11 @@ public static class StageCinematics
     }
 
     // 勝利条件の種類ごとの判子の字と色
-    public static string GoalSeal(WaveGoal kind) => kind == WaveGoal.Survive ? "守" : kind == WaveGoal.Destroy ? "破" : "討";
+    public static string GoalSeal(WaveGoal kind) => kind == WaveGoal.Survive ? "守" : kind == WaveGoal.Destroy ? "破" : kind == WaveGoal.TimeLimit ? "刻" : "討";
     public static Color GoalColor(WaveGoal kind) =>
         kind == WaveGoal.Survive ? new Color(0.55f, 0.85f, 1f) :
         kind == WaveGoal.Destroy ? new Color(1f, 0.66f, 0.3f) :
+        kind == WaveGoal.TimeLimit ? new Color(1f, 0.45f, 0.4f) :
         new Color(1f, 0.88f, 0.6f);
 
     // 演出の途中か（ボスの登場は、Waveの演出が終わってから）

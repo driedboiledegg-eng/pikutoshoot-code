@@ -30,7 +30,8 @@ public enum WaveGoal
 {
     Annihilate,   // 敵を全部倒す（今までどおり）
     Survive,      // 決まった時間、生き残る（敵は出続ける）
-    Destroy       // 置いた物（HPのある置物）を全部壊す
+    Destroy,       // 置いた物（HPのある置物）を全部壊す
+    TimeLimit,    // ★ 2026-11-02 10章：時間内に全部倒す（過ぎると負け。置物を壊すと延びる）
 }
 
 // ★ 2026-10-30：壊す置物（Destroy の Wave に置く）。武器・スキルが敵と同じように狙って攻撃する
@@ -80,6 +81,10 @@ public class WaveData
     public WaveGoal goal = WaveGoal.Annihilate;
     [Tooltip("Survive：生き残る秒数")]
     public float surviveSeconds = 45f;
+    [Tooltip("★ 2026-11-02 時間内に倒す：この秒数で敵を全部倒す。過ぎると負け")]
+    public float timeLimitSeconds = 90f;
+    [Tooltip("時間内に倒す：置物（objectives）を1つ壊すと延びる秒数")]
+    public float timeExtendPerObjective = 8f;
     [Tooltip("Destroy：壊す物の名前（「火薬の樽」→「火薬の樽を3つ破壊せよ」）")]
     public string goalTargetName = "";
     [Tooltip("Destroy：置く物")]

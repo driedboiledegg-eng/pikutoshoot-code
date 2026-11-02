@@ -708,6 +708,7 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ 2026-11-02 8章：体で撃つ（最大HP×割合を足す）・返す拳（受けたダメージを足す）
         if (weaponData != null && playerCtrl != null && holdSource == null)
         {
+            if (weaponData.paidHpPowerRate > 0f) damage += Chapter10Field.PaidBonus(playerCtrl, weaponData, this);   // ★ 10章
             if (weaponData.hpPowerRate > 0f) damage += playerCtrl.MaxHP * weaponData.hpPowerRate;
             if (weaponData.counterRate > 0f) damage += Chapter8Field.ConsumeStored(playerCtrl) * weaponData.counterRate;
         }

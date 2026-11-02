@@ -64,6 +64,12 @@
 - 敵：精霊6・研究者2・海王星・天王星・土星・太陽の精霊
 - 地面5種類・地上物5枚・壊す置物（培養槽・導管）・土星の瓦礫・アクセサリ1・立ち絵（太陽の精霊）・地図・ステージの絵12
 
+## 作った物（2026-11-02）
+- 素材の取り込み：`python3 Tools/import_chapter.py 10`。仕組み：`Battle/Skills/Chapter10/Chapter10Field.cs`（払ったHPで重くなる・血魔変換・日輪の熱・海王星と天王星の命のつながり＝LinkedLife）
+- 時間内に倒す：`WaveGoal.TimeLimit`（WaveData.timeLimitSeconds・timeExtendPerObjective。StageScrollManager・WaveGoalHUD・StageCinematics に足した）。過ぎるとプレイヤーが倒れる
+- スキル10：`Battle/Skills/Chapter10/SpiritSkills.cs`（魔弾の豪雨・重力井戸は FieldZone）・`Chapter10SkillsMenu.cs`。作成ツール：`Chapter10SetupMenu.cs`
+- 【仮】敵の「頭の上のMPの印」は無い（敵はクールタイムでスキルを使う）。彗星の尾槍はブーメラン、衛星の双珠は歯車の食い込み、重力の環は反射＋吸い寄せで代用
+
 ## 決まったこと（2026-11-01）
 - この案で決定
 - 会話（太陽の精霊と月の少女のつながりなど）は、全部の章を作った最後にまとめて作る

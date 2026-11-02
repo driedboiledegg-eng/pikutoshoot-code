@@ -44,7 +44,7 @@ public class WaveGoalHUD : MonoBehaviour
     {
         WaveData w = s != null ? s.CurrentWave : null;
         if (w == null || Chapter0.IsPlaying) { Hide(); return; }
-        bool needs = w.goal == WaveGoal.Survive || (w.goal == WaveGoal.Destroy && s.ObjectivesTotal > 0);
+        bool needs = w.goal == WaveGoal.Survive || w.goal == WaveGoal.TimeLimit || (w.goal == WaveGoal.Destroy && s.ObjectivesTotal > 0);
         if (!needs) { Hide(); return; }
         Ensure();
         if (instance.completing) { instance.StopAllCoroutines(); instance.completing = false; }
@@ -164,7 +164,7 @@ public class WaveGoalHUD : MonoBehaviour
         pulse = 0f;
         stamp.gameObject.SetActive(false);
         seal.text = StageCinematics.GoalSeal(w.goal);
-        label.text = w.goal == WaveGoal.Survive ? "生き残れ" :
+        label.text = w.goal == WaveGoal.TimeLimit ? "時間内に倒せ" : w.goal == WaveGoal.Survive ? "生き残れ" :
             (string.IsNullOrEmpty(w.goalTargetName) ? "標的" : w.goalTargetName);
         label.color = Color.Lerp(new Color(1f, 0.92f, 0.8f), StageCinematics.GoalColor(w.goal), 0.5f);
         Refresh();
@@ -238,7 +238,7 @@ public class WaveGoalHUD : MonoBehaviour
     void Refresh()
     {
         if (wave == null || stage == null) return;
-        if (wave.goal == WaveGoal.Survive)
+        if (wave.goal == WaveGoal.Survive || wave.goal == WaveGoal.TimeLimit)
         {
             float left = stage.SurviveLeft;
             int sec = Mathf.CeilToInt(left);

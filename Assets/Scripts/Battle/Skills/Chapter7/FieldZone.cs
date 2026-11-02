@@ -11,7 +11,7 @@ using UnityEngine;
 //   Table    対等の卓：中では数の差が消える（Chapter7Field が読む：プレイヤーの武器は2本だけ／敵は1体ずつしか攻撃できない）
 public class FieldZone : MonoBehaviour
 {
-    public enum Kind { Poison, Prison, Ink, Lava, Execution, Swamp, Table, Vampiric, Trial }   // Vampiric・Trial は8章（吸血の霧・武神の試練）
+    public enum Kind { Poison, Prison, Ink, Lava, Execution, Swamp, Table, Vampiric, Trial, Rain, Gravity }   // Vampiric・Trial は8章、Rain・Gravity は10章（魔弾の豪雨・重力井戸）
     public static readonly List<FieldZone> all = new List<FieldZone>();
 
     public Kind kind;
@@ -66,6 +66,7 @@ public class FieldZone : MonoBehaviour
         {
             case Kind.Prison: Prison(); break;
             case Kind.Ink: Ink(); break;
+            case Kind.Gravity: Gravity(); break;
         }
         if (tick < (kind == Kind.Lava ? 0.4f : 0.8f)) return;
         tick = 0f;
@@ -79,6 +80,16 @@ public class FieldZone : MonoBehaviour
                 foreach (Component c in Opponents()) SkillEffects.Damage(c, tickDamage);
                 if (owner != null && owner.IsAlive) owner.PayHP(owner.MaxHP * 0.004f);
                 SkillParticles.Burst(transform.position + (Vector3)(Random.insideUnitCircle * radius), new Color(1f, 0.5f, 0.15f, 0.9f), 3, 1.5f, 0.4f, 0.1f, 1f);
+                break;
+            case Kind.Rain:
+                foreach (Component c in Opponents())
+                {
+                    SkillEffects.Damage(c, tickDamage);
+                    Vector3 at = c.transform.position + Vector3.up * 1.5f;
+                    Chapter4Runner.Line(at, c.transform.position, new Color(0.6f, 0.7f, 1f, 0.9f), 0.05f, 0.15f);
+                }
+                for (int i = 0; i < 3; i++)
+                    SkillParticles.Burst(transform.position + (Vector3)(Random.insideUnitCircle * radius) + Vector3.up * 0.5f, new Color(0.6f, 0.7f, 1f, 0.9f), 2, 2f, 0.3f, 0.08f, -4f);
                 break;
             case Kind.Vampiric:
                 foreach (Component c in Opponents())
@@ -114,6 +125,25 @@ public class FieldZone : MonoBehaviour
             }
             else if (c is PlayerController pc) SkillStatus.Of(pc).Keep(this, 0.3f, speed: 0.5f);
         }
+    }
+
+    // 重力井戸：中の相手と相手の弾を中心へ引き寄せる（プレイヤーが受けると武器が遅くなる）
+    void Gravity()
+    {
+        Vector3 c = transform.position;
+        foreach (Component o in Opponents())
+        {
+            if (o is EnemyController e) { if (!e.isObjective) e.transform.position = Vector3.MoveTowards(e.transform.position, c, 1.6f * Time.deltaTime); }
+            else if (o is PlayerController pc) SkillStatus.Of(pc).Keep(this, 0.3f, speed: 0.5f);
+        }
+        for (int i = WeaponProjectile.Active.Count - 1; i >= 0; i--)
+        {
+            WeaponProjectile p = WeaponProjectile.Active[i];
+            if (p == null || p.isEnemyProjectile == enemySide || !Contains(p.transform.position)) continue;
+            p.Steer(c - p.transform.position, 6f);
+            if (Vector2.Distance(p.transform.position, c) < 0.4f) Destroy(p.gameObject);
+        }
+        if (Random.value < 0.3f) SkillParticles.Burst(c + (Vector3)(Random.insideUnitCircle * radius), new Color(0.5f, 0.3f, 0.7f, 0.8f), 1, -2f, 0.4f, 0.07f);
     }
 
     // 墨の帳：外から飛び込む相手の弾が消える
