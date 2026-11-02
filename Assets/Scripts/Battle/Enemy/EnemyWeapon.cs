@@ -147,7 +147,7 @@ public class EnemyWeapon : MonoBehaviour
         {
             float dist = Vector2.Distance(
                 transform.position, target.position);
-            if (dist > attackRange) return;
+            if (dist > attackRange * Chapter4Field.RangedRangeScale(true)) return;   // ★ 2026-11-02 吹雪の帳
         }
 
         // ★ 2026-11-02 発破筒・霜の機雷は弾の Prefab を使わない（以前はここで止まって、投げていなかった）

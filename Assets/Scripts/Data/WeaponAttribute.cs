@@ -35,6 +35,9 @@ public static class WeaponAttributeSystem
         if (defenderType != WeaponType.Defense)
             return CollisionResult.Penetrate;
 
+        // ★ 2026-11-02 4章 大実験：物理と魔法が入れ替わっている間は、攻める側の属性を入れ替えて見る
+        attackerElement = Chapter4Field.Swap(attackerElement);
+
         // 血・防は全属性を相殺できる
         if (defenderElement == WeaponElement.Blood)
             return CollisionResult.Cancel;

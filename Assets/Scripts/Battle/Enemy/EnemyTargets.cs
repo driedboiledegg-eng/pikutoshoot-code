@@ -13,12 +13,14 @@ public static class EnemyTargets
     {
         Transform decoy = SkillDecoy.NearestFor(pos, forEnemySide: true);
         if (decoy != null) return decoy;
+        Transform ghost = MirrorGhost.NearestFor(pos, forEnemySide: true);   // ★ 2026-11-02 4章 写し身の突撃（おとり）
+        if (ghost != null) return ghost;
         return AllyBeast.TargetFor(pos, player, allyRadius);
     }
 
     // プレイヤーではない相手（分身・動物）か
     public static bool IsStandIn(Transform t) =>
-        t != null && (t.GetComponent<SkillDecoy>() != null || t.GetComponent<AllyBeast>() != null);
+        t != null && (t.GetComponent<SkillDecoy>() != null || t.GetComponent<AllyBeast>() != null || t.GetComponent<MirrorGhost>() != null);
 
     // まだいるか（消えた分身・倒れた動物は false）
     public static bool Alive(Transform t)

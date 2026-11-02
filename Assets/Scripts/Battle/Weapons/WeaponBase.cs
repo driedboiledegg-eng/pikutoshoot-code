@@ -592,6 +592,8 @@ public abstract class WeaponBase : MonoBehaviour
 
     void UpdateState()
     {
+        // ★ 2026-11-02 反動砲：プレイヤーの守りの武器が止まる
+        if (weaponType == WeaponType.Defense && holdSource == null && Chapter4Field.PlayerDefenseStunned) return;
         stateTimer += Time.deltaTime * SkillStatus.Speed(ownerPlayer) * HinderRate; // ★ スキルの速さ（号令・遠吠えのすくみ など）・地割れで鈍る
 
         switch (currentState)
@@ -1437,8 +1439,10 @@ public abstract class WeaponBase : MonoBehaviour
 
         // ★ 2026-10-26：敵の名簿から探す（以前は毎フレーム、タグで全体を探していた）。敵の分身（タグ Enemy）も含める
         targetCandidates.Clear();
+        // ★ 2026-11-02 吹雪の帳：遠距離の武器の射程が半分
+        float reach = this is RangedWeapon ? attackRange * Chapter4Field.RangedRangeScale(holdSource != null) : attackRange;
         foreach (EnemyController ec in EnemyController.Active)
-            if (ec != null && ec.CompareTag(enemyTag) && Vector2.Distance(transform.position, ec.transform.position) < attackRange)
+            if (ec != null && ec.CompareTag(enemyTag) && Vector2.Distance(transform.position, ec.transform.position) < reach)
                 targetCandidates.Add(ec.gameObject);
         if (enemyTag == "Enemy")
         {

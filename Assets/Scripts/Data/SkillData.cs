@@ -43,6 +43,9 @@ public enum SkillType
     GreatCaveIn, Quenching, MountainGuard, AllOutCharge,                               // 中ボス・ボス
     // ★ 2026-11-01 魔物使い：獣の呼び声・獣語り・身代わりの群れを1つにまとめた「獣使いの笛」（古い3つの番号は残す）
     BeastLord,
+    // ★ 4章（蒸気機関の雪国、2026-11-02）
+    OverheatFurnace, BoilerDoll, ScoutDrone, BlizzardVeil, RecoilCannon, OrbitExpander,   // 雑魚
+    MirrorCharge, GrandExperiment,                                                         // 王子・女王
 }
 
 [CreateAssetMenu(

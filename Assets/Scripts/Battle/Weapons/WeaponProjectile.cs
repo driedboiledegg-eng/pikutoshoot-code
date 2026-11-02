@@ -359,6 +359,7 @@ public class WeaponProjectile : MonoBehaviour
         }
 
         float step = speed * Time.deltaTime;
+        step *= Chapter4Field.BulletSpeedScale(isEnemyProjectile);   // ★ 2026-11-02 吹雪の帳
         transform.position += (Vector3)moveDirection * step;
         traveledDistance += step;
 

@@ -73,7 +73,7 @@ public class EnemyController : MonoBehaviour
             return stopDistance;
         }
     }
-    float CurrentSpeed => moveSpeed * (Status != null ? Status.SpeedMul : 1f);
+    float CurrentSpeed => moveSpeed * (Status != null ? Status.SpeedMul : 1f) * Chapter4Field.EnemyMoveScale;   // ★ 2026-11-02 吹雪の帳
 
     // ★ 向かう相手：近くにおとり（狐の分身）がいればそちら、いなければプレイヤー
     Transform MoveTarget

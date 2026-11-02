@@ -11,7 +11,7 @@ using UnityEngine;
 //               2026-11-02 4章の仕組みを入れた（WeaponData の「4章」の項目、Battle/Weapons/Chapter4/）：
 //               鉤縄で引きずる・杭が後ろへ抜ける・鎖鋸の重ね・衝角でぶつける・歯車が食い込む・跳ねるほど強い雷・機雷・ゼンマイ兵・噴出口・避雷針・双剣の薬
 //   敵        ：人間4・ドワーフ4・エルフ4（武器の敵）、スキルの敵6、動物2、中ボス2（砲兵隊長・機関長）、ボス2（科学の女王・エルフの王子）
-//   スキル    ：4章のスキル8つはまだ無い。スキルの敵には、前の章の似たスキルを仮で持たせる（奪えない）。雪狼・白熊は1章のスキル（本物）
+//   スキル    ：Chapter4SkillsMenu が作って持たせる（過熱炉・ボイラー人形・偵察機・吹雪の帳・反動砲・軌道拡張機・写し身の突撃・大実験）。雪狼・白熊は1章のスキル
 //   陣形      ：Wave の敵に前衛・中衛・後衛を付け、隊にして出す（Battle/Enemy/Formation.cs）
 //   ステージ  ：C4_Stage01〜12。勝利条件（3：蒸気の弁・10：雷の柱を壊す、6：生き残る）
 // 何度実行してもよい：武器・敵の値は毎回この値に、Wave は、まだ1つも無いステージにだけ作る。
@@ -293,8 +293,8 @@ public static class Chapter4SetupMenu
         foreach (string p in new[] { "Profile_ArtilleryCaptain", "Profile_ChiefEngineer", "Profile_ScienceQueen", "Profile_ElfPrince" })
             Entrance(p);
 
-        // ━━━ スキル（4章のスキルはまだ無いので、前の章の似たスキルを仮で。奪えない）━━━
-        Skills();
+        // ━━━ 4章のスキルを作って持たせる（Chapter4SkillsMenu）━━━
+        Chapter4SkillsMenu.Build();
 
         // ━━━ ステージ ━━━
         BuildStages(new Dictionary<string, GameObject>
@@ -573,69 +573,6 @@ public static class Chapter4SetupMenu
     }
 
     static GameObject Load(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{name}.prefab");
-
-    // ━━━ スキル（仮）━━━
-    //   4章のスキル8つ（過熱炉・ボイラー人形・偵察機・吹雪の帳・反動砲・軌道拡張機・大実験・写し身の突撃）を作るまで、
-    //   前の章の似たスキルを持たせておく。奪えない（奪うと前の章のスキルが手に入ってしまうため）。
-    //   雪狼・白熊は1章のスキルそのもの（本物。奪える）
-    static void Skills()
-    {
-        const string S1 = "Assets/Resources/SkillData/Chapter1", S2 = "Assets/Resources/SkillData/Chapter2", S3 = "Assets/Resources/SkillData/Chapter3";
-        GiveSkill("機関士", $"{S3}/Reforge_Data.asset", 0f, 12f, 3f);              // 過熱炉 → 鍛え直し
-        GiveSkill("機関長", $"{S3}/Reforge_Data.asset", 0f, 12f, 4f);
-        GiveSkill("人形技師", $"{S3}/Rockfall_Data.asset", 0f, 10f, 3f);           // ボイラー人形 → 落盤
-        GiveSkill("偵察機乗り", $"{S3}/GroundRumble_Data.asset", 0f, 10f, 3f);     // 偵察機 → 地鳴り
-        GiveSkill("砲兵隊長", $"{S3}/GroundRumble_Data.asset", 0f, 11f, 4f);
-        GiveSkill("雪原の斥候", $"{S2}/BubbleGuard_Data.asset", 0f, 14f, 2f);       // 吹雪の帳 → 泡の守り
-        GiveSkill("反動砲の砲手", $"{S1}/BoarCharge_Data.asset", 0f, 10f, 3f);      // 反動砲 → 幻猪の突進
-        GiveSkill("軌道技師", $"{S1}/Rally_Data.asset", 0f, 14f, 3f);              // 軌道拡張機 → 号令
-        GiveSkill("科学の女王", $"{S2}/LightArrowRain_Data.asset", 0f, 13f, 4f);    // 大実験 → 光矢の雨
-        GiveSkill("エルフの王子", $"{S2}/SplitImage_Data.asset", 0f, 16f, 6f);      // 写し身の突撃 → 分身
-        GiveSkill("雪狼", $"{S1}/Howl_Data.asset", 0.15f, 15f, 2f);                // 本物：遠吠え
-        GiveSkill("白熊", $"{S1}/BearRage_Data.asset", 0.15f, 18f, 3f);            // 本物：荒熊の怒り
-    }
-
-    // 狙い方（targetType）・発動のしかたは、そのスキルを前の章で持っている敵からそのまま写す
-    static void GiveSkill(string enemy, string skillPath, float steal, float cooldown, float firstUse)
-    {
-        SkillData data = AssetDatabase.LoadAssetAtPath<SkillData>(skillPath);
-        if (data == null) { Debug.LogWarning($"4章：仮のスキルが見つかりません：{skillPath}（先に前の章を作成）"); return; }
-        string path = $"{EnemyFolder}/{enemy}.prefab";
-        if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) return;
-
-        EnemySkillSlot model = FindSlot(data);
-        GameObject root = PrefabUtility.LoadPrefabContents(path);
-        EnemySkillController skills = root.GetComponent<EnemySkillController>();
-        if (skills == null) skills = root.AddComponent<EnemySkillController>();
-        skills.skillSlots.Clear();   // 仮のスキルは1つだけ（入れ替えた時に古い物が残らないように）
-        skills.skillSlots.Add(new EnemySkillSlot
-        {
-            skillData = data,
-            stealChance = steal,
-            targetType = model != null ? model.targetType : SkillTargetType.Self,
-            triggerType = model != null ? model.triggerType : SkillTriggerType.Cooldown,
-            activationRate = model != null ? model.activationRate : 0.9f,
-            cooldownOverride = cooldown,
-            firstUseDelay = firstUse,
-            level = 1,
-            projectileSpeedScale = 1f,
-        });
-        PrefabUtility.SaveAsPrefabAsset(root, path);
-        PrefabUtility.UnloadPrefabContents(root);
-    }
-
-    static EnemySkillSlot FindSlot(SkillData data)
-    {
-        foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { EnemyFolder }))
-        {
-            GameObject g = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
-            EnemySkillController c = g != null ? g.GetComponent<EnemySkillController>() : null;
-            if (c == null || c.skillSlots == null) continue;
-            EnemySkillSlot s = c.skillSlots.Find(x => x != null && x.skillData == data);
-            if (s != null && s.stealChance > 0f) return s;   // 4章の仮の物（奪えない）ではなく、元の章の敵の物
-        }
-        return null;
-    }
 
     // ━━━ ステージ ━━━
     //   難しさ：MASTER_PLAN の表（HP 5.7→6.6・ボス 6.7、攻撃 2.6→2.85・ボス 2.75）。1ステージ約18体、出る間隔は3体／7秒くらい
