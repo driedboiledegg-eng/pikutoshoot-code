@@ -195,7 +195,9 @@ public class ChapterKit
         string profilePath = EnsureProfile(profile, name, cls);
         Chapter0SetupMenu.CreateEnemy(name, $"{A}/enemies/{art}/{art}_00.png", null, profilePath, hp, speed, power, gold, movement, ranged, melee, all);
         Refresh(name, hp, speed, power, gold, movement, ranged, melee, all);
-        EnemyPartsMenu.Apply(art, name);
+        // 部品の配置（layout.json）が無い絵（0・1章の1枚絵。12章の仮の敵など）は、部品を組まずに1枚絵のまま
+        if (System.IO.File.Exists($"{A}/enemies/{art}/layout.json")) EnemyPartsMenu.Apply(art, name);
+        else Debug.LogWarning($"{N}章：{name} は部品の配置が無いので1枚絵のまま（{A}/enemies/{art}）");
         return LoadEnemy(name);
     }
 
