@@ -97,6 +97,9 @@ public class EnemyController : MonoBehaviour
 
     // ★ スキルで呼ばれた敵（魔物使いの「獣の呼び声」）：倒してもWaveの撃破数・奪取・お金に数えない
     [HideInInspector] public bool isSummoned;
+    // ★ 2026-11-01 4章〜：陣形の隊（EnemySpawner が付ける。Formation）。後ろの列は前の列より前へ出ない
+    [System.NonSerialized] public FormationSquad formation;
+    [System.NonSerialized] public int formationRank;
     // ★ 2026-10-30：壊す置物（火薬の樽・水門の歯車など。ObjectiveTarget が作る）。動かず・攻撃せず・奪えず・Wave の撃破数に数えない
     [HideInInspector] public bool isObjective;
 
@@ -331,6 +334,7 @@ public class EnemyController : MonoBehaviour
         Transform moveTarget = MoveTarget;
         if (moveTarget == null) return;
         MoveTargetPos = moveTarget.position;
+        if (formation != null && formation.Holds(this, MoveTargetPos)) return;   // ★ 陣形：前の列より前へ出ない
 
         switch (movementType)
         {

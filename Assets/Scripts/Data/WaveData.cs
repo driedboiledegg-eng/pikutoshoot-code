@@ -10,6 +10,19 @@ public class EnemySpawnEntry
 
     [Tooltip("この敵の出現数")]
     public int count = 3;
+
+    // ★ 2026-11-01 4章〜：陣形。None 以外は、隊（前衛・中衛・後衛）に並べて一緒に出す（Formation）
+    [Tooltip("陣形での位置。None ならいつも通り1体ずつ（まとめて）出す")]
+    public FormationRank rank = FormationRank.None;
+}
+
+// ★ 2026-11-01：陣形での位置。数字が小さいほど前（プレイヤーに近い側）
+public enum FormationRank
+{
+    None = 0,
+    Front = 1,    // 前衛：盾・近接の武器
+    Middle = 2,   // 中衛
+    Back = 3      // 後衛：遠くから撃つ・回復
 }
 
 // ★ 2026-10-30：Wave の勝利条件
@@ -76,6 +89,15 @@ public class WaveData
     public bool spawnUntilGoal = false;
     [Tooltip("演出に出す勝利条件の文を自分で決める（空なら種類から自動で作る）")]
     public string goalTextOverride = "";
+
+    // ★ 2026-11-01 4章〜：陣形。rank の付いた敵を、いくつの隊に分けて出すか。隊は一覧の途中に等しく挟む
+    [Header("=== 陣形（4章〜） ===")]
+    [Tooltip("rank の付いた敵を分ける隊の数（1なら全部で1つの隊）")]
+    [Min(1)] public int formationSquads = 1;
+    [Tooltip("前衛・中衛・後衛の間の距離")]
+    public float formationRowGap = 1.4f;
+    [Tooltip("同じ列の中の横の間隔")]
+    public float formationColGap = 1.1f;
 
     [Header("敵の出現間隔（秒）")]
     public float spawnInterval = 2f;

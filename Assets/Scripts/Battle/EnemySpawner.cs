@@ -88,9 +88,11 @@ public class EnemySpawner : MonoBehaviour
         // 例：EnemyA×3, EnemyB×2 → [A,A,A,B,B]
         List<GameObject> spawnList = new List<GameObject>();
 
+        // ★ 2026-11-01 4章〜：陣形の印（rank）が付いた敵は、隊にまとめて別に出す
+        List<List<SquadSlot>> squads = BuildSquads(waveData);
         foreach (EnemySpawnEntry entry in waveData.enemyEntries)
         {
-            if (entry.enemyPrefab == null) continue;
+            if (entry.enemyPrefab == null || entry.rank != FormationRank.None) continue;
             for (int i = 0; i < entry.count; i++)
                 spawnList.Add(entry.enemyPrefab);
         }
@@ -108,7 +110,7 @@ public class EnemySpawner : MonoBehaviour
         }
 
         bool scatter = Scatter;
-        if (groups.Count == 0) yield break;
+        if (groups.Count == 0 && squads.Count == 0) yield break;
 
         // ★ 2026-11-01 登場の演出があるボスは、出る場所を決めておく（斜めから来るか上から来るかで難しさが変わるため）
         //   この Wave に1体なら画面の上の真ん中、2体なら左上と右上
@@ -130,11 +132,26 @@ public class EnemySpawner : MonoBehaviour
             PlaceGuards(guards, onEnemySpawned);
         }
 
+        // 隊を、一覧の途中に等しく挟む（隊 k 個なら、groups を k+1 等分した切れ目に入れる）
+        List<int> squadAt = new List<int>();
+        for (int k = 0; k < squads.Count; k++)
+            squadAt.Add(Mathf.RoundToInt((k + 1) * (groups.Count - skip) / (float)(squads.Count + 1)) + skip);
+
         bool first = true;
         do
         {
-        for (int gi = first ? skip : 0; gi < groups.Count; gi++)
+        int nextSquad = 0;
+        for (int gi = first ? skip : 0; gi <= groups.Count; gi++)
         {
+            // ★ この切れ目に入る隊を出す
+            while (nextSquad < squads.Count && squadAt[nextSquad] <= gi)
+            {
+                while (TutorialHold.SpawnStopped) yield return null;
+                while (loop && AliveCount() >= LoopCap) yield return null;
+                SpawnSquad(squads[nextSquad++], waveData, onEnemySpawned);
+                yield return new WaitForSeconds(waveData.spawnInterval * (scatter ? UnityEngine.Random.Range(0.8f, 1.2f) : 1f));
+            }
+            if (gi >= groups.Count) break;
             List<GameObject> group = groups[gi];
             // ★ チュートリアルで止めている間は出さない
             while (TutorialHold.SpawnStopped) yield return null;
@@ -154,6 +171,59 @@ public class EnemySpawner : MonoBehaviour
         }
         first = false;
         } while (loop);
+    }
+
+    // ━━━ 陣形（2026-11-01 4章〜。Formation）━━━
+    struct SquadSlot { public GameObject prefab; public FormationRank rank; }
+
+    // rank の付いた敵を、formationSquads 個の隊へ順に配る（同じ列の敵がどの隊にも行き渡るように）
+    static List<List<SquadSlot>> BuildSquads(WaveData wave)
+    {
+        List<List<SquadSlot>> squads = new List<List<SquadSlot>>();
+        int n = Mathf.Max(1, wave.formationSquads);
+        int dealt = 0;
+        foreach (EnemySpawnEntry entry in wave.enemyEntries)
+        {
+            if (entry.enemyPrefab == null || entry.rank == FormationRank.None) continue;
+            for (int i = 0; i < entry.count; i++)
+            {
+                int k = dealt++ % n;
+                while (squads.Count <= k) squads.Add(new List<SquadSlot>());
+                squads[k].Add(new SquadSlot { prefab = entry.enemyPrefab, rank = entry.rank });
+            }
+        }
+        return squads;
+    }
+
+    // 隊を画面の上の外に並べて出す。前衛がいちばん手前（下）、後衛がいちばん奥（上）。いない列は詰める
+    void SpawnSquad(List<SquadSlot> slots, WaveData wave, Action onEnemySpawned)
+    {
+        if (slots == null || slots.Count == 0) return;
+        float top = spawnMargin;
+        Camera cam = Camera.main;
+        float halfW = 2.8f;
+        CameraAutoZoom zoom = cam != null ? cam.GetComponent<CameraAutoZoom>() : null;
+        if (zoom != null) top = zoom.BaseViewTop(cam) + (spawnMargin - 5f);
+        if (cam != null && cam.orthographic) halfW = cam.orthographicSize * cam.aspect;
+        float cx = (cam != null ? cam.transform.position.x : 0f) + UnityEngine.Random.Range(-halfW * 0.45f, halfW * 0.45f);
+
+        FormationSquad squad = new FormationSquad(wave.formationRowGap);
+        int row = 0;
+        for (int r = (int)FormationRank.Front; r <= (int)FormationRank.Back; r++)
+        {
+            List<SquadSlot> line = slots.FindAll(sl => (int)sl.rank == r);
+            if (line.Count == 0) continue;
+            float y = top + row * wave.formationRowGap;
+            for (int j = 0; j < line.Count; j++)
+            {
+                float x = cx + (j - (line.Count - 1) * 0.5f) * wave.formationColGap;
+                GameObject obj = Instantiate(line[j].prefab, new Vector3(x, y + UnityEngine.Random.Range(0f, 0.15f), 0f), Quaternion.identity);
+                EnemyController e = obj != null ? obj.GetComponent<EnemyController>() : null;
+                if (e != null) squad.Add(e, line[j].rank);
+                onEnemySpawned?.Invoke();
+            }
+            row++;
+        }
     }
 
     // 置物1つにつき2体、全部で4体まで
