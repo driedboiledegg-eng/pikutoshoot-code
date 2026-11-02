@@ -479,6 +479,7 @@ public class SkillsKit
         string path = $"{PrefabFolder}/{d.file}Skill.prefab";
         bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
         GameObject obj = exists ? PrefabUtility.LoadPrefabContents(path) : new GameObject($"{d.file}Skill");
+        GameObjectUtility.RemoveMonoBehavioursWithMissingScript(obj);   // ★ 2026-11-02 1ファイルに複数のクラスを入れていた頃の、見つからないスクリプトを外す
         foreach (SkillBase old in obj.GetComponents<SkillBase>()) if (old.GetType() != d.component) Object.DestroyImmediate(old);
         SkillBase skill = (SkillBase)obj.GetComponent(d.component);
         if (skill == null) skill = (SkillBase)obj.AddComponent(d.component);

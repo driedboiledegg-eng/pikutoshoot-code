@@ -72,7 +72,7 @@
 ## 作った物（2026-11-02）
 - 素材の取り込み：`python3 Tools/import_chapter.py 11`。仕組み：`Battle/Skills/Chapter11/Chapter11Field.cs`（起き上がる＝RisesAgain → 魂 Soul → 一度だけ起き上がる。魂はこちらの武器・弾で砕ける。三英傑は集めた魂の数で強くなる＝SoulPowered。宰相の王笏の soulDrain）
 - 呪いの鐘楼：`WaveData.soulRiseAfter`（壊す物が残っている Wave の間、魂が起き上がるまでの秒数を短くする）
-- スキル6：`Battle/Skills/Chapter11/DeadSkills.cs`・`Chapter11SkillsMenu.cs`（前の章のスキルは古い型として持たせる）。作成ツール：`Chapter11SetupMenu.cs`（5・6章の敵の武器を使うので、先に5・6章を作成しておく）
+- スキル6：`Battle/Skills/Chapter11/`（1スキル1ファイル）・`Chapter11SkillsMenu.cs`（前の章のスキルは古い型として持たせる）。作成ツール：`Chapter11SetupMenu.cs`（5・6章の敵の武器を使うので、先に5・6章を作成しておく）
 - 【仮】不屈の霊槍の「倒れても起き上がる」は2連の突き、英霊の勲章は攻撃アップ、「聖」の要素は物理で代用（要素は物理・魔法・血の3つ）。三英傑は同じ Wave に3人同時に出る（順番の演出は無い）
 
 ## 決まったこと（2026-11-01）

@@ -71,7 +71,7 @@
 ## 作った物（2026-11-02）
 - 素材の取り込み：`python3 Tools/import_chapter.py 10`。仕組み：`Battle/Skills/Chapter10/Chapter10Field.cs`（払ったHPで重くなる・血魔変換・日輪の熱・海王星と天王星の命のつながり＝LinkedLife）
 - 時間内に倒す：`WaveGoal.TimeLimit`（WaveData.timeLimitSeconds・timeExtendPerObjective。StageScrollManager・WaveGoalHUD・StageCinematics に足した）。過ぎるとプレイヤーが倒れる
-- スキル10：`Battle/Skills/Chapter10/SpiritSkills.cs`（魔弾の豪雨・重力井戸は FieldZone）・`Chapter10SkillsMenu.cs`。作成ツール：`Chapter10SetupMenu.cs`
+- スキル10：`Battle/Skills/Chapter10/`（1スキル1ファイル）（魔弾の豪雨・重力井戸は FieldZone）・`Chapter10SkillsMenu.cs`。作成ツール：`Chapter10SetupMenu.cs`
 - 【仮】敵の「頭の上のMPの印」は無い（敵はクールタイムでスキルを使う）。彗星の尾槍はブーメラン、衛星の双珠は歯車の食い込み、重力の環は反射＋吸い寄せで代用
 
 ## 決まったこと（2026-11-02）

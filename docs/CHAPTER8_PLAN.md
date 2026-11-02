@@ -69,7 +69,7 @@
 
 ## 作った物（2026-11-02）
 - 素材の取り込み：`python3 Tools/import_chapter.py 8`（町の地面は `ground_c8_town`）。仕組み：`Battle/Skills/Chapter8/Chapter8Field.cs`（体で撃つ・返す拳・出血・降臨・試練）
-- スキル7：`Battle/Skills/Chapter8/BloodSkills.cs`（吸血の霧・武神の試練は7章の FieldZone）・`Chapter8SkillsMenu.cs`。作成ツール：`Chapter8SetupMenu.cs`
+- スキル7：`Battle/Skills/Chapter8/`（1スキル1ファイル）（吸血の霧・武神の試練は7章の FieldZone）・`Chapter8SkillsMenu.cs`。作成ツール：`Chapter8SetupMenu.cs`
 - 【仮】救いの大盾の「HP半分で広がる」・砂嵐の戦輪の「砂の帯」・真の大盾の「盾ごと突進」は無い。アクセサリの効き目は近い物で代用
 
 ## 決まったこと（2026-11-01）
