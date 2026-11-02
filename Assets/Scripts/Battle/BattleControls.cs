@@ -18,8 +18,8 @@ public class BattleControls : MonoBehaviour
     const float AttackRange = 7.5f;       // この中に敵がいる時だけ、攻撃のスキルを使う
     const float CastGap = 0.9f;           // 自動で使う間隔
 
-    static Image autoBack, speedBack;
-    static TextMeshProUGUI autoLabel, speedLabel;
+    static Image autoBack, speedBack, hudBack;
+    static TextMeshProUGUI autoLabel, speedLabel, hudLabel;
     float nextCast;
     PlayerController player;
 
@@ -49,17 +49,36 @@ public class BattleControls : MonoBehaviour
                 GameSettings.AutoBattle = !GameSettings.AutoBattle;
                 Refresh();
             });
-            speedBack = NewButton(row, ButtonGapX * 0.5f, "SpeedButton", out speedLabel, () =>
-            {
-                int[] choices = GameSettings.BattleSpeedChoices;
-                int i = System.Array.IndexOf(choices, GameSettings.BattleSpeed);
-                GameSettings.BattleSpeed = choices[(i + 1) % choices.Length];
-                GameSpeed.Reapply();
-                Refresh();
-            });
+            speedBack = NewButton(row, ButtonGapX * 0.5f, "SpeedButton", out speedLabel, NextSpeed);
         }
         Refresh();
     }
+
+    static void NextSpeed()
+    {
+        float[] choices = GameSettings.BattleSpeedChoices;
+        int i = System.Array.IndexOf(choices, GameSettings.BattleSpeed);
+        GameSettings.BattleSpeed = choices[(i + 1) % choices.Length];
+        GameSpeed.Reapply();
+        Refresh();
+    }
+
+    // ★ 2026-11-02 HPのバーの右上の小さな「×1」ボタン（戦闘中に押せる）。parent の右下を基準に置く
+    public static void CreateHudSpeedButton(RectTransform parent, Vector2 anchoredPosition, float width = 104f, float height = 48f)
+    {
+        if (parent == null || parent.Find("HudSpeedButton") != null) return;
+        hudBack = NewButton(parent, 0f, "HudSpeedButton", out hudLabel, NextSpeed);
+        RectTransform r = hudBack.rectTransform;
+        r.anchorMin = r.anchorMax = new Vector2(1f, 0f);
+        r.pivot = new Vector2(1f, 0f);
+        r.sizeDelta = new Vector2(width, height);
+        r.anchoredPosition = anchoredPosition;
+        hudBack.pixelsPerUnitMultiplier = 0.5f;
+        hudLabel.fontSize = 30f;
+        Refresh();
+    }
+
+    static string SpeedText(float speed) => "×" + speed.ToString("0.#");
 
     static Image NewButton(RectTransform root, float x, string name, out TextMeshProUGUI label, UnityEngine.Events.UnityAction onClick)
     {
@@ -84,15 +103,25 @@ public class BattleControls : MonoBehaviour
 
     static void Refresh()
     {
-        if (autoBack == null || speedBack == null) return;
+        if (autoBack == null || speedBack == null)
+        {
+            if (hudBack != null && hudLabel != null) { hudLabel.text = SpeedText(GameSettings.BattleSpeed); hudBack.color = GameSettings.BattleSpeed > 1f ? new Color(1f, 0.78f, 0.45f, 1f) : Color.white; hudLabel.color = UITheme.Text; }
+            return;
+        }
         bool on = GameSettings.AutoBattle;
         autoLabel.text = on ? "自動：オン" : "自動：オフ";
         autoBack.color = on ? new Color(0.6f, 0.9f, 0.6f, 1f) : Color.white;
         autoLabel.color = UITheme.Text;
-        int speed = GameSettings.BattleSpeed;
-        speedLabel.text = "速さ：×" + speed;
-        speedBack.color = speed > 1 ? new Color(1f, 0.78f, 0.45f, 1f) : Color.white;
+        float speed = GameSettings.BattleSpeed;
+        speedLabel.text = "速さ：" + SpeedText(speed);
+        speedBack.color = speed > 1f ? new Color(1f, 0.78f, 0.45f, 1f) : Color.white;
         speedLabel.color = UITheme.Text;
+        if (hudBack != null && hudLabel != null)
+        {
+            hudLabel.text = SpeedText(speed);
+            hudBack.color = speed > 1f ? new Color(1f, 0.78f, 0.45f, 1f) : Color.white;
+            hudLabel.color = UITheme.Text;
+        }
     }
 
     // ━━━ スキル自動モード ━━━

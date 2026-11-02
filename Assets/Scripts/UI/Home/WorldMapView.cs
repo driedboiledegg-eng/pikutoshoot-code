@@ -87,6 +87,9 @@ public class WorldMapView : MonoBehaviour
         // ★ 地図のタップで大陸を選ぶ
         MapTapCatcher catcher = content.gameObject.AddComponent<MapTapCatcher>();
         catcher.onTap = OnMapTapped;
+        // ★ 2026-11-02 大陸の地図と同じように、指で動かせる（滑ってから止まる）
+        WorldMapDrag drag = content.gameObject.AddComponent<WorldMapDrag>();
+        drag.onDrag = DragContent;
 
         Canvas.ForceUpdateCanvases();
         LayoutMap(map.sprite);
@@ -410,6 +413,16 @@ public class WorldMapView : MonoBehaviour
         return new Vector2(Mathf.Clamp(position.x, -max.x, max.x), Mathf.Clamp(position.y, -max.y, max.y));
     }
 
+    // ★ 2026-11-02 指で地図を動かす（WorldMapDrag から）。自動で動かしている途中なら止める
+    void DragContent(Vector2 delta)
+    {
+        if (busy || content == null) return;
+        if (moveCoroutine != null) { StopCoroutine(moveCoroutine); moveCoroutine = null; }
+        Vector2 max = Vector2.Max((content.rect.size - viewport.rect.size) * 0.5f, Vector2.zero);
+        Vector2 p = content.anchoredPosition + delta;
+        content.anchoredPosition = new Vector2(Mathf.Clamp(p.x, -max.x, max.x), Mathf.Clamp(p.y, -max.y, max.y));
+    }
+
     // 地図とカーソルを一緒に、なめらかに動かす
     IEnumerator MoveTo(Vector2 contentTarget, Vector2 cursorTarget, float cursorSize)
     {
@@ -584,10 +597,47 @@ public class WorldMapView : MonoBehaviour
 
         public void OnPointerClick(PointerEventData eventData)
         {
+            if (eventData.dragging) return;   // ★ 動かした後の指離しは押したことにしない
             RectTransform rt = (RectTransform)transform;
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                     rt, eventData.position, eventData.pressEventCamera, out Vector2 local))
                 onTap?.Invoke(local);
         }
+    }
+
+    // ★ 2026-11-02 世界地図を指で動かす（大陸の MapDrag と同じ動き）
+    class WorldMapDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+    {
+        public System.Action<Vector2> onDrag;
+        Vector2 velocity;
+        bool dragging;
+
+        float Scale
+        {
+            get
+            {
+                Canvas c = GetComponentInParent<Canvas>();
+                return c != null && c.rootCanvas.scaleFactor > 0f ? c.rootCanvas.scaleFactor : 1f;
+            }
+        }
+
+        public void OnBeginDrag(PointerEventData e) { dragging = true; velocity = Vector2.zero; }
+        public void OnDrag(PointerEventData e)
+        {
+            Vector2 d = e.delta / Scale;
+            onDrag?.Invoke(d);
+            float dt = Mathf.Max(Time.unscaledDeltaTime, 0.001f);
+            velocity = Vector2.Lerp(velocity, d / dt, 0.4f);
+        }
+        public void OnEndDrag(PointerEventData e) => dragging = false;
+
+        void Update()
+        {
+            if (dragging || velocity.sqrMagnitude < 4f) return;
+            onDrag?.Invoke(velocity * Time.unscaledDeltaTime);
+            velocity *= Mathf.Pow(0.04f, Time.unscaledDeltaTime);
+        }
+
+        void OnDisable() { dragging = false; velocity = Vector2.zero; }
     }
 }

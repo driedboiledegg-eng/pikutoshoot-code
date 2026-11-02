@@ -24,7 +24,7 @@ public class EnemyTapDetail : MonoBehaviour
 
     const float TapMaxDuration = 0.25f;   // これより長く押したら長押し（タップではない）
     const float TapMaxMove = 30f;         // 指がこれ以上動いたらタップではない（ピクセル）
-    const float PickRadius = 0.6f;        // タップした位置からこの距離までの敵を選ぶ（ユニット）
+    const float PickRadius = 1.1f;   // 2026-11-02 0.6→1.1（地上物に隠れた敵も押しやすく）        // タップした位置からこの距離までの敵を選ぶ（ユニット）
     const float TapPadding = 0.3f;        // 敵の体の絵より、この分だけ広くタップを受け付ける（ユニット）
     const float SlowScale = 0.25f;        // スキル選択と同じ速さ
 

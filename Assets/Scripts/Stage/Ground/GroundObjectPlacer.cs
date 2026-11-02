@@ -103,6 +103,58 @@ public class GroundObjectPlacer : MonoBehaviour
             ResetAll(currentGrid);
 
         UpdateVisibleObjects();
+        UpdateBossClearAndFade();
+    }
+
+    // ━━━ ★ 2026-11-02 ボスの Wave：真ん中（|x| < CenterClear）の地上物を消す。敵に重なる地上物は薄くして、敵をタップしやすく ━━━
+    const float CenterClear = 2.2f;
+    const float FadeAlpha = 0.35f;
+    StageScrollManager scroll;
+    float bossCheckAt;
+    bool bossWave;
+
+    static bool IsBossWave(WaveData w)
+    {
+        if (w == null || w.enemyEntries == null) return false;
+        foreach (EnemySpawnEntry e in w.enemyEntries)
+        {
+            EnemyController ec = e != null && e.enemyPrefab != null ? e.enemyPrefab.GetComponent<EnemyController>() : null;
+            EnemyClass c = ec != null && ec.profile != null ? ec.profile.enemyClass : EnemyClass.C;
+            if (c == EnemyClass.S || c == EnemyClass.A || c == EnemyClass.B) return true;
+        }
+        return false;
+    }
+
+    void UpdateBossClearAndFade()
+    {
+        if (Time.unscaledTime >= bossCheckAt)
+        {
+            bossCheckAt = Time.unscaledTime + 0.5f;
+            if (scroll == null) scroll = FindObjectOfType<StageScrollManager>();
+            bossWave = scroll != null && IsBossWave(scroll.CurrentWave);
+        }
+        List<EnemyController> enemies = EnemyController.Active;
+        foreach (List<SpriteRenderer> list in rowObjects.Values)
+        {
+            foreach (SpriteRenderer sr in list)
+            {
+                if (sr == null) continue;
+                bool hide = bossWave && Mathf.Abs(sr.transform.localPosition.x) < CenterClear;
+                if (sr.enabled == hide) sr.enabled = !hide;
+                if (hide) continue;
+                // 敵の立ち位置が地上物の絵の中にあれば薄くする
+                Bounds b = sr.bounds;
+                b.Expand(new Vector3(0.3f, 0.3f, 10f));
+                bool covered = false;
+                for (int i = 0; i < enemies.Count && !covered; i++)
+                {
+                    EnemyController e = enemies[i];
+                    if (e != null && !e.IsDeadNow && b.Contains(new Vector3(e.transform.position.x, e.transform.position.y, b.center.z))) covered = true;
+                }
+                float a = covered ? FadeAlpha : 1f;
+                if (!Mathf.Approximately(sr.color.a, a)) sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, a);
+            }
+        }
     }
 
     void ResetAll(Transform newGrid)
@@ -181,6 +233,7 @@ public class GroundObjectPlacer : MonoBehaviour
     void PlaceCell(int col, int row)
     {
         if (Hash01(col, row, 0) >= objectSet.density) return;
+        if (bossWave && Mathf.Abs((col + 0.5f) * objectSet.cellSize) < CenterClear) return;   // ★ ボスの Wave では真ん中に置かない
 
         float cell = objectSet.cellSize;
         float jitter = objectSet.jitter;
@@ -233,6 +286,7 @@ public class GroundObjectPlacer : MonoBehaviour
         sr.sortingOrder = sortingOrder;
         if (material != null) sr.sharedMaterial = material;
         sr.gameObject.name = entry.name;
+        sr.color = Color.white; sr.enabled = true;
         sr.gameObject.SetActive(true);
 
         if (!rowObjects.TryGetValue(row, out List<SpriteRenderer> list))

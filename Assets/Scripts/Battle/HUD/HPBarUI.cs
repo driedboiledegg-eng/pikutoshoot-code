@@ -121,6 +121,7 @@ public class HPBarUI : MonoBehaviour
         BuildHp();
         BuildOrb();
         BuildRow();
+        BattleControls.CreateHudSpeedButton(hud, new Vector2(-HpRight + 100f, RowBottom));   // ★ 2026-11-02 HPのバーの右上に速さのボタン
 
         // ゴールドの数字は戦闘中は出さない（2026-10-31 実機：MPの球の場所を広く使う）
         GameObject gold = GameObject.Find("GoldText");

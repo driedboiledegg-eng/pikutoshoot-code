@@ -111,17 +111,17 @@ public static class GameSettings
         set { PlayerPrefs.SetInt(AutoBattleKey, value ? 1 : 0); PlayerPrefs.Save(); }
     }
 
-    // ★ 2026-10-26：戦闘の速さ（右上の「×1」ボタンで切り替え）。3倍速を足す時は、ここに 3 を足すだけ
-    public static readonly int[] BattleSpeedChoices = { 1, 2 };
-    const string BattleSpeedKey = "settings.battleSpeed";
-    public static int BattleSpeed
+    // ★ 2026-10-26：戦闘の速さ（HPのバーの右上と、ポーズ画面のボタンで切り替え）。2026-11-02 ×1.5 と ×4 を足した
+    public static readonly float[] BattleSpeedChoices = { 1f, 1.5f, 2f, 4f };
+    const string BattleSpeedKey = "settings.battleSpeedF";
+    public static float BattleSpeed
     {
         get
         {
-            int v = PlayerPrefs.GetInt(BattleSpeedKey, 1);
-            return System.Array.IndexOf(BattleSpeedChoices, v) >= 0 ? v : 1;
+            float v = PlayerPrefs.GetFloat(BattleSpeedKey, 1f);
+            return System.Array.IndexOf(BattleSpeedChoices, v) >= 0 ? v : 1f;
         }
-        set { PlayerPrefs.SetInt(BattleSpeedKey, value); PlayerPrefs.Save(); }
+        set { PlayerPrefs.SetFloat(BattleSpeedKey, value); PlayerPrefs.Save(); }
     }
 
     // ★ 長押しを離した時に当たる所の表示（近接の台形・遠距離の光の筋。ReleaseRangePreview）。2026-10-23
