@@ -1,0 +1,286 @@
+"""章の素材（5章〜）をまとめて取り込む（2026-11-02）。章ごとの設定は下の CONFIG に書く。
+
+  python3 Tools/import_chapter.py 5            # 5章を全部（地面・地上物・武器・アイコン・置物・敵・立ち絵・ステージの絵・地図）
+  python3 Tools/import_chapter.py 5 --only enemies   # 一部だけ（ground / objects / sheets / enemies / portraits / stages / map）
+  python3 Tools/import_chapter.py 5 --check    # 切る数だけ確かめる
+
+やること（4章で手で行った手順をそのまま自動にした）：
+  1. ground/chN_<地面>_sheet.png を上・中・下の段に切って L2〜L4 に、_l1.png は make_l1.py で16枚に
+  2. objects/chN_<地面>_objects.png を1つずつ切って objects_<地面>/cN_<地面>_<名前>_00.png に
+  3. chN/weapons/sheet_a.png・skills/sheet_a.png・special_objects.png を1つずつ切って、weapons/cN_*・skills/icons_chN・effects/chN・accessories に
+  4. enemy_parts/<名前>_sheet.png から Tools/enemy_parts/<名前>.json を作り、build_enemy_parts.py で部品に。組み上げた高さが目標になるよう倍率を合わせる
+  5. story/<名前>_portrait.png → story/portraits、stages/chN_*.png → Resources/UI/Stages、ui/map_chN.png → Resources/UI/Maps（Continent_0N に付ける）
+元の絵の名前が違う・数が合わない時は、ここの設定を直して、その部分だけ（--only）やり直す。
+"""
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / "Tools"
+RAW = ROOT / "ArtSource" / "raw"
+ASSETS = ROOT / "Assets" / "assets"
+RES = ROOT / "Assets" / "Resources"
+sys.path.insert(0, str(TOOLS))
+import cut_chapter_art as cca   # noqa: E402
+import build_assets as ba       # noqa: E402
+
+# ─── 章ごとの設定 ───
+# grounds  : 地面の名前 → 地上物の名前（プロンプトの 1〜7 の順）
+# weapons  : 武器の名前（シートの上の段から左→右）。"<名前>*2" は離して描かれた2つを1つに
+# skills   : スキルのアイコンのファイル名（SkillType と同じ）
+# special  : 壊す置物・技の見た目・アクセサリ（最後の acc 個がアクセサリ）
+# enemies  : (シートの名前, 組み上げた高さ, 腰の小物の名前) 人型。animals：(名前, 種類 bird/quad, 高さ)
+# portraits: story/<名前>_portrait.png
+# stages   : Resources/UI/Stages に入れるステージの絵（stages/chN_<名前>.png）
+# map      : Resources/UI/Maps/<名前>.png（Continent_0N に付ける）
+CONFIG = {
+    5: dict(
+        map="scholar_kingdom",
+        grounds={
+            "road": ["milestone", "wheat_stack", "signpost", "bridge_rail", "watchtower", "oak_tree", "broken_cart"],
+            "town": ["tavern_sign", "hay_cart", "well", "barrels", "quest_board", "timber_house", "lantern_post"],
+            "academy": ["bookshelf", "crystal_fountain", "podium", "telescope", "scholar_statue", "academy_tower", "rune_stone"],
+            "capital": ["market_stall", "flower_cart", "lamp_post", "stone_fountain", "bench", "townhouse", "guard_post"],
+            "castle": ["armor_stand", "candelabra", "portrait_frame", "throne_chair", "banner_pillar", "portcullis", "rose_vase"],
+        },
+        weapons=["fire_staff", "ice_staff", "beam_staff", "orbit_star_grimoire", "lance", "ringed_staff", "taunt_shield",
+                 "barrier_grimoire", "gale_sword", "inferno_staff", "saint_staff", "immovable_shield", "commander_lance",
+                 "star_reading_grimoire", "crimson_scythe"],
+        skills=["Silence", "Dispel", "FreezingChant", "DoubleChant", "ChantChain", "ManaSpring", "ManaReflect",
+                "SwordVolley", "GunVolley", "WaxingWaning"],
+        special=["forbidden_shelf", "forbidden_shelf_broken", "winch", "winch_broken", "barrier_panel", "crescent_emblem",
+                 "star_orbs", "sage_spectacles", "mana_crystal"], acc=2,
+        enemies=[
+            ("c5_soldier_sword", 30, "belt_pouch"), ("c5_soldier_spear", 30, "water_flask"), ("c5_soldier_shield", 30, "horn"),
+            ("c5_soldier_bow", 30, "arrows"), ("c5_student_fire", 30, "chained_book"), ("c5_student_ice", 30, "frost_vial"),
+            ("c5_researcher", 30, "compass"), ("c5_senior_student", 30, "orrery_charm"), ("c5_academy_guard", 28, "lantern"),
+            ("c5_knight", 32, "shield_badge"), ("c5_adventurer_priest", 30, "prayer_book"), ("c5_adventurer_tank", 28, "bedroll"),
+            ("c5_librarian", 30, "chained_tome"), ("c5_dispeller", 30, "salt_pouch"), ("c5_frost_mage", 30, "ice_pendant"),
+            ("c5_chant_researcher", 30, "scroll_case"), ("c5_mana_researcher", 30, "mana_flask"), ("c5_reflect_researcher", 30, "hand_mirror"),
+            ("c5_sword_pupil", 30, "practice_sword_charm"), ("c5_shooting_pupil", 30, "bolts"),
+            ("c5_party_swordsman", 36, "guild_badge"), ("c5_party_mage", 36, "spectacles"), ("c5_party_priest", 36, "censer"),
+            ("c5_party_tank", 34, "tankard"), ("c5_knight_commander", 38, "medal"),
+            ("c5_moon_girl", 42, "moon_charm"), ("c5_moon_girl_broken", 42, "broken_moon_charm"),
+        ],
+        animals=[("c5_familiar_owl", "bird", 24)],
+        portraits=["moon_girl", "knight_commander"],
+        stages=["royal_road", "border_gate", "night_inn_town", "guild_arena", "capital_wall", "academy_gate", "library_tower",
+                "training_ground", "capital_street", "castle_gate", "castle_corridor", "moon_tower"],
+    ),
+}
+
+BIG = ("house", "tower", "gate", "tree", "bridge", "statue", "fountain", "ship", "boat", "wagon", "tent", "shrine", "portcullis",
+       "ruin", "pillar", "arch", "crane", "boiler", "furnace", "altar", "throne", "temple", "pavilion", "windmill", "mill", "tank")
+MID = ("cart", "stall", "shelf", "bookshelf", "podium", "well", "post", "sign", "barrels", "rack", "stack", "bench", "board", "chair",
+       "candelabra", "frame", "telescope", "stone", "rock", "boulder", "stand", "table", "desk", "cage", "coffin", "grave")
+
+
+def object_width(name):
+    n = name.lower()
+    if any(k in n for k in BIG): return 128
+    if any(k in n for k in MID): return 72
+    return 56
+
+
+def weapon_size(name):
+    n = name.lower()
+    if "shield" in n: return dict(width=70)
+    if "grimoire" in n or "book" in n or "tome" in n: return dict(height=72)
+    if "orb" in n or "ring" in n and "staff" not in n: return dict(width=60)
+    return dict(height=90)
+
+
+def try_merges(func, merges):
+    """数が合うまで merge を変えて試す。"""
+    last = None
+    for m in merges:
+        try:
+            func(m)
+            return m
+        except SystemExit as e:
+            last = e
+    raise last
+
+
+# ─── 1・2. 地面と地上物 ───
+def do_ground(ch, cfg, check):
+    out = RAW / f"ch{ch}"
+    out.mkdir(exist_ok=True)
+    for ground, names in cfg["grounds"].items():
+        print(f"[ground {ground}]")
+        l1 = RAW / "ground" / f"ch{ch}_{ground}_l1.png"
+        if not check:
+            shutil.copy(l1, out / f"{ground}_l1.png")
+            subprocess.run([sys.executable, str(TOOLS / "make_l1.py"), str(l1),
+                            str(ASSETS / f"ground_{ground}" / "L1_base"), f"{ground}_ground"], check=True)
+        cca.cut_bands(RAW / "ground" / f"ch{ch}_{ground}_sheet.png", out, ground, check)
+        try_merges(lambda m: cca.cut_objects(RAW / "objects" / f"ch{ch}_{ground}_objects.png", names, out, ground, m, check), [20, 14, 10, 7, 5, 3])
+        if check: continue
+        for layer, merge, extra in [("l2", 6, {}), ("l3", 6, {}), ("l4", 8, dict(keep_specks=True))]:
+            folder = {"l2": "L2_moss", "l3": "L3_undergrowth", "l4": "L4_decor"}[layer]
+            ba.build(dict(raw=f"ch{ch}/{ground}_{layer}.png", out=f"ground_{ground}/{folder}", name=f"c{ch}_{ground}_{layer}",
+                          sheet=True, merge=merge, cell=4, colors=32, **extra))
+        for n in names:
+            ba.build(dict(raw=f"ch{ch}/{ground}_{n}.png", out=f"objects_{ground}", name=f"c{ch}_{ground}_{n}", width=object_width(n), merge=40))
+
+
+# ─── 3. 武器・アイコン・置物 ───
+def do_sheets(ch, cfg, check):
+    out = RAW / f"ch{ch}"
+    jobs = [("weapons/sheet_a.png", "weapons", cfg["weapons"]), ("skills/sheet_a.png", "skills", cfg["skills"])]
+    if cfg.get("special"): jobs.append(("special_objects.png", "special", cfg["special"]))
+    for src, sub, names in jobs:
+        if not (out / src).exists(): print(f"  無い：{src}"); continue
+        print(f"[{sub}]")
+        dst = out / sub / "cut"
+        dst.mkdir(parents=True, exist_ok=True)
+        try_merges(lambda m: cca.cut_objects(out / src, names, dst, "", m, check), [10, 6, 4, 3, 14, 20])
+    if check: return
+    for n in cfg["weapons"]:
+        n = n.split("*")[0]
+        ba.build(dict(raw=f"ch{ch}/weapons/cut/{n}.png", out="weapons", name=f"c{ch}_{n}", merge=40, **weapon_size(n)))
+    for n in cfg["skills"]:
+        ba.build(dict(raw=f"ch{ch}/skills/cut/{n}.png", out=f"skills/icons_ch{ch}", name=f"c{ch}_icon_{n}", file=n, plain=True, width=70, merge=40))
+    special = cfg.get("special", [])
+    acc = cfg.get("acc", 0)
+    for i, n in enumerate(special):
+        if i >= len(special) - acc:
+            ba.build(dict(raw=f"ch{ch}/special/cut/{n}.png", out="accessories", name=f"c{ch}_acc_{n}", file=n, plain=True, width=48, merge=40))
+        else:
+            ba.build(dict(raw=f"ch{ch}/special/cut/{n}.png", out=f"effects/ch{ch}", name=f"c{ch}_fx_{n}", file=n, plain=True, width=cfg.get("fx_width", {}).get(n, 48), merge=40))
+
+
+# ─── 4. 敵 ───
+HUMAN_PARTS = [("head", "head"), ("torso", "body"), ("arm_r", "arm"), ("arm_l", "arm"), ("hand_r", "hand"), ("hand_l", "hand")]
+
+
+def enemy_recipe(name, height, hang, kind="human"):
+    if kind == "bird":
+        parts = [dict(name="head", role="head"), dict(name="body", role="body"),
+                 dict(name="wing_r", role="wing", dx=13, dy=-5), dict(name="wing_l", role="wing", dx=-13, dy=-5),
+                 dict(name="foot_r", role="hang", skip=True), dict(name="foot_l", role="hang", skip=True),
+                 dict(name="tail", role="tail", flip_v=True)]
+        return dict(name=name, raw=f"enemy_parts/{name}_sheet.png", _note=f"{name}（鳥。import_chapter.py が作った）",
+                    height=height, part_scale=0.9, merge=8, colors=16, eye_in_head=[0.5, 0.45], role_scale={"head": 1.2}, parts=parts)
+    if kind == "quad":
+        parts = [dict(name="head", role="head"), dict(name="body", role="body"), dict(name="leg_f_r", role="leg_f"), dict(name="leg_f_l", role="leg_f"),
+                 dict(name="leg_h_r", role="leg_h"), dict(name="leg_h_l", role="leg_h"), dict(name="tail", role="tail")]
+        return dict(name=name, raw=f"enemy_parts/{name}_sheet.png", _note=f"{name}（四つ足。import_chapter.py が作った）",
+                    height=height, part_scale=0.9, merge=8, colors=16, eye_in_head=[0.5, 0.45], role_scale={"head": 1.3}, parts=parts)
+    parts = [dict(name=n, role=r) for n, r in HUMAN_PARTS] + [dict(name=hang, role="hang")]
+    d = dict(name=name, raw=f"enemy_parts/{name}_sheet.png",
+             _note=f"{name}（import_chapter.py が作った）。parts はシートの左からの順：頭・胴・腕2つ・手2つ・腰の小物",
+             height=height, part_scale=0.95 if height >= 40 else 0.9, merge=2, colors=32, parts=parts,
+             role_scale={"arm": 0.8, "hand": 0.85}, arm_overlap=0.55, hand_overlap=4)
+    if "dwarf" in name or "guard" in name or "tank" in name: d["head_overlap"] = 0.62
+    return d
+
+
+def build_enemy(recipe):
+    path = TOOLS / "enemy_parts" / f"{recipe['name']}.json"
+    path.write_text(json.dumps(recipe, ensure_ascii=False, indent=2), encoding="utf-8")
+    target = recipe["height"]
+
+    def run_once():
+        r = subprocess.run([sys.executable, str(TOOLS / "build_enemy_parts.py"), str(path)], capture_output=True, text=True)
+        m = re.search(r"組み上げた姿 (\d+)x(\d+)", r.stdout)
+        return (int(m.group(1)), int(m.group(2))) if m else None, r.stdout + r.stderr
+
+    # 部品の数が合うまで merge を変える
+    size, log = None, ""
+    for merge in [recipe.get("merge", 2), 4, 6, 8, 12, 1]:
+        recipe["merge"] = merge
+        path.write_text(json.dumps(recipe, ensure_ascii=False, indent=2), encoding="utf-8")
+        size, log = run_once()
+        if size: break
+    if not size:
+        print(f"  ✗ {recipe['name']}：{log.strip().splitlines()[-1] if log.strip() else '失敗'}")
+        return False
+    # 組み上げた高さが目標になるよう、部品の倍率を合わせる
+    for _ in range(4):
+        if abs(size[1] - target) <= 1: break
+        recipe["part_scale"] = round(recipe["part_scale"] * target / size[1], 2)
+        path.write_text(json.dumps(recipe, ensure_ascii=False, indent=2), encoding="utf-8")
+        size, log = run_once()
+        if not size: break
+    print(f"  ✓ {recipe['name']} {size} part_scale={recipe['part_scale']} merge={recipe['merge']}")
+    return True
+
+
+def do_enemies(ch, cfg, check):
+    failed = []
+    for name, height, hang in cfg.get("enemies", []):
+        if not (RAW / "enemy_parts" / f"{name}_sheet.png").exists(): print(f"  無い：{name}"); failed.append(name); continue
+        if check: continue
+        r = enemy_recipe(name, height, hang)
+        ok = build_enemy(r)
+        if not ok and name.endswith("broken"):
+            # 片腕を失った姿：腕と手が1つずつ
+            r["parts"] = [p for p in r["parts"] if p["name"] not in ("arm_l", "hand_l")]
+            ok = build_enemy(r)
+        if not ok: failed.append(name)
+    for name, kind, height in cfg.get("animals", []):
+        if check: continue
+        if not build_enemy(enemy_recipe(name, height, None, kind)): failed.append(name)
+    if failed: print("敵：失敗", failed)
+
+
+# ─── 5. 立ち絵・ステージの絵・地図 ───
+def do_portraits(ch, cfg, check):
+    for n in cfg.get("portraits", []):
+        if check: continue
+        ba.build(dict(raw=f"story/{n}_portrait.png", out="story/portraits", name=f"{n}_portrait", file=f"{n}_portrait", plain=True,
+                      bg=["--key", "magenta", "--tolerance", "60"], width=200, keep_specks=True, merge=200))
+
+
+def meta_with_new_guid(template):
+    return re.sub(r"guid: [0-9a-f]{32}", "guid: " + uuid.uuid4().hex, template, count=1)
+
+
+def do_stages(ch, cfg, check):
+    tmpl = (RES / "UI/Stages/ch3_smelter.png.meta").read_text()
+    for n in cfg.get("stages", []):
+        if check: continue
+        ba.build(dict(raw=f"stages/ch{ch}_{n}.png", out="../Resources/UI/Stages", name=f"ch{ch}_{n}", file=f"ch{ch}_{n}", plain=True, width=100, merge=200))
+        meta = RES / "UI/Stages" / f"ch{ch}_{n}.png.meta"
+        if not meta.exists(): meta.write_text(meta_with_new_guid(tmpl))
+
+
+def do_map(ch, cfg, check):
+    if check: return
+    name = cfg["map"]
+    dst = RES / "UI/Maps" / f"{name}.png"
+    shutil.copy(RAW / "ui" / f"map_ch{ch}.png", dst)
+    meta = dst.with_suffix(".png.meta")
+    if not meta.exists(): meta.write_text(meta_with_new_guid((RES / "UI/Maps/dwarf_mines.png.meta").read_text()))
+    guid = re.search(r"guid: ([0-9a-f]{32})", meta.read_text()).group(1)
+    cont = RES / "StageData" / f"Continent_{ch:02d}_Data.asset"
+    s = cont.read_text()
+    s2 = re.sub(r"continentMapImage: \{fileID: \d+(?:, guid: [0-9a-f]+, type: \d+)?\}",
+                f"continentMapImage: {{fileID: 21300000, guid: {guid}, type: 3}}", s)
+    if s2 != s: cont.write_text(s2)
+    print(f"[map] {dst.relative_to(ROOT)} → {cont.name}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("chapter", type=int)
+    ap.add_argument("--only", nargs="*", default=None)
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    cfg = CONFIG[a.chapter]
+    steps = dict(ground=do_ground, sheets=do_sheets, enemies=do_enemies, portraits=do_portraits, stages=do_stages, map=do_map)
+    for k, f in steps.items():
+        if a.only and k not in a.only: continue
+        print(f"━━━ {k} ━━━")
+        f(a.chapter, cfg, a.check)
+
+
+if __name__ == "__main__":
+    main()
