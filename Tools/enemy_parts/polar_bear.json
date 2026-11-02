@@ -1,0 +1,46 @@
+{
+  "name": "polar_bear",
+  "raw": "enemy_parts/polar_bear_sheet.png",
+  "_note": "4章：白熊（荒熊の怒り）（2026-11-02）。四つ足の動物（正面・やや上から）。parts はシートの左からの順：頭・胴・前脚（動物の左＝画面の右）・前脚（右）・後ろ脚（左）・後ろ脚（右）・尻尾。本物の獣として描き、魔物らしさは共通の魔物化（紫・赤い目・黒い霧）に任せる",
+  "height": 42,
+  "part_scale": 1.64,
+  "merge": 2,
+  "colors": 16,
+  "eye_in_head": [
+    0.5,
+    0.45
+  ],
+  "parts": [
+    {
+      "name": "head",
+      "role": "head"
+    },
+    {
+      "name": "body",
+      "role": "body"
+    },
+    {
+      "name": "leg_f_r",
+      "role": "leg_f"
+    },
+    {
+      "name": "leg_f_l",
+      "role": "leg_f"
+    },
+    {
+      "name": "leg_h_r",
+      "role": "leg_h"
+    },
+    {
+      "name": "leg_h_l",
+      "role": "leg_h"
+    },
+    {
+      "name": "tail",
+      "role": "tail"
+    }
+  ],
+  "role_scale": {
+    "head": 1.3
+  }
+}

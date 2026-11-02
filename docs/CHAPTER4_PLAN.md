@@ -88,7 +88,7 @@
 ## 作る順番（案）
 1. この計画を決める（ステージ・敵・中ボス）
 2. ~~素材の生成プロンプト~~（2026-11-01 `docs/CHAPTER4_PROMPTS.md` に書いた：武器14・スキル8・敵22・動物2・地面5種・地上物5・置物とアクセサリ・立ち絵2・地図・ステージの絵12）
-2-1. 素材の取り込み：~~地面5種・地上物35~~（2026-11-02 `Tools/cut_chapter_art.py 4` → `build_assets.py c4_`。`Assets/assets/ground_<地面>`・`objects_<地面>`）→ ~~武器14・スキルのアイコン8・置物とアクセサリ11~~（`weapons/c4_*`・`skills/icons_ch4`・`effects/ch4`・`accessories`）→ 敵（部品）→ ステージの絵・地図・立ち絵
+2-1. 素材の取り込み：~~地面5種・地上物35~~（2026-11-02 `Tools/cut_chapter_art.py 4` → `build_assets.py c4_`。`Assets/assets/ground_<地面>`・`objects_<地面>`）→ ~~武器14・スキルのアイコン8・置物とアクセサリ11~~（`weapons/c4_*`・`skills/icons_ch4`・`effects/ch4`・`accessories`）→ ~~敵24（部品）・ステージの絵12・地図・立ち絵2~~（2026-11-02 すべて取り込み済み。敵は `Tools/enemy_parts/<名前>.json`、地図は `UI/Maps/steam_kingdom.png` を Continent_04 に付けた）
 3. 新しい仕組み：陣形 → 武器の動き（鉤縄・杭打ち・鎖鋸・衝角・長銃・歯車・雷撃・機雷・ゼンマイ兵・噴出口・避雷針・近衛剣・真・大放電）→ スキル8
 4. 作成ツール「4章を作成」（`Assets/Editor/Chapter4SetupMenu.cs`・`Chapter4SkillsMenu.cs`）：仮の絵で武器・敵・ステージを作る
 5. エディタで確かめ、遊んで数値を直す

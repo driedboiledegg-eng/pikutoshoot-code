@@ -1,0 +1,46 @@
+{
+  "name": "dwarf_engineer",
+  "raw": "enemy_parts/dwarf_engineer_sheet.png",
+  "_note": "4章：機関士（過熱炉・スキル）（2026-11-02）。parts はシートの左からの順：頭・胴・腕2つ・手2つ・腰の小物。武器は描かない",
+  "height": 28,
+  "part_scale": 1.02,
+  "merge": 2,
+  "colors": 32,
+  "parts": [
+    {
+      "name": "head",
+      "role": "head"
+    },
+    {
+      "name": "torso",
+      "role": "body"
+    },
+    {
+      "name": "arm_r",
+      "role": "arm"
+    },
+    {
+      "name": "arm_l",
+      "role": "arm"
+    },
+    {
+      "name": "hand_r",
+      "role": "hand"
+    },
+    {
+      "name": "hand_l",
+      "role": "hand"
+    },
+    {
+      "name": "shovel_head",
+      "role": "hang"
+    }
+  ],
+  "role_scale": {
+    "arm": 0.8,
+    "hand": 0.85
+  },
+  "arm_overlap": 0.55,
+  "hand_overlap": 4,
+  "head_overlap": 0.62
+}

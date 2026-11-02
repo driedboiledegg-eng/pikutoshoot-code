@@ -32,6 +32,7 @@ ASSETS = ROOT / "Assets" / "assets"
 # accent_dots : 縮めて消えた目・宝石を1ドットで描き足す（元画像でこのpx数以上のまとまりが対象）
 # pad    : 出力の周りの透明な余白（シェーダーの外側の輪郭用）
 # keep_specks : 孤立した1ドットを消さない（細い線が途切れる素材用）
+# bg     : remove_bg.py に渡す引数（絵が外周まで届いて背景色の読み取りが狂う立ち絵は ["--key", "magenta", "--tolerance", "60"]）
 # plain  : 出力名に _00 を付けない（スキルのアイコン・技の見た目・アクセサリ。コードが名前で探す物）
 RECIPES = [
     # 地面（L1の土は不透明のシームレス画像なので、README の --split 手順で別に作る）
@@ -402,6 +403,23 @@ RECIPES = [
     dict(raw="ch4/special/cut/vial_burst.png", out="effects/ch4", name="c4_fx_vial_burst", file="vial_burst", plain=True, width=44, merge=40),
     dict(raw="ch4/special/cut/aiming_goggles.png", out="accessories", name="c4_acc_aiming_goggles", file="aiming_goggles", plain=True, width=48, merge=40),
     dict(raw="ch4/special/cut/spare_gear.png", out="accessories", name="c4_acc_spare_gear", file="spare_gear", plain=True, width=48, merge=40),
+    #   立ち絵（タップ詳細・図鑑。3章のドワーフの王は、前の取り込みで全部透明になっていたので一緒に作り直す）
+    dict(raw="story/dwarf_king_portrait.png", out="story/portraits", name="dwarf_king_portrait", file="dwarf_king_portrait", plain=True, bg=["--key", "magenta", "--tolerance", "60"], width=240, keep_specks=True, merge=200),
+    dict(raw="story/elf_science_queen_portrait.png", out="story/portraits", name="elf_science_queen_portrait", file="elf_science_queen_portrait", plain=True, bg=["--key", "magenta", "--tolerance", "60"], width=200, keep_specks=True, merge=200),
+    dict(raw="story/elf_prince_portrait.png", out="story/portraits", name="elf_prince_portrait", file="elf_prince_portrait", plain=True, bg=["--key", "magenta", "--tolerance", "60"], width=200, keep_specks=True, merge=200),
+    #   ステージの詳細の絵（100ドット幅。Resources/UI/Stages/）
+    dict(raw="stages/ch4_blizzard_field.png", out="../Resources/UI/Stages", name="ch4_blizzard_field", file="ch4_blizzard_field", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_city_gate.png", out="../Resources/UI/Stages", name="ch4_city_gate", file="ch4_city_gate", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_engine_depot.png", out="../Resources/UI/Stages", name="ch4_engine_depot", file="ch4_engine_depot", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_experiment_hall.png", out="../Resources/UI/Stages", name="ch4_experiment_hall", file="ch4_experiment_hall", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_frozen_canal.png", out="../Resources/UI/Stages", name="ch4_frozen_canal", file="ch4_frozen_canal", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_frozen_factory.png", out="../Resources/UI/Stages", name="ch4_frozen_factory", file="ch4_frozen_factory", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_gear_plaza.png", out="../Resources/UI/Stages", name="ch4_gear_plaza", file="ch4_gear_plaza", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_lab_wall.png", out="../Resources/UI/Stages", name="ch4_lab_wall", file="ch4_lab_wall", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_mountain_railway.png", out="../Resources/UI/Stages", name="ch4_mountain_railway", file="ch4_mountain_railway", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_polar_pass.png", out="../Resources/UI/Stages", name="ch4_polar_pass", file="ch4_polar_pass", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_research_tower.png", out="../Resources/UI/Stages", name="ch4_research_tower", file="ch4_research_tower", plain=True, width=100, merge=200),
+    dict(raw="stages/ch4_workshop_street.png", out="../Resources/UI/Stages", name="ch4_workshop_street", file="ch4_workshop_street", plain=True, width=100, merge=200),
 ]
 
 
@@ -415,7 +433,7 @@ def build(r):
     shutil.rmtree(work, ignore_errors=True)
     (work / "pieces").mkdir(parents=True)
 
-    run(TOOLS / "remove_bg.py", RAW / r["raw"], "-o", work)
+    run(TOOLS / "remove_bg.py", RAW / r["raw"], "-o", work, *r.get("bg", []))
     keyed = work / Path(r["raw"]).with_suffix(".png").name
 
     if r.get("sheet"):
