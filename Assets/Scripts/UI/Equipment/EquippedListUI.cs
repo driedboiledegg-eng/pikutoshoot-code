@@ -112,8 +112,10 @@ public class EquippedListUI : MonoBehaviour
                 slots = GameManager.WeaponEquipSlots;
                 break;
             case EquipmentTab.Skill:
-                foreach (SkillInventoryItem item in InventoryManager.Instance.SkillInventory)
-                    if (item != null && item.isEquipped) AddSkill(item, quick, null);
+                // ★ 2026-11-03 ステージのカードと同じ順（equipOrder）に並べる。札はドラッグで入れ替えられる
+                List<SkillInventoryItem> eq = InventoryManager.Instance.SkillInventory.FindAll(i => i != null && i.isEquipped);
+                eq.Sort((a, b) => a.equipOrder.CompareTo(b.equipOrder));
+                foreach (SkillInventoryItem item in eq) AddSkill(item, quick, null);
                 break;
             case EquipmentTab.Accessory:
                 foreach (AccessoryInventoryItem item in InventoryManager.Instance.AccessoryInventory)
@@ -157,7 +159,11 @@ public class EquippedListUI : MonoBehaviour
             }
         }
         else go = Fallback(skill != null ? skill.skillData?.skillName : acc.accessoryData?.accessoryName);
-        if (skill != null) OnTap(go, () => owner.OnEquipSkill(skill.uniqueId));
+        if (skill != null)
+        {
+            OnTap(go, () => owner.OnEquipSkill(skill.uniqueId));
+            SkillCardDrag.Attach(go, skill.uniqueId, owner.OnSwapSkillOrder);   // ★ 2026-11-03 ドラッグで並びを入れ替え
+        }
         else OnTap(go, () => owner.OnEquipAccessory(acc.uniqueId));
         cards.Add(go);
     }

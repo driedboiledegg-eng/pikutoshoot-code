@@ -41,6 +41,14 @@ public class SkillSlotManager : MonoBehaviour
         SetupEquippedSkills();
     }
 
+    // ★ 2026-11-03 自動・常時のスキルか（カードにならず、印だけになる物）。本体の Prefab から調べる。装備の画面のプレビューが使う
+    public static bool IsAutoOrPassive(SkillData data)
+    {
+        if (data == null || data.skillPrefab == null) return false;
+        SkillBase b = data.skillPrefab.GetComponent<SkillBase>();
+        return b != null && (b.IsAuto || b.IsPassive);
+    }
+
     public void SetupEquippedSkills()
     {
         spawnIndex = 0;

@@ -36,6 +36,9 @@ public class EquipmentPanelUI : MonoBehaviour
     private ItemSortBar sortBar;
     // ★ 2026-11-01 右上の枠：今装備している物（押すと外す）
     private EquippedListUI equippedList;
+    // ★ 2026-11-03 左上の窓：スキルのタブではステージと同じ並びのスキル（SkillBarPreview）、ほかのタブでは武器が回る様子（WeaponPreview）
+    private SkillBarPreview skillPreview;
+    private WeaponPreview weaponPreview;
     private bool topFitted;
 
     private EquipmentTab currentTab = EquipmentTab.Weapon;
@@ -61,7 +64,8 @@ public class EquipmentPanelUI : MonoBehaviour
         if (previewArea != null)
         {
             UITheme.MakePanel(previewArea.gameObject, UITheme.Window);
-            WeaponPreview.Attach(previewArea, 6f);
+            weaponPreview = WeaponPreview.Attach(previewArea, 6f);
+            skillPreview = SkillBarPreview.Attach(previewArea);
         }
 
         // ★ 2026-11-01 上の右の枠：今装備している物を、クイック装備と同じ札で並べる
@@ -143,7 +147,20 @@ public class EquipmentPanelUI : MonoBehaviour
             skillCostText.gameObject.SetActive(
                 tab == EquipmentTab.Skill);
 
+        // ★ 2026-11-03 左上の窓を切り替える
+        if (weaponPreview != null) weaponPreview.gameObject.SetActive(tab != EquipmentTab.Skill);
+        if (skillPreview != null) { skillPreview.gameObject.SetActive(tab == EquipmentTab.Skill); if (tab == EquipmentTab.Skill) skillPreview.Refresh(); }
+
         UpdateSlotDisplay();
+    }
+
+    // ★ 2026-11-03 右上の札のドラッグで、スキルの並び（ステージのカードの順）を入れ替える
+    public void OnSwapSkillOrder(string idA, string idB)
+    {
+        if (InventoryManager.Instance == null) return;
+        if (!InventoryManager.Instance.SwapSkillOrder(idA, idB)) return;
+        if (equippedList != null) equippedList.Refresh(currentTab);
+        if (skillPreview != null) skillPreview.Refresh();
     }
 
     public void OnWeaponTabButton()
@@ -221,6 +238,7 @@ public class EquipmentPanelUI : MonoBehaviour
         if (currentTab == EquipmentTab.Skill)
             UpdateSkillCostDisplay();
         if (equippedList != null) equippedList.Refresh(currentTab);
+        if (skillPreview != null && currentTab == EquipmentTab.Skill) skillPreview.Refresh();   // ★ 2026-11-03 付け外しで左上の窓も
 
         if (scrollRect != null)
             StartCoroutine(RestoreScrollPos());

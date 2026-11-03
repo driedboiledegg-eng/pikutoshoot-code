@@ -334,6 +334,21 @@ public void ToggleLock(string itemId)
         return skillInventory.Find(i => i.uniqueId == id);
     }
 
+    // ★ 2026-11-03 装備中のスキル2つの並び（equipOrder）を入れ替える（ステージのカードの並び）。装備の画面のドラッグから
+    public bool SwapSkillOrder(string idA, string idB)
+    {
+        SkillInventoryItem a = GetSkillById(idA), b = GetSkillById(idB);
+        if (a == null || b == null || a == b || !a.isEquipped || !b.isEquipped) return false;
+        // 同じ番号が付いていた時（古い保存データ）は、今の並びで番号を振り直してから入れ替える
+        List<SkillInventoryItem> eq = skillInventory.FindAll(i => i != null && i.isEquipped);
+        eq.Sort((x, y) => x.equipOrder.CompareTo(y.equipOrder));
+        for (int i = 0; i < eq.Count; i++) eq[i].equipOrder = i + 1;
+        int t = a.equipOrder; a.equipOrder = b.equipOrder; b.equipOrder = t;
+        Sound.Play(Sound.UiEquip, 0.8f);
+        if (SaveManager.Instance != null) SaveManager.Instance.Save();
+        return true;
+    }
+
     public bool ToggleSkillEquip(string itemId)
 {
     SkillInventoryItem item = GetSkillById(itemId);
