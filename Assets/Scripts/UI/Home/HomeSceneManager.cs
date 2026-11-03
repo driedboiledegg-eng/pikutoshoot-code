@@ -53,6 +53,7 @@ public class HomeSceneManager : MonoBehaviour
 
     // ★ 仮の色のままだった画面の見た目をここで整える
     styler = HomeUIStyler.Apply(this);
+    AchievementPanelUI.Attach(achievementPanel);   // ★ 2026-11-03 実績タブの中身（枠と統計）
 
     SwitchTab(HomeTab.Expedition);
     FeatureUnlock.InitIfNeeded();

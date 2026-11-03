@@ -29,6 +29,12 @@ public class SettingsPanel : MonoBehaviour
         public const string AutoSkillIcon = "自動スキルの印";
         public const string On = "オン";
         public const string Off = "オフ";
+        public const string HumanView = "人間視点";
+        public const string HumanViewNote = "エンディングを見ると切り替えられる";
+        public const string HowToPlay = "遊び方";
+        public const string Credits = "クレジット";
+        public const string Terms = "利用規約";
+        public const string Privacy = "プライバシー";
         public const string DeleteData = "データを削除";
         public const string DeleteNote = "すべての進行を消して、最初から遊ぶ";
         public const string ConfirmTitle = "データを削除しますか？";
@@ -39,7 +45,7 @@ public class SettingsPanel : MonoBehaviour
 
     const int SortingOrder = 300;          // ホームの画面より手前、案内（StoryUI：400）より奥
     const float PanelWidth = 880f;
-    const float PanelHeight = 1840f;   // 2026-10-25：ドラッグの感度・スキル一覧の送り方・使ったスキルの置き場所を足した
+    const float PanelHeight = 1900f;   // 2026-10-25：ドラッグの感度・スキル一覧の送り方・使ったスキルの置き場所を足した。2026-11-03：人間視点と読み物の段を足した
     const float RowHeight = 128f;
     const float SePreviewInterval = 0.15f;
 
@@ -157,11 +163,14 @@ public class SettingsPanel : MonoBehaviour
         AddChoiceRow(pr, Text.AutoSkillIcon, y, GameSettings.AutoSkillIconNames, () => GameSettings.AutoSkillIcon,
             v => GameSettings.AutoSkillIcon = v, out autoIconButtons);
 
-        // ★ 2026-10-29：デバッグ（確認用）。エディタと Development Build の時だけ。【リリースの時に消す】
-        if (DebugPanel.Enabled)
+        y += RowHeight;
+        // ★ 2026-11-03：人間視点モード（エンディングを見るまでは押せない。見え方の切り替えはまだ無く、スイッチだけ）
+        AddOnOffRow(pr, Text.HumanView, y, v => GameSettings.HumanView = v, out Button _, out Button _);
+        if (!StoryProgress.EndingSeen)
         {
-            Button debug = NewButton(pr, "デバッグ", UITheme.PanelSunken, 30f, DebugPanel.Open);
-            UITheme.PlaceTopLeft((RectTransform)debug.transform, 48f, 1470f, 260f, 90f);
+            TextMeshProUGUI hv = UITheme.NewText(pr, Text.HumanViewNote, 22f, UITheme.SubText, TextAlignmentOptions.Left, "HumanViewNote");
+            UITheme.PlaceTopLeft(hv.rectTransform, 48f, y + 60f, 420f, 40f);
+            foreach (Transform t in pr) if (t.name.StartsWith(Text.HumanView) && t.name != "HumanViewNote") { Button tb = t.GetComponent<Button>(); if (tb != null) tb.interactable = false; }
         }
 
         // 一番下：データを削除
@@ -173,14 +182,43 @@ public class SettingsPanel : MonoBehaviour
         lr.pivot = new Vector2(0.5f, 0f);
         lr.offsetMin = new Vector2(48f, 0f);
         lr.offsetMax = new Vector2(-48f, 0f);
-        lr.anchoredPosition = new Vector2(0f, 250f);
+        lr.anchoredPosition = new Vector2(0f, 320f);
         lr.sizeDelta = new Vector2(lr.sizeDelta.x, 3f);
 
+        // ★ 2026-11-03：読み物の段（遊び方・クレジット・利用規約・プライバシー。中身は InfoTexts。今は枠だけ）
+        //   デバッグ（確認用）もこの段。エディタと Development Build の時だけ。【リリースの時に消す】
+        var links = new System.Collections.Generic.List<(string label, UnityAction open)>
+        {
+            (Text.HowToPlay, () => InfoPanel.Open(InfoTexts.HowToPlayTitle, InfoTexts.HowToPlay)),
+            (Text.Credits, () => InfoPanel.Open(InfoTexts.CreditsTitle, InfoTexts.Credits)),
+            (Text.Terms, () => InfoPanel.Open(InfoTexts.TermsTitle, InfoTexts.Terms)),
+            (Text.Privacy, () => InfoPanel.Open(InfoTexts.PrivacyTitle, InfoTexts.Privacy)),
+        };
+        if (DebugPanel.Enabled) links.Add(("デバッグ", DebugPanel.Open));
+        float gap = 12f, lw = (PanelWidth - 96f - gap * (links.Count - 1)) / links.Count;
+        for (int i = 0; i < links.Count; i++)
+        {
+            Button b = NewButton(pr, links[i].label, links[i].label == "デバッグ" ? UITheme.PanelSunken : UITheme.PanelRaised, 24f, links[i].open);
+            RectTransform br = (RectTransform)b.transform;
+            br.anchorMin = br.anchorMax = new Vector2(0f, 0f);
+            br.pivot = new Vector2(0f, 0f);
+            br.anchoredPosition = new Vector2(48f + i * (lw + gap), 220f);
+            br.sizeDelta = new Vector2(lw, 80f);
+        }
+
         TextMeshProUGUI note = UITheme.NewText(pr, Text.DeleteNote, 24f, UITheme.SubText, TextAlignmentOptions.Center, "DeleteNote");
-        UITheme.PlaceBottomStretch(note.rectTransform, 48f, 160f, 50f);
+        UITheme.PlaceBottomStretch(note.rectTransform, 48f, 150f, 50f);
 
         Button delete = NewButton(pr, Text.DeleteData, UITheme.Danger, 34f, ShowConfirm);
-        UITheme.PlaceBottomStretch((RectTransform)delete.transform, 120f, 50f, 100f);
+        UITheme.PlaceBottomStretch((RectTransform)delete.transform, 120f, 50f, 90f);
+
+        // 版の番号（右下の隅）
+        TextMeshProUGUI ver = UITheme.NewText(pr, InfoTexts.Version, 20f, UITheme.SubText, TextAlignmentOptions.Right, "Version");
+        RectTransform vr = ver.rectTransform;
+        vr.anchorMin = vr.anchorMax = new Vector2(1f, 0f);
+        vr.pivot = new Vector2(1f, 0f);
+        vr.anchoredPosition = new Vector2(-24f, 10f);
+        vr.sizeDelta = new Vector2(300f, 36f);
 
         RefreshChoices();
     }
@@ -290,6 +328,7 @@ public class SettingsPanel : MonoBehaviour
             System.Func<bool> get = label == Text.ScreenShake ? () => GameSettings.ScreenShake
                 : label == Text.Vibration ? () => GameSettings.Vibration
                 : label == Text.HandFreeScroll ? () => GameSettings.HandFreeScroll
+                : label == Text.HumanView ? () => GameSettings.HumanView
                 : (System.Func<bool>)(() => GameSettings.ReleaseGuide);
             b.onClick.AddListener(() => { set(!get()); RefreshChoices(); });
             toggles.Add((seal, state, get));

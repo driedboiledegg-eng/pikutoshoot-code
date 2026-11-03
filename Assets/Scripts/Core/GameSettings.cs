@@ -145,6 +145,18 @@ public static class GameSettings
         }
     }
 
+    // ★ 人間視点モード（2026-11-03。docs/story_spec.md §10。エンディングを見た後だけ切り替えられる。今はスイッチだけで、見え方はまだ変えない）
+    const string HumanViewKey = "settings.humanView";
+    public static bool HumanView
+    {
+        get => StoryProgress.EndingSeen && PlayerPrefs.GetInt(HumanViewKey, 0) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(HumanViewKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void ApplyOnStartup()
     {

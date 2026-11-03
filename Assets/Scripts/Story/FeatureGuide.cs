@@ -37,6 +37,7 @@ public class FeatureGuide : MonoBehaviour
         StoryUI.Ensure();
 
         yield return Struggle();
+        yield return ChapterEnd();
         yield return ChapterBonus();
 
         // ★ 2026-11-01 初めて負けた時の死神ショップの案内（死神ショップが先に開いて案内済みだと、下の一覧では出なかった）
@@ -266,6 +267,30 @@ public class FeatureGuide : MonoBehaviour
         foreach (string f in StoryProgress.GetFlags())
             if (f.StartsWith(prefix)) return true;
         return false;
+    }
+
+    // ━━━ 章の終わりの画面・エンディング（2026-11-03。文面は InfoTexts。今は枠だけ）━━━
+    //   章をクリアしてホームに戻った時、まだ見せていない章の分を順に出す。12章ならエンディング（見ると人間視点が使えるようになる）
+    IEnumerator ChapterEnd()
+    {
+        if (StorySettings.Instance.debugOverride) yield break;
+        int cleared = StoryProgress.ClearedChapters;
+        for (int c = 1; c <= cleared; c++)
+        {
+            string key = "chapterend_" + c;
+            if (StoryProgress.HasFlag(key)) continue;
+            StoryProgress.SetFlag(key);
+            bool ending = c >= 12;
+            if (ending) StoryProgress.SetFlag(StoryProgress.EndingFlag);
+            Save();
+            // この仕組みより前にクリアして強化の知らせを見た章は、今さら出さない（以前の保存データ）
+            if (StoryProgress.HasFlag("chapterbonus_" + c) && !ending) continue;
+            // 紙の後ろは InfoPanel 自身が暗くして止めるので、TutorialInputBlock（399。紙より手前）は使わない
+            if (ending) InfoPanel.Open(InfoTexts.EndingTitle, InfoTexts.Ending + "\n\n" + InfoTexts.EndingNote);
+            else InfoPanel.Open(InfoTexts.ChapterEndTitle(c), InfoTexts.ChapterEnd(c));
+            while (InfoPanel.IsOpen) yield return null;
+            yield return new WaitForSecondsRealtime(0.2f);
+        }
     }
 
     // ━━━ 章をクリアするごとの強化の知らせ（2026-10-31。強化そのものは ChapterClearBonus が計算する）━━━

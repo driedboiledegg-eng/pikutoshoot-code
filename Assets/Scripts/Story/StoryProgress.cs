@@ -119,6 +119,10 @@ public static class StoryProgress
         if (!string.IsNullOrEmpty(bossId)) seenBossDialogues.Add(bossId);
     }
 
+    // ─── エンディング（12章の終わりの画面）を見たか（2026-11-03。人間視点モードの鍵）───
+    public const string EndingFlag = "ending_seen";
+    public static bool EndingSeen => HasFlag(EndingFlag);
+
     // ─── 一回きりの出来事 ───
     public static bool HasFlag(string flag) => !string.IsNullOrEmpty(flag) && flags.Contains(flag);
 
