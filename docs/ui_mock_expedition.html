@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>討伐タブ 手配書 案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#efd9a8; --paper2:#e2c48b; --ink:#3a2410; --sub:#7a5a35; --line:#8a6436;
+    --wax:#a9332a; --wood:#5a3a22; --win:#2a211c; --gold:#d9a53a; --mp:#49a7c9; --hp:#c84a3c;
+  }
+  html,body{margin:0;background:#1c1512;font-family:"DotGothic16",monospace;color:var(--ink);}
+  .phone{width:460px;margin:16px auto;background:linear-gradient(#3a2a22,#2a1c16);padding:14px 10px;border-radius:28px;}
+  .note{width:460px;margin:0 auto 24px;color:#cbb48f;font-size:13px;line-height:1.6}
+  .note b{color:#f0d9a8}
+  /* 巻物 */
+  .scroll{background:var(--paper);border:4px solid var(--wood);box-shadow:0 0 0 3px var(--paper2) inset,0 8px 20px #000a;padding:14px 12px 16px;position:relative;}
+  .scroll:before,.scroll:after{content:"";position:absolute;left:-10px;right:-10px;height:14px;background:var(--wood);border-radius:7px}
+  .scroll:before{top:-12px}.scroll:after{bottom:-12px}
+  .title{text-align:center;color:var(--wax);font-size:30px;letter-spacing:12px;margin:2px 0 0;text-shadow:0 2px 0 #0003}
+  .title small{display:block;font-size:12px;letter-spacing:4px;color:var(--sub)}
+  .rule{height:2px;background:var(--line);margin:8px 6px;opacity:.7}
+  /* ステージ：大きく */
+  .stage{position:relative;border:3px solid var(--line);background:var(--paper2);padding:6px;margin:8px 4px 0}
+  .stage .pic{height:150px;background:linear-gradient(#5b4a6e,#2e2130 60%,#1f1a18);border:2px solid var(--wood);position:relative;overflow:hidden}
+  .stage .pic span{position:absolute;left:10px;bottom:8px;color:#fff;font-size:11px;background:#0008;padding:2px 6px}
+  .stamp{position:absolute;right:14px;top:14px;color:var(--wax);border:3px solid var(--wax);padding:2px 8px;font-size:16px;transform:rotate(-12deg);opacity:.85}
+  .stage .name{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:8px 10px;background:var(--paper);border:2px solid var(--line);font-size:20px}
+  .stage .name em{font-style:normal;font-size:13px;color:var(--sub)}
+  .stage .name .chev{font-size:18px;color:var(--wax)}
+  .bounty{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);padding:4px 10px 0}
+  .bounty b{color:var(--ink);font-size:16px}
+  /* 人相書き：能力 */
+  .profile{display:flex;gap:8px;margin:10px 4px 0}
+  .win{width:150px;height:170px;background:var(--win);border:3px solid var(--line);position:relative;flex:none}
+  .win .orbit{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px 0 0 -46px;border:1px dashed #6a8;border-radius:50%}
+  .win .orbit i{position:absolute;width:18px;height:18px;background:#b98a3c;border:1px solid #000;}
+  .win .me{position:absolute;left:50%;top:50%;width:14px;height:22px;margin:-11px 0 0 -7px;background:#4fd1e8;border-radius:40%}
+  .win .cap{position:absolute;left:0;right:0;bottom:4px;text-align:center;color:#d9c7a0;font-size:10px}
+  .sheet{flex:1;border:3px solid var(--line);background:var(--paper2);padding:6px 8px;font-size:13px}
+  .sheet h4{margin:0 0 4px;font-size:13px;letter-spacing:3px;color:var(--sub);text-align:center;border-bottom:1px solid var(--line)}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px dotted #a8865a}
+  .row:last-child{border-bottom:0}
+  .row .k{color:var(--sub)}
+  .row .v{font-size:16px}
+  .row .v small{font-size:11px;color:#3b7a3a;margin-left:4px}
+  .bar{height:7px;background:#c8b088;border:1px solid var(--line);margin-top:2px}
+  .bar i{display:block;height:100%}
+  .hp i{background:var(--hp);width:100%}.mp i{background:var(--mp);width:100%}.cost i{background:#8a5fb0;width:83%}
+  /* 装備中：横一列の小さな札 */
+  .equip{margin:10px 4px 0;border:3px solid var(--line);background:var(--paper2);padding:6px 8px}
+  .equip .head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);margin-bottom:6px}
+  .equip .head button{font-family:inherit;font-size:14px;background:var(--paper);border:2px solid var(--line);padding:4px 10px;color:var(--ink)}
+  .cards{display:flex;gap:5px;overflow:hidden}
+  .card{width:52px;height:62px;border:2px solid #8a6436;background:#efe3c9;position:relative;flex:none;font-size:9px;text-align:center}
+  .card i{display:block;width:34px;height:34px;margin:4px auto 2px;background:#6b4b2a;border:1px solid #000}
+  .card.s i{background:#3b6c8f}.card.a i{background:#8a7a2a}
+  .card b{display:block;font-weight:normal;color:#eee;background:#3a2410;font-size:8px;margin:0 2px}
+  .card .lv{position:absolute;left:1px;top:1px;background:#3a2410;color:#fff;font-size:8px;padding:0 3px}
+  .card.auto{width:34px;height:34px;border-radius:50%;margin-top:14px}
+  .card.auto i{width:22px;height:22px;margin:4px auto}
+  .lbl{font-size:11px;color:var(--sub);align-self:center;writing-mode:vertical-rl;margin-right:2px}
+  /* 出発 */
+  .go{margin:14px 4px 0;background:var(--wax);color:#fff;border:4px solid #6a1d16;box-shadow:0 0 0 2px var(--gold) inset;text-align:center;font-size:30px;letter-spacing:14px;padding:16px 0}
+  .nav{display:flex;gap:6px;margin-top:16px}
+  .nav div{flex:1;background:var(--paper);border:3px solid var(--wood);text-align:center;font-size:13px;padding:10px 0}
+  .nav .on{background:var(--gold)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="scroll">
+    <div class="title">手 配 書<small>WANTED</small></div>
+    <div class="rule"></div>
+
+    <!-- ① 行き先：いちばん大きく -->
+    <div class="stage">
+      <div class="pic"><span>1章　獣のねぐら</span><div class="stamp">討伐済</div></div>
+      <div class="name"><span>獣のねぐら</span><em>クリア 24回</em><span class="chev">ステージを選ぶ ▶</span></div>
+      <div class="bounty"><span>懸賞金（報酬）</span><b>157,900 G</b></div>
+    </div>
+
+    <!-- ② 人相書き：魔王の能力。左は軌道の窓 -->
+    <div class="profile">
+      <div class="win">
+        <div class="orbit"><i style="left:-9px;top:36px"></i><i style="right:-9px;top:36px"></i><i style="left:14px;top:-6px"></i><i style="right:14px;top:-6px"></i><i style="left:14px;bottom:-6px"></i><i style="right:14px;bottom:-6px"></i></div>
+        <div class="me"></div>
+        <div class="cap">押している間、軌道が変わる</div>
+      </div>
+      <div class="sheet">
+        <h4>人相書き</h4>
+        <div class="row"><span class="k">体力</span><span class="v">400 <small>+40</small></span></div>
+        <div class="bar hp"><i></i></div>
+        <div class="row"><span class="k">魔力</span><span class="v">120</span></div>
+        <div class="bar mp"><i></i></div>
+        <div class="row"><span class="k">攻撃力</span><span class="v">1,250 <small>+4%</small></span></div>
+        <div class="row"><span class="k">防御</span><span class="v">38</span></div>
+        <div class="row"><span class="k">スキルコスト</span><span class="v">44 / 53</span></div>
+        <div class="bar cost"><i></i></div>
+      </div>
+    </div>
+
+    <!-- ③ 装備中：横一列。付け外しは「装備を変える」へ -->
+    <div class="equip">
+      <div class="head"><span>装備中　武器 6/6・スキル 6・アクセ 2/3</span><button>装備を変える ▶</button></div>
+      <div class="cards">
+        <span class="lbl">武器</span>
+        <div class="card"><span class="lv">Lv3</span><i></i><b>ボロボロの剣</b></div>
+        <div class="card"><span class="lv">Lv1</span><i></i><b>ボロボロの剣</b></div>
+        <div class="card"><span class="lv">Lv1</span><i></i><b>ボロボロの剣</b></div>
+        <div class="card"><span class="lv">Lv1</span><i></i><b>ボロボロの剣</b></div>
+        <div class="card"><span class="lv">Lv1</span><i></i><b>ボロボロの剣</b></div>
+        <div class="card"><span class="lv">Lv1</span><i></i><b>ボロボロの剣</b></div>
+      </div>
+      <div class="cards" style="margin-top:6px">
+        <span class="lbl">スキル</span>
+        <div class="card s"><span class="lv">Lv1</span><i></i><b>分身</b></div>
+        <div class="card s"><span class="lv">Lv1</span><i></i><b>号令</b></div>
+        <div class="card s"><span class="lv">Lv1</span><i></i><b>ヒール</b></div>
+        <div class="card s"><span class="lv">Lv3</span><i></i><b>幻猪の突進</b></div>
+        <div class="card s auto"><i></i></div>
+        <div class="card s auto"><i></i></div>
+        <span class="lbl">アクセ</span>
+        <div class="card a"><i></i><b>指輪</b></div>
+        <div class="card a"><i></i><b>腕輪</b></div>
+      </div>
+    </div>
+
+    <div class="go">出　発</div>
+  </div>
+
+  <div class="nav"><div>売買</div><div>実績</div><div class="on">討伐</div><div>強化</div><div>図鑑</div></div>
+</div>
+
+<div class="note">
+  <b>案のポイント</b><br>
+  ① 題は読める「手配書」。行き先（ステージ）をいちばん上・いちばん大きく。札に「ステージを選ぶ ▶」で押せることを示す。数字は「懸賞金（報酬）」と名前を付ける<br>
+  ② 新しく「人相書き」の枠：手配書の人物の特徴の欄として、体力・魔力・攻撃力・防御・スキルコストを並べる。章クリアの分（+40・+4%）は緑の小さな字。左は今までの軌道の窓<br>
+  ③ 所持品の大きな一覧をやめ、「装備中」の小さな札を横一列に。自動のスキルは丸い小さな印。付け外しは「装備を変える」へ（役割を一つにする）<br>
+  ④ 紙の段数を減らす（外の巻物＋中の枠の2段まで）
+</div>
+</body>
+</html>
