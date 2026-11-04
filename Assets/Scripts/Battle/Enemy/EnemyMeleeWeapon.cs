@@ -389,7 +389,11 @@ public class EnemyMeleeWeapon : MonoBehaviour
         PlayerController pc =
             player.GetComponent<PlayerController>();
         if (pc != null)
-            pc.TakeDamage(damage);
+        {
+            // ★ 2026-11-04 敵の近接の武器の防御貫通（Lv1 の値）
+            WeaponLevelData wl = weaponData != null ? weaponData.GetLevelData(1) : null;
+            pc.TakeDamage(damage, null, wl != null ? wl.defenseBreakRate : 0f);
+        }
 
         HitEffectManager.PlayNormalHit(player.position);
     }

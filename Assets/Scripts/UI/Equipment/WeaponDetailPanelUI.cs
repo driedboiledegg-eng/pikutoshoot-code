@@ -453,40 +453,43 @@ public class WeaponDetailPanelUI : MonoBehaviour
         rt.sizeDelta = new Vector2(width, height);
     }
 
-    // ステータス：大事な4つを大きなタイル（今 → 次。上がる所は緑）、細かい数値は「くわしい数値 ▼」の中
+    // ★ 2026-11-04 作り直し（docs/UI_SPEC.md §7-2）
+    //   基本：理論火力（攻撃の回数）・攻撃の間隔・射程（近接は斬撃の半径）・会心 の4マス ＋ 軌道の図（この1本だけ）と、軌道・攻撃力・同時に狙う数
+    //   くわしく：攻撃／軌道・動き／仕組み／入手 の4段
+    int detailTab;
+    static readonly string[] DetailTabs = { "攻撃", "軌道・動き", "仕組み", "入手" };
+
     void BuildStatsCard(WeaponData data, int lv, WeaponLevelData cur, WeaponLevelData next, bool isMax)
     {
         RectTransform head = AddSectionTitle(isMax ? "ステータス" : "強化すると", 170f);
         string N(string now, string nxt, bool up) => isMax ? now : DetailKit.ValueText(now, nxt, up, 0.5f, UpHexLight);
 
-        // ★ 攻撃力（本体＋アクセサリ＋装備している武器の基礎攻撃力の合計）と、理論火力（攻撃力 × 攻撃参照率）
-        //   装備している武器で変わる。装備していない武器は、装備した時の値（タイルの右上に「装備時」）
         int nextLv = isMax ? lv : lv + 1;
         float curTotal = AttackPowerCalc.Total(currentItem, lv), nextTotal = AttackPowerCalc.Total(currentItem, nextLv);
         float curFire = curTotal * cur.attackReferenceRate, nextFire = nextTotal * next.attackReferenceRate;
         string when = AttackPowerCalc.IsEquipped(currentItem) ? null : "装備時";
+        bool melee = data.moveType == WeaponMoveType.Melee;
+        bool guard = data.weaponType == WeaponType.Defense;
+
+        // 攻撃の回数（近接＝斬撃の数（刻印込み）、遠距離＝連射の数）
+        List<UniqueEffect> eng = Engravings.Effective(currentItem);
+        int hitsNow = melee ? MeleeWeapon.SlashCountFor(data, eng) : Mathf.Max(1, data.burstCount);
+        string hits = hitsNow > 1 ? (melee ? $"×{hitsNow}回" : $"×{hitsNow}発") : null;
 
         float cycle = data.firingDuration + data.postFireDuration + data.chargingDuration;
-        string hits = null;
-        if (data.moveType == WeaponMoveType.Melee && data.weaponType == WeaponType.Attack)
-        {
-            List<UniqueEffect> eng = Engravings.Effective(currentItem);   // ★ 2026-11-01 この1本の刻印
-            int curHits = MeleeWeapon.SlashCountFor(data, eng);
-            int nextHits = curHits;
-            hits = !isMax && nextHits > curHits ? $"×{curHits}→{nextHits}回" : $"×{curHits}回";
-        }
-
         RectTransform statRow = CreateCard(178f);
         string power = N($"{curFire:0}", $"{nextFire:0}", nextFire > curFire + 0.01f);
-        string attack = N($"{curTotal:0}", $"{nextTotal:0}", nextTotal > curTotal + 0.01f);
         string crit = N($"{cur.criticalRate * 100:0}<size=55%>%</size>", $"{next.criticalRate * 100:0}%", next.criticalRate > cur.criticalRate);
         string critNote = $"×{cur.criticalMultiplier:0.#}" + (!isMax && next.criticalMultiplier > cur.criticalMultiplier ? $"→{next.criticalMultiplier:0.#}" : "");
-        StatCell(statRow, 0, "Types/stat_power", "理論火力", power, when);
-        StatCell(statRow, 1, "Types/type_attack", "攻撃力", attack, when);
-        StatCell(statRow, 2, "Types/stat_interval", "攻撃の間隔", $"{cycle:0.0}<size=55%>秒</size>", hits);
+        StatCell(statRow, 0, "Types/stat_power", guard ? "守り" : "理論火力", guard ? $"{cur.defensePower:0.#}" : power, guard ? when : (hits ?? when));
+        StatCell(statRow, 1, "Types/stat_interval", "攻撃の間隔", $"{cycle:0.0}<size=55%>秒</size>", null);
+        StatCell(statRow, 2, "Types/stat_area", melee ? "斬撃の半径" : "射程", melee ? $"{data.slashRadius:0.0}" : $"{data.attackRange:0.0}", null);
         StatCell(statRow, 3, "Types/stat_critical", "会心", crit, critNote);
 
-        // 「くわしく ▼」は見出しの右（開いた時だけ細かい数値。両方 0 の行は出さない）
+        // 軌道の図（この1本だけ）と、軌道・攻撃力・同時に狙う数
+        BuildOrbitCard(data, cur, next, isMax, curTotal, nextTotal, when);
+
+        // 「くわしく ▼」は見出しの右
         Button toggle = CreateButton(head, "", 24f, () => { showDetails = !showDetails; keepScroll = true; RefreshAll(); },
             new Color(0f, 0f, 0f, 0f), CardSub);
         SetRight((RectTransform)toggle.transform, 8f, 180f, 48f);
@@ -503,34 +506,176 @@ public class WeaponDetailPanelUI : MonoBehaviour
         }
         if (!showDetails) return;
 
-        var rows = new List<(string icon, string label, float c, float n, string fmt)>
+        // 段の切り替え
+        RectTransform tabs = CreateRect("DetailTabs", contentRoot);
+        LayoutElement tabsLayout = tabs.gameObject.AddComponent<LayoutElement>();
+        tabsLayout.minHeight = tabsLayout.preferredHeight = 56f;
+        for (int i = 0; i < DetailTabs.Length; i++)
         {
-            ("Types/type_attack", "基礎攻撃力", cur.attackPower, next.attackPower, "0.#"),
-            ("Types/type_attack", "攻撃参照率", cur.attackReferenceRate * 100f, next.attackReferenceRate * 100f, "0'%'"),
-            ("Types/type_defense", "基礎防御力", cur.defensePower, next.defensePower, "0.#"),
-            ("Types/stat_pierce", "防御貫通", cur.defenseBreakRate * 100f, next.defenseBreakRate * 100f, "0'%'"),
-        };
-        rows.RemoveAll(r => Mathf.Approximately(r.c, 0f) && Mathf.Approximately(r.n, 0f));
-        RectTransform card = CreateCard(rows.Count * 60f + 20f);
+            int idx = i;
+            bool on = detailTab == i;
+            Button b = CreateButton(tabs, DetailTabs[i], 22f, () => { detailTab = idx; keepScroll = true; RefreshAll(); },
+                on ? CardGold : ButtonDark, on ? ButtonDark : CardCream);
+            RectTransform br = (RectTransform)b.transform;
+            br.anchorMin = new Vector2(i / (float)DetailTabs.Length, 0f); br.anchorMax = new Vector2((i + 1) / (float)DetailTabs.Length, 1f);
+            br.offsetMin = new Vector2(i == 0 ? 0f : 4f, 4f); br.offsetMax = new Vector2(i == DetailTabs.Length - 1 ? 0f : -4f, -4f);
+        }
+
+        List<(string label, string value)> rows = new List<(string, string)>();
+        string V(float c, float n, string fmt) => isMax || Mathf.Approximately(c, n) ? c.ToString(fmt) : DetailKit.ValueText(c.ToString(fmt), n.ToString(fmt), n > c + 0.001f, 0.85f, UpHexLight);
+        switch (detailTab)
+        {
+            case 0:
+                rows.Add(("基礎攻撃力", V(cur.attackPower, next.attackPower, "0.#")));
+                rows.Add(("攻撃参照率", V(cur.attackReferenceRate * 100f, next.attackReferenceRate * 100f, "0'%'")));
+                if (cur.defensePower > 0f || next.defensePower > 0f) rows.Add(("基礎防御力（守りの強さ）", V(cur.defensePower, next.defensePower, "0.#")));
+                if (cur.defenseBreakRate > 0f || next.defenseBreakRate > 0f) rows.Add(("敵の防御を貫く", V(cur.defenseBreakRate * 100f, next.defenseBreakRate * 100f, "0'%'")));
+                rows.Add(("会心率", V(cur.criticalRate * 100f, next.criticalRate * 100f, "0'%'")));
+                rows.Add(("会心の倍率", V(cur.criticalMultiplier, next.criticalMultiplier, "0.#'倍'")));
+                rows.Add((melee ? "斬撃の数（刻印込み）" : "弾の数（連射）", $"×{hitsNow}"));
+                if (melee) rows.Add(("斬撃の半径", $"{data.slashRadius:0.0}"));
+                rows.Add(("ノックバック", $"{data.hitKnockback:0.0}"));
+                if (data.twinStrike) rows.Add(("二連撃", "あり"));
+                if (cur.maxTargetCount > 0 || next.maxTargetCount > 0) rows.Add(("同時に狙う数", V(cur.maxTargetCount, next.maxTargetCount, "0")));
+                if (cur.maxBulletIntercept > 0 || next.maxBulletIntercept > 0) rows.Add(("防げる弾の数", V(cur.maxBulletIntercept, next.maxBulletIntercept, "0")));
+                if (cur.maxDamagePercent < 100f) rows.Add(("1発の上限（敵のHPの）", V(cur.maxDamagePercent, next.maxDamagePercent, "0'%'")));
+                break;
+            case 1:
+                rows.Add(("軌道の半径（通常 → 長押し）", $"{data.defaultRadius:0.0} → {data.altRadius:0.0}"));
+                rows.Add(("回る速さ（通常 → 長押し）", $"{data.orbitSpeed:0} → {data.orbitSpeedAtMax:0}"));
+                rows.Add(("軌道の形", data.orbitShape == OrbitShape.Circle ? "円" : $"楕円（縦 {data.orbitEllipseRatio:0.0}）"));
+                if (Mathf.Abs(data.orbitPrecessionSpeed) > 0.01f) rows.Add(("軌道の回転（歳差）", $"{data.orbitPrecessionSpeed:0}"));
+                rows.Add(("切り替えの時間", $"{data.radiusChangeTime:0.0}秒"));
+                rows.Add((melee ? "届く距離" : "射程", $"{data.attackRange:0.0}"));
+                if (!melee) rows.Add(("弾の速さ", $"{data.projectileSpeed:0}"));
+                if (data.burstCount > 1) rows.Add(("連射の間", $"{data.burstInterval:0.00}秒 ×{data.burstCount}"));
+                rows.Add(("撃つ／休み／溜め", $"{data.firingDuration:0.0} / {data.postFireDuration:0.0} / {data.chargingDuration:0.0}秒"));
+                if (melee) rows.Add(("突進の速さ", $"{data.dashSpeed:0}"));
+                rows.Add((melee ? "振り方" : "構え", melee ? data.meleeMotion.ToString() : data.rangedMotion.ToString()));
+                break;
+            case 2:
+                foreach (string line in MechanicLines(data)) rows.Add(("・", line));
+                if (eng != null) foreach (UniqueEffect e in eng) if (e != null) rows.Add(("刻印", $"{Engravings.Label(e)}　{Engravings.Desc(e.effectType)}"));
+                if (rows.Count == 0) rows.Add(("", "この武器だけの仕組みは無い（説明の通り）"));
+                break;
+            default:
+                {
+                    EncyclopediaDatabase.Build();
+                    EncyclopediaDatabase.WeaponEntry we = EncyclopediaDatabase.GetWeapon(data);
+                    List<string> from = new List<string>();
+                    if (we != null) foreach (var en in we.droppedBy) if (en != null && EncyclopediaDatabase.IsKnown(en)) from.Add(en.displayName);
+                    rows.Add(("落とす敵", from.Count > 0 ? string.Join("・", from) : "—"));
+                    List<string> st = new List<string>();
+                    if (we != null) foreach (StageData sd in we.dropStages) if (sd != null && StageProgress.IsUnlocked(sd)) st.Add(sd.stageName);
+                    rows.Add(("出る場所", st.Count > 0 ? string.Join("・", st) : "—"));
+                    rows.Add(("ショップ", we != null && we.inShop ? $"並ぶことがある（{ShopManager.WeaponPrice(data):N0} G）" : "並ばない"));
+                    if (data.stealResult != null) rows.Add(("敵から奪うと", data.stealResult.weaponName));
+                    rows.Add(("分解すると", $"ゴールド +{DecomposeGold(lv):N0}　かけら +{DecomposeShards(lv)}" + (Engravings.OpenSlots(currentItem) > 0 ? "　刻印のカケラ" : "")));
+                    rows.Add(("レア度", RarityLabels[Mathf.Clamp((int)data.rarity, 0, 4)]));
+                }
+                break;
+        }
+        KeyValueCard(rows);
+    }
+
+    static int DecomposeGold(int level) => level switch { 1 => 50, 2 => 120, 3 => 250, 4 => 450, 5 => 700, _ => 50 };
+    static int DecomposeShards(int level) => level switch { 1 => 1, 2 => 3, 3 => 6, 4 => 10, 5 => 15, _ => 1 };
+
+    // 名前と値の行を積んだ暗い枠（値が長い時は折り返す）
+    void KeyValueCard(List<(string label, string value)> rows)
+    {
+        float lineH = 58f;
+        List<float> heights = new List<float>();
+        float total = 20f;
+        foreach (var r in rows)
+        {
+            bool longText = r.value.Length > 22;
+            float h = longText ? lineH + 30f : lineH;
+            heights.Add(h); total += h;
+        }
+        RectTransform card = CreateCard(total);
         float y = -10f;
-        foreach (var row in rows)
+        for (int i = 0; i < rows.Count; i++)
         {
-            Image ic = DetailKit.Icon(card, row.icon);
-            if (ic != null) SetBox(ic.rectTransform, 24f, y - 6f, 44f, 44f);
-            TextMeshProUGUI label = CreateText(card, row.label, 26f, subTextColor, TextAlignmentOptions.MidlineLeft);
-            SetBox(label.rectTransform, 82f, y, 300f, 56f);
-            bool up = row.n > row.c + 0.001f;
-            TextMeshProUGUI val = CreateText(card, isMax ? row.c.ToString(row.fmt)
-                : DetailKit.ValueText(row.c.ToString(row.fmt), row.n.ToString(row.fmt), up, 0.85f, UpHexLight), 30f, textColor, TextAlignmentOptions.MidlineRight);
+            var r = rows[i];
+            bool longText = heights[i] > lineH;
+            TextMeshProUGUI label = CreateText(card, r.label, 24f, CardSub, TextAlignmentOptions.MidlineLeft);
+            SetBox(label.rectTransform, 24f, y, 330f, lineH);
+            TextMeshProUGUI val = CreateText(card, r.value, 26f, CardCream, longText ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.MidlineRight);
             val.richText = true;
-            GameFonts.UseHeavy(val);
-            // ★ 2026-10-28：右の端から置く（以前は左からの位置で、カードの右からはみ出していた）
+            val.textWrappingMode = longText ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
             val.rectTransform.anchorMin = new Vector2(0f, 1f); val.rectTransform.anchorMax = new Vector2(1f, 1f);
             val.rectTransform.pivot = new Vector2(1f, 1f);
-            val.rectTransform.offsetMin = new Vector2(330f, y - 56f); val.rectTransform.offsetMax = new Vector2(-24f, y);
-            val.enableAutoSizing = true; val.fontSizeMin = 18f; val.fontSizeMax = 30f;
-            y -= 60f;
+            val.rectTransform.offsetMin = new Vector2(longText ? 24f : 340f, y - heights[i] + 4f); val.rectTransform.offsetMax = new Vector2(-24f, longText ? y - 30f : y);
+            if (!longText) { val.enableAutoSizing = true; val.fontSizeMin = 16f; val.fontSizeMax = 26f; }
+            if (longText) { label.alignment = TextAlignmentOptions.TopLeft; SetBox(label.rectTransform, 24f, y, 600f, 30f); }
+            Image line = CreateImage(card, InsetLine, null);
+            line.rectTransform.anchorMin = new Vector2(0f, 1f); line.rectTransform.anchorMax = new Vector2(1f, 1f);
+            line.rectTransform.offsetMin = new Vector2(20f, y - heights[i] - 1f); line.rectTransform.offsetMax = new Vector2(-20f, y - heights[i] + 1f);
+            y -= heights[i];
         }
+    }
+
+    // 軌道の図：この1本だけの軌道（通常＝金、長押し＝薄い金。楕円もそのまま）と、右に軌道・攻撃力・同時に狙う数
+    void BuildOrbitCard(WeaponData data, WeaponLevelData cur, WeaponLevelData next, bool isMax, float curTotal, float nextTotal, string when)
+    {
+        RectTransform card = CreateCard(250f);
+        Image win = CreateImage(card, new Color(0.06f, 0.04f, 0.03f, 1f), GeneratedSprites.RoundedRect);
+        win.type = Image.Type.Sliced;
+        SetBox(win.rectTransform, 12f, -12f, 226f, 226f);
+        float yRatio = data.orbitShape == OrbitShape.Ellipse ? data.orbitEllipseRatio : 1f;
+        float fit = Mathf.Max(data.altRadius, data.defaultRadius) * Mathf.Max(1f, yRatio) + 0.4f;
+        float ppu = 113f / Mathf.Max(0.5f, fit);
+        HomeKit.RingImage(win.transform, new Color(0.88f, 0.70f, 0.25f, 0.35f), data.altRadius * 2f * ppu, "Alt", yRatio);
+        HomeKit.RingImage(win.transform, new Color(0.88f, 0.70f, 0.25f, 0.95f), data.defaultRadius * 2f * ppu, "Orbit", yRatio);
+        Image me = HomeKit.Dot(win.transform, new Color(0.31f, 0.82f, 0.91f), 18f, "Me");
+        HomeKit.Center(me.rectTransform, 14f, 20f);
+        Image dot = HomeKit.Dot(win.transform, new Color(0.95f, 0.85f, 0.55f), 14f, "Weapon");
+        HomeKit.Center(dot.rectTransform, 14f, 14f, data.defaultRadius * ppu, 0f);
+        TextMeshProUGUI cap = CreateText(win.transform, "軌道（薄い輪＝長押し）", 16f, CardSub, TextAlignmentOptions.Bottom);
+        Stretch(cap.rectTransform, 6f, 6f, 6f, 6f);
+
+        List<(string label, string value)> rows = new List<(string, string)>();
+        rows.Add(("軌道", $"{data.defaultRadius:0.0} → {data.altRadius:0.0}"));
+        rows.Add(("攻撃力" + (when != null ? "（装備時）" : ""), isMax || Mathf.Approximately(curTotal, nextTotal) ? $"{curTotal:0}" : DetailKit.ValueText($"{curTotal:0}", $"{nextTotal:0}", nextTotal > curTotal + 0.01f, 0.7f, UpHexLight)));
+        if (cur.maxTargetCount > 0) rows.Add(("同時に狙う数", $"{cur.maxTargetCount}体"));
+        if (cur.maxBulletIntercept > 0) rows.Add(("防げる弾", $"{cur.maxBulletIntercept}発"));
+        rows.Add(("回る速さ", $"{data.orbitSpeed:0} → {data.orbitSpeedAtMax:0}"));
+        float y = -14f;
+        foreach (var r in rows)
+        {
+            TextMeshProUGUI label = CreateText(card, r.label, 22f, CardSub, TextAlignmentOptions.MidlineLeft);
+            SetBox(label.rectTransform, 256f, y, 220f, 44f);
+            TextMeshProUGUI val = CreateText(card, r.value, 26f, CardCream, TextAlignmentOptions.MidlineRight);
+            val.richText = true;
+            val.rectTransform.anchorMin = new Vector2(0f, 1f); val.rectTransform.anchorMax = new Vector2(1f, 1f);
+            val.rectTransform.pivot = new Vector2(1f, 1f);
+            val.rectTransform.offsetMin = new Vector2(470f, y - 44f); val.rectTransform.offsetMax = new Vector2(-24f, y);
+            y -= 46f;
+        }
+    }
+
+    // その武器だけの仕組み（WeaponData の値から）
+    static List<string> MechanicLines(WeaponData d)
+    {
+        List<string> lines = new List<string>();
+        if (d.HasBloom) lines.Add($"花が咲く：{d.bloomDuration:0.#}秒・半径 {d.bloomRadius:0.#}・{d.bloomDamageRate * 100f:0}%");
+        if (d.armorShred > 0f) lines.Add($"鎧を削る：{d.armorShred * 100f:0}%（砕くと ×{d.shatterBonus:0.#}）");
+        if (d.stunOnHit > 0f) lines.Add($"当たると止める：{d.stunOnHit:0.#}秒");
+        if (d.releaseShockwave > 0f) lines.Add($"離すと衝撃波：{d.releaseShockwave:0.#}");
+        if (d.fissureSeconds > 0f) lines.Add($"地割れ：{d.fissureSeconds:0.#}秒・半径 {d.fissureRadius:0.#}・{d.fissureDamageRate * 100f:0}%");
+        if (d.spinRounds > 0) lines.Add($"回転：{d.spinRounds}回" + (d.spinPull > 0f ? $"・引き寄せ {d.spinPull:0.#}" : ""));
+        if (d.blockStackBonus > 0f) lines.Add($"防ぐたびに強くなる：+{d.blockStackBonus * 100f:0}%");
+        if (d.spinGuardSeconds > 0f) lines.Add($"回転の守り：{d.spinGuardSeconds:0.#}秒");
+        if (d.fuseSeconds > 0f) lines.Add($"導火線：{d.fuseSeconds:0.#}秒・半径 {d.fuseRadius:0.#}");
+        if (d.releaseVolley > 0) lines.Add($"離すと一斉射：{d.releaseVolley}発");
+        if (d.bannerSeconds > 0f) lines.Add($"旗：{d.bannerSeconds:0.#}秒・半径 {d.bannerRadius:0.#}・×{d.bannerPower:0.##}");
+        if (d.pullDistance > 0f) lines.Add($"引き寄せ：{d.pullDistance:0.#}");
+        if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
+        if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
+        if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");
+        if (d.grindSeconds > 0f) lines.Add($"削り続ける：{d.grindSeconds:0.#}秒");
+        return lines;
     }
 
     // ステータスの1マス（4つを横に並べる）：上にアイコンと名前、真ん中に大きな数字、下に小さな注記

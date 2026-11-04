@@ -190,7 +190,7 @@ public class HuntView : HomeScreen
         mpText.text = $"{mp:0}";
         HomeKit.SetMeter(hpFill, 1f); HomeKit.SetMeter(mpFill, 1f);
         atkText.text = $"{HomeKinds.PlayerAttack():0}";
-        defText.text = $"{HomeKinds.PlayerDefense():0}";
+        defText.text = HomeKinds.DefenseText(HomeKinds.PlayerDefense());
         critText.text = $"{HomeKinds.PlayerCrit() * 100f:0}%";
         int used = HomeKinds.SkillCostUsed(), max = HomeKinds.SkillCostMax();
         costText.text = $"{used} / {max}";

@@ -533,7 +533,7 @@ public class EquipView : HomeScreen
         ProfileLine("体力", $"{hp:0}", dHp, "");
         ProfileLine("魔力", $"{mp:0}", dMp, "");
         ProfileLine("攻撃力", $"{atk:0}", dAtk, "");
-        ProfileLine("防御", $"{def:0}", dDef, "");
+        ProfileLine("防御（被ダメ）", HomeKinds.DefenseText(def), dDef, "");
         ProfileLine("会心", $"{crit * 100f:0}%", dCrit * 100f, "%");
         int n = 0, max = GameManager.Instance != null ? GameManager.Instance.maxAccessorySlots : 3;
         foreach (AccessoryInventoryItem a in InventoryManager.Instance.AccessoryInventory)

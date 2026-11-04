@@ -159,12 +159,19 @@ public class PlayerController : MonoBehaviour
     }
 
     // ダメージを受ける
-    public void TakeDamage(float damage) => TakeDamage(damage, null);
+    public void TakeDamage(float damage) => TakeDamage(damage, null, 0f);
+    public void TakeDamage(float damage, WeaponElement? element) => TakeDamage(damage, element, 0f);
 
-    // ★ 2026-10-28：攻撃の属性つき（魔法の攻撃は、樹の帳などで減らせる）
-    public void TakeDamage(float damage, WeaponElement? element)
+    // ★ 2026-11-04 防御力（アクセサリの合計。武器の分は今は0）：受けるダメージ ＝ 攻撃 × 100 ÷（100＋防御）
+    //   防御30で −23%、100で半分。0にはならない。敵の「防御貫通」は防御の割合を無視する
+    public static float DefenseCut(float defense) => defense <= 0f ? 0f : defense / (100f + defense);
+    public static float DefenseMultiplier(float defense, float pierce = 0f) => 100f / (100f + Mathf.Max(0f, defense) * Mathf.Clamp01(1f - pierce));
+
+    // ★ 2026-10-28：攻撃の属性つき（魔法の攻撃は、樹の帳などで減らせる）。defenseBreakRate：敵の攻撃の防御貫通（0〜1）
+    public void TakeDamage(float damage, WeaponElement? element, float defenseBreakRate)
     {
         if (element == WeaponElement.Magic) damage *= SkillStatus.MagicTaken(this);
+        damage *= DefenseMultiplier(defenseBonus, defenseBreakRate);   // ★ 2026-11-04 防御力
         if (dying) return;   // 倒れる演出の間は受けない
         if (isInvincible || isBarrierActive) return;
 

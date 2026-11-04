@@ -396,6 +396,8 @@ public static class HomeKinds
                                         + AccessoryEffectSum(AccessoryEffectType.MaxMPUp);
     public static float PlayerAttack() => AttackPowerCalc.Total();
     public static float PlayerDefense() => AccessorySum(l => l.defenseBonus) + AccessoryEffectSum(AccessoryEffectType.DefenseUp);
+    // 「30（−23%）」の形
+    public static string DefenseText(float def) => def <= 0f ? "0" : $"{def:0}（−{PlayerController.DefenseCut(def) * 100f:0}%）";
     public static float PlayerCrit() => 0.1f + AccessoryEffectSum(AccessoryEffectType.CriticalRateUp);
     public static int SkillCostUsed() => InventoryManager.Instance != null ? InventoryManager.Instance.GetTotalEquippedSkillCost() : 0;
     public static int SkillCostMax() => GameManager.SkillCostLimit;

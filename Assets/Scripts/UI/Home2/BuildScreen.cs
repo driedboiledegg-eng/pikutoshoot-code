@@ -496,7 +496,7 @@ public class BuildScreen : MonoBehaviour
         Row3(list, "体力", $"{hp:0}", W(hp, dHp), 32f);
         Row3(list, "魔力", $"{mp:0}", W(mp, dMp), 32f);
         Row3(list, "攻撃力", $"{atk:0}", W(atk, dAtk), 32f);
-        Row3(list, "防御", $"{def:0}", W(def, dDef), 32f);
+        Row3(list, "防御（被ダメ）", HomeKinds.DefenseText(def), c != null ? HomeKinds.DefenseText(def + dDef) + " " + HomeKit.Diff(dDef) : "—", 32f);
         Row3(list, "会心", $"{crit * 100f:0}%", W(crit * 100f, dCrit * 100f, "%"), 32f);
         string Ef(AccessoryInventoryItem a) { if (a == null) return "—"; var m = HomeKinds.AccessoryMain(a.accessoryData, a.level); return $"{m.label} {m.value}"; }
         Row3(list, "主な効き目", b != null ? "基準 " + Ef(b) : "—", Ef(c), 32f);
