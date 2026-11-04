@@ -63,10 +63,10 @@ public static class HomeKit
 
     // ─── 大きさ（基準の画面：幅 1000）───
     public const float Side = 24f;        // 画面の左右の余白
-    public const float RowH = 100f;       // 一覧の1行
-    public const float HeaderH = 96f;     // 見出しの段
+    public const float RowH = 120f;       // 一覧の1行
+    public const float HeaderH = 100f;    // 見出しの段
     public const float FooterH = 128f;    // 下の一段
-    public const float ChipH = 52f;       // 絞り込みの札
+    public const float ChipH = 58f;       // 絞り込みの札
     public const float Radius = 1f;       // 角丸の絵の倍率
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -263,7 +263,7 @@ public static class HomeKit
     }
 
     // 絞り込みの札（押すと点く）
-    public static Button Chip(Transform parent, string label, bool on, UnityAction onClick, Color? onColor = null, float fontSize = 22f)
+    public static Button Chip(Transform parent, string label, bool on, UnityAction onClick, Color? onColor = null, float fontSize = 24f)
     {
         Color bg = on ? (onColor ?? Dark) : Card;
         Image img = Box(parent, bg, "Chip_" + label, true);
@@ -281,7 +281,7 @@ public static class HomeKit
     }
 
     // 画面の切り替え（武器／スキル／アクセサリ など。横いっぱいに等分）
-    public static Button[] Segments(Transform parent, string[] labels, int on, System.Action<int> onPick, float h = 64f, float fontSize = 28f)
+    public static Button[] Segments(Transform parent, string[] labels, int on, System.Action<int> onPick, float h = 64f, float fontSize = 30f)
     {
         RectTransform row = HRow(parent, h, 6f, TextAnchor.MiddleCenter);
         Button[] result = new Button[labels.Length];
@@ -447,13 +447,13 @@ public static class HomeKit
     }
 
     // 見出し（一覧の中の区切り）：太い文字＋右に小さな情報＋下線
-    public static TextMeshProUGUI Section(Transform parent, string title, string right = null, float h = 48f)
+    public static TextMeshProUGUI Section(Transform parent, string title, string right = null, float h = 50f)
     {
         RectTransform rt = Rect(parent, "Section_" + title);
         Size(rt, -1f, h);
-        TextMeshProUGUI t = Text(rt, title, 28f, Ink, TextAlignmentOptions.BottomLeft, "Title", true);
+        TextMeshProUGUI t = Text(rt, title, 30f, Ink, TextAlignmentOptions.BottomLeft, "Title", true);
         Fill(t.rectTransform, 4f, 0f, 200f, 6f);
-        TextMeshProUGUI r = Text(rt, right ?? "", 22f, Sub, TextAlignmentOptions.BottomRight, "Right");
+        TextMeshProUGUI r = Text(rt, right ?? "", 24f, Sub, TextAlignmentOptions.BottomRight, "Right");
         Fill(r.rectTransform, 200f, 0f, 4f, 7f);
         Image line = Flat(rt, Line, "Line");
         Bottom(line.rectTransform, 0f, 2f);
@@ -468,7 +468,7 @@ public static class HomeKit
     }
 
     // 「名前　　　値」の1行
-    public static TextMeshProUGUI KV(Transform parent, string key, string value, Color? valueColor = null, float h = 44f, float size = 26f)
+    public static TextMeshProUGUI KV(Transform parent, string key, string value, Color? valueColor = null, float h = 48f, float size = 28f)
     {
         RectTransform rt = Rect(parent, "KV_" + key);
         Size(rt, -1f, h);
@@ -635,12 +635,12 @@ public static class HomeKit
         }
     }
 
-    public static Image RingImage(Transform parent, Color color, float diameter, string name = "Ring")
+    public static Image RingImage(Transform parent, Color color, float diameter, string name = "Ring", float yRatio = 1f)
     {
         RectTransform rt = Rect(parent, name);
         Image img = rt.gameObject.AddComponent<Image>();
         img.sprite = Ring; img.color = color; img.raycastTarget = false;
-        Center(rt, diameter, diameter);
+        Center(rt, diameter, diameter * Mathf.Max(0.05f, yRatio));   // 楕円の軌道は縦の比率で
         return img;
     }
 

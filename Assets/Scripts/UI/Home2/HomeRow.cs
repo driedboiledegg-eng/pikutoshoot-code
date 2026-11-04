@@ -66,21 +66,21 @@ public class HomeRow : MonoBehaviour
         pickEdge = HomeKit.Outline(rt, HomeKit.Dark, "Picked", true);
 
         iconHolder = HomeKit.Rect(rt, "IconHolder");
-        HomeKit.TL(iconHolder, 10f, 10f, 80f, 80f);
+        HomeKit.TL(iconHolder, 12f, 12f, 96f, 96f);
 
-        nameText = HomeKit.Text(rt, "", 28f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Name", true);
-        HomeKit.TL(nameText.rectTransform, 104f, 10f, 520f, 42f);
-        noteText = HomeKit.Text(rt, "", 20f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Note");
-        HomeKit.TL(noteText.rectTransform, 104f, 56f, 200f, 32f);
-        badgeRow = HomeKit.HRow(rt, 26f, 4f, TextAnchor.MiddleLeft, 0, 0, "Badges");
-        HomeKit.TL(badgeRow, 104f, 58f, 300f, 26f);
+        nameText = HomeKit.Text(rt, "", 32f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Name", true);
+        HomeKit.TL(nameText.rectTransform, 122f, 12f, 520f, 46f);
+        noteText = HomeKit.Text(rt, "", 22f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Note");
+        HomeKit.TL(noteText.rectTransform, 122f, 66f, 200f, 34f);
+        badgeRow = HomeKit.HRow(rt, 30f, 4f, TextAnchor.MiddleLeft, 0, 0, "Badges");
+        HomeKit.TL(badgeRow, 122f, 68f, 300f, 30f);
 
-        valueText = HomeKit.Text(rt, "", 32f, HomeKit.Ink, TextAlignmentOptions.MidlineRight, "Value", true);
-        HomeKit.TR(valueText.rectTransform, 112f, 8f, 230f, 46f);
-        valueLabelText = HomeKit.Text(rt, "", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "ValueLabel");
-        HomeKit.TR(valueLabelText.rectTransform, 112f, 50f, 230f, 24f);
-        valueNoteText = HomeKit.Text(rt, "", 16f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "ValueNote");
-        HomeKit.TR(valueNoteText.rectTransform, 112f, 72f, 230f, 20f);
+        valueText = HomeKit.Text(rt, "", 38f, HomeKit.Ink, TextAlignmentOptions.MidlineRight, "Value", true);
+        HomeKit.TR(valueText.rectTransform, 120f, 10f, 240f, 50f);
+        valueLabelText = HomeKit.Text(rt, "", 20f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "ValueLabel");
+        HomeKit.TR(valueLabelText.rectTransform, 120f, 60f, 240f, 26f);
+        valueNoteText = HomeKit.Text(rt, "", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "ValueNote");
+        HomeKit.TR(valueNoteText.rectTransform, 120f, 86f, 240f, 22f);
         countBox = HomeKit.Box(rt, HomeKit.Paper2, "Count");
         HomeKit.Outline(countBox.transform, HomeKit.Line, "Edge");
         countText = HomeKit.Text(countBox.transform, "", 18f, HomeKit.Ink, TextAlignmentOptions.Center, "T", true);
@@ -88,12 +88,12 @@ public class HomeRow : MonoBehaviour
         countBox.gameObject.SetActive(false);
         indent = HomeKit.Flat(rt, HomeKit.Line, "Indent");
         indent.gameObject.SetActive(false);
-        diffText = HomeKit.Text(rt, "", 24f, HomeKit.Ink, TextAlignmentOptions.MidlineRight, "Diff", true);
-        HomeKit.TR(diffText.rectTransform, 14f, 8f, 94f, 46f);
-        markText = HomeKit.Text(rt, "", 22f, HomeKit.Primary, TextAlignmentOptions.MidlineRight, "Mark", true);
-        HomeKit.TR(markText.rectTransform, 14f, 56f, 94f, 30f);
-        checkText = HomeKit.Text(rt, "✓", 40f, HomeKit.Light, TextAlignmentOptions.Center, "Check", true);
-        HomeKit.TL(checkText.rectTransform, 10f, 10f, 80f, 80f);
+        diffText = HomeKit.Text(rt, "", 28f, HomeKit.Ink, TextAlignmentOptions.MidlineRight, "Diff", true);
+        HomeKit.TR(diffText.rectTransform, 14f, 10f, 100f, 50f);
+        markText = HomeKit.Text(rt, "", 24f, HomeKit.Primary, TextAlignmentOptions.MidlineRight, "Mark", true);
+        HomeKit.TR(markText.rectTransform, 14f, 64f, 100f, 34f);
+        checkText = HomeKit.Text(rt, "✓", 44f, HomeKit.Light, TextAlignmentOptions.Center, "Check", true);
+        HomeKit.TL(checkText.rectTransform, 12f, 12f, 96f, 96f);
         checkText.gameObject.SetActive(false);
 
         button = gameObject.AddComponent<Button>();
@@ -116,7 +116,7 @@ public class HomeRow : MonoBehaviour
         group.alpha = i.dim ? 0.55f : 1f;
 
         HomeKit.Clear(iconHolder);
-        RectTransform frame = HomeKit.IconFrame(iconHolder, i.unknown ? null : i.icon, i.unknown ? 0 : i.rarity, 80f, i.unknown ? 0 : i.level, "Icon", i.dim);
+        RectTransform frame = HomeKit.IconFrame(iconHolder, i.unknown ? null : i.icon, i.unknown ? 0 : i.rarity, i.child ? 80f : 96f, i.unknown ? 0 : i.level, "Icon", i.dim);
         HomeKit.Fill(frame);
         if (i.unknown)
         {
@@ -139,39 +139,39 @@ public class HomeRow : MonoBehaviour
         {
             countText.text = $"×{i.count} {(i.expanded ? "▴" : "▾")}";
             float nw = Mathf.Min(nameText.GetPreferredValues(nameText.text).x, 420f);
-            HomeKit.TL(countBox.rectTransform, 104f + nw + 10f, 16f, 90f, 32f);
+            HomeKit.TL(countBox.rectTransform, 122f + nw + 10f, 18f, 100f, 36f);
         }
         // まとめの中の1つ：段を下げる
         indent.gameObject.SetActive(i.child);
         if (i.child)
         {
-            HomeKit.TL(indent.rectTransform, 0f, 0f, 8f, HomeKit.RowH);
-            HomeKit.TL(iconHolder, 34f, 18f, 64f, 64f);
-            HomeKit.TL(checkText.rectTransform, 34f, 18f, 64f, 64f);
+            HomeKit.TL(indent.rectTransform, 0f, 0f, 10f, HomeKit.RowH);
+            HomeKit.TL(iconHolder, 40f, 20f, 80f, 80f);
+            HomeKit.TL(checkText.rectTransform, 40f, 20f, 80f, 80f);
         }
         else
         {
-            HomeKit.TL(iconHolder, 10f, 10f, 80f, 80f);
-            HomeKit.TL(checkText.rectTransform, 10f, 10f, 80f, 80f);
+            HomeKit.TL(iconHolder, 12f, 12f, 96f, 96f);
+            HomeKit.TL(checkText.rectTransform, 12f, 12f, 96f, 96f);
         }
         bool hasBadges = i.badges != null && i.badges.Length > 0;
         noteText.text = i.note ?? "";
-        noteText.rectTransform.anchoredPosition = new Vector2(hasBadges ? 104f + 30f * i.badges.Length + 8f : 104f, -56f);
+        noteText.rectTransform.anchoredPosition = new Vector2(hasBadges ? 122f + 34f * i.badges.Length + 8f : 122f, -66f);
         HomeKit.Clear(badgeRow);
-        if (hasBadges) foreach (HomeKinds.Badge b in i.badges) HomeKit.Badge(badgeRow, b, 26f);
+        if (hasBadges) foreach (HomeKinds.Badge b in i.badges) HomeKit.Badge(badgeRow, b, 30f);
         bool hasGems = i.gems != null && i.gems.Length > 0;
         if (hasGems)
         {
-            if (hasBadges) { RectTransform gap = HomeKit.Rect(badgeRow, "Gap"); HomeKit.Size(gap, 6f, 26f); }
+            if (hasBadges) { RectTransform gap = HomeKit.Rect(badgeRow, "Gap"); HomeKit.Size(gap, 6f, 30f); }
             foreach (HomeKinds.Badge g in i.gems)
             {
                 bool empty = string.IsNullOrEmpty(g.ch);
-                Image dot = HomeKit.Dot(badgeRow, g.color, 24f, "Gem");
+                Image dot = HomeKit.Dot(badgeRow, g.color, 28f, "Gem");
                 if (empty) { Image ring = HomeKit.Rect(dot.transform, "Ring").gameObject.AddComponent<Image>(); ring.sprite = HomeKit.Ring; ring.color = new Color(0f, 0f, 0f, 0.3f); ring.raycastTarget = false; HomeKit.Fill(ring.rectTransform); }
-                else { TextMeshProUGUI gt = HomeKit.Text(dot.transform, g.ch, 14f, HomeKit.Light, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(gt.rectTransform); }
+                else { TextMeshProUGUI gt = HomeKit.Text(dot.transform, g.ch, 17f, HomeKit.Light, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(gt.rectTransform); }
                 if (!string.IsNullOrEmpty(g.tip)) LongPressTip.Add(dot, () => g.tip);
             }
-            noteText.rectTransform.anchoredPosition = new Vector2(noteText.rectTransform.anchoredPosition.x + 30f * i.gems.Length + 6f, -56f);
+            noteText.rectTransform.anchoredPosition = new Vector2(noteText.rectTransform.anchoredPosition.x + 34f * i.gems.Length + 6f, -66f);
         }
         badgeRow.gameObject.SetActive(hasBadges || hasGems);
 

@@ -78,6 +78,14 @@ public class SkillBarPreview : MonoBehaviour
         float width = root.rect.width;
         if (width < 10f) width = 400f;
         float s = (width - 8f) / BattleWidth;   // ステージの単位 → この窓の単位
+        // ★ 2026-11-04 低い窓（ビルドの画面）では高さにも合わせる
+        float height = root.rect.height;
+        if (height > 10f)
+        {
+            int rowsGuess = GameSettings.CooldownPlacement == 1 && cards.Count > MaxPerRow ? 2 : 1;
+            float maxCard = (height - 64f - (rowsGuess - 1) * Gap * s) / rowsGuess;
+            if (maxCard > 10f) s = Mathf.Min(s, maxCard / CardSize);
+        }
 
         // 自動・常時：右上に小さく（ステージと同じ比率だと小さすぎるので、下限 56）
         float autoSize = Mathf.Max(56f, AutoSize * s);

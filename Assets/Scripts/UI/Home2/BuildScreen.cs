@@ -29,6 +29,7 @@ public class BuildScreen : MonoBehaviour
     object focused, baseItem;
     string filter = "全部";
     int sortMode;            // 0 火力順 1 入手順 2 レア度順
+    bool groupSame = true;   // 同じ物（Lvに関わらず）を1行にまとめる
     readonly HashSet<string> expanded = new HashSet<string>();
     readonly List<(HomeRow row, List<object> members)> rows = new List<(HomeRow, List<object>)>();
     WeaponPreview preview;
@@ -75,11 +76,11 @@ public class BuildScreen : MonoBehaviour
         RectTransform body = frame.body;
 
         segRow = HomeKit.Rect(body, "SegRow");
-        HomeKit.Top(segRow, 0f, 60f);
+        HomeKit.Top(segRow, 0f, 64f);
 
         // ビルドの札（横に送る）＋保存
         RectTransform strip = HomeKit.Rect(body, "BuildStrip");
-        HomeKit.Top(strip, 68f, 66f);
+        HomeKit.Top(strip, 72f, 70f);
         RectTransform scrollRt = HomeKit.Rect(strip, "Scroll");
         HomeKit.Fill(scrollRt, 0f, 0f, 150f, 0f);
         ScrollRect sr = scrollRt.gameObject.AddComponent<ScrollRect>();
@@ -87,39 +88,39 @@ public class BuildScreen : MonoBehaviour
         HomeKit.Fill(vp);
         vp.gameObject.AddComponent<RectMask2D>();
         Image vi = vp.gameObject.AddComponent<Image>(); vi.color = new Color(0f, 0f, 0f, 0f);
-        buildRow = HomeKit.HRow(vp, 60f, 6f, TextAnchor.MiddleLeft, 0, 0, "Builds");
+        buildRow = HomeKit.HRow(vp, 66f, 6f, TextAnchor.MiddleLeft, 0, 0, "Builds");
         buildRow.anchorMin = new Vector2(0f, 0f); buildRow.anchorMax = new Vector2(0f, 1f); buildRow.pivot = new Vector2(0f, 0.5f);
         buildRow.offsetMin = buildRow.offsetMax = Vector2.zero;
         ContentSizeFitter f = buildRow.gameObject.AddComponent<ContentSizeFitter>();
         f.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         sr.viewport = vp; sr.content = buildRow; sr.horizontal = true; sr.vertical = false;
         sr.movementType = ScrollRect.MovementType.Clamped;
-        saveButton = HomeKit.Button(strip, "保存", HomeKit.Btn.Primary, OpenSaveSheet, 26f, "SaveButton");
-        HomeKit.TR((RectTransform)saveButton.transform, 0f, 3f, 140f, 60f);
+        saveButton = HomeKit.Button(strip, "保存", HomeKit.Btn.Primary, OpenSaveSheet, 28f, "SaveButton");
+        HomeKit.TR((RectTransform)saveButton.transform, 0f, 2f, 140f, 66f);
 
         // 装備中
         Image eqBg = HomeKit.Box(body, HomeKit.Paper2, "EquippedBg");
-        HomeKit.Top(eqBg.rectTransform, 142f, 104f);
-        TextMeshProUGUI eqLabel = HomeKit.Text(eqBg.transform, "装備中", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Label");
-        HomeKit.TL(eqLabel.rectTransform, 10f, 4f, 200f, 24f);
-        TextMeshProUGUI eqHint = HomeKit.Text(eqBg.transform, "押す＝基準　長押し＝詳細", 16f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "Hint");
-        HomeKit.TR(eqHint.rectTransform, 10f, 4f, 400f, 24f);
-        equipRow = HomeKit.HRow(eqBg.transform, 76f, 8f, TextAnchor.MiddleLeft, 0, 0, "Slots");
-        HomeKit.Fill(equipRow, 10f, 26f, 10f, 2f);
+        HomeKit.Top(eqBg.rectTransform, 150f, 124f);
+        TextMeshProUGUI eqLabel = HomeKit.Text(eqBg.transform, "装備中", 20f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Label");
+        HomeKit.TL(eqLabel.rectTransform, 10f, 4f, 200f, 26f);
+        TextMeshProUGUI eqHint = HomeKit.Text(eqBg.transform, "押す＝基準　長押し＝詳細", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "Hint");
+        HomeKit.TR(eqHint.rectTransform, 10f, 4f, 400f, 26f);
+        equipRow = HomeKit.HRow(eqBg.transform, 92f, 8f, TextAnchor.MiddleLeft, 0, 0, "Slots");
+        HomeKit.Fill(equipRow, 10f, 28f, 10f, 4f);
 
         // 見比べ
         compare = HomeKit.Rect(body, "Compare");
-        HomeKit.Top(compare, 254f, 330f);
+        HomeKit.Top(compare, 282f, 360f);
         Image cmpBg = HomeKit.Box(compare, HomeKit.Paper2, "Bg");
         HomeKit.Fill(cmpBg.rectTransform);
 
         // 絞り込み・並び
         chipRow = HomeKit.Rect(body, "Chips");
-        HomeKit.Top(chipRow, 592f, HomeKit.ChipH);
+        HomeKit.Top(chipRow, 650f, HomeKit.ChipH);
 
         // 一覧
         RectTransform listArea = HomeKit.Rect(body, "ListArea");
-        HomeKit.Fill(listArea, 0f, 592f + HomeKit.ChipH + 8f, 0f, 0f);
+        HomeKit.Fill(listArea, 0f, 650f + HomeKit.ChipH + 8f, 0f, 0f);
         Image back = HomeKit.Box(listArea, HomeKit.Paper2, "Back");
         HomeKit.Fill(back.rectTransform);
         ScrollRect scroll = HomeKit.Scroll(listArea, out listContent, 6f, 8);
@@ -152,7 +153,7 @@ public class BuildScreen : MonoBehaviour
     void BuildTop()
     {
         HomeKit.Clear(segRow);
-        segs = HomeKit.Segments(segRow, TabNames, tab, SetTab, 60f, 26f);
+        segs = HomeKit.Segments(segRow, TabNames, tab, SetTab, 64f, 30f);
         HomeKit.Fill((RectTransform)segs[0].transform.parent);
         if (preview != null) { Destroy(preview.gameObject); preview = null; }
         skillPreview = null; ringLayer = null;
@@ -160,17 +161,17 @@ public class BuildScreen : MonoBehaviour
         if (tab == 0)
         {
             Image win = HomeKit.Box(compare, HomeKit.Window, "Window", true);
-            HomeKit.TL(win.rectTransform, 8f, 8f, 314f, 314f);
+            HomeKit.TL(win.rectTransform, 8f, 8f, 344f, 344f);
             preview = WeaponPreview.Attach(win.rectTransform, 4f);
             ringLayer = HomeKit.Rect(win.transform, "Rings");
             HomeKit.Fill(ringLayer);
-            TextMeshProUGUI lg = HomeKit.Text(win.transform, "<color=#E0B040>●</color> 基準　<color=#60C0F0>●</color> 候補　薄い輪＝長押し", 14f, HomeKit.Light, TextAlignmentOptions.TopLeft, "Legend");
-            HomeKit.TL(lg.rectTransform, 8f, 6f, 300f, 22f);
+            TextMeshProUGUI lg = HomeKit.Text(win.transform, "<color=#E0B040>●</color> 基準　<color=#60C0F0>●</color> 候補　薄い輪＝長押し", 16f, HomeKit.Light, TextAlignmentOptions.TopLeft, "Legend");
+            HomeKit.TL(lg.rectTransform, 8f, 6f, 330f, 24f);
         }
         else if (tab == 1)
         {
             Image win = HomeKit.Box(compare, HomeKit.Window, "Window", true);
-            HomeKit.Top(win.rectTransform, 8f, 190f, 8f, 8f);
+            HomeKit.Top(win.rectTransform, 8f, 220f, 8f, 8f);
             skillPreview = SkillBarPreview.Attach(win.rectTransform);
         }
     }
@@ -191,6 +192,14 @@ public class BuildScreen : MonoBehaviour
         RefreshChips();
         RefreshList();
         RefreshFooter();
+        if (skillPreview != null && isActiveAndEnabled) StartCoroutine(RefreshSkillPreviewLater());
+    }
+
+    // 窓の大きさが決まった次のフレームで、ステージの並びを描く
+    System.Collections.IEnumerator RefreshSkillPreviewLater()
+    {
+        yield return null;
+        if (skillPreview != null) skillPreview.Refresh();
     }
 
     static bool StillOwned(object o)
@@ -340,9 +349,9 @@ public class BuildScreen : MonoBehaviour
             object it = o;
             bool auto = o is SkillInventoryItem s2 && SkillSlotManager.IsAutoOrPassive(s2.skillData);
             Image holder = HomeKit.Box(equipRow, new Color(0f, 0f, 0f, 0f), "Slot", true);
-            HomeKit.Size(holder, auto ? 56f : 76f, 76f);
-            RectTransform fr = HomeKit.IconFrame(holder.transform, HomeKinds.IconOf(o), HomeKinds.RarityOf(o), auto ? 56f : 76f, HomeKinds.LevelOf(o));
-            HomeKit.Fill(fr, 0f, auto ? 10f : 0f, 0f, auto ? 10f : 0f);
+            HomeKit.Size(holder, auto ? 68f : 92f, 92f);
+            RectTransform fr = HomeKit.IconFrame(holder.transform, HomeKinds.IconOf(o), HomeKinds.RarityOf(o), auto ? 68f : 92f, HomeKinds.LevelOf(o));
+            HomeKit.Fill(fr, 0f, auto ? 12f : 0f, 0f, auto ? 12f : 0f);
             if (o == baseItem) HomeKit.Outline(holder.transform, HomeKit.Gold, "Edge", true);
             Button b = holder.gameObject.AddComponent<Button>(); b.targetGraphic = holder; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() => TapRow(it));
@@ -354,14 +363,14 @@ public class BuildScreen : MonoBehaviour
         for (int i = eq.Count; i < max; i++)
         {
             Image e = HomeKit.Box(equipRow, new Color(0f, 0f, 0f, 0.08f), "Empty");
-            HomeKit.Size(e, 76f, 76f);
+            HomeKit.Size(e, 92f, 92f);
             HomeKit.Outline(e.transform, HomeKit.Line, "Edge");
-            TextMeshProUGUI t = HomeKit.Text(e.transform, "空き", 16f, HomeKit.Sub, TextAlignmentOptions.Center, "T"); HomeKit.Fill(t.rectTransform);
+            TextMeshProUGUI t = HomeKit.Text(e.transform, "空き", 18f, HomeKit.Sub, TextAlignmentOptions.Center, "T"); HomeKit.Fill(t.rectTransform);
         }
         if (tab == 1)
         {
-            TextMeshProUGUI hint = HomeKit.Text(equipRow, $"コスト {HomeKinds.SkillCostUsed()}/{HomeKinds.SkillCostMax()}\nドラッグで並び替え", 15f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Hint", false, true);
-            HomeKit.Size(hint, 180f, 76f);
+            TextMeshProUGUI hint = HomeKit.Text(equipRow, $"コスト {HomeKinds.SkillCostUsed()}/{HomeKinds.SkillCostMax()}\nドラッグで並び替え", 17f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Hint", false, true);
+            HomeKit.Size(hint, 190f, 92f);
         }
     }
 
@@ -387,15 +396,15 @@ public class BuildScreen : MonoBehaviour
         return list;
     }
 
-    void Row3(RectTransform list, string k, string a, string b, float h = 34f, bool head = false)
+    void Row3(RectTransform list, string k, string a, string b, float h = 40f, bool head = false)
     {
         RectTransform rt = HomeKit.Rect(list, "R_" + k);
         HomeKit.Size(rt, -1f, h);
-        TextMeshProUGUI kt = HomeKit.Text(rt, k, head ? 16f : 18f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "K");
+        TextMeshProUGUI kt = HomeKit.Text(rt, k, head ? 18f : 22f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "K");
         kt.rectTransform.anchorMin = new Vector2(0f, 0f); kt.rectTransform.anchorMax = new Vector2(0.2f, 1f); kt.rectTransform.offsetMin = kt.rectTransform.offsetMax = Vector2.zero;
-        TextMeshProUGUI at = HomeKit.Text(rt, a, head ? 16f : 20f, head ? new Color(0.69f, 0.48f, 0.06f) : HomeKit.Ink, TextAlignmentOptions.MidlineRight, "A", head);
+        TextMeshProUGUI at = HomeKit.Text(rt, a, head ? 18f : 24f, head ? new Color(0.69f, 0.48f, 0.06f) : HomeKit.Ink, TextAlignmentOptions.MidlineRight, "A", head);
         at.rectTransform.anchorMin = new Vector2(0.2f, 0f); at.rectTransform.anchorMax = new Vector2(0.58f, 1f); at.rectTransform.offsetMin = at.rectTransform.offsetMax = Vector2.zero;
-        TextMeshProUGUI bt = HomeKit.Text(rt, b, head ? 16f : 20f, head ? new Color(0.16f, 0.50f, 0.72f) : HomeKit.Ink, TextAlignmentOptions.MidlineRight, "B", head);
+        TextMeshProUGUI bt = HomeKit.Text(rt, b, head ? 18f : 24f, head ? new Color(0.16f, 0.50f, 0.72f) : HomeKit.Ink, TextAlignmentOptions.MidlineRight, "B", head);
         bt.rectTransform.anchorMin = new Vector2(0.58f, 0f); bt.rectTransform.anchorMax = new Vector2(1f, 1f); bt.rectTransform.offsetMin = bt.rectTransform.offsetMax = Vector2.zero;
         if (!head) { Image line = HomeKit.Flat(rt, new Color(HomeKit.Line.r, HomeKit.Line.g, HomeKit.Line.b, 0.35f), "Line"); HomeKit.Bottom(line.rectTransform, 0f, 1f); }
     }
@@ -403,11 +412,11 @@ public class BuildScreen : MonoBehaviour
     void CompareWeapon()
     {
         InventoryItem b = baseItem as InventoryItem, c = focused as InventoryItem;
-        RectTransform list = Table(compare, 332f, 8f, 8f, 8f);
-        Row3(list, "", b != null ? "基準：" + b.weaponData.weaponName : "基準：なし", c != null ? "候補：" + c.weaponData.weaponName : "候補：行を押す", 30f, true);
+        RectTransform list = Table(compare, 362f, 8f, 8f, 8f);
+        Row3(list, "", b != null ? "基準：" + b.weaponData.weaponName : "基準：なし", c != null ? "候補：" + c.weaponData.weaponName : "候補：行を押す", 32f, true);
         if (b == null && c == null)
         {
-            HomeKit.Paragraph(list, "装備中の札を押すと基準、下の行を押すと候補。ここで差を見比べる", 18f, HomeKit.Sub);
+            HomeKit.Paragraph(list, "装備中の札を押すと基準、下の行を押すと候補。ここで差を見比べる", 22f, HomeKit.Sub);
         }
         else
         {
@@ -430,15 +439,16 @@ public class BuildScreen : MonoBehaviour
         HomeKit.Clear(ringLayer);
         RectTransform win = (RectTransform)ringLayer.parent;
         float ppu = (win.rect.height / 2f) / Mathf.Max(0.5f, preview != null ? preview.CameraSize : 3f);
+        float Ratio(InventoryItem w) => w.weaponData.orbitShape == OrbitShape.Ellipse ? w.weaponData.orbitEllipseRatio : 1f;   // 楕円は縦の比率
         if (b != null)
         {
-            HomeKit.RingImage(ringLayer, new Color(0.88f, 0.70f, 0.25f, 0.9f), b.weaponData.defaultRadius * 2f * ppu, "Base");
-            HomeKit.RingImage(ringLayer, new Color(0.88f, 0.70f, 0.25f, 0.3f), b.weaponData.altRadius * 2f * ppu, "BaseAlt");
+            HomeKit.RingImage(ringLayer, new Color(0.88f, 0.70f, 0.25f, 0.9f), b.weaponData.defaultRadius * 2f * ppu, "Base", Ratio(b));
+            HomeKit.RingImage(ringLayer, new Color(0.88f, 0.70f, 0.25f, 0.3f), b.weaponData.altRadius * 2f * ppu, "BaseAlt", Ratio(b));
         }
         if (c != null)
         {
-            HomeKit.RingImage(ringLayer, new Color(0.38f, 0.75f, 0.94f, 0.9f), c.weaponData.defaultRadius * 2f * ppu, "Cmp");
-            HomeKit.RingImage(ringLayer, new Color(0.38f, 0.75f, 0.94f, 0.3f), c.weaponData.altRadius * 2f * ppu, "CmpAlt");
+            HomeKit.RingImage(ringLayer, new Color(0.38f, 0.75f, 0.94f, 0.9f), c.weaponData.defaultRadius * 2f * ppu, "Cmp", Ratio(c));
+            HomeKit.RingImage(ringLayer, new Color(0.38f, 0.75f, 0.94f, 0.3f), c.weaponData.altRadius * 2f * ppu, "CmpAlt", Ratio(c));
         }
     }
 
@@ -446,19 +456,19 @@ public class BuildScreen : MonoBehaviour
     {
         SkillInventoryItem b = baseItem as SkillInventoryItem, c = focused as SkillInventoryItem;
         int used = HomeKinds.SkillCostUsed(), max = HomeKinds.SkillCostMax();
-        RectTransform list = Table(compare, 8f, 204f, 8f, 8f);
+        RectTransform list = Table(compare, 8f, 234f, 8f, 8f);
         // コストのゲージ
         RectTransform gauge = HomeKit.Rect(list, "Gauge");
         HomeKit.Size(gauge, -1f, 34f);
         int after = c != null ? used + c.skillData.skillCost : used;
-        TextMeshProUGUI gt = HomeKit.Text(gauge, c != null ? $"コスト {used} → <color=#{HomeKit.Hex(after > max ? HomeKit.Bad : HomeKit.Good)}>{after}</color> / {max}" : $"コスト {used} / {max}", 18f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "T");
+        TextMeshProUGUI gt = HomeKit.Text(gauge, c != null ? $"コスト {used} → <color=#{HomeKit.Hex(after > max ? HomeKit.Bad : HomeKit.Good)}>{after}</color> / {max}" : $"コスト {used} / {max}", 22f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "T");
         HomeKit.TL(gt.rectTransform, 0f, 0f, 400f, 22f);
         Image back = HomeKit.Box(gauge, new Color(0f, 0f, 0f, 0.15f), "Bar");
         HomeKit.Bottom(back.rectTransform, 0f, 8f);
         Image fill = HomeKit.Box(back.transform, after > max ? HomeKit.Bad : HomeKit.Sup, "Fill");
         HomeKit.Fill(fill.rectTransform);
         HomeKit.SetMeter(fill, max > 0 ? (float)after / max : 0f);
-        Row3(list, "", b != null ? "基準：" + b.skillData.skillName : "基準：なし", c != null ? "候補：" + c.skillData.skillName : "候補：行を押す", 26f, true);
+        Row3(list, "", b != null ? "基準：" + b.skillData.skillName : "基準：なし", c != null ? "候補：" + c.skillData.skillName : "候補：行を押す", 28f, true);
         string L(SkillInventoryItem s)
         {
             if (s == null) return "—";
@@ -467,14 +477,14 @@ public class BuildScreen : MonoBehaviour
             string heal = HomeKinds.SkillHealText(lv);
             return $"コスト{s.skillData.skillCost}　MP{lv.mpCost}　CT{lv.cooldown:0.#}秒　" + (p > 0f ? $"火力{p:0}" : heal != "" ? $"回復{heal}" : HomeKinds.SkillRole(s.skillData));
         }
-        Row3(list, "中身", L(b), L(c), 30f);
+        Row3(list, "中身", L(b), L(c), 34f);
     }
 
     void CompareAccessory()
     {
         AccessoryInventoryItem b = baseItem as AccessoryInventoryItem, c = focused as AccessoryInventoryItem;
         RectTransform list = Table(compare, 8f, 8f, 8f, 8f);
-        Row3(list, "", "今の合計", c != null ? $"「{c.accessoryData.accessoryName}」を付けたら" : "候補：行を押す", 30f, true);
+        Row3(list, "", "今の合計", c != null ? $"「{c.accessoryData.accessoryName}」を付けたら" : "候補：行を押す", 32f, true);
         float hp = HomeKinds.PlayerMaxHp(), mp = HomeKinds.PlayerMaxMp(), atk = HomeKinds.PlayerAttack(), def = HomeKinds.PlayerDefense(), crit = HomeKinds.PlayerCrit();
         float dHp = 0f, dMp = 0f, dAtk = 0f, dDef = 0f, dCrit = 0f;
         if (c != null)
@@ -522,7 +532,8 @@ public class BuildScreen : MonoBehaviour
             HomeKit.Chip(row, f, filter == f, () => { filter = name; Refresh(); }, null, 18f);
         }
         RectTransform gap = HomeKit.Rect(row, "Gap"); HomeKit.Size(gap, 0f, 10f, 1f);
-        HomeKit.Chip(row, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; Refresh(); }, null, 18f);
+        HomeKit.Chip(row, "まとめ", groupSame, () => { groupSame = !groupSame; Refresh(); }, HomeKit.Gold, 20f);
+        HomeKit.Chip(row, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; Refresh(); }, null, 20f);
     }
 
     // ─── 一覧 ───
@@ -552,7 +563,8 @@ public class BuildScreen : MonoBehaviour
         return v != 0 ? v : HomeKinds.RarityOf(y).CompareTo(HomeKinds.RarityOf(x));
     }
 
-    static string GroupKey(object o) => HomeKinds.DataOf(o) != null ? HomeKinds.DataOf(o).name + "#" + HomeKinds.LevelOf(o) : HomeKinds.IdOf(o);
+    // 同じ物は Lv・限界突破に関わらず1行（「まとめ」が切ってあれば1つずつ）
+    string GroupKey(object o) => !groupSame ? HomeKinds.IdOf(o) : HomeKinds.DataOf(o) != null ? HomeKinds.DataOf(o).name : HomeKinds.IdOf(o);
 
     void RefreshList()
     {
@@ -574,13 +586,14 @@ public class BuildScreen : MonoBehaviour
             if (!byKey.TryGetValue(key, out List<object> g)) { g = new List<object>(); byKey[key] = g; groups.Add(g); }
             g.Add(o);
         }
+        foreach (List<object> g in groups) g.Sort((x, y) => { int c = HomeKinds.LevelOf(y).CompareTo(HomeKinds.LevelOf(x)); return c != 0 ? c : Compare(x, y, all); });   // Lvの高い物を先頭に
 
         HomeKit.Section(listContent, "装備中", $"{eq.Count}　押す＝基準　もう一度＝外す", 40f);
         foreach (object o in eq) AddRow(new List<object> { o }, false, false);
         HomeKit.Section(listContent, "持ち物", $"{rest.Count}　押す＝候補　もう一度＝装備　長押し＝詳細", 40f);
         foreach (List<object> g in groups)
         {
-            bool weaponGroup = g.Count > 1 && g[0] is InventoryItem;
+            bool weaponGroup = g.Count > 1 && (g[0] is InventoryItem || HomeKinds.LevelOf(g[0]) != HomeKinds.LevelOf(g[g.Count - 1]));   // 武器、またはLvがばらばらな物は開ける
             bool open = weaponGroup && expanded.Contains(GroupKey(g[0]));
             AddRow(g, open, false);
             if (open) foreach (object o in g) AddRow(new List<object> { o }, false, true);
@@ -610,7 +623,7 @@ public class BuildScreen : MonoBehaviour
             float v = 0f; foreach (object m in members) v = Mathf.Max(v, ValueOf(m));
             i.value = $"{v:0}"; i.valueLabel = guard ? "守り" : "火力"; i.valueNote = HomeKinds.WeaponHits(w.weaponData);
             i.gems = grouped ? null : HomeKinds.WeaponGems(w);
-            if (grouped) i.note = "刻印は1本ずつ違う ↓";
+            if (grouped) i.note = LevelRange(members) + "　刻印は1本ずつ違う ↓";
             if (baseItem is InventoryItem b && !members.Contains(b) && HomeKinds.IsGuard(b) == guard) i.diff = HomeKit.Diff(v - ValueOf(b));
             else if (members.Contains(baseItem)) i.diff = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>基準</color>";
         }
@@ -621,7 +634,7 @@ public class BuildScreen : MonoBehaviour
             string heal = HomeKinds.SkillHealText(lv);
             i.value = $"{s.skillData.skillCost}"; i.valueLabel = "コスト";
             i.valueNote = p > 0f ? $"火力 {p:0}" : heal != "" ? $"回復 {heal}" : "";
-            i.note = $"MP{lv.mpCost} CT{lv.cooldown:0.#}";
+            i.note = (grouped ? LevelRange(members) + "　" : "") + $"MP{lv.mpCost} CT{lv.cooldown:0.#}";
             if (!s.isEquipped) { int after = HomeKinds.SkillCostUsed() + s.skillData.skillCost, max = HomeKinds.SkillCostMax(); i.diff = $"<color=#{HomeKit.Hex(after > max ? HomeKit.Bad : HomeKit.Good)}>{after}/{max}</color>"; }
             else i.diff = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>{s.equipOrder}番</color>";
         }
@@ -629,6 +642,7 @@ public class BuildScreen : MonoBehaviour
         {
             var main = HomeKinds.AccessoryMain(a.accessoryData, a.level);
             i.value = main.value; i.valueLabel = main.label;
+            if (grouped) i.note = LevelRange(members);
             if (baseItem is AccessoryInventoryItem b && !members.Contains(b))
             {
                 var bm = HomeKinds.AccessoryMain(b.accessoryData, b.level);
@@ -639,7 +653,7 @@ public class BuildScreen : MonoBehaviour
         List<object> mem = members;
         i.onTap = () =>
         {
-            if (mem.Count > 1 && mem[0] is InventoryItem)
+            if (mem.Count > 1 && (mem[0] is InventoryItem || HomeKinds.LevelOf(mem[0]) != HomeKinds.LevelOf(mem[mem.Count - 1])))
             {
                 string key = GroupKey(mem[0]);
                 if (expanded.Contains(key)) expanded.Remove(key); else expanded.Add(key);
@@ -649,6 +663,14 @@ public class BuildScreen : MonoBehaviour
             TapRow(mem[0]);
         };
         rows.Add((HomeRow.Make(listContent, i), members));
+    }
+
+    // まとめ行の「Lv1〜3」（全部同じなら「Lv2 ×n」）
+    static string LevelRange(List<object> members)
+    {
+        int lo = int.MaxValue, hi = 0;
+        foreach (object m in members) { int l = HomeKinds.LevelOf(m); lo = Mathf.Min(lo, l); hi = Mathf.Max(hi, l); }
+        return lo == hi ? $"Lv{hi}" : $"Lv{lo}〜{hi}";
     }
 
     void TapRow(object o)
