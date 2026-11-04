@@ -69,6 +69,14 @@
   .pow small{display:block;font-size:9px;color:var(--sub)}
   .diff{width:36px;text-align:right;font-size:11px}
   .mark{width:16px;text-align:center;font-size:10px;color:var(--wax)}
+  .gems{display:flex;gap:2px;margin-left:6px}
+  .gem{width:15px;height:15px;border-radius:50%;font-size:9px;color:#fff;text-align:center;line-height:15px;border:1px solid #0006}
+  .gem.e{background:transparent;border:1px dashed var(--line)}
+  .g1{background:#d0552a}.g2{background:#3b7fd0}.g3{background:#6a9a2a}.g4{background:#8a5fb0}
+  .cnt{font-size:10px;color:var(--sub);margin-left:4px;border:1px solid var(--line);padding:0 4px;background:var(--paper2)}
+  .row.child{height:42px;background:#f1e4c4;border-left:6px solid var(--line);padding-left:10px}
+  .row.child .ico{width:32px;height:32px}
+  .hits{font-size:9px;color:var(--sub);display:block}
   .group{font-size:10px;color:var(--sub);background:var(--paper2);padding:2px 6px;margin-top:3px}
   /* 下の一段 */
   .foot{display:flex;gap:6px;margin-top:8px}
@@ -144,12 +152,16 @@
       <span class="chip c atk">攻</span><span class="chip c def">守</span><span class="chip c near">近</span><span class="chip c far">遠</span>
       <span class="sort">火力順 ▾</span>
     </div>
-    <div class="group">持ち物 29　押す＝候補　もう一度＝装備</div>
-    <div class="row cmp2"><div class="ico sr"><span class="lv">Lv1</span></div><div class="name"><b>咲き種の魔導書</b><div class="tags"><span class="tag mag">魔</span><span class="tag atk">攻</span><span class="tag far">遠</span></div></div><div class="pow">78<small>火力</small></div><div class="diff down">-7</div><div class="mark"></div></div>
-    <div class="row"><div class="ico ssr"><span class="lv">Lv1</span></div><div class="name"><b>世界樹の弓</b><div class="tags"><span class="tag mag">魔</span><span class="tag sup">補</span><span class="tag far">遠</span></div></div><div class="pow">64<small>火力</small></div><div class="diff down">-21</div><div class="mark">★</div></div>
-    <div class="row"><div class="ico"><span class="lv">Lv2</span></div><div class="name"><b>手斧</b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag near">近</span></div></div><div class="pow">58<small>火力</small></div><div class="diff down">-27</div><div class="mark"></div></div>
-    <div class="row"><div class="ico sr"><span class="lv">Lv1</span></div><div class="name"><b>粗末な木の盾</b><div class="tags"><span class="tag phy">物</span><span class="tag def">守</span><span class="tag near">近</span></div></div><div class="pow">40<small>守り</small></div><div class="diff"></div><div class="mark">🔒</div></div>
-    <div class="row"><div class="ico"><span class="lv">Lv1</span></div><div class="name"><b>ボロボロの魔導書 ×3</b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag far">遠</span></div></div><div class="pow">60<small>火力</small></div><div class="diff down">-25</div><div class="mark"></div></div>
+    <div class="group">持ち物 29（同じ武器・同じLvは ×n にまとめる。押すと1本ずつ開く）　押す＝候補　もう一度＝装備</div>
+    <div class="row cmp2"><div class="ico sr"><span class="lv">Lv1</span></div><div class="name"><b>咲き種の魔導書</b><div class="tags"><span class="tag mag">魔</span><span class="tag atk">攻</span><span class="tag far">遠</span><span class="gems"><span class="gem g3">花</span><span class="gem e"></span><span class="gem e"></span></span></div></div><div class="pow">78<small>火力</small></div><div class="diff down">-7</div><div class="mark"></div></div>
+    <div class="row"><div class="ico ssr"><span class="lv">Lv1</span></div><div class="name"><b>世界樹の弓</b><div class="tags"><span class="tag mag">魔</span><span class="tag sup">補</span><span class="tag far">遠</span><span class="gems"><span class="gem g2">癒</span><span class="gem g4">追</span><span class="gem e"></span></span></div></div><div class="pow">64<small>火力 <span class="hits">×3発</span></small></div><div class="diff down">-21</div><div class="mark">★</div></div>
+    <div class="row"><div class="ico"><span class="lv">Lv2</span></div><div class="name"><b>手斧</b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag near">近</span><span class="gems"><span class="gem g1">爆</span><span class="gem e"></span></span></div></div><div class="pow">58<small>火力 <span class="hits">×2回</span></small></div><div class="diff down">-27</div><div class="mark"></div></div>
+    <div class="row"><div class="ico sr"><span class="lv">Lv1</span></div><div class="name"><b>粗末な木の盾</b><div class="tags"><span class="tag phy">物</span><span class="tag def">守</span><span class="tag near">近</span><span class="gems"><span class="gem e"></span></span></div></div><div class="pow">40<small>守り</small></div><div class="diff"></div><div class="mark">🔒</div></div>
+    <div class="row" style="outline:2px solid var(--line);outline-offset:-2px"><div class="ico"><span class="lv">Lv1</span></div><div class="name"><b>ボロボロの魔導書 <span class="cnt">×3 ▴</span></b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag far">遠</span><span class="gems" style="font-size:9px;color:var(--sub)">刻印は1本ずつ違う ↓</span></div></div><div class="pow">60<small>火力 <span class="hits">×2発</span></small></div><div class="diff down">-25</div><div class="mark">装</div></div>
+    <div class="row child"><div class="ico"><span class="lv">Lv1</span></div><div class="name"><b>ボロボロの魔導書</b><div class="tags"><span class="gems" style="margin-left:0"><span class="gem g1">炎</span><span class="gem e"></span></span></div></div><div class="pow">60<small>火力</small></div><div class="diff down">-25</div><div class="mark">装</div></div>
+    <div class="row child"><div class="ico"><span class="lv">Lv1</span></div><div class="name"><b>ボロボロの魔導書</b><div class="tags"><span class="gems" style="margin-left:0"><span class="gem g2">遅</span><span class="gem e"></span></span></div></div><div class="pow">60<small>火力</small></div><div class="diff down">-25</div><div class="mark">🔒</div></div>
+    <div class="row child"><div class="ico"><span class="lv">Lv1</span></div><div class="name"><b>ボロボロの魔導書</b><div class="tags"><span class="gems" style="margin-left:0"><span class="gem e"></span><span class="gem e"></span></span></div></div><div class="pow">60<small>火力</small></div><div class="diff down">-25</div><div class="mark"></div></div>
+    <div class="row"><div class="ico sr"><span class="lv">Lv2</span></div><div class="name"><b>回復の指輪のスキル…</b><div class="tags"><span class="tag mag">魔</span><span class="tag atk">攻</span><span class="tag far">遠</span><span class="gems"><span class="gem g4">貫</span><span class="gem g3">癒</span><span class="gem e"></span></span></div></div><div class="pow">55<small>火力</small></div><div class="diff down">-30</div><div class="mark"></div></div>
 
     <div class="foot"><div>全部外す</div><div class="main">入れ替える</div><div>閉じる</div></div>
   </div>
@@ -192,6 +204,8 @@
 ② 行（下）＝候補を選ぶ。押すと見比べの「候補」（青）になり、もう一度押すと装備。装備中の札を押すと「基準」（金）が替わる<br>
 ③ 下の一段＝決める。「入れ替える」は基準を外して候補を付ける（枠が空いていれば「装備する」、候補が無く基準だけなら「外す」）<br>
 タブで替わるのは「装備中」と「見比べ」の中身だけ：スキル＝ステージの並び（ドラッグで入れ替え）＋コストのゲージ＋火力／MP／CT、アクセサリ＝人相書き（能力の合計）の差分。行の形と絞り込みの位置は3つとも同じ<br>
+<b>行に足した物</b>：印の右に<b>刻印</b>（丸い玉。メイン→サブの順。空の枠は点線、まだ開いていない枠は出さない）。火力の下に<b>攻撃の回数</b>（近接＝「×2回」斬撃の数、遠距離＝「×3発」連射の数。1回の物は出さない）<br>
+<b>同じ武器のまとめ</b>：同じ武器・同じLvは1行に「×3」。火力は最も高い1本、「装」は1本でも装備中なら出す。押すと下に1本ずつ開き（薄い段差の行）、刻印と★・鍵を見て選ぶ。スキル・アクセサリは中身が同じなので開かず先頭の1つを使う。限界突破の材料は、まとめ行のまま数で選べる。ホームのクイック装備はまとめない<br>
 <b>B クイック装備：ビルドと同じ印・同じ絞り込み</b>。札は今の4列のまま全部の持ち物を載せる（同じ物は ×n でまとめず、1つずつ。装備中＝緑の光＋「装」）。上の3色の帯で「属性・役目・間合い」が字を読まずに分かる。長押しで詳細の紙（今のまま）
 </div>
 </body>
