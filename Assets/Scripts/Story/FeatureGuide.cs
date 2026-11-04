@@ -223,23 +223,46 @@ public class FeatureGuide : MonoBehaviour
             yield return HomeTutorial.GuideOn("開く", () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
         yield return new WaitForSecondsRealtime(0.4f);
 
-        ForgeView up = HomeUI.Forge;   // ★ 2026-11-04 新しい強化の画面
-        if (up == null) yield break;
-        up.OpenWeaponTab();
-        yield return null;
-
-        // ① 強化する武器を選ぶ
-        yield return HomeTutorial.GuideOn("選ぶ", () => up.FindListCard(target), () => ReferenceEquals(up.Target, target) || target.level > from);
-        // ② 材料を選ぶ（要る数まで）
-        System.Func<int> picked = () => inv.WeaponInventory.FindAll(o => up.IsMaterial(o)).Count;
-        while (picked() < need && target.level == from && ReferenceEquals(up.Target, target))
+        if (HomeUI.IsNew)
         {
-            int now = picked();
-            yield return HomeTutorial.GuideOn("材料", () => MaterialCard(up, inv, target), () => picked() > now || target.level > from || !ReferenceEquals(up.Target, target));
+            ForgeView up = HomeUI.Forge;   // ★ 2026-11-04 新しい強化の画面
+            if (up == null) yield break;
+            up.OpenWeaponTab();
+            yield return null;
+
+            // ① 強化する武器を選ぶ
+            yield return HomeTutorial.GuideOn("選ぶ", () => up.FindListCard(target), () => ReferenceEquals(up.Target, target) || target.level > from);
+            // ② 材料を選ぶ（要る数まで）
+            System.Func<int> picked = () => inv.WeaponInventory.FindAll(o => up.IsMaterial(o)).Count;
+            while (picked() < need && target.level == from && ReferenceEquals(up.Target, target))
+            {
+                int now = picked();
+                yield return HomeTutorial.GuideOn("材料", () => MaterialCard(up, inv, target), () => picked() > now || target.level > from || !ReferenceEquals(up.Target, target));
+            }
+            // ③ 強化する（限界突破）
+            if (target.level == from && up.UpgradeButton != null)
+                yield return HomeTutorial.GuideOn("強化", () => (RectTransform)up.UpgradeButton.transform, () => target.level > from);
         }
-        // ③ 強化する（限界突破）
-        if (target.level == from && up.UpgradeButton != null)
-            yield return HomeTutorial.GuideOn("強化", () => (RectTransform)up.UpgradeButton.transform, () => target.level > from);
+        else
+        {
+            UpgradePanelUI up = FindObjectOfType<UpgradePanelUI>();
+            if (up == null || up.Bench == null) yield break;
+            up.OnWeaponTabButton();
+            yield return null;
+
+            // ① 強化する武器を選ぶ
+            yield return HomeTutorial.GuideOn("選ぶ", () => up.FindListCard(target), () => ReferenceEquals(up.Bench.Target, target) || target.level > from);
+            // ② 材料を選ぶ（要る数まで）
+            System.Func<int> picked = () => inv.WeaponInventory.FindAll(o => up.Bench.IsMaterial(o)).Count;
+            while (picked() < need && target.level == from && ReferenceEquals(up.Bench.Target, target))
+            {
+                int now = picked();
+                yield return HomeTutorial.GuideOn("材料", () => MaterialCardOld(up, inv, target), () => picked() > now || target.level > from || !ReferenceEquals(up.Bench.Target, target));
+            }
+            // ③ 強化する
+            if (target.level == from && up.Bench.UpgradeButton != null)
+                yield return HomeTutorial.GuideOn("強化", () => (RectTransform)up.Bench.UpgradeButton.transform, () => target.level > from);
+        }
         yield return new WaitForSecondsRealtime(1.2f);   // 光る演出を見せる
 
         if (target.level > from)
@@ -255,6 +278,17 @@ public class FeatureGuide : MonoBehaviour
         if (best == null) best = inv.WeaponInventory.Find(i => i.isEquipped && i.weaponData != null && i.level < cap);
         if (best == null) best = inv.WeaponInventory.Find(i => i.weaponData != null && i.level < cap);
         return best;
+    }
+
+    static RectTransform MaterialCardOld(UpgradePanelUI up, InventoryManager inv, InventoryItem target)
+    {
+        foreach (InventoryItem o in inv.WeaponInventory)
+            if (o != target && o.weaponData == target.weaponData && up.Bench.IsCandidate(o) && !up.Bench.IsMaterial(o))
+            {
+                RectTransform r = up.FindListCard(o);
+                if (r != null && r.gameObject.activeInHierarchy) return r;
+            }
+        return null;
     }
 
     static RectTransform MaterialCard(ForgeView up, InventoryManager inv, InventoryItem target)

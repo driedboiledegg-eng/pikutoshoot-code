@@ -92,28 +92,37 @@ public class EngraveTutorial : MonoBehaviour
             yield return HomeTutorial.GuideOn("開く", () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
         yield return new WaitForSecondsRealtime(0.4f);
 
-        ForgeView up = HomeUI.Forge;   // ★ 2026-11-04 新しい強化の画面（刻印は作業台の「刻印」）
-        if (up == null) { Finish(); yield break; }
-        up.OpenWeaponTab();
+        // ★ 2026-11-04 新しい強化の画面（刻印は作業台の「刻印」）か、古い画面（詳細の紙の刻印）か
+        ForgeView forge = HomeUI.Forge;
+        UpgradePanelUI old = HomeUI.IsNew ? null : FindObjectOfType<UpgradePanelUI>();
+        if (forge == null && (old == null || old.Bench == null || old.detailPanelUI == null)) { Finish(); yield break; }
+        if (forge != null) forge.OpenWeaponTab(); else old.OnWeaponTabButton();
         yield return null;
 
+        System.Func<bool> isTarget = () => forge != null ? ReferenceEquals(forge.Target, target) : ReferenceEquals(old.Bench.Target, target);
+        System.Func<bool> engraveOpen = () => forge != null ? forge.EngraveOpen : old.detailPanelUI.gameObject.activeInHierarchy;
+        System.Func<RectTransform> engraveButton = () => forge != null
+            ? (forge.EngraveButton != null ? (RectTransform)forge.EngraveButton.transform : null)
+            : (old.Bench.EngraveButton != null ? (RectTransform)old.Bench.EngraveButton.transform : null);
+        System.Func<RectTransform> listCard = () => forge != null ? forge.FindListCard(target) : old.FindListCard(target);
+        System.Func<RectTransform> engraveSlot = () => forge != null ? forge.EngraveSlot(slot) : old.detailPanelUI.EngraveSlot(slot);
+
         // 武器を選ぶ → 刻印 → 枠 → つける
-        yield return HomeTutorial.GuideOn("選ぶ", () => up.FindListCard(target), () => ReferenceEquals(up.Target, target));
-        yield return HomeTutorial.GuideOn("刻印", () => up.EngraveButton != null ? (RectTransform)up.EngraveButton.transform : null,
-            () => up.EngraveOpen || !ReferenceEquals(up.Target, target));
+        yield return HomeTutorial.GuideOn("選ぶ", listCard, isTarget);
+        yield return HomeTutorial.GuideOn("刻印", engraveButton, () => engraveOpen() || !isTarget());
         yield return new WaitForSecondsRealtime(0.5f);
-        if (up.EngraveOpen)
+        if (engraveOpen())
         {
             string slotText = slot == 0 ? "メインの枠" : "サブの枠";
-            yield return HomeTutorial.GuideOn(slotText, () => up.EngraveSlot(slot),
-                () => EngravePicker.Current != null || !up.EngraveOpen);
+            yield return HomeTutorial.GuideOn(slotText, engraveSlot,
+                () => EngravePicker.Current != null || !engraveOpen());
             bool done = false;
             yield return HomeTutorial.GuideOn("つける",
                 () => EngravePicker.Current != null ? RowButtonRect(EngravePicker.Current.RowButton(type)) : null,
                 () =>
                 {
                     done = target.engravings != null && target.engravings[slot] != null && target.engravings[slot].effectType == type;
-                    return done || (EngravePicker.Current == null && !up.EngraveOpen);
+                    return done || (EngravePicker.Current == null && !engraveOpen());
                 });
             yield return new WaitForSecondsRealtime(0.6f);
             if (done)

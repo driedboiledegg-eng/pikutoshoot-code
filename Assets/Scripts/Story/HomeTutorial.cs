@@ -29,8 +29,9 @@ public class HomeTutorial : MonoBehaviour
     const string LootBody = "敵が落とした武器は、装備できる。\n装備した武器が、次の戦いで軌道に並ぶ。";
     const string SwapTitle = "盾と槍";
     const string SwapBody = "石と木の枝を外し、奪った盾と槍を装備する。\n奪ったスキル「脱兎」も装備する。";
-    const string QuickTitle = "所持品（装備中）";
-    const string QuickBody = "ここには、今装備している物が並ぶ。\n付け外しは下の「装備」から。";
+    // ★ 2026-11-04 古いホーム（クイック装備）と新しいホーム（装備中の札）で文を変える
+    static string QuickTitle => HomeUI.IsNew ? "所持品（装備中）" : "所持品（クイック装備）";
+    static string QuickBody => HomeUI.IsNew ? "ここには、今装備している物が並ぶ。\n付け外しは下の「装備」から。" : "ここには、お気に入りと装備中の物が並ぶ。\n戦いの前に、ここで手軽に付け替えられる。";
 
     const int Chapter0WeaponSlots = 3;
     const string WeaponFolder = "WeaponData/Chapter0/";

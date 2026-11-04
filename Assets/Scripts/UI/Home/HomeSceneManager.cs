@@ -28,7 +28,7 @@ public class HomeSceneManager : MonoBehaviour
 
     [Header("=== 新しいホームUI（2026-11-04）===")]
     [Tooltip("オン：画像を使わずコードで組む新しいホームUI（HomeShell）。古いシーンの部品（TopBar・BottomNav・MainContent）は隠す")]
-    public bool useNewUI = true;
+    public bool useNewUI = false;   // 2026-11-04 今は古いホーム（新UIは試す時だけオン）
     HomeShell shell;
 
     // 現在選択中のタブ
