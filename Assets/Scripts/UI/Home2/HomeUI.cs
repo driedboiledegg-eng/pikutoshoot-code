@@ -82,12 +82,13 @@ public static class HomeUI
             return p != null && p.equipmentPanel != null && p.equipmentPanel.activeInHierarchy;
         }
     }
-    public static Button SkillTabButton => IsNew ? (Shell.Equip != null ? Shell.Equip.SkillTabButton : null) : OldEquip?.skillTabButton;
+    public static Button SkillTabButton => IsNew ? (Shell.Equip != null ? Shell.Equip.SkillTabButton : null) : BuildScreen.Current != null ? BuildScreen.Current.SkillTabButton : OldEquip?.skillTabButton;
     public static Button EquipCloseButton
     {
         get
         {
             if (IsNew) return Shell.Equip != null ? Shell.Equip.CloseButton : null;
+            if (BuildScreen.Current != null) return BuildScreen.Current.CloseButton;
             EquipmentPanelUI p = OldEquip;
             return p != null && p.equipmentPanel != null ? HomeTutorial.FindCloseButton(p.equipmentPanel) : null;
         }
@@ -96,6 +97,7 @@ public static class HomeUI
     public static RectTransform FindEquipRow(System.Func<object, bool> match)
     {
         if (IsNew) return EquipOpen ? Shell.Equip.FindRow(match) : null;
+        if (BuildScreen.Current != null) return BuildScreen.Current.FindRow(match);
         foreach (EquipItemUI card in Object.FindObjectsOfType<EquipItemUI>())
             if (card.Item != null && card.gameObject.activeInHierarchy && match(card.Item)) return (RectTransform)card.transform;
         foreach (SkillEquipItemUI card in Object.FindObjectsOfType<SkillEquipItemUI>())

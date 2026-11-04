@@ -225,6 +225,81 @@ public static class HomeKinds
         return new[] { b1, b2, b3 };
     }
 
+    // ─── 刻印の玉（行に出す。メイン→サブの順。空の枠は ch が空、開いていない枠は出さない）───
+    public static Color GemColor(UniqueEffectType t)
+    {
+        switch (t)
+        {
+            case UniqueEffectType.Explosion: case UniqueEffectType.Lifesteal: return new Color(0.82f, 0.33f, 0.16f);
+            case UniqueEffectType.SlowEnemy: case UniqueEffectType.DefenseDown: return new Color(0.23f, 0.50f, 0.82f);
+            case UniqueEffectType.BulletSizeUp: case UniqueEffectType.ExtraSlash: return new Color(0.78f, 0.55f, 0.12f);
+            default: return new Color(0.55f, 0.37f, 0.72f);   // 動きを変える物（3連射・貫通・連鎖・追尾…）
+        }
+    }
+
+    public static Badge[] WeaponGems(InventoryItem w)
+    {
+        if (w == null || w.weaponData == null) return new Badge[0];
+        int open = Engravings.OpenSlots(w);
+        List<Badge> list = new List<Badge>();
+        for (int i = 0; i < open; i++)
+        {
+            UniqueEffect e = Engravings.EffectiveAt(w, i);
+            if (e == null) list.Add(new Badge("", new Color(0f, 0f, 0f, 0.12f), i == 0 ? "メインの枠：空き" : $"サブの枠{i}：空き"));
+            else
+            {
+                string n = Engravings.Name(e.effectType);
+                list.Add(new Badge(n.Length > 0 ? n.Substring(0, 1) : "？", GemColor(e.effectType), (i == 0 ? "メイン：" : $"サブ{i}：") + Engravings.Label(e)));
+            }
+        }
+        return list.ToArray();
+    }
+
+    // 攻撃の回数（1回の物は空）。近接＝斬撃の数、遠距離＝連射の数
+    public static string WeaponHits(WeaponData d)
+    {
+        if (d == null) return "";
+        if (d.moveType == WeaponMoveType.Melee) return d.slashCount > 1 ? $"×{d.slashCount}回" : "";
+        return d.burstCount > 1 ? $"×{d.burstCount}発" : "";
+    }
+
+    // 絞り込みの札（全画面で同じ）。tab：0 武器 1 スキル 2 アクセサリ
+    public static readonly string[][] Filters =
+    {
+        new[] { "全部", "★", "物理", "魔法", "血", "攻撃", "守り", "近接", "遠距離" },
+        new[] { "全部", "★", "選んで使う", "自動", "常時", "攻撃", "回復", "補助" },
+        new[] { "全部", "★", "攻撃", "守り", "スキル", "その他" },
+    };
+
+    public static bool PassFilter(object o, string filter)
+    {
+        if (string.IsNullOrEmpty(filter) || filter == "全部") return true;
+        if (filter == "★") return FavoriteOf(o);
+        if (filter == "装備中") return EquippedOf(o);
+        if (o is InventoryItem w && w.weaponData != null)
+        {
+            WeaponData d = w.weaponData;
+            switch (filter)
+            {
+                case "物理": return d.element == WeaponElement.Physical;
+                case "魔法": return d.element == WeaponElement.Magic;
+                case "血": return d.element == WeaponElement.Blood;
+                case "攻撃": return d.weaponType == WeaponType.Attack;
+                case "守り": return d.weaponType == WeaponType.Defense;
+                case "近接": return d.moveType == WeaponMoveType.Melee;
+                case "遠距離": return d.moveType != WeaponMoveType.Melee;
+            }
+            return true;
+        }
+        if (o is SkillInventoryItem s && s.skillData != null) return filter == SkillUse(s.skillData) || filter == SkillRole(s.skillData);
+        if (o is AccessoryInventoryItem a && a.accessoryData != null)
+        {
+            var main = AccessoryMain(a.accessoryData, a.level);
+            return filter == (main.type != null ? AccessoryGroup(main.type.Value) : "その他");
+        }
+        return true;
+    }
+
     // ─── 行に出す数字 ───
     // 武器の理論火力（攻撃力 × 攻撃参照率）。守りの武器は基礎防御力
     public static float WeaponFirePower(InventoryItem w, int level = -1)

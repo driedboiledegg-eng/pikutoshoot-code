@@ -127,11 +127,24 @@ public static class HomeKit
     {
         RectTransform rt = Rect(parent, name);
         Image img = rt.gameObject.AddComponent<Image>();
-        img.sprite = GeneratedSprites.RoundedRect;
+        // ★ 2026-11-04 今のホーム（古い紙）に合わせ、紙の札の絵（コードで描く PaperSprites.Tag）にする
+        img.sprite = PaperSprites.Tag;
         img.type = Image.Type.Sliced;
         img.pixelsPerUnitMultiplier = Radius;
         img.color = color;
         img.raycastTarget = raycast;
+        return img;
+    }
+
+    // 丸い印（刻印の玉など）
+    public static Image Dot(Transform parent, Color color, float size, string name = "Dot")
+    {
+        RectTransform rt = Rect(parent, name);
+        Image img = rt.gameObject.AddComponent<Image>();
+        img.sprite = GeneratedSprites.Circle;
+        img.color = color;
+        img.raycastTarget = false;
+        Size(img, size, size);
         return img;
     }
 

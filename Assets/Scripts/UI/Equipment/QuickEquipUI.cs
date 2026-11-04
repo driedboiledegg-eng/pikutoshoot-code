@@ -33,6 +33,10 @@ public class QuickEquipUI : MonoBehaviour
     private ScrollRect scrollRect;
     private float savedScrollPos = 1f;
 
+    // ★ 2026-11-04 全部の持ち物を載せ、絞り込みの札（HomeKinds.Filters）で絞る。並びは 装備中 → お気に入り → ほか
+    public string Filter { get; private set; } = "全部";
+    public void SetFilter(string f) { Filter = string.IsNullOrEmpty(f) ? "全部" : f; RefreshList(); }
+
     void Start()
     {
         RefreshList();
@@ -41,13 +45,13 @@ public class QuickEquipUI : MonoBehaviour
     // タブ切り替え
     public void OnWeaponTabButton()
     {
-        currentTab = QuickEquipTab.Weapon;
+        currentTab = QuickEquipTab.Weapon; Filter = "全部";
         RefreshList();
     }
 
     public void OnSkillTabButton()
     {
-        currentTab = QuickEquipTab.Skill;
+        currentTab = QuickEquipTab.Skill; Filter = "全部";
         RefreshList();
     }
 
@@ -86,7 +90,7 @@ public void OnAccessoryEquipButtonPressed(string itemId)
 
     public void OnAccessoryTabButton()
     {
-        currentTab = QuickEquipTab.Accessory;
+        currentTab = QuickEquipTab.Accessory; Filter = "全部";
         RefreshList();
     }
 
@@ -109,10 +113,10 @@ public void OnAccessoryEquipButtonPressed(string itemId)
         switch (currentTab)
         {
             case QuickEquipTab.Weapon:
-                List<InventoryItem> weapons = EquippedFirst(
-                    InventoryManager.Instance.GetQuickEquipList(), i => i.isEquipped);
+                List<InventoryItem> weapons = Ordered(InventoryManager.Instance.WeaponInventory);   // ★ 2026-11-04 全部
                 foreach (InventoryItem item in weapons)
                 {
+                    if (!HomeKinds.PassFilter(item, Filter)) continue;
                     if (quickEquipItemPrefab == null) break;
                     GameObject ui = Instantiate(
                         quickEquipItemPrefab, itemListContent);
@@ -127,10 +131,9 @@ public void OnAccessoryEquipButtonPressed(string itemId)
 
             case QuickEquipTab.Skill:
     // ★ お気に入りのスキルのみ表示
-    foreach (SkillInventoryItem item in
-        EquippedFirst(InventoryManager.Instance.SkillInventory, i => i.isEquipped))
+    foreach (SkillInventoryItem item in Ordered(InventoryManager.Instance.SkillInventory))   // ★ 2026-11-04 全部
     {
-        if (!item.isFavorite && !item.isEquipped) continue; // ← 追加
+        if (!HomeKinds.PassFilter(item, Filter)) continue;
         if (skillEquipItemPrefab == null) break;
         GameObject ui = Instantiate(
             skillEquipItemPrefab, itemListContent);
@@ -144,10 +147,9 @@ public void OnAccessoryEquipButtonPressed(string itemId)
 
 case QuickEquipTab.Accessory:
     // ★ お気に入りのアクセサリのみ表示
-    foreach (AccessoryInventoryItem item in
-        EquippedFirst(InventoryManager.Instance.AccessoryInventory, i => i.isEquipped))
+    foreach (AccessoryInventoryItem item in Ordered(InventoryManager.Instance.AccessoryInventory))   // ★ 2026-11-04 全部
     {
-        if (!item.isFavorite && !item.isEquipped) continue; // ← 追加
+        if (!HomeKinds.PassFilter(item, Filter)) continue;
         if (skillEquipItemPrefab == null) break;
         GameObject ui = Instantiate(
             skillEquipItemPrefab, itemListContent);
@@ -220,6 +222,22 @@ case QuickEquipTab.Accessory:
         }
 
         UpdateSlotDisplay();
+    }
+
+    // ★ 2026-11-04：装備中 → お気に入り → ほか（それぞれの中の順番はそのまま）
+    static List<T> Ordered<T>(IEnumerable<T> source) where T : class
+    {
+        List<T> on = new List<T>(), fav = new List<T>(), off = new List<T>();
+        if (source != null)
+            foreach (T item in source)
+            {
+                if (item == null) continue;
+                if (HomeKinds.EquippedOf(item)) on.Add(item);
+                else if (HomeKinds.FavoriteOf(item)) fav.Add(item);
+                else off.Add(item);
+            }
+        on.AddRange(fav); on.AddRange(off);
+        return on;
     }
 
     // ★ 2026-10-28：装備しているものを一番上に（それぞれの中の順番はそのまま）

@@ -415,11 +415,15 @@ public class HomeExpeditionView : MonoBehaviour
             }
         }
 
+        // ★ 2026-11-04 絞り込みの札（全部の持ち物を載せるので）。タブの下の1段
+        quickChips = UITheme.NewRect("QuickChips", area);
+        UITheme.PlaceTopStretch(quickChips, 16f, 86f, 48f);
+
         // リストはタブの下いっぱいに広げる
         Transform scroll = area.Find("Scroll View");
         if (scroll == null) return;
 
-        UITheme.Inset((RectTransform)scroll, 14f, 92f, 14f, 14f);
+        UITheme.Inset((RectTransform)scroll, 14f, 140f, 14f, 14f);
 
         // 灰色のままだった土台を、画面の色に合わせる
         // 灰色だった土台はスクロール本体の画像なので、ここを塗る
@@ -651,11 +655,33 @@ public class HomeExpeditionView : MonoBehaviour
         }
     }
 
+    RectTransform quickChips;
+    QuickEquipUI.QuickEquipTab chipsTab = (QuickEquipUI.QuickEquipTab)(-1);
+    string chipsFilter;
+
+    void RefreshQuickChips(QuickEquipUI.QuickEquipTab tab)
+    {
+        if (quickChips == null || quickEquip == null) return;
+        if (tab == chipsTab && quickEquip.Filter == chipsFilter) return;
+        chipsTab = tab; chipsFilter = quickEquip.Filter;
+        for (int i = quickChips.childCount - 1; i >= 0; i--) { GameObject g = quickChips.GetChild(i).gameObject; g.SetActive(false); Destroy(g); }
+        RectTransform row = HomeKit.HRow(quickChips, 44f, 4f, TextAnchor.MiddleLeft, 0, 0, "Row");
+        HomeKit.Fill(row);
+        int idx = tab == QuickEquipUI.QuickEquipTab.Weapon ? 0 : tab == QuickEquipUI.QuickEquipTab.Skill ? 1 : 2;
+        foreach (string f in HomeKinds.Filters[idx])
+        {
+            string name = f;
+            Button b = HomeKit.Chip(row, f, quickEquip.Filter == f, () => quickEquip.SetFilter(name), null, 16f);
+            HomeKit.Size(b, -1f, 44f);
+        }
+    }
+
     void RefreshQuickTabs()
     {
         if (quickEquip == null) return;
 
         QuickEquipUI.QuickEquipTab tab = quickEquip.CurrentTab;
+        RefreshQuickChips(tab);
         QuickEquipUI.QuickEquipTab[] order =
         {
             QuickEquipUI.QuickEquipTab.Weapon,

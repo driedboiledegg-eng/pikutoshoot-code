@@ -46,9 +46,13 @@ public class EquipmentPanelUI : MonoBehaviour
     private ScrollRect scrollRect;
     private float savedScrollPos = 1f;
 
+    // ★ 2026-11-04 「そうびを変える」はビルドを組む専用の画面（BuildScreen）。古い中身はその下に隠す
+    public static bool UseBuildScreen = true;
+
     public void OpenPanel()
     {
         equipmentPanel.SetActive(true);
+        if (UseBuildScreen) { BuildScreen.Open(this); return; }
 
         // ★ 古い紙の見た目に塗り直す（2026-10-22）。一覧を「閉じる」ボタンの上までにして重ならないように
         PaperSkin.Apply(equipmentPanel);
