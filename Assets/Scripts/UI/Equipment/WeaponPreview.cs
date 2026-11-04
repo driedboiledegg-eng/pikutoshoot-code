@@ -36,6 +36,9 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
     bool holding;
     float targetCameraSize = 3f;
 
+    // ★ 2026-11-04 今の写す範囲（画面の半分の高さ＝この値の世界の単位）。装備の画面が軌道の輪を重ねる時に使う
+    public float CameraSize => previewCamera != null ? previewCamera.orthographicSize : targetCameraSize;
+
     // 枠の中いっぱいにプレビューを作る（もう作ってあれば、それを返す）
     public static WeaponPreview Attach(RectTransform area, float inset = 0f)
     {

@@ -92,28 +92,28 @@ public class EngraveTutorial : MonoBehaviour
             yield return HomeTutorial.GuideOn("開く", () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
         yield return new WaitForSecondsRealtime(0.4f);
 
-        UpgradePanelUI up = FindObjectOfType<UpgradePanelUI>();
-        if (up == null || up.Bench == null || up.detailPanelUI == null) { Finish(); yield break; }
-        up.OnWeaponTabButton();
+        ForgeView up = HomeUI.Forge;   // ★ 2026-11-04 新しい強化の画面（刻印は作業台の「刻印」）
+        if (up == null) { Finish(); yield break; }
+        up.OpenWeaponTab();
         yield return null;
 
         // 武器を選ぶ → 刻印 → 枠 → つける
-        yield return HomeTutorial.GuideOn("選ぶ", () => up.FindListCard(target), () => ReferenceEquals(up.Bench.Target, target));
-        yield return HomeTutorial.GuideOn("刻印", () => up.Bench.EngraveButton != null ? (RectTransform)up.Bench.EngraveButton.transform : null,
-            () => up.detailPanelUI.gameObject.activeInHierarchy || !ReferenceEquals(up.Bench.Target, target));
+        yield return HomeTutorial.GuideOn("選ぶ", () => up.FindListCard(target), () => ReferenceEquals(up.Target, target));
+        yield return HomeTutorial.GuideOn("刻印", () => up.EngraveButton != null ? (RectTransform)up.EngraveButton.transform : null,
+            () => up.EngraveOpen || !ReferenceEquals(up.Target, target));
         yield return new WaitForSecondsRealtime(0.5f);
-        if (up.detailPanelUI.gameObject.activeInHierarchy)
+        if (up.EngraveOpen)
         {
             string slotText = slot == 0 ? "メインの枠" : "サブの枠";
-            yield return HomeTutorial.GuideOn(slotText, () => up.detailPanelUI.EngraveSlot(slot),
-                () => EngravePicker.Current != null || !up.detailPanelUI.gameObject.activeInHierarchy);
+            yield return HomeTutorial.GuideOn(slotText, () => up.EngraveSlot(slot),
+                () => EngravePicker.Current != null || !up.EngraveOpen);
             bool done = false;
             yield return HomeTutorial.GuideOn("つける",
                 () => EngravePicker.Current != null ? RowButtonRect(EngravePicker.Current.RowButton(type)) : null,
                 () =>
                 {
                     done = target.engravings != null && target.engravings[slot] != null && target.engravings[slot].effectType == type;
-                    return done || (EngravePicker.Current == null && !up.detailPanelUI.gameObject.activeInHierarchy);
+                    return done || (EngravePicker.Current == null && !up.EngraveOpen);
                 });
             yield return new WaitForSecondsRealtime(0.6f);
             if (done)

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>装備タブ 見比べ案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#efd9a8;--paper2:#e2c48b;--ink:#3a2410;--sub:#7a5a35;--line:#8a6436;--wax:#a9332a;--wood:#5a3a22;--win:#2a211c;--gold:#d9a53a;--up:#2e8b3a;--down:#b33}
+  html,body{margin:0;background:#1c1512;font-family:"DotGothic16",monospace;color:var(--ink)}
+  .wrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:14px}
+  .phone{width:460px;background:linear-gradient(#3a2a22,#2a1c16);padding:12px 10px;border-radius:24px}
+  .cap{color:#f0d9a8;text-align:center;font-size:14px;margin:6px 0 10px}
+  .paper{background:var(--paper);border:4px solid var(--wood);padding:10px;position:relative}
+  .tabs{display:flex;gap:6px;margin-bottom:8px}
+  .tabs div{flex:1;text-align:center;border:2px solid var(--line);background:var(--paper2);padding:6px 0;font-size:18px}
+  .tabs .on{background:var(--gold)}
+  /* 比べる台 */
+  .stage{display:flex;gap:6px}
+  .slot{flex:1;border:3px solid var(--line);background:var(--paper2);padding:6px;min-height:160px;position:relative}
+  .slot.b{border-style:dashed}
+  .slot h5{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between}
+  .slot h5 span{font-size:11px;color:var(--sub)}
+  .slot .ico{width:64px;height:64px;background:#6b4b2a;border:2px solid #000;margin:0 auto 4px}
+  .kv{display:flex;justify-content:space-between;font-size:13px;border-bottom:1px dotted #a8865a;padding:2px 0}
+  .kv .v{font-size:15px}
+  .up{color:var(--up)}.down{color:var(--down)}
+  .empty{color:var(--sub);font-size:13px;text-align:center;padding-top:50px}
+  .mid{width:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--sub)}
+  .mid b{font-size:18px;color:var(--wax)}
+  /* 軌道の窓 */
+  .win{background:var(--win);border:3px solid var(--line);height:150px;position:relative;margin-top:8px}
+  .win .o{position:absolute;left:50%;top:50%;border:1px dashed;border-radius:50%;transform:translate(-50%,-50%)}
+  .win .o.a{width:80px;height:80px;border-color:#f0c060}
+  .win .o.b{width:124px;height:124px;border-color:#60c0f0}
+  .win .o.alt{width:140px;height:140px;border-color:#f0c060;opacity:.35}
+  .win .me{position:absolute;left:50%;top:50%;width:12px;height:18px;margin:-9px 0 0 -6px;background:#4fd1e8;border-radius:40%}
+  .win .lg{position:absolute;left:8px;top:6px;font-size:11px;color:#d9c7a0;line-height:1.5}
+  .win .lg i{display:inline-block;width:10px;height:10px;border:1px solid;border-radius:50%;margin-right:4px;vertical-align:middle}
+  .win .rng{position:absolute;right:8px;bottom:6px;font-size:11px;color:#d9c7a0}
+  .win .hint{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:10px;color:#9a8a70}
+  /* 段の切り替え */
+  .lvl{display:flex;gap:4px;margin-top:8px;font-size:12px}
+  .lvl div{flex:1;text-align:center;border:2px solid var(--line);padding:4px 0;background:var(--paper2)}
+  .lvl .on{background:var(--gold)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .tile{border:2px solid var(--line);background:var(--paper2);padding:4px 6px;font-size:12px}
+  .tile .n{display:flex;justify-content:space-between;font-size:15px}
+  /* 一覧 */
+  .list{display:flex;gap:5px;margin-top:8px;overflow:hidden}
+  .card{width:70px;height:92px;border:2px solid var(--line);background:#efe3c9;font-size:9px;text-align:center;flex:none;position:relative}
+  .card i{display:block;width:44px;height:44px;margin:4px auto 2px;background:#6b4b2a;border:1px solid #000}
+  .card b{display:block;font-weight:normal;color:#eee;background:#3a2410;font-size:9px;margin:0 2px}
+  .card .d{position:absolute;right:2px;top:2px;font-size:9px;padding:0 3px;background:#fff8}
+  .card.on{outline:3px solid var(--gold)}.card.cmp{outline:3px dashed #60c0f0}
+  .lbl{font-size:11px;color:var(--sub);margin-top:8px}
+  .foot{display:flex;gap:6px;margin-top:8px}
+  .foot div{flex:1;text-align:center;border:2px solid var(--line);background:var(--paper2);padding:6px 0;font-size:14px}
+  .foot .main{background:var(--wax);color:#fff;flex:2}
+  .note{width:460px;color:#cbb48f;font-size:12px;line-height:1.6;margin:0 auto 20px}
+  .note b{color:#f0d9a8}
+  table{border-collapse:collapse;width:100%;font-size:12px;color:#e8d8b8}
+  td,th{border:1px solid #6a5a48;padding:3px 5px;text-align:left;vertical-align:top}
+  th{background:#3a2a22}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- A：最低限（ふだん） -->
+<div class="phone">
+  <div class="cap">A. ふだん（最低限）</div>
+  <div class="paper">
+    <div class="tabs"><div class="on">武器</div><div>スキル</div><div>アクセサリ</div></div>
+
+    <div class="stage">
+      <div class="slot">
+        <h5>装備中 <span>Lv3</span></h5>
+        <div class="ico"></div>
+        <div class="kv"><span>火力</span><span class="v">72</span></div>
+        <div class="kv"><span>軌道</span><span class="v">1.5 → 3.5</span></div>
+        <div class="kv"><span>種類</span><span class="v">遠・物・攻</span></div>
+      </div>
+      <div class="mid">VS</div>
+      <div class="slot b">
+        <h5>見比べ <span>下の札を押す</span></h5>
+        <div class="ico" style="background:#3b6c8f"></div>
+        <div class="kv"><span>火力</span><span class="v">85 <span class="up">+13</span></span></div>
+        <div class="kv"><span>軌道</span><span class="v">2.2 → 4.0 <span class="up">広</span></span></div>
+        <div class="kv"><span>種類</span><span class="v">遠・魔・攻</span></div>
+      </div>
+    </div>
+
+    <div class="win">
+      <div class="lg"><i style="border-color:#f0c060"></i>装備中 1.5<br><i style="border-color:#60c0f0"></i>見比べ 2.2</div>
+      <div class="o a"></div><div class="o b"></div><div class="o alt"></div><div class="me"></div>
+      <div class="rng">射程 2.0 / 3.1</div>
+      <div class="hint">押している間、長押しの軌道になる</div>
+    </div>
+
+    <div class="lbl">持ち物　装備中は金の枠・見比べ中は青の枠　（並び・絞り込み ▾）</div>
+    <div class="list">
+      <div class="card on"><span class="d">Lv3</span><i></i><b>ボロボロの魔導書</b></div>
+      <div class="card cmp"><span class="d">Lv1</span><i style="background:#3b6c8f"></i><b>曙光の王弓</b></div>
+      <div class="card"><span class="d">Lv1</span><i></i><b>咲き種の魔導書</b></div>
+      <div class="card"><span class="d">Lv1</span><i></i><b>世界樹の弓</b></div>
+      <div class="card"><span class="d">Lv1</span><i></i><b>ボロボロ…</b></div>
+      <div class="card"><span class="d">Lv1</span><i></i><b>ボロボロ…</b></div>
+    </div>
+    <div class="foot"><div>くわしく ▾</div><div class="main">入れ替える</div><div>閉じる</div></div>
+  </div>
+</div>
+
+<!-- B：くわしく -->
+<div class="phone">
+  <div class="cap">B. くわしく（同じ画面で下に開く）</div>
+  <div class="paper">
+    <div class="tabs"><div class="on">武器</div><div>スキル</div><div>アクセサリ</div></div>
+    <div class="stage" style="min-height:0">
+      <div class="slot" style="min-height:60px"><h5>ボロボロの魔導書 <span>Lv3 SR</span></h5></div>
+      <div class="mid">VS</div>
+      <div class="slot b" style="min-height:60px"><h5>曙光の王弓 <span>Lv1 SSR</span></h5></div>
+    </div>
+    <div class="lvl"><div>攻撃</div><div class="on">軌道・動き</div><div>刻印</div><div>仕組み</div></div>
+    <div class="grid">
+      <div class="tile"><div class="n"><span>軌道の半径</span></div>1.5 → 3.5　｜　2.2 → 4.0 <span class="up">広</span></div>
+      <div class="tile"><div class="n"><span>回る速さ</span></div>90 → 45　｜　120 → 60 <span class="up">速</span></div>
+      <div class="tile"><div class="n"><span>軌道の形</span></div>円　｜　楕円（1.4）</div>
+      <div class="tile"><div class="n"><span>切り替えの時間</span></div>0.3秒　｜　0.5秒 <span class="down">遅</span></div>
+      <div class="tile"><div class="n"><span>射程</span></div>2.0　｜　3.1 <span class="up">長</span></div>
+      <div class="tile"><div class="n"><span>弾の速さ</span></div>10　｜　14 <span class="up">速</span></div>
+      <div class="tile"><div class="n"><span>撃つ時間 / 休み / 溜め</span></div>0.3 / 3.0 / 3.7　｜　0.4 / 2.4 / 3.0</div>
+      <div class="tile"><div class="n"><span>連射の間</span></div>0.18秒 ×2　｜　0.12秒 ×3</div>
+    </div>
+    <div class="lbl">「仕組み」の段：その武器だけの効き目（炎が残る・止める・連鎖 …）を文章で1〜3行</div>
+    <div class="foot"><div>とじる ▴</div><div class="main">入れ替える</div><div>閉じる</div></div>
+  </div>
+</div>
+
+</div>
+
+<div class="note">
+<b>武器に関わる情報の全部（WeaponData＋刻印＋レベル）</b> — ふだん（A）は6つ、くわしく（B）は段ごとに8つ前後、全部で40〜50。
+<table>
+<tr><th>段</th><th>項目</th><th>A ふだん</th><th>B くわしく</th></tr>
+<tr><td>名前</td><td>名前・レア・Lv/上限・装備中・お気に入り・ロック・種類（近接/遠距離・物理/魔法/血・攻撃/守り/補助）・説明</td><td>名前・Lv・種類の3印</td><td>全部</td></tr>
+<tr><td>攻撃</td><td>理論火力・攻撃力（基礎×Lv）・攻撃参照率・攻撃の間隔・会心率・会心倍率・当たる数（slashCount）・斬撃の半径・ノックバック・二連撃</td><td>理論火力</td><td>全部（今の数 → 次のLv）</td></tr>
+<tr><td>軌道・動き</td><td>半径（通常→長押し）・回る速さ（通常→長押し）・形（円/楕円）・歳差・切り替えの時間・射程・弾の速さ・連射の間・撃つ/休み/溜めの時間・突進の速さ・近接の振り方/遠距離の構え・待機の回転</td><td>半径（通常→長押し）＋窓の絵</td><td>全部（待機の回転は出さない）</td></tr>
+<tr><td>狙う敵</td><td>近い敵／遠い敵／HPが多い／…（7種）</td><td>—</td><td>今の設定（切り替え）</td></tr>
+<tr><td>刻印</td><td>メイン・サブ×3（Lv3/4/5で開く）・共鳴・カケラの数</td><td>メインの印だけ</td><td>全部</td></tr>
+<tr><td>仕組み</td><td>その武器だけの効き目（炎・凍結・毒・連鎖・落雷・地割れ・結界・吸血・魂を吸う… 約40の値）</td><td>—</td><td>文章で1〜3行＋主な数字1〜2つ</td></tr>
+<tr><td>手に入れ方</td><td>落とす敵・ショップ・奪うと何になるか（stealResult）・値段</td><td>—</td><td>図鑑へのリンク</td></tr>
+</table>
+</div>
+</body>
+</html>

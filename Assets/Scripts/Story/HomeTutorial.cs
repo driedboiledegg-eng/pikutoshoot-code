@@ -29,8 +29,8 @@ public class HomeTutorial : MonoBehaviour
     const string LootBody = "敵が落とした武器は、装備できる。\n装備した武器が、次の戦いで軌道に並ぶ。";
     const string SwapTitle = "盾と槍";
     const string SwapBody = "石と木の枝を外し、奪った盾と槍を装備する。\n奪ったスキル「脱兎」も装備する。";
-    const string QuickTitle = "所持品（クイック装備）";
-    const string QuickBody = "ここには、お気に入りと装備中の物が並ぶ。\n戦いの前に、ここで手軽に付け替えられる。";
+    const string QuickTitle = "所持品（装備中）";
+    const string QuickBody = "ここには、今装備している物が並ぶ。\n付け外しは下の「装備」から。";
 
     const int Chapter0WeaponSlots = 3;
     const string WeaponFolder = "WeaponData/Chapter0/";
@@ -128,8 +128,7 @@ public class HomeTutorial : MonoBehaviour
         yield return null;
         yield return new WaitForSecondsRealtime(0.5f);
 
-        HomeExpeditionView view = FindObjectOfType<HomeExpeditionView>();
-        EquipmentPanelUI panel = FindObjectOfType<EquipmentPanelUI>(true);
+        // ★ 2026-11-04 新しいホームUI（HomeUI の窓口を通して部品を指す）
         var swaps = Swaps(stageIndex);
         SkillInventoryItem skill = SkillToEquip(stageIndex);
 
@@ -143,12 +142,12 @@ public class HomeTutorial : MonoBehaviour
 
         bool needEquip = swaps.Exists(s => { InventoryItem i = FindOrAddWeapon(s.on); return i != null && !i.isEquipped; })
                          || (skill != null && !skill.isEquipped);
-        if (needEquip && panel != null && panel.equipmentPanel != null)
+        if (needEquip)
         {
-            // そうびを変える：装備画面を開く
-            Button change = view != null ? view.ChangeEquipButton : null;
-            if (!panel.equipmentPanel.activeInHierarchy && change != null)
-                yield return GuideOn(HintOpen, () => (RectTransform)change.transform, () => panel.equipmentPanel.activeInHierarchy);
+            // 装備：装備の画面を開く
+            Button change = HomeUI.ChangeEquipButton;
+            if (!HomeUI.EquipOpen && change != null)
+                yield return GuideOn(HintOpen, () => (RectTransform)change.transform, () => HomeUI.EquipOpen);
 
             // 武器：外す → 装備する
             foreach (var (off, on) in swaps)
@@ -167,22 +166,22 @@ public class HomeTutorial : MonoBehaviour
             // スキル：スキルのタブ → 脱兎を装備
             if (skill != null && !skill.isEquipped)
             {
-                if (panel.skillTabButton != null)
-                    yield return GuideOn(HintSkillTab, () => (RectTransform)panel.skillTabButton.transform,
+                if (HomeUI.SkillTabButton != null)
+                    yield return GuideOn(HintSkillTab, () => HomeUI.SkillTabButton != null ? (RectTransform)HomeUI.SkillTabButton.transform : null,
                         () => FindSkillCard(skill) != null);
                 yield return GuideOn(HintEquip, () => FindSkillCard(skill), () => skill.isEquipped);
             }
 
             // 閉じる
-            Button close = FindCloseButton(panel.equipmentPanel);
-            if (close != null && panel.equipmentPanel.activeInHierarchy)
-                yield return GuideOn(HintClose, () => (RectTransform)close.transform, () => !panel.equipmentPanel.activeInHierarchy);
+            Button close = HomeUI.EquipCloseButton;
+            if (close != null && HomeUI.EquipOpen)
+                yield return GuideOn(HintClose, () => HomeUI.EquipCloseButton != null ? (RectTransform)HomeUI.EquipCloseButton.transform : null, () => !HomeUI.EquipOpen);
         }
 
-        // ② の前：クイック装備の説明（暗くして所持品の欄だけ明るく）
-        if (stageIndex == 1 && view != null)
+        // ② の前：所持品（装備中）の欄の説明（暗くしてその欄だけ明るく）
+        if (stageIndex == 1)
         {
-            RectTransform quick = view.transform.Find("QuickEquipArea") as RectTransform;
+            RectTransform quick = HomeUI.EquippedArea;
             if (quick != null)
             {
                 TutorialSpotlight spot = TutorialSpotlight.On(quick);
@@ -195,7 +194,7 @@ public class HomeTutorial : MonoBehaviour
         }
 
         // 出発：このボタンで、次の0章のステージへ進む
-        Button depart = view != null ? view.DepartButton : null;
+        Button depart = HomeUI.DepartButton;
         if (depart == null)
         {
             Depart();
@@ -256,20 +255,10 @@ public class HomeTutorial : MonoBehaviour
     void OnDestroy() => TutorialInputBlock.End();
 
     internal static RectTransform FindEquipCard(System.Func<InventoryItem, bool> match)
-    {
-        foreach (EquipItemUI card in FindObjectsOfType<EquipItemUI>())
-            if (card.Item != null && card.gameObject.activeInHierarchy && match(card.Item))
-                return (RectTransform)card.transform;
-        return null;
-    }
+        => HomeUI.FindEquipRow(o => o is InventoryItem i && match(i));
 
     static RectTransform FindSkillCard(SkillInventoryItem skill)
-    {
-        foreach (SkillEquipItemUI card in FindObjectsOfType<SkillEquipItemUI>())
-            if (card.SkillItem == skill && card.gameObject.activeInHierarchy && card.GetComponentInParent<EquipmentPanelUI>() != null)
-                return (RectTransform)card.transform;
-        return null;
-    }
+        => HomeUI.FindEquipRow(o => ReferenceEquals(o, skill));
 
     // 装備画面の「閉じる」ボタン（名前に Close を含むボタン）
     internal static Button FindCloseButton(GameObject panel)

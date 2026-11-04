@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>武器一覧 行型の案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#efd9a8;--paper2:#e2c48b;--ink:#3a2410;--sub:#7a5a35;--line:#8a6436;--wax:#a9332a;--wood:#5a3a22;--gold:#d9a53a;--up:#2e8b3a;--down:#b33;
+    --phy:#8a8a8a;--mag:#4a8fd0;--blood:#c0392b;--atk:#d08a2a;--def:#3f8f5a;--sup:#9b6fc0}
+  html,body{margin:0;background:#1c1512;font-family:"DotGothic16",monospace;color:var(--ink)}
+  .wrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:14px}
+  .phone{width:460px;background:linear-gradient(#3a2a22,#2a1c16);padding:12px 10px;border-radius:24px}
+  .cap{color:#f0d9a8;text-align:center;font-size:14px;margin:6px 0 10px}
+  .paper{background:var(--paper);border:4px solid var(--wood);padding:8px}
+  /* 絞り込みの札 */
+  .chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+  .chip{font-size:11px;border:2px solid var(--line);padding:3px 8px;background:var(--paper2)}
+  .chip.on{background:var(--gold)}
+  .chip.c{border-color:transparent;color:#fff}
+  .sortbar{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);padding:0 4px 4px}
+  /* 行 */
+  .row{display:flex;align-items:center;gap:6px;height:58px;border-bottom:2px solid #c9ab78;padding:0 4px;position:relative}
+  .row.eq{background:#e8d59e}
+  .row.cmp{outline:3px dashed #4a8fd0;outline-offset:-3px}
+  .ico{width:44px;height:44px;border:3px solid #9a9a9a;background:#6b4b2a;flex:none;position:relative}
+  .ico.sr{border-color:#b08cd8}.ico.ssr{border-color:#e0b040}.ico.ur{border-color:#ff6a6a}
+  .ico .lv{position:absolute;left:-2px;bottom:-2px;background:#3a2410;color:#fff;font-size:9px;padding:0 3px}
+  .name{flex:1;min-width:0}
+  .name b{display:block;font-weight:normal;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tags{display:flex;gap:3px;margin-top:2px}
+  .tag{width:18px;height:18px;border-radius:3px;font-size:10px;color:#fff;text-align:center;line-height:18px}
+  .phy{background:var(--phy)}.mag{background:var(--mag)}.blood{background:var(--blood)}
+  .atk{background:var(--atk)}.def{background:var(--def)}.sup{background:var(--sup)}
+  .near{background:#5a3a22}.far{background:#2f5a7a}
+  .pow{width:58px;text-align:right;font-size:16px}
+  .pow small{display:block;font-size:10px;color:var(--sub)}
+  .diff{width:44px;text-align:right;font-size:12px}
+  .up{color:var(--up)}.down{color:var(--down)}
+  .mark{width:20px;text-align:center;font-size:12px;color:var(--wax)}
+  .group{font-size:11px;color:var(--sub);background:var(--paper2);padding:2px 6px;margin-top:4px}
+  /* マス型 */
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .cell{aspect-ratio:1/1.15;border:3px solid #9a9a9a;background:#6b4b2a;position:relative}
+  .cell.sr{border-color:#b08cd8}.cell.ssr{border-color:#e0b040}
+  .cell.eq{outline:3px solid var(--gold);outline-offset:-3px}
+  .cell .t{position:absolute;left:0;right:0;bottom:0;display:flex;height:12px}
+  .cell .t i{flex:1}
+  .cell .lv{position:absolute;left:2px;top:2px;color:#fff;font-size:9px;background:#0008;padding:0 2px}
+  .cell .p{position:absolute;right:2px;top:2px;color:#fff;font-size:10px;background:#0008;padding:0 2px}
+  .note{width:460px;color:#cbb48f;font-size:12px;line-height:1.6;margin:0 auto 20px}
+  .note b{color:#f0d9a8}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="phone">
+  <div class="cap">A. 行型（基本）— 1画面に 10〜11本</div>
+  <div class="paper">
+    <div class="chips">
+      <span class="chip on">全部</span><span class="chip">装備中</span>
+      <span class="chip c phy">物理</span><span class="chip c mag">魔法</span><span class="chip c blood">血</span>
+      <span class="chip c atk">攻撃</span><span class="chip c def">守り</span><span class="chip c sup">補助</span>
+      <span class="chip c near">近接</span><span class="chip c far">遠距離</span>
+    </div>
+    <div class="sortbar"><span>並び：火力の高い順 ▾</span><span>差＝装備中の「曙光の王弓」と比べて</span></div>
+
+    <div class="group">装備中 6</div>
+    <div class="row eq"><div class="ico ssr"><span class="lv">Lv3</span></div><div class="name"><b>曙光の王弓</b><div class="tags"><span class="tag mag">魔</span><span class="tag atk">攻</span><span class="tag far">遠</span></div></div><div class="pow">85<small>火力</small></div><div class="diff">基準</div><div class="mark">装</div></div>
+    <div class="row eq"><div class="ico sr"><span class="lv">Lv3</span></div><div class="name"><b>ボロボロの魔導書</b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag far">遠</span></div></div><div class="pow">72<small>火力</small></div><div class="diff down">-13</div><div class="mark">装</div></div>
+    <div class="row eq"><div class="ico"><span class="lv">Lv1</span></div><div class="name"><b>ボロボロの魔導書</b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag far">遠</span></div></div><div class="pow">60<small>火力</small></div><div class="diff down">-25</div><div class="mark">装</div></div>
+    <div class="row eq"><div class="ico sr"><span class="lv">Lv1</span></div><div class="name"><b>粗末な木の盾</b><div class="tags"><span class="tag phy">物</span><span class="tag def">守</span><span class="tag near">近</span></div></div><div class="pow">—<small>守り</small></div><div class="diff"></div><div class="mark">装</div></div>
+
+    <div class="group">持ち物 23　（押すと上の枠で見比べ。長押しで詳細）</div>
+    <div class="row cmp"><div class="ico sr"><span class="lv">Lv1</span></div><div class="name"><b>咲き種の魔導書</b><div class="tags"><span class="tag mag">魔</span><span class="tag atk">攻</span><span class="tag far">遠</span></div></div><div class="pow">78<small>火力</small></div><div class="diff down">-7</div><div class="mark"></div></div>
+    <div class="row"><div class="ico ssr"><span class="lv">Lv1</span></div><div class="name"><b>世界樹の弓</b><div class="tags"><span class="tag mag">魔</span><span class="tag sup">補</span><span class="tag far">遠</span></div></div><div class="pow">64<small>火力</small></div><div class="diff down">-21</div><div class="mark"></div></div>
+    <div class="row"><div class="ico"><span class="lv">Lv2</span></div><div class="name"><b>手斧</b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag near">近</span></div></div><div class="pow">58<small>火力</small></div><div class="diff down">-27</div><div class="mark"></div></div>
+    <div class="row"><div class="ico"><span class="lv">Lv1</span></div><div class="name"><b>ボロボロの魔導書</b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag far">遠</span></div></div><div class="pow">60<small>火力</small></div><div class="diff down">-25</div><div class="mark">★</div></div>
+    <div class="row"><div class="ico"><span class="lv">Lv1</span></div><div class="name"><b>ボロボロの魔導書</b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag far">遠</span></div></div><div class="pow">60<small>火力</small></div><div class="diff down">-25</div><div class="mark">🔒</div></div>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="cap">B. マス型（切り替え）— 1画面に 25〜30本。ざっと探す用</div>
+  <div class="paper">
+    <div class="chips"><span class="chip on">全部</span><span class="chip c mag">魔法</span><span class="chip c atk">攻撃</span><span class="chip c far">遠距離</span><span class="chip">行型 ⇄</span></div>
+    <div class="grid">
+      <div class="cell ssr eq"><span class="lv">3</span><span class="p">85</span><div class="t"><i class="mag"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="cell sr eq"><span class="lv">3</span><span class="p">72</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="cell eq"><span class="lv">1</span><span class="p">60</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="cell sr eq"><span class="lv">1</span><span class="p">—</span><div class="t"><i class="phy"></i><i class="def"></i><i class="near"></i></div></div>
+      <div class="cell eq"><span class="lv">1</span><span class="p">60</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="cell sr"><span class="lv">1</span><span class="p">78</span><div class="t"><i class="mag"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="cell ssr"><span class="lv">1</span><span class="p">64</span><div class="t"><i class="mag"></i><i class="sup"></i><i class="far"></i></div></div>
+      <div class="cell"><span class="lv">2</span><span class="p">58</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="near"></i></div></div>
+      <div class="cell"><span class="lv">1</span><span class="p">60</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="cell"><span class="lv">1</span><span class="p">60</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="cell sr"><span class="lv">1</span><span class="p">55</span><div class="t"><i class="blood"></i><i class="atk"></i><i class="near"></i></div></div>
+      <div class="cell"><span class="lv">1</span><span class="p">40</span><div class="t"><i class="phy"></i><i class="def"></i><i class="near"></i></div></div>
+      <div class="cell"><span class="lv">1</span><span class="p">44</span><div class="t"><i class="mag"></i><i class="sup"></i><i class="far"></i></div></div>
+      <div class="cell"><span class="lv">1</span><span class="p">51</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="near"></i></div></div>
+      <div class="cell"><span class="lv">1</span><span class="p">47</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="far"></i></div></div>
+    </div>
+  </div>
+</div>
+
+</div>
+<div class="note">
+<b>一目で伝える3つは「色の帯」に固定する</b>：属性（物理＝灰／魔法＝青／血＝赤）・役目（攻撃＝橙／守り＝緑／補助＝紫）・間合い（近接＝茶／遠距離＝紺）。行でもマスでも同じ3色が同じ順に並ぶので、見慣れると字を読まずに分かる。<br>
+<b>見比べ</b>：装備中の1本を「基準」にして、全行に差（±）を出す。基準は装備中の行を押して替える。上の2枠（装備中 VS 見比べ）は前の案のまま。<br>
+<b>多くなった時</b>：絞り込みの札は3つの分類だけ（押すと重ねて絞れる）。並びは「火力の高い順」を既定にし、同じ武器の重複は「×3」でまとめる（開くと展開）。
+</div>
+</body>
+</html>

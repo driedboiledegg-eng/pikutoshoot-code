@@ -26,6 +26,11 @@ public class HomeSceneManager : MonoBehaviour
              "図鑑からステージへ飛ぶ時にここを開く")]
     public GameObject stageSelectPanel;
 
+    [Header("=== 新しいホームUI（2026-11-04）===")]
+    [Tooltip("オン：画像を使わずコードで組む新しいホームUI（HomeShell）。古いシーンの部品（TopBar・BottomNav・MainContent）は隠す")]
+    public bool useNewUI = true;
+    HomeShell shell;
+
     // 現在選択中のタブ
     private HomeTab currentTab = HomeTab.Expedition;
     public HomeTab CurrentTab => currentTab;   // ★ 2026-10-29 案内（FeatureGuide）が使う
@@ -51,9 +56,16 @@ public class HomeSceneManager : MonoBehaviour
     if (AudioManager.Instance != null)
         Sound.PlayBgm(AudioManager.Instance.homeBGM, Sound.BgmHome);   // ★ 2026-10-26 名前の音があればそれ
 
-    // ★ 仮の色のままだった画面の見た目をここで整える
-    styler = HomeUIStyler.Apply(this);
-    AchievementPanelUI.Attach(achievementPanel);   // ★ 2026-11-03 実績タブの中身（枠と統計）
+    if (useNewUI)
+    {
+        shell = HomeShell.Attach(this);   // ★ 2026-11-04 新しいホームUI（全部コードで組む）
+    }
+    else
+    {
+        // ★ 仮の色のままだった画面の見た目をここで整える
+        styler = HomeUIStyler.Apply(this);
+        AchievementPanelUI.Attach(achievementPanel);   // ★ 2026-11-03 実績タブの中身（枠と統計）
+    }
 
     SwitchTab(HomeTab.Expedition);
     FeatureUnlock.InitIfNeeded();
@@ -82,6 +94,7 @@ public class HomeSceneManager : MonoBehaviour
     // 下のタブ：開いていない物は薄く。死神ショップのボタンは、開くまで出さない
     public void RefreshLocks()
     {
+        if (shell != null) { shell.RefreshLocks(); return; }
         Transform nav = null;
         foreach (Canvas c in FindObjectsOfType<Canvas>())
         {
@@ -117,6 +130,7 @@ public class HomeSceneManager : MonoBehaviour
     //   以前は、装備の画面などが別のタブの上に出たままになっていた
     void CloseOpenPopups()
     {
+        if (shell != null) { shell.CloseAll(); return; }
         foreach (EquipmentPanelUI p in FindObjectsOfType<EquipmentPanelUI>(true))
             if (p.equipmentPanel != null && p.equipmentPanel.activeSelf) p.ClosePanel();
         OpenPopups.CloseDetails();   // ★ 2026-11-01 詳細と、その上の小さな画面（刻印・まとめて強化・ビルドなど）
@@ -139,6 +153,7 @@ public class HomeSceneManager : MonoBehaviour
         Sound.Play(Sound.UiTab, 0.8f);   // ★ 2026-10-26
         currentTab = tab;
         CloseOpenPopups();
+        if (shell != null) { shell.SwitchTab(tab); return; }   // ★ 2026-11-04 新しいホームUI
 
         // 全パネルを非表示
         if (shopPanel != null)        shopPanel.SetActive(false);
@@ -200,6 +215,7 @@ public class HomeSceneManager : MonoBehaviour
     //   ステージ選択画面を開く
     public void OpenStageSelectAt(StageData stage)
     {
+        if (shell != null) { shell.OpenStageSelectAt(stage); return; }
         SwitchTab(HomeTab.Expedition);
 
         if (stageSelectPanel != null)

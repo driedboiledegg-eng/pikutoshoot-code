@@ -50,19 +50,18 @@ public class HomeIntro : MonoBehaviour
         home.SwitchTab(HomeTab.Expedition);
         yield return null;
 
-        // ① 装備：手に入れた物は「そうびを変える」から（クイック装備の欄には、お気に入りと装備中の物しか出ない）
-        HomeExpeditionView view = FindObjectOfType<HomeExpeditionView>();
-        Button change = view != null ? view.ChangeEquipButton : null;
+        // ① 装備：手に入れた物は「装備」から（2026-11-04 新しいホームUI）
+        Button change = HomeUI.ChangeEquipButton;
         yield return InfoStep(Text.EquipGuide, change != null ? (RectTransform)change.transform : null);
 
-        // ② 出発 → ステージ選択
-        Button depart = view != null ? view.DepartButton : null;
-        if (depart != null && (home.stageSelectPanel == null || !home.stageSelectPanel.activeInHierarchy))
+        // ② ステージ → 討伐依頼（ステージ選択）
+        Button depart = HomeUI.StageButton;
+        if (depart != null && !HomeUI.StagesOpen)
         {
             TutorialInputBlock.Allow((RectTransform)depart.transform);
             HintHandle hint = StoryUI.ShowHintOnUI(Text.Depart, (RectTransform)depart.transform);
             UIHighlight frame = UIHighlight.On((RectTransform)depart.transform);
-            while (home.stageSelectPanel != null && !home.stageSelectPanel.activeInHierarchy) yield return null;
+            while (!HomeUI.StagesOpen) yield return null;
             hint.Dismiss();
             if (frame != null) frame.Off();
             TutorialInputBlock.Begin();
@@ -72,15 +71,14 @@ public class HomeIntro : MonoBehaviour
         // ③ 世界地図の案内は、1章の魔物使いを倒した後に初めて地図を開いた時へ移した（WorldMapTutorial、2026-10-25）
 
         // ④ ステージを選ぶ → 詳細
-        StageSelectManager select = FindObjectOfType<StageSelectManager>();
-        StageCardUI card = FindFirstStageCard();
-        if (select != null && card != null && select.stageDetailPanel != null && !select.stageDetailPanel.activeInHierarchy)
+        RectTransform card = HomeUI.FirstStageRow;
+        if (card != null && !HomeUI.StageSheetOpen)
         {
             GameObject guide = StoryUI.ShowGuide(Text.StageGuide);
-            TutorialInputBlock.Allow((RectTransform)card.transform);
-            HintHandle hint = StoryUI.ShowHintOnUI(Text.Select, (RectTransform)card.transform);
-            UIHighlight frame = UIHighlight.On((RectTransform)card.transform);
-            while (!select.stageDetailPanel.activeInHierarchy) yield return null;
+            TutorialInputBlock.Allow(card);
+            HintHandle hint = StoryUI.ShowHintOnUI(Text.Select, card);
+            UIHighlight frame = UIHighlight.On(card);
+            while (!HomeUI.StageSheetOpen) yield return null;
             hint.Dismiss();
             StoryUI.HideGuide(guide);
             if (frame != null) frame.Off();
@@ -92,18 +90,17 @@ public class HomeIntro : MonoBehaviour
         StoryProgress.SetFlag(SeenFlag);
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
         // ★ 2026-10-23：詳細の画面の「挑戦する」ボタン（名前で探す）。以前は別のボタン（閉じる×）を指していた
-        yield return new WaitForSecondsRealtime(0.4f);   // 裏返って広がり切るのを待つ
-        Transform challengeT = select != null && select.stageDetailPanel != null ? select.stageDetailPanel.transform.Find("ChallengeButton") : null;
-        if (challengeT == null && select != null && select.challengeButton != null) challengeT = select.challengeButton.transform;
+        yield return new WaitForSecondsRealtime(0.4f);
+        RectTransform challengeT = HomeUI.ChallengeButton;
         if (challengeT != null && challengeT.gameObject.activeInHierarchy)
         {
-            RectTransform challenge = (RectTransform)challengeT;
+            RectTransform challenge = challengeT;
             TutorialInputBlock.Allow(challenge);
             TutorialPointer pointer = TutorialPointer.OnUI(challenge, TutorialPointer.Mode.Tap);
             HintHandle hint = StoryUI.ShowHintOnUI(Text.Challenge, challenge, avoidPointer: true);
             UIHighlight frame = UIHighlight.On(challenge);
             // 詳細を閉じたり、挑戦したりしたら消す
-            while (select != null && select.stageDetailPanel != null && select.stageDetailPanel.activeInHierarchy) yield return null;
+            while (HomeUI.StageSheetOpen) yield return null;
             hint.Dismiss();
             if (frame != null) frame.Off();
             pointer.Off();
