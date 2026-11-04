@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ビルド画面とクイック装備の案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#efd9a8;--paper2:#e2c48b;--card:#f7ecd2;--ink:#3a2410;--sub:#7a5a35;--line:#8a6436;--wax:#a9332a;--wood:#5a3a22;--win:#2a211c;--gold:#d9a53a;--up:#2e8b3a;--down:#b33;
+    --phy:#8a8a8a;--mag:#4a8fd0;--blood:#c0392b;--atk:#d08a2a;--def:#2f6f9f;--sup:#9b6fc0;--near:#5a3a22;--far:#2f5a7a}
+  html,body{margin:0;background:#1c1512;font-family:"DotGothic16",monospace;color:var(--ink)}
+  .wrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:14px}
+  .phone{width:460px;background:linear-gradient(#3a2a22,#2a1c16);padding:12px 10px;border-radius:24px}
+  .cap{color:#f0d9a8;text-align:center;font-size:14px;margin:6px 0 10px}
+  .paper{background:var(--paper);border:4px solid var(--wood);padding:8px}
+  .head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--line);padding:4px 6px 6px}
+  .head b{font-size:22px;font-weight:normal}
+  .head small{font-size:11px;color:var(--sub)}
+  .head .x{font-size:20px;border:2px solid var(--line);padding:0 8px;background:var(--paper2)}
+  .tabs{display:flex;gap:4px;margin:6px 0}
+  .tabs div{flex:1;text-align:center;border:2px solid var(--line);background:var(--paper2);padding:5px 0;font-size:16px}
+  .tabs .on{background:#3a2410;color:#f3e3c0}
+  /* ビルドの札 */
+  .builds{display:flex;gap:4px;align-items:center;margin-bottom:6px}
+  .builds .b{flex:1;border:2px solid var(--line);background:var(--card);font-size:11px;padding:4px;text-align:center;line-height:1.2}
+  .builds .b.on{background:var(--gold)}
+  .builds .b.empty{color:var(--sub);border-style:dashed}
+  .builds .save{border:2px solid #6a1d16;background:var(--wax);color:#fff;font-size:13px;padding:8px 10px}
+  /* 装備中 */
+  .eq{display:flex;gap:6px;align-items:center;border:2px solid var(--line);background:var(--paper2);padding:6px;margin-bottom:6px}
+  .eq .lbl{font-size:11px;color:var(--sub);writing-mode:vertical-rl;margin-right:2px}
+  .slot{width:52px;height:52px;border:3px solid #9a9a9a;background:#6b4b2a;position:relative;flex:none}
+  .slot.sr{border-color:#b08cd8}.slot.ssr{border-color:#e0b040}.slot.base{outline:3px solid var(--gold);outline-offset:2px}
+  .slot.empty{background:transparent;border:2px dashed var(--line)}
+  .slot .lv{position:absolute;left:-2px;bottom:-2px;background:#3a2410;color:#fff;font-size:9px;padding:0 3px}
+  .eq .hint{font-size:10px;color:var(--sub);margin-left:auto;text-align:right;line-height:1.3}
+  /* 見比べ */
+  .cmp{display:flex;gap:6px;margin-bottom:6px}
+  .win{width:150px;height:150px;background:var(--win);border:3px solid var(--line);position:relative;flex:none}
+  .win .o{position:absolute;left:50%;top:50%;border:2px solid;border-radius:50%;transform:translate(-50%,-50%)}
+  .win .me{position:absolute;left:50%;top:50%;width:12px;height:18px;margin:-9px 0 0 -6px;background:#4fd1e8;border-radius:40%}
+  .win .lg{position:absolute;left:6px;top:4px;font-size:9px;color:#d9c7a0;line-height:1.5}
+  .vs{flex:1;border:2px solid var(--line);background:var(--card);padding:4px 6px;font-size:11px}
+  .vs table{width:100%;border-collapse:collapse}
+  .vs th{font-weight:normal;color:var(--sub);text-align:left;font-size:10px;border-bottom:1px solid var(--line)}
+  .vs td{padding:2px 0;border-bottom:1px dotted #c9ab78}
+  .vs td.n{text-align:right;font-size:13px}
+  .up{color:var(--up)}.down{color:var(--down)}
+  .vs .nm{font-size:12px}
+  /* 絞り込み */
+  .chips{display:flex;gap:3px;flex-wrap:nowrap;margin-bottom:4px;align-items:center}
+  .chip{font-size:10px;border:2px solid var(--line);padding:2px 6px;background:var(--card);white-space:nowrap}
+  .chip.on{background:#3a2410;color:#f3e3c0}
+  .chip.c{border-color:transparent;color:#fff}
+  .chips .sort{margin-left:auto;font-size:10px;color:var(--sub)}
+  /* 行 */
+  .row{display:flex;align-items:center;gap:6px;height:48px;border-bottom:2px solid #c9ab78;padding:0 4px;background:var(--card)}
+  .row.eq2{background:#ecdca6}
+  .row.cmp2{outline:3px solid #4a8fd0;outline-offset:-3px}
+  .ico{width:38px;height:38px;border:3px solid #9a9a9a;background:#6b4b2a;flex:none;position:relative}
+  .ico.sr{border-color:#b08cd8}.ico.ssr{border-color:#e0b040}
+  .ico .lv{position:absolute;left:-2px;bottom:-2px;background:#3a2410;color:#fff;font-size:8px;padding:0 2px}
+  .name{flex:1;min-width:0}
+  .name b{display:block;font-weight:normal;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tags{display:flex;gap:3px;margin-top:2px}
+  .tag{width:15px;height:15px;border-radius:3px;font-size:9px;color:#fff;text-align:center;line-height:15px}
+  .phy{background:var(--phy)}.mag{background:var(--mag)}.blood{background:var(--blood)}.atk{background:var(--atk)}.def{background:var(--def)}.sup{background:var(--sup)}.near{background:var(--near)}.far{background:var(--far)}
+  .pow{width:48px;text-align:right;font-size:14px}
+  .pow small{display:block;font-size:9px;color:var(--sub)}
+  .diff{width:36px;text-align:right;font-size:11px}
+  .mark{width:16px;text-align:center;font-size:10px;color:var(--wax)}
+  .group{font-size:10px;color:var(--sub);background:var(--paper2);padding:2px 6px;margin-top:3px}
+  /* 下の一段 */
+  .foot{display:flex;gap:6px;margin-top:8px}
+  .foot div{flex:1;text-align:center;border:2px solid var(--line);background:var(--paper2);padding:7px 0;font-size:13px}
+  .foot .main{background:var(--wax);color:#fff;flex:1.8;border-color:#6a1d16}
+  /* クイック装備（ホーム） */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .qc{aspect-ratio:60/63;border:3px solid #9a9a9a;background:#6b4b2a;position:relative}
+  .qc.sr{border-color:#b08cd8}.qc.ssr{border-color:#e0b040}
+  .qc.on{outline:3px solid #58b358;outline-offset:-3px}
+  .qc .lv{position:absolute;left:2px;top:2px;color:#fff;font-size:9px;background:#0008;padding:0 2px}
+  .qc .t{position:absolute;left:0;right:0;bottom:0;display:flex;height:9px}
+  .qc .t i{flex:1}
+  .qc .st{position:absolute;right:2px;top:2px;color:#ffd866;font-size:11px}
+  .note{width:460px;color:#cbb48f;font-size:12px;line-height:1.6;margin:0 auto 20px}
+  .note b{color:#f0d9a8}
+  .nav{display:flex;gap:6px;margin-top:10px}
+  .nav div{flex:1;background:var(--paper);border:3px solid var(--wood);text-align:center;font-size:12px;padding:8px 0}
+  .nav .on{background:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- A：ビルド画面 -->
+<div class="phone">
+  <div class="cap">A. ビルド（「装備を変える」から開く専用の画面）</div>
+  <div class="paper">
+    <div class="head"><b>ビルド</b><small>武器 3/3　コスト 44/53　アクセ 2/3</small><span class="x">×</span></div>
+    <div class="tabs"><div class="on">武器</div><div>スキル</div><div>アクセサリ</div></div>
+
+    <div class="builds">
+      <div class="b on">1 弓と盾<br><small>使用中</small></div>
+      <div class="b">2 近接ごり押し</div>
+      <div class="b">3 回復重視</div>
+      <div class="b empty">4 空き</div>
+      <div class="save">保存</div>
+    </div>
+
+    <div class="eq">
+      <span class="lbl">装備中</span>
+      <div class="slot ssr base"><span class="lv">Lv3</span></div>
+      <div class="slot sr"><span class="lv">Lv3</span></div>
+      <div class="slot"><span class="lv">Lv1</span></div>
+      <div class="slot empty"></div>
+      <div class="hint">押す＝基準にする<br>長押し＝詳細</div>
+    </div>
+
+    <div class="cmp">
+      <div class="win">
+        <div class="lg"><span style="color:#e0b040">●</span> 基準 1.5→3.5<br><span style="color:#60c0f0">●</span> 候補 2.2→4.0</div>
+        <div class="o" style="width:60px;height:60px;border-color:#e0b040"></div>
+        <div class="o" style="width:120px;height:120px;border-color:#e0b04055"></div>
+        <div class="o" style="width:84px;height:84px;border-color:#60c0f0"></div>
+        <div class="o" style="width:140px;height:140px;border-color:#60c0f055"></div>
+        <div class="me"></div>
+      </div>
+      <div class="vs">
+        <table>
+          <tr><th></th><th class="nm" style="color:#b07a10">基準：曙光の王弓</th><th class="nm" style="color:#2a7fb8">候補：咲き種の魔導書</th></tr>
+          <tr><td>火力</td><td class="n">85</td><td class="n">78 <span class="down">-7</span></td></tr>
+          <tr><td>軌道</td><td class="n">1.5→3.5</td><td class="n">2.2→4.0 <span class="up">広</span></td></tr>
+          <tr><td>間隔</td><td class="n">3.3秒</td><td class="n">2.8秒 <span class="up">速</span></td></tr>
+          <tr><td>会心</td><td class="n">10% ×2</td><td class="n">10% ×2</td></tr>
+          <tr><td>種類</td><td class="n">魔・攻・遠</td><td class="n">魔・攻・遠</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="chips">
+      <span class="chip on">全部</span><span class="chip">★</span>
+      <span class="chip c phy">物</span><span class="chip c mag">魔</span><span class="chip c blood">血</span>
+      <span class="chip c atk">攻</span><span class="chip c def">守</span><span class="chip c near">近</span><span class="chip c far">遠</span>
+      <span class="sort">火力順 ▾</span>
+    </div>
+    <div class="group">持ち物 29　押す＝候補　もう一度＝装備</div>
+    <div class="row cmp2"><div class="ico sr"><span class="lv">Lv1</span></div><div class="name"><b>咲き種の魔導書</b><div class="tags"><span class="tag mag">魔</span><span class="tag atk">攻</span><span class="tag far">遠</span></div></div><div class="pow">78<small>火力</small></div><div class="diff down">-7</div><div class="mark"></div></div>
+    <div class="row"><div class="ico ssr"><span class="lv">Lv1</span></div><div class="name"><b>世界樹の弓</b><div class="tags"><span class="tag mag">魔</span><span class="tag sup">補</span><span class="tag far">遠</span></div></div><div class="pow">64<small>火力</small></div><div class="diff down">-21</div><div class="mark">★</div></div>
+    <div class="row"><div class="ico"><span class="lv">Lv2</span></div><div class="name"><b>手斧</b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag near">近</span></div></div><div class="pow">58<small>火力</small></div><div class="diff down">-27</div><div class="mark"></div></div>
+    <div class="row"><div class="ico sr"><span class="lv">Lv1</span></div><div class="name"><b>粗末な木の盾</b><div class="tags"><span class="tag phy">物</span><span class="tag def">守</span><span class="tag near">近</span></div></div><div class="pow">40<small>守り</small></div><div class="diff"></div><div class="mark">🔒</div></div>
+    <div class="row"><div class="ico"><span class="lv">Lv1</span></div><div class="name"><b>ボロボロの魔導書 ×3</b><div class="tags"><span class="tag phy">物</span><span class="tag atk">攻</span><span class="tag far">遠</span></div></div><div class="pow">60<small>火力</small></div><div class="diff down">-25</div><div class="mark"></div></div>
+
+    <div class="foot"><div>全部外す</div><div class="main">入れ替える</div><div>閉じる</div></div>
+  </div>
+</div>
+
+<!-- B：クイック装備（ホーム） -->
+<div class="phone">
+  <div class="cap">B. ホームのクイック装備（全部の持ち物。1タップで付け外し）</div>
+  <div class="paper" style="padding-top:4px">
+    <div class="tabs" style="margin-top:4px"><div class="on">武器 3/3</div><div>スキル 44/53</div><div>アクセ 2/3</div></div>
+    <div class="chips">
+      <span class="chip on">全部</span><span class="chip">装備中</span><span class="chip">★</span>
+      <span class="chip c phy">物</span><span class="chip c mag">魔</span><span class="chip c blood">血</span>
+      <span class="chip c atk">攻</span><span class="chip c def">守</span><span class="chip c near">近</span><span class="chip c far">遠</span>
+    </div>
+    <div class="grid">
+      <div class="qc ssr on"><span class="lv">3</span><span class="st">装</span><div class="t"><i class="mag"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="qc sr on"><span class="lv">3</span><span class="st">装</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="qc on"><span class="lv">1</span><span class="st">装</span><div class="t"><i class="phy"></i><i class="def"></i><i class="near"></i></div></div>
+      <div class="qc sr"><span class="lv">1</span><span class="st">★</span><div class="t"><i class="mag"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="qc ssr"><span class="lv">1</span><div class="t"><i class="mag"></i><i class="sup"></i><i class="far"></i></div></div>
+      <div class="qc"><span class="lv">2</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="near"></i></div></div>
+      <div class="qc"><span class="lv">1</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="qc"><span class="lv">1</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="far"></i></div></div>
+      <div class="qc sr"><span class="lv">1</span><div class="t"><i class="blood"></i><i class="atk"></i><i class="near"></i></div></div>
+      <div class="qc"><span class="lv">1</span><div class="t"><i class="phy"></i><i class="def"></i><i class="near"></i></div></div>
+      <div class="qc"><span class="lv">1</span><div class="t"><i class="mag"></i><i class="sup"></i><i class="far"></i></div></div>
+      <div class="qc"><span class="lv">1</span><div class="t"><i class="phy"></i><i class="atk"></i><i class="near"></i></div></div>
+    </div>
+    <div style="font-size:10px;color:var(--sub);margin-top:4px;text-align:right">押す＝付け外し　長押し＝詳細の紙　下に送ると続く</div>
+    <div class="foot"><div>そうびを変える（ビルド）</div><div class="main">出 発</div></div>
+  </div>
+  <div class="nav"><div>売買</div><div>実績</div><div class="on">討伐</div><div>強化</div><div>図鑑</div></div>
+</div>
+
+</div>
+<div class="note">
+<b>A ビルド：押す場所を3種類に</b><br>
+① ビルドの札（上）＝切り替え。押す＝呼び出す、長押し＝名前を書き換え・消す。今使っている物は金。右端の「保存」は、空き枠なら保存、埋まっていれば「上書き？」<br>
+② 行（下）＝候補を選ぶ。押すと見比べの「候補」（青）になり、もう一度押すと装備。装備中の札を押すと「基準」（金）が替わる<br>
+③ 下の一段＝決める。「入れ替える」は基準を外して候補を付ける（枠が空いていれば「装備する」、候補が無く基準だけなら「外す」）<br>
+タブで替わるのは「装備中」と「見比べ」の中身だけ：スキル＝ステージの並び（ドラッグで入れ替え）＋コストのゲージ＋火力／MP／CT、アクセサリ＝人相書き（能力の合計）の差分。行の形と絞り込みの位置は3つとも同じ<br>
+<b>B クイック装備：ビルドと同じ印・同じ絞り込み</b>。札は今の4列のまま全部の持ち物を載せる（同じ物は ×n でまとめず、1つずつ。装備中＝緑の光＋「装」）。上の3色の帯で「属性・役目・間合い」が字を読まずに分かる。長押しで詳細の紙（今のまま）
+</div>
+</body>
+</html>
