@@ -1,0 +1,30 @@
+# ビルド（装備）画面の部品の生成プロンプト（2026-11-04）
+# 1行＝1枚。「ファイル名 | 大きさ | プロンプト」。背景は全部マゼンタ（#FF00FF）で出し、Tools/key_magenta.py で抜く
+# 置き場所：Assets/Resources/UI/Build/<ファイル名>.png
+# 共通の前置き（各行の PROMPT の前に付ける。一括生成の道具の「共通プロンプト」欄に入れる）：
+# pixel art game UI asset, 16-bit JRPG style, medieval fantasy, aged parchment and dark walnut wood, warm colors (cream #F2E3C2, tan #C9A66B, walnut #5A3A22, ink #3A2410, wax red #A9332A, antique gold #D9A53A), crisp pixels, no anti-aliasing blur, no text, no characters, front view, flat lighting, consistent with a hand-drawn adventurer's ledger, on a solid flat magenta background #FF00FF, nothing else in the background
+
+build_sheet | 1000x1600 | A large sheet of aged parchment for an equipment ledger page, slightly darkened torn edges, faint ruled lines and a thin double border in ink, subtle stains, empty center, designed for 9-slice scaling
+tab_on | 320x64 | A wide leather bookmark tab, dark walnut with a red leather stripe and brass rivets, selected state, slightly raised, horizontal, empty center for a label
+tab_off | 320x64 | A wide flat faded parchment bookmark tab, dull and unlit, unselected state, horizontal, thin ink outline, empty center for a label
+build_tag | 150x66 | A small hanging wooden name tag with a hole and twine at the top left corner, plain light wood, empty center for a label
+build_tag_on | 150x66 | A small hanging wooden name tag with a hole and twine at the top left corner, gilded gold edge, softly glowing, currently in use, empty center for a label
+build_tag_empty | 150x66 | A small hanging wooden name tag with a hole and twine at the top left corner, blank pale wood, dashed carved outline, unused and faded, empty center
+btn_save | 140x66 | A rectangular red wax seal button with soft rounded edges and a small stamped crest in the center, normal state, slightly raised
+btn_save_pressed | 140x66 | A rectangular red wax seal button with soft rounded edges and a small stamped crest in the center, pressed state, slightly darker and flattened
+slot_frame | 92x92 | A square iron-banded wooden frame for an item icon, empty dark center, small iron corner brackets
+slot_empty | 92x92 | A square empty slot carved into wood, dashed carved outline, hollow and shadowed, nothing inside
+slot_base | 92x92 | A square iron-banded wooden frame for an item icon with a bright antique gold rim and tiny gold corner studs, selected as the reference item, empty dark center
+orbit_window | 344x344 | A square dark observation window set into a walnut frame, deep near-black blue interior like night glass, brass corner fittings, completely empty interior for a diagram, designed for 9-slice scaling
+compare_board | 600x344 | A rectangular parchment panel pinned to a wooden board with four small brass pins at the corners, empty interior, designed for 9-slice scaling
+chip_on | 120x58 | A small rounded dark walnut chip like a stamp block with a thin cream border, selected state, empty center for a short label
+chip_off | 120x58 | A small rounded pale parchment chip with a thin ink outline, unselected state, empty center for a short label
+row | 950x120 | A long horizontal strip of parchment like one line of a ledger, thin ink underline along the bottom, slightly uneven edges, empty, designed for 9-slice scaling
+row_equipped | 950x120 | A long horizontal strip of parchment like one line of a ledger tinted warm gold, thin ink underline, a tiny green wax dot at the far left edge, empty, designed for 9-slice scaling
+row_child | 950x110 | A long horizontal strip of pale parchment like an indented sub-entry of a ledger, a vertical dark walnut bar along the left edge, thin ink underline, empty, designed for 9-slice scaling
+row_focus | 950x120 | A long horizontal strip of parchment like one line of a ledger with a bright blue ink double border all around, highlighted as the candidate, empty, designed for 9-slice scaling
+gem_red | 28x28 | A tiny round faceted gemstone set in a brass bezel, ruby red, small specular highlight, icon size
+gem_blue | 28x28 | A tiny round faceted gemstone set in a brass bezel, sapphire blue, small specular highlight, icon size
+gem_purple | 28x28 | A tiny round faceted gemstone set in a brass bezel, amethyst purple, small specular highlight, icon size
+gem_orange | 28x28 | A tiny round faceted gemstone set in a brass bezel, amber orange, small specular highlight, icon size
+gem_empty | 28x28 | An empty round brass bezel with a dark hollow center, no gemstone, icon size
