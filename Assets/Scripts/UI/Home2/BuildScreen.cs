@@ -21,6 +21,7 @@ public class BuildScreen : MonoBehaviour
 
     EquipmentPanelUI owner;
     bool built;
+    float cmpT = 8f, cmpR = 8f;   // 見比べの表の上・右の余白（板の絵があれば縁の分広く）
     int tab;                 // 0 武器 1 スキル 2 アクセサリ
     HomeKit.Frame frame;
     RectTransform segRow, buildRow, equipRow, compare, chipRow, listContent, modal;
@@ -70,10 +71,11 @@ public class BuildScreen : MonoBehaviour
         // 古い中身を隠す
         for (int i = 0; i < panel.childCount; i++) panel.GetChild(i).gameObject.SetActive(false);
         Image sheet = UITheme.MakePanel(gameObject, UITheme.Panel);
-        BuildArt.Apply(sheet, "build_sheet", 1f, new Vector4(60f, 60f, 60f, 60f));   // ★ 2026-11-04 台帳の紙の絵
+        bool sheetArt = BuildArt.Apply(sheet, "build_sheet", 1f, new Vector4(60f, 60f, 60f, 60f));   // ★ 2026-11-04 台帳の紙の絵
 
         frame = HomeKit.MakeFrame(panel, "ビルド", Close, true, "Build");
         frame.close.name = "CloseButton";
+        if (sheetArt) HomeKit.Fill(frame.root, 14f, 16f, 14f, 8f);   // 紙の焦げた縁と飾りの内側に
         RectTransform body = frame.body;
 
         segRow = HomeKit.Rect(body, "SegRow");
@@ -115,7 +117,7 @@ public class BuildScreen : MonoBehaviour
         HomeKit.Top(compare, 282f, 360f);
         Image cmpBg = HomeKit.Box(compare, HomeKit.Paper2, "Bg");
         HomeKit.Fill(cmpBg.rectTransform);
-        BuildArt.Apply(cmpBg, "compare_board", 1f, new Vector4(40f, 40f, 40f, 40f));   // 木の縁の板
+        if (BuildArt.Apply(cmpBg, "compare_board", 1f, new Vector4(40f, 40f, 40f, 40f))) { cmpT = 30f; cmpR = 34f; }   // 木の縁の板
 
         // 絞り込み・並び
         chipRow = HomeKit.Rect(body, "Chips");
@@ -428,7 +430,7 @@ public class BuildScreen : MonoBehaviour
     void CompareWeapon()
     {
         InventoryItem b = baseItem as InventoryItem, c = focused as InventoryItem;
-        RectTransform list = Table(compare, 362f, 8f, 8f, 8f);
+        RectTransform list = Table(compare, 362f, cmpT, cmpR, 8f);
         Row3(list, "", b != null ? "基準：" + b.weaponData.weaponName : "基準：なし", c != null ? "候補：" + c.weaponData.weaponName : "候補：行を押す", 32f, true);
         if (b == null && c == null)
         {
@@ -472,7 +474,7 @@ public class BuildScreen : MonoBehaviour
     {
         SkillInventoryItem b = baseItem as SkillInventoryItem, c = focused as SkillInventoryItem;
         int used = HomeKinds.SkillCostUsed(), max = HomeKinds.SkillCostMax();
-        RectTransform list = Table(compare, 8f, 234f, 8f, 8f);
+        RectTransform list = Table(compare, cmpR, 234f, cmpR, 8f);
         // コストのゲージ
         RectTransform gauge = HomeKit.Rect(list, "Gauge");
         HomeKit.Size(gauge, -1f, 34f);
@@ -499,7 +501,7 @@ public class BuildScreen : MonoBehaviour
     void CompareAccessory()
     {
         AccessoryInventoryItem b = baseItem as AccessoryInventoryItem, c = focused as AccessoryInventoryItem;
-        RectTransform list = Table(compare, 8f, 8f, 8f, 8f);
+        RectTransform list = Table(compare, cmpR, cmpT, cmpR, 8f);
         Row3(list, "", "今の合計", c != null ? $"「{c.accessoryData.accessoryName}」を付けたら" : "候補：行を押す", 32f, true);
         float hp = HomeKinds.PlayerMaxHp(), mp = HomeKinds.PlayerMaxMp(), atk = HomeKinds.PlayerAttack(), def = HomeKinds.PlayerDefense(), crit = HomeKinds.PlayerCrit();
         float dHp = 0f, dMp = 0f, dAtk = 0f, dDef = 0f, dCrit = 0f;
@@ -540,16 +542,32 @@ public class BuildScreen : MonoBehaviour
     void RefreshChips()
     {
         HomeKit.Clear(chipRow);
-        RectTransform row = HomeKit.HRow(chipRow, HomeKit.ChipH, 5f, TextAnchor.MiddleLeft, 0, 0, "Row");
-        HomeKit.Fill(row);
+        // 右：まとめ・並び（固定）
+        RectTransform fixedRow = HomeKit.HRow(chipRow, HomeKit.ChipH, 5f, TextAnchor.MiddleRight, 0, 0, "Fixed");
+        fixedRow.anchorMin = new Vector2(1f, 0f); fixedRow.anchorMax = new Vector2(1f, 1f); fixedRow.pivot = new Vector2(1f, 0.5f);
+        fixedRow.offsetMin = new Vector2(-270f, 0f); fixedRow.offsetMax = Vector2.zero;
+        SkinChip(HomeKit.Chip(fixedRow, "まとめ", groupSame, () => { groupSame = !groupSame; Refresh(); }, HomeKit.Gold, 20f), groupSame);
+        SkinChip(HomeKit.Chip(fixedRow, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; Refresh(); }, null, 20f), false);
+        // 左：絞り込み（多いので横に送れる。前は全部を1行に詰めて札がつぶれていた）
+        RectTransform scrollRt = HomeKit.Rect(chipRow, "Scroll");
+        HomeKit.Fill(scrollRt, 0f, 0f, 280f, 0f);
+        ScrollRect sr = scrollRt.gameObject.AddComponent<ScrollRect>();
+        RectTransform vp = HomeKit.Rect(scrollRt, "Viewport");
+        HomeKit.Fill(vp);
+        vp.gameObject.AddComponent<RectMask2D>();
+        Image vi = vp.gameObject.AddComponent<Image>(); vi.color = new Color(0f, 0f, 0f, 0f);
+        RectTransform row = HomeKit.HRow(vp, HomeKit.ChipH, 5f, TextAnchor.MiddleLeft, 0, 0, "Row");
+        row.anchorMin = new Vector2(0f, 0f); row.anchorMax = new Vector2(0f, 1f); row.pivot = new Vector2(0f, 0.5f);
+        row.offsetMin = row.offsetMax = Vector2.zero;
+        ContentSizeFitter cf = row.gameObject.AddComponent<ContentSizeFitter>();
+        cf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        sr.viewport = vp; sr.content = row; sr.horizontal = true; sr.vertical = false;
+        sr.movementType = ScrollRect.MovementType.Clamped;
         foreach (string f in HomeKinds.Filters[tab])
         {
             string name = f;
             SkinChip(HomeKit.Chip(row, f, filter == f, () => { filter = name; Refresh(); }, null, 18f), filter == f);
         }
-        RectTransform gap = HomeKit.Rect(row, "Gap"); HomeKit.Size(gap, 0f, 10f, 1f);
-        SkinChip(HomeKit.Chip(row, "まとめ", groupSame, () => { groupSame = !groupSame; Refresh(); }, HomeKit.Gold, 20f), groupSame);
-        SkinChip(HomeKit.Chip(row, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; Refresh(); }, null, 20f), false);
     }
 
     // ─── 一覧 ───
@@ -681,7 +699,7 @@ public class BuildScreen : MonoBehaviour
         HomeRow row = HomeRow.Make(listContent, i);
         // ★ 2026-11-04 巻物の行の絵（通常・装備中・まとめの中・基準や選んだ物）。左右の軸の分だけ中身を寄せる
         if (BuildArt.Get("row") != null)
-            row.SetArt(BuildArt.Get("row"), BuildArt.Get("row_equipped"), BuildArt.Get("row_child"), BuildArt.Get("row_focus"), 36f, 36f);
+            row.SetArt(BuildArt.Get("row"), BuildArt.Get("row_equipped"), BuildArt.Get("row_child"), BuildArt.Get("row_focus"), 44f, 50f);
         rows.Add((row, members));
     }
 

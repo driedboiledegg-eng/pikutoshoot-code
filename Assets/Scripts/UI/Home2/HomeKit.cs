@@ -189,6 +189,10 @@ public static class HomeKit
         if (bold) t.fontStyle |= FontStyles.Bold;
         t.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
         t.overflowMode = wrap ? TextOverflowModes.Overflow : TextOverflowModes.Ellipsis;
+        // ★ 2026-11-04 1行の字は、上下の余白を負にして「縦に入らない」と判定させない。
+        //   この書体は1行の高さが字の1.45倍あり、Ellipsis は1行目が縦に入らないと字を全部消してしまう
+        //   （名前・数字・Lv・見出しが消えていた）。横は今まで通り「…」で切る
+        if (!wrap) t.margin = new Vector4(0f, -size, 0f, -size);
         return t;
     }
 
