@@ -94,6 +94,10 @@ public static class HomeUI
         }
     }
 
+    // ★ 2026-11-05 ビルドの画面は「行を押して選ぶ → 下の赤いボタン」の2段。そのボタンと、選んであるか
+    public static Button EquipMainButton => !IsNew && BuildScreen.Current != null ? BuildScreen.Current.MainButton : null;
+    public static bool EquipRowPicked(object o) => !IsNew && BuildScreen.Current != null && BuildScreen.Current.IsPicked(o);
+
     public static RectTransform FindEquipRow(System.Func<object, bool> match)
     {
         if (IsNew) return EquipOpen ? Shell.Equip.FindRow(match) : null;

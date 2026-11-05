@@ -63,6 +63,8 @@ public class BuildScreen : MonoBehaviour
 
     public Button SkillTabButton => segs != null && segs.Length > 1 ? segs[1] : null;
     public Button CloseButton => frame != null ? frame.close : null;
+    public Button MainButton => mainButton;                                   // ★ 2026-11-05 案内用：下の赤いボタン（外す／装備する）
+    public bool IsPicked(object o) => o != null && (baseItem == o || focused == o);   // 行を1回押して選んである
     public int Tab => tab;
 
     public static void Open(EquipmentPanelUI owner)

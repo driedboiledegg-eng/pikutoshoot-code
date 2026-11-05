@@ -20,6 +20,7 @@ public class HomeTutorial : MonoBehaviour
     const string HintOpen = "開く";
     const string HintUnequip = "外す";
     const string HintEquip = "装備";
+    const string HintPick = "押して選ぶ";   // ★ 2026-11-05 ビルドの画面：行を押して選んでから、下のボタン
     const string HintSkillTab = "スキル";
     const string HintClose = "閉じる";
     const string HintDepart = "出発";
@@ -31,7 +32,7 @@ public class HomeTutorial : MonoBehaviour
     const string SwapBody = "石と木の枝を外し、奪った盾と槍を装備する。\n奪ったスキル「脱兎」も装備する。";
     // ★ 2026-11-04 古いホーム（クイック装備）と新しいホーム（装備中の札）で文を変える
     static string QuickTitle => HomeUI.IsNew ? "所持品（装備中）" : "所持品（クイック装備）";
-    static string QuickBody => HomeUI.IsNew ? "ここには、今装備している物が並ぶ。\n付け外しは下の「装備」から。" : "ここには、お気に入りと装備中の物が並ぶ。\n戦いの前に、ここで手軽に付け替えられる。";
+    static string QuickBody => HomeUI.IsNew ? "ここには、今装備している物が並ぶ。\n付け外しは下の「装備」から。" : "持ち物が全部並ぶ（装備中→お気に入り→ほか）。\n1回押すと付け外し、長押しで詳細。上の札で絞り込める。";
 
     const int Chapter0WeaponSlots = 3;
     const string WeaponFolder = "WeaponData/Chapter0/";
@@ -157,11 +158,16 @@ public class HomeTutorial : MonoBehaviour
                 if (target == null || target.isEquipped) continue;
                 InventoryItem old = Owned(off);
                 if (old != null && old.isEquipped)
-                    yield return GuideOn(HintUnequip, () => FindEquipCard(i => i == old), () => !old.isEquipped);
+                    yield return EquipStep(HintUnequip, () => FindEquipCard(i => i == old), old, () => !old.isEquipped);
                 else if (EquippedCount() >= GameManager.WeaponEquipSlots)
-                    yield return GuideOn(HintUnequip, () => FindEquipCard(i => i.isEquipped && i != target),
-                        () => EquippedCount() < GameManager.WeaponEquipSlots);
-                yield return GuideOn(HintEquip, () => FindEquipCard(i => i == target), () => target.isEquipped);
+                {
+                    InventoryItem victim = null;
+                    yield return EquipStep(HintUnequip,
+                        () => { RectTransform r = FindEquipCard(i => i.isEquipped && i != target && (victim == null || i == victim)); return r; },
+                        null, () => EquippedCount() < GameManager.WeaponEquipSlots,
+                        () => { foreach (InventoryItem i in InventoryManager.Instance.WeaponInventory) if (i.isEquipped && i != target && HomeUI.EquipRowPicked(i)) { victim = i; return true; } return false; });
+                }
+                yield return EquipStep(HintEquip, () => FindEquipCard(i => i == target), target, () => target.isEquipped);
             }
 
             // スキル：スキルのタブ → 脱兎を装備
@@ -170,7 +176,7 @@ public class HomeTutorial : MonoBehaviour
                 if (HomeUI.SkillTabButton != null)
                     yield return GuideOn(HintSkillTab, () => HomeUI.SkillTabButton != null ? (RectTransform)HomeUI.SkillTabButton.transform : null,
                         () => FindSkillCard(skill) != null);
-                yield return GuideOn(HintEquip, () => FindSkillCard(skill), () => skill.isEquipped);
+                yield return EquipStep(HintEquip, () => FindSkillCard(skill), skill, () => skill.isEquipped);
             }
 
             // 閉じる
@@ -251,6 +257,21 @@ public class HomeTutorial : MonoBehaviour
         if (pointer != null) pointer.Off();
         TutorialInputBlock.Begin();
         yield return new WaitForSecondsRealtime(0.2f);
+    }
+
+    // ★ 2026-11-05 付け外しの1歩。ビルドの画面（古いホーム）は「行を押して選ぶ → 下の赤いボタン」の2段、
+    //   ほかの画面は行を1回押すだけ。picked は「選んであるか」（省くと item で見る）
+    static IEnumerator EquipStep(string hint, System.Func<RectTransform> findRow, object item, System.Func<bool> done, System.Func<bool> picked = null)
+    {
+        if (HomeUI.EquipMainButton == null)
+        {
+            yield return GuideOn(hint, findRow, done);
+            yield break;
+        }
+        System.Func<bool> isPicked = picked ?? (() => HomeUI.EquipRowPicked(item));
+        yield return GuideOn(HintPick, findRow, () => done() || isPicked());
+        if (!done())
+            yield return GuideOn(hint, () => HomeUI.EquipMainButton != null ? (RectTransform)HomeUI.EquipMainButton.transform : null, done);
     }
 
     void OnDestroy() => TutorialInputBlock.End();
