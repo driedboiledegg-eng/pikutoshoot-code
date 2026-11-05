@@ -608,6 +608,9 @@ public abstract class WeaponBase : MonoBehaviour
 
     void UpdateReady()
     {
+        // ★ 2026-11-05 近接武器は、長押しで手元に集めている間は普通の攻撃をしない（離した時の薙ぎ払いだけ）。
+        //   「集める＝力を溜める」を見せるため。遠距離は溜め中も普通の弾を撃つ（射程の短い武器の個性）
+        if (InvertHoldRadius && HasPlayerHold && IsHoldInput) return;
         currentTarget = FindNearestEnemy();
         if (currentTarget != null) EnterFiring();
     }
