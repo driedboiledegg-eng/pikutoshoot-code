@@ -46,6 +46,18 @@ public class HomeRow : MonoBehaviour
     RectTransform badgeRow;
     Button button;
     CanvasGroup group;
+    // ★ 2026-11-04 絵の行（ビルド画面）。無ければコードで描いた札のまま
+    RectTransform content;
+    Sprite artRow, artOn, artChild, artFocus;
+    bool HasArt => artRow != null;
+
+    // 行の絵を貼る（通常・装備中・まとめの中・選んでいる）。inset は絵の飾り（左右の軸や封蝋）の分、中身をずらす幅
+    public void SetArt(Sprite row, Sprite equipped, Sprite child, Sprite focus, float insetL, float insetR)
+    {
+        artRow = row; artOn = equipped ?? row; artChild = child ?? row; artFocus = focus;
+        HomeKit.Fill(content, insetL, 0f, insetR, 0f);
+        if (info != null) Set(info);
+    }
 
     public static HomeRow Make(Transform parent, Info info)
     {
@@ -60,8 +72,10 @@ public class HomeRow : MonoBehaviour
 
     void Build()
     {
-        RectTransform rt = (RectTransform)transform;
         group = gameObject.AddComponent<CanvasGroup>();
+        content = HomeKit.Rect(transform, "Content");
+        HomeKit.Fill(content);
+        RectTransform rt = content;
         selectEdge = HomeKit.Outline(rt, HomeKit.Gold, "Selected", true);
         pickEdge = HomeKit.Outline(rt, HomeKit.Dark, "Picked", true);
 
@@ -110,8 +124,15 @@ public class HomeRow : MonoBehaviour
     {
         info = i;
         Item = i.item;
-        bg.color = i.picked ? HomeKit.Paper2 : i.equipped ? HomeKit.CardOn : HomeKit.Card;
-        selectEdge.gameObject.SetActive(i.selected);
+        if (HasArt)
+        {
+            bg.sprite = i.child ? artChild : (i.selected && artFocus != null) ? artFocus : i.equipped ? artOn : artRow;
+            bg.type = Image.Type.Sliced;
+            bg.pixelsPerUnitMultiplier = 1f;
+            bg.color = i.picked ? new Color(0.82f, 0.78f, 0.7f) : Color.white;
+        }
+        else bg.color = i.picked ? HomeKit.Paper2 : i.equipped ? HomeKit.CardOn : HomeKit.Card;
+        selectEdge.gameObject.SetActive(i.selected && !(HasArt && artFocus != null));
         pickEdge.gameObject.SetActive(i.picked);
         group.alpha = i.dim ? 0.55f : 1f;
 
@@ -142,7 +163,7 @@ public class HomeRow : MonoBehaviour
             HomeKit.TL(countBox.rectTransform, 122f + nw + 10f, 18f, 100f, 36f);
         }
         // まとめの中の1つ：段を下げる
-        indent.gameObject.SetActive(i.child);
+        indent.gameObject.SetActive(i.child && !HasArt);   // 絵の行は自分の飾りで段が分かる
         if (i.child)
         {
             HomeKit.TL(indent.rectTransform, 0f, 0f, 10f, HomeKit.RowH);
@@ -167,7 +188,9 @@ public class HomeRow : MonoBehaviour
             {
                 bool empty = string.IsNullOrEmpty(g.ch);
                 Image dot = HomeKit.Dot(badgeRow, g.color, 28f, "Gem");
-                if (empty) { Image ring = HomeKit.Rect(dot.transform, "Ring").gameObject.AddComponent<Image>(); ring.sprite = HomeKit.Ring; ring.color = new Color(0f, 0f, 0f, 0.3f); ring.raycastTarget = false; HomeKit.Fill(ring.rectTransform); }
+                Sprite gem = BuildArt.Gem(g.color, empty);   // ★ 2026-11-04 玉の絵があればそれ
+                if (gem != null) { dot.sprite = gem; dot.color = Color.white; }
+                if (empty && gem == null) { Image ring = HomeKit.Rect(dot.transform, "Ring").gameObject.AddComponent<Image>(); ring.sprite = HomeKit.Ring; ring.color = new Color(0f, 0f, 0f, 0.3f); ring.raycastTarget = false; HomeKit.Fill(ring.rectTransform); }
                 else { TextMeshProUGUI gt = HomeKit.Text(dot.transform, g.ch, 17f, HomeKit.Light, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(gt.rectTransform); }
                 if (!string.IsNullOrEmpty(g.tip)) LongPressTip.Add(dot, () => g.tip);
             }

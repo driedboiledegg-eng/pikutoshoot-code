@@ -69,7 +69,8 @@ public class BuildScreen : MonoBehaviour
         RectTransform panel = (RectTransform)transform;
         // 古い中身を隠す
         for (int i = 0; i < panel.childCount; i++) panel.GetChild(i).gameObject.SetActive(false);
-        UITheme.MakePanel(gameObject, UITheme.Panel);
+        Image sheet = UITheme.MakePanel(gameObject, UITheme.Panel);
+        BuildArt.Apply(sheet, "build_sheet", 1f, new Vector4(60f, 60f, 60f, 60f));   // ★ 2026-11-04 台帳の紙の絵
 
         frame = HomeKit.MakeFrame(panel, "ビルド", Close, true, "Build");
         frame.close.name = "CloseButton";
@@ -97,6 +98,7 @@ public class BuildScreen : MonoBehaviour
         sr.movementType = ScrollRect.MovementType.Clamped;
         saveButton = HomeKit.Button(strip, "保存", HomeKit.Btn.Primary, OpenSaveSheet, 28f, "SaveButton");
         HomeKit.TR((RectTransform)saveButton.transform, 0f, 2f, 140f, 66f);
+        BuildArt.SwapButton(saveButton, "btn_save", "btn_save_pressed");   // 封蝋（押すと沈む）
 
         // 装備中
         Image eqBg = HomeKit.Box(body, HomeKit.Paper2, "EquippedBg");
@@ -113,6 +115,7 @@ public class BuildScreen : MonoBehaviour
         HomeKit.Top(compare, 282f, 360f);
         Image cmpBg = HomeKit.Box(compare, HomeKit.Paper2, "Bg");
         HomeKit.Fill(cmpBg.rectTransform);
+        BuildArt.Apply(cmpBg, "compare_board", 1f, new Vector4(40f, 40f, 40f, 40f));   // 木の縁の板
 
         // 絞り込み・並び
         chipRow = HomeKit.Rect(body, "Chips");
@@ -155,6 +158,8 @@ public class BuildScreen : MonoBehaviour
         HomeKit.Clear(segRow);
         segs = HomeKit.Segments(segRow, TabNames, tab, SetTab, 64f, 30f);
         HomeKit.Fill((RectTransform)segs[0].transform.parent);
+        for (int i = 0; i < segs.Length; i++)   // 栞の絵（選んでいる＝赤い革）
+            Skin(segs[i], i == tab ? "tab_on" : "tab_off", i == tab ? new Vector4(70f, 10f, 20f, 10f) : new Vector4(40f, 10f, 40f, 10f), HomeKit.Ink, i == tab ? 40f : 14f, 14f);
         if (preview != null) { Destroy(preview.gameObject); preview = null; }
         skillPreview = null; ringLayer = null;
         for (int i = compare.childCount - 1; i >= 1; i--) { GameObject g = compare.GetChild(i).gameObject; g.SetActive(false); Destroy(g); }
@@ -162,17 +167,24 @@ public class BuildScreen : MonoBehaviour
         {
             Image win = HomeKit.Box(compare, HomeKit.Window, "Window", true);
             HomeKit.TL(win.rectTransform, 8f, 8f, 344f, 344f);
-            preview = WeaponPreview.Attach(win.rectTransform, 4f);
+            float pad = BuildArt.Apply(win, "orbit_window", 1f, new Vector4(44f, 44f, 44f, 44f)) ? 24f : 4f;   // 金の角の額
+            preview = WeaponPreview.Attach(win.rectTransform, pad);
             ringLayer = HomeKit.Rect(win.transform, "Rings");
-            HomeKit.Fill(ringLayer);
+            HomeKit.Fill(ringLayer, pad, pad, pad, pad);
             TextMeshProUGUI lg = HomeKit.Text(win.transform, "<color=#E0B040>●</color> 基準　<color=#60C0F0>●</color> 候補　薄い輪＝長押し", 16f, HomeKit.Light, TextAlignmentOptions.TopLeft, "Legend");
-            HomeKit.TL(lg.rectTransform, 8f, 6f, 330f, 24f);
+            HomeKit.TL(lg.rectTransform, pad + 4f, pad + 2f, 330f - pad, 24f);
         }
         else if (tab == 1)
         {
             Image win = HomeKit.Box(compare, HomeKit.Window, "Window", true);
             HomeKit.Top(win.rectTransform, 8f, 220f, 8f, 8f);
-            skillPreview = SkillBarPreview.Attach(win.rectTransform);
+            RectTransform inner = win.rectTransform;
+            if (BuildArt.Apply(win, "orbit_window", 1f, new Vector4(44f, 44f, 44f, 44f)))
+            {
+                inner = HomeKit.Rect(win.transform, "Inner");
+                HomeKit.Fill(inner, 20f, 20f, 20f, 20f);
+            }
+            skillPreview = SkillBarPreview.Attach(inner);
         }
     }
 
@@ -237,6 +249,8 @@ public class BuildScreen : MonoBehaviour
             string label = empty ? $"{i + 1} 空き" : $"{i + 1} {b.name}" + (using_ == i ? "\n<size=70%>使用中</size>" : "");
             Button chip = HomeKit.Chip(buildRow, label, using_ == i, () => TapBuild(slot), HomeKit.Gold, 18f);
             HomeKit.Size(chip, -1f, 60f);
+            Skin(chip, empty ? "build_tag_empty" : using_ == i ? "build_tag_on" : "build_tag",   // 吊り札の絵
+                 new Vector4(34f, 8f, 10f, 22f), HomeKit.Ink, 40f, 12f);
             if (empty) { CanvasGroup g = chip.gameObject.AddComponent<CanvasGroup>(); g.alpha = 0.6f; }
             if (using_ == i) HomeKit.SetLabelColor(chip, UITheme.DarkText);
             HomeLongPress lp = chip.gameObject.AddComponent<HomeLongPress>();
@@ -350,9 +364,11 @@ public class BuildScreen : MonoBehaviour
             bool auto = o is SkillInventoryItem s2 && SkillSlotManager.IsAutoOrPassive(s2.skillData);
             Image holder = HomeKit.Box(equipRow, new Color(0f, 0f, 0f, 0f), "Slot", true);
             HomeKit.Size(holder, auto ? 68f : 92f, 92f);
+            bool slotArt = BuildArt.Apply(holder, o == baseItem ? "slot_base" : "slot_frame", 1f, new Vector4(16f, 16f, 16f, 16f));   // 枠の絵（基準＝金）
+            float sp = slotArt ? 7f : 0f;
             RectTransform fr = HomeKit.IconFrame(holder.transform, HomeKinds.IconOf(o), HomeKinds.RarityOf(o), auto ? 68f : 92f, HomeKinds.LevelOf(o));
-            HomeKit.Fill(fr, 0f, auto ? 12f : 0f, 0f, auto ? 12f : 0f);
-            if (o == baseItem) HomeKit.Outline(holder.transform, HomeKit.Gold, "Edge", true);
+            HomeKit.Fill(fr, sp, (auto ? 12f : 0f) + sp, sp, (auto ? 12f : 0f) + sp);
+            if (o == baseItem && !slotArt) HomeKit.Outline(holder.transform, HomeKit.Gold, "Edge", true);
             Button b = holder.gameObject.AddComponent<Button>(); b.targetGraphic = holder; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() => TapRow(it));
             HomeLongPress lp = holder.gameObject.AddComponent<HomeLongPress>();
@@ -364,7 +380,7 @@ public class BuildScreen : MonoBehaviour
         {
             Image e = HomeKit.Box(equipRow, new Color(0f, 0f, 0f, 0.08f), "Empty");
             HomeKit.Size(e, 92f, 92f);
-            HomeKit.Outline(e.transform, HomeKit.Line, "Edge");
+            if (!BuildArt.Apply(e, "slot_empty", 1f, new Vector4(16f, 16f, 16f, 16f))) HomeKit.Outline(e.transform, HomeKit.Line, "Edge");
             TextMeshProUGUI t = HomeKit.Text(e.transform, "空き", 18f, HomeKit.Sub, TextAlignmentOptions.Center, "T"); HomeKit.Fill(t.rectTransform);
         }
         if (tab == 1)
@@ -529,11 +545,11 @@ public class BuildScreen : MonoBehaviour
         foreach (string f in HomeKinds.Filters[tab])
         {
             string name = f;
-            HomeKit.Chip(row, f, filter == f, () => { filter = name; Refresh(); }, null, 18f);
+            SkinChip(HomeKit.Chip(row, f, filter == f, () => { filter = name; Refresh(); }, null, 18f), filter == f);
         }
         RectTransform gap = HomeKit.Rect(row, "Gap"); HomeKit.Size(gap, 0f, 10f, 1f);
-        HomeKit.Chip(row, "まとめ", groupSame, () => { groupSame = !groupSame; Refresh(); }, HomeKit.Gold, 20f);
-        HomeKit.Chip(row, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; Refresh(); }, null, 20f);
+        SkinChip(HomeKit.Chip(row, "まとめ", groupSame, () => { groupSame = !groupSame; Refresh(); }, HomeKit.Gold, 20f), groupSame);
+        SkinChip(HomeKit.Chip(row, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; Refresh(); }, null, 20f), false);
     }
 
     // ─── 一覧 ───
@@ -662,7 +678,33 @@ public class BuildScreen : MonoBehaviour
             }
             TapRow(mem[0]);
         };
-        rows.Add((HomeRow.Make(listContent, i), members));
+        HomeRow row = HomeRow.Make(listContent, i);
+        // ★ 2026-11-04 巻物の行の絵（通常・装備中・まとめの中・基準や選んだ物）。左右の軸の分だけ中身を寄せる
+        if (BuildArt.Get("row") != null)
+            row.SetArt(BuildArt.Get("row"), BuildArt.Get("row_equipped"), BuildArt.Get("row_child"), BuildArt.Get("row_focus"), 36f, 36f);
+        rows.Add((row, members));
+    }
+
+    // ━━━ 絵を貼る（札・栞）。絵が無ければコードの札のまま ━━━
+    static void Skin(Button b, string art, Vector4 border, Color text, float padL, float padR)
+    {
+        Image img = b != null ? b.targetGraphic as Image : null;
+        if (!BuildArt.Apply(img, art, 1f, border)) return;
+        Transform edge = img.transform.Find("Edge");
+        if (edge != null) edge.gameObject.SetActive(false);
+        TextMeshProUGUI t = b.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (t != null)
+        {
+            t.color = text;
+            HomeKit.Fill(t.rectTransform, padL, 0f, padR, 0f);
+            LayoutElement le = img.GetComponent<LayoutElement>();
+            if (le != null && le.preferredWidth > 0f) le.preferredWidth += padL + padR - 28f;
+        }
+    }
+
+    static void SkinChip(Button b, bool on)
+    {
+        Skin(b, on ? "chip_on" : "chip_off", on ? new Vector4(16f, 12f, 16f, 12f) : new Vector4(14f, 10f, 14f, 10f), on ? HomeKit.Light : HomeKit.Ink, 16f, 16f);
     }
 
     // まとめ行の「Lv1〜3」（全部同じなら「Lv2 ×n」）
