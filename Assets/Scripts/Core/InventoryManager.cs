@@ -11,11 +11,7 @@ public class InventoryItem
     public bool isLocked = false; // ★ 追加
     public bool isEquipped = false;
     public string uniqueId;
-    // ★ 2026-10-25：プレイヤーが選ぶ、この武器の狙い方（WeaponTargeting）。防御の武器は「敵の弾より敵を先に」も選べる
-    public TargetPriority targetPriority = TargetPriority.Nearest;
-    public bool enemiesBeforeBullets = false;
-    // ★ 2026-10-26：防御の武器：防ぐだけ（敵を攻撃しない。弾を消し・近接の一撃を受け止めるだけ）
-    public bool blockOnly = false;
+    // （2026-11-04 狙う敵・敵を先に・防ぐだけ は武器のデータ（WeaponData）へ移した。プレイヤーは選ばない）
     // ★ 2026-11-01 刻印：この1本に付いている物（0＝メイン、1〜3＝サブ。null＝空か、まだ開いていない枠）。Engravings
     public UniqueEffect[] engravings = new UniqueEffect[Engravings.Slots];
     public bool engraveInit;   // 刻印を決めたか（false の古いセーブは、元のデータの刻印を引き継ぐ）

@@ -221,9 +221,6 @@ foreach (AccessoryInventoryItem item in
                 wd.isEquipped = item.isEquipped;
                 wd.isFavorite = item.isFavorite;
                 wd.uniqueId   = item.uniqueId;
-                wd.targetPriority = (int)item.targetPriority;
-                wd.enemiesBeforeBullets = item.enemiesBeforeBullets;
-                wd.blockOnly = item.blockOnly;
                 // ★ 2026-11-01 刻印
                 Engravings.EnsureRolled(item);
                 wd.engraveInit = item.engraveInit;
@@ -474,9 +471,6 @@ public void ApplyLoadedCurrency()
         item.isEquipped = wd.isEquipped;
         item.isFavorite = wd.isFavorite;
         item.uniqueId   = wd.uniqueId;
-        item.targetPriority = (TargetPriority)Mathf.Clamp(wd.targetPriority, 0, System.Enum.GetValues(typeof(TargetPriority)).Length - 1);
-        item.enemiesBeforeBullets = wd.enemiesBeforeBullets;
-        item.blockOnly = wd.blockOnly;
         // ★ 2026-11-01 刻印：保存してあればそれを、古いデータなら元の刻印を引き継ぐ
         if (wd.engraveInit)
         {

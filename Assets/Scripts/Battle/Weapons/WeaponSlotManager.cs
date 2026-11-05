@@ -25,8 +25,6 @@ public class WeaponSlotManager : MonoBehaviour
 
     // WeaponSlotManager.csに追加する変数
     [Header("=== 武器データ（ScriptableObject）===")]
-    // ★ 装備した武器ごとの狙い方（equippedWeaponData と同じ順。拾った武器などは無い＝いつもの狙い方）
-    readonly List<(TargetPriority priority, bool enemiesFirst, bool blockOnly)> equippedTargeting = new List<(TargetPriority, bool, bool)>();
 
     public List<WeaponData> equippedWeaponData =
         new List<WeaponData>();
@@ -77,7 +75,6 @@ public class WeaponSlotManager : MonoBehaviour
 
         equippedWeaponData.Clear();
         equippedWeaponLevels.Clear();
-        equippedTargeting.Clear();
         equippedEngravings.Clear();
 
         foreach (InventoryItem item in equipped)
@@ -85,7 +82,6 @@ public class WeaponSlotManager : MonoBehaviour
             Engravings.EnsureRolled(item);
             equippedWeaponData.Add(item.weaponData);
             equippedWeaponLevels.Add(item.level);
-            equippedTargeting.Add((item.targetPriority, item.enemiesBeforeBullets, item.blockOnly));
             equippedEngravings.Add(Engravings.Effective(item));   // ★ 2026-11-01 刻印
         }
 
@@ -201,13 +197,7 @@ public class WeaponSlotManager : MonoBehaviour
             weapon.ApplyWeaponData(data, level);
             // ★ 2026-11-01 この1本の刻印（無ければ元のデータの刻印を使う：拾った武器・敵の武器）
             weapon.engravings = i < equippedEngravings.Count ? equippedEngravings[i] : null;
-            // ★ 狙い方（プレイヤーが武器ごとに選んだ物）
-            if (i < equippedTargeting.Count)
-            {
-                weapon.targetPriority = equippedTargeting[i].priority;
-                weapon.enemiesBeforeBullets = equippedTargeting[i].enemiesFirst;
-                weapon.blockOnly = equippedTargeting[i].blockOnly;
-            }
+            // 狙う敵は武器のデータで決まる（ApplyWeaponData。2026-11-04）
             activeWeapons.Add(weapon);
         }
     }
@@ -233,9 +223,6 @@ public class WeaponSlotManager : MonoBehaviour
         w.startAngle = src.CurrentAngle;
         w.ApplyWeaponData(data, src.currentLevel);
         w.engravings = src.engravings;   // ★ 2026-11-01 元の武器と同じ刻印
-        w.targetPriority = src.targetPriority;
-        w.enemiesBeforeBullets = src.enemiesBeforeBullets;
-        w.blockOnly = src.blockOnly;
         PhantomWeapon.Attach(w, duration, tint);
         return w;
     }

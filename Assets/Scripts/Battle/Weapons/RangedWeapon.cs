@@ -10,13 +10,6 @@ public class RangedWeapon : WeaponBase
     ClockworkSoldier soldier;   // ★ 2026-11-02 ゼンマイ兵：いま置いている兵
     float lastShotTime = -99f;  // ★ 7章 投石紐
 
-    // ★ 2026-11-02 鉤縄銃：いちばん奥（遠い）の敵を狙う
-    public override void ApplyWeaponData(WeaponData data, int level)
-    {
-        base.ApplyWeaponData(data, level);
-        if (data != null && data.pullDistance > 0f) targetPriority = TargetPriority.Farthest;
-    }
-
     protected override void OnFiringEnter()
     {
         GameLog.Verbose($"{gameObject.name} 弓を引く...");

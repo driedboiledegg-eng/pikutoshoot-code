@@ -71,9 +71,7 @@ public class WeaponSaveData
     public bool   isEquipped;
     public bool   isFavorite;
     public string uniqueId;
-    public int    targetPriority;        // ★ 狙い方（TargetPriority）
-    public bool   enemiesBeforeBullets;  // ★ 防御の武器：敵の弾より敵を先に
-    public bool   blockOnly;             // ★ 防御の武器：防ぐだけ（敵を攻撃しない）
+    // （2026-11-04 targetPriority・enemiesBeforeBullets・blockOnly は武器のデータへ移した。古いセーブの値は読まない）
     // ★ 2026-11-01 刻印（枠ごと。slot 0＝メイン）。engraveInit が false の古いデータは、元の刻印を引き継ぐ
     public bool engraveInit;
     public List<EngraveSaveData> engravings = new List<EngraveSaveData>();

@@ -1363,6 +1363,11 @@ public abstract class WeaponBase : MonoBehaviour
         weaponData = data;
         currentLevel = level;
 
+        // ★ 2026-11-04 狙う敵は武器のデータで決まる（以前はプレイヤーが武器ごとに選んでいた）
+        targetPriority = data.targetPriority;
+        enemiesBeforeBullets = data.enemiesBeforeBullets;
+        blockOnly = data.blockOnly;
+
         WeaponLevelData lvData = data.GetLevelData(level);
         if (lvData == null) return;
 
@@ -1426,7 +1431,7 @@ public abstract class WeaponBase : MonoBehaviour
     [Tooltip("（防御武器）向かってくる敵の弾を見張る広さ（プレイヤーから）。射程より広く見て、早めに迎えに行く")]
     public float bulletWatchRange = 3.5f;
 
-    [Tooltip("狙い方（プレイヤーが武器ごとに選ぶ。WeaponTargeting）")]
+    [Tooltip("狙い方（武器のデータで決まる。WeaponTargeting。ApplyWeaponData で写す）")]
     public TargetPriority targetPriority = TargetPriority.Nearest;
     [Tooltip("（防御武器）敵の弾より、敵を先に狙う")]
     public bool enemiesBeforeBullets;

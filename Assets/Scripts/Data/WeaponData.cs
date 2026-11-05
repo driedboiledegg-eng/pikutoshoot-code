@@ -107,6 +107,14 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("遠距離 or 近接")]
     public WeaponMoveType moveType = WeaponMoveType.Ranged;
 
+    [Header("=== 狙う敵（2026-11-04 武器ごとに決める。プレイヤーは選べない）===")]
+    [Tooltip("この武器が射程の中から狙う敵（WeaponTargeting）。遠距離武器の個性。近接・防御は「近い敵」でよい")]
+    public TargetPriority targetPriority = TargetPriority.Nearest;
+    [Tooltip("（防御武器）敵の弾より、敵を先に狙う")]
+    public bool enemiesBeforeBullets;
+    [Tooltip("（防御武器）防ぐだけ：敵を攻撃しない（弾を消し、近接の一撃を受け止めるだけ）")]
+    public bool blockOnly;
+
     [Header("=== 攻撃の動き ===")]
     [Tooltip("近接武器の動き：振り抜き（剣）／突き（槍）／叩きつけ（棍棒・大剣）／押し出し（盾）")]
     public MeleeMotion meleeMotion = MeleeMotion.Swing;

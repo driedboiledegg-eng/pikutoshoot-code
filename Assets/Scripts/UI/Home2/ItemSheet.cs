@@ -189,7 +189,7 @@ public class ItemSheet : MonoBehaviour
                 if (d.twinStrike) HomeKit.KV(content, "二連撃", "あり");
                 if (cur.maxTargetCount > 0) HomeKit.KV(content, "同時に狙う数", V($"{cur.maxTargetCount}", $"{next.maxTargetCount}", next.maxTargetCount > cur.maxTargetCount, isMax));
                 if (cur.maxBulletIntercept > 0) HomeKit.KV(content, "防げる弾の数", V($"{cur.maxBulletIntercept}", $"{next.maxBulletIntercept}", next.maxBulletIntercept > cur.maxBulletIntercept, isMax));
-                HomeKit.KV(content, "狙う敵", TargetName(w.targetPriority) + (w.blockOnly ? "（防ぐだけ）" : w.enemiesBeforeBullets ? "（敵を先に）" : ""));
+                HomeKit.KV(content, "狙う敵", TargetName(d.targetPriority) + (d.blockOnly ? "（防ぐだけ）" : d.enemiesBeforeBullets ? "（敵を先に）" : ""));   // ★ 2026-11-04 武器で決まる
                 HomeKit.KV(content, "ゴールドの値", $"{ShopManager.WeaponPrice(d):N0} G");
                 break;
             case 1:

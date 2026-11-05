@@ -724,8 +724,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         rt.offsetMax = new Vector2(-right, -top);
     }
 
-    // ★ 2026-10-25：狙う敵（武器ごとに選ぶ。次の戦いから効く）
-    //   2026-10-27：7つ並べず、選んでいる1つを大きく（アイコン・名前・短い説明）。左右の矢印で切り替え
+    // ★ 2026-10-25：狙う敵。2026-11-04：武器ごとに決まっている物を見せるだけ（選べない。矢印・防御のスイッチをやめた）
     static readonly string[] TargetIcons =
     {
         "target_nearest", "target_farthest", "target_hp_high", "target_hp_low", "target_threat", "target_near_player", "target_shooter",
@@ -738,73 +737,22 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
     void BuildTargetingCard(WeaponData data)
     {
-        if (currentItem == null) return;
         AddSectionTitle("狙う敵");
-        bool defense = data.weaponType == WeaponType.Defense;
-        int count = WeaponTargeting.Names.Length;
-        int index = (int)currentItem.targetPriority;
+        int index = Mathf.Clamp((int)data.targetPriority, 0, WeaponTargeting.Names.Length - 1);
+        RectTransform card = CreateCard(130f);
 
-        RectTransform card = CreateCard(defense ? 270f : 170f);
-        void Pick(int i)
-        {
-            currentItem.targetPriority = (TargetPriority)((i % count + count) % count);
-            if (SaveManager.Instance != null) SaveManager.Instance.Save();
-            keepScroll = true;
-            RefreshAll();
-        }
-        Button left = ArrowButton(card, "Kit/arrow_left", "◀", () => Pick(index - 1));
-        SetBox((RectTransform)left.transform, 16f, -30f, 90f, 110f);
-        Button right = ArrowButton(card, "Kit/arrow_right", "▶", () => Pick(index + 1));
-        SetBox((RectTransform)right.transform, 934f, -30f, 90f, 110f);
-        ((RectTransform)right.transform).anchorMin = ((RectTransform)right.transform).anchorMax = new Vector2(1f, 1f);
-        ((RectTransform)right.transform).pivot = new Vector2(1f, 1f);
-        ((RectTransform)right.transform).anchoredPosition = new Vector2(-16f, -30f);
-
-        Image ic = DetailKit.Icon(card, "Target/" + TargetIcons[Mathf.Clamp(index, 0, TargetIcons.Length - 1)]);
-        if (ic != null) SetBox(ic.rectTransform, 130f, -20f, 120f, 120f);
-        TextMeshProUGUI name = CreateText(card, WeaponTargeting.Names[index], 40f, textColor, TextAlignmentOptions.MidlineLeft);
+        Image ic = DetailKit.Icon(card, "Target/" + TargetIcons[index]);
+        if (ic != null) SetBox(ic.rectTransform, 24f, -10f, 110f, 110f);
+        string title = WeaponTargeting.Names[index];
+        if (data.weaponType == WeaponType.Defense)
+            title += data.blockOnly ? "（防ぐだけ）" : data.enemiesBeforeBullets ? "（敵を先に）" : "（敵の弾を先に消す）";
+        TextMeshProUGUI name = CreateText(card, title, 38f, textColor, TextAlignmentOptions.MidlineLeft);
         GameFonts.UseHeavy(name);
-        SetBox(name.rectTransform, 270f, -26f, 560f, 60f);
-        TextMeshProUGUI note = CreateText(card, TargetShort[Mathf.Clamp(index, 0, TargetShort.Length - 1)], 24f, subTextColor, TextAlignmentOptions.MidlineLeft);
-        SetBox(note.rectTransform, 272f, -86f, 560f, 36f);
-        // 何番目か（小さな点。選んでいる所だけ光る）
-        for (int i = 0; i < count; i++)
-        {
-            Image dot = CreateImage(card, i == index ? CardGold : new Color(0.43f, 0.31f, 0.22f), GeneratedSprites.Circle);
-            SetBox(dot.rectTransform, 272f + i * 26f, -132f, 14f, 14f);
-        }
-
-        if (defense)
-        {
-            // ★ 2026-10-26：押すたびに「弾を先に（いつもの）→ 敵を先に → 防ぐだけ（敵を攻撃しない）」
-            int mode = currentItem.blockOnly ? 2 : currentItem.enemiesBeforeBullets ? 1 : 0;
-            string[] labels = { "敵の弾を先に消す", "敵を先に狙う", "防ぐだけ（攻撃しない）" };
-            bool changed = mode != 0;
-            Button t = CreateButton(card, "", 28f, () =>
-            {
-                int next = (mode + 1) % 3;
-                currentItem.enemiesBeforeBullets = next == 1;
-                currentItem.blockOnly = next == 2;
-                if (SaveManager.Instance != null) SaveManager.Instance.Save();
-                keepScroll = true;
-                RefreshAll();
-            }, changed ? ButtonRed : new Color(0.24f, 0.15f, 0.09f), CardCream);
-            SetBox((RectTransform)t.transform, 20f, -166f, 1000f, 84f);
-            ((RectTransform)t.transform).anchorMax = new Vector2(1f, 1f);
-            ((RectTransform)t.transform).sizeDelta = new Vector2(-40f, 84f);
-            AddRim(t.transform, InsetLine);
-            Image bi = DetailKit.Icon(t.transform, "Target/target_bullet_clear");
-            if (bi != null) SetLeft(bi.rectTransform, 12f, 64f, 64f);
-            TextMeshProUGUI tl = t.GetComponentInChildren<TextMeshProUGUI>();
-            tl.text = labels[mode];
-            tl.alignment = TextAlignmentOptions.MidlineLeft;
-            Stretch(tl.rectTransform, 92f, 0f, 120f, 0f);
-            for (int i = 0; i < 3; i++)
-            {
-                Image dot = CreateImage(t.transform, i == mode ? (changed ? Color.white : CardGold) : new Color(0.5f, 0.4f, 0.32f, 0.8f), GeneratedSprites.Circle);
-                SetRight(dot.rectTransform, 24f + (2 - i) * 26f, 14f, 14f);
-            }
-        }
+        name.textWrappingMode = TextWrappingModes.NoWrap;
+        name.enableAutoSizing = true; name.fontSizeMin = 22f; name.fontSizeMax = 38f;
+        SetBox(name.rectTransform, 150f, -16f, 780f, 56f);
+        TextMeshProUGUI note = CreateText(card, TargetShort[index], 24f, subTextColor, TextAlignmentOptions.MidlineLeft);
+        SetBox(note.rectTransform, 152f, -72f, 780f, 36f);
     }
 
     Button ArrowButton(Transform parent, string sprite, string fallback, Action onClick)
