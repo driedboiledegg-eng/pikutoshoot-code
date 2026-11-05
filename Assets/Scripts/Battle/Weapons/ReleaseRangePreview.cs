@@ -10,6 +10,7 @@ using System.Collections.Generic;
 public class ReleaseRangePreview : MonoBehaviour
 {
     static readonly Color MeleeColor = new Color(1f, 0.85f, 0.4f, 1f);
+    static readonly Color MeleeReadyColor = new Color(1f, 0.28f, 0.2f, 1f);   // ★ 2026-11-05 溜まった（離せば薙ぎ払える）：赤
     static readonly Color RangedColor = new Color(1f, 0.55f, 0.3f, 1f);
 
     class Strip
@@ -58,7 +59,7 @@ public class ReleaseRangePreview : MonoBehaviour
             SpriteRenderer m = Take(SkillFx.Ring, 5);
             m.transform.position = e.transform.position;
             SkillFx.SetDiameter(m, 0.75f + 0.12f * pulse);
-            m.color = SkillFx.A(MeleeColor, 0.85f);
+            m.color = SkillFx.A(MeleeReadyColor, 0.85f);   // 印が付くのは溜まった時だけなので赤
         }
 
         foreach (Strip s in strips) if (s.obj != null && s.obj.activeSelf != s.used) s.obj.SetActive(s.used);
@@ -74,9 +75,9 @@ public class ReleaseRangePreview : MonoBehaviour
         bool charged = w.ReleaseCharged;
         float r = w.SweepHitRadius;
         // 武器の所は細く（当たりの半径の0.75倍）、戻り着く所は広く（1.25倍）。平均すると実際の当たりの幅になる
-        float edgeA = charged ? 0.65f + 0.25f * pulse : 0.25f;
-        float fillA = charged ? 0.2f + 0.08f * pulse : 0.07f;
-        BuildStrip(path, i => Mathf.Lerp(r * 0.75f, r * 1.25f, (float)i / (path.Count - 1)), MeleeColor, edgeA, fillA, 1);
+        float edgeA = charged ? 0.7f + 0.25f * pulse : 0.25f;
+        float fillA = charged ? 0.24f + 0.08f * pulse : 0.07f;
+        BuildStrip(path, i => Mathf.Lerp(r * 0.75f, r * 1.25f, (float)i / (path.Count - 1)), charged ? MeleeReadyColor : MeleeColor, edgeA, fillA, 1);
 
         if (!charged) return;
         // ★ 2026-10-26：敵の名簿から（以前は毎フレーム、道の点ごとに OverlapCircleAll で配列を作っていた）。体の大きさの分 0.3 足す

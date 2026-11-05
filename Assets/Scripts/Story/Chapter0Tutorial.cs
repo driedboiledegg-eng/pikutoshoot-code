@@ -168,17 +168,34 @@ public class Chapter0Tutorial : MonoBehaviour
         TutorialGate.MeleeHoldLocked = false;   // 説明が出た：ここから近接の長押しが使える
         TutorialPointer pointer = TutorialPointer.OnWorld(PlayerTransform(), TutorialPointer.Mode.Hold);
         HintHandle holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));
+        // ★ 2026-11-05 押し始める所はスロー（押すまで）、押したら時間を戻して武器が集まるのを見せ、
+        //   溜まった（範囲が赤くなった）瞬間にまたスローにして「離す」。離したらスローを解く。
+        //   離すのが早すぎた時は、薙ぎ払いの後の待ちが明けてから、もう一度スローで「長押し」
         while (demoEnemy != null && demoEnemy.GetCurrentHP() > 0f)
         {
             if (!IsHolding()) { yield return null; continue; }
             Focus(false);                     // 押し始めたら時間を戻し、武器が集まるのを見せる
             if (holdHint != null) { holdHint.Dismiss(); holdHint = null; }
-            HintHandle releaseHint = StoryUI.ShowHint(Text.Release, PlayerTransform(), new Vector2(0.5f, 0.35f));
-            while (IsHolding()) yield return null;
-            releaseHint.Dismiss();
+            HintHandle releaseHint = null;
+            while (IsHolding())
+            {
+                if (releaseHint == null && AnyMeleeCharged())
+                {
+                    Focus(true);   // 溜まった：ここで離す
+                    releaseHint = StoryUI.ShowHint(Text.Release, PlayerTransform(), new Vector2(0.5f, 0.35f));
+                }
+                yield return null;
+            }
+            if (releaseHint != null) releaseHint.Dismiss();
+            Focus(false);
             yield return new WaitForSeconds(0.6f);   // 押し出しが届くのを待つ
             if (demoEnemy != null && demoEnemy.GetCurrentHP() > 0f)
+            {
+                while (AnyMeleeRecovering() && demoEnemy != null && demoEnemy.GetCurrentHP() > 0f) yield return null;   // 待ちの間は溜まらない
+                if (demoEnemy == null || demoEnemy.GetCurrentHP() <= 0f) break;
                 holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));   // 溜めが足りなかった。もう一度
+                Focus(true);
+            }
         }
         if (holdHint != null) holdHint.Dismiss();
         Focus(false);
@@ -244,12 +261,42 @@ public class Chapter0Tutorial : MonoBehaviour
         GameObject chargeGuide = StoryUI.ShowGuide(Text.ChargeGuide);
         TutorialPointer chargePointer = TutorialPointer.OnWorld(PlayerTransform(), TutorialPointer.Mode.Hold);
         // ★ 2026-10-28：弓兵は溜め撃ちでしか倒れないので、倒すまで案内を出しておく（撃った後のオーバーヒートは知覚ログで）
+        // ★ 2026-11-05 近接と同じく、押す所と「光った」所でスローにして、離す時を教える
         bool overheatLogged = false;
+        HintHandle chargeHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));
+        Focus(true);
         while (archer != null && archer.GetCurrentHP() > 0f)
         {
             if (!overheatLogged && AnyWeaponOverheated()) { StoryUI.Log(Text.Overheat); overheatLogged = true; }
-            yield return null;
+            if (!IsHolding()) { yield return null; continue; }
+            Focus(false);   // 押した：時間を戻して溜まるのを見せる
+            if (chargeHint != null) { chargeHint.Dismiss(); chargeHint = null; }
+            HintHandle releaseHint = null;
+            while (IsHolding() && archer != null && archer.GetCurrentHP() > 0f)
+            {
+                if (releaseHint == null && AnyShotReady())
+                {
+                    Focus(true);   // 光った：ここで離す
+                    releaseHint = StoryUI.ShowHint(Text.Release, PlayerTransform(), new Vector2(0.5f, 0.35f));
+                }
+                yield return null;
+            }
+            if (releaseHint != null) releaseHint.Dismiss();
+            Focus(false);
+            yield return new WaitForSeconds(0.8f);   // 弾が届くのを待つ
+            if (archer == null || archer.GetCurrentHP() <= 0f) break;
+            // 撃った後のオーバーヒートが冷めてから、もう一度
+            while (AnyWeaponOverheated() && archer != null && archer.GetCurrentHP() > 0f)
+            {
+                if (!overheatLogged) { StoryUI.Log(Text.Overheat); overheatLogged = true; }
+                yield return null;
+            }
+            if (archer == null || archer.GetCurrentHP() <= 0f) break;
+            chargeHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));
+            Focus(true);
         }
+        if (chargeHint != null) chargeHint.Dismiss();
+        Focus(false);
         chargePointer.Off();
         StoryUI.HideGuide(chargeGuide);
         // 弓の見回り兵は必ず弓を落とす（0章の決まり：持っていない物だけ必ず）
@@ -504,6 +551,25 @@ public class Chapter0Tutorial : MonoBehaviour
     static bool AnyWeaponOverheated()
     {
         foreach (WeaponBase w in PlayerWeapons()) if (w.IsOverheated) return true;
+        return false;
+    }
+
+    // ★ 2026-11-05 離す時を教えるために：近接が溜まった（離せば薙ぎ払える）／薙ぎ払いの後の待ち／遠距離が光った
+    static bool AnyMeleeCharged()
+    {
+        foreach (WeaponBase w in PlayerWeapons()) if (w.IsMeleeOrbit && w.HasPlayerHold && w.ReleaseCharged) return true;
+        return false;
+    }
+
+    static bool AnyMeleeRecovering()
+    {
+        foreach (WeaponBase w in PlayerWeapons()) if (w.IsMeleeOrbit && w.HasPlayerHold && w.IsMeleeRecovering) return true;
+        return false;
+    }
+
+    static bool AnyShotReady()
+    {
+        foreach (WeaponBase w in PlayerWeapons()) if (!w.IsMeleeOrbit && w.HasPlayerHold && w.IsReleaseShotReady) return true;
         return false;
     }
 
