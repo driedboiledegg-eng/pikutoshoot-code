@@ -21,7 +21,28 @@ public class BuildScreen : MonoBehaviour
 
     EquipmentPanelUI owner;
     bool built;
-    float cmpT = 8f, cmpR = 8f;   // 見比べの表の上・右の余白（板の絵があれば縁の分広く）
+    float cmpT = 8f, cmpR = 8f;
+    const float StripH = 86f;   // ビルドの札の段
+    const float SlotS = 120f;   // 装備中の枠
+    const float EqH = 36f + SlotS;
+
+    // 横に送れる1列（ビルドの札・装備中・絞り込み）
+    static RectTransform HScroll(RectTransform area, float h, float spacing, string name)
+    {
+        ScrollRect sr = area.gameObject.AddComponent<ScrollRect>();
+        RectTransform vp = HomeKit.Rect(area, "Viewport");
+        HomeKit.Fill(vp);
+        vp.gameObject.AddComponent<RectMask2D>();
+        Image vi = vp.gameObject.AddComponent<Image>(); vi.color = new Color(0f, 0f, 0f, 0f);
+        RectTransform row = HomeKit.HRow(vp, h, spacing, TextAnchor.MiddleLeft, 0, 0, name);
+        row.anchorMin = new Vector2(0f, 0f); row.anchorMax = new Vector2(0f, 1f); row.pivot = new Vector2(0f, 0.5f);
+        row.offsetMin = row.offsetMax = Vector2.zero;
+        ContentSizeFitter f = row.gameObject.AddComponent<ContentSizeFitter>();
+        f.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        sr.viewport = vp; sr.content = row; sr.horizontal = true; sr.vertical = false;
+        sr.movementType = ScrollRect.MovementType.Clamped;
+        return row;
+    }   // 見比べの表の上・右の余白（板の絵があれば縁の分広く）
     int tab;                 // 0 武器 1 スキル 2 アクセサリ
     HomeKit.Frame frame;
     RectTransform segRow, buildRow, equipRow, compare, chipRow, listContent, modal;
@@ -83,49 +104,40 @@ public class BuildScreen : MonoBehaviour
 
         // ビルドの札（横に送る）＋保存
         RectTransform strip = HomeKit.Rect(body, "BuildStrip");
-        HomeKit.Top(strip, 72f, 70f);
+        HomeKit.Top(strip, 72f, StripH);   // ★ 2026-11-05 札を大きく（60→86）
         RectTransform scrollRt = HomeKit.Rect(strip, "Scroll");
-        HomeKit.Fill(scrollRt, 0f, 0f, 150f, 0f);
-        ScrollRect sr = scrollRt.gameObject.AddComponent<ScrollRect>();
-        RectTransform vp = HomeKit.Rect(scrollRt, "Viewport");
-        HomeKit.Fill(vp);
-        vp.gameObject.AddComponent<RectMask2D>();
-        Image vi = vp.gameObject.AddComponent<Image>(); vi.color = new Color(0f, 0f, 0f, 0f);
-        buildRow = HomeKit.HRow(vp, 66f, 6f, TextAnchor.MiddleLeft, 0, 0, "Builds");
-        buildRow.anchorMin = new Vector2(0f, 0f); buildRow.anchorMax = new Vector2(0f, 1f); buildRow.pivot = new Vector2(0f, 0.5f);
-        buildRow.offsetMin = buildRow.offsetMax = Vector2.zero;
-        ContentSizeFitter f = buildRow.gameObject.AddComponent<ContentSizeFitter>();
-        f.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-        sr.viewport = vp; sr.content = buildRow; sr.horizontal = true; sr.vertical = false;
-        sr.movementType = ScrollRect.MovementType.Clamped;
-        saveButton = HomeKit.Button(strip, "保存", HomeKit.Btn.Primary, OpenSaveSheet, 28f, "SaveButton");
-        HomeKit.TR((RectTransform)saveButton.transform, 0f, 2f, 140f, 66f);
+        HomeKit.Fill(scrollRt, 0f, 0f, 160f, 0f);
+        buildRow = HScroll(scrollRt, StripH, 8f, "Builds");
+        saveButton = HomeKit.Button(strip, "保存", HomeKit.Btn.Primary, OpenSaveSheet, 30f, "SaveButton");
+        HomeKit.TR((RectTransform)saveButton.transform, 0f, 0f, 150f, StripH);
         BuildArt.SwapButton(saveButton, "btn_save", "btn_save_pressed");   // 封蝋（押すと沈む）
 
-        // 装備中
+        // 装備中（横に送れる。枠は 120）
         Image eqBg = HomeKit.Box(body, HomeKit.Paper2, "EquippedBg");
-        HomeKit.Top(eqBg.rectTransform, 150f, 124f);
+        HomeKit.Top(eqBg.rectTransform, 72f + StripH + 10f, EqH);
         TextMeshProUGUI eqLabel = HomeKit.Text(eqBg.transform, "装備中", 20f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Label");
         HomeKit.TL(eqLabel.rectTransform, 10f, 4f, 200f, 26f);
-        TextMeshProUGUI eqHint = HomeKit.Text(eqBg.transform, "押す＝基準　長押し＝詳細", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "Hint");
-        HomeKit.TR(eqHint.rectTransform, 10f, 4f, 400f, 26f);
-        equipRow = HomeKit.HRow(eqBg.transform, 92f, 8f, TextAnchor.MiddleLeft, 0, 0, "Slots");
-        HomeKit.Fill(equipRow, 10f, 28f, 10f, 4f);
+        TextMeshProUGUI eqHint = HomeKit.Text(eqBg.transform, "押す＝基準　長押し＝詳細　横に送れる", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "Hint");
+        HomeKit.TR(eqHint.rectTransform, 10f, 4f, 500f, 26f);
+        RectTransform eqScroll = HomeKit.Rect(eqBg.transform, "Scroll");
+        HomeKit.Fill(eqScroll, 10f, 30f, 10f, 6f);
+        equipRow = HScroll(eqScroll, SlotS, 10f, "Slots");
 
         // 見比べ
         compare = HomeKit.Rect(body, "Compare");
-        HomeKit.Top(compare, 282f, 360f);
+        HomeKit.Top(compare, 72f + StripH + 10f + EqH + 8f, 360f);
         Image cmpBg = HomeKit.Box(compare, HomeKit.Paper2, "Bg");
         HomeKit.Fill(cmpBg.rectTransform);
         if (BuildArt.Apply(cmpBg, "compare_board", 1f, new Vector4(40f, 40f, 40f, 40f))) { cmpT = 30f; cmpR = 34f; }   // 木の縁の板
 
         // 絞り込み・並び
+        float chipsY = 72f + StripH + 10f + EqH + 8f + 360f + 8f;
         chipRow = HomeKit.Rect(body, "Chips");
-        HomeKit.Top(chipRow, 650f, HomeKit.ChipH);
+        HomeKit.Top(chipRow, chipsY, HomeKit.ChipH);
 
         // 一覧
         RectTransform listArea = HomeKit.Rect(body, "ListArea");
-        HomeKit.Fill(listArea, 0f, 650f + HomeKit.ChipH + 8f, 0f, 0f);
+        HomeKit.Fill(listArea, 0f, chipsY + HomeKit.ChipH + 8f, 0f, 0f);
         Image back = HomeKit.Box(listArea, HomeKit.Paper2, "Back");
         HomeKit.Fill(back.rectTransform);
         ScrollRect scroll = HomeKit.Scroll(listArea, out listContent, 6f, 8);
@@ -249,10 +261,12 @@ public class BuildScreen : MonoBehaviour
             SavedBuilds.Build b = SavedBuilds.Get(i);
             bool empty = b == null || b.IsEmpty;
             string label = empty ? $"{i + 1} 空き" : $"{i + 1} {b.name}" + (using_ == i ? "\n<size=70%>使用中</size>" : "");
-            Button chip = HomeKit.Chip(buildRow, label, using_ == i, () => TapBuild(slot), HomeKit.Gold, 18f);
-            HomeKit.Size(chip, -1f, 60f);
+            Button chip = HomeKit.Chip(buildRow, label, using_ == i, () => TapBuild(slot), HomeKit.Gold, 24f);
+            HomeKit.Size(chip, -1f, StripH);
             Skin(chip, empty ? "build_tag_empty" : using_ == i ? "build_tag_on" : "build_tag",   // 吊り札の絵
-                 new Vector4(34f, 8f, 10f, 22f), HomeKit.Ink, 40f, 12f);
+                 new Vector4(34f, 8f, 10f, 22f), HomeKit.Ink, 44f, 14f);
+            LayoutElement le = chip.GetComponent<LayoutElement>();
+            if (le != null) le.preferredWidth = Mathf.Max(le.preferredWidth, 170f);
             if (empty) { CanvasGroup g = chip.gameObject.AddComponent<CanvasGroup>(); g.alpha = 0.6f; }
             if (using_ == i) HomeKit.SetLabelColor(chip, UITheme.DarkText);
             HomeLongPress lp = chip.gameObject.AddComponent<HomeLongPress>();
@@ -365,11 +379,11 @@ public class BuildScreen : MonoBehaviour
             object it = o;
             bool auto = o is SkillInventoryItem s2 && SkillSlotManager.IsAutoOrPassive(s2.skillData);
             Image holder = HomeKit.Box(equipRow, new Color(0f, 0f, 0f, 0f), "Slot", true);
-            HomeKit.Size(holder, auto ? 68f : 92f, 92f);
+            HomeKit.Size(holder, auto ? SlotS * 0.75f : SlotS, SlotS);
             bool slotArt = BuildArt.Apply(holder, o == baseItem ? "slot_base" : "slot_frame", 1f, new Vector4(16f, 16f, 16f, 16f));   // 枠の絵（基準＝金）
-            float sp = slotArt ? 7f : 0f;
-            RectTransform fr = HomeKit.IconFrame(holder.transform, HomeKinds.IconOf(o), HomeKinds.RarityOf(o), auto ? 68f : 92f, HomeKinds.LevelOf(o));
-            HomeKit.Fill(fr, sp, (auto ? 12f : 0f) + sp, sp, (auto ? 12f : 0f) + sp);
+            float sp = slotArt ? 9f : 0f;
+            RectTransform fr = HomeKit.IconFrame(holder.transform, HomeKinds.IconOf(o), HomeKinds.RarityOf(o), auto ? SlotS * 0.75f : SlotS, HomeKinds.LevelOf(o));
+            HomeKit.Fill(fr, sp, (auto ? 15f : 0f) + sp, sp, (auto ? 15f : 0f) + sp);
             if (o == baseItem && !slotArt) HomeKit.Outline(holder.transform, HomeKit.Gold, "Edge", true);
             Button b = holder.gameObject.AddComponent<Button>(); b.targetGraphic = holder; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() => TapRow(it));
@@ -381,14 +395,14 @@ public class BuildScreen : MonoBehaviour
         for (int i = eq.Count; i < max; i++)
         {
             Image e = HomeKit.Box(equipRow, new Color(0f, 0f, 0f, 0.08f), "Empty");
-            HomeKit.Size(e, 92f, 92f);
+            HomeKit.Size(e, SlotS, SlotS);
             if (!BuildArt.Apply(e, "slot_empty", 1f, new Vector4(16f, 16f, 16f, 16f))) HomeKit.Outline(e.transform, HomeKit.Line, "Edge");
             TextMeshProUGUI t = HomeKit.Text(e.transform, "空き", 18f, HomeKit.Sub, TextAlignmentOptions.Center, "T"); HomeKit.Fill(t.rectTransform);
         }
         if (tab == 1)
         {
             TextMeshProUGUI hint = HomeKit.Text(equipRow, $"コスト {HomeKinds.SkillCostUsed()}/{HomeKinds.SkillCostMax()}\nドラッグで並び替え", 17f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Hint", false, true);
-            HomeKit.Size(hint, 190f, 92f);
+            HomeKit.Size(hint, 190f, SlotS);
         }
     }
 
@@ -551,18 +565,7 @@ public class BuildScreen : MonoBehaviour
         // 左：絞り込み（多いので横に送れる。前は全部を1行に詰めて札がつぶれていた）
         RectTransform scrollRt = HomeKit.Rect(chipRow, "Scroll");
         HomeKit.Fill(scrollRt, 0f, 0f, 280f, 0f);
-        ScrollRect sr = scrollRt.gameObject.AddComponent<ScrollRect>();
-        RectTransform vp = HomeKit.Rect(scrollRt, "Viewport");
-        HomeKit.Fill(vp);
-        vp.gameObject.AddComponent<RectMask2D>();
-        Image vi = vp.gameObject.AddComponent<Image>(); vi.color = new Color(0f, 0f, 0f, 0f);
-        RectTransform row = HomeKit.HRow(vp, HomeKit.ChipH, 5f, TextAnchor.MiddleLeft, 0, 0, "Row");
-        row.anchorMin = new Vector2(0f, 0f); row.anchorMax = new Vector2(0f, 1f); row.pivot = new Vector2(0f, 0.5f);
-        row.offsetMin = row.offsetMax = Vector2.zero;
-        ContentSizeFitter cf = row.gameObject.AddComponent<ContentSizeFitter>();
-        cf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-        sr.viewport = vp; sr.content = row; sr.horizontal = true; sr.vertical = false;
-        sr.movementType = ScrollRect.MovementType.Clamped;
+        RectTransform row = HScroll(scrollRt, HomeKit.ChipH, 5f, "Row");
         foreach (string f in HomeKinds.Filters[tab])
         {
             string name = f;

@@ -49,12 +49,15 @@ public class HomeRow : MonoBehaviour
     // ★ 2026-11-04 絵の行（ビルド画面）。無ければコードで描いた札のまま
     RectTransform content;
     Sprite artRow, artOn, artChild, artFocus;
+    float artL, artR;
     bool HasArt => artRow != null;
+    RectTransform gemRow;
 
     // 行の絵を貼る（通常・装備中・まとめの中・選んでいる）。inset は絵の飾り（左右の軸や封蝋）の分、中身をずらす幅
     public void SetArt(Sprite row, Sprite equipped, Sprite child, Sprite focus, float insetL, float insetR)
     {
         artRow = row; artOn = equipped ?? row; artChild = child ?? row; artFocus = focus;
+        artL = insetL; artR = insetR;
         HomeKit.Fill(content, insetL, 0f, insetR, 0f);
         if (info != null) Set(info);
     }
@@ -88,6 +91,9 @@ public class HomeRow : MonoBehaviour
         HomeKit.TL(noteText.rectTransform, 122f, 66f, 200f, 34f);
         badgeRow = HomeKit.HRow(rt, 30f, 4f, TextAnchor.MiddleLeft, 0, 0, "Badges");
         HomeKit.TL(badgeRow, 122f, 68f, 300f, 30f);
+        // ★ 2026-11-05 刻印の玉は、名前と数字の間の空きに大きく並べる（右寄せ）
+        gemRow = HomeKit.HRow(rt, 56f, 6f, TextAnchor.MiddleRight, 0, 0, "Gems");
+        HomeKit.TR(gemRow, 372f, 32f, 300f, 56f);
 
         valueText = HomeKit.Text(rt, "", 38f, HomeKit.Ink, TextAlignmentOptions.MidlineRight, "Value", true);
         HomeKit.TR(valueText.rectTransform, 120f, 10f, 240f, 50f);
@@ -126,8 +132,11 @@ public class HomeRow : MonoBehaviour
         Item = i.item;
         if (HasArt)
         {
-            bg.sprite = i.child ? artChild : (i.selected && artFocus != null) ? artFocus : i.equipped ? artOn : artRow;
+            bool focus = !i.child && i.selected && artFocus != null;
+            bg.sprite = i.child ? artChild : focus ? artFocus : i.equipped ? artOn : artRow;
             bg.type = Image.Type.Sliced;
+            // 選んだ行（青い縁）は端の飾りが大きいので、中身をさらに内へ
+            HomeKit.Fill(content, artL + (focus ? 18f : 0f), 0f, artR + (focus ? 22f : 0f), 0f);
             bg.pixelsPerUnitMultiplier = 1f;
             bg.color = i.picked ? new Color(0.82f, 0.78f, 0.7f) : Color.white;
         }
@@ -181,22 +190,23 @@ public class HomeRow : MonoBehaviour
         HomeKit.Clear(badgeRow);
         if (hasBadges) foreach (HomeKinds.Badge b in i.badges) HomeKit.Badge(badgeRow, b, 30f);
         bool hasGems = i.gems != null && i.gems.Length > 0;
+        HomeKit.Clear(gemRow);
+        gemRow.gameObject.SetActive(hasGems);
         if (hasGems)
         {
-            if (hasBadges) { RectTransform gap = HomeKit.Rect(badgeRow, "Gap"); HomeKit.Size(gap, 6f, 30f); }
+            float gs = i.child ? 44f : 52f;
             foreach (HomeKinds.Badge g in i.gems)
             {
                 bool empty = string.IsNullOrEmpty(g.ch);
-                Image dot = HomeKit.Dot(badgeRow, g.color, 28f, "Gem");
+                Image dot = HomeKit.Dot(gemRow, g.color, gs, "Gem");
                 Sprite gem = BuildArt.Gem(g.color, empty);   // ★ 2026-11-04 玉の絵があればそれ
                 if (gem != null) { dot.sprite = gem; dot.color = Color.white; }
                 if (empty && gem == null) { Image ring = HomeKit.Rect(dot.transform, "Ring").gameObject.AddComponent<Image>(); ring.sprite = HomeKit.Ring; ring.color = new Color(0f, 0f, 0f, 0.3f); ring.raycastTarget = false; HomeKit.Fill(ring.rectTransform); }
-                else { TextMeshProUGUI gt = HomeKit.Text(dot.transform, g.ch, 17f, HomeKit.Light, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(gt.rectTransform); }
+                else if (!empty) { TextMeshProUGUI gt = HomeKit.Text(dot.transform, g.ch, gs * 0.46f, HomeKit.Light, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(gt.rectTransform); }
                 if (!string.IsNullOrEmpty(g.tip)) LongPressTip.Add(dot, () => g.tip);
             }
-            noteText.rectTransform.anchoredPosition = new Vector2(noteText.rectTransform.anchoredPosition.x + 34f * i.gems.Length + 6f, -66f);
         }
-        badgeRow.gameObject.SetActive(hasBadges || hasGems);
+        badgeRow.gameObject.SetActive(hasBadges);
 
         valueText.text = i.value ?? "";
         valueLabelText.text = i.valueLabel ?? "";
