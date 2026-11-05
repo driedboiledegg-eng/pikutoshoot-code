@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
 """マゼンタ（#FF00FF）の背景を抜いて、透過PNGにする（2026-11-04）。
-使い方：
-  python3 Tools/key_magenta.py <入れたフォルダ> [出すフォルダ]
+使い方（Windows は python3 の代わりに py -3）：
+  python3 Tools/key_magenta.py <入れたフォルダ> [出すフォルダ] [--fit <一覧のtxt>]
   出すフォルダを省くと Assets/Resources/UI/Build に入れる。
+  --fit docs/ui_prompts_build.txt を付けると、抜いた後に透明の余白を切り落とし、
+  一覧の「大きさ」（例 320x64）に縮める（ドット絵なので最近傍で縮める）。
   ・角の色がマゼンタに近い画像だけ処理する（それ以外はそのままコピー）
   ・外側から続いているマゼンタだけを消す（絵の中のマゼンタは残す）
   ・縁のにじみ（マゼンタが混ざった画素）は、マゼンタ成分を引いて半透明にする
 必要な物：pip install pillow
 """
-import os, sys
+import os, re, sys
 from collections import deque
 from PIL import Image
 
@@ -51,17 +53,54 @@ def key_out(src, dst):
     img.save(dst)
     return True
 
+def read_sizes(txt):
+    """一覧（名前 | 大きさ | …）から 名前 → (幅, 高さ) を読む"""
+    sizes = {}
+    for line in open(txt, encoding="utf-8"):
+        t = line.strip()
+        if not t or t.startswith("#"): continue
+        parts = [x.strip() for x in t.split("|")]
+        if len(parts) < 2: continue
+        m = re.match(r"(\d+)\s*[x×]\s*(\d+)", parts[1])
+        if m: sizes[parts[0]] = (int(m.group(1)), int(m.group(2)))
+    return sizes
+
+def fit(path, size):
+    """透明の余白を切り落とし、指定の大きさに最近傍で縮める（縦横比は保ち、指定の枠に収める）"""
+    img = Image.open(path).convert("RGBA")
+    box = img.getbbox()
+    if box: img = img.crop(box)
+    w, h = img.size
+    tw, th = size
+    k = min(tw / w, th / h)
+    nw, nh = max(1, round(w * k)), max(1, round(h * k))
+    img = img.resize((nw, nh), Image.NEAREST)
+    img.save(path)
+    return nw, nh
+
 def main():
-    if len(sys.argv) < 2:
+    args = [a for a in sys.argv[1:]]
+    fit_txt = None
+    if "--fit" in args:
+        i = args.index("--fit")
+        fit_txt = args[i + 1]
+        del args[i:i + 2]
+    if not args:
         print(__doc__); return
-    src_dir = sys.argv[1]
-    dst_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "Resources", "UI", "Build")
+    src_dir = args[0]
+    dst_dir = args[1] if len(args) > 1 else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "Resources", "UI", "Build")
     os.makedirs(dst_dir, exist_ok=True)
+    sizes = read_sizes(fit_txt) if fit_txt else {}
     for name in sorted(os.listdir(src_dir)):
         if not name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")): continue
-        out = os.path.join(dst_dir, os.path.splitext(name)[0] + ".png")
+        base = os.path.splitext(name)[0]
+        out = os.path.join(dst_dir, base + ".png")
         done = key_out(os.path.join(src_dir, name), out)
-        print(("抜いた " if done else "そのまま ") + out)
+        note = ""
+        if base in sizes:
+            nw, nh = fit(out, sizes[base])
+            note = f"　→ {nw}x{nh} に縮めた"
+        print(("抜いた " if done else "そのまま ") + out + note)
 
 if __name__ == "__main__":
     main()

@@ -5,10 +5,13 @@
 #   「→ `ArtSource/raw/...png`」の置き場所と、すぐ下のコードの枠のプロンプトを組にして、
 #   OpenAI の画像API で生成して保存する。もう置いてある絵は飛ばす。
 #
-#   使い方（プロジェクトのルートで）：
+#   使い方（プロジェクトのルートで。Windows は python3 の代わりに py -3）：
 #     python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md --list          # 何が作られるかを見るだけ
 #     python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md --only weapons  # 置き場所に weapons を含む物だけ
 #     python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md                 # まだ無い絵を全部
+#   2026-11-04：UI部品の一覧（docs/ui_prompts_build.txt。1行＝「名前 | 大きさ | プロンプト」）も読める。
+#     python3 Tools/generate_art.py docs/ui_prompts_build.txt --list
+#     → ArtSource/raw/ui_build/<名前>.png に出る。頭のコメントの共通の前置きを各行に付ける
 #   API キーは環境変数 OPENAI_API_KEY に入れておく（このファイルには書かない）
 #   追加のライブラリは要らない（Python 3 の標準だけ）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -74,8 +77,45 @@ def parse(doc_path):
     return jobs
 
 
+SIZE_HINT = {}   # txt の一覧で指定した大きさ（置き場所 → "幅x高さ"）。API の形に丸める
+
+
+def parse_txt(doc_path):
+    """UI部品の一覧（名前 | 大きさ | プロンプト）から (置き場所, プロンプト) を取り出す。
+    頭のコメントのうち、日本語を含まない長い行を共通の前置きとして各行に付ける"""
+    jobs = []
+    prefix = ""
+    for line in open(doc_path, encoding="utf-8").read().splitlines():
+        t = line.strip()
+        if not t:
+            continue
+        if t.startswith("#"):
+            body = t.lstrip("#").strip()
+            if len(body) > 80 and not re.search(r"[぀-ヿ一-鿿]", body):
+                prefix = body
+            continue
+        parts = [x.strip() for x in t.split("|")]
+        if len(parts) < 3:
+            continue
+        name, size, prompt = parts[0], parts[1], " | ".join(parts[2:])
+        target = f"ArtSource/raw/ui_build/{name}.png"
+        SIZE_HINT[target] = size
+        jobs.append((target, (prefix + "\n" if prefix else "") + prompt))
+    return jobs
+
+
 def size_for(path):
     """置き場所から絵の形を決める（横長・縦長・正方形）"""
+    hint = SIZE_HINT.get(path)
+    if hint:
+        m = re.match(r"(\d+)\s*[x×]\s*(\d+)", hint)
+        if m:
+            w, h = int(m.group(1)), int(m.group(2))
+            if w > h * 1.2:
+                return "1536x1024"
+            if h > w * 1.2:
+                return "1024x1536"
+            return "1024x1024"
     p = path.lower()
     if "/stages/" in p or "/weapons/" in p or "/skills/" in p or "special_objects" in p or "/objects/" in p:
         return "1536x1024"
@@ -117,7 +157,7 @@ def main():
         paths.extend(hits or [d])
     jobs = []
     for doc in paths:
-        jobs.extend(parse(doc))
+        jobs.extend(parse_txt(doc) if doc.lower().endswith(".txt") else parse(doc))
     if args.only:
         jobs = [j for j in jobs if any(o in j[0] for o in args.only)]
 
@@ -171,7 +211,10 @@ def main():
                 time.sleep(10 * (attempt + 1))
         else:
             failed += 1
-    print(f"おわり：作った {done}枚・失敗 {failed}枚。次は Tools/build_assets.py などで切り出す")
+    if any(p.startswith("ArtSource/raw/ui_build/") for p, _, _ in todo):
+        print(f"おわり：作った {done}枚・失敗 {failed}枚。次は Tools/key_magenta.py ArtSource/raw/ui_build でマゼンタを抜く")
+    else:
+        print(f"おわり：作った {done}枚・失敗 {failed}枚。次は Tools/build_assets.py などで切り出す")
 
 
 if __name__ == "__main__":

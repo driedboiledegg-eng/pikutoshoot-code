@@ -47,6 +47,21 @@ python3 Tools/generate_art.py docs/CHAPTER4_PROMPTS.md docs/CHAPTER5_PROMPTS.md 
 - 使ったプロンプトは `ArtSource/work/prompts/` に残る
 - 生成した後は、今まで通り `build_assets.py` や敵の部品の取り込みで切り出す。並びが崩れた絵は `--only 名前 --force` で作り直す
 
+### UI部品の一括生成（2026-11-04・Windows）
+
+`docs/ui_prompts_build.txt`（1行＝「名前 | 大きさ | プロンプト」）を読んで、マゼンタ背景で生成 → 抜いて縮めて `Assets/Resources/UI/Build/` に置くまでを自動でやる。PowerShell でプロジェクトのルートから：
+
+```
+$env:OPENAI_API_KEY = "（自分のキー）"            # この窓だけ有効。ずっと使うなら setx OPENAI_API_KEY "（キー）" を1回（新しい窓から効く）
+py -3 Tools/generate_art.py docs/ui_prompts_build.txt --list      # 作る物を並べるだけ（お金はかからない）
+py -3 Tools/generate_art.py docs/ui_prompts_build.txt --limit 1   # まず1枚（tab 系は横長 1536x1024 で出る）
+py -3 Tools/generate_art.py docs/ui_prompts_build.txt             # 残り全部（ArtSource/raw/ui_build/ に出る。あるものは飛ばす）
+py -3 Tools/key_magenta.py ArtSource/raw/ui_build --fit docs/ui_prompts_build.txt   # マゼンタを抜き、余白を落として一覧の大きさに縮め、Assets/Resources/UI/Build/ へ
+```
+- 頭のコメントの共通の前置き（英語の長い行）を、各行のプロンプトの前に自動で付ける
+- 大きさは API の3つの形（1024x1024・1536x1024・1024x1536）に丸めて生成し、`--fit` で一覧の大きさに縮める（縦横比は保つので、320x64 の指定でも 287x64 のようになることがある）
+- 気に入らない絵は `--only 名前 --force` で作り直す。`key_magenta.py` は Pillow が要る（`py -3 -m pip install pillow`）
+
 ## 一括取り込み `build_assets.py`
 
 `RECIPES` に素材ごとの設定を書いておき、まとめて実行する。同じファイル名で上書きされるので、Unity側の参照は保たれる。
