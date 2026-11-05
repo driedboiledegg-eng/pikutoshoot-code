@@ -17,7 +17,11 @@ public class DebugPanel : MonoBehaviour
 {
     // ★ 2026-10-29：スマホの普通のビルドでも出す（前は エディタと Development Build だけで、スマホに出なかった）。
     //   【リリースの時】ここを false にする（またはこのファイルと SettingsPanel のボタンを消す）
+#if PIKUTO_RELEASE
+    public const bool Enabled = false;   // ★ 2026-11-05 配布用のビルド（Tools → WebGL をビルド が PIKUTO_RELEASE を付ける）では出さない
+#else
     public const bool Enabled = true;
+#endif
 
     const int SortingOrder = 310;   // 設定画面（300）より手前
     const float PanelWidth = 880f;
