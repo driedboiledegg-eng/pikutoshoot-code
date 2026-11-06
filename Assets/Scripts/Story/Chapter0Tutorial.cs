@@ -163,27 +163,27 @@ public class Chapter0Tutorial : MonoBehaviour
         yield return Card(Text.AutoTitle, Text.AutoBody, IconOf(stick));
 
         // 長押しで引き寄せ、離して押し出す → 目の前の敵が吹き飛んで倒れる（この敵は押し出しでしか倒れない）
-        Focus(true);
         GameObject pushGuide = StoryUI.ShowGuide(Text.PushGuide);
         TutorialGate.MeleeHoldLocked = false;   // 説明が出た：ここから近接の長押しが使える
         TutorialPointer pointer = TutorialPointer.OnWorld(PlayerTransform(), TutorialPointer.Mode.Hold);
         HintHandle holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));
-        // ★ 2026-11-05 押し始める所はスロー（押すまで）、押したら時間を戻して武器が集まるのを見せ、
-        //   溜まった（範囲が赤くなった）瞬間にまたスローにして「離す」。離したらスローを解く。
-        //   離すのが早すぎた時は、薙ぎ払いの後の待ちが明けてから、もう一度スローで「長押し」
+        // ★ 2026-11-05 離す時を「範囲」で教える：押している間、武器は回り続けるので、離した時の範囲（台形）が敵に
+        //   かかる瞬間がある。溜まって、範囲が敵に届く少し前（SweepNearMargin）でスローにし、敵が範囲に入ったら「離す」。
+        //   回り過ぎて範囲から外れたら「離す」を消す（スローのまま次に回ってくるのを待つ）。離したらスローを解く。
+        //   離すのが早すぎた（倒れなかった）時は、薙ぎ払いの後の待ちが明けてから、もう一度「長押し」
         while (demoEnemy != null && demoEnemy.GetCurrentHP() > 0f)
         {
             if (!IsHolding()) { yield return null; continue; }
-            Focus(false);                     // 押し始めたら時間を戻し、武器が集まるのを見せる
             if (holdHint != null) { holdHint.Dismiss(); holdHint = null; }
             HintHandle releaseHint = null;
             while (IsHolding())
             {
-                if (releaseHint == null && AnyMeleeCharged())
-                {
-                    Focus(true);   // 溜まった：ここで離す
-                    releaseHint = StoryUI.ShowHint(Text.Release, PlayerTransform(), new Vector2(0.5f, 0.35f));
-                }
+                bool charged = AnyMeleeCharged();
+                if (charged && !focused && SweepReaches(demoEnemy, SweepNearMargin)) Focus(true);   // 範囲が敵に届く直前：スロー
+                bool inRange = charged && SweepReaches(demoEnemy, 0f);
+                if (inRange && releaseHint == null)
+                    releaseHint = StoryUI.ShowHint(Text.Release, PlayerTransform(), new Vector2(0.5f, 0.35f));   // 入った：ここで離す
+                else if (!inRange && releaseHint != null) { releaseHint.Dismiss(); releaseHint = null; }   // 回り過ぎた：次を待つ
                 yield return null;
             }
             if (releaseHint != null) releaseHint.Dismiss();
@@ -193,8 +193,7 @@ public class Chapter0Tutorial : MonoBehaviour
             {
                 while (AnyMeleeRecovering() && demoEnemy != null && demoEnemy.GetCurrentHP() > 0f) yield return null;   // 待ちの間は溜まらない
                 if (demoEnemy == null || demoEnemy.GetCurrentHP() <= 0f) break;
-                holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));   // 溜めが足りなかった。もう一度
-                Focus(true);
+                holdHint = StoryUI.ShowHint(Text.Hold, PlayerTransform(), new Vector2(0.5f, 0.35f));   // 範囲の外で離した。もう一度
             }
         }
         if (holdHint != null) holdHint.Dismiss();
@@ -558,6 +557,25 @@ public class Chapter0Tutorial : MonoBehaviour
     static bool AnyMeleeCharged()
     {
         foreach (WeaponBase w in PlayerWeapons()) if (w.IsMeleeOrbit && w.HasPlayerHold && w.ReleaseCharged) return true;
+        return false;
+    }
+
+    // ★ 2026-11-05 溜まった近接武器の「離した時の範囲」（薙ぎ払いの通り道）が、この敵に届くか。
+    //   margin：この分だけ手前でも「届く」と見なす（スローを始める余裕）。ReleaseRangePreview の印と同じ計算（体の分 0.3 を足す）
+    const float SweepNearMargin = 0.7f;
+    static readonly List<Vector3> sweepPath = new List<Vector3>();
+    static bool SweepReaches(EnemyController e, float margin)
+    {
+        if (e == null) return false;
+        Vector3 ep = e.transform.position;
+        foreach (WeaponBase w in PlayerWeapons())
+        {
+            if (!w.IsMeleeOrbit || !w.HasPlayerHold || !w.ReleaseCharged) continue;
+            w.PredictReleaseSweep(sweepPath);
+            float reach = w.SweepHitRadius + 0.3f + margin;
+            for (int i = 0; i < sweepPath.Count; i += 2)
+                if (Vector2.Distance(sweepPath[i], ep) <= reach) return true;
+        }
         return false;
     }
 

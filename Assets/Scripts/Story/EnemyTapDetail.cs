@@ -160,8 +160,7 @@ public class EnemyTapDetail : MonoBehaviour
             pressing = true;
             pressTime = Time.unscaledTime;
             pressPos = pos;
-            EventSystem es = EventSystem.current;
-            pressOnUI = es != null && (fingerId >= 0 ? es.IsPointerOverGameObject(fingerId) : es.IsPointerOverGameObject());
+            pressOnUI = PressedOnInteractiveUI(pos);
         }
 
         if (ended && pressing)
@@ -172,6 +171,35 @@ public class EnemyTapDetail : MonoBehaviour
                          (pos - pressPos).sqrMagnitude < TapMaxMove * TapMaxMove;
             if (isTap) OnTap(pos);
         }
+    }
+
+    // ★ 2026-11-05 押した所に「押せる UI」（ボタン・スクロール）があるかだけを見る。
+    //   以前は IsPointerOverGameObject で「どんな UI の絵でも」上にあればタップを捨てていたので、
+    //   敵の体に重なる押せない絵（案内の札・印・HUD の板など）があると、絵の外（足元）しか反応しなかった
+    static readonly List<RaycastResult> uiHits = new List<RaycastResult>();
+    static bool PressedOnInteractiveUI(Vector2 screenPos)
+    {
+        EventSystem es = EventSystem.current;
+        if (es == null) return false;
+        PointerEventData data = new PointerEventData(es) { position = screenPos };
+        uiHits.Clear();
+        es.RaycastAll(data, uiHits);
+        foreach (RaycastResult r in uiHits)
+        {
+            if (r.gameObject == null) continue;
+            if (r.gameObject.GetComponentInParent<Selectable>() != null || r.gameObject.GetComponentInParent<ScrollRect>() != null)
+                return true;
+        }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (uiHits.Count > 0)
+        {
+            GameObject hit = uiHits[0].gameObject;
+            string path = hit.name;
+            for (Transform t = hit.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+            Debug.Log($"[敵のタップ] UI の絵の上だが押せる物ではないので、敵のタップとして扱う：{path}", hit);
+        }
+#endif
+        return false;
     }
 
     void OnTap(Vector2 screenPos)
