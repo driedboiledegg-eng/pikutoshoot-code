@@ -310,6 +310,17 @@ public class TitleSceneManager : MonoBehaviour
     {
         Canvas canvas = targetCanvas != null ? targetCanvas : FindObjectOfType<Canvas>();
         if (canvas == null) return;
+
+        // ★ 2026-11-05 シーンの Canvas Scaler が「Constant Pixel Size」だったので、小さい画面（WebGL の 540×960 など）では
+        //   ロゴ（幅 980）やボタンが画面より大きくなっていた。ホーム・戦闘と同じ「画面に合わせて縮む」（1080×1920 基準）にする。
+        //   1080 幅のスマホでは今までと同じ見た目
+        CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
+        if (scaler == null) scaler = canvas.gameObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1080f, 1920f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+
         Sprite bgArt = UIArt.Get("Title/background");
         Sprite logoArt = UIArt.Get("Title/logo");
 
