@@ -18,9 +18,9 @@ public class HomeTutorial : MonoBehaviour
 {
     // 操作ヒント
     const string HintOpen = "開く";
-    const string HintUnequip = "外す";
-    const string HintEquip = "装備";
-    const string HintPick = "押して選ぶ";   // ★ 2026-11-05 ビルドの画面：行を押して選んでから、下のボタン
+    // ★ 2026-11-05 ビルドの画面（古いホーム）は行を2回押す（1回目は選ぶ・見比べ、2回目で付け外し）。下のボタンはやめた
+    static string HintUnequip => HomeUI.IsNew ? "外す" : "2回押して外す";
+    static string HintEquip => HomeUI.IsNew ? "装備" : "2回押して装備";
     const string HintSkillTab = "スキル";
     const string HintClose = "閉じる";
     const string HintDepart = "出発";
@@ -32,7 +32,7 @@ public class HomeTutorial : MonoBehaviour
     const string SwapBody = "石と木の枝を外し、奪った盾と槍を装備する。\n奪ったスキル「脱兎」も装備する。";
     // ★ 2026-11-04 古いホーム（クイック装備）と新しいホーム（装備中の札）で文を変える
     static string QuickTitle => HomeUI.IsNew ? "所持品（装備中）" : "所持品（クイック装備）";
-    static string QuickBody => HomeUI.IsNew ? "ここには、今装備している物が並ぶ。\n付け外しは下の「装備」から。" : "持ち物が全部並ぶ（装備中→お気に入り→ほか）。\n1回押すと付け外し、長押しで詳細。上の札で絞り込める。";
+    static string QuickBody => HomeUI.IsNew ? "ここには、今装備している物が並ぶ。\n付け外しは下の「装備」から。" : "持ち物が全部並ぶ（装備中→お気に入り→ほか）。\n2回押すと付け外し（1回目は見比べ）、長押しで詳細。\n上の札で絞り込める。";
 
     const int Chapter0WeaponSlots = 3;
     const string WeaponFolder = "WeaponData/Chapter0/";
@@ -245,6 +245,7 @@ public class HomeTutorial : MonoBehaviour
                 if (current != null) TutorialInputBlock.Allow(current); else TutorialInputBlock.Begin();
                 if (current != null)
                 {
+                    HomeKit.ScrollTo(current);   // ★ 2026-11-05 一覧の下の方にある行は、見える所まで送る（案内中は自分で送れない）
                     hint = StoryUI.ShowHintOnUI(text, current, avoidPointer: true);
                     frame = UIHighlight.On(current);
                     pointer = TutorialPointer.OnUI(current, TutorialPointer.Mode.Tap);
@@ -259,19 +260,11 @@ public class HomeTutorial : MonoBehaviour
         yield return new WaitForSecondsRealtime(0.2f);
     }
 
-    // ★ 2026-11-05 付け外しの1歩。ビルドの画面（古いホーム）は「行を押して選ぶ → 下の赤いボタン」の2段、
-    //   ほかの画面は行を1回押すだけ。picked は「選んであるか」（省くと item で見る）
+    // ★ 2026-11-05 付け外しの1歩：その行を指して、done になるまで待つ（ビルドの画面は行を2回押す。下のボタンはやめた）。
+    //   picked は「1回目を押した行」を覚えるための物（枠がいっぱいの時、外す行を決めたら指をそこに留める）
     static IEnumerator EquipStep(string hint, System.Func<RectTransform> findRow, object item, System.Func<bool> done, System.Func<bool> picked = null)
     {
-        if (HomeUI.EquipMainButton == null)
-        {
-            yield return GuideOn(hint, findRow, done);
-            yield break;
-        }
-        System.Func<bool> isPicked = picked ?? (() => HomeUI.EquipRowPicked(item));
-        yield return GuideOn(HintPick, findRow, () => done() || isPicked());
-        if (!done())
-            yield return GuideOn(hint, () => HomeUI.EquipMainButton != null ? (RectTransform)HomeUI.EquipMainButton.transform : null, done);
+        yield return GuideOn(hint, findRow, () => { picked?.Invoke(); return done(); });
     }
 
     void OnDestroy() => TutorialInputBlock.End();

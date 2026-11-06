@@ -363,6 +363,25 @@ public static class HomeKit
         return s;
     }
 
+    // ★ 2026-11-05 縦の一覧を、その行が見える所まで送る（案内が指す行が画面の外にある時）
+    public static void ScrollTo(RectTransform row)
+    {
+        if (row == null) return;
+        ScrollRect sr = row.GetComponentInParent<ScrollRect>();
+        if (sr == null || !sr.vertical || sr.content == null || sr.viewport == null) return;
+        Canvas.ForceUpdateCanvases();
+        RectTransform content = sr.content, viewport = sr.viewport;
+        Vector3[] c = new Vector3[4];
+        row.GetWorldCorners(c);
+        float top = -content.InverseTransformPoint(c[1]).y;      // 中身の上端からの距離（中身の pivot は上）
+        float bottom = -content.InverseTransformPoint(c[0]).y;
+        float h = viewport.rect.height, H = content.rect.height;
+        if (H <= h + 1f) return;
+        float offset = Mathf.Clamp((top + bottom) * 0.5f - h * 0.5f, 0f, H - h);   // 行を真ん中に
+        sr.StopMovement();
+        sr.verticalNormalizedPosition = 1f - offset / (H - h);
+    }
+
     public static void Clear(Transform t)
     {
         if (t == null) return;

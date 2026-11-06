@@ -47,7 +47,7 @@ public class BuildScreen : MonoBehaviour
     HomeKit.Frame frame;
     RectTransform segRow, buildRow, equipRow, compare, chipRow, listContent, modal;
     Button[] segs;
-    Button saveButton, clearButton, mainButton;
+    Button saveButton, clearButton;
     object focused, baseItem;
     string filter = "全部";
     int sortMode;            // 0 火力順 1 入手順 2 レア度順
@@ -63,8 +63,10 @@ public class BuildScreen : MonoBehaviour
 
     public Button SkillTabButton => segs != null && segs.Length > 1 ? segs[1] : null;
     public Button CloseButton => frame != null ? frame.close : null;
-    public Button MainButton => mainButton;                                   // ★ 2026-11-05 案内用：下の赤いボタン（外す／装備する）
     public bool IsPicked(object o) => o != null && (baseItem == o || focused == o);   // 行を1回押して選んである
+    // ★ 2026-11-05 付け外しの直後は行の並びを変えない（装備した物が瞬時に「装備中」へ飛んで見づらかった）。
+    //   開く・タブ・絞り込み・並び替え・まとめ・全部外す で並べ直す（frozen を捨てる）
+    List<(int section, List<object> members)> frozen;
     public int Tab => tab;
 
     public static void Open(EquipmentPanelUI owner)
@@ -76,7 +78,7 @@ public class BuildScreen : MonoBehaviour
         current = s;
         owner.equipmentPanel.SetActive(true);
         if (!s.built) s.Build();
-        s.tab = 0; s.focused = null; s.baseItem = null; s.filter = "全部";
+        s.tab = 0; s.focused = null; s.baseItem = null; s.filter = "全部"; s.frozen = null;
         s.BuildTop();
         s.Refresh();
     }
@@ -145,8 +147,8 @@ public class BuildScreen : MonoBehaviour
         ScrollRect scroll = HomeKit.Scroll(listArea, out listContent, 6f, 8);
         HomeKit.Fill((RectTransform)scroll.transform);
 
+        // ★ 2026-11-05 「装備する／外す」のボタンをやめた（行を2回押せば付け外しできるので要らない。案内も1段になる）
         clearButton = HomeKit.FooterButton(frame.footer, "全部外す", false, ClearAll);
-        mainButton = HomeKit.FooterButton(frame.footer, "選ぶ", true, MainAction);
         HomeKit.FooterButton(frame.footer, "閉じる", false, Close);
 
         modal = HomeKit.Rect(panel, "BuildModal");
@@ -163,7 +165,7 @@ public class BuildScreen : MonoBehaviour
 
     void SetTab(int t)
     {
-        tab = t; focused = null; baseItem = null; filter = "全部";
+        tab = t; focused = null; baseItem = null; filter = "全部"; frozen = null;
         BuildTop();
         Refresh();
     }
@@ -219,7 +221,6 @@ public class BuildScreen : MonoBehaviour
         RefreshCompare();
         RefreshChips();
         RefreshList();
-        RefreshFooter();
         if (skillPreview != null && isActiveAndEnabled) StartCoroutine(RefreshSkillPreviewLater());
     }
 
@@ -562,8 +563,8 @@ public class BuildScreen : MonoBehaviour
         RectTransform fixedRow = HomeKit.HRow(chipRow, HomeKit.ChipH, 5f, TextAnchor.MiddleRight, 0, 0, "Fixed");
         fixedRow.anchorMin = new Vector2(1f, 0f); fixedRow.anchorMax = new Vector2(1f, 1f); fixedRow.pivot = new Vector2(1f, 0.5f);
         fixedRow.offsetMin = new Vector2(-270f, 0f); fixedRow.offsetMax = Vector2.zero;
-        SkinChip(HomeKit.Chip(fixedRow, "まとめ", groupSame, () => { groupSame = !groupSame; Refresh(); }, HomeKit.Gold, 20f), groupSame);
-        SkinChip(HomeKit.Chip(fixedRow, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; Refresh(); }, null, 20f), false);
+        SkinChip(HomeKit.Chip(fixedRow, "まとめ", groupSame, () => { groupSame = !groupSame; frozen = null; Refresh(); }, HomeKit.Gold, 20f), groupSame);
+        SkinChip(HomeKit.Chip(fixedRow, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; frozen = null; Refresh(); }, null, 20f), false);
         // 左：絞り込み（多いので横に送れる。前は全部を1行に詰めて札がつぶれていた）
         RectTransform scrollRt = HomeKit.Rect(chipRow, "Scroll");
         HomeKit.Fill(scrollRt, 0f, 0f, 280f, 0f);
@@ -571,7 +572,7 @@ public class BuildScreen : MonoBehaviour
         foreach (string f in HomeKinds.Filters[tab])
         {
             string name = f;
-            SkinChip(HomeKit.Chip(row, f, filter == f, () => { filter = name; Refresh(); }, null, 18f), filter == f);
+            SkinChip(HomeKit.Chip(row, f, filter == f, () => { filter = name; frozen = null; Refresh(); }, null, 18f), filter == f);
         }
     }
 
@@ -612,30 +613,49 @@ public class BuildScreen : MonoBehaviour
         List<object> all = AllItems();
         List<object> eq = new List<object>(), rest = new List<object>();
         foreach (object o in all) { if (!HomeKinds.PassFilter(o, filter)) continue; if (HomeKinds.EquippedOf(o)) eq.Add(o); else rest.Add(o); }
-        if (tab == 1) eq.Sort((x, y) => ((SkillInventoryItem)x).equipOrder.CompareTo(((SkillInventoryItem)y).equipOrder));
-        else eq.Sort((x, y) => Compare(x, y, all));
-        rest.Sort((x, y) => Compare(x, y, all));
 
-        // 同じ物・同じLvをまとめる（持ち物だけ）
-        List<List<object>> groups = new List<List<object>>();
-        Dictionary<string, List<object>> byKey = new Dictionary<string, List<object>>();
-        foreach (object o in rest)
+        if (frozen == null)
         {
-            string key = GroupKey(o);
-            if (!byKey.TryGetValue(key, out List<object> g)) { g = new List<object>(); byKey[key] = g; groups.Add(g); }
-            g.Add(o);
+            if (tab == 1) eq.Sort((x, y) => ((SkillInventoryItem)x).equipOrder.CompareTo(((SkillInventoryItem)y).equipOrder));
+            else eq.Sort((x, y) => Compare(x, y, all));
+            rest.Sort((x, y) => Compare(x, y, all));
+
+            // 同じ物・同じLvをまとめる（持ち物だけ）
+            List<List<object>> groups = new List<List<object>>();
+            Dictionary<string, List<object>> byKey = new Dictionary<string, List<object>>();
+            foreach (object o in rest)
+            {
+                string key = GroupKey(o);
+                if (!byKey.TryGetValue(key, out List<object> g)) { g = new List<object>(); byKey[key] = g; groups.Add(g); }
+                g.Add(o);
+            }
+            foreach (List<object> g in groups) g.Sort((x, y) => { int c = HomeKinds.LevelOf(y).CompareTo(HomeKinds.LevelOf(x)); return c != 0 ? c : Compare(x, y, all); });   // Lvの高い物を先頭に
+
+            frozen = new List<(int, List<object>)>();
+            foreach (object o in eq) frozen.Add((0, new List<object> { o }));
+            foreach (List<object> g in groups) frozen.Add((1, g));
         }
-        foreach (List<object> g in groups) g.Sort((x, y) => { int c = HomeKinds.LevelOf(y).CompareTo(HomeKinds.LevelOf(x)); return c != 0 ? c : Compare(x, y, all); });   // Lvの高い物を先頭に
-
-        HomeKit.Section(listContent, "装備中", $"{eq.Count}　押す＝基準　もう一度＝外す", 40f);
-        foreach (object o in eq) AddRow(new List<object> { o }, false, false);
-        HomeKit.Section(listContent, "持ち物", $"{rest.Count}　押す＝候補　もう一度＝装備　長押し＝詳細", 40f);
-        foreach (List<object> g in groups)
+        else
         {
-            bool weaponGroup = g.Count > 1 && (g[0] is InventoryItem || HomeKinds.LevelOf(g[0]) != HomeKinds.LevelOf(g[g.Count - 1]));   // 武器、またはLvがばらばらな物は開ける
-            bool open = weaponGroup && expanded.Contains(GroupKey(g[0]));
-            AddRow(g, open, false);
-            if (open) foreach (object o in g) AddRow(new List<object> { o }, false, true);
+            // 並びはそのまま。消えた物（売った・合成した）だけ抜く
+            foreach (var (_, members) in frozen) members.RemoveAll(m => !all.Contains(m) || !HomeKinds.PassFilter(m, filter));
+            frozen.RemoveAll(e => e.members.Count == 0);
+        }
+
+        int section = -1;
+        foreach (var (sec, members) in frozen)
+        {
+            if (sec != section)
+            {
+                section = sec;
+                if (sec == 0) HomeKit.Section(listContent, "装備中", $"{eq.Count}　押す＝基準　もう一度＝外す", 40f);
+                else HomeKit.Section(listContent, "持ち物", $"{rest.Count}　押す＝候補　もう一度＝装備　長押し＝詳細", 40f);
+            }
+            if (sec == 0) { AddRow(members, false, false); continue; }
+            bool weaponGroup = members.Count > 1 && (members[0] is InventoryItem || HomeKinds.LevelOf(members[0]) != HomeKinds.LevelOf(members[members.Count - 1]));   // 武器、またはLvがばらばらな物は開ける
+            bool open = weaponGroup && expanded.Contains(GroupKey(members[0]));
+            AddRow(members, open, false);
+            if (open) foreach (object o in members) AddRow(new List<object> { o }, false, true);
         }
         if (rest.Count == 0 && eq.Count == 0) HomeKit.Paragraph(listContent, "この条件の物は無い", 22f, HomeKit.Sub);
     }
@@ -649,7 +669,7 @@ public class BuildScreen : MonoBehaviour
             item = o, icon = HomeKinds.IconOf(o), rarity = HomeKinds.RarityOf(o), level = HomeKinds.LevelOf(o),
             name = HomeKinds.NameOf(o), badges = child ? null : HomeKinds.BadgesOf(o), child = child,
             count = members.Count, expanded = open,
-            equipped = HomeKinds.EquippedOf(o),
+            equipped = members.Exists(HomeKinds.EquippedOf),   // まとめの行は1つでも装備中なら
             selected = members.Contains(focused) || members.Contains(baseItem),
             onLongPress = () => ItemDetailOverlay.Open(o, transform),
         };
@@ -756,6 +776,24 @@ public class BuildScreen : MonoBehaviour
     // ─── 付け外し ───
     void Toggle(object o)
     {
+        // ★ 2026-11-05 枠がいっぱいの時に持ち物を装備したら、基準（装備中で選んである物）と入れ替える（前は下のボタンの「入れ替える」）
+        if (!HomeKinds.EquippedOf(o) && !(o is SkillInventoryItem) && SlotsFull() && baseItem != null && baseItem != o)
+        {
+            object b = baseItem;
+            if (ToggleOne(b) && !HomeKinds.EquippedOf(b))
+            {
+                if (ToggleOne(o)) HomeKit.Toast($"「{HomeKinds.NameOf(b)}」と入れ替えた");
+                else ToggleOne(b);   // 装備できなかった：基準を戻す
+            }
+            Refresh();
+            return;
+        }
+        if (ToggleOne(o)) Refresh();
+    }
+
+    // 1つ付け外す（並びは変えない：frozen のまま）。できなければ理由を出して false
+    bool ToggleOne(object o)
+    {
         InventoryManager inv = InventoryManager.Instance;
         bool was = HomeKinds.EquippedOf(o);
         bool ok = o is InventoryItem w ? inv.ToggleEquip(w.uniqueId)
@@ -764,13 +802,13 @@ public class BuildScreen : MonoBehaviour
         if (!ok)
         {
             HomeKit.Toast(o is SkillInventoryItem ? "スキルコストが足りない（外してから）" : "枠がいっぱい（外してから）");
-            return;
+            return false;
         }
         inv.ApplyEquipmentToSlots();
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
         if (!was) { baseItem = o; focused = null; }
         else if (baseItem == o) baseItem = null;
-        Refresh();
+        return true;
     }
 
     bool SlotsFull()
@@ -779,32 +817,6 @@ public class BuildScreen : MonoBehaviour
         if (tab == 0) return inv.GetEquippedWeapons().Count >= GameManager.WeaponEquipSlots;
         if (tab == 2) { int n = 0; foreach (AccessoryInventoryItem a in inv.AccessoryInventory) if (a.isEquipped) n++; return n >= (GameManager.Instance != null ? GameManager.Instance.maxAccessorySlots : 3); }
         return false;
-    }
-
-    void RefreshFooter()
-    {
-        string label; bool on = true;
-        if (focused != null) label = focused is SkillInventoryItem ? "装備する" : SlotsFull() && baseItem != null ? "入れ替える" : "装備する";
-        else if (baseItem != null) label = "外す";
-        else { label = "行を押して選ぶ"; on = false; }
-        HomeKit.SetLabel(mainButton, label);
-        mainButton.interactable = on;
-    }
-
-    void MainAction()
-    {
-        if (focused != null)
-        {
-            if (SlotsFull() && baseItem != null && !(focused is SkillInventoryItem))
-            {
-                object b = baseItem, f = focused;
-                Toggle(b);
-                if (!HomeKinds.EquippedOf(b)) Toggle(f);
-                return;
-            }
-            Toggle(focused);
-        }
-        else if (baseItem != null) Toggle(baseItem);
     }
 
     void ClearAll()
@@ -818,7 +830,7 @@ public class BuildScreen : MonoBehaviour
             inv.ApplyEquipmentToSlots();
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
             Sound.Play(Sound.UiUnequip, 0.8f);
-            baseItem = null; focused = null;
+            baseItem = null; focused = null; frozen = null;
             Refresh();
         });
     }
