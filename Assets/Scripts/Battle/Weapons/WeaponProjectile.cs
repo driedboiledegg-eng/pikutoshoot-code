@@ -42,7 +42,7 @@ public class WeaponProjectile : MonoBehaviour
     [Tooltip("弾の絵が向いている方向（度）。90＝上向き（矢など、今までの弾）、0＝右向き（葉の球など）。進む向きに絵の先を合わせる")]
     public float spriteForwardAngle = 90f;
     // ★ 防御の弾が防ぐ時の倍率（撃った武器の WeaponData.blockMultiplier。2026-10-26）
-    [HideInInspector] public float blockMultiplier = 5f;
+    [HideInInspector] public float blockMultiplier = 3f;
 
     [HideInInspector] public List<UniqueEffect> uniqueEffects =
         new List<UniqueEffect>();

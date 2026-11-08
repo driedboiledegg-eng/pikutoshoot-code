@@ -192,8 +192,9 @@ public WeaponRarity rarity = WeaponRarity.C;
     public float dashSpeed = 15f;
 
     [Tooltip("防御武器が防ぐ時の倍率（2026-10-26）。防ぐ力 ＝ 一撃 × この倍率 が、来た攻撃・弾以上なら全部消す。\n" +
-             "盾は高く、木剣・熊手などは低く。攻撃の武器では使わない")]
-    public float blockMultiplier = 5f;
+             "盾は高く、木剣・熊手などは低く。攻撃の武器では使わない。\n" +
+             "決め方：一撃×倍率×1秒の発射数 が、同格の攻撃武器の1秒のダメージ×1.5〜2。連射1.5〜2／普通3〜4／重い8〜12")]
+    public float blockMultiplier = 3f;   // ★ 2026-11-08 既定を5→3（決め方は docs/WEAPON_128_TALLY.md「守りの倍率の決まり」）
 
     [Tooltip("斬撃回数（近接のみ）")]
     public int slashCount = 2;
