@@ -900,6 +900,23 @@ def ui_decompose():
     return at(a, 0.0, n) + at(c * 0.85, t_c, n) + at(nz(coin) * 0.42, t_coin, n)
 
 
+@se('ui_buy', LOUD_NORMAL - 2)
+def ui_buy():
+    """ショップで買った（お金を払って品物を受け取る）：布の小銭袋を「ジャッ」と置き（中で硬貨がこもってこすれる。硬貨はお金の音と同じガラス玉の仲間）、受け取りの札が「パサ」"""
+    sfxlib.seed(sum(map(ord, '2_案B 小銭袋（ジャッ→パサ）')) * 7919)   # 試聴で選んだ案B と同じ音にする
+    d = 0.7; n = n_of(d)
+    cloth = lp(pink(0.2), 1500, 4) * env_curve(n_of(0.2), [(0, 0), (0.02, 1), (0.08, 0.4), (0.2, 0)])
+    x = at(nz(cloth) * 0.35, 0.0, n)
+    for _ in range(12):   # 袋の中で硬貨がこすれる（こもった音）
+        t0 = 0.02 + rng.exponential(0.04)
+        if t0 < 0.2:
+            x += at(lp(bead(0.1, rng.choice([note('A4'), note('C#5'), note('E5')]), 0.03, 0.3), 1600, 4) * rng.uniform(0.15, 0.4), t0, n)
+    x += at(nz(body_thump(0.2, 140, 0.03, 0.3)) * 0.6, 0.03, n)
+    slip = lp(crackle(0.12, 5000, 0.8, (0.3, 0.8), 3000, 600), 2200, 4)   # 受け取りの札
+    x += at(nz(sheet_res(slip, 500, 2500)) * 0.3 + nz(air(0.12, 0.03, 0.012, 500)) * 0.2, 0.4, n)
+    return finish(tame(soft(x, 5000), 15), d)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
