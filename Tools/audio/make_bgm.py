@@ -98,6 +98,56 @@ def cello(f, dur, vel=0.5):
     return strings(f, dur, vel, att=0.8, rel=1.0) * 1.2
 
 
+def pizz(f, vel=0.6):
+    """はじく低い弦：竪琴より短く太い。胴の響き（220Hz あたり）"""
+    d = 1.2
+    n = n_of(d); t = np.arange(n) / SR
+    tau0 = 0.45 * (110 / f) ** 0.3
+    out = np.zeros(n)
+    for k in range(1, 12):
+        fk = f * k * np.sqrt(1 + 0.0004 * k * k)
+        if fk > 4000: break
+        body = 1 + 0.8 * np.exp(-((fk - 220) / 120) ** 2)
+        out += (abs(np.sin(np.pi * k * 0.22)) / k) * body * np.sin(2 * np.pi * fk * t + rng.uniform(0, 6.3)) * np.exp(-t / (tau0 / (1 + 0.6 * (k - 1))))
+    out *= np.clip(t / 0.003, 0, 1)
+    thump = lp(noise(0.02), 600, 2) * np.exp(-np.arange(n_of(0.02)) / SR / 0.005) * 0.3
+    out[:len(thump)] += thump
+    return out * vel
+
+
+def hand_drum(vel=0.6, low=True):
+    """手で叩く太鼓（効果音の太鼓の部品）：low は胴を叩く「ドン」、そうでなければ縁の「タッ」"""
+    import make_se
+    if low:
+        x = make_se.drum(0.6, 70, 0.45 * vel + 0.2, 0.22)
+    else:
+        x = make_se.plate(0.2, 330, 0.02, 2.0, 12) * 0.7 + make_se.membrane(0.2, 210, 0.03, 1.5, 0.03, 16) * 0.5
+    return lp(x / (np.abs(x).max() + 1e-9), 5000, 2) * vel
+
+
+def tremolo(f, dur, vel=0.4):
+    """細かく刻む弦（弓を速く往復させる）：大きさが速く揺れる（揺れの間合いは少し不規則）"""
+    x = strings(f, dur, 1.0, att=0.15, rel=0.4)
+    t = np.arange(len(x)) / SR
+    rate = 11 * (1 + 0.04 * np.sin(2 * np.pi * 0.7 * t + rng.uniform(0, 6.3)))
+    am = 0.55 + 0.45 * np.abs(np.sin(np.pi * np.cumsum(rate) / SR))
+    return x * am * vel
+
+
+def low_horn(f, dur, vel=0.4):
+    """低い角笛（Wave の角笛と同じ部品）"""
+    import make_se
+    return make_se.horn(dur, f, 0.5, 0.25, 700) * vel
+
+
+def rumble(dur, vel=0.3):
+    """地鳴り（地震の多い大陸）：とても低い音がふくらんで引く"""
+    n = n_of(dur)
+    x = lp(pink(dur), 110, 4) * np.sin(np.pi * np.arange(n) / n) ** 1.5
+    x = x / (np.abs(x).max() + 1e-9)
+    return (x + lp(noise(dur), 300, 2) * np.sin(np.pi * np.arange(n) / n) ** 2 * 0.05) * vel
+
+
 def bell(f, dur, vel=0.4):
     """水晶の鐘（効果音の水晶と同じ仲間）"""
     d = 3.0
@@ -266,6 +316,81 @@ def bgm_home():
     for p, nn in ((64, 'A5'), (72, 'E5'), (80, 'D5'), (88, 'E5'), (96, 'A5'), (112, 'E5')):
         s.add(p + 0.02, bell(hz(nn), 3.0, 0.1), rng.uniform(-0.6, 0.6))
     return s.render(0.3, 2.8)
+
+
+# ━━━━━━━━━━ 0章の戦闘の試作（2026-11-09）━━━━━━━━━━
+# 0章：主人公が封印されていた海の底が干上がった所。敵は見回りの村人（本当に目覚めるとは誰も思っていない）。地震の多い「地図のない大陸」
+# 効果音（当たる音・水晶）はラとミに揃えてあるので、曲もラを中心にする
+@song('sketch_ch0_a')
+def sketch_ch0_a():
+    """A 干上がった海の底：低い弦をはじく音型のくり返し・手で叩く太鼓・低い持続音・風・遠い鐘（ラの短調・96）"""
+    s = Song(96, 8)
+    roots = ['A2', 'A2', 'F2', 'G2', 'A2', 'A2', 'F2', 'E2']
+    for b, r in enumerate(roots):
+        st = b * 4
+        f0 = hz(r)
+        for i, (p, m) in enumerate([(0, 1), (0.75, 1), (1.5, 1.5), (2, 1), (2.75, 1), (3.5, 1.335)]):   # 同じ音型（根音・5度）
+            s.add(st + p, pizz(f0 * m, 0.55 * (1.0 if i in (0, 3) else 0.75) * rng.uniform(0.9, 1.0)), -0.15)
+        s.add(st, hand_drum(0.55, True), 0.0)
+        s.add(st + 1.5, hand_drum(0.32, False), 0.2)
+        s.add(st + 2.5, hand_drum(0.4, True), 0.0)
+        s.add(st + 3.5, hand_drum(0.25, False), 0.2)
+    for b in range(0, 8, 2):
+        s.add(b * 4, cello(hz('A1'), 8.2 * s.beat, 0.22), -0.1)
+        s.add(b * 4, strings(hz('E3'), 8.0 * s.beat, 0.06, att=1.5, rel=1.5), 0.4)
+    for b in (0, 4):
+        s.add(b * 4, wind(16 * s.beat, 0.07), rng.uniform(-0.5, 0.5))
+    for p, nn in ((2, 'E5'), (18, 'A5'), (26, 'C5')):
+        s.add(p, bell(hz(nn), 3.0, 0.08), rng.uniform(-0.7, 0.7))
+    return s.render(0.3, 2.4)
+
+
+@song('sketch_ch0_b')
+def sketch_ch0_b():
+    """B 目覚め：鼓動のような太鼓・刻む弦の和音が上がる・低い角笛の呼び声・地鳴り（ラのフリギア・100）"""
+    s = Song(100, 8)
+    chords = [('A2', 'E3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'Bb3'),
+              ('A2', 'E3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('C3', 'G3', 'C4', 'E4'), ('Bb2', 'F3', 'Bb3', 'D4')]
+    for b, ch in enumerate(chords):
+        st = b * 4
+        for beat in range(4):   # 鼓動：ドッ・クン
+            s.add(st + beat, hand_drum(0.5 if beat % 2 == 0 else 0.38, True), 0.0)
+            s.add(st + beat + 0.28, hand_drum(0.22, True), 0.0)
+        for k in ch[1:]:
+            s.add(st, tremolo(hz(k), 4.0 * s.beat, 0.09 + 0.012 * b), rng.uniform(-0.5, 0.5))
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.22), -0.1)
+    s.add(0, low_horn(hz('A2'), 3.0, 0.3), 0.2)
+    s.add(16, low_horn(hz('A2'), 1.4, 0.3), 0.2); s.add(18, low_horn(hz('Bb2'), 2.4, 0.3), 0.2)
+    s.add(8, rumble(5.0, 0.35), 0.0); s.add(24, rumble(5.0, 0.35), 0.0)
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch0_c')
+def sketch_ch0_c():
+    """C 村の見回り：手太鼓の民謡のリズム・独奏の弦の村の旋律・はじく低音・下に暗い持続音（ラのドリア・112）"""
+    s = Song(112, 8)
+    chords = [('A2', 'E3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'B3'), ('A2', 'E3', 'A3', 'C4'), ('D3', 'A3', 'D4', 'F#4'),
+              ('A2', 'E3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'B3'), ('E2', 'B2', 'E3', 'G3'), ('A2', 'E3', 'A3', 'C4')]
+    for b, ch in enumerate(chords):
+        st = b * 4
+        for p, low, v in ((0, True, 0.55), (1, False, 0.3), (1.5, False, 0.22), (2, True, 0.45), (3, False, 0.3), (3.5, False, 0.25)):
+            s.add(st + p, hand_drum(v * rng.uniform(0.9, 1.0), low), 0.1 if low else 0.3)
+        for p in (0, 2):
+            s.add(st + p, pizz(hz(ch[0]), 0.5), -0.2)
+            s.add(st + p + 1, pizz(hz(ch[1]), 0.35), -0.2)
+        arp(s, st, ch, [1, 2, 3, 2], 1.0, 0.25, -0.4)
+    for b in range(0, 8, 2):
+        s.add(b * 4, cello(hz('A1'), 8.2 * s.beat, 0.15), -0.1)
+    mel = [(0, 'A4', .5), (.5, 'C5', .5), (1, 'D5', 1), (2, 'E5', 1), (3, 'D5', .5), (3.5, 'C5', .5),
+           (4, 'B4', 1), (5, 'A4', 1), (6, 'G4', 2),
+           (8, 'A4', .5), (8.5, 'B4', .5), (9, 'C5', 1), (10, 'D5', 1), (11, 'E5', 1),
+           (12, 'F#5', 1), (13, 'E5', 1), (14, 'D5', 2),
+           (16, 'E5', .5), (16.5, 'D5', .5), (17, 'C5', 1), (18, 'B4', 1), (19, 'A4', 1),
+           (20, 'G4', 1), (21, 'A4', .5), (21.5, 'B4', .5), (22, 'C5', 2),
+           (24, 'B4', 1), (25, 'G4', 1), (26, 'E4', 1), (27, 'F#4', 1), (28, 'A4', 4)]
+    for p, nn, l in mel:
+        s.add(p, solo(hz(nn), l * s.beat * 0.92, 0.2), 0.2)
+    return s.render(0.28, 2.2)
 
 
 def build(name, out_dir):
