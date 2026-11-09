@@ -16,7 +16,9 @@
   L=32x96 長物  M=48x64 中物  S=64x64 小物・盾  P=96x96 設置（大）  W=32x96 壁・縦の効果
   bT=16x48 細長い弾（矢・ボルト。細いので大きめに取り、要るならプレハブ側で0.5倍にする）  bS=12x12 小弾  bM=20x20 中弾  bL=32x32 大弾  wb=48x16 横長の弾
   band=64x16 帯・線の一片  seg=16x16 縄の一片  chain=24x8 鎖の一片  r24=24x24 珠・環・印  r16=16x16 小さな珠
-  ov32=32x32 敵に重ねる印  fis=96x32 地割れ
+  ov32=32x32 敵に重ねる印  fis=96x32 地割れ  G=80x48 横向きの銃・砲
+  記号の前に ~ を付けると「1つ目の升（待機）と同じ縮尺」で縮める（血の武器の攻撃の絵、大槍、育った杖、開いた本、分身の剣など。待機との大きさの差を残す）
+  細い物（bT・鎖・縄・帯）と小さな弾は、縮める前に輪郭を太らせる。bS/bM の弾でも縦横比が 2.5 以上の細い物は bT の枠で縮める
   記号の後ろに ! を付けると半透明を残す（光・雲・炎。pixel_snap --keep-alpha）
 """
 import argparse
@@ -40,7 +42,7 @@ BOX = {
     "L": (32, 96), "M": (48, 64), "S": (64, 64), "P": (96, 96), "W": (32, 96),
     "bT": (16, 48), "bS": (12, 12), "bM": (20, 20), "bL": (32, 32), "wb": (48, 16),
     "band": (64, 16), "seg": (16, 16), "chain": (24, 8), "r24": (24, 24), "r16": (16, 16),
-    "ov32": (32, 32), "fis": (96, 32),
+    "ov32": (32, 32), "fis": (96, 32), "G": (80, 48),
 }
 
 # シート名 → [(升の名前, 大きさ), ...]（docs/WEAPON_PROMPTS.md の升の順）。merge はシートごとの破片のつなぎ幅（省くと 40）
@@ -49,9 +51,9 @@ CELLS = {
     "ch1_hand_axe": [("idle", "M")],
     "ch1_sling": [("idle", "M"), ("bullet_stone", "bS")],
     "ch1_fisher_harpoon": [("idle", "L"), ("rope", "seg")],
-    "ch1_tide_spear": [("idle", "L"), ("bullet_great", "L")],
+    "ch1_tide_spear": [("idle", "L"), ("bullet_great", "~L")],
     "ch1_hunting_bow": [("idle", "L"), ("bullet_arrow", "bT")],
-    "ch1_beast_tamer_book": [("idle", "M"), ("open", "M"), ("bullet_leaf_orb", "bS!")],
+    "ch1_beast_tamer_book": [("idle", "M"), ("open", "~M"), ("bullet_leaf_orb", "bS!")],
     "ch1_sling_staff": [("idle", "L")],
     "ch1_grass_sickle": [("idle", "M")],
     "ch1_hoe": [("idle", "L")],
@@ -61,11 +63,11 @@ CELLS = {
     "ch2_forest_javelin": [("idle", "L")],
     "ch2_leaf_dagger": [("idle", "S")],
     "ch2_leaf_bow": [("idle", "L"), ("bullet_light_arrow", "bT!")],
-    "ch2_forest_grimoire": [("idle", "M"), ("open", "M"), ("bullet_orb", "bS!")],
+    "ch2_forest_grimoire": [("idle", "M"), ("open", "~M"), ("bullet_orb", "bS!")],
     "ch2_branch_staff": [("idle", "L"), ("bullet_heavy_orb", "bL!"), ("overlay_branches", "S")],
-    "ch2_sacred_tree_piercer": [("idle", "L"), ("drawn", "L"), ("beam", "band!")],
+    "ch2_sacred_tree_piercer": [("idle", "L"), ("drawn", "~L"), ("beam", "band!")],
     "ch2_jade_ring": [("idle", "S"), ("bullet_bolt", "bM!")],
-    "ch2_flower_warden_grimoire": [("idle", "M"), ("open", "M"), ("bullet_seed", "bS"),
+    "ch2_flower_warden_grimoire": [("idle", "M"), ("open", "~M"), ("bullet_seed", "bS"),
                                    ("rose_1", "S"), ("rose_2", "S"), ("rose_3", "S"), ("rose_wither", "S")],
     "ch2_sapling_staff": [("idle", "L"), ("bullet_seed", "bS")],
     "ch2_millennium_tree_greatsword": [("idle", "L"), ("ring_1", "P!"), ("ring_2", "P!"), ("ring_3", "P!")],
@@ -76,7 +78,7 @@ CELLS = {
     "ch3_double_bit_throwing_axe": [("idle", "M")],
     "ch3_throwing_hammer": [("idle", "M")],
     "ch3_iron_crossbow": [("idle", "M"), ("bullet_bolt", "bT")],
-    "ch3_deep_iron_twin_axe": [("idle", "M"), ("spin_1", "S"), ("spin_2", "S")],
+    "ch3_deep_iron_twin_axe": [("idle", "M"), ("spin_1", "~S"), ("spin_2", "~S")],
     "ch3_intercept_crossbow": [("idle", "M"), ("bullet_bolt", "bS")],
     "ch3_iron_breaker_maul": [("idle", "L")],
     "ch3_iron_hammer": [("idle", "M")],
@@ -87,11 +89,11 @@ CELLS = {
     # 4章
     "ch4_throwing_hammer_heavy": [("idle", "M"), ("shock_1", "S!"), ("shock_2", "S!")],
     "ch4_mechanical_crossbow": [("idle", "M"), ("bullet_bolt", "bT")],
-    "ch4_frost_crystal_machinegun": [("idle", "M"), ("bullet_ice", "bS!")],
+    "ch4_frost_crystal_machinegun": [("idle", "G"), ("bullet_ice", "bS!")],
     "ch4_steam_harpoon_gun": [("idle", "M"), ("bullet_harpoon", "bT")],
-    "ch4_intercept_cannon": [("idle", "M"), ("bullet_shell", "bL"), ("burst_1", "S!"), ("burst_2", "S!")],
-    "ch4_rotary_drill": [("idle", "M"), ("spinning", "M")],
-    "ch4_gem_gun": [("idle", "M"), ("bullet_gem", "bM")],
+    "ch4_intercept_cannon": [("idle", "G"), ("bullet_shell", "bL"), ("burst_1", "S!"), ("burst_2", "S!")],
+    "ch4_rotary_drill": [("idle", "M"), ("spinning", "~M")],
+    "ch4_gem_gun": [("idle", "G"), ("bullet_gem", "bM")],
     "ch4_alchemy_launcher": [("idle", "M"), ("bullet_red", "bM"), ("bullet_blue", "bM"), ("reaction", "S!")],
     "ch4_floating_orb": [("idle", "S"), ("orb", "r24!")],
     "ch4_resonance_sword": [("idle", "M"), ("mark", "ov32!")],
@@ -100,21 +102,21 @@ CELLS = {
     "ch5_royal_knight_greatsword": [("idle", "L")],
     "ch5_knight_longsword": [("idle", "M")],
     "ch5_guardian_tower_shield": [("idle", "S")],
-    "ch5_crystal_staff": [("idle", "L"), ("grown", "L"), ("bullet_crystal", "bL!")],
-    "ch5_academy_grimoire": [("idle", "M"), ("open", "M"), ("bullet_star", "bM!")],
+    "ch5_crystal_staff": [("idle", "L"), ("grown", "~L"), ("bullet_crystal", "bL!")],
+    "ch5_academy_grimoire": [("idle", "M"), ("open", "~M"), ("bullet_star", "bM!")],
     "ch5_academy_fire_staff": [("idle", "L"), ("bullet_fire", "bM!")],
     "ch5_guardian_magic_staff": [("idle", "L"), ("band", "band!")],
     "ch5_guardian_crystal": [("idle", "S"), ("bullet_crystal", "bM!"), ("bullet_splinter", "bS!")],
     "ch5_magic_lance": [("idle", "L"), ("beam", "band!")],
     "ch5_magic_sword": [("idle", "M")],
     "ch5_magic_shield": [("idle", "S")],
-    "ch5_blood_blade": [("idle", "S"), ("attack", "M")],
+    "ch5_blood_blade": [("idle", "S"), ("attack", "~M")],
     # 6章
     "ch6_mercenary_crossbow": [("idle", "M"), ("bullet_bolt", "bT")],
     "ch6_thousand_spears": [("idle", "L"), ("bullet_javelin", "bT")],
     "ch6_guard_crossbow": [("idle", "M"), ("bullet_bolt", "bM")],
     "ch6_mercenary_saber": [("idle", "M")],
-    "ch6_twin_conqueror_greatswords": [("idle", "L"), ("left", "L")],
+    "ch6_twin_conqueror_greatswords": [("idle", "L"), ("left", "~L")],
     "ch6_war_axe": [("idle", "L")],
     "ch6_mercenary_buckler": [("idle", "S")],
     "ch6_shadow_twin_blades": [("idle", "M"), ("bullet_blade", "bM!"), ("portal", "ov32!")],
@@ -135,7 +137,7 @@ CELLS = {
     "ch7_iron_ring_blade": [("idle", "S"), ("ring_1", "P"), ("ring_2", "P")],
     "ch7_miasma_cursed_orb": [("idle", "S"), ("bullet_orb", "bM!"), ("cloud_1", "P!"), ("cloud_2", "P!")],
     "ch7_cursed_thorn_bracelet": [("idle", "S"), ("thorns", "r24")],
-    "ch7_blood_sand_prayer_beads": [("idle", "S"), ("attack", "S"), ("bullet_bead", "bM")],
+    "ch7_blood_sand_prayer_beads": [("idle", "S"), ("attack", "~S"), ("bullet_bead", "bM")],
     # 8章
     "ch8_rock_piercer_javelin": [("idle", "L")],
     "ch8_gravel_bow": [("idle", "L"), ("bullet_pebble", "bS")],
@@ -144,10 +146,10 @@ CELLS = {
     "ch8_prayer_stone_staff": [("idle", "L"), ("bullet_light", "bM!")],
     "ch8_rock_wall_talisman": [("idle", "S"), ("wall_1", "W"), ("wall_2", "W"), ("wall_3", "W")],
     "ch8_fighting_spirit_gauntlet": [("idle", "S")],
-    "ch8_blood_prayer_holy_spear": [("idle", "L"), ("attack", "L")],
-    "ch8_bloodline_prayer_beads": [("idle", "S"), ("attack", "S")],
-    "ch8_war_god_blood_fist": [("idle", "S"), ("attack", "M")],
-    "ch8_blood_oath_bracelet": [("idle", "S"), ("shield", "S")],
+    "ch8_blood_prayer_holy_spear": [("idle", "L"), ("attack", "~L")],
+    "ch8_bloodline_prayer_beads": [("idle", "S"), ("attack", "~S")],
+    "ch8_war_god_blood_fist": [("idle", "S"), ("attack", "~M")],
+    "ch8_blood_oath_bracelet": [("idle", "S"), ("shield", "~S")],
     # 9章
     "ch9_great_eagle_feather_arrow_bow": [("idle", "L"), ("bullet_arrow", "bT")],
     "ch9_giant_beast_horn": [("idle", "M")],
@@ -157,36 +159,36 @@ CELLS = {
     # 10章
     "ch10_stardust_pebble": [("idle", "S"), ("bullet_pebble", "bM"), ("bullet_fragment", "bS!")],
     "ch10_comet_staff": [("idle", "L"), ("bullet_comet", "bL!"), ("tail", "seg!")],
-    "ch10_meteor_grimoire": [("idle", "M"), ("open", "M"), ("bullet_meteor", "bM!")],
-    "ch10_moon_ring_shield": [("idle_new", "S"), ("idle_half", "S"), ("idle_full", "S"),
+    "ch10_meteor_grimoire": [("idle", "M"), ("open", "~M"), ("bullet_meteor", "bM!")],
+    "ch10_moon_ring_shield": [("idle_new", "S"), ("idle_half", "~S"), ("idle_full", "~S"),
                               ("bullet_new", "bM"), ("bullet_half", "bM"), ("bullet_full", "bM")],
     "ch10_star_sword": [("idle", "M")],
     "ch10_satellite_orbs": [("idle", "S"), ("orb_outer", "r24"), ("orb_inner", "r16")],
-    "ch10_saturn_blood_ring": [("idle", "S"), ("attack", "S")],
+    "ch10_saturn_blood_ring": [("idle", "S"), ("attack", "~S")],
     "ch10_uranus_twin_rings": [("idle", "S"), ("placed_1", "P"), ("placed_2", "P")],
-    "ch10_neptune_ring": [("idle", "S"), ("attack", "S"), ("flow_1", "band"), ("flow_2", "band")],
+    "ch10_neptune_ring": [("idle", "S"), ("attack", "~S"), ("flow_1", "band"), ("flow_2", "band")],
     "ch10_blood_star_talisman": [("idle", "S"), ("bullet_talisman", "bM!"), ("bullet_reflected", "bM")],
-    "ch10_sun_blood_claws": [("idle", "S"), ("attack", "M"), ("sun_1", "P!"), ("sun_2", "P!")],
-    "ch10_eclipse_dagger": [("idle", "S"), ("attack", "M")],
+    "ch10_sun_blood_claws": [("idle", "S"), ("attack", "~M"), ("sun_1", "P!"), ("sun_2", "P!")],
+    "ch10_eclipse_dagger": [("idle", "S"), ("attack", "~M")],
     # 11章
     "ch11_rotten_hero_bow": [("idle", "L"), ("bullet_arrow", "bT!")],
     "ch11_war_soul_banner": [("idle", "L"), ("bullet_wave", "wb!")],
     "ch11_spirit_spear": [("idle", "L")],
-    "ch11_soul_fire_grimoire": [("idle", "M"), ("open", "M"), ("bullet_fire", "bM!")],
+    "ch11_soul_fire_grimoire": [("idle", "M"), ("open", "~M"), ("bullet_fire", "bM!")],
     "ch11_soul_binding_chains": [("idle", "S"), ("chain", "chain!")],
-    "ch11_hero_blood_spear": [("idle", "L"), ("attack", "L")],
-    "ch11_heroic_spirit_blood_ring": [("idle", "S"), ("attack", "S")],
-    "ch11_sage_blood_codex": [("idle", "M"), ("open", "M"), ("bullet_page", "bS")],
-    "ch11_savior_blood_sword": [("idle", "M"), ("attack", "L")],
-    "ch11_immortal_blood_shield": [("idle", "S"), ("attack", "S")],
+    "ch11_hero_blood_spear": [("idle", "L"), ("attack", "~L")],
+    "ch11_heroic_spirit_blood_ring": [("idle", "S"), ("attack", "~S")],
+    "ch11_sage_blood_codex": [("idle", "M"), ("open", "~M"), ("bullet_page", "bS")],
+    "ch11_savior_blood_sword": [("idle", "M"), ("attack", "~L")],
+    "ch11_immortal_blood_shield": [("idle", "S"), ("attack", "~S")],
     # 12章
     "ch12_sky_wind_spear": [("idle", "L"), ("gust", "ov32!")],
     "ch12_earth_guardian_shield": [("idle", "S"), ("rock_1", "S"), ("rock_2", "S"), ("rock_3", "S"), ("rock_break", "S!")],
-    "ch12_starlight_magic_staff": [("idle", "L"), ("lit", "L"), ("starfall", "W!")],
+    "ch12_starlight_magic_staff": [("idle", "L"), ("lit", "~L"), ("starfall", "W!")],
     "ch12_moon_shadow_shield": [("idle", "S"), ("pool", "S!")],
-    "ch12_blood_pact_scripture": [("idle", "M"), ("open", "M"), ("bullet_orb", "bM!"), ("mark", "ov32!")],
-    "ch12_blood_pact_holy_bow": [("idle", "L"), ("attack", "L"), ("bullet_arrow", "bT!"), ("bullet_heavy", "bM")],
-    "ch12_holy_tree_wooden_sword": [("idle", "M"), ("attack", "L")],
+    "ch12_blood_pact_scripture": [("idle", "M"), ("open", "~M"), ("bullet_orb", "bM!"), ("mark", "ov32!")],
+    "ch12_blood_pact_holy_bow": [("idle", "L"), ("attack", "~L"), ("bullet_arrow", "bT!"), ("bullet_heavy", "bM")],
+    "ch12_holy_tree_wooden_sword": [("idle", "M"), ("attack", "~L")],
 }
 MERGE = {"ch2_flower_warden_grimoire": 8, "ch10_moon_ring_shield": 8}   # シート名 → 切れ目の最小の幅（px）。書かなければ 24。升の間が狭いシートは小さくする
 MIN_AREA = 600    # これより小さい塊は捨てる（小さな弾でも 600px は超える）
@@ -196,7 +198,7 @@ def run(*args):
     subprocess.run([sys.executable, *map(str, args)], check=True, stdout=subprocess.DEVNULL)
 
 
-THICKEN = {"bT": 8, "chain": 6, "seg": 4, "band": 4}   # 細い物は縮める前に輪郭を太らせる（px）。細い矢の軸や鎖が多数決で消えないように
+THICKEN = {"bT": 8, "chain": 6, "seg": 4, "band": 4, "bS": 4, "bM": 3, "r16": 2}   # 細い物は縮める前に輪郭を太らせる（px）。細い矢の軸や鎖が多数決で消えないように
 
 
 def thicken(path, px):
@@ -275,9 +277,16 @@ def cut_sheet(name, cells, check):
     (work / "cut").mkdir(parents=True, exist_ok=True)
     (work / "alpha").mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
+    base_scale = None   # 1つ目の升の「出力px / 元px」
     for it, (cell, code) in zip(keep, cells):
+        relative = code.startswith("~")
+        code = code.lstrip("~")
         keep_alpha = code.endswith("!")
-        box_w, box_h = BOX[code.rstrip("!")]
+        key = code.rstrip("!")
+        bw, bh = it["box"][2] - it["box"][0], it["box"][3] - it["box"][1]
+        if key in ("bS", "bM") and bh / max(bw, 1) >= 2.5:
+            key = "bT"   # 細い弾（針・ボルト・種）は細長い弾の枠で
+        box_w, box_h = BOX[key]
         x0, y0, x1, y1 = it["box"]
         pad = 12
         x0, y0 = max(0, x0 - pad), max(0, y0 - pad)
@@ -287,17 +296,28 @@ def cut_sheet(name, cells, check):
         fname = f"{name}_{cell}.png"
         Image.fromarray(piece).save(work / "cut" / fname)
         run(TOOLS / "remove_bg.py", work / "cut" / fname, "-o", work / "alpha", "--key", "magenta", "--tolerance", "60")
-        if code.rstrip("!") in THICKEN:
-            thicken(work / "alpha" / fname, THICKEN[code.rstrip("!")])
+        if key in THICKEN:
+            thicken(work / "alpha" / fname, THICKEN[key])
         # 枠に収まるように、縦横比から高さか横幅のどちらで合わせるかを決める
-        bw, bh = it["box"][2] - it["box"][0], it["box"][3] - it["box"][1]
         if bh / bw >= box_h / box_w:
-            size_opt = ["--height", box_h]
+            scale = box_h / bh
         else:
-            size_opt = ["--width", box_w]
+            scale = box_w / bw
+        if relative and base_scale is not None:
+            scale = base_scale   # 待機と同じ縮尺（大きさの差を残す）
+        if base_scale is None:
+            base_scale = scale
+        # 切り出しには余白（pad）が付いているので、余白込みの大きさに縮尺を掛ける
+        alpha_img = Image.open(work / "alpha" / fname)
+        tw = max(1, round(alpha_img.width * scale)); th = max(1, round(alpha_img.height * scale))
         extra_opt = ["--keep-alpha"] if keep_alpha else []
-        run(TOOLS / "pixel_snap.py", work / "alpha" / fname, "-o", OUT, *size_opt,
+        run(TOOLS / "pixel_snap.py", work / "alpha" / fname, "-o", OUT, "--size", f"{tw}x{th}",
             "--colors", 40, "--keep-specks", *extra_opt)
+        # 余白を落とす（透明な縁を切り詰める）
+        out_img = Image.open(OUT / fname).convert("RGBA")
+        bbox = out_img.getbbox()
+        if bbox:
+            out_img.crop(bbox).save(OUT / fname)
     return True
 
 
