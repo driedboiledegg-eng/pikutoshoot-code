@@ -811,6 +811,18 @@ def ui_equip():
     return finish(tame(soft(x, 6500)), d)
 
 
+@se('ui_unequip', LOUD_OFTEN - 1)
+def ui_unequip():
+    """外した（装備を外す・まとめて外す）：ui_equip と同じ革と金具で逆の順番。金具が「カチッ」と外れ（装備より少し低く軽い）、持ち上げた物を机に「コト」と軽く置く"""
+    sfxlib.seed(sum(map(ord, '2_案B 外して置く（カチッ→コト）')) * 7919)   # 試聴で選んだ案B と同じ音にする
+    d = 0.4; n = n_of(d)
+    snap = np.roll(pad(metal_bit(0.13, 820, 0.02, 2.8) * 0.55 + plate(0.13, 520, 0.012, 3.0, 10) * 0.3, n), n_of(0.015))
+    cr = creak(d, env_curve(n, [(0, 10), (0.03, 110), (0.08, 60), (0.12, 10), (d, 5)]), env_curve(n, [(0, 0), (0.04, 0.5), (0.1, 0.2), (0.13, 0.0), (d, 0)]))
+    put = np.roll(pad(plate(0.18, 330, 0.02, 4.0, 14) * 0.55 + nz(body_thump(0.18, 140, 0.025, 0.2)) * 0.45, n), n_of(0.24))   # 机に軽く置く
+    x = snap + nz(cr) * 0.3 + put * 0.7
+    return finish(tame(soft(x, 6000)), d)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
