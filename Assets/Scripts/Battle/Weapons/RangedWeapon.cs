@@ -17,6 +17,13 @@ public class RangedWeapon : WeaponBase
         GameLog.Verbose($"{gameObject.name} 弓を引く...");
     }
 
+    // ★ 2026-11-08 浮遊宝珠：武器を持った時に宝珠を付ける
+    public override void ApplyWeaponData(WeaponData data, int level)
+    {
+        base.ApplyWeaponData(data, level);
+        if (data != null && holdSource == null) FloatingOrbGuard.Attach(this, data);
+    }
+
     protected override void OnAttack(
     GameObject target,
     float damage,
@@ -113,7 +120,9 @@ public class RangedWeapon : WeaponBase
             GameObject t = target != null ? target : currentTarget;
             if (t == null) yield break;
             PlayFireRelease();
-            FireProjectile(t, damage, defenseBreakRate, bulletScale, 0f, isCritical);
+            // ★ 2026-11-08 機械式クロスボウ：最後の1発は必ず会心
+            bool crit = isCritical || (weaponData != null && weaponData.lastBurstCrit && i == count - 1);
+            FireProjectile(t, damage * (crit && !isCritical ? criticalMultiplier : 1f), defenseBreakRate, bulletScale, 0f, crit);
         }
     }
 
@@ -301,6 +310,9 @@ public class RangedWeapon : WeaponBase
             return;
         }
 
+        // ★ 2026-11-08 浮遊宝珠：本体は撃たない（FloatingOrbGuard の宝珠が弾を消す）
+        if (weaponData != null && weaponData.floatingOrb) return;
+
         // ★ 2026-11-08 深鉄の双刃斧：弾の代わりに、狙った所で回り続ける守りを置く（置いている間は手元が空）
         if (weaponData != null && weaponData.placeGuardSeconds > 0f && target != null && holdSource == null)
         {
@@ -363,9 +375,9 @@ public class RangedWeapon : WeaponBase
 
         // ★ 2026-11-08 潮見の槍：N本に1本が大きな弾（威力・大きさ・絵・貫通）
         bool bigShot = false;
+        shotCounter++;
         if (weaponData != null && weaponData.bigShotEvery > 0 && holdSource == null)
         {
-            shotCounter++;
             bigShot = shotCounter % weaponData.bigShotEvery == 0;
             if (bigShot)
             {
@@ -378,6 +390,7 @@ public class RangedWeapon : WeaponBase
         // ★ 2026-11-08 作り直しの絵：弾の絵をプレハブの絵と差し替える（大きさも絵の設定に合わせる）
         Sprite bulletLook = bigShot && weaponData.bigShotSprite != null ? weaponData.bigShotSprite
             : (weaponData != null ? weaponData.projectileSprite : null);
+        if (weaponData != null && weaponData.altProjectileSprite != null && shotCounter % 2 == 0) bulletLook = weaponData.altProjectileSprite;   // ★ 錬金投射器：赤と青を交互に
         if (bulletLook != null)
         {
             SpriteRenderer psr = proj.GetComponentInChildren<SpriteRenderer>();
@@ -434,6 +447,7 @@ public class RangedWeapon : WeaponBase
             wp.hitFeel = attackDamageMultiplier > 1f ? 1f : Mathf.Clamp((cycle - 0.8f) / 2.6f, 0.15f, 1f);
             wp.releaseShot = attackDamageMultiplier > 1f;   // ★ 溜め撃ちの弾（0章の弓兵のとどめに使う）
             wp.forcePenetrate = (bigShot && weaponData.bigShotPierce) || (weaponData != null && weaponData.alwaysPierce);   // ★ 2026-11-08 潮見の大槍・森林の投げ槍は貫く
+            wp.shotIndex = shotCounter;   // ★ 2026-11-08 何発目か（錬金投射器の赤青）
             // ★ 2026-11-08 3章：手元へ戻る投げ物（帰りが強い）・飛んでいる間は手元が空
             if (weaponData != null && weaponData.boomerangFlight)
             {

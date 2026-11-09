@@ -1001,4 +1001,19 @@ Unity を開くと、新しいフォルダ（`Assets/assets/ground_snowfield`・
 - [ ] 詳細の「この武器だけの仕組み」に3章の行（手元へ戻る・回る守りを置く・外れた弾が柱に）が出る
 - [ ] エディタで持たせ替え：ドワーフの発破師→`E3_ThrowingHammer`（投げ槌）、盾兵→`E3_IronGreatShield`（鉄の大盾）、坑道の衛兵→`E3_InterceptCrossbow`（迎撃弩。鉄の大盾はそのまま）、坑道の案内人→`E3_BallAndChain`（鉄球鎖）、鍛冶の名工→`E3_IronBreakerMaul`（鉄砕きの大槌。不壊の盾は7章の鉄輪刃へ）、ルーン刻み→`E3_OreStaff`（鉱石の杖。森枝の杖の代わり。ルーンの盾は5章で魔法盾へ）。鉱山の親方の大地砕きは7章で破城棍へ
 
+## 2026-11-09 その136（4章の武器の作り直し：直す3・足す7）
+コードを足した所：`WeaponData` の4章の欄（impactShockRadius・lastBurstCrit・burstGuardRadius・armorPowerRate・floatingOrb・resonanceRate・altProjectileSprite）、`FloatingOrbGuard`・`ResonanceMark`（新規）、`Chapter4Hits.ImpactShock`、`WeaponProjectile`（迎撃砲の破裂・宝石銃・錬金の赤青・衝撃波）、`RangedWeapon`（最後の会心・交互の絵・浮遊宝珠）、`MeleeWeapon`（ドリルの食い込み・共鳴）、`GearGrind`（守り無視の引数）、`Chapter5Hits`（Ignite/AddChill を公開）。
+- [ ] 蒸気式銛（旧 衝角砲）：名前と絵。押し飛ばしはそのまま
+- [ ] 回転ドリル（旧 鎖鋸）：突き1回。当てた敵に歯車が食い込んで1.5秒削り続け、その間は守り無視。攻撃中は回転している絵
+- [ ] 錬金投射器（旧 調合の双剣）：投げる武器になった。赤い瓶と青い瓶が交互に飛び、赤は燃やし、青は遅くし、両方付くと弾ける
+- [ ] 投擲式ハンマー（新。P4_HeavyThrowingHammer）：着弾で衝撃波の輪（2コマ）が広がり、周りの敵が傷ついて押し返される
+- [ ] 機械式クロスボウ（新。P4_MechanicalCrossbow）：3連射。3発目が必ず会心
+- [ ] 氷晶機関銃（新。P4_FrostMachinegun）：6連射で凍えが重なり、4回で短く凍る（氷の杖の仕組み。5回ではなく4回）
+- [ ] 迎撃砲（新。P4_InterceptCannon。守り）：砲弾が敵の弾に触れるか射程の端で破裂し、半径1.5の弾を近い順に消す（防ぐ力 一撃×8）。破裂の絵2コマ
+- [ ] 宝石銃（新。P4_GemGun。魔法）：敵の防御力1につき+2%
+- [ ] 浮遊宝珠（新。P4_FloatingOrb。守り）：台座は撃たず、宝珠が弾の方へ漂って消す。使い切ると台座へ戻って1秒で満ちる
+- [ ] 共鳴剣（新。P4_ResonanceSword。魔法の近接）：斬った敵に印（3体まで）、斬るたびに印の他の敵へ3割（光の線）
+- [ ] 詳細の「この武器だけの仕組み」に4章の行が出る
+- [ ] エディタで持たせ替え：砲兵→`E4_InterceptCannon`（迎撃砲）、機械工→`E4_RamCannon`（蒸気式銛）、雪原の銃兵→`E4_MechanicalCrossbow`、科学の女王→`E4_FrostMachinegun`（大放電の代わり）、魔力の研究者→`E4_FloatingOrb`、電工→`E4_ResonanceSword`、雪原の兵→`E4_HeavyThrowingHammer`（手斧の代わり）、歯車の兵→`E4_GemGun`（歯車弾の代わり）。エルフの王子は錬金投射器のままにせず、2章の作業で決めた白枝の近衛剣（E2_RoyalRapier）に
+
 ## これから足す物

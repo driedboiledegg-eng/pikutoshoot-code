@@ -466,6 +466,28 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("持ち手の先に鎖と鉄球を付けた見た目にする（鉄球鎖。partSprites[0]=鉄球、[1]=鎖）")]
     public bool chainBallLook;
 
+    [Header("=== 2026-11-08 4章の個性（投擲式ハンマー・機械式クロスボウ・迎撃砲・宝石銃・浮遊宝珠・共鳴剣・錬金投射器）===")]
+    [Tooltip("弾が当たった所で衝撃波が広がる半径（投擲式ハンマー＝1.6。0なら無し）。絵は placedSprites（広がるコマ）")]
+    public float impactShockRadius;
+    [Tooltip("衝撃波のダメージ（弾の威力に対する割合）。周りの敵を押し返す")]
+    public float impactShockRate = 0.5f;
+    [Tooltip("続けて放つ弾（burstCount）の最後の1発は必ず会心（機械式クロスボウ）")]
+    public bool lastBurstCrit;
+    [Tooltip("守りの弾が敵の弾に触れると破裂し、この半径の弾を近い順に防ぐ力が尽きるまで消す（迎撃砲＝1.5。0なら無し）。絵は placedSprites")]
+    public float burstGuardRadius;
+    [Tooltip("敵の防御力1につき威力がこの割合増える（宝石銃＝0.02）。硬い敵ほど痛い。0なら無し")]
+    public float armorPowerRate;
+    [Tooltip("本体は撃たず、宝珠（partSprites[0]）が漂って弾を消す（浮遊宝珠）")]
+    public bool floatingOrb;
+    [Tooltip("宝珠の漂う速さ")]
+    public float orbSpeed = 4f;
+    [Tooltip("斬った敵に印が残り、どれかを斬るたびに印の付いた他の敵へこの割合のダメージ（共鳴剣＝0.3。0なら無し）。印の絵は placedSprites[0]")]
+    public float resonanceRate;
+    [Tooltip("印を付けておく敵の数")]
+    public int resonanceMarks = 3;
+    [Tooltip("1発おきに使う弾の絵（錬金投射器の青い瓶。projectileSprite が赤）")]
+    public Sprite altProjectileSprite;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

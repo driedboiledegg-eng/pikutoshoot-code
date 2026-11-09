@@ -684,6 +684,13 @@ public class WeaponDetailPanelUI : MonoBehaviour
         if (d.boomerangFlight) lines.Add("手元へ戻る" + (d.returnPower != 1f ? $"（帰りは×{d.returnPower:0.#}）" : ""));
         if (d.placeGuardSeconds > 0f) lines.Add($"回る守りを置く：{d.placeGuardSeconds:0.#}秒" + (d.placeGuardReflect ? "・弾を敵へ返す" : ""));
         if (d.missPlaceSeconds > 0f) lines.Add($"外れた弾が結晶の柱に：{d.missPlaceSeconds:0.#}秒");
+        if (d.impactShockRadius > 0f) lines.Add($"着弾で衝撃波：半径 {d.impactShockRadius:0.#}・{d.impactShockRate * 100f:0}%");
+        if (d.lastBurstCrit) lines.Add("連射の最後は必ず会心");
+        if (d.burstGuardRadius > 0f) lines.Add($"敵の弾に触れると破裂：半径 {d.burstGuardRadius:0.#}");
+        if (d.armorPowerRate > 0f) lines.Add($"敵の防御力1につき+{d.armorPowerRate * 100f:0}%");
+        if (d.floatingOrb) lines.Add("宝珠が漂って弾を消す（尽きると戻って満たす）");
+        if (d.resonanceRate > 0f) lines.Add($"印の付いた敵（{d.resonanceMarks}体まで）へ共鳴：{d.resonanceRate * 100f:0}%");
+        if (d.altProjectileSprite != null) lines.Add("赤と青を交互に（両方付くと弾ける）");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");

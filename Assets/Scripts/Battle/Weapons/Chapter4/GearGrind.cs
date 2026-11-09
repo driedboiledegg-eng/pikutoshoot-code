@@ -5,6 +5,7 @@ using UnityEngine;
 //   その敵が倒れたら、近くの敵へ転がって残りの時間を続ける。近くにいなければ消える
 public class GearGrind : MonoBehaviour
 {
+    float breakRate;   // ★ 2026-11-08 回転ドリル：食い込んでいる間は守りを無視（1）
     const float Tick = 0.2f;
     const float RollRange = 2.2f;
 
@@ -15,12 +16,12 @@ public class GearGrind : MonoBehaviour
     Vector3 rollFrom;
     float rollT = -1f;
 
-    public static void Attach(EnemyController enemy, float seconds, float tickDamage, WeaponElement element, SpriteRenderer look)
+    public static void Attach(EnemyController enemy, float seconds, float tickDamage, WeaponElement element, SpriteRenderer look, float breakRate = 0f)
     {
         GameObject go = new GameObject("GearGrind");
         go.transform.position = enemy.transform.position;
         GearGrind g = go.AddComponent<GearGrind>();
-        g.target = enemy; g.left = seconds; g.tickDamage = tickDamage; g.element = element;
+        g.target = enemy; g.left = seconds; g.tickDamage = tickDamage; g.element = element; g.breakRate = breakRate;
         g.sr = go.AddComponent<SpriteRenderer>();
         if (look != null)
         {
@@ -46,7 +47,7 @@ public class GearGrind : MonoBehaviour
         if (timer >= Tick)
         {
             timer -= Tick;
-            target.TakeDamage(tickDamage, 0f, false, element);
+            target.TakeDamage(tickDamage, breakRate, false, element);
             if (Random.value < 0.6f)
                 SkillParticles.Burst(transform.position, new Color(1f, 0.85f, 0.45f, 1f), 2, 2f, 0.15f, 0.05f);
         }

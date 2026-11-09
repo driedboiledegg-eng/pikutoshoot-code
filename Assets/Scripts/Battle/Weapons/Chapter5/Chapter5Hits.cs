@@ -23,7 +23,7 @@ public static class Chapter5Hits
     public static bool IsBurning(Component c) => c != null && burns.TryGetValue(c, out Burn b) && Time.time < b.until;
     public static void Cure(Component c) { if (c != null) { burns.Remove(c); chills.Remove(c); } }   // ★ 9章 脱皮
 
-    static void Ignite(Component c, float seconds, float tickDamage, bool spread, WeaponElement element)
+    public static void Ignite(Component c, float seconds, float tickDamage, bool spread, WeaponElement element)
     {
         if (c == null) return;
         if (!burns.TryGetValue(c, out Burn b)) burns[c] = b = new Burn();
@@ -78,7 +78,7 @@ public static class Chapter5Hits
     class Chill { public int stacks; public float last; }
     static readonly Dictionary<Component, Chill> chills = new Dictionary<Component, Chill>();
 
-    static void AddChill(Component c, float perHit)
+    public static void AddChill(Component c, float perHit)
     {
         if (c == null) return;
         if (!chills.TryGetValue(c, out Chill ch) || Time.time - ch.last > 3f) chills[c] = ch = new Chill();

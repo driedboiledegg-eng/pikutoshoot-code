@@ -60,6 +60,24 @@ public static class Chapter4Hits
         if (d.grindSeconds > 0f) SkillEffects.Slow(pc, 0.7f, d.grindSeconds);   // 武器に歯車が食い込む
     }
 
+    // ━━━ 2026-11-08 投擲式ハンマー：着弾の衝撃波（周りの敵を傷つけて押し返す）━━━
+    public static void ImpactShock(Vector3 at, WeaponData d, float damage, WeaponElement element)
+    {
+        float r = d.impactShockRadius;
+        PlacedFrames.Play(at, d.placedSprites, 0.35f, r, new Color(0.9f, 0.95f, 1f, 0.9f));
+        CameraShake.Shake(0.05f, 0.1f);
+        List<EnemyController> hit = new List<EnemyController>();
+        foreach (EnemyController e in EnemyController.Active)
+            if (Alive(e) && Vector2.Distance(e.transform.position, at) <= r) hit.Add(e);
+        foreach (EnemyController e in hit)
+        {
+            Vector2 dir = (Vector2)(e.transform.position - at);
+            if (dir.sqrMagnitude < 0.01f) dir = Vector2.up;
+            e.TakeDamage(damage * d.impactShockRate, 0f, false, element);
+            if (!e.isObjective) e.OnMeleeHit(dir.normalized, false, 2f);
+        }
+    }
+
     // ━━━ 鉤縄：プレイヤーの方へ引きずる（ボスは半分）━━━
     public static void Pull(EnemyController enemy, float distance)
     {

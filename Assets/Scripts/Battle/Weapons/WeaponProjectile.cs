@@ -13,9 +13,37 @@ public class WeaponProjectile : MonoBehaviour
         if (hiddenLauncher != null) hiddenLauncher.enabled = true;   // ★ 2026-11-08 手元に戻る
     }
 
+    // ★ 2026-11-08 迎撃砲：破裂。防ぐ力（弾HP×倍率）を近い弾から順に使う
+    void BurstGuard()
+    {
+        float pool = projectileHP * blockMultiplier;
+        float r = source.burstGuardRadius;
+        PlacedFrames.Play(transform.position, source.placedSprites, 0.4f, r, Color.white);
+        CameraShake.Shake(0.05f, 0.1f);
+        List<WeaponProjectile> near = new List<WeaponProjectile>();
+        foreach (WeaponProjectile p in WeaponProjectile.Active)
+        {
+            if (p == null || p == this || !p.isEnemyProjectile) continue;
+            if (Vector2.Distance(p.transform.position, transform.position) > r) continue;
+            if (WeaponAttributeSystem.GetResult(p.element, element, WeaponType.Defense) != CollisionResult.Cancel) continue;
+            near.Add(p);
+        }
+        near.Sort((a, b) => Vector2.Distance(a.transform.position, transform.position).CompareTo(Vector2.Distance(b.transform.position, transform.position)));
+        foreach (WeaponProjectile p in near)
+        {
+            BattleEvents.RaisePlayerBlocked(p.transform.position);
+            if (pool < p.projectileHP) { p.projectileHP -= pool; pool = 0f; break; }
+            pool -= p.projectileHP;
+            ProjectileFall.Drop(p, transform.position);
+            if (pool <= 0f) break;
+        }
+        Destroy(gameObject);
+    }
+
     // ★ 2026-11-08 鉱石の杖：敵に当たらずに消える時、結晶の柱を残す
     void ExpireUnhit()
     {
+        if (source != null && source.burstGuardRadius > 0f && !isEnemyProjectile && weaponType == WeaponType.Defense) { BurstGuard(); return; }
         if (source != null && source.missPlaceSeconds > 0f && !isEnemyProjectile && hitEnemies.Count == 0)
             CrystalPillar.Place(transform.position, source, damage, element, transform.lossyScale);
         Destroy(gameObject);
@@ -64,6 +92,7 @@ public class WeaponProjectile : MonoBehaviour
     [HideInInspector] public bool forcePenetrate;   // ★ 2026-11-08 刻印に関係なく貫く（潮見の槍の大槍）
     public bool IsDamaged => projectileHP < damage - 0.01f;   // ★ 2026-11-08 守りに削られて弾HPが減っている（翠玉の指輪が先に狙う）
     [HideInInspector] public bool forceBoomerang;            // ★ 2026-11-08 刻印に関係なく手元へ戻る（両刃投げ斧・鉄砕きの大槌）
+    [HideInInspector] public int shotIndex;                  // ★ 2026-11-08 何発目か（錬金投射器の赤青）
     [HideInInspector] public float returnPowerMul = 1f;      // ★ 戻る時の威力の倍率
     [HideInInspector] public SpriteRenderer hiddenLauncher;  // ★ 飛んでいる間隠している武器本体（消える時に戻す）
     private List<GameObject> hitEnemies = new List<GameObject>();
@@ -421,6 +450,13 @@ public class WeaponProjectile : MonoBehaviour
             if (otherProj.isEnemyProjectile == isEnemyProjectile)
                 return;
 
+            // ★ 2026-11-08 迎撃砲：敵の弾に触れると破裂し、周りの弾を近い順に防ぐ力が尽きるまで消す
+            if (!isEnemyProjectile && weaponType == WeaponType.Defense && source != null && source.burstGuardRadius > 0f)
+            {
+                BurstGuard();
+                return;
+            }
+
             HandleProjectileCollision(otherProj);
             return;
         }
@@ -452,6 +488,19 @@ public class WeaponProjectile : MonoBehaviour
                 enemy.releaseShotHit = releaseShot;
                 // ★ 2026-11-08 両刃投げ斧：帰りの方が強い。投げ槌：当てた敵を気絶させる
                 if (isReturning && returnPowerMul != 1f) perHitDamage *= returnPowerMul;
+                // ★ 2026-11-08 4章：宝石銃（防御力で伸びる）・錬金投射器（赤は燃やし青は遅くし、両方で弾ける）・投擲式ハンマー（衝撃波）
+                if (source != null && !isEnemyProjectile)
+                {
+                    if (source.armorPowerRate > 0f) perHitDamage *= 1f + source.armorPowerRate * Mathf.Max(0f, enemy.defensePower);
+                    if (source.alchemyBurstRadius > 0f && source.moveType == WeaponMoveType.Ranged)
+                    {
+                        bool red = shotIndex % 2 == 1;
+                        Chapter4Hits.Alchemy(enemy, red, perHitDamage, source.alchemyBurstRadius, source.alchemyBurstRate, element);
+                        if (red) Chapter5Hits.Ignite(enemy, 3f, perHitDamage * 0.15f, false, element);
+                        else Chapter5Hits.AddChill(enemy, 0.15f);
+                    }
+                    if (source.impactShockRadius > 0f) Chapter4Hits.ImpactShock(transform.position, source, perHitDamage, element);
+                }
                 if (source != null && source.stunOnHit > 0f && !isEnemyProjectile && !enemy.isObjective && source.moveType == WeaponMoveType.Ranged)
                     SkillEffects.Stun(enemy, source.stunOnHit);
                 enemy.TakeDamage(

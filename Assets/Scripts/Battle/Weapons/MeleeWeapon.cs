@@ -103,6 +103,12 @@ public class MeleeWeapon : WeaponBase
         // ★ 2026-11-08 鍬：当てた敵を土ごと自分の方へかき寄せる（近接でも pullDistance を使う）
         if (weaponData.pullDistance > 0f && !enemy.isObjective)
             Chapter4Hits.Pull(enemy, weaponData.pullDistance);
+        // ★ 2026-11-08 回転ドリル：当てた敵に食い込み、削り続ける。食い込んでいる間はその敵の守りを無視
+        if (weaponData.grindSeconds > 0f && !enemy.isObjective)
+            GearGrind.Attach(enemy, weaponData.grindSeconds, dealt * weaponData.grindDamageRate, element, GetComponent<SpriteRenderer>(), 1f);
+        // ★ 2026-11-08 共鳴剣：最近斬った敵に印、斬るたびに印の敵へ共鳴
+        if (weaponData.resonanceRate > 0f)
+            ResonanceMark.OnHit(this, weaponData, enemy, dealt, element);
     }
 
     // 目標の位置を記録
