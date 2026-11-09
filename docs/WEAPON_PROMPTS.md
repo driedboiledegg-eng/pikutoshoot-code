@@ -30,6 +30,8 @@ Pixel art weapon sprite sheet on a flat magenta (#FF00FF) background. Style refe
 10. `ch1_old_wooden_sword`：1 cell. Cell 1: the village chief's ancient wooden sword carved from a single piece of old sacred tree, dark polished grain, faint pale rings in the wood, a simple cord-wrapped grip (this exact shape returns in chapter 12 as the holy tree sword).
 11. `ch1_plank_shield`：1 cell. Cell 1: a carpenter's plank shield, a few vertical planks nailed together with iron bands and a rope handle visible at the edge, square-ish with rounded corners.
 
+**2〜12章の117枚も 2026-11-08 にそろった。** 見直した結果、出し直すのは `ch8_bloodline_prayer_beads` だけ（升2の濡れた数珠が升1と同じに見えた。文章を強めた）。他は升の数・並び・作風とも狙いどおり。
+
 **1章の11枚は 2026-11-08 にそろった（`ArtSource/raw/weapons/v2/ch1_*.png`）。** 升の並び・色・作風は全部そろっている。木剣の形（真っ直ぐで幅広の一枚木の刃・年輪・紐巻きの鍔と柄・丸い柄頭）を12章の聖樹の木剣の文章に写した。
 
 ### 2章 聖樹の閉ざされた国（13本・27升）
@@ -139,7 +141,7 @@ Pixel art weapon sprite sheet on a flat magenta (#FF00FF) background. Style refe
 6. `ch8_rock_wall_talisman`：4 cells. Cell 1: a cleric's talisman, a white paper slip with gold writing pressed between two thin wooden boards and tied with red string. Cells 2,3,4: a tall wall of glowing rock in three states, intact with faint gold runes, cracked, crumbling with pieces falling (placed wall, taller than wide).
 7. `ch8_fighting_spirit_gauntlet`：1 cell. Cell 1: the sleepless ascetic's gauntlet, a plain iron gauntlet wrapped in prayer cloth, a faint white-gold aura around the knuckles.
 8. `ch8_blood_prayer_holy_spear`：2 cells. Cell 1: the archbishop's holy spear, a white and gold ceremonial spear with dried dark blood caked on the spearhead (at rest). Cell 2: the same spear with the head bursting into a large blade of fresh liquid blood, twice the size, dripping (attack form, this is the projectile).
-9. `ch8_bloodline_prayer_beads`：2 cells. Cell 1: a blood devotee's prayer beads at rest, dry bright-red beads on a gold wire (small). Cell 2: the same beads swollen wet with bright red blood, glistening (attack form; the bead projectile is shared with ch7_blood_sand_prayer_beads).
+9. `ch8_bloodline_prayer_beads`：2 cells. Cell 1: a blood devotee's prayer beads at rest, dry bright-red beads on a gold wire (small). Cell 2: the same beads in attack form, CLEARLY DIFFERENT from cell 1: every bead swollen to about twice its size, round and wet like fresh liquid blood, glossy highlights, blood dripping down from the beads in long drops (the bead projectile is shared with ch7_blood_sand_prayer_beads).
 10. `ch8_war_god_blood_fist`：2 cells. Cell 1: the pope's blood fist at rest, a gauntlet shape made of hardened dark red blood with cracks (small). Cell 2: the same fist swollen into a huge fist of liquid blood, dripping, about twice the size.
 11. `ch8_blood_oath_bracelet`：2 cells. Cell 1: the mercy nun's bracelet of dried blood on gold wire (small, at rest). Cell 2: a round shield of liquid blood spreading out from the bracelet, a disc of deep red with a wet rim.
 
