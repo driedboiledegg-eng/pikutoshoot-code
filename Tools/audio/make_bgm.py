@@ -1338,7 +1338,50 @@ def sketch_ch1_den_c():
     return s.render(0.36, 3.0)
 
 
+# ── 1章ステージ12（獣のねぐら）：試作B「獣の群れ」のリズムと曲調に、C「魔の気配」の不気味さを重ねる ──
+DEN_TOP = ['E4', 'F4', 'E4', 'Eb4', 'E4', 'F4', 'G4', 'F4']   # 魔の気配の刻む弦（半音上と重ねてぶつける）
+
+
+@song('bgm_battle_ch1_den')
+def bgm_battle_ch1_den():
+    """1章ステージ12（獣のねぐら）：試作B「獣の群れ」のリズム（部族的な手太鼓・はじく弦の音型・獣たちの森の旋律）に、C「魔の気配」（半音でぶつかる刻む弦・鼓動・不穏な鐘・地鳴り）を重ねた。
+    ラのフリギア・116・32小節（約1分6秒）で切れ目なくくり返す。ボス「魔族の獣使い」の登場で bgm_boss_ch1_s12 に切り替わる。
+    1〜8 群れのリズム・後ろにうっすらぶつかる弦 → 9〜16 旋律（独奏の弦）・不穏な鐘 → 17〜24 魔の気配が濃く（鼓動・強いぶつかり・うなり声・地鳴り。はじく弦は続く）→ 25〜32 全部そろう"""
+    s = Song(116, 32)
+    for b in range(32):
+        st = b * 4; sec = b // 8; r = BEASTS_ROOTS[b % 8]
+        tribal = ((0, True, 0.6), (0.5, False, 0.3), (0.75, False, 0.25), (1.5, True, 0.45), (2, False, 0.3), (2.5, True, 0.5), (3, False, 0.3), (3.25, False, 0.25), (3.5, True, 0.4))
+        if sec == 2: tribal = ((0, True, 0.5), (1.5, True, 0.35), (2.5, True, 0.4), (3.5, False, 0.25))
+        for p, low, v in tribal:
+            s.add(st + p, hand_drum(v * rng.uniform(0.9, 1.0), low), 0.1 if low else 0.3)
+        if sec >= 2:   # 鼓動
+            for beat in range(4):
+                s.add(st + beat, hand_drum(0.32 if beat % 2 == 0 else 0.24, True), -0.05)
+                s.add(st + beat + 0.28, hand_drum(0.16, True), -0.05)
+        for p, m in ((0, 1), (0.5, 1), (1, 1.5), (1.5, 1), (2, 1), (2.5, 2), (3, 1.5), (3.5, 1.335)):
+            s.add(st + p, pizz(hz(r) * m, (0.45 if p % 1 == 0 else 0.3) * (0.8 if sec == 2 else 1.0)), -0.2)
+        top = DEN_TOP[b % 8]
+        clash = (0.035, 0.06, 0.09, 0.08)[sec]
+        s.add(st, tremolo(hz(top), 4.0 * s.beat, clash), 0.4)
+        s.add(st, tremolo(hz(top) * 2 ** (1 / 12), 4.0 * s.beat, clash * 0.75), -0.4)
+        s.add(st, cello(hz(r) / 2 if hz(r) > 100 else hz(r), 4.0 * s.beat, 0.24), -0.1)
+    for base in (32, 96):
+        for p, nn, l in BEASTS_MEL:
+            s.add(base + p, solo(hz(nn), l * s.beat * 0.88, 0.24 if base == 32 else 0.26), 0.2)
+    for base in (32, 64, 96):   # 不穏な鐘
+        for p, nn in ((0, 'A5'), (5, 'Eb5'), (12, 'Bb4'), (16, 'A5'), (21, 'Eb5'), (28, 'Bb4')):
+            s.add(base + p, bell(hz(nn), 3.0, 0.08), rng.uniform(-0.6, 0.6))
+    for p in (64, 80):
+        s.add(p, rumble(5.0, 0.3), 0.0)
+    for p, pan in ((66, -0.5), (74, 0.5), (84, -0.3), (90, 0.4)):
+        s.add(p, growl(1.3, 0.08), pan)
+    for p, pan in ((2, -0.7), (12, 0.6), (40, -0.5), (54, 0.6), (102, -0.6), (116, 0.6)):
+        s.add(p, beast_call(0.07), pan)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
+TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
 
 def build(name, out_dir):
@@ -1348,7 +1391,7 @@ def build(name, out_dir):
         sfxlib.seed(sum(map(ord, base)) * 7919)
         gain = master_gain(SONGS[base]()) * 0.75   # 重ねる音は少し控えめに（少し重厚になる程度。重ねても割れにくい）
     sfxlib.seed(sum(map(ord, name)) * 7919)
-    x = master(SONGS[name](), gain=gain)
+    x = master(SONGS[name](), TARGET_DB.get(name, -16.0), gain=gain)
     path = os.path.join(out_dir, name + '.wav')
     write_wav(path, x, stereo=True)
     if out_dir == OUT: write_meta(path, bgm=True)
