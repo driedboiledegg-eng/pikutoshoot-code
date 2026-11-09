@@ -196,20 +196,77 @@ def player_heal():
     return room(fade(nz(c) + air, 0.005, 0.15), 0.2, 0.5)
 
 
+def death_beats(crack_time=1.3):
+    """コアの脈打ちが一番大きくなる時（PlayerDeathFx と同じ式：|sin(t × (7→22))|^6 の山）と、その強さ"""
+    out = []
+    ts = np.arange(0, crack_time, 1 / 2000)
+    k = ts / crack_time
+    b = np.abs(np.sin(ts * (7 + 15 * k))) ** 6
+    for i in range(1, len(ts) - 1):
+        if b[i] > 0.9 and b[i] >= b[i - 1] and b[i] > b[i + 1]:
+            out.append((ts[i], 1 - k[i] * 0.5))
+    return out
+
+
+def shard_bounces(n=40, t0=1.3):
+    """砕けたかけらが地面で跳ねる時と強さ（PlayerDeathFx.Fall と同じ動き：重力 9・跳ね返り 0.4・2回まで）"""
+    ev = []
+    for _ in range(n):
+        x, y = rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3)
+        d = np.hypot(x, y) + 1e-6
+        vy = (y / d + rng.uniform(-0.4, 0.4)) * rng.uniform(1.2, 2.6) + 1.6
+        ground, t, life, bounces = -0.45, 0.0, rng.uniform(1.4, 2.0), 0
+        while t < life and bounces < 2:
+            t += 1 / 120; vy -= 9 / 120; y += vy / 120
+            if y < ground and vy < 0:
+                ev.append((t0 + t, min(1.0, -vy / 4.5))); y = ground; vy = -vy * 0.4; bounces += 1
+    return ev
+
+
 @se('player_death', LOUD_BIG)
 def player_death():
-    """倒れた（コアが砕ける）：ひび → 砕ける → 欠片が散る → 低い余韻"""
-    d = 1.8
-    parts = [(0.0, hit_obj(0.4, 1500, 0.08, 'crystal', 0.9) * 0.5)]
-    parts.append((0.14, nz(lp(noise(0.5), 7000) * np.exp(-np.arange(n_of(0.5)) / SR / 0.08)) * 0.6))
-    parts.append((0.14, nz(body_thump(0.9, 60, 0.25, 0.2)) * 1.0))
-    for _ in range(30):
-        t0 = 0.15 + rng.exponential(0.2)
-        if t0 > 1.3: continue
-        a = rng.uniform(0.1, 0.35) * np.exp(-(t0 - 0.15) * 2)
-        parts.append((t0, hit_obj(0.3, rng.uniform(1800, 4500), 0.05, 'crystal', 0.9) * a))
-    parts.append((0.14, wind_swell(1.4, 150, 400, 1.5, 0.15) * 0.25))
-    return room(fade(mix(*parts, length=d), 0.001, 0.2), 0.25, 0.8)
+    """倒れた（PlayerDeathFx の演出に時間を合わせる）：とどめの一撃 → 1.3秒かけてコアの脈打ちが速くなり（鼓動と水晶のうなり）、ひびが増え、ガラスがきしんで高くなる → 一瞬静かになり → 1.3秒で砕ける → かけらが地面で跳ね、武器が落ちる"""
+    d = 2.35
+    crack = 1.3
+    parts = []
+    # とどめの一撃（画面が揺れる）
+    parts.append((0.0, nz(body_thump(0.4, 90, 0.07, 0.5)) * 0.7))
+    parts.append((0.0, hit_obj(0.3, 240, 0.03, 'stone', 0.6) * 0.5))
+    parts.append((0.0, hit_obj(0.4, 1250, 0.08, 'crystal', 0.8) * 0.35))
+    # 脈打ち：鼓動（低い体の音）＋ 水晶のうなり。だんだん速く、少し弱く
+    for t0, a in death_beats(crack):
+        if t0 > crack - 0.08: continue   # 砕ける直前は一瞬静かに（溜め）
+        parts.append((t0, nz(body_thump(0.25, 65, 0.06, 0.25)) * 0.45 * a))
+        hum = resonate(pad(lp(strike(0.2, 0.03), 900), n_of(0.3)), note('A3'), 0.12, 'crystal', 0.01)
+        parts.append((t0, nz(hum) * 0.18 * a))
+    # ひび：「ピキッ」がだんだん増える（GrowCracks と同じく、時間に比例して広がる）
+    t = 0.15
+    while t < crack - 0.07:
+        k = t / crack
+        parts.append((t, hit_obj(0.08, rng.uniform(2200, 4500), 0.015, 'crystal', 0.95) * rng.uniform(0.04, 0.1) * (0.4 + k)))
+        t += rng.exponential(1 / (4 + 40 * k ** 1.5))
+    # ガラスがきしむ：細い音が高く大きくなり、砕ける直前に一瞬止まる
+    m = n_of(crack - 0.3)
+    fc = 500 * (1800 / 500) ** (np.linspace(0, 1, m) ** 1.3)
+    stress = sweep_bp(noise(crack - 0.3), fc, 9.0) * np.linspace(0, 1, m) ** 2 * turb(m, 18, 0.5)
+    parts.append((0.25, fade(soft(nz(stress), 4000) * 0.22, 0.05, 0.02)))
+    parts.append((0.0, nz(lp(pink(crack), 200, 4)) * np.linspace(0.3, 0.8, n_of(crack)) * 0.3))   # スローの間の低いうなり
+    # 砕ける
+    parts.append((crack, hit_obj(0.5, 1500, 0.08, 'crystal', 0.95) * 0.55))
+    parts.append((crack, nz(lp(noise(0.5), 7000) * np.exp(-np.arange(n_of(0.5)) / SR / 0.07)) * 0.6))
+    parts.append((crack, nz(body_thump(0.9, 58, 0.22, 0.3)) * 0.9))
+    parts.append((crack, nz(swish(0.6, 2500, 300, 0.9, 0.05, 0.6)) * 0.3))
+    # かけらが地面で跳ねる（コードと同じ動きで時間を出す）
+    for t0, a in shard_bounces():
+        if t0 < d - 0.1:
+            parts.append((t0, hit_obj(0.15, rng.uniform(2500, 5000), 0.03, 'crystal', 0.9) * 0.12 * a))
+    # 武器が落ちる（いつ落ちるかは持っている武器の位置で変わるので、だいたいの所に軽く）
+    for t0 in (0.55, 0.68, 0.8):
+        parts.append((t0 + rng.uniform(-0.04, 0.04), hit_obj(0.25, rng.uniform(150, 260), 0.04, rng.choice(['wood', 'metal']), 0.5) * 0.12))
+    parts.append((crack, wind_swell(1.0, 400, 150, 1.5, 0.15) * 0.2))
+    x = room(mix(*parts, length=d), 0.22, 0.6)[:n_of(d)]
+    t = np.arange(len(x)) / SR
+    return fade(x * np.clip((d - t) / 0.5, 0, 1), 0.001, 0.01)   # ゲームオーバーのジングル（2.4秒）の前に消える
 
 
 # ━━━━━━━━━━ スキル（魔力：水晶の響きと流れる風）━━━━━━━━━━

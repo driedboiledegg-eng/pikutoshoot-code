@@ -97,6 +97,8 @@ public static class Sound
         // ★ 2026-11-09：ジングル（jingle_ で始まる音）は曲なので高さを揺らさない（揺らすと前の音と音程がずれて濁る）。
         //   鳴らす時は、鳴っている他の効果音をすばやく小さくする（ボスが倒れる音などと重なって音が割れないように）
         bool jingle = name.StartsWith("jingle_");
+        // 倒れる音は演出（1.3秒で砕ける）に時間を合わせてあるので、ずれないよう揺れを小さく
+        if (name == PlayerDeath) pitchJitter = Mathf.Min(pitchJitter, 0.02f);
         AudioSource used = Player.Instance.PlayOneShot(clip, volume, jingle ? 0f : pitchJitter);
         if (jingle) Player.Instance.DuckOthers(used, 0.25f, 0.08f);
     }
