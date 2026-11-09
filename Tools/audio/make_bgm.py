@@ -839,6 +839,77 @@ def bgm_battle_ch1_wild():
     return s.render(0.32, 2.6)
 
 
+# ── 1章ステージ4（村の大門）のボス「門番」の試作：村の曲（手太鼓・はじく弦・独奏の弦・ラのドリア）から登場で切り替わる ──
+@song('sketch_ch1_gate_a')
+def sketch_ch1_gate_a():
+    """A 門の守り手：大太鼓の強拍と手太鼓の連打・低い角笛が村の旋律の頭を太く吹く・刻む弦（ラの短調・116）"""
+    import make_se
+    s = Song(116, 8)
+    prog = [('A2', 'E3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'B3'), ('F2', 'C3', 'F3', 'A3'), ('E2', 'B2', 'E3', 'G#3'),
+            ('A2', 'E3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'B3'), ('F2', 'C3', 'F3', 'A3'), ('E2', 'B2', 'E3', 'G#3')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for beat in (0, 2):
+            s.add(st + beat, make_se.drum(0.8, 50, 0.85, 0.35) * 0.55, 0.0)
+        for i in range(8):   # 手太鼓の行進（裏で連打）
+            s.add(st + i * 0.5, hand_drum(0.28 if i % 2 else 0.18, False), 0.3)
+        if b % 2 == 1:
+            for i in range(4): s.add(st + 3 + i * 0.25, hand_drum(0.2 + 0.05 * i, True), 0.0)
+        for k in ch[1:]:
+            s.add(st, tremolo(hz(k), 4.0 * s.beat, 0.1), rng.uniform(-0.5, 0.5))
+        for i in range(4):
+            s.add(st + i, pizz(hz(ch[0]), 0.5), -0.2)
+    motif = [(0, 'A3', 1.5), (1.5, 'C4', .5), (2, 'D4', 1), (3, 'E4', 1), (4, 'D4', 2), (6, 'C4', 1), (7, 'B3', 1),
+             (8, 'A3', 1.5), (9.5, 'C4', .5), (10, 'D4', 1), (11, 'E4', 1), (12, 'G#3', 4),
+             (16, 'A3', 1.5), (17.5, 'C4', .5), (18, 'D4', 1), (19, 'E4', 1), (20, 'F4', 2), (22, 'E4', 1), (23, 'D4', 1),
+             (24, 'C4', 2), (26, 'B3', 2), (28, 'A3', 4)]
+    for p, nn, l in motif:
+        s.add(p, low_horn(hz(nn), l * s.beat * 0.95, 0.3), 0.15)
+        s.add(p, low_horn(hz(nn) / 2, l * s.beat * 0.95, 0.15), -0.15)
+    return s.render(0.3, 2.4)
+
+
+@song('sketch_ch1_gate_b')
+def sketch_ch1_gate_b():
+    """B 立ちはだかる壁：少し遅め。はじく弦の重い8分・足踏みのような太鼓・角笛の和音（ラのフリギア・100）"""
+    import make_se
+    s = Song(100, 8)
+    prog = [('A2', 'E3', 'A3', 'C4'), ('A2', 'E3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C4'),
+            ('G2', 'D3', 'G3', 'Bb3'), ('F2', 'C3', 'F3', 'A3'), ('Bb2', 'F3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C#4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for i in range(8):   # 重い8分（オクターブで）
+            s.add(st + i * 0.5, pizz(hz(ch[0]) * (2 if i % 2 else 1), 0.55 if i % 2 == 0 else 0.35), -0.15)
+        for p, v in ((0, 0.6), (1, 0.4), (2, 0.6), (2.5, 0.35), (3, 0.45)):   # 足踏み
+            s.add(st + p, make_se.drum(0.7, 56, 0.6 + 0.3 * v, 0.3) * v * 0.7, 0.0)
+        if b % 2 == 0:
+            for k, pan in ((ch[0], 0.0), (ch[1], -0.3), (ch[2], 0.3)):
+                s.add(st, low_horn(hz(k), 8.0 * s.beat * 0.97, 0.16), pan)
+        s.add(st, tremolo(hz(ch[3]), 4.0 * s.beat, 0.07), 0.5)
+    s.add(0, rumble(5.0, 0.3), 0.0); s.add(16, rumble(5.0, 0.3), 0.0)
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch1_gate_c')
+def sketch_ch1_gate_c():
+    """C 村の意地：村の旋律を独奏の弦が速く激しく弾き、手太鼓が駆ける（ラのドリア・132）"""
+    import make_se
+    s = Song(132, 8)
+    for b, ch in enumerate(VILLAGE_A):
+        st = b * 4
+        for p, low, v in ((0, True, 0.6), (0.5, False, 0.3), (1, False, 0.35), (1.5, True, 0.4), (2, True, 0.55), (2.5, False, 0.3), (3, False, 0.35), (3.5, False, 0.4)):
+            s.add(st + p, hand_drum(v * rng.uniform(0.9, 1.0), low), 0.1 if low else 0.3)
+        s.add(st, make_se.drum(0.6, 54, 0.8, 0.3) * 0.4, 0.0)
+        for i in range(4):
+            s.add(st + i, pizz(hz(ch[0]) * (1.5 if i % 2 else 1), 0.5), -0.2)
+        for k in ch[1:]:
+            s.add(st, tremolo(hz(k), 4.0 * s.beat, 0.08), rng.uniform(-0.5, 0.5))
+    for p, nn, l in VILLAGE_MEL:
+        s.add(p, solo(hz(nn), l * s.beat * 0.85, 0.26), 0.2)
+        s.add(p, solo(hz(nn) / 2, l * s.beat * 0.85, 0.12), -0.2)
+    return s.render(0.28, 2.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 
 
