@@ -1,5 +1,6 @@
 # docs/ROLES.xlsx の「説明・武器・スキル・アクセサリ」（今ある物の数値）を作り直す。
-# 実行：python3 Tools/roles/build_roles_base.py → python3 Tools/roles/build_roles_plan.py（この順。base はファイルを作り直す）
+# 実行（リポジトリの根で）：PYTHONPATH=Tools/roles python3 Tools/roles/build_roles_base.py → PYTHONPATH=Tools/roles python3 Tools/roles/build_roles_plan.py（この順。base はファイルを作り直す）
+# 2026-11-09：この「武器」シートの数値は0〜2章の古いデータ。1〜12章の128本の一覧は build_roles_plan.py が docs/WEAPON_128_TALLY.md から作る
 # エクセルを手で直した時は、先にこのファイルの値も直してから実行する（実行すると上書きされる）
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
