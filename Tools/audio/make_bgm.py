@@ -214,6 +214,35 @@ def owl(vel=0.06):
     return lp(np.concatenate(out), 1500, 2) * vel
 
 
+def growl(dur=1.2, vel=0.08):
+    """獣の低いうなり声（敵の「ためる」効果音と同じ作り：揺れる声帯の低い音）。遠くにいるように小さく、こもらせる"""
+    import make_se
+    n = n_of(dur)
+    f = rng.uniform(65, 85) * (1 + 0.1 * np.sin(np.pi * np.arange(n) / n)) * make_se.turb(n, 6, 0.1)
+    v = make_se.pulses(f, dur, 0.06, 0.4) * make_se.turb(n, 20, 0.8)
+    v = make_se.formant(v, [400, 900, 2000], [200, 300, 400], [1, 0.5, 0.15]) + bp(noise(dur), 250, 1200) * 0.04
+    v = v * np.sin(np.pi * np.arange(n) / n) ** 1.2
+    return lp(v / (np.abs(v).max() + 1e-9), 1800, 2) * vel
+
+
+def breath(dur=1.0, vel=0.05):
+    """大きな獣の息づかい（吸って吐く。こもったノイズ）"""
+    n = n_of(dur); t = np.arange(n) / SR
+    env = np.sin(np.pi * t / dur) ** 2
+    x = lp(hp(pink(dur), 150, 2), 900, 2) * env
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def drip(vel=0.05):
+    """しずくが落ちる「ポチャ」（高さが少し上がる水の音）"""
+    d = 0.18
+    n = n_of(d); t = np.arange(n) / SR
+    f0 = rng.uniform(700, 1100)
+    f = f0 * (1 + 0.6 * (1 - np.exp(-t / 0.03)))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.04)
+    return lp(x, 2500, 2) * vel
+
+
 def bell(f, dur, vel=0.4):
     """水晶の鐘（効果音の水晶と同じ仲間）"""
     d = 3.0
@@ -1238,6 +1267,75 @@ def bgm_battle_ch1_forest():
     for p, v, pan in ((14.3, 0.08, 0.5), (22.6, 0.07, -0.6), (65.5, 0.1, 0.4), (70.2, 0.1, -0.3), (77.8, 0.11, 0.3), (85.1, 0.11, -0.4), (92.4, 0.1, 0.2)):
         s.add(p, twig(v), pan)
     return s.render(0.32, 2.6)
+
+
+# ── 1章ステージ12（獣のねぐら）の試作：ボス「魔族の獣使い」の登場で、この曲からボス曲に切り替わる ──
+@song('sketch_ch1_den_a')
+def sketch_ch1_den_a():
+    """A ねぐらの闇：低い持続音・ゆっくり重い手太鼓・低い角笛・獣の低いうなり声と息づかい・しずく（ラのフリギア・80）"""
+    import make_se
+    s = Song(80, 8)
+    for b in range(8):
+        st = b * 4
+        s.add(st, make_se.drum(1.2, 48, 0.6, 0.5) * 0.4, 0.0)
+        s.add(st + 1.5, hand_drum(0.3, True), -0.1); s.add(st + 2.5, hand_drum(0.25, True), 0.1)
+        r = ['A1', 'A1', 'Bb1', 'A1', 'G1', 'A1', 'Bb1', 'A1'][b]
+        s.add(st, cello(hz(r) * 2, 4.0 * s.beat, 0.26), -0.1)
+        s.add(st, strings(hz(r) * 4, 4.0 * s.beat, 0.05, att=1.5, rel=1.5), 0.4)
+    for p in (0, 16):
+        s.add(p, low_horn(hz('A2'), 5.0, 0.2), 0.2); s.add(p + 8, low_horn(hz('Bb2'), 5.0, 0.18), 0.2)
+    mel = [(4, 'E4', 2), (6, 'F4', 2), (8, 'E4', 4), (20, 'C4', 2), (22, 'Bb3', 2), (24, 'A3', 4)]
+    for p, nn, l in mel:
+        s.add(p, solo(hz(nn), l * s.beat * 0.95, 0.16), 0.15)
+    for p, pan in ((2, -0.6), (13, 0.5), (26, -0.3)):
+        s.add(p, growl(rng.uniform(1.0, 1.6), 0.08), pan)
+    for p, pan in ((6, 0.6), (18, -0.5), (30, 0.4)):
+        s.add(p, breath(1.4, 0.06), pan)
+    t = 1.0
+    while t < 31:
+        s.add(t, drip(0.04), rng.uniform(-0.8, 0.8)); t += rng.uniform(2.5, 5.0)
+    return s.render(0.42, 3.2)
+
+
+@song('sketch_ch1_den_b')
+def sketch_ch1_den_b():
+    """B 獣の群れ：獣たちの森の旋律と音型を引き継いで速く・獣の声が多い（ラのフリギア・116）"""
+    s = Song(116, 8)
+    for b in range(8):
+        st = b * 4; r = BEASTS_ROOTS[b]
+        for p, low, v in ((0, True, 0.6), (0.5, False, 0.3), (0.75, False, 0.25), (1.5, True, 0.45), (2, False, 0.3), (2.5, True, 0.5), (3, False, 0.3), (3.25, False, 0.25), (3.5, True, 0.4)):
+            s.add(st + p, hand_drum(v * rng.uniform(0.9, 1.0), low), 0.1 if low else 0.3)
+        for p, m in ((0, 1), (0.5, 1), (1, 1.5), (1.5, 1), (2, 1), (2.5, 2), (3, 1.5), (3.5, 1.335)):
+            s.add(st + p, pizz(hz(r) * m, 0.45 if p % 1 == 0 else 0.3), -0.2)
+        s.add(st, tremolo(hz(r) * 2, 4.0 * s.beat, 0.07), 0.4)
+        s.add(st, cello(hz(r) / 2 if hz(r) > 100 else hz(r), 4.0 * s.beat, 0.22), -0.1)
+    for p, nn, l in BEASTS_MEL:
+        s.add(p, solo(hz(nn), l * s.beat * 0.88, 0.24), 0.2)
+    for p, pan in ((2, -0.7), (6.5, 0.6), (12, -0.5), (18, 0.7), (23, -0.6), (29, 0.5)):
+        s.add(p, beast_call(0.08), pan)
+    s.add(9, growl(1.2, 0.07), 0.3); s.add(25, growl(1.2, 0.07), -0.3)
+    return s.render(0.3, 2.4)
+
+
+@song('sketch_ch1_den_c')
+def sketch_ch1_den_c():
+    """C 魔の気配：半音でぶつかる弦の和音・鼓動の太鼓・不穏な鐘・低い弦がふくらむ（ラ・92）"""
+    s = Song(92, 8)
+    for b in range(8):
+        st = b * 4
+        for beat in range(4):   # 鼓動
+            s.add(st + beat, hand_drum(0.45 if beat % 2 == 0 else 0.35, True), 0.0)
+            s.add(st + beat + 0.28, hand_drum(0.2, True), 0.0)
+        top = ['E4', 'F4', 'E4', 'Eb4', 'E4', 'F4', 'G4', 'F4'][b]
+        s.add(st, tremolo(hz(top), 4.0 * s.beat, 0.07), 0.4)
+        s.add(st, tremolo(hz(top) * 2 ** (1 / 12), 4.0 * s.beat, 0.05), -0.4)   # 半音上でぶつける
+        s.add(st, strings(hz('A3'), 4.0 * s.beat, 0.06, att=1.0, rel=1.0), 0.2)
+        s.add(st, cello(hz('A1') if b % 4 != 3 else hz('Bb1'), 4.0 * s.beat, 0.28), -0.1)
+    for p, nn in ((0, 'A5'), (5, 'Eb5'), (12, 'Bb4'), (16, 'A5'), (21, 'Eb5'), (28, 'Bb4')):
+        s.add(p, bell(hz(nn), 3.0, 0.09), rng.uniform(-0.6, 0.6))
+    s.add(8, rumble(5.0, 0.28), 0.0); s.add(24, rumble(5.0, 0.28), 0.0)
+    s.add(14, growl(1.4, 0.06), 0.5)
+    return s.render(0.36, 3.0)
 
 
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
