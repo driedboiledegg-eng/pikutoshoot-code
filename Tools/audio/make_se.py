@@ -261,6 +261,57 @@ def enemy_skill():
     return room(fade(roar * 0.7 + pipe * 0.8, 0.01, 0.12), 0.22, 0.6)
 
 
+# ━━━━━━━━━━ 戦闘の流れ（Wave・ボス・クリア）━━━━━━━━━━
+def drum(d, f0=80, hard=0.55, tau=0.28):
+    """大きな太鼓：胴の低い鳴り ＋ 皮の張り（スマホでも聞こえるよう皮の音を多めに）"""
+    shell = hit_obj(d, f0, tau, 'hollow', hard)
+    skin = hit_obj(d, f0 * 3.1, 0.07, 'flesh', hard + 0.2) * 0.9
+    body = hit_obj(d, f0 * 5.3, 0.03, 'hollow', hard + 0.2) * 0.35
+    slap = pad(nz(lp(strike(hard + 0.2, 0.012), 2500)), n_of(d)) * 0.3
+    return nz(hp(shell, 70) * 0.8 + skin + body + slap)
+
+
+def horn(d, f, bright=0.6, att=0.18, lpf=900, dips=()):
+    """なめらかな角笛：息の揺れを小さく・出だしをゆっくり・少しずらした2本を重ねる。f は配列でもよい（途中で高さを変える）
+    dips：音を変える時に少しだけ息を弱める所（秒）。区切りがはっきりする"""
+    n = n_of(d); t = np.arange(n) / SR
+    env = env_adsr(n, att, 0.15, 0.85, d * 0.4)
+    for t0 in dips:
+        env = env * (1 - 0.25 * np.exp(-((t - t0) / 0.03) ** 2))
+    env = lp(env, 12)   # 大きさの変わり目を丸める
+    vib = 1 + 0.003 * np.sin(2 * np.pi * 4.5 * t) * np.clip(t / 0.4, 0, 1)
+    scoop = 1 - 0.015 * np.exp(-t / 0.12)
+    out = 0
+    for det in (0.997, 1.003):
+        src = pulses(f * det * vib * scoop, d, 0.0015, 0.008)
+        src = sweep_lp(src, 200 + lpf * bright * env, 0.7)
+        out = out + formant(src, (480, 1050, 2300), (260, 380, 600), (1.0, 0.45, 0.08)) + src * 0.4
+    return nz(lp(out + bp(pink(d), 400, 1500) * 0.015, 2600, 4) * env)
+
+
+def step_pitch(d, f0, f1, at, glide=0.07):
+    """f0 で始まり、at 秒で f1 へなめらかに移る高さの線"""
+    t = np.arange(n_of(d)) / SR
+    k = 0.5 + 0.5 * np.tanh((t - at - glide / 2) / (glide / 4))
+    return f0 * (f1 / f0) ** k
+
+
+def wave_call(up):
+    d = 1.45
+    hit2 = 0.32   # 「ドドン」の強い方で角笛が上がる
+    lo, hi = note('A2'), note('A2') * up
+    h = (horn(1.2, step_pitch(1.2, lo, hi, hit2), dips=(hit2,))
+         + horn(1.2, step_pitch(1.2, lo * 1.5, hi * 1.5, hit2), 0.55, 0.2, dips=(hit2,)) * 0.35)   # 5度上を重ねて厚く
+    drums = mix((0.0, drum(0.7, 80, 0.45) * 0.7), (0.24, drum(0.7, 80, 0.6) * 0.55), (hit2, drum(0.6, 80, 0.75)), length=d)
+    return room(fade(mix(drums * 0.8, (0.03, nz(h) * 0.85), length=d), 0.001, 0.25), 0.3, 0.6)
+
+
+@se('wave_start', LOUD_NORMAL+1)
+def wave_start():
+    """Wave の開始：太鼓「ドン・ドドン」＋ なめらかな角笛が「ドドン」で5度上がる（出陣の合図）"""
+    return wave_call(1.5)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
