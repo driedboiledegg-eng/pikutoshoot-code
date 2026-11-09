@@ -1463,6 +1463,68 @@ def sketch_ch1_tamer_c():
     return s.render(0.36, 3.0)
 
 
+# ── 1章ステージ12のボス「魔族の獣使い」：試作C「魔族の儀式」を仕上げる（1章の最後のボス）──
+RITE_CHORDS = [('A2', 'E3', 'A3', 'C4', 'E4'), ('Bb2', 'F3', 'Bb3', 'D4', 'F4'), ('G2', 'D3', 'G3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C4', 'E4'),
+               ('F2', 'C3', 'F3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4', 'F4'), ('G2', 'D3', 'G3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C#4', 'E4')]
+RITE_MEL = [(0, 'A4', 3), (3, 'Bb4', 1), (4, 'C5', 2), (6, 'D5', 2), (8, 'Bb4', 4), (12, 'A4', 4),
+            (16, 'C5', 3), (19, 'D5', 1), (20, 'E5', 2), (22, 'F5', 2), (24, 'D5', 2), (26, 'Bb4', 2), (28, 'C#5', 4)]
+
+
+@song('bgm_boss_ch1_s12')
+def bgm_boss_ch1_s12():
+    """1章ステージ12（獣のねぐら）のボス「魔族の獣使い」「魔族の儀式」（試作3つから。魔獣の主・鞭と咆哮もあった）：ラのフリギア・100・32小節（約1分17秒）で切れ目なくくり返す。
+    1〜8 鼓動の太鼓・ふくらむ弦の和音・角笛の和音・壮大な旋律・不穏な鐘 → 9〜16 ねぐらの部族的な太鼓とはじく弦の音型が加わり動き出す・ぶつかる刻む弦 →
+    17〜24 儀式の頂点（毎拍の大太鼓・角笛が旋律を堂々と・高い弦・獣の吠え声・地鳴り）→ 25〜32 鼓動と鐘とぶつかる弦に静まり、低い弦が旋律をつぶやく。頭へ"""
+    import make_se
+    s = Song(100, 32)
+    for b in range(32):
+        st = b * 4; sec = b // 8; ch = RITE_CHORDS[b % 8]; r = BEASTS_ROOTS[b % 8]
+        for beat in range(4):   # 鼓動
+            s.add(st + beat, hand_drum(0.45 if beat % 2 == 0 else 0.35, True), 0.0); s.add(st + beat + 0.28, hand_drum(0.2, True), 0.0)
+        if sec != 3:
+            s.add(st, make_se.drum(1.2, 44, 0.85, 0.5) * 0.55, 0.0)
+            for k in ch[1:]:
+                s.add(st, strings(hz(k), 4.0 * s.beat, (0.1 + 0.01 * (b % 8)) * (1.15 if sec == 2 else 1.35 if sec == 0 else 1.0), att=0.4, rel=0.8), rng.uniform(-0.5, 0.5))
+            boost = 1.3 if sec == 0 else 1.0   # 登場してすぐの所は、しぼんで聞こえないよう強めに
+            s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.3 * boost), -0.1)
+            s.add(st, low_horn(hz(ch[0]), 4.0 * s.beat * 0.97, 0.18 * boost), 0.0); s.add(st, low_horn(hz(ch[2]), 4.0 * s.beat * 0.97, 0.12 * boost), 0.25)
+        if sec == 1:   # ねぐらの部族的な太鼓とはじく弦
+            for p, low, v in ((0.75, False, 0.25), (1.5, True, 0.4), (2, False, 0.3), (3.25, False, 0.25), (3.5, True, 0.35)):
+                s.add(st + p, hand_drum(v, low), 0.1 if low else 0.3)
+            for p, m in ((0, 1), (0.5, 1), (1, 1.5), (1.5, 1), (2, 1), (2.5, 2), (3, 1.5), (3.5, 1.335)):
+                s.add(st + p, pizz(hz(r) * m, 0.4 if p % 1 == 0 else 0.26), -0.2)
+        if sec == 2:   # 頂点：毎拍の大太鼓・高い弦
+            for beat in (1, 2, 3):
+                s.add(st + beat, make_se.drum(0.9, 48, 0.8, 0.4) * 0.4, 0.0)
+            s.add(st, strings(hz(ch[3]) * 2, 4.0 * s.beat, 0.07, att=0.3, rel=0.8), 0.5)
+            for p, m in ((0, 1), (1, 1.5), (2, 1), (3, 2)):
+                s.add(st + p, pizz(hz(r) * m, 0.38), -0.2)
+        if sec in (1, 3):   # 半音でぶつかる刻む弦
+            top = DEN_TOP[b % 8]
+            v = 0.08 if sec == 1 else 0.07
+            s.add(st, tremolo(hz(top), 4.0 * s.beat, v), 0.4); s.add(st, tremolo(hz(top) * 2 ** (1 / 12), 4.0 * s.beat, v * 0.75), -0.4)
+        if sec == 3:
+            s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.24), -0.1)
+            s.add(st, strings(hz(ch[1]), 4.0 * s.beat, 0.05, att=1.2, rel=1.2), 0.3)
+    for p, nn, l in RITE_MEL:   # 1〜8：壮大な旋律（独奏の弦＋角笛）
+        s.add(p, solo(hz(nn), l * s.beat * 0.95, 0.32), 0.2); s.add(p, low_horn(hz(nn) / 2, l * s.beat * 0.95, 0.2), -0.2)
+    for p, nn, l in BEASTS_MEL:   # 9〜16：獣たちの森の旋律
+        s.add(32 + p, solo(hz(nn), l * s.beat * 0.88, 0.24), 0.2)
+    for p, nn, l in RITE_MEL:   # 17〜24：角笛が旋律を堂々と
+        s.add(64 + p, low_horn(hz(nn), l * s.beat * 0.95, 0.28), 0.15); s.add(64 + p, low_horn(hz(nn) / 2, l * s.beat * 0.95, 0.18), -0.15)
+        s.add(64 + p, solo(hz(nn), l * s.beat * 0.95, 0.16), 0.3)
+    for p, nn, l in RITE_MEL:   # 25〜32：低い弦が旋律をつぶやく（1オクターブ下）
+        s.add(96 + p, solo(hz(nn) / 2, l * s.beat * 0.95, 0.2), 0.0)
+    for base in (0, 64, 96):
+        for p, nn in ((0, 'A5'), (8, 'Eb5'), (16, 'A5'), (24, 'Eb5')):
+            s.add(base + p, bell(hz(nn), 3.0, 0.1), rng.uniform(-0.6, 0.6))
+    for p, pan in ((12, 0.5), (28, -0.5), (66, 0.5), (74, -0.4), (82, 0.4), (90, -0.5), (108, 0.3)):
+        s.add(p, roar(0.09), pan)
+    for p in (64, 80):
+        s.add(p, rumble(5.0, 0.32), 0.0)
+    return s.render(0.36, 3.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 

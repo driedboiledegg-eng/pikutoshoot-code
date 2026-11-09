@@ -24,7 +24,7 @@
 | `bgm_battle_ch1_den` | 1章ステージ12（獣のねぐら）。獣の群れのリズムに魔の気配を重ねた曲 | 自作 |
 | `bgm_boss_ch1_s4` | 1章ステージ4のボス（門番）「立ちはだかる壁」。登場（ボスの Wave）で2秒かけて切り替わる | 自作 |
 | `bgm_boss_ch1_s8` | 1章ステージ8のボス（村長）。威厳と最後の守り人を合わせた曲。登場で2秒かけて切り替わる | 自作 |
-| `bgm_boss_ch1_s12` | 1章ステージ12のボス（魔族の獣使い）の登場で切り替え | — |
+| `bgm_boss_ch1_s12` | 1章ステージ12のボス（魔族の獣使い）「魔族の儀式」。登場で2秒かけて切り替わる | 自作 |
 | `bgm_boss` | ボス・中ボスの Wave | — |
 
 - 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
