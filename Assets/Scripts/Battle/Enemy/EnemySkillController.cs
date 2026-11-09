@@ -80,6 +80,10 @@ public class EnemySkillController : MonoBehaviour
     private EnemyController enemyController;
     private readonly List<GameObject> spawned = new List<GameObject>();
 
+    // ★ 2026-11-09 敵がスキルを使った瞬間の知らせ（ボス固有の動き BossMovement が、使った後にさっと下がるのに使う）
+    public static event System.Action<EnemyController, SkillData> OnCast;
+    void RaiseCast(EnemySkillSlot slot) => OnCast?.Invoke(enemyController, slot != null ? slot.skillData : null);
+
     void Start()
     {
         enemyController = GetComponent<EnemyController>();
@@ -167,7 +171,13 @@ public class EnemySkillController : MonoBehaviour
                         slot.waitTimer = 0f;
                     }
                     // 条件が合わず使えなかった時（相手が遠い など）は、次のフレームでまた試す。8秒待っても使えなければ、やり直し
-                    if (slot.skill.CastByAI() || (slot.waitTimer += Time.deltaTime) > 8f)
+                    if (slot.skill.CastByAI())
+                    {
+                        slot.cooldownTimer = 0f;
+                        slot.readyToCast = false;
+                        RaiseCast(slot);
+                    }
+                    else if ((slot.waitTimer += Time.deltaTime) > 8f)
                     {
                         slot.cooldownTimer = 0f;
                         slot.readyToCast = false;
@@ -178,8 +188,8 @@ public class EnemySkillController : MonoBehaviour
                     if (slot.hpThresholdTriggered) break;
                     if (enemyController.HPRatio > slot.hpThreshold) break;
                     slot.hpThresholdTriggered = true;
-                    if (Random.value <= slot.activationRate)
-                        slot.skill.CastByAI();
+                    if (Random.value <= slot.activationRate && slot.skill.CastByAI())
+                        RaiseCast(slot);
                     break;
             }
         }

@@ -40,6 +40,18 @@ public static class BossMoves
                 e.bossMove = b;
                 break;
             }
+            case "魔族の動物使い":   // 1章 獣のねぐらのボス：間合いを保って手引書で撃ち、スキル（笛・羽隠れ）を使った瞬間にさっと後退して取り直す
+            {
+                BossMovement b = e.gameObject.AddComponent<BossMovement>();
+                b.pattern = BossMovement.Pattern.Tamer;
+                b.holdRange = 4.3f; b.holdSlack = 0.5f; b.strafeSpeed = 0.6f; b.strafeFlip = new Vector2(2f, 3.5f);
+                b.lungeInterval = 0f;   // 踏み込まない
+                b.backstepOnSkill = true; b.skillBackstep = 2.2f; b.skillBackstepSpeedMul = 3.5f;
+                b.phase2Hp = 0f;        // HP半分の変化は、半魔の目覚め（スキル）が担う
+                b.phase2Text = "";
+                e.bossMove = b;
+                break;
+            }
         }
     }
 }

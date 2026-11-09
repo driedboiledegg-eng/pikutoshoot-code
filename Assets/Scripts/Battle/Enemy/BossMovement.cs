@@ -15,11 +15,14 @@ using System.Collections;
 //     ・中距離（holdRange。周回する武器の外側）を保ち、ゆっくり横に歩く
 //     ・lungeInterval ごとに「切り込み」：短くためて一気に近づき、近接の武器（EnemyMeleeWeapon）で斬って、すぐ退避
 //     ・iaiEvery 回に1回は「居合」：長くためて白く光り（予兆）、とても速く踏み込んで iaiDamageRate 倍の一撃。その後退避
+//   Tamer（魔族の動物使い）：
+//     ・間合い（holdRange）を保って横に歩き、手引書で撃つ。踏み込みはしない
+//     ・スキル（獣使いの笛・羽隠れ）を使った瞬間にさっと後退（skillBackstep の距離を速く下がる）→ また間合いを取り直す
 //   画面の外へは出ない（カメラの範囲の内側で止まる）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class BossMovement : MonoBehaviour
 {
-    public enum Pattern { GateGuard, Swordsman }
+    public enum Pattern { GateGuard, Swordsman, Tamer }
 
     [Tooltip("動きの型")]
     public Pattern pattern = Pattern.GateGuard;
@@ -60,6 +63,14 @@ public class BossMovement : MonoBehaviour
     [Tooltip("居合の一撃の倍率（近接の武器の一撃に掛ける）")]
     public float iaiDamageRate = 2f;
 
+    [Header("=== スキルを使った後の後退（Tamer）===")]
+    [Tooltip("スキルを使った瞬間に下がる（true のパターン用）")]
+    public bool backstepOnSkill = false;
+    [Tooltip("下がる距離")]
+    public float skillBackstep = 2.2f;
+    [Tooltip("下がる速さ（moveSpeed に対する倍率）")]
+    public float skillBackstepSpeedMul = 3.5f;
+
     [Header("=== HP が減ってから ===")]
     [Tooltip("この HP 割合を切ると構えを変える（0 で変えない）")]
     public float phase2Hp = 0.5f;
@@ -89,6 +100,42 @@ public class BossMovement : MonoBehaviour
     void Awake()
     {
         enemy = GetComponent<EnemyController>();
+    }
+
+    void OnEnable() { EnemySkillController.OnCast += OnSkillCast; }
+    void OnDisable() { EnemySkillController.OnCast -= OnSkillCast; }
+
+    // 自分がスキルを使った：さっと後退（Tamer）
+    void OnSkillCast(EnemyController who, SkillData skill)
+    {
+        if (who != enemy || !backstepOnSkill || busy || Dead) return;
+        StartCoroutine(Backstep());
+    }
+
+    IEnumerator Backstep()
+    {
+        busy = true;
+        Transform target = PlayerTransform;
+        Vector3 start = transform.position;
+        float moved = 0f;
+        float t = 0f;
+        while (moved < skillBackstep && t < 1.2f)
+        {
+            if (Dead) { busy = false; yield break; }
+            if (enemy.Status != null && enemy.Status.Stunned) { yield return null; continue; }
+            Vector3 away = target != null ? transform.position - target.position : Vector3.up; away.z = 0f;
+            if (away.sqrMagnitude < 0.0001f) away = Vector3.up;
+            Vector3 step = away.normalized * enemy.MoveSpeedNow * skillBackstepSpeedMul * Time.deltaTime;
+            Vector3 next = ClampToView(transform.position + step);
+            if ((next - transform.position).sqrMagnitude < 0.000001f) break;   // 画面の端
+            transform.position = next;
+            moved = Vector3.Distance(start, transform.position);
+            t += Time.deltaTime;
+            yield return null;
+        }
+        if (visual != null) visual.Flash(0.08f);
+        state = State.Hold;   // ここから間合いを取り直す（遠ければ Hold が近づく）
+        busy = false;
     }
 
     void Start()
