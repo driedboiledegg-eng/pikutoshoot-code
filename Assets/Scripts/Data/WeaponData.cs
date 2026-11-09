@@ -597,6 +597,37 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("狙っている敵の残りHPの割合で振る回数が変わる：満タンでこの回数、瀕死で1回（嵐羽の爪＝5。0なら無し）")]
     public int hpRatioHits;
 
+    // ★ 2026-11-09 10章の作り直し（Battle/Weapons/Chapter10/）
+    [Header("=== 2026-11-09 10章の個性（星屑の礫・彗星の杖・流星の魔導書・月輪の魔盾・星剣・衛星の魔珠・土星の血環・天王星の双環・海王星の環・血星の護符・太陽の血爪・月蝕の短剣）===")]
+    [Tooltip("当たると小さな破片に割れて周りに散る数（星屑の礫＝5。絵は splitSprite。0なら無し）")]
+    public int fragmentCount;
+    [Tooltip("破片1つの威力（一撃×）")]
+    public float fragmentRate = 0.4f;
+    [Tooltip("弾の通り道に尾が残る秒数（彗星の杖＝1.2。絵は placedSprites[0]。0なら無し）")]
+    public float trailSeconds;
+    [Tooltip("尾に触れている敵が0.3秒ごとに受けるダメージ（一撃×）")]
+    public float trailRate = 0.15f;
+    [Tooltip("弾は狙った敵の頭上に現れて落ちる。守りの弾に触れない（流星の魔導書）")]
+    public bool fallFromAbove;
+    [Tooltip("守りの倍率が満ち欠けする周期（秒。月輪の魔盾＝8。0なら無し）。倍率は moonMinMultiplier（新月）〜blockMultiplier（満月）。絵は partSprites[0..2]＝待機の新月・半月・満月、[3..5]＝弾の新月・半月・満月")]
+    public float moonCycleSeconds;
+    [Tooltip("新月の時の守りの倍率")]
+    public float moonMinMultiplier = 3f;
+    [Tooltip("斬った後、刃の残像がその場に残る秒数。残像に触れた敵にもう一度当たる（星剣＝0.5。0なら無し）")]
+    public float afterimageSeconds;
+    [Tooltip("珠が2つ、内側と外側の軌道で体の周りを回って弾を削る（衛星の魔珠）。各 一撃×blockMultiplier。絵は partSprites[0]＝外、[1]＝内")]
+    public bool twinOrbitGuard;
+    [Tooltip("食い込み（grindSeconds）の代わりに、弾が敵の周りをこの半径で回って当たり続ける。倒れると近くの敵へ移る（土星の血環＝0.5。0なら食い込み）")]
+    public float grindOrbitRadius;
+    [Tooltip("置いた守り（placeGuardSeconds）の中に入った弾を進ませず、0.25秒ごとに一撃分ずつ削り続ける（天王星の双環）")]
+    public bool placeGuardTrap;
+    [Tooltip("光の帯（laneGuardSeconds）の上の弾を手元の環へ流して0.25秒ごとに一撃分ずつ削る。帯の上の敵は遅くなる（海王星の環）。絵は placedSprites の2コマ。消すたび bloodCost を払う")]
+    public bool laneFlow;
+    [Tooltip("守りの弾が削り切った敵の弾を、血の弾（altProjectileSprite）に変えて敵へ撃ち返す。敵の守りの弾をすり抜ける。撃ち返すたび bloodCost を払う（血星の護符）")]
+    public bool talismanReflect;
+    [Tooltip("当てた敵の最大HPのこの割合を追加で削る（月蝕の短剣＝0.03。大きい敵は1/3。0なら無し）")]
+    public float percentMaxHpDamage;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

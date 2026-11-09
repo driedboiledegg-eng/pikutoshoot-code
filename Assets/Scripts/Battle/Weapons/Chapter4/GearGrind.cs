@@ -16,17 +16,19 @@ public class GearGrind : MonoBehaviour
     Vector3 rollFrom;
     float rollT = -1f;
 
-    public static void Attach(EnemyController enemy, float seconds, float tickDamage, WeaponElement element, SpriteRenderer look, float breakRate = 0f)
+    float orbitRadius, orbitAngle;   // ★ 2026-11-09 土星の血環：食い込む代わりに敵の周りを回る
+
+    public static void Attach(EnemyController enemy, float seconds, float tickDamage, WeaponElement element, SpriteRenderer look, float breakRate = 0f, float orbitRadius = 0f)
     {
         GameObject go = new GameObject("GearGrind");
         go.transform.position = enemy.transform.position;
         GearGrind g = go.AddComponent<GearGrind>();
-        g.target = enemy; g.left = seconds; g.tickDamage = tickDamage; g.element = element; g.breakRate = breakRate;
+        g.target = enemy; g.left = seconds; g.tickDamage = tickDamage; g.element = element; g.breakRate = breakRate; g.orbitRadius = orbitRadius;
         g.sr = go.AddComponent<SpriteRenderer>();
         if (look != null)
         {
             g.sr.sprite = look.sprite;
-            go.transform.localScale = look.transform.lossyScale * 0.8f;
+            go.transform.localScale = look.transform.lossyScale * (orbitRadius > 0f ? 1f : 0.8f);
         }
         RenderLayers.Set(g.sr, "Effect");
         g.sr.sortingOrder = 35;
@@ -34,14 +36,19 @@ public class GearGrind : MonoBehaviour
 
     void Update()
     {
-        transform.Rotate(0f, 0f, -900f * Time.deltaTime);
+        transform.Rotate(0f, 0f, (orbitRadius > 0f ? -360f : -900f) * Time.deltaTime);
         if (rollT >= 0f) { Roll(); return; }
         if (target == null || target.IsDeadNow || target.IsCharmed)
         {
             if (!FindNext()) Destroy(gameObject);
             return;
         }
-        transform.position = target.transform.position + new Vector3(0f, 0.1f, 0f);
+        if (orbitRadius > 0f)
+        {
+            orbitAngle += 300f * Time.deltaTime;
+            transform.position = target.transform.position + (Vector3)(Vector2)(Quaternion.Euler(0f, 0f, orbitAngle) * (Vector2.right * orbitRadius));
+        }
+        else transform.position = target.transform.position + new Vector3(0f, 0.1f, 0f);
         left -= Time.deltaTime;
         timer += Time.deltaTime;
         if (timer >= Tick)

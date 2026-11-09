@@ -296,6 +296,18 @@ public class ItemSheet : MonoBehaviour
         if (d.crackAnySize && d.crackHits > 0) lines.Add($"同じ敵に{d.crackHits}回で殻が割れ、全部の武器のダメージ×1.5（大きい敵ほど長く）");
         if (d.skyBoltRadius > 0f) lines.Add($"敵が一番固まっている所へ{d.skyBoltDelay:0.#}秒後に落雷（半径{d.skyBoltRadius:0.#}）");
         if (d.hpRatioHits > 0) lines.Add($"相手の残りHPが多いほど振る回数が多い（満タン{d.hpRatioHits}回・瀕死1回）");
+        // ★ 2026-11-09 10章
+        if (d.fragmentCount > 0) lines.Add($"当たると破片{d.fragmentCount}個に割れて周りに散る（破片 一撃×{d.fragmentRate:0.#}）");
+        if (d.trailSeconds > 0f) lines.Add($"通った道に尾が{d.trailSeconds:0.#}秒残り、触れた敵を削る");
+        if (d.fallFromAbove) lines.Add("狙った敵の頭上から落ちる（守りの弾に触れない）");
+        if (d.moonCycleSeconds > 0f) lines.Add($"守りの倍率が{d.moonCycleSeconds:0}秒で満ち欠け（新月{d.moonMinMultiplier:0.#}〜満月{d.blockMultiplier:0.#}）");
+        if (d.afterimageSeconds > 0f) lines.Add($"刃の残像が{d.afterimageSeconds:0.#}秒残り、触れた敵にもう一度当たる");
+        if (d.twinOrbitGuard) lines.Add($"珠2つが内と外の軌道で回って弾を削る（各 一撃×{d.blockMultiplier:0.#}）");
+        if (d.grindOrbitRadius > 0f) lines.Add($"敵の周りを{d.grindSeconds:0.#}秒回って当たり続け、倒れると近くの敵へ移る");
+        if (d.placeGuardTrap) lines.Add("環の間に入った弾は進めず削られ続ける");
+        if (d.laneFlow) lines.Add("流れの上の弾は環へ流されて削られ、敵は遅くなる");
+        if (d.talismanReflect) lines.Add("削り切った弾を血の弾にして撃ち返す（敵の守りを抜ける）");
+        if (d.percentMaxHpDamage > 0f) lines.Add($"当てた敵の最大HPの{d.percentMaxHpDamage * 100f:0.#}%も削る（大きい敵は1/3）");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");

@@ -44,7 +44,8 @@ public static class Chapter10Field
         if (d.solarHeatRatio > 0f && heat >= pc.MaxHP * d.solarHeatRatio)
         {
             heat = 0f;
-            FieldZone.Spawn(new PlayerSkillCaster(pc), FieldZone.Kind.Lava, pc.transform.position, 2.2f, 4f, bonus * 0.25f + 10f, null, new Color(1f, 0.75f, 0.2f, 0.9f), pc.transform);
+            if (d.placedSprites != null && d.placedSprites.Length > 0) SunHalo.Spawn(pc.transform, d.placedSprites, 4f, 2.2f, bonus * 0.25f + 10f, WeaponElement.Blood);   // ★ 2026-11-09 太陽の血爪：爪が日輪になる
+            else FieldZone.Spawn(new PlayerSkillCaster(pc), FieldZone.Kind.Lava, pc.transform.position, 2.2f, 4f, bonus * 0.25f + 10f, null, new Color(1f, 0.75f, 0.2f, 0.9f), pc.transform);
         }
         return bonus;
     }

@@ -743,7 +743,7 @@ public abstract class WeaponBase : MonoBehaviour
             }
         }
         // ★ 2026-11-02 5章：血の武器は攻撃するたびに最大HPの一部を払う（2026-11-09 血脈の数珠は当たった時に払う）
-        if (weaponData != null && weaponData.bloodCost > 0f && playerCtrl != null && holdSource == null && !weaponData.bloodCostOnHit)
+        if (weaponData != null && weaponData.bloodCost > 0f && playerCtrl != null && holdSource == null && !weaponData.bloodCostOnHit && !weaponData.talismanReflect && !weaponData.laneFlow)   // ★ 2026-11-09 血星の護符・海王星の環は消した時に払う
         {
             playerCtrl.PayHP(playerCtrl.MaxHP * weaponData.bloodCost);
             SkillParticles.Burst(transform.position, new Color(0.9f, 0.1f, 0.15f, 0.9f), 5, 1.5f, 0.3f, 0.07f);

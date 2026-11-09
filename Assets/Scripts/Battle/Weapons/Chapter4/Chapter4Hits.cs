@@ -39,7 +39,7 @@ public static class Chapter4Hits
         if (d.ramCollisionRate > 0f) RamCollision(enemy, dir, damage, d.ramCollisionRate, p.element);
         if (d.grindSeconds > 0f && !enemy.isObjective)
         {
-            GearGrind.Attach(enemy, d.grindSeconds, damage * d.grindDamageRate, p.element, p.GetComponentInChildren<SpriteRenderer>());
+            GearGrind.Attach(enemy, d.grindSeconds, damage * d.grindDamageRate, p.element, p.GetComponentInChildren<SpriteRenderer>(), 0f, d.grindOrbitRadius);   // ★ 2026-11-09 土星の血環は周りを回る
             return true;
         }
         if (d.lightningJumps > 0)

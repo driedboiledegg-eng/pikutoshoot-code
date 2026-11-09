@@ -5,9 +5,9 @@ using static ChapterKit;
 
 // ★ 10章（魔力の大陸）の武器・敵・アクセサリ・12ステージを作るメニュー（2026-11-02。案は docs/CHAPTER10_PLAN.md。値は【仮】）
 //   2026-11-02：大陸を「朽ちた集落と魔力の森」に書き直した（地面 forest/village/roots/marsh/shrine、ボスは白陽・側近は褐羽）。絵は生成し直してから取り込む
-//   武器8：血魔の大剣・血唱の魔導書・彗星の尾槍・衛星の双珠・蒼海の三叉槍・横倒しの氷環・重力の環・日輪の大剣（全部が血）
-//   仕組み（Battle/Skills/Chapter10/Chapter10Field.cs）：払ったHPで重くなる（血魔の大剣・血唱の3発目・日輪の熱）。ほかは今ある動きで代用
-//   【仮】彗星の尾槍の「楕円で戻る」はブーメラン、衛星の双珠は歯車の食い込み、重力の環は反射＋吸い寄せで代用。敵の「MPの印」は無い
+//   武器12（2026-11-09 作り直し）：星屑の礫・彗星の杖・流星の魔導書・月輪の魔盾・星剣・衛星の魔珠（魔法6）・土星の血環・天王星の双環・海王星の環・血星の護符・太陽の血爪・月蝕の短剣（血6）
+//   仕組み（Battle/Weapons/Chapter10/）：破片 WeaponProjectile.SpawnFragments・尾 CometTrail・頭上から fallFromAbove・満ち欠け MoonPhase・残像 StarAfterimage・二重の珠 TwinOrbitGuard・
+//   敵の周りを回る環 GearGrind(orbit)・閉じ込める双環 SpinningGuard(trap)・潮の流れ LaneGuard(flow)・撃ち返し WeaponProjectile.HandleCancel(talismanReflect)・日輪 SunHalo・割合ダメージ MeleeWeapon(percentMaxHpDamage)
 //   8ステージ：時間内に倒す（WaveGoal.TimeLimit。瓦礫を壊すと延びる）。4ステージ：海王星・天王星の命がつながる（LinkedLife）
 public static class Chapter10SetupMenu
 {
@@ -26,80 +26,115 @@ public static class Chapter10SetupMenu
         string Rt = Chapter0SetupMenu.RangedTemplate, Mt = Chapter0SetupMenu.MeleeTemplate, Dt = Chapter0SetupMenu.DefenseMeleeTemplate;
         WeaponElement B = WeaponElement.Blood;
 
-        WeaponData bloodSword = k.Weapon("BloodManaGreatsword", "blood_mana_greatsword", "血魔の大剣", "剣の精霊兵の大剣。血の武器。この戦いで払ったHPが多いほど刃が長く重くなる。1振りで最大HPの2%を払う。", WeaponRarity.C, B, Mt, LongScale, w =>
+        // ━━━ 武器（2026-11-09 作り直し。docs/WEAPON_128_TALLY.md の10章。直す3・足す9。やめた物（血魔の大剣・血唱の魔導書・彗星の尾槍・蒼海の三叉槍・横倒しの氷環）はもう作らない）━━━
+        // 絵は Assets/assets/weapons/v2/ch10_*.png。天体がモチーフの「光と魔力の固まり」。血の武器は紫がかった赤（待機＝固まった血、攻撃＝広がる血）
+        // 持ち手：星屑の精霊→精霊の呼び手、流星の精霊→暴走の研究員、月の精霊→癒しの精霊（計画の名前の敵がいないので、役の近い敵が持つ）
+        Vector2 L = new Vector2(0.4f, 0.4f), M = new Vector2(0.55f, 0.55f), S = new Vector2(0.5f, 0.5f), Bk = new Vector2(0.45f, 0.45f);
+        WeaponData stardust = k.Weapon("StardustPebble", "v2:ch10_stardust_pebble_idle", "星屑の礫", "精霊の呼び手の光る小袋。光る礫を投げ、当たると小さな星屑に割れて周りに散り、近くの敵にも当たる。", WeaponRarity.C, WeaponElement.Physical, ThrowTemplate, S, w =>
         {
-            Melee(w, MeleeMotion.Sweep, WeaponType.Attack); Orbit(w, 1.4f, 0.8f, 70f, 110f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.2f, 0.1f, 1.2f, 1.6f);
-            Power(w, 26f, 0.5f, 0.2f); Hits(w, 1); w.slashRadius = 1.3f; Targets(w, 4); w.hitKnockback = 2f; w.bloodCost = 0.02f; w.paidHpPowerRate = 0.2f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.3f, 85f, 60f, 0.3f); Timing(w, 5.5f, 0.08f, 0.9f, 1.2f);
+            Power(w, 16f, 0.35f, 0.1f); Shot(w, 12f, 0f, 1, 0.5f); w.fragmentCount = 5; w.fragmentRate = 0.4f;
+            Art(w, bullet: "ch10_stardust_pebble_bullet_pebble", bulletScale: 0.9f, split: "ch10_stardust_pebble_bullet_fragment");
+            Engrave(w, (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
         });
-        WeaponData chantBook = k.Weapon("BloodChantGrimoire", "blood_chant_grimoire", "血唱の魔導書", "術の精霊の魔導書。血の武器。2発撃つと、3発目にそれまで払ったHPの分だけ大きな玉。1発で最大HPの1%を払う。", WeaponRarity.C, B, Rt, SquareScale, w =>
+        WeaponData cometStaff = k.Weapon("CometStaff", "v2:ch10_comet_staff_idle", "彗星の杖", "彗星の精霊の杖。魔法の武器。尾を引く大きな弾を放ち、通った道筋に尾が残る。尾に触れた敵にもダメージ（飛んだ跡が攻撃になる）。", WeaponRarity.R, WeaponElement.Magic, Rt, L, w =>
         {
-            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 75f, 55f, 0.3f); Timing(w, 5.5f, 0.1f, 0.9f, 1.2f);
-            Power(w, 12f, 0.3f, 0.1f); Shot(w, 12f, 0f, 1, 0.5f); w.bloodCost = 0.01f; w.paidHpPowerRate = 0.5f; w.everyThirdShot = true;
-            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
+            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.5f, 70f, 50f, 0.3f); Timing(w, 6.5f, 0.1f, 1.4f, 1.8f);
+            Power(w, 24f, 0.5f, 0.2f); Shot(w, 9f, 0f, 1, 1.0f); w.trailSeconds = 1.2f; w.trailRate = 0.15f;
+            Art(w, bullet: "ch10_comet_staff_bullet_comet", bulletScale: 1.0f, placed: new[] { "ch10_comet_staff_tail" });
+            Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
         });
-        WeaponData cometSpear = k.Weapon("CometTailSpear", "comet_tail_spear", "彗星の尾槍", "彗星の精霊の槍。血の武器。長い軌道で飛び、通り道の敵を全部貫いて戻ってくる。1投で最大HPの2%を払う。", WeaponRarity.C, B, ThrowTemplate, LongScale, w =>
+        WeaponData meteorBook = k.Weapon("MeteorGrimoire", "v2:ch10_meteor_grimoire_idle", "流星の魔導書", "暴走の研究員の魔導書。魔法の武器。狙った敵の頭上から流星が落ちる。正面に守りの弾があっても上から当たる。", WeaponRarity.R, WeaponElement.Magic, Rt, Bk, w =>
         {
-            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.6f, 65f, 45f, 0.35f); Timing(w, 7.0f, 0.12f, 2.2f, 2.8f);
-            Power(w, 30f, 0.6f, 0.3f); Shot(w, 12f, 0f, 1, 1f); w.bloodCost = 0.02f;
-            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
-            WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Penetrate, 1f, 0f); WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Boomerang, 1f, 0f);
+            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 75f, 55f, 0.3f); Timing(w, 6.0f, 0.1f, 1.3f, 1.7f);
+            Power(w, 26f, 0.55f, 0.2f); Shot(w, 10f, 0f, 1, 0.8f); w.fallFromAbove = true;
+            Art(w, attack: "ch10_meteor_grimoire_open", bullet: "ch10_meteor_grimoire_bullet_meteor", bulletScale: 0.9f);
+            Engrave(w, (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f));
         });
-        WeaponData satelliteOrbs = k.Weapon("TwinSatelliteOrbs", "twin_satellite_orbs", "衛星の双珠", "衛星の精霊の珠。血の武器。敵に珠を付け、珠がその敵の周りで当たり続け、倒れると近くの敵へ移る。1投で最大HPの1%を払う。", WeaponRarity.C, B, Rt, SquareScale, w =>
+        WeaponData moonShield = k.Weapon("MoonRingShield", "v2:ch10_moon_ring_shield_idle_full", "月輪の魔盾", "癒しの精霊の盾。魔法の守り。月の輪を弾へ飛ばす。防ぐ力が8秒の周期で満ち欠けし、満月で倍率12、新月で3。満ちる時を待つか、欠けている時は数で凌ぐ。", WeaponRarity.R, WeaponElement.Magic, Rt, S, w =>
         {
-            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.1f, 2.2f, 80f, 55f, 0.3f); Timing(w, 5.5f, 0.1f, 1.8f, 2.2f);
-            Power(w, 8f, 0.2f, 0f); Shot(w, 11f, 600f, 2, 0.3f); w.burstInterval = 0.2f; w.bloodCost = 0.01f; w.grindSeconds = 4f; w.grindDamageRate = 0.3f;
-            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.25f, 0f), (UniqueEffectType.Lifesteal, 0.04f, 0f));
+            Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.1f, 2.1f, 75f, 55f, 0.3f); Timing(w, 4.5f, 0.1f, 0.9f, 1.3f);
+            Power(w, 12f, 0.3f, 0f); Shot(w, 11f, 0f, 1, 0.5f); w.blockMultiplier = 12f; w.moonCycleSeconds = 8f; w.moonMinMultiplier = 3f;
+            Art(w, bullet: "ch10_moon_ring_shield_bullet_full", bulletScale: 0.9f,
+                parts: new[] { "ch10_moon_ring_shield_idle_new", "ch10_moon_ring_shield_idle_half", "ch10_moon_ring_shield_idle_full", "ch10_moon_ring_shield_bullet_new", "ch10_moon_ring_shield_bullet_half", "ch10_moon_ring_shield_bullet_full" });
+            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Reflect, 1f, 0f), (UniqueEffectType.Homing, 2f, 0f));
         });
-        WeaponData trident = k.Weapon("AzureSeaTrident", "azure_sea_trident", "蒼海の三叉槍", "海王星の精霊の三叉槍。血の武器。振って血の波を三方へ飛ばし、当たった敵を押し戻す。1振りで最大HPの2%を払う。", WeaponRarity.R, B, Rt, LongScale, w =>
+        WeaponData starSword = k.Weapon("StarSword", "v2:ch10_star_sword_idle", "星剣", "剣の精霊兵の剣。魔法の武器。斬った後に星の刃の残像が0.5秒その場に残り、残像に触れた敵にもう一度当たる。", WeaponRarity.C, WeaponElement.Magic, Mt, M, w =>
         {
-            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.3f, 2.5f, 65f, 45f, 0.3f); Timing(w, 6.0f, 0.12f, 1.6f, 2.0f);
-            Power(w, 26f, 0.55f, 0.2f); Shot(w, 10f, 0f, 1, 3f); w.bloodCost = 0.02f;
-            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.4f, 0f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.Lifesteal, 0.08f, 0f));
-            WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.TripleShot, 1f, 0f);
+            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.3f, 0.75f, 100f, 150f, 0.2f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.06f, 0.8f, 1.1f);
+            Power(w, 22f, 0.45f, 0.2f); Hits(w, 2); w.slashRadius = 0.9f; Targets(w, 3); w.afterimageSeconds = 0.5f;
+            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
         });
-        WeaponData iceRing = k.Weapon("TiltedIceRing", "tilted_ice_ring", "横倒しの氷環", "天王星の精霊の輪。血の武器。横に倒れて回る輪が横一列の敵をまとめて切り、凍らせる。1投で最大HPの2%を払う。", WeaponRarity.R, B, ThrowTemplate, SquareScale, w =>
+        WeaponData satelliteOrbs = k.Weapon("SatelliteOrbs", "v2:ch10_satellite_orbs_idle", "衛星の魔珠", "衛星の精霊の珠。魔法の守り。珠が2つ、内側と外側の軌道で体の周りを回る。外側が先に削り、内側が残りを削る（各 一撃×2）。本体の台座は撃たない。", WeaponRarity.R, WeaponElement.Magic, Rt, S, w =>
         {
-            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.3f, 2.5f, 65f, 45f, 0.3f); Timing(w, 6.0f, 0.12f, 1.8f, 2.2f);
-            Power(w, 28f, 0.6f, 0.2f); Shot(w, 10f, 720f, 1, 1f); w.bloodCost = 0.02f; w.chillPerHit = 0.25f;
-            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.6f, 0f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.08f, 0f));
-            WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Penetrate, 1f, 0f);
+            Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.0f, 1.6f, 70f, 50f, 0.3f); Timing(w, 4.0f, 0.1f, 1.0f, 1.4f);
+            Power(w, 14f, 0.3f, 0f); Shot(w, 10f, 0f, 1, 0.3f); w.blockMultiplier = 2f; w.twinOrbitGuard = true;
+            Art(w, parts: new[] { "ch10_satellite_orbs_orb_outer", "ch10_satellite_orbs_orb_inner" });
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
         });
-        WeaponData gravityRing = k.Weapon("GravityRing", "gravity_ring", "重力の環", "褐羽の環。血の守り。近づく敵の弾を引き寄せて捕まえ、撃ち返す（跳ね返す）。捕まえるたびに最大HPの1%を払う。", WeaponRarity.R, B, Dt, SquareScale, w =>
+        WeaponData saturnRing = k.Weapon("TwinSatelliteOrbs", "v2:ch10_saturn_blood_ring_idle", "土星の血環", "褐羽の環。血の武器。血の環を投げると敵の周りを回り続ける環になり、3秒間その敵に当たり続ける。倒れると近くの敵へ移る。1投で最大HPの2%を払う。投げている間は手元が空。", WeaponRarity.SR, WeaponElement.Blood, ThrowTemplate, S, w =>
         {
-            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.1f, 0.75f, 80f, 110f, 0.25f); Shape(w, 1f, 0f); Timing(w, 1.9f, 0.08f, 0.8f, 1.1f);
-            Power(w, 16f, 0.35f, 0.1f); Hits(w, 1); w.blockMultiplier = 9f; w.slashRadius = 1.1f; w.hitKnockback = 2f; w.bloodCost = 0.01f; w.tauntPull = true; w.rodPullRadius = 2.6f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-            WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Reflect, 1f, 0f);
+            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 70f, 50f, 0.3f); Timing(w, 6.0f, 0.12f, 1.6f, 2.0f);
+            Power(w, 10f, 0.25f, 0.1f); Shot(w, 11f, 360f, 1, 0.8f); w.bloodCost = 0.02f; w.grindSeconds = 3f; w.grindDamageRate = 0.6f; w.grindOrbitRadius = 0.5f; w.hideWhileFlying = true;
+            Art(w, attack: "ch10_saturn_blood_ring_attack", bullet: "ch10_saturn_blood_ring_attack", bulletScale: 0.8f);
+            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Lifesteal, 0.08f, 0f));
         });
-        WeaponData solarSword = k.Weapon("SolarGreatsword", "solar_greatsword", "日輪の大剣", "白陽の大剣。血の武器。払ったHPが熱としてたまり、最大HPの3割に達すると数秒、剣が日輪になって周りを焼き続ける。1振りで最大HPの3%を払う。", WeaponRarity.SR, B, Mt, LongScale, w =>
+        WeaponData uranusRings = k.Weapon("UranusTwinRings", "v2:ch10_uranus_twin_rings_idle", "天王星の双環", "天王星の環。血の守り。2つの環を敵との間に投げると、その場で逆回りに回り続ける。環の間に入った弾は進めず削られ続ける。2つ合わせてHP（一撃×10）、尽きるか5秒で消える。置くたび最大HPの3%を払う。", WeaponRarity.SR, WeaponElement.Blood, ThrowTemplate, S, w =>
         {
-            Melee(w, MeleeMotion.Sweep, WeaponType.Attack); Orbit(w, 1.5f, 0.85f, 65f, 105f, 0.3f); Shape(w, 1f, 0f); Timing(w, 2.4f, 0.1f, 1.3f, 1.7f);
-            Power(w, 44f, 0.8f, 0.3f); Hits(w, 1); w.slashRadius = 1.5f; Targets(w, 5); w.hitKnockback = 2.5f; w.bloodCost = 0.03f; w.paidHpPowerRate = 0.15f; w.solarHeatRatio = 0.3f;
+            Ranged(w, RangedMotion.Throw, WeaponType.Defense); Orbit(w, 1.2f, 2.3f, 65f, 45f, 0.3f); Timing(w, 5.0f, 0.12f, 1.4f, 2.0f);
+            Power(w, 14f, 0.3f, 0.1f); Shot(w, 10f, 0f, 1, 0.5f); w.blockMultiplier = 10f; w.placeGuardSeconds = 5f; w.placeGuardRadius = 1.0f; w.placeGuardTrap = true; w.hideWhileFlying = true; w.bloodCost = 0.03f;
+            Art(w, placed: new[] { "ch10_uranus_twin_rings_placed_1", "ch10_uranus_twin_rings_placed_2" });
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
+        });
+        WeaponData neptuneRing = k.Weapon("NeptuneRing", "v2:ch10_neptune_ring_idle", "海王星の環", "海王星の環。血の守り。環から潮の流れが一直線に伸び、流れの上の弾は環へ流されて削られる（流れの上の敵も遅くなる）。流れ全体で防ぐ力（一撃×4）、尽きると止まる。消すたび最大HPの1%を払う。", WeaponRarity.SR, WeaponElement.Blood, Rt, S, w =>
+        {
+            Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.1f, 2.0f, 70f, 50f, 0.3f); Timing(w, 4.5f, 0.1f, 1.4f, 2.0f);
+            Power(w, 14f, 0.3f, 0.1f); Shot(w, 10f, 0f, 1, 0.3f); w.blockMultiplier = 4f; w.laneGuardSeconds = 6f; w.laneGuardLength = 4.5f; w.laneGuardWidth = 0.45f; w.laneFlow = true; w.bloodCost = 0.01f;
+            Art(w, attack: "ch10_neptune_ring_attack", placed: new[] { "ch10_neptune_ring_flow_1", "ch10_neptune_ring_flow_2" });
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
+        });
+        WeaponData bloodTalisman = k.Weapon("GravityRing", "v2:ch10_blood_star_talisman_idle", "血星の護符", "術の精霊の護符。血の守り。護符を弾へ飛ばし、削り切った弾を血の弾に変えて敵へ撃ち返す（血の弾なので敵の守りも抜ける）。撃ち返せなかった弾はそのまま消える。撃ち返すたび最大HPの2%を払う。", WeaponRarity.R, WeaponElement.Blood, Rt, S, w =>
+        {
+            Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.1f, 2.2f, 80f, 55f, 0.3f); Timing(w, 5.0f, 0.1f, 1.0f, 1.4f);
+            Power(w, 14f, 0.3f, 0.1f); Shot(w, 12f, 0f, 1, 0.5f); w.blockMultiplier = 8f; w.talismanReflect = true; w.bloodCost = 0.02f;
+            Art(w, bullet: "ch10_blood_star_talisman_bullet_talisman", bulletScale: 0.9f, alt: "ch10_blood_star_talisman_bullet_reflected");
+            w.altProjectileSprite = V2("ch10_blood_star_talisman_bullet_reflected");   // 撃ち返した血の弾の絵（交互の弾ではない）
+            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
+        });
+        WeaponData sunClaws = k.Weapon("SolarGreatsword", "v2:ch10_sun_blood_claws_idle", "太陽の血爪", "白陽の爪。血の武器。振ると血が伸びて大きな爪になる。払ったHPが熱としてたまり、合計で最大HPの3割分を払うと数秒、爪が日輪になって周りを焼き続ける。1振りで最大HPの3%を払う。", WeaponRarity.SR, WeaponElement.Blood, Mt, S, w =>
+        {
+            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.4f, 0.8f, 80f, 120f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.2f, 0.08f, 1.0f, 1.4f);
+            Power(w, 40f, 0.8f, 0.3f); Hits(w, 2); w.slashRadius = 1.2f; Targets(w, 4); w.hitKnockback = 2f; w.bloodCost = 0.03f; w.paidHpPowerRate = 0.15f; w.solarHeatRatio = 0.3f;
+            Art(w, attack: "ch10_sun_blood_claws_attack", placed: new[] { "ch10_sun_blood_claws_sun_1", "ch10_sun_blood_claws_sun_2" });
             Engrave(w, (UniqueEffectType.Explosion, 1.3f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Lifesteal, 0.1f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
         });
-        k.Thrown(cometSpear, "Projectile_CometSpear", 0.9f); k.Thrown(iceRing, "Projectile_IceRing", 0.9f); k.Thrown(satelliteOrbs, "Projectile_SatelliteOrb", 0.5f);
+        WeaponData eclipseDagger = k.Weapon("EclipseDagger", "v2:ch10_eclipse_dagger_idle", "月蝕の短剣", "血の術の精霊の短剣。血の武器。速い連撃。振ると刃が血で伸びる。一振りごとに自分の最大HPの3%を払い、当てた敵の最大HPの3%も削る（大きい敵は1%）。払いが重いぶん、大きな敵ほど削れる。", WeaponRarity.R, WeaponElement.Blood, Mt, S, w =>
+        {
+            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.1f, 0.65f, 120f, 170f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.5f, 0.04f, 0.5f, 0.7f);
+            Power(w, 14f, 0.3f, 0.2f); Hits(w, 3); w.slashRadius = 0.7f; Targets(w, 1); w.bloodCost = 0.03f; w.percentMaxHpDamage = 0.03f;
+            Art(w, attack: "ch10_eclipse_dagger_attack");
+            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.7f, 1f));
+        });
 
-        WeaponData eBloodSword = k.EnemyCopy(bloodSword), eChant = k.EnemyCopy(chantBook), eComet = k.EnemyCopy(cometSpear), eOrbs = k.EnemyCopy(satelliteOrbs),
-            eTrident = k.EnemyCopy(trident), eIceRing = k.EnemyCopy(iceRing), eGravity = k.EnemyCopy(gravityRing), eSolar = k.EnemyCopy(solarSword);
-        WeaponData eObsidian = Load("Assets/Resources/WeaponData/Chapter7/E7_ObsidianBloodSword.asset"), eSalvation = Load("Assets/Resources/WeaponData/Chapter8/E8_GreatShieldOfSalvation.asset"),
-            eStaff = Load("Assets/Resources/WeaponData/Chapter5/E5_FireStaff.asset"), eBarrier = Load("Assets/Resources/WeaponData/Chapter5/E5_BarrierGrimoire.asset");
+        WeaponData eStardust = k.EnemyCopy(stardust), eCometStaff = k.EnemyCopy(cometStaff), eMeteor = k.EnemyCopy(meteorBook), eMoon = k.EnemyCopy(moonShield), eStarSword = k.EnemyCopy(starSword),
+            eOrbs = k.EnemyCopy(satelliteOrbs), eSaturn = k.EnemyCopy(saturnRing), eUranus = k.EnemyCopy(uranusRings), eNeptune = k.EnemyCopy(neptuneRing), eTalisman = k.EnemyCopy(bloodTalisman),
+            eSunClaws = k.EnemyCopy(sunClaws), eEclipse = k.EnemyCopy(eclipseDagger);
 
         AccessoryData core = k.Accessory("SpiritCore_Data", "spirit_core", "精霊の核", "白陽の核。最大MPが上がる【仮：呼び出しが強くなる効果は後で】", 3, AccessoryEffectType.MaxMPUp, new[] { 20f, 6f, 6f, 6f, 12f });
 
         EnemyMovementType St = EnemyMovementType.Straight, Kd = EnemyMovementType.KeepDistance, Ch = EnemyMovementType.Charge;
-        GameObject swordSpirit = k.Enemy("剣の精霊兵", "c10_sword_spirit", "Profile_C10SwordSpirit", EnemyClass.C, 320f, 0.75f, 24f, 40, 8f, Ch, null, eBloodSword, FirstDrop);
-        GameObject chantSpirit = k.Enemy("術の精霊", "c10_chant_spirit", "Profile_C10ChantSpirit", EnemyClass.C, 220f, 0.55f, 24f, 40, 4f, Kd, eChant, null);
-        GameObject cometSpirit = k.Enemy("彗星の精霊", "c10_comet_spirit", "Profile_C10CometSpirit", EnemyClass.C, 230f, 0.6f, 26f, 42, 4f, Kd, eComet, null);
+        GameObject swordSpirit = k.Enemy("剣の精霊兵", "c10_sword_spirit", "Profile_C10SwordSpirit", EnemyClass.C, 320f, 0.75f, 24f, 40, 8f, Ch, null, eStarSword, FirstDrop);
+        GameObject chantSpirit = k.Enemy("術の精霊", "c10_chant_spirit", "Profile_C10ChantSpirit", EnemyClass.C, 220f, 0.55f, 24f, 40, 4f, Kd, eTalisman, null);
+        GameObject cometSpirit = k.Enemy("彗星の精霊", "c10_comet_spirit", "Profile_C10CometSpirit", EnemyClass.C, 230f, 0.6f, 26f, 42, 4f, Kd, eCometStaff, null);
         GameObject satelliteSpirit = k.Enemy("衛星の精霊", "c10_satellite_spirit", "Profile_C10SatelliteSpirit", EnemyClass.C, 240f, 0.6f, 22f, 42, 5f, Kd, eOrbs, null);
-        GameObject bloodSpirit = k.Enemy("血の術の精霊", "c10_blood_spirit", "Profile_C10BloodSpirit", EnemyClass.C, 250f, 0.6f, 24f, 42, 5f, St, null, eObsidian);
-        GameObject healingSpirit = k.Enemy("癒しの精霊", "c10_healing_spirit", "Profile_C10HealingSpirit", EnemyClass.C, 230f, 0.5f, 18f, 44, 5f, Kd, eBarrier, null);
-        GameObject researcher = k.Enemy("暴走の研究員", "c10_overload_researcher", "Profile_C10OverloadResearcher", EnemyClass.C, 200f, 0.5f, 22f, 44, 3f, Kd, eStaff, null);
-        GameObject caller = k.Enemy("精霊の呼び手", "c10_spirit_caller", "Profile_C10SpiritCaller", EnemyClass.C, 210f, 0.5f, 20f, 46, 3f, Kd, eChant, null);
-        GameObject neptune = k.Enemy("海王星の精霊", "c10_neptune_spirit", "Profile_C10Neptune", EnemyClass.B, 1300f, 0.55f, 30f, 150, 12f, Kd, eTrident, null, o => Big(o, 0.46f));
-        GameObject uranus = k.Enemy("天王星の精霊", "c10_uranus_spirit", "Profile_C10Uranus", EnemyClass.B, 1200f, 0.6f, 30f, 150, 10f, Kd, eIceRing, null, o => Big(o, 0.46f));
-        GameObject saturn = k.Enemy("褐羽", "c10_saturn_spirit", "Profile_C10Saturn", EnemyClass.B, 1800f, 0.4f, 28f, 180, 16f, St, null, eGravity, o => Big(o, 0.5f));
-        GameObject sun = k.Enemy("白陽", "c10_sun_spirit", "Profile_C10Sun", EnemyClass.A, 3000f, 0.7f, 40f, 360, 16f, Ch, null, eSolar, o => { Big(o, 0.5f); Hold(o, core); });
+        GameObject bloodSpirit = k.Enemy("血の術の精霊", "c10_blood_spirit", "Profile_C10BloodSpirit", EnemyClass.C, 250f, 0.6f, 24f, 42, 5f, St, null, eEclipse);
+        GameObject healingSpirit = k.Enemy("癒しの精霊", "c10_healing_spirit", "Profile_C10HealingSpirit", EnemyClass.C, 230f, 0.5f, 18f, 44, 5f, Kd, eMoon, null);
+        GameObject researcher = k.Enemy("暴走の研究員", "c10_overload_researcher", "Profile_C10OverloadResearcher", EnemyClass.C, 200f, 0.5f, 22f, 44, 3f, Kd, eMeteor, null);
+        GameObject caller = k.Enemy("精霊の呼び手", "c10_spirit_caller", "Profile_C10SpiritCaller", EnemyClass.C, 210f, 0.5f, 20f, 46, 3f, Kd, eStardust, null);
+        GameObject neptune = k.Enemy("海王星の精霊", "c10_neptune_spirit", "Profile_C10Neptune", EnemyClass.B, 1300f, 0.55f, 30f, 150, 12f, Kd, eNeptune, null, o => Big(o, 0.46f));
+        GameObject uranus = k.Enemy("天王星の精霊", "c10_uranus_spirit", "Profile_C10Uranus", EnemyClass.B, 1200f, 0.6f, 30f, 150, 10f, Kd, eUranus, null, o => Big(o, 0.46f));
+        GameObject saturn = k.Enemy("褐羽", "c10_saturn_spirit", "Profile_C10Saturn", EnemyClass.B, 1800f, 0.4f, 28f, 180, 16f, Kd, eSaturn, null, o => Big(o, 0.5f));
+        GameObject sun = k.Enemy("白陽", "c10_sun_spirit", "Profile_C10Sun", EnemyClass.A, 3000f, 0.7f, 40f, 360, 16f, Ch, null, eSunClaws, o => { Big(o, 0.5f); Hold(o, core); });
         LinkLives(neptune, uranus);
         k.Portrait("Profile_C10Sun", "hakuyo"); k.Portrait("Profile_C10Saturn", "katsuha");
         foreach (string p in new[] { "Profile_C10Neptune", "Profile_C10Saturn", "Profile_C10Sun" }) Entrance(p);
@@ -122,7 +157,7 @@ public static class Chapter10SetupMenu
         (GameObject, int, FormationRank) F(GameObject g, int c, FormationRank r) => (g, c, r);
         List<StageData> stages = new List<StageData>
         {
-            k.Stage(1, "魔力の森の入口", "魔力で巨大に育った光る木と茸の森。剣の精霊兵は武器とスキルを両方使う。初めて倒すと血魔の大剣が手に入る。", "mana_forest_edge", gForest, oForest, new Vector2(0.62f, 0.18f), 14.5f, 4.9f, st =>
+            k.Stage(1, "魔力の森の入口", "魔力で巨大に育った光る木と茸の森。剣の精霊兵は武器とスキルを両方使う。初めて倒すと星剣が手に入る。", "mana_forest_edge", gForest, oForest, new Vector2(0.62f, 0.18f), 14.5f, 4.9f, st =>
             {
                 Wave(st, "森の入口", 2.8f, 0.45f, 1, F(swordSpirit, 2, N0));
                 Wave(st, "光る茸", 2.6f, 0.5f, 1, F(swordSpirit, 2, Fr), F(chantSpirit, 1, Bk));

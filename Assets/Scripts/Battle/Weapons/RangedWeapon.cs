@@ -22,7 +22,7 @@ public class RangedWeapon : WeaponBase
     public override void ApplyWeaponData(WeaponData data, int level)
     {
         base.ApplyWeaponData(data, level);
-        if (data != null && holdSource == null) { FloatingOrbGuard.Attach(this, data); CrystalGrowth.Attach(this, data); RingOrbitGuard.Attach(this, data); }
+        if (data != null && holdSource == null) { FloatingOrbGuard.Attach(this, data); CrystalGrowth.Attach(this, data); RingOrbitGuard.Attach(this, data); TwinOrbitGuard.Attach(this, data); MoonPhase.Attach(this, data); }   // ★ 2026-11-09 衛星の魔珠・月輪の魔盾
     }
 
     protected override void OnAttack(
@@ -89,6 +89,12 @@ public class RangedWeapon : WeaponBase
     {
         int n = weaponData.shotsVsBig;
         for (int i = 0; i < n; i++) FireProjectile(target, damage, defenseBreakRate, bulletScale, (i - (n - 1) * 0.5f) * 8f, isCritical);
+    }
+    // ★ 2026-11-09 流星の魔導書：狙った敵の頭上から落ちる
+    else if (weaponData != null && weaponData.fallFromAbove && target != null && holdSource == null)
+    {
+        Vector3 above = target.transform.position + Vector3.up * 4.5f;
+        FireProjectile(target, damage, defenseBreakRate, bulletScale, 0f, isCritical, above - transform.position, Vector2.down);
     }
     else if (isTripleShot)
     {
@@ -314,7 +320,7 @@ public class RangedWeapon : WeaponBase
         }
 
         // ★ 2026-11-08 浮遊宝珠：本体は撃たない（FloatingOrbGuard の宝珠が弾を消す）。2026-11-09 連環投刃も同じ
-        if (weaponData != null && (weaponData.floatingOrb || weaponData.ringGuardCount > 0)) return;
+        if (weaponData != null && (weaponData.floatingOrb || weaponData.ringGuardCount > 0 || weaponData.twinOrbitGuard)) return;
 
         // ★ 2026-11-09 雷鹿の角杖：弾は上空へ撃ち上がり、敵が一番固まっている所へ落雷（敵を狙わず群れを狙う）
         if (weaponData != null && weaponData.skyBoltRadius > 0f && target != null && holdSource == null)
@@ -479,6 +485,15 @@ public class RangedWeapon : WeaponBase
             wp.isEnemyProjectile = false;
             wp.uniqueEffects = effects;
             wp.blockMultiplier = BlockMultiplier;
+            // ★ 2026-11-09 月輪の魔盾：守りの倍率と弾の絵が満ち欠けに合わせて変わる
+            if (weaponData != null && weaponData.moonCycleSeconds > 0f)
+            {
+                wp.blockMultiplier = MoonPhase.Multiplier(weaponData);
+                Sprite ms = MoonPhase.BulletSprite(weaponData);
+                SpriteRenderer msr = proj.GetComponentInChildren<SpriteRenderer>();
+                if (ms != null && msr != null) msr.sprite = ms;
+            }
+            if (weaponData != null && weaponData.fallFromAbove && holdSource == null) wp.ignoreBullets = true;   // ★ 流星：守りの弾に触れない
             wp.bloom = weaponData != null && weaponData.HasBloom && holdSource == null ? weaponData : null;   // ★ 2026-10-29 咲く種
             wp.source = holdSource == null ? weaponData : null;   // ★ 2026-11-02 4章の仕組み（分身の幻影の弾には付けない）
             // ★ 2026-10-26：当たった手応え（押し返し・足止め）は、連射の速い武器ほど弱く。溜めて放つ一撃はいつも強く

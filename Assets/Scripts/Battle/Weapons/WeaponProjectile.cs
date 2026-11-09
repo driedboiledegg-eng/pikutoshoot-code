@@ -51,6 +51,29 @@ public class WeaponProjectile : MonoBehaviour
         Destroy(gameObject);
     }
 
+    // ★ 2026-11-09 星屑の礫：当たった所で小さな破片に割れて周りに散る（割れた元の敵には当たらない）
+    void SpawnFragments(EnemyController hitEnemy)
+    {
+        int n = source.fragmentCount;
+        float each = damage * source.fragmentRate;
+        float baseAng = Random.Range(0f, 360f);
+        for (int i = 0; i < n; i++)
+        {
+            Vector2 dir = Quaternion.Euler(0f, 0f, baseAng + 360f / n * i) * Vector2.up;
+            GameObject g = Instantiate(gameObject, transform.position + (Vector3)dir * 0.15f, Quaternion.identity);
+            g.transform.localScale = transform.localScale * 0.6f;
+            WeaponProjectile s = g.GetComponent<WeaponProjectile>();
+            s.source = null; s.fragmentChild = true; s.ignoreEnemy = hitEnemy;
+            s.element = element; s.weaponType = weaponType; s.isEnemyProjectile = false; s.blockMultiplier = blockMultiplier;
+            s.uniqueEffects = new List<UniqueEffect>();
+            SpriteRenderer ssr = g.GetComponentInChildren<SpriteRenderer>();
+            if (ssr != null && source.splitSprite != null) ssr.sprite = source.splitSprite;
+            s.Launch(dir, each, defenseBreakRate, speed * 1.1f, false);
+            Destroy(g, 0.45f);
+        }
+        SkillParticles.Burst(transform.position, new Color(1f, 0.95f, 0.7f, 1f), 6, 2.5f, 0.3f, 0.06f);
+    }
+
     // ★ 2026-11-08 迎撃砲：破裂。防ぐ力（弾HP×倍率）を近い弾から順に使う
     void BurstGuard()
     {
@@ -133,6 +156,10 @@ public class WeaponProjectile : MonoBehaviour
     [HideInInspector] public int shotIndex;                  // ★ 2026-11-08 何発目か（錬金投射器の赤青）
     [HideInInspector] public float returnPowerMul = 1f;      // ★ 戻る時の威力の倍率
     float strongBaseSpeed;                                   // ★ 2026-11-09 大鷲の羽矢：撃った時の速さ（加速の上限の元）
+    [HideInInspector] public bool ignoreBullets;             // ★ 2026-11-09 弾同士の当たりを無視（流星の魔導書・血星の護符の撃ち返し）
+    [HideInInspector] public EnemyController ignoreEnemy;    // ★ 2026-11-09 星屑の破片：割れた元の敵には当たらない
+    bool fragmentChild, trailInit;                           // ★ 2026-11-09 星屑の礫・彗星の杖
+    Vector3 lastTrailPos;
     [HideInInspector] public SpriteRenderer hiddenLauncher;  // ★ 飛んでいる間隠している武器本体（消える時に戻す）
     private List<GameObject> hitEnemies = new List<GameObject>();
 
@@ -473,6 +500,16 @@ public class WeaponProjectile : MonoBehaviour
         float step = speed * Time.deltaTime;
         step *= Chapter4Field.BulletSpeedScale(isEnemyProjectile);   // ★ 2026-11-02 吹雪の帳
         transform.position += (Vector3)moveDirection * step;
+        // ★ 2026-11-09 彗星の杖：通り道に尾を残す
+        if (source != null && !isEnemyProjectile && source.trailSeconds > 0f)
+        {
+            if (!trailInit) { trailInit = true; lastTrailPos = transform.position; }
+            else if (Vector2.Distance(lastTrailPos, transform.position) >= 0.3f)
+            {
+                lastTrailPos = transform.position;
+                CometTrail.Drop(transform.position, source, damage * source.trailRate, element, transform.lossyScale);
+            }
+        }
         if (Chapter9Field.WindOn) transform.position += (Vector3)(Chapter9Field.Wind * Time.deltaTime);   // ★ 9章 嵐：横に流される
         traveledDistance += step;
 
@@ -514,6 +551,7 @@ public class WeaponProjectile : MonoBehaviour
         {
             if (otherProj.isEnemyProjectile == isEnemyProjectile)
                 return;
+            if (ignoreBullets || otherProj.ignoreBullets) return;   // ★ 2026-11-09 頭上から落ちる弾・撃ち返した血の弾は守りの弾に触れない
 
             // ★ 2026-11-08 迎撃砲：敵の弾に触れると破裂し、周りの弾を近い順に防ぐ力が尽きるまで消す
             if (!isEnemyProjectile && weaponType == WeaponType.Defense && source != null && source.burstGuardRadius > 0f)
@@ -553,6 +591,7 @@ public class WeaponProjectile : MonoBehaviour
             PetBase pet =
                 other.GetComponent<PetBase>();
 
+            if (enemy != null && enemy == ignoreEnemy) return;   // ★ 2026-11-09 星屑の破片：割れた元の敵には当たらない
             if (enemy != null)
             {
                 // ★ 弾の属性も渡す（止めを刺した属性で、武器を奪う確率が上がる）
@@ -564,6 +603,7 @@ public class WeaponProjectile : MonoBehaviour
                 {
                     if (source.armorPowerRate > 0f) perHitDamage *= 1f + source.armorPowerRate * Mathf.Max(0f, enemy.defensePower);
                     if (source.sizePowerRate > 0f) perHitDamage *= 1f + source.sizePowerRate * Chapter9Hits.SizeSteps(enemy);   // ★ 2026-11-09 巨獣の角投げ：大きい敵ほど痛い
+                    if (source.fragmentCount > 0 && !fragmentChild) SpawnFragments(enemy);   // ★ 2026-11-09 星屑の礫：割れて散る
                     if (source.alchemyBurstRadius > 0f && source.moveType == WeaponMoveType.Ranged)
                     {
                         bool red = shotIndex % 2 == 1;
@@ -818,6 +858,33 @@ public class WeaponProjectile : MonoBehaviour
         GameLog.Verbose($"🛡️ 防弾残りHP：{defender.projectileHP}");
 
         // 反射チェック
+        // ★ 2026-11-09 血星の護符：削り切った弾を血の弾に変えて敵へ撃ち返す（敵の守りの弾をすり抜ける）。撃ち返すたび bloodCost を払う
+        if (!defender.isEnemyProjectile && defender.source != null && defender.source.talismanReflect)
+        {
+            WeaponData td = defender.source;
+            attacker.isEnemyProjectile = false; attacker.ignoreBullets = true; attacker.source = null;
+            attacker.weaponType = WeaponType.Attack; attacker.element = defender.element;
+            SpriteRenderer asr = attacker.GetComponentInChildren<SpriteRenderer>();
+            if (asr != null && td.altProjectileSprite != null)
+            {
+                asr.sprite = td.altProjectileSprite;
+                foreach (Animator an in attacker.GetComponentsInChildren<Animator>()) an.enabled = false;
+            }
+            EnemyController near = null; float best = 99f;
+            foreach (EnemyController e in EnemyController.Active)
+            {
+                if (e == null || e.IsDeadNow || e.IsCharmed) continue;
+                float dd = Vector2.Distance(e.transform.position, attacker.transform.position);
+                if (dd < best) { best = dd; near = e; }
+            }
+            if (near != null) attacker.Steer(near.transform.position - attacker.transform.position, 100f);
+            else attacker.ReflectDirection();
+            if (td.bloodCost > 0f && PlayerController.Current != null) PlayerController.Current.PayHP(PlayerController.Current.MaxHP * td.bloodCost);
+            SkillParticles.Burst(attacker.transform.position, new Color(0.8f, 0.15f, 0.4f, 0.9f), 6, 2f, 0.3f, 0.07f);
+            HitEffectManager.PlayClashEffect(attacker.transform.position);
+            if (defender.projectileHP <= 0) ProjectileFall.Drop(defender, attacker.transform.position);
+            return;
+        }
         bool hasReflect = CheckReflect(defender);
 
         if (hasReflect)

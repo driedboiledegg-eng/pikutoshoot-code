@@ -589,6 +589,13 @@ public class MeleeWeapon : WeaponBase
             if (dealt <= 0f) continue;
             enemy.TakeDamage(
                 dealt, strikeBreakRate, strikeCritical, element);
+            // ★ 2026-11-09 月蝕の短剣：当てた敵の最大HPの割合も削る（大きい敵は1/3）
+            if (weaponData != null && weaponData.percentMaxHpDamage > 0f && holdSource == null && !enemy.isObjective && !enemy.IsDeadNow)
+            {
+                float rate = Chapter9Hits.IsBig(enemy) ? weaponData.percentMaxHpDamage / 3f : weaponData.percentMaxHpDamage;
+                enemy.TakeDamage(enemy.maxHP * rate, 1f, false, element);
+                SkillParticles.Burst(enemyPos, new Color(0.5f, 0.1f, 0.4f, 0.9f), 4, 2f, 0.25f, 0.06f);
+            }
             ApplyMeleeEngravings(enemy, dealt);   // ★ 2026-10-26 刻印（鈍足・防御ダウン・吸血）
             if (holdSource == null) { MeleeCombo.Record(enemy, this); BattleEvents.RaiseEnemyHitByPlayer(weaponData, enemy); }   // ★ 2026-11-08 連携・結晶の杖
             if (weaponData != null && weaponData.attackDelaySeconds > 0f && holdSource == null) DelayEnemyAttack(enemy, weaponData.attackDelaySeconds);   // ★ 魔法剣
@@ -649,6 +656,9 @@ public class MeleeWeapon : WeaponBase
             if (weaponData.fissureSeconds > 0f)
                 Fissure.Spawn(center, weaponData.fissureRadius, weaponData.fissureSeconds,
                     strikeDamage * weaponData.fissureDamageRate, false, weaponData.fissureSprite);
+            // ★ 2026-11-09 星剣：刃の残像がその場に残り、触れた敵にもう一度当たる
+            if (weaponData.afterimageSeconds > 0f)
+                StarAfterimage.Spawn(this, center, strikeRadius, strikeDamage, strikeBreakRate, element, enemyTargets, weaponData.afterimageSeconds);
             if (weaponData.bannerSeconds > 0f && index == 0)
                 WarBanner.Plant(this, center, weaponData.bannerSeconds, weaponData.bannerRadius, weaponData.bannerPower,
                     weaponData.bannerSprite != null ? weaponData.bannerSprite : GetComponent<SpriteRenderer>()?.sprite,

@@ -7,7 +7,7 @@ public class SpinningGuard : MonoBehaviour
 {
     WeaponData data;
     WeaponElement element;
-    float pool, until, frameTimer;
+    float pool, until, frameTimer, unit, trapTimer;   // ★ 2026-11-09 unit＝一撃（天王星の双環が0.25秒ごとに削る量）
     int frame;
     SpriteRenderer sr, hidden;
     System.Action onEnd;
@@ -20,7 +20,7 @@ public class SpinningGuard : MonoBehaviour
         g.transform.localScale = scale;
         SpinningGuard s = g.AddComponent<SpinningGuard>();
         s.data = data; s.element = element; s.onEnd = onEnd;
-        s.pool = damage * Mathf.Max(1f, data.blockMultiplier);
+        s.pool = damage * Mathf.Max(1f, data.blockMultiplier); s.unit = Mathf.Max(1f, damage);
         s.until = Time.time + data.placeGuardSeconds;
         s.sr = g.AddComponent<SpriteRenderer>();
         Sprite[] f = data.placedSprites;
@@ -42,6 +42,31 @@ public class SpinningGuard : MonoBehaviour
         else transform.Rotate(0f, 0f, 720f * Time.deltaTime);
 
         float r2 = data.placeGuardRadius * data.placeGuardRadius;
+        // ★ 2026-11-09 天王星の双環：環の間に入った弾は進めず、0.25秒ごとに一撃分ずつ削られ続ける
+        if (data.placeGuardTrap)
+        {
+            bool tick = (trapTimer += Time.deltaTime) >= 0.25f;
+            if (tick) trapTimer = 0f;
+            for (int i = WeaponProjectile.Active.Count - 1; i >= 0; i--)
+            {
+                WeaponProjectile p = WeaponProjectile.Active[i];
+                if (p == null || !p.isEnemyProjectile) continue;
+                Vector2 off = p.transform.position - transform.position;
+                if (off.sqrMagnitude > r2) continue;
+                if (WeaponAttributeSystem.GetResult(p.element, element, WeaponType.Defense) != CollisionResult.Cancel) continue;
+                p.Steer(-off, 100f);   // 中心へ向け直す（毎フレームなので中心の周りに留まる）
+                if (off.magnitude > data.placeGuardRadius * 0.6f) p.transform.position = transform.position + (Vector3)(off.normalized * data.placeGuardRadius * 0.6f);
+                if (!tick) continue;
+                float drain = Mathf.Min(pool, Mathf.Min(p.projectileHP, unit));
+                pool -= drain; p.projectileHP -= drain;
+                BattleEvents.RaisePlayerBlocked(p.transform.position);
+                SkillParticles.Burst(p.transform.position, new Color(0.8f, 0.3f, 0.6f, 0.9f), 2, 1.5f, 0.2f, 0.05f);
+                if (p.projectileHP <= 0f) { HitEffectManager.PlayClashEffect(p.transform.position); ProjectileFall.Drop(p, transform.position); }
+                if (pool <= 0f) { End(); return; }
+            }
+            if (Time.time >= until) End();
+            return;
+        }
         for (int i = WeaponProjectile.Active.Count - 1; i >= 0; i--)
         {
             WeaponProjectile p = WeaponProjectile.Active[i];
