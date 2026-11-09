@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using System.Collections;
 using System.Collections.Generic;
@@ -141,6 +142,14 @@ public static class Sound
         readonly List<AudioSource> sources = new List<AudioSource>();
         int next;
         const int Count = 10;
+        float listenerCheck;
+
+        void Update()
+        {
+            // 同じシーンの中でカメラ（AudioListener）が入れ替わった時も、リミッターを付け直す
+            listenerCheck -= Time.unscaledDeltaTime;
+            if (listenerCheck <= 0f) { listenerCheck = 1f; AttachLimiter(); }
+        }
 
         public static Player Instance
         {
@@ -223,7 +232,56 @@ public static class Sound
 
     // ━━━ ボタンを押した音：どの画面のボタンでも、押した瞬間に ui_tap ━━━
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Boot() { _ = Player.Instance; }
+    static void Boot()
+    {
+        _ = Player.Instance;
+        AttachLimiter();
+        SceneManager.sceneLoaded += (s, m) => AttachLimiter();
+    }
+
+    // ━━━ 出口のリミッター（2026-11-09）━━━
+    // 全部の音（BGM も効果音も）が最後に通る AudioListener に付け、-1dB を超えそうな瞬間だけ素早く小さくして 0.1秒で戻す。
+    // 音がたくさん重なった時（ボスの登場の音に判子が重なる、など）に「バリッ」と割れないように。普段の大きさは変わらない
+    public static bool LimiterOn = true;
+
+    static void AttachLimiter()
+    {
+        AudioListener l = Object.FindObjectOfType<AudioListener>();
+        if (l != null && l.GetComponent<OutputLimiter>() == null) l.gameObject.AddComponent<OutputLimiter>();
+    }
+
+    class OutputLimiter : MonoBehaviour
+    {
+        const float Ceiling = 0.891f;      // -1dB
+        const float ReleaseSec = 0.1f;
+        float gain = 1f, release;
+        bool on = true;
+
+        void Awake() { release = 1f - Mathf.Exp(-1f / (Mathf.Max(8000, AudioSettings.outputSampleRate) * ReleaseSec)); }
+        void Update() { on = LimiterOn; }   // 音の処理は別の場所で動くので、ここで写しておく
+
+        // 音の処理（Unity の音の流れの中で呼ばれる。Unity の他の機能は使わない）
+        void OnAudioFilterRead(float[] data, int channels)
+        {
+            if (!on) return;
+            for (int i = 0; i < data.Length; i += channels)
+            {
+                float peak = 0f;
+                for (int c = 0; c < channels; c++) { float a = Mathf.Abs(data[i + c]); if (a > peak) peak = a; }
+                float want = peak * gain > Ceiling ? Ceiling / peak : 1f;
+                if (want < gain) gain = want;                 // 超えそうなら、すぐ下げる
+                else gain += (1f - gain) * release;           // 戻す時はゆっくり
+                for (int c = 0; c < channels; c++)
+                {
+                    float v = data[i + c] * gain;
+                    // 念のため、上限の近くは柔らかく丸める（急に切ると音が濁る）
+                    if (v > 0.95f) v = 0.95f + 0.05f * (float)System.Math.Tanh((v - 0.95f) / 0.05f);
+                    else if (v < -0.95f) v = -0.95f - 0.05f * (float)System.Math.Tanh((-v - 0.95f) / 0.05f);
+                    data[i + c] = v;
+                }
+            }
+        }
+    }
 
     class UiTapListener : MonoBehaviour
     {
