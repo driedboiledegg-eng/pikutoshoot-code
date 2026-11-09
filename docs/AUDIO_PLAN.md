@@ -13,7 +13,8 @@
 | ファイル | 役目 |
 |---|---|
 | `Tools/audio/sfxlib.py` | 合成の部品（ノイズ・叩いた物の響き・弦・風切り・残響・大きさ揃え・wav と .meta の書き出し） |
-| `Tools/audio/make_preview.py` | 試聴ページ（音をページの中に入れた HTML）を作る。`python3 Tools/audio/make_preview.py <出力先.html>`。スマホでも聞けるよう claude.ai の非公開ページ（https://claude.ai/artifact/TTDiB3HHo6FyzdJ2xBzDz5）に載せている。音を作るたびに作り直して同じURLに上げる |
+| `Tools/audio/make_preview.py` | 試聴ページ（音をページの中に入れた HTML）を作る。長い音（BGM）は macOS の afconvert で AAC（128kbps）にして入れる（ページの上限 16MB のため）。`python3 Tools/audio/make_preview.py <出力先.html>`。スマホでも聞けるよう claude.ai の非公開ページ（https://claude.ai/artifact/TTDiB3HHo6FyzdJ2xBzDz5）に載せている。音を作るたびに作り直して同じURLに上げる |
+| `Tools/audio/make_bgm.py` | BGM の作り方（2026-11-09〜）。楽器（竪琴・弦の合奏・笛・低い弦・水晶の鐘・風）は倍音を1本ずつ重ねて作る（長い曲でも速い）。`python3 Tools/audio/make_bgm.py <名前> [--out <フォルダ>]`。切れ目なくくり返すよう、曲の終わりからはみ出した響きを頭に重ねる（低音を削るのはその前。後でやると頭で段差ができる）。ステレオ |
 | `Tools/audio/make_se.py` | 効果音1つずつの作り方。`python3 Tools/audio/make_se.py`（まだファイルが無い音だけ）、`python3 Tools/audio/make_se.py block gold`（指定した物だけ作り直す）、`--all`（全部作り直す）、`--out <フォルダ>`（聞き比べ用に別の場所へ） |
 
 - 名前ごとに乱数を決めているので、作り直しても同じ音になる。音を変えたい時は make_se.py のその音の関数を直して作り直す
@@ -95,9 +96,9 @@
 ## これから作る物（順番）
 2. 戦闘の流れの効果音：**全部できた**（2026-11-09）
 3. UI の効果音：**全部できた**（2026-11-09）
-4. BGM：bgm_battle・bgm_boss・bgm_home（1〜2分で切れ目なくくり返す。ステレオ）
-5. 章ごとの戦闘のBGM：bgm_battle_ch0〜ch4。`Sound.cs` に ch2〜ch4 の名前を足す。**章で選ぶ処理は `Assets/Scripts/Battle/StageScrollManager.cs`（56行目あたり）にあり、今は0章か1章かしか見ていない**。このファイルは別のセッションの範囲なので、直す時に相談する（例：`Sound.BattleBgmFor(章)` を Sound.cs に作り、StageScrollManager からそれを呼ぶ1行だけ直す）
-6. 5〜12章の戦闘のBGM（章を作る時に1曲ずつ）
+4. BGM（2026-11-09〜）：**ホーム（bgm_home）から作る**。1〜2分で切れ目なくくり返す・ステレオ。雰囲気の違う短い試作（20〜30秒）を聞いてから仕上げる
+5. **戦闘とボスの BGM は章ごとに作る（2026-11-09 決定）**：bgm_battle_ch0〜ch12 と、ボス用の bgm_boss_ch0〜ch12（名前は案）。章ごとの雰囲気（1章 村・2章 エルフの森・3章 ドワーフの鉱山・4章 蒸気機関の雪国…）に合わせる。`Sound.cs` に名前を足す。**章で選ぶ処理は `Assets/Scripts/Battle/StageScrollManager.cs`（ボスの Wave の BGM は 200行目あたり、ふつうの戦闘は 56行目あたり）にあり、今は0章か1章か・ボスかどうかしか見ていない**。このファイルは別のセッションの範囲なので、直す時に相談する（例：`Sound.BattleBgmFor(章)`・`Sound.BossBgmFor(章)` を Sound.cs に作り、StageScrollManager からそれを呼ぶ所だけ直す。章の物が無ければ今の bgm_battle・bgm_boss）
+6. 作る順：0〜4章（今ある章）を先に、5〜12章は章を作る時に1曲ずつ
 
 ## 確かめてほしいこと（あとで docs/TEST_CHECKLIST.md に移す）
 - [ ] 1：Unity で読み込んだ時、SE の19個の .meta が上書きされず、Inspector で Normalize が外れている

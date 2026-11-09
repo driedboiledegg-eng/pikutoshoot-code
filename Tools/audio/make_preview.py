@@ -1,7 +1,7 @@
 # 自作の音を並べた試聴ページ（HTML・音はページの中に入れる）を作る（2026-11-09）
 #   python3 Tools/audio/make_preview.py <出力先.html> [--extra <見出し> <wav のフォルダ>]（聞き比べ用の音を先頭に足す）
 # スマホのブラウザでも聞けるように。make_se.py の各音の説明（関数の最初の行）を一緒に出す
-import os, re, sys, base64, html
+import os, re, sys, base64, html, subprocess, tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SE = os.path.join(ROOT, 'Assets', 'Resources', 'Audio', 'SE')
@@ -17,12 +17,21 @@ def docs_of(path):
     return out
 
 
+def small(path):
+    """長い音（BGM）は、スマホでも聞ける小さな形式（AAC）にして入れる（macOS の afconvert）"""
+    if os.path.getsize(path) < 1_500_000 or not path.endswith('.wav'): return path, 'audio/wav' if path.endswith('.wav') else 'audio/mp4'
+    out = os.path.join(tempfile.gettempdir(), 'preview_' + os.path.basename(path)[:-4] + '.m4a')
+    subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '128000', path, out], check=True)
+    return out, 'audio/mp4'
+
+
 def row(name, desc, path):
+    path, mime = small(path)
     b64 = base64.b64encode(open(path, 'rb').read()).decode()
     head, _, tail = desc.partition('：')
     return (f'<li class="row"><div class="txt"><code>{name}</code><span class="what">{html.escape(head)}</span>'
             f'<span class="how">{html.escape(tail)}</span></div>'
-            f'<button class="play" data-src="data:audio/wav;base64,{b64}" aria-label="{name} を鳴らす">▶</button></li>')
+            f'<button class="play" data-src="data:{mime};base64,{b64}" aria-label="{name} を鳴らす">▶</button></li>')
 
 
 def main():
@@ -31,7 +40,7 @@ def main():
     sections = {}
     while '--extra' in args:
         i = args.index('--extra'); title, folder = args[i + 1], args[i + 2]; del args[i:i + 3]
-        sections[title] = [row(os.path.splitext(f)[0], '', os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith('.wav')]
+        sections[title] = [row(os.path.splitext(f)[0], '', os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith(('.wav', '.m4a'))]
     for group, name, desc in docs_of(os.path.join(os.path.dirname(__file__), 'make_se.py')):
         p = os.path.join(SE, name + '.wav')
         if group != '書き出し' and os.path.exists(p):
