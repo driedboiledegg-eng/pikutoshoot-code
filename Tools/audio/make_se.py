@@ -493,6 +493,32 @@ def jingle_clear():
     return fade(x * np.clip((d - t) / 1.0, 0, 1) ** 1.3, 0.002, 0.01)   # 最後の 1秒でゆっくり消える
 
 
+@se('jingle_gameover', LOUD_BIG - 1)   # 鳴る時に他の音は小さくなる（Sound.cs）
+def jingle_gameover():
+    """ゲームオーバー：jingle_clear と対になる、ラの短調。低い角笛が「ミ・ド・シ・ラ」とゆっくり下がり、低いラが支え、暗い和音で消えていく。最初に弱い太鼓、消えかける水晶（砕けたコア）"""
+    d = 3.8
+    steps = (0.55, 1.1, 1.65)   # 音が変わる時（ゆっくり）
+    a2 = note('A2')
+    main = [note('E3'), note('C3'), note('B2'), a2]
+    low = [note('C3'), a2, note('G#2'), note('E2')]
+    hd = d - 0.05
+    h = (horn(hd, pitch_steps(hd, main, steps, 0.1), 0.55, 0.08, 850, dips=steps)
+         + horn(hd, pitch_steps(hd, low, steps, 0.1), 0.45, 0.1, 700, dips=steps) * 0.4
+         + horn(hd, np.full(n_of(hd), note('A1')), 0.4, 0.3, 550) * 0.45)
+    parts = [(0.05, nz(h) * 0.85)]
+    color = horn(d - 1.7, note('C3'), 0.4, 0.4, 700)   # 最後の和音に短調の色
+    parts.append((steps[2] + 0.05, nz(color) * 0.22))
+    parts.append((0.0, drum(1.2, 48, 0.4, 0.5) * 0.55))   # 弱い太鼓（重く沈む）
+    parts.append((steps[2], drum(1.4, 44, 0.35, 0.6) * 0.45))
+    c = chimes([note(n) for n in ('A5', 'E5', 'C5')], 1.2, 0.14, 0.5, 'crystal', 0.3, 0.2)   # 消えかける水晶（下がっていく）
+    parts.append((0.0, nz(c) * 0.18))
+    parts.append((0.0, wind_swell(2.5, 400, 150, 1.5, 0.3) * 0.1))   # 冷たい風が沈む
+    x = room(mix(*parts, length=d), 0.32, 1.0)[:n_of(d)]
+    x = hp(x, 90) + lp(x, 90) * 0.5
+    t = np.arange(len(x)) / SR
+    return fade(x * np.clip((d - t) / 1.4, 0, 1) ** 1.3, 0.002, 0.01)   # 最後の 1.4秒でゆっくり消える
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]

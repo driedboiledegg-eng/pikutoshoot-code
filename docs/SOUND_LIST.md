@@ -62,12 +62,12 @@
 | `pickup` | 落ちている武器・物を拾った | 0.3秒 | — |
 | `gold` | お金が入った | 0.2秒 | — |
 | `jingle_clear` | ステージクリア | 2〜4秒 | 自作 |
-| `jingle_gameover` | ゲームオーバー | 2〜4秒 | 効果音ラボ |
+| `jingle_gameover` | ゲームオーバー | 2〜4秒 | 自作 |
 
 ## 今入っている効果音（2026-11-09）
 - **自作の音に入れ替え中**（方針・作り方・作った音の一覧は docs/AUDIO_PLAN.md。`python3 Tools/audio/make_se.py` で作り直せる）。表の「入っている」の列：自作＝自作の .wav、効果音ラボ＝下の配布素材、—＝まだ無い（鳴らない）
 - 戦闘の効果音19個を自作した（2026-11-09）。効果音ラボの melee_swing・ranged_shot・enemy_hit・skill_cast は外した
-- 戦闘の流れ（wave_start・boss_appear・boss_name・boss_name_mid・boss_death・jingle_clear）を自作した（2026-11-09）。効果音ラボの jingle_clear は外した。効果音ラボで残っているのは jingle_gameover だけ
+- 戦闘の流れ（wave_start・boss_appear・boss_name・boss_name_mid・boss_death・jingle_clear）を自作した（2026-11-09）。効果音ラボの jingle_clear・jingle_gameover も外した。**効果音ラボの音はもう入っていない**
 
 ### 以前の記録（2026-10-26）
 数が多すぎたので、元から鳴っていた6種類だけにした（効果音ラボの音）：

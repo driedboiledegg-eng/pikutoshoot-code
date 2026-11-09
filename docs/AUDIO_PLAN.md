@@ -58,16 +58,17 @@
 | boss_name | ボスの名前が出る演出（2.6秒）に時間を合わせた音。重く、前半と後半で音の性質を変える（2026-11-09 作り直し）：**前半＝魔法陣**（0〜0.53秒）低い地鳴り・上がっていく風・3つの輪（0.1・0.2・0.3秒）が低く重い金属の「ゴォン」で、判子に向かって張りつめる →**0.53秒＝判子**：太鼓2つ・体・低い銅鑼の一番重い一撃 →**後半＝名前が出ている間**：深い角笛の和音（ラの短調）が鳴り続け、ゆっくりした太鼓（0.62秒ごと）が時間を刻む。0.6秒から墨の線 → 最後の 0.45秒で画面と一緒に消える | 2.50秒 |
 | boss_name_mid | 中ボスの名前が出る演出（1.7秒）：ボスの短く少し軽い版（同じ流れ。判子は 0.53秒、銅鑼は少し高く短い、太鼓は 0.5秒ごと） | 1.61秒 |
 | jingle_clear | ステージクリア（最後の敵を倒して 0.7秒のスローの後、画面のフラッシュ・衝撃波・「STAGE CLEAR!」と同時）：ラの長調の勝利のファンファーレ。角笛が「ミ・ラ・ド#・ミ」と上がって和音（ラ・ド#・ミ）で伸び、太鼓「ドン・ドドン」、水晶のきらめき。boss_death の角笛がラに落ち着いた流れを明るく受け継ぐ。銅鑼は倍音（ファに近い）が明るい和音を濁らせるので入れない | 3.32秒 |
+| jingle_gameover | ゲームオーバー（コアが砕ける演出の 2.4秒後、ゲームオーバーの画面と同時）：jingle_clear と対になるラの短調。低い角笛が「ミ・ド・シ・ラ」とゆっくり下がり（下の声部 ド・ラ・ソ#・ミ）、低いラが支え、暗い和音で消えていく。最初に弱い太鼓、消えかける水晶（砕けたコア）、冷たい風 | 3.67秒 |
 
 - 名前の演出は、ボスが何体出ても1体ずつ順に見せ、前が終わるとすぐ次が始まる。だから boss_name・boss_name_mid は演出の長さより短く作り、最後に消え切るようにした。判子に合わせるため、この2つだけ高さの揺れを ±2% にしている（ふつうは ±6%。遅く鳴っても 2.55秒・1.64秒で演出の中に収まる）。旗 → ボス → 中ボスと続く場面で確かめた（重ならない・音割れなし）
 
 - **ジングル（jingle_ で始まる音）を鳴らす時は、鳴っている他の効果音を 0.08秒で 1/4（-12dB）に下げ、高さを揺らさない**（Sound.cs。2026-11-09）。ボスが倒れる音と jingle_clear が重なると +2dB 割れていた（下げると -1.1dB）。揺らすと約半音ずれて、ボスが倒れる音のラと濁る
-- 効果音ラボの jingle_clear（mp3）も外した。戻す時は `git checkout 62d1ac9a -- Assets/Resources/Audio/SE/jingle_clear.mp3 Assets/Resources/Audio/SE/jingle_clear.mp3.meta`（同じ名前の .wav は消す）
+- 効果音ラボの jingle_clear・jingle_gameover（mp3）も外した（**効果音ラボの音はもう入っていない**。公開する時に外す物は無い）。戻す時は `git checkout 62d1ac9a -- Assets/Resources/Audio/SE/jingle_clear.mp3 Assets/Resources/Audio/SE/jingle_clear.mp3.meta Assets/Resources/Audio/SE/jingle_gameover.mp3 Assets/Resources/Audio/SE/jingle_gameover.mp3.meta`（同じ名前の .wav は消す）
 - 効果音ラボの melee_swing・ranged_shot・enemy_hit・skill_cast（mp3）は外した。戻す時は `git checkout b330a480 -- Assets/Resources/Audio/SE/<名前>.mp3 Assets/Resources/Audio/SE/<名前>.mp3.meta`（同じ名前の .wav は消す。同じ名前が2つあるとどちらが鳴るか決まらない）
 - 前は置いていなかったので鳴らなかった音（throw・block・enemy_death・player_hurt など）が、これから鳴るようになる
 
 ## これから作る物（順番）
-2. 戦闘の流れの効果音（残り）：jingle_gameover・steal・pickup・gold（jingle_gameover を作ったら、効果音ラボの最後の mp3 を外す）
+2. 戦闘の流れの効果音（残り）：steal・pickup・gold
 3. UI の効果音：ui_tap・ui_tab・ui_equip・ui_unequip・ui_upgrade・ui_decompose・ui_buy・ui_stamp・ui_unlock
 4. BGM：bgm_battle・bgm_boss・bgm_home（1〜2分で切れ目なくくり返す。ステレオ）
 5. 章ごとの戦闘のBGM：bgm_battle_ch0〜ch4。`Sound.cs` に ch2〜ch4 の名前を足す。**章で選ぶ処理は `Assets/Scripts/Battle/StageScrollManager.cs`（56行目あたり）にあり、今は0章か1章かしか見ていない**。このファイルは別のセッションの範囲なので、直す時に相談する（例：`Sound.BattleBgmFor(章)` を Sound.cs に作り、StageScrollManager からそれを呼ぶ1行だけ直す）
@@ -84,4 +85,5 @@
 - [ ] 2：ボス・中ボスが2体続けて出る所（樹の巫女と守り人など）で、名前の音が重ならず、1体ずつ鳴る
 - [ ] 2：ボス・中ボスを倒した時に boss_death が鳴る（中ボスが多いステージでくどくないか）
 - [ ] 2：ステージクリアで jingle_clear が鳴り、その瞬間に他の効果音が小さくなる（ボスを倒した時、ボスが倒れる音の余韻とつながって聞こえ、音が割れない）
+- [ ] 2：ゲームオーバーで jingle_gameover が鳴る（画面の時間が止まっても最後まで鳴る）
 - [ ] 1：スマホのスピーカーで、ドスッ（player_hurt）・ドサッ（enemy_death）が聞こえる
