@@ -107,6 +107,8 @@ public static class Sound
         if (name == PlayerDeath) pitchJitter = Mathf.Min(pitchJitter, 0.02f);
         AudioSource used = Player.Instance.PlayOneShot(clip, volume, jingle ? 0f : pitchJitter);
         if (jingle) Player.Instance.DuckOthers(used, 0.25f, 0.08f);
+        // 判子は Wave の始まりで角笛（wave_start・boss_appear）と重なって埋もれるので、鳴る瞬間だけ他の音を 1/3（-9dB）にし、0.15秒後から 0.2秒で戻す
+        if (name == UiStamp) Player.Instance.DuckBriefly(used, 0.355f, 0.15f, 0.2f);
         if (name == Gold) { goldFrame = Time.frameCount; goldSource = used; }
         if (name == UiDecompose && clip.name == UiDecompose)
         {
@@ -174,6 +176,37 @@ public static class Sound
         {
             foreach (AudioSource s in sources)
                 if (s != except && s.isPlaying) StartCoroutine(Duck(s, to, time));
+        }
+
+        // except 以外の、鳴っている音をすぐ to 倍にし、hold 秒後から release 秒で元へ戻す（その間に別の音で使われたら戻さない）
+        public void DuckBriefly(AudioSource except, float to, float hold, float release)
+        {
+            foreach (AudioSource s in sources)
+                if (s != except && s.isPlaying) StartCoroutine(DuckBack(s, to, hold, release));
+        }
+
+        // 下げている途中の元の大きさと、何回目の下げか（続けて下げた時も、最初の大きさへ戻すため）
+        static readonly Dictionary<AudioSource, float> duckFrom = new Dictionary<AudioSource, float>();
+        static readonly Dictionary<AudioSource, int> duckId = new Dictionary<AudioSource, int>();
+
+        static IEnumerator DuckBack(AudioSource s, float to, float hold, float release)
+        {
+            float from = duckFrom.TryGetValue(s, out float f) ? f : s.volume;
+            int id = (duckId.TryGetValue(s, out int i) ? i : 0) + 1;
+            duckFrom[s] = from; duckId[s] = id;
+            float v = from * to;
+            s.volume = v;
+            for (float t = 0f; t < hold + release; t += Time.unscaledDeltaTime)
+            {
+                yield return null;
+                // 新しく下げ直された・別の音で使われて大きさが変わった時は、ここでやめる
+                if (duckId[s] != id) yield break;
+                if (!Mathf.Approximately(s.volume, v)) { duckFrom.Remove(s); yield break; }
+                v = t < hold ? from * to : Mathf.Lerp(from * to, from, (t - hold) / release);
+                s.volume = v;
+            }
+            s.volume = from;
+            duckFrom.Remove(s);
         }
 
         static IEnumerator Duck(AudioSource s, float to, float time)

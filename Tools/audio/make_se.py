@@ -917,6 +917,17 @@ def ui_buy():
     return finish(tame(soft(x, 5000), 15), d)
 
 
+@se('ui_stamp', LOUD_NORMAL)
+def ui_stamp():
+    """判子が押された（ステージに「討伐済」・Wave の始まりの「勝利条件」・勝利条件を満たした。当たった瞬間に鳴る）：大太鼓の低く長い「ドォン」、机の板まで響く。
+    Wave の始まりでは角笛と重なって埋もれるので、胴の音を角笛（110Hz）より低い 46Hz に置き、鳴る瞬間に他の音を少し下げる（Sound.cs）"""
+    sfxlib.seed(sum(map(ord, '3_案C 大太鼓（ドォン）')) * 7919)   # 試聴で選んだ案C と同じ音にする
+    d = 0.8; n = n_of(d)
+    x = at(drum(0.8, 46, 0.9, 0.5), 0.0, n) + at(drum(0.6, 64, 0.8, 0.3) * 0.4, 0.008, n)
+    x += at(membrane(0.6, 120, 0.12, 4.0, 0.03, 18) * 0.2, 0.0, n)   # 机の板
+    return finish(tame(soft(x, 4000), 15), d)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
