@@ -443,6 +443,19 @@ public class WeaponProjectile : MonoBehaviour
             }
         }
 
+        // ★ 2026-11-09 返し鉤の投索：近くの敵の弾を鉤へ引き寄せる（引っ掛けて戻る）
+        if (source != null && source.hookPullRadius > 0f && !isEnemyProjectile && weaponType == WeaponType.Defense)
+        {
+            for (int i = WeaponProjectile.Active.Count - 1; i >= 0; i--)
+            {
+                WeaponProjectile p = WeaponProjectile.Active[i];
+                if (p == null || !p.isEnemyProjectile) continue;
+                if (Vector2.Distance(p.transform.position, transform.position) > source.hookPullRadius) continue;
+                if (WeaponAttributeSystem.GetResult(p.element, element, WeaponType.Defense) != CollisionResult.Cancel) continue;
+                p.Steer(transform.position - p.transform.position, 6f);
+            }
+        }
+
         float step = speed * Time.deltaTime;
         step *= Chapter4Field.BulletSpeedScale(isEnemyProjectile);   // ★ 2026-11-02 吹雪の帳
         transform.position += (Vector3)moveDirection * step;
@@ -545,6 +558,8 @@ public class WeaponProjectile : MonoBehaviour
                     }
                     if (source.impactShockRadius > 0f) Chapter4Hits.ImpactShock(transform.position, source, perHitDamage, element);
                     if (source.stickySeconds > 0f && !enemy.isObjective) StickyTalisman.Attach(enemy, source, perHitDamage, element, source.stickySeconds);   // ★ 影札
+                    if (source.miasmaSeconds > 0f) MiasmaCloud.Place(transform.position, source, element, transform.lossyScale);   // ★ 瘴気の呪玉
+                    if (source.bleedPerHit > 0f && !enemy.isObjective) Chapter7Hits.AddPoison(enemy, Mathf.Max(1f, perHitDamage * source.bleedPerHit), 3, 4f);   // ★ 出血（毒の仕組み）
                 }
                 if (source != null && source.stunOnHit > 0f && !isEnemyProjectile && !enemy.isObjective && source.moveType == WeaponMoveType.Ranged)
                     SkillEffects.Stun(enemy, source.stunOnHit);
@@ -745,6 +760,14 @@ public class WeaponProjectile : MonoBehaviour
     float defMultiplier = isDefenseType ? defender.blockMultiplier : 1f;   // 2026-10-26 武器ごとの倍率
     float defEffectiveHP =
         defender.projectileHP * defMultiplier;
+
+    // ★ 2026-11-09 血砂の数珠：消した弾のHPに比例して持ち主がHPを払う（0.5〜3%）
+    if (!defender.isEnemyProjectile && defender.source != null && defender.source.bloodCostPerBulletHp > 0f && PlayerController.Current != null)
+    {
+        float used = Mathf.Min(atkHP, defEffectiveHP);
+        float rate = Mathf.Clamp(used * defender.source.bloodCostPerBulletHp, 0.005f, 0.03f);
+        PlayerController.Current.PayHP(PlayerController.Current.MaxHP * rate);
+    }
 
     GameLog.Verbose($"⚔️ 相殺！ 攻HP:{atkHP} vs " +
               $"防HP:{defEffectiveHP}" +

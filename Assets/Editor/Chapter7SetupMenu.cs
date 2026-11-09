@@ -4,7 +4,7 @@ using UnityEngine;
 using static ChapterKit;
 
 // ★ 7章（流刑の島）の武器・敵・アクセサリ・12ステージを作るメニュー（2026-11-02。案は docs/CHAPTER7_PLAN.md。値は【仮】）
-//   武器7：鬼棘の棍棒・投石紐・剛弓・毒の吹き矢・黒曜の血剣・獣骨の呪盾・先読みの双刃
+//   武器10（2026-11-09 作り直し）：棘骨の棍棒・獣骨の弓・砂裂きの剛弓・毒針の吹き筒・黒曜の山刀・返し鉤の投索・瘴気の呪玉・呪棘の腕輪・連環投刃・血砂の数珠（破城棍・鉄輪刃は3章の大地砕き・不壊の盾を改名）
 //   仕組み（Battle/Weapons/Chapter7/）：毒・縫い止め・ためる（投石紐）・血の見返り。棍棒の連撃は4章の鎖鋸の重ね、呪盾の棘は3章の大盾の重ね
 //   【仮】先読みの双刃の「構えを潰す」は無い（速い連撃だけ）。原生生物の形（蛸・蛇）は四つ足の組み立てで代用
 //   敵15：島の戦士6・囚人2・原生生物4・大顎の主・毒沼の女王・島のリーダー。アクセサリ2
@@ -24,73 +24,102 @@ public static class Chapter7SetupMenu
         ChapterKit k = new ChapterKit(7) { rebuildWaves = rebuild, goldReward = 700, deathCoinReward = 11 };
         string Rt = Chapter0SetupMenu.RangedTemplate, Mt = Chapter0SetupMenu.MeleeTemplate, Dt = Chapter0SetupMenu.DefenseMeleeTemplate;
 
-        WeaponData club = k.Weapon("DemonThornClub", "demon_thorn_club", "鬼棘の棍棒", "棍棒の戦士の棘の棍棒。当て続けるほど重く速くなる（6重ねまで）。空振りが続くと元に戻る。", WeaponRarity.C, WeaponElement.Physical, Mt, LongScale, w =>
+        // ━━━ 武器（2026-11-09 作り直し。docs/WEAPON_128_TALLY.md の7章。直す5・足す5。投石紐は1章へ（P1_Sling）、獣骨の呪盾はやめた。破城棍・鉄輪刃は3章の大地砕き・不壊の盾を改名）━━━
+        Vector2 L = new Vector2(0.4f, 0.4f), M = new Vector2(0.55f, 0.55f), S = new Vector2(0.5f, 0.5f);
+        WeaponData club = k.Weapon("DemonThornClub", "v2:ch7_thorn_bone_club_idle", "棘骨の棍棒", "棍棒の戦士の棘骨の棍棒。当て続けるほど重く速くなる（6重ねまで）。空振りが続くと戻る。", WeaponRarity.C, WeaponElement.Physical, Mt, L, w =>
         {
             Melee(w, MeleeMotion.Smash, WeaponType.Attack); Orbit(w, 1.3f, 0.75f, 80f, 120f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.08f, 0.9f, 1.2f);
             Power(w, 22f, 0.45f, 0.1f); Hits(w, 1); w.slashRadius = 0.9f; Targets(w, 2); w.hitKnockback = 1.5f; w.rampPerHit = 0.2f;
             Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
         });
-        WeaponData sling = k.Weapon("Sling", "sling", "投石紐", "投石の戦士の紐。撃たずに待つ間に力がたまり、待った時間が長いほど重い一撃（8秒で約3倍）。", WeaponRarity.C, WeaponElement.Physical, ThrowTemplate, SquareScale, w =>
-        {
-            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.1f, 2.4f, 70f, 50f, 0.3f); Timing(w, 6.0f, 0.12f, 1.4f, 1.8f);
-            Power(w, 18f, 0.4f, 0.1f); Shot(w, 13f, 600f, 1, 1.5f); w.idleChargeMax = 3f;
-            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Bounce, 2f, 0f));
-        });
-        WeaponData mightyBow = k.Weapon("MightyBow", "mighty_bow", "剛弓", "剛弓の戦士の大弓。長く引いて撃ち、当てた敵をその場に2秒縫い止める。突進してくる敵を止めて叩く。", WeaponRarity.C, WeaponElement.Physical, Rt, LongScale, w =>
+        WeaponData boneBow = k.Weapon("MightyBow", "v2:ch7_beast_bone_bow_idle", "獣骨の弓", "剛弓の戦士の弓。長く引いて撃ち、当てた敵をその場に2秒縫い止める。", WeaponRarity.C, WeaponElement.Physical, Rt, L, w =>
         {
             Ranged(w, RangedMotion.Draw, WeaponType.Attack); Orbit(w, 1.2f, 2.6f, 60f, 40f, 0.35f); Timing(w, 7.0f, 0.15f, 1.8f, 2.4f);
             Power(w, 34f, 0.7f, 0.3f); Shot(w, 18f, 0f, 1, 1.5f); w.pinSeconds = 2f;
+            Art(w, bullet: "ch7_beast_bone_bow_bullet_arrow", bulletScale: 0.5f);
             Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
         });
-        WeaponData blowgun = k.Weapon("PoisonBlowgun", "poison_blowgun", "毒の吹き矢", "吹き矢の狩人の吹き筒。小さく速い矢。当てるたびに毒を重ね（5つまで）、毒は防御を無視して少しずつ削る。硬い敵に強い。", WeaponRarity.C, WeaponElement.Physical, Rt, LongScale, w =>
+        WeaponData sandBow = k.Weapon("SandGreatbow", "v2:ch7_sand_splitter_greatbow_idle", "砂裂きの剛弓", "砂塵の狩人の剛弓。3本の矢を扇に放ち、どれも敵を貫く。", WeaponRarity.R, WeaponElement.Physical, Rt, L, w =>
+        {
+            Ranged(w, RangedMotion.Draw, WeaponType.Attack); Orbit(w, 1.2f, 2.6f, 60f, 40f, 0.35f); Timing(w, 6.5f, 0.15f, 1.6f, 2.2f);
+            Power(w, 26f, 0.55f, 0.2f); Shot(w, 17f, 0f, 1, 1.0f); w.spreadCount = 3; w.spreadAngle = 12f; w.alwaysPierce = true;
+            Art(w, bullet: "ch7_sand_splitter_greatbow_bullet_arrow", bulletScale: 0.5f);
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
+        });
+        WeaponData blowgun = k.Weapon("PoisonBlowgun", "v2:ch7_poison_blowgun_idle", "毒針の吹き筒", "吹き矢の狩人の吹き筒。小さく速い針。当てるたびに毒を重ね（5つまで）、毒は守りを無視して削る。", WeaponRarity.C, WeaponElement.Physical, Rt, L, w =>
         {
             Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.3f, 80f, 60f, 0.3f); Timing(w, 6.0f, 0.06f, 0.6f, 0.9f);
             Power(w, 6f, 0.15f, 0f); Shot(w, 20f, 0f, 1, 0.2f); w.poisonPerHit = 0.4f;
+            Art(w, bullet: "ch7_poison_blowgun_bullet_dart", bulletScale: 0.6f);
             Engrave(w, (UniqueEffectType.TripleShot, 1f, 0f), (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.Lifesteal, 0.04f, 0f));
         });
-        WeaponData obsidian = k.Weapon("ObsidianBloodSword", "obsidian_blood_sword", "黒曜の血剣", "黒曜の剣士の木剣。血の武器。重い一振りで、振るたびに最大HPの3%を払い、その一振りで倒すと払った分の倍を取り戻す。", WeaponRarity.C, WeaponElement.Blood, Mt, LongScale, w =>
+        WeaponData machete = k.Weapon("ObsidianBloodSword", "v2:ch7_obsidian_machete_idle", "黒曜の山刀", "黒曜の剣士の山刀。湾曲した刃の素早い連続斬り。当てた敵に出血を重ね（3つまで）、守りを無視して削る。", WeaponRarity.C, WeaponElement.Physical, Mt, M, w =>
         {
-            Melee(w, MeleeMotion.Sweep, WeaponType.Attack); Orbit(w, 1.3f, 0.75f, 70f, 110f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.1f, 1.2f, 1.6f);
-            Power(w, 36f, 0.7f, 0.3f); Hits(w, 1); w.slashRadius = 1.1f; Targets(w, 3); w.hitKnockback = 2f; w.bloodCost = 0.03f; w.bloodRefund = true;
-            Engrave(w, (UniqueEffectType.Lifesteal, 0.1f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.3f, 0.75f, 100f, 150f, 0.2f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.06f, 0.7f, 1.0f);
+            Power(w, 18f, 0.4f, 0.1f); Hits(w, 3); w.slashRadius = 0.85f; Targets(w, 2); w.bleedPerHit = 0.15f;
+            Engrave(w, (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.ExtraSlash, 1f, 0f));
         });
-        WeaponData hexShield = k.Weapon("BeastBoneHexShield", "beast_bone_hex_shield", "獣骨の呪盾", "骨盾の呪い師の盾。魔法の弾を消し、消すたびに棘が伸びて（3本まで）次に近づいた敵を強く刺す。物理の弾は消せない。", WeaponRarity.C, WeaponElement.Magic, Dt, SquareScale, w =>
+        WeaponData hookRope = k.Weapon("BarbedHookRope", "v2:ch7_barbed_hook_rope_idle", "返し鉤の投索", "鉤縄の狩人の投索。鉤を投げて弾を引っ掛け、手元へ引き戻す。鉤が防ぐ力（一撃×3）を持ち、引っ掛けた弾と戻る途中で触れた弾を削る。", WeaponRarity.C, WeaponElement.Physical, Rt, M, w =>
         {
-            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.0f, 0.7f, 75f, 105f, 0.25f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.06f, 0.8f, 1.1f);
-            Power(w, 14f, 0.35f, 0.1f); Hits(w, 1); w.blockMultiplier = 7f; w.slashRadius = 1.0f; w.hitKnockback = 2f; w.blockStackBonus = 0.5f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            Ranged(w, RangedMotion.Throw, WeaponType.Defense); Orbit(w, 1.2f, 2.4f, 70f, 50f, 0.3f); Timing(w, 5.0f, 0.1f, 1.0f, 1.4f);
+            Power(w, 14f, 0.3f, 0.1f); Shot(w, 10f, 0f, 1, 0.5f); w.blockMultiplier = 3f; w.boomerangFlight = true; w.returnPower = 1f; w.hideWhileFlying = false; w.hookPullRadius = 1.0f;
+            Art(w, bullet: "ch7_barbed_hook_rope_hook", bulletScale: 1.2f, parts: new[] { "ch1_fisher_harpoon_rope" });
+            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Reflect, 1f, 0f));
         });
-        WeaponData foresight = k.Weapon("ForesightTwinBlades", "foresight_twin_blades", "先読みの双刃", "島のリーダーの双刃。左右交互のとても速い連撃（相手の構えを潰す動きは作る途中）。", WeaponRarity.SR, WeaponElement.Physical, Mt, LongScale, w =>
+        WeaponData miasmaOrb = k.Weapon("MiasmaOrb", "v2:ch7_miasma_cursed_orb_idle", "瘴気の呪玉", "毒沼の呪術師の呪玉。魔法の武器。当たった所に瘴気の雲を4秒残す。雲の中の敵は1秒ごとに最大HPの1%を失う（ボスにも効く）。同じ敵には雲1つ分しか効かない。", WeaponRarity.R, WeaponElement.Magic, Rt, S, w =>
         {
-            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.3f, 0.7f, 120f, 170f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.04f, 0.4f, 0.6f);
-            Power(w, 14f, 0.3f, 0.2f); Hits(w, 4); w.slashRadius = 0.8f; Targets(w, 2); w.twinStrike = true;
-            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-            WeaponPersonalityMenu.Crit(w, 0.15f, 1.8f);
+            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.1f, 2.3f, 70f, 50f, 0.3f); Timing(w, 6.0f, 0.1f, 1.6f, 2.0f);
+            Power(w, 8f, 0.2f, 0f); Shot(w, 9f, 0f, 1, 0.3f); w.miasmaSeconds = 4f; w.miasmaRate = 0.01f; w.miasmaRadius = 1.2f;
+            Art(w, bullet: "ch7_miasma_cursed_orb_bullet_orb", bulletScale: 0.9f, placed: new[] { "ch7_miasma_cursed_orb_cloud_1", "ch7_miasma_cursed_orb_cloud_2" });
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
         });
-        k.Thrown(sling, "Projectile_SlingStone", 0.5f);
+        WeaponData thornBracelet = k.Weapon("CursedThornBracelet", "v2:ch7_cursed_thorn_bracelet_idle", "呪棘の腕輪", "罠師の腕輪。魔法の武器。斬った敵に呪いの棘を仕込み、その敵が動くたびに動いた分だけ削る（3秒。止まっていれば減らない）。", WeaponRarity.C, WeaponElement.Magic, Mt, S, w =>
+        {
+            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.2f, 0.7f, 95f, 140f, 0.2f); Shape(w, 1f, 0f); Timing(w, 1.9f, 0.06f, 0.8f, 1.1f);
+            Power(w, 16f, 0.35f, 0.1f); Hits(w, 2); w.slashRadius = 0.8f; Targets(w, 2); w.curseMoveRate = 0.3f; w.curseSeconds = 3f;
+            Art(w, placed: new[] { "ch7_cursed_thorn_bracelet_thorns" });
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+        });
+        WeaponData chainRings = k.Weapon("ForesightTwinBlades", "v2:ch7_chain_rings_idle", "連環投刃", "神算の策士の連環。守りの武器。複数の環がプレイヤーの周りを回り続け、触れるたびに一撃×2を弾HPから引く。環は消えず、同じ弾には少し間を置いてまた当たる。", WeaponRarity.SR, WeaponElement.Physical, Rt, S, w =>
+        {
+            Ranged(w, RangedMotion.Throw, WeaponType.Defense); Orbit(w, 1.1f, 2.0f, 70f, 50f, 0.3f); Timing(w, 3.0f, 0.1f, 1.0f, 999f);
+            Power(w, 16f, 0.35f, 0.1f); Shot(w, 10f, 0f, 1, 0.3f); w.blockMultiplier = 2f; w.ringGuardCount = 4; w.ringGuardRadius = 1.1f;
+            Art(w, parts: new[] { "ch7_chain_rings_ring" });
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Reflect, 1f, 0f));
+        });
+        WeaponData bloodBeads = k.Weapon("BloodSandBeads", "v2:ch7_blood_sand_prayer_beads_idle", "血砂の数珠", "砂海の賢者の数珠。血の守り。珠を弾へ飛ばして消す普通の迎撃だが、払うHPが消した弾のHPに比例する。小さな弾はほぼ無料、ボスの大弾は高くつく。", WeaponRarity.SR, WeaponElement.Blood, Rt, S, w =>
+        {
+            Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.1f, 2.2f, 75f, 55f, 0.3f); Timing(w, 5.0f, 0.1f, 1.0f, 1.3f);
+            Power(w, 16f, 0.35f, 0.1f); Shot(w, 11f, 0f, 1, 0.3f); w.blockMultiplier = 4f; w.bloodCost = 0f; w.bloodCostPerBulletHp = 0.0002f;
+            Art(w, attack: "ch7_blood_sand_prayer_beads_attack", bullet: "ch7_blood_sand_prayer_beads_bullet_bead", bulletScale: 0.9f);
+            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Reflect, 1f, 0f));
+        });
 
-        WeaponData eClub = k.EnemyCopy(club), eSling = k.EnemyCopy(sling), eBow = k.EnemyCopy(mightyBow), eBlow = k.EnemyCopy(blowgun),
-            eObsidian = k.EnemyCopy(obsidian), eHex = k.EnemyCopy(hexShield), eForesight = k.EnemyCopy(foresight);
+        WeaponData eClub = k.EnemyCopy(club), eBow = k.EnemyCopy(boneBow), eSandBow = k.EnemyCopy(sandBow), eBlow = k.EnemyCopy(blowgun),
+            eMachete = k.EnemyCopy(machete), eHook = k.EnemyCopy(hookRope), eMiasma = k.EnemyCopy(miasmaOrb), eThorn = k.EnemyCopy(thornBracelet),
+            eRings = k.EnemyCopy(chainRings), eBeads = k.EnemyCopy(bloodBeads);
+        WeaponData eSiegeClub = Load("Assets/Resources/WeaponData/Chapter3/E3_EarthBreaker.asset");       // 破城棍（3章の大地砕きを改名）
+        WeaponData eRingBlade = Load("Assets/Resources/WeaponData/Chapter3/E3_UnbreakableShield.asset");  // 鉄輪刃（3章の不壊の盾を改名）
 
         AccessoryData shackle = k.Accessory("PrisonerShackle_Data", "prisoner_shackle", "囚人の枷", "首切り役人の囚人の枷。攻撃が上がる【仮：HPが少ないほど上がる効果は後で】", 1, AccessoryEffectType.AttackUp, new[] { 3f, 1f, 1f, 1f, 2f });
         AccessoryData fang = k.Accessory("VenomFang_Data", "venom_fang", "毒の牙", "毒沼の女王の牙。会心が出やすくなる【仮：物理の攻撃に毒が付く効果は後で】", 2, AccessoryEffectType.CriticalRateUp, new[] { 0.05f, 0.01f, 0.01f, 0.01f, 0.03f });
 
         EnemyMovementType St = EnemyMovementType.Straight, Kd = EnemyMovementType.KeepDistance, Ch = EnemyMovementType.Charge, Zz = EnemyMovementType.Zigzag;
         GameObject clubWarrior = k.Enemy("棍棒の戦士", "c7_club_warrior", "Profile_C7ClubWarrior", EnemyClass.C, 170f, 0.7f, 15f, 30, 5f, St, null, eClub, FirstDrop);
-        GameObject slinger = k.Enemy("投石の戦士", "c7_slinger", "Profile_C7Slinger", EnemyClass.C, 110f, 0.55f, 14f, 28, 3f, Kd, eSling, null);
+        GameObject slinger = k.Enemy("投石の戦士", "c7_slinger", "Profile_C7Slinger", EnemyClass.C, 110f, 0.55f, 14f, 28, 3f, Kd, eSandBow, null);
         GameObject archer = k.Enemy("剛弓の戦士", "c7_mighty_archer", "Profile_C7MightyArcher", EnemyClass.C, 120f, 0.5f, 17f, 30, 3f, Kd, eBow, null);
         GameObject hunter = k.Enemy("吹き矢の狩人", "c7_blowgun_hunter", "Profile_C7BlowgunHunter", EnemyClass.C, 100f, 0.65f, 12f, 28, 2f, Kd, eBlow, null);
-        GameObject swordsman = k.Enemy("黒曜の剣士", "c7_obsidian_swordsman", "Profile_C7ObsidianSwordsman", EnemyClass.C, 190f, 0.7f, 18f, 32, 5f, Ch, null, eObsidian);
-        GameObject shaman = k.Enemy("骨盾の呪い師", "c7_hex_shaman", "Profile_C7HexShaman", EnemyClass.C, 160f, 0.55f, 12f, 30, 7f, St, null, eHex);
-        GameObject warden = k.Enemy("牢番の囚人", "c7_prison_warden", "Profile_C7PrisonWarden", EnemyClass.C, 140f, 0.55f, 12f, 28, 4f, Kd, null, null);
-        GameObject executioner = k.Enemy("首切り役人の囚人", "c7_executioner", "Profile_C7Executioner", EnemyClass.C, 160f, 0.5f, 14f, 30, 5f, Kd, null, null, o => Hold(o, shackle));
+        GameObject swordsman = k.Enemy("黒曜の剣士", "c7_obsidian_swordsman", "Profile_C7ObsidianSwordsman", EnemyClass.C, 190f, 0.7f, 18f, 32, 5f, Ch, null, eMachete);
+        GameObject shaman = k.Enemy("骨盾の呪い師", "c7_hex_shaman", "Profile_C7HexShaman", EnemyClass.C, 160f, 0.55f, 12f, 30, 7f, Kd, eBeads, null);
+        GameObject warden = k.Enemy("牢番の囚人", "c7_prison_warden", "Profile_C7PrisonWarden", EnemyClass.C, 140f, 0.55f, 12f, 28, 4f, St, null, eThorn);
+        GameObject executioner = k.Enemy("首切り役人の囚人", "c7_executioner", "Profile_C7Executioner", EnemyClass.C, 160f, 0.5f, 14f, 30, 5f, St, null, eRingBlade, o => Hold(o, shackle));
         GameObject frog = k.Enemy("毒沼の蛙", "c7_poison_frog", "Profile_C7PoisonFrog", EnemyClass.C, 110f, 0.7f, 10f, 20, 2f, Zz, null, null);
         GameObject octopus = k.Enemy("墨吐きの大蛸", "c7_ink_octopus", "Profile_C7InkOctopus", EnemyClass.C, 150f, 0.4f, 11f, 24, 4f, Kd, null, null);
         GameObject volcanoLizard = k.Enemy("火山とかげ", "c7_volcano_lizard", "Profile_C7VolcanoLizard", EnemyClass.C, 170f, 0.6f, 14f, 24, 6f, St, null, null);
         GameObject mimicLizard = k.Enemy("擬態とかげ", "c7_mimic_lizard", "Profile_C7MimicLizard", EnemyClass.C, 130f, 0.75f, 12f, 22, 4f, Ch, null, null);
         GameObject greatJaw = k.Enemy("大顎の主", "c7_great_jaw", "Profile_C7GreatJaw", EnemyClass.B, 620f, 0.5f, 22f, 90, 10f, Ch, null, null, o => Big(o, 0.5f));
-        GameObject swampQueen = k.Enemy("毒沼の女王", "c7_swamp_queen", "Profile_C7SwampQueen", EnemyClass.B, 580f, 0.45f, 20f, 100, 8f, Kd, null, null, o => { Big(o, 0.5f); Hold(o, fang); });
-        GameObject leader = k.Enemy("島のリーダー", "c7_island_leader", "Profile_C7IslandLeader", EnemyClass.A, 820f, 0.85f, 24f, 200, 8f, Ch, null, eForesight, o => Big(o, 0.44f));
+        GameObject swampQueen = k.Enemy("毒沼の女王", "c7_swamp_queen", "Profile_C7SwampQueen", EnemyClass.B, 580f, 0.45f, 20f, 100, 8f, Kd, eMiasma, null, o => { Big(o, 0.5f); Hold(o, fang); });
+        GameObject leader = k.Enemy("島のリーダー", "c7_island_leader", "Profile_C7IslandLeader", EnemyClass.A, 820f, 0.85f, 24f, 200, 8f, Kd, eRings, null, o => Big(o, 0.44f));
         k.Portrait("Profile_C7IslandLeader", "island_leader");
         foreach (string p in new[] { "Profile_C7GreatJaw", "Profile_C7SwampQueen", "Profile_C7IslandLeader" }) Entrance(p);
 

@@ -22,7 +22,7 @@ public class RangedWeapon : WeaponBase
     public override void ApplyWeaponData(WeaponData data, int level)
     {
         base.ApplyWeaponData(data, level);
-        if (data != null && holdSource == null) { FloatingOrbGuard.Attach(this, data); CrystalGrowth.Attach(this, data); }
+        if (data != null && holdSource == null) { FloatingOrbGuard.Attach(this, data); CrystalGrowth.Attach(this, data); RingOrbitGuard.Attach(this, data); }
     }
 
     protected override void OnAttack(
@@ -313,8 +313,8 @@ public class RangedWeapon : WeaponBase
             return;
         }
 
-        // ★ 2026-11-08 浮遊宝珠：本体は撃たない（FloatingOrbGuard の宝珠が弾を消す）
-        if (weaponData != null && weaponData.floatingOrb) return;
+        // ★ 2026-11-08 浮遊宝珠：本体は撃たない（FloatingOrbGuard の宝珠が弾を消す）。2026-11-09 連環投刃も同じ
+        if (weaponData != null && (weaponData.floatingOrb || weaponData.ringGuardCount > 0)) return;
 
         // ★ 2026-11-08 結晶の杖：育ち切った時だけ大結晶弾を放つ
         bool grownShot = false;

@@ -276,6 +276,13 @@ public class ItemSheet : MonoBehaviour
         if (d.stickySeconds > 0f) lines.Add($"札が貼り付き{d.stickySeconds:0.#}秒後に爆ぜる（倒れたら隣へ）");
         if (d.orbitBoostPerHit > 0f) lines.Add($"当てるたびに全武器の公転が速く：+{d.orbitBoostPerHit * 100f:0}%（上限+{d.orbitBoostMax * 100f:0}%）");
         if (d.chainWall) lines.Add("一番近い敵との間に鎖を張って弾を削る（切れると張り直し）");
+        if (d.bleedPerHit > 0f) lines.Add($"出血を重ねる（3つまで。守り無視で毎秒{d.bleedPerHit * 100f:0}%）");
+        if (d.ringGuardCount > 0) lines.Add($"{d.ringGuardCount}つの環が周りを回って弾を削る");
+        if (d.spinGuardPooled) lines.Add("回る環は防ぐ力の総量が尽きるまで（尽きると叩きつけ）");
+        if (d.hookPullRadius > 0f) lines.Add($"近くの弾を鉤へ引き寄せる：半径 {d.hookPullRadius:0.#}");
+        if (d.miasmaSeconds > 0f) lines.Add($"瘴気の雲：{d.miasmaSeconds:0.#}秒・毎秒 最大HPの{d.miasmaRate * 100f:0.#}%");
+        if (d.curseMoveRate > 0f) lines.Add($"呪いの棘：動いた分だけ削る（{d.curseSeconds:0.#}秒）");
+        if (d.bloodCostPerBulletHp > 0f) lines.Add("消した弾のHPに比例してHPを払う（0.5〜3%）");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");

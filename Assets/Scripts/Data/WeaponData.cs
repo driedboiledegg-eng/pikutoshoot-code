@@ -536,6 +536,30 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("鎖が切れてから張り直すまでの秒数")]
     public float chainWallRefill = 3f;
 
+    [Header("=== 2026-11-09 7章の個性（黒曜の山刀・連環投刃・鉄輪刃・返し鉤の投索・瘴気の呪玉・呪棘の腕輪・血砂の数珠）===")]
+    [Tooltip("当てた敵に出血を重ねる（守りを無視して削る。3つまで）。1つの出血の毎秒ダメージ＝一撃×この割合（黒曜の山刀＝0.15。0なら無し）")]
+    public float bleedPerHit;
+    [Tooltip("本体は撃たず、この数の環がプレイヤーの周りを回り続けて弾を削る（連環投刃＝4。0なら無し）。環の絵は partSprites[0]")]
+    public int ringGuardCount;
+    [Tooltip("環が回る半径")]
+    public float ringGuardRadius = 1.1f;
+    [Tooltip("回転の守り（spinGuardSeconds）を「全体で防ぐ力（一撃×倍率）を持ち、触れた弾のHP分だけ減る」計算にする（鉄輪刃）。尽きるか時間切れで叩きつけ")]
+    public bool spinGuardPooled;
+    [Tooltip("守りの弾がこの半径の敵の弾を自分へ引き寄せる（返し鉤の投索＝1.0。0なら無し）")]
+    public float hookPullRadius;
+    [Tooltip("当たった所に瘴気の雲を残す秒数（瘴気の呪玉＝4。0なら無し）。絵は placedSprites")]
+    public float miasmaSeconds;
+    [Tooltip("雲の中の敵が1秒ごとに失う最大HPの割合（0.01＝1%）")]
+    public float miasmaRate = 0.01f;
+    [Tooltip("雲の半径")]
+    public float miasmaRadius = 1.2f;
+    [Tooltip("斬った敵に呪いの棘。1マス動くごとに一撃×この割合を削る（呪棘の腕輪＝0.3。0なら無し）")]
+    public float curseMoveRate;
+    [Tooltip("呪いの棘が残る秒数")]
+    public float curseSeconds = 3f;
+    [Tooltip("守りの弾が消した弾HP1につき払う最大HPの割合（血砂の数珠＝0.0002：弾HP100で2%。0.5〜3%にはさまれる。0なら無し）")]
+    public float bloodCostPerBulletHp;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

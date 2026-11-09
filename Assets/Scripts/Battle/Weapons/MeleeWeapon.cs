@@ -362,19 +362,32 @@ public class MeleeWeapon : WeaponBase
         int hits = 0;
         Vector3 s = BaseLocalScale;
         Sound.Play(Sound.MeleeSwing, 0.8f);
+        // ★ 2026-11-09 鉄輪刃：環は全体で防ぐ力（一撃×倍率）を持ち、触れた弾のHP分だけ減る。尽きるか時間切れで叩きつけ
+        bool pooled = weaponData != null && weaponData.spinGuardPooled;
+        float pool = strikeDamage * BlockMultiplier;
+        float reach = pooled ? Mathf.Max(slashRadius, attackRange * 0.8f) : slashRadius;
         while (t < duration)
         {
             t += Time.deltaTime;
             float k = Mathf.Clamp01(t / duration);
             SetMotionRotation(start + 1080f * k);
-            transform.localScale = s * (1f + 0.18f * Mathf.Sin(k * Mathf.PI));
+            transform.localScale = s * (pooled ? 1f : (1f + 0.18f * Mathf.Sin(k * Mathf.PI)));
+            bool exhausted = false;
             for (int i = WeaponProjectile.Active.Count - 1; i >= 0; i--)
             {
                 WeaponProjectile p = WeaponProjectile.Active[i];
                 if (p == null || !p.isEnemyProjectile) continue;
-                if (Vector2.Distance(p.transform.position, transform.position) > slashRadius) continue;
-                HandleBulletIntercept(p, strikeDamage);
+                if (Vector2.Distance(p.transform.position, transform.position) > reach) continue;
+                if (!pooled) { HandleBulletIntercept(p, strikeDamage); continue; }
+                if (WeaponAttributeSystem.GetResult(p.element, element, WeaponType.Defense) != CollisionResult.Cancel) continue;
+                HitEffectManager.PlayClashEffect(p.transform.position);
+                BattleEvents.RaisePlayerBlocked(p.transform.position);
+                if (pool < p.projectileHP) { p.projectileHP -= pool; pool = 0f; exhausted = true; break; }
+                pool -= p.projectileHP;
+                ProjectileFall.Drop(p, transform.position);
+                if (pool <= 0f) { exhausted = true; break; }
             }
+            if (exhausted) { while (hits < 3) { Strike(hits, 3); hits++; } break; }
             int should = Mathf.Min(3, Mathf.FloorToInt(k * 3f + 0.34f));
             while (hits < should) { Strike(hits, 3); hits++; }
             if (Random.value < 0.4f)
@@ -556,6 +569,11 @@ public class MeleeWeapon : WeaponBase
             if (holdSource == null) { MeleeCombo.Record(enemy, this); BattleEvents.RaiseEnemyHitByPlayer(weaponData, enemy); }   // ★ 2026-11-08 連携・結晶の杖
             if (weaponData != null && weaponData.attackDelaySeconds > 0f && holdSource == null) DelayEnemyAttack(enemy, weaponData.attackDelaySeconds);   // ★ 魔法剣
             if (weaponData != null && weaponData.orbitBoostPerHit > 0f && holdSource == null) WeaponBase.AddOrbitBoost(weaponData.orbitBoostPerHit, weaponData.orbitBoostMax);   // ★ 魔導手甲
+            if (weaponData != null && holdSource == null && !enemy.isObjective)
+            {
+                if (weaponData.bleedPerHit > 0f) Chapter7Hits.AddPoison(enemy, Mathf.Max(1f, dealt * weaponData.bleedPerHit), 3, 4f);   // ★ 黒曜の山刀：出血
+                if (weaponData.curseMoveRate > 0f) CurseThorns.Apply(enemy, weaponData, dealt, element);                          // ★ 呪棘の腕輪
+            }
             ApplyChapter3Hit(enemy);              // ★ 2026-10-30 つるはしの砕き・戦鎚の気絶
             ApplyChapter4Hit(enemy, dealt, center, index);   // ★ 2026-11-02 杭打ち機の後ろ抜き・鎖鋸・双剣の薬
             if (holdSource == null) Chapter5Hits.OnHitEnemy(weaponData, enemy, dealt, player != null ? player.GetComponent<PlayerController>() : null, center, element);   // ★ 5章
