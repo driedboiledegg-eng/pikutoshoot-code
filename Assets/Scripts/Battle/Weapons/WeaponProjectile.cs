@@ -49,6 +49,7 @@ public class WeaponProjectile : MonoBehaviour
 
     // フェーズ1
     private bool isPenetrating = false;
+    [HideInInspector] public bool forcePenetrate;   // ★ 2026-11-08 刻印に関係なく貫く（潮見の槍の大槍）
     private List<GameObject> hitEnemies = new List<GameObject>();
 
     // フェーズ2：追尾
@@ -175,7 +176,7 @@ public class WeaponProjectile : MonoBehaviour
         isCritical = critical;
 
         // 貫通チェック
-        isPenetrating = HasEffect(UniqueEffectType.Penetrate);
+        isPenetrating = HasEffect(UniqueEffectType.Penetrate) || forcePenetrate;
 
         // 追尾チェック
         isHoming = HasEffect(UniqueEffectType.Homing);

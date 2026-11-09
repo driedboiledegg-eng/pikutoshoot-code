@@ -154,7 +154,7 @@ public static class Chapter5SetupMenu
         WeaponData eSpear = Load("Assets/Resources/WeaponData/Chapter2/E2_LeafbladeSpear.asset");
         WeaponData eShield = Load("Assets/Resources/WeaponData/Chapter3/E3_IronGreatShield.asset");
         WeaponData eHandAxe = Load("Assets/Resources/WeaponData/Chapter1/E_HandAxe.asset");
-        WeaponData eBow = Load("Assets/Resources/WeaponData/Chapter2/E2_LeafBow.asset");
+        WeaponData eBow = Load("Assets/Resources/WeaponData/Chapter1/E1_HuntingBow.asset");
         if (eSword == null || eShield == null || eBow == null) Debug.LogWarning("5章：前の章の武器が見つかりません。先に「2章を作成」「3章を作成」を実行してください");
 
         // ━━━ アクセサリ ━━━

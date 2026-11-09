@@ -77,6 +77,18 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("武器のサイズ")]
     public Vector2 weaponScale = new Vector2(0.4f, 0.4f);
 
+    [Header("=== 2026-11-08 作り直しの絵（docs/WEAPON_ART_PLAN.md。Assets/assets/weapons/v2）===")]
+    [Tooltip("攻撃している間（構え・発射・直後）だけ差し替える絵。血の武器の「血が広がる」、開いた本など。無ければ待機の絵のまま")]
+    public Sprite attackSprite;
+    [Tooltip("弾の絵。projectilePrefab の絵をこれに差し替える（無ければプレハブの絵のまま）")]
+    public Sprite projectileSprite;
+    [Tooltip("弾の絵を使う時の弾の大きさ（プレハブの大きさの代わりに使う）")]
+    public float projectileSpriteScale = 1f;
+    [Tooltip("本体から離れて動く部品の絵（縄・鎖・鉄球・珠）。使い方は武器ごとのコードで決める")]
+    public Sprite[] partSprites;
+    [Tooltip("その場に残る物の絵（薔薇・岩・壁・雲・残像）。使い方は武器ごとのコードで決める")]
+    public Sprite[] placedSprites;
+
     [Header("=== 弾・エフェクト設定 ===")]
     [Tooltip("発射する弾のPrefab（遠距離のみ）")]
     public GameObject projectilePrefab;
@@ -395,6 +407,24 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Header("=== 2026-11-02 11章：魂を吸う（宰相の王笏）===")]
     [Tooltip("当てた時、近くの魂（倒れた英霊が残す光）を吸って、ダメージがその数だけ増える（1つにつき+50%）。魂は消える")]
     public bool soulDrain;
+
+    [Header("=== 2026-11-08 1章の個性（潮見の槍・狩猟弓・草刈り鎌）===")]
+    [Tooltip("この本数に1本、大きな弾になる（潮見の槍＝3）。0なら無し")]
+    public int bigShotEvery;
+    [Tooltip("大きな弾の威力の倍率")]
+    public float bigShotPower = 2f;
+    [Tooltip("大きな弾の大きさの倍率（絵が別なら1でよい）")]
+    public float bigShotScale = 1.25f;
+    [Tooltip("大きな弾の絵（無ければ弾の絵をそのまま大きく）")]
+    public Sprite bigShotSprite;
+    [Tooltip("大きな弾は敵を貫く")]
+    public bool bigShotPierce = true;
+    [Tooltip("射程いっぱいの距離で威力がこの倍率になる（狩猟弓＝1.5。近いほど1倍に近づく。0なら無し）")]
+    public float distancePowerMax;
+    [Tooltip("小さい敵（最大HPが smallTargetHpMax 以下）への威力の倍率（草刈り鎌＝2。0なら無し）")]
+    public float smallTargetBonus;
+    [Tooltip("「小さい敵」とみなす最大HPの上限")]
+    public float smallTargetHpMax = 60f;
 
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]

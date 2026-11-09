@@ -9,6 +9,7 @@ public class RangedWeapon : WeaponBase
 
     ClockworkSoldier soldier;   // ★ 2026-11-02 ゼンマイ兵：いま置いている兵
     float lastShotTime = -99f;  // ★ 7章 投石紐
+    int shotCounter;            // ★ 2026-11-08 潮見の槍：何本目か
 
     protected override void OnFiringEnter()
     {
@@ -30,6 +31,13 @@ public class RangedWeapon : WeaponBase
         damage *= Mathf.Lerp(1f, weaponData.idleChargeMax, idle);
         if (idle > 0.5f) SkillFx.Burst(transform.position, 0.2f, 1f + idle, new Color(1f, 0.9f, 0.6f, 0.7f), 0.25f);
         lastShotTime = Time.time;
+    }
+
+    // ★ 2026-11-08 狩猟弓：遠い敵ほど威力が上がる（射程いっぱいで distancePowerMax 倍）
+    if (weaponData != null && weaponData.distancePowerMax > 1f && target != null && holdSource == null)
+    {
+        float t = attackRange > 0.01f ? Mathf.Clamp01(Vector2.Distance(transform.position, target.transform.position) / attackRange) : 0f;
+        damage *= Mathf.Lerp(1f, weaponData.distancePowerMax, t);
     }
 
     bool isTripleShot = HasEffect(
@@ -331,6 +339,30 @@ public class RangedWeapon : WeaponBase
             transform.position + spawnOffset,
             Quaternion.identity);
 
+        // ★ 2026-11-08 潮見の槍：N本に1本が大きな弾（威力・大きさ・絵・貫通）
+        bool bigShot = false;
+        if (weaponData != null && weaponData.bigShotEvery > 0 && holdSource == null)
+        {
+            shotCounter++;
+            bigShot = shotCounter % weaponData.bigShotEvery == 0;
+            if (bigShot)
+            {
+                damage *= weaponData.bigShotPower;
+                scaleMultiplier *= weaponData.bigShotScale;
+                SkillFx.Burst(transform.position, 0.25f, 1.4f, new Color(0.6f, 0.95f, 0.9f, 0.7f), 0.25f);
+            }
+        }
+
+        // ★ 2026-11-08 作り直しの絵：弾の絵をプレハブの絵と差し替える（大きさも絵の設定に合わせる）
+        Sprite bulletLook = bigShot && weaponData.bigShotSprite != null ? weaponData.bigShotSprite
+            : (weaponData != null ? weaponData.projectileSprite : null);
+        if (bulletLook != null)
+        {
+            SpriteRenderer psr = proj.GetComponentInChildren<SpriteRenderer>();
+            if (psr != null) psr.sprite = bulletLook;
+            proj.transform.localScale = new Vector3(weaponData.projectileSpriteScale, weaponData.projectileSpriteScale, 1f);
+        }
+
             // ★ 遠距離攻撃音を再生する
         bool thrown = weaponData != null && weaponData.rangedMotion == RangedMotion.Throw;
         Sound.PlayFirst(thrown ? Sound.Throw : Sound.RangedShot, Sound.RangedShot, 0.8f,
@@ -377,6 +409,7 @@ public class RangedWeapon : WeaponBase
             float cycle = weaponData != null ? weaponData.firingDuration + weaponData.postFireDuration + weaponData.chargingDuration : 2f;
             wp.hitFeel = attackDamageMultiplier > 1f ? 1f : Mathf.Clamp((cycle - 0.8f) / 2.6f, 0.15f, 1f);
             wp.releaseShot = attackDamageMultiplier > 1f;   // ★ 溜め撃ちの弾（0章の弓兵のとどめに使う）
+            wp.forcePenetrate = bigShot && weaponData.bigShotPierce;   // ★ 2026-11-08 潮見の大槍は貫く
 
             // ★追加：ブーメランが戻ってくる先を
             //         「この武器（弓）自身」にする

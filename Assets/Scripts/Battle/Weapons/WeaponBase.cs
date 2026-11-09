@@ -656,7 +656,19 @@ public abstract class WeaponBase : MonoBehaviour
     {
         currentState = newState;
         stateTimer = 0f;
+        ApplyAttackSprite(newState);
         GameLog.Verbose($"{gameObject.name} → {newState}");
+    }
+
+    // ★ 2026-11-08 作り直しの絵：攻撃している間（構え・発射・直後）だけ attackSprite に差し替える
+    void ApplyAttackSprite(WeaponState state)
+    {
+        if (weaponData == null || weaponData.attackSprite == null) return;
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        if (sr == null) return;
+        bool attacking = state == WeaponState.Preparing || state == WeaponState.Firing || state == WeaponState.PostFire;
+        Sprite want = attacking ? weaponData.attackSprite : weaponData.weaponSprite;
+        if (want != null && sr.sprite != want) sr.sprite = want;
     }
 
     // ━━━ 2026-10-30 総掛かりの号令：射程・攻撃の間隔に関係なく、いま1回攻撃する ━━━

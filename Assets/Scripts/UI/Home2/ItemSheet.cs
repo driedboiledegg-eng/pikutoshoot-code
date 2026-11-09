@@ -244,6 +244,9 @@ public class ItemSheet : MonoBehaviour
         if (d.releaseVolley > 0) lines.Add($"離すと一斉射：{d.releaseVolley}発");
         if (d.bannerSeconds > 0f) lines.Add($"旗：{d.bannerSeconds:0.#}秒・半径 {d.bannerRadius:0.#}・×{d.bannerPower:0.##}");
         if (d.pullDistance > 0f) lines.Add($"引き寄せ：{d.pullDistance:0.#}");
+        if (d.bigShotEvery > 0) lines.Add($"{d.bigShotEvery}本に1本が大きな弾：×{d.bigShotPower:0.#}" + (d.bigShotPierce ? "・貫く" : ""));
+        if (d.distancePowerMax > 1f) lines.Add($"遠い敵ほど強い：射程いっぱいで×{d.distancePowerMax:0.#}");
+        if (d.smallTargetBonus > 1f) lines.Add($"小さい敵に×{d.smallTargetBonus:0.#}（最大HP {d.smallTargetHpMax:0}以下）");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");

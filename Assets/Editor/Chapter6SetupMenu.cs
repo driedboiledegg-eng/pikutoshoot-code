@@ -107,7 +107,7 @@ public static class Chapter6SetupMenu
         WeaponData eGreatsword = Load("Assets/Resources/WeaponData/Chapter2/E2_WardenGreatsword.asset");
         WeaponData eRustle = Load("Assets/Resources/WeaponData/Chapter2/E2_LeafRustleDagger.asset");
         WeaponData eSword = Load("Assets/Resources/WeaponData/Chapter2/E2_SlenderSword.asset");
-        WeaponData eBow = Load("Assets/Resources/WeaponData/Chapter2/E2_LeafBow.asset");
+        WeaponData eBow = Load("Assets/Resources/WeaponData/Chapter1/E1_HuntingBow.asset");
 
         AccessoryData medal = k.Accessory("MercenaryMedal_Data", "mercenary_medal", "傭兵の勲章", "実力主義の幹部の勲章。武器の攻撃が速くなる【仮：近接だけの効果は後で】", 1, AccessoryEffectType.AttackSpeedUp, new[] { 0.06f, 0.02f, 0.02f, 0.02f, 0.04f });
         AccessoryData hourglass = k.Accessory("Hourglass_Data", "hourglass", "砂時計", "少数精鋭の幹部の砂時計。スキルの待ち時間が短くなる【仮：強化の時間が延びる効果は後で】", 1, AccessoryEffectType.CooldownDown, new[] { 0.05f, 0.02f, 0.02f, 0.02f, 0.04f });

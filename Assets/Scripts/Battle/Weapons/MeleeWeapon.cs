@@ -100,6 +100,9 @@ public class MeleeWeapon : WeaponBase
         }
         if (weaponData.alchemyBurstRadius > 0f)
             Chapter4Hits.Alchemy(enemy, index % 2 == 0, dealt, weaponData.alchemyBurstRadius, weaponData.alchemyBurstRate, element);
+        // ★ 2026-11-08 鍬：当てた敵を土ごと自分の方へかき寄せる（近接でも pullDistance を使う）
+        if (weaponData.pullDistance > 0f && !enemy.isObjective)
+            Chapter4Hits.Pull(enemy, weaponData.pullDistance);
     }
 
     // 目標の位置を記録
@@ -483,8 +486,12 @@ public class MeleeWeapon : WeaponBase
             Vector2 dir = enemyPos - center;
             if (dir.sqrMagnitude < 0.01f && player != null) dir = enemyPos - player.position;
 
+            // ★ 2026-11-08 草刈り鎌：小さい敵（最大HPが低い）には威力が上がる
+            float strikeToThis = perEnemyDamage;
+            if (weaponData != null && weaponData.smallTargetBonus > 1f && holdSource == null && enemy.maxHP <= weaponData.smallTargetHpMax)
+                strikeToThis *= weaponData.smallTargetBonus;
             // ★ 相手の盾が受け止める（2026-10-23。MeleeParry）。全部消されたら当たらない
-            float dealt = weaponType == WeaponType.Attack ? MeleeParry.DefendEnemy(enemy, center, perEnemyDamage) : perEnemyDamage;
+            float dealt = weaponType == WeaponType.Attack ? MeleeParry.DefendEnemy(enemy, center, strikeToThis) : strikeToThis;
             if (dealt <= 0f) continue;
             enemy.TakeDamage(
                 dealt, strikeBreakRate, strikeCritical, element);
