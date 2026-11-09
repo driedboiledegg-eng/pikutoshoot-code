@@ -377,6 +377,30 @@ def boss_appear():
     return boss_call((1.0, 1.5, 1.6))
 
 
+@se('boss_death', LOUD_BIG)
+def boss_death():
+    """ボス・中ボスが倒れた：重い一撃で崩れ落ち（土ぼこり・石の欠片）、角笛が登場の時の張りつめた音（ファ）からミ→低いラへ下がって落ち着く"""
+    d = 2.8
+    parts = [(0.0, drum(1.4, 45, 0.9, 0.6) * 1.0),
+             (0.0, nz(body_thump(0.8, 55, 0.12, 0.5)) * 0.7),
+             (0.02, nz(swish(0.7, 900, 200, 0.9, 0.12, 0.7)) * 0.35)]   # 土ぼこり
+    for _ in range(14):   # 崩れた石の欠片（だんだんまばらに・小さく）
+        t0 = 0.06 + rng.exponential(0.22)
+        if t0 > 1.0: continue
+        parts.append((t0, hit_obj(0.15, rng.uniform(260, 700), 0.02, 'stone', 0.6) * rng.uniform(0.08, 0.22) * np.exp(-t0 * 2.5)))
+    rumble = lp(pink(1.6), 140, 4) * env_bell(n_of(1.6), 0.15, 1.2)   # 地面の揺れ
+    parts.append((0.0, nz(rumble) * 0.45))
+    hd, s1, s2 = 2.3, 0.45, 0.95
+    a2 = note('A2'); f = [a2 * 1.6, a2 * 1.5, a2]   # ファ → ミ → ラ
+    h = (horn(hd, pitch_steps(hd, f, (s1, s2), 0.18), 0.6, 0.2, 900, dips=(s1,))
+         + horn(hd, pitch_steps(hd, [x * 1.5 for x in f], (s1, s2), 0.18), 0.5, 0.25, 900, dips=(s1,)) * 0.3
+         + horn(hd, np.full(n_of(hd), note('A1')), 0.45, 0.4, 600) * 0.4)
+    h = h * np.linspace(1.0, 0.7, len(h))   # 終わりに向かって静まる
+    parts.append((0.2, nz(h) * 0.75))
+    parts.append((0.2 + s2, drum(1.2, 48, 0.5, 0.6) * 0.5))   # 落ち着いた所でやわらかく一打
+    return room(fade(mix(*parts, length=d), 0.001, 0.7), 0.35, 1.0)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]

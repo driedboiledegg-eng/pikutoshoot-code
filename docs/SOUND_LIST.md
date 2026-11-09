@@ -44,7 +44,7 @@
 | `enemy_hit` | 敵に当たった | 0.1〜0.2秒 | 自作 |
 | `enemy_hit_crit` | 会心で当たった（無ければ enemy_hit） | 0.2秒 | 自作 |
 | `enemy_death` | 敵が倒れた | 0.3〜0.5秒 | 自作 |
-| `boss_death` | ボス・中ボスが倒れた（無ければ enemy_death） | 1〜2秒 | — |
+| `boss_death` | ボス・中ボスが倒れた（無ければ enemy_death） | 1〜2秒 | 自作 |
 | `enemy_windup` | 武器を持たない敵が、ひっかく・かみつく前にためる | 0.3秒 | 自作 |
 | `player_hurt` | ダメージを受けた | 0.2秒 | 自作 |
 | `player_heal` | 回復した | 0.5秒 | 自作 |
