@@ -576,23 +576,29 @@ def jingle_gameover():
     return fade(x * np.clip((d - t) / 1.4, 0, 1) ** 1.3, 0.002, 0.01)   # 最後の 1.4秒でゆっくり消える
 
 
+def steal_sound(semi):
+    """steal の本体。semi：高さを何半音動かすか（音程の組み合わせはそのまま）"""
+    k = 2 ** (semi / 12)
+    d = 0.65
+    parts = [(0.0, hit_obj(0.25, 880 * k, 0.035, 'metal', 0.75) * 0.35),          # 武器が当たる
+             (0.0, hit_obj(0.35, note('A4') * k, 0.07, 'crystal', 0.65) * 0.4)]
+    n = n_of(0.45)
+    exc = pink(0.45) * env_bell(n, 0.35, 1.3) * turb(n, 30, 0.4) * 0.04
+    absorb = sum(nz(resonate(exc, f * k, 0.17, 'crystal', 0.01)) * a for f, a in ((note('A4'), 1.0), (note('E5'), 0.6), (note('A5'), 0.35)))
+    absorb = sweep_lp(absorb, np.geomspace(400, 4000, n), 0.8)   # 吸い込みながら明るくなる
+    parts.append((0.02, nz(absorb) * 0.35))
+    parts.append((0.02, nz(swish(0.3, 2000, 350, 1.4, 0.6, 0.5)) * 0.12))   # 内へ巻き込む風
+    c = chimes([note('E5') * k, note('A5') * k], 0.5, 0.09, 0.26, 'crystal', 0.6, 0.1)
+    parts.append((0.1, nz(c) * 0.45))
+    parts.append((0.0, nz(body_thump(0.22, 95, 0.05, 0.4)) * 0.35))   # 届いた手応え
+    x = room(mix(*parts, length=d), 0.15, 0.3)[:n_of(d)]
+    return soft(fade(x, 0.001, 0.12), 5000)
+
+
 @se('steal', LOUD_NORMAL - 1)
 def steal():
-    """敵から奪った（奪った物がコアに届いた瞬間・「奪取」の帯と同時）：武器がコアに当たる「カチン」→ コアが吸い込んで「フワーン」と共鳴 → 水晶が「ミ→ラ」と上がって手に入れた合図"""
-    d = 0.6
-    parts = [(0.0, hit_obj(0.2, 880, 0.03, 'metal', 0.8) * 0.35),          # 武器が当たる
-             (0.0, hit_obj(0.3, note('A4'), 0.06, 'crystal', 0.7) * 0.4)]
-    n = n_of(0.42)
-    exc = pink(0.42) * env_bell(n, 0.35, 1.3) * turb(n, 30, 0.4) * 0.04
-    absorb = sum(nz(resonate(exc, f, 0.15, 'crystal', 0.01)) * a for f, a in ((note('A4'), 1.0), (note('E5'), 0.6), (note('A5'), 0.35)))
-    absorb = sweep_lp(absorb, np.geomspace(500, 5000, n), 0.8)   # 吸い込みながら明るくなる
-    parts.append((0.02, nz(absorb) * 0.35))
-    parts.append((0.02, nz(swish(0.3, 2500, 500, 1.4, 0.6, 0.5)) * 0.12))   # 内へ巻き込む風
-    c = chimes([note('E5'), note('A5')], 0.45, 0.09, 0.22, 'crystal', 0.65, 0.1)
-    parts.append((0.1, nz(c) * 0.45))
-    parts.append((0.0, nz(body_thump(0.2, 110, 0.04, 0.4)) * 0.3))   # 届いた手応え
-    x = room(mix(*parts, length=d), 0.15, 0.3)[:n_of(d)]
-    return soft(fade(x, 0.001, 0.12), 6000)
+    """敵から奪った（奪った物がコアに届いた瞬間・「奪取」の帯と同時）：武器がコアに当たる「カチン」→ コアが吸い込んで「フワーン」と共鳴 → 水晶が「ミ→ラ」と上がって手に入れた合図。最初の版より1オクターブ低く（2026-11-09）"""
+    return steal_sound(-12)
 
 
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
