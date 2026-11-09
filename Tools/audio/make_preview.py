@@ -1,5 +1,5 @@
 # 自作の音を並べた試聴ページ（HTML・音はページの中に入れる）を作る（2026-11-09）
-#   python3 Tools/audio/make_preview.py <出力先.html> [--extra <見出し> <wav のフォルダ>]（聞き比べ用の音を先頭に足す）
+#   python3 Tools/audio/make_preview.py <出力先.html> [--extra <見出し> <wav のフォルダ>]（聞き比べ用の音を先頭に足す）[--no-bgm]（BGM の全体を入れない。ページの上限 16MB を超える時）
 # スマホのブラウザでも聞けるように。make_se.py の各音の説明（関数の最初の行）を一緒に出す
 import os, re, sys, base64, html, subprocess, tempfile
 
@@ -21,7 +21,7 @@ def small(path):
     """長い音（BGM）は、スマホでも聞ける小さな形式（AAC）にして入れる（macOS の afconvert）"""
     if os.path.getsize(path) < 1_500_000 or not path.endswith('.wav'): return path, 'audio/wav' if path.endswith('.wav') else 'audio/mp4'
     out = os.path.join(tempfile.gettempdir(), 'preview_' + os.path.basename(path)[:-4] + '.m4a')
-    subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '128000', path, out], check=True)
+    subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '96000', path, out], check=True)
     return out, 'audio/mp4'
 
 
@@ -38,6 +38,8 @@ def main():
     args = sys.argv[1:]
     out = args.pop(0)
     sections = {}
+    no_bgm = '--no-bgm' in args
+    if no_bgm: args.remove('--no-bgm')
     while '--extra' in args:
         i = args.index('--extra'); title, folder = args[i + 1], args[i + 2]; del args[i:i + 3]
         sections[title] = [row(os.path.splitext(f)[0], '', os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith(('.wav', '.m4a'))]
@@ -45,7 +47,7 @@ def main():
         p = os.path.join(SE, name + '.wav')
         if group != '書き出し' and os.path.exists(p):
             sections.setdefault(group, []).append(row(name, desc, p))
-    bgm = [row(os.path.splitext(f)[0], '曲', os.path.join(BGM, f)) for f in sorted(os.listdir(BGM)) if f.endswith('.wav')] if os.path.isdir(BGM) else []
+    bgm = [row(os.path.splitext(f)[0], '曲', os.path.join(BGM, f)) for f in sorted(os.listdir(BGM)) if f.endswith('.wav')] if os.path.isdir(BGM) and not no_bgm else []
     if bgm: sections['BGM'] = bgm
     total = sum(len(v) for v in sections.values())
     body = ''.join(f'<section><h2>{g}<small>{len(r)}</small></h2><ul>{"".join(r)}</ul></section>' for g, r in sections.items())

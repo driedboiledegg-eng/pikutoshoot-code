@@ -17,7 +17,7 @@
 | ファイル | 役目 |
 |---|---|
 | `Tools/audio/sfxlib.py` | 合成の部品（ノイズ・叩いた物の響き・弦・風切り・残響・大きさ揃え・wav と .meta の書き出し） |
-| `Tools/audio/make_preview.py` | 試聴ページ（音をページの中に入れた HTML）を作る。長い音（BGM）は macOS の afconvert で AAC（128kbps）にして入れる（ページの上限 16MB のため）。`python3 Tools/audio/make_preview.py <出力先.html>`。スマホでも聞けるよう claude.ai の非公開ページ（https://claude.ai/artifact/TTDiB3HHo6FyzdJ2xBzDz5）に載せている。音を作るたびに作り直して同じURLに上げる |
+| `Tools/audio/make_preview.py` | 試聴ページ（音をページの中に入れた HTML）を作る。長い音（BGM）は macOS の afconvert で AAC（96kbps）にして入れる（ページの上限 16MB のため。超える時は `--no-bgm` で BGM の全体を入れない）。`python3 Tools/audio/make_preview.py <出力先.html>`。スマホでも聞けるよう claude.ai の非公開ページ（https://claude.ai/artifact/TTDiB3HHo6FyzdJ2xBzDz5）に載せている。音を作るたびに作り直して同じURLに上げる |
 | `Tools/audio/make_bgm.py` | BGM の作り方（2026-11-09〜）。楽器（竪琴・弦の合奏・独奏の弦・笛・低い弦・はじく低い弦・刻む弦・手で叩く太鼓・低い角笛・地鳴り・水晶の鐘・風）は倍音を1本ずつ重ねて作る（長い曲でも速い）。`python3 Tools/audio/make_bgm.py <名前> [--out <フォルダ>]`。切れ目なくくり返すよう、曲の終わりからはみ出した響きを頭に重ねる（低音を削るのはその前。後でやると頭で段差ができる）。ステレオ |
 | `Tools/audio/make_se.py` | 効果音1つずつの作り方。`python3 Tools/audio/make_se.py`（まだファイルが無い音だけ）、`python3 Tools/audio/make_se.py block gold`（指定した物だけ作り直す）、`--all`（全部作り直す）、`--out <フォルダ>`（聞き比べ用に別の場所へ） |
 
