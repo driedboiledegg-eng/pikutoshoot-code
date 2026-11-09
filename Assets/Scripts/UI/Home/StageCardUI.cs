@@ -244,6 +244,8 @@ public class StageCardUI : MonoBehaviour
         yield return new WaitForSecondsRealtime(0.25f);
 
         // ② 鍵がガタガタ震え、金色の光がにじむ
+        // ★ 2026-11-09：解放の音は、震える → 紙がめくれる → 表になって光る の流れに時間を合わせてあるので、ここ（震え始め）で鳴らす
+        Sound.Play(Sound.UiUnlock, 1f, null, 0.05f, 0f);
         PlayFlash(new Color(UnlockGold.r, UnlockGold.g, UnlockGold.b, 0.35f));
         yield return StartCoroutine(ShakeCard(0.35f, 6f));
 
@@ -270,7 +272,6 @@ public class StageCardUI : MonoBehaviour
         PlayFlash(UnlockGold);
         PlayRing(UnlockGold);
         Haptics.Light();
-        Sound.Play(Sound.UiUnlock);   // ★ 2026-10-26
         for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
         {
             transform.localScale = rest * (1f + 0.08f * Mathf.Sin(t / 0.3f * Mathf.PI));
