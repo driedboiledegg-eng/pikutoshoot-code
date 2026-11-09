@@ -944,4 +944,10 @@ Unity を開くと、新しいフォルダ（`Assets/assets/ground_snowfield`・
 - [ ] 倍率が未設定だった守りの武器9本（短剣×2・ブーメラン・マルチボウ・光線銃・反射盾・守りの札・敵の護符・３本）が、Inspector で 3 になっている（前は 5 扱い）。明示的に値を入れてある武器は変わらない
 - [ ] 0章〜1章で守りの弾が敵の弾を消す手応えが極端に弱くなっていない（未設定の9本は主に試し用・敵用）
 
+## 2026-11-08 その132（武器の絵の作り直し：切り出した276枚の取り込み）
+- [ ] Windows の Unity で `Assets/assets/weapons/v2/` を取り込み、`.png.meta` が276枚できる。取り込み設定が Sprite・PPU 32・Point・圧縮なし・ピボット中央になっている（`PixelArtImportPostprocessor` が `weapons/` 以下に効く）
+- [ ] できた `.png.meta` を全部コミットしてプッシュする（コミットしないと Mac 側で設定がずれる）
+- [ ] 何枚か（ch1_old_wooden_sword_idle・ch5_blood_blade_attack・ch1_hunting_bow_bullet_arrow）をシーンに置いて、大きさが今の武器（高さ90〜100px）と並べて違和感が無いか見る。細い矢が見えるか
+- [ ] 血の武器の待機→攻撃（ch8_war_god_blood_fist_idle / _attack）の大きさの差が、公転の見た目で分かるか
+
 ## これから足す物
