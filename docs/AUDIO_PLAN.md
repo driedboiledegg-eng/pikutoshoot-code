@@ -10,6 +10,7 @@
 | ファイル | 役目 |
 |---|---|
 | `Tools/audio/sfxlib.py` | 合成の部品（ノイズ・叩いた物の響き・弦・風切り・残響・大きさ揃え・wav と .meta の書き出し） |
+| `Tools/audio/make_preview.py` | 試聴ページ（音をページの中に入れた HTML）を作る。`python3 Tools/audio/make_preview.py <出力先.html>`。スマホでも聞けるよう claude.ai の非公開ページ（https://claude.ai/artifact/TTDiB3HHo6FyzdJ2xBzDz5）に載せている。音を作るたびに作り直して同じURLに上げる |
 | `Tools/audio/make_se.py` | 効果音1つずつの作り方。`python3 Tools/audio/make_se.py`（全部）、`python3 Tools/audio/make_se.py block gold`（指定した物だけ）、`--out <フォルダ>`（聞き比べ用に別の場所へ） |
 
 - 名前ごとに乱数を決めているので、作り直しても同じ音になる。音を変えたい時は make_se.py のその音の関数を直して作り直す
