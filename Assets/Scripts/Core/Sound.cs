@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using System.Collections;
 using System.Collections.Generic;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -93,7 +94,11 @@ public static class Sound
         float now = Time.unscaledTime;
         if (lastPlayed.TryGetValue(name, out float t) && now - t < minInterval) return;
         lastPlayed[name] = now;
-        Player.Instance.PlayOneShot(clip, volume, pitchJitter);
+        // ★ 2026-11-09：ジングル（jingle_ で始まる音）は曲なので高さを揺らさない（揺らすと前の音と音程がずれて濁る）。
+        //   鳴らす時は、鳴っている他の効果音をすばやく小さくする（ボスが倒れる音などと重なって音が割れないように）
+        bool jingle = name.StartsWith("jingle_");
+        AudioSource used = Player.Instance.PlayOneShot(clip, volume, jingle ? 0f : pitchJitter);
+        if (jingle) Player.Instance.DuckOthers(used, 0.25f, 0.08f);
     }
 
     // 1つ目が無ければ2つ目（会心の音 → ふつうの音、など）
@@ -140,13 +145,32 @@ public static class Sound
             }
         }
 
-        public void PlayOneShot(AudioClip clip, float volume, float pitchJitter)
+        public AudioSource PlayOneShot(AudioClip clip, float volume, float pitchJitter)
         {
             AudioSource s = sources[next];
             next = (next + 1) % sources.Count;
             s.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
             s.volume = Mathf.Clamp01(volume) * GameSettings.SeVolume;
             s.PlayOneShot(clip);
+            return s;
+        }
+
+        // except 以外の、鳴っている音を time 秒で今の大きさの to 倍にする（次にその場所で鳴らす時に大きさは戻る）
+        public void DuckOthers(AudioSource except, float to, float time)
+        {
+            foreach (AudioSource s in sources)
+                if (s != except && s.isPlaying) StartCoroutine(Duck(s, to, time));
+        }
+
+        static IEnumerator Duck(AudioSource s, float to, float time)
+        {
+            float from = s.volume;
+            for (float t = 0f; t < time; t += Time.unscaledDeltaTime)
+            {
+                s.volume = Mathf.Lerp(from, from * to, t / time);
+                yield return null;
+            }
+            s.volume = from * to;
         }
     }
 

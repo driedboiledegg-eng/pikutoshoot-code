@@ -463,6 +463,36 @@ def boss_name_mid():
     return boss_intro(1.7, False)
 
 
+@se('jingle_clear', LOUD_BIG - 1)   # 鳴る時に他の音は小さくなる（Sound.cs）が、ボスが倒れる音の余韻と重なっても割れないよう少し控えめに
+def jingle_clear():
+    """ステージクリア：ラの長調の勝利のファンファーレ。角笛が「ミ・ラ・ド#・ミ」と上がって和音で伸び、太鼓「ドン・ドドン」、水晶のきらめき（プレイヤーのコア）。boss_death の角笛がラに落ち着いた流れを明るく受け継ぐ"""
+    d = 3.4
+    parts = [(0.0, drum(1.0, 52, 0.85, 0.4) * 0.6),   # 画面のフラッシュ・衝撃波と同時
+             (0.0, nz(swish(0.5, 2000, 300, 0.9, 0.05, 0.6)) * 0.3)]
+    seq = [(0.0, 'E3', 0.2), (0.16, 'A3', 0.2), (0.32, 'C#4', 0.2)]   # 上がっていく短い音
+    for t0, nn, dd in seq:
+        parts.append((t0, horn(dd + 0.1, note(nn), 0.9, 0.025, 1300) * 0.55))
+        parts.append((t0, horn(dd + 0.1, note(nn) / 2, 0.7, 0.03, 900) * 0.3))   # 1オクターブ下で厚く
+    top = 0.48   # 和音で伸ばす
+    hd = d - top
+    chord = (horn(hd, note('E4'), 0.9, 0.04, 1300, ) * 0.5
+             + horn(hd, note('C#4'), 0.85, 0.05, 1200) * 0.4
+             + horn(hd, note('A3'), 0.8, 0.05, 1100) * 0.55
+             + horn(hd, note('E3'), 0.7, 0.06, 1000) * 0.45
+             + horn(hd, note('A2'), 0.6, 0.06, 900) * 0.6)
+    parts.append((top, nz(chord) * 0.85))
+    parts.append((0.24, drum(0.8, 58, 0.6) * 0.5))
+    parts.append((0.32, drum(0.8, 58, 0.7) * 0.6))
+    parts.append((top, drum(1.4, 46, 0.9, 0.5) * 1.0))
+    c = chimes([note(n) for n in ('A5', 'C#6', 'E6', 'A6', 'C#7')], 2.2, 0.07, 0.6, 'crystal', 0.5, 0.25)   # 水晶のきらめき
+    parts.append((top + 0.05, nz(c) * 0.3))
+    parts.append((top, wind_swell(1.6, 500, 2500, 2.0, 0.3) * 0.12))
+    x = room(mix(*parts, length=d), 0.3, 0.9)[:n_of(d)]
+    x = hp(x, 90) + lp(x, 90) * 0.5
+    t = np.arange(len(x)) / SR
+    return fade(x * np.clip((d - t) / 1.0, 0, 1) ** 1.3, 0.002, 0.01)   # 最後の 1秒でゆっくり消える
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
