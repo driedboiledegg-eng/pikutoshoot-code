@@ -601,6 +601,22 @@ def steal():
     return steal_sound(-12)
 
 
+@se('pickup', LOUD_NORMAL - 2)
+def pickup():
+    """落ちている武器を拾った（吸い寄せられてコアに届き、周りを回り始める瞬間）：柔らかい「コトン」→ くるりと一周する風 → 水晶が「ミ→ラ」と下がって収まる（steal は上がる。高さの帯は steal と同じ）"""
+    d = 0.5
+    parts = [(0.0, hit_obj(0.2, 330, 0.03, 'wood', 0.55) * 0.4),          # 届いた「コトン」
+             (0.0, hit_obj(0.2, 440, 0.025, 'metal', 0.5) * 0.15),
+             (0.0, nz(body_thump(0.2, 100, 0.04, 0.35)) * 0.3)]
+    n = n_of(0.32)
+    swirl = swish(0.32, 350, 1100, 1.6, 0.4, 0.3) * (0.55 + 0.45 * np.sin(2 * np.pi * 6 * np.arange(n) / SR - 1.2))   # 回りながら近づいて離れる
+    parts.append((0.03, nz(swirl) * 0.2))
+    c = chimes([note('E4'), note('A3')], 0.42, 0.11, 0.24, 'crystal', 0.5, 0.1)
+    parts.append((0.06, nz(c) * 0.45))
+    x = room(mix(*parts, length=d), 0.14, 0.25)[:n_of(d)]
+    return soft(fade(x, 0.001, 0.1), 4500)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
