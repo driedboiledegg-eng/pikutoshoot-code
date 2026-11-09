@@ -312,6 +312,50 @@ def wave_start():
     return wave_call(1.5)
 
 
+def pitch_steps(d, freqs, times, glide=0.08):
+    """freqs[0] で始まり、times[i] 秒で freqs[i+1] へなめらかに移る高さの線（何段でも）"""
+    t = np.arange(n_of(d)) / SR
+    lf = np.full(len(t), np.log(freqs[0]))
+    for i, at in enumerate(times):
+        k = 0.5 + 0.5 * np.tanh((t - at - glide / 2) / (glide / 4))
+        lf += k * (np.log(freqs[i + 1]) - np.log(freqs[i]))
+    return np.exp(lf)
+
+
+def boss_call(steps):
+    """ボスの登場：太鼓の連打で溜める → 大きな「ドン」で角笛 → 2回高さが変わる → 長い余韻"""
+    d = 3.2
+    roll_end = 0.62
+    parts = []
+    # 連打：だんだん速く・強く（ドロロロ…）
+    t, gap = 0.0, 0.11
+    while t < roll_end - 0.03:
+        a = 0.15 + 0.45 * (t / roll_end) ** 1.5
+        parts.append((t, drum(0.4, 74, 0.3 + 0.3 * t / roll_end, 0.12) * a * rng.uniform(0.85, 1.0)))
+        t += gap * rng.uniform(0.9, 1.1); gap = max(0.045, gap * 0.9)
+    s1, s2 = roll_end + 0.5, roll_end + 1.0   # 高さが変わる時
+    parts.append((roll_end, drum(1.2, 66, 0.8, 0.45) * 1.1))   # 大きな「ドン」
+    parts.append((roll_end + s1 - roll_end - 0.08, drum(0.7, 74, 0.6) * 0.55))
+    parts.append((s1, drum(0.9, 70, 0.75, 0.35) * 0.85))
+    parts.append((s2 - 0.08, drum(0.7, 74, 0.65) * 0.6))
+    parts.append((s2, drum(1.4, 62, 0.85, 0.5) * 1.1))
+    hd = d - roll_end - 0.05
+    tt = (s1 - roll_end, s2 - roll_end)
+    f = [note('A2') * r for r in steps]
+    h = (horn(hd, pitch_steps(hd, f, tt), 0.7, 0.15, 1000, dips=tt)
+         + horn(hd, pitch_steps(hd, [x * 1.5 for x in f], tt), 0.6, 0.18, 1000, dips=tt) * 0.3
+         + horn(hd, np.full(n_of(hd), note('A1')), 0.5, 0.3, 600) * 0.45)   # 下で低い角笛が支える（重さ）
+    h = h * np.clip(np.linspace(0.75, 1.15, len(h)), 0, None)   # 後ろほど強く
+    parts.append((roll_end + 0.02, nz(h) * 0.9))
+    return room(fade(mix(*parts, length=d), 0.002, 0.6), 0.35, 0.9)
+
+
+@se('boss_appear', LOUD_BIG)
+def boss_appear():
+    """ボス・中ボスの登場：太鼓の連打で溜め →「ドン」で角笛 → ラ→ミ→ファと上がり、最後に半音ぶつかって張りつめる（wave_start の長い版）"""
+    return boss_call((1.0, 1.5, 1.6))
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]

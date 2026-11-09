@@ -53,12 +53,13 @@
 | 名前 | 作り | 長さ |
 |---|---|---|
 | wave_start | Wave の開始：太鼓「ドン・ドドン」＋ なめらかな角笛が「ドドン」で5度上がる（ラ→ミ。出陣の合図）。角笛はざらつきを抑えた柔らかい音（案 B2）。オクターブ上がる版も作れる（`wave_call(2.0)`） | 1.49秒 |
+| boss_appear | ボス・中ボスの登場（ボスが現れる演出の時。ボスの Wave でもその前に wave_start が鳴る）：wave_start の長い版。太鼓の連打で溜め →「ドン」で角笛 → ラ→ミ→ファと上がり、最後に半音ぶつかって張りつめる。下で低い角笛が支える。勇ましい版（ラ→ミ→高いラ）は `boss_call((1.0, 1.5, 2.0))` | 3.41秒 |
 
 - 効果音ラボの melee_swing・ranged_shot・enemy_hit・skill_cast（mp3）は外した。戻す時は `git checkout b330a480 -- Assets/Resources/Audio/SE/<名前>.mp3 Assets/Resources/Audio/SE/<名前>.mp3.meta`（同じ名前の .wav は消す。同じ名前が2つあるとどちらが鳴るか決まらない）
 - 前は置いていなかったので鳴らなかった音（throw・block・enemy_death・player_hurt など）が、これから鳴るようになる
 
 ## これから作る物（順番）
-2. 戦闘の流れの効果音（残り）：boss_appear・boss_death・jingle_clear・jingle_gameover・steal・pickup・gold（ジングル2つを作ったら、効果音ラボの残りの mp3 を外す）
+2. 戦闘の流れの効果音（残り）：boss_death・jingle_clear・jingle_gameover・steal・pickup・gold（ジングル2つを作ったら、効果音ラボの残りの mp3 を外す）
 3. UI の効果音：ui_tap・ui_tab・ui_equip・ui_unequip・ui_upgrade・ui_decompose・ui_buy・ui_stamp・ui_unlock
 4. BGM：bgm_battle・bgm_boss・bgm_home（1〜2分で切れ目なくくり返す。ステレオ）
 5. 章ごとの戦闘のBGM：bgm_battle_ch0〜ch4。`Sound.cs` に ch2〜ch4 の名前を足す。**章で選ぶ処理は `Assets/Scripts/Battle/StageScrollManager.cs`（56行目あたり）にあり、今は0章か1章かしか見ていない**。このファイルは別のセッションの範囲なので、直す時に相談する（例：`Sound.BattleBgmFor(章)` を Sound.cs に作り、StageScrollManager からそれを呼ぶ1行だけ直す）
@@ -70,4 +71,5 @@
 - [ ] 1：武器を何本も持って連射した時、音がうるさすぎず、こもりすぎてもいない（振る・撃つ・当たるの聞き分けができる）
 - [ ] 1：大きさの釣り合い（当たる音が多く重なってもうるさすぎない。ダメージ・倒れる音は聞き逃さない）。直したい音は名前と「大きい/小さい/軽い/こもる」などを書いてもらえれば作り直す
 - [ ] 2：Wave の始まりで wave_start（太鼓と角笛）が鳴る。ボスの Wave で BGM と重なってもうるさすぎない
+- [ ] 2：ボスの登場の演出で boss_appear が鳴り、直前の wave_start と続けて聞いても変でない（重なりすぎない）
 - [ ] 1：スマホのスピーカーで、ドスッ（player_hurt）・ドサッ（enemy_death）が聞こえる
