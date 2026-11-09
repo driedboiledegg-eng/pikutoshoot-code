@@ -301,5 +301,5 @@
 **次にやること**
 1. 章ごとの表を見直したら、武器のプロンプトを `docs/WEAPON_PROMPTS.md` に書く（1武器1シート。升の順と内容。`CHAPTER*_PROMPTS.md` の古い武器の節はそのまま残し、使わない）。1章は見本として書いた（2026-11-08）
 2. 1章と12章の木剣を最初に並べて作り、血の武器の見本（血刃・血砂の数珠）を次に作って比率を確かめる
-3. 切り出し→決まりの大きさに縮める→ `WeaponData` の `weaponSprite`・`projectilePrefab`・分離や設置の絵の欄に付ける（新しい欄は刻印の作り直しと一緒に `WeaponData` に足す）
+3. 切り出し→決まりの大きさに縮める：`Tools/cut_weapon_sheets.py`（2026-11-08 作った。升の名前と大きさは中の CELLS。`--check` で数だけ確かめ、`ch1_` のように名前で絞れる。出力は `Assets/assets/weapons/v2/<シート名>_<升名>.png`。細い物（矢・鎖・縄）は縮める前に太らせる。`--contact` で4倍の一覧が `ArtSource/work/weapons_v2/` に出る）→ `WeaponData` の `weaponSprite`・`projectilePrefab`・分離や設置の絵の欄に付ける（新しい欄は刻印の作り直しと一緒に `WeaponData` に足す）。**Windows の Unity で初めて取り込んだ時に出る `.png.meta` は必ずコミットする**（取り込み設定は `PixelArtImportPostprocessor` が武器用＝中央ピボットにする）
 4. `docs/PROJECTILES.md` はこの文書に統合し、古い一覧は消す
