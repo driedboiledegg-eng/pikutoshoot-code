@@ -148,12 +148,56 @@ def rumble(dur, vel=0.3):
     return (x + lp(noise(dur), 300, 2) * np.sin(np.pi * np.arange(n) / n) ** 2 * 0.05) * vel
 
 
-def waves(dur, vel=0.2):
-    """打ち寄せる波：ノイズがゆっくりふくらんで引く（8秒くらいで1回）"""
+def waves(dur, vel=0.2, period=7.5, edge=0.0):
+    """打ち寄せる波：ノイズがゆっくりふくらんで引く（period 秒で1回）。
+    edge 秒の頭と終わりをなめらかに出入りさせる（曲の長さ＋edge で置くと、はみ出した終わりが頭に重なり、切れ目なくつながる）"""
     n = n_of(dur); t = np.arange(n) / SR
-    env = (0.35 + 0.65 * np.clip(np.sin(2 * np.pi * t / 7.5 + rng.uniform(0, 6.3)), 0, 1) ** 2)
+    env = (0.35 + 0.65 * np.clip(np.sin(2 * np.pi * t / period + rng.uniform(0, 6.3)), 0, 1) ** 2)
+    if edge > 0: env = env * np.clip(t / edge, 0, 1) ** 0.5 * np.clip((dur - t) / edge, 0, 1) ** 0.5
     x = lp(pink(dur), 1600, 2) * env + lp(hp(noise(dur), 2000, 2), 5000, 2) * env ** 3 * 0.15
     return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def leaves(dur, vel=0.1, edge=0.0):
+    """葉ずれ：風が通るたびに、細かい葉の音（紙の音の部品）がふくらむ"""
+    import make_se
+    n = n_of(dur); t = np.arange(n) / SR
+    gust = 0.25 + 0.75 * np.clip(lp(rng.standard_normal(n), 0.4, 2) / 0.02, 0, 1)
+    c = make_se.crackle(dur, 900 * gust, gust, (0.3, 1.0), 3500, 700)
+    x = lp(c, 3500, 2) + lp(pink(dur), 1200, 2) * gust * 0.3
+    if edge > 0: x = x * np.clip(t / edge, 0, 1) ** 0.5 * np.clip((dur - t) / edge, 0, 1) ** 0.5
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def bird(vel=0.05):
+    """遠くの小鳥：短い口笛のような音が上がって下がる（2〜4回さえずる）。遠いので小さく、高い音は落とす"""
+    out = []
+    f0 = rng.uniform(2200, 3000)
+    for i in range(rng.integers(2, 5)):
+        d = rng.uniform(0.05, 0.09)
+        n = n_of(d); t = np.arange(n) / SR
+        f = f0 * (1 + 0.25 * np.sin(np.pi * t / d)) * (1 + 0.01 * np.sin(2 * np.pi * 35 * t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        out.append((np.sin(ph) + 0.15 * np.sin(2 * ph)) * np.sin(np.pi * t / d) ** 2)
+        out.append(np.zeros(n_of(rng.uniform(0.04, 0.09))))
+    x = np.concatenate(out)
+    return lp(x, 3800, 2) * vel
+
+
+def twig(vel=0.1):
+    """枝が折れる「パキッ」（遠く・小さく）"""
+    import make_se
+    x = make_se.plate(0.1, rng.uniform(500, 800), 0.008, 1.2, 10)
+    return lp(x / (np.abs(x).max() + 1e-9), 3000, 2) * vel
+
+
+def beast_call(vel=0.08):
+    """遠くの獣の鳴き声（鹿のような、下がっていく呼び声）。遠くの部屋の響きは曲の残響に任せる"""
+    import make_se
+    d = 1.2
+    f = 330 * np.exp(-np.arange(n_of(d)) / SR / 0.9) + 140
+    x = make_se.horn(d, f, 0.4, 0.15, 600)
+    return lp(x, 1800, 2) * vel
 
 
 def bell(f, dur, vel=0.4):
@@ -643,6 +687,104 @@ def sketch_ch1_wild_c():
     for p, nn in ((2, 'E6'), (10, 'A5'), (18, 'C6'), (26, 'E6')):
         s.add(p, bell(hz(nn), 3.0, 0.06), rng.uniform(-0.6, 0.6))
     return s.render(0.3, 2.4)
+
+
+# ── 1章ステージ1（砂浜）：試作C「海辺から森へ」を仕上げる ──
+SHORE_A = [('A2', 'E3', 'A3', 'C4', 'E4'), ('D3', 'A3', 'D4', 'F#4', 'A4'), ('A2', 'E3', 'A3', 'C4', 'E4'), ('G2', 'D3', 'G3', 'B3', 'D4'),
+           ('F2', 'C3', 'F3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('A2', 'E3', 'A3', 'C4', 'E4'), ('A2', 'E3', 'A3', 'C4', 'E4')]
+SHORE_B = [('F2', 'C3', 'F3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('E2', 'B2', 'E3', 'G3', 'B3'), ('A2', 'E3', 'A3', 'C4', 'E4'),
+           ('D3', 'A3', 'D4', 'F4', 'A4'), ('E2', 'B2', 'E3', 'G3', 'B3'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('E2', 'B2', 'E3', 'G#3', 'B3')]
+SHORE_MEL = [(0, 'E5', 1), (1, 'D5', .5), (1.5, 'C5', .5), (2, 'A4', 2), (4, 'F#5', 1), (5, 'E5', 1), (6, 'D5', 2),
+             (8, 'C5', 1), (9, 'D5', 1), (10, 'E5', 2), (12, 'D5', 1.5), (13.5, 'B4', .5), (14, 'G4', 2),
+             (16, 'A4', 1), (17, 'C5', 1), (18, 'F5', 2), (20, 'E5', 1), (21, 'D5', 1), (22, 'B4', 2), (24, 'C5', 1), (25, 'B4', 1), (26, 'A4', 2), (28, 'A4', 4)]
+
+
+def shore_bar(s, st, ch, drums=1.0):
+    """海辺から森への1小節：竪琴の分散和音・軽い手太鼓・低い弦"""
+    arp(s, st, ch, [0, 2, 3, 4, 3, 2], 2 / 3, 0.32, -0.35)
+    for p, low, v in ((0, True, 0.35), (1.5, False, 0.2), (2, True, 0.25), (3, False, 0.2)):
+        s.add(st + p, hand_drum(v * drums, low), 0.1 if low else 0.3)
+    s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.15), -0.1)
+
+
+@song('bgm_battle_ch1_s1')
+def bgm_battle_ch1_s1():
+    """1章ステージ1（砂浜）「海辺から森へ」（試作C から）：ラのドリア・96・32小節（約1分20秒）で切れ目なくくり返す。
+    1〜8 波の音・竪琴の伴奏に笛の旋律・水晶の鐘・軽い手太鼓 → 9〜16 笛に独奏の弦が答える →
+    17〜24 和音が変わり（ファ→ソ→ミ短→ラ短…）、笛が低く歌う・鐘が増える → 25〜32 旋律が戻り、竪琴が1オクターブ上で重なる。頭のラへ"""
+    s = Song(96, 32)
+    prog = SHORE_A + SHORE_A + SHORE_B + SHORE_A
+    for b, ch in enumerate(prog):
+        shore_bar(s, b * 4, ch, 0.8 if b // 8 == 2 else 1.0)
+    for p, nn, l in SHORE_MEL:
+        s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.14), 0.2)
+        s.add(32 + p, flute(hz(nn), l * s.beat * 0.92, 0.13), 0.2)
+        s.add(96 + p, flute(hz(nn), l * s.beat * 0.92, 0.15), 0.2)
+        s.add(96 + p, harp(hz(nn) * 2, l * s.beat, 0.12), -0.3)
+    answer = [(2, 'C4', 2), (6, 'B3', 2), (10, 'C4', 2), (14, 'D4', 2), (18, 'A3', 2), (22, 'G3', 2), (26, 'E4', 2), (30, 'C4', 2)]
+    for p, nn, l in answer:   # 9〜16：独奏の弦が答える
+        s.add(32 + p, solo(hz(nn), l * s.beat * 0.95, 0.16), -0.15)
+    melB = [(0, 'A4', 2), (2, 'C5', 1), (3, 'A4', 1), (4, 'B4', 2), (6, 'D5', 2), (8, 'B4', 1), (9, 'G4', 1), (10, 'E4', 2), (12, 'A4', 4),
+            (16, 'F4', 1), (17, 'A4', 1), (18, 'D5', 2), (20, 'B4', 1), (21, 'G4', 1), (22, 'E4', 2), (24, 'A4', 2), (26, 'C5', 2), (28, 'B4', 2), (30, 'G#4', 2)]
+    for p, nn, l in melB:
+        s.add(64 + p, flute(hz(nn), l * s.beat * 0.92, 0.13), 0.1)
+    L = 32 * 4 * s.beat
+    s.add(0, waves(L + 3.0, 0.12, L / 10, 3.0), -0.5); s.add(0, waves(L + 3.0, 0.1, L / 11, 3.0), 0.5)   # 波：曲の長さ＋3秒（終わりが頭に重なって切れ目なく）
+    for p, nn in ((2, 'E6'), (10, 'A5'), (18, 'C6'), (26, 'E6'), (66, 'A5'), (70, 'E6'), (78, 'C6'), (86, 'A5'), (90, 'E6'), (98, 'E6'), (114, 'A5')):
+        s.add(p, bell(hz(nn), 3.0, 0.06), rng.uniform(-0.6, 0.6))
+    return s.render(0.3, 2.4)
+
+
+# ── 1章ステージ2・3（荒れた森・けもの道）の試作：海辺から森へと同じ楽器で、波の代わりに森の音。野生動物の気配 ──
+@song('sketch_ch1_forest_a')
+def sketch_ch1_forest_a():
+    """A 木漏れ日の森：竪琴と笛・葉ずれ・遠くの小鳥・水晶の鐘・軽い手太鼓（ラのドリア・96）"""
+    s = Song(96, 8)
+    prog = [('A2', 'E3', 'A3', 'C4', 'E4'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'B3', 'D4'),
+            ('A2', 'E3', 'A3', 'C4', 'E4'), ('D3', 'A3', 'D4', 'F#4', 'A4'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('E2', 'B2', 'E3', 'G3', 'B3')]
+    for b, ch in enumerate(prog):
+        shore_bar(s, b * 4, ch, 0.9)
+    mel = [(0, 'A4', 1), (1, 'C5', 1), (2, 'E5', 2), (4, 'D5', 1), (5, 'B4', 1), (6, 'G4', 2),
+           (8, 'A4', 1), (9, 'C5', .5), (9.5, 'D5', .5), (10, 'E5', 1), (11, 'G5', 1), (12, 'F#5', 2), (14, 'D5', 2),
+           (16, 'E5', 1.5), (17.5, 'D5', .5), (18, 'C5', 2), (20, 'A4', 1), (21, 'C5', 1), (22, 'D5', 2), (24, 'C5', 1), (25, 'B4', 1), (26, 'G4', 2), (28, 'E4', 2), (30, 'B4', 2)]
+    for p, nn, l in mel:
+        s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.13), 0.2)
+    L = 8 * 4 * s.beat
+    s.add(0, leaves(L + 3.0, 0.07, 3.0), -0.4); s.add(0, leaves(L + 3.0, 0.06, 3.0), 0.4)
+    for p in (3.5, 13, 21.5, 29):
+        s.add(p, bird(0.035), rng.uniform(-0.8, 0.8))
+    for p, nn in ((2, 'E6'), (18, 'A5')):
+        s.add(p, bell(hz(nn), 3.0, 0.05), rng.uniform(-0.6, 0.6))
+    return s.render(0.3, 2.4)
+
+
+@song('sketch_ch1_forest_b')
+def sketch_ch1_forest_b():
+    """B 獣の気配：はじく低い弦が忍び足のように進み、低い弦が影の旋律。竪琴と笛・葉ずれ・枝の折れる音・遠くの獣の鳴き声（ラのドリア・96）"""
+    s = Song(96, 8)
+    prog = [('A2', 'E3', 'A3', 'C4', 'E4'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('E2', 'B2', 'E3', 'G3', 'B3'),
+            ('A2', 'E3', 'A3', 'C4', 'E4'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('E2', 'B2', 'E3', 'G#3', 'B3')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        arp(s, st, ch, [2, 3, 4, 3], 1.0, 0.25, -0.35)
+        for p, m in ((0, 1), (1.5, 1), (2, 1.5), (3.5, 1)):   # 忍び足（はじく低い弦）
+            s.add(st + p, pizz(hz(ch[0]) * m, 0.4), -0.15)
+        for p, low, v in ((0, True, 0.3), (2.5, True, 0.22), (3, False, 0.15)):
+            s.add(st + p, hand_drum(v, low), 0.1 if low else 0.3)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.13), -0.1)
+    mel = [(0, 'E5', 2), (2, 'D5', 1), (3, 'C5', 1), (4, 'B4', 3), (7, 'A4', 1), (8, 'C5', 2), (10, 'B4', 1), (11, 'G4', 1), (12, 'E4', 4),
+           (16, 'E5', 2), (18, 'D5', 1), (19, 'C5', 1), (20, 'D5', 2), (22, 'B4', 2), (24, 'C5', 2), (26, 'A4', 2), (28, 'G#4', 4)]
+    for p, nn, l in mel:
+        s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.12), 0.2)
+    shadow = [(0, 'A3', 4), (4, 'G3', 4), (8, 'F3', 4), (12, 'E3', 4), (16, 'A3', 4), (20, 'B3', 4), (24, 'C4', 4), (28, 'B3', 4)]
+    for p, nn, l in shadow:
+        s.add(p, solo(hz(nn), l * s.beat * 0.95, 0.12), -0.2)
+    L = 8 * 4 * s.beat
+    s.add(0, leaves(L + 3.0, 0.07, 3.0), -0.4); s.add(0, leaves(L + 3.0, 0.06, 3.0), 0.4)
+    s.add(6.5, twig(0.08), 0.6); s.add(22.7, twig(0.07), -0.5)
+    s.add(13, beast_call(0.07), -0.7)
+    s.add(27, bird(0.03), 0.7)
+    return s.render(0.32, 2.6)
 
 
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
