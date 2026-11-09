@@ -11,11 +11,15 @@ using System.Collections;
 //     ・槍の間合い（holdRange）を保ち、横に歩いて狙いを外す（周回する武器に当たりにくい）
 //     ・lungeInterval ごとに「踏み込み」：赤く光ってため → 一気に近づいて槍で突く（BasePower × lungeDamageRate）→ 元の間合いまで下がる
 //     ・HP が phase2Hp を切ると、踏み込みの間隔が短く・横歩きが速く・槍を投げる間隔も短くなる
+//   Swordsman（村長）：
+//     ・中距離（holdRange。周回する武器の外側）を保ち、ゆっくり横に歩く
+//     ・lungeInterval ごとに「切り込み」：短くためて一気に近づき、近接の武器（EnemyMeleeWeapon）で斬って、すぐ退避
+//     ・iaiEvery 回に1回は「居合」：長くためて白く光り（予兆）、とても速く踏み込んで iaiDamageRate 倍の一撃。その後退避
 //   画面の外へは出ない（カメラの範囲の内側で止まる）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class BossMovement : MonoBehaviour
 {
-    public enum Pattern { GateGuard }
+    public enum Pattern { GateGuard, Swordsman }
 
     [Tooltip("動きの型")]
     public Pattern pattern = Pattern.GateGuard;
@@ -46,6 +50,16 @@ public class BossMovement : MonoBehaviour
     [Tooltip("下がる速さ（moveSpeed に対する倍率）")]
     public float retreatSpeedMul = 1.9f;
 
+    [Header("=== 居合（Swordsman）===")]
+    [Tooltip("何回に1回を居合にするか（0 で居合なし）")]
+    public int iaiEvery = 2;
+    [Tooltip("居合のため（秒）")]
+    public float iaiWindup = 0.9f;
+    [Tooltip("居合の踏み込みの速さ（moveSpeed に対する倍率）")]
+    public float iaiSpeedMul = 5.5f;
+    [Tooltip("居合の一撃の倍率（近接の武器の一撃に掛ける）")]
+    public float iaiDamageRate = 2f;
+
     [Header("=== HP が減ってから ===")]
     [Tooltip("この HP 割合を切ると構えを変える（0 で変えない）")]
     public float phase2Hp = 0.5f;
@@ -63,6 +77,8 @@ public class BossMovement : MonoBehaviour
     EnemyController enemy;
     EnemyVisualController visual;
     EnemyWeapon[] weapons;
+    EnemyMeleeWeapon melee;      // Swordsman：近接の武器で斬る
+    int lungeCount;
     State state = State.Hold;
     float lungeTimer;
     float strafeDir = 1f;
@@ -79,6 +95,7 @@ public class BossMovement : MonoBehaviour
     {
         visual = GetComponent<EnemyVisualController>();
         weapons = GetComponentsInChildren<EnemyWeapon>();
+        melee = GetComponentInChildren<EnemyMeleeWeapon>();
         lungeTimer = lungeInterval * 0.6f;   // 出てきてすぐには踏み込まない
         strafeDir = Random.value < 0.5f ? -1f : 1f;
         strafeTimer = Random.Range(strafeFlip.x, strafeFlip.y);
@@ -134,18 +151,26 @@ public class BossMovement : MonoBehaviour
     {
         busy = true;
         state = State.Lunge;
+        lungeCount++;
+        bool swords = pattern == Pattern.Swordsman && melee != null;
+        bool iai = swords && iaiEvery > 0 && lungeCount % iaiEvery == 0;
+        float windup = iai ? iaiWindup : lungeWindup;
+        float speedMul = iai ? iaiSpeedMul : lungeSpeedMul;
+        float reach = swords ? Mathf.Max(0.8f, melee.attackRange * 0.9f) : lungeReach;
 
-        // 予兆：赤く光ってためる（何をしてくるか分かるように）
+        // 予兆：光ってためる（何をしてくるか分かるように）。居合は白く長く、ふつうの踏み込みは赤く短く
         Sound.Play(Sound.EnemyWindup, 0.7f, null, 0.1f);
-        SkillFx.Burst(transform.position + Vector3.up * 0.3f, 1.1f, 0.5f, new Color(1f, 0.3f, 0.2f, 0.55f), lungeWindup, SkillFx.Glow);
-        if (visual != null) visual.Flash(lungeWindup * 0.5f);
+        Color glow = iai ? new Color(0.85f, 0.95f, 1f, 0.7f) : new Color(1f, 0.3f, 0.2f, 0.55f);
+        SkillFx.Burst(transform.position + Vector3.up * 0.3f, iai ? 1.6f : 1.1f, 0.4f, glow, windup, SkillFx.Glow);
+        if (visual != null) visual.Flash(windup * 0.5f);
         float t = 0f;
-        while (t < lungeWindup)
+        while (t < windup)
         {
             if (Dead) { busy = false; yield break; }
             t += Time.deltaTime;
             yield return null;
         }
+        if (iai) SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.3f, 2.0f, new Color(0.9f, 0.97f, 1f, 0.6f), 0.25f, SkillFx.Ring);
 
         // 近づく：相手（分身・呼び出した動物がいればそちら）を追いかけて、届く所まで速く寄る
         Transform standIn = EnemyTargets.For(transform.position, null);
@@ -158,13 +183,24 @@ public class BossMovement : MonoBehaviour
             if (enemy.Status != null && enemy.Status.Stunned) { yield return null; continue; }
             Vector3 to = victim.position - transform.position; to.z = 0f;
             dist = to.magnitude;
-            if (dist <= lungeReach) break;
-            transform.position += to.normalized * enemy.MoveSpeedNow * lungeSpeedMul * Time.deltaTime;
+            if (dist <= reach) break;
+            transform.position += to.normalized * enemy.MoveSpeedNow * speedMul * Time.deltaTime;
             t += Time.deltaTime;
             yield return null;
         }
 
-        // 突く：届いていればダメージ
+        // 斬る（Swordsman）：近接の武器を振る。居合は倍率を掛ける。振った後、少し間を置いてから退避
+        if (swords && victim != null && !Dead)
+        {
+            if (dist <= reach + 0.4f) melee.StrikeNow(iai ? iaiDamageRate : lungeDamageRate);
+            yield return new WaitForSeconds(iai ? 0.35f : 0.5f);
+            lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
+            state = State.Retreat;
+            busy = false;
+            yield break;
+        }
+
+        // 突く（GateGuard）：届いていればダメージ
         if (victim != null && !Dead)
         {
             Vector3 to = victim.position - transform.position; to.z = 0f;

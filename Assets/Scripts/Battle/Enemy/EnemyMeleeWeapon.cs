@@ -165,6 +165,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (dist <= attackRange)
         {
             attackTimer = 0f;
+            strikeScale = 1f;   // ふつうの一撃（StrikeNow の倍率を残さない）
             AttackPlayer();
         }
     }
@@ -176,6 +177,18 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (player == null) return false;
         attackTimer = 0f;
         return StrikePlayer();
+    }
+
+    // ★ 2026-11-09 ボス固有の動き（BossMovement）：いま振る（距離は呼び出し側が詰めてある）。
+    //   scale は一撃の倍率（居合など）。型の動きで振れれば一撃の瞬間に、振れなければその場で当てる
+    [System.NonSerialized] public float strikeScale = 1f;
+    public bool StrikeNow(float scale = 1f)
+    {
+        if (player == null) return false;
+        attackTimer = 0f;
+        strikeScale = Mathf.Max(0.1f, scale);
+        AttackPlayer();
+        return true;
     }
 
     const float BulletWatchRange = 2.2f;
@@ -329,7 +342,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
     {
         EnemyController ec = GetComponentInParent<EnemyController>();
         float bp = ec != null ? ec.BasePower : 0f;   // スキルの強化込み
-        lastStrikeDamage = (attackPower * SkillStatus.Power(this) + bp * OwnerPowerShare) * attackReferenceRate;
+        lastStrikeDamage = (attackPower * SkillStatus.Power(this) + bp * OwnerPowerShare) * attackReferenceRate * strikeScale;
         // ★ 2026-11-02 8章：体で撃つ・返す拳
         if (weaponData != null && ec != null)
         {
