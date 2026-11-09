@@ -1037,6 +1037,72 @@ def sketch_ch1_chief_c():
     return s.render(0.3, 2.2)
 
 
+# ── 1章ステージ8のボス「村長」：試作A「長の威厳」（ボスらしさ）と C「最後の守り人」（人物像）を合わせる ──
+CHIEF_A = [('A2', 'E3', 'A3', 'C4', 'E4'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('D3', 'A3', 'D4', 'F4', 'A4'), ('E2', 'B2', 'E3', 'G#3', 'B3'),
+           ('A2', 'E3', 'A3', 'C4', 'E4'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('E2', 'B2', 'E3', 'G#3', 'B3')]
+CHIEF_C = [('A2', 'E3', 'A3', 'C4'), ('F2', 'C3', 'F3', 'A3'), ('G2', 'D3', 'G3', 'B3'), ('E2', 'B2', 'E3', 'G#3'),
+           ('A2', 'E3', 'A3', 'C4'), ('D3', 'A3', 'D4', 'F4'), ('F2', 'C3', 'F3', 'A3'), ('E2', 'B2', 'E3', 'G#3')]
+CHIEF_MEL = [(0, 'A4', 3), (3, 'C5', 1), (4, 'D5', 2), (6, 'E5', 2), (8, 'F5', 4), (12, 'E5', 2), (14, 'D5', 2),
+             (16, 'C5', 3), (19, 'B4', 1), (20, 'A4', 2), (22, 'B4', 2), (24, 'G#4', 8)]   # 長の威厳の旋律を、半分の速さの長い音で
+
+
+def chief_drive(s, st, ch, strong=1.0):
+    """最後の守り人の駆ける刻み（はじく弦・太鼓・刻む弦）"""
+    import make_se
+    for i in range(8):
+        s.add(st + i * 0.5, pizz(hz(ch[0]) * (2 if i in (2, 6) else 1), (0.5 if i % 2 == 0 else 0.32) * strong), -0.2)
+    for p, v in ((0, 0.6), (1.5, 0.4), (2, 0.55), (3, 0.4), (3.5, 0.3)):
+        s.add(st + p, make_se.drum(0.6, 54, 0.75, 0.3) * v * 0.7 * strong, 0.0)
+    for i in range(4): s.add(st + i + 0.5, hand_drum(0.2 * strong, False), 0.3)
+    for k in ch[1:4]:
+        s.add(st, tremolo(hz(k), 4.0 * s.beat, 0.1 * strong), rng.uniform(-0.5, 0.5))
+
+
+def chief_majesty(s, st, ch, vel=1.0):
+    """長の威厳（半分の速さ）：2拍ごとの儀式の大太鼓・弦の和音・低い角笛"""
+    import make_se
+    s.add(st, make_se.drum(1.2, 46, 0.85, 0.5) * 0.6 * vel, 0.0)
+    s.add(st + 2, make_se.drum(1.0, 52, 0.7, 0.4) * 0.45 * vel, 0.0)
+    s.add(st + 3.5, hand_drum(0.3 * vel, True), 0.1)
+    for k in ch[1:]:
+        s.add(st, strings(hz(k), 4.0 * s.beat, 0.1 * vel, att=0.3, rel=0.8), rng.uniform(-0.5, 0.5))
+    s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.3 * vel), -0.1)
+    s.add(st, low_horn(hz(ch[0]), 4.0 * s.beat * 0.97, 0.16 * vel), 0.0)
+
+
+@song('bgm_boss_ch1_s8')
+def bgm_boss_ch1_s8():
+    """1章ステージ8（村長の家の前）のボス「村長」：試作A「長の威厳」と C「最後の守り人」を合わせた（ボスの重みで、村を守る最後の人を包む）。
+    ラの短調・120・32小節（約1分4秒）で切れ目なくくり返す。
+    1〜8 威厳（半分の速さの大太鼓・弦の和音・低い角笛・荘厳な旋律）→ 9〜16 守り人（駆けるはじく弦・刻む弦・太鼓・村の旋律を悲壮に）→
+    17〜24 見せ場（角笛が荘厳な旋律を堂々と、下で駆ける刻みが続く）→ 25〜32 一番激しい所（角笛の呼び声が加わる）。頭の威厳へ戻る"""
+    s = Song(120, 32)
+    for b in range(32):
+        st = b * 4; sec = b // 8
+        if sec == 0:   # 登場してすぐの所なので、しぼんで聞こえないよう強めに
+            chief_majesty(s, st, CHIEF_A[b % 8], 1.35)
+        elif sec == 1:
+            chief_drive(s, st, CHIEF_C[b % 8])
+        elif sec == 2:
+            chief_majesty(s, st, CHIEF_A[b % 8], 0.8)
+            chief_drive(s, st, CHIEF_A[b % 8][:4], 0.75)
+        else:
+            chief_drive(s, st, CHIEF_C[b % 8], 1.1)
+    for p, nn, l in CHIEF_MEL:   # 1〜8：荘厳な旋律（独奏の弦＋低い角笛）
+        s.add(p, solo(hz(nn), l * s.beat * 0.95, 0.3), 0.2)
+        s.add(p, low_horn(hz(nn) / 2, l * s.beat * 0.95, 0.2), -0.2)
+    for base in (32, 96):   # 9〜16・25〜32：村の旋律を短調に寄せて悲壮に
+        for p, nn, l in VILLAGE_MEL:
+            s.add(base + p, solo(hz(nn.replace('F#', 'F')), l * s.beat * 0.88, 0.25 if base == 32 else 0.27), 0.2)
+    for p, nn, l in CHIEF_MEL:   # 17〜24：角笛が荘厳な旋律を堂々と
+        s.add(64 + p, low_horn(hz(nn), l * s.beat * 0.95, 0.28), 0.15)
+        s.add(64 + p, low_horn(hz(nn) / 2, l * s.beat * 0.95, 0.16), -0.15)
+        s.add(64 + p, solo(hz(nn), l * s.beat * 0.95, 0.14), 0.3)
+    for p in (32, 48, 96, 104, 112, 120):   # 角笛の呼び声
+        s.add(p, low_horn(hz('A2'), 1.5, 0.26), -0.1); s.add(p + 1.5, low_horn(hz('E3'), 2.0, 0.26), -0.1)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 
 
