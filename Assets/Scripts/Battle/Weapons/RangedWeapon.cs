@@ -360,6 +360,8 @@ public class RangedWeapon : WeaponBase
         {
             SpriteRenderer psr = proj.GetComponentInChildren<SpriteRenderer>();
             if (psr != null) psr.sprite = bulletLook;
+            // プレハブにコマ送り（Animator）が付いていると絵を戻してしまうので止める（葉の球など）
+            foreach (Animator an in proj.GetComponentsInChildren<Animator>()) an.enabled = false;
             proj.transform.localScale = new Vector3(weaponData.projectileSpriteScale, weaponData.projectileSpriteScale, 1f);
         }
 
