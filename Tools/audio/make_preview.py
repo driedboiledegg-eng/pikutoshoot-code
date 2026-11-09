@@ -1,5 +1,5 @@
 # 自作の音を並べた試聴ページ（HTML・音はページの中に入れる）を作る（2026-11-09）
-#   python3 Tools/audio/make_preview.py <出力先.html>
+#   python3 Tools/audio/make_preview.py <出力先.html> [--extra <見出し> <wav のフォルダ>]（聞き比べ用の音を先頭に足す）
 # スマホのブラウザでも聞けるように。make_se.py の各音の説明（関数の最初の行）を一緒に出す
 import os, re, sys, base64, html
 
@@ -26,8 +26,12 @@ def row(name, desc, path):
 
 
 def main():
-    out = sys.argv[1]
+    args = sys.argv[1:]
+    out = args.pop(0)
     sections = {}
+    while '--extra' in args:
+        i = args.index('--extra'); title, folder = args[i + 1], args[i + 2]; del args[i:i + 3]
+        sections[title] = [row(os.path.splitext(f)[0], '', os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith('.wav')]
     for group, name, desc in docs_of(os.path.join(os.path.dirname(__file__), 'make_se.py')):
         p = os.path.join(SE, name + '.wav')
         if group != '書き出し' and os.path.exists(p):

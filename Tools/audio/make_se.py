@@ -14,7 +14,7 @@ OUT = os.path.join(ROOT, 'Assets', 'Resources', 'Audio', 'SE')
 
 RECIPES = {}   # 名前 → (作る関数, 大きさ)
 # 大きさ：一番大きい 50ミリ秒の平均（dB）。よく鳴る音は小さく、たまの出来事は大きく
-LOUD_OFTEN, LOUD_NORMAL, LOUD_BIG = -17, -14, -11
+LOUD_RAPID, LOUD_OFTEN, LOUD_NORMAL, LOUD_BIG = -19, -17, -14, -11   # RAPID：振る・撃つ・当たる（何本もの武器で重なる）
 
 
 def se(name, loud=LOUD_NORMAL):
@@ -46,6 +46,18 @@ def burst(d, lo, hi, tau, color='white'):
     return bp(src, lo, hi) * env_exp(n_of(d), tau)
 
 
+def dum(f0, f1, d, tau, drv=2.0, curve=3.0):
+    """音程のある重いドッ。低い基音に、歪みで倍音を足す（スマホのスピーカーでも重さが聞こえるように）"""
+    n = n_of(d)
+    x = sine(glide(f0, f1, d, curve), d) * env_exp(n, tau) * env_ad(n, 0.0015, 0.3)
+    return drive(x, drv)
+
+
+def soft(x, fc=3000):
+    """高い音を落として耳に刺さらないようにする（たくさん重なっても疲れない）"""
+    return lp(x, fc, 4)
+
+
 def click(lo=2000, hi=9000, d=0.006):
     return burst(d, lo, hi, d / 3)
 
@@ -69,32 +81,34 @@ def note(name):
 
 
 # ━━━━━━━━━━ 武器 ━━━━━━━━━━
-@se('melee_swing', LOUD_OFTEN)
+# 2026-11-09 作り直し：武器を何本も持つので、振る・撃つ・当たる音はたくさん重なる。
+# 現実の音に寄せず「重くて聞きやすい」音にする：高いシャー（ノイズ）を入れない・中低音の音程で重さ・短く切る
+@se('melee_swing', LOUD_RAPID)
 def melee_swing():
-    """剣の素振り：短く鋭いヒュッ"""
-    a = whoosh(0.22, 700, 2600, 1100, q=1.8, peak=0.38)
-    b = whoosh(0.22, 300, 900, 400, q=1.2, peak=0.42, color='pink') * 0.5
-    return fade(a + b)
+    """振る：低く丸いブンッ（高いヒュッは入れない）"""
+    d = 0.13
+    air = sweep_bp(pink(d), glide(220, 650, d, 0.6), 1.1) * env_bell(n_of(d), 0.4, 1.4)
+    body = dum(150, 95, d, 0.05, drv=2.0) * 0.45
+    return soft(fade(air + body, 0.004, 0.02), 2500)
 
 
-@se('ranged_shot', LOUD_OFTEN)
+@se('ranged_shot', LOUD_RAPID)
 def ranged_shot():
-    """弓：弦のビンッ ＋ 矢が飛ぶシュッ"""
-    s = pluck(98, 0.25, damp=0.990, bright=0.35)
-    s = lp(s, 2200) * env_exp(n_of(0.25), 0.07)
-    tw = sine(glide(260, 180, 0.25, 2), 0.25) * env_exp(n_of(0.25), 0.04) * 0.4
-    air = whoosh(0.2, 2500, 5000, 3000, q=2.2, peak=0.15) * 0.45
-    return fade(mix(click(1500, 6000) * 0.6, s + tw, (0.01, air), length=0.26))
+    """撃つ：こもった軽いポン（弓・魔法・銃のどれにも合うように）"""
+    d = 0.11
+    pop = dum(420, 190, d, 0.03, drv=1.8, curve=4)
+    puff = lp(pink(d), 900) * env_exp(n_of(d), 0.012) * 0.6
+    return soft(fade(pop + puff, 0.001, 0.02), 3000)
 
 
 @se('throw', LOUD_OFTEN)
 def throw():
-    """投げる：回る重い武器のヒュンヒュン"""
-    d = 0.34
-    w = whoosh(d, 350, 1300, 600, q=1.3, peak=0.35)
-    spin = 0.55 + 0.45 * np.sin(2 * np.pi * phase(glide(22, 14, d), n_of(d)))
-    low = whoosh(d, 150, 400, 200, q=1.0, peak=0.3, color='pink') * 0.6
-    return fade((w * spin + low))
+    """投げる：低いフォン（回る重さ）"""
+    d = 0.18
+    w = sweep_bp(pink(d), glide(160, 520, d, 0.7), 1.0) * env_bell(n_of(d), 0.35, 1.3)
+    spin = 0.6 + 0.4 * np.sin(2 * np.pi * phase(glide(20, 13, d), n_of(d)))
+    body = dum(200, 120, d, 0.06, drv=1.6) * 0.4
+    return soft(fade(w * spin + body, 0.004, 0.03), 2200)
 
 
 @se('charge_full', LOUD_NORMAL)
@@ -117,59 +131,51 @@ def release():
     return fade(drive(reverb(out, 0.35, 0.15), 1.6), 0.001, 0.05)
 
 
-@se('block', LOUD_NORMAL)
+@se('block', LOUD_OFTEN)
 def block():
-    """盾で防ぐ：金属のガキン（短く止まる）"""
-    d = 0.3
-    m = modal(470, METAL, [0.14, 0.09, 0.06, 0.04, 0.03, 0.02], d, detune=0.01)
-    m2 = modal(1250, METAL, [0.06, 0.04, 0.03, 0.02], d) * 0.5
-    hit = burst(0.05, 800, 7000, 0.008) * 1.2
-    body = thump(d, 180, 90, 0.04) * 0.7
-    return fade(drive(mix(hit, m + m2, body, length=d), 1.8), 0.0005, 0.04)
+    """防ぐ：鈍いゴンッ（金属っぽさは少しだけ。耳に刺さらないように）"""
+    d = 0.18
+    m = modal(260, METAL[:4], [0.07, 0.045, 0.03, 0.02], d, amps=[1, 0.5, 0.25, 0.12], detune=0.01) * 0.6
+    body = dum(240, 140, d, 0.045, drv=2.2)
+    return soft(fade(body + m, 0.001, 0.03), 2800)
 
 
-@se('bullet_fall', LOUD_OFTEN-3)
+@se('bullet_fall', LOUD_OFTEN-4)
 def bullet_fall():
-    """はじかれた弾が床に落ちる：カラン、カン"""
+    """はじかれた弾が落ちる：小さなコトッ、コッ"""
     def tick(f, a):
-        m = modal(f, WOOD + [8.1], [0.04, 0.02, 0.012, 0.008], 0.12, detune=0.03)
-        return mix(click(1500, 6000, 0.004) * 0.5, m) * a
-    return fade(mix(tick(1500, 1.0), (0.11, tick(1620, 0.55)), (0.18, tick(1580, 0.3)), (0.22, tick(1650, 0.15)), length=0.32))
+        return (dum(f, f * 0.8, 0.06, 0.012, drv=1.5) + modal(f * 1.9, WOOD, [0.02, 0.01, 0.006], 0.06) * 0.3) * a
+    return soft(fade(mix(tick(520, 1.0), (0.1, tick(560, 0.45)), (0.16, tick(540, 0.2)), length=0.24)), 3000)
 
 
 # ━━━━━━━━━━ 当たる・倒す ━━━━━━━━━━
-@se('enemy_hit', LOUD_OFTEN)
+@se('enemy_hit', LOUD_RAPID)
 def enemy_hit():
-    """当たる：ズバッ（何度も鳴るので短く、低音で重さ）"""
-    d = 0.14
-    slash = burst(d, 1200, 6500, 0.025) * 0.9
-    body = thump(d, 170, 60, 0.04) * 0.6
-    crunch = burst(d, 250, 1200, 0.018, 'pink') * 0.8
-    return fade(drive(slash + body + crunch, 2.2), 0.0005, 0.02)
+    """当たる：短く重いドッ（一番多く鳴るので、高い音を入れず一瞬で消える）"""
+    d = 0.09
+    body = dum(230, 85, d, 0.028, drv=2.6, curve=3)
+    knock = lp(pink(d), 1200) * env_exp(n_of(d), 0.006) * 0.5
+    return soft(fade(body + knock, 0.0008, 0.015), 2400)
 
 
-@se('enemy_hit_crit', LOUD_NORMAL)
+@se('enemy_hit_crit', LOUD_OFTEN)
 def enemy_hit_crit():
-    """会心：重いズバァッ ＋ 刃の残響"""
-    d = 0.32
-    slash = burst(d, 1000, 8000, 0.045) * 1.0
-    slash2 = whoosh(0.12, 6000, 2500, 1500, q=1.5, peak=0.1) * 0.6
-    body = thump(d, 150, 40, 0.08) * 1.2
-    crunch = burst(d, 200, 1500, 0.035, 'pink') * 0.9
-    ring = modal(1900, BAR, [0.2, 0.12, 0.07, 0.04], d) * 0.25
-    out = mix(slash + body + crunch, slash2, (0.01, ring), length=d)
-    return fade(reverb(drive(out, 2.5), 0.4, 0.2), 0.0005, 0.05)
+    """会心：ドゴッ（ふつうの当たりより低く太く、少し長い。少しだけ響く）"""
+    d = 0.2
+    low = dum(170, 55, d, 0.06, drv=2.8) * 1.0
+    mid = dum(460, 210, d, 0.03, drv=2.0) * 0.5
+    knock = lp(pink(d), 1600) * env_exp(n_of(d), 0.01) * 0.6
+    out = soft(low + mid + knock, 2800)
+    return fade(reverb(out, 0.25, 0.12, damp=2500), 0.0008, 0.04)
 
 
-@se('enemy_death', LOUD_NORMAL)
+@se('enemy_death', LOUD_OFTEN)
 def enemy_death():
-    """敵が倒れる：ドサッ（体が床に落ちる ＋ 装備がこすれる）"""
-    fall = thump(0.35, 160, 60, 0.09) * 0.9
-    dust = bp(pink(0.35), 180, 2200) * env_exp(n_of(0.35), 0.08) * 1.6
-    rustle = bp(noise(0.25), 1500, 5000) * env_bell(n_of(0.25), 0.2, 1.5) * 0.25
-    clank = modal(900, METAL, [0.05, 0.03, 0.02, 0.01], 0.12) * 0.25
-    out = mix(rustle, (0.06, fall + dust), (0.09, clank), (0.2, thump(0.2, 80, 50, 0.05) * 0.4), length=0.5)
-    return fade(reverb(drive(out, 1.5), 0.35, 0.12), 0.002, 0.06)
+    """敵が倒れる：やわらかいボフッ（たくさん倒れても重くならないように）"""
+    d = 0.24
+    poof = bp(pink(d), 150, 1300) * env_ad(n_of(d), 0.006, 2.5) * 1.2
+    body = dum(140, 60, d, 0.07, drv=1.8) * 0.8
+    return soft(fade(poof + body, 0.002, 0.04), 2000)
 
 
 @se('enemy_windup', LOUD_OFTEN)
