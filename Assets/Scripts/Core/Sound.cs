@@ -59,7 +59,8 @@ public static class Sound
     // ━━━ 戦闘の流れ ━━━
     public const string WaveStart = "wave_start";           // Wave が始まる
     public const string BossAppear = "boss_appear";         // ボス・中ボスの Wave が始まる（旗が降りてくる時。ふつうの Wave は wave_start）
-    public const string BossName = "boss_name";             // ボス・中ボスが現れて名前が出る（登場の演出）
+    public const string BossName = "boss_name";             // ボスが現れて名前が出る（登場の演出・2.6秒）
+    public const string BossNameMid = "boss_name_mid";      // 中ボスが現れて名前が出る（1.7秒。無ければ boss_name）
     public const string Steal = "steal";                    // 敵から奪った
     public const string Pickup = "pickup";                  // 落ちている武器・物を拾った
     public const string Gold = "gold";                      // お金が入った

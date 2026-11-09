@@ -401,6 +401,46 @@ def boss_death():
     return room(fade(mix(*parts, length=d), 0.001, 0.7), 0.35, 1.0)
 
 
+def boss_intro(dur, major):
+    """名前が出る演出（StageCinematics.BossRoutine）に合わせた音。時間は演出と同じ：
+    0〜0.3秒 暗くなる / 0.1・0.2・0.3秒 魔法陣の3つの輪が広がる / 0.35〜0.53秒 判子が落ちてきて 0.53秒でどんと押される（画面が揺れる）
+    / 0.6〜0.95秒 墨の線が走る / 最後の 0.45秒 消えていく。複数のボスが続けて出る時は、終わるとすぐ次が始まるので、dur の中で消え切るように"""
+    d = dur - 0.05
+    big = 1.0 if major else 0.65
+    parts = [(0.0, nz(swish(0.8, 150, 500, 1.2, 0.45, 0.5)) * 0.35 * big)]   # 暗くなる
+    for i, f in enumerate((note('A2'), note('E3'), note('A3'))):   # 輪が広がる：低い金属がこすれて鳴り始める
+        n = n_of(0.6)
+        rub = nz(resonate(noise(0.6) * env_bell(n, 0.55, 1.5) * turb(n, 25, 0.5) * 0.05, f, 0.25, 'metal', 0.01))
+        parts.append((0.1 + 0.1 * i, lp(rub, 3000) * 0.22 * big))
+    parts.append((0.35, nz(swish(0.2, 1500, 350, 1.0, 0.85, 0.4)) * 0.45))   # 判子が落ちてくる
+    hit = 0.53
+    parts.append((hit, drum(1.2, 50 if major else 58, 0.85, 0.35 if major else 0.25) * big))   # どんと押される
+    parts.append((hit, hit_obj(0.3, 210, 0.05, 'wood', 0.7) * 0.45))   # 判子の木の台
+    parts.append((hit, nz(body_thump(0.5, 70, 0.08, 0.4)) * 0.5 * big))
+    if major:   # ボス：低い銅鑼が長く響く
+        parts.append((hit, nz(lp(resonate(pad(strike(0.3), n_of(2.0)), note('A2'), 0.9, 'metal'), 2500)) * 0.4))
+    else:       # 中ボス：小さな鉦が短く
+        parts.append((hit, nz(lp(resonate(pad(strike(0.4), n_of(1.0)), note('A3'), 0.35, 'metal'), 3000)) * 0.22))
+    parts.append((0.6, soft(nz(swish(0.4, 1100, 2600, 1.0, 0.3, 0.3)), 4000) * 0.16))   # 墨の線（筆が紙を走る）
+    x = room(mix(*parts, length=d), 0.3, 0.6)[:n_of(d)]
+    x = hp(x, 90) + lp(x, 90) * 0.45   # 判子の後に低すぎる響きがたまらないように
+    t = np.arange(len(x)) / SR
+    out = np.clip((d - t) / 0.45, 0, 1) ** 1.5   # 画面と一緒に消える（最後の 0.45秒）
+    return fade(x * out, 0.002, 0.01)
+
+
+@se('boss_name', LOUD_BIG)
+def boss_name():
+    """ボスの名前が出る（2.6秒の演出）：暗くなり、魔法陣の輪が低く鳴り始め、0.53秒で判子が「ドン」と押されて銅鑼が響き、墨の線が走って、画面と一緒に消える"""
+    return boss_intro(2.6, True)
+
+
+@se('boss_name_mid', LOUD_BIG - 1)
+def boss_name_mid():
+    """中ボスの名前が出る（1.7秒の演出）：ボスの短く軽い版。判子の「ドン」は同じ 0.53秒、銅鑼の代わりに小さな鉦"""
+    return boss_intro(1.7, False)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]

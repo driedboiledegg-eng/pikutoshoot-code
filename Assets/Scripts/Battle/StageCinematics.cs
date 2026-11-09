@@ -332,7 +332,11 @@ public static class StageCinematics
     static IEnumerator BossRoutine(RectTransform root, EnemyProfile profile, EnemyClass c, System.Action onDone)
     {
         bool major = c != EnemyClass.B;
-        Sound.Play(Sound.BossName);   // ★ 2026-11-09：名前が出る時の音（ボスの登場の音は、Wave の旗が降りてくる時に鳴らす）
+        // ★ 2026-11-09：名前が出る時の音（ボスの登場の音は、Wave の旗が降りてくる時に鳴らす）。
+        //   ボス（2.6秒）と中ボス（1.7秒）で演出の長さが違うので音も分ける。音は演出の中で消え切るように作ってあり、
+        //   何体も続けて出ても次の音と重ならない。判子（0.53秒）に合わせるため、高さの揺れは小さく（±2%）
+        string nameSe = !major && Sound.Has(Sound.BossNameMid) ? Sound.BossNameMid : Sound.BossName;
+        Sound.Play(nameSe, 1f, null, 0.05f, 0.02f);
         Color theme = c == EnemyClass.S ? new Color(1f, 0.8f, 0.3f) : c == EnemyClass.A ? new Color(0.85f, 0.25f, 0.35f) : new Color(1f, 0.6f, 0.25f);
         object slowOwner = new object();
         SlowMotion.Request(slowOwner, major ? 0.25f : 0.5f);
