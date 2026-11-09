@@ -69,6 +69,12 @@ public class RangedWeapon : WeaponBase
             FireProjectile(target, damage, defenseBreakRate, bulletScale, 0f, isCritical, (Vector3)(side * off));
         }
     }
+    // ★ 2026-11-08 2章 森の魔導書：小さな弾を扇にばらまく
+    else if (weaponData != null && weaponData.spreadCount > 1 && holdSource == null)
+    {
+        int n = weaponData.spreadCount;
+        for (int i = 0; i < n; i++) FireProjectile(target, damage, defenseBreakRate, bulletScale, (i - (n - 1) * 0.5f) * weaponData.spreadAngle, isCritical);
+    }
     // ★ 2026-11-02 9章 嵐鷲の風切り羽：相手が大きいほど矢が増える
     else if (weaponData != null && weaponData.shotsVsBig > 1 && target != null && Chapter9Hits.IsBig(target))
     {
@@ -411,7 +417,7 @@ public class RangedWeapon : WeaponBase
             float cycle = weaponData != null ? weaponData.firingDuration + weaponData.postFireDuration + weaponData.chargingDuration : 2f;
             wp.hitFeel = attackDamageMultiplier > 1f ? 1f : Mathf.Clamp((cycle - 0.8f) / 2.6f, 0.15f, 1f);
             wp.releaseShot = attackDamageMultiplier > 1f;   // ★ 溜め撃ちの弾（0章の弓兵のとどめに使う）
-            wp.forcePenetrate = bigShot && weaponData.bigShotPierce;   // ★ 2026-11-08 潮見の大槍は貫く
+            wp.forcePenetrate = (bigShot && weaponData.bigShotPierce) || (weaponData != null && weaponData.alwaysPierce);   // ★ 2026-11-08 潮見の大槍・森林の投げ槍は貫く
 
             // ★追加：ブーメランが戻ってくる先を
             //         「この武器（弓）自身」にする

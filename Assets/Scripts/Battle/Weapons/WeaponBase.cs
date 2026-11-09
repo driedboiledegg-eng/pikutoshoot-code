@@ -1517,6 +1517,8 @@ public abstract class WeaponBase : MonoBehaviour
             if (WeaponAttributeSystem.GetResult(proj.element, element, weaponType) != CollisionResult.Cancel) continue;
             if (!DamageDistributionHelper.IsApproaching(center, proj)) continue;
             float dist = Vector2.Distance(center, proj.transform.position);
+            // ★ 2026-11-08 翠玉の指輪：他の守りが削って残した弾（HPが減った弾）を先に狙う
+            if (weaponData != null && weaponData.preferDamagedBullets && proj.IsDamaged) dist -= 1000f;
             if (dist < minDist) { minDist = dist; nearest = proj.gameObject; }
         }
         // ★ 2026-10-31 敵の発破筒も弾く（飛んでいる間と、落ちて燃えている間）

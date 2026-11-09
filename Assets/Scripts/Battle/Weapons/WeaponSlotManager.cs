@@ -151,6 +151,8 @@ public class WeaponSlotManager : MonoBehaviour
             Destroy(weapon.gameObject);
     }
     activeWeapons.Clear();
+    foreach (WeaponBase twin in twinWeapons) if (twin != null) Destroy(twin.gameObject);   // ★ 2026-11-08 分身の剣
+    twinWeapons.Clear();
 
     if (playerTransform == null) return;
 
@@ -199,9 +201,32 @@ public class WeaponSlotManager : MonoBehaviour
             weapon.engravings = i < equippedEngravings.Count ? equippedEngravings[i] : null;
             // 狙う敵は武器のデータで決まる（ApplyWeaponData。2026-11-04）
             activeWeapons.Add(weapon);
+            if (data.mirrorTwin) SpawnMirrorTwin(weapon, data, level);   // ★ 2026-11-08 白枝の近衛剣：反対側に分身の剣
         }
     }
 }
+
+    // ━━━ 2026-11-08 分身の剣（白枝の近衛剣・魔導短剣）：公転の反対側に、同じ向きで回る半透明の剣をずっと出す ━━━
+    readonly List<WeaponBase> twinWeapons = new List<WeaponBase>();
+    void SpawnMirrorTwin(WeaponBase src, WeaponData data, int level)
+    {
+        GameObject prefab = data.moveType == WeaponMoveType.Ranged ? rangedWeaponPrefab
+                          : data.moveType == WeaponMoveType.InstantLaser ? instantLaserWeaponPrefab : meleeWeaponPrefab;
+        if (prefab == null || playerTransform == null) return;
+        GameObject obj = Instantiate(prefab, playerTransform.position, Quaternion.identity, playerTransform);
+        obj.name = data.weaponName + "（分身）";
+        WeaponBase w = obj.GetComponent<WeaponBase>();
+        if (w == null) { Destroy(obj); return; }
+        w.holdSource = () => false;
+        w.isPhantom = true;
+        w.powerScale = 1f;
+        w.orbitDirection = src.orbitDirection;
+        w.startAngle = src.startAngle + 180f;
+        w.ApplyWeaponData(data, level);
+        w.engravings = src.engravings;
+        PhantomWeapon.Attach(w, 1e8f, new Color(0.9f, 1f, 0.95f, 1f));
+        twinWeapons.Add(w);
+    }
 
     // ━━━ 2026-10-29 分身の幻影（SplitImageSkill）━━━
     //   元の武器と同じ武器を、今の位置から逆回りで回す。強さは scale 倍。長押し（溜め）はしない。duration 秒で消える

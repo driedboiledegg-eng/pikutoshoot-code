@@ -426,6 +426,26 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("「小さい敵」とみなす最大HPの上限")]
     public float smallTargetHpMax = 60f;
 
+    [Header("=== 2026-11-08 2章の個性（森の魔導書・森枝の杖・千年樹の大剣・木葉の短剣・森林の投げ槍・白枝の近衛剣・翠玉の指輪）===")]
+    [Tooltip("1回の発射で、この数の弾を扇にばらまく（森の魔導書＝5）。0か1なら無し。burstCount とは別")]
+    public int spreadCount;
+    [Tooltip("扇の弾1発ごとの角度（度）")]
+    public float spreadAngle = 12f;
+    [Tooltip("当てた敵の当たり判定をこの倍率に大きくする（森枝の杖＝1.5。0なら無し）。絵は placedSprites[0]")]
+    public float hitboxGrowScale;
+    [Tooltip("当たり判定が大きくなっている時間（秒）")]
+    public float hitboxGrowSeconds = 1.5f;
+    [Tooltip("一振りが自分の周り全方位（半径＝射程）に当たる（千年樹の大剣）。環の絵は placedSprites（広がるコマ）")]
+    public bool allAroundStrike;
+    [Tooltip("敵の背後側（画面の上側）から当てた時の威力の倍率（木葉の短剣＝1.5。0なら無し）")]
+    public float backstabBonus;
+    [Tooltip("弾がいつも敵を貫く（森林の投げ槍。刻印の貫通とは別に、倒せなくても貫く）")]
+    public bool alwaysPierce;
+    [Tooltip("公転の反対側に分身の剣がもう1本現れて同時に振る（白枝の近衛剣・魔導短剣）")]
+    public bool mirrorTwin;
+    [Tooltip("守りの武器が、他の守りが削って残した弾（HPの減った弾）を先に狙う（翠玉の指輪）")]
+    public bool preferDamagedBullets;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

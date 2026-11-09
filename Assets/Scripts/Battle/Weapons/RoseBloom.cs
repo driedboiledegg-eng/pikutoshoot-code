@@ -17,6 +17,7 @@ public class RoseBloom : MonoBehaviour
     WeaponData data;
     bool enemySide;
     float tickDamage;
+    float blockHP;             // ★ 2026-11-08 防ぐ力（一撃×守りの倍率）。弾を消すたび弾HP分減り、尽きると枯れる
     WeaponElement element;
     float age, tickTimer;
     SpriteRenderer flower, ring;
@@ -32,6 +33,7 @@ public class RoseBloom : MonoBehaviour
         b.enemySide = enemySide;
         b.element = element;
         b.tickDamage = Mathf.Max(1f, damage * data.bloomDamageRate);
+        b.blockHP = damage * Mathf.Max(1f, data.blockMultiplier);
         b.Build();
     }
 
@@ -120,9 +122,20 @@ public class RoseBloom : MonoBehaviour
             if (p == null || !p.enabled || p.isEnemyProjectile != !enemySide) continue;
             if (((Vector2)(p.transform.position - c)).sqrMagnitude > r2) continue;
             if (WeaponAttributeSystem.GetResult(p.element, element, WeaponType.Defense) != CollisionResult.Cancel) continue;
+            // ★ 2026-11-08 守りの計算：防ぐ力が足りなければ弾を削るだけで、花は枯れる
+            if (blockHP < p.projectileHP)
+            {
+                p.projectileHP -= blockHP;
+                blockHP = 0f;
+                HitEffectManager.PlayClashEffect(p.transform.position);
+                age = Mathf.Max(age, data.bloomDuration);   // 枯れる
+                return;
+            }
+            blockHP -= p.projectileHP;
             HitEffectManager.PlayClashEffect(p.transform.position);
             if (!enemySide) BattleEvents.RaisePlayerBlocked(p.transform.position);
             ProjectileFall.Drop(p, c);
+            if (blockHP <= 0f) { age = Mathf.Max(age, data.bloomDuration); return; }
         }
     }
 

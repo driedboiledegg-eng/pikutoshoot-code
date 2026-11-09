@@ -408,8 +408,17 @@ public class MeleeWeapon : WeaponBase
         if (holdSource == null)
             Sound.Play(Sound.MeleeSwing, 0.8f, AudioManager.Instance != null ? AudioManager.Instance.meleeAttackSE : null);
 
+        // ★ 2026-11-08 千年樹の大剣：自分の周り全方位（半径＝射程）に当たる。若葉の環を広げる
+        float strikeRadius = slashRadius;
+        if (weaponData != null && weaponData.allAroundStrike && player != null)
+        {
+            center = player.position;
+            strikeRadius = attackRange;
+            if (holdSource == null)
+                PlacedFrames.Play(center, weaponData.placedSprites, 0.45f, strikeRadius, new Color(0.8f, 1f, 0.7f, 0.9f));
+        }
         Collider2D[] hits = Physics2D.OverlapCircleAll(
-            center, slashRadius);
+            center, strikeRadius);
 
         // ★ 敵キャラと敵弾を別々にリストアップ
         System.Collections.Generic.List<EnemyController>
@@ -490,6 +499,12 @@ public class MeleeWeapon : WeaponBase
             float strikeToThis = perEnemyDamage;
             if (weaponData != null && weaponData.smallTargetBonus > 1f && holdSource == null && enemy.maxHP <= weaponData.smallTargetHpMax)
                 strikeToThis *= weaponData.smallTargetBonus;
+            // ★ 2026-11-08 木葉の短剣：敵の背後側（画面の上側）から当てると威力が上がる
+            if (weaponData != null && weaponData.backstabBonus > 1f && holdSource == null && transform.position.y > enemyPos.y + 0.15f)
+            {
+                strikeToThis *= weaponData.backstabBonus;
+                SkillParticles.Burst(enemyPos, new Color(0.7f, 1f, 0.6f, 1f), 4, 2f, 0.2f, 0.06f);
+            }
             // ★ 相手の盾が受け止める（2026-10-23。MeleeParry）。全部消されたら当たらない
             float dealt = weaponType == WeaponType.Attack ? MeleeParry.DefendEnemy(enemy, center, strikeToThis) : strikeToThis;
             if (dealt <= 0f) continue;

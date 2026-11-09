@@ -247,6 +247,13 @@ public class ItemSheet : MonoBehaviour
         if (d.bigShotEvery > 0) lines.Add($"{d.bigShotEvery}本に1本が大きな弾：×{d.bigShotPower:0.#}" + (d.bigShotPierce ? "・貫く" : ""));
         if (d.distancePowerMax > 1f) lines.Add($"遠い敵ほど強い：射程いっぱいで×{d.distancePowerMax:0.#}");
         if (d.smallTargetBonus > 1f) lines.Add($"小さい敵に×{d.smallTargetBonus:0.#}（最大HP {d.smallTargetHpMax:0}以下）");
+        if (d.spreadCount > 1) lines.Add($"扇にばらまく：{d.spreadCount}発");
+        if (d.hitboxGrowScale > 1f) lines.Add($"当てた敵の当たり判定が大きくなる：×{d.hitboxGrowScale:0.#}・{d.hitboxGrowSeconds:0.#}秒");
+        if (d.allAroundStrike) lines.Add("一振りで周り全方位に当たる");
+        if (d.backstabBonus > 1f) lines.Add($"背後（画面の上側）から当てると×{d.backstabBonus:0.#}");
+        if (d.alwaysPierce) lines.Add("弾がいつも敵を貫く");
+        if (d.mirrorTwin) lines.Add("公転の反対側に分身がもう1本");
+        if (d.preferDamagedBullets) lines.Add("削り残した弾を先に狙う");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");

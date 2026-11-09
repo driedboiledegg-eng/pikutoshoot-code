@@ -50,6 +50,7 @@ public class WeaponProjectile : MonoBehaviour
     // フェーズ1
     private bool isPenetrating = false;
     [HideInInspector] public bool forcePenetrate;   // ★ 2026-11-08 刻印に関係なく貫く（潮見の槍の大槍）
+    public bool IsDamaged => projectileHP < damage - 0.01f;   // ★ 2026-11-08 守りに削られて弾HPが減っている（翠玉の指輪が先に狙う）
     private List<GameObject> hitEnemies = new List<GameObject>();
 
     // フェーズ2：追尾
@@ -438,6 +439,7 @@ public class WeaponProjectile : MonoBehaviour
                 if (enemy != null) enemy.releaseShotHit = false;
                 ApplyEffectsToEnemy(enemy);
                 HitFeedback(enemy);   // ★ 2026-10-26 当たった手応え
+                if (source != null) Chapter2Hits.OnProjectileHitEnemy(source, enemy);   // ★ 2026-11-08 2章 森枝の杖
                 if (source != null) Chapter5Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current, transform.position, element);   // ★ 2026-11-02 5章
                 if (source != null) Chapter6Hits.OnHitEnemy(source, enemy);   // ★ 6章 金貨袋・鎖
                 if (source != null) Chapter7Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current);   // ★ 7章 毒・縫い止め
