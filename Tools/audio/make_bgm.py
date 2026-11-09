@@ -958,6 +958,85 @@ def bgm_boss_ch1_s4():
     return s.render(0.32, 2.6)
 
 
+# ── 1章ステージ8（村長の家の前）のボス「村長」の試作：村の曲（ステージ4〜8）から登場で切り替わる。封印を見守るために作られた村の長 ──
+@song('sketch_ch1_chief_a')
+def sketch_ch1_chief_a():
+    """A 長の威厳：遅め。弦の和音と低い角笛・儀式の太鼓・村の旋律を短調で荘厳に（ラの短調・84）"""
+    import make_se
+    s = Song(84, 8)
+    prog = [('A2', 'E3', 'A3', 'C4', 'E4'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('D3', 'A3', 'D4', 'F4', 'A4'), ('E2', 'B2', 'E3', 'G#3', 'B3'),
+            ('A2', 'E3', 'A3', 'C4', 'E4'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('E2', 'B2', 'E3', 'G#3', 'B3')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        s.add(st, make_se.drum(1.2, 46, 0.85, 0.5) * 0.6, 0.0)
+        s.add(st + 2, make_se.drum(1.0, 52, 0.7, 0.4) * 0.45, 0.0)
+        s.add(st + 3, hand_drum(0.3, True), 0.1); s.add(st + 3.5, hand_drum(0.25, True), -0.1)
+        for k in ch[1:]:
+            s.add(st, strings(hz(k), 4.0 * s.beat, 0.1, att=0.3, rel=0.8), rng.uniform(-0.5, 0.5))
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.3), -0.1)
+        s.add(st, low_horn(hz(ch[0]), 4.0 * s.beat * 0.97, 0.16), 0.0)
+    mel = [(0, 'A4', 1.5), (1.5, 'C5', .5), (2, 'D5', 1), (3, 'E5', 1), (4, 'F5', 2), (6, 'E5', 1), (7, 'D5', 1),
+           (8, 'C5', 1.5), (9.5, 'B4', .5), (10, 'A4', 1), (11, 'B4', 1), (12, 'G#4', 4),
+           (16, 'A4', 1.5), (17.5, 'C5', .5), (18, 'D5', 1), (19, 'E5', 1), (20, 'D5', 2), (22, 'B4', 2),
+           (24, 'C5', 2), (26, 'B4', 1), (27, 'A4', 1), (28, 'G#4', 4)]
+    for p, nn, l in mel:
+        s.add(p, solo(hz(nn), l * s.beat * 0.95, 0.24), 0.2)
+        s.add(p, low_horn(hz(nn) / 2, l * s.beat * 0.95, 0.14), -0.2)
+    return s.render(0.34, 3.0)
+
+
+@song('sketch_ch1_chief_b')
+def sketch_ch1_chief_b():
+    """B 霊魂祭の舞：3つずつ刻む儀式の手太鼓・笛の祭りの旋律・霊魂祭の鐘・暗い持続音（ラのフリギア・88、1拍を3つに分ける）"""
+    import make_se
+    s = Song(88, 8)
+    for b in range(8):
+        st = b * 4
+        for beat in range(4):
+            for j, (low, v) in enumerate(((True, 0.5), (False, 0.22), (False, 0.3))):   # ドン・タ・タ（1拍を3つに）
+                s.add(st + beat + j / 3, hand_drum(v * (1.15 if beat == 0 and j == 0 else 1.0) * rng.uniform(0.9, 1.0), low), 0.1 if low else 0.3)
+        s.add(st, make_se.drum(1.0, 50, 0.7, 0.45) * 0.45, 0.0)
+        root = ['A2', 'A2', 'Bb2', 'A2', 'G2', 'A2', 'Bb2', 'A2'][b]
+        for beat in range(4):
+            s.add(st + beat, pizz(hz(root), 0.45), -0.2); s.add(st + beat + 2 / 3, pizz(hz(root) * 1.5, 0.3), -0.2)
+    for b in range(0, 8, 2):
+        s.add(b * 4, cello(hz('A1'), 8.2 * s.beat, 0.25), -0.1)
+        s.add(b * 4, strings(hz('E3'), 8.0 * s.beat, 0.07, att=1.5, rel=1.5), 0.4)
+    mel = [(0, 'E5', 2 / 3), (2 / 3, 'F5', 1 / 3), (1, 'E5', 1), (2, 'D5', 2 / 3), (8 / 3, 'C5', 1 / 3), (3, 'Bb4', 1), (4, 'A4', 3), (7, 'C5', 1),
+           (8, 'D5', 2 / 3), (26 / 3, 'E5', 1 / 3), (9, 'F5', 1), (10, 'E5', 1), (11, 'D5', 1), (12, 'E5', 4),
+           (16, 'A5', 2 / 3), (50 / 3, 'G5', 1 / 3), (17, 'F5', 1), (18, 'E5', 1), (19, 'D5', 1), (20, 'C5', 2 / 3), (62 / 3, 'Bb4', 1 / 3), (21, 'A4', 1), (22, 'Bb4', 2),
+           (24, 'C5', 1), (25, 'Bb4', 1), (26, 'A4', 2), (28, 'A4', 4)]
+    for p, nn, l in mel:
+        s.add(p, flute(hz(nn), l * s.beat * 0.9, 0.14), 0.2)
+    for p, nn in ((0, 'A5'), (4, 'E5'), (12, 'Bb4'), (16, 'A5'), (20, 'E5'), (28, 'A4')):
+        s.add(p, bell(hz(nn), 3.0, 0.09), rng.uniform(-0.6, 0.6))
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch1_chief_c')
+def sketch_ch1_chief_c():
+    """C 最後の守り人：速め。刻む弦・角笛の呼び声・駆けるはじく弦・村の旋律を悲壮に（ラの短調・126）"""
+    import make_se
+    s = Song(126, 8)
+    prog = [('A2', 'E3', 'A3', 'C4'), ('F2', 'C3', 'F3', 'A3'), ('G2', 'D3', 'G3', 'B3'), ('E2', 'B2', 'E3', 'G#3'),
+            ('A2', 'E3', 'A3', 'C4'), ('D3', 'A3', 'D4', 'F4'), ('F2', 'C3', 'F3', 'A3'), ('E2', 'B2', 'E3', 'G#3')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for i in range(8):
+            s.add(st + i * 0.5, pizz(hz(ch[0]) * (2 if i in (2, 6) else 1), 0.5 if i % 2 == 0 else 0.32), -0.2)
+        for p, v in ((0, 0.6), (1.5, 0.4), (2, 0.55), (3, 0.4), (3.5, 0.3)):
+            s.add(st + p, make_se.drum(0.6, 54, 0.75, 0.3) * v * 0.7, 0.0)
+        for i in range(4): s.add(st + i + 0.5, hand_drum(0.2, False), 0.3)
+        for k in ch[1:]:
+            s.add(st, tremolo(hz(k), 4.0 * s.beat, 0.1), rng.uniform(-0.5, 0.5))
+    for p, nn, l in VILLAGE_MEL:   # 村の旋律を、短調に寄せて悲壮に（ファ#→ファ）
+        nn = nn.replace('F#', 'F')
+        s.add(p, solo(hz(nn), l * s.beat * 0.88, 0.25), 0.2)
+    for p in (0, 16):
+        s.add(p, low_horn(hz('A2'), 1.5, 0.3), -0.1); s.add(p + 1.5, low_horn(hz('E3'), 2.0, 0.3), -0.1)
+    return s.render(0.3, 2.2)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 
 
