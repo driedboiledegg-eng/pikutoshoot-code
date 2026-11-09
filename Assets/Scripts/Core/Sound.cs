@@ -69,6 +69,20 @@ public static class Sound
     public const string JingleClear = "jingle_clear";       // ステージクリア
     public const string JingleGameOver = "jingle_gameover"; // ゲームオーバー
 
+    // ━━━ 戦闘の BGM を選ぶ（2026-11-09）━━━
+    // 「ステージ専用 → 章の共通 → 全体の共通」の順に、置いてある物を使う。
+    //   ステージ専用：bgm_battle_ch<章>_s<何番目>（例：bgm_battle_ch0_s1 は0章の1つ目のステージ）
+    //   今は 0章と、それ以外（全部1章の曲）を見分ける。章ごとに分ける時はここを直す
+    public static string[] BattleBgmNames()
+    {
+        if (Chapter0.IsPlaying && Chapter0.Continent != null && GameManager.Instance != null)
+        {
+            int i = Chapter0.Continent.stages.IndexOf(GameManager.Instance.currentStageData);
+            return new[] { $"{BgmBattleCh0}_s{i + 1}", BgmBattleCh0, BgmBattle };
+        }
+        return new[] { BgmBattleCh1, BgmBattle };
+    }
+
     // ━━━ 読み込み ━━━
     static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
     static readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();

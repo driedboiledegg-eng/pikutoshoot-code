@@ -393,6 +393,91 @@ def sketch_ch0_c():
     return s.render(0.28, 2.2)
 
 
+# ━━━━━━━━━━ 0章の戦闘（2026-11-09）━━━━━━━━━━
+def seabed_bar(s, st, root, drums=1.0, octave=False):
+    """干上がった海の底の1小節：低い弦をはじく音型（根音・5度）と手で叩く太鼓"""
+    f0 = hz(root)
+    pat = [(0, 1), (0.75, 1), (1.5, 1.5), (2, 1), (2.75, 2 if octave else 1), (3.5, 1.335)]
+    for i, (p, m) in enumerate(pat):
+        s.add(st + p, pizz(f0 * m, 0.55 * (1.0 if i in (0, 3) else 0.75) * rng.uniform(0.9, 1.0)), -0.15)
+    s.add(st, hand_drum(0.55 * drums, True), 0.0)
+    s.add(st + 1.5, hand_drum(0.32 * drums, False), 0.2)
+    s.add(st + 2.5, hand_drum(0.4 * drums, True), 0.0)
+    s.add(st + 3.5, hand_drum(0.25 * drums, False), 0.2)
+    if drums > 1.0:   # 太鼓が増える
+        s.add(st + 0.75, hand_drum(0.2, False), 0.3)
+        s.add(st + 3.0, hand_drum(0.3, True), 0.0)
+
+
+@song('bgm_battle_ch0_s1')
+def bgm_battle_ch0_s1():
+    """0章ステージ1「干上がった海の底」：ラの短調・96・32小節（約1分20秒）で切れ目なくくり返す。
+    1〜8 低い弦をはじく音型・手で叩く太鼓・低い持続音・風・遠い鐘 → 9〜16 独奏の弦の寂しい旋律 →
+    17〜24 太鼓が増え、シ♭の和音で張りつめる・地鳴り → 25〜32 静かに戻り、ミから頭のラへ"""
+    s = Song(96, 32)
+    R1 = ['A2', 'A2', 'F2', 'G2', 'A2', 'A2', 'F2', 'E2']
+    R3 = ['A2', 'Bb2', 'A2', 'G2', 'A2', 'Bb2', 'C3', 'E2']
+    roots = R1 + R1 + R3 + R1
+    for b, r in enumerate(roots):
+        sec = b // 8
+        seabed_bar(s, b * 4, r, 1.3 if sec == 2 else (0.75 if sec == 3 else 1.0), octave=(sec == 2))
+    for b in range(0, 32, 2):
+        sec = b // 8
+        s.add(b * 4, cello(hz('A1') if roots[b] != 'Bb2' else hz('Bb1'), 8.2 * s.beat, 0.22), -0.1)
+        s.add(b * 4, strings(hz('E3') if roots[b] != 'Bb2' else hz('F3'), 8.0 * s.beat, 0.08 if sec == 2 else 0.06, att=1.5, rel=1.5), 0.4)
+    for b in (0, 8, 24):
+        s.add(b * 4, wind(16 * s.beat, 0.07), rng.uniform(-0.5, 0.5))
+    mel = [(0, 'E4', 3), (3, 'C4', 1), (4, 'D4', 2), (6, 'E4', 2), (8, 'C4', 3), (11, 'B3', 1), (12, 'A3', 4),
+           (16, 'E4', 2), (18, 'G4', 2), (20, 'F4', 3), (23, 'E4', 1), (24, 'D4', 2), (26, 'C4', 2), (28, 'B3', 4)]
+    for p, nn, l in mel:
+        s.add(32 + p, solo(hz(nn), l * s.beat * 0.95, 0.2), 0.2)
+    s.add(64, rumble(5.0, 0.3), 0.0); s.add(80, rumble(5.0, 0.3), 0.0)
+    for p, nn in ((2, 'E5'), (18, 'A5'), (26, 'C5'), (34, 'E5'), (50, 'A5'), (98, 'E5'), (114, 'C5')):
+        s.add(p, bell(hz(nn), 3.0, 0.08), rng.uniform(-0.7, 0.7))
+    return s.render(0.3, 2.4)
+
+
+@song('bgm_battle_ch0')
+def bgm_battle_ch0():
+    """0章ステージ2・3「目覚め」：ラのフリギア・100・32小節（約1分17秒）で切れ目なくくり返す。
+    1〜8 鼓動の太鼓・刻む弦の和音・低い角笛の呼び声・地鳴り → 9〜16 太鼓が増え、角笛が5度で重なって強まる →
+    17〜24 鼓動と地鳴りと水晶だけの不気味な静けさ（低い弦がふくらむ）→ 25〜32 ステージ1のはじく音型も入った一番強い所。シ♭からラへ戻る"""
+    s = Song(100, 32)
+    C1 = [('A2', 'E3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'Bb3'),
+          ('A2', 'E3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('C3', 'G3', 'C4', 'E4'), ('Bb2', 'F3', 'Bb3', 'D4')]
+    prog = C1 * 4
+    for b, ch in enumerate(prog):
+        st = b * 4; sec = b // 8
+        for beat in range(4):   # 鼓動：ドッ・クン
+            if sec == 2 and beat % 2 == 1: continue
+            s.add(st + beat, hand_drum(0.5 if beat % 2 == 0 else 0.38, True), 0.0)
+            s.add(st + beat + 0.28, hand_drum(0.22, True), 0.0)
+        if sec in (1, 3):   # 縁を叩く音が増える
+            for p in (0.5, 1.5, 2.5, 3.5):
+                s.add(st + p, hand_drum(0.18 * rng.uniform(0.8, 1.0), False), 0.3)
+        if sec != 2:
+            for k in ch[1:]:
+                s.add(st, tremolo(hz(k) * (2 if sec == 3 and k == ch[-1] else 1), 4.0 * s.beat, (0.09 + 0.012 * (b % 8)) * (1.15 if sec == 3 else 1.0)), rng.uniform(-0.5, 0.5))
+        else:
+            s.add(st, strings(hz(ch[1]), 4.0 * s.beat, 0.06, att=1.5, rel=1.5), -0.3)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.22), -0.1)
+        if sec == 3:   # ステージ1のはじく音型
+            f0 = hz(ch[0])
+            for p, m in ((0, 1), (0.75, 1), (1.5, 1.5), (2, 1), (2.75, 1), (3.5, 1.335)):
+                s.add(st + p, pizz(f0 * m, 0.4), -0.2)
+    for base in (0, 32, 96):
+        s.add(base, low_horn(hz('A2'), 3.0, 0.3), 0.2)
+        s.add(base + 16, low_horn(hz('A2'), 1.4, 0.3), 0.2); s.add(base + 18, low_horn(hz('Bb2'), 2.4, 0.3), 0.2)
+        if base != 0:   # 5度上を重ねて強める
+            s.add(base, low_horn(hz('E3'), 3.0, 0.18), -0.2)
+            s.add(base + 18, low_horn(hz('F3'), 2.4, 0.18), -0.2)
+    for p in (8, 24, 64, 76, 88):
+        s.add(p, rumble(5.0, 0.35), 0.0)
+    for p, nn in ((64, 'A4'), (68, 'E5'), (72, 'C5'), (78, 'Bb4'), (84, 'A4'), (88, 'E5'), (92, 'D5')):   # 水晶（目覚めかけたコア）
+        s.add(p, bell(hz(nn), 3.0, 0.11), rng.uniform(-0.6, 0.6))
+    return s.render(0.32, 2.6)
+
+
 def build(name, out_dir):
     sfxlib.seed(sum(map(ord, name)) * 7919)
     x = master(SONGS[name]())

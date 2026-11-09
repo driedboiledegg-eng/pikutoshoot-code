@@ -14,7 +14,8 @@
 |---|---|---|
 | `bgm_home` | ホーム | 自作 |
 | `bgm_battle` | 戦闘（章ごとの物が無い時） | — |
-| `bgm_battle_ch0` | 0章の戦闘 | — |
+| `bgm_battle_ch0_s1` | 0章ステージ1の戦闘（ステージ専用：bgm_battle_ch<章>_s<何番目> があればそれ） | 自作 |
+| `bgm_battle_ch0` | 0章の戦闘（ステージ1以外＝ステージ2・3） | 自作 |
 | `bgm_battle_ch1` | 1章の戦闘 | — |
 | `bgm_boss` | ボス・中ボスの Wave | — |
 

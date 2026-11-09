@@ -53,7 +53,8 @@ public class StageScrollManager : MonoBehaviour
                     .currentStageData.battleBGM;
 
             // ★ 2026-10-26：名前の音（章ごと → 共通）があればそれ。無ければステージに設定してある物
-            Sound.PlayBgm(bgm, Chapter0.IsPlaying ? Sound.BgmBattleCh0 : Sound.BgmBattleCh1, Sound.BgmBattle);
+            // ★ 2026-11-09：ステージ専用 → 章 → 共通の順（Sound.BattleBgmNames）
+            Sound.PlayBgm(bgm, Sound.BattleBgmNames());
         }
 
         // ★ GameManagerから選択中ステージのWaveデータを取得
