@@ -262,13 +262,34 @@ def enemy_skill():
 
 
 # ━━━━━━━━━━ 戦闘の流れ（Wave・ボス・クリア）━━━━━━━━━━
-def drum(d, f0=80, hard=0.55, tau=0.28):
-    """大きな太鼓：胴の低い鳴り ＋ 皮の張り（スマホでも聞こえるよう皮の音を多めに）"""
-    shell = hit_obj(d, f0, tau, 'hollow', hard)
-    skin = hit_obj(d, f0 * 3.1, 0.07, 'flesh', hard + 0.2) * 0.9
-    body = hit_obj(d, f0 * 5.3, 0.03, 'hollow', hard + 0.2) * 0.35
-    slap = pad(nz(lp(strike(hard + 0.2, 0.012), 2500)), n_of(d)) * 0.3
-    return nz(hp(shell, 70) * 0.8 + skin + body + slap)
+MEMBRANE = [(1.0, 1.0, 1.0), (1.59, 0.6, 0.5), (2.14, 0.45, 0.35), (2.65, 0.3, 0.22), (3.5, 0.2, 0.12)]   # 張った皮の響き方
+
+
+def drop_resonate(x, f0, tau, drop=0.2, drop_t=0.06, modes=MEMBRANE):
+    """叩いた直後は皮が張って高く、すぐ少し下がる響き（大きな太鼓の「ドゥン」）"""
+    n = len(x); t = np.arange(n) / SR
+    bend = 1 + drop * np.exp(-t / drop_t)
+    out = np.zeros(n)
+    for ratio, dk, amp in modes:
+        f = f0 * ratio * bend * rng.uniform(0.99, 1.01)
+        r = np.exp(-1 / (SR * tau * dk))
+        c1 = 2 * r * np.cos(2 * np.pi * f / SR); c2 = -r * r
+        y = np.zeros(n); y1 = y2 = 0.0
+        for i in range(n):
+            v = x[i] * (1 - r) + c1[i] * y1 + c2 * y2
+            y[i] = v; y2 = y1; y1 = v
+        out += y * amp
+    return out
+
+
+def drum(d, f0=56, hard=0.55, tau=0.42):
+    """大きく重い太鼓：柔らかいばちで、太い胴が「ドゥン」と鳴る。低音を少し歪ませて倍音を作り、スマホでも重さが聞こえるように"""
+    hit = pad(lp(strike(hard * 0.5, 0.03), 700 + 900 * hard), n_of(d))   # 柔らかいばち
+    shell = nz(drop_resonate(hit, f0, tau, 0.18 + 0.1 * hard))
+    shell = lp(drive(shell * 1.6, 3.0), 1600)
+    thud = nz(body_thump(d, f0 * 2.6, 0.07, 0.35)) * 0.5   # 胴の木が鳴る
+    slap = pad(nz(lp(strike(hard * 0.6, 0.01), 1200)), n_of(d)) * 0.08
+    return nz(shell + thud + slap)
 
 
 def horn(d, f, bright=0.6, att=0.18, lpf=900, dips=()):
@@ -302,7 +323,7 @@ def wave_call(up):
     lo, hi = note('A2'), note('A2') * up
     h = (horn(1.2, step_pitch(1.2, lo, hi, hit2), dips=(hit2,))
          + horn(1.2, step_pitch(1.2, lo * 1.5, hi * 1.5, hit2), 0.55, 0.2, dips=(hit2,)) * 0.35)   # 5度上を重ねて厚く
-    drums = mix((0.0, drum(0.7, 80, 0.45) * 0.7), (0.24, drum(0.7, 80, 0.6) * 0.55), (hit2, drum(0.6, 80, 0.75)), length=d)
+    drums = mix((0.0, drum(0.8, 58, 0.45) * 0.7), (0.24, drum(0.8, 58, 0.6) * 0.55), (hit2, drum(1.0, 56, 0.75)), length=d)
     return room(fade(mix(drums * 0.8, (0.03, nz(h) * 0.85), length=d), 0.001, 0.25), 0.3, 0.6)
 
 
@@ -331,14 +352,14 @@ def boss_call(steps):
     t, gap = 0.0, 0.11
     while t < roll_end - 0.03:
         a = 0.15 + 0.45 * (t / roll_end) ** 1.5
-        parts.append((t, drum(0.4, 74, 0.3 + 0.3 * t / roll_end, 0.12) * a * rng.uniform(0.85, 1.0)))
+        parts.append((t, drum(0.45, 60, 0.3 + 0.3 * t / roll_end, 0.2) * a * rng.uniform(0.85, 1.0)))
         t += gap * rng.uniform(0.9, 1.1); gap = max(0.045, gap * 0.9)
     s1, s2 = roll_end + 0.5, roll_end + 1.0   # 高さが変わる時
-    parts.append((roll_end, drum(1.2, 66, 0.8, 0.45) * 1.1))   # 大きな「ドン」
-    parts.append((roll_end + s1 - roll_end - 0.08, drum(0.7, 74, 0.6) * 0.55))
-    parts.append((s1, drum(0.9, 70, 0.75, 0.35) * 0.85))
-    parts.append((s2 - 0.08, drum(0.7, 74, 0.65) * 0.6))
-    parts.append((s2, drum(1.4, 62, 0.85, 0.5) * 1.1))
+    parts.append((roll_end, drum(1.5, 48, 0.8, 0.6) * 1.1))   # 大きな「ドン」
+    parts.append((roll_end + s1 - roll_end - 0.08, drum(0.8, 58, 0.6) * 0.55))
+    parts.append((s1, drum(1.1, 52, 0.75, 0.5) * 0.85))
+    parts.append((s2 - 0.08, drum(0.8, 58, 0.65) * 0.6))
+    parts.append((s2, drum(1.6, 45, 0.85, 0.7) * 1.1))
     hd = d - roll_end - 0.05
     tt = (s1 - roll_end, s2 - roll_end)
     f = [note('A2') * r for r in steps]
