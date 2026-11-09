@@ -300,3 +300,99 @@ def write_meta(path, bgm=False):
     with open(meta, 'w', newline='\n') as f:
         f.write(META.format(guid=guid, load=2 if bgm else 0, quality=0.7 if bgm else 1,
                             mono=0 if bgm else 1, bg=1 if bgm else 0))
+
+
+# ━━━━━━━━━━ 自然な音の部品（2026-11-09）━━━━━━━━━━
+# 波（sin・のこぎり・四角）を直接鳴らすと機械っぽくなる。現実の音は「物」が叩かれ・こすられて響く。
+# ここでは、ノイズで「響く物」を鳴らし、不規則さと部屋の響きを足す。
+
+# 響く物：(高さの比, 減る秒数の比, 大きさ) の並び。高さは基準の周波数に掛ける
+MAT = {
+    'wood':    [(1.0, 1.0, 1.0), (2.57, 0.45, 0.45), (4.1, 0.25, 0.25), (6.2, 0.15, 0.12)],
+    'hollow':  [(1.0, 1.0, 1.0), (1.47, 0.6, 0.3), (2.9, 0.35, 0.35), (4.6, 0.2, 0.15)],   # 中が空いた木
+    'metal':   [(1.0, 1.0, 1.0), (1.59, 0.9, 0.7), (2.14, 0.8, 0.5), (2.65, 0.7, 0.45), (3.16, 0.6, 0.3),
+                (3.91, 0.5, 0.25), (4.95, 0.4, 0.18), (6.1, 0.3, 0.12)],
+    'crystal': [(1.0, 1.0, 1.0), (2.76, 0.7, 0.35), (5.4, 0.45, 0.18), (8.93, 0.3, 0.08)],
+    'flesh':   [(1.0, 1.0, 1.0), (1.9, 0.5, 0.5), (3.3, 0.3, 0.3)],                        # 体（すぐ止まる）
+    'stone':   [(1.0, 1.0, 1.0), (1.8, 0.6, 0.6), (2.9, 0.4, 0.5), (4.3, 0.25, 0.3), (6.0, 0.15, 0.2)],
+}
+
+
+def resonate(x, f0, tau, mat='wood', jitter=0.015):
+    """x（叩いた・こすった力）で「物」を鳴らす。f0：一番低い響きの高さ、tau：その響きが減る秒数"""
+    out = np.zeros(len(x))
+    for r, tr, a in MAT[mat]:
+        f = f0 * r * (1 + rng.uniform(-jitter, jitter))
+        if f > SR * 0.45: continue
+        rr = np.exp(-1.0 / (max(tau * tr, 0.002) * SR))
+        th = 2 * np.pi * f / SR
+        out += a * signal.lfilter([1 - rr], [1, -2 * rr * np.cos(th), rr * rr], x)
+    return out
+
+
+def strike(hard=0.5, d=0.02):
+    """叩いた瞬間の力。hard：1 に近いほど硬い（短く明るい）。細かいざらつきを混ぜる"""
+    n = n_of(d)
+    tau = 0.0004 + (1 - hard) * 0.004
+    x = rng.standard_normal(n) * np.exp(-np.arange(n) / SR / tau)
+    for _ in range(int(2 + 4 * (1 - hard))):            # 当たり方のむら（一瞬で何回か触れる）
+        k = int(rng.uniform(0, min(n, n_of(0.006))))
+        x[k:] += rng.standard_normal(n - k) * np.exp(-np.arange(n - k) / SR / (tau * 0.6)) * rng.uniform(0.2, 0.6)
+    return lp(x, 1500 + hard * 9000)
+
+
+def turb(n, rate=35, depth=0.5):
+    """風の乱れ（大きさが不規則に揺れる）"""
+    m = lp(rng.standard_normal(n + 2000), rate)[2000:]
+    m = m / (np.abs(m).max() + 1e-9)
+    return np.clip(1 + depth * m, 0, 2)
+
+
+def swish(d, f0, f1, q=1.3, peak=0.4, depth=0.5, color='pink'):
+    """風切り：中心の高さが f0→f1 へ動き、大きさが乱れる"""
+    n = n_of(d)
+    src = pink(d) if color == 'pink' else noise(d)
+    fc = f0 * (f1 / f0) ** np.linspace(0, 1, n) ** 0.8
+    fc = fc * (1 + 0.06 * lp(rng.standard_normal(n), 20) / 0.05).clip(0.8, 1.2)   # 高さも少し揺れる
+    return sweep_bp(src, fc, q) * env_bell(n, peak, 1.4) * turb(n, 40, depth)
+
+
+def body_thump(d, f0=110, tau=0.05, hard=0.3):
+    """やわらかい物が当たるドッ（体・土・布に包まれた物）。sin ではなくノイズで低い響きを鳴らす"""
+    x = pad(strike(hard, 0.03), n_of(d))
+    return resonate(x, f0, tau, 'flesh', 0.03) * 6
+
+
+def pulses(f, d, jitter=0.03, shimmer=0.15):
+    """声帯のような揺れるパルス（うなり声に）。f は配列でもよい"""
+    n = n_of(d)
+    f = np.broadcast_to(np.asarray(f, dtype=float), (n,))
+    out = np.zeros(n); t = 0.0
+    while True:
+        i = int(t)
+        if i >= n: break
+        out[i] = 1 + rng.uniform(-shimmer, shimmer)
+        t += SR / (f[i] * (1 + rng.uniform(-jitter, jitter)))
+    return lp(out, 2500)
+
+
+def formant(x, freqs, bws, gains):
+    """声の口の形（母音のような響き）"""
+    y = np.zeros(len(x))
+    for f, b, g in zip(freqs, bws, gains):
+        y += bp(x, max(40, f - b / 2), f + b / 2) * g
+    return y
+
+
+def room(x, wet=0.12, size=0.18):
+    """小さな石の部屋の響き（最初の跳ね返り ＋ 短い残響）。乾いた作り物っぽさを消す"""
+    taps = [(0.006, 0.5), (0.011, 0.35), (0.017, 0.28), (0.023, 0.2), (0.031, 0.15)]
+    y = np.concatenate([x, np.zeros(n_of(size))])
+    er = np.zeros(len(y))
+    for t, g in taps:
+        k = n_of(t * rng.uniform(0.9, 1.1))
+        er[k:] += y[:len(y) - k] * g
+    er = lp(er, 3500)
+    tail = reverb(x, size, 1.0, damp=3000)[:len(y)]
+    tail = pad(tail - np.concatenate([x, np.zeros(n_of(size))])[:len(tail)] * 0.5, len(y))
+    return y + er * wet + tail * wet * 0.6

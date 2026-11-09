@@ -11,7 +11,7 @@ BGM = os.path.join(ROOT, 'Assets', 'Resources', 'Audio', 'BGM')
 def docs_of(path):
     src = open(path, encoding='utf-8').read()
     out, group = [], ''
-    for m in re.finditer(r"# ━+ (.+?) ━+|@se\('(\w+)'[^\n]*\n[^\n]*\n\s+\"\"\"(.*?)\"\"\"", src, re.S):
+    for m in re.finditer(r"# ━+ ([^\n━]+?) *━+|@se\('(\w+)'[^\n]*\n[^\n]*\n\s+\"\"\"(.*?)\"\"\"", src, re.S):
         if m.group(1): group = m.group(1)
         else: out.append((group, m.group(2), m.group(3)))
     return out
