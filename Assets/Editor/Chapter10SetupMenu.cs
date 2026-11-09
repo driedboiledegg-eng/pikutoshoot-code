@@ -29,7 +29,7 @@ public static class Chapter10SetupMenu
         // ━━━ 武器（2026-11-09 作り直し。docs/WEAPON_128_TALLY.md の10章。直す3・足す9。やめた物（血魔の大剣・血唱の魔導書・彗星の尾槍・蒼海の三叉槍・横倒しの氷環）はもう作らない）━━━
         // 絵は Assets/assets/weapons/v2/ch10_*.png。天体がモチーフの「光と魔力の固まり」。血の武器は紫がかった赤（待機＝固まった血、攻撃＝広がる血）
         // 持ち手：星屑の精霊→精霊の呼び手、流星の精霊→暴走の研究員、月の精霊→癒しの精霊（計画の名前の敵がいないので、役の近い敵が持つ）
-        Vector2 L = new Vector2(0.4f, 0.4f), M = new Vector2(0.55f, 0.55f), S = new Vector2(0.5f, 0.5f), Bk = new Vector2(0.45f, 0.45f);
+        Vector2 L = new Vector2(0.4f, 0.4f), M = new Vector2(0.55f, 0.55f), S = new Vector2(0.5f, 0.5f), Bs = new Vector2(0.45f, 0.45f);   // Bs＝本（Bk は陣形の後列）
         WeaponData stardust = k.Weapon("StardustPebble", "v2:ch10_stardust_pebble_idle", "星屑の礫", "精霊の呼び手の光る小袋。光る礫を投げ、当たると小さな星屑に割れて周りに散り、近くの敵にも当たる。", WeaponRarity.C, WeaponElement.Physical, ThrowTemplate, S, w =>
         {
             Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.3f, 85f, 60f, 0.3f); Timing(w, 5.5f, 0.08f, 0.9f, 1.2f);
@@ -44,7 +44,7 @@ public static class Chapter10SetupMenu
             Art(w, bullet: "ch10_comet_staff_bullet_comet", bulletScale: 1.0f, placed: new[] { "ch10_comet_staff_tail" });
             Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
         });
-        WeaponData meteorBook = k.Weapon("MeteorGrimoire", "v2:ch10_meteor_grimoire_idle", "流星の魔導書", "暴走の研究員の魔導書。魔法の武器。狙った敵の頭上から流星が落ちる。正面に守りの弾があっても上から当たる。", WeaponRarity.R, WeaponElement.Magic, Rt, Bk, w =>
+        WeaponData meteorBook = k.Weapon("MeteorGrimoire", "v2:ch10_meteor_grimoire_idle", "流星の魔導書", "暴走の研究員の魔導書。魔法の武器。狙った敵の頭上から流星が落ちる。正面に守りの弾があっても上から当たる。", WeaponRarity.R, WeaponElement.Magic, Rt, Bs, w =>
         {
             Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 75f, 55f, 0.3f); Timing(w, 6.0f, 0.1f, 1.3f, 1.7f);
             Power(w, 26f, 0.55f, 0.2f); Shot(w, 10f, 0f, 1, 0.8f); w.fallFromAbove = true;
