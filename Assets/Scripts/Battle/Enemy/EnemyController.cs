@@ -74,6 +74,11 @@ public class EnemyController : MonoBehaviour
         }
     }
     float CurrentSpeed => moveSpeed * (Status != null ? Status.SpeedMul : 1f) * Chapter4Field.EnemyMoveScale;   // ★ 2026-11-02 吹雪の帳
+    // ★ 2026-11-09 ボス固有の動き（BossMovement）が読む
+    public float MoveSpeedNow => CurrentSpeed;
+    public float StopDistanceNow => StopDistance;
+    // ★ 2026-11-09 ボス固有の動き。付いていれば、movementType の代わりにこちらが動かす（BossMoves が出現時に付ける）
+    [System.NonSerialized] public BossMovement bossMove;
 
     // ★ 向かう相手：近くにおとり（狐の分身）がいればそちら、いなければプレイヤー
     Transform MoveTarget
@@ -274,6 +279,8 @@ public class EnemyController : MonoBehaviour
         if (GetComponentInChildren<EnemyWeapon>() == null && GetComponentInChildren<EnemyMeleeWeapon>() == null
             && GetComponent<EnemyNaturalAttack>() == null)
             gameObject.AddComponent<EnemyNaturalAttack>();
+        // ★ 2026-11-09 ボス固有の動き（名前で決まる。Prefab に BossMovement が付いていればそれを使う）
+        BossMoves.Attach(this);
     }
 
     // ★ 近接攻撃を受けた：一瞬止まり（ヒットストップ）、白く光って、少し押される（のけぞり）
@@ -339,6 +346,7 @@ public class EnemyController : MonoBehaviour
         Transform moveTarget = MoveTarget;
         if (moveTarget == null) return;
         MoveTargetPos = moveTarget.position;
+        if (bossMove != null && bossMove.Tick(MoveTargetPos)) return;          // ★ 2026-11-09 ボス固有の動き
         if (formation != null && formation.Holds(this, MoveTargetPos)) return;   // ★ 陣形：前の列より前へ出ない
 
         switch (movementType)

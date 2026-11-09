@@ -26,6 +26,8 @@ public class EnemyWeapon : MonoBehaviour
     private float attackPower;
     private float attackReferenceRate;
     private float attackCooldown;
+    // ★ 2026-11-09 ボス固有の動き（BossMovement）が、HPが減った後に撃つ間隔を縮めるのに使う（1 で元のまま）
+    [System.NonSerialized] public float cooldownScale = 1f;
     private GameObject projectilePrefab;
     private float projectileSpeed;
     private WeaponElement element;
@@ -130,7 +132,7 @@ public class EnemyWeapon : MonoBehaviour
                 FindIncomingPlayerBullets();
 
             if (bullets.Count > 0 &&
-                attackTimer >= attackCooldown)
+                attackTimer >= attackCooldown * cooldownScale)
             {
                 attackTimer = 0f;
                 AttackBullets(bullets);
@@ -138,7 +140,7 @@ public class EnemyWeapon : MonoBehaviour
             }
         }
 
-        if (attackTimer < attackCooldown) return;
+        if (attackTimer < attackCooldown * cooldownScale) return;
         if (!Chapter7Field.EnemyMayAttack(GetComponentInParent<EnemyController>())) return;   // ★ 7章 対等の卓
 
         // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を撃つ
