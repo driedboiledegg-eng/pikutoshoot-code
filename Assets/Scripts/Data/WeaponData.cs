@@ -446,6 +446,26 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("守りの武器が、他の守りが削って残した弾（HPの減った弾）を先に狙う（翠玉の指輪）")]
     public bool preferDamagedBullets;
 
+    [Header("=== 2026-11-08 3章の個性（両刃投げ斧・深鉄の双刃斧・鉄砕きの大槌・鉱石の杖・鉄球鎖）===")]
+    [Tooltip("投げた弾が手元へ戻る（両刃投げ斧・鉄砕きの大槌。刻印のブーメランとは別）")]
+    public bool boomerangFlight;
+    [Tooltip("戻る時の威力の倍率（両刃投げ斧＝1.5）")]
+    public float returnPower = 1f;
+    [Tooltip("弾（置いた物）が出ている間、武器本体を隠す（手元が空になる投げ武器）")]
+    public bool hideWhileFlying;
+    [Tooltip("弾の代わりに、狙った所で回り続ける守りを置く秒数（深鉄の双刃斧＝4。0なら無し）。絵は placedSprites")]
+    public float placeGuardSeconds;
+    [Tooltip("置いた守りが弾を捕まえる半径")]
+    public float placeGuardRadius = 0.9f;
+    [Tooltip("置いた守りは、削り切った弾を敵へ返す（反射）")]
+    public bool placeGuardReflect;
+    [Tooltip("敵に当たらず消える弾が、その場に結晶の柱を残す秒数（鉱石の杖＝3。0なら無し）。絵は placedSprites[0]")]
+    public float missPlaceSeconds;
+    [Tooltip("柱が触れた敵に与えるダメージ（弾の威力に対する割合。0.5秒ごと）")]
+    public float missPlaceDamageRate = 0.5f;
+    [Tooltip("持ち手の先に鎖と鉄球を付けた見た目にする（鉄球鎖。partSprites[0]=鉄球、[1]=鎖）")]
+    public bool chainBallLook;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

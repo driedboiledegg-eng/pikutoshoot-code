@@ -1426,6 +1426,7 @@ public abstract class WeaponBase : MonoBehaviour
         if (data.weaponScale != Vector2.zero)
             transform.localScale = new Vector3(
                 data.weaponScale.x * SizeMultiplier, data.weaponScale.y * SizeMultiplier, 1f);
+        if (data.chainBallLook) ChainBallLook.Build(this, data);   // ★ 2026-11-08 鉄球鎖
 
         // ★ 攻撃の動き：新しい動き（振り抜き・引き絞るなど）を使う武器は、以前の拡大・縮小を止める
         enableFireSquash = InvertHoldRadius

@@ -7,7 +7,19 @@ public class WeaponProjectile : MonoBehaviour
     // ★ 2026-10-26：いま飛んでいる弾の名簿（防御武器が毎フレーム FindObjectsOfType で探していたので）
     public static readonly List<WeaponProjectile> Active = new List<WeaponProjectile>();
     void OnEnable() { if (!Active.Contains(this)) Active.Add(this); }
-    void OnDisable() => Active.Remove(this);
+    void OnDisable()
+    {
+        Active.Remove(this);
+        if (hiddenLauncher != null) hiddenLauncher.enabled = true;   // ★ 2026-11-08 手元に戻る
+    }
+
+    // ★ 2026-11-08 鉱石の杖：敵に当たらずに消える時、結晶の柱を残す
+    void ExpireUnhit()
+    {
+        if (source != null && source.missPlaceSeconds > 0f && !isEnemyProjectile && hitEnemies.Count == 0)
+            CrystalPillar.Place(transform.position, source, damage, element, transform.lossyScale);
+        Destroy(gameObject);
+    }
 
     [Header("=== 弾の属性設定 ===")]
     public WeaponElement element = WeaponElement.Physical;
@@ -51,6 +63,9 @@ public class WeaponProjectile : MonoBehaviour
     private bool isPenetrating = false;
     [HideInInspector] public bool forcePenetrate;   // ★ 2026-11-08 刻印に関係なく貫く（潮見の槍の大槍）
     public bool IsDamaged => projectileHP < damage - 0.01f;   // ★ 2026-11-08 守りに削られて弾HPが減っている（翠玉の指輪が先に狙う）
+    [HideInInspector] public bool forceBoomerang;            // ★ 2026-11-08 刻印に関係なく手元へ戻る（両刃投げ斧・鉄砕きの大槌）
+    [HideInInspector] public float returnPowerMul = 1f;      // ★ 戻る時の威力の倍率
+    [HideInInspector] public SpriteRenderer hiddenLauncher;  // ★ 飛んでいる間隠している武器本体（消える時に戻す）
     private List<GameObject> hitEnemies = new List<GameObject>();
 
     // フェーズ2：追尾
@@ -203,7 +218,7 @@ public class WeaponProjectile : MonoBehaviour
         }
 
         // ★追加：ブーメランチェック
-        isBoomerang = HasEffect(UniqueEffectType.Boomerang);
+        isBoomerang = HasEffect(UniqueEffectType.Boomerang) || forceBoomerang;
         if (isBoomerang)
         {
             // ★変更：まず「発射した武器」を戻り先にする
@@ -382,7 +397,8 @@ public class WeaponProjectile : MonoBehaviour
             }
             else if (!isBoomerang)
             {
-                Destroy(gameObject);
+                ExpireUnhit();   // ★ 2026-11-08 外れた弾（鉱石の杖は柱になる）
+                return;
             }
         }
 
@@ -434,6 +450,10 @@ public class WeaponProjectile : MonoBehaviour
             {
                 // ★ 弾の属性も渡す（止めを刺した属性で、武器を奪う確率が上がる）
                 enemy.releaseShotHit = releaseShot;
+                // ★ 2026-11-08 両刃投げ斧：帰りの方が強い。投げ槌：当てた敵を気絶させる
+                if (isReturning && returnPowerMul != 1f) perHitDamage *= returnPowerMul;
+                if (source != null && source.stunOnHit > 0f && !isEnemyProjectile && !enemy.isObjective && source.moveType == WeaponMoveType.Ranged)
+                    SkillEffects.Stun(enemy, source.stunOnHit);
                 enemy.TakeDamage(
                     perHitDamage, defenseBreakRate, isCritical, element);
                 if (enemy != null) enemy.releaseShotHit = false;

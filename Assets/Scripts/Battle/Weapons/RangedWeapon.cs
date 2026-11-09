@@ -10,6 +10,7 @@ public class RangedWeapon : WeaponBase
     ClockworkSoldier soldier;   // ★ 2026-11-02 ゼンマイ兵：いま置いている兵
     float lastShotTime = -99f;  // ★ 7章 投石紐
     int shotCounter;            // ★ 2026-11-08 潮見の槍：何本目か
+    bool guardPlaced;           // ★ 2026-11-08 深鉄の双刃斧：いま置いている
 
     protected override void OnFiringEnter()
     {
@@ -300,6 +301,21 @@ public class RangedWeapon : WeaponBase
             return;
         }
 
+        // ★ 2026-11-08 深鉄の双刃斧：弾の代わりに、狙った所で回り続ける守りを置く（置いている間は手元が空）
+        if (weaponData != null && weaponData.placeGuardSeconds > 0f && target != null && holdSource == null)
+        {
+            if (guardPlaced) return;
+            Vector3 from = transform.position;
+            Vector3 at = Vector3.Lerp(player != null ? player.position : from, target.transform.position, 0.6f);
+            guardPlaced = true;
+            Sound.PlayFirst(Sound.Throw, Sound.RangedShot, 0.8f);
+            SpinningGuard.Place(at, weaponData, damage, element, transform.lossyScale,
+                weaponData.hideWhileFlying ? GetComponent<SpriteRenderer>() : null, () => guardPlaced = false);
+            extraChargingTime = weaponData.placeGuardSeconds * 0.8f;
+            FaceDirection((at - from).normalized);
+            return;
+        }
+
         // ★ 2026-11-02 結界の魔導書：弾が来る方へ光の板を張る（弾は撃たない）
         if (weaponData != null && weaponData.barrierPanels > 0 && target != null)
         {
@@ -418,6 +434,18 @@ public class RangedWeapon : WeaponBase
             wp.hitFeel = attackDamageMultiplier > 1f ? 1f : Mathf.Clamp((cycle - 0.8f) / 2.6f, 0.15f, 1f);
             wp.releaseShot = attackDamageMultiplier > 1f;   // ★ 溜め撃ちの弾（0章の弓兵のとどめに使う）
             wp.forcePenetrate = (bigShot && weaponData.bigShotPierce) || (weaponData != null && weaponData.alwaysPierce);   // ★ 2026-11-08 潮見の大槍・森林の投げ槍は貫く
+            // ★ 2026-11-08 3章：手元へ戻る投げ物（帰りが強い）・飛んでいる間は手元が空
+            if (weaponData != null && weaponData.boomerangFlight)
+            {
+                wp.forceBoomerang = true;
+                wp.returnPowerMul = weaponData.returnPower;
+                wp.launcherTransform = transform;
+            }
+            if (weaponData != null && weaponData.hideWhileFlying && holdSource == null)
+            {
+                SpriteRenderer mine = GetComponent<SpriteRenderer>();
+                if (mine != null) { mine.enabled = false; wp.hiddenLauncher = mine; }
+            }
 
             // ★追加：ブーメランが戻ってくる先を
             //         「この武器（弓）自身」にする

@@ -254,6 +254,9 @@ public class ItemSheet : MonoBehaviour
         if (d.alwaysPierce) lines.Add("弾がいつも敵を貫く");
         if (d.mirrorTwin) lines.Add("公転の反対側に分身がもう1本");
         if (d.preferDamagedBullets) lines.Add("削り残した弾を先に狙う");
+        if (d.boomerangFlight) lines.Add("手元へ戻る" + (d.returnPower != 1f ? $"（帰りは×{d.returnPower:0.#}）" : ""));
+        if (d.placeGuardSeconds > 0f) lines.Add($"回る守りを置く：{d.placeGuardSeconds:0.#}秒" + (d.placeGuardReflect ? "・弾を敵へ返す" : ""));
+        if (d.missPlaceSeconds > 0f) lines.Add($"外れた弾が結晶の柱に：{d.missPlaceSeconds:0.#}秒");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");
