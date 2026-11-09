@@ -17,10 +17,17 @@
 | `bgm_battle_ch0_s1` | 0章ステージ1の戦闘（ステージ専用：bgm_battle_ch<章>_s<何番目> があればそれ） | 自作 |
 | `bgm_battle_ch0` | 0章の戦闘（ステージ1以外＝ステージ2・3） | 自作 |
 | `bgm_battle_ch0_boss` | 0章のボス（見回り兵）の時に bgm_battle_ch0 へ重ねる音だけ（同じ長さ。戦闘の曲に `<曲の名前>_boss` があれば、音量0で一緒に流しておき、ボスの Wave で2秒で上げる） | 自作 |
-| `bgm_battle_ch1` | 1章の戦闘 | — |
+| `bgm_battle_ch1` | 1章の村（ステージ4〜8）。1章の基本の曲で、舞台の曲が無い1章のステージと、章の曲が無い章（2〜4章）でもこれ | 自作 |
+| `bgm_battle_ch1_wild` | 1章ステージ1〜3（砂浜・荒れた森・けもの道） | — |
+| `bgm_battle_ch1_forest` | 1章ステージ9〜11（森へ続く道・深い森・森の奥深く） | — |
+| `bgm_battle_ch1_den` | 1章ステージ12（獣のねぐら） | — |
+| `bgm_boss_ch1_s4` | 1章ステージ4のボス（門番）の登場で切り替え | — |
+| `bgm_boss_ch1_s8` | 1章ステージ8のボス（村長）の登場で切り替え | — |
+| `bgm_boss_ch1_s12` | 1章ステージ12のボス（魔族の獣使い）の登場で切り替え | — |
 | `bgm_boss` | ボス・中ボスの Wave | — |
 
-- 戦闘は、ステージ専用 `bgm_battle_ch<章>_s<何番目>`（例：`bgm_battle_ch0_s1`）→ 章の `bgm_battle_ch0`（0章）・`bgm_battle_ch1`（それ以外の章。章ごとに分けるのはこれから）→ `bgm_battle` → ステージに設定してある曲（Sound.BattleBgmNames。2026-11-09）
+- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
+- ボスの Wave は「今の曲に重ねる音 `<曲>_boss`（あれば上げて重厚にする）→ ステージ専用 `bgm_boss_ch<章>_s<何番目>` → 章 `bgm_boss_ch<章>` → `bgm_boss`」の順（Sound.StartBossBgm）
 - ボス・中ボスの Wave で `bgm_boss` があれば切り替える
 
 ## 効果音

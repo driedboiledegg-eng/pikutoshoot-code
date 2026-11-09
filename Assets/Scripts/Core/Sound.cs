@@ -70,17 +70,47 @@ public static class Sound
     public const string JingleGameOver = "jingle_gameover"; // ゲームオーバー
 
     // ━━━ 戦闘の BGM を選ぶ（2026-11-09）━━━
-    // 「ステージ専用 → 章の共通 → 全体の共通」の順に、置いてある物を使う。
+    // 「ステージ専用 → 舞台 → 章 → 1章 → 全体の共通」の順に、置いてある物を使う。
     //   ステージ専用：bgm_battle_ch<章>_s<何番目>（例：bgm_battle_ch0_s1 は0章の1つ目のステージ）
-    //   今は 0章と、それ以外（全部1章の曲）を見分ける。章ごとに分ける時はここを直す
+    //   舞台：bgm_battle_ch<章>_<舞台>（下の StageGroups。例：1章の1〜3は wild）
+    //   章の曲が無い章（2〜4章など）は、1章の曲（bgm_battle_ch1）
+    static readonly Dictionary<int, string[]> StageGroups = new Dictionary<int, string[]>
+    {
+        // 1章：1〜3 砂浜・荒れた森・けもの道 ／ 4〜8 村（章の基本の曲 bgm_battle_ch1）／ 9〜11 森 ／ 12 獣のねぐら
+        { 1, new[] { "wild", "wild", "wild", null, null, null, null, null, "forest", "forest", "forest", "den" } },
+    };
+
+    // 今のステージの章（0〜）と何番目（1〜）。分からなければ (-1, 0)
+    static (int chapter, int stage) CurrentStage()
+    {
+        StageData st = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+        if (st == null) return (-1, 0);
+        if (Chapter0.IsPlaying && Chapter0.Continent != null) return (0, Chapter0.Continent.stages.IndexOf(st) + 1);
+        ContinentData c = StageInfo.ContinentOf(st);
+        return c == null ? (-1, 0) : (c.continentNumber, StageInfo.IndexIn(c, st) + 1);
+    }
+
     public static string[] BattleBgmNames()
     {
-        if (Chapter0.IsPlaying && Chapter0.Continent != null && GameManager.Instance != null)
+        var (ch, no) = CurrentStage();
+        List<string> names = new List<string>();
+        if (ch >= 0)
         {
-            int i = Chapter0.Continent.stages.IndexOf(GameManager.Instance.currentStageData);
-            return new[] { $"{BgmBattleCh0}_s{i + 1}", BgmBattleCh0, BgmBattle };
+            string chName = $"bgm_battle_ch{ch}";
+            names.Add($"{chName}_s{no}");
+            if (StageGroups.TryGetValue(ch, out string[] g) && no >= 1 && no <= g.Length && g[no - 1] != null) names.Add($"{chName}_{g[no - 1]}");
+            names.Add(chName);
         }
-        return new[] { BgmBattleCh1, BgmBattle };
+        if (ch != 0) names.Add(BgmBattleCh1);
+        names.Add(BgmBattle);
+        return names.ToArray();
+    }
+
+    // ボスの曲：「ステージ専用 → 章 → 全体の共通」（例：bgm_boss_ch1_s4 は1章4つ目の門番）
+    public static string[] BossBgmNames()
+    {
+        var (ch, no) = CurrentStage();
+        return ch >= 0 ? new[] { $"bgm_boss_ch{ch}_s{no}", $"bgm_boss_ch{ch}", BgmBoss } : new[] { BgmBoss };
     }
 
     // 戦闘の BGM を流す。その曲に重ねる音「<曲の名前>_boss」があれば、音量0で同じ瞬間から一緒に流しておく（ボスの Wave で上げる）
@@ -95,15 +125,18 @@ public static class Sound
         AudioManager.Instance.PlayBGM(fallback);
     }
 
-    // ボスの Wave：今の曲に重ねる音があれば 2秒で上げる（曲は変えず、重厚にする）。無ければ bgm_boss に切り替える。どちらも無ければ false
+    // ボスの Wave：今の曲に重ねる音があれば 2秒で上げる（曲は変えず、重厚にする。0章）。
+    //   無ければボスの曲（BossBgmNames の順）に切り替える。どれも無ければ false
     public static bool StartBossBgm()
     {
         if (AudioManager.Instance == null) return false;
         if (AudioManager.Instance.RaiseLayer(2f)) return true;
-        AudioClip c = Clip("BGM", BgmBoss);
-        if (c == null) return false;
-        AudioManager.Instance.PlayBGM(c);
-        return true;
+        foreach (string n in BossBgmNames())
+        {
+            AudioClip c = Clip("BGM", n);
+            if (c != null) { AudioManager.Instance.PlayBGM(c); return true; }
+        }
+        return false;
     }
 
     // ━━━ 読み込み ━━━
