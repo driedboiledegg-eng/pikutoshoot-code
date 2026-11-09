@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 
 public class AudioManager : MonoBehaviour
 {
@@ -55,6 +56,11 @@ public class AudioManager : MonoBehaviour
 
     // ===== BGM =====
 
+    // ★ 2026-11-09：重ねる音（ボスの時に「目覚め」へ重ねる重い音など）。元の曲と同じ瞬間に音量0で流しておき、ボスの時に上げる
+    AudioSource layerSource;
+    float layerLevel;
+    Coroutine layerFade;
+
     // BGMを再生する
     public void PlayBGM(AudioClip clip)
     {
@@ -64,6 +70,8 @@ public class AudioManager : MonoBehaviour
         // 同じBGMが再生中なら何もしない
         if (bgmSource.clip == clip &&
             bgmSource.isPlaying) return;
+
+        StopLayer();
 
         bgmSource.clip = clip;
         bgmSource.loop = true;   // ★ 2026-11-09：BGM は切れ目なくくり返すように作ってある（Inspector の設定に頼らない）
@@ -75,6 +83,61 @@ public class AudioManager : MonoBehaviour
     {
         if (bgmSource == null) return;
         bgmSource.Stop();
+        StopLayer();
+    }
+
+    // 曲と、それに重ねる音（同じ長さ）を、同じ瞬間から流す。重ねる音は音量0から（RaiseLayer で上げる）
+    public void PlayBGMWithLayer(AudioClip clip, AudioClip layer)
+    {
+        if (clip == null || bgmSource == null) return;
+        if (layer == null) { PlayBGM(clip); return; }
+        if (layerSource == null)
+        {
+            layerSource = gameObject.AddComponent<AudioSource>();
+            layerSource.playOnAwake = false;
+            layerSource.outputAudioMixerGroup = bgmSource.outputAudioMixerGroup;
+            layerSource.spatialBlend = bgmSource.spatialBlend;
+            layerSource.priority = bgmSource.priority;
+        }
+        if (layerFade != null) { StopCoroutine(layerFade); layerFade = null; }
+        bgmSource.Stop(); layerSource.Stop();
+        bgmSource.clip = clip; bgmSource.loop = true;
+        layerSource.clip = layer; layerSource.loop = true;
+        layerLevel = 0f;
+        ApplyVolumeSettings();
+        double at = AudioSettings.dspTime + 0.1;   // 2つを同じ瞬間に始める（少しでもずれると、同じ所が二重に聞こえる）
+        bgmSource.PlayScheduled(at);
+        layerSource.PlayScheduled(at);
+    }
+
+    // 重ねる音を fade 秒で上げる。重ねる音が流れていなければ false
+    public bool RaiseLayer(float fade = 2f)
+    {
+        if (layerSource == null || layerSource.clip == null || !layerSource.isPlaying) return false;
+        if (layerFade != null) StopCoroutine(layerFade);
+        layerFade = StartCoroutine(FadeLayer(1f, fade));
+        return true;
+    }
+
+    IEnumerator FadeLayer(float to, float fade)
+    {
+        float from = layerLevel;
+        for (float t = 0f; t < fade; t += Time.unscaledDeltaTime)
+        {
+            layerLevel = Mathf.Lerp(from, to, t / fade);
+            ApplyVolumeSettings();
+            yield return null;
+        }
+        layerLevel = to;
+        ApplyVolumeSettings();
+        layerFade = null;
+    }
+
+    void StopLayer()
+    {
+        if (layerFade != null) { StopCoroutine(layerFade); layerFade = null; }
+        if (layerSource != null) layerSource.Stop();
+        layerLevel = 0f;
     }
 
     // BGMの元の音量を変える（0〜1）。実際の音量は、これに設定画面の音量を掛けたもの
@@ -88,6 +151,7 @@ public class AudioManager : MonoBehaviour
     public void ApplyVolumeSettings()
     {
         if (bgmSource != null) bgmSource.volume = baseBgmVolume * GameSettings.BgmVolume;
+        if (layerSource != null) layerSource.volume = baseBgmVolume * GameSettings.BgmVolume * layerLevel;
         if (seSource != null) seSource.volume = baseSeVolume * GameSettings.SeVolume;
     }
 

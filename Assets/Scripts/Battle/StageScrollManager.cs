@@ -54,7 +54,7 @@ public class StageScrollManager : MonoBehaviour
 
             // ★ 2026-10-26：名前の音（章ごと → 共通）があればそれ。無ければステージに設定してある物
             // ★ 2026-11-09：ステージ専用 → 章 → 共通の順（Sound.BattleBgmNames）
-            Sound.PlayBgm(bgm, Sound.BattleBgmNames());
+            Sound.PlayBattleBgm(bgm);
         }
 
         // ★ GameManagerから選択中ステージのWaveデータを取得
@@ -198,8 +198,10 @@ public class StageScrollManager : MonoBehaviour
 
             // ★ 2026-10-26：ボス・中ボスの Wave（特別な Wave）は bgm_boss があればそれ
             WaveData startWave = index < waves.Count ? waves[index] : null;
-            if (startWave != null && (startWave.isSpecialWave || IsBossWave(startWave)) && Sound.Clip("BGM", Sound.BgmBoss) != null)
-                Sound.PlayBgm(null, Sound.BgmBoss);
+            // ★ 2026-11-09：今の曲に重ねる音（<曲>_boss）があれば上げて重厚にする。無ければ bgm_boss に切り替える（Sound.StartBossBgm）
+            if (startWave != null && (startWave.isSpecialWave || IsBossWave(startWave)) && Sound.StartBossBgm())
+            {
+            }
             else if (isFinalWave &&
                 stage.finalWaveBGM != null)
             {

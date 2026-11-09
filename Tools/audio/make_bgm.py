@@ -193,11 +193,14 @@ class Song:
         return out
 
 
-def master(x, target_db=-16.0):
-    """大きさを揃える（BGM は効果音より小さめ）。上限 -1dB"""
-    mono = x.mean(1)
-    cur = sfxlib.loudness(mono, win=0.4, phone=True)
-    x = x * 10 ** ((target_db - cur) / 20)
+def master_gain(x, target_db=-16.0):
+    """大きさを揃える倍率（BGM は効果音より小さめ）"""
+    return 10 ** ((target_db - sfxlib.loudness(x.mean(1), win=0.4, phone=True)) / 20)
+
+
+def master(x, target_db=-16.0, gain=None):
+    """大きさを揃える。gain を渡すとその倍率を使う（重ねる音を元の曲と同じ倍率にする時）。上限 -1dB"""
+    x = x * (master_gain(x, target_db) if gain is None else gain)
     pk = np.abs(x).max()
     if pk > 0.89: x = np.tanh(x / 0.89) * 0.89
     return x
@@ -437,15 +440,17 @@ def bgm_battle_ch0_s1():
     return s.render(0.3, 2.4)
 
 
+AWAKE_C1 = [('A2', 'E3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'Bb3'),
+            ('A2', 'E3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('C3', 'G3', 'C4', 'E4'), ('Bb2', 'F3', 'Bb3', 'D4')]
+
+
 @song('bgm_battle_ch0')
 def bgm_battle_ch0():
     """0章ステージ2・3「目覚め」：ラのフリギア・100・32小節（約1分17秒）で切れ目なくくり返す。
     1〜8 鼓動の太鼓・刻む弦の和音・低い角笛の呼び声・地鳴り → 9〜16 太鼓が増え、角笛が5度で重なって強まる →
     17〜24 鼓動と地鳴りと水晶だけの不気味な静けさ（低い弦がふくらむ）→ 25〜32 ステージ1のはじく音型も入った一番強い所。シ♭からラへ戻る"""
     s = Song(100, 32)
-    C1 = [('A2', 'E3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'Bb3'),
-          ('A2', 'E3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('C3', 'G3', 'C4', 'E4'), ('Bb2', 'F3', 'Bb3', 'D4')]
-    prog = C1 * 4
+    prog = AWAKE_C1 * 4
     for b, ch in enumerate(prog):
         st = b * 4; sec = b // 8
         for beat in range(4):   # 鼓動：ドッ・クン
@@ -478,9 +483,43 @@ def bgm_battle_ch0():
     return s.render(0.32, 2.6)
 
 
+@song('bgm_battle_ch0_boss')
+def bgm_battle_ch0_boss():
+    """0章のボス（見回り兵）の時に「目覚め」に重ねる音だけ（同じテンポ・同じ長さ。ゲームでは目覚めと同時に音量0で流しておき、ボスの Wave で上げる）：
+    大太鼓の強拍と区切りの連打・低い角笛の持続音（根音）・高い所で刻む弦（ラにシ♭がぶつかる緊張）・はじく低い弦の音型・地鳴り"""
+    s = Song(100, 32)
+    prog = AWAKE_C1 * 4
+    for b, ch in enumerate(prog):
+        st = b * 4; sec = b // 8
+        import make_se
+        for beat in (0, 2):   # 大太鼓の強拍
+            s.add(st + beat, make_se.drum(0.9, 48, 0.8, 0.4) * 0.5, 0.0)
+        if b % 8 == 7:   # 区切りの連打
+            for i in range(8):
+                s.add(st + 2 + i * 0.25, hand_drum(0.25 + 0.04 * i, True), rng.uniform(-0.2, 0.2))
+        f0 = hz(ch[0])
+        for p, m in ((0, 1), (0.75, 1), (1.5, 1.5), (2, 1), (2.75, 2), (3.5, 1.335)):   # はじく低い弦（ずっと）
+            s.add(st + p, pizz(f0 * m, 0.3), -0.25)
+        if b % 2 == 0:   # 低い角笛の持続音（2小節ずつ、根音の1オクターブ下）
+            s.add(st, low_horn(hz(ch[0]) / 2, 8.0 * s.beat, 0.22), 0.0)
+        hi = 'Bb4' if sec == 2 else ('A4' if b % 2 == 0 else 'Bb4')
+        s.add(st, tremolo(hz(hi), 4.0 * s.beat, 0.05 if sec != 2 else 0.07), 0.45)   # 高い所の刻み（ラとシ♭が行き来してぶつかる）
+    for p in (40, 56, 104, 120):
+        s.add(p, rumble(5.0, 0.3), 0.0)
+    return s.render(0.32, 2.6)
+
+
+LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
+
+
 def build(name, out_dir):
+    gain = None
+    if name in LAYER_OF:
+        base = LAYER_OF[name]
+        sfxlib.seed(sum(map(ord, base)) * 7919)
+        gain = master_gain(SONGS[base]()) * 0.75   # 重ねる音は少し控えめに（少し重厚になる程度。重ねても割れにくい）
     sfxlib.seed(sum(map(ord, name)) * 7919)
-    x = master(SONGS[name]())
+    x = master(SONGS[name](), gain=gain)
     path = os.path.join(out_dir, name + '.wav')
     write_wav(path, x, stereo=True)
     if out_dir == OUT: write_meta(path, bgm=True)

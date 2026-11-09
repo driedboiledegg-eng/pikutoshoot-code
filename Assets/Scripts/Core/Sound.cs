@@ -83,6 +83,29 @@ public static class Sound
         return new[] { BgmBattleCh1, BgmBattle };
     }
 
+    // 戦闘の BGM を流す。その曲に重ねる音「<曲の名前>_boss」があれば、音量0で同じ瞬間から一緒に流しておく（ボスの Wave で上げる）
+    public static void PlayBattleBgm(AudioClip fallback)
+    {
+        if (AudioManager.Instance == null) return;
+        foreach (string n in BattleBgmNames())
+        {
+            AudioClip c = Clip("BGM", n);
+            if (c != null) { AudioManager.Instance.PlayBGMWithLayer(c, Clip("BGM", n + "_boss")); return; }
+        }
+        AudioManager.Instance.PlayBGM(fallback);
+    }
+
+    // ボスの Wave：今の曲に重ねる音があれば 2秒で上げる（曲は変えず、重厚にする）。無ければ bgm_boss に切り替える。どちらも無ければ false
+    public static bool StartBossBgm()
+    {
+        if (AudioManager.Instance == null) return false;
+        if (AudioManager.Instance.RaiseLayer(2f)) return true;
+        AudioClip c = Clip("BGM", BgmBoss);
+        if (c == null) return false;
+        AudioManager.Instance.PlayBGM(c);
+        return true;
+    }
+
     // ━━━ 読み込み ━━━
     static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
     static readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
