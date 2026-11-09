@@ -315,6 +315,7 @@ public class FeatureGuide : MonoBehaviour
     {
         if (StorySettings.Instance.debugOverride) yield break;
         int cleared = StoryProgress.ClearedChapters;
+        DropStaleChapterFlags(cleared);
         for (int c = 1; c <= cleared; c++)
         {
             string key = "chapterend_" + c;
@@ -333,12 +334,27 @@ public class FeatureGuide : MonoBehaviour
         }
     }
 
+    // ★ 2026-11-09 まだクリアしていない章に「知らせた印」が付いていたら消す
+    //   （大陸のステージの参照が切れていると、その章がクリア済みと数えられて印だけ付く不具合があった。
+    //     消しておけば、本当にその章をクリアした時にカードが出る）
+    static void DropStaleChapterFlags(int cleared)
+    {
+        bool changed = false;
+        for (int c = cleared + 1; c <= 12; c++)
+        {
+            if (StoryProgress.HasFlag("chapterbonus_" + c)) { StoryProgress.ClearFlag("chapterbonus_" + c); changed = true; }
+            if (c < 12 && StoryProgress.HasFlag("chapterend_" + c)) { StoryProgress.ClearFlag("chapterend_" + c); changed = true; }
+        }
+        if (changed) Save();
+    }
+
     // ━━━ 章をクリアするごとの強化の知らせ（2026-10-31。強化そのものは ChapterClearBonus が計算する）━━━
     //   まだ知らせていない章の分をまとめて1枚のカードで知らせる（以前の保存データなら、クリア済みの章の分を1回で）
     IEnumerator ChapterBonus()
     {
         if (StorySettings.Instance.debugOverride) yield break;   // 確認用に章を変えている時は、印を付けない
         int cleared = StoryProgress.ClearedChapters;
+        DropStaleChapterFlags(cleared);
         int fresh = 0, last = 0;
         for (int c = 1; c <= cleared; c++)
         {

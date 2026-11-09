@@ -25,15 +25,30 @@ public class ContinentData : ScriptableObject
         new List<StageData>();
 
     // ★ 大陸をクリアしたか：ステージが1つ以上あり、すべてクリア済み
+    //   2026-11-09：参照が切れたステージ（Missing）が1つでもあれば「クリアしていない」。
+    //   以前は切れた物を飛ばして数えていたので、5〜12章のステージ（git に入れていない）の参照が切れたPCでは
+    //   その大陸が丸ごと「クリア済み」になり、0章を終えただけで「1章をクリア：強くなった」が出て、章の強化が1つずれていた
     public bool IsCleared
     {
         get
         {
-            if (stages.Count == 0) return false;
+            if (stages == null || stages.Count == 0) return false;
             foreach (StageData stage in stages)
-                if (stage != null && !StageProgress.IsCleared(stage)) return false;
+            {
+                if (stage == null) { WarnMissing(); return false; }
+                if (!StageProgress.IsCleared(stage)) return false;
+            }
             return true;
         }
+    }
+
+    // 参照が切れている時に、どの大陸か1回だけ知らせる（その章の「N章を作成」メニューを実行し直すと直る）
+    bool warnedMissing;
+    void WarnMissing()
+    {
+        if (warnedMissing) return;
+        warnedMissing = true;
+        Debug.LogWarning($"大陸 {name}（{continentNumber}章）のステージの参照が切れています。Tools/ストーリー/{continentNumber}章を作成 を実行し直してください");
     }
 
     // ★ 大陸が解放されているか：最初の大陸は常に解放、それ以外は1つ前の大陸をクリアしたら解放

@@ -126,6 +126,9 @@ public static class StoryProgress
     // ─── 一回きりの出来事 ───
     public static bool HasFlag(string flag) => !string.IsNullOrEmpty(flag) && flags.Contains(flag);
 
+    // 印を消す（不具合で付いてしまった印を直す時だけ使う）
+    public static void ClearFlag(string flag) { if (!string.IsNullOrEmpty(flag)) flags.Remove(flag); }
+
     public static void SetFlag(string flag)
     {
         if (!string.IsNullOrEmpty(flag)) flags.Add(flag);
