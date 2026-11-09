@@ -402,28 +402,50 @@ def boss_death():
 
 
 def boss_intro(dur, major):
-    """名前が出る演出（StageCinematics.BossRoutine）に合わせた音。時間は演出と同じ：
-    0〜0.3秒 暗くなる / 0.1・0.2・0.3秒 魔法陣の3つの輪が広がる / 0.35〜0.53秒 判子が落ちてきて 0.53秒でどんと押される（画面が揺れる）
-    / 0.6〜0.95秒 墨の線が走る / 最後の 0.45秒 消えていく。複数のボスが続けて出る時は、終わるとすぐ次が始まるので、dur の中で消え切るように"""
+    """名前が出る演出（StageCinematics.BossRoutine）に合わせた音。前半と後半で音の性質を変える：
+    前半＝魔法陣が出る（0〜0.53秒）：金属の響きと上がっていく風で張りつめながら溜める。3つの輪（0.1・0.2・0.3秒）は低く重い金属の「ゴォン」
+    0.53秒＝判子がどんと押される（画面が揺れる）：太鼓2つ・体・低い銅鑼の一番重い一撃。上がっていた風はここで切れる
+    後半＝名前が出ている間：深い角笛の和音（ラの短調）が鳴り続け、ゆっくりした太鼓が時間を刻む。0.6秒から墨の線
+    最後の 0.45秒で画面と一緒に消える。複数のボスが続けて出る時は、終わるとすぐ次が始まるので、dur の中で消え切るように"""
     d = dur - 0.05
-    big = 1.0 if major else 0.65
-    parts = [(0.0, nz(swish(0.8, 150, 500, 1.2, 0.45, 0.5)) * 0.35 * big)]   # 暗くなる
-    for i, f in enumerate((note('A2'), note('E3'), note('A3'))):   # 輪が広がる：低い金属がこすれて鳴り始める
-        n = n_of(0.6)
-        rub = nz(resonate(noise(0.6) * env_bell(n, 0.55, 1.5) * turb(n, 25, 0.5) * 0.05, f, 0.25, 'metal', 0.01))
-        parts.append((0.1 + 0.1 * i, lp(rub, 3000) * 0.22 * big))
-    parts.append((0.35, nz(swish(0.2, 1500, 350, 1.0, 0.85, 0.4)) * 0.45))   # 判子が落ちてくる
     hit = 0.53
-    parts.append((hit, drum(1.2, 50 if major else 58, 0.85, 0.35 if major else 0.25) * big))   # どんと押される
-    parts.append((hit, hit_obj(0.3, 210, 0.05, 'wood', 0.7) * 0.45))   # 判子の木の台
-    parts.append((hit, nz(body_thump(0.5, 70, 0.08, 0.4)) * 0.5 * big))
-    if major:   # ボス：低い銅鑼が長く響く
-        parts.append((hit, nz(lp(resonate(pad(strike(0.3), n_of(2.0)), note('A2'), 0.9, 'metal'), 2500)) * 0.4))
-    else:       # 中ボス：小さな鉦が短く
-        parts.append((hit, nz(lp(resonate(pad(strike(0.4), n_of(1.0)), note('A3'), 0.35, 'metal'), 3000)) * 0.22))
-    parts.append((0.6, soft(nz(swish(0.4, 1100, 2600, 1.0, 0.3, 0.3)), 4000) * 0.16))   # 墨の線（筆が紙を走る）
-    x = room(mix(*parts, length=d), 0.3, 0.6)[:n_of(d)]
-    x = hp(x, 90) + lp(x, 90) * 0.45   # 判子の後に低すぎる響きがたまらないように
+    big = 1.0 if major else 0.7
+    parts = []
+    # ── 前半：魔法陣 ──
+    n = n_of(hit)
+    rise = nz(swish(hit, 120, 900, 1.6, 0.98, 0.4)) * np.linspace(0.2, 1, n) ** 2   # 判子に向かって上がりながら大きく
+    parts.append((0.0, rise * 0.45 * big))
+    rumble = nz(lp(pink(hit), 220, 4)) * (0.35 + 0.65 * np.linspace(0, 1, n) ** 1.5)   # 暗くなった瞬間から低い地鳴りが近づく
+    parts.append((0.0, fade(rumble, 0.03, 0.005) * 0.4 * big))
+    for i, f in enumerate((note('A1'), note('E2'), note('A2'))):   # 輪：低く重い金属が、叩くのではなく撫でられて鳴る
+        dd = 0.9
+        m = n_of(dd)
+        exc = noise(dd) * turb(m, 20, 0.4) * np.clip(np.arange(m) / n_of(0.25), 0, 1) ** 1.5 * np.exp(-np.arange(m) / SR / 0.35) * 0.06
+        ring = nz(resonate(exc, f, 0.6, 'metal', 0.01))
+        parts.append((0.1 + 0.1 * i, lp(ring, 2200) * (0.35 + 0.1 * i) * big))
+    # ── 判子 ──
+    parts.append((hit, drum(1.3, 46 if major else 54, 0.9, 0.4) * 1.0 * big))
+    parts.append((hit + 0.012, drum(1.0, 68, 0.8, 0.3) * 0.55 * big))   # もう1つの太鼓（厚み）
+    parts.append((hit, nz(body_thump(0.6, 62, 0.1, 0.5)) * 0.6 * big))
+    parts.append((hit, hit_obj(0.3, 190, 0.05, 'wood', 0.75) * 0.35))   # 判子の木の台
+    gong = nz(lp(resonate(pad(strike(0.3), n_of(2.0)), note('A1') if major else note('A2'), 1.0 if major else 0.45, 'metal'), 2200))
+    parts.append((hit, gong * (0.45 if major else 0.25)))
+    # ── 後半：名前が出ている間 ──
+    hd = d - hit - 0.02
+    chord = (horn(hd, note('A1'), 0.5, 0.12, 700)
+             + horn(hd, note('A2'), 0.55, 0.14, 800) * 0.7
+             + horn(hd, note('E3'), 0.5, 0.18, 800) * 0.4
+             + horn(hd, note('C3'), 0.45, 0.22, 800) * 0.28)   # 短調の色（重く、シリアスに）
+    chord = nz(chord) * np.clip(np.linspace(0.6, 1.0, len(chord)), 0, 1)
+    parts.append((hit + 0.02, chord * (0.55 if major else 0.4)))
+    beat = 0.62 if major else 0.5   # ゆっくりした太鼓が時間を刻む（ドン…ドン）
+    t = hit + beat
+    while t < d - 0.5:
+        parts.append((t, drum(0.9, 50, 0.45, 0.35) * 0.35 * big))
+        t += beat
+    parts.append((0.6, soft(nz(swish(0.4, 900, 2200, 1.0, 0.3, 0.3)), 3500) * 0.12))   # 墨の線（筆が紙を走る）
+    x = room(mix(*parts, length=d), 0.32, 0.7)[:n_of(d)]
+    x = hp(x, 90) + lp(x, 90) * 0.45   # 低すぎる響きがたまらないように
     t = np.arange(len(x)) / SR
     out = np.clip((d - t) / 0.45, 0, 1) ** 1.5   # 画面と一緒に消える（最後の 0.45秒）
     return fade(x * out, 0.002, 0.01)
@@ -431,13 +453,13 @@ def boss_intro(dur, major):
 
 @se('boss_name', LOUD_BIG)
 def boss_name():
-    """ボスの名前が出る（2.6秒の演出）：暗くなり、魔法陣の輪が低く鳴り始め、0.53秒で判子が「ドン」と押されて銅鑼が響き、墨の線が走って、画面と一緒に消える"""
+    """ボスの名前が出る（2.6秒の演出）：魔法陣＝重い金属の輪と上がる風で溜める → 0.53秒の判子で太鼓2つと銅鑼 → 名前の間＝深い角笛の和音とゆっくりした太鼓 → 画面と一緒に消える"""
     return boss_intro(2.6, True)
 
 
 @se('boss_name_mid', LOUD_BIG - 1)
 def boss_name_mid():
-    """中ボスの名前が出る（1.7秒の演出）：ボスの短く軽い版。判子の「ドン」は同じ 0.53秒、銅鑼の代わりに小さな鉦"""
+    """中ボスの名前が出る（1.7秒の演出）：ボスの短く少し軽い版（同じ流れ。判子は 0.53秒、銅鑼は少し高く短い）"""
     return boss_intro(1.7, False)
 
 
