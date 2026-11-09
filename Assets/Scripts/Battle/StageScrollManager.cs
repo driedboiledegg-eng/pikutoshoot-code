@@ -208,7 +208,10 @@ public class StageScrollManager : MonoBehaviour
                 Debug.Log("🎵 最終Wave BGMに切り替え！");
             }
         }
-        Sound.Play(Sound.WaveStart);
+        // ★ 2026-11-09：ボス・中ボスの Wave は、旗が降りてくる時にボスの登場の音（無ければふつうの Wave の音）
+        bool bossWaveSound = index < waves.Count && (waves[index].isSpecialWave || IsBossWave(waves[index]));
+        if (bossWaveSound) Sound.PlayFirst(Sound.BossAppear, Sound.WaveStart);
+        else Sound.Play(Sound.WaveStart);
         currentWaveIndex = index;
         enemiesSpawned   = 0;
         enemiesDefeated  = 0;
