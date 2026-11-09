@@ -58,6 +58,7 @@ public static class RetiredContent
         "E10_BloodManaGreatsword", "E10_BloodChantGrimoire", "E10_CometTailSpear", "E10_AzureSeaTrident", "E10_TiltedIceRing",
         "P11_HeroicSpiritHolyShield", "P11_ChancellorsScepter", "P11_HerosRoundShield", "P11_SealingStonePillar", "P11_HeroicElfLeafBow",
         "E11_HeroicSpiritHolyShield", "E11_ChancellorsScepter", "E11_HerosRoundShield", "E11_SealingStonePillar", "E11_HeroicElfLeafBow",
+        "P12_SealingSpiritSword", "E12_SealingSpiritSword",
     };
 
     public static bool IsRetired(SkillData s) => s != null && Skills.Contains(s.name);
