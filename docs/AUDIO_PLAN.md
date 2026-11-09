@@ -71,6 +71,7 @@
 | 名前 | 作り | 長さ |
 |---|---|---|
 | ui_tap | ボタンを押した（UI で一番よく鳴る。コード側で音量 0.8）：落ち着いたキーの「コッ」に、雨が傘を叩くような張った布の響き。振動を 16〜22個に増やし（張った膜は理論値の比）、指先が 1.5〜2ミリ秒かけて丸く当たる力・叩いた直後に少し高さが下がる、で作り物っぽさを減らした（3案から選んだ。木の板・ガラス玉・雨粒・キーの案もあった） | 0.15秒 |
+| ui_tab | タブを切り替えた（ホームの下のタブ・情報パネルを開く・スキルのカードをつかむ）：紙の本のページをめくる「パラッ…パサ」。**ノイズ混じりの現実に近い作り**（make_se.py の「ノイズ混じりの現実に近い音の部品」）：紙が曲がる細かいパチパチ（不規則・たまに大きい）を紙1枚の響きに通す・こする速さで変わるこすれ・押された空気・前後に部屋の空気の音・録音らしい減り方（3案から選んだ。厚紙の札・襖の案もあった） | 0.45秒 |
 
 - **ジングル（jingle_ で始まる音）を鳴らす時は、鳴っている他の効果音を 0.08秒で 1/4（-12dB）に下げ、高さを揺らさない**（Sound.cs。2026-11-09）。ボスが倒れる音と jingle_clear が重なると +2dB 割れていた（下げると -1.1dB）。揺らすと約半音ずれて、ボスが倒れる音のラと濁る
 - 効果音ラボの jingle_clear・jingle_gameover（mp3）も外した（**効果音ラボの音はもう入っていない**。公開する時に外す物は無い）。戻す時は `git checkout 62d1ac9a -- Assets/Resources/Audio/SE/jingle_clear.mp3 Assets/Resources/Audio/SE/jingle_clear.mp3.meta Assets/Resources/Audio/SE/jingle_gameover.mp3 Assets/Resources/Audio/SE/jingle_gameover.mp3.meta`（同じ名前の .wav は消す）
@@ -79,7 +80,7 @@
 
 ## これから作る物（順番）
 2. 戦闘の流れの効果音：**全部できた**（2026-11-09）
-3. UI の効果音（残り）：ui_tab・ui_equip・ui_unequip・ui_upgrade・ui_decompose・ui_buy・ui_stamp・ui_unlock
+3. UI の効果音（残り）：ui_equip・ui_unequip・ui_upgrade・ui_decompose・ui_buy・ui_stamp・ui_unlock
 4. BGM：bgm_battle・bgm_boss・bgm_home（1〜2分で切れ目なくくり返す。ステレオ）
 5. 章ごとの戦闘のBGM：bgm_battle_ch0〜ch4。`Sound.cs` に ch2〜ch4 の名前を足す。**章で選ぶ処理は `Assets/Scripts/Battle/StageScrollManager.cs`（56行目あたり）にあり、今は0章か1章かしか見ていない**。このファイルは別のセッションの範囲なので、直す時に相談する（例：`Sound.BattleBgmFor(章)` を Sound.cs に作り、StageScrollManager からそれを呼ぶ1行だけ直す）
 6. 5〜12章の戦闘のBGM（章を作る時に1曲ずつ）
@@ -101,4 +102,5 @@
 - [ ] 2：落ちている武器を拾った時に pickup が鳴る（0章①の木の枝など。奪った音と聞き分けられる）
 - [ ] 2：敵を倒した時・ホームで分解や売却をした時に gold が鳴る。何度も鳴ってもうるさくない（6章の当てるたびにお金が入る武器でも）
 - [ ] 3：ボタンを押すたびに ui_tap が鳴り、何度押しても気にならない
+- [ ] 3：ホームの下のタブを切り替えた時・情報パネルを開いた時に ui_tab（ページをめくる音）が鳴る
 - [ ] 1：スマホのスピーカーで、ドスッ（player_hurt）・ドサッ（enemy_death）が聞こえる

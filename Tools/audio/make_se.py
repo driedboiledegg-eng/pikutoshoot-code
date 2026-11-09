@@ -7,6 +7,7 @@
 # 音の名前と鳴る場面は docs/SOUND_LIST.md、作り方の方針は docs/AUDIO_PLAN.md
 import os, sys
 import numpy as np
+from scipy.signal import lfilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sfxlib import *
 import sfxlib
@@ -675,6 +676,94 @@ def ui_tap():
     d = 0.15
     x = plate(d, 360, 0.018, 2.0) * 0.6 + membrane(d, 300, 0.04, 1.5, 0.05, 18) * 0.6 + nz(body_thump(d, 150, 0.02, 0.2)) * 0.3
     return fade(lp(room(x, 0.06, 0.08)[:n_of(d)], 3800, 4), 0.0003, 0.02)
+
+
+# ── ノイズ混じりの現実に近い音の部品（紙・木がこすれる・曲がる。2026-11-09）──
+def env_curve(n, pts):
+    """[(秒, 値), ...] をなめらかにつないだ線"""
+    t = np.arange(n) / SR
+    xs, ys = zip(*pts)
+    return lp(np.interp(t, xs, ys), 60, 2)
+
+def crackle(d, rate, amp=None, dur_ms=(0.2, 1.5), hi=7000, lo=700):
+    """紙が曲がる時の細かい「パチパチ」：起きる数は rate（1秒あたり・配列）、強さはばらばら（大きいのはまれ）"""
+    n = n_of(d)
+    out = np.zeros(n)
+    t = 0.0
+    rate = np.broadcast_to(np.asarray(rate, float), (n,))
+    amp = np.ones(n) if amp is None else np.broadcast_to(np.asarray(amp, float), (n,))
+    while True:
+        i = int(t * SR)
+        if i >= n: break
+        r = max(rate[i], 1.0)
+        t += rng.exponential(1 / r)
+        i = int(t * SR)
+        if i >= n: break
+        L = max(3, n_of(rng.uniform(*dur_ms) / 1000))
+        a = (rng.pareto(2.2) + 0.2) * amp[i]
+        k = rng.standard_normal(L) * np.exp(-np.arange(L) / (L / 3))
+        j = min(n, i + L)
+        out[i:j] += k[:j - i] * a
+    return bp(out, lo, hi, 2)
+
+def sheet_res(x, lo=500, hi=4500, nm=24, tau=(0.004, 0.012)):
+    """紙1枚の響き（たくさんの、すぐ消える振動）を通す"""
+    y = np.zeros(len(x))
+    for _ in range(nm):
+        f = np.exp(rng.uniform(np.log(lo), np.log(hi)))
+        tt = rng.uniform(*tau)
+        rr = np.exp(-1 / (SR * tt)); th = 2 * np.pi * f / SR
+        y += lfilter([1 - rr], [1, -2 * rr * np.cos(th), rr * rr], x) * rng.uniform(0.3, 1.0)
+    return y
+
+def friction(d, speed, lo_hz, hi_hz, stick=35, q=0.8):
+    """こすれ：速さ（0〜1 の配列）で高さと大きさが変わる。引っかかっては滑る細かいむら"""
+    n = n_of(d)
+    fc = lo_hz * (hi_hz / lo_hz) ** np.clip(speed, 0, 1)
+    src = noise(d) * 0.6 + pink(d) * 0.8
+    y = sweep_bp(src, fc, q)
+    slip = 1 + 0.6 * lp(rng.standard_normal(n), stick) / 0.05 * 0.15
+    return y * speed * np.clip(slip, 0.2, 2.0)
+
+def air(d, peak, width, fc=350):
+    """紙が動いて押された空気の「フワッ」"""
+    n = n_of(d)
+    t = np.arange(n) / SR
+    e = np.exp(-0.5 * ((t - peak) / width) ** 2)
+    return lp(pink(d), fc, 2) * e
+
+def room_tone(d, level_db=-52):
+    """部屋の空気の音（エアコン・外のかすかな音）。完全な無音にしない"""
+    x = lp(pink(d), 6000, 2) + lp(noise(d), 120, 2) * 0.5
+    x = x / (np.sqrt(np.mean(x ** 2)) + 1e-9)
+    return x * 10 ** (level_db / 20)
+
+def mic(x):
+    """録音した音らしい減り方（ごく低い音・とても高い音がなだらかに減る）"""
+    return lp(hp(x, 90, 2), 9000, 2)
+
+def finish(x, d, tone_db=-50):
+    """部屋の響き → 部屋の空気の音 → マイク → 端をなめらかに"""
+    x = room(x, 0.07, 0.1)[:n_of(d)]
+    x = nz(x)
+    x = x + room_tone(d, tone_db)
+    return fade(mic(x), 0.008, 0.04)
+
+
+@se('ui_tab', LOUD_OFTEN - 2)
+def ui_tab():
+    """タブを切り替えた（ホームの下のタブ・情報パネルを開く・スキルのカードをつかむ）：紙の本のページをめくる「パラッ…パサ」。指で持ち上げ（小さなパチパチ）→ しなってめくる（パチパチ・紙の「サー」・めくる風）→ 置く（パチパチの束・空気・軽い重さ）。前後に部屋の空気の音、録音らしい減り方"""
+    sfxlib.seed(sum(map(ord, '1_案A ページ_0')) * 7919)   # 試聴で選んだ案A と同じ音にする
+    d = 0.45; n = n_of(d)
+    rate = env_curve(n, [(0, 150), (0.04, 500), (0.1, 2200), (0.17, 2600), (0.24, 900), (0.27, 7000), (0.29, 400), (0.33, 60), (d, 20)])
+    amp = env_curve(n, [(0, 0.15), (0.05, 0.3), (0.13, 0.7), (0.22, 0.45), (0.27, 1.0), (0.3, 0.25), (0.36, 0.05), (d, 0.0)])
+    c = crackle(d, rate, amp, (0.2, 1.2), 7500, 900)
+    cr = sheet_res(c, 700, 5000) * 0.7 + c * 0.5
+    bend = bp(pink(d), 900, 4000) * env_curve(n, [(0, 0), (0.06, 0.15), (0.15, 0.4), (0.24, 0.1), (0.27, 0.3), (0.32, 0.0), (d, 0)])   # 紙がしなる「サー」
+    a = air(d, 0.16, 0.05, 380) * 0.9 + air(d, 0.272, 0.012, 700) * 0.6   # めくる風 ＋ 置いた時の空気
+    thump = np.roll(pad(nz(body_thump(0.12, 190, 0.018, 0.15)), n), n_of(0.268)) * 0.25
+    x = nz(cr) * 0.9 + nz(bend) * 0.35 + nz(a) * 0.55 + thump
+    return finish(soft(x, 7000), d)
 
 
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
