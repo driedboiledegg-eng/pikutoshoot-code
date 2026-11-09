@@ -823,6 +823,36 @@ def ui_unequip():
     return finish(tame(soft(x, 6000)), d)
 
 
+def at(x, t, n):
+    """x を t 秒の所に置いた、長さ n の音"""
+    return np.roll(pad(x, n), n_of(t))
+
+
+def anvil(d, f0, tau, ms, amp=1.0):
+    """金床・金具を金槌で：重い金属の密な響き（音程は低め）＋ 柄の木の手応え"""
+    return (metal_bit(d, f0, tau, ms, 22) * 0.8 + plate(d, f0 * 0.5, tau * 0.4, ms, 12) * 0.4 + nz(body_thump(d, 160, 0.03, 0.3)) * 0.4) * amp
+
+
+def upgrade_sound(d, ring):
+    """ui_upgrade の本体。d：長さ、ring：水晶の響く長さ（余韻）"""
+    sfxlib.seed(sum(map(ord, '2_案B 魔力が宿る（キン→光る）')) * 7919)   # 試聴で選んだ案B と同じ「キン」・水晶の鳴り方にする
+    n = n_of(d)
+    inhale = at(nz(lp(swish(0.25, 300, 1000, 1.5, 0.85, 0.5), 1500, 4)) * 0.3, 0.0, n)   # 材料が吸い込まれる風（暗く）
+    kin = at(anvil(0.5, 820, 0.12, 2.5, 0.8), 0.22, n)
+    c = at(nz(chimes([note('A4'), note('E5'), note('A5')], d - 0.3, 0.07, ring, 'crystal', 0.35, 0.15)) * 0.45, 0.26, n)
+    glow = at(wind_swell(d - 0.35, 500, 1500, 2.0, 0.25) * 0.12, 0.25, n)
+    x = tame(soft(inhale + kin + c + glow, 6000), 15)
+    x = room(x, 0.25, 0.8)[:n]   # 広めの響きで余韻を残す
+    t = np.arange(n) / SR
+    return finish(x * np.clip((d - t) / 0.5, 0, 1) ** 1.2, d)
+
+
+@se('ui_upgrade', LOUD_NORMAL - 1)
+def ui_upgrade():
+    """強化できた（合成でレベルを上げる・まとめて強化・刻印の付け替え）：材料が吸い込まれる風 → 金属の「キン」→ 水晶が「ラ・ミ・ラ」と上がって光り、余韻が残る（広めの響き）。2〜5kHz を 15dB 抑える"""
+    return upgrade_sound(1.5, 0.75)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
