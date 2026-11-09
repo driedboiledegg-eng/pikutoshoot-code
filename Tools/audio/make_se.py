@@ -85,14 +85,14 @@ def note(name):
 # 現実の音に寄せず「重くて聞きやすい」音にする：高いシャー（ノイズ）を入れない・中低音の音程で重さ・短く切る
 @se('melee_swing', LOUD_RAPID)
 def melee_swing():
-    """振る：ブォン（低い唸りの音色が開いて閉じる。音程のある風切り）"""
-    d = 0.15
-    f = glide(105, 80, d, 1.0)
-    tone = saw(f, d) + saw(f * 1.012, d)
-    cut = 250 + 1500 * env_bell(n_of(d), 0.4, 1.6)          # こもった音が一瞬開いて閉じる
-    tone = sweep_lp(tone, cut, 1.6) * env_bell(n_of(d), 0.35, 1.2) * 0.6
-    air = sweep_bp(pink(d), glide(250, 700, d, 0.6), 1.2) * env_bell(n_of(d), 0.4, 1.4) * 0.5
-    return soft(fade(tone + air, 0.004, 0.02), 2600)
+    """振る：シュバッ（鋭く立ち上がって一気に抜ける風切り。爽快感。4kHz より上は入れない）"""
+    d = 0.12
+    n = n_of(d)
+    e = env_ad(n, 0.012, 3.5)                                   # すっと入って、すぐ抜ける
+    cut = sweep_bp(noise(d), glide(900, 2600, d, 0.5), 2.2) * e   # 上がっていく風切り＝振り抜いた感じ
+    body = sweep_bp(pink(d), glide(300, 900, d, 0.6), 1.2) * e * 0.8
+    thud = dum(180, 110, d, 0.025, drv=1.5) * 0.25               # 手応えの重さを少しだけ
+    return lp(fade(cut + body + thud, 0.003, 0.015), 4000, 4)
 
 
 @se('ranged_shot', LOUD_RAPID)
@@ -153,17 +153,21 @@ def bullet_fall():
         n = n_of(0.07)
         tone = sine(f, 0.07) * env_exp(n, 0.018) + sine(f * 2.3, 0.07) * env_exp(n, 0.008) * 0.4
         return drive(tone, 1.4) * a
-    return soft(fade(mix(tick(680, 1.0), (0.09, tick(700, 0.5)), (0.15, tick(690, 0.25)), (0.19, tick(705, 0.12)), length=0.26)), 3000)
+    return soft(fade(mix(tick(470, 1.0), (0.09, tick(485, 0.5)), (0.15, tick(478, 0.25)), (0.19, tick(490, 0.12)), length=0.26)), 3000)
 
 
 # ━━━━━━━━━━ 当たる・倒す ━━━━━━━━━━
-@se('enemy_hit', LOUD_RAPID)
+@se('enemy_hit', LOUD_OFTEN)
 def enemy_hit():
-    """当たる：ドスッ（低い芯 ＋ 中くらいのザラつきを一瞬。一番多く鳴るので素直な音）"""
-    d = 0.09
-    body = dum(230, 85, d, 0.028, drv=2.6, curve=3)
-    grit = bp(noise(d), 500, 1800) * env_exp(n_of(d), 0.01) * 0.45
-    return soft(fade(body + grit, 0.0008, 0.015), 2400)
+    """当たる：コッ（木琴のような音程のある短い音 ＋ 下に重さのドッ。分かりやすく気持ちよく、高すぎない）"""
+    d = 0.11
+    n = n_of(d)
+    f = 880 * (1 + 0.12 * env_exp(n, 0.004))                      # 当たった瞬間だけ少し高い
+    tone = sine(f, d) * env_exp(n, 0.035) + sine(f * 3.93, d) * env_exp(n, 0.008) * 0.35   # 木琴の倍音
+    tone = drive(tone, 1.3) * 0.8
+    thud = dum(210, 85, d, 0.025, drv=2.2) * 0.75
+    tick = bp(noise(0.01), 900, 2800) * env_exp(n_of(0.01), 0.002) * 0.5   # 当たった瞬間の輪郭
+    return lp(fade(mix(tone, thud, tick, length=d), 0.0005, 0.02), 3800, 4)
 
 
 @se('enemy_hit_crit', LOUD_OFTEN)
