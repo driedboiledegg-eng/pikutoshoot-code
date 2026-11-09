@@ -370,9 +370,18 @@ public class EnemyVisualController : MonoBehaviour
         return true;
     }
 
+    // ★ 2026-11-08 作り直しの絵：攻撃の動きの間だけ WeaponData.attackSprite に差し替える（プレイヤー側の WeaponBase と同じ）
+    static void SetHeldAttackLook(HeldWeapon held, bool attacking)
+    {
+        if (held == null || held.renderer == null || held.data == null || held.data.attackSprite == null) return;
+        Sprite want = attacking ? held.data.attackSprite : (held.data.weaponSprite != null ? held.data.weaponSprite : held.data.iconSprite);
+        if (want != null && held.renderer.sprite != want) held.renderer.sprite = want;
+    }
+
     System.Collections.IEnumerator HeldRangedMotion(HeldWeapon held, System.Func<Vector3> target, System.Action<Vector3> release)
     {
         held.busy = true;
+        SetHeldAttackLook(held, true);   // ★ 2026-11-08 攻撃中だけ attackSprite（開いた本・広がる血）
         Transform t = held.renderer.transform;
         Vector3 startPos = t.position;
         float startAngle = t.eulerAngles.z;
@@ -474,6 +483,7 @@ public class EnemyVisualController : MonoBehaviour
 
         held.draw = 0f;
         held.busy = false;
+        SetHeldAttackLook(held, false);
     }
 
     // 少し動いて、元の位置へ戻る
@@ -507,6 +517,7 @@ public class EnemyVisualController : MonoBehaviour
                                                     System.Func<bool> strike, bool defend)
     {
         held.busy = true;
+        SetHeldAttackLook(held, true);   // ★ 2026-11-08 攻撃中だけ attackSprite（開いた本・広がる血）
         Transform t = held.renderer.transform;
         Vector3 holdScale = t.localScale;
 
@@ -609,6 +620,7 @@ public class EnemyVisualController : MonoBehaviour
         if (lunge != Vector3.zero) yield return MoveBody(-lunge, Mathf.Clamp(lunge.magnitude * 0.09f, 0.12f, 0.3f));
         if (controller != null) controller.PauseMovement(0f);
         held.busy = false;
+        SetHeldAttackLook(held, false);
     }
 
     // 体を offset だけ、duration 秒かけて動かす（ほかの動きと重なっても崩れないよう、差分で足す）
