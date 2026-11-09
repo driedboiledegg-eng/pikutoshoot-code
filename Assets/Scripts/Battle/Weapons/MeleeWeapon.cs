@@ -273,6 +273,17 @@ public class MeleeWeapon : WeaponBase
         ChangeState(WeaponState.PostFire);
     }
 
+    float countBoost;   // ★ 2026-11-08 王国騎士の大剣：次の一振りに乗せる倍率
+
+    // ★ 2026-11-08 魔法剣：当てた敵の次の攻撃（弾の発射）を遅らせる
+    static void DelayEnemyAttack(EnemyController enemy, float seconds)
+    {
+        if (enemy == null) return;
+        foreach (EnemyWeapon w in enemy.GetComponentsInChildren<EnemyWeapon>()) w.DelayAttack(seconds);
+        foreach (EnemyMeleeWeapon w in enemy.GetComponentsInChildren<EnemyMeleeWeapon>()) w.DelayAttack(seconds);
+        SkillParticles.Burst(enemy.transform.position + Vector3.up * 0.5f, new Color(0.6f, 0.7f, 1f, 1f), 4, 1.5f, 0.3f, 0.07f);
+    }
+
     // ━━━ 2026-10-30 3章の仕組み ━━━
     int blockStacks;            // 鉄の大盾：防いだ弾の数（次の体当たりが強くなる）
     bool spinGuardPending;      // 不壊の盾：弾の所へ着いたので、そこで回る
@@ -495,6 +506,12 @@ public class MeleeWeapon : WeaponBase
         }
 
         perEnemyDamage *= RampDamage;   // ★ 2026-11-02 鎖鋸の重ね
+        // ★ 2026-11-08 王国騎士の大剣：前の一振りで当てた数だけ、この一振りが強い
+        if (weaponData != null && weaponData.countPowerPerHit > 0f && holdSource == null)
+        {
+            perEnemyDamage *= 1f + countBoost;
+            countBoost = Mathf.Min(weaponData.countPowerMax, weaponData.countPowerPerHit * enemyTargets.Count);
+        }
         foreach (EnemyController enemy in enemyTargets)
         {
             Vector3 enemyPos = enemy.transform.position;
@@ -505,6 +522,16 @@ public class MeleeWeapon : WeaponBase
             float strikeToThis = perEnemyDamage;
             if (weaponData != null && weaponData.smallTargetBonus > 1f && holdSource == null && enemy.maxHP <= weaponData.smallTargetHpMax)
                 strikeToThis *= weaponData.smallTargetBonus;
+            // ★ 2026-11-08 5章：止まった敵に特効（冒険者の長剣）・連携（騎士の長剣）
+            if (weaponData != null && holdSource == null)
+            {
+                if (weaponData.stoppedTargetBonus > 1f && SkillStatus.Of(enemy).Stunned) strikeToThis *= weaponData.stoppedTargetBonus;
+                if (weaponData.comboBonus > 0f && MeleeCombo.WasHitByOther(enemy, this, 1f))
+                {
+                    strikeToThis *= 1f + weaponData.comboBonus;
+                    SkillParticles.Burst(enemyPos, new Color(0.8f, 0.9f, 1f, 1f), 4, 2f, 0.2f, 0.06f);
+                }
+            }
             // ★ 2026-11-08 木葉の短剣：敵の背後側（画面の上側）から当てると威力が上がる
             if (weaponData != null && weaponData.backstabBonus > 1f && holdSource == null && transform.position.y > enemyPos.y + 0.15f)
             {
@@ -517,6 +544,8 @@ public class MeleeWeapon : WeaponBase
             enemy.TakeDamage(
                 dealt, strikeBreakRate, strikeCritical, element);
             ApplyMeleeEngravings(enemy, dealt);   // ★ 2026-10-26 刻印（鈍足・防御ダウン・吸血）
+            if (holdSource == null) { MeleeCombo.Record(enemy, this); BattleEvents.RaiseEnemyHitByPlayer(weaponData, enemy); }   // ★ 2026-11-08 連携・結晶の杖
+            if (weaponData != null && weaponData.attackDelaySeconds > 0f && holdSource == null) DelayEnemyAttack(enemy, weaponData.attackDelaySeconds);   // ★ 魔法剣
             ApplyChapter3Hit(enemy);              // ★ 2026-10-30 つるはしの砕き・戦鎚の気絶
             ApplyChapter4Hit(enemy, dealt, center, index);   // ★ 2026-11-02 杭打ち機の後ろ抜き・鎖鋸・双剣の薬
             if (holdSource == null) Chapter5Hits.OnHitEnemy(weaponData, enemy, dealt, player != null ? player.GetComponent<PlayerController>() : null, center, element);   // ★ 5章

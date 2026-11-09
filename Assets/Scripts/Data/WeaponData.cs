@@ -488,6 +488,32 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("1発おきに使う弾の絵（錬金投射器の青い瓶。projectileSprite が赤）")]
     public Sprite altProjectileSprite;
 
+    [Header("=== 2026-11-08 5章の個性（冒険者の長剣・王国騎士の大剣・騎士の長剣・結晶の杖・守護の魔杖・守護結晶・魔法剣）===")]
+    [Tooltip("動けない敵（気絶・縫い止め・凍え）への威力の倍率（冒険者の長剣＝2。0なら無し）")]
+    public float stoppedTargetBonus;
+    [Tooltip("一振りで当てた敵1体につき、次の一振りの威力が増える割合（王国騎士の大剣＝0.1。0なら無し）")]
+    public float countPowerPerHit;
+    [Tooltip("数で伸びる威力の上限（王国騎士の大剣＝0.5）")]
+    public float countPowerMax = 0.5f;
+    [Tooltip("他の近接武器が直前（1秒）に当てた敵に当てると威力が増える割合（騎士の長剣＝0.3。0なら無し）")]
+    public float comboBonus;
+    [Tooltip("他の武器が敵に当てた回数がこの数に達すると、大きな弾を1発放つ（結晶の杖＝10。0なら無し。それまで自分では撃たない）")]
+    public int growHits;
+    [Tooltip("育った弾の威力の倍率（結晶の杖＝5）。絵は bigShotSprite、育ち切った杖の絵は attackSprite")]
+    public float growPower = 5f;
+    [Tooltip("弾の代わりに、前へ一直線の光の帯を敷く秒数（守護の魔杖＝5。0なら無し）。帯の絵は placedSprites[0]")]
+    public float laneGuardSeconds;
+    [Tooltip("帯の長さ")]
+    public float laneGuardLength = 4.5f;
+    [Tooltip("帯の幅（この距離まで帯の上とみなす）")]
+    public float laneGuardWidth = 0.4f;
+    [Tooltip("守りの弾が敵の弾に当たると、この数の結晶の片が周りの弾へ散る（守護結晶＝4。0なら無し）。片の絵は splitSprite")]
+    public int splitGuardCount;
+    [Tooltip("散る片の絵")]
+    public Sprite splitSprite;
+    [Tooltip("当てた敵の次の攻撃（弾の発射）をこの秒数遅らせる（魔法剣＝2。0なら無し）")]
+    public float attackDelaySeconds;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

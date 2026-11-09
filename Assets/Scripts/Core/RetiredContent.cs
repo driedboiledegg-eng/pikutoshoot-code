@@ -38,10 +38,16 @@ public static class RetiredContent
         "P_D_M_dagger", "P_D_R_ProtectiveTalisman", "P_D_R_ReflectiveShield",
         "BowWeapon_Data", "daggerweapon_Data",
         // ★ 2026-10-29：2章の武器を作り直したので、前の2章の武器（プレイヤー用・敵用）
-        "P2_LeafBow", "P2_SlenderSword", "P2_LeafbladeSpear", "P2_ApprenticeStaff", "P2_SaplingStaff", "P2_LeafBarrier",
-        "P2_EmeraldGrimoire", "P2_RoyalRapier",
-        "E2_LeafBow", "E2_SlenderSword", "E2_LeafbladeSpear", "E2_ApprenticeStaff", "E2_SaplingStaff", "E2_LeafBarrier",
-        "E2_EmeraldGrimoire", "E2_RoyalRapier",
+        //   ★ 2026-11-08 128本の作り直しで、葉刃の槍・若木の杖・翠の魔導書・王家の細剣は名前を変えて使うので外した（森林の投げ槍・若枝の杖・森の魔導書・白枝の近衛剣）
+        "P2_SlenderSword", "P2_ApprenticeStaff", "P2_LeafBarrier", "P2_Longbow", "P2_TreetopShortbow",
+        "E2_SlenderSword", "E2_ApprenticeStaff", "E2_LeafBarrier", "E2_Longbow", "E2_TreetopShortbow",
+        // ★ 2026-11-08 作り直しでやめた物（docs/WEAPON_128_TALLY.md「今ある武器との突き合わせ」）。ファイルは残し、引き継ぎは刻印の作り直しの時にまとめて
+        "P_Pitchfork", "E_Pitchfork",
+        "P3_BlastingTube", "P3_RoyalWarBanner", "E3_BlastingTube", "E3_RoyalWarBanner",
+        "P4_LongRifle", "P4_GearLauncher", "P4_GrappleGun", "P4_ClockworkSoldier", "P4_FrostMine", "P4_GreatDischarge", "P4_LightningCoil", "P4_LightningRod", "P4_GreatPileDriver", "P4_SteamPile", "P4_SteamVent",
+        "E4_LongRifle", "E4_GearLauncher", "E4_GrappleGun", "E4_ClockworkSoldier", "E4_FrostMine", "E4_GreatDischarge", "E4_LightningCoil", "E4_LightningRod", "E4_GreatPileDriver", "E4_SteamPile", "E4_SteamVent",
+        "P5_IceStaff", "P5_BeamStaff", "P5_RingedStaff", "P5_BarrierGrimoire", "P5_InfernoStaff", "P5_SaintStaff", "P5_ImmovableShield", "P5_StarReadingGrimoire", "P5_CrimsonScythe",
+        "E5_IceStaff", "E5_BeamStaff", "E5_RingedStaff", "E5_BarrierGrimoire", "E5_InfernoStaff", "E5_SaintStaff", "E5_ImmovableShield", "E5_StarReadingGrimoire", "E5_CrimsonScythe",
     };
 
     public static bool IsRetired(SkillData s) => s != null && Skills.Contains(s.name);

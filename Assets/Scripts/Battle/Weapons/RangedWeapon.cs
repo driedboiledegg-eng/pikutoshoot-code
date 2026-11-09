@@ -11,6 +11,7 @@ public class RangedWeapon : WeaponBase
     float lastShotTime = -99f;  // ★ 7章 投石紐
     int shotCounter;            // ★ 2026-11-08 潮見の槍：何本目か
     bool guardPlaced;           // ★ 2026-11-08 深鉄の双刃斧：いま置いている
+    bool lanePlaced;            // ★ 2026-11-08 守護の魔杖：いま帯を敷いている
 
     protected override void OnFiringEnter()
     {
@@ -21,7 +22,7 @@ public class RangedWeapon : WeaponBase
     public override void ApplyWeaponData(WeaponData data, int level)
     {
         base.ApplyWeaponData(data, level);
-        if (data != null && holdSource == null) FloatingOrbGuard.Attach(this, data);
+        if (data != null && holdSource == null) { FloatingOrbGuard.Attach(this, data); CrystalGrowth.Attach(this, data); }
     }
 
     protected override void OnAttack(
@@ -313,6 +314,30 @@ public class RangedWeapon : WeaponBase
         // ★ 2026-11-08 浮遊宝珠：本体は撃たない（FloatingOrbGuard の宝珠が弾を消す）
         if (weaponData != null && weaponData.floatingOrb) return;
 
+        // ★ 2026-11-08 結晶の杖：育ち切った時だけ大結晶弾を放つ
+        bool grownShot = false;
+        if (weaponData != null && weaponData.growHits > 0 && holdSource == null)
+        {
+            CrystalGrowth g = GetComponent<CrystalGrowth>();
+            if (g == null || !g.Ready) return;
+            g.Consume();
+            grownShot = true;
+            damage *= weaponData.growPower;
+            scaleMultiplier *= 1.4f;
+        }
+
+        // ★ 2026-11-08 守護の魔杖：弾の代わりに、前へ一直線の光の帯を敷く
+        if (weaponData != null && weaponData.laneGuardSeconds > 0f && target != null && holdSource == null)
+        {
+            if (lanePlaced) return;
+            lanePlaced = true;
+            Vector3 from = transform.position;
+            LaneGuard.Place(from, (Vector2)(target.transform.position - from), weaponData, damage, element, transform.lossyScale, () => lanePlaced = false);
+            extraChargingTime = weaponData.laneGuardSeconds * 0.6f;
+            FaceDirection((target.transform.position - from).normalized);
+            return;
+        }
+
         // ★ 2026-11-08 深鉄の双刃斧：弾の代わりに、狙った所で回り続ける守りを置く（置いている間は手元が空）
         if (weaponData != null && weaponData.placeGuardSeconds > 0f && target != null && holdSource == null)
         {
@@ -388,7 +413,7 @@ public class RangedWeapon : WeaponBase
         }
 
         // ★ 2026-11-08 作り直しの絵：弾の絵をプレハブの絵と差し替える（大きさも絵の設定に合わせる）
-        Sprite bulletLook = bigShot && weaponData.bigShotSprite != null ? weaponData.bigShotSprite
+        Sprite bulletLook = (bigShot || grownShot) && weaponData.bigShotSprite != null ? weaponData.bigShotSprite
             : (weaponData != null ? weaponData.projectileSprite : null);
         if (weaponData != null && weaponData.altProjectileSprite != null && shotCounter % 2 == 0) bulletLook = weaponData.altProjectileSprite;   // ★ 錬金投射器：赤と青を交互に
         if (bulletLook != null)

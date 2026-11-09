@@ -6,7 +6,7 @@ using static ChapterKit;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 5章（学問の大陸）の武器・敵・アクセサリ・12ステージを、素材から一括で作るメニュー（2026-11-02）
 //   「Tools/ストーリー/5章を作成（武器・敵・ステージ）」。案は docs/CHAPTER5_PLAN.md。値はすべて【仮】
-//   武器15：炎・氷・光線の杖、巡星の魔導書、騎槍、錫杖、挑発の大盾、結界の魔導書、疾風の剣、業火の杖、聖者の錫杖、不動の大盾、団長の騎槍、星詠みの魔導書、緋の大鎌
+//   武器12（2026-11-08 作り直し）：魔導杖・魔導書・結晶の杖・魔導槍・魔法剣・守護の大盾・守護の魔杖・守護結晶・血刃・冒険者の長剣・騎士の長剣・王国騎士の大剣（魔法盾は3章のルーンの盾を名前を変えた物）
 //   仕組み（Battle/Weapons/Chapter5/）：燃える・凍える・当てて回復・吸い寄せ・光の板・駆け抜け・血の代償。騎槍は4章の後ろ抜き
 //   【仮】巡星・星詠みの魔導書の「玉が守る」動きはまだ無い（今は3発・6発を続けて撃つ）。光線の杖は敵が使うと速い弾
 //   敵28：王国の兵4・学院8・騎士・冒険者2・スキルの敵8・梟・冒険者パーティ4・騎士団長・少女2（第1・第2段階）
@@ -29,132 +29,115 @@ public static class Chapter5SetupMenu
         ChapterKit k = new ChapterKit(5) { rebuildWaves = rebuild, goldReward = 480, deathCoinReward = 9 };
         string Rt = Chapter0SetupMenu.RangedTemplate, Mt = Chapter0SetupMenu.MeleeTemplate, Dt = Chapter0SetupMenu.DefenseMeleeTemplate;
 
-        // ━━━ 武器（15）━━━
-        WeaponData fireStaff = k.Weapon("FireStaff", "fire_staff", "炎の杖", "学院の学生の杖。当てた敵が4秒燃え、燃えている間は回復を受けられない。回復役がいる陣形に強い。", WeaponRarity.C,
-            WeaponElement.Magic, Rt, LongScale, w =>
+        // ━━━ 武器（2026-11-08 作り直し。docs/WEAPON_128_TALLY.md の5章。直す6・足す5。やめた物（氷の杖・光線の杖・錫杖・聖者の錫杖・業火の杖・不動の大盾・星詠みの魔導書・緋の大鎌・結界の魔導書→8章）はもう作らない）━━━
+        // 絵は Assets/assets/weapons/v2/ch5_*.png（v2:）。大きさ：長物 0.4・中物 0.55・小物 0.5
+        Vector2 L = new Vector2(0.4f, 0.4f), M = new Vector2(0.55f, 0.55f), S = new Vector2(0.5f, 0.5f);
+        WeaponData magicStaff = k.Weapon("FireStaff", "v2:ch5_academy_fire_staff_idle", "魔導杖", "魔法学院の生徒の杖。当てた敵が4秒燃え続ける。燃えている間は回復を受けられず、燃えた敵が倒れると近くの敵へ燃え移る。", WeaponRarity.C,
+            WeaponElement.Magic, Rt, L, w =>
             {
                 Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 70f, 50f, 0.3f); Timing(w, 5.5f, 0.1f, 1.3f, 1.7f);
-                Power(w, 14f, 0.35f, 0f); Shot(w, 12f, 0f, 1, 0.6f); w.burnSeconds = 4f;
+                Power(w, 14f, 0.35f, 0f); Shot(w, 12f, 0f, 1, 0.6f); w.burnSeconds = 4f; w.burnSpread = true;
+                Art(w, bullet: "ch5_academy_fire_staff_bullet_fire", bulletScale: 0.9f);
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.Explosion, 1.0f, 0f), (UniqueEffectType.BulletSizeUp, 1.2f, 0f), (UniqueEffectType.Homing, 2f, 0f));
             });
-        WeaponData iceStaff = k.Weapon("IceStaff", "ice_staff", "氷の杖", "学院の学生の杖。当てるほど敵が冷えて遅くなり、4回で2秒凍る（ボスは遅くなるだけ）。突進や長い詠唱を止める。", WeaponRarity.C,
-            WeaponElement.Magic, Rt, LongScale, w =>
-            {
-                Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 70f, 50f, 0.3f); Timing(w, 5.5f, 0.1f, 1.1f, 1.5f);
-                Power(w, 11f, 0.3f, 0f); Shot(w, 12f, 0f, 1, 0.4f); w.chillPerHit = 0.15f;
-                Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.BulletSizeUp, 1.2f, 0f), (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.Chain, 1f, 0f));
-            });
-        WeaponData beamStaff = k.Weapon("BeamStaff", "beam_staff", "光線の杖", "学院の研究者の杖。一瞬で届く光線が直線上の敵を貫く。盾を持たない隊列に強い。", WeaponRarity.C,
-            WeaponElement.Magic, LaserTemplate, LongScale, w =>
-            {
-                Laser(w, WeaponType.Attack); Orbit(w, 1.2f, 2.6f, 60f, 40f, 0.35f); Timing(w, 7.0f, 0.12f, 1.8f, 2.4f);
-                Power(w, 20f, 0.45f, 0.1f); Shot(w, 30f, 0f, 1, 0.5f);
-                Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
-                WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Penetrate, 1f, 0f);
-            });
-        WeaponData orbitGrimoire = k.Weapon("OrbitStarGrimoire", "orbit_star_grimoire", "巡星の魔導書", "上級の学生の魔導書。魔法の玉を3つ続けて放つ（玉が手元で守る動きは作る途中）。", WeaponRarity.C,
-            WeaponElement.Magic, Rt, SquareScale, w =>
+        WeaponData grimoire = k.Weapon("OrbitStarGrimoire", "v2:ch5_academy_grimoire_idle", "魔導書", "魔法学院の研究生の魔導書。3つの玉を放ち、外れた玉は消えずに手元へ戻って周りを回り、次の発射で再び飛ぶ（弾を無駄にしない）。【仮：今は玉が手元へ戻るまで】", WeaponRarity.C,
+            WeaponElement.Magic, Rt, S, w =>
             {
                 Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.1f, 2.2f, 75f, 55f, 0.3f); Timing(w, 5.5f, 0.1f, 2.2f, 2.6f);
-                Power(w, 9f, 0.25f, 0f); Shot(w, 11f, 0f, 3, 0.4f); w.burstInterval = 0.2f;
-                Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.Chain, 2f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f));
+                Power(w, 9f, 0.25f, 0f); Shot(w, 11f, 0f, 3, 0.4f); w.burstInterval = 0.2f; w.boomerangFlight = true; w.returnPower = 1f;
+                Art(w, attack: "ch5_academy_grimoire_open", bullet: "ch5_academy_grimoire_bullet_star", bulletScale: 0.9f);
+                Engrave(w, (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.Chain, 2f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Explosion, 1.0f, 0f));
             });
-        WeaponData lance = k.Weapon("Lance", "lance", "騎槍", "騎士の騎槍。感知が縦に長く、一直線に突き出して並んだ敵を貫く（当てた敵のすぐ後ろにも同じダメージ）。", WeaponRarity.C,
-            WeaponElement.Physical, Mt, LongScale, w =>
+        WeaponData crystalStaff = k.Weapon("CrystalStaff", "v2:ch5_crystal_staff_idle", "結晶の杖", "王立魔法研究員の杖。他の武器が敵に当てるたびに杖の結晶が育ち、10回で大結晶弾（威力5倍）を放つ。自分では撃たない。", WeaponRarity.R,
+            WeaponElement.Magic, Rt, L, w =>
+            {
+                Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 65f, 45f, 0.3f); Timing(w, 6.0f, 0.15f, 0.8f, 0.6f);
+                Power(w, 16f, 0.4f, 0.1f); Shot(w, 10f, 0f, 1, 1.0f); w.growHits = 10; w.growPower = 5f;
+                Art(w, attack: "ch5_crystal_staff_grown", bullet: "ch5_crystal_staff_bullet_crystal", bulletScale: 1.0f, bigShot: "ch5_crystal_staff_bullet_crystal");
+                Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 2f));
+            });
+        WeaponData magicLance = k.Weapon("Lance", "v2:ch5_magic_lance_idle", "魔導槍", "王国魔導騎士の槍。魔法の武器。光の突きが遠くまで届き、直線上の敵を威力を落とさず貫く（当てた敵のすぐ後ろにも同じダメージ）。", WeaponRarity.C,
+            WeaponElement.Magic, Mt, L, w =>
             {
                 Melee(w, MeleeMotion.Thrust, WeaponType.Attack); Orbit(w, 1.5f, 0.85f, 60f, 95f, 0.3f); Shape(w, 0.6f, 0f); Timing(w, 3.0f, 0.1f, 1.4f, 1.8f);
-                Power(w, 30f, 0.55f, 0.2f); Hits(w, 1); w.slashRadius = 0.8f; Targets(w, 1); w.hitKnockback = 1.5f; w.pierceBehind = 2.4f;
+                Power(w, 30f, 0.55f, 0.2f); Hits(w, 1); w.slashRadius = 0.8f; Targets(w, 1); w.hitKnockback = 1.2f; w.pierceBehind = 2.4f;
+                Art(w, placed: new[] { "ch5_magic_lance_beam" });
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        WeaponData ringedStaff = k.Weapon("RingedStaff", "ringed_staff", "錫杖", "僧侶の錫杖。叩くたびに持ち主のHPが少し回復する。長い戦いに強い。", WeaponRarity.C,
-            WeaponElement.Magic, Mt, LongScale, w =>
+        WeaponData magicSword = k.Weapon("MagicSword", "v2:ch5_magic_sword_idle", "魔法剣", "魔導士兵の剣。斬った敵の次の攻撃（弾の発射）を2秒遅らせる。殴り続ければ撃たせない。", WeaponRarity.C,
+            WeaponElement.Magic, Mt, M, w =>
             {
-                Melee(w, MeleeMotion.Smash, WeaponType.Attack); Orbit(w, 1.2f, 0.7f, 90f, 130f, 0.2f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.08f, 0.8f, 1.1f);
-                Power(w, 16f, 0.35f, 0f); Hits(w, 2); w.slashRadius = 0.8f; Targets(w, 2); w.healOnHit = 0.08f;
-                Engrave(w, (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-            });
-        WeaponData tauntShield = k.Weapon("TauntShield", "taunt_shield", "挑発の大盾", "重装の冒険者の大盾。近くを飛ぶ敵の弾を自分へ曲げて受け止める。弾が多い所に強い。", WeaponRarity.C,
-            WeaponElement.Physical, Dt, SquareScale, w =>
-            {
-                Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.0f, 0.7f, 80f, 110f, 0.2f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.06f, 0.8f, 1.1f);
-                Power(w, 12f, 0.3f, 0.1f); Hits(w, 1); w.blockMultiplier = 6f; w.slashRadius = 1.0f; w.hitKnockback = 2f; w.tauntPull = true; w.rodPullRadius = 2.2f;
+                Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.3f, 0.75f, 90f, 130f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.2f, 0.08f, 0.9f, 1.2f);
+                Power(w, 18f, 0.4f, 0.1f); Hits(w, 2); w.slashRadius = 0.8f; Targets(w, 2); w.attackDelaySeconds = 2f;
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        WeaponData barrierGrimoire = k.Weapon("BarrierGrimoire", "barrier_grimoire", "結界の魔導書", "学院の守衛の魔導書。魔法の弾が来る方へ光の板を飛ばして張る（3枚まで。1枚で3発防ぎ、6秒で消える）。物理の弾は防げない。", WeaponRarity.C,
-            WeaponElement.Magic, Rt, SquareScale, w =>
+        WeaponData guardianShield = k.Weapon("TauntShield", "v2:ch5_guardian_tower_shield_idle", "守護の大盾", "冒険者・重装の大盾。盾の近くを通る打ち消せる弾を盾へ曲げて受け止める（受け止める量は普通の盾と同じ）。盾で押した敵は短く止まる。", WeaponRarity.R,
+            WeaponElement.Physical, Dt, S, w =>
             {
-                Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.1f, 2.0f, 70f, 50f, 0.3f); Timing(w, 4.5f, 0.1f, 1.2f, 1.6f);
-                Power(w, 8f, 0.2f, 0f); Shot(w, 10f, 0f, 1, 0.3f); w.blockMultiplier = 6f;
-                w.barrierPanels = 3; w.barrierHits = 3; w.barrierSeconds = 6f; w.barrierSprite = k.Fx("barrier_panel");
+                Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.0f, 0.7f, 75f, 105f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.06f, 0.9f, 1.3f);
+                Power(w, 16f, 0.35f, 0.1f); Hits(w, 1); w.blockMultiplier = 10f; w.slashRadius = 1.1f; w.hitKnockback = 2.2f; w.tauntPull = true; w.rodPullRadius = 2.0f; w.stunOnHit = 0.5f;
+                Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            });
+        WeaponData guardianStaff = k.Weapon("GuardianStaff", "v2:ch5_guardian_magic_staff_idle", "守護の魔杖", "冒険者・魔法使いの杖。杖から前へ一直線に光の帯を敷き、帯の上の魔法の弾を消し続ける。帯全体で防ぐ力（一撃×8）を持ち、尽きるか5秒で消える。", WeaponRarity.R,
+            WeaponElement.Magic, Rt, L, w =>
+            {
+                Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.2f, 2.3f, 65f, 45f, 0.3f); Timing(w, 5.0f, 0.15f, 1.0f, 1.5f);
+                Power(w, 10f, 0.25f, 0f); Shot(w, 10f, 0f, 1, 0.3f); w.blockMultiplier = 8f; w.laneGuardSeconds = 5f; w.laneGuardLength = 4.5f; w.laneGuardWidth = 0.4f;
+                Art(w, placed: new[] { "ch5_guardian_magic_staff_band" });
                 Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Reflect, 1f, 0f));
             });
-        // 中ボス①：冒険者パーティ
-        WeaponData galeSword = k.Weapon("GaleSword", "gale_sword", "疾風の剣", "冒険者の剣士の剣。狙った敵へ一直線に駆け抜け、通り道の敵をまとめて斬る。", WeaponRarity.R,
-            WeaponElement.Physical, Mt, LongScale, w =>
+        WeaponData guardianCrystal = k.Weapon("GuardianCrystal", "v2:ch5_guardian_crystal_idle", "守護結晶", "魔法学院の防衛教員の結晶。結晶を撃ち、敵の弾に当たると砕けて小さな結晶の片が周りの弾へ散る。残った防ぐ力を片で分けて消す。", WeaponRarity.C,
+            WeaponElement.Magic, Rt, S, w =>
             {
-                Melee(w, MeleeMotion.Sweep, WeaponType.Attack); Orbit(w, 1.3f, 0.75f, 100f, 150f, 0.2f); Shape(w, 1f, 0f); Timing(w, 2.4f, 0.08f, 1.0f, 1.4f);
-                Power(w, 26f, 0.5f, 0.2f); Hits(w, 1); w.slashRadius = 0.9f; Targets(w, 2); w.lineSweep = 3.5f;
+                Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.1f, 2.0f, 70f, 50f, 0.3f); Timing(w, 4.5f, 0.1f, 1.0f, 1.3f);
+                Power(w, 8f, 0.2f, 0f); Shot(w, 10f, 0f, 1, 0.3f); w.blockMultiplier = 4f; w.splitGuardCount = 4;
+                Art(w, bullet: "ch5_guardian_crystal_bullet_crystal", bulletScale: 0.8f, split: "ch5_guardian_crystal_bullet_splinter");
+                Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Reflect, 1f, 0f));
+            });
+        WeaponData bloodBlade = k.Weapon("BloodBlade", "v2:ch5_blood_blade_idle", "血刃", "魔法学院学長の刃。血の武器。全部の属性の弾を払える、癖のない血の刃。払うたびに最大HPの1%を払う。", WeaponRarity.SR,
+            WeaponElement.Blood, Dt, S, w =>
+            {
+                Melee(w, MeleeMotion.Swing, WeaponType.Defense); Orbit(w, 1.3f, 0.75f, 85f, 125f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.2f, 0.08f, 0.9f, 1.2f);
+                Power(w, 22f, 0.5f, 0.2f); Hits(w, 2); w.slashRadius = 1.0f; Targets(w, 2); w.blockMultiplier = 4f; w.bloodCost = 0.01f;
+                Art(w, attack: "ch5_blood_blade_attack");
+                Engrave(w, (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            });
+        // 中ボス①：冒険者パーティ（僧侶は武器なし）
+        WeaponData adventurerSword = k.Weapon("AdventurerSword", "v2:ch5_adventurer_longsword_idle", "冒険者の長剣", "冒険者・剣士の長剣。動けない敵（気絶・縫い止め・凍えで止まった敵）に威力2倍。重装や他の武器が作った隙を突く。", WeaponRarity.R,
+            WeaponElement.Physical, Mt, M, w =>
+            {
+                Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.3f, 0.75f, 95f, 140f, 0.2f); Shape(w, 1f, 0f); Timing(w, 2.4f, 0.08f, 1.0f, 1.3f);
+                Power(w, 26f, 0.5f, 0.2f); Hits(w, 2); w.slashRadius = 0.9f; Targets(w, 2); w.stoppedTargetBonus = 2f;
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        WeaponData infernoStaff = k.Weapon("InfernoStaff", "inferno_staff", "業火の杖", "冒険者の魔法使いの杖。当てた敵が燃え、燃えた敵が倒れると周りの敵に燃え移る。", WeaponRarity.R,
-            WeaponElement.Magic, Rt, LongScale, w =>
+        WeaponData knightSword = k.Weapon("GaleSword", "v2:ch5_knight_longsword_idle", "騎士の長剣", "王国騎士の長剣。癖のない2回斬り。他の近接武器が直前に当てた敵に当てると威力+3割（連携）。", WeaponRarity.C,
+            WeaponElement.Physical, Mt, M, w =>
             {
-                Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.5f, 65f, 45f, 0.3f); Timing(w, 6.0f, 0.1f, 1.5f, 1.9f);
-                Power(w, 22f, 0.5f, 0.1f); Shot(w, 12f, 0f, 1, 0.8f); w.burnSeconds = 5f; w.burnSpread = true;
-                Engrave(w, (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Homing, 2f, 0f));
-            });
-        WeaponData saintStaff = k.Weapon("SaintStaff", "saint_staff", "聖者の錫杖", "冒険者の僧侶の錫杖。鈴の音の波を飛ばし、当たるたびに持ち主が回復する（敵が持つと周りの仲間も）。", WeaponRarity.R,
-            WeaponElement.Magic, Rt, LongScale, w =>
-            {
-                Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.3f, 70f, 50f, 0.3f); Timing(w, 5.5f, 0.1f, 1.4f, 1.8f);
-                Power(w, 16f, 0.4f, 0f); Shot(w, 10f, 0f, 1, 0.5f); w.healOnHit = 0.15f;
-                Engrave(w, (UniqueEffectType.BulletSizeUp, 1.4f, 0f), (UniqueEffectType.Chain, 2f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
-                WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Penetrate, 1f, 0f);
-            });
-        WeaponData immovableShield = k.Weapon("ImmovableShield", "immovable_shield", "不動の大盾", "冒険者の重装の大盾。広い範囲の敵の弾を自分へ引き寄せて受け止め、受けても下がらない。", WeaponRarity.R,
-            WeaponElement.Physical, Dt, SquareScale, w =>
-            {
-                Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.0f, 0.7f, 75f, 105f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.06f, 0.8f, 1.1f);
-                Power(w, 16f, 0.35f, 0.1f); Hits(w, 1); w.blockMultiplier = 9f; w.slashRadius = 1.1f; w.hitKnockback = 2.5f; w.tauntPull = true; w.rodPullRadius = 3.2f;
-                Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.Reflect, 1f, 0f));
+                Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.3f, 0.75f, 95f, 140f, 0.2f); Shape(w, 1f, 0f); Timing(w, 2.4f, 0.08f, 0.9f, 1.2f);
+                Power(w, 20f, 0.45f, 0.15f); Hits(w, 2); w.slashRadius = 0.9f; Targets(w, 2); w.comboBonus = 0.3f;
+                Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
         // 中ボス②：騎士団長
-        WeaponData commanderLance = k.Weapon("CommanderLance", "commander_lance", "団長の騎槍", "騎士団長の騎槍。一直線に突き抜け、すぐ後ろの敵まで貫いた後、通り道の左右の敵も弾き飛ばす。", WeaponRarity.R,
-            WeaponElement.Physical, Mt, LongScale, w =>
+        WeaponData greatsword = k.Weapon("CommanderLance", "v2:ch5_royal_knight_greatsword_idle", "王国騎士の大剣", "騎士団長の大剣。横一文字に広く薙ぐ（8体）。当てた敵の数だけ次の一振りの威力が+1割（上限+5割）。", WeaponRarity.R,
+            WeaponElement.Physical, Mt, L, w =>
             {
-                Melee(w, MeleeMotion.Thrust, WeaponType.Attack); Orbit(w, 1.6f, 0.9f, 55f, 90f, 0.35f); Shape(w, 0.6f, 0f); Timing(w, 3.2f, 0.12f, 1.6f, 2.0f);
-                Power(w, 44f, 0.8f, 0.3f); Hits(w, 1); w.slashRadius = 0.9f; Targets(w, 1); w.hitKnockback = 2f; w.pierceBehind = 3.0f; w.steamBurstRadius = 1.4f;
+                Melee(w, MeleeMotion.Sweep, WeaponType.Attack); Orbit(w, 1.6f, 0.9f, 55f, 90f, 0.35f); Shape(w, 1f, 0f); Timing(w, 3.0f, 0.12f, 1.6f, 2.0f);
+                Power(w, 44f, 0.8f, 0.3f); Hits(w, 1); w.slashRadius = 1.4f; Targets(w, 8); w.hitKnockback = 1.5f; w.countPowerPerHit = 0.1f; w.countPowerMax = 0.5f;
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
-        // ボス：人工精霊の少女
-        WeaponData starGrimoire = k.Weapon("StarReadingGrimoire", "star_reading_grimoire", "星詠みの魔導書", "人工精霊の少女の魔導書。星座のように6つの魔法の玉を続けて放つ（玉が周りを回って守る動きは作る途中）。", WeaponRarity.SR,
-            WeaponElement.Magic, Rt, SquareScale, w =>
-            {
-                Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 65f, 45f, 0.3f); Timing(w, 6.0f, 0.1f, 2.6f, 3.0f);
-                Power(w, 12f, 0.3f, 0.1f); Shot(w, 12f, 0f, 6, 0.4f); w.burstInterval = 0.15f;
-                Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.Chain, 2f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f));
-            });
-        WeaponData scythe = k.Weapon("CrimsonScythe", "crimson_scythe", "緋の大鎌", "人工精霊の少女の大鎌。血の武器。広く薙ぎ払って3体までを3回斬り、全部の属性の弾を消す。使うたびに持ち主が最大HPの4%を払う。", WeaponRarity.SR,
-            WeaponElement.Blood, Dt, LongScale, w =>
-            {
-                Melee(w, MeleeMotion.Sweep, WeaponType.Defense); Orbit(w, 1.4f, 0.8f, 80f, 120f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.4f, 0.1f, 1.2f, 1.6f);
-                Power(w, 30f, 0.6f, 0.2f); Hits(w, 3); w.slashRadius = 1.4f; Targets(w, 3); w.blockMultiplier = 8f; w.hitKnockback = 1.5f; w.bloodCost = 0.04f;
-                Engrave(w, (UniqueEffectType.Lifesteal, 0.1f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-            });
 
-        WeaponData eFire = k.EnemyCopy(fireStaff), eIce = k.EnemyCopy(iceStaff), eBeam = k.EnemyCopy(beamStaff), eOrbit = k.EnemyCopy(orbitGrimoire),
-            eLance = k.EnemyCopy(lance), eRinged = k.EnemyCopy(ringedStaff), eTaunt = k.EnemyCopy(tauntShield), eBarrier = k.EnemyCopy(barrierGrimoire),
-            eGale = k.EnemyCopy(galeSword), eInferno = k.EnemyCopy(infernoStaff), eSaint = k.EnemyCopy(saintStaff), eImmovable = k.EnemyCopy(immovableShield),
-            eCommander = k.EnemyCopy(commanderLance), eStar = k.EnemyCopy(starGrimoire), eScythe = k.EnemyCopy(scythe);
-        // 敵の光線の杖：弾の Prefab（光の弾）を速く撃つ
-        if (eBeam != null) { eBeam.moveType = WeaponMoveType.Ranged; EditorUtility.SetDirty(eBeam); }
+        WeaponData eMagicStaff = k.EnemyCopy(magicStaff), eGrimoire = k.EnemyCopy(grimoire), eCrystalStaff = k.EnemyCopy(crystalStaff), eMagicLance = k.EnemyCopy(magicLance),
+            eMagicSword = k.EnemyCopy(magicSword), eGuardianShield = k.EnemyCopy(guardianShield), eGuardianStaff = k.EnemyCopy(guardianStaff),
+            eGuardianCrystal = k.EnemyCopy(guardianCrystal), eBloodBlade = k.EnemyCopy(bloodBlade), eAdventurerSword = k.EnemyCopy(adventurerSword),
+            eKnightSword = k.EnemyCopy(knightSword), eGreatsword = k.EnemyCopy(greatsword);
 
-        // 前の章の武器（王国の兵・冒険者）
-        WeaponData eSword = Load("Assets/Resources/WeaponData/Chapter2/E2_SlenderSword.asset");
-        WeaponData eSpear = Load("Assets/Resources/WeaponData/Chapter2/E2_LeafbladeSpear.asset");
+        // 前の章の武器（王国の兵）。魔法盾は3章のルーンの盾を名前を変えて使う（P3_RuneShield）
+        WeaponData eSword = Load("Assets/Resources/WeaponData/Chapter2/E2_ForestKnightSword.asset");   // 森葉の剣
+        WeaponData eSpear = Load("Assets/Resources/WeaponData/Chapter2/E2_TwinGuardSwords.asset");     // 枝葉の槍
         WeaponData eShield = Load("Assets/Resources/WeaponData/Chapter3/E3_IronGreatShield.asset");
         WeaponData eHandAxe = Load("Assets/Resources/WeaponData/Chapter1/E_HandAxe.asset");
         WeaponData eBow = Load("Assets/Resources/WeaponData/Chapter1/E1_HuntingBow.asset");
+        WeaponData eMagicShield = Load("Assets/Resources/WeaponData/Chapter3/E3_RuneShield.asset");     // 魔法盾
         if (eSword == null || eShield == null || eBow == null) Debug.LogWarning("5章：前の章の武器が見つかりません。先に「2章を作成」「3章を作成」を実行してください");
 
         // ━━━ アクセサリ ━━━
@@ -169,34 +152,34 @@ public static class Chapter5SetupMenu
         GameObject soldierSpear = k.Enemy("王国の兵（槍）", "c5_soldier_spear", "Profile_C5SoldierSpear", EnemyClass.C, 95f, 0.65f, 12f, 18, 4f, St, null, eSpear);
         GameObject soldierShield = k.Enemy("王国の兵（盾）", "c5_soldier_shield", "Profile_C5SoldierShield", EnemyClass.C, 120f, 0.55f, 10f, 18, 7f, St, eHandAxe, eShield);
         GameObject soldierBow = k.Enemy("王国の兵（弓）", "c5_soldier_bow", "Profile_C5SoldierBow", EnemyClass.C, 60f, 0.55f, 11f, 18, 2f, Kd, eBow, null);
-        GameObject studentFire = k.Enemy("学院の学生（炎）", "c5_student_fire", "Profile_C5StudentFire", EnemyClass.C, 55f, 0.5f, 12f, 18, 1f, Kd, eFire, null);
-        GameObject studentIce = k.Enemy("学院の学生（氷）", "c5_student_ice", "Profile_C5StudentIce", EnemyClass.C, 55f, 0.5f, 11f, 18, 1f, Kd, eIce, null);
-        GameObject researcher = k.Enemy("学院の研究者", "c5_researcher", "Profile_C5Researcher", EnemyClass.C, 60f, 0.5f, 13f, 20, 1f, Kd, eBeam, null);
-        GameObject seniorStudent = k.Enemy("上級の学生", "c5_senior_student", "Profile_C5SeniorStudent", EnemyClass.C, 65f, 0.5f, 12f, 20, 2f, Kd, eOrbit, null);
-        GameObject academyGuard = k.Enemy("学院の守衛", "c5_academy_guard", "Profile_C5AcademyGuard", EnemyClass.C, 95f, 0.55f, 9f, 20, 5f, Kd, eBarrier, null, FirstDrop);
-        GameObject knight = k.Enemy("騎士", "c5_knight", "Profile_C5Knight", EnemyClass.C, 130f, 0.7f, 13f, 22, 6f, Ch, null, eLance);
-        GameObject priest = k.Enemy("僧侶の冒険者", "c5_adventurer_priest", "Profile_C5AdventurerPriest", EnemyClass.C, 80f, 0.55f, 10f, 20, 3f, St, null, eRinged);
-        GameObject tank = k.Enemy("重装の冒険者", "c5_adventurer_tank", "Profile_C5AdventurerTank", EnemyClass.C, 150f, 0.5f, 10f, 22, 8f, St, null, eTaunt);
+        GameObject studentFire = k.Enemy("学院の学生（炎）", "c5_student_fire", "Profile_C5StudentFire", EnemyClass.C, 55f, 0.5f, 12f, 18, 1f, Kd, eMagicStaff, null);
+        GameObject studentIce = k.Enemy("学院の学生（氷）", "c5_student_ice", "Profile_C5StudentIce", EnemyClass.C, 55f, 0.5f, 11f, 18, 1f, Kd, eGrimoire, null);
+        GameObject researcher = k.Enemy("学院の研究者", "c5_researcher", "Profile_C5Researcher", EnemyClass.C, 60f, 0.5f, 13f, 20, 1f, Kd, eCrystalStaff, null);
+        GameObject seniorStudent = k.Enemy("上級の学生", "c5_senior_student", "Profile_C5SeniorStudent", EnemyClass.C, 65f, 0.5f, 12f, 20, 2f, Kd, eGrimoire, null);
+        GameObject academyGuard = k.Enemy("学院の守衛", "c5_academy_guard", "Profile_C5AcademyGuard", EnemyClass.C, 95f, 0.55f, 9f, 20, 5f, Kd, eGuardianCrystal, null, FirstDrop);
+        GameObject knight = k.Enemy("騎士", "c5_knight", "Profile_C5Knight", EnemyClass.C, 130f, 0.7f, 13f, 22, 6f, Ch, null, eMagicLance);
+        GameObject priest = k.Enemy("僧侶の冒険者", "c5_adventurer_priest", "Profile_C5AdventurerPriest", EnemyClass.C, 80f, 0.55f, 10f, 20, 3f, St, null, null);
+        GameObject tank = k.Enemy("重装の冒険者", "c5_adventurer_tank", "Profile_C5AdventurerTank", EnemyClass.C, 150f, 0.5f, 10f, 22, 8f, St, null, eGuardianShield);
         // スキルの敵
         GameObject librarian = k.Enemy("沈黙の司書", "c5_librarian", "Profile_C5Librarian", EnemyClass.C, 60f, 0.5f, 9f, 20, 1f, Kd, null, null);
         GameObject dispeller = k.Enemy("解呪師", "c5_dispeller", "Profile_C5Dispeller", EnemyClass.C, 70f, 0.55f, 9f, 20, 2f, Kd, null, null);
         GameObject frostMage = k.Enemy("氷結の術士", "c5_frost_mage", "Profile_C5FrostMage", EnemyClass.C, 60f, 0.5f, 11f, 20, 1f, Kd, null, null);
-        GameObject chantResearcher = k.Enemy("詠唱の研究者", "c5_chant_researcher", "Profile_C5ChantResearcher", EnemyClass.C, 65f, 0.5f, 10f, 22, 1f, Kd, eFire, null);
-        GameObject manaResearcher = k.Enemy("魔力の研究者", "c5_mana_researcher", "Profile_C5ManaResearcher", EnemyClass.C, 65f, 0.5f, 10f, 22, 1f, Kd, eIce, null);
-        GameObject reflectResearcher = k.Enemy("反射の研究者", "c5_reflect_researcher", "Profile_C5ReflectResearcher", EnemyClass.C, 70f, 0.5f, 9f, 22, 2f, Kd, null, null);
-        GameObject swordPupil = k.Enemy("剣術の門下生", "c5_sword_pupil", "Profile_C5SwordPupil", EnemyClass.C, 90f, 0.7f, 11f, 20, 3f, St, null, eSword);
+        GameObject chantResearcher = k.Enemy("詠唱の研究者", "c5_chant_researcher", "Profile_C5ChantResearcher", EnemyClass.C, 65f, 0.5f, 10f, 22, 1f, Kd, eMagicStaff, null);
+        GameObject manaResearcher = k.Enemy("魔力の研究者", "c5_mana_researcher", "Profile_C5ManaResearcher", EnemyClass.C, 65f, 0.5f, 10f, 22, 1f, Kd, eCrystalStaff, null);
+        GameObject reflectResearcher = k.Enemy("反射の研究者", "c5_reflect_researcher", "Profile_C5ReflectResearcher", EnemyClass.C, 70f, 0.5f, 9f, 22, 2f, Kd, null, eMagicShield);
+        GameObject swordPupil = k.Enemy("剣術の門下生", "c5_sword_pupil", "Profile_C5SwordPupil", EnemyClass.C, 90f, 0.7f, 11f, 20, 3f, St, null, eMagicSword);
         GameObject shootingPupil = k.Enemy("射撃の門下生", "c5_shooting_pupil", "Profile_C5ShootingPupil", EnemyClass.C, 60f, 0.55f, 10f, 20, 1f, Kd, eBow, null);
         GameObject owl = k.Enemy("使い魔の梟", "c5_familiar_owl", "Profile_C5FamiliarOwl", EnemyClass.C, 40f, 0.9f, 7f, 10, 1f, EnemyMovementType.Zigzag, null, null);
         // 中ボス①：冒険者パーティ（剣士を倒せばクリア）
-        GameObject pSwordsman = k.Enemy("冒険者の剣士", "c5_party_swordsman", "Profile_C5PartySwordsman", EnemyClass.B, 360f, 0.8f, 15f, 60, 5f, Ch, null, eGale, o => Big(o, 0.4f));
-        GameObject pMage = k.Enemy("冒険者の魔法使い", "c5_party_mage", "Profile_C5PartyMage", EnemyClass.B, 220f, 0.5f, 16f, 50, 2f, Kd, eInferno, null, o => { Big(o, 0.38f); Hold(o, spectacles); });
-        GameObject pPriest = k.Enemy("冒険者の僧侶", "c5_party_priest", "Profile_C5PartyPriest", EnemyClass.B, 240f, 0.5f, 12f, 50, 3f, Kd, eSaint, null, o => Big(o, 0.38f));
-        GameObject pTank = k.Enemy("冒険者の重装", "c5_party_tank", "Profile_C5PartyTank", EnemyClass.B, 420f, 0.45f, 12f, 50, 12f, St, null, eImmovable, o => Big(o, 0.42f));
+        GameObject pSwordsman = k.Enemy("冒険者の剣士", "c5_party_swordsman", "Profile_C5PartySwordsman", EnemyClass.B, 360f, 0.8f, 15f, 60, 5f, Ch, null, eAdventurerSword, o => Big(o, 0.4f));
+        GameObject pMage = k.Enemy("冒険者の魔法使い", "c5_party_mage", "Profile_C5PartyMage", EnemyClass.B, 220f, 0.5f, 16f, 50, 2f, Kd, eGuardianStaff, null, o => { Big(o, 0.38f); Hold(o, spectacles); });
+        GameObject pPriest = k.Enemy("冒険者の僧侶", "c5_party_priest", "Profile_C5PartyPriest", EnemyClass.B, 240f, 0.5f, 12f, 50, 3f, Kd, null, null, o => Big(o, 0.38f));
+        GameObject pTank = k.Enemy("冒険者の重装", "c5_party_tank", "Profile_C5PartyTank", EnemyClass.B, 420f, 0.45f, 12f, 50, 12f, St, null, eGuardianShield, o => Big(o, 0.42f));
         // 中ボス②：騎士団長
-        GameObject commander = k.Enemy("騎士団長", "c5_knight_commander", "Profile_C5KnightCommander", EnemyClass.B, 460f, 0.7f, 17f, 80, 9f, Ch, null, eCommander, o => Big(o, 0.42f));
+        GameObject commander = k.Enemy("騎士団長", "c5_knight_commander", "Profile_C5KnightCommander", EnemyClass.B, 460f, 0.7f, 17f, 80, 9f, Ch, null, eGreatsword, o => Big(o, 0.42f));
         // ボス：人工精霊の少女（第1段階：星詠みの魔導書、第2段階：緋の大鎌）
-        GameObject moonGirl = k.Enemy("人工精霊の少女", "c5_moon_girl", "Profile_C5MoonGirl", EnemyClass.A, 520f, 0.5f, 17f, 120, 4f, Kd, eStar, null, o => { Big(o, 0.44f); Hold(o, crystal); });
-        GameObject moonGirl2 = k.Enemy("人工精霊の少女（第2段階）", "c5_moon_girl_broken", "Profile_C5MoonGirl", EnemyClass.A, 480f, 0.7f, 19f, 60, 5f, St, null, eScythe, o => Big(o, 0.44f));
+        GameObject moonGirl = k.Enemy("人工精霊の少女", "c5_moon_girl", "Profile_C5MoonGirl", EnemyClass.A, 520f, 0.5f, 17f, 120, 4f, Kd, eGrimoire, null, o => { Big(o, 0.44f); Hold(o, crystal); });
+        GameObject moonGirl2 = k.Enemy("人工精霊の少女（第2段階）", "c5_moon_girl_broken", "Profile_C5MoonGirl", EnemyClass.A, 480f, 0.7f, 19f, 60, 5f, St, null, eBloodBlade, o => Big(o, 0.44f));
         k.Portrait("Profile_C5MoonGirl", "moon_girl");
         k.Portrait("Profile_C5KnightCommander", "knight_commander");
         foreach (string p in new[] { "Profile_C5PartySwordsman", "Profile_C5KnightCommander", "Profile_C5MoonGirl" }) Entrance(p);

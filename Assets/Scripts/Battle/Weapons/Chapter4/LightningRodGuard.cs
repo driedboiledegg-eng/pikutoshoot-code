@@ -35,6 +35,7 @@ public class LightningRodGuard : MonoBehaviour
             if (d > data.rodPullRadius) continue;
             if (d < 0.35f)
             {
+                if (data.tauntPull) continue;   // ★ 2026-11-08 守護の大盾：引き寄せるだけ。消すのは盾の一振り（守りの計算）
                 Absorb(p);
                 continue;
             }

@@ -45,7 +45,8 @@ public class ChapterKit
     public WeaponData Weapon(string id, string sprite, string name, string description, WeaponRarity rarity,
         WeaponElement element, string template, Vector2 scale, System.Action<WeaponData> setup)
     {
-        string spritePath = $"{A}/weapons/c{N}_{sprite}_00.png";
+        // ★ 2026-11-08 作り直しの絵：「v2:ch5_blood_blade_idle」のように書くと Assets/assets/weapons/v2/ から読む（docs/WEAPON_ART_PLAN.md）
+        string spritePath = sprite.StartsWith("v2:") ? $"{A}/weapons/v2/{sprite.Substring(3)}.png" : $"{A}/weapons/c{N}_{sprite}_00.png";
         if (AssetDatabase.LoadAssetAtPath<Sprite>(spritePath) == null) Debug.LogWarning($"{N}章：武器の絵がありません：{spritePath}");
         WeaponData w = Chapter0SetupMenu.CreateWeapon($"P{N}_{id}", template, spritePath, scale, name, description, 10f, _ => { }, WeaponFolder);
         if (w == null) return null;
@@ -74,8 +75,40 @@ public class ChapterKit
     }
 
     // 4章・5章以降の仕組みの項目を全部戻す（武器ごとに使う物だけ入れる）
+    // ★ 2026-11-08 作り直しの絵（Assets/assets/weapons/v2/<名前>.png）
+    public static Sprite V2(string name) => string.IsNullOrEmpty(name) ? null : AssetDatabase.LoadAssetAtPath<Sprite>($"{A}/weapons/v2/{name}.png");
+    public static Sprite[] V2s(params string[] names)
+    {
+        if (names == null || names.Length == 0) return new Sprite[0];
+        Sprite[] r = new Sprite[names.Length];
+        for (int i = 0; i < names.Length; i++) { r[i] = V2(names[i]); if (r[i] == null) Debug.LogWarning($"作り直しの絵がありません：{names[i]}"); }
+        return r;
+    }
+    // 攻撃の絵・弾の絵（と大きさ）・分離・設置の絵をまとめて付ける
+    public static void Art(WeaponData w, string attack = null, string bullet = null, float bulletScale = 1f, string[] parts = null, string[] placed = null,
+        string bigShot = null, string alt = null, string split = null)
+    {
+        w.attackSprite = V2(attack); w.projectileSprite = V2(bullet); w.projectileSpriteScale = bulletScale;
+        w.partSprites = parts != null ? V2s(parts) : new Sprite[0]; w.placedSprites = placed != null ? V2s(placed) : new Sprite[0];
+        w.bigShotSprite = V2(bigShot); w.altProjectileSprite = V2(alt); w.splitSprite = V2(split);
+        if (w.projectileSprite != null && w.projectilePrefab == null)
+            w.projectilePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/test_Bullet/Arrow.prefab");
+    }
+
     public static void ClearChapterFields(WeaponData w)
     {
+        // ★ 2026-11-08 作り直し（1〜5章）の欄
+        w.attackSprite = null; w.projectileSprite = null; w.projectileSpriteScale = 1f; w.partSprites = new Sprite[0]; w.placedSprites = new Sprite[0];
+        w.bigShotEvery = 0; w.bigShotPower = 2f; w.bigShotScale = 1.25f; w.bigShotSprite = null; w.bigShotPierce = true; w.distancePowerMax = 0f;
+        w.smallTargetBonus = 0f; w.smallTargetHpMax = 60f;
+        w.spreadCount = 0; w.spreadAngle = 12f; w.hitboxGrowScale = 0f; w.hitboxGrowSeconds = 1.5f; w.allAroundStrike = false; w.backstabBonus = 0f;
+        w.alwaysPierce = false; w.mirrorTwin = false; w.preferDamagedBullets = false;
+        w.boomerangFlight = false; w.returnPower = 1f; w.hideWhileFlying = false; w.placeGuardSeconds = 0f; w.placeGuardRadius = 0.9f; w.placeGuardReflect = false;
+        w.missPlaceSeconds = 0f; w.missPlaceDamageRate = 0.5f; w.chainBallLook = false;
+        w.impactShockRadius = 0f; w.impactShockRate = 0.5f; w.lastBurstCrit = false; w.burstGuardRadius = 0f; w.armorPowerRate = 0f; w.floatingOrb = false;
+        w.orbSpeed = 4f; w.resonanceRate = 0f; w.resonanceMarks = 3; w.altProjectileSprite = null;
+        w.stoppedTargetBonus = 0f; w.countPowerPerHit = 0f; w.countPowerMax = 0.5f; w.comboBonus = 0f; w.growHits = 0; w.growPower = 5f;
+        w.laneGuardSeconds = 0f; w.laneGuardLength = 4.5f; w.laneGuardWidth = 0.4f; w.splitGuardCount = 0; w.splitSprite = null; w.attackDelaySeconds = 0f;
         w.armorShred = 0f; w.stunOnHit = 0f; w.releaseShockwave = 0f; w.fissureSeconds = 0f; w.spinRounds = 0; w.spinPull = 0f;
         w.blockStackBonus = 0f; w.spinGuardSeconds = 0f; w.fuseSeconds = 0f; w.releaseVolley = 0; w.bannerSeconds = 0f; w.twinStrike = false;
         w.pullDistance = 0f; w.pierceBehind = 0f; w.steamBurstRadius = 0f; w.rampPerHit = 0f; w.grindSeconds = 0f; w.grindDamageRate = 0.25f;

@@ -41,6 +41,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
     private float maxDamagePercent = 100f;
 
     private float attackTimer = 0f;
+    public void DelayAttack(float seconds) => attackTimer -= seconds;   // ★ 2026-11-08 魔法剣：次の攻撃を遅らせる
     private Transform player;
     private SpriteRenderer weaponSprite;
 

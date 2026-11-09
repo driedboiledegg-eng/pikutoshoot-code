@@ -691,6 +691,13 @@ public class WeaponDetailPanelUI : MonoBehaviour
         if (d.floatingOrb) lines.Add("宝珠が漂って弾を消す（尽きると戻って満たす）");
         if (d.resonanceRate > 0f) lines.Add($"印の付いた敵（{d.resonanceMarks}体まで）へ共鳴：{d.resonanceRate * 100f:0}%");
         if (d.altProjectileSprite != null) lines.Add("赤と青を交互に（両方付くと弾ける）");
+        if (d.stoppedTargetBonus > 1f) lines.Add($"動けない敵に×{d.stoppedTargetBonus:0.#}");
+        if (d.countPowerPerHit > 0f) lines.Add($"当てた数だけ次が強い：+{d.countPowerPerHit * 100f:0}%/体（上限+{d.countPowerMax * 100f:0}%）");
+        if (d.comboBonus > 0f) lines.Add($"他の近接が直前に当てた敵に+{d.comboBonus * 100f:0}%（連携）");
+        if (d.growHits > 0) lines.Add($"他の武器が{d.growHits}回当てると大結晶弾（×{d.growPower:0.#}）");
+        if (d.laneGuardSeconds > 0f) lines.Add($"光の帯を敷く：{d.laneGuardSeconds:0.#}秒・長さ {d.laneGuardLength:0.#}");
+        if (d.splitGuardCount > 0) lines.Add($"敵の弾に当たると{d.splitGuardCount}つの片に砕けて散る");
+        if (d.attackDelaySeconds > 0f) lines.Add($"当てた敵の次の攻撃を{d.attackDelaySeconds:0.#}秒遅らせる");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");

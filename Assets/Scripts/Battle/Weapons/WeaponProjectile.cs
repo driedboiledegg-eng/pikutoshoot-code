@@ -13,6 +13,44 @@ public class WeaponProjectile : MonoBehaviour
         if (hiddenLauncher != null) hiddenLauncher.enabled = true;   // ★ 2026-11-08 手元に戻る
     }
 
+    // ★ 2026-11-08 守護結晶：当たった弾を削り、残った防ぐ力を片に分けて周りの弾へ飛ばす
+    void SplitGuard(WeaponProjectile first)
+    {
+        float pool = projectileHP * blockMultiplier;
+        if (first != null && WeaponAttributeSystem.GetResult(first.element, element, WeaponType.Defense) == CollisionResult.Cancel)
+        {
+            HitEffectManager.PlayClashEffect(first.transform.position);
+            BattleEvents.RaisePlayerBlocked(first.transform.position);
+            if (pool < first.projectileHP) { first.projectileHP -= pool; pool = 0f; }
+            else { pool -= first.projectileHP; ProjectileFall.Drop(first, transform.position); }
+        }
+        int n = source.splitGuardCount;
+        if (pool > 0f && n > 0)
+        {
+            // 散る先：近くの敵の弾（無ければ放射状）
+            List<WeaponProjectile> near = new List<WeaponProjectile>();
+            foreach (WeaponProjectile p in WeaponProjectile.Active)
+                if (p != null && p != this && p != first && p.isEnemyProjectile && Vector2.Distance(p.transform.position, transform.position) < 3f) near.Add(p);
+            near.Sort((a, b) => Vector2.Distance(a.transform.position, transform.position).CompareTo(Vector2.Distance(b.transform.position, transform.position)));
+            float each = pool / n / Mathf.Max(0.01f, blockMultiplier);
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 dir = i < near.Count ? ((Vector2)(near[i].transform.position - transform.position)).normalized
+                    : (Vector2)(Quaternion.Euler(0f, 0f, 360f / n * i) * Vector2.up);
+                GameObject g = Instantiate(gameObject, transform.position, Quaternion.identity);
+                g.transform.localScale = transform.localScale * 0.6f;
+                WeaponProjectile s = g.GetComponent<WeaponProjectile>();
+                s.source = null;   // 片はもう砕けない
+                s.element = element; s.weaponType = weaponType; s.isEnemyProjectile = false; s.blockMultiplier = blockMultiplier;
+                s.uniqueEffects = uniqueEffects;
+                SpriteRenderer ssr = g.GetComponentInChildren<SpriteRenderer>();
+                if (ssr != null && source.splitSprite != null) ssr.sprite = source.splitSprite;
+                s.Launch(dir, each, defenseBreakRate, speed * 1.3f, false);
+            }
+        }
+        Destroy(gameObject);
+    }
+
     // ★ 2026-11-08 迎撃砲：破裂。防ぐ力（弾HP×倍率）を近い弾から順に使う
     void BurstGuard()
     {
@@ -456,6 +494,12 @@ public class WeaponProjectile : MonoBehaviour
                 BurstGuard();
                 return;
             }
+            // ★ 2026-11-08 守護結晶：敵の弾に当たると砕けて結晶の片が周りの弾へ散る（残った防ぐ力を片で分ける）
+            if (!isEnemyProjectile && weaponType == WeaponType.Defense && source != null && source.splitGuardCount > 0)
+            {
+                SplitGuard(otherProj);
+                return;
+            }
 
             HandleProjectileCollision(otherProj);
             return;
@@ -509,6 +553,7 @@ public class WeaponProjectile : MonoBehaviour
                 ApplyEffectsToEnemy(enemy);
                 HitFeedback(enemy);   // ★ 2026-10-26 当たった手応え
                 if (source != null) Chapter2Hits.OnProjectileHitEnemy(source, enemy);   // ★ 2026-11-08 2章 森枝の杖
+                if (!isEnemyProjectile) BattleEvents.RaiseEnemyHitByPlayer(source, enemy);   // ★ 2026-11-08 結晶の杖が数える
                 if (source != null) Chapter5Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current, transform.position, element);   // ★ 2026-11-02 5章
                 if (source != null) Chapter6Hits.OnHitEnemy(source, enemy);   // ★ 6章 金貨袋・鎖
                 if (source != null) Chapter7Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current);   // ★ 7章 毒・縫い止め

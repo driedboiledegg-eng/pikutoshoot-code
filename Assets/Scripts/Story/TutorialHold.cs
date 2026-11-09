@@ -72,6 +72,9 @@ public static class BattleEvents
     public static event System.Action<Vector3> PlayerBlocked;
     // 敵が、遠距離の武器でプレイヤーへ撃った
     public static event System.Action<EnemyController> EnemyFired;
+    // ★ 2026-11-08 プレイヤーの武器が敵に当たった（どの武器のデータか）。結晶の杖が他の武器の命中を数える
+    public static event System.Action<WeaponData, EnemyController> EnemyHitByPlayer;
+    public static void RaiseEnemyHitByPlayer(WeaponData source, EnemyController enemy) => EnemyHitByPlayer?.Invoke(source, enemy);
 
     public static void RaiseEnemyAppeared(EnemyController enemy) => EnemyAppeared?.Invoke(enemy);
     public static void RaiseEnemyBlocked(Vector3 position) { Sound.Play(Sound.Block, 0.8f, null, 0.08f); EnemyBlocked?.Invoke(position); }
