@@ -671,6 +671,15 @@ public abstract class WeaponBase : MonoBehaviour
         if (want != null && sr.sprite != want) sr.sprite = want;
     }
 
+    // ━━━ 2026-11-09 魔導手甲：殴るたびに全武器の公転が速くなる（しばらく当てないと戻る）━━━
+    static float orbitBoost, orbitBoostUntil;
+    public static float OrbitBoost => Time.time < orbitBoostUntil ? orbitBoost : 0f;
+    public static void AddOrbitBoost(float amount, float max)
+    {
+        orbitBoost = Mathf.Min(max, OrbitBoost + amount);
+        orbitBoostUntil = Time.time + 2f;
+    }
+
     // ━━━ 2026-10-30 総掛かりの号令：射程・攻撃の間隔に関係なく、いま1回攻撃する ━━━
     public bool IsMeleeWeapon => this is MeleeWeapon;
 
@@ -1260,7 +1269,7 @@ public abstract class WeaponBase : MonoBehaviour
             speed = Mathf.Lerp(orbitSpeed, orbitSpeedAtMaxRadius, t);
         }
 
-        currentAngle += speed * Time.deltaTime * orbitDirection * HinderRate;   // ★ 2026-10-29 幻影は逆回り。2026-10-31 地割れで鈍る
+        currentAngle += speed * (1f + OrbitBoost) * Time.deltaTime * orbitDirection * HinderRate;   // ★ 2026-10-29 幻影は逆回り。2026-10-31 地割れで鈍る。2026-11-09 魔導手甲の加速
         if (currentAngle >= 360f) currentAngle -= 360f;
         if (currentAngle < 0f) currentAngle += 360f;
 

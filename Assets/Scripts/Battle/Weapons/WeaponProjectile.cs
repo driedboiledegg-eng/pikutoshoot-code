@@ -544,6 +544,7 @@ public class WeaponProjectile : MonoBehaviour
                         else Chapter5Hits.AddChill(enemy, 0.15f);
                     }
                     if (source.impactShockRadius > 0f) Chapter4Hits.ImpactShock(transform.position, source, perHitDamage, element);
+                    if (source.stickySeconds > 0f && !enemy.isObjective) StickyTalisman.Attach(enemy, source, perHitDamage, element, source.stickySeconds);   // ★ 影札
                 }
                 if (source != null && source.stunOnHit > 0f && !isEnemyProjectile && !enemy.isObjective && source.moveType == WeaponMoveType.Ranged)
                     SkillEffects.Stun(enemy, source.stunOnHit);

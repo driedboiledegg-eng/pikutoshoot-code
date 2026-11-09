@@ -698,6 +698,11 @@ public class WeaponDetailPanelUI : MonoBehaviour
         if (d.laneGuardSeconds > 0f) lines.Add($"光の帯を敷く：{d.laneGuardSeconds:0.#}秒・長さ {d.laneGuardLength:0.#}");
         if (d.splitGuardCount > 0) lines.Add($"敵の弾に当たると{d.splitGuardCount}つの片に砕けて散る");
         if (d.attackDelaySeconds > 0f) lines.Add($"当てた敵の次の攻撃を{d.attackDelaySeconds:0.#}秒遅らせる");
+        if (d.loneTargetBonus > 1f) lines.Add($"周りに敵がいない1体に×{d.loneTargetBonus:0.#}（一騎打ち）");
+        if (d.pincerShot) lines.Add("敵の背後からも刃が出る（挟撃。背後の刃は守りを無視）");
+        if (d.stickySeconds > 0f) lines.Add($"札が貼り付き{d.stickySeconds:0.#}秒後に爆ぜる（倒れたら隣へ）");
+        if (d.orbitBoostPerHit > 0f) lines.Add($"当てるたびに全武器の公転が速く：+{d.orbitBoostPerHit * 100f:0}%（上限+{d.orbitBoostMax * 100f:0}%）");
+        if (d.chainWall) lines.Add("一番近い敵との間に鎖を張って弾を削る（切れると張り直し）");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");

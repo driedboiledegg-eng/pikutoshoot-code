@@ -48,6 +48,8 @@ public static class RetiredContent
         "E4_LongRifle", "E4_GearLauncher", "E4_GrappleGun", "E4_ClockworkSoldier", "E4_FrostMine", "E4_GreatDischarge", "E4_LightningCoil", "E4_LightningRod", "E4_GreatPileDriver", "E4_SteamPile", "E4_SteamVent",
         "P5_IceStaff", "P5_BeamStaff", "P5_RingedStaff", "P5_BarrierGrimoire", "P5_InfernoStaff", "P5_SaintStaff", "P5_ImmovableShield", "P5_StarReadingGrimoire", "P5_CrimsonScythe",
         "E5_IceStaff", "E5_BeamStaff", "E5_RingedStaff", "E5_BarrierGrimoire", "E5_InfernoStaff", "E5_SaintStaff", "E5_ImmovableShield", "E5_StarReadingGrimoire", "E5_CrimsonScythe",
+        "P6_Iaito", "P6_MagicHalberd", "P6_CoinBag", "P6_HiddenDagger", "P6_BindingChain", "P6_SpiralSpear",
+        "E6_Iaito", "E6_MagicHalberd", "E6_CoinBag", "E6_HiddenDagger", "E6_BindingChain", "E6_SpiralSpear",
     };
 
     public static bool IsRetired(SkillData s) => s != null && Skills.Contains(s.name);

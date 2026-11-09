@@ -4,7 +4,7 @@ using UnityEngine;
 using static ChapterKit;
 
 // ★ 6章（商人の大陸）の武器・敵・アクセサリ・12ステージを作るメニュー（2026-11-02。案は docs/CHAPTER6_PLAN.md。値は【仮】）
-//   武器12：双剣・居合刀・魔導の斧槍・受け流しの小盾・金貨袋・隠し短剣・捕縛の鎖・長槍・双覇の大剣・影の短剣・断罪の鎖枷・螺旋槍
+//   武器13（2026-11-09 作り直し）：傭兵刀・傭兵の小盾・傭兵の弩・護衛弩・戦斧・魔導手甲・魔導短剣・影札・千射の槍・双覇の大剣・影双刃・裁きの鎖（護符輪は2章の葉守りの短剣を改名）。幹部は武器なし
 //   仕組み（Battle/Weapons/Chapter6/）：金貨・盾の裏（守りに狙われない）・鎖でつなぐ。ほかは今ある動き
 //   【仮】螺旋槍の「3回ごとに手を離れて飛ぶ」は無い。ボス戦の団長の交代は、増援（遅れて出る）で代わりにしている。会長を倒せばクリアは、全員を倒すとクリア
 //   敵21：団員10・動物2・幹部4・団長4・会長。アクセサリ8
@@ -24,89 +24,96 @@ public static class Chapter6SetupMenu
         ChapterKit k = new ChapterKit(6) { rebuildWaves = rebuild, goldReward = 620, deathCoinReward = 10 };
         string Rt = Chapter0SetupMenu.RangedTemplate, Mt = Chapter0SetupMenu.MeleeTemplate, Dt = Chapter0SetupMenu.DefenseMeleeTemplate;
 
-        WeaponData twinSwords = k.Weapon("TwinSwords", "twin_swords", "双剣", "実力主義の団員の双剣。左右交互のとても速い連撃。硬くない1体を早く倒す。", WeaponRarity.C, WeaponElement.Physical, Mt, LongScale, w =>
+        // ━━━ 武器（2026-11-09 作り直し。docs/WEAPON_128_TALLY.md の6章。直す7・足す6。やめた物（居合刀・魔導の斧槍・金貨袋・隠し短剣・捕縛の鎖・螺旋槍）はもう作らない）━━━
+        // 絵は Assets/assets/weapons/v2/ch6_*.png。団の色：正義＝白と青、実力主義＝赤と鉄、少数精鋭＝金と黒、闇＝紫と黒
+        Vector2 L = new Vector2(0.4f, 0.4f), M = new Vector2(0.55f, 0.55f), S = new Vector2(0.5f, 0.5f);
+        WeaponData saber = k.Weapon("TwinSwords", "v2:ch6_mercenary_saber_idle", "傭兵刀", "実力主義の傭兵団・剣士の刀。周りに他の敵がいない1体に対して威力1.5倍（一騎打ち）。", WeaponRarity.C, WeaponElement.Physical, Mt, M, w =>
         {
-            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.2f, 0.7f, 110f, 160f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.6f, 0.04f, 0.4f, 0.6f);
-            Power(w, 8f, 0.18f, 0f); Hits(w, 4); w.slashRadius = 0.7f; Targets(w, 1);
-            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.04f, 0f), (UniqueEffectType.SlowEnemy, 0.75f, 1f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.2f, 0.7f, 100f, 150f, 0.2f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.06f, 0.7f, 1.0f);
+            Power(w, 20f, 0.42f, 0.1f); Hits(w, 2); w.slashRadius = 0.8f; Targets(w, 1); w.loneTargetBonus = 1.5f; w.loneRadius = 2f;
+            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.04f, 0f), (UniqueEffectType.SlowEnemy, 0.75f, 1f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
         });
-        WeaponData iaito = k.Weapon("Iaito", "iaito", "居合刀", "少数精鋭の団員の刀。鞘に納めて待ち、近づいた物理の弾か敵を一閃で斬る。弾なら斬り落とし、敵なら重い一撃。一閃の後は戻りが長い。", WeaponRarity.C, WeaponElement.Physical, Dt, LongScale, w =>
+        WeaponData buckler = k.Weapon("ParryingBuckler", "v2:ch6_mercenary_buckler_idle", "傭兵の小盾", "正義の傭兵団・盾持ちの小盾。体の周りを速く回り続け、触れるたびに一撃×1.5を弾HPから引く。1回は軽いが止まらない。", WeaponRarity.C, WeaponElement.Physical, Dt, S, w =>
         {
-            Melee(w, MeleeMotion.Swing, WeaponType.Defense); Orbit(w, 1.1f, 0.7f, 70f, 100f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.05f, 1.6f, 2.0f);
-            Power(w, 34f, 0.7f, 0.3f); Hits(w, 1); w.slashRadius = 1.1f; Targets(w, 2); w.blockMultiplier = 7f; w.hitKnockback = 2f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-            WeaponPersonalityMenu.Crit(w, 0.2f, 2.0f);
-        });
-        WeaponData halberd = k.Weapon("MagicHalberd", "magic_halberd", "魔導の斧槍", "少数精鋭の魔法剣士の斧槍。魔法の刃で薙ぎ払い、すぐ後ろの敵にも届く。物理の盾をすり抜ける。", WeaponRarity.C, WeaponElement.Magic, Mt, LongScale, w =>
-        {
-            Melee(w, MeleeMotion.Sweep, WeaponType.Attack); Orbit(w, 1.4f, 0.8f, 75f, 115f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.4f, 0.1f, 1.1f, 1.5f);
-            Power(w, 24f, 0.5f, 0.1f); Hits(w, 1); w.slashRadius = 1.3f; Targets(w, 3); w.pierceBehind = 1.5f;
-            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-        });
-        WeaponData buckler = k.Weapon("ParryingBuckler", "parrying_buckler", "受け流しの小盾", "正義の団員の小盾。弾はほとんど防がないが、近接の一撃を受け流してすぐ斬り返す。近接の敵が多い所に強い。", WeaponRarity.C, WeaponElement.Physical, Dt, SquareScale, w =>
-        {
-            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 0.9f, 0.6f, 100f, 140f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.4f, 0.05f, 0.5f, 0.7f);
-            Power(w, 16f, 0.35f, 0.1f); Hits(w, 2); w.blockMultiplier = 1.5f; w.slashRadius = 0.8f; w.hitKnockback = 1.5f;
+            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 0.9f, 0.6f, 110f, 150f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.4f, 0.05f, 0.4f, 0.5f);
+            Power(w, 14f, 0.3f, 0.1f); Hits(w, 1); w.blockMultiplier = 1.5f; w.slashRadius = 0.8f; w.hitKnockback = 1f;
             Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Reflect, 1f, 0f));
         });
-        WeaponData coinBag = k.Weapon("CoinBag", "coin_bag", "金貨袋", "隠密の掏摸の金貨袋。投げて当てるたびにゴールドが手に入る。敵が当てるとゴールドが減る。", WeaponRarity.C, WeaponElement.Physical, ThrowTemplate, SquareScale, w =>
+        WeaponData mercCrossbow = k.Weapon("MercenaryCrossbow", "v2:ch6_mercenary_crossbow_idle", "傭兵の弩", "正義の傭兵団・弩兵の弩。当てた敵の防御力を大きく長く下げる。", WeaponRarity.C, WeaponElement.Physical, Rt, M, w =>
         {
-            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.1f, 2.2f, 80f, 55f, 0.3f); Timing(w, 5.0f, 0.1f, 1.2f, 1.6f);
-            Power(w, 14f, 0.3f, 0f); Shot(w, 9f, 400f, 1, 1.2f); w.goldOnHit = 2;
-            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.Bounce, 2f, 0f), (UniqueEffectType.Lifesteal, 0.04f, 0f));
+            Ranged(w, RangedMotion.Recoil, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 75f, 50f, 0.3f); Timing(w, 6.0f, 0.1f, 1.3f, 1.7f);
+            Power(w, 18f, 0.4f, 0.1f); Shot(w, 14f, 0f, 1, 0.6f);
+            Art(w, bullet: "ch6_mercenary_crossbow_bullet_bolt", bulletScale: 0.5f);
+            WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.DefenseDown, 0.5f, 6f);
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.2f, 0f), (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
         });
-        WeaponData hiddenDagger = k.Weapon("HiddenDagger", "hidden_dagger", "隠し短剣", "隠密の幹部の短剣。投げた短剣が盾の裏に回り込んで刺さる（守りの武器に狙われない）。威力は低い。", WeaponRarity.R, WeaponElement.Physical, ThrowTemplate, SquareScale, w =>
+        WeaponData guardCrossbow = k.Weapon("GuardCrossbow", "v2:ch6_guard_crossbow_idle", "護衛弩", "正義の傭兵団・防衛兵の弩。射程が短く、自分の近くまで来た弾だけを狙うが、倍率が高く確実に消す。", WeaponRarity.C, WeaponElement.Physical, Rt, M, w =>
         {
-            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.1f, 2.2f, 85f, 60f, 0.3f); Timing(w, 5.5f, 0.08f, 0.9f, 1.2f);
-            Power(w, 12f, 0.3f, 0.3f); Shot(w, 13f, 720f, 1, 0.5f); w.ignoreGuard = true;
-            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.TripleShot, 1f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
+            Ranged(w, RangedMotion.Recoil, WeaponType.Defense); Orbit(w, 1.0f, 1.8f, 80f, 55f, 0.25f); Timing(w, 3.0f, 0.1f, 0.8f, 1.0f);
+            Power(w, 14f, 0.3f, 0f); Shot(w, 13f, 0f, 1, 0.3f); w.blockMultiplier = 4f;
+            Art(w, bullet: "ch6_guard_crossbow_bullet_bolt", bulletScale: 0.9f);
+            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Reflect, 1f, 0f));
         });
-        WeaponData bindingChain = k.Weapon("BindingChain", "binding_chain", "捕縛の鎖", "正義の幹部の鎖。投げて当てた敵と近くの敵をつなぎ、片方へのダメージの半分がもう片方にも入る。", WeaponRarity.R, WeaponElement.Physical, ThrowTemplate, SquareScale, w =>
+        WeaponData warAxe = k.Weapon("WarAxe", "v2:ch6_war_axe_idle", "戦斧", "実力主義の傭兵団・斧使いの大斧。大きく振り回す。遅いが威力が高く、当てた敵を大きく押し返す。", WeaponRarity.R, WeaponElement.Physical, Mt, L, w =>
         {
-            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.3f, 75f, 50f, 0.3f); Timing(w, 5.5f, 0.1f, 1.6f, 2.0f);
-            Power(w, 16f, 0.35f, 0.1f); Shot(w, 10f, 300f, 1, 0.8f); w.linkCount = 2; w.linkRatio = 0.5f; w.linkSeconds = 6f;
-            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
+            Melee(w, MeleeMotion.Sweep, WeaponType.Attack); Orbit(w, 1.4f, 0.8f, 65f, 100f, 0.3f); Shape(w, 1f, 0f); Timing(w, 2.6f, 0.12f, 1.5f, 1.9f);
+            Power(w, 42f, 0.75f, 0.3f); Hits(w, 1); w.slashRadius = 1.3f; Targets(w, 3); w.hitKnockback = 3f;
+            Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
         });
-        WeaponData longSpear = k.Weapon("LongSpear", "long_spear", "長槍", "少数精鋭の幹部の長槍。とても長い間合いからまっすぐ突く。", WeaponRarity.R, WeaponElement.Physical, Mt, LongScale, w =>
+        WeaponData gauntlet = k.Weapon("MagicGauntlet", "v2:ch6_magic_gauntlet_idle", "魔導手甲", "実力主義の傭兵団・拳闘士の手甲。魔法の武器。速い連打。殴るたびに全武器の公転が少し速くなり（上限+5割）、しばらく当てないと戻る。", WeaponRarity.C, WeaponElement.Magic, Mt, S, w =>
         {
-            Melee(w, MeleeMotion.Thrust, WeaponType.Attack); Orbit(w, 1.6f, 0.9f, 60f, 95f, 0.3f); Shape(w, 0.7f, 0f); Timing(w, 3.0f, 0.08f, 0.9f, 1.3f);
-            Power(w, 28f, 0.55f, 0.2f); Hits(w, 2); w.slashRadius = 0.8f; Targets(w, 2); w.pierceBehind = 1.2f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.1f, 0.65f, 110f, 160f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.6f, 0.04f, 0.4f, 0.6f);
+            Power(w, 9f, 0.2f, 0f); Hits(w, 4); w.slashRadius = 0.7f; Targets(w, 1); w.orbitBoostPerHit = 0.1f; w.orbitBoostMax = 0.5f;
+            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.04f, 0f), (UniqueEffectType.SlowEnemy, 0.75f, 1f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
         });
-        WeaponData twinGreat = k.Weapon("TwinConquerorGreatswords", "twin_conqueror_greatswords", "双覇の大剣", "実力主義の団長の大剣2本。左右から交互に薙ぎ、1本目で浮かせ2本目で叩き落とす。", WeaponRarity.SR, WeaponElement.Physical, Mt, LongScale, w =>
+        WeaponData shortsword = k.Weapon("MagicShortsword", "v2:ch6_magic_shortsword_idle", "魔導短剣", "少数精鋭の傭兵団・魔法剣士の短剣。魔法の武器。公転の反対側に影の短剣がもう1本現れ、同時に振る（軌道の2か所で同時に攻撃）。", WeaponRarity.R, WeaponElement.Magic, Mt, S, w =>
+        {
+            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.2f, 0.7f, 95f, 140f, 0.2f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.06f, 0.7f, 0.9f);
+            Power(w, 14f, 0.32f, 0.1f); Hits(w, 2); w.slashRadius = 0.75f; Targets(w, 2); w.mirrorTwin = true;
+            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f));
+        });
+        WeaponData talismans = k.Weapon("ShadowTalismans", "v2:ch6_shadow_talismans_idle", "影札", "闇の傭兵団・隠密の札。札が敵に貼り付き、3秒後に爆ぜる。貼り付いている間に倒せば札は近くの別の敵へ飛び移る。", WeaponRarity.C, WeaponElement.Magic, Rt, S, w =>
+        {
+            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.1f, 2.2f, 85f, 60f, 0.3f); Timing(w, 5.5f, 0.08f, 1.0f, 1.3f);
+            Power(w, 10f, 0.25f, 0f); Shot(w, 12f, 0f, 1, 0.3f); w.stickySeconds = 3f; w.stickyBurstRadius = 1.2f; w.stickyBurstRate = 2f;
+            Art(w, bullet: "ch6_shadow_talismans_bullet_talisman", bulletScale: 1.2f, placed: new[] { "ch6_shadow_talismans_stuck_1", "ch6_shadow_talismans_stuck_2", "ch6_shadow_talismans_burst" });
+            Engrave(w, (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
+        });
+        // 団長4人（幹部は武器なし・スキルのみ）
+        WeaponData thousandSpears = k.Weapon("LongSpear", "v2:ch6_thousand_spears_idle", "千射の槍", "少数精鋭の傭兵団団長の投げ具。小型の投槍を扇に3本射出し、横に並んだ弾を一度に消す。", WeaponRarity.SR, WeaponElement.Physical, Rt, L, w =>
+        {
+            Ranged(w, RangedMotion.Throw, WeaponType.Defense); Orbit(w, 1.3f, 2.4f, 70f, 50f, 0.3f); Timing(w, 5.5f, 0.1f, 0.6f, 0.8f);
+            Power(w, 16f, 0.35f, 0.1f); Shot(w, 14f, 0f, 1, 0.4f); w.blockMultiplier = 2f; w.spreadCount = 3; w.spreadAngle = 14f;
+            Art(w, bullet: "ch6_thousand_spears_bullet_javelin", bulletScale: 0.5f);
+            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.Reflect, 1f, 0f));
+        });
+        WeaponData twinGreat = k.Weapon("TwinConquerorGreatswords", "v2:ch6_twin_conqueror_greatswords_idle", "双覇の大剣", "実力主義の傭兵団団長の大剣2本。左右から交互に振る。1本目で浮かせ、2本目はその敵に必中で威力2倍。", WeaponRarity.SR, WeaponElement.Physical, Mt, L, w =>
         {
             Melee(w, MeleeMotion.Sweep, WeaponType.Attack); Orbit(w, 1.5f, 0.85f, 65f, 105f, 0.3f); Shape(w, 1f, 0f); Timing(w, 2.4f, 0.1f, 1.4f, 1.8f);
             Power(w, 40f, 0.75f, 0.3f); Hits(w, 2); w.slashRadius = 1.5f; Targets(w, 6); w.hitKnockback = 2.5f; w.twinStrike = true;
+            Art(w, parts: new[] { "ch6_twin_conqueror_greatswords_left" });
             Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
         });
-        WeaponData shadowDagger = k.Weapon("ShadowDagger", "shadow_dagger", "影の短剣", "隠密の団長の短剣。盾の裏に回って刺し、刺した敵の影から2本目が出て近くの敵へ飛ぶ。", WeaponRarity.SR, WeaponElement.Physical, ThrowTemplate, SquareScale, w =>
+        WeaponData shadowBlades = k.Weapon("ShadowDagger", "v2:ch6_shadow_twin_blades_idle", "影双刃", "闇の傭兵団団長の双刃。魔法の武器。刃を2本放ち、1本は正面から、1本は敵の背後から同時に当てる（挟撃）。挟まれた敵は守りを無視される。", WeaponRarity.SR, WeaponElement.Magic, Rt, M, w =>
         {
-            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.3f, 85f, 60f, 0.3f); Timing(w, 6.0f, 0.08f, 0.9f, 1.2f);
-            Power(w, 22f, 0.45f, 0.4f); Shot(w, 14f, 720f, 1, 0.5f); w.ignoreGuard = true;
-            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.TripleShot, 1f, 0f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
-            WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Chain, 1f, 0f);
+            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.3f, 85f, 60f, 0.3f); Timing(w, 6.0f, 0.08f, 1.0f, 1.3f);
+            Power(w, 22f, 0.45f, 0.2f); Shot(w, 14f, 0f, 1, 0.5f); w.pincerShot = true;
+            Art(w, bullet: "ch6_shadow_twin_blades_bullet_blade", bulletScale: 0.9f, placed: new[] { "ch6_shadow_twin_blades_portal" });
+            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
         });
-        WeaponData judgmentChains = k.Weapon("ChainsOfJudgment", "chains_of_judgment", "断罪の鎖枷", "正義の団長の鎖枷。当てた敵と近くの敵を3体までつなぎ、つないだ全員でダメージを分け合う。", WeaponRarity.SR, WeaponElement.Physical, ThrowTemplate, SquareScale, w =>
+        WeaponData judgmentChains = k.Weapon("ChainsOfJudgment", "v2:ch6_chains_of_judgment_idle", "裁きの鎖", "正義の傭兵団団長の鎖枷。魔法の守り。自分と一番近い敵の間に鎖を張り、鎖に触れた魔法の弾を削る。鎖全体でHP（一撃×8）を持ち、尽きると切れて張り直すまで間がある。", WeaponRarity.SR, WeaponElement.Magic, Dt, S, w =>
         {
-            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 70f, 50f, 0.3f); Timing(w, 6.0f, 0.1f, 1.8f, 2.2f);
-            Power(w, 24f, 0.5f, 0.2f); Shot(w, 10f, 300f, 1, 1f); w.linkCount = 3; w.linkRatio = 0.6f; w.linkSeconds = 8f;
-            Engrave(w, (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
+            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.0f, 0.7f, 70f, 100f, 0.25f); Shape(w, 1f, 0f); Timing(w, 3.0f, 0.1f, 1.0f, 999f);
+            Power(w, 24f, 0.5f, 0.2f); Hits(w, 1); w.slashRadius = 0.8f; w.blockMultiplier = 8f; w.chainWall = true; w.chainWallRefill = 3f;
+            Art(w, parts: new[] { "ch6_chains_of_judgment_chain" });
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
         });
-        WeaponData spiralSpear = k.Weapon("SpiralSpear", "spiral_spear", "螺旋槍", "少数精鋭の団長の槍。突くと螺旋の衝撃が後ろへ抜け、直線上の敵にも当たる（3回ごとに槍が飛ぶ動きは作る途中）。", WeaponRarity.SR, WeaponElement.Physical, Mt, LongScale, w =>
-        {
-            Melee(w, MeleeMotion.Thrust, WeaponType.Attack); Orbit(w, 1.6f, 0.9f, 60f, 95f, 0.3f); Shape(w, 0.7f, 0f); Timing(w, 3.2f, 0.08f, 1.0f, 1.4f);
-            Power(w, 38f, 0.7f, 0.3f); Hits(w, 2); w.slashRadius = 0.9f; Targets(w, 2); w.pierceBehind = 3.5f; w.lineSweep = 3f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-        });
-        k.Thrown(coinBag, "Projectile_CoinBag", 0.8f); k.Thrown(hiddenDagger, "Projectile_HiddenDagger", 0.8f); k.Thrown(bindingChain, "Projectile_BindingChain", 0.8f);
-        k.Thrown(shadowDagger, "Projectile_ShadowDagger", 0.8f); k.Thrown(judgmentChains, "Projectile_JudgmentChains", 0.8f);
 
-        WeaponData eTwin = k.EnemyCopy(twinSwords), eIai = k.EnemyCopy(iaito), eHalberd = k.EnemyCopy(halberd), eBuckler = k.EnemyCopy(buckler),
-            eCoin = k.EnemyCopy(coinBag), eHidden = k.EnemyCopy(hiddenDagger), eBinding = k.EnemyCopy(bindingChain), eLong = k.EnemyCopy(longSpear),
-            eTwinGreat = k.EnemyCopy(twinGreat), eShadow = k.EnemyCopy(shadowDagger), eJudgment = k.EnemyCopy(judgmentChains), eSpiral = k.EnemyCopy(spiralSpear);
-        WeaponData eGreatsword = Load("Assets/Resources/WeaponData/Chapter2/E2_WardenGreatsword.asset");
-        WeaponData eRustle = Load("Assets/Resources/WeaponData/Chapter2/E2_LeafRustleDagger.asset");
-        WeaponData eSword = Load("Assets/Resources/WeaponData/Chapter2/E2_SlenderSword.asset");
+        WeaponData eSaber = k.EnemyCopy(saber), eBuckler = k.EnemyCopy(buckler), eMercCrossbow = k.EnemyCopy(mercCrossbow), eGuardCrossbow = k.EnemyCopy(guardCrossbow),
+            eWarAxe = k.EnemyCopy(warAxe), eGauntlet = k.EnemyCopy(gauntlet), eShortsword = k.EnemyCopy(shortsword), eTalismans = k.EnemyCopy(talismans),
+            eThousand = k.EnemyCopy(thousandSpears), eTwinGreat = k.EnemyCopy(twinGreat), eShadow = k.EnemyCopy(shadowBlades), eJudgment = k.EnemyCopy(judgmentChains);
+        WeaponData eRustle = Load("Assets/Resources/WeaponData/Chapter2/E2_LeafRustleDagger.asset");   // 木葉の短剣
+        WeaponData eTalismanRing = Load("Assets/Resources/WeaponData/Chapter2/E2_LeafWardDagger.asset");   // 護符輪（2章の葉守りの短剣を改名）
         WeaponData eBow = Load("Assets/Resources/WeaponData/Chapter1/E1_HuntingBow.asset");
 
         AccessoryData medal = k.Accessory("MercenaryMedal_Data", "mercenary_medal", "傭兵の勲章", "実力主義の幹部の勲章。武器の攻撃が速くなる【仮：近接だけの効果は後で】", 1, AccessoryEffectType.AttackSpeedUp, new[] { 0.06f, 0.02f, 0.02f, 0.02f, 0.04f });
@@ -119,26 +126,26 @@ public static class Chapter6SetupMenu
         AccessoryData luckyCoin = k.Accessory("LuckyCoin_Data", "lucky_coin", "幸運の金貨", "実力主義の博徒の金貨。会心が出やすくなる【仮：会心でゴールドが出る効果は後で】", 1, AccessoryEffectType.CriticalRateUp, new[] { 0.04f, 0.01f, 0.01f, 0.01f, 0.03f });
 
         EnemyMovementType St = EnemyMovementType.Straight, Kd = EnemyMovementType.KeepDistance, Ch = EnemyMovementType.Charge, Zz = EnemyMovementType.Zigzag;
-        GameObject redTwin = k.Enemy("実力主義の双剣の団員", "c6_red_twinblade", "Profile_C6RedTwinblade", EnemyClass.C, 115f, 0.75f, 12f, 22, 3f, Ch, null, eTwin, FirstDrop);
-        GameObject redGambler = k.Enemy("実力主義の博徒", "c6_red_gambler", "Profile_C6RedGambler", EnemyClass.C, 90f, 0.6f, 11f, 26, 2f, Kd, null, null, o => Hold(o, luckyCoin));
+        GameObject redTwin = k.Enemy("実力主義の双剣の団員", "c6_red_twinblade", "Profile_C6RedTwinblade", EnemyClass.C, 115f, 0.75f, 12f, 22, 3f, Ch, null, eSaber, FirstDrop);
+        GameObject redGambler = k.Enemy("実力主義の博徒", "c6_red_gambler", "Profile_C6RedGambler", EnemyClass.C, 90f, 0.6f, 11f, 26, 2f, Ch, null, eGauntlet, o => Hold(o, luckyCoin));
         GameObject redRecruiter = k.Enemy("実力主義の勧誘係", "c6_red_recruiter", "Profile_C6RedRecruiter", EnemyClass.C, 85f, 0.5f, 10f, 24, 2f, Kd, null, null, o => Hold(o, contract));
-        GameObject blueIai = k.Enemy("少数精鋭の居合の団員", "c6_blue_iai", "Profile_C6BlueIai", EnemyClass.C, 110f, 0.65f, 14f, 24, 4f, St, null, eIai);
-        GameObject blueSpell = k.Enemy("少数精鋭の魔法剣士", "c6_blue_spellblade", "Profile_C6BlueSpellblade", EnemyClass.C, 105f, 0.65f, 13f, 24, 3f, St, null, eHalberd);
-        GameObject blackPick = k.Enemy("隠密の掏摸", "c6_black_pickpocket", "Profile_C6BlackPickpocket", EnemyClass.C, 70f, 0.8f, 10f, 30, 1f, Kd, eCoin, null);
+        GameObject blueIai = k.Enemy("少数精鋭の居合の団員", "c6_blue_iai", "Profile_C6BlueIai", EnemyClass.C, 110f, 0.65f, 14f, 24, 4f, St, null, eTalismanRing);
+        GameObject blueSpell = k.Enemy("少数精鋭の魔法剣士", "c6_blue_spellblade", "Profile_C6BlueSpellblade", EnemyClass.C, 105f, 0.65f, 13f, 24, 3f, St, null, eShortsword);
+        GameObject blackPick = k.Enemy("隠密の掏摸", "c6_black_pickpocket", "Profile_C6BlackPickpocket", EnemyClass.C, 70f, 0.8f, 10f, 30, 1f, Kd, eTalismans, null);
         GameObject blackKnifer = k.Enemy("隠密の短剣使い", "c6_black_knifer", "Profile_C6BlackKnifer", EnemyClass.C, 90f, 0.85f, 12f, 22, 2f, Zz, null, eRustle);
         GameObject whiteShield = k.Enemy("正義の盾の団員", "c6_white_shield", "Profile_C6WhiteShield", EnemyClass.C, 140f, 0.55f, 11f, 22, 8f, St, null, eBuckler);
-        GameObject whiteVault = k.Enemy("正義の金庫番", "c6_white_vaultkeeper", "Profile_C6WhiteVaultkeeper", EnemyClass.C, 150f, 0.45f, 10f, 30, 8f, St, null, null, o => Hold(o, purse));
-        GameObject whiteDrummer = k.Enemy("正義の鼓手", "c6_white_drummer", "Profile_C6WhiteDrummer", EnemyClass.C, 80f, 0.5f, 9f, 22, 2f, Kd, null, null);
+        GameObject whiteVault = k.Enemy("正義の金庫番", "c6_white_vaultkeeper", "Profile_C6WhiteVaultkeeper", EnemyClass.C, 150f, 0.45f, 10f, 30, 8f, Kd, eGuardCrossbow, null, o => Hold(o, purse));
+        GameObject whiteDrummer = k.Enemy("正義の鼓手", "c6_white_drummer", "Profile_C6WhiteDrummer", EnemyClass.C, 80f, 0.5f, 9f, 22, 2f, Kd, eMercCrossbow, null);
         GameObject dog = k.Enemy("港の番犬", "c6_harbor_dog", "Profile_C6HarborDog", EnemyClass.C, 85f, 1.0f, 11f, 10, 2f, Ch, null, null);
         GameObject seagull = k.Enemy("かもめ", "c6_seagull", "Profile_C6Seagull", EnemyClass.C, 40f, 1.0f, 7f, 8, 1f, Zz, null, null);
-        GameObject redOfficer = k.Enemy("実力主義の幹部", "c6_red_officer", "Profile_C6RedOfficer", EnemyClass.B, 420f, 0.7f, 17f, 70, 6f, Ch, null, eGreatsword, o => { Big(o, 0.42f); Hold(o, medal); });
-        GameObject blueOfficer = k.Enemy("少数精鋭の幹部", "c6_blue_officer", "Profile_C6BlueOfficer", EnemyClass.B, 360f, 0.7f, 18f, 70, 5f, St, null, eLong, o => { Big(o, 0.4f); Hold(o, hourglass); });
-        GameObject blackOfficer = k.Enemy("隠密の幹部", "c6_black_officer", "Profile_C6BlackOfficer", EnemyClass.B, 340f, 0.85f, 17f, 80, 4f, Kd, eHidden, null, o => { Big(o, 0.4f); Hold(o, keyRing); });
-        GameObject whiteOfficer = k.Enemy("正義の幹部", "c6_white_officer", "Profile_C6WhiteOfficer", EnemyClass.B, 460f, 0.55f, 16f, 80, 10f, Kd, eBinding, null, o => { Big(o, 0.42f); Hold(o, mirror); });
+        GameObject redOfficer = k.Enemy("実力主義の幹部", "c6_red_officer", "Profile_C6RedOfficer", EnemyClass.B, 420f, 0.7f, 17f, 70, 6f, Ch, null, eWarAxe, o => { Big(o, 0.42f); Hold(o, medal); });
+        GameObject blueOfficer = k.Enemy("少数精鋭の幹部", "c6_blue_officer", "Profile_C6BlueOfficer", EnemyClass.B, 360f, 0.7f, 18f, 70, 5f, St, null, null, o => { Big(o, 0.4f); Hold(o, hourglass); });
+        GameObject blackOfficer = k.Enemy("隠密の幹部", "c6_black_officer", "Profile_C6BlackOfficer", EnemyClass.B, 340f, 0.85f, 17f, 80, 4f, Kd, null, null, o => { Big(o, 0.4f); Hold(o, keyRing); });
+        GameObject whiteOfficer = k.Enemy("正義の幹部", "c6_white_officer", "Profile_C6WhiteOfficer", EnemyClass.B, 460f, 0.55f, 16f, 80, 10f, Kd, null, null, o => { Big(o, 0.42f); Hold(o, mirror); });
         GameObject redLeader = k.Enemy("実力主義の団長", "c6_red_leader", "Profile_C6RedLeader", EnemyClass.B, 560f, 0.7f, 20f, 100, 8f, Ch, null, eTwinGreat, o => Big(o, 0.44f));
         GameObject blackLeader = k.Enemy("隠密の団長", "c6_black_leader", "Profile_C6BlackLeader", EnemyClass.B, 440f, 0.9f, 19f, 100, 5f, Kd, eShadow, null, o => Big(o, 0.42f));
-        GameObject whiteLeader = k.Enemy("正義の団長", "c6_white_leader", "Profile_C6WhiteLeader", EnemyClass.B, 600f, 0.55f, 18f, 100, 12f, Kd, eJudgment, null, o => Big(o, 0.44f));
-        GameObject blueLeader = k.Enemy("少数精鋭の団長", "c6_blue_leader", "Profile_C6BlueLeader", EnemyClass.B, 500f, 0.75f, 21f, 100, 7f, St, null, eSpiral, o => Big(o, 0.44f));
+        GameObject whiteLeader = k.Enemy("正義の団長", "c6_white_leader", "Profile_C6WhiteLeader", EnemyClass.B, 600f, 0.55f, 18f, 100, 12f, St, null, eJudgment, o => Big(o, 0.44f));
+        GameObject blueLeader = k.Enemy("少数精鋭の団長", "c6_blue_leader", "Profile_C6BlueLeader", EnemyClass.B, 500f, 0.75f, 21f, 100, 7f, Kd, eThousand, null, o => Big(o, 0.44f));
         GameObject master = k.Enemy("商会の会長", "c6_guild_master", "Profile_C6GuildMaster", EnemyClass.A, 700f, 0.3f, 10f, 200, 6f, Kd, null, null, o => { Big(o, 0.46f); Hold(o, necklace); });
         k.Portrait("Profile_C6GuildMaster", "guild_master");
         foreach (string p in new[] { "Profile_C6RedOfficer", "Profile_C6BlackOfficer", "Profile_C6GuildMaster" }) Entrance(p);

@@ -514,6 +514,28 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("当てた敵の次の攻撃（弾の発射）をこの秒数遅らせる（魔法剣＝2。0なら無し）")]
     public float attackDelaySeconds;
 
+    [Header("=== 2026-11-09 6章の個性（傭兵刀・影双刃・影札・魔導手甲・裁きの鎖）===")]
+    [Tooltip("周りに他の敵がいない1体への威力の倍率（傭兵刀＝1.5。0なら無し）")]
+    public float loneTargetBonus;
+    [Tooltip("「周りに他の敵がいない」とみなす半径")]
+    public float loneRadius = 2f;
+    [Tooltip("刃を2本放ち、1本は正面から、1本は敵の背後から同時に当てる（影双刃）。背後の刃は守りを無視する。背後に現れる影の絵は placedSprites[0]")]
+    public bool pincerShot;
+    [Tooltip("当てた敵に札が貼り付き、この秒数後に爆ぜる（影札＝3。0なら無し）。倒れたら近くの敵へ飛び移る。絵は placedSprites（[0][1]貼り付き・[2]爆ぜ）")]
+    public float stickySeconds;
+    [Tooltip("札が爆ぜる半径")]
+    public float stickyBurstRadius = 1.2f;
+    [Tooltip("札が爆ぜるダメージ（弾の威力に対する割合）")]
+    public float stickyBurstRate = 2f;
+    [Tooltip("当てるたびに全武器の公転がこの割合速くなる（魔導手甲＝0.1。2秒当てないと戻る。0なら無し）")]
+    public float orbitBoostPerHit;
+    [Tooltip("公転の加速の上限（魔導手甲＝0.5）")]
+    public float orbitBoostMax = 0.5f;
+    [Tooltip("自分と一番近い敵の間に鎖を張り、鎖に触れた弾を削る（裁きの鎖）。本体は振らない。鎖の絵は partSprites[0]")]
+    public bool chainWall;
+    [Tooltip("鎖が切れてから張り直すまでの秒数")]
+    public float chainWallRefill = 3f;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

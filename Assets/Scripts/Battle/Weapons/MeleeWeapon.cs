@@ -74,6 +74,7 @@ public class MeleeWeapon : WeaponBase
         {
             SteamVentGuard.Attach(this, data);
             LightningRodGuard.Attach(this, data);
+            ChainWallGuard.Attach(this, data);   // ★ 2026-11-09 裁きの鎖
         }
     }
 
@@ -522,6 +523,14 @@ public class MeleeWeapon : WeaponBase
             float strikeToThis = perEnemyDamage;
             if (weaponData != null && weaponData.smallTargetBonus > 1f && holdSource == null && enemy.maxHP <= weaponData.smallTargetHpMax)
                 strikeToThis *= weaponData.smallTargetBonus;
+            // ★ 2026-11-09 傭兵刀：周りに他の敵がいない1体に強い（一騎打ち）
+            if (weaponData != null && weaponData.loneTargetBonus > 1f && holdSource == null)
+            {
+                bool alone = true;
+                foreach (EnemyController o in EnemyController.Active)
+                    if (o != null && o != enemy && !o.IsDeadNow && Vector2.Distance(o.transform.position, enemyPos) <= weaponData.loneRadius) { alone = false; break; }
+                if (alone) strikeToThis *= weaponData.loneTargetBonus;
+            }
             // ★ 2026-11-08 5章：止まった敵に特効（冒険者の長剣）・連携（騎士の長剣）
             if (weaponData != null && holdSource == null)
             {
@@ -546,6 +555,7 @@ public class MeleeWeapon : WeaponBase
             ApplyMeleeEngravings(enemy, dealt);   // ★ 2026-10-26 刻印（鈍足・防御ダウン・吸血）
             if (holdSource == null) { MeleeCombo.Record(enemy, this); BattleEvents.RaiseEnemyHitByPlayer(weaponData, enemy); }   // ★ 2026-11-08 連携・結晶の杖
             if (weaponData != null && weaponData.attackDelaySeconds > 0f && holdSource == null) DelayEnemyAttack(enemy, weaponData.attackDelaySeconds);   // ★ 魔法剣
+            if (weaponData != null && weaponData.orbitBoostPerHit > 0f && holdSource == null) WeaponBase.AddOrbitBoost(weaponData.orbitBoostPerHit, weaponData.orbitBoostMax);   // ★ 魔導手甲
             ApplyChapter3Hit(enemy);              // ★ 2026-10-30 つるはしの砕き・戦鎚の気絶
             ApplyChapter4Hit(enemy, dealt, center, index);   // ★ 2026-11-02 杭打ち機の後ろ抜き・鎖鋸・双剣の薬
             if (holdSource == null) Chapter5Hits.OnHitEnemy(weaponData, enemy, dealt, player != null ? player.GetComponent<PlayerController>() : null, center, element);   // ★ 5章

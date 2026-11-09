@@ -109,6 +109,8 @@ public class ChapterKit
         w.orbSpeed = 4f; w.resonanceRate = 0f; w.resonanceMarks = 3; w.altProjectileSprite = null;
         w.stoppedTargetBonus = 0f; w.countPowerPerHit = 0f; w.countPowerMax = 0.5f; w.comboBonus = 0f; w.growHits = 0; w.growPower = 5f;
         w.laneGuardSeconds = 0f; w.laneGuardLength = 4.5f; w.laneGuardWidth = 0.4f; w.splitGuardCount = 0; w.splitSprite = null; w.attackDelaySeconds = 0f;
+        w.loneTargetBonus = 0f; w.loneRadius = 2f; w.pincerShot = false; w.stickySeconds = 0f; w.stickyBurstRadius = 1.2f; w.stickyBurstRate = 2f;
+        w.orbitBoostPerHit = 0f; w.orbitBoostMax = 0.5f; w.chainWall = false; w.chainWallRefill = 3f;
         w.armorShred = 0f; w.stunOnHit = 0f; w.releaseShockwave = 0f; w.fissureSeconds = 0f; w.spinRounds = 0; w.spinPull = 0f;
         w.blockStackBonus = 0f; w.spinGuardSeconds = 0f; w.fuseSeconds = 0f; w.releaseVolley = 0; w.bannerSeconds = 0f; w.twinStrike = false;
         w.pullDistance = 0f; w.pierceBehind = 0f; w.steamBurstRadius = 0f; w.rampPerHit = 0f; w.grindSeconds = 0f; w.grindDamageRate = 0.25f;

@@ -295,7 +295,9 @@ public class RangedWeapon : WeaponBase
         float scaleMultiplier,
         float angleOffset,
         bool isCritical = false,
-        Vector3 spawnOffset = default)
+        Vector3 spawnOffset = default,
+        Vector2? dirOverride = null,
+        bool pincerChild = false)
     {
         // ★ 2026-10-30 発破筒：ふつうの弾ではなく、落ちてから爆発する筒を投げる
         //   ★ 2026-11-02 霜の機雷：落ちた機雷は、敵が近づくとすぐ爆発する（mineTriggerRadius）
@@ -442,7 +444,7 @@ public class RangedWeapon : WeaponBase
         if (wp != null)
         {
             // 発射方向を計算（角度オフセットを加える）
-            Vector2 baseDir = (
+            Vector2 baseDir = dirOverride ?? (Vector2)(
                 target.transform.position - transform.position
             ).normalized;
 
@@ -473,6 +475,14 @@ public class RangedWeapon : WeaponBase
             wp.releaseShot = attackDamageMultiplier > 1f;   // ★ 溜め撃ちの弾（0章の弓兵のとどめに使う）
             wp.forcePenetrate = (bigShot && weaponData.bigShotPierce) || (weaponData != null && weaponData.alwaysPierce);   // ★ 2026-11-08 潮見の大槍・森林の投げ槍は貫く
             wp.shotIndex = shotCounter;   // ★ 2026-11-08 何発目か（錬金投射器の赤青）
+            // ★ 2026-11-09 影双刃：敵の背後からもう1本（守りを無視）
+            if (pincerChild) defenseBreakRate = 1f;
+            else if (weaponData != null && weaponData.pincerShot && holdSource == null && target != null)
+            {
+                Vector3 behind = target.transform.position + (Vector3)(baseDir * 1.3f);
+                PlacedFrames.Play(behind, weaponData.placedSprites, 0.35f, 0.4f, Color.white);
+                FireProjectile(target, damage, defenseBreakRate, scaleMultiplier, 0f, isCritical, behind - transform.position, -baseDir, true);
+            }
             // ★ 2026-11-08 3章：手元へ戻る投げ物（帰りが強い）・飛んでいる間は手元が空
             if (weaponData != null && weaponData.boomerangFlight)
             {
