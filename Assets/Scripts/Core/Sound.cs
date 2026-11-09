@@ -86,8 +86,14 @@ public static class Sound
 
     // ━━━ 効果音 ━━━
     // fallback：名前の音が無い時に鳴らす前の音（AudioManager の物）。minInterval：同じ音を続けて鳴らす間隔
+    // ★ 2026-11-09：分解の音（ui_decompose）は最後にお金の「ティン」が入っているので、同じフレームのお金の音は鳴らさない
+    //   （分解とお金が入るのは同じ瞬間。お金の音が先に来る画面もあるので、その時は鳴り始めたお金の音を止める）
+    static int decomposeFrame = -1, goldFrame = -1;
+    static AudioSource goldSource;
+
     public static void Play(string name, float volume = 1f, AudioClip fallback = null, float minInterval = 0.05f, float pitchJitter = 0.06f)
     {
+        if (name == Gold && Time.frameCount == decomposeFrame) return;
         AudioClip clip = Clip("SE", name);
         if (clip == null) clip = fallback;
         if (clip == null) return;
@@ -101,6 +107,12 @@ public static class Sound
         if (name == PlayerDeath) pitchJitter = Mathf.Min(pitchJitter, 0.02f);
         AudioSource used = Player.Instance.PlayOneShot(clip, volume, jingle ? 0f : pitchJitter);
         if (jingle) Player.Instance.DuckOthers(used, 0.25f, 0.08f);
+        if (name == Gold) { goldFrame = Time.frameCount; goldSource = used; }
+        if (name == UiDecompose && clip.name == UiDecompose)
+        {
+            decomposeFrame = Time.frameCount;
+            if (goldFrame == Time.frameCount && goldSource != null) goldSource.Stop();
+        }
     }
 
     // 1つ目が無ければ2つ目（会心の音 → ふつうの音、など）

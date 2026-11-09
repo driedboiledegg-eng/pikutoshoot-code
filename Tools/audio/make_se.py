@@ -853,6 +853,39 @@ def ui_upgrade():
     return upgrade_sound(1.5, 0.75)
 
 
+def bits(n, t0, t1, f_lo, f_hi, mat, amp, decay=3.0):
+    """小さなかけらが落ちて当たる音をまばらに（だんだん少なく小さく）"""
+    out = np.zeros(n)
+    for _ in range(40):
+        t = t0 + rng.exponential((t1 - t0) / 3)
+        if t > t1: continue
+        a = amp * rng.uniform(0.3, 1.0) * np.exp(-(t - t0) * decay)
+        hit = plate(0.08, rng.uniform(f_lo, f_hi), 0.01, rng.uniform(2.0, 3.5), 8) if mat == 'plate' else hit_obj(0.08, rng.uniform(f_lo, f_hi), 0.012, mat, 0.4)
+        out += at(hit, t, n) * a
+    return out
+
+
+@se('ui_decompose', LOUD_NORMAL - 2)
+def ui_decompose():
+    """分解した：物が砕けてかけらが「ガラ…」と落ち、崩れた粉が「サラサラ」と光の粒に変わって、下がる水晶と風の中に消え、最後にお金の「ティン」。
+    お金の音は、分解と同時に鳴らすとかぶるので、この音の最後に入れてある（同時に来るお金の音は Sound.cs が止める）"""
+    d = 1.15; n = n_of(d)
+    crack = at(plate(0.2, 260, 0.02, 3.0, 16) * 0.6 + nz(body_thump(0.2, 120, 0.03, 0.3)) * 0.6, 0.0, n)   # 砕ける
+    pieces = bits(n, 0.03, 0.4, 250, 700, 'plate', 0.45, 4.0)                                              # かけらが落ちる
+    sand = lp(crackle(d, env_curve(n, [(0, 0), (0.05, 1500), (0.25, 900), (0.45, 300), (0.6, 0), (d, 0)]),
+                      env_curve(n, [(0, 0), (0.06, 0.6), (0.3, 0.35), (0.5, 0.05), (0.6, 0), (d, 0)]), (0.4, 1.2), 3000, 500), 2200, 4)   # 粉が崩れる
+    grains = lp(crackle(d, env_curve(n, [(0, 0), (0.25, 0), (0.4, 700), (0.6, 400), (0.8, 60), (0.9, 0), (d, 0)]),
+                        env_curve(n, [(0, 0), (0.3, 0), (0.42, 0.4), (0.65, 0.2), (0.85, 0.0), (d, 0)]), (0.6, 1.6), 2500, 500), 2000, 4)   # 光の粒に変わる
+    c = at(nz(chimes([note('E5'), note('C5'), note('A4')], 0.6, 0.1, 0.3, 'crystal', 0.25, 0.2)) * 0.16, 0.32, n)   # 消えていく水晶（下がる）
+    wind = at(wind_swell(0.6, 600, 200, 1.5, 0.35) * 0.16, 0.28, n)
+    flow = lp(pink(d), 1400, 4) * env_curve(n, [(0, 0), (0.06, 0.5), (0.3, 0.45), (0.55, 0.25), (0.75, 0.0), (d, 0)])   # 粉が流れる「サー」（崩れてから消えるまでを途切れずにつなぐ）
+    x = crack + pieces + nz(sand) * 0.3 + nz(grains) * 0.22 + nz(flow) * 0.12 + c + wind + nz(air(d, 0.08, 0.05, 300)) * 0.2
+    x = finish(tame(soft(x, 5000), 15), d)
+    coin = bead(0.3, note('E5'), 0.09, 0.3) * 0.8 + bead(0.3, note('A5'), 0.06, 0.25) * 0.25   # お金の「ティン」（gold と同じ作り）
+    coin = lp(room(coin, 0.1, 0.15)[:n_of(0.3)], 3500, 4)
+    return x + at(nz(coin) * 0.42, 0.78, n)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
