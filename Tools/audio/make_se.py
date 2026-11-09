@@ -766,6 +766,51 @@ def ui_tab():
     return finish(soft(x, 7000), d)
 
 
+def creak(d, rate_env, amp_env, f_lo=250, f_hi=1400):
+    """革のきしみ：引っかかっては滑る小さな「ギ」が速く並ぶ（間合いが不規則）。革の響きに通す"""
+    n = n_of(d)
+    out = np.zeros(n); t = 0.0
+    while True:
+        i = int(t * SR)
+        if i >= n: break
+        r = max(rate_env[i], 5.0)
+        t += (1 / r) * rng.uniform(0.7, 1.3)
+        i = int(t * SR)
+        if i >= n: break
+        L = n_of(0.0015)
+        j = min(n, i + L)
+        out[i:j] += rng.standard_normal(j - i) * np.exp(-np.arange(j - i) / (L / 3)) * amp_env[i] * rng.uniform(0.5, 1.0)
+    return sheet_res(out, f_lo, f_hi, 18, (0.006, 0.02))
+
+
+def metal_bit(d, f0, tau, ms, n=18):
+    """小さな金具：高く密な振動がすぐ消える（きつくならないよう後で高い音を落とす）"""
+    ratios = [1.0] + sorted(rng.uniform(1.3, 5.5, n - 1))
+    exc = pad(touch(ms), n_of(d))
+    modes = [(r, 1.0 / (1 + 0.4 * (r - 1)), rng.uniform(0.4, 1.0) / r ** 0.6) for r in ratios]
+    sfxlib.MAT['_mb'] = modes
+    return nz(resonate(exc, f0, tau, '_mb', 0.0))
+
+
+def tame(x, cut_db=10):
+    """耳が一番敏感な 2〜5kHz だけを抑える（ざらつきは残す）"""
+    band = bp(x, 2000, 5000, 2)
+    return x - band * (1 - 10 ** (-cut_db / 20))
+
+
+@se('ui_equip', LOUD_OFTEN - 1)
+def ui_equip():
+    """装備した（武器・スキル・アクセサリを装備・スキルの並びを入れ替え・保存した編成を呼び出す）：革が「ギギ」ときしんで、金具が「カチャッ」と留まる。耳に刺さらないよう、金具は当たる時間を長め（2.5ミリ秒）・音程を低め（950・1250Hz）にし、2〜5kHz を 10dB 抑える"""
+    sfxlib.seed(sum(map(ord, '1_案A 留め具（カチャッ）')) * 7919)   # 試聴で選んだ案A と同じ音にする
+    d = 0.32; n = n_of(d)
+    cr = creak(d, env_curve(n, [(0, 40), (0.05, 90), (0.1, 140), (0.12, 30), (d, 10)]), env_curve(n, [(0, 0), (0.03, 0.5), (0.09, 0.8), (0.12, 0.0), (d, 0)]))
+    snap1 = np.roll(pad(metal_bit(0.15, 950, 0.025, 2.5) * 0.7 + plate(0.15, 600, 0.012, 3.0, 10) * 0.4, n), n_of(0.12))
+    snap2 = np.roll(pad(metal_bit(0.12, 1250, 0.02, 2.5) * 0.35, n), n_of(0.137))   # 留め具の2つ目の当たり（カチャの「チャ」）
+    thud = np.roll(pad(nz(body_thump(0.12, 170, 0.02, 0.25)) * 0.35, n), n_of(0.12))
+    x = nz(cr) * 0.45 + snap1 + snap2 + thud
+    return finish(tame(soft(x, 6500)), d)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
