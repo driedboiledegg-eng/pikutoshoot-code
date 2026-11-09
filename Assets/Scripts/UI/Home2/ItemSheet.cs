@@ -290,6 +290,12 @@ public class ItemSheet : MonoBehaviour
         if (d.fullHpPower > 0f) lines.Add($"自分のHPが満タンで×{d.fullHpPower:0.#}、減るほど弱る（0で×{d.lowHpPower:0.#}）");
         if (d.bloodCostOnHit) lines.Add("HPの払いは当てた時だけ");
         if (d.oathShieldMax > 0f) lines.Add($"消した弾のHP分のシールド（上限 一撃×{d.oathShieldMax:0.#}）");
+        // ★ 2026-11-09 9章
+        if (d.strongHoming > 0f) lines.Add("しっかり曲がって敵を追い、追いながら速くなる");
+        if (d.sizePowerRate > 0f) lines.Add($"大きい敵ほど威力が上がる（大きさ1段階ごとに+{d.sizePowerRate * 100f:0}%）");
+        if (d.crackAnySize && d.crackHits > 0) lines.Add($"同じ敵に{d.crackHits}回で殻が割れ、全部の武器のダメージ×1.5（大きい敵ほど長く）");
+        if (d.skyBoltRadius > 0f) lines.Add($"敵が一番固まっている所へ{d.skyBoltDelay:0.#}秒後に落雷（半径{d.skyBoltRadius:0.#}）");
+        if (d.hpRatioHits > 0) lines.Add($"相手の残りHPが多いほど振る回数が多い（満タン{d.hpRatioHits}回・瀕死1回）");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");

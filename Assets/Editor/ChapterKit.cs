@@ -115,6 +115,7 @@ public class ChapterKit
         w.miasmaSeconds = 0f; w.miasmaRate = 0.01f; w.miasmaRadius = 1.2f; w.curseMoveRate = 0f; w.curseSeconds = 3f; w.bloodCostPerBulletHp = 0f;
         w.finisherPower = 0f; w.attackDownRate = 0f; w.attackDownSeconds = 3f; w.barrierPooled = false; w.enemyAttackPowerRate = 0f;
         w.fullHpPower = 0f; w.lowHpPower = 0.6f; w.bloodCostOnHit = false; w.oathShieldMax = 0f;
+        w.strongHoming = 0f; w.homingAccel = 0.6f; w.sizePowerRate = 0f; w.crackAnySize = false; w.skyBoltRadius = 0f; w.skyBoltDelay = 0.7f; w.hpRatioHits = 0;
         w.armorShred = 0f; w.stunOnHit = 0f; w.releaseShockwave = 0f; w.fissureSeconds = 0f; w.spinRounds = 0; w.spinPull = 0f;
         w.blockStackBonus = 0f; w.spinGuardSeconds = 0f; w.fuseSeconds = 0f; w.releaseVolley = 0; w.bannerSeconds = 0f; w.twinStrike = false;
         w.pullDistance = 0f; w.pierceBehind = 0f; w.steamBurstRadius = 0f; w.rampPerHit = 0f; w.grindSeconds = 0f; w.grindDamageRate = 0.25f;

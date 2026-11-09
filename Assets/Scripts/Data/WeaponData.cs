@@ -580,6 +580,23 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("弾を消すたび、消した弾のHP分のシールド（次に受けるダメージを肩代わり）がたまる。上限＝一撃×この倍率（血誓の腕輪＝5。0なら無し）")]
     public float oathShieldMax;
 
+    // ★ 2026-11-09 9章の作り直し（Battle/Weapons/Chapter9/）
+    [Header("=== 2026-11-09 9章の個性（大鷲の羽矢・巨獣の角投げ・大亀の甲片・雷鹿の角杖・嵐羽の爪）===")]
+    [Tooltip("刻印に関係なく、弾が敵をしっかり曲がって追いかける（1秒に曲がる角度。大鷲の羽矢＝240。0なら無し）")]
+    public float strongHoming;
+    [Tooltip("追いかけている間、1秒にこの割合だけ速くなる（最大2倍。大鷲の羽矢＝0.6）")]
+    public float homingAccel = 0.6f;
+    [Tooltip("当てた敵が大きいほど威力が上がる：当たり判定の半径が0.3を超えた0.1ごとにこの割合（巨獣の角投げ＝0.3。0なら無し）")]
+    public float sizePowerRate;
+    [Tooltip("殻割れ（crackHits）を大きい敵だけでなくどの敵にも。割れている間は全部の武器のダメージ×1.5。続く秒数は大きい敵ほど長い（大亀の甲片）。印の絵は placedSprites[0]")]
+    public bool crackAnySize;
+    [Tooltip("弾を撃つ代わりに、弾は上空へ撃ち上がり、敵が一番固まっている所へこの半径の落雷（雷鹿の角杖＝1.4。0なら無し）。弾の絵は projectileSprite、落雷は placedSprites[0]、予告の輪は placedSprites[1]")]
+    public float skyBoltRadius;
+    [Tooltip("予告の輪を出してから落ちるまでの秒数")]
+    public float skyBoltDelay = 0.7f;
+    [Tooltip("狙っている敵の残りHPの割合で振る回数が変わる：満タンでこの回数、瀕死で1回（嵐羽の爪＝5。0なら無し）")]
+    public int hpRatioHits;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

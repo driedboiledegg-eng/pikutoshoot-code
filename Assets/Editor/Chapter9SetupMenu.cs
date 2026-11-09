@@ -4,8 +4,9 @@ using UnityEngine;
 using static ChapterKit;
 
 // ★ 9章（巨大生物の大陸）の武器・敵・アクセサリ・12ステージを作るメニュー（2026-11-02。案は docs/CHAPTER9_PLAN.md。値は【仮】）
-//   武器4：大角の破城槌・嵐鷲の風切り羽・古亀の甲羅・雷鹿の角剣（巨大生物が落とす）。仕組み：Battle/Weapons/Chapter9/Chapter9Hits.cs（ひび・大きい敵ほど矢が増える・雷ため・大技を受ける甲羅）
-//   敵13：動物3・巨大生物3（ウェーブの最後に出る）・竜に仕える民4・大亀・大鷲・ドラゴン。民は前の章の武器（上位版）
+//   武器5（2026-11-09 作り直し）：大亀の甲片・大鷲の羽矢・巨獣の角投げ・雷鹿の角杖・嵐羽の爪（竜の民と巨大生物が持つ）。仕組み：Battle/Weapons/Chapter9/（殻割れの印 ShellCrackMark・落雷 SkyBolt・Chapter9Hits）
+//   嵐羽の爪の出どころ「竜の民の祈り手」は敵の絵が無いので作っていない。今は嵐を呼ぶ大鷲（8ステージ）が持つ
+//   敵13：動物3・巨大生物3（ウェーブの最後に出る）・竜に仕える民4・大亀・大鷲・ドラゴン。民は9章の武器
 //   【仮】1〜2章の動物の色違いは作っていない（1〜2章の動物をそのまま混ぜる）。巨大生物は Wave の最後の項目に置く（倒すまで次へ進まない）
 public static class Chapter9SetupMenu
 {
@@ -23,34 +24,44 @@ public static class Chapter9SetupMenu
         ChapterKit k = new ChapterKit(9) { rebuildWaves = rebuild, goldReward = 900, deathCoinReward = 13 };
         string Rt = Chapter0SetupMenu.RangedTemplate, Mt = Chapter0SetupMenu.MeleeTemplate, Dt = Chapter0SetupMenu.DefenseMeleeTemplate;
 
-        WeaponData ram = k.Weapon("GreatHornRam", "great_horn_ram", "大角の破城槌", "岩角の巨獣の角。当てた所にひびを入れ、3回で部位が割れて、その巨大生物へは全部の武器のダメージが1.5倍になる。小さい敵にはふつうの重い一撃。", WeaponRarity.R, WeaponElement.Physical, Mt, LongScale, w =>
+        // ━━━ 武器（2026-11-09 作り直し。docs/WEAPON_128_TALLY.md の9章。直す1・足す4。やめた物（古亀の甲羅・嵐鷲の風切り羽・雷鹿の角剣）はもう作らない）━━━
+        // 絵は Assets/assets/weapons/v2/ch9_*.png。巨大生物の素材（甲羅・羽・角・爪）で作られた竜の民の武器。巨大生物自身も同じ物を持つ（素材の元）
+        Vector2 L = new Vector2(0.4f, 0.4f), M = new Vector2(0.55f, 0.55f), S = new Vector2(0.5f, 0.5f);
+        WeaponData shellPiece = k.Weapon("GreatHornRam", "v2:ch9_great_turtle_shell_piece_idle", "大亀の甲片", "大亀の甲羅の破片を柄に付けた物。同じ敵に3回当てると殻が割れ、その敵へのダメージが全部の武器で1.5倍になる（大きい敵ほど長く続く）。巨大生物の大技も受け止められる。", WeaponRarity.R, WeaponElement.Physical, Mt, M, w =>
         {
-            Melee(w, MeleeMotion.Thrust, WeaponType.Attack); Orbit(w, 1.5f, 0.85f, 55f, 90f, 0.4f); Shape(w, 0.8f, 0f); Timing(w, 2.4f, 0.12f, 1.8f, 2.2f);
-            Power(w, 50f, 0.9f, 0.4f); Hits(w, 1); w.slashRadius = 1.0f; Targets(w, 2); w.hitKnockback = 3f; w.crackHits = 3;
+            Melee(w, MeleeMotion.Bash, WeaponType.Attack); Orbit(w, 1.4f, 0.8f, 60f, 95f, 0.35f); Shape(w, 0.9f, 0f); Timing(w, 2.2f, 0.1f, 1.4f, 1.8f);
+            Power(w, 34f, 0.7f, 0.3f); Hits(w, 1); w.slashRadius = 1.0f; Targets(w, 2); w.hitKnockback = 2.5f; w.crackHits = 3; w.crackAnySize = true; w.giantGuard = true;
+            Art(w, placed: new[] { "ch9_great_turtle_shell_piece_mark" });
             Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
         });
-        WeaponData feather = k.Weapon("StormEagleFeather", "storm_eagle_feather", "嵐鷲の風切り羽", "嵐を呼ぶ大鷲の羽。羽の矢を放ち、相手が大きいほど矢が増える（小さい敵には1本、巨大生物には5本）。", WeaponRarity.R, WeaponElement.Magic, Rt, LongScale, w =>
+        WeaponData featherBow = k.Weapon("GreatEagleFeatherArrowBow", "v2:ch9_great_eagle_feather_arrow_bow_idle", "大鷲の羽矢", "大鷲の羽で作った矢を放つ弓。羽矢はしっかり曲がって敵を追いかけ、追いながら速くなる（刻印の追尾より強く曲がる）。", WeaponRarity.R, WeaponElement.Physical, Rt, L, w =>
         {
-            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.5f, 70f, 50f, 0.3f); Timing(w, 6.5f, 0.1f, 1.4f, 1.8f);
-            Power(w, 20f, 0.45f, 0.1f); Shot(w, 15f, 0f, 1, 0.6f); w.shotsVsBig = 5;
-            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.BulletSizeUp, 1.2f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
+            Ranged(w, RangedMotion.Draw, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 75f, 50f, 0.3f); Timing(w, 6.0f, 0.1f, 1.1f, 1.5f);
+            Power(w, 22f, 0.5f, 0.1f); Shot(w, 9f, 0f, 1, 0.5f); w.strongHoming = 240f; w.homingAccel = 0.6f;
+            Art(w, bullet: "ch9_great_eagle_feather_arrow_bow_bullet_arrow", bulletScale: 1.1f);
+            Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
         });
-        WeaponData shell = k.Weapon("AncientTurtleShell", "ancient_turtle_shell", "古亀の甲羅", "山のような大亀の甲羅。巨大生物の大技（山崩し・竜の大息）を受け止められる、ただ1つの守り。小さい弾を消すのは遅い。", WeaponRarity.R, WeaponElement.Physical, Dt, SquareScale, w =>
+        WeaponData hornThrow = k.Weapon("GiantBeastHornThrow", "v2:ch9_giant_beast_horn_idle", "巨獣の角投げ", "巨獣の太い角をそのまま投げる。遅くて大きい。当てた敵が大きいほどダメージが増える（巨大生物向け）。投げている間は手元が空。", WeaponRarity.R, WeaponElement.Physical, ThrowTemplate, M, w =>
         {
-            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.0f, 0.7f, 60f, 85f, 0.3f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.1f, 1.4f, 1.8f);
-            Power(w, 18f, 0.4f, 0.1f); Hits(w, 1); w.blockMultiplier = 12f; w.slashRadius = 1.1f; w.hitKnockback = 3f; w.giantGuard = true;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Reflect, 1f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.Lifesteal, 0.08f, 0f));
+            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.3f, 2.3f, 60f, 45f, 0.35f); Timing(w, 6.5f, 0.12f, 1.6f, 2.2f);
+            Power(w, 36f, 0.75f, 0.3f); Shot(w, 7f, 0f, 1, 1.3f); w.sizePowerRate = 0.3f; w.hideWhileFlying = true;
+            Art(w, bullet: "ch9_giant_beast_horn_idle", bulletScale: 0.55f);
+            Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
         });
-        WeaponData antler = k.Weapon("ThunderStagAntlerSword", "thunder_stag_antler_sword", "雷鹿の角剣", "雷を呼ぶ大鹿の角の剣。斬るたびに雷がたまり（大きい敵は5倍）、満ちると周りの小さい敵全部に落雷。", WeaponRarity.R, WeaponElement.Magic, Mt, LongScale, w =>
+        WeaponData antlerStaff = k.Weapon("ThunderStagAntlerStaff", "v2:ch9_thunder_stag_antler_staff_idle", "雷鹿の角杖", "雷を呼ぶ大鹿の角の杖。魔法の武器。弾は上空へ撃ち上がり、0.7秒後に敵が一番固まっている所へ落雷（範囲）。敵を狙わず群れを狙う。", WeaponRarity.R, WeaponElement.Magic, Rt, L, w =>
         {
-            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.3f, 0.75f, 100f, 150f, 0.2f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.06f, 0.8f, 1.1f);
-            Power(w, 24f, 0.5f, 0.2f); Hits(w, 2); w.slashRadius = 0.9f; Targets(w, 2); w.chargeToStrike = 10;
-            Engrave(w, (UniqueEffectType.Chain, 2f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.5f, 65f, 45f, 0.3f); Timing(w, 6.5f, 0.1f, 1.5f, 2.0f);
+            Power(w, 26f, 0.55f, 0.2f); Shot(w, 12f, 0f, 1, 0.8f); w.skyBoltRadius = 1.4f; w.skyBoltDelay = 0.7f;
+            Art(w, bullet: "ch9_thunder_stag_antler_staff_bullet_orb", bulletScale: 0.9f, placed: new[] { "ch9_thunder_stag_antler_staff_bolt", "ch9_thunder_stag_antler_staff_warning" });
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
         });
-        WeaponData eRam = k.EnemyCopy(ram), eFeather = k.EnemyCopy(feather), eShell = k.EnemyCopy(shell), eAntler = k.EnemyCopy(antler);
-        WeaponData eSword = Load("Assets/Resources/WeaponData/Chapter5/E5_GaleSword.asset"), eBow = Load("Assets/Resources/WeaponData/Chapter7/E7_MightyBow.asset"),
-            eShield = Load("Assets/Resources/WeaponData/Chapter8/E8_GreatShieldOfSalvation.asset");
-        if (eSword == null || eBow == null || eShield == null) Debug.LogWarning("9章：前の章の武器が見つかりません。先に5・7・8章を作成してください");
+        WeaponData stormClaws = k.Weapon("StormFeatherClaws", "v2:ch9_storm_feather_claws_idle", "嵐羽の爪", "嵐の鷲の羽をあしらった爪。魔法の武器。相手の残りHPの割合で連撃の回数が変わる（満タン5回・半分3回・瀕死1回）。削り始めに強く、止めは他の武器に任せる。", WeaponRarity.R, WeaponElement.Magic, Mt, S, w =>
+        {
+            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.1f, 0.65f, 110f, 160f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.7f, 0.05f, 0.6f, 0.9f);
+            Power(w, 9f, 0.2f, 0.1f); Hits(w, 5); w.slashRadius = 0.75f; Targets(w, 1); w.hpRatioHits = 5;
+            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.7f, 1f));
+        });
+        WeaponData eShellPiece = k.EnemyCopy(shellPiece), eFeatherBow = k.EnemyCopy(featherBow), eHornThrow = k.EnemyCopy(hornThrow), eAntlerStaff = k.EnemyCopy(antlerStaff), eStormClaws = k.EnemyCopy(stormClaws);
 
         AccessoryData fang = k.Accessory("GiantsFang_Data", "giants_fang", "巨獣の牙", "岩角の巨獣の牙。攻撃が上がる【仮：大きい敵に強くなる効果は後で】", 2, AccessoryEffectType.AttackUp, new[] { 4f, 1f, 1f, 1f, 3f });
         AccessoryData scale = k.Accessory("DragonScale_Data", "dragon_scale", "竜の鱗", "ドラゴンの鱗。守りが固くなる（受けるダメージが減る）", 3, AccessoryEffectType.DefenseUp, new[] { 4f, 1f, 1f, 1f, 3f });
@@ -59,15 +70,15 @@ public static class Chapter9SetupMenu
         GameObject boar = k.Enemy("牙猪", "c9_tusk_boar", "Profile_C9TuskBoar", EnemyClass.C, 220f, 0.9f, 18f, 30, 6f, Ch, null, null);
         GameObject lizard = k.Enemy("大とかげ", "c9_big_lizard", "Profile_C9BigLizard", EnemyClass.C, 260f, 0.65f, 16f, 30, 8f, St, null, null);
         GameObject eagle = k.Enemy("狩猟の鷲", "c9_hunting_eagle", "Profile_C9HuntingEagle", EnemyClass.C, 150f, 1.0f, 15f, 28, 3f, Zz, null, null);
-        GameObject rockBeast = k.Enemy("岩角の巨獣", "c9_rock_horn_beast", "Profile_C9RockHornBeast", EnemyClass.B, 900f, 0.5f, 26f, 120, 14f, Ch, null, eRam, o => { Big(o, 0.55f); Hold(o, fang); });
-        GameObject stag = k.Enemy("雷を呼ぶ大鹿", "c9_thunder_stag", "Profile_C9ThunderStag", EnemyClass.B, 800f, 0.7f, 24f, 120, 10f, St, null, eAntler, o => Big(o, 0.55f));
+        GameObject rockBeast = k.Enemy("岩角の巨獣", "c9_rock_horn_beast", "Profile_C9RockHornBeast", EnemyClass.B, 900f, 0.5f, 26f, 120, 14f, Ch, eHornThrow, null, o => { Big(o, 0.55f); Hold(o, fang); });
+        GameObject stag = k.Enemy("雷を呼ぶ大鹿", "c9_thunder_stag", "Profile_C9ThunderStag", EnemyClass.B, 800f, 0.7f, 24f, 120, 10f, Kd, eAntlerStaff, null, o => Big(o, 0.55f));
         GameObject ape = k.Enemy("群れの長の大猿", "c9_great_ape", "Profile_C9GreatApe", EnemyClass.B, 1000f, 0.6f, 28f, 130, 12f, Ch, null, null, o => Big(o, 0.55f));
-        GameObject warrior = k.Enemy("竜の民の戦士", "c9_dragon_warrior", "Profile_C9DragonWarrior", EnemyClass.C, 260f, 0.7f, 20f, 36, 8f, St, null, eSword);
-        GameObject archer = k.Enemy("竜の民の射手", "c9_dragon_archer", "Profile_C9DragonArcher", EnemyClass.C, 180f, 0.55f, 20f, 36, 4f, Kd, eBow, null);
-        GameObject guardian = k.Enemy("竜の民の守り手", "c9_dragon_guardian", "Profile_C9DragonGuardian", EnemyClass.C, 320f, 0.55f, 16f, 36, 12f, St, null, eShield);
-        GameObject priestess = k.Enemy("竜の巫女", "c9_dragon_priestess", "Profile_C9DragonPriestess", EnemyClass.C, 200f, 0.5f, 18f, 40, 5f, Kd, null, null);
-        GameObject turtle = k.Enemy("山のような大亀", "c9_mountain_turtle", "Profile_C9MountainTurtle", EnemyClass.B, 1600f, 0.3f, 26f, 160, 20f, St, null, eShell, o => Big(o, 0.6f));
-        GameObject stormEagle = k.Enemy("嵐を呼ぶ大鷲", "c9_storm_eagle", "Profile_C9StormEagle", EnemyClass.B, 1100f, 1.0f, 28f, 160, 8f, Zz, eFeather, null, o => Big(o, 0.55f));
+        GameObject warrior = k.Enemy("竜の民の戦士", "c9_dragon_warrior", "Profile_C9DragonWarrior", EnemyClass.C, 260f, 0.7f, 20f, 36, 8f, Kd, eHornThrow, null);
+        GameObject archer = k.Enemy("竜の民の射手", "c9_dragon_archer", "Profile_C9DragonArcher", EnemyClass.C, 180f, 0.55f, 20f, 36, 4f, Kd, eFeatherBow, null);
+        GameObject guardian = k.Enemy("竜の民の守り手", "c9_dragon_guardian", "Profile_C9DragonGuardian", EnemyClass.C, 320f, 0.55f, 16f, 36, 12f, St, null, eShellPiece);
+        GameObject priestess = k.Enemy("竜の巫女", "c9_dragon_priestess", "Profile_C9DragonPriestess", EnemyClass.C, 200f, 0.5f, 18f, 40, 5f, Kd, eAntlerStaff, null);
+        GameObject turtle = k.Enemy("山のような大亀", "c9_mountain_turtle", "Profile_C9MountainTurtle", EnemyClass.B, 1600f, 0.3f, 26f, 160, 20f, St, null, eShellPiece, o => Big(o, 0.6f));
+        GameObject stormEagle = k.Enemy("嵐を呼ぶ大鷲", "c9_storm_eagle", "Profile_C9StormEagle", EnemyClass.B, 1100f, 1.0f, 28f, 160, 8f, Zz, null, eStormClaws, o => Big(o, 0.55f));
         GameObject dragon = k.Enemy("ドラゴン", "c9_dragon", "Profile_C9Dragon", EnemyClass.A, 2600f, 0.4f, 36f, 320, 16f, Kd, null, null, o => { Big(o, 0.7f); Hold(o, scale); });
         k.Portrait("Profile_C9Dragon", "dragon");
         foreach (string p in new[] { "Profile_C9MountainTurtle", "Profile_C9StormEagle", "Profile_C9Dragon" }) Entrance(p);

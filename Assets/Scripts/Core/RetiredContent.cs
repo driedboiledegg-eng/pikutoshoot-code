@@ -53,6 +53,7 @@ public static class RetiredContent
         "P7_Sling", "P7_BeastBoneHexShield", "E7_Sling", "E7_BeastBoneHexShield",
         "P8_GreatShieldOfSalvation", "P8_GiantBeastBoneHammer", "P8_SandstormChakram", "P8_ChainOfOaths", "P8_TrueBoneHammer", "P8_TrueGreatShield",
         "E8_GreatShieldOfSalvation", "E8_GiantBeastBoneHammer", "E8_SandstormChakram", "E8_ChainOfOaths", "E8_TrueBoneHammer", "E8_TrueGreatShield",
+        "P9_StormEagleFeather", "P9_AncientTurtleShell", "P9_ThunderStagAntlerSword", "E9_StormEagleFeather", "E9_AncientTurtleShell", "E9_ThunderStagAntlerSword",
     };
 
     public static bool IsRetired(SkillData s) => s != null && Skills.Contains(s.name);

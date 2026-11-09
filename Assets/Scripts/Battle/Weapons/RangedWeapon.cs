@@ -316,6 +316,14 @@ public class RangedWeapon : WeaponBase
         // ★ 2026-11-08 浮遊宝珠：本体は撃たない（FloatingOrbGuard の宝珠が弾を消す）。2026-11-09 連環投刃も同じ
         if (weaponData != null && (weaponData.floatingOrb || weaponData.ringGuardCount > 0)) return;
 
+        // ★ 2026-11-09 雷鹿の角杖：弾は上空へ撃ち上がり、敵が一番固まっている所へ落雷（敵を狙わず群れを狙う）
+        if (weaponData != null && weaponData.skyBoltRadius > 0f && target != null && holdSource == null)
+        {
+            SkyBolt.Cast(transform.position, target.transform.position, weaponData, damage, element, transform.lossyScale, isCritical);
+            FaceDirection(Vector2.up);
+            return;
+        }
+
         // ★ 2026-11-08 結晶の杖：育ち切った時だけ大結晶弾を放つ
         bool grownShot = false;
         if (weaponData != null && weaponData.growHits > 0 && holdSource == null)

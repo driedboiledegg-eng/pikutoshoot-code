@@ -132,6 +132,7 @@ public class WeaponProjectile : MonoBehaviour
     [HideInInspector] public bool forceBoomerang;            // ★ 2026-11-08 刻印に関係なく手元へ戻る（両刃投げ斧・鉄砕きの大槌）
     [HideInInspector] public int shotIndex;                  // ★ 2026-11-08 何発目か（錬金投射器の赤青）
     [HideInInspector] public float returnPowerMul = 1f;      // ★ 戻る時の威力の倍率
+    float strongBaseSpeed;                                   // ★ 2026-11-09 大鷲の羽矢：撃った時の速さ（加速の上限の元）
     [HideInInspector] public SpriteRenderer hiddenLauncher;  // ★ 飛んでいる間隠している武器本体（消える時に戻す）
     private List<GameObject> hitEnemies = new List<GameObject>();
 
@@ -369,8 +370,21 @@ public class WeaponProjectile : MonoBehaviour
             }
         }
 
+        // ★ 2026-11-09 大鷲の羽矢：刻印が無くてもしっかり曲がって追い、追いながら速くなる（最大2倍）
+        bool strongHoming = source != null && !isEnemyProjectile && source.strongHoming > 0f && !isReturning;
+        if (strongHoming && (homingTarget == null || !homingTarget.gameObject.activeInHierarchy)) homingTarget = FindNearestEnemyTransform();
+        if (strongHoming && homingTarget != null)
+        {
+            if (strongBaseSpeed <= 0f) strongBaseSpeed = speed;
+            speed = Mathf.Min(strongBaseSpeed * 2f, speed * (1f + source.homingAccel * Time.deltaTime));
+            Vector2 targetDir = ((Vector2)homingTarget.position - (Vector2)transform.position).normalized;
+            moveDirection = ((Vector2)Vector3.RotateTowards(moveDirection, targetDir, source.strongHoming * Mathf.Deg2Rad * Time.deltaTime, 0f)).normalized;
+            float angle = Mathf.Atan2(moveDirection.y, moveDirection.x) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.Euler(0, 0, angle - spriteForwardAngle);
+            if (Random.value < 0.3f) SkillParticles.Burst(transform.position, new Color(0.85f, 0.95f, 1f, 0.6f), 1, 0.5f, 0.2f, 0.04f);
+        }
         // 通常のホーミング効果（ブーメラン以外の武器用）
-        if (isHoming && homingTarget != null)
+        else if (isHoming && homingTarget != null)
         {
             Vector2 targetDir = (
                 homingTarget.position - transform.position
@@ -549,6 +563,7 @@ public class WeaponProjectile : MonoBehaviour
                 if (source != null && !isEnemyProjectile)
                 {
                     if (source.armorPowerRate > 0f) perHitDamage *= 1f + source.armorPowerRate * Mathf.Max(0f, enemy.defensePower);
+                    if (source.sizePowerRate > 0f) perHitDamage *= 1f + source.sizePowerRate * Chapter9Hits.SizeSteps(enemy);   // ★ 2026-11-09 巨獣の角投げ：大きい敵ほど痛い
                     if (source.alchemyBurstRadius > 0f && source.moveType == WeaponMoveType.Ranged)
                     {
                         bool red = shotIndex % 2 == 1;
@@ -582,7 +597,7 @@ public class WeaponProjectile : MonoBehaviour
                 if (source != null) Chapter6Hits.OnHitEnemy(source, enemy);   // ★ 6章 金貨袋・鎖
                 if (source != null) Chapter7Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current);   // ★ 7章 毒・縫い止め
                 Chapter8Field.OnHitEnemy(enemy, perHitDamage, PlayerController.Current, element);   // ★ 8章 出血・降臨・試練
-                if (source != null) Chapter9Hits.OnHitEnemy(source, enemy, perHitDamage, element);   // ★ 9章 ひび・雷ため
+                if (source != null) Chapter9Hits.OnHitEnemy(source, enemy, perHitDamage, element, false);   // ★ 9章 雷ため（殻割れは近接だけ。投げ物は CrackAny）
                 if (source != null && source.soulDrain) Chapter11Field.SoulDrainHit(enemy, perHitDamage, element);   // ★ 11章 宰相の王笏
                 // ★ 2026-11-02 4章：鉤縄・衝角・歯車・雷。true なら弾はここで役目を終える（歯車が食い込む・雷が跳ねる）
                 if (source != null && Chapter4Hits.OnProjectileHitEnemy(this, enemy, perHitDamage))

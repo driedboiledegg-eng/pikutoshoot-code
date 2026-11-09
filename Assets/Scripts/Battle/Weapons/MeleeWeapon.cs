@@ -189,6 +189,13 @@ public class MeleeWeapon : WeaponBase
             }
         }
 
+        // ★ 2026-11-09 嵐羽の爪：狙っている敵の残りHPの割合で振る回数が変わる（満タンで hpRatioHits 回、瀕死で1回。刻印の「斬撃回数+」は上乗せ）
+        if (weaponData != null && weaponData.hpRatioHits > 0 && holdSource == null && currentTarget != null)
+        {
+            EnemyController t = currentTarget.GetComponent<EnemyController>();
+            if (t != null) totalSlashCount = Mathf.Clamp(Mathf.CeilToInt(t.HPRatio * weaponData.hpRatioHits - 0.001f), 1, weaponData.hpRatioHits) + Mathf.Max(0, totalSlashCount - slashCount);
+        }
+
         // ★ 2026-10-30 3章：その場で3回転（不壊の盾）・回転斬り（両刃の大斧・王の両刃）
         if (spinGuardPending && weaponData != null && weaponData.spinGuardSeconds > 0f)
         {

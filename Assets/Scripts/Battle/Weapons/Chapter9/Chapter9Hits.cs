@@ -8,7 +8,8 @@ using UnityEngine;
 public static class Chapter9Hits
 {
     static readonly Color Spark = new Color(0.7f, 0.9f, 1f, 1f);
-    static readonly Dictionary<EnemyController, int> cracks = new Dictionary<EnemyController, int>();
+    static readonly Dictionary<EnemyController, int> cracks = new Dictionary<EnemyController, int>();        // 岩穿ちの投槍（CrackAny）
+    static readonly Dictionary<EnemyController, int> shellCracks = new Dictionary<EnemyController, int>();   // 大亀の甲片（殻割れ）
     static int charge;
 
     public static bool IsBig(GameObject g)
@@ -18,6 +19,15 @@ public static class Chapter9Hits
         return col != null && col.radius >= 0.45f;
     }
     public static bool IsBig(EnemyController e) => e != null && IsBig(e.gameObject);
+
+    // ★ 2026-11-09 巨獣の角投げ：敵の大きさの段階（当たり判定の半径が0.3を超えた0.1ごとに1）。ふつうの敵は0、巨大生物は2〜4
+    public static float SizeSteps(EnemyController e)
+    {
+        if (e == null) return 0f;
+        CircleCollider2D col = e.GetComponent<CircleCollider2D>();
+        float r = col != null ? col.radius : 0.25f;
+        return Mathf.Max(0f, (r - 0.3f) / 0.1f);
+    }
 
     // ★ 2026-11-09 岩穿ちの投槍：敵の大きさに関係なく、同じ敵に当て続けるとひびが入り、crackHits 回目で大ダメージ
     public static void CrackAny(WeaponData d, EnemyController enemy, float damage, WeaponElement element)
@@ -39,25 +49,28 @@ public static class Chapter9Hits
         }
     }
 
-    public static void OnHitEnemy(WeaponData d, EnemyController enemy, float damage, WeaponElement element)
+    // melee=false は弾から（殻割れは近接だけ。2026-11-09 大亀の甲片は crackAnySize でどの敵にも、続く秒数は大きいほど長い）
+    public static void OnHitEnemy(WeaponData d, EnemyController enemy, float damage, WeaponElement element, bool melee = true)
     {
         if (d == null || enemy == null) return;
         bool big = IsBig(enemy);
         if (Chapter9Field.GiantSlayer && big) enemy.TakeDamage(damage * 0.15f, 1f, false, element);
-        if (d.crackHits > 0 && big)
+        if (d.crackHits > 0 && melee && (big || d.crackAnySize) && !enemy.isObjective)
         {
-            cracks.TryGetValue(enemy, out int n);
+            shellCracks.TryGetValue(enemy, out int n);
             n++;
             SkillParticles.Burst(enemy.transform.position + Vector3.up * 0.4f, new Color(0.8f, 0.75f, 0.7f, 0.9f), 4 + n * 2, 2f, 0.3f, 0.08f, 2f);
             if (n >= d.crackHits)
             {
                 n = 0;
-                SkillStatus.Of(enemy).Add(10f, damageTaken: 1.5f);
+                float seconds = d.crackAnySize ? Mathf.Clamp(5f + SizeSteps(enemy) * 2.5f, 5f, 14f) : 10f;
+                SkillStatus.Of(enemy).Add(seconds, damageTaken: 1.5f);
+                if (d.placedSprites != null && d.placedSprites.Length > 0) ShellCrackMark.Attach(enemy, d.placedSprites[0], seconds);
                 SkillFx.Burst(enemy.transform.position, 0.4f, 2.4f, new Color(1f, 0.6f, 0.4f, 0.8f), 0.5f, SkillFx.Glow);
                 CameraShake.Shake(0.08f, 0.15f);
                 Sound.PlayFirst("crack", Sound.EnemyHitCrit, 1f);
             }
-            cracks[enemy] = n;
+            shellCracks[enemy] = n;
         }
         if (d.chargeToStrike > 0)
         {
