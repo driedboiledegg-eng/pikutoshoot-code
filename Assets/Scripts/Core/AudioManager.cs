@@ -110,6 +110,43 @@ public class AudioManager : MonoBehaviour
         layerSource.PlayScheduled(at);
     }
 
+    // ★ 2026-11-09：今の曲（と重ねる音）を下げながら、新しい曲を fade 秒で上げる（ボスの登場で曲を変える時。急に変わらないように）
+    public void CrossfadeBGM(AudioClip clip, float fade = 2f)
+    {
+        if (clip == null || bgmSource == null) return;
+        if (bgmSource.clip == clip && bgmSource.isPlaying) return;
+        if (!bgmSource.isPlaying || fade <= 0f) { PlayBGM(clip); return; }
+        AudioSource next = gameObject.AddComponent<AudioSource>();
+        next.playOnAwake = false;
+        next.outputAudioMixerGroup = bgmSource.outputAudioMixerGroup;
+        next.spatialBlend = bgmSource.spatialBlend;
+        next.priority = bgmSource.priority;
+        next.clip = clip; next.loop = true; next.volume = 0f;
+        next.Play();
+        AudioSource old = bgmSource, oldLayer = layerSource != null && layerSource.isPlaying ? layerSource : null;
+        if (layerFade != null) { StopCoroutine(layerFade); layerFade = null; }
+        bgmSource = next;
+        if (oldLayer != null) layerSource = null;   // 重ねる音も一緒に下げて消す
+        layerLevel = 0f;
+        StartCoroutine(Crossfade(old, oldLayer, next, fade));
+    }
+
+    IEnumerator Crossfade(AudioSource old, AudioSource oldLayer, AudioSource next, float fade)
+    {
+        float a = old != null ? old.volume : 0f, b = oldLayer != null ? oldLayer.volume : 0f;
+        for (float t = 0f; t < fade; t += Time.unscaledDeltaTime)
+        {
+            float k = t / fade;
+            if (next != null && next == bgmSource) next.volume = baseBgmVolume * GameSettings.BgmVolume * Mathf.Sin(k * Mathf.PI * 0.5f);
+            if (old != null) old.volume = a * Mathf.Cos(k * Mathf.PI * 0.5f);
+            if (oldLayer != null) oldLayer.volume = b * Mathf.Cos(k * Mathf.PI * 0.5f);
+            yield return null;
+        }
+        if (old != null && old != bgmSource) Destroy(old);
+        if (oldLayer != null) Destroy(oldLayer);
+        ApplyVolumeSettings();
+    }
+
     // 重ねる音を fade 秒で上げる。重ねる音が流れていなければ false
     public bool RaiseLayer(float fade = 2f)
     {

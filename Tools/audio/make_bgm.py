@@ -910,6 +910,54 @@ def sketch_ch1_gate_c():
     return s.render(0.28, 2.0)
 
 
+# ── 1章ステージ4のボス「門番」：試作B「立ちはだかる壁」を仕上げる ──
+GATE_A = [('A2', 'E3', 'A3', 'C4'), ('A2', 'E3', 'A3', 'C4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C4'),
+          ('G2', 'D3', 'G3', 'Bb3'), ('F2', 'C3', 'F3', 'A3'), ('Bb2', 'F3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C#4')]
+
+
+@song('bgm_boss_ch1_s4')
+def bgm_boss_ch1_s4():
+    """1章ステージ4（村の大門）のボス「門番」（試作B「立ちはだかる壁」から）：ラのフリギア・100・32小節（約1分17秒）で切れ目なくくり返す。
+    1〜8 はじく弦の重い8分（オクターブ）・足踏みのような太鼓・角笛の和音 → 9〜16 角笛が村の旋律の頭を暗く変えた旋律・太鼓が強まる →
+    17〜24 地鳴りと低い持続音・高い所で刻む弦・2拍ごとに門番の重い足音のような大太鼓 → 25〜32 一番強い所（旋律・和音・連打）。シ♭→ラで頭へ"""
+    import make_se
+    s = Song(100, 32)
+    prog = GATE_A * 4
+    for b, ch in enumerate(prog):
+        st = b * 4; sec = b // 8
+        if sec != 2:
+            for i in range(8):   # 重い8分（オクターブで）
+                s.add(st + i * 0.5, pizz(hz(ch[0]) * (2 if i % 2 else 1), (0.55 if i % 2 == 0 else 0.35) * (1.1 if sec == 3 else 1.0)), -0.15)
+            stomp = ((0, 0.6), (1, 0.4), (2, 0.6), (2.5, 0.35), (3, 0.45))
+            if sec >= 1: stomp = stomp + ((1.5, 0.3), (3.5, 0.35))
+            for p, v in stomp:
+                s.add(st + p, make_se.drum(0.7, 56, 0.6 + 0.3 * v, 0.3) * v * 0.7, 0.0)
+            if sec == 3 and b % 2 == 1:   # 連打
+                for i in range(8): s.add(st + 2 + i * 0.25, hand_drum(0.25 + 0.04 * i, True), rng.uniform(-0.2, 0.2))
+        else:   # 足音（2拍ごと）と持続音
+            for beat in (0, 2):
+                s.add(st + beat, make_se.drum(1.0, 46, 0.9, 0.5) * 0.7, 0.0)
+            s.add(st, cello(hz(ch[0]) / 2 if hz(ch[0]) > 100 else hz(ch[0]), 4.0 * s.beat, 0.3), -0.1)
+            s.add(st, tremolo(hz(ch[3]) * 2, 4.0 * s.beat, 0.06), 0.5)
+            s.add(st, tremolo(hz(ch[3]) * 2 * 2 ** (1 / 12), 4.0 * s.beat, 0.04), -0.5)   # 半音でぶつける（張りつめる）
+        if b % 2 == 0 and sec != 2:
+            for k, pan in ((ch[0], 0.0), (ch[1], -0.3), (ch[2], 0.3)):
+                s.add(st, low_horn(hz(k), 8.0 * s.beat * 0.97, 0.16 if sec != 3 else 0.19), pan)
+        if sec != 2:
+            s.add(st, tremolo(hz(ch[3]), 4.0 * s.beat, 0.07), 0.5)
+    mel = [(0, 'A3', 1.5), (1.5, 'Bb3', .5), (2, 'C4', 1), (3, 'D4', 1), (4, 'C4', 2), (6, 'Bb3', 1), (7, 'A3', 1),
+           (8, 'G3', 1.5), (9.5, 'A3', .5), (10, 'Bb3', 1), (11, 'C4', 1), (12, 'A3', 4),
+           (16, 'A3', 1.5), (17.5, 'Bb3', .5), (18, 'C4', 1), (19, 'E4', 1), (20, 'D4', 2), (22, 'C4', 1), (23, 'Bb3', 1),
+           (24, 'D4', 2), (26, 'Bb3', 2), (28, 'C#4', 4)]
+    for base in (32, 96):   # 村の旋律の頭を暗く変えた旋律（角笛）
+        for p, nn, l in mel:
+            s.add(base + p, low_horn(hz(nn), l * s.beat * 0.95, 0.26), 0.15)
+            if base == 96: s.add(base + p, low_horn(hz(nn) / 2, l * s.beat * 0.95, 0.14), -0.15)
+    for p in (0, 16, 64, 72, 80, 88):
+        s.add(p, rumble(5.0, 0.3 if p < 64 else 0.36), 0.0)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 
 

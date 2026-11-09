@@ -134,7 +134,7 @@ public static class Sound
         foreach (string n in BossBgmNames())
         {
             AudioClip c = Clip("BGM", n);
-            if (c != null) { AudioManager.Instance.PlayBGM(c); return true; }
+            if (c != null) { AudioManager.Instance.CrossfadeBGM(c, 2f); return true; }   // 2秒で入れ替える（急に変わらないように）
         }
         return false;
     }
