@@ -276,6 +276,17 @@ public class MeleeWeapon : WeaponBase
 
     float countBoost;   // ★ 2026-11-08 王国騎士の大剣：次の一振りに乗せる倍率
 
+    // ★ 2026-11-09 闘気の手甲：敵の攻撃力（持っている武器の基礎攻撃力の一番大きい物）
+    static float EnemyAttackOf(EnemyController enemy)
+    {
+        float best = 0f;
+        foreach (EnemyWeapon w in enemy.GetComponentsInChildren<EnemyWeapon>())
+            if (w.weaponData != null && w.weaponData.levelData != null && w.weaponData.levelData.Length > 0) best = Mathf.Max(best, w.weaponData.levelData[0].attackPower);
+        foreach (EnemyMeleeWeapon w in enemy.GetComponentsInChildren<EnemyMeleeWeapon>())
+            if (w.weaponData != null && w.weaponData.levelData != null && w.weaponData.levelData.Length > 0) best = Mathf.Max(best, w.weaponData.levelData[0].attackPower);
+        return best;
+    }
+
     // ★ 2026-11-08 魔法剣：当てた敵の次の攻撃（弾の発射）を遅らせる
     static void DelayEnemyAttack(EnemyController enemy, float seconds)
     {
@@ -536,6 +547,12 @@ public class MeleeWeapon : WeaponBase
             float strikeToThis = perEnemyDamage;
             if (weaponData != null && weaponData.smallTargetBonus > 1f && holdSource == null && enemy.maxHP <= weaponData.smallTargetHpMax)
                 strikeToThis *= weaponData.smallTargetBonus;
+            // ★ 2026-11-09 8章：拳闘帯（最後の1発が重い）・闘気の手甲（敵の攻撃力が高いほど痛い）
+            if (weaponData != null && holdSource == null)
+            {
+                if (weaponData.finisherPower > 1f && index == total - 1 && total > 1) strikeToThis *= weaponData.finisherPower;
+                if (weaponData.enemyAttackPowerRate > 0f) strikeToThis *= 1f + weaponData.enemyAttackPowerRate * EnemyAttackOf(enemy);
+            }
             // ★ 2026-11-09 傭兵刀：周りに他の敵がいない1体に強い（一騎打ち）
             if (weaponData != null && weaponData.loneTargetBonus > 1f && holdSource == null)
             {
@@ -835,6 +852,18 @@ public class MeleeWeapon : WeaponBase
 
         if (myEffectiveHP >= projHP)
         {
+            // ★ 2026-11-09 血誓の腕輪：消した弾のHP分のシールドがたまる（上限＝一撃×倍率）
+            if (weaponData != null && weaponData.oathShieldMax > 0f && holdSource == null && player != null)
+            {
+                PlayerController pc = player.GetComponent<PlayerController>();
+                if (pc != null)
+                {
+                    SkillStatus st = SkillStatus.Of(pc);
+                    float cap = myDamage * weaponData.oathShieldMax;
+                    float add = Mathf.Max(0f, Mathf.Min(projHP, cap - st.Shield));
+                    if (add > 0f) { st.AddShield(add, 10f); SkillFx.Burst(player.position, 0.25f, 1.2f, new Color(0.9f, 0.2f, 0.3f, 0.6f), 0.25f, SkillFx.Glow); }
+                }
+            }
             // ★ 2026-10-30 鉄の大盾：防いだ数を数える（最大5）。数だけ武器が光る
             if (weaponData != null && weaponData.blockStackBonus > 0f && blockStacks < 5)
             {

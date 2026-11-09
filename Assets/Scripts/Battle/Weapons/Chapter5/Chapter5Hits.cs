@@ -170,6 +170,8 @@ public class BarrierPanel : MonoBehaviour
     float until;
     WeaponElement element;
     SpriteRenderer sr;
+    float pool, poolMax;      // ★ 2026-11-09 岩壁の護符：HP（一撃×倍率）。0なら hits 回で割れる前の作り
+    Sprite[] stages;          // ★ 無傷・ひび・崩れかけ
 
     public static bool CanPlace(Object owner, int max)
     {
@@ -177,6 +179,17 @@ public class BarrierPanel : MonoBehaviour
         int n = 0;
         foreach (BarrierPanel p in all) if (p.owner == owner) n++;
         return n < max;
+    }
+
+    // ★ 2026-11-09 岩壁の護符：HP を持つ壁（削り切られるまで残る。絵は残りで3段階）
+    public static void PlacePooled(Object owner, Vector3 at, Vector2 facing, float pool, float seconds, Sprite[] stages, WeaponElement element, bool enemySide)
+    {
+        Sprite first = stages != null && stages.Length > 0 ? stages[0] : null;
+        Place(owner, at, facing, 1, seconds, first, element, enemySide);
+        BarrierPanel p = all.Count > 0 ? all[all.Count - 1] : null;
+        if (p == null) return;
+        p.pool = p.poolMax = Mathf.Max(1f, pool); p.stages = stages;
+        if (first != null) { float k = 1.6f / Mathf.Max(0.01f, first.bounds.size.y); p.transform.localScale = new Vector3(k, k, 1f); }
     }
 
     public static void Place(Object owner, Vector3 at, Vector2 facing, int hits, float seconds, Sprite sprite, WeaponElement element, bool enemySide)
@@ -210,6 +223,20 @@ public class BarrierPanel : MonoBehaviour
             if (Vector2.Distance(b.transform.position, transform.position) > 0.6f) continue;
             SkillParticles.Burst(b.transform.position, new Color(0.7f, 0.85f, 1f, 0.9f), 6, 2f, 0.25f, 0.07f);
             if (enemySide) BattleEvents.RaiseEnemyBlocked(b.transform.position); else BattleEvents.RaisePlayerBlocked(b.transform.position);
+            if (poolMax > 0f)
+            {
+                // ★ 2026-11-09 守りの計算：壁のHPから弾HPを引く。足りなければ弾を削って壁が崩れる
+                if (pool < b.projectileHP) { b.projectileHP -= pool; pool = 0f; Break(); return; }
+                pool -= b.projectileHP;
+                ProjectileFall.Drop(b, transform.position);
+                if (stages != null && stages.Length > 1 && sr != null)
+                {
+                    int idx = Mathf.Clamp(Mathf.FloorToInt((1f - pool / poolMax) * stages.Length), 0, stages.Length - 1);
+                    sr.sprite = stages[idx];
+                }
+                if (pool <= 0f) { Break(); return; }
+                continue;
+            }
             Destroy(b.gameObject);
             hits--;
             if (hits <= 0) { Break(); return; }

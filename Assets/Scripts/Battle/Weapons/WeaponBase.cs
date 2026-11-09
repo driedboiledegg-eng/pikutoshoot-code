@@ -735,9 +735,15 @@ public abstract class WeaponBase : MonoBehaviour
             if (weaponData.paidHpPowerRate > 0f) damage += Chapter10Field.PaidBonus(playerCtrl, weaponData, this);   // ★ 10章
             if (weaponData.hpPowerRate > 0f) damage += playerCtrl.MaxHP * weaponData.hpPowerRate;
             if (weaponData.counterRate > 0f) damage += Chapter8Field.ConsumeStored(playerCtrl) * weaponData.counterRate;
+            // ★ 2026-11-09 血祷の聖槍：自分のHPが満タンに近いほど強い（満タンで fullHpPower、半分で1倍、0で lowHpPower）
+            if (weaponData.fullHpPower > 0f)
+            {
+                float r = playerCtrl.HPRatio;
+                damage *= r >= 0.5f ? Mathf.Lerp(1f, weaponData.fullHpPower, (r - 0.5f) * 2f) : Mathf.Lerp(weaponData.lowHpPower, 1f, r * 2f);
+            }
         }
-        // ★ 2026-11-02 5章：血の武器は攻撃するたびに最大HPの一部を払う
-        if (weaponData != null && weaponData.bloodCost > 0f && playerCtrl != null && holdSource == null)
+        // ★ 2026-11-02 5章：血の武器は攻撃するたびに最大HPの一部を払う（2026-11-09 血脈の数珠は当たった時に払う）
+        if (weaponData != null && weaponData.bloodCost > 0f && playerCtrl != null && holdSource == null && !weaponData.bloodCostOnHit)
         {
             playerCtrl.PayHP(playerCtrl.MaxHP * weaponData.bloodCost);
             SkillParticles.Burst(transform.position, new Color(0.9f, 0.1f, 0.15f, 0.9f), 5, 1.5f, 0.3f, 0.07f);

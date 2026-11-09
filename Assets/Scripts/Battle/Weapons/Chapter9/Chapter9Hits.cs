@@ -19,6 +19,26 @@ public static class Chapter9Hits
     }
     public static bool IsBig(EnemyController e) => e != null && IsBig(e.gameObject);
 
+    // ★ 2026-11-09 岩穿ちの投槍：敵の大きさに関係なく、同じ敵に当て続けるとひびが入り、crackHits 回目で大ダメージ
+    public static void CrackAny(WeaponData d, EnemyController enemy, float damage, WeaponElement element)
+    {
+        if (d == null || enemy == null || enemy.IsDeadNow) return;
+        if (!cracks.TryGetValue(enemy, out int n)) n = 0;
+        n++;
+        if (n >= d.crackHits)
+        {
+            cracks.Remove(enemy);
+            enemy.TakeDamage(damage * 2.5f, 0.5f, true, element);
+            SkillFx.Burst(enemy.transform.position, 0.4f, 1.8f, new Color(1f, 0.9f, 0.6f, 0.9f), 0.3f, SkillFx.Glow);
+            CameraShake.Shake(0.05f, 0.1f);
+        }
+        else
+        {
+            cracks[enemy] = n;
+            SkillParticles.Burst(enemy.transform.position, new Color(0.9f, 0.85f, 0.7f, 1f), 2 + n, 1.5f, 0.2f, 0.06f);
+        }
+    }
+
     public static void OnHitEnemy(WeaponData d, EnemyController enemy, float damage, WeaponElement element)
     {
         if (d == null || enemy == null) return;

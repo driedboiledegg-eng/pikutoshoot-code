@@ -283,6 +283,13 @@ public class ItemSheet : MonoBehaviour
         if (d.miasmaSeconds > 0f) lines.Add($"瘴気の雲：{d.miasmaSeconds:0.#}秒・毎秒 最大HPの{d.miasmaRate * 100f:0.#}%");
         if (d.curseMoveRate > 0f) lines.Add($"呪いの棘：動いた分だけ削る（{d.curseSeconds:0.#}秒）");
         if (d.bloodCostPerBulletHp > 0f) lines.Add("消した弾のHPに比例してHPを払う（0.5〜3%）");
+        if (d.finisherPower > 1f) lines.Add($"最後の1発が×{d.finisherPower:0.#}");
+        if (d.attackDownRate > 0f) lines.Add($"当てた敵の攻撃力を{d.attackDownRate * 100f:0}%下げる（{d.attackDownSeconds:0.#}秒）");
+        if (d.barrierPooled) lines.Add("壁はHPが尽きるまで残る（絵が3段階）");
+        if (d.enemyAttackPowerRate > 0f) lines.Add($"敵の攻撃力1につき+{d.enemyAttackPowerRate * 100f:0}%");
+        if (d.fullHpPower > 0f) lines.Add($"自分のHPが満タンで×{d.fullHpPower:0.#}、減るほど弱る（0で×{d.lowHpPower:0.#}）");
+        if (d.bloodCostOnHit) lines.Add("HPの払いは当てた時だけ");
+        if (d.oathShieldMax > 0f) lines.Add($"消した弾のHP分のシールド（上限 一撃×{d.oathShieldMax:0.#}）");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");

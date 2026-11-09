@@ -51,6 +51,8 @@ public static class RetiredContent
         "P6_Iaito", "P6_MagicHalberd", "P6_CoinBag", "P6_HiddenDagger", "P6_BindingChain", "P6_SpiralSpear",
         "E6_Iaito", "E6_MagicHalberd", "E6_CoinBag", "E6_HiddenDagger", "E6_BindingChain", "E6_SpiralSpear",
         "P7_Sling", "P7_BeastBoneHexShield", "E7_Sling", "E7_BeastBoneHexShield",
+        "P8_GreatShieldOfSalvation", "P8_GiantBeastBoneHammer", "P8_SandstormChakram", "P8_ChainOfOaths", "P8_TrueBoneHammer", "P8_TrueGreatShield",
+        "E8_GreatShieldOfSalvation", "E8_GiantBeastBoneHammer", "E8_SandstormChakram", "E8_ChainOfOaths", "E8_TrueBoneHammer", "E8_TrueGreatShield",
     };
 
     public static bool IsRetired(SkillData s) => s != null && Skills.Contains(s.name);

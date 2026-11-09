@@ -361,6 +361,10 @@ public class RangedWeapon : WeaponBase
             if (!BarrierPanel.CanPlace(this, weaponData.barrierPanels)) return;
             Vector3 from = transform.position;
             Vector3 at = Vector3.Lerp(player != null ? player.position : from, target.transform.position, 0.45f);
+            if (weaponData.barrierPooled)   // ★ 2026-11-09 岩壁の護符：HP（一撃×倍率）を持つ壁
+                BarrierPanel.PlacePooled(this, at, (Vector2)(target.transform.position - at), damage * BlockMultiplier, weaponData.barrierSeconds,
+                    weaponData.placedSprites, element, false);
+            else
             BarrierPanel.Place(this, at, (Vector2)(target.transform.position - at), weaponData.barrierHits, weaponData.barrierSeconds,
                 weaponData.barrierSprite, element, false);
             FaceDirection((at - from).normalized);

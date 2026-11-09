@@ -4,10 +4,10 @@ using UnityEngine;
 using static ChapterKit;
 
 // ★ 8章（教皇国の岩場）の武器・敵・アクセサリ・12ステージを作るメニュー（2026-11-02。案は docs/CHAPTER8_PLAN.md。値は【仮】）
-//   武器9：鍛錬の拳甲・救いの大盾・巨獣骨の大槌・不寝番の投槍・砂嵐の戦輪・誓いの鎖・巨獣骨の大槌・真・救いの大盾・真・武神の拳（全部が血の武器）
+//   武器11（2026-11-09 作り直し）：拳闘帯・岩穿ちの投槍・砂礫の弓・砕岩の投石器・祈石の杖・岩壁の護符・闘気の手甲・血祷の聖槍・血脈の数珠・血誓の腕輪・武神の血拳（血は5本）。枢機卿・司祭・司教は武器なし
 //   仕組み（Battle/Skills/Chapter8/Chapter8Field.cs）：体で撃つ（hpPowerRate）・返す拳（counterRate）。血の代償は5章の bloodCost
 //   【仮】救いの大盾の「HPが半分を切ると広がる」、砂嵐の戦輪の「砂の帯」、真の大盾の「盾ごと突進」は無い
-//   敵17：雑魚14（町の人2を含む）・修練院の長・枢機卿・教皇。1ステージで守護僧を初めて倒すと救いの大盾が必ず手に入る
+//   敵17：雑魚14（町の人2を含む）・修練院の長・枢機卿・教皇。1ステージで守護僧を初めて倒すと砕岩の投石器が必ず手に入る
 public static class Chapter8SetupMenu
 {
     [MenuItem("Tools/ストーリー/8章を作成（武器・敵・ステージ）")]
@@ -25,89 +25,112 @@ public static class Chapter8SetupMenu
         string Rt = Chapter0SetupMenu.RangedTemplate, Mt = Chapter0SetupMenu.MeleeTemplate, Dt = Chapter0SetupMenu.DefenseMeleeTemplate;
         WeaponElement B = WeaponElement.Blood;
 
-        WeaponData knuckles = k.Weapon("TrainingKnuckles", "training_knuckles", "鍛錬の拳甲", "修行僧の拳甲。血の武器。続けて当てるほど速く重くなる（6重ねまで）。1発ごとに最大HPの1%を払う。", WeaponRarity.C, B, Mt, SquareScale, w =>
+        // ━━━ 武器（2026-11-09 作り直し。docs/WEAPON_128_TALLY.md の8章。直す3・足す7・8章の岩壁の護符は5章の結界の魔導書の代わり。やめた物（救いの大盾・巨獣骨の大槌・砂嵐の戦輪・誓いの鎖・巨獣骨の大槌・真・救いの大盾・真）はもう作らない）━━━
+        // 絵は Assets/assets/weapons/v2/ch8_*.png。血の武器は待機（固まった血）と攻撃（広がる血）の2枚
+        Vector2 L = new Vector2(0.4f, 0.4f), M = new Vector2(0.55f, 0.55f), S = new Vector2(0.5f, 0.5f);
+        WeaponData wraps = k.Weapon("TrainingKnuckles", "v2:ch8_pugilist_wraps_idle", "拳闘帯", "戦司祭の拳闘帯。1体に素早く4発。4発目だけ重い（締めの一撃）。", WeaponRarity.C, WeaponElement.Physical, Mt, S, w =>
         {
-            Melee(w, MeleeMotion.Thrust, WeaponType.Attack); Orbit(w, 1.1f, 0.65f, 120f, 170f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.5f, 0.04f, 0.4f, 0.6f);
-            Power(w, 12f, 0.25f, 0.1f); Hits(w, 3); w.slashRadius = 0.7f; Targets(w, 1); w.rampPerHit = 0.15f; w.bloodCost = 0.01f;
-            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            Melee(w, MeleeMotion.Thrust, WeaponType.Attack); Orbit(w, 1.1f, 0.65f, 120f, 170f, 0.15f); Shape(w, 1f, 0f); Timing(w, 1.5f, 0.04f, 0.5f, 0.7f);
+            Power(w, 12f, 0.25f, 0.1f); Hits(w, 4); w.slashRadius = 0.7f; Targets(w, 1); w.finisherPower = 2f;
+            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.7f, 1f));
         });
-        WeaponData salvation = k.Weapon("GreatShieldOfSalvation", "great_shield_of_salvation", "救いの大盾", "守護僧の大盾。血の守り。血・物理・魔法の弾を全部消す。消すたびに最大HPの1%を払う。", WeaponRarity.C, B, Dt, SquareScale, w =>
+        WeaponData javelin = k.Weapon("VigilJavelin", "v2:ch8_rock_piercer_javelin_idle", "岩穿ちの投槍", "修行僧の投槍。同じ敵に当て続けるとひびが入り、4回目で大ダメージ。硬い敵向け。", WeaponRarity.C, WeaponElement.Physical, ThrowTemplate, L, w =>
         {
-            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.0f, 0.7f, 80f, 110f, 0.2f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.06f, 0.7f, 1.0f);
-            Power(w, 14f, 0.35f, 0.1f); Hits(w, 1); w.blockMultiplier = 8f; w.slashRadius = 1.0f; w.hitKnockback = 2f; w.bloodCost = 0.01f; w.tauntPull = true; w.rodPullRadius = 2.0f;
+            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.3f, 85f, 60f, 0.3f); Timing(w, 6.0f, 0.08f, 0.9f, 1.2f);
+            Power(w, 16f, 0.35f, 0.2f); Shot(w, 15f, 0f, 1, 0.5f); w.crackHits = 4; w.bloodCost = 0f;
+            Art(w, bullet: "ch8_rock_piercer_javelin_idle", bulletScale: 0.5f);
+            Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
+        });
+        WeaponData gravelBow = k.Weapon("GravelBow", "v2:ch8_gravel_bow_idle", "砂礫の弓", "砂漠の狩人の弓。小石のような弾を散弾でばらまく。近いほど全部当たって強い。", WeaponRarity.C, WeaponElement.Physical, Rt, L, w =>
+        {
+            Ranged(w, RangedMotion.Draw, WeaponType.Attack); Orbit(w, 1.2f, 2.2f, 80f, 55f, 0.3f); Timing(w, 5.0f, 0.1f, 1.2f, 1.6f);
+            Power(w, 7f, 0.16f, 0f); Shot(w, 13f, 0f, 1, 0.3f); w.spreadCount = 6; w.spreadAngle = 9f;
+            Art(w, bullet: "ch8_gravel_bow_bullet_pebble", bulletScale: 1.0f);
+            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.04f, 0f));
+        });
+        WeaponData rockBreaker = k.Weapon("RockBreakerSlingStaff", "v2:ch8_rock_breaker_sling_staff_idle", "砕岩の投石器", "守護僧の投石器。大きな岩を1発撃つ。1発の防ぐ力がとても大きく（一撃×12）、同格の大弾なら1発で砕ける。とても遅い。", WeaponRarity.R, WeaponElement.Physical, Rt, L, w =>
+        {
+            Ranged(w, RangedMotion.Throw, WeaponType.Defense); Orbit(w, 1.2f, 2.4f, 60f, 40f, 0.35f); Timing(w, 5.5f, 0.2f, 1.6f, 2.6f);
+            Power(w, 20f, 0.45f, 0.1f); Shot(w, 8f, 200f, 1, 1.5f); w.blockMultiplier = 12f;
+            Art(w, bullet: "ch8_rock_breaker_sling_staff_bullet_boulder", bulletScale: 1.0f);
+            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Reflect, 1f, 0f));
+        });
+        WeaponData prayerStaff = k.Weapon("PrayerStoneStaff", "v2:ch8_prayer_stone_staff_idle", "祈石の杖", "武神の巫女の杖。魔法の武器。当てた敵の攻撃力を3秒間3割下げる。敵の弾が弱くなるので守りの武器で消しやすくなる。", WeaponRarity.C, WeaponElement.Magic, Rt, L, w =>
+        {
+            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 70f, 50f, 0.3f); Timing(w, 6.0f, 0.1f, 1.3f, 1.7f);
+            Power(w, 14f, 0.32f, 0f); Shot(w, 11f, 0f, 1, 0.5f); w.attackDownRate = 0.3f; w.attackDownSeconds = 3f;
+            Art(w, bullet: "ch8_prayer_stone_staff_bullet_light", bulletScale: 0.8f);
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.2f, 0f), (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
+        });
+        WeaponData rockWall = k.Weapon("RockWallTalisman", "v2:ch8_rock_wall_talisman_idle", "岩壁の護符", "聖職者の護符。魔法の守り。魔法の弾が来る方へ光る岩の壁を1枚張る。壁はHP（一撃×10）を持ち、当たった弾のHP分だけ削れる。削り切られたら次を張るまで間がある。", WeaponRarity.C, WeaponElement.Magic, Rt, S, w =>
+        {
+            Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.1f, 2.0f, 70f, 50f, 0.3f); Timing(w, 4.5f, 0.1f, 1.5f, 2.5f);
+            Power(w, 10f, 0.25f, 0f); Shot(w, 10f, 0f, 1, 0.3f); w.blockMultiplier = 10f;
+            w.barrierPanels = 1; w.barrierHits = 1; w.barrierSeconds = 8f; w.barrierPooled = true;
+            Art(w, placed: new[] { "ch8_rock_wall_talisman_wall_1", "ch8_rock_wall_talisman_wall_2", "ch8_rock_wall_talisman_wall_3" });
+            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Reflect, 1f, 0f));
+        });
+        WeaponData spiritGauntlet = k.Weapon("FightingSpiritGauntlet", "v2:ch8_fighting_spirit_gauntlet_idle", "闘気の手甲", "不眠の行者の手甲。魔法の武器。殴った敵の攻撃力が高いほど威力が上がる（敵の闘気を返す）。", WeaponRarity.R, WeaponElement.Magic, Mt, S, w =>
+        {
+            Melee(w, MeleeMotion.Thrust, WeaponType.Attack); Orbit(w, 1.1f, 0.65f, 100f, 150f, 0.2f); Shape(w, 1f, 0f); Timing(w, 1.6f, 0.06f, 0.6f, 0.9f);
+            Power(w, 16f, 0.35f, 0.1f); Hits(w, 2); w.slashRadius = 0.75f; Targets(w, 1); w.enemyAttackPowerRate = 0.02f;
+            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.7f, 1f));
+        });
+        WeaponData holySpear = k.Weapon("BloodPrayerHolySpear", "v2:ch8_blood_prayer_holy_spear_idle", "血祷の聖槍", "大司教の聖槍。血の武器。自分の残りHPが満タンに近いほど威力が高い（満タンで1.5倍、半分で1倍、それ以下は下がる）。1投で最大HPの2%を払う。", WeaponRarity.SR, WeaponElement.Blood, ThrowTemplate, L, w =>
+        {
+            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.3f, 2.5f, 65f, 45f, 0.3f); Timing(w, 6.5f, 0.1f, 1.4f, 1.8f);
+            Power(w, 30f, 0.6f, 0.3f); Shot(w, 14f, 0f, 1, 1.2f); w.bloodCost = 0.02f; w.fullHpPower = 1.5f; w.lowHpPower = 0.6f;
+            Art(w, attack: "ch8_blood_prayer_holy_spear_attack", bullet: "ch8_blood_prayer_holy_spear_attack", bulletScale: 0.5f);
+            Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f));
+        });
+        WeaponData bloodBeads = k.Weapon("BloodlinePrayerBeads", "v2:ch8_bloodline_prayer_beads_idle", "血脈の数珠", "血の祈り手の数珠。血の武器。数珠の珠を1つずつ飛ばす。HPは撃つ時ではなく珠が敵に当たった時に払う（外した分は払わない）。1発1%。", WeaponRarity.C, WeaponElement.Blood, Rt, S, w =>
+        {
+            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.1f, 2.3f, 80f, 55f, 0.3f); Timing(w, 5.5f, 0.08f, 0.7f, 1.0f);
+            Power(w, 14f, 0.3f, 0.1f); Shot(w, 12f, 0f, 1, 0.4f); w.bloodCost = 0.01f; w.bloodCostOnHit = true;
+            Art(w, attack: "ch8_bloodline_prayer_beads_attack", bullet: "ch7_blood_sand_prayer_beads_bullet_bead", bulletScale: 0.9f);
+            Engrave(w, (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.SlowEnemy, 0.7f, 1.5f), (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
+        });
+        WeaponData oathBracelet = k.Weapon("BloodOathBracelet", "v2:ch8_blood_oath_bracelet_idle", "血誓の腕輪", "救済の尼僧の腕輪。血の守り。弾を消すたび、消した弾のHP分の「誓い」がたまり、次に自分が受けるダメージをたまった分だけ肩代わりする（上限 一撃×5）。消すたび最大HPの1%を払う。", WeaponRarity.R, WeaponElement.Blood, Dt, S, w =>
+        {
+            Melee(w, MeleeMotion.Swing, WeaponType.Defense); Orbit(w, 1.1f, 0.7f, 90f, 130f, 0.2f); Shape(w, 1f, 0f); Timing(w, 1.9f, 0.06f, 0.8f, 1.1f);
+            Power(w, 16f, 0.35f, 0.1f); Hits(w, 1); w.slashRadius = 0.9f; w.blockMultiplier = 3f; w.bloodCost = 0.01f; w.oathShieldMax = 5f;
+            Art(w, attack: "ch8_blood_oath_bracelet_shield");
             Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.06f, 0f), (UniqueEffectType.Reflect, 1f, 0f));
         });
-        WeaponData boneHammer = k.Weapon("GiantBeastBoneHammer", "giant_beast_bone_hammer", "巨獣骨の大槌", "戦司祭の大槌。血の武器。溜めて地面を打ち、周りに衝撃。威力は最大HPで決まる（体で撃つ）。1振りで最大HPの3%を払う。", WeaponRarity.C, B, Mt, LongScale, w =>
-        {
-            Melee(w, MeleeMotion.Smash, WeaponType.Attack); Orbit(w, 1.5f, 0.8f, 55f, 95f, 0.35f); Shape(w, 0.9f, 4f); Timing(w, 2.2f, 0.12f, 1.8f, 2.2f);
-            Power(w, 10f, 0.2f, 0.3f); Hits(w, 1); w.slashRadius = 1.3f; Targets(w, 5); w.hitKnockback = 2.5f; w.hpPowerRate = 0.25f; w.bloodCost = 0.03f; w.releaseShockwave = 2.2f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-        });
-        WeaponData javelin = k.Weapon("VigilJavelin", "vigil_javelin", "不寝番の投槍", "巡回兵の投槍。血の武器。休まずに投げ続ける。1本ずつは軽く、1本ごとに最大HPの0.5%を払う。", WeaponRarity.C, B, ThrowTemplate, LongScale, w =>
-        {
-            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.3f, 85f, 60f, 0.3f); Timing(w, 6.0f, 0.08f, 0.15f, 0.6f);
-            Power(w, 10f, 0.22f, 0.1f); Shot(w, 15f, 0f, 1, 0.5f); w.bloodCost = 0.005f;
-            Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.TripleShot, 1f, 0f));
-        });
-        WeaponData chakram = k.Weapon("SandstormChakram", "sandstorm_chakram", "砂嵐の戦輪", "砂漠の狩人の戦輪。血の武器。弧を描いて飛び、戻ってくる（砂の帯は作る途中）。1投ごとに最大HPの1%を払う。", WeaponRarity.C, B, ThrowTemplate, SquareScale, w =>
-        {
-            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 75f, 50f, 0.3f); Timing(w, 6.0f, 0.1f, 1.4f, 1.8f);
-            Power(w, 18f, 0.4f, 0.1f); Shot(w, 11f, 900f, 1, 0.8f); w.bloodCost = 0.01f;
-            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
-            WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Boomerang, 1f, 0f);
-        });
-        WeaponData oathChain = k.Weapon("ChainOfOaths", "chain_of_oaths", "誓いの鎖", "修練院の鍛冶の鎖。血の守り。周りに鎖を巡らせ、触れた弾を消し、近づいた敵を2秒絡め取って止める。絡め取るたびに最大HPの1%を払う。", WeaponRarity.C, B, Dt, SquareScale, w =>
-        {
-            Melee(w, MeleeMotion.Sweep, WeaponType.Defense); Orbit(w, 1.2f, 0.75f, 80f, 115f, 0.25f); Shape(w, 1f, 0f); Timing(w, 1.9f, 0.08f, 0.9f, 1.2f);
-            Power(w, 14f, 0.3f, 0.1f); Hits(w, 1); w.blockMultiplier = 6f; w.slashRadius = 1.3f; Targets(w, 3); w.pinSeconds = 2f; w.bloodCost = 0.01f;
-            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-        });
-        WeaponData trueHammer = k.Weapon("TrueBoneHammer", "true_bone_hammer", "巨獣骨の大槌・真", "修練院の長の大槌。打つたびに地面が割れ、割れ目が3秒残って上の敵を削り続ける。威力は最大HPで決まる。", WeaponRarity.R, B, Mt, LongScale, w =>
-        {
-            Melee(w, MeleeMotion.Smash, WeaponType.Attack); Orbit(w, 1.6f, 0.85f, 50f, 90f, 0.4f); Shape(w, 0.85f, 8f); Timing(w, 2.4f, 0.14f, 2.0f, 2.4f);
-            Power(w, 14f, 0.25f, 0.4f); Hits(w, 1); w.slashRadius = 1.5f; Targets(w, 6); w.hitKnockback = 2.5f; w.hpPowerRate = 0.35f; w.bloodCost = 0.03f; w.releaseShockwave = 2.4f;
-            w.fissureSeconds = 3f; w.fissureRadius = 1.0f; w.fissureDamageRate = 0.2f; w.fissureSprite = k.Fx("effect_a");
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.Lifesteal, 0.1f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-        });
-        WeaponData trueShield = k.Weapon("TrueGreatShield", "true_great_shield", "救いの大盾・真", "枢機卿の大盾。弾を消すたびに力をため、次の体当たりが強くなる（盾ごと突進する動きは作る途中）。", WeaponRarity.R, B, Dt, SquareScale, w =>
-        {
-            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.1f, 0.75f, 75f, 105f, 0.25f); Shape(w, 1f, 0f); Timing(w, 1.9f, 0.08f, 0.8f, 1.1f);
-            Power(w, 20f, 0.45f, 0.2f); Hits(w, 1); w.blockMultiplier = 10f; w.slashRadius = 1.2f; w.hitKnockback = 2.5f; w.bloodCost = 0.01f; w.tauntPull = true; w.rodPullRadius = 2.8f; w.blockStackBonus = 0.3f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Reflect, 1f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.Lifesteal, 0.08f, 0f));
-        });
-        WeaponData fist = k.Weapon("FistOfWarGod", "fist_of_war_god", "武神の拳", "教皇の拳。血の武器。受けたダメージを体にため、次の一撃で返す（ためた分がそのまま足される）。", WeaponRarity.SR, B, Mt, SquareScale, w =>
+        WeaponData fist = k.Weapon("FistOfWarGod", "v2:ch8_war_god_blood_fist_idle", "武神の血拳", "教皇の拳。血の武器。受けたダメージを体にため、次の一撃にためた分を全部乗せて返す（被弾が火力になる）。1撃で最大HPの2%を払う。", WeaponRarity.SR, WeaponElement.Blood, Mt, S, w =>
         {
             Melee(w, MeleeMotion.Thrust, WeaponType.Attack); Orbit(w, 1.3f, 0.75f, 90f, 130f, 0.2f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.08f, 1.0f, 1.4f);
             Power(w, 30f, 0.6f, 0.3f); Hits(w, 2); w.slashRadius = 0.9f; Targets(w, 2); w.hitKnockback = 2.5f; w.counterRate = 1f; w.bloodCost = 0.02f;
+            Art(w, attack: "ch8_war_god_blood_fist_attack");
             Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Lifesteal, 0.1f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.ExtraSlash, 1f, 0f));
         });
-        k.Thrown(javelin, "Projectile_VigilJavelin", 0.9f); k.Thrown(chakram, "Projectile_SandstormChakram", 0.8f);
 
-        WeaponData eKnuckles = k.EnemyCopy(knuckles), eSalvation = k.EnemyCopy(salvation), eBone = k.EnemyCopy(boneHammer), eJavelin = k.EnemyCopy(javelin),
-            eChakram = k.EnemyCopy(chakram), eOath = k.EnemyCopy(oathChain), eTrueHammer = k.EnemyCopy(trueHammer), eTrueShield = k.EnemyCopy(trueShield), eFist = k.EnemyCopy(fist);
-        WeaponData eSword = Load("Assets/Resources/WeaponData/Chapter2/E2_SlenderSword.asset");
-        WeaponData eWarHammer = Load("Assets/Resources/WeaponData/Chapter3/E3_WarHammer.asset");
+        WeaponData eWraps = k.EnemyCopy(wraps), eJavelin = k.EnemyCopy(javelin), eGravel = k.EnemyCopy(gravelBow), eRockBreaker = k.EnemyCopy(rockBreaker),
+            ePrayer = k.EnemyCopy(prayerStaff), eRockWall = k.EnemyCopy(rockWall), eSpiritGauntlet = k.EnemyCopy(spiritGauntlet), eHolySpear = k.EnemyCopy(holySpear),
+            eBloodBeads = k.EnemyCopy(bloodBeads), eOath = k.EnemyCopy(oathBracelet), eFist = k.EnemyCopy(fist);
+        WeaponData eSword = Load("Assets/Resources/WeaponData/Chapter2/E2_ForestKnightSword.asset");   // 森葉の剣（町の人）
+        WeaponData eWarHammer = Load("Assets/Resources/WeaponData/Chapter3/E3_WarHammer.asset");      // 鉄槌（町の人・修練院の鍛冶）
 
         AccessoryData chalice = k.Accessory("BloodChalice_Data", "blood_chalice", "血の聖杯", "枢機卿の聖杯。会心で回復する【仮：与えたダメージで少し回復する効果は後で】", 2, AccessoryEffectType.CriticalRateUp, new[] { 0.05f, 0.01f, 0.01f, 0.01f, 0.03f });
         AccessoryData beads = k.Accessory("WarGodBeads_Data", "war_god_beads", "武神の数珠", "教皇の数珠。会心の倍率が上がる【仮：会心で回復する効果は後で】", 2, AccessoryEffectType.CriticalDamageUp, new[] { 0.2f, 0.05f, 0.05f, 0.05f, 0.15f });
 
         EnemyMovementType St = EnemyMovementType.Straight, Kd = EnemyMovementType.KeepDistance, Ch = EnemyMovementType.Charge;
-        GameObject monk = k.Enemy("修行僧", "c8_monk", "Profile_C8Monk", EnemyClass.C, 200f, 0.75f, 16f, 34, 5f, Ch, null, eKnuckles);
-        GameObject guardian = k.Enemy("守護僧", "c8_guardian_monk", "Profile_C8GuardianMonk", EnemyClass.C, 240f, 0.55f, 13f, 34, 9f, St, null, eSalvation, FirstDrop);
-        GameObject warPriest = k.Enemy("戦司祭", "c8_war_priest", "Profile_C8WarPriest", EnemyClass.C, 260f, 0.55f, 18f, 36, 8f, St, null, eBone);
-        GameObject smith = k.Enemy("修練院の鍛冶", "c8_temple_smith", "Profile_C8TempleSmith", EnemyClass.C, 230f, 0.55f, 14f, 34, 8f, St, null, eOath);
+        GameObject monk = k.Enemy("修行僧", "c8_monk", "Profile_C8Monk", EnemyClass.C, 200f, 0.75f, 16f, 34, 5f, Kd, eJavelin, null);
+        GameObject guardian = k.Enemy("守護僧", "c8_guardian_monk", "Profile_C8GuardianMonk", EnemyClass.C, 240f, 0.55f, 13f, 34, 9f, Kd, eRockBreaker, null, FirstDrop);
+        GameObject warPriest = k.Enemy("戦司祭", "c8_war_priest", "Profile_C8WarPriest", EnemyClass.C, 260f, 0.55f, 18f, 36, 8f, Ch, null, eWraps);
+        GameObject smith = k.Enemy("修練院の鍛冶", "c8_temple_smith", "Profile_C8TempleSmith", EnemyClass.C, 230f, 0.55f, 14f, 34, 8f, St, null, eWarHammer);
         GameObject patrol = k.Enemy("巡回兵", "c8_patrol", "Profile_C8Patrol", EnemyClass.C, 150f, 0.6f, 15f, 32, 4f, Kd, eJavelin, null);
-        GameObject hunter = k.Enemy("砂漠の狩人", "c8_desert_hunter", "Profile_C8DesertHunter", EnemyClass.C, 150f, 0.6f, 16f, 32, 4f, Kd, eChakram, null);
+        GameObject hunter = k.Enemy("砂漠の狩人", "c8_desert_hunter", "Profile_C8DesertHunter", EnemyClass.C, 150f, 0.6f, 16f, 32, 4f, Kd, eGravel, null);
         GameObject townsman = k.Enemy("町の人（人間）", "c8_townsman", "Profile_C8Townsman", EnemyClass.C, 180f, 0.7f, 15f, 30, 5f, St, null, eSword);
         GameObject townDwarf = k.Enemy("町の人（ドワーフ）", "c8_town_dwarf", "Profile_C8TownDwarf", EnemyClass.C, 220f, 0.6f, 16f, 30, 8f, St, null, eWarHammer);
-        GameObject bloodPriest = k.Enemy("血の司祭", "c8_blood_priest", "Profile_C8BloodPriest", EnemyClass.C, 160f, 0.5f, 14f, 36, 4f, Kd, null, null);
+        GameObject bloodPriest = k.Enemy("血の司祭", "c8_blood_priest", "Profile_C8BloodPriest", EnemyClass.C, 160f, 0.5f, 14f, 36, 4f, Kd, eRockWall, null);
         GameObject bloodBishop = k.Enemy("血の司教", "c8_blood_bishop", "Profile_C8BloodBishop", EnemyClass.C, 200f, 0.5f, 15f, 40, 5f, Kd, null, null);
-        GameObject supplicant = k.Enemy("血の祈り手", "c8_blood_supplicant", "Profile_C8BloodSupplicant", EnemyClass.C, 180f, 0.55f, 14f, 36, 5f, Kd, null, null);
-        GameObject maiden = k.Enemy("武神の巫女", "c8_war_shrine_maiden", "Profile_C8WarShrineMaiden", EnemyClass.C, 170f, 0.55f, 13f, 38, 4f, Kd, null, null);
-        GameObject ascetic = k.Enemy("不眠の行者", "c8_sleepless_ascetic", "Profile_C8SleeplessAscetic", EnemyClass.C, 190f, 0.6f, 15f, 34, 5f, St, null, eKnuckles);
-        GameObject nun = k.Enemy("救済の尼僧", "c8_salvation_nun", "Profile_C8SalvationNun", EnemyClass.C, 160f, 0.5f, 12f, 36, 4f, Kd, null, null);
-        GameObject trainingHead = k.Enemy("修練院の長", "c8_training_head", "Profile_C8TrainingHead", EnemyClass.B, 900f, 0.55f, 24f, 120, 14f, St, null, eTrueHammer, o => Big(o, 0.44f));
-        GameObject cardinal = k.Enemy("枢機卿", "c8_cardinal", "Profile_C8Cardinal", EnemyClass.B, 1000f, 0.5f, 22f, 130, 16f, St, null, eTrueShield, o => { Big(o, 0.44f); Hold(o, chalice); });
+        GameObject supplicant = k.Enemy("血の祈り手", "c8_blood_supplicant", "Profile_C8BloodSupplicant", EnemyClass.C, 180f, 0.55f, 14f, 36, 5f, Kd, eBloodBeads, null);
+        GameObject maiden = k.Enemy("武神の巫女", "c8_war_shrine_maiden", "Profile_C8WarShrineMaiden", EnemyClass.C, 170f, 0.55f, 13f, 38, 4f, Kd, ePrayer, null);
+        GameObject ascetic = k.Enemy("不眠の行者", "c8_sleepless_ascetic", "Profile_C8SleeplessAscetic", EnemyClass.C, 190f, 0.6f, 15f, 34, 5f, Ch, null, eSpiritGauntlet);
+        GameObject nun = k.Enemy("救済の尼僧", "c8_salvation_nun", "Profile_C8SalvationNun", EnemyClass.C, 160f, 0.5f, 12f, 36, 4f, St, null, eOath);
+        GameObject trainingHead = k.Enemy("修練院の長", "c8_training_head", "Profile_C8TrainingHead", EnemyClass.B, 900f, 0.55f, 24f, 120, 14f, Kd, eHolySpear, null, o => Big(o, 0.44f));
+        GameObject cardinal = k.Enemy("枢機卿", "c8_cardinal", "Profile_C8Cardinal", EnemyClass.B, 1000f, 0.5f, 22f, 130, 16f, St, null, null, o => { Big(o, 0.44f); Hold(o, chalice); });
         GameObject pope = k.Enemy("教皇", "c8_pope", "Profile_C8Pope", EnemyClass.A, 1500f, 0.7f, 30f, 240, 14f, Ch, null, eFist, o => { Big(o, 0.46f); Hold(o, beads); });
         k.Portrait("Profile_C8Pope", "pope");
         foreach (string p in new[] { "Profile_C8TrainingHead", "Profile_C8Cardinal", "Profile_C8Pope" }) Entrance(p);

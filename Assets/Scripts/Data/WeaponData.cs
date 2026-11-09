@@ -560,6 +560,26 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("守りの弾が消した弾HP1につき払う最大HPの割合（血砂の数珠＝0.0002：弾HP100で2%。0.5〜3%にはさまれる。0なら無し）")]
     public float bloodCostPerBulletHp;
 
+    [Header("=== 2026-11-09 8章の個性（拳闘帯・岩穿ちの投槍・祈石の杖・岩壁の護符・闘気の手甲・血祷の聖槍・血脈の数珠・血誓の腕輪）===")]
+    [Tooltip("続けて振る斬撃の最後の1発の威力の倍率（拳闘帯＝2。0なら無し）")]
+    public float finisherPower;
+    [Tooltip("当てた敵の攻撃力を下げる割合（祈石の杖＝0.3。0なら無し）")]
+    public float attackDownRate;
+    [Tooltip("攻撃力を下げている秒数")]
+    public float attackDownSeconds = 3f;
+    [Tooltip("光の板（barrierPanels）を「HP（一撃×守りの倍率）を持ち、当たった弾のHP分だけ削れる」計算にする（岩壁の護符）。絵は placedSprites（無傷・ひび・崩れかけ）")]
+    public bool barrierPooled;
+    [Tooltip("殴った敵の攻撃力1につき威力がこの割合増える（闘気の手甲＝0.02。0なら無し）")]
+    public float enemyAttackPowerRate;
+    [Tooltip("自分のHPが満タンの時の威力の倍率（血祷の聖槍＝1.5。半分で1倍、それ以下は lowHpPower へ。0なら無し）")]
+    public float fullHpPower;
+    [Tooltip("自分のHPが0に近い時の威力の倍率")]
+    public float lowHpPower = 0.6f;
+    [Tooltip("血の払い（bloodCost）を撃つ時ではなく弾が当たった時に払う（血脈の数珠）")]
+    public bool bloodCostOnHit;
+    [Tooltip("弾を消すたび、消した弾のHP分のシールド（次に受けるダメージを肩代わり）がたまる。上限＝一撃×この倍率（血誓の腕輪＝5。0なら無し）")]
+    public float oathShieldMax;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

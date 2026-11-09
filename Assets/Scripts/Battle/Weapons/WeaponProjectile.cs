@@ -559,6 +559,13 @@ public class WeaponProjectile : MonoBehaviour
                     if (source.impactShockRadius > 0f) Chapter4Hits.ImpactShock(transform.position, source, perHitDamage, element);
                     if (source.stickySeconds > 0f && !enemy.isObjective) StickyTalisman.Attach(enemy, source, perHitDamage, element, source.stickySeconds);   // ★ 影札
                     if (source.miasmaSeconds > 0f) MiasmaCloud.Place(transform.position, source, element, transform.lossyScale);   // ★ 瘴気の呪玉
+                    // ★ 2026-11-09 8章：血脈の数珠（当たった時に払う）・祈石の杖（攻撃ダウン）
+                    if (source.bloodCostOnHit && source.bloodCost > 0f && PlayerController.Current != null)
+                    {
+                        PlayerController.Current.PayHP(PlayerController.Current.MaxHP * source.bloodCost);
+                        SkillParticles.Burst(transform.position, new Color(0.9f, 0.1f, 0.15f, 0.9f), 4, 1.5f, 0.25f, 0.07f);
+                    }
+                    if (source.attackDownRate > 0f && !enemy.isObjective) SkillStatus.Of(enemy).Add(source.attackDownSeconds, power: 1f - source.attackDownRate);
                     if (source.bleedPerHit > 0f && !enemy.isObjective) Chapter7Hits.AddPoison(enemy, Mathf.Max(1f, perHitDamage * source.bleedPerHit), 3, 4f);   // ★ 出血（毒の仕組み）
                 }
                 if (source != null && source.stunOnHit > 0f && !isEnemyProjectile && !enemy.isObjective && source.moveType == WeaponMoveType.Ranged)
@@ -570,6 +577,7 @@ public class WeaponProjectile : MonoBehaviour
                 HitFeedback(enemy);   // ★ 2026-10-26 当たった手応え
                 if (source != null) Chapter2Hits.OnProjectileHitEnemy(source, enemy);   // ★ 2026-11-08 2章 森枝の杖
                 if (!isEnemyProjectile) BattleEvents.RaiseEnemyHitByPlayer(source, enemy);   // ★ 2026-11-08 結晶の杖が数える
+                if (source != null && !isEnemyProjectile && source.crackHits > 0) Chapter9Hits.CrackAny(source, enemy, perHitDamage, element);   // ★ 2026-11-09 岩穿ちの投槍：大きさに関係なくひび
                 if (source != null) Chapter5Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current, transform.position, element);   // ★ 2026-11-02 5章
                 if (source != null) Chapter6Hits.OnHitEnemy(source, enemy);   // ★ 6章 金貨袋・鎖
                 if (source != null) Chapter7Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current);   // ★ 7章 毒・縫い止め
