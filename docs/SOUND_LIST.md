@@ -19,7 +19,7 @@
 | `bgm_battle_ch1` | 1章の戦闘 | — |
 | `bgm_boss` | ボス・中ボスの Wave | — |
 
-- 戦闘は `bgm_battle_ch0`（0章）・`bgm_battle_ch1`（1章）→ 無ければ `bgm_battle` → 無ければステージに設定してある曲
+- 戦闘は、ステージ専用 `bgm_battle_ch<章>_s<何番目>`（例：`bgm_battle_ch0_s1`）→ 章の `bgm_battle_ch0`（0章）・`bgm_battle_ch1`（それ以外の章。章ごとに分けるのはこれから）→ `bgm_battle` → ステージに設定してある曲（Sound.BattleBgmNames。2026-11-09）
 - ボス・中ボスの Wave で `bgm_boss` があれば切り替える
 
 ## 効果音
