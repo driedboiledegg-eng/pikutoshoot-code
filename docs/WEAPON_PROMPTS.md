@@ -7,8 +7,10 @@
 ## 共通の書き出し（武器のシート）
 → `ArtSource/raw/weapons/v2/<名前>.png`
 ```
-Pixel art weapon sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, readable silhouettes, no text, no hands, no characters. The sheet is ONE horizontal row of equal square cells with wide magenta gaps so nothing touches; each cell holds exactly one sprite centered. Long weapons are drawn upright (tip up). Keep every sprite in the same style, palette and light direction so they match in game. Draw the cells in this exact order:
+Pixel art weapon sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, dark fantasy tone: muted, desaturated earthy palette, low saturation, heavy shadows, weathered and battle-worn surfaces (scratches, chips, rust, salt stains, frayed rope), thin 1-pixel dark outlines, small sharp highlights only, NO sparkles, NO stars, NO glossy rounded cartoon shapes, NO cute proportions; silhouettes are lean and angular with realistic proportions, like gritty 16-bit RPG equipment. Any magic glow is dim and smoky rather than bright and sparkly. No text, no hands, no characters. The sheet is ONE horizontal row of equal square cells with wide magenta gaps so nothing touches; each cell holds exactly one sprite centered. Long weapons are drawn upright (tip up). Keep every sprite in the same style, palette and light direction so they match in game. Draw the cells in this exact order:
 ```
+2026-11-08 1回目の生成（11枚）は升の並びは狙いどおりだったが、色が鮮やかで丸く、キラキラが付いて可愛すぎた。上の書き出しは「暗い・くすんだ・使い込んだ・角張った・キラキラ無し」に直した版。直す前の書き出しは git の fde073b6 にある。
+
 上の書き出しの後に、それぞれ次の行を付ける（升の数と中身）。
 
 ### 1章 失われた海底大陸（11本・17升）
