@@ -118,6 +118,9 @@ public class ChapterKit
         w.strongHoming = 0f; w.homingAccel = 0.6f; w.sizePowerRate = 0f; w.crackAnySize = false; w.skyBoltRadius = 0f; w.skyBoltDelay = 0.7f; w.hpRatioHits = 0;
         w.fragmentCount = 0; w.fragmentRate = 0.4f; w.trailSeconds = 0f; w.trailRate = 0.15f; w.fallFromAbove = false; w.moonCycleSeconds = 0f; w.moonMinMultiplier = 3f;
         w.afterimageSeconds = 0f; w.twinOrbitGuard = false; w.grindOrbitRadius = 0f; w.placeGuardTrap = false; w.laneFlow = false; w.talismanReflect = false; w.percentMaxHpDamage = 0f;
+        w.twinTargetShot = false; w.twinTargetRate = 0.7f; w.wideShotScale = 0f; w.unyielding = false; w.killGrowthPer = 0; w.killGrowthMax = 0.5f; w.soulLinkSeconds = 0f; w.soulLinkRate = 0.5f;
+        w.targetStrongest = false; w.strongestBonus = 0.5f; w.orbitLapGuard = false; w.silenceSeconds = 0f; w.executeByOwnHp = false; w.payShortfall = false;
+        w.windJumps = 0; w.barrierBreakRate = 0f; w.starfallAll = false; w.shadowSinkSeconds = 0f; w.bloodMarkSeconds = 0f; w.bloodMarkRate = 0.3f; w.hpRatioTempo = false; w.blockToPower = false;
         w.armorShred = 0f; w.stunOnHit = 0f; w.releaseShockwave = 0f; w.fissureSeconds = 0f; w.spinRounds = 0; w.spinPull = 0f;
         w.blockStackBonus = 0f; w.spinGuardSeconds = 0f; w.fuseSeconds = 0f; w.releaseVolley = 0; w.bannerSeconds = 0f; w.twinStrike = false;
         w.pullDistance = 0f; w.pierceBehind = 0f; w.steamBurstRadius = 0f; w.rampPerHit = 0f; w.grindSeconds = 0f; w.grindDamageRate = 0.25f;

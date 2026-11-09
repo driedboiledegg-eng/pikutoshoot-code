@@ -628,6 +628,56 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("当てた敵の最大HPのこの割合を追加で削る（月蝕の短剣＝0.03。大きい敵は1/3。0なら無し）")]
     public float percentMaxHpDamage;
 
+    // ★ 2026-11-09 11章の作り直し（Battle/Weapons/Chapter11/）
+    [Header("=== 2026-11-09 11章の個性（朽ちた英雄弓・戦魂の軍旗・霊槍・魂火の魔導書・魂縛の鎖・英雄の血槍・英霊の血輪・賢聖の血典・救世の血剣・不滅の血盾）===")]
+    [Tooltip("近い敵2体を同時に狙い、1本ずつ放つ。1体しかいなければ2本ともその敵へ（朽ちた英雄弓）")]
+    public bool twinTargetShot;
+    [Tooltip("2本の各威力（一撃×。朽ちた英雄弓＝0.7）")]
+    public float twinTargetRate = 0.7f;
+    [Tooltip("弾を横にこの倍率で広げる（戦魂の軍旗＝2。横に並んだ弾をまとめて消す。0なら無し）")]
+    public float wideShotScale;
+    [Tooltip("持っていると、HPが0になった時に1回だけHP3割で立ち上がる（1ステージに1回。霊槍）")]
+    public bool unyielding;
+    [Tooltip("そのステージで倒れた敵がこの数増えるごとに威力+1割（魂火の魔導書＝10。0なら無し）")]
+    public int killGrowthPer;
+    [Tooltip("倒れた敵で伸びる上限（0.5＝+5割）")]
+    public float killGrowthMax = 0.5f;
+    [Tooltip("斬った2体を鎖で繋ぎ、片方が受けたダメージの一部がもう片方にも入る秒数（魂縛の鎖＝4。0なら無し）。鎖の絵は partSprites[0]")]
+    public float soulLinkSeconds;
+    [Tooltip("繋いだ相手に入る割合")]
+    public float soulLinkRate = 0.5f;
+    [Tooltip("攻撃力が一番高い敵を優先して狙う（英雄の血槍）")]
+    public bool targetStrongest;
+    [Tooltip("一番攻撃力の高い敵への威力の上乗せ（0.5＝+5割）")]
+    public float strongestBonus = 0.5f;
+    [Tooltip("投げた輪が自分の周りを大きく1周して手元へ戻り、円周上の弾を削り続ける（輪全体で一撃×blockMultiplier。英霊の血輪）。戻るまで次を投げない。輪の絵は projectileSprite")]
+    public bool orbitLapGuard;
+    [Tooltip("守りの弾が消した弾を撃った敵が、この秒数、次の弾を撃てない（賢聖の血典＝2。0なら無し）。消すたび bloodCost を払う")]
+    public float silenceSeconds;
+    [Tooltip("当てた敵の残りHPが自分の残りHPより少なければ必ず倒す。大きい敵には残りHPの1割（救世の血剣）")]
+    public bool executeByOwnHp;
+    [Tooltip("一振りの防ぐ力で足りない分を持ち主のHPで払って必ず消す（足りない弾HP100につき最大HPの1%。不滅の血盾）")]
+    public bool payShortfall;
+
+    // ★ 2026-11-09 12章の作り直し（Battle/Weapons/Chapter12/）
+    [Header("=== 2026-11-09 12章の個性（天翔の風槍・大地の守護盾・星光の魔杖・月影の魔盾・血盟の聖典・血盟の聖弓・聖樹の木剣）===")]
+    [Tooltip("貫いた敵から風に乗って次の敵へ跳び、最大この数の敵を威力を落とさず渡る（天翔の風槍＝3。0なら無し）。跳ぶ時の風の絵は placedSprites[0]")]
+    public int windJumps;
+    [Tooltip("HPを持つ壁（barrierPooled）が削り切られた時、周りの敵にこの割合（壁のHP×）のダメージ（大地の守護盾＝0.3。0なら無し）。砕ける絵は splitSprite")]
+    public float barrierBreakRate;
+    [Tooltip("弾の代わりに、射程内の敵全員の上に星の光を一度に降らせる（星光の魔杖）。降る光の絵は placedSprites[0]")]
+    public bool starfallAll;
+    [Tooltip("盾が触れた魔法の弾を影に沈め、この秒数、盾の防ぐ力（一撃×blockMultiplier）で削り続ける。削り切れなければ元の場所に戻る。一度に3発まで（月影の魔盾＝2。0なら無し）。影の池の絵は placedSprites[0]")]
+    public float shadowSinkSeconds;
+    [Tooltip("玉を当てた敵に血の印。印のある敵は血の武器全部から受けるダメージが増える秒数（血盟の聖典＝4。0なら無し）。印の絵は placedSprites[0]")]
+    public float bloodMarkSeconds;
+    [Tooltip("印のある敵への血の武器の上乗せ（0.3＝+3割）")]
+    public float bloodMarkRate = 0.3f;
+    [Tooltip("自分の残りHPの割合で性格が変わる：満タンに近いほど速く軽く、減るほど遅く重く（総ダメージはほぼ同じ。血盟の聖弓）。重い矢の絵は bigShotSprite")]
+    public bool hpRatioTempo;
+    [Tooltip("払った弾のHPの分だけ、次の一振りの敵へのダメージが増える（聖樹の木剣）。消すたび bloodCost を払う")]
+    public bool blockToPower;
+
     [Header("=== レベルデータ（Lv1〜5）===")]
     [Tooltip("レベル1〜5のデータ（必ず5つ設定）")]
     public WeaponLevelData[] levelData =

@@ -51,6 +51,14 @@ public class WeaponProjectile : MonoBehaviour
         Destroy(gameObject);
     }
 
+    // ★ 2026-11-09 天翔の風槍：刻印に関係なく、貫いた敵から次の敵へ威力を落とさず跳ぶ（跳ねる仕組みを使う。回数は渡る敵の数−1）
+    public void SetWindJumps(int enemies)
+    {
+        if (enemies <= 1) return;
+        isBouncing = true;
+        remainingBounces = Mathf.Max(remainingBounces, enemies - 1);
+    }
+
     // ★ 2026-11-09 星屑の礫：当たった所で小さな破片に割れて周りに散る（割れた元の敵には当たらない）
     void SpawnFragments(EnemyController hitEnemy)
     {
@@ -604,6 +612,9 @@ public class WeaponProjectile : MonoBehaviour
                     if (source.armorPowerRate > 0f) perHitDamage *= 1f + source.armorPowerRate * Mathf.Max(0f, enemy.defensePower);
                     if (source.sizePowerRate > 0f) perHitDamage *= 1f + source.sizePowerRate * Chapter9Hits.SizeSteps(enemy);   // ★ 2026-11-09 巨獣の角投げ：大きい敵ほど痛い
                     if (source.fragmentCount > 0 && !fragmentChild) SpawnFragments(enemy);   // ★ 2026-11-09 星屑の礫：割れて散る
+                    // ★ 2026-11-09 11章 英雄の血槍：一番攻撃力の高い敵に+。12章 血盟の聖典：血の印
+                    if (source.targetStrongest && Chapter11Hits.IsStrongest(enemy)) { perHitDamage *= 1f + source.strongestBonus; SkillParticles.Burst(transform.position, new Color(0.9f, 0.2f, 0.2f, 0.9f), 5, 2f, 0.25f, 0.07f); }
+                    if (source.bloodMarkSeconds > 0f && !enemy.isObjective) BloodMark.Apply(enemy, source);
                     if (source.alchemyBurstRadius > 0f && source.moveType == WeaponMoveType.Ranged)
                     {
                         bool red = shotIndex % 2 == 1;
@@ -691,6 +702,7 @@ public class WeaponProjectile : MonoBehaviour
 
                     if (isHoming)
                         homingTarget = nextEnemy.transform;
+                    if (source != null && source.windJumps > 0) WindGust.Show(transform.position, source, transform.lossyScale);   // ★ 2026-11-09 天翔の風槍：風の渦
 
                     GameLog.Verbose($"🏀 跳弾！ 残り:{remainingBounces}回");
                     return;
@@ -858,6 +870,12 @@ public class WeaponProjectile : MonoBehaviour
         GameLog.Verbose($"🛡️ 防弾残りHP：{defender.projectileHP}");
 
         // 反射チェック
+        // ★ 2026-11-09 賢聖の血典：消した弾を撃った敵は silenceSeconds、次を撃てない。消すたび bloodCost を払う
+        if (!defender.isEnemyProjectile && defender.source != null && defender.source.silenceSeconds > 0f)
+        {
+            if (attacker.ownerEnemy != null && !attacker.ownerEnemy.IsDeadNow) MeleeWeapon.DelayEnemyAttack(attacker.ownerEnemy, defender.source.silenceSeconds);
+            if (defender.source.bloodCost > 0f && PlayerController.Current != null) PlayerController.Current.PayHP(PlayerController.Current.MaxHP * defender.source.bloodCost);
+        }
         // ★ 2026-11-09 血星の護符：削り切った弾を血の弾に変えて敵へ撃ち返す（敵の守りの弾をすり抜ける）。撃ち返すたび bloodCost を払う
         if (!defender.isEnemyProjectile && defender.source != null && defender.source.talismanReflect)
         {

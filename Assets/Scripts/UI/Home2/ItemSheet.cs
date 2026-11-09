@@ -308,6 +308,25 @@ public class ItemSheet : MonoBehaviour
         if (d.laneFlow) lines.Add("流れの上の弾は環へ流されて削られ、敵は遅くなる");
         if (d.talismanReflect) lines.Add("削り切った弾を血の弾にして撃ち返す（敵の守りを抜ける）");
         if (d.percentMaxHpDamage > 0f) lines.Add($"当てた敵の最大HPの{d.percentMaxHpDamage * 100f:0.#}%も削る（大きい敵は1/3）");
+        // ★ 2026-11-09 11章
+        if (d.twinTargetShot) lines.Add($"近い敵2体を同時に狙って1本ずつ（各 一撃×{d.twinTargetRate:0.#}）");
+        if (d.wideShotScale > 1f) lines.Add("横に広い弾（並んだ弾をまとめて消す）");
+        if (d.unyielding) lines.Add("HPが0になった時、1ステージに1回だけHP3割で立ち上がる");
+        if (d.killGrowthPer > 0) lines.Add($"ステージで倒れた敵{d.killGrowthPer}体ごとに威力+1割（上限+{d.killGrowthMax * 100f:0}%）");
+        if (d.soulLinkSeconds > 0f) lines.Add($"斬った2体を鎖で繋ぎ、受けたダメージの{d.soulLinkRate * 100f:0}%を分け合う（{d.soulLinkSeconds:0.#}秒）");
+        if (d.targetStrongest) lines.Add($"攻撃力が一番高い敵を優先して狙い、その敵に+{d.strongestBonus * 100f:0}%");
+        if (d.orbitLapGuard) lines.Add($"輪が自分の周りを1周して戻り、円周上の弾を削る（一撃×{d.blockMultiplier:0.#}）");
+        if (d.silenceSeconds > 0f) lines.Add($"消した弾を撃った敵は{d.silenceSeconds:0.#}秒、次を撃てない");
+        if (d.executeByOwnHp) lines.Add("当てた敵の残りHPが自分の残りHPより少なければ倒す（大きい敵は残りHPの1割）");
+        if (d.payShortfall) lines.Add("防ぐ力で足りない分をHPで払って必ず消す（弾HP100につき1%）");
+        // ★ 2026-11-09 12章
+        if (d.windJumps > 0) lines.Add($"貫いた敵から次の敵へ風に乗って跳ぶ（最大{d.windJumps}体・威力そのまま）");
+        if (d.barrierBreakRate > 0f) lines.Add("壁が削り切られると砕けて周りの敵にダメージ");
+        if (d.starfallAll) lines.Add("射程内の敵全員に一度に星の光が降る");
+        if (d.shadowSinkSeconds > 0f) lines.Add($"触れた弾を影に沈めて{d.shadowSinkSeconds:0.#}秒削る（3発まで。削り切れなければ戻る）");
+        if (d.bloodMarkSeconds > 0f) lines.Add($"当てた敵に血の印：血の武器からのダメージ+{d.bloodMarkRate * 100f:0}%（{d.bloodMarkSeconds:0.#}秒）");
+        if (d.hpRatioTempo) lines.Add("自分のHPが多いほど速く軽く、減るほど遅く重い");
+        if (d.blockToPower) lines.Add("払った弾のHPの分だけ次の一振りが重くなる");
         if (d.pierceBehind > 0f) lines.Add($"後ろまで貫く：{d.pierceBehind:0.#}");
         if (d.steamBurstRadius > 0f) lines.Add($"蒸気の爆発：半径 {d.steamBurstRadius:0.#}");
         if (d.rampPerHit > 0f) lines.Add($"当てるほど強く：+{d.rampPerHit * 100f:0}%");

@@ -4,10 +4,9 @@ using UnityEngine;
 using static ChapterKit;
 
 // ★ 11章（大戦跡地）の武器・敵・アクセサリ・12ステージを作るメニュー（2026-11-02。案は docs/CHAPTER11_PLAN.md。値は【仮】）
-//   武器6：不屈の霊槍・英霊の聖盾・宰相の王笏・勇者の円盾・封印の石柱・英傑の葉弓
+//   武器10（2026-11-09 作り直し）：朽ちた英雄弓・戦魂の軍旗・霊槍・魂火の魔導書・魂縛の鎖・英雄の血槍・英霊の血輪・賢聖の血典・救世の血剣・不滅の血盾。仕組みは Battle/Weapons/Chapter11/（Chapter11Hits・Unyielding・SoulLink・OrbitLapGuard）
 //   仕組み（Battle/Skills/Chapter11/Chapter11Field.cs）：起き上がる（RisesAgain → 魂 Soul → 一度だけ起き上がる）。魂はこちらの武器・弾で砕ける。宰相の王笏は近くの魂を吸う（soulDrain）
-//   【仮】不屈の霊槍の「倒れても一度起き上がる」は2連の突き、英霊の聖盾の「受けた回数で強くなる」は受け流しの重ね、勇者の円盾は不動の大盾の型で代用
-//   英霊（雑魚・中ボス・三英傑）は前の章の敵の武器を「古い型」としてそのまま持つ（上位版はステージの倍率で）
+//   宰相は武器なし（魂を吸う王笏はやめた）。11章の武器の無い英霊（聖騎士・重装兵・墓守・怨霊・鐘撞き・祈り手・骸骨）は前の章の武器を「古い型」として持つ
 //   3ステージ：灯籠を3つ壊す（壊すまで湧く）。6ステージ：60秒しのぐ。10ステージ：呪いの鐘2つを壊す（鐘がある間は魂がすぐ起き上がる）。12ステージ：宰相 → 三英傑
 public static class Chapter11SetupMenu
 {
@@ -24,57 +23,88 @@ public static class Chapter11SetupMenu
     {
         ChapterKit k = new ChapterKit(11) { rebuildWaves = rebuild, goldReward = 1100, deathCoinReward = 15 };
         string Rt = Chapter0SetupMenu.RangedTemplate, Mt = Chapter0SetupMenu.MeleeTemplate, Dt = Chapter0SetupMenu.DefenseMeleeTemplate;
-        WeaponElement H = WeaponElement.Physical, M = WeaponElement.Magic, P = WeaponElement.Physical;   // 「聖」は物理で代用（要素は物理・魔法・血の3つ）
-
-        WeaponData spiritSpear = k.Weapon("UnyieldingSpiritSpear", "unyielding_spirit_spear", "不屈の霊槍", "英霊の槍兵の槍。聖の武器。2連で突く。【仮：倒れても一度起き上がる力は後で】", WeaponRarity.C, H, Mt, LongScale, w =>
+        // ━━━ 武器（2026-11-09 作り直し。docs/WEAPON_128_TALLY.md の11章。直す1・足す9。やめた物（英霊の聖盾・宰相の王笏・勇者の円盾・封印の石柱・英傑の葉弓→7章の砂裂きの剛弓）はもう作らない）━━━
+        // 絵は Assets/assets/weapons/v2/ch11_*.png。朽ちた・燃え残った・魂の火をまとった形。血は暗い赤
+        // 持ち手：知将＝英霊の将軍（4ステージ）、烈将＝英傑のエルフ（英霊の血輪）、賢聖＝大戦の大魔導士、豪傑＝豪傑のドワーフ、救世＝勇者の英霊、宰相は武器なし
+        Vector2 L = new Vector2(0.4f, 0.4f), M = new Vector2(0.55f, 0.55f), S = new Vector2(0.5f, 0.5f), Bs = new Vector2(0.45f, 0.45f);
+        WeaponData spiritSpear = k.Weapon("UnyieldingSpiritSpear", "v2:ch11_spirit_spear_idle", "霊槍", "英霊の槍兵の槍。2連で突く。この槍を持っていると、HPが0になった時に1回だけHP3割で立ち上がる（1ステージに1回）。", WeaponRarity.C, WeaponElement.Physical, Mt, L, w =>
         {
             Melee(w, MeleeMotion.Thrust, WeaponType.Attack); Orbit(w, 1.3f, 0.8f, 75f, 110f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.08f, 0.9f, 1.3f);
-            Power(w, 22f, 0.45f, 0.2f); Hits(w, 2); w.slashRadius = 1.3f; Targets(w, 2); w.hitKnockback = 1.5f;
+            Power(w, 22f, 0.45f, 0.2f); Hits(w, 2); w.slashRadius = 1.3f; Targets(w, 2); w.hitKnockback = 1.5f; w.unyielding = true;
             Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
         });
-        WeaponData holyShield = k.Weapon("HeroicSpiritHolyShield", "heroic_spirit_holy_shield", "英霊の聖盾", "英霊の聖騎士の盾。聖の守り。受けるたびに次の受けが強くなる（重なる）。", WeaponRarity.C, H, Dt, SquareScale, w =>
+        WeaponData heroBow = k.Weapon("RottenHeroBow", "v2:ch11_rotten_hero_bow_idle", "朽ちた英雄弓", "英霊の弓兵の朽ちた大弓。近い敵2体を同時に狙い、1本ずつ放つ（各7割）。1体しかいなければ2本ともその敵へ。", WeaponRarity.C, WeaponElement.Physical, Rt, L, w =>
         {
-            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.1f, 0.75f, 80f, 110f, 0.25f); Shape(w, 1f, 0f); Timing(w, 1.8f, 0.08f, 0.8f, 1.1f);
-            Power(w, 14f, 0.3f, 0.1f); Hits(w, 1); w.blockMultiplier = 8f; w.blockStackBonus = 0.15f; w.slashRadius = 1.1f; w.hitKnockback = 2f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            Ranged(w, RangedMotion.Draw, WeaponType.Attack); Orbit(w, 1.2f, 2.5f, 75f, 50f, 0.3f); Timing(w, 6.0f, 0.1f, 1.2f, 1.6f);
+            Power(w, 20f, 0.45f, 0.1f); Shot(w, 14f, 0f, 1, 0.5f); w.twinTargetShot = true; w.twinTargetRate = 0.7f;
+            Art(w, bullet: "ch11_rotten_hero_bow_bullet_arrow", bulletScale: 1.1f);
+            Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.Homing, 2f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
         });
-        WeaponData scepter = k.Weapon("ChancellorsScepter", "chancellors_scepter", "宰相の王笏", "半魔族の宰相の王笏。魔の武器。当てた時、近くの魂を吸って魂1つにつきダメージが+50%（吸われた魂は起き上がらない）。", WeaponRarity.SR, M, Rt, LongScale, w =>
+        WeaponData banner = k.Weapon("WarSoulBanner", "v2:ch11_war_soul_banner_idle", "戦魂の軍旗", "英霊の旗手の軍旗。物理の守り。旗の一振りで横に広い衝撃波の弾が前へ飛ぶ。幅が広いので横に並んだ弾をまとめて消す。", WeaponRarity.R, WeaponElement.Physical, Rt, L, w =>
         {
-            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.3f, 2.5f, 70f, 50f, 0.3f); Timing(w, 6.0f, 0.1f, 1.4f, 1.8f);
-            Power(w, 34f, 0.7f, 0.3f); Shot(w, 12f, 0f, 1, 1f); w.soulDrain = true;
-            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.Chain, 3f, 0f), (UniqueEffectType.Lifesteal, 0.1f, 0f), (UniqueEffectType.Explosion, 1.3f, 0f));
+            Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.2f, 2.3f, 65f, 45f, 0.3f); Timing(w, 4.5f, 0.1f, 1.2f, 1.8f);
+            Power(w, 16f, 0.35f, 0.1f); Shot(w, 9f, 0f, 1, 0.5f); w.blockMultiplier = 4f; w.wideShotScale = 2f;
+            Art(w, bullet: "ch11_war_soul_banner_bullet_wave", bulletScale: 1.0f);
+            Engrave(w, (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.Reflect, 1f, 0f));
         });
-        WeaponData roundShield = k.Weapon("HerosRoundShield", "heros_round_shield", "勇者の円盾", "大戦の勇者の円盾。聖の守り。受けた弾を聖の光にして返す。", WeaponRarity.SR, H, Dt, SquareScale, w =>
+        WeaponData soulBook = k.Weapon("SoulFireGrimoire", "v2:ch11_soul_fire_grimoire_idle", "魂火の魔導書", "大戦の魔術師の魔導書。魔法の武器。そのステージで倒れた敵10体ごとに威力+1割（上限+5割）。ステージ中ずっと戻らない。", WeaponRarity.R, WeaponElement.Magic, Rt, Bs, w =>
         {
-            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.2f, 0.8f, 80f, 110f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.08f, 0.8f, 1.1f);
-            Power(w, 24f, 0.5f, 0.2f); Hits(w, 1); w.blockMultiplier = 12f; w.slashRadius = 1.2f; w.hitKnockback = 2.5f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
-            WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Reflect, 1f, 0f);
+            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.2f, 2.4f, 75f, 55f, 0.3f); Timing(w, 6.0f, 0.1f, 1.2f, 1.6f);
+            Power(w, 20f, 0.45f, 0.1f); Shot(w, 11f, 0f, 1, 0.6f); w.killGrowthPer = 10; w.killGrowthMax = 0.5f;
+            Art(w, attack: "ch11_soul_fire_grimoire_open", bullet: "ch11_soul_fire_grimoire_bullet_fire", bulletScale: 0.9f);
+            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
         });
-        WeaponData stonePillar = k.Weapon("SealingStonePillar", "sealing_stone_pillar", "封印の石柱", "豪傑のドワーフの石柱。物理の武器。叩きつけて地面を割り、割れ目の敵を気絶させる。", WeaponRarity.SR, P, Mt, LongScale, w =>
+        WeaponData soulChains = k.Weapon("SoulBindingChains", "v2:ch11_soul_binding_chains_idle", "魂縛の鎖", "呪術の亡霊の手枷。魔法の武器。鎖で斬った敵を縛り、続けて斬った2体を繋ぐ。片方が受けたダメージの半分がもう片方にも入る（4秒）。", WeaponRarity.R, WeaponElement.Magic, Mt, S, w =>
         {
-            Melee(w, MeleeMotion.Smash, WeaponType.Attack); Orbit(w, 1.5f, 0.85f, 60f, 100f, 0.3f); Shape(w, 1f, 0f); Timing(w, 2.6f, 0.12f, 1.5f, 2.0f);
-            Power(w, 50f, 0.9f, 0.4f); Hits(w, 1); w.slashRadius = 1.6f; Targets(w, 5); w.hitKnockback = 3f; w.fissureSeconds = 1.5f; w.stunOnHit = 1.2f;
-            Engrave(w, (UniqueEffectType.DefenseDown, 0.5f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.Explosion, 1.4f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+            Melee(w, MeleeMotion.Swing, WeaponType.Attack); Orbit(w, 1.2f, 0.7f, 100f, 150f, 0.2f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.06f, 0.8f, 1.1f);
+            Power(w, 18f, 0.4f, 0.2f); Hits(w, 2); w.slashRadius = 0.85f; Targets(w, 1); w.soulLinkSeconds = 4f; w.soulLinkRate = 0.5f;
+            Art(w, parts: new[] { "ch11_soul_binding_chains_chain" });
+            Engrave(w, (UniqueEffectType.ExtraSlash, 1f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.05f, 0f));
         });
-        WeaponData leafBow = k.Weapon("HeroicElfLeafBow", "heroic_elf_leaf_bow", "英傑の葉弓", "英傑のエルフの弓。聖の武器。葉の矢を3本、扇に放ち、敵を貫く。", WeaponRarity.SR, H, Rt, LongScale, w =>
+        WeaponData bloodSpear = k.Weapon("HeroBloodSpear", "v2:ch11_hero_blood_spear_idle", "英雄の血槍", "英霊の将軍の槍。血の武器。攻撃力が一番高い敵を優先して狙い、その敵への威力+5割。危ない敵から順に潰す。1投で最大HPの2%を払う。投げる時に穂先が血で広がる。", WeaponRarity.SR, WeaponElement.Blood, ThrowTemplate, L, w =>
         {
-            Ranged(w, RangedMotion.Cast, WeaponType.Attack); Orbit(w, 1.3f, 2.6f, 70f, 45f, 0.3f); Timing(w, 7.0f, 0.1f, 1.2f, 1.6f);
-            Power(w, 26f, 0.55f, 0.2f); Shot(w, 14f, 0f, 1, 0.8f);
-            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
-            WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.TripleShot, 1f, 0f); WeaponPersonalityMenu.FromLv1(w, UniqueEffectType.Penetrate, 1f, 0f);
+            Ranged(w, RangedMotion.Throw, WeaponType.Attack); Orbit(w, 1.3f, 2.5f, 65f, 45f, 0.3f); Timing(w, 6.5f, 0.1f, 1.4f, 1.8f);
+            Power(w, 30f, 0.6f, 0.3f); Shot(w, 14f, 0f, 1, 1.2f); w.bloodCost = 0.02f; w.targetStrongest = true; w.strongestBonus = 0.5f;
+            Art(w, attack: "ch11_hero_blood_spear_attack", bullet: "ch11_hero_blood_spear_attack", bulletScale: 0.5f);
+            Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f));
+        });
+        WeaponData bloodRing = k.Weapon("HeroicSpiritBloodRing", "v2:ch11_heroic_spirit_blood_ring_idle", "英霊の血輪", "英傑のエルフの輪。血の守り。投げた輪が自分の周りを大きく1周して手元へ戻る。円周上の弾を削り続ける（輪全体で一撃×8）。戻るまで次を投げない。投げるたび最大HPの3%を払う。", WeaponRarity.SR, WeaponElement.Blood, ThrowTemplate, S, w =>
+        {
+            Ranged(w, RangedMotion.Throw, WeaponType.Defense); Orbit(w, 1.2f, 2.2f, 65f, 45f, 0.3f); Timing(w, 5.0f, 0.12f, 1.0f, 1.6f);
+            Power(w, 14f, 0.3f, 0.1f); Shot(w, 10f, 0f, 1, 0.5f); w.blockMultiplier = 8f; w.orbitLapGuard = true; w.hideWhileFlying = true; w.bloodCost = 0.03f;
+            Art(w, attack: "ch11_heroic_spirit_blood_ring_attack", bullet: "ch11_heroic_spirit_blood_ring_attack", bulletScale: 0.9f);
+            Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.Lifesteal, 0.06f, 0f));
+        });
+        WeaponData bloodCodex = k.Weapon("SageBloodCodex", "v2:ch11_sage_blood_codex_idle", "賢聖の血典", "大戦の大魔導士の血典。血の守り。血典の頁を弾へ飛ばして消す。消した弾を撃った敵は2秒間、次の弾を撃てない。消すたび最大HPの1%を払う。", WeaponRarity.SR, WeaponElement.Blood, Rt, Bs, w =>
+        {
+            Ranged(w, RangedMotion.Cast, WeaponType.Defense); Orbit(w, 1.1f, 2.2f, 80f, 55f, 0.3f); Timing(w, 5.0f, 0.1f, 0.9f, 1.3f);
+            Power(w, 14f, 0.3f, 0.1f); Shot(w, 12f, 0f, 1, 0.5f); w.blockMultiplier = 3f; w.silenceSeconds = 2f; w.bloodCost = 0.01f;
+            Art(w, attack: "ch11_sage_blood_codex_open", bullet: "ch11_sage_blood_codex_bullet_page", bulletScale: 0.9f);
+            Engrave(w, (UniqueEffectType.Homing, 3f, 0f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f), (UniqueEffectType.SlowEnemy, 0.6f, 1.5f), (UniqueEffectType.DefenseDown, 0.3f, 3f));
+        });
+        WeaponData saviorSword = k.Weapon("SaviorBloodSword", "v2:ch11_savior_blood_sword_idle", "救世の血剣", "勇者の英霊の剣。血の武器。重い一振り。当てた敵の残りHPが自分の残りHPより少なければ必ず倒す（大きい敵には残りHPの1割）。自分のHPが減るほど倒せる相手が減る。1振りで最大HPの5%を払う。振る時に刃が血で大きくふくらむ。", WeaponRarity.SR, WeaponElement.Blood, Mt, M, w =>
+        {
+            Melee(w, MeleeMotion.Smash, WeaponType.Attack); Orbit(w, 1.5f, 0.85f, 60f, 100f, 0.3f); Shape(w, 1f, 0f); Timing(w, 2.8f, 0.12f, 1.5f, 2.0f);
+            Power(w, 46f, 0.9f, 0.4f); Hits(w, 1); w.slashRadius = 1.3f; Targets(w, 3); w.hitKnockback = 3f; w.bloodCost = 0.05f; w.executeByOwnHp = true;
+            Art(w, attack: "ch11_savior_blood_sword_attack");
+            Engrave(w, (UniqueEffectType.DefenseDown, 0.5f, 3f), (UniqueEffectType.Lifesteal, 0.1f, 0f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.ExtraSlash, 1f, 0f));
+        });
+        WeaponData immortalShield = k.Weapon("ImmortalBloodShield", "v2:ch11_immortal_blood_shield_idle", "不滅の血盾", "豪傑のドワーフの盾。血の守り。重い盾。一振りの防ぐ力（一撃×8）で足りない分を持ち主のHPで払って必ず消す（足りない弾HP100につき最大HPの1%）。どんな弾も止めるが、大弾ほど血を失う。消すたび最大HPの1%を払う。", WeaponRarity.SR, WeaponElement.Blood, Dt, S, w =>
+        {
+            Melee(w, MeleeMotion.Bash, WeaponType.Defense); Orbit(w, 1.2f, 0.8f, 75f, 105f, 0.25f); Shape(w, 1f, 0f); Timing(w, 2.0f, 0.08f, 0.9f, 1.2f);
+            Power(w, 20f, 0.45f, 0.2f); Hits(w, 1); w.blockMultiplier = 8f; w.slashRadius = 1.2f; w.hitKnockback = 2.5f; w.bloodCost = 0.01f; w.payShortfall = true;
+            Art(w, attack: "ch11_immortal_blood_shield_attack");
+            Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f), (UniqueEffectType.Lifesteal, 0.08f, 0f), (UniqueEffectType.Reflect, 1f, 0f));
         });
 
-        WeaponData eSpear = k.EnemyCopy(spiritSpear), eHolyShield = k.EnemyCopy(holyShield), eScepter = k.EnemyCopy(scepter), eRound = k.EnemyCopy(roundShield),
-            ePillar = k.EnemyCopy(stonePillar), eLeafBow = k.EnemyCopy(leafBow);
-        // 前の章の武器（古い型）
-        WeaponData eBow = Load("Assets/Resources/WeaponData/Chapter2/E2_Longbow.asset"), eIronShield = Load("Assets/Resources/WeaponData/Chapter3/E3_IronGreatShield.asset"),
-            eFireStaff = Load("Assets/Resources/WeaponData/Chapter5/E5_FireStaff.asset"), eHammer = Load("Assets/Resources/WeaponData/Chapter3/E3_WarHammer.asset"),
-            eIceStaff = Load("Assets/Resources/WeaponData/Chapter5/E5_IceStaff.asset"), eDagger = Load("Assets/Resources/WeaponData/Chapter2/E2_LeafRustleDagger.asset"),
-            eHoe = Load("Assets/Resources/WeaponData/Chapter1/E_Hoe.asset"), eRinged = Load("Assets/Resources/WeaponData/Chapter5/E5_RingedStaff.asset"),
-            eTwinGreat = Load("Assets/Resources/WeaponData/Chapter6/E6_TwinConquerorGreatswords.asset"), eBanner = Load("Assets/Resources/WeaponData/Chapter3/E3_RoyalWarBanner.asset"),
-            eStarBook = Load("Assets/Resources/WeaponData/Chapter5/E5_StarReadingGrimoire.asset"), eWooden = Load("Assets/Resources/WeaponData/Chapter1/E_WoodenSword.asset");
-        if (eFireStaff == null || eTwinGreat == null) Debug.LogWarning("11章：5章・6章の敵の武器が見つかりません。先に5章・6章を作成してください（英霊の武器が空になります）");
+        WeaponData eSpear = k.EnemyCopy(spiritSpear), eHeroBow = k.EnemyCopy(heroBow), eBanner = k.EnemyCopy(banner), eSoulBook = k.EnemyCopy(soulBook), eSoulChains = k.EnemyCopy(soulChains),
+            eBloodSpear = k.EnemyCopy(bloodSpear), eBloodRing = k.EnemyCopy(bloodRing), eBloodCodex = k.EnemyCopy(bloodCodex), eSaviorSword = k.EnemyCopy(saviorSword), eImmortal = k.EnemyCopy(immortalShield);
+        // 前の章の武器（古い型。英霊の武器の無い者）
+        WeaponData eIronShield = Load("Assets/Resources/WeaponData/Chapter3/E3_IronGreatShield.asset"), eHammer = Load("Assets/Resources/WeaponData/Chapter3/E3_WarHammer.asset"),
+            eDagger = Load("Assets/Resources/WeaponData/Chapter2/E2_LeafRustleDagger.asset"), eHoe = Load("Assets/Resources/WeaponData/Chapter1/E_Hoe.asset"),
+            ePrayerStaff = Load("Assets/Resources/WeaponData/Chapter8/E8_PrayerStoneStaff.asset"), eTwinGreat = Load("Assets/Resources/WeaponData/Chapter6/E6_TwinConquerorGreatswords.asset"),
+            eWooden = Load("Assets/Resources/WeaponData/Chapter1/E_WoodenSword.asset");
+        if (ePrayerStaff == null || eTwinGreat == null) Debug.LogWarning("11章：6章・8章の敵の武器が見つかりません。先に6章・8章を作成してください（英霊の祈り手・将軍の武器が空になります）");
 
         AccessoryData medal = k.Accessory("HeroicSpiritMedal_Data", "heroic_spirit_medal", "英霊の勲章", "英霊の将軍の勲章。攻撃が上がる【仮：倒した数だけ上がる効果は後で】", 3, AccessoryEffectType.AttackUp, new[] { 8f, 2f, 2f, 2f, 4f });
 
@@ -83,22 +113,22 @@ public static class Chapter11SetupMenu
         GameObject skeleton = k.Enemy("骸骨の兵", "c11_skeleton_soldier", "Profile_C11Skeleton", EnemyClass.C, 120f, 0.7f, 14f, 0, 0f, Ch, null, eWooden);
         System.Action<GameObject> rises = o => Rises(o, soul);
         GameObject spearman = k.Enemy("英霊の槍兵", "c11_spirit_spearman", "Profile_C11Spearman", EnemyClass.C, 340f, 0.7f, 26f, 44, 8f, St, null, eSpear, o => { FirstDrop(o); rises(o); });
-        GameObject paladin = k.Enemy("英霊の聖騎士", "c11_spirit_paladin", "Profile_C11Paladin", EnemyClass.C, 420f, 0.55f, 22f, 46, 14f, St, null, eHolyShield, rises);
-        GameObject archer = k.Enemy("英霊の弓兵", "c11_spirit_archer", "Profile_C11Archer", EnemyClass.C, 240f, 0.6f, 26f, 44, 4f, Kd, eBow, null, rises);
+        GameObject paladin = k.Enemy("英霊の聖騎士", "c11_spirit_paladin", "Profile_C11Paladin", EnemyClass.C, 420f, 0.55f, 22f, 46, 14f, St, null, eIronShield, rises);
+        GameObject archer = k.Enemy("英霊の弓兵", "c11_spirit_archer", "Profile_C11Archer", EnemyClass.C, 240f, 0.6f, 26f, 44, 4f, Kd, eHeroBow, null, rises);
         GameObject heavy = k.Enemy("英霊の重装兵", "c11_spirit_heavy", "Profile_C11Heavy", EnemyClass.C, 520f, 0.4f, 24f, 48, 18f, St, null, eIronShield, rises);
-        GameObject mage = k.Enemy("英霊の魔術師", "c11_spirit_mage", "Profile_C11Mage", EnemyClass.C, 230f, 0.5f, 28f, 46, 4f, Kd, eFireStaff, null, rises);
+        GameObject mage = k.Enemy("英霊の魔術師", "c11_spirit_mage", "Profile_C11Mage", EnemyClass.C, 230f, 0.5f, 28f, 46, 4f, Kd, eSoulBook, null, rises);
         GameObject gravekeeper = k.Enemy("墓守の英霊", "c11_spirit_gravekeeper", "Profile_C11Gravekeeper", EnemyClass.C, 400f, 0.5f, 28f, 48, 10f, St, null, eHammer, rises);
-        GameObject hexer = k.Enemy("呪術の亡霊", "c11_spirit_hexer", "Profile_C11Hexer", EnemyClass.C, 230f, 0.5f, 24f, 46, 4f, Kd, eIceStaff, null, rises);
+        GameObject hexer = k.Enemy("呪術の亡霊", "c11_spirit_hexer", "Profile_C11Hexer", EnemyClass.C, 230f, 0.5f, 24f, 46, 4f, St, null, eSoulChains, rises);
         GameObject wraith = k.Enemy("怨霊", "c11_spirit_wraith", "Profile_C11Wraith", EnemyClass.C, 260f, 0.85f, 24f, 44, 4f, Ch, null, eDagger, rises);
         GameObject bellringer = k.Enemy("鐘撞きの英霊", "c11_spirit_bellringer", "Profile_C11Bellringer", EnemyClass.C, 320f, 0.55f, 24f, 46, 8f, St, null, eHoe, rises);
-        GameObject prayer = k.Enemy("英霊の祈り手", "c11_spirit_prayer", "Profile_C11Prayer", EnemyClass.C, 240f, 0.5f, 20f, 48, 4f, Kd, eRinged, null, rises);
-        GameObject general = k.Enemy("英霊の将軍", "c11_spirit_general", "Profile_C11General", EnemyClass.B, 1500f, 0.6f, 34f, 170, 14f, Ch, null, eTwinGreat, o => { Big(o, 0.46f); Hold(o, medal); rises(o); });
-        GameObject bannerman = k.Enemy("英霊の旗手", "c11_spirit_bannerman", "Profile_C11Bannerman", EnemyClass.B, 900f, 0.5f, 22f, 120, 10f, St, null, eBanner, o => { Big(o, 0.45f); rises(o); });
-        GameObject archmage = k.Enemy("大戦の大魔導士", "c11_spirit_archmage", "Profile_C11Archmage", EnemyClass.B, 1600f, 0.45f, 36f, 190, 10f, Kd, eStarBook, null, o => { Big(o, 0.46f); rises(o); });
-        GameObject chancellor = k.Enemy("半魔族の宰相", "c11_chancellor", "Profile_C11Chancellor", EnemyClass.A, 2800f, 0.6f, 40f, 300, 16f, Kd, eScepter, null, o => Big(o, 0.5f));
-        GameObject hero = k.Enemy("勇者の英霊", "c11_spirit_hero", "Profile_C11Hero", EnemyClass.A, 2000f, 0.7f, 38f, 200, 16f, Ch, null, eRound, o => { Big(o, 0.46f); SoulPowered(o); });
-        GameObject dwarfHero = k.Enemy("豪傑のドワーフ", "c11_spirit_dwarf_hero", "Profile_C11DwarfHero", EnemyClass.A, 2400f, 0.45f, 44f, 200, 20f, St, null, ePillar, o => { Big(o, 0.5f); SoulPowered(o); });
-        GameObject elfHero = k.Enemy("英傑のエルフ", "c11_spirit_elf_hero", "Profile_C11ElfHero", EnemyClass.A, 1700f, 0.65f, 36f, 200, 10f, Kd, eLeafBow, null, o => { Big(o, 0.46f); SoulPowered(o); });
+        GameObject prayer = k.Enemy("英霊の祈り手", "c11_spirit_prayer", "Profile_C11Prayer", EnemyClass.C, 240f, 0.5f, 20f, 48, 4f, Kd, ePrayerStaff, null, rises);
+        GameObject general = k.Enemy("英霊の将軍", "c11_spirit_general", "Profile_C11General", EnemyClass.B, 1500f, 0.6f, 34f, 170, 14f, Kd, eBloodSpear, null, o => { Big(o, 0.46f); Hold(o, medal); rises(o); });
+        GameObject bannerman = k.Enemy("英霊の旗手", "c11_spirit_bannerman", "Profile_C11Bannerman", EnemyClass.B, 900f, 0.5f, 22f, 120, 10f, Kd, eBanner, null, o => { Big(o, 0.45f); rises(o); });
+        GameObject archmage = k.Enemy("大戦の大魔導士", "c11_spirit_archmage", "Profile_C11Archmage", EnemyClass.B, 1600f, 0.45f, 36f, 190, 10f, Kd, eBloodCodex, null, o => { Big(o, 0.46f); rises(o); });
+        GameObject chancellor = k.Enemy("半魔族の宰相", "c11_chancellor", "Profile_C11Chancellor", EnemyClass.A, 2800f, 0.6f, 40f, 300, 16f, Kd, null, null, o => Big(o, 0.5f));
+        GameObject hero = k.Enemy("勇者の英霊", "c11_spirit_hero", "Profile_C11Hero", EnemyClass.A, 2000f, 0.7f, 38f, 200, 16f, Ch, null, eSaviorSword, o => { Big(o, 0.46f); SoulPowered(o); });
+        GameObject dwarfHero = k.Enemy("豪傑のドワーフ", "c11_spirit_dwarf_hero", "Profile_C11DwarfHero", EnemyClass.A, 2400f, 0.45f, 44f, 200, 20f, St, null, eImmortal, o => { Big(o, 0.5f); SoulPowered(o); });
+        GameObject elfHero = k.Enemy("英傑のエルフ", "c11_spirit_elf_hero", "Profile_C11ElfHero", EnemyClass.A, 1700f, 0.65f, 36f, 200, 10f, Kd, eBloodRing, null, o => { Big(o, 0.46f); SoulPowered(o); });
         k.Portrait("Profile_C11Chancellor", "chancellor"); k.Portrait("Profile_C11Hero", "ancient_hero");
         foreach (string p in new[] { "Profile_C11General", "Profile_C11Archmage", "Profile_C11Chancellor", "Profile_C11Hero" }) Entrance(p);
 
@@ -116,7 +146,7 @@ public static class Chapter11SetupMenu
         (GameObject, int, FormationRank) F(GameObject g, int c, FormationRank r) => (g, c, r);
         List<StageData> stages = new List<StageData>
         {
-            k.Stage(1, "錆びた剣の野", "錆びた剣と鎧が散らばる野。英霊は倒れても魂が残り、数秒後に起き上がる。魂に武器を当てて砕け。初めて倒すと不屈の霊槍が手に入る。", "rusted_field", gField, oField, new Vector2(0.50f, 0.15f), 15.5f, 5.2f, st =>
+            k.Stage(1, "錆びた剣の野", "錆びた剣と鎧が散らばる野。英霊は倒れても魂が残り、数秒後に起き上がる。魂に武器を当てて砕け。初めて倒すと霊槍が手に入る。", "rusted_field", gField, oField, new Vector2(0.50f, 0.15f), 15.5f, 5.2f, st =>
             {
                 Wave(st, "野", 2.8f, 0.45f, 1, F(spearman, 2, N0));
                 Wave(st, "錆びた剣", 2.6f, 0.5f, 1, F(spearman, 2, Fr), F(archer, 1, Bk));

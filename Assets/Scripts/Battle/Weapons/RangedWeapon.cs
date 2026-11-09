@@ -11,6 +11,7 @@ public class RangedWeapon : WeaponBase
     float lastShotTime = -99f;  // ★ 7章 投石紐
     int shotCounter;            // ★ 2026-11-08 潮見の槍：何本目か
     bool guardPlaced;           // ★ 2026-11-08 深鉄の双刃斧：いま置いている
+    bool lapFlying;   // ★ 2026-11-09 英霊の血輪：輪が飛んでいる間
     bool lanePlaced;            // ★ 2026-11-08 守護の魔杖：いま帯を敷いている
 
     protected override void OnFiringEnter()
@@ -47,6 +48,17 @@ public class RangedWeapon : WeaponBase
     {
         float t = attackRange > 0.01f ? Mathf.Clamp01(Vector2.Distance(transform.position, target.transform.position) / attackRange) : 0f;
         damage *= Mathf.Lerp(1f, weaponData.distancePowerMax, t);
+    }
+
+    // ★ 2026-11-09 魂火の魔導書：そのステージで倒れた敵の数で威力が育つ
+    if (weaponData != null && weaponData.killGrowthPer > 0 && holdSource == null)
+        damage *= 1f + Mathf.Min(weaponData.killGrowthMax, 0.1f * (Chapter11Field.EnemiesDiedThisBattle / weaponData.killGrowthPer));
+    // ★ 2026-11-09 血盟の聖弓：自分のHPが多いほど速く軽く、減るほど遅く重く
+    if (weaponData != null && weaponData.hpRatioTempo && holdSource == null && PlayerController.Current != null)
+    {
+        float k = Mathf.Lerp(2.2f, 0.7f, PlayerController.Current.HPRatio);
+        damage *= k;
+        extraChargingTime = (postFireDuration + chargingDuration) * (k - 1f);
     }
 
     bool isTripleShot = HasEffect(
@@ -89,6 +101,13 @@ public class RangedWeapon : WeaponBase
     {
         int n = weaponData.shotsVsBig;
         for (int i = 0; i < n; i++) FireProjectile(target, damage, defenseBreakRate, bulletScale, (i - (n - 1) * 0.5f) * 8f, isCritical);
+    }
+    // ★ 2026-11-09 朽ちた英雄弓：近い敵2体を同時に狙って1本ずつ（1体なら2本ともその敵へ）
+    else if (weaponData != null && weaponData.twinTargetShot && target != null && holdSource == null)
+    {
+        GameObject second = Chapter11Hits.SecondNearest(transform.position, target, attackRange);
+        FireProjectile(target, damage * weaponData.twinTargetRate, defenseBreakRate, bulletScale, second != null ? 0f : -6f, isCritical);
+        FireProjectile(second != null ? second : target, damage * weaponData.twinTargetRate, defenseBreakRate, bulletScale, second != null ? 0f : 6f, isCritical);
     }
     // ★ 2026-11-09 流星の魔導書：狙った敵の頭上から落ちる
     else if (weaponData != null && weaponData.fallFromAbove && target != null && holdSource == null)
@@ -322,6 +341,21 @@ public class RangedWeapon : WeaponBase
         // ★ 2026-11-08 浮遊宝珠：本体は撃たない（FloatingOrbGuard の宝珠が弾を消す）。2026-11-09 連環投刃も同じ
         if (weaponData != null && (weaponData.floatingOrb || weaponData.ringGuardCount > 0 || weaponData.twinOrbitGuard)) return;
 
+        // ★ 2026-11-09 星光の魔杖：弾の代わりに、射程内の敵全員の上に星の光を降らせる
+        if (weaponData != null && weaponData.starfallAll && holdSource == null)
+        {
+            Starfall.Cast(transform.position, attackRange * 1.3f, weaponData, damage, element, transform.lossyScale, isCritical);
+            return;
+        }
+        // ★ 2026-11-09 英霊の血輪：弾の代わりに、輪が自分の周りを1周して戻る（戻るまで次を投げない）
+        if (weaponData != null && weaponData.orbitLapGuard && holdSource == null)
+        {
+            if (lapFlying) return;
+            lapFlying = true;
+            Sound.PlayFirst(Sound.Throw, Sound.RangedShot, 0.8f);
+            OrbitLapGuard.Throw(this, weaponData, damage, element, transform.lossyScale, weaponData.hideWhileFlying ? GetComponent<SpriteRenderer>() : null, () => lapFlying = false);
+            return;
+        }
         // ★ 2026-11-09 雷鹿の角杖：弾は上空へ撃ち上がり、敵が一番固まっている所へ落雷（敵を狙わず群れを狙う）
         if (weaponData != null && weaponData.skyBoltRadius > 0f && target != null && holdSource == null)
         {
@@ -375,9 +409,9 @@ public class RangedWeapon : WeaponBase
             if (!BarrierPanel.CanPlace(this, weaponData.barrierPanels)) return;
             Vector3 from = transform.position;
             Vector3 at = Vector3.Lerp(player != null ? player.position : from, target.transform.position, 0.45f);
-            if (weaponData.barrierPooled)   // ★ 2026-11-09 岩壁の護符：HP（一撃×倍率）を持つ壁
+            if (weaponData.barrierPooled)   // ★ 2026-11-09 岩壁の護符：HP（一撃×倍率）を持つ壁。大地の守護盾：砕ける時に周りへダメージ
                 BarrierPanel.PlacePooled(this, at, (Vector2)(target.transform.position - at), damage * BlockMultiplier, weaponData.barrierSeconds,
-                    weaponData.placedSprites, element, false);
+                    weaponData.placedSprites, element, false, weaponData.barrierBreakRate, weaponData.splitSprite);
             else
             BarrierPanel.Place(this, at, (Vector2)(target.transform.position - at), weaponData.barrierHits, weaponData.barrierSeconds,
                 weaponData.barrierSprite, element, false);
@@ -435,7 +469,8 @@ public class RangedWeapon : WeaponBase
         // ★ 2026-11-08 作り直しの絵：弾の絵をプレハブの絵と差し替える（大きさも絵の設定に合わせる）
         Sprite bulletLook = (bigShot || grownShot) && weaponData.bigShotSprite != null ? weaponData.bigShotSprite
             : (weaponData != null ? weaponData.projectileSprite : null);
-        if (weaponData != null && weaponData.altProjectileSprite != null && shotCounter % 2 == 0) bulletLook = weaponData.altProjectileSprite;   // ★ 錬金投射器：赤と青を交互に
+        if (weaponData != null && weaponData.altProjectileSprite != null && shotCounter % 2 == 0 && !weaponData.talismanReflect) bulletLook = weaponData.altProjectileSprite;   // ★ 錬金投射器：赤と青を交互に（血星の護符の alt は撃ち返しの絵）
+        if (weaponData != null && weaponData.hpRatioTempo && weaponData.bigShotSprite != null && PlayerController.Current != null && PlayerController.Current.HPRatio < 0.5f) bulletLook = weaponData.bigShotSprite;   // ★ 血盟の聖弓：重い矢
         if (bulletLook != null)
         {
             SpriteRenderer psr = proj.GetComponentInChildren<SpriteRenderer>();
@@ -494,6 +529,8 @@ public class RangedWeapon : WeaponBase
                 if (ms != null && msr != null) msr.sprite = ms;
             }
             if (weaponData != null && weaponData.fallFromAbove && holdSource == null) wp.ignoreBullets = true;   // ★ 流星：守りの弾に触れない
+            if (weaponData != null && weaponData.wideShotScale > 1f) proj.transform.localScale = new Vector3(proj.transform.localScale.x * weaponData.wideShotScale, proj.transform.localScale.y, 1f);   // ★ 戦魂の軍旗：横に広い弾
+            if (weaponData != null && weaponData.windJumps > 1 && holdSource == null) wp.SetWindJumps(weaponData.windJumps);   // ★ 天翔の風槍
             wp.bloom = weaponData != null && weaponData.HasBloom && holdSource == null ? weaponData : null;   // ★ 2026-10-29 咲く種
             wp.source = holdSource == null ? weaponData : null;   // ★ 2026-11-02 4章の仕組み（分身の幻影の弾には付けない）
             // ★ 2026-10-26：当たった手応え（押し返し・足止め）は、連射の速い武器ほど弱く。溜めて放つ一撃はいつも強く

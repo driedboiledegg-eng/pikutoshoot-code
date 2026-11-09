@@ -560,6 +560,7 @@ public class EnemyController : MonoBehaviour
             damage *= st.DamageTakenMul;
             if (st.TryRedirect(damage)) return;
             if (sourceElement == WeaponElement.Magic) damage *= st.MagicTakenMul;   // ★ 2026-10-28 樹の帳
+            if (sourceElement == WeaponElement.Blood) damage *= BloodMark.Mul(this);   // ★ 2026-11-09 血盟の聖典の印
             damage = st.AbsorbShield(damage);   // ★ 2026-10-29 泡の守りのシールド（防御の前に吸う）
             if (damage <= 0f) return;
         }

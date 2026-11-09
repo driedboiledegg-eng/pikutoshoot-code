@@ -10,6 +10,7 @@ public class MeleeWeapon : WeaponBase
 
     [Tooltip("斬撃の回数（2〜3）")]
     public int slashCount = 2;
+    float holyCharge;   // ★ 2026-11-09 聖樹の木剣：払った弾のHP（次の一振りに乗せる）
 
     // ★ 1回の攻撃で振る回数：武器のデータの slashCount ＋ そのレベルの「斬撃回数+」（ExtraSlash）。
     //   武器ごとに違う（木の枝は1回、木剣は2回、鎌は3回など）。敵の近接攻撃も同じ数え方（EnemyVisualController）
@@ -284,7 +285,7 @@ public class MeleeWeapon : WeaponBase
     float countBoost;   // ★ 2026-11-08 王国騎士の大剣：次の一振りに乗せる倍率
 
     // ★ 2026-11-09 闘気の手甲：敵の攻撃力（持っている武器の基礎攻撃力の一番大きい物）
-    static float EnemyAttackOf(EnemyController enemy)
+    public static float EnemyAttackOf(EnemyController enemy)
     {
         float best = 0f;
         foreach (EnemyWeapon w in enemy.GetComponentsInChildren<EnemyWeapon>())
@@ -295,7 +296,7 @@ public class MeleeWeapon : WeaponBase
     }
 
     // ★ 2026-11-08 魔法剣：当てた敵の次の攻撃（弾の発射）を遅らせる
-    static void DelayEnemyAttack(EnemyController enemy, float seconds)
+    public static void DelayEnemyAttack(EnemyController enemy, float seconds)
     {
         if (enemy == null) return;
         foreach (EnemyWeapon w in enemy.GetComponentsInChildren<EnemyWeapon>()) w.DelayAttack(seconds);
@@ -538,6 +539,13 @@ public class MeleeWeapon : WeaponBase
         }
 
         perEnemyDamage *= RampDamage;   // ★ 2026-11-02 鎖鋸の重ね
+        // ★ 2026-11-09 聖樹の木剣：払った弾のHPの分だけ、この一振りが重い
+        if (weaponData != null && weaponData.blockToPower && holyCharge > 0f && enemyTargets.Count > 0 && holdSource == null)
+        {
+            perEnemyDamage += holyCharge;
+            SkillFx.Burst(center, 0.3f, 1.4f, new Color(1f, 0.85f, 0.5f, 0.8f), 0.3f, SkillFx.Glow);
+            holyCharge = 0f;
+        }
         // ★ 2026-11-08 王国騎士の大剣：前の一振りで当てた数だけ、この一振りが強い
         if (weaponData != null && weaponData.countPowerPerHit > 0f && holdSource == null)
         {
@@ -589,6 +597,12 @@ public class MeleeWeapon : WeaponBase
             if (dealt <= 0f) continue;
             enemy.TakeDamage(
                 dealt, strikeBreakRate, strikeCritical, element);
+            // ★ 2026-11-09 魂縛の鎖：斬った2体を繋ぐ。救世の血剣：残りHPが自分より少なければ倒す
+            if (weaponData != null && holdSource == null && !enemy.isObjective)
+            {
+                if (weaponData.soulLinkSeconds > 0f) SoulLink.OnHit(enemy, weaponData, element);
+                if (weaponData.executeByOwnHp && !enemy.IsDeadNow) Chapter11Hits.Execute(enemy, player != null ? player.GetComponent<PlayerController>() : null, element);
+            }
             // ★ 2026-11-09 月蝕の短剣：当てた敵の最大HPの割合も削る（大きい敵は1/3）
             if (weaponData != null && weaponData.percentMaxHpDamage > 0f && holdSource == null && !enemy.isObjective && !enemy.IsDeadNow)
             {
@@ -867,8 +881,31 @@ public class MeleeWeapon : WeaponBase
                 proj.transform.position,
                 Quaternion.identity);
 
+        // ★ 2026-11-09 月影の魔盾：弾を影に沈めて削る（ここで預かる）
+        if (weaponData != null && weaponData.shadowSinkSeconds > 0f && holdSource == null)
+        {
+            if (ShadowPool.Sink(this, weaponData, proj, myEffectiveHP, element)) return;
+        }
+        // ★ 2026-11-09 不滅の血盾：足りない分をHPで払って必ず消す（弾HP100につき最大HPの1%）
+        if (weaponData != null && weaponData.payShortfall && holdSource == null && myEffectiveHP < projHP && player != null)
+        {
+            PlayerController pc = player.GetComponent<PlayerController>();
+            if (pc != null)
+            {
+                float shortfall = projHP - myEffectiveHP;
+                pc.PayHP(pc.MaxHP * 0.01f * shortfall / 100f);
+                SkillFx.Burst(transform.position, 0.3f, 1.6f + Mathf.Min(1.5f, shortfall / 200f), new Color(0.8f, 0.1f, 0.2f, 0.8f), 0.3f, SkillFx.Glow);
+                myEffectiveHP = projHP;
+            }
+        }
         if (myEffectiveHP >= projHP)
         {
+            // ★ 2026-11-09 聖樹の木剣：払った弾のHPを次の一振りに乗せる。消すたび bloodCost
+            if (weaponData != null && weaponData.blockToPower && holdSource == null)
+            {
+                holyCharge = Mathf.Min(holyCharge + projHP, myDamage * 4f);
+                if (weaponData.bloodCost > 0f && player != null) { PlayerController pc = player.GetComponent<PlayerController>(); if (pc != null) pc.PayHP(pc.MaxHP * weaponData.bloodCost); }
+            }
             // ★ 2026-11-09 血誓の腕輪：消した弾のHP分のシールドがたまる（上限＝一撃×倍率）
             if (weaponData != null && weaponData.oathShieldMax > 0f && holdSource == null && player != null)
             {

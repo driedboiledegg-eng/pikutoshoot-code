@@ -182,13 +182,15 @@ public class BarrierPanel : MonoBehaviour
     }
 
     // ★ 2026-11-09 岩壁の護符：HP を持つ壁（削り切られるまで残る。絵は残りで3段階）
-    public static void PlacePooled(Object owner, Vector3 at, Vector2 facing, float pool, float seconds, Sprite[] stages, WeaponElement element, bool enemySide)
+    float breakDamage; Sprite breakSprite;   // ★ 2026-11-09 大地の守護盾：砕けた時に周りの敵へ
+
+    public static void PlacePooled(Object owner, Vector3 at, Vector2 facing, float pool, float seconds, Sprite[] stages, WeaponElement element, bool enemySide, float breakRate = 0f, Sprite breakSprite = null)
     {
         Sprite first = stages != null && stages.Length > 0 ? stages[0] : null;
         Place(owner, at, facing, 1, seconds, first, element, enemySide);
         BarrierPanel p = all.Count > 0 ? all[all.Count - 1] : null;
         if (p == null) return;
-        p.pool = p.poolMax = Mathf.Max(1f, pool); p.stages = stages;
+        p.pool = p.poolMax = Mathf.Max(1f, pool); p.stages = stages; p.breakDamage = pool * breakRate; p.breakSprite = breakSprite;
         if (first != null) { float k = 1.6f / Mathf.Max(0.01f, first.bounds.size.y); p.transform.localScale = new Vector3(k, k, 1f); }
     }
 
@@ -246,6 +248,13 @@ public class BarrierPanel : MonoBehaviour
     void Break()
     {
         SkillParticles.Burst(transform.position, new Color(0.7f, 0.85f, 1f, 0.8f), 10, 2f, 0.4f, 0.1f);
+        if (breakDamage > 0f && !enemySide)
+        {
+            if (breakSprite != null) PlacedFrames.Play(transform.position, new[] { breakSprite }, 0.35f, 1.2f, Color.white);
+            CameraShake.Shake(0.06f, 0.12f);
+            foreach (EnemyController e in new List<EnemyController>(EnemyController.Active))
+                if (e != null && !e.IsDeadNow && Vector2.Distance(e.transform.position, transform.position) <= 1.2f) e.TakeDamage(breakDamage, 0.5f, false, element);
+        }
         Destroy(gameObject);
     }
 

@@ -743,7 +743,7 @@ public abstract class WeaponBase : MonoBehaviour
             }
         }
         // ★ 2026-11-02 5章：血の武器は攻撃するたびに最大HPの一部を払う（2026-11-09 血脈の数珠は当たった時に払う）
-        if (weaponData != null && weaponData.bloodCost > 0f && playerCtrl != null && holdSource == null && !weaponData.bloodCostOnHit && !weaponData.talismanReflect && !weaponData.laneFlow)   // ★ 2026-11-09 血星の護符・海王星の環は消した時に払う
+        if (weaponData != null && weaponData.bloodCost > 0f && playerCtrl != null && holdSource == null && !weaponData.bloodCostOnHit && !weaponData.talismanReflect && !weaponData.laneFlow && weaponData.silenceSeconds <= 0f && !weaponData.blockToPower)   // ★ 2026-11-09 血星の護符・海王星の環・賢聖の血典・聖樹の木剣は消した時に払う
         {
             playerCtrl.PayHP(playerCtrl.MaxHP * weaponData.bloodCost);
             SkillParticles.Burst(transform.position, new Color(0.9f, 0.1f, 0.15f, 0.9f), 5, 1.5f, 0.3f, 0.07f);
@@ -1509,6 +1509,12 @@ public abstract class WeaponBase : MonoBehaviour
                     targetCandidates.Add(pet);
 
         Vector3 playerPos = player != null ? player.position : transform.position;
+        // ★ 2026-11-09 英雄の血槍：攻撃力が一番高い敵を優先（狙いの刻印より先）
+        if (weaponData != null && weaponData.targetStrongest && holdSource == null)
+        {
+            GameObject strong = Chapter11Hits.Strongest(targetCandidates);
+            if (strong != null) { targetCandidates.Clear(); return strong; }
+        }
         GameObject chosen = WeaponTargeting.Choose(targetCandidates, targetPriority, transform.position, playerPos);
         targetCandidates.Clear();
         if (chosen != null) return chosen;
