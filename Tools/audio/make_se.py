@@ -617,6 +617,18 @@ def pickup():
     return soft(fade(x, 0.001, 0.1), 4500)
 
 
+@se('gold', LOUD_OFTEN)
+def gold():
+    """お金が入った（敵を倒すたび・6章は当てるたびにも。とても多く鳴る。コード側で音量 0.6・0.08秒あける）：小さな硬貨2枚が触れ合う「チャリッ」。高い音を落とし、ミとラに揃えて重なっても濁らない"""
+    d = 0.22
+    parts = [(0.0, hit_obj(d, note('E6'), 0.05, 'metal', 0.85) * 0.6),
+             (0.035, hit_obj(d - 0.035, note('A6'), 0.045, 'metal', 0.85) * 0.45),
+             (0.06, hit_obj(d - 0.06, note('E6') * 1.01, 0.03, 'metal', 0.8) * 0.2),   # 3枚目がかすかに
+             (0.0, hit_obj(d, 520, 0.02, 'wood', 0.6) * 0.25)]   # 袋に収まる低い芯
+    x = room(mix(*parts, length=d), 0.08, 0.12)[:n_of(d)]
+    return soft(fade(x, 0.0005, 0.05), 4500)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
