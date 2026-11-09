@@ -111,7 +111,7 @@
 - 選び方は Sound.cs の BattleBgmNames（ステージ専用 → 舞台 → 章 → 1章 → 共通）と BossBgmNames（ステージ専用 → 章 → 共通）。章とステージの番号は StageInfo（0章は Chapter0）から
 - **ボスの曲は「重ねる音」で作れる（2026-11-09）**：戦闘の曲に `<曲の名前>_boss`（同じ長さ）があれば、AudioManager.PlayBGMWithLayer で元の曲と同じ瞬間から音量0で流し（PlayScheduled でずれないように）、ボスの Wave で Sound.StartBossBgm が2秒で上げる。重ねる音が無ければ今までどおり bgm_boss に切り替える。0章はこれで作った（bgm_battle_ch0_boss）
 - BGM は AudioManager.PlayBGM で `loop = true` にして鳴らす（2026-11-09。前は Inspector の設定まかせだった）
-- wav（ステレオ）は大きい（1分47秒で 18MB）が、Unity が読み込む時に Vorbis（品質 0.7）に圧縮し、少しずつ読む（Streaming）
+- wav（ステレオ）は大きい（1分47秒で 18MB）が、Unity が読み込む時に Vorbis（品質 0.5。2026-11-09 に 0.7 から下げた）に圧縮し、少しずつ読む（Streaming）。**容量の見積もり**：圧縮後は1曲（80秒）で約1〜1.4MB。約100曲（12章×8曲＋ホーム）で約100〜140MB。スマホの上限（Google Play の本体 200MB など）に近づいたら、近い舞台で曲を共有する・後半の章の曲をあとからダウンロードする、を考える
 
 - **ジングル（jingle_ で始まる音）を鳴らす時は、鳴っている他の効果音を 0.08秒で 1/4（-12dB）に下げ、高さを揺らさない**（Sound.cs。2026-11-09）。ボスが倒れる音と jingle_clear が重なると +2dB 割れていた（下げると -1.1dB）。揺らすと約半音ずれて、ボスが倒れる音のラと濁る
 - 効果音ラボの jingle_clear・jingle_gameover（mp3）も外した（**効果音ラボの音はもう入っていない**。公開する時に外す物は無い）。戻す時は `git checkout 62d1ac9a -- Assets/Resources/Audio/SE/jingle_clear.mp3 Assets/Resources/Audio/SE/jingle_clear.mp3.meta Assets/Resources/Audio/SE/jingle_gameover.mp3 Assets/Resources/Audio/SE/jingle_gameover.mp3.meta`（同じ名前の .wav は消す）
@@ -156,4 +156,5 @@
 - [ ] 4：0章ステージ3の3つ目の Wave（見回り兵）で、「目覚め」が頭に戻らずそのまま2秒かけて重厚になる（同じ所が二重に聞こえない＝2つの音がずれていない）。設定画面の BGM の音量を変えると、重ねる音も一緒に変わる
 - [ ] 4：1章のステージ4〜8で bgm_battle_ch1（村の見回り）が流れる。1〜3・9〜12 も、専用の曲ができるまでは村の曲。2〜4章も今までどおり村の曲
 - [ ] 4：1章ステージ4で門番が出る Wave になると、村の曲が2秒かけて「立ちはだかる壁」に入れ替わる（急に切れない・途中で音が小さくなりすぎない）
+- [ ] 4：BGM の .meta の品質が 0.5 になり（Inspector の Quality 50）、Unity が読み込み直した後も曲がちゃんと鳴る。音の悪さが気にならない
 - [ ] 1：スマホのスピーカーで、ドスッ（player_hurt）・ドサッ（enemy_death）が聞こえる

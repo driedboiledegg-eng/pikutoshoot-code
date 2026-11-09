@@ -290,7 +290,7 @@ AudioImporter:
 
 def write_meta(path, bgm=False):
     """Unity の読み込み設定（.meta）。normalize は 0（Unity に大きさを揃え直させない。作る時に揃えてある）
-    効果音：読み込み時に展開・モノラル。BGM：少しずつ読む（Streaming）・ステレオ・品質 0.7。
+    効果音：読み込み時に展開・モノラル。BGM：少しずつ読む（Streaming）・ステレオ・品質 0.5（2026-11-09 に 0.7 から下げた。曲が多くなるのでゲームの容量を抑える）。
     すでにある時は guid を変えずに書き直す"""
     import re, uuid
     meta = path + '.meta'
@@ -299,7 +299,7 @@ def write_meta(path, bgm=False):
         m = re.search(r'guid: (\w+)', open(meta).read())
         if m: guid = m.group(1)
     with open(meta, 'w', newline='\n') as f:
-        f.write(META.format(guid=guid, load=2 if bgm else 0, quality=0.7 if bgm else 1,
+        f.write(META.format(guid=guid, load=2 if bgm else 0, quality=0.5 if bgm else 1,
                             mono=0 if bgm else 1, bg=1 if bgm else 0))
 
 
