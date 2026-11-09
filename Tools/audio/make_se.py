@@ -1,6 +1,7 @@
 # 効果音を作る（2026-11-09・シリアスなファンタジー向け。録音素材なし）
 # 作り方：波を直接鳴らさず、ノイズで「響く物」（木・金属・水晶・体・石）を叩く・こすって鳴らす。風は乱れ、最後に小さな部屋の響き（sfxlib の「自然な音の部品」）
-#   python3 Tools/audio/make_se.py            … 全部を Assets/Resources/Audio/SE に .wav で書き出す
+#   python3 Tools/audio/make_se.py            … まだファイルが無い音だけを Assets/Resources/Audio/SE に .wav で書き出す
+#   python3 Tools/audio/make_se.py --all      … 全部作り直す（2026-11-09 より前に作った音は、乱数の直しで少し変わる）
 #   python3 Tools/audio/make_se.py block gold … 名前を指定した物だけ
 #   python3 Tools/audio/make_se.py --out <フォルダ>  … 別の場所へ（聞き比べ用）
 # 音の名前と鳴る場面は docs/SOUND_LIST.md、作り方の方針は docs/AUDIO_PLAN.md
@@ -636,6 +637,46 @@ def gold():
     return fade(x, 0.001, 0.05)
 
 
+# ━━━━━━━━━━ UI（ホームは紙・墨・判子の見た目。紙・木・布の音の仲間でそろえる）━━━━━━━━━━
+MEMB_R = [1.0, 1.594, 2.136, 2.296, 2.653, 2.918, 3.156, 3.501, 3.600, 3.652, 4.060, 4.154, 4.601, 4.832, 4.903,
+          5.131, 5.412, 5.651, 5.932, 6.064, 6.208, 6.416]   # 張った膜（傘の布・太鼓の皮）の振動の比（円い膜の理論値）
+
+
+def dense(f0, ratios, tau, tilt=1.0, jit=0.02):
+    """細かい振動をたくさん：高いほど速く消え・小さく、強さと高さは少しずつ不規則（少ない振動だと作り物っぽくなる）"""
+    out = []
+    for r in ratios:
+        r = r * rng.uniform(1 - jit, 1 + jit)
+        out.append((r, 1.0 / (1 + 0.6 * (r - 1)), rng.uniform(0.4, 1.0) / r ** tilt))
+    return out
+
+
+def touch(ms, soft=1.0):
+    """丸い力の形（指先・雨粒が数ミリ秒かけて当たる）＋ 表面のかすかなざらつき"""
+    n = max(4, n_of(ms / 1000))
+    f = np.sin(np.linspace(0, np.pi, n)) ** 1.5
+    return lp(f + rng.standard_normal(n) * f * 0.15 * soft, 1800 + 4000 / ms)
+
+
+def membrane(d, f0, tau, ms, drop=0.04, n=22, tilt=0.8):
+    """張った布・皮を指先で（叩いた直後に少し高さが下がる）"""
+    return nz(drop_resonate(pad(touch(ms), n_of(d)), f0, tau, drop, 0.01, dense(f0, MEMB_R[:n], tau, tilt)))
+
+
+def plate(d, f0, tau, ms, n=16, tilt=1.0):
+    """小さな板（キーの頭・机）：膜より倍音の間が広い"""
+    ratios = [1.0] + sorted(rng.uniform(1.8, 7.5, n - 1))
+    return nz(drop_resonate(pad(touch(ms), n_of(d)), f0, tau, 0.015, 0.008, dense(f0, ratios, tau, tilt, 0.0)))
+
+
+@se('ui_tap', LOUD_OFTEN - 2)
+def ui_tap():
+    """ボタンを押した（UI で一番よく鳴る。コード側で音量 0.8）：落ち着いたキーの「コッ」に、雨が傘を叩くような張った布の響き。こもって柔らかく、くり返しても気にならない"""
+    d = 0.15
+    x = plate(d, 360, 0.018, 2.0) * 0.6 + membrane(d, 300, 0.04, 1.5, 0.05, 18) * 0.6 + nz(body_thump(d, 150, 0.02, 0.2)) * 0.3
+    return fade(lp(room(x, 0.06, 0.08)[:n_of(d)], 3800, 4), 0.0003, 0.02)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 def build(name, out_dir):
     f, loud = RECIPES[name]
@@ -658,7 +699,14 @@ def main():
     if '--out' in args:
         i = args.index('--out'); out_dir = args[i + 1]; del args[i:i + 2]
     os.makedirs(out_dir, exist_ok=True)
-    names = args or list(RECIPES)
+    force = '--all' in args
+    if force: args.remove('--all')
+    if args: names = args
+    elif force or out_dir != OUT: names = list(RECIPES)
+    else:
+        # 名前を指定しない時は、まだファイルが無い音だけ作る（耳で決めた音を上書きしないように）
+        names = [n for n in RECIPES if not os.path.exists(os.path.join(OUT, n + '.wav'))]
+        if not names: print('全部の音がもうある。作り直す時は名前を指定するか --all')
     for n in names:
         if n not in RECIPES: print('知らない名前:', n); continue
         build(n, out_dir)

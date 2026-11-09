@@ -14,9 +14,11 @@
 |---|---|
 | `Tools/audio/sfxlib.py` | 合成の部品（ノイズ・叩いた物の響き・弦・風切り・残響・大きさ揃え・wav と .meta の書き出し） |
 | `Tools/audio/make_preview.py` | 試聴ページ（音をページの中に入れた HTML）を作る。`python3 Tools/audio/make_preview.py <出力先.html>`。スマホでも聞けるよう claude.ai の非公開ページ（https://claude.ai/artifact/TTDiB3HHo6FyzdJ2xBzDz5）に載せている。音を作るたびに作り直して同じURLに上げる |
-| `Tools/audio/make_se.py` | 効果音1つずつの作り方。`python3 Tools/audio/make_se.py`（全部）、`python3 Tools/audio/make_se.py block gold`（指定した物だけ）、`--out <フォルダ>`（聞き比べ用に別の場所へ） |
+| `Tools/audio/make_se.py` | 効果音1つずつの作り方。`python3 Tools/audio/make_se.py`（まだファイルが無い音だけ）、`python3 Tools/audio/make_se.py block gold`（指定した物だけ作り直す）、`--all`（全部作り直す）、`--out <フォルダ>`（聞き比べ用に別の場所へ） |
 
 - 名前ごとに乱数を決めているので、作り直しても同じ音になる。音を変えたい時は make_se.py のその音の関数を直して作り直す
+- **2026-11-09 に乱数の誤りを直した**：sfxlib.seed が rng を作り直していたため、make_se.py 側の乱数（水晶の間合い・欠片・振動の強さなど）は名前ごとに決め直されず、作る順番で少し変わっていた。今は同じ rng の状態を入れ替えるので、いつ作っても同じ音になる。**それより前に作って耳で決めた音は、作り直すと少し変わる**ので、引数なしの make_se.py はまだ無い音だけを作る（決まった音は名前を指定した時・--all の時だけ上書き）
+- ui_tap は、試聴で選んだ案（乱数を直す前に作った物）のファイルをそのまま入れた。make_se.py の ui_tap で作り直すと、ごく近い別の音になる
 - **大きさ**：一番大きい50ミリ秒の平均で揃える。測る時は200Hzより下を除く（スマホのスピーカーで出ない低音だけで大きく見えないように）。とても多く重なる音（振る・撃つ・当たる）-19dB・よく鳴る音 -17dB・ふつう -14dB・大きな出来事 -11dB。上限 -1dB
 - **.meta**：スクリプトが書く（`normalize: 0`。Unity に大きさを揃え直させないため。効果音は読み込み時に展開・モノラル）。前の効果音ラボの .meta は `normalize: 1` だった
 - 形式は wav（44.1kHz・16bit・モノラル）。Unity が読み込む時に Vorbis に圧縮するので、ゲームの大きさは wav より小さくなる
@@ -65,6 +67,11 @@
 
 - 名前の演出は、ボスが何体出ても1体ずつ順に見せ、前が終わるとすぐ次が始まる。だから boss_name・boss_name_mid は演出の長さより短く作り、最後に消え切るようにした。判子に合わせるため、この2つだけ高さの揺れを ±2% にしている（ふつうは ±6%。遅く鳴っても 2.55秒・1.64秒で演出の中に収まる）。旗 → ボス → 中ボスと続く場面で確かめた（重ならない・音割れなし）
 
+### 3. UI の効果音（2026-11-09〜・1つずつ決める。ホームは紙・墨・判子の見た目なので、紙・木・布の音の仲間でそろえる）
+| 名前 | 作り | 長さ |
+|---|---|---|
+| ui_tap | ボタンを押した（UI で一番よく鳴る。コード側で音量 0.8）：落ち着いたキーの「コッ」に、雨が傘を叩くような張った布の響き。振動を 16〜22個に増やし（張った膜は理論値の比）、指先が 1.5〜2ミリ秒かけて丸く当たる力・叩いた直後に少し高さが下がる、で作り物っぽさを減らした（3案から選んだ。木の板・ガラス玉・雨粒・キーの案もあった） | 0.15秒 |
+
 - **ジングル（jingle_ で始まる音）を鳴らす時は、鳴っている他の効果音を 0.08秒で 1/4（-12dB）に下げ、高さを揺らさない**（Sound.cs。2026-11-09）。ボスが倒れる音と jingle_clear が重なると +2dB 割れていた（下げると -1.1dB）。揺らすと約半音ずれて、ボスが倒れる音のラと濁る
 - 効果音ラボの jingle_clear・jingle_gameover（mp3）も外した（**効果音ラボの音はもう入っていない**。公開する時に外す物は無い）。戻す時は `git checkout 62d1ac9a -- Assets/Resources/Audio/SE/jingle_clear.mp3 Assets/Resources/Audio/SE/jingle_clear.mp3.meta Assets/Resources/Audio/SE/jingle_gameover.mp3 Assets/Resources/Audio/SE/jingle_gameover.mp3.meta`（同じ名前の .wav は消す）
 - 効果音ラボの melee_swing・ranged_shot・enemy_hit・skill_cast（mp3）は外した。戻す時は `git checkout b330a480 -- Assets/Resources/Audio/SE/<名前>.mp3 Assets/Resources/Audio/SE/<名前>.mp3.meta`（同じ名前の .wav は消す。同じ名前が2つあるとどちらが鳴るか決まらない）
@@ -72,7 +79,7 @@
 
 ## これから作る物（順番）
 2. 戦闘の流れの効果音：**全部できた**（2026-11-09）
-3. UI の効果音：ui_tap・ui_tab・ui_equip・ui_unequip・ui_upgrade・ui_decompose・ui_buy・ui_stamp・ui_unlock
+3. UI の効果音（残り）：ui_tab・ui_equip・ui_unequip・ui_upgrade・ui_decompose・ui_buy・ui_stamp・ui_unlock
 4. BGM：bgm_battle・bgm_boss・bgm_home（1〜2分で切れ目なくくり返す。ステレオ）
 5. 章ごとの戦闘のBGM：bgm_battle_ch0〜ch4。`Sound.cs` に ch2〜ch4 の名前を足す。**章で選ぶ処理は `Assets/Scripts/Battle/StageScrollManager.cs`（56行目あたり）にあり、今は0章か1章かしか見ていない**。このファイルは別のセッションの範囲なので、直す時に相談する（例：`Sound.BattleBgmFor(章)` を Sound.cs に作り、StageScrollManager からそれを呼ぶ1行だけ直す）
 6. 5〜12章の戦闘のBGM（章を作る時に1曲ずつ）
@@ -93,4 +100,5 @@
 - [ ] 2：敵から奪った時、物がコアに届いた瞬間に steal が鳴る（回復・スキルの音と聞き分けられる）
 - [ ] 2：落ちている武器を拾った時に pickup が鳴る（0章①の木の枝など。奪った音と聞き分けられる）
 - [ ] 2：敵を倒した時・ホームで分解や売却をした時に gold が鳴る。何度も鳴ってもうるさくない（6章の当てるたびにお金が入る武器でも）
+- [ ] 3：ボタンを押すたびに ui_tap が鳴り、何度押しても気にならない
 - [ ] 1：スマホのスピーカーで、ドスッ（player_hurt）・ドサッ（enemy_death）が聞こえる

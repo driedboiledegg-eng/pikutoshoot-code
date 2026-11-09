@@ -9,9 +9,10 @@ rng = np.random.default_rng(20261109)
 
 
 def seed(n):
-    """音ごとに乱数を決め直す（作り直しても同じ音になるように）"""
-    global rng
-    rng = np.random.default_rng(n)
+    """音ごとに乱数を決め直す（作り直しても同じ音になるように）。
+    ★ 2026-11-09：rng を作り直すのではなく、同じ rng の状態を入れ替える（作り直すと、from sfxlib import * で
+    rng を持っている make_se.py 側は古い rng を使い続け、作る順番で音が変わっていた）"""
+    rng.bit_generator.state = np.random.default_rng(n).bit_generator.state
 
 
 def n_of(d): return int(SR * d)
