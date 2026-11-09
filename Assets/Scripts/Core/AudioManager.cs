@@ -66,6 +66,7 @@ public class AudioManager : MonoBehaviour
             bgmSource.isPlaying) return;
 
         bgmSource.clip = clip;
+        bgmSource.loop = true;   // ★ 2026-11-09：BGM は切れ目なくくり返すように作ってある（Inspector の設定に頼らない）
         bgmSource.Play();
     }
 
