@@ -84,6 +84,8 @@ public static class Sound
         { 3, new[] { null, null, null, null, "cave", "cave", "town", "town", "furnace", "town", null, "furnace" } },
         // 4章：1〜2・9 雪原 ／ 3〜5 蒸気の街（章の基本の曲 bgm_battle_ch4）／ 6〜8 鉄道と工場 ／ 10〜12 研究所
         { 4, new[] { "snow", "snow", null, null, null, "rail", "rail", "rail", "snow", "lab", "lab", "lab" } },
+        // 5章：1〜2 街道 ／ 3〜4 宿場町 ／ 5〜8 王都と学院（章の基本の曲 bgm_battle_ch5）／ 9 城下町 ／ 10〜12 城
+        { 5, new[] { "road", "road", "town", "town", null, null, null, null, "city", "castle", "castle", "castle" } },
     };
 
     // 今のステージの章（0〜）と何番目（1〜）。分からなければ (-1, 0)
