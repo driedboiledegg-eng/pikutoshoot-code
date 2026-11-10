@@ -4458,6 +4458,56 @@ def sketch_ch4_city_c():
     return s.render(0.32, 2.6)
 
 
+
+# ── 4章ステージ3〜5（蒸気の街の門・歯車の広場・工房通り）：試作A「歯車の時計塔」を仕上げる（章の基本の曲）──
+CLOCK_A = [('D3', 'A3', 'E4'), ('A2', 'E3', 'B3'), ('B2', 'F#3', 'C#4'), ('G2', 'D3', 'A3'), ('D3', 'A3', 'E4'), ('G2', 'D3', 'A3'), ('E3', 'B3', 'F#4'), ('A2', 'E3', 'C#4')]
+CLOCK_C = [('G2', 'D3', 'A3'), ('A2', 'E3', 'B3'), ('F#2', 'C#3', 'G#3'), ('B2', 'F#3', 'C#4'), ('G2', 'D3', 'A3'), ('E3', 'B3', 'F#4'), ('G2', 'D3', 'A3'), ('A2', 'E3', 'C#4')]
+CLOCK_MEL = [(0, 'F#5', .5), (.5, 'A5', .5), (1, 'D6', 1), (2, 'C#6', .5), (2.5, 'B5', .5), (3, 'A5', 1), (4, 'E5', .5), (4.5, 'G#5', .5), (5, 'B5', 1), (6, 'A5', 2),
+             (8, 'F#5', .5), (8.5, 'A5', .5), (9, 'C#6', 1), (10, 'B5', 1), (11, 'F#5', 1), (12, 'G5', .5), (12.5, 'B5', .5), (13, 'D6', 1), (14, 'A5', 2)]
+CLOCK_ANS = [(16, 'D4', 2), (18, 'E4', 2), (20, 'F#4', 2), (22, 'A4', 2), (24, 'B4', 2), (26, 'A4', 1), (27, 'G4', 1), (28, 'E4', 2), (30, 'C#4', 2)]
+
+
+@song('bgm_battle_ch4')
+def bgm_battle_ch4():
+    """4章の基本の曲（ステージ3〜5：蒸気の街の門・歯車の広場・工房通り。舞台の曲が無い4章のステージもこれ）「歯車の時計塔」（試作A から）：ニの長調・120・32小節（約1分4秒）で切れ目なくくり返す。
+    1〜8 大・中・小の歯車の刻みが重なって一つの仕掛けのように動き、チェレスタがオルゴールのような旋律、フィドルが応える・蒸気オルガン →
+    9〜16 フィドルが旋律を弾き、チェレスタが上で飾る → 17〜24 時計塔の鐘（ソ→ラ→ファ#…）：歯車がゆっくりになり、チェレスタが鐘のように下りる・オルガンが伸ばす →
+    25〜32 チェレスタとフィドルが一緒に旋律、歯車が全部・汽笛。頭へ"""
+    s = Song(120, 32)
+    prog = CLOCK_A + CLOCK_A + CLOCK_C + CLOCK_A
+    for b, ch in enumerate(prog):
+        st = b * 4; sec = b // 8
+        for i in range(16):   # 歯車の刻み（大・中・小）
+            if i % 4 == 0: s.add(st + i * 0.25, tick(0.1, False), 0.0)
+            if i % 2 == 1 and sec != 2: s.add(st + i * 0.25, tick(0.06), 0.4)
+            if i % 3 == 0 and sec != 2: s.add(st + i * 0.25, tick(0.05), -0.4)
+        for p in ((0, 2) if sec != 2 else (0,)): s.add(st + p, piston(0.15), -0.25)
+        s.add(st, snare(0.14 if sec != 2 else 0.1), 0.1); s.add(st + 2, snare(0.12 if sec != 2 else 0.08), 0.1)
+        if sec == 3: s.add(st + 3.5, snare(0.08), 0.1)
+        for p in (0, 1, 2, 3): s.add(st + p, pizz(hz(ch[0]) * (1, 1.5, 2, 1.5)[int(p)], 0.34), -0.1)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.13), -0.1)
+        g = {0: 1.0, 1: 1.1, 2: 1.35, 3: 1.2}[sec]
+        for k, nn in enumerate(ch[1:]): s.add(st, organ(hz(nn), 4.0 * s.beat, 0.35 * g), (-0.3, 0.3)[k])
+        if b == 31:
+            for p in (3.25, 3.5, 3.75): s.add(st + p, tick(0.08), 0.0)
+    for base in (0, 16):   # 1〜8：チェレスタ
+        for p, nn, l in CLOCK_MEL: s.add(base + p, celesta(hz(nn) / 2, 0.2 if base == 0 else 0.16), -0.15)
+    for p, nn, l in CLOCK_ANS: s.add(p, fiddle(hz(nn), l * s.beat * 0.92, 0.22), 0.2)
+    for base in (32, 48):   # 9〜16：フィドルが旋律、チェレスタが上で飾る
+        for p, nn, l in CLOCK_MEL: s.add(base + p, fiddle(hz(nn) / 2, l * s.beat * 0.92, 0.23), 0.15)
+    for p in range(0, 32, 2): s.add(32 + p + 1, celesta(hz(('A5', 'F#5', 'E5', 'C#6')[(p // 2) % 4]), 0.08), -0.4)
+    chime = ['B5', 'A5', 'F#5', 'D5']
+    for b in range(8):   # 17〜24：時計塔の鐘
+        for i, nn in enumerate(chime): s.add(64 + b * 4 + i, celesta(hz(nn) / 2 * (1 if b % 2 == 0 else 2 ** (2 / 12)), 0.17), 0.0)
+    for p, nn, l in [(0, 'D4', 8), (8, 'C#4', 8), (16, 'B3', 8), (24, 'C#4', 8)]:
+        s.add(64 + p, fiddle(hz(nn), l * s.beat * 0.95, 0.2), 0.25)
+    for base in (96, 112):   # 25〜32：チェレスタとフィドル
+        for p, nn, l in CLOCK_MEL:
+            s.add(base + p, celesta(hz(nn) / 2, 0.16), -0.2); s.add(base + p, fiddle(hz(nn) / 2, l * s.beat * 0.92, 0.2), 0.2)
+    s.add(110, whistle(560, 1.6, 0.07), 0.6)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 

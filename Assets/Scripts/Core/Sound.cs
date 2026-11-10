@@ -82,7 +82,7 @@ public static class Sound
         { 2, new[] { "meadow", "meadow", "meadow", "meadow", null, null, null, "village", "glow", "glow", "glow", "tree" } },
         // 3章：1〜4・11 渓谷と鉱山（章の基本の曲 bgm_battle_ch3）／ 5〜6 洞窟 ／ 7〜8・10 鍛冶の街 ／ 9・12 溶鉱炉
         { 3, new[] { null, null, null, null, "cave", "cave", "town", "town", "furnace", "town", null, "furnace" } },
-        // 4章：1〜2・9 雪原。ほかは舞台の曲ができるまで章の基本の曲（4章の基本の曲 bgm_battle_ch4 が無い間は1章の曲）
+        // 4章：1〜2・9 雪原 ／ 3〜5 蒸気の街（章の基本の曲 bgm_battle_ch4）。ほかは舞台の曲ができるまで章の基本の曲
         { 4, new[] { "snow", "snow", null, null, null, null, null, null, "snow", null, null, null } },
     };
 
