@@ -9177,6 +9177,79 @@ def bgm_battle_ch7():
     return s.render(0.3, 2.2)
 
 
+# ── 7章ステージ6〜7（黒曜の崖・火山の麓）の試作：黒く光る岩の崖と、溶岩の流れる火山の麓。熱と地鳴りの中で戦う島の戦士 ──
+@song('sketch_ch7_volcano_a')
+def sketch_ch7_volcano_a():
+    """A 溶岩の地響き：重い6拍子（6/8・8分＝240）。足踏みと割れ目太鼓の低い音が地響きのように、唸る木の筒が低く太くうなる。木琴が暗い旋律を打ち、後半は弓の弦が答え、木琴が高く。ときどき地鳴り（ハのフリギア）"""
+    s = Song(240, 16, beats=6)
+    prog = [('C3', 'Eb3', 'G3'), ('C3', 'Eb3', 'G3'), ('Db3', 'F3', 'Ab3'), ('C3', 'Eb3', 'G3'), ('Bb2', 'Db3', 'F3'), ('Ab2', 'C3', 'Eb3'), ('Db3', 'F3', 'Ab3'), ('C3', 'Eb3', 'G3')]
+    for b in range(16):
+        st = b * 6; ch = prog[b % 8]
+        s.add(st, stomp(0.56), 0.0); s.add(st + 3, stomp(0.46), 0.0); s.add(st + 5, stomp(0.3), 0.0)
+        for q, f, v in ((0, 1.0, 0.42), (2, 1.0, 0.28), (3, 1.19, 0.36), (4, 1.0, 0.28), (5, 1.5, 0.24)): s.add(st + q, logdrum(hz(ch[0]) * f, v), -0.2)
+        s.add(st + 3, clap(0.3), 0.15)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0)
+        if b % 8 == 7: s.add(st, rumble(3.0, 0.3), 0.0)
+        if b < 4:
+            for q, v in ((0, 0.5), (1.5, 0.34), (3, 0.44), (4.5, 0.34)): s.add(st + q, balafon(hz(ch[0]) * 2 * (1.19 if q == 3 else 1), v), 0.1)
+    s.add(0, didgeridoo(hz('C2'), 96 * s.beat, 0.3, 1.2, 1.4), 0.0)
+    mel = [(0, 'C5', 3), (3, 'Db5', 3), (6, 'C5', 2), (8, 'Bb4', 1), (9, 'G4', 3), (12, 'Ab4', 3), (15, 'G4', 2), (17, 'F4', 1), (18, 'Eb4', 3), (21, 'F4', 3), (24, 'G4', 6),
+           (30, 'Eb5', 3), (33, 'F5', 3), (36, 'Db5', 3), (39, 'C5', 3), (42, 'Bb4', 2), (44, 'Ab4', 1), (45, 'G4', 3)]
+    for k, base in enumerate((24, 48)):
+        for p, nn, l in mel[:11] if k == 0 else mel:
+            for r in range(max(1, l // 2)): s.add(base + p + r * 2, balafon(hz(nn) * (2 if k else 1), (0.4 if k else 0.48) if r == 0 else 0.28), 0.1)
+            if k: s.add(base + p, berimbau(hz(nn) / 4, 0.3, 'open'), -0.2)
+    return s.render(0.34, 2.6)
+
+
+@song('sketch_ch7_volcano_b')
+def sketch_ch7_volcano_b():
+    """B 黒曜の刃：鋭い7拍子（2・2・3。8分＝330）。黒曜石を割るように、割れ目太鼓と弓の弦が硬く刻み、足踏みが「ドン・ドン・ドーン」。木琴が尖った音型を回し、後半は高い旋律が火花のように（ホのフリギア）"""
+    s = Song(330, 20, beats=7)
+    prog = [('E2', 'G2', 'B2'), ('E2', 'G2', 'B2'), ('F2', 'A2', 'C3'), ('E2', 'G2', 'B2'), ('D3', 'F3', 'A3'), ('C3', 'E3', 'G3'), ('F2', 'A2', 'C3'), ('E2', 'G2', 'B2')]
+    riff = ['E4', 'B4', 'E4', 'C5', 'E4', 'B4', 'G4']
+    for b in range(20):
+        st = b * 7; ch = prog[b % 8]; sh = hz(ch[0]) / hz('E2')
+        for q, v in ((0, 0.54), (2, 0.4), (4, 0.48)): s.add(st + q, stomp(v), 0.0)
+        s.add(st + 6, clap(0.3), 0.1)
+        for q, f, v in ((0, 1.0, 0.36), (1, 2.0, 0.2), (2, 1.0, 0.3), (3, 2.0, 0.2), (4, 1.0, 0.32), (5, 1.5, 0.24), (6, 2.0, 0.22)): s.add(st + q, logdrum(hz(ch[0]) * 2 * f, v), -0.3)
+        for q, kd in ((0, 'open'), (1, 'mute'), (2, 'press'), (3, 'mute'), (4, 'open'), (5, 'mute'), (6, 'mute')): s.add(st + q, berimbau(hz(ch[0]), 0.24, kd), 0.3)
+        for i, nn in enumerate(riff): s.add(st + i, balafon(hz(nn) * sh, (0.34 if i in (0, 2, 4) else 0.26) * (1.3 if b < 4 else 1.0)), -0.15)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0); s.add(st + 4, pizz(hz(ch[0]) / 2, 0.44), 0.0)
+        s.add(st, didgeridoo(hz(ch[0]) * 2, 6.8 * s.beat, 0.18, 1.4), 0.0)
+    mel = [(0, 'B5', 4), (4, 'C6', 3), (7, 'B5', 2), (9, 'A5', 2), (11, 'G5', 3), (14, 'F5', 4), (18, 'E5', 3), (21, 'G5', 2), (23, 'A5', 2), (25, 'B5', 3),
+           (28, 'D6', 4), (32, 'C6', 3), (35, 'B5', 2), (37, 'A5', 2), (39, 'G5', 3), (42, 'A5', 4), (46, 'F5', 3), (49, 'G5', 2), (51, 'F5', 2), (53, 'E5', 3)]
+    for k, base in enumerate((28, 84)):
+        for p, nn, l in mel:
+            for r in range(max(1, l // 2)): s.add(base + p + r * 2, balafon(hz(nn) / (2 if k == 0 else 1), (0.42 if k == 0 else 0.36) if r == 0 else 0.24), 0.2)
+            if k: s.add(base + p, berimbau(hz(nn) / 8, 0.3, 'open'), -0.2)
+    return s.render(0.3, 2.2)
+
+
+@song('sketch_ch7_volcano_c')
+def sketch_ch7_volcano_c():
+    """C 火の山を登る：踏みしめる4拍子（150）。足踏みが4つ続き、一歩ずつ山を登るように、木琴の音型が小節ごとに上がっていく。割れ目太鼓が8分で駆け、唸る木の筒が脈打ち、後半は弓の弦と木琴が熱い旋律を（ヘの短い五音）"""
+    s = Song(150, 16)
+    prog = [('F2', 'Ab2', 'C3'), ('G2', 'Bb2', 'D3'), ('Ab2', 'C3', 'Eb3'), ('Bb2', 'Db3', 'F3')]   # 一歩ずつ上がる
+    for b in range(16):
+        st = b * 4; ch = prog[b % 4]
+        for q in range(4): s.add(st + q, stomp(0.5 if q % 2 == 0 else 0.38), 0.0)
+        for q in (1, 3): s.add(st + q, clap(0.28), 0.1)
+        for i in range(8): s.add(st + i * 0.5, logdrum(hz(ch[0]) * 2 * (1.5 if i in (3, 6) else 1), 0.3 if i % 2 == 0 else 0.18), -0.3)
+        arp = [ch[0], ch[1], ch[2], ch[1]]
+        for i in range(8): s.add(st + i * 0.5, balafon(hz(arp[i % 4]) * 4, (0.32 if i % 2 == 0 else 0.24) * (1.3 if b < 4 else 1.0)), 0.2)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.58), 0.0); s.add(st + 2, pizz(hz(ch[2]) / 2, 0.44), 0.0)
+        s.add(st, didgeridoo(hz(ch[0]) * 2, 3.8 * s.beat, 0.18, 2.5), 0.0)
+        if b % 8 == 7: s.add(st + 3, rumble(2.0, 0.22), 0.0)
+    mel = [(0, 'F4', 1.5), (1.5, 'Ab4', 0.5), (2, 'C5', 2), (4, 'Bb4', 1.5), (5.5, 'C5', 0.5), (6, 'D5', 2), (8, 'Eb5', 1.5), (9.5, 'C5', 0.5), (10, 'Ab4', 2), (12, 'F5', 2), (14, 'Eb5', 1), (15, 'Db5', 1)]
+    for p, nn, l in mel: s.add(16 + p, berimbau(hz(nn) / 2, 0.5, 'open'), -0.15); s.add(16 + p + 0.5, berimbau(hz(nn) / 2, 0.2, 'mute'), -0.15)
+    for base, o in ((32, 1), (48, 2)):
+        for p, nn, l in mel:
+            for r in range(max(1, int(l))): s.add(base + p + r, balafon(hz(nn) * o, 0.4 if r == 0 else 0.26), 0.0)
+            if o == 2: s.add(base + p, berimbau(hz(nn) / 2, 0.3, 'open'), -0.2)
+    return s.render(0.3, 2.2)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
