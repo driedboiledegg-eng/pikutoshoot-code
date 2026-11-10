@@ -3904,6 +3904,61 @@ def sketch_ch3_smith_c():
     return s.render(0.36, 3.0)
 
 
+
+# ── 3章ステージ8（炉の広場）のボス「鍛冶の名工」＋弟子たち：試作A「名工の槌」を仕上げる ──
+SMITH_A = ['D2', 'D2', 'Bb1', 'C2', 'D2', 'F2', 'G1', 'A1']
+SMITH_C = ['G1', 'G1', 'Eb2', 'F2', 'G1', 'Bb1', 'C2', 'A1']
+SMITH_PAT = (0, 0.75, 1.5, 2, 3)
+SMITH_MEL = [(0, 'A3', 1.5), (1.5, 'D4', .5), (2, 'D4', 1), (3, 'E4', 1), (4, 'F4', 1), (5, 'G4', 1), (6, 'A4', 2), (8, 'G4', 1), (9, 'F4', 1), (10, 'E4', 1), (11, 'C4', 1), (12, 'D4', 4),
+             (16, 'F4', 1.5), (17.5, 'G4', .5), (18, 'A4', 1), (19, 'D5', 1), (20, 'C5', 1), (21, 'A4', 1), (22, 'F4', 2), (24, 'G4', 1), (25, 'F4', 1), (26, 'E4', 1), (27, 'C#4', 1), (28, 'D4', 4)]
+
+
+@song('bgm_boss_ch3_s8')
+def bgm_boss_ch3_s8():
+    """3章ステージ8（炉の広場）のボス「鍛冶の名工」＋弟子たち「名工の槌」（試作A から）：ニの短調・120・32小節（約1分4秒）で切れ目なくくり返す。酒場の歌（3拍子）から登場で2秒かけて切り替わる（ぴたりと揃った4拍子に変える）。
+    1〜8 名工が金床を打ち、弟子たちが少し遅れて同じ形を打ち返す・金管の角笛が誇り高く旋律 →
+    9〜16 弟子たちの打ち返しが大きく、男声合唱が旋律を歌い金管が応える → 17〜24 焼き入れ（ソ→ミ♭…）：太鼓が半分の速さで重く、赤い鉄を水に入れる湯気・男声の「ウー」・金管が低く →
+    25〜32 名工と弟子たちが揃って打ち、金管と男声が一緒に。頭へ"""
+    s = Song(120, 32)
+    roots = SMITH_A + SMITH_A + SMITH_C + SMITH_A
+    L = 32 * 4 * s.beat
+    s.add(0, drone(hz('D2'), L + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 4; f = hz(r); sec = b // 8
+        if sec == 2:
+            s.add(st, war_drum(0.5), 0.0); s.add(st + 2.5, war_drum(0.3), 0.0)
+            s.add(st, forge(0.24, 520), 0.3); s.add(st + 2, forge(0.16, 520), 0.3); s.add(st + 2.5, forge(0.1, 760), -0.35)
+            if b % 2 == 1: s.add(st + 3, steam(0.09), rng.uniform(-0.5, 0.5))   # 焼き入れ
+            for p in (0, 2): s.add(st + p, pizz(f * 2, 0.4), -0.1)
+            s.add(st, dwarf_choir(f * 2, 4.0 * s.beat, 0.08, 'u', 0.4), 0.2); s.add(st, dwarf_choir(f * 3, 4.0 * s.beat, 0.06, 'u', 0.4), -0.3)
+        else:
+            appr = {0: 0.1, 1: 0.15, 3: 0.14}[sec]
+            for p in SMITH_PAT: s.add(st + p, forge(0.22 if p == 0 else 0.16, 540), 0.3)   # 名工
+            for p in SMITH_PAT: s.add(st + p + 0.5, forge(appr, 760), -0.35)   # 弟子たち
+            if sec == 3:
+                for p in SMITH_PAT: s.add(st + p, forge(0.1, 680), -0.1)   # 揃って打つ
+            s.add(st, war_drum(0.44), 0.0); s.add(st + 2, war_drum(0.34), 0.0); s.add(st + 3.5, war_drum(0.2), 0.0)
+            if sec != 0: s.add(st + 1, war_drum(0.2), 0.0)
+            for p in (0, 1, 2, 3): s.add(st + p, pizz(f * 2, 0.36 if p % 2 == 0 else 0.26), -0.1)
+            s.add(st, dwarf_choir(f * 3, 4.0 * s.beat, 0.05, 'o', 0.3), -0.25)
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.18), -0.1)
+        if b == 31:
+            for p in (3.25, 3.75): s.add(st + p, forge(0.12, 760), -0.35)
+    for p, nn, l in SMITH_MEL:   # 1〜8：金管
+        s.add(p, brass(hz(nn), l * s.beat * 0.95, 0.2), 0.1); s.add(p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.11), -0.1)
+    for p, nn, l in SMITH_MEL:   # 9〜16：男声合唱が旋律、金管が応える
+        s.add(32 + p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.15, 'o', 0.05), 0.0); s.add(32 + p, dwarf_choir(hz(nn) / 4, l * s.beat * 0.95, 0.07, 'u', 0.05), 0.0)
+    for p, nn in ((6, 'A4'), (14, 'D4'), (22, 'F4'), (30, 'A4')):
+        s.add(32 + p, brass(hz(nn), 1.8 * s.beat, 0.14), 0.3)
+    low = [(0, 'G3', 4), (4, 'D3', 4), (8, 'Eb3', 4), (12, 'F3', 4), (16, 'G3', 4), (20, 'Bb3', 4), (24, 'A3', 4), (28, 'C#3', 4)]
+    for p, nn, l in low:   # 17〜24：金管が低く
+        s.add(64 + p, brass(hz(nn), l * s.beat * 0.95, 0.2, 0.25), 0.1); s.add(64 + p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.12, 0.25), -0.1)
+    for p, nn, l in SMITH_MEL:   # 25〜32：金管と男声が一緒に
+        s.add(96 + p, brass(hz(nn), l * s.beat * 0.95, 0.18), 0.15)
+        s.add(96 + p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.12, 'o', 0.05), -0.1)
+    return s.render(0.34, 2.8)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
