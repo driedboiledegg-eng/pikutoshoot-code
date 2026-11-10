@@ -278,7 +278,8 @@ def wind(dur, vel=0.2):
 
 # ── 2章（エルフの森）の楽器（2026-11-09）：1章の楽器（竪琴・手太鼓）と音色で分けるため ──
 VOWELS = {'a': [(750, 1.0, 120), (1150, 0.5, 140), (2800, 0.1, 250)],   # 「アー」
-          'o': [(450, 1.0, 90), (800, 0.45, 110), (2800, 0.06, 250)]}   # 「オー」
+          'o': [(450, 1.0, 90), (800, 0.45, 110), (2800, 0.06, 250)],   # 「オー」
+          'u': [(320, 1.0, 80), (800, 0.25, 100), (2300, 0.04, 200)]}   # 「ウー」（3章のドワーフの低い声）
 
 
 def choir(f, dur, vel=0.4, vowel='a', voices=5, att=0.35):
@@ -364,6 +365,63 @@ def finger_drum(vel=0.3):
     import make_se
     x = make_se.membrane(0.3, rng.uniform(230, 250), 0.06, 4, 0.03, 16)
     return lp(x / (np.abs(x).max() + 1e-9), 4000, 2) * vel
+
+
+
+# ── 3章（ドワーフの鉱山）の楽器（2026-11-09）：金属・炉・力強さ。1・2章の楽器（竪琴・笛・ダルシマー・リュート）は使わない ──
+def forge(vel=0.3, f0=None):
+    """金床を金槌で打つ「カーン」：重い金属の響き。耳に刺さる帯は強く抑える"""
+    import make_se
+    x = make_se.anvil(1.2, f0 or rng.uniform(560, 640), 0.5, 2.5)
+    x = lp(make_se.tame(x, 16), 3500, 2)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def war_drum(vel=0.4):
+    """大きな戦太鼓「ドォン」：手太鼓よりずっと低く重い"""
+    import make_se
+    x = make_se.drum(1.2, rng.uniform(42, 46), 0.7, 0.55)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def dwarf_choir(f, dur, vel=0.4, vowel='o', att=0.2):
+    """ドワーフの男声合唱：低い声が8人。揺れはゆっくり小さめ（力強く太い）"""
+    return choir(f, dur, vel, vowel, 8, att)
+
+
+def brass(f, dur, vel=0.4, att=0.08):
+    """金管の角笛（ドワーフの戦の角笛）：吹き始めは柔らかく、音がふくらむと高い倍音が増えて明るく太くなる。唇の震える出だし"""
+    import make_se
+    d = dur + 0.4
+    n = n_of(d); t = np.arange(n) / SR
+    env = np.clip(t / att, 0, 1) ** 1.2 * np.clip((d - t) / 0.35, 0, 1)
+    vib = 1 + 0.003 * np.sin(2 * np.pi * 4.8 * t + rng.uniform(0, 6.3)) * np.clip((t - 0.3) / 0.5, 0, 1)
+    out = np.zeros(n)
+    for v in range(2):
+        ph = 2 * np.pi * np.cumsum(f * 2 ** (rng.uniform(-5, 5) / 1200) * vib) / SR
+        for k in range(1, 30):
+            if f * k > 4000: break
+            out += (1 / k) * env ** (1 + 0.25 * (k - 1)) * np.sin(k * ph + rng.uniform(0, 6.3))   # 高い倍音ほど遅れてふくらむ
+    buzz = bp(noise(0.04), f, min(f * 5, 3000)) * np.exp(-np.arange(n_of(0.04)) / SR / 0.012) * 0.15
+    out[:len(buzz)] += buzz
+    return lp(make_se.tame(out / 2, 8), 4000, 2) * vel
+
+
+def drone(f, dur, vel=0.2):
+    """うなる持続音（バグパイプ・ハーディガーディのような、葦の震える低い音）：細い脈の倍音を、胴の響きで色づける"""
+    import make_se
+    d = dur + 0.5
+    n = n_of(d); t = np.arange(n) / SR
+    wob = 1 + 0.002 * np.sin(2 * np.pi * 0.3 * t + rng.uniform(0, 6.3))
+    ph = 2 * np.pi * np.cumsum(f * wob) / SR
+    out = np.zeros(n)
+    for k in range(1, 40):
+        fk = f * k
+        if fk > 3500: break
+        body = 1 + 1.2 * np.exp(-((fk - 550) / 200) ** 2) + 0.4 * np.exp(-((fk - 1200) / 300) ** 2)
+        out += body / k ** 0.6 * np.sin(k * ph + rng.uniform(0, 6.3))
+    env = np.clip(t / 0.3, 0, 1) * np.clip((d - t) / 0.4, 0, 1)
+    return lp(make_se.tame(out * env, 14), 2200, 2) * vel * 0.14
 
 
 # ━━━━━━━━━━ 曲を組み立てる ━━━━━━━━━━
@@ -2927,6 +2985,57 @@ def bgm_boss_ch2_s12():
     for p, nn, l in [(6, 'A5', 6), (18, 'C#6', 6), (30, 'A5', 6), (42, 'F#5', 6), (54, 'F#5', 6), (66, 'A5', 6), (78, 'G5', 6), (90, 'E5', 6)]:
         s.add(192 + p, flute(hz(nn), l * s.beat * 0.92, 0.08), 0.35)
     return s.render(0.32, 2.6)
+
+
+
+# ━━━━━━━━━━ 3章「ドワーフの鉱山」（2026-11-09）━━━━━━━━━━
+# 音のイメージ：金属（金床）・炉の熱・岩の重さ・力強い種族。低い男声合唱・金管の角笛・戦太鼓・うなる持続音・低い弦
+# 和音は3度を抜いた「5度の重ね」を多く（古く、硬く、太い響き）。リズムは金槌を打つような重い行進
+@song('sketch_ch3_instruments')
+def sketch_ch3_instruments():
+    """3章の楽器を順に：金床 → 戦太鼓 → ドワーフの男声合唱（オー・ウー）→ 金管の角笛 → うなる持続音（レの短調・100）"""
+    s = Song(100, 12)
+    for i, p in enumerate((0, 1, 2, 2.5, 3)):
+        s.add(p, forge(0.3 if i != 3 else 0.2), 0.2)
+    for p in (4, 5, 6, 6.5, 7):
+        s.add(p, war_drum(0.4), 0.0)
+    for i, (nn, v) in enumerate((('D3', 'o'), ('A3', 'o'), ('D3', 'u'), ('A2', 'u'))):
+        s.add(8 + i * 2, dwarf_choir(hz(nn), 3 * s.beat, 0.12, v), 0.0)
+    for i, (nn, l) in enumerate((('D3', 1), ('F3', 1), ('A3', 2), ('G3', 1), ('F3', 1), ('D3', 2))):
+        s.add(16 + sum(x[1] for x in (('D3', 1), ('F3', 1), ('A3', 2), ('G3', 1), ('F3', 1), ('D3', 2))[:i]), brass(hz(nn), l * s.beat * 0.95, 0.2), 0.0)
+    s.add(24, drone(hz('D2'), 8 * s.beat, 1.0), -0.2); s.add(26, drone(hz('A2'), 6 * s.beat, 0.8), 0.2)
+    for b in range(4):
+        st = 32 + b * 4
+        s.add(st, war_drum(0.4), 0.0); s.add(st + 2, war_drum(0.3), 0.0)
+        s.add(st + 1, forge(0.22), 0.3); s.add(st + 3, forge(0.22), 0.3)
+    return s.render(0.36, 3.0)
+
+
+@song('sketch_ch3_march')
+def sketch_ch3_march():
+    """ドワーフの行進（3章の音の見本）：戦太鼓が1・3拍目、金床が2・4拍目と金槌の3連。うなる持続音（レとラ）・低い弦の刻み・金管の角笛の5度の和音、男声合唱が旋律を力強く（レの短調・100）"""
+    s = Song(100, 8)
+    roots = ['D2', 'D2', 'C2', 'D2', 'Bb1', 'C2', 'D2', 'A1']
+    s.add(0, drone(hz('D2'), 32 * s.beat + 1, 1.0), -0.15); s.add(0, drone(hz('A2'), 32 * s.beat + 1, 0.7), 0.15)
+    for b, r in enumerate(roots):
+        st = b * 4
+        f = hz(r)
+        s.add(st, war_drum(0.42), 0.0); s.add(st + 2, war_drum(0.32), 0.0)
+        s.add(st + 1, forge(0.2), 0.35); s.add(st + 3, forge(0.2), 0.35)
+        if b % 2 == 1:
+            for p in (3 + 1 / 3, 3 + 2 / 3): s.add(st + p, forge(0.12), -0.3)   # 金槌の3連
+        for p in (0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5):   # 低い弦の刻み
+            s.add(st + p, pizz(f * 2, 0.34 if p % 1 == 0 else 0.24), -0.1)
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.18), -0.1)
+        for m, pan in ((2, -0.3), (3, 0.3)):   # 金管の5度の和音
+            s.add(st, brass(f * m, 1.8 * s.beat, 0.1), pan)
+    mel = [(0, 'D3', 1.5), (1.5, 'E3', .5), (2, 'F3', 1), (3, 'G3', 1), (4, 'A3', 3), (7, 'F3', 1), (8, 'G3', 1.5), (9.5, 'F3', .5), (10, 'E3', 1), (11, 'C3', 1), (12, 'D3', 4),
+           (16, 'A3', 1.5), (17.5, 'G3', .5), (18, 'F3', 1), (19, 'D3', 1), (20, 'Bb2', 2), (22, 'C3', 2), (24, 'D3', 1), (25, 'F3', 1), (26, 'E3', 1), (27, 'C#3', 1), (28, 'D3', 4)]
+    for p, nn, l in mel:
+        s.add(p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.11, 'o', 0.1), 0.0)
+        s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.07, 'u', 0.1), 0.0)
+        if p >= 16: s.add(p, brass(hz(nn) * 2, l * s.beat * 0.95, 0.12), 0.2)
+    return s.render(0.36, 3.0)
 
 
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
