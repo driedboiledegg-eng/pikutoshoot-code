@@ -8882,6 +8882,91 @@ def bgm_battle_ch7_beach():
     return s.render(0.28, 2.0)
 
 
+# ── 7章ステージ2〜4・8（密林の入口・瘴気の湿地・大顎の川・毒沼の奥）の試作：巨大なシダの密林、霧と瘴気の湿地、濁った川、毒の沼。原生生物と、密林に潜む島の戦士 ──
+@song('sketch_ch7_jungle_a')
+def sketch_ch7_jungle_a():
+    """A 密林の合図：進む4拍子（126）。木琴が細かく同じ音型を回し、割れ目太鼓が左右の木々の奥から呼び交わす（潜む戦士の合図）。弓の弦が低く旋律を歌い、後半は木琴が高く、足踏みが加わる。唸る木の筒がうねり、鳥としずく（ニのドリア）"""
+    s = Song(126, 16)
+    prog = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('C3', 'E3', 'G3'), ('G2', 'B2', 'D3')]
+    ost = ['D4', 'A4', 'F4', 'C5', 'A4', 'F4', 'E4', 'A4']
+    for b in range(16):
+        st = b * 4; ch = prog[b % 4]; sh = hz(ch[0]) / hz('D3')
+        for i, nn in enumerate(ost): s.add(st + i * 0.5, balafon(hz(nn) * sh, 0.26 if i % 2 else 0.32), -0.2)
+        for q, f in ((0, 1.0), (1.5, 1.0), (2, 1.33)): s.add(st + q, logdrum(hz(ch[0]) * f, 0.4), 0.45)   # 右の木々から呼びかけ
+        for q, f in ((2.5, 1.5), (3, 1.33), (3.5, 1.0)): s.add(st + q, logdrum(hz(ch[0]) * f * (1 if b % 2 else 2), 0.32), -0.45)   # 左から答え
+        s.add(st, pizz(hz(ch[0]) / 2, 0.55), 0.0); s.add(st + 2.5, pizz(hz(ch[2]) / 2, 0.4), 0.0)
+        s.add(st, stomp(0.44 if b < 4 else 0.36), 0.0); s.add(st + 2, stomp(0.36 if b < 4 else 0.3), 0.0)
+        if b < 4: s.add(st + 3, clap(0.3), 0.1)
+        if b >= 12: s.add(st + 1, clap(0.2), 0.1); s.add(st + 3, clap(0.2), 0.1)
+        if b % 4 == 1: s.add(st + 2.5, bird(0.04), 0.5)
+        if b % 4 == 3: s.add(st + 1, drip(0.05), -0.4)
+    s.add(0, didgeridoo(hz('D2'), 64 * s.beat, 0.24, 0.9, 1.2), 0.0)
+    mel = [(0, 'A3', 2), (2, 'C4', 1), (3, 'D4', 1), (4, 'E4', 3), (7, 'D4', 1), (8, 'C4', 2), (10, 'A3', 2), (12, 'B3', 2), (14, 'D4', 2)]
+    for base in (16, 32):
+        for p, nn, l in mel:
+            s.add(base + p, berimbau(hz(nn), 0.5, 'open'), 0.1)
+            for r in range(1, int(l)): s.add(base + p + r, berimbau(hz(nn), 0.22, 'mute'), 0.1)
+    for p, nn, l in mel:
+        for r in range(int(l)): s.add(48 + p + r, balafon(hz(nn) * 4, 0.34 if r == 0 else 0.22), 0.2)
+        s.add(48 + p, berimbau(hz(nn), 0.3, 'open'), -0.1)
+    return s.render(0.32, 2.4)
+
+
+@song('sketch_ch7_jungle_b')
+def sketch_ch7_jungle_b():
+    """B 大顎の川を渡る：ぬかるみを踏みしめる6拍子（6/8・8分＝276）。弓の弦が「ビョン・チッチッ」と同じ音型を回し、割れ目太鼓が低く、足踏みが重い。唸る木の筒が太くうなり、木琴が暗くうねる旋律。後半はクラップが答え、しずくが落ちる（トの短い五音）"""
+    s = Song(276, 16, beats=6)
+    prog = [('G2', 'Bb2', 'D3'), ('G2', 'Bb2', 'D3'), ('Eb3', 'G3', 'Bb3'), ('F2', 'A2', 'C3')]
+    for b in range(16):
+        st = b * 6; ch = prog[b % 4]
+        for q, kd in ((0, 'open'), (1, 'mute'), (2, 'mute'), (3, 'press'), (4, 'mute'), (5, 'open')): s.add(st + q, berimbau(hz(ch[0]), 0.3, kd), 0.3)
+        for q, f, v in ((0, 1.0, 0.42), (2, 1.0, 0.3), (3, 1.5, 0.34), (4.5, 1.33, 0.3)): s.add(st + q, logdrum(hz(ch[0]) * f, v), -0.25)
+        s.add(st, stomp(0.54), 0.0); s.add(st + 3, stomp(0.42), 0.0)
+        s.add(st + 4, clap(0.36 if b < 4 else (0.26 if b >= 8 else 0.3)), 0.1)
+        if b >= 12: s.add(st + 5, stomp(0.3), 0.0)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0)
+        if b % 4 == 2: s.add(st + 1.5, drip(0.05), -0.45)
+    s.add(0, didgeridoo(hz('G1') * 2, 96 * s.beat, 0.28, 1.2, 1.4), 0.0)
+    mel = [(0, 'G4', 3), (3, 'Bb4', 2), (5, 'C5', 1), (6, 'D5', 4), (10, 'C5', 2), (12, 'Bb4', 3), (15, 'G4', 2), (17, 'F4', 1), (18, 'G4', 6),
+           (24, 'D5', 3), (27, 'F5', 2), (29, 'D5', 1), (30, 'C5', 4), (34, 'Bb4', 2), (36, 'G4', 3), (39, 'Bb4', 2), (41, 'C5', 1), (42, 'D5', 6)]
+    for k, base in enumerate((24, 48)):
+        for p, nn, l in mel[:9] if k == 0 else mel:
+            for r in range(max(1, l // 2)): s.add(base + p + r * 2, balafon(hz(nn) * (2 if k else 1), (0.4 if k else 0.46) if r == 0 else 0.26), 0.1)
+            if k: s.add(base + p, balafon(hz(nn), 0.22), -0.15)
+    for p, nn, l in [(0, 'D4', 6), (6, 'C4', 6), (12, 'Bb3', 6), (18, 'A3', 6)]:
+        for q, v in ((0, 0.5), (1.5, 0.34), (3, 0.42), (4.5, 0.34)): s.add(p + q, balafon(hz(nn) * (1.5 if q == 3 else 1), v), 0.1)
+    return s.render(0.34, 2.6)
+
+
+@song('sketch_ch7_jungle_c')
+def sketch_ch7_jungle_c():
+    """C 密林の追跡：速い4拍子（160）の中で、木琴が3つずつの音型（付点8分）を回して拍とずれていく（4つの拍に3の重なり）。割れ目太鼓が細かく駆け、足踏みとクラップが追い立て、唸る木の筒が脈打つ。後半は弓の弦と木琴が旋律を（ホのドリア）"""
+    s = Song(160, 16)
+    prog = [('E2', 'G2', 'B2'), ('E2', 'G2', 'B2'), ('A2', 'C#3', 'E3'), ('D3', 'F#3', 'A3')]
+    for b in range(16):
+        st = b * 4; ch = prog[b % 4]
+        for i in range(16):
+            acc = i in (0, 3, 6, 10, 13)
+            s.add(st + i * 0.25, logdrum(hz(ch[0]) * 2 * (1.5 if i in (6, 13) else 1), 0.3 if acc else 0.14), -0.3)
+        s.add(st, stomp(0.5), 0.0); s.add(st + 1.5, stomp(0.34), 0.0); s.add(st + 2, stomp(0.44), 0.0)
+        s.add(st + 1, clap(0.28), 0.1); s.add(st + 3, clap(0.3), 0.1)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.58), 0.0); s.add(st + 2.5, pizz(hz(ch[0]) / 2, 0.4), 0.0)
+        s.add(st, didgeridoo(hz(ch[0]) * 2, 3.8 * s.beat, 0.18, 2.67), 0.0)
+    trip = ['B4', 'E5', 'G5']   # 3つずつの音型（付点8分で拍とずれる）
+    for i in range(int(64 / 0.75)):
+        b = int(i * 0.75 // 4); sh = hz(prog[b % 4][0]) / hz('E2')
+        sh = 1 if sh == 1 else (2 ** (5 / 12) if b % 4 == 2 else 2 ** (-2 / 12))
+        s.add(i * 0.75, balafon(hz(trip[i % 3]) * sh, (0.44 if i * 0.75 < 16 else 0.26) if i % 3 == 0 else (0.34 if i * 0.75 < 16 else 0.18)), 0.2)
+    mel = [(0, 'E4', 1.5), (1.5, 'G4', 1), (2.5, 'A4', 1.5), (4, 'B4', 2), (6, 'D5', 2), (8, 'C#5', 1.5), (9.5, 'A4', 2.5), (12, 'D5', 1.5), (13.5, 'F#4', 1), (14.5, 'A4', 1.5)]
+    for p, nn, l in mel: s.add(16 + p, berimbau(hz(nn) / 2, 0.5, 'open'), -0.1); s.add(16 + p + 0.5, berimbau(hz(nn) / 2, 0.2, 'mute'), -0.1)
+    for base, o in ((32, 1), (48, 2)):
+        for p, nn, l in mel:
+            s.add(base + p, balafon(hz(nn) * o, 0.38), 0.0)
+            if l >= 1.5: s.add(base + p + 0.75, balafon(hz(nn) * o, 0.24), 0.0)
+            if o == 2: s.add(base + p, berimbau(hz(nn) / 2, 0.26, 'open'), -0.2)
+    return s.render(0.3, 2.2)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
