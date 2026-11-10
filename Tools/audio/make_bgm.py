@@ -4039,6 +4039,70 @@ def sketch_ch3_king_c():
     return s.render(0.36, 3.0)
 
 
+
+# ── 3章ステージ12（山の王座）のボス「ドワーフの王」：試作B「総掛かりの号令」を仕上げる ──
+KING_A = ['D2', 'D2', 'Bb1', 'C2', 'D2', 'F2', 'G1', 'A1']
+KING_C = ['G1', 'G1', 'Eb2', 'D2', 'C2', 'Bb1', 'Eb2', 'A1']
+
+
+def king_bar(s, st, f, sec):
+    """王の1小節（12/8）：駆ける戦太鼓・金床・はじく低い弦。17〜24（王の両刃）は大きな拍だけの重い打撃"""
+    if sec == 2:
+        for p, v in ((0, 0.55), (6, 0.48), (9, 0.24)): s.add(st + p, war_drum(v), 0.0)
+        for p in (0, 6): s.add(st + p, forge(0.24, 480), 0.3)
+        for p in (0, 3, 6, 9): s.add(st + p, pizz(f * 2, 0.42), -0.1)
+        s.add(st, dwarf_choir(f * 2, 12 * s.beat, 0.08, 'u', 0.4), 0.2); s.add(st, dwarf_choir(f * 3, 12 * s.beat, 0.06, 'u', 0.4), -0.3)
+    else:
+        hits = ((0, 0.5), (2, 0.24), (3, 0.36), (5, 0.24), (6, 0.46), (8, 0.24), (9, 0.36), (10, 0.26), (11, 0.3))
+        if sec == 3: hits = hits + ((1, 0.18), (4, 0.2), (7, 0.18))
+        for p, v in hits: s.add(st + p, war_drum(v), 0.0)
+        for p in (3, 9): s.add(st + p, forge(0.2, 540), 0.35)
+        for i in range(12):
+            if i % 3 != 1: s.add(st + i, pizz(f * 2 * (1, 1, 2)[i % 3], 0.36 if i % 3 == 0 else 0.24), -0.1)
+        s.add(st, dwarf_choir(f * 3, 12 * s.beat, 0.05, 'a', 0.3), 0.25)
+    s.add(st, cello(f * 2, 12 * s.beat, 0.2), -0.1)
+
+
+@song('bgm_boss_ch3_s12')
+def bgm_boss_ch3_s12():
+    """3章ステージ12（山の王座）のボス「ドワーフの王」「総掛かりの号令」（試作B から）：ニの短調・駆ける速い6拍子（12/8・8分＝312）・32小節（約1分14秒）で切れ目なくくり返す。炉の鼓動（4拍子）から登場で2秒かけて切り替わる。
+    1〜8 金管の号令の後、駆ける6拍子・戦太鼓の連打・鬨の声・金管が王の旋律を激しく →
+    9〜16 王家の戦旗：男声合唱が全員で王の旋律を歌い、金管が応える → 17〜24 王の両刃（ソ→ミ♭…）：太鼓は大きな拍だけの重い打撃、金床、男声の「ウー」、金管が低く長く・地鳴り →
+    25〜32 総掛かり：号令・王の旋律（金管と男声）・鬨の声・全部の太鼓。頭へ"""
+    s = Song(312, 32, beats=12)
+    roots = KING_A + KING_A + KING_C + KING_A
+    L = 32 * 12 * s.beat
+    s.add(0, drone(hz('D2'), L + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        king_bar(s, b * 12, hz(r), b // 8)
+        if b == 31:
+            for p in (10.5, 11, 11.5): s.add(b * 12 + p, war_drum(0.24), 0.0)
+    for base in (0, 288):   # 号令
+        for i, nn in enumerate(['A3', 'A3', 'D4']):
+            s.add(base + i * 1.5, brass(hz(nn), (1.2 if i < 2 else 4.0) * s.beat, 0.22), 0.2)
+    theme6 = [(12 + p * 2, nn, l * 2) for p, nn, l in KING_THEME] + [(60 + p * 1.5, nn, l * 1.5) for p, nn, l in KING_THEME[:7]]
+    for base in (0, 288):
+        g = 1.3 if base == 0 else 1.0
+        for p, nn, l in theme6:
+            s.add(base + p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.17 * g), 0.15)
+            s.add(base + p, brass(hz(nn) / 4, l * s.beat * 0.95, 0.1 * g), -0.15)
+            if base == 0: s.add(base + p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.08, 'o', 0.06), 0.0)
+            if base == 288: s.add(base + p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.11, 'o', 0.06), 0.0)
+        for p in (6, 30, 54, 78):   # 鬨の声
+            s.add(base + p, dwarf_choir(hz('D3'), 2 * s.beat, 0.16, 'a', 0.02), 0.0); s.add(base + p, dwarf_choir(hz('A3'), 2 * s.beat, 0.1, 'a', 0.02), 0.0)
+    banner = [(p * 4, nn, l * 4) for p, nn, l in KING_THEME]
+    for p, nn, l in banner:   # 9〜16：王家の戦旗（男声合唱が全員で）
+        s.add(96 + p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.17, 'o', 0.1), 0.0)
+        s.add(96 + p, dwarf_choir(hz(nn) / 4, l * s.beat * 0.95, 0.09, 'u', 0.1), 0.0)
+    for p, nn in ((12, 'D4'), (36, 'A3'), (60, 'F4'), (84, 'E4')):
+        s.add(96 + p, brass(hz(nn), 6 * s.beat, 0.15), 0.3)
+    axe = [(0, 'G3', 24), (24, 'Eb3', 24), (48, 'C3', 24), (72, 'A2', 24)]
+    for p, nn, l in axe:   # 17〜24：金管が低く長く
+        s.add(192 + p, brass(hz(nn), l * s.beat * 0.95, 0.22, 0.3), 0.1); s.add(192 + p, brass(hz(nn) * 1.5, l * s.beat * 0.95, 0.12, 0.3), -0.2)
+    for p in (192, 240): s.add(p, rumble(5.0, 0.24), 0.0)
+    return s.render(0.34, 2.8)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
