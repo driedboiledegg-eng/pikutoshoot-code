@@ -4583,6 +4583,56 @@ def sketch_ch4_rail_c():
     return s.render(0.36, 3.0)
 
 
+
+# ── 4章ステージ6〜8（雪山の鉄道・凍える工場・機関庫）：試作B「凍える工場」を仕上げる ──
+FACT_A = [('E2', 'B2', 'F#3'), ('E2', 'B2', 'F#3'), ('C3', 'G3', 'D4'), ('D3', 'A3', 'E4'), ('E2', 'B2', 'F#3'), ('A2', 'E3', 'B3'), ('C3', 'G3', 'D4'), ('B2', 'F#3', 'C#4')]
+FACT_C = [('C3', 'G3', 'D4'), ('D3', 'A3', 'E4'), ('G2', 'D3', 'A3'), ('A2', 'E3', 'B3'), ('C3', 'G3', 'D4'), ('D3', 'A3', 'E4'), ('E3', 'B3', 'F#4'), ('B2', 'F#3', 'D#4')]
+FACT_CELL = ['E5', 'B5', 'F#5', 'B5', 'G5', 'B5', 'A5', 'B5']
+FACT_MEL = [(0, 'B4', 4), (4, 'D5', 2), (6, 'E5', 2), (8, 'F#5', 4), (12, 'E5', 4), (16, 'G5', 4), (20, 'F#5', 2), (22, 'D5', 2), (24, 'E5', 4), (28, 'D#5', 4)]
+
+
+@song('bgm_battle_ch4_rail')
+def bgm_battle_ch4_rail():
+    """4章ステージ6〜8（雪山の鉄道・凍える工場・機関庫）「凍える工場」（試作B から）：ホの明るいドリア・126・32小節（約1分1秒）で切れ目なくくり返す。
+    1〜8 ベルトコンベアと機械が休まず動く：歯車と蒸気の息が16分で回り、チェレスタの短い節がくり返し少しずつ変わる・オルガンの短い和音・フィドルが伸びやかに上を歌う →
+    9〜16 フィドルが高く新しい旋律、オルガンの和音が弾む → 17〜24 雪山の鉄道（ド→レ→ソ…）：蒸気の息が機関車の拍子になり、汽笛・線路の継ぎ目、フィドルが長く歌う →
+    25〜32 工場に戻り、チェレスタの節とフィドルの旋律が一緒に。頭へ"""
+    s = Song(126, 32)
+    prog = FACT_A + FACT_A + FACT_C + FACT_A
+    for b, ch in enumerate(prog):
+        st = b * 4; sec = b // 8
+        if sec == 2:
+            for i in range(8): s.add(st + i * 0.5, piston(0.18 if i % 2 == 0 else 0.11), -0.3 if i % 2 == 0 else 0.3)
+            for p in (1.75, 3.75): s.add(st + p, tick(0.08, False), 0.0); s.add(st + p + 0.12, tick(0.06, False), 0.0)
+            for i, nn in enumerate(FACT_CELL[::2]): s.add(st + i, celesta(hz(nn) / 2, 0.14), -0.2)
+            for k, nn in enumerate(ch[1:]): s.add(st, organ(hz(nn), 4.0 * s.beat, 0.4), (-0.3, 0.3)[k])
+        else:
+            for i in range(16):
+                s.add(st + i * 0.25, tick(0.07 if i % 4 == 0 else 0.04, i % 2 == 0), 0.35)
+                if i % 4 == 2: s.add(st + i * 0.25, piston(0.13), -0.3)
+            for i, nn in enumerate(FACT_CELL):   # くり返して少しずつ変わる節
+                f = hz(nn) * (2 ** (-2 / 12) if (b % 8 >= 4 and i == 6) else 1) * (2 ** (2 / 12) if (sec == 1 and b % 2 == 1 and i == 4) else 1)
+                s.add(st + i * 0.5, celesta(f / 2, 0.11), -0.2)
+        s.add(st, snare(0.16), 0.1); s.add(st + 1.5, snare(0.1), 0.1); s.add(st + 2, snare(0.14), 0.1); s.add(st + 3.5, snare(0.1), 0.1)
+        for p in (0, 1.5, 3): s.add(st + p, pizz(hz(ch[0]), 0.38), -0.1)
+        stabs = (0, 1.5, 3) if sec != 1 else (0, 0.75, 1.5, 2.5, 3)
+        for p in stabs:
+            for k, nn in enumerate(ch[1:]): s.add(st + p, organ(hz(nn), 0.8 * s.beat, 0.4), (-0.3, 0.3)[k])
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.13), -0.1)
+        if b == 31:
+            for p in (3.25, 3.75): s.add(st + p, snare(0.1), 0.1)
+    for base in (0, 96):
+        for p, nn, l in FACT_MEL: s.add(base + p, fiddle(hz(nn) / 2, l * s.beat * 0.95, 0.24 if base == 0 else 0.26), 0.2)
+    hi = [(0, 'E5', 2), (2, 'F#5', 2), (4, 'G5', 2), (6, 'B5', 2), (8, 'A5', 4), (12, 'F#5', 4), (16, 'G5', 2), (18, 'A5', 2), (20, 'B5', 4), (24, 'A5', 2), (26, 'G5', 2), (28, 'F#5', 4)]
+    for p, nn, l in hi:   # 9〜16：フィドルが高く
+        s.add(32 + p, fiddle(hz(nn) / 2, l * s.beat * 0.95, 0.25), 0.15)
+    rail = [(0, 'G4', 4), (4, 'A4', 4), (8, 'B4', 4), (12, 'D5', 4), (16, 'E5', 4), (20, 'D5', 4), (24, 'B4', 4), (28, 'D#5', 4)]
+    for p, nn, l in rail:   # 17〜24：フィドルが長く
+        s.add(64 + p, fiddle(hz(nn) / 2, l * s.beat * 0.95, 0.32), 0.15)
+    for p in (64, 80): s.add(p, whistle(560, 1.8, 0.1), 0.5)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
