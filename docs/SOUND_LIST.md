@@ -28,9 +28,10 @@
 | `bgm_battle_ch2` | 2章の基本の曲（ステージ5〜7：苔の森の入口・森の小道・樹上の見張り台）「森の舞」。舞台の曲が無い2章のステージもこれ | 自作 |
 | `bgm_battle_ch2_meadow` | 2章ステージ1〜4（森の外の草原・花の丘・河原・浅瀬の渡し）「河原の流れ」 | 自作 |
 | `bgm_battle_ch2_village` | 2章ステージ8（樹上の里）「梢の暮らし」 | 自作 |
+| `bgm_battle_ch2_glow` | 2章ステージ9〜11（巨木の回廊・光る苔の森・世界樹の根）「光る苔」 | 自作 |
 | `bgm_boss` | ボス・中ボスの Wave | — |
 
-- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den。2章：1〜4 meadow・8 village）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
+- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den。2章：1〜4 meadow・8 village・9〜11 glow）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
 - ボスの Wave は「今の曲に重ねる音 `<曲>_boss`（あれば上げて重厚にする）→ ステージ専用 `bgm_boss_ch<章>_s<何番目>` → 章 `bgm_boss_ch<章>` → `bgm_boss`」の順（Sound.StartBossBgm）
 - ボス・中ボスの Wave で `bgm_boss` があれば切り替える
 
