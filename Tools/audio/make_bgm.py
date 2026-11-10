@@ -6806,6 +6806,165 @@ def sketch_ch5_teacher_c():
     return s.render(0.34, 2.8)
 
 
+# ── 5章ステージ12のボス「教員」の試作 その2（2026-11-10 開発者の説明：月がモチーフのキャラクター。ヴァイオリンの音を使いたい）。
+#    月の動機（昇って満ち、また降りて欠ける弧）と、学院の歌。ヴァイオリン＝悲しみ、トロンボーン＝怒り ──
+def violin(f, dur, vel=0.4, att=0.06, vib=1.0):
+    """ヴァイオリン（教員の独奏）：1本の弦を弓でこする、細く歌う音。指を置いた瞬間に少し下から音程が上がり、遅れて深い揺れ。
+    胴の響き（290Hz・470Hz・1kHz・2.6kHz）を揺れに合わせて通るので、ただの波に聞こえない。弓の圧で音の途中が少しふくらむ。北の国のフィドル（4章）より細く澄んで、表情が大きい"""
+    import make_se
+    d = dur + 0.35
+    n = n_of(d); t = np.arange(n) / SR
+    rate = rng.uniform(5.6, 6.3) * (1 + 0.05 * np.sin(2 * np.pi * 0.9 * t + rng.uniform(0, 6.3)))
+    depth = 0.0065 * vib * np.clip((t - 0.18) / 0.35, 0, 1)
+    ff = f * (1 + depth * np.sin(2 * np.pi * np.cumsum(rate) / SR)) * (1 - 0.012 * np.exp(-t / 0.04))
+    ph = 2 * np.pi * np.cumsum(ff) / SR
+    out = np.zeros(n)
+    for k in range(1, 40):
+        if f * k > 7000: break
+        fk = ff * k
+        body = 0.35 + 1.0 * np.exp(-((fk - 290) / 90) ** 2) + 0.8 * np.exp(-((fk - 470) / 140) ** 2) + 0.9 * np.exp(-((fk - 1050) / 320) ** 2) + 0.45 * np.exp(-((fk - 2600) / 600) ** 2)
+        out += body / k ** 0.95 * np.sin(k * ph + rng.uniform(0, 6.3))
+    env = np.clip(t / att, 0, 1) ** 1.2 * np.clip((d - t) / 0.3, 0, 1) * (1 + 0.12 * np.sin(np.pi * np.clip(t / max(dur, 0.1), 0, 1)))
+    bow = bp(pink(d), 1500, 6000) * 0.045 * (0.6 + 0.4 * np.exp(-t / 0.08))   # 弓の毛が弦をこする音
+    return lp(make_se.tame((out * 0.22 + bow) * env, 10), 6500, 2) * vel
+
+
+def moonglass(f, dur, vel=0.15):
+    """月の光（グラスハーモニカ：濡れた指でガラスの器のふちをこする）：澄んで冷たく、ゆっくり揺れる音。2つの音がわずかにずれてうなる。高い倍音はほとんどない"""
+    d = dur + 1.5
+    n = n_of(d); t = np.arange(n) / SR
+    out = np.zeros(n)
+    for det in (-1.1, 1.3):
+        out += np.sin(2 * np.pi * (f + det) * t + rng.uniform(0, 6.3)) + 0.18 * np.sin(2 * np.pi * (f * 2.003 + det) * t + rng.uniform(0, 6.3)) + 0.05 * np.sin(2 * np.pi * f * 3.01 * t)
+    env = np.clip(t / 0.35, 0, 1) ** 2 * np.clip((d - t) / 1.4, 0, 1)
+    rub = bp(pink(d), f * 0.95, f * 1.3) * 0.04
+    return lp((out / 2 + rub) * env, 4000, 2) * vel
+
+
+MOON = [(0, 'A4', 1), (1, 'E5', 1), (2, 'A5', 1), (3, 'B5', 1), (4, 'C6', 2), (6, 'B5', 1), (7, 'G5', 1),
+        (8, 'A5', 3), (11, 'E5', 1), (12, 'F5', 2), (14, 'E5', 2)]   # 月の動機（イの短調・16拍）：昇って満ち、降りて欠ける
+
+
+def moon(shift=0):
+    return [(p, hz(nn) * 2 ** (shift / 12), l) for p, nn, l in MOON]
+
+
+@song('sketch_ch5_teacher_d')
+def sketch_ch5_teacher_d():
+    """D 月下の誓い：始めは月の光（グラスハーモニカ）と、ゆっくり回るチェンバロの分散和音の中、ヴァイオリンが学院の歌を長調で静かに。
+    やがて駆ける6拍子（12/8・8分＝288）で怒りが噴き出し、トロンボーンが月の動機を叩きつけ、ヴァイオリンがその上で学院の歌を短調で泣く。最後は2人で（ニの短調）"""
+    s = Song(288, 16, beats=12)
+    calm = [('D2', 'A2', 'D3', 'F#3'), ('B1', 'F#2', 'B2', 'D3'), ('G1', 'D2', 'G2', 'B2'), ('A1', 'E2', 'A2', 'C#3')]
+    prog = [('D2', 'A2', 'D3', 'F3'), ('Bb1', 'F2', 'Bb2', 'D3'), ('G1', 'D2', 'G2', 'Bb2'), ('A1', 'E2', 'A2', 'C#3')] * 3
+    for b, ch in enumerate(calm):   # 1〜4：月の下の静かな悲しみ
+        st = b * 12
+        for nn in ch[1:]: s.add(st, moonglass(hz(nn) * 4, 12 * s.beat, 0.13), rng.uniform(-0.4, 0.4))
+        for i in range(12): s.add(st + i, harpsichord(hz(ch[1 + i % 3]) * (4 if i < 6 else 8), 0.1 if i % 3 == 0 else 0.07), 0.3 * (1 if (i // 3) % 2 else -1))
+        s.add(st, cello(hz(ch[0]) * 2, 12 * s.beat, 0.24), -0.1)
+        for nn in ch[1:]: s.add(st, horns(hz(nn), 12 * s.beat * 0.95, 0.14), rng.uniform(-0.3, 0.3))
+        if b % 2 == 0: s.add(st, church_bell(hz('D4'), 0.2), -0.3)
+    for p, f, l in school(SCHOOL_SONG): s.add(p * 6, violin(f, l * 6 * s.beat * 0.95, 0.44, att=0.12), 0.05)
+    timp_roll(s, 38, 10, hz('A1'), 0.05, 0.42, rate=2)
+    for b, ch in enumerate(prog):   # 5〜16：怒り
+        st = 48 + b * 12
+        for p, v in ((0, 0.48), (2, 0.2), (3, 0.32), (5, 0.24), (6, 0.42), (8, 0.2), (9, 0.32), (11, 0.28)): s.add(st + p, timpani(hz('D2') if p in (0, 6) else hz('A1'), v), 0.0)
+        for i in range(12): s.add(st + i, spic(hz(ch[0]) * 2 * (2 if i % 3 == 2 else 1), 0.32 if i % 3 == 0 else 0.22), -0.15)
+        for i in range(12): s.add(st + i, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * (4 if i % 6 < 3 else 8) / 2, 0.11 if i % 3 == 0 else 0.07), 0.4 * (1 if i % 2 else -1))
+        for p in (0, 6):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn) * 2, 5.5 * s.beat, 0.16), rng.uniform(-0.3, 0.3))
+        s.add(st, cello(hz(ch[0]) * 2, 12 * s.beat, 0.26), -0.1); s.add(st, tremolo(hz(ch[3]) * 4, 12 * s.beat, 0.09), 0.3)
+        s.add(st, moonglass(hz(ch[3]) * 8, 12 * s.beat, 0.05), -0.4)   # 月の光がうっすら残る
+        if b % 2 == 0: s.add(st, church_bell(hz('D4'), 0.15), -0.3)
+        if b % 4 == 0: s.add(st, cymbal(0.13), 0.0)
+    for p, f, l in moon(-7):   # 5〜8：トロンボーンが月の動機を叩きつけ、ヴァイオリンが学院の歌（短調）で泣く
+        s.add(48 + p * 3, trombone(f / 2, l * 3 * s.beat * 0.9, 0.36), 0.2); s.add(48 + p * 3, horns(f / 2, l * 3 * s.beat * 0.95, 0.4), -0.15)
+    for p, f, l in school(SCHOOL_SONG, minor=True): s.add(48 + p * 6, violin(f, l * 6 * s.beat * 0.95, 0.3), 0.3)
+    for p, f, l in moon(-7): s.add(96 + p * 3, violin(f * 2, l * 3 * s.beat * 0.95, 0.4), 0.1)   # 9〜12：ヴァイオリンが月の動機を高く
+    for b in range(4):
+        ch = prog[4 + b]; s.add(96 + b * 12, trombone(hz(ch[0]) * 2, 11 * s.beat, 0.3), 0.2); s.add(96 + b * 12, horns(hz(ch[1]) * 2, 11 * s.beat, 0.36), -0.15)
+    for p, f, l in school(SCHOOL_SONG, minor=True):   # 13〜16：2人で学院の歌
+        s.add(144 + p * 6, violin(f * 2, l * 6 * s.beat * 0.95, 0.36), 0.1)
+        s.add(144 + p * 6, trombone(f / 2, l * 6 * s.beat * 0.9, 0.36), 0.2); s.add(144 + p * 6, horns(f / 2, l * 6 * s.beat * 0.95, 0.4), -0.15)
+    s.add(180, cymbal(0.12, 12 * s.beat, swell=True), 0.0)
+    return s.render(0.36, 3.0)
+
+
+@song('sketch_ch5_teacher_e')
+def sketch_ch5_teacher_e():
+    """E 満ちて欠ける月：駆ける6拍子（6/8・8分＝300）。チェンバロの分散和音が4小節かけて高く昇り（満ちる月）、また降りる（欠ける月）。満月でグラスハーモニカの光とシンバル。
+    ヴァイオリン（悲しみ）が月の動機を歌い、次にトロンボーン（怒り）が同じ動機を奪うように吹き、やがて2人で。最後は学院の歌（イの短調）"""
+    s = Song(300, 32, beats=6)
+    prog = [('A1', 'E2', 'A2', 'C3'), ('F1', 'C2', 'F2', 'A2'), ('D2', 'A2', 'D3', 'F3'), ('E2', 'B2', 'E3', 'G#3'),
+            ('A1', 'E2', 'A2', 'C3'), ('G1', 'D2', 'G2', 'B2'), ('F1', 'C2', 'F2', 'A2'), ('E2', 'B2', 'E3', 'G#3')] * 4
+    phase = [0, 1, 2, 3, 3, 2, 1, 0]   # 月の満ち欠け（分散和音の高さ）
+    for b, ch in enumerate(prog):
+        st = b * 6; ph_ = phase[b % 8]; mult = (2, 4, 4, 8)[ph_]
+        for p, v in ((0, 0.46), (3, 0.3), (5, 0.2)): s.add(st + p, timpani(hz(ch[0]) * 2 if p == 0 else hz('E2'), v), 0.0)
+        for i in range(6): s.add(st + i, spic(hz(ch[0]) * 2 * (2 if i % 3 == 2 else 1), 0.3 if i % 3 == 0 else 0.2), -0.15)
+        for i in range(6): s.add(st + i, harpsichord(hz(ch[1 + i % 3]) * mult * (2 if i >= 3 and ph_ >= 2 else 1), 0.1 if i % 3 == 0 else 0.07), 0.35 * (1 if i % 2 else -1))
+        for nn in ch[1:]: s.add(st, horns(hz(nn) * 2, 5.5 * s.beat, 0.15), rng.uniform(-0.3, 0.3))
+        s.add(st, cello(hz(ch[0]) * 2, 6 * s.beat, 0.26), -0.1); s.add(st, tremolo(hz(ch[3]) * 4, 6 * s.beat, 0.08), 0.3)
+        if b % 8 == 2: s.add(st, cymbal(0.12, 6 * s.beat, swell=True), 0.0)
+        if b % 8 == 3:   # 満月
+            for nn in ch[1:]: s.add(st, moonglass(hz(nn) * 4, 12 * s.beat, 0.12), rng.uniform(-0.4, 0.4))
+            s.add(st, cymbal(0.11), 0.0)
+        if b % 8 == 0: s.add(st, church_bell(hz('A3'), 0.18), -0.3)
+    for p, f, l in moon(0): s.add(p * 3, violin(f, l * 3 * s.beat * 0.95, 0.5), 0.05)   # 1〜8：ヴァイオリンが月の動機
+    for k in range(4): s.add(k * 12, trombone(hz(prog[k * 2][0]) * 2, 11 * s.beat, 0.22), 0.2)   # 低く怒りをためる
+    for p, f, l in moon(0):   # 9〜16：トロンボーンが同じ動機を奪うように。ヴァイオリンは高く長い音で嘆く
+        s.add(48 + p * 3, trombone(f / 4, l * 3 * s.beat * 0.9, 0.36), 0.2); s.add(48 + p * 3, horns(f / 4, l * 3 * s.beat * 0.95, 0.4), -0.15)
+    for p, nn, l in [(0, 'E6', 12), (12, 'C6', 12), (24, 'D6', 12), (36, 'B5', 12)]: s.add(48 + p, violin(hz(nn), l * s.beat * 0.95, 0.24, att=0.3), 0.35)
+    for p, f, l in moon(0):   # 17〜24：2人で
+        s.add(96 + p * 3, violin(f, l * 3 * s.beat * 0.95, 0.38), 0.05)
+        s.add(96 + p * 3, trombone(f / 4, l * 3 * s.beat * 0.9, 0.34), 0.2); s.add(96 + p * 3, horns(f / 4, l * 3 * s.beat * 0.95, 0.36), -0.15)
+    for p, f, l in school(SCHOOL_SONG, minor=True, shift=-5):   # 25〜32：学院の歌（短調）
+        s.add(144 + p * 6, violin(f * 2, l * 6 * s.beat * 0.95, 0.38), 0.1)
+        s.add(144 + p * 6, trombone(f / 2, l * 6 * s.beat * 0.9, 0.34), 0.2); s.add(144 + p * 6, horns(f / 2, l * 6 * s.beat * 0.95, 0.38), -0.15)
+    return s.render(0.36, 3.0)
+
+
+@song('sketch_ch5_teacher_f')
+def sketch_ch5_teacher_f():
+    """F 紅い月：速い3拍子（180）。ヴァイオリンが休みなく駆け回り（月夜の死の舞のように）、グラスハーモニカが不気味にずれた和音（ロとヘ）でうっすら光る。
+    トロンボーンが月の動機を怒りで吹き、後半はヴァイオリンが学院の歌を高く叫ぶ（ホの短調）"""
+    s = Song(180, 32, beats=3)
+    prog = [('E2', 'B2', 'E3', 'G3'), ('E2', 'B2', 'E3', 'G3'), ('C2', 'G2', 'C3', 'E3'), ('C2', 'G2', 'C3', 'E3'),
+            ('A1', 'E2', 'A2', 'C3'), ('A1', 'E2', 'A2', 'C3'), ('B1', 'F#2', 'B2', 'D#3'), ('B1', 'F#2', 'B2', 'D#3')] * 4
+    for b, ch in enumerate(prog):
+        st = b * 3
+        s.add(st, timpani(hz(ch[0]) * 2 if hz(ch[0]) < 70 else hz(ch[0]), 0.46), 0.0); s.add(st + 1.5, timpani(hz('B1'), 0.24), 0.0); s.add(st + 2.5, timpani(hz('B1'), 0.2), 0.0)
+        for i in range(6): s.add(st + i * 0.5, spic(hz(ch[0]) * 2 * (2 if i in (2, 5) else 1), 0.3 if i == 0 else 0.2), -0.15)
+        for p in (1, 2):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn) * 2, 0.6 * s.beat, 0.14, 0.02), rng.uniform(-0.3, 0.3))
+        s.add(st, cello(hz(ch[0]) * 2, 3 * s.beat, 0.24), -0.1)
+        run = [ch[2], ch[3], ch[1], ch[3], ch[2], ch[3]]   # 休みなく駆けるヴァイオリン
+        for i, nn in enumerate(run): s.add(st + i * 0.5, violin(hz(nn) * (8 if i == 2 else 4), 0.5 * s.beat * 0.9, (0.22 if b < 16 else 0.14) * (1.2 if i == 0 else 1), att=0.015, vib=0.3), -0.3)
+        if b % 8 == 0:
+            for nn in ('B5', 'F6'): s.add(st, moonglass(hz(nn), 24 * s.beat, 0.07), (-0.4, 0.4)[nn == 'F6'])   # 不気味な月の光
+            s.add(st, church_bell(hz('E4'), 0.18), 0.3); s.add(st, cymbal(0.12), 0.0)
+    for p, f, l in moon(-5):   # 1〜16：トロンボーンが月の動機を怒りで
+        s.add(p * 3, trombone(f / 2, l * 3 * s.beat * 0.9, 0.36), 0.2); s.add(p * 3, horns(f / 2, l * 3 * s.beat * 0.95, 0.4), -0.15)
+    for p, f, l in school(SCHOOL_SONG, minor=True, shift=2):   # 17〜32：ヴァイオリンが学院の歌を高く叫ぶ
+        s.add(48 + p * 6, violin(f * 2, l * 6 * s.beat * 0.95, 0.38, att=0.08), 0.15)
+    for b in range(16):
+        ch = prog[16 + b]
+        if b % 2 == 0: s.add(48 + b * 3, trombone(hz(ch[0]) * 2, 5.5 * s.beat, 0.3), 0.2); s.add(48 + b * 3, horns(hz(ch[1]) * 2, 5.5 * s.beat, 0.34), -0.15)
+    return s.render(0.36, 3.0)
+
+
+@song('sketch_ch5_violin')
+def sketch_ch5_violin():
+    """ヴァイオリンとグラスハーモニカの紹介：月の光（グラスハーモニカの和音）の上で、ヴァイオリンが月の動機をゆっくり歌い、次に速く駆ける（イの短調・4拍子・84）"""
+    s = Song(84, 8)
+    for b, ch in enumerate([('A3', 'C4', 'E4'), ('F3', 'A3', 'C4'), ('D3', 'F3', 'A3'), ('E3', 'G#3', 'B3')] * 2):
+        for nn in ch: s.add(b * 4, moonglass(hz(nn) * 2, 4 * s.beat, 0.16), rng.uniform(-0.4, 0.4))
+        s.add(b * 4, cello(hz(ch[0]) / 2, 4 * s.beat, 0.22), -0.1)
+    for p, f, l in moon(0): s.add(p, violin(f, l * s.beat * 0.95, 0.5, att=0.1), 0.05)
+    run = ['A4', 'C5', 'E5', 'A5', 'C6', 'B5', 'G#5', 'E5']
+    for i in range(32): s.add(16 + i * 0.5, violin(hz(run[i % 8]), 0.45 * s.beat, 0.3, att=0.015, vib=0.3), -0.1)
+    return s.render(0.4, 3.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
