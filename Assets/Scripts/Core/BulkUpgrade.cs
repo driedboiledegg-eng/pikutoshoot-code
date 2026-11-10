@@ -33,7 +33,7 @@ public static class BulkUpgrade
                     byLevel[lv] = byLevel.TryGetValue(lv, out int n) ? n + 1 : 1;
                 }
                 List<string> parts = new List<string>();
-                foreach (var kv in byLevel) parts.Add($"Lv{kv.Key}×{kv.Value}");
+                foreach (var kv in byLevel) parts.Add($"{LevelCaps.BreakLabel(kv.Key)}×{kv.Value}");
                 return $"同じ物 {materials.Count}個（{string.Join("・", parts)}）";
             }
         }

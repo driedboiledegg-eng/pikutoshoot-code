@@ -525,11 +525,14 @@ public abstract class SkillBase : MonoBehaviour
     // ─── 計算（使い手の攻撃力・最大HPを使う）───
 
     // ダメージ計算（基礎ダメージ + 攻撃力 × 参照率）
+    // ★ 2026-11-09 装備の枠のレベルによる倍率（SkillSlotManager が入れる。敵は1）
+    [System.NonSerialized] public float slotMul = 1f;
+
     protected float CalculateDamage(SkillLevelData lvData)
     {
         if (lvData == null) return 0f;
         float attack = caster != null ? caster.AttackPower : 0f;
-        return lvData.baseDamage + attack * lvData.attackReferenceRate;
+        return (lvData.baseDamage + attack * lvData.attackReferenceRate) * slotMul;
     }
 
     // 回復量計算（基礎回復量 + 最大HP × 参照率）
@@ -537,7 +540,7 @@ public abstract class SkillBase : MonoBehaviour
     {
         if (lvData == null) return 0f;
         float maxHP = caster != null ? caster.MaxHP : 100f;
-        return lvData.baseHeal + maxHP * lvData.hpReferenceRate;
+        return (lvData.baseHeal + maxHP * lvData.hpReferenceRate) * slotMul;
     }
 
     // ★ 2026-10-26：スキルの詳細（選んでいる時の下の帯）に出す、今の攻撃力・最大HPでの値

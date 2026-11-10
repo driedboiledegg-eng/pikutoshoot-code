@@ -42,12 +42,12 @@ public class ReaperSheet : MonoBehaviour
             case DeathShopItemData.EffectType.IncreaseWeaponEquipSlot: case DeathShopItemData.EffectType.IncreaseMaxSkillCost: case DeathShopItemData.EffectType.IncreaseAccessorySlot:
                 return "装備の枠";
             case DeathShopItemData.EffectType.IncreaseWeaponLevelCap: case DeathShopItemData.EffectType.IncreaseSkillLevelCap: case DeathShopItemData.EffectType.IncreaseAccessoryLevelCap:
-                return "強化の上限";
+                return "限界突破";
             default: return "店";
         }
     }
 
-    static readonly string[] GroupOrder = { "戦う力", "装備の枠", "強化の上限", "店" };
+    static readonly string[] GroupOrder = { "戦う力", "装備の枠", "限界突破", "店" };
 
     void Refresh()
     {

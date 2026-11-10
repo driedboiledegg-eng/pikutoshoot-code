@@ -58,6 +58,11 @@ public class SaveData
     public List<string> storyFlags = new List<string>();
 
     // ★ 2026-11-01 刻印のカケラ（種類と数を別リストで）
+    // ★ 2026-11-09 装備の枠のレベル（SlotLevels）
+    public List<int> slotLevelsWeapon = new List<int>();
+    public List<int> slotLevelsSkill = new List<int>();
+    public List<int> slotLevelsAccessory = new List<int>();
+
     public List<int> engraveFragTypes = new List<int>();
     public List<int> engraveFragCounts = new List<int>();
 }

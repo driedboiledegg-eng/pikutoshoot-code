@@ -68,11 +68,14 @@ public class SkillSlotManager : MonoBehaviour
         Debug.Log($"装備中スキル：{equipped.Count}個");
 
         SkillMimicGhost.Prepare();   // ★ スキルを真似る幽霊のために、どの敵のスキルかを先に調べておく（2026-10-23）
+        int slotIndex = 0;
         foreach (SkillInventoryItem item in equipped)
         {
             if (item.skillData == null) continue;
+            spawnSlotMul = SlotLevels.Mul(SlotLevels.Kind.Skill, slotIndex++);   // ★ 2026-11-09 枠のレベル
             SpawnSkillButton(item);
         }
+        spawnSlotMul = 1f;
     }
 
     void SpawnSkillButton(SkillInventoryItem item)
@@ -131,6 +134,8 @@ public class SkillSlotManager : MonoBehaviour
         Debug.Log($"スキルボタン生成：{data.skillName}");
     }
 
+    float spawnSlotMul = 1f;   // ★ 2026-11-09 いま作っているスキルの枠の倍率
+
     GameObject CreateSkillObject(SkillInventoryItem item)
     {
         SkillData data = item.skillData;
@@ -182,6 +187,7 @@ public class SkillSlotManager : MonoBehaviour
             skill.skillName    = data.skillName;
             skill.skillData    = data;
             skill.currentLevel = item.level;
+            skill.slotMul      = spawnSlotMul;   // ★ 2026-11-09 枠のレベル
 
             SkillLevelData lvData =
                 data.GetLevelData(item.level);

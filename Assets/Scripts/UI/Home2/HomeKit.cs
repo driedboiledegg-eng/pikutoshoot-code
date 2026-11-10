@@ -457,13 +457,13 @@ public static class HomeKit
         Image pic = Picture(inner.transform, icon, "Pic");
         Fill(pic.rectTransform, 5f, 5f, 5f, 5f);
         if (dim) pic.color = new Color(0.3f, 0.3f, 0.3f, 0.6f);
-        if (level > 0)
+        if (level > 1)   // ★ 2026-11-09 限界突破の回数（突破0 は出さない）
         {
             Image tag = Box(frame.transform, Ink, "Lv");
             RectTransform tr = tag.rectTransform;
             tr.anchorMin = tr.anchorMax = new Vector2(0f, 0f); tr.pivot = new Vector2(0f, 0f);
             tr.anchoredPosition = new Vector2(-2f, -2f); tr.sizeDelta = new Vector2(size * 0.5f, size * 0.28f);
-            TextMeshProUGUI t = Text(tag.transform, "Lv" + level, size * 0.2f, Light, TextAlignmentOptions.Center, "T", true);
+            TextMeshProUGUI t = Text(tag.transform, "+" + (level - 1), size * 0.2f, Light, TextAlignmentOptions.Center, "T", true);
             Fill(t.rectTransform);
         }
         return frame.rectTransform;

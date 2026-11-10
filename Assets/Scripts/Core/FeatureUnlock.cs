@@ -8,12 +8,13 @@ using UnityEngine;
 //     ショップ    ：1章4ステージ（村の大門）をクリア
 //     死神ショップ：1章5ステージ（村の畑）をクリア ／ 初めて負けた時（死神コインを20枚もらう）
 //     実績        ：1章12ステージ（獣のねぐら）をクリア
+//     限界突破    ：1章12ステージ（獣のねぐら）をクリア（＝2章から。2026-11-09）
 //   開いた印は StoryProgress のフラグ（open_〜）。開いた時の案内（FeatureGuide）を見た印は seen_open_〜。
 //   ステージのクリアで開く物は、フラグが無くてもクリアしていれば開いている（前のセーブも、そのまま使える）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class FeatureUnlock
 {
-    public enum Feature { Encyclopedia, Strengthen, Shop, DeathShop, Achievement }
+    public enum Feature { Encyclopedia, Strengthen, Shop, DeathShop, Achievement, LimitBreak }
 
     public const int FirstDefeatCoins = 20;
     const string FirstDefeatFlag = "first_defeat";
@@ -40,6 +41,7 @@ public static class FeatureUnlock
             case Feature.Strengthen: return "強化";
             case Feature.Shop: return "ショップ";
             case Feature.DeathShop: return "死神ショップ";
+            case Feature.LimitBreak: return "限界突破";
             default: return "実績";
         }
     }

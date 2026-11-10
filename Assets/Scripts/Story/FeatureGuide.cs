@@ -7,7 +7,8 @@ using UnityEngine.UI;
 //   ホームに戻った時（Chapter0.EnterIfNeeded から）に、まだ案内していない開いた機能を1つずつ案内する。
 //     図鑑・ショップ・実績：説明のカード → 下のタブを指で示して開かせる
 //     死神ショップ：説明のカード（初めて負けた時は、死神コインを20枚もらったこと）→ ボタン → 「武器の装備枠をふやす」を買わせる → 閉じる
-//     強化：いちばん前に装備している攻撃の武器を、Lv1 → Lv2 に強化させる（足りない同じ武器とゴールドは渡す）
+//     強化：武器の枠1をゴールドで Lv1 → Lv2 にレベルアップさせる（足りないゴールドは渡す。2026-11-09。古いUIでは同じ武器を重ねる案内）
+//     限界突破：2章から（1章のボスを倒す）。説明のカード → 強化のタブを開かせる
 //   苦戦の助け：同じステージで続けて2回負けたら見直しのカード、3回負けたらゴールドを少し渡す（ステージごとに1回）
 //   プレイヤーは魔王の側。敵（村長など）とは話さないので、案内はカードと指だけ
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -55,7 +56,7 @@ public class FeatureGuide : MonoBehaviour
         FeatureUnlock.Feature[] order =
         {
             FeatureUnlock.Feature.Encyclopedia, FeatureUnlock.Feature.DeathShop, FeatureUnlock.Feature.Strengthen,
-            FeatureUnlock.Feature.Shop, FeatureUnlock.Feature.Achievement,
+            FeatureUnlock.Feature.Shop, FeatureUnlock.Feature.Achievement, FeatureUnlock.Feature.LimitBreak,
         };
         foreach (FeatureUnlock.Feature f in order)
         {
@@ -83,6 +84,10 @@ public class FeatureGuide : MonoBehaviour
                     break;
                 case FeatureUnlock.Feature.Strengthen:
                     yield return StrengthenGuide();
+                    break;
+                case FeatureUnlock.Feature.LimitBreak:
+                    yield return TabGuide(HomeTab.Strengthen, "StrengthenButton", "限界突破が使えるようになった",
+                        "同じ武器・スキル・アクセサリを重ねると限界突破。攻撃参照率などの率が上がり、刻印の枠が開く。\n強化の「限界突破」から。できる回数は死神ショップで増やせる。");
                     break;
             }
             Block(false);
@@ -187,8 +192,48 @@ public class FeatureGuide : MonoBehaviour
         return null;
     }
 
-    // ━━━ 強化 ━━━
+    // ━━━ 強化（枠のレベルアップ。2026-11-09）━━━
     IEnumerator StrengthenGuide()
+    {
+        if (!HomeUI.IsNew) { yield return StrengthenGuideOld(); yield break; }
+
+        SlotLevels.Kind k = SlotLevels.Kind.Weapon;
+        int from = SlotLevels.Get(k, 0);
+        int cost = SlotLevels.Cost(from);
+        if (GameManager.Instance != null && GameManager.Instance.gold < cost)
+        {
+            GameManager.Instance.gold = cost;
+            GameManager.Instance.onCurrencyChanged?.Invoke();
+        }
+        Save();
+        yield return HomeTutorial.Card("強化が使えるようになった",
+            "ゴールドで、装備の枠をレベルアップできる。\n枠に入れた武器が、枠のレベル分だけ強くなる。武器を入れ替えても、枠の力はそのまま。\n武器の枠1をレベルアップしよう。", null);
+
+        RectTransform nav = NavButton("StrengthenButton");
+        if (nav != null)
+            yield return HomeTutorial.GuideOn("開く", () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
+        yield return new WaitForSecondsRealtime(0.4f);
+
+        ForgeView up = HomeUI.Forge;
+        if (up == null) yield break;
+        up.OpenLevelUp();
+        yield return null;
+        System.Func<bool> raised = () => SlotLevels.Get(k, 0) > from;
+        // ① 枠1を選ぶ（はじめから選ばれていれば飛ばす）
+        if (up.SelectedSlot != 0)
+            yield return HomeTutorial.GuideOn("枠1", () => up.SlotCard(0), () => up.SelectedSlot == 0 || raised());
+        // ② レベルアップする
+        if (!raised() && up.UpgradeButton != null)
+            yield return HomeTutorial.GuideOn("レベルアップ", () => (RectTransform)up.UpgradeButton.transform, raised);
+        yield return new WaitForSecondsRealtime(1.0f);
+
+        if (raised())
+            yield return HomeTutorial.Card($"武器の枠1が Lv{SlotLevels.Get(k, 0)} になった",
+                "ゴールドがたまったら、ここで枠を育てる。上限は章をクリアするごとに上がる。\n同じ武器を重ねる「限界突破」は、2章から使えるようになる。", null);
+    }
+
+    // ━━━ 強化（古いUI：同じ武器を重ねる）━━━
+    IEnumerator StrengthenGuideOld()
     {
         InventoryManager inv = InventoryManager.Instance;
         InventoryItem target = PickTarget(inv);

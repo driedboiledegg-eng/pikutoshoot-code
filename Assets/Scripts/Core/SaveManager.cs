@@ -177,6 +177,7 @@ void LoadDebugAccessories()
         data.storySeenBossDialogues = StoryProgress.GetSeenBossDialogues();
         data.storyFlags = StoryProgress.GetFlags();
         Engravings.GetFragmentLists(out data.engraveFragTypes, out data.engraveFragCounts);   // ★ 2026-11-01 刻印のカケラ
+        SlotLevels.GetLists(out data.slotLevelsWeapon, out data.slotLevelsSkill, out data.slotLevelsAccessory);   // ★ 2026-11-09 枠のレベル
 
         // スキルをセーブ
 foreach (SkillInventoryItem item in
@@ -335,6 +336,7 @@ foreach (AccessoryInventoryItem item in
     loadedData = data;
 
     Engravings.RestoreFragments(data.engraveFragTypes, data.engraveFragCounts);   // ★ 2026-11-01 刻印のカケラ
+    SlotLevels.Restore(data.slotLevelsWeapon, data.slotLevelsSkill, data.slotLevelsAccessory);   // ★ 2026-11-09 枠のレベル
 
     // インベントリをロード
     if (InventoryManager.Instance != null)

@@ -6,8 +6,8 @@ using TMPro;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 強化タブ（2026-11-04）
 //   上：作業台。強化する物（絵・名前・Lv・上限）と、3つのやり方
-//     レベルアップ：周回以外で強くする（準備中。ゴールド＋素材の予定。枠だけ作ってある）
-//     限界突破　　：同じ物を重ねる（今の合成。将来は上限を上げて刻印の枠を開く役。今は仮にLvが1上がる）
+//     レベルアップ：装備の枠をゴールドで育てる（SlotLevels。2026-11-09。枠に入れた物が枠のレベル分だけ強くなる）
+//     限界突破　　：同じ物を重ねる（level＝突破の段。参照率などが上がり、刻印の枠が開く。2章から）
 //     刻印　　　　：枠を押して付け替える（武器だけ）
 //   一覧：持ち物の行。押す＝作業台に乗せる（限界突破の時は材料に）、長押し＝詳細
 //   下の一段：まとめて強化／分解／今のやり方のボタン
@@ -28,6 +28,8 @@ public class ForgeView : HomeScreen
     Button bulkButton, decomposeButton, mainButton;
     readonly List<HomeRow> rows = new List<HomeRow>();
     readonly List<RectTransform> engraveSlots = new List<RectTransform>();
+    readonly List<RectTransform> slotCards = new List<RectTransform>();   // ★ 2026-11-09 枠のレベルアップの枠
+    readonly int[] selSlot = new int[3];
     string filter = "全部";
 
     static readonly string[] TabNames = { "武器", "スキル", "アクセサリ" };
@@ -47,6 +49,11 @@ public class ForgeView : HomeScreen
     public Button EngraveButton => modeSegs != null && modeSegs.Length > 2 ? modeSegs[2] : null;
     public bool EngraveOpen => mode == Mode.Engrave && target is InventoryItem && gameObject.activeInHierarchy;
     public RectTransform EngraveSlot(int slot) => slot >= 0 && slot < engraveSlots.Count ? engraveSlots[slot] : null;
+    // ★ 2026-11-09 枠のレベルアップ（案内が使う）
+    public bool LevelUpOpen => mode == Mode.LevelUp && gameObject.activeInHierarchy;
+    public int SelectedSlot => selSlot[tab];
+    public RectTransform SlotCard(int slot) => slot >= 0 && slot < slotCards.Count ? slotCards[slot] : null;
+    public void OpenLevelUp() { tab = 0; mode = Mode.LevelUp; decomposing = false; picks.Clear(); RebuildPlan(); if (built) Refresh(); }
 
     protected override void Build()
     {
@@ -149,6 +156,7 @@ public class ForgeView : HomeScreen
     {
         for (int i = bench.childCount - 1; i >= 1; i--) { GameObject g = bench.GetChild(i).gameObject; g.SetActive(false); Destroy(g); }
         engraveSlots.Clear();
+        slotCards.Clear();
         modeSegs = null;
         if (decomposing)
         {
@@ -158,11 +166,24 @@ public class ForgeView : HomeScreen
             HomeKit.Bottom(sum.rectTransform, 16f, 50f, 20f, 20f);
             return;
         }
-        if (target == null)
+        // ★ 2026-11-09 レベルアップ（枠）は物を選ばなくても使える：やり方の切り替えを上に、枠の一覧を下に
+        if (mode == Mode.LevelUp || target == null)
         {
-            TextMeshProUGUI t = HomeKit.Text(bench, "強化する物を、下の一覧から押して選ぶ", 26f, HomeKit.Ink, TextAlignmentOptions.Center, "Hint", true, true);
-            HomeKit.Fill(t.rectTransform, 20f, 40f, 20f, 120f);
-            TextMeshProUGUI s = HomeKit.Text(bench, "レベルアップ（準備中）／限界突破（同じ物を重ねる）／刻印（武器）\n長押し＝詳細", 20f, HomeKit.Sub, TextAlignmentOptions.Center, "Sub", false, true);
+            RectTransform topRow = HomeKit.Rect(bench, "ModeRow");
+            HomeKit.TL(topRow, 14f, 14f, 920f, 52f);
+            modeSegs = HomeKit.Segments(topRow, new[] { "レベルアップ", "限界突破", "刻印" }, (int)mode, i => { mode = (Mode)i; Refresh(); }, 52f, 24f);
+            HomeKit.Fill((RectTransform)modeSegs[0].transform.parent);
+            modeSegs[0].name = "LevelUpButton"; modeSegs[2].name = "EngraveButton";
+            if (mode == Mode.LevelUp)
+            {
+                RectTransform lvPanel = HomeKit.Rect(bench, "ModePanel");
+                HomeKit.Fill(lvPanel, 14f, 76f, 14f, 12f);
+                BenchLevelUp(lvPanel);
+                return;
+            }
+            TextMeshProUGUI t = HomeKit.Text(bench, mode == Mode.Break ? "限界突破する物を、下の一覧から押して選ぶ" : "刻印を付け替える武器を、下の一覧から押して選ぶ", 26f, HomeKit.Ink, TextAlignmentOptions.Center, "Hint", true, true);
+            HomeKit.Fill(t.rectTransform, 20f, 90f, 20f, 100f);
+            TextMeshProUGUI s = HomeKit.Text(bench, "レベルアップ（枠をゴールドで育てる）／限界突破（同じ物を重ねる）／刻印（武器）\n長押し＝詳細", 20f, HomeKit.Sub, TextAlignmentOptions.Center, "Sub", false, true);
             HomeKit.Bottom(s.rectTransform, 24f, 80f, 20f, 20f);
             return;
         }
@@ -174,9 +195,9 @@ public class ForgeView : HomeScreen
         HomeKit.TL(name.rectTransform, 122f, 12f, 520f, 36f);
         RectTransform lvRow = HomeKit.HRow(bench, 28f, 8f, TextAnchor.MiddleLeft, 0, 0, "LvRow");
         HomeKit.TL(lvRow, 122f, 50f, 600f, 28f);
-        TextMeshProUGUI lvt = HomeKit.Text(lvRow, $"Lv {lv}", 22f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Lv", true); HomeKit.Size(lvt, 64f, 28f);
-        HomeKit.Pips(lvRow, lv, 5, 18f);
-        TextMeshProUGUI capt = HomeKit.Text(lvRow, lv >= 5 ? "最大" : $"上限 Lv{cap}", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Cap"); HomeKit.Size(capt, 200f, 28f);
+        TextMeshProUGUI lvt = HomeKit.Text(lvRow, LevelCaps.BreakLabel(lv), 22f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Lv", true); HomeKit.Size(lvt, 84f, 28f);
+        HomeKit.Pips(lvRow, lv - 1, 4, 18f);
+        TextMeshProUGUI capt = HomeKit.Text(lvRow, lv >= 5 ? "最大" : cap <= 1 ? "限界突破は2章から" : $"上限 突破{cap - 1}", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Cap"); HomeKit.Size(capt, 240f, 28f);
         RectTransform badges = HomeKit.Badges(bench, HomeKinds.BadgesOf(target), 24f);
         HomeKit.TL(badges, 122f, 84f, 300f, 24f);
         Button clear = HomeKit.Button(bench, "解除", HomeKit.Btn.Ghost, () => { target = null; RebuildPlan(); Refresh(); }, 20f, "Clear");
@@ -188,32 +209,64 @@ public class ForgeView : HomeScreen
         string[] modes = target is InventoryItem ? new[] { "レベルアップ", "限界突破", "刻印" } : new[] { "レベルアップ", "限界突破" };
         modeSegs = HomeKit.Segments(modeRow, modes, (int)mode, i => { mode = (Mode)i; Refresh(); }, 52f, 24f);
         HomeKit.Fill((RectTransform)modeSegs[0].transform.parent);
+        modeSegs[0].name = "LevelUpButton";
         if (modeSegs.Length > 2) modeSegs[2].name = "EngraveButton";
 
         RectTransform panel = HomeKit.Rect(bench, "ModePanel");
         HomeKit.Fill(panel, 14f, 182f, 14f, 12f);
-        if (mode == Mode.LevelUp) BenchLevelUp(panel, lv, cap);
-        else if (mode == Mode.Break) BenchBreak(panel);
+        if (mode == Mode.Break) BenchBreak(panel);
         else BenchEngrave(panel);
     }
 
-    void BenchLevelUp(RectTransform panel, int lv, int cap)
-    {
-        RectTransform list = HomeKit.VList(panel, 2f, 0, "Lines");
-        HomeKit.Fill(list);
-        int gold = NextCost();
-        HomeKit.KV(list, "レベル", lv >= 5 ? "最大" : $"Lv{lv} → Lv{lv + 1}", null, 36f, 22f);
-        HomeKit.KV(list, "ゴールド", lv >= 5 ? "—" : $"{gold:N0} G", null, 36f, 22f);
-        HomeKit.KV(list, "素材", "（準備中）", HomeKit.Sub, 36f, 22f);
-        HomeKit.Paragraph(list, "周回で同じ物を集めなくても強くできる仕組み。中身はこれから（今は限界突破でLvが上がる）", 18f, HomeKit.Sub);
-    }
+    // ★ 2026-11-09 枠のレベルアップ：枠を押して選び、下のボタンでゴールドを払って上げる
+    SlotLevels.Kind KindNow => (SlotLevels.Kind)tab;
 
-    int NextCost()
+    void BenchLevelUp(RectTransform panel)
     {
-        if (target is InventoryItem w && w.level < 5) { WeaponLevelData n = w.weaponData.GetLevelData(w.level + 1); return n != null ? n.upgradeCost : 0; }
-        if (target is SkillInventoryItem s && s.level < 5) { SkillLevelData n = s.skillData.GetLevelData(s.level + 1); return n != null ? n.upgradeCost : 0; }
-        if (target is AccessoryInventoryItem a && a.level < 5) { AccessoryLevelData n = a.accessoryData.GetLevelData(a.level + 1); return n != null ? n.upgradeCost : 0; }
-        return 0;
+        SlotLevels.Kind k = KindNow;
+        int count = SlotLevels.SlotCount(k);
+        if (selSlot[tab] >= count) selSlot[tab] = 0;
+        TextMeshProUGUI head = HomeKit.Text(panel, $"{SlotLevels.Name(k)}の枠をゴールドで育てる。枠に入れた物が 1レベルごとに {SlotLevels.Rate(k) * 100f:0}% 強くなる（入れ替えても枠の力はそのまま）", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Head");
+        HomeKit.TL(head.rectTransform, 0f, 0f, 920f, 26f);
+        RectTransform row = HomeKit.HRow(panel, 120f, 8f, TextAnchor.MiddleLeft, 0, 0, "Slots");
+        HomeKit.TL(row, 0f, 30f, 920f, 120f);
+        for (int i = 0; i < count; i++)
+        {
+            int slot = i;
+            int lv = SlotLevels.Get(k, i);
+            object inSlot = SlotLevels.ItemIn(k, i);
+            bool sel = selSlot[tab] == i;
+            Image box = HomeKit.Box(row, sel ? HomeKit.Card : HomeKit.Paper2, "Slot" + i, true);
+            HomeKit.Size(box, -1f, 120f, 1f);
+            HomeKit.Outline(box.transform, sel ? HomeKit.Gold : HomeKit.Line, "Edge", sel);
+            TextMeshProUGUI h = HomeKit.Text(box.transform, $"枠{i + 1}", 18f, HomeKit.Sub, TextAlignmentOptions.Center, "Head");
+            HomeKit.Top(h.rectTransform, 4f, 22f, 4f, 4f);
+            if (inSlot != null)
+            {
+                RectTransform ic = HomeKit.IconFrame(box.transform, HomeKinds.IconOf(inSlot), HomeKinds.RarityOf(inSlot), 48f);
+                ic.anchorMin = ic.anchorMax = new Vector2(0.5f, 0.5f); ic.pivot = new Vector2(0.5f, 0.5f); ic.anchoredPosition = new Vector2(0f, 2f); ic.sizeDelta = new Vector2(48f, 48f);
+            }
+            else
+            {
+                TextMeshProUGUI e = HomeKit.Text(box.transform, "空き", 18f, HomeKit.Sub, TextAlignmentOptions.Center, "Empty");
+                HomeKit.Fill(e.rectTransform, 4f, 30f, 4f, 30f);
+            }
+            TextMeshProUGUI b = HomeKit.Text(box.transform, $"Lv{lv}　+{(SlotLevels.MulOf(k, lv) - 1f) * 100f:0}%", 18f, HomeKit.Ink, TextAlignmentOptions.Center, "Lv", true);
+            HomeKit.Bottom(b.rectTransform, 4f, 24f, 4f, 4f);
+            Button btn = box.gameObject.AddComponent<Button>(); btn.targetGraphic = box; btn.transition = Selectable.Transition.ColorTint;
+            btn.onClick.AddListener(() => { selSlot[tab] = slot; Sound.Play(Sound.UiTap, 0.5f); Refresh(); });
+            slotCards.Add(box.rectTransform);
+        }
+        int s = selSlot[tab];
+        int cur = SlotLevels.Get(k, s);
+        bool can = SlotLevels.CanLevelUp(k, s, out string why);
+        int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
+        string line = cur >= SlotLevels.Cap ? $"枠{s + 1}　Lv{cur}　{why}"
+                    : $"枠{s + 1}　Lv{cur} → Lv{cur + 1}　ゴールド {SlotLevels.CostOf(k, s):N0}（所持 {gold:N0}）　上限 Lv{SlotLevels.Cap}" + (can ? "" : "　足りない");
+        TextMeshProUGUI st = HomeKit.Text(panel, line, 20f, can ? HomeKit.Ink : HomeKit.Bad, TextAlignmentOptions.MidlineLeft, "Status");
+        HomeKit.TL(st.rectTransform, 0f, 156f, 920f, 28f);
+        TextMeshProUGUI note = HomeKit.Text(panel, "上限は章をクリアするごとに上がる（+10）", 16f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Note");
+        HomeKit.TL(note.rectTransform, 0f, 186f, 920f, 24f);
     }
 
     void BenchBreak(RectTransform panel)
@@ -221,7 +274,7 @@ public class ForgeView : HomeScreen
         if (plan == null) return;
         if (plan.isMax)
         {
-            TextMeshProUGUI t = HomeKit.Text(panel, plan.capped ? $"上限 Lv{plan.cap}。死神ショップで上限を上げると、もっと強化できる" : "最大レベル", 22f, HomeKit.Ink, TextAlignmentOptions.Center, "Max", false, true);
+            TextMeshProUGUI t = HomeKit.Text(panel, plan.CopiesLine, 22f, HomeKit.Ink, TextAlignmentOptions.Center, "Max", false, true);
             HomeKit.Fill(t.rectTransform);
             return;
         }
@@ -276,7 +329,7 @@ public class ForgeView : HomeScreen
             if (open && e != null) HomeKit.Outline(box.transform, HomeKit.Gold, "Edge");
             TextMeshProUGUI h = HomeKit.Text(box.transform, i == 0 ? "メイン 100%" : $"サブ{i} {Engravings.SubRate * 100f:0}%", 18f, HomeKit.Sub, TextAlignmentOptions.Center, "Head");
             HomeKit.Top(h.rectTransform, 6f, 24f, 4f, 4f);
-            string body = !open ? $"Lv{Engravings.OpenLevel(w.weaponData.rarity, i)}で開く" : e == null ? "空き\n押して付ける" : Engravings.Label(e);
+            string body = !open ? $"突破{Engravings.OpenLevel(w.weaponData.rarity, i) - 1}で開く" : e == null ? "空き\n押して付ける" : Engravings.Label(e);
             TextMeshProUGUI b = HomeKit.Text(box.transform, body, 18f, open ? HomeKit.Ink : HomeKit.Sub, TextAlignmentOptions.Center, "Body", open && e != null, true);
             HomeKit.Fill(b.rectTransform, 6f, 32f, 6f, 6f);
             Button btn = box.gameObject.AddComponent<Button>(); btn.targetGraphic = box; btn.transition = Selectable.Transition.ColorTint;
@@ -368,7 +421,7 @@ public class ForgeView : HomeScreen
                 name = HomeKinds.NameOf(o), badges = HomeKinds.BadgesOf(o), mark = HomeKinds.Mark(o),
                 equipped = HomeKinds.EquippedOf(o), selected = o == target,
                 picked = decomposing ? picks.Contains(o) : IsMaterial(o),
-                value = $"Lv{lv}", valueLabel = lv >= 5 ? "最大" : lv >= cap ? "上限" : $"上限 Lv{cap}",
+                value = LevelCaps.BreakLabel(lv), valueLabel = lv >= 5 ? "最大" : lv >= cap ? "上限" : $"上限 突破{cap - 1}",
                 onTap = () => TapRow(it), onLongPress = () => ItemSheet.Open(it),
             };
             if (choosing && o == target) { i.value = "強化する物"; i.valueLabel = ""; i.onTap = null; }
@@ -412,11 +465,15 @@ public class ForgeView : HomeScreen
         bulkButton.interactable = !decomposing;
         string label; bool on;
         if (decomposing) { label = picks.Count > 0 ? $"分解する（{picks.Count}）" : "分解する物を選ぶ"; on = picks.Count > 0; }
+        else if (mode == Mode.LevelUp)
+        {
+            bool can = SlotLevels.CanLevelUp(KindNow, selSlot[tab], out string why);
+            label = can ? $"レベルアップ（{SlotLevels.CostOf(KindNow, selSlot[tab]):N0} G）" : why; on = can;
+        }
         else if (target == null) { label = "物を選ぶ"; on = false; }
-        else if (mode == Mode.LevelUp) { label = "レベルアップ（準備中）"; on = false; }
         else if (mode == Mode.Engrave) { label = "上の枠を押して付け替え"; on = false; }
         else if (plan == null || plan.isMax) { label = plan != null && plan.capped ? "上限" : "最大"; on = false; }
-        else { label = "限界突破（Lv+1）"; on = plan.CanUpgrade; }
+        else { label = "限界突破（+1）"; on = plan.CanUpgrade; }
         HomeKit.SetLabel(mainButton, label);
         mainButton.interactable = on;
     }
@@ -424,13 +481,24 @@ public class ForgeView : HomeScreen
     void MainAction()
     {
         if (decomposing) { ConfirmDecompose(); return; }
+        if (mode == Mode.LevelUp)
+        {
+            SlotLevels.Kind k = KindNow; int s = selSlot[tab];
+            int before = SlotLevels.Get(k, s);
+            if (!SlotLevels.LevelUp(k, s)) { HomeKit.Toast("レベルアップできない"); return; }
+            if (GameManager.Instance != null) GameManager.Instance.onCurrencyChanged?.Invoke();
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+            HomeKit.Toast($"{SlotLevels.Name(k)}の枠{s + 1} が Lv{before} → Lv{SlotLevels.Get(k, s)} になった");
+            Refresh();
+            return;
+        }
         if (plan == null || !plan.CanUpgrade) return;
         object t = target;
         int from = HomeKinds.LevelOf(t);
         if (!Synthesis.Execute(plan)) { HomeKit.Toast("足りない物がある"); return; }
         if (GameManager.Instance != null) GameManager.Instance.onCurrencyChanged?.Invoke();
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
-        HomeKit.Toast($"{HomeKinds.NameOf(t)} が Lv{from} → Lv{HomeKinds.LevelOf(t)} になった");
+        HomeKit.Toast($"{HomeKinds.NameOf(t)} が {LevelCaps.BreakLabel(from)} → {LevelCaps.BreakLabel(HomeKinds.LevelOf(t))} になった");
         RebuildPlan();
         Refresh();
     }

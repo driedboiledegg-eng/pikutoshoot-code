@@ -15,22 +15,27 @@ public static class AttackPowerCalc
         InventoryManager inv = InventoryManager.Instance;
         if (inv == null) return (total + WeaponBasePower(item, level)) * ChapterClearBonus.AttackMultiplier;
 
+        int ai = 0;
         foreach (AccessoryInventoryItem a in inv.AccessoryInventory)
         {
             if (a == null || !a.isEquipped || a.accessoryData == null) continue;
             AccessoryLevelData lv = a.accessoryData.GetLevelData(a.level);
-            if (lv != null) total += lv.attackBonus;
+            if (lv != null) total += lv.attackBonus * SlotLevels.Mul(SlotLevels.Kind.Accessory, ai);   // ★ 2026-11-09 枠のレベル
+            ai++;
         }
 
         bool counted = false;
+        int wi = 0;
         foreach (InventoryItem w in inv.WeaponInventory)
         {
             if (w == null || !w.isEquipped || w.weaponData == null) continue;
-            if (w == item) { total += WeaponBasePower(item, level); counted = true; continue; }
+            float mul = SlotLevels.Mul(SlotLevels.Kind.Weapon, wi);   // ★ 2026-11-09 枠のレベル
+            wi++;
+            if (w == item) { total += WeaponBasePower(item, level) * mul; counted = true; continue; }
             WeaponLevelData lv = w.weaponData.GetLevelData(w.level);
-            if (lv != null) total += lv.attackPower;
+            if (lv != null) total += lv.attackPower * mul;
         }
-        if (!counted) total += WeaponBasePower(item, level);
+        if (!counted) total += WeaponBasePower(item, level) * SlotLevels.Mul(SlotLevels.Kind.Weapon, wi);   // 装備したら次の枠に入る
         return total * ChapterClearBonus.AttackMultiplier;   // ★ 章をクリアするごとの強化
     }
 

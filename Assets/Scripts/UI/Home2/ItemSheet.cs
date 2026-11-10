@@ -70,7 +70,7 @@ public class ItemSheet : MonoBehaviour
     {
         HomeKit.Clear(content);
         int lv = HomeKinds.LevelOf(item), cap = Mathf.Min(5, HomeKinds.CapOf(item)), rarity = HomeKinds.RarityOf(item);
-        frame.sub.text = $"{HomeKit.RarityLabel(rarity)}　Lv{lv}";
+        frame.sub.text = $"{HomeKit.RarityLabel(rarity)}　{LevelCaps.BreakLabel(lv)}";
         if (favButton != null)
         {
             Image fi = favButton.GetComponent<Image>(); fi.color = HomeKinds.FavoriteOf(item) ? HomeKit.Gold : HomeKit.Paper2;
@@ -90,9 +90,9 @@ public class ItemSheet : MonoBehaviour
         if (HomeKinds.EquippedOf(item)) { Image ep = HomeKit.Box(tags, HomeKit.Good, "Eq"); HomeKit.Size(ep, 84f, 30f); TextMeshProUGUI et = HomeKit.Text(ep.transform, "装備中", 20f, HomeKit.Light, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(et.rectTransform); }
         RectTransform lvRow = HomeKit.HRow(head, 30f, 10f, TextAnchor.MiddleLeft, 0, 0, "LvRow");
         HomeKit.TL(lvRow, 134f, 40f, 700f, 30f);
-        TextMeshProUGUI lvt = HomeKit.Text(lvRow, $"Lv {lv}", 24f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Lv", true); HomeKit.Size(lvt, 70f, 30f);
-        HomeKit.Pips(lvRow, lv, 5, 20f);
-        TextMeshProUGUI capt = HomeKit.Text(lvRow, lv >= 5 ? "最大" : lv >= cap ? $"上限 Lv{cap}（死神ショップで上がる）" : $"上限 Lv{cap}", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Cap"); HomeKit.Size(capt, 400f, 30f);
+        TextMeshProUGUI lvt = HomeKit.Text(lvRow, LevelCaps.BreakLabel(lv), 24f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Lv", true); HomeKit.Size(lvt, 90f, 30f);
+        HomeKit.Pips(lvRow, lv - 1, 4, 20f);
+        TextMeshProUGUI capt = HomeKit.Text(lvRow, lv >= 5 ? "最大" : lv >= cap ? (cap <= 1 ? "限界突破は2章から" : $"上限 突破{cap - 1}（死神ショップで増える）") : $"上限 突破{cap - 1}", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Cap"); HomeKit.Size(capt, 400f, 30f);
         TextMeshProUGUI desc = HomeKit.Text(head, Description(), 20f, HomeKit.Ink, TextAlignmentOptions.TopLeft, "Desc", false, true);
         HomeKit.TL(desc.rectTransform, 134f, 76f, 790f, 54f);
 
@@ -123,7 +123,7 @@ public class ItemSheet : MonoBehaviour
         {
             HomeKit.Section(content, "次のLvへ");
             Synthesis.Plan plan = item is InventoryItem w3 ? Synthesis.ForWeapon(w3) : item is SkillInventoryItem s3 ? Synthesis.ForSkill(s3) : Synthesis.ForAccessory((AccessoryInventoryItem)item);
-            if (plan.isMax) HomeKit.Paragraph(content, plan.capped ? $"上限 Lv{plan.cap}。死神ショップで上限を上げると、もっと強化できる" : "最大レベル", 22f, HomeKit.Sub);
+            if (plan.isMax) HomeKit.Paragraph(content, plan.CopiesLine, 22f, HomeKit.Sub);
             else
             {
                 HomeKit.KV(content, "限界突破：同じ物", $"{plan.have} / {plan.need} 個", plan.have >= plan.need ? HomeKit.Good : HomeKit.Ink, 40f, 22f);
