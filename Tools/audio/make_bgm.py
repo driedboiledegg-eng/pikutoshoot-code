@@ -8031,6 +8031,80 @@ def bgm_boss_ch6_s4():
             mando_trem(s, base + p, l * 0.9, hz(nn) * 2, 0.22, 0.3); s.add(base + p, accordion(hz(nn), l * s.beat * 0.9, 0.38), 0.1); s.add(base + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.3), -0.15)
     return s.render(0.3, 2.2)
 
+# ── 6章ステージ8（裁きの広場）のボス「隠密の幹部（人間・隠し短剣）と正義の幹部（ドワーフ・捕縛の鎖）」の試作：闇市の灯り（タンゴ・4拍子）から2秒で入れ替わり、はっきり別のリズムに。絞首台のある夜の広場 ──
+@song('sketch_ch6_boss8_a')
+def sketch_ch6_boss8_a():
+    """A 影と鎖：忍び寄る速い6拍子（6/8・8分＝288）。隠密の影のようにクラリネットが低く細かく刻み、正義の鎖を引きずるようにアコーディオンが重い和音を引く。アコーディオン、続いてマンドリンのトレモロが張りつめた旋律（トの和声的短音階）"""
+    s = Song(288, 20, beats=6)
+    prog = [('G2', 'Bb2', 'D3'), ('G2', 'Bb2', 'D3'), ('Eb3', 'G3', 'Bb3'), ('D3', 'F#3', 'A3'), ('C3', 'Eb3', 'G3'), ('G2', 'Bb2', 'D3'), ('D3', 'F#3', 'A3'), ('D3', 'F#3', 'A3')]
+    shadow = [0, 1, 2, 1, 0, 2]
+    for b in range(20):
+        st = b * 6; ch = prog[b % 8]
+        for q, k, v in ((0, 'doum', 0.46), (1, 'ka', 0.14), (2, 'ka', 0.14), (3, 'tek', 0.26), (4, 'ka', 0.14), (5, 'tek', 0.2)): s.add(st + q, darbuka(k, v), 0.05)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.62), 0.0); s.add(st + 3, pizz(hz(ch[0]) / 2, 0.46), 0.0)
+        strum(s, st, ch6_chord(ch), 0.3, True, -0.3, 0.01); strum(s, st + 3, ch6_chord(ch, 2), 0.2, True, -0.3, 0.006)
+        for i, j in enumerate(shadow): s.add(st + i, clarinet(hz(ch[j]) * 2, 0.35 * s.beat, (0.26 if i % 3 == 0 else 0.2) * (1.8 if b < 4 else 1.0)), -0.25)   # 影
+        if b >= 4:   # 鎖を引きずる
+            for q in (0, 3): s.add(st + q, accordion(hz(ch[0]), 2.6 * s.beat, 0.22), 0.2); s.add(st + q, accordion(hz(ch[1]), 2.6 * s.beat, 0.18), 0.2)
+        s.add(st, tremolo(hz(ch[0]), 6 * s.beat, 0.12), -0.1)
+        if b % 4 == 3: s.add(st + 5, coins(0.08, 2), 0.4)
+    mel = [(0, 'G5', 3), (3, 'D5', 2), (5, 'Eb5', 1), (6, 'F#5', 3), (9, 'G5', 2), (11, 'A5', 1), (12, 'Bb5', 4), (16, 'A5', 1), (17, 'G5', 1), (18, 'F#5', 6),
+           (24, 'Eb5', 3), (27, 'D5', 2), (29, 'C5', 1), (30, 'D5', 3), (33, 'Bb4', 2), (35, 'G4', 1), (36, 'A4', 3), (39, 'C5', 2), (41, 'Eb5', 1), (42, 'D5', 6)]
+    for p, nn, l in mel: s.add(24 + p, accordion(hz(nn), l * s.beat * 0.9, 0.42), 0.1)
+    for p, nn, l in mel: mando_trem(s, 72 + p, l * 0.92, hz(nn), 0.24, 0.3); s.add(72 + p, accordion(hz(nn) / 2, l * s.beat * 0.9, 0.3), 0.1)
+    return s.render(0.3, 2.2)
+
+
+@song('sketch_ch6_boss8_b')
+def sketch_ch6_boss8_b():
+    """B 裁きの踊り：ぐらつく9拍子（2＋2＋2＋3・8分＝360）。交易の国の荒々しい踊りのリズムで、クラリネットが速く装飾の多い旋律を吹きまくり、アコーディオンが裏で和音を突く。後半はアコーディオンとマンドリンが旋律を奪う（ハの和声的短音階）"""
+    s = Song(360, 16, beats=9)
+    prog = [('C3', 'Eb3', 'G3'), ('C3', 'Eb3', 'G3'), ('F3', 'Ab3', 'C4'), ('G2', 'B2', 'D3'), ('Ab2', 'C3', 'Eb3'), ('F2', 'Ab2', 'C3'), ('G2', 'B2', 'D3'), ('G2', 'B2', 'D3')]
+    for b in range(16):
+        st = b * 9; ch = prog[b % 8]
+        for q, k, v in ((0, 'doum', 0.48), (1, 'ka', 0.14), (2, 'tek', 0.26), (3, 'ka', 0.14), (4, 'tek', 0.26), (5, 'ka', 0.14), (6, 'doum', 0.4), (7, 'ka', 0.14), (8, 'tek', 0.22)): s.add(st + q, darbuka(k, v), 0.05)
+        for q in (0, 2, 4, 6): strum(s, st + q, ch6_chord(ch), 0.28 if q in (0, 6) else 0.2, True, -0.3, 0.006)
+        for q in (1, 3, 5, 7.5): s.add(st + q, accordion(hz(ch[1]) * 2, 0.6 * s.beat, 0.16), 0.3); s.add(st + q, accordion(hz(ch[2]) * 2, 0.6 * s.beat, 0.14), 0.3)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.62), 0.0); s.add(st + 6, pizz(hz(ch[2]) / 2, 0.48), 0.0)
+        s.add(st, tremolo(hz(ch[0]), 9 * s.beat, 0.12), -0.1)
+        if b % 4 == 1: s.add(st + 8, coins(0.09), -0.35)
+    mel = [(0, 'G5', 2), (2, 'Ab5', 2), (4, 'G5', 1), (5, 'F5', 1), (6, 'Eb5', 3), (9, 'D5', 2), (11, 'Eb5', 2), (13, 'F5', 2), (15, 'G5', 3),
+           (18, 'Ab5', 2), (20, 'C6', 2), (22, 'Bb5', 1), (23, 'Ab5', 1), (24, 'G5', 3), (27, 'F5', 2), (29, 'Eb5', 2), (31, 'D5', 2), (33, 'B4', 3),
+           (36, 'C5', 2), (38, 'Eb5', 2), (40, 'Ab5', 2), (42, 'G5', 3), (45, 'F5', 2), (47, 'Ab5', 2), (49, 'G5', 1), (50, 'F5', 1), (51, 'Eb5', 3),
+           (54, 'D5', 2), (56, 'F5', 2), (58, 'Ab5', 2), (60, 'G5', 3), (63, 'B5', 2), (65, 'D6', 2), (67, 'B5', 2), (69, 'G5', 3)]
+    for p, nn, l in mel:
+        s.add(p, clarinet(hz(nn) / 2 * 2, l * s.beat * 0.85, 0.4), -0.15)
+        if l >= 2: s.add(p + l - 1, clarinet(hz(nn) * 9 / 8, 0.4 * s.beat, 0.2), -0.15)   # 装飾
+    for p, nn, l in mel:
+        s.add(72 + p, accordion(hz(nn), l * s.beat * 0.85, 0.38), 0.1); s.add(72 + p, clarinet(hz(nn) / 2, l * s.beat * 0.85, 0.28), -0.15)
+        if l >= 2: mando_trem(s, 72 + p, l * 0.9, hz(nn) * 2, 0.18, 0.35)
+    return s.render(0.3, 2.2)
+
+
+@song('sketch_ch6_boss8_c')
+def sketch_ch6_boss8_c():
+    """C 処刑台の夜：重く引きずる遅い4拍子（76）。3＋3＋2の刻みで、正義の鎖が鳴るようにダルブッカとギターが重く打ち、隠密の短剣のようにマンドリンが細かくふるえる。クラリネットが厳かに裁きの旋律、後半はアコーディオンが高く（ニの和声的短音階）"""
+    s = Song(76, 10)
+    prog = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('Bb2', 'D3', 'F3'), ('A2', 'C#3', 'E3'), ('G2', 'Bb2', 'D3'), ('D3', 'F3', 'A3'), ('A2', 'C#3', 'E3'), ('A2', 'C#3', 'E3')]
+    for b in range(10):
+        st = b * 4; ch = prog[(b - 2) % 8 if b >= 2 else 0]
+        for i in range(16):
+            q = i * 0.25
+            if i in (0, 3, 6, 8, 11, 14): s.add(st + q, darbuka('doum' if i in (0, 8) else 'tek', 0.5 if i in (0, 8) else 0.28), 0.05); strum(s, st + q, ch6_chord(ch), 0.3 if i in (0, 8) else 0.2, True, -0.3, 0.008)
+            else: s.add(st + q, darbuka('ka', 0.1 if i % 2 else 0.12), 0.15)
+        for q in (0, 2): s.add(st + q, pizz(hz(ch[0]) / 2, 0.64), 0.0)
+        s.add(st, accordion(hz(ch[0]), 3.8 * s.beat, 0.2), 0.2); s.add(st, accordion(hz(ch[2]), 3.8 * s.beat, 0.16), 0.2)
+        s.add(st, tremolo(hz(ch[0]), 4 * s.beat, 0.14), -0.1)
+        mando_trem(s, st, 3.8, hz(ch[2]) * 4, 0.1, 0.35)   # 短剣のふるえ
+        if b % 2 == 1: s.add(st + 3.75, coins(0.08, 2), -0.35)
+    mel = [(0, 'D5', 3), (3, 'F5', 1), (4, 'E5', 2), (6, 'C#5', 2), (8, 'D5', 3), (11, 'A4', 1), (12, 'Bb4', 4), (16, 'G5', 3), (19, 'F5', 1), (20, 'E5', 2), (22, 'D5', 2), (24, 'C#5', 3), (27, 'E5', 1), (28, 'A4', 4)]
+    for p, nn, l in [(0, 'D4', 4), (4, 'C#4', 4)]: s.add(p, clarinet(hz(nn), l * s.beat * 0.9, 0.3), -0.15)
+    for p, nn, l in mel[:7]: s.add(8 + p, clarinet(hz(nn), l * s.beat * 0.9, 0.42), -0.15)
+    for p, nn, l in mel[7:]:
+        s.add(8 + p, accordion(hz(nn) * 2, l * s.beat * 0.9, 0.34), 0.1); s.add(8 + p, clarinet(hz(nn), l * s.beat * 0.9, 0.32), -0.15)
+        mando_trem(s, 8 + p, l * 0.9, hz(nn) * 2, 0.16, 0.3)
+    return s.render(0.34, 2.6)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
