@@ -6209,6 +6209,60 @@ def sketch_ch5_castle_c():
     return s.render(0.36, 3.0)
 
 
+GATE_A = [('D3', 'A3', 'D4', 'F4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('G2', 'D3', 'G3', 'Bb3'), ('A2', 'E3', 'A3', 'C#4'),
+          ('D3', 'A3', 'D4', 'F4'), ('F2', 'C3', 'F3', 'A3'), ('G2', 'D3', 'G3', 'Bb3'), ('A2', 'E3', 'A3', 'C#4')]
+GATE_B = [('Bb2', 'F3', 'Bb3', 'D4'), ('G2', 'D3', 'G3', 'Bb3'), ('E2', 'Bb2', 'E3', 'G3'), ('A2', 'E3', 'A3', 'C#4'),
+          ('D3', 'A3', 'D4', 'F4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('E2', 'Bb2', 'E3', 'G3'), ('A2', 'E3', 'A3', 'C#4')]
+GATE_C = [('F2', 'C3', 'F3', 'A3'), ('C3', 'G3', 'C4', 'E4'), ('D3', 'A3', 'D4', 'F4'), ('A2', 'E3', 'A3', 'C4'),
+          ('Bb2', 'F3', 'Bb3', 'D4'), ('F2', 'C3', 'F3', 'A3'), ('G2', 'D3', 'G3', 'Bb3'), ('A2', 'E3', 'A3', 'C#4')]
+GATE_LAMENT = [(0, 'A4', 3), (3, 'F4', 1), (4, 'Bb4', 3), (7, 'A4', 1), (8, 'G4', 2), (10, 'F4', 1), (11, 'E4', 1), (12, 'A4', 4),
+               (16, 'D5', 3), (19, 'C5', 1), (20, 'A4', 3), (23, 'F4', 1), (24, 'Bb4', 2), (26, 'A4', 1), (27, 'G4', 1), (28, 'E4', 4)]
+GATE_CRY = [(0, 'F5', 3), (3, 'E5', 1), (4, 'D5', 3), (7, 'C#5', 1), (8, 'D5', 2), (10, 'E5', 1), (11, 'F5', 1), (12, 'E5', 4),
+            (16, 'F5', 2), (18, 'G5', 1), (19, 'A5', 1), (20, 'Bb5', 3), (23, 'A5', 1), (24, 'G5', 2), (26, 'F5', 1), (27, 'E5', 1), (28, 'A5', 4)]
+
+
+def gate_bar(s, st, ch, sec):
+    """落ちゆく城門の1小節。sec 2（回廊の肖像画）は太鼓が少なく、チェンバロは8分、ホルンの和音が静かに"""
+    hall = sec == 2
+    hits = ((0, 0.42), (1, 0.22), (2, 0.34), (3, 0.22), (3.5, 0.18)) if not hall else ((0, 0.34), (2, 0.24))
+    for p, v in hits: s.add(st + p, timpani(hz('D2') if p in (0, 2) else hz('A1'), v), 0.0)
+    if hall:
+        for i in range(8): s.add(st + i * 0.5, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * 2, 0.12), 0.35)
+        for nn in ch[1:]: s.add(st, horns(hz(nn), 4 * s.beat * 0.95, 0.17), rng.uniform(-0.3, 0.3))
+    else:
+        for i in range(16): s.add(st + i * 0.25, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * 2, 0.11 if i % 4 == 0 else 0.07), 0.35)
+        for p in range(4): s.add(st + p, pizz(hz(ch[0]), 0.36), -0.1)
+    g = {0: 1.5, 1: 1.0, 2: 1.25, 3: 1.0}[sec]
+    s.add(st, tremolo(hz(ch[2]), 4 * s.beat, 0.1 * g), 0.3); s.add(st, tremolo(hz(ch[3]), 4 * s.beat, 0.09 * g), -0.3)
+    s.add(st, cello(hz(ch[0]), 4 * s.beat, 0.26), -0.1)
+
+
+@song('bgm_battle_ch5_castle')
+def bgm_battle_ch5_castle():
+    """5章ステージ10〜12（城門・王城の回廊・月見の塔）「落ちゆく城門」（試作A から）：城まで攻め込まれている悲壮な曲。ニの短調（和声的短音階）・120・32小節（約1分4秒）で切れ目なくくり返す。
+    1〜8 弔いの鐘が鳴り、重いティンパニが迫り、チェンバロと刻む弦が切迫し、ホルンが大きく悲しい旋律 →
+    9〜16 トランペットとオーボエが叫ぶように高く、ホルンが嘆きの旋律を下で → 17〜24 王城の回廊（へ→ハ…）：太鼓が少なく、肖像画の前で鐘が遠く、オーボエが独りで嘆く →
+    25〜32 一番悲壮に：ホルンとトランペットが嘆きの旋律を一緒に、オーボエが叫ぶ旋律を上で、鐘とシンバル。頭へ"""
+    s = Song(120, 32)
+    prog = GATE_A + GATE_B + GATE_C + GATE_A
+    for b, ch in enumerate(prog):
+        gate_bar(s, b * 4, ch, b // 8)
+        if b % 2 == 0: s.add(b * 4, church_bell(hz('D4'), 0.2 if b // 8 != 2 else 0.13), -0.3)   # 弔いの鐘
+    for p in (0, 32, 96, 112): s.add(p, cymbal(0.11), 0.0)
+    for p, nn, l in GATE_LAMENT: s.add(p, horns(hz(nn), l * s.beat * 0.95, 0.8), 0.0)
+    for p, nn, l in GATE_CRY:
+        s.add(32 + p, trumpet(hz(nn) / 2, l * s.beat * 0.92, 0.3), 0.15); s.add(32 + p, oboe(hz(nn), l * s.beat * 0.92, 0.26), -0.15)
+    for p, nn, l in GATE_LAMENT: s.add(32 + p, horns(hz(nn) / 2, l * s.beat * 0.95, 0.4), 0.0)
+    alone = [(0, 'C5', 3), (3, 'A4', 1), (4, 'G4', 3), (7, 'E4', 1), (8, 'F4', 2), (10, 'A4', 1), (11, 'D5', 1), (12, 'C5', 4),
+             (16, 'D5', 3), (19, 'F5', 1), (20, 'E5', 2), (22, 'D5', 1), (23, 'C5', 1), (24, 'Bb4', 2), (26, 'A4', 1), (27, 'G4', 1), (28, 'A4', 4)]
+    for p, nn, l in alone: s.add(64 + p, oboe(hz(nn), l * s.beat * 0.92, 0.44), 0.05)
+    timp_roll(s, 92, 4, hz('A1'), 0.06, 0.36)
+    for p, nn, l in GATE_LAMENT:   # 25〜32
+        s.add(96 + p, horns(hz(nn), l * s.beat * 0.95, 0.5), 0.0); s.add(96 + p, trumpet(hz(nn), l * s.beat * 0.92, 0.2), 0.2)
+    for p, nn, l in GATE_CRY: s.add(96 + p, oboe(hz(nn), l * s.beat * 0.92, 0.24), -0.15)
+    return s.render(0.36, 3.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
