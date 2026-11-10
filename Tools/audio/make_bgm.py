@@ -7896,6 +7896,87 @@ def bgm_battle_ch6_mansion():
             mando_trem(s, base + p, l * 0.9, hz(nn) * 2, 0.24, 0.3); s.add(base + p, accordion(hz(nn), l * s.beat * 0.9, 0.4), 0.1); s.add(base + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.26), -0.1)
     return s.render(0.3, 2.2)
 
+# ── 6章ステージ4（傭兵の酒場）のボス「実力主義の幹部（人間・大剣）と少数精鋭の幹部（エルフ・長槍）」の試作：金貨の市場（4拍子・156）から2秒で入れ替わり、はっきり別のリズムに ──
+@song('sketch_ch6_boss4_a')
+def sketch_ch6_boss4_a():
+    """A 力と技：重くつまずく7拍子（3＋2＋2・8分＝336）。頭の3つは大剣の力（重いダルブッカ・ギターの低いかき鳴らし・アコーディオンの低い和音）、残りの2＋2は長槍の技（マンドリンが素早く駆け上がる）。アコーディオンとクラリネットが2人の旋律（ホの短調）"""
+    s = Song(336, 20, beats=7)
+    prog = [('E2', 'G2', 'B2'), ('E2', 'G2', 'B2'), ('C3', 'E3', 'G3'), ('B2', 'D#3', 'F#3'), ('E2', 'G2', 'B2'), ('A2', 'C3', 'E3'), ('B2', 'D#3', 'F#3'), ('B2', 'D#3', 'F#3')]
+    scale = ['E', 'F#', 'G', 'A', 'B', 'C', 'D#']
+    for b in range(20):
+        st = b * 7; ch = prog[b % 8]
+        for q, k, v in ((0, 'doum', 0.5), (1, 'ka', 0.14), (2, 'ka', 0.14), (3, 'tek', 0.28), (4, 'ka', 0.14), (5, 'doum', 0.38), (6, 'ka', 0.16)): s.add(st + q, darbuka(k, v), 0.05)
+        strum(s, st, ch6_chord(ch), 0.34, True, -0.3, 0.01); strum(s, st + 3, ch6_chord(ch, 2), 0.22, True, -0.3, 0.005); strum(s, st + 5, ch6_chord(ch, 2), 0.22, True, -0.3, 0.005)
+        s.add(st, accordion(hz(ch[0]), 2.6 * s.beat, 0.26), -0.2); s.add(st, accordion(hz(ch[2]), 2.6 * s.beat, 0.2), -0.2)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.62), 0.0); s.add(st + 3, pizz(hz(ch[0]) / 2, 0.44), 0.0); s.add(st + 5, pizz(hz(ch[2]) / 2, 0.44), 0.0)
+        s.add(st, tremolo(hz(ch[0]), 7 * s.beat, 0.12), -0.1)
+        if b >= 4:   # 長槍の技：マンドリンが駆け上がる
+            r = scale.index(ch[0][:-1])
+            for i in range(4): s.add(st + 3 + i, mandolin(hz(scale[(r + i) % 7] + '5'), 0.24 + 0.03 * i), 0.35)
+        if b % 4 == 3: s.add(st + 6, coins(0.09), -0.35)
+    for k, nn in enumerate(['E3', 'E3', 'C3', 'B2']): s.add(k * 7, clarinet(hz(nn) * 2, 6.6 * s.beat, 0.44), -0.15)
+    mel = [(0, 'B4', 3), (3, 'E5', 2), (5, 'F#5', 2), (7, 'G5', 3), (10, 'F#5', 2), (12, 'E5', 2), (14, 'C5', 3), (17, 'D5', 2), (19, 'E5', 2), (21, 'B4', 7),
+           (28, 'E5', 3), (31, 'G5', 2), (33, 'A5', 2), (35, 'B5', 3), (38, 'A5', 2), (40, 'G5', 2), (42, 'F#5', 3), (45, 'D#5', 2), (47, 'F#5', 2), (49, 'B4', 7)]
+    for p, nn, l in mel: s.add(28 + p, accordion(hz(nn), l * s.beat * 0.9, 0.4), 0.1); s.add(28 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.3), -0.15)
+    for p, nn, l in mel:
+        mando_trem(s, 84 + p, l * 0.9, hz(nn) * 2, 0.22, 0.3); s.add(84 + p, accordion(hz(nn), l * s.beat * 0.9, 0.36), 0.1); s.add(84 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.28), -0.15)
+    return s.render(0.3, 2.2)
+
+
+@song('sketch_ch6_boss4_b')
+def sketch_ch6_boss4_b():
+    """B 酒場の大立ち回り：荒っぽい速い2拍子（1小節＝2拍・184）。酒場の長机の上で暴れるように、アコーディオンとギターが「ズン・チャ」と跳ね、ダルブッカが机を叩く。クラリネットとアコーディオンが酒場の歌を奪い合い、最後はマンドリンも加わって大騒ぎ（ニの短調）"""
+    s = Song(184, 32, beats=2)
+    prog = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('A2', 'C#3', 'E3'), ('A2', 'C#3', 'E3'), ('G2', 'Bb2', 'D3'), ('D3', 'F3', 'A3'), ('A2', 'C#3', 'E3'), ('D3', 'F3', 'A3')]
+    for b in range(32):
+        st = b * 2; ch = prog[b % 8]
+        s.add(st, pizz(hz(ch[0]) / 2 if b % 2 == 0 else hz(ch[2]) / 2, 0.62), 0.0)
+        s.add(st, darbuka('doum', 0.48), 0.05); s.add(st + 1, darbuka('tek', 0.28), 0.1)
+        s.add(st + 0.5, darbuka('ka', 0.16), 0.1); s.add(st + 1.5, darbuka('ka', 0.18), 0.1); s.add(st + 1.75, darbuka('ka', 0.12), 0.1)
+        for q in (0.5, 1.5):
+            strum(s, st + q, ch6_chord(ch, 2), 0.24, True, -0.3, 0.005)
+            s.add(st + q, accordion(hz(ch[1]) * 2, 0.35 * s.beat, 0.13), 0.3); s.add(st + q, accordion(hz(ch[2]) * 2, 0.35 * s.beat, 0.11), 0.3)
+        s.add(st, tremolo(hz(ch[0]), 2 * s.beat, 0.12), -0.1)
+        if b % 8 == 7: s.add(st + 1.5, coins(0.1), -0.35)
+    song_ = [(0, 'A4', 0.5), (0.5, 'D5', 0.5), (1, 'D5', 0.5), (1.5, 'E5', 0.5), (2, 'F5', 1), (3, 'E5', 0.5), (3.5, 'D5', 0.5), (4, 'C#5', 0.5), (4.5, 'E5', 0.5), (5, 'A4', 1), (6, 'E5', 1.5), (7.5, 'C#5', 0.5),
+             (8, 'Bb4', 0.5), (8.5, 'D5', 0.5), (9, 'G5', 1), (10, 'F5', 0.5), (10.5, 'E5', 0.5), (11, 'D5', 0.5), (11.5, 'F5', 0.5), (12, 'E5', 0.5), (12.5, 'D5', 0.5), (13, 'C#5', 0.5), (13.5, 'E5', 0.5), (14, 'D5', 2)]
+    for p, nn, l in song_: s.add(p, clarinet(hz(nn), l * s.beat * 0.85, 0.34), -0.1)
+    for p, nn, l in song_: s.add(16 + p, accordion(hz(nn), l * s.beat * 0.85, 0.44), 0.1)
+    for p, nn, l in song_:   # 奪い合い
+        s.add(32 + p, (clarinet if int(p) % 2 == 0 else accordion)(hz(nn), l * s.beat * 0.85, 0.36 if int(p) % 2 == 0 else 0.42), (-0.2, 0.2)[int(p) % 2])
+    for p, nn, l in song_:
+        s.add(48 + p, clarinet(hz(nn), l * s.beat * 0.85, 0.28), -0.1); s.add(48 + p, accordion(hz(nn), l * s.beat * 0.85, 0.32), 0.1)
+        if l <= 0.5: s.add(48 + p, mandolin(hz(nn) * 2, 0.26), 0.35)
+        else: mando_trem(s, 48 + p, l * 0.9, hz(nn) * 2, 0.22, 0.35)
+    return s.render(0.3, 2.0)
+
+
+@song('sketch_ch6_boss4_c')
+def sketch_ch6_boss4_c():
+    """C 傭兵の誇り：どっしり構えた半分の速さの4拍子（88）。大剣を振り下ろすように重い頭、ダルブッカが16分で細かく刻み、長槍で突くようにアコーディオンの短い和音がずれて刺さる。アコーディオンとクラリネットが誇り高い旋律（ロの短調）"""
+    s = Song(88, 12)
+    prog = [('B2', 'D3', 'F#3'), ('B2', 'D3', 'F#3'), ('G2', 'B2', 'D3'), ('F#2', 'A#2', 'C#3'), ('B2', 'D3', 'F#3'), ('E2', 'G2', 'B2'), ('F#2', 'A#2', 'C#3'), ('F#2', 'A#2', 'C#3')]
+    for b in range(12):
+        st = b * 4; ch = prog[(b - 2) % 8 if b >= 2 else b]
+        for i in range(16):
+            q = i * 0.25
+            if q in (0, 2.5): s.add(st + q, darbuka('doum', 0.5), 0.05)
+            elif q in (1, 3): s.add(st + q, darbuka('tek', 0.28), 0.05)
+            else: s.add(st + q, darbuka('ka', 0.1 if i % 2 else 0.13), 0.15)
+        strum(s, st, ch6_chord(ch), 0.36, True, -0.3, 0.012); strum(s, st + 1.75, ch6_chord(ch, 2), 0.2, False, -0.3, 0.006); strum(s, st + 2.5, ch6_chord(ch), 0.3, True, -0.3, 0.01)
+        for q in (0.75, 1.75, 3.5): s.add(st + q, accordion(hz(ch[1]) * 2, 0.25 * s.beat, 0.26), 0.3); s.add(st + q, accordion(hz(ch[2]) * 2, 0.25 * s.beat, 0.22), 0.3)   # 長槍の突き
+        s.add(st, pizz(hz(ch[0]) / 2, 0.64), 0.0); s.add(st + 2.5, pizz(hz(ch[0]) / 2, 0.5), 0.0)
+        s.add(st, tremolo(hz(ch[0]), 4 * s.beat, 0.14), -0.1)
+        if b % 2 == 1: s.add(st + 3.75, coins(0.09), -0.35)
+    mel = [(0, 'F#5', 2), (2, 'B5', 1), (3, 'A5', 1), (4, 'G5', 2), (6, 'F#5', 1), (7, 'E5', 1), (8, 'D5', 1.5), (9.5, 'E5', 0.5), (10, 'F#5', 1), (11, 'B4', 1), (12, 'C#5', 4),
+           (16, 'D5', 2), (18, 'F#5', 1), (19, 'B5', 1), (20, 'G5', 2), (22, 'E5', 1), (23, 'G5', 1), (24, 'F#5', 1.5), (25.5, 'E5', 0.5), (26, 'D5', 1), (27, 'C#5', 1), (28, 'F#5', 4)]
+    for p, nn, l in [(0, 'B3', 4), (4, 'A#3', 4)]: s.add(p, clarinet(hz(nn), l * s.beat * 0.9, 0.46), -0.15)
+    for p, nn, l in mel: s.add(8 + p, accordion(hz(nn), l * s.beat * 0.9, 0.42), 0.1); s.add(8 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.32), -0.15)
+    for k, nn in enumerate(['B5', 'D6', 'C#6', 'F#6']): mando_trem(s, 24 + 8 + k * 4, 3.6, hz(nn), 0.14, 0.35)
+    for k, nn in enumerate(['F#5', 'G5', 'A#5', 'C#6', 'B5', 'D6', 'C#6', 'F#5']): mando_trem(s, 40 + k, 0.9, hz(nn), 0.2, 0.3)
+    for p, nn, l in [(0, 'B4', 4), (4, 'C#5', 4)]: s.add(40 + p, accordion(hz(nn), l * s.beat * 0.9, 0.4), 0.1)
+    return s.render(0.32, 2.4)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
