@@ -78,7 +78,7 @@ public static class Sound
     {
         // 1章：1〜3 砂浜・荒れた森・けもの道 ／ 4〜8 村（章の基本の曲 bgm_battle_ch1）／ 9〜11 森 ／ 12 獣のねぐら
         { 1, new[] { "wild", "wild", "wild", null, null, null, null, null, "forest", "forest", "forest", "den" } },
-        // 2章：1〜4 草原と川（森の外の草原・花の丘・河原・浅瀬の渡し）。5〜12 はまだ（章の曲が無いので1章の曲）
+        // 2章：1〜4 草原と川（森の外の草原・花の丘・河原・浅瀬の渡し）／ 5〜7 エルフの森（章の基本の曲 bgm_battle_ch2）。8〜12 は舞台の曲ができるまで章の基本の曲
         { 2, new[] { "meadow", "meadow", "meadow", "meadow", null, null, null, null, null, null, null, null } },
     };
 
