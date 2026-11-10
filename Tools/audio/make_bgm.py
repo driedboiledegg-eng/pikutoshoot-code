@@ -7977,6 +7977,60 @@ def sketch_ch6_boss4_c():
     for p, nn, l in [(0, 'B4', 4), (4, 'C#5', 4)]: s.add(40 + p, accordion(hz(nn), l * s.beat * 0.9, 0.4), 0.1)
     return s.render(0.32, 2.4)
 
+# ── 6章ステージ4（傭兵の酒場）のボス「実力主義の幹部と少数精鋭の幹部」（2026-11-10 開発者が選んだ：案A 力と技）──
+B64_PROG = [('E2', 'G2', 'B2'), ('E2', 'G2', 'B2'), ('C3', 'E3', 'G3'), ('B2', 'D#3', 'F#3'), ('E2', 'G2', 'B2'), ('A2', 'C3', 'E3'), ('B2', 'D#3', 'F#3'), ('B2', 'D#3', 'F#3')]
+B64_DUEL = [('A2', 'C3', 'E3'), ('A2', 'C3', 'E3'), ('C3', 'E3', 'G3'), ('B2', 'D#3', 'F#3'), ('A2', 'C3', 'E3'), ('A2', 'C3', 'E3'), ('C3', 'E3', 'G3'), ('B2', 'D#3', 'F#3')]   # 一騎打ち
+B64_BUILD = [('E2', 'G2', 'B2'), ('C3', 'E3', 'G3'), ('A2', 'C3', 'E3'), ('B2', 'D#3', 'F#3')]
+B64_SCALE = ['E', 'F#', 'G', 'A', 'B', 'C', 'D#']
+B64_MEL = [(0, 'B4', 3), (3, 'E5', 2), (5, 'F#5', 2), (7, 'G5', 3), (10, 'F#5', 2), (12, 'E5', 2), (14, 'C5', 3), (17, 'D5', 2), (19, 'E5', 2), (21, 'B4', 7),
+           (28, 'E5', 3), (31, 'G5', 2), (33, 'A5', 2), (35, 'B5', 3), (38, 'A5', 2), (40, 'G5', 2), (42, 'F#5', 3), (45, 'D#5', 2), (47, 'F#5', 2), (49, 'B4', 7)]
+
+
+def b64_bar(s, st, ch, run=True):
+    for q, k, v in ((0, 'doum', 0.5), (1, 'ka', 0.14), (2, 'ka', 0.14), (3, 'tek', 0.28), (4, 'ka', 0.14), (5, 'doum', 0.38), (6, 'ka', 0.16)): s.add(st + q, darbuka(k, v), 0.05)
+    strum(s, st, ch6_chord(ch), 0.34, True, -0.3, 0.01); strum(s, st + 3, ch6_chord(ch, 2), 0.22, True, -0.3, 0.005); strum(s, st + 5, ch6_chord(ch, 2), 0.22, True, -0.3, 0.005)
+    s.add(st, accordion(hz(ch[0]), 2.6 * s.beat, 0.26), -0.2); s.add(st, accordion(hz(ch[2]), 2.6 * s.beat, 0.2), -0.2)   # 大剣の力
+    s.add(st, pizz(hz(ch[0]) / 2, 0.62), 0.0); s.add(st + 3, pizz(hz(ch[0]) / 2, 0.44), 0.0); s.add(st + 5, pizz(hz(ch[2]) / 2, 0.44), 0.0)
+    s.add(st, tremolo(hz(ch[0]), 7 * s.beat, 0.12), -0.1)
+    if run:   # 長槍の技：マンドリンが駆け上がる
+        r = B64_SCALE.index(ch[0][:-1])
+        for i in range(4): s.add(st + 3 + i, mandolin(hz(B64_SCALE[(r + i) % 7] + '5'), 0.24 + 0.03 * i), 0.35)
+
+
+@song('bgm_boss_ch6_s4')
+def bgm_boss_ch6_s4():
+    """力と技（6章ステージ4 傭兵の酒場のボス：実力主義の幹部（大剣）と少数精鋭の幹部（長槍））：重くつまずく7拍子（3＋2＋2・8分＝336・ホの短調・48小節）。金貨の市場（4拍子）から2秒で入れ替わり、はっきり別のリズムに。
+    頭の3つは大剣の力（重いダルブッカ・ギター・アコーディオンの低い和音）、残りの2＋2は長槍の技（マンドリンが素早く駆け上がる）。
+    1〜4 前奏（クラリネットが低く）／ 5〜12 アコーディオンとクラリネットの2人の旋律 ／ 13〜20 マンドリンのトレモロが高く重なる ／ 21〜28 一騎打ち（イの短調。大剣の小節＝アコーディオンが低く叩きつける、長槍の小節＝マンドリンが7つ駆ける、が交代）／ 29〜32 2人がそろって駆け上がる ／ 33〜48 頂点（全員で旋律を2回）"""
+    s = Song(336, 48, beats=7)
+    plan = B64_PROG[:4] + B64_PROG * 2 + B64_DUEL + B64_BUILD + B64_PROG * 2
+    for b, ch in enumerate(plan):
+        st = b * 7
+        b64_bar(s, st, ch, run=b >= 4 and not 20 <= b < 32)
+        if b % 4 == 3: s.add(st + 6, coins(0.09), -0.35)
+    for k, nn in enumerate(['E3', 'E3', 'C3', 'B2']): s.add(k * 7, clarinet(hz(nn) * 2, 6.6 * s.beat, 0.44), -0.15)   # 1〜4
+    for p, nn, l in B64_MEL: s.add(28 + p, accordion(hz(nn), l * s.beat * 0.9, 0.4), 0.1); s.add(28 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.3), -0.15)   # 5〜12
+    for p, nn, l in B64_MEL:   # 13〜20
+        mando_trem(s, 84 + p, l * 0.9, hz(nn) * 2, 0.22, 0.3); s.add(84 + p, accordion(hz(nn), l * s.beat * 0.9, 0.36), 0.1); s.add(84 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.28), -0.15)
+    for k in range(8):   # 21〜28：一騎打ち
+        st = 140 + k * 7; ch = B64_DUEL[k]
+        if k % 2 == 0:   # 大剣
+            for q in (0, 1, 2, 3, 5): s.add(st + q, accordion(hz(ch[0]), 0.8 * s.beat, 0.3), -0.2); s.add(st + q, accordion(hz(ch[1]), 0.8 * s.beat, 0.24), -0.2)
+            s.add(st + 2, darbuka('doum', 0.4), 0.0)
+        else:   # 長槍
+            r = B64_SCALE.index(ch[0][:-1])
+            for i in range(7): s.add(st + i, mandolin(hz(B64_SCALE[(r + i) % 7] + ('5' if r + i < 7 else '6')), 0.3 + 0.015 * i), 0.35)
+        s.add(st, clarinet(hz(('E5', 'C5', 'G5', 'F#5', 'A5', 'E5', 'G5', 'D#5')[k]), 6.6 * s.beat, 0.26), -0.15)
+    for k in range(4):   # 29〜32：2人がそろって駆け上がる
+        st = 196 + k * 7; ch = B64_BUILD[k]; r = B64_SCALE.index(ch[0][:-1])
+        for q in (0, 1, 2): s.add(st + q, accordion(hz(ch[q]) * 2, 0.8 * s.beat, 0.26), -0.2)
+        for i in range(7): s.add(st + i, mandolin(hz(B64_SCALE[(r + i) % 7] + ('5' if r + i < 7 else '6')), 0.26 + 0.02 * k), 0.35)
+        s.add(st, clarinet(hz(('B4', 'C5', 'E5', 'F#5')[k]), 6.6 * s.beat, 0.3), -0.15)
+    for base in (224, 280):   # 33〜48：頂点
+        for p, nn, l in B64_MEL:
+            mando_trem(s, base + p, l * 0.9, hz(nn) * 2, 0.22, 0.3); s.add(base + p, accordion(hz(nn), l * s.beat * 0.9, 0.38), 0.1); s.add(base + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.3), -0.15)
+    return s.render(0.3, 2.2)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
