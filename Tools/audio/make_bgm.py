@@ -2374,6 +2374,67 @@ def sketch_ch2_elf_new():
     return s.render(0.34, 2.8)
 
 
+
+# ── 2章ステージ12（世界樹）：試作A「世界樹の威容」を仕上げる（2章の楽器）──
+def tree_bar(s, st, ch, b, sec, big):
+    """世界樹の3拍子の1小節：はじく低い弦・ダルシマーの分散和音・リュート・指の太鼓。2小節ごとに大太鼓・低い弦・エルフの声の和音・角笛（big で厚く）"""
+    import make_se
+    s.add(st, pizz(hz(ch[0]), 0.4), -0.15)
+    for p, j in ((0, 2), (0.5, 3), (1, 4), (1.5, 3), (2, 4), (2.5, 3)):
+        s.add(st + p, dulcimer(hz(ch[j]) * 2, (0.055 if sec == 1 else 0.07) * rng.uniform(0.85, 1.0)), 0.3)
+    if sec != 1:
+        for p in (1, 2):
+            for k, j in enumerate((2, 3, 4)): s.add(st + p + k * 0.025, lute(hz(ch[j]), 0.11), -0.3)
+    s.add(st, finger_drum(0.42 if sec != 1 else 0.3), 0.0)
+    if sec != 1:
+        s.add(st + 2, finger_drum(0.2), 0.15)
+        for p in (1.5, 2.5): s.add(st + p, shaker(0.05), 0.4)
+    if b % 2 == 0:
+        if sec != 1: s.add(st, make_se.drum(0.9, 55, 0.5, 0.35) * (0.26 if big else 0.2), 0.0)
+        s.add(st, cello(hz(ch[0]), 6.0 * s.beat, 0.18), -0.1)
+        g = 1.25 if big else (0.75 if sec == 1 else 1.0)
+        for k, pan, v in ((1, -0.4, 0.04), (2, 0.4, 0.05), (3, -0.2, 0.045), (4, 0.2, 0.035)):
+            s.add(st, choir(hz(ch[k]), 6.0 * s.beat, v * g, 'a', 6), pan)
+        if sec != 1: s.add(st, low_horn(hz(ch[0]), 5.5 * s.beat, 0.12 if big else 0.1), -0.3)
+
+
+@song('bgm_battle_ch2_tree')
+def bgm_battle_ch2_tree():
+    """2章ステージ12（世界樹）「世界樹の威容」（試作A から）：章の曲「森の舞」の旋律を、ゆったりした3拍子で荘厳に。シの短調・3拍子・108・48小節（約1分20秒）で切れ目なくくり返す。
+    1〜16 エルフの声の厚い和音・低い角笛・大太鼓、ダルシマーとリュート、旋律は声と笛・水晶の鐘 →
+    17〜32 和音が変わり（ソ→ラ→ファ#短→シ短…）、大太鼓と角笛が退いて声が静かに新しい旋律を歌う（世界樹の静けさ）→
+    33〜48 頂点：角笛が旋律を堂々と吹き、声と笛が1オクターブ上で重なり、和音が厚く・大太鼓が強く。頭へ"""
+    s = Song(108, 48, beats=3)
+    for b in range(48):
+        sec = b // 16
+        ch = (ELF_C if sec == 1 else ELF_A)[(b % 16) // 2]
+        tree_bar(s, b * 3, ch, b, sec, sec == 2)
+        if b == 47:
+            for p in (1.5, 2, 2.5): s.add(b * 3 + p, finger_drum(0.2), 0.15)
+    for p, nn, l in ELF_MEL:   # 1〜16：声と笛
+        s.add(p, choir(hz(nn), l * s.beat * 0.95, 0.08, 'o', 6, 0.15), 0.15)
+        s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.08), 0.3)
+    melC = [(0, 'D5', 3), (3, 'B4', 2), (5, 'D5', 1), (6, 'E5', 3), (9, 'C#5', 3), (12, 'A4', 2), (14, 'C#5', 1), (15, 'F#5', 3), (18, 'F#5', 2), (20, 'D5', 1), (21, 'B4', 3),
+            (24, 'G4', 2), (26, 'B4', 1), (27, 'E5', 3), (30, 'C#5', 2), (32, 'E5', 1), (33, 'A5', 3), (36, 'F#5', 3), (39, 'D5', 3), (42, 'C#5', 3), (45, 'A#4', 3)]
+    for p, nn, l in melC:   # 17〜32：声が静かに
+        s.add(48 + p, choir(hz(nn), l * s.beat * 0.95, 0.07, 'a', 5, 0.3), 0.1)
+    for p, nn, l in ((6, 'B5', 3), (18, 'A5', 3), (30, 'G5', 3), (42, 'F#5', 3)):
+        s.add(48 + p, flute(hz(nn), l * s.beat * 0.92, 0.06), 0.4)
+    for p, nn, l in ELF_MEL:   # 33〜48：頂点
+        s.add(96 + p, low_horn(hz(nn) / 2, l * s.beat * 0.95, 0.2), -0.15)
+        s.add(96 + p, choir(hz(nn), l * s.beat * 0.95, 0.09, 'o', 6, 0.15), 0.15)
+        s.add(96 + p, flute(hz(nn) * 2, l * s.beat * 0.92, 0.07), 0.3)
+    starts = [q for q, _, _ in ELF_MEL]
+    for base in (0, 96):
+        for p in (0, 12, 24, 36):
+            s.add(base + p, bell(hz(ELF_MEL[starts.index(p)][1]) * 2, 3.0, 0.05), rng.uniform(-0.6, 0.6))
+    for p, nn in ((48, 'D6'), (66, 'F#5'), (84, 'A5')):
+        s.add(p, bell(hz(nn), 3.0, 0.045), rng.uniform(-0.6, 0.6))
+    L = 48 * 3 * s.beat
+    s.add(0, wind(L + 3.0, 0.04), -0.3)
+    return s.render(0.4, 3.2)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
