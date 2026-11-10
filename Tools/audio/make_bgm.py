@@ -3279,6 +3279,57 @@ def sketch_ch3_cave_c():
     return s.render(0.42, 3.4)
 
 
+
+# ── 3章ステージ5〜6（水晶の坑・地下水脈）：試作B「地下水脈」を仕上げる ──
+RIVERWAY_A = ['E2', 'C2', 'D2', 'B1', 'E2', 'A1', 'C2', 'B1']
+RIVERWAY_C = ['A1', 'C2', 'G1', 'D2', 'A1', 'F2', 'D2', 'B1']
+RIVERWAY_MEL = [(0, 'B3', 3), (3, 'E4', 3), (6, 'D4', 3), (9, 'B3', 3), (12, 'G3', 6), (18, 'A3', 6), (24, 'B3', 3), (27, 'C4', 3), (30, 'D4', 3), (33, 'E4', 3), (36, 'F#4', 12),
+                (48, 'G4', 3), (51, 'F#4', 3), (54, 'E4', 6), (60, 'C4', 3), (63, 'D4', 3), (66, 'E4', 6), (72, 'D4', 3), (75, 'C4', 3), (78, 'A3', 6), (84, 'D#4', 12)]
+
+
+@song('bgm_battle_ch3_cave')
+def bgm_battle_ch3_cave():
+    """3章ステージ5〜6（水晶の坑・地下水脈）「地下水脈」（試作B から）：ミの短調・6拍子（12/8・8分＝240）・24小節（約1分12秒）で切れ目なくくり返す。
+    1〜8 地底の川のせせらぎ・水車のように回るはじく低い弦の刻み・木のきしみ・男声合唱が流れるように歌い、金管が応える →
+    9〜16 水晶の坑（ラ短→ド→ソ…）：水車が軽くなり、水晶の鐘がきらめき、金管の角笛が旋律・男声が「ウー」と和音 →
+    17〜24 旋律が戻り、男声合唱と金管が一緒に歌い、戦太鼓が増えて頭へ"""
+    s = Song(240, 24, beats=12)
+    roots = RIVERWAY_A + RIVERWAY_C + RIVERWAY_A
+    L = 24 * 12 * s.beat
+    s.add(0, drone(hz('E2'), L + 1, 0.35), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 12; f = hz(r); sec = b // 8
+        for i in range(12):   # 水車の刻み
+            if sec == 1 and i % 3 == 2: continue
+            s.add(st + i, pizz(f * 2 * (1, 1.5, 2)[i % 3], (0.34 if i % 3 == 0 else 0.22) * (0.85 if sec == 1 else 1.0)), -0.1)
+        s.add(st, war_drum(0.38), 0.0); s.add(st + 6, war_drum(0.28), 0.0)
+        if sec == 2: s.add(st + 9, war_drum(0.16), 0.0)
+        s.add(st + 3, forge(0.15), 0.35); s.add(st + 9, forge(0.15), 0.35)
+        s.add(st + 11, wood(0.1), -0.4)   # 水車の木の音
+        s.add(st, cello(f * 2, 12 * s.beat, 0.17), -0.1)
+        if sec == 1:
+            for m, pan in ((2, -0.35), (3, 0.35), (4, 0.0)):
+                s.add(st, dwarf_choir(f * m, 12 * s.beat, 0.08, 'u', 0.6), pan)
+            for i in range(4):   # 水晶のきらめき
+                s.add(st + i * 3 + rng.uniform(0, 1.5), bell(f * (8, 12, 16, 12)[i] * rng.choice([1, 1.5]), 3.0, 0.03), rng.uniform(-0.7, 0.7))
+        else:
+            s.add(st, dwarf_choir(f * 3, 12 * s.beat, 0.045, 'u', 0.5), 0.3)
+    for base in (0, 192):
+        for p, nn, l in RIVERWAY_MEL:
+            s.add(base + p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.15 if base == 0 else 0.12, 'o', 0.1), 0.0)
+            s.add(base + p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.08 if base == 0 else 0.06, 'u', 0.1), 0.0)
+            if base == 192: s.add(base + p, brass(hz(nn), l * s.beat * 0.95, 0.05), 0.25)
+        for p, nn in ((18, 'A3'), (42, 'B3'), (66, 'E4'), (90, 'B3')):
+            s.add(base + p, brass(hz(nn), 5 * s.beat, 0.1), 0.3)
+    crystal = [(0, 'E4', 6), (6, 'C4', 6), (12, 'D4', 6), (18, 'G3', 6), (24, 'A3', 3), (27, 'C4', 3), (30, 'E4', 6), (36, 'D4', 12),
+               (48, 'E4', 6), (54, 'A4', 6), (60, 'F4', 6), (66, 'D4', 6), (72, 'E4', 3), (75, 'D4', 3), (78, 'C4', 6), (84, 'B3', 12)]
+    for p, nn, l in crystal:   # 9〜16：金管の旋律
+        s.add(96 + p, brass(hz(nn), l * s.beat * 0.95, 0.22, 0.15), 0.1)
+        s.add(96 + p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.1, 0.15), -0.1)
+    s.add(0, brook(L + 3.0, 0.07, 3.0), -0.45); s.add(0, brook(L + 3.0, 0.06, 3.0), 0.45)
+    return s.render(0.4, 3.2)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
