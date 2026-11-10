@@ -9113,6 +9113,70 @@ def sketch_ch7_village_c():
     return s.render(0.3, 2.2)
 
 
+# ── 7章の基本の曲（ステージ5・11・12 戦士の村・族長たちの広場・対等の卓）の戦闘（2026-11-10 開発者が選んだ：案A 族長たちの広場）──
+VIL_PROG = [('A2', 'C3', 'E3'), ('A2', 'C3', 'E3'), ('F2', 'A2', 'C3'), ('G2', 'B2', 'D3')]
+VIL_CALL = [[(0, 'E5'), (2, 'G5'), (3, 'A5'), (6, 'G5'), (8, 'E5')], [(0, 'C6'), (2, 'A5'), (3, 'G5'), (6, 'A5')],
+            [(0, 'A5'), (2, 'G5'), (3, 'E5'), (6, 'C5'), (8, 'D5')], [(0, 'D5'), (2, 'E5'), (3, 'G5'), (6, 'B4'), (9, 'D5')]]
+VIL_RESP = [[(0, 'A3'), (3, 'C4'), (6, 'E4'), (9, 'C4')], [(0, 'A3'), (3, 'E4'), (6, 'D4'), (9, 'C4')],
+            [(0, 'F3'), (3, 'A3'), (6, 'C4'), (9, 'A3')], [(0, 'G3'), (3, 'B3'), (6, 'D4'), (9, 'G3')]]
+VIL_CALL2 = [[(0, 'A5'), (2, 'C6'), (3, 'D6'), (6, 'C6'), (8, 'A5'), (9, 'G5')], [(0, 'E5'), (3, 'G5'), (6, 'A5'), (9, 'E5')],
+             [(0, 'F5'), (2, 'A5'), (3, 'C6'), (6, 'A5'), (8, 'G5')], [(0, 'G5'), (2, 'A5'), (3, 'B5'), (6, 'D6'), (9, 'B5')]]
+VIL_BOW = [(0, 'F3'), (3, 'A3'), (5, 'C4'), (6, 'A3'), (9, 'G3'), (12, 'G3'), (15, 'B3'), (17, 'D4'), (18, 'B3'), (21, 'A3'),
+           (24, 'A3'), (27, 'C4'), (29, 'E4'), (30, 'D4'), (33, 'C4'), (36, 'E4'), (39, 'D4'), (41, 'C4'), (42, 'B3'), (45, 'E3')]
+VIL_TENSE = [('F2', 'A2', 'C3'), ('F2', 'A2', 'C3'), ('E2', 'G#2', 'B2'), ('E2', 'G#2', 'B2')]   # 対等の卓：互いに譲らない張りつめ
+
+
+def vil_bar(s, st, ch, drum=1.0, clap_=0.26):
+    for q in BELL12: s.add(st + q, logdrum(hz(ch[0]) * 2 * (1.5 if q in (4, 9) else 1), 0.3 * drum), -0.3)
+    for q in (0, 3, 6, 9): s.add(st + q, stomp((0.5 if q in (0, 6) else 0.38) * drum), 0.0)
+    for q in (3, 9): s.add(st + q, clap(clap_), 0.15)
+    s.add(st, pizz(hz(ch[0]) / 2, 0.58), 0.0); s.add(st + 6, pizz(hz(ch[2]) / 2, 0.44), 0.0)
+    s.add(st, didgeridoo(hz(ch[0]) * 2, 11.6 * s.beat, 0.2, 1.6), 0.0)
+
+
+def vil_signal(s, st, ch):   # 前奏と終わりの、木琴の打ち鳴らす合図
+    for q in (0, 3, 6, 8, 9): s.add(st + q, balafon(hz(ch[0]) * 4 * (1.5 if q == 8 else 1), 0.6 if q in (0, 6) else 0.46), 0.1); s.add(st + q, balafon(hz(ch[0]) * 2, 0.36), -0.1)
+    for q in (1, 7): s.add(st + q, berimbau(hz(ch[0]), 0.4, 'open'), -0.2)
+
+
+def vil_resp(s, st, notes, v=0.56):
+    for q, nn in notes: s.add(st + q, balafon(hz(nn), v), -0.2); s.add(st + q, balafon(hz(nn) * 2, v * 0.43), 0.2); s.add(st + q, berimbau(hz(nn) / 2, v * 0.79, 'open'), -0.2)
+
+
+@song('bgm_battle_ch7')
+def bgm_battle_ch7():
+    """族長たちの広場（7章の基本の曲：ステージ5・11・12 戦士の村・族長たちの広場・対等の卓。ほかの舞台の曲が無いステージも）：堂々とした12拍の刻み（12/8・8分＝324・イの短い五音・28小節）。割れ目太鼓が3と2の重なる決まった刻みを打ち、足踏みが4つ、唸る木の筒が小節ごとに。木琴の高い呼びかけに、低い木琴と弓の弦が答える（族長たちが言葉を交わすように）。
+    1〜2 前奏（木琴の合図）／ 3〜6 呼びかけと答え ／ 7〜10 一緒に ／ 11〜14 弓の弦が語る（木琴は和音で合いの手）／ 15〜18 高い呼びかけと答え ／ 19〜22 対等の卓（張りつめた和音、木琴が同じ音を打ち続け、太鼓が強く）／ 23〜26 頂点（呼びかけと答えを一緒に、答えも高く）／ 27〜28 合図で頭へ"""
+    s = Song(324, 28, beats=12)
+    plan = VIL_PROG[:2] + VIL_PROG * 3 + [VIL_PROG[k] for k in (2, 3, 0, 0)] + VIL_PROG + VIL_TENSE + VIL_PROG + VIL_PROG[2:]
+    for b, ch in enumerate(plan):
+        vil_bar(s, b * 12, ch, 1.15 if 20 <= b < 22 else 1.0, 0.32 if b < 2 or b >= 26 else 0.26)
+    for b in (0, 1, 26, 27): vil_signal(s, b * 12, plan[b])
+    for b in range(2, 6):   # 3〜6：呼びかけと答え
+        if b % 2 == 0:
+            for q, nn in VIL_CALL[b % 4]: s.add(b * 12 + q, balafon(hz(nn), 0.42), 0.25)
+        else: vil_resp(s, b * 12, VIL_RESP[b % 4])
+    for b in range(6, 10):   # 7〜10：一緒に
+        for q, nn in VIL_CALL[b % 4]: s.add(b * 12 + q, balafon(hz(nn), 0.4), 0.25)
+        vil_resp(s, b * 12, VIL_RESP[b % 4], 0.32)
+    for q, nn in VIL_BOW: s.add(120 + q, berimbau(hz(nn), 0.5, 'open'), -0.15); s.add(120 + q + 1, berimbau(hz(nn), 0.22, 'mute'), -0.15)   # 11〜14
+    for b in range(10, 14):
+        for q in (2, 8):
+            for j, nn in enumerate(plan[b]): s.add(b * 12 + q, balafon(hz(nn) * 4, 0.3 if j == 0 else 0.2), 0.25)
+    for b in range(14, 18):   # 15〜18：高い呼びかけと答え
+        if b % 2 == 0:
+            for q, nn in VIL_CALL2[b % 4]: s.add(b * 12 + q, balafon(hz(nn), 0.5), 0.25); s.add(b * 12 + q, balafon(hz(nn) / 2, 0.24), -0.1)
+        else: vil_resp(s, b * 12, VIL_RESP[b % 4], 0.54)
+    for b in range(18, 22):   # 19〜22：対等の卓
+        ch = plan[b]; g = 0.85 if b < 20 else 1.3
+        for q in range(0, 12, 2): s.add(b * 12 + q, balafon(hz(ch[0]) * 4, (0.48 if q % 6 == 0 else 0.36) * g), 0.2); s.add(b * 12 + q + 1, balafon(hz(ch[1]) * 2, 0.34 * g), -0.2)
+        s.add(b * 12, berimbau(hz(ch[0]), 0.46, 'press'), -0.15); s.add(b * 12 + 6, berimbau(hz(ch[2]), 0.4, 'open'), -0.15)
+    for b in range(22, 26):   # 23〜26：頂点
+        for q, nn in VIL_CALL2[b % 4]: s.add(b * 12 + q, balafon(hz(nn), 0.36), 0.25)
+        for q, nn in VIL_RESP[b % 4]: s.add(b * 12 + q, balafon(hz(nn) * 2, 0.32), -0.2); s.add(b * 12 + q, berimbau(hz(nn) / 2, 0.3, 'open'), -0.2)
+    return s.render(0.3, 2.2)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
