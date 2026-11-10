@@ -2435,6 +2435,173 @@ def bgm_battle_ch2_tree():
     return s.render(0.4, 3.2)
 
 
+
+# ── 2章ステージ4（浅瀬の渡し）のボス「浅瀬の弓長」の試作：河原の流れ（ミのドリア・112）から登場で切り替わる。2章の楽器 ──
+@song('sketch_ch2_archer_a')
+def sketch_ch2_archer_a():
+    """A 引き絞る弦：張りつめた弓のように、ダルシマーが同じ音を16分で刻み続け、大太鼓と指の太鼓が重く、低い角笛が呼ぶ。エルフの声の短調の和音・笛が矢のように駆け上がる（ミの短調・120）"""
+    import make_se
+    s = Song(120, 8)
+    prog = [('E2', 'B2', 'E3', 'G3', 'B3'), ('E2', 'B2', 'E3', 'G3', 'B3'), ('C3', 'G3', 'C4', 'E4', 'G4'), ('D3', 'A3', 'D4', 'F#4', 'A4'),
+            ('E2', 'B2', 'E3', 'G3', 'B3'), ('A2', 'E3', 'A3', 'C4', 'E4'), ('C3', 'G3', 'C4', 'E4', 'G4'), ('B2', 'F#3', 'B3', 'D#4', 'F#4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for i in range(16):
+            s.add(st + i * 0.25, dulcimer(hz(ch[2]) * 2, (0.08 if i % 4 == 0 else 0.05) * rng.uniform(0.9, 1.0)), 0.3)
+        elf_hits(s, st, ((0, True, 0.45), (0.75, True, 0.22), (1.5, True, 0.25), (2, True, 0.38), (3, False, 0.25), (3.5, True, 0.22)), 0.06)
+        s.add(st, make_se.drum(0.9, 55, 0.5, 0.35) * 0.24, 0.0); s.add(st + 2, make_se.drum(0.9, 55, 0.5, 0.35) * 0.16, 0.0)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.2), -0.1)
+        s.add(st, choir(hz(ch[3]), 4.0 * s.beat, 0.05, 'a', 6), 0.35); s.add(st, choir(hz(ch[4]), 4.0 * s.beat, 0.04, 'a', 6), -0.35)
+        for p, m in ((0, 1), (1.5, 1), (2, 2), (3, 1.5)):
+            s.add(st + p, pizz(hz(ch[0]) * m, 0.38), -0.15)
+    for p, nn in ((0, 'E3'), (8, 'E3'), (16, 'C3'), (24, 'B2')):   # 弓長の角笛
+        s.add(p, low_horn(hz(nn), 3 * s.beat, 0.16), -0.4)
+    runs = [(3, ['E5', 'G5', 'B5', 'E6']), (11, ['B4', 'D5', 'F#5', 'A5']), (19, ['A4', 'C5', 'E5', 'A5']), (27, ['B4', 'D#5', 'F#5', 'B5'])]
+    for p, notes in runs:   # 矢のように駆け上がる笛
+        for i, nn in enumerate(notes): s.add(p + i * 0.25, flute(hz(nn), 0.25 * s.beat * (3 if i == 3 else 0.9), 0.1), 0.3)
+    mel = [(4, 'B4', 2), (6, 'E5', 2), (12, 'D5', 1), (13, 'C5', 1), (14, 'B4', 2), (20, 'C5', 2), (22, 'E5', 2), (28, 'D#5', 4)]
+    for p, nn, l in mel:
+        s.add(p, choir(hz(nn), l * s.beat * 0.95, 0.09, 'o', 6, 0.12), 0.1)
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch2_archer_b')
+def sketch_ch2_archer_b():
+    """B 矢の雨：空から降る矢のように、ダルシマーとリュートが高い所から細かく降りてくる。鳴子が雨のように走り、太鼓は激しく、エルフの声の和音が鋭く切る。声と角笛が勇ましい旋律（ミの短調・132）"""
+    import make_se
+    s = Song(132, 8)
+    prog = [('E2', 'B2', 'E3', 'G3', 'B3'), ('D3', 'A3', 'D4', 'F#4', 'A4'), ('C3', 'G3', 'C4', 'E4', 'G4'), ('B2', 'F#3', 'B3', 'D#4', 'F#4'),
+            ('E2', 'B2', 'E3', 'G3', 'B3'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('A2', 'E3', 'A3', 'C4', 'E4'), ('B2', 'F#3', 'B3', 'D#4', 'F#4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        notes = [hz(ch[k]) * m for m in (4, 2) for k in (4, 3, 2)]
+        for i, f in enumerate(notes + notes[:2]):   # 降りてくる矢
+            s.add(st + i * 0.25, dulcimer(f / 2, 0.065 * rng.uniform(0.85, 1.0)), 0.35 - 0.08 * i)
+        for i, k in enumerate((4, 3, 2, 1)):
+            s.add(st + 2 + i * 0.25, lute(hz(ch[k]) * 2, 0.13), -0.3)
+        elf_hits(s, st, ((0, True, 0.45), (0.5, True, 0.2), (1, False, 0.25), (1.75, True, 0.25), (2, True, 0.38), (2.5, False, 0.2), (3, False, 0.28), (3.5, True, 0.25), (3.75, True, 0.2)), 0.07, (0.25, 0.5, 0.75, 1.25, 1.5, 1.75, 2.25, 2.5, 2.75, 3.25, 3.5, 3.75))
+        s.add(st, make_se.drum(0.9, 55, 0.5, 0.35) * 0.26, 0.0)
+        for p in (0, 1.5, 2.5):   # 声の鋭い和音
+            for k, pan in ((2, -0.35), (3, 0.35)):
+                s.add(st + p, choir(hz(ch[k]), 0.45 * s.beat, 0.06, 'a', 5, 0.03), pan)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.2), -0.1)
+    mel = [(0, 'E4', 1.5), (1.5, 'B4', .5), (2, 'B4', 1), (3, 'A4', 1), (4, 'G4', 1), (5, 'F#4', 1), (6, 'E4', 2),
+           (8, 'G4', 1.5), (9.5, 'A4', .5), (10, 'B4', 1), (11, 'D5', 1), (12, 'D#5', 4),
+           (16, 'E5', 1.5), (17.5, 'D5', .5), (18, 'B4', 1), (19, 'G4', 1), (20, 'D5', 1), (21, 'B4', 1), (22, 'G4', 2),
+           (24, 'A4', 1), (25, 'B4', 1), (26, 'C5', 2), (28, 'B4', 4)]
+    for p, nn, l in mel:
+        s.add(p, choir(hz(nn), l * s.beat * 0.95, 0.085, 'o', 6, 0.08), 0.1)
+        s.add(p, low_horn(hz(nn) / 2, l * s.beat * 0.95, 0.15), -0.2)
+    return s.render(0.3, 2.4)
+
+
+@song('sketch_ch2_archer_c')
+def sketch_ch2_archer_c():
+    """C 浅瀬の決闘：川のせせらぎがそのまま続き（ステージの曲から自然に入る）、リュートが低く8分で刻む。拍子木が弓の弦のように鳴り、しっかりした太鼓、エルフの声と笛が気高く勇ましい旋律（ミのドリア・116）"""
+    import make_se
+    s = Song(116, 8)
+    prog = [('E2', 'B2', 'E3', 'G3', 'B3'), ('D3', 'A3', 'D4', 'F#4', 'A4'), ('C3', 'G3', 'C4', 'E4', 'G4'), ('D3', 'A3', 'D4', 'F#4', 'A4'),
+            ('E2', 'B2', 'E3', 'G3', 'B3'), ('A2', 'E3', 'A3', 'C#4', 'E4'), ('C3', 'G3', 'C4', 'E4', 'G4'), ('B2', 'F#3', 'B3', 'D#4', 'F#4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for i in range(8):
+            s.add(st + i * 0.5, lute(hz(ch[0]) * (1, 2, 1.5, 2)[i % 4], 0.22 if i % 2 == 0 else 0.16), -0.25)
+        for p, j in ((0, 3), (1, 4), (2, 3), (3, 2)):
+            s.add(st + p, dulcimer(hz(ch[j]) * 2, 0.06), 0.35)
+        elf_hits(s, st, ((0, True, 0.42), (1, False, 0.22), (2, True, 0.34), (2.5, True, 0.2), (3, False, 0.24)), 0.055)
+        for p in (1.5, 3.75): s.add(st + p, wood(0.16), 0.3)   # 弓の弦
+        if b % 2 == 0: s.add(st, make_se.drum(0.9, 55, 0.5, 0.35) * 0.22, 0.0)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.18), -0.1)
+        s.add(st, choir(hz(ch[2]), 4.0 * s.beat, 0.045, 'a', 6), 0.35); s.add(st, choir(hz(ch[3]), 4.0 * s.beat, 0.035, 'a', 6), -0.35)
+    mel = [(0, 'B4', 1), (1, 'E5', 1), (2, 'F#5', 1.5), (3.5, 'E5', .5), (4, 'D5', 1), (5, 'A4', 1), (6, 'F#4', 2),
+           (8, 'G4', 1), (9, 'B4', 1), (10, 'E5', 1), (11, 'G5', 1), (12, 'F#5', 4),
+           (16, 'G5', 1.5), (17.5, 'F#5', .5), (18, 'E5', 1), (19, 'B4', 1), (20, 'C#5', 1), (21, 'E5', 1), (22, 'A5', 2),
+           (24, 'G5', 1), (25, 'E5', 1), (26, 'C5', 2), (28, 'D#5', 4)]
+    for p, nn, l in mel:
+        s.add(p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.085, 'o', 6, 0.1), -0.1)
+        s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.11), 0.3)
+    L = 8 * 4 * s.beat
+    s.add(0, brook(L + 3.0, 0.06, 3.0), -0.45); s.add(0, brook(L + 3.0, 0.05, 3.0), 0.45)
+    return s.render(0.3, 2.4)
+
+
+
+# ── 2章ステージ4（浅瀬の渡し）のボス「浅瀬の弓長」：試作A「引き絞る弦」を仕上げる ──
+ARCHER_A = [('E2', 'B2', 'E3', 'G3', 'B3'), ('E2', 'B2', 'E3', 'G3', 'B3'), ('C3', 'G3', 'C4', 'E4', 'G4'), ('D3', 'A3', 'D4', 'F#4', 'A4'),
+            ('E2', 'B2', 'E3', 'G3', 'B3'), ('A2', 'E3', 'A3', 'C4', 'E4'), ('C3', 'G3', 'C4', 'E4', 'G4'), ('B2', 'F#3', 'B3', 'D#4', 'F#4')]
+ARCHER_C = [('A2', 'E3', 'A3', 'C4', 'E4'), ('A2', 'E3', 'A3', 'C4', 'E4'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'B3', 'D4'),
+            ('A2', 'E3', 'A3', 'C4', 'E4'), ('F2', 'C3', 'F3', 'A3', 'C4'), ('C3', 'G3', 'C4', 'E4', 'G4'), ('B2', 'F#3', 'B3', 'D#4', 'F#4')]
+ARCHER_RUNS = [(3, ['E5', 'G5', 'B5', 'E6']), (11, ['B4', 'D5', 'F#5', 'A5']), (19, ['A4', 'C5', 'E5', 'A5']), (27, ['B4', 'D#5', 'F#5', 'B5'])]
+ARCHER_MEL = [(4, 'B4', 2), (6, 'E5', 2), (12, 'D5', 1), (13, 'C5', 1), (14, 'B4', 2), (20, 'C5', 2), (22, 'E5', 2), (28, 'D#5', 4)]
+
+
+def archer_bar(s, st, ch, sec):
+    """弓長の1小節：張りつめた弦（ダルシマーの同じ音の16分）・重い太鼓・はじく低い弦・声の和音。17〜24（矢雨）は太鼓が半分の速さで重く、高い音が降る"""
+    import make_se
+    rain = sec == 2
+    if rain:
+        notes = [hz(ch[k]) * m for m in (4, 2) for k in (4, 3, 2)]
+        for i, f in enumerate(notes + notes[:2]):   # 降る矢
+            s.add(st + i * 0.25, dulcimer(f / 2, 0.09 * rng.uniform(0.85, 1.0)), 0.35 - 0.08 * i)
+        for i, f in enumerate(notes + notes[:2]):
+            s.add(st + 2 + i * 0.25, dulcimer(f / 2, 0.08 * rng.uniform(0.85, 1.0)), -0.3 + 0.08 * i)
+        elf_hits(s, st, ((0, True, 0.55), (2, True, 0.42), (3.5, True, 0.26)), 0.09, (0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.25, 3.75))
+        s.add(st, make_se.drum(0.9, 55, 0.5, 0.35) * 0.36, 0.0)
+        for p, m in ((0, 1), (2, 1), (3, 2)):
+            s.add(st + p, pizz(hz(ch[0]) * m, 0.42), -0.15)
+    else:
+        for i in range(16):
+            s.add(st + i * 0.25, dulcimer(hz(ch[2]) * 2, (0.08 if i % 4 == 0 else 0.05) * (1.2 if sec == 0 else 1.0) * rng.uniform(0.9, 1.0)), 0.3)
+        hits = ((0, True, 0.45), (0.75, True, 0.22), (1.5, True, 0.25), (2, True, 0.38), (3, False, 0.25), (3.5, True, 0.22))
+        if sec == 3: hits = hits + ((1, False, 0.18), (2.75, True, 0.18))
+        elf_hits(s, st, hits, 0.06)
+        s.add(st, make_se.drum(0.9, 55, 0.5, 0.35) * 0.24, 0.0); s.add(st + 2, make_se.drum(0.9, 55, 0.5, 0.35) * 0.16, 0.0)
+        for p, m in ((0, 1), (1.5, 1), (2, 2), (3, 1.5)):
+            s.add(st + p, pizz(hz(ch[0]) * m, 0.38), -0.15)
+    s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.2), -0.1)
+    g = {0: 1.4, 1: 1.0, 2: 1.8, 3: 1.3}[sec]
+    s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.08 * (sec == 2)), 0.1)
+    s.add(st, choir(hz(ch[3]), 4.0 * s.beat, 0.05 * g, 'a', 6), 0.35); s.add(st, choir(hz(ch[4]), 4.0 * s.beat, 0.04 * g, 'a', 6), -0.35)
+
+
+@song('bgm_boss_ch2_s4')
+def bgm_boss_ch2_s4():
+    """2章ステージ4（浅瀬の渡し）のボス「浅瀬の弓長」「引き絞る弦」（試作A から）：ミの短調・120・32小節（約1分4秒）で切れ目なくくり返す。河原の流れから登場で2秒かけて切り替わる。
+    1〜8 張りつめた弓のように、ダルシマーが同じ音を16分で刻み続け、重い太鼓・弓長の角笛・笛が矢のように駆け上がる・声の旋律 →
+    9〜16 エルフの声と笛が続く旋律を歌い、角笛が下で支える → 17〜24 矢雨（ラ短→ファ…）：高い音が左右から降り、太鼓は半分の速さで重く、鳴子が雨のように走る・角笛が長く →
+    25〜32 頂点：張りつめた刻みが戻り、太鼓が増え、声・笛・角笛が旋律を一緒に。頭へ"""
+    s = Song(120, 32)
+    prog = ARCHER_A + ARCHER_A + ARCHER_C + ARCHER_A
+    for b, ch in enumerate(prog):
+        archer_bar(s, b * 4, ch, b // 8)
+    for base in (0, 96):
+        for p, nn in ((0, 'E3'), (8, 'E3'), (16, 'C3'), (24, 'B2')):   # 弓長の角笛
+            s.add(base + p, low_horn(hz(nn), 3 * s.beat, 0.16), -0.4)
+        for p, notes in ARCHER_RUNS:   # 矢のように駆け上がる笛
+            for i, nn in enumerate(notes): s.add(base + p + i * 0.25, flute(hz(nn), 0.25 * s.beat * (3 if i == 3 else 0.9), 0.1), 0.3)
+    for p, nn, l in ARCHER_MEL:
+        s.add(p, choir(hz(nn), l * s.beat * 0.95, 0.13, 'o', 6, 0.12), 0.1)
+    mel2 = [(0, 'E5', 1.5), (1.5, 'D5', .5), (2, 'B4', 1), (3, 'G4', 1), (4, 'A4', 1.5), (5.5, 'B4', .5), (6, 'E4', 2),
+            (8, 'C5', 1.5), (9.5, 'B4', .5), (10, 'A4', 1), (11, 'E5', 1), (12, 'F#5', 4),
+            (16, 'G5', 1.5), (17.5, 'F#5', .5), (18, 'E5', 1), (19, 'B4', 1), (20, 'C5', 1), (21, 'E5', 1), (22, 'A5', 2),
+            (24, 'G5', 1), (25, 'E5', 1), (26, 'C5', 2), (28, 'B4', 2), (30, 'D#5', 2)]
+    for p, nn, l in mel2:   # 9〜16：声と笛
+        s.add(32 + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.1, 'o', 6, 0.1), -0.1)
+        s.add(32 + p, flute(hz(nn), l * s.beat * 0.92, 0.11), 0.3)
+    for p, nn in ((0, 'E3'), (16, 'C3')):
+        s.add(32 + p, low_horn(hz(nn), 14 * s.beat, 0.1), -0.4)
+    for p, nn in ((0, 'A2'), (8, 'F2'), (16, 'A2'), (24, 'C3')):   # 17〜24：角笛が長く
+        s.add(64 + p, low_horn(hz(nn), 7 * s.beat, 0.22), -0.3)
+    rainmel = [(0, 'E5', 4), (4, 'C5', 4), (8, 'D5', 4), (12, 'B4', 4), (16, 'E5', 4), (20, 'F5', 4), (24, 'E5', 4), (28, 'D#5', 4)]
+    for p, nn, l in rainmel:
+        s.add(64 + p, choir(hz(nn), l * s.beat * 0.95, 0.13, 'a', 6, 0.3), 0.15)
+    for p, nn, l in mel2:   # 25〜32：声・笛・角笛が一緒に
+        s.add(96 + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.1, 'o', 6, 0.1), -0.1)
+        s.add(96 + p, flute(hz(nn), l * s.beat * 0.92, 0.12), 0.3)
+        s.add(96 + p, low_horn(hz(nn) / 2, l * s.beat * 0.95, 0.13), -0.25)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
