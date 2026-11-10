@@ -8565,52 +8565,59 @@ def berimbau(f, vel=0.3, kind='open'):
 
 
 def bone_rattle(vel=0.1, dur=0.14):
-    """骨の鳴子：獣の骨を束ねた乾いた「カラカラッ」。2章の木の実の鳴子より低く硬い"""
+    """骨の鳴子：獣の骨を束ねて振る、乾いた「カラカラッ」（中が空洞の硬い板が何度もぶつかる）。2章の木の実の鳴子より低く硬い"""
     import make_se
-    n = n_of(dur + 0.05); t = np.arange(n) / SR
+    n = n_of(dur + 0.08)
     out = np.zeros(n)
-    for j in range(7):
-        o = n_of(rng.uniform(0, dur)); m = n - o
-        fr = rng.uniform(800, 1500)
-        out[o:] += np.sin(2 * np.pi * fr * t[:m]) * np.exp(-t[:m] / 0.006) * rng.uniform(0.5, 1.0)
+    for j in range(6):
+        o = n_of(rng.uniform(0, dur)); x = make_se.plate(0.07, rng.uniform(950, 1450), 0.009, 1.0, 10) * rng.uniform(0.5, 1.0)
+        m = min(len(x), n - o); out[o:o + m] += x[:m]
     out = make_se.tame(out, 12)
-    return lp(out, 3200, 2) / (np.abs(out).max() + 1e-9) * vel
+    return lp(out, 3500, 2) / (np.abs(out).max() + 1e-9) * vel
 
 
 def stomp(vel=0.4):
-    """戦士の足踏み：大勢が地面を踏みしめる低い「ドッ」"""
-    d = 0.4; n = n_of(d); t = np.arange(n) / SR
-    f = 52 * (1 + 0.5 * np.exp(-t / 0.02))
-    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.12)
-    x += lp(noise(d), 350, 2) * np.exp(-t / 0.03) * 0.8
+    """戦士の足踏み：大勢が地面を踏みしめる、重く大きな「ドッ」（地面が揺れる低い響きと、土を踏む音）"""
+    d = 0.5; n = n_of(d); t = np.arange(n) / SR
+    f = 48 * (1 + 0.6 * np.exp(-t / 0.025))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.18)
+    x += 0.5 * np.sin(2 * np.pi * np.cumsum(f * 2.5) / SR) * np.exp(-t / 0.05)
+    for j in range(4):   # 大勢の足が少しずれる
+        o = n_of(rng.uniform(0, 0.02)); m = n - o
+        x[o:] += lp(noise(d)[:m], 500, 2) * np.exp(-t[:m] / 0.025) * 0.35
     x *= np.clip(t / 0.002, 0, 1)
-    return x / (np.abs(x).max() + 1e-9) * vel
+    return x / (np.abs(x).max() + 1e-9) * vel * 1.4
 
 
 def clap(vel=0.2):
-    """戦士の手拍子：大勢の手がそろう「パンッ」（耳に刺さる帯は抑える）"""
+    """戦士の手拍子（クラップ）：大勢の手が少しずれて「パパパンッ」と重なり、広場に響きが残る。耳に刺さる帯は抑える"""
     import make_se
-    d = 0.2; n = n_of(d); t = np.arange(n) / SR
+    d = 0.45; n = n_of(d); t = np.arange(n) / SR
     out = np.zeros(n)
-    for j in range(5):
-        o = n_of(rng.uniform(0, 0.018)); m = n - o
-        out[o:] += bp(noise(d)[:m], 700, 2200) * np.exp(-t[:m] / 0.018) * rng.uniform(0.6, 1.0)
+    for j, o_ms in enumerate((0, 9, 17, 26)):   # 短い破裂を重ねる
+        o = n_of(o_ms / 1000 + rng.uniform(0, 0.002)); m = n - o
+        out[o:] += bp(noise(d)[:m], 750, 1900) * np.exp(-t[:m] / 0.006) * (0.8 if j < 3 else 1.0)
+    o = n_of(0.026); m = n - o
+    out[o:] += bp(noise(d)[:m], 700, 1700) * np.exp(-t[:m] / 0.07) * 0.6   # 響きの尾
+    out += np.sin(2 * np.pi * 230 * t) * np.exp(-t / 0.02) * 0.25   # 手のひらの厚み
+    out = sfxlib.room(out, 0.28, 0.3)[:n]
     out = make_se.tame(out, 14)
-    return lp(out, 3000, 2) / (np.abs(out).max() + 1e-9) * vel
+    return lp(out, 3200, 2) / (np.abs(out).max() + 1e-9) * vel * 1.6
 
 
 def chain(vel=0.15):
-    """囚人の鎖：重い鉄の輪がぶつかる「ジャラッ」。音程は低め・短め"""
+    """囚人の鎖：重い鉄の輪が順にぶつかる「ガチャガチャッ」と、床に落ちる低い「ゴトッ」。音程は低め"""
     import make_se
-    d = 0.4; n = n_of(d); t = np.arange(n) / SR
+    d = 0.45; n = n_of(d)
     out = np.zeros(n)
-    for j in range(4):
-        o = n_of(j * 0.035 + rng.uniform(0, 0.015)); m = n - o
-        b = rng.uniform(600, 900)
-        for r, a, tau in ((1.0, 1.0, 0.09), (1.52, 0.6, 0.06), (2.33, 0.35, 0.04), (3.1, 0.15, 0.025)):
-            out[o:] += a * np.sin(2 * np.pi * b * r * t[:m]) * np.exp(-t[:m] / tau) * (1 - 0.15 * j)
+    for j in range(6):
+        o = n_of(j * 0.022 + rng.uniform(0, 0.012))
+        x = make_se.hit_obj(0.3, rng.uniform(420, 780), rng.uniform(0.03, 0.06), 'metal', 0.8) * (1 - 0.1 * j)
+        m = min(len(x), n - o); out[o:o + m] += x[:m]
+    x = make_se.hit_obj(0.3, 170, 0.05, 'metal', 0.5) * 0.9
+    out[:len(x)] += x[:n]
     out = make_se.tame(out, 14)
-    return lp(out, 3500, 2) / (np.abs(out).max() + 1e-9) * vel
+    return lp(out, 3200, 2) / (np.abs(out).max() + 1e-9) * vel
 
 
 BELL12 = (0, 2, 4, 5, 7, 9, 11)   # 12拍の決まった刻み（3と2が重なる）
@@ -8628,9 +8635,9 @@ def sketch_ch7_instruments():
     for b in range(2):   # 9〜10 骨の鳴子・足踏み・手拍子
         st = 32 + b * 4
         for q in (0, 1): s.add(st + q, stomp(0.6), 0.0)
-        s.add(st + 2, clap(0.55), 0.0); s.add(st + 3, stomp(0.5), 0.0); s.add(st + 3.5, clap(0.42), 0.0)
-        for q in (0.5, 1.5, 2.5, 3.5): s.add(st + q, bone_rattle(0.7), 0.3)
-    for q in (0, 1.5, 3, 4, 5.5, 7): s.add(40 + q, chain(0.6), 0.0)   # 11〜12 囚人の鎖
+        s.add(st + 2, clap(0.72), 0.0); s.add(st + 3, stomp(0.5), 0.0); s.add(st + 3.5, clap(0.55), 0.0)
+        for q in (0.5, 1.5, 2.5, 3.5): s.add(st + q, bone_rattle(0.9), 0.3)
+    for q in (0, 1.5, 3, 4, 5.5, 7): s.add(40 + q, chain(0.75), 0.0)   # 11〜12 囚人の鎖
     prog = [('A2', 'C3', 'E3'), ('G2', 'B2', 'D3'), ('F2', 'A2', 'C3'), ('G2', 'B2', 'D3')]
     for b in range(4):   # 13〜16 全部
         st = 48 + b * 4; ch = prog[b]
@@ -8744,7 +8751,7 @@ def sketch_ch7_prison():
     mel = [(0, 'G4', 1.5), (1.5, 'Bb4', 0.5), (2, 'C5', 1), (3, 'D5', 1), (4, 'Eb5', 2), (6, 'D5', 2), (8, 'C5', 1.5), (9.5, 'Bb4', 0.5), (10, 'A4', 1), (11, 'F#4', 1), (12, 'G4', 4)]
     for base in (0, 16):
         for p, nn, l in mel:
-            for r in range(max(1, int(l))): s.add(base + p + r, balafon(hz(nn) / (2 if base == 0 else 1), (0.85 if r == 0 else 0.6) if base == 0 else (0.46 if r == 0 else 0.3)), 0.1)
+            for r in range(max(1, int(l))): s.add(base + p + r, balafon(hz(nn) * (1 if base == 0 else 2), 0.46 if r == 0 else 0.3), 0.1)
     s.add(0, didgeridoo(hz('G1'), 32 * s.beat, 0.2, 1.0, 0.8), 0.0)
     return s.render(0.32, 2.4)
 
