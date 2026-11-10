@@ -6349,6 +6349,116 @@ def sketch_ch5_party_c():
     return s.render(0.32, 2.6)
 
 
+# ── 冒険者パーティの試作（作り直し・2026-11-09）：前の3つはのんびりして緊張感がなかった。長年冒険した仲間が連携して敵を倒す、熱いけどピリついた曲に。
+#    短調・速い・低い弦が休まず刻む・拍をずらした打撃。連携は、短い合図を剣士（トランペット）→魔法使い（チェンバロ）→僧侶（鐘）→重装（ホルン）と受け渡す ──
+def spic(f, vel=0.3):
+    """弓を弾ませて短く刻む低い弦（緊張の刻み）"""
+    return strings(f, 0.1, vel, att=0.008, rel=0.08) * 1.4
+
+
+def party_relay(s, p, notes, g=1.0):
+    """仲間の連携：4つの音を剣士→魔法使い→僧侶→重装の順に受け渡す（1つ0.5拍）"""
+    for k, nn in enumerate(notes):
+        f = hz(nn); q = p + k * 0.5
+        if k == 0: s.add(q, trumpet(f, 0.45 * s.beat, 0.3 * g), 0.35)
+        elif k == 1:
+            for d in (0, 0.125): s.add(q + d, harpsichord(f * (1 if d == 0 else 1.5), 0.2 * g), -0.35)
+        elif k == 2: s.add(q, church_bell(f, 0.16 * g), 0.15)
+        else: s.add(q, horns(f / 2, 0.9 * s.beat, 0.45 * g, 0.03), -0.15)
+
+
+@song('sketch_ch5_party_d')
+def sketch_ch5_party_d():
+    """D 歴戦の連携：速い4拍子（176）を3・3・2でずらして強く打つ。低い弦が8分で休まず刻み、刻む弦が張りつめ、ティンパニが拍をずらして打つ。
+    1〜4 連携の合図が4人の間を駆け回る → 5〜8 ホルンが仲間の熱い旋律を一斉に、トランペットが鋭く答える → 9〜12 半音ずつせり上がる和音で一番ピリつく → 13〜16 全員で旋律（ホの短調）"""
+    s = Song(176, 16)
+    prog = [('E2', 'B2', 'E3', 'G3'), ('E2', 'B2', 'E3', 'G3'), ('C3', 'G3', 'C4', 'E4'), ('D3', 'A3', 'D4', 'F#4'),
+            ('E2', 'B2', 'E3', 'G3'), ('C3', 'G3', 'C4', 'E4'), ('A2', 'E3', 'A3', 'C4'), ('B2', 'F#3', 'B3', 'D#4'),
+            ('C3', 'G3', 'C4', 'E4'), ('C#3', 'G#3', 'C#4', 'E4'), ('D3', 'A3', 'D4', 'F4'), ('D#3', 'A#3', 'D#4', 'F#4'),
+            ('E2', 'B2', 'E3', 'G3'), ('C3', 'G3', 'C4', 'E4'), ('A2', 'E3', 'A3', 'C4'), ('B2', 'F#3', 'B3', 'D#4')]
+    for b, ch in enumerate(prog):
+        st = b * 4; sec = b // 4
+        for i in range(8): s.add(st + i * 0.5, spic(hz(ch[0]) * (2 if i in (3, 6) else 1), 0.32 if i in (0, 3, 6) else 0.22), -0.15)
+        s.add(st, tremolo(hz(ch[2]) * 2, 4 * s.beat, 0.1 if sec != 2 else 0.14), 0.3); s.add(st, tremolo(hz(ch[3]) * 2, 4 * s.beat, 0.08), -0.3)
+        for p, v in ((0, 0.45), (1.5, 0.36), (3, 0.4), (3.5, 0.2)): s.add(st + p, timpani(hz('E2') if p != 1.5 else hz('B1'), v), 0.0)
+        for p in (0, 1.5, 3):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn), 0.5 * s.beat, 0.22, 0.02), rng.uniform(-0.3, 0.3))
+        for i in range(16): s.add(st + i * 0.25, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * 2, 0.08 if i % 4 else 0.11), 0.4)
+        s.add(st, cello(hz(ch[0]), 4 * s.beat, 0.22), -0.1)
+        if b % 4 == 0: s.add(st, cymbal(0.12), 0.0)
+        if b % 4 == 3: s.add(st, cymbal(0.09, 4 * s.beat * 0.9, True), 0.0)
+    for b in range(4):   # 1〜4：連携の合図
+        st = b * 4
+        party_relay(s, st, ('B4', 'E5', 'G5', 'B4') if b % 2 == 0 else ('C5', 'E5', 'A5', 'B4'))
+        party_relay(s, st + 2, ('D5', 'F#5', 'B5', 'D#5') if b == 3 else ('B4', 'D5', 'G5', 'E4'), 0.85)
+    theme = [(0, 'E4', 1.5), (1.5, 'G4', 1.5), (3, 'B4', 1), (4, 'C5', 1.5), (5.5, 'B4', .5), (6, 'A4', 1), (7, 'G4', 1), (8, 'A4', 1.5), (9.5, 'C5', 1.5), (11, 'E5', 1), (12, 'D#5', 4)]
+    for base in (16, 48):
+        for p, nn, l in theme:
+            s.add(base + p, horns(hz(nn), l * s.beat * 0.95, 0.55), 0.0)
+            if base == 48: s.add(base + p, trumpet(hz(nn), l * s.beat * 0.9, 0.22), 0.2); s.add(base + p, oboe(hz(nn) * 2, l * s.beat * 0.92, 0.2), -0.3)
+        for p, nn in ((3.5, 'B5'), (7.5, 'G5'), (11.5, 'E5')): s.add(base + p, trumpet(hz(nn) / 2, 0.45 * s.beat, 0.3), 0.3)   # 鋭く答える
+    for b in range(4):   # 9〜12：せり上がる
+        st = 32 + b * 4; ch = prog[8 + b]
+        party_relay(s, st, (ch[3], ch[2], ch[3], ch[1]), 1.0)
+        s.add(st + 2, trumpet(hz(ch[3]), 1.8 * s.beat, 0.28), 0.25); s.add(st + 2, horns(hz(ch[2]), 1.8 * s.beat, 0.45), -0.2)
+    timp_roll(s, 46, 2, hz('B1'), 0.08, 0.4)
+    return s.render(0.3, 2.4)
+
+
+@song('sketch_ch5_party_e')
+def sketch_ch5_party_e():
+    """E 一瞬の隙：とても速い6拍子（12/8・8分＝360）。ティンパニと低い弦が8分で休まず追い立て、低音が半音ずつ下がって追い詰め、ホルンとトランペットが熱い旋律、合間に連携の合図が飛び交う（嬰への短調）"""
+    s = Song(360, 16, beats=12)
+    bass = ['F#2', 'F2', 'E2', 'D#2', 'D2', 'C#2', 'D2', 'C#2'] * 2
+    tops = [('A3', 'C#4'), ('A3', 'C#4'), ('G#3', 'C#4'), ('A3', 'C4'), ('A3', 'D4'), ('G#3', 'C#4'), ('F#3', 'A3'), ('G#3', 'E#4')] * 2
+    for b in range(16):
+        st = b * 12; f0 = hz(bass[b]); hi = tops[b]
+        for i in range(12): s.add(st + i, spic(f0 * (2 if i % 3 == 2 else 1), 0.3 if i % 3 == 0 else 0.2), -0.15)
+        for p, v in ((0, 0.45), (3, 0.26), (5, 0.3), (6, 0.4), (9, 0.26), (11, 0.32)): s.add(st + p, timpani(hz('F#1') * 2 if p in (0, 6) else hz('C#2'), v), 0.0)
+        for p in (0, 5, 6, 11):
+            for nn in hi: s.add(st + p, horns(hz(nn), 0.9 * s.beat, 0.2, 0.02), rng.uniform(-0.3, 0.3))
+        for i in range(12): s.add(st + i, harpsichord(hz(hi[i % 2]) * 2 * (2 if i % 6 == 5 else 1), 0.09), 0.4)
+        s.add(st, tremolo(hz(hi[1]) * 2, 12 * s.beat, 0.1), 0.3)
+        s.add(st, cello(f0, 12 * s.beat, 0.22), -0.1)
+        if b % 4 == 0: s.add(st, cymbal(0.12), 0.0)
+        if b % 2 == 1: party_relay(s, st + 6, (hi[1], hi[0], hi[1], hi[0]), 0.9)
+    mel = [(0, 'C#5', 3), (3, 'F#5', 3), (6, 'E5', 2), (8, 'D#5', 1), (9, 'E5', 3), (12, 'D5', 3), (15, 'C#5', 3), (18, 'A4', 6),
+           (24, 'C#5', 3), (27, 'F#5', 3), (30, 'G#5', 2), (32, 'A5', 1), (33, 'G#5', 3), (36, 'E#5', 6), (42, 'C#5', 6)]
+    for base, g in ((0, 1.35), (48, 1.0), (96, 1.1), (144, 1.15)):
+        for p, nn, l in mel:
+            s.add(base + p, horns(hz(nn), l * s.beat * 0.95, 0.5 * g), -0.1)
+            if base >= 48: s.add(base + p, trumpet(hz(nn), l * s.beat * 0.9, 0.2 * g), 0.2)
+            if base >= 96: s.add(base + p, oboe(hz(nn) * 2, l * s.beat * 0.92, 0.18), 0.35)
+    return s.render(0.3, 2.4)
+
+
+@song('sketch_ch5_party_f')
+def sketch_ch5_party_f():
+    """F 背中を預けて：5拍子（3・2。176）。止まらない低い弦の刻みと、拍の頭を外すティンパニで落ち着かせない。トランペットとホルンが熱い旋律を交互に投げ合い（背中を預け合う仲間）、最後は重なる（嬰ハの短調）"""
+    s = Song(176, 16, beats=5)
+    prog = [('C#3', 'G#3', 'C#4', 'E4'), ('C#3', 'G#3', 'C#4', 'E4'), ('A2', 'E3', 'A3', 'C#4'), ('B2', 'F#3', 'B3', 'D#4'),
+            ('C#3', 'G#3', 'C#4', 'E4'), ('F#2', 'C#3', 'F#3', 'A3'), ('D3', 'A3', 'D4', 'F#4'), ('G#2', 'D#3', 'G#3', 'B#3')] * 2
+    for b, ch in enumerate(prog):
+        st = b * 5
+        for i in range(10): s.add(st + i * 0.5, spic(hz(ch[0]) * (2 if i in (2, 5, 8) else 1), 0.32 if i in (0, 6) else 0.21), -0.15)
+        for p, v in ((0, 0.44), (1, 0.22), (2.5, 0.36), (3, 0.4), (4.5, 0.26)): s.add(st + p, timpani(hz('C#2') if p in (0, 3) else hz('G#1'), v), 0.0)
+        for p in (0, 2.5, 3):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn), 0.45 * s.beat, 0.2, 0.02), rng.uniform(-0.3, 0.3))
+        for i in range(20): s.add(st + i * 0.25, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * 2, 0.1 if i % 4 == 0 else 0.065), 0.4)
+        s.add(st, tremolo(hz(ch[2]) * 2, 5 * s.beat, 0.1), 0.3)
+        s.add(st, cello(hz(ch[0]), 5 * s.beat, 0.22), -0.1)
+        if b % 4 == 0: s.add(st, cymbal(0.12), 0.0)
+        if b % 2 == 1: party_relay(s, st + 3, (ch[3], ch[2], ch[3], ch[1]), 0.85)
+    mel = [(0, 'G#4', 1.5), (1.5, 'C#5', 1.5), (3, 'E5', 2), (5, 'D#5', 1.5), (6.5, 'C#5', 1.5), (8, 'B4', 2), (10, 'C#5', 1.5), (11.5, 'E5', 1.5), (13, 'A5', 2), (15, 'G#5', 3), (18, 'D#5', 2),
+           (20, 'E5', 1.5), (21.5, 'F#5', 1.5), (23, 'G#5', 2), (25, 'A5', 1.5), (26.5, 'G#5', 1.5), (28, 'F#5', 2), (30, 'F#5', 1.5), (31.5, 'A5', 1.5), (33, 'D6', 2), (35, 'B#5', 5)]
+    for base in (0, 40):
+        for k, (p, nn, l) in enumerate(mel):
+            t_on = base == 40 or (k // 3) % 2 == 0; h_on = base == 40 or (k // 3) % 2 == 1   # 1回目は交互に投げ合い、2回目は重なる
+            if t_on: s.add(base + p, trumpet(hz(nn) / 2, l * s.beat * 0.9, 0.32), 0.25)
+            if h_on: s.add(base + p, horns(hz(nn) / 2, l * s.beat * 0.95, 0.5), -0.25)
+    return s.render(0.3, 2.4)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
