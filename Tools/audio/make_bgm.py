@@ -6459,6 +6459,73 @@ def sketch_ch5_party_f():
     return s.render(0.3, 2.4)
 
 
+PARTY_A = [('E2', 'B2', 'E3', 'G3'), ('E2', 'B2', 'E3', 'G3'), ('C3', 'G3', 'C4', 'E4'), ('D3', 'A3', 'D4', 'F#4')]
+PARTY_B = [('E2', 'B2', 'E3', 'G3'), ('C3', 'G3', 'C4', 'E4'), ('A2', 'E3', 'A3', 'C4'), ('B2', 'F#3', 'B3', 'D#4')]
+PARTY_RISE = [('C3', 'G3', 'C4', 'E4'), ('C#3', 'G#3', 'C#4', 'E4'), ('D3', 'A3', 'D4', 'F4'), ('D#3', 'A#3', 'D#4', 'F#4')]
+PARTY_PLAN = [('A2', 'E3', 'A3', 'C4'), ('A2', 'E3', 'A3', 'C4'), ('F2', 'C3', 'F3', 'A3'), ('F2', 'C3', 'F3', 'A3'),
+              ('D3', 'A3', 'D4', 'F4'), ('D3', 'A3', 'D4', 'F4'), ('B2', 'F#3', 'B3', 'D#4'), ('B2', 'F#3', 'B3', 'D#4')]
+PARTY_THEME = [(0, 'E4', 1.5), (1.5, 'G4', 1.5), (3, 'B4', 1), (4, 'C5', 1.5), (5.5, 'B4', .5), (6, 'A4', 1), (7, 'G4', 1), (8, 'A4', 1.5), (9.5, 'C5', 1.5), (11, 'E5', 1), (12, 'D#5', 4)]
+
+
+def party_bar(s, st, ch, mode):
+    """冒険者パーティの1小節（速い4拍子・3・3・2）。mode：main・rise（刻む弦を強く）・plan（作戦：ティンパニは1と3だけ、チェンバロは8分）"""
+    plan = mode == 'plan'
+    for i in range(8): s.add(st + i * 0.5, spic(hz(ch[0]) * (2 if i in (3, 6) else 1), 0.32 if i in (0, 3, 6) else 0.22), -0.15)
+    s.add(st, tremolo(hz(ch[2]) * 2, 4 * s.beat, 0.14 if mode != 'main' else 0.1), 0.3); s.add(st, tremolo(hz(ch[3]) * 2, 4 * s.beat, 0.1 if plan else 0.08), -0.3)
+    hits = ((0, 0.45), (1.5, 0.36), (3, 0.4), (3.5, 0.2)) if not plan else ((0, 0.4), (2, 0.3))
+    for p, v in hits: s.add(st + p, timpani(hz('E2') if p not in (1.5, 2) else hz('B1'), v), 0.0)
+    if plan:
+        for nn in ch[1:]: s.add(st, horns(hz(nn), 4 * s.beat * 0.95, 0.18), rng.uniform(-0.3, 0.3))
+        for i in range(8): s.add(st + i * 0.5, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * 2, 0.12), 0.4)
+    else:
+        for p in (0, 1.5, 3):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn), 0.5 * s.beat, 0.22, 0.02), rng.uniform(-0.3, 0.3))
+        for i in range(16): s.add(st + i * 0.25, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * 2, 0.08 if i % 4 else 0.11), 0.4)
+    s.add(st, cello(hz(ch[0]), 4 * s.beat, 0.22 if not plan else 0.28), -0.1)
+
+
+@song('bgm_boss_ch5_s4')
+def bgm_boss_ch5_s4():
+    """5章ステージ4（冒険者ギルドの闘技場）のボス「冒険者パーティ」（剣士・魔法使い・僧侶・重装）「歴戦の連携」（作り直した試作D から）：長年冒険した仲間が連携して敵を倒そうとする、熱いけどピリついた曲。
+    ホの短調・速い4拍子（176）を3・3・2でずらして強く打つ・40小節（約55秒）で切れ目なくくり返す。夜襲の冒険者たち（2拍子・152）から登場で2秒かけて切り替わる。
+    連携は、短い合図を剣士（トランペット）→魔法使い（チェンバロ）→僧侶（鐘）→重装（ホルン）と受け渡す（party_relay）。
+    1〜4 連携の合図が4人の間を駆け回る → 5〜8 ホルンが仲間の熱い旋律を一斉に、トランペットが鋭く答える → 9〜12 半音ずつせり上がる和音で一番ピリつく → 13〜16 全員で旋律 →
+    17〜24 作戦（イ→ヘ→ニ→ロ）：ティンパニは1と3だけ、低い弦の刻みは止まらず、オーボエが張りつめた旋律、合図が小さく受け渡される →
+    25〜32 連携の嵐：合図が毎拍飛び交い、ホルンが低く対旋律 → 33〜40 全員で旋律を一番大きく。頭へ"""
+    s = Song(176, 40)
+    secs = [(PARTY_A, 'main'), (PARTY_B, 'main'), (PARTY_RISE, 'rise'), (PARTY_B, 'main'), (PARTY_PLAN, 'plan'), (PARTY_A + PARTY_B, 'main'), (PARTY_A + PARTY_B, 'main')]
+    b = 0
+    for prog, mode in secs:
+        for ch in prog:
+            party_bar(s, b * 4, ch, mode)
+            if b % 4 == 0 and mode != 'plan': s.add(b * 4, cymbal(0.12), 0.0)
+            if b % 4 == 3 and mode != 'plan': s.add(b * 4, cymbal(0.09, 4 * s.beat * 0.9, True), 0.0)
+            b += 1
+    for k in range(4):   # 1〜4：連携の合図
+        st = k * 4
+        party_relay(s, st, ('B4', 'E5', 'G5', 'B4') if k % 2 == 0 else ('C5', 'E5', 'A5', 'B4'), 1.15)
+        party_relay(s, st + 2, ('D5', 'F#5', 'B5', 'D#5') if k == 3 else ('B4', 'D5', 'G5', 'E4'), 1.0)
+    for base, full in ((16, False), (48, True), (128, True)):
+        for p, nn, l in PARTY_THEME:
+            s.add(base + p, horns(hz(nn), l * s.beat * 0.95, 0.55), 0.0)
+            if full: s.add(base + p, trumpet(hz(nn), l * s.beat * 0.9, 0.22), 0.2); s.add(base + p, oboe(hz(nn) * 2, l * s.beat * 0.92, 0.2), -0.3)
+        for p, nn in ((3.5, 'B5'), (7.5, 'G5'), (11.5, 'E5')): s.add(base + p, trumpet(hz(nn) / 2, 0.45 * s.beat, 0.3), 0.3)
+    for k in range(4):   # 9〜12：せり上がる
+        st = 32 + k * 4; ch = PARTY_RISE[k]
+        party_relay(s, st, (ch[3], ch[2], ch[3], ch[1]), 1.0)
+        s.add(st + 2, trumpet(hz(ch[3]), 1.8 * s.beat, 0.28), 0.25); s.add(st + 2, horns(hz(ch[2]), 1.8 * s.beat, 0.45), -0.2)
+    timp_roll(s, 46, 2, hz('B1'), 0.08, 0.4)
+    plan = [(0, 'E5', 3), (3, 'C5', 1), (4, 'B4', 4), (8, 'C5', 3), (11, 'A4', 1), (12, 'F5', 4), (16, 'F5', 3), (19, 'E5', 1), (20, 'D5', 4), (24, 'D#5', 3), (27, 'F#5', 1), (28, 'B5', 4)]
+    for p, nn, l in plan: s.add(64 + p, oboe(hz(nn), l * s.beat * 0.92, 0.42), 0.05)   # 17〜24：作戦
+    for k in range(8): party_relay(s, 64 + k * 4 + 2, (PARTY_PLAN[k][3], PARTY_PLAN[k][2], PARTY_PLAN[k][3], PARTY_PLAN[k][1]), 0.6)
+    timp_roll(s, 92, 4, hz('B1'), 0.06, 0.42)
+    for k in range(8):   # 25〜32：連携の嵐
+        st = 96 + k * 4; ch = (PARTY_A + PARTY_B)[k]
+        for q in (0, 2): party_relay(s, st + q, (ch[3], ch[2], ch[3], ch[1]) if q == 0 else (ch[2], ch[3], ch[2], ch[0]), 1.0)
+        s.add(st, horns(hz(ch[1]), 3.8 * s.beat, 0.4), -0.2)
+    return s.render(0.3, 2.4)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
