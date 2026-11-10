@@ -6263,6 +6263,92 @@ def bgm_battle_ch5_castle():
     return s.render(0.36, 3.0)
 
 
+# ── 5章ステージ4（冒険者ギルドの闘技場）のボス「冒険者パーティ」（剣士・魔法使い・僧侶・重装）の試作：夜襲の冒険者たち（ロのドリア・2拍子・152）から切り替わる。リズムははっきり変える ──
+@song('sketch_ch5_party_a')
+def sketch_ch5_party_a():
+    """A 4人の冒険者：駆ける6拍子（12/8・8分＝276）で、4人それぞれの旋律が順に出る。剣士＝トランペットが速く駆ける、魔法使い＝チェンバロのきらめく分散和音、僧侶＝城の鐘とオーボエ、重装＝ホルンが低く重く。最後は4人がそろう（ホの短調）"""
+    s = Song(276, 16, beats=12)
+    prog = [('E2', 'B2', 'E3', 'G3'), ('C3', 'G3', 'C4', 'E4'), ('D3', 'A3', 'D4', 'F#4'), ('B2', 'F#3', 'B3', 'D#4')] * 4
+    for b, ch in enumerate(prog):
+        st = b * 12; who = b // 4
+        for p, v in ((0, 0.42), (3, 0.22), (6, 0.34), (9, 0.22), (11, 0.16)): s.add(st + p, timpani(hz('E2') if p in (0, 6) else hz('B1'), v), 0.0)
+        for p in (0, 3, 6, 9): s.add(st + p, pizz(hz(ch[0]) * (1, 1.5, 1, 2)[p // 3], 0.42), -0.1)
+        for p in (2, 5, 8, 11): s.add(st + p, tambourine(0.07), 0.4)
+        s.add(st, cello(hz(ch[0]), 12 * s.beat, 0.2), -0.1)
+        for p in (0, 6):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn), 5.5 * s.beat, 0.14), rng.uniform(-0.3, 0.3))
+        if who in (1, 3):   # 魔法使い：きらめく分散和音
+            for i in range(12): s.add(st + i, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * (2 if i < 6 else 4) / (1 if i < 6 else 2), 0.14), -0.4 + 0.07 * i)
+        else:
+            for i in range(0, 12, 2): s.add(st + i, harpsichord(hz(ch[(1, 2, 3)[i // 2 % 3]]) * 2, 0.09), 0.35)
+        if who in (2, 3) and b % 2 == 0: s.add(st, church_bell(hz(ch[2]) * 2, 0.15), rng.uniform(-0.4, 0.4))   # 僧侶
+        if b % 4 == 0: s.add(st, cymbal(0.11), 0.0)
+    sword = [(0, 'B4', 1), (1, 'C5', 1), (2, 'D5', 1), (3, 'E5', 3), (6, 'G5', 2), (8, 'F#5', 1), (9, 'E5', 3), (12, 'E5', 1), (13, 'F#5', 1), (14, 'G5', 1), (15, 'A5', 3), (18, 'F#5', 6),
+             (24, 'B4', 1), (25, 'C5', 1), (26, 'D5', 1), (27, 'E5', 3), (30, 'G5', 2), (32, 'A5', 1), (33, 'B5', 3), (36, 'A5', 2), (38, 'G5', 1), (39, 'F#5', 3), (42, 'D#5', 6)]
+    for p, nn, l in sword: s.add(p, trumpet(hz(nn) / 2, l * s.beat * 0.9, 0.34), 0.15)   # 1〜4：剣士
+    mage = [(0, 'E5', 6), (6, 'G5', 6), (12, 'F#5', 6), (18, 'D#5', 6), (24, 'E5', 6), (30, 'B5', 6), (36, 'A5', 6), (42, 'F#5', 6)]
+    for p, nn, l in mage: s.add(48 + p, oboe(hz(nn), l * s.beat * 0.92, 0.46), 0.1); s.add(48 + p, horns(hz(nn) / 2, l * s.beat * 0.95, 0.3), -0.1)   # 5〜8：魔法使い（オーボエが長く）
+    priest = [(0, 'G4', 3), (3, 'B4', 3), (6, 'E5', 6), (12, 'D5', 3), (15, 'C5', 3), (18, 'B4', 6), (24, 'C5', 3), (27, 'E5', 3), (30, 'G5', 6), (36, 'F#5', 6), (42, 'D#5', 6)]
+    for p, nn, l in priest: s.add(96 + p, oboe(hz(nn), l * s.beat * 0.92, 0.4), 0.05)   # 9〜12：僧侶
+    for p, nn, l in ((96, 'E3', 12), (108, 'C3', 12), (120, 'D3', 12), (132, 'B2', 12)): s.add(p, horns(hz(nn), l * s.beat * 0.95, 0.4), -0.1)   # 重装
+    for p, nn, l in sword: s.add(144 + p, trumpet(hz(nn) / 2, l * s.beat * 0.9, 0.32), 0.15); s.add(144 + p, horns(hz(nn) / 4, l * s.beat * 0.95, 0.32), -0.15)   # 13〜16：4人そろう
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch5_party_b')
+def sketch_ch5_party_b():
+    """B 闘技場の決闘：ファンファーレで幕が開く、速い3拍子（1小節を1つに数える）の決闘。トランペットとホルンが剣を打ち合うように交互に、シンバルとティンパニ、観客のようなタンバリン（嬰への短調・192）"""
+    s = Song(192, 32, beats=3)
+    prog = [('F#2', 'C#3', 'F#3', 'A3'), ('F#2', 'C#3', 'F#3', 'A3'), ('D3', 'A3', 'D4', 'F#4'), ('C#3', 'G#3', 'C#4', 'E#4')] * 4 + \
+           [('B2', 'F#3', 'B3', 'D4'), ('B2', 'F#3', 'B3', 'D4'), ('C#3', 'G#3', 'C#4', 'E#4'), ('C#3', 'G#3', 'C#4', 'E#4'), ('A2', 'E3', 'A3', 'C#4'), ('D3', 'A3', 'D4', 'F#4'), ('C#3', 'G#3', 'C#4', 'E#4'), ('C#3', 'G#3', 'C#4', 'E#4')] * 2
+    for b, ch in enumerate(prog):
+        st = b * 3
+        s.add(st, pizz(hz(ch[0]), 0.44), -0.1)
+        tf = hz(ch[0]) * (0.5 if hz(ch[0]) > 120 else 1)
+        s.add(st, timpani(tf, 0.4 if b % 2 == 0 else 0.26), 0.0); s.add(st + 2, timpani(tf, 0.14), 0.0)
+        for p in (1, 2):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn), 0.6 * s.beat, 0.13, 0.03), rng.uniform(-0.3, 0.3))
+        for p, v in ((0, 0.1), (1, 0.06), (2, 0.07)): s.add(st + p, tambourine(v), 0.4)
+        for i in range(6): s.add(st + i * 0.5, harpsichord(hz(ch[(1, 2, 3, 2, 3, 2)[i]]) * 2, 0.09), -0.35)
+        s.add(st, cello(hz(ch[0]), 3 * s.beat, 0.18), -0.1)
+        if b % 8 == 0: s.add(st, cymbal(0.12), 0.0)
+    duel = [(0, 'C#5', 3), (3, 'F#5', 2), (5, 'E5', 1), (6, 'D5', 3), (9, 'C#5', 3), (12, 'B4', 2), (14, 'C#5', 1), (15, 'D5', 3), (18, 'E#5', 6),
+            (24, 'C#5', 3), (27, 'A5', 2), (29, 'G#5', 1), (30, 'F#5', 3), (33, 'E5', 3), (36, 'D5', 2), (38, 'E5', 1), (39, 'F#5', 3), (42, 'C#5', 6)]
+    for base in (0, 48):
+        for k, (p, nn, l) in enumerate(duel):
+            if (k // 2) % 2 == 0 or base == 48: s.add(base + p, trumpet(hz(nn) / 2, l * s.beat * 0.9, 0.34), 0.25)
+            if (k // 2) % 2 == 1 or base == 48: s.add(base + p, horns(hz(nn) / 2, l * s.beat * 0.95, 0.45), -0.25)   # 剣を打ち合うように交互に
+    for p, nn, l in [(0, 'D5', 6), (6, 'C#5', 6), (12, 'E#5', 6), (18, 'G#5', 6), (24, 'E5', 6), (30, 'F#5', 6), (36, 'G#5', 12)]:
+        s.add(48 + p, oboe(hz(nn), l * s.beat * 0.92, 0.26), 0.1)
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch5_party_c')
+def sketch_ch5_party_c():
+    """C 腕比べ：7拍子（2・2・3。8分＝300）の落ち着かない打ち合い。剣士のトランペットと重装のホルンが打ち合い、魔法使いのチェンバロが走り、僧侶の鐘が鳴る（ロの短調）"""
+    s = Song(300, 24, beats=7)
+    prog = [('B2', 'F#3', 'B3', 'D4'), ('B2', 'F#3', 'B3', 'D4'), ('G2', 'D3', 'G3', 'B3'), ('A2', 'E3', 'A3', 'C#4'),
+            ('B2', 'F#3', 'B3', 'D4'), ('E2', 'B2', 'E3', 'G3'), ('C#3', 'G#3', 'C#4', 'E4'), ('F#2', 'C#3', 'F#3', 'A#3')] * 3
+    for b, ch in enumerate(prog):
+        st = b * 7; sec = b // 8
+        for p, v in ((0, 0.42), (2, 0.24), (4, 0.3), (6, 0.18)): s.add(st + p, timpani(hz('B1') if p in (0, 4) else hz('F#1') * 2, v), 0.0)
+        for p, m in ((0, 1), (2, 2), (4, 1), (5.5, 1.5)): s.add(st + p, pizz(hz(ch[0]) * m, 0.42), -0.1)
+        for i in range(7): s.add(st + i, harpsichord(hz(ch[(1, 2, 3, 2, 1, 2, 3)[i]]) * 2, 0.11 if i in (0, 2, 4) else 0.07), 0.35)
+        for p in (0, 4):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn), (3.6 if p == 0 else 2.6) * s.beat, 0.15), rng.uniform(-0.3, 0.3))
+        s.add(st, cello(hz(ch[0]), 7 * s.beat, 0.2), -0.1)
+        if b % 2 == 0 and sec >= 1: s.add(st, church_bell(hz(ch[2]) * 2, 0.14), rng.uniform(-0.4, 0.4))
+        if b % 8 == 0: s.add(st, cymbal(0.11), 0.0)
+    calls = [(0, 'F#4', 2), (2, 'B4', 2), (4, 'D5', 3), (7, 'C#5', 2), (9, 'B4', 2), (11, 'A4', 3), (14, 'G4', 2), (16, 'B4', 2), (18, 'E5', 3), (21, 'C#5', 7),
+             (28, 'F#4', 2), (30, 'B4', 2), (32, 'D5', 3), (35, 'E5', 2), (37, 'F#5', 2), (39, 'G5', 3), (42, 'E#5', 2), (44, 'C#5', 2), (46, 'G#4', 3), (49, 'A#4', 7)]
+    for base in (0, 56, 112):
+        for k, (p, nn, l) in enumerate(calls):
+            if base == 0: s.add(base + p, trumpet(hz(nn), l * s.beat * 0.9, 0.32), 0.2)
+            elif base == 56: s.add(base + p, horns(hz(nn), l * s.beat * 0.95, 0.5), -0.1); s.add(base + p, oboe(hz(nn) * 2, l * s.beat * 0.92, 0.2), 0.3)
+            else: s.add(base + p, trumpet(hz(nn), l * s.beat * 0.9, 0.3), 0.2); s.add(base + p, horns(hz(nn) / 2, l * s.beat * 0.95, 0.38), -0.2)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
