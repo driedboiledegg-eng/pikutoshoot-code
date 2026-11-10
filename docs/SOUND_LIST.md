@@ -17,7 +17,7 @@
 | `bgm_battle_ch0_s1` | 0章ステージ1の戦闘（ステージ専用：bgm_battle_ch<章>_s<何番目> があればそれ） | 自作 |
 | `bgm_battle_ch0` | 0章の戦闘（ステージ1以外＝ステージ2・3） | 自作 |
 | `bgm_battle_ch0_boss` | 0章のボス（見回り兵）の時に bgm_battle_ch0 へ重ねる音だけ（同じ長さ。戦闘の曲に `<曲の名前>_boss` があれば、音量0で一緒に流しておき、ボスの Wave で2秒で上げる） | 自作 |
-| `bgm_battle_ch1` | 1章の村（ステージ4〜8）。1章の基本の曲で、舞台の曲が無い1章のステージと、章の曲が無い章（2〜4章）でもこれ | 自作 |
+| `bgm_battle_ch1` | 1章の村（ステージ4〜8）。1章の基本の曲で、舞台の曲が無い1章のステージと、章の曲が無い章（2〜4章。2章は舞台の曲が無いステージ）でもこれ | 自作 |
 | `bgm_battle_ch1_s1` | 1章ステージ1（砂浜）「海辺から森へ」 | 自作 |
 | `bgm_battle_ch1_wild` | 1章ステージ2・3（荒れた森・けもの道）「獣の気配」。野生動物のいる森の曲（海辺から森へと同じ楽器・雰囲気） | 自作 |
 | `bgm_battle_ch1_forest` | 1章ステージ9〜11（森へ続く道・深い森・森の奥深く）「獣たちの森」 | 自作 |
@@ -25,9 +25,10 @@
 | `bgm_boss_ch1_s4` | 1章ステージ4のボス（門番）「立ちはだかる壁」。登場（ボスの Wave）で2秒かけて切り替わる | 自作 |
 | `bgm_boss_ch1_s8` | 1章ステージ8のボス（村長）。威厳と最後の守り人を合わせた曲。登場で2秒かけて切り替わる | 自作 |
 | `bgm_boss_ch1_s12` | 1章ステージ12のボス（魔族の獣使い）「魔族の儀式」。登場で2秒かけて切り替わる | 自作 |
+| `bgm_battle_ch2_meadow` | 2章ステージ1〜4（森の外の草原・花の丘・河原・浅瀬の渡し）「河原の流れ」 | 自作 |
 | `bgm_boss` | ボス・中ボスの Wave | — |
 
-- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
+- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den。2章：1〜4 meadow）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
 - ボスの Wave は「今の曲に重ねる音 `<曲>_boss`（あれば上げて重厚にする）→ ステージ専用 `bgm_boss_ch<章>_s<何番目>` → 章 `bgm_boss_ch<章>` → `bgm_boss`」の順（Sound.StartBossBgm）
 - ボス・中ボスの Wave で `bgm_boss` があれば切り替える
 
