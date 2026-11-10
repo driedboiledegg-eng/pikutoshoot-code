@@ -8967,6 +8967,65 @@ def sketch_ch7_jungle_c():
     return s.render(0.3, 2.2)
 
 
+# ── 7章ステージ2〜4・8（密林の入口・瘴気の湿地・大顎の川・毒沼の奥）の戦闘（2026-11-10 開発者が選んだ：案A 密林の合図）──
+JUNGLE_PROG = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('C3', 'E3', 'G3'), ('G2', 'B2', 'D3')]
+JUNGLE_SWAMP = [('Bb2', 'D3', 'F3'), ('C3', 'E3', 'G3'), ('D3', 'F3', 'A3'), ('A2', 'C3', 'E3')]   # 瘴気の湿地（霧が濃くなる）
+JUNGLE_OST = ['D4', 'A4', 'F4', 'C5', 'A4', 'F4', 'E4', 'A4']
+JUNGLE_MEL = [(0, 'A3', 2), (2, 'C4', 1), (3, 'D4', 1), (4, 'E4', 3), (7, 'D4', 1), (8, 'C4', 2), (10, 'A3', 2), (12, 'B3', 2), (14, 'D4', 2)]
+JUNGLE_MEL2 = [(0, 'D4', 2), (2, 'C4', 1), (3, 'A3', 1), (4, 'G3', 2), (6, 'A3', 2), (8, 'C4', 2), (10, 'D4', 1), (11, 'E4', 1), (12, 'F4', 2), (14, 'E4', 1), (15, 'D4', 1)]
+JUNGLE_MIST = [(0, 'F4', 2), (2, 'D4', 2), (4, 'E4', 2), (6, 'G4', 2), (8, 'A4', 3), (11, 'F4', 1), (12, 'E4', 2), (14, 'C4', 2)]
+
+
+def jungle_bar(s, b, ch, ost=1.0, calls=1.0, clap_=0.0):
+    st = b * 4; sh = hz(ch[0]) / hz('D3')
+    for i, nn in enumerate(JUNGLE_OST): s.add(st + i * 0.5, balafon(hz(nn) * sh, (0.26 if i % 2 else 0.32) * ost), -0.2)
+    for q, f in ((0, 1.0), (1.5, 1.0), (2, 1.33)): s.add(st + q, logdrum(hz(ch[0]) * f, 0.4 * calls), 0.45)   # 右の木々から呼びかけ
+    for q, f in ((2.5, 1.5), (3, 1.33), (3.5, 1.0)): s.add(st + q, logdrum(hz(ch[0]) * f * (1 if b % 2 else 2), 0.32 * calls), -0.45)   # 左から答え
+    s.add(st, pizz(hz(ch[0]) / 2, 0.55), 0.0); s.add(st + 2.5, pizz(hz(ch[2]) / 2, 0.4), 0.0)
+    s.add(st, stomp(0.36), 0.0); s.add(st + 2, stomp(0.3), 0.0)
+    if clap_: s.add(st + 1, clap(clap_), 0.1); s.add(st + 3, clap(clap_), 0.1)
+    if b % 4 == 1: s.add(st + 2.5, bird(0.04), 0.5)
+    if b % 4 == 3: s.add(st + 1, drip(0.05), -0.4)
+
+
+def jungle_bow(s, base, mel, v=0.5):
+    for p, nn, l in mel:
+        s.add(base + p, berimbau(hz(nn), v, 'open'), 0.1)
+        for r in range(1, int(l)): s.add(base + p + r, berimbau(hz(nn), v * 0.44, 'mute'), 0.1)
+
+
+def jungle_high(s, base, mel, v=0.34):
+    for p, nn, l in mel:
+        for r in range(int(l)): s.add(base + p + r, balafon(hz(nn) * 4, v if r == 0 else v * 0.65), 0.2)
+
+
+@song('bgm_battle_ch7_jungle')
+def bgm_battle_ch7_jungle():
+    """密林の合図（7章 密林の入口・瘴気の湿地・大顎の川・毒沼の奥）：進む4拍子（126・ニのドリア・32小節）。木琴が細かく同じ音型を回し、割れ目太鼓が左右の木々の奥から呼び交わす（潜む戦士の合図）。唸る木の筒がうねり、鳥としずく。
+    1〜4 前奏（音型と太鼓の呼び交わし、クラップ）／ 5〜12 弓の弦が低く旋律と、その続き ／ 13〜16 瘴気の湿地（霧が濃くなる：音型が薄く、木琴が中ほどで霧の旋律、唸る木の筒が強く）／ 17〜24 木琴が高く旋律、弓の弦が支える ／ 25〜28 呼び交わしが強まる（クラップ・木琴が答える）／ 29〜32 頂点（木琴が高く、弓の弦と一緒に）"""
+    s = Song(126, 32)
+    plan = JUNGLE_PROG * 3 + JUNGLE_SWAMP + JUNGLE_PROG * 4
+    for b, ch in enumerate(plan):
+        jungle_bar(s, b, ch, ost=0.75 if 12 <= b < 16 else (1.4 if b < 4 else 1.0), calls=1.05 if 24 <= b < 28 else (1.15 if b < 4 else 1.0),
+                   clap_=0.3 if b < 4 else (0.2 if 24 <= b < 28 else (0.2 if b >= 28 else 0.0)))
+        if b < 4: s.add(b * 4 + 3, clap(0.3), 0.1); s.add(b * 4 + 1.5, stomp(0.32), 0.0); s.add(b * 4, berimbau(hz(ch[0]), 0.4, 'open'), 0.1); s.add(b * 4 + 2, berimbau(hz(ch[0]), 0.3, 'press'), 0.1)
+    for k in range(4):   # 唸る木の筒（8小節ずつ。湿地で強く）
+        s.add(k * 32, didgeridoo(hz('D2'), 31.8 * s.beat, 0.3 if k == 1 else 0.24, 0.9, 1.4 if k == 1 else 1.2), 0.0)
+    jungle_bow(s, 16, JUNGLE_MEL, 0.62); jungle_bow(s, 32, JUNGLE_MEL2, 0.56)   # 5〜12
+    for p, nn, l in JUNGLE_MIST:   # 13〜16：瘴気の湿地
+        for r in range(int(l)): s.add(48 + p + r, balafon(hz(nn), 0.46 if r == 0 else 0.3), 0.15)
+        s.add(48 + p, berimbau(hz(nn) / 2, 0.3, 'press' if l >= 2 else 'open'), -0.15)
+    jungle_high(s, 64, JUNGLE_MEL); jungle_bow(s, 64, JUNGLE_MEL, 0.3)   # 17〜24
+    jungle_high(s, 80, JUNGLE_MEL2); jungle_bow(s, 80, JUNGLE_MEL2, 0.3)
+    for b in range(4):   # 25〜28：木琴が呼び交わしに答える
+        st = 96 + b * 4; root = hz(plan[24 + b][0])
+        for q, f in ((2.5, 3.0), (3, 2.67), (3.5, 2.0)): s.add(st + q, balafon(root * f, 0.4), 0.25)
+        for q, f in ((0, 2.0), (0.5, 2.4), (1, 3.0)): s.add(st + q, balafon(root * f, 0.32), -0.1)
+    jungle_high(s, 112, JUNGLE_MEL, 0.3); jungle_bow(s, 112, JUNGLE_MEL, 0.3)   # 29〜32：頂点
+    for p, nn, l in JUNGLE_MEL: s.add(112 + p, balafon(hz(nn) * 2, 0.2), -0.1)
+    return s.render(0.32, 2.4)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
