@@ -275,6 +275,97 @@ def wind(dur, vel=0.2):
     return x / (np.abs(x).max() + 1e-9) * vel
 
 
+
+# ── 2章（エルフの森）の楽器（2026-11-09）：1章の楽器（竪琴・手太鼓）と音色で分けるため ──
+VOWELS = {'a': [(750, 1.0, 120), (1150, 0.5, 140), (2800, 0.1, 250)],   # 「アー」
+          'o': [(450, 1.0, 90), (800, 0.45, 110), (2800, 0.06, 250)]}   # 「オー」
+
+
+def choir(f, dur, vel=0.4, vowel='a', voices=5, att=0.35):
+    """エルフの声（合唱）：のどの音の倍音を、口の形（母音の響き）で強めたり弱めたりする。少しずつずれた5人・遅れて入る揺れ・息の音"""
+    d = dur + 0.9
+    n = n_of(d); t = np.arange(n) / SR
+    fm = VOWELS[vowel]
+    out = np.zeros(n)
+    for v in range(voices):
+        det = 2 ** (rng.uniform(-9, 9) / 1200)
+        vib = 1 + 0.005 * np.sin(2 * np.pi * rng.uniform(4.8, 5.6) * t + rng.uniform(0, 6.3)) * np.clip((t - 0.3) / 0.6, 0, 1)
+        ph = 2 * np.pi * np.cumsum(f * det * vib) / SR
+        drift = 1 + 0.12 * np.sin(2 * np.pi * rng.uniform(0.2, 0.5) * t + rng.uniform(0, 6.3))
+        for k in range(1, 40):
+            fk = f * k
+            if fk > 4200: break
+            a = sum(g * np.exp(-((fk - F) / bw) ** 2) for F, g, bw in fm) + 0.03
+            out += a / k ** 0.6 * np.sin(k * ph + rng.uniform(0, 6.3)) * drift
+    out /= voices
+    air = bp(pink(d), fm[0][0] * 0.8, fm[1][0] * 2) * 0.04
+    env = np.clip(t / att, 0, 1) ** 1.5 * np.clip((d - t) / 0.8, 0, 1)
+    return lp((out * 0.6 + air) * env, 4500, 2) * vel * 6.0   # 6倍：弦の合奏と同じ vel で同じくらいの大きさ
+
+
+def lute(f, vel=0.6):
+    """リュート：指ではじく小さな弦の楽器。竪琴より短く、木の胴の響き（280Hz・550Hz あたり）がある"""
+    d = 2.0
+    n = n_of(d); t = np.arange(n) / SR
+    tau0 = 0.9 * (220 / f) ** 0.3
+    pos = rng.uniform(0.11, 0.16)
+    out = np.zeros(n)
+    for k in range(1, 15):
+        fk = f * k * np.sqrt(1 + 0.0002 * k * k)
+        if fk > 6000: break
+        body = 1 + 0.7 * np.exp(-((fk - 280) / 120) ** 2) + 0.4 * np.exp(-((fk - 550) / 160) ** 2)
+        out += abs(np.sin(np.pi * k * pos)) / k * np.exp(-fk / 3500) * body * np.sin(2 * np.pi * fk * t + rng.uniform(0, 6.3)) * np.exp(-t / (tau0 / (1 + 0.8 * (k - 1))))
+    out *= np.clip(t / 0.0025, 0, 1)
+    pick = bp(noise(0.012), 500, 2500) * np.exp(-np.arange(n_of(0.012)) / SR / 0.003) * 0.12
+    out[:len(pick)] += pick
+    import make_se
+    return lp(make_se.tame(out, 10), 4500, 2) * vel * 1.4   # 竪琴と同じくらいの大きさに
+
+
+def dulcimer(f, vel=0.5):
+    """ハンマーダルシマー：2本1組の弦を小さな槌で叩く。2本のわずかなずれでうなり、きらきら長く残る（槌が当たる時間は2.5ミリ秒。耳に刺さる帯は抑える）"""
+    d = 3.0
+    n = n_of(d); t = np.arange(n) / SR
+    tau0 = 1.6 * (440 / f) ** 0.4
+    out = np.zeros(n)
+    for c in (-3, 3):
+        det = 2 ** (c / 1200)
+        for k in range(1, 12):
+            fk = f * det * k * np.sqrt(1 + 0.0003 * k * k)
+            if fk > 6500: break
+            a = abs(np.sin(np.pi * k * 0.11)) / k ** 0.8 * np.exp(-fk / 3000)
+            out += a * np.sin(2 * np.pi * fk * t + rng.uniform(0, 6.3)) * np.exp(-t / (tau0 / (1 + 0.35 * (k - 1))))
+    out *= np.clip(t / 0.0025, 0, 1) * 0.5
+    thump = lp(noise(0.01), 1500, 2) * np.exp(-np.arange(n_of(0.01)) / SR / 0.002) * 0.08
+    out[:len(thump)] += thump
+    import make_se
+    return lp(make_se.tame(out, 10), 6000, 2) * vel * 1.8   # 竪琴と同じくらいの大きさに
+
+
+def shaker(vel=0.1, dur=0.12):
+    """木の実の鳴子（シャカッ）：細かい粒がこすれる音。耳に刺さる帯は抑えて小さく"""
+    import make_se
+    n = n_of(dur); t = np.arange(n) / SR
+    env = np.clip(t / 0.02, 0, 1) * np.exp(-np.clip(t - 0.02, 0, None) / 0.035)
+    x = bp(noise(dur), 1500, 6000) * env * (0.6 + 0.4 * rng.random(n))
+    x = lp(make_se.tame(x, 12), 6500, 2)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def wood(vel=0.2):
+    """木の拍子木（コッ）：小さな木の板を叩く"""
+    import make_se
+    x = make_se.plate(0.15, rng.uniform(720, 780), 0.025, 2.5, 10)
+    return lp(x / (np.abs(x).max() + 1e-9), 4000, 2) * vel
+
+
+def finger_drum(vel=0.3):
+    """指で叩く小さな枠太鼓（トン）：手太鼓より高く軽い"""
+    import make_se
+    x = make_se.membrane(0.3, rng.uniform(230, 250), 0.06, 4, 0.03, 16)
+    return lp(x / (np.abs(x).max() + 1e-9), 4000, 2) * vel
+
+
 # ━━━━━━━━━━ 曲を組み立てる ━━━━━━━━━━
 class Song:
     """拍で音を置いていき、最後に切れ目なくくり返す形にする"""
@@ -1646,47 +1737,45 @@ RIVER_ARP = [1, 2, 3, 4, 3, 2, 3, 4, 2, 3, 4, 3, 4, 3, 2, 3]
 
 @song('bgm_battle_ch2_meadow')
 def bgm_battle_ch2_meadow():
-    """2章ステージ1〜4（森の外の草原・花の丘・河原・浅瀬の渡し）「河原の流れ」（試作C から）：ミのドリア・112・32小節（約1分9秒）で切れ目なくくり返す。
-    1〜8 水のように流れる竪琴（16分）・笛の旋律に独奏の弦が答える・川のせせらぎ → 9〜16 笛と弦が入れ替わり、竪琴が1オクターブ上で笛に重なる・弦の和音 →
-    17〜24 和音が変わり（ド→レ→シ短→ミ短…）、太鼓が軽くなって独奏の弦が低く歌う・小鳥 → 25〜32 旋律が戻り、笛と弦が一緒に歌って頭へ"""
+    """2章ステージ1〜4（森の外の草原・花の丘・河原・浅瀬の渡し）「河原の流れ」（試作C から。2026-11-09 2章の楽器で作り直し）：ミのドリア・112・32小節（約1分9秒）で切れ目なくくり返す。
+    1〜8 ダルシマーが水のように細かく流れ（16分）・笛の旋律にエルフの声が答える・指の太鼓と鳴子・川のせせらぎ → 9〜16 声が旋律、笛が答える（リュートが重なる）・声の和音 →
+    17〜24 和音が変わり（ド→レ→シ短→ミ短…）、太鼓が軽くなって声が低く歌う・小鳥 → 25〜32 旋律が戻り、笛と声が一緒に歌って頭へ"""
     s = Song(112, 32)
     prog = RIVER_A + RIVER_A + RIVER_C + RIVER_A
     for b, ch in enumerate(prog):
         st = b * 4; sec = b // 8
-        arp(s, st, ch, RIVER_ARP, 0.25, 0.19 if sec == 2 else 0.22, -0.3)
-        hits = ((0, True, 0.36), (0.5, False, 0.13), (1, False, 0.18), (1.5, True, 0.22), (2, True, 0.3), (2.5, False, 0.13), (3, False, 0.2), (3.5, False, 0.15))
-        if sec == 2: hits = ((0, True, 0.3), (1.5, False, 0.12), (2, True, 0.22), (3, False, 0.14))   # 太鼓が軽くなる
-        for p, low, v in hits:
-            s.add(st + p, hand_drum(v, low), 0.1 if low else 0.3)
+        for i, k in enumerate(RIVER_ARP):
+            s.add(st + i * 0.25, dulcimer(hz(ch[k]) * (2 if k <= 2 else 1), (0.05 if sec == 2 else 0.06) * rng.uniform(0.85, 1.0)), -0.3 + 0.15 * (i % 4 - 1.5) / 1.5)
+        hits = ((0, True, 0.36), (1, False, 0.18), (1.5, True, 0.22), (2, True, 0.3), (3, False, 0.2))
+        if sec == 2: hits = ((0, True, 0.3), (2, True, 0.22), (3, False, 0.14))   # 太鼓が軽くなる
+        elf_hits(s, st, hits, 0 if sec == 2 else 0.06)
+        if b % 4 == 3 and sec != 2: s.add(st + 3.5, wood(0.13), -0.4)
         if b == 31:   # 頭へ戻る前の、たたみかける連打
-            for p in (3.25, 3.75): s.add(st + p, hand_drum(0.16, False), 0.3)
-        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.16), -0.1)
+            for p in (3.25, 3.75): s.add(st + p, finger_drum(0.16), 0.15)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.15), -0.1)
         if sec in (1, 3):
-            s.add(st, strings(hz(ch[3]), 4.0 * s.beat, 0.045, att=0.8), 0.35)
-    # 1〜8：笛 → 独奏の弦が答える
-    for p, nn, l in RIVER_MEL:
+            s.add(st, choir(hz(ch[2]), 4.0 * s.beat, 0.045, 'a'), 0.35)
+            s.add(st, choir(hz(ch[3]), 4.0 * s.beat, 0.035, 'a'), -0.35)
+    for p, nn, l in RIVER_MEL:   # 1〜8：笛 → 声が答える
         s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.13), 0.25)
     for p, nn, l in RIVER_ANS:
-        s.add(p, solo(hz(nn), l * s.beat * 0.95, 0.18), -0.2)
-    # 9〜16：独奏の弦が旋律（1オクターブ下）、笛が答える（竪琴が笛に重なる）
-    for p, nn, l in RIVER_MEL:
-        s.add(32 + p, solo(hz(nn) / 2, l * s.beat * 0.95, 0.19), -0.2)
+        s.add(p, choir(hz(nn), l * s.beat * 0.95, 0.075, 'o', 4, 0.12), -0.2)
+    for p, nn, l in RIVER_MEL:   # 9〜16：声が旋律（1オクターブ下）、笛が答える（リュートが重なる）
+        s.add(32 + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.08, 'a', 4, 0.12), -0.2)
     for p, nn, l in RIVER_ANS:
-        s.add(32 + p, flute(hz(nn) * 2, l * s.beat * 0.92, 0.12), 0.25)
-        s.add(32 + p, harp(hz(nn) * 2, l * s.beat, 0.1), -0.35)
-    # 17〜24：独奏の弦が低く歌い、笛が遠くで短く答える
+        s.add(32 + p, flute(hz(nn) * 2, l * s.beat * 0.92, 0.11), 0.25)
+        s.add(32 + p, lute(hz(nn) * 2, 0.1), -0.35)
     melC = [(0, 'G4', 2), (2, 'E4', 1), (3, 'G4', 1), (4, 'A4', 2), (6, 'F#4', 2), (8, 'D4', 1), (9, 'F#4', 1), (10, 'B4', 2), (12, 'G4', 2), (14, 'E4', 2),
             (16, 'E4', 1), (17, 'A4', 1), (18, 'C5', 2), (20, 'A4', 1), (21, 'F#4', 1), (22, 'D4', 2), (24, 'E4', 1), (25, 'G4', 1), (26, 'C5', 2), (28, 'B4', 4)]
-    for p, nn, l in melC:
-        s.add(64 + p, solo(hz(nn), l * s.beat * 0.95, 0.19), 0.0)
+    for p, nn, l in melC:   # 17〜24：声が低く歌い、笛が遠くで短く答える
+        s.add(64 + p, choir(hz(nn), l * s.beat * 0.95, 0.08, 'o', 4, 0.15), 0.0)
     for p, nn, l in ((6, 'A5', 1.5), (14, 'G5', 1.5), (22, 'F#5', 1.5), (30, 'D#5', 1.5)):
         s.add(64 + p, flute(hz(nn), l * s.beat * 0.92, 0.09), 0.4)
-    # 25〜32：笛と独奏の弦が一緒に（弦は3度下を重ねる）
-    for p, nn, l in RIVER_MEL:
+    for p, nn, l in RIVER_MEL:   # 25〜32：笛と声が一緒に
         s.add(96 + p, flute(hz(nn), l * s.beat * 0.92, 0.14), 0.25)
-        s.add(96 + p, harp(hz(nn), l * s.beat, 0.08), -0.35)
+        s.add(96 + p, lute(hz(nn), 0.08), -0.35)
     for p, nn, l in RIVER_ANS:
-        s.add(96 + p, solo(hz(nn), l * s.beat * 0.95, 0.19), -0.2)
+        s.add(96 + p, choir(hz(nn), l * s.beat * 0.95, 0.08, 'o', 4, 0.12), -0.2)
         s.add(96 + p, flute(hz(nn) * 2, l * s.beat * 0.92, 0.08), 0.3)
     L = 32 * 4 * s.beat
     s.add(0, brook(L + 3.0, 0.07, 3.0), -0.45); s.add(0, brook(L + 3.0, 0.06, 3.0), 0.45)
@@ -1799,47 +1888,50 @@ ELF_MEL = [(0, 'F#5', 2), (2, 'E5', 1), (3, 'D5', 2), (5, 'B4', 1), (6, 'A4', 2)
 
 @song('bgm_battle_ch2')
 def bgm_battle_ch2():
-    """2章の基本の曲（ステージ5〜7：苔の森の入口・森の小道・樹上の見張り台。舞台の曲が無い2章のステージもこれ）「森の舞」（試作A から）：
+    """2章の基本の曲（ステージ5〜7：苔の森の入口・森の小道・樹上の見張り台。舞台の曲が無い2章のステージもこれ）「森の舞」（試作A から。2026-11-09 2章の楽器で作り直し）：
     シの短調・3拍子・138・64小節（約1分23秒）で切れ目なくくり返す。
-    1〜16 竪琴が1拍ずつ和音・はじく低い弦が1拍目・笛が舞うように歌う → 17〜32 独奏の弦が旋律を低く歌い、笛が高く飾る →
-    33〜48 和音が変わり（ソ→ラ→ファ#短→シ短…）、太鼓が控えめになって竪琴と水晶の鐘・弦が新しい旋律 → 49〜64 笛と竪琴が旋律を一緒に、弦の和音が厚くなって頭へ"""
+    1〜16 ダルシマーがきらめき、リュートが2・3拍目・指の太鼓と鳴子・エルフの声の和音・笛が舞う → 17〜32 声が旋律を低く歌い、笛が高く飾る →
+    33〜48 和音が変わり（ソ→ラ→ファ#短→シ短…）、太鼓が控えめになって声の新しい旋律と水晶の鐘 → 49〜64 笛とリュートが旋律を一緒に、声の和音が厚くなって頭へ"""
     s = Song(138, 64, beats=3)
     for b in range(64):
         sec = b // 16
         ch = (ELF_C if sec == 2 else ELF_A)[(b % 16) // 2]; st = b * 3
-        s.add(st, pizz(hz(ch[0]), 0.42), -0.15)
-        if sec == 2 and b % 2 == 1: s.add(st + 2, pizz(hz(ch[1]), 0.28), -0.15)   # 歩くような低い弦
-        for p in (1, 2):
-            for j in (2, 3, 4):
-                f = hz(ch[j])   # 17〜32 は竪琴の一番上の音をオクターブ上に
-                f = f * (2 if (sec == 1 and j == 4 and p == 2) else 1)
-                s.add(st + p, harp(f, s.beat * 1.5, 0.16 * rng.uniform(0.85, 1.0)), -0.35 + 0.1 * j)
+        s.add(st, pizz(hz(ch[0]), 0.38), -0.15)
+        if sec == 2 and b % 2 == 1: s.add(st + 2, pizz(hz(ch[1]), 0.26), -0.15)   # 歩くような低い弦
+        for p, j in ((0, 4), (0.5, 3), (1, 2), (1.5, 3), (2, 4), (2.5, 3)):
+            s.add(st + p, dulcimer(hz(ch[j]) * 2, (0.07 if sec == 2 else 0.085) * rng.uniform(0.85, 1.0)), 0.3)
+        if sec != 2:
+            for p in (1, 2):
+                for k, j in enumerate((2, 3, 4)):
+                    s.add(st + p + k * 0.02, lute(hz(ch[j]), 0.12), -0.3)
         if sec == 2:
-            s.add(st, hand_drum(0.2, True), 0.1)
+            s.add(st, finger_drum(0.3), 0.0)
         else:
-            s.add(st, hand_drum(0.26, True), 0.1); s.add(st + 2, hand_drum(0.13, False), 0.3)
-            if sec == 3: s.add(st + 1, hand_drum(0.1, False), 0.3)
+            s.add(st, finger_drum(0.36), 0.0); s.add(st + 2, finger_drum(0.18), 0.15)
+            for p in (0.5, 1.5, 2.5): s.add(st + p, shaker(0.055), 0.4)
+            if sec == 3: s.add(st + 1, finger_drum(0.14), 0.15)
+            if b % 4 == 3: s.add(st + 2.5, wood(0.12), -0.4)
         if b == 63:
-            s.add(st + 1.5, hand_drum(0.12, False), 0.3); s.add(st + 2.5, hand_drum(0.14, False), 0.3)
+            s.add(st + 1.5, finger_drum(0.16), 0.15); s.add(st + 2.5, finger_drum(0.2), 0.15)
         if b % 2 == 0:
-            s.add(st, strings(hz(ch[3]), 6.0 * s.beat, 0.06 if sec == 3 else 0.05, att=0.8), 0.35)
-            if sec == 3: s.add(st, strings(hz(ch[2]), 6.0 * s.beat, 0.045, att=0.8), -0.35)
-            s.add(st, cello(hz(ch[0]), 6.0 * s.beat, 0.13), -0.1)
+            s.add(st, choir(hz(ch[3]), 6.0 * s.beat, 0.05 if sec == 3 else 0.04, 'a'), 0.35)
+            s.add(st, choir(hz(ch[2]), 6.0 * s.beat, 0.04 if sec == 3 else 0.03, 'a'), -0.35)
+            s.add(st, cello(hz(ch[0]), 6.0 * s.beat, 0.12), -0.1)
     for p, nn, l in ELF_MEL:   # 1〜16：笛
         s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.13), 0.2)
-    for p, nn, l in ELF_MEL:   # 17〜32：独奏の弦（1オクターブ下）
-        s.add(48 + p, solo(hz(nn) / 2, l * s.beat * 0.95, 0.2), -0.15)
+    for p, nn, l in ELF_MEL:   # 17〜32：声（1オクターブ下）
+        s.add(48 + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.085, 'o', 4, 0.15), -0.15)
     for p, nn, l in ((3, 'B5', 3), (15, 'A5', 3), (27, 'F#5', 3), (39, 'E5', 3), (45, 'F#5', 3)):   # 笛が高く飾る
         s.add(48 + p, flute(hz(nn), l * s.beat * 0.92, 0.08), 0.35)
     melC = [(0, 'D5', 3), (3, 'B4', 2), (5, 'D5', 1), (6, 'E5', 3), (9, 'C#5', 3), (12, 'A4', 2), (14, 'C#5', 1), (15, 'F#5', 3), (18, 'F#5', 2), (20, 'D5', 1), (21, 'B4', 3),
             (24, 'G4', 2), (26, 'B4', 1), (27, 'E5', 3), (30, 'C#5', 2), (32, 'E5', 1), (33, 'A5', 3), (36, 'F#5', 3), (39, 'D5', 3), (42, 'C#5', 3), (45, 'A#4', 3)]
-    for p, nn, l in melC:   # 33〜48：弦の新しい旋律
-        s.add(96 + p, solo(hz(nn), l * s.beat * 0.95, 0.17), 0.1)
+    for p, nn, l in melC:   # 33〜48：声の新しい旋律
+        s.add(96 + p, choir(hz(nn), l * s.beat * 0.95, 0.07, 'a', 4, 0.2), 0.1)
     for p, nn in ((0, 'D6'), (9, 'C#6'), (18, 'F#5'), (27, 'B5'), (36, 'A5'), (45, 'C#6')):
         s.add(96 + p, bell(hz(nn), 3.0, 0.05), rng.uniform(-0.6, 0.6))
-    for p, nn, l in ELF_MEL:   # 49〜64：笛と竪琴
+    for p, nn, l in ELF_MEL:   # 49〜64：笛とリュート
         s.add(144 + p, flute(hz(nn), l * s.beat * 0.92, 0.14), 0.2)
-        s.add(144 + p, harp(hz(nn), l * s.beat, 0.09), -0.3)
+        s.add(144 + p, lute(hz(nn), 0.09), -0.3)
     L = 64 * 3 * s.beat
     s.add(0, leaves(L + 3.0, 0.05, 3.0), -0.4); s.add(0, leaves(L + 3.0, 0.045, 3.0), 0.4)
     for p in (10, 34, 58, 82, 100, 125, 160, 184):
@@ -1951,39 +2043,46 @@ TREE_MEL = [(0, 'A4', 1), (1, 'D5', 1), (2, 'F#5', 1), (3, 'E5', 1), (4, 'C#5', 
 
 @song('bgm_battle_ch2_village')
 def bgm_battle_ch2_village():
-    """2章ステージ8（樹上の里）「梢の暮らし」（試作A から）：レの長調・104・32小節（約1分14秒）で切れ目なくくり返す。
-    1〜8 竪琴と笛の素朴な旋律・木を叩くような軽い縁打ち・跳ねる低い弦・風鈴のような水晶の鐘・梢の風 →
-    9〜16 独奏の弦が旋律を低く歌い、笛が合いの手 → 17〜24 和音が変わり（ソ→ラ→ファ#短→シ短…）、太鼓が軽くなって笛が新しい旋律・小鳥 →
-    25〜32 旋律が戻り、笛と竪琴が1オクターブで重なり、弦の和音が支えて頭へ"""
+    """2章ステージ8（樹上の里）「梢の暮らし」（試作A から。2026-11-09 2章の楽器で作り直し）：レの長調・104・32小節（約1分14秒）で切れ目なくくり返す。
+    1〜8 リュートの分散和音と笛の素朴な旋律・木の拍子木と指の太鼓・跳ねる低い弦・風鈴のような水晶の鐘・梢の風 →
+    9〜16 エルフの声が旋律を低く歌い、笛が合いの手（ダルシマーが和音をきらめかせる）→ 17〜24 和音が変わり（ソ→ラ→ファ#短→シ短…）、太鼓が軽くなって笛が新しい旋律・小鳥 →
+    25〜32 旋律が戻り、笛とダルシマーが重なり、声の和音が支えて頭へ"""
     s = Song(104, 32)
     prog = TREE_A + TREE_A + TREE_C + TREE_A
     for b, ch in enumerate(prog):
         st = b * 4; sec = b // 8
-        arp(s, st, ch, [0, 3, 2, 4, 3, 2, 4, 3] if sec != 1 else [2, 4, 3, 4, 2, 4, 3, 4], 0.5, 0.22 if sec == 2 else 0.25, -0.3)
+        for i, k in enumerate([0, 3, 2, 4, 3, 2, 4, 3] if sec != 1 else [2, 4, 3, 4, 2, 4, 3, 4]):
+            s.add(st + i * 0.5, lute(hz(ch[k]), (0.2 if sec == 2 else 0.23) * rng.uniform(0.85, 1.0)), -0.3)
+        if sec == 1:
+            for p, j in ((0, 4), (1.5, 3), (2, 4), (3, 2)): s.add(st + p, dulcimer(hz(ch[j]) * 2, 0.07), 0.35)
         for p, m in ((0, 1), (1.5, 2), (2, 1.5), (3, 2)):
-            s.add(st + p, pizz(hz(ch[0]) * m, 0.34), -0.15)
-        hits = ((0, True, 0.28), (0.5, False, 0.12), (1, False, 0.17), (2, True, 0.22), (2.5, False, 0.12), (3, False, 0.17), (3.5, False, 0.13))
-        if sec == 2: hits = ((0, True, 0.24), (1, False, 0.13), (2, True, 0.18), (3, False, 0.13))
-        for p, low, v in hits:
-            s.add(st + p, hand_drum(v, low), 0.1 if low else 0.3)
+            s.add(st + p, pizz(hz(ch[0]) * m, 0.32), -0.15)
+        if sec == 2:
+            elf_hits(s, st, ((0, True, 0.24), (2, True, 0.18)), 0)
+            s.add(st + 3, wood(0.1), 0.3)
+        else:
+            elf_hits(s, st, ((0, True, 0.28), (2, True, 0.22)), 0.05)
+            for p in (1, 3): s.add(st + p, wood(0.15), 0.3)   # 木を叩く
+            s.add(st + 3.5, wood(0.09), -0.3)
         if b == 31:
-            for p in (3.25, 3.75): s.add(st + p, hand_drum(0.13, False), 0.3)
-        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.12), -0.1)
+            for p in (3.25, 3.75): s.add(st + p, finger_drum(0.15), 0.15)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.11), -0.1)
         if sec == 3:
-            s.add(st, strings(hz(ch[3]), 4.0 * s.beat, 0.045, att=0.8), 0.35)
+            s.add(st, choir(hz(ch[3]), 4.0 * s.beat, 0.04, 'a'), 0.35)
+            s.add(st, choir(hz(ch[2]), 4.0 * s.beat, 0.03, 'a'), -0.35)
     for p, nn, l in TREE_MEL:   # 1〜8：笛
         s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.13), 0.2)
-    for p, nn, l in TREE_MEL:   # 9〜16：独奏の弦（1オクターブ下）
-        s.add(32 + p, solo(hz(nn) / 2, l * s.beat * 0.95, 0.19), -0.15)
+    for p, nn, l in TREE_MEL:   # 9〜16：声（1オクターブ下）
+        s.add(32 + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.085, 'o', 4, 0.12), -0.15)
     for p, nn in ((5, 'E5'), (7, 'C#5'), (13, 'F#5'), (15, 'D5'), (21, 'B5'), (23, 'A5'), (29, 'E5'), (31, 'A5')):   # 笛の合いの手
         s.add(32 + p, flute(hz(nn), 0.9 * s.beat, 0.09), 0.35)
     melC = [(0, 'B4', 1), (1, 'D5', 1), (2, 'G5', 2), (4, 'E5', 1), (5, 'C#5', 1), (6, 'A4', 2), (8, 'C#5', 1), (9, 'E5', 1), (10, 'A5', 2), (12, 'F#5', 4),
             (16, 'D5', 1), (17, 'B4', 1), (18, 'G4', 2), (20, 'B4', 1), (21, 'E5', 1), (22, 'G5', 2), (24, 'F#5', 1), (25, 'E5', 1), (26, 'D5', 2), (28, 'C#5', 2), (30, 'E5', 2)]
     for p, nn, l in melC:   # 17〜24：笛の新しい旋律
         s.add(64 + p, flute(hz(nn), l * s.beat * 0.92, 0.12), 0.2)
-    for p, nn, l in TREE_MEL:   # 25〜32：笛と竪琴（1オクターブ下）
+    for p, nn, l in TREE_MEL:   # 25〜32：笛とダルシマー
         s.add(96 + p, flute(hz(nn), l * s.beat * 0.92, 0.14), 0.2)
-        s.add(96 + p, harp(hz(nn) / 2, l * s.beat, 0.1), -0.3)
+        s.add(96 + p, dulcimer(hz(nn), 0.08), -0.3)
     for p in (1.3, 2.1, 9.6, 17.2, 17.9, 25.4, 30.8, 41.5, 49.2, 57.7, 66.4, 75.1, 82.6, 90.3, 97.5, 98.2, 105.6, 113.4, 114.0, 121.7, 126.9):   # 風鈴
         s.add(p, bell(hz(rng.choice(['D6', 'F#6', 'A6', 'E6'])), 3.0, 0.035), rng.uniform(-0.7, 0.7))
     L = 32 * 4 * s.beat
@@ -2091,44 +2190,188 @@ GLOW_MEL = [(0, 'B4', 2), (2, 'A#4', 1), (3, 'G#4', 1), (4, 'C#5', 3), (7, 'A#4'
 
 @song('bgm_battle_ch2_glow')
 def bgm_battle_ch2_glow():
-    """2章ステージ9〜11（巨木の回廊・光る苔の森・世界樹の根）「光る苔」（試作B から）：ミのリディア（ラ#が浮かぶ）・104・32小節（約1分14秒）で切れ目なくくり返す。
-    1〜8 はじく弦の8分が静かに刻み、水晶の鐘が分散和音できらめく・浮かぶ弦の和音・笛が低く・しずく →
-    9〜16 独奏の弦が旋律を歌い、笛が高く遠くで答える → 17〜24 森の奥（ド#短→ラ…）、太鼓がほぼ消えて鐘としずくだけが光る・低い弦が影の旋律 →
-    25〜32 刻みと太鼓が戻り、笛と独奏の弦が旋律を一緒に歌って頭へ"""
+    """2章ステージ9〜11（巨木の回廊・光る苔の森・世界樹の根）「光る苔」（試作B から。2026-11-09 2章の楽器で作り直し）：ミのリディア（ラ#が浮かぶ）・104・32小節（約1分14秒）で切れ目なくくり返す。
+    1〜8 リュートの8分が静かに刻み、水晶の鐘が分散和音できらめく・エルフの声が「オー」と浮かぶ和音・指の太鼓・笛が低く・しずく →
+    9〜16 声が旋律を歌い、笛が高く遠くで答える → 17〜24 森の奥（ド#短→ラ…）、刻みがまばらに、太鼓がほぼ消えて鐘としずくだけが光る・低い声の影の旋律 →
+    25〜32 刻みと太鼓が戻り、笛と声が旋律を一緒に歌って頭へ"""
     s = Song(104, 32)
     prog = GLOW_A + GLOW_A + GLOW_C + GLOW_A
     for b, ch in enumerate(prog):
         st = b * 4; sec = b // 8
         for i in range(8):
             if sec == 2 and i % 2: continue   # 奥では刻みがまばらに
-            s.add(st + i * 0.5, pizz(hz(ch[0]) * (1, 1.5, 2, 1.5)[i % 4], 0.3 if i % 2 else (0.3 if sec == 2 else 0.36)), -0.15)
+            s.add(st + i * 0.5, lute(hz(ch[(1, 2, 3, 2)[i % 4]]), (0.15 if i % 2 else 0.19) * (0.85 if sec == 2 else 1.0)), -0.2)
+        s.add(st, pizz(hz(ch[0]), 0.3), -0.1)
         for i, k in enumerate((2, 3, 4, 3)):
             s.add(st + i, bell(hz(ch[k]) * 2, 3.0, 0.04 if sec == 2 else 0.035), (-0.5, -0.15, 0.2, 0.5)[i])
-        s.add(st, tremolo(hz(ch[3]), 4.0 * s.beat, 0.045), 0.4)
-        s.add(st, strings(hz(ch[2]), 4.0 * s.beat, 0.05, att=1.0), -0.35)
-        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.13), -0.1)
+        s.add(st, choir(hz(ch[3]), 4.0 * s.beat, 0.045, 'o'), 0.4)
+        s.add(st, choir(hz(ch[2]), 4.0 * s.beat, 0.035, 'o'), -0.35)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.12), -0.1)
         hits = ((0, True, 0.28), (2, True, 0.2), (2.75, False, 0.11), (3.5, False, 0.13))
         if sec == 2: hits = ((0, True, 0.2),) if b % 2 == 0 else ()
         if sec == 3: hits = hits + ((1, False, 0.1),)
-        for p, low, v in hits:
-            s.add(st + p, hand_drum(v, low), 0.1 if low else 0.3)
+        elf_hits(s, st, hits, 0 if sec == 2 else 0.04, (1.5, 3.5))
         if b == 31:
-            for p in (3.25, 3.75): s.add(st + p, hand_drum(0.12, False), 0.3)
+            for p in (3.25, 3.75): s.add(st + p, finger_drum(0.14), 0.15)
     for p, nn, l in GLOW_MEL:   # 1〜8：笛
         s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.12), 0.2)
-    for p, nn, l in GLOW_MEL:   # 9〜16：独奏の弦
-        s.add(32 + p, solo(hz(nn), l * s.beat * 0.95, 0.18), -0.1)
+    for p, nn, l in GLOW_MEL:   # 9〜16：声
+        s.add(32 + p, choir(hz(nn), l * s.beat * 0.95, 0.075, 'a', 4, 0.15), -0.1)
     for p, nn in ((4, 'C#6'), (12, 'B5'), (20, 'G#5'), (28, 'B5')):   # 笛が高く遠くで答える
         s.add(32 + p, flute(hz(nn), 2.5 * s.beat, 0.07), 0.4)
     shadow = [(0, 'G#3', 4), (4, 'E3', 4), (8, 'G#3', 4), (12, 'A3', 4), (16, 'B3', 4), (20, 'C#4', 4), (24, 'A#3', 4), (28, 'B3', 4)]
-    for p, nn, l in shadow:   # 17〜24：低い弦の影の旋律
-        s.add(64 + p, solo(hz(nn), l * s.beat * 0.95, 0.16), 0.0)
-    for p, nn, l in GLOW_MEL:   # 25〜32：笛と独奏の弦（1オクターブ下）
+    for p, nn, l in shadow:   # 17〜24：低い声の影の旋律
+        s.add(64 + p, choir(hz(nn), l * s.beat * 0.95, 0.07, 'o', 4, 0.4), 0.0)
+    for p, nn, l in GLOW_MEL:   # 25〜32：笛と声（1オクターブ下）
         s.add(96 + p, flute(hz(nn), l * s.beat * 0.92, 0.13), 0.2)
-        s.add(96 + p, solo(hz(nn) / 2, l * s.beat * 0.95, 0.15), -0.2)
+        s.add(96 + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.065, 'o', 4, 0.15), -0.2)
     for p in (2.3, 7.8, 13.1, 19.6, 24.4, 29.9, 37.2, 45.8, 53.3, 61.1, 65.4, 67.9, 70.6, 73.2, 76.8, 79.5, 82.1, 85.7, 88.3, 91.6, 94.4, 101.3, 110.7, 119.2, 125.6):
         s.add(p, drip(0.04), rng.uniform(-0.7, 0.7))
     return s.render(0.38, 3.0)
+
+
+
+# ── 2章ステージ12（世界樹）の試作：章の最後の舞台。荘厳で大きく（このあと王子の分身が出る）──
+@song('sketch_ch2_tree_a')
+def sketch_ch2_tree_a():
+    """A 世界樹の威容：章の曲「森の舞」の旋律を、ゆったりした3拍子で荘厳に。エルフの声の厚い和音・低い角笛・大太鼓、ダルシマーとリュート、旋律は声と笛（シの短調・108。2章の楽器）"""
+    import make_se
+    s = Song(108, 16, beats=3)
+    for b in range(16):
+        ch = ELF_A[b // 2]; st = b * 3
+        s.add(st, pizz(hz(ch[0]), 0.4), -0.15)
+        for p, j in ((0, 2), (0.5, 3), (1, 4), (1.5, 3), (2, 4), (2.5, 3)):
+            s.add(st + p, dulcimer(hz(ch[j]) * 2, 0.07), 0.3)
+        for p in (1, 2):
+            for k, j in enumerate((2, 3, 4)): s.add(st + p + k * 0.025, lute(hz(ch[j]), 0.11), -0.3)
+        s.add(st, finger_drum(0.42), 0.0); s.add(st + 2, finger_drum(0.2), 0.15)
+        if b % 2 == 0:
+            s.add(st, make_se.drum(0.9, 55, 0.5, 0.35) * 0.2, 0.0)
+            s.add(st, cello(hz(ch[0]), 6.0 * s.beat, 0.18), -0.1)
+            for k, pan, v in ((1, -0.4, 0.04), (2, 0.4, 0.05), (3, -0.2, 0.045), (4, 0.2, 0.035)):
+                s.add(st, choir(hz(ch[k]), 6.0 * s.beat, v, 'a', 6), pan)
+            s.add(st, low_horn(hz(ch[0]), 5.5 * s.beat, 0.1), -0.3)
+    for p, nn, l in ELF_MEL:
+        s.add(p, choir(hz(nn), l * s.beat * 0.95, 0.08, 'o', 6, 0.15), 0.15)
+        s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.08), 0.3)
+    for p in (0, 12, 24, 36):
+        s.add(p, bell(hz(ELF_MEL[[q for q, _, _ in ELF_MEL].index(p)][1]) * 2, 3.0, 0.05), rng.uniform(-0.6, 0.6))
+    L = 16 * 3 * s.beat
+    s.add(0, wind(L + 3.0, 0.04), -0.3)
+    return s.render(0.4, 3.2)
+
+
+@song('sketch_ch2_tree_b')
+def sketch_ch2_tree_b():
+    """B 聖域：世界樹の聖なる静けさ。エルフの声が祈りの歌のような和音でゆっくり進み、ダルシマーと水晶の鐘が光の粒のように降る。ゆっくりした鼓動の太鼓、声の気高い旋律（ファのリディア＝シが浮かぶ・88。2章の楽器）"""
+    s = Song(88, 8)
+    prog = [('F2', 'C3', 'F3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('A2', 'E3', 'A3', 'C4', 'E4'), ('G2', 'D3', 'G3', 'B3', 'D4'),
+            ('F2', 'C3', 'F3', 'A3', 'C4'), ('D3', 'A3', 'D4', 'F4', 'A4'), ('Bb2', 'F3', 'Bb3', 'D4', 'F4'), ('C3', 'G3', 'C4', 'E4', 'G4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for k, pan, v in ((1, -0.3, 0.04), (2, 0.35, 0.05), (3, -0.35, 0.045), (4, 0.25, 0.035)):
+            s.add(st, choir(hz(ch[k]), 4.0 * s.beat, v, 'a', 6, 0.6), pan)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.16), -0.1)
+        for i, k in enumerate([2, 3, 4, 3, 4, 3, 2, 3]):
+            s.add(st + i * 0.5, dulcimer(hz(ch[k]) * 2, 0.06 * rng.uniform(0.8, 1.0)), 0.3 * (1 if i % 2 else -1))
+        for p, v in ((0, 0.42), (1, 0.2), (2, 0.32), (3, 0.16)):
+            s.add(st + p, finger_drum(v), 0.0)
+        s.add(st + 2, pizz(hz(ch[1]), 0.26), -0.15)
+    mel = [(0, 'C5', 2), (2, 'D5', 1), (3, 'E5', 1), (4, 'B4', 3), (7, 'D5', 1), (8, 'C5', 2), (10, 'E5', 2), (12, 'D5', 4),
+           (16, 'F5', 2), (18, 'E5', 1), (19, 'C5', 1), (20, 'A4', 2), (22, 'D5', 2), (24, 'F5', 2), (26, 'D5', 2), (28, 'E5', 2), (30, 'G5', 2)]
+    for p, nn, l in mel:
+        s.add(p, choir(hz(nn), l * s.beat * 0.95, 0.09, 'o', 5, 0.2), 0.15)
+        if p >= 16: s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.07), 0.35)
+    for p in (0.5, 2.5, 5, 9, 12.5, 16.5, 20, 24.5, 27, 30.5):
+        s.add(p, bell(hz(rng.choice(['C6', 'E6', 'G6', 'B5', 'A5'])), 3.0, 0.035), rng.uniform(-0.7, 0.7))
+    return s.render(0.42, 3.4)
+
+
+@song('sketch_ch2_tree_c')
+def sketch_ch2_tree_c():
+    """C 最後の道：世界樹を登る最後の戦い。ダルシマーとリュートが速く刻み、指の太鼓と鳴子・大太鼓が走り、低い角笛が「森の舞」の頭を4拍子で吹く。エルフの声の和音と笛が重なる（シの短調・120。2章の楽器）"""
+    import make_se
+    s = Song(120, 8)
+    prog = [('B2', 'F#3', 'B3', 'D4', 'F#4'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('D3', 'A3', 'D4', 'F#4', 'A4'), ('A2', 'E3', 'A3', 'C#4', 'E4'),
+            ('B2', 'F#3', 'B3', 'D4', 'F#4'), ('E2', 'B2', 'E3', 'G3', 'B3'), ('G2', 'D3', 'G3', 'B3', 'D4'), ('F#2', 'C#3', 'F#3', 'A#3', 'C#4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for i in range(16):
+            s.add(st + i * 0.25, dulcimer(hz(ch[(2, 3, 4, 3)[i % 4]]) * 2, (0.06 if i % 2 else 0.075) * rng.uniform(0.85, 1.0)), 0.3)
+        for i in range(8):
+            s.add(st + i * 0.5, lute(hz(ch[0]) * (1, 1, 2, 1)[i % 4], 0.2 if i % 2 == 0 else 0.15), -0.25)
+        elf_hits(s, st, ((0, True, 0.4), (0.75, True, 0.2), (1, False, 0.2), (2, True, 0.32), (2.5, True, 0.2), (3, False, 0.22)), 0.07)
+        s.add(st, make_se.drum(0.9, 55, 0.5, 0.35) * 0.2, 0.0)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.18), -0.1)
+        s.add(st, choir(hz(ch[2]), 4.0 * s.beat, 0.045, 'a', 6), 0.35); s.add(st, choir(hz(ch[3]), 4.0 * s.beat, 0.04, 'a', 6), -0.35)
+    mel = [(0, 'F#4', 2), (2, 'E4', 1), (3, 'D4', 1), (4, 'B3', 1), (5, 'A3', 1), (6, 'D4', 1), (7, 'C#4', 1),
+           (8, 'D4', 2), (10, 'E4', 1), (11, 'F#4', 1), (12, 'G4', 1), (13, 'F#4', 1), (14, 'E4', 1), (15, 'C#4', 1),
+           (16, 'F#4', 2), (18, 'E4', 1), (19, 'D4', 1), (20, 'B3', 1), (21, 'D4', 1), (22, 'F#4', 2),
+           (24, 'G4', 1), (25, 'F#4', 1), (26, 'E4', 1), (27, 'D4', 1), (28, 'C#4', 2), (30, 'A#3', 2)]
+    for p, nn, l in mel:
+        s.add(p, low_horn(hz(nn), l * s.beat * 0.95, 0.2), -0.15)
+        if p >= 16: s.add(p, flute(hz(nn) * 2, l * s.beat * 0.92, 0.09), 0.35)
+    return s.render(0.34, 2.8)
+
+
+
+def elf_hits(s, st, hits, shake=0.06, offbeats=(0.5, 1.5, 2.5, 3.5)):
+    """2章の打楽器：1章の手太鼓の打ち方（hits）を、指の太鼓に置き換え、裏拍に鳴子を足す"""
+    for p, low, v in hits:
+        s.add(st + p, finger_drum(v * 1.4 if low else v * 0.9), 0.0 if low else 0.15)
+    if shake > 0:
+        for p in offbeats: s.add(st + p, shaker(shake * rng.uniform(0.8, 1.0)), 0.4)
+
+
+# ── 2章の楽器の聞き比べ（2026-11-09。2章の曲が1章の楽器と同じで似て聞こえたため）──
+@song('sketch_ch2_instruments')
+def sketch_ch2_instruments():
+    """2章の新しい楽器を順に：エルフの声（アー・オー）→ リュート → ハンマーダルシマー → 軽い打楽器（鳴子・拍子木・指の太鼓）（シの短調・100）"""
+    s = Song(100, 12)
+    for i, (nn, v) in enumerate((('B3', 'a'), ('D4', 'a'), ('F#4', 'o'), ('A4', 'o'))):
+        s.add(i * 2, choir(hz(nn), 6 * s.beat, 0.2, v), (-0.3, 0.3, -0.2, 0.2)[i])
+    for i, nn in enumerate(['B3', 'F#4', 'D4', 'B4', 'A3', 'E4', 'C#4', 'A4']):
+        s.add(16 + i, lute(hz(nn), 0.4), -0.2)
+    for i, nn in enumerate(['B4', 'D5', 'F#5', 'D5', 'B4', 'D5', 'F#5', 'A5', 'G5', 'F#5', 'E5', 'D5', 'C#5', 'E5', 'F#5', 'A#4']):
+        s.add(24 + i * 0.5, dulcimer(hz(nn), 0.3), 0.2)
+    for b in range(4):
+        st = 32 + b * 4
+        for p in (0, 2): s.add(st + p, finger_drum(0.32), 0.0)
+        for p in (1, 3, 3.5): s.add(st + p, finger_drum(0.18), 0.1)
+        for p in (0.5, 1.5, 2.5, 3.5): s.add(st + p, shaker(0.1), 0.35)
+        for p in (1, 2.75): s.add(st + p, wood(0.16), -0.35)
+    return s.render(0.3, 2.4)
+
+
+def elf_new_bar(s, st, ch, b):
+    """2章の楽器での3拍子の1小節：ダルシマーがきらめき、リュートが2・3拍目、指の太鼓・鳴子・拍子木"""
+    s.add(st, pizz(hz(ch[0]), 0.36), -0.15)
+    for p, j in ((0, 4), (0.5, 3), (1, 2), (1.5, 3), (2, 4), (2.5, 3)):
+        s.add(st + p, dulcimer(hz(ch[j]) * 2, 0.11), 0.3)
+    for p in (1, 2):
+        for k, j in enumerate((2, 3, 4)):
+            s.add(st + p + k * 0.02, lute(hz(ch[j]), 0.17), -0.3)
+    s.add(st, finger_drum(0.3), 0.0); s.add(st + 1, finger_drum(0.14), 0.1); s.add(st + 2, finger_drum(0.18), 0.1)
+    for p in (0.5, 1.5, 2.5): s.add(st + p, shaker(0.07), 0.4)
+    if b % 4 == 3: s.add(st + 2.5, wood(0.13), -0.4)
+    if b % 2 == 0:
+        s.add(st, choir(hz(ch[2]), 6 * s.beat, 0.1, 'a'), -0.35)
+        s.add(st, choir(hz(ch[3]), 6 * s.beat, 0.08, 'a'), 0.35)
+        s.add(st, cello(hz(ch[0]), 6.0 * s.beat, 0.12), -0.1)
+
+
+@song('sketch_ch2_elf_new')
+def sketch_ch2_elf_new():
+    """「森の舞」を2章の楽器で：竪琴と手太鼓の代わりに、ダルシマーのきらめき・リュート・指の太鼓と鳴子、弦の和音の代わりにエルフの声。旋律は笛 → 後半はエルフの声（オー）が重なる（シの短調・3拍子・138）"""
+    s = Song(138, 16, beats=3)
+    for b in range(16):
+        elf_new_bar(s, b * 3, ELF_A[b // 2], b)
+    for p, nn, l in ELF_MEL:
+        s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.12), 0.15)
+        if p >= 24: s.add(p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.12, 'o', 4), -0.1)
+    L = 16 * 3 * s.beat
+    s.add(0, leaves(L + 3.0, 0.04, 3.0), -0.4)
+    return s.render(0.34, 2.8)
 
 
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
