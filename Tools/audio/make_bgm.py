@@ -7348,6 +7348,50 @@ def sketch_ch6_port_c():
     return s.render(0.3, 2.2)
 
 
+# ── 6章ステージ1（港の桟橋）の戦闘（2026-11-10 開発者が選んだ：案C 潮風と積み荷）──
+PORT_PROG = [('B2', 'F#3', 'B3', 'D4'), ('G2', 'D3', 'G3', 'B3'), ('D3', 'A3', 'D4', 'F#4'), ('A2', 'E3', 'A3', 'C#4'),
+             ('B2', 'F#3', 'B3', 'D4'), ('E3', 'B3', 'E4', 'G4'), ('G2', 'D3', 'G3', 'B3'), ('F#2', 'C#3', 'F#3', 'A#3')]
+PORT_TRADE = [('D3', 'A3', 'D4', 'F#4'), ('A2', 'E3', 'A3', 'C#4'), ('G2', 'D3', 'G3', 'B3'), ('A2', 'E3', 'A3', 'C#4')]   # 交易の明るさ（ニの長調）
+PORT_MEL = [(0, 'F#5', 6), (6, 'B5', 3), (9, 'A5', 3), (12, 'G5', 6), (18, 'F#5', 3), (21, 'E5', 3), (24, 'F#5', 6), (30, 'D5', 3), (33, 'E5', 3), (36, 'C#5', 12),
+            (48, 'D5', 6), (54, 'F#5', 3), (57, 'B5', 3), (60, 'G5', 6), (66, 'E5', 3), (69, 'G5', 3), (72, 'B4', 6), (78, 'D5', 3), (81, 'G5', 3), (84, 'A#4', 6), (90, 'C#5', 6)]
+PORT_ANS = [(6, 'D5', 3), (9, 'C#5', 3), (18, 'B4', 3), (21, 'A4', 3), (30, 'B4', 3), (33, 'C#5', 3), (54, 'B4', 3), (57, 'D5', 3), (66, 'C#5', 3), (69, 'B4', 3), (78, 'G4', 3), (81, 'B4', 3)]
+PORT_SAIL = [(0, 'A4', 3), (3, 'D5', 3), (6, 'F#5', 4), (10, 'E5', 2), (12, 'E5', 6), (18, 'C#5', 3), (21, 'A4', 3),
+             (24, 'B4', 3), (27, 'D5', 3), (30, 'G5', 4), (34, 'F#5', 2), (36, 'E5', 9), (45, 'C#5', 3)]   # 帆を上げる旋律（アコーディオン）
+
+
+def port_bar(s, st, ch, drums=1.0):
+    for i in range(12): s.add(st + i, guitar(hz(ch[(0, 1, 2, 3, 2, 1)[i % 6]]), 0.3 if i % 3 == 0 else 0.22), -0.25)
+    for q, k, v in ((0, 'doum', 0.44), (3, 'tek', 0.2), (5, 'ka', 0.14), (6, 'doum', 0.36), (8, 'tek', 0.16), (9, 'tek', 0.22), (11, 'ka', 0.14)): s.add(st + q, darbuka(k, v * drums), 0.05)
+    s.add(st, pizz(hz(ch[0]) / 2, 0.58), 0.0); s.add(st + 6, pizz(hz(ch[1]) / 2, 0.44), 0.0)
+    s.add(st, tremolo(hz(ch[0]), 12 * s.beat, 0.1), -0.1)
+
+
+@song('bgm_battle_ch6_port')
+def bgm_battle_ch6_port():
+    """潮風と積み荷（6章 港の桟橋）：駆ける速い6拍子（12/8・8分＝330・ロの短調→ニの長調・28小節）。ギターが休みなく分散和音で走り、マンドリンのトレモロが潮風のように歌い、アコーディオンが答える。波の音。
+    1〜4 前奏（アコーディオンが低く帆を上げる旋律の頭）／ 5〜12 マンドリンの潮風の旋律 ／ 13〜16 交易の明るさ（ニの長調・アコーディオンが帆を上げる旋律、マンドリンが和音を）／ 17〜24 マンドリンとアコーディオンの掛け合い ／ 25〜28 頂点（マンドリンが高く、アコーディオンと一緒に）"""
+    s = Song(330, 28, beats=12)
+    plan = [PORT_PROG[k] for k in (0, 1, 2, 3)] + PORT_PROG + PORT_TRADE + PORT_PROG + [PORT_PROG[k] for k in (4, 5, 6, 7)]
+    for b, ch in enumerate(plan):
+        st = b * 12
+        port_bar(s, st, ch, 0.8 if b < 4 else 1.0)
+        if b % 4 == 0: s.add(st + 11, coins(0.09), 0.35)
+        if b < 4 or 12 <= b < 16: s.add(st, accordion(hz(ch[2]), 11.5 * s.beat, 0.13), -0.3)
+    for p, nn, l in PORT_SAIL[:7]: s.add(p, accordion(hz(nn) / 2, l * s.beat * 0.9, 0.4), -0.1)   # 1〜4：前奏
+    for p, nn, l in PORT_SAIL[7:]: s.add(p, accordion(hz(nn) / 2, l * s.beat * 0.9, 0.4), -0.1)
+    for p, nn, l in PORT_MEL: mando_trem(s, 48 + p, l * 0.92, hz(nn), 0.32, 0.15)   # 5〜12
+    for p, nn, l in PORT_SAIL: s.add(144 + p, accordion(hz(nn), l * s.beat * 0.9, 0.42), 0.1)   # 13〜16：交易の明るさ
+    for b in range(4):
+        for i in range(4): mando_trem(s, 144 + b * 12 + i * 3, 2.7, hz(PORT_TRADE[b][(1, 2, 3, 2)[i]]) * 2, 0.14, 0.35)
+    for p, nn, l in PORT_MEL: mando_trem(s, 192 + p, l * 0.92, hz(nn), 0.32, 0.15)   # 17〜24：掛け合い
+    for p, nn, l in PORT_ANS: s.add(192 + p, accordion(hz(nn), l * s.beat * 0.9, 0.32), -0.15)
+    for p, nn, l in PORT_MEL[10:]:   # 25〜28：頂点
+        mando_trem(s, 288 + p - 48, l * 0.92, hz(nn) * 2, 0.24, 0.3)
+        s.add(288 + p - 48, accordion(hz(nn), l * s.beat * 0.9, 0.36), -0.1)
+    s.add(0, waves(336 * s.beat, 0.06, 5.6), 0.0)
+    return s.render(0.3, 2.2)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
