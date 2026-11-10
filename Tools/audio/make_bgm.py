@@ -6637,6 +6637,72 @@ def sketch_ch5_knight_c():
     return s.render(0.34, 2.8)
 
 
+KNIGHT_A = [('D2', 'A2', 'D3', 'F3'), ('D2', 'A2', 'D3', 'F3'), ('C2', 'G2', 'C3', 'E3'), ('Bb1', 'F2', 'Bb2', 'D3'),
+            ('G1', 'D2', 'G2', 'Bb2'), ('A1', 'E2', 'A2', 'C#3'), ('D2', 'A2', 'D3', 'F3'), ('A1', 'E2', 'A2', 'C#3')]
+KNIGHT_B = [('Bb1', 'F2', 'Bb2', 'D3'), ('F2', 'C3', 'F3', 'A3'), ('G1', 'D2', 'G2', 'Bb2'), ('D2', 'A2', 'D3', 'F3'),
+            ('Bb1', 'F2', 'Bb2', 'D3'), ('C2', 'G2', 'C3', 'E3'), ('A1', 'E2', 'A2', 'C#3'), ('A1', 'E2', 'A2', 'C#3')]
+KNIGHT_C = [('F2', 'C3', 'F3', 'A3'), ('C2', 'G2', 'C3', 'E3'), ('D2', 'A2', 'D3', 'F3'), ('Bb1', 'F2', 'Bb2', 'D3'),
+            ('F2', 'C3', 'F3', 'A3'), ('G1', 'D2', 'G2', 'Bb2'), ('E2', 'B2', 'E3', 'G#3'), ('A1', 'E2', 'A2', 'C#3')]
+KNIGHT_D = [('D2', 'A2', 'D3', 'F3'), ('Eb2', 'Bb2', 'Eb3', 'G3'), ('D2', 'A2', 'D3', 'F3'), ('Eb2', 'Bb2', 'Eb3', 'G3'),
+            ('C2', 'G2', 'C3', 'Eb3'), ('Bb1', 'F2', 'Bb2', 'D3'), ('E2', 'Bb2', 'E3', 'G3'), ('A1', 'E2', 'A2', 'C#3')]
+KNIGHT_OLD = [(0, 'A3', 2), (2, 'D4', 1), (3, 'F4', 2), (5, 'E4', 1), (6, 'D4', 2), (8, 'C4', 1), (9, 'Bb3', 2), (11, 'D4', 1), (12, 'G3', 3), (15, 'C#4', 3), (18, 'D4', 3), (21, 'E4', 3)]
+KNIGHT_PROUD = [(0, 'D5', 2), (2, 'F5', 1), (3, 'A5', 2), (5, 'G5', 1), (6, 'F5', 2), (8, 'E5', 1), (9, 'F5', 2), (11, 'D5', 1), (12, 'Bb4', 2), (14, 'D5', 1), (15, 'G5', 3), (18, 'E5', 3), (21, 'C#5', 3)]
+
+
+def knight_bar(s, st, ch, mode):
+    """騎士団長の1小節（重い3拍子）。mode：main・rank（隊列：ホルンとトロンボーンが一斉に同じ刻み）・scar（死線：太鼓は心臓のように、刻む弦が厚く）・climax"""
+    scar = mode == 'scar'
+    hits = ((0, 0.46), (1, 0.18), (2, 0.28), (2.5, 0.2)) if not scar else ((0, 0.4), (0.5, 0.22))
+    if mode == 'climax': hits = hits + ((1.5, 0.2),)
+    for p, v in hits: s.add(st + p, timpani(hz('D2') if p == 0 else hz('A1'), v), 0.0)
+    for i in range(6): s.add(st + i * 0.5, spic(hz(ch[0]) * 2 * (1.5 if i == 3 else 1), (0.3 if i % 2 == 0 else 0.2) * (0.8 if scar else 1)), -0.15)
+    s.add(st, cello(hz(ch[0]) * 2, 3 * s.beat, 0.26 if not scar else 0.32), -0.1)
+    if mode == 'rank':   # 隊列：一糸乱れぬ刻み
+        for p in (0, 1, 1.5, 2):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn) * 2, 0.4 * s.beat, 0.24, 0.02), 0.0)
+            s.add(st + p, trombone(hz(ch[1]), 0.4 * s.beat, 0.3, 0.015), -0.2)
+    elif scar:
+        for nn in ch[1:]: s.add(st, horns(hz(nn) * 2, 3 * s.beat * 0.95, 0.2), rng.uniform(-0.3, 0.3))
+    else:
+        for p in (1, 2):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn) * 2, 0.8 * s.beat, 0.22 if mode == 'intro' else 0.15, 0.03), rng.uniform(-0.3, 0.3))
+    s.add(st, tremolo(hz(ch[2]) * 4, 3 * s.beat, 0.08 if not scar else 0.13), 0.3)
+    if scar: s.add(st, tremolo(hz(ch[3]) * 4, 3 * s.beat, 0.11), -0.3)
+
+
+@song('bgm_boss_ch5_s8')
+def bgm_boss_ch5_s8():
+    """5章ステージ8（騎士団の練兵場）のボス「騎士団長」＋騎士の隊列「死線を越えた剣」（試作B から。号令はトランペットが平和的すぎたので騎士団のトロンボーンに変えた）：
+    頼りになる王国の剣。騎士団を治める威厳と、くぐり抜けてきた死線。ニの短調・重い3拍子（138）・48小節（約1分3秒）で切れ目なくくり返す。白い城壁（4拍子・132）から登場で2秒かけて切り替わる。
+    1〜8 低いホルンが傷だらけの古い旋律を静かな威厳で → 9〜16 トロンボーンが誇り高く受け継ぎ、ホルンが下で →
+    17〜24 騎士の隊列（ヘの長調へ）：ホルンとトロンボーンが一糸乱れず同じ刻み、オーボエが騎士の誇りを高く →
+    25〜32 死線（ニとホ♭がぶつかる）：太鼓は心臓のように、刻む弦が厚く、古い旋律のかけらが低く →
+    33〜40 団長に率いられ、トロンボーンとホルンが古い旋律を一緒に → 41〜48 一番大きく：誇り高い旋律をトロンボーンとホルンとオーボエで、シンバル。頭へ"""
+    s = Song(138, 48, beats=3)
+    secs = [(KNIGHT_A, 'intro'), (KNIGHT_A, 'main'), (KNIGHT_C, 'rank'), (KNIGHT_D, 'scar'), (KNIGHT_A, 'main'), (KNIGHT_B, 'climax')]
+    b = 0
+    for prog, mode in secs:
+        for ch in prog:
+            knight_bar(s, b * 3, ch, mode)
+            if b % 4 == 0 and mode != 'scar': s.add(b * 3, cymbal(0.12), 0.0)
+            b += 1
+    for p, nn, l in KNIGHT_OLD: s.add(p, horns(hz(nn), l * s.beat * 0.95, 1.0), 0.0); s.add(p, horns(hz(nn) / 2, l * s.beat * 0.95, 0.45), 0.1)
+    for p, nn, l in KNIGHT_PROUD:
+        s.add(24 + p, trombone(hz(nn) / 2, l * s.beat * 0.9, 0.32), 0.2); s.add(24 + p, horns(hz(nn) / 2, l * s.beat * 0.95, 0.4), -0.15)
+    timp_roll(s, 45, 3, hz('A1'), 0.08, 0.42)
+    rank = [(0, 'A4', 3), (3, 'G4', 2), (5, 'A4', 1), (6, 'F4', 3), (9, 'G4', 3), (12, 'A4', 2), (14, 'C5', 1), (15, 'D5', 3), (18, 'B4', 3), (21, 'C#5', 3)]
+    for p, nn, l in rank: s.add(48 + p, oboe(hz(nn) * 2, l * s.beat * 0.92, 0.32), 0.25)   # 17〜24：騎士の誇り
+    for p, nn, l in [(0, 'A3', 6), (6, 'G3', 6), (12, 'F3', 6), (18, 'E3', 6)]: s.add(72 + p, horns(hz(nn), l * s.beat * 0.95, 0.6), 0.0)   # 25〜32：古い旋律のかけら
+    for p, nn in ((3, 'Eb5'), (9, 'Eb5'), (15, 'D5'), (21, 'C#5')): s.add(72 + p, oboe(hz(nn), 2.5 * s.beat, 0.26), 0.3)
+    timp_roll(s, 93, 3, hz('A1'), 0.06, 0.4)
+    for p, nn, l in KNIGHT_OLD:   # 33〜40
+        s.add(96 + p, trombone(hz(nn), l * s.beat * 0.9, 0.34), 0.2); s.add(96 + p, horns(hz(nn), l * s.beat * 0.95, 0.5), -0.15)
+    for p, nn, l in KNIGHT_PROUD:   # 41〜48
+        s.add(120 + p, trombone(hz(nn) / 2, l * s.beat * 0.9, 0.34), 0.2); s.add(120 + p, horns(hz(nn) / 2, l * s.beat * 0.95, 0.42), -0.15); s.add(120 + p, oboe(hz(nn), l * s.beat * 0.92, 0.2), 0.35)
+    timp_roll(s, 141, 3, hz('A1'), 0.08, 0.42)
+    return s.render(0.36, 3.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
