@@ -3708,6 +3708,76 @@ def sketch_ch3_foreman_c():
     return s.render(0.36, 3.0)
 
 
+
+# ── 鉱山の親方：A「親方の号令」と C「大地砕き」を合わせた試作（2026-11-09）──
+FOREMAN_ROOTS = ['E2', 'E2', 'G2', 'D2', 'E2', 'C2', 'D2', 'B1']
+FOREMAN_CALLS = [(0, ['E4', 'E4', 'B4']), (8, ['G4', 'G4', 'D5']), (16, ['E4', 'G4', 'B4']), (24, ['D4', 'F#4', 'B4'])]
+FOREMAN_SMASH_MEL = [(0, 'E3', 1.5), (1.5, 'G3', 1.5), (3, 'B3', 1), (4, 'A3', 1.5), (5.5, 'G3', 1.5), (7, 'F#3', 1), (8, 'G3', 1.5), (9.5, 'B3', 1.5), (11, 'E4', 1),
+                     (16, 'E4', 1.5), (17.5, 'D4', 1.5), (19, 'B3', 1), (20, 'A3', 1.5), (21.5, 'C4', 1.5), (23, 'E4', 1), (24, 'D4', 1.5), (25.5, 'B3', 1.5), (27, 'D#4', 1)]
+
+
+def foreman_march(s, st, f):
+    """号令の行進の1小節：毎拍の戦太鼓・戦鎚の一撃（1・3拍目）・裏拍のつるはし・はじく低い弦の8分"""
+    for p in (0, 1, 2, 3): s.add(st + p, war_drum(0.42 if p % 2 == 0 else 0.3), 0.0)
+    s.add(st, forge(0.24, 520), 0.3); s.add(st + 2, forge(0.2, 520), 0.3)
+    for p in (0.5, 1.5, 2.5, 3.5): s.add(st + p, pick(0.1), -0.35)
+    for i in range(8): s.add(st + i * 0.5, pizz(f * 2 * (1, 2)[i % 2], 0.36 if i % 2 == 0 else 0.24), -0.1)
+    s.add(st, cello(f * 2, 4.0 * s.beat, 0.2), -0.1)
+
+
+def foreman_smash(s, st, f, stop):
+    """大地砕きの1小節：「3・3・2」の重い打撃（金管の太い和音つき）。stop なら後半で止まる（地割れ）"""
+    for p in ((0, 1.5, 3) if not stop else (0, 1.5)):
+        s.add(st + p, war_drum(0.52), 0.0); s.add(st + p, forge(0.2, 500), 0.3)
+        for m, pan in ((2, -0.35), (3, 0.35)): s.add(st + p, brass(f * m, 0.9 * s.beat, 0.1), pan)
+        s.add(st + p, pizz(f * 2, 0.42), -0.1)
+    if stop: s.add(st + 2.5, rumble(2.5, 0.22), 0.0)
+    else:
+        for p in (0.5, 1, 2, 2.5, 3.5): s.add(st + p, pick(0.1), -0.35)
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.18), -0.1)
+
+
+def foreman_calls(s, base=0):
+    for p, notes in FOREMAN_CALLS:   # 号令と「オウ！」
+        for i, nn in enumerate(notes): s.add(base + p + i * 0.5, brass(hz(nn), (0.4 if i < 2 else 1.4) * s.beat, 0.17), 0.25)
+        for q in (2.5, 3.5): s.add(base + p + q, dwarf_choir(hz('E3'), 0.4 * s.beat, 0.14, 'a', 0.02), -0.15)
+
+
+@song('sketch_ch3_foreman_ac1')
+def sketch_ch3_foreman_ac1():
+    """A＋C その1「号令と一撃」：号令の行進（2拍子・号令の金管・「オウ！」）を土台に、4小節ごとの終わりに大地砕きの「3・3・2」の打撃と、地割れのように止まる間（ミの短調・132）"""
+    s = Song(132, 8)
+    s.add(0, drone(hz('E2'), 32 * s.beat + 1, 0.4), 0.0)
+    for b, r in enumerate(FOREMAN_ROOTS):
+        f = hz(r)
+        if b % 4 == 3: foreman_smash(s, b * 4, f, True)
+        elif b % 4 == 2: foreman_smash(s, b * 4, f, False)
+        else: foreman_march(s, b * 4, f)
+    foreman_calls(s)
+    for p, nn, l in [(4, 'B3', 1), (5, 'D4', 1), (6, 'E4', 2), (20, 'G4', 1), (21, 'F#4', 1), (22, 'E4', 2)]:
+        s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.12, 'o', 0.06), 0.0); s.add(p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.1), -0.2)
+    for p, nn, l in FOREMAN_SMASH_MEL:   # 打撃の所は男声が力強く
+        if 8 <= p % 16 < 16:
+            s.add(p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.12, 'o', 0.05), 0.0); s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.07, 'u', 0.05), 0.0)
+    return s.render(0.35, 2.9)
+
+
+@song('sketch_ch3_foreman_ac2')
+def sketch_ch3_foreman_ac2():
+    """A＋C その2「大地を砕く号令」：大地砕きの「3・3・2」の重い打撃を土台に、男声合唱の力強い旋律、そのすき間に親方の号令（金管）と「オウ！」が入る。4小節ごとに地割れの間（ミの短調・126）"""
+    s = Song(126, 8)
+    s.add(0, drone(hz('E2'), 32 * s.beat + 1, 0.4), 0.0)
+    for b, r in enumerate(FOREMAN_ROOTS):
+        foreman_smash(s, b * 4, hz(r), b % 4 == 3)
+        for p in (1, 2.5): s.add(b * 4 + p, war_drum(0.24), 0.0)   # 号令の行進の勢い
+    for p, nn, l in FOREMAN_SMASH_MEL:
+        s.add(p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.12, 'o', 0.05), 0.0); s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.07, 'u', 0.05), 0.0)
+    for p, notes in ((12, ['E4', 'E4', 'B4']), (28, ['D4', 'F#4', 'B4'])):   # すき間の号令
+        for i, nn in enumerate(notes): s.add(p + i * 0.5, brass(hz(nn), (0.4 if i < 2 else 1.4) * s.beat, 0.17), 0.25)
+        for q in (2.5, 3.5): s.add(p + q, dwarf_choir(hz('E3'), 0.4 * s.beat, 0.14, 'a', 0.02), -0.15)
+    return s.render(0.36, 3.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
