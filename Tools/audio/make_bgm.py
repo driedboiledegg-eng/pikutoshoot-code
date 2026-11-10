@@ -4902,6 +4902,74 @@ def bgm_boss_ch4_s4():
     return s.render(0.32, 2.6)
 
 
+
+# ── 4章ステージ8（機関庫）のボス「機関長」（ドワーフ）＋機械工の厚い陣形の試作：凍える工場（ホの明るいドリア・4拍子・126）から切り替わる ──
+@song('sketch_ch4_engineer_a')
+def sketch_ch4_engineer_a():
+    """A 全速前進：機関長が機関車の釜を全開にする。蒸気の息が速い2拍子で駆け、汽笛が何度も鳴り、オルガンが力強く、フィドルが勢いよく（イのミクソリディア・152）"""
+    s = Song(152, 8)
+    prog = [('A2', 'E3', 'C#4'), ('A2', 'E3', 'C#4'), ('G2', 'D3', 'B3'), ('A2', 'E3', 'C#4'), ('D3', 'A3', 'F#4'), ('G2', 'D3', 'B3'), ('A2', 'E3', 'C#4'), ('E3', 'B3', 'G#4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for i in range(16): s.add(st + i * 0.25, piston(0.16 if i % 2 == 0 else 0.08), -0.3 if i % 4 < 2 else 0.3)
+        for p, v in ((0, 0.24), (1, 0.18), (2, 0.22), (3, 0.18), (3.5, 0.12)): s.add(st + p, snare(v), 0.1)
+        for p in (1.75, 3.75): s.add(st + p, tick(0.08, False), 0.0)
+        for i in range(8): s.add(st + i * 0.5, pizz(hz(ch[0]) * (1, 2)[i % 2], 0.36 if i % 2 == 0 else 0.24), -0.1)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.15), -0.1)
+        for p in (0, 2):
+            for k, nn in enumerate(ch[1:]): s.add(st + p, organ(hz(nn), 1.8 * s.beat, 0.45), (-0.3, 0.3)[k])
+    mel = [(0, 'E5', 1), (1, 'A5', 1), (2, 'C#6', 1), (3, 'B5', 1), (4, 'A5', 1), (5, 'G5', 1), (6, 'E5', 2), (8, 'F#5', 1), (9, 'G5', 1), (10, 'A5', 1), (11, 'B5', 1), (12, 'C#6', 4),
+           (16, 'D6', 1), (17, 'C#6', 1), (18, 'B5', 1), (19, 'A5', 1), (20, 'G5', 1), (21, 'A5', 1), (22, 'B5', 2), (24, 'A5', 1), (25, 'G5', 1), (26, 'F#5', 1), (27, 'E5', 1), (28, 'G#5', 4)]
+    for p, nn, l in mel:
+        s.add(p, fiddle(hz(nn) / 2, l * s.beat * 0.9, 0.25), 0.15)
+    for p in (0, 8, 16, 24): s.add(p, whistle(560 if p % 16 == 0 else 620, 1.2, 0.09), 0.5)
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch4_engineer_b')
+def sketch_ch4_engineer_b():
+    """B 鉄の巨人たち：機械工の厚い陣形が、重い足取りで迫る3拍子。蒸気の吹き出し、低いオルガンと低い弦、小太鼓は重く、フィドルが太く誇り高い旋律（ハの長調・100）"""
+    s = Song(100, 16, beats=3)
+    prog = [('C3', 'G3', 'E4'), ('C3', 'G3', 'E4'), ('F2', 'C3', 'A3'), ('G2', 'D3', 'B3'), ('A2', 'E3', 'C4'), ('F2', 'C3', 'A3'), ('D3', 'A3', 'F4'), ('G2', 'D3', 'B3')]
+    for b in range(16):
+        ch = prog[b // 2]; st = b * 3
+        s.add(st, snare(0.24), 0.1); s.add(st + 1, snare(0.1), 0.1); s.add(st + 2, snare(0.14), 0.1)
+        s.add(st, piston(0.2), -0.3); s.add(st + 1.5, piston(0.1), 0.3)
+        if b % 4 == 3: s.add(st + 1, steam(0.08), rng.uniform(-0.5, 0.5))
+        s.add(st, pizz(hz(ch[0]), 0.42), -0.1); s.add(st + 2, pizz(hz(ch[1]), 0.3), -0.1)
+        s.add(st + 1, tick(0.07, False), 0.35)
+        if b % 2 == 0:
+            s.add(st, cello(hz(ch[0]), 6 * s.beat, 0.2), -0.1)
+            for k, nn in enumerate(ch): s.add(st, organ(hz(nn) / (2 if k == 0 else 1), 6 * s.beat, 0.45), (-0.3, 0.0, 0.3)[k])
+    mel = [(0, 'G4', 2), (2, 'C5', 1), (3, 'E5', 3), (6, 'D5', 2), (8, 'C5', 1), (9, 'B4', 3), (12, 'A4', 2), (14, 'C5', 1), (15, 'F5', 3), (18, 'E5', 2), (20, 'D5', 1), (21, 'G4', 3),
+           (24, 'E5', 2), (26, 'G5', 1), (27, 'E5', 3), (30, 'C5', 2), (32, 'E5', 1), (33, 'A5', 3), (36, 'F5', 2), (38, 'E5', 1), (39, 'D5', 3), (42, 'B4', 3), (45, 'D5', 3)]
+    for p, nn, l in mel:
+        s.add(p, fiddle(hz(nn) / 2, l * s.beat * 0.95, 0.26), 0.15)
+    return s.render(0.36, 3.0)
+
+
+@song('sketch_ch4_engineer_c')
+def sketch_ch4_engineer_c():
+    """C 鉄の歯車：大きな機械が噛み合って回る7拍子（2・2・3）。歯車の刻みと蒸気の息が組み合わさり、オルガンの短い和音、フィドルとチェレスタが機械の中を駆ける（ホのドリア・8分＝264）"""
+    s = Song(264, 8, beats=14)
+    prog = [('E3', 'B3', 'G4'), ('D3', 'A3', 'F#4'), ('C3', 'G3', 'E4'), ('D3', 'A3', 'F#4'), ('E3', 'B3', 'G4'), ('A2', 'E3', 'C#4'), ('C3', 'G3', 'E4'), ('B2', 'F#3', 'D#4')]
+    for b, ch in enumerate(prog):
+        st = b * 14
+        for p, v in ((0, 0.24), (2, 0.14), (4, 0.2), (7, 0.22), (9, 0.14), (11, 0.2), (13, 0.1)): s.add(st + p, snare(v), 0.1)
+        for p in (0, 2, 4, 7, 9, 11): s.add(st + p, piston(0.15 if p in (0, 7) else 0.09), -0.3)
+        for i in range(14): s.add(st + i, tick(0.06 if i in (0, 4, 7, 11) else 0.035, i % 2 == 0), 0.35)
+        for p in (0, 4, 7, 11):
+            for k, nn in enumerate(ch[1:]): s.add(st + p, organ(hz(nn), 1.6 * s.beat, 0.42), (-0.3, 0.3)[k])
+        for p in (0, 2, 4, 7, 9, 11): s.add(st + p, pizz(hz(ch[0]) * (2 if p in (2, 9) else 1), 0.36), -0.1)
+        s.add(st, cello(hz(ch[0]), 14 * s.beat, 0.14), -0.1)
+    mel = [(0, 'B4', 4), (4, 'E5', 3), (7, 'D5', 4), (11, 'B4', 3), (14, 'A4', 7), (21, 'B4', 4), (25, 'C5', 3), (28, 'E5', 7), (35, 'D5', 4), (39, 'F#5', 3),
+           (56, 'G5', 4), (60, 'F#5', 3), (63, 'E5', 7), (70, 'D5', 4), (74, 'B4', 3), (77, 'C#5', 7), (84, 'E5', 4), (88, 'G5', 3), (91, 'F#5', 7), (98, 'E5', 7), (105, 'D#5', 7)]
+    for p, nn, l in mel:
+        s.add(p, fiddle(hz(nn) / 2, l * s.beat * 0.95, 0.25), 0.15)
+    for p in range(0, 112, 7): s.add(p + 5, celesta(hz(('E6', 'B5', 'G5', 'D6')[(p // 7) % 4]) / 2, 0.08), -0.4)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
