@@ -3560,6 +3560,67 @@ def sketch_ch3_furnace_c():
     return s.render(0.42, 3.4)
 
 
+
+# ── 3章ステージ9・12（溶鉱炉・山の王座）：試作B「炉の鼓動」を仕上げる ──
+FURN_A = ['D2', 'D2', 'Eb2', 'D2', 'Bb1', 'C2', 'Eb2', 'A1']
+FURN_C = ['G1', 'G1', 'Ab1', 'G1', 'Eb2', 'D2', 'C2', 'A1']
+FURN_CHANT = [(0, 'D3', 1), (1, 'D3', 1), (2, 'F3', 1), (3, 'E3', 1), (4, 'D3', 2), (6, 'A2', 2), (8, 'D3', 1), (9, 'F3', 1), (10, 'G3', 1), (11, 'A3', 1), (12, 'G3', 4),
+              (16, 'A3', 1), (17, 'A3', 1), (18, 'Bb3', 1), (19, 'A3', 1), (20, 'G3', 2), (22, 'F3', 2), (24, 'G3', 1), (25, 'F3', 1), (26, 'E3', 1), (27, 'C#3', 1), (28, 'D3', 4)]
+
+
+@song('bgm_battle_ch3_furnace')
+def bgm_battle_ch3_furnace():
+    """3章ステージ9・12（溶鉱炉・山の王座）「炉の鼓動」（試作B から）：レの短調・132・32小節（約58秒）で切れ目なくくり返す。
+    1〜8 休まず動く工房：はじく低い弦が16分で走り続け、金床が重く速く打ち、男声合唱が力強く唱える・金管の短い叫び・炉の火 →
+    9〜16 金管の角笛が旋律を吹き、男声が5度で重なる・太鼓が増える → 17〜24 溶けた鉄（ソ→ラ♭…）：刻みが8分に落ち、太鼓は半分の速さで重く、ふいごの息・金管が低くうなる →
+    25〜32 唱えと金管が一緒に、全部の太鼓で頭へ"""
+    s = Song(132, 32)
+    roots = FURN_A + FURN_A + FURN_C + FURN_A
+    L = 32 * 4 * s.beat
+    s.add(0, drone(hz('D2'), L + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 4; f = hz(r); sec = b // 8
+        if sec == 2:
+            for i in range(8): s.add(st + i * 0.5, pizz(f * 2 * (1, 2)[i % 2], 0.34 if i % 2 == 0 else 0.22), -0.1)
+            s.add(st, war_drum(0.52), 0.0); s.add(st + 2.5, war_drum(0.32), 0.0)
+            s.add(st + 1, forge(0.24, 480), 0.3)
+            s.add(st + 3, bellows(0.07), -0.4)
+            s.add(st, dwarf_choir(f * 2, 4.0 * s.beat, 0.07, 'u', 0.5), 0.2); s.add(st, dwarf_choir(f * 3, 4.0 * s.beat, 0.05, 'u', 0.5), -0.3)
+        else:
+            for i in range(16):
+                s.add(st + i * 0.25, pizz(f * 2 * (1, 1, 2, 1)[i % 4], 0.3 if i % 4 == 0 else 0.18), -0.1)
+            s.add(st, war_drum(0.45), 0.0); s.add(st + 1.5, war_drum(0.25), 0.0); s.add(st + 2, war_drum(0.36), 0.0); s.add(st + 3.5, war_drum(0.22), 0.0)
+            if sec in (1, 3): s.add(st + 0.75, war_drum(0.16), 0.0); s.add(st + 2.75, war_drum(0.16), 0.0)
+            for p in (1, 3): s.add(st + p, forge(0.22, 560), 0.35)
+            for p in (1.75, 3.75): s.add(st + p, forge(0.12, 700), -0.35)
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.18), -0.1)
+        if b == 31:
+            for p in (3.25, 3.5, 3.75): s.add(st + p, war_drum(0.2), 0.0)
+    for base in (0, 96):
+        for p, nn, l in FURN_CHANT:
+            g = 1.0 if base == 0 else 1.5
+            s.add(base + p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.12 * g, 'o', 0.05), 0.0)
+            s.add(base + p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.07 * g, 'u', 0.05), 0.0)
+            if base == 96:
+                s.add(base + p, brass(hz(nn), l * s.beat * 0.95, 0.18), 0.25)
+                s.add(base + p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.1), -0.25)
+        for p in (7, 15, 23, 31):   # 金管の叫び
+            s.add(base + p, brass(hz('D4'), 0.4 * s.beat, 0.14), 0.3); s.add(base + p + 0.5, brass(hz('A3'), 0.4 * s.beat, 0.14), 0.3)
+    melB = [(0, 'A3', 1.5), (1.5, 'D4', .5), (2, 'D4', 1), (3, 'E4', 1), (4, 'F4', 2), (6, 'E4', 1), (7, 'D4', 1), (8, 'C4', 1.5), (9.5, 'D4', .5), (10, 'E4', 1), (11, 'G4', 1), (12, 'A4', 4),
+            (16, 'A4', 1.5), (17.5, 'G4', .5), (18, 'F4', 1), (19, 'D4', 1), (20, 'C4', 1), (21, 'D4', 1), (22, 'F4', 2), (24, 'G4', 1), (25, 'F4', 1), (26, 'E4', 1), (27, 'C#4', 1), (28, 'D4', 4)]
+    for p, nn, l in melB:   # 9〜16：金管の旋律、男声が5度下で（25〜32 でも金管が重なる）
+        s.add(32 + p, brass(hz(nn), l * s.beat * 0.95, 0.15), 0.15)
+        s.add(32 + p, dwarf_choir(hz(nn) / 1.5, l * s.beat * 0.95, 0.08, 'o', 0.05), -0.1)
+        s.add(96 + p, brass(hz(nn), l * s.beat * 0.95, 0.13), 0.35)
+    groan = [(0, 'G3', 3), (3, 'Ab3', 1), (4, 'G3', 2), (6, 'D3', 2), (8, 'Eb3', 2), (10, 'C3', 2), (12, 'D3', 4),
+             (16, 'Eb3', 2), (18, 'F3', 1), (19, 'G3', 1), (20, 'Ab3', 3), (23, 'G3', 1), (24, 'F3', 2), (26, 'Eb3', 2), (28, 'C#3', 4)]
+    for p, nn, l in groan:   # 17〜24：金管が低くうなる
+        s.add(64 + p, brass(hz(nn), l * s.beat * 0.95, 0.2, 0.2), 0.1)
+    s.add(0, fire(L + 3.0, 0.045), -0.4)
+    s.add(64, rumble(5.0, 0.22), 0.0)
+    return s.render(0.34, 2.8)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
