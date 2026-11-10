@@ -7471,6 +7471,61 @@ def sketch_ch6_mkt_c():
     return s.render(0.3, 2.2)
 
 
+# ── 6章の基本の曲（ステージ2〜4 魚市場・倉庫街・傭兵の酒場）の戦闘（2026-11-10 開発者が選んだ：案A 金貨の市場）──
+MKT_PROG = [('E3', 'G#3', 'B3'), ('E3', 'G#3', 'B3'), ('F3', 'A3', 'C4'), ('E3', 'G#3', 'B3'), ('D3', 'F3', 'A3'), ('C3', 'E3', 'G3'), ('F3', 'A3', 'C4'), ('E3', 'G#3', 'B3')]
+MKT_HAGGLE = [('A2', 'C3', 'E3'), ('A2', 'C3', 'E3'), ('D3', 'F3', 'A3'), ('E3', 'G#3', 'B3'), ('F3', 'A3', 'C4'), ('D3', 'F3', 'A3'), ('E3', 'G#3', 'B3'), ('E3', 'G#3', 'B3')]   # 値切り合い（イの和声的短音階）
+MKT_MEL = [(0, 'E5', 0.5), (0.5, 'F5', 0.5), (1, 'G#5', 1), (2, 'A5', 0.5), (2.5, 'G#5', 0.5), (3, 'F5', 1), (4, 'E5', 1.5), (5.5, 'D5', 0.5), (6, 'C5', 0.5), (6.5, 'D5', 0.5), (7, 'E5', 1),
+           (8, 'F5', 0.5), (8.5, 'E5', 0.5), (9, 'F5', 0.5), (9.5, 'A5', 0.5), (10, 'G#5', 1), (11, 'F5', 0.5), (11.5, 'E5', 0.5), (12, 'D5', 1), (13, 'C5', 0.5), (13.5, 'B4', 0.5), (14, 'E5', 2)]
+MKT_CALL = [(0, 'A4', 0.5), (0.5, 'B4', 0.5), (1, 'C5', 1), (4, 'B4', 0.5), (4.5, 'C5', 0.5), (5, 'D5', 1), (8, 'D5', 0.5), (8.5, 'E5', 0.5), (9, 'F5', 1), (12, 'E5', 1), (13, 'G#4', 1),
+            (16, 'C5', 0.5), (16.5, 'D5', 0.5), (17, 'E5', 1), (20, 'D5', 0.5), (20.5, 'E5', 0.5), (21, 'F5', 1)]   # 売り手（クラリネット）
+MKT_ANSWER = [(2, 'E5', 0.5), (2.5, 'D5', 0.5), (3, 'C5', 1), (6, 'C5', 0.5), (6.5, 'B4', 0.5), (7, 'A4', 1), (10, 'A5', 0.5), (10.5, 'G#5', 0.5), (11, 'F5', 1), (14, 'B4', 1), (15, 'E5', 1),
+              (18, 'F5', 0.5), (18.5, 'E5', 0.5), (19, 'C5', 1), (22, 'E5', 0.5), (22.5, 'D5', 0.5), (23, 'A4', 1)]   # 買い手（アコーディオン）
+MKT_DEAL = [(24, 'B4', 1), (25, 'C5', 1), (26, 'D5', 1), (27, 'F5', 1), (28, 'E5', 4)]   # 話がまとまる（2人一緒に）
+
+
+def mkt_bar(s, st, ch, drums=1.0, gtr=1.0):
+    for q, k in ((0, 'doum'), (0.75, 'ka'), (1, 'tek'), (1.5, 'tek'), (2, 'doum'), (2.5, 'ka'), (3, 'tek'), (3.5, 'ka')): s.add(st + q, darbuka(k, (0.44 if k == 'doum' else 0.22) * drums), 0.15)
+    for q, dn, v in ((0, True, 0.3), (0.75, False, 0.16), (1.5, True, 0.26), (2.5, True, 0.26), (3, False, 0.16), (3.5, True, 0.22)): strum(s, st + q, ch6_chord(ch), v * gtr, dn, -0.3, 0.008)
+    s.add(st, pizz(hz(ch[0]) / 2, 0.58), 0.0); s.add(st + 1.5, pizz(hz(ch[0]) / 2, 0.42), 0.0); s.add(st + 2.5, pizz(hz(ch[2]) / 2, 0.42), 0.0)
+    s.add(st, accordion(hz(ch[0]), 3.8 * s.beat, 0.1), -0.3)
+
+
+def mkt_mel(s, base, mult=1, vel=0.3, pan=0.2):
+    for p, nn, l in MKT_MEL:
+        if l >= 1: mando_trem(s, base + p, l * 0.9, hz(nn) * mult, vel, pan)
+        else: s.add(base + p, mandolin(hz(nn) * mult, vel * 1.2), pan)
+
+
+@song('bgm_battle_ch6')
+def bgm_battle_ch6():
+    """金貨の市場（6章の基本の曲 ステージ2〜4 魚市場・倉庫街・傭兵の酒場）：にぎやかな速い4拍子（156・40小節）。ダルブッカが市場の雑踏のように刻み、ギターが鋭くかき鳴らし、金貨がチャリッと。マンドリンが交易の国の旋律（ホのフリギア・ドミナント）を駆ける。
+    1〜4 前奏（クラリネットが低く呼び込み）／ 5〜12 マンドリンの旋律 ／ 13〜20 値切り合い（イの短調。売り手のクラリネットと買い手のアコーディオンが掛け合い、最後は話がまとまって一緒に）／ 21〜28 旋律が戻り、クラリネットが下で重なる ／ 29〜32 太鼓が畳みかけ、マンドリンが和音を駆け上がる ／ 33〜40 頂点（マンドリンが高く、アコーディオンと一緒に）"""
+    s = Song(156, 40)
+    plan = [MKT_PROG[k] for k in (0, 1, 2, 3)] + MKT_PROG + MKT_HAGGLE + MKT_PROG + [MKT_PROG[k] for k in (0, 2, 0, 2)] + MKT_PROG
+    for b, ch in enumerate(plan):
+        st = b * 4
+        mkt_bar(s, st, ch, 0.85 if b < 4 else 1.0, 1.15 if 28 <= b < 32 else 1.0)
+        if b % 2 == 1: s.add(st + 3.5, coins(0.1), 0.35)
+        if 28 <= b < 32:   # 畳みかける太鼓と駆け上がる和音
+            for q in (0.25, 1.25, 2.25, 3.25): s.add(st + q, darbuka('ka', 0.12 + 0.03 * (b - 28)), -0.15)
+            for i in range(4): mando_trem(s, st + i, 0.9, hz(ch[i % 3]) * (2 if i < 3 else 4), 0.2 + 0.02 * (b - 28), 0.3)
+    for p, nn, l in [(0, 'B3', 4), (4, 'G#3', 4), (8, 'A3', 4), (12, 'G#3', 2), (14, 'B3', 2)]: s.add(p, clarinet(hz(nn), l * s.beat * 0.9, 0.42), -0.15)   # 1〜4
+    for p, nn, l in [(0, 'E4', 8), (8, 'F4', 4), (12, 'E4', 4)]: s.add(p, accordion(hz(nn), l * s.beat * 0.9, 0.16), 0.25)
+    mkt_mel(s, 16); mkt_mel(s, 32)   # 5〜12
+    for p, nn, l in MKT_CALL: s.add(48 + p, clarinet(hz(nn), l * s.beat * 0.85, 0.44), -0.2)   # 13〜20
+    for p, nn, l in MKT_ANSWER: s.add(48 + p, accordion(hz(nn), l * s.beat * 0.85, 0.4), 0.2)
+    for p, nn, l in MKT_DEAL:
+        s.add(48 + p, clarinet(hz(nn), l * s.beat * 0.9, 0.36), -0.2); s.add(48 + p, accordion(hz(nn), l * s.beat * 0.9, 0.32), 0.2)
+        mando_trem(s, 48 + p, l * 0.9, hz(nn) * 2, 0.18, 0.35)
+    for base in (80, 96):   # 21〜28
+        mkt_mel(s, base)
+        for p, nn, l in MKT_MEL: s.add(base + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.28), -0.1)
+    for p, nn, l in [(0, 'E4', 4), (4, 'F4', 4), (8, 'G#4', 4), (12, 'A4', 2), (14, 'B4', 2)]: s.add(112 + p, accordion(hz(nn), l * s.beat * 0.9, 0.3), -0.1)   # 29〜32
+    for base in (128, 144):   # 33〜40：頂点
+        mkt_mel(s, base, 2, 0.24, 0.3)
+        for p, nn, l in MKT_MEL: s.add(base + p, accordion(hz(nn), l * s.beat * 0.9, 0.3), -0.1)
+    return s.render(0.28, 2.0)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
