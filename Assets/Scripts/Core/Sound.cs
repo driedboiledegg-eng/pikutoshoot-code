@@ -80,8 +80,8 @@ public static class Sound
         { 1, new[] { "wild", "wild", "wild", null, null, null, null, null, "forest", "forest", "forest", "den" } },
         // 2章：1〜4 草原と川（森の外の草原・花の丘・河原・浅瀬の渡し）／ 5〜7 エルフの森（章の基本の曲 bgm_battle_ch2）／ 8 樹上の里 ／ 9〜11 光る森 ／ 12 世界樹
         { 2, new[] { "meadow", "meadow", "meadow", "meadow", null, null, null, "village", "glow", "glow", "glow", "tree" } },
-        // 3章：1〜4・11 渓谷と鉱山（章の基本の曲 bgm_battle_ch3）／ 5〜6 洞窟。7〜10・12 は舞台の曲ができるまで章の基本の曲
-        { 3, new[] { null, null, null, null, "cave", "cave", null, null, null, null, null, null } },
+        // 3章：1〜4・11 渓谷と鉱山（章の基本の曲 bgm_battle_ch3）／ 5〜6 洞窟 ／ 7〜8・10 鍛冶の街。9・12 は舞台の曲ができるまで章の基本の曲
+        { 3, new[] { null, null, null, null, "cave", "cave", "town", "town", null, "town", null, null } },
     };
 
     // 今のステージの章（0〜）と何番目（1〜）。分からなければ (-1, 0)

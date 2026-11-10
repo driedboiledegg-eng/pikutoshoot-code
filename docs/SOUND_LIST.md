@@ -33,11 +33,12 @@
 | `bgm_boss_ch2_s8` | 2章ステージ8のボス（守り人と樹の巫女）「巫女の結界」。登場で2秒かけて切り替わる | 自作 |
 | `bgm_battle_ch3` | 3章の基本の曲（ステージ1〜4・11：渓谷と鉱山）「坑道の労働歌」。舞台の曲が無い3章のステージもこれ | 自作 |
 | `bgm_battle_ch3_cave` | 3章ステージ5〜6（水晶の坑・地下水脈）「地下水脈」 | 自作 |
+| `bgm_battle_ch3_town` | 3章ステージ7〜8・10（鍛冶の街の門・炉の広場・職人通り）「酒場の歌」 | 自作 |
 | `bgm_boss_ch2_s12` | 2章ステージ12のボス（エルフの王子の分身）「対の近衛剣」。登場で2秒かけて切り替わる | 自作 |
 | `bgm_battle_ch2_tree` | 2章ステージ12（世界樹）「世界樹の威容」。森の舞の旋律を荘厳な3拍子で | 自作 |
 | `bgm_boss` | ボス・中ボスの Wave | — |
 
-- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den。2章：1〜4 meadow・8 village・9〜11 glow・12 tree。3章：5〜6 cave）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
+- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den。2章：1〜4 meadow・8 village・9〜11 glow・12 tree。3章：5〜6 cave・7〜8・10 town）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
 - ボスの Wave は「今の曲に重ねる音 `<曲>_boss`（あれば上げて重厚にする）→ ステージ専用 `bgm_boss_ch<章>_s<何番目>` → 章 `bgm_boss_ch<章>` → `bgm_boss`」の順（Sound.StartBossBgm）
 - ボス・中ボスの Wave で `bgm_boss` があれば切り替える
 
