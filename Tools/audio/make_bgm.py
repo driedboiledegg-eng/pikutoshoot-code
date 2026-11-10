@@ -5321,6 +5321,235 @@ def bgm_boss_ch4_s12():
     return s.render(0.32, 2.6)
 
 
+
+# ━━━━━━━━━━ 5章「学問の大陸」（2026-11-09）━━━━━━━━━━
+# 人間が中心の、法と統治のしっかりした一番人口の多い王国。住みやすくのどか。王道ファンタジーの王国の楽団：
+# トランペットのファンファーレ・騎士のホルンの合奏・のどかなオーボエ・学院のチェンバロ・ティンパニ・シンバル・城の鐘・宿場町のタンバリン。1〜4章の主役の楽器は使わない
+def trumpet(f, dur, vel=0.4, att=0.035):
+    """王国のトランペット（ファンファーレ）：3章の角笛より速く立ち上がり、高く輝く。吹き始めの唇の「パッ」。耳に刺さる帯は抑える"""
+    import make_se
+    d = dur + 0.3
+    n = n_of(d); t = np.arange(n) / SR
+    env = np.clip(t / att, 0, 1) * np.clip((d - t) / 0.25, 0, 1) * (1 + 0.15 * np.exp(-t / 0.08))
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.6 * t + rng.uniform(0, 6.3)) * np.clip((t - 0.35) / 0.4, 0, 1)
+    ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    out = np.zeros(n)
+    for k in range(1, 24):
+        if f * k > 4500: break
+        bell_ = 1 + 0.9 * np.exp(-((f * k - 1300) / 450) ** 2)   # ラッパの朝顔の響き
+        out += bell_ / k ** 0.8 * env ** (1 + 0.12 * (k - 1)) * np.sin(k * ph + rng.uniform(0, 6.3))
+    lip = bp(noise(0.03), f, min(f * 4, 3000)) * np.exp(-np.arange(n_of(0.03)) / SR / 0.008) * 0.3
+    out[:len(lip)] += lip
+    return lp(make_se.tame(out, 12), 4200, 2) * vel * 0.35
+
+
+def horns(f, dur, vel=0.4, att=0.15):
+    """騎士のホルンの合奏：4本が少しずつずれて重なる、温かく気高い音。高い倍音は少なく、丸い"""
+    d = dur + 0.5
+    n = n_of(d); t = np.arange(n) / SR
+    env = np.clip(t / att, 0, 1) ** 1.3 * np.clip((d - t) / 0.4, 0, 1)
+    out = np.zeros(n)
+    for v in range(4):
+        vib = 1 + 0.003 * np.sin(2 * np.pi * rng.uniform(4.5, 5.2) * t + rng.uniform(0, 6.3)) * np.clip((t - 0.3) / 0.5, 0, 1)
+        ph = 2 * np.pi * np.cumsum(f * 2 ** (rng.uniform(-6, 6) / 1200) * vib) / SR
+        for k in range(1, 16):
+            if f * k > 2500: break
+            out += np.exp(-k * f / 900) / k ** 0.5 * env ** (1 + 0.2 * (k - 1)) * np.sin(k * ph + rng.uniform(0, 6.3))
+    return lp(out / 4, 2200, 2) * vel * 0.6
+
+
+def oboe(f, dur, vel=0.4):
+    """オーボエ：鼻にかかった細く甘い葦の音。麦畑ののどかさにも、悲しみにも。少し深い揺れ"""
+    import make_se
+    d = dur + 0.2
+    n = n_of(d); t = np.arange(n) / SR
+    vib = 1 + 0.005 * np.sin(2 * np.pi * 5.3 * t + rng.uniform(0, 6.3)) * np.clip((t - 0.2) / 0.3, 0, 1)
+    ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    out = np.zeros(n)
+    for k in range(1, 20):
+        if f * k > 4500: break
+        form = 0.3 + 1.0 * np.exp(-((f * k - 1100) / 350) ** 2) + 0.25 * np.exp(-((f * k - 2900) / 500) ** 2)   # 鼻にかかる響き
+        out += form / k ** 0.5 * np.sin(k * ph + rng.uniform(0, 6.3))
+    breath = bp(pink(d), 900, 3000) * 0.03
+    env = np.clip(t / 0.05, 0, 1) * np.clip((d - t) / 0.15, 0, 1) * (1 + 0.04 * np.sin(2 * np.pi * 0.6 * t))
+    return lp(make_se.tame((out * 0.18 + breath) * env, 12), 4000, 2) * vel * 1.8
+
+
+def harpsichord(f, vel=0.3):
+    """チェンバロ（学院の鍵盤）：爪で弦をはじく、細く明るい音。2本の弦が少しずれる。すぐ消える"""
+    import make_se
+    d = 1.6
+    n = n_of(d); t = np.arange(n) / SR
+    out = np.zeros(n)
+    tau0 = 1.0 * (220 / f) ** 0.5
+    for s_ in range(2):
+        det = 2 ** (rng.uniform(-3, 3) / 1200)
+        for k in range(1, 22):
+            fk = f * k * det
+            if fk > 5000: break
+            out += abs(np.sin(np.pi * k * 0.1)) / k ** 0.7 * np.sin(2 * np.pi * fk * t + rng.uniform(0, 6.3)) * np.exp(-t / (tau0 / (1 + 0.25 * (k - 1))))
+    out *= np.clip(t / 0.001, 0, 1)
+    jack = lp(noise(0.01), 3000, 2) * np.exp(-np.arange(n_of(0.01)) / SR / 0.002) * 0.1
+    out[:len(jack)] += jack
+    return lp(make_se.tame(out / 2, 14), 4500, 2) * vel * 0.4
+
+
+def timpani(f, vel=0.4):
+    """ティンパニ：音程のある大きな釜の太鼓。柔らかいばちの「ドン」と、皮の倍音（1・1.5・2・2.5倍あたり）が長く響く"""
+    d = 2.2
+    n = n_of(d); t = np.arange(n) / SR
+    out = np.zeros(n)
+    for r, a, tau in ((1.0, 1.0, 0.9), (1.5, 0.5, 0.6), (1.98, 0.3, 0.45), (2.44, 0.15, 0.3), (2.9, 0.08, 0.2)):
+        out += a * np.sin(2 * np.pi * f * r * t * (1 + 0.01 * np.exp(-t / 0.05)) + rng.uniform(0, 6.3)) * np.exp(-t / tau)
+    thump = lp(noise(0.05), 400, 2) * np.exp(-np.arange(n_of(0.05)) / SR / 0.012) * 0.8
+    out[:len(thump)] += thump
+    out *= np.clip(t / 0.004, 0, 1)
+    return lp(out, 2500, 2) / (np.abs(out).max() + 1e-9) * vel
+
+
+def timp_roll(s, p, beats, f, v0=0.1, v1=0.35, rate=8):
+    """ティンパニのロール（だんだん大きく）：1拍に rate 回打つ"""
+    k = int(beats * rate)
+    for i in range(k): s.add(p + i / rate, timpani(f, v0 + (v1 - v0) * i / max(1, k - 1)) * 0.7, rng.uniform(-0.1, 0.1))
+
+
+def cymbal(vel=0.15, dur=2.5, swell=False):
+    """シンバル：柔らかいばちで打つ（swell は消え入りからふくらむ）。シャーンと広がるが、耳に刺さる帯は強く抑える"""
+    import make_se
+    n = n_of(dur); t = np.arange(n) / SR
+    x = bp(noise(dur), 2500, 12000) + bp(noise(dur), 600, 2500) * 0.4
+    env = (np.clip(t / dur, 0, 1) ** 2 * np.clip((dur - t) / 0.05, 0, 1)) if swell else (np.clip(t / 0.003, 0, 1) * np.exp(-t / (dur * 0.35)))
+    x = lp(make_se.tame(x * env, 20), 6500, 2)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def church_bell(f, vel=0.3):
+    """城の鐘：大きな青銅の鐘。うなり（0.5倍）・打った音・短3度（1.2倍）・5度・8度が、ずれながら長く響く"""
+    d = 5.0
+    n = n_of(d); t = np.arange(n) / SR
+    out = np.zeros(n)
+    for r, a, tau in ((0.5, 0.6, 3.5), (1.0, 1.0, 2.2), (1.19, 0.5, 1.6), (1.5, 0.3, 1.2), (2.0, 0.4, 0.9), (2.51, 0.15, 0.5), (3.0, 0.08, 0.35)):
+        out += a * np.sin(2 * np.pi * f * r * 2 ** (rng.uniform(-4, 4) / 1200) * t + rng.uniform(0, 6.3)) * np.exp(-t / tau)
+    out *= np.clip(t / 0.003, 0, 1)
+    clang = lp(noise(0.03), 1500, 2) * np.exp(-np.arange(n_of(0.03)) / SR / 0.006) * 0.3
+    out[:len(clang)] += clang
+    return lp(out, 3500, 2) / (np.abs(out).max() + 1e-9) * vel
+
+
+def tambourine(vel=0.1):
+    """タンバリン（宿場町）：小さな鈴の「シャン」。高い音は抑えて柔らかく"""
+    import make_se
+    d = 0.3
+    n = n_of(d); t = np.arange(n) / SR
+    x = sum(make_se.metal_bit(d, rng.uniform(2200, 3200), 0.05, 1.0, 8) for _ in range(3)) + bp(noise(d), 3000, 8000) * np.exp(-t / 0.05) * 0.5
+    x = lp(make_se.tame(x, 18), 5000, 2)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+@song('sketch_ch5_instruments')
+def sketch_ch5_instruments():
+    """5章の楽器を順に：トランペットのファンファーレ → 騎士のホルンの合奏 → オーボエ → チェンバロ → ティンパニのロール → シンバル → 城の鐘 → タンバリン（ニの長調・100）"""
+    s = Song(100, 12)
+    for p, nn, l in ((0, 'D4', .5), (.5, 'D4', .5), (1, 'D4', .5), (1.5, 'F#4', .5), (2, 'A4', 1), (3, 'D5', 1)):
+        s.add(p, trumpet(hz(nn), l * s.beat * 0.9, 0.4), 0.1)
+    for i, chd in enumerate((('D3', 'F#3', 'A3'), ('G3', 'B3', 'D4'), ('A3', 'C#4', 'E4'), ('D3', 'F#3', 'A3'))):
+        for nn in chd: s.add(4 + i * 2, horns(hz(nn), 2 * s.beat * 0.95, 0.35), 0.0)
+    for p, nn, l in ((12, 'A4', 1), (13, 'B4', .5), (13.5, 'C#5', .5), (14, 'D5', 1.5), (15.5, 'E5', .5), (16, 'F#5', 2), (18, 'E5', 2)):
+        s.add(p, oboe(hz(nn), l * s.beat * 0.95, 0.3), 0.0)
+    for i in range(16): s.add(20 + i * 0.25, harpsichord(hz(('D4', 'F#4', 'A4', 'D5', 'A4', 'F#4', 'G4', 'B4')[i % 8]), 0.5), 0.1)
+    timp_roll(s, 24, 2, hz('D2') * 1.0, 0.08, 0.4); s.add(26, timpani(hz('D2'), 0.5), 0.0); s.add(27, timpani(hz('A1'), 0.45), 0.0)
+    s.add(28, cymbal(0.12, 2.0 * s.beat, True), 0.0); s.add(30, cymbal(0.18), 0.0)
+    for i, nn in enumerate(('D4', 'A3', 'F#3', 'D3')): s.add(32 + i * 1.5, church_bell(hz(nn), 0.35), (-0.2, 0.2, -0.1, 0.1)[i])
+    for p in (40, 41, 41.5, 42, 43, 43.5): s.add(p, tambourine(0.3), 0.3)
+    return s.render(0.34, 2.8)
+
+
+@song('sketch_ch5_road')
+def sketch_ch5_road():
+    """見本1「王国の街道」（のどかな王道ファンタジー）：麦畑の間の石の街道。オーボエののどかな旋律、ホルンの温かい和音、はじく弦が歩き、最後にトランペットのファンファーレ（ニの長調・108）"""
+    s = Song(108, 8)
+    prog = [('D3', 'F#3', 'A3', 'D4'), ('G2', 'G3', 'B3', 'D4'), ('B2', 'F#3', 'B3', 'D4'), ('A2', 'E3', 'A3', 'C#4'),
+            ('G2', 'D3', 'G3', 'B3'), ('D3', 'F#3', 'A3', 'D4'), ('E3', 'G3', 'B3', 'E4'), ('A2', 'E3', 'A3', 'C#4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for p, m in ((0, 1), (1, 1.5), (2, 1), (3, 1.5)): s.add(st + p, pizz(hz(ch[0]) * m, 0.4), -0.1)
+        for nn in ch[1:]: s.add(st, horns(hz(nn), 4 * s.beat * 0.95, 0.22), rng.uniform(-0.3, 0.3))
+        s.add(st, timpani(hz(ch[0]) * (1 if hz(ch[0]) < 120 else 0.5), 0.25), 0.0); s.add(st + 2, timpani(hz(ch[0]) * (1 if hz(ch[0]) < 120 else 0.5), 0.15), 0.0)
+        for p in (1, 3): s.add(st + p, harpsichord(hz(ch[3]), 0.12), 0.35)
+    mel = [(0, 'F#5', 1.5), (1.5, 'E5', .5), (2, 'D5', 1), (3, 'A4', 1), (4, 'B4', 1.5), (5.5, 'C#5', .5), (6, 'D5', 2), (8, 'D5', 1), (9, 'F#5', 1), (10, 'E5', 1), (11, 'D5', 1), (12, 'C#5', 3), (15, 'A4', 1),
+           (16, 'B4', 1.5), (17.5, 'C#5', .5), (18, 'D5', 1), (19, 'G5', 1), (20, 'F#5', 1.5), (21.5, 'E5', .5), (22, 'D5', 2), (24, 'G5', 1), (25, 'F#5', 1), (26, 'E5', 1), (27, 'D5', 1), (28, 'E5', 4)]
+    for p, nn, l in mel: s.add(p, oboe(hz(nn), l * s.beat * 0.95, 0.38), 0.05)
+    for p, nn, l in ((28, 'A4', .33), (28.33, 'A4', .33), (28.67, 'A4', .33), (29, 'D5', 1), (30, 'C#5', .5), (30.5, 'E5', 1.5)):
+        s.add(p, trumpet(hz(nn), l * s.beat * 0.9, 0.3), -0.2)
+    s.add(28, cymbal(0.08, 4 * s.beat * 0.6, True), 0.0)
+    return s.render(0.34, 2.8)
+
+
+@song('sketch_ch5_capital')
+def sketch_ch5_capital():
+    """見本2「王都の緊張」（国に入ってから）：白い城壁と学院の塔。ティンパニが休まず刻み、チェンバロが16分で張りつめ、ホルンが短く鋭く、トランペットが低く警告する（ニの短調・132）"""
+    s = Song(132, 8)
+    prog = [('D3', 'A3', 'D4', 'F4'), ('D3', 'A3', 'D4', 'F4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('A2', 'E3', 'A3', 'C#4'),
+            ('D3', 'A3', 'D4', 'F4'), ('G2', 'D3', 'G3', 'Bb3'), ('E2', 'Bb2', 'E3', 'G3'), ('A2', 'E3', 'A3', 'C#4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for p, v in ((0, 0.4), (0.75, 0.2), (1.5, 0.3), (2, 0.25), (2.75, 0.2), (3, 0.3), (3.5, 0.22)):
+            s.add(st + p, timpani(hz('D2') if p not in (1.5, 3.5) else hz('A1'), v), 0.0)
+        for i in range(16): s.add(st + i * 0.25, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * (2 if i % 8 >= 4 else 1), 0.22 if i % 4 == 0 else 0.15), 0.3)
+        for p in (0, 1.5):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn), 0.6 * s.beat, 0.3, 0.04), rng.uniform(-0.3, 0.3))
+        s.add(st, cello(hz(ch[0]), 4 * s.beat, 0.2), -0.1)
+        s.add(st, tremolo(hz(ch[2]) * 2, 4 * s.beat, 0.08), 0.3)
+    for p, nn, l in ((0, 'D4', 3), (3, 'E4', .5), (3.5, 'F4', .5), (4, 'E4', 4), (8, 'F4', 3), (11, 'G4', .5), (11.5, 'F4', .5), (12, 'E4', 4),
+                     (16, 'D4', 3), (19, 'F4', 1), (20, 'G4', 2), (22, 'A4', 2), (24, 'Bb4', 2), (26, 'A4', 2), (28, 'C#4', 4)):
+        s.add(p, trumpet(hz(nn), l * s.beat * 0.92, 0.32), -0.15)
+    s.add(28, cymbal(0.1, 4 * s.beat * 0.6, True), 0.0)
+    return s.render(0.3, 2.4)
+
+
+@song('sketch_ch5_hope')
+def sketch_ch5_hope():
+    """見本3「凱旋を願う」（城下町）：英雄・兵・騎士を送り出し、勝って帰ることを願う。ホルンの讃歌、トランペットが答え、城の鐘が祝福のように鳴る。ティンパニとシンバルで送り出す（変ロの長調・84）"""
+    s = Song(84, 8)
+    prog = [('Bb2', 'F3', 'Bb3', 'D4'), ('F2', 'F3', 'A3', 'C4'), ('G2', 'D3', 'G3', 'Bb3'), ('Eb3', 'G3', 'Bb3', 'Eb4'),
+            ('Bb2', 'F3', 'Bb3', 'D4'), ('Eb3', 'G3', 'Bb3', 'Eb4'), ('C3', 'G3', 'C4', 'Eb4'), ('F2', 'F3', 'A3', 'C4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        s.add(st, cello(hz(ch[0]), 4 * s.beat, 0.25), -0.1); s.add(st, pizz(hz(ch[0]), 0.4), -0.1); s.add(st + 2, pizz(hz(ch[0]) * 1.5, 0.3), -0.1)
+        for nn in ch[1:]: s.add(st, horns(hz(nn), 4 * s.beat * 0.95, 0.2), rng.uniform(-0.3, 0.3))
+        s.add(st, timpani(hz('Bb1') if b % 2 == 0 else hz('F2'), 0.3), 0.0)
+        if b % 2 == 0: s.add(st, church_bell(hz(ch[2]), 0.18), rng.uniform(-0.4, 0.4))
+    hymn = [(0, 'D4', 2), (2, 'F4', 1), (3, 'Bb4', 1), (4, 'A4', 2), (6, 'F4', 2), (8, 'G4', 1.5), (9.5, 'A4', .5), (10, 'Bb4', 1), (11, 'D5', 1), (12, 'C5', 4),
+            (16, 'D5', 2), (18, 'C5', 1), (19, 'Bb4', 1), (20, 'G4', 2), (22, 'Bb4', 2), (24, 'C5', 1.5), (25.5, 'Bb4', .5), (26, 'G4', 1), (27, 'Eb4', 1), (28, 'F4', 4)]
+    for p, nn, l in hymn: s.add(p, horns(hz(nn), l * s.beat * 0.95, 0.42), 0.0)
+    for p, nn, l in ((14, 'F5', .5), (14.5, 'F5', .5), (15, 'C5', 1), (30, 'F5', .33), (30.33, 'F5', .33), (30.67, 'F5', .33), (31, 'A5', 1)):
+        s.add(p, trumpet(hz(nn), l * s.beat * 0.9, 0.3), 0.2)
+    s.add(28, cymbal(0.1, 4 * s.beat * 0.7, True), 0.0)
+    return s.render(0.36, 3.0)
+
+
+@song('sketch_ch5_siege')
+def sketch_ch5_siege():
+    """見本4「城まで攻められて」（悲壮）：城門・回廊・月見の塔。弔いの鐘がゆっくり鳴り、オーボエが悲しい旋律、ホルンが低く重く、ティンパニのロールが迫る（ニの短調・和声的短音階・3拍子・76）"""
+    s = Song(76, 12, beats=3)
+    prog = [('D3', 'A3', 'D4', 'F4'), ('Bb2', 'F3', 'Bb3', 'D4'), ('G2', 'D3', 'G3', 'Bb3'), ('A2', 'E3', 'A3', 'C#4'),
+            ('D3', 'A3', 'D4', 'F4'), ('F2', 'C3', 'F3', 'A3'), ('G2', 'D3', 'G3', 'Bb3'), ('A2', 'E3', 'A3', 'C#4'),
+            ('Bb2', 'F3', 'Bb3', 'D4'), ('G2', 'D3', 'G3', 'Bb3'), ('E2', 'Bb2', 'E3', 'G3'), ('A2', 'E3', 'A3', 'C#4')]
+    for b, ch in enumerate(prog):
+        st = b * 3
+        s.add(st, cello(hz(ch[0]), 3 * s.beat, 0.28), -0.1)
+        for nn in ch[1:]: s.add(st, horns(hz(nn) / (2 if nn[-1] == '4' else 1), 3 * s.beat * 0.95, 0.2), rng.uniform(-0.3, 0.3))
+        s.add(st, timpani(hz('D2') if b % 4 != 3 else hz('A1'), 0.35), 0.0)
+        if b % 2 == 0: s.add(st, church_bell(hz('D3'), 0.25), -0.25)   # 弔いの鐘
+        s.add(st + 1, tremolo(hz(ch[2]), 2 * s.beat, 0.06), 0.3)
+    timp_roll(s, 33, 3, hz('A1'), 0.06, 0.35)
+    lament = [(0, 'A4', 2), (2, 'F4', 1), (3, 'Bb4', 2), (5, 'A4', 1), (6, 'G4', 1.5), (7.5, 'F4', .5), (8, 'E4', 1), (9, 'A4', 3),
+              (12, 'D5', 2), (14, 'C5', 1), (15, 'A4', 2), (17, 'F4', 1), (18, 'Bb4', 1.5), (19.5, 'A4', .5), (20, 'G4', 1), (21, 'E4', 3),
+              (24, 'F4', 1), (25, 'G4', 1), (26, 'A4', 1), (27, 'Bb4', 2), (29, 'D5', 1), (30, 'C#5', 1.5), (31.5, 'Bb4', .5), (32, 'A4', 1), (33, 'A4', 3)]
+    for p, nn, l in lament: s.add(p, oboe(hz(nn), l * s.beat * 0.95, 0.4), 0.05)
+    return s.render(0.4, 3.4)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
