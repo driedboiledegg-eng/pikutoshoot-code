@@ -80,8 +80,8 @@ public class BossMovement : MonoBehaviour
     public float phase2FireRate = 0.7f;
     [Tooltip("横歩きの速さの倍率")]
     public float phase2StrafeRate = 1.4f;
-    [Tooltip("構えを変えた時に出す言葉（空なら出さない）")]
-    public string phase2Text = "門番が構えを変えた";
+    [Tooltip("構えを変えた後にまとう光の色（透明なら無し）。文字は出さず、見た目で分かるようにする")]
+    public Color phase2Aura = new Color(1f, 0.4f, 0.2f, 0.45f);
 
     enum State { Hold, Lunge, Retreat }
 
@@ -286,20 +286,60 @@ public class BossMovement : MonoBehaviour
         busy = false;
     }
 
+    // 構えを変える（文字は出さない）：
+    //   一瞬止まって身構える（スロー＋白く光る＋衝撃の輪が2重に広がる＋画面が少し揺れる）→ その後は赤い光をまとい続ける
     void EnterPhase2()
     {
         phase2 = true;
         if (weapons != null)
             foreach (EnemyWeapon w in weapons)
                 if (w != null) w.cooldownScale = phase2FireRate;
-        if (visual != null) visual.Flash(0.3f);
-        SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.6f, 2.2f, new Color(1f, 0.35f, 0.2f, 0.5f), 0.5f, SkillFx.Ring);
-        if (!string.IsNullOrEmpty(phase2Text))
-        {
-            BossPhaseTextUI textUI = FindObjectOfType<BossPhaseTextUI>();
-            if (textUI != null) textUI.ShowPhaseText(phase2Text, new Color(1f, 0.55f, 0.3f));
-        }
+        StartCoroutine(Phase2Act());
     }
+
+    SpriteRenderer aura;
+
+    IEnumerator Phase2Act()
+    {
+        busy = true;
+        Sound.Play(Sound.EnemySkill, 0.9f);
+        if (visual != null) visual.Flash(0.35f);
+        Vector3 c = transform.position + Vector3.up * 0.3f;
+        SkillFx.Burst(c, 0.5f, 2.6f, new Color(1f, 0.35f, 0.2f, 0.6f), 0.5f, SkillFx.Ring);
+        SkillFx.Burst(c, 0.3f, 1.4f, new Color(1f, 0.8f, 0.5f, 0.7f), 0.3f, SkillFx.Glow);
+        CameraShake.Shake(0.12f, 0.25f);
+        SlowMotion.Request(this, 0.35f);
+        float t = 0f;
+        while (t < 0.45f)
+        {
+            if (Dead) { SlowMotion.Release(this); busy = false; yield break; }
+            t += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        SlowMotion.Release(this);
+        SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.8f, 2.0f, new Color(1f, 0.35f, 0.2f, 0.4f), 0.35f, SkillFx.Ring);
+        if (phase2Aura.a > 0.01f && SkillFx.Glow != null)
+        {
+            // 体の後ろに出す（体と同じ描画の層で、順番を1つ手前に）
+            SpriteRenderer body = visual != null ? visual.MainBody : null;
+            string layer = body != null ? RenderLayers.GetName(body) : "Effect";
+            int order = body != null ? body.sortingOrder - 1 : 0;
+            aura = SkillFx.Make("BossAura", SkillFx.Glow, transform.position + Vector3.up * 0.2f, 1.6f, phase2Aura, layer, order, transform);
+            aura.transform.localPosition = new Vector3(0f, 0.2f / Mathf.Max(0.0001f, transform.lossyScale.y), 0f);
+        }
+        busy = false;
+    }
+
+    void LateUpdate()
+    {
+        if (aura == null) return;
+        if (Dead) { Destroy(aura.gameObject); aura = null; return; }
+        float pulse = 0.8f + 0.2f * Mathf.Sin(Time.time * 6f);
+        Color col = phase2Aura; col.a *= pulse;
+        aura.color = col;
+    }
+
+    void OnDestroy() { SlowMotion.Release(this); }
 
     bool Dead => enemy == null || enemy.IsDeadNow;
 

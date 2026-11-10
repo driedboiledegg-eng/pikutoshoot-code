@@ -6,6 +6,8 @@ using UnityEngine;
 //   値を変えたい時はここを直すか、Prefab に BossMovement を付けて Inspector で決める。
 public static class BossMoves
 {
+    public const float BossSize = 1.15f;   // ボスの大きさ（プレハブの大きさに掛ける）
+
     public static void Attach(EnemyController e)
     {
         if (e == null || e.isObjective) return;
@@ -13,6 +15,7 @@ public static class BossMoves
         if (existing != null) { e.bossMove = existing; return; }
 
         string n = e.gameObject.name.Replace("(Clone)", "").Trim();
+        if (n == "村の門番" || n == "村長" || n == "魔族の動物使い") e.transform.localScale *= BossSize;   // 1章のボスは少し大きく
         switch (n)
         {
             case "村の門番":   // 1章 村の大門のボス：槍の間合いを保って横に歩き、時々踏み込んで突く
@@ -23,7 +26,7 @@ public static class BossMoves
                 b.lungeInterval = 7f; b.lungeWindup = 0.55f; b.lungeSpeedMul = 3.2f; b.lungeReach = 1.35f; b.lungeDamageRate = 1.6f;
                 b.retreatSpeedMul = 1.9f;
                 b.phase2Hp = 0.5f; b.phase2IntervalRate = 0.65f; b.phase2FireRate = 0.7f; b.phase2StrafeRate = 1.4f;
-                b.phase2Text = "門番が構えを変えた";
+                b.phase2Aura = new Color(1f, 0.45f, 0.2f, 0.45f);   // 構えを変えた後は赤い光をまとう
                 e.bossMove = b;
                 break;
             }
@@ -36,7 +39,7 @@ public static class BossMoves
                 b.retreatSpeedMul = 2.4f;
                 b.iaiEvery = 2; b.iaiWindup = 0.9f; b.iaiSpeedMul = 5.5f; b.iaiDamageRate = 2f;
                 b.phase2Hp = 0.5f; b.phase2IntervalRate = 0.7f; b.phase2StrafeRate = 1.3f; b.phase2FireRate = 1f;
-                b.phase2Text = "村長が剣を構え直した";
+                b.phase2Aura = new Color(0.6f, 0.8f, 1f, 0.45f);    // 構え直した後は青白い光をまとう
                 e.bossMove = b;
                 break;
             }
@@ -48,7 +51,6 @@ public static class BossMoves
                 b.lungeInterval = 0f;   // 踏み込まない
                 b.backstepOnSkill = true; b.skillBackstep = 1.2f; b.skillBackstepSpeedMul = 3.5f;   // 控えめに下がる
                 b.phase2Hp = 0f;        // HP半分の変化は、半魔の目覚め（スキル）が担う
-                b.phase2Text = "";
                 e.bossMove = b;
                 break;
             }

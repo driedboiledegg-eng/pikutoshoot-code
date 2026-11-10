@@ -126,6 +126,7 @@ public class EnemyVisualController : MonoBehaviour
     public float FlashAmount => flashTimer > 0f ? flashTimer / flashDuration : 0f;
     // 赤い目（部品に分けた敵が、兜の揺れに合わせて動かす）
     public IReadOnlyList<SpriteRenderer> Eyes => eyes;
+    public SpriteRenderer MainBody => mainBody;
 
     // 持っている武器（部品に分けた敵が、両手を武器の持ち手へ動かすのに使う）
     public int HeldWeaponCount => heldWeapons.Count;
