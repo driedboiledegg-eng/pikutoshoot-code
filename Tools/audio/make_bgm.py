@@ -8456,6 +8456,42 @@ def sketch_ch6_boss12p2_c():
         s.add(t, clarinet(hz(nn), l / 2 * s.beat * 0.9, 0.33), -0.15); mando_trem(s, t, l / 2 * 0.9, hz(nn) * 2, 0.16, 0.35)
     return s.render(0.3, 2.2)
 
+# ── 6章ステージ12 後半「隠密の団長と正義の団長」（2026-11-10 開発者が選んだ：案A 歪んだ正義）──
+B122_SHADOW_PROG = [B68_PROG[k] for k in range(6)]
+
+
+def b122_bar(s, st, ch, coin=False):
+    for q, k, v in ((0, 'doum', 0.5), (1, 'tek', 0.26), (1.5, 'ka', 0.14), (1.75, 'ka', 0.16), (2, 'doum', 0.42), (3, 'tek', 0.26), (3.5, 'ka', 0.16), (3.75, 'ka', 0.14)): s.add(st + q, darbuka(k, v), 0.05)
+    for q in range(4): strum(s, st + q, ch6_chord(ch, 2), 0.28 if q % 2 == 0 else 0.2, True, -0.3, 0.004)
+    s.add(st, pizz(hz(ch[0]) / 2, 0.64), 0.0); s.add(st + 2, pizz(hz(ch[2]) / 2, 0.5), 0.0)
+    s.add(st, accordion(hz(ch[0]), 3.8 * s.beat, 0.18), 0.25); s.add(st, accordion(hz(ch[1]), 3.8 * s.beat, 0.14), 0.25)   # 鎖
+    s.add(st, tremolo(hz(ch[0]), 4 * s.beat, 0.14), -0.1)
+    if coin: s.add(st + 3.5, coins(0.09, 3), 0.4)
+
+
+@song('bgm_boss_ch6_s12_2')
+def bgm_boss_ch6_s12_2():
+    """歪んだ正義（6章ステージ12 後半：隠密の団長（潜む団の一番の実力者・薬草と毒・囮になる度胸）と正義の団長（大所帯の4代目・歪んだ正義・鎖で捕縛））：揃って進む行進の4拍子（116・トの短調・28小節）。前半の「二刀と一槍」から2秒で入れ替わる。3段階のうち2つ目で、会長だけになってもこの曲のまま。
+    大所帯の正義の傭兵団が隊列を組むように、ダルブッカが小太鼓のように連打し、ギターが歯切れよく刻み、アコーディオンの和音が鎖のように引きずる。
+    1〜4 会長の主題（トの短調）／ 5〜12 正義の団長の歪んだ賛美歌（アコーディオンが厳かに）／ 13〜18 隠密の団長の影と鎖の旋律（クラリネット。すき間で毒が半音でぬるりと滴る）／ 19〜20 毒と鎖がぶつかる ／ 21〜28 頂点（歪んだ賛美歌を全員で。マンドリンが高く、すき間に毒）"""
+    s = Song(116, 28)
+    plan = CH6_CHAIRMAN_G + CH6_JUSTICE_PROG + B122_SHADOW_PROG + [B68_PROG[6], B68_PROG[7]] + CH6_JUSTICE_PROG
+    for b, ch in enumerate(plan): b122_bar(s, b * 4, ch, b % 4 == 3)
+    for p, nn, l in CH6_CHAIRMAN: s.add(p, accordion(hz(nn) * G_DOWN, l * s.beat * 0.9, 0.46), 0.1); s.add(p, clarinet(hz(nn) * G_DOWN / 2, l * s.beat * 0.9, 0.34), -0.15)   # 1〜4
+    for p, nn, l in CH6_JUSTICE: s.add(16 + p, accordion(hz(nn), l * s.beat * 0.9, 0.56), 0.1)   # 5〜12
+    for p, nn, l in B68_MEL: s.add(48 + p / 2, clarinet(hz(nn), l / 2 * s.beat * 0.9, 0.27), -0.15)   # 13〜18
+    for t in (50.5, 53.5, 56.5, 59, 62.5, 65.5, 68.5, 71): poison(s, t, hz('D5'), 6, 0.25, 0.15, -0.35)
+    for p, nn, l in B68_MEL[10:]: mando_trem(s, 60 + p / 2 - 12, l / 2 * 0.9, hz(nn) * 2, 0.16, 0.35)
+    for k in range(2):   # 19〜20：毒と鎖がぶつかる
+        st = 72 + k * 4; ch = B68_PROG[6 + k]
+        poison(s, st, hz(ch[2]) * 2, 8, 0.25, 0.3, -0.35); poison(s, st + 2, hz(ch[1]) * 2, 8, 0.25, 0.26, -0.35)
+        for q in (0, 1, 2, 3, 3.5): s.add(st + q, accordion(hz(ch[0]) * 2, 0.4 * s.beat, 0.3), 0.2); s.add(st + q, accordion(hz(ch[1]) * 2, 0.4 * s.beat, 0.26), 0.2)
+    for p, nn, l in CH6_JUSTICE:   # 21〜28：頂点
+        s.add(80 + p, accordion(hz(nn), l * s.beat * 0.9, 0.38), 0.1); s.add(80 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.28), -0.15)
+        mando_trem(s, 80 + p, l * 0.9, hz(nn) * 2, 0.18, 0.3)
+    for t in (95, 111): poison(s, t, hz('D5'), 4, 0.25, 0.2, -0.35)
+    return s.render(0.3, 2.2)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
