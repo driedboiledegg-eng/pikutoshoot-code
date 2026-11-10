@@ -8824,6 +8824,64 @@ def sketch_ch7_beach_c():
     s.add(0, waves(120 * s.beat, 0.05, 5.5), 0.0)
     return s.render(0.3, 2.2)
 
+# ── 7章ステージ1（流刑の浜）の戦闘（2026-11-10 開発者が選んだ：案B 棍棒の戦士）──
+BEACH_PROG = [('E2', 'G2', 'B2'), ('E2', 'G2', 'B2'), ('D3', 'F#3', 'A3'), ('C3', 'E3', 'G3')]
+BEACH_BRIDGE = [('A2', 'C3', 'E3'), ('A2', 'C3', 'E3'), ('B2', 'D3', 'F#3'), ('B2', 'D#3', 'F#3')]   # 戦士の掛け声（イ → ロで浜へ戻る）
+BEACH_MEL = [(0, 'E5', 1), (1, 'G5', 1), (2, 'A5', 1.5), (3.5, 'G5', 0.5), (4, 'E5', 1), (5, 'D5', 1), (6, 'E5', 2),
+             (8, 'B4', 1), (9, 'D5', 1), (10, 'E5', 1.5), (11.5, 'D5', 0.5), (12, 'B4', 1), (13, 'A4', 1), (14, 'B4', 2)]
+BEACH_MEL2 = [(0, 'B4', 1), (1, 'D5', 1), (2, 'E5', 1), (3, 'G5', 1), (4, 'A5', 1.5), (5.5, 'G5', 0.5), (6, 'F#5', 2),
+              (8, 'D5', 1), (9, 'E5', 1), (10, 'G5', 1), (11, 'E5', 1), (12, 'D5', 1), (13, 'B4', 1), (14, 'E5', 2)]
+BEACH_BOW = [(0, 'E3', 1.5), (1.5, 'G3', 0.5), (2, 'A3', 1), (3, 'B3', 1), (4, 'E3', 1.5), (5.5, 'D3', 0.5), (6, 'E3', 2),
+             (8, 'D3', 1.5), (9.5, 'F#3', 0.5), (10, 'A3', 2), (12, 'C3', 1.5), (13.5, 'E3', 0.5), (14, 'G3', 1), (15, 'B3', 1)]
+
+
+def beach_bar(s, st, ch, more=False, drums=1.0):
+    for q in (0, 1): s.add(st + q, stomp(0.52 * drums), 0.0)
+    s.add(st + 2, clap(0.36 * drums), 0.1); s.add(st + 3, stomp(0.44 * drums), 0.0); s.add(st + 3.5, stomp(0.32 * drums), 0.0)
+    if more: s.add(st + 1.5, clap(0.24), -0.1); s.add(st + 3.5, clap(0.24), -0.1)
+    for q, f in ((0, 1.0), (0.75, 1.0), (1.5, 1.5), (2.5, 2.0), (3, 1.0)): s.add(st + q, logdrum(hz(ch[0]) * 2 * f, 0.3 if f < 2 else 0.24), -0.3)   # 投石のように高く
+    for q, kd in ((0, 'open'), (0.5, 'mute'), (1, 'mute'), (1.5, 'press'), (2, 'open'), (3, 'mute'), (3.5, 'open')): s.add(st + q, berimbau(hz(ch[0]), 0.22, kd), 0.3)
+    s.add(st, pizz(hz(ch[0]) / 2, 0.58), 0.0)
+    s.add(st, didgeridoo(hz(ch[0]) * 2, 3.8 * s.beat, 0.18, 2.4), 0.0)
+
+
+def beach_mel(s, base, mel, octave=1, v=0.44, low=True):
+    for p, nn, l in mel:
+        for r in range(max(1, int(l))): s.add(base + p + r, balafon(hz(nn) * octave, v if r == 0 else v * 0.68), 0.1)
+        if low: s.add(base + p, balafon(hz(nn) / 2, 0.26), -0.1)
+
+
+@song('bgm_battle_ch7_beach')
+def bgm_battle_ch7_beach():
+    """棍棒の戦士（7章 流刑の浜）：浜で待ち構える島の戦士たち。荒々しい4拍子（144・ホの短い五音・36小節）。足踏み2つとクラップが砂を揺らし、割れ目太鼓が投げた石のように高く飛び、弓の弦が刻む。木琴が太く打ち鳴らす旋律、唸る木の筒が拍ごとに唸る。
+    1〜4 前奏（木琴が打ち鳴らす合図）／ 5〜12 木琴の旋律と、その続き ／ 13〜16 弓の弦が低く旋律を、木琴が上で合いの手 ／ 17〜24 旋律を木琴の上下と弓の弦で ／ 25〜28 戦士の掛け声（木琴が呼び、足踏みとクラップが答える）／ 29〜36 頂点（木琴が高く、クラップが増える）"""
+    s = Song(144, 36)
+    plan = BEACH_PROG * 6 + BEACH_BRIDGE + BEACH_PROG * 2
+    for b, ch in enumerate(plan):
+        beach_bar(s, b * 4, ch, more=b >= 28)
+    for k, nn in enumerate(['E4', 'G4', 'A4', 'B4']):   # 1〜4：前奏
+        for q, v in ((0, 0.56), (1, 0.4), (2, 0.48), (2.5, 0.36), (3, 0.4)): s.add(k * 4 + q, balafon(hz(nn) * (2 if q == 2.5 else 1), v), 0.1)
+    beach_mel(s, 16, BEACH_MEL); beach_mel(s, 32, BEACH_MEL2)   # 5〜12
+    for p, nn, l in BEACH_BOW:   # 13〜16：弓の弦
+        s.add(48 + p, berimbau(hz(nn), 0.5, 'open'), -0.15)
+        if l >= 1: s.add(48 + p + 0.5, berimbau(hz(nn), 0.24, 'mute'), -0.15)
+    for q, nn in ((2, 'B5'), (3.5, 'A5'), (6, 'G5'), (7.5, 'E5'), (10, 'A5'), (11.5, 'F#5'), (14, 'G5'), (15.5, 'B5')): s.add(48 + q, balafon(hz(nn), 0.38), 0.25)
+    beach_mel(s, 64, BEACH_MEL, v=0.4); beach_mel(s, 64, BEACH_MEL, 2, 0.28, False)   # 17〜24
+    beach_mel(s, 80, BEACH_MEL2, v=0.4)
+    for p, nn, l in BEACH_BOW: s.add(80 + p, berimbau(hz(nn), 0.32, 'open'), -0.2)
+    calls = [['A4', 'C5', 'E5'], ['A5', 'G5', 'E5'], ['B4', 'D5', 'F#5'], ['B5', 'A5', 'F#5']]   # 25〜28：掛け声
+    for b, cl in enumerate(calls):
+        st = 96 + b * 4
+        for q, nn in zip((0, 0.5, 1), cl): s.add(st + q, balafon(hz(nn), 0.5), 0.1); s.add(st + q, balafon(hz(nn) / 2, 0.28), -0.1)
+        for q in (2, 2.5): s.add(st + q, stomp(0.46), 0.0)
+        s.add(st + 3, clap(0.42), 0.0); s.add(st + 2.5, clap(0.3), -0.15)
+        s.add(st + 1.5, berimbau(hz(cl[0]) / 2, 0.36, 'press'), -0.2)
+    beach_mel(s, 112, BEACH_MEL, 2, 0.4); beach_mel(s, 128, BEACH_MEL2, 2, 0.4)   # 29〜36：頂点
+    for p, nn, l in BEACH_MEL + [(16 + p, nn, l) for p, nn, l in BEACH_MEL2]:
+        s.add(112 + p, balafon(hz(nn), 0.26), -0.2)
+    return s.render(0.28, 2.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
