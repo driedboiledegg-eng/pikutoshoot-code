@@ -3822,6 +3822,88 @@ def bgm_boss_ch3_s4():
     return s.render(0.35, 2.9)
 
 
+
+# ── 3章ステージ8（炉の広場）のボス「鍛冶の名工」＋弟子たちの試作：不壊の盾（飛んで回る盾）・焼き入れ。酒場の歌（レの長調・3拍子・150）から切り替わる ──
+def steam(vel=0.08, dur=0.9):
+    """焼き入れの湯気「ジュワッ」：赤い鉄を水に入れた時の、はじける泡とシューという息（耳に刺さる帯は強く抑える）"""
+    import make_se
+    n = n_of(dur); t = np.arange(n) / SR
+    env = np.clip(t / 0.02, 0, 1) * np.exp(-t / (dur * 0.35))
+    hiss = bp(noise(dur), 1200, 6000) * env
+    c = make_se.crackle(dur, 400 * env + 20, env, (0.2, 0.8), 4000, 600)
+    x = lp(make_se.tame(hiss * 0.6 + c * 0.5, 16), 4500, 2)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+@song('sketch_ch3_smith_a')
+def sketch_ch3_smith_a():
+    """A 名工の槌：名工が打ち、弟子たちが少し遅れて同じ形を打ち返す（高さの違う金床のかけ合い）。ぴたりと揃った4拍子・金管の角笛が誇り高く、男声合唱が支える（レの短調・120）"""
+    s = Song(120, 8)
+    roots = ['D2', 'D2', 'Bb1', 'C2', 'D2', 'F2', 'G1', 'A1']
+    s.add(0, drone(hz('D2'), 32 * s.beat + 1, 0.4), 0.0)
+    pat = (0, 0.75, 1.5, 2, 3)
+    for b, r in enumerate(roots):
+        st = b * 4; f = hz(r)
+        for p in pat: s.add(st + p, forge(0.22 if p == 0 else 0.16, 540), 0.3)   # 名工
+        for p in pat: s.add(st + p + 0.5, forge(0.1, 760), -0.35)   # 弟子たち
+        s.add(st, war_drum(0.44), 0.0); s.add(st + 2, war_drum(0.34), 0.0); s.add(st + 3.5, war_drum(0.2), 0.0)
+        for p in (0, 1, 2, 3): s.add(st + p, pizz(f * 2, 0.36 if p % 2 == 0 else 0.26), -0.1)
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.18), -0.1)
+        s.add(st, dwarf_choir(f * 3, 4.0 * s.beat, 0.05, 'o', 0.3), -0.25)
+    mel = [(0, 'A3', 1.5), (1.5, 'D4', .5), (2, 'D4', 1), (3, 'E4', 1), (4, 'F4', 1), (5, 'G4', 1), (6, 'A4', 2), (8, 'G4', 1), (9, 'F4', 1), (10, 'E4', 1), (11, 'C4', 1), (12, 'D4', 4),
+           (16, 'F4', 1.5), (17.5, 'G4', .5), (18, 'A4', 1), (19, 'D5', 1), (20, 'C5', 1), (21, 'A4', 1), (22, 'F4', 2), (24, 'G4', 1), (25, 'F4', 1), (26, 'E4', 1), (27, 'C#4', 1), (28, 'D4', 4)]
+    for p, nn, l in mel:
+        s.add(p, brass(hz(nn), l * s.beat * 0.95, 0.17), 0.1)
+        s.add(p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.09), -0.1)
+    return s.render(0.34, 2.8)
+
+
+@song('sketch_ch3_smith_b')
+def sketch_ch3_smith_b():
+    """B 焼き入れ：真っ赤な鉄を打ち、水に入れて「ジュワッ」と湯気が上がる。速く激しい4拍子、はじく低い弦の16分、金管の鋭い和音が打撃に合わせ、男声が唱える（ニの短調・144）"""
+    s = Song(144, 8)
+    roots = ['D2', 'D2', 'C2', 'D2', 'Bb1', 'C2', 'A1', 'A1']
+    s.add(0, drone(hz('D2'), 32 * s.beat + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 4; f = hz(r)
+        for i in range(16): s.add(st + i * 0.25, pizz(f * 2 * (1, 2, 1.5, 2)[i % 4], 0.28 if i % 4 == 0 else 0.17), -0.1)
+        for p, v in ((0, 0.46), (1, 0.28), (1.5, 0.22), (2, 0.38), (3, 0.28), (3.5, 0.24)): s.add(st + p, war_drum(v), 0.0)
+        for p in (0, 1.5, 2, 3.5): s.add(st + p, forge(0.18, 600), 0.3)
+        for p in (0, 1.5): 
+            for m, pan in ((2, -0.35), (3, 0.35)): s.add(st + p, brass(f * m, 0.6 * s.beat, 0.1), pan)
+        if b % 2 == 1: s.add(st + 2.5, steam(0.09), rng.uniform(-0.5, 0.5))   # 焼き入れ
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.17), -0.1)
+    chant = [(0, 'D3', 1), (1, 'F3', 1), (2, 'A3', 2), (4, 'G3', 1), (5, 'F3', 1), (6, 'E3', 2), (8, 'D3', 1), (9, 'F3', 1), (10, 'Bb3', 2), (12, 'A3', 4),
+             (16, 'A3', 1), (17, 'C4', 1), (18, 'D4', 2), (20, 'C4', 1), (21, 'Bb3', 1), (22, 'A3', 2), (24, 'G3', 1), (25, 'F3', 1), (26, 'E3', 2), (28, 'C#3', 4)]
+    for p, nn, l in chant:
+        s.add(p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.12, 'o', 0.05), 0.0); s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.07, 'u', 0.05), 0.0)
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch3_smith_c')
+def sketch_ch3_smith_c():
+    """C 不壊の盾：飛んで回る盾のように、はじく低い弦と金床が渦を巻く6拍子。金管の角笛と男声合唱が堂々と歌い、戦太鼓は大きな拍で重く（ニの短調・8分＝252）"""
+    s = Song(252, 8, beats=12)
+    roots = ['D2', 'Bb1', 'C2', 'A1', 'D2', 'G1', 'Bb1', 'A1']
+    s.add(0, drone(hz('D2'), 8 * 12 * s.beat + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 12; f = hz(r)
+        for i in range(12):   # 渦を巻く刻み
+            s.add(st + i, pizz(f * 2 * (1, 1.5, 2, 2.5, 2, 1.5)[i % 6], 0.32 if i % 3 == 0 else 0.2), -0.3 + 0.6 * ((i % 6) / 5))
+        for p in (0, 6): s.add(st + p, war_drum(0.46 if p == 0 else 0.36), 0.0)
+        s.add(st + 9, war_drum(0.22), 0.0)
+        for p in (3, 9): s.add(st + p, forge(0.18, 560), 0.35)
+        for p in (4.5, 10.5): s.add(st + p, forge(0.1, 780), -0.35)
+        s.add(st, cello(f * 2, 12 * s.beat, 0.19), -0.1)
+        s.add(st, dwarf_choir(f * 3, 12 * s.beat, 0.05, 'o', 0.4), 0.25)
+    mel = [(0, 'A3', 6), (6, 'D4', 3), (9, 'E4', 3), (12, 'F4', 6), (18, 'E4', 3), (21, 'D4', 3), (24, 'C4', 3), (27, 'D4', 3), (30, 'E4', 3), (33, 'G4', 3), (36, 'A4', 12),
+           (48, 'A4', 6), (54, 'G4', 3), (57, 'F4', 3), (60, 'G4', 6), (66, 'D4', 6), (72, 'F4', 3), (75, 'E4', 3), (78, 'D4', 6), (84, 'C#4', 12)]
+    for p, nn, l in mel:
+        s.add(p, brass(hz(nn), l * s.beat * 0.95, 0.16), 0.1)
+        s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.1, 'o', 0.08), -0.1)
+    return s.render(0.36, 3.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
