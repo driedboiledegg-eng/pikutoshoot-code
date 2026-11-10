@@ -6965,6 +6965,66 @@ def sketch_ch5_violin():
     return s.render(0.4, 3.0)
 
 
+# ── 5章ステージ12（月見の塔）のボス「教員」（2026-11-10 開発者が選んだ：案F 紅い月の壮大さに、案D 月下の誓いの怒りを合わせる）──
+@song('bgm_boss_ch5_s12')
+def bgm_boss_ch5_s12():
+    """月下の最後の講義（教員）：速い3拍子（180・ホの短調・64小節）。ヴァイオリンが休みなく駆け、グラスハーモニカの月の光が不気味に光る（案F）。
+    激しく刻むティンパニとチェンバロ、トロンボーンが月の動機を叩きつける（案D の怒り）。
+    1〜8 登場：月の動機を叩きつける ／ 9〜16 ヴァイオリンが月の動機を高く ／ 17〜32 トロンボーンとホルンが月の動機を大きく ／
+    33〜40 思い出（長調の学院の歌・心臓の鼓動）／ 41〜56 ヴァイオリンが学院の歌を短調で叫び、トロンボーンが共に ／ 57〜64 2人で月の動機（頂点）"""
+    s = Song(180, 64, beats=3)
+    base = [('E2', 'B2', 'E3', 'G3'), ('E2', 'B2', 'E3', 'G3'), ('C2', 'G2', 'C3', 'E3'), ('C2', 'G2', 'C3', 'E3'),
+            ('A1', 'E2', 'A2', 'C3'), ('A1', 'E2', 'A2', 'C3'), ('B1', 'F#2', 'B2', 'D#3'), ('B1', 'F#2', 'B2', 'D#3')]
+    memory = [('E2', 'B2', 'E3', 'G#3'), ('E2', 'B2', 'E3', 'G#3'), ('C#2', 'G#2', 'C#3', 'E3'), ('C#2', 'G#2', 'C#3', 'E3'),
+              ('A1', 'E2', 'A2', 'C#3'), ('A1', 'E2', 'A2', 'C#3'), ('B1', 'F#2', 'B2', 'D#3'), ('B1', 'F#2', 'B2', 'D#3')]
+    prog = base * 4 + memory + base * 3
+    for b, ch in enumerate(prog):
+        st = b * 3; mem = 32 <= b < 40
+        root = hz(ch[0]) * (2 if hz(ch[0]) < 70 else 1)
+        if mem:   # 思い出：心臓の鼓動だけ
+            s.add(st, timpani(root, 0.34), 0.0); s.add(st + 0.5, timpani(root, 0.22), 0.0)
+            for i in range(3): s.add(st + i, spic(hz(ch[0]) * 2, 0.2), -0.15)
+            for nn in ch[1:]: s.add(st, horns(hz(nn) * 2, 3 * s.beat * 0.95, 0.17), rng.uniform(-0.3, 0.3))
+            s.add(st, tremolo(hz(ch[3]) * 4, 3 * s.beat, 0.1), 0.3)
+            if b % 2 == 0:
+                for nn in ch[1:]: s.add(st, moonglass(hz(nn) * 4, 6 * s.beat, 0.1), rng.uniform(-0.4, 0.4))
+        else:   # 怒り（案D の激しい刻み）
+            for p, v in ((0, 0.48), (1, 0.24), (1.5, 0.3), (2, 0.26), (2.5, 0.22)): s.add(st + p, timpani(root if p in (0, 1.5) else hz('B1'), v), 0.0)
+            for i in range(6): s.add(st + i * 0.5, spic(hz(ch[0]) * 2 * (2 if i in (2, 5) else 1), 0.3 if i == 0 else 0.2), -0.15)
+            for i in range(6): s.add(st + i * 0.5, harpsichord(hz(ch[(1, 2, 3, 2, 3, 2)[i]]) * 4, 0.09 if i % 2 else 0.11), 0.4 * (1 if i % 2 else -1))
+            for p in (1, 2):
+                for nn in ch[1:]: s.add(st + p, horns(hz(nn) * 2, 0.6 * s.beat, 0.14, 0.02), rng.uniform(-0.3, 0.3))
+            run = [ch[2], ch[3], ch[1], ch[3], ch[2], ch[3]]   # 休みなく駆けるヴァイオリン（案F）
+            rv = 0.14 if 40 <= b < 56 else 0.2
+            for i, nn in enumerate(run): s.add(st + i * 0.5, violin(hz(nn) * (8 if i == 2 else 4), 0.5 * s.beat * 0.9, rv * (1.2 if i == 0 else 1), att=0.015, vib=0.3), -0.3)
+            if b % 2 == 0: s.add(st, church_bell(hz(('E4', 'B3')[b // 2 % 2]), 0.15), (-0.35, 0.35)[b // 2 % 2])
+            if b % 8 == 0:
+                for nn in ('B5', 'F6'): s.add(st, moonglass(hz(nn), 24 * s.beat, 0.07), (-0.4, 0.4)[nn == 'F6'])   # 不気味な月の光
+                s.add(st, cymbal(0.13), 0.0)
+        s.add(st, cello(hz(ch[0]) * 2, 3 * s.beat, 0.24), -0.1)
+    timp_roll(s, 0, 1.5, hz('E2'), 0.2, 0.45)
+    for p, f, l in moon(-5):   # 1〜8：登場。月の動機を叩きつける
+        s.add(p * 1.5, trombone(f / 2, l * 1.5 * s.beat * 0.9, 0.38), 0.2); s.add(p * 1.5, horns(f / 2, l * 1.5 * s.beat * 0.95, 0.42), -0.15)
+    for p, f, l in moon(-5): s.add(24 + p * 1.5, violin(f * 2, l * 1.5 * s.beat * 0.95, 0.4, att=0.04), 0.1)   # 9〜16：ヴァイオリンが高く
+    for b in range(8):
+        ch = prog[8 + b]
+        if b % 2 == 0: s.add(24 + b * 3, trombone(hz(ch[0]) * 2, 5.5 * s.beat, 0.3), 0.2); s.add(24 + b * 3, horns(hz(ch[1]) * 2, 5.5 * s.beat, 0.34), -0.15)
+    for p, f, l in moon(-5):   # 17〜32：トロンボーンとホルンが月の動機を大きく（案F の壮大さ）
+        s.add(48 + p * 3, trombone(f / 2, l * 3 * s.beat * 0.9, 0.36), 0.2); s.add(48 + p * 3, horns(f / 2, l * 3 * s.beat * 0.95, 0.42), -0.15)
+        s.add(48 + p * 3, horns(f, l * 3 * s.beat * 0.95, 0.2), 0.3)
+    timp_roll(s, 93, 3, hz('B1'), 0.06, 0.32)
+    for p, f, l in school(SCHOOL_SONG, shift=2): s.add(96 + p * 3, violin(f, l * 3 * s.beat * 0.95, 0.46, att=0.1), 0.05)   # 33〜40：思い出（長調）
+    timp_roll(s, 117, 3, hz('B1'), 0.08, 0.45)
+    for p, f, l in school(SCHOOL_SONG, minor=True, shift=2):   # 41〜56：ヴァイオリンが学院の歌を短調で叫び、トロンボーンが共に
+        s.add(120 + p * 6, violin(f * 2, l * 6 * s.beat * 0.95, 0.38, att=0.08), 0.15)
+        s.add(120 + p * 6, trombone(f / 2, l * 6 * s.beat * 0.9, 0.3), 0.2); s.add(120 + p * 6, horns(f / 2, l * 6 * s.beat * 0.95, 0.34), -0.15)
+    for p, f, l in moon(-5):   # 57〜64：2人で月の動機（頂点）
+        s.add(168 + p * 1.5, violin(f * 2, l * 1.5 * s.beat * 0.95, 0.38, att=0.04), 0.1)
+        s.add(168 + p * 1.5, trombone(f / 2, l * 1.5 * s.beat * 0.9, 0.38), 0.2); s.add(168 + p * 1.5, horns(f / 2, l * 1.5 * s.beat * 0.95, 0.42), -0.15)
+    s.add(180, cymbal(0.12, 12 * s.beat, swell=True), 0.0)
+    return s.render(0.36, 3.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
