@@ -5086,6 +5086,143 @@ def sketch_ch4_queen_c():
     return s.render(0.34, 2.8)
 
 
+# ── 女王と王子の試作（作り直し・2026-11-09）：前の3つは落ち着きすぎた。ボスらしい威風を出し、魔法を使うエルフ（王子＝2章の声・ダルシマー・リュート・笛）と、
+#    魔法が使えず追い出されたエルフの子孫（女王＝4章のオルガン・フィドル・歯車・蒸気）が協力して戦う曲にする。王子の旋律は2章の「森の舞の頭」、女王の旋律は QUEEN_THEME ──
+DUO_PRINCE = [(0, 'F#5', 1), (1, 'E5', .5), (1.5, 'D5', .5), (2, 'B4', 1), (3, 'A4', 1), (4, 'D5', 1), (5, 'C#5', 3)]   # 王子（ロの短調・4拍子）
+DUO_QUEEN = [(0, 'A4', 1.5), (1.5, 'D5', .5), (2, 'F#5', 1.5), (3.5, 'E5', .5), (4, 'D5', 1.5), (5.5, 'A5', .5), (6, 'F#5', 2)]   # 女王（ニの長調・4拍子）
+
+
+def war_hit(s, p, v, pan=0.0):
+    """威風の大太鼓：戦太鼓とオルガンの低い音を一緒に"""
+    s.add(p, war_drum(v), pan)
+
+
+@song('sketch_ch4_duo_a')
+def sketch_ch4_duo_a():
+    """A 魔法と蒸気の共闘：速い4拍子（168）を3・3・2で強く刻む。魔法の打楽器（指の太鼓・鳴子）と機械の打楽器（小太鼓・ピストン）が一緒に駆け、戦太鼓が威風を出す。
+    1〜2 王子の旋律（笛とエルフの声）→ 3〜4 女王の旋律（フィドルとオルガン）→ 5〜6 王子の旋律をフィドルと笛が一緒に → 7〜8 2人の旋律が同時に重なり汽笛 →
+    9〜16 もう一度、こんどは2人の旋律がはじめから一緒に（ロの短調→ニの長調）"""
+    s = Song(168, 16)
+    prog = [('B2', 'F#3', 'B3', 'D4'), ('G2', 'D3', 'G3', 'B3'), ('D3', 'A3', 'D4', 'F#4'), ('A2', 'E3', 'A3', 'C#4'),
+            ('B2', 'F#3', 'B3', 'D4'), ('G2', 'D3', 'G3', 'B3'), ('E2', 'B2', 'E3', 'G3'), ('F#2', 'C#3', 'F#3', 'A#3')]
+    for b, ch in enumerate(prog + prog):
+        st = b * 4
+        for p in (0, 1.5, 3): s.add(st + p, organ(hz(ch[1]) / 2, 1.0 * s.beat, 0.5), 0.0)   # 低いオルガンの強拍
+        war_hit(s, st, 0.42); war_hit(s, st + 1.5, 0.28); war_hit(s, st + 3, 0.32)
+        for i in range(8):
+            acc = i in (0, 3, 6)
+            s.add(st + i * 0.5, snare(0.2 if acc else 0.08), 0.1)
+        elf_hits(s, st, ((0, True, 0.4), (1.5, True, 0.34), (3, True, 0.34), (2.5, False, 0.2), (3.5, False, 0.22)), 0.06, (0.5, 1, 2, 2.5, 3.5))
+        for p in (0, 1.5, 3): s.add(st + p, piston(0.15), -0.3)
+        for i in range(8):   # 魔法（ダルシマー）と機械（歯車）が交互に
+            if i % 2 == 0: s.add(st + i * 0.5, dulcimer(hz(ch[(1, 2, 3, 2)[i // 2]]) * 2, 0.06), 0.35)
+            else: s.add(st + i * 0.5, tick(0.05, True), -0.35)
+        for p, m in ((0, 1), (1, 2), (1.5, 1), (2.5, 2), (3, 1), (3.5, 2)): s.add(st + p, pizz(hz(ch[0]) * m, 0.38), -0.1)
+        s.add(st, cello(hz(ch[0]), 4 * s.beat, 0.2), -0.1)
+        for p in (0, 1.5, 3):
+            for k, nn in enumerate(ch[2:]): s.add(st + p, organ(hz(nn), 0.9 * s.beat, 0.4), (-0.3, 0.3)[k])
+        s.add(st, choir(hz(ch[2]), 4 * s.beat, 0.06, 'a', 6), 0.3); s.add(st, choir(hz(ch[3]), 4 * s.beat, 0.05, 'a', 6), -0.3)
+    for base, g in ((0, 1.0), (16, 0.8), (24, 0.85), (32, 0.9), (40, 0.8), (56, 0.85)):   # 王子
+        for p, nn, l in DUO_PRINCE:
+            s.add(base + p, flute(hz(nn), l * s.beat * 0.92, 0.13 * g), 0.3)
+            s.add(base + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.12 * g, 'o', 6, 0.06), 0.1)
+    for base in (16, 40):
+        for p, nn, l in DUO_PRINCE: s.add(base + p, fiddle(hz(nn) / 2, l * s.beat * 0.92, 0.25), -0.15)
+    for base, g, low in ((8, 1.0, False), (24, 0.85, True), (32, 0.9, True), (48, 1.0, False), (56, 0.85, True)):   # 女王（low：王子の下で重なる）
+        for p, nn, l in DUO_QUEEN:
+            f = hz(nn) * (2 ** (-1 / 12) if base in (24, 56) else 1) * (0.5 if low else 1)
+            s.add(base + p, fiddle(f / 2 * (2 if low else 1), l * s.beat * 0.92, 0.27 * g), -0.15)
+            s.add(base + p, organ(f / 2, l * s.beat * 0.95, 0.55 * g), -0.2)
+    for p in (24, 28, 56, 60): s.add(p, whistle(560 if p % 8 == 0 else 620, 1.2, 0.08), 0.5)
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch4_duo_b')
+def sketch_ch4_duo_b():
+    """B 魔導の大機関：王子の魔法で女王の機関が動く。速い12/8（8分＝330）。1小節の前半はエルフの声とダルシマーの魔法の一撃、後半はオルガンと蒸気とピストンの機械の一撃が答える。
+    1〜4 魔法と機械の打ち合い → 5〜8 王子の旋律（フィドルとエルフの声が一緒に。ホのドリア）→ 9〜12 ホの長調に開いて女王の旋律、雷と汽笛（2つの力が1つになる）"""
+    s = Song(330, 12, beats=12)
+    prog = [('E2', 'B2', 'E3', 'G3', 'B3'), ('C3', 'G3', 'C4', 'E4', 'G4'), ('D3', 'A3', 'D4', 'F#4', 'A4'), ('A2', 'E3', 'A3', 'C#4', 'E4'),
+            ('E2', 'B2', 'E3', 'G3', 'B3'), ('C3', 'G3', 'C4', 'E4', 'G4'), ('A2', 'E3', 'A3', 'C#4', 'E4'), ('B2', 'F#3', 'B3', 'D#4', 'F#4'),
+            ('E2', 'B2', 'E3', 'G#3', 'B3'), ('C#3', 'G#3', 'C#4', 'E4', 'G#4'), ('A2', 'E3', 'A3', 'C#4', 'E4'), ('B2', 'F#3', 'B3', 'D#4', 'F#4')]
+    for b, ch in enumerate(prog):
+        st = b * 12; sec = b // 4; g0 = 2.3 if sec == 0 else 1.0   # 1〜4 は旋律がないので一撃を大きく
+        war_hit(s, st, 0.45); war_hit(s, st + 6, 0.38)
+        if sec == 2: war_hit(s, st + 9, 0.3)
+        # 前半：魔法の一撃（声の和音・ダルシマーが駆け上がる・鳴子）
+        for k, nn in enumerate(ch[2:]): s.add(st, choir(hz(nn), 3.5 * s.beat, 0.07 * g0, 'a', 6, 0.03), (-0.35, 0.0, 0.35)[k])
+        for i in range(6): s.add(st + i, dulcimer(hz(ch[(2, 3, 4, 3, 4, 2)[i]]) * (2 if i < 3 else 4) / (2 if i >= 3 else 1), 0.06), -0.4 + 0.15 * i)
+        for p in (1, 2, 4, 5): s.add(st + p, shaker(0.06), 0.4)
+        for p, v in ((0, 0.4), (3, 0.32), (5, 0.18)): s.add(st + p, finger_drum(v), 0.0)
+        # 後半：機械の一撃（オルガン・蒸気・ピストン・小太鼓）
+        for k, nn in enumerate(ch[2:]): s.add(st + 6, organ(hz(nn), 3.5 * s.beat, 0.42 * g0), (-0.3, 0.0, 0.3)[k])
+        s.add(st + 6, organ(hz(ch[1]) / 2, 3.5 * s.beat, 0.5 * g0), 0.0)
+        for p in (6, 8, 9, 11): s.add(st + p, piston(0.16 if p in (6, 9) else 0.1), -0.3)
+        for p, v in ((6, 0.22), (8, 0.1), (9, 0.18), (10, 0.1), (11, 0.14)): s.add(st + p, snare(v), 0.1)
+        if b % 2 == 1 and sec == 0: s.add(st + 9, steam(0.07), rng.uniform(-0.5, 0.5))
+        if sec == 2 and b % 2 == 0: s.add(st + 10, zap(0.07), rng.uniform(-0.6, 0.6))
+        for p in (0, 3, 6, 9): s.add(st + p, pizz(hz(ch[0]) * (1, 2, 1, 1.5)[p // 3], 0.4), -0.1)
+        s.add(st, cello(hz(ch[0]), 12 * s.beat, 0.2), -0.1)
+        if sec >= 1:   # 5〜12：両方の和音が小節いっぱいに
+            s.add(st, choir(hz(ch[3]), 12 * s.beat, 0.05, 'a', 6), 0.3)
+            for i in range(0, 12, 3): s.add(st + i, celesta(hz(ch[(2, 3, 4, 3)[i // 3]]) * 2, 0.06), rng.uniform(-0.6, 0.6))
+    prince = [(0, 'B4', 6), (6, 'A4', 3), (9, 'G4', 3), (12, 'E4', 6), (18, 'D4', 6), (24, 'G4', 6), (30, 'F#4', 18)]   # 王子の旋律（ホのドリア・12/8）
+    for base in (48, 72):
+        for p, nn, l in prince:
+            f = hz(nn) * (2 ** (2 / 12) if base == 72 and p >= 24 else 1)
+            s.add(base + p, fiddle(f, l * s.beat * 0.92, 0.27), -0.15)
+            s.add(base + p, choir(f, l * s.beat * 0.95, 0.12, 'o', 6, 0.05), 0.15)
+    for p, nn, l in [(0, 'B4', 6), (6, 'E5', 3), (9, 'G#5', 6), (15, 'F#5', 3), (18, 'E5', 6), (24, 'B5', 3), (27, 'A5', 9), (36, 'G#5', 6), (42, 'F#5', 6)]:   # 女王の旋律（ホの長調）
+        s.add(96 + p, fiddle(hz(nn) / 2, l * s.beat * 0.92, 0.28), -0.15)
+        s.add(96 + p, organ(hz(nn) / 2, l * s.beat * 0.95, 0.5), -0.2)
+        s.add(96 + p, flute(hz(nn), l * s.beat * 0.92, 0.09), 0.3)   # 王子の笛が女王の旋律を一緒に
+    s.add(96, whistle(560, 1.4, 0.08), 0.5)
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch4_duo_c')
+def sketch_ch4_duo_c():
+    """C 黒髪と金の髪：9/8（2・2・2・3。8分＝300）。リュートとダルシマー（魔法）と歯車とピストン（機械）が8分ずつ噛み合う刻み。オルガンとエルフの声の大きな和音、戦太鼓。
+    1〜4 王子の旋律（エルフの声と低いオルガンで重く）→ 5〜8 女王の旋律（フィドル。ダルシマーがこだまのように後を追う）→ 9〜12 2人の旋律を追いかけ合い、雷（嬰への短調→イの長調）"""
+    s = Song(300, 12, beats=9)
+    prog = [('F#2', 'C#3', 'F#3', 'A3', 'C#4'), ('D3', 'A3', 'D4', 'F#4', 'A4'), ('E2', 'B2', 'E3', 'G#3', 'B3'), ('C#3', 'G#3', 'C#4', 'E#4', 'G#4'),
+            ('A2', 'E3', 'A3', 'C#4', 'E4'), ('E2', 'B2', 'E3', 'G#3', 'B3'), ('F#2', 'C#3', 'F#3', 'A3', 'C#4'), ('D3', 'A3', 'D4', 'F#4', 'A4'),
+            ('F#2', 'C#3', 'F#3', 'A3', 'C#4'), ('D3', 'A3', 'D4', 'F#4', 'A4'), ('B2', 'F#3', 'B3', 'D4', 'F#4'), ('C#3', 'G#3', 'C#4', 'E#4', 'G#4')]
+    for b, ch in enumerate(prog):
+        st = b * 9; sec = b // 4
+        for i in range(9):   # 魔法（偶数の8分）と機械（奇数の8分）が噛み合う
+            if i % 2 == 0: s.add(st + i, (lute(hz(ch[(2, 3, 4, 3, 2)[i // 2]]), 0.17) if i in (0, 4, 8) else dulcimer(hz(ch[(2, 3, 4, 3, 2)[i // 2]]) * 2, 0.06)), -0.35)
+            else: s.add(st + i, tick(0.06 if i != 7 else 0.04, True), 0.35)
+        for p in (0, 2, 4, 6): s.add(st + p, piston(0.15 if p in (0, 6) else 0.09), -0.3)
+        war_hit(s, st, 0.45); war_hit(s, st + 6, 0.36)
+        if sec == 2: war_hit(s, st + 4, 0.28); war_hit(s, st + 8, 0.22)
+        for p, v in ((0, 0.2), (2, 0.12), (4, 0.16), (6, 0.2), (7, 0.1), (8, 0.14)): s.add(st + p, snare(v), 0.1)
+        elf_hits(s, st, ((0, True, 0.38), (4, True, 0.3), (6, True, 0.34)), 0.06, (1, 3, 5, 7.5))
+        for p, m in ((0, 1), (2, 2), (4, 1), (6, 1.5), (7.5, 2)): s.add(st + p, pizz(hz(ch[0]) * m, 0.38), -0.1)
+        s.add(st, cello(hz(ch[0]), 9 * s.beat, 0.2), -0.1)
+        for k, nn in enumerate(ch[2:]):   # 大きな和音：オルガンとエルフの声
+            s.add(st, organ(hz(nn), 5.8 * s.beat, 0.4), (-0.3, 0.0, 0.3)[k]); s.add(st + 6, organ(hz(nn), 2.8 * s.beat, 0.36), (-0.3, 0.0, 0.3)[k])
+            s.add(st, choir(hz(nn), 9 * s.beat, 0.045, 'a', 6), (0.3, 0.0, -0.3)[k])
+        if sec == 2 and b % 2 == 1: s.add(st + 7, zap(0.07), rng.uniform(-0.6, 0.6))
+    prince = [(0, 'C#5', 2), (2, 'B4', 2), (4, 'A4', 2), (6, 'F#4', 3), (9, 'E4', 4), (13, 'A4', 2), (15, 'G#4', 3),
+              (18, 'C#5', 2), (20, 'B4', 2), (22, 'A4', 2), (24, 'F#4', 3), (27, 'G#4', 4), (31, 'A4', 2), (33, 'E#4', 3)]   # 王子（2章の森の舞の頭を9/8に）
+    queen = [(0, 'E4', 3), (3, 'A4', 1), (4, 'C#5', 3), (7, 'B4', 2), (9, 'A4', 3), (12, 'E5', 2), (14, 'D5', 4),
+             (18, 'C#5', 3), (21, 'B4', 1), (22, 'A4', 3), (25, 'F#4', 2), (27, 'G#4', 4), (31, 'B4', 2), (33, 'C#5', 3)]   # 女王（イの長調）
+    for p, nn, l in prince:   # 1〜4：エルフの声と低いオルガンで重く
+        s.add(p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.15, 'o', 8, 0.05), 0.1)
+        s.add(p, organ(hz(nn) / 2, l * s.beat * 0.95, 0.55), -0.1)
+        s.add(p, flute(hz(nn), l * s.beat * 0.92, 0.1), 0.3)
+    for p, nn, l in queen:   # 5〜8：女王（フィドル）、ダルシマーがこだま
+        s.add(36 + p, fiddle(hz(nn), l * s.beat * 0.92, 0.28), -0.15)
+        s.add(36 + p + 1, dulcimer(hz(nn) * 2, 0.07), 0.4)
+    for p, nn, l in prince:   # 9〜12：追いかけ合い
+        s.add(72 + p, flute(hz(nn), l * s.beat * 0.92, 0.12), 0.3); s.add(72 + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.1, 'o', 6, 0.05), 0.1)
+    for p, nn, l in queen:
+        if p + 4.5 < 36: s.add(72 + p + 4.5, fiddle(hz(nn) / 2, l * s.beat * 0.92, 0.25), -0.2); s.add(72 + p + 4.5, organ(hz(nn) / 2, l * s.beat * 0.95, 0.4), -0.2)
+    s.add(72, whistle(560, 1.4, 0.08), 0.5)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
