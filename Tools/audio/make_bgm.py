@@ -5223,6 +5223,104 @@ def sketch_ch4_duo_c():
     return s.render(0.32, 2.6)
 
 
+DUO_MAIN = [('B2', 'F#3', 'B3', 'D4'), ('G2', 'D3', 'G3', 'B3'), ('D3', 'A3', 'D4', 'F#4'), ('A2', 'E3', 'A3', 'C#4'),
+            ('B2', 'F#3', 'B3', 'D4'), ('G2', 'D3', 'G3', 'B3'), ('E2', 'B2', 'E3', 'G3'), ('F#2', 'C#3', 'F#3', 'A#3')]
+DUO_MAGIC = [('G2', 'D3', 'G3', 'B3'), ('A2', 'E3', 'A3', 'C#4'), ('F#2', 'C#3', 'F#3', 'A3'), ('B2', 'F#3', 'B3', 'D4'),
+             ('G2', 'D3', 'G3', 'B3'), ('A2', 'E3', 'A3', 'C#4'), ('E2', 'B2', 'E3', 'G3'), ('F#2', 'C#3', 'F#3', 'A#3')]
+DUO_MACHINE = [('D3', 'A3', 'D4', 'F#4'), ('A2', 'E3', 'A3', 'C#4'), ('B2', 'F#3', 'B3', 'D4'), ('G2', 'D3', 'G3', 'B3'),
+               ('D3', 'A3', 'D4', 'F#4'), ('A2', 'E3', 'A3', 'C#4'), ('G2', 'D3', 'G3', 'B3'), ('A2', 'E3', 'A3', 'C#4')]
+DUO_SPELL = [(0, 'D5', 2), (2, 'B4', 1), (3, 'D5', 1), (4, 'E5', 3), (7, 'C#5', 1), (8, 'F#5', 2), (10, 'E5', 1), (11, 'C#5', 1), (12, 'D5', 4),
+             (16, 'B4', 2), (18, 'D5', 1), (19, 'G5', 1), (20, 'F#5', 2), (22, 'E5', 2), (24, 'G5', 2), (26, 'F#5', 1), (27, 'E5', 1), (28, 'F#5', 4)]   # 王子の魔法の歌
+DUO_ENGINE = [(0, 'A4', 1.5), (1.5, 'D5', .5), (2, 'F#5', 1.5), (3.5, 'E5', .5), (4, 'D5', 1.5), (5.5, 'A5', .5), (6, 'F#5', 2),
+              (8, 'B4', 1.5), (9.5, 'E5', .5), (10, 'G5', 1.5), (11.5, 'F#5', .5), (12, 'D5', 1.5), (13.5, 'B5', .5), (14, 'G5', 2),
+              (16, 'A4', 1.5), (17.5, 'D5', .5), (18, 'F#5', 1.5), (19.5, 'E5', .5), (20, 'D5', 1.5), (21.5, 'A5', .5), (22, 'F#5', 2),
+              (24, 'G5', 2), (26, 'F#5', 1), (27, 'E5', 1), (28, 'E5', 2), (30, 'C#5', 2)]   # 女王の機関の旋律
+
+
+def duo_bar(s, st, ch, mode):
+    """女王と王子の1小節（4拍子・3・3・2）。mode：main（2人）・magic（王子の魔法：声とダルシマーとリュート、機械は控えめ）・machine（女王の機関：ピストンと小太鼓と歯車、オルガン）・climax（全部）"""
+    mg = mode in ('main', 'magic', 'climax'); mc = mode in ('main', 'machine', 'climax')
+    big = 1.15 if mode == 'climax' else 1.0
+    war_hit(s, st, 0.42 * big); war_hit(s, st + 1.5, 0.28 * big); war_hit(s, st + 3, 0.32 * big)
+    if mode == 'climax': war_hit(s, st + 2.5, 0.2)
+    for p in (0, 1.5, 3): s.add(st + p, organ(hz(ch[1]) / 2, 1.0 * s.beat, 0.5 if mode != 'magic' else 0.3), 0.0)
+    if mc:
+        for i in range(8): s.add(st + i * 0.5, snare(0.2 if i in (0, 3, 6) else 0.08), 0.1)
+        if mode == 'machine':
+            for i in range(16):
+                if i % 2: s.add(st + i * 0.25, snare(0.05), 0.1)
+        for p in ((0, 1.5, 3) if mode != 'machine' else (0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5)): s.add(st + p, piston(0.15 if p in (0, 1.5, 3) else 0.08), -0.3)
+    else:
+        for p in (0, 1.5, 3): s.add(st + p, snare(0.12), 0.1)
+    if mg:
+        elf_hits(s, st, ((0, True, 0.4), (1.5, True, 0.34), (3, True, 0.34), (2.5, False, 0.2), (3.5, False, 0.22)), 0.06 if mode != 'magic' else 0.08, (0.5, 1, 2, 2.5, 3.5))
+    if mode == 'magic':   # ダルシマーが16分で駆け、リュートが3・3・2
+        for i in range(16): s.add(st + i * 0.25, dulcimer(hz(ch[(1, 2, 3, 2)[i % 4]]) * 2, 0.055 if i % 2 else 0.07), 0.35 * (1 if i % 2 else -1))
+        for p in (0, 1.5, 3): s.add(st + p, lute(hz(ch[2]), 0.2), -0.35)
+    elif mode == 'machine':   # 歯車が16分で回り、チェレスタが分散和音
+        for i in range(16): s.add(st + i * 0.25, tick(0.05 if i % 4 == 0 else 0.03, i % 2 == 0), 0.35)
+        for i in range(4): s.add(st + i + 0.5, celesta(hz(ch[(1, 2, 3, 2)[i]]) * 2, 0.08), rng.uniform(-0.6, 0.6))
+    else:   # 魔法（ダルシマー）と機械（歯車）が交互に
+        for i in range(8):
+            if i % 2 == 0: s.add(st + i * 0.5, dulcimer(hz(ch[(1, 2, 3, 2)[i // 2]]) * 2, 0.06), 0.35)
+            else: s.add(st + i * 0.5, tick(0.05, True), -0.35)
+    for p, m in ((0, 1), (1, 2), (1.5, 1), (2.5, 2), (3, 1), (3.5, 2)): s.add(st + p, pizz(hz(ch[0]) * m, 0.38), -0.1)
+    s.add(st, cello(hz(ch[0]), 4 * s.beat, 0.2), -0.1)
+    if mode != 'magic':
+        for p in (0, 1.5, 3):
+            for k, nn in enumerate(ch[2:]): s.add(st + p, organ(hz(nn), 0.9 * s.beat, 0.4 * (1.25 if mode == 'machine' else big)), (-0.3, 0.3)[k])
+    cg = {'main': 1.0, 'magic': 2.2, 'machine': 0.5, 'climax': 1.5}[mode]
+    s.add(st, choir(hz(ch[2]), 4 * s.beat, 0.06 * cg, 'a', 6), 0.3); s.add(st, choir(hz(ch[3]), 4 * s.beat, 0.05 * cg, 'a', 6), -0.3)
+
+
+@song('bgm_boss_ch4_s12')
+def bgm_boss_ch4_s12():
+    """4章ステージ12（女王の研究塔）のボス「科学の女王」と「エルフの王子」（2人で戦う。章の最後のボス）「魔法と蒸気の共闘」（作り直した試作A から）：
+    魔法を使うエルフ（王子＝2章の声・ダルシマー・リュート・笛、旋律は2章の「森の舞の頭」）と、魔法が使えず追い出されたエルフの子孫（女王＝4章のオルガン・フィドル・歯車・蒸気）が協力して戦う。
+    ロの短調・速い4拍子（168）を3・3・2で強く刻み、戦太鼓で威風。40小節（約57秒）で切れ目なくくり返す。ガラスの実験室（4拍子・120）から登場で2秒かけて切り替わる。
+    1〜8 2人の登場：王子の旋律（笛と声）→ 女王の旋律（フィドルとオルガン）→ 王子の旋律をフィドルと笛が一緒に → 2人が重なり汽笛 →
+    9〜16 王子の魔法：エルフの声の和音が大きく、ダルシマーが16分で駆け、リュート、声と笛が魔法の歌 →
+    17〜24 女王の機関：ピストンと小太鼓が16分で、歯車とチェレスタ、オルガンとフィドルが機関の旋律を堂々と、蒸気 →
+    25〜32 2人の旋律がはじめから一緒に → 33〜40 全開：魔法の歌（声と笛）と機関の旋律（フィドルとオルガン）が同時に、汽笛。頭へ"""
+    s = Song(168, 40)
+    secs = [(DUO_MAIN, 'main'), (DUO_MAGIC, 'magic'), (DUO_MACHINE, 'machine'), (DUO_MAIN, 'main'), (DUO_MAGIC, 'climax')]
+    for k, (prog, mode) in enumerate(secs):
+        for b, ch in enumerate(prog): duo_bar(s, (k * 8 + b) * 4, ch, mode)
+    for i in range(8): s.add(156 + i * 0.5, snare(0.08 + i * 0.02), 0.1)   # 頭へ戻る前の連打
+    s.add(94, steam(0.08), -0.4); s.add(80, steam(0.08), 0.4)   # 女王の機関の蒸気
+    # 1〜8・25〜32：2人の旋律
+    for base, g in ((0, 1.0), (16, 0.8), (24, 0.85), (96, 0.9), (104, 0.8), (120, 0.85)):   # 王子
+        for p, nn, l in DUO_PRINCE:
+            s.add(base + p, flute(hz(nn), l * s.beat * 0.92, 0.13 * g), 0.3)
+            s.add(base + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.12 * g, 'o', 6, 0.06), 0.1)
+    for base in (16, 104):
+        for p, nn, l in DUO_PRINCE: s.add(base + p, fiddle(hz(nn) / 2, l * s.beat * 0.92, 0.25), -0.15)
+    for base, g, low in ((8, 1.0, False), (24, 0.85, True), (96, 0.9, True), (112, 1.0, False), (120, 0.85, True)):   # 女王
+        for p, nn, l in DUO_QUEEN:
+            f = hz(nn) * (2 ** (-1 / 12) if base in (24, 120) else 1) * (0.5 if low else 1)
+            s.add(base + p, fiddle(f / 2 * (2 if low else 1), l * s.beat * 0.92, 0.27 * g), -0.15)
+            s.add(base + p, organ(f / 2, l * s.beat * 0.95, 0.55 * g), -0.2)
+    for p in (24, 28, 120, 124): s.add(p, whistle(560 if p % 8 == 0 else 620, 1.2, 0.08), 0.5)
+    # 9〜16：王子の魔法の歌
+    for p, nn, l in DUO_SPELL:
+        s.add(32 + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.15, 'o', 8, 0.05), 0.1)
+        s.add(32 + p, flute(hz(nn), l * s.beat * 0.92, 0.13), 0.3)
+    # 17〜24：女王の機関の旋律
+    for p, nn, l in DUO_ENGINE:
+        s.add(64 + p, fiddle(hz(nn) / 2, l * s.beat * 0.92, 0.28), -0.15)
+        s.add(64 + p, organ(hz(nn) / 2, l * s.beat * 0.95, 0.6), -0.2)
+    # 33〜40：全開（魔法の歌と機関の旋律を同時に。機関の旋律は下で魔法の和音に合わせる）
+    eng = [(0, 'B4', 4), (4, 'C#5', 4), (8, 'A4', 4), (12, 'F#4', 4), (16, 'G4', 4), (20, 'A4', 4), (24, 'B4', 2), (26, 'C#5', 2), (28, 'A#4', 4)]
+    for p, nn, l in DUO_SPELL:
+        s.add(128 + p, choir(hz(nn) / 2, l * s.beat * 0.95, 0.12, 'o', 8, 0.05), 0.1)
+        s.add(128 + p, flute(hz(nn), l * s.beat * 0.92, 0.13), 0.3)
+    for p, nn, l in eng:
+        s.add(128 + p, fiddle(hz(nn) / 2, l * s.beat * 0.92, 0.26), -0.15)
+        s.add(128 + p, organ(hz(nn) / 2, l * s.beat * 0.95, 0.5), -0.2)
+    for p in (128, 144): s.add(p, whistle(560, 1.6, 0.08), 0.5)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
