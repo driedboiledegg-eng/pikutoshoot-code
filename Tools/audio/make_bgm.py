@@ -3621,6 +3621,93 @@ def bgm_battle_ch3_furnace():
     return s.render(0.34, 2.8)
 
 
+
+# ── 3章ステージ4（第一坑道）のボス「鉱山の親方」の試作：大地砕き（地割れの戦鎚）・大落盤（岩が順に落ちる）。坑道の労働歌（ミの短調・108）から切り替わる ──
+def rockfall(vel=0.3):
+    """岩が崩れ落ちる「ゴロゴロ…ドン」：小さな岩が続けて当たり、最後に大きな岩"""
+    n = n_of(1.6); out = np.zeros(n)
+    for i in range(7):
+        t = i * 0.12 + rng.uniform(0, 0.05)
+        h = war_drum(rng.uniform(0.2, 0.45)) if i == 6 else pick(rng.uniform(0.15, 0.3)) * 0.8
+        j = int(t * SR); m = h[:n - j]; out[j:j + len(m)] += m
+    return lp(out / (np.abs(out).max() + 1e-9), 3000, 2) * vel
+
+
+@song('sketch_ch3_foreman_a')
+def sketch_ch3_foreman_a():
+    """A 親方の号令：坑道を仕切る親方の2拍子の激しい行進。金管が号令のように鋭く、男声が「オウ！」と応え、戦鎚の一撃（戦太鼓と金床が同時に）（ミの短調・138）"""
+    s = Song(138, 8)
+    roots = ['E2', 'E2', 'G2', 'D2', 'E2', 'C2', 'D2', 'B1']
+    s.add(0, drone(hz('E2'), 32 * s.beat + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 4; f = hz(r)
+        for p in (0, 1, 2, 3): s.add(st + p, war_drum(0.42 if p % 2 == 0 else 0.3), 0.0)
+        s.add(st, forge(0.24, 520), 0.3); s.add(st + 2, forge(0.2, 520), 0.3)   # 戦鎚の一撃
+        for p in (0.5, 1.5, 2.5, 3.5): s.add(st + p, pick(0.1), -0.35)
+        for i in range(8): s.add(st + i * 0.5, pizz(f * 2 * (1, 2)[i % 2], 0.36 if i % 2 == 0 else 0.24), -0.1)
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.2), -0.1)
+    calls = [(0, ['E4', 'E4', 'B4']), (8, ['G4', 'G4', 'D5']), (16, ['E4', 'G4', 'B4']), (24, ['D4', 'F#4', 'B4'])]
+    for p, notes in calls:   # 号令
+        for i, nn in enumerate(notes): s.add(p + i * 0.5, brass(hz(nn), (0.4 if i < 2 else 1.4) * s.beat, 0.17), 0.25)
+        for q in (2.5, 3.5): s.add(p + q, dwarf_choir(hz('E3'), 0.4 * s.beat, 0.14, 'a', 0.02), -0.15)   # 「オウ！」
+    mel = [(4, 'B3', 1), (5, 'D4', 1), (6, 'E4', 2), (12, 'F#4', 1), (13, 'E4', 1), (14, 'D4', 2), (20, 'G4', 1), (21, 'F#4', 1), (22, 'E4', 2), (28, 'D#4', 4)]
+    for p, nn, l in mel:
+        s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.12, 'o', 0.06), 0.0)
+        s.add(p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.1), -0.2)
+    return s.render(0.34, 2.8)
+
+
+@song('sketch_ch3_foreman_b')
+def sketch_ch3_foreman_b():
+    """B 大落盤：岩が崩れ落ちる重い6拍子。戦太鼓が転がり落ちるように連なり、崩れる岩の音・地鳴り、金管の角笛が不吉に、男声が「ウー」と低く（ミの短調・8分＝216）"""
+    s = Song(216, 8, beats=12)
+    roots = ['E2', 'E2', 'C2', 'B1', 'E2', 'F2', 'D2', 'B1']
+    s.add(0, drone(hz('E2'), 8 * 12 * s.beat + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 12; f = hz(r)
+        for p, v in ((0, 0.5), (6, 0.4), (9, 0.26), (10, 0.3), (11, 0.34)):   # 転がり落ちる太鼓
+            s.add(st + p, war_drum(v), 0.0)
+        s.add(st + 3, forge(0.2, 500), 0.3)
+        for i in range(12):
+            if i % 3 != 1: s.add(st + i, pizz(f * 2 * (1, 1, 1.5)[i % 3], 0.34 if i % 3 == 0 else 0.22), -0.1)
+        s.add(st, cello(f * 2, 12 * s.beat, 0.2), -0.1)
+        s.add(st, dwarf_choir(f * 2, 12 * s.beat, 0.06, 'u', 0.5), 0.2); s.add(st, dwarf_choir(f * 3, 12 * s.beat, 0.045, 'u', 0.5), -0.3)
+        if b % 2 == 1: s.add(st + 5, rockfall(0.3), rng.uniform(-0.5, 0.5))
+    mel = [(0, 'B3', 6), (6, 'C4', 3), (9, 'B3', 3), (12, 'G3', 6), (18, 'F#3', 6), (24, 'E3', 3), (27, 'G3', 3), (30, 'B3', 3), (33, 'C4', 3), (36, 'B3', 12),
+           (48, 'E4', 6), (54, 'D4', 3), (57, 'C4', 3), (60, 'B3', 6), (66, 'A3', 3), (69, 'C4', 3), (72, 'B3', 6), (78, 'F4', 6), (84, 'D#4', 12)]
+    for p, nn, l in mel:
+        s.add(p, brass(hz(nn), l * s.beat * 0.95, 0.17, 0.15), 0.1)
+    for p in (0, 48): s.add(p, rumble(5.0, 0.24), 0.0)
+    return s.render(0.38, 3.0)
+
+
+@song('sketch_ch3_foreman_c')
+def sketch_ch3_foreman_c():
+    """C 大地砕き：戦鎚で大地を叩き割る。「3・3・2」の重い打撃に、ぴたりと止まる間（地割れ）。金管の太い和音が打撃に合わせて鳴り、男声合唱が力強く歌う（ミの短調・120）"""
+    s = Song(120, 8)
+    roots = ['E2', 'E2', 'C2', 'D2', 'E2', 'A1', 'C2', 'B1']
+    s.add(0, drone(hz('E2'), 32 * s.beat + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 4; f = hz(r)
+        stop = b % 4 == 3   # 4小節ごとに、地割れのように後半で止まる
+        hits = (0, 1.5, 3) if not stop else (0, 1.5)
+        for p in hits:   # 3・3・2 の打撃
+            s.add(st + p, war_drum(0.5), 0.0); s.add(st + p, forge(0.18, 500), 0.3)
+            for m, pan in ((2, -0.35), (3, 0.35)): s.add(st + p, brass(f * m, 0.9 * s.beat, 0.09), pan)
+            s.add(st + p, pizz(f * 2, 0.42), -0.1)
+        if not stop:
+            for p in (0.5, 1, 2, 2.5, 3.5): s.add(st + p, pick(0.1), -0.35)
+            s.add(st, cello(f * 2, 4.0 * s.beat, 0.18), -0.1)
+        else:
+            s.add(st + 2.5, rumble(2.5, 0.22), 0.0)
+    mel = [(0, 'E3', 1.5), (1.5, 'G3', 1.5), (3, 'B3', 1), (4, 'A3', 1.5), (5.5, 'G3', 1.5), (7, 'F#3', 1), (8, 'G3', 1.5), (9.5, 'B3', 1.5), (11, 'E4', 1),
+           (16, 'E4', 1.5), (17.5, 'D4', 1.5), (19, 'B3', 1), (20, 'A3', 1.5), (21.5, 'C4', 1.5), (23, 'E4', 1), (24, 'D4', 1.5), (25.5, 'B3', 1.5), (27, 'D#4', 1)]
+    for p, nn, l in mel:
+        s.add(p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.12, 'o', 0.05), 0.0)
+        s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.07, 'u', 0.05), 0.0)
+    return s.render(0.36, 3.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
