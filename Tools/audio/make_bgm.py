@@ -7781,6 +7781,76 @@ def bgm_battle_ch6_alley():
         if l >= 1: mando_trem(s, 96 + p, l * 0.9, hz(nn) * 2, 0.18, 0.35)
     return s.render(0.32, 2.4)
 
+# ── 6章ステージ10〜12（商会の庭・宝物庫の回廊・会長の大広間）の試作：噴水と生け垣の庭（警報の間60秒しのぐ）、金銀の飾りの回廊、金の装飾の大広間。4つの団の古参の団員 ──
+@song('sketch_ch6_mansion_a')
+def sketch_ch6_mansion_a():
+    """A 金の大広間：きらびやかで張りつめた速い3拍子（176）。ギターが2拍目と3拍目を刻み、マンドリンが金銀の飾りのように細かくきらめき、アコーディオンとクラリネットが豪華な旋律。後半はマンドリンのトレモロが高く（トの短調）"""
+    s = Song(176, 24, beats=3)
+    prog = [('G2', 'Bb2', 'D3', 'G3'), ('G2', 'Bb2', 'D3', 'G3'), ('Eb2', 'G2', 'Bb2', 'Eb3'), ('Eb2', 'G2', 'Bb2', 'Eb3'),
+            ('C2', 'Eb2', 'G2', 'C3'), ('A1', 'C2', 'Eb2', 'F#2'), ('D2', 'F#2', 'A2', 'D3'), ('D2', 'F#2', 'A2', 'D3')]
+    for b in range(24):
+        st = b * 3; ch = prog[b % 8]
+        s.add(st, pizz(hz(ch[0]), 0.58), 0.0); s.add(st, darbuka('doum', 0.4), 0.0)
+        strum(s, st + 1, ch6_chord(ch[1:], 2), 0.22, True, -0.3, 0.006); strum(s, st + 2, ch6_chord(ch[1:], 2), 0.2, True, -0.3, 0.006)
+        s.add(st + 1, darbuka('tek', 0.2), 0.15); s.add(st + 2, darbuka('tek', 0.18), 0.15); s.add(st + 2.5, darbuka('ka', 0.14), 0.15)
+        for i in range(6): s.add(st + i * 0.5, mandolin(hz(ch[1 + i % 3]) * 4, 0.16 if i % 2 else 0.2), 0.35)
+        if b % 4 == 0: s.add(st, coins(0.1, 5), -0.35)
+        s.add(st, tremolo(hz(ch[3]) * 2, 3 * s.beat, 0.1), -0.1)
+    mel = [(0, 'D5', 3), (3, 'G5', 2), (5, 'A5', 1), (6, 'Bb5', 3), (9, 'A5', 2), (11, 'G5', 1), (12, 'Eb5', 3), (15, 'F5', 2), (17, 'G5', 1), (18, 'F#5', 6),
+           (24, 'G5', 2), (26, 'A5', 1), (27, 'Bb5', 2), (29, 'C6', 1), (30, 'D6', 3), (33, 'C6', 2), (35, 'Bb5', 1), (36, 'A5', 3), (39, 'G5', 2), (41, 'Eb5', 1), (42, 'D5', 6)]
+    for p, nn, l in mel: s.add(p, accordion(hz(nn), l * s.beat * 0.92, 0.4), 0.1); s.add(p, clarinet(hz(nn) / 2, l * s.beat * 0.92, 0.3), -0.1)
+    for p, nn, l in mel[:10]:
+        mando_trem(s, 48 + p, l * 0.92, hz(nn) * 2, 0.28, 0.3); s.add(48 + p, accordion(hz(nn), l * s.beat * 0.92, 0.48), 0.1); s.add(48 + p, clarinet(hz(nn) / 2, l * s.beat * 0.92, 0.3), -0.1)
+    return s.render(0.34, 2.4)
+
+
+@song('sketch_ch6_mansion_b')
+def sketch_ch6_mansion_b():
+    """B 警報の庭：せき立てる速い3拍子（192）。屋敷じゅうに警報が鳴るように、アコーディオンが高く2つの音を打ち鳴らし、ダルブッカが2小節で3つ打つ（ヘミオラ）。噴水のようにマンドリンが駆け、クラリネットとアコーディオンが旋律（ニの短調）"""
+    s = Song(192, 24, beats=3)
+    prog = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('Bb2', 'D3', 'F3'), ('Bb2', 'D3', 'F3'), ('G2', 'Bb2', 'D3'), ('A2', 'C#3', 'E3'), ('D3', 'F3', 'A3'), ('A2', 'C#3', 'E3')]
+    for b in range(24):
+        st = b * 3; ch = prog[b % 8]
+        for q in range(3): strum(s, st + q, ch6_chord(ch, 2), 0.24 if q == 0 else 0.17, True, -0.3, 0.005)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0)
+        for q in ((0, 2) if b % 2 == 0 else (1,)): s.add(st + q, darbuka('doum', 0.44), 0.05)   # 2小節で3つ
+        for q in ((1,) if b % 2 == 0 else (0, 2)): s.add(st + q, darbuka('tek', 0.22), 0.05)
+        for q in (0.5, 1.5, 2.5): s.add(st + q, darbuka('ka', 0.13), 0.1)
+        for i, j in enumerate((0, 1, 2, 1, 2, 0)): s.add(st + i * 0.5, mandolin(hz(ch[j]) * 4 * (2 if i == 5 else 1), 0.15 if i % 2 else 0.19), 0.35)   # 噴水
+        s.add(st, tremolo(hz(ch[0]), 3 * s.beat, 0.1), -0.1)
+        if b < 4 or b >= 20:   # 警報
+            for q in range(3): s.add(st + q, accordion(hz(('A5', 'Bb5')[q % 2]), 0.8 * s.beat, 0.36), -0.15)
+            if b % 2 == 0: s.add(st, coins(0.1, 5), 0.35)
+    mel = [(0, 'A5', 2), (2, 'F5', 1), (3, 'D5', 2), (5, 'E5', 1), (6, 'F5', 1), (7, 'G5', 1), (8, 'A5', 1), (9, 'Bb5', 3), (12, 'G5', 2), (14, 'E5', 1), (15, 'C#5', 2), (17, 'E5', 1), (18, 'D5', 3), (21, 'C#5', 3)]
+    for p, nn, l in mel: s.add(12 + p, accordion(hz(nn), l * s.beat * 0.9, 0.34), 0.1); s.add(12 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.26), -0.1)
+    for p, nn, l in mel:
+        mando_trem(s, 36 + p, l * 0.9, hz(nn), 0.3, 0.25); s.add(36 + p, accordion(hz(nn) / 2, l * s.beat * 0.9, 0.34), 0.1); s.add(36 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.24), -0.1)
+    return s.render(0.3, 2.2)
+
+
+@song('sketch_ch6_mansion_c')
+def sketch_ch6_mansion_c():
+    """C 宝物庫の舞踏：ボレロの刻みの3拍子（138）。ダルブッカが「タン・タタタ・タン・タタタ・タン・タン」と休まず刻み、ギターとはじく低い弦が支える。クラリネットが妖しく旋律を歌い、続いてアコーディオンとマンドリンが重なる。金銀の財宝に囲まれた古参の団員（ハの和声的短音階）"""
+    s = Song(138, 20, beats=3)
+    prog = [('C3', 'Eb3', 'G3'), ('C3', 'Eb3', 'G3'), ('Ab2', 'C3', 'Eb3'), ('G2', 'B2', 'D3'), ('F2', 'Ab2', 'C3'), ('C3', 'Eb3', 'G3'), ('G2', 'B2', 'D3'), ('G2', 'B2', 'D3')]
+    for b in range(20):
+        st = b * 3; ch = prog[(b - 2) % 8]
+        for q, k, v in ((0, 'doum', 0.42), (0.5, 'ka', 0.16), (0.75, 'ka', 0.14), (1, 'tek', 0.24), (1.5, 'ka', 0.16), (1.75, 'ka', 0.14), (2, 'tek', 0.26), (2.5, 'tek', 0.22)): s.add(st + q, darbuka(k, v), 0.05)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0); s.add(st + 2, pizz(hz(ch[2]) / 2, 0.46), 0.0)
+        for q in (0, 1, 2): strum(s, st + q, ch6_chord(ch, 2), 0.24 if q == 0 else 0.18, True, -0.3, 0.008)
+        s.add(st, accordion(hz(ch[1]) * 2, 2.8 * s.beat, 0.12), 0.3)
+        s.add(st, tremolo(hz(ch[0]), 3 * s.beat, 0.1), -0.1)
+        if b % 4 == 1: s.add(st + 2.5, coins(0.1, 5), -0.35)
+        if b >= 18:
+            for q in (0, 1, 2): s.add(st + q, accordion(hz(ch[2]) * 2, 0.4 * s.beat, 0.42), -0.1)
+    mel = [(0, 'G4', 1.5), (1.5, 'Ab4', 0.5), (2, 'G4', 1), (3, 'C5', 2), (5, 'D5', 1), (6, 'Eb5', 1.5), (7.5, 'D5', 0.5), (8, 'C5', 1), (9, 'B4', 3),
+           (12, 'Ab4', 1.5), (13.5, 'Bb4', 0.5), (14, 'C5', 1), (15, 'Eb5', 2), (17, 'D5', 1), (18, 'C5', 1), (19, 'B4', 1), (20, 'D5', 1), (21, 'G4', 3)]
+    for p, nn, l in mel: s.add(6 + p, clarinet(hz(nn), l * s.beat * 0.9, 0.36), -0.15)
+    for p, nn, l in mel:
+        s.add(30 + p, accordion(hz(nn) * 2, l * s.beat * 0.9, 0.36), 0.1); s.add(30 + p, clarinet(hz(nn), l * s.beat * 0.9, 0.3), -0.15)
+        if l >= 1: mando_trem(s, 30 + p, l * 0.9, hz(nn) * 2, 0.18, 0.35)
+    return s.render(0.32, 2.4)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
