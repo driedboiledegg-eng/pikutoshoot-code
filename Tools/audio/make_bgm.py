@@ -8105,6 +8105,60 @@ def sketch_ch6_boss8_c():
         mando_trem(s, 8 + p, l * 0.9, hz(nn) * 2, 0.16, 0.3)
     return s.render(0.34, 2.6)
 
+# ── 6章ステージ8（裁きの広場）のボス「隠密の幹部と正義の幹部」（2026-11-10 開発者が選んだ：案A 影と鎖）──
+B68_PROG = [('G2', 'Bb2', 'D3'), ('G2', 'Bb2', 'D3'), ('Eb3', 'G3', 'Bb3'), ('D3', 'F#3', 'A3'), ('C3', 'Eb3', 'G3'), ('G2', 'Bb2', 'D3'), ('D3', 'F#3', 'A3'), ('D3', 'F#3', 'A3')]
+B68_HUNT = [('C3', 'Eb3', 'G3'), ('C3', 'Eb3', 'G3'), ('D3', 'F#3', 'A3'), ('D3', 'F#3', 'A3'), ('Eb3', 'G3', 'Bb3'), ('C3', 'Eb3', 'G3'), ('D3', 'F#3', 'A3'), ('D3', 'F#3', 'A3')]   # 影と鎖の追いかけっこ
+B68_BUILD = [('Eb3', 'G3', 'Bb3'), ('C3', 'Eb3', 'G3'), ('D3', 'F#3', 'A3'), ('D3', 'F#3', 'A3')]
+B68_MEL = [(0, 'G5', 3), (3, 'D5', 2), (5, 'Eb5', 1), (6, 'F#5', 3), (9, 'G5', 2), (11, 'A5', 1), (12, 'Bb5', 4), (16, 'A5', 1), (17, 'G5', 1), (18, 'F#5', 6),
+           (24, 'Eb5', 3), (27, 'D5', 2), (29, 'C5', 1), (30, 'D5', 3), (33, 'Bb4', 2), (35, 'G4', 1), (36, 'A4', 3), (39, 'C5', 2), (41, 'Eb5', 1), (42, 'D5', 6)]
+
+
+def b68_bar(s, st, ch, shadow=1.0, chain=1.0):
+    for q, k, v in ((0, 'doum', 0.46), (1, 'ka', 0.14), (2, 'ka', 0.14), (3, 'tek', 0.26), (4, 'ka', 0.14), (5, 'tek', 0.2)): s.add(st + q, darbuka(k, v), 0.05)
+    s.add(st, pizz(hz(ch[0]) / 2, 0.62), 0.0); s.add(st + 3, pizz(hz(ch[0]) / 2, 0.46), 0.0)
+    strum(s, st, ch6_chord(ch), 0.3, True, -0.3, 0.01); strum(s, st + 3, ch6_chord(ch, 2), 0.2, True, -0.3, 0.006)
+    if shadow:   # 隠密の影
+        for i, j in enumerate((0, 1, 2, 1, 0, 2)): s.add(st + i, clarinet(hz(ch[j]) * 2, 0.35 * s.beat, (0.26 if i % 3 == 0 else 0.2) * shadow), -0.25)
+    if chain:   # 正義の鎖を引きずる
+        for q in (0, 3): s.add(st + q, accordion(hz(ch[0]), 2.6 * s.beat, 0.22 * chain), 0.2); s.add(st + q, accordion(hz(ch[1]), 2.6 * s.beat, 0.18 * chain), 0.2)
+    s.add(st, tremolo(hz(ch[0]), 6 * s.beat, 0.12), -0.1)
+
+
+@song('bgm_boss_ch6_s8')
+def bgm_boss_ch6_s8():
+    """影と鎖（6章ステージ8 裁きの広場のボス：隠密の幹部（隠し短剣）と正義の幹部（捕縛の鎖））：忍び寄る速い6拍子（6/8・8分＝288・トの和声的短音階・48小節）。闇市の灯り（タンゴ）から2秒で入れ替わり、はっきり別のリズムに。
+    隠密の影＝クラリネットが低く細かく刻む、正義の鎖＝アコーディオンが重い和音を引きずる。
+    1〜4 前奏（影だけ）／ 5〜12 アコーディオンの張りつめた旋律 ／ 13〜20 マンドリンのトレモロが旋律を ／ 21〜28 影と鎖の追いかけっこ（2小節ずつ、影＝クラリネットが駆け回る、鎖＝アコーディオンが毎拍叩きつける）／ 29〜32 鎖が締まるように駆け上がる ／ 33〜48 頂点（全員で旋律を2回）"""
+    s = Song(288, 48, beats=6)
+    plan = B68_PROG[:4] + B68_PROG * 2 + B68_HUNT + B68_BUILD + B68_PROG * 2
+    for b, ch in enumerate(plan):
+        st = b * 6
+        if b < 4: b68_bar(s, st, ch, 1.8, 0.0)
+        elif 20 <= b < 28: b68_bar(s, st, ch, 0.0, 0.0)
+        else: b68_bar(s, st, ch)
+        if b % 4 == 3: s.add(st + 5, coins(0.08, 2), 0.4)
+    for p, nn, l in B68_MEL: s.add(24 + p, accordion(hz(nn), l * s.beat * 0.9, 0.42), 0.1)   # 5〜12
+    for p, nn, l in B68_MEL: mando_trem(s, 72 + p, l * 0.92, hz(nn), 0.24, 0.3); s.add(72 + p, accordion(hz(nn) / 2, l * s.beat * 0.9, 0.3), 0.1)   # 13〜20
+    for k in range(8):   # 21〜28：追いかけっこ
+        st = 120 + k * 6; ch = B68_HUNT[k]
+        if k // 2 % 2 == 0:   # 影
+            notes = [ch[0], ch[1], ch[2], ch[1], ch[2], ch[0]] if k % 2 == 0 else [ch[2], ch[1], ch[0], ch[1], ch[0], ch[2]]
+            for i, nn in enumerate(notes):
+                for h in (0, 0.5): s.add(st + i + h, clarinet(hz(nn) * (4 if h else 2), 0.3 * s.beat, 0.32 if h == 0 else 0.24), -0.25)
+            for i in range(12): s.add(st + i * 0.5, darbuka('ka', 0.12), -0.2)
+        else:   # 鎖
+            for q in range(6): s.add(st + q, accordion(hz(ch[0]), 0.8 * s.beat, 0.3), 0.2); s.add(st + q, accordion(hz(ch[1]), 0.8 * s.beat, 0.24), 0.2)
+            s.add(st + 3, darbuka('doum', 0.4), 0.0)
+        mando_trem(s, st, 5.6, hz(ch[2]) * 4, 0.14, 0.35)
+    for k in range(4):   # 29〜32：鎖が締まる
+        st = 168 + k * 6; ch = B68_BUILD[k]
+        for q in range(6): s.add(st + q, accordion(hz(ch[q % 3]) * 2, 0.8 * s.beat, 0.22 + 0.02 * k), 0.2)
+        mando_trem(s, st, 5.6, hz(('Bb5', 'C6', 'D6', 'F#6')[k]), 0.2, 0.35)
+    for base in (192, 240):   # 33〜48：頂点
+        for p, nn, l in B68_MEL:
+            mando_trem(s, base + p, l * 0.92, hz(nn) * 2, 0.2, 0.3); s.add(base + p, accordion(hz(nn), l * s.beat * 0.9, 0.36), 0.1)
+    return s.render(0.3, 2.2)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
