@@ -421,7 +421,7 @@ def drone(f, dur, vel=0.2):
         body = 1 + 1.2 * np.exp(-((fk - 550) / 200) ** 2) + 0.4 * np.exp(-((fk - 1200) / 300) ** 2)
         out += body / k ** 0.6 * np.sin(k * ph + rng.uniform(0, 6.3))
     env = np.clip(t / 0.3, 0, 1) * np.clip((d - t) / 0.4, 0, 1)
-    return lp(make_se.tame(out * env, 14), 2200, 2) * vel * 0.14
+    return lp(make_se.tame(out * env, 14), 2200, 2) * vel * 0.06   # 2026-11-09 大きいと言われたので半分以下に。曲の中でも控えめに（vel 0.5 前後）
 
 
 # ━━━━━━━━━━ 曲を組み立てる ━━━━━━━━━━
@@ -3036,6 +3036,94 @@ def sketch_ch3_march():
         s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.07, 'u', 0.1), 0.0)
         if p >= 16: s.add(p, brass(hz(nn) * 2, l * s.beat * 0.95, 0.12), 0.2)
     return s.render(0.36, 3.0)
+
+
+
+# ── 3章ステージ1〜4・11（赤岩の渓谷・谷底の道・鉱山の入口・第一坑道・王の坑道）「渓谷と鉱山」の試作：章の基本の曲（bgm_battle_ch3）──
+def pick(vel=0.2):
+    """つるはしが岩を打つ「カッ」：金床より高く短い"""
+    return forge(vel, rng.uniform(900, 1100)) * np.exp(-np.arange(n_of(1.2)) / SR / 0.12)
+
+
+@song('sketch_ch3_mine_a')
+def sketch_ch3_mine_a():
+    """A 赤岩の行進：見本の行進を、谷を進む軍のように。戦太鼓と金床の行進、金管の角笛が5度の和音で吹き鳴らし、男声合唱が堂々と歌う。谷の風（レの短調・104）"""
+    s = Song(104, 8)
+    roots = ['D2', 'F2', 'C2', 'D2', 'Bb1', 'F2', 'C2', 'A1']
+    s.add(0, drone(hz('D2'), 32 * s.beat + 1, 0.5), -0.15)
+    for b, r in enumerate(roots):
+        st = b * 4; f = hz(r)
+        s.add(st, war_drum(0.42), 0.0); s.add(st + 2, war_drum(0.32), 0.0); s.add(st + 3.5, war_drum(0.18), 0.0)
+        s.add(st + 1, forge(0.2), 0.35); s.add(st + 3, forge(0.2), 0.35)
+        for p in (0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5):
+            s.add(st + p, pizz(f * 2, 0.34 if p % 1 == 0 else 0.22), -0.1)
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.18), -0.1)
+        for m, pan in ((2, -0.3), (3, 0.3), (4, 0.0)):
+            s.add(st, brass(f * m, 1.5 * s.beat, 0.09), pan)
+            s.add(st + 2.5, brass(f * m, 1.2 * s.beat, 0.07), pan)
+    mel = [(0, 'A3', 1), (1, 'D4', 1), (2, 'C4', 1), (3, 'A3', 1), (4, 'F3', 2), (6, 'G3', 2), (8, 'A3', 1.5), (9.5, 'G3', .5), (10, 'F3', 1), (11, 'E3', 1), (12, 'D3', 4),
+           (16, 'F3', 1), (17, 'A3', 1), (18, 'D4', 2), (20, 'C4', 1), (21, 'A3', 1), (22, 'F3', 2), (24, 'G3', 1), (25, 'A3', 1), (26, 'G3', 1), (27, 'E3', 1), (28, 'A3', 4)]
+    for p, nn, l in mel:
+        s.add(p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.12, 'o', 0.08), 0.0)
+        s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.07, 'u', 0.08), 0.0)
+    L = 8 * 4 * s.beat
+    s.add(0, wind(L + 3.0, 0.05), -0.3)
+    return s.render(0.34, 2.8)
+
+
+@song('sketch_ch3_mine_b')
+def sketch_ch3_mine_b():
+    """B 坑道の労働歌：つるはしと金床が交互に岩を打つ働く拍子。一人が歌い（呼びかけ）、皆が低く応える。はじく低い弦の刻み・遠くの地鳴り（ミの短調・108）"""
+    s = Song(108, 8)
+    roots = ['E2', 'E2', 'D2', 'E2', 'C2', 'D2', 'E2', 'B1']
+    s.add(0, drone(hz('E2'), 32 * s.beat + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 4; f = hz(r)
+        s.add(st, war_drum(0.38), 0.0); s.add(st + 2, war_drum(0.26), 0.0)
+        for p in (0, 2): s.add(st + p, pick(0.2), -0.35)   # つるはし
+        for p in (1, 3): s.add(st + p, forge(0.2), 0.35)   # 金床
+        s.add(st + 3.5, pick(0.12), -0.35)
+        for p, m in ((0, 1), (0.75, 1), (1.5, 1.5), (2, 1), (2.75, 1), (3.5, 2)):
+            s.add(st + p, pizz(f * 2 * m, 0.36), -0.1)
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.16), -0.1)
+        s.add(st, brass(f * 3, 3.5 * s.beat, 0.05), 0.3)
+    call = [(0, 'E3', 1), (1, 'G3', 1), (2, 'A3', 1.5), (3.5, 'G3', .5), (16, 'B3', 1), (17, 'A3', 1), (18, 'G3', 1.5), (19.5, 'E3', .5)]
+    resp = [(4, 'E3', 1), (5, 'D3', 1), (6, 'E3', 2), (20, 'D3', 1), (21, 'C3', 1), (22, 'B2', 2)]
+    call2 = [(8, 'G3', 1), (9, 'A3', 1), (10, 'B3', 1.5), (11.5, 'A3', .5), (24, 'C4', 1), (25, 'B3', 1), (26, 'A3', 1.5), (27.5, 'G3', .5)]
+    resp2 = [(12, 'A3', 1), (13, 'G3', 1), (14, 'E3', 2), (28, 'F#3', 1), (29, 'D#3', 1), (30, 'E3', 2)]
+    for p, nn, l in call + call2:   # 一人が歌う
+        s.add(p, choir(hz(nn), l * s.beat * 0.95, 0.1, 'o', 2, 0.06), 0.25)
+    for p, nn, l in resp + resp2:   # 皆が応える
+        s.add(p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.12, 'o', 0.06), -0.1)
+        s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.08, 'u', 0.06), -0.1)
+    for p in (6, 22):
+        s.add(p, rumble(4.0, 0.2), 0.0)
+    return s.render(0.36, 3.0)
+
+
+@song('sketch_ch3_mine_c')
+def sketch_ch3_mine_c():
+    """C 山の鼓動：地震の多い大陸の山の重さ。戦太鼓がつんのめるように打ち（1・1.75・2.5拍）、金管の角笛が勇ましい旋律、男声合唱が「ウー」と大きな和音で支える。地鳴り（ドの短調・92）"""
+    s = Song(92, 8)
+    roots = ['C2', 'C2', 'Ab1', 'Bb1', 'C2', 'Eb2', 'F2', 'G1']
+    s.add(0, drone(hz('C2'), 32 * s.beat + 1, 0.45), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 4; f = hz(r)
+        for p, v in ((0, 0.45), (1.75, 0.3), (2.5, 0.38), (3.5, 0.2)):
+            s.add(st + p, war_drum(v), 0.0)
+        s.add(st + 1, forge(0.18), 0.35); s.add(st + 3, forge(0.22), 0.35)
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.2), -0.1)
+        for p in (0, 1.75, 2.5): s.add(st + p, pizz(f * 2, 0.4), -0.1)
+        for m, pan in ((2, -0.35), (3, 0.35), (4, 0.0)):
+            s.add(st, dwarf_choir(f * m, 4.0 * s.beat, 0.05, 'u', 0.4), pan)
+    mel = [(0, 'G3', 1.5), (1.5, 'C4', .5), (2, 'C4', 1), (3, 'D4', 1), (4, 'Eb4', 2), (6, 'D4', 1), (7, 'C4', 1), (8, 'Bb3', 1.5), (9.5, 'C4', .5), (10, 'D4', 1), (11, 'F4', 1), (12, 'G4', 4),
+           (16, 'G4', 1.5), (17.5, 'F4', .5), (18, 'Eb4', 1), (19, 'C4', 1), (20, 'Bb3', 1), (21, 'C4', 1), (22, 'Eb4', 2), (24, 'F4', 1), (25, 'Eb4', 1), (26, 'D4', 1), (27, 'B3', 1), (28, 'C4', 4)]
+    for p, nn, l in mel:
+        s.add(p, brass(hz(nn), l * s.beat * 0.95, 0.16), 0.1)
+        s.add(p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.1), -0.1)
+    for p in (0, 16):
+        s.add(p, rumble(5.0, 0.25), 0.0)
+    return s.render(0.38, 3.2)
 
 
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
