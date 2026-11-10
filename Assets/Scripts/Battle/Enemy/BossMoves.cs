@@ -31,8 +31,8 @@ public static class BossMoves
             {
                 BossMovement b = e.gameObject.AddComponent<BossMovement>();
                 b.pattern = BossMovement.Pattern.Swordsman;
-                b.holdRange = 3.3f; b.holdSlack = 0.5f; b.strafeSpeed = 0.7f; b.strafeFlip = new Vector2(1.5f, 2.8f);
-                b.lungeInterval = 5.5f; b.lungeWindup = 0.3f; b.lungeSpeedMul = 3.5f; b.lungeMaxSeconds = 1.2f; b.lungeDamageRate = 1f;
+                b.holdRange = 2.4f; b.holdSlack = 0.4f; b.strafeSpeed = 0.7f; b.strafeFlip = new Vector2(1.5f, 2.8f);   // 2.0〜2.8（周回する武器のすぐ外）
+                b.lungeInterval = 3.2f; b.lungeWindup = 0.3f; b.lungeSpeedMul = 3.5f; b.lungeMaxSeconds = 1.2f; b.lungeDamageRate = 1f;   // 3秒ちょっとごとに切り込む（HP半分で約2.2秒）
                 b.retreatSpeedMul = 2.4f;
                 b.iaiEvery = 2; b.iaiWindup = 0.9f; b.iaiSpeedMul = 5.5f; b.iaiDamageRate = 2f;
                 b.phase2Hp = 0.5f; b.phase2IntervalRate = 0.7f; b.phase2StrafeRate = 1.3f; b.phase2FireRate = 1f;
