@@ -9026,6 +9026,93 @@ def bgm_battle_ch7_jungle():
     return s.render(0.32, 2.4)
 
 
+# ── 7章ステージ5・11・12（戦士の村・族長たちの広場・対等の卓）の試作＝7章の基本の曲 bgm_battle_ch7：木の柵と見張り台の大きな村、族長たちが集まる広場、対等に向き合う卓。全員が強者の島の戦士たち ──
+@song('sketch_ch7_village_a')
+def sketch_ch7_village_a():
+    """A 族長たちの広場：堂々とした12拍の刻み（12/8・8分＝324）。割れ目太鼓が3と2の重なる決まった刻みを打ち、足踏みが4つ。木琴の高い呼びかけに、低い木琴と弓の弦が答える（族長たちが言葉を交わすように）。後半は一緒に高く（イの短い五音）"""
+    s = Song(324, 12, beats=12)
+    prog = [('A2', 'C3', 'E3'), ('A2', 'C3', 'E3'), ('F2', 'A2', 'C3'), ('G2', 'B2', 'D3')]
+    for b in range(12):
+        st = b * 12; ch = prog[b % 4]
+        for q in BELL12: s.add(st + q, logdrum(hz(ch[0]) * 2 * (1.5 if q in (4, 9) else 1), 0.3), -0.3)
+        for q in (0, 3, 6, 9): s.add(st + q, stomp(0.5 if q in (0, 6) else 0.38), 0.0)
+        for q in (3, 9): s.add(st + q, clap(0.32 if b < 2 else 0.26), 0.15)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.58), 0.0); s.add(st + 6, pizz(hz(ch[2]) / 2, 0.44), 0.0)
+        s.add(st, didgeridoo(hz(ch[0]) * 2, 11.6 * s.beat, 0.2, 1.6), 0.0)
+        if b < 2:
+            for q in (0, 3, 6, 8, 9): s.add(st + q, balafon(hz(ch[0]) * 4 * (1.5 if q == 8 else 1), 0.6 if q in (0, 6) else 0.46), 0.1); s.add(st + q, balafon(hz(ch[0]) * 2, 0.36), -0.1)
+            for q in (1, 7): s.add(st + q, berimbau(hz(ch[0]), 0.4, 'open'), -0.2)
+    call = [[(0, 'E5'), (2, 'G5'), (3, 'A5'), (6, 'G5'), (8, 'E5')], [(0, 'C6'), (2, 'A5'), (3, 'G5'), (6, 'A5')],
+            [(0, 'A5'), (2, 'G5'), (3, 'E5'), (6, 'C5'), (8, 'D5')], [(0, 'D5'), (2, 'E5'), (3, 'G5'), (6, 'B4'), (9, 'D5')]]
+    resp = [[(0, 'A3'), (3, 'C4'), (6, 'E4'), (9, 'C4')], [(0, 'A3'), (3, 'E4'), (6, 'D4'), (9, 'C4')],
+            [(0, 'F3'), (3, 'A3'), (6, 'C4'), (9, 'A3')], [(0, 'G3'), (3, 'B3'), (6, 'D4'), (9, 'G3')]]
+    for b in range(2, 12):
+        st = b * 12; k = b % 4
+        if b < 6:
+            if b % 2 == 0:
+                for q, nn in call[k]: s.add(st + q, balafon(hz(nn), 0.42), 0.25)
+            else:
+                for q, nn in resp[k]: s.add(st + q, balafon(hz(nn), 0.56), -0.2); s.add(st + q, balafon(hz(nn) * 2, 0.24), 0.2); s.add(st + q, berimbau(hz(nn) / 2, 0.44, 'open'), -0.2)
+        else:
+            for q, nn in call[k]: s.add(st + q, balafon(hz(nn), 0.4), 0.25)
+            for q, nn in resp[k]: s.add(st + q, balafon(hz(nn), 0.32), -0.2); s.add(st + q, berimbau(hz(nn) / 2, 0.26, 'open'), -0.2)
+    return s.render(0.3, 2.2)
+
+
+@song('sketch_ch7_village_b')
+def sketch_ch7_village_b():
+    """B 戦士の輪：はねる4拍子（132・3連のはずみ）。戦士たちが輪になって腕比べをするように、弓の弦が旋律を先導し、クラップが2拍目と4拍目ではねる。後半は弓の弦の呼びかけに、木琴の和音が皆の声のように答える（トのミクソリディア）"""
+    s = Song(132, 16)
+    prog = [('G2', 'B2', 'D3'), ('G2', 'B2', 'D3'), ('F2', 'A2', 'C3'), ('C3', 'E3', 'G3')]
+    T = 2 / 3
+    for b in range(16):
+        st = b * 4; ch = prog[b % 4]
+        for q, kd in ((0, 'open'), (T, 'mute'), (1, 'mute'), (1 + T, 'press'), (2, 'open'), (3, 'mute'), (3 + T, 'open')): s.add(st + q, berimbau(hz(ch[0]), 0.24, kd), 0.3)
+        for q, f, v in ((0, 1.0, 0.36), (T, 1.5, 0.2), (1 + T, 1.0, 0.24), (2, 1.33, 0.32), (2 + T, 1.5, 0.2), (3 + T, 1.0, 0.24)): s.add(st + q, logdrum(hz(ch[0]) * 2 * f, v), -0.3)
+        s.add(st, stomp(0.5), 0.0); s.add(st + 2, stomp(0.42), 0.0); s.add(st + 3 + T, stomp(0.28), 0.0)
+        for q in (1, 3): s.add(st + q, clap(0.34), 0.1)
+        if b >= 8: s.add(st + 3 + T, clap(0.2), -0.1)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.58), 0.0); s.add(st + 2 + T, pizz(hz(ch[2]) / 2, 0.42), 0.0)
+        s.add(st, didgeridoo(hz(ch[0]) * 2, 3.8 * s.beat, 0.18, 2.2), 0.0)
+    lead = [(0, 'D4'), (T, 'D4'), (1, 'F4'), (2, 'G4'), (2 + T, 'A4'), (3 + T, 'G4'), (4, 'F4'), (5, 'D4'), (6, 'C4'), (6 + T, 'D4'),
+            (8, 'C4'), (8 + T, 'C4'), (9, 'F4'), (10, 'A4'), (10 + T, 'G4'), (11 + T, 'F4'), (12, 'E4'), (13, 'G4'), (14, 'C4'), (15, 'D4')]
+    for base in (0, 16):
+        for q, nn in lead: s.add(base + q, berimbau(hz(nn) / 2, 0.5 if base else 0.42, 'open'), -0.15)
+    for b in range(8, 16):   # 呼びかけ（弓の弦）と答え（木琴の和音）
+        st = b * 4; ch = prog[b % 4]
+        for q, nn in [x for x in lead if (b % 4) * 4 <= x[0] < (b % 4) * 4 + 2]: s.add(st + q - (b % 4) * 4, berimbau(hz(nn) / 2, 0.46, 'open'), -0.15)
+        for q in (2, 2 + T, 3 + T):
+            for j, nn in enumerate(ch): s.add(st + q, balafon(hz(nn) * 4, 0.26 if j == 0 else 0.18), 0.2)
+    return s.render(0.28, 2.0)
+
+
+@song('sketch_ch7_village_c')
+def sketch_ch7_village_c():
+    """C 対等の卓：誇り高い5拍子（3＋2・150）。足踏みが「ドン・・ドン・」と重く、割れ目太鼓が低・中・高と駆け上がり、唸る木の筒が小節ごとにうねる。木琴が大きな旋律を打ち鳴らし、後半は弓の弦と一緒に高く。互いに譲らない力のぶつかり合い（ニの短い五音）"""
+    s = Song(150, 16, beats=5)
+    prog = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('Bb2', 'D3', 'F3'), ('C3', 'E3', 'G3')]
+    for b in range(16):
+        st = b * 5; ch = prog[b % 4]
+        s.add(st, stomp(0.56), 0.0); s.add(st + 3, stomp(0.48), 0.0); s.add(st + 1.5, stomp(0.28), 0.0)
+        s.add(st + 2, clap(0.3), 0.1); s.add(st + 4, clap(0.34), 0.1)
+        for q, f, v in ((0, 1.0, 0.36), (1, 1.5, 0.26), (2, 2.0, 0.24), (3, 1.0, 0.34), (3.5, 1.33, 0.22), (4, 1.5, 0.26)): s.add(st + q, logdrum(hz(ch[0]) * f, v), -0.3)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0); s.add(st + 3, pizz(hz(ch[2]) / 2, 0.46), 0.0)
+        s.add(st, didgeridoo(hz(ch[0]), 4.8 * s.beat, 0.22, 1.0), 0.0)
+        if b < 4:
+            for q, v in ((0, 0.56), (1, 0.36), (2, 0.4), (3, 0.5), (4, 0.4)): s.add(st + q, balafon(hz(ch[0]) * 2, v), 0.1); s.add(st + q, balafon(hz(ch[2]) * 2, v * 0.7), 0.1)
+            s.add(st + 3.5, berimbau(hz(ch[0]), 0.4, 'press'), -0.2)
+    mel = [(0, 'D5', 2), (2, 'F5', 1), (3, 'G5', 2), (5, 'A5', 3), (8, 'G5', 1), (9, 'F5', 1), (10, 'D5', 2), (12, 'C5', 1), (13, 'D5', 2),
+           (15, 'F5', 2), (17, 'G5', 1), (18, 'A5', 2), (20, 'C6', 3), (23, 'A5', 2), (25, 'G5', 2), (27, 'F5', 1), (28, 'E5', 2), (30, 'G5', 2), (32, 'E5', 1), (33, 'D5', 2), (35, 'C5', 2), (37, 'E5', 3)]
+    for p, nn, l in mel:
+        for r in range(int(l)): s.add(20 + p + r, balafon(hz(nn), 0.38 if r == 0 else 0.24), 0.1)
+        s.add(20 + p, balafon(hz(nn) / 2, 0.2), -0.1)
+    for p, nn, l in mel:
+        if 60 + p >= 80: break
+        for r in range(int(l)): s.add(60 + p + r, balafon(hz(nn) * 2, 0.36 if r == 0 else 0.24), 0.15)
+        s.add(60 + p, berimbau(hz(nn) / 4, 0.34, 'open'), -0.2); s.add(60 + p, balafon(hz(nn), 0.24), -0.1)
+    return s.render(0.3, 2.2)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
