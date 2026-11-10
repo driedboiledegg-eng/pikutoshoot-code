@@ -4847,6 +4847,61 @@ def sketch_ch4_gunner_c():
     return s.render(0.32, 2.6)
 
 
+
+# ── 4章ステージ4（歯車の広場）のボス「砲兵隊長」：試作C「広場の砲撃戦」を仕上げる ──
+GUN_A = [('E3', 'B3', 'G4'), ('D3', 'A3', 'F#4'), ('C3', 'G3', 'E4'), ('D3', 'A3', 'F#4'), ('E3', 'B3', 'G4'), ('A2', 'E3', 'C#4'), ('C3', 'G3', 'E4'), ('B2', 'F#3', 'D#4')]
+GUN_C = [('C3', 'G3', 'E4'), ('D3', 'A3', 'F#4'), ('B2', 'F#3', 'D4'), ('E3', 'B3', 'G4'), ('A2', 'E3', 'C#4'), ('D3', 'A3', 'F#4'), ('G2', 'D3', 'B3'), ('B2', 'F#3', 'D#4')]
+GUN_RUN = ['B4', 'E5', 'G5', 'B5', 'A5', 'G5', 'F#5', 'E5', 'D5', 'F#5', 'A5', 'F#5']
+
+
+@song('bgm_boss_ch4_s4')
+def bgm_boss_ch4_s4():
+    """4章ステージ4（歯車の広場）のボス「砲兵隊長」＋砲兵の陣形「広場の砲撃戦」（試作C から）：ホのドリア・駆ける6拍子（12/8・8分＝276）・32小節（約1分23秒）で切れ目なくくり返す。歯車の時計塔（4拍子）から登場で2秒かけて切り替わる。
+    1〜8 大砲が左右で交互にドーン、蒸気の息が駆け、オルガンの大きな和音、フィドルが速く華やかに駆け回る →
+    9〜16 砲兵の陣形：小太鼓の連打、オルガンが旋律を堂々と、フィドルが答える・大砲が毎小節 → 17〜24 砲撃の合間（ド→レ→シ…）：太鼓は大きな拍だけ、チェレスタと歯車の刻み、フィドルが伸びやかに →
+    25〜32 総攻撃：フィドルが駆け回り、オルガンの旋律と大砲が全部。頭へ"""
+    s = Song(276, 32, beats=12)
+    prog = GUN_A + GUN_A + GUN_C + GUN_A
+    for b, ch in enumerate(prog):
+        st = b * 12; sec = b // 8
+        if sec == 2:
+            for p in (0, 6): s.add(st + p, piston(0.15), -0.3)
+            for p, v in ((0, 0.2), (6, 0.16)): s.add(st + p, snare(v), 0.1)
+            for i in range(12): s.add(st + i, tick(0.06 if i % 3 == 0 else 0.035, i % 2 == 0), 0.35)
+            for i, k in enumerate((1, 2, 1, 2)): s.add(st + i * 3, celesta(hz(ch[k]) * (2, 2, 4, 2)[i], 0.12), -0.3)
+            if b % 4 == 3: s.add(st + 6, cannon(0.26), rng.uniform(-0.5, 0.5))
+        else:
+            for i in range(12): s.add(st + i, piston(0.14 if i % 3 == 0 else 0.07), -0.3 if i % 2 else 0.3)
+            hits = ((0, 0.22), (3, 0.14), (6, 0.2), (9, 0.14), (10, 0.1), (11, 0.12))
+            if sec >= 1: hits = hits + ((1, 0.1), (2, 0.12), (4, 0.1), (5, 0.12), (7, 0.1), (8, 0.12))
+            for p, v in hits: s.add(st + p, snare(v), 0.1)
+            s.add(st + (0 if b % 2 == 0 else 6), cannon(0.3), -0.5 if b % 2 == 0 else 0.5)
+            if sec >= 1: s.add(st + (6 if b % 2 == 0 else 0), cannon(0.22), 0.5 if b % 2 == 0 else -0.5)
+        for p in (0, 3, 6, 9): s.add(st + p, pizz(hz(ch[0]) * (1, 1.5, 2, 1.5)[p // 3], 0.36), -0.1)
+        s.add(st, cello(hz(ch[0]), 12 * s.beat, 0.15), -0.1)
+        g = {0: 1.3, 1: 1.0, 2: 1.3, 3: 1.1}[sec]
+        for k, nn in enumerate(ch[1:]): s.add(st, organ(hz(nn), 12 * s.beat, 0.42 * g), (-0.3, 0.3)[k])
+    def runs(base, v=0.2):
+        for bar in range(8):
+            for i in range(12):
+                if (bar % 2 == 1) and i >= 6: continue
+                s.add(base + bar * 12 + i, fiddle(hz(GUN_RUN[(i + bar * 2) % 12]) / 2, s.beat * 0.85, v), 0.15)
+        for bar in (1, 3, 5, 7):
+            s.add(base + bar * 12 + 6, fiddle(hz(('E5', 'F#5', 'G5', 'D#5')[bar // 2]) / 2, 5 * s.beat, v * 1.2), 0.15)
+    runs(0, 0.26); runs(288, 0.21)
+    org = [(0, 'E4', 6), (6, 'G4', 6), (12, 'F#4', 6), (18, 'D4', 6), (24, 'E4', 6), (30, 'G4', 6), (36, 'A4', 12),
+           (48, 'B4', 6), (54, 'A4', 6), (60, 'G4', 6), (66, 'E4', 6), (72, 'C4', 6), (78, 'E4', 6), (84, 'D#4', 12)]
+    for p, nn, l in org:   # 9〜16：オルガンが旋律、25〜32 も重なる
+        s.add(96 + p, organ(hz(nn), l * s.beat * 0.95, 0.9), 0.0)
+        s.add(288 + p, organ(hz(nn), l * s.beat * 0.95, 0.7), 0.0)
+    for p, nn in ((10, 'B4'), (34, 'A4'), (58, 'D5'), (82, 'F#5')):
+        s.add(96 + p, fiddle(hz(nn) / 2, 2 * s.beat, 0.24), 0.25)
+    calm = [(0, 'G4', 12), (12, 'A4', 12), (24, 'F#4', 12), (36, 'B4', 12), (48, 'A4', 12), (60, 'F#4', 12), (72, 'G4', 12), (84, 'D#4', 12)]
+    for p, nn, l in calm:   # 17〜24：フィドルが伸びやかに
+        s.add(192 + p, fiddle(hz(nn) / 2, l * s.beat * 0.95, 0.3), 0.15)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
