@@ -8159,6 +8159,86 @@ def bgm_boss_ch6_s8():
             mando_trem(s, base + p, l * 0.92, hz(nn) * 2, 0.2, 0.3); s.add(base + p, accordion(hz(nn), l * s.beat * 0.9, 0.36), 0.1)
     return s.render(0.3, 2.2)
 
+# ── 6章ステージ12（会長の大広間）のボス「商会の会長と4人の団長」の試作：警報の庭（3拍子・192）から2秒で入れ替わり、はっきり別のリズムに。会長は後ろで味方を強くし、団長が2人ずつ交代で前に立つ。6章の最後 ──
+def b126_acc(s, st, ch, drums=1.0):   # 堂々とした4拍子の伴奏
+    for q, k, v in ((0, 'doum', 0.5), (0.5, 'ka', 0.14), (1, 'tek', 0.28), (1.5, 'ka', 0.14), (2, 'ka', 0.16), (2.5, 'doum', 0.4), (3, 'tek', 0.28), (3.5, 'ka', 0.16)): s.add(st + q, darbuka(k, v * drums), 0.05)
+    for q in range(4): strum(s, st + q, ch6_chord(ch), 0.3 if q % 2 == 0 else 0.22, True, -0.3, 0.008)
+    s.add(st, pizz(hz(ch[0]) / 2, 0.64), 0.0); s.add(st + 2, pizz(hz(ch[2]) / 2, 0.5), 0.0)
+    s.add(st, accordion(hz(ch[1]), 3.8 * s.beat, 0.14), 0.3); s.add(st, accordion(hz(ch[2]), 3.8 * s.beat, 0.12), 0.3)
+    s.add(st, tremolo(hz(ch[0]), 4 * s.beat, 0.14), -0.1)
+    s.add(st + 3.5, coins(0.1, 4), (-0.35, 0.35)[int(st / 4) % 2])
+
+
+@song('sketch_ch6_boss12_a')
+def sketch_ch6_boss12_a():
+    """A 黄金の玉座：堂々とした4拍子（138）。会長の尊大な主題（付点の重い旋律）で始まり、団長たちが2人ずつ前に出るように、ステージ4のボスの旋律（力と技）とステージ8のボスの旋律（影と鎖）が4拍子に姿を変えて現れる。最後は会長の主題を全員で（ハの短調）"""
+    s = Song(138, 16)
+    cm, bb, fm, g, ab = ('C3', 'Eb3', 'G3'), ('Bb2', 'D3', 'F3'), ('F2', 'Ab2', 'C3'), ('G2', 'B2', 'D3'), ('Ab2', 'C3', 'Eb3')
+    plan = [cm, bb, fm, g, cm, cm, ab, g, cm, cm, ab, g, cm, bb, fm, g]
+    for b, ch in enumerate(plan): b126_acc(s, b * 4, ch)
+    boss = [(0, 'C5', 1.5), (1.5, 'G4', 0.5), (2, 'C5', 1), (3, 'Eb5', 1), (4, 'D5', 1.5), (5.5, 'C5', 0.5), (6, 'Bb4', 1), (7, 'Ab4', 1), (8, 'G4', 1.5), (9.5, 'Ab4', 0.5), (10, 'C5', 1), (11, 'F5', 1), (12, 'Eb5', 1), (13, 'D5', 1), (14, 'G5', 2)]
+    might = list(zip([0, 1, 2, 3, 5, 6, 7, 8, 9, 10], ['G4', 'C5', 'D5', 'Eb5', 'D5', 'C5', 'Ab4', 'Bb4', 'C5', 'G4'], [1, 1, 1, 2, 1, 1, 1, 1, 1, 6]))   # 力と技の旋律
+    shadow = list(zip([0, 1.5, 2, 3, 4, 5.5, 6, 8, 9, 10], ['C5', 'G4', 'Ab4', 'B4', 'C5', 'D5', 'Eb5', 'D5', 'C5', 'B4'], [1.5, 0.5, 1, 1, 1.5, 0.5, 2, 1, 1, 6]))   # 影と鎖の旋律
+    for p, nn, l in boss: s.add(p, accordion(hz(nn) / 2, l * s.beat * 0.9, 0.5), 0.1); s.add(p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.34), -0.15)
+    for p, nn, l in might: s.add(16 + p, accordion(hz(nn), l * s.beat * 0.9, 0.44), 0.1); [s.add(16 + p + i, mandolin(hz(nn) * 2, 0.22), 0.35) for i in range(int(l))]
+    for p, nn, l in shadow: s.add(32 + p, clarinet(hz(nn), l * s.beat * 0.9, 0.28), -0.15); mando_trem(s, 32 + p, l * 0.9, hz(nn) * 2, 0.16, 0.35)
+    for p, nn, l in boss:
+        s.add(48 + p, accordion(hz(nn), l * s.beat * 0.9, 0.42), 0.1); s.add(48 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.32), -0.15)
+        mando_trem(s, 48 + p, l * 0.9, hz(nn) * 2, 0.2, 0.3)
+    return s.render(0.32, 2.4)
+
+
+@song('sketch_ch6_boss12_b')
+def sketch_ch6_boss12_b():
+    """B 金で買えぬもの：駆け抜ける速い12拍子（12/8・8分＝372）。お金がすべての国の頂点に挑むように、ギターが休みなく分散和音で走り、金貨が雨のように降る。マンドリンのトレモロとアコーディオンが英雄的な旋律、クラリネットが下で支える（ロの短調）"""
+    s = Song(372, 14, beats=12)
+    plan = [('B2', 'F#3', 'B3', 'D4')] * 2 + [('B2', 'F#3', 'B3', 'D4'), ('G2', 'D3', 'G3', 'B3'), ('D3', 'A3', 'D4', 'F#4'), ('F#2', 'C#3', 'F#3', 'A#3'),
+                                               ('B2', 'F#3', 'B3', 'D4'), ('G2', 'D3', 'G3', 'B3'), ('F#2', 'C#3', 'F#3', 'A#3'), ('B2', 'F#3', 'B3', 'D4'),
+                                               ('B2', 'F#3', 'B3', 'D4'), ('G2', 'D3', 'G3', 'B3'), ('D3', 'A3', 'D4', 'F#4'), ('F#2', 'C#3', 'F#3', 'A#3')]
+    rng = np.random.default_rng(6)
+    for b, ch in enumerate(plan):
+        st = b * 12
+        for i in range(12): s.add(st + i, guitar(hz(ch[(0, 1, 2, 3, 2, 1)[i % 6]]), 0.32 if i % 3 == 0 else 0.24), -0.25)
+        for q, k, v in ((0, 'doum', 0.5), (2, 'ka', 0.14), (3, 'tek', 0.26), (5, 'ka', 0.14), (6, 'doum', 0.42), (8, 'ka', 0.14), (9, 'tek', 0.28), (10, 'ka', 0.14), (11, 'ka', 0.16)): s.add(st + q, darbuka(k, v), 0.05)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.64), 0.0); s.add(st + 6, pizz(hz(ch[1]) / 2, 0.5), 0.0)
+        s.add(st, tremolo(hz(ch[0]), 12 * s.beat, 0.14), -0.1)
+        for q in rng.choice(12, 3, replace=False): s.add(st + q + 0.5, coins(0.07, 3), float(rng.uniform(-0.5, 0.5)))   # 金貨の雨
+    for p, nn, l in [(0, 'B3', 12), (12, 'F#3', 12)]: s.add(p, clarinet(hz(nn), l * s.beat * 0.9, 0.44), -0.15)
+    ph1 = [(0, 'F#5', 6), (6, 'B5', 3), (9, 'C#6', 3), (12, 'D6', 6), (18, 'C#6', 3), (21, 'B5', 3), (24, 'A5', 6), (30, 'F#5', 3), (33, 'G5', 3), (36, 'F#5', 6), (42, 'E5', 3), (45, 'C#5', 3)]
+    ph2 = [(0, 'D5', 6), (6, 'F#5', 3), (9, 'B5', 3), (12, 'A5', 6), (18, 'G5', 3), (21, 'E5', 3), (24, 'F#5', 9), (33, 'A#5', 3), (36, 'B5', 12)]
+    for p, nn, l in ph1: mando_trem(s, 24 + p, l * 0.92, hz(nn), 0.3, 0.2); s.add(24 + p, accordion(hz(nn) / 2, l * s.beat * 0.9, 0.34), -0.05)
+    for p, nn, l in ph2: mando_trem(s, 72 + p, l * 0.92, hz(nn), 0.3, 0.2); s.add(72 + p, accordion(hz(nn), l * s.beat * 0.9, 0.34), -0.05); s.add(72 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.26), -0.15)
+    for p, nn, l in ph1: mando_trem(s, 120 + p, l * 0.92, hz(nn), 0.26, 0.2); s.add(120 + p, accordion(hz(nn), l * s.beat * 0.9, 0.36), -0.05); s.add(120 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.26), -0.15)
+    return s.render(0.3, 2.2)
+
+
+@song('sketch_ch6_boss12_c')
+def sketch_ch6_boss12_c():
+    """C 大盤振る舞い：3＋3＋2で押し出す4拍子（160）。会長が金をばらまいて味方を強くするように、金貨が滝のように降り、ダルブッカとアコーディオンの和音が3＋3＋2で叩く。6章の主題「金貨の市場」の旋律が、ボスの重さで低く、続いて高く戻ってくる（ホのフリギア・ドミナント）"""
+    s = Song(160, 16)
+    for b in range(16):
+        st = b * 4; ch = MKT_PROG[b % 8]
+        for i in range(8):
+            q = i * 0.5
+            if i in (0, 3, 6): s.add(st + q, darbuka('doum' if i == 0 else 'tek', 0.5 if i == 0 else 0.32), 0.05); strum(s, st + q, ch6_chord(ch), 0.32 if i == 0 else 0.26, True, -0.3, 0.008)
+            else: s.add(st + q, darbuka('ka', 0.14), 0.15)
+        for q in (0, 1.5, 3): s.add(st + q, accordion(hz(ch[1]) * 2, 0.4 * s.beat, 0.2), 0.3); s.add(st + q, accordion(hz(ch[2]) * 2, 0.4 * s.beat, 0.18), 0.3)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.64), 0.0); s.add(st + 1.5, pizz(hz(ch[0]) / 2, 0.5), 0.0); s.add(st + 3, pizz(hz(ch[2]) / 2, 0.5), 0.0)
+        s.add(st, tremolo(hz(ch[0]), 4 * s.beat, 0.14), -0.1)
+        if b % 4 == 3:   # 大盤振る舞い：金貨の滝
+            for i in range(6): s.add(st + 1 + i * 0.5, coins(0.08 + 0.01 * i, 4), (-0.4, 0.4)[i % 2])
+    for p, nn, l in [(0, 'E4', 8), (8, 'F4', 4), (12, 'E4', 4)]: s.add(p, clarinet(hz(nn), l * s.beat * 0.9, 0.44), -0.15)
+    for p, nn, l in MKT_MEL: s.add(16 + p, accordion(hz(nn) / 2, l * s.beat * 0.9, 0.52), 0.1); s.add(16 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.34), -0.15)
+    for p, nn, l in MKT_MEL:
+        if l >= 1: mando_trem(s, 32 + p, l * 0.9, hz(nn) * 2, 0.24, 0.3)
+        else: s.add(32 + p, mandolin(hz(nn) * 2, 0.3), 0.3)
+        s.add(32 + p, accordion(hz(nn), l * s.beat * 0.9, 0.38), 0.1)
+    for p, nn, l in MKT_MEL:
+        if l >= 1: mando_trem(s, 48 + p, l * 0.9, hz(nn) * 2, 0.22, 0.3)
+        else: s.add(48 + p, mandolin(hz(nn) * 2, 0.28), 0.3)
+        s.add(48 + p, accordion(hz(nn), l * s.beat * 0.9, 0.36), 0.1); s.add(48 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.3), -0.15)
+    return s.render(0.3, 2.2)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
