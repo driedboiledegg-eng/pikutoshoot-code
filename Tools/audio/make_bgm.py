@@ -7851,6 +7851,51 @@ def sketch_ch6_mansion_c():
         if l >= 1: mando_trem(s, 30 + p, l * 0.9, hz(nn) * 2, 0.18, 0.35)
     return s.render(0.32, 2.4)
 
+# ── 6章ステージ10〜12（商会の庭・宝物庫の回廊・会長の大広間）の戦闘（2026-11-10 開発者が選んだ：案B 警報の庭）──
+MANSION_PROG = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('Bb2', 'D3', 'F3'), ('Bb2', 'D3', 'F3'), ('G2', 'Bb2', 'D3'), ('A2', 'C#3', 'E3'), ('D3', 'F3', 'A3'), ('A2', 'C#3', 'E3')]
+MANSION_GARDEN = [('F2', 'A2', 'C3'), ('F2', 'A2', 'C3'), ('C3', 'E3', 'G3'), ('C3', 'E3', 'G3'), ('D3', 'F3', 'A3'), ('Bb2', 'D3', 'F3'), ('G2', 'Bb2', 'D3'), ('A2', 'C#3', 'E3')]   # 噴水の庭（ヘ長調寄り）
+MANSION_MEL = [(0, 'A5', 2), (2, 'F5', 1), (3, 'D5', 2), (5, 'E5', 1), (6, 'F5', 1), (7, 'G5', 1), (8, 'A5', 1), (9, 'Bb5', 3), (12, 'G5', 2), (14, 'E5', 1), (15, 'C#5', 2), (17, 'E5', 1), (18, 'D5', 3), (21, 'C#5', 3)]
+MANSION_GARDEN_MEL = [(0, 'C5', 2), (2, 'F5', 1), (3, 'A5', 2), (5, 'G5', 1), (6, 'F5', 1), (7, 'E5', 1), (8, 'D5', 1), (9, 'E5', 3), (12, 'F5', 2), (14, 'D5', 1), (15, 'Bb5', 2), (17, 'A5', 1), (18, 'G5', 1), (19, 'F5', 1), (20, 'E5', 1), (21, 'C#5', 3)]
+
+
+def mansion_bar(s, st, b, ch, alarm=0.0):
+    for q in range(3): strum(s, st + q, ch6_chord(ch, 2), 0.24 if q == 0 else 0.17, True, -0.3, 0.005)
+    s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0)
+    for q in ((0, 2) if b % 2 == 0 else (1,)): s.add(st + q, darbuka('doum', 0.44), 0.05)   # 2小節で3つ（ヘミオラ）
+    for q in ((1,) if b % 2 == 0 else (0, 2)): s.add(st + q, darbuka('tek', 0.22), 0.05)
+    for q in (0.5, 1.5, 2.5): s.add(st + q, darbuka('ka', 0.13), 0.1)
+    for i, j in enumerate((0, 1, 2, 1, 2, 0)): s.add(st + i * 0.5, mandolin(hz(ch[j]) * 4 * (2 if i == 5 else 1), 0.15 if i % 2 else 0.19), 0.35)   # 噴水
+    s.add(st, tremolo(hz(ch[0]), 3 * s.beat, 0.1), -0.1)
+    if alarm:   # 警報
+        for q in range(3): s.add(st + q, accordion(hz(('A5', 'Bb5')[q % 2]), 0.8 * s.beat, alarm), -0.15)
+        if b % 2 == 0: s.add(st, coins(0.1, 5), 0.35)
+
+
+@song('bgm_battle_ch6_mansion')
+def bgm_battle_ch6_mansion():
+    """警報の庭（6章 商会の庭・宝物庫の回廊・会長の大広間）：せき立てる速い3拍子（192・ニの短調・64小節）。屋敷じゅうに警報が鳴るように、アコーディオンが高く2つの音を打ち鳴らし、ダルブッカが2小節で3つ打つ（ヘミオラ）。噴水のようにマンドリンが駆ける。
+    1〜8 警報（クラリネットが低く）／ 9〜16 アコーディオンとクラリネットの旋律 ／ 17〜24 マンドリンのトレモロが旋律を ／ 25〜40 噴水の庭（ヘ長調寄り。クラリネット、続いてアコーディオンとマンドリン）／ 41〜48 警報がふたたび（アコーディオンが和音を突く）／ 49〜64 頂点（マンドリンが高く、全員で。最後の4小節は警報）"""
+    s = Song(192, 64, beats=3)
+    plan = MANSION_PROG * 3 + MANSION_GARDEN * 2 + MANSION_PROG * 3
+    for b, ch in enumerate(plan):
+        alarm = 0.36 if b < 8 or 40 <= b < 48 else (0.26 if b >= 60 else 0.0)
+        mansion_bar(s, b * 3, b, ch, alarm)
+        if 40 <= b < 48:
+            for q in (0, 1.5): s.add(b * 3 + q, accordion(hz(ch[1]) * 2, 0.4 * s.beat, 0.2), 0.2); s.add(b * 3 + q, accordion(hz(ch[2]) * 2, 0.4 * s.beat, 0.18), 0.2)
+    for k, nn in enumerate(['D4', 'Bb3', 'G3', 'A3']): s.add(k * 6, clarinet(hz(nn), 5.6 * s.beat, 0.36), -0.15)   # 1〜8
+    for p, nn, l in MANSION_MEL: s.add(24 + p, accordion(hz(nn), l * s.beat * 0.9, 0.42), 0.1); s.add(24 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.26), -0.1)   # 9〜16
+    for p, nn, l in MANSION_MEL:   # 17〜24
+        mando_trem(s, 48 + p, l * 0.9, hz(nn), 0.27, 0.25); s.add(48 + p, accordion(hz(nn) / 2, l * s.beat * 0.9, 0.36), 0.1); s.add(48 + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.24), -0.1)
+    for p, nn, l in MANSION_GARDEN_MEL: s.add(72 + p, clarinet(hz(nn), l * s.beat * 0.9, 0.36), -0.15)   # 25〜32
+    for p, nn, l in MANSION_GARDEN_MEL:   # 33〜40
+        s.add(96 + p, accordion(hz(nn), l * s.beat * 0.9, 0.5), 0.1)
+        if l >= 2: mando_trem(s, 96 + p, l * 0.9, hz(nn) * 2, 0.24, 0.35)
+    for k, nn in enumerate(['D4', 'Bb3', 'G3', 'A3']): s.add(120 + k * 6, clarinet(hz(nn), 5.6 * s.beat, 0.3), -0.15)   # 41〜48
+    for base in (144, 168):   # 49〜64：頂点
+        for p, nn, l in MANSION_MEL:
+            mando_trem(s, base + p, l * 0.9, hz(nn) * 2, 0.24, 0.3); s.add(base + p, accordion(hz(nn), l * s.beat * 0.9, 0.4), 0.1); s.add(base + p, clarinet(hz(nn) / 2, l * s.beat * 0.9, 0.26), -0.1)
+    return s.render(0.3, 2.2)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
