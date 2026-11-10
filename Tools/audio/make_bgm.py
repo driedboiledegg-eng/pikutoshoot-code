@@ -8492,6 +8492,262 @@ def bgm_boss_ch6_s12_2():
     for t in (95, 111): poison(s, t, hz('D5'), 4, 0.25, 0.2, -0.35)
     return s.render(0.3, 2.2)
 
+# ━━━━━━━━━━ 7章（流刑の島）の楽器（2026-11-10）：過酷な島で生き抜く力強さ。流された人々の子孫が、木と骨と皮と弦で作った物 ━━━━━━━━━━
+def logdrum(f, vel=0.3):
+    """割れ目太鼓：くり抜いた丸太の割れ目を叩く、低く音程のある「ボコッ」。木の胴が鳴る"""
+    import make_se
+    d = 0.7; n = n_of(d); t = np.arange(n) / SR
+    fb = f * (1 + 0.04 * np.exp(-t / 0.01))
+    x = np.sin(2 * np.pi * np.cumsum(fb) / SR) * np.exp(-t / 0.2)
+    x += 0.35 * np.sin(2 * np.pi * np.cumsum(fb * 2.32) / SR + 0.7) * np.exp(-t / 0.07)
+    x += 0.12 * np.sin(2 * np.pi * np.cumsum(fb * 3.9) / SR + 1.9) * np.exp(-t / 0.03)
+    x[:n_of(0.012)] += lp(noise(0.012), 900, 2) * 0.5
+    x *= np.clip(t / 0.0015, 0, 1)
+    x = make_se.tame(x, 10)
+    return lp(x, 3500, 2) / (np.abs(x).max() + 1e-9) * vel
+
+
+def balafon(f, vel=0.3):
+    """木琴（バラフォン）：木の板を叩く硬い音。下に吊ったひょうたんの膜が「ビリッ」と震える"""
+    import make_se
+    d = 1.0; n = n_of(d); t = np.arange(n) / SR
+    tau = 0.32 * (300 / f) ** 0.3
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / tau)
+    x += 0.3 * np.sin(2 * np.pi * f * 3.93 * t + 0.5) * np.exp(-t / (tau * 0.25))
+    x += 0.07 * np.sin(2 * np.pi * f * 9.5 * t + 1.3) * np.exp(-t / (tau * 0.1))
+    buzz = bp(np.tanh(9 * x) - np.tanh(x), 250, 1800) * np.exp(-t / (tau * 0.6)) * 0.35   # ひょうたんの膜
+    click = np.zeros(n); click[:n_of(0.006)] = lp(noise(0.006), 2500, 2) * 0.35
+    x = (x + buzz + click) * np.clip(t / 0.001, 0, 1)
+    x = make_se.tame(x, 12)
+    return lp(x, 4500, 2) / (np.abs(x).max() + 1e-9) * vel
+
+
+def didgeridoo(f, dur, vel=0.3, rate=2.0, depth=1.0):
+    """唸る木の筒（ディジュリドゥ）：低い唇の震えを、口の形で「ウォンウォン」と唸らせる持続音。息つぎのふくらみ"""
+    import make_se
+    d = dur + 0.3; n = n_of(d); t = np.arange(n) / SR
+    fc = 520 + 330 * depth * np.sin(2 * np.pi * rate * t + rng.uniform(0, 6.3))   # 口の形
+    jit = 1 + 0.003 * np.sin(2 * np.pi * 5.3 * t)
+    ph = 2 * np.pi * np.cumsum(f * jit) / SR
+    out = np.zeros(n)
+    for k in range(1, 40):
+        fk = f * k
+        if fk > 3000: break
+        w = (0.5 / k ** 0.7 + np.exp(-((fk - fc) / 220) ** 2)) * np.exp(-fk / 2600)
+        out += w * np.sin(k * ph + rng.uniform(0, 6.3))
+    out += lp(pink(d), 900, 2) * 0.08
+    env = np.clip(t / 0.08, 0, 1) * np.clip((d - t) / 0.25, 0, 1) * (1 + 0.12 * np.sin(2 * np.pi * rate / 2 * t))
+    out = make_se.tame(out * env, 10)
+    return lp(out, 3000, 2) / (np.abs(out).max() + 1e-9) * vel
+
+
+def berimbau(f, vel=0.3, kind='open'):
+    """弓の弦（ビリンバウ）：1本の弦を張った弓を棒で打つ「ビョン」。ひょうたんを胸から離すと響きが開く。kind：open（開いた音）・press（石を当てて上がる音）・mute（石を軽く当てた「チッ」）"""
+    import make_se
+    if kind == 'mute':
+        d = 0.12; n = n_of(d); t = np.arange(n) / SR
+        x = bp(noise(d), 500, 1800) * np.exp(-t / 0.025) * 0.8 + np.sin(2 * np.pi * f * 1.12 * t) * np.exp(-t / 0.02) * 0.5
+    else:
+        if kind == 'press': f *= 2 ** (2 / 12)
+        d = 1.1; n = n_of(d); t = np.arange(n) / SR
+        fb = f * (1 + 0.012 * np.exp(-t / 0.03))
+        ph = 2 * np.pi * np.cumsum(fb) / SR
+        wah = 0.5 + 0.5 * np.sin(2 * np.pi * 3.0 * t - 1.6)   # ひょうたんの開け閉め
+        x = np.zeros(n)
+        for k in range(1, 16):
+            if f * k > 4000: break
+            a = 1 / k ** 0.8 * (1 + (wah * 1.2 if 3 <= k <= 8 else 0))
+            x += a * np.sin(k * ph + rng.uniform(0, 6.3)) * np.exp(-t / (0.5 / (1 + 0.25 * k)))
+        x[:n_of(0.008)] += lp(noise(0.008), 1500, 2) * 0.6
+    x *= np.clip(t / 0.001, 0, 1)
+    x = make_se.tame(x, 12)
+    return lp(x, 4000, 2) / (np.abs(x).max() + 1e-9) * vel
+
+
+def bone_rattle(vel=0.1, dur=0.14):
+    """骨の鳴子：獣の骨を束ねた乾いた「カラカラッ」。2章の木の実の鳴子より低く硬い"""
+    import make_se
+    n = n_of(dur + 0.05); t = np.arange(n) / SR
+    out = np.zeros(n)
+    for j in range(7):
+        o = n_of(rng.uniform(0, dur)); m = n - o
+        fr = rng.uniform(800, 1500)
+        out[o:] += np.sin(2 * np.pi * fr * t[:m]) * np.exp(-t[:m] / 0.006) * rng.uniform(0.5, 1.0)
+    out = make_se.tame(out, 12)
+    return lp(out, 3200, 2) / (np.abs(out).max() + 1e-9) * vel
+
+
+def stomp(vel=0.4):
+    """戦士の足踏み：大勢が地面を踏みしめる低い「ドッ」"""
+    d = 0.4; n = n_of(d); t = np.arange(n) / SR
+    f = 52 * (1 + 0.5 * np.exp(-t / 0.02))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.12)
+    x += lp(noise(d), 350, 2) * np.exp(-t / 0.03) * 0.8
+    x *= np.clip(t / 0.002, 0, 1)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def clap(vel=0.2):
+    """戦士の手拍子：大勢の手がそろう「パンッ」（耳に刺さる帯は抑える）"""
+    import make_se
+    d = 0.2; n = n_of(d); t = np.arange(n) / SR
+    out = np.zeros(n)
+    for j in range(5):
+        o = n_of(rng.uniform(0, 0.018)); m = n - o
+        out[o:] += bp(noise(d)[:m], 700, 2200) * np.exp(-t[:m] / 0.018) * rng.uniform(0.6, 1.0)
+    out = make_se.tame(out, 14)
+    return lp(out, 3000, 2) / (np.abs(out).max() + 1e-9) * vel
+
+
+def chain(vel=0.15):
+    """囚人の鎖：重い鉄の輪がぶつかる「ジャラッ」。音程は低め・短め"""
+    import make_se
+    d = 0.4; n = n_of(d); t = np.arange(n) / SR
+    out = np.zeros(n)
+    for j in range(4):
+        o = n_of(j * 0.035 + rng.uniform(0, 0.015)); m = n - o
+        b = rng.uniform(600, 900)
+        for r, a, tau in ((1.0, 1.0, 0.09), (1.52, 0.6, 0.06), (2.33, 0.35, 0.04), (3.1, 0.15, 0.025)):
+            out[o:] += a * np.sin(2 * np.pi * b * r * t[:m]) * np.exp(-t[:m] / tau) * (1 - 0.15 * j)
+    out = make_se.tame(out, 14)
+    return lp(out, 3500, 2) / (np.abs(out).max() + 1e-9) * vel
+
+
+BELL12 = (0, 2, 4, 5, 7, 9, 11)   # 12拍の決まった刻み（3と2が重なる）
+
+
+@song('sketch_ch7_instruments')
+def sketch_ch7_instruments():
+    """7章の楽器の紹介：割れ目太鼓 → 木琴（バラフォン）→ 唸る木の筒 → 弓の弦 → 骨の鳴子・足踏み・手拍子 → 囚人の鎖 → 全部で（イの短い五音・120）"""
+    s = Song(120, 16)
+    for i, (q, f) in enumerate([(0, 110), (0.75, 147), (1.5, 110), (2, 165), (3, 147), (3.5, 110), (4, 110), (4.75, 147), (5.5, 196), (6, 165), (7, 110)]): s.add(q, logdrum(f * 2, 0.75), 0.0)   # 1〜2 割れ目太鼓
+    mel = [(0, 'A4', 0.5), (0.5, 'C5', 0.5), (1, 'D5', 1), (2, 'E5', 0.5), (2.5, 'G5', 0.5), (3, 'E5', 1), (4, 'D5', 0.5), (4.5, 'C5', 0.5), (5, 'A4', 1), (6, 'G4', 1), (7, 'A4', 1)]
+    for p, nn, l in mel: s.add(8 + p, balafon(hz(nn), 0.6), 0.0)   # 3〜4 木琴
+    s.add(16, didgeridoo(hz('A1') * 2, 7.6 * s.beat, 0.9), 0.0)   # 5〜6 唸る木の筒
+    for k, (q, kd) in enumerate([(0, 'open'), (0.5, 'mute'), (1, 'mute'), (1.5, 'press'), (2, 'open'), (3, 'mute'), (3.5, 'open')] * 2): s.add(24 + (k // 7) * 4 + q, berimbau(hz('A2'), 0.95, kd), 0.0)   # 7〜8 弓の弦
+    for b in range(2):   # 9〜10 骨の鳴子・足踏み・手拍子
+        st = 32 + b * 4
+        for q in (0, 1): s.add(st + q, stomp(0.6), 0.0)
+        s.add(st + 2, clap(0.55), 0.0); s.add(st + 3, stomp(0.5), 0.0); s.add(st + 3.5, clap(0.42), 0.0)
+        for q in (0.5, 1.5, 2.5, 3.5): s.add(st + q, bone_rattle(0.7), 0.3)
+    for q in (0, 1.5, 3, 4, 5.5, 7): s.add(40 + q, chain(0.6), 0.0)   # 11〜12 囚人の鎖
+    prog = [('A2', 'C3', 'E3'), ('G2', 'B2', 'D3'), ('F2', 'A2', 'C3'), ('G2', 'B2', 'D3')]
+    for b in range(4):   # 13〜16 全部
+        st = 48 + b * 4; ch = prog[b]
+        for q in (0, 1): s.add(st + q, stomp(0.42), 0.0)
+        s.add(st + 2, clap(0.26), 0.1); s.add(st + 3, stomp(0.36), 0.0)
+        for q, f in ((0, 110), (0.75, 147), (1.5, 110), (2.5, 165), (3, 147)): s.add(st + q, logdrum(f, 0.34), -0.3)
+        for q in (0.5, 1.5, 2.5, 3.5): s.add(st + q, bone_rattle(0.12), 0.35)
+        for q, kd in ((0, 'open'), (1, 'mute'), (1.5, 'press'), (3, 'mute')): s.add(st + q, berimbau(hz(ch[0]), 0.26, kd), -0.2)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.5), 0.0)
+    s.add(48, didgeridoo(hz('A1'), 15.6 * s.beat, 0.3), 0.0)
+    for p, nn, l in mel * 1: s.add(48 + p, balafon(hz(nn), 0.42), 0.2); s.add(56 + p, balafon(hz(nn) * (2 if p >= 4 else 1), 0.42), 0.2)
+    return s.render(0.26, 2.0)
+
+
+@song('sketch_ch7_beach')
+def sketch_ch7_beach():
+    """流刑の浜（見本）：流刑船が着く黒い砂の浜。割れ目太鼓が12拍の決まった刻み（3と2が重なる）を打ち、足踏みが4つ、唸る木の筒が低く続き、木琴が五音の旋律。波の音（イの短い五音）"""
+    s = Song(330, 8, beats=12)
+    prog = [('A2', 'C3', 'E3'), ('A2', 'C3', 'E3'), ('G2', 'B2', 'D3'), ('E2', 'G2', 'B2')]
+    for b in range(8):
+        st = b * 12; ch = prog[b % 4]
+        for q in BELL12: s.add(st + q, logdrum(hz(ch[0]) * 2 * (1.5 if q in (4, 9) else 1), 0.28), -0.25)
+        for q in (0, 3, 6, 9): s.add(st + q, stomp(0.44 if q == 0 else 0.34), 0.0)
+        s.add(st + 6, clap(0.2), 0.15)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.55), 0.0)
+    s.add(0, didgeridoo(hz('A1'), 96 * s.beat, 0.26, 1.4), 0.0)
+    mel = [(0, 'E5', 3), (3, 'D5', 2), (5, 'C5', 1), (6, 'A4', 6), (12, 'C5', 2), (14, 'D5', 1), (15, 'E5', 3), (18, 'G5', 3), (21, 'E5', 3),
+           (24, 'D5', 3), (27, 'B4', 3), (30, 'D5', 3), (33, 'E5', 3), (36, 'B4', 6), (42, 'G4', 3), (45, 'A4', 3)]
+    for base in (0, 48):
+        for p, nn, l in mel:
+            for r in range(max(1, l // 3)): s.add(base + p + r * 3, balafon(hz(nn) * (2 if base == 48 else 1), 0.42 if r == 0 else 0.3), 0.15)
+    s.add(0, waves(96 * s.beat, 0.06, 6.0), 0.0)
+    return s.render(0.3, 2.2)
+
+
+@song('sketch_ch7_jungle')
+def sketch_ch7_jungle():
+    """密林と湿地（見本）：巨大なシダの密林・霧の湿地・濁った川。木琴が細かく同じ音型を回し、骨の鳴子がざわめき、割れ目太鼓が遠くの合図のように低く呼び交わす。唸る木の筒がうねり、ときどき鳥としずく（ニのドリア）"""
+    s = Song(116, 8)
+    prog = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('C3', 'E3', 'G3'), ('A2', 'C3', 'E3')]
+    ost = ['D4', 'A4', 'F4', 'C5', 'A4', 'F4', 'E4', 'A4']
+    for b in range(8):
+        st = b * 4; ch = prog[b % 4]; sh = hz(ch[0]) / hz('D3')
+        for i, nn in enumerate(ost): s.add(st + i * 0.5, balafon(hz(nn) * sh, 0.24 if i % 2 else 0.3), -0.2)
+        for q in (0.25, 1.25, 2.25, 2.75, 3.25): s.add(st + q, bone_rattle(0.1), 0.35)
+        for q, f in ((0, 1.0), (1.5, 1.0), (2, 1.33)): s.add(st + q, logdrum(hz(ch[0]) * f, 0.36), 0.25)   # 呼びかけ
+        if b % 2 == 1:
+            for q, f in ((2.5, 1.5), (3, 1.33), (3.5, 1.0)): s.add(st + q, logdrum(hz(ch[0]) * f, 0.3), -0.35)   # 答え
+        s.add(st, pizz(hz(ch[0]) / 2, 0.5), 0.0)
+        if b % 4 == 1: s.add(st + 2.5, bird(0.04), 0.5)
+        if b % 4 == 3: s.add(st + 1, drip(0.05), -0.4)
+    s.add(0, didgeridoo(hz('D2'), 32 * s.beat, 0.24, 0.8, 1.2), 0.0)
+    mel = [(0, 'A4', 2), (2, 'C5', 1), (3, 'D5', 1), (4, 'E5', 3), (7, 'D5', 1), (8, 'C5', 2), (10, 'A4', 2), (12, 'G4', 2), (14, 'A4', 2)]
+    for p, nn, l in mel: s.add(8 + p, berimbau(hz(nn) / 2, 0.3, 'open'), 0.1); s.add(8 + p + 0.5, berimbau(hz(nn) / 2, 0.16, 'mute'), 0.1)
+    return s.render(0.32, 2.4)
+
+
+@song('sketch_ch7_village')
+def sketch_ch7_village():
+    """戦士の村（見本・章の基本の曲の候補）：木の柵と見張り台の村。島の戦士たちが足踏み2つと手拍子で地面を揺らし、割れ目太鼓が力強く、弓の弦が刻む。木琴が太い旋律を打ち鳴らし、唸る木の筒が支える（ホの短い五音）"""
+    s = Song(132, 8)
+    prog = [('E2', 'G2', 'B2'), ('E2', 'G2', 'B2'), ('D3', 'F#3', 'A3'), ('C3', 'E3', 'G3')]
+    for b in range(8):
+        st = b * 4; ch = prog[b % 4]
+        for q in (0, 1): s.add(st + q, stomp(0.5), 0.0)
+        s.add(st + 2, clap(0.3), 0.1); s.add(st + 3, stomp(0.42), 0.0); s.add(st + 3.5, stomp(0.32), 0.0)
+        for q, f in ((0, 1.0), (0.75, 1.5), (1.5, 1.0), (2, 1.33), (2.5, 1.5), (3, 1.0)): s.add(st + q, logdrum(hz(ch[0]) * 2 * f, 0.32), -0.3)
+        for q, kd in ((0, 'open'), (0.5, 'mute'), (1, 'mute'), (1.5, 'press'), (2, 'open'), (3, 'mute'), (3.5, 'open')): s.add(st + q, berimbau(hz(ch[0]), 0.24, kd), 0.3)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.55), 0.0)
+    s.add(0, didgeridoo(hz('E1') * 2, 32 * s.beat, 0.24, 2.2), 0.0)
+    mel = [(0, 'E5', 1), (1, 'G5', 1), (2, 'A5', 1.5), (3.5, 'G5', 0.5), (4, 'E5', 1), (5, 'D5', 1), (6, 'E5', 2), (8, 'B4', 1), (9, 'D5', 1), (10, 'E5', 1.5), (11.5, 'D5', 0.5), (12, 'B4', 1), (13, 'A4', 1), (14, 'B4', 2)]
+    for base in (0, 16):
+        for p, nn, l in mel:
+            for r in range(max(1, int(l))): s.add(base + p + r, balafon(hz(nn), 0.46 if r == 0 else 0.3), 0.1)
+            s.add(base + p, balafon(hz(nn) / 2, 0.24), -0.1)
+    return s.render(0.28, 2.0)
+
+
+@song('sketch_ch7_volcano')
+def sketch_ch7_volcano():
+    """黒曜の崖と火山（見本）：黒く光る岩と溶岩の川。重い6拍子（6/8・8分＝228）で、足踏みと割れ目太鼓の低い音が地響きのように、唸る木の筒が低くうなり、木琴が暗い旋律。ときどき地鳴り（ハのフリギア）"""
+    s = Song(228, 10, beats=6)
+    prog = [('C3', 'Eb3', 'G3'), ('C3', 'Eb3', 'G3'), ('Db3', 'F3', 'Ab3'), ('C3', 'Eb3', 'G3'), ('Bb2', 'Db3', 'F3')]
+    for b in range(10):
+        st = b * 6; ch = prog[b % 5]
+        s.add(st, stomp(0.55), 0.0); s.add(st + 3, stomp(0.44), 0.0); s.add(st + 5, stomp(0.3), 0.0)
+        for q, f in ((0, 1.0), (2, 1.0), (3, 1.19), (4, 1.0)): s.add(st + q, logdrum(hz(ch[0]) * f, 0.4), -0.2)
+        s.add(st + 1.5, bone_rattle(0.1), 0.35); s.add(st + 4.5, bone_rattle(0.1), 0.35)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0); s.add(st, tremolo(hz(ch[0]), 6 * s.beat, 0.14), -0.1)
+        if b % 5 == 4: s.add(st, rumble(3.0, 0.3), 0.0)
+    s.add(0, didgeridoo(hz('C2'), 60 * s.beat, 0.3, 1.2, 1.4), 0.0)
+    mel = [(0, 'C5', 3), (3, 'Db5', 3), (6, 'C5', 2), (8, 'Bb4', 1), (9, 'G4', 3), (12, 'Ab4', 3), (15, 'G4', 2), (17, 'F4', 1), (18, 'Eb4', 3), (21, 'Db4', 3), (24, 'C4', 6)]
+    for base in (0, 30):
+        for p, nn, l in mel:
+            for r in range(max(1, l // 2)): s.add(base + p + r * 2, balafon(hz(nn) * (2 if base else 1), 0.44 if r == 0 else 0.3), 0.1)
+    return s.render(0.34, 2.6)
+
+
+@song('sketch_ch7_prison')
+def sketch_ch7_prison():
+    """囚人の採石場と監獄の跡（見本）：石切り場と鎖、崩れた石の監獄。弓の弦が「ビョン・チッチッ・ビョン」と刻み、2拍目と4拍目で囚人の鎖が鳴り、足踏みが重く。はじく低い弦が歩き、木琴が低く暗い旋律（トの短調）"""
+    s = Song(100, 8)
+    walk = ['G2', 'Bb2', 'C3', 'D3', 'Eb3', 'D3', 'C3', 'A2']
+    for b in range(8):
+        st = b * 4
+        for q, kd in ((0, 'open'), (0.5, 'mute'), (1, 'mute'), (1.5, 'press'), (2, 'open'), (2.75, 'mute'), (3, 'mute'), (3.5, 'open')): s.add(st + q, berimbau(hz('G2'), 0.32, kd), -0.2)
+        for q in (1, 3): s.add(st + q, chain(0.22), 0.3)
+        s.add(st, stomp(0.5), 0.0); s.add(st + 2, stomp(0.42), 0.0)
+        for q in range(4): s.add(st + q, pizz(hz(walk[(b * 4 + q) % 8]) / 2, 0.55 if q == 0 else 0.42), 0.0)
+        s.add(st + 2.5, logdrum(hz('G2') * 2, 0.28), 0.2)
+    mel = [(0, 'G4', 1.5), (1.5, 'Bb4', 0.5), (2, 'C5', 1), (3, 'D5', 1), (4, 'Eb5', 2), (6, 'D5', 2), (8, 'C5', 1.5), (9.5, 'Bb4', 0.5), (10, 'A4', 1), (11, 'F#4', 1), (12, 'G4', 4)]
+    for base in (0, 16):
+        for p, nn, l in mel:
+            for r in range(max(1, int(l))): s.add(base + p + r, balafon(hz(nn) / (2 if base == 0 else 1), (0.85 if r == 0 else 0.6) if base == 0 else (0.46 if r == 0 else 0.3)), 0.1)
+    s.add(0, didgeridoo(hz('G1'), 32 * s.beat, 0.2, 1.0, 0.8), 0.0)
+    return s.render(0.32, 2.4)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 

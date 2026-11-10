@@ -88,6 +88,8 @@ public static class Sound
         { 5, new[] { "road", "road", "town", "town", null, null, null, null, "city", "castle", "castle", "castle" } },
         // 6章：1 港 ／ 2〜4 市場・倉庫・酒場（章の基本の曲 bgm_battle_ch6）／ 5〜6 運河の街 ／ 7〜9 裏通り（金庫の地下・裁きの広場・闇市）／ 10〜12 商会の屋敷
         { 6, new[] { "port", null, null, null, "canal", "canal", "alley", "alley", "alley", "mansion", "mansion", "mansion" } },
+        // 7章：1 浜 ／ 2〜4・8 密林と毒沼 ／ 5・11・12 戦士の村と広場（章の基本の曲 bgm_battle_ch7）／ 6〜7 火山 ／ 9〜10 採石場と監獄
+        { 7, new[] { "beach", "jungle", "jungle", "jungle", null, "volcano", "volcano", "jungle", "prison", "prison", null, null } },
     };
 
     // 今のステージの章（0〜）と何番目（1〜）。分からなければ (-1, 0)
