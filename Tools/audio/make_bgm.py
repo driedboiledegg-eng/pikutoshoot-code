@@ -3737,10 +3737,10 @@ def foreman_smash(s, st, f, stop):
         s.add(st, cello(f * 2, 4.0 * s.beat, 0.18), -0.1)
 
 
-def foreman_calls(s, base=0):
+def foreman_calls(s, base=0, g=1.0):
     for p, notes in FOREMAN_CALLS:   # 号令と「オウ！」
-        for i, nn in enumerate(notes): s.add(base + p + i * 0.5, brass(hz(nn), (0.4 if i < 2 else 1.4) * s.beat, 0.17), 0.25)
-        for q in (2.5, 3.5): s.add(base + p + q, dwarf_choir(hz('E3'), 0.4 * s.beat, 0.14, 'a', 0.02), -0.15)
+        for i, nn in enumerate(notes): s.add(base + p + i * 0.5, brass(hz(nn), (0.4 if i < 2 else 1.4) * s.beat, 0.17 * g), 0.25)
+        for q in (2.5, 3.5): s.add(base + p + q, dwarf_choir(hz('E3'), 0.4 * s.beat, 0.14 * g, 'a', 0.02), -0.15)
 
 
 @song('sketch_ch3_foreman_ac1')
@@ -3776,6 +3776,50 @@ def sketch_ch3_foreman_ac2():
         for i, nn in enumerate(notes): s.add(p + i * 0.5, brass(hz(nn), (0.4 if i < 2 else 1.4) * s.beat, 0.17), 0.25)
         for q in (2.5, 3.5): s.add(p + q, dwarf_choir(hz('E3'), 0.4 * s.beat, 0.14, 'a', 0.02), -0.15)
     return s.render(0.36, 3.0)
+
+
+
+# ── 3章ステージ4（第一坑道）のボス「鉱山の親方」：A＋C その1「号令と一撃」を仕上げる ──
+FOREMAN_C = ['C2', 'C2', 'D2', 'B1', 'C2', 'A1', 'D2', 'B1']
+
+
+@song('bgm_boss_ch3_s4')
+def bgm_boss_ch3_s4():
+    """3章ステージ4（第一坑道）のボス「鉱山の親方」「号令と一撃」（試作A 親方の号令と C 大地砕きを合わせた その1 から）：ミの短調・132・32小節（約58秒）で切れ目なくくり返す。坑道の労働歌から登場で2秒かけて切り替わる。
+    1〜8 号令の行進（毎拍の戦太鼓・戦鎚の一撃・号令の金管・「オウ！」）、4小節ごとの終わりに大地砕きの「3・3・2」の打撃と、地割れのように止まる間 →
+    9〜16 男声合唱が力強い旋律、号令が応える → 17〜24 大落盤（ド→レ→シ…）：毎小節が重い打撃になり、岩が崩れ落ち、地鳴り・金管が不吉に長く →
+    25〜32 号令・男声・金管が全部重なる。頭へ"""
+    s = Song(132, 32)
+    roots = FOREMAN_ROOTS + FOREMAN_ROOTS + FOREMAN_C + FOREMAN_ROOTS
+    L = 32 * 4 * s.beat
+    s.add(0, drone(hz('E2'), L + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        f = hz(r); st = b * 4; sec = b // 8
+        if sec == 2:
+            foreman_smash(s, st, f, b % 4 == 3)
+            for p in (1, 2.5): s.add(st + p, war_drum(0.26), 0.0)
+            if b % 2 == 0: s.add(st + 3.2, rockfall(0.32), rng.uniform(-0.5, 0.5))
+            s.add(st, dwarf_choir(f * 2, 4.0 * s.beat, 0.07, 'u', 0.4), 0.2)
+        elif b % 4 == 3: foreman_smash(s, st, f, True)
+        elif b % 4 == 2: foreman_smash(s, st, f, False)
+        else: foreman_march(s, st, f)
+        if sec == 3 and b % 4 < 2: s.add(st, brass(f * 3, 3.5 * s.beat, 0.07), 0.3)
+    for base, g in ((0, 1.3), (32, 1.0), (96, 1.0)):
+        foreman_calls(s, base, g)
+    for p, nn, l in [(4, 'B3', 1), (5, 'D4', 1), (6, 'E4', 2), (20, 'G4', 1), (21, 'F#4', 1), (22, 'E4', 2)]:
+        s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.16, 'o', 0.06), 0.0); s.add(p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.13), -0.2)
+    for p, nn, l in FOREMAN_SMASH_MEL:
+        if 8 <= p % 16 < 16:   # 1〜8：打撃の所は男声が力強く
+            s.add(p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.15, 'o', 0.05), 0.0); s.add(p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.07, 'u', 0.05), 0.0)
+        for base, g in ((32, 1.2), (96, 1.3)):   # 9〜16・25〜32：男声合唱の旋律
+            s.add(base + p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.12 * g, 'o', 0.05), 0.0); s.add(base + p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.07 * g, 'u', 0.05), 0.0)
+        s.add(96 + p, brass(hz(nn), l * s.beat * 0.95, 0.1), -0.25)
+    omen = [(0, 'G3', 8), (8, 'A3', 8), (16, 'F#3', 6), (22, 'G3', 2), (24, 'F3', 4), (28, 'D#3', 4)]
+    for p, nn, l in omen:   # 17〜24：金管が不吉に
+        s.add(64 + p, brass(hz(nn), l * s.beat * 0.95, 0.2, 0.3), 0.1)
+        s.add(64 + p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.12, 0.3), -0.1)
+    for p in (64, 80): s.add(p, rumble(5.0, 0.24), 0.0)
+    return s.render(0.35, 2.9)
 
 
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
