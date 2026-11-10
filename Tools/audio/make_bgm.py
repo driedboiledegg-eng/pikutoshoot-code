@@ -7602,6 +7602,67 @@ def sketch_ch6_canal_c():
             if k == 2: s.add(base + p, clarinet(hz(nn) / 2, l * s.beat * 0.85, 0.28), -0.2)
     return s.render(0.3, 2.2)
 
+# ── 6章ステージ5〜6（運河の街・両替商の通り）の戦闘（2026-11-10 開発者が選んだ：案C 両替商の天秤）──
+CANAL_PROG = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('G2', 'Bb2', 'D3'), ('A2', 'C#3', 'E3')]
+CANAL_TRADE = [('Bb2', 'D3', 'F3'), ('F2', 'A2', 'C3'), ('G2', 'Bb2', 'D3'), ('A2', 'C#3', 'E3')]   # 取引がまとまる明るさ
+CANAL_CLAR = [(0, 'D5', 0.5), (0.5, 'E5', 0.5), (1, 'F5', 1), (2, 'A5', 1), (3, 'G5', 0.5), (3.5, 'F5', 0.5), (4, 'E5', 1),
+              (10, 'G5', 0.5), (10.5, 'A5', 0.5), (11, 'Bb5', 1), (12, 'A5', 1), (13, 'G5', 0.5), (13.5, 'F5', 0.5), (14, 'E5', 1)]
+CANAL_MAND = [(5, 'F5', 0.5), (5.5, 'E5', 0.5), (6, 'D5', 1), (7, 'A4', 1), (8, 'C#5', 0.5), (8.5, 'D5', 0.5), (9, 'E5', 1),
+              (15, 'C#5', 0.5), (15.5, 'E5', 0.5), (16, 'A5', 1), (17, 'G5', 0.5), (17.5, 'F5', 0.5), (18, 'E5', 2)]
+CANAL_DEAL = [(0, 'D5', 1.5), (1.5, 'F5', 1.5), (3, 'Bb5', 2), (5, 'A5', 1.5), (6.5, 'G5', 0.5), (7, 'F5', 1.5), (8.5, 'E5', 0.5), (9, 'F5', 1),
+              (10, 'G5', 1.5), (11.5, 'Bb5', 1.5), (13, 'A5', 1), (14, 'G5', 1)]
+CANAL_DEAL_END = ([(15, 'E5', 1.5), (16.5, 'C#5', 1.5), (18, 'E5', 2)], [(15, 'A5', 1.5), (16.5, 'G5', 0.5), (17, 'F5', 0.5), (17.5, 'E5', 0.5), (18, 'C#5', 2)])
+CANAL_RUN = [['D5', 'E5', 'F5', 'A5', 'G5', 'F5', 'E5', 'C#5', 'D5', 'A4'], ['D5', 'F5', 'A5', 'D6', 'C#6', 'A5', 'F5', 'E5', 'D5', 'C#5'],
+             ['G4', 'A4', 'Bb4', 'D5', 'C5', 'Bb4', 'A4', 'G4', 'F4', 'E4'], ['E5', 'C#5', 'A4', 'C#5', 'E5', 'G5', 'F5', 'E5', 'D5', 'C#5']]   # 懐を狙う隠密のすばしこさ
+
+
+def canal_bar(s, st, ch, busy=False, pad=False):
+    for q, k, v in ((0, 'doum', 0.44), (1, 'ka', 0.14), (2, 'tek', 0.24), (3, 'doum', 0.38), (4, 'tek', 0.22), (4.5, 'ka', 0.14)): s.add(st + q, darbuka(k, v), 0.05)
+    if busy: s.add(st + 1.5, darbuka('ka', 0.12), 0.1); s.add(st + 3.5, darbuka('ka', 0.12), 0.1)
+    for q, v in ((0, 0.28), (1.5, 0.16), (3, 0.26), (4, 0.16)): strum(s, st + q, ch6_chord(ch), v, q in (0, 3), -0.3, 0.007)
+    s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0); s.add(st + 3, pizz(hz(ch[2]) / 2, 0.46), 0.0)
+    if pad: s.add(st, accordion(hz(ch[1]) * 2, 4.8 * s.beat, 0.12), 0.3)
+
+
+def canal_haggle(s, base, high=False):
+    m = 2 if high else 1
+    for p, nn, l in CANAL_CLAR:
+        s.add(base + p, clarinet(hz(nn) / m, l * s.beat * 0.85, 0.32 if high else 0.42), -0.2)
+        if high: s.add(base + p, accordion(hz(nn), l * s.beat * 0.85, 0.3), 0.1)
+    for p, nn, l in CANAL_MAND:
+        if l >= 1: mando_trem(s, base + p, l * 0.9, hz(nn) * m, 0.24 if high else 0.3, 0.25)
+        else: s.add(base + p, mandolin(hz(nn) * m, 0.3 if high else 0.36), 0.25)
+        if high: s.add(base + p, clarinet(hz(nn) / 2, l * s.beat * 0.85, 0.28), -0.2)
+
+
+@song('bgm_battle_ch6_canal')
+def bgm_battle_ch6_canal():
+    """両替商の天秤（6章 運河の街・両替商の通り）：かたむく5拍子（3＋2・150・ニの短調・32小節）。両替商が金貨を天秤に載せるように、クラリネットとマンドリンが1小節ずつ値を言い合い、ときどき金貨がチャリッと。
+    1〜4 前奏（クラリネットが低く、マンドリンが和音をふるわせる）／ 5〜12 値の言い合い（2回目はアコーディオンが支える）／ 13〜20 取引がまとまる明るさ（変ロ長調寄り。アコーディオン、続いてマンドリン）／ 21〜24 懐を狙う隠密のすばしこさ（クラリネットが細かく駆け回る）／ 25〜32 頂点（言い合いが高く、全員で）"""
+    s = Song(150, 32, beats=5)
+    plan = CANAL_PROG + CANAL_PROG * 2 + CANAL_TRADE * 2 + CANAL_PROG + CANAL_PROG * 2
+    for b, ch in enumerate(plan):
+        st = b * 5
+        canal_bar(s, st, ch, busy=b >= 4, pad=8 <= b < 12 or 16 <= b < 20 or b >= 24)
+        if b % 2 == 1: s.add(st + 4.5, coins(0.1), (-0.35, 0.35)[b // 2 % 2])
+    for k, (nn, l) in enumerate([('D4', 5), ('A3', 5), ('Bb3', 5), ('C#4', 5)]):   # 1〜4：前奏
+        s.add(k * 5, clarinet(hz(nn), l * s.beat * 0.9, 0.44), -0.2)
+        mando_trem(s, k * 5, 4.6, hz(CANAL_PROG[k][2]) * 4, 0.16, 0.3)
+    canal_haggle(s, 20); canal_haggle(s, 40)   # 5〜12
+    for base, end in ((60, 0), (80, 1)):   # 13〜20：取引がまとまる
+        for p, nn, l in CANAL_DEAL + CANAL_DEAL_END[end]:
+            if base == 60: s.add(base + p, accordion(hz(nn), l * s.beat * 0.88, 0.56), 0.1)
+            else: mando_trem(s, base + p, l * 0.9, hz(nn), 0.38, 0.25); s.add(base + p, accordion(hz(nn) / 2, l * s.beat * 0.88, 0.4), -0.1)
+    for b in range(8):   # 取引の和音をマンドリンが刻む
+        for i in range(5): mando_trem(s, 60 + b * 5 + i, 0.9, hz(CANAL_TRADE[b % 4][(1, 2, 1, 2, 0)[i]]) * 2, 0.14, -0.35)
+    for b in range(4):   # 21〜24：隠密のすばしこさ
+        for i, nn in enumerate(CANAL_RUN[b]):
+            s.add(100 + b * 5 + i * 0.5, clarinet(hz(nn), 0.4 * s.beat, 0.36 if i % 2 == 0 else 0.3), -0.2)
+            if i % 2 == 1: s.add(100 + b * 5 + i * 0.5, darbuka('ka', 0.1), 0.2)
+        for q in (1, 2.5, 4): s.add(100 + b * 5 + q, mandolin(hz(CANAL_PROG[b][1]) * 4, 0.26), 0.3)
+    canal_haggle(s, 120, True); canal_haggle(s, 140, True)   # 25〜32：頂点
+    return s.render(0.3, 2.2)
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
