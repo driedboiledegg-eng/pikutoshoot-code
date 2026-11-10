@@ -424,6 +424,97 @@ def drone(f, dur, vel=0.2):
     return lp(make_se.tame(out * env, 14), 2200, 2) * vel * 0.06   # 2026-11-09 大きいと言われたので半分以下に。曲の中でも控えめに（vel 0.5 前後）
 
 
+
+# ── 4章（蒸気機関の雪国）の楽器（2026-11-09）：雪原の冷たさと、蒸気機関・歯車の工業。1〜3章の主役の楽器は使わない ──
+def celesta(f, vel=0.2):
+    """チェレスタ（オルゴールのような鍵盤の鈴）：雪の粒のように冷たく澄んだ音。高い倍音は少なく、耳に刺さる帯は抑える"""
+    import make_se
+    d = 2.2
+    n = n_of(d); t = np.arange(n) / SR
+    out = np.zeros(n)
+    for k, a, tau in ((1, 1.0, 1.1), (2, 0.25, 0.5), (3, 0.08, 0.25), (4.2, 0.05, 0.12)):
+        out += a * np.sin(2 * np.pi * f * k * t + rng.uniform(0, 6.3)) * np.exp(-t / tau)
+    out *= np.clip(t / 0.003, 0, 1)
+    tap = lp(noise(0.01), 2000, 2) * np.exp(-np.arange(n_of(0.01)) / SR / 0.002) * 0.05
+    out[:len(tap)] += tap
+    return lp(make_se.tame(out, 10), 5000, 2) * vel
+
+
+def fiddle(f, dur, vel=0.4):
+    """北の国のフィドル：明るく少しざらついた独奏の弦。響き弦（触れていない弦）がうっすら共鳴して、雪原のような冷たい広がり"""
+    import make_se
+    d = dur + 0.5
+    n = n_of(d); t = np.arange(n) / SR
+    vib = 1 + 0.006 * np.sin(2 * np.pi * rng.uniform(5.5, 6.2) * t + rng.uniform(0, 6.3)) * np.clip((t - 0.2) / 0.4, 0, 1)
+    ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    out = np.zeros(n)
+    for k in range(1, 28):
+        if f * k > 5000: break
+        body = 1 + 0.7 * np.exp(-((f * k - 600) / 250) ** 2) + 0.5 * np.exp(-((f * k - 1800) / 400) ** 2)
+        out += (1 / k ** 0.85) * body * np.sin(k * ph + rng.uniform(0, 6.3))
+    sym = sum(np.sin(2 * np.pi * fs * t + rng.uniform(0, 6.3)) * 0.04 for fs in (hz('D4'), hz('A4'), hz('D5')))   # 響き弦
+    bow = lp(hp(pink(d), 800, 2), 4000, 2) * 0.06
+    env = np.clip(t / 0.08, 0, 1) * np.clip((d - t) / 0.4, 0, 1)
+    return lp(make_se.tame((out * 0.3 + bow) * env + sym * np.clip(t / 0.3, 0, 1) * np.clip((d - t) / 1.0, 0, 1), 8), 5000, 2) * vel
+
+
+def organ(f, dur, vel=0.3):
+    """蒸気オルガン（葦が鳴るふいごの鍵盤）：ふくらんで鳴り続ける、少しうなる和音の音。合唱の代わりに和音を支える"""
+    import make_se
+    d = dur + 0.4
+    n = n_of(d); t = np.arange(n) / SR
+    out = np.zeros(n)
+    for det in (-4, 4):
+        ph = 2 * np.pi * f * 2 ** (det / 1200) * t + rng.uniform(0, 6.3)
+        for k in range(1, 20):
+            if f * k > 3500: break
+            reed = 1 + 0.8 * np.exp(-((f * k - 900) / 300) ** 2)
+            out += reed / k * np.sin(k * ph)
+    env = np.clip(t / 0.12, 0, 1) * np.clip((d - t) / 0.3, 0, 1) * (1 + 0.04 * np.sin(2 * np.pi * 5.5 * t))
+    return lp(make_se.tame(out * env / 2, 8), 3500, 2) * vel * 0.2
+
+
+def snare(vel=0.2, roll=False):
+    """軍の小太鼓（陣形を組む兵の行進）：張った皮と響き線の「タッ」。耳に刺さる帯は強く抑える"""
+    import make_se
+    d = 0.25
+    n = n_of(d); t = np.arange(n) / SR
+    skin = make_se.membrane(d, rng.uniform(190, 210), 0.05, 2.5, 0.03, 14)
+    wires = bp(noise(d), 1500, 6000) * np.exp(-t / 0.06)
+    x = skin / (np.abs(skin).max() + 1e-9) * 0.7 + wires * 0.5
+    x = lp(make_se.tame(x, 16), 4500, 2)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def piston(vel=0.15):
+    """蒸気機関の息「シュッ」：弁が開いて蒸気が吐き出る（こもった短い息）"""
+    import make_se
+    d = 0.22
+    n = n_of(d); t = np.arange(n) / SR
+    env = np.clip(t / 0.01, 0, 1) * np.exp(-t / 0.06)
+    x = bp(noise(d), 400, 3000) * env + lp(noise(d), 200, 2) * env * 0.6
+    x = lp(make_se.tame(x, 14), 3500, 2)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def tick(vel=0.1, high=True):
+    """歯車・時計の「チッ」「カッ」：小さな金具の短い音"""
+    import make_se
+    x = make_se.metal_bit(0.06, 1400 if high else 900, 0.012, 2.2, 10)
+    x = lp(make_se.tame(x, 16), 3800, 2)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def whistle(f=520, dur=1.2, vel=0.12):
+    """汽笛（遠くの機関車）：息まじりの柔らかい笛。高さを少しずらした3つの管が重なる"""
+    d = dur + 0.3
+    n = n_of(d); t = np.arange(n) / SR
+    env = np.clip(t / 0.15, 0, 1) * np.clip((d - t) / 0.3, 0, 1)
+    out = sum(np.sin(2 * np.pi * f * r * t) + 0.15 * np.sin(4 * np.pi * f * r * t) for r in (1, 1.26, 1.5))
+    breath_n = bp(pink(d), f * 0.8, f * 3) * 0.4
+    return lp((out / 3 + breath_n) * env, 3000, 2) * vel
+
+
 # ━━━━━━━━━━ 曲を組み立てる ━━━━━━━━━━
 class Song:
     """拍で音を置いていき、最後に切れ目なくくり返す形にする"""
@@ -4101,6 +4192,56 @@ def bgm_boss_ch3_s12():
         s.add(192 + p, brass(hz(nn), l * s.beat * 0.95, 0.22, 0.3), 0.1); s.add(192 + p, brass(hz(nn) * 1.5, l * s.beat * 0.95, 0.12, 0.3), -0.2)
     for p in (192, 240): s.add(p, rumble(5.0, 0.24), 0.0)
     return s.render(0.34, 2.8)
+
+
+
+# ━━━━━━━━━━ 4章「蒸気機関の雪国」（2026-11-09）━━━━━━━━━━
+# 音のイメージ：雪原の冷たさ（チェレスタ・北の国のフィドル・吹雪）と、蒸気機関と歯車の工業（蒸気の息・時計の刻み・汽笛・蒸気オルガン）。陣形を組む兵の小太鼓
+@song('sketch_ch4_instruments')
+def sketch_ch4_instruments():
+    """4章の楽器を順に：チェレスタ → 北の国のフィドル → 蒸気オルガン → 軍の小太鼓 → 蒸気の息と歯車の刻み → 汽笛（ニの短調・100）"""
+    s = Song(100, 12)
+    for i, nn in enumerate(['D5', 'F5', 'A5', 'E5', 'D5', 'A4', 'C5', 'D5']):
+        s.add(i * 0.5, celesta(hz(nn), 0.25), 0.2)
+    for p, nn, l in ((4, 'D4', 1), (5, 'E4', .5), (5.5, 'F4', .5), (6, 'A4', 1.5), (7.5, 'G4', .5)):
+        s.add(p, fiddle(hz(nn), l * s.beat, 0.3), 0.0)
+    for k, nn in enumerate(('D3', 'A3', 'F4')):
+        s.add(8, organ(hz(nn), 7 * s.beat, 0.6), (-0.3, 0.3, 0.0)[k])
+    for p in (16, 17, 18, 18.5, 18.75, 19):
+        s.add(p, snare(0.25), 0.1)
+    for i in range(16):
+        s.add(20 + i * 0.5, piston(0.2 if i % 2 == 0 else 0.13), -0.3)
+        s.add(20 + i * 0.5 + 0.25, tick(0.12, i % 2 == 0), 0.35)
+    s.add(28, whistle(520, 2.5, 0.15), 0.0)
+    return s.render(0.36, 3.0)
+
+
+@song('sketch_ch4_march')
+def sketch_ch4_march():
+    """雪原の蒸気行進（4章の音の見本）：吹雪の中、蒸気機関の息と歯車の刻みが一定に進み、陣形を組む兵の小太鼓。蒸気オルガンの和音、北の国のフィドルが旋律、チェレスタが雪のように（ニの短調・112）"""
+    s = Song(112, 8)
+    prog = [('D3', 'A3', 'E4'), ('Bb2', 'F3', 'C4'), ('C3', 'G3', 'D4'), ('A2', 'E3', 'B3'), ('D3', 'A3', 'E4'), ('F3', 'C4', 'G4'), ('G2', 'D3', 'A3'), ('A2', 'E3', 'C#4')]   # 9度を足した冷たい和音
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for i in range(8):
+            s.add(st + i * 0.5, piston(0.17 if i % 2 == 0 else 0.11), -0.3)
+            s.add(st + i * 0.5 + 0.25, tick(0.08, i % 2 == 0), 0.35)
+        for p, v in ((0, 0.24), (1, 0.14), (1.75, 0.1), (2, 0.2), (3, 0.14), (3.5, 0.12), (3.75, 0.1)):
+            s.add(st + p, snare(v), 0.1)
+        for p in (0, 2): s.add(st + p, pizz(hz(ch[0]), 0.38), -0.1)
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.16), -0.1)
+        for k, nn in enumerate(ch[1:]):
+            s.add(st, organ(hz(nn), 4.0 * s.beat, 0.45), (-0.3, 0.3)[k])
+        for i in range(4):   # 雪
+            s.add(st + i + 0.5, celesta(hz(ch[(1, 2, 1, 2)[i]]) * 2, 0.12), rng.uniform(-0.7, 0.7))
+    mel = [(0, 'A4', 1.5), (1.5, 'D5', .5), (2, 'D5', 1), (3, 'E5', 1), (4, 'F5', 1.5), (5.5, 'E5', .5), (6, 'D5', 1), (7, 'C5', 1), (8, 'D5', 1), (9, 'E5', 1), (10, 'G5', 1), (11, 'F5', 1), (12, 'E5', 4),
+           (16, 'F5', 1.5), (17.5, 'G5', .5), (18, 'A5', 1), (19, 'F5', 1), (20, 'D5', 2), (22, 'C5', 2), (24, 'D5', 1), (25, 'E5', 1), (26, 'F5', 1), (27, 'E5', 1), (28, 'C#5', 2), (30, 'E5', 2)]
+    for p, nn, l in mel:
+        s.add(p, fiddle(hz(nn) / 2, l * s.beat * 0.95, 0.24), 0.15)
+    L = 32 * s.beat
+    s.add(0, wind(L + 3.0, 0.07), -0.2)
+    s.add(24, whistle(480, 2.0, 0.08), 0.6)
+    return s.render(0.36, 3.0)
 
 
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
