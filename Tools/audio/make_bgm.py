@@ -4761,6 +4761,92 @@ def bgm_battle_ch4_lab():
     return s.render(0.32, 2.6)
 
 
+
+# ── 4章ステージ4（歯車の広場）のボス「砲兵隊長」＋砲兵の陣形の試作：歯車の時計塔（ニの長調・4拍子・120）から切り替わる。リズムははっきり変える ──
+def cannon(vel=0.3):
+    """遠くの大砲「ドーン」：低くふくらむ爆発と、こもった余韻（高い音は落とす）"""
+    d = 1.4
+    n = n_of(d); t = np.arange(n) / SR
+    boom = lp(noise(d), 180, 4) * np.exp(-t / 0.35) * np.clip(t / 0.005, 0, 1)
+    thump = np.sin(2 * np.pi * 50 * t * (1 + 0.6 * np.exp(-t / 0.05))) * np.exp(-t / 0.25)
+    crack = lp(bp(noise(0.05), 300, 1500), 1500, 2) * np.exp(-np.arange(n_of(0.05)) / SR / 0.012)
+    x = boom / (np.abs(boom).max() + 1e-9) + thump * 0.8
+    x[:len(crack)] += crack * 0.4
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+@song('sketch_ch4_gunner_a')
+def sketch_ch4_gunner_a():
+    """A 砲兵隊の号令：速い2拍子の軍の行進。小太鼓の連打、拍の頭で大砲がドーン、蒸気オルガンが号令のように和音を吹き、フィドルがきびきびした旋律（ニのミクソリディア・146）"""
+    s = Song(146, 8)
+    prog = [('D3', 'A3', 'F#4'), ('D3', 'A3', 'F#4'), ('C3', 'G3', 'E4'), ('D3', 'A3', 'F#4'), ('G2', 'D3', 'B3'), ('C3', 'G3', 'E4'), ('D3', 'A3', 'F#4'), ('A2', 'E3', 'C#4')]
+    for b, ch in enumerate(prog):
+        st = b * 4
+        for p, v in ((0, 0.24), (0.5, 0.12), (1, 0.18), (1.5, 0.12), (1.75, 0.1), (2, 0.22), (2.5, 0.12), (3, 0.18), (3.25, 0.1), (3.5, 0.12), (3.75, 0.12)):
+            s.add(st + p, snare(v), 0.1)
+        if b % 2 == 0: s.add(st, cannon(0.3), rng.uniform(-0.4, 0.4))
+        for p in (0, 1, 2, 3): s.add(st + p, pizz(hz(ch[0]) * (1, 1.5)[int(p) % 2], 0.38), -0.1)
+        for p in (0, 2): s.add(st + p, piston(0.14), -0.3)
+        for p in (0, 1.5, 2):
+            for k, nn in enumerate(ch[1:]): s.add(st + p, organ(hz(nn), (1.2 if p == 0 else 0.4) * s.beat, 0.42), (-0.3, 0.3)[k])
+        s.add(st, cello(hz(ch[0]), 4.0 * s.beat, 0.15), -0.1)
+    mel = [(0, 'A4', .5), (.5, 'A4', .5), (1, 'D5', 1), (2, 'F#5', 1), (3, 'E5', .5), (3.5, 'D5', .5), (4, 'C5', 1), (5, 'E5', 1), (6, 'G5', 2),
+           (8, 'F#5', .5), (8.5, 'E5', .5), (9, 'D5', 1), (10, 'A4', 1), (11, 'D5', 1), (12, 'E5', 4),
+           (16, 'B4', .5), (16.5, 'B4', .5), (17, 'D5', 1), (18, 'G5', 1), (19, 'F#5', .5), (19.5, 'E5', .5), (20, 'C5', 1), (21, 'E5', 1), (22, 'G5', 2),
+           (24, 'F#5', 1), (25, 'A5', 1), (26, 'G5', 1), (27, 'E5', 1), (28, 'C#5', 2), (30, 'E5', 2)]
+    for p, nn, l in mel:
+        s.add(p, fiddle(hz(nn) / 2, l * s.beat * 0.9, 0.25), 0.15)
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch4_gunner_b')
+def sketch_ch4_gunner_b():
+    """B 時計じかけの砲撃：時計塔の歯車に合わせて正確に撃つ5拍子。歯車の刻みが5つずつ回り、大砲が決まった所でドーン、チェレスタの機械のような節、オルガンとフィドル（トのリディア・132）"""
+    s = Song(132, 8, beats=5)
+    prog = [('G2', 'D3', 'A3'), ('A2', 'E3', 'B3'), ('G2', 'D3', 'A3'), ('A2', 'E3', 'B3'), ('E3', 'B3', 'F#4'), ('C3', 'G3', 'D4'), ('D3', 'A3', 'E4'), ('D3', 'A3', 'F#4')]
+    for b, ch in enumerate(prog):
+        st = b * 5
+        for i in range(10): s.add(st + i * 0.5, tick(0.08 if i % 2 == 0 else 0.05, i % 2 == 0), 0.35)
+        for p, v in ((0, 0.22), (1.5, 0.14), (3, 0.2), (4, 0.12)): s.add(st + p, snare(v), 0.1)
+        s.add(st + 3, cannon(0.28), rng.uniform(-0.4, 0.4))
+        for p in (0, 3): s.add(st + p, piston(0.15), -0.3)
+        for p, m in ((0, 1), (1.5, 1.5), (3, 1), (4, 2)): s.add(st + p, pizz(hz(ch[0]) * m, 0.36), -0.1)
+        for i, k in enumerate((1, 2, 1, 2, 0)): s.add(st + i, celesta(hz(ch[k]) * 2, 0.1), -0.25)
+        s.add(st, cello(hz(ch[0]), 5 * s.beat, 0.14), -0.1)
+        for k, nn in enumerate(ch[1:]): s.add(st, organ(hz(nn), 5 * s.beat, 0.38), (-0.3, 0.3)[k])
+    mel = [(0, 'D5', 1.5), (1.5, 'E5', 1.5), (3, 'C#5', 2), (5, 'E5', 1.5), (6.5, 'F#5', 1.5), (8, 'B4', 2), (10, 'D5', 1.5), (11.5, 'E5', 1.5), (13, 'F#5', 2), (15, 'G5', 1.5), (16.5, 'A5', 1.5), (18, 'F#5', 2),
+           (20, 'B5', 3), (23, 'G5', 2), (25, 'E5', 3), (28, 'C5', 2), (30, 'D5', 1.5), (31.5, 'E5', 1.5), (33, 'F#5', 2), (35, 'A5', 5)]
+    for p, nn, l in mel:
+        s.add(p, fiddle(hz(nn) / 2, l * s.beat * 0.92, 0.24), 0.15)
+    return s.render(0.32, 2.6)
+
+
+@song('sketch_ch4_gunner_c')
+def sketch_ch4_gunner_c():
+    """C 広場の砲撃戦：時計塔の広場で撃ち合う、駆ける6拍子。大砲が交互にドーン、蒸気の息が駆け、オルガンが大きな和音、フィドルが速く華やかに駆け回る（ホのドリア・8分＝276）"""
+    s = Song(276, 8, beats=12)
+    prog = [('E3', 'B3', 'G4'), ('D3', 'A3', 'F#4'), ('C3', 'G3', 'E4'), ('D3', 'A3', 'F#4'), ('E3', 'B3', 'G4'), ('A2', 'E3', 'C#4'), ('C3', 'G3', 'E4'), ('B2', 'F#3', 'D#4')]
+    for b, ch in enumerate(prog):
+        st = b * 12
+        for i in range(12): s.add(st + i, piston(0.14 if i % 3 == 0 else 0.07), -0.3 if i % 2 else 0.3)
+        for p, v in ((0, 0.22), (3, 0.14), (6, 0.2), (9, 0.14), (10, 0.1), (11, 0.12)): s.add(st + p, snare(v), 0.1)
+        s.add(st + (0 if b % 2 == 0 else 6), cannon(0.3), -0.5 if b % 2 == 0 else 0.5)
+        for p in (0, 3, 6, 9): s.add(st + p, pizz(hz(ch[0]) * (1, 1.5, 2, 1.5)[p // 3], 0.36), -0.1)
+        s.add(st, cello(hz(ch[0]), 12 * s.beat, 0.15), -0.1)
+        for k, nn in enumerate(ch[1:]): s.add(st, organ(hz(nn), 12 * s.beat, 0.42), (-0.3, 0.3)[k])
+    run = []
+    notes = ['B4', 'E5', 'G5', 'B5', 'A5', 'G5', 'F#5', 'E5', 'D5', 'F#5', 'A5', 'F#5']
+    for bar in range(8):
+        for i in range(12):
+            if (bar % 2 == 1) and i >= 6: continue
+            run.append((bar * 12 + i, notes[(i + bar * 2) % 12], 1))
+    for p, nn, l in run:
+        s.add(p, fiddle(hz(nn) / 2, l * s.beat * 0.85, 0.2), 0.15)
+    for bar in (1, 3, 5, 7):
+        s.add(bar * 12 + 6, fiddle(hz(('E5', 'F#5', 'G5', 'D#5')[bar // 2]) / 2, 5 * s.beat, 0.24), 0.15)
+    return s.render(0.32, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
