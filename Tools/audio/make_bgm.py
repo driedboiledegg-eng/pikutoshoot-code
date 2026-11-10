@@ -3126,6 +3126,71 @@ def sketch_ch3_mine_c():
     return s.render(0.38, 3.2)
 
 
+
+# ── 3章ステージ1〜4・11（渓谷と鉱山）：試作B「坑道の労働歌」を仕上げる（章の基本の曲）──
+WORK_A = ['E2', 'E2', 'D2', 'E2', 'C2', 'D2', 'E2', 'B1']
+WORK_C = ['C2', 'D2', 'E2', 'E2', 'A1', 'C2', 'D2', 'B1']
+WORK_CALL = [(0, 'E3', 1), (1, 'G3', 1), (2, 'A3', 1.5), (3.5, 'G3', .5), (8, 'G3', 1), (9, 'A3', 1), (10, 'B3', 1.5), (11.5, 'A3', .5),
+             (16, 'B3', 1), (17, 'A3', 1), (18, 'G3', 1.5), (19.5, 'E3', .5), (24, 'C4', 1), (25, 'B3', 1), (26, 'A3', 1.5), (27.5, 'G3', .5)]
+WORK_RESP = [(4, 'E3', 1), (5, 'D3', 1), (6, 'E3', 2), (12, 'A3', 1), (13, 'G3', 1), (14, 'E3', 2),
+             (20, 'D3', 1), (21, 'C3', 1), (22, 'B2', 2), (28, 'F#3', 1), (29, 'D#3', 1), (30, 'E3', 2)]
+
+
+@song('bgm_battle_ch3')
+def bgm_battle_ch3():
+    """3章の基本の曲（ステージ1〜4・11：赤岩の渓谷・谷底の道・鉱山の入口・第一坑道・王の坑道。舞台の曲が無い3章のステージもこれ）「坑道の労働歌」（試作B から）：
+    ミの短調・108・32小節（約1分11秒）で切れ目なくくり返す。
+    1〜8 つるはしと金床が交互に岩を打つ働く拍子・一人が歌い（呼びかけ）皆が低く応える・はじく低い弦の刻み・遠くの地鳴り →
+    9〜16 金管の角笛が呼びかけを吹き、皆の応えが大きく・戦太鼓が増える → 17〜24 坑道の奥（ド→レ→ミ…）：太鼓が減り、しずく・男声が「ウー」と低く和音、一人が長い歌 →
+    25〜32 皆で呼びかけ、金管と皆が応える・太鼓が全部。頭へ"""
+    s = Song(108, 32)
+    roots = WORK_A + WORK_A + WORK_C + WORK_A
+    L = 32 * 4 * s.beat
+    s.add(0, drone(hz('E2'), L + 1, 0.4), 0.0)
+    for b, r in enumerate(roots):
+        st = b * 4; f = hz(r); sec = b // 8
+        if sec == 2:
+            s.add(st, war_drum(0.34), 0.0)
+            s.add(st + 1, pick(0.14), -0.35); s.add(st + 3, forge(0.14), 0.35)
+            for p, m in ((0, 1), (1.5, 1.5), (2.75, 1)):
+                s.add(st + p, pizz(f * 2 * m, 0.34), -0.1)
+            for m, pan in ((2, -0.35), (3, 0.35)):
+                s.add(st, dwarf_choir(f * m, 4.0 * s.beat, 0.055, 'u', 0.5), pan)
+        else:
+            s.add(st, war_drum(0.38), 0.0); s.add(st + 2, war_drum(0.26), 0.0)
+            if sec in (1, 3): s.add(st + 3.5, war_drum(0.2), 0.0); s.add(st + 1.5, war_drum(0.14), 0.0)
+            for p in (0, 2): s.add(st + p, pick(0.2), -0.35)   # つるはし
+            for p in (1, 3): s.add(st + p, forge(0.2), 0.35)   # 金床
+            s.add(st + 3.5, pick(0.12), -0.35)
+            for p, m in ((0, 1), (0.75, 1), (1.5, 1.5), (2, 1), (2.75, 1), (3.5, 2)):
+                s.add(st + p, pizz(f * 2 * m, 0.36), -0.1)
+            s.add(st, brass(f * 3, 3.5 * s.beat, 0.05 if sec == 0 else 0.07), 0.3)
+            if sec == 3: s.add(st, brass(f * 2, 3.5 * s.beat, 0.06), -0.3)
+        s.add(st, cello(f * 2, 4.0 * s.beat, 0.16), -0.1)
+        if b == 31:
+            for p in (3.25, 3.75): s.add(st + p, war_drum(0.18), 0.0)
+    for base, lead, crowd in ((0, 'one', 1.0), (32, 'brass', 1.25), (96, 'all', 1.3)):
+        for p, nn, l in WORK_CALL:
+            if lead == 'one': s.add(base + p, choir(hz(nn), l * s.beat * 0.95, 0.1, 'o', 2, 0.06), 0.25)
+            elif lead == 'brass': s.add(base + p, brass(hz(nn), l * s.beat * 0.95, 0.2), 0.25)
+            else:
+                s.add(base + p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.1, 'o', 0.06), 0.2)
+                s.add(base + p, brass(hz(nn), l * s.beat * 0.95, 0.1), 0.3)
+        for p, nn, l in WORK_RESP:
+            s.add(base + p, dwarf_choir(hz(nn), l * s.beat * 0.95, 0.12 * crowd, 'o', 0.06), -0.1)
+            s.add(base + p, dwarf_choir(hz(nn) / 2, l * s.beat * 0.95, 0.08 * crowd, 'u', 0.06), -0.1)
+            if lead != 'one': s.add(base + p, brass(hz(nn) / 2, l * s.beat * 0.95, 0.08), -0.25)
+    deep = [(0, 'E3', 3), (3, 'G3', 1), (4, 'A3', 4), (8, 'B3', 3), (11, 'A3', 1), (12, 'G3', 4),
+            (16, 'A3', 3), (19, 'G3', 1), (20, 'E3', 4), (24, 'F#3', 2), (26, 'G3', 2), (28, 'D#3', 4)]
+    for p, nn, l in deep:   # 17〜24：一人の長い歌
+        s.add(64 + p, choir(hz(nn), l * s.beat * 0.95, 0.11, 'o', 2, 0.15), 0.2)
+    for p in (65.3, 68.9, 72.4, 77.1, 81.6, 86.2, 90.8, 94.1):
+        s.add(p, drip(0.04), rng.uniform(-0.7, 0.7))
+    for p in (6, 22, 64, 80, 102):
+        s.add(p, rumble(4.0, 0.2), 0.0)
+    return s.render(0.36, 3.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
