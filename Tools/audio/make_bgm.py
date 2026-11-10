@@ -6703,6 +6703,109 @@ def bgm_boss_ch5_s8():
     return s.render(0.36, 3.0)
 
 
+# ── 5章ステージ12（月見の塔）のボス「教員」の試作（2026-11-09 開発者の説明：教え子たちが戦い散ったことに非常に怒っている。悲壮感と同時に、自分の命を犠牲にしてでも敵を討とうとする怒りと使命感）。
+#    落ちゆく城門（ニの短調・4拍子・120）から切り替わる。教え子との思い出の旋律（学院の歌）を、悲しみではオーボエが長調で、怒りではトロンボーンが短調にゆがめて ──
+SCHOOL_SONG = [(0, 'A4', 1), (1, 'D5', 1), (2, 'F#5', 1.5), (3.5, 'E5', .5), (4, 'D5', 1), (5, 'B4', 1), (6, 'A4', 2)]   # 学院の歌（長調・拍で）
+
+
+def school(notes, minor=False, shift=0):
+    """学院の歌を移す（minor：短調にゆがめる＝F#→F・B→Bb）"""
+    out = []
+    for p, nn, l in notes:
+        if minor: nn = {'F#5': 'F5', 'B4': 'Bb4'}.get(nn, nn)
+        out.append((p, nn, l))
+    return [(p, hz(nn) * 2 ** (shift / 12), l) for p, nn, l in out]
+
+
+@song('sketch_ch5_teacher_a')
+def sketch_ch5_teacher_a():
+    """A 散った教え子へ：駆ける6拍子（12/8・8分＝300）。小節の頭で弔いの鐘、チェンバロ（学院の魔法）が激しく駆け、トロンボーンが怒りの旋律、合間にオーボエが学院の歌を思い出すように（ハの短調）"""
+    s = Song(300, 16, beats=12)
+    prog = [('C2', 'G2', 'C3', 'Eb3'), ('Ab1', 'Eb2', 'Ab2', 'C3'), ('F1', 'C2', 'F2', 'Ab2'), ('G1', 'D2', 'G2', 'B2'),
+            ('C2', 'G2', 'C3', 'Eb3'), ('Db2', 'Ab2', 'Db3', 'F3'), ('Bb1', 'F2', 'Bb2', 'D3'), ('G1', 'D2', 'G2', 'B2')] * 2
+    for b, ch in enumerate(prog):
+        st = b * 12
+        for p, v in ((0, 0.48), (2, 0.2), (3, 0.32), (5, 0.24), (6, 0.42), (8, 0.2), (9, 0.32), (11, 0.28)): s.add(st + p, timpani(hz('C2') if p in (0, 6) else hz('G1'), v), 0.0)
+        for i in range(12): s.add(st + i, spic(hz(ch[0]) * 2 * (2 if i % 3 == 2 else 1), 0.32 if i % 3 == 0 else 0.22), -0.15)
+        for i in range(12): s.add(st + i, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * (4 if i % 6 < 3 else 8) / 2, 0.12 if i % 3 == 0 else 0.08), 0.4 * (1 if i % 2 else -1))
+        for p in (0, 6):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn) * 2, 5.5 * s.beat, 0.17), rng.uniform(-0.3, 0.3))
+        s.add(st, tremolo(hz(ch[3]) * 4, 12 * s.beat, 0.1), 0.3)
+        s.add(st, cello(hz(ch[0]) * 2, 12 * s.beat, 0.26), -0.1)
+        s.add(st, church_bell(hz('C4'), 0.2), -0.3)   # 弔いの鐘
+        if b % 4 == 0: s.add(st, cymbal(0.13), 0.0)
+    rage = [(0, 'G4', 3), (3, 'C5', 3), (6, 'Eb5', 4), (10, 'D5', 2), (12, 'C5', 3), (15, 'Ab4', 3), (18, 'F4', 6), (24, 'G4', 3), (27, 'Db5', 3), (30, 'F5', 4), (34, 'Eb5', 2), (36, 'D5', 6), (42, 'B4', 6)]
+    for base in (0, 96):
+        for p, nn, l in rage:
+            s.add(base + p, trombone(hz(nn) / 2, l * s.beat * 0.9, 0.36), 0.2); s.add(base + p, horns(hz(nn) / 2, l * s.beat * 0.95, 0.42), -0.15)
+    for p, f, l in school(SCHOOL_SONG, shift=-2):   # 5〜8：学院の歌を思い出す（オーボエ。調を移して）
+        s.add(48 + p * 3, oboe(f, l * 3 * s.beat * 0.92, 0.44), 0.05)
+    for base in (48, 144):   # オーボエの下でホルンが低く怒りをためる
+        for p, nn, l in [(0, 'C3', 12), (12, 'Ab2', 12), (24, 'Bb2', 12), (36, 'G2', 12)]:
+            s.add(base + p, horns(hz(nn) * 2, l * s.beat * 0.95, 0.5), -0.1); s.add(base + p, trombone(hz(nn), l * s.beat * 0.9, 0.22), 0.1)
+    for p, f, l in school(SCHOOL_SONG, minor=True, shift=-2):   # 13〜16：怒りで学院の歌がゆがむ
+        s.add(144 + p * 3, oboe(f, l * 3 * s.beat * 0.92, 0.3), 0.3)
+    return s.render(0.34, 2.8)
+
+
+@song('sketch_ch5_teacher_b')
+def sketch_ch5_teacher_b():
+    """B 命を賭した最後の講義：始めは弔いの鐘とオーボエが学院の歌を長調で静かに悲しく。やがて7拍子（2・2・3。8分＝330）で怒りが噴き出し、トロンボーンが同じ歌を短調にゆがめて叩きつけ、チェンバロが激しく（ト短調）"""
+    s = Song(330, 20, beats=7)
+    calm = [('G2', 'D3', 'G3', 'B3'), ('E2', 'B2', 'E3', 'G3'), ('C3', 'G3', 'C4', 'E4'), ('D3', 'A3', 'D4', 'F#4')]
+    prog = [('G1', 'D2', 'G2', 'Bb2'), ('G1', 'D2', 'G2', 'Bb2'), ('Eb2', 'Bb2', 'Eb3', 'G3'), ('D2', 'A2', 'D3', 'F#3'),
+            ('G1', 'D2', 'G2', 'Bb2'), ('C2', 'G2', 'C3', 'Eb3'), ('Ab1', 'Eb2', 'Ab2', 'C3'), ('D2', 'A2', 'D3', 'F#3')] * 2
+    for b in range(4):   # 1〜4：静かな悲しみ（長調）
+        st = b * 7; ch = calm[b]
+        for nn in ch[1:]: s.add(st, horns(hz(nn), 7 * s.beat * 0.95, 0.2), rng.uniform(-0.3, 0.3))
+        s.add(st, cello(hz(ch[0]), 7 * s.beat, 0.26), -0.1)
+        s.add(st, church_bell(hz('G3'), 0.24), -0.3); s.add(st, tremolo(hz(ch[2]) * 2, 7 * s.beat, 0.1), 0.3)
+        s.add(st, timpani(hz('G1'), 0.26), 0.0)
+    for p, f, l in school(SCHOOL_SONG, shift=-2): s.add(p * 3.5, oboe(f, l * 3.5 * s.beat * 0.92, 0.5), 0.05)
+    timp_roll(s, 21, 7, hz('D2'), 0.06, 0.45)
+    for b, ch in enumerate(prog):   # 5〜20：怒り
+        st = 28 + b * 7
+        for p, v in ((0, 0.5), (2, 0.28), (4, 0.36), (6, 0.24), (6.5, 0.22)): s.add(st + p, timpani(hz('G1') * (1 if p in (0, 4) else 1.5), v), 0.0)
+        for i in range(7): s.add(st + i, spic(hz(ch[0]) * 2 * (2 if i in (2, 5) else 1), 0.32 if i in (0, 2, 4) else 0.22), -0.15)
+        for i in range(14): s.add(st + i * 0.5, harpsichord(hz(ch[(1, 2, 3, 2)[i % 4]]) * 4, 0.1 if i % 2 == 0 else 0.07), 0.4)
+        for p in (0, 4):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn) * 2, (3.6 if p == 0 else 2.6) * s.beat, 0.17), rng.uniform(-0.3, 0.3))
+        s.add(st, cello(hz(ch[0]) * 2, 7 * s.beat, 0.26), -0.1); s.add(st, tremolo(hz(ch[3]) * 4, 7 * s.beat, 0.1), 0.3)
+        if b % 2 == 0: s.add(st, church_bell(hz('G3'), 0.18), -0.3)
+        if b % 4 == 0: s.add(st, cymbal(0.13), 0.0)
+    for base, g in ((28, 1.0), (56, 0.9), (84, 1.1), (112, 1.15)):   # 学院の歌を短調にゆがめて叩きつける
+        for p, f, l in school(SCHOOL_SONG, minor=True, shift=-2):
+            s.add(base + p * 3.5, trombone(f / 2, l * 3.5 * s.beat * 0.9, 0.36 * g), 0.2); s.add(base + p * 3.5, horns(f / 2, l * 3.5 * s.beat * 0.95, 0.45 * g), -0.15)
+        if base == 84:
+            for p, f, l in school(SCHOOL_SONG, minor=True, shift=-2): s.add(base + p * 3.5, oboe(f, l * 3.5 * s.beat * 0.92, 0.22), 0.35)
+    return s.render(0.34, 2.8)
+
+
+@song('sketch_ch5_teacher_c')
+def sketch_ch5_teacher_c():
+    """C 怒りの鐘：速い3拍子（1小節を1つに数える。184）。警鐘のように城の鐘が毎小節鳴り、刻む弦とティンパニが激しく、トロンボーンとホルンが命を燃やすような大きな旋律、オーボエが高く嘆く（ニの短調）"""
+    s = Song(184, 32, beats=3)
+    prog = [('D2', 'A2', 'D3', 'F3'), ('D2', 'A2', 'D3', 'F3'), ('Bb1', 'F2', 'Bb2', 'D3'), ('Bb1', 'F2', 'Bb2', 'D3'),
+            ('G1', 'D2', 'G2', 'Bb2'), ('G1', 'D2', 'G2', 'Bb2'), ('A1', 'E2', 'A2', 'C#3'), ('A1', 'E2', 'A2', 'C#3')] * 4
+    for b, ch in enumerate(prog):
+        st = b * 3
+        s.add(st, timpani(hz('D2') if b % 2 == 0 else hz('A1'), 0.48 if b % 2 == 0 else 0.3), 0.0); s.add(st + 2, timpani(hz('A1'), 0.2), 0.0); s.add(st + 2.5, timpani(hz('A1'), 0.18), 0.0)
+        for i in range(6): s.add(st + i * 0.5, spic(hz(ch[0]) * 2 * (2 if i in (2, 5) else 1), 0.32 if i == 0 else 0.22), -0.15)
+        for i in range(6): s.add(st + i * 0.5, harpsichord(hz(ch[(1, 2, 3, 2, 3, 2)[i]]) * 4, 0.1), 0.4)
+        for p in (1, 2):
+            for nn in ch[1:]: s.add(st + p, horns(hz(nn) * 2, 0.6 * s.beat, 0.15, 0.02), rng.uniform(-0.3, 0.3))
+        s.add(st, church_bell(hz(('D4', 'A3')[b % 2]), 0.17), (-0.4, 0.4)[b % 2])   # 警鐘
+        s.add(st, cello(hz(ch[0]) * 2, 3 * s.beat, 0.24), -0.1); s.add(st, tremolo(hz(ch[3]) * 4, 3 * s.beat, 0.1), 0.3)
+        if b % 8 == 0: s.add(st, cymbal(0.13), 0.0)
+    fire = [(0, 'A4', 6), (6, 'D5', 3), (9, 'F5', 3), (12, 'E5', 6), (18, 'D5', 3), (21, 'Bb4', 3), (24, 'D5', 6), (30, 'C#5', 3), (33, 'E5', 3), (36, 'A5', 12),
+            (48, 'Bb5', 6), (54, 'A5', 3), (57, 'G5', 3), (60, 'F5', 6), (66, 'E5', 3), (69, 'D5', 3), (72, 'G5', 6), (78, 'F5', 3), (81, 'E5', 3), (84, 'E5', 6), (90, 'C#5', 6)]
+    for p, nn, l in fire:
+        s.add(p, trombone(hz(nn) / 2, l * s.beat * 0.9, 0.36), 0.2); s.add(p, horns(hz(nn) / 2, l * s.beat * 0.95, 0.42), -0.15)
+    for p, f, l in school(SCHOOL_SONG, minor=True):   # 後半：オーボエが高く嘆く（学院の歌）
+        s.add(48 + p * 6, oboe(f, l * 6 * s.beat * 0.92, 0.34), 0.35)
+    return s.render(0.34, 2.8)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
