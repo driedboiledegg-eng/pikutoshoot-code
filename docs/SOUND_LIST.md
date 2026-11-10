@@ -38,11 +38,12 @@
 | `bgm_boss_ch3_s4` | 3章ステージ4のボス（鉱山の親方）「号令と一撃」。登場で2秒かけて切り替わる | 自作 |
 | `bgm_boss_ch3_s8` | 3章ステージ8のボス（鍛冶の名工＋弟子たち）「名工の槌」。登場で2秒かけて切り替わる | 自作 |
 | `bgm_boss_ch3_s12` | 3章ステージ12のボス（ドワーフの王）「総掛かりの号令」。登場で2秒かけて切り替わる | 自作 |
+| `bgm_battle_ch4_snow` | 4章ステージ1〜2・9（吹雪の雪原・凍った運河・白熊の峠）「雪原の行軍」 | 自作 |
 | `bgm_boss_ch2_s12` | 2章ステージ12のボス（エルフの王子の分身）「対の近衛剣」。登場で2秒かけて切り替わる | 自作 |
 | `bgm_battle_ch2_tree` | 2章ステージ12（世界樹）「世界樹の威容」。森の舞の旋律を荘厳な3拍子で | 自作 |
 | `bgm_boss` | ボス・中ボスの Wave | — |
 
-- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den。2章：1〜4 meadow・8 village・9〜11 glow・12 tree。3章：5〜6 cave・7〜8・10 town・9・12 furnace）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
+- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den。2章：1〜4 meadow・8 village・9〜11 glow・12 tree。3章：5〜6 cave・7〜8・10 town・9・12 furnace。4章：1〜2・9 snow）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
 - ボスの Wave は「今の曲に重ねる音 `<曲>_boss`（あれば上げて重厚にする）→ ステージ専用 `bgm_boss_ch<章>_s<何番目>` → 章 `bgm_boss_ch<章>` → `bgm_boss`」の順（Sound.StartBossBgm）
 - ボス・中ボスの Wave で `bgm_boss` があれば切り替える
 
