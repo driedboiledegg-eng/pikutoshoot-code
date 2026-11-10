@@ -146,6 +146,19 @@ public class BossMovement : MonoBehaviour
         lungeTimer = lungeInterval * 0.6f;   // 出てきてすぐには踏み込まない
         strafeDir = Random.value < 0.5f ? -1f : 1f;
         strafeTimer = Random.Range(strafeFlip.x, strafeFlip.y);
+        ClampHoldRangeToWeapons();
+    }
+
+    // 保つ間合いが遠距離の武器の射程より遠いと撃たないので、射程の内側（揺れ幅込み）に収める
+    void ClampHoldRangeToWeapons()
+    {
+        float shortest = 0f;
+        if (weapons != null)
+            foreach (EnemyWeapon w in weapons)
+                if (w != null && w.attackRange > 0f && (shortest <= 0f || w.attackRange < shortest)) shortest = w.attackRange;
+        if (shortest <= 0f) return;
+        float max = shortest * 0.9f - holdSlack;
+        if (holdRange > max) holdRange = Mathf.Max(1f, max);
     }
 
     // EnemyController.Update から毎フレーム呼ばれる。true を返すと EnemyController は自分では動かない

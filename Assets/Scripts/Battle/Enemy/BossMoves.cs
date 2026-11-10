@@ -44,9 +44,9 @@ public static class BossMoves
             {
                 BossMovement b = e.gameObject.AddComponent<BossMovement>();
                 b.pattern = BossMovement.Pattern.Tamer;
-                b.holdRange = 4.3f; b.holdSlack = 0.5f; b.strafeSpeed = 0.6f; b.strafeFlip = new Vector2(2f, 3.5f);
+                b.holdRange = 3.4f; b.holdSlack = 0.4f; b.strafeSpeed = 0.6f; b.strafeFlip = new Vector2(2f, 3.5f);   // 手引書の射程 4.5 の内側（3.0〜3.8）
                 b.lungeInterval = 0f;   // 踏み込まない
-                b.backstepOnSkill = true; b.skillBackstep = 2.2f; b.skillBackstepSpeedMul = 3.5f;
+                b.backstepOnSkill = true; b.skillBackstep = 1.2f; b.skillBackstepSpeedMul = 3.5f;   // 控えめに下がる
                 b.phase2Hp = 0f;        // HP半分の変化は、半魔の目覚め（スキル）が担う
                 b.phase2Text = "";
                 e.bossMove = b;
