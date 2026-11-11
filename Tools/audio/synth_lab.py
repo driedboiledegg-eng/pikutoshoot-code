@@ -4181,6 +4181,66 @@ def sketch_ch10_boss4_c(p=None):
     return image(330, 12, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 10章ステージ4のボス（海王星の精霊・天王星の精霊）の完成版（2026-11-11 開発者が案A を選んだ）━━━━━━━━━━
+@song('bgm_boss_ch10_s4')
+def bgm_boss_ch10_s4(p=None):
+    """海と空の双子（10章ステージ4のボス 海王星の精霊・天王星の精霊）：ニの短調→ホの短調・148・4拍子・36小節（約58秒）。二つで一つのボス。案A「海と空の双子」を土台にした。天体の運行（120・4拍子）から2秒で切り替わる。
+    【進行と感情】
+      前奏 1〜4      i–i–♭VI–V：トレモロの弦と血の脈、魔力の声の和音。ティンパニが高まる
+      主題 5〜12     i–iv–♭VII–♭III–♭VI–ii°–V–V（5度ずつ巡る）：空のテルミンが跳ね、海の声とチェロが2拍遅れて低く追う
+      交代 13〜20    i–♭VI–iv–♭II–i–iv–♭II–V：今度は海が長い旋律で先に歌い、空が2拍遅れて高く答える。ナポリの♭II（E♭）で焦り
+      転調 21〜28    主題を1音上（ホの短調）で
+      共闘 29〜36    i–♭VI–iv–♭II–i–iv–V–♭VII♯（A でニの短調へ戻る）：二人が初めて同じ拍で同じ旋律を。ホルンも重なり、決定打の無い怒りが頂点へ
+    【旋律】A4→D5→A5 と5度・8度で跳ね上がり、すぐ下りる（見通す空）。追う声は2拍遅れて低く（飲み込む海）。C6 まで
+    【音色】矩形波のパッド・サイン波のキックと手拍子。10章の楽器：星のテルミン（空）・魔力の声（海）・血の脈・軌道の粒（低く）。章の外から：トレモロの弦・チェロ（海）・ティンパニ・ホルン（共闘）"""
+    import make_bgm as OB
+    prog = (['Dm', 'Dm', 'Bb', 'A'] + ['Dm', 'Gm', 'C', 'F', 'Bb', 'Em7b5', 'A', 'A'] + ['Dm', 'Bb', 'Gm', 'Eb', 'Dm', 'Gm', 'Eb', 'A']
+            + ['Em', 'Am', 'D', 'G', 'C', 'F#m7b5', 'B', 'B'] + ['Em', 'C', 'Am', 'F', 'Em', 'Am', 'B', 'A'])
+    theme = [(0, 'A4', 0.5), (0.5, 'D5', 0.5), (1, 'A5', 1), (2, 'F5', 1), (3, 'E5', 1), (4, 'D5', 0.5), (4.5, 'G5', 0.5), (5, 'Bb5', 1), (6, 'A5', 1), (7, 'G5', 1),
+             (8, 'E5', 0.5), (8.5, 'G5', 0.5), (9, 'C6', 1), (10, 'Bb5', 1), (11, 'G5', 1), (12, 'A5', 2), (14, 'F5', 2),
+             (16, 'D5', 0.5), (16.5, 'F5', 0.5), (17, 'Bb5', 1), (18, 'A5', 1), (19, 'F5', 1), (20, 'G5', 1), (21, 'Bb5', 1), (22, 'E5', 2), (24, 'C#5', 1), (25, 'E5', 1), (26, 'A5', 1), (27, 'G5', 1), (28, 'E5', 2), (30, 'C#5', 2)]
+    theme_e = [(0, 'B4', 0.5), (0.5, 'E5', 0.5), (1, 'B5', 1), (2, 'G5', 1), (3, 'F#5', 1), (4, 'E5', 0.5), (4.5, 'A5', 0.5), (5, 'C6', 1), (6, 'B5', 1), (7, 'A5', 1),
+               (8, 'F#5', 0.5), (8.5, 'A5', 0.5), (9, 'C6', 1), (10, 'A5', 1), (11, 'F#5', 1), (12, 'B5', 2), (14, 'G5', 2),
+               (16, 'E5', 0.5), (16.5, 'G5', 0.5), (17, 'C6', 1), (18, 'B5', 1), (19, 'G5', 1), (20, 'A5', 1), (21, 'C6', 1), (22, 'F#5', 2), (24, 'D#5', 1), (25, 'F#5', 1), (26, 'B5', 1), (27, 'A5', 1), (28, 'F#5', 2), (30, 'D#5', 2)]
+    swap = [(0, 'F5', 2), (2, 'E5', 1), (3, 'D5', 1), (4, 'D5', 3), (7, 'F5', 1), (8, 'Bb5', 2), (10, 'A5', 1), (11, 'G5', 1), (12, 'Eb5', 2), (14, 'G5', 2),
+            (16, 'A5', 2), (18, 'F5', 1), (19, 'D5', 1), (20, 'G5', 2), (22, 'Bb5', 2), (24, 'Bb5', 2), (26, 'G5', 1), (27, 'Eb5', 1), (28, 'E5', 2), (30, 'C#5', 2)]
+    unite = [(0, 'B5', 2), (2, 'G5', 1), (3, 'E5', 1), (4, 'C6', 2), (6, 'B5', 1), (7, 'G5', 1), (8, 'E5', 1), (9, 'A5', 1), (10, 'C6', 2), (12, 'C6', 2), (14, 'A5', 1), (15, 'F5', 1),
+             (16, 'G5', 1), (17, 'B5', 1), (18, 'E5', 2), (20, 'A5', 1), (21, 'C6', 1), (22, 'B5', 1), (23, 'A5', 1), (24, 'F#5', 2), (26, 'D#5', 2), (28, 'E5', 2), (30, 'C#5', 2)]
+    mel = ([(16 + q, nn, l) for q, nn, l in theme] + [(48 + q, nn, l) for q, nn, l in swap]
+           + [(80 + q, nn, l) for q, nn, l in theme_e] + [(112 + q, nn, l) for q, nn, l in unite])
+
+    def extra(m, b, st, cf, cn):
+        intro, uni = b < 4, b >= 28
+        for f in cf[:3]: m.add('org2', st, OB.tremolo(f * 2, 3.9 * m.beat, 0.3 if not uni else 0.36), pan=0.3)   # 休まない刻み（焦り）
+        for q in (0, 1.5): m.add('orgd', st + q, p_blood_pulse(0.7))
+        m.add('orgd', st + 2.5, OB.timpani(cf[0], 0.45))
+        if uni: m.add('orgd', st, OB.timpani(cf[0], 0.5))
+        if b % 4 == 3 or b == 1:
+            for i in range(6): m.add('orgd', st + 2.5 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        for i in range(8): m.add('pluck', st + i * 0.5, p_orbit(cf[i % 3] * 2, 0.25), pan=(-0.4, 0.4)[i % 2])
+        if intro:   # 前奏：魔力の声の和音（海）と、空の長い音
+            m.add('org1', st, v_ether_voice(cf[0], 3.9 * m.beat, 0.8, 'o'), pan=-0.3); m.add('org1', st, v_ether_voice(cf[2], 3.9 * m.beat, 0.6, 'o'), pan=-0.1)
+            m.add('org1', st, v_theremin(cf[2] * 4 if b < 2 else cf[1] * 4, 3.8 * m.beat, 0.4, slide=-2), pan=0.3)
+            if b == 3: m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.5))
+
+    def double(m, q, f, l):
+        if 48 <= q < 80:   # 交代：海が先に長く歌い、空が2拍遅れて答える
+            m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 0.8, 'o'), pan=-0.3); m.add('org1', q, OB.cello(f / 4, l * m.beat * 0.95, 0.5), pan=-0.3)
+            m.add('org1', q + 2, v_theremin(f, l * m.beat * 0.9, 0.3, slide=-2), pan=0.3)
+            return
+        if q >= 112:   # 共闘：二人が同じ拍で
+            m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.42, slide=-2 if l >= 2 else 0), pan=0.3)
+            m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 0.5, 'o'), pan=-0.3); m.add('org1', q, OB.cello(f / 4, l * m.beat * 0.95, 0.35), pan=-0.3)
+            m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.32), pan=0.0)
+            return
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-2 if l >= 1 else 0), pan=0.3)   # 空
+        m.add('org1', q + 2, v_ether_voice(f / 2, l * m.beat * 0.95, 0.6, 'o'), pan=-0.3); m.add('org1', q + 2, OB.cello(f / 4, l * m.beat * 0.95, 0.4), pan=-0.3)   # 海が追う
+    cfg = dict(padwave='sq', padcut=1300, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.26, kicks=[0, 1.5, 2.5], claps=[2], clap=0.3, hat_step=0, hat=0.0,
+               rev=(2.8, 5500), double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.2, duck_pad=0.15, fx=0.4, pluck=0.3, crash_bars=(4, 20, 28), rev_level=1.6)
+    cfg.update(p or {})
+    return image(148, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
