@@ -2974,6 +2974,55 @@ def sketch_ch9_boss8_f(p=None):
     return image(138, 4, prog, mel, cfg, extra)
 
 
+# ── 9章ステージ8のボス（嵐を呼ぶ大鷲）（2026-11-11 開発者：「D と F がすごくいい。尊大な優雅さが D、ボス戦らしさが F。うまく掛け合わせて」）──
+E9_PROG = ['Dm', 'Gm7', 'C', 'Fmaj7', 'Bbmaj7', 'Em7b5', 'A7', 'A7', 'Em', 'Am7', 'D', 'Gmaj7', 'Cmaj7', 'F#m7b5', 'B7', 'A7']
+E9_MEL = [(0, 'A5', 2), (2, 'F5', 1), (3, 'Bb5', 2), (5, 'A5', 1), (6, 'G5', 2), (8, 'E5', 1), (9, 'A5', 3), (12, 'F5', 1), (13, 'A5', 1), (14, 'C6', 1), (15, 'Bb5', 2), (17, 'G5', 1),
+          (18, 'E5', 1), (19, 'G5', 1), (20, 'A5', 1), (21, 'E5', 2), (23, 'C#5', 1),
+          (24, 'B5', 2), (26, 'G5', 1), (27, 'C6', 2), (29, 'B5', 1), (30, 'A5', 2), (32, 'F#5', 1), (33, 'B5', 3), (36, 'G5', 1), (37, 'B5', 1), (38, 'C6', 1), (39, 'C6', 2), (41, 'A5', 1),
+          (42, 'F#5', 1), (43, 'A5', 1), (44, 'B5', 1), (45, 'E5', 2), (47, 'C#5', 1)]
+E9_CODA = [(0, 'A5', 2), (2, 'D5', 1), (3, 'Bb5', 2), (5, 'G5', 1), (6, 'E5', 3), (9, 'C#5', 3)]
+
+
+@song('bgm_boss_ch9_s8')
+def bgm_boss_ch9_s8(p=None):
+    """天空の円舞（9章ステージ8のボス 嵐を呼ぶ大鷲）：ニの短調↔ホの短調・3拍子（ワルツ）・132・40小節（約55秒）。案D「天空の円舞」の尊大な優雅さと、案F「天を統べる翼」のボス戦らしさを掛け合わせた。雷を呼ぶ大鹿（96・ゆっくり7拍子）から2秒で切り替わる。
+    【進行と感情】i–iv7–♭VII–♭IIImaj7–♭VImaj7–ii°7–V7–V7（5度ずつ巡る）→ 同じ進行をホの短調で（最後は A7 でニの短調へ戻る）
+      前奏 1〜4       i–i–♭VImaj7–V7：ワルツのはじきと角笛の和音
+      優雅な舞 5〜20  柔らかいシンセと竜の角笛が大きな弧を描く。弦の内声、1拍目の太鼓（案D）
+      天を統べる 21〜36 同じ旋律を、ノコギリ波のシンセ・角笛・低い弦の3重で堂々と。巨木の笛の対旋律、キック（1・2.5拍）と3拍目の手拍子、ベースの刻み（案F）
+      終わり 37〜40   ♭VImaj7–ii°7–V7–V7：A5→B♭5→E5→C♯5 と降りて頭へ
+    【音色】三角波の柔らかい主旋律・ノコギリ波の主旋律（後半）・暗いスーパーソウ・三角波のはじき・サイン波のキックと手拍子。竜の角笛・低い弦の合奏・巨木の笛・大地の太鼓・風"""
+    import make_bgm as OB
+    prog = ['Dm', 'Dm', 'Bbmaj7', 'A7'] + E9_PROG + E9_PROG + ['Bbmaj7', 'Em7b5', 'A7', 'A7']
+    mel = [(12 + q, nn, l) for q, nn, l in E9_MEL] + [(60 + q, nn, l) for q, nn, l in E9_MEL] + [(108 + q, nn, l) for q, nn, l in E9_CODA]
+
+    def extra(m, b, st, cf, cn):
+        bold = 20 <= b < 36
+        m.add('orgd', st, p_giant_drum(1.0 if b % 8 == 4 else 0.75))
+        m.add('org2', st, v_low_strings(cf[1] * 2, 2.95 * m.beat, 0.4 if bold else 0.45), pan=0.3)   # 内声
+        m.add('org2', st, v_low_strings(cf[0], 2.95 * m.beat, 0.4), pan=-0.2)
+        if b < 4:   # 前奏：角笛の和音
+            for j, f in enumerate(cf[:3]): m.add('org1', st, p_dragon_horn(f, 2.9 * m.beat, 0.9), pan=(-0.3, 0.0, 0.3)[j])
+        if b in (4, 20): m.add('fx', st, OB.wind(8 * 3 * 60 / 132, 0.08), pan=(-0.4, 0.4)[b // 20])
+        if bold:   # 案F の勢い
+            m.kick('kick', st + 1.5, d_kick(0.8)); m.add('clap', st + 2, d_clap(1.0))
+            m.add('orgd', st + 2, p_giant_drum(0.45))
+            root = chord(cn, 2)[0]
+            m.add('bass', st + 1, v_bass2(root, 0.45 * m.beat, 0.8, 'saw')); m.add('bass', st + 2, v_bass2(root, 0.45 * m.beat, 0.8, 'saw'))
+            m.add('org1', st, p_bass_flute(cf[1] * 4, 1.4 * m.beat, 0.45), pan=0.35); m.add('org1', st + 1.5, p_bass_flute(cf[2] * 2, 1.4 * m.beat, 0.4), pan=0.35)   # 対旋律
+            for i in range(6): m.add('pluck', st + 0.25 + i * 0.5, v_pluck(cf[(2, 1, 3, 2, 1, 0)[i] % len(cf)] * 4, 0.55, 0.65), pan=(0.45, -0.45)[i % 2])   # 16分の流れ
+
+    def double(m, q, f, l):
+        bold = 60 <= q < 108
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.65 if bold else 0.7), pan=-0.15 if bold else 0.0)
+        if bold:   # 3重：ノコギリ波のシンセと低い弦
+            m.add('lead', q, v_lead2(f, l * m.beat * 0.92, 0.4, 'saw', 0.65)); m.add('org2', q, v_low_strings(f / 2, l * m.beat * 0.95, 0.38), pan=0.15)
+    cfg = dict(padwave='saw', padcut=1800, leadwave='tri', lead=0.2, bright=0.65, bass_pat=[(0, 2.8, 1)], kicks=[0], claps=[], clap=0.35, hat_step=1, hat=0.1,
+               rev=(3.5, 6000), double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.4, duck_pad=0.15, arp=(0.5, [0, 1, 2, 3, 2, 1], 4), pluck=0.35, crash_bars=(4, 12, 20, 28), rev_level=1.8, bass=0.3)
+    cfg.update(p or {})
+    return image(132, 3, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
