@@ -3916,6 +3916,49 @@ def sketch_ch10_shrine_c(p=None):
     return image(112, 7, prog, mel, cfg, extra)
 
 
+# ── 10章ステージ11（日の社の参道）の戦闘（2026-11-11 開発者が選んだ：案B 精鋭の参道）──
+S10_PROG = ['Bm', 'G', 'Bm', 'C#', 'Bm', 'G', 'Em', 'F#', 'G', 'C#', 'Bm', 'F#']
+S10_MEL = [(0, 'F#5', 1), (1, 'D5', 1), (2, 'B4', 1), (3, 'C#5', 1), (4, 'E#5', 1), (5, 'F#5', 3), (8, 'F#5', 0.5), (8.5, 'G5', 0.5), (9, 'A5', 1), (10, 'B5', 2), (12, 'G#5', 2), (14, 'E#5', 2),
+           (16, 'F#5', 1), (17, 'D5', 1), (18, 'B4', 1), (19, 'C#5', 1), (20, 'E#5', 1), (21, 'F#5', 1), (22, 'B5', 2), (24, 'G5', 1), (25, 'B5', 1), (26, 'E5', 2), (28, 'C#5', 2), (30, 'A#4', 2),
+           (32, 'B4', 1), (33, 'D5', 1), (34, 'G5', 2), (36, 'G#5', 1), (37, 'E#5', 1), (38, 'C#5', 2), (40, 'D5', 1), (41, 'F#5', 1), (42, 'B5', 2), (44, 'A#5', 2), (46, 'F#5', 2)]
+S10_SUN = [(0, 'F#5', 2), (2, 'D5', 2), (4, 'B4', 2), (6, 'C#5', 2), (8, 'E#5', 2), (10, 'F#5', 6),
+           (16, 'B5', 2), (18, 'G5', 2), (20, 'E5', 2), (22, 'F#5', 2), (24, 'A#5', 2), (26, 'B5', 6)]   # 太陽の気配（太陽の動機を倍の長さで）
+
+
+@song('bgm_battle_ch10_shrine')
+def bgm_battle_ch10_shrine(p=None):
+    """精鋭の参道（10章ステージ11 日の社の参道）：ロの短調・132・4拍子・32小節（約58秒）。苔の石段と倒れた灯籠の参道を守る精霊の精鋭。血の脈とキック、3拍目の手拍子が前へ押し、軌道の粒が8分で4つずつ回る。星のテルミンが太陽の動機（5章の月の動機を逆さにした、降りて増4度を通って昇り直す形）を繰り返して迫る。
+    【進行と感情】
+      前奏 1〜4       i–♭VI–i–II（C♯）：粒と血の脈、魔力の声の5度。旋律はまだ無い
+      主題 5〜16      i–♭VI–i–II ／ i–♭VI–iv–V ／ ♭VI–II–i–V：太陽の社へ近づく緊張。V は長調（F♯）
+      太陽の気配 17〜24 i–i–II–V ／ iv–iv–V/V–V/iv（B）：魔力の声が太陽の動機を倍の長さで、ロとホの2回。社の上の大きな日（ボスの予告）
+      主題の前半 25〜32 主題の1〜8小節。V（F♯）から頭へ
+    【旋律】太陽の動機 F♯5–D5–B4–C♯5–E♯5–F♯5。B5 まで
+    【音色】矩形波のパッド・サイン波のキックと手拍子。10章の楽器：星のテルミン・魔力の声（5度・太陽の動機）・軌道の粒・血の脈・星の時計・星の鐘（低く）・逆回しの風"""
+    prog = ['Bm', 'G', 'Bm', 'F#'] + S10_PROG + ['Bm', 'Bm', 'C#', 'F#', 'Em', 'Em', 'F#', 'B'] + S10_PROG[:8]
+    mel = [(16 + q, nn, l) for q, nn, l in S10_MEL] + [(64 + q, nn, l) for q, nn, l in S10_SUN] + [(96 + q, nn, l) for q, nn, l in S10_MEL if q < 32]
+
+    def extra(m, b, st, cf, cn):
+        sun = 16 <= b < 24
+        for i in range(8): m.add('pluck', st + i * 0.5, p_orbit((cf + [cf[0] * 2])[i % 4] * 4, 0.42 if i % 4 == 0 else 0.3), pan=(-0.5, 0.5)[i % 2])
+        m.add('orgd', st, p_blood_pulse(0.7))
+        if sun: m.add('orgd', st + 2, p_blood_pulse(0.5))
+        for i in range(8): m.add('orgd', st + i * 0.5, p_tick(0.28 if i % 2 else 0.14), pan=(0.3, -0.3)[i % 2])
+        k = 1.5 if b < 4 else 0.6 if sun else 1.0
+        m.add('org2', st, v_ether_voice(cf[0] * 2, 3.9 * m.beat, 0.5 * k, 'a'), pan=-0.25); m.add('org2', st, v_ether_voice(cf[0] * 3, 3.9 * m.beat, 0.35 * k, 'u'), pan=0.25)
+        if b % 2 == 0 or sun: m.add('org2', st, p_star_bell(cf[0] * 2, 0.3), pan=0.4)
+        if b in (3, 15, 23, 31): m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.35))
+
+    def double(m, q, f, l):
+        if 64 <= q < 96:   # 太陽の気配：魔力の声が太陽の動機
+            m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 1.0, 'a'), pan=-0.1); m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.22), pan=0.25)
+        else: m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-1 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.24, kicks=[0, 1.5, 2.5], claps=[2], clap=0.3, hat_step=0, hat=0.0,
+               rev=(3.0, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, duck_pad=0.15, pluck=0.4, crash_bars=(16,), rev_level=1.6)
+    cfg.update(p or {})
+    return image(132, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
