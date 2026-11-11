@@ -2234,6 +2234,82 @@ def bgm_battle_ch9_forest(p=None):
     return image(76, 4, prog, mel, cfg, extra)
 
 
+
+# ━━━━━━━━━━ 9章ステージ3・5（角の谷・大猿の岩山）の試作：大きな角の跡が残る谷（群れの暴走を45秒しのぐ）、岩の柱が並ぶ山（群れの長の大猿）━━━━━━━━━━
+@song('sketch_ch9_canyon_a')
+def sketch_ch9_canyon_a(p=None):
+    """A 角の谷の轟き：ホの短調・84・4拍子・12小節。竜の角笛の旋律が、谷の左右から少し遅れて何度も返ってくる（こだま）。低い弦が8分で刻み、大地の太鼓が重く。
+    【進行と感情】i–♭VI–iv–V ／ i–♭VI–♭VII–V ／ ♭VI–♭VII–i–V：深い谷の底から見上げる岩壁。V は長調（B）
+    【旋律】B4→E5 の4度で始まり、C6 まで上がって、導音 D♯5 で止まる。こだまは1拍半あとと3拍あとに、左右に分かれて小さく返る
+    【音色】暗いスーパーソウ。竜の角笛（旋律とこだま）・低い弦の合奏（8分の刻みと太い和音）・大地の太鼓（1・2.5・3.5拍）"""
+    prog = ['Em', 'C', 'Am', 'B', 'Em', 'C', 'D', 'B', 'C', 'D', 'Em', 'B']
+    mel = [(0, 'B4', 2), (2, 'E5', 2), (4, 'G5', 3), (7, 'E5', 1), (8, 'C5', 2), (10, 'E5', 1), (11, 'A5', 1), (12, 'F#5', 4),
+           (16, 'G5', 2), (18, 'B5', 2), (20, 'C6', 2), (22, 'G5', 2), (24, 'A5', 2), (26, 'F#5', 1), (27, 'D5', 1), (28, 'D#5', 4),
+           (32, 'E5', 2), (34, 'G5', 2), (36, 'F#5', 2), (38, 'A5', 2), (40, 'B5', 2), (42, 'G5', 2), (44, 'F#5', 2), (46, 'D#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        ch9_grand(m, st, cf, 4, 0.35, ((0, 1.0), (2.5, 0.6), (3.5, 0.45)))
+        for i in range(8): m.add('org2', st + i * 0.5, v_low_strings(cf[0] * (2 if i % 4 == 3 else 1), 0.45 * m.beat, 0.55 if i % 2 == 0 else 0.4), pan=-0.15)
+
+    def double(m, q, f, l):
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.85))
+        m.add('org1', q + 1.5, p_dragon_horn(f / 2, l * m.beat * 0.9, 0.3), pan=-0.6)   # こだま（左）
+        m.add('org1', q + 3, p_dragon_horn(f / 2, l * m.beat * 0.9, 0.15), pan=0.6)     # こだま（右）
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 3.8, 1)], kicks=[], claps=[], hat_step=0.5, hat=0.15,
+               rev=(4.0, 5500), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.45, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(84, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_canyon_b')
+def sketch_ch9_canyon_b(p=None):
+    """B 群れの暴走：ニの短調・速い12拍（12/8・8分＝330）・12小節。ステージ3の「群れの暴走を45秒しのげ」。大地の太鼓が駆け足（ドン・ド・ドン）で打ち、低い弦が休みなく走り、竜の角笛が長く叫ぶ。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：押し寄せる巨獣の群れ。止まらない緊張
+    【旋律】角笛は1音を長く（付点2分）叫ぶ。A4→D5→F5 と上がり、C6 で頂点、最後は E5（V の音）に長く留まって頭へ
+    【音色】暗いスーパーソウ。竜の角笛（長い叫び）・低い弦の合奏（休まない8分）・大地の太鼓（駆け足）・竜の息（場面の頭）"""
+    prog = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Dm', 'Gm', 'A', 'Bb', 'C', 'Dm', 'A']
+    mel = [(0, 'A4', 6), (6, 'D5', 6), (12, 'F5', 6), (18, 'E5', 3), (21, 'D5', 3), (24, 'D5', 6), (30, 'F5', 6), (36, 'G5', 6), (42, 'E5', 6),
+           (48, 'A5', 6), (54, 'F5', 6), (60, 'D5', 6), (66, 'A5', 6), (72, 'Bb5', 6), (78, 'G5', 6), (84, 'E5', 6), (90, 'C#5', 6),
+           (96, 'D5', 3), (99, 'F5', 3), (102, 'Bb5', 6), (108, 'C6', 6), (114, 'G5', 6), (120, 'A5', 6), (126, 'F5', 6), (132, 'E5', 12)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2, 0.5), (3, 0.8), (6, 0.9), (8, 0.5), (9, 0.8)): m.add('orgd', st + q, p_giant_drum(v))   # 駆け足
+        for i in range(12): m.add('org2', st + i, v_low_strings(cf[(0, 1, 2, 1)[i % 4]] * (2 if i % 6 == 5 else 1), 0.9 * m.beat, 0.5 if i % 3 == 0 else 0.38), pan=-0.15)
+        if b in (0, 8): m.add('orgd', st, p_dragon_breath(6 * m.beat, 0.6))
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.85))
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 5.5, 1), (6, 5.5, 1)], kicks=[], claps=[], hat_step=2, hat=0.15,
+               rev=(3.0, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.45, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(330, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_canyon_c')
+def sketch_ch9_canyon_c(p=None):
+    """C 大猿の岩山：ハの短調・5拍子（3＋2・112）・12小節。岩の柱が並ぶ山。1小節ごとに、巨木の笛と竜の角笛が旋律を受け渡す（岩の柱の間で呼び合う）。低い弦が短く打ち込み、大地の太鼓が3＋2の頭で。
+    【進行と感情】i–i–♭VI–♭VII ／ i–iv–V–V ／ ♭VI–♭VII–i–V：重い岩と、群れの長の威圧
+    【旋律】3＋2の「長・短・長」。笛（偶数の小節）と角笛（奇数の小節）が交互に。C6 まで上がって、最後は D5（V の音）
+    【音色】暗いスーパーソウ・三角波のはじき。巨木の笛と竜の角笛（受け渡し）・低い弦の合奏（短い打ち込みと和音）・大地の太鼓"""
+    prog = ['Cm', 'Cm', 'Ab', 'Bb', 'Cm', 'Fm', 'G', 'G', 'Ab', 'Bb', 'Cm', 'G']
+    rows = [['G4', 'C5', 'Eb5'], ['D5', 'C5', 'G4'], ['Ab4', 'C5', 'Eb5'], ['F5', 'D5', 'Bb4'], ['C5', 'Eb5', 'G5'], ['Ab5', 'F5', 'C5'],
+            ['B4', 'D5', 'G5'], ['F5', 'D5', 'B4'], ['C5', 'Eb5', 'Ab5'], ['Bb5', 'F5', 'D5'], ['Eb5', 'G5', 'C6'], ['B5', 'G5', 'D5']]
+    mel = [(b * 5 + q, nn, l) for b, row in enumerate(rows) for q, nn, l in zip((0, 2, 3), row, (2, 1, 2))]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (3, 0.8), (4, 0.5)): m.add('orgd', st + q, p_giant_drum(v))
+        for q in (0, 3):
+            for j, f in enumerate(cf): m.add('org2', st + q, v_low_strings(f, 0.6 * m.beat, 0.5), pan=(-0.3, 0.0, 0.3)[j % 3])   # 短い打ち込み
+        for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f * 2, 4.9 * m.beat, 0.25), pan=(-0.3, 0.0, 0.3)[j % 3])
+
+    def double(m, q, f, l):
+        if int(q // 5) % 2 == 0: m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 1.0), pan=0.25)
+        else: m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.8), pan=-0.25)
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 2.8, 1), (3, 1.8, 1)], kicks=[], claps=[], hat_step=1, hat=0.15,
+               rev=(3.5, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.45, arp=(0.5, [0, 1, 2, 1, 2], 4), pluck=0.3, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(112, 5, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
