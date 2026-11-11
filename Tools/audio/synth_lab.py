@@ -4563,6 +4563,114 @@ def sketch_ch10_boss12_c(p=None):
     return image(330, 12, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 10章ステージ12のボス（白陽）の試作・2回目（2026-11-11 開発者：「もっと怒りに満ちた感じに。対立派といえど実力行使や戦争を起こさなかったのに、今はただ理性を欠いて攻撃だけを行うような」）
+# 甘い maj7 を外し、ナポリの♭II・3全音（♭V）・減和音でぶつける。休まない刻み、叫ぶように滑るテルミン、断片で何度も叩きつける太陽の動機。後半は半音上へ（息苦しさ）━━━━━━━━━━
+@song('sketch_ch10_boss12_d')
+def sketch_ch10_boss12_d(p=None):
+    """D 理性の決壊：ホの短調→ヘの短調・168・4拍子・16小節。8分の「3＋3＋2」で、低い金管・ティンパニ・キック・血の脈が同時に叩きつける。チェロが8分で休まず刻み、トレモロの弦が途切れない。太陽の動機は最初の3音（B–G–E）だけを何度も叩きつけ、増4度（A♯）で叫ぶ。星のテルミンは大きく滑り上がる（叫び）。9小節目で半音上へ転調し、合唱が叫ぶ。
+    【進行と感情】i–♭II–i–♭V（3全音）／ i–♭II–♭VI–V7 → 同じ形をヘの短調で（最後は B7 でホの短調へ戻る）：戦を起こさなかった者が、理性を失って攻撃だけを続ける
+    【旋律】B5–G5–E5 の断片を2度、3度と。ナポリの F で下り、C6 で叫ぶ。最後は D♯5（導音）で頭へ
+    【音色】暗いスーパーソウ（下支え）・サイン波のキック。10章の楽器：星のテルミン（叫び）・魔力の声・血の脈・逆回しの風。章の外から：トランペット・ホルン・トロンボーン・ティンパニ・戦太鼓・チェロ・トレモロの弦・合唱（後半）・銅鑼"""
+    import make_bgm as OB
+    prog = ['Em', 'F', 'Em', 'Bb', 'Em', 'F', 'C', 'B7', 'Fm', 'Gb', 'Fm', 'B', 'Fm', 'Gb', 'Db', 'B7']
+    m1 = [(0, 'B5', 0.5), (0.5, 'G5', 0.5), (1, 'E5', 1), (2, 'B5', 0.5), (2.5, 'G5', 0.5), (3, 'E5', 1),
+          (4, 'A5', 1), (5, 'G5', 0.5), (5.5, 'F5', 0.5), (6, 'E5', 2),
+          (8, 'B5', 0.5), (8.5, 'G5', 0.5), (9, 'E5', 0.5), (9.5, 'F#5', 0.5), (10, 'A#5', 1), (11, 'B5', 1),
+          (12, 'Bb5', 1.5), (13.5, 'A5', 0.5), (14, 'F5', 2),
+          (16, 'B5', 0.5), (16.5, 'G5', 0.5), (17, 'E5', 1), (18, 'B5', 0.5), (18.5, 'G5', 0.5), (19, 'E5', 1),
+          (20, 'C6', 1), (21, 'B5', 0.5), (21.5, 'A5', 0.5), (22, 'F5', 2), (24, 'E5', 1), (25, 'G5', 1), (26, 'C6', 2), (28, 'B5', 1), (29, 'A5', 0.5), (29.5, 'F#5', 0.5), (30, 'D#5', 2)]
+    mel = m1 + [(32 + q, _tpn(nn, 1) if q < 28 else nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        second = b >= 8
+        for q, v in ((0, 0.6), (1.5, 0.5), (3, 0.5)):   # 3＋3＋2 で叩きつける
+            _brass_chord(m, st + q, cf, 0.6 * m.beat, v); m.add('orgd', st + q, OB.timpani(cf[0], v)); m.add('orgd', st + q, p_blood_pulse(0.6))
+        m.add('orgd', st, OB.war_drum(0.5))
+        for i in range(8): m.add('org2', st + i * 0.5, OB.cello(cf[0] if i % 2 == 0 else cf[0] * 2, 0.42 * m.beat, 0.45 if i in (0, 3, 6) else 0.32), pan=-0.3)
+        for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 3.9 * m.beat, 0.3), pan=0.3)
+        if second: harm_choir(m, 'org2', st, cf[2] * 2, cf, 3.9 * m.beat, 0.4, 'a')
+        if b % 4 == 3: m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.5))
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.35, slide=-5 if l >= 1 else -1), pan=0.25)   # 叫び
+        m.add('org1', q, OB.trumpet(f / 2, l * m.beat * 0.95, 0.4), pan=0.1); m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.45), pan=-0.15)
+        m.add('org1', q, OB.trombone(f / 4, l * m.beat * 0.95, 0.35), pan=-0.25)
+    cfg = dict(padwave='saw', padcut=1500, leadwave='saw', lead=0.0, bright=0.65, bass_pat=[(0, 1.3, 1), (1.5, 1.3, 1), (3, 0.9, 1)], bass=0.27, kicks=[0, 1.5, 3], claps=[], hat_step=0, hat=0.0,
+               rev=(2.4, 6000), double=double, org1=0.45, org2=0.4, orgd=0.5, pad=0.22, fx=0.4, crash_bars=(8,), rev_level=1.4)
+    cfg.update(p or {})
+    return image(168, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_boss12_e')
+def sketch_ch10_boss12_e(p=None):
+    """E 灼けつく咆哮：ハの短調→嬰ハの短調・12/8（付点4分の4拍子・8分＝360）・16小節。低音が半音ずつ沈み続ける（C–B–B♭–A–A♭–G：嘆きの低音）上で、戦太鼓とティンパニが付点4分ごとに打ち、金管の和音に半音ぶつかるトロンボーンが混じる（濁った怒り）。トランペットとホルンと星のテルミンが太陽の動機を吠え、長い音で叫ぶ。9小節目で半音上へ。
+    【進行と感情】i–V–♭VII–vi°–♭VI–V–♭II（ナポリ）–V → 同じ形を嬰ハの短調で（最後は G でハの短調へ戻る）：沈んでいく理性。失った仲間への嘆きが、ただの怒りに焼けていく
+    【旋律】付点4分の太陽の動機（G5–E♭5–C5–D5–F♯5–G5）。ナポリの D♭6 で叫ぶ
+    【音色】暗いスーパーソウ（下支え）・サイン波のキック。10章の楽器：星のテルミン・魔力の声・血の脈・逆回しの風。章の外から：トランペット・ホルン・トロンボーン（濁り）・ティンパニ・戦太鼓・トレモロの弦・合唱（後半）・銅鑼"""
+    import make_bgm as OB
+    prog = ['Cm', 'G', 'Bb', 'Adim', 'Ab', 'G', 'Db', 'G', 'C#m', 'G#', 'B', 'A#dim', 'A', 'G#', 'D', 'G']
+    r1 = [[('G5', 3), ('Eb5', 3), ('C5', 3), ('D5', 3)], [('F#5', 3), ('G5', 9)], [('F5', 3), ('D5', 3), ('Bb5', 6)], [('A5', 3), ('C6', 3), ('Eb5', 6)],
+          [('Ab5', 6), ('G5', 3), ('Eb5', 3)], [('G5', 3), ('B5', 3), ('D5', 6)], [('Db6', 6), ('Ab5', 3), ('F5', 3)], [('B5', 6), ('G5', 6)]]
+    rows = r1 + [[(_tpn(nn, 1), l) for nn, l in row] for row in r1[:7]] + [r1[7]]
+    mel = _rows12(rows)
+
+    def extra(m, b, st, cf, cn):
+        second = b >= 8
+        for q in (0, 3, 6, 9):
+            m.add('orgd', st + q, OB.war_drum(0.5 if q in (0, 6) else 0.35)); m.add('orgd', st + q, p_blood_pulse(0.6))
+            _brass_chord(m, st + q, cf, 1.2 * m.beat, 0.5 if q in (0, 6) else 0.38)
+            if q in (0, 6): m.add('org2', st + q, OB.trombone(cf[0] * 2 ** (1 / 12), 1.2 * m.beat, 0.22), pan=0.25)   # 半音の濁り
+        m.add('orgd', st, OB.timpani(cf[0], 0.6)); m.add('orgd', st + 6, OB.timpani(cf[0], 0.5))
+        for i in range(12): m.add('org2', st + i, OB.cello(cf[0], 0.9 * m.beat, 0.4 if i % 3 == 0 else 0.28), pan=-0.3)
+        for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 11.8 * m.beat, 0.3), pan=0.3)
+        if second: harm_choir(m, 'org2', st, cf[2] * 2, cf, 11.8 * m.beat, 0.38, 'a')
+        else: m.add('org2', st, v_ether_voice(cf[1] * 2, 11.8 * m.beat, 0.4, 'o'), pan=-0.3)
+        if b % 2 == 1: m.add('fx', st + 6, p_rev_swell(6 * m.beat, 0.45))
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l):
+        m.add('org1', q, OB.trumpet(f / 2, l * m.beat * 0.95, 0.4), pan=0.15); m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.5), pan=-0.15)
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.3, slide=-5 if l >= 6 else -1), pan=0.25)
+    cfg = dict(padwave='saw', padcut=1500, leadwave='saw', lead=0.0, bright=0.65, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], bass=0.26, kicks=[0, 6], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 6000), dly_beats=3, double=double, org1=0.45, org2=0.4, orgd=0.5, pad=0.22, fx=0.4, crash_bars=(8,), rev_level=1.4)
+    cfg.update(p or {})
+    return image(360, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_boss12_f')
+def sketch_ch10_boss12_f(p=None):
+    """F 暴走する日輪：ニの短調→変ホの短調・176・4拍子・16小節。チェロと低い軌道の粒が16分で狂ったように回り、キックが4つ打ち、ティンパニと戦太鼓が1・3拍。和音は3全音（D→A♭）とナポリ（E♭）でぶつかり続ける。合唱と金管が太陽の動機を倍の長さで叫び、星のテルミンが大きく滑る。9小節目で半音上へ。
+    【進行と感情】i–i–♭V–V7 ／ ♭II–♭vii（B♭m）–i–V7 → 同じ形を変ホの短調で（最後は A7 でニの短調へ戻る）：止まらない日輪。焼くことしか考えられない
+    【旋律】太陽の動機を倍の長さで（A5–F5–D5–E5–G♯5–A5）。G♯ は ♭V（A♭）の根と重なってぶつかる。C♯6 で叫ぶ
+    【音色】暗いスーパーソウ（下支え）・サイン波のキック。10章の楽器：星のテルミン（叫び）・軌道の粒（低く・16分）・血の脈・逆回しの風。章の外から：ホルン・トロンボーン・トランペット・合唱・チェロ（16分）・ティンパニ・戦太鼓・銅鑼"""
+    import make_bgm as OB
+    prog = ['Dm', 'Dm', 'Ab', 'A7', 'Eb', 'Bbm', 'Dm', 'A7', 'Ebm', 'Ebm', 'A', 'A#7', 'E', 'Bm', 'Ebm', 'A7']
+    m1 = [(0, 'A5', 2), (2, 'F5', 2), (4, 'D5', 2), (6, 'E5', 2), (8, 'G#5', 2), (10, 'A5', 2), (12, 'A5', 4),
+          (16, 'Bb5', 2), (18, 'G5', 2), (20, 'F5', 2), (22, 'C#5', 2), (24, 'D5', 1), (25, 'F5', 1), (26, 'A5', 2), (28, 'C#6', 2), (30, 'A5', 2)]
+    mel = m1 + [(32 + q, _tpn(nn, 1) if q < 28 else nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        second = b >= 8
+        for i in range(16): m.add('org2', st + i * 0.25, OB.cello(cf[(0, 0, 2, 0)[i % 4]] * (2 if i % 8 == 6 else 1), 0.22 * m.beat, 0.38 if i % 4 == 0 else 0.26), pan=-0.3)   # 狂った刻み
+        for i in range(16): m.add('pluck', st + i * 0.25, p_orbit(cf[i % 3] * 2, 0.15), pan=(-0.45, 0.45)[i % 2])
+        for q in (0, 2): m.add('orgd', st + q, OB.timpani(cf[0], 0.55)); m.add('orgd', st + q, OB.war_drum(0.45))
+        for q in (0, 1.5): m.add('orgd', st + q, p_blood_pulse(0.55))
+        harm_choir(m, 'org2', st, cf[2] * 2, cf, 3.9 * m.beat, 0.3 if not second else 0.4, 'a')
+        _brass_chord(m, st, cf, 1.8 * m.beat, 0.4); _brass_chord(m, st + 2, cf, 1.8 * m.beat, 0.35)
+        if b % 4 == 3: m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.5))
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.35, slide=-7), pan=0.25)   # 大きく滑る叫び
+        m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.5), pan=-0.15); m.add('org1', q, OB.trumpet(f / 2, l * m.beat * 0.95, 0.35), pan=0.15)
+        harm_choir(m, 'org1', q, f, chord(prog[int(q // 4)]), l * m.beat * 0.95, _choir_vel(f) * 0.5, 'a')
+    cfg = dict(padwave='saw', padcut=1500, leadwave='saw', lead=0.0, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.26, kicks=[0, 1, 2, 3], claps=[], hat_step=0, hat=0.0,
+               rev=(2.4, 6000), double=double, org1=0.45, org2=0.4, orgd=0.5, pad=0.22, fx=0.4, pluck=0.3, crash_bars=(8,), rev_level=1.4)
+    cfg.update(p or {})
+    return image(176, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
