@@ -92,6 +92,8 @@ public static class Sound
         { 7, new[] { "beach", "jungle", "jungle", "jungle", null, "volcano", "volcano", "jungle", "prison", "prison", null, null } },
         // 8章：1〜3 国境と巡礼の道 ／ 4・6 修練院と鍛冶の修練場 ／ 5・7 岩場の町と巨獣の骨の谷（章の基本の曲 bgm_battle_ch8）／ 8・11・12 大聖堂 ／ 9〜10 血の泉と聖杯の間
         { 8, new[] { "road", "road", "road", "training", null, "training", null, "cathedral", "blood", "blood", "cathedral", "cathedral" } },
+        // 9章：1〜2 巨木の森と草原 ／ 3・5 角の谷と大猿の岩山 ／ 6・8 雷の高原と嵐の断崖 ／ 7・10・11 竜の民の村・竜の参道・竜の門 ／ 4・9・12 古亀の湖・巨獣の墓場・竜の巣（章の基本の曲 bgm_battle_ch9）
+        { 9, new[] { "forest", "forest", "canyon", null, "canyon", "storm", "dragon", "storm", null, "dragon", "dragon", null } },
     };
 
     // 今のステージの章（0〜）と何番目（1〜）。分からなければ (-1, 0)

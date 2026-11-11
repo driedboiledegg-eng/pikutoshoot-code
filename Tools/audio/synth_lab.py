@@ -1937,6 +1937,185 @@ def bgm_boss_ch8_s12(p=None):
     return image(140, 4, prog, mel, cfg, extra)
 
 
+
+# ━━━━━━━━━━ 9章（巨大生物の大陸）の楽器（2026-11-10）：とにかく巨大な木々と渓谷。知能の高いドラゴンと強大な種族が住む、昔からある大陸。8章までの楽器は使わない。シリアス（竜と巨大な種族への畏れ、古い大陸の時間の長さ）━━━━━━━━━━
+#   竜の角笛は p_dragon_horn（12章の音のイメージの試作を、9章の楽器として使う）
+def p_giant_drum(vel=1.0, f=46):
+    """大地の太鼓：巨獣の足音のような、とても低い太鼓。音程が一気に下がり、地面が長く震える（8章の大太鼓よりずっと低く長い）"""
+    n = int(1.8 * SR); t = np.arange(n) / SR
+    fb = f * (1 + 1.2 * np.exp(-t / 0.04))
+    x = np.sin(2 * np.pi * np.cumsum(fb) / SR) * np.exp(-t / 0.7)
+    x += np.sin(2 * np.pi * np.cumsum(fb * 1.5) / SR) * np.exp(-t / 0.25) * 0.3
+    x[:int(0.05 * SR)] += lp(noise(int(0.05 * SR)), 250) * np.exp(-t[:int(0.05 * SR)] / 0.015) * 1.2   # 皮を打つ重い音
+    x += lp(noise(n), 120) * np.exp(-t / 0.5) * 0.4   # 地面の震え
+    x = hp(np.tanh(x * 1.3), 32, 2)   # スマホで出ない低すぎる所は切る（音量の余裕を食うだけ）
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_bass_flute(f, dur, vel=1.0):
+    """巨木の笛：巨木をくり抜いたような、低く太い木の笛。息の音が多く、ゆっくり揺れる"""
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 4.3 * t) * np.clip((t - 0.3) / 0.5, 0, 1)
+    x = tri(f * vib, n) * 0.75 + square(f * vib, n, 0.5) * 0.08
+    x += bp(noise(n), f * 1.5, min(f * 7, 6000)) * 0.18 * (0.6 + 0.4 * np.exp(-t / 0.3))   # 息
+    x = tame(lowpass(x, 1700, 0.7), 6)
+    return x * adsr(n, 0.12, 0.3, 0.9, 0.3, dur) * vel
+
+
+def v_low_strings(f, dur, vel=1.0):
+    """低い弦の合奏（シンセ）：ノコギリ波3本を少しずつずらし、弓の擦れる音を足して、ゆっくり立ち上がる。巨大な木の幹のような太さ"""
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.2 * t + rng.uniform(0, 6.3)) * np.clip((t - 0.2) / 0.4, 0, 1)
+    x = sum(saw(f * vib * (1 + o), n) for o in (-0.005, 0.0, 0.006)) / 3
+    x += bp(noise(n), 1500, 4500) * 0.03   # 弓の擦れ
+    x = tame(lowpass(x, 700 + 500 * np.clip(t / 0.3, 0, 1), 0.8), 6)
+    return x * adsr(n, 0.15, 0.4, 0.85, 0.3, dur) * vel
+
+
+def p_dragon_breath(dur=2.5, vel=1.0):
+    """竜の息：大きな生き物の深い息。低いうなりと、ふくらんで引く風"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    sw = np.sin(np.pi * t / dur)
+    x = lowpass(noise(n), 200 + 900 * sw ** 2, 0.8) * sw
+    x += saw(38, n) * (0.3 + 0.2 * np.sin(2 * np.pi * 7 * t)) * sw ** 1.5 * 0.4   # 喉のうなり
+    x = tame(lp(x, 1500), 8)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_thunder(vel=1.0):
+    """雷：最初に裂ける音（耳に刺さる帯は抑える）、そのあと低い轟きが長く転がる"""
+    n = int(4.0 * SR); t = np.arange(n) / SR
+    crack = bp(noise(n), 700, 2500) * np.exp(-t / 0.06) * 0.5
+    roll = lp(noise(n), 260, 4) * (np.exp(-t / 1.4) * (1 + 0.5 * np.sin(2 * np.pi * 1.3 * t))) * 1.5
+    x = tame(crack + roll, 14)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+@song('sketch_ch9_instruments')
+def sketch_ch9_instruments(p=None):
+    """9章の楽器の紹介：大地の太鼓 → 巨木の笛 → 低い弦の合奏 → 竜の角笛 → 竜の息と雷 → 全部で（ハの短調・70）"""
+    prog = ['Cm', 'Cm', 'Ab', 'Ab', 'Fm', 'Fm', 'G', 'G', 'Cm', 'Ab', 'Eb', 'Bb', 'Cm', 'Ab', 'Fm', 'G']
+    mel = [(48 + q, nn, l) for q, nn, l in [(0, 'G4', 2), (2, 'C5', 1), (3, 'G5', 1), (4, 'Ab5', 2), (6, 'G5', 1), (7, 'Eb5', 1), (8, 'F5', 2), (10, 'Ab5', 2), (12, 'G5', 4)]]
+
+    def extra(m, b, st, cf, cn):
+        if b < 2:
+            for q, v in ((0, 1.0), (1.5, 0.6), (2, 0.85), (3.5, 0.5)): m.add('orgd', st + q, p_giant_drum(v))
+        elif b < 4:
+            for q, nn, l in ([(0, 'G3', 2), (2, 'C4', 2)] if b == 2 else [(0, 'Eb4', 3), (3, 'C4', 1)]): m.add('org1', st + q, p_bass_flute(hz(nn), l * m.beat * 0.95, 1.0))
+        elif b < 6:
+            for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f, 3.9 * m.beat, 0.8), pan=(-0.3, 0.0, 0.3)[j % 3])
+        elif b < 8:
+            if b == 6: m.add('org1', st, p_dragon_horn(hz('G2'), 3.6 * m.beat, 1.0)); m.add('org1', st + 2, p_dragon_horn(hz('D3'), 1.8 * m.beat, 0.8))
+            else: m.add('org1', st, p_dragon_horn(hz('B2'), 3.8 * m.beat, 1.0))
+        elif b < 12:
+            if b == 8: m.add('orgd', st, p_dragon_breath(4 * m.beat, 1.0))
+            if b == 10: m.add('orgd', st, p_thunder(1.0))
+        else:
+            m.add('orgd', st, p_giant_drum(1.0)); m.add('orgd', st + 2, p_giant_drum(0.7))
+            for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f, 3.9 * m.beat, 0.5), pan=(-0.3, 0.0, 0.3)[j % 3])
+
+    def double(m, q, f, l):
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.7)); m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 0.6), pan=0.3)
+    cfg = dict(padwave='saw', padcut=1200, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[], kicks=[], claps=[], hat_step=0, double=double,
+               rev=(4.0, 5500), org1=0.5, org2=0.45, orgd=0.5, pad=0.0, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(70, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_forest')
+def sketch_ch9_forest(p=None):
+    """巨木の森（見本・ステージ1〜2 巨木の森・獣道の草原）：イの短調・6拍子（8分＝228）。家より大きな木々の間を進む。巨木の笛が低く旋律を、低い弦が支え、大地の太鼓が1拍目に。三角波のはじきが葉のきらめき"""
+    import make_bgm as OB
+    prog = ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G'] * 2
+    mel = [(0, 'E5', 3), (3, 'C5', 2), (5, 'B4', 1), (6, 'A4', 6), (12, 'G4', 2), (14, 'C5', 1), (15, 'E5', 3), (18, 'D5', 3), (21, 'B4', 3),
+           (24, 'C5', 2), (26, 'E5', 1), (27, 'A5', 3), (30, 'G5', 2), (32, 'F5', 1), (33, 'C5', 3), (36, 'E5', 3), (39, 'G5', 3), (42, 'D5', 6)]
+    mel = mel + [(48 + q, nn, l) for q, nn, l in mel]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, p_giant_drum(0.9)); m.add('orgd', st + 3, p_giant_drum(0.5))
+        for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f * 2, 5.9 * m.beat, 0.4), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b % 4 == 1: m.add('orgd', st + 2, OB.bird(0.04), pan=0.5)
+
+    def double(m, q, f, l): m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 1.0))
+    cfg = dict(padwave='saw', padcut=2000, leadwave='tri', lead=0.08, bright=0.85, bass_pat=[(0, 5.5, 1)], kicks=[0], claps=[], hat_step=1, hat=0.18,
+               rev=(3.5, 6500), dly_beats=3, double=double, org1=0.45, org2=0.4, orgd=0.5, pad=0.6, arp=(1, [0, 1, 2, 1, 2, 1], 4), pluck=0.3, crash_bars=())
+    cfg.update(p or {})
+    return image(228, 6, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_canyon')
+def sketch_ch9_canyon(p=None):
+    """巨岩の谷（見本・ステージ3・5 角の谷・大猿の岩山）：ホの短調・84・4拍子（半分の速さの重さ）。大きな角の跡が残る谷、岩の柱。竜の角笛が呼び、谷にこだまする（長いディレイ）。低い弦が8分で刻み、大地の太鼓が重く"""
+    prog = ['Em', 'C', 'Am', 'B', 'Em', 'C', 'Am', 'B']
+    mel = [(0, 'B4', 2), (2, 'E5', 2), (4, 'G5', 3), (7, 'E5', 1), (8, 'C5', 2), (10, 'E5', 1), (11, 'A5', 1), (12, 'F#5', 4),
+           (16, 'G5', 2), (18, 'B5', 2), (20, 'C6', 2), (22, 'G5', 2), (24, 'A5', 2), (26, 'E5', 1), (27, 'C5', 1), (28, 'D#5', 4)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, p_giant_drum(1.0)); m.add('orgd', st + 2.5, p_giant_drum(0.6)); m.add('orgd', st + 3.5, p_giant_drum(0.45))
+        for i in range(8): m.add('org2', st + i * 0.5, v_low_strings(cf[0] * (2 if i % 4 == 3 else 1), 0.45 * m.beat, 0.6 if i % 2 == 0 else 0.45), pan=-0.2)
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.8))
+    cfg = dict(padwave='saw', padcut=1400, leadwave='saw', lead=0.1, bright=0.75, bass_pat=[(0, 3.8, 1)], kicks=[0, 2.5], claps=[], hat_step=0.5, hat=0.15,
+               rev=(4.0, 5500), lead_dly=0.4, double=double, org1=0.4, org2=0.45, orgd=0.5, pad=0.6, crash_bars=(4,))
+    cfg.update(p or {})
+    return image(84, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_storm')
+def sketch_ch9_storm(p=None):
+    """嵐の高原（見本・ステージ6・8 雷の高原・嵐の断崖）：嬰ヘの短調・7拍子（2＋2＋3。8分＝320）。雷の落ちる高原と風の吹き荒れる断崖。低い弦が8分で駆け、竜の角笛が鋭く、雷が轟く"""
+    prog = ['F#m', 'D', 'E', 'C#', 'F#m', 'D', 'E', 'C#'] * 2
+    rows = [['C#5', 'F#5', 'A5'], ['F#5', 'D5', 'A4'], ['B4', 'E5', 'G#5'], ['E#5', 'G#5', 'C#6'], ['A5', 'C#6', 'F#5'], ['D6', 'A5', 'F#5'], ['E5', 'G#5', 'B5'], ['C#6', 'G#5', 'E#5']]
+    mel = [(b * 7 + q, nn, l) for b, row in enumerate(rows * 2) for q, nn, l in zip((0, 2, 4), row, (2, 2, 3))]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2, 0.7), (4, 0.8)): m.add('orgd', st + q, p_giant_drum(v))
+        for i in range(7): m.add('org2', st + i, v_low_strings(cf[(0, 0, 2, 0, 1, 2, 0)[i]], 0.9 * m.beat, 0.55), pan=-0.2)
+        if b in (0, 4, 8, 12): m.add('orgd', st, p_thunder(0.8))
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.92, 0.7))
+    cfg = dict(padwave='saw', padcut=1500, leadwave='saw', lead=0.16, bright=0.8, bass_pat=[(0, 1.8, 1), (2, 1.8, 1), (4, 2.8, 1)], kicks=[0, 4], claps=[], hat_step=1, hat=0.18,
+               rev=(3.0, 6000), double=double, org1=0.4, org2=0.45, orgd=0.5, pad=0.6, crash_bars=())
+    cfg.update(p or {})
+    return image(320, 7, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_dragon')
+def sketch_ch9_dragon(p=None):
+    """竜の領域（見本・ステージ7・10・11 竜の民の村・竜の参道・竜の門）：ハの短調・3拍子（84）。竜の像と山を削った巨大な門。竜の角笛が堂々と旋律を、竜に仕える民の合唱（人間・ドワーフ・エルフの声）が和音で、竜の息がふくらむ"""
+    prog = ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Fm', 'G']
+    mel = [(0, 'G4', 2), (2, 'C5', 1), (3, 'Eb5', 3), (6, 'F5', 2), (8, 'Ab5', 1), (9, 'G5', 3), (12, 'C6', 2), (14, 'Bb5', 1), (15, 'Ab5', 2), (17, 'G5', 1), (18, 'F5', 2), (20, 'D5', 1), (21, 'B4', 3)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, p_giant_drum(1.0)); m.add('orgd', st + 2, p_giant_drum(0.5))
+        harm_choir(m, 'org2', st, cf[2] * 2, cf, 2.9 * m.beat, 0.7, 'o')
+        if b in (0, 4): m.add('orgd', st, p_dragon_breath(3 * m.beat, 0.7))
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.9))
+    cfg = dict(padwave='saw', padcut=1400, leadwave='saw', lead=0.08, bright=0.75, bass_pat=[(0, 2.8, 1)], kicks=[0], claps=[], hat_step=1, hat=0.15,
+               rev=(4.0, 5500), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.5, crash_bars=(4,))
+    cfg.update(p or {})
+    return image(84, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_ancient')
+def sketch_ch9_ancient(p=None):
+    """巨大生物の大陸（見本・章の基本の曲の候補・ステージ4・9 古亀の湖・巨獣の墓場など）：ニの短調・72・4拍子。島のような亀が眠る湖、巨大な骨の谷。低い弦が旋律を、巨木の笛が遅れて1オクターブ下で答える（古い大陸の長い時間）。大地の太鼓がゆっくり"""
+    prog = ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'Gm', 'A']
+    mel = [(0, 'A4', 2), (2, 'D5', 2), (4, 'F5', 3), (7, 'E5', 1), (8, 'D5', 2), (10, 'Bb4', 2), (12, 'C#5', 4), (16, 'F5', 2), (18, 'A5', 2), (20, 'Bb5', 2), (22, 'F5', 2), (24, 'G5', 2), (26, 'E5', 1), (27, 'D5', 1), (28, 'C#5', 4)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, p_giant_drum(1.0)); m.add('orgd', st + 3, p_giant_drum(0.45))
+
+    def double(m, q, f, l):
+        m.add('org2', q, v_low_strings(f / 2, l * m.beat * 0.95, 0.9), pan=-0.15)
+        m.add('org1', q + 1, p_bass_flute(f / 4, l * m.beat * 0.9, 0.8), pan=0.25)   # 遅れて答える
+    cfg = dict(padwave='saw', padcut=1900, leadwave='saw', lead=0.0, bright=0.85, bass_pat=[(0, 3.8, 1)], kicks=[0], claps=[], hat_step=1, hat=0.18,
+               rev=(4.0, 6000), double=double, org1=0.45, org2=0.5, orgd=0.5, pad=0.55, arp=(0.5, [0, 1, 2, 1], 2), pluck=0.4, crash_bars=())
+    cfg.update(p or {})
+    return image(72, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
