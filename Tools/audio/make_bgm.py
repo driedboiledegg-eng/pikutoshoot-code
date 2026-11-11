@@ -9250,6 +9250,54 @@ def sketch_ch7_volcano_c():
     return s.render(0.3, 2.2)
 
 
+# ── 7章ステージ6〜7（黒曜の崖・火山の麓）の戦闘（2026-11-10 開発者が選んだ：案A 溶岩の地響き）──
+VOL_PROG = [('C3', 'Eb3', 'G3'), ('C3', 'Eb3', 'G3'), ('Db3', 'F3', 'Ab3'), ('C3', 'Eb3', 'G3'), ('Bb2', 'Db3', 'F3'), ('Ab2', 'C3', 'Eb3'), ('Db3', 'F3', 'Ab3'), ('C3', 'Eb3', 'G3')]
+VOL_MEL = [(0, 'C5', 3), (3, 'Db5', 3), (6, 'C5', 2), (8, 'Bb4', 1), (9, 'G4', 3), (12, 'Ab4', 3), (15, 'G4', 2), (17, 'F4', 1), (18, 'Eb4', 3), (21, 'F4', 3), (24, 'G4', 6),
+           (30, 'Eb5', 3), (33, 'F5', 3), (36, 'Db5', 3), (39, 'C5', 3), (42, 'Bb4', 2), (44, 'Ab4', 1), (45, 'G4', 3)]
+VOL_BOW = [(0, 'F3', 3), (3, 'Db3', 3), (6, 'Eb3', 3), (9, 'C3', 3), (12, 'Db3', 3), (15, 'F3', 3), (18, 'G3', 3), (21, 'Ab3', 2), (23, 'G3', 1)]   # 黒曜の崖（弓の弦が低く）
+
+
+def vol_bar(s, b, ch, drum=1.0, clap_=0.3):
+    st = b * 6
+    s.add(st, stomp(0.56 * drum), 0.0); s.add(st + 3, stomp(0.46 * drum), 0.0); s.add(st + 5, stomp(0.3 * drum), 0.0)
+    for q, f, v in ((0, 1.0, 0.42), (2, 1.0, 0.28), (3, 1.19, 0.36), (4, 1.0, 0.28), (5, 1.5, 0.24)): s.add(st + q, logdrum(hz(ch[0]) * f, v * drum), -0.2)
+    s.add(st + 3, clap(clap_), 0.15)
+    s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0)
+
+
+def vol_hits(s, b, ch, g=1.0):   # 木琴が地を打つ合図
+    for q, v in ((0, 0.5), (1.5, 0.34), (3, 0.44), (4.5, 0.34)): s.add(b * 6 + q, balafon(hz(ch[0]) * 2 * (1.19 if q == 3 else 1), v * g), 0.1)
+
+
+def vol_mel(s, base, mel, octave=1, v=0.46, bow=0.0):
+    for p, nn, l in mel:
+        for r in range(max(1, l // 2)): s.add(base + p + r * 2, balafon(hz(nn) * octave, v if r == 0 else v * 0.62), 0.1)
+        if bow: s.add(base + p, berimbau(hz(nn) / 4, bow, 'open'), -0.2)
+
+
+@song('bgm_battle_ch7_volcano')
+def bgm_battle_ch7_volcano():
+    """溶岩の地響き（7章 黒曜の崖・火山の麓）：重い6拍子（6/8・8分＝240・ハのフリギア・40小節）。足踏みと割れ目太鼓の低い音が地響きのように、唸る木の筒が低く太くうなる。木琴が暗い旋律を打ち、ときどき地鳴り。
+    1〜4 前奏（木琴が地を打つ合図）／ 5〜12 木琴の暗い旋律 ／ 13〜16 黒曜の崖（弓の弦が低く語り、木琴が合図で答える）／ 17〜24 木琴が高く、弓の弦が支える ／ 25〜28 噴き上がる溶岩（地鳴り、木琴が同じ音を細かく打ち続け、太鼓が強く）／ 29〜36 頂点（木琴の上下で旋律）／ 37〜40 合図で頭へ"""
+    s = Song(240, 40, beats=6)
+    plan = VOL_PROG[:4] + VOL_PROG + VOL_PROG[4:] + VOL_PROG + [VOL_PROG[k] for k in (0, 2, 0, 2)] + VOL_PROG + VOL_PROG[4:]
+    for b, ch in enumerate(plan):
+        vol_bar(s, b, ch, 1.0, 0.3)
+        if b % 8 == 7 or b == 24: s.add(b * 6, rumble(3.0, 0.3), 0.0)
+    for k in range(5): s.add(k * 48, didgeridoo(hz('C2'), 47.8 * s.beat, 0.34 if k == 3 else 0.3, 1.2, 1.4), 0.0)
+    for b in range(4): vol_hits(s, b, plan[b], 1.3); vol_hits(s, b, [plan[b][2]], 0.5); s.add(b * 6 + 3, berimbau(hz(plan[b][0]), 0.5, 'press'), -0.2)   # 1〜4
+    vol_mel(s, 24, VOL_MEL, 1, 0.58); vol_mel(s, 24, VOL_MEL, 0.5, 0.26)   # 5〜12
+    for p, nn, l in VOL_BOW: s.add(72 + p, berimbau(hz(nn), 0.68, 'press' if l == 3 and p % 6 == 3 else 'open'), -0.15); s.add(72 + p + 1, berimbau(hz(nn), 0.22, 'mute'), -0.15)   # 13〜16
+    for b in range(12, 16): s.add(b * 6 + 4.5, balafon(hz(plan[b][2]) * 2, 0.4), 0.2); s.add(b * 6 + 5, balafon(hz(plan[b][0]) * 4, 0.34), 0.2)
+    vol_mel(s, 96, VOL_MEL, 2, 0.44, 0.36); vol_mel(s, 96, VOL_MEL, 1, 0.3)   # 17〜24
+    for b in range(24, 28):   # 25〜28：噴き上がる溶岩
+        ch = plan[b]
+        for q in range(6): s.add(b * 6 + q, balafon(hz(ch[0]) * 4, 0.4 if q % 3 == 0 else 0.28), 0.2); s.add(b * 6 + q + 0.5, balafon(hz(ch[2]) * 2, 0.2), -0.2)
+    vol_mel(s, 168, VOL_MEL, 2, 0.44); vol_mel(s, 168, VOL_MEL, 1, 0.34, 0.32)   # 29〜36
+    for b in range(36, 40): vol_hits(s, b, plan[b], 1.2); vol_hits(s, b, [plan[b][2]], 0.5); s.add(b * 6 + 3, berimbau(hz(plan[b][0]), 0.5, 'press'), -0.2)   # 37〜40
+    return s.render(0.34, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
