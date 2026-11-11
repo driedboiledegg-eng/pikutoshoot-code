@@ -1338,6 +1338,90 @@ def bgm_battle_ch8_cathedral(p=None):
     return image(76, 4, prog, mel, cfg, extra)
 
 
+
+# ━━━━━━━━━━ 8章ステージ9〜10（血の泉・聖杯の間）の試作（新しい作り方・組み合わせ・シリアス）：赤い泉の湧く岩の洞、聖杯の台が並ぶ洞の奥。血の司祭・血の司教。代償は自分の体 ━━━━━━━━━━
+@song('sketch_ch8_blood_a')
+def sketch_ch8_blood_a(p=None):
+    """A 赤い泉の鼓動：ト短調・80・4拍子・12小節。大太鼓が「ドッ・ドン」と心臓の鼓動。血を代償にする儀式の不穏さ。
+    【進行と感情】i–i–♭II（増4度離れた D♭）–i ／ iv–♭VI–V–V ／ i–♭II–V–i：G と D♭（増4度＝最も不安定な距離）を行き来して、落ち着かない
+    【旋律】葦笛が嘆くように半音で下りる（D5→C♯5→C5）。2回目は A♭5 まで上がり、最後は F♯（導音）から G へ
+    【音色】三角波の暗いパッド・ノコギリ波のベース・三角波の8分のはじき（暗め）。8章の楽器：大太鼓（心臓の鼓動）・修行僧の詠唱（「ウ」の暗い和音）・葦笛・大銅鑼（遠く）・胸を叩く音（控えめ）"""
+    import make_bgm as OB
+    prog = ['Gm', 'Gm', 'Db', 'Gm', 'Cm', 'Eb', 'D', 'D', 'Gm', 'Db', 'D', 'Gm']
+    mel = [(0, 'D5', 2), (2, 'C#5', 1), (3, 'C5', 1), (4, 'Bb4', 2), (6, 'A4', 1), (7, 'G4', 1), (8, 'Ab4', 2), (10, 'F4', 1), (11, 'Db5', 1), (12, 'D5', 4),
+           (16, 'Eb5', 2), (18, 'D5', 1), (19, 'C5', 1), (20, 'Bb4', 2), (22, 'G5', 2), (24, 'F#5', 2), (26, 'A5', 1), (27, 'F#5', 1), (28, 'D5', 4),
+           (32, 'G5', 2), (34, 'F5', 1), (35, 'D5', 1), (36, 'Ab5', 2), (38, 'F5', 1), (39, 'Db5', 1), (40, 'C5', 2), (42, 'A4', 1), (43, 'F#4', 1), (44, 'G4', 4)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (0.4, 0.7), (2, 0.9), (2.4, 0.6)): m.add('orgd', st + q, OB.temple_drum(v, 48))   # 心臓の鼓動
+        m.add('orgd', st + 3, OB.body_slap(0.4), pan=0.1)
+        for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 3.9 * m.beat, 0.42, 'u', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b % 4 == 2: m.add('orgd', st, OB.gong(0.5, 58))
+
+    def double(m, q, f, l): m.add('org1', q, OB.duduk(f, l * m.beat * 0.95, 1.0))
+    cfg = dict(padwave='saw', padcut=2000, leadwave='saw', lead=0.12, bright=0.85, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], kicks=[], claps=[], hat_step=1, hat=0.2,
+               rev=(3.0, 6000), double=double, org1=0.3, org2=0.45, orgd=0.45, pad=0.8, arp=(0.5, [0, 1, 2, 1], 2), pluck=0.4)
+    cfg.update(p or {})
+    return image(80, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_blood_b')
+def sketch_ch8_blood_b(p=None):
+    """B 血の契約：嬰ハの短調・7拍子（2＋2＋3。8分＝280）・16小節。儀式の拍子。修行僧が短い音で唱え続け、シンセの細かい音型が止まらずに回る。
+    【進行と感情】i–i–♭VI–V ／ i–i–iv–V ／ ♭VI–♭VII–i–i ／ iv–♭VI–V–V：同じ型をくり返す儀式。V（G♯）で毎回締め付ける
+    【旋律】シンセの主旋律（暗め）が、2＋2＋3の頭に合わせて動く。後半は葦笛が1オクターブ下で重なる
+    【音色】暗いスーパーソウ・三角波の8分のはじき（2＋2＋3）・ノコギリ波のベース。8章の楽器：修行僧の詠唱（短い音で拍を唱える）・胸を叩く音（2＋2＋3の頭）・大太鼓・大銅鑼"""
+    import make_bgm as OB
+    prog = ['C#m', 'C#m', 'A', 'G#', 'C#m', 'C#m', 'F#m', 'G#', 'A', 'B', 'C#m', 'C#m', 'F#m', 'A', 'G#', 'G#']
+    mel = []
+    shape = [(0, 0, 2), (2, 1, 2), (4, 2, 3)]
+    tops = [['G#4', 'C#5', 'E5'], ['E5', 'D#5', 'C#5'], ['C#5', 'E5', 'A5'], ['G#5', 'B#4', 'D#5'], ['G#4', 'C#5', 'E5'], ['G#5', 'E5', 'C#5'], ['A4', 'C#5', 'F#5'], ['F#5', 'D#5', 'B#4'],
+            ['A5', 'E5', 'C#5'], ['B5', 'F#5', 'D#5'], ['E5', 'G#5', 'C#6'], ['B5', 'G#5', 'E5'], ['F#5', 'A5', 'C#6'], ['C#6', 'A5', 'E5'], ['D#5', 'G#5', 'B#5'], ['G#5', 'D#5', 'B#4']]
+    for b in range(16):
+        for (q, k, l) in shape: mel.append((b * 7 + q, tops[b][k], l))
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, OB.temple_drum(1.0)); m.add('orgd', st + 4, OB.temple_drum(0.7))
+        for q in (0, 2, 4): m.add('orgd', st + q, OB.body_slap(0.8 if q == 0 else 0.6), pan=0.1)
+        for q in (0, 1, 2, 3, 4, 5, 6):   # 短い音で拍を唱える
+            m.add('org2', st + q, OB.monk_chant(cf[0] if q in (0, 2, 4) else cf[2], 0.8 * m.beat, 0.4 if q in (0, 2, 4) else 0.25, 'a', 4, 0.0), pan=-0.15 if q % 2 else 0.15)
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.6))
+
+    def double(m, q, f, l):
+        m.add('org1', q, OB.duduk(f / 2, l * m.beat * 0.92, 0.45 if q < 56 else 0.6))
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.22, bright=0.8, bass_pat=[(0, 1.8, 1), (2, 1.8, 1), (4, 2.8, 1)], kicks=[0, 4], claps=[], hat_step=1, hat=0.18,
+               rev=(2.6, 6000), double=double, org1=0.3, org2=0.42, orgd=0.45, pad=0.7, arp=(1, [0, 2, 1, 2, 0, 1, 2], 2), pluck=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(280, 7, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_blood_c')
+def sketch_ch8_blood_c(p=None):
+    """C 聖杯の間：イの和声的短音階（ソ♯）・12拍（12/8・8分＝216）・8小節。聖杯の台が並ぶ洞の奥。重く揺れる12拍。
+    【進行と感情】i–iv–♭VI–V ／ i–♭II（B♭）–iv–V：ゆっくり揺れながら、♭II（B♭）の暗い光で不気味に。最後は V（E）の導音 G♯ で張りつめる
+    【旋律】葦笛とシンセが低く絡む（葦笛が主旋律、シンセが3度上で遅れて追う）。増2度（F→G♯）の妖しい動き
+    【音色】三角波のパッド・ノコギリ波のベース・三角波のはじき（3つずつ）。8章の楽器：大銅鑼（2小節ごとにふくらむ）・修行僧の詠唱（「オ」の和音）・葦笛・大太鼓（1拍目と7拍目）・胸を叩く音（4拍目と10拍目）"""
+    import make_bgm as OB
+    prog = ['Am', 'Dm', 'F', 'E', 'Am', 'Bb', 'Dm', 'E']
+    mel = [(0, 'E5', 3), (3, 'C5', 3), (6, 'B4', 3), (9, 'A4', 3), (12, 'D5', 3), (15, 'F5', 3), (18, 'E5', 3), (21, 'D5', 3), (24, 'C5', 3), (27, 'A4', 3), (30, 'F5', 6),
+           (36, 'G#4', 3), (39, 'B4', 3), (42, 'E5', 6), (48, 'A5', 3), (51, 'E5', 3), (54, 'C5', 6), (60, 'D5', 3), (63, 'F5', 3), (66, 'Bb5', 6), (72, 'A5', 3), (75, 'F5', 3), (78, 'D5', 6),
+           (84, 'F5', 3), (87, 'G#5', 3), (90, 'B5', 3), (93, 'G#5', 3)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, OB.temple_drum(1.0)); m.add('orgd', st + 6, OB.temple_drum(0.7))
+        for q in (3, 9): m.add('orgd', st + q, OB.body_slap(0.6), pan=0.1)
+        for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 11.6 * m.beat, 0.4, 'o', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b % 2 == 0: m.add('orgd', st, OB.gong(0.6))
+
+    def double(m, q, f, l):
+        m.add('org1', q, OB.duduk(f, l * m.beat * 0.95, 1.0))
+        m.add('org2', q + 1.5, v_lead2(f * 1.26, l * m.beat * 0.9, 0.5, 'saw', 0.75), pan=0.3)
+    cfg = dict(padwave='tri', padcut=1800, leadwave='tri', lead=0.0, bright=0.8, bass_pat=[(0, 5.5, 1), (6, 5.5, 1)], kicks=[0, 6], claps=[], hat_step=3, hat=0.15,
+               rev=(3.0, 5500), dly_beats=3, double=double, org1=0.32, org2=0.42, orgd=0.45, pad=0.8, arp=(1, [0, 1, 2], 2), pluck=0.35, crash_bars=(4,))
+    cfg.update(p or {})
+    return image(216, 12, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
