@@ -3841,6 +3841,81 @@ def bgm_battle_ch10_roots(p=None):
     return image(126, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 10章ステージ11（日の社の参道）の試作：苔の石段と倒れた灯籠の参道。精霊の精鋭。ボス（白陽・太陽）の前。
+# 太陽の動機：5章ボス（月の教員）の月の動機「昇って満ち、降りて欠ける」を逆さにした「降りて、増4度（リディア）を通って昇り直す」（5–3–1–2–♯4–5）。兄弟のつながり ━━━━━━━━━━
+@song('sketch_ch10_shrine_a')
+def sketch_ch10_shrine_a(p=None):
+    """A 参道の祈り：ホの短調・ゆっくりの3拍子・72・12小節。魔力の声が5度で重なる祈りを、星の鐘（低く）が社の鐘のように。星のテルミンが太陽の動機（B5–G5–E5–F♯5–A♯5–B5）から歌い出す。古い太陽の社の静けさ。
+    【進行と感情】i–♭VI–i–II（F♯）／ i–♭VI–iv–V ／ ♭VI–II–i–V：II（長調）の明るさが、太陽の光の不思議さ。V は長調（B）
+    【旋律】太陽の動機（降りて、A♯ を通って昇り直す）。C6 まで、最後は D♯5（導音）に長く留まって頭へ
+    【音色】矩形波のパッド・三角波のはじき。10章の楽器：星のテルミン・魔力の声（5度の祈り）・星の鐘・血の脈"""
+    prog = ['Em', 'C', 'Em', 'F#', 'Em', 'C', 'Am', 'B', 'C', 'F#', 'Em', 'B']
+    mel = [(0, 'B5', 1), (1, 'G5', 1), (2, 'E5', 1), (3, 'F#5', 1), (4, 'A#5', 1), (5, 'B5', 1), (6, 'G5', 3), (9, 'F#5', 2), (11, 'E5', 1),
+           (12, 'B4', 2), (14, 'E5', 1), (15, 'F#5', 2), (17, 'G5', 1), (18, 'A5', 3), (21, 'D#5', 3),
+           (24, 'E5', 1), (25, 'G5', 1), (26, 'C6', 1), (27, 'A#5', 2), (29, 'F#5', 1), (30, 'G5', 1), (31, 'B5', 2), (33, 'D#5', 3)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('org2', st, v_ether_voice(cf[0] * 2, 2.9 * m.beat, 0.65, 'a'), pan=-0.25); m.add('org2', st, v_ether_voice(cf[0] * 3, 2.9 * m.beat, 0.45, 'u'), pan=0.25)   # 5度の祈り
+        if b % 2 == 0: m.add('org2', st, p_star_bell(cf[0] * 2, 0.4, 5.0), pan=0.0)
+        m.add('orgd', st, p_blood_pulse(0.7))
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.55, slide=-2 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 2.8, 1)], bass=0.2, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(4.5, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, arp=(1, [0, 1, 2], 4), pluck=0.25, crash_bars=(), rev_level=2.2)
+    cfg.update(p or {})
+    return image(72, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_shrine_b')
+def sketch_ch10_shrine_b(p=None):
+    """B 精鋭の参道：ロの短調・132・4拍子・12小節。社を守る精霊の精鋭。血の脈とキック、3拍目の手拍子が前へ押し、軌道の粒が8分で4つずつ回る。魔力の声が5度で和音を、星のテルミンが太陽の動機（F♯5–D5–B4–C♯5–E♯5–F♯5）を繰り返して迫る。
+    【進行と感情】i–♭VI–i–II（C♯）／ i–♭VI–iv–V ／ ♭VI–II–i–V：太陽の社へ近づく緊張。V は長調（F♯）
+    【旋律】太陽の動機を2回（2回目は B5 まで昇る）。最後は A♯5→F♯5 で頭へ
+    【音色】矩形波のパッド・サイン波のキックと手拍子。10章の楽器：星のテルミン・軌道の粒・魔力の声（5度）・血の脈・星の時計・星の鐘（低く）"""
+    prog = ['Bm', 'G', 'Bm', 'C#', 'Bm', 'G', 'Em', 'F#', 'G', 'C#', 'Bm', 'F#']
+    mel = [(0, 'F#5', 1), (1, 'D5', 1), (2, 'B4', 1), (3, 'C#5', 1), (4, 'E#5', 1), (5, 'F#5', 3), (8, 'F#5', 0.5), (8.5, 'G5', 0.5), (9, 'A5', 1), (10, 'B5', 2), (12, 'G#5', 2), (14, 'E#5', 2),
+           (16, 'F#5', 1), (17, 'D5', 1), (18, 'B4', 1), (19, 'C#5', 1), (20, 'E#5', 1), (21, 'F#5', 1), (22, 'B5', 2), (24, 'G5', 1), (25, 'B5', 1), (26, 'E5', 2), (28, 'C#5', 2), (30, 'A#4', 2),
+           (32, 'B4', 1), (33, 'D5', 1), (34, 'G5', 2), (36, 'G#5', 1), (37, 'E#5', 1), (38, 'C#5', 2), (40, 'D5', 1), (41, 'F#5', 1), (42, 'B5', 2), (44, 'A#5', 2), (46, 'F#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for i in range(8): m.add('pluck', st + i * 0.5, p_orbit((cf + [cf[0] * 2])[i % 4] * 4, 0.42 if i % 4 == 0 else 0.3), pan=(-0.5, 0.5)[i % 2])
+        m.add('orgd', st, p_blood_pulse(0.7))
+        for i in range(8): m.add('orgd', st + i * 0.5, p_tick(0.28 if i % 2 else 0.14), pan=(0.3, -0.3)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[0] * 2, 3.9 * m.beat, 0.5, 'a'), pan=-0.25); m.add('org2', st, v_ether_voice(cf[0] * 3, 3.9 * m.beat, 0.35, 'u'), pan=0.25)
+        if b % 2 == 0: m.add('org2', st, p_star_bell(cf[0] * 2, 0.3), pan=0.4)
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-1 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.24, kicks=[0, 1.5, 2.5], claps=[2], clap=0.3, hat_step=0, hat=0.0,
+               rev=(3.0, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, duck_pad=0.15, pluck=0.4, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(132, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_shrine_c')
+def sketch_ch10_shrine_c(p=None):
+    """C 日へ昇る石段：ニの短調・7拍子（3＋2＋2・112）・12小節。苔の石段を一段ずつ昇る。和音の根が一音ずつ上がり（Dm→E♭→F→G→Am→B♭→C♯dim→A）、血の脈が3＋2＋2の頭で、魔力の声が5度で祈る。星のテルミンが太陽の動機の形で各段を歌う。
+    【進行と感情】i–♭II–♭III–IV（G・長調）–v–♭VI–vii°–V ／ i–♭II–iv–V：一段ずつ昇る緊張と、上にある日の社
+    【旋律】3＋2＋2の「長・短・短」。A4→D5→F5 から段ごとに上がり、B♭5 まで。最後は A5→E5→C♯5 で頭へ
+    【音色】矩形波のパッド。10章の楽器：星のテルミン・魔力の声（5度）・血の脈（3＋2＋2）・軌道の粒・星の時計・星の鐘（低く）"""
+    prog = ['Dm', 'Eb', 'F', 'G', 'Am', 'Bb', 'C#dim', 'A', 'Dm', 'Eb', 'Gm', 'A']
+    rows = [['A4', 'D5', 'F5'], ['G5', 'Eb5', 'Bb4'], ['A4', 'C5', 'F5'], ['B4', 'D5', 'G5'], ['C5', 'E5', 'A5'], ['D5', 'F5', 'Bb5'],
+            ['C#5', 'E5', 'G5'], ['A5', 'E5', 'C#5'], ['D5', 'F5', 'A5'], ['Bb5', 'G5', 'Eb5'], ['Bb4', 'D5', 'G5'], ['A5', 'E5', 'C#5']]
+    mel = [n for b, row in enumerate(rows) for n in _grp(b, 7, row, (0, 3, 5), (3, 2, 2))]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 0.9), (3, 0.6), (5, 0.6)): m.add('orgd', st + q, p_blood_pulse(v))
+        for i in range(7): m.add('pluck', st + i, p_orbit(cf[i % 3] * 4, 0.4 if i in (0, 3, 5) else 0.25), pan=(-0.5, 0.5)[i % 2])
+        for i in range(7): m.add('orgd', st + i + 0.5, p_tick(0.2), pan=(0.3, -0.3)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[0] * 2, 6.9 * m.beat, 0.55, 'a'), pan=-0.25); m.add('org2', st, v_ether_voice(cf[0] * 3, 6.9 * m.beat, 0.4, 'u'), pan=0.25)
+        if b % 4 == 0: m.add('org2', st, p_star_bell(cf[0] * 2, 0.35), pan=0.4)
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-2 if l >= 3 else 0))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 2.8, 1), (3, 1.8, 1), (5, 1.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, pluck=0.35, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(112, 7, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
