@@ -2813,6 +2813,85 @@ def bgm_boss_ch9_s4(p=None):
     return image(150, 5, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 9章ステージ8のボス（嵐を呼ぶ大鷲）の試作：風の吹き荒れる断崖。風で武器を押し広げる・急降下（嵐）。雷を呼ぶ大鹿（96・ゆっくり7拍子）から2秒で切り替わり、はっきり速いリズムへ ━━━━━━━━━━
+@song('sketch_ch9_boss8_a')
+def sketch_ch9_boss8_a(p=None):
+    """A 急降下：ホの短調・152・4拍子・12小節。竜の角笛が高い音から一気に駆け下りる（大鷲の急降下）。低い弦が16分で震え、キックと大地の太鼓が前のめりに。4小節ごとに風がふくらみ、後半の頭で雷。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：空から襲いかかる速さ。V は長調（B）
+    【旋律】B5→G5→E5→B4 と1拍で駆け下り、上がって戻る。C6 からも駆け下りる。最後は D♯5（導音）で頭へ
+    【音色】暗いスーパーソウ・サイン波のキック。竜の角笛（駆け下りる旋律）・低い弦の合奏（16分の震え）・大地の太鼓・風・雷"""
+    import make_bgm as OB
+    prog = ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'C', 'D', 'Em', 'B']
+    mel = [(0, 'B5', 1), (1, 'G5', 0.5), (1.5, 'E5', 0.5), (2, 'B4', 2), (4, 'E5', 1), (5, 'F#5', 1), (6, 'G5', 1), (7, 'A5', 1),
+           (8, 'C6', 1), (9, 'G5', 0.5), (9.5, 'E5', 0.5), (10, 'C5', 2), (12, 'D5', 1), (13, 'F#5', 1), (14, 'A5', 2),
+           (16, 'B5', 1), (17, 'G5', 0.5), (17.5, 'E5', 0.5), (18, 'B4', 2), (20, 'E5', 1), (21, 'G5', 1), (22, 'B5', 2),
+           (24, 'C6', 1), (25, 'A5', 0.5), (25.5, 'E5', 0.5), (26, 'C5', 2), (28, 'D#5', 2), (30, 'F#5', 2),
+           (32, 'G5', 1), (33, 'C6', 1), (34, 'G5', 1), (35, 'E5', 1), (36, 'A5', 1), (37, 'F#5', 1), (38, 'D5', 2), (40, 'E5', 1), (41, 'G5', 1), (42, 'B5', 2), (44, 'F#5', 2), (46, 'D#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2, 0.8), (3.5, 0.5)): m.add('orgd', st + q, p_giant_drum(v))
+        for i in range(16): m.add('org2', st + i * 0.25, v_low_strings(cf[0 if i % 2 == 0 else 2], 0.22 * m.beat, 0.42 if i % 4 == 0 else 0.3), pan=(-0.2, 0.2)[i % 2])   # 16分の震え
+        if b % 4 == 0: m.add('fx', st, OB.wind(4 * 4 * 60 / 152, 0.12), pan=(-0.4, 0.4)[b // 4 % 2])
+        if b == 8: m.add('fx', st, p_thunder(0.45), pan=-0.3)
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.85))
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2, 2.5], claps=[], hat_step=0.5, hat=0.15,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, duck_pad=0.15, crash_bars=(), rev_level=1.6, bass=0.28)
+    cfg.update(p or {})
+    return image(152, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_boss8_b')
+def sketch_ch9_boss8_b(p=None):
+    """B 嵐の翼：イの短調・速い6拍子（6/8 を2つで1小節・8分＝330）・12小節。大地の太鼓が羽ばたきのように「ドン・・ドン」と打ち、巨木の笛が8分の分散和音で風のように巻き、竜の角笛が半小節ずつ長く叫ぶ（大鷲の鳴き声）。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：嵐を起こす巨大な翼。V は長調（E）
+    【旋律】角笛は付点2分で E5→A5→C6 と上がって叫び、最後は G♯5（導音）にのばして頭へ
+    【音色】暗いスーパーソウ・サイン波のキック。竜の角笛（叫び）・巨木の笛（8分の巻く風）・低い弦の合奏・大地の太鼓（羽ばたき）・風"""
+    import make_bgm as OB
+    prog = ['Am', 'Am', 'F', 'G', 'Am', 'Am', 'Dm', 'E', 'F', 'G', 'Am', 'E']
+    rows = [['E5', 'A5'], ['C6', 'B5'], ['A5', 'F5'], ['G5', 'D5'], ['E5', 'C6'], ['B5', 'A5'], ['F5', 'A5'], ['G#5', 'B5'], ['C6', 'A5'], ['B5', 'G5'], ['A5', 'E5'], ['G#5']]
+    mel = [n for b, row in enumerate(rows) for n in (_grp(b, 12, row, (0, 6), (6, 6)) if len(row) == 2 else _grp(b, 12, row, (0,), (12,)))]
+
+    def extra(m, b, st, cf, cn):
+        for h in (0, 6):
+            for q, v in ((0, 1.0), (3, 0.6)): m.add('orgd', st + h + q, p_giant_drum(v * (1.0 if h == 0 else 0.85)))   # 羽ばたき
+        for i in range(12): m.add('org1', st + i, p_bass_flute(cf[(0, 1, 2, 1)[i % 4]] * 2, 0.9 * m.beat, 0.5 if i % 3 == 0 else 0.38), pan=(0.35, -0.35)[i // 3 % 2])   # 巻く風
+        for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f, 11.8 * m.beat, 0.35), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b % 4 == 0: m.add('fx', st, OB.wind(4 * 12 * 60 / 330, 0.12), pan=(-0.4, 0.4)[b // 4 % 2])
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.85), pan=-0.1)
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], kicks=[0, 6], claps=[], hat_step=1, hat=0.15,
+               rev=(3.0, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, duck_pad=0.15, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(330, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_boss8_c')
+def sketch_ch9_boss8_c(p=None):
+    """C 風切り羽：ニの短調・9拍子（2＋2＋2＋3。8分＝300）・12小節。最後の3で「ため」て急降下する、つんのめる拍子。竜の角笛と巨木の笛が分散和音で上下に吹き抜け、低い弦が8分で走る。4小節ごとに雷。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：風に押し戻されながら踏みとどまる。V は長調（A）
+    【旋律】2＋2＋2＋3。A4→D5→F5→A5 と上がり、下りる。C6 で頂点、最後は C♯5（導音）で頭へ
+    【音色】暗いスーパーソウ・サイン波のキック。竜の角笛と巨木の笛（旋律）・低い弦の合奏（8分の走り）・大地の太鼓（2＋2＋2＋3の頭）・雷・風"""
+    import make_bgm as OB
+    prog = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Dm', 'Gm', 'A', 'Bb', 'C', 'Dm', 'A']
+    rows = [['A4', 'D5', 'F5', 'A5'], ['G5', 'F5', 'D5', 'A4'], ['Bb4', 'D5', 'F5', 'Bb5'], ['A5', 'G5', 'E5', 'C5'], ['D5', 'F5', 'A5', 'C6'], ['A5', 'F5', 'D5', 'F5'],
+            ['G5', 'Bb5', 'D5', 'G5'], ['A5', 'E5', 'C#5', 'E5'], ['F5', 'Bb5', 'D5', 'F5'], ['G5', 'C6', 'E5', 'G5'], ['A5', 'F5', 'D5', 'A4'], ['A4', 'C#5', 'E5', 'C#5']]
+    mel = [n for b, row in enumerate(rows) for n in _grp(b, 9, row, (0, 2, 4, 6), (2, 2, 2, 3))]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2, 0.5), (4, 0.6), (6, 0.9)): m.add('orgd', st + q, p_giant_drum(v))
+        for i in range(9): m.add('org2', st + i, v_low_strings(cf[(0, 1, 2, 1, 0, 1, 2, 1, 2)[i]], 0.9 * m.beat, 0.48 if i in (0, 6) else 0.34), pan=-0.15)
+        if b % 4 == 0: m.add('fx', st, p_thunder(0.45), pan=(-0.35, 0.35)[b // 4 % 2])
+        if b == 2: m.add('fx', st, OB.wind(10 * 9 * 60 / 300, 0.1))
+
+    def double(m, q, f, l):
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.75), pan=-0.2); m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 0.6), pan=0.25)
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 1.8, 1), (2, 1.8, 1), (4, 1.8, 1), (6, 2.8, 1)], kicks=[0, 6], claps=[], hat_step=1, hat=0.15,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, duck_pad=0.15, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(300, 9, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
