@@ -307,6 +307,9 @@ public static class Chapter1StagesMenu
             EditorUtility.SetDirty(stage);
         }
 
+        // ★ 2026-11-10 後から足した敵（羊飼い・見張り番）。Prefab があれば同じ Wave に入れる
+        Chapter1NewEnemiesMenu.AddToWaves(stages);
+
         continent.stages = stages;
         EditorUtility.SetDirty(continent);
         AssetDatabase.SaveAssets();
