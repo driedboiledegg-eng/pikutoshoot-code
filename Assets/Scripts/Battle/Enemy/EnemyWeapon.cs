@@ -349,6 +349,12 @@ public class EnemyWeapon : MonoBehaviour
             // ★ スキルの強化（BasePower には既に入っているので、武器の攻撃力にだけ掛ける）
             float damage = attackPower * SkillStatus.Power(this) +
                 (basePower * attackReferenceRate);
+            // ★ 2026-11-10 狩猟弓：遠いほど威力が上がる（プレイヤーと同じ。射程いっぱいで distancePowerMax 倍）
+            if (weaponData != null && weaponData.distancePowerMax > 1f && attackRange > 0.01f)
+            {
+                float t = Mathf.Clamp01(Vector2.Distance(from, AimPos) / attackRange);
+                damage *= Mathf.Lerp(1f, weaponData.distancePowerMax, t);
+            }
             wp.Launch(dir, damage, 0f, projectileSpeed);
             if (weaponData != null && weaponData.projectileSpinSpeed != 0f)
                 wp.SetSpin(weaponData.projectileSpinSpeed, dir);

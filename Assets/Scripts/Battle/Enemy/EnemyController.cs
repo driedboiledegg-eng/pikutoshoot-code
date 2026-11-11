@@ -242,6 +242,7 @@ public class EnemyController : MonoBehaviour
     // ★ ステージの難しさ（StageData.enemyHpScale・enemyPowerScale）を、ほかの部品が読む前（Awake）に掛ける（2026-10-23）
     void Awake()
     {
+        EnemyWeaponFit.Apply(this);   // ★ 2026-11-10 武器の部品・動きを武器のデータに合わせる（Prefab は触らない）
         StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
         if (stage == null) return;
         maxHP *= Mathf.Max(0.1f, stage.enemyHpScale);

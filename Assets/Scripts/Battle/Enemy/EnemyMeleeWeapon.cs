@@ -33,6 +33,8 @@ public class EnemyMeleeWeapon : MonoBehaviour
              "HitSlashEffect Prefabをドラッグしてください")]
     public GameObject hitSlashEffectPrefab;
     private float slashRadius;
+    // ★ 2026-11-10 1回の攻撃で振る回数（プレイヤーと同じ WeaponData.slashCount。草刈り鎌は3回）。一撃の威力は回数で割る（合計は変えない）
+    private int slashCount = 1;
     private WeaponType weaponType;
     private WeaponElement element;
 
@@ -116,6 +118,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
         if (weaponData.attackRange > 0)
             attackRange = weaponData.attackRange;
+        slashCount = Mathf.Max(1, weaponData.slashCount);
     }
 
     void Update()
@@ -377,6 +380,12 @@ public class EnemyMeleeWeapon : MonoBehaviour
         //   （斬撃の波は敵が倒れた後も飛び続けるので、消えた敵の transform に触れない）
         Transform target = player;
         Vector3 fallback = transform.position;
+        // ★ 2026-11-10 プレイヤーと同じく slashCount 回振る（一撃は 1/回数。2回目からは少し間を置いて続ける）
+        if (slashCount > 1)
+        {
+            strikeScale /= slashCount;
+            StartCoroutine(ExtraSlashes(slashCount - 1, () => target != null ? target.position : fallback));
+        }
         if (PlayMotion(() => target != null ? target.position : fallback, StrikePlayer))
             return;
 
@@ -411,6 +420,23 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
         HitEffectManager.PlayNormalHit(player.position);
     }
+    // ★ 2026-11-10 2回目以降の振り。前の振りが終わるのを少し待ち、待ちきれなければその場で当てる
+    System.Collections.IEnumerator ExtraSlashes(int count, System.Func<Vector3> target)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            yield return new WaitForSeconds(0.14f);
+            if (player == null) yield break;
+            float waited = 0f;
+            while (waited < 0.5f && !PlayMotion(target, StrikePlayer))
+            {
+                waited += 0.05f;
+                yield return new WaitForSeconds(0.05f);
+            }
+            if (waited >= 0.5f) StrikePlayer();
+        }
+    }
+
     // 型ごとの動きの一撃：プレイヤーにダメージと、斬った時の火花
     //   斬撃の波が届く前にこの敵が倒れていても呼ばれる（波は飛び続ける）。消えた自分の transform には触れない
     Vector3 lastPosition;
@@ -437,6 +463,8 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (weaponData != null && pc != null)
         {
             if (weaponData.stunOnHit > 0f) SkillEffects.Stun(pc, weaponData.stunOnHit * 0.5f);
+            // ★ 2026-11-10 鍬：土ごとかき寄せる。プレイヤーの武器が少し止まる（遠距離の鉤縄と同じ扱い。短め）
+            if (weaponData.pullDistance > 0f) SkillEffects.Stun(pc, 0.6f);
             if (weaponData.fissureSeconds > 0f)
             {
                 // ★ 2026-10-31 プレイヤーの足元ではなく、手前（叩いた敵の側）の武器が回る辺りにできる

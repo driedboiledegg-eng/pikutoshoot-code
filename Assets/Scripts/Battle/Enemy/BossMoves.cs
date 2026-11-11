@@ -8,6 +8,14 @@ public static class BossMoves
 {
     public const float BossSize = 1.15f;   // ボスの大きさ（プレハブの大きさに掛ける）
 
+    // ★ 2026-11-10 名前でボスの型が付く敵か（EnemyWeaponFit が、型の付く敵の動きを変えないために使う。Start より前でも分かる）
+    public static bool HasPattern(EnemyController e)
+    {
+        if (e == null) return false;
+        string n = e.gameObject.name.Replace("(Clone)", "").Trim();
+        return n == "村の門番" || n == "村長" || n == "魔族の動物使い";
+    }
+
     public static void Attach(EnemyController e)
     {
         if (e == null || e.isObjective) return;
