@@ -951,6 +951,88 @@ def img_ch12(p=None):
     return image(132, 4, prog, mel, cfg, extra)
 
 
+
+# ━━━━━━━━━━ 8章ステージ4・6（修練院・鍛冶の修練場）の試作（新しい作り方・組み合わせ・シリアス）：岩山に建つ修行の院、炉と金床の並ぶ修練場。体を鍛えることが信仰 ━━━━━━━━━━
+def _ch8_slaps(m, st, beats, vel=1.0):
+    import make_bgm as OB
+    for q in beats: m.add('orgd', st + q, OB.body_slap(vel), pan=0.1)
+
+
+@song('sketch_ch8_training_a')
+def sketch_ch8_training_a(p=None):
+    """A 鍛錬の掟：ト短調・92・4拍子・12小節。休まず刻む8分のベースの上で、胸を叩く音が全部の拍（鍛錬の反復）。
+    【進行と感情】i–i–♭VII–♭VI ／ i–i–♭II の代わりに ♭VI（A♭）–V（D）／ iv–i–♭VI–V：容赦ない掟。後半の A♭→D（増4度離れた和音から長調の V）で厳しく張りつめる
+    【旋律】低く始まり（G4）、3度ずつ積み上がって G5 に届き、最後は導音の F♯4 に下りて止まる（終わらない修行）
+    【音色】矩形波のベース・暗いスーパーソウ・ノコギリ波3本の主旋律（暗め）。8章の楽器：胸を叩く音（全部の拍）・大太鼓（1拍目）・修行僧の詠唱（根音と5度の聖歌）・大ラッパ（2小節ごと）・葦笛（旋律を1オクターブ下で）"""
+    import make_bgm as OB
+    prog = ['Gm', 'Gm', 'F', 'Eb', 'Gm', 'Gm', 'Ab', 'D', 'Cm', 'Gm', 'Ab', 'D']
+    mel = [(0, 'G4', 2), (2, 'Bb4', 1), (3, 'D5', 1), (4, 'D5', 1.5), (5.5, 'C5', 0.5), (6, 'Bb4', 2), (8, 'A4', 1), (9, 'C5', 1), (10, 'F5', 2), (12, 'Eb5', 1.5), (13.5, 'D5', 0.5), (14, 'Bb4', 2),
+           (16, 'G4', 1), (17, 'Bb4', 1), (18, 'D5', 1), (19, 'G5', 1), (20, 'F5', 1), (21, 'D5', 1), (22, 'Bb4', 2), (24, 'C5', 1), (25, 'Eb5', 1), (26, 'Ab5', 2), (28, 'F#5', 2), (30, 'A5', 2),
+           (32, 'G5', 1.5), (33.5, 'F5', 0.5), (34, 'Eb5', 2), (36, 'D5', 1), (37, 'Bb4', 1), (38, 'G4', 2), (40, 'Ab4', 1), (41, 'C5', 1), (42, 'Eb5', 2), (44, 'D5', 2), (46, 'F#4', 2)]
+
+    def extra(m, b, st, cf, cn):
+        _ch8_slaps(m, st, (0, 1, 2, 3), 0.9)
+        m.add('orgd', st, OB.temple_drum(1.0))
+        for j, f in enumerate((cf[0], cf[2])): m.add('org2', st, OB.monk_chant(f, 3.9 * m.beat, 0.5, 'a', 4, 0.3 if j == 0 else 0.0), pan=(-0.25, 0.25)[j])
+        if b % 2 == 0: m.add('org2', st, OB.dungchen(cf[0] / 2, 1.9 * m.beat, 0.6), pan=0.0)
+
+    def double(m, q, f, l): m.add('org1', q, OB.duduk(f / 2, l * m.beat * 0.92, 0.6))
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.28, bright=0.85, basswave='sq', bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)],
+               kicks=[0, 2], claps=[], hat_step=0.5, hat=0.2, rev=(2.4, 6500), double=double, org1=0.25, org2=0.45, orgd=0.45, pad=0.8, crash_bars=(8,), bass=0.26, arp=(0.25, [0, 1, 2, 1], 2), pluck=0.4)
+    cfg.update(p or {})
+    return image(92, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_training_b')
+def sketch_ch8_training_b(p=None):
+    """B 誓いの重み：ハの短調・96・3拍子・12小節。重い物を持ち上げるような、ゆっくり堂々とした3拍子。
+    【進行と感情】i–i–♭VI–♭VI ／ iv–iv–V–V ／ i–♭VI–iv–V：一つの和音に2小節ずつ留まる重さ（一回ずつ確かめる鍛錬）。V は長調（G）で、厳しい緊張を毎回残す
+    【旋律】葦笛が主役。上がるのは苦しく（G4→C5→E♭5）、下がる所は重い。最後は D5 に留まって次の反復へ
+    【音色】三角波の柔らかいパッド・ノコギリ波のベースを長く・ハイハットは使わない。8章の楽器：葦笛（主旋律）・修行僧の聖歌（4声の和音）・大太鼓（1拍目）・胸を叩く音（2・3拍目）・大銅鑼（場面の頭）"""
+    import make_bgm as OB
+    prog = ['Cm', 'Cm', 'Ab', 'Ab', 'Fm', 'Fm', 'G', 'G', 'Cm', 'Ab', 'Fm', 'G']
+    mel = [(0, 'G4', 2), (2, 'C5', 1), (3, 'Eb5', 3), (6, 'Eb5', 2), (8, 'D5', 1), (9, 'C5', 3), (12, 'F5', 2), (14, 'Eb5', 1), (15, 'C5', 2), (17, 'Ab4', 1),
+           (18, 'B4', 2), (20, 'D5', 1), (21, 'G5', 3), (24, 'G5', 2), (26, 'Eb5', 1), (27, 'C5', 1), (28, 'Eb5', 1), (29, 'Ab5', 1), (30, 'G5', 2), (32, 'F5', 1), (33, 'D5', 3)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, OB.temple_drum(1.0))
+        _ch8_slaps(m, st, (1, 2), 0.85)
+        for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 2.9 * m.beat, 0.45, 'o', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.8))
+
+    def double(m, q, f, l): m.add('org1', q, OB.duduk(f, l * m.beat * 0.95, 1.0))
+    cfg = dict(padwave='saw', padcut=2200, leadwave='tri', lead=0.14, bright=0.85, bass_pat=[(0, 2.8, 1)], kicks=[0], claps=[], hat_step=1, hat=0.2,
+               rev=(2.6, 6500), double=double, org1=0.32, org2=0.45, orgd=0.45, pad=0.7, arp=(0.5, [0, 1, 2, 1, 2, 1], 2), pluck=0.4)
+    cfg.update(p or {})
+    return image(96, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_training_c')
+def sketch_ch8_training_c(p=None):
+    """C 武神への献身：ニのフリギア（ミ♭の厳しい色）・100・5拍子（3＋2）・12小節。修練の厳しさと、武神に身を捧げる緊張。
+    【進行と感情】i–♭II–i–♭VII ／ ♭VI–♭VII–i–♭II ／ iv–♭VI–♭II–i：フリギアの ♭II（E♭）が何度も重くのしかかり、最後は ♭II→i（フリギアの終わり方）で厳かに締める
+    【旋律】3＋2の拍に合わせ、長・短・長の形をくり返す（祈りの言葉のように）。中ほどで B♭5 まで高く上がり、最後は A5 に長く留まる
+    【音色】暗いスーパーソウ・ノコギリ波の主旋律（暗め）。8章の楽器：大ラッパ（ニの音を4小節ごとに長く）・胸を叩く音（3＋2の頭）・大太鼓・修行僧の聖歌（和音）・大銅鑼"""
+    import make_bgm as OB
+    prog = ['Dm', 'Eb', 'Dm', 'C', 'Bb', 'C', 'Dm', 'Eb', 'Gm', 'Bb', 'Eb', 'Dm']
+    mel = [(0, 'D5', 2), (2, 'F5', 1), (3, 'A5', 2), (5, 'G5', 2), (7, 'Eb5', 1), (8, 'Bb4', 2), (10, 'A4', 2), (12, 'D5', 1), (13, 'F5', 2), (15, 'E5', 2), (17, 'G5', 1), (18, 'C5', 2),
+           (20, 'D5', 2), (22, 'F5', 1), (23, 'Bb5', 2), (25, 'G5', 2), (27, 'E5', 1), (28, 'C5', 2), (30, 'D5', 2), (32, 'A5', 1), (33, 'F5', 2), (35, 'Eb5', 3), (38, 'G5', 2),
+           (40, 'Bb5', 2), (42, 'A5', 1), (43, 'G5', 2), (45, 'F5', 2), (47, 'D5', 1), (48, 'Bb4', 2), (50, 'Eb5', 2), (52, 'G5', 1), (53, 'Bb5', 2), (55, 'A5', 5)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, OB.temple_drum(1.0)); m.add('orgd', st + 3, OB.temple_drum(0.7))
+        _ch8_slaps(m, st, (0, 3), 0.9); _ch8_slaps(m, st, (1.5, 4), 0.55)
+        if b % 4 == 0: m.add('org2', st, OB.dungchen(hz('D2'), 19.6 * m.beat, 0.6), pan=0.0)
+        for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 4.9 * m.beat, 0.36, 'a', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.7))
+
+    def double(m, q, f, l): pass
+    cfg = dict(padwave='saw', padcut=1800, leadwave='saw', lead=0.3, bright=0.85, bass_pat=[(0, 2.8, 1), (3, 1.8, 1)], kicks=[0, 3], claps=[], hat_step=1, hat=0.22,
+               rev=(2.6, 6500), double=double, org2=0.4, orgd=0.45, pad=0.8, crash_bars=(8,), arp=(0.5, [0, 2, 1, 2, 1], 2), pluck=0.4)
+    cfg.update(p or {})
+    return image(100, 5, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
