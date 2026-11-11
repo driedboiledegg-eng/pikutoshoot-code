@@ -2438,6 +2438,37 @@ def sketch_ch9_storm_c(p=None):
     return image(96, 7, prog, mel, cfg, extra)
 
 
+# ── 9章ステージ6・8（雷の高原・嵐の断崖）の戦闘（2026-11-11 開発者が選んだ：案C 雷を呼ぶ大鹿）──
+@song('bgm_battle_ch9_storm')
+def bgm_battle_ch9_storm(p=None):
+    """雷を呼ぶ大鹿（9章ステージ6・8 雷の高原・嵐の断崖）：ロの短調・ゆっくりの7拍子（3＋2＋2）・96・14小節（約61秒）。雷の落ちる高原と、風の吹き荒れる断崖。竜の角笛が和音で3＋2＋2の頭を雷鳴のように打ち、低い弦の合奏が旋律を歌う。太鼓の連打のあとに雷。
+    【進行と感情】
+      前奏 1〜2     i–V：角笛の和音の打ち込みと太鼓、雷。旋律はまだ無い
+      主題 3〜14    i–i–♭VI–♭VII ／ i–iv–V–V ／ ♭VI–♭VII–i–V：雷を呼ぶ巨大な鹿の威圧。V は長調（F♯）。最後の4小節は太鼓の連打が毎小節に
+    【旋律】3＋2＋2の「長・短・短」。F♯4→B4→D5 と上がり、B5 で頂点。最後は A♯5（導音）から頭へ
+    【音色】暗いスーパーソウ・三角波のはじき。低い弦の合奏（旋律）・竜の角笛（和音の打ち込み）・大地の太鼓（連打）・雷"""
+    prog = ['Bm', 'F#'] + ['Bm', 'Bm', 'G', 'A', 'Bm', 'Em', 'F#', 'F#', 'G', 'A', 'Bm', 'F#']
+    rows = [['F#4', 'B4', 'D5'], ['C#5', 'B4', 'F#4'], ['G4', 'B4', 'D5'], ['E5', 'C#5', 'A4'], ['B4', 'D5', 'F#5'], ['G5', 'E5', 'B4'],
+            ['A#4', 'C#5', 'F#5'], ['E5', 'C#5', 'A#4'], ['B4', 'D5', 'G5'], ['A5', 'E5', 'C#5'], ['D5', 'F#5', 'B5'], ['A#5', 'F#5', 'C#5']]
+    mel = [n for b, row in enumerate(rows) for n in _grp(b + 2, 7, row, (0, 3, 5), (3, 2, 2))]
+
+    def extra(m, b, st, cf, cn):
+        top = b >= 10
+        for q, v in ((0, 1.0), (3, 0.75), (5, 0.6)): m.add('orgd', st + q, p_giant_drum(v))
+        if b % 4 == 1 or top:
+            for i, q in enumerate((5.5, 6, 6.25, 6.5, 6.75)): m.add('orgd', st + q, p_giant_drum(0.3 + 0.08 * i))   # 連打
+        if b in (0, 2, 6, 10): m.add('fx', st, p_thunder(0.5), pan=(-0.35, 0.35)[b // 4 % 2])
+        for q, v in ((0, 0.55), (3, 0.4), (5, 0.4)):
+            for j, f in enumerate(cf): m.add('org1', st + q, p_dragon_horn(f, 0.8 * m.beat, v * (1.5 if b < 2 else 1)), pan=(-0.3, 0.0, 0.3)[j % 3])   # 和音の打ち込み
+        for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f, 6.9 * m.beat, 0.6 if b < 2 else 0.25), pan=(-0.3, 0.0, 0.3)[j % 3])
+
+    def double(m, q, f, l): m.add('org2', q, v_low_strings(f / 2, l * m.beat * 0.95, 1.0), pan=0.15); m.add('org2', q, v_low_strings(f, l * m.beat * 0.95, 0.4), pan=-0.15)
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 2.8, 1), (3, 1.8, 1), (5, 1.8, 1)], kicks=[], claps=[], hat_step=1, hat=0.15,
+               rev=(3.5, 6000), double=double, org1=0.45, org2=0.5, orgd=0.5, pad=0.4, arp=(0.5, [0, 1, 2, 1, 2, 1, 0], 4), pluck=0.25, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(96, 7, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
