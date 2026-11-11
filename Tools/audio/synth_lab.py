@@ -3959,6 +3959,88 @@ def bgm_battle_ch10_shrine(p=None):
     return image(132, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 10章の基本の曲（ステージ4・8・12 双子の沼・環の庭・日の社。ボスが出る前の道中）の試作 ━━━━━━━━━━
+@song('sketch_ch10_base_a')
+def sketch_ch10_base_a(p=None):
+    """A 天体の運行：イの短調（ハンガリーの短調のかけら：D♯）・120・4拍子・12小節。音のイメージの見本「天体の運行」を伸ばした。軌道が3つと5つの粒で同時に回り（ずれては重なる太陽系）、血の脈とサイン波のキック、3拍目の手拍子。星のテルミンが旋律、魔力の声が和音、星の時計が16分。
+    【進行と感情】i–♭VI–iv–V ／ i–♭VI–V/V–V ／ ♭VI–♯iv°（D♯dim）–i–V：天体が決まった軌道を回る、逃れられない運命。V は長調（E）
+    【旋律】E5→A5→C6 と上がり、D♯5（ハンガリーの短調の増4度）を通る。最後は B5→G♯5 で頭へ
+    【音色】矩形波のパッド・サイン波のキックと手拍子。10章の楽器：星のテルミン・軌道の粒（3つと5つ）・血の脈・星の時計・魔力の声・星の鐘（低く）・逆回しの風"""
+    prog = ['Am', 'F', 'Dm', 'E', 'Am', 'F', 'B7', 'E', 'F', 'D#dim', 'Am', 'E']
+    mel = [(0, 'E5', 1), (1, 'A5', 1), (2, 'C6', 1.5), (3.5, 'B5', 0.5), (4, 'A5', 2), (6, 'F5', 2), (8, 'D5', 1), (9, 'F5', 1), (10, 'A5', 1), (11, 'D#5', 1), (12, 'E5', 4),
+           (16, 'E5', 1), (17, 'A5', 1), (18, 'C6', 1.5), (19.5, 'B5', 0.5), (20, 'A5', 2), (22, 'C6', 2), (24, 'D#5', 2), (26, 'F#5', 2), (28, 'G#5', 4),
+           (32, 'A5', 1), (33, 'C6', 1), (34, 'A5', 1), (35, 'F5', 1), (36, 'D#5', 2), (38, 'F#5', 2), (40, 'E5', 1), (41, 'A5', 1), (42, 'C6', 2), (44, 'B5', 2), (46, 'G#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        tones = cf + [cf[0] * 2, cf[1] * 2]
+        for per, step, vel, pan in ((3, 0.5, 0.35, -0.5), (5, 0.4, 0.25, 0.5)):
+            for i in range(int(4 / step)): m.add('pluck', st + i * step, p_orbit(tones[i % per] * (4 if per == 3 else 8), vel * (1.4 if i % per == 0 else 1)), pan=pan)
+        for q in (0, 1.5): m.add('orgd', st + q, p_blood_pulse(0.7))
+        for i in range(16): m.add('orgd', st + i * 0.25, p_tick(0.3 if i % 4 == 2 else 0.15), pan=(0.3, -0.3)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[1] * 2, 3.9 * m.beat, 0.5, 'o'), pan=0.25)
+        if b % 4 == 3: m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.45))
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-2 if l >= 2 else 0))
+        if l >= 2: m.add('org2', q, p_star_bell(f / 2, 0.3), pan=0.3)
+    cfg = dict(padwave='sq', padcut=1300, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.26, kicks=[0, 2.5], claps=[2], clap=0.35, hat_step=0, hat=0.0,
+               rev=(3.0, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, duck_pad=0.15, pluck=0.4, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_base_b')
+def sketch_ch10_base_b(p=None):
+    """B 惑星の環：ニの短調・5拍子（3＋2・120）・12小節。惑星が太陽の周りを回るように、5拍子の上で軌道の粒が1拍ずつ5つ、もう1つが3つずつ回って、15拍ごとに揃う。血の脈とキックが3＋2の頭、星の時計が8分。和音は長3度離れた和音（Dm→B♭m→F♯m）を巡る。
+    【進行と感情】i–♭vi(m)–i–iii♯(m) ／ i–♭vi(m)–iv–V ／ ♭VI–iii♯(m)–i–V：決まった周期でめぐり、ずれては揃う天体。V は長調（A）
+    【旋律】3＋2の「長・短・長」。D5→F5→A5 から、B♭m の D♭5 へずれる。C6 まで、最後は C♯5→E5→A5（V）で頭へ
+    【音色】矩形波のパッド・サイン波のキック。10章の楽器：星のテルミン・軌道の粒（5つと3つ）・血の脈・星の時計・魔力の声・星の鐘（低く）"""
+    prog = ['Dm', 'Bbm', 'Dm', 'F#m', 'Dm', 'Bbm', 'Gm', 'A', 'Bb', 'F#m', 'Dm', 'A']
+    rows = [['D5', 'F5', 'A5'], ['Db5', 'F5', 'Bb5'], ['A5', 'F5', 'D5'], ['C#5', 'F#5', 'A5'], ['D5', 'A5', 'F5'], ['F5', 'Db5', 'Bb4'],
+            ['G5', 'Bb5', 'D5'], ['E5', 'C#5', 'A4'], ['D5', 'F5', 'Bb5'], ['A5', 'F#5', 'C#5'], ['F5', 'A5', 'C6'], ['C#5', 'E5', 'A5']]
+    mel = [n for b, row in enumerate(rows) for n in _c9_bar(b, row)]
+
+    def extra(m, b, st, cf, cn):
+        tones = cf + [cf[0] * 2, cf[1] * 2]
+        for i in range(5): m.add('pluck', st + i, p_orbit(tones[i] * 4, 0.42 if i == 0 else 0.3), pan=-0.45)
+        for i in range(7): m.add('pluck', st + 0.5 + i * (5 / 7), p_orbit(tones[(b * 7 + i) % 3] * 8, 0.22), pan=0.45)   # もう1つの軌道
+        for q, v in ((0, 0.8), (3, 0.6)): m.add('orgd', st + q, p_blood_pulse(v))
+        for i in range(10): m.add('orgd', st + i * 0.5, p_tick(0.28 if i % 2 else 0.14), pan=(0.3, -0.3)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[2] * 2 if cf[2] * 2 < hz('E5') else cf[2], 4.9 * m.beat, 0.5, 'o'), pan=0.25)
+        if b % 2 == 0: m.add('org2', st, p_star_bell(cf[0] * 2, 0.3), pan=-0.4)
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-1 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 2.8, 1), (3, 1.8, 1)], bass=0.24, kicks=[0, 3], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, duck_pad=0.15, pluck=0.4, crash_bars=(), rev_level=1.7)
+    cfg.update(p or {})
+    return image(120, 5, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_base_c')
+def sketch_ch10_base_c(p=None):
+    """C 魔力の血潮：ホの短調・100・4拍子（半分の速さの重さ）・12小節。魔力そのものが血。血の脈が1拍目と2拍半で重く、魔力の声が和音を厚く歌い、旋律を魔力の声と星のテルミンが1オクターブで重ねる。和音は長3度ずつ下りる（Em→Cm→A♭m）。
+    【進行と感情】i–♭vi(m)–♭iv(m)–i ／ VI–♭iv(m)–V–V ／ i–♭vi(m)–iv–V：自分の血を燃やして魔法を放つ種族の、重く暗い力。V は長調（B）
+    【旋律】B4→E5→G5 と上がる長い音。C6 まで、最後は F♯5→D♯5 で頭へ
+    【音色】矩形波のパッド・サイン波のキックと手拍子。10章の楽器：魔力の声（和音と旋律）・星のテルミン・血の脈（重く）・軌道の粒・星の鐘（低く）・逆回しの風"""
+    prog = ['Em', 'Cm', 'Abm', 'Em', 'C', 'Abm', 'B', 'B', 'Em', 'Cm', 'Am', 'B']
+    mel = [(0, 'B4', 2), (2, 'E5', 2), (4, 'G5', 3), (7, 'Eb5', 1), (8, 'Eb5', 2), (10, 'B4', 2), (12, 'E5', 4), (16, 'G5', 2), (18, 'C6', 2), (20, 'B5', 3), (23, 'Ab5', 1),
+           (24, 'F#5', 2), (26, 'D#5', 2), (28, 'B4', 4), (32, 'G5', 2), (34, 'B5', 2), (36, 'C6', 2), (38, 'G5', 2), (40, 'A5', 2), (42, 'E5', 2), (44, 'F#5', 2), (46, 'D#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2.5, 0.75)): m.add('orgd', st + q, p_blood_pulse(v))
+        for i in range(8): m.add('pluck', st + i * 0.5, p_orbit((cf + [cf[0] * 2])[i % 4] * 4, 0.35 if i % 4 == 0 else 0.25), pan=(-0.5, 0.5)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[0] * 2, 3.9 * m.beat, 0.5, 'a'), pan=-0.3); m.add('org2', st, v_ether_voice(cf[1] * 2, 3.9 * m.beat, 0.4, 'o'), pan=0.3)
+        if b % 2 == 0: m.add('org2', st, p_star_bell(cf[0] * 2, 0.3), pan=0.0)
+        if b % 4 == 3: m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.4))
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 0.7, 'u' if f < hz('E5') else 'o'), pan=-0.1); m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.35, slide=-2), pan=0.2)
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 2.3, 1), (2.5, 1.3, 1)], bass=0.26, kicks=[0, 2.5], claps=[2], clap=0.3, hat_step=0, hat=0.0,
+               rev=(3.0, 5500), double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.25, duck_pad=0.15, pluck=0.35, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(100, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
