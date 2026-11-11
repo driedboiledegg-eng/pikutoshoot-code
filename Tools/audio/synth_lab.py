@@ -1220,6 +1220,85 @@ def bgm_battle_ch8(p=None):
     return image(112, 4, prog, mel, cfg, extra)
 
 
+
+# ━━━━━━━━━━ 8章ステージ8・11・12（大聖堂の前庭・大聖堂の回廊・武神の間）の試作（新しい作り方・組み合わせ・シリアス）：白い石と金の模様、武神の像が並ぶ回廊、巨大な武神の像の前の広間 ━━━━━━━━━━
+@song('sketch_ch8_cathedral_a')
+def sketch_ch8_cathedral_a(p=None):
+    """A 白き前庭の行進：変ロの短調・76・4拍子・12小節。ゆっくりした厳かな行進。修行僧の聖歌が4声で主旋律そのものを歌う（コラール）。
+    【進行と感情】i–♭VI–♭III–♭VII ／ iv–i–♭VI–V ／ ♭VI–iv–V–i：コラールのように一つずつ和音を確かめて進む。V は長調（F）、最後は i に落ち着き、厳かに頭へ
+    【旋律】聖歌の一番上の声。順次進行で大きく動かない（祈りの言葉）。中ほどで G♭5 まで上がって、導音 A4 から B♭4 へ解決
+    【音色】暗いスーパーソウ・三角波の4分のはじき・ノコギリ波のベース（長く）。8章の楽器：修行僧の聖歌（4声のコラール）・大ラッパ（低い音を長く）・大太鼓（1・3拍の行進）・大銅鑼・胸を叩く音（控えめ）"""
+    import make_bgm as OB
+    prog = ['Bbm', 'Gb', 'Db', 'Ab', 'Ebm', 'Bbm', 'Gb', 'F', 'Gb', 'Ebm', 'F', 'Bbm']
+    mel = [(0, 'F5', 2), (2, 'Db5', 2), (4, 'Db5', 2), (6, 'Bb4', 2), (8, 'Ab4', 2), (10, 'F5', 2), (12, 'Eb5', 2), (14, 'C5', 2),
+           (16, 'Bb4', 2), (18, 'Gb5', 2), (20, 'F5', 2), (22, 'Db5', 2), (24, 'Db5', 2), (26, 'Bb4', 2), (28, 'C5', 2), (30, 'A4', 2),
+           (32, 'Bb4', 2), (34, 'Db5', 2), (36, 'Eb5', 2), (38, 'Gb5', 2), (40, 'F5', 2), (42, 'Eb5', 1), (43, 'A4', 1), (44, 'Bb4', 4)]
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 2): m.add('orgd', st + q, OB.temple_drum(1.0 if q == 0 else 0.7))
+        m.add('orgd', st + 3, OB.body_slap(0.5), pan=0.1)
+        for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 3.9 * m.beat, 0.4, 'o', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b % 4 == 0: m.add('orgd', st, OB.gong(0.7)); m.add('org2', st, OB.dungchen(cf[0] / 2, 15.6 * m.beat, 0.5))
+
+    def double(m, q, f, l): m.add('org1', q, OB.monk_chant(f, l * m.beat * 0.95, 0.7, 'a', 6, 0.0))   # 聖歌の一番上の声が主旋律
+    cfg = dict(padwave='saw', padcut=1700, leadwave='tri', lead=0.1, bright=0.8, bass_pat=[(0, 3.8, 1)], kicks=[0], claps=[], hat_step=1, hat=0.15,
+               rev=(3.2, 6000), double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.7, arp=(1, [0, 1, 2, 1], 2), pluck=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(76, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_cathedral_b')
+def sketch_ch8_cathedral_b(p=None):
+    """B 武神の像の回廊：イの短調・6拍子（8分＝252）・12小節。武神の像が並ぶ回廊を進む、引き締まった6拍子。
+    【進行と感情】i–♭VII–♭VI–V ／ i–iv–♭VI–V ／ iv–i–V–i：下りていく低音（A→G→F→E）を2度くり返し、像に見下ろされる重さ。最後は V→i で回廊の奥へ
+    【旋律】葦笛（前半）とシンセ（後半）が受け渡す。1小節ずつ「長・短・長」の形で、2回目は高く
+    【音色】暗いスーパーソウ・三角波の8分のはじき・ノコギリ波のベース。8章の楽器：葦笛・修行僧の詠唱（答え・和音）・大太鼓（1拍目と4拍目）・胸を叩く音（3拍目と6拍目）・大銅鑼"""
+    import make_bgm as OB
+    prog = ['Am', 'G', 'F', 'E', 'Am', 'Dm', 'F', 'E', 'Dm', 'Am', 'E', 'Am']
+    mel = [(0, 'E5', 3), (3, 'C5', 2), (5, 'A4', 1), (6, 'D5', 3), (9, 'B4', 2), (11, 'G4', 1), (12, 'C5', 3), (15, 'A4', 2), (17, 'F4', 1), (18, 'G#4', 6),
+           (24, 'A5', 3), (27, 'E5', 2), (29, 'C5', 1), (30, 'F5', 3), (33, 'D5', 2), (35, 'A4', 1), (36, 'C5', 3), (39, 'F5', 2), (41, 'A5', 1), (42, 'G#5', 6),
+           (48, 'F5', 3), (51, 'D5', 2), (53, 'A4', 1), (54, 'C5', 3), (57, 'E5', 2), (59, 'A5', 1), (60, 'B5', 3), (63, 'G#5', 3), (66, 'A5', 6)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, OB.temple_drum(1.0)); m.add('orgd', st + 3, OB.temple_drum(0.7))
+        for q in (2, 5): m.add('orgd', st + q, OB.body_slap(0.8), pan=0.1)
+        for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 5.8 * m.beat, 0.36, 'o', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.7))
+
+    def double(m, q, f, l):   # 前半は葦笛、後半はシンセが受け持つ
+        if q < 24: m.add('org1', q, OB.duduk(f, l * m.beat * 0.92, 0.6))
+        else: m.add('org2', q, v_lead2(f, l * m.beat * 0.92, 1.4, 'saw', 0.85))
+    cfg = dict(padwave='saw', padcut=1800, leadwave='saw', lead=0.0, bright=0.85, bass_pat=[(0, 2.8, 1), (3, 2.8, 1)], kicks=[0, 3], claps=[], hat_step=1, hat=0.2,
+               rev=(2.8, 6500), dly_beats=3, double=double, org1=0.32, org2=0.42, orgd=0.45, pad=0.7, arp=(1, [0, 1, 2, 1, 2, 1], 2), pluck=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(252, 6, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_cathedral_c')
+def sketch_ch8_cathedral_c(p=None):
+    """C 武神の間：嬰ヘの短調・132・4拍子・12小節。巨大な武神の像の前の広間。最も激しく神聖な場所。
+    【進行と感情】i–♭VI–♭VII–i ／ iv–♭VI–♭VII–V ／ ♭VI–♭VII–iv–V：休まず進み、長調の V（C♯）で張りつめて頭へ。悲壮な決意
+    【旋律】シンセの主旋律が、1小節ごとに高くなる音型（F♯5→A5→B5→C♯6）で上がり、頂点の D6 から導音 E♯5 へ落ちて止まる
+    【音色】スーパーソウ・三角波の16分のはじき（暗め）・8分で刻むノコギリ波のベース。8章の楽器：修行僧の聖歌（大きな和音）・胸を叩く音（全部の拍）・大太鼓（1・3拍）・大銅鑼（4小節ごと）・大ラッパ・葦笛（旋律を1オクターブ下で）"""
+    import make_bgm as OB
+    prog = ['F#m', 'D', 'E', 'F#m', 'Bm', 'D', 'E', 'C#', 'D', 'E', 'Bm', 'C#']
+    mel = [(0, 'C#5', 1), (1, 'F#5', 1), (2, 'E5', 1), (3, 'C#5', 1), (4, 'D5', 1), (5, 'A5', 1), (6, 'F#5', 2), (8, 'E5', 1), (9, 'B5', 1), (10, 'G#5', 2), (12, 'A5', 1), (13, 'C#6', 1), (14, 'F#5', 2),
+           (16, 'F#5', 1), (17, 'B5', 1), (18, 'A5', 1), (19, 'F#5', 1), (20, 'F#5', 1), (21, 'A5', 1), (22, 'D6', 2), (24, 'B5', 1), (25, 'G#5', 1), (26, 'E5', 2), (28, 'E#5', 2), (30, 'G#5', 2),
+           (32, 'A5', 1), (33, 'D6', 1), (34, 'C#6', 1), (35, 'A5', 1), (36, 'B5', 1), (37, 'E6', 1), (38, 'D6', 2), (40, 'D6', 1), (41, 'C#6', 1), (42, 'B5', 2), (44, 'E#5', 4)]
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 2): m.add('orgd', st + q, OB.temple_drum(1.0 if q == 0 else 0.8))
+        for q in range(4): m.add('orgd', st + q, OB.body_slap(0.9 if q % 2 else 0.6), pan=0.1)
+        for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 3.9 * m.beat, 0.4, 'a', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b % 4 == 0: m.add('orgd', st, OB.gong(0.7)); m.add('org2', st, OB.dungchen(cf[0] / 2, 3.8 * m.beat, 0.5))
+
+    def double(m, q, f, l): m.add('org1', q, OB.duduk(f / 2, l * m.beat * 0.92, 0.7))
+    cfg = dict(padwave='saw', padcut=2000, leadwave='saw', lead=0.24, bright=0.85, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2], claps=[], hat_step=0.5, hat=0.2,
+               rev=(2.8, 6500), double=double, org1=0.25, org2=0.42, orgd=0.45, pad=0.7, arp=(0.25, [0, 1, 2, 1], 2), pluck=0.35, crash_bars=(4, 8), bass=0.28)
+    cfg.update(p or {})
+    return image(132, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
