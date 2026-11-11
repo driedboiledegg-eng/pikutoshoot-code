@@ -1470,6 +1470,115 @@ def bgm_battle_ch8_blood(p=None):
     return image(280, 7, prog, mel, cfg, extra)
 
 
+
+# ━━━━━━━━━━ 8章ステージ4のボス「司祭2人」の試作（2026-11-10 開発者：信仰心のある、教会の雰囲気。男声合唱）。誓いの重み（3拍子・96）から2秒で入れ替わり、3拍子は使わない ━━━━━━━━━━
+def v_organ(freqs, dur, vel=1.0):
+    """パイプオルガン（シンセ）：矩形波（8フィート）・ノコギリ波を1オクターブ上（4フィート）・矩形波を1オクターブ下（16フィート）で重ね、息のように少し揺らす。出だしと終わりはパイプのように短く"""
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    L = np.zeros(n); R = np.zeros(n)
+    for k, f in enumerate(freqs):
+        x = square(f, n, 0.5) * 0.45 + saw(f * 2, n) * 0.18 + square(f / 2, n, 0.5) * 0.3
+        x *= 1 + 0.03 * np.sin(2 * np.pi * 5.8 * t + k)
+        p = (k / max(1, len(freqs) - 1) * 2 - 1) * 0.5
+        L += x * np.sqrt((1 - p) / 2); R += x * np.sqrt((1 + p) / 2)
+    env = adsr(n, 0.04, 0.1, 1.0, 0.18, dur) * vel / len(freqs)
+    return tame(lowpass(L * env, 2600, 0.7), 6), tame(lowpass(R * env, 2600, 0.7), 6)
+
+
+def p_church_bell(f, vel=1.0):
+    """教会の鐘：三角波の、短3度（1.2倍）の鳴りが目立つ鐘の響き。長く残る"""
+    n = int(3.5 * SR); t = np.arange(n) / SR
+    x = tri(f, n) + tri(f * 1.2, n) * 0.6 * np.exp(-t / 1.4) + tri(f * 1.5, n) * 0.3 * np.exp(-t / 0.9) + tri(f * 2.0, n) * 0.4 * np.exp(-t / 0.7) + tri(f * 2.6, n) * 0.15 * np.exp(-t / 0.3)
+    x[:int(0.01 * SR)] += lp(noise(int(0.01 * SR)), 2000) * 0.4
+    return tame(lowpass(x, 3000), 8) * np.exp(-t / 1.6) * vel
+
+
+def male_choir(m, track, q, f, dur, vel=1.0, vowel='a', parts=(1.0, 0.5), pan=0.0):
+    """男声合唱：同じ旋律を、テノール（f）とバス（f の 1/2）など指定の高さで重ねて唱える（修行僧の詠唱の声を合唱に）"""
+    import make_bgm as OB
+    for k, r in enumerate(parts):
+        m.add(track, q, OB.monk_chant(f * r, dur, vel * (1.0 if k == 0 else 0.8), vowel, 6, 0.0), pan=pan + (-0.2, 0.2, 0.0)[k % 3])
+
+
+@song('sketch_ch8_boss4_a')
+def sketch_ch8_boss4_a(p=None):
+    """A 二人の司祭の聖歌：イの短調・132・4拍子・12小節。男声合唱がテノールとバスのオクターブで、力強く聖歌を唱える。下で止まらないベースの8分と大太鼓、オルガンが和音を支える。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：教会の厳しさと、信仰の揺るがなさ。V は長調（E）で毎回張りつめる
+    【旋律】4分音符で同じ音を2つ唱えてから動く（聖歌の唱え方）。2回目は1つ上から（C5）、最後は E5 へ跳ね上がって頭へ
+    【音色】パイプオルガン（シンセ）・ノコギリ波のベースの8分・三角波の8分のはじき（暗め）。8章の楽器：男声合唱（修行僧の声）・大太鼓（1・3拍）・胸を叩く音（2・4拍）・大銅鑼・大ラッパ"""
+    import make_bgm as OB
+    prog = ['Am', 'Am', 'F', 'G', 'Am', 'Am', 'Dm', 'E', 'F', 'G', 'Am', 'E']
+    mel = [(0, 'A4', 1), (1, 'A4', 1), (2, 'C5', 1), (3, 'B4', 1), (4, 'A4', 2), (6, 'E4', 2), (8, 'F4', 1), (9, 'A4', 1), (10, 'C5', 1), (11, 'D5', 1), (12, 'B4', 2), (14, 'G4', 2),
+           (16, 'C5', 1), (17, 'C5', 1), (18, 'E5', 1), (19, 'D5', 1), (20, 'C5', 2), (22, 'A4', 2), (24, 'D5', 1), (25, 'F5', 1), (26, 'E5', 1), (27, 'D5', 1), (28, 'B4', 2), (30, 'G#4', 2),
+           (32, 'A4', 1), (33, 'C5', 1), (34, 'F5', 2), (36, 'D5', 1), (37, 'G5', 1), (38, 'F5', 1), (39, 'D5', 1), (40, 'E5', 2), (42, 'C5', 2), (44, 'B4', 2), (46, 'E5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('pad', st, v_organ([f * 2 for f in cf], 3.9 * m.beat, 1.0))
+        for q in (0, 2): m.add('orgd', st + q, OB.temple_drum(1.0 if q == 0 else 0.8))
+        for q in (1, 3): m.add('orgd', st + q, OB.body_slap(0.8), pan=0.1)
+        if b % 4 == 0: m.add('orgd', st, OB.gong(0.7)); m.add('org2', st, OB.dungchen(cf[0] / 2, 3.8 * m.beat, 0.5))
+
+    def double(m, q, f, l): male_choir(m, 'org1', q, f / 2, l * m.beat * 0.95, 1.0, 'a', (1.0, 0.5))
+    cfg = dict(padwave='saw', padcut=1500, leadwave='saw', lead=0.08, bright=0.8, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2], claps=[], hat_step=0.5, hat=0.18,
+               rev=(3.0, 6000), double=double, org1=0.5, org2=0.4, orgd=0.45, pad=0.55, duck_pad=0.15, arp=(0.5, [0, 1, 2, 1], 2), pluck=0.35, crash_bars=(4, 8), bass=0.28)
+    cfg.update(p or {})
+    return image(132, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_boss4_b')
+def sketch_ch8_boss4_b(p=None):
+    """B 祈りと裁き：ホの短調・6拍子（8分＝288）・12小節。二人の司祭の掛け合い：1小節ごとに、テノールの合唱（一人目）とバスの合唱（二人目）が交互に唱える。オルガンが和音を長く。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：祈る声と裁く声。V（B）で張りつめて頭へ
+    【旋律】テノールは「長・短・長」で上から下り（祈り）、バスは低く上がって答える（裁き）。後半はテノールが E5 まで上がる
+    【音色】パイプオルガン（シンセ）・暗いスーパーソウ・三角波のはじき・ノコギリ波のベース。8章の楽器：男声合唱（テノール・バス）・大太鼓（1・4拍）・胸を叩く音（3・6拍）・大銅鑼"""
+    import make_bgm as OB
+    prog = ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'C', 'D', 'Em', 'B']
+    ten = [['B4', 'G4', 'E4'], ['B4', 'C5', 'A4'], ['G4', 'B4', 'E5'], ['C5', 'B4', 'A4'], ['G4', 'C5', 'E5'], ['G4', 'B4', 'E5']]
+    bas = [['E3', 'G3', 'B3'], ['D3', 'F#3', 'A3'], ['E3', 'D3', 'B2'], ['B2', 'D#3', 'F#3'], ['F#3', 'A3', 'D3'], ['F#3', 'D#3', 'B2']]
+    shape = [(0, 2), (2, 1), (3, 3)]
+    mel = []
+
+    def extra(m, b, st, cf, cn):
+        m.add('pad', st, v_organ([f * 2 for f in cf], 5.9 * m.beat, 1.0))
+        m.add('orgd', st, OB.temple_drum(1.0)); m.add('orgd', st + 3, OB.temple_drum(0.75))
+        for q in (2, 5): m.add('orgd', st + q, OB.body_slap(0.75), pan=0.1)
+        notes = (ten if b % 2 == 0 else bas)[b // 2]
+        for (q, l), nn in zip(shape, notes):
+            if b % 2 == 0: male_choir(m, 'org1', st + q, hz(nn), l * m.beat * 0.95, 1.0, 'a', (0.5, 0.25), pan=-0.15)   # 一人目：テノール
+            else: male_choir(m, 'org2', st + q, hz(nn), l * m.beat * 0.95, 1.1, 'o', (1.0, 0.5), pan=0.15)   # 二人目：バス
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.7))
+    cfg = dict(padwave='saw', padcut=1500, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 2.8, 1), (3, 2.8, 1)], kicks=[0, 3], claps=[], hat_step=1, hat=0.18,
+               rev=(3.0, 6000), dly_beats=3, org1=0.5, org2=0.5, orgd=0.45, pad=0.55, duck_pad=0.15, arp=(1, [0, 1, 2, 1, 2, 1], 2), pluck=0.35, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(288, 6, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_boss4_c')
+def sketch_ch8_boss4_c(p=None):
+    """C 祭壇の誓い：トの短調・5拍子（3＋2・144）・12小節。合唱が旋律と、その5度下・1オクターブ下を重ねて唱える（中世の聖歌の、うつろで厳かな響き）。下で8分のベースが止まらず、小節の頭で教会の鐘。
+    【進行と感情】i–i–♭VI–♭VII ／ i–iv–V–V ／ ♭VI–♭VII–i–V：祭壇の前での誓いの厳しさ。V（D）に留まって張りつめる
+    【旋律】3＋2に合わせた「長・短・長」。少しずつ高くなり（D5→F5→A5）、後半で B♭5 に届いて F♯5（導音）に長く留まる
+    【音色】パイプオルガン（シンセ）・ノコギリ波のベースの8分・三角波のはじき。教会の鐘（シンセの試作）。8章の楽器：男声合唱（5度と1オクターブの重ね）・大太鼓（3＋2の頭）・胸を叩く音・大銅鑼・大ラッパ"""
+    import make_bgm as OB
+    prog = ['Gm', 'Gm', 'Eb', 'F', 'Gm', 'Cm', 'D', 'D', 'Eb', 'F', 'Gm', 'D']
+    mel = [(0, 'G4', 2), (2, 'Bb4', 1), (3, 'D5', 2), (5, 'C5', 2), (7, 'Bb4', 1), (8, 'A4', 2), (10, 'Bb4', 2), (12, 'G4', 1), (13, 'Eb5', 2), (15, 'D5', 2), (17, 'C5', 1), (18, 'F5', 2),
+           (20, 'D5', 2), (22, 'G5', 1), (23, 'F5', 2), (25, 'Eb5', 2), (27, 'D5', 1), (28, 'C5', 2), (30, 'D5', 2), (32, 'F#5', 1), (33, 'A5', 2), (35, 'F#5', 5),
+           (40, 'G5', 2), (42, 'Eb5', 1), (43, 'Bb4', 2), (45, 'C5', 2), (47, 'F5', 1), (48, 'A5', 2), (50, 'Bb5', 2), (52, 'A5', 1), (53, 'G5', 2), (55, 'F#5', 5)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('pad', st, v_organ([f * 2 for f in cf], 4.9 * m.beat, 1.0))
+        m.add('orgd', st, OB.temple_drum(1.0)); m.add('orgd', st + 3, OB.temple_drum(0.75))
+        for q in (2, 4): m.add('orgd', st + q, OB.body_slap(0.7), pan=0.1)
+        m.add('org2', st, p_church_bell(cf[0] * 2, 0.6), pan=0.35)
+        if b % 4 == 0: m.add('orgd', st, OB.gong(0.6)); m.add('org2', st, OB.dungchen(cf[0] / 2, 4.8 * m.beat, 0.45))
+
+    def double(m, q, f, l): male_choir(m, 'org1', q, f / 2, l * m.beat * 0.95, 1.0, 'a', (1.0, 2 / 3, 0.5))   # 旋律・5度下・1オクターブ下
+    cfg = dict(padwave='saw', padcut=1500, leadwave='saw', lead=0.08, bright=0.8, bass_pat=[(q * 0.5, 0.45, 1) for q in range(10)], kicks=[0, 3], claps=[], hat_step=1, hat=0.18,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.55, duck_pad=0.15, arp=(0.5, [0, 1, 2, 1, 2], 2), pluck=0.35, crash_bars=(4, 8), bass=0.28)
+    cfg.update(p or {})
+    return image(144, 5, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
