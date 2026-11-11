@@ -4085,6 +4085,102 @@ def bgm_battle_ch10(p=None):
     return image(120, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 10章ステージ4のボス（海王星の精霊・天王星の精霊）の試作：二つで一つのボス（片方だけ先に倒すと、もう片方が蘇る）。全てを飲み込む海（海王星）と、全てを見通す空（天王星）。
+# 対立派の中でも血気盛んな2人。感情的だが、高い戦闘能力を自覚し、模範たれと互いを律する。冷静でいようとする反面、仲間を守れず決定打もない焦りと怒り（2026-11-11 開発者）。
+# 道中曲を超える作り方（5度で巡る和音・旋律の重ね・後半の転調）。章の外から：トレモロの弦・チェロ・ティンパニ（make_bgm）━━━━━━━━━━
+@song('sketch_ch10_boss4_a')
+def sketch_ch10_boss4_a(p=None):
+    """A 海と空の双子：ニの短調→ホの短調・148・4拍子・16小節。天王星（空）の星のテルミンが高く跳ねる旋律を、海王星（海）の魔力の声とチェロが2拍遅れて1オクターブ下で追いかける（二つで一つ）。トレモロの弦が休まず刻み（焦り）、血の脈とキック。9小節目で1音上へ転調。
+    【進行と感情】i–iv–♭VII–♭III–♭VI–ii°–V–V（5度ずつ巡る）→ 同じ形をホの短調で（最後は A でニの短調へ戻る）：互いを律しながら、抑えきれない怒り
+    【旋律】A4→D5→A5 と5度・8度で跳ね上がり、すぐ下りる（見通す空）。追う声は2拍遅れて低く（飲み込む海）。C6 まで
+    【音色】矩形波のパッド・サイン波のキックと手拍子。10章の楽器：星のテルミン（空）・魔力の声（海）・血の脈・軌道の粒（低く）。章の外から：トレモロの弦・チェロ（海）・ティンパニ"""
+    import make_bgm as OB
+    prog = ['Dm', 'Gm', 'C', 'F', 'Bb', 'Em7b5', 'A', 'A', 'Em', 'Am', 'D', 'G', 'C', 'F#m7b5', 'B', 'A']
+    mel = [(0, 'A4', 0.5), (0.5, 'D5', 0.5), (1, 'A5', 1), (2, 'F5', 1), (3, 'E5', 1), (4, 'D5', 0.5), (4.5, 'G5', 0.5), (5, 'Bb5', 1), (6, 'A5', 1), (7, 'G5', 1),
+           (8, 'E5', 0.5), (8.5, 'G5', 0.5), (9, 'C6', 1), (10, 'Bb5', 1), (11, 'G5', 1), (12, 'A5', 2), (14, 'F5', 2),
+           (16, 'D5', 0.5), (16.5, 'F5', 0.5), (17, 'Bb5', 1), (18, 'A5', 1), (19, 'F5', 1), (20, 'G5', 1), (21, 'Bb5', 1), (22, 'E5', 2), (24, 'C#5', 1), (25, 'E5', 1), (26, 'A5', 1), (27, 'G5', 1), (28, 'E5', 2), (30, 'C#5', 2),
+           (32, 'B4', 0.5), (32.5, 'E5', 0.5), (33, 'B5', 1), (34, 'G5', 1), (35, 'F#5', 1), (36, 'E5', 0.5), (36.5, 'A5', 0.5), (37, 'C6', 1), (38, 'B5', 1), (39, 'A5', 1),
+           (40, 'F#5', 0.5), (40.5, 'A5', 0.5), (41, 'C6', 1), (42, 'A5', 1), (43, 'F#5', 1), (44, 'B5', 2), (46, 'G5', 2),
+           (48, 'E5', 0.5), (48.5, 'G5', 0.5), (49, 'C6', 1), (50, 'B5', 1), (51, 'G5', 1), (52, 'A5', 1), (53, 'C6', 1), (54, 'F#5', 2), (56, 'D#5', 1), (57, 'F#5', 1), (58, 'B5', 1), (59, 'A5', 1), (60, 'E5', 2), (62, 'C#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for f in cf[:3]: m.add('org2', st, OB.tremolo(f * 2, 3.9 * m.beat, 0.3), pan=0.3)   # 休まない刻み（焦り）
+        for q in (0, 1.5): m.add('orgd', st + q, p_blood_pulse(0.7))
+        m.add('orgd', st + 2.5, OB.timpani(cf[0], 0.45))
+        if b % 4 == 3:
+            for i in range(6): m.add('orgd', st + 2.5 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        for i in range(8): m.add('pluck', st + i * 0.5, p_orbit(cf[i % 3] * 2, 0.25), pan=(-0.4, 0.4)[i % 2])
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-2 if l >= 1 else 0), pan=0.3)   # 空
+        m.add('org1', q + 2, v_ether_voice(f / 2, l * m.beat * 0.95, 0.6, 'o'), pan=-0.3); m.add('org1', q + 2, OB.cello(f / 4, l * m.beat * 0.95, 0.4), pan=-0.3)   # 海が追う
+    cfg = dict(padwave='sq', padcut=1300, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.26, kicks=[0, 1.5, 2.5], claps=[2], clap=0.3, hat_step=0, hat=0.0,
+               rev=(2.8, 5500), double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.2, duck_pad=0.15, pluck=0.3, crash_bars=(8,), rev_level=1.6)
+    cfg.update(p or {})
+    return image(148, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_boss4_b')
+def sketch_ch10_boss4_b(p=None):
+    """B 抑えた怒り：ハの短調→ニの短調・7拍子（2＋2＋3・150）・16小節。チェロが8分で休まず刻む。前半は血の脈だけで抑え（冷静でいようとする）、最後の3拍のまとまりでティンパニと低い音が爆ぜる（抑えきれない怒り）。9小節目で1音上へ転調するとキックとトレモロの弦が加わって、怒りがあふれる。星のテルミン（空）と魔力の声（海）が1オクターブで同じ旋律を（二人で一つ）。
+    【進行と感情】i–♭VI–iv–V ／ i–♭VI–♭II–V → 同じ形をニの短調で（最後は G でハの短調へ戻る）：模範たれと律する心と、焦り
+    【旋律】2＋2＋3の「短・短・長」。最後の長い音で跳ね上がる。C6 まで
+    【音色】矩形波のパッド・サイン波のキック。10章の楽器：星のテルミン（空）・魔力の声（海）・血の脈。章の外から：チェロ（刻み）・ティンパニ（爆ぜる）・トレモロの弦（後半）"""
+    import make_bgm as OB
+    prog = ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Db', 'G', 'Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'Eb', 'G']
+    rows = [['G4', 'C5', 'Eb5'], ['Eb5', 'C5', 'Ab5'], ['F5', 'Ab5', 'C6'], ['B5', 'G5', 'D5'], ['C5', 'Eb5', 'G5'], ['C6', 'Ab5', 'Eb5'], ['Db5', 'F5', 'Ab5'], ['G5', 'D5', 'B4'],
+            ['A4', 'D5', 'F5'], ['F5', 'D5', 'Bb5'], ['G5', 'Bb5', 'C6'], ['A5', 'E5', 'C#5'], ['D5', 'F5', 'A5'], ['Bb5', 'F5', 'D5'], ['G5', 'Bb5', 'Eb5'], ['G5', 'D5', 'B4']]
+    mel = [n for b, row in enumerate(rows) for n in _grp(b, 7, row, (0, 2, 4), (2, 2, 3))]
+
+    def extra(m, b, st, cf, cn):
+        second = b >= 8
+        for i in range(14): m.add('org2', st + i * 0.5, OB.cello(cf[(0, 0, 2, 0)[i % 4]] if i < 8 else cf[(0, 1, 2)[i % 3]], 0.42 * m.beat, 0.42 if i in (0, 4, 8) else 0.3), pan=-0.3)   # 刻み
+        for q in (0, 2): m.add('orgd', st + q, p_blood_pulse(0.6))
+        m.add('orgd', st + 4, OB.timpani(cf[0], 0.6)); m.add('orgd', st + 4, p_blood_pulse(0.9))   # 爆ぜる
+        if b % 4 == 3:
+            for i in range(6): m.add('orgd', st + 5.5 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if second:
+            for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 6.9 * m.beat, 0.28), pan=0.3)
+            m.kick('kick', st + 2, d_kick(0.8)); m.kick('kick', st + 4, d_kick(1.0))
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.45, slide=-3 if l >= 3 else 0), pan=0.25)
+        m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 0.6, 'o'), pan=-0.25)
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 1.8, 1), (2, 1.8, 1), (4, 2.8, 1)], bass=0.26, kicks=[0], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 5500), double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.2, duck_pad=0.15, fx=0.4, crash_bars=(8,), rev_level=1.5)
+    cfg.update(p or {})
+    return image(150, 7, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_boss4_c')
+def sketch_ch10_boss4_c(p=None):
+    """C 二つの心臓：トの短調→イの短調・12/8（付点4分の4拍子・8分＝330）・16小節。二人の命がつながっている：血の脈が左（海王星）と右（天王星）で交互に打つ。魔力の声が和音を厚く歌い、星のテルミンが怒りの跳躍で付点の旋律を、トレモロの弦が休まず刻む。9小節目で1音上へ転調。
+    【進行と感情】i–♭VI–iv–V ／ i–♭VI–ii°7–V → 同じ形をイの短調で（最後は D でトの短調へ戻る）：片方が倒れれば、もう片方が呼び戻す。焦りと怒り
+    【旋律】付点4分の「D5–G5–B♭5」と上がる長い弧。C6 まで、最後は F♯5→A5 で頭へ
+    【音色】矩形波のパッド・サイン波のキック。10章の楽器：星のテルミン・魔力の声（和音）・血の脈（左右交互の二つの心臓）・軌道の粒（低く）。章の外から：トレモロの弦・ティンパニ"""
+    import make_bgm as OB
+    prog = ['Gm', 'Eb', 'Cm', 'D', 'Gm', 'Eb', 'Am7b5', 'D', 'Am', 'F', 'Dm', 'E', 'Am', 'F', 'Bm7b5', 'D']
+    mel = _rows12([[('D5', 3), ('G5', 3), ('Bb5', 6)], [('Bb5', 3), ('G5', 3), ('Eb5', 6)], [('C5', 3), ('Eb5', 3), ('G5', 3), ('C6', 3)], [('A5', 6), ('F#5', 6)],
+                   [('G5', 3), ('Bb5', 3), ('D5', 6)], [('Eb5', 3), ('G5', 3), ('Bb5', 6)], [('C6', 6), ('A5', 3), ('Eb5', 3)], [('F#5', 6), ('D5', 6)],
+                   [('E5', 3), ('A5', 3), ('C6', 6)], [('C6', 3), ('A5', 3), ('F5', 6)], [('D5', 3), ('F5', 3), ('A5', 3), ('C6', 3)], [('B5', 6), ('G#5', 6)],
+                   [('A5', 3), ('C6', 3), ('E5', 6)], [('F5', 3), ('A5', 3), ('C6', 6)], [('A5', 6), ('F5', 3), ('D5', 3)], [('F#5', 6), ('A5', 6)]])
+
+    def extra(m, b, st, cf, cn):
+        for q, v, pan in ((0, 0.8, -0.6), (3, 0.6, 0.6), (6, 0.75, -0.6), (9, 0.6, 0.6)): m.add('orgd', st + q, p_blood_pulse(v), pan=pan)   # 二つの心臓
+        for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 11.8 * m.beat, 0.28), pan=0.3)
+        m.add('org2', st, v_ether_voice(cf[0] * 2, 11.8 * m.beat, 0.5, 'a'), pan=-0.3); m.add('org2', st, v_ether_voice(cf[1] * 2, 11.8 * m.beat, 0.4, 'o'), pan=0.3)
+        if b % 2 == 0: m.add('orgd', st, OB.timpani(cf[0], 0.55))
+        if b % 4 == 3:
+            for i in range(8): m.add('orgd', st + 8 + i * 0.5, OB.timpani(cf[0], 0.2 + 0.05 * i))
+        for i in range(12): m.add('pluck', st + i, p_orbit((cf + [cf[0] * 2])[i % 4] * 2, 0.25), pan=(-0.4, 0.4)[i % 2])
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-3 if l >= 6 else -1))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 5.5, 1), (6, 5.5, 1)], bass=0.24, kicks=[0, 6], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5500), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.2, duck_pad=0.15, fx=0.4, pluck=0.3, crash_bars=(8,), rev_level=1.7)
+    cfg.update(p or {})
+    return image(330, 12, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
