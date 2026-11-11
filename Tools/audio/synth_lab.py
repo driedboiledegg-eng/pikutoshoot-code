@@ -3117,6 +3117,111 @@ def sketch_ch9_boss12_c(p=None):
     return image(300, 12, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 9章ステージ12のボス（ドラゴン）の試作・2回目（2026-11-11 開発者：「かつての大戦争を生き抜いた英雄らしい曲に。踏んだ場数の違いがわかる威圧感と、叡智としての畏れ多さ。全生物の王。楽器は増やしていい」）
+# 増やした楽器（make_bgm）：ホルンの合奏・トロンボーン・トランペット・ティンパニ・軍の小太鼓・戦太鼓・トレモロの弦・銅鑼・男声の唱え。後半で1音上へ転調（大鷲で好評だった形）━━━━━━━━━━
+def _brass_chord(m, st, cf, dur, vel=0.5):
+    """低い金管の和音：トロンボーンが根音と5度、ホルンが3度"""
+    import make_bgm as OB
+    m.add('org2', st, OB.trombone(cf[0], dur, vel), pan=-0.25); m.add('org2', st, OB.trombone(cf[2], dur, vel * 0.8), pan=0.1)
+    m.add('org2', st, OB.horns(cf[1] * 2, dur, vel * 0.8), pan=0.3)
+
+
+@song('sketch_ch9_boss12_d')
+def sketch_ch9_boss12_d(p=None):
+    """D 全生物の王：ニの短調→ホの短調・88・4拍子・16小節。王の行進。ホルンとトロンボーンが「レ–ラ–レ」の5度・8度で上がる竜の動機を堂々と吹き、低い金管の和音が1・3拍で重く、ティンパニが根音と5度を打つ。4小節目ごとにトランペットのかつての戦の呼び声（3連）と小太鼓の連打。後半は1音上へ転調して、民の合唱が和音で加わる。
+    【進行と感情】i–♭VI–♭III–♭VII ／ i–♭VI–iv–V → 同じ形をホの短調で（最後は A でニの短調へ戻る）：全ての生き物を従える王の歩み
+    【旋律】D5–A4–D5–F5 の竜の動機（付点のはずみ）。A5・B♭5 まで上がり、2回目は1音上で C6 まで。V の C♯5→E5 から頭へ
+    【音色】暗いスーパーソウ（下支え）・竜の角笛。増やした楽器：ホルンの合奏・トロンボーン（旋律と和音）・トランペット（戦の呼び声）・ティンパニ・軍の小太鼓・トレモロの弦・民の合唱・大地の太鼓"""
+    import make_bgm as OB
+    prog = ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'A']
+    mel = [(0, 'D5', 1.5), (1.5, 'A4', 0.5), (2, 'D5', 1), (3, 'F5', 1), (4, 'F5', 1.5), (5.5, 'E5', 0.5), (6, 'D5', 2), (8, 'C5', 1), (9, 'F5', 1), (10, 'A5', 2), (12, 'G5', 3), (15, 'E5', 1),
+           (16, 'D5', 1.5), (17.5, 'A4', 0.5), (18, 'D5', 1), (19, 'A5', 1), (20, 'Bb5', 2), (22, 'A5', 1), (23, 'G5', 1), (24, 'G5', 1.5), (25.5, 'F5', 0.5), (26, 'D5', 1), (27, 'Bb4', 1), (28, 'C#5', 2), (30, 'E5', 2),
+           (32, 'E5', 1.5), (33.5, 'B4', 0.5), (34, 'E5', 1), (35, 'G5', 1), (36, 'G5', 1.5), (37.5, 'F#5', 0.5), (38, 'E5', 2), (40, 'D5', 1), (41, 'G5', 1), (42, 'B5', 2), (44, 'A5', 3), (47, 'F#5', 1),
+           (48, 'E5', 1.5), (49.5, 'B4', 0.5), (50, 'E5', 1), (51, 'B5', 1), (52, 'C6', 2), (54, 'B5', 1), (55, 'A5', 1), (56, 'A5', 1.5), (57.5, 'G5', 0.5), (58, 'E5', 1), (59, 'C5', 1), (60, 'C#5', 2), (62, 'E5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 2): _brass_chord(m, st + q, cf, 1.8 * m.beat, 0.45 if q == 0 else 0.35)
+        m.add('orgd', st, OB.timpani(cf[0], 0.6)); m.add('orgd', st + 2, OB.timpani(cf[2] / 2 if cf[2] > hz('A3') else cf[2], 0.45))
+        m.add('orgd', st, p_giant_drum(0.6))
+        for q in (1, 3): m.add('orgd', st + q, OB.snare(0.25), pan=0.15)
+        for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 3.9 * m.beat, 0.3), pan=0.35)
+        if b % 4 == 3:
+            for i, q in enumerate((2, 2.333, 2.667, 3)): m.add('org1', st + q, OB.trumpet(cf[0] * 2 if i < 3 else cf[0] * 4 if cf[0] * 4 < hz('A5') else cf[0] * 2, 0.3 * m.beat if i < 3 else 0.9 * m.beat, 0.35), pan=0.4)   # 戦の呼び声
+            m.add('orgd', st + 3, OB.snare(0.3, True), pan=0.15)
+        if b >= 8 and b % 2 == 0: harm_choir(m, 'org2', st, cf[2] * 2, cf, 7.8 * m.beat, 0.5, 'a')
+
+    def double(m, q, f, l):
+        m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.6), pan=-0.1); m.add('org1', q, OB.trombone(f / 4, l * m.beat * 0.95, 0.4), pan=-0.2)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='saw', lead=0.0, bright=0.6, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 6000), double=double, org1=0.5, org2=0.45, orgd=0.5, pad=0.25, fx=0.4, crash_bars=(8,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(88, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_boss12_e')
+def sketch_ch9_boss12_e(p=None):
+    """E 歴戦の覇者：ハの短調→ニの短調・128・4拍子・16小節。かつての大戦争の進軍。弦が8分で休まず刻む上を、トランペットとホルンが付点の戦の旋律を、低い金管が裏拍で重く打ち込む（2.5・3.5拍）。軍の小太鼓が16分の進軍の型、ティンパニが1拍目と2拍半。ナポリの和音（♭II）と、後半の1音上への転調。
+    【進行と感情】i–♭VI–iv–V ／ i–♭VI–♭II–V → 同じ形をニの短調で（最後は G でハの短調へ戻る）：数えきれない戦を越えてきた者の、揺るがない圧
+    【旋律】G4–G4–C5–E♭5–G5 の付点の戦の呼び声で始まり、C6 まで。2回目は1音上で D6 まで。V の B4→D5→F5→G5 から頭へ
+    【音色】暗いスーパーソウ（下支え）。増やした楽器：トランペット・ホルンの合奏（旋律）・トロンボーン（裏拍の打ち込み）・軍の小太鼓（進軍）・ティンパニ・刻む弦・戦太鼓・男声の唱え（後半）"""
+    import make_bgm as OB
+    prog = ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Db', 'G', 'Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'Eb', 'G']
+    mel = [(0, 'G4', 0.75), (0.75, 'G4', 0.25), (1, 'C5', 1), (2, 'Eb5', 1), (3, 'G5', 1), (4, 'Ab5', 2), (6, 'G5', 1), (7, 'Eb5', 1), (8, 'F5', 0.75), (8.75, 'F5', 0.25), (9, 'Ab5', 1), (10, 'C6', 2),
+           (12, 'B5', 2), (14, 'G5', 1), (15, 'D5', 1), (16, 'C5', 0.75), (16.75, 'C5', 0.25), (17, 'Eb5', 1), (18, 'G5', 1), (19, 'C6', 1), (20, 'C6', 2), (22, 'Ab5', 1), (23, 'Eb5', 1),
+           (24, 'F5', 1), (25, 'Ab5', 1), (26, 'Db5', 2), (28, 'B4', 1), (29, 'D5', 1), (30, 'F5', 1), (31, 'G5', 1),
+           (32, 'A4', 0.75), (32.75, 'A4', 0.25), (33, 'D5', 1), (34, 'F5', 1), (35, 'A5', 1), (36, 'Bb5', 2), (38, 'A5', 1), (39, 'F5', 1), (40, 'G5', 0.75), (40.75, 'G5', 0.25), (41, 'Bb5', 1), (42, 'D6', 2),
+           (44, 'C#6', 2), (46, 'A5', 1), (47, 'E5', 1), (48, 'D5', 0.75), (48.75, 'D5', 0.25), (49, 'F5', 1), (50, 'A5', 1), (51, 'D6', 1), (52, 'D6', 2), (54, 'Bb5', 1), (55, 'F5', 1),
+           (56, 'G5', 1), (57, 'Bb5', 1), (58, 'Eb5', 2), (60, 'B4', 1), (61, 'D5', 1), (62, 'F5', 1), (63, 'G5', 1)]
+
+    def extra(m, b, st, cf, cn):
+        for i in range(8): m.add('org2', st + i * 0.5, OB.cello(cf[(0, 0, 1, 0, 2, 0, 1, 2)[i]], 0.4 * m.beat, 0.4 if i % 2 == 0 else 0.3), pan=-0.3)   # 刻む弦
+        for q in (2.5, 3.5): _brass_chord(m, st + q, cf, 0.45 * m.beat, 0.5)   # 裏拍の打ち込み
+        m.add('orgd', st, OB.timpani(cf[0], 0.6)); m.add('orgd', st + 1.5, OB.timpani(cf[0], 0.4))
+        m.add('orgd', st, OB.war_drum(0.5))
+        for i, v in enumerate((0.3, 0.12, 0.15, 0.12, 0.3, 0.12, 0.2, 0.15, 0.3, 0.12, 0.15, 0.12, 0.3, 0.2, 0.25, 0.2)): m.add('orgd', st + i * 0.25, OB.snare(v), pan=0.15)   # 進軍の型
+        if b >= 8 and b % 2 == 0: m.add('org2', st, OB.monk_chant(cf[0], 7.8 * m.beat, 0.35, 'o', 6, 0.2), pan=0.0)
+
+    def double(m, q, f, l):
+        m.add('org1', q, OB.trumpet(f / 2, l * m.beat * 0.95, 0.4), pan=0.15); m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.5), pan=-0.15)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='saw', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.8, 6000), double=double, org1=0.5, org2=0.45, orgd=0.5, pad=0.25, bass=0.25, crash_bars=(8,), rev_level=1.5)
+    cfg.update(p or {})
+    return image(128, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_boss12_f')
+def sketch_ch9_boss12_f(p=None):
+    """F 叡智の王座：ホの短調→嬰ヘの短調・72・4拍子・16小節。畏れ多い賛歌。民の合唱が4声で長い旋律を歌い、ホルンが1オクターブ下で重ね、トロンボーンが和音を厚く。男声の低い唱えが根音で唸り、8小節ごとに銅鑼、4小節目ごとにティンパニの連打が盛り上がる。後半は1音上へ転調し、戦太鼓と低い金管が拍ごとに打ち込んで威圧する。
+    【進行と感情】i–♭VI–iv–♭II（ナポリ）／ i–iv–♭II–V → 同じ形を嬰ヘの短調で（最後は B でホの短調へ戻る）：言葉を失うほどの叡智と、その底にある力
+    【旋律】B4→E5→G5 と長く上がる賛歌。C6 まで、2回目は1音上で D6 まで。V の D♯5 に長く留まって頭へ
+    【音色】暗いスーパーソウ（下支え）。増やした楽器：民の合唱（4声の旋律）・ホルンの合奏・トロンボーン（和音と打ち込み）・男声の唱え・ティンパニ（連打）・戦太鼓（後半）・銅鑼・トレモロの弦"""
+    import make_bgm as OB
+    prog = ['Em', 'C', 'Am', 'F', 'Em', 'Am', 'F', 'B', 'F#m', 'D', 'Bm', 'G', 'F#m', 'Bm', 'G', 'B']
+    mel = [(0, 'B4', 2), (2, 'E5', 2), (4, 'G5', 3), (7, 'E5', 1), (8, 'A5', 2), (10, 'C6', 2), (12, 'A5', 2), (14, 'F5', 2), (16, 'G5', 2), (18, 'B5', 2), (20, 'C6', 3), (23, 'A5', 1), (24, 'A5', 2), (26, 'F5', 2), (28, 'D#5', 4),
+           (32, 'C#5', 2), (34, 'F#5', 2), (36, 'A5', 3), (39, 'F#5', 1), (40, 'B5', 2), (42, 'D6', 2), (44, 'B5', 2), (46, 'G5', 2), (48, 'A5', 2), (50, 'C#6', 2), (52, 'D6', 3), (55, 'B5', 1), (56, 'B5', 2), (58, 'G5', 2), (60, 'D#5', 4)]
+
+    def extra(m, b, st, cf, cn):
+        second = b >= 8
+        _brass_chord(m, st, cf, 3.9 * m.beat, 0.35)
+        m.add('org2', st, OB.monk_chant(cf[0], 3.9 * m.beat, 0.3, 'o', 6, 0.2))
+        for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 3.9 * m.beat, 0.25), pan=0.35)
+        if b % 8 == 0: m.add('orgd', st, OB.gong(0.6))
+        m.add('orgd', st, OB.timpani(cf[0], 0.55))
+        if b % 4 == 3:
+            for i in range(8): m.add('orgd', st + 2 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.05 * i))   # 連打
+        if second:   # 威圧：拍ごとの打ち込み
+            for q in (1, 2, 3): m.add('orgd', st + q, OB.war_drum(0.4 if q != 2 else 0.5))
+            for q in (1.5, 3): _brass_chord(m, st + q, cf, 0.45 * m.beat, 0.4)
+
+    def double(m, q, f, l):
+        harm_choir(m, 'org1', q, f, chord(prog[int(q // 4)]), l * m.beat * 0.95, _choir_vel(f), 'a')
+        m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.5), pan=-0.15)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='saw', lead=0.0, bright=0.6, bass_pat=[(0, 3.8, 1)], kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(4.0, 6000), double=double, org1=0.5, org2=0.45, orgd=0.5, pad=0.25, fx=0.4, crash_bars=(8,), rev_level=2.0)
+    cfg.update(p or {})
+    return image(72, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
