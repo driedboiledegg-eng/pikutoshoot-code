@@ -1422,6 +1422,54 @@ def sketch_ch8_blood_c(p=None):
     return image(216, 12, prog, mel, cfg, extra)
 
 
+
+# ── 8章ステージ9〜10（血の泉・聖杯の間）の戦闘（2026-11-10 開発者が選んだ：案B 血の契約）──
+BL8_PROG = ['C#m', 'C#m', 'A', 'G#', 'C#m', 'C#m', 'F#m', 'G#', 'A', 'B', 'C#m', 'C#m', 'F#m', 'A', 'G#', 'G#']
+BL8_TOPS = [['G#4', 'C#5', 'E5'], ['E5', 'D#5', 'C#5'], ['C#5', 'E5', 'A5'], ['G#5', 'B#4', 'D#5'], ['G#4', 'C#5', 'E5'], ['G#5', 'E5', 'C#5'], ['A4', 'C#5', 'F#5'], ['F#5', 'D#5', 'B#4'],
+            ['A5', 'E5', 'C#5'], ['B5', 'F#5', 'D#5'], ['E5', 'G#5', 'C#6'], ['B5', 'G#5', 'E5'], ['F#5', 'A5', 'C#6'], ['C#6', 'A5', 'E5'], ['D#5', 'G#5', 'B#5'], ['G#5', 'D#5', 'B#4']]
+BL8_DEEP_PROG = ['F#m', 'F#m', 'D', 'D', 'F#m', 'D', 'A', 'G#']   # 契約の深み（D＝嬰ハ短調の ♭II、いちばん暗い和音）
+BL8_DEEP = [(0, 'C#5', 4), (4, 'A4', 3), (7, 'F#5', 7), (14, 'F#5', 4), (18, 'A5', 3), (21, 'D5', 7), (28, 'C#5', 4), (32, 'F#5', 3), (35, 'A5', 7), (42, 'E5', 4), (46, 'C#5', 3), (49, 'B#4', 4), (53, 'D#5', 3)]
+
+
+@song('bgm_battle_ch8_blood')
+def bgm_battle_ch8_blood(p=None):
+    """血の契約（8章ステージ9〜10 血の泉・聖杯の間）：嬰ハの短調・7拍子（2＋2＋3。8分＝280）・40小節（約60秒）。血を代償にする儀式の拍子。修行僧が短い音で拍を唱え続け、シンセの細かい音型が止まらずに回る。
+    【進行と感情】
+      前奏 1〜4    i–i–♭VI–V：短く唱える詠唱と胸を叩く音。旋律はまだ無い
+      A    5〜20   i–i–♭VI–V ／ i–i–iv–V ／ ♭VI–♭VII–i–i ／ iv–♭VI–V–V：同じ型をくり返す儀式。V（G♯）で毎回締め付ける
+      深み 21〜28  iv–iv–♭II–♭II ／ iv–♭II–♭VI–V：♭II（D）の最も暗い響き。葦笛が高く長い音で歌い、詠唱は「ウ」で長く支える（契約の深み）
+      A′  29〜40  A の後半12小節。V（G♯）で締め付けたまま頭へ
+    【旋律】シンセの主旋律（暗め）が2＋2＋3の頭に合わせて動き、葦笛が1オクターブ下で寄り添う。深みでは葦笛が主役になり、F♯5→A5 と高く留まる
+    【音色】暗いスーパーソウ・三角波の8分のはじき（2＋2＋3）・ノコギリ波のベース。8章の楽器：修行僧の詠唱（短い音で拍を唱える／深みは長く）・胸を叩く音（2＋2＋3の頭）・大太鼓・大銅鑼・葦笛"""
+    import make_bgm as OB
+    prog = BL8_PROG[:4] + BL8_PROG + BL8_DEEP_PROG + BL8_PROG[4:]
+    shape = [(0, 0, 2), (2, 1, 2), (4, 2, 3)]
+    mel = []
+    for b in range(16):
+        for (q, k, l) in shape: mel.append((28 + b * 7 + q, BL8_TOPS[b][k], l))
+    for i, b in enumerate(range(4, 16)):
+        for (q, k, l) in shape: mel.append((196 + i * 7 + q, BL8_TOPS[b][k], l))
+
+    def extra(m, b, st, cf, cn):
+        deep = 20 <= b < 28
+        m.add('orgd', st, OB.temple_drum(1.0)); m.add('orgd', st + 4, OB.temple_drum(0.7))
+        for q in (0, 2, 4): m.add('orgd', st + q, OB.body_slap((0.8 if q == 0 else 0.6) * (0.8 if b < 4 else 1.0)), pan=0.1)
+        if deep:
+            for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 6.8 * m.beat, 0.28, 'u', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        else:
+            for q in range(7):   # 短い音で拍を唱える
+                m.add('org2', st + q, OB.monk_chant(cf[0] if q in (0, 2, 4) else cf[2], 0.8 * m.beat, (0.4 if q in (0, 2, 4) else 0.25) * (1.8 if b < 4 else 1.0), 'a', 4, 0.0), pan=-0.15 if q % 2 else 0.15)
+        if b in (0, 20, 28): m.add('orgd', st, OB.gong(0.6))
+        if b == 20:
+            for q, nn, l in BL8_DEEP: m.add('org1', st + q, OB.duduk(hz(nn), l * m.beat * 0.95, 0.5))
+
+    def double(m, q, f, l): m.add('org1', q, OB.duduk(f / 2, l * m.beat * 0.92, 0.5))
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.22, bright=0.8, bass_pat=[(0, 1.8, 1), (2, 1.8, 1), (4, 2.8, 1)], kicks=[0, 4], claps=[], hat_step=1, hat=0.18,
+               rev=(2.6, 6000), double=double, org1=0.3, org2=0.42, orgd=0.45, pad=0.7, arp=(1, [0, 2, 1, 2, 0, 1, 2], 2), pluck=0.4, crash_bars=(4, 20, 28))
+    cfg.update(p or {})
+    return image(280, 7, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
