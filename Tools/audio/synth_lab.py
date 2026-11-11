@@ -1080,6 +1080,91 @@ def bgm_battle_ch8_training(p=None):
     return image(96, 3, prog, mel, cfg, extra)
 
 
+
+# ━━━━━━━━━━ 8章ステージ5・7（岩場の町・巨獣の骨の谷）の試作＝8章の基本の曲 bgm_battle_ch8（新しい作り方・組み合わせ・シリアス）：日干しレンガの町、巨大な骨が並ぶ聖なる谷。町の人まで全員が強い ━━━━━━━━━━
+@song('sketch_ch8_town_a')
+def sketch_ch8_town_a(p=None):
+    """A 日干しレンガの町：ヘの短調・104・4拍子・12小節。シンコペーションで重く揺れる刻み（裏で入るベースと胸を叩く音）。全員が強い町の、肩で風を切るような自信。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–V–V：堂々と進み、後半は長調の V（C）に2小節留まって張りつめたまま頭へ
+    【旋律】葦笛と詠唱が同じ旋律（ユニゾン）。下りから始めて（C5→F4）、2回目は A♭5 まで上がり、B♭5 で頂点、最後は E5（導音）で止まる
+    【音色】暗いスーパーソウ・三角波の8分のはじき・揺れるノコギリ波のベース。8章の楽器：葦笛（主旋律）・修行僧の詠唱（旋律を1オクターブ下で）・大太鼓（1・3拍）・胸を叩く音（2・4拍と裏）"""
+    import make_bgm as OB
+    prog = ['Fm', 'Fm', 'Db', 'Eb', 'Fm', 'Fm', 'Bbm', 'C', 'Db', 'Eb', 'C', 'C']
+    mel = [(0, 'C5', 1.5), (1.5, 'Ab4', 0.5), (2, 'F4', 1), (3, 'Ab4', 1), (4, 'C5', 1), (5, 'Eb5', 1), (6, 'F5', 2), (8, 'F5', 1), (9, 'Eb5', 1), (10, 'Db5', 1), (11, 'C5', 1), (12, 'Bb4', 2), (14, 'G4', 2),
+           (16, 'C5', 1.5), (17.5, 'Ab4', 0.5), (18, 'F4', 1), (19, 'C5', 1), (20, 'F5', 1), (21, 'G5', 1), (22, 'Ab5', 2), (24, 'Bb5', 1), (25, 'Ab5', 1), (26, 'F5', 1), (27, 'Db5', 1), (28, 'E5', 2), (30, 'G5', 2),
+           (32, 'Ab5', 1.5), (33.5, 'G5', 0.5), (34, 'F5', 2), (36, 'G5', 1), (37, 'Eb5', 1), (38, 'Bb4', 2), (40, 'C5', 1), (41, 'E5', 1), (42, 'G5', 2), (44, 'E5', 4)]
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 2): m.add('orgd', st + q, OB.temple_drum(1.0 if q == 0 else 0.8))
+        for q, v in ((1, 0.9), (3, 0.9), (3.5, 0.5)): m.add('orgd', st + q, OB.body_slap(v), pan=0.1)
+
+    def double(m, q, f, l):
+        m.add('org1', q, OB.duduk(f, l * m.beat * 0.92, 1.0))
+        m.add('org2', q, OB.monk_chant(f / 2, l * m.beat * 0.95, 0.5, 'a', 4, 0.0))
+    cfg = dict(padwave='saw', padcut=1800, leadwave='saw', lead=0.1, bright=0.85, bass_pat=[(0, 0.9, 1), (1.5, 0.45, 1), (2, 0.9, 1), (3.5, 0.45, 2)],
+               kicks=[0, 2.5], claps=[], hat_step=0.5, hat=0.2, rev=(2.4, 6500), double=double, org1=0.3, org2=0.4, orgd=0.45, pad=0.7,
+               arp=(0.5, [0, 1, 2, 1], 2), pluck=0.4, crash_bars=(8,), bass=0.3)
+    cfg.update(p or {})
+    return image(104, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_town_b')
+def sketch_ch8_town_b(p=None):
+    """B 巨獣の骨の谷：ロの短調・ゆっくりした6拍子（8分＝204）・12小節。巨大な骨が並ぶ聖なる谷への畏れ。
+    【進行と感情】i–i–♭VI–♭VI–iv–iv–V–V ／ i–♭VI–iv–V：和音に2小節ずつ留まり、広さと時間の長さを感じさせる。V は長調（F♯）で畏れの緊張
+    【旋律】シンセの主旋律が長い音で、ゆっくり上へ（F♯5→G5→B5）。葦笛が1オクターブ下で支える。最後は A♯5（導音）に長く留まる
+    【音色】三角波の柔らかいパッド・ノコギリ波の主旋律（暗め）。8章の楽器：大銅鑼（4小節ごと）・大ラッパ（ロの音を長く）・修行僧の詠唱（「ウ」の和音）・大太鼓・胸を叩く音（控えめ）・葦笛"""
+    import make_bgm as OB
+    prog = ['Bm', 'Bm', 'G', 'G', 'Em', 'Em', 'F#', 'F#', 'Bm', 'G', 'Em', 'F#']
+    mel = [(0, 'F#5', 3), (3, 'D5', 2), (5, 'B4', 1), (6, 'C#5', 3), (9, 'D5', 3), (12, 'B4', 2), (14, 'D5', 1), (15, 'G5', 3), (18, 'F#5', 3), (21, 'E5', 3),
+           (24, 'G5', 2), (26, 'F#5', 1), (27, 'E5', 2), (29, 'D5', 1), (30, 'B4', 6), (36, 'A#4', 3), (39, 'C#5', 3), (42, 'F#5', 6),
+           (48, 'D5', 2), (50, 'F#5', 1), (51, 'B5', 3), (54, 'A5', 2), (56, 'G5', 1), (57, 'D5', 3), (60, 'E5', 2), (62, 'G5', 1), (63, 'B5', 3), (66, 'A#5', 6)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, OB.temple_drum(1.0)); m.add('orgd', st + 3, OB.temple_drum(0.6))
+        m.add('orgd', st + 3, OB.body_slap(0.6), pan=0.1)
+        for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 5.8 * m.beat, 0.4, 'u', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b % 4 == 0:
+            m.add('orgd', st, OB.gong(0.8))
+            m.add('org2', st, OB.dungchen(hz('B1'), 23.6 * m.beat, 0.5), pan=0.0)
+
+    def double(m, q, f, l): m.add('org1', q, OB.duduk(f / 2, l * m.beat * 0.95, 0.8))
+    cfg = dict(padwave='tri', padcut=2000, leadwave='saw', lead=0.24, bright=0.8, bass_pat=[(0, 5.5, 1)], kicks=[0], claps=[], hat_step=1.5, hat=0.18,
+               rev=(3.2, 6000), dly_beats=3, double=double, org1=0.3, org2=0.45, orgd=0.45, pad=0.8, arp=(1, [0, 1, 2, 1, 2, 1], 2), pluck=0.35, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(204, 6, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_town_c')
+def sketch_ch8_town_c(p=None):
+    """C 信徒の呼びかけ：ホの短調・112・4拍子・12小節。1小節の前半で葦笛が呼びかけ、後半で信徒たち（修行僧の詠唱）が答える。答えるたびに胸を叩く（皆が同じ信仰で一つ）。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：力強く進み、長調の V（B）で張りつめて頭へ
+    【旋律】呼びかけは3つの音で上がる（B4→E5→G5）、答えは下りて受け止める。後半は呼びかけが高くなり（B5）、答えも上へ返す
+    【音色】暗いスーパーソウ・三角波の8分のはじき・ノコギリ波のベース。8章の楽器：葦笛（呼びかけ）・修行僧の詠唱（答え）・胸を叩く音（2・4拍と、答えの頭）・大太鼓（1拍目）"""
+    import make_bgm as OB
+    prog = ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'C', 'D', 'Em', 'B']
+    mel = [(0, 'B4', 0.5), (0.5, 'E5', 1), (1.5, 'G5', 0.5), (2, 'F#5', 1), (3, 'E5', 1), (4, 'B4', 0.5), (4.5, 'E5', 1), (5.5, 'A5', 0.5), (6, 'G5', 1), (7, 'F#5', 1),
+           (8, 'C5', 0.5), (8.5, 'E5', 1), (9.5, 'G5', 0.5), (10, 'E5', 1), (11, 'C5', 1), (12, 'D5', 0.5), (12.5, 'F#5', 1), (13.5, 'A5', 0.5), (14, 'F#5', 1), (15, 'D5', 1),
+           (16, 'E5', 0.5), (16.5, 'G5', 1), (17.5, 'B5', 0.5), (18, 'A5', 1), (19, 'G5', 1), (20, 'E5', 0.5), (20.5, 'G5', 1), (21.5, 'B5', 0.5), (22, 'G5', 1), (23, 'E5', 1),
+           (24, 'A4', 0.5), (24.5, 'C5', 1), (25.5, 'E5', 0.5), (26, 'D5', 1), (27, 'C5', 1), (28, 'B4', 1), (29, 'D#5', 1), (30, 'F#5', 2),
+           (32, 'G5', 0.5), (32.5, 'E5', 1), (33.5, 'C5', 0.5), (34, 'E5', 1), (35, 'G5', 1), (36, 'A5', 0.5), (36.5, 'F#5', 1), (37.5, 'D5', 0.5), (38, 'F#5', 1), (39, 'A5', 1),
+           (40, 'B5', 0.5), (40.5, 'G5', 1), (41.5, 'E5', 0.5), (42, 'G5', 1), (43, 'B5', 1), (44, 'A5', 1), (45, 'F#5', 1), (46, 'D#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, OB.temple_drum(1.0))
+        for q, v in ((1, 0.8), (2, 1.0), (3, 0.8)): m.add('orgd', st + q, OB.body_slap(v), pan=0.1)
+
+    def double(m, q, f, l):
+        if q % 4 < 2: m.add('org1', q, OB.duduk(f, l * m.beat * 0.92, 1.0))   # 呼びかけ
+        else:
+            m.add('org2', q, OB.monk_chant(f / 2, l * m.beat * 0.95, 0.6, 'a', 6, 0.3), pan=-0.15)   # 答え（信徒たち）
+            m.add('org2', q, OB.monk_chant(f / 2 * 1.5, l * m.beat * 0.95, 0.35, 'a', 4, 0.0), pan=0.2)
+    cfg = dict(padwave='saw', padcut=1800, leadwave='saw', lead=0.1, bright=0.85, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2], claps=[], hat_step=0.5, hat=0.2,
+               rev=(2.4, 6500), double=double, org1=0.32, org2=0.45, orgd=0.45, pad=0.7, arp=(0.5, [0, 2, 1, 2], 2), pluck=0.4, crash_bars=(8,), bass=0.28)
+    cfg.update(p or {})
+    return image(112, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
