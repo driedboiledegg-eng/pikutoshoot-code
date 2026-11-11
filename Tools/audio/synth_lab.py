@@ -2469,6 +2469,77 @@ def bgm_battle_ch9_storm(p=None):
     return image(96, 7, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 9章ステージ7・10・11（竜の民の村・竜の参道・竜の門）の試作：竜の像のある村（竜に仕える民が初めて出る）、竜の像が並ぶ石の参道、山を削った巨大な門。竜の領域は3拍子、竜に仕える民の合唱を少し ━━━━━━━━━━
+@song('sketch_ch9_dragon_a')
+def sketch_ch9_dragon_a(p=None):
+    """A 竜の民の祈り：ニの短調・3拍子・84・12小節。竜に仕える民の合唱が2小節ごとに和音をハミングし、竜の角笛が祈りの旋律を。低い弦の合奏と、1拍目の大地の太鼓。竜を敬う民の、静かで揺るがない信仰。
+    【進行と感情】i–♭VI–iv–V ／ i–♭III–iv–V ／ ♭VI–♭VII–i–V：古くから竜に仕えてきた民の重さ。V は長調（A）
+    【旋律】A4→D5→F5 と上がる祈り。2回目は A5、最後は C6 まで上がり、導音 C♯5 から頭へ
+    【音色】暗いスーパーソウ。竜の角笛（旋律）・竜に仕える民の合唱（4声のハミング）・低い弦の合奏・大地の太鼓（1拍目）"""
+    prog = ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'F', 'Gm', 'A', 'Bb', 'C', 'Dm', 'A']
+    mel = [(0, 'A4', 2), (2, 'D5', 1), (3, 'F5', 2), (5, 'E5', 1), (6, 'D5', 2), (8, 'Bb4', 1), (9, 'A4', 3),
+           (12, 'A4', 1), (13, 'D5', 1), (14, 'F5', 1), (15, 'A5', 2), (17, 'G5', 1), (18, 'F5', 2), (20, 'G5', 1), (21, 'E5', 3),
+           (24, 'F5', 2), (26, 'G5', 1), (27, 'G5', 2), (29, 'C6', 1), (30, 'A5', 3), (33, 'C#5', 3)]
+
+    def extra(m, b, st, cf, cn):
+        ch9_grand(m, st, cf, 3, 0.4, ((0, 1.0), (2, 0.4)))
+        if b % 2 == 0: harm_choir(m, 'org2', st, cf[2] * 2, cf, 5.8 * m.beat, 0.8, 'o')   # 民の合唱（ハミング）
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.85))
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 2.8, 1)], kicks=[], claps=[], hat_step=1, hat=0.12,
+               rev=(4.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, arp=(0.5, [0, 1, 2, 1, 2, 1], 4), pluck=0.25, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(84, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_dragon_b')
+def sketch_ch9_dragon_b(p=None):
+    """B 竜の参道：ホの短調・3拍子・108・12小節。竜の像が並ぶ石の参道を進む行進。大地の太鼓が1・3拍で重く、低い弦が8分で歩き、竜の角笛と巨木の笛が旋律を重ねる。4小節目ごとの長い音で、民の合唱が加わる。
+    【進行と感情】i–♭VI–♭VII–V ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V：竜の巣へ近づく畏れと、門を守る民の気配。V は長調（B）
+    【旋律】E5→B4 で始まり、分散和音で C6 まで上がる。4小節目ごとに導音 D♯5 や F♯5 に長く留まる（そこで合唱）
+    【音色】暗いスーパーソウ。竜の角笛と巨木の笛（旋律）・竜に仕える民の合唱（長い音）・低い弦の合奏（8分の歩み）・大地の太鼓"""
+    prog = ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'B']
+    mel = [(0, 'E5', 2), (2, 'B4', 1), (3, 'C5', 1), (4, 'E5', 1), (5, 'G5', 1), (6, 'F#5', 2), (8, 'D5', 1), (9, 'D#5', 3),
+           (12, 'G5', 2), (14, 'E5', 1), (15, 'E5', 1), (16, 'G5', 1), (17, 'C6', 1), (18, 'B5', 2), (20, 'A5', 1), (21, 'F#5', 3),
+           (24, 'G5', 1), (25, 'E5', 1), (26, 'C5', 1), (27, 'A5', 1), (28, 'F#5', 1), (29, 'D5', 1), (30, 'E5', 1), (31, 'G5', 1), (32, 'B5', 1), (33, 'D#5', 3)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2, 0.65)): m.add('orgd', st + q, p_giant_drum(v))
+        for i in range(6): m.add('org2', st + i * 0.5, v_low_strings(cf[(0, 2, 1, 2, 0, 2)[i]], 0.45 * m.beat, 0.5 if i % 2 == 0 else 0.36), pan=-0.15)   # 8分の歩み
+        for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f * 2, 2.9 * m.beat, 0.22), pan=(-0.3, 0.0, 0.3)[j % 3])
+
+    def double(m, q, f, l):
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.75)); m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 0.6), pan=0.3)
+        if l >= 3: harm_choir(m, 'org1', q, f, chord(['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'B'][int(q // 3)]), l * m.beat * 0.95, 0.9, 'a')   # 長い音で民の合唱
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 1.8, 1), (2, 0.9, 1)], kicks=[], claps=[], hat_step=1, hat=0.12,
+               rev=(3.5, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(108, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_dragon_c')
+def sketch_ch9_dragon_c(p=None):
+    """C 竜の門：変ロの短調・ゆっくりの3拍子・72・12小節。山を削った巨大な門。竜に仕える民の合唱が4声で旋律を歌い、竜の角笛が1オクターブ下で重ねる。低い弦の合奏が長く、4小節ごとに竜の息。とても大きく、ゆっくり。
+    【進行と感情】i–i–♭VI–♭VII ／ i–iv–V–V ／ ♭VI–♭VII–i–V：門の向こうにいる竜への畏れ。V は長調（F）
+    【旋律】F4→B♭4→D♭5 と上がる長い音。G♭5 で頂点、最後は導音 A4 から頭へ
+    【音色】暗いスーパーソウ。竜に仕える民の合唱（4声の旋律）・竜の角笛（1オクターブ下）・低い弦の合奏・大地の太鼓・竜の息"""
+    prog = ['Bbm', 'Bbm', 'Gb', 'Ab', 'Bbm', 'Ebm', 'F', 'F', 'Gb', 'Ab', 'Bbm', 'F']
+    mel = [(0, 'F4', 3), (3, 'Bb4', 2), (5, 'Db5', 1), (6, 'Db5', 2), (8, 'Eb5', 1), (9, 'C5', 3), (12, 'Db5', 2), (14, 'F5', 1), (15, 'Gb5', 2), (17, 'Eb5', 1), (18, 'F5', 3), (21, 'A4', 3),
+           (24, 'Bb4', 2), (26, 'Db5', 1), (27, 'Eb5', 2), (29, 'F5', 1), (30, 'F5', 2), (32, 'Db5', 1), (33, 'A4', 3)]
+
+    def extra(m, b, st, cf, cn):
+        ch9_grand(m, st, cf, 3, 0.75 if b < 4 else 0.5, ((0, 1.0), (2, 0.45)))
+        if b % 4 == 0: m.add('fx', st, p_dragon_breath(3 * m.beat, 0.5), pan=(-0.3, 0.3)[b // 4 % 2])
+
+    def double(m, q, f, l):
+        harm_choir(m, 'org1', q, f, chord(['Bbm', 'Bbm', 'Gb', 'Ab', 'Bbm', 'Ebm', 'F', 'F', 'Gb', 'Ab', 'Bbm', 'F'][int(q // 3)]), l * m.beat * 0.95, 1.2 * (1.6 if f < hz('C5') else 1.25 if f < hz('E5') else 1.0), 'a')   # 低い所は声が細いので大きく
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.6), pan=-0.2)
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 2.8, 1)], kicks=[], claps=[], hat_step=1, hat=0.1,
+               rev=(4.5, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, crash_bars=(), rev_level=2.2)
+    cfg.update(p or {})
+    return image(72, 3, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
