@@ -1721,6 +1721,61 @@ def sketch_ch8_boss8_c(p=None):
     return image(300, 6, prog, mel, cfg, extra)
 
 
+
+# ── 8章ステージ8のボス「大司教と枢機卿」（2026-11-10 開発者が選んだ：案B 二人の連携）──
+B88_ROWS = [['G5', 'Bb5', 'D6'], ['C6', 'Bb5', 'A5'], ['Bb5', 'D6', 'G5'], ['F#5', 'A5', 'D6'], ['G5', 'Eb6', 'D6'], ['C6', 'A5', 'F5'], ['G5', 'Bb5', 'D6'], ['D6', 'A5', 'F#5']]
+B88_P1 = ['Gm', 'Gm', 'Eb', 'F', 'Gm', 'Cm', 'D', 'D']
+B88_P2 = ['Eb', 'F', 'Gm', 'D', 'Eb', 'F', 'Gm', 'D']
+B88_RAGE_PROG = ['Cm', 'Cm', 'Ab', 'Ab', 'Eb', 'Eb', 'D', 'D']
+B88_RAGE = ['G5', 'Ab5', 'C6', 'Bb5', 'G5', 'Bb5', 'A5', 'F#5']   # 怒りの長い叫び（1小節に1音）
+
+
+@song('bgm_boss_ch8_s8')
+def bgm_boss_ch8_s8(p=None):
+    """二人の連携（8章ステージ8のボス 大司教と枢機卿）：トの短調・7拍子（2＋2＋3。8分＝336）・48小節（約60秒）。2＋2を大司教（トロンボーンとバスの合唱）が力強く打ち込み、残りの3で枢機卿（トランペット）が上へ返す。2人で1つの音型になる連携。
+    力を持つ者が信徒や弱き者を一方的に倒すことへの怒りと、虐殺を止める覚悟。白き前庭の行進（ゆっくりした4拍子）から2秒で入れ替わる。
+    【進行と感情】
+      前奏 1〜4    i–i–♭VI–♭VII：大司教だけが打ち込む
+      連携 5〜20   i–i–♭VI–♭VII–i–iv–V–V ／ ♭VI–♭VII–i–V…：枢機卿のトランペットが加わり、シンセの主旋律が乗る
+      怒り 21〜28  iv–iv–♭II の代わりの ♭VI（A♭）–♭VI–♭III–♭III–V–V：合唱が「ア」で怒りの和音を長く叫び、ティンパニが連打（冒涜への怒り）
+      頂点 29〜44  連携と主旋律に、合唱も主旋律で重なる（虐殺を止める覚悟）
+      45〜48       連携だけに戻って頭へ
+    【旋律】大司教は根音と5度で打ち込み、枢機卿は和音を3つ駆け上がる。主旋律は2＋2＋3の頭で動き、D6 へ届く。怒りでは1小節に1音の長い叫び（G5→A♭5→C6）
+    【音色】パイプオルガン（シンセ）・暗いスーパーソウ・ノコギリ波のベース。トロンボーン・トランペット・ティンパニ（5章）・男声合唱・大太鼓・胸を叩く音・大銅鑼"""
+    import make_bgm as OB
+    prog = B88_P1[:4] + B88_P1 + B88_P2 + B88_RAGE_PROG + B88_P2 + B88_P2 + B88_P1[:2] + ['D', 'D']
+    mel = []
+    for base_bar, rows in ((4, B88_ROWS), (12, B88_ROWS), (28, B88_ROWS), (36, B88_ROWS), (44, B88_ROWS[:4])):
+        for i, row in enumerate(rows):
+            for q, nn, l in zip((0, 2, 4), row, (2, 2, 3)): mel.append(((base_bar + i) * 7 + q, nn, l))
+
+    def extra(m, b, st, cf, cn):
+        sec = 'intro' if b < 4 else 'duo' if b < 20 else 'rage' if b < 28 else 'top' if b < 44 else 'out'
+        m.add('pad', st, v_organ([f * 2 for f in cf], 6.8 * m.beat, 1.0))
+        g = 0.75 if sec == 'rage' else (1.5 if sec == 'intro' else 1.0)
+        for q, f in ((0, cf[0]), (2, cf[2] / 2)):   # 大司教：2＋2
+            m.add('org1', st + q, OB.trombone(f, 1.8 * m.beat, 0.5 * g), pan=-0.3)
+            male_choir(m, 'org1', st + q, f, 1.8 * m.beat, 0.8 * g, 'o', (1.0, 0.5), pan=-0.2)
+            m.add('orgd', st + q, OB.temple_drum(1.0 if q == 0 else 0.8))
+        if sec != 'intro':
+            for k, q in enumerate((4, 5, 6)):   # 枢機卿：3で上へ返す
+                m.add('org2', st + q, OB.trumpet(cf[k] * 4, 0.9 * m.beat, 0.4 * g), pan=0.3)
+                if sec == 'top': m.add('org2', st + q, OB.trumpet(cf[k] * 8, 0.9 * m.beat, 0.18), pan=0.4)
+        m.add('orgd', st + 4, OB.body_slap(0.9), pan=0.1)
+        m.add('orgd', st, OB.timpani(cf[0], 0.6))
+        if sec == 'rage':
+            for q in range(7): m.add('orgd', st + q, OB.timpani(cf[0], 0.35 + 0.05 * (q % 2)))   # 連打
+            male_choir(m, 'org1', st, hz(B88_RAGE[b - 20]) / 2, 6.6 * m.beat, 0.6, 'a', (1.0, 0.5, 2 / 3), pan=0.0)
+        if b in (0, 4, 20, 28, 44): m.add('orgd', st, OB.gong(0.7))
+
+    def double(m, q, f, l):
+        if 28 * 7 <= q < 44 * 7: male_choir(m, 'org1', q, f / 2, l * m.beat * 0.92, 0.45, 'a', (1.0, 0.5))   # 頂点：合唱も主旋律で
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.22, bright=0.8, bass_pat=[(0, 1.8, 1), (2, 1.8, 1), (4, 2.8, 1)], kicks=[0, 4], claps=[], hat_step=1, hat=0.18,
+               rev=(2.6, 6500), double=double, org1=0.4, org2=0.4, orgd=0.45, pad=0.5, duck_pad=0.15, crash_bars=(4, 20, 28, 44))
+    cfg.update(p or {})
+    return image(336, 7, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
