@@ -4241,6 +4241,141 @@ def bgm_boss_ch10_s4(p=None):
     return image(148, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 10章ステージ8のボス（褐羽：土星の精霊）の試作：島では珍しい和解派。白陽（太陽）に想いを寄せながら何も言わず、5章の教員とも信頼し合っていた。
+# 和解派なのに対立派を演じ、ずっと受け身だったが、この戦いだけは自分の意志で単騎で挑む：周りのあらゆる物を土星の環のように引き寄せ、自分ごと閉じ込めて圧縮し、敵もろとも自爆する（ステージ8は自爆の前に倒す、時間との勝負）。
+# これ以上の犠牲を出したくない悲願、初めての使命感、達観（2026-11-11 開発者）。道中曲を超える作り方（5度で巡る和音・maj7・ナポリの♭II・旋律の重ね・後半の転調）。章の外から：竪琴・弦の合奏・チェロ・ティンパニ・ホルン（make_bgm）━━━━━━━━━━
+_TP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+
+
+def _tpn(name, semis):
+    """音名を半音いくつ移す（'Bb5'・2 → 'C6'）"""
+    k = NAMES[name[0]]; i = 1
+    while i < len(name) and name[i] in '#b':
+        k += 1 if name[i] == '#' else -1; i += 1
+    v = k + 12 * int(name[i:]) + semis
+    return _TP_NAMES[v % 12] + str(v // 12)
+
+
+@song('sketch_ch10_boss8_a')
+def sketch_ch10_boss8_a(p=None):
+    """A 環の祈り：ニの短調→ホの短調・100・4拍子・16小節。竪琴が和音を環のように回り続け（引き寄せられて回る物たち）、星の時計が8分で時を刻む（自爆までの時間）。魔力の声が長い祈りの旋律を、星のテルミンが1オクターブ上で薄く、チェロが1オクターブ下で支える。9小節目で1音上へ転調し、ティンパニとホルンが加わる。
+    【進行と感情】♭VImaj7–ii°7–V7–i7–iv7–♭VII7–♭IIImaj7–V7（5度ずつ巡る）→ 同じ形をホの短調で（最後は A7 でニの短調へ戻る）：もう誰も失わせないという静かな悲願。達観した長調の光が差す
+    【旋律】D5→F5→A5 と和音を昇り、長い音で留まる祈り。C6 まで、最後は C♯5→E5 で頭へ
+    【音色】矩形波のパッド・サイン波のキック。10章の楽器：魔力の声（旋律）・星のテルミン（薄く）・星の時計・血の脈・逆回しの風。章の外から：竪琴（環）・弦の合奏・チェロ・ティンパニ・ホルン（後半）"""
+    import make_bgm as OB
+    half = ['Bbmaj7', 'Em7b5', 'A7', 'Dm7', 'Gm7', 'C7', 'Fmaj7', 'A7']
+    prog = half + ['Cmaj7', 'F#m7b5', 'B7', 'Em7', 'Am7', 'D7', 'Gmaj7', 'A7']
+    m1 = [(0, 'D5', 2), (2, 'F5', 1), (3, 'A5', 1), (4, 'G5', 3), (7, 'Bb5', 1), (8, 'A5', 2), (10, 'G5', 1), (11, 'E5', 1), (12, 'F5', 4),
+          (16, 'Bb4', 1), (17, 'D5', 1), (18, 'G5', 2), (20, 'E5', 1), (21, 'G5', 1), (22, 'Bb5', 2), (24, 'A5', 3), (27, 'C6', 1), (28, 'C#5', 2), (30, 'E5', 2)]
+    mel = m1 + [(32 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        second = b >= 8
+        tones = cf + [cf[0] * 2, cf[1] * 2, cf[2] * 2]
+        for i in range(8): m.add('pluck', st + i * 0.5, OB.harp(tones[(0, 1, 2, 3, 4, 3, 2, 1)[i]] * 2, 1.2, 0.35 if i % 4 == 0 else 0.25), pan=(-0.35, 0.35)[i % 2])   # 環
+        for i in range(8): m.add('orgd', st + i * 0.5, p_tick(0.25 if i % 2 == 0 else 0.15), pan=(0.3, -0.3)[i % 2])   # 自爆までの時
+        m.add('orgd', st, p_blood_pulse(0.6))
+        m.add('org2', st, OB.strings(cf[1] * 2, 3.9 * m.beat, 0.35), pan=0.3); m.add('org2', st, OB.strings(cf[2] * 2, 3.9 * m.beat, 0.3), pan=-0.3)
+        if second:
+            m.add('orgd', st, OB.timpani(cf[0], 0.5)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.35))
+            m.kick('kick', st + 2, d_kick(0.7))
+        if b % 4 == 3: m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.45))
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 0.8, 'u' if f < hz('E5') else 'o'), pan=-0.1)
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.25, slide=-1 if l >= 2 else 0), pan=0.25)
+        m.add('org1', q, OB.cello(f / 4, l * m.beat * 0.95, 0.35), pan=-0.3)
+        if q >= 32: m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.3), pan=0.1)
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], bass=0.24, kicks=[0], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.2, duck_pad=0.1, fx=0.4, pluck=0.35, crash_bars=(8,), rev_level=1.9)
+    cfg.update(p or {})
+    return image(100, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_boss8_b')
+def sketch_ch10_boss8_b(p=None):
+    """B 環のワルツ：トの短調→イの短調・3拍子・138・24小節。土星の環がゆっくり回るワルツ。チェロが1拍目、竪琴と軌道の粒が2・3拍目。星のテルミンが一人きりの旋律を、魔力の声が和音で寄り添う。13小節目で1音上へ転調すると環が締まる：粒が3連に細かくなり、ティンパニと弦のトレモロが加わる（引き寄せて圧縮する）。
+    【進行と感情】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–i ／ ♭VI–iv–V–V → 同じ形をイの短調で（最後は D7 でトの短調へ戻る）：ずっと受け身だった彼女が、初めて自分の意志で回り出す
+    【旋律】付点2分と「2拍＋1拍」の、静かで長いワルツ。C6 まで、最後は F♯5→A5 で頭へ
+    【音色】矩形波のパッド。10章の楽器：星のテルミン（旋律）・魔力の声（和音）・軌道の粒（低く）・血の脈・星の鐘（低く）。章の外から：竪琴・チェロ・ティンパニ・トレモロの弦（後半）"""
+    import make_bgm as OB
+    half = ['Gm', 'Cm7', 'F7', 'Bbmaj7', 'Ebmaj7', 'Am7b5', 'D7', 'Gm', 'Eb', 'Cm', 'D', 'D']
+    prog = half + ['Am', 'Dm7', 'G7', 'Cmaj7', 'Fmaj7', 'Bm7b5', 'E7', 'Am', 'F', 'Dm', 'E', 'D7']
+    rows = [[('D5', 2), ('G5', 1)], [('Bb5', 3)], [('A5', 2), ('F5', 1)], [('D5', 3)], [('G5', 2), ('Bb5', 1)], [('C6', 2), ('Eb5', 1)], [('F#5', 3)], [('G5', 2), ('D5', 1)],
+            [('Eb5', 2), ('G5', 1)], [('C6', 2), ('Bb5', 1)], [('A5', 3)], [('F#5', 2), ('A5', 1)]]
+    mel = []
+    for half_i in range(2):
+        for b, row in enumerate(rows):
+            q = (half_i * 12 + b) * 3
+            for nn, l in row:
+                mel.append((q, _tpn(nn, 2) if half_i and b < 11 else nn, l)); q += l
+
+    def extra(m, b, st, cf, cn):
+        second = b >= 12
+        m.add('org2', st, OB.cello(cf[0] / 2, 0.9 * m.beat, 0.5), pan=-0.25)
+        for q in (1, 2):
+            for j, f in enumerate(cf[1:3]): m.add('pluck', st + q, OB.harp(f * 2, 1.0, 0.25), pan=(-0.3, 0.3)[j])
+        n, step = (9, 1 / 3) if second else (6, 0.5)
+        tones = cf + [cf[0] * 2]
+        for i in range(n): m.add('pluck', st + i * step, p_orbit(tones[i % 4] * 2, 0.2), pan=(-0.45, 0.45)[i % 2])   # 環（後半は締まる）
+        m.add('orgd', st, p_blood_pulse(0.55))
+        m.add('org2', st, v_ether_voice(cf[1] * 2, 2.9 * m.beat, 0.45, 'o'), pan=0.3)
+        if b % 4 == 0: m.add('org2', st, p_star_bell(cf[0] * 2, 0.25), pan=-0.3)
+        if second:
+            m.add('orgd', st, OB.timpani(cf[0], 0.45))
+            for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 2.9 * m.beat, 0.25), pan=0.3)
+        if b in (10, 22):
+            for i in range(6): m.add('orgd', st + 3 + i * 0.5, OB.timpani(cf[0], 0.2 + 0.06 * i))
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-2 if l >= 3 else 0), pan=0.2)
+        m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 0.5, 'u'), pan=-0.2)
+        m.add('org1', q, OB.strings(f / 2, l * m.beat * 0.95, 0.3), pan=-0.1)
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 2.8, 1)], bass=0.22, kicks=[0], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), dly_beats=3, double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.2, duck_pad=0.1, fx=0.4, pluck=0.35, crash_bars=(12,), rev_level=1.9)
+    cfg.update(p or {})
+    return image(138, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_boss8_c')
+def sketch_ch10_boss8_c(p=None):
+    """C 告げない想い：ニの短調→ホの短調・112・4拍子・16小節。魔力の声と低い星の鐘が、白陽の太陽の動機（A5–F5–D5–E5–G♯5–A5）をそっと歌い、彼女の星のテルミンが言えない想いのように下りて答える。チェロが8分で休まず刻み（引き寄せられる物）、血の脈とキック、星の時計。9小節目で1音上へ転調し、ホルンとティンパニが加わって、最後の使命へ。
+    【進行と感情】i–V/V–iv7–V7 ／ i–♭II（ナポリ）–♭VImaj7–V7 → 同じ形をホの短調で（最後は A7 でニの短調へ戻る）：想いを告げないまま、皆を守るために散る覚悟
+    【旋律】各半分の頭は太陽の動機（降りて、増4度を通って昇り直す）。答えは B♭5→A5→G5 と静かに下りる
+    【音色】矩形波のパッド・サイン波のキック。10章の楽器：魔力の声と星の鐘（太陽の動機）・星のテルミン（彼女）・血の脈・星の時計・逆回しの風。章の外から：チェロ（刻み）・弦の合奏・ホルン・ティンパニ（後半）"""
+    import make_bgm as OB
+    half = ['Dm', 'E7', 'Gm7', 'A7', 'Dm', 'Eb', 'Bbmaj7', 'A7']
+    prog = half + ['Em', 'F#7', 'Am7', 'B7', 'Em', 'F', 'Cmaj7', 'A7']
+    m1 = [(0, 'A5', 1), (1, 'F5', 1), (2, 'D5', 1), (3, 'E5', 1), (4, 'G#5', 1), (5, 'A5', 3),
+          (8, 'Bb5', 2), (10, 'A5', 1), (11, 'G5', 1), (12, 'E5', 2), (14, 'C#5', 2),
+          (16, 'D5', 1), (17, 'F5', 1), (18, 'A5', 2), (20, 'G5', 2), (22, 'Bb5', 2), (24, 'A5', 2), (26, 'F5', 1), (27, 'D5', 1), (28, 'E5', 2), (30, 'C#5', 2)]
+    mel = m1 + [(32 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        second = b >= 8
+        for i in range(8): m.add('org2', st + i * 0.5, OB.cello(cf[(0, 0, 2, 0, 1, 0, 2, 0)[i]], 0.42 * m.beat, 0.4 if i % 2 == 0 else 0.3), pan=-0.3)   # 引き寄せられる物
+        for q in (0, 1.5): m.add('orgd', st + q, p_blood_pulse(0.6))
+        for i in range(8): m.add('orgd', st + i * 0.5, p_tick(0.22 if i % 2 == 0 else 0.13), pan=(0.3, -0.3)[i % 2])
+        m.add('org2', st, OB.strings(cf[1] * 2, 3.9 * m.beat, 0.3), pan=0.3)
+        if second:
+            m.add('orgd', st, OB.timpani(cf[0], 0.5))
+            if b % 2 == 1: m.add('org2', st, OB.horns(cf[0] * 2, 3.8 * m.beat, 0.25), pan=0.15)
+        if b % 4 == 3: m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.45))
+
+    def double(m, q, f, l):
+        if q % 32 < 8:   # 太陽の動機：魔力の声と低い星の鐘
+            m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 0.85, 'o'), pan=-0.2); m.add('org2', q, p_star_bell(f / 2, 0.3), pan=0.3)
+            return
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-2 if l >= 2 else 0), pan=0.2)   # 彼女
+        m.add('org1', q, OB.cello(f / 4, l * m.beat * 0.95, 0.35), pan=-0.3)
+        m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 0.35, 'u'), pan=-0.1)
+        if q >= 32: m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.3), pan=0.1)
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.24, kicks=[0, 2.5], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 5500), double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.2, duck_pad=0.15, fx=0.4, crash_bars=(8,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(112, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
