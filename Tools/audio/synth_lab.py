@@ -339,7 +339,7 @@ def limiter(x, ceil_db=-1.0, look=0.005, release=0.08):
     return x * g[:, None]
 
 
-def deess(x, thr_db=-27.0, win=0.005, release=0.05):
+def deess(x, thr_db=-28.0, win=0.005, release=0.05):
     """2〜5kHz の山だけを、thr_db（5ms ごとの大きさ）を超えた瞬間に抑える。平均は削らないので、音はこもらない"""
     band = np.stack([band0(x[:, c]) for c in range(2)], 1)
     e = np.sqrt(uniform_filter1d((band ** 2).mean(1), int(win * SR)) + 1e-12)
@@ -460,6 +460,15 @@ def lab_ch8_road(p=None):
     m.track('pluck', 0.0, 0.22, 0.18, p.get('duck_pluck', 0.35), p.get('pluck', 0.6))
     m.track('lead', 0.0, 0.22, 0.2, 0.12, p.get('lead', 0.27))
     m.track('choir', 0.0, 0.35, 0.0, 0.3, p.get('choir', 0.8))
+    org = p.get('organic', False)   # これまでの楽器（make_bgm.py の8章の楽器）を組み合わせる
+    if org:
+        import make_bgm as OB
+        m.track('duduk', -0.1, 0.25, 0.12, 0.1, p.get('duduk', 0.22))
+        m.track('chant', 0.0, 0.35, 0.0, 0.25, p.get('chant', 0.5))
+        m.track('tdrum', 0.0, 0.1, 0.0, 0.0, p.get('tdrum', 0.45))
+        m.track('slap', 0.12, 0.15, 0.0, 0.0, p.get('slap', 0.45))
+        m.track('gong', 0.0, 0.25, 0.0, 0.0, p.get('gong', 0.4))
+        m.track('horn', 0.0, 0.15, 0.0, 0.3, p.get('horn', 0.35))
 
     V = {'Dm': ('A3', 'D4', 'F4', 'A4'), 'Bbmaj7': ('Bb3', 'D4', 'F4', 'A4'), 'Bb': ('Bb3', 'D4', 'F4', 'Bb4'), 'F': ('A3', 'C4', 'F4', 'A4'),
          'C': ('G3', 'C4', 'E4', 'G4'), 'Gm': ('G3', 'Bb3', 'D4', 'G4'), 'A': ('A3', 'C#4', 'E4', 'A4'), 'Asus4': ('A3', 'D4', 'E4', 'A4'), 'D': ('A3', 'D4', 'F#4', 'A4')}
@@ -485,7 +494,10 @@ def lab_ch8_road(p=None):
                 m.add('bass', st + q * 0.5, v_bass(f, 0.45 * m.beat, 0.9 if q % 2 == 0 else 0.7))
         # 細かい音型（A から）：和音の音を16分で上下、左右交互
         if b < 4:   # 前奏：声のようなパッドが和音を唱え、細かい音型が暗く始まる
-            for nn in vo[1:]: m.add('choir', st, v_choir(hz(nn), 4 * m.beat * 0.98, 0.75))
+            if org:   # 修行僧が低く和音をハミングで唱える
+                for j, nn in enumerate(vo): m.add('chant', st, OB.monk_chant(hz(nn) / 2, 4 * m.beat * 0.98, 0.9 if j == 0 else 0.75, 'o', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, -0.1, 0.1, 0.3)[j])
+            else:
+                for nn in vo[1:]: m.add('choir', st, v_choir(hz(nn), 4 * m.beat * 0.98, 0.75))
             tones = [hz(x) * 2 for x in vo]
             for i, k in enumerate([0, 1, 2, 3, 2, 1, 2, 3]):
                 m.add('pluck', st + i * 0.5, v_pluck(tones[k], 0.6 + 0.15 * b), pan=-0.45 if i % 2 == 0 else 0.45)
@@ -498,6 +510,11 @@ def lab_ch8_road(p=None):
         if b >= 2:
             kq = [0, 2] + ([2.75] if sec == 'A' else []) + ([2.75, 3.5] if sec == 'B' else []) + ([1, 3] if sec == 'C' else [])
             for q in kq: m.kick('kick', st + q, d_kick(1.0 if q in (0, 2) else 0.7))
+            if org:   # 大太鼓がキックの頭に重なり、胸を叩く音がクラップに重なる
+                for q in ((0, 2) if sec == 'C' else (0,)): m.add('tdrum', st + q, OB.temple_drum(1.0 if q == 0 else 0.8))
+                if b >= 4:
+                    for q in (1, 3): m.add('slap', st + q, OB.body_slap(1.0))
+                    if sec == 'C': m.add('slap', st + 3.5, OB.body_slap(0.6))
             if b >= 4:
                 for q in (1, 3): m.add('clap', st + q, d_clap(1.0))
             step = 0.25 if sec in ('B', 'C') else 0.5
@@ -506,7 +523,10 @@ def lab_ch8_road(p=None):
                 hp_ = 0.4 if i % 2 else -0.15   # 左右に少し振り分ける
                 if q % 1 == 0.5 and sec != 'intro': m.add('hat', st + q, d_hat(0.7, True), pan=0.45)
                 else: m.add('hat', st + q, d_hat(1.0 if q % 1 == 0.5 else 0.55), pan=hp_)
-        if b in (4, 12, 20): m.add('fx', st, d_crash(1.0))
+        if b in (4, 12, 20):
+            m.add('fx', st, d_crash(0.6 if org else 1.0))
+            if org:   # 場面の頭：大銅鑼と、ベースの下で大ラッパ
+                m.add('gong', st, OB.gong(1.0)); m.add('horn', st, OB.dungchen(hz(BASS[c]), 7.8 * m.beat, 1.0))
         if b == 19: m.add('fx', st, d_riser(4 * m.beat, 1.0))
         if b == 11:
             for i, f in enumerate((110, 98, 82, 73)): m.add('kick', st + 3 + i * 0.25, d_tom(f, 0.7))
@@ -519,11 +539,29 @@ def lab_ch8_road(p=None):
     C = [(0, 'D6', 2), (2, 'C6', 1), (3, 'Bb5', 1), (4, 'C6', 2), (6, 'G5', 1), (7, 'C6', 1), (8, 'Bb5', 2), (10, 'A5', 1), (11, 'G5', 1), (12, 'F#5', 4)]
     for base, mel in ((16, A1 + A2), (48, B), (80, C)):
         for q, nn, l in mel:
-            m.add('lead', base + q, v_lead(hz(nn), l * m.beat * 0.92, 0.85 if base == 80 else 1.0))
-    for q, nn, l in C:   # C：声のようなパッドが1オクターブ下で旋律を重ねる（皆で讃える）
-        m.add('choir', 80 + q, v_choir(hz(nn) / 2, l * m.beat * 0.95, 1.0))
+            if org:   # A は葦笛だけ（巡礼者の声）、B からシンセの主旋律が加わり、葦笛は1オクターブ下で寄り添う
+                m.add('duduk', base + q, OB.duduk(hz(nn) / 2, l * m.beat * 0.95, 1.0 if base == 16 else 0.7))
+                if base != 16: m.add('lead', base + q, v_lead(hz(nn), l * m.beat * 0.92, 0.85 if base == 80 else 1.0))
+            else:
+                m.add('lead', base + q, v_lead(hz(nn), l * m.beat * 0.92, 0.85 if base == 80 else 1.0))
+    if org:   # C：修行僧の聖歌（4声の和音）で皆が讃える
+        for b in range(20, 24):
+            vo = V[plan[b]]
+            for j, nn in enumerate(vo): m.add('chant', b * 4, OB.monk_chant(hz(nn) / 2, 4 * m.beat * 0.98, 0.55 if j == 0 else 0.45, 'a', 4, 0.3 if j == 0 else 0.0), pan=(-0.35, -0.12, 0.12, 0.35)[j])
+    else:
+        for q, nn, l in C:   # C：声のようなパッドが1オクターブ下で旋律を重ねる（皆で讃える）
+            m.add('choir', 80 + q, v_choir(hz(nn) / 2, l * m.beat * 0.95, 1.0))
     x = m.render(make_ir(2.6), 0.75, p.get('duck_rev', 0.3), p.get('rev_level', 1.8))
     return m, x
+
+
+
+@song('lab_ch8_road_mix')
+def lab_ch8_road_mix(p=None):
+    """巡礼の道（これまでの楽器との組み合わせ）：lab_ch8_road と同じ作曲・ミックスに、8章の楽器（葦笛・修行僧の詠唱・大太鼓・胸を叩く音・大銅鑼・大ラッパ）を重ねる。
+    A は葦笛が巡礼者の声として歌い、B からシンセの主旋律が加わり、C は修行僧の聖歌（4声）で皆が讃える"""
+    q = dict(organic=True, pad=1.0, hat=0.55); q.update(p or {})
+    return lab_ch8_road(q)
 
 
 def main():
