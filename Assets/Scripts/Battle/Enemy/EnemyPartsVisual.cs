@@ -480,7 +480,8 @@ public class EnemyPartsVisual : MonoBehaviour
         {
             Vector2 s = sr.sprite.bounds.size;
             if (Mathf.Max(s.x, s.y) > Mathf.Min(s.x, s.y) * 1.8f && data.moveType == WeaponMoveType.Ranged
-                && (data.rangedMotion == RangedMotion.Throw || data.rangedMotion == RangedMotion.Sling)) return Grip.TwoHand;
+                && (data.rangedMotion == RangedMotion.Throw || data.rangedMotion == RangedMotion.Sling
+                    || (data.rangedMotion == RangedMotion.Recoil && data.weaponType == WeaponType.Defense))) return Grip.TwoHand;   // ★ 2026-11-12 投石器（反動の構え）も両手
         }
         return Grip.OneHand;
     }

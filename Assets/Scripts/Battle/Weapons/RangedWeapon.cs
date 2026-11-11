@@ -11,7 +11,7 @@ public class RangedWeapon : WeaponBase
     float lastShotTime = -99f;  // ★ 7章 投石紐
     SlingSpin sling;            // ★ 2026-11-12 投石紐の回転（弾は石の所から出す）
     // ★ 2026-11-11 投石紐の溜まり（0〜1。8秒で最大。SlingSpin が回転に使う）
-    public float IdleCharge01 => weaponData != null && weaponData.idleChargeMax > 1f ? Mathf.Clamp01((Time.time - lastShotTime) / 8f) : 0f;
+    public float IdleCharge01 => weaponData != null && weaponData.idleChargeMax > 1f ? Mathf.Clamp01((Time.time - lastShotTime) / SlingSpin.ChargeSeconds) : 0f;
     int shotCounter;            // ★ 2026-11-08 潮見の槍：何本目か
     bool guardPlaced;           // ★ 2026-11-08 深鉄の双刃斧：いま置いている
     bool lapFlying;   // ★ 2026-11-09 英霊の血輪：輪が飛んでいる間
@@ -50,7 +50,7 @@ public class RangedWeapon : WeaponBase
     // ★ 2026-11-02 7章 投石紐：撃たずに待った時間で力がたまる（8秒で最大）
     if (weaponData != null && weaponData.idleChargeMax > 1f && holdSource == null)
     {
-        float idle = Mathf.Clamp01((Time.time - lastShotTime) / 8f);
+        float idle = Mathf.Clamp01((Time.time - lastShotTime) / SlingSpin.ChargeSeconds);   // 2026-11-12 8秒→5秒
         damage *= Mathf.Lerp(1f, weaponData.idleChargeMax, idle);
         if (idle > 0.5f) SkillFx.Burst(transform.position, 0.2f, 1f + idle, new Color(1f, 0.9f, 0.6f, 0.7f), 0.25f);
         lastShotTime = Time.time;

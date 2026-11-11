@@ -41,9 +41,9 @@ public class EnemyWeapon : MonoBehaviour
 
     private float attackTimer = 0f;
     // ★ 2026-11-11 投石紐（idleChargeMax）：プレイヤーと同じく、撃たずに待った時間で威力が上がる（8秒で最大）。
-    //   敵は間隔が決まっているので、撃てるようになってからも 3〜8 秒のどこかまで待ってから放つ（待った分だけ強い石）
+    //   敵は間隔が決まっているので、撃てるようになってからも 2〜5 秒のどこかまで待ってから放つ（待った分だけ強い石。2026-11-12 満タン5秒）
     float lastShotTime = -99f, chargeWait = 4f;
-    public float IdleCharge01 => weaponData != null && weaponData.idleChargeMax > 1f ? Mathf.Clamp01((Time.time - lastShotTime) / 8f) : 0f;
+    public float IdleCharge01 => weaponData != null && weaponData.idleChargeMax > 1f ? Mathf.Clamp01((Time.time - lastShotTime) / SlingSpin.ChargeSeconds) : 0f;
     public void DelayAttack(float seconds) => attackTimer -= seconds;   // ★ 2026-11-08 魔法剣：次の攻撃を遅らせる
     private Transform player;
     private SpriteRenderer weaponSprite;
@@ -63,7 +63,7 @@ public class EnemyWeapon : MonoBehaviour
 
         attackTimer = Random.Range(0f, attackCooldown);
         lastShotTime = Time.time - attackTimer;   // 溜めは出た時から始まる
-        chargeWait = Random.Range(3f, 8f);
+        chargeWait = Random.Range(2f, 5f);   // 2026-11-12 満タン5秒に合わせて
     }
 
     void SetupWeaponVisual()
@@ -380,7 +380,7 @@ public class EnemyWeapon : MonoBehaviour
                 damage *= Mathf.Lerp(1f, weaponData.idleChargeMax, idle);
                 if (idle > 0.5f) SkillFx.Burst(from, 0.2f, 1f + idle, new Color(1f, 0.9f, 0.6f, 0.7f), 0.25f);
                 lastShotTime = Time.time;
-                chargeWait = Random.Range(3f, 8f);
+                chargeWait = Random.Range(2f, 5f);   // 2026-11-12 満タン5秒に合わせて
             }
             // ★ 2026-11-10 狩猟弓：遠いほど威力が上がる（プレイヤーと同じ。射程いっぱいで distancePowerMax 倍）
             if (weaponData != null && weaponData.distancePowerMax > 1f && attackRange > 0.01f)

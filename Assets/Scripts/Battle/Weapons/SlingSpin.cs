@@ -15,6 +15,7 @@ public class SlingSpin : MonoBehaviour
     public System.Func<float> windup;     // 放つ動きの進み 0〜1。動いていない時は負（null でもよい）
     public System.Func<Vector2> aim;      // 放つ向き（放つ動きの始まりで一度読む）
     const float MaxSpeed = 800f;          // 満タンの回転（度/秒）。2026-11-12 1080 から少し遅く
+    public const float ChargeSeconds = 5f; // ★ 2026-11-12 満タンまでの秒数（8→5。プレイヤー・敵の両方がこれを使う）
     const float GripFromTop = 0.06f;      // 持ち手：絵の上端から絵の高さのこの割合だけ下
     const float StoneFromBottom = 0.12f;  // 石：絵の下端から絵の高さのこの割合だけ上
 
@@ -56,15 +57,17 @@ public class SlingSpin : MonoBehaviour
                 windDelta = Mathf.Repeat(target - windStart, 360f) + 360f;
             }
             float e = Mathf.Clamp01(w) * Mathf.Clamp01(w);
-            angle = Mathf.Repeat(windStart + windDelta * e, 360f);
-            speed = 0f;   // 放った後は止まる（溜まるとまた回り出す）
+            float next = Mathf.Repeat(windStart + windDelta * e, 360f);
+            // ★ 2026-11-12 慣性：放った後は、その時の速さから滑らかに止まる（以前はピタッと止まっていた）
+            if (dt > 0f) speed = Mathf.Repeat(next - angle, 360f) / dt;
+            angle = next;
         }
         else
         {
             winding = false;
             // 回転：溜まるほど速く（放った直後は 0 へすっと戻る）
             float want = MaxSpeed * c * c;
-            speed = Mathf.MoveTowards(speed, want, (want < speed ? 4000f : 1500f) * dt);
+            speed = Mathf.MoveTowards(speed, want, (want < speed ? 2200f : 1500f) * dt);   // 2026-11-12 減速をゆるく（慣性）
             angle = Mathf.Repeat(angle + speed * dt, 360f);
         }
 

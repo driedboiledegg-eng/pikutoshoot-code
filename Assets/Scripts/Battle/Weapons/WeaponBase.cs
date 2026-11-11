@@ -612,10 +612,13 @@ public abstract class WeaponBase : MonoBehaviour
     {
         // ★ 2026-11-05 近接武器は、長押しで手元に集めている間は普通の攻撃をしない（離した時の薙ぎ払いだけ）。
         //   「集める＝力を溜める」を見せるため。遠距離は溜め中も普通の弾を撃つ（射程の短い武器の個性）
-        if (InvertHoldRadius && HasPlayerHold && IsHoldInput) return;
+        //   ★ 2026-11-12 投石紐（idleChargeMax）は遠距離でも、長押しの間は撃たない（待って溜める武器なので、長押しで溜められる）
+        if (HoldWait) return;
         currentTarget = FindNearestEnemy();
         if (currentTarget != null) EnterFiring();
     }
+
+    bool HoldWait => HasPlayerHold && IsHoldInput && (InvertHoldRadius || (weaponData != null && weaponData.idleChargeMax > 1f));
 
     void UpdateFiring()
     {
@@ -635,6 +638,7 @@ public abstract class WeaponBase : MonoBehaviour
         if (stateTimer >= chargingDuration + extraChargingTime)
         {
             extraChargingTime = 0f;
+            if (HoldWait) { ChangeState(WeaponState.Ready); return; }   // ★ 2026-11-12 投石紐は長押しの間は撃たない
             currentTarget = FindNearestEnemy();
             if (currentTarget != null) EnterFiring();
             else ChangeState(WeaponState.Ready);
