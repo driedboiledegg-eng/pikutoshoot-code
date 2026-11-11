@@ -3683,6 +3683,49 @@ def sketch_ch10_village_c(p=None):
     return image(116, 4, prog, mel, cfg, extra)
 
 
+# ── 10章ステージ2・5（朽ちた集落の外れ・集落の広場）の戦闘（2026-11-11 開発者が選んだ：案C 衛星の踊り）──
+V10_PROG = ['Em', 'C', 'Am', 'B', 'Em', 'C', 'F#m7b5', 'B7', 'C', 'A#dim', 'Em', 'B']
+V10_MEL = [(0, 'B4', 1), (1, 'E5', 1), (2, 'G5', 1), (3, 'A#5', 1), (4, 'B5', 2), (6, 'G5', 1), (7, 'E5', 1), (8, 'A5', 1), (9, 'C6', 1), (10, 'B5', 1), (11, 'A5', 1), (12, 'F#5', 2), (14, 'D#5', 2),
+           (16, 'E5', 1), (17, 'G5', 1), (18, 'B5', 1), (19, 'A#5', 1), (20, 'G5', 2), (22, 'E5', 2), (24, 'C5', 1), (25, 'E5', 1), (26, 'A5', 1), (27, 'F#5', 1), (28, 'D#5', 4),
+           (32, 'E5', 1), (33, 'G5', 1), (34, 'C6', 2), (36, 'A#5', 1), (37, 'G5', 1), (38, 'E5', 1), (39, 'C#5', 1), (40, 'B4', 1), (41, 'E5', 1), (42, 'G5', 2), (44, 'F#5', 2), (46, 'D#5', 2)]
+V10_RING = [(0, 'C5', 2), (2, 'E5', 2), (4, 'A5', 3), (7, 'G5', 1), (8, 'G5', 2), (10, 'B5', 2), (12, 'E5', 4),
+            (16, 'E5', 2), (18, 'G5', 2), (20, 'A#5', 2), (22, 'E5', 2), (24, 'F#5', 2), (26, 'D#5', 2), (28, 'B4', 4)]   # 広場の輪
+V10_END = [(0, 'E5', 2), (2, 'G5', 2), (4, 'E5', 2), (6, 'C#5', 2), (8, 'D#5', 4), (12, 'F#5', 2), (14, 'D#5', 2)]
+
+
+@song('bgm_battle_ch10_village')
+def bgm_battle_ch10_village(p=None):
+    """衛星の踊り（10章ステージ2・5 朽ちた集落の外れ・集落の広場）：ホの短調（ハンガリーの短調：A♯・D♯）・116・4拍子・28小節（約58秒）。大戦の前の集落を人工精霊が使っている。2つの軌道の粒が同じ形を少しずらして追いかけ合い（2つの衛星）、血の脈とキック、3拍目の手拍子で不気味に踊る。
+    【進行と感情】
+      前奏 1〜4     i–♭VI–iv–V：2つの衛星と血の脈。旋律はまだ無い
+      主題 5〜16    i–♭VI–iv–V ／ i–♭VI–ii°7–V7 ／ ♭VI–♯iv°（A♯dim）–i–V：星のテルミンが増4度（A♯）を通って上がる
+      広場の輪 17〜24 iv–iv–i–i–♭VI–♯iv°–V–V：魔力の声が新しい旋律を歌い、テルミンはかすかに。輪になって回るような長い音
+      終わり 25〜28 ♭VI–♯iv°–V7–V：導音 D♯5 から頭へ
+    【旋律】B4→E5→G5→A♯5→B5 と増4度を通って上がる。C6 まで
+    【音色】矩形波のパッド・サイン波のキックと手拍子。10章の楽器：星のテルミン・魔力の声・軌道の粒（2つの衛星）・血の脈・星の時計・逆回しの風"""
+    prog = ['Em', 'C', 'Am', 'B'] + V10_PROG + ['Am', 'Am', 'Em', 'Em', 'C', 'A#dim', 'B', 'B'] + ['C', 'A#dim', 'B7', 'B']
+    mel = [(16 + q, nn, l) for q, nn, l in V10_MEL] + [(64 + q, nn, l) for q, nn, l in V10_RING] + [(96 + q, nn, l) for q, nn, l in V10_END]
+
+    def extra(m, b, st, cf, cn):
+        for i in range(8):
+            f = cf[(0, 1, 2, 1)[i % 4]] * 4
+            m.add('pluck', st + i * 0.5, p_orbit(f, 0.42 if i % 4 == 0 else 0.3), pan=-0.5)
+            m.add('pluck', st + i * 0.5 + 0.75, p_orbit(f * 1.5 if f * 1.5 < hz('E6') else f * 0.75, 0.25), pan=0.5)   # もう1つの衛星
+        for q in (0, 1.5): m.add('orgd', st + q, p_blood_pulse(0.65))
+        for i in range(8): m.add('orgd', st + i * 0.5, p_tick(0.3 if i % 2 else 0.15), pan=(0.3, -0.3)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[1] * 2, 3.9 * m.beat, 1.2 if b < 4 else 0.45, 'o'), pan=0.2)
+        if b in (3, 15, 23): m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.35))
+
+    def double(m, q, f, l):
+        if 64 <= q < 96:   # 広場の輪：魔力の声が旋律
+            m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 1.05, 'u' if f < hz('E5') else 'o'), pan=-0.1); m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.22), pan=0.25)
+        else: m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-1 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.24, kicks=[0, 2.5], claps=[2], clap=0.3, hat_step=0, hat=0.0,
+               rev=(2.8, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, duck_pad=0.15, pluck=0.4, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(116, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
