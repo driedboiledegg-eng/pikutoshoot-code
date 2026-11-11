@@ -9764,6 +9764,95 @@ def bgm_boss_ch7_s8():
     return s.render(0.38, 2.6)
 
 
+# ── 7章ステージ12（対等の卓）のボス「島のリーダー」の試作。島で一番強いわけではないが、カリスマと人柄で皆に慕われる中年の男（少し猫背）。彼の言う通りにして犯罪も飢餓も減った。他国との交渉役に選ばれるほど頭が回り、普段は子供に勉強を教えている。軽い双刃の手数で攻め、固有の領域「対等の卓」を開く。族長たちの広場（12拍）から2秒で入れ替わり、別の拍子で ──
+def twin_blades(s, t, notes, step=0.5, v=0.2):
+    """先読みの双刃：2台の木琴が左右で交互に細かく刻む（和音の音で）"""
+    for i, nn in enumerate(notes): s.add(t + i * step, balafon(hz(nn) * 4, v * (1.15 if i % 2 == 0 else 1.0)), -0.35 if i % 2 == 0 else 0.35)
+
+
+@song('sketch_ch7_boss12_a')
+def sketch_ch7_boss12_a():
+    """A 対等の卓：落ち着いて張りつめた5拍子（3＋2・160）。双刃の木琴が左右で休みなく刻み、割れ目太鼓と足踏みが3＋2で進む。リーダーの旋律は弓の弦と木琴が気高く歌い、後半は「対等の卓」が開いて、足踏みが全部の拍で同じ強さに（皆が対等に）、旋律が高く（イのドリア）"""
+    s = Song(160, 16, beats=5)
+    prog = [('A2', 'C3', 'E3'), ('A2', 'C3', 'E3'), ('G2', 'B2', 'D3'), ('D3', 'F#3', 'A3')]
+    for b in range(16):
+        st = b * 5; ch = prog[b % 4]; r = hz(ch[0]); table = b >= 12
+        tones = [ch[0], ch[2], ch[1], ch[2], ch[0], ch[1], ch[2], ch[1], ch[0], ch[2]]
+        twin_blades(s, st, tones, 0.5, 0.2 * (1.3 if b < 4 else 1.0))
+        if table:
+            for q in range(5): s.add(st + q, stomp(0.42), 0.0)
+            for q in (1, 3): s.add(st + q, clap(0.28), 0.1)
+        else:
+            s.add(st, stomp(0.52), 0.0); s.add(st + 3, stomp(0.44), 0.0); s.add(st + 1.5, stomp(0.28), 0.0)
+            s.add(st + 2, clap(0.3), 0.1); s.add(st + 4, clap(0.3), 0.1)
+        for q, f, v in ((0, 1.0, 0.34), (1, 1.5, 0.22), (2, 1.33, 0.26), (3, 1.0, 0.32), (4, 1.5, 0.24)): s.add(st + q, logdrum(r * f, v), -0.25)
+        s.add(st, pizz(r / 2, 0.55), 0.0); s.add(st + 3, pizz(hz(ch[2]) / 2, 0.42), 0.0)
+        if b % 4 == 0: s.add(st, didgeridoo(hz('A1') * 2, 19.8 * s.beat, 0.22, 1.2, 1.2), 0.0)
+    mel = [(0, 'E4', 3), (3, 'A4', 2), (5, 'G4', 2), (7, 'E4', 1), (8, 'D4', 2), (10, 'B3', 3), (13, 'D4', 2), (15, 'F#4', 3), (18, 'A4', 2),
+           (20, 'C5', 3), (23, 'B4', 2), (25, 'A4', 2), (27, 'G4', 1), (28, 'E4', 2), (30, 'D4', 3), (33, 'G4', 2), (35, 'F#4', 3), (38, 'D4', 2)]
+    for k, base in enumerate((20, 60)):
+        for p, nn, l in mel:
+            if base + p >= 80: break
+            o = 1 if k == 0 else 2
+            s.add(base + p, balafon(hz(nn) * o, 0.44 if k == 0 else 0.36), 0.1)
+            if l >= 2: s.add(base + p + 1, balafon(hz(nn) * o, 0.24), 0.1)
+            s.add(base + p, berimbau(hz(nn) * o / 2, 0.3, 'open'), -0.15)
+    return s.render(0.36, 2.6)
+
+
+@song('sketch_ch7_boss12_b')
+def sketch_ch7_boss12_b():
+    """B 慕われる者：駆ける速い2拍子（184）。リーダーが木琴で呼びかけると、島の皆が足踏み・クラップ・低い男たちの声で答える（皆に慕われる人柄）。双刃が合間を細かく埋め、だんだん呼びかけと答えが重なって一つに（ニの短調）"""
+    s = Song(184, 32, beats=2)
+    prog = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('Bb2', 'D3', 'F3'), ('C3', 'E3', 'G3'), ('D3', 'F3', 'A3'), ('G2', 'Bb2', 'D3'), ('A2', 'C#3', 'E3'), ('A2', 'C#3', 'E3')]
+    calls = [['D5', 'F5', 'A5', 'G5'], ['F5', 'E5', 'D5', 'C5'], ['A5', 'G5', 'F5', 'E5'], ['D5', 'E5', 'C#5', 'A4']]
+    for b in range(32):
+        st = b * 2; ch = prog[(b // 2) % 8]; r = hz(ch[0]); late = b >= 16
+        s.add(st, stomp(0.5), 0.0); s.add(st + 1, clap(0.28), 0.1)
+        for q, f, v in ((0, 1.0, 0.32), (0.5, 1.5, 0.18), (1, 1.33, 0.26), (1.5, 1.5, 0.18)): s.add(st + q, logdrum(r * 2 * f, v), -0.3)
+        s.add(st, pizz(r / 2, 0.55), 0.0)
+        k = (b // 2) % 4
+        if b % 2 == 0 or late:   # リーダーの呼びかけ
+            for i, nn in enumerate(calls[k]): s.add(st + i * 0.5, balafon(hz(nn) / (1 if b >= 8 else 2), (0.42 if b < 16 else 0.36) if b % 2 == 0 else 0.2), 0.2)
+        if b % 2 == 1:   # 皆の答え
+            for q in (0, 0.5): s.add(st + q, stomp(0.42), 0.0)
+            for q in (1, 1.5): s.add(st + q, clap(0.34), 0.0)
+            s.add(st, dwarf_choir(hz(ch[0]), 1.8 * s.beat, 0.16, 'o'), -0.1); s.add(st, dwarf_choir(hz(ch[2]), 1.8 * s.beat, 0.12, 'o'), 0.1)
+        else:
+            twin_blades(s, st + 0.25, [ch[2], ch[1], ch[0], ch[1]], 0.5, 0.16)
+        if b % 8 == 0: s.add(st, didgeridoo(r, 15.8 * s.beat, 0.22, 1.5, 1.2), 0.0)
+    return s.render(0.36, 2.6)
+
+
+@song('sketch_ch7_boss12_c')
+def sketch_ch7_boss12_c():
+    """C 先生の教え：引き締まった4拍子（152）。子供に教える素朴な歌（弓の弦がやさしく）が、双刃の16分の刻みと割れ目太鼓に乗って、和音を変えながら暗く鋭く展開していく（頭の回る交渉役）。最後は明るい和音で、彼が島にもたらした希望のように高らかに（ホの短調 → トの長調）"""
+    s = Song(152, 16)
+    prog = [('E2', 'G2', 'B2'), ('C3', 'E3', 'G3'), ('A2', 'C3', 'E3'), ('B2', 'D#3', 'F#3')]
+    hope = [('G2', 'B2', 'D3'), ('D3', 'F#3', 'A3'), ('C3', 'E3', 'G3'), ('D3', 'F#3', 'A3')]
+    for b in range(16):
+        st = b * 4; ch = (prog if b < 12 else hope)[b % 4]; r = hz(ch[0])
+        twin_blades(s, st, [ch[(0, 2, 1, 2)[i % 4]] for i in range(16)], 0.25, 0.13 * (1.3 if b < 4 else 1.0))
+        s.add(st, stomp(0.5), 0.0); s.add(st + 1.5, stomp(0.34), 0.0); s.add(st + 2.5, stomp(0.4), 0.0)
+        for q in (1, 3): s.add(st + q, clap(0.3), 0.1)
+        for q, f, v in ((0, 1.0, 0.32), (0.75, 1.0, 0.2), (1.5, 1.5, 0.24), (2, 1.0, 0.3), (2.75, 1.33, 0.2), (3.5, 1.5, 0.22)): s.add(st + q, logdrum(r * 2 * f, v), -0.3)
+        s.add(st, pizz(r / 2, 0.55), 0.0); s.add(st + 2, pizz(hz(ch[2]) / 2, 0.42), 0.0)
+        s.add(st, didgeridoo(r * 2, 3.8 * s.beat, 0.16, 1.8), 0.0)
+    lesson = [(0, 'E4', 1), (1, 'G4', 1), (2, 'A4', 1), (3, 'G4', 1), (4, 'E4', 1), (5, 'D4', 1), (6, 'E4', 2), (8, 'G4', 1), (9, 'A4', 1), (10, 'B4', 1), (11, 'A4', 1), (12, 'G4', 1), (13, 'F#4', 1), (14, 'B3', 2)]   # 子供に教える素朴な歌
+    for p, nn, l in lesson: s.add(p, berimbau(hz(nn) / 2, 0.5, 'open'), 0.0); s.add(p, balafon(hz(nn), 0.3), 0.1)
+    dev = [(0, 'E5', 1), (1, 'G5', 0.5), (1.5, 'A5', 0.5), (2, 'B5', 1), (3, 'A5', 1), (4, 'G5', 1), (5, 'E5', 0.5), (5.5, 'D5', 0.5), (6, 'E5', 2),
+           (8, 'C5', 1), (9, 'E5', 0.5), (9.5, 'G5', 0.5), (10, 'A5', 1), (11, 'G5', 1), (12, 'F#5', 1), (13, 'D#5', 0.5), (13.5, 'E5', 0.5), (14, 'F#5', 2)]
+    for base, v in ((16, 0.44), (32, 0.4)):
+        for p, nn, l in dev:
+            s.add(base + p, balafon(hz(nn) / (2 if base == 16 else 1), v), 0.1)
+            if l >= 1: s.add(base + p + 0.5, balafon(hz(nn) / (2 if base == 16 else 1), v * 0.5), 0.1)
+            s.add(base + p, berimbau(hz(nn) / 4, 0.24, 'open'), -0.15)
+    for p, nn, l in lesson:   # 13〜16：希望（同じ素朴な歌を、トの長調で高らかに）
+        f = hz(nn) * (2 ** (3 / 12))
+        s.add(48 + p, balafon(f * 2, 0.36), 0.1); s.add(48 + p, balafon(f, 0.28), -0.1); s.add(48 + p, berimbau(f / 2, 0.32, 'open'), -0.15)
+    return s.render(0.36, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
