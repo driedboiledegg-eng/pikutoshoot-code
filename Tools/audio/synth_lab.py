@@ -2769,6 +2769,50 @@ def sketch_ch9_boss4_c(p=None):
     return image(150, 5, prog, mel, cfg, extra)
 
 
+# ── 9章ステージ4のボス（山のような大亀）（2026-11-11 開発者が選んだ：案C 島のような大亀）──
+T9_ROWS = [['F4', 'Bb4', 'Db5'], ['C5', 'Bb4', 'F4'], ['Gb4', 'Bb4', 'Db5'], ['Eb5', 'C5', 'Ab4'], ['Bb4', 'Db5', 'F5'], ['Gb5', 'Eb5', 'Bb4'],
+           ['A4', 'C5', 'F5'], ['Eb5', 'C5', 'A4'], ['Bb4', 'Db5', 'Gb5'], ['Ab5', 'Eb5', 'C5'], ['Db5', 'F5', 'Bb5'], ['A5', 'F5', 'C5']]
+T9_QUAKE = [['Db5', 'Gb5', 'Bb5'], ['Ab5', 'Gb5', 'Db5'], ['C5', 'Eb5', 'Ab5'], ['Bb5', 'Ab5', 'Eb5'], ['Eb5', 'Gb5', 'Bb5'], ['Bb5', 'Gb5', 'Eb5'], ['C5', 'F5', 'A5'], ['C6', 'A5', 'F5']]   # 山崩し
+T9_END = [['Db5'], ['Eb5'], ['F5'], ['C5', 'A4']]   # 終わり：合唱が長く
+
+
+@song('bgm_boss_ch9_s4')
+def bgm_boss_ch9_s4(p=None):
+    """島のような大亀（9章ステージ4のボス 山のような大亀）：変ロの短調・5拍子（3＋2）・150・28小節（約56秒）。湖に浮かぶ島そのものと戦う大きさ。竜に仕える民の合唱（4声）が旋律を力強く歌い、竜の角笛が1オクターブ下で重ねる。キックと大地の太鼓が3＋2の頭で前へ押し、低い弦が短く打ち込む。章の基本の曲（山頂の巣へ・72）から2秒で切り替わる。
+    【進行と感情】
+      前奏 1〜4     i–i–♭VI–V：角笛の和音の打ち込みとキック・太鼓
+      主題 5〜16    i–i–♭VI–♭VII ／ i–iv–V–V ／ ♭VI–♭VII–i–V：島のような巨体への畏れ。合唱が旋律
+      山崩し 17〜24 ♭VI–♭VI–♭VII–♭VII–iv–iv–V–V：踏みつけ。角笛と巨木の笛が旋律、合唱はハミング、太鼓が5拍すべてで。C6 で頂点
+      終わり 25〜28 ♭VI–♭VII–V–V：合唱が1小節ずつ長くのばし、導音 A4 から頭へ
+    【旋律】3＋2の「長・短・長」。F4→B♭4→D♭5 と上がり、B♭5 で頂点
+    【音色】暗いスーパーソウ・サイン波のキック・三角波のはじき。竜に仕える民の合唱（4声）・竜の角笛・巨木の笛・低い弦の合奏（打ち込み）・大地の太鼓"""
+    prog = ['Bbm', 'Bbm', 'Gb', 'F'] + ['Bbm', 'Bbm', 'Gb', 'Ab', 'Bbm', 'Ebm', 'F', 'F', 'Gb', 'Ab', 'Bbm', 'F'] + ['Gb', 'Gb', 'Ab', 'Ab', 'Ebm', 'Ebm', 'F', 'F'] + ['Gb', 'Ab', 'F', 'F']
+    mel = [n for b, row in enumerate(T9_ROWS + T9_QUAKE + T9_END) for n in _c9_bar(b + 4, row)]
+
+    def extra(m, b, st, cf, cn):
+        quake = 16 <= b < 24
+        for q, v in ((0, 1.0), (3, 0.8)) if not quake else ((0, 1.0), (1, 0.45), (2, 0.6), (3, 0.85), (4, 0.55)): m.add('orgd', st + q, p_giant_drum(v))
+        for q in (0, 3):
+            for j, f in enumerate(cf): m.add('org2', st + q, v_low_strings(f, 0.6 * m.beat, 0.5), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b < 4:   # 前奏：角笛の和音の打ち込み
+            for q, v, l in ((0, 1.0, 2.8), (3, 0.8, 1.8)):
+                for j, f in enumerate(cf): m.add('org1', st + q, p_dragon_horn(f, l * m.beat, v), pan=(-0.3, 0.0, 0.3)[j % 3])
+            for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f * 2, 4.9 * m.beat, 0.6), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if quake and b % 2 == 0: harm_choir(m, 'org2', st, cf[2] * 2, cf, 9.6 * m.beat, 0.5, 'o')   # 合唱のハミング
+        if b == 16: m.add('fx', st, p_thunder(0.45), pan=0.3)
+
+    def double(m, q, f, l):
+        if 80 <= q < 120:   # 山崩し：角笛と笛
+            m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.75), pan=-0.2); m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 0.6), pan=0.25)
+            return
+        harm_choir(m, 'org1', q, f, chord(prog[int(q // 5)]), l * m.beat * 0.95, 1.4 if f < hz('C5') else 1.1 if f < hz('F5') else 0.85, 'a')
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.6), pan=-0.2)
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 1.4, 1), (1.5, 0.45, 1), (3, 0.9, 1), (4, 0.45, 1)], kicks=[0, 3], claps=[], hat_step=0.5, hat=0.15,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, duck_pad=0.15, arp=(0.5, [0, 1, 2, 1, 2], 4), pluck=0.3, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(150, 5, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
