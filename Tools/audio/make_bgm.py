@@ -9298,6 +9298,84 @@ def bgm_battle_ch7_volcano():
     return s.render(0.34, 2.6)
 
 
+# ── 7章ステージ9〜10（囚人の採石場・監獄の跡）の試作：島に流された人々が石を切らされた採石場と、崩れた石の監獄。流刑の歴史の重さ ──
+@song('sketch_ch7_prison_a')
+def sketch_ch7_prison_a():
+    """A 石切りの労働歌：重い4拍子（112）。2拍目と4拍目に割れ目太鼓が石を打つ槌のように鳴り、足踏みが重い。弓の弦が呼びかけると、皆が足踏みとクラップで答える労働歌。低い木琴が暗い旋律を、後半は高く（トの短調）"""
+    s = Song(112, 16)
+    prog = [('G2', 'Bb2', 'D3'), ('G2', 'Bb2', 'D3'), ('C3', 'Eb3', 'G3'), ('D3', 'F#3', 'A3')]
+    for b in range(16):
+        st = b * 4; ch = prog[b % 4]
+        for q in (1, 3): s.add(st + q, logdrum(hz(ch[0]), 0.4), 0.3); s.add(st + q, logdrum(hz(ch[0]) * 2.5, 0.2), 0.3)   # 石を打つ槌
+        s.add(st, stomp(0.56), 0.0); s.add(st + 2, stomp(0.46), 0.0)
+        for q in range(4): s.add(st + q, pizz(hz(ch[0]) / 2 * (1.5 if q == 2 else 1), 0.55 if q == 0 else 0.4), 0.0)
+        if b % 2 == 0:   # 弓の弦の呼びかけ
+            for q, f in ((0, 1.0), (0.5, 1.2), (1, 1.33), (1.5, 1.5), (2, 1.33)): s.add(st + q, berimbau(hz(ch[0]) * f, 0.48, 'open'), -0.2)
+        else:   # 皆の答え
+            for q in (0, 0.5, 1.5): s.add(st + q, stomp(0.42), 0.0)
+            for q in (1, 2, 3): s.add(st + q, clap(0.34), 0.1)
+        s.add(st, didgeridoo(hz(ch[0]), 3.8 * s.beat, 0.2, 1.0), 0.0)
+    mel = [(0, 'G4', 1.5), (1.5, 'Bb4', 0.5), (2, 'C5', 1), (3, 'D5', 1), (4, 'Eb5', 2), (6, 'D5', 2), (8, 'C5', 1.5), (9.5, 'Bb4', 0.5), (10, 'A4', 1), (11, 'F#4', 1), (12, 'G4', 4)]
+    for base, o in ((16, 0.5), (32, 1), (48, 1)):
+        for p, nn, l in mel:
+            for r in range(max(1, int(l))): s.add(base + p + r, balafon(hz(nn) * o, (0.6 if o < 1 else 0.38) if r == 0 else (0.38 if o < 1 else 0.24)), 0.1)
+            if o < 1: s.add(base + p, balafon(hz(nn), 0.3), 0.25)
+            if base == 48: s.add(base + p, balafon(hz(nn) * 2, 0.22), 0.25)
+    for b in range(4):
+        for q, v in ((0, 0.6), (1, 0.4), (2, 0.5), (3, 0.4)): s.add(b * 4 + q, balafon(hz(prog[b][(0, 2, 0, 1)[q]]) * 2, v), 0.1)
+    return s.render(0.32, 2.4)
+
+
+@song('sketch_ch7_prison_b')
+def sketch_ch7_prison_b():
+    """B 崩れた監獄：不安な5拍子（3＋2・138）。弓の弦が同じ音型を回り続け、割れ目太鼓が崩れた石壁に響くように左右で鳴る。唸る木の筒が低く続き、木琴が途切れ途切れの旋律。後半は足踏みとクラップが加わり、旋律が高く（ニの短調）"""
+    s = Song(138, 16, beats=5)
+    prog = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('Bb2', 'D3', 'F3'), ('A2', 'C#3', 'E3')]
+    for b in range(16):
+        st = b * 5; ch = prog[b % 4]
+        for q, kd in ((0, 'open'), (1, 'mute'), (1.5, 'mute'), (2, 'press'), (3, 'open'), (4, 'mute'), (4.5, 'press')): s.add(st + q, berimbau(hz(ch[0]), 0.3, kd), 0.2)
+        for q, f, pan in ((0, 1.0, 0.45), (1.5, 1.5, -0.45), (3, 1.0, 0.45), (4, 1.33, -0.45)): s.add(st + q, logdrum(hz(ch[0]) * f, 0.36), pan)
+        s.add(st, stomp(0.5), 0.0); s.add(st + 3, stomp(0.4), 0.0)
+        if b >= 8: s.add(st + 2, clap(0.3), 0.1); s.add(st + 4, clap(0.3), 0.1); s.add(st + 4.5, stomp(0.3), 0.0)
+        s.add(st, pizz(hz(ch[0]) / 2, 0.58), 0.0); s.add(st + 3, pizz(hz(ch[2]) / 2, 0.42), 0.0)
+        if b < 4:
+            for q, j, v in ((0, 0, 0.6), (1, 2, 0.4), (2, 1, 0.44), (3, 2, 0.52), (4, 1, 0.42)): s.add(st + q, balafon(hz(ch[j]) * 2, v), 0.1)
+            s.add(st + 2, clap(0.26), 0.1)
+    s.add(0, didgeridoo(hz('D2'), 80 * s.beat, 0.26, 0.9, 1.2), 0.0)
+    mel = [(0, 'A4', 2), (3, 'D5', 1), (4, 'C5', 1), (5, 'Bb4', 2), (8, 'A4', 2), (10, 'F4', 2), (13, 'G4', 1), (14, 'A4', 1), (15, 'Bb4', 2), (18, 'A4', 1), (19, 'G4', 1),
+           (20, 'A4', 2), (23, 'C#5', 2), (25, 'D5', 3), (28, 'E5', 1), (29, 'F5', 1), (30, 'E5', 2), (33, 'D5', 2), (35, 'C#5', 2), (37, 'A4', 3)]
+    for base, o in ((20, 1), (60, 2)):
+        for p, nn, l in mel:
+            if base + p >= 80: break
+            s.add(base + p, balafon(hz(nn) * o, 0.48 if o == 1 else 0.32), 0.15)
+            if l >= 2: s.add(base + p + 1, balafon(hz(nn) * o, 0.28 if o == 1 else 0.2), 0.15)
+            if o == 2: s.add(base + p, balafon(hz(nn), 0.2), -0.1)
+    return s.render(0.34, 2.6)
+
+
+@song('sketch_ch7_prison_c')
+def sketch_ch7_prison_c():
+    """C 脱獄の足音：駆ける3拍子（180）。足踏みが1拍目に、クラップが3拍目で追い立て、割れ目太鼓と弓の弦が交互に鳴って逃げる足音のように。木琴が速い旋律で駆け、後半は弓の弦と追いかけ合う（イの短調）"""
+    s = Song(180, 24, beats=3)
+    prog = [('A2', 'C3', 'E3'), ('A2', 'C3', 'E3'), ('F2', 'A2', 'C3'), ('E2', 'G#2', 'B2')]
+    for b in range(24):
+        st = b * 3; ch = prog[(b // 2) % 4]
+        s.add(st, stomp(0.54 if b % 2 == 0 else 0.42), 0.0); s.add(st + 2, clap(0.3), 0.1)
+        for q, f in ((0, 1.0), (1, 1.5), (2, 1.33)): s.add(st + q, logdrum(hz(ch[0]) * 2 * f, 0.3), -0.35)
+        for q, kd in ((0.5, 'mute'), (1.5, 'press'), (2.5, 'mute')): s.add(st + q, berimbau(hz(ch[0]), 0.26, kd), 0.35)
+        if b % 2 == 0: s.add(st, pizz(hz(ch[0]) / 2, 0.58), 0.0)
+        s.add(st + 1.5, pizz(hz(ch[2]) / 2, 0.38), 0.0)
+        if b % 2 == 0: s.add(st, didgeridoo(hz(ch[0]) * 2, 5.8 * s.beat, 0.18, 1.5), 0.0)
+        if b < 4:
+            for q in (0, 1, 2): s.add(st + q, balafon(hz(ch[q]) * 4, 0.24 if q == 0 else 0.18), 0.1)
+    mel = [(0, 'E5', 1), (1, 'A5', 1), (2, 'C6', 1), (3, 'B5', 2), (5, 'A5', 1), (6, 'G#5', 1), (7, 'A5', 1), (8, 'B5', 1), (9, 'E5', 3),
+           (12, 'F5', 1), (13, 'A5', 1), (14, 'C6', 1), (15, 'D6', 2), (17, 'C6', 1), (18, 'B5', 1), (19, 'A5', 1), (20, 'G#5', 1), (21, 'B5', 3)]
+    for p, nn, l in mel: s.add(12 + p, balafon(hz(nn) / 2, 0.46), 0.1)
+    for p, nn, l in mel: s.add(36 + p, balafon(hz(nn) / 2, 0.42), 0.1); s.add(36 + p + 1.5, berimbau(hz(nn) / 4, 0.36, 'open'), -0.2)
+    for p, nn, l in mel: s.add(60 + p, balafon(hz(nn), 0.36), 0.1); s.add(60 + p, balafon(hz(nn) / 2, 0.26), -0.1)
+    return s.render(0.3, 2.2)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
