@@ -9611,99 +9611,103 @@ def bgm_boss_ch7_s4():
     return s.render(0.38, 2.6)
 
 
-# ── 7章ステージ8のボス「鉄破の鍛冶王」と「砂海の賢者」（この大陸の、それぞれの分野の頂点）の試作。鍛冶王＝鉄を打ち破る鍛冶の王（金床を打つ槌）。賢者＝砂の海を知り尽くした賢者（ゆっくりした不思議な旋律）。密林の合図（4拍子・126）から2秒で入れ替わり、7章のどの曲とも違う拍子で、ボス戦の緊張を。音どうしは和音と途切れない低音で馴染ませる ──
-def anvil(f=620, vel=0.3):
-    """金床を槌で打つ「カーン」：硬い鉄の澄んだ響き（音程があり、和音に馴染む）。耳に刺さる帯は抑える"""
-    import make_se
-    d = 0.9; n = n_of(d); t = np.arange(n) / SR
-    x = np.zeros(n)
-    for r, a, tau in ((1.0, 1.0, 0.35), (2.0, 0.35, 0.22), (2.76, 0.5, 0.18), (4.1, 0.2, 0.08), (5.4, 0.12, 0.05)):
-        if f * r < 6000: x += a * np.sin(2 * np.pi * f * r * t + rng.uniform(0, 6.3)) * np.exp(-t / tau)
-    x[:n_of(0.004)] += lp(noise(0.004), 4000, 2) * 0.8   # 槌が当たる瞬間
-    x *= np.clip(t / 0.0005, 0, 1)
-    x = make_se.tame(x, 14)
-    x = sfxlib.room(x, 0.2, 0.25)[:n]
-    return lp(x, 3800, 2) / (np.abs(x).max() + 1e-9) * vel
+# ── 7章ステージ8のボス「鉄破の鍛冶王」と「砂海の賢者」（この大陸の、それぞれの分野の頂点）の試作。2026-11-10 開発者の注文：ボスは楽器を変え、ドワーフらしい金属の音（鍛冶王＝3章の金床と金管の角笛）と、エルフらしい森の音（賢者＝2章の笛・ダルシマー・エルフの声）を、7章の土台（足踏み・クラップ・割れ目太鼓・唸る木の筒）の上で。密林の合図（4拍子・126）から2秒で入れ替わり、7章のどの曲とも違う拍子で ──
+def anvil_f(ch):
+    """金床の音程を和音の音（500〜800Hz）にそろえる"""
+    f = hz(ch[0])
+    while f < 500: f *= 2
+    return f
 
 
-def forge(s, t, ch, v=1.0):
-    """鍛冶王の槌：金床（和音の音）と重い足踏みと低い割れ目太鼓を一緒に"""
-    s.add(t, anvil(hz(ch[0]) * 4, 0.3 * v), 0.15); s.add(t, stomp(0.4 * v), 0.0); s.add(t, logdrum(hz(ch[0]), 0.3 * v), 0.0)
+def smith_strike(s, t, ch, v=1.0):
+    """鍛冶王の槌：3章の金床（和音の音程）と重い足踏みと低い割れ目太鼓を一緒に"""
+    s.add(t, forge(0.32 * v, anvil_f(ch)), 0.15); s.add(t, stomp(0.4 * v), 0.0); s.add(t, logdrum(hz(ch[0]), 0.3 * v), 0.0)
+
+
+def smith_horn(s, t, ch, dur, v=0.14):
+    """鍛冶王の角笛：ドワーフの金管で和音を太く"""
+    for j, nn in enumerate(ch): s.add(t, brass(hz(nn), dur, v * (1.0 if j == 0 else 0.8)), (-0.15, 0.0, 0.15)[j])
 
 
 @song('sketch_ch7_boss8_a')
 def sketch_ch7_boss8_a():
-    """A 鉄と砂：力強い5拍子（3＋2・8分＝312）。3の所で鍛冶王が「カン・カン・カーン」と金床を打ち、2の所で砂が流れるように木琴が下る。賢者の旋律は弓の弦と唸る木の筒がゆっくり歌い、後半は木琴が高く重なる（ニのヒジャーズ＝ミ♭とファ♯）"""
+    """A 鉄と砂：力強い5拍子（3＋2・8分＝312）。3の所で鍛冶王が金床を「カン・カン・カーン」と打ち、角笛が和音を吹き鳴らす。2の所で砂が流れるようにダルシマーが下る。賢者の旋律はエルフの笛が歌い、エルフの声が後ろで包む（ニのヒジャーズ＝ミ♭とファ♯）"""
     s = Song(312, 20, beats=5)
     prog = [('D3', 'F#3', 'A3'), ('D3', 'F#3', 'A3'), ('Eb3', 'G3', 'Bb3'), ('D3', 'F#3', 'A3'), ('C3', 'Eb3', 'G3'), ('Bb2', 'D3', 'F3'), ('Eb3', 'G3', 'Bb3'), ('D3', 'F#3', 'A3')]
     for b in range(20):
         st = b * 5; ch = prog[b % 8]; r = hz(ch[0])
-        forge(s, st, ch, 1.0); s.add(st + 1, anvil(hz(ch[2]) * 2, 0.18), 0.15); forge(s, st + 2, ch, 0.8)
-        for i, nn in enumerate((ch[2], ch[1], ch[0], ch[1])): s.add(st + 3 + i * 0.5, balafon(hz(nn) * 4, 0.3 if i == 0 else 0.22), -0.2)   # 砂が流れる
+        smith_strike(s, st, ch, 1.0); s.add(st + 1, forge(0.16, anvil_f(ch) * 1.5), 0.2); smith_strike(s, st + 2, ch, 0.8)
+        smith_horn(s, st, ch, 2.8 * s.beat, 0.13 if b >= 4 else 0.17)
+        for i, nn in enumerate((ch[2], ch[1], ch[0], ch[1])): s.add(st + 3 + i * 0.5, dulcimer(hz(nn) * 4, 0.3 if i == 0 else 0.22), -0.25)   # 砂が流れる
         s.add(st + 3, clap(0.3), 0.1); s.add(st + 4, stomp(0.32), 0.0)
         for q, f in ((1, 1.5), (3.5, 1.33), (4.5, 1.5)): s.add(st + q, logdrum(r * 2 * f, 0.22), -0.3)
         s.add(st, pizz(r / 2, 0.5), 0.0)
         if b % 4 == 0: s.add(st, didgeridoo(hz('D2'), 19.8 * s.beat, 0.22, 1.0, 1.3), 0.0)
-        if b < 4: s.add(st, balafon(r * 2, 0.4), 0.1); s.add(st + 2, balafon(hz(ch[2]) * 2, 0.34), 0.1)
     sage = [(0, 'A4', 5), (5, 'Bb4', 3), (8, 'A4', 2), (10, 'F#4', 5), (15, 'G4', 3), (18, 'Eb4', 2), (20, 'D4', 5), (25, 'Eb4', 3), (28, 'F#4', 2), (30, 'A4', 10)]
     for k, base in enumerate((20, 60)):
         for p, nn, l in sage:
             if base + p >= 100: break
-            s.add(base + p, berimbau(hz(nn) / 2, 0.46, 'open'), -0.2)
-            for rr in range(2, l, 2): s.add(base + p + rr, berimbau(hz(nn) / 2, 0.22, 'press' if rr % 4 == 2 else 'open'), -0.2)
-            s.add(base + p, balafon(hz(nn) * (1 if k == 0 else 2), 0.4 if k == 0 else 0.34), 0.2)
-            if l >= 3: s.add(base + p + 1.5, balafon(hz(nn) * (1 if k == 0 else 2), 0.24), 0.2)
-    return s.render(0.36, 2.6)
+            l2 = min(l, 100 - base - p)
+            s.add(base + p, flute(hz(nn) * (1 if k == 0 else 2), l2 * s.beat * 0.92, 0.2 if k == 0 else 0.16), 0.15)
+            if k: s.add(base + p, flute(hz(nn), l2 * s.beat * 0.92, 0.1), -0.1)
+        for b in range(8): s.add(base + b * 5, choir(hz(prog[b][2]) * 2, 4.8 * s.beat, 0.1 if k == 0 else 0.12), -0.2)
+    return s.render(0.38, 2.6)
 
 
 @song('sketch_ch7_boss8_b')
 def sketch_ch7_boss8_b():
-    """B 鍛冶場の拍子：急き立てる7拍子（2＋2＋3・8分＝336）。鍛冶王の槌が2・2・3の頭で金床を打ち、割れ目太鼓と足踏みが火を吹くように。8小節目ごとに賢者が砂の渦を起こし、拍がゆるんで木琴と弓の弦の不思議な旋律が浮かぶ（ハの短調・ラ♮）"""
+    """B 鍛冶場の拍子：急き立てる7拍子（2＋2＋3・8分＝336）。鍛冶王の槌が2・2・3の頭で金床を打ち、角笛が低く同じ音型を吹き、足踏みと割れ目太鼓が火を吹くように。8小節目ごとに賢者が森の風を起こし、拍がゆるんでダルシマーと木の実の鳴子がきらめき、エルフの笛が不思議な旋律を（ハの短調・ラ♮）"""
     s = Song(336, 24, beats=7)
     prog = [('C3', 'Eb3', 'G3'), ('C3', 'Eb3', 'G3'), ('Ab2', 'C3', 'Eb3'), ('G2', 'B2', 'D3')]
     for b in range(24):
         st = b * 7; ch = prog[b % 4]; r = hz(ch[0]); sage = b % 8 >= 6
         if not sage:
-            for q, v in ((0, 1.0), (2, 0.7), (4, 0.85)): forge(s, st + q, ch, v)
+            for q, v in ((0, 1.0), (2, 0.7), (4, 0.85)): smith_strike(s, st + q, ch, v)
             for q, f, v in ((1, 1.5, 0.22), (3, 1.5, 0.22), (5, 1.33, 0.26), (6, 1.5, 0.24)): s.add(st + q, logdrum(r * 2 * f, v), -0.3)
             s.add(st + 6, clap(0.3), 0.1); s.add(st + 3, clap(0.2), -0.1)
-            for i, nn in enumerate(['C4', 'G4', 'Eb4', 'G4', 'C5', 'G4', 'Eb4']): s.add(st + i, balafon(hz(nn) * r / hz('C3'), (0.3 if i in (0, 2, 4) else 0.22) * (1.4 if b % 8 < 4 else 0.9)), -0.2)
-        else:   # 賢者の砂の渦：拍がゆるむ
-            s.add(st, sandstorm(7 * 60 / 336 * 1.2, 0.06), 0.0); s.add(st, stomp(0.42), 0.0); s.add(st, anvil(r * 4, 0.2), 0.15)
-            for i, nn in enumerate(['G5', 'Eb5', 'D5', 'B4', 'C5', 'A4', 'G4']): s.add(st + i, balafon(hz(nn), 0.34 - 0.02 * i), 0.3 - 0.1 * i)
-            for q in (0, 3.5): s.add(st + q, berimbau(r, 0.44, 'open'), -0.2)
+            g = (1.5, 1.5, 2.0, 2.0, 1.0, 1.0)[b % 8]
+            for q, nn, l in ((0, ch[0], 1.6), (2, ch[2], 1.6), (4, ch[1], 0.8), (5, ch[2], 0.8), (6, ch[0], 0.8)): s.add(st + q, brass(hz(nn), l * s.beat, 0.13 * g), -0.1)   # 角笛の音型
+        else:   # 賢者の森の風：拍がゆるむ
+            s.add(st, wind(7 * 60 / 336 * 1.2, 0.08), 0.0); s.add(st, stomp(0.42), 0.0); s.add(st, forge(0.2, anvil_f(ch)), 0.15)
+            for i, nn in enumerate(['G5', 'Eb5', 'D5', 'B4', 'C5', 'A4', 'G4']): s.add(st + i, dulcimer(hz(nn), 0.2 - 0.012 * i), 0.3 - 0.1 * i)
+            for q in (0.5, 1.5, 2.5, 3.5, 4.5, 5.5): s.add(st + q, shaker(0.05), 0.35)
+            s.add(st, choir(hz(ch[2]) * 2, 6.8 * s.beat, 0.11), -0.2)
             s.add(st + 4, clap(0.26), 0.1)
         s.add(st, pizz(r / 2, 0.5), 0.0)
         if b % 4 == 0: s.add(st, didgeridoo(hz('C2'), 27.8 * s.beat, 0.22, 1.2, 1.3), 0.0)
     mel = [(0, 'G4', 4), (4, 'Ab4', 3), (7, 'G4', 2), (9, 'F4', 2), (11, 'Eb4', 3), (14, 'D4', 4), (18, 'Eb4', 3), (21, 'F4', 2), (23, 'G4', 2), (25, 'B4', 3)]
-    for base, o in ((28, 1), (84, 1), (140, 2)):
+    for base, o in ((28, 1), (84, 2), (140, 2)):
         for p, nn, l in mel:
             if base + p >= 168: break
-            for rr in range(0, l, 2): s.add(base + p + rr, balafon(hz(nn) * o, (0.32 if o == 1 else 0.28) if rr == 0 else 0.18), 0.15)
-            s.add(base + p, berimbau(hz(nn) * o / 2, 0.2, 'open'), -0.15)
-    return s.render(0.36, 2.6)
+            s.add(base + p, flute(hz(nn) * o, l * s.beat * 0.9, 0.1 if o == 1 else 0.085), 0.15)
+            if base == 140: s.add(base + p, brass(hz(nn) / 2, l * s.beat * 0.9, 0.05), -0.15)   # 最後は角笛も一緒に
+    return s.render(0.38, 2.6)
 
 
 @song('sketch_ch7_boss8_c')
 def sketch_ch7_boss8_c():
-    """C 砂海の蜃気楼：うねる速い3拍子（192）。賢者が砂の海に蜃気楼を立てるように、木琴が3つと2つのずれる音型でゆらめき（3拍子の上に2の重なり）、唸る木の筒が低くうねる。4小節ごとに鍛冶王が「カン・カン・カーン」と3度打ち下ろし、空気が引き締まる（ロの短調・ドとミ♯の不思議な色）"""
+    """C 砂海の蜃気楼：うねる速い3拍子（192）。賢者が蜃気楼を立てるように、ダルシマーが3つ、リュートが2つのずれる音型でゆらめき（3拍子の上に2の重なり）、エルフの声が漂い、唸る木の筒が低くうねる。4小節ごとに鍛冶王が金床を3度打ち下ろし、角笛が吠えて空気が引き締まる（ロの短調・ドとミ♯の不思議な色）"""
     s = Song(192, 32, beats=3)
     prog = [('B2', 'D3', 'F#3'), ('B2', 'D3', 'F#3'), ('C3', 'E3', 'G3'), ('B2', 'D3', 'F#3'), ('A2', 'C#3', 'E3'), ('G2', 'B2', 'D3'), ('C3', 'E3', 'G3'), ('F#2', 'A#2', 'C#3')]
     for b in range(32):
-        st = b * 3; ch = prog[(b // 2) % 8]; r = hz(ch[0])
+        st = b * 3; ch = prog[(b // 2) % 8]; r = hz(ch[0]); g = 1.1 if b < 8 else 1.0
         s.add(st, stomp(0.46 if b % 2 == 0 else 0.34), 0.0); s.add(st + 2, clap(0.26), 0.1)
         for q, f, v in ((0, 1.0, 0.3), (1, 1.5, 0.2), (1.5, 1.33, 0.16), (2, 1.5, 0.22)): s.add(st + q, logdrum(r * 2 * f, v), -0.3)
-        for i in range(3): s.add(st + i, balafon(hz(ch[(0, 2, 1)[i]]) * 4, (0.28 if i == 0 else 0.2) * (1.3 if b < 8 else 1.0)), 0.25)   # 3つ
+        for i in range(3): s.add(st + i, dulcimer(hz(ch[(0, 2, 1)[i]]) * 4, (0.26 if i == 0 else 0.18) * g), 0.25)   # 3つ
         if b % 2 == 0:
-            for i in range(4): s.add(st + i * 1.5, balafon(hz(ch[(1, 2, 0, 2)[i]]) * 2, 0.22 * (1.3 if b < 8 else 1.0)), -0.25)   # 2つ（2小節に4つ）
+            for i in range(4): s.add(st + i * 1.5, lute(hz(ch[(1, 2, 0, 2)[i]]) * 2, 0.3 * g), -0.25)   # 2つ（2小節に4つ）
             s.add(st, pizz(r / 2, 0.5), 0.0)
-        if b % 4 == 3: forge(s, st, ch, 0.8); forge(s, st + 1, ch, 0.9); forge(s, st + 2, ch, 1.15)   # 鍛冶王が3度
+        if b % 4 == 3:   # 鍛冶王が3度
+            smith_strike(s, st, ch, 0.8); smith_strike(s, st + 1, ch, 0.9); smith_strike(s, st + 2, ch, 1.15)
+            smith_horn(s, st + 2, ch, 1.4 * s.beat, 0.16)
         if b % 8 == 0: s.add(st, didgeridoo(r, 23.8 * s.beat, 0.24, 1.0, 1.5), 0.0)
+        if b % 4 == 0: s.add(st, choir(hz(ch[2]) * 2, 11.6 * s.beat, 0.14), -0.2)
     sage = [(0, 'F#5', 6), (6, 'G5', 3), (9, 'F#5', 3), (12, 'E#5', 6), (18, 'F#5', 6), (24, 'D5', 6), (30, 'E5', 3), (33, 'C#5', 3), (36, 'B4', 12)]
     for k, base in enumerate((24, 72)):
         for p, nn, l in sage:
-            s.add(base + p, berimbau(hz(nn) / 4, 0.4, 'open'), -0.15)
-            for rr in range(0, l, 3): s.add(base + p + rr, balafon(hz(nn) / (2 if k == 0 else 1), (0.42 if k == 0 else 0.34) if rr == 0 else 0.24), 0.1)
+            s.add(base + p, flute(hz(nn) / (2 if k == 0 else 1), l * s.beat * 0.92, 0.4 if k == 0 else 0.3), 0.1)
+            if l >= 6: s.add(base + p + 3, dulcimer(hz(nn) / (2 if k == 0 else 1), 0.3), 0.1)
+            if k: s.add(base + p, brass(hz(nn) / 4, l * s.beat * 0.9, 0.09), -0.15)
     return s.render(0.38, 2.6)
 
 
