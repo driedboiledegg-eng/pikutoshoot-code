@@ -1579,6 +1579,58 @@ def sketch_ch8_boss4_c(p=None):
     return image(144, 5, prog, mel, cfg, extra)
 
 
+
+# ── 8章ステージ4のボス「司祭2人」（2026-11-10 開発者が選んだ：案A 二人の司祭の聖歌）──
+B84_CHANT = [(0, 'A4', 1), (1, 'A4', 1), (2, 'C5', 1), (3, 'B4', 1), (4, 'A4', 2), (6, 'E4', 2), (8, 'F4', 1), (9, 'A4', 1), (10, 'C5', 1), (11, 'D5', 1), (12, 'B4', 2), (14, 'G4', 2),
+             (16, 'C5', 1), (17, 'C5', 1), (18, 'E5', 1), (19, 'D5', 1), (20, 'C5', 2), (22, 'A4', 2), (24, 'D5', 1), (25, 'F5', 1), (26, 'E5', 1), (27, 'D5', 1), (28, 'B4', 2), (30, 'G#4', 2),
+             (32, 'A4', 1), (33, 'C5', 1), (34, 'F5', 2), (36, 'D5', 1), (37, 'G5', 1), (38, 'F5', 1), (39, 'D5', 1), (40, 'E5', 2), (42, 'C5', 2), (44, 'B4', 2), (46, 'E5', 2)]
+B84_PROG = ['Am', 'Am', 'F', 'G', 'Am', 'Am', 'Dm', 'E', 'F', 'G', 'Am', 'E']
+B84_DUO_PROG = ['Dm', 'Dm', 'Am', 'Am', 'F', 'G', 'E', 'E']
+B84_DUO = [('t', [(0, 'D5', 1), (1, 'F5', 1), (2, 'A5', 2)]), ('b', [(0, 'A3', 1), (1, 'F3', 1), (2, 'D3', 2)]), ('t', [(0, 'C6', 1), (1, 'B5', 1), (2, 'A5', 2)]), ('b', [(0, 'E3', 1), (1, 'A3', 1), (2, 'C4', 2)]),
+           ('t', [(0, 'A5', 1), (1, 'C6', 1), (2, 'F5', 2)]), ('b', [(0, 'D3', 1), (1, 'B2', 1), (2, 'G2', 2)]), ('t', [(0, 'G#5', 1), (1, 'B5', 1), (2, 'E6', 2)]), ('b', [(0, 'E3', 1), (1, 'G#3', 1), (2, 'B3', 2)])]
+
+
+@song('bgm_boss_ch8_s4')
+def bgm_boss_ch8_s4(p=None):
+    """二人の司祭の聖歌（8章ステージ4のボス 司祭2人）：イの短調・132・4拍子・32小節（約58秒）。信仰心のある教会の雰囲気。男声合唱がテノールとバスのオクターブで力強く聖歌を唱え、下で止まらないベースの8分と大太鼓、パイプオルガンが和音を支える。
+    誓いの重み（3拍子・96）から2秒で入れ替わり、4拍子の速い刻みに変わる。
+    【進行と感情】
+      前奏 1〜4      i–i–♭VI–♭VII：オルガンと合唱のハミング、大太鼓（司祭が現れる）
+      聖歌 5〜16     i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：教会の厳しさと、信仰の揺るがなさ。V は長調（E）で毎回張りつめる
+      二人の司祭 17〜24 iv–iv–i–i–♭VI–♭VII–V–V：1小節ごとに一人目（テノール）が問い、二人目（バス）が答える（二人の連携）
+      頂点 25〜32    聖歌の前半8小節を、合唱が5度も重ねて厚く、シンセも重ねる。V（E）から頭へ
+    【旋律】4分音符で同じ音を2つ唱えてから動く（聖歌の唱え方）。2回目は1つ上から（C5）、最後は E5 へ跳ね上がる。二人の司祭では、テノールが上へ、バスが下へ
+    【音色】パイプオルガン（シンセ）・ノコギリ波のベースの8分・三角波の8分のはじき（暗め）。8章の楽器：男声合唱（修行僧の声）・大太鼓（1・3拍）・胸を叩く音（2・4拍）・大銅鑼・大ラッパ。教会の鐘（二人の司祭）"""
+    import make_bgm as OB
+    prog = B84_PROG[:4] + B84_PROG + B84_DUO_PROG + B84_PROG[:8]
+    mel = [(80 + q, nn, l) for q, nn, l in B84_CHANT if q < 32]   # 頂点だけシンセも重ねる
+
+    def extra(m, b, st, cf, cn):
+        sec = 'intro' if b < 4 else 'chant' if b < 16 else 'duo' if b < 24 else 'top'
+        m.add('pad', st, v_organ([f * 2 for f in cf], 3.9 * m.beat, 1.0))
+        for q in (0, 2): m.add('orgd', st + q, OB.temple_drum((1.0 if q == 0 else 0.8) * (0.85 if sec == 'intro' else 1.0)))
+        for q in (1, 3): m.add('orgd', st + q, OB.body_slap(0.8), pan=0.1)
+        if b in (0, 4, 16, 24): m.add('orgd', st, OB.gong(0.7)); m.add('org2', st, OB.dungchen(cf[0] / 2, 3.8 * m.beat, 0.5))
+        if sec == 'intro':
+            for j, f in enumerate(cf): m.add('org1', st, OB.monk_chant(f, 3.9 * m.beat, 0.7, 'o', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if sec == 'duo':
+            who, notes = B84_DUO[b - 16]
+            for q, nn, l in notes:
+                if who == 't': male_choir(m, 'org1', st + q, hz(nn) / 2, l * m.beat * 0.95, 0.75, 'a', (1.0, 0.5), pan=-0.2)   # 一人目：テノール
+                else: male_choir(m, 'org2', st + q, hz(nn), l * m.beat * 0.95, 1.2, 'o', (1.0, 0.5), pan=0.2)   # 二人目：バス
+            if b % 2 == 0: m.add('org2', st, p_church_bell(cf[0] * 2, 0.5), pan=0.35)
+        if b == 4:
+            for q, nn, l in B84_CHANT: male_choir(m, 'org1', st + q, hz(nn) / 2, l * m.beat * 0.95, 1.0, 'a', (1.0, 0.5))
+        if b == 24:
+            for q, nn, l in B84_CHANT:
+                if q < 32: male_choir(m, 'org1', st + q, hz(nn) / 2, l * m.beat * 0.95, 1.0, 'a', (1.0, 2 / 3, 0.5))
+
+    cfg = dict(padwave='saw', padcut=1500, leadwave='saw', lead=0.12, bright=0.8, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2], claps=[], hat_step=0.5, hat=0.18,
+               rev=(3.0, 6000), org1=0.5, org2=0.4, orgd=0.45, pad=0.55, duck_pad=0.15, arp=(0.5, [0, 1, 2, 1], 2), pluck=0.35, crash_bars=(4, 16, 24), bass=0.28)
+    cfg.update(p or {})
+    return image(132, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
