@@ -2892,6 +2892,88 @@ def sketch_ch9_boss8_c(p=None):
     return image(300, 9, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 9章ステージ8のボス（嵐を呼ぶ大鷲）の試作・2回目（2026-11-11 開発者：「もう少し優雅に。道中曲の印象を超えない」）：5度ずつ巡る和音の進行と長7の和音、長くなめらかな旋律、弦の内声とはじきの流れ、後半で1音上へ転調して大きくする ━━━━━━━━━━
+@song('sketch_ch9_boss8_d')
+def sketch_ch9_boss8_d(p=None):
+    """D 天空の円舞：ニの短調→ホの短調・3拍子（ワルツ）・132・16小節。嵐の上を大きな円を描いて舞う大鷲。はじきの分散和音がワルツで流れ、柔らかいシンセと竜の角笛が長い旋律を、弦の内声が和音の間をなめらかに動く。9小節目で1音上へ転調し、シンバル。
+    【進行と感情】i–iv7–♭VII–♭IIImaj7–♭VImaj7–ii°7–V7–V7（5度ずつ巡る）→ 同じ進行をホの短調で、最後は A7 でニの短調へ戻る：優雅で、空の高みの王の気品
+    【旋律】A5→F5、B♭5→A5 と大きく弧を描き、2回目は1音上で C6 まで。最後は E5→C♯5 で頭へ
+    【音色】三角波の柔らかい主旋律・暗いスーパーソウ・三角波のはじき（ワルツの分散和音）・サイン波のキック。竜の角笛（旋律）・低い弦の合奏（内声と和音）・大地の太鼓（1拍目）・風"""
+    import make_bgm as OB
+    prog = ['Dm', 'Gm7', 'C', 'Fmaj7', 'Bbmaj7', 'Em7b5', 'A7', 'A7', 'Em', 'Am7', 'D', 'Gmaj7', 'Cmaj7', 'F#m7b5', 'B7', 'A7']
+    mel = [(0, 'A5', 2), (2, 'F5', 1), (3, 'Bb5', 2), (5, 'A5', 1), (6, 'G5', 2), (8, 'E5', 1), (9, 'A5', 3), (12, 'F5', 1), (13, 'A5', 1), (14, 'C6', 1), (15, 'Bb5', 2), (17, 'G5', 1),
+           (18, 'E5', 1), (19, 'G5', 1), (20, 'A5', 1), (21, 'E5', 2), (23, 'C#5', 1),
+           (24, 'B5', 2), (26, 'G5', 1), (27, 'C6', 2), (29, 'B5', 1), (30, 'A5', 2), (32, 'F#5', 1), (33, 'B5', 3), (36, 'G5', 1), (37, 'B5', 1), (38, 'C6', 1), (39, 'C6', 2), (41, 'A5', 1),
+           (42, 'F#5', 1), (43, 'A5', 1), (44, 'B5', 1), (45, 'E5', 2), (47, 'C#5', 1)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, p_giant_drum(1.0 if b % 8 == 0 else 0.7))
+        m.add('org2', st, v_low_strings(cf[1] * 2, 2.95 * m.beat, 0.45), pan=0.3)   # 内声（3度の音が和音ごとに動く）
+        m.add('org2', st, v_low_strings(cf[0], 2.95 * m.beat, 0.4), pan=-0.2)
+        if b % 8 == 0: m.add('fx', st, OB.wind(8 * 3 * 60 / 132, 0.08), pan=(-0.4, 0.4)[b // 8])
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.7))
+    cfg = dict(padwave='saw', padcut=1800, leadwave='tri', lead=0.2, bright=0.65, bass_pat=[(0, 2.8, 1)], kicks=[0], claps=[], hat_step=1, hat=0.1,
+               rev=(3.5, 6000), double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.4, duck_pad=0.15, arp=(0.5, [0, 1, 2, 3, 2, 1], 4), pluck=0.35, crash_bars=(8,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(132, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_boss8_e')
+def sketch_ch9_boss8_e(p=None):
+    """E 嵐の女王の舞：トの短調→イの短調・12/8（付点4分の4拍子・8分＝330）・16小節。大きな翼でゆったり羽ばたく流れ。はじきが8分で途切れず流れ、柔らかいシンセと巨木の笛が付点のなめらかな旋律を、竜の角笛が2小節ごとに和音でふくらむ。後半は1音上へ転調し、民の合唱のハミングが加わる。
+    【進行と感情】i–♭VI–iv7–V ／ i–♭VImaj7–ii°7–V7 → 同じ進行をイの短調で（最後は D7 でトの短調へ戻る）：嵐を従える気高さ
+    【旋律】付点4分の長い弧。D5→G5→A5→B♭5、後半は1音上で C6 まで。V7 の F♯5 から頭へ
+    【音色】三角波の柔らかい主旋律・暗いスーパーソウ・三角波のはじき（流れる8分）・サイン波のキック。巨木の笛・竜の角笛（和音）・低い弦の合奏・大地の太鼓（羽ばたき）・民の合唱（後半）"""
+    prog = ['Gm', 'Eb', 'Cm7', 'D', 'Gm', 'Ebmaj7', 'Am7b5', 'D7', 'Am', 'F', 'Dm7', 'E', 'Am', 'Fmaj7', 'Bm7b5', 'D7']
+    rows = [[('D5', 6), ('G5', 3), ('A5', 3)], [('Bb5', 6), ('G5', 3), ('Eb5', 3)], [('Eb5', 6), ('G5', 3), ('Bb5', 3)], [('A5', 9), ('F#5', 3)],
+            [('G5', 3), ('Bb5', 3), ('C6', 3), ('Bb5', 3)], [('G5', 6), ('Bb5', 3), ('D5', 3)], [('C5', 3), ('Eb5', 3), ('G5', 6)], [('F#5', 6), ('A5', 3), ('D5', 3)],
+            [('E5', 6), ('A5', 3), ('B5', 3)], [('C6', 6), ('A5', 3), ('F5', 3)], [('F5', 6), ('A5', 3), ('C6', 3)], [('B5', 9), ('G#5', 3)],
+            [('A5', 3), ('C6', 3), ('B5', 3), ('A5', 3)], [('A5', 6), ('C6', 3), ('E5', 3)], [('D5', 3), ('F5', 3), ('A5', 6)], [('F#5', 6), ('A5', 3), ('D5', 3)]]
+    mel = []
+    for b, row in enumerate(rows):
+        q = b * 12
+        for nn, l in row: mel.append((q, nn, l)); q += l
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (6, 0.6)): m.add('orgd', st + q, p_giant_drum(v))   # 羽ばたき
+        m.add('org2', st, v_low_strings(cf[1] * 2, 11.8 * m.beat, 0.4), pan=0.3); m.add('org2', st, v_low_strings(cf[0], 11.8 * m.beat, 0.4), pan=-0.2)
+        if b % 2 == 0:
+            for j, f in enumerate(cf[:3]): m.add('org1', st, p_dragon_horn(f, 11 * m.beat, 0.3), pan=(-0.3, 0.0, 0.3)[j])
+        if b >= 8 and b % 2 == 0: harm_choir(m, 'org2', st, cf[2] * 2, cf, 23 * m.beat, 0.45, 'o')
+
+    def double(m, q, f, l): m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 0.75), pan=0.2)
+    cfg = dict(padwave='saw', padcut=1800, leadwave='tri', lead=0.2, bright=0.65, bass_pat=[(0, 5.5, 1), (6, 5.5, 1)], kicks=[0, 6], claps=[], hat_step=3, hat=0.1,
+               rev=(3.5, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.4, duck_pad=0.15, arp=(1, [0, 1, 2, 3, 2, 1], 4), pluck=0.35, crash_bars=(8,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(330, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_boss8_f')
+def sketch_ch9_boss8_f(p=None):
+    """F 天を統べる翼：ハの短調→ニの短調・138・4拍子（半分の速さの重さ）・16小節。旋律をノコギリ波のシンセ・竜の角笛・低い弦で3重に重ねて堂々と歌い、巨木の笛が対旋律、はじきが16分で流れる。キックと3拍目の手拍子で前へ。9小節目で1音上へ転調し、シンバル。
+    【進行と感情】i–iv–♭VII–♭III–♭VImaj7–ii°7–V–V（5度ずつ巡る）→ 同じ進行をニの短調で、最後は G でハの短調へ戻る：空を統べる王の威厳と気品
+    【旋律】G5→C6、A♭5→F5 と大きく、長く。2回目は1音上で D6 まで。V の D5→F5 から頭へ
+    【音色】ノコギリ波の主旋律（明るさは抑える）・暗いスーパーソウ・三角波のはじき（16分）・サイン波のキックと手拍子。竜の角笛・低い弦の合奏（旋律の重ね）・巨木の笛（対旋律）・大地の太鼓"""
+    prog = ['Cm', 'Fm', 'Bb', 'Eb', 'Abmaj7', 'Dm7b5', 'G', 'G', 'Dm', 'Gm', 'C', 'F', 'Bbmaj7', 'Em7b5', 'A', 'G']
+    mel = [(0, 'G5', 3), (3, 'C6', 1), (4, 'Ab5', 2), (6, 'F5', 2), (8, 'F5', 3), (11, 'D5', 1), (12, 'G5', 4), (16, 'C6', 2), (18, 'G5', 1), (19, 'Ab5', 1), (20, 'F5', 3), (23, 'Ab5', 1),
+           (24, 'D5', 2), (26, 'G5', 2), (28, 'F5', 4),
+           (32, 'A5', 3), (35, 'D6', 1), (36, 'Bb5', 2), (38, 'G5', 2), (40, 'G5', 3), (43, 'E5', 1), (44, 'A5', 4), (48, 'D6', 2), (50, 'A5', 1), (51, 'Bb5', 1), (52, 'G5', 3), (55, 'Bb5', 1),
+           (56, 'E5', 2), (58, 'A5', 2), (60, 'D5', 2), (62, 'F5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2.5, 0.5)): m.add('orgd', st + q, p_giant_drum(v))
+        m.add('org1', st, p_bass_flute(cf[1] * 4, 1.9 * m.beat, 0.5), pan=0.35); m.add('org1', st + 2, p_bass_flute(cf[2] * 2, 1.9 * m.beat, 0.45), pan=0.35)   # 対旋律
+        m.add('org2', st, v_low_strings(cf[1] * 2, 3.9 * m.beat, 0.3), pan=-0.3)
+
+    def double(m, q, f, l):
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.7), pan=-0.15); m.add('org2', q, v_low_strings(f / 2, l * m.beat * 0.95, 0.55), pan=0.15)
+    cfg = dict(padwave='saw', padcut=1800, leadwave='saw', lead=0.16, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2.5], claps=[2], clap=0.35, hat_step=0.5, hat=0.12,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.4, duck_pad=0.15, arp=(0.25, [0, 1, 2, 1], 4), pluck=0.3, crash_bars=(8,), rev_level=1.6, bass=0.28)
+    cfg.update(p or {})
+    return image(138, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
