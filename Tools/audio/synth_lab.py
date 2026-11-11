@@ -1299,6 +1299,45 @@ def sketch_ch8_cathedral_c(p=None):
     return image(132, 4, prog, mel, cfg, extra)
 
 
+
+# ── 8章ステージ8・11・12（大聖堂の前庭・大聖堂の回廊・武神の間）の戦闘（2026-11-10 開発者が選んだ：案A 白き前庭の行進）──
+CA8_CHORALE = [(0, 'F5', 2), (2, 'Db5', 2), (4, 'Db5', 2), (6, 'Bb4', 2), (8, 'Ab4', 2), (10, 'F5', 2), (12, 'Eb5', 2), (14, 'C5', 2),
+               (16, 'Bb4', 2), (18, 'Gb5', 2), (20, 'F5', 2), (22, 'Db5', 2), (24, 'Db5', 2), (26, 'Bb4', 2), (28, 'C5', 2), (30, 'A4', 2),
+               (32, 'Bb4', 2), (34, 'Db5', 2), (36, 'Eb5', 2), (38, 'Gb5', 2), (40, 'F5', 2), (42, 'Eb5', 1), (43, 'A4', 1), (44, 'Bb4', 4)]
+CA8_PRAYER = [(0, 'Bb4', 2), (2, 'Db5', 2), (4, 'F5', 3), (7, 'Eb5', 1), (8, 'Gb5', 2), (10, 'F5', 1), (11, 'Eb5', 1), (12, 'E5', 2), (14, 'C5', 2)]   # 葦笛の祈り
+
+
+@song('bgm_battle_ch8_cathedral')
+def bgm_battle_ch8_cathedral(p=None):
+    """白き前庭の行進（8章ステージ8・11・12 大聖堂の前庭・大聖堂の回廊・武神の間）：変ロの短調・76・4拍子・20小節（約63秒）。ゆっくりした厳かな行進。修行僧の聖歌が4声で主旋律そのものを歌う（コラール）。
+    【進行と感情】
+      前奏 1〜4      i–♭VI–♭III–♭VII：詠唱のハミング、大銅鑼と大ラッパ。旋律はまだ無い（大聖堂に入る）
+      コラール 5〜12 i–♭VI–♭III–♭VII ／ iv–i–♭VI–V：一つずつ和音を確かめて進む。V は長調（F）
+      祈り 13〜16    ♭VI–♭III–iv–V：葦笛が一人で嘆くように歌い、聖歌はハミングで支える
+      終わりのコラール 17〜20 ♭VI–iv–V–i：聖歌が「ア」で厚く、導音 A4 から B♭4 へ解決して厳かに頭へ
+    【旋律】聖歌の一番上の声。順次進行で大きく動かない（祈りの言葉）。祈りでは葦笛が B♭4→F5→G♭5 と上がって E5（導音の V）で問いかける
+    【音色】暗いスーパーソウ・三角波の4分のはじき・ノコギリ波のベース（長く）。8章の楽器：修行僧の聖歌（4声のコラール）・大ラッパ（低い音を長く）・大太鼓（1・3拍の行進）・大銅鑼・胸を叩く音（控えめ）・葦笛（祈り）"""
+    import make_bgm as OB
+    prog = ['Bbm', 'Gb', 'Db', 'Ab'] + ['Bbm', 'Gb', 'Db', 'Ab', 'Ebm', 'Bbm', 'Gb', 'F'] + ['Gb', 'Db', 'Ebm', 'F'] + ['Gb', 'Ebm', 'F', 'Bbm']
+    mel = [(16 + q, nn, l) for q, nn, l in CA8_CHORALE if q < 32] + [(32 + q, nn, l) for q, nn, l in CA8_CHORALE if q >= 32]
+
+    def extra(m, b, st, cf, cn):
+        sec = 'intro' if b < 4 else 'A' if b < 12 else 'prayer' if b < 16 else 'end'
+        for q in (0, 2): m.add('orgd', st + q, OB.temple_drum((1.0 if q == 0 else 0.7) * (0.8 if sec in ('intro', 'prayer') else 1.0)))
+        if sec != 'intro': m.add('orgd', st + 3, OB.body_slap(0.5), pan=0.1)
+        vowel, v = {'intro': ('o', 0.75), 'A': ('o', 0.4), 'prayer': ('m', 0.45), 'end': ('a', 0.45)}[sec]
+        for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 3.9 * m.beat, v, vowel, 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b % 4 == 0: m.add('orgd', st, OB.gong(0.7)); m.add('org2', st, OB.dungchen(cf[0] / 2, 15.6 * m.beat, 0.5))
+        if b == 12:
+            for q, nn, l in CA8_PRAYER: m.add('org1', st + q, OB.duduk(hz(nn), l * m.beat * 0.95, 0.45))
+
+    def double(m, q, f, l): m.add('org1', q, OB.monk_chant(f, l * m.beat * 0.95, 0.7 if q < 64 else 0.8, 'a', 6, 0.0))   # 聖歌の一番上の声が主旋律
+    cfg = dict(padwave='saw', padcut=1700, leadwave='tri', lead=0.1, bright=0.8, bass_pat=[(0, 3.8, 1)], kicks=[0], claps=[], hat_step=1, hat=0.15,
+               rev=(3.2, 6000), double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.7, arp=(1, [0, 1, 2, 1], 2), pluck=0.4, crash_bars=(4, 16))
+    cfg.update(p or {})
+    return image(76, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
