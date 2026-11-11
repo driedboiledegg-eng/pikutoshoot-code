@@ -9853,6 +9853,69 @@ def sketch_ch7_boss12_c():
     return s.render(0.36, 2.6)
 
 
+# ── 7章ステージ12のボス「島のリーダー」（2026-11-10 開発者が選んだ：案C 先生の教え）──
+B712_PROG = [('E2', 'G2', 'B2'), ('C3', 'E3', 'G3'), ('A2', 'C3', 'E3'), ('B2', 'D#3', 'F#3')]
+B712_HOPE = [('G2', 'B2', 'D3'), ('D3', 'F#3', 'A3'), ('C3', 'E3', 'G3'), ('D3', 'F#3', 'A3')]   # 彼が島にもたらした希望（トの長調）
+B712_DARK = [('A2', 'C3', 'E3'), ('F2', 'A2', 'C3'), ('A2', 'C3', 'E3'), ('B2', 'D#3', 'F#3')]   # 交渉の駆け引き
+B712_LESSON = [(0, 'E4', 1), (1, 'G4', 1), (2, 'A4', 1), (3, 'G4', 1), (4, 'E4', 1), (5, 'D4', 1), (6, 'E4', 2), (8, 'G4', 1), (9, 'A4', 1), (10, 'B4', 1), (11, 'A4', 1), (12, 'G4', 1), (13, 'F#4', 1), (14, 'B3', 2)]
+B712_DEV = [(0, 'E5', 1), (1, 'G5', 0.5), (1.5, 'A5', 0.5), (2, 'B5', 1), (3, 'A5', 1), (4, 'G5', 1), (5, 'E5', 0.5), (5.5, 'D5', 0.5), (6, 'E5', 2),
+            (8, 'C5', 1), (9, 'E5', 0.5), (9.5, 'G5', 0.5), (10, 'A5', 1), (11, 'G5', 1), (12, 'F#5', 1), (13, 'D#5', 0.5), (13.5, 'E5', 0.5), (14, 'F#5', 2)]
+
+
+def b712_bar(s, b, ch, g=1.0, table=False):
+    st = b * 4; r = hz(ch[0])
+    twin_blades(s, st, [ch[(0, 2, 1, 2)[i % 4]] for i in range(16)], 0.25, 0.13 * g)
+    if table:   # 対等の卓：全部の拍で同じ強さ
+        for q in range(4): s.add(st + q, stomp(0.42), 0.0)
+    else:
+        s.add(st, stomp(0.5), 0.0); s.add(st + 1.5, stomp(0.34), 0.0); s.add(st + 2.5, stomp(0.4), 0.0)
+    for q in (1, 3): s.add(st + q, clap(0.3), 0.1)
+    for q, f, v in ((0, 1.0, 0.32), (0.75, 1.0, 0.2), (1.5, 1.5, 0.24), (2, 1.0, 0.3), (2.75, 1.33, 0.2), (3.5, 1.5, 0.22)): s.add(st + q, logdrum(r * 2 * f, v), -0.3)
+    s.add(st, pizz(r / 2, 0.55), 0.0); s.add(st + 2, pizz(hz(ch[2]) / 2, 0.42), 0.0)
+    s.add(st, didgeridoo(r * 2, 3.8 * s.beat, 0.16, 1.8), 0.0)
+
+
+def b712_dev(s, base, o=1.0, v=0.4):
+    for p, nn, l in B712_DEV:
+        s.add(base + p, balafon(hz(nn) * o, v), 0.1)
+        if l >= 1: s.add(base + p + 0.5, balafon(hz(nn) * o, v * 0.5), 0.1)
+        s.add(base + p, berimbau(hz(nn) * o / 4, 0.24, 'open'), -0.15)
+
+
+def b712_lesson(s, base, shift=0, o=1.0, v=0.36, bow=0.32, low=0.28):
+    for p, nn, l in B712_LESSON:
+        f = hz(nn) * 2 ** (shift / 12)
+        s.add(base + p, balafon(f * o, v), 0.1)
+        if low: s.add(base + p, balafon(f * o / 2, low), -0.1)
+        s.add(base + p, berimbau(f / 2, bow, 'open'), -0.15)
+
+
+@song('bgm_boss_ch7_s12')
+def bgm_boss_ch7_s12():
+    """先生の教え（7章ステージ12のボス 島のリーダー）：引き締まった4拍子（152・ホの短調 → トの長調・40小節）。子供に勉強を教える素朴な歌が、双刃の16分の刻み（2台の木琴が左右で交互に）と割れ目太鼓に乗って、和音を変えながら暗く鋭く展開していく（頭の回る交渉役）。最後は同じ歌を明るい和音で高らかに（彼が島にもたらした希望）。
+    1〜4 前奏（素朴な歌を弓の弦がやさしく）／ 5〜12 歌が展開する（低く → 中ほど）／ 13〜16 交渉の駆け引き（暗い和音、双刃と弓の弦の掛け合い）／ 17〜20 素朴な歌を太く ／ 21〜28 対等の卓（足踏みが全部の拍で同じ強さ、展開を高く）／ 29〜32 張りつめる ／ 33〜40 希望（トの長調で素朴な歌を2度、2度目は皆で高らかに）"""
+    s = Song(152, 40)
+    plan = B712_PROG * 3 + B712_DARK + B712_PROG * 3 + B712_DARK + B712_HOPE * 2
+    for b, ch in enumerate(plan):
+        b712_bar(s, b, ch, 1.3 if b < 4 else 1.0, table=20 <= b < 28)
+    for p, nn, l in B712_LESSON: s.add(p, berimbau(hz(nn) / 2, 0.56, 'open'), 0.0); s.add(p, balafon(hz(nn), 0.34), 0.1)   # 1〜4
+    b712_dev(s, 16, 0.5, 0.48); b712_dev(s, 32, 1, 0.38)   # 5〜12
+    for b in range(12, 16):   # 13〜16：駆け引き
+        st = b * 4; ch = plan[b]
+        for q, nn in ((0, ch[2]), (0.5, ch[1]), (1, ch[0])): s.add(st + q, berimbau(hz(nn), 0.5, 'press' if q == 1 else 'open'), -0.2)
+        for q, nn in ((2, ch[0]), (2.5, ch[1]), (3, ch[2]), (3.5, ch[1])): s.add(st + q, balafon(hz(nn) * 2, 0.42), 0.2)
+    b712_lesson(s, 64, 0, 1, 0.42, 0.36, 0.3)   # 17〜20
+    b712_dev(s, 80, 2, 0.32); b712_dev(s, 96, 2, 0.32)   # 21〜28
+    for b in range(28, 32):   # 29〜32：張りつめる
+        st = b * 4; ch = plan[b]
+        for q in range(0, 4): s.add(st + q, balafon(hz(ch[0]) * 4, 0.34), 0.2); s.add(st + q + 0.5, balafon(hz(ch[2]) * 2, 0.28), -0.2)
+        s.add(st, berimbau(hz(ch[0]), 0.5, 'press'), -0.15); s.add(st + 2, berimbau(hz(ch[2]), 0.42, 'open'), -0.15)
+    b712_lesson(s, 128, 3, 1, 0.36, 0.3, 0.26)   # 33〜36：希望
+    b712_lesson(s, 144, 3, 2, 0.32, 0.3, 0.3)   # 37〜40：皆で高らかに
+    for b in range(36, 40): s.add(b * 4, clap(0.28), -0.1); s.add(b * 4 + 2, clap(0.28), -0.1)
+    return s.render(0.36, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
