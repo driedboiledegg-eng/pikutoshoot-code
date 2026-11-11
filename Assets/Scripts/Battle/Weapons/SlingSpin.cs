@@ -26,6 +26,7 @@ public class SlingSpin : MonoBehaviour
     float angle, speed;
     bool winding;
     float windStart, windDelta;
+    bool hasPlaced; Vector3 lastPivot, lastPlaced;   // 前のフレームの軸と、自分が置いた位置（親からの相対）
 
     public static SlingSpin Attach(SpriteRenderer sr, System.Func<float> charge01, System.Func<bool> active)
     {
@@ -71,14 +72,19 @@ public class SlingSpin : MonoBehaviour
             angle = Mathf.Repeat(angle + speed * dt, 360f);
         }
 
-        // 持ち手を、軌道・構えが決めた点に置く
+        // 持ち手を、軌道・構えが決めた点に置く。
+        // ★ 2026-11-12 敵が構え（busy）の間は、敵側が武器の位置を置き直さない。その時に毎フレーム「今の位置＝軸」と読むと
+        //   ずらした分が積み重なって飛んでいった（羊飼いの投石紐が変な方向へ）。前のフレームに自分が置いた位置のままなら、軸は前のまま
         Transform t = transform;
         Bounds b = sr.sprite.bounds;
         Vector3 gripLocal = new Vector3(0f, b.max.y - b.size.y * GripFromTop, 0f);
         Quaternion rot = Quaternion.Euler(0f, 0f, angle);
-        Vector3 pivot = t.position;
+        //   比べるのは親からの相対位置（敵本体が歩いて動いても、自分が置いたままかどうかが分かる）
+        Vector3 pivotLocal = hasPlaced && t.localPosition == lastPlaced ? lastPivot : t.localPosition;
+        Vector3 pivot = t.parent != null ? t.parent.TransformPoint(pivotLocal) : pivotLocal;
         t.rotation = rot;
         t.position = pivot - rot * Vector3.Scale(gripLocal, t.lossyScale);
+        lastPivot = pivotLocal; lastPlaced = t.localPosition; hasPlaced = true;
         StonePos = t.TransformPoint(new Vector3(0f, b.min.y + b.size.y * StoneFromBottom, 0f));
 
         // 軌跡：石の通り道。溜まるほど太く明るく長い。放つ動きの間は溜まりに関係なくはっきり出す
@@ -106,6 +112,6 @@ public class SlingSpin : MonoBehaviour
         trail.endColor = new Color(1f, 0.7f, 0.3f, 0f);
     }
 
-    void OnDisable() { if (trail != null) { trail.emitting = false; trail.Clear(); } }
+    void OnDisable() { hasPlaced = false; if (trail != null) { trail.emitting = false; trail.Clear(); } }
     void OnDestroy() { if (trail != null) Destroy(trail.gameObject); }
 }
