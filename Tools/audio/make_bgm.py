@@ -9535,6 +9535,82 @@ def sketch_ch7_boss4_c():
     return s.render(0.3, 2.2)
 
 
+# ── 7章ステージ4のボス「砂塵の狩人」と「砂漠の破壊者」（2026-11-10 開発者が選んだ：案B 狙いと一撃。「音がそれぞれ独立しているので、もっと馴染ませて」）──
+B74_PROG = [('E2', 'G#2', 'B2'), ('E2', 'G#2', 'B2'), ('F2', 'A2', 'C3'), ('E2', 'G#2', 'B2')]
+B74_MIGHT = [('F2', 'A2', 'C3'), ('F2', 'A2', 'C3'), ('E2', 'G#2', 'B2'), ('E2', 'G#2', 'B2')]   # 破壊者がどっしり構える
+B74_MEL = [(0, 'E4', 1), (1, 'F4', 0.5), (1.5, 'G#4', 0.5), (2, 'A4', 1), (3, 'G#4', 1), (4, 'F4', 1.5), (5.5, 'E4', 0.5), (6, 'D4', 1), (7, 'E4', 1),
+           (8, 'B4', 1), (9, 'C5', 0.5), (9.5, 'B4', 0.5), (10, 'A4', 1), (11, 'G#4', 1)]
+B74_MEL2 = [(0, 'B4', 1), (1, 'C5', 0.5), (1.5, 'B4', 0.5), (2, 'G#4', 1), (3, 'A4', 1), (4, 'F4', 1.5), (5.5, 'G#4', 0.5), (6, 'A4', 1), (7, 'B4', 1),
+            (8, 'E5', 1), (9, 'F5', 0.5), (9.5, 'E5', 0.5), (10, 'D5', 1), (11, 'B4', 1)]
+B74_MIGHT_MEL = [(0, 'C4', 3), (3, 'A3', 1), (4, 'F3', 4), (8, 'G#3', 3), (11, 'B3', 1)]
+
+
+def b74_volley(s, t, ch, v=0.32, step=1 / 3):
+    """狩人の3本の弓：和音の音で、左・中・右から3連で（旋律と同じ和音に馴染ませる）"""
+    for k, (nn, pan) in enumerate(((ch[0], -0.35), (ch[1], 0.0), (ch[2], 0.35))): s.add(t + k * step, berimbau(hz(nn) * 2, v * (1.0 if k == 0 else 0.85), 'open'), pan)
+
+
+def b74_club(s, t, ch, v=1.0):
+    """破壊者の棍棒「ドォン」：重い足踏み・低い割れ目太鼓・木琴の和音（曲の和音で）"""
+    r = hz(ch[0])
+    s.add(t, stomp(0.46 * v), 0.0); s.add(t + 0.02, stomp(0.28 * v), 0.0); s.add(t, logdrum(r, 0.36 * v), 0.0)
+    for nn, g in ((ch[0], 1.0), (ch[2], 0.8), (ch[1], 0.6)): s.add(t, balafon(hz(nn) * 2, 0.4 * v * g), 0.0)
+
+
+def b74_mel(s, base, mel, o=1, v=0.46, low=0.0):
+    for p, nn, l in mel:
+        s.add(base + p, balafon(hz(nn) * o, v), 0.12)
+        if l >= 1: s.add(base + p + 0.5, balafon(hz(nn) * o, v * 0.55), 0.12)
+        s.add(base + p, berimbau(hz(nn) * o / 2, v * 0.4, 'open'), -0.12)   # 弓の弦を薄く重ねて馴染ませる
+        if low: s.add(base + p, balafon(hz(nn) * o / 2, low), -0.1)
+
+
+@song('bgm_boss_ch7_s4')
+def bgm_boss_ch7_s4():
+    """狙いと一撃（7章ステージ4のボス 砂塵の狩人と砂漠の破壊者）：張りつめた速い4拍子（168・ホのフリギア・ドミナント＝ファとソ♯・44小節）。1拍目と3拍目に狩人の3本の弓が和音の3連で射ち込まれ、割れ目太鼓が8分で迫る。4小節ごとに音が止まり、破壊者の棍棒が「ドォン」と2度。唸る木の筒が途切れず全体をつなぐ。
+    1〜4 前奏（低い木琴の旋律）／ 5〜12 木琴の旋律とその続き ／ 13〜20 狩人（弓が拍ごとに、木琴が高く細かく）／ 21〜28 破壊者（どっしりした半分の速さ、棍棒が1拍目と3拍目、弓の弦と低い木琴の重い旋律）／ 29〜36 頂点（旋律を高く）／ 37〜44 2人が一緒に（狩人の弓と破壊者の棍棒が重なり）頭へ"""
+    s = Song(168, 44)
+    plan = B74_PROG * 5 + B74_MIGHT * 2 + B74_PROG * 4
+    for b, ch in enumerate(plan):
+        st = b * 4; r = hz(ch[0]); stop = b % 4 == 3; hunt = 12 <= b < 20; might = 20 <= b < 28
+        if not stop:
+            if might:
+                b74_club(s, st, ch, 1.0); b74_club(s, st + 2, ch, 0.9)
+                for q in (1, 2.5): s.add(st + q, balafon(hz(ch[2]) * 2, 0.3), 0.2); s.add(st + q, balafon(hz(ch[1]) * 2, 0.24), 0.2)
+                b74_volley(s, st + 3, ch, 0.24, 0.25)
+                for q in (1, 3): s.add(st + q, clap(0.3), 0.1)
+                for i in range(4): s.add(st + i, logdrum(r * 2 * (1.5 if i == 3 else 1), 0.28 if i % 2 == 0 else 0.18), -0.25)
+            else:
+                for q in ((0, 1, 2, 3) if hunt else (0, 2)): b74_volley(s, st + q, ch, 0.28 if hunt else 0.32)
+                for i in range(8): s.add(st + i * 0.5, logdrum(r * 2 * (1.5 if i in (3, 6) else 1), 0.28 if i % 2 == 0 else 0.16), -0.25)
+                s.add(st, stomp(0.42), 0.0); s.add(st + 2.5, stomp(0.3), 0.0)
+                for q in (1, 3): s.add(st + q, clap(0.3), 0.1)
+                if b >= 36: b74_club(s, st + 2, ch, 0.6)
+        else:   # 止まって、棍棒が2度
+            s.add(st, stomp(0.5), 0.0); s.add(st + 1, clap(0.3), 0.1)
+            for i in range(4): s.add(st + i * 0.5, logdrum(r * 2, 0.22 if i % 2 == 0 else 0.14), -0.25)
+            b74_club(s, st + 2, ch, 1.05); b74_club(s, st + 3, ch, 1.15)
+            s.add(st + 2, rumble(1.5, 0.2), 0.0)
+        s.add(st, pizz(r / 2, 0.44), 0.0)
+        if b % 4 == 0: s.add(st, didgeridoo(hz('E2'), 15.9 * s.beat, 0.24 if not might else 0.28, 1.4, 1.2), 0.0)   # 途切れずつなぐ
+    for b in range(0, 44, 8): s.add(b * 4 + 16, sandstorm(4 * 60 / 168 * 3, 0.045), 0.0)
+    b74_mel(s, 0, B74_MEL, 0.5, 0.76, 0.0); b74_mel(s, 0, B74_MEL, 1, 0.3)   # 1〜4
+    for b in range(3): s.add(b * 4, balafon(hz(plan[b][0]) * 2, 0.36), 0.12)
+    b74_mel(s, 16, B74_MEL, 1, 0.44); b74_mel(s, 32, B74_MEL2, 1, 0.38)   # 5〜12
+    for b in range(12, 20):   # 13〜20：狩人（木琴が高く細かく）
+        if b % 4 == 3: continue
+        ch = plan[b]
+        for i in range(8): s.add(b * 4 + i * 0.5, balafon(hz(ch[(0, 1, 2, 1)[i % 4]]) * 4, 0.26 if i % 2 == 0 else 0.18), 0.25)
+    b74_mel(s, 48, B74_MEL, 1, 0.3); b74_mel(s, 64, B74_MEL2, 1, 0.3)
+    for base in (80, 96):   # 21〜28：破壊者
+        for p, nn, l in B74_MIGHT_MEL:
+            s.add(base + p, berimbau(hz(nn), 0.7, 'press'), -0.2); s.add(base + p, balafon(hz(nn), 0.62), -0.1); s.add(base + p, balafon(hz(nn) * 2, 0.3), 0.1)
+            if l >= 3: s.add(base + p + 2, balafon(hz(nn), 0.38), -0.1); s.add(base + p + 2, berimbau(hz(nn), 0.36, 'open'), -0.2)
+    b74_mel(s, 112, B74_MEL, 2, 0.38, 0.26); b74_mel(s, 128, B74_MEL2, 2, 0.38, 0.26)   # 29〜36
+    b74_mel(s, 144, B74_MEL, 1, 0.4); b74_mel(s, 160, B74_MEL2, 1, 0.4)   # 37〜44
+    return s.render(0.38, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
