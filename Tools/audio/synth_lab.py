@@ -668,7 +668,7 @@ def image(bpm, beats, prog, mel, cfg, extra=None):
     m = Mix(bpm, len(prog), beats)
     m.track('kick', 0.0, 0.0, 0.0, 0.0, g('kick', 0.6))
     m.track('clap', 0.0, 0.18, 0.0, 0.0, g('clap', 0.6))
-    m.track('hat', 0.3, 0.06, 0.0, 0.0, g('hat', 0.35))
+    m.track('hat', 0.3, 0.06, 0.0, 0.0, g('hat', 0.25))   # ハイハットは控えめ（軽くポップに聞こえないように）
     m.track('fx', 0.0, 0.3, 0.0, 0.0, g('fx', 0.4))
     m.track('bass', 0.0, 0.0, 0.0, g('duck_bass', 0.5), g('bass', 0.38))
     m.track('pad', 0.0, 0.3, 0.0, g('duck_pad', 0.5), g('pad', 1.0))
@@ -709,46 +709,46 @@ def image(bpm, beats, prog, mel, cfg, extra=None):
 
 @song('img_ch1')
 def img_ch1(p=None):
-    """1章「旅立ちの草原」：ト長調・120・4拍子。明るい王道の旅立ち。I–V–vi–IV。旋律は5度上がる「旅立ち」の動き（D5→G5）
-    音色：三角波の柔らかい主旋律・三角波のパッド。1章の楽器：竪琴（細かい音型の代わり）・笛（旋律を重ねる）・手太鼓。空間：広い野原の中くらいの響き（1.6秒）"""
+    """1章「旅立ちの荒野」：ホの短調・112・4拍子。全部の章をシリアスに（2026-11-10 開発者）。i–VI–III–VII ／ i–VI–iv–V（長調の V＝B で緊張して戻る）。旋律は4度上がる「旅立ち」の動き（B4→E5）
+    音色：三角波の柔らかい主旋律・三角波のパッド。1章の楽器：竪琴（分散和音）・笛（旋律を重ねる）・手太鼓。空間：広い野原の中くらいの響き（1.6秒）"""
     import make_bgm as OB
-    prog = ['G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D']
-    mel = [(0, 'D5', 1), (1, 'G5', 1.5), (2.5, 'A5', 0.5), (3, 'B5', 1), (4, 'A5', 1), (5, 'F#5', 1), (6, 'D5', 2), (8, 'E5', 1), (9, 'G5', 1), (10, 'B5', 1.5), (11.5, 'A5', 0.5),
-           (12, 'G5', 2), (14, 'E5', 1), (15, 'D5', 1), (16, 'D5', 1), (17, 'G5', 1.5), (18.5, 'A5', 0.5), (19, 'B5', 1), (20, 'C6', 1), (21, 'B5', 1), (22, 'A5', 2),
-           (24, 'G5', 1), (25, 'E5', 1), (26, 'C6', 1), (27, 'B5', 1), (28, 'A5', 2), (30, 'F#5', 2)]
+    prog = ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'B']
+    mel = [(0, 'B4', 1), (1, 'E5', 1.5), (2.5, 'F#5', 0.5), (3, 'G5', 1), (4, 'G5', 1), (5, 'E5', 1), (6, 'C5', 2), (8, 'B4', 1), (9, 'D5', 1), (10, 'G5', 1.5), (11.5, 'F#5', 0.5),
+           (12, 'F#5', 2), (14, 'D5', 1), (15, 'A4', 1), (16, 'B4', 1), (17, 'E5', 1.5), (18.5, 'F#5', 0.5), (19, 'G5', 1), (20, 'A5', 1), (21, 'G5', 1), (22, 'E5', 2),
+           (24, 'C5', 1), (25, 'E5', 1), (26, 'A5', 1), (27, 'G5', 1), (28, 'F#5', 2), (30, 'D#5', 2)]
 
     def extra(m, b, st, cf, cn):
         for i in range(8): m.add('org2', st + i * 0.5, OB.harp(cf[(0, 1, 2, 1)[i % 4]] * 2, 0.9 * m.beat, 0.5 if i % 2 == 0 else 0.35), pan=0.35 if i % 2 else -0.35)
         for q in (0.5, 1.5, 2.5, 3.5): m.add('orgd', st + q, OB.hand_drum(0.5, False), pan=0.2)
 
     def double(m, q, f, l): m.add('org1', q, OB.flute(f, l * m.beat * 0.92, 0.5))
-    cfg = dict(padwave='tri', padcut=2200, leadwave='tri', lead=0.18, bright=0.9, kicks=[0, 2], claps=[1, 3], hat_step=0.5, rev=(1.6, 7000), double=double, org1=0.45, org2=0.5, orgd=0.5)
+    cfg = dict(padwave='tri', padcut=1800, leadwave='tri', lead=0.18, bright=0.8, kicks=[0, 2], claps=[1, 3], hat_step=0.5, rev=(1.6, 6000), double=double, org1=0.45, org2=0.5, orgd=0.5, hat=0.22)
     cfg.update(p or {})
-    return image(120, 4, prog, mel, cfg, extra)
+    return image(112, 4, prog, mel, cfg, extra)
 
 
 @song('img_ch2')
 def img_ch2(p=None):
-    """2章「葉擦れの魔法」：イのリディア（レ♯で浮く魔法の明るさ）・6拍子（8分＝240）。I–II（リディアの浮遊）。
-    音色：三角波のパッドとはじき、長いディレイ。2章の楽器：ダルシマー（旋律を重ねる）・リュート（分散和音）・エルフの声（和音）・木の実の鳴子。空間：きらめく長い響き（3秒）"""
+    """2章「葉擦れの秘儀」：嬰ヘのドリア（レ♯の神秘的な色）・6拍子（8分＝216）。i–IV（ドリアの長調の IV）–i–IV ／ VI–VII–v–V（長調の V＝C♯ で緊張）。森の奥の、近寄りがたい神秘
+    音色：三角波のパッドとはじき、長いディレイ。2章の楽器：ダルシマー（旋律を重ねる）・リュート（分散和音）・エルフの声（和音）・木の実の鳴子。空間：長い響き（3秒）"""
     import make_bgm as OB
-    prog = ['A', 'B', 'A', 'B', 'F#m', 'B', 'C#m', 'E'] * 2
-    mel = [(0, 'E5', 2), (2, 'C#5', 1), (3, 'D#5', 2), (5, 'E5', 1), (6, 'F#5', 3), (9, 'D#5', 3), (12, 'E5', 2), (14, 'A5', 1), (15, 'G#5', 2), (17, 'E5', 1), (18, 'D#5', 3), (21, 'B4', 3),
-           (24, 'C#5', 2), (26, 'F#5', 1), (27, 'A5', 2), (29, 'G#5', 1), (30, 'F#5', 3), (33, 'D#5', 3), (36, 'E5', 2), (38, 'G#5', 1), (39, 'C#6', 3), (42, 'B5', 3), (45, 'G#5', 3)]
+    prog = ['F#m', 'B', 'F#m', 'B', 'D', 'E', 'C#m', 'C#'] * 2
+    mel = [(0, 'C#5', 2), (2, 'A4', 1), (3, 'B4', 2), (5, 'C#5', 1), (6, 'D#5', 3), (9, 'B4', 3), (12, 'C#5', 2), (14, 'F#5', 1), (15, 'E5', 2), (17, 'C#5', 1), (18, 'D#5', 3), (21, 'F#5', 3),
+           (24, 'F#5', 2), (26, 'A5', 1), (27, 'F#5', 2), (29, 'D5', 1), (30, 'E5', 3), (33, 'B4', 3), (36, 'C#5', 2), (38, 'E5', 1), (39, 'G#5', 3), (42, 'E#5', 3), (45, 'G#5', 3)]
     mel = mel + [(48 + q, nn, l) for q, nn, l in mel]
 
     def extra(m, b, st, cf, cn):
         for i in range(6): m.add('org2', st + i, OB.lute(cf[(0, 1, 2, 1, 2, 1)[i]] * 2, 0.4 if i in (0, 3) else 0.28), pan=0.35 if i % 2 else -0.3)
         if b % 2 == 0:
-            for j, f in enumerate(cf): m.add('pad', st, OB.choir(f * 2, 11.6 * m.beat, 0.18, 'a'), pan=(-0.3, 0.0, 0.3)[j % 3])
-        for q in (1, 2, 4, 5): m.add('orgd', st + q, OB.shaker(0.25), pan=0.3)
+            for j, f in enumerate(cf): m.add('pad', st, OB.choir(f * 2, 11.6 * m.beat, 0.18, 'o'), pan=(-0.3, 0.0, 0.3)[j % 3])
+        for q in (1, 2, 4, 5): m.add('orgd', st + q, OB.shaker(0.2), pan=0.3)
 
     def double(m, q, f, l):
         m.add('org1', q, OB.dulcimer(f, 0.4))
-    cfg = dict(padwave='tri', padcut=2400, leadwave='tri', lead=0.2, bright=0.85, kicks=[0, 3], claps=[], hat_step=1, rev=(3.0, 8000), dly_beats=1.5,
-               bass_pat=[(0, 2.8, 1), (3, 2.8, 1)], double=double, org1=0.6, org2=0.5, orgd=0.4, kick=0.5, pad=0.6)
+    cfg = dict(padwave='tri', padcut=2000, leadwave='tri', lead=0.2, bright=0.8, kicks=[0, 3], claps=[], hat_step=1, rev=(3.0, 7000), dly_beats=1.5,
+               bass_pat=[(0, 2.8, 1), (3, 2.8, 1)], double=double, org1=0.6, org2=0.5, orgd=0.35, kick=0.5, pad=0.6, hat=0.22)
     cfg.update(p or {})
-    return image(240, 6, prog, mel, cfg, extra)
+    return image(216, 6, prog, mel, cfg, extra)
 
 
 @song('img_ch3')
@@ -796,28 +796,28 @@ def img_ch4(p=None):
 
 @song('img_ch5')
 def img_ch5(p=None):
-    """5章「白き王国の凱旋」：変ロ長調・3拍子（132）。気高い王国の行進。I–V–vi–IV ／ I–V–IV–V ／ vi–IV–V–I。旋律はファンファーレの4度・5度で上がる
-    音色：スーパーソウの弦の合奏のようなパッド・ノコギリ波の金管のような主旋律。5章の楽器：トランペット（旋律を重ねる）・トロンボーン（低音を長く）・ティンパニ（1拍目）。空間：大きな広間（2.4秒）"""
+    """5章「白き王国の誇り」：ト短調・3拍子（120）。気高いが悲壮（英雄を送り出し、凱旋を願う国を、敵の側から見る）。i–VI–III–VII ／ i–VI–iv–V（長調の D）／ VI–iv–V–i。旋律はファンファーレの4度・5度を短調で
+    音色：スーパーソウの弦の合奏のようなパッド・ノコギリ波の金管のような主旋律。5章の楽器：トランペット（旋律を重ねる）・トロンボーン（低音を長く）・ティンパニ（1拍目と3拍目の打ち込み）。空間：大きな広間（2.4秒）"""
     import make_bgm as OB
-    prog = ['Bb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb', 'F', 'Gm', 'Eb', 'F', 'Bb']
-    mel = [(0, 'F4', 1), (1, 'Bb4', 1), (2, 'D5', 1), (3, 'C5', 2), (5, 'A4', 1), (6, 'Bb4', 1), (7, 'D5', 1), (8, 'G5', 1), (9, 'G5', 2), (11, 'F5', 1),
-           (12, 'F5', 1), (13, 'D5', 1), (14, 'Bb4', 1), (15, 'C5', 3), (18, 'Eb5', 1), (19, 'G5', 1), (20, 'Bb5', 1), (21, 'A5', 2), (23, 'F5', 1),
-           (24, 'G5', 1), (25, 'Bb5', 1), (26, 'D6', 1), (27, 'C6', 2), (29, 'Bb5', 1), (30, 'A5', 2), (32, 'C6', 1), (33, 'Bb5', 3)]
+    prog = ['Gm', 'Eb', 'Bb', 'F', 'Gm', 'Eb', 'Cm', 'D', 'Eb', 'Cm', 'D', 'Gm']
+    mel = [(0, 'D4', 1), (1, 'G4', 1), (2, 'Bb4', 1), (3, 'Bb4', 2), (5, 'G4', 1), (6, 'F4', 1), (7, 'Bb4', 1), (8, 'D5', 1), (9, 'C5', 2), (11, 'A4', 1),
+           (12, 'Bb4', 1), (13, 'D5', 1), (14, 'G5', 1), (15, 'G5', 2), (17, 'Eb5', 1), (18, 'C5', 1), (19, 'Eb5', 1), (20, 'G5', 1), (21, 'F#5', 2), (23, 'D5', 1),
+           (24, 'Eb5', 1), (25, 'G5', 1), (26, 'Bb5', 1), (27, 'G5', 2), (29, 'Eb5', 1), (30, 'F#5', 2), (32, 'A5', 1), (33, 'G5', 3)]
 
     def extra(m, b, st, cf, cn):
-        m.add('orgd', st, OB.timpani(cf[0], 0.6))
+        m.add('orgd', st, OB.timpani(cf[0], 0.6)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.35))
         m.add('org2', st, OB.trombone(cf[0], 2.9 * m.beat, 0.3), pan=-0.25)
 
     def double(m, q, f, l): m.add('org1', q, OB.trumpet(f, l * m.beat * 0.92, 0.3))
-    cfg = dict(padwave='saw', padcut=2000, leadwave='saw', lead=0.16, bright=0.85, bass_pat=[(0, 0.9, 1)], kicks=[0], claps=[1, 2], hat_step=1,
-               rev=(2.4, 7000), double=double, org1=0.35, org2=0.4, orgd=0.45, clap=0.35, crash_bars=(8,))
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.22, bright=0.8, bass_pat=[(0, 2.8, 1)], kicks=[0], claps=[], hat_step=0,
+               rev=(2.4, 6500), double=double, org1=0.5, org2=0.4, orgd=0.5, crash_bars=(8,), bass=0.26)
     cfg.update(p or {})
-    return image(132, 3, prog, mel, cfg, extra)
+    return image(120, 3, prog, mel, cfg, extra)
 
 
 @song('img_ch6')
 def img_ch6(p=None):
-    """6章「金貨の港」：ホのフリギア・ドミナント（ファとソ♯の交易の国の色）・156・4拍子。にぎやかに跳ねる。I–♭II–I–iv ／ iv–iv–♭VI–I
+    """6章「金貨の港」：ホのフリギア・ドミナント（ファとソ♯の交易の国の色）・144・4拍子。跳ねずに、金がすべての国の油断ならない緊張（2026-11-10 シリアスに）。I–♭II–I–iv ／ iv–iv–♭VI–I
     音色：短くはじくノコギリ波（細かい音型）・跳ねる矩形波のベース。6章の楽器：マンドリン（旋律を重ねる）・アコーディオン（裏拍の和音）・ダルブッカ・金貨。空間：短く明るい響き（1秒）"""
     import make_bgm as OB
     prog = ['E', 'F', 'E', 'Dm', 'Am', 'Dm', 'F', 'E'] * 2
@@ -834,11 +834,11 @@ def img_ch6(p=None):
         if b % 2 == 1: m.add('orgd', st + 3.5, OB.coins(0.2), pan=0.4)
 
     def double(m, q, f, l): m.add('org1', q, OB.mandolin(f, 0.4))
-    cfg = dict(padwave='saw', padcut=1500, leadwave='sqsaw', lead=0.12, bright=0.75, arp=(0.5, [0, 2, 1, 2], 2), basswave='sq',
-               bass_pat=[(0, 0.4, 1), (1, 0.4, 2), (1.5, 0.4, 1), (2.5, 0.4, 1), (3, 0.4, 2)], kicks=[0, 2.5], claps=[1, 3], hat_step=0.5, hat_open=(1.5, 3.5),
-               rev=(1.0, 8000), double=double, org1=1.1, org2=1.3, orgd=0.45, pad=0.7)
+    cfg = dict(padwave='saw', leadwave='sqsaw', lead=0.12, bright=0.75, arp=(0.5, [0, 2, 1, 2], 2), basswave='sq',
+               bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2], claps=[1, 3], hat_step=0.5,
+               rev=(1.2, 7000), double=double, org1=1.1, org2=1.3, orgd=0.45, pad=0.7, padcut=1200, hat=0.22, bass=0.26)
     cfg.update(p or {})
-    return image(156, 4, prog, mel, cfg, extra)
+    return image(144, 4, prog, mel, cfg, extra)
 
 
 @song('img_ch7')
@@ -926,22 +926,22 @@ def img_ch11(p=None):
 
 @song('img_ch12')
 def img_ch12(p=None):
-    """12章「空の果ての聖域」：ニ長調とリディア（ソ♯で天へ浮く）・140・4拍子。I–II（リディア）–vi–IV ／ I–II–iii–IV–V–I。旋律は1章の「旅立ち」の動き（5度上がる）を高く呼び戻す（最後の章で旅の始まりを思い出す）
-    音色：明るいスーパーソウ・高い三角波の16分の分散和音。代表の音（試作）：風の笛（旋律を重ねる）。1章の竪琴を呼び戻す。空間：果てしなく明るい響き（3.5秒）"""
+    """12章「空の果ての聖域」：ニの短調・132・4拍子。最後の決戦の重さ（全部の章をシリアスに、2026-11-10）。i–VI–III–VII ／ i–VI–iv–V ／ VI–V。旋律は1章の「旅立ち」の動き（4度上がる）を高く呼び戻す（最後の章で旅の始まりを思い出す）
+    音色：スーパーソウ・高い三角波の16分の分散和音（暗め）。代表の音（試作）：風の笛（旋律を重ねる）。1章の竪琴を呼び戻す。空間：果てしなく広い響き（3.5秒）"""
     import make_bgm as OB
-    prog = ['D', 'E', 'Bm', 'G', 'D', 'E', 'F#m', 'G', 'A', 'D']
-    mel = [(0, 'A4', 1), (1, 'D5', 1.5), (2.5, 'E5', 0.5), (3, 'F#5', 1), (4, 'G#5', 2), (6, 'E5', 2), (8, 'F#5', 1), (9, 'B5', 1.5), (10.5, 'C#6', 0.5), (11, 'D6', 1), (12, 'B5', 2), (14, 'G5', 2),
-           (16, 'A5', 1), (17, 'D6', 1.5), (18.5, 'E6', 0.5), (19, 'F#6', 1), (20, 'E6', 2), (22, 'B5', 2), (24, 'C#6', 1), (25, 'A5', 1), (26, 'F#5', 2), (28, 'G5', 1), (29, 'B5', 1), (30, 'D6', 2),
-           (32, 'E6', 2), (34, 'C#6', 2), (36, 'D6', 4)]
+    prog = ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Bb', 'A']
+    mel = [(0, 'A4', 1), (1, 'D5', 1.5), (2.5, 'E5', 0.5), (3, 'F5', 1), (4, 'D5', 1), (5, 'F5', 1), (6, 'Bb5', 2), (8, 'A5', 1), (9, 'C6', 1.5), (10.5, 'Bb5', 0.5), (11, 'A5', 1), (12, 'G5', 2), (14, 'E5', 2),
+           (16, 'A5', 1), (17, 'D6', 1.5), (18.5, 'E6', 0.5), (19, 'F6', 1), (20, 'D6', 2), (22, 'Bb5', 2), (24, 'Bb5', 1), (25, 'G5', 1), (26, 'D6', 2), (28, 'C#6', 2), (30, 'E6', 2),
+           (32, 'D6', 2), (34, 'F6', 2), (36, 'E6', 2), (38, 'C#6', 2)]
 
     def extra(m, b, st, cf, cn):
         for i in range(8): m.add('org2', st + i * 0.5, OB.harp(cf[(0, 1, 2, 1)[i % 4]] * 4, 0.9 * m.beat, 0.4 if i % 2 == 0 else 0.3), pan=0.4 if i % 2 else -0.4)
 
     def double(m, q, f, l): m.add('org1', q, p_wind_flute(f, l * m.beat * 0.92, 0.6))
-    cfg = dict(padwave='saw', padcut=2600, leadwave='sqsaw', lead=0.16, bright=0.75, arp=(0.25, [0, 1, 2, 1], 4), kicks=[0, 2, 2.75], claps=[1, 3], hat_step=0.25,
-               hat_open=(0.5, 1.5, 2.5, 3.5), rev=(3.5, 9000), double=double, org1=0.45, org2=0.4, crash_bars=(8,), pluck=0.3)
+    cfg = dict(padwave='saw', padcut=2000, leadwave='sqsaw', lead=0.16, bright=0.65, arp=(0.25, [0, 1, 2, 1], 4), kicks=[0, 2, 2.75], claps=[1, 3], hat_step=0.25,
+               rev=(3.5, 7000), double=double, org1=0.45, org2=0.4, crash_bars=(8,), pluck=0.3, hat=0.2)
     cfg.update(p or {})
-    return image(140, 4, prog, mel, cfg, extra)
+    return image(132, 4, prog, mel, cfg, extra)
 
 
 def main():
