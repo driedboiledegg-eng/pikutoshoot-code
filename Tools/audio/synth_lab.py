@@ -1033,6 +1033,53 @@ def sketch_ch8_training_c(p=None):
     return image(100, 5, prog, mel, cfg, extra)
 
 
+
+# ── 8章ステージ4・6（修練院・鍛冶の修練場）の戦闘（2026-11-10 開発者が選んだ：案B 誓いの重み）──
+TR8_THEME = [(0, 'G4', 2), (2, 'C5', 1), (3, 'Eb5', 3), (6, 'Eb5', 2), (8, 'D5', 1), (9, 'C5', 3), (12, 'F5', 2), (14, 'Eb5', 1), (15, 'C5', 2), (17, 'Ab4', 1),
+             (18, 'B4', 2), (20, 'D5', 1), (21, 'G5', 3), (24, 'G5', 2), (26, 'Eb5', 1), (27, 'C5', 1), (28, 'Eb5', 1), (29, 'Ab5', 1), (30, 'G5', 2), (32, 'F5', 1), (33, 'D5', 3)]
+TR8_DEV = [(0, 'G4', 2), (2, 'Bb4', 1), (3, 'Eb5', 3), (6, 'F5', 2), (8, 'D5', 1), (9, 'Bb4', 3), (12, 'C5', 2), (14, 'Eb5', 1), (15, 'Ab5', 3), (18, 'G5', 2), (20, 'F5', 1), (21, 'D5', 2), (23, 'B4', 1)]
+TR8_THEME_PROG = ['Cm', 'Cm', 'Ab', 'Ab', 'Fm', 'Fm', 'G', 'G', 'Cm', 'Ab', 'Fm', 'G']
+TR8_DEV_PROG = ['Eb', 'Eb', 'Bb', 'Bb', 'Ab', 'Ab', 'Fm', 'G']
+
+
+@song('bgm_battle_ch8_training')
+def bgm_battle_ch8_training(p=None):
+    """誓いの重み（8章ステージ4・6 修練院・鍛冶の修練場）：ハの短調・96・3拍子・32小節（約60秒）。重い物を持ち上げるような、ゆっくり堂々とした3拍子。体を鍛えることが信仰の国の、誓いの重さ。
+    【進行と感情】
+      前奏 1〜4   i–i–♭VI–♭VI：修行僧が聖歌をハミングで唱え、大太鼓が一歩ずつ
+      主題 5〜16  i–i–♭VI–♭VI ／ iv–iv–V–V ／ i–♭VI–iv–V：一つの和音に2小節ずつ留まる重さ（一回ずつ確かめる鍛錬）。V は長調（G）で、厳しい緊張を毎回残す
+      展開 17〜24 ♭III–♭III–♭VII–♭VII–♭VI–♭VI–iv–V：変ホ長調の和音へ移るが明るくはせず、重い決意（葦笛とシンセ）。大ラッパと大銅鑼で場面が変わり、胸を叩く音が増える
+      頂点 25〜32 主題の前半を、葦笛とシンセ（1オクターブ上）が重ねて歌い、聖歌が「ア」で厚く。最後は V（G）で張りつめたまま頭へ戻る
+    【旋律】葦笛が主役。上がるのは苦しく（G4→C5→E♭5）、下がる所は重い。展開ではシンセが B♭→E♭→A♭ と積み上げ、導音の B4 で頂点へ渡す
+    【音色】スーパーソウのパッド・三角波の細かい音型（8分）・ノコギリ波のベースを長く・控えめなハイハット。8章の楽器：葦笛・修行僧の聖歌（4声）・大太鼓（1拍目）・胸を叩く音（2・3拍目）・大銅鑼・大ラッパ"""
+    import make_bgm as OB
+    prog = TR8_THEME_PROG[:4] + TR8_THEME_PROG + TR8_DEV_PROG + TR8_THEME_PROG[:8]
+    mel = [(48 + q, nn, l) for q, nn, l in TR8_DEV] + [(72 + q, n2, l) for q, nn, l in TR8_THEME if q < 24 for n2 in [nn[:-1] + str(int(nn[-1]) + 1)]]
+
+    def extra(m, b, st, cf, cn):
+        sec = 'intro' if b < 4 else 'theme' if b < 16 else 'dev' if b < 24 else 'top'
+        m.add('orgd', st, OB.temple_drum(0.8 if sec == 'intro' else 1.0))
+        if sec != 'intro':
+            for q in (1, 2): m.add('orgd', st + q, OB.body_slap(0.85), pan=0.1)
+            if sec in ('dev', 'top'): m.add('orgd', st + 2.5, OB.body_slap(0.5), pan=-0.1)
+        vowel, v = {'intro': ('o', 1.0), 'theme': ('o', 0.42), 'dev': ('a', 0.42), 'top': ('a', 0.5)}[sec]
+        for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 2.9 * m.beat, v, vowel, 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b in (0, 16, 24): m.add('orgd', st, OB.gong(0.8))
+        if b in (16, 24): m.add('org2', st, OB.dungchen(cf[0] / 2, 5.8 * m.beat, 0.6), pan=0.0)
+        if b == 4:   # 主題：葦笛
+            for q, nn, l in TR8_THEME: m.add('org1', st + q, OB.duduk(hz(nn), l * m.beat * 0.95, 1.0))
+        if b == 16:   # 展開：葦笛が重い決意を歌い、シンセが寄り添う
+            for q, nn, l in TR8_DEV: m.add('org1', st + q, OB.duduk(hz(nn), l * m.beat * 0.95, 0.9))
+        if b == 24:   # 頂点：主題の前半を葦笛で
+            for q, nn, l in TR8_THEME:
+                if q < 24: m.add('org1', st + q, OB.duduk(hz(nn), l * m.beat * 0.95, 1.0))
+
+    cfg = dict(padwave='saw', padcut=2200, leadwave='tri', lead=0.2, bright=0.85, bass_pat=[(0, 2.8, 1)], kicks=[0], claps=[], hat_step=1, hat=0.2,
+               rev=(2.6, 6500), org1=0.32, org2=0.45, orgd=0.45, pad=0.7, arp=(0.5, [0, 1, 2, 1, 2, 1], 2), pluck=0.4, crash_bars=(16, 24))
+    cfg.update(p or {})
+    return image(96, 3, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
