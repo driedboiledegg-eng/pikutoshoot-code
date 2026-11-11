@@ -1165,6 +1165,61 @@ def sketch_ch8_town_c(p=None):
     return image(112, 4, prog, mel, cfg, extra)
 
 
+
+# ── 8章の基本の曲（ステージ5・7 岩場の町・巨獣の骨の谷。舞台の曲が無いステージも）の戦闘（2026-11-10 開発者が選んだ：案C 信徒の呼びかけ）──
+TW8_PROG = ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'C', 'D', 'Em', 'B']
+SONGS_MEL_TW8 = [(0, 'B4', 0.5), (0.5, 'E5', 1), (1.5, 'G5', 0.5), (2, 'F#5', 1), (3, 'E5', 1), (4, 'B4', 0.5), (4.5, 'E5', 1), (5.5, 'A5', 0.5), (6, 'G5', 1), (7, 'F#5', 1),
+                 (8, 'C5', 0.5), (8.5, 'E5', 1), (9.5, 'G5', 0.5), (10, 'E5', 1), (11, 'C5', 1), (12, 'D5', 0.5), (12.5, 'F#5', 1), (13.5, 'A5', 0.5), (14, 'F#5', 1), (15, 'D5', 1),
+                 (16, 'E5', 0.5), (16.5, 'G5', 1), (17.5, 'B5', 0.5), (18, 'A5', 1), (19, 'G5', 1), (20, 'E5', 0.5), (20.5, 'G5', 1), (21.5, 'B5', 0.5), (22, 'G5', 1), (23, 'E5', 1),
+                 (24, 'A4', 0.5), (24.5, 'C5', 1), (25.5, 'E5', 0.5), (26, 'D5', 1), (27, 'C5', 1), (28, 'B4', 1), (29, 'D#5', 1), (30, 'F#5', 2),
+                 (32, 'G5', 0.5), (32.5, 'E5', 1), (33.5, 'C5', 0.5), (34, 'E5', 1), (35, 'G5', 1), (36, 'A5', 0.5), (36.5, 'F#5', 1), (37.5, 'D5', 0.5), (38, 'F#5', 1), (39, 'A5', 1),
+                 (40, 'B5', 0.5), (40.5, 'G5', 1), (41.5, 'E5', 0.5), (42, 'G5', 1), (43, 'B5', 1), (44, 'A5', 1), (45, 'F#5', 1), (46, 'D#5', 2)]
+TW8_BRIDGE = [(0, 'E5', 2), (2, 'C5', 2), (4, 'A4', 2), (6, 'C5', 2), (8, 'D#5', 2), (10, 'F#5', 2), (12, 'B5', 4)]
+
+
+@song('bgm_battle_ch8')
+def bgm_battle_ch8(p=None):
+    """信徒の呼びかけ（8章の基本の曲：ステージ5・7 岩場の町・巨獣の骨の谷。舞台の曲が無いステージも）：ホの短調・112・4拍子・28小節（約60秒）。
+    1小節の前半で葦笛が呼びかけ、後半で信徒たち（修行僧の詠唱）が答え、答えるたびに胸を叩く（皆が同じ信仰で一つ。町の人まで全員が強い国）。
+    【進行と感情】
+      前奏 1〜4   i–i–♭VI–♭VII：詠唱のハミング・大太鼓・胸を叩く音。まだ呼びかけは無い
+      A    5〜16  i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：呼びかけと答え。長調の V（B）で張りつめる
+      高まり 17〜20 iv–iv–V–V：葦笛が長い音で歌い、聖歌が和音で厚く、大銅鑼と大ラッパ（信仰の高まり）
+      頂点 21〜28 A の前半8小節をもう一度、答えの信徒の声を厚く。V（B）で頭へ
+    【旋律】呼びかけは3つの音で上がり（B4→E5→G5）、答えは下りて受け止める。後半は呼びかけが B5 まで高くなり、答えも上へ返す。高まりでは導音 D♯5→F♯5→B5 と積み上げる
+    【音色】暗いスーパーソウ・三角波の8分のはじき・ノコギリ波のベース（8分）。8章の楽器：葦笛（呼びかけ）・修行僧の詠唱（答え・ハミング・聖歌）・胸を叩く音（2・3・4拍）・大太鼓（1拍目）・大銅鑼・大ラッパ"""
+    import make_bgm as OB
+    prog = ['Em', 'Em', 'C', 'D'] + TW8_PROG + ['Am', 'Am', 'B', 'B'] + TW8_PROG[:8]
+    base_mel = SONGS_MEL_TW8
+    mel = [(16 + q, nn, l) for q, nn, l in base_mel] + [(80 + q, nn, l) for q, nn, l in base_mel if q < 32]
+
+    def extra(m, b, st, cf, cn):
+        sec = 'intro' if b < 4 else 'A' if b < 16 else 'bridge' if b < 20 else 'top'
+        m.add('orgd', st, OB.temple_drum(1.0))
+        for q, v in ((1, 0.8), (2, 1.0), (3, 0.8)): m.add('orgd', st + q, OB.body_slap(v * (0.8 if sec == 'intro' else 1.0)), pan=0.1)
+        if sec == 'intro':
+            for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 3.9 * m.beat, 1.0, 'o', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if sec == 'bridge':
+            for j, f in enumerate(cf): m.add('org2', st, OB.monk_chant(f, 3.9 * m.beat, 0.3, 'a', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, 0.0, 0.3)[j % 3])
+            if b == 16:
+                m.add('orgd', st, OB.gong(0.7)); m.add('org2', st, OB.dungchen(hz('A1'), 7.8 * m.beat, 0.4))
+                for q, nn, l in TW8_BRIDGE: m.add('org1', st + q, OB.duduk(hz(nn), l * m.beat * 0.95, 0.8))
+            if b == 18: m.add('org2', st, OB.dungchen(hz('B1'), 7.8 * m.beat, 0.4))
+        if b == 20: m.add('orgd', st, OB.gong(0.8))
+
+    def double(m, q, f, l):
+        top = q >= 80
+        if q % 4 < 2: m.add('org1', q, OB.duduk(f, l * m.beat * 0.92, 1.0))   # 呼びかけ
+        else:   # 答え（信徒たち）。頂点では厚く
+            m.add('org2', q, OB.monk_chant(f / 2, l * m.beat * 0.95, 0.6, 'a', 6, 0.3), pan=-0.15)
+            m.add('org2', q, OB.monk_chant(f / 2 * 1.5, l * m.beat * 0.95, 0.35, 'a', 4, 0.0), pan=0.2)
+            if top: m.add('org2', q, OB.monk_chant(f, l * m.beat * 0.95, 0.3, 'a', 4, 0.0), pan=0.0)
+    cfg = dict(padwave='saw', padcut=1800, leadwave='saw', lead=0.1, bright=0.85, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2], claps=[], hat_step=0.5, hat=0.2,
+               rev=(2.4, 6500), double=double, org1=0.32, org2=0.45, orgd=0.45, pad=0.7, arp=(0.5, [0, 2, 1, 2], 2), pluck=0.4, crash_bars=(4, 16, 20), bass=0.28)
+    cfg.update(p or {})
+    return image(112, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
