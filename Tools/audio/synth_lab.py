@@ -3562,6 +3562,49 @@ def sketch_ch10_forest_c(p=None):
     return image(192, 6, prog, mel, cfg, extra)
 
 
+# ── 10章ステージ1・6・9（魔力の森の入口・星降る湿原・星の小道）の戦闘（2026-11-11 開発者が選んだ：案C 胞子の小道）──
+F10_PROG = ['C#m', 'Am', 'Fm', 'C#m', 'A', 'F', 'G#aug', 'G#', 'C#m', 'Am', 'F#m', 'G#']
+F10_MEL = [(0, 'E5', 3), (3, 'G#5', 2), (5, 'F#5', 1), (6, 'E5', 3), (9, 'C5', 2), (11, 'A4', 1), (12, 'Ab4', 3), (15, 'C5', 2), (17, 'F5', 1), (18, 'E5', 6),
+           (24, 'C#5', 3), (27, 'E5', 2), (29, 'A5', 1), (30, 'A5', 3), (33, 'F5', 2), (35, 'C5', 1), (36, 'C5', 3), (39, 'E5', 2), (41, 'G#5', 1), (42, 'G#5', 3), (45, 'D#5', 3),
+           (48, 'E5', 3), (51, 'G#5', 2), (53, 'B5', 1), (54, 'C6', 3), (57, 'A5', 2), (59, 'E5', 1), (60, 'F#5', 3), (63, 'A5', 2), (65, 'C#5', 1), (66, 'D#5', 3), (69, 'C5', 3)]
+F10_END = [(0, 'E5', 3), (3, 'C#5', 3), (6, 'F5', 3), (9, 'A5', 3), (12, 'C5', 6), (18, 'D#5', 3), (21, 'C5', 3)]
+
+
+@song('bgm_battle_ch10_forest')
+def bgm_battle_ch10_forest(p=None):
+    """胞子の小道（10章ステージ1・6・9 魔力の森の入口・星降る湿原・星の小道）：嬰ハの短調・6拍子（8分＝192）・32小節（約60秒）。光る胞子が星のように舞う、魔力で育った森。軌道の粒が4つずつ回って6拍子とずれ、夢の中のような不気味な美しさ。
+    【進行と感情】i–♭VI(m)–iv(m♭)–i ／ VI–♭VI(F)–V+（増三和音）–V ／ i–♭VI(m)–iv–V：長3度ずつ巡る和音と増三和音の揺らぎ。V は長調（G♯）
+      前奏 1〜4     i–♭VI(m)–iv(m♭)–V：軌道の粒と、魔力の声の和音のハミング
+      主題 5〜16    魔力の声が言葉の無い旋律を歌い、星のテルミンが1オクターブ上でかすかに
+      主題2 17〜28  星のテルミンが旋律を受け持ち、魔力の声は和音に。粒が5つずつも回り、血の脈が増える
+      終わり 29〜32 VI–♭VI–V+–V：長い音で漂い、導音 B♯4（C5）から頭へ
+    【旋律】E5→G♯5 と上がって、ゆっくり下りる子守歌のような形。C6 まで
+    【音色】矩形波のパッド。10章の楽器：魔力の声・星のテルミン・軌道の粒・星の鐘（低く）・血の脈・逆回しの風"""
+    prog = ['C#m', 'Am', 'Fm', 'G#'] + F10_PROG + F10_PROG + ['A', 'F', 'G#aug', 'G#']
+    mel = [(24 + q, nn, l) for q, nn, l in F10_MEL] + [(96 + q, nn, l) for q, nn, l in F10_MEL] + [(168 + q, nn, l) for q, nn, l in F10_END]
+
+    def extra(m, b, st, cf, cn):
+        second = 16 <= b < 28
+        tones = cf + [cf[0] * 2]
+        for i in range(6): m.add('pluck', st + i, p_orbit(tones[i % 4] * 4, 0.45 if i % 4 == 0 else 0.3), pan=(-0.5, 0.5)[i % 2])   # 4つずつ
+        if second:
+            for i in range(5): m.add('pluck', st + 0.5 + i * 1.2, p_orbit((tones + [cf[1] * 2])[i % 5] * 2, 0.3), pan=(0.3, -0.3)[i % 2])   # 5つずつ（低く）
+        if b % 2 == 0: m.add('org2', st, p_star_bell(cf[0] * 2, 0.35), pan=0.4)
+        m.add('orgd', st, p_blood_pulse(0.55))
+        if second: m.add('orgd', st + 3, p_blood_pulse(0.4))
+        if b < 4 or second or b >= 28: m.add('org2', st, v_ether_voice(cf[2] * 2 if cf[2] * 2 < hz('E5') else cf[2], 5.9 * m.beat, 0.45 if second else 1.0 if b < 4 else 0.6, 'o'), pan=-0.25)   # 和音のハミング
+        if b in (3, 15, 27): m.add('fx', st + 3, p_rev_swell(3 * m.beat, 0.35))
+
+    def double(m, q, f, l):
+        second = 96 <= q < 168
+        m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 0.45 if second else 0.75, 'u' if f < hz('E5') else 'o'), pan=-0.1)
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.32 if second else 0.25, slide=-1 if l >= 3 else 0), pan=0.25 if not second else 0.1)
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 5.5, 1)], bass=0.2, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.25, pluck=0.4, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(192, 6, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
