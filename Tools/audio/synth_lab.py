@@ -3800,6 +3800,47 @@ def sketch_ch10_roots_c(p=None):
     return image(80, 3, prog, mel, cfg, extra)
 
 
+# ── 10章ステージ3・7・10（繭の洞・根の炉・古い研究所跡）の戦闘（2026-11-11 開発者が選んだ：案B 研究所の記録）──
+R10_PROG = ['Am', 'Fm', 'Am', 'C#m', 'Am', 'Fm', 'Dm', 'E', 'F', 'C#m', 'Bdim', 'E']
+R10_MEL = [(0, 'E5', 0.5), (0.5, 'A5', 0.5), (1, 'C6', 1), (2, 'B5', 0.5), (2.5, 'A5', 0.5), (3, 'E5', 1), (4, 'F5', 0.5), (4.5, 'Ab5', 0.5), (5, 'C6', 1), (6, 'Ab5', 1), (7, 'F5', 1),
+           (8, 'E5', 1), (9, 'A5', 1), (10, 'G#5', 2), (12, 'G#5', 1), (13, 'E5', 1), (14, 'C#5', 2), (16, 'A5', 0.5), (16.5, 'C6', 0.5), (17, 'B5', 1), (18, 'A5', 1), (19, 'E5', 1),
+           (20, 'Ab5', 1), (21, 'F5', 1), (22, 'C5', 2), (24, 'D5', 1), (25, 'F5', 1), (26, 'A5', 1), (27, 'G#5', 1), (28, 'B5', 2), (30, 'G#5', 2),
+           (32, 'A5', 1), (33, 'C6', 1), (34, 'A5', 1), (35, 'F5', 1), (36, 'G#5', 1), (37, 'E5', 1), (38, 'C#5', 2), (40, 'D5', 1), (41, 'F5', 1), (42, 'B5', 2), (44, 'G#5', 2), (46, 'E5', 2)]
+R10_MEMORY = [(0, 'A5', 3), (3, 'C6', 1), (4, 'Ab5', 4), (8, 'E5', 2), (10, 'A5', 2), (12, 'G#5', 4), (16, 'F5', 2), (18, 'A5', 2), (20, 'D5', 2), (22, 'F5', 2), (24, 'G#5', 4), (28, 'B5', 2), (30, 'G#5', 2)]   # 記録の断片
+
+
+@song('bgm_battle_ch10_roots')
+def bgm_battle_ch10_roots(p=None):
+    """研究所の記録（10章ステージ3・7・10 繭の洞・根の炉・古い研究所跡）：イの短調・126・4拍子・32小節（約61秒）。戦争のために精霊を作った研究所の跡と、根に飲まれたその周り。軌道の粒が16分で機械のように正確に刻み、星の時計も16分。血の脈とキックが前へ。和音は長3度離れた和音（Am→Fm→C♯m）へ冷たく移る。
+    【進行と感情】
+      前奏 1〜4      i–iv(m♭)–i–V：機械の刻みと血の脈、魔力の声。旋律はまだ無い
+      主題 5〜16     i–iv(m♭)–i–iii♯(m) ／ i–iv(m♭)–iv–V ／ ♭VI–iii♯(m)–ii°–V：星のテルミンが8分の冷たい旋律
+      記録の断片 17〜24 ♭VI–iv(m♭)–i–iii♯(m)–iv–ii°–V–V：魔力の声が長い旋律（作られた記憶）、テルミンはかすかに。時計が8分に減る
+      主題の戻り 25〜32 主題の前半4小節と後半4小節を縮めて、V から頭へ
+    【旋律】E5→A5→C6 の分散和音で上がって下りる、機械のような8分
+    【音色】矩形波のパッド・サイン波のキックと手拍子。10章の楽器：星のテルミン・軌道の粒（16分の機械）・星の時計・血の脈・魔力の声・逆回しの風"""
+    prog = ['Am', 'Fm', 'Am', 'E'] + R10_PROG + ['F', 'Fm', 'Am', 'C#m', 'Dm', 'Bdim', 'E', 'E'] + R10_PROG[:4] + R10_PROG[8:]
+    mel = ([(16 + q, nn, l) for q, nn, l in R10_MEL] + [(64 + q, nn, l) for q, nn, l in R10_MEMORY]
+           + [(96 + q, nn, l) for q, nn, l in R10_MEL if q < 16] + [(80 + q, nn, l) for q, nn, l in R10_MEL if q >= 32])
+
+    def extra(m, b, st, cf, cn):
+        mem = 16 <= b < 24
+        m.add('orgd', st, p_blood_pulse(0.7))
+        if mem: m.add('orgd', st + 2, p_blood_pulse(0.5))
+        for i in range(8 if mem else 16): m.add('orgd', st + i * (0.5 if mem else 0.25), p_tick(0.3 if i % (2 if mem else 4) == 0 else 0.14), pan=(0.3, -0.3)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[2] * 2 if cf[2] * 2 < hz('E5') else cf[2], 3.9 * m.beat, 1.3 if b < 4 else 0.45, 'o'), pan=0.25)
+        if b in (3, 15, 23, 31): m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.35))
+
+    def double(m, q, f, l):
+        if 64 <= q < 96:   # 記録の断片：魔力の声が旋律
+            m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 1.0, 'u' if f < hz('E5') else 'o'), pan=-0.1); m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.2), pan=0.25)
+        else: m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.45))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.24, kicks=[0, 1.5, 2.5], claps=[2], clap=0.3, hat_step=0, hat=0.0,
+               rev=(2.4, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, duck_pad=0.15, arp=(0.25, [0, 1, 2, 1], 4), pluck=0.35, crash_bars=(), rev_level=1.5)
+    cfg.update(p or {})
+    return image(126, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
