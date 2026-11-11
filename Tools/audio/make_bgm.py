@@ -9916,6 +9916,236 @@ def bgm_boss_ch7_s12():
     return s.render(0.36, 2.6)
 
 
+# ━━━━━━━━━━ 8章（教皇国の岩場）の楽器（2026-11-10）：武神を信仰する乾いた岩場の国。ずっしりした低い音、ゆっくり自信満々（過酷な環境で鍛えた自信）、賛美歌のような重厚な調和（讃えるのは筋肉）。7章までの楽器は使わない ━━━━━━━━━━
+def monk_chant(f, dur, vel=0.3, vowel='o', voices=6, sub=0.3):
+    """修行僧の詠唱：低い男たちの声が少しずつずれて重なる。のどの震え（声帯のパルス）を口の形（母音）で響かせ、1オクターブ下の太い響き（喉歌のような）を足す。母音：o・a・u・m（口を閉じたハミング）"""
+    import make_se
+    d = dur + 0.5; n = n_of(d); t = np.arange(n) / SR
+    form = {'o': ((350, 650, 1.0), (700, 1100, 0.5)), 'a': ((600, 950, 1.0), (1000, 1400, 0.6)),
+            'u': ((250, 500, 1.0), (600, 900, 0.3)), 'm': ((180, 380, 1.0), (900, 1300, 0.08))}[vowel]
+    out = np.zeros(n)
+    for v in range(voices):
+        det = 2 ** (rng.uniform(-8, 8) / 1200)
+        vib = 1 + 0.004 * np.sin(2 * np.pi * rng.uniform(4.2, 5.4) * t + rng.uniform(0, 6.3)) * np.clip((t - 0.4) / 0.6, 0, 1)
+        ph = np.cumsum(f * det * vib) / SR
+        p = (0.5 + 0.5 * np.cos(2 * np.pi * ph)) ** 8; p -= p.mean()
+        x = lp(p, 260, 2) * 0.8
+        for lo, hi, a in form: x += bp(p, lo, hi, 2) * a * 1.4
+        o = n_of(rng.uniform(0, 0.08)); x = np.roll(x, o); x[:o] = 0
+        out += x
+    if sub:   # 1オクターブ下の太い響き
+        ph = np.cumsum(np.full(n, f / 2)) / SR
+        p = (0.5 + 0.5 * np.cos(2 * np.pi * ph)) ** 6; p -= p.mean()
+        out += lp(p, 300, 2) * sub * voices * 0.6
+    out += bp(pink(d), 200, 1200) * 0.02 * voices   # 息
+    env = np.clip(t / 0.3, 0, 1) * np.clip((d - t) / 0.5, 0, 1)
+    out = make_se.tame(out * env, 12)
+    out = lp(out, 3000, 2)
+    return out / (np.percentile(np.abs(out), 99.5) + 1e-9) * vel * 0.9
+
+
+def dungchen(f, dur, vel=0.3):
+    """大ラッパ：寺院の長い長い金属のラッパ。とても低く、ざらついた太い唸りが、ゆっくりふくらんで堂々と鳴る"""
+    import make_se
+    d = dur + 0.3; n = n_of(d); t = np.arange(n) / SR
+    swell = np.clip(t / 0.25, 0, 1) * (0.75 + 0.25 * np.clip(t / 1.2, 0, 1))
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.002 * np.sin(2 * np.pi * 0.7 * t))) / SR
+    x = np.zeros(n)
+    for k in range(1, 30):
+        if f * k > 3000: break
+        a = 1 / k ** (1.1 - 0.5 * swell)   # ふくらむほど上の倍音が出る
+        x += a * np.sin(k * ph + 0.3 * k)
+    x *= 1 + 0.12 * np.sin(2 * np.pi * 27 * t)   # 唇の唸り
+    x = np.tanh(x * 1.3)
+    env = swell * np.clip((d - t) / 0.3, 0, 1)
+    x = make_se.tame(x * env, 12)
+    return lp(x, 2600, 2) / (np.abs(x).max() + 1e-9) * vel
+
+
+def gong(vel=0.4, f=68):
+    """大銅鑼：打った後で中ほどの響きが「ワァーン」とふくらみ、長く低く残る青銅の音"""
+    import make_se
+    d = 5.0; n = n_of(d); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for r, a, tau in ((1.0, 1.0, 3.5), (1.47, 0.6, 2.8), (2.09, 0.5, 2.2), (2.56, 0.4, 1.8), (3.2, 0.35, 1.4), (3.9, 0.3, 1.1), (4.6, 0.25, 0.9), (5.7, 0.2, 0.7), (7.1, 0.15, 0.5)):
+        bloom = 1 - np.exp(-t / (0.08 * r))   # 中ほどの響きが遅れてふくらむ
+        x += a * np.sin(2 * np.pi * f * r * t * (1 + 0.003 * np.exp(-t / 0.5)) + rng.uniform(0, 6.3)) * np.exp(-t / tau) * (bloom if r > 1.5 else 1)
+    x[:n_of(0.02)] += lp(noise(0.02), 400, 2) * 1.2   # ばちの当たり
+    x *= np.clip(t / 0.002, 0, 1)
+    x = make_se.tame(x, 12)
+    return lp(x, 3000, 2) / (np.abs(x).max() + 1e-9) * vel
+
+
+def temple_drum(vel=0.4, f=52):
+    """大太鼓：神殿の大きな胴の太鼓。「ドーン」と低く、胴が長く響く（7章の割れ目太鼓より皮の響き）"""
+    d = 1.4; n = n_of(d); t = np.arange(n) / SR
+    fb = f * (1 + 0.35 * np.exp(-t / 0.03))
+    x = np.sin(2 * np.pi * np.cumsum(fb) / SR) * np.exp(-t / 0.55)
+    x += 0.35 * np.sin(2 * np.pi * np.cumsum(fb * 1.59) / SR) * np.exp(-t / 0.25)
+    x += 0.15 * np.sin(2 * np.pi * np.cumsum(fb * 2.14) / SR) * np.exp(-t / 0.12)
+    x[:n_of(0.03)] += lp(noise(0.03), 700, 2) * np.exp(-t[:n_of(0.03)] / 0.008) * 0.8
+    x *= np.clip(t / 0.002, 0, 1)
+    x = sfxlib.room(x, 0.3, 0.5)[:n]
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def body_slap(vel=0.3, people=4):
+    """胸を叩く音：鍛えた男たちが拳で胸板を叩く「ドッ」（厚い胸の低い響きと、皮を打つ音）。何人かが少しずれて"""
+    import make_se
+    d = 0.4; n = n_of(d); t = np.arange(n) / SR
+    out = np.zeros(n)
+    for j in range(people):
+        o = n_of(rng.uniform(0, 0.018)); m = n - o
+        x = np.sin(2 * np.pi * rng.uniform(120, 160) * t[:m]) * np.exp(-t[:m] / 0.05)
+        x += bp(noise(d)[:m], 500, 1800) * np.exp(-t[:m] / 0.012) * 0.5
+        out[o:] += x * rng.uniform(0.7, 1.0)
+    out = sfxlib.room(out, 0.25, 0.3)[:n]
+    out = make_se.tame(out, 12)
+    return lp(out, 3000, 2) / (np.abs(out).max() + 1e-9) * vel
+
+
+def duduk(f, dur, vel=0.3):
+    """低い葦笛（ドゥドゥク）：乾いた土地の、太く鼻にかかった柔らかい笛。下からすくい上げる出だしと、遅れて入る揺れ、息の音"""
+    import make_se
+    d = dur + 0.25; n = n_of(d); t = np.arange(n) / SR
+    scoop = 2 ** (-35 / 1200 * np.exp(-t / 0.08))
+    vib = 1 + 0.005 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.35) / 0.5, 0, 1)
+    ph = np.cumsum(f * scoop * vib) / SR
+    p = (0.5 + 0.5 * np.cos(2 * np.pi * ph)) ** 3; p -= p.mean()
+    x = lp(p, 400, 2) * 0.6 + bp(p, 450, 900, 2) * 1.2 + bp(p, 1000, 1600, 2) * 0.5
+    x += bp(pink(d), 400, 1600) * 0.04
+    env = np.clip(t / 0.06, 0, 1) * np.clip((d - t) / 0.25, 0, 1)
+    x = make_se.tame(x * env, 12)
+    return lp(x, 3200, 2) / (np.abs(x).max() + 1e-9) * vel
+
+
+def hymn(s, t, chord, dur, vel=0.22, vowel='o', pan=0.0):
+    """修行僧の聖歌：和音の各音を詠唱で（低い音ほど太く）"""
+    for j, nn in enumerate(chord): s.add(t, monk_chant(hz(nn), dur, vel * (1.0 if j == 0 else 0.8), vowel, 4, 0.3 if j == 0 else 0.0), pan + (-0.2, 0.0, 0.2, 0.1)[j % 4])
+
+
+@song('sketch_ch8_instruments')
+def sketch_ch8_instruments():
+    """8章の楽器の紹介：大太鼓と胸を叩く音 → 大銅鑼と詠唱のハミング → 修行僧の聖歌（4つの声の和音）→ 大ラッパ → 低い葦笛 → 全部で（ニのドリア・72）"""
+    s = Song(72, 16)
+    for b in range(2):   # 1〜2 大太鼓と胸を叩く音
+        st = b * 4
+        s.add(st, temple_drum(0.8), 0.0); s.add(st + 2, temple_drum(0.65), 0.0)
+        for q in (1, 3): s.add(st + q, body_slap(0.7), 0.1)
+        s.add(st + 3.5, body_slap(0.5), -0.1)
+    s.add(8, gong(0.8), 0.0); s.add(8, monk_chant(hz('D2'), 7.6 * s.beat, 0.6, 'm'), 0.0)   # 3〜4
+    for k, ch in enumerate([('D2', 'A2', 'D3', 'F3'), ('G2', 'B2', 'D3', 'G3'), ('C2', 'G2', 'C3', 'E3'), ('D2', 'A2', 'D3', 'F#3')]):   # 5〜6 聖歌（最後は明るく「アーメン」の終わり）
+        hymn(s, 16 + k * 2, ch, 1.9 * s.beat, 0.4, 'o')
+    for p, nn, l in [(0, 'D2', 2), (2, 'A1', 2), (4, 'D2', 4)]: s.add(24 + p, dungchen(hz(nn), l * s.beat * 0.95, 0.8), 0.0)   # 7〜8 大ラッパ
+    mel = [(0, 'A3', 1.5), (1.5, 'C4', 0.5), (2, 'D4', 2), (4, 'E4', 1), (5, 'F4', 1), (6, 'E4', 2)]
+    for p, nn, l in mel: s.add(32 + p, duduk(hz(nn), l * s.beat * 0.95, 0.75), 0.0)   # 9〜10 葦笛
+    s.add(36, monk_chant(hz('D2'), 3.8 * s.beat, 0.3, 'm'), 0.0)
+    prog = [('D2', 'A2', 'D3', 'F3'), ('C2', 'G2', 'C3', 'E3'), ('Bb1', 'F2', 'Bb2', 'D3'), ('A1', 'E2', 'A2', 'C#3'), ('D2', 'A2', 'D3', 'F3'), ('G2', 'B2', 'D3', 'G3')]
+    for b in range(6):   # 11〜16 全部
+        st = 40 + b * 4; ch = prog[b]
+        hymn(s, st, ch, 3.9 * s.beat, 0.2, 'o')
+        s.add(st, temple_drum(0.5), 0.0); s.add(st + 2, temple_drum(0.4), 0.0)
+        for q in (1, 3): s.add(st + q, body_slap(0.36), 0.1)
+        if b % 2 == 0: s.add(st, dungchen(hz(ch[0]), 3.8 * s.beat, 0.26), 0.0)
+    s.add(40, gong(0.4), 0.0)
+    mel2 = mel + [(8, 'F4', 1), (9, 'E4', 1), (10, 'D4', 1), (11, 'C4', 1), (12, 'A3', 4)]
+    for p, nn, l in mel2: s.add(44 + p, duduk(hz(nn), l * s.beat * 0.95, 0.4), 0.15)
+    return s.render(0.36, 2.8)
+
+
+@song('sketch_ch8_road')
+def sketch_ch8_road():
+    """巡礼の道（見本）：国境の岩の門・赤茶の峡谷・石の道標が続く荒野。ゆっくり重い足取りの4拍子（84）。大太鼓が一歩ずつ、胸を叩く音が2拍目と4拍目。詠唱が低く続き、葦笛が乾いた旋律を、砂嵐の風（ニのドリア）"""
+    s = Song(84, 8)
+    prog = [('D2', 'A2', 'D3'), ('D2', 'A2', 'D3'), ('C2', 'G2', 'C3'), ('D2', 'A2', 'D3')]
+    for b in range(8):
+        st = b * 4; ch = prog[b % 4]
+        s.add(st, temple_drum(0.56), 0.0); s.add(st + 2, temple_drum(0.46), 0.0); s.add(st + 3.5, temple_drum(0.3), 0.0)
+        for q in (1, 3): s.add(st + q, body_slap(0.36), 0.1)
+        s.add(st, monk_chant(hz(ch[0]), 3.9 * s.beat, 0.26, 'm'), 0.0)
+        s.add(st, pizz(hz(ch[0]), 0.5), 0.0)
+    s.add(0, wind(8 * 4 * 60 / 84, 0.08), 0.0)
+    mel = [(0, 'A3', 1.5), (1.5, 'C4', 0.5), (2, 'D4', 2), (4, 'E4', 1), (5, 'F4', 1), (6, 'E4', 2), (8, 'G4', 1.5), (9.5, 'F4', 0.5), (10, 'E4', 1), (11, 'C4', 1), (12, 'D4', 4)]
+    for base in (0, 16):
+        for p, nn, l in mel: s.add(base + p, duduk(hz(nn) * (1 if base == 0 else 2), l * s.beat * 0.95, 0.44), 0.15)
+    return s.render(0.36, 2.8)
+
+
+@song('sketch_ch8_training')
+def sketch_ch8_training():
+    """修練院と鍛冶の修練場（見本）：岩山の修行の院。鍛える掛け声のように、胸を叩く音が全部の拍で、大太鼓がどっしり。大ラッパが堂々と吹き、修行僧が5度の和音で力強く唱える（トのミクソリディア・92）"""
+    s = Song(92, 8)
+    prog = [('G2', 'D3', 'G3'), ('G2', 'D3', 'G3'), ('F2', 'C3', 'F3'), ('G2', 'D3', 'G3')]
+    for b in range(8):
+        st = b * 4; ch = prog[b % 4]
+        for q in range(4): s.add(st + q, body_slap(0.4 if q % 2 == 0 else 0.32), 0.1)
+        s.add(st, temple_drum(0.6), 0.0); s.add(st + 1.5, temple_drum(0.36), 0.0); s.add(st + 2, temple_drum(0.5), 0.0)
+        hymn(s, st, ch, 3.9 * s.beat, 0.22, 'a')
+        if b % 2 == 0: s.add(st, dungchen(hz(ch[0]), 1.8 * s.beat, 0.4), 0.0); s.add(st + 2, dungchen(hz(ch[1]) / 2, 1.8 * s.beat, 0.34), 0.0)
+    s.add(0, gong(0.4), 0.0); s.add(16, gong(0.35), 0.0)
+    mel = [(0, 'G3', 2), (2, 'B3', 1), (3, 'D4', 1), (4, 'C4', 2), (6, 'A3', 2), (8, 'F3', 2), (10, 'A3', 1), (11, 'C4', 1), (12, 'B3', 2), (14, 'G3', 2)]
+    for base, v in ((0, 0.26), (16, 0.22)):
+        for p, nn, l in mel: s.add(base + p, monk_chant(hz(nn), l * s.beat * 0.95, v, 'a', 5, 0.0), 0.0)
+    return s.render(0.34, 2.6)
+
+
+@song('sketch_ch8_town')
+def sketch_ch8_town():
+    """岩場の町と巨獣の骨の谷（見本・章の基本の曲の候補）：日干しレンガの町、巨大な骨の谷。肩で風を切って歩くような4拍子（96）。大太鼓と胸を叩く音が揺るがず、葦笛と詠唱が誇らしい旋律を一緒に、聖歌の和音が支える（ハのミクソリディア）"""
+    s = Song(96, 8)
+    prog = [('C2', 'G2', 'C3', 'E3'), ('Bb1', 'F2', 'Bb2', 'D3'), ('F1', 'C2', 'F2', 'A2'), ('C2', 'G2', 'C3', 'E3')]
+    for b in range(8):
+        st = b * 4; ch = prog[b % 4]
+        s.add(st, temple_drum(0.56), 0.0); s.add(st + 2.5, temple_drum(0.4), 0.0)
+        for q in (1, 3): s.add(st + q, body_slap(0.38), 0.1)
+        s.add(st + 3.5, body_slap(0.24), -0.1)
+        hymn(s, st, ch, 3.9 * s.beat, 0.18, 'o')
+        s.add(st, pizz(hz(ch[0]), 0.5), 0.0)
+    mel = [(0, 'G3', 1), (1, 'C4', 1), (2, 'E4', 1.5), (3.5, 'D4', 0.5), (4, 'D4', 1), (5, 'F4', 1), (6, 'D4', 2), (8, 'C4', 1), (9, 'A3', 1), (10, 'C4', 1.5), (11.5, 'F4', 0.5), (12, 'E4', 1), (13, 'D4', 1), (14, 'C4', 2)]
+    for base in (0, 16):
+        for p, nn, l in mel:
+            s.add(base + p, duduk(hz(nn), l * s.beat * 0.95, 0.4), 0.15)
+            if base == 16: s.add(base + p, monk_chant(hz(nn) / 2, l * s.beat * 0.95, 0.24, 'a', 4, 0.0), -0.15)
+    return s.render(0.34, 2.6)
+
+
+@song('sketch_ch8_cathedral')
+def sketch_ch8_cathedral():
+    """大聖堂（見本）：白い石と金の模様の前庭・武神の像が並ぶ回廊・武神の間。厳かな3拍子（72）の聖歌。修行僧が4つの声で重厚な和音を唱え、大ラッパが低く支え、大銅鑼と大太鼓が行進のように。最後は「アーメン」の明るい終わり（ニの短調 → ニの長調）"""
+    s = Song(72, 12, beats=3)
+    prog = [('D2', 'A2', 'D3', 'F3'), ('Bb1', 'F2', 'Bb2', 'D3'), ('G1', 'D2', 'G2', 'Bb2'), ('A1', 'E2', 'A2', 'C#3'),
+            ('D2', 'A2', 'D3', 'F3'), ('F1', 'C2', 'F2', 'A2'), ('G1', 'D2', 'G2', 'Bb2'), ('A1', 'E2', 'A2', 'C#3'),
+            ('Bb1', 'F2', 'Bb2', 'D3'), ('G1', 'D2', 'G2', 'B2'), ('A1', 'E2', 'A2', 'C#3'), ('D2', 'A2', 'D3', 'F#3')]
+    for b in range(12):
+        st = b * 3; ch = prog[b]
+        hymn(s, st, ch, 2.9 * s.beat, 0.26, 'o' if b < 8 else 'a')
+        s.add(st, temple_drum(0.5), 0.0); s.add(st + 2, temple_drum(0.3), 0.0)
+        s.add(st + 1, body_slap(0.26), 0.1)
+        s.add(st, dungchen(hz(ch[0]), 2.9 * s.beat, 0.24), 0.0)
+        if b % 4 == 0: s.add(st, gong(0.42), 0.0)
+    s.add(33, gong(0.5), 0.0)
+    return s.render(0.42, 3.2)
+
+
+@song('sketch_ch8_blood')
+def sketch_ch8_blood():
+    """血の泉と聖杯の間（見本）：赤い泉の湧く岩の洞、聖杯の台が並ぶ奥。心臓の鼓動のような大太鼓（ドッ・ドン）、詠唱が低く暗い和音を、葦笛が嘆くように。ときどき大銅鑼が遠く（ホの短調・増4度のぶつかり・80）"""
+    s = Song(80, 8)
+    prog = [('E2', 'B2', 'E3'), ('E2', 'B2', 'E3'), ('F2', 'C3', 'F3'), ('E2', 'Bb2', 'E3')]
+    for b in range(8):
+        st = b * 4; ch = prog[b % 4]
+        for q, v in ((0, 0.56), (0.4, 0.4), (2, 0.5), (2.4, 0.36)): s.add(st + q, temple_drum(v, 48), 0.0)   # 心臓の鼓動
+        s.add(st + 3, body_slap(0.24), 0.1)
+        hymn(s, st, ch, 3.9 * s.beat, 0.2, 'u')
+        if b % 4 == 2: s.add(st, gong(0.3, 58), 0.0)
+    mel = [(0, 'B3', 2), (2, 'C4', 1), (3, 'B3', 1), (4, 'G3', 2), (6, 'F#3', 2), (8, 'E3', 1.5), (9.5, 'F3', 0.5), (10, 'G3', 1), (11, 'Bb3', 1), (12, 'B3', 4)]
+    for base in (0, 16):
+        for p, nn, l in mel:
+            s.add(base + p, duduk(hz(nn) * 2, l * s.beat * 0.95, 0.42 if base == 0 else 0.36), 0.15)
+            if base: s.add(base + p, monk_chant(hz(nn), l * s.beat * 0.95, 0.16, 'u', 4, 0.0), -0.15)
+    return s.render(0.4, 3.0)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
