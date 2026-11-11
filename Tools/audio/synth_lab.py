@@ -2116,6 +2116,87 @@ def sketch_ch9_ancient(p=None):
     return image(72, 4, prog, mel, cfg, extra)
 
 
+
+# ━━━━━━━━━━ 9章ステージ1〜2（巨木の森・獣道の草原）の試作（2026-11-10 開発者：「楽器紹介の全部鳴らしているところの壮大さが、この章では必要」）：家より大きな木の森、背の高い草の草原 ━━━━━━━━━━
+def ch9_grand(m, st, cf, beats, strings=0.55, drums=((0, 1.0), (2, 0.7))):
+    """9章の壮大さの土台：低い弦の合奏が太い和音を長く、大地の太鼓が重く（楽器紹介の最後の組み方）"""
+    for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f, (beats - 0.1) * m.beat, strings), pan=(-0.3, 0.0, 0.3)[j % 3])
+    for q, v in drums: m.add('orgd', st + q, p_giant_drum(v))
+
+
+@song('sketch_ch9_forest_a')
+def sketch_ch9_forest_a(p=None):
+    """A 巨木の森の行進：イの短調・76・4拍子・12小節。楽器紹介の最後と同じ組み方：竜の角笛と巨木の笛が、4度・5度の大きな跳躍で旋律を1オクターブずらして重ね、低い弦が太い和音、大地の太鼓が重い足取り。
+    【進行と感情】i–♭VI–♭III–♭VII ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V：巨大な木々を見上げる畏れ。V は長調（E）
+    【旋律】E→A→E の4度・5度の跳躍で始まり、2回目は A5 まで上がる。最後は導音 G♯ で頭へ
+    【音色】暗いスーパーソウ・三角波のはじき（葉のきらめき）。竜の角笛・巨木の笛・低い弦の合奏・大地の太鼓・鳥（遠く）"""
+    import make_bgm as OB
+    prog = ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'E', 'F', 'G', 'Am', 'E']
+    mel = [(0, 'E4', 2), (2, 'A4', 1), (3, 'E5', 1), (4, 'F5', 2), (6, 'E5', 1), (7, 'C5', 1), (8, 'G5', 2), (10, 'E5', 2), (12, 'D5', 2), (14, 'B4', 2),
+           (16, 'A4', 1), (17, 'C5', 1), (18, 'E5', 1), (19, 'A5', 1), (20, 'A5', 2), (22, 'G5', 1), (23, 'F5', 1), (24, 'F5', 2), (26, 'D5', 1), (27, 'F5', 1), (28, 'E5', 4),
+           (32, 'C5', 2), (34, 'F5', 2), (36, 'D5', 2), (38, 'G5', 2), (40, 'A5', 2), (42, 'E5', 2), (44, 'G#4', 2), (46, 'B4', 2)]
+
+    def extra(m, b, st, cf, cn):
+        ch9_grand(m, st, cf, 4)
+        if b % 4 == 1: m.add('orgd', st + 2, OB.bird(0.04), pan=0.5)
+
+    def double(m, q, f, l):
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.75)); m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 0.6), pan=0.3)
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 3.8, 1)], kicks=[], claps=[], hat_step=1, hat=0.15,
+               rev=(4.0, 6000), double=double, org1=0.5, org2=0.45, orgd=0.5, pad=0.4, arp=(0.5, [0, 1, 2, 1], 4), pluck=0.3, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(76, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_forest_b')
+def sketch_ch9_forest_b(p=None):
+    """B 森の巨人の歩み：ホの短調・6拍子（8分＝216）・12小節。低い弦が8分で歩くように刻み、巨木の笛が旋律を、竜の角笛が2小節ごとに和音でふくらむ。巨大な生き物が木々の間をゆっくり歩く。
+    【進行と感情】i–i–♭VI–♭VI–iv–iv–V–V ／ i–♭VI–iv–V：和音に2小節ずつ留まる大きな歩幅。V は長調（B）
+    【旋律】B4→E5 の4度で始まり、C6 まで上がって、導音 D♯5 に長く留まる
+    【音色】暗いスーパーソウ・三角波のはじき。巨木の笛（主旋律）・低い弦の合奏（8分の刻みと和音）・竜の角笛（和音）・大地の太鼓（1・4拍）"""
+    prog = ['Em', 'Em', 'C', 'C', 'Am', 'Am', 'B', 'B', 'Em', 'C', 'Am', 'B']
+    mel = [(0, 'B4', 3), (3, 'E5', 3), (6, 'G5', 2), (8, 'F#5', 1), (9, 'E5', 3), (12, 'G5', 3), (15, 'C6', 3), (18, 'B5', 2), (20, 'A5', 1), (21, 'G5', 3),
+           (24, 'A5', 3), (27, 'E5', 3), (30, 'C6', 2), (32, 'B5', 1), (33, 'A5', 3), (36, 'F#5', 3), (39, 'D#5', 3), (42, 'B4', 6),
+           (48, 'E5', 2), (50, 'G5', 1), (51, 'B5', 3), (54, 'C6', 2), (56, 'B5', 1), (57, 'G5', 3), (60, 'A5', 3), (63, 'E5', 3), (66, 'D#5', 6)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (3, 0.65)): m.add('orgd', st + q, p_giant_drum(v))
+        for i in range(6): m.add('org2', st + i, v_low_strings(cf[(0, 2, 1, 2, 0, 2)[i]], 0.9 * m.beat, 0.55 if i % 3 == 0 else 0.42), pan=-0.2)   # 歩く刻み
+        for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f * 2, 5.9 * m.beat, 0.3), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b % 2 == 0:
+            for j, f in enumerate(cf): m.add('org1', st, p_dragon_horn(f, 11.6 * m.beat, 0.35), pan=(-0.25, 0.0, 0.25)[j % 3])
+
+    def double(m, q, f, l): m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 1.0), pan=0.15)
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 5.5, 1)], kicks=[], claps=[], hat_step=1, hat=0.15,
+               rev=(4.0, 6000), dly_beats=3, double=double, org1=0.5, org2=0.45, orgd=0.5, pad=0.4, arp=(1, [0, 1, 2, 1, 2, 1], 4), pluck=0.3, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(216, 6, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_forest_c')
+def sketch_ch9_forest_c(p=None):
+    """C 獣道の草原を渡る：トの短調・92・4拍子・12小節。低い弦の合奏が旋律を歌い、竜の角笛が長い音で対旋律を。大地の太鼓が少し前のめりの刻みで、背の高い草の草原を渡る。風の音。
+    【進行と感情】i–♭VI–♭III–♭VII ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V：遠くまで続く草原と、そこに住む巨大な種族の気配
+    【旋律】付点のはずみで下りて（D5→G4）、上がって戻る。2回目は B♭5 まで上がり、導音 F♯4 から頭へ
+    【音色】暗いスーパーソウ・三角波のはじき。低い弦の合奏（主旋律と和音）・竜の角笛（対旋律の長い音）・大地の太鼓（1・2.5・3拍と裏）・風"""
+    import make_bgm as OB
+    prog = ['Gm', 'Eb', 'Bb', 'F', 'Gm', 'Eb', 'Cm', 'D', 'Eb', 'F', 'Gm', 'D']
+    mel = [(0, 'D5', 1.5), (1.5, 'Bb4', 0.5), (2, 'G4', 2), (4, 'G4', 1), (5, 'Bb4', 1), (6, 'Eb5', 2), (8, 'D5', 1.5), (9.5, 'C5', 0.5), (10, 'Bb4', 2), (12, 'A4', 2), (14, 'C5', 2),
+           (16, 'D5', 1), (17, 'G5', 1), (18, 'Bb5', 2), (20, 'G5', 1.5), (21.5, 'F5', 0.5), (22, 'Eb5', 2), (24, 'C5', 1), (25, 'Eb5', 1), (26, 'G5', 2), (28, 'F#5', 4),
+           (32, 'G5', 2), (34, 'Bb5', 2), (36, 'A5', 2), (38, 'F5', 2), (40, 'G5', 2), (42, 'D5', 2), (44, 'F#4', 2), (46, 'A4', 2)]
+
+    def extra(m, b, st, cf, cn):
+        ch9_grand(m, st, cf, 4, 0.4, ((0, 1.0), (1.5, 0.5), (2, 0.75), (3.5, 0.45)))
+        m.add('org1', st, p_dragon_horn(cf[1] * 2, 3.8 * m.beat, 0.45), pan=-0.25)   # 対旋律の長い音
+        if b == 0: m.add('orgd', st, OB.wind(12 * 4 * 60 / 92, 0.08))
+
+    def double(m, q, f, l): m.add('org2', q, v_low_strings(f / 2, l * m.beat * 0.95, 1.0), pan=0.15)
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], kicks=[], claps=[], hat_step=0.5, hat=0.15,
+               rev=(3.5, 6000), double=double, org1=0.45, org2=0.5, orgd=0.5, pad=0.4, arp=(0.5, [0, 1, 2, 1], 4), pluck=0.3, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(92, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
