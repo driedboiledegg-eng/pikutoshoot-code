@@ -9711,6 +9711,59 @@ def sketch_ch7_boss8_c():
     return s.render(0.38, 2.6)
 
 
+# ── 7章ステージ8のボス「鉄破の鍛冶王」と「砂海の賢者」（2026-11-10 開発者が選んだ：案C 砂海の蜃気楼。ドワーフの金属の音とエルフの森の音を7章の土台で）──
+B78_PROG = [('B2', 'D3', 'F#3'), ('B2', 'D3', 'F#3'), ('C3', 'E3', 'G3'), ('B2', 'D3', 'F#3'), ('A2', 'C#3', 'E3'), ('G2', 'B2', 'D3'), ('C3', 'E3', 'G3'), ('F#2', 'A#2', 'C#3')]
+B78_SAGE = [(0, 'F#5', 6), (6, 'G5', 3), (9, 'F#5', 3), (12, 'E#5', 6), (18, 'F#5', 6), (24, 'D5', 6), (30, 'E5', 3), (33, 'C#5', 3), (36, 'B4', 12)]
+B78_SMITH = [(0, 'E4', 3), (3, 'C#4', 3), (6, 'D4', 3), (9, 'B3', 3), (12, 'E4', 3), (15, 'G4', 3), (18, 'F#4', 3), (21, 'C#4', 3)]   # 鍛冶王の角笛の旋律
+
+
+def b78_bar(s, b, ch, g=1.0):
+    st = b * 3; r = hz(ch[0])
+    s.add(st, stomp(0.46 if b % 2 == 0 else 0.34), 0.0); s.add(st + 2, clap(0.26), 0.1)
+    for q, f, v in ((0, 1.0, 0.3), (1, 1.5, 0.2), (1.5, 1.33, 0.16), (2, 1.5, 0.22)): s.add(st + q, logdrum(r * 2 * f, v), -0.3)
+    for i in range(3): s.add(st + i, dulcimer(hz(ch[(0, 2, 1)[i]]) * 4, (0.26 if i == 0 else 0.18) * g), 0.25)   # 3つ
+    if b % 2 == 0:
+        for i in range(4): s.add(st + i * 1.5, lute(hz(ch[(1, 2, 0, 2)[i]]) * 2, 0.3 * g), -0.25)   # 2つ（2小節に4つ）
+        s.add(st, pizz(r / 2, 0.5), 0.0)
+    if b % 8 == 0: s.add(st, didgeridoo(r, 23.8 * s.beat, 0.24, 1.0, 1.5), 0.0)
+    if b % 4 == 0: s.add(st, choir(hz(ch[2]) * 2, 11.6 * s.beat, 0.14), -0.2)
+
+
+def b78_smith3(s, b, ch, v=1.0, horn=0.16):   # 鍛冶王が3度打ち下ろし、角笛が吠える
+    st = b * 3
+    smith_strike(s, st, ch, 0.8 * v); smith_strike(s, st + 1, ch, 0.9 * v); smith_strike(s, st + 2, ch, 1.15 * v)
+    smith_horn(s, st + 2, ch, 1.4 * s.beat, horn)
+
+
+def b78_sage(s, base, o=1.0, v=0.4, horn=0.0, dul=0.3):
+    for p, nn, l in B78_SAGE:
+        s.add(base + p, flute(hz(nn) * o, l * s.beat * 0.92, v), 0.1)
+        if l >= 6: s.add(base + p + 3, dulcimer(hz(nn) * o, dul), 0.1)
+        if horn: s.add(base + p, brass(hz(nn) * o / 2, l * s.beat * 0.9, horn), -0.15)
+
+
+@song('bgm_boss_ch7_s8')
+def bgm_boss_ch7_s8():
+    """砂海の蜃気楼（7章ステージ8のボス 鉄破の鍛冶王と砂海の賢者）：うねる速い3拍子（192・ロの短調・ドとミ♯の不思議な色・64小節）。賢者が蜃気楼を立てるように、ダルシマーが3つ、リュートが2つのずれる音型でゆらめき（3拍子の上に2の重なり）、エルフの声が漂い、唸る木の筒が低くうねる。鍛冶王はドワーフの金床と角笛で打ち下ろす。7章の足踏み・クラップ・割れ目太鼓が土台。
+    1〜8 前奏（ゆらめきと、4小節ごとに金床3度）／ 9〜24 賢者の旋律（エルフの笛が低く）／ 25〜32 鍛冶王（角笛が旋律を吹き、金床が2小節ごと）／ 33〜48 賢者の旋律を高く、角笛が下で支える ／ 49〜56 2人の掛け合い（笛と角笛）／ 57〜64 金床が2小節ごとに激しくなり頭へ"""
+    s = Song(192, 64, beats=3)
+    for b in range(64):
+        ch = B78_PROG[(b // 2) % 8]
+        b78_bar(s, b, ch, 1.4 if b < 8 else (1.3 if b >= 56 else 1.0))
+        if 24 <= b < 32 or b >= 56:
+            if b % 2 == 1: b78_smith3(s, b, ch, 1.0 if b < 56 else 1.1, 0.2)
+        elif b % 4 == 3: b78_smith3(s, b, ch)
+    b78_sage(s, 24, 0.5, 0.3, 0.0, 0.24)   # 9〜24
+    for p, nn, l in B78_SMITH:   # 25〜32：鍛冶王
+        s.add(72 + p, brass(hz(nn), l * s.beat * 0.92, 0.3), -0.1); s.add(72 + p, brass(hz(nn) / 2, l * s.beat * 0.92, 0.18), 0.1)
+        s.add(72 + p, forge(0.14, hz(nn) * 2 if hz(nn) * 2 < 800 else hz(nn)), 0.25)
+    b78_sage(s, 96, 1, 0.3, 0.09)   # 33〜48
+    for k, (p, nn, l) in enumerate(B78_SAGE[:6]):   # 49〜56：掛け合い
+        s.add(144 + k * 4, flute(hz(nn), 1.9 * s.beat, 0.3), 0.15)
+        sm = B78_SMITH[k]; s.add(144 + k * 4 + 2, brass(hz(sm[1]), 1.9 * s.beat, 0.2), -0.15)
+    return s.render(0.38, 2.6)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
