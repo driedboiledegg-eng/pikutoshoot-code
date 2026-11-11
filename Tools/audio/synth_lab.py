@@ -1870,6 +1870,73 @@ def sketch_ch8_boss12_c(p=None):
     return image(140, 4, prog, mel, cfg, extra)
 
 
+
+# ── 8章ステージ12のボス「教皇」（2026-11-10 開発者が選んだ：案C 最後の祈り。「合唱をもう少しハモり感を。今は楽器感が強くオルガン系に感じる」）──
+def _tone_below(f, tones, min_semi=2):
+    """和音の音（tones の周波数）の中で、f より min_semi 半音以上低い、いちばん近い音"""
+    cands = [t * 2 ** k for t in tones for k in range(-5, 4)]
+    lim = f * 2 ** (-min_semi / 12)
+    return max(c for c in cands if c < lim)
+
+
+def harm_choir(m, track, q, f, tones, dur, vel=1.0, vowel='a'):
+    """ハモる合唱（4声）：ソプラノ＝旋律、アルト＝そのすぐ下の和音の音、テノール＝さらに下の和音の音、バス＝根音。
+    上の3声は揺れのある声（2章の合唱）、バスだけ男声合唱。声部ごとに左右と歌い出しを少しずつずらし、人が集まって歌う感じにする（オクターブだけ重ねるとオルガンのように聞こえるため）"""
+    import make_bgm as OB
+    a = _tone_below(f, tones); t = _tone_below(a, tones)
+    b = tones[0]
+    while b >= hz('D3'): b /= 2
+    while b < hz('D2'): b *= 2
+    sec = 1 / m.beat
+    m.add(track, q, OB.choir(f, dur, 0.42 * vel, vowel, 6), pan=0.25)                                   # ソプラノ
+    m.add(track, q + 0.012 * sec, OB.choir(a, dur, 0.36 * vel, vowel, 6), pan=-0.25)                    # アルト
+    m.add(track, q + 0.02 * sec, OB.choir(t, dur, 0.36 * vel, 'o' if vowel == 'a' else vowel, 6), pan=0.12)   # テノール
+    m.add(track, q + 0.008 * sec, OB.monk_chant(b, dur, 0.5 * vel, 'o', 6, 0.2), pan=-0.1)               # バス
+
+
+POPE_PROG = ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Bb', 'C', 'Dm', 'A']
+POPE_HYMN = [(0, 'A4', 2), (2, 'D5', 2), (4, 'F5', 2), (6, 'D5', 2), (8, 'C5', 2), (10, 'F5', 2), (12, 'E5', 2), (14, 'G5', 2), (16, 'A5', 2), (18, 'F5', 2), (20, 'F5', 2), (22, 'Bb5', 2),
+             (24, 'G5', 2), (26, 'D5', 2), (28, 'C#5', 2), (30, 'E5', 2), (32, 'F5', 2), (34, 'D6', 2), (36, 'C6', 2), (38, 'G5', 2), (40, 'A5', 2), (42, 'F5', 2), (44, 'E5', 4)]
+POPE_WOUND_PROG = ['Gm', 'Gm', 'Dm', 'Dm', 'Bb', 'C', 'A', 'A']
+POPE_WOUND = ['D5', 'G5', 'F5', 'A5', 'Bb5', 'C6', 'C#6', 'E5']   # 傷を負っても：1小節に1音ずつ高く
+
+
+@song('bgm_boss_ch8_s12')
+def bgm_boss_ch8_s12(p=None):
+    """最後の祈り（8章ステージ12のボス 教皇）：ニの短調・140・4拍子・36小節（約62秒）。教皇を讃える合唱。残りの信者を逃がし、1人と少数で戦う。傷を負っても止まらず攻め続ける強靭な精神。
+    ハモる4声の合唱（ソプラノ＝旋律・アルト・テノール・バス）が2拍に1音の大きな賛歌を歌い、その下で戦太鼓が重く打ち、弦が細かく震える。太鼓は進むほど増える。白き前庭の行進（ゆっくりした4拍子）から2秒で入れ替わる。
+    【進行と感情】
+      前奏 1〜4      i–♭VI–♭III–♭VII：合唱が和音をハミングで、弦が震える
+      賛歌 5〜16     i–♭VI–♭III–♭VII ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V：大きく、ゆっくり歌う合唱と、速く止まらない下の刻みの対比
+      傷を負っても 17〜24 iv–iv–i–i–♭VI–♭VII–V–V：1小節に1音ずつ長く高く（D5→G5→…→C♯6）。戦太鼓が激しくなる
+      賛歌 25〜36    もう一度、太鼓は最大のまま。V（A）から頭へ
+    【旋律】2拍に1音。A4→D5 の4度から始まり、後半は D6 まで上がって、E5（V の音）に長く留まる
+    【音色】暗いスーパーソウのパッド（控えめ）・三角波の16分のはじき（弦の刻みのように）・ノコギリ波のベース。ハモる合唱（上の3声は揺れのある声、バスは男声合唱）・弦のトレモロ（1章）・戦太鼓（3章・進むほど増える）・トロンボーン（5章・裏拍）・ティンパニ・大銅鑼。オルガンは使わない（合唱が楽器のように聞こえないように）"""
+    import make_bgm as OB
+    prog = POPE_PROG[:4] + POPE_PROG + POPE_WOUND_PROG + POPE_PROG
+    mel = [(16 + q, nn, l) for q, nn, l in POPE_HYMN] + [(64 + i * 4, nn, 4) for i, nn in enumerate(POPE_WOUND)] + [(96 + q, nn, l) for q, nn, l in POPE_HYMN]
+
+    def extra(m, b, st, cf, cn):
+        sec = 'intro' if b < 4 else 'hymn' if b < 16 else 'wound' if b < 24 else 'hymn2'
+        m.add('org2', st, OB.tremolo(cf[2] * 2, 3.9 * m.beat, 0.3), pan=0.3); m.add('org2', st, OB.tremolo(cf[0] * 2, 3.9 * m.beat, 0.25), pan=-0.3)
+        hits = {'intro': [0, 2.5], 'hymn': [0, 1.5, 2.5], 'wound': [0, 0.75, 1.5, 2.5, 3.25, 3.5], 'hymn2': [0, 0.75, 1.5, 2.5, 3.25, 3.5]}[sec]
+        for q in hits: m.add('orgd', st + q, OB.war_drum(0.8 if q == 0 else 0.55))
+        for q in (1, 3): m.add('orgd', st + q, OB.body_slap(0.7), pan=0.1)
+        if sec != 'intro':
+            for q in (0.5, 2.5): m.add('org2', st + q, OB.trombone(cf[0], 0.4 * m.beat, 0.3), pan=-0.2)
+        m.add('orgd', st, OB.timpani(cf[0], 0.6))
+        if b in (0, 4, 16, 24): m.add('orgd', st, OB.gong(0.7))
+        if sec == 'intro': harm_choir(m, 'org1', st, cf[2] * 4 if cf[2] * 4 < hz('A5') else cf[2] * 2, cf, 3.9 * m.beat, 1.15, 'o')   # 和音のハミング
+
+    def double(m, q, f, l):
+        b = int(q // 4); cf = chord(prog[b], 3)
+        harm_choir(m, 'org1', q, f, cf, l * m.beat * 0.97, ((1.0 if q < 80 else 1.4) if 64 <= q < 96 else (1.3 if (q - (16 if q < 64 else 96)) < 16 else 1.0)), 'a')   # 低い所は声が細いので少し大きく
+    cfg = dict(padwave='saw', padcut=1500, leadwave='saw', lead=0.06, bright=0.8, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2.5], claps=[], hat_step=0.5, hat=0.18,
+               rev=(3.0, 6500), double=double, org1=0.55, org2=0.4, orgd=0.45, pad=0.35, arp=(0.25, [0, 1, 2, 1], 2), pluck=0.3, crash_bars=(4, 16, 24), bass=0.28)
+    cfg.update(p or {})
+    return image(140, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
