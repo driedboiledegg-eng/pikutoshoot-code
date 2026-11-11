@@ -3023,6 +3023,100 @@ def bgm_boss_ch9_s8(p=None):
     return image(132, 3, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 9章ステージ12のボス（ドラゴン）の試作：山の頂の巨大な巣。ドラゴン＋竜に仕える民が無限に湧く。竜の大息・竜の叡智。物語の転換点（倒れると人間の敵の黒い影が薄くなる）。大鷲で好評だった作り方（5度で巡る豊かな和音・旋律の3重・後半の転調）を引き継ぐ。山頂の巣へ（72・4拍子）から2秒で切り替わる ━━━━━━━━━━
+def _rows12(rows):
+    """12拍の小節ごとに（音, 長さ）を並べた旋律"""
+    mel = []
+    for b, row in enumerate(rows):
+        q = b * 12
+        for nn, l in row: mel.append((q, nn, l)); q += l
+    return mel
+
+
+def _choir_vel(f):
+    return 1.4 if f < hz('C5') else 1.1 if f < hz('F5') else 0.8 if f < hz('A5') else 0.6   # 低い所は声が細いので大きく、高い所は小さく
+
+
+@song('sketch_ch9_boss12_a')
+def sketch_ch9_boss12_a(p=None):
+    """A 竜の叡智：ロの短調→嬰ハの短調・100・4拍子（半分の速さの重さ）・16小節。竜に仕える民の合唱（4声）が旋律を歌い、竜の角笛とノコギリ波のシンセが重なる。ナポリの和音（♭II）が古い叡智の深さを出す。8小節ごとに竜の息、9小節目で1音上へ転調し、シンバル。
+    【進行と感情】i–♭VI–iv7–V ／ i–♭VImaj7–♭II–V7 → 同じ進行を嬰ハの短調で（最後は F♯7 でロの短調へ戻る）：人に叡智を与えてきた古き竜の威厳
+    【旋律】F♯5→B5 の4度で始まり、ゆっくり下りる。2回目は1音上で C♯6 まで。V7 の A♯4→C♯5→E5 から頭へ
+    【音色】ノコギリ波の主旋律（明るさは抑える）・暗いスーパーソウ・三角波のはじき・サイン波のキック。竜に仕える民の合唱（4声の旋律）・竜の角笛・低い弦の合奏（内声）・大地の太鼓・竜の息"""
+    prog = ['Bm', 'G', 'Em7', 'F#', 'Bm', 'Gmaj7', 'C', 'F#7', 'C#m', 'A', 'F#m7', 'G#', 'C#m', 'Amaj7', 'D', 'F#7']
+    mel = [(0, 'F#5', 3), (3, 'B5', 1), (4, 'G5', 2), (6, 'F#5', 1), (7, 'E5', 1), (8, 'D5', 2), (10, 'G5', 2), (12, 'F#5', 3), (15, 'A#4', 1),
+           (16, 'B4', 1), (17, 'D5', 1), (18, 'F#5', 2), (20, 'B5', 3), (23, 'A5', 1), (24, 'G5', 2), (26, 'E5', 1), (27, 'C5', 1), (28, 'A#4', 2), (30, 'C#5', 1), (31, 'E5', 1),
+           (32, 'G#5', 3), (35, 'C#6', 1), (36, 'A5', 2), (38, 'G#5', 1), (39, 'F#5', 1), (40, 'E5', 2), (42, 'A5', 2), (44, 'G#5', 3), (47, 'C5', 1),
+           (48, 'C#5', 1), (49, 'E5', 1), (50, 'G#5', 2), (52, 'C#6', 3), (55, 'B5', 1), (56, 'A5', 2), (58, 'F#5', 1), (59, 'D5', 1), (60, 'A#4', 2), (62, 'C#5', 1), (63, 'E5', 1)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2.5, 0.6)): m.add('orgd', st + q, p_giant_drum(v))
+        m.add('org2', st, v_low_strings(cf[1] * 2, 3.9 * m.beat, 0.4), pan=0.3); m.add('org2', st, v_low_strings(cf[0], 3.9 * m.beat, 0.4), pan=-0.2)
+        if b % 8 == 0: m.add('fx', st, p_dragon_breath(4 * m.beat, 0.5), pan=(-0.3, 0.3)[b // 8])
+
+    def double(m, q, f, l):
+        harm_choir(m, 'org1', q, f, chord(prog[int(q // 4)]), l * m.beat * 0.95, _choir_vel(f), 'a')
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.6), pan=-0.15)
+    cfg = dict(padwave='saw', padcut=1800, leadwave='saw', lead=0.12, bright=0.65, bass_pat=[(0, 2.3, 1), (2.5, 1.3, 1)], kicks=[0, 2.5], claps=[], hat_step=0.5, hat=0.1,
+               rev=(3.5, 6000), double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.4, duck_pad=0.15, arp=(0.5, [0, 1, 2, 3, 2, 1], 4), pluck=0.3, crash_bars=(8,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(100, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_boss12_b')
+def sketch_ch9_boss12_b(p=None):
+    """B 竜の大息：ホの短調→嬰ヘの短調・150・4拍子・16小節。低い弦が8分で休まず刻み、旋律をノコギリ波のシンセ・竜の角笛・低い弦の3重で堂々と。民の合唱が2小節ごとに和音をハミングで支え、キックと3拍目の手拍子で攻める。8小節ごとに雷、転調の前に竜の大息。
+    【進行と感情】i–♭VI–iv7–V ／ i–♭VImaj7–ii°7–V7 → 同じ進行を嬰ヘの短調で（最後は B7 でホの短調へ戻る）：無限に湧く民を従える竜との決戦
+    【旋律】B5→G5→E5 と駆け下りて、長く上がる（大鷲の F の形）。2回目は1音上で D6 まで。V7 の D♯5→F♯5 から頭へ
+    【音色】ノコギリ波の主旋律（明るさは抑える）・暗いスーパーソウ・三角波のはじき・サイン波のキックと手拍子。竜の角笛・低い弦の合奏（刻みと旋律の重ね）・民の合唱（ハミング）・大地の太鼓・雷・竜の息"""
+    prog = ['Em', 'C', 'Am7', 'B', 'Em', 'Cmaj7', 'F#m7b5', 'B7', 'F#m', 'D', 'Bm7', 'C#', 'F#m', 'Dmaj7', 'G#m7b5', 'B7']
+    mel = [(0, 'B5', 2), (2, 'G5', 1), (3, 'E5', 1), (4, 'G5', 3), (7, 'C6', 1), (8, 'B5', 2), (10, 'A5', 1), (11, 'E5', 1), (12, 'F#5', 2), (14, 'D#5', 2),
+           (16, 'E5', 1), (17, 'G5', 1), (18, 'B5', 2), (20, 'C6', 3), (23, 'B5', 1), (24, 'A5', 2), (26, 'E5', 1), (27, 'C5', 1), (28, 'D#5', 2), (30, 'F#5', 2),
+           (32, 'C#6', 2), (34, 'A5', 1), (35, 'F#5', 1), (36, 'A5', 3), (39, 'D6', 1), (40, 'C#6', 2), (42, 'B5', 1), (43, 'F#5', 1), (44, 'G#5', 2), (46, 'E#5', 2),
+           (48, 'F#5', 1), (49, 'A5', 1), (50, 'C#6', 2), (52, 'D6', 3), (55, 'C#6', 1), (56, 'B5', 2), (58, 'F#5', 1), (59, 'D5', 1), (60, 'D#5', 2), (62, 'F#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2, 0.6), (3.5, 0.45)): m.add('orgd', st + q, p_giant_drum(v))
+        for i in range(8): m.add('org2', st + i * 0.5, v_low_strings(cf[0] * (2 if i % 4 == 3 else 1), 0.45 * m.beat, 0.45 if i % 2 == 0 else 0.32), pan=-0.2)   # 8分の刻み
+        if b % 2 == 0: harm_choir(m, 'org2', st, cf[2] * 2, cf, 7.8 * m.beat, 0.45, 'o')
+        if b % 8 == 0: m.add('fx', st, p_thunder(0.45), pan=(-0.3, 0.3)[b // 8])
+        if b == 7: m.add('fx', st, p_dragon_breath(4 * m.beat, 0.55))
+
+    def double(m, q, f, l):
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.65), pan=-0.15); m.add('org2', q, v_low_strings(f / 2, l * m.beat * 0.95, 0.4), pan=0.15)
+    cfg = dict(padwave='saw', padcut=1800, leadwave='saw', lead=0.14, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2.5], claps=[2], clap=0.35, hat_step=0.5, hat=0.12,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.4, duck_pad=0.15, arp=(0.25, [0, 1, 2, 1], 4), pluck=0.28, crash_bars=(8,), rev_level=1.6, bass=0.28)
+    cfg.update(p or {})
+    return image(150, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_boss12_c')
+def sketch_ch9_boss12_c(p=None):
+    """C 古き王の黄昏：ニの短調→ホの短調・12/8（付点4分の4拍子・8分＝300）・16小節。大地の太鼓が駆ける3連の足取り、はじきが8分で流れる。前半は竜の角笛と巨木の笛が付点の長い旋律を、9小節目で1音上へ転調すると民の合唱が4声で旋律を引き継ぐ。倒れれば世界が変わる、気高く悲しい最後の竜。
+    【進行と感情】i–♭VI–iv7–V ／ i–♭VImaj7–ii°7–V7 → 同じ進行をホの短調で（最後は A7 でニの短調へ戻る）：古き王の気高さと、終わりの予感
+    【旋律】A5→F5→D5 と下りる長い弧。2回目は1音上で、合唱が D6 まで。V7 の C♯5→E5→G5 から頭へ
+    【音色】三角波の柔らかい主旋律・暗いスーパーソウ・三角波のはじき（流れる8分）・サイン波のキック。竜の角笛・巨木の笛（前半の旋律）・民の合唱（後半の旋律）・低い弦の合奏（内声）・大地の太鼓（3連の足取り）"""
+    prog = ['Dm', 'Bb', 'Gm7', 'A', 'Dm', 'Bbmaj7', 'Em7b5', 'A7', 'Em', 'C', 'Am7', 'B', 'Em', 'Cmaj7', 'F#m7b5', 'A7']
+    mel = _rows12([[('A5', 6), ('F5', 3), ('D5', 3)], [('Bb5', 6), ('A5', 3), ('F5', 3)], [('G5', 3), ('Bb5', 3), ('F5', 6)], [('E5', 9), ('C#5', 3)],
+                   [('D5', 3), ('F5', 3), ('A5', 3), ('C6', 3)], [('A5', 6), ('F5', 3), ('D5', 3)], [('Bb5', 6), ('G5', 3), ('E5', 3)], [('C#5', 6), ('E5', 3), ('G5', 3)],
+                   [('B5', 6), ('G5', 3), ('E5', 3)], [('C6', 6), ('B5', 3), ('G5', 3)], [('A5', 3), ('C6', 3), ('G5', 6)], [('F#5', 9), ('D#5', 3)],
+                   [('E5', 3), ('G5', 3), ('B5', 3), ('D6', 3)], [('B5', 6), ('G5', 3), ('E5', 3)], [('C6', 6), ('A5', 3), ('F#5', 3)], [('C#5', 6), ('E5', 3), ('G5', 3)]])
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2, 0.4), (3, 0.7), (6, 0.9), (8, 0.4), (9, 0.7)): m.add('orgd', st + q, p_giant_drum(v))   # 3連の足取り
+        m.add('org2', st, v_low_strings(cf[1] * 2, 11.8 * m.beat, 0.4), pan=0.3); m.add('org2', st, v_low_strings(cf[0], 11.8 * m.beat, 0.4), pan=-0.2)
+
+    def double(m, q, f, l):
+        if q < 96:
+            m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.7), pan=-0.15); m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 0.55), pan=0.25)
+        else:
+            harm_choir(m, 'org1', q, f, chord(prog[int(q // 12)]), l * m.beat * 0.95, _choir_vel(f), 'a'); m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.5), pan=-0.15)
+    cfg = dict(padwave='saw', padcut=1800, leadwave='tri', lead=0.2, bright=0.65, bass_pat=[(0, 5.5, 1), (6, 5.5, 1)], kicks=[0, 6], claps=[], hat_step=3, hat=0.1,
+               rev=(3.5, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.45, pad=0.4, duck_pad=0.15, arp=(1, [0, 1, 2, 3, 2, 1], 4), pluck=0.35, crash_bars=(8,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(300, 12, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
