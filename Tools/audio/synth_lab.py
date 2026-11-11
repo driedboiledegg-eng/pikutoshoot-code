@@ -1776,6 +1776,100 @@ def bgm_boss_ch8_s8(p=None):
     return image(336, 7, prog, mel, cfg, extra)
 
 
+
+# ━━━━━━━━━━ 8章ステージ12のボス「教皇」の試作（2026-11-10 開発者：教皇を讃えるような、合唱感の強い曲。残りの信者を逃がし、1人と少数で戦う。自身が強大なダメージを負っても止まらず攻め続ける強靭な精神）。
+#   白き前庭の行進（ゆっくりした4拍子・76）から2秒で入れ替わる ━━━━━━━━━━
+def full_choir(m, track, q, f, dur, vel=1.0, vowel='a', pan=0.0):
+    """全員の合唱：旋律の高さを2章の合唱（高い声）で、1オクターブ下と2オクターブ下を男声合唱で。教皇を讃える大きな合唱"""
+    import make_bgm as OB
+    m.add(track, q, OB.choir(f, dur, 0.5 * vel, vowel), pan=pan)
+    male_choir(m, track, q, f / 2, dur, vel, vowel, (1.0, 0.5), pan=pan)
+
+
+@song('sketch_ch8_boss12_a')
+def sketch_ch8_boss12_a(p=None):
+    """A 教皇讃歌：ハの短調・120・4拍子・12小節。全員の合唱が教皇を讃える堂々とした賛歌を和音で歌う。オルガン・金管・ティンパニ・教会の鐘、ベースの8分は止まらない。
+    【進行と感情】i–♭VI–♭III–♭VII ／ i–iv–V–V ／ ♭VI–♭VII–i–V：短調の中の威厳。V（G）に2小節留まり、讃える声を張りつめる
+    【旋律】4度上がって（G4→C5）始まり、2回目は C6 まで上がる。最後は導音 B4 に下りて頭へ
+    【音色】パイプオルガン（シンセ）・ノコギリ波のベースの8分・三角波のはじき。全員の合唱（主旋律）・金管の角笛（3章・和音）・トロンボーン（5章・低音）・ティンパニ（5章）・戦太鼓（3章）・教会の鐘・大銅鑼"""
+    import make_bgm as OB
+    prog = ['Cm', 'Ab', 'Eb', 'Bb', 'Cm', 'Fm', 'G', 'G', 'Ab', 'Bb', 'Cm', 'G']
+    mel = [(0, 'G4', 1), (1, 'C5', 1), (2, 'Eb5', 1.5), (3.5, 'D5', 0.5), (4, 'C5', 2), (6, 'Ab4', 2), (8, 'Bb4', 1), (9, 'Eb5', 1), (10, 'G5', 1.5), (11.5, 'F5', 0.5), (12, 'F5', 2), (14, 'D5', 2),
+           (16, 'Eb5', 1), (17, 'G5', 1), (18, 'C6', 2), (20, 'Ab5', 1), (21, 'G5', 1), (22, 'F5', 2), (24, 'D5', 1), (25, 'F5', 1), (26, 'B5', 2), (28, 'G5', 4),
+           (32, 'C6', 2), (34, 'Ab5', 2), (36, 'Bb5', 1), (37, 'D6', 1), (38, 'F5', 2), (40, 'G5', 2), (42, 'Eb5', 2), (44, 'D5', 2), (46, 'B4', 2)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('pad', st, v_organ([f * 2 for f in cf], 3.9 * m.beat, 1.0))
+        for j, f in enumerate(cf): m.add('org2', st, OB.brass(f * 2, 3.8 * m.beat, 0.18), pan=(-0.3, 0.0, 0.3)[j % 3])
+        m.add('org2', st, OB.trombone(cf[0], 3.8 * m.beat, 0.3), pan=-0.2)
+        for q in (0, 2): m.add('orgd', st + q, OB.timpani(cf[0], 0.7 if q == 0 else 0.5))
+        m.add('orgd', st, OB.war_drum(0.6))
+        for q in (1, 3): m.add('orgd', st + q, OB.body_slap(0.7), pan=0.1)
+        if b % 4 == 0: m.add('org2', st, p_church_bell(cf[0] * 2, 0.5), pan=0.35); m.add('orgd', st, OB.gong(0.6))
+
+    def double(m, q, f, l): full_choir(m, 'org1', q, f, l * m.beat * 0.95, 1.0, 'a')
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.08, bright=0.8, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2], claps=[], hat_step=0.5, hat=0.18,
+               rev=(3.0, 6500), double=double, org1=0.5, org2=0.4, orgd=0.45, pad=0.5, duck_pad=0.15, arp=(0.5, [0, 1, 2, 1], 2), pluck=0.32, crash_bars=(4, 8), bass=0.28)
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_boss12_b')
+def sketch_ch8_boss12_b(p=None):
+    """B 不屈の聖者：ヘの短調・12拍（12/8・8分＝360）・12小節。同じ音型を2小節ごとに高く積み上げていく（傷を負っても止まらず攻め続ける）。全員の合唱が音型を歌い、小太鼓の連打とトランペットのファンファーレが煽る。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–V–V：止まらない前進。最後は長調の V（C）に2小節留まって張りつめる
+    【旋律】「長・長・短・短・長」の音型を、F5→G5→A♭5…と2小節ごとに高く。頂点で E♭6 に届き、C5 まで一気に下りて、また登り始める
+    【音色】パイプオルガン（シンセ）・暗いスーパーソウ・三角波の8分のはじき・ノコギリ波のベース。全員の合唱・トランペット（5章・ファンファーレ）・小太鼓（4章・連打）・ティンパニ・大太鼓・大銅鑼"""
+    import make_bgm as OB
+    prog = ['Fm', 'Fm', 'Db', 'Eb', 'Fm', 'Fm', 'Bbm', 'C', 'Db', 'Eb', 'C', 'C']
+    rows = [['C5', 'F5', 'Ab5', 'G5', 'F5'], ['Eb5', 'F5', 'G5', 'Ab5', 'C6'], ['Db5', 'F5', 'Ab5', 'Bb5', 'Ab5'], ['Eb5', 'G5', 'Bb5', 'C6', 'Bb5'], ['F5', 'Ab5', 'C6', 'Bb5', 'Ab5'], ['G5', 'Ab5', 'Bb5', 'C6', 'Db6'],
+            ['Db6', 'C6', 'Bb5', 'Ab5', 'F5'], ['E5', 'G5', 'Bb5', 'C6', 'E5'], ['F5', 'Ab5', 'Db6', 'C6', 'Ab5'], ['G5', 'Bb5', 'Eb6', 'Db6', 'Bb5'], ['C6', 'Bb5', 'G5', 'E5', 'C5'], ['E5', 'G5', 'C6', 'Bb5', 'G5']]
+    mel = [(b * 12 + q, nn, l) for b, row in enumerate(rows) for q, nn, l in zip((0, 3, 6, 8, 9), row, (3, 3, 2, 1, 3))]
+
+    def extra(m, b, st, cf, cn):
+        m.add('pad', st, v_organ([f * 2 for f in cf], 11.8 * m.beat, 1.0))
+        for q in (0, 6): m.add('orgd', st + q, OB.temple_drum(1.0 if q == 0 else 0.8)); m.add('orgd', st + q, OB.timpani(cf[0], 0.5))
+        for q in (3, 9): m.add('orgd', st + q, OB.body_slap(0.8), pan=0.1)
+        if b % 2 == 1: m.add('orgd', st + 9, OB.snare(0.35, True), pan=-0.2)
+        if b % 2 == 0:
+            for q, k in ((0, 0), (1.5, 1), (3, 2)): m.add('org2', st + q, OB.trumpet(cf[k] * 4, 1.4 * m.beat, 0.3), pan=0.3)
+        if b in (0, 4, 8): m.add('orgd', st, OB.gong(0.6))
+
+    def double(m, q, f, l): full_choir(m, 'org1', q, f, l * m.beat * 0.92, 0.9, 'a')
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.1, bright=0.8, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], kicks=[0, 6], claps=[], hat_step=2, hat=0.18,
+               rev=(2.8, 6500), dly_beats=3, double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.5, duck_pad=0.15, arp=(1, [0, 1, 2], 2), pluck=0.32, crash_bars=(4, 8))
+    cfg.update(p or {})
+    return image(360, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_boss12_c')
+def sketch_ch8_boss12_c(p=None):
+    """C 最後の祈り：ニの短調・140・4拍子・12小節。全員の合唱が2拍に1音の大きな賛歌を歌い、その下で戦太鼓が重く打ち、弦が細かく震える。後半ほど太鼓が増える（傷を負っても止まらない精神）。
+    【進行と感情】i–♭VI–♭III–♭VII ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V：大きく、ゆっくり歌う合唱と、速く止まらない下の刻みの対比
+    【旋律】2拍に1音。A4→D5 の4度から始まり、後半は D6 まで上がって、E5（V の音）に長く留まって頭へ
+    【音色】パイプオルガン（シンセ）・三角波の16分のはじき（弦の刻みのように）・ノコギリ波のベース。全員の合唱（主旋律）・弦のトレモロ（1章）・戦太鼓（3章・後半ほど増える）・トロンボーン（5章・和音の裏）・ティンパニ・大銅鑼"""
+    import make_bgm as OB
+    prog = ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Bb', 'C', 'Dm', 'A']
+    mel = [(0, 'A4', 2), (2, 'D5', 2), (4, 'F5', 2), (6, 'D5', 2), (8, 'C5', 2), (10, 'F5', 2), (12, 'E5', 2), (14, 'G5', 2), (16, 'A5', 2), (18, 'F5', 2), (20, 'F5', 2), (22, 'Bb5', 2),
+           (24, 'G5', 2), (26, 'D5', 2), (28, 'C#5', 2), (30, 'E5', 2), (32, 'F5', 2), (34, 'D6', 2), (36, 'C6', 2), (38, 'G5', 2), (40, 'A5', 2), (42, 'F5', 2), (44, 'E5', 4)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('pad', st, v_organ([f * 2 for f in cf], 3.9 * m.beat, 1.0))
+        m.add('org2', st, OB.tremolo(cf[2] * 2, 3.9 * m.beat, 0.3), pan=0.3); m.add('org2', st, OB.tremolo(cf[0] * 2, 3.9 * m.beat, 0.25), pan=-0.3)
+        hits = [0, 2.5] if b < 4 else [0, 1.5, 2.5] if b < 8 else [0, 0.75, 1.5, 2.5, 3.25, 3.5]   # 後半ほど増える
+        for q in hits: m.add('orgd', st + q, OB.war_drum(0.8 if q == 0 else 0.55))
+        for q in (1, 3): m.add('orgd', st + q, OB.body_slap(0.7), pan=0.1)
+        for q in (0.5, 2.5): m.add('org2', st + q, OB.trombone(cf[0], 0.4 * m.beat, 0.3), pan=-0.2)
+        m.add('orgd', st, OB.timpani(cf[0], 0.6))
+        if b in (0, 4, 8): m.add('orgd', st, OB.gong(0.7))
+
+    def double(m, q, f, l): full_choir(m, 'org1', q, f, l * m.beat * 0.97, 1.0, 'a')
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.08, bright=0.8, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2.5], claps=[], hat_step=0.5, hat=0.18,
+               rev=(3.0, 6500), double=double, org1=0.5, org2=0.4, orgd=0.45, pad=0.5, duck_pad=0.15, arp=(0.25, [0, 1, 2, 1], 2), pluck=0.3, crash_bars=(4, 8), bass=0.28)
+    cfg.update(p or {})
+    return image(140, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
