@@ -314,6 +314,16 @@ public class EnemyVisualController : MonoBehaviour
             });
         }
         UpdateHeldWeapons();
+
+        // ★ 2026-11-11 投石紐（idleChargeMax）を持つ敵：持ち手を軸に、溜まるほど速く回す（プレイヤーと同じ見た目）
+        foreach (EnemyWeapon w in GetComponentsInChildren<EnemyWeapon>(true))
+        {
+            if (w.weaponData == null || w.weaponData.idleChargeMax <= 1f) continue;
+            HeldWeapon held = heldWeapons.Find(h => h.data == w.weaponData && h.renderer != null);
+            if (held == null) continue;
+            EnemyWeapon ew = w; HeldWeapon hw = held;
+            SlingSpin.Attach(held.renderer, () => ew != null ? ew.IdleCharge01 : 0f, () => !hw.busy);
+        }
     }
 
     // ゆらゆら浮かびながら、プレイヤーの方を向く

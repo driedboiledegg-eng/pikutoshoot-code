@@ -40,6 +40,10 @@ public class EnemyWeapon : MonoBehaviour
     private float maxDamagePercent = 100f;
 
     private float attackTimer = 0f;
+    // ★ 2026-11-11 投石紐（idleChargeMax）：プレイヤーと同じく、撃たずに待った時間で威力が上がる（8秒で最大）。
+    //   敵は間隔が決まっているので、撃てるようになってからも 3〜8 秒のどこかまで待ってから放つ（待った分だけ強い石）
+    float lastShotTime = -99f, chargeWait = 4f;
+    public float IdleCharge01 => weaponData != null && weaponData.idleChargeMax > 1f ? Mathf.Clamp01((Time.time - lastShotTime) / 8f) : 0f;
     public void DelayAttack(float seconds) => attackTimer -= seconds;   // ★ 2026-11-08 魔法剣：次の攻撃を遅らせる
     private Transform player;
     private SpriteRenderer weaponSprite;
@@ -58,6 +62,8 @@ public class EnemyWeapon : MonoBehaviour
         AttachEnemyElementParticle();
 
         attackTimer = Random.Range(0f, attackCooldown);
+        lastShotTime = Time.time - attackTimer;   // 溜めは出た時から始まる
+        chargeWait = Random.Range(3f, 8f);
     }
 
     void SetupWeaponVisual()
@@ -156,6 +162,8 @@ public class EnemyWeapon : MonoBehaviour
 
         // ★ 2026-11-02 発破筒・霜の機雷は弾の Prefab を使わない（以前はここで止まって、投げていなかった）
         if (projectilePrefab == null && (weaponData == null || weaponData.fuseSeconds <= 0f)) return;
+        // ★ 2026-11-11 投石紐：溜まるまで待つ
+        if (weaponData != null && weaponData.idleChargeMax > 1f && Time.time - lastShotTime < chargeWait) return;
 
         attackTimer = 0f;
         // ★ 浮かべている武器で、型に合わせて構えてから撃つ（弓は引き絞る、投げる武器は振りかぶる…）。
@@ -183,13 +191,16 @@ public class EnemyWeapon : MonoBehaviour
     {
         List<WeaponProjectile> result = incomingBuffer;
         result.Clear();
-        Vector3 center = player != null ? player.position : transform.position;
-        float radius = attackRange > 0 ? attackRange : 5f;
+        // ★ 2026-11-11 以前はプレイヤーの周りの弾を全部「来る弾」にしていたので、プレイヤーの武器が回っているだけで
+        //   ずっと弾ばかり撃ち、プレイヤーを撃つ番が来なかった（見張り番の投石器）。自分へ向かって来る弾だけにする
+        Vector3 center = transform.position;
+        float radius = Mathf.Max(attackRange > 0 ? attackRange : 5f, 3f);
         foreach (WeaponProjectile proj in WeaponProjectile.Active)
         {
             if (proj == null || proj.isEnemyProjectile) continue;
             if (proj.source != null && proj.source.ignoreGuard) continue;   // ★ 2026-11-02 6章 隠し短剣
             if (Vector2.Distance(center, proj.transform.position) > radius) continue;
+            if (!DamageDistributionHelper.IsApproaching(center, proj, 75f)) continue;
             // ★ 2026-10-28：打ち消せない属性の弾は狙わない
             if (WeaponAttributeSystem.GetResult(proj.element, element, WeaponType.Defense) != CollisionResult.Cancel) continue;
             result.Add(proj);
@@ -205,7 +216,7 @@ public class EnemyWeapon : MonoBehaviour
         //   狙うのは、いちばんプレイヤーに近い（いちばん危ない）弾
         WeaponProjectile pick = null;
         float best = float.MaxValue;
-        Vector3 guard = player != null ? player.position : transform.position;
+        Vector3 guard = transform.position;   // ★ 2026-11-11 自分にいちばん近い（いちばん早く届く）弾
         foreach (WeaponProjectile b in bullets)
         {
             if (b == null) continue;
@@ -349,6 +360,15 @@ public class EnemyWeapon : MonoBehaviour
             // ★ スキルの強化（BasePower には既に入っているので、武器の攻撃力にだけ掛ける）
             float damage = attackPower * SkillStatus.Power(this) +
                 (basePower * attackReferenceRate);
+            // ★ 2026-11-11 投石紐：待った時間で威力が上がる（プレイヤーと同じ。8秒で idleChargeMax 倍）
+            if (weaponData != null && weaponData.idleChargeMax > 1f)
+            {
+                float idle = IdleCharge01;
+                damage *= Mathf.Lerp(1f, weaponData.idleChargeMax, idle);
+                if (idle > 0.5f) SkillFx.Burst(from, 0.2f, 1f + idle, new Color(1f, 0.9f, 0.6f, 0.7f), 0.25f);
+                lastShotTime = Time.time;
+                chargeWait = Random.Range(3f, 8f);
+            }
             // ★ 2026-11-10 狩猟弓：遠いほど威力が上がる（プレイヤーと同じ。射程いっぱいで distancePowerMax 倍）
             if (weaponData != null && weaponData.distancePowerMax > 1f && attackRange > 0.01f)
             {

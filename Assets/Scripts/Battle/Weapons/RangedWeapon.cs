@@ -9,6 +9,8 @@ public class RangedWeapon : WeaponBase
 
     ClockworkSoldier soldier;   // ★ 2026-11-02 ゼンマイ兵：いま置いている兵
     float lastShotTime = -99f;  // ★ 7章 投石紐
+    // ★ 2026-11-11 投石紐の溜まり（0〜1。8秒で最大。SlingSpin が回転に使う）
+    public float IdleCharge01 => weaponData != null && weaponData.idleChargeMax > 1f ? Mathf.Clamp01((Time.time - lastShotTime) / 8f) : 0f;
     int shotCounter;            // ★ 2026-11-08 潮見の槍：何本目か
     bool guardPlaced;           // ★ 2026-11-08 深鉄の双刃斧：いま置いている
     bool lapFlying;   // ★ 2026-11-09 英霊の血輪：輪が飛んでいる間
@@ -23,6 +25,7 @@ public class RangedWeapon : WeaponBase
     public override void ApplyWeaponData(WeaponData data, int level)
     {
         base.ApplyWeaponData(data, level);
+        if (data != null && holdSource == null && data.idleChargeMax > 1f) SlingSpin.Attach(GetComponent<SpriteRenderer>(), () => IdleCharge01, null);   // ★ 2026-11-11 投石紐：持ち手を軸に回す
         if (data != null && holdSource == null) { FloatingOrbGuard.Attach(this, data); CrystalGrowth.Attach(this, data); RingOrbitGuard.Attach(this, data); TwinOrbitGuard.Attach(this, data); MoonPhase.Attach(this, data); }   // ★ 2026-11-09 衛星の魔珠・月輪の魔盾
     }
 
