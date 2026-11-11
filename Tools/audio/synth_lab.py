@@ -1631,6 +1631,96 @@ def bgm_boss_ch8_s4(p=None):
     return image(132, 4, prog, mel, cfg, extra)
 
 
+
+# ━━━━━━━━━━ 8章ステージ8のボス「大司教と枢機卿」の試作（2026-11-10 開発者：力強い連携と、神への冒涜への怒り。力を持つ者が多くの信徒や弱き者を一方的に倒すことがこの宗教の大いなるタブーで、虐殺を止める覚悟と力強さ。楽器は章にとらわれず増やしてよい）。
+#   白き前庭の行進（ゆっくりした4拍子・76）から2秒で入れ替わる ━━━━━━━━━━
+@song('sketch_ch8_boss8_a')
+def sketch_ch8_boss8_a(p=None):
+    """A 怒りの日：ニの短調・152・4拍子・12小節。中世から伝わる聖歌「怒りの日（ディエス・イレ）」の旋律（ファ・ミ・ファ・レ・ミ・ド・レ・レ）を主題にした、冒涜への怒り。
+    【進行と感情】i–♭VII–i–V ／ ♭VI–♭VII–iv–V ／ i–♭VII–i–V：怒りの主題を、V（A）の長調で何度も突きつける
+    【旋律】前半は「怒りの日」の旋律そのもの。続きは B♭5 まで上がって怒りを広げ、最後に主題を1オクターブ上で叫ぶ
+    【音色】パイプオルガン（シンセ）・三角波の16分のはじき（止まらない）・ノコギリ波のベース。男声合唱（主題）・トロンボーン（5章・主題を1オクターブ下で）・ティンパニ（5章・1と3拍）・戦太鼓（3章・1拍目）・小太鼓（4章・場面の前の連打）・大銅鑼"""
+    import make_bgm as OB
+    prog = ['Dm', 'C', 'Dm', 'A', 'Bb', 'C', 'Gm', 'A', 'Dm', 'C', 'Dm', 'A']
+    m1 = [(0, 'F5', 1), (1, 'E5', 1), (2, 'F5', 1), (3, 'D5', 1), (4, 'E5', 1), (5, 'C5', 1), (6, 'D5', 2), (8, 'F5', 1), (9, 'F5', 1), (10, 'G5', 1), (11, 'F5', 1), (12, 'E5', 1), (13, 'D5', 1), (14, 'C#5', 1), (15, 'E5', 1)]
+    mel = m1 + [(16, 'D5', 1), (17, 'F5', 1), (18, 'Bb5', 2), (20, 'A5', 1), (21, 'G5', 1), (22, 'E5', 2), (24, 'G5', 1), (25, 'F5', 1), (26, 'E5', 1), (27, 'D5', 1), (28, 'C#5', 2), (30, 'A5', 2)]
+    mel += [(32 + q, nn[:-1] + str(int(nn[-1]) + 1), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        m.add('pad', st, v_organ([f * 2 for f in cf], 3.9 * m.beat, 1.0))
+        for q in (0, 2): m.add('orgd', st + q, OB.timpani(cf[0], 0.7 if q == 0 else 0.55))
+        m.add('orgd', st, OB.war_drum(0.7))
+        for q in (1, 3): m.add('orgd', st + q, OB.body_slap(0.8), pan=0.1)
+        if b in (3, 7): m.add('orgd', st + 3, OB.snare(0.35, True), pan=-0.2)
+        if b in (0, 4, 8): m.add('orgd', st, OB.gong(0.7))
+
+    def double(m, q, f, l):
+        hi = q >= 32
+        male_choir(m, 'org1', q, f / (4 if hi else 2), l * m.beat * 0.92, 1.0, 'a', (1.0, 0.5) if not hi else (2.0, 1.0, 0.5))
+        m.add('org2', q, OB.trombone(f / (4 if hi else 2), l * m.beat * 0.92, 0.5), pan=-0.2)
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.1, bright=0.8, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2], claps=[], hat_step=0.5, hat=0.2,
+               rev=(2.8, 6500), double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.5, duck_pad=0.15, arp=(0.25, [0, 1, 2, 1], 2), pluck=0.32, crash_bars=(4, 8), bass=0.28)
+    cfg.update(p or {})
+    return image(152, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_boss8_b')
+def sketch_ch8_boss8_b(p=None):
+    """B 二人の連携：トの短調・7拍子（2＋2＋3。8分＝336）・16小節。2＋2を大司教（トロンボーンとバスの合唱）が力強く打ち込み、残りの3で枢機卿（トランペット）が上へ返す。2人で1つの音型になる連携。
+    【進行と感情】i–i–♭VI–♭VII ／ i–iv–V–V をくり返し、後半は ♭VI–♭VII–i–V で高く：揺るがない2人の力
+    【旋律】大司教は根音と5度で打ち込み、枢機卿は和音を3つ駆け上がる。後半はシンセの主旋律が上に乗る
+    【音色】パイプオルガン（シンセ）・暗いスーパーソウ・ノコギリ波のベース。トロンボーン・トランペット・ティンパニ（5章）・男声合唱（バス）・大太鼓・胸を叩く音・大銅鑼"""
+    import make_bgm as OB
+    prog = ['Gm', 'Gm', 'Eb', 'F', 'Gm', 'Cm', 'D', 'D'] * 2
+    prog[8:] = ['Eb', 'F', 'Gm', 'D', 'Eb', 'F', 'Gm', 'D']
+    mel = [(56 + b * 7 + q, nn, l) for b, row in enumerate([['G5', 'Bb5', 'D6'], ['C6', 'Bb5', 'A5'], ['Bb5', 'D6', 'G5'], ['F#5', 'A5', 'D6'], ['G5', 'Eb6', 'D6'], ['C6', 'A5', 'F5'], ['G5', 'Bb5', 'D6'], ['D6', 'A5', 'F#5']])
+           for q, nn, l in zip((0, 2, 4), row, (2, 2, 3))]
+
+    def extra(m, b, st, cf, cn):
+        m.add('pad', st, v_organ([f * 2 for f in cf], 6.8 * m.beat, 1.0))
+        for q, f in ((0, cf[0]), (2, cf[2] / 2)):   # 大司教：2＋2
+            m.add('org1', st + q, OB.trombone(f, 1.8 * m.beat, 0.5), pan=-0.3)
+            male_choir(m, 'org1', st + q, f, 1.8 * m.beat, 0.8, 'o', (1.0, 0.5), pan=-0.2)
+            m.add('orgd', st + q, OB.temple_drum(1.0 if q == 0 else 0.8))
+        for k, q in enumerate((4, 5, 6)):   # 枢機卿：3で上へ返す
+            m.add('org2', st + q, OB.trumpet(cf[k] * 4, 0.9 * m.beat, 0.4), pan=0.3)
+        m.add('orgd', st + 4, OB.body_slap(0.9), pan=0.1)
+        m.add('orgd', st, OB.timpani(cf[0], 0.6))
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.7))
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.22, bright=0.8, bass_pat=[(0, 1.8, 1), (2, 1.8, 1), (4, 2.8, 1)], kicks=[0, 4], claps=[], hat_step=1, hat=0.18,
+               rev=(2.6, 6500), org1=0.4, org2=0.4, orgd=0.45, pad=0.5, duck_pad=0.15, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(336, 7, prog, mel, cfg, extra)
+
+
+@song('sketch_ch8_boss8_c')
+def sketch_ch8_boss8_c(p=None):
+    """C 虐殺を止める覚悟：ホの短調・6拍子（8分＝300）・12小節。悲壮で力強い賛歌。弱き者を守るために立つ二人の覚悟。
+    【進行と感情】i–♭VI–♭III–♭VII ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V：短調の中の気高さ。V（B）で張りつめて頭へ
+    【旋律】男声合唱が大きく歌う。上へ広がる（E5→G5→B5→C6）覚悟の線、最後は D♯5（導音）に長く留まる
+    【音色】パイプオルガン（シンセ）・暗いスーパーソウ・ノコギリ波のベース。男声合唱（主旋律）・金管の角笛（3章・対旋律の長い音）・弦のトレモロ（1章）・ティンパニ（5章・1と4拍）・戦太鼓（3章）・大銅鑼"""
+    import make_bgm as OB
+    prog = ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'B']
+    mel = [(0, 'E5', 3), (3, 'G5', 2), (5, 'F#5', 1), (6, 'E5', 3), (9, 'C5', 3), (12, 'D5', 2), (14, 'G5', 1), (15, 'B5', 3), (18, 'A5', 3), (21, 'F#5', 3),
+           (24, 'G5', 3), (27, 'B5', 2), (29, 'A5', 1), (30, 'G5', 3), (33, 'E5', 3), (36, 'C6', 2), (38, 'B5', 1), (39, 'A5', 3), (42, 'F#5', 3), (45, 'D#5', 3),
+           (48, 'E5', 2), (50, 'G5', 1), (51, 'C6', 3), (54, 'B5', 2), (56, 'A5', 1), (57, 'F#5', 3), (60, 'G5', 2), (62, 'F#5', 1), (63, 'E5', 3), (66, 'D#5', 6)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('pad', st, v_organ([f * 2 for f in cf], 5.9 * m.beat, 1.0))
+        m.add('org2', st, OB.tremolo(cf[2] * 2, 5.9 * m.beat, 0.3), pan=0.3)
+        m.add('org2', st, OB.brass(cf[1] * 2, 5.8 * m.beat, 0.25), pan=-0.3)
+        m.add('orgd', st, OB.timpani(cf[0], 0.7)); m.add('orgd', st + 3, OB.timpani(cf[0], 0.5))
+        m.add('orgd', st, OB.war_drum(0.6))
+        for q in (2, 5): m.add('orgd', st + q, OB.body_slap(0.7), pan=0.1)
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.7))
+
+    def double(m, q, f, l): male_choir(m, 'org1', q, f / 2, l * m.beat * 0.95, 1.0, 'a', (1.0, 0.5))
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.12, bright=0.8, bass_pat=[(0, 2.8, 1), (3, 2.8, 1)], kicks=[0, 3], claps=[], hat_step=1, hat=0.18,
+               rev=(3.0, 6500), dly_beats=3, double=double, org1=0.5, org2=0.4, orgd=0.45, pad=0.5, duck_pad=0.15, arp=(1, [0, 1, 2, 1, 2, 1], 2), pluck=0.35, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(300, 6, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
