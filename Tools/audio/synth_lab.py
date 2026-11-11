@@ -2692,6 +2692,83 @@ def bgm_battle_ch9(p=None):
     return image(72, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 9章ステージ4のボス（山のような大亀）の試作：島のような亀が眠る湖。甲羅にこもる・踏みつけ（山崩し）。章の基本の曲（山頂の巣へ・72・ゆっくり）から2秒で切り替わり、はっきり速いリズムへ ━━━━━━━━━━
+@song('sketch_ch9_boss4_a')
+def sketch_ch9_boss4_a(p=None):
+    """A 山崩し：ヘの短調・120・4拍子・12小節。大地の太鼓が4拍すべてで踏みつけ（大亀の足音）、低い弦が8分で刻み、竜の角笛が旋律を。4小節目ごとに太鼓の連打から雷のような地響き（山崩し）。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：山のような巨体が迫る圧。V は長調（C）
+    【旋律】C5 を2回打ってから F5 へ。2回目は C6 まで上がり、最後は E5→G5（V の音）で頭へ
+    【音色】暗いスーパーソウ・サイン波のキック。竜の角笛（旋律）・低い弦の合奏（8分の刻み）・大地の太鼓（4拍の踏みつけと連打）・雷（山崩し）"""
+    prog = ['Fm', 'Fm', 'Db', 'Eb', 'Fm', 'Fm', 'Bbm', 'C', 'Db', 'Eb', 'Fm', 'C']
+    mel = [(0, 'C5', 1), (1, 'C5', 1), (2, 'F5', 2), (4, 'Eb5', 1), (5, 'C5', 1), (6, 'Ab4', 2), (8, 'Db5', 2), (10, 'F5', 2), (12, 'G5', 2), (14, 'Eb5', 2),
+           (16, 'F5', 1), (17, 'Ab5', 1), (18, 'C6', 2), (20, 'Bb5', 1), (21, 'Ab5', 1), (22, 'F5', 2), (24, 'Db5', 1), (25, 'F5', 1), (26, 'Bb5', 2), (28, 'G5', 2), (30, 'E5', 2),
+           (32, 'F5', 1), (33, 'Ab5', 1), (34, 'C6', 2), (36, 'Bb5', 1), (37, 'G5', 1), (38, 'Eb5', 2), (40, 'F5', 2), (42, 'C5', 2), (44, 'E5', 2), (46, 'G5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (1, 0.55), (2, 0.85), (3, 0.55)): m.add('orgd', st + q, p_giant_drum(v))   # 踏みつけ
+        for i in range(8): m.add('org2', st + i * 0.5, v_low_strings(cf[(0, 0, 2, 0, 1, 0, 2, 0)[i]], 0.45 * m.beat, 0.5 if i % 2 == 0 else 0.36), pan=-0.15)
+        if b % 4 == 3:
+            for i, q in enumerate((2.5, 2.75, 3, 3.25, 3.5, 3.75)): m.add('orgd', st + q, p_giant_drum(0.3 + 0.08 * i))   # 連打
+            m.add('fx', st + 4, p_thunder(0.5), pan=(-0.3, 0.3)[b // 4 % 2])   # 山崩し
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.85))
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[0, 2], claps=[], hat_step=0.5, hat=0.15,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, duck_pad=0.15, crash_bars=(), rev_level=1.6, bass=0.28)
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_boss4_b')
+def sketch_ch9_boss4_b(p=None):
+    """B 甲羅の鼓動：トの短調・速い6拍子（6/8 を2つで1小節・8分＝264）・12小節。甲羅にこもった大亀の、重い心臓のような太鼓（ドン・・ドド）。低い弦が8分で走り、竜の角笛が長い音から駆け下りる。2小節ごとに角笛の和音、4小節ごとに竜の息（甲羅の中の息）。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V：硬い甲羅と、その中で脈打つ巨大な命。V は長調（D）
+    【旋律】「長（付点2分）・中・短」。D5→G5→A5 と上がり、C6 で頂点。最後は F♯5（導音）で頭へ
+    【音色】暗いスーパーソウ・サイン波のキック。竜の角笛（旋律と和音）・低い弦の合奏（8分の走り）・大地の太鼓（鼓動）・竜の息"""
+    prog = ['Gm', 'Gm', 'Eb', 'F', 'Gm', 'Gm', 'Cm', 'D', 'Eb', 'F', 'Gm', 'D']
+    rows = [['D5', 'G5', 'A5'], ['Bb5', 'A5', 'G5'], ['G5', 'Eb5', 'Bb4'], ['C5', 'F5', 'A5'], ['Bb5', 'G5', 'D5'], ['G5', 'Bb5', 'C6'],
+            ['C6', 'G5', 'Eb5'], ['D5', 'F#5', 'A5'], ['Bb5', 'G5', 'Eb5'], ['A5', 'C6', 'F5'], ['G5', 'D5', 'Bb4'], ['A4', 'D5', 'F#5']]
+    mel = [n for b, row in enumerate(rows) for n in _grp(b, 12, row, (0, 6, 10), (6, 4, 2))]
+
+    def extra(m, b, st, cf, cn):
+        for h in (0, 6):
+            for q, v in ((0, 1.0), (3, 0.5), (4, 0.8)): m.add('orgd', st + h + q, p_giant_drum(v * (1.0 if h == 0 else 0.85)))   # 鼓動
+        for i in range(12): m.add('org2', st + i, v_low_strings(cf[(0, 1, 2, 1, 0, 2)[i % 6]], 0.9 * m.beat, 0.48 if i % 3 == 0 else 0.34), pan=-0.15)
+        if b % 2 == 0:
+            for j, f in enumerate(cf): m.add('org1', st, p_dragon_horn(f, 2.5 * m.beat, 0.5), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b % 4 == 0: m.add('fx', st, p_dragon_breath(12 * m.beat, 0.4), pan=(-0.3, 0.3)[b // 4 % 2])
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.85))
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 2.8, 1), (3, 1.8, 1), (6, 2.8, 1), (9, 1.8, 1)], kicks=[0, 6], claps=[], hat_step=1, hat=0.15,
+               rev=(3.0, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, duck_pad=0.15, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(264, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch9_boss4_c')
+def sketch_ch9_boss4_c(p=None):
+    """C 島のような大亀：変ロの短調・5拍子（3＋2）・150・12小節。竜に仕える民の合唱（4声）が旋律を力強く歌い、竜の角笛が1オクターブ下で重ねる。キックと大地の太鼓が3＋2の頭で前へ押し、低い弦が短く打ち込む。湖に浮かぶ島そのものと戦う大きさ。
+    【進行と感情】i–i–♭VI–♭VII ／ i–iv–V–V ／ ♭VI–♭VII–i–V：島のような巨体への畏れ。V は長調（F）
+    【旋律】3＋2の「長・短・長」。F4→B♭4→D♭5 と上がり、B♭5 で頂点。最後は A5（導音）から頭へ
+    【音色】暗いスーパーソウ・サイン波のキック・三角波のはじき。竜に仕える民の合唱（4声の旋律）・竜の角笛（1オクターブ下）・低い弦の合奏（打ち込み）・大地の太鼓"""
+    prog = ['Bbm', 'Bbm', 'Gb', 'Ab', 'Bbm', 'Ebm', 'F', 'F', 'Gb', 'Ab', 'Bbm', 'F']
+    rows = [['F4', 'Bb4', 'Db5'], ['C5', 'Bb4', 'F4'], ['Gb4', 'Bb4', 'Db5'], ['Eb5', 'C5', 'Ab4'], ['Bb4', 'Db5', 'F5'], ['Gb5', 'Eb5', 'Bb4'],
+            ['A4', 'C5', 'F5'], ['Eb5', 'C5', 'A4'], ['Bb4', 'Db5', 'Gb5'], ['Ab5', 'Eb5', 'C5'], ['Db5', 'F5', 'Bb5'], ['A5', 'F5', 'C5']]
+    mel = [n for b, row in enumerate(rows) for n in _grp(b, 5, row, (0, 2, 3), (2, 1, 2))]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (3, 0.8)): m.add('orgd', st + q, p_giant_drum(v))
+        for q in (0, 3):
+            for j, f in enumerate(cf): m.add('org2', st + q, v_low_strings(f, 0.6 * m.beat, 0.5), pan=(-0.3, 0.0, 0.3)[j % 3])
+
+    def double(m, q, f, l):
+        harm_choir(m, 'org1', q, f, chord(prog[int(q // 5)]), l * m.beat * 0.95, 1.4 if f < hz('C5') else 1.1 if f < hz('F5') else 0.85, 'a')
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.6), pan=-0.2)
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 1.4, 1), (1.5, 0.45, 1), (3, 0.9, 1), (4, 0.45, 1)], kicks=[0, 3], claps=[], hat_step=0.5, hat=0.15,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, duck_pad=0.15, arp=(0.5, [0, 1, 2, 1, 2], 4), pluck=0.3, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(150, 5, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
