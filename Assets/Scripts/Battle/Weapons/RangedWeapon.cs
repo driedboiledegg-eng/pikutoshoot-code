@@ -9,6 +9,7 @@ public class RangedWeapon : WeaponBase
 
     ClockworkSoldier soldier;   // ★ 2026-11-02 ゼンマイ兵：いま置いている兵
     float lastShotTime = -99f;  // ★ 7章 投石紐
+    SlingSpin sling;            // ★ 2026-11-12 投石紐の回転（弾は石の所から出す）
     // ★ 2026-11-11 投石紐の溜まり（0〜1。8秒で最大。SlingSpin が回転に使う）
     public float IdleCharge01 => weaponData != null && weaponData.idleChargeMax > 1f ? Mathf.Clamp01((Time.time - lastShotTime) / 8f) : 0f;
     int shotCounter;            // ★ 2026-11-08 潮見の槍：何本目か
@@ -25,7 +26,16 @@ public class RangedWeapon : WeaponBase
     public override void ApplyWeaponData(WeaponData data, int level)
     {
         base.ApplyWeaponData(data, level);
-        if (data != null && holdSource == null && data.idleChargeMax > 1f) SlingSpin.Attach(GetComponent<SpriteRenderer>(), () => IdleCharge01, null);   // ★ 2026-11-11 投石紐：持ち手を軸に回す
+        if (data != null && holdSource == null && data.idleChargeMax > 1f)
+        {
+            // ★ 2026-11-11 投石紐：持ち手を軸に回す。2026-11-12 放つ時は構え（Firing）の間に一回転して、石が狙いを向いた所で放つ
+            sling = SlingSpin.Attach(GetComponent<SpriteRenderer>(), () => IdleCharge01, null);
+            if (sling != null)
+            {
+                sling.windup = () => FiringProgress01;
+                sling.aim = () => currentTarget != null ? (Vector2)(currentTarget.transform.position - transform.position) : (Vector2)(transform.position - player.position);
+            }
+        }
         if (data != null && holdSource == null) { FloatingOrbGuard.Attach(this, data); CrystalGrowth.Attach(this, data); RingOrbitGuard.Attach(this, data); TwinOrbitGuard.Attach(this, data); MoonPhase.Attach(this, data); }   // ★ 2026-11-09 衛星の魔珠・月輪の魔盾
     }
 
@@ -343,6 +353,7 @@ public class RangedWeapon : WeaponBase
 
         // ★ 2026-11-08 浮遊宝珠：本体は撃たない（FloatingOrbGuard の宝珠が弾を消す）。2026-11-09 連環投刃も同じ
         if (weaponData != null && (weaponData.floatingOrb || weaponData.ringGuardCount > 0 || weaponData.twinOrbitGuard)) return;
+        if (sling != null && spawnOffset == default(Vector3)) spawnOffset = sling.StonePos - transform.position;   // ★ 2026-11-12 投石紐：石の所から
 
         // ★ 2026-11-09 星光の魔杖：弾の代わりに、射程内の敵全員の上に星の光を降らせる
         if (weaponData != null && weaponData.starfallAll && holdSource == null)
@@ -484,7 +495,7 @@ public class RangedWeapon : WeaponBase
         }
 
             // ★ 遠距離攻撃音を再生する
-        bool thrown = weaponData != null && weaponData.rangedMotion == RangedMotion.Throw;
+        bool thrown = weaponData != null && (weaponData.rangedMotion == RangedMotion.Throw || weaponData.rangedMotion == RangedMotion.Sling);
         Sound.PlayFirst(thrown ? Sound.Throw : Sound.RangedShot, Sound.RangedShot, 0.8f,
             AudioManager.Instance != null ? AudioManager.Instance.rangedAttackSE : null);
 

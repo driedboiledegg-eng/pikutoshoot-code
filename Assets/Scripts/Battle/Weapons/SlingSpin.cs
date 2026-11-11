@@ -4,16 +4,27 @@ using UnityEngine;
 //   溜まりは外から受け取る（プレイヤー：RangedWeapon.IdleCharge01、敵：EnemyWeapon.IdleCharge01）。
 //   位置は軌道・構えの処理が毎フレーム決める「絵の中心」を、持ち手が来る所に読み替える（持ち手が軌道の点に乗る）。
 //   LateUpdate の順番を後ろにして、軌道（WeaponBase.Update）・構え（EnemyVisualController.LateUpdate）の後に動かす
+// ★ 2026-11-12 放つ動き（RangedMotion.Sling）：放つ時は、今の角度から少なくとも一回転して、石の側が狙いの方を向いた所で放つ。
+//   進み（0〜1）は外から受け取る（プレイヤー：WeaponBase の構え（Firing）の進み、敵：EnemyVisualController の構えの時間）。
+//   溜まりの見せ方は、石の通り道の軌跡（TrailRenderer。溜まるほど太く・明るく・長い）
 [DefaultExecutionOrder(1000)]
 public class SlingSpin : MonoBehaviour
 {
     public System.Func<float> charge01;   // 0〜1
-    public System.Func<bool> active;      // false の間は触らない（敵が投げている最中）
-    const float MaxSpeed = 1080f;         // 満タンの回転（度/秒）
+    public System.Func<bool> active;      // false の間は触らない（敵がほかの動きをしている最中）
+    public System.Func<float> windup;     // 放つ動きの進み 0〜1。動いていない時は負（null でもよい）
+    public System.Func<Vector2> aim;      // 放つ向き（放つ動きの始まりで一度読む）
+    const float MaxSpeed = 800f;          // 満タンの回転（度/秒）。2026-11-12 1080 から少し遅く
     const float GripFromTop = 0.06f;      // 持ち手：絵の上端から絵の高さのこの割合だけ下
+    const float StoneFromBottom = 0.12f;  // 石：絵の下端から絵の高さのこの割合だけ上
 
-    SpriteRenderer sr, glow;
-    float angle, speed, sparkTimer;
+    public Vector3 StonePos { get; private set; }   // 石の所（放つ時に弾をここから出す）
+
+    SpriteRenderer sr;
+    TrailRenderer trail;
+    float angle, speed;
+    bool winding;
+    float windStart, windDelta;
 
     public static SlingSpin Attach(SpriteRenderer sr, System.Func<float> charge01, System.Func<bool> active)
     {
@@ -27,14 +38,35 @@ public class SlingSpin : MonoBehaviour
     void LateUpdate()
     {
         if (sr == null || sr.sprite == null) return;
-        if (active != null && !active()) { if (glow != null) glow.color = SkillFx.A(glow.color, 0f); return; }
+        float w = windup != null ? windup() : -1f;
+        if (w < 0f && active != null && !active()) { winding = false; ShowTrail(0f); return; }
         float c = charge01 != null ? Mathf.Clamp01(charge01()) : 0f;
         float dt = Time.deltaTime;
 
-        // 回転：溜まるほど速く（放った直後は 0 へすっと戻る）
-        float want = MaxSpeed * c * c;
-        speed = Mathf.MoveTowards(speed, want, (want < speed ? 4000f : 1500f) * dt);
-        angle = Mathf.Repeat(angle + speed * dt, 360f);
+        if (w >= 0f)
+        {
+            // 放つ動き：今の角度から少なくとも一回転し、石の側が狙いの方を向く角度で終わる（終わりほど速い）
+            if (!winding)
+            {
+                winding = true;
+                windStart = angle;
+                Vector2 a = aim != null ? aim() : Vector2.down;
+                if (a.sqrMagnitude < 0.0001f) a = Vector2.down;
+                float target = Mathf.Atan2(a.x, -a.y) * Mathf.Rad2Deg;   // 絵の下端（石）が a を向く角度
+                windDelta = Mathf.Repeat(target - windStart, 360f) + 360f;
+            }
+            float e = Mathf.Clamp01(w) * Mathf.Clamp01(w);
+            angle = Mathf.Repeat(windStart + windDelta * e, 360f);
+            speed = 0f;   // 放った後は止まる（溜まるとまた回り出す）
+        }
+        else
+        {
+            winding = false;
+            // 回転：溜まるほど速く（放った直後は 0 へすっと戻る）
+            float want = MaxSpeed * c * c;
+            speed = Mathf.MoveTowards(speed, want, (want < speed ? 4000f : 1500f) * dt);
+            angle = Mathf.Repeat(angle + speed * dt, 360f);
+        }
 
         // 持ち手を、軌道・構えが決めた点に置く
         Transform t = transform;
@@ -44,29 +76,33 @@ public class SlingSpin : MonoBehaviour
         Vector3 pivot = t.position;
         t.rotation = rot;
         t.position = pivot - rot * Vector3.Scale(gripLocal, t.lossyScale);
+        StonePos = t.TransformPoint(new Vector3(0f, b.min.y + b.size.y * StoneFromBottom, 0f));
 
-        // 光：石の側（下端）に、溜まるほど大きく明るく。満タンでちらちら
-        if (glow == null)
-        {
-            glow = SkillFx.Make("SlingGlow", SkillFx.Glow, t.position, 0.3f, new Color(1f, 0.9f, 0.6f, 0f), RenderLayers.GetName(sr), sr.sortingOrder - 1, null);   // 親にしない（武器の拡大率を受けない）
-        }
-        Vector3 stoneLocal = new Vector3(0f, b.min.y + b.size.y * 0.12f, 0f);
-        glow.transform.position = t.TransformPoint(stoneLocal);
-        float pulse = c >= 1f ? 0.5f + 0.5f * Mathf.Sin(Time.time * 12f) : 0f;
-        SkillFx.SetDiameter(glow, Mathf.Lerp(0.15f, 0.55f, c) * (1f + 0.25f * pulse));
-        glow.color = new Color(1f, 0.9f, 0.6f, c <= 0.05f ? 0f : Mathf.Lerp(0.1f, 0.6f, c) + 0.3f * pulse);
-
-        // 火花：半分より溜まると、石の所から時々はじける（溜まるほど頻繁に）
-        if (c > 0.5f)
-        {
-            sparkTimer -= dt;
-            if (sparkTimer <= 0f)
-            {
-                sparkTimer = Mathf.Lerp(0.5f, 0.15f, (c - 0.5f) * 2f);
-                SkillFx.Burst(glow.transform.position, 0.1f, 0.35f + 0.3f * c, new Color(1f, 0.85f, 0.5f, 0.8f), 0.2f);
-            }
-        }
+        // 軌跡：石の通り道。溜まるほど太く明るく長い。放つ動きの間は溜まりに関係なくはっきり出す
+        ShowTrail(w >= 0f ? Mathf.Max(c, 0.7f) : c);
     }
 
-    void OnDestroy() { if (glow != null) Destroy(glow.gameObject); }
+    void ShowTrail(float strength)
+    {
+        if (trail == null)
+        {
+            if (strength <= 0.05f) return;
+            GameObject o = new GameObject("SlingTrail");
+            trail = ProjectileTrailHelper.AddTrail(o, new Color(1f, 0.9f, 0.6f, 0.8f), new Color(1f, 0.7f, 0.3f, 0f), 0.25f, 0.07f, 0f,
+                RenderLayers.GetName(sr), sr.sortingOrder - 1);   // 親にしない（武器の拡大率を受けない）
+            o.transform.position = StonePos;
+            trail.Clear();
+        }
+        trail.transform.position = StonePos;
+        bool on = strength > 0.05f;
+        if (!on) { if (trail.emitting) { trail.emitting = false; trail.Clear(); } return; }
+        trail.emitting = true;
+        trail.time = Mathf.Lerp(0.12f, 0.3f, strength);
+        trail.widthMultiplier = Mathf.Lerp(0.4f, 1.4f, strength);
+        trail.startColor = new Color(1f, 0.9f, 0.6f, Mathf.Lerp(0.25f, 0.9f, strength));
+        trail.endColor = new Color(1f, 0.7f, 0.3f, 0f);
+    }
+
+    void OnDisable() { if (trail != null) { trail.emitting = false; trail.Clear(); } }
+    void OnDestroy() { if (trail != null) Destroy(trail.gameObject); }
 }

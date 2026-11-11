@@ -480,7 +480,7 @@ public class EnemyPartsVisual : MonoBehaviour
         {
             Vector2 s = sr.sprite.bounds.size;
             if (Mathf.Max(s.x, s.y) > Mathf.Min(s.x, s.y) * 1.8f && data.moveType == WeaponMoveType.Ranged
-                && data.rangedMotion == RangedMotion.Throw) return Grip.TwoHand;
+                && (data.rangedMotion == RangedMotion.Throw || data.rangedMotion == RangedMotion.Sling)) return Grip.TwoHand;
         }
         return Grip.OneHand;
     }

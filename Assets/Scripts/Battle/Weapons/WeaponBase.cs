@@ -228,6 +228,8 @@ public abstract class WeaponBase : MonoBehaviour
 
     private WeaponState currentState = WeaponState.Ready;
     private float stateTimer = 0f;
+    // ★ 2026-11-12 投石紐（SlingSpin）：構え（Firing）の進み 0〜1。構えていない時は -1
+    protected float FiringProgress01 => currentState == WeaponState.Firing && firingDuration > 0f ? Mathf.Clamp01(stateTimer / firingDuration) : -1f;
 
     protected float currentAngle = 0f;
     public float CurrentAngle => currentAngle;

@@ -465,6 +465,19 @@ public class EnemyVisualController : MonoBehaviour
                 break;
             }
 
+            case RangedMotion.Sling:
+            {
+                // ★ 2026-11-12 投石紐：持ち手を軸に少なくとも一回転して、石が狙いの方を向いた所で放つ（回すのは SlingSpin）
+                SlingSpin spin = held.renderer.GetComponent<SlingSpin>();
+                float dur = 0.5f, t0 = Time.time;
+                if (spin != null) { spin.aim = () => Aim(); spin.windup = () => Time.time - t0 < dur ? (Time.time - t0) / dur : -1f; }
+                while (Time.time - t0 < dur) { if (t == null) yield break; yield return null; }
+                if (t == null) yield break;
+                release(spin != null ? spin.StonePos : t.position);
+                if (spin != null) spin.windup = null;
+                break;
+            }
+
             case RangedMotion.Cast:
                 // 念じる：浮き上がって小さく震え、放つとふくらむ
                 for (float k = 0f; k < 1f; k += Time.deltaTime / windup)

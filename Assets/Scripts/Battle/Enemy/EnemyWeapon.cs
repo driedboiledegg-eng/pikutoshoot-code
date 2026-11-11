@@ -258,6 +258,7 @@ public class EnemyWeapon : MonoBehaviour
             projectilePrefab,
             transform.position,
             Quaternion.identity);
+        ApplyBulletLook(proj);
 
         WeaponProjectile wp =
             proj.GetComponent<WeaponProjectile>();
@@ -299,6 +300,17 @@ public class EnemyWeapon : MonoBehaviour
         }
     }
 
+    // ★ 2026-11-12 弾の絵を WeaponData.projectileSprite に差し替える（プレイヤーの RangedWeapon と同じ。大きさも絵の設定に合わせる）。
+    //   以前は弾の Prefab の絵のままだったので、同じ武器でもプレイヤーと敵で弾の絵が違った
+    void ApplyBulletLook(GameObject proj)
+    {
+        if (proj == null || weaponData == null || weaponData.projectileSprite == null) return;
+        SpriteRenderer psr = proj.GetComponentInChildren<SpriteRenderer>();
+        if (psr != null) psr.sprite = weaponData.projectileSprite;
+        foreach (Animator an in proj.GetComponentsInChildren<Animator>()) an.enabled = false;
+        proj.transform.localScale = new Vector3(weaponData.projectileSpriteScale, weaponData.projectileSpriteScale, 1f);
+    }
+
     // 撃つ先（動物が消えていればプレイヤー）
     Transform aimTarget;
     Vector3 AimPos => aimTarget != null ? aimTarget.position : player != null ? player.position : transform.position;
@@ -331,6 +343,7 @@ public class EnemyWeapon : MonoBehaviour
             projectilePrefab,
             from,
             Quaternion.identity);
+        ApplyBulletLook(proj);
 
         WeaponProjectile wp =
             proj.GetComponent<WeaponProjectile>();
