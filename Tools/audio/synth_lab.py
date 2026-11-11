@@ -3222,6 +3222,61 @@ def sketch_ch9_boss12_f(p=None):
     return image(72, 4, prog, mel, cfg, extra)
 
 
+# ── 9章ステージ12のボス（ドラゴン）（2026-11-11 開発者：「F の合唱と E を合わせて。E メインの F の合唱」）──
+G9_PROG = ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Db', 'G', 'Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'Eb', 'G']
+G9_MEL = [(0, 'G4', 0.75), (0.75, 'G4', 0.25), (1, 'C5', 1), (2, 'Eb5', 1), (3, 'G5', 1), (4, 'Ab5', 2), (6, 'G5', 1), (7, 'Eb5', 1), (8, 'F5', 0.75), (8.75, 'F5', 0.25), (9, 'Ab5', 1), (10, 'C6', 2),
+          (12, 'B5', 2), (14, 'G5', 1), (15, 'D5', 1), (16, 'C5', 0.75), (16.75, 'C5', 0.25), (17, 'Eb5', 1), (18, 'G5', 1), (19, 'C6', 1), (20, 'C6', 2), (22, 'Ab5', 1), (23, 'Eb5', 1),
+          (24, 'F5', 1), (25, 'Ab5', 1), (26, 'Db5', 2), (28, 'B4', 1), (29, 'D5', 1), (30, 'F5', 1), (31, 'G5', 1),
+          (32, 'A4', 0.75), (32.75, 'A4', 0.25), (33, 'D5', 1), (34, 'F5', 1), (35, 'A5', 1), (36, 'Bb5', 2), (38, 'A5', 1), (39, 'F5', 1), (40, 'G5', 0.75), (40.75, 'G5', 0.25), (41, 'Bb5', 1), (42, 'D6', 2),
+          (44, 'C#6', 2), (46, 'A5', 1), (47, 'E5', 1), (48, 'D5', 0.75), (48.75, 'D5', 0.25), (49, 'F5', 1), (50, 'A5', 1), (51, 'D6', 1), (52, 'D6', 2), (54, 'Bb5', 1), (55, 'F5', 1),
+          (56, 'G5', 1), (57, 'Bb5', 1), (58, 'Eb5', 2), (60, 'B4', 1), (61, 'D5', 1), (62, 'F5', 1), (63, 'G5', 1)]
+G9_HYMN = [(0, 'A4', 2), (2, 'D5', 2), (4, 'F5', 3), (7, 'D5', 1), (8, 'G5', 2), (10, 'Bb5', 2), (12, 'G5', 2), (14, 'Eb5', 2),
+           (16, 'F5', 2), (18, 'A5', 2), (20, 'Bb5', 3), (23, 'G5', 1), (24, 'G5', 2), (26, 'Eb5', 2), (28, 'C#5', 4)]   # 賛歌（案F の旋律をニの短調で）
+G9_END = [(0, 'F5', 2), (2, 'D5', 2), (4, 'Eb5', 2), (6, 'C5', 2), (8, 'D5', 1), (9, 'F5', 1), (10, 'G5', 2), (12, 'B4', 1), (13, 'D5', 1), (14, 'F5', 1), (15, 'G5', 1)]
+
+
+@song('bgm_boss_ch9_s12')
+def bgm_boss_ch9_s12(p=None):
+    """歴戦の覇者（9章ステージ12のボス ドラゴン）：ハの短調→ニの短調・128・4拍子・32小節（約60秒）。かつての大戦争を生き抜いた英雄、全生物の王。案E「歴戦の覇者」の進軍を土台に、案F「叡智の王座」の民の合唱（4声）を乗せた。山頂の巣へ（72・4拍子）から2秒で切り替わる。
+    【進行と感情】
+      前奏 1〜4      i–i–♭VI–V：刻む弦・軍の小太鼓・ティンパニの上で、民の合唱が和音を長く。銅鑼
+      進軍 5〜20     i–♭VI–iv–V ／ i–♭VI–♭II–V → 同じ形をニの短調で：トランペットとホルンの付点の戦の旋律、裏拍の低い金管。長い音は合唱も一緒に歌う
+      賛歌 21〜28    i–♭VI–iv–♭II ／ i–iv–♭II–V（ニの短調）：進軍のリズムのまま、合唱が案F の賛歌を4声で。ホルンが1オクターブ下
+      終わり 29〜32  ♭VII–♭VI–V–V（ハの短調へ戻る）：金管の呼び声から頭へ
+    【旋律】G4–G4–C5–E♭5–G5 の付点の戦の呼び声。2回目は1音上で D6 まで
+    【音色】暗いスーパーソウ（下支え）。トランペット・ホルンの合奏・トロンボーン・軍の小太鼓・ティンパニ・刻む弦・戦太鼓・銅鑼・男声の唱え・民の合唱（4声）"""
+    import make_bgm as OB
+    prog = ['Cm', 'Cm', 'Ab', 'G'] + G9_PROG + ['Dm', 'Bb', 'Gm', 'Eb', 'Dm', 'Gm', 'Eb', 'A'] + ['Bb', 'Ab', 'G', 'G']
+    mel = [(16 + q, nn, l) for q, nn, l in G9_MEL] + [(80 + q, nn, l) for q, nn, l in G9_HYMN] + [(112 + q, nn, l) for q, nn, l in G9_END]
+
+    def extra(m, b, st, cf, cn):
+        hymn = 20 <= b < 28
+        for i in range(8): m.add('org2', st + i * 0.5, OB.cello(cf[(0, 0, 1, 0, 2, 0, 1, 2)[i]], 0.4 * m.beat, 0.4 if i % 2 == 0 else 0.3), pan=-0.3)   # 刻む弦
+        if b >= 4: 
+            for q in (2.5, 3.5): _brass_chord(m, st + q, cf, 0.45 * m.beat, 0.4 if hymn else 0.5)   # 裏拍の打ち込み
+        m.add('orgd', st, OB.timpani(cf[0], 0.6)); m.add('orgd', st + 1.5, OB.timpani(cf[0], 0.4))
+        m.add('orgd', st, OB.war_drum(0.5))
+        k = 0.7 if hymn else 1.0
+        for i, v in enumerate((0.3, 0.12, 0.15, 0.12, 0.3, 0.12, 0.2, 0.15, 0.3, 0.12, 0.15, 0.12, 0.3, 0.2, 0.25, 0.2)): m.add('orgd', st + i * 0.25, OB.snare(v * k), pan=0.15)   # 進軍の型
+        if b < 4:   # 前奏：合唱の和音
+            harm_choir(m, 'org1', st, cf[2] * 2, cf, 3.9 * m.beat, 0.7, 'a')
+            _brass_chord(m, st, cf, 3.8 * m.beat, 0.2)
+        if b in (0, 20): m.add('orgd', st, OB.gong(0.6))
+        if hymn or b >= 12 and b % 2 == 0: m.add('org2', st, OB.monk_chant(cf[0], (3.9 if hymn else 7.8) * m.beat, 0.35, 'o', 6, 0.2))
+
+    def double(m, q, f, l):
+        hymn = 80 <= q < 112
+        if hymn:   # 賛歌：合唱が旋律、ホルンが1オクターブ下
+            harm_choir(m, 'org1', q, f, chord(prog[int(q // 4)]), l * m.beat * 0.95, _choir_vel(f) * 0.55, 'a'); m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.45), pan=-0.15)
+            return
+        m.add('org1', q, OB.trumpet(f / 2, l * m.beat * 0.95, 0.4), pan=0.15); m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.5), pan=-0.15)
+        if l >= 2 and q < 112: harm_choir(m, 'org1', q, f, chord(prog[int(q // 4)]), l * m.beat * 0.95, _choir_vel(f) * 0.75, 'a')   # 長い音は合唱も
+    cfg = dict(padwave='saw', padcut=1400, leadwave='saw', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 6000), double=double, org1=0.5, org2=0.45, orgd=0.5, pad=0.25, bass=0.25, crash_bars=(4, 12, 20), rev_level=1.6)
+    cfg.update(p or {})
+    return image(128, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
