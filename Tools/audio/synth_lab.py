@@ -146,21 +146,21 @@ def v_pad(chord, dur, vel=0.3, cutoff=1600):
     return lowpass(L, cut, 0.6) * env, lowpass(R, cut, 0.6) * env
 
 
-def v_lead(f, dur, vel=0.4):
+def v_lead(f, dur, vel=0.4, bright=1.0):
     """主旋律：細い矩形波とノコギリ波。フィルターが出だしで明るく開いて少し閉じ、遅れて揺れ（ビブラート）が入る"""
     n = int((dur + 0.3) * SR); t = np.arange(n) / SR
     vib = 1 + 0.005 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.25) / 0.3, 0, 1)
     x = square(f * vib, n, 0.32) * 0.55 + saw(f * vib * 1.003, n) * 0.45
-    fenv = 1300 + 2600 * np.exp(-t / 0.15) + 500 * np.clip(t / 1.0, 0, 1)
+    fenv = (1300 + 2600 * np.exp(-t / 0.15) + 500 * np.clip(t / 1.0, 0, 1)) * bright
     x = tame(lowpass(x, fenv, 1.1), 4)
     return x * adsr(n, 0.012, 0.3, 0.75, 0.18, dur) * vel
 
 
-def v_pluck(f, vel=0.3):
+def v_pluck(f, vel=0.3, bright=1.0):
     """細かい音型：三角波を短くはじく（フィルターが一瞬だけ開く）"""
     n = int(0.35 * SR); t = np.arange(n) / SR
     x = tri(f, n) * 0.7 + square(f, n, 0.5) * 0.3
-    x = lowpass(x, 600 + 3500 * np.exp(-t / 0.03), 1.0)
+    x = lowpass(x, (600 + 3500 * np.exp(-t / 0.03)) * bright, 1.0)
     return x * np.exp(-t / 0.09) * np.clip(t / 0.002, 0, 1) * vel
 
 
@@ -495,17 +495,17 @@ def lab_ch8_road(p=None):
         # 細かい音型（A から）：和音の音を16分で上下、左右交互
         if b < 4:   # 前奏：声のようなパッドが和音を唱え、細かい音型が暗く始まる
             if org:   # 修行僧が低く和音をハミングで唱える
-                for j, nn in enumerate(vo): m.add('chant', st, OB.monk_chant(hz(nn) / 2, 4 * m.beat * 0.98, 0.9 if j == 0 else 0.75, 'o', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, -0.1, 0.1, 0.3)[j])
+                for j, nn in enumerate(vo): m.add('chant', st, OB.monk_chant(hz(nn) / 2, 4 * m.beat * 0.98, 0.6 if j == 0 else 0.5, 'o', 4, 0.3 if j == 0 else 0.0), pan=(-0.3, -0.1, 0.1, 0.3)[j])
             else:
                 for nn in vo[1:]: m.add('choir', st, v_choir(hz(nn), 4 * m.beat * 0.98, 0.75))
             tones = [hz(x) * 2 for x in vo]
             for i, k in enumerate([0, 1, 2, 3, 2, 1, 2, 3]):
-                m.add('pluck', st + i * 0.5, v_pluck(tones[k], 0.6 + 0.15 * b), pan=-0.45 if i % 2 == 0 else 0.45)
+                m.add('pluck', st + i * 0.5, v_pluck(tones[k], 0.6 + 0.15 * b, p.get('bright', 1.0)), pan=-0.45 if i % 2 == 0 else 0.45)
         if b >= 4:
             tones = [hz(x) * 2 for x in vo]
             order = [0, 1, 2, 3, 2, 1, 2, 3] * 2
             for i, k in enumerate(order):
-                m.add('pluck', st + i * 0.25, v_pluck(tones[k], 1.0 if i % 4 == 0 else 0.7), pan=-0.45 if i % 2 == 0 else 0.45)
+                m.add('pluck', st + i * 0.25, v_pluck(tones[k], 1.0 if i % 4 == 0 else 0.7, p.get('bright', 1.0)), pan=-0.45 if i % 2 == 0 else 0.45)
         # リズム
         if b >= 2:
             kq = [0, 2] + ([2.75] if sec == 'A' else []) + ([2.75, 3.5] if sec == 'B' else []) + ([1, 3] if sec == 'C' else [])
@@ -541,9 +541,9 @@ def lab_ch8_road(p=None):
         for q, nn, l in mel:
             if org:   # A は葦笛だけ（巡礼者の声）、B からシンセの主旋律が加わり、葦笛は1オクターブ下で寄り添う
                 m.add('duduk', base + q, OB.duduk(hz(nn) / 2, l * m.beat * 0.95, 1.0 if base == 16 else 0.7))
-                if base != 16: m.add('lead', base + q, v_lead(hz(nn), l * m.beat * 0.92, 0.85 if base == 80 else 1.0))
+                if base != 16: m.add('lead', base + q, v_lead(hz(nn), l * m.beat * 0.92, 0.85 if base == 80 else 1.0, p.get('bright', 1.0)))
             else:
-                m.add('lead', base + q, v_lead(hz(nn), l * m.beat * 0.92, 0.85 if base == 80 else 1.0))
+                m.add('lead', base + q, v_lead(hz(nn), l * m.beat * 0.92, 0.85 if base == 80 else 1.0, p.get('bright', 1.0)))
     if org:   # C：修行僧の聖歌（4声の和音）で皆が讃える
         for b in range(20, 24):
             vo = V[plan[b]]
@@ -560,8 +560,388 @@ def lab_ch8_road(p=None):
 def lab_ch8_road_mix(p=None):
     """巡礼の道（これまでの楽器との組み合わせ）：lab_ch8_road と同じ作曲・ミックスに、8章の楽器（葦笛・修行僧の詠唱・大太鼓・胸を叩く音・大銅鑼・大ラッパ）を重ねる。
     A は葦笛が巡礼者の声として歌い、B からシンセの主旋律が加わり、C は修行僧の聖歌（4声）で皆が讃える"""
-    q = dict(organic=True, pad=1.0, hat=0.55); q.update(p or {})
+    q = dict(organic=True, pad=1.0, hat=0.4, bright=0.65, lead=0.22, pluck=0.5); q.update(p or {})   # シンセの高い音を抑える（2026-11-10 開発者「シンセの高い音が少し目立つ」）
     return lab_ch8_road(q)
+
+
+
+# ━━━━━━━━━━ 12章の音のイメージ（2026-11-10。音の設計表は docs/AUDIO_PLAN.md「12章の音の設計表」）━━━━━━━━━━
+CHQ = {'': (0, 4, 7), 'm': (0, 3, 7), '7': (0, 4, 7, 10), 'maj7': (0, 4, 7, 11), 'm7': (0, 3, 7, 10), 'sus4': (0, 5, 7), 'sus2': (0, 2, 7),
+       'dim': (0, 3, 6), 'aug': (0, 4, 8), 'add9': (0, 4, 7, 14), 'm9': (0, 3, 7, 10, 14), 'm7b5': (0, 3, 6, 10)}
+
+
+def chord(name, octave=3):
+    """'Dm' → 和音の各音の周波数（根音は octave）。'F#m7b5'・'Bbmaj7' なども"""
+    i = 1
+    while i < len(name) and name[i] in '#b': i += 1
+    r = hz(name[:i] + str(octave))
+    return [r * 2 ** (k / 12) for k in CHQ[name[i:]]]
+
+
+def v_padf(freqs, dur, vel=1.0, cutoff=1600, wave='saw', att=0.45):
+    """パッド：saw＝スーパーソウ（明るく厚い）・tri＝三角波の重なり（柔らかい）・sq＝矩形波の重なり（うつろ）"""
+    n = int((dur + 0.8) * SR); t = np.arange(n) / SR
+    L = np.zeros(n); R = np.zeros(n)
+    for f in freqs:
+        if wave == 'saw':
+            l, r = supersaw(f, n, 7, 0.2, 0.9)
+        else:
+            l = np.zeros(n); r = np.zeros(n)
+            for k, o in enumerate((-0.006, 0.0, 0.006)):
+                x = tri(f * (1 + o), n) if wave == 'tri' else square(f * (1 + o), n, 0.5)
+                p = (k - 1) * 0.8; l += x * np.sqrt((1 - p) / 2); r += x * np.sqrt((1 + p) / 2)
+        L += l; R += r
+    cut = cutoff * (1 + 0.2 * np.sin(2 * np.pi * 0.15 * t + rng.uniform(0, 6.3))) * (0.6 + 0.4 * np.clip(t / 0.8, 0, 1))
+    env = adsr(n, att, 1.0, 0.85, 0.7, dur) * vel / len(freqs) * (1.0 if wave == 'saw' else 0.5)
+    return hp(lowpass(L, cut, 0.6) * env, 150), hp(lowpass(R, cut, 0.6) * env, 150)   # パッドの低い所は切る（ベースと濁らず、低音を中央に保つ）
+
+
+def v_lead2(f, dur, vel=1.0, kind='sqsaw', bright=1.0):
+    """主旋律：sqsaw＝細い矩形波＋ノコギリ波・tri＝三角波（柔らかい笛のよう）・saw＝ノコギリ波3本（金管のよう）"""
+    if kind == 'sqsaw': return v_lead(f, dur, vel, bright)
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.005 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.25) / 0.3, 0, 1)
+    if kind == 'tri':
+        x = tri(f * vib, n) * 0.8 + square(f * vib, n, 0.5) * 0.15
+        x = tame(lowpass(x, (1800 + 1200 * np.exp(-t / 0.1)) * bright, 0.8), 4)
+        return x * adsr(n, 0.03, 0.3, 0.85, 0.2, dur) * vel
+    x = sum(saw(f * vib * (1 + o), n) for o in (-0.004, 0, 0.004)) / 3
+    x = tame(lowpass(x, (700 + 2200 * np.clip(t / 0.08, 0, 1) * np.exp(-t / 0.4) + 600) * bright, 0.9), 4)
+    return x * adsr(n, 0.04, 0.3, 0.8, 0.2, dur) * vel
+
+
+def v_bass2(f, dur, vel=1.0, kind='saw'):
+    if kind == 'saw': return v_bass(f, dur, vel)
+    n = int((dur + 0.15) * SR); t = np.arange(n) / SR
+    x = lowpass(square(f, n, 0.5) * 0.6, 160 + 700 * np.exp(-t / 0.06), 1.0) + np.sin(2 * np.pi * f * t) * 0.55
+    return x * adsr(n, 0.005, 0.2, 0.8, 0.08, dur) * vel
+
+
+# ── 9〜12章の「その章を代表する音」の試作（まだ専用の楽器が無いので、シンセで作る）──
+def p_dragon_horn(f, dur, vel=1.0):
+    """竜の角笛（9章）：ノコギリ波を3本とその1オクターブ下を重ね、下からゆっくり音程が上がって、フィルターがふくらむ。巨大な生き物の息"""
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    bend = 2 ** (-60 / 1200 * np.exp(-t / 0.25))
+    x = sum(saw(f * bend * (1 + o), n) for o in (-0.005, 0, 0.005)) / 3 + saw(f / 2 * bend, n) * 0.5
+    x *= 1 + 0.08 * np.sin(2 * np.pi * 23 * t)   # 喉の唸り
+    x = tame(lowpass(x, 300 + 1500 * np.clip(t / 0.8, 0, 1), 1.2), 6)
+    return x * adsr(n, 0.25, 0.8, 0.85, 0.4, dur) * vel
+
+
+def p_glass(f, vel=1.0):
+    """ガラスの鈴（10章）：三角波の澄んだ音に、少しずれた高い音を重ね、ゆっくり揺れながら長く残る（人工の精霊の冷たさ）"""
+    n = int(2.2 * SR); t = np.arange(n) / SR
+    vib = 1 + 0.003 * np.sin(2 * np.pi * 6.5 * t)
+    x = tri(f * vib, n) + tri(f * 2.01 * vib, n) * 0.35 + tri(f * 3.03, n) * 0.12
+    x = tame(lowpass(x, 3500, 0.7), 8)
+    return x * np.exp(-t / 0.8) * np.clip(t / 0.01, 0, 1) * vel
+
+
+def p_ghost(f, dur, vel=1.0):
+    """亡霊の合唱（11章）：母音「ウ」で削ったノコギリ波が、ゆっくり大きく揺れて、遠くから近づくように"""
+    l, r = v_choir(f, dur, 1.0)
+    n = len(l); t = np.arange(n) / SR
+    g = (0.6 + 0.4 * np.sin(2 * np.pi * 0.35 * t)) * vel
+    return lowpass(l, 1400) * g, lowpass(r, 1400) * g
+
+
+def p_rust_bell(f, vel=1.0):
+    """錆びた鐘（11章）：三角波の、ずれた倍音（2.4・3.7・5.1倍）が濁って長く残る、戦場に残った鐘"""
+    n = int(3.0 * SR); t = np.arange(n) / SR
+    x = tri(f, n) + tri(f * 2.4, n) * 0.5 * np.exp(-t / 0.6) + tri(f * 3.7, n) * 0.3 * np.exp(-t / 0.4) + tri(f * 5.1, n) * 0.15 * np.exp(-t / 0.25)
+    x[:int(0.01 * SR)] += lp(noise(int(0.01 * SR)), 1500) * 0.5
+    return tame(lowpass(x, 2800), 8) * np.exp(-t / 1.2) * vel
+
+
+def p_wind_flute(f, dur, vel=1.0):
+    """風の笛（12章）：三角波に息のノイズを多めに混ぜ、空を渡る風のように揺れる"""
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.5 * t) * np.clip((t - 0.2) / 0.3, 0, 1)
+    x = tri(f * vib, n) * 0.8 + bp(noise(n), f * 0.8, min(f * 3, 9000)) * 0.25
+    x = tame(lowpass(x, 3200), 6)
+    return x * adsr(n, 0.06, 0.2, 0.9, 0.25, dur) * vel
+
+
+def image(bpm, beats, prog, mel, cfg, extra=None):
+    """章のイメージの曲を組み立てる共通の手順。cfg で音色・リズム・空間を、extra でその章の楽器を足す"""
+    g = cfg.get
+    m = Mix(bpm, len(prog), beats)
+    m.track('kick', 0.0, 0.0, 0.0, 0.0, g('kick', 0.6))
+    m.track('clap', 0.0, 0.18, 0.0, 0.0, g('clap', 0.6))
+    m.track('hat', 0.3, 0.06, 0.0, 0.0, g('hat', 0.35))
+    m.track('fx', 0.0, 0.3, 0.0, 0.0, g('fx', 0.4))
+    m.track('bass', 0.0, 0.0, 0.0, g('duck_bass', 0.5), g('bass', 0.38))
+    m.track('pad', 0.0, 0.3, 0.0, g('duck_pad', 0.5), g('pad', 1.0))
+    m.track('pluck', 0.0, 0.22, 0.18, 0.35, g('pluck', 0.45))
+    m.track('lead', 0.0, 0.22, g('lead_dly', 0.18), 0.12, g('lead', 0.22))
+    m.track('org1', g('org1_pan', -0.15), g('org_rev', 0.25), 0.08, 0.1, g('org1', 0.4))
+    m.track('org2', g('org2_pan', 0.2), g('org_rev', 0.25), 0.0, 0.2, g('org2', 0.4))
+    m.track('orgd', 0.0, 0.12, 0.0, 0.0, g('orgd', 0.4))
+    for b, cn in enumerate(prog):
+        st = b * beats; cf = chord(cn, g('pad_oct', 3))
+        m.add('pad', st, v_padf(cf, beats * m.beat * 0.98, 1.0, g('padcut', 1600), g('padwave', 'saw'), g('padatt', 0.45)))
+        root = chord(cn, g('bass_oct', 2))[0]
+        for q, l, mult in g('bass_pat', [(0, 1.8, 1), (2, 1.8, 1)]):
+            m.add('bass', st + q, v_bass2(root * mult, l * m.beat, 0.9, g('basswave', 'saw')))
+        arp = g('arp')
+        if arp:
+            step, order, octv = arp
+            tones = [f * octv for f in cf]
+            for i in range(int(beats / step)):
+                m.add('pluck', st + i * step, v_pluck(tones[order[i % len(order)] % len(tones)], 1.0 if i % 4 == 0 else 0.7, g('bright', 0.8)), pan=-0.45 if i % 2 == 0 else 0.45)
+        for q in g('kicks', [0, 2]): m.kick('kick', st + q, d_kick(1.0))
+        for q in g('claps', [1, 3]): m.add('clap', st + q, d_clap(1.0))
+        hs = g('hat_step', 0.5)
+        if hs:
+            for i in range(int(beats / hs)):
+                q = i * hs
+                if q in g('hat_open', ()): m.add('hat', st + q, d_hat(0.7, True), pan=0.45)
+                else: m.add('hat', st + q, d_hat(1.0 if i % 2 else 0.55), pan=0.4 if i % 2 else -0.15)
+        if b == 0 or b in g('crash_bars', ()): m.add('fx', st, d_crash(0.6))
+        if extra: extra(m, b, st, cf, cn)
+    for q, nn, l in mel:
+        m.add('lead', q, v_lead2(hz(nn), l * m.beat * 0.92, 1.0, g('leadwave', 'sqsaw'), g('bright', 0.8)))
+        if g('double'): g('double')(m, q, hz(nn), l)
+    rev = g('rev', (2.4, 6000))
+    x = m.render(make_ir(rev[0], 0.02, rev[1]), g('dly_beats', 0.75 if beats % 3 else 1.5), 0.3, g('rev_level', 1.6))
+    return m, x
+
+
+@song('img_ch1')
+def img_ch1(p=None):
+    """1章「旅立ちの草原」：ト長調・120・4拍子。明るい王道の旅立ち。I–V–vi–IV。旋律は5度上がる「旅立ち」の動き（D5→G5）
+    音色：三角波の柔らかい主旋律・三角波のパッド。1章の楽器：竪琴（細かい音型の代わり）・笛（旋律を重ねる）・手太鼓。空間：広い野原の中くらいの響き（1.6秒）"""
+    import make_bgm as OB
+    prog = ['G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D']
+    mel = [(0, 'D5', 1), (1, 'G5', 1.5), (2.5, 'A5', 0.5), (3, 'B5', 1), (4, 'A5', 1), (5, 'F#5', 1), (6, 'D5', 2), (8, 'E5', 1), (9, 'G5', 1), (10, 'B5', 1.5), (11.5, 'A5', 0.5),
+           (12, 'G5', 2), (14, 'E5', 1), (15, 'D5', 1), (16, 'D5', 1), (17, 'G5', 1.5), (18.5, 'A5', 0.5), (19, 'B5', 1), (20, 'C6', 1), (21, 'B5', 1), (22, 'A5', 2),
+           (24, 'G5', 1), (25, 'E5', 1), (26, 'C6', 1), (27, 'B5', 1), (28, 'A5', 2), (30, 'F#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for i in range(8): m.add('org2', st + i * 0.5, OB.harp(cf[(0, 1, 2, 1)[i % 4]] * 2, 0.9 * m.beat, 0.5 if i % 2 == 0 else 0.35), pan=0.35 if i % 2 else -0.35)
+        for q in (0.5, 1.5, 2.5, 3.5): m.add('orgd', st + q, OB.hand_drum(0.5, False), pan=0.2)
+
+    def double(m, q, f, l): m.add('org1', q, OB.flute(f, l * m.beat * 0.92, 0.5))
+    cfg = dict(padwave='tri', padcut=2200, leadwave='tri', lead=0.18, bright=0.9, kicks=[0, 2], claps=[1, 3], hat_step=0.5, rev=(1.6, 7000), double=double, org1=0.45, org2=0.5, orgd=0.5)
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
+@song('img_ch2')
+def img_ch2(p=None):
+    """2章「葉擦れの魔法」：イのリディア（レ♯で浮く魔法の明るさ）・6拍子（8分＝240）。I–II（リディアの浮遊）。
+    音色：三角波のパッドとはじき、長いディレイ。2章の楽器：ダルシマー（旋律を重ねる）・リュート（分散和音）・エルフの声（和音）・木の実の鳴子。空間：きらめく長い響き（3秒）"""
+    import make_bgm as OB
+    prog = ['A', 'B', 'A', 'B', 'F#m', 'B', 'C#m', 'E'] * 2
+    mel = [(0, 'E5', 2), (2, 'C#5', 1), (3, 'D#5', 2), (5, 'E5', 1), (6, 'F#5', 3), (9, 'D#5', 3), (12, 'E5', 2), (14, 'A5', 1), (15, 'G#5', 2), (17, 'E5', 1), (18, 'D#5', 3), (21, 'B4', 3),
+           (24, 'C#5', 2), (26, 'F#5', 1), (27, 'A5', 2), (29, 'G#5', 1), (30, 'F#5', 3), (33, 'D#5', 3), (36, 'E5', 2), (38, 'G#5', 1), (39, 'C#6', 3), (42, 'B5', 3), (45, 'G#5', 3)]
+    mel = mel + [(48 + q, nn, l) for q, nn, l in mel]
+
+    def extra(m, b, st, cf, cn):
+        for i in range(6): m.add('org2', st + i, OB.lute(cf[(0, 1, 2, 1, 2, 1)[i]] * 2, 0.4 if i in (0, 3) else 0.28), pan=0.35 if i % 2 else -0.3)
+        if b % 2 == 0:
+            for j, f in enumerate(cf): m.add('pad', st, OB.choir(f * 2, 11.6 * m.beat, 0.18, 'a'), pan=(-0.3, 0.0, 0.3)[j % 3])
+        for q in (1, 2, 4, 5): m.add('orgd', st + q, OB.shaker(0.25), pan=0.3)
+
+    def double(m, q, f, l):
+        m.add('org1', q, OB.dulcimer(f, 0.4))
+    cfg = dict(padwave='tri', padcut=2400, leadwave='tri', lead=0.2, bright=0.85, kicks=[0, 3], claps=[], hat_step=1, rev=(3.0, 8000), dly_beats=1.5,
+               bass_pat=[(0, 2.8, 1), (3, 2.8, 1)], double=double, org1=0.6, org2=0.5, orgd=0.4, kick=0.5, pad=0.6)
+    cfg.update(p or {})
+    return image(240, 6, prog, mel, cfg, extra)
+
+
+@song('img_ch3')
+def img_ch3(p=None):
+    """3章「鉄と炉の行進」：ニの短調（エオリア）・100・4拍子の行進。i–i–VI–VII ／ i–iv–V。旋律は低く、4度と5度の力強い跳躍
+    音色：ノコギリ波3本の金管のような主旋律・矩形波のうなるベース。3章の楽器：金床（2・4拍）・戦太鼓（1拍目）・ドワーフの男声合唱（和音）・金管の角笛（旋律を重ねる）。空間：暗い坑道の響き（2.4秒・高い音を早く吸う）"""
+    import make_bgm as OB
+    prog = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Gm', 'A', 'A']
+    mel = [(0, 'D4', 1.5), (1.5, 'D4', 0.5), (2, 'A4', 2), (4, 'G4', 1), (5, 'F4', 1), (6, 'E4', 1), (7, 'D4', 1), (8, 'F4', 1.5), (9.5, 'F4', 0.5), (10, 'Bb4', 2), (12, 'A4', 1), (13, 'G4', 1), (14, 'C5', 2),
+           (16, 'D5', 1.5), (17.5, 'C5', 0.5), (18, 'A4', 2), (20, 'Bb4', 1), (21, 'A4', 1), (22, 'G4', 2), (24, 'A4', 1), (25, 'C#5', 1), (26, 'E5', 2), (28, 'D5', 2), (30, 'C#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, OB.war_drum(0.9))
+        for q in (1, 3): m.add('orgd', st + q, OB.forge(0.5), pan=0.3)
+        for j, f in enumerate(cf): m.add('org2', st, OB.dwarf_choir(f, 3.9 * m.beat, 0.3, 'o'), pan=(-0.3, 0.0, 0.3)[j % 3])
+
+    def double(m, q, f, l): m.add('org1', q, OB.brass(f / 2, l * m.beat * 0.92, 0.35))
+    cfg = dict(padwave='saw', padcut=1100, leadwave='saw', lead=0.2, bright=0.8, basswave='sq', bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)],
+               kicks=[0, 2], claps=[1, 3], hat_step=0.5, rev=(2.4, 3500), double=double, org1=0.4, org2=0.4, orgd=0.5, pad=0.8)
+    cfg.update(p or {})
+    return image(100, 4, prog, mel, cfg, extra)
+
+
+@song('img_ch4')
+def img_ch4(p=None):
+    """4章「蒸気と雪の歯車」：ロの短調・132・4拍子。機械のように休まない16分。i–VI–III–VII ／ i–VI–iv–V。旋律は短い音型を、歯車のように少しずつずらす
+    音色：矩形波の16分のはじき（歯車）・細い矩形波の主旋律。4章の楽器：チェレスタ（旋律を高く重ねる）・フィドル（長い音）・ピストン（裏の16分）。空間：冷たく明るい響き（1.8秒）"""
+    import make_bgm as OB
+    prog = ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'Em', 'F#']
+    m1 = [(0, 'F#5', 1), (1, 'B5', 1), (2, 'A5', 0.5), (2.5, 'F#5', 0.5), (3, 'D5', 1), (4, 'E5', 1), (5, 'D5', 0.5), (5.5, 'B4', 0.5), (6, 'D5', 2),
+          (8, 'F#5', 1), (9, 'A5', 1), (10, 'G5', 0.5), (10.5, 'F#5', 0.5), (11, 'E5', 1), (12, 'C#5', 2), (14, 'E5', 2)]
+    mel = m1 + [(16 + q, nn, l) for q, nn, l in m1[:5]] + [(20, 'G5', 1), (21, 'F#5', 0.5), (21.5, 'E5', 0.5), (22, 'D5', 2), (24, 'E5', 1), (25, 'G5', 1), (26, 'B5', 1), (27, 'A5', 1), (28, 'A#5', 2), (30, 'C#6', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q in (0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.25, 3.75): m.add('orgd', st + q, OB.piston(0.5), pan=-0.3)
+        m.add('org2', st, OB.fiddle(cf[2] * 2, 3.9 * m.beat, 0.3), pan=0.3)
+
+    def double(m, q, f, l): m.add('org1', q, OB.celesta(f * 2, 0.35))
+    cfg = dict(padwave='sq', padcut=1800, leadwave='sqsaw', lead=0.18, bright=0.75, arp=(0.25, [0, 1, 2, 1, 2, 0, 1, 2], 2), basswave='sq',
+               bass_pat=[(q * 0.5, 0.4, 1 if q % 2 == 0 else 2) for q in range(8)], kicks=[0, 1.5, 2, 3.5], claps=[1, 3], hat_step=0.25,
+               rev=(1.8, 9000), double=double, org1=0.4, org2=0.4, orgd=0.4, pluck=0.4)
+    cfg.update(p or {})
+    return image(132, 4, prog, mel, cfg, extra)
+
+
+@song('img_ch5')
+def img_ch5(p=None):
+    """5章「白き王国の凱旋」：変ロ長調・3拍子（132）。気高い王国の行進。I–V–vi–IV ／ I–V–IV–V ／ vi–IV–V–I。旋律はファンファーレの4度・5度で上がる
+    音色：スーパーソウの弦の合奏のようなパッド・ノコギリ波の金管のような主旋律。5章の楽器：トランペット（旋律を重ねる）・トロンボーン（低音を長く）・ティンパニ（1拍目）。空間：大きな広間（2.4秒）"""
+    import make_bgm as OB
+    prog = ['Bb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb', 'F', 'Gm', 'Eb', 'F', 'Bb']
+    mel = [(0, 'F4', 1), (1, 'Bb4', 1), (2, 'D5', 1), (3, 'C5', 2), (5, 'A4', 1), (6, 'Bb4', 1), (7, 'D5', 1), (8, 'G5', 1), (9, 'G5', 2), (11, 'F5', 1),
+           (12, 'F5', 1), (13, 'D5', 1), (14, 'Bb4', 1), (15, 'C5', 3), (18, 'Eb5', 1), (19, 'G5', 1), (20, 'Bb5', 1), (21, 'A5', 2), (23, 'F5', 1),
+           (24, 'G5', 1), (25, 'Bb5', 1), (26, 'D6', 1), (27, 'C6', 2), (29, 'Bb5', 1), (30, 'A5', 2), (32, 'C6', 1), (33, 'Bb5', 3)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, OB.timpani(cf[0], 0.6))
+        m.add('org2', st, OB.trombone(cf[0], 2.9 * m.beat, 0.3), pan=-0.25)
+
+    def double(m, q, f, l): m.add('org1', q, OB.trumpet(f, l * m.beat * 0.92, 0.3))
+    cfg = dict(padwave='saw', padcut=2000, leadwave='saw', lead=0.16, bright=0.85, bass_pat=[(0, 0.9, 1)], kicks=[0], claps=[1, 2], hat_step=1,
+               rev=(2.4, 7000), double=double, org1=0.35, org2=0.4, orgd=0.45, clap=0.35, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(132, 3, prog, mel, cfg, extra)
+
+
+@song('img_ch6')
+def img_ch6(p=None):
+    """6章「金貨の港」：ホのフリギア・ドミナント（ファとソ♯の交易の国の色）・156・4拍子。にぎやかに跳ねる。I–♭II–I–iv ／ iv–iv–♭VI–I
+    音色：短くはじくノコギリ波（細かい音型）・跳ねる矩形波のベース。6章の楽器：マンドリン（旋律を重ねる）・アコーディオン（裏拍の和音）・ダルブッカ・金貨。空間：短く明るい響き（1秒）"""
+    import make_bgm as OB
+    prog = ['E', 'F', 'E', 'Dm', 'Am', 'Dm', 'F', 'E'] * 2
+    mel = [(0, 'E5', 0.5), (0.5, 'F5', 0.5), (1, 'G#5', 1), (2, 'A5', 0.5), (2.5, 'G#5', 0.5), (3, 'F5', 1), (4, 'F5', 1), (5, 'A5', 1), (6, 'G#5', 0.5), (6.5, 'F5', 0.5), (7, 'E5', 1),
+           (8, 'B5', 1), (9, 'A5', 0.5), (9.5, 'G#5', 0.5), (10, 'F5', 1), (11, 'E5', 1), (12, 'D5', 1), (13, 'F5', 1), (14, 'E5', 2),
+           (16, 'A5', 0.5), (16.5, 'B5', 0.5), (17, 'C6', 1), (18, 'B5', 0.5), (18.5, 'A5', 0.5), (19, 'G#5', 1), (20, 'F5', 1), (21, 'A5', 1), (22, 'D6', 2),
+           (24, 'C6', 1), (25, 'A5', 0.5), (25.5, 'F5', 0.5), (26, 'G#5', 1), (27, 'A5', 1), (28, 'G#5', 1), (29, 'F5', 1), (30, 'E5', 2)]
+    mel = mel + [(32 + q, nn, l) for q, nn, l in mel]
+
+    def extra(m, b, st, cf, cn):
+        for q in (0.5, 1.5, 2.5, 3.5):
+            for f in cf: m.add('org2', st + q, OB.accordion(f * 2, 0.35 * m.beat, 0.14), pan=0.3)
+        for q, k in ((0, 'doum'), (0.75, 'ka'), (1, 'tek'), (2, 'doum'), (2.5, 'ka'), (3, 'tek'), (3.5, 'ka')): m.add('orgd', st + q, OB.darbuka(k, 0.5 if k == 'doum' else 0.3), pan=-0.15)
+        if b % 2 == 1: m.add('orgd', st + 3.5, OB.coins(0.2), pan=0.4)
+
+    def double(m, q, f, l): m.add('org1', q, OB.mandolin(f, 0.4))
+    cfg = dict(padwave='saw', padcut=1500, leadwave='sqsaw', lead=0.12, bright=0.75, arp=(0.5, [0, 2, 1, 2], 2), basswave='sq',
+               bass_pat=[(0, 0.4, 1), (1, 0.4, 2), (1.5, 0.4, 1), (2.5, 0.4, 1), (3, 0.4, 2)], kicks=[0, 2.5], claps=[1, 3], hat_step=0.5, hat_open=(1.5, 3.5),
+               rev=(1.0, 8000), double=double, org1=1.1, org2=1.3, orgd=0.45, pad=0.7)
+    cfg.update(p or {})
+    return image(156, 4, prog, mel, cfg, extra)
+
+
+@song('img_ch7')
+def img_ch7(p=None):
+    """7章「流刑の島の呼び声」：ホの短い五音・12拍の刻み（12/8・8分＝324）。i–i–VI–VII。旋律は五音の呼びかけと答え
+    音色：暗く共鳴するノコギリ波のパッド。7章の楽器：割れ目太鼓（3と2が重なる決まった刻み）・木琴（旋律を重ねる）・唸る木の筒・足踏み。空間：乾いた外の短い響き（1.2秒）"""
+    import make_bgm as OB
+    prog = ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'C', 'D']
+    m1 = [(0, 'E5', 3), (3, 'G5', 2), (5, 'A5', 1), (6, 'B5', 3), (9, 'A5', 3), (12, 'G5', 3), (15, 'E5', 3), (18, 'D5', 6),
+          (24, 'E5', 2), (26, 'G5', 1), (27, 'A5', 3), (30, 'C6', 3), (33, 'B5', 3), (36, 'A5', 3), (39, 'G5', 3), (42, 'F#5', 3), (45, 'D5', 3)]
+    mel = m1 + [(48 + q, nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        for q in BELL12_: m.add('orgd', st + q, OB.logdrum(cf[0] * 2 * (1.5 if q in (4, 9) else 1), 0.5), pan=-0.3)
+        for q in (0, 6): m.add('orgd', st + q, OB.stomp(0.5))
+        if b % 4 == 0: m.add('org2', st, OB.didgeridoo(cf[0], 47.6 * m.beat, 0.35, 1.4), pan=0.0)
+
+    def double(m, q, f, l):
+        for r in range(max(1, int(l // 3))): m.add('org1', q + r * 3, OB.balafon(f, 0.5 if r == 0 else 0.35))
+    cfg = dict(padwave='saw', padcut=900, leadwave='saw', lead=0.14, bright=0.7, bass_pat=[(0, 5.5, 1), (6, 5.5, 1)], kicks=[0, 6], claps=[3, 9], hat_step=2,
+               rev=(1.2, 5000), dly_beats=3, double=double, org1=0.45, org2=0.4, orgd=0.45, pad=0.8)
+    cfg.update(p or {})
+    return image(324, 12, prog, mel, cfg, extra)
+
+
+BELL12_ = (0, 2, 4, 5, 7, 9, 11)
+
+
+@song('img_ch9')
+def img_ch9(p=None):
+    """9章「竜の大地」：ハの短調・70・4拍子（半分の速さの重さ）。i–♭VI–♭III–♭VII ／ i–♭VI–iv–V。旋律は1オクターブの大きな跳躍（巨大さ）
+    音色：とても低いノコギリ波の重なり・巨大な低音。代表の音（試作）：竜の角笛（旋律を1オクターブ下で）。空間：果てしなく広い響き（4秒）"""
+    prog = ['Cm', 'Ab', 'Eb', 'Bb', 'Cm', 'Ab', 'Fm', 'G']
+    mel = [(0, 'G4', 2), (2, 'C5', 1), (3, 'G5', 1), (4, 'Ab5', 2), (6, 'G5', 1), (7, 'Eb5', 1), (8, 'Bb5', 2), (10, 'G5', 2), (12, 'F5', 2), (14, 'D5', 2),
+           (16, 'C5', 1), (17, 'Eb5', 1), (18, 'G5', 1), (19, 'C6', 1), (20, 'C6', 2), (22, 'Bb5', 1), (23, 'Ab5', 1), (24, 'Ab5', 2), (26, 'F5', 1), (27, 'Ab5', 1), (28, 'G5', 4)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, d_tom(55, 0.9)); m.add('orgd', st + 3.5, d_tom(70, 0.5))
+        if b % 2 == 0: m.add('org2', st, p_dragon_horn(cf[0], 7.6 * m.beat, 0.8))
+
+    def double(m, q, f, l): m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.5))
+    cfg = dict(padwave='saw', padcut=1300, leadwave='saw', lead=0.2, bright=0.8, bass_pat=[(0, 3.8, 1)], kicks=[0, 2.5], claps=[2], hat_step=0.25,
+               rev=(4.0, 5500), double=double, org1=0.35, org2=0.35, orgd=0.45, crash_bars=(4,), rev_level=2.0)
+    cfg.update(p or {})
+    return image(70, 4, prog, mel, cfg, extra)
+
+
+@song('img_ch10')
+def img_ch10(p=None):
+    """10章「人工精霊の森」：嬰ヘの不気味な和音の動き（増4度離れた和音へ飛ぶ）・5拍子（3＋2・116）。全音音階のかけら
+    音色：矩形波の揺れるパッド・ガラスの鈴（代表の音の試作）。長いディレイ。空間：不思議な長い響き（3.5秒）"""
+    prog = ['F#m', 'G', 'F#m', 'Cm', 'D', 'C', 'F#m', 'C']
+    mel = [(0, 'A5', 2), (2, 'G5', 1), (3, 'F#5', 2), (5, 'B5', 2), (7, 'G5', 1), (8, 'D5', 2), (10, 'C#6', 2), (12, 'A5', 1), (13, 'F#5', 2), (15, 'G5', 1), (16, 'Eb5', 2), (18, 'C5', 2),
+           (20, 'D5', 2), (22, 'F#5', 1), (23, 'A5', 2), (25, 'G5', 2), (27, 'E5', 1), (28, 'C5', 2), (30, 'C#5', 1), (31, 'F#5', 1), (32, 'A5', 1), (33, 'C6', 2), (35, 'B5', 2), (37, 'G5', 1), (38, 'E5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, k in ((0, 2), (1.5, 1), (3, 0), (4, 1)): m.add('org2', st + q, p_glass(cf[k] * 4, 0.5), pan=(-0.5, 0.5, -0.2, 0.3)[int(q) % 4])
+
+    def double(m, q, f, l): pass
+    cfg = dict(padwave='sq', padcut=1400, leadwave='tri', bright=0.8, bass_pat=[(0, 2.8, 1), (3, 1.8, 1)], kicks=[0, 3], claps=[2, 4.5], hat_step=0.5,
+               rev=(3.5, 6000), lead_dly=0.35, double=double, org2=0.5, orgd=0.4, rev_level=2.0, pad=0.5, lead=0.26)
+    cfg.update(p or {})
+    return image(116, 5, prog, mel, cfg, extra)
+
+
+@song('img_ch11')
+def img_ch11(p=None):
+    """11章「英霊の戦場」：イの短調・ゆっくりした6拍子（8分＝210）。低音が A→G→F→E と下る嘆きの進行（ラメント）で、半終止（E）を何度も。旋律は嘆くように下り、最後は上へ
+    音色：矩形波の低い持続・亡霊の合唱と錆びた鐘（代表の音の試作）。空間：暗く大きな響き（3秒・高い音を早く吸う）"""
+    prog = ['Am', 'G', 'F', 'E', 'Am', 'G', 'F', 'E', 'Dm', 'Am', 'E', 'E']
+    mel = [(0, 'E5', 3), (3, 'C5', 2), (5, 'A4', 1), (6, 'B4', 3), (9, 'D5', 3), (12, 'C5', 3), (15, 'A4', 2), (17, 'F4', 1), (18, 'G#4', 6),
+           (24, 'A4', 2), (26, 'C5', 1), (27, 'E5', 3), (30, 'D5', 2), (32, 'B4', 1), (33, 'G5', 3), (36, 'F5', 2), (38, 'E5', 1), (39, 'D5', 2), (41, 'C5', 1), (42, 'B4', 6),
+           (48, 'D5', 3), (51, 'F5', 3), (54, 'E5', 3), (57, 'A5', 3), (60, 'G#5', 3), (63, 'B5', 3), (66, 'E5', 6)]
+
+    def extra(m, b, st, cf, cn):
+        if b % 2 == 0: m.add('org2', st, p_ghost(cf[0] * 2, 11.6 * m.beat, 1.0))
+        if b % 4 == 0: m.add('orgd', st, p_rust_bell(cf[0] * 2, 0.6), pan=0.3)
+
+    def double(m, q, f, l): pass
+    cfg = dict(padwave='sq', padcut=900, leadwave='saw', bright=0.7, bass_pat=[(0, 5.5, 1)], kicks=[0], claps=[3], hat_step=3,
+               rev=(3.0, 3000), dly_beats=3, double=double, org2=1.1, orgd=0.45, crash_bars=(8,), pad=0.5, lead=0.24)
+    cfg.update(p or {})
+    return image(210, 6, prog, mel, cfg, extra)
+
+
+@song('img_ch12')
+def img_ch12(p=None):
+    """12章「空の果ての聖域」：ニ長調とリディア（ソ♯で天へ浮く）・140・4拍子。I–II（リディア）–vi–IV ／ I–II–iii–IV–V–I。旋律は1章の「旅立ち」の動き（5度上がる）を高く呼び戻す（最後の章で旅の始まりを思い出す）
+    音色：明るいスーパーソウ・高い三角波の16分の分散和音。代表の音（試作）：風の笛（旋律を重ねる）。1章の竪琴を呼び戻す。空間：果てしなく明るい響き（3.5秒）"""
+    import make_bgm as OB
+    prog = ['D', 'E', 'Bm', 'G', 'D', 'E', 'F#m', 'G', 'A', 'D']
+    mel = [(0, 'A4', 1), (1, 'D5', 1.5), (2.5, 'E5', 0.5), (3, 'F#5', 1), (4, 'G#5', 2), (6, 'E5', 2), (8, 'F#5', 1), (9, 'B5', 1.5), (10.5, 'C#6', 0.5), (11, 'D6', 1), (12, 'B5', 2), (14, 'G5', 2),
+           (16, 'A5', 1), (17, 'D6', 1.5), (18.5, 'E6', 0.5), (19, 'F#6', 1), (20, 'E6', 2), (22, 'B5', 2), (24, 'C#6', 1), (25, 'A5', 1), (26, 'F#5', 2), (28, 'G5', 1), (29, 'B5', 1), (30, 'D6', 2),
+           (32, 'E6', 2), (34, 'C#6', 2), (36, 'D6', 4)]
+
+    def extra(m, b, st, cf, cn):
+        for i in range(8): m.add('org2', st + i * 0.5, OB.harp(cf[(0, 1, 2, 1)[i % 4]] * 4, 0.9 * m.beat, 0.4 if i % 2 == 0 else 0.3), pan=0.4 if i % 2 else -0.4)
+
+    def double(m, q, f, l): m.add('org1', q, p_wind_flute(f, l * m.beat * 0.92, 0.6))
+    cfg = dict(padwave='saw', padcut=2600, leadwave='sqsaw', lead=0.16, bright=0.75, arp=(0.25, [0, 1, 2, 1], 4), kicks=[0, 2, 2.75], claps=[1, 3], hat_step=0.25,
+               hat_open=(0.5, 1.5, 2.5, 3.5), rev=(3.5, 9000), double=double, org1=0.45, org2=0.4, crash_bars=(8,), pluck=0.3)
+    cfg.update(p or {})
+    return image(140, 4, prog, mel, cfg, extra)
 
 
 def main():
