@@ -70,11 +70,12 @@
 | `bgm_boss_ch7_s4` | 7章ステージ4のボス（砂塵の狩人と砂漠の破壊者）「狙いと一撃」。登場で2秒かけて切り替わる | 自作 |
 | `bgm_boss_ch7_s8` | 7章ステージ8のボス（鉄破の鍛冶王と砂海の賢者）「砂海の蜃気楼」。登場で2秒かけて切り替わる | 自作 |
 | `bgm_boss_ch7_s12` | 7章ステージ12のボス（島のリーダー）「先生の教え」。登場で2秒かけて切り替わる | 自作 |
+| `bgm_battle_ch8_road` | 8章ステージ1〜3（砂の関門・乾いた峡谷・巡礼の道）の戦闘「巡礼の道」（新しい作り方：シンセ＋8章の楽器） | 自作 |
 | `bgm_boss_ch2_s12` | 2章ステージ12のボス（エルフの王子の分身）「対の近衛剣」。登場で2秒かけて切り替わる | 自作 |
 | `bgm_battle_ch2_tree` | 2章ステージ12（世界樹）「世界樹の威容」。森の舞の旋律を荘厳な3拍子で | 自作 |
 | `bgm_boss` | ボス・中ボスの Wave | — |
 
-- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den。2章：1〜4 meadow・8 village・9〜11 glow・12 tree。3章：5〜6 cave・7〜8・10 town・9・12 furnace。4章：1〜2・9 snow・6〜8 rail・10〜12 lab。5章：1〜2 road・3〜4 town・9 city・10〜12 castle。6章：1 port・5〜6 canal・7〜9 alley・10〜12 mansion。7章：1 beach・2〜4・8 jungle・6〜7 volcano・9〜10 prison）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
+- 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den。2章：1〜4 meadow・8 village・9〜11 glow・12 tree。3章：5〜6 cave・7〜8・10 town・9・12 furnace。4章：1〜2・9 snow・6〜8 rail・10〜12 lab。5章：1〜2 road・3〜4 town・9 city・10〜12 castle。6章：1 port・5〜6 canal・7〜9 alley・10〜12 mansion。7章：1 beach・2〜4・8 jungle・6〜7 volcano・9〜10 prison。8章：1〜3 road・4・6 training・8・11・12 cathedral・9〜10 blood）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）
 - ボスの Wave は「今の曲に重ねる音 `<曲>_boss`（あれば上げて重厚にする）→ ステージ専用 `bgm_boss_ch<章>_s<何番目>` → 章 `bgm_boss_ch<章>` → `bgm_boss`」の順（Sound.StartBossBgm）
 - ボス・中ボスの Wave で `bgm_boss` があれば切り替える
 
