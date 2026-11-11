@@ -9431,83 +9431,107 @@ def bgm_battle_ch7_prison():
     return s.render(0.32, 2.4)
 
 
-# ── 7章ステージ4（大顎の川）のボス「大顎の主」（巨大なワニのような原生生物・丸呑み）の試作。密林の合図（4拍子・126）から2秒で入れ替わり、はっきり別のリズムに ──
-def jaw_snap(s, t, root, v=1.0):
-    """大顎が閉じる「ガチン」：足踏み・クラップ・高い割れ目太鼓・木琴の低い不協和音を同時に"""
-    s.add(t, stomp(0.6 * v), 0.0); s.add(t, clap(0.4 * v), 0.0); s.add(t, logdrum(root * 4, 0.4 * v), 0.0)
-    for f in (1.0, 1.06, 1.5): s.add(t, balafon(root * 2 * f, 0.36 * v), 0.0)
+# ── 7章ステージ4のボス「砂塵の狩人」と「砂漠の破壊者」（この大陸の、それぞれの分野の頂点）の試作。狩人＝何本もの弓を同時に放つ、どれも致命的で外さない。破壊者＝巨大な棍棒の重い一撃、どっしり構える頼もしさ。密林の合図（4拍子・126）から2秒で入れ替わり、7章のどの曲とも違う拍子と音階で、ボス戦の緊張を ──
+def volley(s, t, root, v=0.36, gap=0.04):
+    """狩人の一斉射：3本の弓の弦が左・中・右からほぼ同時に（少しずつずれて）鳴る"""
+    for k, (f, pan) in enumerate(((2.0, -0.6), (3.0, 0.0), (4.0, 0.6))): s.add(t + k * gap, berimbau(root * f, v * (1.0 if k == 0 else 0.8), 'open'), pan)
+
+
+def club(s, t, root, v=1.0):
+    """破壊者の棍棒の一撃「ドォン」：重い足踏み・いちばん低い割れ目太鼓・木琴の低くぶつかる和音"""
+    s.add(t, stomp(0.64 * v), 0.0); s.add(t, logdrum(root / 2, 0.5 * v), 0.0); s.add(t + 0.02, stomp(0.4 * v), 0.0)
+    for f in (1.0, 1.06): s.add(t, balafon(root * f, 0.4 * v), 0.0)
+
+
+def sandstorm(dur, vel=0.06):
+    """砂塵：ざらついた風が巻き上がって引く"""
+    n = n_of(dur); t = np.arange(n) / SR
+    x = bp(pink(dur), 900, 3000) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.7 * t)) * np.sin(np.pi * t / dur) ** 1.2
+    return lp(x, 2500, 2) / (np.abs(x).max() + 1e-9) * vel
 
 
 @song('sketch_ch7_boss4_a')
 def sketch_ch7_boss4_a():
-    """A 大顎が開く：荒れる速い6拍子（6/8・8分＝336）。足踏みが重く、唸る木の筒が獣の喉のように速く唸り続け、2小節ごとに大顎が「ガチン」と閉じる。木琴が低くうごめく音型、後半は高い旋律が逃げ惑うように（ニのフリギア）"""
-    s = Song(336, 16, beats=6)
-    prog = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('Eb3', 'G3', 'Bb3'), ('D3', 'F3', 'A3'), ('C3', 'Eb3', 'G3'), ('Bb2', 'D3', 'F3'), ('Eb3', 'G3', 'Bb3'), ('D3', 'F3', 'A3')]
-    riff = ['D4', 'Eb4', 'D4', 'A3', 'D4', 'F4']
+    """A 弓と棍棒：つまずく7拍子（2＋2＋3・8分＝350）。頭の2＋2で狩人が3本の弓を同時に放ち、残りの3で破壊者の棍棒が「ドォン」と振り下ろされる。木琴が半音でぶつかる緊張の音型、狩人の速い旋律と、破壊者の重い旋律（弓の弦と低い木琴）が後半で重なる（イのフリギア）"""
+    s = Song(350, 16, beats=7)
+    prog = [('A2', 'C3', 'E3'), ('A2', 'C3', 'E3'), ('Bb2', 'D3', 'F3'), ('A2', 'C3', 'E3'), ('G2', 'Bb2', 'D3'), ('F2', 'A2', 'C3'), ('Bb2', 'D3', 'F3'), ('E2', 'G#2', 'B2')]
+    ost = ['A4', 'Bb4', 'A4', 'E5', 'F4', 'E4', 'Bb4']
     for b in range(16):
-        st = b * 6; ch = prog[b % 8]; sh = hz(ch[0]) / hz('D3')
-        s.add(st, stomp(0.56), 0.0); s.add(st + 3, stomp(0.46), 0.0); s.add(st + 2, stomp(0.3), 0.0)
-        for q, f, v in ((0, 1.0, 0.4), (1, 1.0, 0.22), (2, 1.5, 0.28), (3, 1.0, 0.36), (4, 1.06, 0.26), (5, 1.5, 0.24)): s.add(st + q, logdrum(hz(ch[0]) * f, v), -0.25)
-        for i, nn in enumerate(riff): s.add(st + i, balafon(hz(nn) * sh, (0.42 if i in (0, 3) else 0.3) * (1.25 if b < 4 else 1.0)), 0.15)
-        if b % 2 == 1: jaw_snap(s, st + 5, hz(ch[0]))
-        else: s.add(st + 4.5, clap(0.28), 0.1)
-        s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0)
-    s.add(0, didgeridoo(hz('D2'), 96 * s.beat, 0.3, 3.2, 1.5), 0.0)
-    mel = [(0, 'A5', 3), (3, 'Bb5', 2), (5, 'A5', 1), (6, 'F5', 3), (9, 'E5', 2), (11, 'D5', 1), (12, 'Eb5', 4), (16, 'D5', 2), (18, 'C5', 3), (21, 'D5', 3),
-           (24, 'F5', 3), (27, 'G5', 2), (29, 'A5', 1), (30, 'Bb5', 3), (33, 'A5', 2), (35, 'G5', 1), (36, 'A5', 4), (40, 'Bb5', 2), (42, 'A5', 6)]
-    for k, base in enumerate((24, 48)):
-        for p, nn, l in mel[:10] if k == 0 else mel:
-            for r in range(max(1, l // 2)): s.add(base + p + r * 2, balafon(hz(nn) / (2 if k == 0 else 1), (0.44 if k == 0 else 0.36) if r == 0 else 0.24), 0.25)
-            if k: s.add(base + p, berimbau(hz(nn) / 8, 0.32, 'open'), -0.2)
+        st = b * 7; ch = prog[b % 8]; r = hz(ch[0])
+        volley(s, st, r); volley(s, st + 2, r * (1.06 if b % 2 else 1), 0.3)
+        club(s, st + 4, r, 0.9 if b % 2 == 0 else 1.0)
+        for q, f, v in ((1, 1.5, 0.22), (3, 1.5, 0.24), (5, 1.0, 0.28), (6, 1.33, 0.26)): s.add(st + q, logdrum(r * 2 * f, v), -0.3)
+        s.add(st + 6, clap(0.3), 0.1)
+        for i, nn in enumerate(ost): s.add(st + i, balafon(hz(nn) * (r / hz('A2') if b % 8 in (2, 6) else 1), (0.3 if i in (0, 4) else 0.22) * (1.3 if b < 4 else 1.0)), 0.25)
+        s.add(st, pizz(r / 2, 0.6), 0.0)
+        s.add(st, didgeridoo(r, 6.8 * s.beat, 0.2, 2.2, 1.4), 0.0)
+    hunt = [(0, 'E5'), (0.5, 'F5'), (1, 'E5'), (2, 'C5'), (2.5, 'D5'), (3, 'E5'), (4, 'A5'), (5, 'G5'), (6, 'F5'),
+            (7, 'E5'), (7.5, 'F5'), (8, 'G5'), (9, 'A5'), (9.5, 'Bb5'), (10, 'A5'), (11, 'G5'), (12, 'F5'), (13, 'E5')]
+    might = [(0, 'A3', 7), (7, 'G3', 4), (11, 'F3', 3), (14, 'Bb3', 7), (21, 'A3', 7)]
+    for base in (28, 84):
+        for q, nn in hunt + [(14 + q, nn) for q, nn in hunt]: s.add(base + q, balafon(hz(nn), 0.27 if base == 28 else 0.2), 0.3)
+    for base in (56, 84):
+        for p, nn, l in might:
+            for k in range(0, l, 3 if l > 3 else l): s.add(base + p + k, berimbau(hz(nn), 0.56 if k == 0 else 0.36, 'press' if k else 'open'), -0.25)
+            s.add(base + p, balafon(hz(nn), 0.52), -0.15); s.add(base + p + 3, balafon(hz(nn), 0.32), -0.15)
     return s.render(0.3, 2.2)
 
 
 @song('sketch_ch7_boss4_b')
 def sketch_ch7_boss4_b():
-    """B 濁流に潜む：重く遅い4拍子（92）に、割れ目太鼓が16分で細かくうごめく（水の中を近づいてくる）。4拍目に大顎が「ガチン」。弓の弦が低く同じ音で迫り、木琴が半音でじりじり上がる旋律。後半は足踏みとクラップが倍になり、襲いかかる（トのフリギア）"""
-    s = Song(92, 12)
-    prog = [('G2', 'Bb2', 'D3'), ('G2', 'Bb2', 'D3'), ('Ab2', 'C3', 'Eb3'), ('G2', 'Bb2', 'D3')]
-    for b in range(12):
-        st = b * 4; ch = prog[b % 4]; hot = b >= 6
-        for i in range(16): s.add(st + i * 0.25, logdrum(hz(ch[0]) * 2 * (1.06 if i % 8 == 7 else 1), (0.26 if i % 4 == 0 else 0.13)), -0.3)
-        s.add(st, stomp(0.6), 0.0); s.add(st + 1.5, stomp(0.4), 0.0)
-        if hot: s.add(st + 2, stomp(0.5), 0.0); s.add(st + 1, clap(0.3), 0.1); s.add(st + 2.5, stomp(0.34), 0.0)
-        s.add(st + 2, clap(0.34), 0.1)
-        jaw_snap(s, st + 3, hz(ch[0]), 1.1 if hot else 0.9)
-        for q, kd in ((0, 'open'), (0.5, 'mute'), (0.75, 'mute'), (1, 'open'), (1.5, 'press'), (2, 'open'), (2.5, 'mute'), (3.5, 'press')): s.add(st + q, berimbau(hz(ch[0]), 0.3, kd), 0.3)
-        s.add(st, pizz(hz(ch[0]) / 2, 0.62), 0.0)
-        s.add(st, didgeridoo(hz(ch[0]), 3.9 * s.beat, 0.24, 1.6, 1.4), 0.0)
-    creep = [(0, 'G4'), (0.5, 'Ab4'), (1, 'G4'), (1.5, 'A4'), (2, 'Bb4'), (2.5, 'A4'), (4, 'Bb4'), (4.5, 'B4'), (5, 'C5'), (5.5, 'B4'), (6, 'C5'), (6.5, 'Db5'),
-             (8, 'D5'), (8.5, 'Eb5'), (9, 'D5'), (9.5, 'Db5'), (10, 'C5'), (10.5, 'Bb4'), (12, 'Ab4'), (12.5, 'G4'), (13, 'Ab4'), (14, 'G4')]
-    for base, o, v in ((0, 0.5, 0.58), (16, 1, 0.44), (32, 2, 0.36)):
-        for q, nn in creep:
-            s.add(base + q, balafon(hz(nn) * o, v), 0.15)
-            if o == 2: s.add(base + q, balafon(hz(nn), 0.24), -0.1)
-            if o < 1: s.add(base + q, balafon(hz(nn), 0.3), -0.1)
-    return s.render(0.32, 2.4)
+    """B 狙いと一撃：張りつめた速い4拍子（168）。1拍目と3拍目に狩人の3本の弓が3連で左・中・右から射ち込まれ、割れ目太鼓が8分で迫る。4小節ごとに音がぴたりと止まり、破壊者の棍棒が「ドォン」と2度。木琴が低くうなる旋律（ホのフリギア・ドミナント＝ファとソ♯）"""
+    s = Song(168, 16)
+    prog = [('E2', 'G#2', 'B2'), ('E2', 'G#2', 'B2'), ('F2', 'A2', 'C3'), ('E2', 'G#2', 'B2')]
+    for b in range(16):
+        st = b * 4; ch = prog[b % 4]; r = hz(ch[0]); stop = b % 4 == 3
+        for q in ((0, 2) if not stop else (0,)):
+            for k, (f, pan) in enumerate(((2.0, -0.6), (3.0, 0.0), (4.0, 0.6))): s.add(st + q + k / 3, berimbau(r * f, 0.34, 'open'), pan)
+        for i in range(8 if not stop else 4): s.add(st + i * 0.5, logdrum(r * 2 * (1.5 if i in (3, 6) else 1), 0.3 if i % 2 == 0 else 0.18), -0.3)
+        if not stop:
+            s.add(st, stomp(0.54), 0.0); s.add(st + 2.5, stomp(0.4), 0.0)
+            for q in (1, 3): s.add(st + q, clap(0.32), 0.1)
+            s.add(st, didgeridoo(r * 2, 3.8 * s.beat, 0.2, 2.6), 0.0)
+        else:   # 止まって、棍棒が2度
+            s.add(st, stomp(0.5), 0.0); s.add(st + 1, clap(0.3), 0.1)
+            club(s, st + 2, r * 2, 1.1); club(s, st + 3, r * 2, 1.2)
+            s.add(st + 2, rumble(1.5, 0.22), 0.0)
+        s.add(st, pizz(r / 2, 0.62), 0.0)
+    mel = [(0, 'E4', 1), (1, 'F4', 0.5), (1.5, 'G#4', 0.5), (2, 'A4', 1), (3, 'G#4', 1), (4, 'F4', 1.5), (5.5, 'E4', 0.5), (6, 'D4', 1), (7, 'E4', 1),
+           (8, 'B4', 1), (9, 'C5', 0.5), (9.5, 'B4', 0.5), (10, 'A4', 1), (11, 'G#4', 1)]
+    for base, o, v in ((0, 1, 0.5), (16, 1, 0.46), (32, 2, 0.4), (48, 2, 0.36)):
+        for p, nn, l in mel:
+            s.add(base + p, balafon(hz(nn) * o, v), 0.15)
+            if l >= 1: s.add(base + p + 0.5, balafon(hz(nn) * o, v * 0.55), 0.15)
+            if o == 2: s.add(base + p, balafon(hz(nn), 0.26), -0.1)
+    for b in range(4, 16, 4): s.add(b * 4, sandstorm(4 * 60 / 168 * 3, 0.05), 0.0)
+    return s.render(0.3, 2.2)
 
 
 @song('sketch_ch7_boss4_c')
 def sketch_ch7_boss4_c():
-    """C 丸呑みの渦：うず巻く8拍（3＋3＋2・8分＝352）。足踏みと割れ目太鼓が「ドン・・ドン・・ドン・」と渦を巻き、唸る木の筒がうねり、木琴が渦に巻き込むように回る音型。8小節ごとに大顎が連続で「ガチン・ガチン」。後半は弓の弦と木琴が高い旋律（ニの和声的短音階）"""
-    s = Song(352, 16, beats=8)
-    prog = [('D3', 'F3', 'A3'), ('D3', 'F3', 'A3'), ('Bb2', 'D3', 'F3'), ('A2', 'C#3', 'E3')]
-    swirl = ['D4', 'F4', 'A4', 'C#5', 'A4', 'F4', 'E4', 'C#4']
+    """C 砂塵の決闘：砂漠の風のような9拍子（2＋2＋2＋3・8分＝378）。2つずつの3回で狩人の弓が1本、2本、3本と増えて放たれ、最後の3で破壊者の棍棒。砂塵が巻き上がり、木琴が砂漠を思わせる音階（トのヒジャーズ＝ラ♭とシ）で緊張の旋律。後半は旋律が高く、棍棒が2度（トのヒジャーズ）"""
+    s = Song(378, 16, beats=9)
+    prog = [('G2', 'B2', 'D3'), ('G2', 'B2', 'D3'), ('Ab2', 'C3', 'Eb3'), ('G2', 'B2', 'D3'), ('F2', 'Ab2', 'C3'), ('Eb2', 'G2', 'Bb2'), ('Ab2', 'C3', 'Eb3'), ('G2', 'B2', 'D3')]
     for b in range(16):
-        st = b * 8; ch = prog[b % 4]; sh = hz(ch[0]) / hz('D3')
-        for q, v in ((0, 0.56), (3, 0.46), (6, 0.5)): s.add(st + q, stomp(v), 0.0)
-        for q, f, v in ((0, 1.0, 0.38), (1, 1.5, 0.2), (3, 1.0, 0.34), (4, 1.5, 0.2), (6, 1.33, 0.32), (7, 1.5, 0.22)): s.add(st + q, logdrum(hz(ch[0]) * f, v), -0.25)
-        s.add(st + 6, clap(0.32), 0.1); s.add(st + 2, clap(0.22), -0.1)
-        for i, nn in enumerate(swirl): s.add(st + i, balafon(hz(nn) * (sh if sh < 1.2 else 1), (0.34 if i in (0, 3, 6) else 0.24) * (1.3 if b < 4 else 1.0)), 0.2 - 0.05 * i)
-        s.add(st, pizz(hz(ch[0]) / 2, 0.6), 0.0)
-        s.add(st, didgeridoo(hz(ch[0]), 7.8 * s.beat, 0.22, 2.0, 1.4), 0.0)
-        if b % 4 == 3: jaw_snap(s, st + 6, hz(ch[0])); jaw_snap(s, st + 7, hz(ch[0]))
-    mel = [(0, 'A5', 3), (3, 'F5', 3), (6, 'E5', 2), (8, 'D5', 3), (11, 'C#5', 3), (14, 'E5', 2), (16, 'F5', 3), (19, 'G5', 3), (22, 'A5', 2), (24, 'Bb5', 3), (27, 'A5', 3), (30, 'C#5', 2)]
-    for k, base in enumerate((32, 64, 96)):
+        st = b * 9; ch = prog[b % 8]; r = hz(ch[0])
+        for n_, q in ((1, 0), (2, 2), (3, 4)):   # 弓が1本、2本、3本
+            for k, (f, pan) in enumerate(((2.0, -0.6), (3.0, 0.6), (4.0, 0.0))[:n_]): s.add(st + q + k * 0.04, berimbau(r * f, 0.34 if k == 0 else 0.28, 'open'), pan)
+        club(s, st + 6, r * 2, 1.0)
+        if b >= 8: club(s, st + 7.5, r * 2, 0.7)
+        for q, f, v in ((1, 1.5, 0.22), (3, 1.5, 0.24), (5, 1.33, 0.26), (8, 1.5, 0.26)): s.add(st + q, logdrum(r * 2 * f, v), -0.3)
+        s.add(st + 2, stomp(0.36), 0.0); s.add(st + 4, stomp(0.4), 0.0); s.add(st + 8, clap(0.3), 0.1)
+        s.add(st, pizz(r / 2, 0.6), 0.0)
+        s.add(st, didgeridoo(r, 8.8 * s.beat, 0.2, 1.6, 1.4), 0.0)
+        if b < 4:
+            for q, nn in ((0, 'G4'), (2, 'Ab4'), (4, 'B4'), (6, 'G4'), (8, 'Ab4')): s.add(st + q, balafon(hz(nn), 0.46), 0.2)
+        if b % 4 == 0: s.add(st, sandstorm(9 * 4 * 60 / 378, 0.06), 0.0)
+    mel = [(0, 'D5', 4), (4, 'Eb5', 2), (6, 'D5', 3), (9, 'C5', 2), (11, 'B4', 2), (13, 'Ab4', 2), (15, 'G4', 3), (18, 'Ab4', 2), (20, 'B4', 2), (22, 'C5', 2), (24, 'D5', 3),
+           (27, 'G5', 4), (31, 'F5', 2), (33, 'Eb5', 3), (36, 'D5', 2), (38, 'C5', 2), (40, 'B4', 2), (42, 'Ab4', 3), (45, 'B4', 2), (47, 'C5', 2), (49, 'B4', 2), (51, 'G4', 3)]
+    for k, base in enumerate((36, 90)):
         for p, nn, l in mel:
-            s.add(base + p, balafon(hz(nn) / (2 if k == 0 else 1), 0.44 if k == 0 else 0.36), 0.25)
-            if l == 3: s.add(base + p + 1.5, balafon(hz(nn) / (2 if k == 0 else 1), 0.24), 0.25)
-            if k == 2: s.add(base + p, berimbau(hz(nn) / 8, 0.32, 'open'), -0.2)
+            if base + p >= 144: break
+            for rr in range(max(1, l // 2)): s.add(base + p + rr * 2, balafon(hz(nn) * (1 if k == 0 else 2), (0.44 if k == 0 else 0.36) if rr == 0 else 0.26), 0.2)
+            if k: s.add(base + p, balafon(hz(nn), 0.24), -0.1)
     return s.render(0.3, 2.2)
 
 
