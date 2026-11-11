@@ -3277,6 +3277,213 @@ def bgm_boss_ch9_s12(p=None):
     return image(128, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 10章（魔力の大陸・人工精霊）の楽器（2026-11-11）：戦争のために作られた種族。魔力そのものが血。太陽系・宇宙の星々。不思議で不気味、どこか神秘的。9章までの楽器（角笛・巨木の笛・大地の太鼓・低い弦・金管など）は使わない ━━━━━━━━━━
+def p_star_bell(f, vel=1.0, dur=3.5):
+    """星の鐘：FM の鐘。倍音が整数倍からずれて（3.5倍で揺らす）、人の楽器ではない冷たい光。長く尾を引く"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    idx = 2.6 * np.exp(-t / 0.35) + 0.25
+    x = np.sin(2 * np.pi * f * t + idx * np.sin(2 * np.pi * f * 3.5 * t)) * np.exp(-t / (dur * 0.35))
+    x += np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t / 0.5) * 0.18
+    x = tame(lowpass(x, 4500, 0.7), 6)
+    x[:64] *= np.linspace(0, 1, 64)
+    return x * vel
+
+
+def v_ether_voice(f, dur, vel=1.0, vowel='u'):
+    """魔力の声：人工の合唱。人の声に似ているが、音程がゆっくり漂い、かすかに金属のように鳴る（リング変調）。言葉の無い「ウー」「オー」"""
+    n = int((dur + 0.6) * SR); t = np.arange(n) / SR
+    drift = 1 + 0.005 * np.sin(2 * np.pi * 0.23 * t + rng.uniform(0, 6.3))
+    x = (saw(f * drift * 0.997, n) + saw(f * drift * 1.004, n)) / 2
+    fm = {'u': ((250, 420), (600, 900)), 'o': ((380, 560), (750, 1050)), 'a': ((650, 900), (1050, 1350))}[vowel]
+    y = bp(x, *fm[0]) * 1.0 + bp(x, *fm[1]) * 0.45
+    y = y * (1 - 0.12 + 0.12 * np.sin(2 * np.pi * f * 1.5 * t))   # かすかな金属の鳴り
+    y *= 1 + 0.08 * np.sin(2 * np.pi * 5.5 * t)
+    y = tame(y, 6)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.6, 0.5, 0.9, 0.6, dur) * vel
+
+
+def p_blood_pulse(vel=1.0, f=52):
+    """血の脈：魔力の血が流れる鼓動。「ドク・ドクン」の2打。低い膨らみに、濡れたようにこもった音が重なる"""
+    n = int(0.9 * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for d, a in ((0.0, 0.7), (0.17, 1.0)):
+        k = int(d * SR); tt = t[:n - k]
+        fb = f * (1 + 0.8 * np.exp(-tt / 0.03))
+        x[k:] += np.sin(2 * np.pi * np.cumsum(fb) / SR) * np.exp(-tt / 0.16) * a
+        x[k:] += lowpass(noise(n - k), 300 + 900 * np.exp(-tt / 0.04), 2.5) * np.exp(-tt / 0.06) * 0.25 * a   # 濡れた音
+    x = hp(np.tanh(x * 1.4), 32, 2)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_orbit(f, vel=1.0):
+    """軌道の粒：ガラスのような短い粒。正弦波と三角波に少しだけ FM。軌道を回る小さな星（はじきより冷たい）"""
+    n = int(0.9 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t + 0.6 * np.exp(-t / 0.05) * np.sin(2 * np.pi * f * 2 * t)) + tri(f * 2.001, n) * 0.15 * np.exp(-t / 0.08)
+    x *= np.exp(-t / 0.22)
+    x[:32] *= np.linspace(0, 1, 32)
+    return tame(lowpass(x, 3500, 0.7), 6) * vel
+
+
+def v_theremin(f, dur, vel=1.0, slide=0.0):
+    """星のテルミン：正弦波の歌。前の音から滑るように音程が移り（slide＝半音いくつ下から）、大きくゆっくり揺れる。宇宙の不気味な声"""
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    g = f * 2 ** (slide / 12 * np.exp(-t / 0.08))
+    vib = 1 + 0.011 * np.sin(2 * np.pi * 5.3 * t) * np.clip((t - 0.15) / 0.4, 0, 1)
+    ph = 2 * np.pi * np.cumsum(g * vib) / SR
+    x = np.sin(ph) + 0.12 * np.sin(2 * ph) + 0.05 * np.sin(3 * ph)
+    return x * adsr(n, 0.08, 0.2, 0.92, 0.25, dur) * vel
+
+
+def p_rev_swell(dur, vel=1.0):
+    """逆回しの風：明るくなりながら膨らみ、ふっと消える（星が近づく）。次の小節の頭へつなぐ"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    env = (t / dur) ** 2.5
+    x = lowpass(noise(n), 300 + 2500 * env, 0.9) * env
+    x = tame(x, 10)
+    x[-64:] *= np.linspace(1, 0, 64)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_tick(vel=1.0):
+    """星の時計：小さな金属の「チッ」。乾いて短い（耳に刺さる帯は抑える）"""
+    n = int(0.12 * SR); t = np.arange(n) / SR
+    x = bp(noise(n), 900, 2600) * np.exp(-t / 0.012) + np.sin(2 * np.pi * 1900 * t) * np.exp(-t / 0.02) * 0.4
+    return tame(x, 8) * vel
+
+
+@song('sketch_ch10_instruments')
+def sketch_ch10_instruments(p=None):
+    """10章の楽器の紹介：ニの短調・84・4拍子・16小節。2小節ずつ、星の鐘 → 魔力の声 → 血の脈 → 軌道の粒（3つずつの粒が4拍子とずれて回る）→ 星のテルミン → 星の時計と逆回しの風、最後の4小節で全部が一緒に。
+    和音は長3度ずつ離れた和音へ動く（Dm→B♭m→F♯m）：人の音楽の決まりから外れた、不思議な動き"""
+    prog = ['Dm', 'Bbm', 'Dm', 'Bbm', 'Dm', 'F#m', 'Dm', 'F#m', 'Dm', 'Bbm', 'F#m', 'A', 'Dm', 'Bbm', 'F#m', 'A']
+    mel = [(32, 'A5', 2), (34, 'F5', 1), (35, 'G#5', 1), (36, 'F5', 3), (39, 'D5', 1), (48, 'A5', 2), (50, 'Db6', 2), (52, 'Bb5', 2), (54, 'F5', 2), (56, 'C#6', 3), (59, 'A5', 1), (60, 'E5', 2), (62, 'C#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        allx = b >= 12
+        if b < 2 or allx:
+            for q, k in ((0, 0), (1.5, 2), (3, 1)): m.add('org2', st + q, p_star_bell(cf[k] * 4, 0.55), pan=(-0.4, 0.4, 0.0)[k % 3])
+        if 2 <= b < 4 or allx: m.add('org2', st, v_ether_voice(cf[2] * 2, 3.9 * m.beat, 0.7, 'u'), pan=0.25); m.add('org2', st, v_ether_voice(cf[0] * 2, 3.9 * m.beat, 0.6, 'o'), pan=-0.25)
+        if 4 <= b < 6 or b >= 6 and b != 8 and b != 9:
+            for q in (0, 2): m.add('orgd', st + q, p_blood_pulse(0.9 if q == 0 else 0.7))
+        if 6 <= b < 8 or allx:
+            for i in range(10): m.add('pluck', st + i * 0.4, p_orbit((cf + [cf[0] * 2])[(0, 1, 2)[i % 3]] * 4, 0.5 if i % 3 == 0 else 0.35), pan=(-0.5, 0.5)[i % 2])   # 3つずつ（4拍子とずれる）
+        if 10 <= b < 12 or allx:
+            for i in range(8): m.add('orgd', st + i * 0.5, p_tick(0.8 if i % 2 else 0.5), pan=(0.4, -0.4)[i % 2])
+            if b % 2 == 1: m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.4))
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-2 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 3.8, 1)], bass=0.2, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), double=double, org1=0.4, org2=0.45, orgd=0.5, pad=0.2, pluck=0.4, crash_bars=(), rev_level=2.0, lead_dly=0.3)
+    cfg.update(p or {})
+    return image(84, 4, prog, mel, cfg, extra)
+
+
+# ── 10章の舞台ごとの見本（音のイメージ。開発者の確認待ち）──
+@song('sketch_ch10_forest')
+def sketch_ch10_forest(p=None):
+    """見本1 魔力の森（ステージ1・6・9 魔力の森の入口・星降る湿原・星の小道）：嬰ヘの短調・84・4拍子・8小節。長3度ずつ離れた和音を巡る（F♯m→Dm→B♭m）。軌道の粒が3つずつ回って4拍子とずれ、魔力の声が漂い、星のテルミンが滑る旋律。光る木と茸の、きれいで不気味な森"""
+    prog = ['F#m', 'Dm', 'Bbm', 'F#m', 'D', 'Bbm', 'C#', 'C#']
+    mel = [(0, 'C#5', 2), (2, 'F#5', 1), (3, 'A5', 1), (4, 'A5', 2), (6, 'F5', 2), (8, 'F5', 1), (9, 'Db6', 1), (10, 'Bb5', 2), (12, 'A5', 3), (15, 'G#5', 1),
+           (16, 'F#5', 2), (18, 'A5', 2), (20, 'Bb5', 2), (22, 'F5', 1), (23, 'Db5', 1), (24, 'E#5', 3), (27, 'G#5', 1), (28, 'C#5', 4)]
+
+    def extra(m, b, st, cf, cn):
+        for i in range(10): m.add('pluck', st + i * 0.4, p_orbit((cf + [cf[0] * 2])[i % 3] * 4, 0.5 if i % 3 == 0 else 0.33), pan=(-0.5, 0.5)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[2] * 2, 3.9 * m.beat, 0.6, 'u'), pan=0.25)
+        if b % 2 == 0: m.add('org2', st + 2.5, p_star_bell(cf[1] * 4, 0.4), pan=-0.4)
+        for q in (0, 2.5): m.add('orgd', st + q, p_blood_pulse(0.6 if q else 0.8))
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.55, slide=-2 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 3.8, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, pluck=0.4, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(84, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_village')
+def sketch_ch10_village(p=None):
+    """見本2 朽ちた集落（ステージ2・5 朽ちた集落の外れ・集落の広場）：ニの短調・6拍子（8分＝168）・8小節。大戦の前の、人の住まなくなった集落。軌道の粒が少し音程の狂ったオルゴールのように回り、増三和音（B♭+）が不安を、魔力の声が低くハミング、星の時計が水のしたたり。テルミンが低く歌う"""
+    prog = ['Dm', 'Bb+', 'Gm', 'A', 'Dm', 'Bb+', 'Eb', 'A']
+    CHQ['+'] = (0, 4, 8)
+    mel = [(0, 'A4', 3), (3, 'D5', 2), (5, 'F5', 1), (6, 'F#5', 3), (9, 'D5', 3), (12, 'Bb4', 3), (15, 'D5', 2), (17, 'G5', 1), (18, 'E5', 3), (21, 'C#5', 3),
+           (24, 'F5', 3), (27, 'A5', 2), (29, 'F5', 1), (30, 'F#5', 3), (33, 'D5', 3), (36, 'Eb5', 3), (39, 'G5', 2), (41, 'Bb5', 1), (42, 'A5', 6)]
+
+    def extra(m, b, st, cf, cn):
+        for i in range(6): m.add('pluck', st + i, p_orbit(cf[(0, 1, 2, 1, 2, 1)[i]] * 4 * (1.006 if i % 2 else 0.996), 0.45 if i % 3 == 0 else 0.3), pan=(-0.4, 0.4)[i % 2])   # 少し狂ったオルゴール
+        m.add('org2', st, v_ether_voice(cf[0] * 2, 5.9 * m.beat, 0.6, 'o'), pan=-0.2)
+        for q in (1.5, 4.5): m.add('orgd', st + q, p_tick(0.4), pan=(0.3, -0.3)[int(q) % 2])
+        m.add('orgd', st, p_blood_pulse(0.6))
+        if b == 4: m.add('fx', st + 3, p_rev_swell(3 * m.beat, 0.35))
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.55, slide=-1 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1100, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 5.5, 1)], bass=0.2, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5000), dly_beats=3, double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, pluck=0.45, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(168, 6, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_roots')
+def sketch_ch10_roots(p=None):
+    """見本3 根の洞・研究所（ステージ3・7・10 繭の洞・根の炉・古い研究所跡）：ハの短調・5拍子（3＋2・100）・8小節。魔力の根を流れる血。血の脈が3＋2で重く、ハの短調と増4度離れた嬰ヘの短調が入れ替わる（人に作られた歪み）。星の時計が機械のように刻み、魔力の声が低く唸る。星の鐘は精霊の繭"""
+    prog = ['Cm', 'F#m', 'Cm', 'Ab', 'Cm', 'F#m', 'Db', 'G']
+    mel = [(0, 'G5', 2), (2, 'Eb5', 1), (3, 'C5', 2), (5, 'C#5', 2), (7, 'F#5', 1), (8, 'A5', 2), (10, 'G5', 2), (12, 'Eb5', 1), (13, 'D5', 2), (15, 'Ab5', 2), (17, 'F5', 1), (18, 'C5', 2),
+           (20, 'C5', 2), (22, 'Eb5', 1), (23, 'G5', 2), (25, 'A5', 2), (27, 'F#5', 1), (28, 'C#5', 2), (30, 'Db5', 2), (32, 'F5', 1), (33, 'Ab5', 2), (35, 'B4', 2), (37, 'D5', 1), (38, 'F5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (3, 0.75)): m.add('orgd', st + q, p_blood_pulse(v))
+        for i in range(10): m.add('orgd', st + i * 0.5, p_tick(0.5 if i in (0, 6) else 0.28), pan=(0.35, -0.35)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[0], 4.9 * m.beat, 0.7, 'o'), pan=0.0)
+        if b % 2 == 0: m.add('org2', st + 3, p_star_bell(cf[2] * 4, 0.4), pan=0.4)
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-3 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1000, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 2.8, 1), (3, 1.8, 1)], bass=0.28, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 5000), double=double, org1=0.4, org2=0.45, orgd=0.5, pad=0.25, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(100, 5, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_shrine')
+def sketch_ch10_shrine(p=None):
+    """見本4 日の社（ステージ11〜12 日の社の参道・日の社）：ホの短調・ゆっくりの3拍子・66・8小節。古い太陽の社。魔力の声が5度で重なる祈りを、星の鐘が社の鐘のように。テルミンの旋律に、増4度（A♯）が混じる（リディアの響き＝太陽の光の不思議さ）"""
+    prog = ['Em', 'C', 'Em', 'F#', 'Em', 'C', 'Am', 'B']
+    mel = [(0, 'B4', 2), (2, 'E5', 1), (3, 'F#5', 2), (5, 'G5', 1), (6, 'A#5', 3), (9, 'G5', 2), (11, 'F#5', 1), (12, 'B5', 3), (15, 'A5', 2), (17, 'E5', 1), (18, 'C6', 3), (21, 'D#5', 3)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('org2', st, v_ether_voice(cf[0] * 2, 2.9 * m.beat, 0.65, 'a'), pan=-0.25); m.add('org2', st, v_ether_voice(cf[0] * 3, 2.9 * m.beat, 0.45, 'u'), pan=0.25)   # 5度の祈り
+        m.add('org2', st, p_star_bell(cf[0] * 2, 0.6 if b % 2 == 0 else 0.4, 5.0), pan=0.0)
+        m.add('orgd', st, p_blood_pulse(0.7))
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.55, slide=-2 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 2.8, 1)], bass=0.2, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(4.5, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, arp=(1, [0, 1, 2], 4), pluck=0.25, crash_bars=(), rev_level=2.2)
+    cfg.update(p or {})
+    return image(66, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_orbit')
+def sketch_ch10_orbit(p=None):
+    """見本5 天体の運行（戦いの基本の形・全部鳴らし）：イの短調（ハンガリーの短調のかけら：D♯）・120・4拍子・8小節。軌道が3つ・4つ・5つの粒で同時に回り（ずれては重なる太陽系）、血の脈とサイン波のキック、3拍目の手拍子。テルミンと星の鐘が旋律、魔力の声が和音、星の時計が16分。戦いの時の10章の形"""
+    prog = ['Am', 'F', 'Dm', 'E', 'Am', 'F', 'B7', 'E']
+    mel = [(0, 'E5', 1), (1, 'A5', 1), (2, 'C6', 1.5), (3.5, 'B5', 0.5), (4, 'A5', 2), (6, 'F5', 2), (8, 'D5', 1), (9, 'F5', 1), (10, 'A5', 1), (11, 'D#5', 1), (12, 'E5', 4),
+           (16, 'E5', 1), (17, 'A5', 1), (18, 'C6', 1.5), (19.5, 'B5', 0.5), (20, 'A5', 2), (22, 'C6', 2), (24, 'D#6', 2), (26, 'B5', 2), (28, 'G#5', 4)]
+
+    def extra(m, b, st, cf, cn):
+        tones = cf + [cf[0] * 2, cf[1] * 2]
+        for per, step, vel, pan in ((3, 0.5, 0.35, -0.5), (5, 0.25 * 1.6, 0.25, 0.5)):
+            for i in range(int(4 / step)): m.add('pluck', st + i * step, p_orbit(tones[i % per] * (4 if per == 3 else 8), vel * (1.4 if i % per == 0 else 1)), pan=pan)
+        for q in (0, 1.5): m.add('orgd', st + q, p_blood_pulse(0.7))
+        for i in range(16): m.add('orgd', st + i * 0.25, p_tick(0.3 if i % 4 == 2 else 0.15), pan=(0.3, -0.3)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[1] * 2, 3.9 * m.beat, 0.5, 'o'), pan=0.25)
+        if b % 4 == 3: m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.45))
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-2 if l >= 2 else 0))
+        if l >= 2: m.add('org2', q, p_star_bell(f, 0.35), pan=0.3)
+    cfg = dict(padwave='sq', padcut=1300, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.26, kicks=[0, 2.5], claps=[2], clap=0.35, hat_step=0, hat=0.0,
+               rev=(3.0, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, duck_pad=0.15, pluck=0.4, crash_bars=(4,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
