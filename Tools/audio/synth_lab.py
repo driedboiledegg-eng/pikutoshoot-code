@@ -2197,6 +2197,43 @@ def sketch_ch9_forest_c(p=None):
     return image(92, 4, prog, mel, cfg, extra)
 
 
+
+# ── 9章ステージ1〜2（巨木の森・獣道の草原）の戦闘（2026-11-10 開発者が選んだ：案A 巨木の森の行進）──
+F9_PROG = ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'E', 'F', 'G', 'Am', 'E']
+F9_MEL = [(0, 'E4', 2), (2, 'A4', 1), (3, 'E5', 1), (4, 'F5', 2), (6, 'E5', 1), (7, 'C5', 1), (8, 'G5', 2), (10, 'E5', 2), (12, 'D5', 2), (14, 'B4', 2),
+          (16, 'A4', 1), (17, 'C5', 1), (18, 'E5', 1), (19, 'A5', 1), (20, 'A5', 2), (22, 'G5', 1), (23, 'F5', 1), (24, 'F5', 2), (26, 'D5', 1), (27, 'F5', 1), (28, 'E5', 4),
+          (32, 'C5', 2), (34, 'F5', 2), (36, 'D5', 2), (38, 'G5', 2), (40, 'A5', 2), (42, 'E5', 2), (44, 'G#4', 2), (46, 'B4', 2)]
+F9_LOOKUP = [(0, 'A5', 2), (2, 'F5', 2), (4, 'D5', 2), (6, 'F5', 2), (8, 'E5', 4), (12, 'G#5', 2), (14, 'B5', 2)]   # 見上げる
+
+
+@song('bgm_battle_ch9_forest')
+def bgm_battle_ch9_forest(p=None):
+    """巨木の森の行進（9章ステージ1〜2 巨木の森・獣道の草原）：イの短調・76・4拍子・20小節（約63秒）。家より大きな木々の森。竜の角笛と巨木の笛が4度・5度の大きな跳躍で旋律を1オクターブずらして重ね、低い弦の合奏が太い和音、大地の太鼓が重い足取り（楽器紹介の最後の壮大さ）。
+    【進行と感情】
+      前奏 1〜4    i–♭VI–♭III–♭VII：低い弦の太い和音・大地の太鼓・葉のきらめき（三角波のはじき）。旋律はまだ無い
+      主題 5〜16   i–♭VI–♭III–♭VII ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V：巨大な木々を見上げる畏れ。V は長調（E）
+      見上げる 17〜20 iv–iv–V–V：角笛と笛が高く長い音で（A5→F5→D5→E5→G♯5→B5）、太鼓が強く。V から頭へ
+    【旋律】E→A→E の4度・5度の跳躍で始まり、2回目は A5 まで上がる。主題の終わりは導音 G♯4
+    【音色】暗いスーパーソウ・三角波のはじき（葉のきらめき）。竜の角笛・巨木の笛・低い弦の合奏・大地の太鼓・鳥（遠く）"""
+    import make_bgm as OB
+    prog = F9_PROG[:4] + F9_PROG + ['Dm', 'Dm', 'E', 'E']
+    mel = [(16 + q, nn, l) for q, nn, l in F9_MEL] + [(64 + q, nn, l) for q, nn, l in F9_LOOKUP]
+
+    def extra(m, b, st, cf, cn):
+        look = b >= 16
+        ch9_grand(m, st, cf, 4, 0.9 if b < 4 else 0.55, ((0, 1.0), (2, 0.7)) if not look else ((0, 1.0), (1.5, 0.6), (2, 0.85), (3.5, 0.6)))
+        if b % 4 == 1: m.add('orgd', st + 2, OB.bird(0.04), pan=0.5)
+        if b < 4:   # 前奏：低い角笛が和音で
+            for j, f in enumerate(cf): m.add('org1', st, p_dragon_horn(f, 3.8 * m.beat, 0.55 if j == 0 else 0.45), pan=(-0.25, 0.0, 0.25)[j % 3])
+
+    def double(m, q, f, l):
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.75)); m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 0.6), pan=0.3)
+    cfg = dict(padwave='saw', padcut=1700, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 3.8, 1)], kicks=[], claps=[], hat_step=1, hat=0.15,
+               rev=(4.0, 6000), double=double, org1=0.5, org2=0.45, orgd=0.5, pad=0.4, arp=(0.5, [0, 1, 2, 1], 4), pluck=0.3, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(76, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
