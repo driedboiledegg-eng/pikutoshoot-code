@@ -2656,6 +2656,42 @@ def sketch_ch9_base_c(p=None):
     return image(72, 4, prog, mel, cfg, extra)
 
 
+# ── 9章の基本の曲（ステージ4・9・12 古亀の湖・巨獣の墓場・竜の巣）（2026-11-11 開発者が選んだ：案C 山頂の巣へ）──
+B9_PROG = ['C#m', 'B', 'A', 'G#', 'C#m', 'B', 'A', 'G#', 'A', 'B', 'C#m', 'G#']
+B9_MEL = [(0, 'G#5', 3), (3, 'E5', 1), (4, 'F#5', 3), (7, 'D#5', 1), (8, 'E5', 2), (10, 'C#5', 2), (12, 'C5', 4),
+          (16, 'C#5', 1), (17, 'E5', 1), (18, 'G#5', 2), (20, 'F#5', 1), (21, 'A5', 1), (22, 'B5', 2), (24, 'A5', 2), (26, 'E5', 2), (28, 'G#5', 4),
+          (32, 'A5', 2), (34, 'E5', 2), (36, 'F#5', 2), (38, 'B5', 2), (40, 'G#5', 3), (43, 'E5', 1), (44, 'C5', 4)]
+B9_SUMMIT = [(0, 'A5', 4), (4, 'B5', 4), (8, 'G#5', 3), (11, 'D#5', 1), (12, 'C5', 4)]   # 頂へ
+
+
+@song('bgm_battle_ch9')
+def bgm_battle_ch9(p=None):
+    """山頂の巣へ（9章の基本の曲。ステージ4・9・12 古亀の湖・巨獣の墓場・竜の巣）：嬰ハの短調・72・4拍子・18小節（約60秒）。低音が i–♭VII–♭VI–V と一段ずつ下りる嘆きの進行を繰り返し、低い弦が8分で刻み、竜の角笛が旋律を、長い音で竜に仕える民の合唱が重なる。山の頂へ登りつめる重さ。
+    【進行と感情】
+      前奏 1〜2   i–V：低い弦の刻みと太鼓、民の合唱のハミング。旋律はまだ無い
+      主題 3〜14  i–♭VII–♭VI–V を2回、♭VI–♭VII–i–V：下りる低音と、上へ向かう旋律のぶつかり。V は長調（G♯）
+      頂へ 15〜18 ♭VI–♭VII–V–V：角笛と合唱が A5→B5→G♯5 と高く長く、太鼓が強く。導音 B♯4（C5）から頭へ
+    【旋律】G♯5→E5→F♯5 と下りてくる嘆き。2回目は B5 まで上がる
+    【音色】暗いスーパーソウ。竜の角笛（旋律）・竜に仕える民の合唱（長い音）・低い弦の合奏（8分の刻み）・大地の太鼓"""
+    prog = ['C#m', 'G#'] + B9_PROG + ['A', 'B', 'G#', 'G#']
+    mel = [(8 + q, nn, l) for q, nn, l in B9_MEL] + [(56 + q, nn, l) for q, nn, l in B9_SUMMIT]
+
+    def extra(m, b, st, cf, cn):
+        top = b >= 14
+        for q, v in ((0, 1.0), (2, 0.7), (3.5, 0.4)) if not top else ((0, 1.0), (1, 0.45), (2, 0.8), (3, 0.5), (3.5, 0.6)): m.add('orgd', st + q, p_giant_drum(v))
+        for i in range(8): m.add('org2', st + i * 0.5, v_low_strings(cf[0] * (2 if i % 4 == 2 else 1), 0.45 * m.beat, 0.5 if i % 2 == 0 else 0.36), pan=-0.15)   # 8分の刻み
+        for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f * 2, 3.9 * m.beat, 0.3 if b < 2 else 0.25), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if b < 2: harm_choir(m, 'org2', st, cf[2] * 2, cf, 3.9 * m.beat, 0.55, 'o')   # 前奏：民の合唱のハミング
+
+    def double(m, q, f, l):
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.85))
+        if l >= 3: harm_choir(m, 'org1', q, f, chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.5 if f >= hz('F#5') else 1.3 if f < hz('D5') else 1.0, 'a')   # 長い音で民の合唱
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 3.8, 1)], kicks=[], claps=[], hat_step=1, hat=0.12,
+               rev=(4.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(72, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
