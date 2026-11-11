@@ -2540,6 +2540,45 @@ def sketch_ch9_dragon_c(p=None):
     return image(72, 3, prog, mel, cfg, extra)
 
 
+# ── 9章ステージ7・10・11（竜の民の村・竜の参道・竜の門）の戦闘（2026-11-11 開発者が選んだ：案B 竜の参道）──
+D9_PROG = ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'B']
+D9_MEL = [(0, 'E5', 2), (2, 'B4', 1), (3, 'C5', 1), (4, 'E5', 1), (5, 'G5', 1), (6, 'F#5', 2), (8, 'D5', 1), (9, 'D#5', 3),
+          (12, 'G5', 2), (14, 'E5', 1), (15, 'E5', 1), (16, 'G5', 1), (17, 'C6', 1), (18, 'B5', 2), (20, 'A5', 1), (21, 'F#5', 3),
+          (24, 'G5', 1), (25, 'E5', 1), (26, 'C5', 1), (27, 'A5', 1), (28, 'F#5', 1), (29, 'D5', 1), (30, 'E5', 1), (31, 'G5', 1), (32, 'B5', 1), (33, 'D#5', 3)]
+D9_GATE = [(0, 'G5', 2), (2, 'E5', 1), (3, 'C6', 3), (6, 'A5', 2), (8, 'F#5', 1), (9, 'D5', 3), (12, 'C5', 2), (14, 'E5', 1), (15, 'A5', 3), (18, 'B5', 3), (21, 'D#5', 3)]   # 門の前
+
+
+@song('bgm_battle_ch9_dragon')
+def bgm_battle_ch9_dragon(p=None):
+    """竜の参道（9章ステージ7・10・11 竜の民の村・竜の参道・竜の門）：ホの短調・3拍子・108・36小節（約60秒）。竜の像が並ぶ石の参道を進む行進。大地の太鼓が1・3拍で重く、低い弦が8分で歩き、竜の角笛と巨木の笛が旋律を重ね、長い音で竜に仕える民の合唱が加わる。
+    【進行と感情】
+      前奏 1〜4      i–♭VI–♭VII–V：低い弦の歩みと太鼓、民の合唱のハミング。旋律はまだ無い
+      主題 5〜16     i–♭VI–♭VII–V ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V：竜の巣へ近づく畏れ。4小節目ごとの長い音で合唱
+      主題2 17〜28   同じ旋律に、2小節ごとの合唱のハミングと3拍目の太鼓を足す：門を守る民の気配が濃くなる
+      門の前 29〜36  ♭VI–♭VI–♭VII–♭VII–iv–iv–V–V：長い音ごとに合唱。C6・B5 の高い音から導音 D♯5 へ、V から頭へ
+    【旋律】E5→B4 で始まり、分散和音で C6 まで上がる
+    【音色】暗いスーパーソウ。竜の角笛と巨木の笛（旋律）・竜に仕える民の合唱（4声）・低い弦の合奏（8分の歩み）・大地の太鼓"""
+    gate_prog = ['C', 'C', 'D', 'D', 'Am', 'Am', 'B', 'B']
+    prog = D9_PROG[:4] + D9_PROG + D9_PROG + gate_prog
+    mel = [(12 + q, nn, l) for q, nn, l in D9_MEL] + [(48 + q, nn, l) for q, nn, l in D9_MEL] + [(84 + q, nn, l) for q, nn, l in D9_GATE]
+
+    def extra(m, b, st, cf, cn):
+        second = 16 <= b < 28
+        for q, v in ((0, 1.0), (2, 0.65)) + (((1, 0.35),) if second or b >= 28 else ()): m.add('orgd', st + q, p_giant_drum(v))
+        for i in range(6): m.add('org2', st + i * 0.5, v_low_strings(cf[(0, 2, 1, 2, 0, 2)[i]], 0.45 * m.beat, 0.5 if i % 2 == 0 else 0.36), pan=-0.15)   # 8分の歩み
+        for j, f in enumerate(cf): m.add('org2', st, v_low_strings(f * 2, 2.9 * m.beat, 0.35 if b < 4 else 0.22), pan=(-0.3, 0.0, 0.3)[j % 3])
+        if (b < 4 or second) and b % 2 == 0: harm_choir(m, 'org2', st, cf[2] * 2, cf, 5.8 * m.beat, 0.9 if b < 4 else 0.45, 'o')   # 民の合唱（ハミング）
+
+    def double(m, q, f, l):
+        k = 1.3 if f < hz('D5') else 1.0   # 低い音は細いので少し大きく
+        m.add('org1', q, p_dragon_horn(f / 2, l * m.beat * 0.95, 0.75 * k)); m.add('org1', q, p_bass_flute(f / 2, l * m.beat * 0.95, 0.6 * k), pan=0.3)
+        if l >= 3: harm_choir(m, 'org1', q, f, chord(prog[int(q // 3)]), l * m.beat * 0.95, 0.65 if f >= hz('F#5') else 0.9, 'a')   # 長い音で民の合唱（高い音は目立つので小さく）
+    cfg = dict(padwave='saw', padcut=1600, leadwave='saw', lead=0.0, bright=0.8, bass_pat=[(0, 1.8, 1), (2, 0.9, 1)], kicks=[], claps=[], hat_step=1, hat=0.12,
+               rev=(3.5, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.4, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(108, 3, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
