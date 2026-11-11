@@ -3726,6 +3726,80 @@ def bgm_battle_ch10_village(p=None):
     return image(116, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 10章ステージ3・7・10（繭の洞・根の炉・古い研究所跡）の試作：巨木の根の洞に精霊の繭（3つ壊す）、根に取り込まれた古い炉（暴走の研究員）、根に割られた研究所（魔力の根を3つ壊す）。人工精霊が人に作られた場所 ━━━━━━━━━━
+@song('sketch_ch10_roots_a')
+def sketch_ch10_roots_a(p=None):
+    """A 繭の洞：ハの短調・5拍子（3＋2・100）・12小節。魔力の根を流れる血。血の脈が3＋2で重く、ハの短調と増4度離れた嬰ヘの短調が入れ替わる（人に作られた歪み）。星の時計が機械のように刻み、魔力の声が低く唸り、星の鐘（低く）が精霊の繭。
+    【進行と感情】i–♯iv(m)–i–♭VI ／ i–♯iv(m)–♭II–V ／ ♭VI–♯iv(m)–i–V：増4度で揺れる不安定さ。V は長調（G）
+    【旋律】G5→E♭5→C5 と下りて、C♯5→F♯5→A5（嬰ヘの短調）へずれる。C6 まで、最後は B5→G5→D5 で頭へ
+    【音色】矩形波のパッド。10章の楽器：星のテルミン・血の脈（3＋2）・星の時計・魔力の声（低い唸り）・星の鐘（繭）"""
+    prog = ['Cm', 'F#m', 'Cm', 'Ab', 'Cm', 'F#m', 'Db', 'G', 'Ab', 'F#m', 'Cm', 'G']
+    mel = [(0, 'G5', 2), (2, 'Eb5', 1), (3, 'C5', 2), (5, 'C#5', 2), (7, 'F#5', 1), (8, 'A5', 2), (10, 'G5', 2), (12, 'Eb5', 1), (13, 'D5', 2), (15, 'Ab5', 2), (17, 'F5', 1), (18, 'C5', 2),
+           (20, 'C5', 2), (22, 'Eb5', 1), (23, 'G5', 2), (25, 'A5', 2), (27, 'F#5', 1), (28, 'C#5', 2), (30, 'Db5', 2), (32, 'F5', 1), (33, 'Ab5', 2), (35, 'B4', 2), (37, 'D5', 1), (38, 'F5', 2),
+           (40, 'C5', 2), (42, 'Eb5', 1), (43, 'Ab5', 2), (45, 'A5', 2), (47, 'F#5', 1), (48, 'C#5', 2), (50, 'Eb5', 2), (52, 'G5', 1), (53, 'C6', 2), (55, 'B5', 2), (57, 'G5', 1), (58, 'D5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (3, 0.75)): m.add('orgd', st + q, p_blood_pulse(v))
+        for i in range(10): m.add('orgd', st + i * 0.5, p_tick(0.5 if i in (0, 6) else 0.28), pan=(0.35, -0.35)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[0], 4.9 * m.beat, 0.7, 'o'), pan=0.0)
+        if b % 2 == 0: m.add('org2', st + 3, p_star_bell(cf[2] * 2, 0.35), pan=0.4)
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.5, slide=-3 if l >= 2 else 0))
+    cfg = dict(padwave='sq', padcut=1000, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 2.8, 1), (3, 1.8, 1)], bass=0.28, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 5000), double=double, org1=0.4, org2=0.45, orgd=0.5, pad=0.25, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(100, 5, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_roots_b')
+def sketch_ch10_roots_b(p=None):
+    """B 研究所の記録：イの短調・126・4拍子・12小節。戦争のために精霊を作った研究所の跡。軌道の粒が16分で機械のように正確に刻み、星の時計も16分。血の脈とキックが前へ。和音は長3度離れた和音（Am→Fm→C♯m）へ冷たく移る。星のテルミンが8分の旋律を冷たく。
+    【進行と感情】i–iv(m♭)–i–iii♯(m) ／ i–iv(m♭)–iv–V ／ ♭VI–iii♯(m)–ii°–V：作られた者の記憶。V は長調（E）
+    【旋律】E5→A5→C6 の分散和音で上がって下りる、機械のような8分。最後は G♯5→E5（V）で頭へ
+    【音色】矩形波のパッド・サイン波のキックと手拍子。10章の楽器：星のテルミン・軌道の粒（16分の機械）・星の時計（16分）・血の脈・魔力の声・逆回しの風"""
+    prog = ['Am', 'Fm', 'Am', 'C#m', 'Am', 'Fm', 'Dm', 'E', 'F', 'C#m', 'Bdim', 'E']
+    mel = [(0, 'E5', 0.5), (0.5, 'A5', 0.5), (1, 'C6', 1), (2, 'B5', 0.5), (2.5, 'A5', 0.5), (3, 'E5', 1), (4, 'F5', 0.5), (4.5, 'Ab5', 0.5), (5, 'C6', 1), (6, 'Ab5', 1), (7, 'F5', 1),
+           (8, 'E5', 1), (9, 'A5', 1), (10, 'G#5', 2), (12, 'G#5', 1), (13, 'E5', 1), (14, 'C#5', 2), (16, 'A5', 0.5), (16.5, 'C6', 0.5), (17, 'B5', 1), (18, 'A5', 1), (19, 'E5', 1),
+           (20, 'Ab5', 1), (21, 'F5', 1), (22, 'C5', 2), (24, 'D5', 1), (25, 'F5', 1), (26, 'A5', 1), (27, 'G#5', 1), (28, 'B5', 2), (30, 'G#5', 2),
+           (32, 'A5', 1), (33, 'C6', 1), (34, 'A5', 1), (35, 'F5', 1), (36, 'G#5', 1), (37, 'E5', 1), (38, 'C#5', 2), (40, 'D5', 1), (41, 'F5', 1), (42, 'B5', 2), (44, 'G#5', 2), (46, 'E5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, p_blood_pulse(0.7))
+        for i in range(16): m.add('orgd', st + i * 0.25, p_tick(0.3 if i % 4 == 0 else 0.14), pan=(0.3, -0.3)[i % 2])
+        m.add('org2', st, v_ether_voice(cf[2] * 2 if cf[2] * 2 < hz('E5') else cf[2], 3.9 * m.beat, 0.45, 'o'), pan=0.25)
+        if b % 4 == 3: m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.35))
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.45))
+    cfg = dict(padwave='sq', padcut=1200, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.24, kicks=[0, 1.5, 2.5], claps=[2], clap=0.3, hat_step=0, hat=0.0,
+               rev=(2.4, 5500), double=double, org1=0.4, org2=0.45, orgd=0.45, pad=0.25, duck_pad=0.15, arp=(0.25, [0, 1, 2, 1], 4), pluck=0.35, crash_bars=(), rev_level=1.5)
+    cfg.update(p or {})
+    return image(126, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch10_roots_c')
+def sketch_ch10_roots_c(p=None):
+    """C 根の炉：ヘの短調・重い3拍子・80・12小節。根に取り込まれた古い炉。血の脈が1拍ずつ重く打ち（炉の鼓動）、逆回しの風が毎小節ふいごのように膨らむ。魔力の声が低く唸り、星のテルミンが増4度の大きな跳躍で滑る。暴走する魔力。
+    【進行と感情】i–♯iv(m)（Bm）–i–♭VI ／ i–♯iv(m)–♭II(G♭)–V ／ ♭VI–♯iv(m)–i–V：増4度離れた和音の重い揺れ。V は長調（C）
+    【旋律】C5→F5、F♯5→D5 と増4度でずれる跳躍。C6 まで、最後は E5（導音）に長く留まって頭へ
+    【音色】矩形波のパッド。10章の楽器：星のテルミン（大きな跳躍）・血の脈（炉の鼓動）・逆回しの風（ふいご）・魔力の声（低い唸り）・軌道の粒・星の鐘（低く）"""
+    prog = ['Fm', 'Bm', 'Fm', 'Db', 'Fm', 'Bm', 'Gb', 'C', 'Db', 'Bm', 'Fm', 'C']
+    mel = [(0, 'C5', 2), (2, 'F5', 1), (3, 'F#5', 2), (5, 'D5', 1), (6, 'Ab5', 3), (9, 'F5', 2), (11, 'Db5', 1), (12, 'C5', 1), (13, 'F5', 1), (14, 'Ab5', 1), (15, 'B5', 2), (17, 'F#5', 1),
+           (18, 'Gb5', 2), (20, 'Bb5', 1), (21, 'E5', 3), (24, 'F5', 2), (26, 'Ab5', 1), (27, 'F#5', 2), (29, 'B5', 1), (30, 'C6', 2), (32, 'Ab5', 1), (33, 'E5', 3)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (1, 0.5), (2, 0.65)): m.add('orgd', st + q, p_blood_pulse(v))   # 炉の鼓動
+        m.add('fx', st + 1, p_rev_swell(2 * m.beat, 0.3), pan=(-0.3, 0.3)[b % 2])   # ふいご
+        m.add('org2', st, v_ether_voice(cf[0], 2.9 * m.beat, 0.75, 'o'), pan=0.0)
+        for i in range(3): m.add('pluck', st + i, p_orbit(cf[i] * 4, 0.35 if i == 0 else 0.25), pan=(-0.4, 0.0, 0.4)[i])
+        if b % 4 == 0: m.add('org2', st, p_star_bell(cf[0] * 2, 0.3), pan=-0.4)
+
+    def double(m, q, f, l): m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.55, slide=-6 if l >= 2 else -2))
+    cfg = dict(padwave='sq', padcut=1000, leadwave='tri', lead=0.0, bright=0.65, bass_pat=[(0, 2.8, 1)], bass=0.28, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5000), double=double, org1=0.4, org2=0.45, orgd=0.5, pad=0.25, pluck=0.35, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(80, 3, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
