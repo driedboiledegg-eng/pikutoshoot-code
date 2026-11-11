@@ -9376,6 +9376,61 @@ def sketch_ch7_prison_c():
     return s.render(0.3, 2.2)
 
 
+# ── 7章ステージ9〜10（囚人の採石場・監獄の跡）の戦闘（2026-11-10 開発者が選んだ：案A 石切りの労働歌）──
+PRI_PROG = [('G2', 'Bb2', 'D3'), ('G2', 'Bb2', 'D3'), ('C3', 'Eb3', 'G3'), ('D3', 'F#3', 'A3')]
+PRI_HAUL = [('Eb3', 'G3', 'Bb3'), ('Eb3', 'G3', 'Bb3'), ('C3', 'Eb3', 'G3'), ('D3', 'F#3', 'A3')]   # 石を運ぶ
+PRI_MEL = [(0, 'G4', 1.5), (1.5, 'Bb4', 0.5), (2, 'C5', 1), (3, 'D5', 1), (4, 'Eb5', 2), (6, 'D5', 2), (8, 'C5', 1.5), (9.5, 'Bb4', 0.5), (10, 'A4', 1), (11, 'F#4', 1), (12, 'G4', 4)]
+PRI_MEL2 = [(0, 'D5', 1.5), (1.5, 'C5', 0.5), (2, 'Bb4', 1), (3, 'G4', 1), (4, 'C5', 2), (6, 'Bb4', 1), (7, 'A4', 1), (8, 'Bb4', 1.5), (9.5, 'C5', 0.5), (10, 'D5', 1), (11, 'Eb5', 1), (12, 'D5', 2), (14, 'F#4', 2)]
+PRI_BOW = [(0, 'Eb3', 2), (2, 'G3', 1), (3, 'Bb3', 1), (4, 'G3', 2), (6, 'Eb3', 2), (8, 'C3', 1.5), (9.5, 'Eb3', 0.5), (10, 'G3', 2), (12, 'D3', 1), (13, 'F#3', 1), (14, 'A3', 2)]
+
+
+def pri_bar(s, b, ch, work=True):
+    st = b * 4
+    for q in (1, 3): s.add(st + q, logdrum(hz(ch[0]), 0.4), 0.3); s.add(st + q, logdrum(hz(ch[0]) * 2.5, 0.2), 0.3)   # 石を打つ槌
+    s.add(st, stomp(0.56), 0.0); s.add(st + 2, stomp(0.46), 0.0)
+    for q in range(4): s.add(st + q, pizz(hz(ch[0]) / 2 * (1.5 if q == 2 else 1), 0.55 if q == 0 else 0.4), 0.0)
+    if work:
+        if b % 2 == 0:   # 弓の弦の呼びかけ
+            for q, f in ((0, 1.0), (0.5, 1.2), (1, 1.33), (1.5, 1.5), (2, 1.33)): s.add(st + q, berimbau(hz(ch[0]) * f, 0.48, 'open'), -0.2)
+        else:   # 皆の答え
+            for q in (0, 0.5, 1.5): s.add(st + q, stomp(0.42), 0.0)
+            for q in (1, 2, 3): s.add(st + q, clap(0.34), 0.1)
+    s.add(st, didgeridoo(hz(ch[0]), 3.8 * s.beat, 0.2, 1.0), 0.0)
+
+
+def pri_mel(s, base, mel, o=1.0, v=0.38, hi=0.0):
+    for p, nn, l in mel:
+        for r in range(max(1, int(l))): s.add(base + p + r, balafon(hz(nn) * o, v if r == 0 else v * 0.63), 0.1)
+        if o < 1: s.add(base + p, balafon(hz(nn), 0.3), 0.25)
+        if hi: s.add(base + p, balafon(hz(nn) * 2, hi), 0.25)
+
+
+def pri_hits(s, b, ch):
+    for q, v in ((0, 0.6), (1, 0.4), (2, 0.5), (3, 0.4)): s.add(b * 4 + q, balafon(hz(ch[(0, 2, 0, 1)[q]]) * 2, v), 0.1)
+
+
+@song('bgm_battle_ch7_prison')
+def bgm_battle_ch7_prison():
+    """石切りの労働歌（7章 囚人の採石場・監獄の跡）：重い4拍子（112・トの短調・28小節）。2拍目と4拍目に割れ目太鼓が石を打つ槌のように鳴り、足踏みが重い。弓の弦が呼びかけると、皆が足踏みとクラップで答える労働歌。唸る木の筒が小節ごとに。
+    1〜4 前奏（木琴の合図と労働の掛け合い）／ 5〜8 低い木琴の暗い旋律 ／ 9〜12 旋律を中ほどで ／ 13〜16 石を運ぶ（弓の弦が長く歌い、クラップが毎小節）／ 17〜20 旋律の続き ／ 21〜24 頂点（木琴が上下で）／ 25〜28 掛け合いだけで頭へ"""
+    s = Song(112, 28)
+    plan = PRI_PROG * 3 + PRI_HAUL + PRI_PROG * 3
+    for b, ch in enumerate(plan):
+        pri_bar(s, b, ch, work=not (12 <= b < 16))
+    for b in list(range(4)) + list(range(24, 28)): pri_hits(s, b, plan[b])
+    pri_mel(s, 16, PRI_MEL, 0.5, 0.6)   # 5〜8
+    pri_mel(s, 32, PRI_MEL, 1, 0.44)   # 9〜12
+    for p, nn, l in PRI_BOW: s.add(48 + p, berimbau(hz(nn), 0.6, 'open'), -0.15); s.add(48 + p + 0.5, berimbau(hz(nn), 0.24, 'mute'), -0.15)   # 13〜16
+    for b in range(12, 16):
+        st = b * 4
+        for q in (1, 3): s.add(st + q, clap(0.32), 0.1)
+        for q in (0.5, 2.5):
+            for j, nn in enumerate(plan[b]): s.add(st + q, balafon(hz(nn) * 2, 0.26 if j == 0 else 0.18), 0.25)
+    pri_mel(s, 64, PRI_MEL2, 1, 0.44)   # 17〜20
+    pri_mel(s, 80, PRI_MEL, 1, 0.38, 0.24)   # 21〜24
+    return s.render(0.32, 2.4)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（同じ倍率で大きさを揃える）
 TARGET_DB = {'bgm_battle_ch1_den': -17.5}   # 音が詰まっていて大きく聞こえる曲は、揃える大きさを下げる（ふつうは -16）
 
