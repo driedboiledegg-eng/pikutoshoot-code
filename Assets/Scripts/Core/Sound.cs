@@ -98,6 +98,8 @@ public static class Sound
         { 10, new[] { "forest", "village", "roots", null, "village", "forest", "roots", null, "forest", "roots", "shrine", null } },
         // 11章：1・2・9 錆びた剣の野・骨の原・封印の戦場 ／ 3・5 崩れた砦・塹壕の跡 ／ 6・10 霧の墓地・呪いの鐘楼 ／ 7 廃墟の村 ／ 11 英雄の霊廟 ／ 4・8・12 将軍の陣跡・魔導士の塔跡・大戦の中心（章の基本の曲 bgm_battle_ch11）
         { 11, new[] { "field", "field", "fort", null, "fort", "grave", "ruins", null, "field", "grave", "tomb", null } },
+        // 12章（3ステージ）：1 雲の古道 ／ 2・3 精霊の神殿・封印の祭壇（章の基本の曲 bgm_battle_ch12）
+        { 12, new[] { "road", null, null } },
     };
 
     // 今のステージの章（0〜）と何番目（1〜）。分からなければ (-1, 0)

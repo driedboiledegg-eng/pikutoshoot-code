@@ -6728,6 +6728,133 @@ def sketch_ch12_road(p=None):
     return image(126, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 12章ステージ1（雲の古道）の試作：雲の上の古い石の道と浮かぶ岩。勇者の村の見張り役と、1〜11章の強い敵が混ざる総力戦。
+# 12章の決まり（2026-11-11 開発者）：前の章の楽器が同じ旋律を受け継ぐが、急に切り替えない（次の楽器が少しずつ大きく・前の楽器が少しずつ消える）。天空の弦がずっと旋律を薄くなぞる。低音（砦の低弦・深い雲の大太鼓）でしっかり支える ━━━━━━━━━━
+def _past_inst(m, k, q, f, d, w):
+    """前の章の楽器（k 番目）で旋律を1音：1章の独奏の弦・2章の笛・9章の竜の角笛・10章の星のテルミン・11章の手回しの弦"""
+    import make_bgm as OB
+    if k == 0: m.add('org1', q, OB.solo(f / 2, d, 0.45 * w), pan=0.15)
+    elif k == 1: m.add('org1', q, OB.flute(f, d, 0.38 * w), pan=0.3)
+    elif k == 2: m.add('org1', q, p_dragon_horn(f / 2, d, 0.8 * w), pan=-0.15)
+    elif k == 3: m.add('org1', q, v_theremin(f, d, 0.5 * w), pan=0.2)
+    elif k == 4: m.add('org1', q, v_hurdy(f / 2, d, 0.55 * w, drone=False), pan=-0.1)
+
+
+PAST_NAMES = ['1章の独奏の弦', '2章の笛', '9章の竜の角笛', '10章の星のテルミン', '11章の手回しの弦']
+
+
+def _relay(m, q, f, l, seg, start=0.0):
+    """前の章の楽器が旋律を受け継ぐ：位置によって、今の楽器と次の楽器を等パワーで重ねる（急に切り替えない）。天空の弦がずっと薄くなぞる"""
+    d = l * m.beat * 0.95
+    pos = max(0.0, (q - start) / seg); i = int(pos); fr = pos - i
+    for k, w in ((i, np.cos(fr * np.pi / 2)), (i + 1, np.sin(fr * np.pi / 2))):
+        if 0 <= k < len(PAST_NAMES) and w > 0.08: _past_inst(m, k, q, f, d, w)
+    m.add('org1', q, v_sky_strings(f / 2, d, 0.16), pan=0.0)
+
+
+@song('sketch_ch12_road_a')
+def sketch_ch12_road_a(p=None):
+    """A 総力戦の古道：ニの短調・126・4拍子・20小節。砦の低弦が8分で刻み、深い雲の大太鼓、天空の弦の和音。1〜16小節で、同じ戦の旋律を前の章の楽器がなめらかに受け継ぐ（1章の独奏の弦 → 2章の笛 → 9章の竜の角笛 → 10章の星のテルミン → 11章の手回しの弦。2つずつ重なって移る）。17小節目から精霊の歌声と人の合唱が上下で支え合い、雲の笛とホルンも（人類最後の砦）。
+    【進行と感情】i–♭VI–♭III–♭VII ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V ／ iv–♭II（ナポリ）–V–V ／ i–♭VI–♭VII–V：これまでのすべての戦いを越えて、空の頂へ
+    【旋律】D5–F5–A5 と昇り、D6・E♭6 で張る戦の旋律
+    【音色】12章：砦の低弦・雲の大太鼓・天空の弦・精霊の歌声・人の合唱・雲の笛・風のうねり。前の章：1章の独奏の弦・2章の笛・9章の竜の角笛・10章の星のテルミン・11章の手回しの弦。ホルン"""
+    import make_bgm as OB
+    prog = ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Bb', 'C', 'Dm', 'A', 'Gm', 'Eb', 'A', 'A', 'Dm', 'Bb', 'C', 'A']
+    mel = [(0, 'D5', 1), (1, 'F5', 1), (2, 'A5', 1.5), (3.5, 'G5', 0.5), (4, 'F5', 1), (5, 'D5', 1), (6, 'Bb4', 2), (8, 'C5', 1), (9, 'F5', 1), (10, 'A5', 2), (12, 'G5', 3), (15, 'E5', 1),
+           (16, 'D5', 1), (17, 'F5', 1), (18, 'A5', 1.5), (19.5, 'Bb5', 0.5), (20, 'D6', 2), (22, 'Bb5', 2), (24, 'G5', 1), (25, 'Bb5', 1), (26, 'D6', 1.5), (27.5, 'C6', 0.5), (28, 'C#6', 2), (30, 'A5', 2),
+           (32, 'F5', 1), (33, 'Bb5', 1), (34, 'D6', 2), (36, 'E5', 1), (37, 'G5', 1), (38, 'C6', 2), (40, 'A5', 1), (41, 'D6', 1), (42, 'F5', 2), (44, 'E5', 1.5), (45.5, 'G5', 0.5), (46, 'C#5', 2),
+           (48, 'G5', 1), (49, 'Bb5', 1), (50, 'D6', 2), (52, 'Eb6', 2), (54, 'Bb5', 2), (56, 'A5', 1), (57, 'C#6', 1), (58, 'E6', 2), (60, 'C#6', 2), (62, 'A5', 2),
+           (64, 'D6', 2), (66, 'A5', 2), (68, 'Bb5', 1.5), (69.5, 'A5', 0.5), (70, 'F5', 2), (72, 'G5', 1), (73, 'A5', 1), (74, 'C6', 2), (76, 'C#6', 2), (78, 'A5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (1.5, 0.5), (2, 0.8), (3, 0.5), (3.5, 0.6)): m.add('orgd', st + q, p_cloud_drum(v))
+        for i in range(8): m.add('org2', st + i * 0.5, v_bastion_bass(cf[0] if i % 4 != 3 else cf[2], 0.45 * m.beat, 0.7 if i % 2 == 0 else 0.5), pan=0.0)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.28), pan=(-0.35, 0.0, 0.35)[j])
+        if b % 4 == 3: m.add('fx', st, p_wind_swell(4 * m.beat, 0.4))
+        if b >= 16: harm_spirit(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.4, 'a'); harm_human(m, 'org2', st, cf[0], cf, 3.9 * m.beat, 0.55)
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        d = l * m.beat * 0.95
+        if q >= 64: harm_spirit(m, 'org1', q, f / 2, chord(prog[int(q // 4)]), d, 0.75, 'a'); m.add('org1', q, v_cloud_flute(f, d, 0.35), pan=0.3); m.add('org1', q, OB.horns(f / 2, d, 0.35), pan=-0.15); return
+        _relay(m, q, f, l, 14)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.28, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(16,), rev_level=1.7)
+    cfg.update(p or {})
+    return image(126, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch12_road_b')
+def sketch_ch12_road_b(p=None):
+    """B 雲を越えて：ニ長調（リディアの E）・12/8（付点4分の4拍子・8分＝288）・16小節。雲の上を駆け上がる明るい6拍子。砦の低弦が付点で、雲の大太鼓、精霊の歌声が和音を薄く。1〜12小節で前の章の楽器がなめらかに旋律を受け継ぎ、13小節目から英雄の終止（♭VI–♭VII–I）で精霊の歌声・人の合唱・雲の笛・ホルンの全員に。
+    【進行と感情】I–V–vi–IV ／ I–II（リディア）–IV–V ／ vi–IV–I–V ／ ♭VI–♭VII–I–V：雲を越えて、最後の希望へ
+    【旋律】A4–D5–F♯5 と昇る付点4分の旋律。E6 まで
+    【音色】12章：砦の低弦・雲の大太鼓・天空の弦・精霊の歌声・人の合唱・雲の笛・風のうねり。前の章：1章の独奏の弦・2章の笛・9章の竜の角笛・10章の星のテルミン・11章の手回しの弦。ホルン"""
+    import make_bgm as OB
+    prog = ['D', 'A', 'Bm', 'G', 'D', 'E', 'G', 'A', 'Bm', 'G', 'D', 'A', 'Bb', 'C', 'D', 'A']
+    rows = [[('A4', 3), ('D5', 3), ('F#5', 6)], [('E5', 3), ('A5', 3), ('C#6', 6)], [('B5', 6), ('F#5', 6)], [('G5', 3), ('B5', 3), ('D6', 6)],
+            [('F#5', 6), ('A5', 3), ('D6', 3)], [('G#5', 6), ('B5', 6)], [('B5', 3), ('G5', 3), ('D5', 6)], [('E5', 6), ('C#5', 6)],
+            [('D5', 3), ('F#5', 3), ('B5', 6)], [('D6', 6), ('B5', 6)], [('A5', 3), ('F#5', 3), ('D5', 6)], [('E5', 6), ('A5', 6)],
+            [('D6', 6), ('F5', 6)], [('C6', 3), ('E5', 3), ('G5', 6)], [('F#5', 3), ('A5', 3), ('D6', 6)], [('C#6', 6), ('A5', 6)]]
+    mel = _rows12(rows)
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (6, 0.7), (9, 0.4)): m.add('orgd', st + q, p_cloud_drum(v))
+        for q, l, v in ((0, 2.8, 0.75), (3, 2.8, 0.5), (6, 2.8, 0.65), (9, 2.8, 0.5)): m.add('org2', st + q, v_bastion_bass(cf[0] if q != 9 else cf[2], l * m.beat, v), pan=0.0)
+        harm_spirit(m, 'org2', st, cf[0] * 2, cf, 11.8 * m.beat, 0.3 if b < 12 else 0.4, 'o')
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 11.8 * m.beat, 0.22), pan=(-0.35, 0.0, 0.35)[j])
+        if b % 2 == 1: m.add('fx', st + 6, p_wind_swell(6 * m.beat, 0.4))
+        if b >= 12: harm_human(m, 'org2', st, cf[0], cf, 11.8 * m.beat, 0.4)
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        d = l * m.beat * 0.95
+        if q >= 144: harm_spirit(m, 'org1', q, f / 2, chord(prog[int(q // 12)]), d, 0.6, 'a'); m.add('org1', q, v_cloud_flute(f, d, 0.35), pan=0.3); m.add('org1', q, OB.horns(f / 2, d, 0.35), pan=-0.15); return
+        _relay(m, q, f, l, 32)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 2.8, 1), (6, 2.8, 1)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(12,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(288, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch12_road_c')
+def sketch_ch12_road_c(p=None):
+    """C 最後の砦への道：ロの短調・100・4拍子・16小節。人の合唱（4声）が重い行進の旋律をずっと歌い、砦の低弦と雲の大太鼓が支える。前の章の楽器は2小節ずつ、和音の長い音で少しずつ大きくなりながら加わり、そのまま重なり続ける（3小節目 1章の独奏の弦 → 5 2章の笛 → 7 9章の竜の角笛 → 9 10章の星のテルミン → 11 11章の手回しの弦）。13小節目から精霊の歌声も。
+    【進行と感情】i–♭VI–♭III–♭VII ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V ／ iv–♭II（ナポリ）–V–V：これまでの戦いがすべて集まる、人類最後の砦への道
+    【旋律】F♯5–B5–D6 と昇る重い行進。E6 まで、最後は A♯5（導音）
+    【音色】12章：人の合唱（旋律）・砦の低弦・雲の大太鼓・天空の弦・精霊の歌声・風のうねり。前の章：1章の独奏の弦・2章の笛・9章の竜の角笛・10章の星のテルミン・11章の手回しの弦"""
+    import make_bgm as OB
+    prog = ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'Em', 'F#', 'G', 'A', 'Bm', 'F#', 'Em', 'C', 'F#', 'F#']
+    mel = [(0, 'F#5', 1), (1, 'B5', 1), (2, 'D6', 2), (4, 'B5', 1.5), (5.5, 'A5', 0.5), (6, 'G5', 2), (8, 'F#5', 1), (9, 'A5', 1), (10, 'D6', 2), (12, 'C#6', 3), (15, 'A5', 1),
+           (16, 'B5', 1), (17, 'D6', 1), (18, 'F#5', 2), (20, 'G5', 1), (21, 'B5', 1), (22, 'D6', 2), (24, 'E6', 2), (26, 'B5', 2), (28, 'A#5', 2), (30, 'F#5', 2),
+           (32, 'G5', 1), (33, 'B5', 1), (34, 'D6', 2), (36, 'C#6', 1), (37, 'E6', 1), (38, 'A5', 2), (40, 'F#5', 1), (41, 'B5', 1), (42, 'D6', 2), (44, 'C#6', 2), (46, 'A#5', 2),
+           (48, 'B5', 1), (49, 'E6', 1), (50, 'G5', 2), (52, 'C6', 2), (54, 'E5', 2), (56, 'F#5', 1), (57, 'A#5', 1), (58, 'C#6', 2), (60, 'A#5', 2), (62, 'F#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2, 0.75), (3.5, 0.45)): m.add('orgd', st + q, p_cloud_drum(v))
+        for q, v in ((0, 0.8), (1.5, 0.45), (2, 0.65), (3, 0.5)): m.add('org2', st + q, v_bastion_bass(cf[0], 0.9 * m.beat if q != 1.5 else 0.45 * m.beat, v), pan=0.0)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.22), pan=(-0.35, 0.0, 0.35)[j])
+        for k in range(5):   # 前の章の楽器が少しずつ加わり、そのまま重なる
+            b0 = 2 + k * 2
+            if b >= b0:
+                w = min(1.0, (b - b0 + 1) / 2) * 0.55
+                f = (cf[1] if k % 2 == 0 else cf[2]) * 2
+                while f > hz('A5'): f /= 2
+                while f < hz('D5'): f *= 2
+                _past_inst(m, k, st, f * (1 if k in (1, 3) else 2), 3.9 * m.beat, w)
+        if b % 4 == 3: m.add('fx', st, p_wind_swell(4 * m.beat, 0.4))
+        if b >= 12: harm_spirit(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.45, 'a')
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        harm_human(m, 'org1', q, f / 2, chord(prog[int(q // 4)]), d, 1.0 if q < 48 else 0.85)
+        m.add('org1', q, v_sky_strings(f / 2, d, 0.18), pan=0.0)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], bass=0.28, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(12,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(100, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
