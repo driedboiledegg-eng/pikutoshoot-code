@@ -7380,6 +7380,132 @@ def bgm_boss_ch12_s2(p=None):
     return image(138, 3, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 12章ステージ3のボス（封界の精霊アステリア＋勇者の子孫）の試作：島の頂の封印の祭壇。ゲームの最後のボス。
+# アステリア（光・封印。魔王の力を閉じ込めた封印に関わる）＝精霊の歌声と天空の弦の光、封印の鎖のような低い持続音 ／ 勇者の子孫（1章の村の村長の息子・勇者の血）＝三英傑の動機（11章）と1章の村の旋律、人の合唱とトランペット。
+# 第2形態でアステリアが聖樹の木剣に姿を変え、子孫が一人で振るう。ボス曲の決まり：5度ずつ巡る和音・旋律を3つで重ねる・後半で1音上へ・章の外の金管と打楽器 ━━━━━━━━━━
+HERO_MOTIF_D = [(0, 'D5', 1), (1, 'A5', 1), (2, 'D6', 2), (4, 'Bb5', 1.5), (5.5, 'A5', 0.5), (6, 'G5', 2), (8, 'E5', 1), (9, 'G5', 1), (10, 'C6', 1.5), (11.5, 'Bb5', 0.5), (12, 'A5', 3), (15, 'F5', 1),
+                (16, 'D6', 1.5), (17.5, 'C6', 0.5), (18, 'Bb5', 1), (19, 'F5', 1), (20, 'G5', 1), (21, 'Bb5', 1), (22, 'E5', 2), (24, 'C#5', 1), (25, 'E5', 1), (26, 'A5', 1), (27, 'C#6', 1), (28, 'A5', 2), (30, 'E5', 1), (31, 'C#5', 1)]   # 三英傑の動機の主題（11章の三英傑の誓いと同じ）
+
+
+def _asteria_seal(m, st, cf, dur, v=1.0):
+    """アステリア：封印の鎖のような低い持続音（根と5度）と、精霊の歌声の光"""
+    m.add('org2', st, v_bastion_bass(cf[0], dur, 0.5 * v), pan=-0.2)
+    m.add('org2', st, v_sky_strings(cf[0], dur, 0.3 * v), pan=-0.3); m.add('org2', st, v_sky_strings(cf[2], dur, 0.22 * v), pan=0.3)
+    harm_spirit(m, 'org2', st, cf[0] * 2, cf, dur, 0.45 * v, 'a')
+
+
+@song('sketch_ch12_boss3_a')
+def sketch_ch12_boss3_a(p=None):
+    """A 封印の守り手：ニの短調→ホの短調・120・4拍子・24小節。1〜4はアステリアの封印（精霊の歌声の光と低い鎖の持続音）。5〜12で勇者の子孫の三英傑の動機を、トランペット・ホルン・人の合唱と精霊の歌声が重ねる（5度ずつ巡る和音）。13〜16は1章の村の旋律（ニのドリアに移して）を雲の笛と人の合唱で（あの村の村長の息子）。17小節目で1音上へ、全員で。
+    【進行と感情】封印 i–♭VI–iv–V ／ 子孫 i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 ／ 村 i–♭VII–i–IV（ドリア）／ ホの短調で（最後は A7 でニへ戻る）：人類最後の希望が、精霊と共に立ちはだかる
+    【旋律】三英傑の動機（D5–A5–D6、B♭5–A5）と1章の村の旋律
+    【音色】12章：精霊の歌声・人の合唱・天空の弦・砦の低弦・雲の大太鼓・雲の笛・風のうねり。章の外：トランペット・ホルン・トロンボーン・軍の小太鼓・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    prog = ['Dm', 'Bb', 'Gm', 'A'] + ['Dm', 'Gm7', 'C7', 'Fmaj7', 'Bbmaj7', 'Em7b5', 'A7', 'A7'] + ['Dm', 'C', 'Dm', 'G'] + ['Em', 'Am7', 'D7', 'Gmaj7', 'Cmaj7', 'F#m7b5', 'B7', 'A7']
+    village = [(q, _tpn(nn, 5), l) for q, nn, l in CH1_VILLAGE_MEL if q < 16]
+    mel = ([(16 + q, nn, l) for q, nn, l in HERO_MOTIF_D] + [(48 + q, nn, l) for q, nn, l in village]
+           + [(64 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in HERO_MOTIF_D])
+
+    def extra(m, b, st, cf, cn):
+        if b < 4:
+            _asteria_seal(m, st, cf, 3.9 * m.beat, 2.2); m.add('orgd', st, p_cloud_drum(0.9)); m.add('orgd', st, OB.timpani(cf[0], 0.4))
+            if b == 0: m.add('orgd', st, OB.gong(0.55))
+            if b == 3:
+                for i in range(8): m.add('orgd', st + 2 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.05 * i))
+            return
+        vil = 12 <= b < 16
+        for i in range(8): m.add('org2', st + i * 0.5, v_bastion_bass(cf[0] if i % 4 != 3 else cf[2], 0.45 * m.beat, 0.65 if i % 2 == 0 else 0.45), pan=0.0)
+        for q, v in ((0, 1.0), (2, 0.75), (3.5, 0.45)): m.add('orgd', st + q, p_cloud_drum(v))
+        for i, v in enumerate((0.25, 0.1, 0.14, 0.1, 0.22, 0.1, 0.14, 0.12)): m.add('orgd', st + i * 0.5, OB.snare(v * (0.6 if vil else 1)), pan=0.15)
+        m.add('orgd', st, OB.timpani(cf[0], 0.5)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.35))
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.22), pan=(-0.35, 0.0, 0.35)[j])
+        if not vil:
+            for q in (2.5, 3.5): _brass_chord(m, st + q, cf, 0.45 * m.beat, 0.3)
+        if b % 4 == 3: m.add('fx', st, p_wind_swell(4 * m.beat, 0.4))
+        if b in (12, 16): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 4)])
+        if 48 <= q < 64:   # 1章の村の旋律
+            m.add('org1', q, v_cloud_flute(f, d, 0.4), pan=0.25); harm_human(m, 'org1', q, f / 2, tones, d, 0.5); harm_spirit(m, 'org1', q, f / 2, tones, d, 0.22, 'o')
+            return
+        m.add('org1', q, OB.trumpet(f / 2, d, 0.35), pan=0.2); m.add('org1', q, OB.horns(f / 2, d, 0.4), pan=-0.15)
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.55, 'a'); harm_human(m, 'org1', q, f / 4, tones, d, 0.5)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(4, 16), rev_level=1.8)
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch12_boss3_b')
+def sketch_ch12_boss3_b(p=None):
+    """B 光の封界：ニ長調（リディアの E）→ホ長調・3拍子・126・24小節。封界の精霊の、まばゆく気高い光の3拍子。天空の弦が和音を8分で巡り、低い鎖の持続音、雲の大太鼓が1拍目。勇者の子孫のトランペットが2小節ごとに号令。精霊の歌声・ホルン・人の合唱の3つで、英雄の終止（♭VI–♭VII–I）を持つ長調の旋律を。13小節目で1音上へ。
+    【進行と感情】I–V–vi–II（リディア）／ I–IV–ii7–V ／ ♭VI–♭VII–I–V7 → ホ長調で（最後は A7 でニへ戻る）：光そのものの精霊と、勇者の血を継ぐ若者
+    【旋律】A4–D5–A5 と4度・5度で昇り、E6 で張る
+    【音色】12章：精霊の歌声・人の合唱・天空の弦・砦の低弦・雲の大太鼓。章の外：トランペット・ホルン・トロンボーン・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    p12 = ['D', 'A', 'Bm', 'E', 'D', 'G', 'Em7', 'A', 'Bb', 'C', 'D', 'A7']
+    prog = p12 + ['E', 'B', 'C#m', 'F#', 'E', 'A', 'F#m7', 'B', 'C', 'D', 'E', 'A7']
+    r1 = [[('A4', 1), ('D5', 1), ('A5', 1)], [('C#6', 2), ('B5', 1)], [('D6', 2), ('F#5', 1)], [('G#5', 3)], [('A5', 2), ('F#5', 1)], [('B5', 2), ('D6', 1)], [('E6', 2), ('B5', 1)], [('C#6', 3)],
+          [('D6', 2), ('F5', 1)], [('G5', 1), ('C6', 1), ('E6', 1)], [('D6', 3)], [('C#6', 2), ('A5', 1)]]
+    rows = r1 + [[(_tpn(nn, 2), l) for nn, l in row] for row in r1[:11]] + [r1[11]]
+    mel = _bar3_mel(rows)
+
+    def extra(m, b, st, cf, cn):
+        for i, k in enumerate((0, 1, 2, 1, 2, 1)): m.add('org2', st + i * 0.5, v_sky_strings(cf[k] * 2, 0.6 * m.beat, 0.25 if i else 0.32), pan=(-0.3, 0.3)[i % 2])
+        m.add('org2', st, v_bastion_bass(cf[0], 2.8 * m.beat, 0.5), pan=0.0)
+        m.add('orgd', st, p_cloud_drum(1.0)); m.add('orgd', st + 2, p_cloud_drum(0.45)); m.add('orgd', st, OB.timpani(cf[0], 0.45))
+        for q, v in ((1, 0.12), (2, 0.18), (2.5, 0.12)): m.add('orgd', st + q, OB.snare(v), pan=0.15)
+        if b % 2 == 1: _hero_call(m, st, cf, 1, 0.8)
+        if b % 6 == 5:
+            for i in range(6): m.add('orgd', st + i * 0.5, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b in (0, 12): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 3)])
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.7, 'a'); m.add('org1', q, OB.horns(f / 2, d, 0.4), pan=-0.15); harm_human(m, 'org1', q, f / 4, tones, d, 0.5)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 2.8, 1)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.6, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(12,), rev_level=1.9)
+    cfg.update(p or {})
+    return image(126, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch12_boss3_c')
+def sketch_ch12_boss3_c(p=None):
+    """C 最後の希望：ハの短調→ニの短調・12/8（付点4分の4拍子・8分＝288）・16小節。人類最後の希望の決戦。砦の低弦が付点で、雲の大太鼓とティンパニ。人の合唱と精霊の歌声とホルンが3つで旋律を重ね、トランペットの号令。9小節目で1音上へ、ここから前の章の楽器すべて（1章の弦・2章の笛・9章の角笛・10章のテルミン・11章の手回しの弦）が薄く重なる（すべての旅の終わり）。
+    【進行と感情】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 → ニの短調で（最後は G7 でハへ戻る）：これまでのすべての戦いの果て
+    【旋律】G4–C5–E♭5–G5 と昇り、A♭5・D6 で張る
+    【音色】12章：人の合唱・精霊の歌声・砦の低弦・雲の大太鼓・天空の弦。前の章の楽器（後半）。章の外：ホルン・トランペット・トロンボーン・ティンパニ・軍の小太鼓・銅鑼"""
+    import make_bgm as OB
+    prog = ['Cm', 'Fm7', 'Bb7', 'Ebmaj7', 'Abmaj7', 'Dm7b5', 'G7', 'G7', 'Dm', 'Gm7', 'C7', 'Fmaj7', 'Bbmaj7', 'Em7b5', 'A7', 'G7']
+    r1 = [[('G4', 3), ('C5', 3), ('Eb5', 3), ('G5', 3)], [('Ab5', 6), ('F5', 6)], [('D5', 3), ('F5', 3), ('Ab5', 6)], [('G5', 9), ('D5', 3)],
+          [('C5', 3), ('Eb5', 3), ('Ab5', 6)], [('F5', 6), ('Ab5', 6)], [('B5', 3), ('D6', 3), ('F5', 6)], [('D5', 6), ('B4', 6)]]
+    rows = r1 + [[(_tpn(nn, 2), l) for nn, l in row] for row in r1[:7]] + [r1[7]]
+    mel = _rows12(rows)
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 0.7), (3, 0.5), (6, 0.65), (9, 0.5)): m.add('org2', st + q, v_bastion_bass(cf[0] if q != 9 else cf[2], 2.8 * m.beat, v), pan=0.0)
+        for q, v in ((0, 1.0), (6, 0.75), (10.5, 0.45)): m.add('orgd', st + q, p_cloud_drum(v))
+        for q, v in ((0, 0.28), (3, 0.18), (5, 0.12), (6, 0.25), (9, 0.18), (11, 0.15)): m.add('orgd', st + q, OB.snare(v), pan=0.15)
+        m.add('orgd', st, OB.timpani(cf[0], 0.55)); m.add('orgd', st + 6, OB.timpani(cf[0], 0.4))
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 11.8 * m.beat, 0.22), pan=(-0.35, 0.0, 0.35)[j])
+        if b % 2 == 1: _hero_call(m, st, cf, 9, 0.8)
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 12)])
+        harm_human(m, 'org1', q, f / 2, tones, d, 0.7); harm_spirit(m, 'org1', q, f / 2, tones, d, 0.5, 'a'); m.add('org1', q, OB.horns(f / 2, d, 0.4), pan=-0.15)
+        if q >= 96:
+            for k in range(5): _past_inst(m, k, q, f, d, 0.22)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 2.8, 1), (6, 2.8, 1)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(8,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(288, 12, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
