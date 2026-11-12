@@ -573,7 +573,7 @@ def bgm_battle_ch8_road(p=None):
 
 
 # ━━━━━━━━━━ 12章の音のイメージ（2026-11-10。音の設計表は docs/AUDIO_PLAN.md「12章の音の設計表」）━━━━━━━━━━
-CHQ = {'': (0, 4, 7), 'm': (0, 3, 7), '7': (0, 4, 7, 10), 'maj7': (0, 4, 7, 11), 'm7': (0, 3, 7, 10), 'sus4': (0, 5, 7), 'sus2': (0, 2, 7),
+CHQ = {'5': (0, 7), '': (0, 4, 7), 'm': (0, 3, 7), '7': (0, 4, 7, 10), 'maj7': (0, 4, 7, 11), 'm7': (0, 3, 7, 10), 'sus4': (0, 5, 7), 'sus2': (0, 2, 7),
        'dim': (0, 3, 6), 'aug': (0, 4, 8), 'add9': (0, 4, 7, 14), 'm9': (0, 3, 7, 10, 14), 'm7b5': (0, 3, 6, 10)}
 
 
@@ -8903,9 +8903,9 @@ C1_DEN_ROOTS = ['A2', 'A2', 'Bb2', 'A2', 'G2', 'A2', 'Bb2', 'A2']   # 前の「�
 C1_DEN_TOP = ['E4', 'F4', 'E4', 'Eb4', 'E4', 'F4', 'G4', 'F4']   # 前の「魔の気配」の刻む弦（半音上と重ねてぶつける）
 
 
-@song('bgm_battle_ch1_den')
-def bgm_battle_ch1_den(p=None):
-    """獣のねぐら（1章ステージ12。ボス「魔族の獣使い」の前）：イのフリギア・116・4拍子・28小節（約58秒）。開発者の「12ステージは前の曲をアレンジした形に」（2026-11-12）で、
+@song('sketch_ch1_den_redo2')
+def sketch_ch1_den_redo2(p=None):
+    """【2回目。開発者「8割は前の曲ぐらいに。不協和音」で使わない】獣のねぐら（1章ステージ12。ボス「魔族の獣使い」の前）：イのフリギア・116・4拍子・28小節（約58秒）。開発者の「12ステージは前の曲をアレンジした形に」（2026-11-12）で、
     前の曲（make_bgm.py）の形をそのまま残し、楽器を1章の新しい物に置きかえた：部族的な手太鼓の刻み → 枠太鼓、はじく低い弦の8つの音型 → 竪琴を押さえてはじく、独奏の弦 → 村のフィドル、
     刻む弦の半音のぶつかり → フィドル2つ、不穏な鐘 → 霊魂祭の鈴（ラとミ♭がぶつかる）、地鳴り → 皮の大太鼓の連打、うなり声 → 獣のうなり。下にシンセの暗いパッドと低音
     【進行】ラ–ラ–シ♭–ラ–ソ–ラ–シ♭–ラ（フリギアの ♭II がのしかかる。前の曲のまま）
@@ -8950,6 +8950,52 @@ def bgm_battle_ch1_den(p=None):
     cfg.update(p or {})
     m, x = image(116, 4, prog, mel, cfg, extra)
     return m, _level_sections(m, x, [0, 4, 12, 20])
+
+
+@song('bgm_battle_ch1_den')
+def bgm_battle_ch1_den(p=None):
+    """獣のねぐら（1章ステージ12。ボス「魔族の獣使い」の前）：イのフリギア・116・4拍子・32小節（約66秒）。開発者「12ステージは前の曲をアレンジした形に」→「8割は前の曲ぐらいの割合に。不協和音なのでそれも直して」（2026-11-12）。
+    前の曲（make_bgm.py）の楽器と形をそのまま使い（手太鼓の部族の刻み・はじく低い弦の8つの音型・独奏の弦の旋律・刻む弦・チェロ・水晶の鐘・地鳴り・うなり声・遠い獣の声）、
+    新しい作り方は2割だけ添える：皮の大太鼓（1拍目と、魔の気配の鼓動）・シンセの丸めた低音（根音と5度だけ）・新しい響き。
+    不協和音を直した：半音でぶつかる刻む弦は前の曲よりさらに小さく（上の半音はもっと小さく）、鐘はラとミ♭（増4度）をやめてラ・ミ・ド・ファに、パッドは3度を入れず根音と5度だけ（旋律のシ♭と和音がぶつからない）
+    【区切り】前の曲のまま：群れ 1〜8 → 旋律 9〜16（独奏の弦・鐘）→ 魔の気配 17〜24（鼓動・ぶつかりが少し濃く・うなり声・地鳴り）→ 頂 25〜32（旋律と全部）"""
+    import make_bgm as OB
+    names = {'A2': 'A5', 'Bb2': 'Bb5', 'G2': 'G5'}
+    prog = [names[r] for r in C1_DEN_ROOTS] * 4
+    mel = [(32 + q, nn, l) for q, nn, l in C1_BEASTS_MEL] + [(96 + q, nn, l) for q, nn, l in C1_BEASTS_MEL]
+
+    def extra(m, b, st, cf, cn):
+        sec = b // 8; r = hz(C1_DEN_ROOTS[b % 8])
+        tribal = ((0, True, 0.6), (0.5, False, 0.3), (0.75, False, 0.25), (1.5, True, 0.45), (2, False, 0.3), (2.5, True, 0.5), (3, False, 0.3), (3.25, False, 0.25), (3.5, True, 0.4))
+        if sec == 2: tribal = ((0, True, 0.5), (1.5, True, 0.35), (2.5, True, 0.4), (3.5, False, 0.25))
+        for q, lo, v in tribal: m.add('orgd', st + q, OB.hand_drum(v * rng.uniform(0.9, 1.0), lo), pan=0.1 if lo else 0.3)
+        if sec != 2: m.add('orgd', st, p_hide_drum(0.35))   # 新：皮の大太鼓で1拍目を深く
+        if sec >= 2:   # 鼓動（前の曲の手太鼓に、皮の大太鼓を薄く重ねる）
+            for beat in range(4):
+                m.add('orgd', st + beat, OB.hand_drum(0.32 if beat % 2 == 0 else 0.24, True), pan=-0.05)
+                m.add('orgd', st + beat + 0.28, OB.hand_drum(0.16, True), pan=-0.05)
+                if sec == 2 and beat % 2 == 0: m.add('orgd', st + beat, p_hide_drum(0.3))
+        for q, k in ((0, 1), (0.5, 1), (1, 1.5), (1.5, 1), (2, 1), (2.5, 2), (3, 1.5), (3.5, 1.335)):
+            m.add('pluck', st + q, OB.pizz(r * k, (0.45 if q % 1 == 0 else 0.3) * (0.8 if sec == 2 else 1.0)), pan=-0.2)
+        top = hz(C1_DEN_TOP[b % 8]); clash = (0.03, 0.045, 0.07, 0.06)[sec]   # 前の曲（0.035〜0.09）より小さく
+        m.add('org2', st, OB.tremolo(top, 4.0 * m.beat, clash), pan=0.4)
+        m.add('org2', st, OB.tremolo(top * 2 ** (1 / 12), 4.0 * m.beat, clash * 0.5), pan=-0.4)   # 上の半音は前の曲（×0.75）より小さく
+        m.add('org2', st, OB.cello(r / 2 if r > 100 else r, 4.0 * m.beat, 0.24), pan=-0.1)
+        if b == 0:
+            for base in (32, 64, 96):   # 鐘：ラとミ♭の増4度をやめる
+                for q, nn in ((0, 'A4'), (5, 'E4'), (12, 'C5'), (16, 'A4'), (21, 'E4'), (28, 'F4')): m.add('org2', base + q, OB.bell(hz(nn), 3.0, 0.08), pan=rng.uniform(-0.6, 0.6))
+            for q in (64, 80): m.add('fx', q, OB.rumble(5.0, 0.3))
+            for q, pn in ((66, -0.5), (74, 0.5), (84, -0.3), (90, 0.4)): m.add('fx', q, OB.growl(1.3, 0.08), pan=pn)
+            for q, pn in ((2, -0.7), (12, 0.6), (40, -0.5), (54, 0.6), (102, -0.6), (116, 0.6)): m.add('fx', q, OB.beast_call(0.07), pan=pn)
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        m.add('org1', q, OB.solo(f, l * m.beat * 0.88, 0.24 if q < 96 else 0.26), pan=0.2)
+    cfg = dict(padwave='saw', padcut=700, pad=0.08, leadwave='tri', lead=0.0, bass_pat=[(0, 3.8, 1)], basswave='sq', bass=0.16, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 4500), rev_level=1.4, double=double, org1=1.0, org2=1.0, orgd=1.0, pluck=1.0, fx=1.0, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(116, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 8, 16, 24])
 
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
