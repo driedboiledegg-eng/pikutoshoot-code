@@ -8014,6 +8014,101 @@ def _awake(p, layer):
     return image(100, 4, prog, mel, cfg, extra2)
 
 
+# ━━━━━━━━━━ 0章の作り直し：方向を決める試作3つ（2026-11-12 開発者：1回目の作り直しは「今聞くとイメージと違う」）━━━━━━━━━━
+# どれも前の曲の旋律（C0_MEL）とラ中心・勇ましくしない、を残す。違うのは「前の楽器をどれだけ残すか」と「シンセ・リズムの強さ」
+@song('sketch_ch0_img_a')
+def sketch_ch0_img_a(p=None):
+    """A 前の曲のまま深く：イの短調・96・4拍子・16小節（40秒）。楽器は前の曲と同じ（make_bgm のはじく低い弦・手で叩く太鼓・チェロ・独奏の弦・弦の合奏・鐘・風・地鳴り）。
+    新しい作り方は「下支え」だけ：ごく暗いパッド・サイン波に近い低音・広い響き。前の曲の手触りはそのままに、音の厚みと奥行きだけを足す。
+    【進行】i–i–♭VI–♭VII ／ i–iv–♭VI–V ／ i–♭II–i–♭VII ／ i–♭II–♭III–V（シ♭で張りつめて頭へ）
+    【区切り】1〜4 音型と太鼓と風 → 5〜12 独奏の弦が前の旋律 → 13〜16 太鼓が増え、地鳴り"""
+    import make_bgm as OB
+    prog = ['Am', 'Am', 'F', 'G', 'Am', 'Am', 'F', 'G', 'Am', 'Dm', 'F', 'E', 'Am', 'Bb', 'C', 'E']
+    mel = [(16 + q, nn, l) for q, nn, l in C0_MEL]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]; t = b >= 12
+        for i, (q, k) in enumerate(SEABED_PAT):
+            m.add('pluck', st + q, OB.pizz(root * (2 if t and i == 4 else k), 0.55 * (1.0 if i in (0, 3) else 0.75)), pan=-0.15)
+        for q, v, low in ((0, 0.55, True), (1.5, 0.32, False), (2.5, 0.4, True), (3.5, 0.25, False)): m.add('orgd', st + q, OB.hand_drum(v * (1.3 if t else 1), low), pan=0.0 if low else 0.2)
+        if t:
+            for q, v, low in ((0.75, 0.2, False), (3, 0.3, True)): m.add('orgd', st + q, OB.hand_drum(v, low), pan=0.3)
+        if b % 2 == 0:
+            m.add('org2', st, OB.cello(root / 2 if root > hz('A2') else root, 8.2 * m.beat, 0.22), pan=-0.1)
+            m.add('org2', st, OB.strings(cf[2], 8.0 * m.beat, 0.07, att=1.5, rel=1.5), pan=0.4)
+        if b in (0, 8): m.add('fx', st, OB.wind(16 * m.beat, 0.07), pan=0.3)
+        if b == 12: m.add('fx', st, OB.rumble(5.0, 0.3))
+        if b in (0, 4, 10, 14): m.add('fx', st + 2, OB.bell(hz(('E5', 'A4', 'C5', 'E5')[(0, 4, 10, 14).index(b)]), 3.0, 0.08), pan=rng.uniform(-0.6, 0.6))
+
+    def double(m, q, f, l): m.add('org1', q, OB.solo(f, l * m.beat * 0.95, 0.2), pan=0.15)
+    cfg = dict(padwave='saw', padcut=700, pad=0.1, leadwave='tri', lead=0.0, bass_pat=[(0, 3.8, 1)], basswave='sq', bass=0.16, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.8, 4500), rev_level=1.6, double=double, org1=1.0, org2=1.0, orgd=1.0, pluck=1.0, fx=1.0, crash_bars=())
+    cfg.update(p or {})
+    return image(96, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch0_img_b')
+def sketch_ch0_img_b(p=None):
+    """B 海の記憶：イのエオリア・80・4拍子・16小節（48秒）。音楽よりも「場所」の曲。水が引いて何百年も経った海の底に、海だった頃の記憶だけが漂う。
+    シンセが主役：三角波の柔らかいパッドがゆっくり揺れ、低いサイン波の持続音、コアの水晶が遠いこだまのように（ディレイで返る）。鼓動はまばら。
+    旋律は前の曲のものを、暗い三角波でゆっくり（1オクターブ下で砂の古弓が薄くなぞる）。太鼓は土の壺太鼓が1小節に2つだけ
+    【進行】i–♭VImaj7–i–♭VII ／ i–♭VImaj7–iv–V（半分の速さで和音が移る）
+    【区切り】1〜4 持続音と水晶のこだまと砂の風 → 5〜12 旋律 → 13〜16 地鳴りが来て、旋律は高い所で途切れる"""
+    prog = ['Am', 'Am', 'Fmaj7', 'Fmaj7', 'Am', 'Am', 'G', 'G', 'Am', 'Am', 'Fmaj7', 'Fmaj7', 'Dm', 'Dm', 'E', 'E']
+    mel = [(16 + q, nn, l) for q, nn, l in C0_MEL]
+
+    def extra(m, b, st, cf, cn):
+        if b % 2 == 0:
+            for q, nn in ((0, 0), (3, 2), (5.5, 1)): m.add('org2', st + q, p_core_crystal(cf[nn] * 4, 0.3 if b < 4 else 0.2), pan=(-0.5, 0.5, 0.0)[nn])
+        for q, v in ((0, 0.55), (2.5, 0.35)): m.add('orgd', st + q, p_clay_drum(v, True), pan=0.0)
+        if b % 2 == 1: m.kick('kick', st, p_heartbeat(0.7)); m.add('kick', st + 0.28, p_heartbeat(0.4, True))
+        if b in (0, 8): m.add('fx', st, p_sand_wind(16 * m.beat, 0.6), pan=rng.uniform(-0.4, 0.4))
+        if b == 12: m.add('fx', st, p_quake(6.0, 0.8))
+        if b >= 12:   # 旋律が途切れた後：古弓の低い持続音と、高い所の水晶
+            m.add('org1', st, v_dust_viol(cf[0] if cf[0] < hz('A3') else cf[0] / 2, 3.9 * m.beat, 0.6), pan=-0.2)
+            m.add('org2', st + 1, p_core_crystal(cf[1] * 4, 0.3), pan=0.4)
+
+    def double(m, q, f, l): m.add('org1', q, v_dust_viol(f / 2, l * m.beat * 0.95, 0.35), pan=-0.2)
+    cfg = dict(padwave='tri', padcut=1100, padatt=1.5, pad=0.9, leadwave='tri', lead=0.16, bright=0.5, lead_dly=0.3, bass_pat=[(0, 3.9, 1)], basswave='sq', bass=0.24,
+               kicks=[], claps=[], hat_step=0, hat=0.0, rev=(3.6, 4000), rev_level=1.9, dly_beats=1.5, double=double, org1=0.45, org2=0.5, orgd=0.45, kick=0.4, fx=0.4,
+               crash_bars=(), duck_pad=0.3)
+    cfg.update(p or {})
+    return image(80, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch0_img_c')
+def sketch_ch0_img_c(p=None):
+    """C 封印の胎動：イのフリギア・108・4拍子・16小節（36秒）。戦闘の曲らしい推進力。サイン波のキックが 1・2拍半・3拍目、土の壺太鼓の縁が8分で刻み、
+    はじく弦の音型を8分の休まない形にして（前の曲の音型の音を詰める）、暗いスーパーソウのパッドがキックで沈む。深みの角笛がラ→シ♭の呼び声。
+    旋律は前の「干上がった海の底」を、フリギア（シ♭）に寄せて砂の古弓と角笛で重ねる。勇ましくはせず、不気味に迫る
+    【進行】i–♭II–i–♭vii ／ i–♭II–♭III–♭II（前の「目覚め」の和音）
+    【区切り】1〜4 キックと刻みと角笛 → 5〜12 旋律 → 13〜16 震える弦が加わり一番強く"""
+    prog = ['Am', 'Bb', 'Am', 'Gm', 'Am', 'Bb', 'C', 'Bb'] * 2
+    mel = [(16 + q, 'Bb3' if nn == 'B3' else nn, l) for q, nn, l in C0_MEL]   # シの音をシ♭に（フリギア）
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for i, k in enumerate((1, 1, 1.5, 1, 2, 1, 1.335, 1.5)): m.add('pluck', st + i * 0.5, v_dry_pluck(root * k, (0.8 if i % 4 == 0 else 0.55) * (1.7 if b < 4 else 1)), pan=-0.2 if i % 2 else 0.1)
+        for i in range(8): m.add('orgd', st + i * 0.5, p_clay_drum((0.35 if i % 2 else 0.2) * (1.6 if b < 4 else 1), False), pan=0.3)
+        for q in (1, 3): m.add('orgd', st + q, p_clay_drum(0.5, True))
+        if b >= 12:
+            for j, f in enumerate(cf[:3]): m.add('org2', st, v_shiver_strings(f * 2, 3.95 * m.beat, 0.4), pan=(-0.45, 0.0, 0.45)[j])
+        if b in (0, 8):
+            m.add('org2', st, v_abyss_horn(hz('A2'), 3.0 * m.beat, 0.6), pan=0.25)
+            m.add('org2', st + 4, v_abyss_horn(hz('A2'), 1.4 * m.beat, 0.55), pan=0.25); m.add('org2', st + 6, v_abyss_horn(hz('Bb2'), 2.4 * m.beat, 0.6), pan=0.25)
+        if b == 8: m.add('fx', st, p_quake(5.0, 0.6))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        m.add('org1', q, v_dust_viol(f, d, 0.6), pan=-0.15)
+        if q >= 32: m.add('org1', q, v_abyss_horn(f / 2, d, 0.4), pan=0.2)
+    cfg = dict(padwave='saw', padcut=1000, pad=0.2, leadwave='tri', lead=0.0, bass_pat=[(0, 0.9, 1), (1.5, 0.4, 1), (2, 0.9, 1), (3.5, 0.4, 1)], bass=0.3,
+               kicks=[0, 1.5, 2], claps=[], hat_step=0, hat=0.0, kick=0.5, rev=(2.2, 4500), rev_level=1.4, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4,
+               crash_bars=(), duck_pad=0.5)
+    cfg.update(p or {})
+    return image(108, 4, prog, mel, cfg, extra)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
