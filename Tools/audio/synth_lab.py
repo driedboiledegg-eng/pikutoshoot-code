@@ -4671,6 +4671,70 @@ def sketch_ch10_boss12_f(p=None):
     return image(176, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 10章ステージ12のボス（白陽：太陽の精霊）の完成版（2026-11-11 開発者：「A（正午の陽光）の曲にハモリの合唱と月の雰囲気を足して」）━━━━━━━━━━
+S12_SUN = [(0, 'F#5', 1), (1, 'D5', 1), (2, 'B4', 1), (3, 'C#5', 1), (4, 'E#5', 1), (5, 'F#5', 3), (8, 'B5', 2), (10, 'A5', 1), (11, 'G5', 1), (12, 'A#5', 2), (14, 'F#5', 2),
+           (16, 'D5', 1), (17, 'F#5', 1), (18, 'B5', 2), (20, 'C6', 2), (22, 'G5', 1), (23, 'E5', 1), (24, 'F#5', 2), (26, 'D5', 1), (27, 'B4', 1), (28, 'C#5', 2), (30, 'A#4', 2)]
+S12_MOON = [(0, 'A4', 1), (1, 'E5', 1), (2, 'A5', 1), (3, 'B5', 1), (4, 'C6', 2), (6, 'B5', 1), (7, 'G5', 1), (8, 'A5', 3), (11, 'E5', 1), (12, 'F5', 2), (14, 'E5', 2)]   # 5章の月の動機（イの短調）
+
+
+@song('bgm_boss_ch10_s12')
+def bgm_boss_ch10_s12(p=None):
+    """正午の陽光（10章ステージ12のボス 白陽・太陽の精霊）：ロの短調→嬰ハの短調・136・4拍子・36小節（約64秒）。案A「正午の陽光」に、ハモリの合唱と、姉の玲月（5章の月の少女）の月の動機を足した。天体の運行（120）から2秒で切り替わる。
+    【進行と感情】
+      前奏 1〜4      i–i–♭VI–V7：大剣の一撃（低い金管とティンパニ）、合唱の和音、銅鑼
+      太陽 5〜12     i–V/V（C♯7）–iv7–V7 ／ i–♭II（ナポリ）–♭VImaj7–V7：金管とテルミンが太陽の動機を高らかに。合唱が3声でハモる
+      月 13〜20      i–IIImaj7–i–iv ／ i–IIImaj7–V/V–V7：打ち込みが引き、低い星の鐘。合唱（ウー）と弦が姉の月の動機を（昇って満ち、降りて欠ける）。2回目は金管が低く太陽の動機を重ねる（同じ血を分けた月と太陽）
+      太陽 21〜28    太陽の主題を1音上（嬰ハの短調）で
+      月と太陽 29〜36 i–IIImaj7–V/V–V7 ／ i–IIImaj7–V/V–IV7（F♯7 でロの短調へ戻る）：合唱（アー）が月の動機を全ての声で、金管が太陽の動機を重ねて頂点へ
+    【旋律】太陽の動機（5–3–1–2–♯4–5：降りて、増4度を通って昇り直す）と、それを逆さにした姉の月の動機
+    【音色】暗いスーパーソウ（下支え）・サイン波のキック。10章の楽器：星のテルミン・魔力の声・血の脈・星の鐘（低く）・逆回しの風。章の外から：ホルン・トロンボーン・トランペット・ティンパニ・トレモロの弦・弦の合奏・合唱・銅鑼"""
+    import make_bgm as OB
+    prog = (['Bm', 'Bm', 'G', 'F#7'] + ['Bm', 'C#7', 'Em7', 'F#7', 'Bm', 'C', 'Gmaj7', 'F#7'] + ['Bm', 'Dmaj7', 'Bm', 'Em', 'Bm', 'Dmaj7', 'C#7', 'F#7']
+            + ['C#m', 'D#7', 'F#m7', 'G#7', 'C#m', 'D', 'Amaj7', 'F#7'] + ['C#m', 'Emaj7', 'D#7', 'G#7', 'C#m', 'Emaj7', 'D#7', 'F#7'])
+    moon_b = [(q, _tpn(nn, 2), l) for q, nn, l in S12_MOON]
+    moon_c = [(q, _tpn(nn, 4), l) for q, nn, l in S12_MOON]
+    moon_c_end = moon_c[:-2] + [(12, 'C#6', 2), (14, 'A#5', 2)]   # 最後は F♯7 に合わせてロの短調へ
+    mel = ([(16 + q, nn, l) for q, nn, l in S12_SUN] + [(48 + q, nn, l) for q, nn, l in moon_b] + [(64 + q, nn, l) for q, nn, l in moon_b]
+           + [(80 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in S12_SUN] + [(112 + q, nn, l) for q, nn, l in moon_c] + [(128 + q, nn, l) for q, nn, l in moon_c_end])
+    sun_low = [(0, 7, 2), (2, 3, 2), (4, 0, 2), (6, 2, 2), (8, 6, 2), (10, 7, 6)]   # 太陽の動機（根からの半音）：金管が低く長く
+
+    def extra(m, b, st, cf, cn):
+        moon, last = 12 <= b < 20, b >= 28
+        if moon:   # 月：打ち込みが引く
+            m.add('orgd', st, OB.timpani(cf[0], 0.4)); m.add('orgd', st, p_blood_pulse(0.5))
+            for j, f in enumerate(cf[:3]): m.add('org2', st, OB.strings(f * 2, 3.9 * m.beat, 0.3), pan=(-0.3, 0.0, 0.3)[j])
+            if b % 2 == 0: m.add('org2', st, p_star_bell(cf[0] * 2, 0.3), pan=-0.3)
+        else:
+            for q, v in ((0, 0.55), (2.5, 0.45)): _brass_chord(m, st + q, cf, 0.5 * m.beat, v * (0.85 if last else 1)); m.add('orgd', st + q, OB.timpani(cf[0], v + 0.05))   # 大剣の一撃
+            for q in (0, 1.5): m.add('orgd', st + q, p_blood_pulse(0.6))
+            for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 3.9 * m.beat, 0.28), pan=0.3)
+        if b < 4: harm_choir(m, 'org1', st, cf[2] * 2, cf, 3.9 * m.beat, 0.7, 'a')
+        if b in (16, 28, 32):   # 太陽の動機を金管が低く（月と重なる）
+            root = hz(('B3', 'C#4', 'C#4')[(16, 28, 32).index(b)])
+            for q, k, l in sun_low:
+                f = root * 2 ** (k / 12); m.add('org2', st + q, OB.horns(f, l * m.beat * 0.95, 0.38), pan=-0.15); m.add('org2', st + q, OB.trombone(f / 2, l * m.beat * 0.95, 0.32), pan=-0.25)
+        if b % 4 == 3 and not moon:
+            m.add('fx', st + 2, p_rev_swell(2 * m.beat, 0.5))
+            for i in range(6): m.add('orgd', st + 2.5 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b in (0, 20, 28): m.add('orgd', st, OB.gong(0.5))
+
+    def double(m, q, f, l):
+        tones = chord(prog[int(q // 4)])
+        if 48 <= q < 80 or q >= 112:   # 月の動機：合唱と弦（1オクターブ下）
+            first = q < 64
+            harm_choir(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, _choir_vel(f / 2) * (0.55 if first else 0.5 if q < 112 else 0.6), 'u' if q < 112 else 'a')
+            m.add('org1', q, OB.strings(f / 2, l * m.beat * 0.95, 0.35), pan=0.2); m.add('org1', q, v_ether_voice(f / 2, l * m.beat * 0.95, 0.4, 'u'), pan=-0.2)
+            return
+        m.add('org1', q, v_theremin(f, l * m.beat * 0.95, 0.3, slide=-2 if l >= 2 else 0), pan=0.2)
+        m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.45), pan=-0.15); m.add('org1', q, OB.trumpet(f / 2, l * m.beat * 0.95, 0.32), pan=0.15)
+        m.add('org1', q, OB.trombone(f / 4, l * m.beat * 0.95, 0.3), pan=-0.25)
+        harm_choir(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, _choir_vel(f / 2) * 0.4, 'a')   # ハモリの合唱
+    cfg = dict(padwave='saw', padcut=1400, leadwave='saw', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.25, kicks=[0, 2.5], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.4, orgd=0.5, pad=0.22, fx=0.4, crash_bars=(4, 20, 28), rev_level=1.6)
+    cfg.update(p or {})
+    return image(136, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
