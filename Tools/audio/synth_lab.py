@@ -5918,6 +5918,66 @@ def sketch_ch11_boss4_c(p=None):
     return image(150, 5, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章ステージ4のボス（英霊の将軍と旗手）の完成版（2026-11-11 開発者が案A を選んだ）━━━━━━━━━━
+@song('bgm_boss_ch11_s4')
+def bgm_boss_ch11_s4(p=None):
+    """将軍の号令（11章ステージ4のボス 英霊の将軍と旗手）：ハの短調→ニの短調・132・4拍子・36小節（約65秒）。案A「将軍の号令」。英霊の軍勢（100・4拍子）から2秒で切り替わる（軍の小太鼓の16分の行進で、はっきり違うリズムに）。
+    【進行と感情】
+      前奏 1〜4      i–i–♭VI–V：銅鑼、低い金管の和音、合唱の和音、旗手のトランペットの号令、小太鼓の連打
+      将軍 5〜12     i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7（5度ずつ巡る）：将軍の旋律をホルン・トロンボーン・手回しの弦の3つで重ね、合唱が3声でハモる
+      旗手 13〜20    i–♭VI–iv–♭II（ナポリ）／ i–iv–♭II–V：旗手のトランペットが旋律を高く掲げ、合唱が支える
+      将軍 21〜28    将軍の主題を1音上（ニの短調）で
+      一騎打ち 29〜36 i–♭VI–iv–♭II ／ i–iv–V7–IV7（G7 でハの短調へ戻る）：金管3つと合唱の全員で頂点へ
+    【旋律】G4–G4–C5–E♭5–G5 の付点の号令。旗手は G5→A♭5→D♭6、一騎打ちは D6 まで
+    【音色】ホルン・トロンボーン・トランペット（旗手）・軍の小太鼓・ティンパニ・戦太鼓・銅鑼（章の外）。手回しの弦・英霊の合唱（3声）・鎮魂の鐘（11章）"""
+    import make_bgm as OB
+    gen = ['Cm', 'Fm7', 'Bb7', 'Ebmaj7', 'Abmaj7', 'Dm7b5', 'G7', 'G7']
+    prog = (['Cm', 'Cm', 'Ab', 'G'] + gen + ['Cm', 'Ab', 'Fm', 'Db', 'Cm', 'Fm', 'Db', 'G'] + ['Dm', 'Gm7', 'C7', 'Fmaj7', 'Bbmaj7', 'Em7b5', 'A7', 'A7']
+            + ['Dm', 'Bb', 'Gm', 'Eb', 'Dm', 'Gm', 'A7', 'G7'])
+    m1 = [(0, 'G4', 0.75), (0.75, 'G4', 0.25), (1, 'C5', 1), (2, 'Eb5', 1), (3, 'G5', 1), (4, 'Ab5', 2), (6, 'G5', 1), (7, 'F5', 1),
+          (8, 'D5', 0.75), (8.75, 'D5', 0.25), (9, 'F5', 1), (10, 'Ab5', 1), (11, 'Bb5', 1), (12, 'G5', 3), (15, 'D5', 1),
+          (16, 'C5', 1), (17, 'Eb5', 1), (18, 'G5', 1), (19, 'C6', 1), (20, 'Ab5', 2), (22, 'F5', 1), (23, 'D5', 1), (24, 'B4', 1), (25, 'D5', 1), (26, 'F5', 1), (27, 'Ab5', 1), (28, 'G5', 2), (30, 'D5', 1), (31, 'B4', 1)]
+    flag = [(0, 'G5', 1.5), (1.5, 'Eb5', 0.5), (2, 'C5', 1), (3, 'Eb5', 1), (4, 'Ab5', 3), (7, 'G5', 1), (8, 'F5', 1), (9, 'Ab5', 1), (10, 'C6', 2), (12, 'Db6', 2), (14, 'Ab5', 2),
+            (16, 'G5', 1), (17, 'C6', 1), (18, 'G5', 2), (20, 'Ab5', 1), (21, 'F5', 1), (22, 'C5', 2), (24, 'F5', 1), (25, 'Ab5', 1), (26, 'Db6', 2), (28, 'B5', 2), (30, 'G5', 1), (31, 'D5', 1)]
+    duel = [(0, 'D5', 0.75), (0.75, 'D5', 0.25), (1, 'A5', 1), (2, 'D6', 2), (4, 'C6', 1), (5, 'Bb5', 1), (6, 'F5', 2), (8, 'G5', 1), (9, 'Bb5', 1), (10, 'D6', 1), (11, 'C6', 1), (12, 'Bb5', 2), (14, 'G5', 2),
+            (16, 'F5', 1), (17, 'A5', 1), (18, 'D6', 2), (20, 'D6', 1.5), (21.5, 'C6', 0.5), (22, 'Bb5', 2), (24, 'C#6', 2), (26, 'A5', 1), (27, 'E5', 1), (28, 'D5', 1), (29, 'F5', 1), (30, 'G5', 1), (31, 'B4', 1)]
+    mel = ([(16 + q, nn, l) for q, nn, l in m1] + [(48 + q, nn, l) for q, nn, l in flag] + [(80 + q, _tpn(nn, 2), l) for q, nn, l in m1] + [(112 + q, nn, l) for q, nn, l in duel])
+
+    def extra(m, b, st, cf, cn):
+        intro, flg, duel_ = b < 4, 12 <= b < 20, b >= 28
+        k = 0.7 if flg else 1.0
+        for i, v in enumerate((0.3, 0.1, 0.15, 0.1, 0.25, 0.1, 0.15, 0.12, 0.3, 0.1, 0.15, 0.1, 0.25, 0.15, 0.2, 0.18)): m.add('orgd', st + i * 0.25, OB.snare(v * k), pan=0.15)   # 行進
+        m.add('orgd', st, OB.timpani(cf[0], 0.55)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.4)); m.add('orgd', st, OB.war_drum(0.45))
+        m.add('org2', st, v_hurdy(cf[0], 3.9 * m.beat, 0.35), pan=-0.2)
+        if intro:
+            _brass_chord(m, st, cf, 3.8 * m.beat, 0.35); harm_specter(m, 'org1', st, cf[0] * 2, cf, 3.9 * m.beat, 0.8, 'a')
+        else:
+            for q in (2.5, 3.5): _brass_chord(m, st + q, cf, 0.45 * m.beat, 0.35 * k)
+        if (b % 2 == 1 and not flg) or intro:   # 旗手の号令
+            f = cf[0] * 2
+            while f > hz('C5'): f /= 2
+            for q, kk in ((2, 1), (2 + 1 / 3, 1), (2 + 2 / 3, 1), (3, 1.5)): m.add('org2', st + q, OB.trumpet(f * kk, (0.3 if q < 3 else 0.9) * m.beat, 0.3), pan=0.4)
+        if b == 3:
+            for i in range(8): m.add('orgd', st + 2 + i * 0.25, OB.snare(0.15 + 0.03 * i), pan=0.15)
+        if b in (0, 12, 20, 28): m.add('orgd', st, OB.gong(0.5))
+        if b >= 20: m.add('org2', st, p_requiem_bell(cf[0], 0.25), pan=-0.35)
+
+    def double(m, q, f, l):
+        tones = chord(prog[int(q // 4)])
+        if 48 <= q < 80:   # 旗手：トランペットが旋律を掲げる
+            m.add('org1', q, OB.trumpet(f / 2, l * m.beat * 0.95, 0.45), pan=0.3); m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.25), pan=-0.15)
+            harm_specter(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, 0.6, 'a')
+            return
+        m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.45), pan=-0.15); m.add('org1', q, OB.trombone(f / 4, l * m.beat * 0.95, 0.35), pan=-0.3)
+        if q >= 112: m.add('org1', q, OB.trumpet(f / 2, l * m.beat * 0.95, 0.3), pan=0.3)
+        else: m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.35, drone=False), pan=0.15)
+        harm_specter(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, 0.5 if q < 112 else 0.55, 'o' if f < hz('A5') else 'a')
+    cfg = dict(padwave='saw', padcut=1200, leadwave='saw', lead=0.0, bright=0.55, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5500), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(4, 20, 28), rev_level=1.6)
+    cfg.update(p or {})
+    return image(132, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
