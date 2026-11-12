@@ -10826,6 +10826,73 @@ def sketch_ch2_prince_c(p=None):
     return image(172, 3, prog, mel, cfg, extra)
 
 
+@song('bgm_boss_ch2_s12')
+def bgm_boss_ch2_s12(p=None):
+    """写しの円陣（2章ステージ12・世界樹のボス「エルフの王子の分身」。2章の最後のボス）：ホの短調→嬰ヘの短調・144・4拍子・36小節（60秒）。試作A から仕上げた（2026-11-12）。
+    開発者「もう少し威厳のある感じと、魔法の優雅さ、剣の機敏さを表して」→ 区切りごとに3つをはっきり分けた
+    【進行と感情】
+      威厳 1〜4    i–♭VI–iv–V7：王の入場。半分の速さに感じる重さ、金管の低い和音、ティンパニの連打、王家の喇叭の付点のファンファーレ、合唱がふくらむ（世界樹の加護）
+      剣 5〜12     i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）：写し（幻の弦）が王子の旋律を左・真ん中・右で同時に。写しが16分で駆け、細剣が2つ続けて空を切る
+      魔法 13〜20  ♭VImaj7–iv7–ii°7–V7–♭VImaj7–♭VII7–♭IIImaj7–V7/v：太鼓が軽くなり、ハープのグリッサンド、合唱が長くなめらかな旋律を5声で、写しはふわりとずれて揺らぐ
+      剣 21〜28    1音上（嬰ヘの短調）。写しが4つに（HP 5割で写しが増える）
+      王 29〜36    嬰ヘの短調で、王家の喇叭とホルンが旋律を堂々と、金管の和音、写しの駆け足と合唱が全部。B7（ホの短調の V）で頭へ
+    【空間】喇叭と金管と合唱は奥で響き、写しは左右と真ん中に広がり、太鼓は手前。キックでパッドが呼吸する
+    【この王子だけの楽器】幻の弦（写し）・王家の細剣・王家の喇叭"""
+    import make_bgm as OB
+    P = [_tpc(c, -5) for c in P_AMIN]
+    P2 = [_tpc(c, 2) for c in P]
+    magic = ['Cmaj7', 'Am7', 'F#m7b5', 'B7', 'Cmaj7', 'D7', 'Gmaj7', 'C#7']
+    prog = ['Em', 'C', 'Am', 'B7'] + P + magic + P2 + P2[:7] + ['B7']
+    m1 = _tp(C2P_MEL, -5)
+    clones = [(16 + q, nn, l) for q, nn, l in m1] + [(80 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    mmel = [(48, 'B4', 4), (52, 'C5', 2), (54, 'E5', 2), (56, 'A4', 4), (60, 'D#5', 2), (62, 'F#5', 2), (64, 'E5', 4), (68, 'F#5', 2), (70, 'D5', 2), (72, 'B4', 4), (76, 'E#5', 2), (78, 'G#4', 2)]
+    royal = [(112 + q, _tpn(nn, -3), l) for q, nn, l in C2P_MEL if q < 28] + [(140, 'D#5', 2), (142, 'F#5', 2)]
+    fanfare = [(0, 'B4', 0.75), (0.75, 'B4', 0.25), (1, 'E5', 1.5), (2.5, 'D5', 0.5), (3, 'B4', 1), (4, 'C5', 0.75), (4.75, 'C5', 0.25), (5, 'E5', 1), (6, 'G5', 2),
+               (8, 'A4', 0.75), (8.75, 'A4', 0.25), (9, 'C5', 1), (10, 'E5', 2), (12, 'D#5', 0.75), (12.75, 'D#5', 0.25), (13, 'F#5', 1), (14, 'B4', 2)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3 if b < 28 else 4
+        root = chord(cn, 2)[0]
+        if sec == 0:   # 威厳：半分の速さ
+            m.kick('kick', st, d_kick(0.9)); m.add('fx', st, p_root_drum(0.6), pan=-0.1)
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, OB.timpani(root, 0.1 + 0.04 * i))
+            _brass_chord(m, st, chord(cn, 2), 3.9 * m.beat, 0.4)
+            harm_elf5(m, 'org2', st, cf[1] * 2 if cf[1] * 2 <= hz('D5') else cf[1], cf, 3.9 * m.beat, 0.6)
+        elif sec == 2:   # 魔法：軽い太鼓・ハープ・合唱
+            for q in (0, 2): m.kick('kick', st + q, d_kick(0.6))
+            for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_seed_rattle(0.2), pan=0.4)
+            if b % 2 == 0: _harp_gliss(m, 'pluck', st, [f * 2 for f in cf] + [f * 4 for f in cf], b % 4 == 0, 0.1, 0.45, pan=(-0.4, 0.4)[b // 2 % 2])
+            if b % 2 == 0: m.add('fx', st, OB.timpani(root, 0.25))
+        else:   # 剣と王：重い太鼓・写しの駆け足・細剣
+            for q in (0, 1.5, 2.5): m.kick('kick', st + q, d_kick(0.85)); m.add('fx', st + q, p_root_drum(0.5), pan=-0.1)
+            m.add('fx', st, OB.timpani(root, 0.4))
+            for q in (1, 3): m.add('fx', st + q, p_bark_drum(0.4, False), pan=0.35)
+            tones = [f * 2 for f in cf] + [f * 4 for f in cf][:2]
+            for i, k in enumerate((0, 1, 2, 3, 4, 3, 2, 1) * 2): m.add('org1', st + i * 0.25, v_phantom_viol(tones[k], 0.24 * m.beat, 0.22 if i % 4 else 0.3, 0.5), pan=-0.6 if i % 2 else 0.6)
+            for q in ((1.75, 2.0) if b % 2 == 0 else (3.5, 3.75)): m.add('fx', st + q, p_rapier(0.4), pan=(-0.5, 0.5)[int(q * 4) % 2])
+            if sec == 4 and b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.3)
+            if sec == 4 and b % 4 == 0: harm_elf5(m, 'org2', st, cf[1] * 2 if cf[1] * 2 <= hz('D5') else cf[1], cf, 15.6 * m.beat, 0.55)
+        if b in (3, 11, 19, 27): m.add('fx', st, d_riser(4 * m.beat, 0.22))
+        if b in (4, 20, 28): m.add('fx', st, OB.gong(0.35))
+        if b == 0:
+            for q, nn, l in fanfare: m.add('org2', q, v_royal_trumpet(hz(nn), l * m.beat * 0.95, 0.65), pan=0.2)
+            for q, nn, l in clones:
+                _phantom_canon(m, q, hz(nn), l, 3 if q < 80 else 4, 0.0, 1.0)
+                if q % 8 >= 4: m.add('org2', q, v_royal_trumpet(hz(nn), l * m.beat * 0.95, 0.3), pan=0.2)
+            for q, nn, l in mmel:
+                harm_elf5(m, 'org2', q, hz(nn), chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.9, 'u')
+                _phantom_canon(m, q, hz(nn), l, 3, 0.5, 0.45)
+            for q, nn, l in royal:
+                m.add('org2', q, v_royal_trumpet(hz(nn), l * m.beat * 0.95, 0.55), pan=0.2); m.add('org2', q, OB.horns(hz(nn) / 2, l * m.beat * 0.95, 0.3), pan=-0.3)
+                _phantom_canon(m, q, hz(nn), l, 4, 0.0, 0.6)
+
+    cfg = dict(padwave='saw', padcut=1200, pad=0.3, duck_pad=0.5, leadwave='tri', lead=0.0, bass_pat=[(0, 1.4, 1), (1.5, 0.9, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.8, 5000), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, pluck=0.4, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(144, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 20, 28])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
