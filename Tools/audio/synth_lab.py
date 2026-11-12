@@ -8432,6 +8432,64 @@ def sketch_ch0_boss_c(p=None):
     return image(112, 4, prog, mel, cfg, extra)
 
 
+def _up2(c):
+    """和音の名前を1音（全音）上へ（'Bbmaj7' → 'Cmaj7'）"""
+    i = 2 if len(c) > 1 and c[1] in '#b' else 1
+    return _tpn(c[:i] + '4', 2)[:-1] + c[i:]
+
+
+C0B_THEME = [[('A4', 2), ('D5', 1)], [('F5', 3)], [('E5', 2), ('C5', 1)], [('A4', 3)], [('D5', 2), ('F5', 1)], [('E5', 2), ('Bb4', 1)], [('C#5', 3)], [('E5', 3)],
+             [('F5', 2), ('D5', 1)], [('Eb5', 2), ('G5', 1)], [('E5', 3)], [('C#5', 3)]]
+C0B_VOW = [[('D5', 3)], [('Bb4', 2), ('D5', 1)], [('G4', 3)], [('A4', 2), ('C#5', 1)], [('F5', 3)], [('Eb5', 2), ('D5', 1)], [('C#5', 3)], [('E5', 3)]]
+
+
+@song('bgm_boss_ch0_s3')
+def bgm_boss_ch0_s3(p=None):
+    """封印の番人（0章ステージ3のボス「見回り兵」。1章からは強化された雑魚として出る）：ニの短調→ホの短調・3拍子・156・48小節（約55秒）。試作B から仕上げた（2026-11-12）。
+    目覚め（92・4拍子）から2秒で切り替わり、3拍子ではっきり変わる。言い伝えを守り続けた村の番人が、本当に目覚めた物に初めて出会い、剣を抜く。チュートリアルのボスなので騒がしくしすぎない
+    【進行と感情】
+      構え 1〜4      i–i–♭VI–V7：ティンパニと割れ太鼓、ほら貝の和音
+      番人 5〜16     i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7（5度ずつ巡る）／ i–♭II（ナポリ）–V7–V7：旋律を古弓・ほら貝・ホルンの3つで
+      誓い 17〜24    ♭VImaj7–iv7–ii°7–V7 ／ i–♭II–V7–V7：太鼓が軽くなり、長い音の誓いの旋律（言い伝えを守る誓い）
+      番人 25〜36    1音上（ホの短調）で同じ巡り
+      誓い 37〜44    1音上で、低い金管の和音も加わり一番強く
+      戻り 45〜48    i–♭VI（ハ）–（ニの短調の）♭VImaj7–V7：ホの短調からニの短調の V へ滑って頭へ
+    【音色】0章の楽器：流木の割れ太鼓・流木の木琴（3拍の分散和音）・ほら貝・砂の古弓。章の外：ティンパニ・ホルン・チェロ・トロンボーン（ボスの格）"""
+    import make_bgm as OB
+    P = ['Dm', 'Gm7', 'C7', 'Fmaj7', 'Bbmaj7', 'Em7b5', 'A7', 'A7', 'Dm', 'Eb', 'A7', 'A7']
+    S = ['Bbmaj7', 'Gm7', 'Em7b5', 'A7', 'Dm', 'Eb', 'A7', 'A7']
+    prog = ['Dm', 'Dm', 'Bb', 'A7'] + P + S + [_up2(c) for c in P] + [_up2(c) for c in S] + ['Em', 'C', 'Bbmaj7', 'A7']
+    up = lambda rows: [[(_tpn(nn, 2), l) for nn, l in r] for r in rows]
+    end = [[('E5', 2), ('G5', 1)], [('E5', 3)], [('D5', 2), ('F5', 1)], [('C#5', 3)]]
+    mel = _bar3_mel(C0B_THEME, 4) + _bar3_mel(C0B_VOW, 16) + _bar3_mel(up(C0B_THEME), 24) + _bar3_mel(up(C0B_VOW), 36) + _bar3_mel(end, 44)
+
+    def sec_of(b): return 0 if b < 4 else 1 if b < 16 else 2 if b < 24 else 1 if b < 36 else 3 if b < 44 else 4
+
+    def extra(m, b, st, cf, cn):
+        sec = sec_of(b); root = chord(cn, 2)[0]
+        m.add('orgd', st, OB.timpani(root, 0.55 if sec != 2 else 0.4))
+        m.add('orgd', st, p_slit_drum(0.6 if sec != 2 else 0.4, root * 2, 0))
+        if sec != 2:
+            for q in (1, 2): m.add('orgd', st + q, p_slit_drum(0.35, root * 2, 1), pan=0.2)
+        else: m.add('orgd', st + 2, p_slit_drum(0.3, root * 2, 1), pan=0.2)
+        if sec == 0 and b >= 2:
+            for q in (1, 2): m.add('orgd', st + q, OB.timpani(root, 0.3 + 0.1 * q))
+        for i, k in enumerate((0, 1, 2, 1, 2, 1)): m.add('pluck', st + i * 0.5, v_drift_marimba(cf[k] * 2, 0.6 if i == 0 else 0.45), pan=-0.25 if i % 2 else 0.25)
+        m.add('org2', st, OB.cello(root, 2.9 * m.beat, 0.3), pan=-0.1)
+        if sec == 0:
+            for j, f in enumerate(cf[:3]): m.add('org2', st, v_conch(f if f < hz('C4') else f / 2, 2.9 * m.beat, 0.7), pan=(-0.3, 0.0, 0.3)[j])
+            _brass_chord(m, st, chord(cn, 2), 2.9 * m.beat, 0.3)
+        if sec in (3, 4) and b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 5.8 * m.beat, 0.3)
+
+    def double(m, q, f, l):
+        sec = sec_of(int(q // 3))
+        _c0_boss_layers(m, q, f, l, chord(prog[int(q // 3)]), {2: 1.15, 3: 1.1, 4: 1.1}.get(sec, 1.0))
+    cfg = dict(padwave='saw', padcut=1200, pad=0.18, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1)], basswave='sq', bass=0.22, kicks=[0], kick=0.4,
+               claps=[], hat_step=0, hat=0.0, rev=(2.4, 5000), rev_level=1.5, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(4, 24))
+    cfg.update(p or {})
+    return image(156, 3, prog, mel, cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
