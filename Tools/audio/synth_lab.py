@@ -5050,6 +5050,108 @@ def bgm_battle_ch11_field(p=None):
     return image(100, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章ステージ3・5（崩れた砦・塹壕の跡）の試作：半分崩れた石の砦（死者を呼ぶ灯籠を3つ壊すまで英霊が湧き続ける）、土の塹壕と木の杭。
+# 11章の決まり：統率のとれた合奏、楽器が少しずつ加わる（蘇って増える）━━━━━━━━━━
+@song('sketch_ch11_fort_a')
+def sketch_ch11_fort_a(p=None):
+    """A 砦の守り：ニの短調・120・4拍子・16小節。手回しの弦が低く1小節の刻み（同じ形を繰り返す守りの陣）を弾き、錆びた軍鼓が16分の連打で攻め寄せる。4小節ごとに加わる：英霊の合唱の短い掛け声（1拍目と2拍半に全員そろって）とラッパの号令 → 手回しの弦の旋律と骨の鳴子 → 合唱が旋律を3声で、鎮魂の鐘。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V ／ iv–♭II（ナポリ）–V–V：崩れた砦を、昔の兵が今も守り続ける
+    【旋律】A5→G5→F5→D5 と下りて G5 へ。C6 まで、最後は E5（V の音）で頭へ
+    【音色】手回しの弦（刻みと旋律）・英霊の合唱（掛け声と3声）・亡霊のラッパ・錆びた軍鼓（連打）・葬送の大太鼓・骨の鳴子・鎮魂の鐘"""
+    prog = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Dm', 'Gm', 'A', 'Bb', 'C', 'Dm', 'A', 'Gm', 'Eb', 'A', 'A']
+    mel = [(32, 'A5', 1.5), (33.5, 'G5', 0.5), (34, 'F5', 1), (35, 'D5', 1), (36, 'E5', 1), (37, 'F5', 1), (38, 'G5', 2),
+           (40, 'A5', 1), (41, 'C6', 1), (42, 'A5', 2), (44, 'G5', 1), (45, 'E5', 1), (46, 'C#5', 2),
+           (48, 'D5', 1), (49, 'F5', 1), (50, 'Bb5', 2), (52, 'A5', 1), (53, 'G5', 1), (54, 'Eb5', 2), (56, 'E5', 1), (57, 'G5', 1), (58, 'C#6', 2), (60, 'A5', 2), (62, 'E5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for i, k in enumerate((0, 0, 2, 0, 1, 0, 2, 1)): m.add('org2', st + i * 0.5, v_hurdy(cf[k], 0.45 * m.beat, (0.7 if i % 4 == 0 else 0.5) * (1.7 if b < 4 else 1.3 if b < 8 else 1), drone=(i == 0)), pan=-0.15)   # 守りの刻み
+        for q, v in ((0, 0.9), (2, 0.6)): m.add('orgd', st + q, p_funeral_drum(v))
+        for i in range(16): m.add('orgd', st + i * 0.25, p_rust_drum((0.45 if i % 4 == 0 else 0.22 if i % 2 == 0 else 0.15) * (1.5 if b < 8 else 1)), pan=0.15)   # 攻め寄せる連打
+        if b >= 4:
+            for q in (0, 2.5):
+                for j, f in enumerate(cf): m.add('org2', st + q, v_specter_choir(f * 2 if j else f, 0.5 * m.beat, 0.45, 'a'), pan=(-0.3, 0.0, 0.3)[j])   # 全員そろった掛け声
+            if b % 2 == 1:
+                for q, nn, l in ((2, 'D4', 0.5), (2.5, 'A4', 0.5), (3, 'D5', 1)): m.add('org2', st + q, p_ghost_bugle(hz(nn), l * m.beat * 0.95, 0.35), pan=0.4)
+        if b >= 8 and b % 2 == 1: m.add('orgd', st + 3.5, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+        if b >= 12: m.add('org2', st, p_requiem_bell(cf[0], 0.3), pan=-0.35)
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.5), pan=0.1)
+        if q >= 48: harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.35, 'o')
+    cfg = dict(padwave='saw', padcut=900, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 0.9, 1), (1, 0.9, 1), (2, 0.9, 1), (3, 0.9, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch11_fort_b')
+def sketch_ch11_fort_b(p=None):
+    """B 灯籠の呼び声：ロの短調・12/8（付点4分の4拍子・8分＝270）・16小節。死者を呼ぶ3つの灯籠：鎮魂の鐘が小節の中で3つ鳴り、4つ目の拍は黙る（呼ばれて英霊が湧く）。4小節ごとに加わる：手回しの弦の旋律 → 英霊の合唱が3拍遅れの輪唱で → 錆びた軍鼓・骨の鳴子・ラッパ、合唱が3声で。
+    【進行と感情】i–♭VI–iv–V ／ i–♭VI–♭II（ナポリ）–V ／ i–♭III–♭VI–V ／ iv–♭II–V–V：壊すまで止まない呼び声
+    【旋律】付点4分の「F♯5–B5–A5–F♯5」。C♯6 まで、最後は A♯5（導音）で頭へ
+    【音色】鎮魂の鐘（3つの灯籠）・手回しの弦（旋律と持続音）・英霊の合唱（輪唱と3声）・葬送の大太鼓・錆びた軍鼓・骨の鳴子・亡霊のラッパ"""
+    prog = ['Bm', 'G', 'Em', 'F#', 'Bm', 'G', 'C', 'F#', 'Bm', 'D', 'G', 'F#', 'Em', 'C', 'F#', 'F#']
+    rows = [[('F#5', 3), ('B5', 3), ('A5', 3), ('F#5', 3)], [('G5', 6), ('D5', 6)], [('E5', 3), ('G5', 3), ('C6', 6)], [('A#5', 6), ('F#5', 6)],
+            [('B5', 3), ('A5', 3), ('F#5', 6)], [('A5', 3), ('F#5', 3), ('D5', 6)], [('B5', 3), ('D5', 3), ('G5', 6)], [('C#6', 6), ('A#5', 6)],
+            [('G5', 3), ('B5', 3), ('E5', 6)], [('G5', 3), ('C6', 3), ('E5', 6)], [('F#5', 6), ('A#5', 6)], [('C#6', 6), ('A#5', 6)]]
+    mel = [(48 + q, nn, l) for q, nn, l in _rows12(rows)]
+
+    def extra(m, b, st, cf, cn):
+        for q, k in ((0, 0), (3, 2), (6, 1)): m.add('org2', st + q, p_requiem_bell(cf[k], 0.7 if b < 4 else 0.35), pan=(-0.35, 0.0, 0.35)[k])   # 3つの灯籠
+        for q, v in ((0, 0.9), (6, 0.6)): m.add('orgd', st + q, p_funeral_drum(v))
+        m.add('org2', st, v_hurdy(cf[0], 11.8 * m.beat, 1.3 if b < 4 else 0.5), pan=-0.15)
+        if b >= 12:
+            for q, v in ((0, 0.55), (2, 0.3), (3, 0.45), (5, 0.3), (6, 0.55), (8, 0.3), (9, 0.45), (11, 0.3)): m.add('orgd', st + q, p_rust_drum(v), pan=0.15)
+            if b % 2 == 1: m.add('orgd', st + 9, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+            for q, nn, l in ((9, 0, 1), (10, 2, 1), (11, 0, 1)):
+                f = cf[nn] * 2
+                while f > hz('D5'): f /= 2
+                m.add('org2', st + q, p_ghost_bugle(f, l * m.beat * 0.9, 0.3), pan=0.4)
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.85 if q < 96 else 0.65), pan=0.1)
+        if 96 <= q < 144: m.add('org1', q + 3, v_specter_choir(f / 2, l * m.beat * 0.95, 0.35, 'o'), pan=-0.3)   # 輪唱
+        if q >= 144: harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 12)]), l * m.beat * 0.95, 0.45, 'o')
+    cfg = dict(padwave='saw', padcut=900, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 2.8, 1), (6, 2.8, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(270, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch11_fort_c')
+def sketch_ch11_fort_c(p=None):
+    """C 塹壕の跡：トの短調・92・4拍子・16小節。低音が G→F→E♭→D と沈む嘆き。最初は塹壕で息をひそめる：手回しの弦の持続音、英霊の合唱の低いハミング、大太鼓が心臓のようにまばらに。4小節ごとに加わる：手回しの弦の旋律と軍鼓 → 合唱が旋律を3声で、骨の鳴子 → 突撃の行進（軍鼓の付点・ラッパが長い音を重ねる・鎮魂の鐘）。
+    【進行と感情】i–♭VII–♭VI–V（ラメント）×2 ／ iv–i–♭II（ナポリ）–V ／ i–♭VII–♭VI–V：土の塹壕で待ち続け、号令で一斉に飛び出す
+    【旋律】D5–E♭5–D5–B♭4 と低くつぶやき、F5・G5 へ。9〜12小節は C6 まで
+    【音色】手回しの弦（旋律と持続音）・英霊の合唱（ハミングと3声）・葬送の大太鼓・錆びた軍鼓・骨の鳴子・亡霊のラッパ・鎮魂の鐘"""
+    prog = ['Gm', 'F', 'Eb', 'D', 'Gm', 'F', 'Eb', 'D', 'Cm', 'Gm', 'Ab', 'D', 'Gm', 'F', 'Eb', 'D']
+    theme = [(0, 'D5', 1.5), (1.5, 'Eb5', 0.5), (2, 'D5', 1), (3, 'Bb4', 1), (4, 'C5', 1), (5, 'D5', 1), (6, 'F5', 2), (8, 'G5', 1.5), (9.5, 'F5', 0.5), (10, 'Eb5', 1), (11, 'C5', 1), (12, 'D5', 3), (15, 'A4', 1)]
+    other = [(0, 'Eb5', 1), (1, 'G5', 1), (2, 'C6', 2), (4, 'Bb5', 1), (5, 'G5', 1), (6, 'D5', 2), (8, 'Eb5', 1), (9, 'Ab5', 1), (10, 'C6', 2), (12, 'A5', 2), (14, 'F#5', 2)]
+    mel = [(16 + q, nn, l) for q, nn, l in theme] + [(32 + q, nn, l) for q, nn, l in other] + [(48 + q, nn, l) for q, nn, l in theme]
+
+    def extra(m, b, st, cf, cn):
+        march = b >= 12
+        m.add('orgd', st, p_funeral_drum(1.0 if b < 4 else 0.8)); m.add('orgd', st + (2 if march else 0.4), p_funeral_drum(0.6))   # 心臓のように → 行進
+        if b < 4:
+            m.add('org2', st, v_hurdy(cf[0], 3.9 * m.beat, 0.7), pan=-0.15)
+            harm_specter(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.5, 'u')   # 低いハミング
+        if 4 <= b < 12:
+            for q, v in ((0, 0.4), (2, 0.35), (3, 0.25)): m.add('orgd', st + q, p_rust_drum(v), pan=0.15)
+        if b >= 8 and b % 2 == 1: m.add('orgd', st + 3, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+        if march:
+            for q, v in ((0, 0.55), (1, 0.3), (1.5, 0.45), (2, 0.5), (3, 0.3), (3.5, 0.45)): m.add('orgd', st + q, p_rust_drum(v), pan=0.15)
+            m.add('org2', st, p_requiem_bell(cf[0], 0.3), pan=-0.35)
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.8 if q < 32 else 0.6), pan=0.1)
+        if q >= 32: harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.5 if q < 48 else 0.4, 'o')
+        if q >= 48 and l >= 1.5: m.add('org1', q, p_ghost_bugle(f / 2, l * m.beat * 0.95, 0.3), pan=0.4)
+    cfg = dict(padwave='saw', padcut=900, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 3.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(92, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
