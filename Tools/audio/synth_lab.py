@@ -10311,7 +10311,7 @@ def _midi_hz(k):
     return 440.0 * 2 ** ((k - 69) / 12)
 
 
-def _free_fife(m, st, root_midi, tones, kind, vel=1.0, scale=(0, 2, 3, 5, 7, 8, 10)):
+def _free_fife(m, st, root_midi, tones, kind, vel=1.0, scale=(0, 2, 3, 5, 7, 8, 10), track='org1', pan=0.3):
     """風の横笛が自由に戦う1小節（4拍）。kind：run＝矢のように駆け上がって高く伸ばす・fall＝高い所から駆け下りる・trill＝トリルから跳ぶ・hold＝下からすくって長く・call＝跳ねる呼び声"""
     sc = sorted({root_midi + 12 * o + s for o in range(-1, 3) for s in scale})
     sc = [k for k in sc if 62 <= k <= 81]   # D4〜A5
@@ -10336,7 +10336,7 @@ def _free_fife(m, st, root_midi, tones, kind, vel=1.0, scale=(0, 2, 3, 5, 7, 8, 
     else:   # call
         lo = chord_at(64, 70)[0]; hi = chord_at(lo + 5, 79)[0]
         notes += [(0, lo, 0.4), (0.5, hi, 0.4), (1, hi, 0.9), (2, lo, 0.4), (2.5, hi, 0.4), (3, chord_at(hi + 2, 81)[0], 0.9)]
-    for q, k, l in notes: m.add('org1', st + q, v_wind_fife(_midi_hz(k), l * m.beat, (0.55 if l < 0.3 else 0.62) * vel), pan=0.3)
+    for q, k, l in notes: m.add(track, st + q, v_wind_fife(_midi_hz(k), l * m.beat, (0.55 if l < 0.3 else 0.62) * vel), pan=pan)
 
 
 def _archer_groove(m, b, st, cf, cn, swing_hits=((0, 0.55), (1.5, 0.4), (2.5, 0.45))):
@@ -10407,6 +10407,224 @@ def sketch_ch2_archer_e(p=None):
                kicks=[0, 2.5, 3.75], kick=0.4, claps=[], hat_step=0, hat=0.0, rev=(2.0, 5000), rev_level=1.3, double=double, org1=0.38, org2=0.45, orgd=0.5, pluck=0.8, fx=0.45, crash_bars=(0, 8))
     cfg.update(p or {})
     return image(138, 4, prog, mel, cfg, extra)
+
+
+@song('bgm_boss_ch2_s4')
+def bgm_boss_ch2_s4(p=None):
+    """渡しの激流（2章ステージ4・浅瀬の渡しのボス「浅瀬の弓長」）：イの短調→ロの短調・138・4拍子・32小節（約56秒）。試作E から仕上げた（2026-11-12）。
+    開発者「あまりにも平坦というか、立体感がない。8章のころに指示した曲の作り方をもう一度意識して」→ 新しい作り方の空間づくりを入れた：
+      ・前と奥：弓弦の型は響きを少なく真ん中の前に、太鼓は少し奥、角笛とホルンと合唱は響きを多く奥に、風の横笛は真ん中でピンポン・ディレイ（付点8分）が左右へ飛ぶ
+      ・左右の広がり：スーパーソウのパッドを左右に広く、シンセの細かい音型（三角波のはじき）が16分で左右に跳ぶ、矢の風切りが左右を横切る
+      ・呼吸：キックでパッドと低音と残響が沈む（サイドチェイン）
+      ・盛り上がりと引き：前奏で少しずつ加わり、ブレイクで太鼓が抜けて奥行きだけが残り、ライザーで次へ。区切りの頭に銅鑼
+    【進行と感情】
+      構え 1〜4     弓弦の型だけ → キック → 太鼓。角笛の号令。ライザー
+      激流 5〜12    i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）：全部がそろい、横笛が自由に戦う。角笛とホルンが長い旋律
+      狙い 13〜16   ♭VImaj7–iv7–♭VII–V7/v（ブレイク）：太鼓が抜け、パッドが広がり、横笛が長く伸ばした音をディレイで左右へ
+      激流 17〜24   1音上（ロの短調）。シンセの細かい音型が加わる
+      頂 25〜32     ロの短調で、ささやき合唱が旋律を5声で、横笛は駆け上がりと駆け下り。E7（イの短調の V）で頭へ
+    【この弓長だけの楽器】弓弦・狩りの角笛・矢の風切り・風の横笛"""
+    import make_bgm as OB
+    P = list(P_AMIN)
+    P2 = [_tpc(c, 2) for c in P]
+    prog = ['Am', 'Am', 'Bb', 'E7'] + P + ['Fmaj7', 'Dm7', 'G', 'F#7'] + P2 + P2[:7] + ['E7']
+    theme = _tp(C2B_MEL_C, -12)
+    mel = [(16 + q, nn, l) for q, nn, l in theme] + [(64 + q, _tpn(nn, 2), l) for q, nn, l in theme]
+    climax = [(96 + q, _tpn(nn, 2), l) for q, nn, l in C2B_MEL_C if q < 28] + [(124, 'G#4', 2), (126, 'B4', 2)]
+    kinds = ['run', 'fall', 'run', 'trill', 'fall', 'run', 'call', 'fall']
+    call = [(0, 'A3', 1.5), (1.5, 'C4', 0.5), (2, 'E4', 2), (4, 'E4', 1), (5, 'D4', 1), (6, 'B3', 2), (8, 'A3', 1.5), (9.5, 'C4', 0.5), (10, 'E4', 1), (11, 'G4', 1), (12, 'G#4', 4)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 16 else 3 if b < 24 else 4
+        root = chord(cn, 2)[0]
+        brk = sec == 2
+        # 弓弦の型（前・真ん中・響き少なく）
+        if not brk or b == 15:
+            for i, k in enumerate((1, 1, 1, 2, 1, 1, 1.5, 1.5)):
+                q = (0, 0.75, 1.5, 2, 2.5, 3.25, 3.5, 3.75)[i]
+                m.add('orgd', st + q, p_bowstring(root * k, 0.55 if q in (0, 1.5, 2.5) else 0.4), pan=0.0)
+        else:
+            for q in (0, 2.5): m.add('orgd', st + q, p_bowstring(root, 0.4), pan=0.0)
+        # キックと太鼓（前奏で少しずつ・ブレイクで抜ける）
+        if (sec == 0 and b >= 2) or sec in (1, 3, 4):
+            for q in (0, 2.5, 3.75): m.kick('kick', st + q, d_kick(0.9 if q == 0 else 0.7))
+        if (sec == 0 and b >= 3) or sec in (1, 3, 4):
+            for q, v in ((0, 0.5), (1.5, 0.38), (3, 0.42)): m.add('fx', st + q, p_bark_drum(v, True), pan=-0.1)
+            for q in (1, 2, 3.5): m.add('fx', st + q, p_bark_drum(0.36, False), pan=0.35)
+            for q in (1, 3): m.add('clap', st + q, d_clap(0.35))
+            for i in range(8): m.add('hat', st + i * 0.5 + 0.5 * (i % 2 == 0) * 0, d_hat(0.5 if i % 2 else 0.3), pan=0.4 if i % 2 else -0.3)
+            m.add('fx', st, OB.timpani(root, 0.35), pan=0.0)
+        if brk:
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, OB.timpani(root, 0.08 + 0.03 * i)) if b == 15 else None
+        # パッド（左右に広いスーパーソウ）と、シンセの細かい音型（左右に跳ぶ）
+        if sec >= 3:
+            for i in range(16): m.add('pluck', st + i * 0.25, v_pluck(cf[(0, 1, 2, 1)[i % 4]] * 4, 0.6 if i % 4 == 0 else 0.4, 0.6), pan=-0.6 if i % 2 else 0.6)
+        # 風の横笛（真ん中・ディレイで左右へ）
+        if sec == 2:
+            hold = (('C5', 3.5), ('F5', 3.5), ('D5', 3.5), ('A#4', 3.5))[b - 12]
+            m.add('lead', st, v_wind_fife(hz(hold[0]), hold[1] * m.beat, 0.6), pan=0.0)
+        elif sec >= 1:
+            key = 69 if sec == 1 else 71
+            _free_fife(m, st, key, cf, kinds[b % 8], 1.0 if sec != 4 else 0.85, (0, 2, 3, 5, 7, 8, 11) if b % 8 == 6 else (0, 2, 3, 5, 7, 8, 10), track='lead', pan=0.0)
+        # 矢の風切り（左右を横切る）・ライザー・銅鑼
+        if b % 4 == 3 and not brk: m.add('fx', st + 3.5, p_arrow(0.4), pan=(-0.7, 0.7)[b // 4 % 2])
+        if b in (3, 15, 23): m.add('fx', st, d_riser(4 * m.beat, 0.25))
+        if b in (4, 16, 24): m.add('fx', st, OB.gong(0.35), pan=0.0)
+        if sec == 4 and b % 2 == 0: harm_elf5(m, 'org2', st, cf[1] * 2 if cf[1] * 2 <= hz('D5') else cf[1], cf, 7.8 * m.beat, 0.5)
+        if b == 0:
+            for q, nn, l in call: m.add('org2', q, v_hunting_horn(hz(nn), l * m.beat * 0.95, 0.7), pan=-0.35)
+            for q, nn, l in mel: double(m, q, hz(nn), l)   # 角笛とホルンの長い旋律（lead の線はシンセを使わないので、ここで鳴らす）
+            for q, nn, l in climax: harm_elf5(m, 'org1', q, hz(nn) / 2, chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.9, 'u')
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        m.add('org2', q, v_hunting_horn(f, d, 0.5), pan=-0.35); m.add('org2', q, OB.horns(f, d, 0.25), pan=0.35)
+    cfg = dict(padwave='saw', padcut=1300, pad=0.35, duck_pad=0.5, leadwave='tri', lead=0.4, lead_dly=0.28, bright=0.6, bass_pat=[(0, 0.7, 1), (0.75, 0.7, 1), (1.5, 0.45, 1), (2.5, 0.7, 1), (3.25, 0.6, 1)],
+               basswave='sq', bass=0.26, duck_bass=0.45, kicks=[], kick=0.45, claps=[], clap=0.25, hat_step=0, hat=0.1, org_rev=0.4, rev=(2.4, 5000), rev_level=1.6, dly_beats=0.75,
+               org1=0.4, org2=0.45, orgd=0.8, pluck=0.22, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(138, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 16, 24])
+
+
+# ━━━━━━━━━━ 2章ステージ8（樹上の里）のボス「樹の巫女と守り人」の試作（2026-11-12）━━━━━━━━━━
+# 開発者：「聖なる巫女と、巫女を幼い時から守ってきた最強の護衛の二人を表して。神秘を感じる合唱と、何かしらの新しい楽器で特別な雰囲気を」
+# この2人だけの楽器：巫女の声（v_maiden_voice。澄んだ独唱）・グラスハープ（p_glass_harp。こすって鳴らすガラスの器、清らかで神秘的）／ 守り人の大弦（v_great_viol。深く強い弓の大弦）・根の太鼓（p_root_drum。大樹の根を打つ）
+# 空間：守り人は前で乾いて、巫女と合唱は奥で響く。グラスハープは左右に広く、パッドはキックで呼吸する
+def v_maiden_voice(f, dur, vel=1.0, vowel='a'):
+    """巫女の声：澄んだ女声の独唱。息は少なく、ゆっくり揺れる（E5 まで。高い声は浮くので）"""
+    while f > hz('E5'): f /= 2
+    n = int((dur + 0.6) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.007 * np.sin(2 * np.pi * 5.3 * t) * np.clip((t - 0.35) / 0.5, 0, 1)
+    x = saw(f * vib, n) * 0.8 + saw(f * vib * 1.003, n) * 0.2
+    fm = {'a': ((700, 1100), (1150, 1500)), 'o': ((450, 700), (800, 1100)), 'u': ((300, 450), (700, 950))}[vowel]
+    y = bp(x, *fm[0]) * 1.0 + bp(x, *fm[1]) * 0.45 + lowpass(x, 400, 0.7) * 0.2 + bp(noise(n), fm[0][0], fm[1][1]) * 0.03
+    y = tame(lowpass(y, 2400, 0.7), 9)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.25, 0.4, 0.92, 0.5, dur) * vel
+
+
+def p_glass_harp(f, vel=1.0, dur=3.0):
+    """グラスハープ：水を張ったガラスの器の縁を指でこする、清らかで神秘的な持続音。2つの音がわずかにうなる（E5 まで。ガラスは浮くので低く柔らかく）"""
+    while f > hz('E5'): f /= 2
+    n = int((dur + 0.8) * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) + np.sin(2 * np.pi * f * 1.004 * t) * 0.8 + np.sin(2 * np.pi * f * 2 * t) * 0.12
+    x *= 1 + 0.08 * np.sin(2 * np.pi * 2.7 * t)
+    x = tame(lowpass(x, 2200, 0.7), 10)
+    return x / (np.abs(x).max() + 1e-9) * adsr(n, 0.35, 0.5, 0.85, 0.8, dur) * vel
+
+
+def v_great_viol(f, dur, vel=1.0, bite=1.0):
+    """守り人の大弦：深く強い弓の大弦。弓が弦に食い込む「ガッ」という頭と、太い胴鳴り（A1〜D3 に収める）"""
+    while f > hz('D3'): f /= 2
+    while f < hz('A1'): f *= 2
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    x = saw(f, n) * 0.7 + square(f * 1.001, n, 0.45) * 0.3 + np.sin(2 * np.pi * f * t) * 0.4
+    y = lowpass(x, 500 + 900 * np.exp(-t / 0.08) * bite, 0.8)
+    y += bp(noise(n), 300, 1500) * np.exp(-t / 0.03) * 0.25 * bite   # 弓が食い込む音
+    y = tame(y, 5)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.02, 0.25, 0.8, 0.25, dur) * vel
+
+
+def p_root_drum(vel=1.0):
+    """根の太鼓：大樹の根を打つような、木の胴の深い太鼓。低いうなりと、木の「コン」が一緒に鳴る"""
+    n = int(1.0 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(46 * (1 + 0.4 * np.exp(-t / 0.03))) / SR) * np.exp(-t / 0.35)
+    x += np.sin(2 * np.pi * 170 * t) * np.exp(-t / 0.06) * 0.45 + bp(noise(n), 250, 900) * np.exp(-t / 0.015) * 0.3
+    return hp(np.tanh(x * 1.2), 30, 2) * vel
+
+
+def _maiden_layers(m, q, f, l, k=1.0):
+    """巫女の旋律を3つで重ねる：巫女の声（奥）・グラスハープ（左右に広く）・弦の合奏（1オクターブ下、薄く）"""
+    import make_bgm as OB
+    d = l * m.beat * 0.95
+    m.add('org1', q, v_maiden_voice(f, d, 0.6 * k), pan=0.0)
+    m.add('org2', q, p_glass_harp(f, 0.3 * k, d), pan=-0.5); m.add('org2', q + 0.01, p_glass_harp(f, 0.25 * k, d), pan=0.5)
+    m.add('org2', q, OB.strings(f / 2, d, 0.05 * k, att=0.3, rel=0.6), pan=0.2)
+
+
+C2S_MEL = [(0, 'E5', 3), (3, 'C5', 1), (4, 'D5', 2), (6, 'F5', 2), (8, 'D5', 3), (11, 'B4', 1), (12, 'E5', 4),
+           (16, 'C5', 2), (18, 'A4', 2), (20, 'A4', 2), (22, 'D5', 2), (24, 'B4', 2), (26, 'G#4', 2), (28, 'F5', 2), (30, 'D5', 2)]   # 祈りの旋律（イの短調で書き、移す）
+C2S_ROWS_MAIDEN = [[('E5', 2), ('C5', 1)], [('D5', 2), ('F5', 1)], [('D5', 2), ('B4', 1)], [('E5', 3)], [('C5', 2), ('A4', 1)], [('D5', 2), ('F5', 1)], [('G#4', 2), ('B4', 1)], [('F5', 2), ('D5', 1)]]
+C2S_ROWS_GUARD = [[('A2', 2), ('E3', 1)], [('D3', 2), ('F3', 1)], [('G2', 2), ('B2', 1)], [('C3', 2), ('E3', 1)], [('F2', 2), ('A2', 1)], [('B2', 2), ('D3', 1)], [('E2', 2), ('G#2', 1)], [('Bb2', 2), ('D3', 1)]]
+
+
+@song('sketch_ch2_shrine_a')
+def sketch_ch2_shrine_a(p=None):
+    """A 祈りと剣：嬰ヘの短調→嬰トの短調・112・4拍子・16小節（約34秒）。下で守り人の大弦が8分で力強く刻み（前で乾いて）、根の太鼓とキックが1拍目と2拍半。
+    上で巫女の声が祈りの旋律をゆっくり（奥で響いて）、グラスハープが左右に広く重なる。ささやき合唱が5声で神秘の和音を
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, -3) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C2S_MEL, -3)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for i, k in enumerate((1, 1, 2, 1, 1.5, 1, 2, 1.5)): m.add('orgd', st + i * 0.5, v_great_viol(root * k, 0.45 * m.beat, 0.7 if i in (0, 4) else 0.5), pan=0.0)
+        for q in (0, 2.5): m.kick('kick', st + q, d_kick(0.8)); m.add('fx', st + q, p_root_drum(0.6), pan=-0.1)
+        for q in (1, 3): m.add('fx', st + q, p_bark_drum(0.35, False), pan=0.35)
+        if b % 2 == 0: harm_elf5(m, 'org2', st, cf[1] * 2 if cf[1] * 2 <= hz('D5') else cf[1], cf, 7.8 * m.beat, 0.55)
+        for i in range(8): m.add('pluck', st + i * 0.5, p_glass_harp(cf[(0, 1, 2, 1)[i % 4]] * 2, 0.18, 0.4 * m.beat), pan=-0.6 if i % 2 else 0.6)
+
+    def double(m, q, f, l): _maiden_layers(m, q, f, l, 1.0 if q < 32 else 1.1)
+    cfg = dict(padwave='saw', padcut=1200, pad=0.3, duck_pad=0.5, leadwave='tri', lead=0.0, bass_pat=[(0, 1.8, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.22, duck_bass=0.4, kicks=[], kick=0.45,
+               claps=[], hat_step=0, hat=0.0, org_rev=0.45, rev=(3.0, 5000), rev_level=1.8, dly_beats=0.75, double=double, org1=0.45, org2=0.45, orgd=0.7, pluck=0.3, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    return image(112, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch2_shrine_b')
+def sketch_ch2_shrine_b(p=None):
+    """B 結界の儀：ハの短調→ニの短調・12/8（8分＝246、付点4分＝82）・16小節（約47秒）。結界を張る儀式。グラスハープが3つずつの分散和音で左右に転がり、
+    ささやき合唱が祈りの旋律を5声でハモり、巫女の声がその上で同じ旋律を一人で。守り人の大弦は長い音で下から支え、根の太鼓が付点の1拍目と3拍目に
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, 3) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _to128(_tp(C2S_MEL, 3 - 12))
+    mel = m1 + [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for i in range(12): m.add('pluck', st + i, p_glass_harp(cf[i % 3] * (2 if (i // 3) % 2 else 1) * 2, 0.22, 1.2 * m.beat), pan=-0.4 if (i // 3) % 2 else 0.4)   # 左右に転がる（モノラルで痩せないよう ±0.4）
+        m.add('orgd', st, v_great_viol(root, 11.5 * m.beat, 0.6, 0.6), pan=0.0)
+        for q, v in ((0, 0.6), (6, 0.45)): m.kick('kick', st + q, d_kick(0.7)); m.add('fx', st + q, p_root_drum(v), pan=-0.1)
+        for q in (3, 9): m.add('fx', st + q, p_seed_rattle(0.3), pan=0.4)
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        harm_elf5(m, 'org2', q, f, chord(prog[int(q // 12)]), d, 0.8, 'u')
+        m.add('org1', q, v_maiden_voice(f, d, 0.5), pan=0.0)
+    cfg = dict(padwave='saw', padcut=1100, pad=0.3, duck_pad=0.45, leadwave='tri', lead=0.0, bass_pat=[(0, 5.8, 1), (6, 5.8, 1)], basswave='sq', bass=0.2, duck_bass=0.35, kicks=[], kick=0.4,
+               claps=[], hat_step=0, hat=0.0, org_rev=0.38, rev=(3.4, 4500), rev_level=1.6, dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.6, pluck=0.3, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    return image(246, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch2_shrine_c')
+def sketch_ch2_shrine_c(p=None):
+    """C 幼き日からの誓い：ニの短調→ホの短調・3拍子・138・16小節（約21秒）。二人の二重唱：守り人の大弦が下で力強い旋律を（前で）、巫女の声が上で答える（奥で）。
+    幼い時から巫女を守ってきた護衛と、守られてきた巫女が、初めて並んで戦う。根の太鼓が1拍目、樹皮の太鼓が2・3拍目、グラスハープの和音が左右に、ささやき合唱が5声で
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, 5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    up5 = lambda rows, s: [[(_tpn(nn, s), l) for nn, l in r] for r in rows]
+    mm = _bar3_mel(up5(C2S_ROWS_MAIDEN, 5 - 12), 0) + _bar3_mel(up5(C2S_ROWS_MAIDEN, 7 - 12), 8)
+    gg = _bar3_mel(up5(C2S_ROWS_GUARD, 5), 0) + _bar3_mel(up5(C2S_ROWS_GUARD, 7), 8)
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        m.kick('kick', st, d_kick(0.8)); m.add('fx', st, p_root_drum(0.6), pan=-0.1)
+        for q in (1, 2): m.add('fx', st + q, p_bark_drum(0.32, False), pan=0.35)
+        for j, f in enumerate(cf[:3]): m.add('pluck', st, p_glass_harp(f * 2, 0.2, 2.9 * m.beat), pan=(-0.6, 0.0, 0.6)[j])
+        harm_elf5(m, 'org2', st, cf[1] * 2 if cf[1] * 2 <= hz('D5') else cf[1], cf, 2.95 * m.beat, 0.5)
+        if b == 0:
+            for q, nn, l in gg: m.add('orgd', q, v_great_viol(hz(nn), l * m.beat * 0.95, 0.75), pan=0.0)
+            for q, nn, l in mm: m.add('org1', q + 0.5, v_maiden_voice(hz(nn), (l - 0.5) * m.beat * 0.95 if l > 1 else l * m.beat * 0.9, 0.55), pan=0.0)   # 半拍遅れて答える
+
+    cfg = dict(padwave='saw', padcut=1100, pad=0.3, duck_pad=0.45, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1)], basswave='sq', bass=0.18, duck_bass=0.35, kicks=[], kick=0.45,
+               claps=[], hat_step=0, hat=0.0, org_rev=0.45, rev=(3.0, 5000), rev_level=1.8, dly_beats=1.5, org1=0.45, org2=0.45, orgd=0.7, pluck=0.3, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    return image(138, 3, prog, [], cfg, extra)
 
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
