@@ -7678,6 +7678,65 @@ def sketch_ch12_boss3p2_c(p=None):
     return image(168, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 12章ステージ3の最後のボス・第2形態の完成版（2026-11-11 開発者：「A と C を組み合わせて」）━━━━━━━━━━
+P2_FIERCE = [(0, 'C5', 0.5), (0.5, 'G5', 0.5), (1, 'C6', 1.5), (2.5, 'Bb5', 0.5), (3, 'G5', 1), (4, 'Ab5', 1.5), (5.5, 'G5', 0.5), (6, 'Eb5', 2), (8, 'F5', 1), (9, 'Bb5', 1), (10, 'D6', 2), (12, 'E6', 2), (14, 'C6', 2),
+             (16, 'C5', 0.5), (16.5, 'G5', 0.5), (17, 'C6', 1.5), (18.5, 'D6', 0.5), (19, 'Eb6', 1), (20, 'C6', 2), (22, 'Ab5', 2), (24, 'Bb5', 1), (25, 'D6', 1), (26, 'F5', 2), (28, 'G5', 2), (30, 'B5', 2)]   # 案C の旋律（ハの短調）
+P2_PROUD = [(0, 'D5', 1), (1, 'A5', 1), (2, 'D6', 2), (4, 'C6', 1.5), (5.5, 'G5', 0.5), (6, 'E5', 2), (8, 'D5', 0.75), (8.75, 'D5', 0.25), (9, 'G5', 1), (10, 'B5', 1), (11, 'D6', 1), (12, 'A5', 3), (15, 'F#5', 1),
+            (16, 'B5', 1), (17, 'D6', 1), (18, 'F#5', 2), (20, 'G5', 1), (21, 'B5', 1), (22, 'E6', 2), (24, 'D6', 1.5), (25.5, 'B5', 0.5), (26, 'G5', 2), (28, 'A5', 2), (30, 'C#6', 1), (31, 'E5', 1)]   # 案A の旋律（ニ長調）
+
+
+@song('bgm_boss_ch12_s3_p2')
+def bgm_boss_ch12_s3_p2(p=None):
+    """継がれし剣（12章ステージ3の最後のボス・第2形態 勇者の子孫と、聖樹の木剣に姿を変えたアステリア）：ニの短調／ニ長調→ホ・164・4拍子・40小節（約59秒）。案A「継がれし剣」（過去の勇者の記憶と、自信に満ちた長調の決戦）と案C「全てを賭けて」（速く激しい短調と、長調の和音の光）を交互に組み合わせた。封印の守り手（120）から切り替わる。
+    追いつめられた勇者は過去の英雄（11章の救世の勇者）の記憶を見て、戦いの経験が補われる。精霊は負けを悟り、自身を剣に変える。勝てなければ全てを失う覚悟の最終決戦。
+    【区切り】
+      記憶 1〜4       i–♭VI–♭III–♭VII：11章「封印の英雄」の旋律を、精霊の歌声が遠くに（過去の勇者の記憶）。ティンパニと小太鼓が高まる
+      覚悟 5〜12      i–♭VI–♭VII–I（長調の光）／ i–♭VI–♭VII–V：案C の速く激しい旋律（ニの短調）。剣の斬撃が2拍半と4拍目、4小節ごとに勇者の号令
+      継がれし剣 13〜20 I–♭VII–IV–I ／ vi–IV–ii7–V：案A の自信に満ちた長調の旋律
+      覚悟 21〜28     案C の旋律をホの短調で
+      継がれし剣 29〜36 案A の旋律をホ長調で
+      一撃 37〜40     ♭VI–♭VII–I–IV（A でニの記憶へ戻る）：全てを賭けた最後の一撃
+    【音色】12章：精霊の歌声（記憶と剣）・人の合唱・砦の低弦・雲の大太鼓・天空の弦・風のうねり。章の外：トランペット・ホルン・トロンボーン・軍の小太鼓・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    prog = (['Dm', 'Bb', 'F', 'C'] + ['Dm', 'Bb', 'C', 'D', 'Dm', 'Bb', 'C', 'A'] + ['D', 'C', 'G', 'D', 'Bm', 'G', 'Em7', 'A']
+            + ['Em', 'C', 'D', 'E', 'Em', 'C', 'D', 'B'] + ['E', 'D', 'A', 'E', 'C#m', 'A', 'F#m7', 'B'] + ['C', 'D', 'E', 'A'])
+    blow = [(0, 'E6', 2), (2, 'C6', 2), (4, 'D6', 1), (5, 'F#5', 1), (6, 'A5', 2), (8, 'G#5', 1), (9, 'B5', 1), (10, 'E6', 2), (12, 'C#6', 2), (14, 'A5', 2)]
+    mel = (MEMORY_HERO + [(16 + q, _tpn(nn, 2), l) for q, nn, l in P2_FIERCE] + [(48 + q, nn, l) for q, nn, l in P2_PROUD]
+           + [(80 + q, _tpn(nn, 4), l) for q, nn, l in P2_FIERCE] + [(112 + q, _tpn(nn, 2), l) for q, nn, l in P2_PROUD] + [(144 + q, nn, l) for q, nn, l in blow])
+
+    def extra(m, b, st, cf, cn):
+        if b < 4:   # 記憶
+            for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.4), pan=(-0.3, 0.0, 0.3)[j])
+            m.add('org2', st, v_bastion_bass(cf[0], 3.9 * m.beat, 0.8), pan=0.0)
+            m.add('fx', st, p_wind_swell(4 * m.beat, 0.55)); m.add('orgd', st, OB.timpani(cf[0], 0.5)); m.add('orgd', st, p_cloud_drum(0.7))
+            if b == 3:
+                for i in range(12): m.add('orgd', st + 1 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.03 * i))
+                for i in range(8): m.add('orgd', st + 2 + i * 0.25, OB.snare(0.12 + 0.03 * i), pan=0.15)
+            if b == 0: m.add('orgd', st, OB.gong(0.5))
+            return
+        fierce = 4 <= b < 12 or 20 <= b < 28
+        for i, v in enumerate((0.3, 0.1, 0.15, 0.1, 0.25, 0.1, 0.15, 0.12, 0.3, 0.1, 0.15, 0.1, 0.25, 0.15, 0.2, 0.18)): m.add('orgd', st + i * 0.25, OB.snare(v), pan=0.15)
+        for i in range(8): m.add('org2', st + i * 0.5, v_bastion_bass(cf[0] if i % 4 != 3 else cf[2], 0.45 * m.beat, 0.7 if i % 2 == 0 else 0.5), pan=0.0)
+        m.add('orgd', st, p_cloud_drum(1.0)); m.add('orgd', st, OB.timpani(cf[0], 0.55)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.4))
+        if fierce: m.add('orgd', st + 2, p_cloud_drum(0.7))
+        _sword_slash(m, st, cf, (2.5, 3.5) if fierce else (1.5, 3.5))
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.2), pan=(-0.3, 0.0, 0.3)[j])
+        if fierce and b % 4 == 3:
+            _hero_call(m, st, cf, 2, 0.9)
+            for i in range(6): m.add('orgd', st + 2.5 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b >= 36: harm_spirit(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.4, 'a')
+        if b in (4, 12, 20, 28, 36): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l):
+        tones = chord(prog[int(q // 4)])
+        if q < 16: harm_spirit(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, 1.0, 'o'); return   # 過去の勇者の記憶
+        _hero_lead(m, q, f, l, tones, 1.0 if q < 144 else 1.1)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.7, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(4, 12, 20, 28, 36), rev_level=1.6)
+    cfg.update(p or {})
+    return image(164, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
