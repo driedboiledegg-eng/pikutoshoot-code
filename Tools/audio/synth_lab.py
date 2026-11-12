@@ -4814,13 +4814,21 @@ def p_ghost_bugle(f, dur, vel=1.0):
 
 
 def p_bones(vel=1.0, n_hits=3):
-    """骨の鳴子：乾いた骨がカタカタと（英霊が起き上がる音）。耳に刺さる帯は抑える"""
+    """骨の鳴子：乾いた骨がカタカタと（英霊が起き上がる音）。低めの木のような鳴りで、耳に刺さる帯は抑える（2026-11-11 開発者：「目立つので、ちょうど良い低さに」）"""
     n = int(0.4 * SR); x = np.zeros(n)
     for i in range(n_hits):
         k = int((i * 0.05 + rng.uniform(0, 0.01)) * SR); m = int(0.05 * SR); t = np.arange(m) / SR
-        h = (bp(noise(m), 500, 1800) * 0.7 + np.sin(2 * np.pi * rng.uniform(750, 1050) * t) * 0.6) * np.exp(-t / 0.008) * (1 - 0.2 * i)
+        h = (bp(noise(m), 250, 900) * 0.6 + np.sin(2 * np.pi * rng.uniform(330, 440) * t) * 0.7) * np.exp(-t / 0.012) * (1 - 0.2 * i)
         x[k:k + m] += h[:n - k]
-    return tame(x, 8) / (np.abs(x).max() + 1e-9) * vel
+    return tame(lowpass(x, 1500, 0.7), 8) / (np.abs(x).max() + 1e-9) * vel * 0.7
+
+
+def harm_specter(m, track, q, f, tones, dur, vel=1.0, vowel='o'):
+    """英霊の合唱を3声でハモらせる：上＝f、その下に和音の音を2つ。声ごとに左右と歌い出しを少しずらす"""
+    a = _tone_below(f, tones); t = _tone_below(a, tones); sec = 1 / m.beat
+    m.add(track, q, v_specter_choir(f, dur, 0.55 * vel, vowel), pan=0.25)
+    m.add(track, q + 0.015 * sec, v_specter_choir(a, dur, 0.5 * vel, vowel), pan=-0.25)
+    m.add(track, q + 0.025 * sec, v_specter_choir(t, dur, 0.5 * vel, 'u' if vowel != 'u' else 'o'), pan=0.05)
 
 
 @song('sketch_ch11_instruments')
@@ -4835,7 +4843,7 @@ def sketch_ch11_instruments(p=None):
     def extra(m, b, st, cf, cn):
         allx = b >= 12
         k = 1.0 if allx else 2.2   # 1つずつ鳴らす所は大きく
-        if 2 <= b < 4 or allx: m.add('org2', st, v_specter_choir(cf[0], 3.9 * m.beat, 0.8, 'o'), pan=-0.25); m.add('org2', st, v_specter_choir(cf[2], 3.9 * m.beat, 0.6, 'u'), pan=0.25)
+        if 2 <= b < 4 or allx: harm_specter(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 1.2, 'o')   # 3声でハモる（上の声は D5 あたり）
         if 4 <= b < 6 or allx:
             m.add('org2', st, p_requiem_bell(cf[0], 0.5 * k), pan=-0.3)
             if not allx: m.add('org2', st + 2, p_requiem_bell(cf[2], 0.8), pan=0.3); m.add('org2', st, v_specter_choir(cf[0], 3.9 * m.beat, 0.3, 'u'), pan=0.0)
@@ -4868,7 +4876,7 @@ def sketch_ch11_field(p=None):
     def extra(m, b, st, cf, cn):
         for q, v in ((0, 0.9), (2, 0.6)): m.add('orgd', st + q, p_funeral_drum(v))
         for q, v in ((0, 0.6), (1, 0.35), (1.5, 0.45), (2, 0.55), (3, 0.35), (3.5, 0.45)): m.add('orgd', st + q, p_rust_drum(v), pan=0.15)
-        m.add('org2', st, v_specter_choir(cf[0], 3.9 * m.beat, 0.6, 'o'), pan=-0.25); m.add('org2', st, v_specter_choir(cf[2], 3.9 * m.beat, 0.45, 'o'), pan=0.25)
+        harm_specter(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.9, 'o')
         if b % 2 == 1: m.add('orgd', st + 3, p_bones(0.45), pan=(-0.4, 0.4)[b // 2 % 2])
 
     def double(m, q, f, l): m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.6), pan=0.1)
@@ -4891,7 +4899,7 @@ def sketch_ch11_grave(p=None):
             for q, nn, l in ((0, 'G4', 1), (1, 'C5', 1), (2, 'G4', 2)): m.add('org2', st + 1 + q, p_ghost_bugle(hz(nn), l * m.beat * 0.95, 0.35), pan=0.45)
 
     def double(m, q, f, l):
-        m.add('org1', q, v_specter_choir(f / 2, l * m.beat * 0.95, 0.8, 'o' if f < hz('F5') else 'a'), pan=-0.1)
+        harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 3)]), l * m.beat * 0.95, 1.3, 'o' if f < hz('F5') else 'a')
         m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.25, drone=False), pan=0.2)
     cfg = dict(padwave='saw', padcut=800, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 2.8, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
                rev=(4.0, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(), rev_level=2.2)
