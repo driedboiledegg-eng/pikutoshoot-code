@@ -7155,6 +7155,54 @@ def sketch_ch12_boss1_c(p=None):
     return image(300, 12, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 12章ステージ1のボス（風翔の精霊エアリア＋岩盾の精霊ガルディア）の完成版（2026-11-11 開発者が案C を選んだ）━━━━━━━━━━
+@song('bgm_boss_ch12_s1')
+def bgm_boss_ch12_s1(p=None):
+    """双翼と岩盾（12章ステージ1のボス 風翔の精霊エアリア＋岩盾の精霊ガルディア）：ホの短調→嬰ヘの短調・12/8（付点4分の4拍子・8分＝300）・28小節（約67秒）。案C「双翼と岩盾」。総力戦の古道（126・4拍子）から2秒で切り替わる（翼で風を切る6拍子で、はっきり違うリズムに）。
+    エアリア（風・鳥。空を自由に飛び風を操る）＝右から雲の笛が駆け上がり、風が吹き抜ける ／ ガルディア（岩・大地。強固な身体で仲間を守る）＝左から低い金管・砦の低弦・雲の大太鼓が「ドーン・ドン」の付点で地を固める
+    【進行と感情】
+      前奏 1〜4      i–i–♭VI–V7：風のうねり、岩の金管、精霊の歌声の和音、銅鑼
+      共闘 5〜12     i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7（5度ずつ巡る）：精霊の歌声・ホルン・天空の弦の3つで気高い旋律
+      掛け合い 13〜16 iv–♭II（ナポリ）–V7–V7：エアリアの雲の笛が高く歌い、ガルディアの低い金管が低く答える
+      共闘 17〜24    1音上（嬰ヘの短調）で
+      頂 25〜28      i–♭VI–V7–IV7（B7 でホの短調へ戻る）：全員で
+    【旋律】B4–E5–G5–B5 と駆け上がり、C6・D6 で張る
+    【音色】12章：精霊の歌声・雲の笛（エアリア）・砦の低弦（ガルディア）・天空の弦・雲の大太鼓・風のうねり。章の外：ホルン・トロンボーン（ガルディア）・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    th = ['Em', 'Am7', 'D7', 'Gmaj7', 'Cmaj7', 'F#m7b5', 'B7', 'B7']
+    prog = ['Em', 'Em', 'C', 'B7'] + th + ['Am', 'F', 'B7', 'B7'] + ['F#m', 'Bm7', 'E7', 'Amaj7', 'Dmaj7', 'G#m7b5', 'C#7', 'C#7'] + ['F#m', 'D', 'C#7', 'B7']
+    r1 = [[('B4', 3), ('E5', 3), ('G5', 3), ('B5', 3)], [('C6', 6), ('A5', 6)], [('F#5', 3), ('A5', 3), ('C6', 6)], [('B5', 9), ('F#5', 3)],
+          [('E5', 3), ('G5', 3), ('B5', 6)], [('A5', 6), ('C6', 6)], [('B5', 3), ('A5', 3), ('F#5', 6)], [('D#5', 6), ('F#5', 6)]]
+    ex = [[('E5', 3), ('A5', 3), ('C6', 6)], [('F5', 6), ('C5', 6)], [('D#6', 3), ('B5', 3), ('F#5', 6)], [('F#5', 6), ('D#5', 6)]]
+    top = [[('C#5', 3), ('F#5', 3), ('A5', 3), ('C#6', 3)], [('D6', 6), ('A5', 6)], [('E#5', 3), ('G#5', 3), ('C#6', 6)], [('B5', 6), ('D#5', 6)]]
+    rows = [[] for _ in range(4)] + r1 + ex + [[(_tpn(nn, 2), l) for nn, l in row] for row in r1] + top
+    mel = _rows12([row if row else [] for row in rows])
+
+    def extra(m, b, st, cf, cn):
+        intro, exch = b < 4, 12 <= b < 16
+        _aeria_wind(m, st, cf, 12, 1, 1.0 if not exch else 0.6)
+        _gardia_rock(m, st, cf, (0, 4.5, 6), 0.85 if not exch else 0.6)
+        for g in (3, 9): m.add('fx', st + g, p_wind_swell(3 * m.beat, 0.25))
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 11.8 * m.beat, 0.3 if intro else 0.22), pan=(-0.3, 0.0, 0.3)[j])
+        m.add('orgd', st, OB.timpani(cf[0], 0.5)); m.add('orgd', st + 6, OB.timpani(cf[0], 0.35))
+        if intro: harm_spirit(m, 'org1', st, cf[0] * 2, cf, 11.8 * m.beat, 1.0, 'a')
+        if b in (3, 11, 23):
+            for i in range(8): m.add('orgd', st + 8 + i * 0.5, OB.timpani(cf[0], 0.2 + 0.05 * i))
+        if b in (0, 4, 16, 24): m.add('orgd', st, OB.gong(0.5))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95; bar = int(q // 12); tones = chord(prog[bar])
+        if 12 <= bar < 16:   # 掛け合い：エアリア（笛）とガルディア（低い金管）
+            if bar % 2 == 0: m.add('org1', q, v_cloud_flute(f, d, 0.42), pan=0.5); harm_spirit(m, 'org1', q, f / 2, tones, d, 0.25, 'a')
+            else: m.add('org1', q, OB.trombone(f / 4, d, 0.38), pan=-0.45); m.add('org1', q, OB.horns(f / 2, d, 0.3), pan=-0.3); m.add('org1', q, v_bastion_bass(f / 4, d, 0.32), pan=-0.2)
+            return
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.75, 'a'); m.add('org1', q, OB.horns(f / 2, d, 0.4), pan=-0.1); m.add('org1', q, v_sky_strings(f / 2, d, 0.2), pan=0.1)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 2.8, 1), (6, 2.8, 1)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(4, 16, 24), rev_level=1.8)
+    cfg.update(p or {})
+    return image(300, 12, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
