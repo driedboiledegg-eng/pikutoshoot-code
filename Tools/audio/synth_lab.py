@@ -5765,6 +5765,57 @@ def sketch_ch11_base_c(p=None):
     return image(360, 12, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章の基本の曲（ステージ4・8・12）の完成版（2026-11-11 開発者が案B を選んだ）━━━━━━━━━━
+B11_PROG = ['Dm', 'C', 'Bb', 'A', 'Dm', 'C', 'G', 'A', 'Bb', 'C', 'Dm', 'A', 'Gm', 'Eb', 'A', 'A']
+B11_MEL = [(0, 'D5', 1), (1, 'E5', 1), (2, 'F5', 1.5), (3.5, 'G5', 0.5), (4, 'A5', 2), (6, 'G5', 1), (7, 'A5', 1), (8, 'Bb5', 1.5), (9.5, 'A5', 0.5), (10, 'G5', 1), (11, 'F5', 1), (12, 'E5', 2), (14, 'C#5', 2),
+           (16, 'D5', 1), (17, 'E5', 1), (18, 'F5', 1.5), (19.5, 'G5', 0.5), (20, 'A5', 2), (22, 'C6', 2), (24, 'B5', 1.5), (25.5, 'A5', 0.5), (26, 'G5', 1), (27, 'D5', 1), (28, 'E5', 2), (30, 'A4', 2),
+           (32, 'F5', 1), (33, 'Bb5', 1), (34, 'D6', 2), (36, 'C6', 1), (37, 'G5', 1), (38, 'E5', 2), (40, 'F5', 1), (41, 'A5', 1), (42, 'D6', 2), (44, 'C#6', 1.5), (45.5, 'B5', 0.5), (46, 'A5', 2),
+           (48, 'Bb5', 1), (49, 'G5', 1), (50, 'D5', 2), (52, 'Eb5', 1), (53, 'G5', 1), (54, 'Bb5', 2), (56, 'A5', 2), (58, 'C#6', 2), (60, 'A5', 2), (62, 'E5', 2)]
+
+
+@song('bgm_battle_ch11')
+def bgm_battle_ch11(p=None):
+    """英霊の軍勢（11章の基本の曲。ステージ4・8・12 将軍の陣跡・魔導士の塔跡・大戦の中心）：ニのドリア・100・4拍子・28小節（約67秒）。案B「英霊の軍勢」。楽器の紹介の最後（全員がそろった死者の行進）の旋律を章の顔の行進に広げた。昔の大戦を戦った英雄の軍が、統率を保ったまま蘇る。
+    【進行と感情】i–♭VII–♭VI–V ／ i–♭VII–IV（ドリアの明るい B）–V ／ ♭VI–♭VII–i–V ／ iv–♭II（ナポリ）–V–V
+    【区切り】
+      蘇り 1〜16    錆びた軍鼓と手回しの弦から、2小節ごとに加わる：大太鼓と持続音 → 合唱の和音 → 骨の鳴子 → 合唱が旋律を3声で → ラッパの答え → 鎮魂の鐘
+      大戦の記憶 17〜20  i–♭VII–♭III–V：軍鼓が止み、合唱が長い句を。遠くでラッパ
+      全軍 21〜28   行進の旋律の前半を全員で。A4 から頭へ
+    【旋律】D5–E5–F5–G5–A5 と昇り、ドリアの B5 を通る。D6 まで
+    【音色】手回しの弦（旋律と持続音）・英霊の合唱（和音と3声）・亡霊のラッパ・葬送の大太鼓・錆びた軍鼓・骨の鳴子・鎮魂の鐘"""
+    prog = B11_PROG + ['Dm', 'C', 'F', 'A'] + B11_PROG[:8]
+    memory = [(0, 'F5', 2), (2, 'E5', 1), (3, 'D5', 1), (4, 'E5', 2), (6, 'G5', 2), (8, 'A5', 3), (11, 'G5', 1), (12, 'E5', 2), (14, 'C#5', 2)]
+    mel = B11_MEL + [(64 + q, nn, l) for q, nn, l in memory] + [(80 + q, nn, l) for q, nn, l in B11_MEL if q < 32]
+
+    def extra(m, b, st, cf, cn):
+        mem = 16 <= b < 20
+        if not mem:
+            for q, v in ((0, 0.6), (1, 0.35), (1.5, 0.45), (2, 0.55), (3, 0.35), (3.5, 0.45)): m.add('orgd', st + q, p_rust_drum(v * (1.8 if b < 2 else 1.2 if b < 6 else 0.9)), pan=0.15)
+        if b >= 2:
+            for q, v in ((0, 0.9), (2, 0.6)): m.add('orgd', st + q, p_funeral_drum(v))
+            m.add('org2', st, v_hurdy(cf[0], 3.9 * m.beat, 0.6 if b < 8 else 0.55 if mem else 0.3), pan=-0.15)
+        if 4 <= b < 8: harm_specter(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.5, 'o')
+        if b >= 6 and b % 2 == 1 and not mem: m.add('orgd', st + 3, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+        if b >= 10:
+            for q, k, l in ((2, 0, 0.5), (2.5, 2, 0.5), (3, 0, 1)):
+                f = cf[k] * 2
+                while f > hz('D5'): f /= 2
+                m.add('org2', st + q, p_ghost_bugle(f, l * m.beat * 0.95, 0.2 if mem else 0.3), pan=0.5 if mem else 0.4)
+        if b >= 12: m.add('org2', st, p_requiem_bell(cf[0], 0.45 if mem else 0.3), pan=-0.35)
+
+    def double(m, q, f, l):
+        tones = chord(prog[int(q // 4)])
+        if 64 <= q < 80:   # 大戦の記憶：合唱が長い句
+            harm_specter(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, 0.85, 'a'); m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.35, drone=False), pan=0.1)
+            return
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.9 if q < 32 else 0.6), pan=0.1)
+        if q >= 32: harm_specter(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, 0.7, 'o' if f < hz('D6') else 'a')
+    cfg = dict(padwave='saw', padcut=900, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=1.9)
+    cfg.update(p or {})
+    return image(100, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
