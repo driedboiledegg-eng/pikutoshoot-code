@@ -6249,6 +6249,112 @@ def sketch_ch11_boss12_c(p=None):
     return image(108, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章ステージ12のボス（宰相→三英傑）の試作・2回目（2026-11-11 開発者：「もう少し英雄感を。過去の勇者って感じに」）
+# 長調と古い旋法（ミクソリディア・ドリア）、英雄の終止（♭VI–♭VII–I）、4度・5度で跳ぶ金管の呼び声と付点、大きな合唱（2章の合唱）も重ねる ━━━━━━━━━━
+def _hero_brass(m, q, f, l, tones, k=1.0):
+    """伝説の英雄の旋律：トランペット（勇者）・ホルン・トロンボーン・大きな合唱と英霊の合唱・手回しの弦"""
+    import make_bgm as OB
+    d = l * m.beat * 0.95
+    m.add('org1', q, OB.trumpet(f / 2, d, 0.4 * k), pan=0.25); m.add('org1', q, OB.horns(f / 2, d, 0.45 * k), pan=-0.15)
+    m.add('org1', q, OB.trombone(f / 4, d, 0.28 * k), pan=-0.3); m.add('org1', q, v_hurdy(f / 2, d, 0.22 * k, drone=False), pan=0.1)
+    harm_choir(m, 'org1', q, f / 2, tones, d, _choir_vel(f / 2) * 0.35 * k, 'a')
+
+
+@song('sketch_ch11_boss12_d')
+def sketch_ch11_boss12_d(p=None):
+    """D 伝説の勇者：ニ長調（ミクソリディア）→ホ長調・112・4拍子・20小節。1〜4小節は宰相の禁忌の儀式（ニの短調）。5小節目で夜が明けるようにニ長調へ開け、三英傑の動機（D5–A5–D6）を長調で、トランペット・ホルン・大きな合唱が高らかに。ミクソリディアの C（♭VII）が古い時代の響き。13小節目で1音上へ。
+    【進行と感情】儀式 i–vii°–♭iii–V ／ 伝説 I–♭VII–IV–I ／ vi–IV–ii7–V → ホ長調で（最後は A でニの短調の儀式へ戻る）：語り継がれる勇者たちが、もう一度剣を取る
+    【旋律】三英傑の動機を長調で。付点のはずみで G5–B5–D6 と駆け上がり、E6 で張る
+    【音色】トランペット（勇者）・ホルン・トロンボーン・大きな合唱・ティンパニ・軍の小太鼓・弦の合奏・銅鑼（章の外）。手回しの弦・英霊の合唱・鎮魂の鐘・骨の鳴子（11章）"""
+    import make_bgm as OB
+    prog = ['Dm', 'C#dim', 'Bbm', 'A', 'D', 'C', 'G', 'D', 'Bm', 'G', 'Em7', 'A', 'E', 'D', 'A', 'E', 'C#m', 'A', 'F#m7', 'A']
+    m1 = [(0, 'D5', 1), (1, 'A5', 1), (2, 'D6', 2), (4, 'C6', 1.5), (5.5, 'G5', 0.5), (6, 'E5', 2), (8, 'D5', 0.75), (8.75, 'D5', 0.25), (9, 'G5', 1), (10, 'B5', 1), (11, 'D6', 1), (12, 'A5', 3), (15, 'F#5', 1),
+          (16, 'B5', 1), (17, 'D6', 1), (18, 'F#5', 2), (20, 'G5', 1), (21, 'B5', 1), (22, 'E6', 2), (24, 'D6', 1.5), (25.5, 'B5', 0.5), (26, 'G5', 2), (28, 'A5', 2), (30, 'C#6', 1), (31, 'E5', 1)]
+    mel = [(16 + q, nn, l) for q, nn, l in m1] + [(48 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        if b < 4: _ritual_bar(m, st, cf, 3.9 * m.beat); return
+        m.add('orgd', st, OB.timpani(cf[0], 0.55)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.4)); m.add('orgd', st, OB.war_drum(0.4))
+        for q, v in ((0, 0.25), (1, 0.12), (1.5, 0.15), (2, 0.2), (3, 0.12), (3.5, 0.18)): m.add('orgd', st + q, OB.snare(v), pan=0.15)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, OB.strings(f * 2, 3.9 * m.beat, 0.3), pan=(-0.3, 0.0, 0.3)[j])
+        _brass_chord(m, st + 2.5, cf, 0.5 * m.beat, 0.3)
+        if b % 2 == 1:   # 勇者の呼び声（4度・5度）
+            f = cf[0]
+            while f > hz('A4'): f /= 2
+            while f < hz('D4'): f *= 2
+            for q, kk, l in ((2, 1, 0.33), (2.33, 1, 0.33), (2.67, 1, 0.33), (3, 1.5, 1)): m.add('org2', st + q, OB.trumpet(f * kk, l * m.beat, 0.25), pan=0.45)
+        if b % 4 == 3:
+            for i in range(6): m.add('orgd', st + 2.5 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b in (4, 12): m.add('orgd', st, OB.gong(0.55))
+        if b >= 12: m.add('org2', st, p_requiem_bell(cf[0], 0.22), pan=-0.35)
+
+    def double(m, q, f, l): _hero_brass(m, q, f, l, chord(prog[int(q // 4)]))
+    cfg = dict(padwave='saw', padcut=1200, leadwave='saw', lead=0.0, bright=0.6, bass_pat=[(0, 1.8, 1), (2, 1.3, 1), (3.5, 0.45, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 5500), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(4, 12), rev_level=1.8)
+    cfg.update(p or {})
+    return image(112, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch11_boss12_e')
+def sketch_ch11_boss12_e(p=None):
+    """E 英雄の凱歌：ハ長調→ニ長調・12/8（付点4分の4拍子・8分＝324）・16小節。古い英雄譚の凱歌：軍の小太鼓が付点のはずみで駆け、ティンパニ。トランペット・ホルン・大きな合唱が付点4分の凱歌を、ホルンが4度・5度の呼び声で答える。♭VII（B♭）の古い響きと、英雄の終止（♭VI–♭VII–I）。9小節目で1音上へ。
+    【進行と感情】I–V–vi–IV ／ I–♭VII–IV–V → ニ長調で（最後は G でハ長調へ戻る）：昔、国を救った勇者たちの凱旋の歌
+    【旋律】G4–C5–G5 と4度・5度で跳ね上がる凱歌。D6 まで
+    【音色】トランペット（勇者）・ホルン・トロンボーン・大きな合唱・ティンパニ・軍の小太鼓・弦の合奏・銅鑼（章の外）。手回しの弦・英霊の合唱（11章）"""
+    import make_bgm as OB
+    prog = ['C', 'G', 'Am', 'F', 'C', 'Bb', 'F', 'G', 'D', 'A', 'Bm', 'G', 'D', 'C', 'G', 'G']
+    r1 = [[('G4', 3), ('C5', 3), ('G5', 6)], [('B5', 3), ('A5', 3), ('G5', 6)], [('E5', 3), ('A5', 3), ('C6', 6)], [('A5', 9), ('F5', 3)],
+          [('G5', 3), ('E5', 3), ('C6', 6)], [('D6', 6), ('Bb5', 6)], [('A5', 3), ('C6', 3), ('F5', 6)], [('G5', 6), ('D5', 6)]]
+    rows = r1 + [[(_tpn(nn, 2), l) for nn, l in row] for row in r1[:7]] + [r1[7]]
+    mel = _rows12(rows)
+
+    def extra(m, b, st, cf, cn):
+        for g in (0, 3, 6, 9):
+            for d, v in ((0, 0.28), (2, 0.18)): m.add('orgd', st + g + d, OB.snare(v), pan=0.15)
+        m.add('orgd', st, OB.timpani(cf[0], 0.55)); m.add('orgd', st + 6, OB.timpani(cf[0], 0.4)); m.add('orgd', st, OB.war_drum(0.4))
+        for j, f in enumerate(cf[:3]): m.add('org2', st, OB.strings(f * 2, 11.8 * m.beat, 0.28), pan=(-0.3, 0.0, 0.3)[j])
+        f = cf[0]
+        while f > hz('G4'): f /= 2
+        while f < hz('C4'): f *= 2
+        for q, kk, l in ((9, 1, 1.4), (10.5, 1.5, 1.4)): m.add('org2', st + q, OB.horns(f * kk, l * m.beat, 0.3), pan=0.4)   # ホルンの呼び声
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l): _hero_brass(m, q, f, l, chord(prog[int(q // 12)]))
+    cfg = dict(padwave='saw', padcut=1200, leadwave='saw', lead=0.0, bright=0.6, bass_pat=[(0, 2.8, 1), (6, 2.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5500), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(8,), rev_level=1.7)
+    cfg.update(p or {})
+    return image(324, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch11_boss12_f')
+def sketch_ch11_boss12_f(p=None):
+    """F 封印の英雄：ニのドリア→ホのドリア・84・4拍子・16小節。大きくゆったりした英雄の賛歌（半分の速さの壮大さ）。トランペット・ホルン・大きな合唱が2分音符の長い旋律を、トレモロの弦とティンパニの連打が下で燃える。英雄の終止（♭VI–♭VII–i）を何度も。9小節目で1音上へ。
+    【進行と感情】i–♭VI–♭III–♭VII ／ i–♭VI–♭VII–V → ホのドリアで（最後は A でニへ戻る）：魔を封じた勇者たちの、伝説の一戦
+    【旋律】D5→A5→D6 と大きく昇り、C6・E6 まで長く。最後は C♯6→A5
+    【音色】トランペット（勇者）・ホルン・トロンボーン・大きな合唱・ティンパニ・トレモロの弦・軍の小太鼓・銅鑼（章の外）。手回しの弦・英霊の合唱・鎮魂の鐘（11章）"""
+    import make_bgm as OB
+    prog = ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'C', 'A', 'Em', 'C', 'G', 'D', 'Em', 'C', 'D', 'A']
+    m1 = [(0, 'D5', 2), (2, 'A5', 2), (4, 'D6', 3), (7, 'C6', 1), (8, 'C6', 2), (10, 'A5', 2), (12, 'G5', 3), (15, 'E5', 1),
+          (16, 'F5', 2), (18, 'A5', 2), (20, 'Bb5', 2), (22, 'D6', 2), (24, 'C6', 2), (26, 'E6', 2), (28, 'C#6', 2), (30, 'A5', 2)]
+    mel = m1 + [(32 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 3.9 * m.beat, 0.28), pan=0.3)
+        m.add('orgd', st, OB.timpani(cf[0], 0.6)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.45))
+        for i in range(4): m.add('orgd', st + 3 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        for q, v in ((0, 0.25), (1.5, 0.15), (2, 0.2), (3.5, 0.15)): m.add('orgd', st + q, OB.snare(v), pan=0.15)
+        _brass_chord(m, st, cf, 1.8 * m.beat, 0.3); _brass_chord(m, st + 2, cf, 1.8 * m.beat, 0.25)
+        m.add('org2', st, v_hurdy(cf[0], 3.9 * m.beat, 0.25), pan=-0.2)
+        if b % 2 == 0: m.add('org2', st, p_requiem_bell(cf[0], 0.22), pan=-0.35)
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l): _hero_brass(m, q, f, l, chord(prog[int(q // 4)]))
+    cfg = dict(padwave='saw', padcut=1200, leadwave='saw', lead=0.0, bright=0.6, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(8,), rev_level=1.9)
+    cfg.update(p or {})
+    return image(84, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
