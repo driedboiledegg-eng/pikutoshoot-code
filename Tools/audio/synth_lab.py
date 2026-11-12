@@ -4735,6 +4735,170 @@ def bgm_boss_ch10_s12(p=None):
     return image(136, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章（大戦跡地・英霊）の楽器（2026-11-11 案）：昔の大戦の跡。英霊（水色の光をまとった骸骨）が、倒れても魂が残って起き上がる。死者を操る半魔族の宰相、呼び出される三英傑。
+# 古い時代の楽器（手回しの弦）と、鎮魂（鐘・葬送の小太鼓）と、亡霊（合唱・遠いラッパ・骨）。10章（テルミン・魔力の声・星の鐘・軌道の粒・血の脈）と9章（角笛・巨木の笛・大地の太鼓・低い弦）の楽器は使わない ━━━━━━━━━━
+def v_hurdy(f, dur, vel=1.0, drone=True):
+    """手回しの弦（ハーディ・ガーディ）：木の輪が弦をこする、鼻にかかったざらつく音。大戦の頃の古い楽器。drone で下に5度の持続音（低い弦2本）"""
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    wob = 1 + 0.003 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.2) / 0.5, 0, 1) + 0.0015 * np.sin(2 * np.pi * 0.7 * t)
+    x = saw(f * wob, n) * 0.6 + square(f * wob * 1.002, n, 0.3) * 0.25
+    y = bp(x, 600, 1100) * 1.0 + bp(x, 1400, 2300) * 0.35 + lowpass(x, 450, 0.7) * 0.6
+    rasp = bp(noise(n), f * 3, min(f * 9, 4000)) * (0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 9 * t)))   # 輪がこする音
+    y = y + rasp * 0.06
+    if drone:
+        d = f
+        while d > hz('D3'): d /= 2
+        y = y + lowpass(saw(d * 0.999, n) + saw(d * 1.5, n) * 0.7, 900, 0.7) * 0.35
+    y = tame(y, 6)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.05, 0.3, 0.9, 0.3, dur) * vel
+
+
+def v_specter_choir(f, dur, vel=1.0, vowel='o'):
+    """英霊の合唱：低い男声の亡霊。息の多い冷たい声で、歌い終わりに音程がわずかに沈む（ため息）。歌い出しは逆回しの息から"""
+    n = int((dur + 0.8) * SR); t = np.arange(n) / SR
+    sag = 1 - 0.012 * np.clip((t - dur) / 0.6, 0, 1)
+    x = sum(saw(f * sag * d, n) for d in (0.994, 1.0, 1.005)) / 3
+    fm = {'u': ((220, 380), (550, 800)), 'o': ((330, 520), (700, 950)), 'a': ((550, 800), (1000, 1250))}[vowel]
+    y = bp(x, *fm[0]) * 1.0 + bp(x, *fm[1]) * 0.4
+    breath = bp(noise(n), fm[0][0], fm[1][1]) * 0.18
+    y = (y + breath) * (1 + 0.1 * np.sin(2 * np.pi * 0.35 * t + rng.uniform(0, 6.3)))
+    y = tame(y, 6)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.7, 0.5, 0.85, 0.7, dur) * vel
+
+
+def p_requiem_bell(f, vel=1.0, dur=5.0):
+    """鎮魂の鐘：低い教会の大鐘。うなり（0.5倍）・短3度（1.2倍）・5度・8度の、鐘らしい倍音。高い音は鳴らさない（G4 まで。高い鐘は浮く）"""
+    while f > hz('G4'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for r, a, d in ((0.5, 0.6, 0.5), (1.0, 1.0, 0.35), (1.2, 0.5, 0.25), (1.5, 0.3, 0.2), (2.0, 0.35, 0.15), (2.51, 0.12, 0.08)):
+        x += np.sin(2 * np.pi * f * r * t * rng.uniform(0.999, 1.001)) * np.exp(-t / (dur * d)) * a
+    x += bp(noise(n), 300, 1500) * np.exp(-t / 0.02) * 0.3   # 打つ音
+    x = tame(lowpass(x, 2400, 0.7), 8)
+    x[:128] *= np.linspace(0, 1, 128)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_rust_drum(vel=1.0, roll=False):
+    """錆びた軍鼓：響き線のゆるんだ、こもった葬送の小太鼓。roll で短い連打（ザラッ）"""
+    def hit(v):
+        n = int(0.35 * SR); t = np.arange(n) / SR
+        x = np.sin(2 * np.pi * 170 * (1 + 0.3 * np.exp(-t / 0.01)) * t) * np.exp(-t / 0.06) * 0.8
+        x += bp(noise(n), 700, 2600) * np.exp(-t / 0.11) * 0.55   # ゆるんだ響き線
+        return lowpass(x, 2200, 0.7) * v
+    if not roll: return tame(hit(1.0), 6) * vel
+    n = int(0.5 * SR); x = np.zeros(n)
+    for i in range(8):
+        k = int(i * 0.045 * SR); h = hit(0.4 + 0.08 * i); x[k:k + len(h)] += h[:n - k]
+    return tame(x, 6) / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_funeral_drum(vel=1.0):
+    """葬送の大太鼓：布をかぶせた低い太鼓。ドン、と重く短く"""
+    n = int(0.9 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(58 * (1 + 0.6 * np.exp(-t / 0.02))) / SR) * np.exp(-t / 0.28)
+    x += lowpass(noise(n), 400, 0.7) * np.exp(-t / 0.03) * 0.3
+    return hp(np.tanh(x * 1.3), 30, 2) / 1.0 * vel
+
+
+def p_ghost_bugle(f, dur, vel=1.0):
+    """亡霊のラッパ：遠くで鳴る古い軍のラッパ。少し低くずれて揺れ、息の音が混じる（倍音の音だけで吹く呼び声に）"""
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    g = f * (1 - 0.01 * np.exp(-t / 0.06)) * (1 + 0.004 * np.sin(2 * np.pi * 4.2 * t) * np.clip((t - 0.25) / 0.4, 0, 1)) * 0.997
+    x = saw(g, n)
+    env = adsr(n, 0.04, 0.3, 0.8, 0.35, dur)
+    y = lowpass(x, 700 + 1600 * env, 0.9) * env
+    y += bp(noise(n), 900, 2500) * env * 0.05
+    y = tame(y, 8)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_bones(vel=1.0, n_hits=3):
+    """骨の鳴子：乾いた骨がカタカタと（英霊が起き上がる音）。耳に刺さる帯は抑える"""
+    n = int(0.4 * SR); x = np.zeros(n)
+    for i in range(n_hits):
+        k = int((i * 0.05 + rng.uniform(0, 0.01)) * SR); m = int(0.05 * SR); t = np.arange(m) / SR
+        h = (bp(noise(m), 500, 1800) * 0.7 + np.sin(2 * np.pi * rng.uniform(750, 1050) * t) * 0.6) * np.exp(-t / 0.008) * (1 - 0.2 * i)
+        x[k:k + m] += h[:n - k]
+    return tame(x, 8) / (np.abs(x).max() + 1e-9) * vel
+
+
+@song('sketch_ch11_instruments')
+def sketch_ch11_instruments(p=None):
+    """11章の楽器の紹介：ニのドリア・72・4拍子・16小節。2小節ずつ、手回しの弦（5度の持続音と旋律）→ 英霊の合唱 → 鎮魂の鐘と葬送の太鼓 → 錆びた軍鼓の行進 → 亡霊のラッパの呼び声 → 骨の鳴子（起き上がる）、最後の4小節で全部が一緒に（死者の行進）。
+    和音は空5度と古い旋法（ドリア：明るい6度 B と、暗い短3度）。半音で沈む動きを時々"""
+    prog = ['Dm', 'C', 'Dm', 'Am', 'Dm', 'C', 'Bb', 'A', 'Dm', 'G', 'Dm', 'A', 'Dm', 'C', 'Bb', 'A']
+    mel = [(0, 'D5', 1), (1, 'E5', 1), (2, 'F5', 1.5), (3.5, 'E5', 0.5), (4, 'G5', 2), (6, 'E5', 1), (7, 'C5', 1),
+           (48, 'D5', 1), (49, 'E5', 1), (50, 'F5', 1.5), (51.5, 'G5', 0.5), (52, 'A5', 2), (54, 'B5', 1), (55, 'A5', 1),
+           (56, 'Bb5', 1.5), (57.5, 'A5', 0.5), (58, 'G5', 1), (59, 'F5', 1), (60, 'E5', 2), (62, 'C#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        allx = b >= 12
+        k = 1.0 if allx else 2.2   # 1つずつ鳴らす所は大きく
+        if 2 <= b < 4 or allx: m.add('org2', st, v_specter_choir(cf[0], 3.9 * m.beat, 0.8, 'o'), pan=-0.25); m.add('org2', st, v_specter_choir(cf[2], 3.9 * m.beat, 0.6, 'u'), pan=0.25)
+        if 4 <= b < 6 or allx:
+            m.add('org2', st, p_requiem_bell(cf[0], 0.5 * k), pan=-0.3)
+            if not allx: m.add('org2', st + 2, p_requiem_bell(cf[2], 0.8), pan=0.3); m.add('org2', st, v_specter_choir(cf[0], 3.9 * m.beat, 0.3, 'u'), pan=0.0)
+            m.add('orgd', st, p_funeral_drum(0.9 * min(k, 1.5))); m.add('orgd', st + 2, p_funeral_drum(0.7 * min(k, 1.5)))
+        if 6 <= b < 8 or allx:
+            for q, v in ((0, 0.8), (1, 0.5), (1.5, 0.4), (2, 0.7), (3, 0.5)): m.add('orgd', st + q, p_rust_drum(v * k), pan=0.15)
+            m.add('orgd', st + 3.5, p_rust_drum(0.5 * k, roll=True), pan=0.15)
+        if 8 <= b < 10:
+            for q, nn, l in ((0, 'D4', 1), (1, 'A4', 1), (2, 'D5', 2)) if b == 8 else ((0, 'F#4', 0.5), (0.5, 'A4', 0.5), (1, 'D5', 1), (2, 'A4', 2)):
+                m.add('org1', st + q, p_ghost_bugle(hz(nn), l * m.beat * 0.95, 0.6), pan=0.35)
+        if 10 <= b < 12 or allx:
+            for q in (1, 2.5, 3.25): m.add('orgd', st + q, p_bones(0.5 * k), pan=(-0.4, 0.4, 0.0)[int(q) % 3])
+
+    def double(m, q, f, l): m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.55), pan=0.1)
+    cfg = dict(padwave='saw', padcut=900, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 3.8, 1)], bass=0.2, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(72, 4, prog, mel, cfg, extra)
+
+
+# ── 11章の舞台ごとの見本（音のイメージ。開発者の確認待ち）──
+@song('sketch_ch11_field')
+def sketch_ch11_field(p=None):
+    """見本1 戦跡の野（ステージ1・2・9 錆びた剣の野・骨の原・封印の戦場）：ホのエオリア・112・6/8（付点4分＝112）・8小節。死者の行進：葬送の大太鼓と錆びた軍鼓が付点のはずみで、手回しの弦が5度の持続音の上で古い戦の歌を。英霊の合唱が空5度で、骨の鳴子が時々（起き上がる）"""
+    prog = ['Em', 'D', 'Em', 'Bm', 'C', 'D', 'Em', 'B']
+    mel = [(0, 'B4', 1), (1, 'E5', 0.5), (1.5, 'F#5', 0.5), (2, 'G5', 1), (3, 'F#5', 1), (4, 'D5', 1), (5, 'E5', 0.5), (5.5, 'F#5', 0.5), (6, 'A5', 2),
+           (8, 'G5', 1), (9, 'F#5', 0.5), (9.5, 'E5', 0.5), (10, 'D5', 1), (11, 'B4', 1), (12, 'E5', 1.5), (13.5, 'G5', 0.5), (14, 'F#5', 2)]
+    mel = mel + [(16 + q, nn, l) for q, nn, l in mel[:9]] + [(26, 'B5', 1), (27, 'A5', 1), (28, 'G5', 1.5), (29.5, 'F#5', 0.5), (30, 'D#5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 0.9), (2, 0.6)): m.add('orgd', st + q, p_funeral_drum(v))
+        for q, v in ((0, 0.6), (1, 0.35), (1.5, 0.45), (2, 0.55), (3, 0.35), (3.5, 0.45)): m.add('orgd', st + q, p_rust_drum(v), pan=0.15)
+        m.add('org2', st, v_specter_choir(cf[0], 3.9 * m.beat, 0.6, 'o'), pan=-0.25); m.add('org2', st, v_specter_choir(cf[2], 3.9 * m.beat, 0.45, 'o'), pan=0.25)
+        if b % 2 == 1: m.add('orgd', st + 3, p_bones(0.45), pan=(-0.4, 0.4)[b // 2 % 2])
+
+    def double(m, q, f, l): m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.6), pan=0.1)
+    cfg = dict(padwave='saw', padcut=900, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 1.4, 1), (2, 1.4, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(112, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch11_grave')
+def sketch_ch11_grave(p=None):
+    """見本2 霧の墓地・呪いの鐘楼（ステージ6・10）：ハの短調・66・3拍子・8小節。霧の中の鎮魂歌：鎮魂の鐘が小節の頭で低く、英霊の合唱が長く歌い、遠くで亡霊のラッパが倍音だけの呼び声。低音が半音ずつ沈む（死者を操る力）"""
+    prog = ['Cm', 'G', 'Bb', 'F', 'Ab', 'Fm', 'G', 'G']
+    mel = [(0, 'G5', 2), (2, 'Eb5', 1), (3, 'D5', 3), (6, 'F5', 2), (8, 'D5', 1), (9, 'C5', 3), (12, 'Eb5', 2), (14, 'Ab5', 1), (15, 'G5', 2), (17, 'F5', 1), (18, 'D5', 3), (21, 'B4', 3)]
+
+    def extra(m, b, st, cf, cn):
+        m.add('org2', st, p_requiem_bell(cf[0], 0.5), pan=-0.3)
+        m.add('orgd', st, p_funeral_drum(0.6))
+        if b in (1, 5):
+            for q, nn, l in ((0, 'G4', 1), (1, 'C5', 1), (2, 'G4', 2)): m.add('org2', st + 1 + q, p_ghost_bugle(hz(nn), l * m.beat * 0.95, 0.35), pan=0.45)
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_specter_choir(f / 2, l * m.beat * 0.95, 0.8, 'o' if f < hz('F5') else 'a'), pan=-0.1)
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.25, drone=False), pan=0.2)
+    cfg = dict(padwave='saw', padcut=800, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 2.8, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(4.0, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(), rev_level=2.2)
+    cfg.update(p or {})
+    return image(66, 3, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
