@@ -5007,6 +5007,49 @@ def sketch_ch11_field_c(p=None):
     return image(116, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章ステージ1・2・9（戦跡の野）の完成版（2026-11-11 開発者が案A を選んだ）━━━━━━━━━━
+F11_PROG = ['Em', 'D', 'Em', 'Bm', 'C', 'D', 'Em', 'B', 'Em', 'D', 'C', 'Bm', 'Am', 'B', 'Em', 'B']
+F11_THEME = [(0, 'B4', 1), (1, 'E5', 0.5), (1.5, 'F#5', 0.5), (2, 'G5', 1), (3, 'F#5', 1), (4, 'D5', 1), (5, 'E5', 0.5), (5.5, 'F#5', 0.5), (6, 'A5', 2),
+             (8, 'G5', 1), (9, 'F#5', 0.5), (9.5, 'E5', 0.5), (10, 'D5', 1), (11, 'B4', 1), (12, 'E5', 1.5), (13.5, 'G5', 0.5), (14, 'F#5', 2)]
+F11_SECOND = [(0, 'E5', 1), (1, 'G5', 1), (2, 'B5', 2), (4, 'A5', 1), (5, 'F#5', 1), (6, 'D5', 2), (8, 'E5', 1), (9, 'G5', 1), (10, 'C6', 2), (12, 'B5', 1.5), (13.5, 'A5', 0.5), (14, 'F#5', 2),
+              (16, 'A5', 1), (17, 'G5', 0.5), (17.5, 'F#5', 0.5), (18, 'E5', 2), (20, 'D#5', 1), (21, 'F#5', 1), (22, 'B5', 2), (24, 'G5', 1.5), (25.5, 'F#5', 0.5), (26, 'E5', 2), (28, 'F#5', 1), (29, 'D#5', 1), (30, 'B4', 2)]
+
+
+@song('bgm_battle_ch11_field')
+def bgm_battle_ch11_field(p=None):
+    """死者の行進（11章ステージ1・2・9 錆びた剣の野・骨の原・封印の戦場）：ホのエオリア・100・4拍子・28小節（約67秒）。案A「死者の行進」。錆びた軍鼓だけの行進から始まり、蘇るように楽器が加わって、最後は全員がそろって行進する（倒れた英霊が蘇って増える）。頭へ戻ると、また軍鼓から蘇り直す。
+    【進行と感情】i–♭VII–i–v ／ ♭VI–♭VII–i–V ／ i–♭VII–♭VI–v ／ iv–V–i–V：昔の軍が隊列を組んで、錆びた剣の野を進む
+    【区切り】
+      蘇り 1〜4     錆びた軍鼓と手回しの弦の5度の持続音 → 葬送の大太鼓
+      戦の歌 5〜8   手回しの弦が古い戦の歌（B4→E5→G5 の付点）
+      隊列 9〜16    骨の鳴子（起き上がる）、英霊の合唱（3声）の和音。13小節目から亡霊のラッパの答えと鎮魂の鐘
+      全軍 17〜28   合唱も戦の歌を3声で、ラッパと鐘も一緒に。全員がそろって行進し、D♯5→B4 で頭へ
+    【音色】手回しの弦（旋律と持続音）・英霊の合唱（3声）・錆びた軍鼓・葬送の大太鼓・骨の鳴子・亡霊のラッパ・鎮魂の鐘"""
+    prog = F11_PROG + F11_PROG[4:8] + F11_PROG[8:]
+    mel = ([(16 + q, nn, l) for q, nn, l in F11_THEME] + [(32 + q, nn, l) for q, nn, l in F11_SECOND]
+           + [(64 + q, nn, l) for q, nn, l in F11_THEME] + [(80 + q, nn, l) for q, nn, l in F11_SECOND])
+
+    def extra(m, b, st, cf, cn):
+        allx = b >= 16
+        for q, v in ((0, 0.6), (1, 0.35), (1.5, 0.45), (2, 0.55), (3, 0.35), (3.5, 0.45)): m.add('orgd', st + q, p_rust_drum(v * (2.2 if b < 4 else 1.3 if b < 8 else 0.9)), pan=0.15)
+        if b < 4: m.add('org2', st, v_hurdy(cf[0], 3.9 * m.beat, 1.2), pan=-0.1)
+        if b >= 2:
+            for q, v in ((0, 0.9), (2, 0.6)): m.add('orgd', st + q, p_funeral_drum(v * (1.4 if b < 8 else 1)))
+        if b >= 6 and b % 2 == 1: m.add('orgd', st + 3, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+        if 8 <= b < 16: harm_specter(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.6 if b < 12 else 0.45, 'o')
+        if b >= 12:
+            for q, k, l in ((2, 0, 0.5), (2.5, 2, 0.5), (3, 0, 1)): m.add('org2', st + q, p_ghost_bugle(cf[k] * 2 if cf[k] * 2 < hz('E5') else cf[k], l * m.beat * 0.95, 0.3), pan=0.4)   # ラッパの答え
+            if b % 2 == 0 or not allx: m.add('org2', st, p_requiem_bell(cf[0], 0.3), pan=-0.35)
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.8 if q < 32 else 0.6 if q < 48 else 0.5), pan=0.1)
+        if q >= 64: harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.45, 'o')   # 全軍：合唱も戦の歌を
+    cfg = dict(padwave='saw', padcut=900, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 1.4, 1), (2, 1.4, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(100, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
