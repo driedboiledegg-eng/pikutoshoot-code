@@ -5313,6 +5313,45 @@ def sketch_ch11_grave_c(p=None):
     return image(252, 12, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章ステージ6・10（霧の墓地・呪いの鐘楼）の完成版（2026-11-11 開発者：「A で、合唱をもう少し大きく」）━━━━━━━━━━
+G11_PROG = ['Cm', 'G', 'Bb', 'F', 'Ab', 'Fm', 'G', 'G', 'Cm', 'Bb', 'Ab', 'G', 'Fm', 'Db', 'G', 'G', 'Ab', 'Bb', 'Cm', 'G', 'Fm', 'Db', 'G', 'G']
+G11_ROWS = [[('G5', 2), ('Eb5', 1)], [('D5', 3)], [('F5', 2), ('D5', 1)], [('C5', 3)], [('Eb5', 2), ('Ab5', 1)], [('G5', 2), ('F5', 1)], [('D5', 3)], [('B4', 3)],
+            [('C5', 1), ('Eb5', 1), ('G5', 1)], [('Bb5', 2), ('F5', 1)], [('Ab5', 2), ('Eb5', 1)], [('D5', 3)], [('F5', 1), ('Ab5', 1), ('C6', 1)], [('Ab5', 2), ('F5', 1)], [('G5', 3)], [('B4', 2), ('D5', 1)],
+            [('Eb5', 2), ('C5', 1)], [('D5', 2), ('F5', 1)], [('G5', 2), ('C6', 1)], [('B5', 3)], [('Ab5', 2), ('F5', 1)], [('Db5', 2), ('F5', 1)], [('D5', 3)], [('B4', 3)]]
+
+
+@song('bgm_battle_ch11_grave')
+def bgm_battle_ch11_grave(p=None):
+    """霧の鎮魂歌（11章ステージ6・10 霧の墓地・呪いの鐘楼）：ハの短調・108・3拍子・36小節（約60秒）。案A「霧の鎮魂歌」。鎮魂の鐘が小節の頭で低く鳴り、鎮魂歌に呼ばれた英霊が並んでいく。合唱は大きめ（開発者の注文）。
+    【進行と感情】i–V–♭VII–IV ／ ♭VI–iv–V–V → i–♭VII–♭VI–V ／ iv–♭II（ナポリ）–V–V → ♭VI–♭VII–i–V ／ iv–♭II–V–V：霧の墓地の鎮魂歌
+    【区切り】
+      鐘 1〜8        鎮魂の鐘と手回しの弦の鎮魂の旋律（G5–E♭5–D5）、持続音
+      合唱 9〜16     英霊の合唱が旋律を3声でハモり、葬送の大太鼓
+      行進 17〜24    錆びた軍鼓の3拍子の行進、骨の鳴子、亡霊のラッパの呼び声
+      大合唱 25〜36  最初の旋律を全員で。合唱がいちばん大きく、ナポリの♭II を通って B4（導音）で頭へ
+    【音色】鎮魂の鐘・手回しの弦（旋律と持続音）・英霊の合唱（3声）・葬送の大太鼓・錆びた軍鼓・骨の鳴子・亡霊のラッパ"""
+    prog = G11_PROG + G11_PROG[0:8] + G11_PROG[20:24]
+    mel = _bar3_mel(G11_ROWS) + _bar3_mel(G11_ROWS[0:8], 24) + _bar3_mel(G11_ROWS[20:24], 32)
+
+    def extra(m, b, st, cf, cn):
+        m.add('org2', st, p_requiem_bell(cf[0], 0.6 if b < 8 else 0.4), pan=-0.3)
+        if b < 8: m.add('org2', st, v_hurdy(cf[0], 2.9 * m.beat, 0.9), pan=-0.15)
+        if b >= 8: m.add('orgd', st, p_funeral_drum(0.8))
+        if b >= 16:
+            for q, v in ((0, 0.5), (1, 0.35), (1.5, 0.3), (2, 0.4)): m.add('orgd', st + q, p_rust_drum(v), pan=0.15)
+            if b % 2 == 1: m.add('orgd', st + 2, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+            if b in (17, 21, 29):
+                for q, nn, l in ((0, 'G4', 1), (1, 'C5', 1), (2, 'G4', 2)): m.add('org2', st + 1 + q, p_ghost_bugle(hz(nn), l * m.beat * 0.95, 0.3), pan=0.45)
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.8 if q < 24 else 0.45, drone=False), pan=0.15)
+        if q >= 24: harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 3)]), l * m.beat * 0.95, 1.15 if q < 48 else 1.0 if q < 72 else 1.25, 'o' if f < hz('F5') else 'a')
+    cfg = dict(padwave='saw', padcut=800, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 2.8, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5000), double=double, org1=0.5, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(108, 3, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
