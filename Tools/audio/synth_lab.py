@@ -8998,6 +8998,107 @@ def bgm_battle_ch1_den(p=None):
     return m, _level_sections(m, x, [0, 8, 16, 24])
 
 
+# ━━━━━━━━━━ 1章ステージ4（村の大門）のボス「門番」の試作（2026-11-12 開発者：「ボスは基本全員見直す」）━━━━━━━━━━
+# 村の曲「村の見回り」（イのドリア・108・4拍子・枠太鼓の歩み）から2秒で切り替わる。ボスの決まり：はっきり違うリズム・5度ずつ巡る和音（maj7・m7♭5）・ナポリの♭II・旋律を3つで重ねる・後半で1音上・章の外の金管と打楽器
+# 前の曲「立ちはだかる壁」：ラのフリギア・100・はじく弦の重い8分（オクターブ）・足踏みのような太鼓・角笛の和音・村の旋律の頭を暗く変えた旋律
+def _c1_layers(m, q, f, l, k=1.0):
+    """旋律を3つで重ねる：村のフィドル（そのまま）・見回りの角笛（1オクターブ下）・ホルン（1オクターブ下）"""
+    import make_bgm as OB
+    d = l * m.beat * 0.95
+    m.add('org1', q, v_folk_fiddle(f, d, 0.6 * k), pan=-0.15)
+    m.add('org1', q, v_patrol_horn(f / 2, d, 0.4 * k), pan=0.2)
+    m.add('org1', q, OB.horns(f / 2, d, 0.3 * k), pan=0.05)
+
+
+C1G_A_MEL = [(0, 'A4', 1.5), (1.5, 'C5', .5), (2, 'D5', 1), (3, 'E5', 1), (4, 'F5', 2), (6, 'E5', 1), (7, 'D5', 1), (8, 'B4', 1.5), (9.5, 'D5', .5), (10, 'F5', 2),
+             (12, 'E5', 3), (15, 'B4', 1), (16, 'A4', 1.5), (17.5, 'C5', .5), (18, 'E5', 2), (20, 'D5', 2), (22, 'F5', 1), (23, 'D5', 1), (24, 'G#4', 2), (26, 'B4', 1), (27, 'D5', 1), (28, 'F5', 2), (30, 'D5', 2)]
+
+
+@song('sketch_ch1_gate_a')
+def sketch_ch1_gate_a(p=None):
+    """A 立ちはだかる壁（前の曲を発展）：イの短調→ロの短調・100・4拍子・16小節（約38秒）。半分の速さに感じる重い足踏み：皮の大太鼓とティンパニが1・3拍、
+    はじく弦の重い8分（根音とオクターブ、前の曲から）、金管の和音が2小節ごと。旋律は村の旋律の頭（A–C–D–E）から暗く曲がる。
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（ナポリ）／ 9小節目から1音上（ロの短調）
+    【旋律】フィドル・見回りの角笛・ホルンの3つで"""
+    import make_bgm as OB
+    P = ['Am', 'Dm7', 'G7', 'Cmaj7', 'Fmaj7', 'Bm7b5', 'E7', 'Bb']
+    prog = P + [_tpc(c, 2) for c in P]
+    mel = C1G_A_MEL + [(32 + q, _tpn(nn, 2), l) for q, nn, l in C1G_A_MEL]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for q in (0, 2): m.add('orgd', st + q, p_hide_drum(0.7)); m.add('orgd', st + q, OB.timpani(root, 0.45))
+        for q in (1, 3): m.add('orgd', st + q, p_frame_drum(0.35, False), pan=0.25)
+        for i in range(8): m.add('pluck', st + i * 0.5, OB.pizz(root * (2 if i % 2 else 1), 0.5 if i % 2 == 0 else 0.38), pan=-0.2)
+        if b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.3)
+
+    def double(m, q, f, l): _c1_layers(m, q, f, l, 1.0 if q < 32 else 1.1)
+    cfg = dict(padwave='saw', padcut=1100, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.24, kicks=[0, 2], kick=0.35,
+               claps=[], hat_step=0, hat=0.0, rev=(2.4, 5000), rev_level=1.5, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(100, 4, prog, mel, cfg, extra)
+
+
+C1G_B_MEL = [(0, 'E5', 1.5), (1.5, 'B4', .5), (2, 'E5', 1), (3, 'G5', 1), (4, 'F#5', 1.5), (5.5, 'E5', .5), (6, 'D5', 2), (8, 'C#5', 1), (9, 'D5', 1), (10, 'F#5', 2),
+             (12, 'D5', 1.5), (13.5, 'B4', .5), (14, 'D5', 1), (15, 'F#5', 1), (16, 'E5', 2), (18, 'G5', 2), (20, 'E5', 1), (21, 'C5', 1), (22, 'A5', 2),
+             (24, 'D#5', 1.5), (25.5, 'F#5', .5), (26, 'A5', 2), (28, 'F5', 2), (30, 'D5', 2)]
+
+
+@song('sketch_ch1_gate_b')
+def sketch_ch1_gate_b(p=None):
+    """B 門の守り手：ホの短調→嬰ヘの短調・136・4拍子・16小節（約28秒）。村の歩み（108）から一気に速い行進へ。枠太鼓が軍の小太鼓のように16分で刻み、ティンパニと皮の大太鼓が1・3拍、トロンボーンの低い和音。
+    門を守るために鍛えた村人の、きびしい誇り。付点の旋律
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（ナポリ）／ 9小節目から1音上（嬰ヘの短調）
+    【旋律】フィドル・見回りの角笛・ホルンの3つで"""
+    import make_bgm as OB
+    P = ['Em', 'Am7', 'D7', 'Gmaj7', 'Cmaj7', 'F#m7b5', 'B7', 'F']
+    prog = P + [_tpc(c, 2) for c in P]
+    mel = C1G_B_MEL + [(32 + q, _tpn(nn, 2), l) for q, nn, l in C1G_B_MEL]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for q in (0, 2): m.add('orgd', st + q, p_hide_drum(0.55)); m.add('orgd', st + q, OB.timpani(root, 0.4))
+        for i in range(16): m.add('orgd', st + i * 0.25, p_frame_drum(0.32 if i % 4 == 2 else 0.18 if i % 2 == 0 else 0.1, False), pan=0.25)
+        for i, k in enumerate((0, 2, 1, 2, 0, 2, 1, 2)): m.add('pluck', st + i * 0.5, p_lyre(cf[k] * 2, 0.45 if i % 4 == 0 else 0.32), pan=-0.3 if i % 2 else 0.3)
+        if b % 2 == 0: m.add('org2', st, OB.trombone(root, 7.6 * m.beat, 0.3), pan=-0.2); m.add('org2', st, OB.trombone(chord(cn, 2)[2], 7.6 * m.beat, 0.22), pan=0.15)
+
+    def double(m, q, f, l): _c1_layers(m, q, f, l, 1.0 if q < 32 else 1.1)
+    cfg = dict(padwave='saw', padcut=1200, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], basswave='sq', bass=0.24, kicks=[0, 2], kick=0.35,
+               claps=[], hat_step=0, hat=0.0, rev=(2.2, 5000), rev_level=1.4, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(136, 4, prog, mel, cfg, extra)
+
+
+C1G_C_MEL = [(0, 'D5', 1), (1, 'G5', 1), (2, 'F5', 1), (3, 'D5', 1), (4, 'Eb5', 2), (6, 'C5', 1), (7, 'Eb5', 1), (8, 'F5', 2), (10, 'A4', 1), (11, 'C5', 1),
+             (12, 'D5', 3), (15, 'F5', 1), (16, 'G5', 2), (18, 'Eb5', 1), (19, 'G5', 1), (20, 'C5', 2), (22, 'Eb5', 2), (24, 'F#5', 2), (26, 'A5', 1), (27, 'C6', 1), (28, 'Ab5', 2), (30, 'F5', 2)]
+
+
+@song('sketch_ch1_gate_c')
+def sketch_ch1_gate_c(p=None):
+    """C 村の意地：トの短調→イの短調・12/8（8分＝264、付点4分＝88）・16小節（約44秒）。4拍子の村の曲から、駆ける 12/8 へ。枠太鼓と皮の大太鼓が馬の駆け足のように、竪琴が3つずつの分散和音で駆け上がる。
+    封印を守ると誓った村の、引かない意地
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（ナポリ）／ 9小節目から1音上（イの短調）
+    【旋律】フィドル・見回りの角笛・ホルンの3つで（付点4分が1拍）"""
+    import make_bgm as OB
+    P = ['Gm', 'Cm7', 'F7', 'Bbmaj7', 'Ebmaj7', 'Am7b5', 'D7', 'Ab']
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _to128(C1G_C_MEL)
+    mel = m1 + [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for q, v in ((0, 0.6), (6, 0.45)): m.add('orgd', st + q, p_hide_drum(v)); m.add('orgd', st + q, OB.timpani(root, 0.4 if q == 0 else 0.3))
+        for q, v in ((2, 0.28), (3, 0.3), (5, 0.22), (8, 0.28), (9, 0.3), (11, 0.22)): m.add('orgd', st + q, p_frame_drum(v, q % 3 == 0), pan=0.25)   # 駆け足
+        for i in range(12): m.add('pluck', st + i, p_lyre(cf[i % 3] * (2 if (i // 3) % 2 else 1) * 2, 0.45 if i % 3 == 0 else 0.3), pan=-0.3 if i % 2 else 0.3)
+        if b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 23 * m.beat, 0.28)
+
+    def double(m, q, f, l): _c1_layers(m, q, f, l, 1.0 if q < 96 else 1.1)
+    cfg = dict(padwave='saw', padcut=1200, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], basswave='sq', bass=0.24, kicks=[0, 6], kick=0.35,
+               claps=[], hat_step=0, hat=0.0, rev=(2.4, 5000), rev_level=1.5, dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(264, 12, prog, mel, cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
