@@ -8854,9 +8854,9 @@ def bgm_battle_ch1_forest(p=None):
     return m, _level_sections(m, x, [0, 4, 12, 20])
 
 
-@song('bgm_battle_ch1_den')
-def bgm_battle_ch1_den(p=None):
-    """獣のねぐら（1章ステージ12。ボス「魔族の獣使い」の前）：嬰ヘのフリギア・120・4拍子・28小節（56秒）。前の曲の「獣の群れ」の荒々しさと「魔の気配」（半音でぶつかる刻む弦・鼓動・不穏な鐘）を残した。
+@song('sketch_ch1_den_redo1')
+def sketch_ch1_den_redo1(p=None):
+    """【1回目の作り直し。開発者「12ステージは前の曲をアレンジした形に」で使わない】獣のねぐら（1章ステージ12。ボス「魔族の獣使い」の前）：嬰ヘのフリギア・120・4拍子・28小節（56秒）。前の曲の「獣の群れ」の荒々しさと「魔の気配」（半音でぶつかる刻む弦・鼓動・不穏な鐘）を残した。
     森の曲（3＋3＋2 で前へ進む）と分けるため、こちらは皮の大太鼓が1拍目と3拍半だけの、半分の速さに感じる重さ。その上で枠太鼓の縁が16分で細かく震える。旋律は森の旋律を嬰ヘへ移して、低く、つぶやくように。
     【感情】魔族が獣を集めたねぐら。獣の熱と、その奥の魔の気配
     【進行と感情】i–i–♭II–i–♭vii–i–♭II–i（フリギアの ♭II＝G）
@@ -8896,6 +8896,59 @@ def bgm_battle_ch1_den(p=None):
                rev=(2.8, 4000), rev_level=1.6, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.4, crash_bars=(), duck_pad=0.4, duck_bass=0.35)
     cfg.update(p or {})
     m, x = image(120, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 20])
+
+
+C1_DEN_ROOTS = ['A2', 'A2', 'Bb2', 'A2', 'G2', 'A2', 'Bb2', 'A2']   # 前の「獣のねぐら」の根音の並び
+C1_DEN_TOP = ['E4', 'F4', 'E4', 'Eb4', 'E4', 'F4', 'G4', 'F4']   # 前の「魔の気配」の刻む弦（半音上と重ねてぶつける）
+
+
+@song('bgm_battle_ch1_den')
+def bgm_battle_ch1_den(p=None):
+    """獣のねぐら（1章ステージ12。ボス「魔族の獣使い」の前）：イのフリギア・116・4拍子・28小節（約58秒）。開発者の「12ステージは前の曲をアレンジした形に」（2026-11-12）で、
+    前の曲（make_bgm.py）の形をそのまま残し、楽器を1章の新しい物に置きかえた：部族的な手太鼓の刻み → 枠太鼓、はじく低い弦の8つの音型 → 竪琴を押さえてはじく、独奏の弦 → 村のフィドル、
+    刻む弦の半音のぶつかり → フィドル2つ、不穏な鐘 → 霊魂祭の鈴（ラとミ♭がぶつかる）、地鳴り → 皮の大太鼓の連打、うなり声 → 獣のうなり。下にシンセの暗いパッドと低音
+    【進行】ラ–ラ–シ♭–ラ–ソ–ラ–シ♭–ラ（フリギアの ♭II がのしかかる。前の曲のまま）
+    【区切り】（前の曲の32小節を28小節に縮めた）
+      群れ 1〜4      部族の刻みとはじく音型、後ろにうっすらぶつかる弦
+      旋律 5〜12     フィドルが獣たちの森の旋律、不穏な鈴
+      魔の気配 13〜20 刻みが減り、鼓動・強いぶつかり・うなり声・大太鼓の連打（はじく音型は続く）
+      頂 21〜28      旋律をフィドルと葦笛（1オクターブ下）で、太鼓が全部そろう"""
+    prog = [{'A2': 'Am', 'Bb2': 'Bb', 'G2': 'Gm'}[r] for r in C1_DEN_ROOTS] * 3 + [{'A2': 'Am', 'Bb2': 'Bb', 'G2': 'Gm'}[r] for r in C1_DEN_ROOTS[:4]]
+    prog = prog[4:8] + prog[:24]
+    mel = [(16 + q, nn, l) for q, nn, l in C1_BEASTS_MEL] + [(80 + q, nn, l) for q, nn, l in C1_BEASTS_MEL]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3
+        r = hz(C1_DEN_ROOTS[(b + 4) % 8])
+        tribal = ((0, True, 0.6), (0.5, False, 0.3), (0.75, False, 0.25), (1.5, True, 0.45), (2, False, 0.3), (2.5, True, 0.5), (3, False, 0.3), (3.25, False, 0.25), (3.5, True, 0.4))
+        if sec == 2: tribal = ((0, True, 0.5), (1.5, True, 0.35), (2.5, True, 0.4), (3.5, False, 0.25))
+        for q, lo, v in tribal: m.add('orgd', st + q, p_frame_drum(v * rng.uniform(0.9, 1.0) * (1.15 if sec == 3 else 1), lo), pan=0.1 if lo else 0.3)
+        if sec == 2:   # 鼓動
+            for beat in range(4):
+                m.kick('orgd', st + beat, p_hide_drum(0.45 if beat % 2 == 0 else 0.35)); m.add('orgd', st + beat + 0.28, p_frame_drum(0.25, True), pan=-0.05)
+        for q, k in ((0, 1), (0.5, 1), (1, 1.5), (1.5, 1), (2, 1), (2.5, 2), (3, 1.5), (3.5, 1.335)):   # はじく音型（前の曲のまま）
+            m.add('pluck', st + q, p_lyre(r * k, (0.6 if q % 1 == 0 else 0.42) * (0.8 if sec == 2 else 1.0), mute=True), pan=-0.2)
+        top = hz(C1_DEN_TOP[(b + 4) % 8]); clash = (0.18, 0.28, 0.45, 0.4)[sec]
+        for i in range(8):   # 刻む弦の半音のぶつかり
+            m.add('org2', st + i * 0.5, v_folk_fiddle(top, 0.45 * m.beat, clash), pan=0.4)
+            m.add('org2', st + i * 0.5, v_folk_fiddle(top * 2 ** (1 / 12), 0.45 * m.beat, clash * 0.75), pan=-0.4)
+        if b == 0:
+            for base in (16, 48, 80):   # 不穏な鈴（ラとミ♭がぶつかる）
+                for q, nn in ((0, 'A4'), (5, 'Eb5'), (12, 'Bb4'), (16, 'A4'), (21, 'Eb5'), (28, 'Bb4')): m.add('org2', base + q, p_spirit_bell(hz(nn), 0.45), pan=rng.uniform(-0.6, 0.6))
+            for base in (48, 64):   # 地鳴りの代わりに、皮の大太鼓の連打がふくらむ
+                for i in range(12): m.add('orgd', base + i * 0.25, p_hide_drum(0.15 + 0.03 * i))
+            for q, pn in ((50, -0.5), (58, 0.5), (68, -0.3), (74, 0.4)): m.add('fx', q, p_growl(1.4, 0.6), pan=pn)
+            for q, pn in ((2, -0.7), (12, 0.6), (24, -0.5), (38, 0.6), (86, -0.6), (100, 0.6)): m.add('fx', q, p_beast_howl(0.35), pan=pn)
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.88
+        m.add('org1', q, v_folk_fiddle(f, d, 0.7 if q < 80 else 0.6), pan=0.2)
+        if q >= 80: m.add('org1', q, v_reed_pipe(f / 2 if f > hz('C5') else f, d, 0.35), pan=-0.2)
+    cfg = dict(padwave='saw', padcut=850, pad=0.14, leadwave='tri', lead=0.0, bass_pat=[(0, 3.8, 1)], basswave='sq', bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 4500), rev_level=1.6, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.4, crash_bars=(), duck_pad=0.35, duck_bass=0.3)
+    cfg.update(p or {})
+    m, x = image(116, 4, prog, mel, cfg, extra)
     return m, _level_sections(m, x, [0, 4, 12, 20])
 
 
