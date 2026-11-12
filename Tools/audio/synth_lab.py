@@ -11219,6 +11219,148 @@ def bgm_battle_ch3_furnace(p=None):
     return m, _level_sections(m, x, [0, 4, 12, 20, 28])
 
 
+# ━━━━━━━━━━ 3章ステージ4（第一坑道）のボス「鉱山の親方」の試作（2026-11-12）━━━━━━━━━━
+# 鉱夫たちを束ねる親方。武器「大地砕き」（叩いた所に地割れが残る戦鎚）、スキル「大落盤」（3か所に印 → 順に大きな岩が落ちる）。ランタンの並ぶ坑道
+# この親方だけの楽器：大地砕きの戦鎚（p_earth_hammer。低い一撃と地割れ）・落盤の岩（p_boulder。大きな岩が落ちる、3つ順に）・親方の号令（v_foreman。荒く太い声。皆が5声で応える）
+# ノイズは短く（3章は「雑音感」を避ける）
+def p_earth_hammer(vel=1.0):
+    """大地砕きの戦鎚：巨大な戦鎚が地面を打つ「ドゴッ」と、地面が割れて小石が跳ねる短い音"""
+    n = int(1.2 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(42 * (1 + 1.0 * np.exp(-t / 0.02))) / SR) * np.exp(-t / 0.4)
+    x += lowpass(noise(n), 900, 0.8) * np.exp(-t / 0.04) * 0.6
+    for _ in range(5):   # 地割れ：小石が跳ねる
+        k = int(rng.uniform(0.06, 0.3) * SR); m_ = int(0.03 * SR); tt = np.arange(m_) / SR
+        x[k:k + m_] += bp(noise(m_), 500, 1600) * np.exp(-tt / 0.008) * rng.uniform(0.15, 0.3)
+    return tame(hp(np.tanh(x * 1.5), 28, 2), 6) * vel
+
+
+def p_boulder(vel=1.0, f=38):
+    """落盤の岩：大きな岩が坑道の床に落ちる、重く鈍い「ドン」（f で岩ごとに高さを少し変える）"""
+    n = int(1.0 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.5 * np.exp(-t / 0.03))) / SR) * np.exp(-t / 0.3)
+    x += np.sin(2 * np.pi * f * 2.3 * t) * np.exp(-t / 0.08) * 0.3 + lowpass(noise(n), 600, 0.7) * np.exp(-t / 0.05) * 0.5
+    return hp(np.tanh(x * 1.6), 28, 2) * vel
+
+
+def _rockfall(m, q, v=1.0):
+    """大落盤：3つの岩が順に落ちる「ドン・ドン・ドーン」（左・右・真ん中）"""
+    for i, (dq, f, pn) in enumerate(((0, 44, -0.5), (0.5, 40, 0.5), (1.0, 34, 0.0))):
+        m.add('fx', q + dq, p_boulder((0.6, 0.65, 0.85)[i] * v, f), pan=pn)
+
+
+def v_foreman(f, dur, vel=1.0, vowel='a'):
+    """親方の号令：荒く太い親方の声。頭が強く、少しかすれて（ドワーフの声より荒い）"""
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    g = f * (1 + 0.02 * np.exp(-t / 0.04))
+    x = saw(g, n) * 0.8 + square(g, n, 0.35) * 0.2
+    fm = {'a': ((620, 950), (1150, 1500)), 'o': ((400, 680), (850, 1150)), 'e': ((450, 750), (1700, 2050))}[vowel]
+    y = bp(x, *fm[0]) * 1.0 + bp(x, *fm[1]) * 0.5 + lowpass(x, 300, 0.7) * 0.3 + bp(noise(n), 600, 1800) * 0.06 * (1 + np.abs(np.sin(2 * np.pi * 30 * t)))   # かすれ
+    y = tame(lowpass(np.tanh(y * 2.0), 2400, 0.7), 8)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.01, 0.15, 0.75, 0.15, dur) * vel
+
+
+def _foreman_layers(m, q, f, l, tones, k=1.0):
+    """旋律を3つで重ねる：ドワーフの合唱（5声）・ホルン・ドワーフの低い角笛（1オクターブ下）"""
+    import make_bgm as OB
+    d = l * m.beat * 0.95
+    harm_dwarf5(m, 'org1', q, f, tones, d, 0.7 * k, 'a')
+    m.add('org2', q, OB.horns(f, d, 0.28 * k), pan=0.3)
+    m.add('org2', q, v_deep_horn(f / 2, d, 0.4 * k), pan=-0.2)
+
+
+C3F_MEL = [(0, 'A3', 1), (1, 'A3', .5), (1.5, 'C4', .5), (2, 'E4', 2), (4, 'D4', 1.5), (5.5, 'C4', .5), (6, 'A3', 2), (8, 'B3', 1), (9, 'D4', 1), (10, 'F4', 2),
+           (12, 'E4', 3), (15, 'C4', 1), (16, 'F4', 1), (17, 'E4', .5), (17.5, 'C4', .5), (18, 'A3', 2), (20, 'D4', 1.5), (21.5, 'F4', .5), (22, 'D4', 2),
+           (24, 'B3', 1), (25, 'D4', 1), (26, 'G#3', 2), (28, 'F4', 2), (30, 'D4', 2)]   # 親方の旋律（イの短調）
+C3F_CMD = [(0, 'A3', 0.5, 'a'), (0.5, 'A3', 0.5, 'a'), (1, 'E4', 1, 'o')]   # 号令「ハッ・ハッ・オー！」
+
+
+@song('sketch_ch3_foreman_a')
+def sketch_ch3_foreman_a(p=None):
+    """A 号令と一撃：イ短調→ロ短調・132・4拍子・16小節（約29秒）。親方の号令（ハッ・ハッ・オー！）に皆が5声でそろって応え、毎拍のキックと大太鼓の行進。1小節目に大地砕きの一撃、
+    句の終わりに大落盤（ドン・ドン・ドーン）。旋律は合唱・ホルン・低い角笛の3つで
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = list(P_AMIN)
+    prog = P + [_tpc(c, 2) for c in P]
+    mel = C3F_MEL + [(32 + q, _tpn(nn, 2), l) for q, nn, l in C3F_MEL]
+
+    def extra(m, b, st, cf, cn):
+        for q in range(4): m.kick('kick', st + q, d_kick(0.85)); m.add('orgd', st + q, p_mountain_drum(0.5 if q % 2 == 0 else 0.35))
+        for q in (0.5, 1.5, 2.5, 3.5): m.add('orgd', st + q, p_pick(0.3), pan=-0.5)
+        if b % 4 == 0: m.add('fx', st, p_earth_hammer(0.8))
+        if b % 4 == 3: _rockfall(m, st + 2)
+        if b % 2 == 0:
+            for q, nn, l, vw in C3F_CMD: m.add('lead', st + 2 + q, v_foreman(hz(_tpn(nn, 0 if b < 8 else 2)), l * m.beat * 0.9, 0.7, vw), pan=0.0)
+        else: harm_dwarf5(m, 'org2', st + 3, chord(cn)[0], chord(cn), 0.45 * m.beat, 0.7, 'e', True)   # 皆の応え「ヘイ！」
+
+    def double(m, q, f, l): _foreman_layers(m, q, f, l, chord(prog[int(q // 4)]), 1.0 if q < 32 else 1.1)
+    cfg = dict(padwave='saw', padcut=1000, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.25, bass_pat=[(q, 0.9, 1) for q in range(4)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.38, rev=(2.4, 3500), rev_level=1.6, dly_beats=0.75, double=double, org1=0.45, org2=0.45, orgd=0.55, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    def extra2(m, b, st, cf, cn):   # 旋律は double で鳴らす（lead の線は親方の号令に使うので、シンセの主旋律は鳴らさない）
+        if b == 0:
+            for q, nn, l in mel: double(m, q, hz(nn), l)
+        extra(m, b, st, cf, cn)
+    return image(132, 4, prog, [], cfg, extra2)
+
+
+@song('sketch_ch3_foreman_b')
+def sketch_ch3_foreman_b(p=None):
+    """B 大落盤：変ロ短調→ハ短調・96・4拍子・16小節（40秒）。半分の速さに感じる重さ。大落盤の「ドン・ドン・ドーン」が小節ごとの型になり（3つの岩）、大地砕きが2小節ごとに地を割る。
+    ドワーフの低い角笛が太い和音、合唱が旋律を5声で、親方の号令が句の頭に。響きは坑道（2.6秒）
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, 1) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C3F_MEL, 1)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        m.kick('kick', st, d_kick(0.9)); m.kick('kick', st + 2.5, d_kick(0.7))
+        _rockfall(m, st + 1.5, 0.9)
+        for q in (1, 3): m.add('orgd', st + q, p_pick(0.35), pan=-0.5); m.add('orgd', st + q + 0.5, p_hammer(0.2), pan=0.5)
+        if b % 2 == 0: m.add('fx', st, p_earth_hammer(0.85)); m.add('org2', st, v_deep_horn(cf[0], 7.6 * m.beat, 0.6), pan=0.0)
+        if b % 4 == 0:
+            for q, nn, l, vw in C3F_CMD: m.add('lead', st + q, v_foreman(hz(_tpn(nn, 1 if b < 8 else 3)), l * m.beat * 0.9, 0.7, vw), pan=0.0)
+
+    def double(m, q, f, l): _foreman_layers(m, q, f, l, chord(prog[int(q // 4)]), 1.0 if q < 32 else 1.1)
+    cfg = dict(padwave='saw', padcut=950, pad=0.3, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.25, bass_pat=[(0, 2.3, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.6, 3500), rev_level=1.7, dly_beats=0.75, double=double, org1=0.45, org2=0.45, orgd=0.55, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    def extra2(m, b, st, cf, cn):   # 旋律は double で鳴らす（lead の線は親方の号令に使うので、シンセの主旋律は鳴らさない）
+        if b == 0:
+            for q, nn, l in mel: double(m, q, hz(nn), l)
+        extra(m, b, st, cf, cn)
+    return image(96, 4, prog, [], cfg, extra2)
+
+
+@song('sketch_ch3_foreman_c')
+def sketch_ch3_foreman_c(p=None):
+    """C 大地砕き：ト短調→イ短調・12/8（8分＝300、付点4分＝100）・16小節（約38秒）。駆ける 12/8。大地砕きが付点の1拍目と3拍目に、3人の打ち手が付点の間を分け合い、
+    句の終わりに大落盤。親方の号令が2小節ごとに、皆が「ヘイ！」で応える。旋律は合唱・ホルン・低い角笛の3つで（付点4分が1拍）
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, -2) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _to128(_tp(C3F_MEL, -2))
+    mel = m1 + [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 6): m.kick('kick', st + q, d_kick(0.85)); m.add('fx', st + q, p_earth_hammer(0.55 if q == 0 else 0.4))
+        _work_hocket(m, st, 0.9, [('p', 2), ('h', 3), ('d', 4), ('p', 5), ('p', 8), ('h', 9), ('d', 10), ('h', 11)])
+        if b % 4 == 3: _rockfall(m, st + 6, 0.9)
+        if b % 2 == 0:
+            for q, nn, l, vw in C3F_CMD: m.add('lead', st + q * 3, v_foreman(hz(_tpn(nn, -2 if b < 8 else 0)), l * 3 * m.beat * 0.9, 0.7, vw), pan=0.0)
+        else: harm_dwarf5(m, 'org2', st + 9, chord(cn)[0], chord(cn), 1.2 * m.beat, 0.7, 'e', True)
+
+    def double(m, q, f, l): _foreman_layers(m, q, f, l, chord(prog[int(q // 12)]), 1.0 if q < 96 else 1.1)
+    cfg = dict(padwave='saw', padcut=1000, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.25, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.38, rev=(2.4, 3500), rev_level=1.6, dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.55, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    def extra2(m, b, st, cf, cn):   # 旋律は double で鳴らす（lead の線は親方の号令に使うので、シンセの主旋律は鳴らさない）
+        if b == 0:
+            for q, nn, l in mel: double(m, q, hz(nn), l)
+        extra(m, b, st, cf, cn)
+    return image(300, 12, prog, [], cfg, extra2)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
