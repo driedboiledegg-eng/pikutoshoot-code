@@ -6996,6 +6996,53 @@ def sketch_ch12_base_c(p=None):
     return image(132, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 12章の基本の曲（ステージ2・3）の完成版（2026-11-11 開発者が案C を選んだ）━━━━━━━━━━
+B12_PROG = ['Cm', 'Fm7', 'Bb7', 'Ebmaj7', 'Abmaj7', 'Dm7b5', 'G7', 'G7', 'Cm', 'Ab', 'Fm', 'Db', 'Cm', 'Fm', 'G', 'G']
+B12_MEL = [(0, 'G5', 1), (1, 'C6', 1), (2, 'Eb5', 1), (3, 'G5', 1), (4, 'Ab5', 2), (6, 'F5', 2), (8, 'D5', 1), (9, 'F5', 1), (10, 'Bb5', 2), (12, 'G5', 3), (15, 'Eb5', 1),
+           (16, 'C5', 1), (17, 'Eb5', 1), (18, 'Ab5', 2), (20, 'F5', 1), (21, 'Ab5', 1), (22, 'D6', 2), (24, 'B5', 2), (26, 'G5', 1), (27, 'F5', 1), (28, 'D5', 2), (30, 'B4', 2),
+           (32, 'C5', 1), (33, 'G5', 1), (34, 'C6', 2), (36, 'Eb6', 2), (38, 'C6', 2), (40, 'Ab5', 1), (41, 'C6', 1), (42, 'F5', 2), (44, 'Db6', 2), (46, 'Ab5', 2),
+           (48, 'G5', 1), (49, 'C6', 1), (50, 'Eb6', 2), (52, 'D6', 1), (53, 'C6', 1), (54, 'Ab5', 2), (56, 'G5', 2), (58, 'B5', 2), (60, 'D6', 2), (62, 'B5', 2)]
+
+
+@song('bgm_battle_ch12')
+def bgm_battle_ch12(p=None):
+    """最後の砦（12章の基本の曲。ステージ2・3 精霊の神殿・封印の祭壇）：ハの短調・132・4拍子・32小節（約58秒）。案C「最後の砦」。空の頂で、人類最後の砦を守る戦い。砦の低弦が8分で刻み、雲の大太鼓が1・2拍半・3拍目。
+    【区切り】
+      前奏 1〜4      i–i–♭VI–V：大太鼓と低弦、精霊の歌声と人の合唱の和音、風のうねり
+      砦 5〜20       i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 ／ i–♭VI–iv–♭II（ナポリ）／ i–iv–V–V：ホルン・精霊の歌声・人の合唱の3つで旋律を重ねる
+      誓い 21〜24    ♭VI–♭VII–i–V：刻みが止み、精霊の歌声が高く長い誓いの旋律を（人類の最後の希望）
+      砦 25〜32      旋律の前半を全員で、雲の笛も。B4 から頭へ
+    【音色】12章：砦の低弦・雲の大太鼓・精霊の歌声・人の合唱・天空の弦・雲の笛・風のうねり。ホルン"""
+    import make_bgm as OB
+    prog = ['Cm', 'Cm', 'Ab', 'G'] + B12_PROG + ['Ab', 'Bb', 'Cm', 'G'] + B12_PROG[:8]
+    vow = [(0, 'C6', 2), (2, 'G5', 2), (4, 'D6', 2), (6, 'Bb5', 2), (8, 'Eb6', 2), (10, 'C6', 1), (11, 'G5', 1), (12, 'B5', 2), (14, 'D6', 2)]
+    mel = [(16 + q, nn, l) for q, nn, l in B12_MEL] + [(80 + q, nn, l) for q, nn, l in vow] + [(96 + q, nn, l) for q, nn, l in B12_MEL if q < 32]
+
+    def extra(m, b, st, cf, cn):
+        intro, vw = b < 4, 20 <= b < 24
+        for q, v in ((0, 1.0), (2.5, 0.6), (3, 0.75)): m.add('orgd', st + q, p_cloud_drum(v * (0.8 if vw else 1)))
+        if vw: m.add('org2', st, v_bastion_bass(cf[0], 3.9 * m.beat, 0.85), pan=0.0)
+        else:
+            for i in range(8): m.add('org2', st + i * 0.5, v_bastion_bass(cf[0] if i % 4 != 3 else cf[2], 0.45 * m.beat, 0.7 if i % 2 == 0 else 0.5), pan=0.0)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.35 if intro or vw else 0.25), pan=(-0.35, 0.0, 0.35)[j])
+        if b % 4 == 3: m.add('fx', st, p_wind_swell(4 * m.beat, 0.4))
+        if intro: harm_spirit(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.8, 'a'); harm_human(m, 'org2', st, cf[0], cf, 3.9 * m.beat, 0.7)
+        if vw: harm_human(m, 'org2', st, cf[0], cf, 3.9 * m.beat, 0.3)
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 4)])
+        if 80 <= q < 96: harm_spirit(m, 'org1', q, f / 2, tones, d, 0.6, 'a'); m.add('org1', q, v_cloud_flute(f / 2, d, 0.3), pan=0.3); return
+        k = 0.8 if q >= 96 else 1.0
+        m.add('org1', q, OB.horns(f / 2, d, 0.45 * k), pan=-0.15)
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.6 * k, 'a'); harm_human(m, 'org1', q, f / 4, tones, d, 0.6 * k)
+        if q >= 96: m.add('org1', q, v_cloud_flute(f / 2, d, 0.2), pan=0.3)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.28, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(4, 20, 24), rev_level=1.7)
+    cfg.update(p or {})
+    return image(132, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
