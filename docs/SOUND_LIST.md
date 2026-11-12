@@ -110,7 +110,7 @@
 | `bgm_boss_ch12_s3` | 12章ステージ3の最後のボス・第1形態（封界の精霊アステリア＋勇者の子孫）「封印の守り手」。登場で2秒かけて切り替わる | 自作 |
 | `bgm_boss_ch12_s3_p2` | 12章ステージ3の最後のボス・第2形態（勇者の子孫と剣になったアステリア）「継がれし剣」。第2形態に入った時に2秒で切り替わる（Sound.StartPhase2Bgm） | 自作 |
 | `bgm_boss_ch2_s12` | 2章ステージ12のボス（エルフの王子の分身）「対の近衛剣」。登場で2秒かけて切り替わる | 自作 |
-| `bgm_battle_ch2_tree` | 2章ステージ12（世界樹）「世界樹の威容」。森の舞の旋律を荘厳な3拍子で | 自作 |
+| `bgm_battle_ch2_tree` | 2章ステージ12（世界樹）「世界樹の威容」。合唱が主役の神聖な曲 | 自作 |
 | `bgm_boss` | ボス・中ボスの Wave | — |
 
 - 戦闘は「ステージ専用 `bgm_battle_ch<章>_s<何番目>` → 舞台 `bgm_battle_ch<章>_<舞台>`（Sound.cs の StageGroups。1章：1〜3 wild・9〜11 forest・12 den。2章：1〜4 meadow・8 village・9〜11 glow・12 tree。3章：5〜6 cave・7〜8・10 town・9・12 furnace。4章：1〜2・9 snow・6〜8 rail・10〜12 lab。5章：1〜2 road・3〜4 town・9 city・10〜12 castle。6章：1 port・5〜6 canal・7〜9 alley・10〜12 mansion。7章：1 beach・2〜4・8 jungle・6〜7 volcano・9〜10 prison。8章：1〜3 road・4・6 training・8・11・12 cathedral・9〜10 blood。9章：1〜2 forest・3・5 canyon・6・8 storm・7・10・11 dragon。10章：1・6・9 forest・2・5 village・3・7・10 roots・11 shrine）→ 章 `bgm_battle_ch<章>` → 1章 `bgm_battle_ch1` → `bgm_battle` → ステージに設定してある曲」の順（Sound.BattleBgmNames。2026-11-09）

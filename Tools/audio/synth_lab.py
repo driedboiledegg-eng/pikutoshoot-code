@@ -10166,6 +10166,134 @@ def bgm_battle_ch2_tree(p=None):
     return m, _level_sections(m, x, [0, 2, 18])
 
 
+# ━━━━━━━━━━ 2章ステージ4（浅瀬の渡し）のボス「浅瀬の弓長」の試作（2026-11-12）━━━━━━━━━━
+# ボスの決まり（2026-11-12 開発者）：ボスごとに新しい楽器を1つ以上。道中の曲は意識せず、ボスだけを表す。
+# 浅瀬の弓長：エルフの斥候を束ねる弓の長。浅瀬の向こうから狙う。溜めた矢・物理の矢は盾で防げる
+# この ボスだけの楽器：弓弦（p_bowstring。引き絞って放つ弦の「ビュン」。音程があり、刻みにも使う）・狩りの角笛（v_hunting_horn。エルフの狩りの角笛、まるく明るい呼び声）・矢の風切り（p_arrow）
+def p_bowstring(f, vel=1.0):
+    """弓弦：引き絞った弓の弦を放った「ビュン」。放った瞬間に音程が少し下がり、木の弓がしなって鳴る。音程を持つので刻みにも使う"""
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    g = f * (1 + 0.06 * np.exp(-t / 0.015))
+    x = saw(g, n) * 0.6 + tri(g * 1.003, n) * 0.4
+    y = lowpass(x, 300 + 2600 * np.exp(-t / 0.03), 1.2) * np.exp(-t / 0.18)
+    y += np.sin(2 * np.pi * 120 * t) * np.exp(-t / 0.05) * 0.3   # 弓のしなり
+    y += bp(noise(n), 600, 2200) * np.exp(-t / 0.006) * 0.3
+    y = tame(y, 7)
+    y[:32] *= np.linspace(0, 1, 32)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def v_hunting_horn(f, dur, vel=1.0):
+    """狩りの角笛：エルフの狩人が吹く、自然の角の金管。まるく、吹き始めに唇で少しずり上がる（G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    g = f * (1 - 0.03 * np.exp(-t / 0.05)) * (1 + 0.0035 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.3) / 0.4, 0, 1))
+    x = saw(g, n) * 0.7 + np.sin(2 * np.pi * np.cumsum(g) / SR) * 0.5
+    env = adsr(n, 0.06, 0.4, 0.85, 0.35, dur)
+    y = lowpass(x, 500 + 1500 * env, 0.8) * env
+    y = tame(y, 8)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_arrow(vel=1.0):
+    """矢の風切り：矢が空気を裂いて飛ぶ「ヒュッ」"""
+    n = int(0.3 * SR); t = np.arange(n) / SR
+    x = lowpass(bp(noise(n), 500, 2000), 600 + 1600 * t / 0.3, 1.5) * np.sin(np.pi * t / 0.3) ** 2
+    return tame(x, 8) / (np.abs(x).max() + 1e-9) * vel
+
+
+def _archer_layers(m, q, f, l, k=1.0):
+    """旋律を3つで重ねる：狩りの角笛（そのまま）・ホルン（1オクターブ下）・弦の合奏（そのまま、薄く）"""
+    import make_bgm as OB
+    d = l * m.beat * 0.95
+    m.add('org1', q, v_hunting_horn(f, d, 0.65 * k), pan=0.15)
+    m.add('org1', q, OB.horns(f / 2, d, 0.3 * k), pan=-0.1)
+    m.add('org1', q, OB.strings(f, d, 0.05 * k, att=0.15, rel=0.4), pan=-0.3)
+
+
+C2B_MEL_A = [(0, 'E5', 2), (2, 'A4', 1), (3, 'C5', 1), (4, 'D5', 1.5), (5.5, 'F5', .5), (6, 'E5', 1), (7, 'D5', 1), (8, 'B4', 2), (10, 'D5', 1), (11, 'F5', 1),
+             (12, 'E5', 3), (15, 'G4', 1), (16, 'A4', 1), (17, 'C5', 1), (18, 'F5', 2), (20, 'D5', 1.5), (21.5, 'F5', .5), (22, 'A4', 2),
+             (24, 'G#4', 1), (25, 'B4', 1), (26, 'D5', 1), (27, 'E5', 1), (28, 'F5', 2), (30, 'D5', 2)]
+C2B_MEL_C = [(0, 'A4', 4), (4, 'F5', 2), (6, 'D5', 2), (8, 'B4', 4), (12, 'E5', 2), (14, 'G5', 2), (16, 'F5', 4), (20, 'D5', 2), (22, 'B4', 2), (24, 'G#4', 2), (26, 'B4', 2), (28, 'D5', 4)]
+
+
+@song('sketch_ch2_archer_a')
+def sketch_ch2_archer_a(p=None):
+    """A 引き絞る弦：ホの短調→嬰ヘの短調・120・4拍子・16小節（32秒）。弓弦が根音を16分で刻み続け（引き絞って離さない緊張）、小節の終わりに矢の風切り。ティンパニと樹皮の太鼓が1・3拍。
+    狩りの角笛が鋭い旋律を、ホルンと弦が重ねる
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, -5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C2B_MEL_A, -5)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 3)[0]
+        for i in range(16): m.add('pluck', st + i * 0.25, p_bowstring(root if i % 4 != 3 else root * 1.5, 0.45 if i % 4 == 0 else 0.28), pan=-0.25 if i % 2 else 0.1)
+        for q in (0, 2): m.add('orgd', st + q, OB.timpani(chord(cn, 2)[0], 0.45)); m.add('orgd', st + q, p_bark_drum(0.5, True))
+        for q in (1, 3): m.add('orgd', st + q, p_bark_drum(0.35, False), pan=0.3)
+        if b % 2 == 1: m.add('fx', st + 3.25, p_arrow(0.45), pan=rng.uniform(-0.6, 0.6))
+        if b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.25)
+
+    def double(m, q, f, l): _archer_layers(m, q, f, l, 1.0 if q < 32 else 1.1)
+    cfg = dict(padwave='saw', padcut=1100, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.22, kicks=[0, 2], kick=0.3,
+               claps=[], hat_step=0, hat=0.0, rev=(2.2, 5000), rev_level=1.4, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.45, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch2_archer_b')
+def sketch_ch2_archer_b(p=None):
+    """B 矢の雨：ニの短調→ホの短調・12/8（8分＝300、付点4分＝100）・16小節（約38秒）。斥候が次々に矢を放つ、駆ける 12/8。弓弦が3つずつの分散和音で駆け、矢の風切りが左右から降る。
+    狩りの角笛が号令のように、ティンパニと樹皮の太鼓が付点で
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, 5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _to128(_tp(C2B_MEL_A, 5 - 12))
+    mel = m1 + [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        for i in range(12): m.add('pluck', st + i, p_bowstring(cf[i % 3] * (2 if (i // 3) % 2 else 1), 0.4 if i % 3 == 0 else 0.28), pan=-0.3 if i % 2 else 0.3)
+        for q, v in ((0, 0.55), (6, 0.4)): m.add('orgd', st + q, OB.timpani(chord(cn, 2)[0], v)); m.add('orgd', st + q, p_bark_drum(0.5, True))
+        for q in (3, 9, 11): m.add('orgd', st + q, p_bark_drum(0.32, False), pan=0.3)
+        for q in (4, 10): m.add('fx', st + q, p_arrow(0.35), pan=rng.uniform(-0.7, 0.7))
+        if b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 23 * m.beat, 0.24)
+
+    def double(m, q, f, l): _archer_layers(m, q, f, l, 1.0 if q < 96 else 1.1)
+    cfg = dict(padwave='saw', padcut=1100, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], basswave='sq', bass=0.22, kicks=[0, 6], kick=0.3,
+               claps=[], hat_step=0, hat=0.0, rev=(2.4, 5000), rev_level=1.4, dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.45, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(300, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch2_archer_c')
+def sketch_ch2_archer_c(p=None):
+    """C 浅瀬の一騎打ち：嬰ハの短調→嬰ニの短調・92・4拍子・16小節（約42秒）。半分の速さに感じる重さ。弓弦が「ビュン」と1拍目と3拍半に大きく鳴り（狙いすました一矢）、ティンパニのうねり、
+    弦の合奏の長い和音。狩りの角笛が大きく長い旋律を（浅瀬の向こうから、一人で立ちはだかる弓の長）
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, 4) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C2B_MEL_C, 4 - 12)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 3)[0]
+        for q, v in ((0, 0.7), (2.5, 0.5)): m.add('pluck', st + q, p_bowstring(root, v), pan=0.0); m.add('pluck', st + q, p_bowstring(root / 2, v * 0.7), pan=0.0)
+        for i in range(4): m.add('orgd', st + 1.5 + i * 0.25, OB.timpani(chord(cn, 2)[0], 0.12 + 0.06 * i))
+        m.add('orgd', st, OB.timpani(chord(cn, 2)[0], 0.5)); m.add('orgd', st, p_bark_drum(0.5, True))
+        for j, f in enumerate(cf[:3]): m.add('org2', st, OB.strings(f * 2, 3.95 * m.beat, 0.08, att=0.4, rel=0.8), pan=(-0.4, 0.0, 0.4)[j])
+        if b % 4 == 3: m.add('fx', st + 3, p_arrow(0.5), pan=0.4)
+
+    def double(m, q, f, l): _archer_layers(m, q, f, l, 1.1 if q < 32 else 1.2)
+    cfg = dict(padwave='saw', padcut=1000, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 2.3, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.22, kicks=[0, 2.5], kick=0.3,
+               claps=[], hat_step=0, hat=0.0, rev=(2.8, 5000), rev_level=1.6, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.45, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(92, 4, prog, mel, cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
