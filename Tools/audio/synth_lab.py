@@ -9099,6 +9099,134 @@ def sketch_ch1_gate_c(p=None):
     return image(264, 12, prog, mel, cfg, extra)
 
 
+@song('bgm_boss_ch1_s4')
+def bgm_boss_ch1_s4(p=None):
+    """立ちはだかる壁（1章ステージ4・村の大門のボス「門番」）：イの短調→ロの短調・100・4拍子・24小節（約58秒）。試作A から仕上げた（2026-11-12。前の曲「立ちはだかる壁」を発展させた形）。
+    村の曲「村の見回り」（イのドリア・108・枠太鼓の歩み）から2秒で切り替わり、半分の速さに感じる重い足踏みに変わる。
+    【進行と感情】
+      門 1〜4      i–i–♭II–V7：皮の大太鼓とティンパニの足踏み、見回りの角笛が村の旋律の頭（A–C–D–E）を低く吹く
+      壁 5〜12     i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）：村の旋律の頭から暗く曲がる旋律を、フィドル・見回りの角笛・ホルンの3つで
+      構え 13〜16  ♭VImaj7–iv7–♭VII–V7（ロの短調の V）：太鼓が軽くなり、長い音の旋律と金管の和音
+      壁 17〜24    1音上（ロの短調）で同じ巡り。最後は E7（イの短調の V）で頭へ
+    【音色】1章の楽器：皮の大太鼓・枠太鼓・村のフィドル・見回りの角笛。前の曲から：はじく弦の重い8分（根音とオクターブ）。章の外：ティンパニ・ホルン・トロンボーン"""
+    import make_bgm as OB
+    P = ['Am', 'Dm7', 'G7', 'Cmaj7', 'Fmaj7', 'Bm7b5', 'E7', 'Bb']
+    prog = ['Am', 'Am', 'Bb', 'E7'] + P + ['Fmaj7', 'Dm7', 'G', 'F#7'] + [_tpc(c, 2) for c in P[:7]] + ['E7']
+    bridge = [(48, 'C5', 4), (52, 'F5', 4), (56, 'D5', 2), (58, 'B4', 2), (60, 'C#5', 2), (62, 'A#4', 2)]
+    up = [(64 + q, _tpn(nn, 2), l) for q, nn, l in C1G_A_MEL if q < 28] + [(92, 'B4', 2), (94, 'G#4', 2)]
+    mel = [(16 + q, nn, l) for q, nn, l in C1G_A_MEL] + bridge + up
+    call = [(0, 'A3', 1.5), (1.5, 'C4', 0.5), (2, 'D4', 1), (3, 'E4', 1), (4, 'D4', 2), (6, 'C4', 2), (8, 'A3', 1.5), (9.5, 'C4', 0.5), (10, 'D4', 1), (11, 'F4', 1), (12, 'E4', 4)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 16 else 3
+        root = chord(cn, 2)[0]
+        for q in ((0, 2) if sec != 2 else (0,)): m.add('orgd', st + q, p_hide_drum(0.7)); m.add('orgd', st + q, OB.timpani(root, 0.45))
+        for q in (1, 3): m.add('orgd', st + q, p_frame_drum(0.35 if sec != 2 else 0.25, False), pan=0.25)
+        if b % 4 == 3 and sec != 2:
+            for i in range(4): m.add('orgd', st + 3 + i * 0.25, OB.timpani(root, 0.25 + 0.06 * i))
+        for i in range(8): m.add('pluck', st + i * 0.5, OB.pizz(root * (2 if i % 2 else 1), (0.5 if i % 2 == 0 else 0.38) * (0.7 if sec == 2 else 1)), pan=-0.2)
+        if b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.3 if sec != 2 else 0.4)
+        if b == 0:
+            for q, nn, l in call: m.add('org2', q, v_patrol_horn(hz(nn), l * m.beat * 0.95, 0.75), pan=0.2)
+
+    def double(m, q, f, l): _c1_layers(m, q, f, l, 1.0 if q < 48 else 1.15 if q < 64 else 1.1)
+    cfg = dict(padwave='saw', padcut=1100, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.24, kicks=[0, 2], kick=0.35,
+               claps=[], hat_step=0, hat=0.0, rev=(2.4, 5000), rev_level=1.5, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.4, crash_bars=(4, 16))
+    cfg.update(p or {})
+    m, x = image(100, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 16])
+
+
+# ━━━━━━━━━━ 1章ステージ8（村長の家の前）のボス「村長」の試作（2026-11-12）━━━━━━━━━━
+# 村を束ねる長。言い伝えを守る最後の守り人で、12章の勇者の子孫の父。村の曲（イのドリア・108・4拍子）から2秒で切り替わる。
+# 前の曲：A「長の威厳」（半分の速さの儀式の大太鼓・弦の和音・荘厳な旋律）と C「最後の守り人」（駆けるはじく弦・刻む弦・村の旋律を短調に寄せて悲壮に）を合わせた、イの短調・120。
+# 門番（100・4拍子の重い足踏み・イ→ロ）と分けるため、3つとも調・拍子・速さを変える
+C1E_A_ROWS = [[('G4', 2), ('C5', 1)], [('Ab4', 3)], [('F4', 2), ('Bb4', 1)], [('G4', 3)], [('C5', 2), ('Eb5', 1)], [('D5', 2), ('F5', 1)], [('B4', 3)], [('Ab4', 2), ('F4', 1)]]
+
+
+@song('sketch_ch1_elder_a')
+def sketch_ch1_elder_a(p=None):
+    """A 長の威厳：ハの短調→ニの短調・3拍子・126・16小節（約23秒）。儀式のようにゆっくり重い3拍子。ティンパニと皮の大太鼓が1拍目、弦の合奏の長い和音、竪琴が8分で流れる。
+    村を束ねてきた長の、静かな威厳
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（ナポリ）／ 9小節目から1音上（ニの短調）
+    【旋律】フィドル・見回りの角笛・ホルンの3つで"""
+    import make_bgm as OB
+    P = ['Cm', 'Fm7', 'Bb7', 'Ebmaj7', 'Abmaj7', 'Dm7b5', 'G7', 'Db']
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _bar3_mel(C1E_A_ROWS, 0)
+    mel = m1 + [(24 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        m.add('orgd', st, p_hide_drum(0.6)); m.add('orgd', st, OB.timpani(root, 0.5))
+        for q in (1, 2): m.add('orgd', st + q, p_frame_drum(0.25, False), pan=0.25)
+        for i, k in enumerate((0, 1, 2, 1, 2, 1)): m.add('pluck', st + i * 0.5, p_lyre(cf[k] * 2, 0.45 if i == 0 else 0.32), pan=-0.3 if i % 2 else 0.3)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, OB.strings(f * 2, 2.95 * m.beat, 0.08, att=0.4, rel=0.8), pan=(-0.4, 0.0, 0.4)[j])
+        if b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 5.8 * m.beat, 0.28)
+
+    def double(m, q, f, l): _c1_layers(m, q, f, l, 1.0 if q < 24 else 1.1)
+    cfg = dict(padwave='saw', padcut=1100, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1)], basswave='sq', bass=0.24, kicks=[0], kick=0.35,
+               claps=[], hat_step=0, hat=0.0, rev=(2.8, 5000), rev_level=1.6, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(126, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch1_elder_b')
+def sketch_ch1_elder_b(p=None):
+    """B 最後の守り人：嬰ヘの短調→嬰トの短調・144・4拍子・16小節（約27秒）。竪琴が16分で駆け、トレモロの弦、枠太鼓の8分と皮の大太鼓。
+    村の旋律（村の曲と同じ旋律）を短調に変えて（F♯→F、11章の焼け落ちた村と同じ変え方）、悲壮に。言い伝えを守る最後の守り人
+    【進行】村の和音を短調に（i–♭VII–i–iv–i–♭VII–v–♭II（ナポリ））／ 9小節目から1音上
+    【旋律】フィドル・見回りの角笛・ホルンの3つで"""
+    import make_bgm as OB
+    P = [_tpc(c, -3) for c in ['Am', 'G', 'Am', 'Dm', 'Am', 'G', 'Em', 'Bb']]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(RUIN_MEL, -3)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for q in (0, 2): m.add('orgd', st + q, p_hide_drum(0.55)); m.add('orgd', st + q, OB.timpani(root, 0.35))
+        for i in range(8): m.add('orgd', st + i * 0.5, p_frame_drum(0.28 if i % 2 else 0.18, i % 4 == 0), pan=0.25)
+        for i, k in enumerate((0, 1, 2, 3, 2, 1, 0, 1) * 2): m.add('pluck', st + i * 0.25, p_lyre((cf + [cf[0] * 2])[k] * 2, 0.4 if i % 4 == 0 else 0.26), pan=-0.3 if i % 2 else 0.3)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, OB.tremolo(f * 2, 3.95 * m.beat, 0.07), pan=(-0.4, 0.0, 0.4)[j])
+
+    def double(m, q, f, l): _c1_layers(m, q, f, l, 1.0 if q < 32 else 1.1)
+    cfg = dict(padwave='saw', padcut=1200, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], basswave='sq', bass=0.24, kicks=[0, 2], kick=0.35,
+               claps=[], hat_step=0, hat=0.0, rev=(2.2, 5000), rev_level=1.4, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(144, 4, prog, mel, cfg, extra)
+
+
+C1E_C_MEL = [(0, 'B4', 2), (2, 'E5', 2), (4, 'C5', 2), (6, 'E5', 2), (8, 'A4', 2), (10, 'D5', 2), (12, 'B4', 4),
+             (16, 'G4', 2), (18, 'C5', 2), (20, 'E5', 2), (22, 'A5', 2), (24, 'D#5', 2), (26, 'F#5', 2), (28, 'F5', 2), (30, 'A4', 2)]
+
+
+@song('sketch_ch1_elder_c')
+def sketch_ch1_elder_c(p=None):
+    """C 長の誓い：ホの短調→嬰ヘの短調・116・4拍子・16小節（約33秒）。下で竪琴が16分の分散和音で細かく動き、上で金管と角笛が2分音符の大きな旋律を。
+    皮の大太鼓が1・3拍、はじく弦が8分。勇者の血を引く家（12章の勇者の子孫の父）の長の、気高い誓い
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（ナポリ）／ 9小節目から1音上
+    【旋律】フィドル・見回りの角笛・ホルンの3つで（2分音符が中心）"""
+    import make_bgm as OB
+    P = ['Em', 'Am7', 'D7', 'Gmaj7', 'Cmaj7', 'F#m7b5', 'B7', 'F']
+    prog = P + [_tpc(c, 2) for c in P]
+    mel = C1E_C_MEL + [(32 + q, _tpn(nn, 2), l) for q, nn, l in C1E_C_MEL]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for q in (0, 2): m.add('orgd', st + q, p_hide_drum(0.6)); m.add('orgd', st + q, OB.timpani(root, 0.4))
+        for q in (1, 3): m.add('orgd', st + q, p_frame_drum(0.3, False), pan=0.25)
+        for i, k in enumerate((0, 1, 2, 1) * 4): m.add('pluck', st + i * 0.25, p_lyre(cf[k] * 2 * (2 if i % 8 >= 4 else 1), 0.35 if i % 4 == 0 else 0.22), pan=-0.3 if i % 2 else 0.3)
+        for i in range(8): m.add('org2', st + i * 0.5, OB.pizz(root * (1.5 if i % 4 == 2 else 1), 0.4), pan=-0.15)
+        if b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.28)
+
+    def double(m, q, f, l): _c1_layers(m, q, f, l, 1.1 if q < 32 else 1.2)
+    cfg = dict(padwave='saw', padcut=1200, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.24, kicks=[0, 2], kick=0.35,
+               claps=[], hat_step=0, hat=0.0, rev=(2.6, 5000), rev_level=1.5, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(116, 4, prog, mel, cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
