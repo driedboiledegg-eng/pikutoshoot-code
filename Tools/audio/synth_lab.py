@@ -7203,6 +7203,123 @@ def bgm_boss_ch12_s1(p=None):
     return image(300, 12, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 12章ステージ2のボス（星輝の精霊ルミエル＋月影の精霊セレネア）の試作：白い石と光る紋様の精霊の神殿。純粋な精霊として気高さと神秘、名前にふさわしい壮大さ（2026-11-11 開発者）。
+# ルミエル（星・光。星の魔力を操る）＝右から竪琴が星のようにきらめく（音域は高すぎないように）／ セレネア（月・夜。月光を使った守り）＝左から低い精霊の歌声と天空の弦が、静かな月光の守りを張る。
+# ボス曲の決まり：5度ずつ巡る和音・旋律を3つで重ねる（精霊の歌声・ホルン・天空の弦）・後半で1音上へ・章の外の金管と打楽器 ━━━━━━━━━━
+def _lumiel_stars(m, st, cf, beats, step=0.5, v=1.0, fall=False):
+    """ルミエル：竪琴が和音を星のようにきらめく（右）。fall で降りる"""
+    import make_bgm as OB
+    tones = [cf[0] * 2, cf[1] * 2, cf[2] * 2, cf[0] * 4, cf[1] * 4]
+    order = (4, 3, 2, 1, 0, 1) if fall else (0, 1, 2, 3, 4, 3)
+    for i in range(int(beats / step)):
+        f = tones[order[i % 6]]
+        while f > hz('E6'): f /= 2
+        m.add('pluck', st + i * step, OB.harp(f, 1.4, (0.24 if i % 6 == 0 else 0.17) * v), pan=0.55)
+
+
+def _selenea_moon(m, st, cf, dur, v=1.0):
+    """セレネア：低い精霊の歌声（ウー）と天空の弦が月光の守りを張る（左）"""
+    for j, f in enumerate(cf[:3]):
+        g = f
+        while g > hz('A4'): g /= 2
+        while g < hz('D4'): g *= 2
+        m.add('org2', st, v_spirit_voice(g, dur, 0.4 * v, 'u'), pan=-0.5 + 0.1 * j)
+    m.add('org2', st, v_sky_strings(cf[0], dur, 0.3 * v), pan=-0.4)
+
+
+@song('sketch_ch12_boss2_a')
+def sketch_ch12_boss2_a(p=None):
+    """A 星と月の円舞：イの短調→ロの短調・3拍子・120・24小節。神殿の白い床で、星と月が円を描いて舞う。右でルミエルの竪琴が8分できらめき、左でセレネアの低い歌声と弦が月光の守りを。砦の低弦と雲の大太鼓が1拍目。精霊の歌声・ホルン・天空の弦の3つで気高い旋律を。13小節目で1音上へ。
+    【進行と感情】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 ／ i–♭VI–♭II（ナポリ）–V7 → ロの短調で（最後は E7 でイへ戻る）：星の魔力と月の守り
+    【旋律】E5–A5–C6 と昇り、E6 で張る。最後は G♯5
+    【音色】12章：精霊の歌声・天空の弦・砦の低弦・雲の大太鼓・雲の笛。章の外：竪琴（ルミエル）・ホルン・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    prog = ['Am', 'Dm7', 'G7', 'Cmaj7', 'Fmaj7', 'Bm7b5', 'E7', 'E7', 'Am', 'F', 'Bb', 'E7',
+            'Bm', 'Em7', 'A7', 'Dmaj7', 'Gmaj7', 'C#m7b5', 'F#7', 'F#7', 'Bm', 'G', 'C', 'E7']
+    r1 = [[('E5', 1), ('A5', 1), ('C6', 1)], [('D6', 2), ('A5', 1)], [('B5', 2), ('G5', 1)], [('G5', 1), ('B5', 1), ('E6', 1)], [('C6', 2), ('A5', 1)], [('D6', 2), ('F5', 1)], [('G#5', 2), ('B5', 1)], [('E5', 3)],
+          [('A5', 1), ('C6', 1), ('E6', 1)], [('C6', 2), ('A5', 1)], [('D6', 2), ('F5', 1)], [('G#5', 3)]]
+    rows = r1 + [[(_tpn(nn, 2), l) for nn, l in row] for row in r1[:11]] + [r1[11]]
+    mel = _bar3_mel(rows)
+
+    def extra(m, b, st, cf, cn):
+        _lumiel_stars(m, st, cf, 3, 0.5)
+        _selenea_moon(m, st, cf, 2.9 * m.beat)
+        m.add('orgd', st, p_cloud_drum(0.85)); m.add('org2', st, v_bastion_bass(cf[0], 2.8 * m.beat, 0.6), pan=0.0)
+        m.add('orgd', st, OB.timpani(cf[0], 0.45))
+        if b % 6 == 5:
+            for i in range(6): m.add('orgd', st + i * 0.5, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b in (0, 12): m.add('orgd', st, OB.gong(0.5))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 3)])
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.75, 'a'); m.add('org1', q, OB.horns(f / 2, d, 0.4), pan=-0.1); m.add('org1', q, v_sky_strings(f / 2, d, 0.2), pan=0.1)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 2.8, 1)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.8, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, pluck=0.35, crash_bars=(12,), rev_level=2.0)
+    cfg.update(p or {})
+    return image(120, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch12_boss2_b')
+def sketch_ch12_boss2_b(p=None):
+    """B 月下の夜想：ニの短調→ホの短調・76・4拍子・16小節。半分の速さの壮大な夜想曲。左のセレネアの低い歌声と弦が夜の帳を広げ、右のルミエルの竪琴が16分で星をまく。精霊の歌声・ホルン・天空の弦の3つが長い旋律を歌い、ティンパニの連打と金管の膨らみ。9小節目で1音上へ。
+    【進行と感情】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 → ホの短調で（最後は A7 でニへ戻る）：静かで、果てしなく深い夜空
+    【旋律】A5→D6 と大きく、2分音符の長い旋律。E6 まで、最後は C♯6→A5
+    【音色】12章：精霊の歌声・天空の弦・砦の低弦・雲の大太鼓。章の外：竪琴（ルミエル）・ホルン・トロンボーン・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    prog = ['Dm', 'Gm7', 'C7', 'Fmaj7', 'Bbmaj7', 'Em7b5', 'A7', 'A7', 'Em', 'Am7', 'D7', 'Gmaj7', 'Cmaj7', 'F#m7b5', 'B7', 'A7']
+    m1 = [(0, 'A5', 2), (2, 'D6', 2), (4, 'Bb5', 3), (7, 'G5', 1), (8, 'E5', 2), (10, 'C6', 2), (12, 'A5', 4), (16, 'D6', 2), (18, 'F5', 2), (20, 'G5', 2), (22, 'Bb5', 2), (24, 'C#6', 2), (26, 'E6', 2), (28, 'C#6', 2), (30, 'A5', 2)]
+    mel = m1 + [(32 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        _lumiel_stars(m, st, cf, 4, 0.25, 0.8)
+        _selenea_moon(m, st, cf, 3.9 * m.beat, 1.1)
+        m.add('orgd', st, p_cloud_drum(0.9)); m.add('orgd', st + 2, p_cloud_drum(0.55)); m.add('org2', st, v_bastion_bass(cf[0], 3.8 * m.beat, 0.65), pan=0.0)
+        m.add('orgd', st, OB.timpani(cf[0], 0.5))
+        for i in range(4): m.add('orgd', st + 3 + i * 0.25, OB.timpani(cf[0], 0.18 + 0.05 * i))
+        _brass_chord(m, st, cf, 3.6 * m.beat, 0.22)
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.5))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 4)])
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.75, 'a'); m.add('org1', q, OB.horns(f / 2, d, 0.4), pan=-0.1); m.add('org1', q, v_sky_strings(f / 2, d, 0.2), pan=0.1)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 3.8, 1)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(4.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, pluck=0.35, crash_bars=(8,), rev_level=2.1)
+    cfg.update(p or {})
+    return image(76, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch12_boss2_c')
+def sketch_ch12_boss2_c(p=None):
+    """C 星降る夜：嬰ヘの短調→嬰トの短調・12/8（付点4分の4拍子・8分＝252）・16小節。右のルミエルの竪琴が8分で星が降るように下りてきて、左のセレネアの低い歌声と弦が月光を張る。付点の雲の大太鼓と低弦。精霊の歌声・ホルン・天空の弦の3つで旋律を。9小節目で1音上へ。
+    【進行と感情】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 → 嬰トの短調で（最後は C♯7 で嬰ヘへ戻る）：降りそそぐ星の魔力と、それを受け止める月の守り
+    【旋律】C♯6 から A5–F♯5 と降り、D6 で張る。最後は E♯5（導音）
+    【音色】12章：精霊の歌声・天空の弦・砦の低弦・雲の大太鼓。章の外：竪琴（ルミエル）・ホルン・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    prog = ['F#m', 'Bm7', 'E7', 'Amaj7', 'Dmaj7', 'G#m7b5', 'C#7', 'C#7', 'G#m', 'C#m7', 'F#7', 'Bmaj7', 'Emaj7', 'A#m7b5', 'D#7', 'C#7']
+    r1 = [[('C#6', 6), ('A5', 3), ('F#5', 3)], [('D6', 6), ('B5', 6)], [('G#5', 3), ('B5', 3), ('D6', 6)], [('C#6', 9), ('E5', 3)],
+          [('F#5', 3), ('A5', 3), ('C#6', 6)], [('B5', 6), ('D6', 6)], [('C#6', 3), ('B5', 3), ('G#5', 6)], [('E#5', 6), ('G#5', 6)]]
+    rows = r1 + [[(_tpn(nn, 2), l) for nn, l in row] for row in r1[:7]] + [r1[7]]
+    mel = _rows12(rows)
+
+    def extra(m, b, st, cf, cn):
+        _lumiel_stars(m, st, cf, 12, 1, 1.0, fall=True)
+        _selenea_moon(m, st, cf, 11.8 * m.beat)
+        for q, v in ((0, 0.9), (4.5, 0.4), (6, 0.65)): m.add('orgd', st + q, p_cloud_drum(v))
+        for q, v in ((0, 0.65), (6, 0.5)): m.add('org2', st + q, v_bastion_bass(cf[0], 5.6 * m.beat, v), pan=0.0)
+        m.add('orgd', st, OB.timpani(cf[0], 0.5)); m.add('orgd', st + 6, OB.timpani(cf[0], 0.35))
+        if b % 4 == 3:
+            for i in range(8): m.add('orgd', st + 8 + i * 0.5, OB.timpani(cf[0], 0.2 + 0.05 * i))
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.5))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 12)])
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.75, 'a'); m.add('org1', q, OB.horns(f / 2, d, 0.4), pan=-0.1); m.add('org1', q, v_sky_strings(f / 2, d, 0.2), pan=0.1)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 5.8, 1), (6, 5.8, 1)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.6, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, pluck=0.35, crash_bars=(8,), rev_level=2.0)
+    cfg.update(p or {})
+    return image(252, 12, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
