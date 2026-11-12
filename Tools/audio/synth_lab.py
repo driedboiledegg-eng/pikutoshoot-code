@@ -7320,6 +7320,66 @@ def sketch_ch12_boss2_c(p=None):
     return image(252, 12, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 12章ステージ2のボス（星輝の精霊ルミエル＋月影の精霊セレネア）の完成版（2026-11-11 開発者：「A の神秘さを残しつつ、より戦いの臨場感を」）━━━━━━━━━━
+@song('bgm_boss_ch12_s2')
+def bgm_boss_ch12_s2(p=None):
+    """星と月の円舞（12章ステージ2のボス 星輝の精霊ルミエル＋月影の精霊セレネア）：イの短調→ロの短調・3拍子・138・48小節（約63秒）。案A「星と月の円舞」の神秘（星の竪琴・月光の歌声・3拍子の舞）を残し、戦いの臨場感を足した：砦の低弦の8分の刻み・軍の小太鼓・2拍目と3拍目の金管の打ち込み・16分にきらめく竪琴・トレモロの弦。最後の砦（132・4拍子）から2秒で切り替わる。
+    ルミエル（星・光。星の魔力を操る）＝右から竪琴が星のようにきらめく ／ セレネア（月・夜。月光を使った守り）＝左から低い精霊の歌声と天空の弦が月光の守りを張る
+    【進行と感情】
+      前奏 1〜4       i–i–♭VI–V7：銅鑼、ティンパニの連打、竪琴と月光
+      円舞 5〜16      i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 ／ i–♭VI–♭II（ナポリ）–V7：精霊の歌声・ホルン・天空の弦の3つで気高い旋律
+      星の嵐 17〜24   iv–i–♭II–V7–♭VI–♭VII–i–V7：竪琴が16分で降りそそぎ、ホルンとトランペットが旋律、ティンパニが8分で迫る
+      円舞 25〜36     1音上（ロの短調）で
+      月光の守り 37〜40 ♭VI–iv–♭II–V7：セレネアの歌声が大きく広がる（刻みは続く）
+      頂 41〜48       i–♭VI–iv–V7 ／ i–♭VI–♭II–V7（E7 でイの短調へ戻る）：全員で
+    【旋律】E5–A5–C6 と昇り、E6 で張る
+    【音色】12章：精霊の歌声・天空の弦・砦の低弦・雲の大太鼓。章の外：竪琴（ルミエル）・ホルン・トランペット・トロンボーン・軍の小太鼓・ティンパニ・トレモロの弦・銅鑼"""
+    import make_bgm as OB
+    th = ['Am', 'Dm7', 'G7', 'Cmaj7', 'Fmaj7', 'Bm7b5', 'E7', 'E7', 'Am', 'F', 'Bb', 'E7']
+    prog = (['Am', 'Am', 'F', 'E7'] + th + ['Dm', 'Am', 'Bb', 'E7', 'F', 'G', 'Am', 'E7']
+            + ['Bm', 'Em7', 'A7', 'Dmaj7', 'Gmaj7', 'C#m7b5', 'F#7', 'F#7', 'Bm', 'G', 'C', 'F#7'] + ['G', 'Em', 'C', 'F#7'] + ['Bm', 'G', 'Em', 'F#7', 'Bm', 'G', 'C', 'E7'])
+    r1 = [[('E5', 1), ('A5', 1), ('C6', 1)], [('D6', 2), ('A5', 1)], [('B5', 2), ('G5', 1)], [('G5', 1), ('B5', 1), ('E6', 1)], [('C6', 2), ('A5', 1)], [('D6', 2), ('F5', 1)], [('G#5', 2), ('B5', 1)], [('E5', 3)],
+          [('A5', 1), ('C6', 1), ('E6', 1)], [('C6', 2), ('A5', 1)], [('D6', 2), ('F5', 1)], [('G#5', 3)]]
+    storm = [[('A5', 1), ('D6', 1), ('F5', 1)], [('E5', 1), ('A5', 1), ('C6', 1)], [('D6', 2), ('Bb5', 1)], [('G#5', 2), ('B5', 1)], [('C6', 1), ('A5', 1), ('F5', 1)], [('D6', 2), ('B5', 1)], [('C6', 1), ('E6', 1), ('A5', 1)], [('G#5', 3)]]
+    moon = [[('B5', 3)], [('G5', 2), ('E5', 1)], [('G5', 3)], [('A#5', 3)]]
+    top = [[('F#5', 1), ('B5', 1), ('D6', 1)], [('D6', 2), ('B5', 1)], [('E6', 2), ('B5', 1)], [('A#5', 2), ('C#6', 1)], [('D6', 1), ('B5', 1), ('F#5', 1)], [('G5', 2), ('B5', 1)], [('C6', 2), ('G5', 1)], [('G#5', 3)]]
+    mel = (_bar3_mel(r1, 4) + _bar3_mel(storm, 16) + _bar3_mel([[(_tpn(nn, 2), l) for nn, l in row] for row in r1], 24) + _bar3_mel(moon, 36) + _bar3_mel(top, 40))
+
+    def extra(m, b, st, cf, cn):
+        intro, stm, mn = b < 4, 16 <= b < 24, 36 <= b < 40
+        _lumiel_stars(m, st, cf, 3, 0.25 if (stm or b >= 40) else 0.5, 0.8 if stm else 1.0, fall=stm)
+        _selenea_moon(m, st, cf, 2.9 * m.beat, 1.0 if mn else 0.9)
+        if intro: harm_spirit(m, 'org1', st, cf[0] * 2, cf, 2.9 * m.beat, 1.0, 'a'); _brass_chord(m, st, cf, 2.8 * m.beat, 0.25)
+        # 戦いの刻み
+        for i in range(6): m.add('org2', st + i * 0.5, v_bastion_bass(cf[0] if i != 5 else cf[2], 0.45 * m.beat, 0.65 if i % 2 == 0 else 0.45), pan=0.0)
+        for q, v in ((0, 0.9), (1.5, 0.45), (2, 0.6)): m.add('orgd', st + q, p_cloud_drum(v))
+        if not intro:
+            for i, v in enumerate((0.25, 0.1, 0.15, 0.1, 0.2, 0.12)): m.add('orgd', st + i * 0.5, OB.snare(v * (0.7 if mn else 1)), pan=0.15)
+            for q in (1, 2): _brass_chord(m, st + q, cf, 0.4 * m.beat, 0.3 * (0.6 if mn else 1))
+            for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 2.9 * m.beat, 0.2), pan=0.3)
+        m.add('orgd', st, OB.timpani(cf[0], 0.5))
+        if stm:
+            for i in range(6): m.add('orgd', st + i * 0.5, OB.timpani(cf[0], 0.2 + 0.03 * i))
+        if b in (3, 15, 23, 35, 47):
+            for i in range(6): m.add('orgd', st + i * 0.5, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b in (0, 16, 24, 40): m.add('orgd', st, OB.gong(0.5))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 3)])
+        if 48 <= q < 72:   # 星の嵐：ホルンとトランペット
+            m.add('org1', q, OB.horns(f / 2, d, 0.45), pan=-0.1); m.add('org1', q, OB.trumpet(f / 2, d, 0.3), pan=0.2); harm_spirit(m, 'org1', q, f / 2, tones, d, 0.5, 'a')
+            return
+        if 108 <= q < 120:   # 月光の守り
+            harm_spirit(m, 'org1', q, f / 2, tones, d, 0.6, 'u'); m.add('org1', q, v_sky_strings(f / 2, d, 0.2), pan=0.1)
+            return
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.75, 'a'); m.add('org1', q, OB.horns(f / 2, d, 0.4), pan=-0.1); m.add('org1', q, v_sky_strings(f / 2, d, 0.2), pan=0.1)
+        if q >= 120: m.add('org1', q, OB.trumpet(f / 2, d, 0.25), pan=0.2)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(i * 0.5, 0.45, 1) for i in range(6)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.4, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, pluck=0.35, crash_bars=(4, 16, 24, 40), rev_level=1.8)
+    cfg.update(p or {})
+    return image(138, 3, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
