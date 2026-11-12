@@ -8490,6 +8490,415 @@ def bgm_boss_ch0_s3(p=None):
     return image(156, 3, prog, mel, cfg, extra)
 
 
+def _level_sections(m, x, bars, beats=4, ramp=1.0, limit=7.0):
+    """区切りごとの大きさを揃える（フェーダーを区切りごとに動かすのと同じ）。bars＝区切りの頭の小節。
+    スマホで聞こえる帯（300〜3000Hz）の平均を測り、全体の平均へ寄せる（最大 ±limit dB）。つなぎ目は ramp 秒でなめらかに、ループの終わりは頭の大きさへ戻す"""
+    n = len(x); bl = beats * m.beat
+    starts = [int(b * bl * SR) for b in bars] + [n]
+    mid = bp(x.mean(1), 300, 3000, 2)
+    lv = [10 * np.log10(np.mean(mid[a:b] ** 2) + 1e-12) for a, b in zip(starts[:-1], starts[1:])]
+    tgt = float(np.mean(lv))
+    gs = [10 ** (np.clip(tgt - l, -limit, limit) / 20) for l in lv]
+    g = np.empty(n)
+    for (a, b), v in zip(zip(starts[:-1], starts[1:]), gs): g[a:b] = v
+    r = int(ramp * SR)
+    for i, a in enumerate(starts[1:-1], 1):   # 区切りのつなぎ目：前の区切りの終わり ramp 秒で次の大きさへ
+        lo = max(starts[i - 1], a - r); g[lo:a] = np.linspace(gs[i - 1], gs[i], a - lo)
+    lo = max(starts[-2], n - r); g[lo:] = np.linspace(gs[-1], gs[0], n - lo)   # ループの終わりは頭の大きさへ
+    return x * g[:, None]
+
+
+# ━━━━━━━━━━ 1章を新しい作り方で作り直す（2026-11-12 開発者：「新しい方向性と楽器を合わせて作り直し、ある程度の雰囲気は残して。前の作りだと曲同士が似ている箇所が多いので、似すぎていたら伝えて作り直す」）━━━━━━━━━━
+# 1章：0章と同じ「地図のない大陸」。封印を見守るために作られた小さな村（言い伝えはおとぎ話になり、見回りと霊魂祭だけが風習として残る）。主人公が初めて外の世界へ出る。
+# 前の曲で似ていた所：砂浜と荒れた森（ラのドリア・96・竪琴と笛と手太鼓・同じ和音の進み）、森とねぐら（ラのフリギア・同じ根音の並び・同じはじく弦の音型・同じ旋律）。全部ラ中心で、0章の前の曲とも同じ音型。
+# 作り直し：雰囲気（旋律・場面）は残し、調・拍子・速さ・楽器の組み合わせを曲ごとに分ける
+#   砂浜「海辺から森へ」 ホのドリア・12/8（付点4分＝76）・竪琴と葦笛と寄せる波
+#   荒れた森「獣の気配」 ニの短調・100・4拍子・忍び足（竪琴をミュートしてはじく）と影の旋律、葉ずれ
+#   村「村の見回り」     イのドリア・108・4拍子（村の旋律は11・12章でも使うので調はそのまま）・枠太鼓の歩み・村のフィドル・霊魂祭の鈴
+#   森「獣たちの森」     トのフリギア・112・3＋3＋2 の部族の刻み・皮の大太鼓・見回りの角笛
+#   ねぐら「獣のねぐら」 嬰ヘのフリギア・120・半分の速さに感じる重さ（1拍目と3拍半）・ぶつかるフィドルの刻み・獣のうなり
+# 1章の楽器（新しく作った。ほかの章では使わない）：村のフィドル・葦笛・竪琴・枠太鼓・皮の大太鼓・霊魂祭の鈴・見回りの角笛・寄せる波・葉ずれ・枝の音・遠い獣の声・獣のうなり
+def v_folk_fiddle(f, dur, vel=1.0):
+    """村のフィドル：村の祭りで弾き継がれてきた弓の弦。木の胴が鳴り、少し荒く素朴。ゆっくり揺れる（前の曲の独奏の弦を受け継ぐ）"""
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - 0.2) / 0.4, 0, 1)
+    x = saw(f * vib, n) * 0.8 + square(f * vib * 1.001, n, 0.4) * 0.15
+    y = bp(x, 280, 2600) * 0.9 + lowpass(x, 600, 0.7) * 0.3
+    y = lowpass(y, 2800, 0.7) + bp(noise(n), 1500, 3500) * 0.04 * np.exp(-t / 0.08)   # 弓が弦をとらえる音
+    y = tame(y, 6)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.06, 0.3, 0.85, 0.25, dur) * vel
+
+
+def v_reed_pipe(f, dur, vel=1.0):
+    """葦笛：村の羊飼いが吹く葦の笛。奇数の倍音が多い、木のような温かい音（前の曲の笛を受け継ぐ。C6 まで）"""
+    while f > hz('C6'): f /= 2
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.25) / 0.4, 0, 1)
+    ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    x = np.sin(ph) + 0.45 * np.sin(3 * ph) + 0.2 * np.sin(5 * ph) + 0.08 * np.sin(7 * ph)
+    breath = bp(noise(n), f, min(f * 4, 4000)) * (0.12 * np.exp(-t / 0.1) + 0.05)
+    y = tame(lowpass(x + breath, 2400, 0.7), 7)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.05, 0.2, 0.9, 0.2, dur) * vel
+
+
+def p_lyre(f, vel=1.0, dur=1.8, mute=False):
+    """竪琴：村の小さな竪琴（ライアー）。はじいた瞬間だけ明るく、木の胴でまるく響く。mute＝手で弦を押さえた短い「ポツ」（忍び足）"""
+    while f > hz('A5'): f /= 2
+    n = int((0.5 if mute else dur) * SR); t = np.arange(n) / SR
+    x = tri(f, n) * 0.7 + saw(f * 1.001, n) * 0.3
+    y = lowpass(x, (500 if mute else 700) + 2600 * np.exp(-t / 0.04), 0.8) * np.exp(-t / (0.12 if mute else 0.55))
+    y += np.sin(2 * np.pi * 2 * f * t) * np.exp(-t / 0.3) * 0.15
+    y = tame(y, 7)
+    y[:48] *= np.linspace(0, 1, 48)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_frame_drum(vel=1.0, low=True):
+    """枠太鼓：木の枠に皮を張った、手で叩く浅い太鼓。low＝真ん中の「ドン」・False＝縁を指で「タッ」（前の曲の手太鼓を受け継ぐ）"""
+    if low:
+        n = int(0.5 * SR); t = np.arange(n) / SR
+        x = np.sin(2 * np.pi * np.cumsum(78 * (1 + 0.3 * np.exp(-t / 0.015))) / SR) * np.exp(-t / 0.22)
+        x += bp(noise(n), 300, 1500) * np.exp(-t / 0.02) * 0.3
+    else:
+        n = int(0.25 * SR); t = np.arange(n) / SR
+        x = bp(noise(n), 600, 2500) * np.exp(-t / 0.02) * 0.6 + np.sin(2 * np.pi * 240 * t) * np.exp(-t / 0.04) * 0.5
+    x = tame(lowpass(x, 3000, 0.7), 6)
+    x[:32] *= np.linspace(0, 1, 32)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_hide_drum(vel=1.0):
+    """皮の大太鼓：森の奥の部族が獣の皮を張った大きな太鼓。低く重い"""
+    n = int(1.2 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(55 * (1 + 0.5 * np.exp(-t / 0.03))) / SR) * np.exp(-t / 0.42)
+    x += np.sin(2 * np.pi * 110 * t) * np.exp(-t / 0.1) * 0.25 + lowpass(noise(n), 500, 0.7) * np.exp(-t / 0.03) * 0.3
+    return hp(np.tanh(x * 1.2), 30, 2) * vel
+
+
+def p_spirit_bell(f, vel=1.0, dur=3.0):
+    """霊魂祭の鈴：村の祭りで鳴らす、手に持つやわらかい鈴。高い音は浮くので E5 まで"""
+    while f > hz('E5'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / (dur * 0.3))
+    x += np.sin(2 * np.pi * f * 2.0 * t) * np.exp(-t / (dur * 0.12)) * 0.3 + np.sin(2 * np.pi * f * 2.42 * t) * np.exp(-t / (dur * 0.06)) * 0.08
+    x += bp(noise(n), 800, 2000) * np.exp(-t / 0.006) * 0.1
+    x = tame(lowpass(x, 2400, 0.7), 10)
+    x[:128] *= np.linspace(0, 1, 128)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def v_patrol_horn(f, dur, vel=1.0):
+    """見回りの角笛：村の見回りが吹く牛の角の笛。少し鼻にかかった、荒い呼び声（A2〜E4 に収める）"""
+    while f > hz('E4'): f /= 2
+    while f < hz('A2'): f *= 2
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    g = f * (1 - 0.02 * np.exp(-t / 0.07)) * (1 + 0.003 * np.sin(2 * np.pi * 4.4 * t))
+    x = saw(g, n) * 0.7 + square(g, n, 0.35) * 0.3
+    env = adsr(n, 0.08, 0.4, 0.85, 0.4, dur)
+    y = lowpass(x, 400 + 1200 * env, 0.9) * env + bp(x, 500, 1200) * env * 0.25
+    y += bp(noise(n), 400, 1500) * env * 0.04
+    y = tame(y, 8)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def _edge(n, t, dur, e=3.0):
+    return np.clip(t / e, 0, 1) * np.clip((dur - t) / e, 0, 1)
+
+
+def p_sea_waves(dur, vel=1.0, period=8.0):
+    """寄せる波：1章の砂浜の、ゆっくり寄せて引く波（0章は海が干上がっているので使わない）。始めと終わりを3秒でぼかし、ループで重ねても切れ目が出ない"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    sw = (0.5 + 0.5 * np.sin(2 * np.pi * t / period + rng.uniform(0, 6.3))) ** 2
+    x = lowpass(noise(n), 400 + 1000 * sw, 0.8) * (0.25 + sw) + bp(noise(n), 1000, 2500) * sw * 0.15
+    x = tame(x, 10) * _edge(n, t, dur)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_leaves(dur, vel=1.0):
+    """葉ずれ：風で森の葉がざわめく。ときどき強く吹く"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    gust = 0.4 + 0.6 * np.clip(lp(noise(n), 0.4, 2) * 40 + 0.5, 0, 1)
+    x = bp(noise(n), 700, 2400) * gust * (1 + 0.3 * lp(noise(n), 12, 2) * 20)
+    x = tame(lowpass(x, 2600, 0.7), 10) * _edge(n, t, dur)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_twig(vel=1.0):
+    """枝の音：何かが枝を踏んで、パキッと折れる"""
+    n = int(0.2 * SR); t = np.arange(n) / SR
+    x = bp(noise(n), 900, 2600) * np.exp(-t / 0.008)
+    k = int(0.03 * SR); x[k:] += bp(noise(n - k), 700, 2000) * np.exp(-t[:n - k] / 0.012) * 0.6
+    return tame(lowpass(x, 2800, 0.7), 8) / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_beast_howl(vel=1.0):
+    """遠い獣の声：森の奥で獣が鳴く。上がって下がる、遠くこもった声"""
+    n = int(1.3 * SR); t = np.arange(n) / SR
+    f = 300 + 120 * np.sin(np.pi * np.clip(t / 1.0, 0, 1)) - 40 * t
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = (np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)) * np.sin(np.pi * np.clip(t / 1.2, 0, 1)) ** 1.5
+    x = lowpass(x + bp(noise(n), 400, 1200) * 0.08, 1400, 0.7)
+    return tame(x, 8) / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_growl(dur=1.4, vel=1.0):
+    """獣のうなり：ねぐらの暗がりで、低く喉を鳴らす"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    rough = 0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 23 * t))
+    x = bp(noise(n), 80, 420) * rough + np.sin(2 * np.pi * 62 * t) * 0.3 * rough
+    x = lowpass(x, 600, 0.7) * np.sin(np.pi * t / dur) ** 1.2
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def _tp(mel, s):
+    return [(q, _tpn(nn, s), l) for q, nn, l in mel]
+
+
+def _tpc(c, s):
+    i = 2 if len(c) > 1 and c[1] in '#b' else 1
+    return _tpn(c[:i] + '4', s)[:-1] + c[i:]
+
+
+def _to128(mel):
+    """4拍子の旋律を 12/8（1小節＝付点4分×4＝8分×12）へ：1拍→付点4分、半拍のずれは8分2つ目へ（揺れる波のように）"""
+    def c(q):
+        i = int(q); return i * 3 + (2 if q - i > 1e-6 else 0)
+    return [(c(q), nn, c(q + l) - c(q)) for q, nn, l in mel]
+
+
+C1_SHORE_MEL = [(0, 'E5', 1), (1, 'D5', .5), (1.5, 'C5', .5), (2, 'A4', 2), (4, 'F#5', 1), (5, 'E5', 1), (6, 'D5', 2),
+                (8, 'C5', 1), (9, 'D5', 1), (10, 'E5', 2), (12, 'D5', 1.5), (13.5, 'B4', .5), (14, 'G4', 2),
+                (16, 'A4', 1), (17, 'C5', 1), (18, 'F5', 2), (20, 'E5', 1), (21, 'D5', 1), (22, 'B4', 2), (24, 'C5', 1), (25, 'B4', 1), (26, 'A4', 2), (28, 'A4', 4)]   # 前の「海辺から森へ」
+C1_SHORE_B = [(0, 'A4', 2), (2, 'C5', 1), (3, 'A4', 1), (4, 'B4', 2), (6, 'D5', 2), (8, 'B4', 1), (9, 'G4', 1), (10, 'E4', 2), (12, 'A4', 4),
+              (16, 'F4', 1), (17, 'A4', 1), (18, 'D5', 2), (20, 'B4', 1), (21, 'G4', 1), (22, 'E4', 2), (24, 'A4', 2), (26, 'C5', 2), (28, 'B4', 2), (30, 'G#4', 2)]
+C1_SHORE_ANS = [(2, 'C4', 2), (6, 'B3', 2), (10, 'C4', 2), (14, 'D4', 2), (18, 'A3', 2), (22, 'G3', 2), (26, 'E4', 2), (30, 'C4', 2)]
+
+
+@song('bgm_battle_ch1_s1')
+def bgm_battle_ch1_s1(p=None):
+    """海辺から森へ（1章ステージ1・砂浜）：ホのドリア・12/8（8分＝228、付点4分＝76）・20小節（約63秒）。前の曲（make_bgm.py・ラのドリア・96・4拍子）の旋律を、ホへ移して 12/8 の寄せては返す揺れに。
+    【感情】封印を出た主人公が、初めて本物の海と外の世界を見る。広くて静かな、少し寂しい始まり。明るくはしない
+    【進行と感情】
+      前奏 1〜4  i–IV–i–♭VII：寄せる波と竪琴の分散和音（ドリアの IV＝A の長和音が、海の広さの光）
+      海辺 5〜12 i–IV–i–♭VII–♭VI–♭VII–i–i：葦笛が前の曲の旋律を。後半はフィドルが低く答える
+      森へ 13〜20 ♭VI–♭VII–v–i–iv–v–♭VI–V：和音が陰り、葦笛が低く歌う。霊魂祭の鈴が遠くに。V（B）から頭へ
+    【音色】1章の楽器：竪琴・葦笛・村のフィドル・枠太鼓・霊魂祭の鈴・寄せる波。シンセ：三角波のパッド・丸めた低音
+    【空間】広い海辺の 2.8秒の響き。ディレイは付点4分"""
+    A = [_tpc(c, -5) for c in ['Am', 'D', 'Am', 'G', 'F', 'G', 'Am', 'Am']]
+    B = [_tpc(c, -5) for c in ['F', 'G', 'Em', 'Am', 'Dm', 'Em', 'F', 'E']]
+    prog = A[:4] + A + B
+    mel = [(48 + q, nn, l) for q, nn, l in _to128(_tp(C1_SHORE_MEL, -5))] + [(144 + q, nn, l) for q, nn, l in _to128(_tp(C1_SHORE_B, -5))]
+    ans = [(96 + q, nn, l) for q, nn, l in _to128(_tp(C1_SHORE_ANS, -5))]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2
+        for i, k in enumerate((0, 1, 2, 1, 2, 1, 0, 1, 2, 1, 2, 1)): m.add('org2', st + i, p_lyre(cf[k] * (2 if i % 6 in (2, 4) else 1), (0.6 if i % 3 == 0 else 0.42) * (1.35 if sec == 0 else 1)), pan=-0.35 if i % 2 else 0.35)
+        for q, v, low in ((0, 0.5, True), (6, 0.35, True), (3, 0.22, False), (9, 0.22, False), (11, 0.16, False)): m.add('orgd', st + q, p_frame_drum(v * (0.8 if sec == 2 else 1), low), pan=0.0 if low else 0.25)
+        if sec == 2 and b % 4 == 1: m.add('org2', st + 3, p_spirit_bell(cf[0] * 4, 0.35), pan=rng.uniform(-0.6, 0.6))
+        if b == 0:
+            L = len(prog) * 12 * m.beat + 3
+            m.add('fx', 0, p_sea_waves(L, 0.8, 7.6), pan=-0.5); m.add('fx', 0, p_sea_waves(L, 0.7, 9.1), pan=0.5)
+            for q, nn, l in ans: m.add('org1', q, v_folk_fiddle(hz(nn), l * m.beat * 0.95, 0.5), pan=-0.2)
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_reed_pipe(f, l * m.beat * 0.92, 0.65 if q < 144 else 0.6), pan=0.15)
+        if q >= 144: m.add('org1', q, v_folk_fiddle(f / 2, l * m.beat * 0.95, 0.3), pan=-0.2)
+    cfg = dict(padwave='tri', padcut=1200, padatt=1.0, pad=0.45, leadwave='tri', lead=0.0, bass_pat=[(0, 11.5, 1)], basswave='sq', bass=0.18, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.8, 5000), rev_level=1.6, dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.45, fx=0.35, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(228, 12, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12], 12)
+
+
+C1_BEAST_MEL = [(0, 'E5', 2), (2, 'D5', 1), (3, 'C5', 1), (4, 'B4', 3), (7, 'A4', 1), (8, 'C5', 2), (10, 'B4', 1), (11, 'G4', 1), (12, 'E4', 4),
+                (16, 'E5', 2), (18, 'D5', 1), (19, 'C5', 1), (20, 'D5', 2), (22, 'B4', 2), (24, 'C5', 2), (26, 'A4', 2), (28, 'G#4', 4)]   # 前の「獣の気配」
+C1_BEAST_SHADOW = [(0, 'A3', 4), (4, 'G3', 4), (8, 'F3', 4), (12, 'E3', 4), (16, 'A3', 4), (20, 'B3', 4), (24, 'C4', 4), (28, 'B3', 4)]
+C1_BEAST_LOW = [(0, 'D4', 2), (2, 'F4', 2), (4, 'E4', 2), (6, 'C4', 2), (8, 'D4', 2), (10, 'A4', 2), (12, 'G#4', 4),
+                (16, 'A4', 2), (18, 'G4', 1), (19, 'F4', 1), (20, 'E4', 2), (22, 'G4', 2), (24, 'F4', 2), (26, 'D4', 2), (28, 'E4', 4)]
+
+
+@song('bgm_battle_ch1_wild')
+def bgm_battle_ch1_wild(p=None):
+    """獣の気配（1章ステージ2・3・荒れた森・けもの道）：ニの短調・100・4拍子・24小節（約58秒）。前の曲（ラのドリア・96）の旋律をニへ移した。砂浜の曲（12/8・竪琴の分散和音）と分けるため、
+    拍子は4拍子、竪琴は手で押さえた短い「ポツ」の忍び足だけにし、波の代わりに葉ずれと枝の音、遠くの獣の声。
+    【感情】荒れた森で、見えない獣にじっと見られている。息をひそめて進む
+    【進行と感情】
+      気配 1〜4    i–♭VII–♭VI–V：忍び足と、フィドルの影の旋律（下がっていく）
+      けもの道 5〜12 i–♭VII–♭VI–v ／ i–♭VII–♭VI–V：葦笛が前の曲の旋律、フィドルの影が下で
+      緊張 13〜20  iv–i–iv–v–♭VI–♭III–iv–V：忍び足が増え、フィドルが低く旋律を。枝が折れ、獣の声が近づく
+      戻り 21〜24  i–♭VII–♭VI–V：旋律の前半で頭へ
+    【音色】1章の楽器：竪琴（押さえてはじく）・葦笛・村のフィドル・枠太鼓・葉ずれ・枝の音・遠い獣の声。シンセ：暗いノコギリ波のパッド（ごく薄く）・低音"""
+    BA = [_tpc(c, -7) for c in ['Am', 'G', 'F', 'Em', 'Am', 'G', 'F', 'E']]
+    BC = [_tpc(c, -7) for c in ['Dm', 'Am', 'Dm', 'Em', 'F', 'C', 'Dm', 'E']]
+    prog = BA[4:] + BA + BC + BA[4:]
+    mel = [(16 + q, nn, l) for q, nn, l in _tp(C1_BEAST_MEL, -7)] + [(80 + q, nn, l) for q, nn, l in _tp(C1_BEAST_MEL, -7) if q < 16]
+    low = [(48 + q, nn, l) for q, nn, l in _tp(C1_BEAST_LOW, -7)]
+    shadow = [(q, nn, l) for q, nn, l in _tp(C1_BEAST_SHADOW, -7) if q < 16] + [(16 + q, nn, l) for q, nn, l in _tp(C1_BEAST_SHADOW, -7)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3
+        root = chord(cn, 3)[0]
+        steps = ((0, 1), (1.5, 1), (2, 1.5), (3.5, 1)) + (((0.75, 1), (2.75, 1.5)) if sec == 2 else ())
+        for q, k in steps: m.add('pluck', st + q, p_lyre(root * k, 0.6, mute=True), pan=-0.2 if q % 1 else 0.15)
+        for q, v, lo in ((0, 0.4, True), (2.5, 0.3, True), (3, 0.18, False)): m.add('orgd', st + q, p_frame_drum(v * (1.3 if sec == 0 else 1), lo), pan=0.0 if lo else 0.3)
+        if b == 0:
+            L = len(prog) * 4 * m.beat + 3
+            m.add('fx', 0, p_leaves(L, 0.6), pan=-0.45); m.add('fx', 0, p_leaves(L, 0.5), pan=0.45)
+            for q, nn, l in shadow: m.add('org2', q, v_folk_fiddle(hz(nn), l * m.beat * 0.95, 0.45 if q < 16 else 0.3), pan=-0.25)
+            for q, nn, l in low: m.add('org1', q, v_folk_fiddle(hz(nn), l * m.beat * 0.95, 0.6), pan=0.05)
+            for q, v, pn in ((6.5, 0.4, 0.6), (22.7, 0.35, -0.5), (50.3, 0.5, 0.5), (57.8, 0.45, -0.6), (69.2, 0.5, 0.4), (90.5, 0.35, -0.4)): m.add('fx', q, p_twig(v), pan=pn)
+            for q, v, pn in ((13, 0.25, -0.7), (54, 0.35, 0.6), (66, 0.4, -0.4)): m.add('fx', q, p_beast_howl(v), pan=pn)
+
+    def double(m, q, f, l): m.add('org1', q, v_reed_pipe(f, l * m.beat * 0.92, 0.6), pan=0.2)
+    cfg = dict(padwave='saw', padcut=800, pad=0.12, leadwave='tri', lead=0.0, bass_pat=[(0, 3.8, 1)], basswave='sq', bass=0.18, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.4, 4500), rev_level=1.6, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.35, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(100, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 20])
+
+
+C1_VILLAGE_LOW = [(0, 'A3', 1.5), (1.5, 'G3', .5), (2, 'F3', 1), (3, 'A3', 1), (4, 'B3', 1.5), (5.5, 'A3', .5), (6, 'G3', 2),
+                  (8, 'C4', 1), (9, 'B3', .5), (9.5, 'A3', .5), (10, 'E4', 2), (12, 'D4', 1), (13, 'C4', 1), (14, 'B3', 2),
+                  (16, 'A3', 1), (17, 'C4', 1), (18, 'F4', 1), (19, 'E4', 1), (20, 'D4', 1), (21, 'B3', 1), (22, 'G3', 2),
+                  (24, 'G#3', 1), (25, 'B3', 1), (26, 'E4', 2), (28, 'D4', 1), (29, 'B3', 1), (30, 'G#3', 2)]   # 前の「村の見回り」の陰る所の低い旋律
+
+
+@song('bgm_battle_ch1')
+def bgm_battle_ch1(p=None):
+    """村の見回り（1章の基本の曲・ステージ4〜8 村）：イのドリア・108・4拍子・28小節（約62秒）。村の旋律（CH1_VILLAGE_MEL。11章の「記憶と今」と12章の勇者の子孫でも使う）はそのまま。
+    前の曲の手太鼓の民謡のリズム（跳ねる）は、全部の章をシリアスにする決まりに合わせて、枠太鼓の落ち着いた見回りの歩みにした。
+    【感情】封印を見守るために作られた村。言い伝えはおとぎ話になり、見回りと霊魂祭だけが風習として残る。素朴で、どこか物悲しい
+    【進行と感情】
+      見回り 1〜4  i–♭VII–i–V：見回りの角笛の呼び声と、枠太鼓の歩み、竪琴
+      村 5〜12     i–♭VII–i–IV–i–♭VII–v–i：村のフィドルが村の旋律（ドリアの IV＝D の長和音と F♯ が村の素朴な光）
+      村 13〜20    同じ進行：葦笛が旋律、フィドルが1オクターブ下で重なる
+      霊魂祭 21〜28 ♭VI–♭VII–i–v–♭VI–♭VII–V–V：太鼓が減り、フィドルが低い旋律を、霊魂祭の鈴がやわらかく。V（E）から頭へ
+    【音色】1章の楽器：村のフィドル・葦笛・竪琴・枠太鼓・見回りの角笛・霊魂祭の鈴。シンセ：三角波のパッド・丸めた低音"""
+    VA = ['Am', 'G', 'Am', 'D', 'Am', 'G', 'Em', 'Am']
+    VB = ['F', 'G', 'Am', 'Em', 'F', 'G', 'E', 'E']
+    prog = ['Am', 'G', 'Am', 'E'] + VA + VA + VB
+    mel = [(16 + q, nn, l) for q, nn, l in CH1_VILLAGE_MEL] + [(48 + q, nn, l) for q, nn, l in CH1_VILLAGE_MEL]
+    call = [(0, 'A3', 1.5), (1.5, 'C4', 0.5), (2, 'E4', 2), (4, 'D4', 1), (5, 'C4', 1), (6, 'A3', 2), (8, 'A3', 1.5), (9.5, 'C4', 0.5), (10, 'D4', 2), (12, 'E4', 4)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3
+        hits = ((0, True, 0.5), (1, False, 0.25), (2, True, 0.4), (3, False, 0.25), (3.5, False, 0.15)) if sec != 3 else ((0, True, 0.4), (2, True, 0.3))
+        for q, lo, v in hits: m.add('orgd', st + q, p_frame_drum(v * (1.25 if sec == 0 else 1), lo), pan=0.0 if lo else 0.25)
+        for i, k in enumerate((0, 1, 2, 1)): m.add('org2', st + i, p_lyre(cf[k] * 2, (0.5 if i == 0 else 0.38) * (1.3 if sec == 0 else 0.85 if sec == 3 else 1)), pan=-0.35 if i % 2 else 0.35)
+        if sec == 3:
+            if b % 2 == 0: m.add('org2', st + 2, p_spirit_bell(cf[(0, 2)[b // 2 % 2]] * 4, 0.4), pan=rng.uniform(-0.6, 0.6))
+        if b == 0:
+            for q, nn, l in call: m.add('org2', q, v_patrol_horn(hz(nn), l * m.beat * 0.95, 0.65), pan=0.2)
+            for q, nn, l in C1_VILLAGE_LOW: m.add('org1', 80 + q, v_folk_fiddle(hz(nn), l * m.beat * 0.95, 0.75), pan=0.0)
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.92
+        if q < 48: m.add('org1', q, v_folk_fiddle(f, d, 0.6), pan=0.1); return
+        m.add('org1', q, v_reed_pipe(f, d, 0.55), pan=0.2); m.add('org1', q, v_folk_fiddle(f / 2, d, 0.4), pan=-0.15)
+    cfg = dict(padwave='tri', padcut=1200, padatt=0.8, pad=0.4, leadwave='tri', lead=0.0, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.2, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.2, 5000), rev_level=1.5, double=double, org1=0.45, org2=0.45, orgd=0.45, fx=0.35, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(108, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 20])
+
+
+C1_BEASTS_MEL = [(0, 'A4', 1), (1, 'Bb4', .5), (1.5, 'A4', .5), (2, 'G4', 1), (3, 'E4', 1), (4, 'F4', 1.5), (5.5, 'E4', .5), (6, 'D4', 2),
+                 (8, 'E4', 1), (9, 'F4', 1), (10, 'G4', 1), (11, 'A4', 1), (12, 'Bb4', 2), (14, 'A4', 2),
+                 (16, 'C5', 1), (17, 'Bb4', .5), (17.5, 'A4', .5), (18, 'G4', 1), (19, 'F4', 1), (20, 'E4', 2), (22, 'F4', 1), (23, 'G4', 1),
+                 (24, 'A4', 1.5), (25.5, 'G4', .5), (26, 'F4', 1), (27, 'E4', 1), (28, 'A4', 4)]   # 前の「獣たちの森」の荒々しい古い旋律
+
+
+@song('bgm_battle_ch1_forest')
+def bgm_battle_ch1_forest(p=None):
+    """獣たちの森（1章ステージ9〜11・森へ続く道・深い森・森の奥深く）：トのフリギア・112・4拍子・28小節（60秒）。前の曲（ラのフリギア・104）の荒々しい旋律をトへ移した。
+    ねぐらの曲と分けるため、こちらは 3＋3＋2（8分）の部族の刻みで前へ進み、皮の大太鼓と見回りの角笛。
+    【感情】獣たちの縄張りの深い森。荒々しく古い、人の手の届かない場所
+    【進行と感情】i–i–♭II–i–♭VII–i–♭II–i（フリギアの ♭II＝A♭ がのしかかる）
+      森の入口 1〜4 3＋3＋2 の枠太鼓と皮の大太鼓、竪琴の刻み、角笛の呼び声（ソ→ラ♭）
+      獣道 5〜12   村のフィドルが荒々しい旋律
+      気配 13〜20  i–♭II–i–♭VII–♭VI–♭VII–♭II–V：太鼓が減り、角笛の持続音、獣の声と枝の音が近づく（ステージ12 の獣使いの気配）
+      森の奥 21〜28 旋律を葦笛とフィドルで、太鼓が全部そろう
+    【音色】1章の楽器：枠太鼓・皮の大太鼓・竪琴・見回りの角笛・村のフィドル・葦笛・葉ずれ・枝の音・遠い獣の声。シンセ：暗いノコギリ波のパッド・低音"""
+    R = ['Gm', 'Gm', 'Ab', 'Gm', 'F', 'Gm', 'Ab', 'Gm']
+    prog = R[:4] + R + ['Gm', 'Ab', 'Gm', 'F', 'Eb', 'F', 'Ab', 'D'] + R
+    mel = [(16 + q, nn, l) for q, nn, l in _tp(C1_BEASTS_MEL, -2)] + [(80 + q, nn, l) for q, nn, l in _tp(C1_BEASTS_MEL, -2)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3
+        root = chord(cn, 2)[0]
+        if sec != 2:
+            for q, v, lo in ((0, 0.55, True), (1.5, 0.45, True), (3, 0.5, True), (0.5, 0.18, False), (1, 0.15, False), (2, 0.22, False), (2.5, 0.18, False), (3.5, 0.2, False)):
+                m.add('orgd', st + q, p_frame_drum(v * (1.15 if sec == 3 else 1), lo), pan=0.0 if lo else 0.3)
+            m.add('orgd', st, p_hide_drum(0.6))
+            if sec == 3: m.add('orgd', st + 3, p_hide_drum(0.4))
+            for q, k in ((0, 1), (1.5, 1), (3, 1.5)): m.add('pluck', st + q, p_lyre(root * 2 * k, 0.55, mute=True), pan=-0.2)
+        else:
+            for q in (0, 2.5): m.add('orgd', st + q, p_hide_drum(0.5))
+            if b % 2 == 0: m.add('org2', st, v_patrol_horn(root, 7.8 * m.beat, 0.5), pan=0.0)
+        if sec in (0, 1) and b % 4 == 0:
+            m.add('org2', st, v_patrol_horn(hz('G3'), 3.0 * m.beat, 0.6), pan=0.25); m.add('org2', st + 3, v_patrol_horn(hz('Ab3'), 1.0 * m.beat, 0.55), pan=0.25)
+        if b == 0:
+            L = len(prog) * 4 * m.beat + 3
+            m.add('fx', 0, p_leaves(L, 0.4), pan=-0.4)
+            for q, v, pn in ((3, 0.3, -0.7), (19.5, 0.3, 0.6), (43, 0.25, -0.6), (52, 0.45, 0.4), (58.5, 0.5, -0.3), (66, 0.55, 0.3), (73, 0.5, -0.2), (99, 0.3, 0.6)): m.add('fx', q, p_beast_howl(v), pan=pn)
+            for q, v, pn in ((14.3, 0.3, 0.5), (50.5, 0.5, 0.4), (55.2, 0.5, -0.3), (62.8, 0.55, 0.3), (70.1, 0.55, -0.4)): m.add('fx', q, p_twig(v), pan=pn)
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.9
+        m.add('org1', q, v_folk_fiddle(f, d, 0.65), pan=0.1)
+        if q >= 80: m.add('org1', q, v_reed_pipe(f * 2, d, 0.4), pan=-0.25)
+    cfg = dict(padwave='saw', padcut=900, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 1.4, 1), (1.5, 1.4, 1), (3, 0.9, 1)], basswave='sq', bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 4500), rev_level=1.6, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.35, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(112, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 20])
+
+
+@song('bgm_battle_ch1_den')
+def bgm_battle_ch1_den(p=None):
+    """獣のねぐら（1章ステージ12。ボス「魔族の獣使い」の前）：嬰ヘのフリギア・120・4拍子・28小節（56秒）。前の曲の「獣の群れ」の荒々しさと「魔の気配」（半音でぶつかる刻む弦・鼓動・不穏な鐘）を残した。
+    森の曲（3＋3＋2 で前へ進む）と分けるため、こちらは皮の大太鼓が1拍目と3拍半だけの、半分の速さに感じる重さ。その上で枠太鼓の縁が16分で細かく震える。旋律は森の旋律を嬰ヘへ移して、低く、つぶやくように。
+    【感情】魔族が獣を集めたねぐら。獣の熱と、その奥の魔の気配
+    【進行と感情】i–i–♭II–i–♭vii–i–♭II–i（フリギアの ♭II＝G）
+      ねぐら 1〜4   皮の大太鼓の鼓動、低い持続音、獣のうなり
+      群れ 5〜12    16分の震える縁、竪琴の刻み、フィドルが森の旋律を低く
+      魔の気配 13〜20 フィドルが2つ、半音でぶつかって刻む（前の曲の「魔の気配」）。霊魂祭の鈴が不穏に（F♯ と C）。うなりが近づく
+      頂 21〜28     旋律を葦笛とフィドルで。角笛の持続音、太鼓が全部そろう
+    【音色】1章の楽器：皮の大太鼓・枠太鼓・竪琴・村のフィドル・葦笛・見回りの角笛・霊魂祭の鈴・獣のうなり。シンセ：暗いノコギリ波のパッド・低音（大太鼓で沈む）"""
+    R = ['F#m', 'F#m', 'G', 'F#m', 'Em', 'F#m', 'G', 'F#m']
+    prog = R[:4] + R + R + R
+    mel = [(16 + q, nn, l) for q, nn, l in _tp(C1_BEASTS_MEL, -3 - 12)] + [(80 + q, nn, l) for q, nn, l in _tp(C1_BEASTS_MEL, -3)]
+    top = ['A4', 'Bb4', 'A4', 'G#4', 'A4', 'Bb4', 'B4', 'Bb4']   # 前の「魔の気配」の刻む弦を嬰ヘへ
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3
+        root = chord(cn, 2)[0]
+        for q in (0, 2.5): m.kick('orgd', st + q, p_hide_drum(0.7 if q == 0 else 0.5))
+        if sec >= 1:
+            for i in range(16): m.add('orgd', st + i * 0.25, p_frame_drum((0.2 if i % 4 == 0 else 0.1) * (1.3 if sec == 3 else 1), False), pan=0.3 if i % 2 else -0.1)
+            for q, k in ((0, 1), (0.75, 1), (1.5, 1.5), (3, 1)): m.add('pluck', st + q, p_lyre(root * 2 * k, 0.5, mute=True), pan=-0.2)
+        if sec == 0 or sec == 2:
+            m.add('org2', st, v_folk_fiddle(root, 3.9 * m.beat, 0.5), pan=-0.1)
+        if sec == 2:
+            f = hz(_tpn(top[b % 8], -3))
+            for i in range(8):
+                m.add('org2', st + i * 0.5, v_folk_fiddle(f, 0.45 * m.beat, 0.35), pan=0.4)
+                m.add('org2', st + i * 0.5, v_folk_fiddle(f * 2 ** (1 / 12), 0.45 * m.beat, 0.25), pan=-0.4)   # 半音上でぶつける
+            if b % 2 == 0: m.add('org2', st + 1, p_spirit_bell(hz(('F#4', 'C5')[b // 2 % 2]), 0.4), pan=rng.uniform(-0.6, 0.6))
+        if sec == 3 and b % 2 == 0: m.add('org2', st, v_patrol_horn(root, 7.8 * m.beat, 0.45), pan=0.0)
+        if b in (1, 6, 13, 15, 18, 26): m.add('fx', st + 1, p_growl(rng.uniform(1.2, 1.8), 0.6 if 12 <= b < 20 else 0.4), pan=rng.uniform(-0.5, 0.5))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.9
+        if q < 80: m.add('org1', q, v_folk_fiddle(f, d, 0.7), pan=0.1); return
+        m.add('org1', q, v_folk_fiddle(f, d, 0.55), pan=0.1); m.add('org1', q, v_reed_pipe(f, d, 0.4), pan=-0.25)
+    cfg = dict(padwave='saw', padcut=850, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 2.3, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.8, 4000), rev_level=1.6, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.4, crash_bars=(), duck_pad=0.4, duck_bass=0.35)
+    cfg.update(p or {})
+    m, x = image(120, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 20])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
