@@ -9424,6 +9424,50 @@ def sketch_ch1_tamer_c(p=None):
     return image(156, 4, prog, mel, cfg, extra)
 
 
+@song('bgm_boss_ch1_s12')
+def bgm_boss_ch1_s12(p=None):
+    """魔獣の主（1章ステージ12・獣のねぐらのボス「魔族の獣使い」。1章の最後のボス）：ホの短調→嬰ヘの短調・156・4拍子・36小節（約55秒）。試作C から仕上げた（2026-11-12）。
+    獣のねぐら（ラのフリギア・116・部族の刻み）から2秒で切り替わり、いちばん速く激しくなる。獣の群れを従える魔族の主
+    【進行と感情】
+      号令 1〜4    i–i–♭II–V7：太鼓と鞭、見回りの角笛の低い呼び声
+      主 5〜12     i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）：8分で動く鋭い旋律をフィドル・見回りの角笛・ホルンの3つで
+      群れ 13〜20  ♭VImaj7–iv7–ii°7–V7–♭VImaj7–♭VII7–♭IIImaj7–V7/v（嬰ヘの短調の V）：太鼓が半分になり、長い音の旋律・金管の和音・獣のうなり
+      主 21〜28    1音上（嬰ヘの短調）
+      頂 29〜36    嬰ヘの短調で、大きく長い旋律（試作A の旋律）を全員で、下では刻みが休まない。B7（ホの短調の V）で頭へ
+    【音色】1章の楽器：村のフィドル・見回りの角笛・枠太鼓・皮の大太鼓・獣のうなり・獣使いの鞭。前の曲から：はじく弦の8分。章の外：ティンパニ・ホルン・トロンボーン・トレモロの弦"""
+    import make_bgm as OB
+    P = [_tpc(c, -5) for c in P_AMIN]
+    P2 = [_tpc(c, 2) for c in P]
+    prog = ['Em', 'Em', 'F', 'B7'] + P + ['Cmaj7', 'Am7', 'F#m7b5', 'B7', 'Cmaj7', 'D7', 'Gmaj7', 'C#7'] + P2 + P2[:7] + ['B7']
+    m1 = _tp(C1T_MEL2, -5)
+    br = [(48, 'E5', 4), (52, 'C5', 4), (56, 'A4', 2), (58, 'C5', 2), (60, 'D#5', 4), (64, 'G5', 4), (68, 'F#5', 4), (72, 'D5', 2), (74, 'B4', 2), (76, 'E#5', 4)]
+    top = [(112 + q, nn, l) for q, nn, l in _tp(C1T_MEL1, -3) if q < 28] + [(140, 'B4', 2), (142, 'D#5', 2)]
+    mel = [(16 + q, nn, l) for q, nn, l in m1] + br + [(80 + q, _tpn(nn, 2), l) for q, nn, l in m1] + top
+    call = [(0, 'E3', 1.5), (1.5, 'G3', 0.5), (2, 'B3', 2), (4, 'A3', 1), (5, 'G3', 1), (6, 'F3', 2), (8, 'E3', 1.5), (9.5, 'G3', 0.5), (10, 'B3', 1), (11, 'D4', 1), (12, 'D#4', 4)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3 if b < 28 else 4
+        root = chord(cn, 2)[0]
+        for q in ((0, 1.5, 2) if sec != 2 else (0, 2)): m.add('orgd', st + q, p_hide_drum(0.55)); m.add('orgd', st + q, OB.timpani(root, 0.3))
+        for i in range(16 if sec != 2 else 8):
+            stp = 0.25 if sec != 2 else 0.5
+            m.add('orgd', st + i * stp, p_frame_drum(0.28 if (i * stp) % 1 == 0.5 else 0.15 if (i * stp) % 0.5 == 0 else 0.09, False), pan=0.25)
+        for i in range(8): m.add('pluck', st + i * 0.5, OB.pizz(root * (1, 1, 1.5, 1, 2, 1, 1.5, 1.335)[i], (0.45 if i % 2 == 0 else 0.35) * (0.7 if sec == 2 else 1)), pan=-0.2)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, OB.tremolo(f * 2, 3.95 * m.beat, 0.06 if sec != 2 else 0.08), pan=(-0.4, 0.0, 0.4)[j])
+        if b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.28 if sec != 2 else 0.36)
+        if b % 4 == 3 or sec == 0: m.add('fx', st + 3, p_whip(0.45), pan=0.3)
+        if sec == 2 and b % 2 == 1: m.add('fx', st + 1, p_growl(1.4, 0.55), pan=rng.uniform(-0.5, 0.5))
+        if b == 0:
+            for q, nn, l in call: m.add('org2', q, v_patrol_horn(hz(nn), l * m.beat * 0.95, 0.75), pan=0.2)
+
+    def double(m, q, f, l): _c1_layers(m, q, f, l, 1.0 if q < 48 else 1.15 if q < 80 else 1.05 if q < 112 else 1.2)
+    cfg = dict(padwave='saw', padcut=1200, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], basswave='sq', bass=0.24, kicks=[0, 2], kick=0.35,
+               claps=[], hat_step=0, hat=0.0, rev=(2.2, 5000), rev_level=1.4, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(4, 20, 28))
+    cfg.update(p or {})
+    m, x = image(156, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 20, 28])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
