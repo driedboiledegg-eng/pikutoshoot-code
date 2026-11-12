@@ -10902,8 +10902,8 @@ def v_dwarf_voice(f, dur, vel=1.0, vowel='o', shout=False):
     n = int((dur + 0.4) * SR); t = np.arange(n) / SR
     vib = 1 + 0.004 * np.sin(2 * np.pi * 4.6 * t) * np.clip((t - 0.3) / 0.4, 0, 1)
     x = sum(saw(f * vib * d, n) for d in (0.997, 1.0, 1.004)) / 3
-    fm = {'o': ((350, 600), (750, 1050)), 'a': ((550, 850), (1000, 1300)), 'u': ((250, 420), (600, 850)), 'e': ((400, 650), (1500, 1900))}[vowel]
-    y = bp(x, *fm[0]) * 1.0 + bp(x, *fm[1]) * 0.45 + lowpass(x, 250, 0.7) * 0.5
+    fm = {'o': ((390, 660), (820, 1150)), 'a': ((600, 930), (1100, 1430)), 'u': ((280, 460), (660, 930)), 'e': ((440, 720), (1650, 2000))}[vowel]   # 2026-11-12 開発者「声をもう少しだけ高く」→ 響きを1割明るく（歌う高さも2〜3音上げる）
+    y = bp(x, *fm[0]) * 1.0 + bp(x, *fm[1]) * 0.45 + lowpass(x, 250, 0.7) * 0.4
     y = tame(lowpass(y, 2200, 0.7), 7)
     env = adsr(n, 0.01, 0.12, 0.6, 0.15, dur) if shout else adsr(n, 0.08, 0.3, 0.9, 0.3, dur)
     return y / (np.abs(y).max() + 1e-9) * env * vel
@@ -11038,6 +11038,185 @@ def sketch_ch3_work(p=None):
     cfg.update(p or {})
     m, x = image(104, 4, prog, [], cfg, extra)
     return m, _level_sections(m, x, [0, 8])
+
+
+# ━━━━━━━━━━ 3章のステージの曲（2026-11-12 開発者「ふいごは雑音感が強いので使わない。声はもうほんの少しだけ高く。これで行きましょう」）━━━━━━━━━━
+# 場所ごとに分ける（2章の「雰囲気が似ている」の反省）：
+#   渓谷と鉱山（1〜4・11）  ト短調・104・4拍子。働く歌：3人の打ち分け・一人の呼びかけと皆の5声の応え
+#   洞窟（5〜6 水晶の坑・地下水脈） 嬰ハ短調・12/8（付点4分＝72）。地底の川と水車：ゆっくり回る3人の打ち分け、合唱の口を閉じたハミング、長い響き
+#   鍛冶の街（7〜8・10）    ニ短調・3拍子・132。職人組合の誇りの歌：前の「酒場の歌」（長調のドン・チャッ・チャッ）をシリアスに。1拍目に金槌、6つの8分を3人の鍛冶屋が分け合う、全員の5声の斉唱
+#   溶鉱炉（9・12）         ヘ短調・138・4拍子。休まない工房：16分を3人で分け合う速い打ち分け、角笛の刻み、短い掛け声の合唱、キックとサイドチェイン
+# ノイズの多い音（ふいご・ライザー）は使わない。盛り上げは太鼓の連打で
+def _c3_roll(m, st, q0=2, n=8, v=0.5):
+    """太鼓の連打で次の区切りへ盛り上げる（ライザーの代わり）"""
+    for i in range(n): m.add('orgd', st + q0 + i * 0.25, p_mountain_drum((0.2 + 0.6 * i / n) * v), pan=0.0)
+
+
+@song('bgm_battle_ch3')
+def bgm_battle_ch3(p=None):
+    """坑道の労働歌（3章の基本の曲・ステージ1〜4・11 赤岩の渓谷・谷底の道・鉱山の入口・第一坑道・王の坑道）：ト短調・104・4拍子・28小節（約65秒）。前の曲の呼びかけと応えを、声を少し高く（ホ→ト）。
+    【感情】ドワーフが力を合わせて山を掘る。統率がとれ、誇り高い
+    【進行】i–i–♭VII–i–♭VI–♭VII–i–V ／ 坑道の奥：♭VI–♭VII–i–i–iv–♭VI–♭VII–V（前の曲の根音のまま）
+      働く手 1〜4   3人の打ち手が一人ずつ加わる（大太鼓 → つるはし → 金槌）、低い角笛
+      呼びかけ 5〜12 一人が呼びかけ（坑道のこだまが左右へ）、皆が5声でハモって応える。最後の小節に全員の「ヘイ！」
+      坑道の奥 13〜20 打ちが減り、合唱が口を閉じたハミングで和音、角笛が長い旋律。太鼓の連打で戻る
+      全員 21〜28   呼びかけも全員で5声、応えも5声。キックとサイドチェイン。V（D）から頭へ
+    【音色】3章の楽器：ドワーフの声（5声）・山の大太鼓・つるはし・金槌と金床・ドワーフの低い角笛。シンセ：スーパーソウのパッド・矩形波を丸めた低音・サイン波のキック"""
+    A = [_tpc(c, 3) for c in C3_WORK_A]
+    C = [_tpc(c, 3) for c in ['C', 'D', 'Em', 'Em', 'Am', 'C', 'D', 'B']]
+    prog = A[:4] + A + C + A
+    call = _tp(C3_WORK_CALL, 3); resp = _tp(C3_WORK_RESP, 3)
+    deep = [(48, 'Bb3', 4), (52, 'C4', 4), (56, 'D4', 2), (58, 'F4', 2), (60, 'D4', 4), (64, 'C4', 4), (68, 'Eb4', 2), (70, 'C4', 2), (72, 'F4', 4), (76, 'F#4', 4)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3
+        if sec == 0:
+            pat = [('d', 0), ('d', 2)] + ([('p', 0.5), ('p', 1.5), ('p', 3)] if b >= 1 else []) + ([('h', 1), ('h', 2.5), ('h', 3.5)] if b >= 2 else [])
+            _work_hocket(m, st, 1.0, pat)
+        elif sec == 2:
+            _work_hocket(m, st, 0.7, [('d', 0), ('p', 1.5), ('h', 2.5)])
+            if b % 2 == 0: harm_dwarf5(m, 'org1', st, cf[2] * 2 if cf[2] * 2 <= hz('D4') else cf[2], cf, 7.8 * m.beat, 0.55, 'u')
+            if b == 19: _c3_roll(m, st, 2, 8, 0.7)
+        else:
+            _work_hocket(m, st, 1.0 if sec == 1 else 1.15)
+        if sec == 3:
+            for q in (0, 2): m.kick('kick', st + q, d_kick(0.8))
+        if b % 2 == 0 and sec != 2: m.add('org2', st, v_deep_horn(cf[0], 7.6 * m.beat, 0.6), pan=0.0)
+        if b in (11, 27): harm_dwarf5(m, 'org2', st + 3.5, chord(cn)[0], chord(cn), 0.4 * m.beat, 0.7, 'e', True)   # 「ヘイ！」
+        if b == 0:
+            for q, nn, l in call: m.add('lead', 16 + q, v_dwarf_voice(hz(nn), l * m.beat * 0.95, 0.75, 'a'), pan=0.0)
+            for q, nn, l in resp: harm_dwarf5(m, 'org1', 16 + q, hz(nn), chord(prog[int((16 + q) // 4)]), l * m.beat * 0.95, 0.85, 'o')
+            for q, nn, l in call + resp: harm_dwarf5(m, 'org1', 80 + q, hz(nn), chord(prog[int((80 + q) // 4)]), l * m.beat * 0.95, 0.75, 'a' if (q, nn, l) in call else 'o')
+            for q, nn, l in deep: m.add('org2', q, v_deep_horn(hz(nn), l * m.beat * 0.95, 0.55), pan=-0.2); m.add('org2', q, __import__('make_bgm').horns(hz(nn), l * m.beat * 0.95, 0.25), pan=0.3)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.3, duck_pad=0.45, leadwave='tri', lead=0.45, lead_dly=0.3, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.24, duck_bass=0.35,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.38, rev=(2.2, 3500), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.55, fx=0.45, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(104, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 20])
+
+
+C3_CAVE_MEL = [(0, 'G#3', 2), (2, 'C#4', 2), (4, 'E4', 3), (7, 'C#4', 1), (8, 'B3', 2), (10, 'E4', 2), (12, 'D#4', 4),
+               (16, 'E4', 2), (18, 'C#4', 2), (20, 'A3', 2), (22, 'F#4', 2), (24, 'D#4', 2), (26, 'B#3', 2), (28, 'G#3', 2), (30, 'B#3', 2)]
+
+
+@song('bgm_battle_ch3_cave')
+def bgm_battle_ch3_cave(p=None):
+    """地下水脈（3章ステージ5〜6・水晶の坑・地下水脈）：嬰ハ短調・12/8（8分＝216、付点4分＝72）・20小節（約67秒）。前の曲（ホ短調・12/8・水車のように回る低い弦）の流れる揺れを残し、
+    基本の曲（ト短調）と調を分けた。地底の川と水車：3人の打ち手が付点のゆっくりした輪で回り（水車）、合唱は口を閉じたハミングで5声、一人が流れるように歌う。響きは長い洞窟（3.2秒）
+    【感情】地の底の静かな川。暗く、広く、それでも働く手は止まらない
+    【進行】i–♭VI–♭III–♭VII–i–iv–V–V
+      水 1〜4    水車の輪（打ち手）と、ハミングの和音
+      歌 5〜12   一人が流れる旋律（こだまが左右へ）、皆がハミングで支える
+      流れ 13〜20 皆が旋律を5声でハモって、低い角笛が下で長く。V（G♯）から頭へ
+    【音色】3章の楽器：ドワーフの声（ハミングと5声）・山の大太鼓・つるはし・金槌と金床（小さく）・ドワーフの低い角笛"""
+    prog = ['C#m', 'A', 'E', 'B', 'C#m', 'F#m', 'G#', 'G#'] * 2 + ['C#m', 'A', 'E', 'G#']
+    m1 = _to128(C3_CAVE_MEL)
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2
+        _work_hocket(m, st, 0.8, [('d', 0), ('p', 3), ('h', 5), ('d', 6), ('p', 9), ('h', 11)])   # 水車の輪（付点のゆっくりした回り）
+        if b % 2 == 0: harm_dwarf5(m, 'org2', st, cf[2] * 2 if cf[2] * 2 <= hz('D#4') else cf[2], cf, 23.5 * m.beat, 0.5 if sec != 0 else 0.7, 'u')
+        if sec == 2 and b % 2 == 0: m.add('org2', st, v_deep_horn(cf[0], 23 * m.beat, 0.55), pan=0.0)
+        if b == 0:
+            for q, nn, l in m1: m.add('lead', 48 + q, v_dwarf_voice(hz(nn), l * m.beat * 0.95, 0.7, 'a'), pan=0.0)
+            for q, nn, l in m1: harm_dwarf5(m, 'org1', 144 + q, hz(nn), chord(prog[int((144 + q) // 12)]), l * m.beat * 0.95, 0.8, 'o')
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.3, duck_pad=0.3, leadwave='tri', lead=0.45, lead_dly=0.3, bass_pat=[(0, 5.8, 1), (6, 5.8, 1)], basswave='sq', bass=0.2, duck_bass=0.3,
+               kicks=[], kick=0.4, claps=[], hat_step=0, hat=0.0, org_rev=0.32, rev=(3.2, 3200), rev_level=1.45, dly_beats=3, org1=0.45, org2=0.45, orgd=0.5, fx=0.45, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(216, 12, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12], 12)
+
+
+C3_TOWN_ROWS = [[('A3', 2), ('D4', 1)], [('D4', 2), ('Bb3', 1)], [('C4', 2), ('E4', 1)], [('F4', 3)], [('D4', 2), ('F4', 1)], [('G4', 2), ('D4', 1)], [('E4', 2), ('C#4', 1)], [('A3', 3)],
+                [('F4', 2), ('E4', 1)], [('D4', 2), ('Bb3', 1)], [('C4', 2), ('G4', 1)], [('F4', 2), ('A4', 1)], [('F4', 2), ('D4', 1)], [('E4', 2), ('C#4', 1)], [('D4', 3)], [('D4', 3)]]
+C3_TOWN_PROG = ['Dm', 'Gm', 'C', 'F', 'Bb', 'Gm', 'A', 'A', 'Dm', 'Gm', 'C', 'F', 'Bb', 'A', 'Dm', 'Dm']
+
+
+@song('bgm_battle_ch3_town')
+def bgm_battle_ch3_town(p=None):
+    """槌の誓い（3章ステージ7〜8・10・鍛冶の街の門・炉の広場・職人通り）：ニ短調・3拍子・132・36小節（約49秒）。前の曲「酒場の歌」（レの長調・ドン・チャッ・チャッ）は、全部の章をシリアスにする決まりから
+    外れていたので、3拍子だけ残し、職人組合の誇りの歌に変えた。1拍目に金槌と大太鼓、6つの8分を3人の鍛冶屋が分け合って打つ（跳ねない）。全員が5声でそろって歌う（統率）
+    【感情】鍛冶の街の職人たちの、仕事への誇りと結束
+    【進行】i–iv–♭VII–♭III–♭VI–iv–V–V ／ i–iv–♭VII–♭III–♭VI–V–i–i
+      槌 1〜4    3人の鍛冶屋の打ち分けと角笛
+      誓い 5〜20 皆が誓いの歌を5声でそろって
+      炉 21〜28  打ちが強く、角笛とホルンが歌の前半を、皆は「オー」と和音
+      誓い 29〜36 歌の後半を全員で、最後に「ヘイ！」"""
+    import make_bgm as OB
+    prog = ['Dm', 'Dm', 'Gm', 'A'] + C3_TOWN_PROG + C3_TOWN_PROG[:8] + C3_TOWN_PROG[8:]
+    mel = _bar3_mel(C3_TOWN_ROWS, 4)
+    horn = _bar3_mel(C3_TOWN_ROWS[:8], 20)
+    last = _bar3_mel(C3_TOWN_ROWS[8:], 28)
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 20 else 2 if b < 28 else 3
+        v = 1.15 if sec == 2 else 1.0
+        m.add('orgd', st, p_mountain_drum(0.55 * v)); m.add('orgd', st, p_hammer(0.32 * v), pan=0.5)
+        for q, who in ((0.5, 'p'), (1, 'h'), (1.5, 'd'), (2, 'p'), (2.5, 'h')):   # 6つの8分を3人で
+            if who == 'p': m.add('orgd', st + q, p_pick(0.35 * v), pan=-0.5)
+            elif who == 'h': m.add('orgd', st + q, p_hammer(0.22 * v), pan=0.5)
+            else: m.add('orgd', st + q, p_mountain_drum(0.3 * v), pan=0.0)
+        if sec == 2: m.kick('kick', st, d_kick(0.7))
+        if b % 2 == 0: m.add('org2', st, v_deep_horn(cf[0], 5.8 * m.beat, 0.55), pan=0.0)
+        if sec == 2 and b % 2 == 0: harm_dwarf5(m, 'org1', st, cf[2] * 2 if cf[2] * 2 <= hz('D4') else cf[2], cf, 5.8 * m.beat, 0.55, 'o')
+        if b == 35: harm_dwarf5(m, 'org2', st + 2.5, chord(cn)[0], chord(cn), 0.4 * m.beat, 0.7, 'e', True)
+        if b == 0:
+            for q, nn, l in mel + last: harm_dwarf5(m, 'org1', q, hz(nn), chord(prog[int(q // 3)]), l * m.beat * 0.95, 0.8, 'a')
+            for q, nn, l in horn: m.add('org2', q, OB.horns(hz(nn), l * m.beat * 0.95, 0.35), pan=0.3); m.add('org2', q, v_deep_horn(hz(nn), l * m.beat * 0.95, 0.45), pan=-0.2)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.28, duck_pad=0.35, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1)], basswave='sq', bass=0.22, duck_bass=0.3,
+               kicks=[], kick=0.4, claps=[], hat_step=0, hat=0.0, org_rev=0.35, rev=(2.0, 4000), rev_level=1.5, dly_beats=1.5, org1=0.45, org2=0.45, orgd=0.55, fx=0.45, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(132, 3, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 20, 28], 3)
+
+
+@song('bgm_battle_ch3_furnace')
+def bgm_battle_ch3_furnace(p=None):
+    """炉の鼓動（3章ステージ9・12・溶鉱炉・山の王座）：ヘ短調・138・4拍子・32小節（約56秒）。前の曲（ニ短調・132・休まず動く工房）の休まない動きを、16分を3人で分け合う速い打ち分けに。
+    ドワーフの低い角笛が刻みの型を、合唱が短い掛け声の詠唱を5声で。キックとサイドチェインでパッドと低音が呼吸する
+    【感情】溶けた鉄が流れる工房。熱く、休まず、皆で一つの炉を動かす
+    【進行】i–♭VI–♭VII–V ／ i–♭VI–iv–V（短く強い）
+      炉 1〜4    16分の打ち分けと角笛の刻み
+      詠唱 5〜12  合唱が短い詠唱を5声で、2小節ごとに「ヘイ！」
+      熱 13〜20  角笛とホルンが長い旋律、合唱は「オー」の和音
+      詠唱 21〜28 1音上（ト短調）で詠唱
+      炉 29〜32  ヘ短調へ戻り、太鼓の連打で頭へ"""
+    import make_bgm as OB
+    A = ['Fm', 'Db', 'Eb', 'C', 'Fm', 'Db', 'Bbm', 'C']
+    prog = A[:4] + A + A + [_tpc(c, 2) for c in A] + A[4:]
+    chant = [(0, 'C4', 1), (1, 'C4', .5), (1.5, 'Ab3', .5), (2, 'F3', 2), (4, 'Db4', 1), (5, 'C4', .5), (5.5, 'Ab3', .5), (6, 'F3', 2),
+             (8, 'Eb4', 1), (9, 'Db4', .5), (9.5, 'C4', .5), (10, 'Bb3', 2), (12, 'C4', 1), (13, 'E4', 1), (14, 'G4', 2)]
+    long = [(48, 'C4', 4), (52, 'Db4', 4), (56, 'Eb4', 2), (58, 'G4', 2), (60, 'E4', 4), (64, 'F4', 4), (68, 'Ab4', 4), (72, 'F4', 2), (74, 'Db4', 2), (76, 'E4', 4)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3 if b < 28 else 4
+        root = chord(cn, 2)[0]
+        seq = 'dphphdhp' * 2
+        for i, who in enumerate(seq):   # 16分を3人で
+            q = i * 0.25; v = 0.9 if i % 4 == 0 else 0.6
+            if who == 'd': m.add('orgd', st + q, p_mountain_drum(0.45 * v), pan=0.0)
+            elif who == 'p': m.add('orgd', st + q, p_pick(0.3 * v), pan=-0.5)
+            else: m.add('orgd', st + q, p_hammer(0.18 * v), pan=0.5)
+        for q in (0, 1.5, 2.5): m.kick('kick', st + q, d_kick(0.85))
+        for i, k in enumerate((1, 1, 2, 1, 1.5, 1, 2, 1.335)): m.add('org2', st + i * 0.5, v_deep_horn(root * k, 0.45 * m.beat, 0.5 if i % 4 == 0 else 0.38), pan=0.0)   # 角笛の刻み
+        if sec == 2 and b % 2 == 0: harm_dwarf5(m, 'org1', st, cf[2] * 2 if cf[2] * 2 <= hz('Eb4') else cf[2], cf, 7.8 * m.beat, 0.5, 'o')
+        if sec in (1, 3) and b % 2 == 1: harm_dwarf5(m, 'org2', st + 3.5, chord(cn)[0], chord(cn), 0.4 * m.beat, 0.7, 'e', True)
+        if b in (3, 31): _c3_roll(m, st, 2, 8, 0.7)
+        if sec in (2, 3, 4):   # 火花のように左右へ跳ぶ細かい音型（左右の広がり）
+            for i in range(16): m.add('pluck', st + i * 0.25, v_pluck(cf[(0, 2, 1, 2)[i % 4]] * 4, 0.55 if i % 4 == 0 else 0.4, 0.55), pan=-0.65 if i % 2 else 0.65)
+        if b == 0:
+            for base, s in ((16, 0), (32, 0), (80, 2), (96, 2)):
+                for q, nn, l in chant: harm_dwarf5(m, 'org1', base + q, hz(_tpn(nn, s)), chord(prog[int((base + q) // 4)]), l * m.beat * 0.92, 0.75, 'a')
+            for q, nn, l in long: m.add('org2', q, OB.horns(hz(nn), l * m.beat * 0.95, 0.35), pan=0.3); m.add('org2', q, v_deep_horn(hz(nn), l * m.beat * 0.95, 0.4), pan=-0.3)
+
+    cfg = dict(padwave='saw', padcut=1100, pad=0.3, duck_pad=0.55, leadwave='tri', lead=0.0, bass_pat=[(0, 1.4, 1), (1.5, 0.9, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.24, duck_bass=0.45,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.2, 3500), rev_level=1.7, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.55, pluck=0.25, fx=0.45, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(138, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 20, 28])
 
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
