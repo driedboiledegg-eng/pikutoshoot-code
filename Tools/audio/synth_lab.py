@@ -6902,6 +6902,100 @@ def bgm_battle_ch12_road(p=None):
     return image(126, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 12章の基本の曲（ステージ2・3 精霊の神殿・封印の祭壇）の試作：白い石と光る紋様の神殿、島の頂の祭壇（0章の封印の石柱と同じ形の柱）。ボスの前に流れる、最後の章の顔の曲。
+# 12章の決まり：空と光（精霊の歌声・雲の笛・天空の弦）と、人類最後の砦（砦の低弦・人の合唱・深い雲の大太鼓）━━━━━━━━━━
+@song('sketch_ch12_base_a')
+def sketch_ch12_base_a(p=None):
+    """A 村の旋律、空の頂へ：イのドリア・112・4拍子・16小節。1章の村の旋律（子孫は村長の息子。最初と最後を結ぶ）を、1章と同じ和音のまま、空の頂の大きさで。1〜8は雲の笛と天空の弦がやさしく（思い出の村）、9〜16は精霊の歌声と人の合唱が上下でハモり、ホルンも（人類最後の砦）。砦の低弦と雲の大太鼓が最初から支える。
+    【進行と感情】i–♭VII–i–IV（ドリアの明るい D）／ i–♭VII–v–i：あの村から始まった旅の、最後の場所
+    【旋律】1章の村の旋律（A4–C5–D5–E5…、F♯5 のドリア）
+    【音色】12章：雲の笛・天空の弦・精霊の歌声・人の合唱・砦の低弦・雲の大太鼓・風のうねり。ホルン"""
+    import make_bgm as OB
+    prog = CH1_PROG * 2
+    mel = CH1_VILLAGE_MEL + [(32 + q, nn, l) for q, nn, l in CH1_VILLAGE_MEL]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2, 0.7), (3.5, 0.4)): m.add('orgd', st + q, p_cloud_drum(v * (0.8 if b < 8 else 1)))
+        for q, v in ((0, 0.8), (1.5, 0.4), (2, 0.65), (3, 0.5)): m.add('org2', st + q, v_bastion_bass(cf[0], (0.45 if q == 1.5 else 0.9) * m.beat, v), pan=0.0)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.35 if b < 8 else 0.25), pan=(-0.35, 0.0, 0.35)[j])
+        if b % 4 == 3: m.add('fx', st, p_wind_swell(4 * m.beat, 0.4))
+        if b >= 8: harm_human(m, 'org2', st, cf[0], cf, 3.9 * m.beat, 0.45)
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 4)])
+        if q < 32: m.add('org1', q, v_cloud_flute(f * 2, d, 0.55), pan=0.2); m.add('org1', q, v_sky_strings(f, d, 0.2), pan=-0.1)
+        else:
+            harm_spirit(m, 'org1', q, f * 2 if f * 2 <= hz('A5') else f, tones, d, 0.8, 'a'); harm_human(m, 'org1', q, f, tones, d, 0.65)
+            m.add('org1', q, OB.horns(f, d, 0.35), pan=-0.15); m.add('org1', q, v_cloud_flute(f * 2, d, 0.3), pan=0.3)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], bass=0.28, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(8,), rev_level=1.9)
+    cfg.update(p or {})
+    return image(112, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch12_base_b')
+def sketch_ch12_base_b(p=None):
+    """B 白き神殿：ホの短調・3拍子・108・24小節。光る紋様の神殿の、荘厳な3拍子の賛歌。精霊の歌声が11章の三英傑の動機（E5–B5–E6、C6–B5：勇者の血）を3声で歌い、人の合唱が低く支え、9小節目からホルンも。砦の低弦と雲の大太鼓が1拍目、天空の弦が和音を流れる。
+    【進行と感情】i–♭VI–iv–V ／ i–♭VI–♭VII–V ／ ♭VI–♭VII–♭III–i ／ iv–♭II（ナポリ）–V–V → 最初の8小節をもう一度、全員で：封印を守る精霊の神殿
+    【旋律】三英傑の動機から。E6 まで、最後は F♯5（V の音）
+    【音色】12章：精霊の歌声・人の合唱・天空の弦・砦の低弦・雲の大太鼓・雲の笛・風のうねり。ホルン"""
+    import make_bgm as OB
+    p16 = ['Em', 'C', 'Am', 'B', 'Em', 'C', 'D', 'B', 'C', 'D', 'G', 'Em', 'Am', 'F', 'B', 'B']
+    prog = p16 + p16[:8]
+    rows = [[('E5', 1), ('B5', 1), ('E6', 1)], [('C6', 2), ('B5', 1)], [('A5', 2), ('E5', 1)], [('F#5', 3)], [('G5', 1), ('B5', 1), ('E6', 1)], [('E6', 2), ('C6', 1)], [('D6', 2), ('A5', 1)], [('B5', 3)],
+            [('G5', 1), ('C6', 1), ('E6', 1)], [('D6', 2), ('A5', 1)], [('B5', 2), ('G5', 1)], [('E5', 3)], [('C6', 2), ('A5', 1)], [('A5', 2), ('F5', 1)], [('D#6', 2), ('B5', 1)], [('F#5', 3)]]
+    mel = _bar3_mel(rows + rows[:8])
+
+    def extra(m, b, st, cf, cn):
+        m.add('orgd', st, p_cloud_drum(1.0)); m.add('org2', st, v_bastion_bass(cf[0], 2.8 * m.beat, 0.8), pan=0.0)
+        if b % 2 == 1: m.add('orgd', st + 2, p_cloud_drum(0.45))
+        for i, k in enumerate((0, 1, 2, 1, 2, 1)): m.add('org2', st + i * 0.5, v_sky_strings(cf[k] * 2, 0.6 * m.beat, 0.22 if i else 0.3), pan=(-0.3, 0.3)[i % 2])
+        harm_human(m, 'org2', st, cf[0], cf, 2.9 * m.beat, 0.45)
+        if b % 4 == 3: m.add('fx', st, p_wind_swell(3 * m.beat, 0.35))
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 3)])
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.85, 'a')
+        if q >= 24: m.add('org1', q, OB.horns(f / 2, d, 0.35), pan=-0.15)
+        if q >= 48: m.add('org1', q, v_cloud_flute(f / 2, d, 0.3), pan=0.3)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 2.8, 1)], bass=0.28, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.8, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(16,), rev_level=2.0)
+    cfg.update(p or {})
+    return image(108, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch12_base_c')
+def sketch_ch12_base_c(p=None):
+    """C 最後の砦：ハの短調・132・4拍子・16小節。人類最後の砦を守る戦い。砦の低弦が8分で刻み、雲の大太鼓が1・2拍半・3拍目。ホルン・精霊の歌声・人の合唱の3つで旋律を重ね、5度ずつ巡る和音とナポリの♭II。天空の弦が和音を。
+    【進行と感情】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 ／ i–♭VI–iv–♭II ／ i–iv–V–V：空の頂で、最後の戦いへ
+    【旋律】G5–C6–E♭5–G5 で始まり、E♭6 まで。最後は B5（導音）
+    【音色】12章：砦の低弦・雲の大太鼓・精霊の歌声・人の合唱・天空の弦・風のうねり。ホルン"""
+    import make_bgm as OB
+    prog = ['Cm', 'Fm7', 'Bb7', 'Ebmaj7', 'Abmaj7', 'Dm7b5', 'G7', 'G7', 'Cm', 'Ab', 'Fm', 'Db', 'Cm', 'Fm', 'G', 'G']
+    mel = [(0, 'G5', 1), (1, 'C6', 1), (2, 'Eb5', 1), (3, 'G5', 1), (4, 'Ab5', 2), (6, 'F5', 2), (8, 'D5', 1), (9, 'F5', 1), (10, 'Bb5', 2), (12, 'G5', 3), (15, 'Eb5', 1),
+           (16, 'C5', 1), (17, 'Eb5', 1), (18, 'Ab5', 2), (20, 'F5', 1), (21, 'Ab5', 1), (22, 'D6', 2), (24, 'B5', 2), (26, 'G5', 1), (27, 'F5', 1), (28, 'D5', 2), (30, 'B4', 2),
+           (32, 'C5', 1), (33, 'G5', 1), (34, 'C6', 2), (36, 'Eb6', 2), (38, 'C6', 2), (40, 'Ab5', 1), (41, 'C6', 1), (42, 'F5', 2), (44, 'Db6', 2), (46, 'Ab5', 2),
+           (48, 'G5', 1), (49, 'C6', 1), (50, 'Eb6', 2), (52, 'D6', 1), (53, 'C6', 1), (54, 'Ab5', 2), (56, 'G5', 2), (58, 'B5', 2), (60, 'D6', 2), (62, 'B5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 1.0), (2.5, 0.6), (3, 0.75)): m.add('orgd', st + q, p_cloud_drum(v))
+        for i in range(8): m.add('org2', st + i * 0.5, v_bastion_bass(cf[0] if i % 4 != 3 else cf[2], 0.45 * m.beat, 0.7 if i % 2 == 0 else 0.5), pan=0.0)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.25), pan=(-0.35, 0.0, 0.35)[j])
+        if b % 4 == 3: m.add('fx', st, p_wind_swell(4 * m.beat, 0.4))
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 4)])
+        m.add('org1', q, OB.horns(f / 2, d, 0.45), pan=-0.15)
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.6, 'a'); harm_human(m, 'org1', q, f / 4, tones, d, 0.6)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.28, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(8,), rev_level=1.7)
+    cfg.update(p or {})
+    return image(132, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
