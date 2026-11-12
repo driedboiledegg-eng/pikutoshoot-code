@@ -9473,15 +9473,15 @@ def bgm_boss_ch1_s12(p=None):
 # 御伽噺：絵本を読み聞かせるような木管（オーボエが語り手、ファゴットが低く、木の笛）、ハープ、はじく弦。ただし全部の章をシリアスに（短調、暗い御伽噺・グリム童話のように）
 # 自然の音（聞き馴染みのある物）：小川のせせらぎ（泡の音）・小鳥のさえずり・カッコウ・キツツキ・蛙・コオロギ・フクロウ・葉ずれの風。場所に合う所だけで使う（河原に蛙と小川、夜の光る森にコオロギとフクロウ）
 def v_story_oboe(f, dur, vel=1.0):
-    """語り手のオーボエ：絵本を読み聞かせるような、二枚のリードの鼻にかかった細い音。少し哀しい（A5 まで）"""
-    while f > hz('A5'): f /= 2
+    """語り手のオーボエ：絵本を読み聞かせるような、二枚のリードの鼻にかかった細い音。少し哀しい。2026-11-12 開発者「少し高い」→ E5 まで・暗く・やわらかく立ち上がる（ほかの楽器と溶け合うように）"""
+    while f > hz('E5'): f /= 2
     n = int((dur + 0.4) * SR); t = np.arange(n) / SR
     vib = 1 + 0.005 * np.sin(2 * np.pi * 5.4 * t) * np.clip((t - 0.25) / 0.4, 0, 1)
     x = saw(f * vib, n) * 0.7 + square(f * vib, n, 0.3) * 0.3
-    y = bp(x, 900, 1700) * 1.0 + bp(x, 400, 800) * 0.5 + lowpass(x, 600, 0.7) * 0.2   # 二枚のリードの鼻にかかった響き
-    y = lowpass(y, 2600, 0.7) + bp(noise(n), 1000, 2500) * 0.02
-    y = tame(y, 7)
-    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.05, 0.2, 0.9, 0.2, dur) * vel
+    y = bp(x, 800, 1400) * 0.8 + bp(x, 350, 750) * 0.6 + lowpass(x, 600, 0.7) * 0.3   # 二枚のリードの鼻にかかった響き（暗めに）
+    y = lowpass(y, 2000, 0.7) + bp(noise(n), 900, 2000) * 0.015
+    y = tame(y, 9)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.12, 0.3, 0.9, 0.3, dur) * vel
 
 
 def v_bassoon(f, dur, vel=1.0):
@@ -9495,16 +9495,16 @@ def v_bassoon(f, dur, vel=1.0):
 
 
 def v_wood_flute(f, dur, vel=1.0):
-    """エルフの木の笛：木をくり抜いた笛。吹き始めに「フッ」と息が立ち、やわらかい（A5 まで。12章の雲の笛より低く、木の音）"""
-    while f > hz('A5'): f /= 2
+    """エルフの木の笛：木をくり抜いた笛。吹き始めに「フッ」と息が立ち、やわらかい（12章の雲の笛より低く、木の音）。2026-11-12 開発者「少し高い」→ E5 まで・息を弱く"""
+    while f > hz('E5'): f /= 2
     n = int((dur + 0.4) * SR); t = np.arange(n) / SR
     vib = 1 + 0.004 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.3) / 0.4, 0, 1)
     ph = 2 * np.pi * np.cumsum(f * vib) / SR
     x = np.sin(ph) + 0.3 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)
-    chiff = bp(noise(n), f * 1.5, min(f * 5, 4000)) * np.exp(-t / 0.04) * 0.4
-    y = lowpass(x + chiff + bp(noise(n), f, min(f * 3, 3000)) * 0.05, 2400, 0.7)
-    y = tame(y, 7)
-    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.06, 0.2, 0.88, 0.25, dur) * vel
+    chiff = bp(noise(n), f * 1.5, min(f * 5, 3000)) * np.exp(-t / 0.04) * 0.2
+    y = lowpass(x + chiff + bp(noise(n), f, min(f * 3, 2500)) * 0.04, 1900, 0.7)
+    y = tame(y, 9)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.1, 0.2, 0.88, 0.3, dur) * vel
 
 
 def p_concert_harp(f, vel=1.0, dur=2.5):
@@ -9513,8 +9513,8 @@ def p_concert_harp(f, vel=1.0, dur=2.5):
     n = int(dur * SR); t = np.arange(n) / SR
     x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.9) + np.sin(2 * np.pi * 2 * f * t) * np.exp(-t / 0.4) * 0.35 + np.sin(2 * np.pi * 3 * f * t) * np.exp(-t / 0.15) * 0.12
     x += bp(noise(n), f, min(f * 4, 3000)) * np.exp(-t / 0.005) * 0.2
-    x = tame(lowpass(x, 2600, 0.7), 8)
-    x[:48] *= np.linspace(0, 1, 48)
+    x = tame(lowpass(x, 2200, 0.7), 9)
+    x[:96] *= np.linspace(0, 1, 96)
     return x / (np.abs(x).max() + 1e-9) * vel
 
 
@@ -9535,9 +9535,11 @@ def v_elf_whisper(f, dur, vel=1.0, vowel='u'):
 
 
 def harm_elf(m, track, q, f, tones, dur, vel=1.0, vowel='u'):
-    a = _tone_below(f, tones); sec = 1 / m.beat
-    m.add(track, q, v_elf_whisper(f, dur, 0.55 * vel, vowel), pan=0.25)
-    m.add(track, q + 0.015 * sec, v_elf_whisper(a, dur, 0.5 * vel, vowel), pan=-0.25)
+    """エルフのささやき合唱を3声で（2026-11-12 開発者「もう少し大きく」→ 声を3つにして大きく。楽器どうしをつなぐ糊になる）"""
+    a = _tone_below(f, tones); b = _tone_below(a, tones); sec = 1 / m.beat
+    m.add(track, q, v_elf_whisper(f, dur, 0.85 * vel, vowel), pan=0.3)
+    m.add(track, q + 0.015 * sec, v_elf_whisper(a, dur, 0.8 * vel, vowel), pan=-0.3)
+    m.add(track, q + 0.025 * sec, v_elf_whisper(b, dur, 0.75 * vel, 'o' if vowel != 'o' else 'u'), pan=0.0)
 
 
 def p_wood_chimes(vel=1.0):
@@ -9651,73 +9653,68 @@ C2_ELF_MEL = [(0, 'F#5', 2), (2, 'E5', 1), (3, 'D5', 2), (5, 'B4', 1), (6, 'A4',
 
 @song('sketch_ch2_instruments')
 def sketch_ch2_instruments(p=None):
-    """2章の楽器の紹介（御伽噺の森）：ロの短調・3拍子・120・24小節。2小節ずつ：ハープ（グリッサンドで頁をめくる）→ 語り手のオーボエ → ファゴット → エルフの木の笛 → エルフのささやき合唱 → 木の風鈴とはじく弦、
-    自然の音を2小節ずつ：小川のせせらぎ → 小鳥とカッコウ → キツツキと葉ずれの風 → 蛙（河原）→ コオロギとフクロウ（夜の光る森）、最後の2小節で楽器が一緒に"""
+    """2章の楽器の紹介（御伽噺の森。2回目）：ロの短調・3拍子・120・18小節。2026-11-12 開発者「オーボエ・木の笛が少し高い」「囁き合唱をもう少し大きく」「自然の音は鳥の囀りとフクロウぐらいで。多すぎるとややこしい」
+    「音は調和をとるように。それぞれの我が強いとエルフらしくなくなる」→ オーボエと木の笛を E5 までにして暗くやわらかく、合唱を3声で大きく、自然の音は小鳥とフクロウだけ、響きを深くして溶け合わせる。
+    2小節ずつ：ハープ → 語り手のオーボエ → ファゴット → エルフの木の笛 → エルフのささやき合唱（3声）→ 木の風鈴とはじく弦 → 小鳥 → フクロウ、最後の2小節で一緒に（合唱が下で全部をつなぐ）"""
     import make_bgm as OB
-    prog = (ELF_A_NAMES + ELF_A_NAMES + ELF_C_NAMES)[:24]
+    prog = (ELF_A_NAMES + ELF_A_NAMES + ELF_C_NAMES)[:18]
     mel = []
 
     def extra(m, b, st, cf, cn):
         tones = [f * 2 for f in cf] + [f * 4 for f in cf]
-        if b == 0: _harp_gliss(m, 'org2', st, tones, True, 0.15, 0.6)
-        if b == 1: _harp_gliss(m, 'org2', st, tones, False, 0.15, 0.6)
-        if b == 2: [m.add('org1', st + q, v_story_oboe(hz(nn), l * m.beat * 0.95, 0.7), pan=0.1) for q, nn, l in ((0, 'F#5', 2), (2, 'E5', 1), (3, 'D5', 2), (5, 'B4', 1))]
+        if b == 0: _harp_gliss(m, 'org2', st, tones, True, 0.15, 0.5)
+        if b == 1: _harp_gliss(m, 'org2', st, tones, False, 0.15, 0.5)
+        if b == 2: [m.add('org1', st + q, v_story_oboe(hz(nn), l * m.beat * 0.95, 0.7), pan=0.1) for q, nn, l in ((0, 'F#4', 2), (2, 'E4', 1), (3, 'D4', 2), (5, 'B3', 1))]
         if b == 4: [m.add('org1', st + q, v_bassoon(hz(nn), l * m.beat * 0.95, 0.7), pan=-0.1) for q, nn, l in ((0, 'B2', 2), (2, 'D3', 1), (3, 'F#3', 2), (5, 'E3', 1))]
-        if b == 6: [m.add('org1', st + q, v_wood_flute(hz(nn), l * m.beat * 0.95, 0.7), pan=0.2) for q, nn, l in ((0, 'D5', 2), (2, 'E5', 1), (3, 'F#5', 2), (5, 'A5', 1))]
-        if b == 8: harm_elf(m, 'org2', st, cf[0] * 2, cf, 5.8 * m.beat, 0.8)
+        if b == 6: [m.add('org1', st + q, v_wood_flute(hz(nn), l * m.beat * 0.95, 0.7), pan=0.2) for q, nn, l in ((0, 'D4', 2), (2, 'E4', 1), (3, 'F#4', 2), (5, 'A4', 1))]
+        if b == 8: harm_elf(m, 'org2', st, cf[1] * 2, cf, 5.8 * m.beat, 1.0)
         if b == 10:
-            for k in range(2): m.add('org2', st + k * 3, p_wood_chimes(0.6), pan=rng.uniform(-0.5, 0.5))
-            for k in range(6): m.add('pluck', st + k, OB.pizz(cf[k % 3], 0.45), pan=-0.2)
-        if b == 12: m.add('fx', st, p_brook(6 * m.beat + 3, 0.8))
-        if b == 14: m.add('fx', st, p_songbird(0.6), pan=0.5); m.add('fx', st + 3, p_cuckoo(0.6), pan=-0.4)
-        if b == 16: m.add('fx', st, p_woodpecker(0.6), pan=0.5); m.add('fx', st, p_breeze(6 * m.beat + 3, 0.7))
-        if b == 18: m.add('fx', st, p_frog(0.6), pan=-0.4); m.add('fx', st + 3, p_frog(0.5), pan=0.4)
-        if b == 20: m.add('fx', st, p_crickets(6 * m.beat + 3, 0.5)); m.add('fx', st + 2, p_owl(0.6), pan=0.4)
-        if b >= 22:
-            for i, k in enumerate((0, 1, 2, 1, 2, 1)): m.add('org2', st + i * 0.5, p_concert_harp(cf[k] * 2, 0.45), pan=0.3)
-            m.add('org1', st, v_story_oboe(cf[2] * 2, 2.9 * m.beat, 0.5), pan=0.1); m.add('org1', st, v_bassoon(cf[0], 2.9 * m.beat, 0.5), pan=-0.1)
-            harm_elf(m, 'org2', st, cf[1] * 2, cf, 2.9 * m.beat, 0.5)
+            for k in range(2): m.add('org2', st + k * 3, p_wood_chimes(0.5), pan=rng.uniform(-0.5, 0.5))
+            for k in range(6): m.add('pluck', st + k, OB.pizz(cf[k % 3], 0.4), pan=-0.2)
+        if b == 12: m.add('fx', st, p_songbird(0.45), pan=0.5); m.add('fx', st + 3, p_songbird(0.4), pan=-0.4)
+        if b == 14: m.add('fx', st, p_owl(0.8), pan=0.3)
+        if b >= 16:
+            for i, k in enumerate((0, 1, 2, 1, 2, 1)): m.add('org2', st + i * 0.5, p_concert_harp(cf[k] * 2, 0.3), pan=0.3)
+            m.add('org1', st, v_story_oboe(cf[2] * 2, 2.9 * m.beat, 0.45), pan=0.1); m.add('org1', st, v_bassoon(cf[0], 2.9 * m.beat, 0.4), pan=-0.1)
+            harm_elf(m, 'org2', st, cf[1] * 2, cf, 2.9 * m.beat, 0.9)
 
     cfg = dict(padwave='tri', padcut=1000, pad=0.0, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1)], basswave='sq', bass=0.0, kicks=[], claps=[], hat_step=0, hat=0.0,
-               rev=(2.6, 5000), rev_level=1.5, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=1.2, crash_bars=())
+               rev=(3.0, 4500), rev_level=2.0, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=1.0, crash_bars=())
     cfg.update(p or {})
     return image(120, 3, prog, mel, cfg, extra)
 
 
 @song('sketch_ch2_tale')
 def sketch_ch2_tale(p=None):
-    """イメージ「森の舞」（2章の基本の曲の候補・ステージ5〜7 苔の森の入口・森の小道・樹上の見張り台）：ロの短調・3拍子・138・24小節（約31秒）。前の曲の旋律（C2_ELF_MEL）を、暗い御伽噺の読み聞かせのように。
-    ハープが頁をめくるグリッサンドで始まり、はじく弦が1拍目、ハープが2・3拍目。語り手のオーボエが旋律を、ファゴットが低く答え、木の笛が飾る。エルフのささやきの和音。
-    森の自然の音：葉ずれの風・遠い小鳥・カッコウ（旋律の休みに）・キツツキ
+    """イメージ「森の舞」（2回目。2章の基本の曲の候補・ステージ5〜7）：ロの短調・3拍子・138・24小節（約31秒）。前の曲の旋律（C2_ELF_MEL）を、暗い御伽噺の読み聞かせのように。
+    2026-11-12 開発者の注文で直した：オーボエと木の笛は旋律を1オクターブ下で（A♯3〜G4）、ささやき合唱を3声で大きく（毎小節、和音を長く支える糊に）、自然の音は小鳥とフクロウだけ、
+    ハープとはじく弦は小さく丸く、響きを深くして全部を溶け合わせる（1つの楽器だけが目立たない＝エルフらしい調和）
     【進行】前の曲のまま（i–♭VI–♭III–♭VII–i–iv–♭VI–V。2小節ずつ）"""
     import make_bgm as OB
     prog = ['Bm', 'Bm', 'G', 'F#'] + [ELF_A_NAMES[b // 2] for b in range(16)] + ['Em', 'G', 'F#', 'F#']
     mel = [(12 + q, nn, l) for q, nn, l in C2_ELF_MEL]
 
     def extra(m, b, st, cf, cn):
-        m.add('pluck', st, OB.pizz(cf[0], 0.5), pan=-0.15)
-        for q, k in ((1, 1), (1.5, 2), (2, 1), (2.5, 2)): m.add('org2', st + q, p_concert_harp(cf[k] * 2, 0.4 if q % 1 == 0 else 0.3), pan=0.3)
-        if b % 2 == 0: harm_elf(m, 'org2', st, cf[1] * 2 if cf[1] * 2 < hz('D5') else cf[1], cf, 5.8 * m.beat, 0.5)
-        if b in (0, 20): _harp_gliss(m, 'org2', st, [f * 2 for f in cf] + [f * 4 for f in cf], True, 0.12, 0.5)
-        if 4 <= b < 20 and b % 4 == 1: m.add('org1', st + 1, v_bassoon(cf[0], 1.9 * m.beat, 0.45), pan=-0.2)
-        if b >= 20: m.add('org1', st, v_wood_flute(cf[2] * 4 if cf[2] * 4 < hz('A5') else cf[2] * 2, 2.9 * m.beat, 0.45), pan=0.25)
-        if b % 8 == 2: m.add('org2', st + 1, p_wood_chimes(0.4), pan=rng.uniform(-0.5, 0.5))
+        m.add('pluck', st, OB.pizz(cf[0], 0.35), pan=-0.15)
+        for q, k in ((1, 1), (1.5, 2), (2, 1), (2.5, 2)): m.add('org2', st + q, p_concert_harp(cf[k] * 2, 0.28 if q % 1 == 0 else 0.2), pan=0.3)
+        harm_elf(m, 'org2', st, cf[1] * 2 if cf[1] * 2 < hz('D5') else cf[1], cf, 2.95 * m.beat, 0.75 if 4 <= b < 20 else 0.95)
+        if b in (0, 20): _harp_gliss(m, 'org2', st, [f * 2 for f in cf] + [f * 4 for f in cf], True, 0.12, 0.35)
+        if 4 <= b < 20 and b % 4 == 1: m.add('org1', st + 1, v_bassoon(cf[0], 1.9 * m.beat, 0.35), pan=-0.2)
+        if b >= 20: m.add('org1', st, v_wood_flute(cf[2] * 2, 2.9 * m.beat, 0.35), pan=0.25)
+        if b % 8 == 2: m.add('org2', st + 1, p_wood_chimes(0.3), pan=rng.uniform(-0.5, 0.5))
         if b == 0:
-            L = len(prog) * 3 * m.beat + 3
-            m.add('fx', 0, p_breeze(L, 0.55), pan=-0.3)
-            for q, fn, v, pn in ((2, p_cuckoo, 0.45, -0.5), (10, p_songbird, 0.35, 0.6), (34, p_woodpecker, 0.35, 0.6), (47, p_songbird, 0.3, -0.6), (60, p_cuckoo, 0.45, 0.5), (67, p_songbird, 0.35, 0.5)):
+            for q, fn, v, pn in ((4, p_songbird, 0.3, 0.6), (40, p_songbird, 0.25, -0.6), (63, p_owl, 0.4, 0.4)):
                 m.add('fx', q, fn(v), pan=pn)
 
     def double(m, q, f, l):
         d = l * m.beat * 0.95
-        m.add('org1', q, v_story_oboe(f, d, 0.6), pan=0.1)
-        if q >= 36: m.add('org1', q, v_wood_flute(f, d, 0.3), pan=0.3)
-    cfg = dict(padwave='tri', padcut=1000, pad=0.3, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1)], basswave='sq', bass=0.16, kicks=[], claps=[], hat_step=0, hat=0.0,
-               rev=(2.8, 5000), rev_level=1.6, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.4, crash_bars=())
+        m.add('org1', q, v_story_oboe(f / 2, d, 0.55), pan=0.1)
+        if q >= 36: m.add('org1', q, v_wood_flute(f / 2, d, 0.3), pan=0.3)
+    cfg = dict(padwave='tri', padcut=900, pad=0.25, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1)], basswave='sq', bass=0.16, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 4500), rev_level=2.0, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.45, crash_bars=())
     cfg.update(p or {})
     m, x = image(138, 3, prog, mel, cfg, extra)
     return m, _level_sections(m, x, [0, 4, 20], 3)
-
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
