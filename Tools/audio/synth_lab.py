@@ -5657,6 +5657,114 @@ def bgm_battle_ch11_tomb(p=None):
     return image(112, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章の基本の曲（ステージ4・8・12 将軍の陣跡・魔導士の塔跡・大戦の中心）の試作：中ボス・ボスの前に流れる、章の顔の曲。昔の大戦そのもの。
+# 11章の決まり：統率のとれた合奏、楽器が少しずつ加わる ━━━━━━━━━━
+@song('sketch_ch11_base_a')
+def sketch_ch11_base_a(p=None):
+    """A 大戦の嘆き：イの短調・12/8（付点4分の4拍子・8分＝210）・16小節。低音が A→G→F→E と沈む嘆き（ラメント）の、ゆっくりした6拍子（11章の計画の最初の案）。手回しの弦が大戦の嘆きの旋律を。4小節ごとに加わる：合唱が3声で・錆びた軍鼓 → ラッパの呼び声・骨の鳴子 → 鎮魂の鐘と全員。
+    【進行と感情】i–♭VII–♭VI–V（ラメント）×2 ／ iv–i–♭II（ナポリ）–V ／ ♭VI–iv–V–V：かつてこの地で多くの者が死んだ
+    【旋律】E5→A5→C6 と昇り、G♯5 で長く留まる。最後は B4 で頭へ
+    【音色】手回しの弦（旋律と持続音）・英霊の合唱（3声）・亡霊のラッパ・葬送の大太鼓・錆びた軍鼓・骨の鳴子・鎮魂の鐘"""
+    prog = ['Am', 'G', 'F', 'E', 'Am', 'G', 'F', 'E', 'Dm', 'Am', 'Bb', 'E', 'F', 'Dm', 'E', 'E']
+    rows = [[('E5', 6), ('A5', 3), ('C6', 3)], [('B5', 6), ('G5', 3), ('D5', 3)], [('A5', 6), ('F5', 3), ('C5', 3)], [('G#5', 9), ('B4', 3)],
+            [('C5', 3), ('E5', 3), ('A5', 6)], [('G5', 3), ('B5', 3), ('D5', 6)], [('F5', 3), ('A5', 3), ('C6', 6)], [('B5', 6), ('G#5', 6)],
+            [('A5', 3), ('F5', 3), ('D5', 6)], [('E5', 3), ('A5', 3), ('C6', 6)], [('Bb5', 6), ('F5', 6)], [('G#5', 6), ('E5', 6)],
+            [('A5', 3), ('C6', 3), ('F5', 6)], [('D5', 3), ('F5', 3), ('A5', 6)], [('B5', 6), ('G#5', 3), ('E5', 3)], [('G#5', 6), ('B4', 6)]]
+    mel = _rows12(rows)
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 0.9), (6, 0.6)): m.add('orgd', st + q, p_funeral_drum(v))
+        m.add('org2', st, v_hurdy(cf[0], 11.8 * m.beat, 0.8 if b < 4 else 0.35), pan=-0.15)
+        if b >= 4:
+            for q, v in ((0, 0.5), (2, 0.25), (3, 0.4), (5, 0.25), (6, 0.5), (8, 0.25), (9, 0.4), (11, 0.3)): m.add('orgd', st + q, p_rust_drum(v), pan=0.15)
+        if b >= 8:
+            if b % 2 == 1: m.add('orgd', st + 9, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+            if b % 2 == 0:
+                for q, nn, l in ((6, 'E4', 1.5), (7.5, 'A4', 1.5), (9, 'E4', 3)): m.add('org2', st + q, p_ghost_bugle(hz(nn), l * m.beat * 0.95, 0.3), pan=0.45)
+        if b >= 12: m.add('org2', st, p_requiem_bell(cf[0], 0.3), pan=-0.35)
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.9 if q < 48 else 0.55, drone=False), pan=0.1)
+        if q >= 48: harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 12)]), l * m.beat * 0.95, 0.8, 'o' if f < hz('A5') else 'a')
+    cfg = dict(padwave='saw', padcut=800, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 5.8, 1), (6, 5.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=2.0)
+    cfg.update(p or {})
+    return image(210, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch11_base_b')
+def sketch_ch11_base_b(p=None):
+    """B 英霊の軍勢：ニのドリア・100・4拍子・16小節。楽器の紹介の最後（全員がそろった死者の行進）の旋律を、章の顔の行進に広げた。錆びた軍鼓と手回しの弦から始まり、2小節ごとに加わる：大太鼓と持続音 → 合唱の和音 → 骨の鳴子 → 合唱が旋律を3声で → ラッパの答え → 鎮魂の鐘。
+    【進行と感情】i–♭VII–♭VI–V ／ i–♭VII–IV（ドリアの明るい B）–V ／ ♭VI–♭VII–i–V ／ iv–♭II（ナポリ）–V–V：昔の大戦を戦った英雄の軍が、統率を保ったまま蘇る
+    【旋律】D5–E5–F5–G5–A5 と昇り、ドリアの B5 を通る（楽器の紹介の旋律）。D6 まで、最後は E5 で頭へ
+    【音色】手回しの弦（旋律と持続音）・英霊の合唱（和音と3声）・亡霊のラッパ・葬送の大太鼓・錆びた軍鼓・骨の鳴子・鎮魂の鐘"""
+    prog = ['Dm', 'C', 'Bb', 'A', 'Dm', 'C', 'G', 'A', 'Bb', 'C', 'Dm', 'A', 'Gm', 'Eb', 'A', 'A']
+    mel = [(0, 'D5', 1), (1, 'E5', 1), (2, 'F5', 1.5), (3.5, 'G5', 0.5), (4, 'A5', 2), (6, 'G5', 1), (7, 'A5', 1), (8, 'Bb5', 1.5), (9.5, 'A5', 0.5), (10, 'G5', 1), (11, 'F5', 1), (12, 'E5', 2), (14, 'C#5', 2),
+           (16, 'D5', 1), (17, 'E5', 1), (18, 'F5', 1.5), (19.5, 'G5', 0.5), (20, 'A5', 2), (22, 'C6', 2), (24, 'B5', 1.5), (25.5, 'A5', 0.5), (26, 'G5', 1), (27, 'D5', 1), (28, 'E5', 2), (30, 'A4', 2),
+           (32, 'F5', 1), (33, 'Bb5', 1), (34, 'D6', 2), (36, 'C6', 1), (37, 'G5', 1), (38, 'E5', 2), (40, 'F5', 1), (41, 'A5', 1), (42, 'D6', 2), (44, 'C#6', 1.5), (45.5, 'B5', 0.5), (46, 'A5', 2),
+           (48, 'Bb5', 1), (49, 'G5', 1), (50, 'D5', 2), (52, 'Eb5', 1), (53, 'G5', 1), (54, 'Bb5', 2), (56, 'A5', 2), (58, 'C#6', 2), (60, 'A5', 2), (62, 'E5', 2)]
+
+    def extra(m, b, st, cf, cn):
+        for q, v in ((0, 0.6), (1, 0.35), (1.5, 0.45), (2, 0.55), (3, 0.35), (3.5, 0.45)): m.add('orgd', st + q, p_rust_drum(v * (1.8 if b < 2 else 1.2 if b < 6 else 0.9)), pan=0.15)
+        if b >= 2:
+            for q, v in ((0, 0.9), (2, 0.6)): m.add('orgd', st + q, p_funeral_drum(v))
+            m.add('org2', st, v_hurdy(cf[0], 3.9 * m.beat, 0.6 if b < 8 else 0.3), pan=-0.15)
+        if 4 <= b < 8: harm_specter(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.5, 'o')
+        if b >= 6 and b % 2 == 1: m.add('orgd', st + 3, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+        if b >= 10:
+            for q, k, l in ((2, 0, 0.5), (2.5, 2, 0.5), (3, 0, 1)):
+                f = cf[k] * 2
+                while f > hz('D5'): f /= 2
+                m.add('org2', st + q, p_ghost_bugle(f, l * m.beat * 0.95, 0.3), pan=0.4)
+        if b >= 12: m.add('org2', st, p_requiem_bell(cf[0], 0.3), pan=-0.35)
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.9 if q < 32 else 0.6), pan=0.1)
+        if q >= 32: harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.7, 'o' if f < hz('D6') else 'a')
+    cfg = dict(padwave='saw', padcut=900, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=1.9)
+    cfg.update(p or {})
+    return image(100, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch11_base_c')
+def sketch_ch11_base_c(p=None):
+    """C 英霊の突撃：ホの短調・12/8（付点4分の4拍子・8分＝360）・16小節。騎馬の突撃：錆びた軍鼓が駆け足（タタタン）で、亡霊のラッパが突撃の号令（和音を駆け上がる）。手回しの弦が戦の旋律を。4小節ごとに加わる：ラッパの号令と大太鼓 → 合唱が3声で → 骨の鳴子と鎮魂の鐘。
+    【進行と感情】i–♭VI–♭VII–V ／ i–♭VI–iv–V ／ ♭VI–♭VII–i–V ／ iv–♭II（ナポリ）–V–V：大戦の中心へ、英霊の騎馬隊が突き進む
+    【旋律】B4–E5–G5 と昇る付点4分の戦の旋律。C6 まで、最後は B4 で頭へ
+    【音色】手回しの弦（旋律と持続音）・亡霊のラッパ（突撃の号令）・英霊の合唱（3声）・錆びた軍鼓（駆け足）・葬送の大太鼓・骨の鳴子・鎮魂の鐘"""
+    prog = ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'B', 'Am', 'F', 'B', 'B']
+    rows = [[('B4', 3), ('E5', 3), ('G5', 6)], [('E5', 3), ('G5', 3), ('C6', 6)], [('A5', 3), ('F#5', 3), ('D5', 6)], [('D#5', 6), ('F#5', 6)],
+            [('G5', 3), ('B5', 3), ('E5', 6)], [('C6', 6), ('G5', 6)], [('A5', 3), ('C6', 3), ('E5', 6)], [('B5', 6), ('F#5', 6)],
+            [('G5', 3), ('E5', 3), ('C5', 6)], [('D5', 3), ('F#5', 3), ('A5', 6)], [('B5', 3), ('G5', 3), ('E5', 6)], [('F#5', 6), ('D#5', 6)],
+            [('E5', 3), ('A5', 3), ('C6', 6)], [('C6', 3), ('A5', 3), ('F5', 6)], [('F#5', 6), ('A5', 3), ('B5', 3)], [('D#5', 6), ('B4', 6)]]
+    mel = _rows12(rows)
+
+    def extra(m, b, st, cf, cn):
+        for g in (0, 3, 6, 9):
+            for d, v in ((0, 0.5), (1, 0.25), (2, 0.38)): m.add('orgd', st + g + d, p_rust_drum(v * (1.4 if b < 4 else 1)), pan=0.15)   # 駆け足
+        m.add('org2', st, v_hurdy(cf[0], 11.8 * m.beat, 0.7 if b < 4 else 0.3), pan=-0.15)
+        if b >= 4:
+            for q, v in ((0, 0.9), (6, 0.6)): m.add('orgd', st + q, p_funeral_drum(v))
+            if b % 2 == 0:   # 突撃の号令：和音を駆け上がる
+                tones = [cf[0], cf[1], cf[2], cf[0] * 2]
+                for i, f in enumerate(tones):
+                    while f > hz('E5'): f /= 2
+                    while f < hz('A3'): f *= 2
+                    m.add('org2', st + 6 + i * 1.5, p_ghost_bugle(f, (1.4 if i < 3 else 2.8) * m.beat, 0.35), pan=0.4)
+        if b >= 12:
+            if b % 2 == 1: m.add('orgd', st + 9, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+            m.add('org2', st, p_requiem_bell(cf[0], 0.3), pan=-0.35)
+
+    def double(m, q, f, l):
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.85 if q < 96 else 0.55, drone=False), pan=0.1)
+        if q >= 96: harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 12)]), l * m.beat * 0.95, 0.75, 'o' if f < hz('A5') else 'a')
+    cfg = dict(padwave='saw', padcut=900, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.8, 5000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=1.7)
+    cfg.update(p or {})
+    return image(360, 12, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
