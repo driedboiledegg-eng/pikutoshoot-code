@@ -7869,9 +7869,9 @@ C0_MEL = [(0, 'E4', 3), (3, 'C4', 1), (4, 'D4', 2), (6, 'E4', 2), (8, 'C4', 3), 
           (16, 'E4', 2), (18, 'G4', 2), (20, 'F4', 3), (23, 'E4', 1), (24, 'D4', 2), (26, 'C4', 2), (28, 'B3', 4)]   # 前の「干上がった海の底」の独奏の弦の旋律
 
 
-@song('bgm_battle_ch0_s1')
-def bgm_battle_ch0_s1(p=None):
-    """干上がった海の底（0章ステージ1）：イのエオリア（短調）・96・4拍子・24小節（60秒）。前の曲（make_bgm.py・32小節）の雰囲気を残して、新しい作り方で作り直した（2026-11-12）。
+@song('sketch_ch0_redo1_s1')
+def sketch_ch0_redo1_s1(p=None):
+    """【1回目の作り直し。開発者「イメージと違う」で使わない】干上がった海の底（0章ステージ1）：イのエオリア（短調）・96・4拍子・24小節（60秒）。前の曲（make_bgm.py・32小節）の雰囲気を残して、新しい作り方で作り直した（2026-11-12）。
     【感情】水の引いた海の底。乾いた風と土の太鼓だけの寂しい場所に、長い間封じられていた物の気配が少しずつ満ちる。勇ましくしない
     【進行と感情】
       前奏 1〜4      i–i–♭VImaj7–♭VII：砂の風・土の壺太鼓・はじく弦の音型・低い持続音。遠くでコアの水晶
@@ -7924,9 +7924,9 @@ def bgm_battle_ch0_s1(p=None):
 C0_AWAKE = ['Am', 'Bb', 'Am', 'Gm', 'Am', 'Bbmaj7', 'C', 'Bb']   # 前の「目覚め」の和音（ラ・シ♭・ラ・ソ短・ラ・シ♭・ド・シ♭）
 
 
-@song('bgm_battle_ch0')
-def bgm_battle_ch0(p=None):
-    """目覚め（0章ステージ2・3）：イのフリギア・100・4拍子・24小節（57.6秒）。前の曲（make_bgm.py・32小節）の雰囲気を残して、新しい作り方で作り直した（2026-11-12）。
+@song('sketch_ch0_redo1_awake')
+def sketch_ch0_redo1_awake(p=None):
+    """【1回目の作り直し。使わない】目覚め（0章ステージ2・3）：イのフリギア・100・4拍子・24小節（57.6秒）。前の曲（make_bgm.py・32小節）の雰囲気を残して、新しい作り方で作り直した（2026-11-12）。
     【感情】封じられていた物が、鼓動とともに静かに目を覚ます。誰も本当に目覚めるとは思っていない。不気味で、だんだん抑えきれなくなる
     【進行と感情】i–♭II–i–♭vii–i–♭IImaj7–♭III–♭II：フリギアのシ♭がラに半音でのしかかる（前の曲の和音のまま）
       目覚め 1〜8    鼓動（サイン波のキック、ドッ・クン。パッドと弦が鼓動のたびに沈んで呼吸する）・土の壺太鼓・震える弦の和音が1小節ごとに強まる・深みの角笛の呼び声（ラ→シ♭）
@@ -7938,9 +7938,9 @@ def bgm_battle_ch0(p=None):
     return _awake(p, layer=False)
 
 
-@song('bgm_battle_ch0_boss')
-def bgm_battle_ch0_boss(p=None):
-    """0章のボス（見回り兵）の時に「目覚め」へ重ねる音だけ（同じテンポ・同じ長さ。ゲームでは目覚めと同時に音量0で流しておき、ボスの Wave で2秒で上げる。2026-11-09 決めた形のまま）。
+@song('sketch_ch0_redo1_layer')
+def sketch_ch0_redo1_layer(p=None):
+    """【1回目の作り直し。使わない】0章のボス（見回り兵）の時に「目覚め」へ重ねる音だけ（同じテンポ・同じ長さ。ゲームでは目覚めと同時に音量0で流しておき、ボスの Wave で2秒で上げる。2026-11-09 決めた形のまま）。
     曲を急に変えず、元の曲が少し重厚になり緊張感が出るように：封印の大太鼓（1・3拍）と4小節ごとの区切りの連打・はじく弦の音型（ずっと）・深みの角笛の持続音（根音の1オクターブ下）・高い所の震える弦（ラとシ♭がぶつかる）・地鳴り。
     大きさは「目覚め」と同じ倍率で揃える（main の LAYER_OF）"""
     return _awake(p, layer=True)
@@ -8250,7 +8250,189 @@ def sketch_ch0_beach_b(p=None):
     return image(92, 4, prog, mel, cfg, extra)
 
 
-LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
+# ━━━━━━━━━━ 0章の仕上げ（2026-11-12 開発者：「浜辺はこれでいい。目覚めをもう少しだけ明るく。ボスはすべての章で新しい作り方に変える」）━━━━━━━━━━
+@song('bgm_battle_ch0_s1')
+def bgm_battle_ch0_s1(p=None):
+    """干上がった浜辺（0章ステージ1。チュートリアル）：イの短調・84・4拍子・20小節（約57秒）。浜辺のイメージ（sketch_ch0_beach_a）から仕上げた。
+    【感情】海が干上がった浜辺。乾いた風と流木の音だけの静かな所で、封じられていた物が目を覚ます前の、ひっそりとした時間。勇ましくせず、静かに
+    【進行と感情】
+      前奏 1〜4    i–i–♭VImaj7–♭VII：流木の木琴が前の曲の音型（根音・根音・5度…）、割れ太鼓が1小節に2つ、砂の風、遠くのコアの水晶
+      主題 5〜12   i–i–♭VImaj7–♭VII ／ i–iv–♭VImaj7–V：砂の古弓が前の曲の旋律（E4–C4–D4–E4…）を静かに
+      影 13〜16    i–♭II–i–♭VII：シ♭で一度だけ影がさす。旋律は少し上がって A4–C5–B♭4。ほら貝が低く遠く
+      戻り 17〜20  iv–♭VImaj7–iv–V：旋律は低く沈み、G♯3（導音）から頭のラへ
+    【音色】0章（浜辺）の楽器：流木の木琴・流木の割れ太鼓・ほら貝・貝殻の鳴子・砂の風・コアの水晶・砂の古弓。シンセ：柔らかい三角波のパッド・矩形波を丸めた低音
+    【空間】2.6秒の響き。静けさは音の数と柔らかさで出し、大きさはほかの章と同じ物差しで揃える"""
+    prog = ['Am', 'Am', 'Fmaj7', 'G'] + ['Am', 'Am', 'Fmaj7', 'G', 'Am', 'Dm', 'Fmaj7', 'E'] + ['Am', 'Bb', 'Am', 'G'] + ['Dm', 'Fmaj7', 'Dm', 'E']
+    shadow = [(48, 'A4', 2), (50, 'C5', 1), (51, 'B4', 1), (52, 'Bb4', 3), (55, 'A4', 1), (56, 'E4', 2), (58, 'A4', 2), (60, 'G4', 3), (63, 'D4', 1)]
+    back = [(64, 'F4', 2), (66, 'E4', 2), (68, 'C4', 3), (71, 'D4', 1), (72, 'A3', 4), (76, 'B3', 2), (78, 'G#3', 2)]
+    mel = [(16 + q, nn, l) for q, nn, l in C0_MEL] + shadow + back
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 16 else 3
+        root = chord(cn, 2)[0]
+        _beach_pat(m, st, root, (1.2, 0.85, 0.85, 1.0)[sec])
+        for q, v, tg in ((0, 0.7, 0), (2.5, 0.45, 1)): m.add('orgd', st + q, p_slit_drum(v * (1.3 if sec == 0 else 1), root * 2, tg), pan=0.1)
+        if sec == 2: m.add('orgd', st + 3.5, p_slit_drum(0.3, root * 2, 1), pan=-0.1)
+        if b % 4 == 2: m.add('orgd', st + 3, p_shell_rattle(0.5), pan=rng.uniform(-0.5, 0.5))
+        if b in (0, 8, 16): m.add('fx', st, p_sand_wind(16 * m.beat, 0.6), pan=rng.uniform(-0.4, 0.4))
+        if sec == 2 and b % 2 == 0: m.add('org2', st, v_conch(cf[0] if cf[0] < hz('C4') else cf[0] / 2, 7.6 * m.beat, 0.35), pan=0.3)   # ほら貝が低く遠く
+        if sec in (0, 3) and b % 2 == 0: m.add('org2', st + 2, p_core_crystal(cf[(0, 2)[b // 2 % 2]] * 4, 0.4), pan=rng.uniform(-0.6, 0.6))
+        if sec == 3: m.add('org2', st, v_dust_viol(root * 2 if root * 2 < hz('A3') else root, 3.9 * m.beat, 0.45), pan=-0.2)
+
+    def double(m, q, f, l): m.add('org1', q, v_dust_viol(f, l * m.beat * 0.95, 0.65 if q < 32 else 0.5 if q < 64 else 0.55), pan=0.1)
+    cfg = dict(padwave='tri', padcut=1100, padatt=1.2, pad=0.6, leadwave='tri', lead=0.0, bass_pat=[(0, 3.8, 1)], basswave='sq', bass=0.18, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 4500), rev_level=1.6, double=double, org1=0.45, org2=0.5, orgd=0.45, pluck=0.45, fx=0.4, crash_bars=())
+    cfg.update(p or {})
+    return image(84, 4, prog, mel, cfg, extra)
+
+
+@song('bgm_battle_ch0')
+def bgm_battle_ch0(p=None):
+    """目覚め（0章ステージ2・3。チュートリアル）：イのドリア・92・4拍子・24小節（約63秒）。目覚めのイメージ（sketch_ch0_beach_b）から、開発者の「もう少しだけ明るく」で、
+    フリギア（シ♭）をドリア（ファ♯の明るい6度、ニの長調の IV）に変えた。ほら貝の呼び声もラ→シ♭ からラ→シへ。短調のままで、明るく軽くはしない
+    【感情】封じられていた物が、鼓動とともに目を覚ます。不穏さより「目覚める」ことの、かすかな光
+    【進行と感情】i–IV–i–♭VII ／ ♭VI–♭VII–i–V（ドリアの IV＝D が光をさす。最後は V＝E の導音で頭へ）
+      鼓動 1〜4      やわらかい鼓動（ドッ・クン）と割れ太鼓、古弓の低い持続音、ほら貝の呼び声（ラ→シ）
+      目覚め 5〜8    流木の木琴の音型が加わる
+      旋律 9〜16     砂の古弓がドリアの旋律（E4–F♯4–E4…、後半は A4–C5 から B4–D5 へ上がる）
+      静けさ 17〜20  鼓動が半分になり、コアの水晶と、ほら貝の呼び声が5度で重なる。まれな地鳴り
+      光 21〜24      旋律の続きを、古弓とほら貝（1オクターブ下）で。G♯4 から頭のラへ
+    【音色】0章（浜辺）の楽器：鼓動（サイン波）・流木の割れ太鼓・流木の木琴・ほら貝・砂の古弓・コアの水晶・貝殻の鳴子・地鳴り。シンセ：三角波のパッド・低音（鼓動で少し沈む）"""
+    P1, P2 = ['Am', 'D', 'Am', 'G'], ['F', 'G', 'Am', 'E']
+    prog = P1 + P1 + P1 + P2 + P1 + P2
+    mel = [(32, 'E4', 2), (34, 'F#4', 1), (35, 'E4', 1), (36, 'D4', 2), (38, 'F#4', 2), (40, 'E4', 3), (43, 'C4', 1), (44, 'D4', 2), (46, 'B3', 2),
+           (48, 'A4', 2), (50, 'C5', 1), (51, 'A4', 1), (52, 'B4', 2), (54, 'D5', 2), (56, 'C5', 2), (58, 'B4', 1), (59, 'A4', 1), (60, 'G#4', 3), (63, 'B4', 1),
+           (80, 'A4', 2), (82, 'C5', 1), (83, 'A4', 1), (84, 'B4', 2), (86, 'G4', 2), (88, 'E4', 2), (90, 'A4', 2), (92, 'G#4', 3), (95, 'E4', 1)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 8 else 2 if b < 16 else 3 if b < 20 else 4
+        root = chord(cn, 2)[0]
+        for beat in ((0, 2) if sec != 3 else (0,)):
+            m.kick('kick', st + beat, p_heartbeat(0.8)); m.add('kick', st + beat + 0.28, p_heartbeat(0.45, True))
+        m.add('orgd', st + 1.5, p_slit_drum(0.45 if sec != 3 else 0.3, root * 2, 1), pan=0.15)
+        if sec in (2, 4): m.add('orgd', st + 3.5, p_slit_drum(0.3, root * 2, 0), pan=-0.15)
+        if sec in (1, 2, 4): _beach_pat(m, st, root, (0, 1.0, 0.8, 0, 0.85)[sec])
+        if sec in (0, 1, 3): m.add('org2', st, v_dust_viol(root * 2 if root * 2 < hz('A3') else root, 3.9 * m.beat, (0.6, 0.85, 0, 0.45)[sec]), pan=-0.2)
+        if b % 4 == 3 and sec != 0: m.add('orgd', st + 3, p_shell_rattle(0.45), pan=rng.uniform(-0.5, 0.5))
+        if b in (0, 16):   # ほら貝の呼び声（ラ→シ）。2回目は5度上（ミ→ファ♯）も
+            m.add('org2', st, v_conch(hz('A3'), 3.0 * m.beat, 0.7), pan=0.25)
+            m.add('org2', st + 4, v_conch(hz('A3'), 1.4 * m.beat, 0.6), pan=0.25); m.add('org2', st + 6, v_conch(hz('B3'), 2.4 * m.beat, 0.7), pan=0.25)
+            if b == 16: m.add('org2', st, v_conch(hz('E4'), 3.0 * m.beat, 0.4), pan=-0.1); m.add('org2', st + 6, v_conch(hz('F#4'), 2.4 * m.beat, 0.4), pan=-0.1)
+        if sec == 3:
+            for q, nn in (((0, 'A4'), (2, 'E5')), ((0, 'F#4'), (2, 'C5')), ((0, 'B4'), (2, 'E5')), ((0, 'C5'), (2, 'B4')))[b - 16]: m.add('fx', st + q, p_core_crystal(hz(nn), 0.35), pan=rng.uniform(-0.6, 0.6))
+        if b == 17: m.add('fx', st, p_quake(5.0, 0.45))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        m.add('org1', q, v_dust_viol(f, d, 0.65 if q < 48 else 0.55), pan=-0.1)
+        if q >= 80: m.add('org1', q, v_conch(f / 2, d, 0.35), pan=0.2)
+    cfg = dict(padwave='tri', padcut=1150, padatt=1.0, pad=0.55, leadwave='tri', lead=0.0, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.18, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 4500), rev_level=1.6, double=double, org1=0.45, org2=0.5, orgd=0.45, pluck=0.45, kick=0.35, fx=0.4, crash_bars=(), duck_pad=0.3, duck_bass=0.3)
+    cfg.update(p or {})
+    return image(92, 4, prog, mel, cfg, extra)
+
+
+# ━━━━━━━━━━ 0章のボス（見回り兵。0章ステージ3の3つ目の Wave。1章からは強化された雑魚として出る）の試作（2026-11-12 開発者：「ボスはすべての章で新しい作り方に変える」）━━━━━━━━━━
+# 前は「目覚め」に重ねる音だった。新しい作り方のボスの決まり：目覚め（92・4拍子）から2秒で切り替わり、はっきり違うリズム。5度ずつ巡る和音（maj7・m7♭5）・ナポリの♭II・旋律を3つで重ねる・後半で1音上へ・章の外の金管と打楽器も使える。
+# 0章はチュートリアルなので、ボスでも騒がしくしすぎない。封印を見守る村の見回り兵が、本当に目覚めた物に初めて出会う
+def _c0_boss_layers(m, q, f, l, tones, k=1.0, horn=True):
+    """旋律を3つで重ねる：砂の古弓（そのまま）・ほら貝（1オクターブ下）・ホルン（1オクターブ下、金管で格を上げる）"""
+    import make_bgm as OB
+    d = l * m.beat * 0.95
+    m.add('org1', q, v_dust_viol(f, d, 0.6 * k), pan=-0.15)
+    m.add('org1', q, v_conch(f / 2, d, 0.4 * k), pan=0.2)
+    if horn: m.add('org1', q, OB.horns(f / 2, d, 0.3 * k), pan=0.05)
+
+
+@song('sketch_ch0_boss_a')
+def sketch_ch0_boss_a(p=None):
+    """A 見回りの槍：イの短調→ロの短調・128・4拍子・16小節（30秒）。槍を構えた見回り兵の、慎重で規則正しい足取り。割れ太鼓が16分で刻み、ティンパニが1・3拍、流木の木琴が8分の音型。
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7（5度ずつ巡る）／ 9小節目から1音上（ロの短調）で i–♭VI–♭II（ナポリ）–V
+    【旋律】古弓・ほら貝・ホルンの3つで。前半は A4–C5–E5 と上がって D5 で止まり、後半は1音上で B4–D5–F♯5"""
+    import make_bgm as OB
+    P = ['Am', 'Dm7', 'G7', 'Cmaj7', 'Fmaj7', 'Bm7b5', 'E7', 'E7']
+    prog = P + ['Bm', 'G', 'C', 'F#7', 'Bm', 'Em7', 'C', 'F#7']
+    m1 = [(0, 'A4', 1.5), (1.5, 'C5', 0.5), (2, 'E5', 2), (4, 'D5', 1), (5, 'C5', 1), (6, 'A4', 2), (8, 'G4', 1), (9, 'B4', 1), (10, 'D5', 2), (12, 'E5', 1.5), (13.5, 'D5', 0.5), (14, 'C5', 2),
+          (16, 'C5', 1), (17, 'A4', 1), (18, 'F4', 2), (20, 'D#5', 1), (21, 'C5', 1), (22, 'A4', 2), (24, 'B4', 2), (26, 'G#4', 2), (28, 'B4', 2), (30, 'D5', 2)]
+    m2 = [(32, 'B4', 1.5), (33.5, 'D5', 0.5), (34, 'F#5', 2), (36, 'E5', 1), (37, 'D5', 1), (38, 'B4', 2), (40, 'C5', 1), (41, 'E5', 1), (42, 'G5', 2), (44, 'F#5', 2), (46, 'A#4', 2),
+          (48, 'B4', 1), (49, 'D5', 1), (50, 'F#5', 2), (52, 'E5', 1), (53, 'D5', 1), (54, 'G5', 2), (56, 'E5', 1), (57, 'C5', 1), (58, 'B4', 2), (60, 'A#4', 2), (62, 'C#5', 2)]
+    mel = m1 + m2
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for i in range(16): m.add('orgd', st + i * 0.25, p_slit_drum(0.4 if i % 4 == 0 else 0.22 if i % 2 == 0 else 0.13, root * 2, (i // 2) % 2), pan=0.2 if i % 2 else -0.1)
+        for q in (0, 2): m.add('orgd', st + q, OB.timpani(root, 0.5))
+        for i, k in enumerate((1, 1.5, 2, 1.5, 1, 1.5, 2, 2.4)): m.add('pluck', st + i * 0.5, v_drift_marimba(root * k * 2, 0.7 if i % 4 == 0 else 0.5), pan=-0.25 if i % 2 else 0.25)
+        if b % 4 == 3: m.add('orgd', st + 3, p_shell_rattle(0.5), pan=0.4)
+
+    def double(m, q, f, l): _c0_boss_layers(m, q, f, l, chord(prog[int(q // 4)]))
+    cfg = dict(padwave='saw', padcut=1200, pad=0.18, leadwave='tri', lead=0.0, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], basswave='sq', bass=0.24, kicks=[0, 2], kick=0.4,
+               claps=[], hat_step=0, hat=0.0, rev=(2.4, 5000), rev_level=1.5, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(128, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch0_boss_b')
+def sketch_ch0_boss_b(p=None):
+    """B 封印の番人：ニの短調→ホの短調・3拍子・156・24小節（約28秒）。目覚め（4拍子）からはっきり変わる3拍子。言い伝えを守り続けた村の番人が、初めて剣を抜く。
+    割れ太鼓とティンパニが「ドン・タ・タ」、流木の木琴が3拍の分散和音、低い弦が1拍目を支える。
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7（5度ずつ巡る）／ ♭II（ナポリ）–V ／ 13小節目から1音上（ホの短調）で同じ巡り
+    【旋律】古弓・ほら貝・ホルンの3つで、付点2分の長い音と3拍の動きで"""
+    import make_bgm as OB
+    P = ['Dm', 'Gm7', 'C7', 'Fmaj7', 'Bbmaj7', 'Em7b5', 'A7', 'A7', 'Dm', 'Eb', 'A7', 'A7']
+    def up2(c):
+        i = 2 if len(c) > 1 and c[1] in '#b' else 1
+        return _tpn(c[:i] + '4', 2)[:-1] + c[i:]
+    prog = P + [up2(c) for c in P]
+    rows = [[('A4', 2), ('D5', 1)], [('F5', 3)], [('E5', 2), ('C5', 1)], [('A4', 3)], [('D5', 2), ('F5', 1)], [('E5', 2), ('Bb4', 1)], [('C#5', 3)], [('E5', 3)],
+            [('F5', 2), ('D5', 1)], [('Eb5', 2), ('G5', 1)], [('E5', 3)], [('C#5', 3)]]
+    m1 = _bar3_mel(rows, 0)
+    mel = m1 + [(36 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        m.add('orgd', st, OB.timpani(root, 0.55)); m.add('orgd', st, p_slit_drum(0.6, root * 2, 0))
+        for q in (1, 2): m.add('orgd', st + q, p_slit_drum(0.35, root * 2, 1), pan=0.2)
+        for i, k in enumerate((0, 1, 2, 1, 2, 1)): m.add('pluck', st + i * 0.5, v_drift_marimba(cf[k] * 2, 0.6 if i == 0 else 0.45), pan=-0.25 if i % 2 else 0.25)
+        m.add('org2', st, OB.cello(root, 2.9 * m.beat, 0.3), pan=-0.1)
+
+    def double(m, q, f, l): _c0_boss_layers(m, q, f, l, chord(prog[int(q // 3)]))
+    cfg = dict(padwave='saw', padcut=1200, pad=0.18, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1)], basswave='sq', bass=0.22, kicks=[0], kick=0.4,
+               claps=[], hat_step=0, hat=0.0, rev=(2.4, 5000), rev_level=1.5, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(12,))
+    cfg.update(p or {})
+    return image(156, 3, prog, mel, cfg, extra)
+
+
+@song('sketch_ch0_boss_c')
+def sketch_ch0_boss_c(p=None):
+    """C 浜辺の対峙：ホの短調→嬰ヘの短調・112・4拍子・16小節（約34秒）。重く半分の速さに感じるリズム：封印の大太鼓が1拍目と3拍半、割れ太鼓の3・3・2（8分）のずれた刻み。
+    トレモロの弦が和音を、ほら貝と金管が太く。見回り兵と、目覚めた物が干上がった浜辺で向き合う緊張。
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7（5度ずつ巡る）／ 9小節目から1音上（嬰ヘの短調）で i–♭II（ナポリ）–iv–V
+    【旋律】古弓・ほら貝・ホルンの3つで、ゆっくり大きく（2分音符が中心）"""
+    import make_bgm as OB
+    P = ['Em', 'Am7', 'D7', 'Gmaj7', 'Cmaj7', 'F#m7b5', 'B7', 'B7']
+    prog = P + ['F#m', 'G', 'Bm', 'C#7', 'F#m', 'G', 'Bm7', 'C#7']
+    mel = [(0, 'B4', 2), (2, 'E5', 2), (4, 'G5', 2), (6, 'F#5', 1), (7, 'E5', 1), (8, 'D5', 2), (10, 'F#5', 2), (12, 'B4', 3), (15, 'D5', 1),
+           (16, 'E5', 2), (18, 'G5', 2), (20, 'C5', 2), (22, 'E5', 2), (24, 'D#5', 3), (27, 'F#5', 1), (28, 'B4', 4),
+           (32, 'C#5', 2), (34, 'F#5', 2), (36, 'G5', 2), (38, 'F#5', 1), (39, 'D5', 1), (40, 'D5', 2), (42, 'F#5', 2), (44, 'E#5', 3), (47, 'G#5', 1),
+           (48, 'A5', 2), (50, 'G5', 2), (52, 'F#5', 2), (54, 'D5', 2), (56, 'C#5', 3), (59, 'E#5', 1), (60, 'C#5', 4)]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for q in (0, 3.5): m.kick('orgd', st + q, p_seal_drum(0.55))
+        for q in (0, 1.5, 3): m.add('orgd', st + q, p_slit_drum(0.5, root * 2, 0), pan=-0.15)
+        for q in (2, 2.5): m.add('orgd', st + q, p_slit_drum(0.3, root * 2, 1), pan=0.2)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, OB.tremolo(f * 2, 3.95 * m.beat, 0.07), pan=(-0.4, 0.0, 0.4)[j])
+        if b % 2 == 0: m.add('org2', st, OB.trombone(root, 7.6 * m.beat, 0.25), pan=-0.2)
+
+    def double(m, q, f, l): _c0_boss_layers(m, q, f, l, chord(prog[int(q // 4)]))
+    cfg = dict(padwave='saw', padcut=1100, pad=0.18, leadwave='tri', lead=0.0, bass_pat=[(0, 1.4, 1), (1.5, 1.4, 1), (3, 0.9, 1)], basswave='sq', bass=0.26, kicks=[],
+               claps=[], hat_step=0, hat=0.0, rev=(2.6, 5000), rev_level=1.5, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(8,))
+    cfg.update(p or {})
+    return image(112, 4, prog, mel, cfg, extra)
+
+
+LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
 def master_layer(xb, xl, ceil_db=-1.0):
