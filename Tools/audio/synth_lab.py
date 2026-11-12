@@ -7506,6 +7506,58 @@ def sketch_ch12_boss3_c(p=None):
     return image(288, 12, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 12章ステージ3の最後のボス（第1形態）の完成版（2026-11-11 開発者が案A を選んだ）━━━━━━━━━━
+@song('bgm_boss_ch12_s3')
+def bgm_boss_ch12_s3(p=None):
+    """封印の守り手（12章ステージ3の最後のボス・第1形態 封界の精霊アステリア＋勇者の子孫）：ニの短調→ホの短調・120・4拍子・32小節（約64秒）。案A「封印の守り手」に、最後の「封界」の区切りを足した。最後の砦（132）から2秒で切り替わる。
+    1〜4はアステリアの封印（精霊の歌声の光と低い鎖の持続音）。5〜12で勇者の子孫の三英傑の動機を、トランペット・ホルン・人の合唱と精霊の歌声が重ねる（5度ずつ巡る和音）。13〜16は1章の村の旋律（ニのドリアに移して）を雲の笛と人の合唱で（あの村の村長の息子）。17小節目で1音上へ、全員で。
+    【区切り】封印 1〜4 → 子孫 5〜12 → 村 13〜16 → 子孫 17〜24（1音上）→ 封界 25〜32（i–♭VI–iv–V7–i–♭VI–♭VII–V/♭VII：アステリアの歌声が長く、A7 でニへ戻る）
+    【進行と感情】封印 i–♭VI–iv–V ／ 子孫 i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 ／ 村 i–♭VII–i–IV（ドリア）／ ホの短調で（最後は A7 でニへ戻る）：人類最後の希望が、精霊と共に立ちはだかる
+    【旋律】三英傑の動機（D5–A5–D6、B♭5–A5）と1章の村の旋律
+    【音色】12章：精霊の歌声・人の合唱・天空の弦・砦の低弦・雲の大太鼓・雲の笛・風のうねり。章の外：トランペット・ホルン・トロンボーン・軍の小太鼓・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    prog = ['Dm', 'Bb', 'Gm', 'A'] + ['Dm', 'Gm7', 'C7', 'Fmaj7', 'Bbmaj7', 'Em7b5', 'A7', 'A7'] + ['Dm', 'C', 'Dm', 'G'] + ['Em', 'Am7', 'D7', 'Gmaj7', 'Cmaj7', 'F#m7b5', 'B7', 'B7'] + ['Em', 'C', 'Am', 'B7', 'Em', 'C', 'D', 'A7']
+    village = [(q, _tpn(nn, 5), l) for q, nn, l in CH1_VILLAGE_MEL if q < 16]
+    mel = ([(16 + q, nn, l) for q, nn, l in HERO_MOTIF_D] + [(48 + q, nn, l) for q, nn, l in village]
+           + [(64 + q, _tpn(nn, 2), l) for q, nn, l in HERO_MOTIF_D]
+           + [(96 + q, nn, l) for q, nn, l in [(0, 'B5', 2), (2, 'E6', 2), (4, 'C6', 3), (7, 'B5', 1), (8, 'A5', 2), (10, 'E5', 2), (12, 'F#5', 2), (14, 'D#6', 2), (16, 'E6', 2), (18, 'B5', 2), (20, 'C6', 2), (22, 'E6', 2), (24, 'D6', 2), (26, 'F#5', 2), (28, 'E5', 2), (30, 'C#5', 2)]])   # 封界：アステリアの歌
+
+    def extra(m, b, st, cf, cn):
+        if b < 4:
+            _asteria_seal(m, st, cf, 3.9 * m.beat, 2.2); m.add('orgd', st, p_cloud_drum(0.9)); m.add('orgd', st, OB.timpani(cf[0], 0.4))
+            if b == 0: m.add('orgd', st, OB.gong(0.55))
+            if b == 3:
+                for i in range(8): m.add('orgd', st + 2 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.05 * i))
+            return
+        vil = 12 <= b < 16
+        for i in range(8): m.add('org2', st + i * 0.5, v_bastion_bass(cf[0] if i % 4 != 3 else cf[2], 0.45 * m.beat, 0.65 if i % 2 == 0 else 0.45), pan=0.0)
+        for q, v in ((0, 1.0), (2, 0.75), (3.5, 0.45)): m.add('orgd', st + q, p_cloud_drum(v))
+        for i, v in enumerate((0.25, 0.1, 0.14, 0.1, 0.22, 0.1, 0.14, 0.12)): m.add('orgd', st + i * 0.5, OB.snare(v * (0.6 if vil else 1)), pan=0.15)
+        m.add('orgd', st, OB.timpani(cf[0], 0.5)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.35))
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.22), pan=(-0.35, 0.0, 0.35)[j])
+        if not vil:
+            for q in (2.5, 3.5): _brass_chord(m, st + q, cf, 0.45 * m.beat, 0.3)
+        if b % 4 == 3: m.add('fx', st, p_wind_swell(4 * m.beat, 0.4))
+        if b in (12, 16, 24): m.add('orgd', st, OB.gong(0.55))
+        if b >= 24: harm_spirit(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.35, 'a')
+
+    def double(m, q, f, l):
+        import make_bgm as OB
+        d = l * m.beat * 0.95; tones = chord(prog[int(q // 4)])
+        if 48 <= q < 64:   # 1章の村の旋律
+            m.add('org1', q, v_cloud_flute(f, d, 0.4), pan=0.25); harm_human(m, 'org1', q, f / 2, tones, d, 0.4); harm_spirit(m, 'org1', q, f / 2, tones, d, 0.2, 'o')
+            return
+        if q >= 96:   # 封界：アステリアの歌声が長く、全員で
+            harm_spirit(m, 'org1', q, f / 2, tones, d, 0.9, 'a'); m.add('org1', q, OB.horns(f / 2, d, 0.45), pan=-0.15); harm_human(m, 'org1', q, f / 4, tones, d, 0.5)
+            return
+        m.add('org1', q, OB.trumpet(f / 2, d, 0.35), pan=0.2); m.add('org1', q, OB.horns(f / 2, d, 0.4), pan=-0.15)
+        harm_spirit(m, 'org1', q, f / 2, tones, d, 0.55, 'a'); harm_human(m, 'org1', q, f / 4, tones, d, 0.5)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.2, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(4, 16, 24), rev_level=1.8)
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
