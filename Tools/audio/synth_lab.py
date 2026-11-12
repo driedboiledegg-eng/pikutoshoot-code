@@ -7737,6 +7737,296 @@ def bgm_boss_ch12_s3_p2(p=None):
     return image(164, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 0章（干上がった海の底）を新しい作り方で作り直す（2026-11-12 開発者：「今の曲の雰囲気を残しつつ、新しい方向性に合わせて。前のものと聴き比べできるように、まとめて作って」）━━━━━━━━━━
+# 0章：主人公（水晶のコア）が封印されていた海の底が干上がった所。地震の多い「地図のない大陸」。敵は見回りの村人（本当に目覚めるとは誰も思っていない）。
+# 決まり（前の曲から残す）：勇ましくしない。乾いた寂しい場所で、古いものが静かに目覚めていく。ラを中心に（効果音の水晶・当たる音と揃える）。地鳴り。
+# 前の曲から残す形：はじく低い弦の音型（根音・根音・5度・根音・根音・4度）・独奏の弦の旋律（E4–C4–D4–E4…）・鼓動の太鼓（ドッ・クン）・低い角笛の呼び声（ラ→シ♭）・刻む弦の和音・水晶。
+# 新しい楽器（0章だけの物。8〜12章の楽器は使わない）：土の壺太鼓・乾いたはじく弦・砂の古弓（ヴィオール）・深みの角笛・震える弦・地鳴り・コアの水晶・砂の風・鼓動（サイン波）・封印の大太鼓
+def p_clay_drum(vel=1.0, low=True):
+    """土の壺太鼓：干上がった海の底の土で焼いた壺を手で叩く。low＝口をたたく「ボン」（叩いた後に音程が少し上がる、壺の太鼓らしい鳴り）・False＝縁を指で「コッ」"""
+    if low:
+        n = int(0.6 * SR); t = np.arange(n) / SR
+        f = 92 * (1 + 0.18 * (1 - np.exp(-t / 0.08)))
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.2)
+        x += np.sin(2 * np.pi * np.cumsum(f * 2.1) / SR) * np.exp(-t / 0.07) * 0.25
+        x += bp(noise(n), 200, 900) * np.exp(-t / 0.015) * 0.35
+    else:
+        n = int(0.25 * SR); t = np.arange(n) / SR
+        x = np.sin(2 * np.pi * 310 * t) * np.exp(-t / 0.035) * 0.6 + bp(noise(n), 500, 1800) * np.exp(-t / 0.01) * 0.5
+    x = tame(lowpass(x, 2500, 0.7), 6)
+    x[:32] *= np.linspace(0, 1, 32)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def v_dry_pluck(f, vel=1.0, dur=1.3):
+    """乾いたはじく弦：低いガット弦を指ではじく。はじいた瞬間だけ明るく、すぐ乾いて沈む（前の曲のはじく低い弦の音型を受け継ぐ）"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = saw(f, n) * 0.7 + tri(f * 1.002, n) * 0.5
+    y = lowpass(x, 280 + 2000 * np.exp(-t / 0.05), 0.9) * np.exp(-t / 0.33)
+    y += bp(noise(n), f * 2, min(f * 8, 3000)) * np.exp(-t / 0.008) * 0.3   # 指が弦を離れる音
+    y = tame(y, 6)
+    y[:64] *= np.linspace(0, 1, 64)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def v_dust_viol(f, dur, vel=1.0):
+    """砂の古弓（ヴィオール）：封印の頃の古い弓の弦。乾いて少しかすれ、胴が低く鳴る。ゆっくり揺れる（前の曲の独奏の弦の寂しい旋律を受け継ぐ）"""
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.005 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.35) / 0.6, 0, 1)
+    x = (saw(f * vib * 0.998, n) + saw(f * vib * 1.0015, n)) / 2
+    y = lowpass(x, 1700, 0.7) * 0.8 + bp(x, 250, 520) * 0.6
+    bow = bp(noise(n), f * 2, min(f * 6, 3500)) * 0.05 * (0.6 + 0.4 * np.sin(2 * np.pi * 1.3 * t))   # 弓のかすれ
+    y = tame(y + bow, 6)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.18, 0.4, 0.85, 0.45, dur) * vel
+
+
+def v_shiver_strings(f, dur, vel=1.0):
+    """震える弦：弓を細かく震わせる弦の合奏（トレモロ）。目覚めかけた物の、落ち着かない震え"""
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    x = sum(saw(f * 2 ** (c / 1200), n) for c in (-7, 0, 6)) / 3
+    trem = 0.55 + 0.45 * np.abs(np.sin(np.pi * 11.5 * t + rng.uniform(0, 3)))
+    y = lowpass(x, 1500, 0.7) * trem
+    y = tame(y, 6)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.25, 0.4, 0.9, 0.5, dur) * vel
+
+
+def v_abyss_horn(f, dur, vel=1.0):
+    """深みの角笛：海の底に沈んでいた古い角笛。低く太く、吹き始めに少し下からずり上がり、うなる（前の曲の低い角笛の呼び声 ラ→シ♭ を受け継ぐ）"""
+    n = int((dur + 0.6) * SR); t = np.arange(n) / SR
+    g = f * (1 - 0.025 * np.exp(-t / 0.09)) * (1 + 0.003 * np.sin(2 * np.pi * 3.6 * t))
+    x = (saw(g, n) + saw(g * 1.004, n)) / 2 + np.sin(2 * np.pi * np.cumsum(g) / SR) * 0.4
+    env = adsr(n, 0.15, 0.5, 0.85, 0.5, dur)
+    y = lowpass(x, 250 + 900 * env, 0.9) * env
+    y += bp(noise(n), 300, 900) * env * 0.03   # 息
+    y = tame(y, 8)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_quake(dur=5.0, vel=1.0):
+    """地鳴り：大陸の下で地面がうなる。低いうねりがふくらんで引き、ときどき小石が転がる"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    env = np.sin(np.pi * t / dur) ** 1.2
+    x = lp(noise(n), 70, 4) * 6 * env * (1 + 0.3 * np.sin(2 * np.pi * 0.9 * t))
+    x += np.sin(2 * np.pi * 38 * t + 0.4 * np.sin(2 * np.pi * 0.5 * t)) * env * 0.35
+    for _ in range(int(dur * 2)):   # 小石
+        k = int(rng.uniform(0.1, 0.85) * n); m = int(0.04 * SR); tt = np.arange(m) / SR
+        x[k:k + m] += bp(noise(m), 400, 1400) * np.exp(-tt / 0.01) * rng.uniform(0.03, 0.08) * env[k]
+    return hp(x, 25, 2) / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_core_crystal(f, vel=1.0, dur=3.5):
+    """コアの水晶：封印されていた主人公（水晶のコア）の、やわらかいガラスの響き。高い音は浮くので E5 まで（それより上は1オクターブ下げる）"""
+    while f > hz('E5'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / (dur * 0.35))
+    x += np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t / (dur * 0.08)) * 0.12   # ガラスらしい倍音（弱く）
+    x += np.sin(2 * np.pi * f * 2.0 * t) * np.exp(-t / (dur * 0.15)) * 0.2
+    x *= 1 + 0.05 * np.sin(2 * np.pi * 4.5 * t)
+    x = tame(lowpass(x, 2400, 0.7), 10)
+    x[:256] *= np.linspace(0, 1, 256)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_sand_wind(dur, vel=1.0):
+    """砂の風：干上がった海の底を吹く乾いた風。高さがゆっくり上下し、砂粒がさらさら当たる"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    env = np.sin(np.pi * t / dur) ** 1.3
+    x = lowpass(noise(n), 350 + 650 * env * (0.7 + 0.3 * np.sin(2 * np.pi * 0.23 * t)), 1.3) * env
+    grains = bp(noise(n), 900, 1800) * (rng.uniform(0, 1, n) > 0.997) * 2.0
+    x += lowpass(grains, 1800, 0.7) * env * 0.4
+    return tame(x, 10) / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_heartbeat(vel=1.0, second=False):
+    """鼓動：サイン波の低いうなり（ドッ・クン）。second＝2つ目の「クン」（少し高く短い）。キックとして鳴らし、ほかの音を呼吸するように沈ませる"""
+    n = int(0.5 * SR); t = np.arange(n) / SR
+    f0 = 52 if not second else 60
+    f = f0 + 40 * np.exp(-t / 0.03)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (0.22 if not second else 0.14))
+    x += lowpass(noise(n), 300, 0.7) * np.exp(-t / 0.01) * 0.15
+    return np.tanh(x * 1.1) * vel
+
+
+def p_seal_drum(vel=1.0):
+    """封印の大太鼓：重い封印の扉を打つような、深い大太鼓（ボスの時だけ）"""
+    n = int(1.4 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(44 * (1 + 0.7 * np.exp(-t / 0.025))) / SR) * np.exp(-t / 0.45)
+    x += np.sin(2 * np.pi * 88 * t) * np.exp(-t / 0.12) * 0.25
+    x += lowpass(noise(n), 500, 0.7) * np.exp(-t / 0.03) * 0.3
+    return hp(np.tanh(x * 1.3), 28, 2) * vel
+
+
+SEABED_PAT = [(0, 1), (0.75, 1), (1.5, 1.5), (2, 1), (2.75, 1), (3.5, 1.335)]   # はじく低い弦の音型（前の曲から）：根音・根音・5度・根音・根音・4度
+
+
+def _seabed_pluck(m, st, root, v=1.0, octave=False, track='pluck'):
+    for i, (q, k) in enumerate(SEABED_PAT):
+        if octave and i == 4: k = 2
+        m.add(track, st + q, v_dry_pluck(root * k, (1.0 if i in (0, 3) else 0.7) * v * rng.uniform(0.9, 1.0)), pan=-0.15 if i % 2 == 0 else 0.1)
+
+
+C0_MEL = [(0, 'E4', 3), (3, 'C4', 1), (4, 'D4', 2), (6, 'E4', 2), (8, 'C4', 3), (11, 'B3', 1), (12, 'A3', 4),
+          (16, 'E4', 2), (18, 'G4', 2), (20, 'F4', 3), (23, 'E4', 1), (24, 'D4', 2), (26, 'C4', 2), (28, 'B3', 4)]   # 前の「干上がった海の底」の独奏の弦の旋律
+
+
+@song('bgm_battle_ch0_s1')
+def bgm_battle_ch0_s1(p=None):
+    """干上がった海の底（0章ステージ1）：イのエオリア（短調）・96・4拍子・24小節（60秒）。前の曲（make_bgm.py・32小節）の雰囲気を残して、新しい作り方で作り直した（2026-11-12）。
+    【感情】水の引いた海の底。乾いた風と土の太鼓だけの寂しい場所に、長い間封じられていた物の気配が少しずつ満ちる。勇ましくしない
+    【進行と感情】
+      前奏 1〜4      i–i–♭VImaj7–♭VII：砂の風・土の壺太鼓・はじく弦の音型・低い持続音。遠くでコアの水晶
+      主題 5〜12     i–i–♭VImaj7–♭VII ／ i–iv–♭VImaj7–V：砂の古弓が前の曲の寂しい旋律を（E4–C4–D4–E4…）。ファのメジャー7の和音が乾いた明るさを一瞬だけ
+      張りつめ 13〜20 i–♭II–i–♭VII ／ i–♭IImaj7–♭III–V7：シ♭（フリギアの♭II）で張りつめる。太鼓が増え、地鳴り、深みの角笛の持続音、鼓動のような低いキック。旋律は上がって C5–E5 へ、最後は G♯4（導音）
+      戻り 21〜24    i–♭VImaj7–iv–V：静かに戻り、旋律は低く沈む。V（ミ）から頭のラへ
+    【音色】0章の楽器：乾いたはじく弦・土の壺太鼓・砂の古弓・深みの角笛・地鳴り・コアの水晶・砂の風。シンセ：暗いスーパーソウのパッド（ごく薄く）・のこぎり波の低い持続音・サイン波のキック（張りつめる所だけ）
+    【空間】乾いた場所なので響きは短め（2.0秒・高い音を早く吸う）"""
+    prog = (['Am', 'Am', 'Fmaj7', 'G'] + ['Am', 'Am', 'Fmaj7', 'G', 'Am', 'Dm', 'Fmaj7', 'E']
+            + ['Am', 'Bb', 'Am', 'G', 'Am', 'Bbmaj7', 'C', 'E7'] + ['Am', 'Fmaj7', 'Dm', 'E'])
+    tense = [(48, 'A4', 2), (50, 'C5', 1), (51, 'B4', 1), (52, 'Bb4', 3), (55, 'A4', 1), (56, 'E4', 2), (58, 'A4', 2), (60, 'G4', 2), (62, 'D4', 2),
+             (64, 'E4', 1), (65, 'A4', 1), (66, 'C5', 2), (68, 'D5', 2), (70, 'C5', 1), (71, 'Bb4', 1), (72, 'C5', 2), (74, 'E5', 2), (76, 'D5', 2), (78, 'G#4', 2)]
+    back = [(80, 'A3', 4), (84, 'C4', 2), (86, 'E4', 2), (88, 'D4', 4), (92, 'G#3', 4)]
+    mel = [(16 + q, nn, l) for q, nn, l in C0_MEL] + tense + back
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3
+        root = chord(cn, 2)[0]
+        _seabed_pluck(m, st, root, (2.2 if b < 2 else 1.9, 1.0, 1.0, 1.4)[sec], octave=(sec == 2))
+        dv = (1.8, 1.0, 1.0, 1.3)[sec]
+        for q, v, low in ((0, 0.9, True), (1.5, 0.5, False), (2.5, 0.7, True), (3.5, 0.4, False)): m.add('orgd', st + q, p_clay_drum(v * dv, low), pan=0.0 if low else 0.25)
+        if sec == 2:   # 太鼓が増える・鼓動のような低いキック
+            for q, v, low in ((0.75, 0.3, False), (3, 0.5, True), (3.75, 0.3, False)): m.add('orgd', st + q, p_clay_drum(v, low), pan=0.0 if low else -0.25)
+            for q in (0, 2): m.kick('kick', st + q, p_heartbeat(0.8))
+            if b % 2 == 0: m.add('org2', st, v_abyss_horn(cf[0] / 2 if cf[0] > hz('C3') else cf[0], 7.8 * m.beat, 0.4), pan=0.1)
+        if b in (0, 8, 20): m.add('fx', st, p_sand_wind(16 * m.beat, 0.8 if b != 8 else 0.5), pan=rng.uniform(-0.4, 0.4))
+        if b in (12, 16): m.add('fx', st, p_quake(5.5, 0.7))
+        if sec == 0 or sec == 3:
+            m.add('org2', st, v_dust_viol(cf[0] if cf[0] < hz('A3') else cf[0] / 2, 3.9 * m.beat, 0.5), pan=-0.2)   # 低い持続音（古弓の低い弦）
+
+    def double(m, q, f, l):
+        sec = 1 if q < 48 else 2 if q < 80 else 3
+        m.add('org1', q, v_dust_viol(f, l * m.beat * 0.95, (1.1 if q < 32 else 0.75, 0.7, 0.9)[sec - 1]), pan=0.1)
+
+    def crystals(m):
+        for q, nn in ((2, 'E5'), (10, 'A4'), (26, 'C5'), (42, 'E5'), (58, 'A4'), (82, 'E5'), (90, 'C5')):
+            m.add('org2', q, p_core_crystal(hz(nn), 0.35), pan=rng.uniform(-0.6, 0.6))
+
+    cfg = dict(padwave='saw', padcut=800, pad=0.12, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 3.8, 1)], bass=0.2, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.0, 4000), double=double, org1=0.45, org2=0.45, orgd=0.5, pluck=0.45, kick=0.4, fx=0.4, crash_bars=(), rev_level=1.5, duck_pad=0.35)
+    cfg.update(p or {})
+    _orig_extra = extra
+
+    def extra2(m, b, st, cf, cn):
+        if b == 0: crystals(m)
+        _orig_extra(m, b, st, cf, cn)
+    return image(96, 4, prog, mel, cfg, extra2)
+
+
+C0_AWAKE = ['Am', 'Bb', 'Am', 'Gm', 'Am', 'Bbmaj7', 'C', 'Bb']   # 前の「目覚め」の和音（ラ・シ♭・ラ・ソ短・ラ・シ♭・ド・シ♭）
+
+
+@song('bgm_battle_ch0')
+def bgm_battle_ch0(p=None):
+    """目覚め（0章ステージ2・3）：イのフリギア・100・4拍子・24小節（57.6秒）。前の曲（make_bgm.py・32小節）の雰囲気を残して、新しい作り方で作り直した（2026-11-12）。
+    【感情】封じられていた物が、鼓動とともに静かに目を覚ます。誰も本当に目覚めるとは思っていない。不気味で、だんだん抑えきれなくなる
+    【進行と感情】i–♭II–i–♭vii–i–♭IImaj7–♭III–♭II：フリギアのシ♭がラに半音でのしかかる（前の曲の和音のまま）
+      目覚め 1〜8    鼓動（サイン波のキック、ドッ・クン。パッドと弦が鼓動のたびに沈んで呼吸する）・土の壺太鼓・震える弦の和音が1小節ごとに強まる・深みの角笛の呼び声（ラ→シ♭）
+      静けさ 9〜12   鼓動が半分になり、地鳴りとコアの水晶だけ（A4–E5–C5–B♭4）。低い弦がふくらむ
+      高まり 13〜20  縁の太鼓が増え、角笛が5度で重なる。砂の古弓がフリギアの旋律（E4–F4–E4–D4…、2回目は A4–B♭4–A4）
+      目覚めきる 21〜24 前の曲と同じく、ステージ1のはじく弦の音型が入る一番強い所。旋律を角笛と古弓で。シ♭から頭のラへ
+    【音色】0章の楽器：鼓動・土の壺太鼓・震える弦・深みの角笛・砂の古弓・乾いたはじく弦・地鳴り・コアの水晶。シンセ：暗いスーパーソウのパッド・のこぎり波の低音（鼓動と一緒に沈む）
+    【空間】2.4秒の響き。角笛は少し右、古弓は少し左"""
+    return _awake(p, layer=False)
+
+
+@song('bgm_battle_ch0_boss')
+def bgm_battle_ch0_boss(p=None):
+    """0章のボス（見回り兵）の時に「目覚め」へ重ねる音だけ（同じテンポ・同じ長さ。ゲームでは目覚めと同時に音量0で流しておき、ボスの Wave で2秒で上げる。2026-11-09 決めた形のまま）。
+    曲を急に変えず、元の曲が少し重厚になり緊張感が出るように：封印の大太鼓（1・3拍）と4小節ごとの区切りの連打・はじく弦の音型（ずっと）・深みの角笛の持続音（根音の1オクターブ下）・高い所の震える弦（ラとシ♭がぶつかる）・地鳴り。
+    大きさは「目覚め」と同じ倍率で揃える（main の LAYER_OF）"""
+    return _awake(p, layer=True)
+
+
+def _awake(p, layer):
+    prog = C0_AWAKE + C0_AWAKE[:4] + C0_AWAKE + C0_AWAKE[4:]
+    rise = [(48, 'E4', 2), (50, 'F4', 1), (51, 'E4', 1), (52, 'D4', 2), (54, 'F4', 2), (56, 'E4', 3), (59, 'C4', 1), (60, 'D4', 2), (62, 'Bb3', 2),
+            (64, 'A4', 2), (66, 'Bb4', 1), (67, 'A4', 1), (68, 'F4', 2), (70, 'A4', 2), (72, 'G4', 2), (74, 'E4', 1), (75, 'G4', 1), (76, 'F4', 3), (79, 'E4', 1)]
+    top = [(80, 'A4', 2), (82, 'C5', 1), (83, 'Bb4', 1), (84, 'A4', 2), (86, 'F4', 2), (88, 'G4', 2), (90, 'E4', 2), (92, 'F4', 3), (95, 'E4', 1)]
+    mel = [] if layer else rise + top
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 8 else 1 if b < 12 else 2 if b < 20 else 3
+        root = chord(cn, 2)[0]
+        if layer:
+            for q in (0, 2): m.kick('orgd', st + q, p_seal_drum(0.45))   # 鼓動と同じ拍なので、重なっても割れないくらいに
+            if b % 4 == 3:   # 区切りの連打
+                for i in range(8): m.add('orgd', st + 2 + i * 0.25, p_clay_drum(0.3 + 0.06 * i, i % 2 == 0), pan=rng.uniform(-0.2, 0.2))
+            _seabed_pluck(m, st, root, 0.7, octave=True)
+            if b % 2 == 0: m.add('org2', st, v_abyss_horn(root / 2, 7.8 * m.beat, 0.6), pan=0.0)
+            hi = 'Bb4' if sec == 1 else ('A4' if b % 2 == 0 else 'Bb4')
+            m.add('org1', st, v_shiver_strings(hz(hi), 3.95 * m.beat, 0.4 if sec != 1 else 0.5), pan=0.4)
+            if b in (9, 13, 21): m.add('fx', st, p_quake(5.0, 0.6))
+            return
+        for beat in range(4):   # 鼓動：ドッ・クン
+            if sec == 1 and beat % 2 == 1: continue
+            hv = 1.5 if sec <= 1 else 1.0
+            m.kick('kick', st + beat, p_heartbeat(1.0 if beat % 2 == 0 else 0.8))
+            m.add('kick', st + beat + 0.28, p_heartbeat(0.55, True))
+            m.add('orgd', st + beat, p_clay_drum((0.45 if beat % 2 == 0 else 0.35) * hv, True))
+        if sec >= 2:   # 縁を叩く音が増える
+            for q in (0.5, 1.5, 2.5, 3.5): m.add('orgd', st + q, p_clay_drum(0.3 * rng.uniform(0.8, 1.0), False), pan=0.3)
+        if sec != 1:   # 震える弦の和音が1小節ごとに強まる
+            for j, f in enumerate(cf[:3]):
+                v = (0.78 + 0.015 * b) if sec == 0 else (0.4 + 0.02 * (b - 12)) if sec == 2 else 0.5
+                m.add('org2', st, v_shiver_strings(f * (2 if sec == 3 and j == 2 else 1), 3.95 * m.beat, v), pan=(-0.45, 0.0, 0.45)[j])
+        else:   # 静けさ：低い弦がふくらむ・水晶
+            m.add('org2', st, v_dust_viol(cf[0], 3.9 * m.beat, 0.9), pan=-0.3)
+            for j, f in enumerate(cf[:3]): m.add('org2', st, v_shiver_strings(f, 3.95 * m.beat, 0.35), pan=(-0.45, 0.0, 0.45)[j])
+        if sec == 3: _seabed_pluck(m, st, root, 0.85)
+        if b in (2, 6, 9, 11, 17): m.add('fx', st, p_quake(5.0, 0.75))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        if q < 80: m.add('org1', q, v_dust_viol(f, d, 0.55), pan=-0.15); return
+        m.add('org1', q, v_dust_viol(f, d, 0.5), pan=-0.15)
+        m.add('org1', q, v_abyss_horn(f / 2, d, 0.45), pan=0.2)   # 目覚めきる：角笛も旋律を1オクターブ下で
+
+    def horns(m):
+        for base, k in ((0, 0), (52, 1), (80, 1)):   # 深みの角笛の呼び声（ラ→シ♭）。2回目から5度上を重ねる
+            m.add('org2', base, v_abyss_horn(hz('A2'), 3.0 * m.beat, 0.65), pan=0.25)
+            m.add('org2', base + 16 if base == 0 else base + 4, v_abyss_horn(hz('A2'), 1.4 * m.beat, 0.6), pan=0.25)
+            m.add('org2', (base + 18) if base == 0 else base + 6, v_abyss_horn(hz('Bb2'), 2.4 * m.beat, 0.65), pan=0.25)
+            if k:
+                m.add('org2', base, v_abyss_horn(hz('E3'), 3.0 * m.beat, 0.4), pan=-0.1)
+                m.add('org2', base + 6, v_abyss_horn(hz('F3'), 2.4 * m.beat, 0.4), pan=-0.1)
+        for q, nn in ((36, 'A4'), (40, 'E5'), (42, 'C5'), (44, 'Bb4'), (46, 'A4')):   # 水晶（目覚めかけたコア）
+            m.add('fx', q, p_core_crystal(hz(nn), 0.7), pan=rng.uniform(-0.6, 0.6))
+
+    def extra2(m, b, st, cf, cn):
+        if b == 0 and not layer: horns(m)
+        extra(m, b, st, cf, cn)
+    if layer:
+        cfg = dict(pad=0.0, bass=0.0, lead=0.0, kicks=[], claps=[], hat_step=0, hat=0.0, rev=(2.4, 4500), org1=0.55, org2=0.55, orgd=0.45, pluck=0.55, fx=0.45,
+                   crash_bars=(), rev_level=1.5)
+    else:
+        cfg = dict(padwave='saw', padcut=900, pad=0.14, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+                   rev=(2.4, 4500), double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, kick=0.45, fx=0.4, crash_bars=(), rev_level=1.5, duck_pad=0.45, duck_bass=0.4)
+    cfg.update(p or {})
+    return image(100, 4, prog, mel, cfg, extra2)
+
+
+LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
+
+
+def master_layer(xb, xl, ceil_db=-1.0):
+    """重ねる音を、元の曲を master した時と同じ倍率で仕上げる（ゲームでは2つが同時に鳴るので、別々に -16 へ揃えない）"""
+    def pre(x):
+        x = x - x.mean(0)
+        return np.stack([hp(x[:, 0], 28, 2), hp(x[:, 1], 28, 2)], 1)
+    yb = master(xb)
+    g = 10 ** ((sfxlib.loudness(yb.mean(1), win=0.4, phone=True) - sfxlib.loudness(pre(xb).mean(1), win=0.4, phone=True)) / 20)
+    return limiter(deess(pre(xl) * g), ceil_db)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
@@ -7748,7 +8038,8 @@ def main():
     for name in args:
         m, x = SONGS[name]()
         if report: analyze(x, name + '（仕上げ前）')
-        y = master(x)
+        if name in LAYER_OF: y = master_layer(SONGS[LAYER_OF[name]]()[1], x)   # 重ねる音は元の曲と同じ倍率で
+        else: y = master(x)
         path = os.path.join(out, name + '.wav')
         write_wav(path, y, stereo=True)
         if os.path.abspath(out).endswith(os.path.join('Audio', 'BGM')): write_meta(path, bgm=True)
