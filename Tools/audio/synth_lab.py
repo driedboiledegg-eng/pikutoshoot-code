@@ -5978,6 +5978,106 @@ def bgm_boss_ch11_s4(p=None):
     return image(132, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章ステージ8のボス（大戦の大魔導士）の試作：崩れた魔導の塔。結界の柱を3本立てる（柱を壊してから本人を倒す）。星詠みの魔導書・沈黙・連唱。
+# ボス曲の決まり：5度ずつ巡る和音（maj7・m7♭5）・旋律を3つで重ねる・後半で1音上へ転調・章の外の楽器（make_bgm）━━━━━━━━━━
+@song('sketch_ch11_boss8_a')
+def sketch_ch11_boss8_a(p=None):
+    """A 三本の結界柱：ヘの短調→トの短調・128・4拍子・16小節。結界の柱が3本、左・中・右で唸る：英霊の合唱が和音の3つの音をそれぞれ持続し、鎮魂の鐘が3拍・4拍・5拍ごとにずれて打つ（3本の柱がそれぞれの周期で脈打つ）。トレモロの弦が魔力の張りつめた空気を。旋律はトロンボーン・ホルン・手回しの弦の3つで重ね、合唱がハモる。9小節目で1音上へ。
+    【進行と感情】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 → 同じ形をトの短調で（最後は C7 でヘの短調へ戻る）：大戦で恐れられた魔導の極み
+    【旋律】C5–F5–A♭5 と昇り、D♭6 で張る。最後は E5（導音）
+    【音色】トロンボーン・ホルン・トレモロの弦・ティンパニ・戦太鼓・銅鑼（章の外）。英霊の合唱（3本の柱と3声）・鎮魂の鐘（3つの周期）・手回しの弦（11章）"""
+    import make_bgm as OB
+    prog = ['Fm', 'Bbm7', 'Eb7', 'Abmaj7', 'Dbmaj7', 'Gm7b5', 'C7', 'C7', 'Gm', 'Cm7', 'F7', 'Bbmaj7', 'Ebmaj7', 'Am7b5', 'D7', 'C7']
+    m1 = [(0, 'C5', 1), (1, 'F5', 1), (2, 'Ab5', 1.5), (3.5, 'G5', 0.5), (4, 'F5', 1), (5, 'Db5', 1), (6, 'Bb4', 2), (8, 'Eb5', 1), (9, 'G5', 1), (10, 'Bb5', 1.5), (11.5, 'Ab5', 0.5), (12, 'G5', 3), (15, 'Eb5', 1),
+          (16, 'F5', 1), (17, 'Ab5', 1), (18, 'C6', 2), (20, 'Bb5', 1), (21, 'Db6', 1), (22, 'G5', 2), (24, 'E5', 1), (25, 'G5', 1), (26, 'Bb5', 1), (27, 'Db6', 1), (28, 'C6', 2), (30, 'G5', 1), (31, 'E5', 1)]
+    mel = m1 + [(32 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        for j, (f, pan) in enumerate(zip(cf[:3], (-0.6, 0.0, 0.6))): m.add('org2', st, v_specter_choir(f, 3.9 * m.beat, 0.35, 'u'), pan=pan)   # 3本の柱
+        for per, k, pan in ((3, 0, -0.6), (4, 1, 0.0), (5, 2, 0.6)):   # 3つの周期で脈打つ
+            for q in range(4):
+                if (b * 4 + q) % per == 0: m.add('org2', st + q, p_requiem_bell(cf[k], 0.3), pan=pan)
+        for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 3.9 * m.beat, 0.25), pan=0.3)
+        m.add('orgd', st, OB.timpani(cf[0], 0.55)); m.add('orgd', st + 2.5, OB.timpani(cf[0], 0.4)); m.add('orgd', st, OB.war_drum(0.45))
+        for q, v in ((1, 0.15), (3, 0.2), (3.5, 0.15)): m.add('orgd', st + q, OB.snare(v), pan=0.15)
+        if b % 4 == 3:
+            for i in range(6): m.add('orgd', st + 2.5 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.5))
+
+    def double(m, q, f, l):
+        m.add('org1', q, OB.trombone(f / 4, l * m.beat * 0.95, 0.35), pan=-0.3); m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.45), pan=-0.1)
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.35, drone=False), pan=0.15)
+        harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.45, 'o' if f < hz('A5') else 'a')
+    cfg = dict(padwave='saw', padcut=1100, leadwave='saw', lead=0.0, bright=0.55, bass_pat=[(0, 1.8, 1), (2.5, 1.3, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(8,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(128, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch11_boss8_b')
+def sketch_ch11_boss8_b(p=None):
+    """B 連唱：ニの短調→ホの短調・7拍子（2＋2＋3・140）・16小節。呪文を連ねて唱える：英霊の合唱が和音の音を1拍ずつずらして次々に唱え（根→3度→5度→8度→…の鎖）、ティンパニと戦太鼓が2＋2＋3の頭で。旋律はホルン・トランペット・手回しの弦の3つで重ねる。9小節目で1音上へ。
+    【進行と感情】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 → 同じ形をホの短調で（最後は A7 でニの短調へ戻る）：途切れない詠唱、次々に放たれる魔法
+    【旋律】2＋2＋3の「短・短・長」。A4–D5–F5 と昇り、B♭5 で張る。最後は C♯5（導音）
+    【音色】ホルン・トランペット・トロンボーン・ティンパニ・戦太鼓・銅鑼（章の外）。英霊の合唱（連唱と3声）・手回しの弦・骨の鳴子（11章）"""
+    import make_bgm as OB
+    prog = ['Dm', 'Gm7', 'C7', 'Fmaj7', 'Bbmaj7', 'Em7b5', 'A7', 'A7', 'Em', 'Am7', 'D7', 'Gmaj7', 'Cmaj7', 'F#m7b5', 'B7', 'A7']
+    r1 = [['A4', 'D5', 'F5'], ['Bb5', 'G5', 'D5'], ['E5', 'G5', 'Bb5'], ['A5', 'F5', 'C5'], ['D5', 'F5', 'A5'], ['Bb5', 'G5', 'E5'], ['C#5', 'E5', 'G5'], ['A5', 'E5', 'C#5']]
+    rows = r1 + [[_tpn(nn, 2) for nn in row] for row in r1[:7]] + [r1[7]]
+    mel = [n for b, row in enumerate(rows) for n in _grp(b, 7, row, (0, 2, 4), (2, 2, 3))]
+
+    def extra(m, b, st, cf, cn):
+        chain = cf + [cf[0] * 2, cf[1] * 2, cf[2] * 2, cf[0] * 4]
+        for i in range(7): m.add('org2', st + i, v_specter_choir(chain[i] / 2 if chain[i] > hz('E4') else chain[i], 0.9 * m.beat, 0.4, 'a'), pan=(-0.5, -0.25, 0.0, 0.25, 0.5, 0.25, 0.0)[i])   # 連唱
+        for q, v in ((0, 0.55), (2, 0.4), (4, 0.5)): m.add('orgd', st + q, OB.timpani(cf[0], v)); m.add('orgd', st + q, OB.war_drum(v * 0.8))
+        _brass_chord(m, st + 4, cf, 1.2 * m.beat, 0.35)
+        if b % 2 == 1: m.add('orgd', st + 6, p_bones(0.45), pan=(-0.4, 0.4)[b // 2 % 2])
+        if b % 4 == 3:
+            for i in range(6): m.add('orgd', st + 5.5 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.5))
+
+    def double(m, q, f, l):
+        m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.45), pan=-0.15); m.add('org1', q, OB.trumpet(f / 2, l * m.beat * 0.95, 0.3), pan=0.2)
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.4, drone=False), pan=0.1)
+    cfg = dict(padwave='saw', padcut=1100, leadwave='saw', lead=0.0, bright=0.55, bass_pat=[(0, 1.8, 1), (2, 1.8, 1), (4, 2.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5500), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(8,), rev_level=1.6)
+    cfg.update(p or {})
+    return image(140, 7, prog, mel, cfg, extra)
+
+
+@song('sketch_ch11_boss8_c')
+def sketch_ch11_boss8_c(p=None):
+    """C 星詠みの魔導書：ロの短調→嬰ハの短調・3拍子・144・24小節。魔導書の頁がめくれるように、竪琴が8分で和音を流れ続け、ティンパニが1拍目。英霊の合唱が賛歌のような旋律を3声で、ホルンと手回しの弦が重なる（3つ）。鎮魂の鐘が低く星を詠む。13小節目で1音上へ。
+    【進行と感情】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 ／ i–♭VI–♭II（ナポリ）–V7 → 同じ形を嬰ハの短調で（最後は F♯7 でロの短調へ戻る）：大戦の頃の知の極み、気高い魔導
+    【旋律】付点2分と「2拍＋1拍」の賛歌。D6 まで、最後は A♯5（導音）
+    【音色】竪琴・ホルン・ティンパニ・トレモロの弦・銅鑼（章の外）。英霊の合唱（3声）・手回しの弦・鎮魂の鐘（11章）"""
+    import make_bgm as OB
+    prog = ['Bm', 'Em7', 'A7', 'Dmaj7', 'Gmaj7', 'C#m7b5', 'F#7', 'F#7', 'Bm', 'G', 'C', 'F#7',
+            'C#m', 'F#m7', 'B7', 'Emaj7', 'Amaj7', 'D#m7b5', 'G#7', 'G#7', 'C#m', 'A', 'D', 'F#7']
+    r1 = [[('F#5', 2), ('B5', 1)], [('G5', 3)], [('A5', 2), ('G5', 1)], [('F#5', 3)], [('B5', 2), ('D6', 1)], [('G5', 2), ('E5', 1)], [('A#5', 2), ('C#6', 1)], [('F#5', 3)],
+          [('D5', 1), ('F#5', 1), ('B5', 1)], [('D6', 2), ('B5', 1)], [('C6', 2), ('G5', 1)], [('A#5', 3)]]
+    rows = r1 + [[(_tpn(nn, 2), l) for nn, l in row] for row in r1[:11]] + [r1[11]]
+    mel = _bar3_mel(rows)
+
+    def extra(m, b, st, cf, cn):
+        tones = cf + [cf[0] * 2, cf[1] * 2]
+        for i, k in enumerate((0, 1, 2, 3, 4, 3)): m.add('pluck', st + i * 0.5, OB.harp(tones[k] * 2, 1.2, 0.35 if i == 0 else 0.25), pan=(-0.35, 0.35)[i % 2])   # 頁をめくる竪琴
+        m.add('orgd', st, OB.timpani(cf[0], 0.5)); m.add('orgd', st, p_funeral_drum(0.5))
+        for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 2.9 * m.beat, 0.2), pan=0.3)
+        if b % 2 == 0: m.add('org2', st, p_requiem_bell(cf[0], 0.3), pan=-0.35)
+        if b % 6 == 5:
+            for i in range(6): m.add('orgd', st + i * 0.5, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b in (0, 12): m.add('orgd', st, OB.gong(0.5))
+
+    def double(m, q, f, l):
+        harm_specter(m, 'org1', q, f / 2, chord(prog[int(q // 3)]), l * m.beat * 0.95, 0.7, 'a')
+        m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.4), pan=-0.15); m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.35, drone=False), pan=0.15)
+    cfg = dict(padwave='saw', padcut=1100, leadwave='saw', lead=0.0, bright=0.55, bass_pat=[(0, 2.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, pluck=0.35, crash_bars=(12,), rev_level=1.8)
+    cfg.update(p or {})
+    return image(144, 3, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
