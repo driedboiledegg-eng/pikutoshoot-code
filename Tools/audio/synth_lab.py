@@ -7558,6 +7558,126 @@ def bgm_boss_ch12_s3(p=None):
     return image(120, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 12章ステージ3の最後のボス・第2形態（勇者の子孫が、聖樹の木剣に姿を変えたアステリアを振るう）の試作（2026-11-11 開発者）：
+# 追いつめられた勇者と精霊。勇者は過去の英雄（11章の救世の勇者）の記憶を見て、ゼロに等しかった戦闘経験が補われる。精霊は負けを悟り、自身を勇者の剣へ変える。勝てなければ全てを失う覚悟の最終決戦。激しく、自信に溢れた曲。
+# 過去の勇者の記憶＝11章の最後のボス曲「封印の英雄」の旋律の引用。剣になった精霊＝精霊の歌声の短い斬撃。第1形態の曲から、はっきり違うリズムと速さに ━━━━━━━━━━
+MEMORY_HERO = [(0, 'D5', 2), (2, 'A5', 2), (4, 'D6', 3), (7, 'C6', 1), (8, 'C6', 2), (10, 'A5', 2), (12, 'G5', 3), (15, 'E5', 1)]   # 11章「封印の英雄」の旋律の頭（過去の勇者の記憶）
+
+
+def _sword_slash(m, st, cf, qs, v=1.0):
+    """剣になった精霊：精霊の歌声の短い斬撃と、雲の大太鼓"""
+    for q in qs:
+        for j, f in enumerate(cf[:3]): m.add('org2', st + q, v_spirit_voice(f * 2, 0.35 * m.beat, 0.25 * v, 'a'), pan=(-0.3, 0.0, 0.3)[j])
+        m.add('orgd', st + q, p_cloud_drum(0.55 * v))
+
+
+def _hero_lead(m, q, f, l, tones, k=1.0):
+    """勇者の旋律：トランペット・ホルン・人の合唱、剣の精霊の歌声"""
+    import make_bgm as OB
+    d = l * m.beat * 0.95
+    m.add('org1', q, OB.trumpet(f / 2, d, 0.42 * k), pan=0.2); m.add('org1', q, OB.horns(f / 2, d, 0.42 * k), pan=-0.15)
+    harm_human(m, 'org1', q, f / 4, tones, d, 0.5 * k); harm_spirit(m, 'org1', q, f / 2, tones, d, 0.4 * k, 'a')
+
+
+@song('sketch_ch12_boss3p2_a')
+def sketch_ch12_boss3p2_a(p=None):
+    """A 継がれし剣：ニ長調（ミクソリディア）→ホ長調・156・4拍子・20小節。1〜4小節は記憶：11章の「封印の英雄」の旋律を、精霊の歌声が遠くに（過去の勇者の記憶が流れ込む）、ティンパニと風が高まる。5小節目で一気に長調の決戦へ：軍の小太鼓が16分、砦の低弦が8分、トランペット・ホルン・人の合唱が自信に満ちた勇者の旋律を、剣の精霊の斬撃が裏拍に。13小節目で1音上へ。
+    【進行と感情】記憶 i–♭VI–♭III–♭VII（11章の和音）／ 決戦 I–♭VII–IV–I ／ vi–IV–ii7–V → ホ長調で（最後は A でニの記憶へ戻る）：受け継いだ記憶と剣で、すべてを賭ける
+    【旋律】D5–A5–D6 と跳ね、付点で G5–B5–D6 と駆け上がる。E6 まで
+    【音色】12章：精霊の歌声（記憶と剣）・人の合唱・砦の低弦・雲の大太鼓・天空の弦・風のうねり。章の外：トランペット・ホルン・トロンボーン・軍の小太鼓・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    prog = ['Dm', 'Bb', 'F', 'C', 'D', 'C', 'G', 'D', 'Bm', 'G', 'Em7', 'A', 'E', 'D', 'A', 'E', 'C#m', 'A', 'F#m7', 'A']
+    m1 = [(0, 'D5', 1), (1, 'A5', 1), (2, 'D6', 2), (4, 'C6', 1.5), (5.5, 'G5', 0.5), (6, 'E5', 2), (8, 'D5', 0.75), (8.75, 'D5', 0.25), (9, 'G5', 1), (10, 'B5', 1), (11, 'D6', 1), (12, 'A5', 3), (15, 'F#5', 1),
+          (16, 'B5', 1), (17, 'D6', 1), (18, 'F#5', 2), (20, 'G5', 1), (21, 'B5', 1), (22, 'E6', 2), (24, 'D6', 1.5), (25.5, 'B5', 0.5), (26, 'G5', 2), (28, 'A5', 2), (30, 'C#6', 1), (31, 'E5', 1)]
+    mel = MEMORY_HERO + [(16 + q, nn, l) for q, nn, l in m1] + [(48 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        if b < 4:   # 記憶
+            for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.35), pan=(-0.3, 0.0, 0.3)[j])
+            m.add('org2', st, v_bastion_bass(cf[0], 3.9 * m.beat, 0.7), pan=0.0)
+            m.add('fx', st, p_wind_swell(4 * m.beat, 0.5)); m.add('orgd', st, OB.timpani(cf[0], 0.45))
+            if b == 3:
+                for i in range(12): m.add('orgd', st + 1 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.03 * i))
+                for i in range(8): m.add('orgd', st + 2 + i * 0.25, OB.snare(0.12 + 0.03 * i), pan=0.15)
+            if b == 0: m.add('orgd', st, OB.gong(0.5))
+            return
+        for i, v in enumerate((0.3, 0.1, 0.15, 0.1, 0.25, 0.1, 0.15, 0.12, 0.3, 0.1, 0.15, 0.1, 0.25, 0.15, 0.2, 0.18)): m.add('orgd', st + i * 0.25, OB.snare(v), pan=0.15)
+        for i in range(8): m.add('org2', st + i * 0.5, v_bastion_bass(cf[0] if i % 4 != 3 else cf[2], 0.45 * m.beat, 0.7 if i % 2 == 0 else 0.5), pan=0.0)
+        m.add('orgd', st, p_cloud_drum(1.0)); m.add('orgd', st, OB.timpani(cf[0], 0.55)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.4))
+        _sword_slash(m, st, cf, (1.5, 3.5))
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.2), pan=(-0.3, 0.0, 0.3)[j])
+        if b in (4, 12): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l):
+        tones = chord(prog[int(q // 4)])
+        if q < 16: harm_spirit(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, 0.9, 'o'); return   # 過去の勇者の記憶
+        _hero_lead(m, q, f, l, tones)
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.8, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(4, 12), rev_level=1.6)
+    cfg.update(p or {})
+    return image(156, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch12_boss3p2_b')
+def sketch_ch12_boss3p2_b(p=None):
+    """B 記憶の奔流：ロの短調→嬰ハの短調・12/8（付点4分の4拍子・8分＝360）・16小節。過去の勇者の記憶が奔流のように流れ込む、駆け足の6拍子。軍の小太鼓と砦の低弦が駆け足（タタタン）、トランペット・ホルン・人の合唱が付点4分で堂々と、剣の精霊の斬撃が付点ごと。2小節ごとにトランペットの号令。9小節目で1音上へ。
+    【進行と感情】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 → 嬰ハの短調で（最後は F♯7 でロへ戻る）：負ければ全てを失う、それでも揺るがない
+    【旋律】F♯5–B5–D6 と昇り、E6 で張る
+    【音色】12章：精霊の歌声（剣）・人の合唱・砦の低弦・雲の大太鼓・天空の弦。章の外：トランペット・ホルン・トロンボーン・軍の小太鼓・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    prog = ['Bm', 'Em7', 'A7', 'Dmaj7', 'Gmaj7', 'C#m7b5', 'F#7', 'F#7', 'C#m', 'F#m7', 'B7', 'Emaj7', 'Amaj7', 'D#m7b5', 'G#7', 'F#7']
+    r1 = [[('F#5', 3), ('B5', 3), ('D6', 6)], [('B5', 3), ('G5', 3), ('E5', 6)], [('C#6', 3), ('E6', 3), ('A5', 6)], [('F#5', 9), ('A5', 3)],
+          [('B5', 3), ('D6', 3), ('G5', 6)], [('E6', 6), ('G5', 6)], [('A#5', 3), ('C#6', 3), ('E6', 6)], [('C#6', 6), ('F#5', 6)]]
+    rows = r1 + [[(_tpn(nn, 2), l) for nn, l in row] for row in r1[:7]] + [r1[7]]
+    mel = _rows12(rows)
+
+    def extra(m, b, st, cf, cn):
+        for g in (0, 3, 6, 9):
+            for d, v in ((0, 0.3), (1, 0.14), (2, 0.2)): m.add('orgd', st + g + d, OB.snare(v), pan=0.15)
+            for d, v in ((0, 0.7), (1, 0.4), (2, 0.5)): m.add('org2', st + g + d, v_bastion_bass(cf[0] if g != 9 else cf[2], 0.9 * m.beat, v), pan=0.0)
+        m.add('orgd', st, p_cloud_drum(1.0)); m.add('orgd', st + 6, p_cloud_drum(0.7)); m.add('orgd', st, OB.timpani(cf[0], 0.55)); m.add('orgd', st + 6, OB.timpani(cf[0], 0.4))
+        _sword_slash(m, st, cf, (3, 9), 0.9)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 11.8 * m.beat, 0.2), pan=(-0.3, 0.0, 0.3)[j])
+        if b % 2 == 1: _hero_call(m, st, cf, 9, 0.8)
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l): _hero_lead(m, q, f, l, chord(prog[int(q // 12)]))
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.8, 6000), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(8,), rev_level=1.6)
+    cfg.update(p or {})
+    return image(360, 12, prog, mel, cfg, extra)
+
+
+@song('sketch_ch12_boss3p2_c')
+def sketch_ch12_boss3p2_c(p=None):
+    """C 全てを賭けて：ハの短調→ニの短調・168・4拍子・16小節。速く激しい最終決戦。短調の中で、4小節目ごとに長調の和音（C・D）が光る（自信と覚悟）。軍の小太鼓が16分、砦の低弦が8分、トランペット・ホルン・人の合唱が付点で駆け上がる旋律を、剣の精霊の斬撃が2拍半と4拍目に。9小節目で1音上へ。
+    【進行と感情】i–♭VI–♭VII–I（長調の光）／ i–♭VI–♭VII–V → ニの短調で（最後は G でハへ戻る）：剣に宿った精霊と共に、最後の一撃へ
+    【旋律】C5–G5–C6 と駆け上がり、E6（長調の光）で張る
+    【音色】12章：精霊の歌声（剣）・人の合唱・砦の低弦・雲の大太鼓・天空の弦。章の外：トランペット・ホルン・トロンボーン・軍の小太鼓・ティンパニ・銅鑼"""
+    import make_bgm as OB
+    prog = ['Cm', 'Ab', 'Bb', 'C', 'Cm', 'Ab', 'Bb', 'G', 'Dm', 'Bb', 'C', 'D', 'Dm', 'Bb', 'C', 'G']
+    m1 = [(0, 'C5', 0.5), (0.5, 'G5', 0.5), (1, 'C6', 1.5), (2.5, 'Bb5', 0.5), (3, 'G5', 1), (4, 'Ab5', 1.5), (5.5, 'G5', 0.5), (6, 'Eb5', 2), (8, 'F5', 1), (9, 'Bb5', 1), (10, 'D6', 2), (12, 'E6', 2), (14, 'C6', 2),
+          (16, 'C5', 0.5), (16.5, 'G5', 0.5), (17, 'C6', 1.5), (18.5, 'D6', 0.5), (19, 'Eb6', 1), (20, 'C6', 2), (22, 'Ab5', 2), (24, 'Bb5', 1), (25, 'D6', 1), (26, 'F5', 2), (28, 'G5', 2), (30, 'B5', 2)]
+    mel = m1 + [(32 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        for i, v in enumerate((0.3, 0.1, 0.15, 0.1, 0.25, 0.1, 0.15, 0.12, 0.3, 0.1, 0.15, 0.1, 0.25, 0.15, 0.2, 0.18)): m.add('orgd', st + i * 0.25, OB.snare(v), pan=0.15)
+        for i in range(8): m.add('org2', st + i * 0.5, v_bastion_bass(cf[0] if i % 4 != 3 else cf[2], 0.45 * m.beat, 0.7 if i % 2 == 0 else 0.5), pan=0.0)
+        m.add('orgd', st, p_cloud_drum(1.0)); m.add('orgd', st + 2, p_cloud_drum(0.7)); m.add('orgd', st, OB.timpani(cf[0], 0.55)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.4))
+        _sword_slash(m, st, cf, (2.5, 3.5))
+        for j, f in enumerate(cf[:3]): m.add('org2', st, v_sky_strings(f * 2, 3.9 * m.beat, 0.2), pan=(-0.3, 0.0, 0.3)[j])
+        if b % 4 == 3:
+            _hero_call(m, st, cf, 2, 0.9)
+            for i in range(6): m.add('orgd', st + 2.5 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b in (0, 8): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l): _hero_lead(m, q, f, l, chord(prog[int(q // 4)]))
+    cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.26, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, crash_bars=(8,), rev_level=1.5)
+    cfg.update(p or {})
+    return image(168, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
