@@ -6078,6 +6078,59 @@ def sketch_ch11_boss8_c(p=None):
     return image(144, 3, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章ステージ8のボス（大戦の大魔導士）の完成版（2026-11-11 開発者が案C を選んだ）━━━━━━━━━━
+@song('bgm_boss_ch11_s8')
+def bgm_boss_ch11_s8(p=None):
+    """星詠みの魔導書（11章ステージ8のボス 大戦の大魔導士）：ロの短調→嬰ハの短調・3拍子・144・48小節（約60秒）。案C「星詠みの魔導書」。英霊の軍勢（100・4拍子）から2秒で切り替わる（竪琴の流れる3拍子で、はっきり違うリズムに）。
+    【進行と感情】
+      前奏 1〜4      i–i–♭VI–V7：銅鑼、竪琴、合唱の和音、ティンパニの連打
+      魔導書 5〜16   i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–V7 ／ i–♭VI–♭II（ナポリ）–V7：竪琴が頁をめくるように流れ、合唱の賛歌をホルンと手回しの弦が重ねる
+      詠唱 17〜24    ♭VI–iv7–♭II–V7 ×2：打ち込みが引き、合唱（ウー）が長い詠唱を。鎮魂の鐘が星を詠む
+      魔導書 25〜36  魔導書の主題を1音上（嬰ハの短調）で
+      極み 37〜48    i–♭VI–iv7–V7 ／ i–♭II–♭VImaj7–V7 ／ i–♭VI–♭II（ロの短調の）–V7：合唱（アー）・ホルン・トランペットの全員で、大戦の魔導の極みへ。F♯7 でロの短調へ戻る
+    【旋律】付点2分と「2拍＋1拍」の気高い賛歌。D6 まで
+    【音色】竪琴・ホルン・トランペット・ティンパニ・トレモロの弦・銅鑼（章の外）。英霊の合唱（3声）・手回しの弦・鎮魂の鐘・葬送の大太鼓（11章）"""
+    import make_bgm as OB
+    th = ['Bm', 'Em7', 'A7', 'Dmaj7', 'Gmaj7', 'C#m7b5', 'F#7', 'F#7', 'Bm', 'G', 'C', 'F#7']
+    prog = (['Bm', 'Bm', 'G', 'F#7'] + th + ['G', 'Em7', 'C', 'F#7', 'G', 'Em7', 'C', 'F#7']
+            + ['C#m', 'F#m7', 'B7', 'Emaj7', 'Amaj7', 'D#m7b5', 'G#7', 'G#7', 'C#m', 'A', 'D', 'G#7']
+            + ['C#m', 'A', 'F#m7', 'G#7', 'C#m', 'D', 'Amaj7', 'G#7', 'C#m', 'A', 'D', 'F#7'])
+    r1 = [[('F#5', 2), ('B5', 1)], [('G5', 3)], [('A5', 2), ('G5', 1)], [('F#5', 3)], [('B5', 2), ('D6', 1)], [('G5', 2), ('E5', 1)], [('A#5', 2), ('C#6', 1)], [('F#5', 3)],
+          [('D5', 1), ('F#5', 1), ('B5', 1)], [('D6', 2), ('B5', 1)], [('C6', 2), ('G5', 1)], [('A#5', 3)]]
+    chant = [[('B5', 3)], [('G5', 2), ('E5', 1)], [('E5', 3)], [('F#5', 2), ('A#5', 1)], [('D6', 3)], [('B5', 2), ('G5', 1)], [('C6', 2), ('G5', 1)], [('A#5', 2), ('C#6', 1)]]
+    peak = [[('G#5', 2), ('C#6', 1)], [('C#6', 2), ('A5', 1)], [('A5', 2), ('F#5', 1)], [('G#5', 2), ('B#5', 1)], [('C#6', 3)], [('D6', 2), ('A5', 1)], [('C#6', 2), ('G#5', 1)], [('B#5', 3)],
+            [('C#5', 1), ('E5', 1), ('G#5', 1)], [('C#6', 2), ('A5', 1)], [('D6', 2), ('F#5', 1)], [('A#5', 3)]]
+    mel = _bar3_mel(r1, 4) + _bar3_mel(chant, 16) + _bar3_mel([[(_tpn(nn, 2), l) for nn, l in row] for row in r1], 24) + _bar3_mel(peak, 36)
+
+    def extra(m, b, st, cf, cn):
+        intro, ch = b < 4, 16 <= b < 24
+        tones = cf + [cf[0] * 2, cf[1] * 2]
+        for i, k in enumerate((0, 1, 2, 3, 4, 3)): m.add('pluck', st + i * 0.5, OB.harp(tones[k] * 2, 1.2, (0.35 if i == 0 else 0.25) * (0.8 if ch else 1)), pan=(-0.35, 0.35)[i % 2])   # 頁をめくる竪琴
+        m.add('orgd', st, OB.timpani(cf[0], 0.4 if ch else 0.5))
+        if not ch:
+            m.add('orgd', st, p_funeral_drum(0.5))
+            for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 2.9 * m.beat, 0.2), pan=0.3)
+        if b % 2 == 0 or ch: m.add('org2', st, p_requiem_bell(cf[0], 0.4 if ch else 0.3), pan=-0.35)
+        if intro: harm_specter(m, 'org1', st, cf[0] * 2, cf, 2.9 * m.beat, 0.9, 'a')
+        if b in (3, 15, 23, 35, 46):
+            for i in range(6): m.add('orgd', st + i * 0.5, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b in (0, 24, 36): m.add('orgd', st, OB.gong(0.5))
+
+    def double(m, q, f, l):
+        tones = chord(prog[int(q // 3)])
+        if 48 <= q < 72:   # 詠唱：合唱（ウー）
+            harm_specter(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, 1.0, 'u'); m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.3, drone=False), pan=0.15)
+            return
+        harm_specter(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, 0.7 if q < 108 else 0.75, 'a')
+        m.add('org1', q, OB.horns(f / 2, l * m.beat * 0.95, 0.4), pan=-0.15)
+        if q >= 108: m.add('org1', q, OB.trumpet(f / 2, l * m.beat * 0.95, 0.28), pan=0.3)
+        else: m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.35, drone=False), pan=0.15)
+    cfg = dict(padwave='saw', padcut=1100, leadwave='saw', lead=0.0, bright=0.55, bass_pat=[(0, 2.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, pluck=0.35, crash_bars=(4, 24, 36), rev_level=1.8)
+    cfg.update(p or {})
+    return image(144, 3, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
