@@ -96,6 +96,8 @@ public static class Sound
         { 9, new[] { "forest", "forest", "canyon", null, "canyon", "storm", "dragon", "storm", null, "dragon", "dragon", null } },
         // 10章：1・6・9 魔力の森・星降る湿原・星の小道 ／ 2・5 朽ちた集落 ／ 3・7・10 繭の洞・根の炉・古い研究所跡 ／ 11 日の社の参道 ／ 4・8・12 双子の沼・環の庭・日の社（章の基本の曲 bgm_battle_ch10）
         { 10, new[] { "forest", "village", "roots", null, "village", "forest", "roots", null, "forest", "roots", "shrine", null } },
+        // 11章：1・2・9 錆びた剣の野・骨の原・封印の戦場 ／ 3・5 崩れた砦・塹壕の跡 ／ 6・10 霧の墓地・呪いの鐘楼 ／ 7 廃墟の村 ／ 11 英雄の霊廟 ／ 4・8・12 将軍の陣跡・魔導士の塔跡・大戦の中心（章の基本の曲 bgm_battle_ch11）
+        { 11, new[] { "field", "field", "fort", null, "fort", "grave", "ruins", null, "field", "grave", "tomb", null } },
     };
 
     // 今のステージの章（0〜）と何番目（1〜）。分からなければ (-1, 0)
