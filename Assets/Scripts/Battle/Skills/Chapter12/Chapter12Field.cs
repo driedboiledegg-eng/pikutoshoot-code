@@ -10,7 +10,11 @@ using UnityEngine;
 public static class Chapter12Field
 {
     public static bool Phase2 { get; private set; }
-    public static void EnterPhase2() => Phase2 = true;
+    public static void EnterPhase2()
+    {
+        Phase2 = true;   // 呼ぶ側（GuardianMembrane.ToPhase2）が1回の戦いで1回だけ呼ぶ
+        Sound.StartPhase2Bgm();   // 第2形態の曲（bgm_boss_ch12_s3_p2「継がれし剣」）へ2秒で切り替える
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Reset() => Phase2 = false;

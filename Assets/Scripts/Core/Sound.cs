@@ -161,6 +161,18 @@ public static class Sound
         return false;
     }
 
+    // ボスの第2形態：「<ボスの曲>_p2」（例：bgm_boss_ch12_s3_p2）があれば 2秒で切り替える。無ければ今の曲のまま（false）
+    public static bool StartPhase2Bgm()
+    {
+        if (AudioManager.Instance == null) return false;
+        var (ch, no) = CurrentStage();
+        if (ch < 0) return false;
+        AudioClip c = Clip("BGM", $"bgm_boss_ch{ch}_s{no}_p2");
+        if (c == null) return false;
+        AudioManager.Instance.CrossfadeBGM(c, 2f);
+        return true;
+    }
+
     // ━━━ 読み込み ━━━
     static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
     static readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
