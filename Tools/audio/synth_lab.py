@@ -6505,6 +6505,80 @@ def sketch_ch11_boss12_i(p=None):
     return image(132, 3, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章ステージ12のボス（宰相→三英傑）の完成版（2026-11-11 開発者：「それぞれの特徴を F（封印の英雄）に混ぜて、3人が協力している感じに。ドワーフの男声の合唱はもっとハモらせて。G はそれぞれの雰囲気はいいがバラバラ。共闘している感じにしたい」）━━━━━━━━━━
+def harm_dwarf(m, track, q, f, tones, dur, vel=1.0):
+    """ドワーフの男声合唱を4声でハモらせる：上＝f、その下に和音の音を2つ、いちばん下に根音。声ごとに左右と歌い出しを少しずらす"""
+    import make_bgm as OB
+    a = _tone_below(f, tones); t = _tone_below(a, tones)
+    b = tones[0]
+    while b >= hz('D3'): b /= 2
+    while b < hz('D2'): b *= 2
+    sec = 1 / m.beat
+    for k, (g, pan, v) in enumerate(((f, -0.15, 0.4), (a, -0.4, 0.36), (t, 0.1, 0.36), (b, -0.25, 0.45))):
+        m.add(track, q + k * 0.01 * sec, OB.dwarf_choir(g, dur, v * vel, 'o' if k else 'a'), pan=pan)
+
+
+@song('bgm_boss_ch11_s12')
+def bgm_boss_ch11_s12(p=None):
+    """封印の英雄（11章ステージ12のボス 半魔族の宰相 → 三英傑）：ニのドリア→ホのドリア・84・4拍子・24小節（約69秒）。案F「封印の英雄」の大きくゆったりした英雄の賛歌に、三英傑それぞれの特徴を同時に重ねて共闘させた（案G の3人の音色）。
+    王家の宰相（ネクロマンサー）が国王の命令に背いてでも王国の仇を取るため、禁忌として自身を代償に、かつて国を守るため命を散らす覚悟で戦った三英傑を蘇らせる。英霊の軍勢（100）から2秒で切り替わる。
+    【三人の音】豪傑のドワーフ＝ドワーフの男声合唱（4声でハモる）・低いトロンボーン・鍛冶の槌（低く柔らかく）、1・3拍目のどっしりした足踏み ／ 賢聖のエルフ＝竪琴の流れと、笛の高い対旋律 ／ 救世の勇者＝トランペットが旋律と3連の号令
+    【進行と感情】
+      儀式 1〜4      i–vii°–♭iii–V：宰相の禁忌の儀式（低い亡霊の唱え・鐘・骨の鳴子）
+      共闘 5〜12     i–♭VI–♭III–♭VII ／ i–♭VI–♭VII–V（英雄の終止）：英雄の賛歌（トランペット・ホルン・大きな合唱）の下で、ドワーフの足踏みとハモる合唱、エルフの竪琴と笛が同時に鳴り続ける
+      連携 13〜16    i–♭VI–♭VII–V：賛歌の後半を1小節ずつ受け渡す（ドワーフの合唱 → エルフの笛 → 勇者のトランペット → 全員）。3人の伴奏はそのまま
+      共闘 17〜24    1音上（ホのドリア）で全員。A でニの短調の儀式へ戻る
+    【音色】トランペット・ホルン・トロンボーン・大きな合唱・ドワーフの合唱・笛・竪琴・ティンパニ・トレモロの弦・軍の小太鼓・銅鑼（章の外）。手回しの弦・英霊の合唱・鎮魂の鐘・骨の鳴子・葬送の大太鼓（11章）"""
+    import make_bgm as OB
+    prog = ['Dm', 'C#dim', 'Bbm', 'A'] + ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'C', 'A'] + ['Dm', 'Bb', 'C', 'A'] + ['Em', 'C', 'G', 'D', 'Em', 'C', 'D', 'A']
+    m1 = [(0, 'D5', 2), (2, 'A5', 2), (4, 'D6', 3), (7, 'C6', 1), (8, 'C6', 2), (10, 'A5', 2), (12, 'G5', 3), (15, 'E5', 1),
+          (16, 'F5', 2), (18, 'A5', 2), (20, 'Bb5', 2), (22, 'D6', 2), (24, 'C6', 2), (26, 'E6', 2), (28, 'C#6', 2), (30, 'A5', 2)]
+    mel = ([(16 + q, nn, l) for q, nn, l in m1] + [(48 + q - 16, nn, l) for q, nn, l in m1 if q >= 16]
+           + [(64 + q, _tpn(nn, 2) if q < 28 else nn, l) for q, nn, l in m1])
+
+    def extra(m, b, st, cf, cn):
+        if b < 4:
+            _ritual_bar(m, st, cf, 3.9 * m.beat); harm_dwarf(m, 'org2', st, cf[0], cf, 3.9 * m.beat, 0.9); harm_specter(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.8, 'u')   # 儀式（眠る英雄たちの声も）
+            return
+        # 豪傑のドワーフ：1・3拍目のどっしりした足踏みと、4声でハモる男声合唱
+        for q, v in ((0, 1.0), (2, 0.75)):
+            _dwarf_hit(m, st + q, cf, v); m.add('org2', st + q, OB.trombone(cf[0] / 2, 1.8 * m.beat, 0.3 * v), pan=-0.35)
+            harm_dwarf(m, 'org2', st + q, cf[2] if cf[2] < hz('A3') else cf[2] / 2, cf, 1.8 * m.beat, 0.8 * v)
+        m.add('org2', st + 1.5, OB.trombone(cf[0] / 2, 0.45 * m.beat, 0.2), pan=-0.35)
+        # 賢聖のエルフ：竪琴の流れと、笛の高い対旋律
+        tones = cf + [cf[0] * 2, cf[1] * 2]
+        for i, k in enumerate((0, 1, 2, 3, 4, 3, 2, 1)): m.add('pluck', st + i * 0.5, OB.harp(tones[k] * 2, 1.2, 0.26 if i % 4 == 0 else 0.19), pan=(0.35, 0.5)[i % 2])
+        g = cf[1] * 4
+        while g > hz('A5'): g /= 2
+        m.add('org2', st, OB.flute(g, 3.8 * m.beat, 0.16), pan=0.45)
+        # 救世の勇者：3連の号令と小太鼓
+        if b % 2 == 1: _hero_call(m, st, cf, 3, 0.8)
+        for q, v in ((0, 0.22), (1.5, 0.12), (2, 0.18), (3.5, 0.12)): m.add('orgd', st + q, OB.snare(v), pan=0.15)
+        # 全体：トレモロの弦・ティンパニ
+        for f in cf[:3]: m.add('fx', st, OB.tremolo(f * 2, 3.9 * m.beat, 0.22), pan=0.3)
+        m.add('orgd', st, OB.timpani(cf[0], 0.55)); m.add('orgd', st + 2, OB.timpani(cf[0], 0.4))
+        if b % 4 == 3:
+            for i in range(4): m.add('orgd', st + 3 + i * 0.25, OB.timpani(cf[0], 0.2 + 0.06 * i))
+        if b >= 16 and b % 2 == 0: m.add('org2', st, p_requiem_bell(cf[0], 0.2), pan=-0.35)
+        if b in (4, 12, 16): m.add('orgd', st, OB.gong(0.55))
+
+    def double(m, q, f, l):
+        tones = chord(prog[int(q // 4)]); d = l * m.beat * 0.95
+        if 48 <= q < 64:   # 連携：1小節ずつ受け渡す
+            who = int((q - 48) // 4)
+            if who == 0: harm_dwarf(m, 'org1', q, f / 4, tones, d, 0.9); m.add('org1', q, OB.horns(f / 2, d, 0.3), pan=0.0)
+            elif who == 1: m.add('org1', q, OB.flute(f / 2, d, 0.55), pan=0.35); harm_choir(m, 'org1', q, f / 2, tones, d, _choir_vel(f / 2) * 0.3, 'a')
+            elif who == 2: m.add('org1', q, OB.trumpet(f / 2, d, 0.6), pan=0.15); m.add('org1', q, OB.horns(f / 2, d, 0.35), pan=-0.15)
+            else: _hero_brass(m, q, f, l, tones, 0.8); m.add('org1', q, OB.flute(f / 2, d, 0.2), pan=0.4); harm_dwarf(m, 'org1', q, f / 4, tones, d, 0.5)
+            return
+        _hero_brass(m, q, f, l, tones, 0.95)
+        m.add('org1', q, OB.flute(f / 2, d, 0.18), pan=0.4)   # エルフの笛も旋律に
+    cfg = dict(padwave='saw', padcut=1200, leadwave='saw', lead=0.0, bright=0.6, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], bass=0.24, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.5, 5500), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, pluck=0.35, crash_bars=(4, 16), rev_level=1.9)
+    cfg.update(p or {})
+    return image(84, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
