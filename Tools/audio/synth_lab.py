@@ -9751,9 +9751,9 @@ C2_RIVER_B = [(0, 'G4', 2), (2, 'B4', 2), (4, 'A4', 2), (6, 'F#4', 2), (8, 'D5',
               (16, 'C5', 2), (18, 'E5', 2), (20, 'D5', 2), (22, 'A4', 2), (24, 'G4', 2), (26, 'F#4', 1), (27, 'A4', 1), (28, 'D#5', 4)]
 
 
-@song('bgm_battle_ch2_meadow')
-def bgm_battle_ch2_meadow(p=None):
-    """河原の流れ（2章ステージ1〜4・森の外の草原・花の丘・河原・浅瀬の渡し）：ハのドリア・104・4拍子・28小節（約65秒）。前の曲（ミのドリア・112）の旋律をハへ移した（1章の砂浜がホのドリアになったので分けた）。
+@song('sketch_ch2_redo1_meadow')
+def sketch_ch2_redo1_meadow(p=None):
+    """【1回目。開発者「雰囲気がそれぞれ似ている。場所に合わせて」で使わない】河原の流れ（2章ステージ1〜4・森の外の草原・花の丘・河原・浅瀬の渡し）：ハのドリア・104・4拍子・28小節（約65秒）。前の曲（ミのドリア・112）の旋律をハへ移した（1章の砂浜がホのドリアになったので分けた）。
     【感情】エルフの国の入口。絵本の最初の頁のような、静かで少し寂しい草原と川辺
     【進行】i–♭VII–♭VI–♭VII–i–IV–♭VI–V ／ ♭VI–♭VII–v–i–iv–♭VII–♭VI–V（ドリアの IV＝F の長和音がやわらかな光）
       前奏 1〜4  ハープが16分で水のように流れ、合唱の和音
@@ -9788,9 +9788,9 @@ def bgm_battle_ch2_meadow(p=None):
     return m, _level_sections(m, x, [0, 4, 12, 20])
 
 
-@song('bgm_battle_ch2')
-def bgm_battle_ch2(p=None):
-    """森の舞（2章の基本の曲・ステージ5〜7 苔の森の入口・森の小道・樹上の見張り台）：ロの短調・3拍子・138・44小節（約57秒）。前の曲の旋律（C2_ELF_MEL）を、暗い御伽噺の読み聞かせのように（イメージ sketch_ch2_tale から）。
+@song('sketch_ch2_redo1_base')
+def sketch_ch2_redo1_base(p=None):
+    """【1回目。開発者「雰囲気がそれぞれ似ている。場所に合わせて」で使わない】森の舞（2章の基本の曲・ステージ5〜7 苔の森の入口・森の小道・樹上の見張り台）：ロの短調・3拍子・138・44小節（約57秒）。前の曲の旋律（C2_ELF_MEL）を、暗い御伽噺の読み聞かせのように（イメージ sketch_ch2_tale から）。
     【感情】エルフの森の奥へ。気品のある、少し怖い御伽噺
     【進行】i–♭VI–♭III–♭VII–i–iv–♭VI–V（前の曲のまま。2小節ずつ）
       前奏 1〜4   ハープのグリッサンドで頁がめくれる
@@ -9835,9 +9835,9 @@ def _to_minor_d(mel):
     return [(q, nn.replace('F#', 'F').replace('B4', 'Bb4').replace('B5', 'Bb5'), l) for q, nn, l in mel]
 
 
-@song('bgm_battle_ch2_village')
-def bgm_battle_ch2_village(p=None):
-    """梢の暮らし（2章ステージ8・樹上の里）：ヘの短調・12/8（8分＝240、付点4分＝80）・22小節（約66秒）。前の曲（レの長調・104）は長調で、全部の章をシリアスにする決まりから外れていたので、
+@song('sketch_ch2_redo1_village')
+def sketch_ch2_redo1_village(p=None):
+    """【1回目。開発者「雰囲気がそれぞれ似ている。場所に合わせて」で使わない】梢の暮らし（2章ステージ8・樹上の里）：ヘの短調・12/8（8分＝240、付点4分＝80）・22小節（約66秒）。前の曲（レの長調・104）は長調で、全部の章をシリアスにする決まりから外れていたので、
     旋律を短調に変え（F♯→F・B→B♭）、ヘの短調へ移した。草原の曲（ハのドリア・104・4拍子）と拍子と速さが近くなったので、12/8 の子守歌のような揺れにして分けた。
     高い枝の上の里の、穏やかで少し寂しい暮らし
     【進行】i–V–♭VI–iv–i–iv–iv–V ／ iv–V–♭III–♭VI–iv–iv–iv–V（前の曲の和音を短調に）
@@ -9878,9 +9878,9 @@ C2_GLOW_MEL = [(0, 'B4', 2), (2, 'A#4', 1), (3, 'G#4', 1), (4, 'C#5', 3), (7, 'A
                (16, 'G#4', 2), (18, 'A#4', 1), (19, 'B4', 1), (20, 'C#5', 2), (22, 'F#4', 2), (24, 'D#4', 2), (26, 'F#4', 2), (28, 'G#4', 4)]   # 前の「光る苔」（ミのリディア）
 
 
-@song('bgm_battle_ch2_glow')
-def bgm_battle_ch2_glow(p=None):
-    """光る苔（2章ステージ9〜11・巨木の回廊・光る苔の森・世界樹の根）：トのルーマニアの短調（短調に増4度 C♯：光るような不思議さ）・80・4拍子・20小節（60秒）。
+@song('sketch_ch2_redo1_glow')
+def sketch_ch2_redo1_glow(p=None):
+    """【1回目。開発者「雰囲気がそれぞれ似ている。場所に合わせて」で使わない】光る苔（2章ステージ9〜11・巨木の回廊・光る苔の森・世界樹の根）：トのルーマニアの短調（短調に増4度 C♯：光るような不思議さ）・80・4拍子・20小節（60秒）。
     前の曲（ミのリディア・104・長調）の浮かぶ増4度を残し、3度を短く（G♯→G、D♯→D）して短調に、トへ移して、ゆっくり夜の森に。草原（ハ・104）とも分けた
     【感情】苔がほのかに光る夜の森。不思議で、静かに怖い
     【進行】i–II–i–II–ii°–♭III–v–ii°（II＝A の長和音が増4度の光）
@@ -9924,9 +9924,9 @@ def _elf_mel_44():
     return out
 
 
-@song('bgm_battle_ch2_tree')
-def bgm_battle_ch2_tree(p=None):
-    """世界樹の威容（2章ステージ12・世界樹）：ホの短調・4拍子・88・24小節（約65秒）。前の曲は「森の舞」と同じ調・拍子・旋律だったので、旋律の音の並びは残して、
+@song('sketch_ch2_redo1_tree')
+def sketch_ch2_redo1_tree(p=None):
+    """【1回目。開発者「雰囲気がそれぞれ似ている。場所に合わせて」で使わない】世界樹の威容（2章ステージ12・世界樹）：ホの短調・4拍子・88・24小節（約65秒）。前の曲は「森の舞」と同じ調・拍子・旋律だったので、旋律の音の並びは残して、
     ホの短調・4拍子のゆったりした長い句に変えた。ささやき合唱がいちばん厚く（5声の和音と、5声の旋律）、ハープのグリッサンド、ファゴットとはじく弦が低く支える
     【感情】世界樹の前。大きく、古く、静かに見下ろされる畏れ
     【進行】i–i–♭VI–♭VI–♭III–♭III–♭VII–♭VII ／ i–i–iv–iv–♭VI–♭VI–V–V（前の曲の和音をホへ。2小節ずつ）
@@ -9957,6 +9957,213 @@ def bgm_battle_ch2_tree(p=None):
     cfg.update(p or {})
     m, x = image(88, 4, prog, mel, cfg, extra)
     return m, _level_sections(m, x, [0, 4, 20])
+
+
+# ━━━━━━━━━━ 2章のステージの曲・2回目（2026-11-12 開発者「雰囲気がそれぞれ似ているので、BGM の場所に合わせて変えて」）━━━━━━━━━━
+# 1回目は5曲とも同じ土台（ハープ・5声の合唱・深い響き・オーボエか笛・ゆっくり）だった。場所ごとに、主役・リズム・響きの広さ・合唱の使い方を変える：
+#   草原と川   明るい昼の野。木の笛が主役、樹皮の太鼓とはじく弦が歩く、響きは短く開けた野（1.6秒）、合唱は後半だけ、小鳥
+#   森         エルフの森の舞。オーボエが主役、3拍子の踊り（ハープが2・3拍、木の実の鳴子が裏拍）、響きは中くらい（2.4秒）、合唱は和音と旋律
+#   樹上の里   小さな家の中の子守歌。オーボエとファゴットの二重奏、太鼓なし、響きは小さな部屋（1.3秒）、合唱はハミングを少し、木の風鈴
+#   光る森     夜の不思議。拍がほとんど無い、ハープが一つずつしずく、ささやき合唱が遠くで旋律、響きはとても長い（4.2秒）、フクロウ
+#   世界樹     神聖で壮大。合唱が主役（5声）、弦の合奏とファゴットが低く、やわらかいティンパニのうねり、ハープのグリッサンド、響きは大聖堂のよう（3.8秒）
+def p_bark_drum(vel=1.0, low=True):
+    """樹皮の太鼓：木の皮を張った小さな太鼓。やわらかく木のように鳴る（1章の枠太鼓より高く軽い）"""
+    n = int(0.3 * SR); t = np.arange(n) / SR
+    f = 150 if low else 260
+    x = np.sin(2 * np.pi * f * (1 + 0.15 * np.exp(-t / 0.01)) * t) * np.exp(-t / (0.12 if low else 0.05))
+    x += bp(noise(n), 400, 1600) * np.exp(-t / 0.012) * 0.25
+    x = tame(lowpass(x, 2000, 0.7), 6)
+    x[:32] *= np.linspace(0, 1, 32)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_seed_rattle(vel=1.0):
+    """木の実の鳴子：乾いた木の実の殻を振る、しゃらっと短い音（高く刺さらないよう丸く）"""
+    n = int(0.15 * SR); t = np.arange(n) / SR
+    x = bp(noise(n), 1200, 2600) * np.clip(t / 0.01, 0, 1) * np.exp(-t / 0.035)
+    return tame(lowpass(x, 2600, 0.7), 8) / (np.abs(x).max() + 1e-9) * vel
+
+
+@song('bgm_battle_ch2_meadow')
+def bgm_battle_ch2_meadow(p=None):
+    """河原の流れ（2章ステージ1〜4・森の外の草原・花の丘・河原・浅瀬の渡し）：ハのドリア・112・4拍子・28小節（60秒）。2回目（場所に合わせて変えた）：明るい昼の開けた野と川辺。
+    木の笛が主役で前の旋律を、樹皮の太鼓とはじく弦が歩くように進み、ハープは川のように16分で流れる。響きは短く開けた野（1.6秒）。合唱は川辺の区切りだけ。小鳥がときどき
+    【進行】i–♭VII–♭VI–♭VII–i–IV–♭VI–V ／ ♭VI–♭VII–v–i–iv–♭VII–♭VI–V（ドリアの IV＝F の長和音がやわらかな光）
+      前奏 1〜4  太鼓の歩みとハープの流れ
+      草原 5〜12 木の笛が前の旋律
+      川辺 13〜20 合唱が新しい旋律を5声でハモる、太鼓は軽く
+      草原 21〜28 木の笛と、オーボエが1オクターブ下で。V（G）から頭へ"""
+    import make_bgm as OB
+    A = [_tpc(c, -4) for c in ['Em', 'D', 'C', 'D', 'Em', 'A', 'C', 'B']]
+    C = [_tpc(c, -4) for c in ['C', 'D', 'Bm', 'Em', 'Am', 'D', 'C', 'B']]
+    prog = A[:4] + A + C + A
+    mel = [(16 + q, nn, l) for q, nn, l in _tp(C2_RIVER_MEL, -4)] + [(80 + q, nn, l) for q, nn, l in _tp(C2_RIVER_MEL, -4)]
+    bmel = [(48 + q, nn, l) for q, nn, l in _tp(C2_RIVER_B, -4)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3
+        root = chord(cn, 2)[0]
+        for i, k in enumerate((1, 1.5, 2, 1.5)): m.add('pluck', st + i, OB.pizz(root * k, 0.45 if i == 0 else 0.32), pan=-0.15)   # 歩くはじく弦
+        hits = ((0, True, 0.5), (1, False, 0.3), (2, True, 0.4), (2.5, False, 0.2), (3, False, 0.3)) if sec != 2 else ((0, True, 0.35), (2, True, 0.3))
+        for q, lo, v in hits: m.add('orgd', st + q, p_bark_drum(v, lo), pan=0.1 if lo else 0.3)
+        for i in range(16): m.add('org2', st + i * 0.25, p_concert_harp(cf[(0, 1, 2, 1)[i % 4]] * 2 * (2 if i % 8 == 6 else 1), 0.2 if i % 4 else 0.26), pan=0.35)   # 川の流れ
+        if b == 0:
+            for q, nn, l in bmel: harm_elf5(m, 'org1', q, hz(nn), chord(prog[int(q // 4)]), l * m.beat * 0.95, 1.0, 'u')
+            for q, pn in ((6, 0.6), (30, -0.5), (70, 0.5), (102, -0.6)): m.add('fx', q, p_songbird(0.3), pan=pn)
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        m.add('org1', q, v_wood_flute(f, d, 0.6), pan=0.2)
+        if q >= 80: m.add('org1', q, v_story_oboe(f / 2, d, 0.3), pan=-0.1)
+    cfg = dict(padwave='tri', padcut=1100, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 3.8, 1)], basswave='sq', bass=0.12, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(1.6, 5500), rev_level=1.3, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.45, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(112, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 20])
+
+
+@song('bgm_battle_ch2')
+def bgm_battle_ch2(p=None):
+    """森の舞（2章の基本の曲・ステージ5〜7 苔の森の入口・森の小道・樹上の見張り台）：ロの短調・3拍子・138・44小節（約57秒）。2回目（場所に合わせて変えた）：エルフの森の気品ある踊り。
+    語り手のオーボエが主役で前の旋律を、3拍子の踊り（はじく弦が1拍目、ハープが2・3拍目、木の実の鳴子が裏拍、樹皮の太鼓が1拍目）。響きは中くらい（2.4秒）。合唱は和音で支え、真ん中で旋律を5声で
+    【進行】前の曲のまま（i–♭VI–♭III–♭VII–i–iv–♭VI–V。2小節ずつ）
+      前奏 1〜4  ハープのグリッサンドと踊りの刻み
+      踊り 5〜20 オーボエが旋律、ファゴットが答える
+      輪 21〜36  合唱が同じ旋律を5声でハモる。木の笛が長い音で
+      踊り 37〜44 旋律の前半をオーボエと木の笛で。V（F♯）から頭へ"""
+    import make_bgm as OB
+    prog = ['Bm', 'Bm', 'G', 'F#'] + [ELF_A_NAMES[b // 2] for b in range(16)] * 2 + [ELF_A_NAMES[b // 2] for b in range(6)] + ['F#', 'F#']
+    mel = [(12 + q, nn, l) for q, nn, l in C2_ELF_MEL] + [(108 + q, nn, l) for q, nn, l in C2_ELF_MEL if q < 18]
+    cmel = [(60 + q, nn, l) for q, nn, l in C2_ELF_MEL]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 20 else 2 if b < 36 else 3
+        m.add('pluck', st, OB.pizz(cf[0], 0.45), pan=-0.15)
+        for q in (1, 2): m.add('org2', st + q, p_concert_harp(cf[q] * 2, 0.3), pan=0.3); m.add('org2', st + q + 0.01, p_concert_harp(cf[(q + 1) % 3] * 2, 0.22), pan=0.3)
+        m.add('orgd', st, p_bark_drum(0.4, True), pan=0.05)
+        for q in (0.5, 1.5, 2.5): m.add('orgd', st + q, p_seed_rattle(0.3 if sec != 2 else 0.2), pan=0.4)
+        if b % 2 == 0 and sec != 2: harm_elf5(m, 'org2', st, cf[1] * 2 if cf[1] * 2 <= hz('D5') else cf[1], cf, 5.9 * m.beat, 0.5)
+        if b in (0, 36): _harp_gliss(m, 'org2', st, [f * 2 for f in cf] + [f * 4 for f in cf], True, 0.12, 0.35)
+        if sec == 1 and b % 4 == 1: m.add('org1', st + 1, v_bassoon(cf[0], 1.9 * m.beat, 0.4), pan=-0.2)
+        if sec == 2 and b % 2 == 0: m.add('org1', st, v_wood_flute(cf[2] * 4 if cf[2] * 4 <= hz('E5') else cf[2] * 2, 5.8 * m.beat, 0.3), pan=0.3)
+        if b == 0:
+            for q, nn, l in cmel: harm_elf5(m, 'org1', q, hz(nn) / 2, chord(prog[int(q // 3)]), l * m.beat * 0.95, 1.0, 'u')
+            for q, pn in ((4, 0.6), (52, -0.6)): m.add('fx', q, p_songbird(0.25), pan=pn)
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        m.add('org1', q, v_story_oboe(f / 2, d, 0.6), pan=0.1)
+        if q >= 108: m.add('org1', q, v_wood_flute(f / 2, d, 0.3), pan=0.3)
+    cfg = dict(padwave='tri', padcut=900, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1)], basswave='sq', bass=0.14, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.4, 5000), rev_level=1.6, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.45, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(138, 3, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 20, 36], 3)
+
+
+@song('bgm_battle_ch2_village')
+def bgm_battle_ch2_village(p=None):
+    """梢の暮らし（2章ステージ8・樹上の里）：ヘの短調・12/8（8分＝240、付点4分＝80）・22小節（約66秒）。2回目（場所に合わせて変えた）：高い枝の上の、小さな家の中の子守歌。
+    オーボエとファゴットの二重奏が主役（オーボエが旋律、ファゴットが下でゆっくり答える）。太鼓は無し、ハープは小さく揺れるだけ、木の風鈴（高い枝を渡る風）。響きは小さな部屋（1.3秒）。
+    合唱は夕べの区切りだけ、口を閉じたハミングで少し（ほかの曲と違い、ここだけは小さく）
+    【進行】i–V–♭VI–iv–i–iv–iv–V ／ iv–V–♭III–♭VI–iv–iv–iv–V（前の曲の和音を短調に）
+      前奏 1〜2  ハープの揺れと木の風鈴
+      里 3〜10   オーボエが旋律を低く、ファゴットが答える
+      夕べ 11〜18 木の笛が長い旋律、合唱のハミングが小さく
+      里 19〜22  旋律の前半をオーボエで。V（C7）から頭へ"""
+    import make_bgm as OB
+    A = [_tpc(c, 3) for c in ['Dm', 'A', 'Bb', 'Gm', 'Dm', 'Gm', 'Gm', 'A']]
+    C = [_tpc(c, 3) for c in ['Gm', 'A', 'F', 'Bb', 'Gm', 'Gm', 'Gm', 'A']]
+    prog = ['Fm', 'C'] + A + C + A[:3] + ['C7']
+    m1 = _to128(_tp(_to_minor_d(C2_TREE_MEL), 3 - 12))
+    mel = [(24 + q, nn, l) for q, nn, l in m1] + [(216 + q, nn, l) for q, nn, l in m1 if q < 48]
+    bmel = [(120 + q, nn, l) for q, nn, l in _to128([(0, 'F4', 4), (4, 'E4', 4), (8, 'Eb4', 2), (10, 'C4', 2), (12, 'F4', 4), (16, 'Db4', 4), (20, 'F4', 4), (24, 'Bb4', 2), (26, 'Db5', 2), (28, 'C5', 2), (30, 'G4', 2)])]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 2 else 1 if b < 10 else 2 if b < 18 else 3
+        m.add('pluck', st, OB.pizz(cf[0], 0.3), pan=-0.15)
+        for i, k in enumerate((0, 1, 2, 1, 2, 1, 0, 1, 2, 1, 2, 1)): m.add('org2', st + i, p_concert_harp(cf[k] * 2, 0.2 if i % 3 else 0.26), pan=0.25)
+        if b % 2 == 0: m.add('org2', st + 6, p_wood_chimes(0.4), pan=rng.uniform(-0.6, 0.6))
+        if sec in (1, 3):
+            for q, k, l in ((6, 0, 5), (9, 2, 2)) if b % 2 == 0 else ((3, 1, 3), (6, 0, 5)): m.add('org1', st + q, v_bassoon(cf[k], l * m.beat * 0.95, 0.4), pan=-0.25)   # ファゴットが答える
+        if sec == 2 and b % 2 == 0:
+            for j, f in enumerate(cf[:3]): m.add('org2', st, v_elf_whisper(f * 2 if f * 2 <= hz('C5') else f, 23 * m.beat, 0.35, 'u'), pan=(-0.3, 0.0, 0.3)[j])   # ハミング（小さく）
+        if b == 0:
+            for q, pn in ((30, 0.6),): m.add('fx', q, p_songbird(0.22), pan=pn)
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        if 120 <= q < 216: m.add('org1', q, v_wood_flute(f, d, 0.45), pan=0.25); return
+        m.add('org1', q, v_story_oboe(f, d, 0.55), pan=0.15)
+    cfg = dict(padwave='tri', padcut=800, pad=0.12, leadwave='tri', lead=0.0, bass_pat=[(0, 5.8, 1), (6, 5.8, 1)], basswave='sq', bass=0.14, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(1.3, 4000), rev_level=1.2, dly_beats=3, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.45, crash_bars=())
+    cfg.update(p or {})
+    melall = mel + bmel
+    m, x = image(240, 12, prog, melall, cfg, extra)
+    return m, _level_sections(m, x, [0, 2, 10, 18], 12)
+
+
+@song('bgm_battle_ch2_glow')
+def bgm_battle_ch2_glow(p=None):
+    """光る苔（2章ステージ9〜11・巨木の回廊・光る苔の森・世界樹の根）：トのルーマニアの短調（短調に増4度 C♯：光るような不思議さ）・72・4拍子・18小節（60秒）。2回目（場所に合わせて変えた）：夜の不思議な森。
+    拍がほとんど無い。ハープが一つずつしずくのように落ち、ささやき合唱が遠くで旋律を5声で歌い、木の笛がずっと低く遠くでなぞる。ファゴットの低い持続音。響きはとても長い（4.2秒）。フクロウ
+    【進行】i–II–i–II–ii°–♭III–v–ii°（II＝A の長和音が増4度の光）
+      前奏 1〜2  しずくと低い持続音、フクロウ
+      光 3〜10   ささやき合唱が前の旋律を5声で（遠く）
+      苔 11〜18  木の笛が同じ旋律を低く、合唱は和音で。ii° から頭へ"""
+    A = ['Gm', 'A', 'Gm', 'A', 'Edim', 'F', 'Dm', 'Edim']
+    prog = A[6:] + A + A
+    m1 = _tp([(q, nn.replace('G#', 'G').replace('D#', 'D'), l) for q, nn, l in C2_GLOW_MEL], 3)
+    mel = [(40 + q, nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 2 else 1 if b < 10 else 2
+        for q in rng.choice([0, 0.75, 1.5, 2.25, 3, 3.5], 3, replace=False): m.add('org2', st + float(q), p_concert_harp(cf[rng.integers(0, 3)] * 4, 0.22), pan=rng.uniform(-0.6, 0.6))   # しずく
+        if b % 2 == 0: m.add('org1', st, v_bassoon(cf[0], 7.6 * m.beat, 0.35), pan=-0.1)
+        if sec == 2 and b % 2 == 0: harm_elf5(m, 'org2', st, cf[1] * 2 if cf[1] * 2 <= hz('D5') else cf[1], cf, 7.8 * m.beat, 0.45, 'u')
+        if b == 0:
+            for q, nn, l in m1: harm_elf5(m, 'org1', 8 + q, hz(nn), chord(prog[int((8 + q) // 4)]), l * m.beat * 0.95, 0.9, 'u')
+            for q, pn in ((1, 0.4), (34, -0.5), (60, 0.4)): m.add('fx', q, p_owl(0.45), pan=pn)
+
+    def double(m, q, f, l): m.add('org1', q, v_wood_flute(f / 2, l * m.beat * 0.95, 0.4), pan=0.2)
+    cfg = dict(padwave='tri', padcut=750, padatt=1.5, pad=0.35, leadwave='tri', lead=0.0, bass_pat=[(0, 3.9, 1)], basswave='sq', bass=0.14, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(4.2, 3800), rev_level=2.3, dly_beats=1.5, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.45, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(72, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 2, 10])
+
+
+@song('bgm_battle_ch2_tree')
+def bgm_battle_ch2_tree(p=None):
+    """世界樹の威容（2章ステージ12・世界樹）：ホの短調・4拍子・76・20小節（約63秒）。2回目（場所に合わせて変えた）：神聖で壮大な世界樹。
+    ささやき合唱が主役（5声で旋律を、いちばん厚く）。弦の合奏とファゴットが低く支え、やわらかいティンパニがうねり、ハープのグリッサンドが頁をめくる。響きは大聖堂のよう（3.8秒）。オーボエと笛は使わない（合唱を主役に）
+    【進行】i–i–♭VI–♭VI–♭III–♭III–♭VII–♭VII ／ i–i–iv–iv–♭VI–♭VI–V–V（前の曲の和音をホへ。2小節ずつ）
+      前奏 1〜2  合唱の厚い和音と弦、ティンパニのうねり
+      世界樹 3〜18 合唱が旋律を5声で（前の森の舞の音の並びを、4拍子の長い句に）
+      根 19〜20  V（B）の和音で頭へ"""
+    import make_bgm as OB
+    A = [_tpc(c, -7) for c in ELF_A_NAMES]
+    prog = ['Em', 'B'] + [A[b // 2] for b in range(16)] + ['B', 'B']
+    m1 = _elf_mel_44()
+    mel = [(8 + q, nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 2 else 1 if b < 18 else 2
+        m.add('pluck', st, OB.pizz(cf[0], 0.35), pan=-0.15)
+        for j, f in enumerate(cf[:3]): m.add('org2', st, OB.strings(f * 2, 3.95 * m.beat, 0.08, att=0.8, rel=1.0), pan=(-0.4, 0.0, 0.4)[j])
+        if b % 2 == 0: m.add('org2', st, v_bassoon(cf[0], 7.6 * m.beat, 0.4), pan=-0.2)
+        if b % 2 == 0:
+            for i in range(6): m.add('orgd', st + i * 0.25, OB.timpani(cf[0] / 2 if cf[0] > hz('C3') else cf[0], 0.08 + 0.05 * i))   # ティンパニのうねり
+        if sec != 1 or b % 2 == 0: harm_elf5(m, 'org2', st, cf[1] * 2 if cf[1] * 2 <= hz('D5') else cf[1], cf, (7.8 if sec == 1 else 3.9) * m.beat, 0.6)
+        if b in (0, 2, 10): _harp_gliss(m, 'org2', st, [f * 2 for f in cf] + [f * 4 for f in cf], b != 10, 0.12, 0.35)
+        if b == 0: m.add('fx', 68, p_owl(0.35), pan=0.4)
+
+    def double(m, q, f, l): harm_elf5(m, 'org1', q, f, chord(prog[int(q // 4)]), l * m.beat * 0.95, 1.1, 'u')
+    cfg = dict(padwave='tri', padcut=900, pad=0.25, leadwave='tri', lead=0.0, bass_pat=[(0, 3.8, 1)], basswave='sq', bass=0.2, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.8, 4000), rev_level=2.2, double=double, org1=0.45, org2=0.45, orgd=0.45, pluck=0.45, fx=0.45, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(76, 4, prog, mel, cfg, extra)
+    return m, _level_sections(m, x, [0, 2, 18])
 
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
