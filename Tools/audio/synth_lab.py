@@ -10294,6 +10294,121 @@ def sketch_ch2_archer_c(p=None):
     return image(92, 4, prog, mel, cfg, extra)
 
 
+# ── 浅瀬の弓長・2回目の試作（2026-11-12 開発者「前の弓長の曲の笛みたいな、ベースはしっかりリズムもあるけど、その上で自由に戦う感じに」）──
+def v_wind_fife(f, dur, vel=1.0):
+    """風の横笛：弓長が吹く、息の速い木の横笛。矢のように駆ける。高く刺さらないよう丸く（A5 まで）"""
+    while f > hz('A5'): f /= 2
+    n = int((dur + 0.25) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.005 * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - 0.2) / 0.3, 0, 1)
+    ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    x = np.sin(ph) + 0.28 * np.sin(2 * ph) + 0.1 * np.sin(3 * ph)
+    x += bp(noise(n), f, min(f * 3, 3500)) * (0.15 * np.exp(-t / 0.02) + 0.04)
+    y = tame(lowpass(x, 2600, 0.7), 9)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.015, 0.1, 0.9, 0.08, dur) * vel
+
+
+def _midi_hz(k):
+    return 440.0 * 2 ** ((k - 69) / 12)
+
+
+def _free_fife(m, st, root_midi, tones, kind, vel=1.0, scale=(0, 2, 3, 5, 7, 8, 10)):
+    """風の横笛が自由に戦う1小節（4拍）。kind：run＝矢のように駆け上がって高く伸ばす・fall＝高い所から駆け下りる・trill＝トリルから跳ぶ・hold＝下からすくって長く・call＝跳ねる呼び声"""
+    sc = sorted({root_midi + 12 * o + s for o in range(-1, 3) for s in scale})
+    sc = [k for k in sc if 62 <= k <= 81]   # D4〜A5
+    ct = sorted({int(round(12 * np.log2(f / 440) + 69)) % 12 for f in tones})
+    near = lambda k: min(sc, key=lambda s: abs(s - k))
+    chord_at = lambda lo, hi: [k for k in sc if lo <= k <= hi and k % 12 in ct] or [near((lo + hi) // 2)]   # 無ければ近い音階の音
+    notes = []
+    if kind == 'run':
+        start = chord_at(62, 70)[0]; i0 = sc.index(start)
+        for j in range(7): notes.append((j * 0.25, sc[min(i0 + j, len(sc) - 1)], 0.24))
+        top = chord_at(sc[min(i0 + 7, len(sc) - 1)], 81)[0]; notes.append((1.75, top, 1.6)); notes += [(3.5, near(top - 2), 0.24), (3.75, near(top - 4), 0.24)]
+    elif kind == 'fall':
+        top = chord_at(76, 81)[-1]; i0 = sc.index(top)
+        for j in range(8): notes.append((j * 0.25, sc[max(i0 - j, 0)], 0.24))
+        land = chord_at(64, 71)[0]; notes += [(2, land, 1.0), (3, near(land + 3), 0.5), (3.5, chord_at(land + 4, 81)[0], 0.5)]
+    elif kind == 'trill':
+        a = chord_at(70, 77)[0]; b = sc[sc.index(a) + 1]
+        for j in range(8): notes.append((j * 0.25, (a, b)[j % 2], 0.22))
+        hi = chord_at(a + 5, 81)[0]; notes += [(2, hi, 1.5), (3.5, near(hi - 2), 0.45)]
+    elif kind == 'hold':
+        tgt = chord_at(71, 79)[-1]; notes += [(0, near(tgt - 2), 0.22), (0.25, tgt, 2.6), (3, near(tgt - 3), 0.45), (3.5, near(tgt - 1), 0.45)]
+    else:   # call
+        lo = chord_at(64, 70)[0]; hi = chord_at(lo + 5, 79)[0]
+        notes += [(0, lo, 0.4), (0.5, hi, 0.4), (1, hi, 0.9), (2, lo, 0.4), (2.5, hi, 0.4), (3, chord_at(hi + 2, 81)[0], 0.9)]
+    for q, k, l in notes: m.add('org1', st + q, v_wind_fife(_midi_hz(k), l * m.beat, (0.55 if l < 0.3 else 0.62) * vel), pan=0.3)
+
+
+def _archer_groove(m, b, st, cf, cn, swing_hits=((0, 0.55), (1.5, 0.4), (2.5, 0.45))):
+    """弓長のどっしりした土台：弓弦の8分のくり返す型（根音・根音・5度・オクターブ…）・樹皮の太鼓・ティンパニ"""
+    import make_bgm as OB
+    root = chord(cn, 2)[0]
+    for i, k in enumerate((1, 1, 1.5, 2, 1, 1.5, 1.335, 1.5)): m.add('pluck', st + i * 0.5, p_bowstring(root * k, 0.55 if i in (0, 4) else 0.4), pan=-0.2 if i % 2 else 0.05)
+    for q, v in swing_hits: m.add('orgd', st + q, p_bark_drum(v, True), pan=0.05)
+    for q in (1, 3): m.add('orgd', st + q, p_bark_drum(0.42, False), pan=0.3)
+    m.add('orgd', st, OB.timpani(root, 0.4))
+
+
+ARCHER_KINDS = ['run', 'hold', 'fall', 'call', 'run', 'trill', 'fall', 'run']
+
+
+@song('sketch_ch2_archer_d')
+def sketch_ch2_archer_d(p=None):
+    """D 風を射る笛：ホの短調→嬰ヘの短調・120・4拍子・16小節（32秒）。下は弓弦の8分のくり返す型・樹皮の太鼓・ティンパニ・サイン波のキックでどっしり。
+    その上で風の横笛が自由に戦う（駆け上がる矢・駆け下り・トリル・長く伸ばす・呼び声を小節ごとに変える）。狩りの角笛とホルンが下で長い音の旋律を支える
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, -5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    theme = _tp(C2B_MEL_C, -5 - 12)
+    mel = theme + [(32 + q, _tpn(nn, 2), l) for q, nn, l in theme]
+
+    def extra(m, b, st, cf, cn):
+        _archer_groove(m, b, st, cf, cn)
+        key = 64 if b < 8 else 66
+        _free_fife(m, st, key, cf, ARCHER_KINDS[b % 8], 1.0, (0, 2, 3, 5, 7, 8, 11) if cn.endswith('7') and b % 8 == 6 else (0, 2, 3, 5, 7, 8, 10))
+        if b % 4 == 3: m.add('fx', st + 3.5, p_arrow(0.35), pan=rng.uniform(-0.6, 0.6))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        m.add('org2', q, v_hunting_horn(f, d, 0.5), pan=-0.15); m.add('org2', q, OB.horns(f, d, 0.25), pan=-0.3)
+    cfg = dict(padwave='saw', padcut=1000, pad=0.12, leadwave='tri', lead=0.0, bass_pat=[(0, 1.4, 1), (1.5, 0.9, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.26, kicks=[0, 1.5, 2.5], kick=0.4,
+               claps=[], hat_step=0, hat=0.0, rev=(2.2, 5000), rev_level=1.4, double=double, org1=0.38, org2=0.45, orgd=0.5, pluck=0.8, fx=0.45, crash_bars=(0, 8))
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch2_archer_e')
+def sketch_ch2_archer_e(p=None):
+    """E 渡しの激流：イの短調→ロの短調・138・4拍子・16小節（約28秒）。D より速く、低音が16分で裏に食い込む（弓弦が 3＋3＋2 の型、キックが 1・2拍半・4拍）。
+    風の横笛は同じく自由に戦い、駆け上がりと駆け下りが多い。狩りの角笛とホルンが長い音の旋律
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = list(P_AMIN)
+    prog = P + [_tpc(c, 2) for c in P]
+    theme = _tp(C2B_MEL_C, -12)
+    mel = theme + [(32 + q, _tpn(nn, 2), l) for q, nn, l in theme]
+    kinds = ['run', 'fall', 'run', 'trill', 'fall', 'run', 'call', 'fall']
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for i, k in enumerate((1, 1, 1, 2, 1, 1, 1.5, 1.5)):
+            q = (0, 0.75, 1.5, 2, 2.5, 3.25, 3.5, 3.75)[i]
+            m.add('pluck', st + q, p_bowstring(root * k, 0.55 if q in (0, 1.5, 2.5) else 0.4), pan=-0.15)
+        for q, v in ((0, 0.55), (1.5, 0.4), (3, 0.45)): m.add('orgd', st + q, p_bark_drum(v, True))
+        for q in (1, 2, 3.5): m.add('orgd', st + q, p_bark_drum(0.4, False), pan=0.3)
+        m.add('orgd', st, OB.timpani(root, 0.4))
+        _free_fife(m, st, 69 if b < 8 else 71, cf, kinds[b % 8], 1.0, (0, 2, 3, 5, 7, 8, 11) if b % 8 == 6 else (0, 2, 3, 5, 7, 8, 10))
+
+    def double(m, q, f, l):
+        d = l * m.beat * 0.95
+        m.add('org2', q, v_hunting_horn(f, d, 0.5), pan=-0.15); m.add('org2', q, OB.horns(f, d, 0.25), pan=-0.3)
+    cfg = dict(padwave='saw', padcut=1000, pad=0.12, leadwave='tri', lead=0.0, bass_pat=[(0, 0.7, 1), (0.75, 0.7, 1), (1.5, 0.45, 1), (2.5, 0.7, 1), (3.25, 0.6, 1)], basswave='sq', bass=0.26,
+               kicks=[0, 2.5, 3.75], kick=0.4, claps=[], hat_step=0, hat=0.0, rev=(2.0, 5000), rev_level=1.3, double=double, org1=0.38, org2=0.45, orgd=0.5, pluck=0.8, fx=0.45, crash_bars=(0, 8))
+    cfg.update(p or {})
+    return image(138, 4, prog, mel, cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
