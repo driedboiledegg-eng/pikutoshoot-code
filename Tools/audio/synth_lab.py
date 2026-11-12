@@ -5458,6 +5458,60 @@ def sketch_ch11_ruins_c(p=None):
     return image(104, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章ステージ7（廃墟の村）の完成版（2026-11-11 開発者が案C を選んだ）━━━━━━━━━━
+@song('bgm_battle_ch11_ruins')
+def bgm_battle_ch11_ruins(p=None):
+    """記憶と今（11章ステージ7 廃墟の村）：イの短調・104・4拍子・28小節（約65秒）。案C「記憶と今」。1章の村の曲「村の見回り」の村の旋律を使い、昔の村の記憶（1章のまま：F♯・D の長和音）と、今の廃墟（F♯ が F に焼け落ち、D が Dm に）が入れ替わる。
+    【区切り】
+      記憶 1〜4     村の旋律の前半（1章のまま）を手回しの弦がやわらかく。英霊の合唱の「ウー」と鐘
+      今 5〜8       同じ前半が焼け落ちて、軍鼓・大太鼓・合唱の3声・骨の鳴子
+      記憶 9〜12    村の旋律の後半（1章のまま）
+      今 13〜16     後半が焼け落ちて
+      廃墟 17〜24   焼け落ちた村の旋律を通して全員で。合唱がいちばん大きく、亡霊のラッパが長い音を重ねる
+      灰 25〜28     v–iv–i–i：焼け落ちた最後の句（B–G–E–F–A）を倍の長さで、合唱の「ウー」が静かに。記憶の頭へ戻る
+    【音色】手回しの弦・英霊の合唱（ウーと3声）・鎮魂の鐘・葬送の大太鼓・錆びた軍鼓・骨の鳴子・亡霊のラッパ"""
+    prog = CH1_PROG[:4] + RUIN_PROG[:4] + CH1_PROG[4:] + RUIN_PROG[4:] + RUIN_PROG + ['Em', 'Dm', 'Am', 'Am']
+    mel = ([(q, nn, l) for q, nn, l in CH1_VILLAGE_MEL if q < 16] + [(16 + q, nn, l) for q, nn, l in RUIN_MEL if q < 16]
+           + [(16 + q, nn, l) for q, nn, l in CH1_VILLAGE_MEL if q >= 16] + [(32 + q, nn, l) for q, nn, l in RUIN_MEL if q >= 16]
+           + [(64 + q, nn, l) for q, nn, l in RUIN_MEL] + [(96 + (q - 24) * 2, nn, l * 2) for q, nn, l in RUIN_MEL if q >= 24])
+
+    def section(b):
+        if b < 4 or 8 <= b < 12: return 'mem'
+        if b >= 24: return 'ash'
+        return 'full' if b >= 16 else 'now'
+
+    def extra(m, b, st, cf, cn):
+        s = section(b)
+        if s == 'mem':
+            harm_specter(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.7, 'u')
+            if b % 2 == 0: m.add('org2', st, p_requiem_bell(cf[0], 0.45), pan=-0.3)
+        elif s == 'ash':
+            harm_specter(m, 'org2', st, cf[0] * 2, cf, 3.9 * m.beat, 0.6, 'u')
+            m.add('org2', st, p_requiem_bell(cf[0], 0.45), pan=-0.3); m.add('orgd', st, p_funeral_drum(0.8))
+            m.add('org2', st, v_hurdy(cf[0], 3.9 * m.beat, 0.6), pan=-0.15)
+        else:
+            for q, v in ((0, 0.9), (2, 0.6)): m.add('orgd', st + q, p_funeral_drum(v))
+            for q, v in ((0, 0.55), (1, 0.3), (1.5, 0.45), (2, 0.5), (3, 0.3), (3.5, 0.45)): m.add('orgd', st + q, p_rust_drum(v * (0.85 if s == 'full' else 1)), pan=0.15)
+            if b % 2 == 1: m.add('orgd', st + 3, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+            if b >= 12 and b % 2 == 0 and s == 'now':
+                for q, nn, l in ((2, 'E4', 0.5), (2.5, 'A4', 0.5), (3, 'E4', 1)): m.add('org2', st + q, p_ghost_bugle(hz(nn), l * m.beat * 0.95, 0.3), pan=0.45)
+            m.add('org2', st, p_requiem_bell(cf[0], 0.3), pan=-0.3)
+
+    def double(m, q, f, l):
+        s = section(int(q // 4)); tones = chord(prog[int(q // 4)])
+        if s == 'mem': m.add('org1', q, v_hurdy(f, l * m.beat * 0.95, 0.9, drone=True), pan=0.1)
+        elif s == 'ash':
+            m.add('org1', q, v_hurdy(f, l * m.beat * 0.95, 0.45, drone=False), pan=0.1); harm_specter(m, 'org1', q, f, tones, l * m.beat * 0.95, 0.7, 'o')
+        else:
+            m.add('org1', q, v_hurdy(f, l * m.beat * 0.95, 0.5 if s == 'now' else 0.4, drone=False), pan=0.1)
+            harm_specter(m, 'org1', q, f, tones, l * m.beat * 0.95, 0.75 if s == 'now' else 0.85, 'o' if f < hz('D5') else 'a')
+            if s == 'full' and l >= 2: m.add('org1', q, p_ghost_bugle(f, l * m.beat * 0.95, 0.28), pan=0.4)
+    cfg = dict(padwave='saw', padcut=800, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(3.0, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=1.8)
+    cfg.update(p or {})
+    return image(104, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
