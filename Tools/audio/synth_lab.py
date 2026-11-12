@@ -8109,6 +8109,147 @@ def sketch_ch0_img_c(p=None):
     return image(108, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 0章の見直し（2026-11-12 開発者：「0章は海の干上がった浜辺で、チュートリアルがメインなので少し静かに」）━━━━━━━━━━
+# 浜辺の楽器：流木の木琴・流木の割れ太鼓・ほら貝・貝殻の鳴子。前からの物：砂の風・コアの水晶（浮き玉のガラスのように）・砂の古弓・鼓動・地鳴り（まれに）
+# 海は干上がっているので、波の音は使わない。静かに：太鼓はまばら、音を詰めない、高い音を出さない（大きさはほかの章と同じ物差しで揃え、静けさは音の数と柔らかさで出す）
+def v_drift_marimba(f, vel=1.0, dur=1.6):
+    """流木の木琴：浜に打ち上げられた流木を削った、柔らかく低い木の鳴り。やわらかい槌で叩く（倍音は木琴らしく4倍・10倍を少しだけ）"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.45)
+    x += np.sin(2 * np.pi * f * 3.95 * t) * np.exp(-t / 0.08) * 0.22
+    x += np.sin(2 * np.pi * f * 9.8 * t) * np.exp(-t / 0.02) * 0.05
+    x += lowpass(noise(n), 900, 0.7) * np.exp(-t / 0.006) * 0.25   # 槌が当たる音
+    x = tame(lowpass(x, 2200, 0.7), 8)
+    x[:48] *= np.linspace(0, 1, 48)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_slit_drum(vel=1.0, f=hz('A3'), tongue=0):
+    """流木の割れ太鼓：太い流木をくりぬいた、低くこもった木の太鼓。tongue＝叩く舌（0 は低い方、1 は5度上）"""
+    f = f * (1, 1.5)[tongue]
+    n = int(0.8 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * (1 + 0.04 * np.exp(-t / 0.02)) * t) * np.exp(-t / 0.22)
+    x += np.sin(2 * np.pi * f * 2.3 * t) * np.exp(-t / 0.06) * 0.45   # 木の胴の鳴り（スマホでも聞こえるように）
+    x += bp(noise(n), 200, 1200) * np.exp(-t / 0.012) * 0.35
+    x = tame(lowpass(x, 1600, 0.7), 6)
+    x[:32] *= np.linspace(0, 1, 32)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def v_conch(f, dur, vel=1.0):
+    """ほら貝：浜に残された大きな貝を吹く、息の多い低い呼び声。吹き始めに少し下からずり上がり、ほとんど丸い音（前の曲の角笛の呼び声 ラ→シ♭ を受け継ぐ）"""
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    g = f * (1 - 0.04 * np.exp(-t / 0.12)) * (1 + 0.003 * np.sin(2 * np.pi * 4.0 * t) * np.clip((t - 0.3) / 0.5, 0, 1))
+    ph = 2 * np.pi * np.cumsum(g) / SR
+    x = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph) + 0.05 * np.sin(5 * ph)
+    env = adsr(n, 0.2, 0.4, 0.85, 0.45, dur)
+    breath = bp(noise(n), f * 1.5, min(f * 5, 2500)) * 0.12
+    y = lowpass(x + breath, 1300, 0.7) * env
+    y = tame(y, 8)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_shell_rattle(vel=1.0, n_hits=4):
+    """貝殻の鳴子：糸に通した貝殻が、風でからりと触れ合う。低めでやわらかく（高く刺さらないように）"""
+    n = int(0.5 * SR); x = np.zeros(n)
+    for i in range(n_hits):
+        k = int((i * 0.06 + rng.uniform(0, 0.02)) * SR); m = int(0.06 * SR); t = np.arange(m) / SR
+        h = (np.sin(2 * np.pi * rng.uniform(700, 1100) * t) * 0.5 + bp(noise(m), 600, 1500) * 0.5) * np.exp(-t / 0.015) * (1 - 0.15 * i)
+        x[k:k + m] += h[:n - k]
+    return tame(lowpass(x, 1800, 0.7), 10) / (np.abs(x).max() + 1e-9) * vel * 0.6
+
+
+def _beach_pat(m, st, root, v=1.0, track='pluck'):
+    """前の曲のはじく低い弦の音型（根音・根音・5度・根音・根音・4度）を、流木の木琴で柔らかく"""
+    for i, (q, k) in enumerate(SEABED_PAT):
+        f = root * k * 2
+        m.add(track, st + q, v_drift_marimba(f, (1.0 if i in (0, 3) else 0.65) * v * rng.uniform(0.9, 1.0)), pan=-0.25 if i % 2 == 0 else 0.2)
+
+
+@song('sketch_ch0_beach_instruments')
+def sketch_ch0_beach_instruments(p=None):
+    """0章の楽器の紹介（干上がった浜辺）：イの短調・84・4拍子・16小節。2小節ずつ：流木の木琴（前の曲の音型）→ 流木の割れ太鼓 → ほら貝の呼び声（ラ→シ♭）→ 貝殻の鳴子と砂の風 → コアの水晶 → 砂の古弓の旋律、最後の4小節で全部が静かに一緒に"""
+    prog = ['Am', 'Am', 'Fmaj7', 'G', 'Am', 'Bb', 'Am', 'E', 'Am', 'Am', 'Dm', 'E', 'Am', 'Fmaj7', 'Dm', 'E']
+    mel = [(40, 'E4', 3), (43, 'C4', 1), (44, 'D4', 2), (46, 'E4', 2)] + [(48 + q, nn, l) for q, nn, l in C0_MEL[:7]]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]; allx = b >= 12
+        if b < 2 or allx: _beach_pat(m, st, root, 1.0 if not allx else 0.7)
+        if 2 <= b < 4 or allx:
+            for q, v, tg in ((0, 0.8, 0), (1.5, 0.45, 1), (2.5, 0.6, 0)): m.add('orgd', st + q, p_slit_drum(v * (0.7 if allx else 1), root * 2, tg), pan=0.1)
+        if b == 4 or b == 12:
+            m.add('org2', st, v_conch(hz('A3'), 3.0 * m.beat, 0.7), pan=0.25)
+            m.add('org2', st + 4, v_conch(hz('A3'), 1.4 * m.beat, 0.6), pan=0.25); m.add('org2', st + 6, v_conch(hz('Bb3'), 2.4 * m.beat, 0.7), pan=0.25)
+        if 6 <= b < 8 or allx:
+            m.add('orgd', st + 1, p_shell_rattle(0.6), pan=rng.uniform(-0.5, 0.5))
+            if b in (6, 12): m.add('fx', st, p_sand_wind(8 * m.beat, 0.7), pan=0.2)
+        if 8 <= b < 10 or (allx and b % 2 == 0):
+            for q, k in ((0, 0), (1.5, 2), (3, 1)): m.add('org2', st + q, p_core_crystal(cf[k] * 4, 0.45), pan=(-0.5, 0.5, 0.0)[k])
+
+    def double(m, q, f, l): m.add('org1', q, v_dust_viol(f, l * m.beat * 0.95, 0.7), pan=0.1)
+    cfg = dict(padwave='tri', padcut=1000, pad=0.0, leadwave='tri', lead=0.0, bass_pat=[(0, 3.8, 1)], bass=0.0, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 4500), rev_level=1.6, double=double, org1=0.45, org2=0.5, orgd=0.5, pluck=0.45, fx=0.4, crash_bars=())
+    cfg.update(p or {})
+    return image(84, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch0_beach_a')
+def sketch_ch0_beach_a(p=None):
+    """イメージ1 干上がった浜辺（ステージ1の候補）：イの短調・84・4拍子・16小節（約46秒）。チュートリアルの静かな曲。
+    流木の木琴が前の曲の音型をやわらかく、割れ太鼓は1小節に2つだけ、柔らかい三角波のパッドと低いサイン波に近い低音。砂の古弓が前の曲の旋律を静かに。
+    ときどき貝殻の鳴子と砂の風、遠くにコアの水晶。
+    【進行】i–i–♭VImaj7–♭VII ／ i–iv–♭VImaj7–V ／ i–♭II–i–♭VII ／ iv–♭VImaj7–iv–V（♭II のシ♭で一度だけ影がさす）"""
+    prog = ['Am', 'Am', 'Fmaj7', 'G', 'Am', 'Dm', 'Fmaj7', 'E', 'Am', 'Bb', 'Am', 'G', 'Dm', 'Fmaj7', 'Dm', 'E']
+    mel = [(16 + q, nn, l) for q, nn, l in C0_MEL]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        _beach_pat(m, st, root, 1.2 if b < 4 else 1.1 if b >= 12 else 0.85)
+        for q, v, tg in ((0, 0.7, 0), (2.5, 0.45, 1)): m.add('orgd', st + q, p_slit_drum(v * (1.3 if b < 4 else 1), root * 2, tg), pan=0.1)
+        if b % 4 == 2: m.add('orgd', st + 3, p_shell_rattle(0.5), pan=rng.uniform(-0.5, 0.5))
+        if b in (0, 8): m.add('fx', st, p_sand_wind(16 * m.beat, 0.6), pan=rng.uniform(-0.4, 0.4))
+        if b in (0, 2, 12, 14): m.add('org2', st + 2, p_core_crystal(cf[(0, 2, 1, 2)[(0, 2, 12, 14).index(b)]] * 4, 0.4), pan=rng.uniform(-0.6, 0.6))
+        if b >= 12: m.add('org2', st, v_dust_viol(root * 2 if root * 2 < hz('A3') else root, 3.9 * m.beat, 1.0), pan=-0.2)
+
+    def double(m, q, f, l): m.add('org1', q, v_dust_viol(f, l * m.beat * 0.95, 0.65 if q < 32 else 0.5), pan=0.1)
+    cfg = dict(padwave='tri', padcut=1100, padatt=1.2, pad=0.6, leadwave='tri', lead=0.0, bass_pat=[(0, 3.8, 1)], basswave='sq', bass=0.18, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 4500), rev_level=1.6, double=double, org1=0.45, org2=0.5, orgd=0.45, pluck=0.45, fx=0.4, crash_bars=())
+    cfg.update(p or {})
+    return image(84, 4, prog, mel, cfg, extra)
+
+
+@song('sketch_ch0_beach_b')
+def sketch_ch0_beach_b(p=None):
+    """イメージ2 目覚め（ステージ2・3の候補）：イのフリギア・92・4拍子・16小節（約42秒）。静かなまま、少しだけ不穏に。
+    サイン波の鼓動（ドッ・クン、やわらかく）と割れ太鼓。流木の木琴の音型。ほら貝が前の曲の角笛の呼び声（ラ→シ♭）。砂の古弓がフリギアの旋律。
+    【進行】i–♭II–i–♭vii ／ i–♭IImaj7–♭III–♭II（前の「目覚め」の和音）"""
+    prog = C0_AWAKE * 2
+    mel = [(32, 'E4', 2), (34, 'F4', 1), (35, 'E4', 1), (36, 'D4', 2), (38, 'F4', 2), (40, 'E4', 3), (43, 'C4', 1), (44, 'D4', 2), (46, 'Bb3', 2),
+           (48, 'A4', 2), (50, 'Bb4', 1), (51, 'A4', 1), (52, 'F4', 2), (54, 'A4', 2), (56, 'G4', 2), (58, 'E4', 1), (59, 'G4', 1), (60, 'F4', 3), (63, 'E4', 1)]
+
+    def extra(m, b, st, cf, cn):
+        root = chord(cn, 2)[0]
+        for beat in (0, 2):
+            m.kick('kick', st + beat, p_heartbeat(0.8)); m.add('kick', st + beat + 0.28, p_heartbeat(0.45, True))
+        m.add('orgd', st + 1.5, p_slit_drum(0.4, root * 2, 1), pan=0.15)
+        if b >= 4: _beach_pat(m, st, root, 0.8)
+        if b in (0, 8):
+            m.add('org2', st, v_conch(hz('A3'), 3.0 * m.beat, 0.7), pan=0.25)
+            m.add('org2', st + 4, v_conch(hz('A3'), 1.4 * m.beat, 0.6), pan=0.25); m.add('org2', st + 6, v_conch(hz('Bb3'), 2.4 * m.beat, 0.7), pan=0.25)
+            if b == 8: m.add('org2', st + 6, v_conch(hz('F4'), 2.4 * m.beat, 0.4), pan=-0.1)
+        if b < 8:
+            m.add('org2', st, v_dust_viol(root * 2 if root * 2 < hz('A3') else root, 3.9 * m.beat, 0.55 if b < 4 else 0.9), pan=-0.2)
+        if b in (2, 3):
+            for q, nn in ((0, 'A4'), (2, 'E5')) if b == 2 else ((0, 'C5'), (2, 'Bb4')): m.add('fx', st + q, p_core_crystal(hz(nn), 0.5), pan=rng.uniform(-0.6, 0.6))
+        if b == 12: m.add('fx', st, p_quake(5.0, 0.5))
+
+    def double(m, q, f, l): m.add('org1', q, v_dust_viol(f, l * m.beat * 0.95, 0.65 if q < 48 else 0.55), pan=-0.1)
+    cfg = dict(padwave='tri', padcut=1000, padatt=1.0, pad=0.55, leadwave='tri', lead=0.0, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.18, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 4500), rev_level=1.6, double=double, org1=0.45, org2=0.5, orgd=0.45, pluck=0.45, kick=0.35, fx=0.4, crash_bars=(), duck_pad=0.3, duck_bass=0.3)
+    cfg.update(p or {})
+    return image(92, 4, prog, mel, cfg, extra)
+
+
 LAYER_OF = {'bgm_battle_ch0_boss': 'bgm_battle_ch0'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
