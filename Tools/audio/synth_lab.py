@@ -5152,6 +5152,53 @@ def sketch_ch11_fort_c(p=None):
     return image(92, 4, prog, mel, cfg, extra)
 
 
+# ━━━━━━━━━━ 11章ステージ3・5（崩れた砦・塹壕の跡）の完成版（2026-11-11 開発者が案A を選んだ）━━━━━━━━━━
+@song('bgm_battle_ch11_fort')
+def bgm_battle_ch11_fort(p=None):
+    """砦の守り（11章ステージ3・5 崩れた砦・塹壕の跡）：ニの短調・120・4拍子・32小節（約64秒）。案A「砦の守り」。手回しの弦が低く1小節の刻み（同じ形を繰り返す守りの陣）を弾き続け、錆びた軍鼓が16分の連打で攻め寄せる。楽器が少しずつ加わる（蘇って増える）。
+    【進行と感情】i–i–♭VI–♭VII ／ i–i–iv–V ／ ♭VI–♭VII–i–V ／ iv–♭II（ナポリ）–V–V：崩れた砦を、昔の兵が今も守り続ける
+    【区切り】
+      守りの陣 1〜4   手回しの弦の刻み、軍鼓の連打、葬送の大太鼓
+      掛け声 5〜8     英霊の合唱が全員そろって短い掛け声（1拍目と2拍半）、亡霊のラッパの号令
+      戦の歌 9〜16    手回しの弦の旋律（A5→G5→F5→D5）と骨の鳴子。13小節目から合唱が3声でハモる
+      誓い 17〜24     ♭III–♭VII–i–V ／ ♭VI–♭VII–iv–V：合唱が長い旋律を3声で（砦を守る誓い）。鎮魂の鐘
+      全軍 25〜32     戦の歌を全員で。E5（V の音）から頭へ
+    【音色】手回しの弦（刻みと旋律）・英霊の合唱（掛け声と3声）・亡霊のラッパ・錆びた軍鼓（連打）・葬送の大太鼓・骨の鳴子・鎮魂の鐘"""
+    a = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Dm', 'Gm', 'A', 'Bb', 'C', 'Dm', 'A', 'Gm', 'Eb', 'A', 'A']
+    prog = a + ['F', 'C', 'Dm', 'A', 'Bb', 'C', 'Gm', 'A'] + a[8:]
+    song_ = [(0, 'A5', 1.5), (1.5, 'G5', 0.5), (2, 'F5', 1), (3, 'D5', 1), (4, 'E5', 1), (5, 'F5', 1), (6, 'G5', 2),
+             (8, 'A5', 1), (9, 'C6', 1), (10, 'A5', 2), (12, 'G5', 1), (13, 'E5', 1), (14, 'C#5', 2),
+             (16, 'D5', 1), (17, 'F5', 1), (18, 'Bb5', 2), (20, 'A5', 1), (21, 'G5', 1), (22, 'Eb5', 2), (24, 'E5', 1), (25, 'G5', 1), (26, 'C#6', 2), (28, 'A5', 2), (30, 'E5', 2)]
+    vow = [(0, 'A5', 2), (2, 'G5', 1), (3, 'F5', 1), (4, 'E5', 3), (7, 'G5', 1), (8, 'F5', 2), (10, 'D5', 2), (12, 'E5', 2), (14, 'C#5', 2),
+           (16, 'D5', 2), (18, 'F5', 1), (19, 'Bb5', 1), (20, 'A5', 2), (22, 'G5', 1), (23, 'E5', 1), (24, 'Bb5', 2), (26, 'G5', 1), (27, 'D5', 1), (28, 'E5', 2), (30, 'A4', 2)]
+    mel = [(32 + q, nn, l) for q, nn, l in song_] + [(64 + q, nn, l) for q, nn, l in vow] + [(96 + q, nn, l) for q, nn, l in song_]
+
+    def extra(m, b, st, cf, cn):
+        vowsec = 16 <= b < 24
+        for i, k in enumerate((0, 0, 2, 0, 1, 0, 2, 1)): m.add('org2', st + i * 0.5, v_hurdy(cf[k], 0.45 * m.beat, (0.7 if i % 4 == 0 else 0.5) * (1.7 if b < 4 else 1.3 if b < 8 else 1), drone=(i == 0)), pan=-0.15)   # 守りの刻み
+        for q, v in ((0, 0.9), (2, 0.6)): m.add('orgd', st + q, p_funeral_drum(v))
+        for i in range(16): m.add('orgd', st + i * 0.25, p_rust_drum((0.45 if i % 4 == 0 else 0.22 if i % 2 == 0 else 0.15) * (1.5 if b < 8 else 0.8 if vowsec else 1)), pan=0.15)   # 攻め寄せる連打
+        if b >= 4 and not vowsec:
+            for q in (0, 2.5):
+                for j, f in enumerate(cf): m.add('org2', st + q, v_specter_choir(f * 2 if j else f, 0.5 * m.beat, 0.45, 'a'), pan=(-0.3, 0.0, 0.3)[j])   # 全員そろった掛け声
+            if b % 2 == 1:
+                for q, nn, l in ((2, 'D4', 0.5), (2.5, 'A4', 0.5), (3, 'D5', 1)): m.add('org2', st + q, p_ghost_bugle(hz(nn), l * m.beat * 0.95, 0.35), pan=0.4)
+        if b >= 8 and b % 2 == 1: m.add('orgd', st + 3.5, p_bones(0.5), pan=(-0.4, 0.4)[b // 2 % 2])
+        if vowsec and b % 2 == 0 or b >= 24: m.add('org2', st, p_requiem_bell(cf[0], 0.3), pan=-0.35)
+
+    def double(m, q, f, l):
+        tones = chord(prog[int(q // 4)])
+        if 64 <= q < 96:   # 誓い：合唱が旋律
+            harm_specter(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, 0.75, 'a'); m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.3, drone=False), pan=0.1)
+            return
+        m.add('org1', q, v_hurdy(f / 2, l * m.beat * 0.95, 0.5), pan=0.1)
+        if q >= 48: harm_specter(m, 'org1', q, f / 2, tones, l * m.beat * 0.95, 0.35, 'o')
+    cfg = dict(padwave='saw', padcut=900, leadwave='tri', lead=0.0, bright=0.5, bass_pat=[(0, 0.9, 1), (1, 0.9, 1), (2, 0.9, 1), (3, 0.9, 1)], bass=0.22, kicks=[], claps=[], hat_step=0, hat=0.0,
+               rev=(2.6, 5000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.15, crash_bars=(), rev_level=1.6)
+    cfg.update(p or {})
+    return image(120, 4, prog, mel, cfg, extra)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Audio', 'BGM')
