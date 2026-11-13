@@ -142,7 +142,7 @@ public class UpgradePanelUI : MonoBehaviour
     void AddLevelUpButton()
     {
         if (levelUpButton != null) return;
-        levelUpButton = ToolbarButton(toolbar, "SlotLevelButton", "枠のレベルアップ", UITheme.Gold, UITheme.DarkText, 0, 28f);
+        levelUpButton = ToolbarButton(toolbar, "SlotLevelButton", "枠のレベルアップ", UITheme.PanelRaised, UITheme.Text, 0, 28f);   // ★ 2026-11-13 金・赤の塗りをやめ、分解モードと同じ紙の札に
         levelUpButton.onClick.AddListener(() =>
         {
             if (IsDecomposing) return;
@@ -158,7 +158,7 @@ public class UpgradePanelUI : MonoBehaviour
     {
         if (bulkButton != null) return;
         EnsureToolbar(list);
-        bulkButton = ToolbarButton(toolbar, "BulkUpgradeButton", "まとめて強化", UITheme.Accent, UITheme.LightText, 1, 28f);
+        bulkButton = ToolbarButton(toolbar, "BulkUpgradeButton", "まとめて強化", UITheme.PanelRaised, UITheme.Text, 1, 28f);
         bulkButton.onClick.AddListener(() =>
         {
             if (IsDecomposing) return;

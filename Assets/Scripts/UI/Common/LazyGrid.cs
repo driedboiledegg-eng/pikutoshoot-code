@@ -175,8 +175,15 @@ public class LazyGrid : MonoBehaviour
         {
             RectTransform a = (RectTransform)art;
             AspectRatioFitter f = art.GetComponent<AspectRatioFitter>();
-            sb.Append($" | CardArt anchors={a.anchorMin}-{a.anchorMax} size={a.rect.size} sizeDelta={a.sizeDelta} fitter={(f != null ? f.aspectMode + "/" + f.aspectRatio : "none")}");
-            foreach (Transform c in art) { Image im = c.GetComponent<Image>(); if (im != null && im.sprite != null && (im.sprite.name.StartsWith("quick_") || im.sprite.name.StartsWith("card_"))) { RectTransform cr = (RectTransform)c; sb.Append($" | frame {im.sprite.name} anchors={cr.anchorMin}-{cr.anchorMax} size={cr.rect.size}"); } }
+            sb.Append($" | CardArt anchors={a.anchorMin}-{a.anchorMax} size={a.rect.size} sizeDelta={a.sizeDelta} pivot={a.pivot} pos={a.anchoredPosition} scale={a.localScale} fitter={(f != null ? f.aspectMode + "/" + f.aspectRatio : "none")}");
+        }
+        // 札の中の Image を全部（見えている物だけ）：名前・絵・描き方・大きさ・場所
+        foreach (Image im in card.GetComponentsInChildren<Image>(false))
+        {
+            RectTransform cr = im.rectTransform;
+            Vector3[] w = new Vector3[4]; cr.GetWorldCorners(w);
+            Vector3 lo = r.InverseTransformPoint(w[0]), hi = r.InverseTransformPoint(w[2]);
+            sb.Append($"\n  img {im.name} sprite={(im.sprite != null ? im.sprite.name : "-")} type={im.type} ppu={im.pixelsPerUnitMultiplier} aspect={im.preserveAspect} color={im.color} anchors={cr.anchorMin}-{cr.anchorMax} size={cr.rect.size} scale={cr.localScale} rot={cr.localEulerAngles.z:0} inCard=({lo.x:0},{lo.y:0})-({hi.x:0},{hi.y:0})");
         }
         Debug.Log(sb.ToString());
     }
