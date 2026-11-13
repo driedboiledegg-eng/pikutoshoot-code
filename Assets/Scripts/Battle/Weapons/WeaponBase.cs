@@ -264,6 +264,13 @@ public abstract class WeaponBase : MonoBehaviour
         baseAttackRange = attackRange;
         stanceSince = Time.time;
         OnEngravingsApplied(list);
+        // ★ 2026-11-12 確認用：この武器に効いている刻印（開いていない枠の予告は入らない）
+        if (weaponData != null)
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            foreach (UniqueEffect e in list) if (e != null) sb.Append(sb.Length > 0 ? "・" : "").Append(Engravings.Label(e, weaponData));
+            Debug.Log($"刻印 {weaponData.weaponName}：{(sb.Length > 0 ? sb.ToString() : "なし")}　公転 {orbitSpeed:0}/秒　射程 {attackRange:0.0}　間隔 {firingDuration + postFireDuration + chargingDuration:0.00}秒　会心 {criticalRate * 100:0}%");
+        }
     }
     protected virtual void OnEngravingsApplied(List<UniqueEffect> list) { }
 
