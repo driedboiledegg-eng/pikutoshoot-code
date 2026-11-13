@@ -15895,20 +15895,20 @@ def _power_strike(m, q, cn, v=1.0):
     m.add('fx', q, p_twin_greatsword(0.55 * v), pan=-0.25); m.add('fx', q, p_davul('boom', 0.65 * v), pan=0.0)
     m.add('orgd', q, p_upright_pizz(r[0], 0.7 * v), pan=0.0)
     for f in (r[0], r[2]): m.add('org1', q, v_musette(f, 0.7 * m.beat, 0.3 * v), pan=-0.2)
-    m.add('lead', q, p_bouzouki(r[0] * 2, 0.5 * v), pan=-0.3)
+    m.add('org2', q, p_bouzouki(r[0] * 2, 0.45 * v), pan=-0.3)   # 旋律の遅れ（やまびこ）が重ならないよう org2 へ
 
 
 def _elite_setup(m, q, cn, v=1.0):
     """少数精鋭のお膳立て：一閃の1拍前から、槍の突き3つとマンドリンの駆け上がりで守りを崩す（q は一閃の位置）"""
-    t = sorted(f for f in chord(cn, 4) + chord(cn, 5) if f <= hz('G5'))[-4:]
-    for i, f in enumerate(t): m.add('pluck', q - 1 + i * 0.25, p_mandolin_c(f, (0.32 + 0.04 * i) * v), pan=0.35)
+    t = sorted(f for f in chord(cn, 3) + chord(cn, 4) if hz('E3') <= f <= hz('A4'))[-4:]   # 旋律より下で（2026-11-13「主旋律と同じ音程の合いの手は違和感」）
+    for i, f in enumerate(t): m.add('pluck', q - 1 + i * 0.25, p_mandolin_c(f, (0.26 + 0.03 * i) * v), pan=0.35)
     for i in range(3): m.add('fx', q - 0.75 + i * 0.25, p_spear(0.3 * v), pan=0.4)
 
 
 def _elite_sweep(m, q, cn, v=1.0):
     """少数精鋭の薙ぎ払い：カーヌーンが和音の音を上から流れ落ち、槍が大きく薙ぐ"""
-    t = sorted((f for f in chord(cn, 4) + chord(cn, 5) if f <= hz('G5')), reverse=True)[:6]
-    for i, f in enumerate(t): m.add('pluck', q + i * 0.125, p_qanun(f, (0.4 - 0.03 * i) * v), pan=0.4 - 0.15 * i)
+    t = sorted((f for f in chord(cn, 3) + chord(cn, 4) if hz('D3') <= f <= hz('A4')), reverse=True)[:6]   # 旋律より下で流れ落ちる
+    for i, f in enumerate(t): m.add('pluck', q + i * 0.125, p_qanun(f, (0.32 - 0.03 * i) * v), pan=0.4 - 0.15 * i)
     m.add('fx', q, p_spear(0.4 * v), pan=0.2)
 
 
@@ -16096,6 +16096,143 @@ def sketch_ch6_lead_c1(p=None):
 def sketch_ch6_lead_c2(p=None):
     """C 誇りと怒り・後半：138。1〜8 影の怒り（娘が口ずさむ故郷の歌が、怒りのクラリネットに。毒・麻痺・短剣・闇のささやき）→ 9〜16 正義が恐れず飛び込む（英雄の主題を影とハモる・ニの長調）"""
     return _r_render('c', 2, p)
+
+
+C6J_FANFARE = [(0, 'A4', .5), (.5, 'A4', .25), (.75, 'A4', .25), (1, 'D5', 1), (2, 'F#5', 2), (4, 'G5', 1.5), (5.5, 'F#5', .5), (6, 'E5', 1), (7, 'D5', 1),
+               (8, 'E5', 1.5), (9.5, 'C#5', .5), (10, 'A4', 1), (11, 'E5', 1), (12, 'F#5', 3), (15, 'A4', 1),
+               (16, 'B4', .5), (16.5, 'B4', .25), (16.75, 'B4', .25), (17, 'D5', 1), (18, 'F#5', 2), (20, 'G5', 1), (21, 'F#5', 1), (22, 'E5', 1), (23, 'G5', 1),
+               (24, 'E5', 1), (25, 'G5', 1), (26, 'B4', 1), (27, 'E5', 1), (28, 'E5', 2), (30, 'C#5', 1), (31, 'E5', 1)]   # 英雄の登場（正義の団長のファンファーレ・ニの長調）
+C6J_PROG = ['D', 'G', 'A', 'D', 'Bm', 'G', 'Em', 'A7']
+
+
+def _hero_fanfare(m, q, f, l, tones, k=1.0):
+    """英雄の登場：正義の角笛2本がハモり（旋律とすぐ下の和音の音）、アコーディオンが1オクターブ下、長い音は団員の鬨の声が支える"""
+    d = l * m.beat * 0.92
+    m.add('lead', q, v_justice_horn(f, d, 0.75 * k), pan=0.1)
+    m.add('lead', q, v_justice_horn(_tone_below(f, tones), d, 0.5 * k), pan=-0.25)
+    m.add('org1', q, v_musette(f / 2, d, 0.3 * k), pan=0.0)
+    if l >= 2: m.add('org2', q, v_band_choir(f / 2 if f / 2 >= hz('G3') else f, d, 0.4 * k, int(q * 4)), pan=0.0)
+
+
+@song('bgm_boss_ch6_s12')
+def bgm_boss_ch6_s12(p=None):
+    """4人の型・前半（6章ステージ12・会長の大広間のボス：商会の会長と「実力主義の団長（双覇の大剣・二刀流）」「少数精鋭の団長（螺旋槍）」）：ハの長調→ニの長調→ホの長調・132・4拍子・32小節（約58秒）。2026-11-13 仕上げ（試作 A から）。
+    開発者の人物像：実力主義＝両手用の大剣を片手で扱う二刀流、一閃一閃に敵を両断する威力、ずっしり構えて確実に振り下ろす／少数精鋭＝長槍の突きと薙ぎ払い、守りを崩し敵の行動を制限して仲間が攻めやすくする、全体を見るチームプレー。
+    4つの団は別々に活躍する人たちで共闘は無いが、この4人が協力するなら行けるという希望と士気、それに答えるそれぞれの自信と気高さ（長調）。
+    仕上げで「少数精鋭の、主旋律と同じ音程の合いの手は違和感がすごいので控えて」→ お膳立て（突きと駆け上がり）と薙ぎ払いは旋律より下の音域で小さく
+    【ボスの入り】1小節目から実力主義の一閃（二刀の大剣・大太鼓・低い和音）。道中の「警報の庭」（ロの短調・3拍子・192）と調も拍子も違う。一度きりの音は入れない
+    【進行と感情】
+      実力主義 1〜4     I–♭VI–♭VII–I：1・3拍目にずっしりと一閃、ブズーキの堂々とした動機
+      少数精鋭 5〜8     vi–IV–V–(V/ii)：マンドリンの身軽な旋律、旋律の下で突きと薙ぎ払い
+      連携 9〜16        ニの長調で四つの団の主題：ブズーキが旋律・マンドリンがすぐ下でハモり、槍がお膳立てして大剣が一閃
+      間合い 17〜20     IV–ii–IV–V7：少し引く。一閃と薙ぎ払いが交互、20小節目に皆で打って止まる
+      頂 21〜28         ホの長調：主題を団員の鬨の声とアコーディオンが厚く（押す）
+      締め 29〜32       vi–IV–(ハの長調の ♭VI)–V7：長い音で頭へ
+    【団長たちの楽器】双覇の大剣・長槍・傭兵団の大太鼓・四つの団の鬨の声・団旗"""
+    import make_bgm as OB
+    T1 = [_tpc(c, 2) for c in C6F_PROG]; T2 = [_tpc(c, 4) for c in C6F_PROG]
+    prog = ['C', 'Ab', 'Bb', 'C', 'Am', 'F', 'G', 'A7'] + T1 + ['G', 'Em', 'G', 'A7'] + T2 + ['C#m', 'A', 'Ab', 'G7']
+    th = lambda s_: [(q, _tpn(nn, s_), l) for q, nn, l in C6F_THEME]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 8 else 2 if b < 16 else 3 if b < 20 else 4 if b < 28 else 5
+        _boss_ostinato(m, st, cf, 0.45 if sec != 3 else 0.6, False)
+        hi = [f * 4 if f * 4 <= hz('G5') else f * 2 for f in (cf[1], cf[2])]
+        for j, f in enumerate(hi): m.add('pluck', st, OB.tremolo(f, 3.9 * m.beat, 0.035 + 0.02 * (b % 4)), pan=(-0.5, 0.5)[j])
+        if sec == 0: _four2_kit(m, b, st, cn, 1, 0.9, False); _power_strike(m, st, cn, 0.85); _power_strike(m, st + 2, cn, 0.7)
+        elif sec == 1: _four2_kit(m, b, st, cn, 1, 0.9, True); _elite_setup(m, st + 2, cn); _elite_sweep(m, st + 3, cn); m.add('fx', st, p_davul('boom', 0.5), pan=0.0)
+        elif sec == 3:
+            _four2_kit(m, b, st, cn, 1, 0.85, False)
+            if b % 2 == 0: _power_strike(m, st, cn)
+            else: _elite_setup(m, st + 2, cn); _elite_sweep(m, st + 2, cn); m.add('fx', st, p_davul('boom', 0.45), pan=0.0)
+        else:
+            _four2_kit(m, b, st, cn, 1); _power_strike(m, st, cn); _elite_setup(m, st + 3, cn, 0.9); _power_strike(m, st + 3, cn, 0.8)
+            if b % 2 == 1: _elite_sweep(m, st + 1.5, cn, 0.8)
+            if sec >= 2: _band_chord(m, st, cn, 3.8 * m.beat, 0.6 if sec == 2 else 0.8, b)
+        if b in (0, 8, 20): m.add('fx', st, p_banner(0.5, b), pan=-0.4); m.add('fx', st + 0.5, p_banner(0.4, b + 1), pan=0.4)
+        if b in (7, 15, 27, 31):
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, p_davul('tak', 0.12 + 0.04 * i), pan=0.15)
+        if b == 19: _all_strike_c6(m, st + 3, cn, 0.85)
+        if b == 0:
+            for q, nn, l in ((0, 'C4', 2), (2, 'G4', 2), (4, 'Ab4', 2), (6, 'Eb4', 2), (8, 'Bb4', 2), (10, 'F4', 2), (12, 'C5', 4)): m.add('lead', q, p_bouzouki(hz(nn), 0.6), pan=-0.2); m.add('org1', q, v_musette(hz(nn) / 2, l * m.beat * 0.9, 0.35), pan=0.0)
+            for q, nn, l in ((16, 'E5', 1), (17, 'C5', .5), (17.5, 'E5', .5), (18, 'A4', 1), (19, 'E5', 1), (20, 'F5', 1), (21, 'C5', 1), (22, 'A4', 2), (24, 'D5', .5), (24.5, 'G5', .5), (25, 'B4', 1), (26, 'D5', 2), (28, 'C#5', 1), (29, 'E5', 1), (30, 'G5', 2)):
+                _c6_mnote(m, q, hz(nn), l, 0.9, 0.3)
+            for q, nn, l in th(2): _four_pair(m, 32 + q, hz(nn), l, chord(prog[int((32 + q) // 4)]), 'power', 'elite', 1.1)
+            for q, nn, l in ((64, 'B4', 2), (66, 'D5', 2), (68, 'G4', 2), (70, 'B4', 2), (72, 'D5', 2), (74, 'B4', 2), (76, 'C#5', 2), (78, 'E5', 2)): m.add('lead', q, p_bouzouki(hz(nn), 0.75), pan=-0.2)
+            for q, nn, l in th(4):
+                Q = 80 + q; tones = chord(prog[int(Q // 4)])
+                _four_pair(m, Q, hz(nn), l, tones, 'power', 'elite', 1.2); m.add('org1', Q, v_musette(hz(nn), l * m.beat * 0.92, 0.22), pan=0.1)
+            for q, nn, l in ((112, 'E5', 4), (116, 'C#5', 4), (120, 'C5', 4), (124, 'B4', 2), (126, 'D5', 2)): _four_pair(m, q, hz(nn), l, chord(prog[int(q // 4)]), 'power', 'elite', 1.1)
+
+    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.42, fx=0.66, lead=0.6, org2=0.55)); cfg.update(p or {})
+    m, x = image(132, 4, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 4, 8, 16, 20, 28], limit=3.0)
+    return m, _section_gain(m, x, [(16, 20, -1.5), (20, 28, 1.0)])
+
+
+@song('bgm_boss_ch6_s12_2')
+def bgm_boss_ch6_s12_2(p=None):
+    """4人の型・後半（6章ステージ12：25秒後の増援で「正義の団長（断罪の鎖枷）」「隠密の団長（影の短剣）」に代わる。会長だけになってもこの曲のまま）：ニの長調→ロの短調→ホの長調・144・4拍子・36小節（60秒）。2026-11-13 仕上げ（試作 A から）。
+    開発者の人物像：正義＝鎖で縛る・鞭のように打つ・軌道の読めない波打ち、自分に鎖が当たっても構わない痛みを畏怖しない戦い、自分を英雄と信じ負ける気など無い／
+    影（隠密）＝普段は薬草採取の娘、故郷を限りなく愛し、壊されて怒りを露わに、毒や麻痺など手段を全て出し切る、最後の一手は打てないと考え自分を囮にするつもり、闇に潜む誇りと全てに潜む実力。
+    仕上げで「正義のパートはもっと正義感あふれる感じに。ほんと英雄が登場したなって感じで」→ 頭から英雄のファンファーレ（正義の角笛2本がハモる・アコーディオン・団員の鬨の声・行進の大太鼓が毎拍・小太鼓のようなダルブッカの連打）
+    【ボスの入り】1小節目から英雄の登場（前半の「4人の型・前半」から2秒で入れ替わる）。一度きりの音は入れない
+    【進行と感情】
+      英雄の登場 1〜8   I–IV–V–I–vi–IV–ii–V7：ファンファーレ、縛る鎖と毎小節ちがう所の鎖の鞭。8小節目に皆で打って止まる
+      影 9〜12         ロの短調：娘が口ずさむ故郷の歌、毒・麻痺・短剣・闇のささやき（少し引く）
+      影の怒り 13〜16   故郷の歌の続きが怒りのクラリネットに（娘の声が下で）
+      連携 17〜24      ホの長調で四つの団の主題：角笛が旋律・クラリネットがすぐ下でハモり、鎖が縛って影が隙を突く
+      頂 25〜32        英雄のファンファーレを1音上で、主題の上に。32小節目に皆で打って止まる（押す）
+      締め 33〜36      vi–IV–V–(ニの長調の V7)：角笛が長く伸ばして頭へ
+    【団長たちの楽器】正義の角笛・捕縛の鎖・鎖の鞭・隠し短剣・毒のしずく・薬草摘みの娘の声・影のささやき・四つの団の鬨の声"""
+    import make_bgm as OB
+    T = [_tpc(c, 4) for c in C6F_PROG]; J2 = [_tpc(c, 2) for c in C6J_PROG]
+    prog = C6J_PROG + C6H_PROG + T + J2 + ['C#m', 'A', 'B', 'A7']
+    th = [(q, _tpn(nn, 4), l) for q, nn, l in C6F_THEME]
+    fan2 = [(q, _tpn(nn, 2), l) for q, nn, l in C6J_FANFARE]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 8 else 1 if b < 12 else 2 if b < 16 else 3 if b < 24 else 4 if b < 32 else 5
+        r = _c6_ro(cn); shadow = sec in (1, 2)
+        _boss_ostinato(m, st, cf, 0.45 if not shadow else 0.7, False)
+        if not shadow:
+            hi = [f * 4 if f * 4 <= hz('G5') else f * 2 for f in (cf[1], cf[2])]
+            for j, f in enumerate(hi): m.add('pluck', st, OB.tremolo(f, 3.9 * m.beat, 0.035 + 0.02 * (b % 4)), pan=(-0.5, 0.5)[j])
+            _four2_kit(m, b, st, cn, 2); _justice_bind(m, st, b)
+            for q in ((0, 1, 2, 3) if sec in (0, 4) else (0, 2)): m.add('fx', st + q, p_davul('boom', 0.55 if q % 2 == 0 else 0.42), pan=0.0)   # 英雄の行進
+            m.add('orgd', st, p_upright_pizz(r[0], 0.6), pan=0.0)
+            if sec in (0, 4) and b % 2 == 1:
+                for i in range(8): m.add('fx', st + 2 + i * 0.25, p_darbuka_c('tek', 0.12 + 0.025 * i), pan=0.3)   # 小太鼓のような連打
+            if sec in (0, 4) and b % 2 == 0: _band_chord(m, st, cn, 7.6 * m.beat, 0.8, b)
+            if sec >= 3: m.add('fx', st + 3.5, p_hidden_dagger(0.4), pan=0.28); _shadow_creep(m, st, cn, 0.6, 4, 2.5)
+            if sec == 3 and b % 2 == 0: _shadow_poison(m, st + 1, cn, 0.7)
+            if sec == 3: _band_chord(m, st, cn, 3.8 * m.beat, 0.6, b)
+        else:
+            m.add('fx', st, p_davul('boom', 0.38), pan=0.0); m.add('fx', st, p_shadow_breath(3.5 * m.beat, 0.55, b), pan=0.25)
+            _shadow_creep(m, st, cn, 0.9, 4, 0); m.add('orgd', st, p_upright_pizz(r[0], 0.55), pan=0.0)
+            m.add('org1', st, OB.tremolo(r[0] * 2, 3.9 * m.beat, 0.09), pan=-0.2)
+            if b % 2 == 1 or sec == 2: _shadow_poison(m, st + 2, cn, 0.9)
+            if b % 2 == 1: _shadow_paralyze(m, st + 1, chord(cn, 4)[2], 1.0); m.add('fx', st + 3.5, p_hidden_dagger(0.45), pan=0.28)
+            if sec == 2: m.add('fx', st + 1.5, p_hidden_dagger(0.4), pan=-0.25); _four2_kit(m, b, st, cn, 2, 0.7, False)
+        if b in (0, 24): m.add('fx', st, p_banner(0.5, b), pan=-0.4); m.add('fx', st + 0.5, p_banner(0.4, b + 1), pan=0.4)
+        if b in (11, 15, 23, 35):
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, p_davul('tak', 0.12 + 0.04 * i), pan=0.15)
+        if b in (7, 31): _all_strike_justice(m, st + 3, cn, 0.9)
+        if b == 0:
+            for q, nn, l in C6J_FANFARE: _hero_fanfare(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.0)
+            for q, nn, l in C6H_HOME:
+                if q < 16: m.add('lead', 32 + q, v_herb_voice(hz(nn), l * m.beat * 0.95, 0.6), pan=0.15)
+                else: m.add('lead', 32 + q, v_bazaar_clarinet(hz(nn), l * m.beat * 0.92, 0.55), pan=0.15); m.add('org2', 32 + q, v_herb_voice(hz(nn) / 2, l * m.beat * 0.95, 0.35), pan=-0.2)
+            for q, nn, l in th: _four_pair(m, 64 + q, hz(nn), l, chord(prog[int((64 + q) // 4)]), 'justice', 'shadow', 1.1)
+            for q, nn, l in fan2:
+                Q = 96 + q; tones = chord(prog[int(Q // 4)])
+                _hero_fanfare(m, Q, hz(nn), l, tones, 1.1); m.add('org2', Q, v_bazaar_clarinet(_tone_below(_tone_below(hz(nn), tones), tones), l * m.beat * 0.92, 0.3, False), pan=0.3)
+            for q, nn, l in ((128, 'E5', 4), (132, 'C#5', 4), (136, 'D#5', 4), (140, 'C#5', 2), (142, 'E5', 2)): _hero_fanfare(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.0)
+
+    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.42, fx=0.66, lead=0.45, org2=0.45, rev_level=1.1)); cfg.update(p or {})
+    m, x = image(144, 4, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 8, 12, 16, 24, 32])
+    return m, _section_gain(m, x, [(8, 12, -1.5), (24, 32, 1.0)])
 
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
