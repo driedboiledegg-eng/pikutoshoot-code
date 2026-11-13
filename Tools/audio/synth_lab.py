@@ -13862,6 +13862,172 @@ def bgm_boss_ch5_s4(p=None):
     return m, _section_gain(m, x, [(12, 16, -2.0), (28, 36, 1.0)])   # 牽制は少し引き、頂は押す
 
 
+# ━━━━━━━━━━ 5章ステージ8（騎士団の練兵場）のボス「騎士団長」＋騎士の隊列＋学院の術士の試作（2026-11-12）━━━━━━━━━━
+# 開発者：「国民から尊敬される団長。この人ならこの怪物を倒せるだろうと期待されているのと、団長自身も命を賭してでも国を守る覚悟を持っている。そんな曲に」
+# 団長だけの楽器：団長のホルン（v_commander_horn。温かく誇り高い独奏のホルン＝団長自身の声・E5 まで）・民の讃歌（v_people_hymn。大勢の国民がそろって歌う素朴な声＝期待）・
+#   団長の騎槍（p_lance。重い突きの「ズン」と短い穂先の鳴り）・軍馬の蹄（p_hoof。騎士の隊列の駆け足）
+# ボスの決まり：1小節目から全部・緊張の刻み（ぶつけない）・相対的に高い楽器（伝令のトランペット）・5度ずつ巡る和音とナポリ・旋律は3つ・後半で1音上・一度きりの音は無し・引く所と押す所
+# 道中の「白い城壁」（ニの短調・126・4拍子）とテンポ・拍子・調を変える
+def v_commander_horn(f, dur, vel=1.0):
+    """団長のホルン：温かく誇り高い独奏のホルン。ゆっくりふくらみ、深く鳴る（E5 まで）"""
+    while f > hz('E5'): f /= 2
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    env = adsr(n, 0.06, 0.3, 0.9, 0.3, dur)
+    g = f * (1 + 0.004 * np.sin(2 * np.pi * 4.8 * t) * np.clip((t - 0.3) / 0.4, 0, 1))
+    x = saw(g, n) * 0.6 + np.sin(2 * np.pi * np.cumsum(g) / SR) * 0.6
+    y = lowpass(x, 500 + 900 * env, 0.8) * env
+    return tame(y, 6) / (np.abs(y).max() + 1e-9) * vel
+
+
+def v_people_hymn(f, dur, vel=1.0, seed=0):
+    """民の讃歌：大勢の国民がそろって歌う素朴な声（男女。少しずつ音程と歌い出しがずれ、聖歌隊より飾らない）。D5 まで"""
+    while f > hz('D5'): f /= 2
+    r = np.random.default_rng(seed)
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for i in range(12):
+        ff = f * (0.5 if i % 3 == 0 else 1.0) * 2 ** (r.uniform(-12, 12) / 1200)
+        d0 = r.uniform(0, 0.05)
+        e = np.clip((t - d0) / 0.2, 0, 1)
+        x += saw(ff * (1 + 0.005 * np.sin(2 * np.pi * r.uniform(4, 6) * t + i)), n) * e
+    y = bp(x, 550, 1000) + bp(x, 1000, 1500) * 0.4 + lowpass(x, 300, 0.7) * 0.3
+    y = tame(lowpass(y, 2200, 0.7), 7) * adsr(n, 0.15, 0.3, 0.9, 0.35, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_lance(vel=1.0):
+    """団長の騎槍：重い騎槍の突きの「ズン」と、短く低めの穂先の鳴り"""
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(70 * (1 + 0.8 * np.exp(-t / 0.015))) / SR) * np.exp(-t / 0.15)
+    x += bp(noise(n), 400, 1500) * np.exp(-((t - 0.02) / 0.02) ** 2) * 0.5 + np.sin(2 * np.pi * 480 * t) * np.exp(-t / 0.06) * 0.2
+    return tame(lowpass(np.tanh(x * 1.3), 2200, 0.7), 6) * vel
+
+
+def p_hoof(vel=1.0):
+    """軍馬の蹄：土を蹴る低い「ドッ」（短く）"""
+    n = int(0.15 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(110 * (1 + 0.5 * np.exp(-t / 0.006))) / SR) * np.exp(-t / 0.035) + lowpass(noise(n), 900, 0.7) * np.exp(-t / 0.01) * 0.3
+    return tame(x, 6) / 1.3 * vel
+
+
+def _gallop(m, st, beats=4, v=1.0, pan=-0.2):
+    """騎士の隊列の駆け足（タタ・タン）"""
+    for k in range(beats):
+        for dq, a in ((0, 0.5), (0.25, 0.35), (0.5, 0.6)): m.add('fx', st + k + dq, p_hoof(a * v), pan=pan)
+
+
+def _c5l_layers(m, q, f, l, k=1.0):
+    """団長の旋律を3つで：団長のホルン（真ん中・前）・伝令のトランペット（1オクターブ上・相対的に高い）・サックバット（1オクターブ下）"""
+    d = l * m.beat * 0.95
+    m.add('lead', q, v_commander_horn(f, d, 0.55 * k), pan=0.0)
+    m.add('org2', q, v_herald_trumpet(f * 2 if f * 2 <= hz('G5') else f, d, 0.28 * k), pan=0.2)
+    m.add('org2', q, v_sackbut(f / 2, d, 0.35 * k), pan=-0.25)
+
+
+C5L_MEL = [(0, 'E4', 1.5), (1.5, 'A4', .5), (2, 'C5', 1), (3, 'B4', 1), (4, 'A4', 2), (6, 'F4', 1), (7, 'A4', 1), (8, 'B4', 1.5), (9.5, 'D5', .5), (10, 'G5', 1), (11, 'F5', 1),
+           (12, 'E5', 3), (15, 'C5', 1), (16, 'C5', 1.5), (17.5, 'F5', .5), (18, 'E5', 1), (19, 'C5', 1), (20, 'D5', 1.5), (21.5, 'B4', .5), (22, 'F5', 2),
+           (24, 'E5', 1), (25, 'D5', 1), (26, 'B4', 1), (27, 'G#4', 1), (28, 'F4', 1), (29, 'Bb4', 1), (30, 'D5', 2)]   # 団長の旋律（イの短調。誇り高く大きく跳ぶ）
+
+
+@song('sketch_ch5_commander_a')
+def sketch_ch5_commander_a(p=None):
+    """A 民の期待：ハの短調→ニの短調・100・4拍子・16小節（約38秒）。国民の讃歌（民の声）が旋律を歌い、団長のホルンが答える（期待に応える）。
+    騎士の隊列の駆け足とネイカー、重い大太鼓、緊張の刻み。2小節ごとに騎槍の突き。9小節目から団長のホルンが旋律を取り、民の讃歌が下で支える
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, 3) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C5L_MEL, 3)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        m.kick('kick', st, d_kick(0.85)); m.kick('kick', st + 2, d_kick(0.7))
+        _gallop(m, st, 4, 0.8)
+        for q in (1, 3): m.add('fx', st + q, p_tabor(0.32), pan=0.1)
+        m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.3))
+        _boss_ostinato(m, st, cf, 0.6, False)
+        if b % 2 == 1: m.add('fx', st + 3, p_lance(0.55), pan=0.2)
+        m.add('org1', st, v_pipe_organ(chord(cn, 3), 3.8 * m.beat, 0.25), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel:
+                if q < 32:
+                    m.add('org1', q, v_people_hymn(hz(nn), l * m.beat * 0.95, 1.0, int(q * 4)), pan=0.0)
+                    if l >= 2: m.add('lead', q + l * 0.5, v_commander_horn(hz(nn) / 2 if hz(nn) / 2 >= hz('A3') else hz(nn), l * 0.5 * m.beat * 0.95, 0.6), pan=0.15)   # 団長が答える
+                else:
+                    _c5l_layers(m, q, hz(nn), l, 1.1)
+                    m.add('org1', q, v_people_hymn(hz(nn) / 2 if hz(nn) / 2 >= hz('G3') else hz(nn), l * m.beat * 0.95, 0.5, int(q * 4)), pan=0.0)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.22, duck_pad=0.5, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.22, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.35, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(100, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch5_commander_b')
+def sketch_ch5_commander_b(p=None):
+    """B 命を賭した誓い：ホの短調→嬰ヘの短調・3拍子・120・24小節（36秒）。団長のホルンが命を賭す誓いを独りで（静かな覚悟）、ネイカーが1拍目に重く、民の讃歌が遠く祈る。
+    13小節目から1音上がって騎士の隊列が駆け、トランペットとサックバットが重なり、誓いが戦いの決意に変わる。騎槍の突きが4小節ごと
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ。1つの和音を3小節ずつ）／ 13小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, -5) for c in P_AMIN]
+    P2 = [_tpc(c, 2) for c in P]
+    prog = [c for c in P for _ in range(3)][:12] + [c for c in P2 for _ in range(3)][:12]
+    rows = [[(nn, l * 1.5) for q, nn, l in C5L_MEL if 4 * k <= q < 4 * k + 4] for k in range(8)]
+    mel = []; q0 = 0
+    for k in range(8):
+        for nn, l in rows[k]: mel.append((q0, _tpn(nn, -5), l)); q0 += l
+    first = [r for r in mel if r[0] < 36]
+    mel2 = [(36 + q, _tpn(nn, 2), l) for q, nn, l in first]
+
+    def extra(m, b, st, cf, cn):
+        late = b >= 12
+        m.kick('kick', st, d_kick(0.8 if late else 0.7)); m.add('fx', st, p_nakers(0.45, False), pan=-0.1)
+        if late:
+            _gallop(m, st, 3, 0.8)
+            m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.3))
+        _boss_ostinato(m, st, cf, 0.5 if not late else 0.8, False, n=12, step=0.25, acc=(0, 3, 6, 8, 10), nb=(11,))
+        if b % 4 == 3: m.add('fx', st + 2, p_lance(0.55), pan=0.2)
+        if b % 3 == 0: m.add('org1', st, v_people_hymn(chord(cn, 4)[1], 8.6 * m.beat, 0.45 if not late else 0.6, b), pan=0.0)
+        if b == 0:
+            for q, nn, l in first: m.add('lead', q, v_commander_horn(hz(nn), l * m.beat * 0.95, 0.6), pan=0.0)
+            for q, nn, l in mel2: _c5l_layers(m, q, hz(nn), l, 1.1)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.22, duck_pad=0.5, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 2.6, 1)], basswave='sq', bass=0.22, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.8, 4500), rev_level=1.5, dly_beats=1.5, org1=0.45, org2=0.45, orgd=0.35, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(120, 3, prog, [], cfg, extra)
+
+
+@song('sketch_ch5_commander_c')
+def sketch_ch5_commander_c(p=None):
+    """C 騎士団の突撃：トの短調→イの短調・12/8（8分＝300、付点4分＝100）・16小節（約38秒）。騎士の隊列が駆ける 12/8 の蹄、先頭の団長の騎槍が付点の拍ごとに突き、伝令のトランペットの号令。
+    旋律は団長のホルン・トランペット・サックバットの3つ、9小節目から民の讃歌が重なり、国中の期待を背に突撃する（付点4分が1拍）
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, -2) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _to128(_tp(C5L_MEL, -2))
+    mel = m1 + [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 6): m.kick('kick', st + q, d_kick(0.85))
+        for q in range(12): m.add('fx', st + q, p_hoof(0.55 if q % 3 == 0 else 0.3), pan=(-0.25, 0.25)[(q // 3) % 2]) if q % 3 != 1 else None
+        for q in (3, 9): m.add('fx', st + q, p_tabor(0.35), pan=0.1)
+        _boss_ostinato(m, st, cf, 0.8, False, n=12, step=1, acc=(0, 3, 6, 9), nb=())
+        if b % 2 == 1: m.add('fx', st + 9, p_lance(0.6), pan=0.2)
+        if b % 4 == 0:
+            for q, k in ((0, 0), (1, 0), (2, 2)): m.add('pluck', st + q, v_herald_trumpet(chord(cn, 4)[k], 0.9 * m.beat, 0.35), pan=0.3)
+        if b == 0:
+            for q, nn, l in mel:
+                _c5l_layers(m, q, hz(nn), l, 1.0 if q < 96 else 1.1)
+                if q >= 96: m.add('org1', q, v_people_hymn(hz(nn) / 2 if hz(nn) / 2 >= hz('G3') else hz(nn), l * m.beat * 0.95, 0.65, int(q)), pan=0.0)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.22, duck_pad=0.5, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], basswave='sq', bass=0.22, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4500), rev_level=1.4, dly_beats=3, org1=0.45, org2=0.45, orgd=0.35, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(300, 12, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
