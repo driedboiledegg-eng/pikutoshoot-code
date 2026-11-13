@@ -11370,12 +11370,12 @@ def bgm_boss_ch3_s4(p=None):
       ・呼吸：キックでパッドと低音と残響が沈む（サイドチェイン）
       ・盛り上がりと引き：前奏で号令だけ → 一人ずつ加わる。ブレイクで太鼓が抜け、遠くの号令と角笛だけ。太鼓とティンパニの連打で次へ（3章はライザーを使わない）。区切りの頭に大地砕き
     【進行と感情】
-      号令 1〜4     ボスの入り：1小節目は前触れ（緊張の刻み・ティンパニの連打・刻む弦がふくらむ、親方の号令）→ 2小節目の頭で大きな一撃（金管の突き・銅鑼・大地砕き）、そこから全部の太鼓
+      号令 1〜4     1小節目から全部の太鼓と緊張の刻みで行進が始まり、親方の号令に皆が「ヘイ！」
       行進 5〜12    i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）：毎拍の行進、旋律は合唱・ホルン・低い角笛の3つ。4小節ごとに大地砕き、句の終わりに大落盤
       地鳴り 13〜16 ♭VImaj7–iv7–♭VII–V7/v（ブレイク）：太鼓が抜け、低い角笛の長い和音、坑道の奥から号令がこだまする。遠くで岩が落ちる
       行進 17〜24   1音上（ロの短調）。シンセの細かい音型が加わる
       頂 25〜32     ロの短調で、合唱が5声で旋律を全部、金管の和音、大落盤が2小節ごと。E7（イの短調の V）で頭へ
-    【ボスの入りと緊張】2026-11-12 開発者「切り替わった瞬間ボスだと分かるように、緊張感とリズムを」→ 全体に低い大弦の緊張の刻み（16分・3・3・2、主和音と属和音で半音上へ）。ブレイクでも刻みは小さく続く
+    【ボスの入りと緊張】2026-11-12 開発者「切り替わった瞬間ボスだと分かるように、緊張感とリズムを。一度きりの音ではなく、曲自体が大きく切り替わるように」→ 1小節目から全部が鳴る。全体に低い大弦の緊張の刻み（16分・3・3・2、主和音と属和音で半音上へ）。道中の「坑道の労働歌」（104・素直な8分の打ち分け）とテンポもリズムも違う。ブレイクでも刻みは小さく続く
     【この親方だけの楽器】大地砕きの戦鎚・落盤の岩・親方の号令"""
     import make_bgm as OB
     P = list(P_AMIN)
@@ -11389,21 +11389,19 @@ def bgm_boss_ch3_s4(p=None):
         root = chord(cn, 2)[0]
         up = 0 if b < 16 else 2
         march = sec in (1, 3, 4)
-        # 太鼓（前奏で一人ずつ・ブレイクで抜ける）
-        if march or (sec == 0 and b >= 1):
+        # 太鼓（1小節目から全部・ブレイクで抜ける）
+        if sec != 2:
             for q in range(4): m.kick('kick', st + q, d_kick(0.85 if q % 2 == 0 else 0.7)); m.add('orgd', st + q, p_mountain_drum(0.5 if q % 2 == 0 else 0.35), pan=0.0)
-        if march or (sec == 0 and b >= 1):
+        if sec != 2:
             for q in (0.5, 1.5, 2.5, 3.5): m.add('orgd', st + q, p_pick(0.3), pan=-0.75)
-        if march or b >= 1:
+        if sec != 2:
             for q in (0.75, 1.75, 2.75, 3.75): m.add('orgd', st + q, p_hammer(0.18), pan=0.75)
-        if march: m.add('fx', st, OB.timpani(root, 0.3), pan=0.0)
+        if sec != 2: m.add('fx', st, OB.timpani(root, 0.3), pan=0.0)
         # 大地砕き（区切りの頭と4小節ごと）・大落盤（句の終わり、頂では2小節ごと）
-        if b % 4 == 0 and sec != 2 and b > 0: m.add('fx', st, p_earth_hammer(0.9 if b in (4, 16, 24) else 0.75), pan=0.0)
-        # ボスの入りと緊張の刻み
-        if b == 0: _boss_lead_in(m, st, cf, 4)
-        if b == 1: _boss_arrive(m, st, chord(cn, 2)); m.add('fx', st, p_earth_hammer(0.95), pan=0.0)
-        _boss_ostinato(m, st, cf, 0.5 if b == 0 else 0.6 if sec == 2 else 1.0, cn in ('Am', 'E7', 'Bm', 'F#7'))
-        if march and (b % 4 == 3 or (sec == 4 and b % 2 == 1)) and b != 31: _rockfall(m, st + 2, 0.9 if sec == 4 else 0.8)
+        if b % 4 == 0 and sec != 2: m.add('fx', st, p_earth_hammer(0.9 if b in (0, 4, 16, 24) else 0.75), pan=0.0)
+        # 緊張の刻み（1小節目から）
+        _boss_ostinato(m, st, cf, 0.6 if sec == 2 else 1.0, cn in ('Am', 'E7', 'Bm', 'F#7'))
+        if sec != 2 and (b % 4 == 3 or (sec == 4 and b % 2 == 1)) and b != 31: _rockfall(m, st + 2, 0.9 if sec == 4 else 0.8)
         # ブレイク：遠くの岩と、低い角笛の長い和音
         if sec == 2:
             m.add('org2', st, v_deep_horn(cf[0], 3.8 * m.beat, 0.55), pan=0.0); m.add('org2', st, OB.horns(cf[1] * 2, 3.8 * m.beat, 0.2), pan=0.3)
@@ -11495,13 +11493,11 @@ def sketch_ch3_smith_a(p=None):
     mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
 
     def extra(m, b, st, cf, cn):
-        if b == 0: _boss_lead_in(m, st, cf, 4)
-        if b == 1: _boss_arrive(m, st, chord(cn, 2))
-        _boss_ostinato(m, st, cf, 0.5 if b == 0 else 1.0, cn in (prog[0], prog[6], prog[8], prog[14]))   # ボスの入りと緊張の刻み
+        _boss_ostinato(m, st, cf, 1.0, cn in (prog[0], prog[6], prog[8], prog[14]))   # ボスの入りと緊張の刻み
         t = [f * 4 for f in cf]
         for q, k in ((0, 0), (0.5, 2), (2.5, 1)): m.add('pluck', st + q, p_master_anvil(t[k], 0.5), pan=0.25)   # 名工が示す
-        for q in (1, 2, 3): m.add('orgd', st + q, p_hammer(0.3), pan=-0.5); m.add('orgd', st + q, p_mountain_drum(0.45), pan=0.0)   # 弟子たちが続く
-        m.add('orgd', st + 3.5, p_hammer(0.2), pan=0.5)
+        _forge_rhythm(m, st, cf, (1, 2, 3, 3.5))   # 弟子たちが向こう槌で続く（左右交互・金床で跳ねる）
+        for q in (1, 3): m.add('orgd', st + q, p_mountain_drum(0.4), pan=0.0)
         for q in (0, 2): m.kick('kick', st + q, d_kick(0.85))
         if b % 4 == 3: m.add('fx', st + 3.5, p_quench(0.45), pan=0.3)
         if b % 8 == 7: _shield_spin(m, st + 2, 0.9)
@@ -11526,17 +11522,14 @@ def sketch_ch3_smith_b(p=None):
     mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
 
     def extra(m, b, st, cf, cn):
-        if b == 0: _boss_lead_in(m, st, cf, 4)
-        if b == 1: _boss_arrive(m, st, chord(cn, 2))
-        _boss_ostinato(m, st, cf, 0.5 if b == 0 else 1.0, cn in (prog[0], prog[6], prog[8], prog[14]))   # ボスの入りと緊張の刻み
+        _boss_ostinato(m, st, cf, 1.0, cn in (prog[0], prog[6], prog[8], prog[14]))   # ボスの入りと緊張の刻み
         hot = b >= 8; k = 1.3 if hot else 1.0
         t = [f * 4 for f in cf]
         step = (1, 0.5, 1 / 3, 0.25)[b % 4]
         for i in range(int(round(4 / step))): m.add('pluck', st + i * step, p_master_anvil(t[i % 3], (0.3 + 0.1 * (b % 4)) * (1 if i % 2 == 0 else 0.7)), pan=0.25)
         m.kick('kick', st, d_kick(0.9)); m.kick('kick', st + 2.5, d_kick(0.7 * k))
-        for q in ((2,) if not hot else (1, 2, 3)): m.add('orgd', st + q, p_mountain_drum(0.45 * k), pan=0.0); m.add('orgd', st + q, p_hammer(0.25 * k), pan=-0.5)
-        if hot:
-            for q in (1.5, 3.5): m.add('orgd', st + q, p_hammer(0.2 * k), pan=0.5)
+        _forge_rhythm(m, st, cf, (1, 2, 3) if not hot else (1, 1.5, 2, 3, 3.5), (), k)   # 向こう槌（焼き入れの後は倍に）
+        m.add('orgd', st + 2, p_mountain_drum(0.45 * k), pan=0.0)
         if b % 4 == 0:
             m.add('fx', st, p_quench(0.55), pan=0.0); m.add('fx', st, p_earth_hammer(0.6 * k))
             harm_dwarf5(m, 'org2', st, chord(cn)[0], chord(cn), 0.5 * m.beat, 0.7, 'e', True)
@@ -11561,13 +11554,12 @@ def sketch_ch3_smith_c(p=None):
     mel = m1 + [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1]
 
     def extra(m, b, st, cf, cn):
-        if b == 0: _boss_lead_in(m, st, cf, 12, 0.5)
-        if b == 1: _boss_arrive(m, st, chord(cn, 2))
-        _boss_ostinato(m, st, cf, 0.5 if b == 0 else 1.0, cn in (prog[0], prog[6], prog[8], prog[14]), n=12, step=1, acc=(0, 3, 6, 8, 10), nb=(11,))   # ボスの入りと緊張の刻み
+        _boss_ostinato(m, st, cf, 1.0, cn in (prog[0], prog[6], prog[8], prog[14]), n=12, step=1, acc=(0, 3, 6, 8, 10), nb=(11,))   # ボスの入りと緊張の刻み
         t = [f * 4 for f in cf]
-        for i, q in enumerate((0, 3, 6, 9)): m.add('pluck', st + q, p_master_anvil(t[(0, 2, 1, 2)[i]], 0.5 if i % 2 == 0 else 0.4), pan=0.25)
+        _forge_rhythm(m, st, cf, (0, 3, 6, 9), (2, 5, 8, 11), 0.9)   # 名工の手槌が「カン」と示し、付点4分ごとに向こう槌
         for q in (0, 6): m.kick('kick', st + q, d_kick(0.85))
-        _work_hocket(m, st, 0.85, [('d', 0), ('p', 1), ('h', 2), ('d', 3), ('p', 4), ('h', 5), ('d', 6), ('p', 7), ('h', 8), ('d', 9), ('p', 10), ('h', 11)])
+        for q in (0, 6): m.add('orgd', st + q, p_mountain_drum(0.45), pan=0.0)
+        for q in (1, 4, 7, 10): m.add('orgd', st + q, p_pick(0.22), pan=-0.7)
         if b % 2 == 1: _shield_spin(m, st + 6, 0.9, 1.5)
         if b % 4 == 3: m.add('fx', st + 10.5, p_quench(0.45), pan=0.3)
         if b % 4 == 0: harm_dwarf5(m, 'org2', st + 9, chord(cn)[0], chord(cn), 1.2 * m.beat, 0.6, 'e', True)
@@ -11581,7 +11573,8 @@ def sketch_ch3_smith_c(p=None):
 
 
 # ━━━━━━━━━━ ボスの入り（2026-11-12 開発者「道中曲から切り替わった瞬間、ボスなんだなってわかりやすく曲調を変えて、ボスらしい緊張感と、リズムを持たせて」。これからのボス曲すべて）━━━━━━━━━━
-# ゲームは2秒かけて少しずつ切り替えるので、1小節目は迫ってくる前触れ（緊張の刻みが始まり、ティンパニの連打と刻む弦が大きくなる）、2小節目の頭（約2秒、切り替えが終わる所）で大きな一撃
+# 2026-11-12 開発者「切り替わった後に分かりやすく違う音を入れるのではなく、曲自体が大きく切り替わり、その曲自体の変化に気づけるのが理想。一度きりの音は入れない」
+# → 前触れや一撃は使わない。1小節目から曲の全部（太鼓・緊張の刻み・テンポ・拍子・調）がボスの曲として鳴り、道中の曲との違いで気づかせる
 # 緊張の刻み：低い弓の大弦が細かく、アクセントは 3・3・2（道中の曲の素直な刻みと違うリズム）。主和音と属和音では半音上（♭2）へ寄って緊張を作る
 def _boss_ostinato(m, st, cf, v=1.0, flat=False, n=16, step=0.25, acc=(0, 3, 6, 8, 11, 14), nb=(7, 15), track='orgd', pan=-0.2):
     """ボスの緊張の刻み（16分・3・3・2）。flat=True で nb の所を半音上へ、それ以外は1オクターブ上へ"""
@@ -11594,25 +11587,15 @@ def _boss_ostinato(m, st, cf, v=1.0, flat=False, n=16, step=0.25, acc=(0, 3, 6, 
         m.add(track, st + i * step, v_great_viol(f, step * 0.8 * m.beat, (0.6 if i in acc else 0.32) * v, 0.5), pan=pan)
 
 
-def _boss_lead_in(m, st, cf, beats=4, step=0.25):
-    """1小節目の前触れ：ティンパニの連打が大きくなり、刻む弦（トレモロ）がふくらむ"""
-    import make_bgm as OB
-    r = cf[0]
-    while r > hz('A2'): r /= 2
-    k = int(round(beats / step))
-    for i in range(k): m.add('fx', st + i * step, OB.timpani(r, 0.06 + 0.3 * (i / k) ** 1.5))
-    for j, f in enumerate((cf[0] * 2, cf[2] * 2)): m.add('org2', st, OB.tremolo(f, beats * m.beat, 0.22), pan=(-0.45, 0.45)[j])
-
-
-def _boss_arrive(m, st, cf, v=1.0):
-    """2小節目の頭の大きな一撃：強いキック・低いティンパニ・低い金管の和音の突き・大弦の根音・低い銅鑼"""
-    import make_bgm as OB
-    r = cf[0]
-    while r > hz('A2'): r /= 2
-    m.kick('kick', st, d_kick(1.0))
-    m.add('fx', st, OB.timpani(r, 0.6 * v)); m.add('fx', st, OB.gong(0.28 * v), pan=0.0)
-    _brass_chord(m, st, cf, 1.4 * m.beat, 0.5 * v)
-    m.add('orgd', st, v_great_viol(r, 1.8 * m.beat, 0.7 * v), pan=-0.2)
+def _forge_rhythm(m, st, cf, hits, taps=(), v=1.0):
+    """鍛冶のリズム：向こう槌（弟子2人が左右で交互に大槌を打ち下ろす「ガン」）と、槌が金床で跳ねる「チ・チ・チ」（だんだん小さく速く）、
+    名工の手槌が「ここを打て」と金床を軽く打つ「カン」（taps）。金属は名工の金床と同じく低く柔らかく"""
+    ring = cf[0] * 4; tap = cf[2] * 4
+    for i, q in enumerate(hits):
+        pn = (-0.55, 0.55)[i % 2]
+        m.add('orgd', st + q, p_hammer(0.32 * v), pan=pn); m.add('orgd', st + q, p_mountain_drum(0.16 * v), pan=pn * 0.5)   # 熱い鉄を打つ重さ
+        for dt, bv in ((0.11, 0.16), (0.19, 0.1), (0.25, 0.06)): m.add('pluck', st + q + dt / m.beat, p_master_anvil(ring, bv * v), pan=pn * 0.6)   # 金床で跳ねる
+    for q in taps: m.add('pluck', st + q, p_master_anvil(tap, 0.3 * v), pan=0.2)
 
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
