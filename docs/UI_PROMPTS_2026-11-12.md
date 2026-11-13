@@ -162,6 +162,6 @@ Match the attached reference gems exactly: each gem is a round cabochon set in a
 16. EMPTY
 ```
 
-## 取り込んだ後にやること（Claude 側）
-- `ItemCardView.GemFor` の対応を、上のファイル名に書き換える（今は近い宝石の使い回し）
+## 取り込み（2026-11-12 完了）
+- 2回目の生成（4枚）を切り出して `Assets/Resources/UI/Gems/` に入れ、`ItemCardView.GemFor` の対応を書き換えた（48x48。マゼンタ抜きは縁を半透明に）
 - 引退した宝石（triple・bounce・reflect・boomerang・multilock）は敵の武器の表示で使うので残す
