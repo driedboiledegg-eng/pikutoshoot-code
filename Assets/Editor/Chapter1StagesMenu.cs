@@ -53,7 +53,7 @@ public static class Chapter1StagesMenu
         // 門の前（森の外れ）：草まじりの土（2026-10-19）に、土の道の草・茂み・石
         GroundLayerSet gGate = Layers("Gate", 1103,
             Sprites($"{A}/ground_wild/L1_base", "wild_dirt"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
-            Sprites($"{A}/ground_road/L3_undergrowth", "road_bush"), Sprites($"{A}/ground_road/L4_decor"));
+            Sprites($"{A}/ground_road/L3_undergrowth", "road_bush"), Sprites($"{A}/ground_road/L4_decor", "road_decor"));   // ★ 2026-11-13 同じフォルダの5章の絵（c5_road_*）を混ぜない
         // 畑：あぜの草は土の道の草を使う
         GroundLayerSet gFarm = Layers("Farm", 1104,
             Sprites($"{A}/ground_farm/L1_base"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
@@ -61,9 +61,10 @@ public static class Chapter1StagesMenu
         GroundLayerSet gVillage = Layers("Village", 1105,
             Sprites($"{A}/ground_village/L1_base"), Sprites($"{A}/ground_village/L2_moss"),
             Sprites($"{A}/ground_village/L3_undergrowth"), Sprites($"{A}/ground_village/L4_decor"));
+        // ★ 2026-11-13 L1 は轍の道（road_ruts）だけ。road_ground（麦畑と石畳）は 10/18 にやめた絵だが、フォルダごと読むと戻ってしまい、森へ続く道に畑の区画が出ていた。L3・L4 も5章の c5_road_* を混ぜない
         GroundLayerSet gRoad = Layers("Road", 1106,
-            Sprites($"{A}/ground_road/L1_base"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
-            Sprites($"{A}/ground_road/L3_undergrowth"), Sprites($"{A}/ground_road/L4_decor"));
+            Sprites($"{A}/ground_road/L1_base", "road_ruts"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
+            Sprites($"{A}/ground_road/L3_undergrowth", "road_"), Sprites($"{A}/ground_road/L4_decor", "road_decor"));
         GroundLayerSet gDeep = Layers("Deep", 1107,
             Sprites($"{A}/ground_deep/L1_base"), Sprites($"{A}/ground_deep/L2_moss"),
             Sprites($"{A}/ground_deep/L3_undergrowth"), Sprites($"{A}/ground_deep/L4_decor"));

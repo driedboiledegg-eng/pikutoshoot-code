@@ -645,6 +645,8 @@ public class EnemyController : MonoBehaviour
     void SpawnDropEffects()
     {
         if (goldCoinPrefab == null || coinCount <= 0) return;
+        // ★ 2026-11-13 調査用：開始直後にコインが落ちている（門番のステージ）。誰がいつ落としたか
+        if (Time.timeSinceLevelLoad < 3f) Debug.Log($"コイン：{gameObject.name} が開始 {Time.timeSinceLevelLoad:0.0}秒で倒れた（HP {maxHP:0}、位置 {transform.position}）");
 
         GameObject coin = Instantiate(goldCoinPrefab, transform.position, Quaternion.identity);
         coin.transform.localScale *= 0.7f;
