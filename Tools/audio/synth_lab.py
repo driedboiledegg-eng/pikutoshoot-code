@@ -15311,6 +15311,75 @@ def sketch_ch6_merc_b2(p=None):
     return image(150, 4, prog, [], cfg, extra)
 
 
+def _all_strike_c6(m, q, cn, v=1.0):
+    """6章の総打ち：大太鼓・大剣・アコーディオンの和音・ガットギター・傭兵の「ハッ！」が同時に（区切りの終わりで止まる時）"""
+    m.add('fx', q, p_davul('boom', 0.75 * v), pan=0.0); m.add('fx', q, p_greatsword(0.5 * v), pan=-0.2)
+    r = _c6_ro(cn)
+    for f, pn in ((r[0] * 2, -0.2), (r[1] * 2, 0.0), (r[2] * 2, 0.2)): m.add('org1', q, v_musette(f, 0.6 * m.beat, 0.35 * v), pan=pn)
+    _rasgueado(m, q, cn, 0.8 * v, True, -0.4); _merc_shout(m, q, cn, 1.0 * v, int(q))
+
+
+@song('bgm_boss_ch6_s4')
+def bgm_boss_ch6_s4(p=None):
+    """傭兵の誇り（6章ステージ4・傭兵の酒場のボス「実力主義の幹部（人間・大剣）」と「少数精鋭の幹部（エルフ・長槍）」）：イの短調→ロの短調・150・4拍子・36小節（約58秒）。2026-11-12 仕上げ。
+    試作3つ（力と技・傭兵の誇り・大剣と長槍）の後、開発者「B をもう少し調和のとれた感じに」→ B2（2人の旋律をハモらせる）→「いい感じ。ただ少数精鋭側の弾くような音が実力主義の音をかき消してしまうので気をつけて」→
+      実力主義＝ブズーキが旋律を前に（左寄り・大きく）、少数精鋭＝マンドリンは長い音だけトレモロで、すぐ下の和音の音を小さく寄り添う（右寄り）。長槍の駆け上がりも小さく、右の奥で
+    【ボスの入り】1小節目から全部（大太鼓の 3・3・2・大剣・緊張の刻み・ブズーキの動機）。道中の「金貨の市場」（ニ・156）と調も速さも違う。一度きりの音は入れない
+    【進行と感情】
+      名乗り 1〜4     i–i–♭VI–V7：大剣が薙ぎ、ブズーキが動機を
+      誇り 5〜12      i–iv–♭VII–♭III–♭VI–iv–V7–V7：2人がハモる旋律、アコーディオンが和音でつなぐ
+      間合い 13〜16   ♭VI–iv–♭VI–V7：少し引く。大剣の小節と長槍の小節が交代し、掛け声。16小節目に皆で打って止まる
+      腕前 17〜24     1音上（ロの短調）：旋律にアコーディオンが1オクターブ上で重なる
+      頂 25〜32       押す：大剣と槍が毎小節、2小節ごとに掛け声。32小節目に皆で打って止まる
+      締め 33〜36     ♭VI–♭VII–(イの短調の ♭VI)–V7：長い音で頭へ
+    【2人だけの楽器】大剣・長槍・傭兵団の大太鼓・傭兵の掛け声"""
+    import make_bgm as OB
+    H = C6B4_PROG_H; H2 = [_tpc(c, 2) for c in H]
+    prog = ['Am', 'Am', 'F', 'E7'] + H + ['F', 'Dm', 'F', 'E7'] + H2 + H2 + ['G', 'A', 'F', 'E7']
+    m1 = C6B4_MEL_H; m2 = [(q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def duo(m, q, f, l, k=1.0, octave=False):
+        tones = chord(prog[int(q // 4)])
+        m.add('lead', q, p_bouzouki(f, 0.75 * k), pan=-0.25)   # 実力主義：前に
+        if l >= 1: _mando_roll(m, q, _tone_below(f, tones), l * 0.9, 0.24 * k, 0.4, 'org2')   # 少数精鋭：長い音だけ、下で小さく
+        m.add('org1', q, v_musette(f / 2, l * m.beat * 0.92, 0.34 * k), pan=0.0)
+        if octave: m.add('org1', q, v_musette(f, l * m.beat * 0.92, 0.22 * k), pan=0.1)
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 16 else 3 if b < 24 else 4 if b < 32 else 5
+        r = _c6_ro(cn); pull = sec == 2
+        for q in ((0, 2) if pull else (0, 1.5, 3)): m.add('fx', st + q, p_davul('boom', 0.55 if q == 0 else 0.4), pan=0.0)
+        for q in (1, 3): m.add('fx', st + q, p_davul('tak', 0.2), pan=0.2)
+        for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_darbuka_c('ka', 0.12 if sec < 4 else 0.16), pan=0.4)
+        _boss_ostinato(m, st, cf, 0.6 if not pull else 0.7, False)
+        for q in ((0, 2) if pull else (0, 1.5, 3)): _rasgueado(m, st + q, cn, 0.45, True, -0.45)
+        m.add('orgd', st, p_upright_pizz(r[0], 0.6), pan=0.0); m.add('orgd', st + 2, p_upright_pizz(r[2], 0.45), pan=0.0)
+        m.add('org1', st, v_musette(r[1] * 2 if r[1] * 2 <= hz('C5') else r[1], 3.9 * m.beat, 0.24), pan=0.3); m.add('org1', st, v_musette(r[2] * 2 if r[2] * 2 <= hz('C5') else r[2], 3.9 * m.beat, 0.2), pan=-0.3)
+        hi = [f * 4 if f * 4 <= hz('G5') else f * 2 for f in (cf[1], cf[2])]
+        for j, f in enumerate(hi): m.add('pluck', st, OB.tremolo(f, 3.9 * m.beat, 0.04 + 0.025 * (b % 4)), pan=(-0.5, 0.5)[j])   # 高い弦のふくらみ
+        sword = (b % 2 == 0) if sec in (0, 1, 3, 5) else (b % 2 == 0) if pull else True
+        spear = (b % 4 == 3) if sec in (1, 3) else (b % 2 == 1) if pull else sec == 4
+        if sword: m.add('fx', st, p_greatsword(0.5), pan=-0.3)
+        if spear: _spear_run(m, st + 2, cn, 8, 0.25, 0.45 if sec != 2 else 0.6); m.add('fx', st + 3.5, p_spear(0.4), pan=0.4)
+        if (pull and b % 2 == 1) or (sec == 4 and b % 2 == 1) or (sec == 3 and b % 4 == 3): _merc_shout(m, st + 3, cn, 0.9, b)
+        if b in (3, 11, 23, 35):
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, p_davul('tak', 0.12 + 0.04 * i), pan=0.15)
+        if b in (15, 31): _all_strike_c6(m, st + 3, cn, 0.85)
+        if b == 0:
+            for q, nn, l in m1:
+                if q < 8: duo(m, q, hz(nn), l, 0.9)
+            for q, nn, l in ((8, 'C5', 2), (10, 'A4', 2), (12, 'B4', 2), (14, 'G#4', 2)): duo(m, q, hz(nn), l, 0.9)
+            for q, nn, l in m1: duo(m, 16 + q, hz(nn), l, 1.0)
+            for q, nn, l in m2: duo(m, 64 + q, hz(nn), l, 1.1, True)
+            for q, nn, l in m2: duo(m, 96 + q, hz(nn), l, 1.2, True)
+            for q, nn, l in ((128, 'B4', 4), (132, 'C#5', 4), (136, 'C5', 2), (138, 'A4', 2), (140, 'G#4', 2), (142, 'B4', 2)): duo(m, q, hz(nn), l, 1.1, True)
+
+    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.4, fx=0.62, lead=0.88, org2=0.55)); cfg.update(p or {})
+    m, x = image(150, 4, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 4, 12, 16, 24, 32])
+    return m, _section_gain(m, x, [(12, 16, -1.5), (24, 32, 1.0)])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
