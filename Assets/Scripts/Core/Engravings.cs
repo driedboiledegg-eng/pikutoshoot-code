@@ -87,6 +87,9 @@ public static class Engravings
         if (item.engravings == null || item.engravings.Length != Slots) item.engravings = Resize(item.engravings);
         for (int i = 0; i < Slots; i++)
             if (item.engravings[i] != null && item.engravings[i].effectType == UniqueEffectType.None) item.engravings[i] = null;
+        // ★ 2026-11-13 追い撃ちを3割→5割に変えた。前のセーブの値を上げる
+        for (int i = 0; i < Slots; i++)
+            if (item.engravings[i] != null && item.engravings[i].effectType == UniqueEffectType.FollowShot && item.engravings[i].effectValue < 0.5f) item.engravings[i].effectValue = 0.5f;
     }
 
     public static bool IsOpen(InventoryItem item, int slot)
@@ -304,7 +307,7 @@ public static class Engravings
             case UniqueEffectType.ExtraSlash: e.effectValue = 1f; break;
             case UniqueEffectType.Chain: e.effectValue = 1f; e.duration = 0.5f; break;        // 1回・5割
             case UniqueEffectType.Homing: e.effectValue = 3f; break;
-            case UniqueEffectType.FollowShot: e.effectValue = 0.3f; break;
+            case UniqueEffectType.FollowShot: e.effectValue = 0.5f; break;
             case UniqueEffectType.SideShot: e.effectValue = 0.3f; break;
             case UniqueEffectType.Retarget: e.effectValue = 1f; break;
             case UniqueEffectType.ShieldBreak: e.effectValue = 2f; break;
@@ -835,7 +838,7 @@ public static class Engravings
             case UniqueEffectType.Reflect: return "敵の弾をはね返す";
             case UniqueEffectType.Boomerang: return "弾が手元に戻ってきて、帰りも当たる";
             case UniqueEffectType.MultiLock: return "何体もの敵を同時に狙う";
-            case UniqueEffectType.FollowShot: return "当てた直後、同じ敵へ3割の威力の小さな弾を1発";
+            case UniqueEffectType.FollowShot: return "撃った少し後に、5割の威力の弾をもう1発同じ敵へ";
             case UniqueEffectType.SideShot: return "撃つたびに、3割の威力の弾を左右斜めに1発ずつ同時に出す";
             case UniqueEffectType.Retarget: return defense ? "狙った弾を外した守りの弾が、1回だけ近くの別の弾へ向き直る" : "外した弾が射程の終わりで1回だけ、いちばん近い敵へ向き直る";
             case UniqueEffectType.ShieldBreak: return melee ? "相手の盾に受け止められた時、盾に対して攻撃力2倍で削り、抜けた分は半分で当たる" : "敵の守りの弾と相殺する時だけ、弾の力を2倍で削り合う。抜けた分は半分で当たる";

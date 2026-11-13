@@ -170,7 +170,20 @@ public class RangedWeapon : WeaponBase
         FireProjectile(target, damage * sideShot, defenseBreakRate, bulletScale * 0.85f, -25f, isCritical);
         FireProjectile(target, damage * sideShot, defenseBreakRate, bulletScale * 0.85f, 25f, isCritical);
     }
+    // ★ 2026-11-13 刻印「追い撃ち」（攻撃）：撃った少し後に、5割の威力の弾をもう1発同じ敵へ（当たらなくても出る。2連射の弱い版）
+    float follow = weaponType == WeaponType.Attack && holdSource == null ? EngraveRuntime.Value(effects, UniqueEffectType.FollowShot, 0f) : 0f;
+    if (follow > 0f && target != null)
+        StartCoroutine(FireFollowShot(target, damage * follow, defenseBreakRate, bulletScale, isCritical));
 }
+
+    System.Collections.IEnumerator FireFollowShot(GameObject target, float damage, float defenseBreakRate, float bulletScale, bool isCritical)
+    {
+        yield return new WaitForSeconds(0.15f);
+        GameObject t = target != null ? target : currentTarget;   // 狙った敵が倒れていたら、今の狙い
+        if (t == null) yield break;
+        PlayFireRelease();
+        FireProjectile(t, damage, defenseBreakRate, bulletScale, 0f, isCritical);
+    }
 
     System.Collections.IEnumerator FireBurst(GameObject target, int count, float interval,
         float damage, float defenseBreakRate, float bulletScale, bool isCritical)

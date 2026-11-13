@@ -169,7 +169,6 @@ public class WeaponProjectile : MonoBehaviour
     bool fragmentChild, trailInit;                           // ★ 2026-11-09 星屑の礫・彗星の杖
     // ★ 2026-11-12 刻印の作り直し：狙い直し・追い消し（1回）、追い撃ちの子弾、守りの連鎖（1回）、粘り（1回）、静止（遅くなる）
     bool retargeted, chainedGuard, tenacityUsed;
-    [HideInInspector] public bool followChild;
     float slowUntil, slowMul = 1f;
     float SpeedMul => Time.time < slowUntil ? slowMul : 1f;
     public void Slow(float mul, float seconds) { slowMul = Mathf.Min(mul, Time.time < slowUntil ? slowMul : 1f); slowUntil = Time.time + seconds; }
@@ -656,7 +655,6 @@ public class WeaponProjectile : MonoBehaviour
                 if (!isEnemyProjectile)
                 {
                     EngraveRuntime.OnHit(uniqueEffects, source, LauncherWeapon, enemy, perHitDamage, transform.position);
-                    if (!followChild && !enemy.IsDeadNow && HasEffect(UniqueEffectType.FollowShot)) FollowShot(enemy, perHitDamage * GetEffectValue(UniqueEffectType.FollowShot, 0.3f));
                     // 貫通（刻印）：倒した時だけ、余った攻撃力を持ち越して進む。倒せなければ止まる（forcePenetrate は今まで通り全部貫く）
                     if (isPenetrating && !forcePenetrate && HasEffect(UniqueEffectType.Penetrate))
                     {
@@ -1240,32 +1238,6 @@ bool CheckReflect(WeaponProjectile proj)
         Steer(to - transform.position, 1000f);
         SkillFx.Burst(transform.position, 0.2f, 0.9f, new Color(1f, 0.95f, 0.7f, 0.6f), 0.2f, SkillFx.Glow);
         return true;
-    }
-
-    // ★ 2026-11-12 追い撃ち：当てた直後、同じ敵へ小さな弾を1発（この弾の絵のまま小さく。刻印は引き継がない）
-    // ★ 2026-11-13 本体の弾は当たった同じフレームで消えるので、待つのは子の弾の側で行う（前はコルーチンが消滅と一緒に止まり、一度も出ていなかった）
-    void FollowShot(EnemyController enemy, float dmg)
-    {
-        Vector3 from = enemy.transform.position - (Vector3)(moveDirection * 1.2f);
-        GameObject g = Instantiate(gameObject, from, Quaternion.identity);
-        WeaponProjectile wp = g.GetComponent<WeaponProjectile>();
-        if (wp == null) { Destroy(g); return; }
-        wp.element = element; wp.weaponType = weaponType; wp.isEnemyProjectile = false;
-        wp.uniqueEffects = new List<UniqueEffect>(); wp.followChild = true; wp.source = source; wp.launcherTransform = launcherTransform;
-        wp.maxDistance = 4f; wp.blockMultiplier = blockMultiplier; wp.hitFeel = 0.3f;
-        g.transform.localScale = transform.localScale * 0.6f;
-        wp.StartCoroutine(wp.FollowShotLaunch(enemy, dmg, Mathf.Max(6f, speed)));
-    }
-
-    IEnumerator FollowShotLaunch(EnemyController enemy, float dmg, float spd)
-    {
-        Collider2D[] cols = GetComponentsInChildren<Collider2D>();
-        foreach (Collider2D c in cols) c.enabled = false;   // 待っている間は何にも触れない
-        speed = 0f; moveDirection = Vector2.zero;
-        yield return new WaitForSeconds(0.08f);
-        if (enemy == null || enemy.IsDeadNow) { Destroy(gameObject); yield break; }
-        foreach (Collider2D c in cols) if (c != null) c.enabled = true;
-        Launch(enemy.transform.position - transform.position, dmg, 0f, spd);
     }
 
     Transform FindNearestEnemyTransform()
