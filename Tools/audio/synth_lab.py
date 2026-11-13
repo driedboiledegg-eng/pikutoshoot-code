@@ -16580,8 +16580,8 @@ def _c7_name(ch):
     return nm + ('m' if t == 3 else 'dim' if t == 3 and False else '')
 
 
-def _c7_old(name, plan, bpm, beats, layer, db=-5.0, p=None):
-    """前の曲を新しい楽器で書き出し、新しい音の層（layer）を同じ長さで重ねる"""
+def _c7_old(name, plan, bpm, beats, layer, db=-5.0, p=None, lp=None, width=1.0):
+    """前の曲を新しい楽器で書き出し、新しい音の層（layer）を同じ長さで重ねる。lp＝前の曲の高い所を丸める（Hz）、width＝前の曲の左右の広がり（1.0＝そのまま）"""
     import make_bgm as OB
     sw = _c7_swap(); saved = {k: getattr(OB, k) for k in sw}
     try:
@@ -16593,6 +16593,9 @@ def _c7_old(name, plan, bpm, beats, layer, db=-5.0, p=None):
     cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.1)); cfg.update(p or {})
     m, xl = image(bpm, beats, prog, [], cfg, lambda m_, b, st, cf, cn: layer(m_, b, st, plan[b], cn))
     n = min(len(xo), len(xl)); xo = xo[:n]; xl = xl[:n]
+    if lp: xo = np.stack([lowpass(lowpass(xo[:, c], lp, 0.7), lp, 0.7) for c in range(2)], 1)
+    if width != 1.0:
+        mid = xo.mean(1); side = (xo[:, 0] - xo[:, 1]) / 2 * width; xo = np.stack([mid + side, mid - side], 1)
     lo = sfxlib.loudness(xo.mean(1), win=0.4, phone=True); ll = sfxlib.loudness(xl.mean(1), win=0.4, phone=True)
     g = 10 ** ((lo + db - ll) / 20)
     return m, xo + xl * g
@@ -17068,6 +17071,182 @@ def bgm_boss_ch7_s4(p=None):
     開発者の注文の流れ：前の曲「狙いと一撃」→ 試作3つ（狙いと一撃・弓と棍棒・砂塵の決闘）→「射手と棍棒の隙のない連携、臨場感・激戦感を」→ 試作3つ（引き絞りと一撃・隙のない連携・曲射の嵐）→「ボス戦らしい盛り上がる曲に」→ D
     【2人だけの楽器】弓の引き絞り・曲がる矢・矢の一斉射・巨大な棍棒"""
     return sketch_ch7_hunt_d(p)
+
+
+# ━━━━━━━━━━ 7章ステージ8のボス「鉄破の鍛冶王」と「砂海の賢者」（この大陸のそれぞれの分野の頂点）の試作（2026-11-13）━━━━━━━━━━
+# 前の曲「砂海の蜃気楼」（make_bgm.py）：ロの短調（ドとミ♯の不思議な色）・うねる速い3拍子（192）。賢者＝ダルシマー3つとリュート2つのずれる音型（蜃気楼）・エルフの笛、鍛冶王＝金床3度と金管の角笛（ドワーフ）。
+# 2026-11-10 開発者の注文：ボスは楽器を変え、ドワーフらしい金属の音とエルフらしい森の音を、7章の土台（足踏み・手拍子・割れ目太鼓・唸る木の筒）で。道中の「密林の合図」（ニのドリア・126）から2秒で入れ替わる
+# 2人だけの楽器：鉄破の槌（p_iron_breaker）・ドワーフの戦角笛（v_dwarf_war_horn）・賢者の声（v_sage_voice）・砂のオカリナ（v_sand_ocarina）。金属は低く柔らかく、どれも 3.5kHz より上を作らない
+def p_iron_breaker(f=hz('E3'), vel=1.0):
+    """鉄破の槌：鍛冶王が鉄を砕く重い一撃。低い金属の響き（低く柔らかく）と、鈍い衝撃"""
+    while f > hz('A3'): f /= 2
+    n = int(1.0 * SR); t = np.arange(n) / SR
+    x = sum(np.sin(2 * np.pi * f * r * t) * np.exp(-t / d) * a for r, d, a in ((1.0, 0.6, 1.0), (2.4, 0.25, 0.5), (3.9, 0.1, 0.25)) if f * r <= 3000)
+    x += np.sin(2 * np.pi * np.cumsum(60 * (1 + 0.6 * np.exp(-t / 0.02))) / SR) * np.exp(-t / 0.15) * 0.8 + bp(noise(n), 300, 1500) * np.exp(-t / 0.012) * 0.4
+    return tame(lowpass(lowpass(x * np.clip(t / 0.002, 0, 1), 2200, 0.7), 2400, 0.7), 6) / 1.6 * vel
+
+
+def v_dwarf_war_horn(f, dur, vel=1.0):
+    """ドワーフの戦角笛：低くうなる太い金管（D4 まで・少しざらつく）"""
+    while f > hz('D4'): f /= 2
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    g = f * (1 + 0.003 * np.sin(2 * np.pi * 5 * t))
+    ph = 2 * np.pi * np.cumsum(g) / SR
+    x = sum(np.sin(k * ph) / k ** 0.9 for k in range(1, 16) if f * k <= 3000) * (1 + 0.08 * np.sin(2 * np.pi * 28 * t))
+    env = adsr(n, 0.06, 0.2, 0.9, 0.2, dur)
+    y = lowpass(x, 400 + 1400 * env, 0.8) * env
+    y = tame(lowpass(lowpass(y, 2200, 0.7), 2400, 0.7), 7)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def v_sage_voice(f, dur, vel=1.0, seed=0):
+    """賢者の声：砂海の賢者が呪文を唱える、息の多い不思議な声（E5 まで・ゆっくり揺れる）"""
+    while f > hz('E5'): f /= 2
+    rg = np.random.default_rng(seed)
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    g = f * (1 + 0.007 * np.sin(2 * np.pi * 3.2 * t + rg.uniform(0, 6)))
+    ph = 2 * np.pi * np.cumsum(g) / SR
+    x = np.sin(ph) + np.sin(2 * ph) * 0.35 + np.sin(3 * ph) * 0.12
+    y = bp(x, 300, 1100) + lowpass(x, 300, 0.7) * 0.4 + bp(rg.standard_normal(n), 600, 1800) * 0.06
+    y = lowpass(lowpass(y, 2000, 0.7), 2200, 0.7) * adsr(n, 0.25, 0.3, 0.9, 0.35, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def v_sand_ocarina(f, dur, vel=1.0):
+    """砂のオカリナ：土を焼いた笛の、丸く温かい音（息が少し・G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int((dur + 0.2) * SR); t = np.arange(n) / SR
+    g = f * (1 + 0.004 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.2) / 0.3, 0, 1))
+    ph = 2 * np.pi * np.cumsum(g) / SR
+    x = np.sin(ph) + np.sin(2 * ph) * 0.08 + bp(noise(n), 500, 1600) * 0.025 * (1 + 2 * np.exp(-t / 0.05))
+    return lowpass(lowpass(x * adsr(n, 0.05, 0.1, 0.9, 0.12, dur), 2200, 0.7), 2400, 0.7) * vel
+
+
+def _smith_three(m, q, cn, v=1.0, horn=True):
+    """鍛冶王が3度打ち下ろす（カン・カン・カーン）：鉄破の槌・足踏み・低い割れ目太鼓、最後に戦角笛が和音で吠える"""
+    r = chord(cn, 2)
+    for k, dq in enumerate((0, 0.5, 1.0)):
+        m.add('fx', q + dq, p_iron_breaker(r[0] * 2, (0.45, 0.5, 0.62)[k] * v), pan=0.15)
+        m.add('fx', q + dq, p_stomp((0.4, 0.45, 0.55)[k] * v, int(q * 10) + k), pan=0.0)
+        m.add('fx', q + dq, p_island_log(r[0], 0.35 * v), pan=0.0)
+    if horn:
+        for j, f in enumerate(chord(cn, 3)): m.add('org1', q + 1.0, v_dwarf_war_horn(f, 1.6 * m.beat, 0.4 * v * (1.0 if j == 0 else 0.8)), pan=(-0.2, 0.0, 0.2)[j])
+
+
+def _mirage(m, st, cn, beats, v=1.0, step=None):
+    """賢者の蜃気楼：砂のオカリナが3つ、木琴が2つの、ずれる音型でゆらめく"""
+    t3 = sorted(chord(cn, 4)); t2 = sorted(chord(cn, 4) + [chord(cn, 5)[0]])
+    for i in range(int(beats)): m.add('pluck', st + i, v_sand_ocarina(t3[(0, 2, 1)[i % 3]], 0.7 * m.beat, 0.22 * v), pan=0.3)
+    for i in range(int(beats * 2 / 3)): m.add('pluck', st + i * 1.5, p_balafon(t2[(1, 3, 0, 2)[i % 4]], 0.28 * v), pan=-0.3)
+
+
+@song('sketch_ch7_forge_a')
+def sketch_ch7_forge_a(p=None):
+    """A 砂海の蜃気楼（前の曲を7割）：前の曲の旋律・和音・区切り・リズム（ロの短調・うねる速い3拍子 192）をそのまま、7章の部分（足踏み・手拍子・割れ目太鼓・唸る木の筒）を新しい楽器に。
+    新しい音：鍛冶王の3度打ちに鉄破の槌と戦角笛、賢者の区切りに賢者の声と砂のオカリナ"""
+    import make_bgm as OB
+    plan = [OB.B78_PROG[(b // 2) % 8] for b in range(64)]
+
+    def layer(m, b, st, ch, cn):
+        r = hz(ch[0])
+        smith = (24 <= b < 32 or b >= 56) and b % 2 == 1 or (not (24 <= b < 32 or b >= 56) and b % 4 == 3)
+        if smith:
+            for k in range(3): m.add('fx', st + k, p_iron_breaker(r * 2, (0.45, 0.5, 0.62)[k]), pan=0.15)
+            m.add('org1', st + 2, v_dwarf_war_horn(r * 2, 1.4 * m.beat, 0.4), pan=0.0)
+        if (8 <= b < 24 or 32 <= b < 48) and b % 4 == 0: m.add('org2', st, v_sage_voice(hz(ch[2]) * 2, 11.6 * m.beat, 0.45, b), pan=-0.2)
+        if 8 <= b < 24 and b % 2 == 0: m.add('pluck', st, v_sand_ocarina(hz(ch[1]) * 4, 2.8 * m.beat, 0.25), pan=0.3)
+
+    return _c7_old('bgm_boss_ch7_s8', plan, 192, 3, layer, -6.0, p, lp=5500, width=0.6)
+
+
+C7F_PROG = ['Bm', 'C', 'Bm', 'A', 'G', 'C', 'F#', 'Bm']   # 前の曲の和音（1小節ずつ）
+C7F_HOOK = [(0, 'F#5', 1.5), (1.5, 'D5', .5), (2, 'B4', 1), (3, 'F#5', 1), (4, 'G5', 1.5), (5.5, 'E5', .5), (6, 'C5', 2),
+            (8, 'F#5', 1), (9, 'E#5', .5), (9.5, 'F#5', .5), (10, 'D5', 2), (12, 'E5', 1.5), (13.5, 'C#5', .5), (14, 'A4', 2),
+            (16, 'B4', 1), (17, 'D5', 1), (18, 'G5', 1.5), (19.5, 'F#5', .5), (20, 'E5', 1), (21, 'G5', 1), (22, 'C5', 2),
+            (24, 'C#5', 1), (25, 'F#5', 1), (26, 'A#4', 1), (27, 'C#5', 1), (28, 'D5', 1.5), (29.5, 'C#5', .5), (30, 'B4', 2)]   # 鉄と砂の主題（前の賢者の旋律 ファ♯–ソ–ファ♯–ミ♯ から）
+
+
+def _forge_hook(m, q, f, l, tones, k=1.0):
+    """主題を3つで：砂のオカリナと木琴（賢者・前）・戦士たちの合唱（すぐ下でハモる）・長い音はドワーフの戦角笛が下で（鍛冶王）"""
+    d = l * m.beat * 0.92
+    m.add('lead', q, v_sand_ocarina(f, d, 0.2 * k), pan=0.1); m.add('lead', q, p_balafon(f, 0.5 * k), pan=0.15)
+    m.add('org2', q, v_warrior_chant(_tone_below(f, tones) / 2, d, 0.32 * k, int(q * 4), 'o'), pan=0.25)
+    if l >= 2: m.add('org1', q, v_dwarf_war_horn(f / 2, d, 0.42 * k), pan=-0.15)
+
+
+@song('sketch_ch7_forge_b')
+def sketch_ch7_forge_b(p=None):
+    """B 鉄と砂の決戦（盛り上がるボス曲）：ロの短調→嬰ハの短調・160・4拍子・36小節（54秒）。ステージ4「決戦」と同じく、耳に残る主題・溜めと解放・最後の転調で。
+    主題は前の賢者の旋律から（オカリナと木琴・合唱・戦角笛）、低い割れ目太鼓の 3・3・2、賢者の蜃気楼（3つと2つのずれる音型）、4小節ごとに鍛冶王の3度打ちと戦角笛。
+    開戦 1〜4 → 主題 5〜12 → 蜃気楼 13〜16（溜め：賢者の声が重なり、音型が速く、鍛冶王の槌が少しずつ速まる → 16小節目に3度打ちで止まる）→ 主題 17〜24（鍛冶王が前に：戦角笛が旋律）→ 最高潮 25〜32（1音上）→ 締め 33〜36"""
+    H = C7F_PROG; H2 = [_tpc(c, 2) for c in H]
+    prog = ['Bm', 'C', 'A', 'F#'] + H + ['G', 'C', 'G', 'F#'] + H + H2 + ['Bm', 'G', 'C', 'F#']
+    h2 = [(q, _tpn(nn, 2), l) for q, nn, l in C7F_HOOK]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 16 else 3 if b < 24 else 4 if b < 32 else 5
+        build = sec == 2
+        _hunt_ostinato(m, st, cn, 0.8 if build else 1.0 if sec < 4 else 1.15)
+        _mirage(m, st, cn, 4, 1.3 if build else 0.8)
+        if not build:
+            for q in (0, 2): m.add('fx', st + q, p_stomp(0.5, b * 2 + q), pan=0.0)
+            for q in (1, 3): m.add('fx', st + q, p_warrior_clap(0.38, b * 2 + q), pan=0.1)
+            m.add('fx', st, p_bone_hide_drum(0.45), pan=0.0)
+            if b % 4 == 3 or sec == 4 and b % 2 == 1: _smith_three(m, st + 2, cn, 1.0)
+            if sec == 5: _smith_three(m, st + 2, cn, 1.05)
+        else:
+            m.add('org2', st, v_sage_voice(chord(cn, 4)[0], 3.9 * m.beat, 0.4 + 0.06 * (b - 12), b), pan=-0.2)
+            for i in range(b - 11): m.add('fx', st + i * 4 / (b - 11), p_iron_breaker(chord(cn, 2)[0] * 2, 0.35 + 0.05 * i), pan=0.15)   # 槌が少しずつ速まる
+            if b == 15: _smith_three(m, st + 2, cn, 1.15)
+        if b in (3, 11, 23, 31):
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, p_bone_hide_drum(0.2 + 0.05 * i), pan=0.1)
+        if b % 4 == 0: m.add('org1', st, v_didgeridoo(hz('B1'), 15.6 * m.beat, 0.15, b), pan=0.0)
+        if b == 0:
+            for q, nn, l in [r for r in C7F_HOOK if r[0] < 8] + [(8, 'E5', 2), (10, 'C#5', 2), (12, 'C#5', 2), (14, 'A#4', 2)]: _forge_hook(m, q, hz(nn), l, chord(prog[int(q // 4)]), 0.95)
+            for q, nn, l in C7F_HOOK: _forge_hook(m, 16 + q, hz(nn), l, chord(prog[int((16 + q) // 4)]), 1.0)
+            for q, nn, l in C7F_HOOK:
+                Q = 64 + q; m.add('lead', Q, v_dwarf_war_horn(hz(nn) / 2, l * m.beat * 0.92, 0.4), pan=0.0); _forge_hook(m, Q, hz(nn), l, chord(prog[int(Q // 4)]), 0.8)
+            for q, nn, l in h2: _forge_hook(m, 96 + q, hz(nn), l, chord(prog[int((96 + q) // 4)]), 1.2)
+            for q, nn, l in ((128, 'F#5', 4), (132, 'G5', 4), (136, 'E5', 4), (140, 'C#5', 2), (142, 'A#4', 2)): _forge_hook(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.1)
+
+    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.25, lead=0.55, fx=0.55)); cfg.update(p or {})
+    m, x = image(160, 4, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 4, 12, 16, 24, 32], limit=4.0)
+    return m, _section_gain(m, x, [(12, 15, -2.0), (24, 32, 1.0)])
+
+
+@song('sketch_ch7_forge_c')
+def sketch_ch7_forge_c(p=None):
+    """C 槌と蜃気楼：ロの短調・12拍の刻み（12/8・8分＝324）・16小節（約36秒）。7章の「3と2の重なり」で2人を：
+    鍛冶王＝3つ割り（付点4分ごとに鉄破の槌が打ち下ろされ、4つ目で戦角笛）、賢者＝2つ割り（付点2分ごとに賢者の声が蜃気楼を立て、オカリナが2つの音型でゆらめく）。
+    旋律は前の賢者の旋律を付点4分で（オカリナと賢者の声）。9小節目から鍛冶王の戦角笛が旋律を受け継ぎ、13小節目から2人が一緒に"""
+    import make_bgm as OB
+    prog = [OB.B78_PROG[(b // 2) % 8] for b in range(16)]
+    pn = [_c7_name(ch) for ch in prog]
+    sage = [(q * 3, nn, l * 3) for q, nn, l in OB.B78_SAGE]
+    smith = [(q * 3, nn, l * 3) for q, nn, l in OB.B78_SMITH]
+
+    def extra(m, b, st, cf, cn):
+        r = chord(cn, 2)[0]; both = b >= 12
+        for q in C7_BELL: m.add('fx', st + q, p_island_log(r * 2 * (1.5 if q in (4, 9) else 1), 0.34 if q in (0, 7) else 0.22), pan=-0.25)
+        for q in (0, 3, 6, 9): m.add('fx', st + q, p_iron_breaker(r * 2, 0.4 if q else 0.55), pan=0.15); m.add('fx', st + q, p_stomp(0.42, b * 4 + q), pan=0.0)   # 3つ割り
+        if b % 2 == 1: m.add('org1', st + 9, v_dwarf_war_horn(r * 2, 2.8 * m.beat, 0.4), pan=0.0)
+        for q in (0, 6): m.add('org2', st + q, v_sage_voice(chord(cn, 4)[2], 5.6 * m.beat, 0.38, b * 2 + q), pan=-0.2)   # 2つ割り
+        t2 = sorted(chord(cn, 4))
+        for i in range(8): m.add('pluck', st + i * 1.5, v_sand_ocarina(t2[(0, 2, 1, 2)[i % 4]], 1.2 * m.beat, 0.2), pan=0.3)
+        for q in (3, 9): m.add('fx', st + q, p_warrior_clap(0.36, b * 2 + q), pan=0.1)
+        if b % 4 == 3: _smith_three(m, st + 9, cn, 1.0, False)
+        if b % 4 == 0: m.add('org1', st, v_didgeridoo(hz('B1'), 23.5 * m.beat, 0.15, b), pan=0.0)
+        if b == 0:
+            for q, nn, l in sage:
+                if q < 96: m.add('lead', q, v_sand_ocarina(hz(nn), l * m.beat * 0.92, 0.22), pan=0.1); m.add('org2', q, v_sage_voice(hz(nn) / 2, l * m.beat * 0.92, 0.35, q), pan=0.0)
+            for q, nn, l in smith: m.add('lead', 96 + q, v_dwarf_war_horn(hz(nn), l * m.beat * 0.92, 0.4), pan=-0.1)
+            for q, nn, l in sage:
+                if q < 48: m.add('lead', 144 + q, v_sand_ocarina(hz(nn), l * m.beat * 0.92, 0.22), pan=0.1); m.add('org1', 144 + q, v_dwarf_war_horn(hz(nn) / 2, l * m.beat * 0.92, 0.42), pan=-0.15)
+
+    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.25, lead=0.85, fx=0.55)); cfg.update(p or {})
+    m, x = image(324, 12, pn, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8, 12], beats=12)
 
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
