@@ -4,9 +4,10 @@
 今ある宝石（`docs/UI_PROMPTS_2026-10-23.md` §4-2）と同じ雰囲気で、**4枚のシート**に分けて作る。切り出しは `Tools/split_sheet.py`（magenta 抜きは `Tools/key_magenta.py`）。
 引退した刻印の宝石（gem_triple・gem_bounce・gem_reflect・gem_boomerang・gem_multilock）は、絵ができるまで近い刻印に使い回している（`ItemCardView.GemFor`）。絵ができたら GemFor の対応を書き換える。
 
-共通の書き出し（4枚とも同じ）：
+共通の書き出し（4枚とも同じ。2026-11-12 2回目：1回目はポップで明るすぎ、今ある宝石と合わなかったので、金の台座・くすんだ宝石の色・内側から光る印に寄せた。参考に今ある宝石の一覧 `docs/store/gems_reference.png` を一緒に渡す）：
 ```
-Pixel art icon sheet on a flat magenta (#FF00FF) background, 16 round cut gems in a 4x4 grid, each about 16x16 pixels, clearly separated, no text. Each gem has a tiny engraved glowing symbol inside it, crisp 1-pixel outlines, limited palette, 16-bit era. Same style as a classic medieval fantasy RPG item screen. No glow effects outside the gem, no sparkles. Cells marked EMPTY stay plain magenta.
+Pixel art icon sheet on a flat magenta (#FF00FF) background, 16 round gems in a 4x4 grid, each about 48x48 pixels, clearly separated, no text.
+Match the attached reference gems exactly: each gem is a round cabochon set in an antique brass bezel ring with small rivets around the rim. The gem colors are deep and muted (dark ruby, forest green, steel blue, smoky grey, dark amber, dusty purple), never candy-bright. The symbol is engraved into the gem and glows faintly from inside in a pale version of the gem's own color, drawn with thin pixel lines, no thick cream outlines. Antique medieval fantasy RPG feel, dim and a little worn. Crisp 1-pixel outlines, limited palette, 16-bit era. No sparkles, no glow outside the bezel, no cute or rounded cartoon shapes. Cells marked EMPTY stay plain magenta.
 ```
 
 ## シート1：メインの刻印（15個）
