@@ -58,8 +58,14 @@ public class EnemyProfile : ScriptableObject
     [Tooltip("立ち絵（S・Aクラス。タップ詳細・図鑑では黒塗りで出す）")]
     public Sprite portrait;
 
-    [Tooltip("倒す直前の低HP時に一瞬だけ出すセリフ（職業ごとの代表だけ。空なら出さない）")]
+    [Tooltip("倒す直前の低HP時に一瞬だけ出すセリフ（職業ごとの代表だけ。空なら出さない）。★ 2026-11-13 登場の演出がある敵（ボス・中ボス）は、倒れる瞬間に出す（1章から）")]
     public string dyingLine = "";
+
+    [Tooltip("★ 2026-11-13 二つ名。登場の演出で名前の下に出す（空なら所属、それも無ければ「立ちはだかる者／討伐せよ」）")]
+    public string title = "";
+
+    [Tooltip("★ 2026-11-13 タップ詳細に出す言葉（2〜3行。[n:名前] [e:感情] の印が使える）。初めは文字化けが多く、倒すたびに読める所が増え、知覚が崩れた後は全部読める")]
+    [TextArea(1, 3)] public List<string> tapLines = new List<string>();
 
     [Tooltip("ボス前の会話（A・Sクラス。1〜3行、そのステージを初めて始める時だけ）")]
     [TextArea(1, 3)] public List<string> bossDialogue = new List<string>();

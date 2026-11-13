@@ -41,6 +41,7 @@ public class EnemyTapDetail : MonoBehaviour
     Image classPill;
     TextMeshProUGUI classText;
     TextMeshProUGUI nameText;
+    TextMeshProUGUI linesText;   // ★ 2026-11-13 その敵の言葉（EnemyProfile.tapLines。文字化けつき）
     RectTransform hpRow;
     TextMeshProUGUI hpText;
     Image hpFill;
@@ -328,6 +329,28 @@ public class EnemyTapDetail : MonoBehaviour
         hpRow.gameObject.SetActive(!onBossBar);
         statusRow.gameObject.SetActive(!onBossBar);
 
+        // ★ 2026-11-13 言葉：HP・状態の行が無い（ボス）時はその分上に
+        if (linesText != null)
+        {
+            bool hasLines = p != null && p.tapLines != null && p.tapLines.Count > 0;
+            linesText.gameObject.SetActive(hasLines);
+            if (hasLines)
+            {
+                float reveal = StoryText.GetLineReveal(p, kills);
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                for (int i = 0; i < p.tapLines.Count; i++)
+                {
+                    if (string.IsNullOrEmpty(p.tapLines[i])) continue;
+                    if (sb.Length > 0) sb.Append('\n');
+                    sb.Append("「").Append(StoryText.Redact(p.tapLines[i], reveal, StoryText.SeedFor(id, "tap" + i))).Append("」");
+                }
+                linesText.text = sb.ToString();
+                RectTransform lr = linesText.rectTransform;
+                float top = onBossBar ? -166f : -250f;
+                lr.offsetMin = new Vector2(28f, top - 104f); lr.offsetMax = new Vector2(-FocusPanel.RightPad, top);
+            }
+        }
+
         // 持っている武器・能力とクールタイム（横に並べる）
         foreach (Ability a in abilities) if (a.root != null) Destroy(a.root);
         abilities.Clear();
@@ -447,7 +470,7 @@ public class EnemyTapDetail : MonoBehaviour
     }
 
     // ━━━ 組み立て：左下の板（スキルと同じ形）━━━
-    const float PanelHeight = 460f;
+    const float PanelHeight = 560f;   // ★ 2026-11-13 460→560（言葉の欄の分）
 
     void Build()
     {
@@ -502,6 +525,14 @@ public class EnemyTapDetail : MonoBehaviour
         rr.pivot = new Vector2(0f, 1f);
         rr.sizeDelta = new Vector2(560f, 40f);
         rr.anchoredPosition = new Vector2(28f, -204f);
+
+        // ★ 2026-11-13 その敵の言葉（2〜3行。読める所は倒すたびに増える）
+        linesText = panel.NewText("Lines", 26f, new Color(0.88f, 0.84f, 0.92f), false, TextAlignmentOptions.TopLeft);
+        linesText.richText = true;
+        linesText.textWrappingMode = TextWrappingModes.Normal;
+        RectTransform lr = linesText.rectTransform;
+        lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f); lr.pivot = new Vector2(0f, 1f);
+        lr.offsetMin = new Vector2(28f, -354f); lr.offsetMax = new Vector2(-FocusPanel.RightPad, -250f);
 
         // 能力（武器・スキルとクールタイム）。板の下の方
         TextMeshProUGUI abilityTitle = panel.NewText("AbilityTitle", 26f, new Color(0.9f, 0.78f, 0.47f));

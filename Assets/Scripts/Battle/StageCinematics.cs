@@ -418,7 +418,8 @@ public static class StageCinematics
         ir.anchorMin = ir.anchorMax = new Vector2(0.5f, 0.5f);
         ir.anchoredPosition = new Vector2(0f, -0.04f * root.rect.height - 80f);
         ir.sizeDelta = new Vector2(0f, 26f);
-        string subLine = !string.IsNullOrEmpty(profile.affiliation) ? profile.affiliation : major ? "討伐せよ" : "立ちはだかる者";
+        // ★ 2026-11-13 名前の下は二つ名（EnemyProfile.title）。無ければ所属、それも無ければ決まり文句
+        string subLine = !string.IsNullOrEmpty(profile.title) ? profile.title : !string.IsNullOrEmpty(profile.affiliation) ? profile.affiliation : major ? "討伐せよ" : "立ちはだかる者";
         TextMeshProUGUI sub = Text(group, subLine, 40f, new Vector2(0f, -0.125f), new Color(1f, 0.9f, 0.8f, 1f));
         sub.alpha = 0f;
 

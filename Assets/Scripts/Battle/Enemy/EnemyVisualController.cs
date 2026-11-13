@@ -678,8 +678,10 @@ public class EnemyVisualController : MonoBehaviour
     // 敵本体は直後に破棄されてよい。演出できない場合は false を返す（呼び出し側で従来の演出に切り替える）
     // option：敵ごとの倒れ方（Default なら共通設定の deathStyle）
     // steals：奪取の抽選結果。持っていた武器ごとに「光って飛ぶ／落ちて崩れる」を決める
+    public Transform LastRemains { get; private set; }   // ★ 2026-11-13 倒れた後の亡骸（倒れる瞬間の一言が追いかける）
+
     public bool PlayDeathEffect(EnemyDeathStyleOption option = EnemyDeathStyleOption.Default,
-                                List<StealResult> steals = null)
+                                List<StealResult> steals = null, bool slump = false)
     {
         if (settings == null || mainBody == null) return false;
 
@@ -703,9 +705,24 @@ public class EnemyVisualController : MonoBehaviour
 
         GameObject remains = new GameObject("EnemyRemains_" + gameObject.name);
         remains.transform.position = transform.position;
+        LastRemains = remains.transform;
+
+        // ★ 2026-11-13 ボス・中ボス（登場の演出がある敵）：部品をバラバラにせず、体ごと「ガクン → 目の光が消える → ぐったり倒れる」
+        //   部品のまとまりと体（目つき）を figure にまとめ、BossSlump が動かす。部品が無い敵は今まで通り
+        Transform figure = null;
+        bool doSlump = slump && partRenderers != null && partRenderers.Count > 0;
+        if (doSlump)
+        {
+            figure = new GameObject("Figure").transform;
+            figure.SetParent(remains.transform, false);
+            figure.localPosition = Vector3.zero;
+            Transform partsParent = partRenderers[0].transform.parent;
+            if (partsParent != null && partsParent != transform) partsParent.SetParent(figure, true);
+            else foreach (SpriteRenderer sr in partRenderers) if (sr != null) sr.transform.SetParent(figure, true);
+        }
 
         // 体（目は体の子なので一緒に移る）
-        mainBody.transform.SetParent(remains.transform, true);
+        mainBody.transform.SetParent(figure != null ? figure : remains.transform, true);
 
         // 持っていた武器と、その武器の抽選結果を組にする（同じ武器を2本持っていても1本ずつ対応させる）
         List<SpriteRenderer> weaponRenderers = new List<SpriteRenderer>();
@@ -752,7 +769,13 @@ public class EnemyVisualController : MonoBehaviour
 
         EnemyDeathEffect effect = remains.AddComponent<EnemyDeathEffect>();
         effect.Init(settings, style, mainBody, eyes, weaponRenderers, weaponSteals, partRenderers != null);
-        if (partRenderers != null) effect.AddParts(partRenderers);
+        if (doSlump)
+        {
+            BossSlump bs = remains.AddComponent<BossSlump>();
+            bs.Init(figure, effect);
+            effect.ExtendEnd(bs.Duration + 0.2f);
+        }
+        else if (partRenderers != null) effect.AddParts(partRenderers);
 
         bodies.Remove(mainBody);
         mainBody = null;

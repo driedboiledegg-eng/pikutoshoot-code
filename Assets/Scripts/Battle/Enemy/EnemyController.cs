@@ -683,6 +683,7 @@ public class EnemyController : MonoBehaviour
     void TryShowDyingLine()
     {
         if (dyingLineShown || profile == null || string.IsNullOrEmpty(profile.dyingLine)) return;
+        if (hasEntrance) return;   // ★ 2026-11-13 ボス・中ボスは倒れる瞬間に出す（Die）
         if (currentHP <= 0f || currentHP > maxHP * 0.2f) return;
         if (StoryProgress.CurrentStageChapter < StorySettings.Instance.dyingLineFromChapter) return;
 
@@ -730,8 +731,18 @@ public class EnemyController : MonoBehaviour
         //   持っていた武器は、奪えたら光ってプレイヤーへ飛び、奪えなかったら落ちて崩れる。
         //   見た目の制御が無い敵だけ、従来の閃光エフェクトにする
         EnemyVisualController visual = GetComponent<EnemyVisualController>();
-        if (visual == null || !visual.PlayDeathEffect(deathStyle, steals))
+        if (visual == null || !visual.PlayDeathEffect(deathStyle, steals, hasEntrance))
             HitEffectManager.PlayKillEffect(transform.position);
+
+        // ★ 2026-11-13 ボス・中ボス（登場の演出がある敵）：倒れる瞬間の一言（1章から。目の光が消える頃に出て、倒れ終わるまで残る）
+        if (hasEntrance && profile != null && !string.IsNullOrEmpty(profile.dyingLine) && !dyingLineShown)
+        {
+            dyingLineShown = true;
+            int kills = EncyclopediaProgress.GetKills(enemyId);
+            string text = StoryText.Redact(profile.dyingLine, StoryText.GetLineReveal(profile, kills), StoryText.SeedFor(enemyId, "dying"));
+            Transform follow = visual != null && visual.LastRemains != null ? visual.LastRemains : transform;
+            StoryUI.ShowDyingLine(follow, text, 0.4f, 2.6f);
+        }
 
         // 撃破演出で見せなかった物（見た目の無い武器・能力）は、ここで光らせて飛ばす
         foreach (StealResult steal in steals)

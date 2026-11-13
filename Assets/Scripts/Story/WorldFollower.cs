@@ -10,11 +10,13 @@ public class WorldFollower : MonoBehaviour
     CanvasGroup group;
     Vector3 lastWorld;
 
-    public void Init(Transform worldTarget, Vector3 worldOffset, float lifetime)
+    float delay;
+    public void Init(Transform worldTarget, Vector3 worldOffset, float lifetime, float delay = 0f)
     {
         target = worldTarget;
         offset = worldOffset;
         this.lifetime = lifetime;
+        this.delay = delay;
         group = gameObject.AddComponent<CanvasGroup>();
         group.blocksRaycasts = false;
         lastWorld = target.position;
@@ -27,8 +29,9 @@ public class WorldFollower : MonoBehaviour
         if (target != null) lastWorld = target.position;   // 敵が倒れても、最後の位置に残る
         Place();
 
-        group.alpha = Mathf.Clamp01(time / 0.12f) * (1f - Mathf.Clamp01((time - (lifetime - 0.3f)) / 0.3f));
-        if (time >= lifetime) Destroy(gameObject);
+        float t = time - delay;   // ★ 2026-11-13 遅れて出す（倒れる瞬間の一言）
+        group.alpha = t < 0f ? 0f : Mathf.Clamp01(t / 0.12f) * (1f - Mathf.Clamp01((t - (lifetime - 0.3f)) / 0.3f));
+        if (t >= lifetime) Destroy(gameObject);
     }
 
     void Place()

@@ -100,6 +100,8 @@ public class EnemyDeathEffect : MonoBehaviour
     float groundY;
     float time;
     float endTime;
+    [System.NonSerialized] public bool holdEyes;   // ★ 2026-11-13 ボスの倒れ方（BossSlump）が目を消すので、ここでは消さない
+    public void ExtendEnd(float seconds) { endTime = Mathf.Max(endTime, seconds); }
 
     //   partsReplaceBody：部品に分けた敵。体の絵（組み上げた姿）は見せず、AddParts で渡す部品が破片として飛び散る
     public void Init(EnemyVisualSettings s, EnemyDeathStyle deathStyle, SpriteRenderer bodyRenderer,
@@ -180,7 +182,7 @@ public class EnemyDeathEffect : MonoBehaviour
         switch (style)
         {
             case EnemyDeathStyle.Mist: UpdateMist(); break;
-            default: SetEyeAlpha(0f); break;   // 体ごと割れるので、自動の目はすぐ消す
+            default: if (!holdEyes) SetEyeAlpha(0f); break;   // 体ごと割れるので、自動の目はすぐ消す
         }
 
         UpdateFalling();
@@ -221,7 +223,7 @@ public class EnemyDeathEffect : MonoBehaviour
         sr.SetPropertyBlock(block);
     }
 
-    void SetEyeAlpha(float alpha)
+    public void SetEyeAlpha(float alpha)
     {
         for (int i = 0; i < eyes.Count; i++)
         {

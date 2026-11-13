@@ -96,6 +96,16 @@ public static class StoryText
         }
     }
 
+    // ★ 2026-11-13 タップ詳細の言葉の読める割合：知覚が崩れる前は、初めて会った時はほとんど化け、倒すたびに少し読める
+    //   （会っただけ 0.25 → 1回倒した 0.45 → 図鑑Lv2 0.6）。崩れた後は今まで通り（図鑑Lv で 0.8〜1.0）
+    public static float GetLineReveal(EnemyProfile profile, int kills)
+    {
+        if (StoryProgress.Perception == PerceptionState.Broken) return GetRevealRatio(profile, kills);
+        int level = GetLevel(profile, kills);
+        float r = kills <= 0 ? 0.25f : level >= 2 ? 0.6f : 0.45f;
+        return Mathf.Min(r, GetRevealRatio(profile, kills));
+    }
+
     // ━━━ 文字化け・黒塗り ━━━
     //   marked：[n:…] [e:…] の印を付けた全文
     //   reveal：読める割合（0〜1）

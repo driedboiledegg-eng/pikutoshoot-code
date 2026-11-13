@@ -323,7 +323,8 @@ public class StoryUI : MonoBehaviour
     }
 
     // ━━━ 倒す直前のセリフ：敵の頭上の小さな吹き出し ━━━
-    public static void ShowDyingLine(Transform enemy, string text)
+    public static void ShowDyingLine(Transform enemy, string text) => ShowDyingLine(enemy, text, 0f, 1.4f);
+    public static void ShowDyingLine(Transform enemy, string text, float delay, float lifetime)
     {
         if (enemy == null || string.IsNullOrEmpty(text)) return;
         StoryUI ui = Ensure();
@@ -335,7 +336,7 @@ public class StoryUI : MonoBehaviour
         bubble.rectTransform.sizeDelta = new Vector2(Mathf.Clamp(label.preferredWidth + 40f, 120f, 640f), 60f);
 
         WorldFollower follower = bubble.gameObject.AddComponent<WorldFollower>();
-        follower.Init(enemy, new Vector3(0f, 0.9f, 0f), lifetime: 1.4f);
+        follower.Init(enemy, new Vector3(0f, 0.9f, 0f), lifetime, delay);
     }
 
     // ━━━ 操作ヒント ━━━
