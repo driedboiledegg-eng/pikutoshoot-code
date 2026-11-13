@@ -866,12 +866,13 @@ public class WeaponDetailPanelUI : MonoBehaviour
         //   押すと付け替え（カケラ。EngravePicker）、長押しで効果の吹き出し。下に効いている共鳴
         RectTransform head = AddSectionTitle("刻印", 300f);
         bool canSwap = Engravings.SwapUnlocked;   // ★ 2026-11-01 付け替えは2章の案内から
-        TextMeshProUGUI hint = CreateText(head, canSwap ? $"押して付け替え　カケラ {Engravings.TotalFragments}" : "長押しで効果", 22f, CardSub, TextAlignmentOptions.MidlineRight);
+        TextMeshProUGUI hint = CreateText(head, canSwap ? $"押して効果・付け替え　カケラ {Engravings.TotalFragments}" : "押して効果", 22f, CardSub, TextAlignmentOptions.MidlineRight);
         SetRight(hint.rectTransform, 0f, 300f, 40f);
 
         var resonances = Engravings.ActiveResonances(currentItem);
         float resoH = resonances.Count > 0 ? 12f + resonances.Count * 36f : 40f;
         RectTransform area = CreateCard(MainSize + 70f + resoH);
+        EngraveInfoPopup.Close();
         area.name = "Engravings";
         engraveSlots.Clear();
 
@@ -891,8 +892,10 @@ public class WeaponDetailPanelUI : MonoBehaviour
             slot.anchorMin = slot.anchorMax = new Vector2(0f, 1f);
             slot.pivot = new Vector2(0.5f, 1f);
             slot.sizeDelta = new Vector2(size, size);
-            float x = main ? 30f + MainSize * 0.5f : 40f + MainSize + 30f + (i - 1) * (SubSize + 36f) + SubSize * 0.5f;
-            slot.anchoredPosition = new Vector2(x, main ? -22f : -22f - (MainSize - SubSize) * 0.5f);
+            // ★ 2026-11-12 5つとも同じ大きさで等間隔に（以前はメインが大きかった）
+            float gap = (980f - Engravings.Slots * size) / (Engravings.Slots - 1);
+            float x = 30f + size * 0.5f + i * (size + gap);
+            slot.anchoredPosition = new Vector2(x, -22f);
             engraveSlots.Add(slot);
 
             // 後ろの光（付いている＝金、次の強化で開く＝緑、メインは金の輪）
@@ -957,19 +960,20 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
             int slotIndex = i;
             UniqueEffect ee = e;
-            LongPressTip tip = LongPressTip.Add(disc, () => EffectTip(slotIndex, ee, isOpen, at, lv));
-            if (isOpen)
+            bool openNow = isOpen;
+            // ★ 2026-11-12 ワンタップで説明の札（長押しをやめた）。開いている枠は、札の中の「付け替える」で EngravePicker
+            disc.raycastTarget = true;
+            Button b = disc.gameObject.AddComponent<Button>();
+            b.targetGraphic = disc;
+            b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() =>
             {
-                Button b = disc.gameObject.AddComponent<Button>();
-                b.targetGraphic = disc;
-                b.transition = Selectable.Transition.None;
-                b.onClick.AddListener(() =>
-                {
-                    if (tip != null && Time.unscaledTime - tip.LastHiddenAt < 0.15f) return;   // 長押しの吹き出しを閉じた指では開かない
-                    if (!Engravings.SwapUnlocked) { StoryUI.Ensure(); StoryUI.Whisper(Engravings.LockedMessage); return; }
-                    EngravePicker.Open(currentItem, slotIndex, transform, () => { keepScroll = true; RefreshAll(); QuickEquipUI.RefreshAll(); });
-                });
-            }
+                bool canSwap = openNow && Engravings.SwapUnlocked;
+                string body = EffectTip(slotIndex, ee, openNow, at, lv);
+                if (openNow && !Engravings.SwapUnlocked) body += $"\n<color=#B8ADA2>{Engravings.LockedMessage}</color>";
+                EngraveInfoPopup.Open(transform, Engravings.SlotCaption(slotIndex), body, canSwap,
+                    () => EngravePicker.Open(currentItem, slotIndex, transform, () => { keepScroll = true; RefreshAll(); QuickEquipUI.RefreshAll(); }));
+            });
         }
 
         // 共鳴
@@ -991,7 +995,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             }
     }
 
-    const float MainSize = 140f, SubSize = 98f;   // ★ 2026-11-12 枠が5つになったので少し小さく
+    const float MainSize = 116f, SubSize = 116f;   // ★ 2026-11-12 5つとも同じ大きさ（メインは金の輪で区別）
     readonly List<RectTransform> engraveSlots = new List<RectTransform>();
     public RectTransform EngraveSlot(int i) => i >= 0 && i < engraveSlots.Count ? engraveSlots[i] : null;   // チュートリアルが使う
     public RectTransform EngraveCard => engraveSlots.Count > 0 ? (RectTransform)engraveSlots[0].parent : null;
@@ -1012,7 +1016,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             }
             return $"<size=34><b>{where}</b></size>\n{when}";
         }
-        if (e == null) return $"<size=34><b>{where}</b></size>\n" + (Engravings.SwapUnlocked ? "空いている。押して、カケラで刻印を付ける" : "空いている");
+        if (e == null) return $"<size=34><b>{where}</b></size>\n" + (Engravings.SwapUnlocked ? "空いている。「付け替える」から、カケラで刻印を付ける" : "空いている");
         UniqueEffect eff = Engravings.EffectiveAt(currentItem, slot) ?? e;
         string body = $"<size=34><b>{Engravings.Label(eff, wd)}</b></size>\n{Engravings.Desc(e.effectType, wd)}\n<color=#B8ADA2>{where}</color>";
         if (slot == Engravings.MainSlot && Engravings.IsFavorite(wd, e.effectType)) body += "　<color=#F2C45A>この武器の得意な刻印 ×1.5</color>";
