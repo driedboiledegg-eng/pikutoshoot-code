@@ -574,7 +574,7 @@ def bgm_battle_ch8_road(p=None):
 
 # ━━━━━━━━━━ 12章の音のイメージ（2026-11-10。音の設計表は docs/AUDIO_PLAN.md「12章の音の設計表」）━━━━━━━━━━
 CHQ = {'5': (0, 7), '': (0, 4, 7), 'm': (0, 3, 7), '7': (0, 4, 7, 10), 'maj7': (0, 4, 7, 11), 'm7': (0, 3, 7, 10), 'sus4': (0, 5, 7), 'sus2': (0, 2, 7),
-       'dim': (0, 3, 6), 'aug': (0, 4, 8), 'add9': (0, 4, 7, 14), 'm9': (0, 3, 7, 10, 14), 'm7b5': (0, 3, 6, 10)}
+       'dim': (0, 3, 6), 'aug': (0, 4, 8), 'add9': (0, 4, 7, 14), 'm9': (0, 3, 7, 10, 14), 'm7b5': (0, 3, 6, 10), 'madd9': (0, 3, 7, 14)}
 
 
 def chord(name, octave=3):
@@ -11918,6 +11918,197 @@ def bgm_boss_ch3_s12(p=None):
     cfg.update(p or {})
     m, x = image(160, 4, prog, [], cfg, extra)
     return m, _level_sections(m, x, [0, 4, 12, 16, 24, 32])
+
+
+# ━━━━━━━━━━ 4章（蒸気機関の雪国・科学の国）の楽器とイメージ（2026-11-12 作り直し）━━━━━━━━━━
+# 開発者：「雪に蒸気機関と、あまりない組み合わせですが、忙しく動く工業と、冷たい雪の印象を大事に」
+# 忙しく動く工業：歯車の刻み（16分で休みなく）・蒸気の息（2つのシリンダーが左右で交互）・鉄の機械（低いガシャン）・汽笛
+# 冷たい雪：氷のチェレスタ（澄んで冷たい、低め）・北のフィドル（響き弦がうっすら共鳴する独奏の弦）・蒸気オルガン（9度を足した冷たい和音）・吹雪・雪を踏む行進と軍の小太鼓
+# 新しい作り方なので短調でシリアスに。冷たさは9度の和音と澄んだ楽器で出す。金属と鈴は低く柔らかく（G5 まで）
+def p_gear(vel=1.0, tock=False):
+    """歯車の刻み：小さな歯車が噛み合う「チッ」（tock＝少し低い「タッ」）。高い所は丸める"""
+    n = int(0.06 * SR); t = np.arange(n) / SR
+    f = 1500 if not tock else 1050
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.006) + bp(noise(n), 600, 2000) * np.exp(-t / 0.003) * 0.5
+    return lowpass(x, 2500, 0.7) / 1.2 * vel
+
+
+def p_piston(vel=1.0):
+    """蒸気の息：シリンダーから蒸気が抜ける短い「シュッ」と、ピストンの低い「ポッ」（0.15秒で切る）"""
+    n = int(0.16 * SR); t = np.arange(n) / SR
+    x = bp(noise(n), 400, 1700) * np.exp(-t / 0.035) * 0.8 + np.sin(2 * np.pi * np.cumsum(120 * (1 + np.exp(-t / 0.01))) / SR) * np.exp(-t / 0.03) * 0.6
+    x = tame(lowpass(x, 2200, 0.7), 6) * np.clip((0.16 - t) / 0.03, 0, 1)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_clank(vel=1.0):
+    """鉄の機械：重い鉄の部品が動く低い「ガシャン」（ベルトコンベア・鎖）。金属は低く短く"""
+    n = int(0.35 * SR); t = np.arange(n) / SR
+    x = sum(np.sin(2 * np.pi * f * t) * np.exp(-t / d) * a for f, d, a in ((190, 0.12, 1.0), (283, 0.07, 0.6), (437, 0.04, 0.35), (610, 0.025, 0.2)))
+    x += bp(noise(n), 300, 1400) * np.exp(-t / 0.015) * 0.5
+    x[int(0.05 * SR):] += (np.sin(2 * np.pi * 260 * t[:n - int(0.05 * SR)]) * np.exp(-t[:n - int(0.05 * SR)] / 0.03) * 0.4)   # 遅れてもう一つ当たる
+    return tame(lowpass(x, 2000, 0.7), 6) / 1.6 * vel
+
+
+def v_ice_celesta(f, vel=1.0, dur=1.2):
+    """氷のチェレスタ：雪の粒のように冷たく澄んだ鈴（G5 まで。高い倍音はほとんど無い、短く消える）"""
+    while f > hz('G5'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.5) + np.sin(2 * np.pi * f * 2 * t) * np.exp(-t / 0.12) * 0.18 + np.sin(2 * np.pi * f * 3.98 * t) * np.exp(-t / 0.03) * 0.06
+    x *= np.clip(t / 0.002, 0, 1)
+    return lowpass(x, 2400, 0.7) * vel
+
+
+def v_frost_fiddle(f, dur, vel=1.0):
+    """北のフィドル：細く冷たい独奏の弦。弓の頭が少し鋭く、指を置くと少し下から上がり、遅れて揺れる。下に張った響き弦（1オクターブ上と5度上）がうっすら遅れて共鳴する（G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.8 * t) * np.clip((t - 0.2) / 0.3, 0, 1)
+    g = f * vib * (1 - 0.015 * np.exp(-t / 0.04))
+    x = saw(g, n) * 0.8 + saw(g * 1.002, n) * 0.2
+    y = bp(x, 260, 900) * 0.8 + bp(x, 900, 2300) * 0.55 + lowpass(x, 300, 0.7) * 0.2
+    y += bp(noise(n), 1200, 2600) * 0.03 * np.exp(-t / 0.08)   # 弓の頭
+    y = tame(lowpass(y, 3200, 0.7), 8)
+    y = y / (np.abs(y).max() + 1e-9) * adsr(n, 0.04, 0.2, 0.85, 0.2, dur)
+    env2 = np.clip(t / 0.25, 0, 1) * np.exp(-np.clip(t - dur, 0, None) / 0.5)
+    y += (np.sin(2 * np.pi * f * 2 * t) * 0.05 + np.sin(2 * np.pi * f * 1.5 * t) * 0.04) * env2   # 響き弦
+    return y * vel
+
+
+def v_steam_organ(freqs, dur, vel=1.0):
+    """蒸気オルガン：蒸気で鳴らすパイプの和音（8 フィートと4 フィート）。鳴り始めに少し息の「フッ」、音はまっすぐ（揺れない）で冷たい"""
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for f in freqs:
+        while f > hz('C5'): f /= 2
+        x += np.sin(2 * np.pi * f * t) + np.sin(2 * np.pi * f * 2 * t) * 0.35 + np.sin(2 * np.pi * f * 3 * t) * 0.12
+    x = x / len(freqs) * adsr(n, 0.06, 0.2, 0.9, 0.25, dur)
+    x += bp(noise(n), 500, 1800) * np.exp(-t / 0.05) * 0.06   # 蒸気の息
+    return lowpass(x, 2400, 0.7) * vel
+
+
+def v_steam_whistle(f, dur, vel=1.0):
+    """汽笛：3本の管が短3度の和音で鳴る、少しかすれた冷たい汽笛（いちばん上が G5 を超えないよう下げる）。ゆっくりふくらんで消える"""
+    while f * 1.5 > hz('G5'): f /= 2
+    n = int((dur + 0.6) * SR); t = np.arange(n) / SR
+    env = adsr(n, 0.15, 0.3, 0.85, 0.5, dur)
+    x = sum(np.sin(2 * np.pi * f * r * t * (1 + 0.003 * np.sin(2 * np.pi * 3 * t))) * a for r, a in ((1, 1.0), (1.189, 0.8), (1.498, 0.6)))
+    x += bp(noise(n), 700, 2000) * 0.15   # かすれ
+    return tame(lowpass(x * env, 2400, 0.7), 6) / 2.4 * vel
+
+
+def p_snow_step(vel=1.0):
+    """雪を踏む行進：兵の靴が雪を踏む「ザクッ」（短く、低めの粒）"""
+    n = int(0.12 * SR); t = np.arange(n) / SR
+    x = bp(noise(n), 250, 1500) * np.exp(-t / 0.03) * (1 + 0.6 * (rng.random(n) > 0.97))
+    return lowpass(x, 1800, 0.7) / 1.3 * vel
+
+
+def p_field_snare(vel=1.0):
+    """軍の小太鼓：陣形を組む兵の小太鼓（響き線は弱く、高い所は丸める）"""
+    n = int(0.25 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(190 * (1 + 0.3 * np.exp(-t / 0.01))) / SR) * np.exp(-t / 0.04) * 0.8 + bp(noise(n), 700, 2600) * np.exp(-t / 0.06) * 0.45
+    return tame(lowpass(x, 2800, 0.7), 8) / 1.3 * vel
+
+
+def p_blizzard(dur=3.0, vel=1.0):
+    """吹雪：低く唸る風がゆっくり強まって弱まる（高い所は削り、「サー」と鳴らない）"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    env = np.sin(np.pi * t / dur) ** 2 * (0.7 + 0.3 * np.sin(2 * np.pi * 0.7 * t))
+    x = lowpass(noise(n), 700, 1.5) * env
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+C4_FID_MEL = [(0, 'A4', 1), (1, 'D5', .5), (1.5, 'E5', .5), (2, 'F5', 1.5), (3.5, 'E5', .5), (4, 'D5', 2), (6, 'A4', 1), (7, 'C5', 1),
+              (8, 'Bb4', 1), (9, 'A4', .5), (9.5, 'G4', .5), (10, 'A4', 2), (12, 'C#5', 1), (13, 'E5', 1), (14, 'A4', 2),
+              (16, 'F5', 1.5), (17.5, 'E5', .5), (18, 'D5', 1), (19, 'A4', 1), (20, 'C5', 1), (21, 'E5', 1), (22, 'F5', 2),
+              (24, 'G5', 1), (25, 'F5', .5), (25.5, 'E5', .5), (26, 'D5', 1), (27, 'Bb4', 1), (28, 'C#5', 2), (30, 'E5', 1), (31, 'A4', 1)]   # 北のフィドルの旋律（ニの短調）
+C4_PROG = ['Dm9', 'Bbmaj7', 'Gm9', 'A7', 'Dm9', 'Fmaj7', 'Gm9', 'A7']
+
+
+def _c4_fiddle(m, q, nn, l, vel=0.6, track='lead', pan=0.0):
+    """フィドルの1音。2拍以上の音には北の国の装飾（上の音から素早く下りる前打音）を付ける"""
+    f = hz(nn)
+    if l >= 2:
+        m.add(track, q, v_frost_fiddle(f * 2 ** (2 / 12), 0.1 * m.beat, vel * 0.7), pan=pan)
+        m.add(track, q + 0.12, v_frost_fiddle(f, (l - 0.12) * m.beat * 0.95, vel), pan=pan)
+    else: m.add(track, q, v_frost_fiddle(f, l * m.beat * 0.95, vel), pan=pan)
+
+
+def _c4_machine(m, st, v=1.0, beats=4):
+    """忙しく動く工場：歯車が16分で休みなく（チッ・タッ）、蒸気の息は2つのシリンダーが左右で交互に裏拍、鉄の機械が2・4拍で低く"""
+    for i in range(beats * 4): m.add('orgd', st + i * 0.25, p_gear((0.35 if i % 4 == 0 else 0.2) * v, i % 2 == 1), pan=(-0.3, 0.3)[i % 2])
+    for i, q in enumerate(np.arange(0.5, beats, 1.0)): m.add('orgd', st + q, p_piston(0.4 * v), pan=(-0.6, 0.6)[i % 2])
+    for q in range(1, beats, 2): m.add('orgd', st + q, p_clank(0.35 * v), pan=0.15)
+
+
+def _c4_ice(m, st, cf, v=1.0, beats=4):
+    """氷のチェレスタの刻み：和音の音を8分で上下に（冷たい粒が降るように）"""
+    t = sorted([f * 4 for f in cf][:4])
+    for i in range(beats * 2): m.add('pluck', st + i * 0.5, v_ice_celesta(t[(0, 2, 1, 3, 2, 1, 3, 2)[i % 8] % len(t)], (0.4 if i % 2 == 0 else 0.28) * v), pan=(-0.4, 0.4)[i % 2])
+
+
+@song('sketch_ch4_instruments')
+def sketch_ch4_instruments(p=None):
+    """4章の楽器の紹介（蒸気機関の雪国）：ニの短調・104・4拍子・16小節。2小節ずつ：歯車の刻み → 蒸気の息と鉄の機械 → 雪を踏む行進と軍の小太鼓 → 氷のチェレスタ →
+    蒸気オルガン（9度の和音）→ 北のフィドル（響き弦・装飾）→ 汽笛と吹雪 → 最後の2小節で全部"""
+    prog = C4_PROG * 2
+
+    def extra(m, b, st, cf, cn):
+        sec = b // 2
+        if sec == 0 or sec == 7:
+            for i in range(16): m.add('orgd', st + i * 0.25, p_gear(0.6 if i % 4 == 0 else 0.4, i % 2 == 1), pan=(-0.3, 0.3)[i % 2])
+        if sec == 1 or sec == 7:
+            for i, q in enumerate((0.5, 1.5, 2.5, 3.5)): m.add('orgd', st + q, p_piston(0.45), pan=(-0.6, 0.6)[i % 2])
+            for q in (1, 3): m.add('orgd', st + q, p_clank(0.4), pan=0.15)
+        if sec == 2 or sec == 7:
+            for q in range(4): m.add('fx', st + q, p_snow_step(0.9), pan=(-0.2, 0.2)[q % 2])
+            for q in (1, 3, 3.5, 3.75): m.add('fx', st + q, p_field_snare(0.6 if q in (1, 3) else 0.35), pan=-0.1)
+        if sec == 3 or sec == 7: _c4_ice(m, st, cf)
+        if sec == 4 or sec == 7: m.add('org2', st, v_steam_organ(chord(cn), 3.8 * m.beat, 0.5), pan=0.0)
+        if sec == 6:
+            if b == 12: m.add('org2', st, v_steam_whistle(hz('D5'), 2.5 * m.beat, 0.5), pan=0.3)
+            m.add('fx', st, p_blizzard(4 * m.beat, 0.4), pan=0.0)
+        if sec == 7 and b == 15: m.add('org2', st + 2, v_steam_whistle(hz('D5'), 1.8 * m.beat, 0.4), pan=0.3)
+        if b == 0:
+            for q, nn, l in [r for r in C4_FID_MEL if r[0] < 8]:   # 北のフィドル（11〜12小節目と、最後の2小節）
+                _c4_fiddle(m, 40 + q, nn, l, 0.6); _c4_fiddle(m, 56 + q, nn, l, 0.55)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.45, lead_dly=0.25, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.0, kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0,
+               org_rev=0.4, rev=(2.6, 4000), rev_level=1.7, dly_beats=0.75, org1=0.45, org2=0.45, orgd=1.3, pluck=0.5, fx=1.0, crash_bars=())
+    cfg.update(p or {})
+    return image(104, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch4_img')
+def sketch_ch4_img(p=None):
+    """4章のイメージ「凍える工場の朝」：ニの短調・112・4拍子・16小節（約34秒）。雪に閉ざされた国で、工場だけが休みなく動く。
+    忙しさ（工業）：歯車が16分で休みなく、蒸気の息が左右で交互、鉄の機械が低く、キックが1・3拍。冷たさ（雪）：氷のチェレスタが8分で粒のように降り、蒸気オルガンが9度の冷たい和音、
+    北のフィドルが装飾のある旋律（エルフの血）、4小節ごとに吹雪が強まって弱まる。8小節目と16小節目の終わりに汽笛（遠く・響き多く）
+    9〜16：チェレスタが旋律を1オクターブ下でなぞり、雪を踏む行進と軍の小太鼓が加わる（陣形の兵）
+    【空間】機械は前で乾いて左右に、チェレスタはピンポン・ディレイで左右へ、オルガンと汽笛と吹雪は奥で響く、フィドルは真ん中"""
+    prog = C4_PROG * 2
+    mel = C4_FID_MEL + [(32 + q, nn, l) for q, nn, l in C4_FID_MEL]
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 2): m.kick('kick', st + q, d_kick(0.8))
+        _c4_machine(m, st, 1.0)
+        _c4_ice(m, st, cf, 0.9)
+        m.add('org2', st, v_steam_organ(chord(cn), 3.8 * m.beat, 0.45), pan=0.0)
+        if b % 4 == 0: m.add('fx', st, p_blizzard(4 * 4 * m.beat * 0.9, 0.25), pan=0.0)
+        if b % 8 == 7: m.add('org2', st + 2, v_steam_whistle(hz('D5'), 1.8 * m.beat, 0.35), pan=0.35)
+        if b >= 8:
+            for q in range(4): m.add('fx', st + q, p_snow_step(0.35), pan=(-0.2, 0.2)[q % 2])
+            for q in (1, 3, 3.75): m.add('fx', st + q, p_field_snare(0.3 if q < 3.5 else 0.18), pan=-0.1)
+        if b == 0:
+            for q, nn, l in mel:
+                _c4_fiddle(m, q, nn, l, 0.6)
+                if q >= 32: m.add('pluck', q, v_ice_celesta(hz(nn) / 2, 0.3), pan=0.2)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.4, lead_dly=0.25, bass_pat=[(0, 0.9, 1), (1.5, 0.4, 1), (2, 0.9, 1), (3.5, 0.4, 1)], basswave='sq', bass=0.22, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.45, rev=(2.8, 4000), rev_level=1.8, dly_beats=0.75, org1=0.45, org2=0.45, orgd=1.2, pluck=0.5, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(112, 4, prog, [], cfg, extra)
 
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
