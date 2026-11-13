@@ -13355,6 +13355,260 @@ def sketch_ch5_img_b(p=None):
     return image(96, 4, prog, [], cfg, extra)
 
 
+# ━━━━━━━━━━ 5章のステージの曲（2026-11-12 新しい作り方で作り直す）━━━━━━━━━━
+# 開発者「いいですね」（楽器とイメージ A・B）→ 前の5章と同じく舞台で使い分ける：王国の外と城下町は豊かな長調（A）、王都の中と城は荘厳・悲壮な短調（B）
+# 街道＝トの長調・112（リコーダーとリュート → ショームとトランペット）／ 宿場町＝ホの短調・12/8（ショームとハーディ・ガーディ、タンバリン）／ 王都と学院＝ニの短調・126（チェンバロの16分・低いトランペット）／
+# 城下町＝変ロの長調・96（聖歌隊とパイプオルガンの讃歌）／ 城＝ハの短調（和声的短音階）・3拍子 138（ヴィオール合奏の嘆き・弔いの鐘）。前の曲で王都と城がどちらもニの短調だったので、城は調も拍子も変えた
+C5R_MEL = [(0, 'D4', 1), (1, 'G4', 1), (2, 'B4', 1.5), (3.5, 'A4', .5), (4, 'G4', 1), (5, 'E4', 1), (6, 'C5', 2), (8, 'A4', 1), (9, 'F#4', 1), (10, 'D4', 1), (11, 'A4', 1), (12, 'B4', 2), (14, 'G4', 2),
+           (16, 'B4', 1), (17, 'E5', 1), (18, 'D5', 1), (19, 'B4', 1), (20, 'C5', 1.5), (21.5, 'B4', .5), (22, 'G4', 2), (24, 'A4', 1), (25, 'C5', 1), (26, 'E5', 1), (27, 'C5', 1), (28, 'D5', 2), (30, 'F#4', 1), (31, 'A4', 1)]
+C5T_MEL = [(0, 'E4', 1), (1, 'G4', 1), (2, 'B4', 1.5), (3.5, 'A4', .5), (4, 'G4', 1), (5, 'E4', 1), (6, 'C5', 2), (8, 'A4', 1), (9, 'C5', 1), (10, 'E5', 1), (11, 'C5', 1), (12, 'B4', 2), (14, 'D#4', 2),
+           (16, 'E5', 1), (17, 'D5', .5), (17.5, 'B4', .5), (18, 'G4', 2), (20, 'E4', 1), (21, 'G4', 1), (22, 'C5', 2), (24, 'D5', 1), (25, 'A4', 1), (26, 'F#4', 1), (27, 'A4', 1), (28, 'B4', 1), (29, 'D#5', 1), (30, 'F#4', 2)]
+C5T_CNT = [(0, 'D5', 1), (1, 'B4', 1), (2, 'G4', 2), (4, 'A4', 1), (5, 'D5', 1), (6, 'F#5', 2), (8, 'E5', 1), (9, 'C5', 1), (10, 'G4', 2), (12, 'F#4', 1), (13, 'A4', 1), (14, 'D5', 2),
+           (16, 'B4', 1), (17, 'D5', 1), (18, 'G5', 2), (20, 'F#5', 1), (21, 'D5', 1), (22, 'A4', 2), (24, 'G4', 1), (25, 'C5', 1), (26, 'E5', 2), (28, 'D#5', 2), (30, 'B4', 2)]   # 反撃（トの長調）
+C5W_MEL = [(0, 'D4', 1.5), (1.5, 'F4', .5), (2, 'A4', 1), (3, 'D5', 1), (4, 'D5', 1), (5, 'Bb4', 1), (6, 'F4', 2), (8, 'E4', 1), (9, 'G4', 1), (10, 'C5', 1.5), (11.5, 'Bb4', .5), (12, 'A4', 2), (14, 'C#5', 2),
+           (16, 'F5', 1), (17, 'E5', .5), (17.5, 'D5', .5), (18, 'A4', 2), (20, 'Bb4', 1), (21, 'D5', 1), (22, 'G5', 2), (24, 'F5', 1), (25, 'D5', 1), (26, 'Bb4', 1), (27, 'D5', 1), (28, 'E5', 1.5), (29.5, 'C#5', .5), (30, 'A4', 2)]
+C5C_MEL = [(0, 'F4', 1), (1, 'Bb4', 1), (2, 'D5', 1.5), (3.5, 'C5', .5), (4, 'Bb4', 1), (5, 'G4', 1), (6, 'Eb5', 2), (8, 'C5', 1), (9, 'A4', 1), (10, 'F4', 1), (11, 'C5', 1), (12, 'D5', 2), (14, 'Bb4', 2),
+           (16, 'Bb4', 1), (17, 'D5', 1), (18, 'D5', 2), (20, 'Eb5', 1), (21, 'D5', .5), (21.5, 'C5', .5), (22, 'Bb4', 2), (24, 'C5', 1), (25, 'Eb5', 1), (26, 'G4', 1), (27, 'C5', 1), (28, 'C5', 2), (30, 'A4', 1), (31, 'F4', 1)]
+C5K_MEL = [(0, 'G4', 1), (1, 'C5', 1), (2, 'Eb5', 1), (3, 'C5', 2), (5, 'Eb5', 1), (6, 'F5', 1.5), (7.5, 'Eb5', .5), (8, 'C5', 1), (9, 'B4', 2), (11, 'D5', 1),
+           (12, 'Eb5', 1), (13, 'D5', 1), (14, 'C5', 1), (15, 'Ab4', 2), (17, 'C5', 1), (18, 'F5', 1), (19, 'Db5', 1), (20, 'Ab4', 1), (21, 'B4', 2), (23, 'G4', 1)]   # 城の嘆き（ハの短調・3拍子）
+
+
+def _c5_lead(m, inst, q, f, l, vel, pan=0.0, track='lead'):
+    d = l * m.beat * 0.92
+    if inst == 'rec': m.add(track, q, v_recorder(f, d, vel), pan=pan)
+    elif inst == 'shawm': m.add(track, q, v_shawm(f, d, vel), pan=pan)
+    elif inst == 'tpt': m.add(track, q, v_herald_trumpet(f, d, vel), pan=pan)
+    elif inst == 'hg': m.add(track, q, v_hurdy_gurdy(f, d, vel, False), pan=pan)
+    elif inst == 'sack': m.add(track, q, v_sackbut(f, d, vel), pan=pan)
+    elif inst == 'viol': m.add(track, q, v_viol_consort([f], d, vel), pan=pan)
+
+
+@song('bgm_battle_ch5_road')
+def bgm_battle_ch5_road(p=None):
+    """冒険の始まり（5章ステージ1〜2：王国の街道・国境の関所）：トの長調・112・4拍子・28小節（60秒）。2026-11-12 新しい作り方で作り直した（イメージ A：豊かな王国）。
+    前の曲（イの長調・108）の「のどかな王道ファンタジーの幕開け → 麦畑ののどかな旋律 → 国境の関所で一瞬かげる → 一番大きく」を残した
+    【進行と感情】
+      麦畑の街道 1〜8 I–IV–V–I–vi–IV–ii–V：リュートの分散和音とテイバーの歩み、ハーディ・ガーディの持続音の上でリコーダーがのどかな旋律
+      旅の楽隊 9〜16 ショームと伝令のトランペットが旋律、ヴィオール合奏の和音、タンバリン
+      国境の関所 17〜20 vi–IV–♭VI–V：見張り塔のトランペットの合図、サックバット、ネイカーが強く（♭VI で一瞬かげる）
+      幕開け 21〜28 一番大きく：トランペットとリコーダー、聖歌隊とパイプオルガン、チェンバロが8分で駆ける。D で頭へ
+    【空間】リュートとチェンバロは左右に、テイバーとタンバリンは前、旋律は真ん中でピンポン・ディレイ、オルガンと聖歌隊は奥"""
+    A = ['G', 'C', 'D', 'G', 'Em', 'C', 'Am', 'D']
+    prog = A + A + ['Em', 'C', 'Eb', 'D'] + A
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 8 else 1 if b < 16 else 2 if b < 20 else 3
+        for q in (0, 2): m.kick('kick', st + q, d_kick(0.65))
+        if sec == 2:
+            for q, hi in ((0, False), (1, True), (1.5, True), (2, False), (3, True), (3.5, True)): m.add('fx', st + q, p_nakers(0.5, hi), pan=-0.15)
+            m.add('org2', st, v_sackbut(cf[0], 1.9 * m.beat, 0.5), pan=-0.25); m.add('org2', st + 2, v_sackbut(cf[2], 1.9 * m.beat, 0.45), pan=-0.25)
+            for q, k in ((0, 0), (0.75, 0), (1, 2), (2, 0)): m.add('lead', st + q, v_herald_trumpet(chord(cn, 4)[k], 0.6 * m.beat, 0.4), pan=0.3)
+        else:
+            for q, v in ((0, 0.4), (1, 0.25), (1.5, 0.22), (2, 0.4), (3, 0.25), (3.5, 0.28)): m.add('fx', st + q, p_tabor(v), pan=0.1)
+            if sec >= 1:
+                for q in (1, 3): m.add('fx', st + q, p_tambourine(0.28), pan=0.25)
+            _c5_court(m, st, cf, cn, 0.9, True, sec == 3)
+            if sec == 0: m.add('org2', st, v_hurdy_gurdy(cf[0] * 2, 3.8 * m.beat, 0.2, True), pan=-0.15)
+            if sec == 3: m.add('org1', st, v_pipe_organ(chord(cn, 3), 3.8 * m.beat, 0.35), pan=0.0)
+        if b == 0:
+            for q, nn, l in C5R_MEL:
+                _c5_lead(m, 'rec', q, hz(nn), l, 0.5, 0.1)
+                _c5_lead(m, 'shawm', 32 + q, hz(nn), l, 0.4, -0.1); _c5_lead(m, 'tpt', 32 + q, hz(nn), l, 0.35, 0.15)
+                _c5_lead(m, 'tpt', 80 + q, hz(nn), l, 0.45, 0.15); _c5_lead(m, 'rec', 80 + q, hz(nn) * 2, l, 0.3, -0.1)
+                harm_cathedral(m, 'org2', 80 + q, hz(nn), chord(prog[20 + int(q // 4)]), l * m.beat * 0.95, 0.4)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.2, duck_bass=0.35,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.38, rev=(2.4, 4500), rev_level=1.3, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.5, pluck=0.6, fx=0.9, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(112, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 8, 16, 20])
+
+
+@song('bgm_battle_ch5_town')
+def bgm_battle_ch5_town(p=None):
+    """夜襲の冒険者たち（5章ステージ3〜4：宿場町の夜・冒険者ギルドの闘技場）：ホの短調・12/8（8分＝336、付点4分＝112）・28小節（60秒）。2026-11-12 新しい作り方で作り直した（イメージ B 寄り）。
+    前の曲（ロのドリア・152）の「夜襲を迎え撃つ → 旋律が高くなる → 闇にまぎれる → 反撃（長調へ明るく）」を残し、宿場町の夜らしく弾む 12/8 に
+    【進行と感情】
+      夜襲 1〜8     i–♭VI–iv–V7…：ネイカーとテイバーが駆け、タンバリンが裏で、リュートが刻み、ショームが勇ましい旋律（付点4分が1拍）
+      迎え撃つ 9〜16 ハーディ・ガーディが旋律を重ね、伝令のトランペットが下で
+      闇にまぎれる 17〜20 iv–i–iv–V7：太鼓が減り、ヴィオールが低く忍び寄る
+      反撃 21〜28  トの長調へ明るく：トランペットとショームが反撃の旋律、聖歌隊。B7 で頭へ
+    【空間】タンバリンは右、リュートは左、旋律は真ん中でピンポン・ディレイ、ヴィオールと聖歌隊は奥"""
+    A = ['Em', 'C', 'Am', 'B7', 'Em', 'C', 'D', 'B7']
+    prog = A + A + ['Am', 'Em', 'Am', 'B7'] + ['G', 'D', 'C', 'D', 'G', 'D', 'C', 'B7']
+    m1 = _to128(C5T_MEL); cnt = _to128(C5T_CNT)
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 8 else 1 if b < 16 else 2 if b < 20 else 3
+        if sec == 2:
+            m.kick('kick', st, d_kick(0.6))
+            for q in (0, 3, 6, 9): m.add('fx', st + q, p_nakers(0.28 if q % 6 == 0 else 0.16, q % 6 != 0), pan=-0.15)   # 忍び足
+            t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+            for q in range(0, 12, 2): m.add('pluck', st + q, p_lute(t[(0, 2, 1, 3, 1, 2)[q // 2]], 0.3), pan=-0.4)
+            m.add('org1', st, v_viol_consort(chord(cn, 2), 11.6 * m.beat, 0.5), pan=0.0)
+            m.add('lead', st, v_hurdy_gurdy(chord(cn, 3)[1], 11.6 * m.beat, 0.4, True), pan=-0.1)   # 低く忍び寄る
+        else:
+            for q in (0, 6): m.kick('kick', st + q, d_kick(0.65))
+            for q in range(12):
+                if q % 3 != 1: m.add('fx', st + q, p_nakers(0.3 if q % 6 == 0 else 0.15, q % 6 != 0), pan=-0.15)
+            for q in (3, 9): m.add('fx', st + q, p_tabor(0.35), pan=0.1)
+            for q in (2, 5, 8, 11): m.add('fx', st + q, p_tambourine(0.3), pan=0.45)
+            t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+            for q in range(12): m.add('pluck', st + q, p_lute(t[(0, 1, 2, 3, 2, 1)[q % 6]], 0.45 if q % 3 == 0 else 0.3), pan=-0.4)
+            m.add('org1', st, v_viol_consort(chord(cn, 3), 11.6 * m.beat, 0.3), pan=0.0)
+        if b == 0:
+            for q, nn, l in m1:
+                _c5_lead(m, 'shawm', q, hz(nn), l, 0.5, 0.1)
+                _c5_lead(m, 'shawm', 96 + q, hz(nn), l, 0.4, 0.1); _c5_lead(m, 'hg', 96 + q, hz(nn), l, 0.35, -0.15); _c5_lead(m, 'tpt', 96 + q, hz(nn) / 2, l, 0.35, 0.2)
+            for q, nn, l in cnt:
+                _c5_lead(m, 'tpt', 240 + q, hz(nn), l, 0.45, 0.15); _c5_lead(m, 'shawm', 240 + q, hz(nn), l, 0.3, -0.1)
+                harm_cathedral(m, 'org2', 240 + q, hz(nn), chord(prog[20 + int(q // 12)]), l * m.beat * 0.95, 0.35)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.75, lead_dly=0.2, bass_pat=[(0, 2.8, 1), (3, 1.4, 1), (6, 2.8, 1), (9, 1.4, 1)], basswave='sq', bass=0.2, duck_bass=0.35,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.38, rev=(2.4, 4500), rev_level=1.4, dly_beats=3, org1=0.45, org2=0.45, orgd=0.5, pluck=0.6, fx=0.9, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(336, 12, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 8, 20], 12)   # 闇にまぎれる区切りは引きの所なので持ち上げない（持ち上げると手前の小節が飛び出す）
+
+
+@song('bgm_battle_ch5')
+def bgm_battle_ch5(p=None):
+    """白い城壁（5章の基本の曲・ステージ5〜8：王都の外壁・魔法学院の門・図書塔・騎士団の練兵場）：ニの短調・126・4拍子・32小節（61秒）。2026-11-12 新しい作り方で作り直した（イメージ B：荘厳）。
+    前の曲（ニの短調・132）の「張りつめた行進（釜太鼓が休まず・チェンバロが16分・低いトランペットの警告）→ 旋律が高く → 学院の塔（心臓のような太鼓・チェンバロの不思議な節）→ 一番大きく」を残した
+    【進行と感情】
+      白い城壁 1〜8 i–♭VI–♭VII–V7–i–iv–♭VI–V7：ネイカーとティンパニが休まず、チェンバロが16分、低い伝令のトランペットとサックバットが警告の旋律、パイプオルガン
+      王都 9〜16    ショームとハーディ・ガーディが旋律を高く、トランペットが下で
+      学院の塔 17〜24 iv–i–♭VI–V7…：太鼓が心臓のように少なく、チェンバロが不思議な分散和音、聖歌隊が長く、ヴィオールの旋律
+      白い城壁 25〜32 一番大きく：トランペット・サックバット・聖歌隊・オルガン。A7 で頭へ
+    【空間】チェンバロは右、ネイカーは左寄り、旋律は真ん中でピンポン・ディレイ、オルガンと聖歌隊は奥"""
+    import make_bgm as OB
+    A = ['Dm', 'Bb', 'C', 'A7', 'Dm', 'Gm', 'Bb', 'A7']
+    T = ['Gm', 'Dm', 'Bb', 'A7', 'Gm', 'Dm', 'Eb', 'A7']
+    prog = A + A + T + A
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 8 else 1 if b < 16 else 2 if b < 24 else 3
+        t = sorted(chord(cn, 4))
+        if sec == 2:
+            m.kick('kick', st, d_kick(0.75)); m.kick('kick', st + 0.75, d_kick(0.5))   # 心臓のように
+            for i in range(8): m.add('pluck', st + i * 0.5, p_harpsichord(t[(0, 2, 1, 2, 0, 1, 2, 1)[i]] * (1 if i % 4 < 2 else 0.5), 0.35), pan=0.25)
+            harm_cathedral(m, 'org2', st, chord(cn, 4)[1], chord(cn), 3.8 * m.beat, 0.35, 'o')
+        else:
+            for q in (0, 2): m.kick('kick', st + q, d_kick(0.85))
+            for i in range(8): m.add('fx', st + i * 0.5, p_nakers(0.42 if i % 2 == 0 else 0.22, i % 2 == 1), pan=-0.15)
+            m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.3))
+            for i in range(16): m.add('pluck', st + i * 0.25, p_harpsichord(t[(0, 1, 2, 1)[i % 4]], 0.3 if i % 4 == 0 else 0.22), pan=0.25)
+            m.add('org1', st, v_pipe_organ(chord(cn, 3), 3.8 * m.beat, 0.35), pan=0.0)
+            for q in (1, 3): m.add('fx', st + q, p_tabor(0.3), pan=0.1)
+        if b == 0:
+            for q, nn, l in C5W_MEL:
+                _c5_lead(m, 'tpt', q, hz(nn), l, 0.45, 0.15); _c5_lead(m, 'sack', q, hz(nn) / 2, l, 0.35, -0.2)
+                _c5_lead(m, 'shawm', 32 + q, hz(nn), l, 0.4, 0.1); _c5_lead(m, 'hg', 32 + q, hz(nn), l, 0.3, -0.15); _c5_lead(m, 'tpt', 32 + q, hz(nn) / 2, l, 0.3, 0.2)
+                _c5_lead(m, 'tpt', 96 + q, hz(nn), l, 0.5, 0.15); _c5_lead(m, 'sack', 96 + q, hz(nn) / 2, l, 0.4, -0.2)
+                harm_cathedral(m, 'org2', 96 + q, hz(nn), chord(prog[24 + int(q // 4)]), l * m.beat * 0.95, 0.35)
+            tower = [(64, 'D5', 4), (68, 'D5', 4), (72, 'D5', 4), (76, 'C#5', 4), (80, 'Bb4', 4), (84, 'A4', 4), (88, 'G4', 4), (92, 'A4', 4)]
+            for q, nn, l in tower: _c5_lead(m, 'viol', q, hz(nn), l, 0.5, 0.0)   # 学院の塔：ヴィオールが長い音で静かに
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.22, duck_bass=0.35,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.6, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.5, pluck=0.6, fx=0.9, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(126, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 8, 16, 24])
+
+
+@song('bgm_battle_ch5_city')
+def bgm_battle_ch5_city(p=None):
+    """凱旋の讃歌（5章ステージ9：城下町の大通り）：変ロの長調・96・4拍子・24小節（60秒）。2026-11-12 新しい作り方で作り直した（イメージ A：豊かな王国）。
+    英雄・兵・騎士を送り出し、勝って帰ることを願う。前の曲（変ロの長調・104）の「讃歌 → 高く続く → 祈り（ト短調へかげる）→ 凱旋を願って一番大きく」を残した
+    【進行と感情】
+      讃歌 1〜8     I–IV–V–I–vi–IV–ii–V：聖歌隊の4声とパイプオルガンが讃歌、テイバーとネイカーが前へ進み、城の鐘が祝福のように、伝令のトランペットが答える
+      大通り 9〜16  トランペットとリコーダーが讃歌を高く、リュートとタンバリンの市場の賑わい、聖歌隊が下で
+      祈り 17〜20   vi–IV–ii–V7/vi：太鼓が抜け、リコーダーが独りで無事を祈る、ヴィオール
+      凱旋を願って 21〜24 讃歌の頭を全部で一番大きく。F7 で頭へ
+    【空間】聖歌隊とオルガンは奥で大きく、鐘は真ん中の奥、トランペットは右寄り、リコーダーは左寄り、太鼓は前"""
+    A = ['Bb', 'Eb', 'F', 'Bb', 'Gm', 'Eb', 'Cm', 'F']
+    prog = A + A + ['Gm', 'Eb', 'Cm', 'D7'] + ['Bb', 'Eb', 'F', 'F7']
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 8 else 1 if b < 16 else 2 if b < 20 else 3
+        if sec == 2:
+            m.add('org1', st, v_viol_consort(chord(cn, 3), 3.8 * m.beat, 0.45), pan=0.0)
+            m.kick('kick', st, d_kick(0.5))
+        else:
+            for q in (0, 2): m.kick('kick', st + q, d_kick(0.75))
+            for q, v in ((0, 0.4), (1, 0.25), (2, 0.4), (2.5, 0.22), (3, 0.28)): m.add('fx', st + q, p_tabor(v), pan=0.1)
+            for q, hi in ((0, False), (2, False)): m.add('fx', st + q, p_nakers(0.4, hi), pan=-0.15)
+            m.add('org1', st, v_pipe_organ(chord(cn, 3), 3.8 * m.beat, 0.4), pan=0.0)
+            if b % 4 == 0: m.add('fx', st, p_castle_bell(hz('Bb2'), 0.35), pan=0.0)
+            if sec >= 1:
+                _c5_court(m, st, cf, cn, 0.8, True, False)
+                for q in (1, 3): m.add('fx', st + q, p_tambourine(0.28), pan=0.3)
+            if sec == 0 and b % 2 == 1:
+                for q, k in ((2, 0), (2.5, 1), (3, 2)): m.add('lead', st + q, v_herald_trumpet(chord(cn, 4)[k], 0.45 * m.beat, 0.35), pan=0.3)
+        if b == 0:
+            for q, nn, l in C5C_MEL:
+                harm_cathedral(m, 'org2', q, hz(nn), chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.55)
+                _c5_lead(m, 'tpt', 32 + q, hz(nn) * 2 if hz(nn) * 2 <= hz('G5') else hz(nn), l, 0.4, 0.2); _c5_lead(m, 'rec', 32 + q, hz(nn), l, 0.35, -0.2)
+                harm_cathedral(m, 'org2', 32 + q, hz(nn), chord(prog[8 + int(q // 4)]), l * m.beat * 0.95, 0.35)
+                if q < 16:
+                    harm_cathedral(m, 'org2', 80 + q, hz(nn), chord(prog[20 + int(q // 4)]), l * m.beat * 0.95, 0.55)
+                    _c5_lead(m, 'tpt', 80 + q, hz(nn), l, 0.45, 0.2)
+            for q, nn, l in ((64, 'D5', 3), (67, 'Bb4', 1), (68, 'G4', 2), (70, 'Bb4', 2), (72, 'C5', 3), (75, 'Eb5', 1), (76, 'D5', 2), (78, 'F#4', 2)): _c5_lead(m, 'rec', q, hz(nn), l, 0.5, -0.1)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.2, duck_bass=0.35,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.8, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.5, pluck=0.6, fx=0.9, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(96, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 8, 16, 20])
+
+
+@song('bgm_battle_ch5_castle')
+def bgm_battle_ch5_castle(p=None):
+    """落ちゆく城門（5章ステージ10〜12：城門・王城の回廊・月見の塔）：ハの短調（和声的短音階）・3拍子・138・48小節（約63秒）。2026-11-12 新しい作り方で作り直した（イメージ B：悲壮）。
+    城まで攻め込まれている悲壮な曲。前の曲（ニの短調・120）の「弔いの鐘・迫る太鼓 → 叫ぶように高く → 王城の回廊（太鼓が少なく、独りで嘆く）→ 一番悲壮に」を残し、王都の曲（ニの短調・4拍子）と分けるため調も拍子も変えた
+    【進行と感情】
+      弔い 1〜16    i–♭VI–iv–V7–i–iv–♭II–V7（ナポリの ♭II で悲しく）：弔いの鐘、ネイカーが1拍目に重く、チェンバロが刻み、ヴィオール合奏が嘆きの旋律 → 9小節目からサックバットと聖歌隊が重なる
+      叫び 17〜32   伝令のトランペットとショームが叫ぶように高く、ヴィオールが下で、パイプオルガン
+      回廊 33〜40   太鼓が抜け、鐘が遠く、リコーダーが独りで嘆く
+      落城 41〜48   一番悲壮に：全部で嘆きの旋律、鐘が毎小節。G7 で頭へ
+    【空間】鐘は奥で長く、ヴィオールは真ん中、トランペットは右寄り、チェンバロは右、ネイカーは左寄り"""
+    A = ['Cm', 'Ab', 'Fm', 'G7', 'Cm', 'Fm', 'Db', 'G7']
+    prog = A * 6
+    def at(base): return [(base + q, nn, l) for q, nn, l in C5K_MEL]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 16 else 1 if b < 32 else 2 if b < 40 else 3
+        if sec == 2:
+            if b % 4 == 0: m.add('fx', st, p_castle_bell(hz('C3'), 0.25), pan=0.0)
+            m.add('org1', st, v_viol_consort(chord(cn, 3), 2.9 * m.beat, 0.3), pan=0.0)
+        else:
+            m.kick('kick', st, d_kick(0.85))
+            m.add('fx', st, p_nakers(0.5, False), pan=-0.15); m.add('fx', st + 2, p_nakers(0.3, True), pan=-0.15)
+            t = sorted(chord(cn, 4))
+            for i in range(6): m.add('pluck', st + i * 0.5, p_harpsichord(t[(0, 1, 2, 1, 2, 1)[i]], 0.28 if i % 2 == 0 else 0.2), pan=0.25)
+            if b % (2 if sec == 3 else 4) == 0: m.add('fx', st, p_castle_bell(hz('C3'), 0.35), pan=0.0)
+            if sec >= 1: m.add('org1', st, v_pipe_organ(chord(cn, 3), 2.9 * m.beat, 0.35), pan=0.0)
+            else: m.add('org1', st, v_viol_consort(chord(cn, 3), 2.9 * m.beat, 0.25), pan=0.0)
+        if b == 0:
+            for base in (0, 24):
+                for q, nn, l in at(base): _c5_lead(m, 'viol', q, hz(nn), l, 0.5, 0.0)
+            for q, nn, l in at(24):
+                _c5_lead(m, 'sack', q, hz(nn) / 2, l, 0.35, -0.2); harm_cathedral(m, 'org2', q, hz(nn), chord(prog[int(q // 3)]), l * m.beat * 0.95, 0.35, 'o')
+            for base in (48, 72):
+                for q, nn, l in at(base):
+                    _c5_lead(m, 'tpt', q, hz(nn), l, 0.45, 0.15); _c5_lead(m, 'shawm', q, hz(nn), l, 0.3, -0.1); _c5_lead(m, 'viol', q, hz(nn) / 2, l, 0.3, 0.0)
+            for q, nn, l in at(96): _c5_lead(m, 'rec', q, hz(nn), l, 0.5, -0.1)
+            for q, nn, l in at(120):
+                _c5_lead(m, 'tpt', q, hz(nn), l, 0.45, 0.15); _c5_lead(m, 'viol', q, hz(nn), l, 0.4, 0.0); _c5_lead(m, 'sack', q, hz(nn) / 2, l, 0.35, -0.2)
+                harm_cathedral(m, 'org2', q, hz(nn), chord(prog[int(q // 3)]), l * m.beat * 0.95, 0.4, 'o')
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 2.6, 1)], basswave='sq', bass=0.22, duck_bass=0.35,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.8, 4500), rev_level=1.4, dly_beats=1.5, org1=0.45, org2=0.45, orgd=0.5, pluck=0.6, fx=0.9, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(138, 3, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 16, 32, 40], 3)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
