@@ -17329,6 +17329,94 @@ def sketch_ch7_forge_b2(p=None):
     return m, _section_gain(m, x, [(12, 15, -1.5), (24, 32, 1.0)])
 
 
+
+@song('sketch_ch7_forge_b3')
+def sketch_ch7_forge_b3(p=None):
+    """B3 鉄と砂の決戦（盛り上がりとメリハリ）：ロの短調→嬰ハの短調・160・4拍子・40小節（60秒）。開発者「もっと盛り上がりを強く。ボス戦になったんだぞとわかるように。メリハリをつけて」→
+    開戦から全開（戦角笛の和音の突き・戦士たちの「ハッ！」・高い木琴の16分の刻み・鍛冶のリズム・強い手拍子）、静と動の差を大きく。
+      開戦 1〜4       主題の頭で全開。戦角笛が1拍目と2拍半で突き、4拍目に「ハッ！」
+      主題 5〜12      主題（木琴・合唱が同じ旋律を1オクターブ下）、砂塵の魔術、鍛冶のリズム
+      ブレイク 13〜14  ぐっと引く：槌は1拍目だけ、砂塵の魔術が膨らむ（−4dB）
+      溜め 15〜16     槌が速まり、手拍子が16分で強まり、戦角笛が上がる → 16小節目の4拍目で皆で打って止まる
+      爆発 17〜24     主題を戦角笛も一緒に、手拍子が8分の裏にも、高い木琴
+      魔術 25〜28     不思議な静けさ：砂塵の魔術と蜃気楼とオカリナだけ、賢者の声が主題の頭を（−3.5dB）
+      最高潮 29〜36   1音上、全部（+1.5dB）。槌が細かく熱く、2拍ごとに「ハッ！」、36小節目で皆で打って止まる
+      締め 37〜40     打って止まるを繰り返す（1・2拍半・4拍目）、F# で頭へ"""
+    H = C7F_PROG; H2 = [_tpc(c, 2) for c in H]
+    prog = ['Bm', 'C', 'A', 'F#'] + H + ['G', 'G', 'C', 'F#'] + H + ['G', 'C', 'G', 'F#'] + H2 + ['Bm', 'G', 'C', 'F#']
+    h2 = [(q, _tpn(nn, 2), l) for q, nn, l in C7F_HOOK]
+
+    def tune(m, q, f, l, k=1.0, horn=False):
+        d = l * m.beat * 0.92
+        m.add('lead', q, p_balafon(f, 0.75 * k), pan=0.05)
+        if l >= 1: m.add('lead', q + 0.5, p_balafon(f, 0.38 * k), pan=0.05)
+        m.add('org2', q, v_warrior_chant(f / 2, d, 0.5 * k, int(q * 4), 'a'), pan=0.0)
+        if horn: m.add('org1', q, v_dwarf_war_horn(f / 2, d, 0.5 * k), pan=-0.1)
+
+    def stab(m, q, cn, v=1.0):
+        for j, f in enumerate(chord(cn, 3)): m.add('org1', q, v_dwarf_war_horn(f, 0.45 * m.beat, 0.45 * v * (1.0 if j == 0 else 0.85)), pan=(-0.25, 0.0, 0.25)[j])
+
+    def high_trem(m, st, cn, v=1.0):
+        t = sorted(f for f in chord(cn, 5) if f <= hz('C6'))
+        for i in range(16): m.add('pluck', st + i * 0.25, p_balafon(t[(0, 1, 2, 1)[i % 4] % len(t)], (0.22 if i % 4 == 0 else 0.14) * v), pan=0.35)
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 14 else 3 if b < 16 else 4 if b < 24 else 5 if b < 28 else 6 if b < 36 else 7
+        full = sec in (0, 1, 4, 6)
+        if sec == 2:   # ブレイク
+            m.add('fx', st, p_iron_breaker(chord(cn, 2)[0] * 2, 0.6), pan=0.15); m.add('fx', st, p_bone_hide_drum(0.5), pan=0.0)
+            if b == 12: _sand_magic(m, st, cn, 8, 1.6, b)
+            _hunt_ostinato(m, st, cn, 0.5)
+        elif sec == 3:   # 溜め
+            _hunt_ostinato(m, st, cn, 0.8)
+            k = b - 13
+            for i in range(4 * k): m.add('fx', st + i * 4 / (4 * k), p_iron_breaker(chord(cn, 2)[0] * 2, 0.35 + 0.04 * i), pan=0.15)
+            for i in range(16): m.add('fx', st + i * 0.25, p_warrior_clap(0.15 + 0.02 * i + 0.15 * (k - 1), b * 16 + i), pan=0.0)
+            m.add('org1', st, v_dwarf_war_horn(chord(cn, 3)[0] * (1 if k == 1 else 2 ** (5 / 12)), 3.8 * m.beat, 0.45), pan=0.0)
+            if b == 15: _smith_three(m, st + 2, cn, 1.15); stab(m, st + 3, cn, 1.1); m.add('org2', st + 3, v_warrior_chant(chord(cn, 3)[0], 0.5 * m.beat, 0.6, b, 'a'), pan=0.0)
+        elif sec == 5:   # 魔術の静けさ
+            _sand_magic(m, st, cn, 4, 1.2, b)
+            _mirage(m, st, cn, 4, 0.9)
+            m.add('fx', st, p_bone_hide_drum(0.3), pan=0.0)
+        elif sec == 7:   # 締め：打って止まる
+            for q in (0, 1.5, 3): _smash(m, st + q, cn, 1.0, b * 3 + int(q)); stab(m, st + q, cn, 1.0)
+            m.add('org2', st + 3, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.6, b, 'a'), pan=0.0)
+            if b == 39:
+                for i in range(8): m.add('fx', st + 2 + i * 0.25, p_bone_hide_drum(0.2 + 0.05 * i), pan=0.1)
+        if full:
+            hot = sec == 6
+            _hunt_ostinato(m, st, cn, 0.85 if sec < 4 else 1.0)
+            _mirage(m, st, cn, 4, 0.4)
+            if b % 2 == 0: _sand_magic(m, st, cn, 8, 0.8, b)
+            _forge_beat(m, st, cn, 0.9, hot=sec >= 4)
+            for q in (0, 2): m.add('fx', st + q, p_stomp(0.58, b * 2 + q), pan=0.0)
+            for q in (1, 3): m.add('fx', st + q, p_warrior_clap(0.72, b * 2 + q), pan=(-0.15, 0.15)[q // 2])
+            if sec >= 4:
+                for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_warrior_clap(0.45, b * 4 + int(q * 2) + 77), pan=0.2)
+            m.add('fx', st, p_bone_hide_drum(0.5), pan=0.0)
+            if sec in (0, 4, 6): high_trem(m, st, cn, 1.0 if sec == 6 else 0.8)
+            if sec == 0 or (sec in (4, 6) and b % 2 == 0): stab(m, st, cn); stab(m, st + 1.5, cn, 0.85)
+            if sec == 0 or sec == 6 or b % 4 == 3: m.add('org2', st + 3, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.58, b, 'a'), pan=0.0)
+            if hot: m.add('org2', st + 1, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.5, b + 50, 'a'), pan=0.0)
+            if b % 4 == 3 and sec != 6: _smith_three(m, st + 2, cn, 1.0)
+            if b == 35: _smith_three(m, st + 2, cn, 1.15); stab(m, st + 3, cn, 1.1)
+            if b in (3, 11, 23):
+                for i in range(8): m.add('fx', st + 2 + i * 0.25, p_bone_hide_drum(0.2 + 0.05 * i), pan=0.1)
+        if b % 4 == 0 and sec != 2: m.add('org1', st, v_didgeridoo(hz('B1'), 15.6 * m.beat, 0.12, b), pan=0.0)
+        if b == 0:
+            for q, nn, l in [r for r in C7F_HOOK if r[0] < 8] + [(8, 'E5', 2), (10, 'C#5', 2), (12, 'C#5', 2), (14, 'A#4', 2)]: tune(m, q, hz(nn), l, 1.0, True)
+            for q, nn, l in C7F_HOOK: tune(m, 16 + q, hz(nn), l, 1.0)
+            for q, nn, l in C7F_HOOK: tune(m, 64 + q, hz(nn), l, 1.1, True)
+            for q, nn, l in C7F_HOOK:
+                if q < 16: m.add('lead', 96 + q, v_sand_ocarina(hz(nn), l * m.beat * 0.92, 0.3), pan=0.1); m.add('org2', 96 + q, v_sage_voice(hz(nn) / 2, l * m.beat * 0.92, 0.4, int(q * 4)), pan=-0.1)
+            for q, nn, l in h2: tune(m, 112 + q, hz(nn), l, 1.2, True)
+
+    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.25, lead=0.95, fx=0.46, org1=0.38)); cfg.update(p or {})
+    m, x = image(160, 4, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 4, 12, 16, 24, 28, 36], limit=3.0)
+    return m, _section_gain(m, x, [(12, 14, -4.0), (14, 16, -1.5), (24, 28, -3.5), (28, 36, 1.5)])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
