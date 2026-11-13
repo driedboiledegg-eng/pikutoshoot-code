@@ -102,9 +102,9 @@ def throw():
 def charge_full():
     """溜めが満タン：チャキッ（金具が噛み合う2つの音 ＋ 刃が澄んで鳴る）"""
     d = 0.5
-    c1 = hit_obj(0.1, 1300, 0.012, 'metal', 0.9)
-    c2 = hit_obj(d, 1100, 0.05, 'metal', 0.9)
-    ring = hit_obj(d, note('E5'), 0.25, 'crystal', 0.5) * 0.4
+    c1 = hit_obj(0.1, 800, 0.012, 'metal', 0.6)   # 2026-11-13 金具の音を低く柔らかく
+    c2 = hit_obj(d, 650, 0.05, 'metal', 0.6)
+    ring = hit_obj(d, note('E4'), 0.25, 'crystal', 0.35) * 0.4   # 2026-11-13 1オクターブ下・柔らかく（耳に刺さらない）
     return soft(room(fade(mix(c1 * 0.7, (0.05, c2), (0.05, ring), length=d), 0.001, 0.05), 0.12), 4500)
 
 
@@ -277,7 +277,7 @@ def skill_cast():
     """スキルを使う：魔法陣が広がる（風が渦を巻いて上がり、水晶の和音が鳴る）"""
     d = 0.9
     rise = wind_swell(d, 300, 3000, 2.5, 0.45)
-    c = chimes([note(n) for n in ('A4', 'E5', 'A5', 'C#6')], d - 0.15, 0.035, 0.45, 'crystal', 0.45, 0.2)
+    c = chimes([note(n) for n in ('A3', 'E4', 'A4', 'C#5')], d - 0.15, 0.035, 0.45, 'crystal', 0.35, 0.2)   # 2026-11-13 1オクターブ下・柔らかく
     return room(fade(mix(rise * 0.6, (0.15, nz(c) * 0.7), length=d), 0.01, 0.15), 0.2, 0.5)
 
 
@@ -285,7 +285,7 @@ def skill_cast():
 def skill_auto():
     """自動のスキル：小さく2回、水晶が鳴る（控えめ）"""
     d = 0.5
-    c = chimes([note('E6'), note('B6')], d, 0.05, 0.18, 'crystal', 0.5)
+    c = chimes([note('E5'), note('B5')], d, 0.05, 0.18, 'crystal', 0.35)   # 2026-11-13 1オクターブ下・柔らかく
     return room(fade(nz(c), 0.002, 0.08), 0.18, 0.35)
 
 
@@ -294,8 +294,8 @@ def skill_charge():
     """スキルのため：力がたまっていく（風が集まり、水晶がこすられて鳴り始める）"""
     d = 0.6
     n = n_of(d)
-    air = wind_swell(d, 250, 2200, 3.0, 0.9)
-    rub = nz(resonate(noise(d) * turb(n, 30, 0.6) * 0.05, note('A4'), 0.3, 'crystal', 0.01))
+    air = wind_swell(d, 250, 1500, 3.0, 0.9)   # 2026-11-13 上がりきる高さを下げた
+    rub = nz(resonate(noise(d) * turb(n, 30, 0.6) * 0.05, note('A3'), 0.3, 'crystal', 0.01))
     out = (air * 0.7 + rub * 0.5) * np.linspace(0.1, 1, n) ** 1.6
     return room(fade(out, 0.02, 0.03), 0.12)
 
@@ -304,8 +304,8 @@ def skill_charge():
 def skill_release():
     """スキルを放つ：たまった力がはじける（水晶の強い一打 ＋ 風が吹き抜ける ＋ 地面が鳴る）"""
     d = 0.6
-    burst_ = nz(swish(0.45, 2500, 400, 1.0, 0.08, 0.7))
-    c = hit_obj(d, note('E5'), 0.15, 'crystal', 0.9) * 0.5
+    burst_ = nz(swish(0.45, 1500, 300, 1.0, 0.08, 0.7))   # 2026-11-13 吹き抜ける風の高さを下げた
+    c = hit_obj(d, note('E4'), 0.15, 'crystal', 0.6) * 0.5   # 2026-11-13 1オクターブ下・柔らかく
     boom = nz(body_thump(0.4, 80, 0.1, 0.3)) * 0.8
     return room(fade(mix(burst_, c, boom, length=d), 0.001, 0.08), 0.18, 0.4)
 
@@ -757,13 +757,13 @@ def ui_tab():
     d = 0.45; n = n_of(d)
     rate = env_curve(n, [(0, 150), (0.04, 500), (0.1, 2200), (0.17, 2600), (0.24, 900), (0.27, 7000), (0.29, 400), (0.33, 60), (d, 20)])
     amp = env_curve(n, [(0, 0.15), (0.05, 0.3), (0.13, 0.7), (0.22, 0.45), (0.27, 1.0), (0.3, 0.25), (0.36, 0.05), (d, 0.0)])
-    c = crackle(d, rate, amp, (0.2, 1.2), 7500, 900)
-    cr = sheet_res(c, 700, 5000) * 0.7 + c * 0.5
-    bend = bp(pink(d), 900, 4000) * env_curve(n, [(0, 0), (0.06, 0.15), (0.15, 0.4), (0.24, 0.1), (0.27, 0.3), (0.32, 0.0), (d, 0)])   # 紙がしなる「サー」
+    c = crackle(d, rate, amp, (0.3, 1.4), 3500, 700)   # 2026-11-13 紙のパチパチの高さを下げた
+    cr = sheet_res(c, 600, 2800) * 0.7 + c * 0.5
+    bend = bp(pink(d), 800, 2800) * env_curve(n, [(0, 0), (0.06, 0.15), (0.15, 0.4), (0.24, 0.1), (0.27, 0.3), (0.32, 0.0), (d, 0)])   # 紙がしなる「サー」（2026-11-13 高さを下げた）
     a = air(d, 0.16, 0.05, 380) * 0.9 + air(d, 0.272, 0.012, 700) * 0.6   # めくる風 ＋ 置いた時の空気
     thump = np.roll(pad(nz(body_thump(0.12, 190, 0.018, 0.15)), n), n_of(0.268)) * 0.25
     x = nz(cr) * 0.9 + nz(bend) * 0.35 + nz(a) * 0.55 + thump
-    return finish(soft(x, 7000), d)
+    return finish(soft(x, 4000), d)   # 2026-11-13 高い所を丸めた
 
 
 def creak(d, rate_env, amp_env, f_lo=250, f_hi=1400):
@@ -956,11 +956,40 @@ def ui_unlock():
 
 
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
+BRIGHT = {'charge_full', 'ui_tab', 'skill_auto', 'skill_release', 'skill_cast', 'skill_charge', 'player_heal', 'player_death', 'ranged_shot', 'melee_swing', 'enemy_windup', 'jingle_clear'}   # 澄んだ高い音が芯の音：もう一段強く丸める
+
+
+def polish(x, tail_db=-42.0, bright=False):
+    """全部の音に通す仕上げ（2026-11-13 開発者「数値を見直して高い音は丸めて。音楽を作った後に聴くと安っぽい音が複数あるので、音を滑らかに」）：
+    1. 高い倍音を丸める：7kHz より上をなだらかに落とす（BGM の「パチパチ」と同じ原因を作らない）
+    2. 刺さる帯域（2.5〜5kHz）を少し下げ、強く出る瞬間だけさらに抑える
+    3. なめらかに：短い自然な響きを薄く足して、生の電子音っぽさを消す
+    4. 余韻が十分小さくなった所（tail_db）で切り、立ち上がり 1.5ミリ秒・終わり 25ミリ秒をなめらかに（急に切れて「パチッ」と鳴らない）"""
+    from scipy.ndimage import uniform_filter1d
+    x = lp(lp(x, 7000, 2), 7500, 2)
+    if bright: x = lp(x, 4200, 2)   # 澄んだ高い音は芯の高い倍音から丸める
+    b = bp(x, 2500, 5000, 2)
+    env = np.sqrt(uniform_filter1d(b ** 2, n_of(0.005)) + 1e-12)
+    thr = 10 ** (-20 / 20) * (np.abs(x).max() + 1e-9)
+    g = np.minimum(1, thr / env)
+    x = x - b * ((0.5 if bright else 0.3) + 0.5 * (1 - g))
+    n0 = len(x)
+    x = room(x, 0.06, 0.12)
+    e = np.sqrt(uniform_filter1d(x ** 2, n_of(0.02)) + 1e-12)
+    over = np.where(e > e.max() * 10 ** (tail_db / 20))[0]
+    end = min(len(x), max(n0 // 3, (over[-1] if len(over) else len(x)) + n_of(0.03)))
+    x = x[:end].copy()
+    k = min(len(x), n_of(0.025)); x[-k:] *= np.linspace(1, 0, k)
+    a_ = min(len(x), n_of(0.0015)); x[:a_] *= np.linspace(0, 1, a_)
+    return x
+
+
 def build(name, out_dir):
     f, loud = RECIPES[name]
     sfxlib.seed(sum(map(ord, name)) * 7919)   # 名前ごとに決まった乱数（作り直しても同じ音）
     x = f()
     x = hp(x, 50)   # スピーカーで出ない低すぎる音は切る
+    x = polish(x, bright=name in BRIGHT)
     x = trim_silence(normalize(x, 0))
     x = x * 10 ** ((loud - loudness(x)) / 20)
     x = limit(x, -1.0)
