@@ -68,34 +68,37 @@ def wind_swell(d, f0, f1, q=2.0, peak=0.6):
 
 
 # ━━━━━━━━━━ 武器（よく重なるので、重く・短く・高すぎない）━━━━━━━━━━
+def mist_puff(d=0.45, f0=1400, f1=500, v=1.0):
+    """霧が散る「フワッ」：息のようなノイズが広がって薄れる（敵は霧になって消えるのが基本）"""
+    n = n_of(d)
+    x = sweep_bp(pink(d), np.geomspace(f0, f1, n), 1.2) * env_curve(n, [(0, 0), (0.03, 1.0), (d * 0.5, 0.45), (d, 0)])
+    return nz(lp(x, 2600)) * v
+
+
 @se('melee_swing', LOUD_RAPID)
 def melee_swing():
-    """振る：シュッ（乱れのある風切りに、刃がかすかに鳴る。魔力で動く武器の手応え）"""
-    d = 0.16
-    air = nz(swish(d, 450, 1800, 1.4, 0.35, 0.6))
-    low = nz(swish(d, 180, 500, 1.0, 0.35, 0.5))
-    blade = nz(resonate(air * 0.3, note('E5'), 0.08, 'metal', 0.02)) * 0.18   # 風で刃が鳴る
-    return soft(room(fade(air + low * 0.7 + blade, 0.004, 0.03), 0.08), 3800)
+    """（2026-11-13 開発者が候補 B「軽快」を選んだ）振る：シュッ（短く軽い風切り）"""
+    d = 0.12
+    return room(fade(nz(swish(d, 600, 1800, 1.6, 0.25, 0.4)), 0.002, 0.03), 0.05)
 
 
 @se('ranged_shot', LOUD_RAPID)
 def ranged_shot():
-    """撃つ：トッ（弦が弾けて、木の弓が鳴る。こもった軽い音）"""
-    d = 0.14
-    string = nz(lp(pluck(130, d, damp=0.985, bright=0.3), 1800)) * env_exp(n_of(d), 0.04)
-    wood = hit_obj(d, 240, 0.03, 'wood', 0.5)
-    air = nz(swish(0.1, 700, 1500, 1.5, 0.2, 0.5))
-    return soft(room(fade(mix(wood * 0.8, string * 0.7, (0.008, air * 0.35), length=d), 0.001, 0.02), 0.08), 3200)
+    """（2026-11-13 開発者が候補 B「軽快」を選んだ）撃つ：ポッ（丸い弾が飛び出す軽い音）"""
+    d = 0.12
+    pop = nz(sine(glide(520, 260, d, 1.5), d)) * env_exp(n_of(d), 0.035)
+    air = nz(swish(0.08, 900, 1600, 1.4, 0.2, 0.4)) * 0.3
+    return room(fade(pop + pad(air, n_of(d)), 0.001, 0.02), 0.05)
 
 
 @se('throw', LOUD_OFTEN)
 def throw():
-    """投げる：フォッフォッ（回る武器が風を切る。乱れのある2回のリズム）"""
-    d = 0.24
+    """（2026-11-13 開発者が候補 B「軽快」を選んだ）投げる：フォン（軽く回る風）"""
+    d = 0.2
     n = n_of(d)
-    w = nz(swish(d, 200, 600, 1.2, 0.4, 0.4))
-    spin = np.clip(np.sin(2 * np.pi * phase(12 * (1 + 0.05 * rng.standard_normal()), n) - 0.4), 0, 1) ** 1.3
-    return soft(room(fade(w * (0.25 + spin) * env_ad(n, 0.01, 0.8), 0.004, 0.03), 0.08), 2600)
+    w = nz(swish(d, 300, 900, 1.3, 0.35, 0.3))
+    spin = np.clip(np.sin(2 * np.pi * phase(14, n)), 0, 1)
+    return room(fade(w * (0.4 + spin * 0.8), 0.003, 0.03), 0.05)
 
 
 @se('charge_full', LOUD_NORMAL)
@@ -141,31 +144,31 @@ def bullet_fall():
 # ━━━━━━━━━━ 当たる・倒す ━━━━━━━━━━
 @se('enemy_hit', LOUD_OFTEN)
 def enemy_hit():
-    """当たる：コッ（堅い木を叩いたような音程のある音 ＋ 下に重さ。分かりやすく気持ちよく、高すぎない）"""
-    d = 0.14
-    knock = hit_obj(d, 880, 0.04, 'wood', 0.75)
-    thud = nz(body_thump(d, 120, 0.035, 0.4))
-    return soft(room(fade(knock * 0.8 + thud * 0.7, 0.0005, 0.02), 0.07), 3800)
+    """（2026-11-13 開発者が候補 B「軽快」を選んだ）当たる：パスッ（短く締まった当たり＋小さな音程の手応え）"""
+    d = 0.12
+    tick = nz(bp(noise(0.03), 1000, 2400)) * env_exp(n_of(0.03), 0.006)
+    body = nz(body_thump(d, 140, 0.03, 0.6))
+    tone = nz(sine(glide(660, 600, d), d)) * env_exp(n_of(d), 0.03) * 0.4
+    return room(fade(pad(tick, n_of(d)) * 0.6 + body + tone, 0.0005, 0.02), 0.05)
 
 
 @se('enemy_hit_crit', LOUD_OFTEN)
 def enemy_hit_crit():
-    """会心：ガコッ（同じ木の音を強く深く ＋ 低い重さ ＋ 少し響く。ふつうの当たりの強い版）"""
-    d = 0.3
-    knock = hit_obj(d, 660, 0.07, 'wood', 0.9)
-    knock2 = hit_obj(d, 880, 0.03, 'wood', 0.8) * 0.5
-    thud = nz(body_thump(d, 85, 0.07, 0.3))
-    return soft(room(fade(mix(knock2, (0.012, knock), thud * 0.9, length=d), 0.0005, 0.04), 0.14, 0.3), 3800)
+    """（2026-11-13 開発者が候補 B「軽快」を選んだ）会心：パシィン（強い当たり＋音程が上がる二つの手応え）"""
+    d = 0.28
+    tick = nz(bp(noise(0.04), 900, 2400)) * env_exp(n_of(0.04), 0.01)
+    body = nz(body_thump(d, 110, 0.05, 0.6))
+    t1 = nz(sine(660, 0.1)) * env_exp(n_of(0.1), 0.04)
+    t2 = nz(sine(990, 0.2)) * env_exp(n_of(0.2), 0.07)
+    return room(fade(mix(tick * 0.6, body, t1 * 0.35, (0.05, t2 * 0.35), length=d), 0.0005, 0.04), 0.08)
 
 
 @se('enemy_death', LOUD_OFTEN)
 def enemy_death():
-    """敵が倒れる：ドサッ（体が地面に落ちる ＋ 布と土がこすれる）"""
+    """（2026-11-13 開発者が候補 B「軽快」を選んだ）倒れる：ポンッ・シュワッ（はじける軽い音→霧が泡のように消える）"""
     d = 0.4
-    fall = nz(body_thump(0.3, 90, 0.07, 0.2))
-    dirt = nz(swish(0.3, 300, 900, 0.9, 0.15, 0.8))
-    settle = nz(body_thump(0.15, 120, 0.03, 0.3)) * 0.35
-    return soft(room(fade(mix((0.0, dirt * 0.6), (0.02, fall), (0.15, settle), length=d), 0.002, 0.05), 0.1), 2600)
+    pop = nz(sine(glide(300, 120, 0.12, 1.4), 0.12)) * env_exp(n_of(0.12), 0.04)
+    return room(fade(mix(pop, (0.03, mist_puff(0.35, 1800, 700) * 0.8), length=d), 0.001, 0.05), 0.08)
 
 
 @se('enemy_windup', LOUD_OFTEN)
@@ -438,26 +441,10 @@ def boss_appear():
 
 @se('boss_death', LOUD_BIG)
 def boss_death():
-    """ボス・中ボスが倒れた：重い一撃で崩れ落ち（土ぼこり・石の欠片）、角笛が登場の時の張りつめた音（ファ）からミ→低いラへ下がって落ち着く"""
-    d = 2.8
-    parts = [(0.0, drum(1.4, 45, 0.9, 0.6) * 1.0),
-             (0.0, nz(body_thump(0.8, 55, 0.12, 0.5)) * 0.7),
-             (0.02, nz(swish(0.7, 900, 200, 0.9, 0.12, 0.7)) * 0.35)]   # 土ぼこり
-    for _ in range(14):   # 崩れた石の欠片（だんだんまばらに・小さく）
-        t0 = 0.06 + rng.exponential(0.22)
-        if t0 > 1.0: continue
-        parts.append((t0, hit_obj(0.15, rng.uniform(260, 700), 0.02, 'stone', 0.6) * rng.uniform(0.08, 0.22) * np.exp(-t0 * 2.5)))
-    rumble = lp(pink(1.6), 140, 4) * env_bell(n_of(1.6), 0.15, 1.2)   # 地面の揺れ
-    parts.append((0.0, nz(rumble) * 0.45))
-    hd, s1, s2 = 2.3, 0.45, 0.95
-    a2 = note('A2'); f = [a2 * 1.6, a2 * 1.5, a2]   # ファ → ミ → ラ
-    h = (horn(hd, pitch_steps(hd, f, (s1, s2), 0.18), 0.6, 0.2, 900, dips=(s1,))
-         + horn(hd, pitch_steps(hd, [x * 1.5 for x in f], (s1, s2), 0.18), 0.5, 0.25, 900, dips=(s1,)) * 0.3
-         + horn(hd, np.full(n_of(hd), note('A1')), 0.45, 0.4, 600) * 0.4)
-    h = h * np.linspace(1.0, 0.7, len(h))   # 終わりに向かって静まる
-    parts.append((0.2, nz(h) * 0.75))
-    parts.append((0.2 + s2, drum(1.2, 48, 0.5, 0.6) * 0.5))   # 落ち着いた所でやわらかく一打
-    return room(fade(mix(*parts, length=d), 0.001, 0.7), 0.35, 1.0)
+    """（2026-11-13 開発者が候補 B「軽快」を選んだ）ボスが倒れる：ドン・シュワァァ（大きくはじけて、霧が長く消える）"""
+    d = 1.3
+    pop = nz(sine(glide(200, 60, 0.4, 1.4), 0.4)) * env_exp(n_of(0.4), 0.12)
+    return room(fade(mix(pop, (0.05, mist_puff(1.2, 2000, 400)), length=d), 0.001, 0.2), 0.14, 0.35)
 
 
 def boss_intro(dur, major):
