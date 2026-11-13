@@ -102,6 +102,8 @@ public class EnemyController : MonoBehaviour
 
     // ★ スキルで呼ばれた敵（魔物使いの「獣の呼び声」）：倒してもWaveの撃破数・奪取・お金に数えない
     [HideInInspector] public bool isSummoned;
+    // ★ 2026-11-13 登場の演出がある敵（StageCinematics.BossEntrance が付ける）。倒れた時、この敵だけボスの倒れる音（boss_death）を鳴らす
+    [System.NonSerialized] public bool hasEntrance;
     // ★ 2026-11-01 4章〜：陣形の隊（EnemySpawner が付ける。Formation）。後ろの列は前の列より前へ出ない
     [System.NonSerialized] public FormationSquad formation;
     [System.NonSerialized] public int formationRank;
@@ -705,8 +707,8 @@ public class EnemyController : MonoBehaviour
         }
 
         // ★ 2026-10-26 倒れた音（ボス・中ボスは boss_death があればそれ）
-        bool bigOne = profile != null && (profile.enemyClass == EnemyClass.S || profile.enemyClass == EnemyClass.A || profile.enemyClass == EnemyClass.B);
-        Sound.PlayFirst(bigOne ? Sound.BossDeath : Sound.EnemyDeath, Sound.EnemyDeath, 0.9f);
+        // ★ 2026-11-13 開発者「脅威 B の狼なども死んだ時にボスの死亡音声が流れている。登場演出がある敵のみ流れるように」→ 格（S・A・B）ではなく、登場の演出があった敵だけ
+        Sound.PlayFirst(hasEntrance ? Sound.BossDeath : Sound.EnemyDeath, Sound.EnemyDeath, 0.9f);
 
         // ★ 図鑑：撃破数を記録する（画面外で倒された場合も遭遇扱いにする）
         string enemyId = EncyclopediaDatabase.GetEnemyId(gameObject);

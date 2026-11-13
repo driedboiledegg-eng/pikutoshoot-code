@@ -243,6 +243,7 @@ public static class StageCinematics
         // ★ 登場の演出をするかは、敵の設定（EnemyProfile.entranceCinematic）で決める（2026-10-23）
         //   force：設定に関わらず出す（0章③の見回り兵など、その場でボスにした敵）
         if (e == null || e.profile == null || e.isSummoned || (!force && !e.profile.entranceCinematic)) return;
+        e.hasEntrance = true;   // ★ 2026-11-13 登場の演出がある敵：倒れた時にボスの倒れる音を鳴らす（同じ敵の2体目で演出を省いても付ける）
         string key = force ? "force_" + e.GetInstanceID() : e.profile.name;
         if (introduced.Contains(key)) return;
         RectTransform root = Root();
