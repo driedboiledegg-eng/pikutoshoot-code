@@ -313,9 +313,9 @@ public static class StageCinematics
         {
             t += Time.unscaledDeltaTime;
             Vector3 boss = e != null ? e.transform.position : home;
-            // ★ ボスへ寄って拡大（ボスを画面の中央やや上に）。元の広さの 0.62 倍、ただし 3.2 より寄らない
-            Vector3 to = Vector3.Lerp(home, new Vector3(boss.x, boss.y, home.z), 0.85f);
-            float need = Mathf.Max(3.2f, baseSize * 0.62f);
+            // ★ ボスへぐっと寄って拡大。元の広さの 0.42 倍（2.2 より寄らない）。ボスは画面の高さの 0.7 の所に置き、名前はその下に出す
+            float need = Mathf.Max(2.2f, baseSize * 0.42f);
+            Vector3 to = new Vector3(boss.x, boss.y - need * 0.4f, home.z);   // 画面の中心は、ボスより 0.2×画面の高さ だけ下
             float k = Ease(Mathf.Clamp01(t / 0.6f));
             cam.transform.position = Vector3.Lerp(start, to, k);
             CameraAutoZoom.CinematicSize = Mathf.Lerp(startSize, need, k);
@@ -382,17 +382,19 @@ public static class StageCinematics
         group.SetAsLastSibling();
 
         // 魔法陣（3枚重ね）＋ 判子の瞬間に広がる波紋
-        List<Image> circle = UICircle(group, new Vector2(0f, 60f), major ? 1100f : 800f, new Color(theme.r, theme.g, theme.b, 0.6f),
+        // 魔法陣はボスの所（画面の高さの 0.7）に
+        Vector2 bossPos = new Vector2(0f, root.rect.height * 0.2f);
+        List<Image> circle = UICircle(group, bossPos, major ? 1000f : 760f, new Color(theme.r, theme.g, theme.b, 0.6f),
             major ? MagicCircleTextures.Style.Star : MagicCircleTextures.Style.Hex);
         Image ripple = UIArt.Icon(group, HomeKit.Ring, "Ripple");
         ripple.color = new Color(1f, 0.95f, 0.8f, 0f);
         RectTransform rr = ripple.rectTransform;
-        rr.anchorMin = rr.anchorMax = new Vector2(0.5f, 0.5f); rr.anchoredPosition = new Vector2(0f, 60f); rr.sizeDelta = new Vector2(300f, 300f);
+        rr.anchorMin = rr.anchorMax = new Vector2(0.5f, 0.5f); rr.anchoredPosition = bossPos; rr.sizeDelta = new Vector2(300f, 300f);
         // 名前の後ろの光
         Image glow = UIArt.Icon(group, GeneratedSprites.RadialGlow, "Glow");
         glow.color = new Color(theme.r, theme.g, theme.b, 0f);
         RectTransform gr = glow.rectTransform;
-        gr.anchorMin = gr.anchorMax = new Vector2(0.5f, 0.54f); gr.anchoredPosition = Vector2.zero; gr.sizeDelta = new Vector2(1400f, 520f);
+        gr.anchorMin = gr.anchorMax = new Vector2(0.5f, 0.46f); gr.anchoredPosition = Vector2.zero; gr.sizeDelta = new Vector2(1400f, 520f);
         // 白い閃光（判子の瞬間）
         Image flash = UITheme.NewPanel(group, new Color(1f, 0.97f, 0.9f, 0f), "Flash");
         flash.sprite = null; flash.type = Image.Type.Simple;
@@ -401,7 +403,7 @@ public static class StageCinematics
         // 名前（1文字ずつ）と墨の線
         string name = string.IsNullOrEmpty(profile.jobName) ? "???" : profile.jobName;
         float nameSize = major ? 120f : 92f;
-        TextMeshProUGUI nameText = Text(group, name, nameSize, new Vector2(0f, 0.04f), Color.white);
+        TextMeshProUGUI nameText = Text(group, name, nameSize, new Vector2(0f, -0.04f), Color.white);   // ボスの下
         nameText.maxVisibleCharacters = 0;
         nameText.characterSpacing = 10f;
         float nameWidth = nameText.GetPreferredValues(name).x;
@@ -409,17 +411,17 @@ public static class StageCinematics
         ink.sprite = PaperSprites.Rule; ink.type = Image.Type.Sliced;
         RectTransform ir = ink.rectTransform;
         ir.anchorMin = ir.anchorMax = new Vector2(0.5f, 0.5f);
-        ir.anchoredPosition = new Vector2(0f, -40f);
+        ir.anchoredPosition = new Vector2(0f, -0.04f * root.rect.height - 80f);
         ir.sizeDelta = new Vector2(0f, 26f);
         string subLine = !string.IsNullOrEmpty(profile.affiliation) ? profile.affiliation : major ? "討伐せよ" : "立ちはだかる者";
-        TextMeshProUGUI sub = Text(group, subLine, 40f, new Vector2(0f, -0.045f), new Color(1f, 0.9f, 0.8f, 1f));
+        TextMeshProUGUI sub = Text(group, subLine, 40f, new Vector2(0f, -0.125f), new Color(1f, 0.9f, 0.8f, 1f));
         sub.alpha = 0f;
 
         // 赤い判子「脅威A」：★ 名前の右上（名前の幅から位置を決める）
         Image stamp = UITheme.NewPanel(group, UITheme.Accent, "Stamp");
         stamp.sprite = PaperSprites.Tag; stamp.type = Image.Type.Sliced;
         RectTransform sr = stamp.rectTransform;
-        sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.54f);
+        sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.46f);
         sr.sizeDelta = new Vector2(220f, 84f);
         sr.anchoredPosition = new Vector2(nameWidth * 0.5f + sr.sizeDelta.x * 0.35f, nameSize * 0.62f + 30f);
         sr.localRotation = Quaternion.Euler(0f, 0f, -12f);
