@@ -268,7 +268,7 @@ public abstract class WeaponBase : MonoBehaviour
         if (weaponData != null)
         {
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
-            foreach (UniqueEffect e in list) if (e != null) sb.Append(sb.Length > 0 ? "・" : "").Append(Engravings.Label(e, weaponData));
+            foreach (UniqueEffect e in list) if (e != null) sb.Append(sb.Length > 0 ? "・" : "").Append(global::Engravings.Label(e, weaponData));
             Debug.Log($"刻印 {weaponData.weaponName}：{(sb.Length > 0 ? sb.ToString() : "なし")}　公転 {orbitSpeed:0}/秒　射程 {attackRange:0.0}　間隔 {firingDuration + postFireDuration + chargingDuration:0.00}秒　会心 {criticalRate * 100:0}%");
         }
     }
