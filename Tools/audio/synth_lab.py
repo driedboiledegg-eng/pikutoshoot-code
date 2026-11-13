@@ -15084,6 +15084,191 @@ def bgm_battle_ch6_mansion(p=None):
     m, x = image(192, 3, prog, [], cfg, extra)
     return m, _level_soft(m, x, [0, 8, 24, 40, 48], beats=3)
 
+# ━━━━━━━━━━ 6章ステージ4（傭兵の酒場）のボス「実力主義の幹部（人間・大剣）と少数精鋭の幹部（エルフ・長槍）」の試作（2026-11-12）━━━━━━━━━━
+# 前の曲「力と技」（make_bgm.py）：重くつまずく7拍子（3＋2＋2）。頭の3つ＝大剣の力、残りの2＋2＝長槍の技。道中の「金貨の市場」（ニのフリギア・ドミナント・156・4拍子）から2秒で入れ替わる
+# 2人だけの楽器：大剣（p_greatsword。低く重く薙ぎ、厚い刃が鳴る）・長槍（p_spear。素早い突きと穂先の短い鳴り）・傭兵団の大太鼓（p_davul。深い「ドン」と撥の「タッ」）・傭兵の掛け声（v_merc_shout。男たちの「ハッ！」）
+def p_greatsword(vel=1.0):
+    """大剣：実力主義の幹部が低く重く薙ぐ「ブォン」と、厚い刃の低い鳴り"""
+    n = int(0.9 * SR); t = np.arange(n) / SR
+    env = np.exp(-((t - 0.18) / 0.1) ** 2)
+    x = bp(noise(n), 150, 700) * env * 0.8 + np.sin(2 * np.pi * np.cumsum(90 - 40 * np.clip(t / 0.3, 0, 1)) / SR) * env * 0.6
+    k = int(0.26 * SR); g = np.arange(n - k) / SR
+    x[k:] += sum(np.sin(2 * np.pi * f * g) * np.exp(-g / d) * a for f, d, a in ((180, 0.3, 0.3), (431, 0.18, 0.15), (690, 0.1, 0.06)))
+    return tame(lowpass(x, 1800, 0.7), 6) / 1.1 * vel
+
+
+def p_spear(vel=1.0):
+    """長槍：少数精鋭の幹部の素早い突き「シュッ」と、穂先の短い鳴り（高い所は削る）"""
+    n = int(0.45 * SR); t = np.arange(n) / SR
+    x = bp(noise(n), 600, 2000) * np.exp(-((t - 0.05) / 0.025) ** 2) * 0.7
+    k = int(0.07 * SR); g = np.arange(n - k) / SR
+    x[k:] += (np.sin(2 * np.pi * 520 * g) + np.sin(2 * np.pi * 1310 * g) * 0.3) * np.exp(-g / 0.07) * 0.25
+    return tame(lowpass(x, 2400, 0.7), 6) * vel
+
+
+def p_davul(kind='boom', vel=1.0):
+    """傭兵団の大太鼓（ダウル）：boom＝深い「ドン」・tak＝細い撥で縁を打つ「タッ」"""
+    if kind == 'boom':
+        n = int(0.7 * SR); t = np.arange(n) / SR
+        x = np.sin(2 * np.pi * np.cumsum(60 * (1 + 0.5 * np.exp(-t / 0.03))) / SR) * np.exp(-t / 0.35) + lowpass(noise(n), 400, 0.7) * np.exp(-t / 0.02) * 0.4
+    else:
+        n = int(0.15 * SR); t = np.arange(n) / SR
+        x = np.sin(2 * np.pi * 820 * t) * np.exp(-t / 0.02) * 0.5 + bp(noise(n), 900, 2400) * np.exp(-t / 0.015) * 0.6
+    x *= np.clip(t / 0.001, 0, 1)
+    return tame(lowpass(x, 2400, 0.7), 6) / 1.2 * vel
+
+
+def v_merc_shout(f=hz('A2'), vel=1.0, seed=0):
+    """傭兵の掛け声：男たちがそろって短く「ハッ！」（5人が少しずつずれて）"""
+    rg = np.random.default_rng(seed)
+    n = int(0.4 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+    for i in range(5):
+        o = int(rg.uniform(0, 0.025) * SR); g = t[:n - o]; ff = f * rg.uniform(0.97, 1.04) * (1 + 0.06 * np.exp(-g / 0.05))
+        v = saw(1.0, n - o) * 0 + np.sign(np.sin(2 * np.pi * np.cumsum(ff) / SR)) * 0.3 + rg.standard_normal(n - o) * 0.25
+        x[o:] += (bp(v, 550, 1100) + bp(v, 1300, 1900) * 0.4) * np.clip(g / 0.01, 0, 1) * np.exp(-g / 0.12)
+    return tame(lowpass(x, 2200, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.8 * vel
+
+
+def _merc_shout(m, q, cn, v=1.0, seed=0):
+    """傭兵たちの「ハッ！」を左右から"""
+    f = chord(cn, 2)[0]
+    while f > hz('D3'): f /= 2
+    for pn, k in ((-0.5, 0), (0.5, 1)): m.add('org2', q, v_merc_shout(f, 0.7 * v, seed * 2 + k), pan=pn)
+
+
+def _spear_run(m, q, cn, n=8, step=0.25, v=1.0, up=True, track='pluck'):
+    """長槍の技：マンドリンとカーヌーンが和音の音を素早く駆ける（G5 まで）"""
+    t = sorted(f for o in (4, 5) for f in chord(cn, o) if f <= hz('G5'))
+    t = t[-n:] if len(t) >= n else (t * 2)[:n]
+    seq = t if up else t[::-1]
+    for i, f in enumerate(seq):
+        m.add(track, q + i * step, p_mandolin_c(f, (0.38 + 0.03 * i) * v), pan=0.35)
+        if i % 2 == 0: m.add(track, q + i * step, p_qanun(f, 0.22 * v), pan=-0.35)
+
+
+C6B4_MEL = [(0, 'E5', 1.5), (1.5, 'A4', .5), (2, 'C5', 1), (3, 'E5', 1), (4, 'F5', 1.5), (5.5, 'E5', .5), (6, 'D5', 1), (7, 'A4', 1),
+            (8, 'B4', 1), (9, 'D5', .5), (9.5, 'F5', .5), (10, 'G5', 1.5), (11.5, 'F5', .5), (12, 'E5', 3), (15, 'C5', 1),
+            (16, 'A4', 1), (17, 'C5', 1), (18, 'F5', 1), (19, 'E5', 1), (20, 'D5', 1.5), (21.5, 'F5', .5), (22, 'B4', 2),
+            (24, 'G#4', 1), (25, 'B4', 1), (26, 'D5', 1), (27, 'E5', 1), (28, 'F5', 2), (30, 'D5', 1), (31, 'Bb4', 1)]   # 傭兵の誇り（イの短調・5度ずつ巡る和音とナポリの上で）
+
+
+def _c6b4_layers(m, q, f, l, k=1.0):
+    """2人の旋律を3つで：ブズーキ（実力主義の堂々）・マンドリンのトレモロ（少数精鋭のしなやかさ・相対的に高い）・アコーディオン（1オクターブ下）"""
+    d = l * m.beat * 0.92
+    m.add('lead', q, p_bouzouki(f, 0.55 * k), pan=-0.2)
+    _c6_mnote(m, q, f, l, 0.9 * k, 0.25)
+    m.add('org1', q, v_musette(f / 2, d, 0.4 * k), pan=0.0)
+
+
+@song('sketch_ch6_merc_a')
+def sketch_ch6_merc_a(p=None):
+    """A 力と技（前の曲の雰囲気）：ハの短調・重くつまずく7拍子（3＋2＋2・8分＝336）・16小節（20秒）。前の曲の旋律と区切りを、新しい楽器と2人の楽器で（4つ下げた）。
+    頭の3つ＝大剣の力（大太鼓・大剣の薙ぎ・アコーディオンの低い和音）、2＋2＝長槍の技（マンドリンとカーヌーンが駆け上がり、槍の突き）。
+    1〜8 2人の旋律（アコーディオンとクラリネット、マンドリンが上で）／ 9〜12 一騎打ち（大剣の小節と長槍の小節が交代、掛け声）／ 13〜16 2人がそろって駆け上がる"""
+    import make_bgm as OB
+    P = ['Cm', 'Cm', 'Ab', 'G', 'Cm', 'Fm', 'G', 'G']
+    prog = P + ['Fm', 'Fm', 'Ab', 'G'] + ['Cm', 'Ab', 'Fm', 'G']
+    mel = _tp([(0, 'B4', 3), (3, 'E5', 2), (5, 'F#5', 2), (7, 'G5', 3), (10, 'F#5', 2), (12, 'E5', 2), (14, 'C5', 3), (17, 'D5', 2), (19, 'E5', 2), (21, 'B4', 7),
+               (28, 'E5', 3), (31, 'G5', 2), (33, 'A5', 2), (35, 'B5', 3), (38, 'A5', 2), (40, 'G5', 2), (42, 'F#5', 3), (45, 'D#5', 2), (47, 'F#5', 2), (49, 'B4', 7)], -4)
+    scale = ['C', 'D', 'Eb', 'F', 'G', 'Ab', 'B']
+
+    def extra(m, b, st, cf, cn):
+        r = _c6_ro(cn)
+        for q, k, v in ((0, 'doum', 0.5), (1, 'ka', 0.14), (2, 'ka', 0.14), (3, 'tek', 0.28), (4, 'ka', 0.14), (5, 'doum', 0.38), (6, 'ka', 0.16)): m.add('fx', st + q, p_darbuka_c(k, v), pan=0.4)
+        m.add('fx', st, p_davul('boom', 0.6), pan=0.0); m.add('fx', st + 2, p_davul('tak', 0.3), pan=0.2)
+        _rasgueado(m, st, cn, 0.7, True, -0.45); _rasgueado(m, st + 3, cn, 0.45, True, -0.45); _rasgueado(m, st + 5, cn, 0.45, True, -0.45)
+        m.add('orgd', st, p_upright_pizz(r[0], 0.62), pan=0.0); m.add('orgd', st + 3, p_upright_pizz(r[0], 0.44), pan=0.0); m.add('orgd', st + 5, p_upright_pizz(r[2], 0.44), pan=0.0)
+        m.add('org1', st, OB.tremolo(r[0], 7 * m.beat, 0.12), pan=-0.1)
+        _boss_ostinato(m, st, cf, 0.6, False, n=7, step=1, acc=(0, 3, 5), nb=(6,))
+        duel = 8 <= b < 12
+        if not duel or b % 2 == 0:   # 大剣の力
+            m.add('fx', st, p_greatsword(0.5), pan=-0.3)
+            m.add('org1', st, v_musette(r[0] * 2, 2.6 * m.beat, 0.28), pan=-0.2); m.add('org1', st, v_musette(r[2] * 2, 2.6 * m.beat, 0.22), pan=-0.2)
+        if not duel or b % 2 == 1:   # 長槍の技
+            k0 = scale.index(cn.rstrip('m')) if cn.rstrip('m') in scale else 0
+            nn = 7 if duel or b >= 12 else 4
+            for i in range(nn):
+                f = hz(scale[(k0 + i) % 7] + ('4' if k0 + i < 7 else '5'))
+                q = (3 + i) if nn == 4 else i
+                m.add('pluck', st + q, p_mandolin_c(f * 2 if f * 2 <= hz('G5') else f, 0.4 + 0.03 * i), pan=0.35)
+            m.add('fx', st + 3, p_spear(0.5), pan=0.35); m.add('fx', st + 5, p_spear(0.4), pan=0.4)
+        if duel: _merc_shout(m, st + 5, cn, 0.9, b)
+        if b % 4 == 3: m.add('fx', st + 6, p_coin_flow(0.24, 4, b), pan=-0.35)
+        if b == 0:
+            for q, nn, l in mel: m.add('lead', q, v_musette(hz(nn), l * m.beat * 0.9, 0.55), pan=0.1); m.add('org2', q, v_bazaar_clarinet(hz(nn) / 2, l * m.beat * 0.9, 0.4), pan=-0.15); _mando_roll(m, q, hz(nn), l * 0.9, 0.3, 0.3)
+            for k in range(4): m.add('lead', 56 + k * 7, v_bazaar_clarinet(hz(_tpn(('E5', 'C5', 'G5', 'F#5')[k], -4)), 6.6 * m.beat, 0.45), pan=-0.15)
+            for k in range(4): m.add('lead', 84 + k * 7, v_bazaar_clarinet(hz(_tpn(('B4', 'C5', 'E5', 'F#5')[k], -4)), 6.6 * m.beat, 0.5), pan=-0.15)
+
+    cfg = dict(_C6_CFG); cfg.update(p or {})
+    return image(336, 7, prog, [], cfg, extra)
+
+
+@song('sketch_ch6_merc_b')
+def sketch_ch6_merc_b(p=None):
+    """B 傭兵の誇り：イの短調→ロの短調・150・4拍子・16小節（約26秒）。酒場で名を上げた2人の、腕に誇りを持つ傭兵らしい堂々とした曲。
+    大太鼓が 3・3・2、緊張の刻み、2小節ごとに大剣が薙ぎ、長槍の技＝マンドリンとカーヌーンが3〜4拍目で駆ける、4小節ごとに傭兵たちの「ハッ！」。
+    旋律はブズーキ（実力主義の堂々）・マンドリンのトレモロ（少数精鋭のしなやかさ）・アコーディオンの3つ。9小節目から1音上で、旋律が厚く、大剣と槍が毎小節
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    prog = P_AMIN + [_tpc(c, 2) for c in P_AMIN]
+    mel = C6B4_MEL + [(32 + q, _tpn(nn, 2), l) for q, nn, l in C6B4_MEL]
+
+    def extra(m, b, st, cf, cn):
+        up = b >= 8; r = _c6_ro(cn)
+        for q in (0, 1.5, 3): m.add('fx', st + q, p_davul('boom', 0.6 if q == 0 else 0.45), pan=0.0)
+        for q in (1, 2.5, 3.5): m.add('fx', st + q, p_davul('tak', 0.25), pan=0.2)
+        for i in range(8): m.add('fx', st + i * 0.5, p_darbuka_c('tek' if i % 2 else 'ka', 0.16), pan=0.4)
+        _boss_ostinato(m, st, cf, 0.85, False)
+        for q, dn in ((0, True), (1.5, True), (3, True)): _rasgueado(m, st + q, cn, 0.55, dn, -0.45)
+        m.add('orgd', st, p_upright_pizz(r[0], 0.6), pan=0.0); m.add('orgd', st + 2, p_upright_pizz(r[2], 0.45), pan=0.0)
+        m.add('org1', st, OB.tremolo(r[0] * 2, 3.9 * m.beat, 0.1), pan=-0.1)
+        if b % 2 == 0 or up: m.add('fx', st, p_greatsword(0.5), pan=-0.3)
+        if b % 2 == 1 or up: _spear_run(m, st + 2, cn, 8, 0.25, 0.8); m.add('fx', st + 3.5, p_spear(0.45), pan=0.35)
+        if b % 4 == 3: _merc_shout(m, st + 3, cn, 1.0, b)
+        if up and b % 2 == 0: m.add('org1', st, v_musette(r[1] * 2, 7.6 * m.beat, 0.14), pan=0.3)
+        if b == 0:
+            for q, nn, l in mel: _c6b4_layers(m, q, hz(nn), l, 1.0 if q < 32 else 1.15)
+
+    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.42, fx=0.72, lead=0.7, org2=0.6)); cfg.update(p or {})
+    return image(150, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch6_merc_c')
+def sketch_ch6_merc_c(p=None):
+    """C 大剣と長槍：トの短調・160・4拍子・16小節（24秒）。2人の戦い方を小節ごとに交代させる。
+    大剣の小節（奇数）：半分の速さに感じる重さ。大太鼓が1拍目と3拍半、大剣が薙ぎ、アコーディオンとクラリネットが低い和音を叩きつける
+    長槍の小節（偶数）：ダルブッカが16分で走り、マンドリンとカーヌーンが上下に駆け、槍が4回突く
+    旋律（ブズーキ・マンドリン・アコーディオン）は両方の上で途切れずに。13小節目から2人が一緒に（大剣と槍が同じ小節で）、傭兵たちの「ハッ！」
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（トの短調）"""
+    import make_bgm as OB
+    P = [_tpc(c, -2) for c in P_AMIN]
+    prog = P + P
+    m1 = _tp(C6B4_MEL, -2)
+    mel = m1 + [(32 + q, nn, l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        both = b >= 12; r = _c6_ro(cn)
+        sword = b % 2 == 0 or both; spear = b % 2 == 1 or both
+        if sword:
+            for q in (0, 2.5): m.add('fx', st + q, p_davul('boom', 0.65), pan=0.0)
+            m.add('fx', st, p_greatsword(0.55), pan=-0.3)
+            for q in (0, 1.5, 3): m.add('org1', st + q, v_musette(r[0] * 2, 0.6 * m.beat, 0.3), pan=-0.25); m.add('org2', st + q, v_bazaar_clarinet(r[2] * 2 if r[2] * 2 <= hz('D4') else r[2], 0.6 * m.beat, 0.3, False), pan=-0.3)
+            m.add('orgd', st, p_upright_pizz(r[0], 0.65), pan=0.0)
+        if spear:
+            for i in range(16): m.add('fx', st + i * 0.25, p_darbuka_c('doum' if i in (0, 8) else 'tek' if i % 4 == 2 else 'ka', 0.3 if i in (0, 8) else 0.16), pan=0.4)
+            _spear_run(m, st, cn, 8, 0.25, 0.75, True); _spear_run(m, st + 2, cn, 8, 0.25, 0.75, False)
+            for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_spear(0.4), pan=(0.4, -0.2)[int(q) % 2])
+            for q in (0, 1, 2, 3): m.add('orgd', st + q, p_upright_pizz(r[0] if q % 2 == 0 else r[2], 0.45), pan=0.0)
+        _boss_ostinato(m, st, cf, 0.7, False)
+        m.add('org1', st, OB.tremolo(r[0] * 2, 3.9 * m.beat, 0.1), pan=-0.1)
+        if both and b % 2 == 1: _merc_shout(m, st + 3, cn, 1.0, b)
+        if b == 0:
+            for q, nn, l in mel: _c6b4_layers(m, q, hz(nn), l, 1.0 if q < 48 else 1.15)
+
+    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.42, fx=0.72, lead=0.7, org2=0.6)); cfg.update(p or {})
+    return image(160, 4, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
