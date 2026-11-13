@@ -11598,6 +11598,96 @@ def _forge_rhythm(m, st, cf, hits, taps=(), v=1.0):
     for q in taps: m.add('pluck', st + q, p_master_anvil(tap, 0.3 * v), pan=0.2)
 
 
+def _hi_strings(m, q, f, l, vel=1.0, track='lead'):
+    """高い弦の合奏（バイオリン2本を左右に）：低い音ばかりのドワーフの曲の上で、ボスの緊張と格を出す相対的に高い楽器（G5 まで・高い所は丸める）"""
+    import make_bgm as OB
+    while f > hz('G5'): f /= 2
+    d = l * m.beat * 0.95
+    for j, (pn, dt) in enumerate(((-0.45, 0.0), (0.45, 0.012))):
+        m.add(track, q + dt / m.beat, lowpass(OB.violin(f * (1, 1.003)[j], d, 0.32 * vel), 3800, 0.7), pan=pn)
+
+
+def _hi_spiccato(m, st, cf, v=1.0, n=8, step=0.5, track='lead'):
+    """高い弦の刻み（弓を弦の上で跳ねさせる短い音）：和音の音を8分で上下に。左右に交互"""
+    import make_bgm as OB
+    t = []
+    for f in cf + [cf[0] * 2]:
+        f = f * 2
+        while f > hz('D5'): f /= 2
+        t.append(f)
+    t = sorted(t)
+    for i in range(n):
+        f = t[(0, 1, 2, 3, 2, 1, 2, 3)[i % 8] % len(t)]
+        m.add(track, st + i * step, lowpass(OB.violin(f, 0.16 * m.beat, (0.26 if i % 2 == 0 else 0.18) * v, 0.01, 0.0), 3500, 0.7), pan=(-0.5, 0.5)[i % 2])
+
+
+C3M_VLN = [(2, 'A4', .5), (2.5, 'C5', .5), (3, 'E5', 1), (6, 'F5', 1), (7, 'D5', 1), (10.5, 'B4', .5), (11, 'D5', .5), (11.5, 'F5', .5),
+           (12, 'E5', 2), (14, 'G5', 1), (15, 'E5', 1), (18, 'C5', .5), (18.5, 'E5', .5), (19, 'F5', 1), (22, 'D5', 1), (23, 'F5', 1),
+           (26, 'G#4', .5), (26.5, 'B4', .5), (27, 'D5', 1), (28, 'F5', 2), (30, 'D5', 1), (31, 'E5', 1)]   # 名工の旋律の隙間に答える高い弦（イの短調）
+
+
+@song('bgm_boss_ch3_s8')
+def bgm_boss_ch3_s8(p=None):
+    """師弟の槌（3章ステージ8・炉の広場のボス「鍛冶の名工」＋弟子たち）：ホの短調→嬰ヘの短調・126・4拍子・32小節（約61秒）。試作A から仕上げた（2026-11-12）。
+    名工が手槌で金床を「カン・カン」と軽く打って示し、弟子2人が向こう槌で左右交互に続く（本物の鍛冶の師弟の打ち方。統率と協力）。開発者「鍛冶っぽい音が少ない」→ 鍛冶のリズム、
+    「ボスらしさが少し足りないので、相対的に高い楽器を」→ 高い弦の合奏（バイオリン）：主旋律の隙間に答える対旋律・8分で跳ねる刻み・頂で旋律の1オクターブ上
+    【ボスの入り】1小節目から全部（鍛冶のリズム・太鼓・低い大弦の緊張の刻み 3・3・2・高い弦の刻み）が鳴る。道中の「槌の誓い」（3拍子）と拍子もリズムも違う。一度きりの音は入れない
+    【進行と感情】
+      示し 1〜4     i–i–♭II–V7：名工の「カン・カン」、弟子の向こう槌、高い弦の刻み、皆の「ヘイ！」
+      師弟 5〜12    i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）：旋律は合唱・ホルン・低い角笛の3つ、隙間に高い弦が答える。句の終わりに焼き入れ、8小節目に不壊の盾の3回転
+      焼き入れ 13〜16 ♭VImaj7–iv7–♭VII–V7/v（ブレイク）：太鼓と向こう槌が抜け、名工の金床だけが打ち続ける。高い弦が長く伸ばし、低い角笛の和音。緊張の刻みは小さく続く
+      師弟 17〜24   1音上（嬰ヘの短調）。向こう槌が倍に（スキル「焼き入れ」の仲間の攻撃×1.3）
+      頂 25〜32     嬰ヘの短調で、合唱が5声で旋律を全部、高い弦が1オクターブ上で重なり、金管の和音。B7（ホの短調の V）で頭へ
+    【空間】名工の金床は少し右の前、向こう槌は左右、大太鼓は真ん中、合唱とホルンと角笛は響きを多く奥、高い弦は左右に広く付点8分のピンポン・ディレイ。キックでパッドが呼吸する
+    【この名工だけの楽器】名工の金床・焼き入れ・不壊の盾"""
+    import make_bgm as OB
+    P = [_tpc(c, -5) for c in P_AMIN]
+    P2 = [_tpc(c, 2) for c in P]
+    prog = ['Em', 'Em', 'F', 'B7'] + P + ['Cmaj7', 'Am7', 'D', 'C#7'] + P2 + P2[:7] + ['B7']
+    m1 = _tp(C3M_MEL, -5)
+    mel = [(16 + q, nn, l) for q, nn, l in m1] + [(64 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    climax = [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1 if q < 28] + [(124, 'D#4', 2), (126, 'F#4', 2)]
+    v1 = _tp(C3M_VLN, -5)
+    vln = [(16 + q, nn, l) for q, nn, l in v1] + [(64 + q, _tpn(nn, 2), l) for q, nn, l in v1]
+    held = [(48, 'G4', 4), (52, 'C5', 4), (56, 'A4', 4), (60, 'C#5', 4)]
+    tens = ('Em', 'B7', 'F#m', 'C#7')
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 16 else 3 if b < 24 else 4
+        brk = sec == 2
+        t = [f * 4 for f in cf]
+        for q, k in ((0, 0), (0.5, 2), (2.5, 1)): m.add('pluck', st + q, p_master_anvil(t[k], 0.5), pan=0.25)   # 名工が示す
+        if brk:
+            for q in (1, 1.5, 2, 3, 3.5): m.add('pluck', st + q, p_master_anvil(t[(0, 1, 2, 1, 0)[int(q * 2) % 5]], 0.3), pan=0.25)
+        else:
+            _forge_rhythm(m, st, cf, (1, 2, 3, 3.5) if sec < 3 else (1, 1.5, 2, 3, 3.5), (), 1.0 if sec < 3 else 1.15)   # 弟子たちの向こう槌
+            for q in (1, 3): m.add('orgd', st + q, p_mountain_drum(0.4), pan=0.0)
+            for q in (0, 2): m.kick('kick', st + q, d_kick(0.85))
+            m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.28), pan=0.0)
+            _hi_spiccato(m, st, cf, 0.8 if sec < 4 else 1.0)
+        _boss_ostinato(m, st, cf, 0.6 if brk else 1.0, cn in tens)
+        if b % 4 == 3: m.add('fx', st + 3.5, p_quench(0.45), pan=0.3)
+        if b % 8 == 7 and not brk: _shield_spin(m, st + 2, 0.9)
+        if brk: m.add('org2', st, v_deep_horn(cf[0], 3.8 * m.beat, 0.5), pan=0.0)
+        if b == 15: _c3_roll(m, st, 2, 8, 0.6)
+        if b % 2 == 1 and not brk: harm_dwarf5(m, 'org2', st + 3, chord(cn)[0], chord(cn), 0.45 * m.beat, 0.6, 'e', True)
+        if sec == 4 and b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.3)
+        if b == 0:
+            for q, nn, l in mel: _foreman_layers(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.0 if q < 64 else 1.1)
+            for q, nn, l in vln: _hi_strings(m, q, hz(nn), l, 0.9)
+            for q, nn, l in held: _hi_strings(m, q, hz(nn), l, 0.7)
+            for q, nn, l in climax:
+                _foreman_layers(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.15)
+                harm_dwarf5(m, 'org1', q, hz(nn) * 2 if hz(nn) * 2 <= hz('E4') else hz(nn), chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.4, 'o')
+                _hi_strings(m, q, hz(nn) * 4 if hz(nn) * 4 <= hz('G5') else hz(nn) * 2, l, 0.85)
+
+    cfg = dict(padwave='saw', padcut=1100, pad=0.3, duck_pad=0.5, leadwave='tri', lead=1.0, lead_dly=0.22, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.4, 4000), rev_level=1.7, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.48, pluck=0.4, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(126, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 16, 24])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
