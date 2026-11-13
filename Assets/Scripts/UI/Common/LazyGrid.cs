@@ -157,44 +157,6 @@ public class LazyGrid : MonoBehaviour
         dirty = true;   // 差し込んだ札の位置を決め直す
         s.setup?.Invoke(card);
         if (s.pending != null) { foreach (Action<GameObject> a in s.pending) a(card); s.pending = null; }
-        if (probeLeft > 0) { probeLeft--; StartCoroutine(Probe(card, s.rect)); }   // ★ 2026-11-13 調査用（枠の崩れ）。原因が分かったら消す
-    }
-
-    int probeLeft = 3;   // 一覧ごとに3枚
-    bool shotTaken;
-    System.Collections.IEnumerator Probe(GameObject card, RectTransform slot)
-    {
-        yield return new WaitForEndOfFrame();
-        yield return null;
-        if (card == null) yield break;
-        RectTransform r = (RectTransform)card.transform;
-        GridLayoutGroup g = content.GetComponent<GridLayoutGroup>();
-        System.Text.StringBuilder sb = new System.Text.StringBuilder();
-        sb.Append($"[LazyGrid probe] {content.name} grid={(g != null ? g.cellSize.ToString() : "none")} contentSize={content.rect.size} card={card.name} parent={r.parent.name} idx={r.GetSiblingIndex()} anchors={r.anchorMin}-{r.anchorMax} pivot={r.pivot} pos={r.anchoredPosition} size={r.rect.size} sizeDelta={r.sizeDelta} scale={r.localScale} slotActive={(slot != null && slot.gameObject.activeSelf)}");
-        Transform art = card.transform.Find("CardArt");
-        if (art != null)
-        {
-            RectTransform a = (RectTransform)art;
-            AspectRatioFitter f = art.GetComponent<AspectRatioFitter>();
-            sb.Append($" | CardArt anchors={a.anchorMin}-{a.anchorMax} size={a.rect.size} sizeDelta={a.sizeDelta} pivot={a.pivot} pos={a.anchoredPosition} scale={a.localScale} fitter={(f != null ? f.aspectMode + "/" + f.aspectRatio : "none")}");
-        }
-        // 札の中の Image を全部（見えている物だけ）：名前・絵・描き方・大きさ・場所
-        foreach (Image im in card.GetComponentsInChildren<Image>(false))
-        {
-            RectTransform cr = im.rectTransform;
-            Vector3[] w = new Vector3[4]; cr.GetWorldCorners(w);
-            Vector3 lo = r.InverseTransformPoint(w[0]), hi = r.InverseTransformPoint(w[2]);
-            sb.Append($"\n  img {im.name} sprite={(im.sprite != null ? im.sprite.name : "-")} type={im.type} ppu={im.pixelsPerUnitMultiplier} aspect={im.preserveAspect} color={im.color} anchors={cr.anchorMin}-{cr.anchorMax} size={cr.rect.size} scale={cr.localScale} rot={cr.localEulerAngles.z:0} inCard=({lo.x:0},{lo.y:0})-({hi.x:0},{hi.y:0})");
-            if (im.sprite != null && (im.sprite.name.StartsWith("quick_") || im.sprite.name.StartsWith("card_")))
-                sb.Append($" [sprite rect={im.sprite.rect} texRect={im.sprite.textureRect} tex={im.sprite.texture.width}x{im.sprite.texture.height} ppu={im.sprite.pixelsPerUnit} packed={im.sprite.packed} mesh={im.useSpriteMesh} mat={(im.material != null ? im.material.name : "-")} canvasScale={(im.canvas != null ? im.canvas.scaleFactor : 0f)}]");
-        }
-        Debug.Log(sb.ToString());
-        // ★ 画面の写真も1枚（Mac のエディタの時だけ。見た目をこちらで確かめるため）
-        if (!shotTaken && Application.platform == RuntimePlatform.OSXEditor)
-        {
-            shotTaken = true;
-            try { ScreenCapture.CaptureScreenshot($"/private/tmp/claude-501/-Users-user-Projects-pikutoshoot/3df1c170-8646-409e-bd92-7034bd7bcb11/scratchpad/probe_{content.name}_{Time.frameCount}.png", 1); } catch (System.Exception e) { Debug.Log("写真を撮れなかった: " + e.Message); }
-        }
     }
 
     void Recycle(Slot s)

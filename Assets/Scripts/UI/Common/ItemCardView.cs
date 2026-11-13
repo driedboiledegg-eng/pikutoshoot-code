@@ -293,16 +293,17 @@ public class ItemCardView : MonoBehaviour
     float Body => layout == Layout.Quick ? QuickBodyAspect : BodyAspect;
     Image quickTag, quickGlow;
 
+    // ★ 2026-11-13 holes：右の3つの穴の中心（x は横の割合、y は下からの割合。枠の絵を測った値）。印はこの穴に収める
     static readonly FrameLayout[] QuickFrames =
     {
-        new FrameLayout { sprite = "Quick/quick_c",   window = Rect.MinMaxRect(0.167f, 0.286f, 0.7f, 0.825f),   plateY0 = 0.048f, plateY1 = 0.222f },
-        new FrameLayout { sprite = "Quick/quick_r",   window = Rect.MinMaxRect(0.177f, 0.284f, 0.677f, 0.791f), plateY0 = 0.09f,  plateY1 = 0.224f },
-        new FrameLayout { sprite = "Quick/quick_sr",  window = Rect.MinMaxRect(0.169f, 0.254f, 0.695f, 0.761f), plateY0 = 0.06f,  plateY1 = 0.194f },
-        new FrameLayout { sprite = "Quick/quick_ssr", window = Rect.MinMaxRect(0.167f, 0.25f, 0.7f, 0.75f),     plateY0 = 0.059f, plateY1 = 0.191f },
-        new FrameLayout { sprite = "Quick/quick_ur",  window = Rect.MinMaxRect(0.167f, 0.224f, 0.7f, 0.671f),   plateY0 = 0.026f, plateY1 = 0.184f },
+        new FrameLayout { sprite = "Quick/quick_c",   window = Rect.MinMaxRect(0.167f, 0.286f, 0.7f, 0.825f),   plateY0 = 0.048f, plateY1 = 0.222f, holesX = 0.84f, holesY = new[] { 0.755f, 0.54f, 0.325f } },
+        new FrameLayout { sprite = "Quick/quick_r",   window = Rect.MinMaxRect(0.177f, 0.284f, 0.677f, 0.791f), plateY0 = 0.09f,  plateY1 = 0.224f, holesX = 0.835f, holesY = new[] { 0.731f, 0.515f, 0.313f } },
+        new FrameLayout { sprite = "Quick/quick_sr",  window = Rect.MinMaxRect(0.169f, 0.254f, 0.695f, 0.761f), plateY0 = 0.06f,  plateY1 = 0.194f, holesX = 0.843f, holesY = new[] { 0.701f, 0.5f, 0.291f } },
+        new FrameLayout { sprite = "Quick/quick_ssr", window = Rect.MinMaxRect(0.167f, 0.25f, 0.7f, 0.75f),     plateY0 = 0.059f, plateY1 = 0.191f, holesX = 0.843f, holesY = new[] { 0.701f, 0.5f, 0.291f } },
+        new FrameLayout { sprite = "Quick/quick_ur",  window = Rect.MinMaxRect(0.167f, 0.224f, 0.7f, 0.671f),   plateY0 = 0.026f, plateY1 = 0.184f, holesX = 0.843f, holesY = new[] { 0.701f, 0.5f, 0.291f } },
     };
 
-    struct FrameLayout { public string sprite; public Rect window; public float plateY0, plateY1; }
+    struct FrameLayout { public string sprite; public Rect window; public float plateY0, plateY1; public float holesX; public float[] holesY; }
     static readonly FrameLayout[] Frames =
     {
         new FrameLayout { sprite = "Cards/card_c",   window = Rect.MinMaxRect(0.156f, 0.37f, 0.844f, 0.86f),  plateY0 = 0.2f,   plateY1 = 0.36f },
@@ -354,12 +355,12 @@ public class ItemCardView : MonoBehaviour
         float[] gys = { gy, gy, gy };
         if (quick)
         {
-            // 小さな札：窓の右の縦に3つ
-            gr = 0.1f; gh = gr * sp.rect.width / sp.rect.height;
-            float cx = (w.xMax + 0.97f) * 0.5f;
+            // 小さな札：窓の右の縦に3つ。★ 2026-11-13 穴より大きく（幅の0.2）て縁にはみ出していたので、穴の内側（0.16）に収め、中心も枠の絵の実測に
+            gr = 0.08f; gh = gr * sp.rect.width / sp.rect.height;
+            float cx = f.holesX > 0f ? f.holesX : (w.xMax + 0.97f) * 0.5f;
             gx = new[] { cx, cx, cx };
-            float hgt = w.yMax - w.yMin;
-            gys = new[] { w.yMax - hgt / 6f, w.yMax - hgt / 2f, w.yMax - hgt * 5f / 6f };
+            if (f.holesY != null && f.holesY.Length == 3) gys = f.holesY;
+            else { float hgt = w.yMax - w.yMin; gys = new[] { w.yMax - hgt / 6f, w.yMax - hgt / 2f, w.yMax - hgt * 5f / 6f }; }
         }
         for (int i = 0; i < 3; i++)
         {
