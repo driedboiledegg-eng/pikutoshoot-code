@@ -92,7 +92,7 @@ public class CameraAutoZoom : MonoBehaviour
             Mathf.Max(baseSize, requiredSize),
             baseSize, maxOrthographicSize * scale);
 
-        if (CinematicSize > 0f) { cam.orthographicSize = Mathf.Max(targetSize, CinematicSize); return; }
+        if (CinematicSize > 0f) { cam.orthographicSize = CinematicSize; return; }   // ★ 2026-11-13 演出中はその広さに（寄る演出も効くように。前は元の広さより寄れなかった）
 
         cam.orthographicSize = Mathf.Lerp(
             cam.orthographicSize, targetSize, zoomLerpSpeed * Time.deltaTime);

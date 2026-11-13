@@ -305,21 +305,26 @@ public static class StageCinematics
         float baseSize = chainBaseSize;
         Vector3 start = cam != null ? cam.transform.position : home;
         float startSize = cam != null ? cam.orthographicSize : baseSize;
+        // ★ 2026-11-13 流れ：先にカメラがぐっと寄り（0.45秒）、ボスが映ってから判子・名前の演出。演出の間もボスを追い続ける
+        //   寄り：元の広さの 0.42 倍（2.2 より寄らない）。ボスは画面の高さの 0.7 の所、名前はその下
+        float need = Mathf.Max(2.2f, baseSize * 0.42f);
         bool done = false;
-        runner.StartCoroutine(BossRoutine(root, e.profile, e.profile.enemyClass, () => done = true));
-
+        bool started = false;
         float t = 0f;
         while (!done && cam != null)
         {
             t += Time.unscaledDeltaTime;
             Vector3 boss = e != null ? e.transform.position : home;
-            // ★ ボスへぐっと寄って拡大。元の広さの 0.42 倍（2.2 より寄らない）。ボスは画面の高さの 0.7 の所に置き、名前はその下に出す
-            float need = Mathf.Max(2.2f, baseSize * 0.42f);
             Vector3 to = new Vector3(boss.x, boss.y - need * 0.4f, home.z);   // 画面の中心は、ボスより 0.2×画面の高さ だけ下
-            float k = Ease(Mathf.Clamp01(t / 0.6f));
+            float k = Ease(Mathf.Clamp01(t / 0.45f));
             cam.transform.position = Vector3.Lerp(start, to, k);
             CameraAutoZoom.CinematicSize = Mathf.Lerp(startSize, need, k);
             if (frame != null && frame.open < 1f) frame.Set(Mathf.Clamp01(t / 0.3f));
+            if (!started && k >= 1f)
+            {
+                started = true;
+                runner.StartCoroutine(BossRoutine(root, e.profile, e.profile.enemyClass, () => done = true));
+            }
             yield return null;
         }
     }
@@ -382,8 +387,8 @@ public static class StageCinematics
         group.SetAsLastSibling();
 
         // 魔法陣（3枚重ね）＋ 判子の瞬間に広がる波紋
-        // 魔法陣はボスの所（画面の高さの 0.7）に
-        Vector2 bossPos = new Vector2(0f, root.rect.height * 0.2f);
+        // 魔法陣は名前の真ん中（画面の高さの 0.46）
+        Vector2 bossPos = new Vector2(0f, -root.rect.height * 0.04f);
         List<Image> circle = UICircle(group, bossPos, major ? 1000f : 760f, new Color(theme.r, theme.g, theme.b, 0.6f),
             major ? MagicCircleTextures.Style.Star : MagicCircleTextures.Style.Hex);
         Image ripple = UIArt.Icon(group, HomeKit.Ring, "Ripple");
@@ -439,7 +444,7 @@ public static class StageCinematics
         }
         stamp.gameObject.SetActive(false);
 
-        float dur = major ? 2.6f : 1.7f;
+        float dur = major ? 2.3f : 1.5f;   // カメラが先に寄る 0.45秒 を足して、合計は前とほぼ同じ
         float t = 0f;
         bool stamped = false;
         float stampAt = 0f;
@@ -453,7 +458,7 @@ public static class StageCinematics
                 circle[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1 : -1) * t * (35f + i * 30f));
             }
             // 判子：上から大きく落ちてきて、どんと押される。押された瞬間に閃光・波紋・揺れ・名前が少しはねる
-            float st = (t - 0.35f) / 0.18f;
+            float st = (t - 0.2f) / 0.18f;   // カメラが先に寄る分、判子は早めに
             if (st > 0f)
             {
                 stamp.gameObject.SetActive(true);
@@ -471,11 +476,11 @@ public static class StageCinematics
                 nameText.rectTransform.localScale = Vector3.one * punch;
             }
             // 名前：1文字ずつ。後ろの光は名前と一緒に強まり、脈打つ
-            nameText.maxVisibleCharacters = Mathf.Clamp(Mathf.FloorToInt((t - 0.5f) / 0.07f), 0, name.Length);
-            glow.color = new Color(theme.r, theme.g, theme.b, Mathf.Clamp01((t - 0.5f) / 0.4f) * (0.45f + 0.15f * Mathf.Sin(t * 9f)));
+            nameText.maxVisibleCharacters = Mathf.Clamp(Mathf.FloorToInt((t - 0.35f) / 0.07f), 0, name.Length);
+            glow.color = new Color(theme.r, theme.g, theme.b, Mathf.Clamp01((t - 0.35f) / 0.4f) * (0.45f + 0.15f * Mathf.Sin(t * 9f)));
             // 墨の線：左から右へ走る
-            ir.sizeDelta = new Vector2(Mathf.Lerp(0f, 900f, Ease(Mathf.Clamp01((t - 0.6f) / 0.35f))), 26f);
-            sub.alpha = Mathf.Clamp01((t - 1f) / 0.3f);
+            ir.sizeDelta = new Vector2(Mathf.Lerp(0f, 900f, Ease(Mathf.Clamp01((t - 0.45f) / 0.35f))), 26f);
+            sub.alpha = Mathf.Clamp01((t - 0.8f) / 0.3f);
             cg.alpha = 1f - outK;
             yield return null;
         }
