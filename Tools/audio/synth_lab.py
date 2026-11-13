@@ -11688,6 +11688,168 @@ def bgm_boss_ch3_s8(p=None):
     return m, _level_sections(m, x, [0, 4, 12, 16, 24])
 
 
+# ━━━━━━━━━━ 3章ステージ12（山の王座）のボス「ドワーフの王」の試作（2026-11-12）━━━━━━━━━━
+# 地底の巨大な広間の王座。3章の最後のボス。武器「王の両刃」（大斧で2周回って斬り、周りを引き寄せる）・「王家の戦旗」、スキル「山の守り」「総掛かりの号令」（斧を掲げる溜めの後、王と取り巻きがいっせいに攻撃）
+# この王だけの楽器：王の声（v_king_voice。深く威厳のある独唱の低い声、荒くない）・王家の大角笛（v_royal_horn。戦旗の下で吹く、明るく大きな金管）・王の両刃（p_axe_spin。大斧が回る低い「ヴォン」と刃の鈍い光、2周）
+# 道中の「炉の鼓動」（ヘの短調・138・4拍子）とテンポ・拍子・調を変える。1小節目から全部が鳴り、一度きりの音は入れない。相対的に高い楽器（高い弦）も入れる
+def v_king_voice(f, dur, vel=1.0, vowel='o'):
+    """王の声：深く威厳のある独唱の低い男声（E2〜E4）。ゆっくり大きく揺れ、荒さは無い（親方の号令と違う）"""
+    while f > hz('E4'): f /= 2
+    while f < hz('E2'): f *= 2
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.009 * np.sin(2 * np.pi * 4.8 * t) * np.clip((t - 0.25) / 0.4, 0, 1)
+    x = saw(f * vib, n) * 0.75 + saw(f * vib * 1.002, n) * 0.25
+    fm = {'o': ((380, 620), (780, 1080)), 'a': ((580, 880), (1050, 1380)), 'u': ((270, 430), (620, 880))}[vowel]
+    y = bp(x, *fm[0]) * 1.0 + bp(x, *fm[1]) * 0.5 + lowpass(x, 220, 0.7) * 0.5
+    y = tame(lowpass(y, 2100, 0.7), 7)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.06, 0.3, 0.9, 0.3, dur) * vel
+
+
+def v_royal_horn(f, dur, vel=1.0):
+    """王家の大角笛：戦旗の下で吹く、明るく大きな金管（G2〜C5）。吹くとふくらんで明るくなり、2本が少しずれて太い"""
+    while f > hz('C5'): f /= 2
+    while f < hz('G2'): f *= 2
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    env = adsr(n, 0.05, 0.3, 0.85, 0.25, dur)
+    x = saw(f, n) * 0.6 + saw(f * 1.004, n) * 0.4
+    y = lowpass(x, 500 + 1600 * env * (1 - 0.3 * np.exp(-t / 0.05)), 0.9) * env
+    return tame(y, 7) / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_axe_spin(vel=1.0, f=98):
+    """王の両刃：大斧が1回りする低い「ヴォン」と、刃の鈍い光（金属は低く短く）"""
+    n = int(0.45 * SR); t = np.arange(n) / SR
+    env = np.sin(np.pi * np.clip(t / 0.38, 0, 1)) ** 2
+    x = (np.sin(2 * np.pi * f * t) + np.sin(2 * np.pi * f * 2.9 * t) * 0.25) * env
+    x += bp(noise(n), 350, 1500) * env ** 2 * 0.35
+    k = int(0.2 * SR); g = np.arange(n - k) / SR
+    x[k:] += np.sin(2 * np.pi * 620 * g) * np.exp(-g / 0.05) * 0.12   # 刃の鈍い光
+    return tame(lowpass(x, 1800, 0.7), 6) / 1.5 * vel
+
+
+def _axe_spin(m, q, v=1.0, step=0.5):
+    """王の両刃の2周：左から右へ、もう一度左から右へ（2周目が強い）"""
+    for i, pn in enumerate((-0.6, 0.6, -0.6, 0.6)): m.add('fx', q + i * step, p_axe_spin((0.5, 0.6, 0.7, 0.85)[i] * v, (92, 98, 92, 104)[i]), pan=pn)
+
+
+def _all_strike(m, q, cn, v=1.0):
+    """総掛かり：王と取り巻きがいっせいに打つ（大太鼓・金槌・ティンパニ・金管の突き・皆の「ヘイ！」が同時に）"""
+    import make_bgm as OB
+    cf = chord(cn, 2)
+    m.kick('kick', q, d_kick(0.95)); m.add('orgd', q, p_mountain_drum(0.6 * v), pan=0.0); m.add('orgd', q, p_hammer(0.3 * v), pan=-0.5)
+    m.add('fx', q, OB.timpani(cf[0], 0.45 * v)); _brass_chord(m, q, cf, 0.45 * m.beat, 0.45 * v)
+    harm_dwarf5(m, 'org2', q, chord(cn)[0], chord(cn), 0.4 * m.beat, 0.6 * v, 'e', True)
+
+
+def _king_layers(m, q, f, l, tones, k=1.0):
+    """王の旋律を3つで重ねる：ドワーフの合唱（5声）・王家の大角笛・低い角笛（1オクターブ下）"""
+    d = l * m.beat * 0.95
+    harm_dwarf5(m, 'org1', q, f, tones, d, 0.7 * k, 'o')
+    m.add('org2', q, v_royal_horn(f, d, 0.4 * k), pan=0.3)
+    m.add('org2', q, v_deep_horn(f / 2, d, 0.4 * k), pan=-0.2)
+
+
+C3K_MEL = [(0, 'A3', 2), (2, 'E4', 1.5), (3.5, 'D4', .5), (4, 'C4', 1), (5, 'D4', 1), (6, 'F4', 2), (8, 'G4', 1.5), (9.5, 'F4', .5), (10, 'D4', 1), (11, 'B3', 1),
+           (12, 'C4', 1), (13, 'E4', 1), (14, 'G4', 2), (16, 'A4', 2), (18, 'G4', 1), (19, 'F4', 1), (20, 'D4', 1.5), (21.5, 'F4', .5), (22, 'B3', 2),
+           (24, 'E4', 1), (25, 'G#3', 1), (26, 'B3', 1), (27, 'D4', 1), (28, 'F4', 2), (30, 'D4', 1), (31, 'E4', 1)]   # 王の旋律（イの短調。大きく跳ぶ）
+
+
+@song('sketch_ch3_king_a')
+def sketch_ch3_king_a(p=None):
+    """A 王の威厳：ハの短調→ニの短調・80・4拍子・16小節（48秒）。道中の 138 から半分ほどの重い歩み。王の声が旋律を独唱し（前）、合唱と大角笛と低い角笛が後半で重なる（奥）。
+    緊張の刻み（16分）が遅いテンポの上で細かく動き、大太鼓は3連で転がる。4小節目ごとに総掛かり（ダン・ダン・ダーン）、高い弦が長く伸ばす
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, 3) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C3K_MEL, 3)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        m.kick('kick', st, d_kick(0.9)); m.kick('kick', st + 2.5, d_kick(0.7))
+        for i in range(12): m.add('orgd', st + i / 3, p_mountain_drum((0.5 if i % 3 == 0 else 0.22)), pan=0.0) if i % 3 != 1 or b % 2 else None
+        for q in (1, 3): m.add('orgd', st + q, p_hammer(0.22), pan=0.5)
+        m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.3))
+        _boss_ostinato(m, st, cf, 0.9, cn in tens)
+        _hi_strings(m, st, cf[2] * 4 if cf[2] * 4 <= hz('G5') else cf[2] * 2, 3.8, 0.55)
+        if b % 4 == 3:
+            for q in (2, 2.5, 3): _all_strike(m, st + q, cn, 0.8 if q < 3 else 1.0)
+        if b % 2 == 0: m.add('org2', st, v_royal_horn(cf[0] * 2, 1.0 * m.beat, 0.4), pan=0.3); m.add('org2', st + 1, v_royal_horn(cf[2] * 2, 1.0 * m.beat, 0.4), pan=0.3)
+        if b == 0:
+            for q, nn, l in mel:
+                m.add('lead', q, v_king_voice(hz(nn), l * m.beat * 0.95, 0.75, 'o' if l < 2 else 'a'), pan=0.0)
+                if q >= 32: _king_layers(m, q, hz(nn), l, chord(prog[int(q // 4)]), 0.9)
+
+    import make_bgm as OB
+    cfg = dict(padwave='saw', padcut=1000, pad=0.3, duck_pad=0.5, leadwave='tri', lead=0.8, lead_dly=0.22, bass_pat=[(0, 2.3, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.45, rev=(2.8, 4000), rev_level=1.8, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.5, pluck=0.4, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    return image(80, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch3_king_b')
+def sketch_ch3_king_b(p=None):
+    """B 王の両刃：ホの短調→嬰ヘの短調・160・4拍子・16小節（24秒）。道中より速く鋭い。2小節ごとに王の両刃の2周（左→右→左→右）、高い弦が8分で跳ね、緊張の刻みが16分で駆ける。
+    旋律は合唱・大角笛・低い角笛の3つ（速い刻みの上で長い音を堂々と）、王の声は句の頭に。句の終わりに総掛かり
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, -5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C3K_MEL, -5)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 1.5, 2.5): m.kick('kick', st + q, d_kick(0.9 if q == 0 else 0.7)); m.add('orgd', st + q, p_mountain_drum(0.45), pan=0.0)
+        for q in (1, 3): m.add('orgd', st + q, p_hammer(0.26), pan=0.5); m.add('orgd', st + q + 0.5, p_pick(0.22), pan=-0.6)
+        m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.3))
+        _boss_ostinato(m, st, cf, 1.0, cn in tens)
+        _hi_spiccato(m, st, cf, 0.9, 8, 0.5, 'pluck')
+        if b % 2 == 1: _axe_spin(m, st + 2, 0.9, 0.5)
+        if b % 4 == 3: _all_strike(m, st + 3.5, cn)
+        if b % 4 == 0: m.add('lead', st, v_king_voice(cf[0] * 2, 1.8 * m.beat, 0.7, 'a'), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel: _king_layers(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.0 if q < 32 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1100, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.8, lead_dly=0.22, bass_pat=[(0, 0.6, 1), (0.75, 0.6, 1), (1.5, 0.9, 1), (2.5, 0.9, 1), (3.25, 0.6, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.4, 4000), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.5, pluck=0.7, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    return image(160, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch3_king_c')
+def sketch_ch3_king_c(p=None):
+    """C 総掛かりの号令：トの短調→イの短調・12/8（8分＝252、付点4分＝84）・16小節（約46秒）。王が号令をかけ（王の声）、大太鼓の3連と緊張の刻みが「溜め」を作り、
+    4小節目ごとに斧を掲げる溜め（高い弦のトレモロがふくらむ）の後、総掛かりで皆がいっせいに3つ打つ。2小節ごとに王の両刃の2周。旋律は合唱・大角笛・低い角笛の3つ（付点4分が1拍）
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, -2) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _to128(_tp(C3K_MEL, -2))
+    mel = m1 + [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 6): m.kick('kick', st + q, d_kick(0.9))
+        for q in range(12): m.add('orgd', st + q, p_mountain_drum(0.5 if q % 3 == 0 else 0.2), pan=0.0) if q % 3 != 1 else None
+        for q in (3, 9): m.add('orgd', st + q, p_hammer(0.26), pan=0.5)
+        _boss_ostinato(m, st, cf, 0.9, cn in tens, n=12, step=1, acc=(0, 3, 6, 8, 10), nb=(11,))
+        if b % 2 == 1: _axe_spin(m, st + 6, 0.85, 1.5)
+        if b % 4 == 2:   # 斧を掲げる溜め
+            for j, f in enumerate((cf[0] * 4, cf[2] * 2)): m.add('pluck', st, OB.tremolo(f if f <= hz('G5') else f / 2, 12 * m.beat, 0.25), pan=(-0.45, 0.45)[j])
+        if b % 4 == 3:
+            for q in (0, 1.5, 3): _all_strike(m, st + q, cn, 0.85 if q < 3 else 1.0)
+        if b % 4 == 0:
+            for q, f, l in ((0, cf[0] * 2, 2), (3, cf[2], 2), (6, cf[0] * 2, 5)): m.add('lead', st + q, v_king_voice(f, l * m.beat * 0.95, 0.7, 'a'), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel: _king_layers(m, q, hz(nn), l, chord(prog[int(q // 12)]), 1.0 if q < 96 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.8, lead_dly=0.22, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4000), rev_level=1.7, dly_beats=3, org1=0.45, org2=0.45, orgd=0.5, pluck=0.5, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    return image(252, 12, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
