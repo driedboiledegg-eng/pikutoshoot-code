@@ -1,105 +1,110 @@
 using UnityEngine;
 
+// ★ 2026-11-13 作り直し：敵が落とすコイン。敵のパーツ（EnemyDeathEffect）と同じ動きで弾ける
+//   1) 弾ける：上へ跳ね上がって落ち、地面で1〜2回小さく弾み、回りながら転がって止まる
+//   2) 止まってから少し待つ（attractDelay）
+//   3) 吸い込み：初速は遅く、だんだん加速してプレイヤーへ（attractSpeed が最高速）
+//   ゴールドは敵を倒した瞬間（EnemyController.Die）に加算済みなので、コインは見た目だけ
 public class DropItem : MonoBehaviour
 {
     [Header("=== 設定 ===")]
-    public float scatterForce  = 5f;   // 散らばる初速
-    public float friction      = 3f;   // 減速の強さ
-    public float attractDelay  = 0.8f; // 引き寄せ開始までの秒数
-    public float attractSpeed  = 5f;   // 引き寄せ速度
-    public float collectRadius = 0.3f; // 収集判定の距離
+    public float scatterForce  = 3.5f;  // 弾ける勢い（横の速さと跳ね上がる高さ）
+    public float friction      = 5f;    // 転がる時の減速
+    public float attractDelay  = 0.5f;  // 止まってから吸い込みが始まるまでの秒数
+    public float attractSpeed  = 14f;   // 吸い込みの最高速
+    public float collectRadius = 0.3f;  // 収集判定の距離
+    public float gravity       = 9f;
+    public float accelSeconds  = 0.9f;  // 吸い込みが最高速になるまでの秒数
 
     // ドロップの種類
     public enum DropType { Gold, Treasure }
     public DropType dropType = DropType.Gold;
 
-    // 内部変数
-    private Transform player;
-    private Vector2 velocity;          // 自前で速度管理
-    private float timer = 0f;
-    private bool isAttracting = false;
-    private bool isCollected  = false;
+    Transform player;
+    Vector3 velocity;      // x,y は地面の上の速さ。空中は y に上向きの速さを足して見せる
+    float groundY;         // 落ち着く高さ（この y に来たら地面）
+    float spin;
+    int bounces;
+    bool landed, stopped, attracting, collected;
+    float stoppedAt, attractStart;
 
     void Start()
     {
-        // Rigidbody2Dは使わず自前で動かす
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
-        if (rb != null) Destroy(rb); // あれば削除
+        if (rb != null) Destroy(rb);
+        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        if (playerObj != null) player = playerObj.transform;
 
-        // プレイヤーを探す
-        GameObject playerObj =
-            GameObject.FindGameObjectWithTag("Player");
-        if (playerObj != null)
-            player = playerObj.transform;
-
-        // ランダムな方向に初速を与える
-        Vector2 randomDir = new Vector2(
-            Random.Range(-1f, 1f),
-            Random.Range(-1f, 1f)).normalized;
-        velocity = randomDir * scatterForce;
+        // 体の中心から外へ、少し上向きに弾く（パーツと同じ）
+        Vector2 dir = Random.insideUnitCircle.normalized;
+        float power = scatterForce * Random.Range(0.7f, 1.2f);
+        velocity = new Vector3(dir.x * power, Mathf.Abs(dir.y) * power * 0.4f + Random.Range(1.4f, 2.4f), 0f);
+        groundY = transform.position.y + Random.Range(-0.45f, 0.15f);   // 足元の少し下から上まで散らばる
+        spin = Random.Range(-540f, 540f);
     }
 
     void Update()
     {
-        if (isCollected) return;
-        if (player == null) return;
+        if (collected) return;
+        float dt = Time.deltaTime;
+        Transform t = transform;
 
-        timer += Time.deltaTime;
-
-        if (!isAttracting)
+        if (!landed)
         {
-            // ===== 散らばり〜減速フェーズ =====
-
-            // 摩擦で徐々に減速
-            velocity = Vector2.MoveTowards(
-                velocity, Vector2.zero,
-                friction * Time.deltaTime);
-
-            // 速度に従って移動
-            transform.position +=
-                (Vector3)velocity * Time.deltaTime;
-
-            // 引き寄せ開始タイミング
-            if (timer >= attractDelay)
+            // 空中：放物線で落ち、地面で弾む
+            velocity.y -= gravity * dt;
+            t.position += velocity * dt;
+            t.Rotate(0f, 0f, spin * dt);
+            if (t.position.y <= groundY && velocity.y < 0f)
             {
-                isAttracting = true;
-                velocity = Vector2.zero;
+                t.position = new Vector3(t.position.x, groundY, t.position.z);
+                if (bounces < 2 && -velocity.y > 0.8f)
+                {
+                    velocity = new Vector3(velocity.x * 0.6f, -velocity.y * 0.45f, 0f);
+                    spin *= 0.5f;
+                    bounces++;
+                }
+                else
+                {
+                    landed = true;
+                    velocity.y = 0f;
+                }
             }
+            return;
         }
-        else
+
+        if (!stopped)
         {
-            // ===== 引き寄せフェーズ =====
-
-            // だんだん加速しながらプレイヤーへ
-            attractSpeed += 8f * Time.deltaTime;
-
-            transform.position = Vector2.MoveTowards(
-                transform.position,
-                player.position,
-                attractSpeed * Time.deltaTime);
-
-            // プレイヤーに近づいたら収集
-            float dist = Vector2.Distance(
-                transform.position, player.position);
-            if (dist <= collectRadius)
-                Collect();
+            // 地面：転がって減速
+            velocity.x = Mathf.MoveTowards(velocity.x, 0f, friction * dt);
+            t.position += new Vector3(velocity.x * dt, 0f, 0f);
+            t.Rotate(0f, 0f, velocity.x * 160f * dt);   // 転がる向きに回る
+            if (Mathf.Abs(velocity.x) < 0.05f) { stopped = true; stoppedAt = Time.time; }
+            return;
         }
+
+        if (player == null) return;
+        if (!attracting)
+        {
+            if (Time.time - stoppedAt < attractDelay) return;
+            attracting = true; attractStart = Time.time;
+        }
+
+        // 吸い込み：初速は遅く、だんだん加速（2乗で立ち上がる）
+        float k = Mathf.Clamp01((Time.time - attractStart) / Mathf.Max(0.05f, accelSeconds));
+        float speed = Mathf.Lerp(0.6f, attractSpeed, k * k);
+        t.position = Vector2.MoveTowards(t.position, player.position, speed * dt);
+        t.Rotate(0f, 0f, 360f * dt);
+        if (Vector2.Distance(t.position, player.position) <= collectRadius) Collect();
     }
 
     // 宝箱としてセットする
-    public void SetTreasure()
-    {
-        dropType = DropType.Treasure;
-    }
+    public void SetTreasure() => dropType = DropType.Treasure;
 
-    // 収集された時の処理
-    // ★ ゴールドは敵を倒した瞬間（EnemyController.Die）に加算済みなので、
-    //   コインは回収の見た目だけを担当する
     void Collect()
     {
-        if (isCollected) return;
-        isCollected = true;
-
+        if (collected) return;
+        collected = true;
         Destroy(gameObject);
     }
 }
