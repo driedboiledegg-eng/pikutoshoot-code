@@ -39,7 +39,7 @@ public class DropItem : MonoBehaviour
         Vector2 dir = Random.insideUnitCircle.normalized;
         float power = scatterForce * Random.Range(0.7f, 1.2f);
         // ★ 2026-11-13 控えめに：倒れた所の周り（半径 0.5 ほど）に止まる。横は弱く、跳ねは低く
-        velocity = new Vector3(dir.x * power * 0.45f, Mathf.Abs(dir.y) * power * 0.15f + Random.Range(0.9f, 1.5f), 0f);
+        velocity = new Vector3(dir.x * power * 0.45f, Mathf.Abs(dir.y) * power * 0.15f + Random.Range(1.3f, 2.0f), 0f);   // 跳ねは少し高め
         groundY = transform.position.y + Random.Range(-0.25f, 0.1f);
         spin = Random.Range(-540f, 540f);
     }
