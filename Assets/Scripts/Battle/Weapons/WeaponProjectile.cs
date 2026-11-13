@@ -656,7 +656,7 @@ public class WeaponProjectile : MonoBehaviour
                 if (!isEnemyProjectile)
                 {
                     EngraveRuntime.OnHit(uniqueEffects, source, LauncherWeapon, enemy, perHitDamage, transform.position);
-                    if (!followChild && !enemy.IsDeadNow && HasEffect(UniqueEffectType.FollowShot)) StartCoroutine(FollowShot(enemy, perHitDamage * GetEffectValue(UniqueEffectType.FollowShot, 0.3f)));
+                    if (!followChild && !enemy.IsDeadNow && HasEffect(UniqueEffectType.FollowShot)) FollowShot(enemy, perHitDamage * GetEffectValue(UniqueEffectType.FollowShot, 0.3f));
                     // 貫通（刻印）：倒した時だけ、余った攻撃力を持ち越して進む。倒せなければ止まる（forcePenetrate は今まで通り全部貫く）
                     if (isPenetrating && !forcePenetrate && HasEffect(UniqueEffectType.Penetrate))
                     {
@@ -1243,19 +1243,29 @@ bool CheckReflect(WeaponProjectile proj)
     }
 
     // ★ 2026-11-12 追い撃ち：当てた直後、同じ敵へ小さな弾を1発（この弾の絵のまま小さく。刻印は引き継がない）
-    IEnumerator FollowShot(EnemyController enemy, float dmg)
+    // ★ 2026-11-13 本体の弾は当たった同じフレームで消えるので、待つのは子の弾の側で行う（前はコルーチンが消滅と一緒に止まり、一度も出ていなかった）
+    void FollowShot(EnemyController enemy, float dmg)
     {
-        yield return new WaitForSeconds(0.08f);
-        if (enemy == null || enemy.IsDeadNow) yield break;
         Vector3 from = enemy.transform.position - (Vector3)(moveDirection * 1.2f);
         GameObject g = Instantiate(gameObject, from, Quaternion.identity);
         WeaponProjectile wp = g.GetComponent<WeaponProjectile>();
-        if (wp == null) { Destroy(g); yield break; }
+        if (wp == null) { Destroy(g); return; }
         wp.element = element; wp.weaponType = weaponType; wp.isEnemyProjectile = false;
         wp.uniqueEffects = new List<UniqueEffect>(); wp.followChild = true; wp.source = source; wp.launcherTransform = launcherTransform;
         wp.maxDistance = 4f; wp.blockMultiplier = blockMultiplier; wp.hitFeel = 0.3f;
         g.transform.localScale = transform.localScale * 0.6f;
-        wp.Launch(enemy.transform.position - from, dmg, 0f, Mathf.Max(6f, speed));
+        wp.StartCoroutine(wp.FollowShotLaunch(enemy, dmg, Mathf.Max(6f, speed)));
+    }
+
+    IEnumerator FollowShotLaunch(EnemyController enemy, float dmg, float spd)
+    {
+        Collider2D[] cols = GetComponentsInChildren<Collider2D>();
+        foreach (Collider2D c in cols) c.enabled = false;   // 待っている間は何にも触れない
+        speed = 0f; moveDirection = Vector2.zero;
+        yield return new WaitForSeconds(0.08f);
+        if (enemy == null || enemy.IsDeadNow) { Destroy(gameObject); yield break; }
+        foreach (Collider2D c in cols) if (c != null) c.enabled = true;
+        Launch(enemy.transform.position - transform.position, dmg, 0f, spd);
     }
 
     Transform FindNearestEnemyTransform()
