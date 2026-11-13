@@ -12757,6 +12757,181 @@ def bgm_boss_ch4_s8(p=None):
     return m, _level_sections(m, x, [0, 8, 16, 24])
 
 
+# ━━━━━━━━━━ 4章ステージ12（女王の研究塔）のボス「科学の女王」と「エルフの王子」の試作（2026-11-12）━━━━━━━━━━
+# 塔の頂上の大きな実験装置。4章の最後のボス。2人で戦う：王子が前衛で斬り込み、女王が後ろから撃つ（4章の陣形と同じ形）
+# 科学の女王（魔法の使えないエルフの科学者）：武器「大放電」（連鎖する雷が最後に戻ってもう一度当たる）、スキル「大実験」（10秒、全員の攻撃の属性が入れ替わる）
+# エルフの王子（2章のボスが、化学の武器を手に戻ってくる）：武器「調合の双剣」（右は赤い薬、左は青い薬。両方付くと反応して爆発）、スキル「写し身の突撃」
+# 女王だけの楽器：テルミン（v_theremin。手をかざして鳴らす電気の楽器。魔法ではなく科学で鳴る、冷たく揺れる声のような音・G5 まで）・大放電（v_discharge。音の高さのある電気の「ビュン」が、最後に戻ってくる）
+# 王子だけの楽器：調合の双剣（p_twin_blade。赤の刃は低く、青の刃は高く）・薬の反応（p_reaction。ポンとはじけて低く爆ぜる）。2章の王子の旋律と、幻の弦（写し）・王家の喇叭が戻ってくる
+# 道中の「ガラスの実験室」（嬰ヘの短調・112・4拍子）とテンポ・拍子・調を変える。1小節目から全部、一度きりの音は無し。吹雪の音は使わない
+def v_theremin(f, dur, vel=1.0, f_from=None):
+    """テルミン：音の間をなめらかに滑り（f_from から）、遅れて深く揺れる、冷たい電気の声（G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    g = np.full(n, f)
+    if f_from:
+        while f_from > hz('G5'): f_from /= 2
+        k = np.clip(t / 0.09, 0, 1); g = f_from * (f / f_from) ** k
+    vib = 1 + 0.011 * np.sin(2 * np.pi * 6.2 * t) * np.clip((t - 0.15) / 0.3, 0, 1)
+    ph = 2 * np.pi * np.cumsum(g * vib) / SR
+    x = np.sin(ph) + np.sin(2 * ph) * 0.18 + np.sin(3 * ph) * 0.05
+    return lowpass(x * adsr(n, 0.07, 0.2, 0.9, 0.25, dur), 2400, 0.7) * vel
+
+
+def v_discharge(f, vel=1.0):
+    """大放電：音の高さのある電気の「ビュン」。高い所から鋭く落ち、細かく震えて消える（パチパチは鳴らさない）"""
+    n = int(0.4 * SR); t = np.arange(n) / SR
+    while f > hz('E5'): f /= 2
+    g = f * (1 + 1.5 * np.exp(-t / 0.04))
+    x = np.sin(2 * np.pi * np.cumsum(g) / SR + 3 * np.exp(-t / 0.05) * np.sin(2 * np.pi * np.cumsum(g * 1.41) / SR))
+    x *= np.exp(-t / 0.12) * (0.7 + 0.3 * np.sin(2 * np.pi * 40 * t))
+    return lowpass(x, 2300, 0.7) * vel
+
+
+def _discharge(m, q, f, v=1.0, back=0.75):
+    """大放電の連鎖：左から放たれ、最後に右から戻ってもう一度（小さく）"""
+    m.add('fx', q, v_discharge(f, 0.45 * v), pan=-0.5); m.add('fx', q + back, v_discharge(f * 0.75, 0.3 * v), pan=0.5)
+
+
+def p_twin_blade(vel=1.0, red=True):
+    """調合の双剣：刃が空を切る短い「シュッ」と、薬をまとった刃の鳴り（赤＝低い、青＝高い。金属は低く柔らかく）"""
+    n = int(0.3 * SR); t = np.arange(n) / SR
+    f = 330 if red else 494
+    x = bp(noise(n), 500, 1800) * np.exp(-t / 0.02) * 0.5 + np.sin(2 * np.pi * f * t) * np.exp(-t / 0.09) * 0.6 + np.sin(2 * np.pi * f * 2.4 * t) * np.exp(-t / 0.03) * 0.12
+    return tame(lowpass(x, 2200, 0.7), 6) * vel
+
+
+def p_reaction(vel=1.0):
+    """薬の反応：赤と青が混ざって「ポン」とはじけ、低く爆ぜる"""
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(600 * np.exp(-t / 0.03) + 80) / SR) * np.exp(-t / 0.08) * 0.6
+    x += np.sin(2 * np.pi * np.cumsum(50 * (1 + np.exp(-t / 0.02))) / SR) * np.exp(-t / 0.25) * 0.8 + lowpass(noise(n), 700, 0.8) * np.exp(-t / 0.05) * 0.4
+    return tame(lowpass(np.tanh(x * 1.3), 2200, 0.7), 6) * vel
+
+
+def _blades(m, st, pos_red, pos_blue, pos_react=None, v=1.0):
+    """王子の調合の双剣：赤（右の剣・右）と青（左の剣・左）、両方の後に反応"""
+    for q in pos_red: m.add('fx', st + q, p_twin_blade(0.45 * v, True), pan=0.45)
+    for q in pos_blue: m.add('fx', st + q, p_twin_blade(0.4 * v, False), pan=-0.45)
+    if pos_react is not None: m.add('fx', st + pos_react, p_reaction(0.55 * v), pan=0.0)
+
+
+def _theremin_line(m, mel, vel=0.55, track='lead', pan=-0.15, shift=1.0):
+    """テルミンで旋律を弾く（前の音から滑る）"""
+    prev = None
+    for q, nn, l in mel:
+        f = hz(nn) * shift
+        m.add(track, q, v_theremin(f, l * m.beat * 0.97, vel, prev if prev and abs(np.log2(f / prev)) < 0.6 else None), pan=pan)
+        prev = f
+
+
+C4Q_MEL = [(0, 'E5', 1.5), (1.5, 'C5', .5), (2, 'A4', 1), (3, 'B4', 1), (4, 'C5', 1), (5, 'D5', 1), (6, 'F5', 2), (8, 'D5', 1.5), (9.5, 'B4', .5), (10, 'G4', 1), (11, 'F5', 1),
+           (12, 'E5', 3), (15, 'G5', 1), (16, 'F5', 1.5), (17.5, 'E5', .5), (18, 'C5', 1), (19, 'A4', 1), (20, 'B4', 1), (21, 'D5', 1), (22, 'F5', 2),
+           (24, 'E5', 1), (25, 'D5', .5), (25.5, 'B4', .5), (26, 'G#4', 2), (28, 'F4', 1), (29, 'Bb4', 1), (30, 'D5', 1), (31, 'E5', 1)]   # 科学の女王の旋律（イの短調。テルミンで滑らかに）
+
+
+@song('sketch_ch4_queen_a')
+def sketch_ch4_queen_a(p=None):
+    """A 共闘の陣形：ロの短調→嬰ハの短調・138・4拍子・16小節（約28秒）。2小節ずつ、女王のテルミン（奥・左寄り）と、王子の旋律（2章の旋律が戻る。王家の喇叭と幻の弦・前・右寄り）が呼び交わす。
+    王子の調合の双剣が赤・青と打ち、2小節ごとに反応。女王の大放電が4小節ごとに左から放たれ右から戻る。旋律の下で蒸気オルガンとホルン
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, 2) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    q1 = _tp(C4Q_MEL, 2); p1 = _tp(C2P_MEL, 2 - 12)
+    queen = [r for r in q1 if (r[0] // 8) % 2 == 0]; prince = [r for r in p1 if (r[0] // 8) % 2 == 1]
+    queen = queen + [(32 + q, _tpn(nn, 2), l) for q, nn, l in queen]; prince = prince + [(32 + q, _tpn(nn, 2), l) for q, nn, l in prince]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 1.5, 2.5): m.kick('kick', st + q, d_kick(0.85 if q == 0 else 0.7))
+        for q in (1, 3): m.add('fx', st + q, p_field_snare(0.35), pan=-0.1)
+        for i in range(16): m.add('orgd', st + i * 0.25, p_gear(0.16 if i % 4 == 0 else 0.1, i % 2 == 1), pan=(-0.25, 0.25)[i % 2])
+        _boss_ostinato(m, st, cf, 1.0, cn in tens)
+        _blades(m, st, (0.5, 2.5), (1.5, 3.25) if b % 2 == 0 else (1.5,), 3.75 if b % 2 == 1 else None)
+        if b % 4 == 2: _discharge(m, st + 2, cf[0] * 4)
+        m.add('org1', st, v_steam_organ(chord(cn), 3.8 * m.beat, 0.3), pan=0.0)
+        if b == 0:
+            _theremin_line(m, queen, 0.55)
+            for q, nn, l in queen: m.add('org2', q, OB.horns(hz(nn) / 2, l * m.beat * 0.95, 0.25), pan=-0.3)
+            for q, nn, l in prince:
+                m.add('org2', q, v_royal_trumpet(hz(nn), l * m.beat * 0.95, 0.75), pan=0.3)
+                _phantom_canon(m, q, hz(nn), l, 3, 0.0, 0.8)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.25, duck_pad=0.5, leadwave='tri', lead=0.4, lead_dly=0.2, bass_pat=[(0, 0.6, 1), (0.75, 0.6, 1), (1.5, 0.9, 1), (2.5, 0.9, 1), (3.25, 0.6, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4500), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.55, pluck=0.6, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    return image(138, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch4_queen_b')
+def sketch_ch4_queen_b(p=None):
+    """B 大実験：ホの短調→嬰ヘの短調・12/8（8分＝264、付点4分＝88）・16小節（約44秒）。女王のテルミンが冷たく揺れる旋律を（付点4分が1拍）。
+    4小節ごとに「大実験」で全部の役が入れ替わる（属性が入れ替わる）：テルミンは1オクターブ下へ、フィドルが高く旋律を取り、太鼓は表と裏が入れ替わり、緊張の刻みは上下が逆に。
+    大放電が2小節ごと、王子の双剣が付点の拍で赤・青と打つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, -5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _to128(_tp(C4Q_MEL, -5))
+    mel = m1 + [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        swap = (b // 4) % 2 == 1
+        main, off = ((0, 6), (3, 9)) if not swap else ((3, 9), (0, 6))
+        for q in main: m.kick('kick', st + q, d_kick(0.85))
+        for q in off: m.add('fx', st + q, p_field_snare(0.35), pan=-0.1)
+        for q in range(12): m.add('orgd', st + q, p_gear(0.16 if q % 3 == 0 else 0.1, q % 2 == 1), pan=(-0.25, 0.25)[q % 2])
+        r = cf[0]
+        _boss_ostinato(m, st, cf if not swap else [c * 2 for c in cf], 0.9, cn in tens, n=12, step=1, acc=(0, 3, 6, 8, 10) if not swap else (1, 4, 7, 9, 11), nb=(11,) if not swap else (5,))
+        _blades(m, st, (0, 6), (3, 9), 10.5 if b % 2 == 1 else None, 0.9)
+        if b % 2 == 0: _discharge(m, st + 6, cf[0] * 4, 1.0, 1.5)
+        m.add('org1', st, v_steam_organ(chord(cn), 11.6 * m.beat, 0.3), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel:
+                sw = (int(q // 12) // 4) % 2 == 1
+                _theremin_line(m, [(q, nn, l)], 0.55, shift=0.5 if sw else 1.0)
+                if sw: m.add('pluck', q, v_frost_fiddle(hz(nn) * 2 if hz(nn) * 2 <= hz('G5') else hz(nn), l * m.beat * 0.95, 0.4), pan=0.25)
+                m.add('org2', q, OB.horns(hz(nn) / 2, l * m.beat * 0.95, 0.22), pan=-0.3)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.25, duck_pad=0.5, leadwave='tri', lead=0.35, lead_dly=0.2, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4500), rev_level=1.6, dly_beats=3, org1=0.45, org2=0.45, orgd=0.55, pluck=0.6, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    return image(264, 12, prog, [], cfg, extra)
+
+
+@song('sketch_ch4_queen_c')
+def sketch_ch4_queen_c(p=None):
+    """C 写し身の突撃：トの短調→イの短調・152・4拍子・16小節（約25秒）。王子の旋律（2章の旋律）を写し身たちが左・真ん中・右で同時に弾いて突っ込んでくる（幻の弦）。
+    双剣が16分で赤・青と細かく打ち合い、小節の終わりに反応。上で女王のテルミンが長く伸ばし、大放電が2小節ごと
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, -2) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    p1 = _tp(C2P_MEL, -2 - 12)
+    mel = p1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in p1]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 2): m.kick('kick', st + q, d_kick(0.85))
+        for q in (1, 3, 3.5, 3.75): m.add('fx', st + q, p_field_snare(0.35 if q in (1, 3) else 0.2), pan=-0.1)
+        _boss_ostinato(m, st, cf, 1.0, cn in tens)
+        _blades(m, st, (0, 0.5, 1.5, 2, 2.5), (0.25, 1, 1.75, 2.25, 3), 3.5, 0.7)
+        if b % 2 == 1: _discharge(m, st + 1, cf[0] * 4)
+        m.add('lead', st, v_theremin(cf[2] * 4 if cf[2] * 4 <= hz('G5') else cf[2] * 2, 3.8 * m.beat, 0.4), pan=-0.15)
+        if b == 0:
+            for q, nn, l in mel:
+                _phantom_canon(m, q, hz(nn), l, 3, 0.0, 0.85)
+                m.add('org2', q, OB.horns(hz(nn) / 2, l * m.beat * 0.95, 0.25), pan=-0.3)
+                m.add('org2', q, v_steam_organ([hz(nn)], l * m.beat * 0.95, 0.3), pan=0.0)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.25, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.2, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4500), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.55, pluck=0.6, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    return image(152, 4, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
