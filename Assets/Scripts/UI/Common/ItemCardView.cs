@@ -356,7 +356,7 @@ public class ItemCardView : MonoBehaviour
         if (quick)
         {
             // 小さな札：窓の右の縦に3つ。★ 2026-11-13 穴より大きく（幅の0.2）て縁にはみ出していたので、穴の内側（0.16）に収め、中心も枠の絵の実測に
-            gr = 0.08f; gh = gr * sp.rect.width / sp.rect.height;
+            gr = 0.0925f; gh = gr * sp.rect.width / sp.rect.height;   // 0.08 は小さく見にくかったので少し大きく（穴のリングに少し掛かる）
             float cx = f.holesX > 0f ? f.holesX : (w.xMax + 0.97f) * 0.5f;
             gx = new[] { cx, cx, cx };
             if (f.holesY != null && f.holesY.Length == 3) gys = f.holesY;
