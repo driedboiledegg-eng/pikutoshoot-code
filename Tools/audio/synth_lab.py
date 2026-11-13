@@ -17610,6 +17610,84 @@ def sketch_ch7_leader_c(p=None):
     return m, _section_gain(m, x, [(0, 8, -3.0), (20, 24, 1.5)])
 
 
+
+@song('sketch_ch7_leader_b2')
+def sketch_ch7_leader_b2(p=None):
+    """B2 怒りの決戦（暗く）：ニの短調→ホの短調・160・4拍子・40小節（60秒）。開発者「B をもっと暗く」→
+    調を2つ下げ、明るく聞こえる長調の属和音（B7）をやめて短調のままの和音（i–♭VI–iv–v）に、怒りの主題を1オクターブ下の低く重い木琴で（上に薄く同じ旋律を重ねて聞き取りやすく）、
+    双刃の刻みも低い所で、戦士たちの低い「ウー」が2小節ごとに、石の卓と皮の大太鼓を増やし、響きを深く。流れは B と同じ"""
+    import make_bgm as OB
+    D = ['Dm', 'Bb', 'Gm', 'Am']
+    P = D * 2; P2 = [_tpc(c, 2) for c in P]
+    prog = D + P + ['Bb', 'Gm', 'Bb', 'Am'] + P + ['Gm', 'Eb', 'Gm', 'Am'] + P2 + D
+    rage = [(q, _tpn(nn, -14), l) for q, nn, l in C7L_RAGE]
+    dev = [(q, _tpn(nn, -14), l) for q, nn, l in OB.B712_DEV]
+    lesson = [(q, _tpn(nn, -2), l) for q, nn, l in OB.B712_LESSON]
+
+    def tune(m, q, f, l, k=1.0, anger=0.8):
+        d = l * m.beat * 0.92
+        m.add('lead', q, p_balafon(f, 0.8 * k), pan=0.05)
+        if l >= 1: m.add('lead', q + 0.5, p_balafon(f, 0.4 * k), pan=0.05)
+        m.add('lead', q, p_balafon(f * 2, 0.22 * k), pan=-0.1)   # 上に薄く同じ旋律
+        m.add('org2', q, v_warrior_chant(f, d, 0.45 * k, int(q * 4), 'o'), pan=0.0)
+        if l >= 1: m.add('org1', q, v_leader_voice(f, d, 0.45 * k, anger, int(q * 4), 'a'), pan=-0.15)
+
+    def slash_low(m, st, cn, v=1.0):
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+        for i in range(16): m.add('pluck', st + i * 0.25, p_balafon(t[(0, 2, 1, 3, 2, 1, 3, 2)[i % 8] % len(t)], (0.24 if i % 2 == 0 else 0.18) * v), pan=(-0.35, 0.35)[i % 2])
+        for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_leader_blades(0.36 * v, int(st * 4 + q * 2)), pan=(-0.3, 0.3)[int(q) % 2])
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 14 else 3 if b < 16 else 4 if b < 24 else 5 if b < 28 else 6 if b < 36 else 7
+        r = chord(cn, 2)[0]
+        if b % 2 == 0 and sec != 2: m.add('org2', st, v_warrior_chant(chord(cn, 2)[0] * 2, 7.6 * m.beat, 0.35, b + 300, 'u'), pan=0.25)   # 低い「ウー」
+        if sec == 2:
+            m.add('fx', st, p_stone_table(hz('D2'), 0.5), pan=0.0)
+            _hunt_ostinato(m, st, cn, 0.4)
+        elif sec == 3:
+            k = b - 13
+            _hunt_ostinato(m, st, cn, 0.8)
+            for i in range(4 * k): m.add('fx', st + i * 4 / (4 * k), p_stone_table(hz('D2'), 0.32 + 0.04 * i), pan=0.0)
+            for i in range(16): m.add('fx', st + i * 0.25, p_warrior_clap(0.12 + 0.02 * i + 0.1 * (k - 1), b * 16 + i), pan=0.0)
+            m.add('org1', st, v_leader_voice(chord(cn, 3)[0], 3.8 * m.beat, 0.5, 0.5 + 0.3 * k, b, 'a'), pan=-0.1)
+            if b == 15: _smash(m, st + 3, cn, 1.1, b); m.add('org2', st + 3, v_warrior_chant(chord(cn, 3)[0], 0.5 * m.beat, 0.6, b, 'a'), pan=0.0)
+        elif sec == 5:
+            _hunt_ostinato(m, st, cn, 0.9)
+            for q in range(4): m.add('fx', st + q, p_stone_table(hz('D2'), 0.55), pan=0.0); m.add('fx', st + q, p_stomp(0.55, b * 4 + q), pan=0.0)
+            slash_low(m, st, cn, 0.7)
+        elif sec == 7:
+            for q in (0, 1.5, 3): _smash(m, st + q, cn, 1.0, b * 3 + int(q)); m.add('fx', st + q, p_stone_table(hz('D2'), 0.6), pan=0.0)
+            m.add('org2', st + 3, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.6, b, 'a'), pan=0.0)
+            slash_low(m, st, cn, 0.8)
+        else:
+            hot = sec == 6
+            _hunt_ostinato(m, st, cn, 0.9 if sec < 4 else 1.05)
+            slash_low(m, st, cn, 0.9 if sec < 4 else 1.0)
+            for q in (0, 2): m.add('fx', st + q, p_stomp(0.6, b * 2 + q), pan=0.0); m.add('fx', st + q, p_stone_table(hz('D2'), 0.5), pan=0.0)
+            for q in (1, 3): m.add('fx', st + q, p_warrior_clap(0.6, b * 2 + q), pan=(-0.15, 0.15)[q // 2])
+            if sec >= 4:
+                for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_warrior_clap(0.36, b * 4 + int(q * 2) + 77), pan=0.2)
+            m.add('fx', st, p_bone_hide_drum(0.6), pan=0.0); m.add('fx', st + 2.5, p_bone_hide_drum(0.4), pan=0.0)
+            if sec == 0 or hot or b % 4 == 3: m.add('org2', st + 3, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.58, b, 'a'), pan=0.0)
+            if b in (3, 11, 23, 35):
+                for i in range(8): m.add('fx', st + 2 + i * 0.25, p_bone_hide_drum(0.25 + 0.05 * i), pan=0.1)
+        if b % 4 == 0 and sec != 2: m.add('org1', st, v_didgeridoo(hz('D2'), 15.6 * m.beat, 0.12, b), pan=0.0)
+        if b == 0:
+            for q, nn, l in [r_ for r_ in rage if r_[0] < 8] + [(8, 'D4', 2), (10, 'F4', 2), (12, 'E4', 2), (14, 'C4', 2)]: tune(m, q, hz(nn), l, 1.0)
+            for q, nn, l in rage + [(16 + q, nn, l) for q, nn, l in rage]: tune(m, 16 + q, hz(nn), l, 1.0)
+            for q, nn, l in lesson:   # 思い出：教えの歌をやさしく（低く暗く）
+                if q < 8: m.add('org2', 48 + q, v_leader_voice(hz(nn), l * m.beat * 0.92, 0.55, 0.0, int(q), 'o'), pan=0.0); m.add('lead', 48 + q, p_balafon(hz(nn), 0.32), pan=0.1)
+            for q, nn, l in rage + [(16 + q, nn, l) for q, nn, l in rage]: tune(m, 64 + q, hz(nn), l, 1.1, 0.9)
+            for q, nn, l in dev: tune(m, 96 + q, hz(nn), l, 0.95, 0.7)
+            for q, nn, l in [(q, _tpn(nn, 2), l) for q, nn, l in dev] + [(16 + q, _tpn(nn, 2), l) for q, nn, l in dev]: tune(m, 112 + q, hz(nn), l, 1.2, 1.0)
+            for q, nn, l in ((144, 'D4', 4), (148, 'F4', 4), (152, 'G4', 4), (156, 'A4', 2), (158, 'E4', 2)): tune(m, q, hz(nn), l, 1.1, 1.0)
+
+    cfg = dict(_C7_CFG); cfg.update(dict(rev=(2.6, 4000), rev_level=1.45, lead=1.0, fx=0.46, org1=0.42, org2=0.55)); cfg.update(p or {})
+    m, x = image(160, 4, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 4, 12, 16, 24, 28, 36], limit=3.0)
+    return m, _section_gain(m, x, [(12, 14, -4.0), (14, 16, -1.5), (24, 28, -1.0), (28, 36, 1.5)])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
