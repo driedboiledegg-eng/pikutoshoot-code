@@ -107,6 +107,7 @@ public class EnemyController : MonoBehaviour
     [System.NonSerialized] public int formationRank;
     // ★ 2026-10-30：壊す置物（火薬の樽・水門の歯車など。ObjectiveTarget が作る）。動かず・攻撃せず・奪えず・Wave の撃破数に数えない
     [HideInInspector] public bool isObjective;
+    [HideInInspector] public bool healImmune;   // ★ 2026-11-13 回復と被ダメージ軽減を受けない（聖職者。EnemyTuning）
 
     // ★ 獣語りで味方になっている間（プレイヤーの味方として、ほかの敵を襲う）
     public bool IsCharmed => Status != null && Status.Charmed;
@@ -243,6 +244,7 @@ public class EnemyController : MonoBehaviour
     void Awake()
     {
         EnemyWeaponFit.Apply(this);   // ★ 2026-11-10 武器の部品・動きを武器のデータに合わせる（Prefab は触らない）
+        EnemyTuning.Apply(this);      // ★ 2026-11-13 敵ごとの手直し（聖職者のHP・防御・回復なし。倍率を掛ける前）
         StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
         if (stage == null) return;
         maxHP *= Mathf.Max(0.1f, stage.enemyHpScale);
@@ -1072,6 +1074,7 @@ public class EnemyController : MonoBehaviour
     // HP回復（スキルから呼ばれる）
     public void HealHP(float amount)
     {
+        if (healImmune) return;   // ★ 2026-11-13 聖職者は自分の祈りの灯でも回復しない
         if (Chapter5Hits.IsBurning(this)) return;   // ★ 2026-11-02 5章：燃えている間は回復しない
         if (Chapter8Field.HealBlocked(this)) return;   // ★ 8章 武神の試練
         amount *= SkillStatus.HealBoost(this);   // ★ 2026-10-28 若葉の祝福
