@@ -87,7 +87,19 @@ public class ItemSheet : MonoBehaviour
         Image rp = HomeKit.Box(tags, HomeKit.RarityColor(rarity), "Rarity"); HomeKit.Size(rp, 64f, 30f);
         TextMeshProUGUI rt = HomeKit.Text(rp.transform, HomeKit.RarityLabel(rarity), 20f, HomeKit.Light, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(rt.rectTransform);
         foreach (HomeKinds.Badge b in HomeKinds.BadgesOf(item)) HomeKit.Badge(tags, b, 30f);
-        if (HomeKinds.EquippedOf(item)) { Image ep = HomeKit.Box(tags, HomeKit.Good, "Eq"); HomeKit.Size(ep, 84f, 30f); TextMeshProUGUI et = HomeKit.Text(ep.transform, "装備中", 20f, HomeKit.Light, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(et.rectTransform); }
+        if (HomeKinds.EquippedOf(item))
+        {
+            Image ep = HomeKit.Box(tags, HomeKit.Good, "Eq"); HomeKit.Size(ep, 84f, 30f); TextMeshProUGUI et = HomeKit.Text(ep.transform, "装備中", 20f, HomeKit.Light, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(et.rectTransform);
+            // ★ 2026-11-12 入っている枠とそのレベル（SlotLevels。ゴールドで育てる方）
+            SlotLevels.Kind sk = item is InventoryItem ? SlotLevels.Kind.Weapon : item is SkillInventoryItem ? SlotLevels.Kind.Skill : SlotLevels.Kind.Accessory;
+            int slotNo = item is InventoryItem wi ? SlotLevels.WeaponSlotOf(wi) : item is SkillInventoryItem si ? SlotLevels.SkillSlotOf(si) : SlotLevels.AccessorySlotOf(item as AccessoryInventoryItem);
+            if (slotNo >= 0)
+            {
+                int slv = SlotLevels.Get(sk, slotNo);
+                Image sp = HomeKit.Box(tags, HomeKit.Gold, "SlotLv"); HomeKit.Size(sp, 170f, 30f);
+                TextMeshProUGUI st = HomeKit.Text(sp.transform, $"枠{slotNo + 1}　Lv{slv}　+{(SlotLevels.MulOf(sk, slv) - 1f) * 100f:0}%", 18f, HomeKit.Ink, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(st.rectTransform);
+            }
+        }
         RectTransform lvRow = HomeKit.HRow(head, 30f, 10f, TextAnchor.MiddleLeft, 0, 0, "LvRow");
         HomeKit.TL(lvRow, 134f, 40f, 700f, 30f);
         TextMeshProUGUI lvt = HomeKit.Text(lvRow, LevelCaps.BreakLabel(lv), 24f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Lv", true); HomeKit.Size(lvt, 90f, 30f);
@@ -98,7 +110,7 @@ public class ItemSheet : MonoBehaviour
 
         // ─── ふだん ───
         bool isMax = lv >= cap;
-        HomeKit.Section(content, "ふだん", isMax ? "" : "緑＝次のLvで");
+        HomeKit.Section(content, "ふだん", isMax ? "" : "緑＝次の突破で");
         if (item is InventoryItem w) BasicWeapon(w, isMax);
         else if (item is SkillInventoryItem s) BasicSkill(s, isMax);
         else if (item is AccessoryInventoryItem a) BasicAccessory(a, isMax);
@@ -109,8 +121,8 @@ public class ItemSheet : MonoBehaviour
         if (detailed)
         {
             string[] segs = item is InventoryItem ? new[] { "攻撃", "軌道・動き", "刻印", "仕組み" }
-                          : item is SkillInventoryItem ? new[] { "効き目", "Lvで付く", "仕組み" }
-                          : new[] { "能力", "Lvごと" };
+                          : item is SkillInventoryItem ? new[] { "効き目", "突破で付く", "仕組み" }
+                          : new[] { "能力", "突破ごと" };
             detailTab = Mathf.Clamp(detailTab, 0, segs.Length - 1);
             HomeKit.Segments(content, segs, detailTab, i => { detailTab = i; Refresh(); }, 56f, 24f);
             if (item is InventoryItem w2) DetailWeapon(w2, isMax);
@@ -121,7 +133,7 @@ public class ItemSheet : MonoBehaviour
         // ─── 次のLvへ（限界突破）───
         if (!previewOnly)
         {
-            HomeKit.Section(content, "次のLvへ");
+            HomeKit.Section(content, "次の突破へ");
             Synthesis.Plan plan = item is InventoryItem w3 ? Synthesis.ForWeapon(w3) : item is SkillInventoryItem s3 ? Synthesis.ForSkill(s3) : Synthesis.ForAccessory((AccessoryInventoryItem)item);
             if (plan.isMax) HomeKit.Paragraph(content, plan.CopiesLine, 22f, HomeKit.Sub);
             else
@@ -396,12 +408,12 @@ public class ItemSheet : MonoBehaviour
                         {
                             if (e == null) continue;
                             bool have = l <= s.level;
-                            string tag = have ? "" : l == s.level + 1 ? "（次のLvで）" : $"（Lv{l}で）";
-                            HomeKit.KV(content, $"Lv{l}", $"<color=#{HomeKit.Hex(have ? HomeKit.Ink : HomeKit.Sub)}>{SkillEffectLabel(e.effectType, e.effectValue)}{tag}</color>");
+                            string tag = have ? "" : l == s.level + 1 ? "（次の突破で）" : $"（{LevelCaps.BreakLabel(l)}で）";
+                            HomeKit.KV(content, LevelCaps.BreakLabel(l), $"<color=#{HomeKit.Hex(have ? HomeKit.Ink : HomeKit.Sub)}>{SkillEffectLabel(e.effectType, e.effectValue)}{tag}</color>");
                             shown++;
                         }
                     }
-                    if (shown == 0) HomeKit.Paragraph(content, "Lvで付く効果は無い", 22f, HomeKit.Sub);
+                    if (shown == 0) HomeKit.Paragraph(content, "突破で付く効果は無い", 22f, HomeKit.Sub);
                 }
                 break;
             default:
@@ -456,7 +468,7 @@ public class ItemSheet : MonoBehaviour
             float nv = nxt.TryGetValue(kv.Key, out float x) ? x : kv.Value;
             HomeKit.KV(content, HomeKinds.AccessoryEffectName(kv.Key), V(HomeKinds.AccessoryEffectValue(kv.Key, kv.Value), HomeKinds.AccessoryEffectValue(kv.Key, nv), nv > kv.Value, isMax));
         }
-        HomeKit.KV(content, "Lvで開く効果", $"{HomeKinds.AccessoryOpenStages(d, a.level)} / {HomeKinds.AccessoryTotalStages(d)}");
+        HomeKit.KV(content, "突破で開く効果", $"{HomeKinds.AccessoryOpenStages(d, a.level)} / {HomeKinds.AccessoryTotalStages(d)}");
     }
 
     static Dictionary<AccessoryEffectType, float> Sum(AccessoryData d, int level)
@@ -495,7 +507,7 @@ public class ItemSheet : MonoBehaviour
                 bool have = l <= a.level;
                 string text = parts.Count > 0 ? string.Join("　", parts) : "―";
                 if (!string.IsNullOrEmpty(ld.levelDescription)) text += $"　{ld.levelDescription}";
-                HomeKit.KV(content, $"Lv{l}" + (l == a.level + 1 ? "（次）" : ""), $"<color=#{HomeKit.Hex(have ? HomeKit.Ink : HomeKit.Sub)}>{text}</color>");
+                HomeKit.KV(content, LevelCaps.BreakLabel(l) + (l == a.level + 1 ? "（次）" : ""), $"<color=#{HomeKit.Hex(have ? HomeKit.Ink : HomeKit.Sub)}>{text}</color>");
             }
         }
     }

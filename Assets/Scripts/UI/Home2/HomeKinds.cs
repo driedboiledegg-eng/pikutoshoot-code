@@ -221,7 +221,7 @@ public static class HomeKinds
         Badge b2 = new Badge(how, how == "数" ? HomeKit.Near : how == "率" ? HomeKit.Blood : HomeKit.Far,
             how == "数" ? "数で上がる" : how == "率" ? "確率で起きる" : "割合で上がる");
         int open = AccessoryOpenStages(a, level), total = AccessoryTotalStages(a);
-        Badge b3 = new Badge($"{open}", total > 0 && open >= total ? HomeKit.Passive : HomeKit.Auto, $"Lvで開く効果 {open}/{total}");
+        Badge b3 = new Badge($"{open}", total > 0 && open >= total ? HomeKit.Passive : HomeKit.Auto, $"突破で開く効果 {open}/{total}");
         return new[] { b1, b2, b3 };
     }
 

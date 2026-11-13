@@ -178,7 +178,7 @@ public class SkillDetailPanelUI : MonoBehaviour
 
     void BuildStats(SkillData data, SkillLevelData cur, SkillLevelData next, bool isMax)
     {
-        Section(isMax ? "ステータス" : "次のLvで");
+        Section(isMax ? "ステータス" : "次の突破で");
         string V(string now, string nxt, bool up) => isMax ? now : DetailKit.ValueText(now, nxt, up, 0.6f);
 
         bool damage = cur.baseDamage > 0f || cur.attackReferenceRate > 0f;

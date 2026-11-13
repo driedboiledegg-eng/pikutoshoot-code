@@ -388,6 +388,18 @@ public class BuildScreen : MonoBehaviour
             RectTransform fr = HomeKit.IconFrame(holder.transform, HomeKinds.IconOf(o), HomeKinds.RarityOf(o), auto ? SlotS * 0.75f : SlotS, HomeKinds.LevelOf(o));
             HomeKit.Fill(fr, sp, (auto ? 15f : 0f) + sp, sp, (auto ? 15f : 0f) + sp);
             if (o == baseItem && !slotArt) HomeKit.Outline(holder.transform, HomeKit.Gold, "Edge", true);
+            // ★ 2026-11-12 枠のレベル（SlotLevels）を右上に出す（Lv1 は灰色、2以上は金）
+            int slotLv = o is InventoryItem wi ? SlotLevels.Get(SlotLevels.Kind.Weapon, SlotLevels.WeaponSlotOf(wi))
+                       : o is SkillInventoryItem si ? SlotLevels.Get(SlotLevels.Kind.Skill, SlotLevels.SkillSlotOf(si))
+                       : o is AccessoryInventoryItem ai ? SlotLevels.Get(SlotLevels.Kind.Accessory, SlotLevels.AccessorySlotOf(ai)) : 1;
+            {
+                Image tag = HomeKit.Box(holder.transform, slotLv > 1 ? HomeKit.Gold : HomeKit.Sub, "SlotLv");
+                RectTransform tr = tag.rectTransform;
+                tr.anchorMin = tr.anchorMax = new Vector2(1f, 1f); tr.pivot = new Vector2(1f, 1f);
+                tr.anchoredPosition = new Vector2(-sp - 2f, -sp - 2f); tr.sizeDelta = new Vector2(52f, 24f);
+                TextMeshProUGUI lt = HomeKit.Text(tag.transform, $"枠Lv{slotLv}", 15f, slotLv > 1 ? HomeKit.Ink : HomeKit.Light, TextAlignmentOptions.Center, "T", true);
+                HomeKit.Fill(lt.rectTransform);
+            }
             Button b = holder.gameObject.AddComponent<Button>(); b.targetGraphic = holder; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() => TapRow(it));
             HomeLongPress lp = holder.gameObject.AddComponent<HomeLongPress>();

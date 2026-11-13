@@ -187,7 +187,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         Add("Types/stat_heal", "最大HP", cur.hpBonus, next.hpBonus);
         if (tiles.Count == 0) return;
 
-        Section(isMax ? "ステータス" : "次のLvで");
+        Section(isMax ? "ステータス" : "次の突破で");
         RectTransform grid = DetailKit.TileGrid(content, Mathf.Min(tiles.Count, 3), 150f, 1000f);
         foreach (var t in tiles) DetailKit.StatTile(grid, t.icon, t.label, t.value, DetailKit.TileStyle.Highlight, 46f);
     }
@@ -269,7 +269,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         {
             bool have = at <= lv, isNext = at == lv + 1;
             Color bg = !have ? (isNext ? new Color(0.2f, 0.6f, 0.28f) : new Color(0.62f, 0.58f, 0.54f)) : new Color(0.45f, 0.36f, 0.28f);
-            string label = $"Lv{at}　{EffectName(e.effectType)}　{EffectValue(e.effectType, e.effectValue)}".TrimEnd() + (have ? "" : isNext ? "　（次のLvで付く）" : "");
+            string label = $"{LevelCaps.BreakLabel(at)}　{EffectName(e.effectType)}　{EffectValue(e.effectType, e.effectValue)}".TrimEnd() + (have ? "" : isNext ? "　（次の突破で付く）" : "");
             DetailKit.WideTag(flow, label, bg, Color.white, content.rect.width > 1f ? content.rect.width : 940f);   // ★ 2026-11-01 長い文は折り返す
         }
     }
