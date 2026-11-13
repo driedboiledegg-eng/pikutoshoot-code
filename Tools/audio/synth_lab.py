@@ -16235,6 +16235,275 @@ def bgm_boss_ch6_s12_2(p=None):
     return m, _section_gain(m, x, [(8, 12, -1.5), (24, 32, 1.0)])
 
 
+# ━━━━━━━━━━ 7章（流刑の島）の作り直し（2026-11-13）━━━━━━━━━━
+# 前の7章の音のイメージ：大昔の大戦のあと、反乱した傭兵や冒険者が事実上の死刑として流された過酷な島。適応して生き延び、子孫は全員が強者。「過酷な環境で生き抜く力強さ」、流された人々が木・骨・皮・弦で作った楽器。鎖の音は使わない（開発者）
+# 新しい楽器は 3.5kHz より上の倍音を作らず、2回丸める（6章の「接続の悪いイヤホンのような雑音」を繰り返さない）
+def p_island_log(f=hz('A2'), vel=1.0):
+    """割れ目太鼓：くり抜いた丸太の、低く丸い「ボコッ」（舌の高さで2つの音）"""
+    n = int(0.45 * SR); t = np.arange(n) / SR
+    g = f * (1 + 0.06 * np.exp(-t / 0.01))
+    ph = 2 * np.pi * np.cumsum(g) / SR
+    x = np.sin(ph) * np.exp(-t / 0.18) + np.sin(2.1 * ph) * np.exp(-t / 0.07) * 0.35 + lowpass(noise(n), 900, 0.7) * np.exp(-t / 0.006) * 0.25
+    return lowpass(lowpass(x * np.clip(t / 0.002, 0, 1), 1800, 0.7), 2200, 0.7) / 1.2 * vel
+
+
+def p_balafon(f, vel=1.0):
+    """木琴（バラフォン）：木の板の乾いた音と、下のひょうたんの膜がかすかに「ビリッ」と震える（G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.16)
+    if f * 3.9 <= 3500: x += np.sin(2 * np.pi * f * 3.9 * t) * np.exp(-t / 0.03) * 0.3
+    buzz = bp(noise(n), 300, 1400) * (0.5 + 0.5 * np.sin(2 * np.pi * f * t)) * np.exp(-t / 0.09) * 0.12
+    x = (x + buzz + lowpass(noise(n), 1200, 0.7) * np.exp(-t / 0.004) * 0.2) * np.clip(t / 0.003, 0, 1)
+    return tame(lowpass(lowpass(x, 2600, 0.7), 2800, 0.7), 7) / 1.3 * vel
+
+
+def v_didgeridoo(f=hz('D2'), dur=2.0, vel=1.0, seed=0):
+    """唸る木の筒：唇の震え（少しずつ揺らぐ）が筒で響き、口の形で「ウォンウォン」と唸る持続音。息つぎの「フッ」"""
+    rg = np.random.default_rng(seed)
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    jit = 1 + 0.004 * np.sin(2 * np.pi * 0.37 * t + rg.uniform(0, 6)) + 0.002 * np.sin(2 * np.pi * 5.3 * t)
+    ph = 2 * np.pi * np.cumsum(f * jit) / SR
+    x = sum(np.sin(k * ph) / k ** 0.7 for k in range(1, 30) if f * k <= 3000)
+    mouth = 0.5 + 0.5 * np.sin(2 * np.pi * rg.uniform(1.2, 1.8) * t + rg.uniform(0, 6)) ** 2
+    y = bp(x, 200, 500) * (1.2 - mouth * 0.6) + bp(x, 600, 1300) * mouth * 0.9 + lowpass(x, 180, 0.7) * 0.5
+    y += bp(rg.standard_normal(n), 300, 1500) * 0.03
+    y = tame(lowpass(lowpass(y, 2000, 0.7), 2300, 0.7), 6) * adsr(n, 0.15, 0.2, 0.95, 0.25, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_berimbau(kind='open', f=hz('A2'), vel=1.0):
+    """弓の弦（ビリンバウ）：open＝開いた弦の「ビョン」・press＝石を押し当てて1音上の「ビン」・mute＝弦を止める乾いた「チッ」。ひょうたんの胴で響く"""
+    if kind == 'mute':
+        n = int(0.12 * SR); t = np.arange(n) / SR
+        x = bp(noise(n), 700, 1900) * np.exp(-t / 0.012) * 0.7 + np.sin(2 * np.pi * f * 2 * t) * np.exp(-t / 0.02) * 0.4
+    else:
+        ff = f * (2 ** (2 / 12) if kind == 'press' else 1)
+        n = int(0.9 * SR); t = np.arange(n) / SR
+        g = ff * (1 + 0.015 * np.exp(-t / 0.05))
+        ph = 2 * np.pi * np.cumsum(g) / SR
+        x = sum(np.sin(k * ph) * np.exp(-t * (2.5 + k * 1.2)) / k for k in range(1, 14) if ff * k <= 3500)
+        x = x + bp(x, 400, 900) * 0.6 * (0.6 + 0.4 * np.sin(2 * np.pi * 3 * t))   # ひょうたんを胸に寄せ離しする「ワウ」
+    x *= np.clip(t / 0.002, 0, 1)
+    return tame(lowpass(lowpass(x, 2600, 0.7), 2800, 0.7), 7) / 1.5 * vel
+
+
+def p_bone_rattle(vel=1.0, seed=0):
+    """骨の鳴子：乾いた獣の骨の板が触れ合う「カラカラッ」（硬く空洞の響き・低め）"""
+    rg = np.random.default_rng(seed)
+    n = int(0.25 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+    for i in range(6):
+        o = int(rg.uniform(0, 0.07) * SR); g = t[:n - o]; f = rg.uniform(700, 1300)
+        x[o:] += (np.sin(2 * np.pi * f * g) + np.sin(2 * np.pi * f * 2.3 * g) * 0.3) * np.exp(-g / 0.018) * rg.uniform(0.5, 1.0)
+    return tame(lowpass(lowpass(x, 2400, 0.7), 2600, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.7 * vel
+
+
+def p_stomp(vel=1.0, seed=0):
+    """戦士たちの足踏み：大勢が地面を踏む重い「ドッ」（土ぼこりの音）"""
+    rg = np.random.default_rng(seed)
+    n = int(0.4 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+    for i in range(5):
+        o = int(rg.uniform(0, 0.02) * SR); g = t[:n - o]
+        x[o:] += np.sin(2 * np.pi * np.cumsum(rg.uniform(55, 70) * (1 + 0.6 * np.exp(-g / 0.015))) / SR) * np.exp(-g / 0.09) * rg.uniform(0.6, 1.0)
+    x += lowpass(rg.standard_normal(n), 500, 0.7) * np.exp(-t / 0.03) * 0.5
+    return tame(lowpass(x, 900, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.9 * vel
+
+
+def p_warrior_clap(vel=1.0, seed=0):
+    """戦士たちの手拍子：大勢の手が「パパパンッ」と重なって響く（高い所は丸める）"""
+    rg = np.random.default_rng(seed)
+    n = int(0.22 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+    for i in range(10):
+        o = int(rg.uniform(0, 0.022) * SR); g = t[:n - o]
+        x[o:] += bp(rg.standard_normal(n - o), 700, 2200) * np.exp(-g / 0.012) * rg.uniform(0.5, 1.0)
+    x += bp(rg.standard_normal(n), 600, 1800) * np.exp(-t / 0.06) * 0.15
+    return tame(lowpass(lowpass(x, 2500, 0.7), 2700, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.8 * vel
+
+
+def v_warrior_chant(f, dur, vel=1.0, seed=0, vowel='a'):
+    """戦士の掛け声：島の男たちが声をそろえる太く荒々しい合唱（少しかすれ、F4 まで）"""
+    while f > hz('F4'): f /= 2
+    rg = np.random.default_rng(seed)
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    x = sum(saw(f * d * (1 + 0.006 * np.sin(2 * np.pi * rg.uniform(4, 6) * t + rg.uniform(0, 6))), n) for d in (0.993, 0.998, 1.0, 1.003, 1.007))
+    x = np.tanh(x * 0.6)
+    fm = {'a': ((550, 950), (1100, 1500)), 'u': ((250, 500), (650, 950)), 'o': ((400, 750), (800, 1150))}[vowel]
+    y = bp(x, *fm[0]) + bp(x, *fm[1]) * 0.4 + lowpass(x, 250, 0.7) * 0.4 + bp(rg.standard_normal(n), 500, 1800) * 0.05
+    y = tame(lowpass(lowpass(y, 2200, 0.7), 2500, 0.7), 7) * adsr(n, 0.04, 0.2, 0.85, 0.2, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_bone_hide_drum(vel=1.0):
+    """皮の大太鼓：獣の皮を張った大きな太鼓を骨の撥で打つ、深く重い「ドン」"""
+    n = int(0.8 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(52 * (1 + 0.45 * np.exp(-t / 0.03))) / SR) * np.exp(-t / 0.4) + np.sin(2 * np.pi * 110 * t) * np.exp(-t / 0.12) * 0.3
+    x += lowpass(noise(n), 700, 0.7) * np.exp(-t / 0.012) * 0.35
+    return tame(lowpass(x * np.clip(t / 0.002, 0, 1), 1200, 0.7), 6) / 1.2 * vel
+
+
+def p_seed_shaker(vel=1.0, seed=0):
+    """種の振り筒：木の実の殻に種を詰めた振り筒の「シャッ」（柔らかく、高い所は丸める）"""
+    rg = np.random.default_rng(seed)
+    n = int(0.16 * SR); t = np.arange(n) / SR
+    x = bp(rg.standard_normal(n), 900, 2400) * np.sin(np.pi * np.clip(t / 0.12, 0, 1)) ** 2 * (0.7 + 0.3 * rg.standard_normal(n).clip(-1, 1))
+    return lowpass(lowpass(x, 2500, 0.7), 2600, 0.7) / (np.abs(x).max() + 1e-9) * 0.5 * vel
+
+
+def v_island_conch(f, dur, vel=1.0):
+    """法螺貝：浜の大きな巻き貝を吹く、遠くまで届く太い「ブォー」（音の頭で少し下からすくう・D5 まで）"""
+    while f > hz('D5'): f /= 2
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    g = f * 2 ** (-0.8 / 12 * np.exp(-t / 0.12)) * (1 + 0.003 * np.sin(2 * np.pi * 4.5 * t))
+    ph = 2 * np.pi * np.cumsum(g) / SR
+    x = sum(np.sin(k * ph) / k ** 1.1 for k in range(1, 12) if f * k <= 3000)
+    y = bp(x, 300, 1400) + lowpass(x, 300, 0.7) * 0.5 + bp(noise(n), 400, 1600) * 0.03
+    y = tame(lowpass(lowpass(y, 2200, 0.7), 2400, 0.7), 7) * adsr(n, 0.12, 0.2, 0.9, 0.25, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_bamboo_stamp(f=hz('E3'), vel=1.0):
+    """竹の打ち筒：太い竹の筒を地面に打ちつける、うつろで音程のある「ポコン」"""
+    n = int(0.4 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.12) + np.sin(2 * np.pi * f * 2.4 * t) * np.exp(-t / 0.04) * 0.3
+    x += np.sin(2 * np.pi * np.cumsum(70 * (1 + 0.5 * np.exp(-t / 0.01))) / SR) * np.exp(-t / 0.05) * 0.5
+    return lowpass(lowpass(x * np.clip(t / 0.002, 0, 1), 1800, 0.7), 2000, 0.7) / 1.3 * vel
+
+
+def p_water_gourd(vel=1.0):
+    """水の瓢箪太鼓：水に伏せた大きな瓢箪を叩く、深くうつろな「ボワン」（水で音が揺れる）"""
+    n = int(0.9 * SR); t = np.arange(n) / SR
+    g = 72 * (1 + 0.04 * np.sin(2 * np.pi * 6 * t) * np.exp(-t / 0.3))
+    ph = 2 * np.pi * np.cumsum(g) / SR
+    x = np.sin(ph) * np.exp(-t / 0.5) + np.sin(2 * ph) * np.exp(-t / 0.2) * 0.3
+    return lowpass(x * np.clip(t / 0.004, 0, 1), 800, 0.7) / 1.1 * vel
+
+
+C7_PROG = ['Em', 'G', 'D', 'Em', 'C', 'D', 'Em', 'B7']   # 7章の和音（ホの短い五音が土台）
+C7_MEL = [(0, 'E5', 1), (1, 'D5', .5), (1.5, 'B4', .5), (2, 'E5', 1.5), (3.5, 'G5', .5), (4, 'G5', 1), (5, 'E5', 1), (6, 'D5', 2),
+          (8, 'A4', 1), (9, 'B4', .5), (9.5, 'D5', .5), (10, 'E5', 1), (11, 'D5', 1), (12, 'B4', 3), (15, 'G4', 1),
+          (16, 'E5', 1), (17, 'G5', 1), (18, 'E5', 1), (19, 'D5', 1), (20, 'D5', 1.5), (21.5, 'B4', .5), (22, 'A4', 2),
+          (24, 'G4', 1), (25, 'A4', 1), (26, 'B4', 1), (27, 'D5', 1), (28, 'B4', 3), (31, 'F#4', 1)]   # 生き抜く者の旋律（ホの短い五音）
+C7_BELL = (0, 2, 4, 5, 7, 9, 11)   # 割れ目太鼓の12拍の決まった刻み（3と2が重なる）
+
+
+@song('sketch_ch7_instruments')
+def sketch_ch7_instruments(p=None):
+    """7章の楽器の紹介（流刑の島）：ホの短調・110・4拍子・28小節。2小節ずつ：割れ目太鼓 → 木琴 → 唸る木の筒 → 弓の弦 → 骨の鳴子 → 足踏み → 手拍子 → 戦士の掛け声 → 皮の大太鼓 → 種の振り筒 → 法螺貝 → 竹の打ち筒 → 水の瓢箪太鼓 → 最後の2小節で全部"""
+    prog = (C7_PROG * 4)[:28]
+    mel2 = [r for r in C7_MEL if r[0] < 8]
+
+    def extra(m, b, st, cf, cn):
+        k = b // 2; first = b % 2 == 0; allx = k == 13
+        r = chord(cn, 2)[0]
+        if k == 0 or allx:
+            for i, q in enumerate((0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5)): m.add('fx', st + q, p_island_log(r * (1.5 if i % 3 == 1 else 1), 0.55 if i % 2 == 0 else 0.4), pan=-0.2)
+        if first and k == 1:
+            for q, nn, l in mel2: m.add('lead', st + q, p_balafon(hz(nn), 0.6), pan=0.1)
+        if k == 2 or allx: m.add('org1', st, v_didgeridoo(hz('E2'), 3.9 * m.beat, 0.55, b), pan=0.0)
+        if k == 3 or allx:
+            for q, kd in ((0, 'open'), (1, 'mute'), (1.5, 'mute'), (2, 'press'), (3, 'open')): m.add('pluck', st + q, p_berimbau(kd, hz('E2'), 0.6), pan=0.25)
+        if k == 4 or allx:
+            for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_bone_rattle(0.45, b * 4 + int(q)), pan=0.35)
+        if k == 5 or allx:
+            for q in (0, 1, 2, 3): m.add('fx', st + q, p_stomp(0.6, b * 4 + q), pan=0.0)
+        if k == 6 or allx:
+            for q in (1, 3): m.add('fx', st + q, p_warrior_clap(0.55, b * 2 + q), pan=0.0)
+        if first and k == 7:
+            for q, nn, l in ((0, 'E3', 1), (1.5, 'E3', .5), (2, 'G3', 2), (4, 'A3', 1), (5, 'G3', 1), (6, 'E3', 2)): m.add('org2', st + q, v_warrior_chant(hz(nn), l * m.beat * 0.9, 0.6, int(q * 4), 'a'), pan=0.0)
+        if k == 8 or allx:
+            for q in (0, 2.5): m.add('fx', st + q, p_bone_hide_drum(0.6), pan=0.0)
+        if k == 9 or allx:
+            for i in range(8): m.add('fx', st + i * 0.5, p_seed_shaker(0.4 if i % 2 else 0.28, b * 8 + i), pan=0.4)
+        if first and k == 10:
+            for q, nn, l in ((0, 'B3', 3), (4, 'E4', 4)): m.add('lead', st + q, v_island_conch(hz(nn), l * m.beat * 0.9, 0.6), pan=0.0)
+        if k == 11 or allx:
+            for q, nn in ((0, 'E3'), (1, 'B2'), (2, 'D3'), (3, 'B2')): m.add('fx', st + q, p_bamboo_stamp(hz(nn), 0.55), pan=-0.3)
+        if k == 12 or allx:
+            for q in (0, 1.5, 3): m.add('fx', st + q, p_water_gourd(0.6), pan=0.1)
+        if allx and first:
+            for q, nn, l in mel2: m.add('lead', st + q, p_balafon(hz(nn), 0.5), pan=0.1); m.add('org2', st + q, v_warrior_chant(hz(nn), l * m.beat * 0.9, 0.35, int(q * 4), 'a'), pan=0.0)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.6, lead_dly=0.12, bass_pat=[(0, 1.8, 1)], basswave='sq', bass=0.0, kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0,
+               org_rev=0.3, rev=(1.8, 4500), rev_level=1.1, dly_beats=0.75, org1=0.5, org2=0.7, orgd=0.5, pluck=0.6, fx=0.85, crash_bars=())
+    cfg.update(p or {})
+    return image(110, 4, prog, [], cfg, extra)
+
+
+_C7_CFG = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.9, lead_dly=0.12, bass_pat=[(0, 1.8, 1)], basswave='sq', bass=0.0, kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0,
+               org_rev=0.32, rev=(2.0, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.5, orgd=0.6, pluck=0.55, fx=0.62, crash_bars=())
+
+
+@song('sketch_ch7_img_a')
+def sketch_ch7_img_a(p=None):
+    """7章のイメージ A「生き抜く力」：ホの短い五音・12拍の刻み（12/8・8分＝324）・16小節（約36秒）。過酷な島で生き抜く人々の、うねる力強さ。
+    割れ目太鼓が12拍の決まった刻み（3と2が重なる）、足踏みが付点4分、手拍子がその間、皮の大太鼓、唸る木の筒が下で唸り、種の振り筒。
+    1〜8：木琴が旋律、竹の打ち筒が低い音で答える／ 9〜16：戦士の掛け声が旋律を太く歌い、法螺貝が長く、弓の弦の「ビョン・チッ」
+    【進行】i–III–VII–i–VI–VII–i–V7"""
+    prog = C7_PROG * 2
+    mel = [(q * 3, nn, l * 3) for q, nn, l in C7_MEL]
+
+    def extra(m, b, st, cf, cn):
+        big = b >= 8; r = chord(cn, 2)[0]
+        for i, q in enumerate(C7_BELL): m.add('fx', st + q, p_island_log(hz('A2') * (1.5 if q in (4, 9) else 1), 0.45 if q in (0, 7) else 0.32), pan=-0.25)
+        for q in (0, 6): m.add('fx', st + q, p_stomp(0.55, b * 2 + q), pan=0.0)
+        for q in (3, 9): m.add('fx', st + q, p_warrior_clap(0.45, b * 2 + q), pan=0.0)
+        m.add('fx', st, p_bone_hide_drum(0.5), pan=0.0)
+        for i in range(12): m.add('fx', st + i, p_seed_shaker(0.3 if i % 3 == 0 else 0.18, b * 12 + i), pan=0.4)
+        if b % 2 == 0: m.add('org1', st, v_didgeridoo(hz('E2'), 23.5 * m.beat, 0.45, b), pan=0.0)
+        m.add('orgd', st, p_bamboo_stamp(r, 0.5), pan=-0.3); m.add('orgd', st + 6, p_bamboo_stamp(chord(cn, 2)[2], 0.4), pan=-0.3)
+        if big:
+            for q, kd in ((0, 'open'), (3, 'mute'), (4.5, 'mute'), (6, 'press'), (9, 'open')): m.add('pluck', st + q, p_berimbau(kd, hz('E2'), 0.5), pan=0.3)
+            if b % 4 == 0: m.add('lead', st, v_island_conch(hz('B3'), 11 * m.beat, 0.4), pan=-0.1)
+        if b == 0:
+            for q, nn, l in mel: m.add('lead', q, p_balafon(hz(nn), 0.6), pan=0.1)
+            for q, nn, l in mel:
+                m.add('lead', 96 + q, p_balafon(hz(nn), 0.45), pan=0.1)
+                m.add('org2', 96 + q, v_warrior_chant(hz(nn), l * m.beat * 0.9, 0.5, int(q), 'a'), pan=0.0)
+
+    cfg = dict(_C7_CFG); cfg.update(p or {})
+    m, x = image(324, 12, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8], beats=12)
+
+
+@song('sketch_ch7_img_b')
+def sketch_ch7_img_b(p=None):
+    """7章のイメージ B「戦士の村の鬨」：イの短い五音・力強い4拍子（132）・16小節（約29秒）。全員が強者の、島の戦士たちの気迫。
+    足踏み2つと手拍子（ドッ・ドッ・パンッ）、皮の大太鼓、骨の鳴子、弓の弦が刻み、唸る木の筒。
+    1〜8：長（おさ）の掛け声に皆が応える（呼びかけと応え）、法螺貝が合図／ 9〜16：木琴が旋律、戦士の掛け声が厚く、水の瓢箪太鼓と竹の打ち筒が加わる
+    【進行】i–III–VII–i–VI–VII–i–V7（イの短調）"""
+    prog = [_tpc(c, 5) for c in C7_PROG] * 2
+    mel = _tp(C7_MEL, 5)
+    mel = [(q, nn if hz(nn) <= hz('G5') else _tpn(nn, -12), l) for q, nn, l in mel]
+
+    def extra(m, b, st, cf, cn):
+        big = b >= 8; r = chord(cn, 2)[0]
+        for q in (0, 1): m.add('fx', st + q, p_stomp(0.6, b * 4 + q), pan=0.0)
+        m.add('fx', st + 2, p_warrior_clap(0.55, b), pan=(-0.25, 0.25)[b % 2])
+        for q in (2.5, 3): m.add('fx', st + q, p_stomp(0.45, b * 4 + 9 + int(q * 2)), pan=0.0)
+        m.add('fx', st + 3.5, p_warrior_clap(0.4, b + 50), pan=0.0)
+        m.add('fx', st, p_bone_hide_drum(0.5), pan=0.0)
+        for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_bone_rattle(0.3, b * 4 + int(q)), pan=0.35)
+        for q, kd in ((0, 'open'), (1, 'mute'), (1.5, 'mute'), (2, 'press'), (3, 'open'), (3.5, 'mute')): m.add('pluck', st + q, p_berimbau(kd, r, 0.5), pan=0.3)
+        if b % 2 == 0: m.add('org1', st, v_didgeridoo(r, 7.8 * m.beat, 0.45, b), pan=0.0)
+        if big:
+            for q in (0, 1.5, 3): m.add('fx', st + q, p_water_gourd(0.45), pan=-0.1)
+            for q, f in ((0, r), (1, chord(cn, 2)[2]), (2, r * 2), (3, chord(cn, 2)[2])): m.add('orgd', st + q, p_bamboo_stamp(f, 0.45), pan=-0.3)
+        if b == 0:
+            for bb in range(8):   # 呼びかけと応え
+                cn_ = prog[bb]; f = chord(cn_, 3)[0]
+                m.add('org2', bb * 4, v_warrior_chant(f, 1.4 * m.beat, 0.55, bb, 'a'), pan=-0.2)   # 長の呼びかけ
+                for q, ff in ((2, f), (2.5, f), (3, chord(cn_, 3)[2])): m.add('org2', bb * 4 + q, v_warrior_chant(ff, 0.4 * m.beat, 0.5, bb * 7 + int(q * 2), 'o'), pan=0.25)   # 皆の応え
+                if bb % 4 == 0: m.add('lead', bb * 4, v_island_conch(chord(cn_, 3)[0] * 2, 3.5 * m.beat, 0.45), pan=0.0)
+            for q, nn, l in mel:
+                Q = 32 + q
+                m.add('lead', Q, p_balafon(hz(nn), 0.6), pan=0.1)
+                m.add('org2', Q, v_warrior_chant(hz(nn), l * m.beat * 0.9, 0.45, int(Q * 2), 'a'), pan=0.0)
+
+    cfg = dict(_C7_CFG); cfg.update(p or {})
+    m, x = image(132, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
