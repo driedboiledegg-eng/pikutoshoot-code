@@ -15623,6 +15623,233 @@ def bgm_boss_ch6_s8(p=None):
     return m, _section_gain(m, x, [(8, 12, -1.5), (20, 24, -1.0), (24, 32, 1.0)])
 
 
+# ━━━━━━━━━━ 6章ステージ12（会長の大広間）のボス：会長と4人の団長の試作（2026-11-13）━━━━━━━━━━
+# 前半 bgm_boss_ch6_s12＝実力主義の団長（双覇の大剣）と少数精鋭の団長（螺旋槍）→ 25秒後の増援で 後半 bgm_boss_ch6_s12_2＝隠密の団長（影の短剣）と正義の団長（断罪の鎖枷）。会長は後ろで味方を強くし続ける
+# 開発者「より違う傭兵団だが、幹部よりさらに連携が取れている感じに。4つの傭兵団はそれぞれ別軸で活躍する人たちで共闘はないが、この4人が協力するなら行けると、希望にあふれるような士気の高さと、それに答えるようなそれぞれの自信や気高さを」
+# → 物語に合わせて長調（希望・士気）。前半と後半で同じ「四つの団の主題」を共有し、各団長の音（ブズーキ・マンドリン／角笛・クラリネット）が主題をハモり、受け渡し、噛み合う（連携）
+# 団長たちの楽器：四つの団の鬨の声（v_band_choir。団員たちが声をそろえて歌う）・団旗（p_banner。はためく旗）・双覇の大剣（p_twin_greatsword。二刀の大剣が続けて薙ぐ）
+def v_band_choir(f, dur, vel=1.0, seed=0):
+    """四つの団の鬨の声：傭兵の団員たちが声をそろえて歌う、太く温かい合唱（F5 まで）"""
+    while f > hz('F5'): f /= 2
+    rg = np.random.default_rng(seed)
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    x = sum(saw(f * d * (1 + 0.005 * np.sin(2 * np.pi * rg.uniform(4, 5.5) * t + rg.uniform(0, 6))), n) for d in (0.995, 0.998, 1.0, 1.002, 1.005))
+    y = bp(x, 480, 900) + bp(x, 1050, 1500) * 0.45 + lowpass(x, 300, 0.7) * 0.35
+    y = tame(lowpass(y, 2300, 0.7), 7) * adsr(n, 0.12, 0.25, 0.9, 0.35, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def _band_chord(m, q, cn, dur, vel=1.0, seed=0, track='org2'):
+    """団員たちが和音を3声で歌う（左右に広く）"""
+    r = chord(cn, 3)
+    for i, (f, pn) in enumerate(((r[0], -0.4), (r[1], 0.0), (r[2], 0.4))): m.add(track, q, v_band_choir(f, dur, 0.4 * vel, seed * 3 + i), pan=pn)
+
+
+def p_banner(vel=1.0, seed=0):
+    """団旗：大きな旗が風にはためく「バサッ」"""
+    rg = np.random.default_rng(seed)
+    n = int(0.8 * SR); t = np.arange(n) / SR
+    am = np.clip(np.sin(2 * np.pi * rg.uniform(8, 11) * t + rg.uniform(0, 6)), 0, None) ** 2
+    x = bp(rg.standard_normal(n), 200, 1200) * am * np.exp(-t / 0.3) * np.clip(t / 0.02, 0, 1)
+    return lowpass(x, 1800, 0.7) / (np.abs(x).max() + 1e-9) * 0.6 * vel
+
+
+def p_twin_greatsword(vel=1.0):
+    """双覇の大剣：実力主義の団長が二刀の大剣を続けて薙ぐ（2つ目は少し低く）"""
+    a = p_greatsword(1.0); n = len(a); k = int(0.13 * SR)
+    b = np.zeros(n); b[k:] = a[:n - k] * 0.8
+    b = lowpass(b, 1400, 0.7)
+    return (a + b) / 1.5 * vel
+
+
+C6F_PROG = ['C', 'G', 'Am', 'Em', 'F', 'C', 'Dm', 'G7']   # 四つの団の主題の和音（ハの長調）
+C6F_THEME = [(0, 'G4', 1), (1, 'C5', 1), (2, 'E5', 1.5), (3.5, 'D5', .5), (4, 'D5', 1), (5, 'B4', 1), (6, 'G4', 2),
+             (8, 'A4', 1), (9, 'C5', 1), (10, 'E5', 1), (11, 'G5', 1), (12, 'E5', 2), (14, 'B4', 2),
+             (16, 'A4', 1), (17, 'C5', 1), (18, 'F5', 1.5), (19.5, 'E5', .5), (20, 'E5', 1), (21, 'D5', .5), (21.5, 'C5', .5), (22, 'G4', 2),
+             (24, 'F4', 1), (25, 'A4', 1), (26, 'D5', 1), (27, 'F5', 1), (28, 'G5', 2), (30, 'F5', 1), (31, 'D5', 1)]   # 四つの団の主題（希望）
+
+
+def _four_voice(m, who, q, f, l, k=1.0, pan=0.0, track='lead'):
+    """団長の声：power＝実力主義（ブズーキ）・elite＝少数精鋭（マンドリン）・justice＝正義（角笛）・shadow＝隠密（クラリネット）"""
+    d = l * m.beat * 0.92
+    if who == 'power': m.add(track, q, p_bouzouki(f, 0.95 * k), pan=pan)
+    elif who == 'elite': _c6_mnote(m, q, f, l, 0.55 * k, pan, track)
+    elif who == 'justice': m.add(track, q, v_justice_horn(f, d, 0.55 * k), pan=pan)
+    elif who == 'shadow': m.add(track, q, v_bazaar_clarinet(f, d, 0.36 * k), pan=pan)
+
+
+def _four_pair(m, q, f, l, tones, top, low, k=1.0):
+    """2人の団長が主題をハモる：top が旋律、low がすぐ下の和音の音（同じ音を重ねない）"""
+    _four_voice(m, top, q, f, l, k, -0.2, 'lead')
+    _four_voice(m, low, q, _tone_below(f, tones), l, 0.8 * k, 0.25, 'org2')
+
+
+def _four_groove(m, b, st, cn, part, v=1.0, beats=4):
+    """団長たちの土台：大太鼓・ガットギター・コントラバス・アコーディオン（4拍子）"""
+    r = _c6_ro(cn)
+    for q in ((0, 1.5, 3) if part == 1 else (0, 2)): m.add('fx', st + q, p_davul('boom', (0.55 if q == 0 else 0.42) * v), pan=0.0)
+    for q in ((0, 1.5, 3) if part == 1 else (0, 1, 2, 3)): _rasgueado(m, st + q, cn, 0.45 * v, True, -0.45)
+    m.add('orgd', st, p_upright_pizz(r[0], 0.6), pan=0.0); m.add('orgd', st + 2, p_upright_pizz(r[2], 0.45), pan=0.0)
+    m.add('org1', st, v_musette(r[1] * 2 if r[1] * 2 <= hz('C5') else r[1], 3.9 * m.beat, 0.22), pan=0.3); m.add('org1', st, v_musette(r[2] * 2 if r[2] * 2 <= hz('C5') else r[2], 3.9 * m.beat, 0.18), pan=-0.3)
+
+
+def _four_sketch_a(part):
+    """A 四つの旗：行進 144。part 1＝実力主義と少数精鋭、part 2＝隠密と正義"""
+    import make_bgm as OB
+    base = 0 if part == 1 else 2
+    P = [_tpc(c, base) for c in C6F_PROG]; P2 = [_tpc(c, base + 2) for c in C6F_PROG]
+    prog = P + P2
+    t1 = [(q, _tpn(nn, base), l) for q, nn, l in C6F_THEME]; t2 = [(q, _tpn(nn, base + 2), l) for q, nn, l in C6F_THEME]
+
+    def extra(m, b, st, cf, cn):
+        up = b >= 8
+        _four_groove(m, b, st, cn, part)
+        _boss_ostinato(m, st, cf, 0.5, False)
+        hi = [f * 4 if f * 4 <= hz('G5') else f * 2 for f in (cf[1], cf[2])]
+        for j, f in enumerate(hi): m.add('pluck', st, OB.tremolo(f, 3.9 * m.beat, 0.04 + 0.02 * (b % 4)), pan=(-0.5, 0.5)[j])
+        if part == 1:   # 大剣が1拍目、槍の駆け上がりが2〜3拍目に噛み合う
+            if b % 2 == 0: m.add('fx', st, p_twin_greatsword(0.5), pan=-0.3)
+            else: _spear_run(m, st + 1, cn, 8, 0.25, 0.5); m.add('fx', st + 3, p_spear(0.4), pan=0.4)
+            for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_darbuka_c('ka', 0.13), pan=0.4)
+        else:   # 鎖が表拍、短剣が裏拍に噛み合う
+            for q in (0, 2): m.add('fx', st + q, p_chain(0.35, b * 2 + q), pan=-0.35)
+            for q in (1.5, 3.5): m.add('fx', st + q, p_hidden_dagger(0.35), pan=0.45)
+            for q, v in ((1, 0.3), (1.75, 0.18), (3, 0.3), (3.75, 0.2)): m.add('fx', st + q, p_darbuka_c('tek', v), pan=0.3)
+        if up: _band_chord(m, st, cn, 3.8 * m.beat, 0.8, b)
+        if b in (0, 8): m.add('fx', st, p_banner(0.5, b), pan=-0.4); m.add('fx', st + 0.5, p_banner(0.4, b + 1), pan=0.4)
+        if b == 0:
+            a, c = ('power', 'elite') if part == 1 else ('justice', 'shadow')
+            for q, nn, l in t1: _four_pair(m, q, hz(nn), l, chord(prog[int(q // 4)]), a, c, 1.0)
+            for q, nn, l in t2:
+                _four_pair(m, 32 + q, hz(nn), l, chord(prog[int((32 + q) // 4)]), a, c, 1.1)
+                if part == 2: _four_voice(m, 'power', 32 + q, hz(nn), l, 0.5, -0.3, 'org2'); _four_voice(m, 'elite', 32 + q, _tone_above(hz(nn), chord(prog[int((32 + q) // 4)])) if _tone_above(hz(nn), chord(prog[int((32 + q) // 4)])) <= hz('G5') else hz(nn), l, 0.45, 0.35, 'org2')
+
+    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.42, fx=0.7, lead=0.55, org2=0.6)); return 144, 4, prog, cfg, extra
+
+
+def _four_sketch_b(part):
+    """B 受け渡す主題：気高い駆け足の6拍子（12/8・8分＝324）。主題を2小節ずつ団長から団長へ受け渡し、後半は皆でハモる"""
+    import make_bgm as OB
+    base = 0 if part == 1 else 2
+    P = [_tpc(c, base) for c in C6F_PROG]; P2 = [_tpc(c, base + 2) for c in C6F_PROG]
+    prog = P + P2
+    t1 = [(q * 3, _tpn(nn, base), l * 3) for q, nn, l in C6F_THEME]; t2 = [(q * 3, _tpn(nn, base + 2), l * 3) for q, nn, l in C6F_THEME]
+    relay = ['power', 'elite', 'power', 'elite'] if part == 1 else ['justice', 'shadow', 'power', 'elite']
+
+    def extra(m, b, st, cf, cn):
+        up = b >= 8; r = _c6_ro(cn)
+        for q in (0, 6): m.add('fx', st + q, p_davul('boom', 0.55), pan=0.0)
+        for q in (3, 9): m.add('fx', st + q, p_darbuka_c('tek', 0.28), pan=0.3)
+        for q in (2, 5, 8, 11): m.add('fx', st + q, p_darbuka_c('ka', 0.14), pan=0.4)
+        for q in (0, 3, 6, 9): _rasgueado(m, st + q, cn, 0.5 if q in (0, 6) else 0.35, True, -0.45)
+        m.add('orgd', st, p_upright_pizz(r[0], 0.6), pan=0.0); m.add('orgd', st + 6, p_upright_pizz(r[2], 0.45), pan=0.0)
+        m.add('org1', st, v_musette(r[1] * 2 if r[1] * 2 <= hz('C5') else r[1], 11.6 * m.beat, 0.22), pan=0.3)
+        _boss_ostinato(m, st, cf, 0.5, False, n=12, step=1, acc=(0, 3, 6, 9), nb=(11,))
+        if part == 1:
+            if b % 2 == 0: m.add('fx', st, p_twin_greatsword(0.5), pan=-0.3)
+            else: _spear_run(m, st + 6, cn, 6, 1, 0.5); m.add('fx', st + 11, p_spear(0.4), pan=0.4)
+        else:
+            m.add('fx', st, p_chain(0.35, b), pan=-0.35); m.add('fx', st + 5, p_hidden_dagger(0.35), pan=0.45); m.add('fx', st + 11, p_hidden_dagger(0.3), pan=0.45)
+        if up: _band_chord(m, st, cn, 11.5 * m.beat, 0.8, b)
+        if b in (0, 8): m.add('fx', st, p_banner(0.5, b), pan=-0.4)
+        if b == 0:
+            for q, nn, l in t1: _four_voice(m, relay[int(q // 24) % 4], q, hz(nn), l, 1.0, (-0.2, 0.25, -0.2, 0.25)[int(q // 24) % 4])
+            a, c = ('power', 'elite') if part == 1 else ('justice', 'shadow')
+            for q, nn, l in t2:
+                Q = 96 + q; tones = chord(prog[int(Q // 12)])
+                _four_pair(m, Q, hz(nn), l, tones, a, c, 1.1)
+                if part == 2: _four_voice(m, 'power', Q, hz(nn), l, 0.5, -0.3, 'org2')
+
+    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.42, fx=0.7, lead=0.55, org2=0.6)); return 324, 12, prog, cfg, extra
+
+
+def _four_sketch_c(part):
+    """C 希望の鬨：112・4拍子。1〜8 は半分の速さに感じる大きな歩み（団員の鬨の声が主題を歌い、団長がハモる）、9〜16 は倍の細かさで駆け出す"""
+    import make_bgm as OB
+    base = 0 if part == 1 else 2
+    P = [_tpc(c, base) for c in C6F_PROG]; P2 = [_tpc(c, base + 2) for c in C6F_PROG]
+    prog = P + P2
+    t1 = [(q, _tpn(nn, base), l) for q, nn, l in C6F_THEME]; t2 = [(q, _tpn(nn, base + 2), l) for q, nn, l in C6F_THEME]
+
+    def extra(m, b, st, cf, cn):
+        run = b >= 8; r = _c6_ro(cn)
+        if not run:
+            for q in (0, 2.5): m.add('fx', st + q, p_davul('boom', 0.6), pan=0.0)
+            m.add('fx', st + 2, p_davul('tak', 0.3), pan=0.2)
+            _rasgueado(m, st, cn, 0.6, True, -0.45); _rasgueado(m, st + 2, cn, 0.45, True, -0.45)
+            m.add('orgd', st, p_upright_pizz(r[0], 0.6), pan=0.0)
+            m.add('org1', st, v_musette(r[1] * 2 if r[1] * 2 <= hz('C5') else r[1], 3.9 * m.beat, 0.22), pan=0.3)
+            _boss_ostinato(m, st, cf, 0.45, False, n=8, step=0.5, acc=(0, 3, 6), nb=(7,))
+        else:
+            _four_groove(m, b, st, cn, part)
+            for i in range(16): m.add('fx', st + i * 0.25, p_darbuka_c('tek' if i % 4 == 2 else 'ka', 0.2 if i % 4 == 2 else 0.12), pan=0.4)
+            _boss_ostinato(m, st, cf, 0.6, False)
+        if part == 1:
+            if b % 2 == 0: m.add('fx', st, p_twin_greatsword(0.5), pan=-0.3)
+            if run and b % 2 == 1: _spear_run(m, st + 2, cn, 8, 0.25, 0.5)
+        else:
+            m.add('fx', st, p_chain(0.35, b), pan=-0.35)
+            if run: m.add('fx', st + 1.5, p_hidden_dagger(0.35), pan=0.45); m.add('fx', st + 3.5, p_hidden_dagger(0.3), pan=0.45)
+        if b in (0, 8): m.add('fx', st, p_banner(0.5, b), pan=-0.4)
+        if b == 0:
+            a, c = ('power', 'elite') if part == 1 else ('justice', 'shadow')
+            for q, nn, l in t1:
+                tones = chord(prog[int(q // 4)])
+                m.add('org2', q, v_band_choir(hz(nn), l * m.beat * 0.95, 0.5, int(q * 4)), pan=0.0)
+                _band_chord(m, q, prog[int(q // 4)], l * m.beat * 0.95, 0.5, int(q * 4)) if l >= 2 else None
+                _four_voice(m, a, q, _tone_below(hz(nn), tones), l, 0.8, -0.3, 'lead')
+            for q, nn, l in t2:
+                Q = 32 + q; tones = chord(prog[int(Q // 4)])
+                _four_pair(m, Q, hz(nn), l, tones, a, c, 1.1)
+                m.add('org2', Q, v_band_choir(hz(nn) / 2 if hz(nn) / 2 >= hz('G3') else hz(nn), l * m.beat * 0.95, 0.35, int(Q * 4)), pan=0.0)
+
+    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.42, fx=0.7, lead=0.55, org2=0.6)); return 112, 4, prog, cfg, extra
+
+
+def _four_render(fn, part, p=None):
+    bpm, beats, prog, cfg, extra = fn(part)
+    if part == 2: cfg.update(dict(org2=0.45))
+    cfg.update(p or {})
+    m, x = image(bpm, beats, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8], beats=beats)
+
+
+@song('sketch_ch6_four_a1')
+def sketch_ch6_four_a1(p=None):
+    """A 四つの旗・前半（実力主義と少数精鋭の団長）：ハの長調→ニの長調・144・16小節。2人が主題をハモり（ブズーキが旋律、マンドリンがすぐ下の和音の音）、大剣が1拍目・槍が2〜3拍目に噛み合う。9小節目から1音上で団員の鬨の声"""
+    return _four_render(_four_sketch_a, 1, p)
+
+
+@song('sketch_ch6_four_a2')
+def sketch_ch6_four_a2(p=None):
+    """A 四つの旗・後半（隠密と正義の団長）：ニの長調→ホの長調・144・16小節。正義の角笛が主題、隠密のクラリネットがハモり、鎖が表拍・短剣が裏拍に噛み合う。9小節目から1音上で4人全員と団員の鬨の声"""
+    return _four_render(_four_sketch_a, 2, p)
+
+
+@song('sketch_ch6_four_b1')
+def sketch_ch6_four_b1(p=None):
+    """B 受け渡す主題・前半：ハの長調→ニの長調・12/8（8分＝324）・16小節。主題を2小節ずつ実力主義と少数精鋭が受け渡し、9小節目から2人でハモる"""
+    return _four_render(_four_sketch_b, 1, p)
+
+
+@song('sketch_ch6_four_b2')
+def sketch_ch6_four_b2(p=None):
+    """B 受け渡す主題・後半：ニの長調→ホの長調・12/8・16小節。主題を正義→隠密→実力主義→少数精鋭と2小節ずつ受け渡し、9小節目から皆でハモる"""
+    return _four_render(_four_sketch_b, 2, p)
+
+
+@song('sketch_ch6_four_c1')
+def sketch_ch6_four_c1(p=None):
+    """C 希望の鬨・前半：ハの長調→ニの長調・112・16小節。1〜8 は大きな歩みで団員の鬨の声が主題を歌い、実力主義がハモる。9〜16 は倍の細かさで駆け出し、2人がハモる"""
+    return _four_render(_four_sketch_c, 1, p)
+
+
+@song('sketch_ch6_four_c2')
+def sketch_ch6_four_c2(p=None):
+    """C 希望の鬨・後半：ニの長調→ホの長調・112・16小節。団員の鬨の声と正義の角笛 → 駆け出して正義と隠密がハモる"""
+    return _four_render(_four_sketch_c, 2, p)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
