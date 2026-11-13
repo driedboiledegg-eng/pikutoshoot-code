@@ -131,7 +131,9 @@ public class EnemyTapDetail : MonoBehaviour
         bool paused = PauseManager.Instance != null && PauseManager.Instance.IsPaused;
         bool result = ResultManager.Instance != null && ResultManager.Instance.resultPanel != null &&
                       ResultManager.Instance.resultPanel.activeInHierarchy;
-        return paused || result;
+        // ★ 2026-11-12 スキルを選んでいる（狙っている）間は、敵をタップしても詳細を開かない（発動しようとして敵に触れることがある）
+        bool skillSelecting = SkillSelectionController.Instance != null && SkillSelectionController.Instance.IsHandling;
+        return paused || result || skillSelecting;
     }
 
     void ReadTap()
