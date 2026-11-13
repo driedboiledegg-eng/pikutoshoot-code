@@ -14115,6 +14115,168 @@ def bgm_boss_ch5_s8(p=None):
     return m, _section_gain(m, x, [(12, 16, -1.5), (24, 32, 1.0)])
 
 
+# ━━━━━━━━━━ 5章ステージ12（月見の塔）のボス「人工精霊の少女」の試作（2026-11-12）━━━━━━━━━━
+# 開発者：人工精霊の中でも珍しい、人間との共存を選んだ和解派の代表で、11章のボスの姉。魔法学院の教員でもある（前の曲の「教員」と同じ人物）。冷静で仲間思い、頭が良く、状況に合わせた魔法戦が得意。
+#   12ステージ：人間側は子供を逃がすため、戦える者が自ら戦場へ。その中に教え子もいた。人工精霊は保護対象で戦いに行くのを許されず、避難経路の確保のため、教え子が死ぬのを受け入れるしかなかった。
+#   逃げ道を確保し、あとは皆で逃げるだけの所で追いつかれ、戦えるのが自分だけになり、最後の時間稼ぎとして自ら向かう。教え子の魔法や武器を使う主人公がどういう存在かを理解し、教え子の無念を晴らすために戦う。
+#   「怒りを理性で抑えているような、震えるような旋律」。血の属性を初めて使う敵で、自分の生命力を消費してでも勝つ覚悟。第1段階：星詠みの魔導書／第2段階（片腕を失う）：緋の大鎌。スキル：満ち欠け
+# 少女だけの楽器：震えるヴァイオリン（v_trembling_violin。深く揺れ、弓が細かく震える独奏＝怒りを抑える声・G5 まで）・星詠みの鐘（p_star_chime。状況に合わせて型を変える魔法・柔らかく低め）・
+#   命の脈（p_life_pulse。生命力を削る心臓の「ドクン」）・緋の大鎌（p_scythe。低く大きく薙ぐ音と、短い刃の鳴り）
+# 道中の「落ちゆく城門」（ハの短調・3拍子・138）と拍子・調を変える。1小節目から全部、一度きりの音は無し、和音はぶつけない
+def v_trembling_violin(f, dur, vel=1.0, tremble=1.0):
+    """震えるヴァイオリン：深く揺れるビブラートと、弓が細かく震える独奏（怒りを理性で抑えている声）。G5 まで、高い所は丸める"""
+    import make_bgm as OB
+    while f > hz('G5'): f /= 2
+    y = OB.violin(f, dur, 1.0, 0.05, 1.8)
+    t = np.arange(len(y)) / SR
+    y = y * (1 - 0.28 * tremble * (0.5 + 0.5 * np.sin(2 * np.pi * (10.5 + 1.5 * np.sin(2 * np.pi * 0.7 * t)) * t)))
+    return lowpass(y, 3200, 0.7) / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_star_chime(f, vel=1.0, dur=1.5):
+    """星詠みの鐘：星の光のような、柔らかく丸い鐘（G5 まで・高い倍音は弱く、短めに消える）"""
+    while f > hz('G5'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.6) + np.sin(2 * np.pi * f * 2.0 * t) * np.exp(-t / 0.2) * 0.25 + np.sin(2 * np.pi * f * 3.01 * t) * np.exp(-t / 0.08) * 0.08
+    return lowpass(x * np.clip(t / 0.004, 0, 1), 2400, 0.7) * vel
+
+
+def p_life_pulse(vel=1.0):
+    """命の脈：自分の生命力を削る心臓の「ドクン」（2つの低い鼓動）"""
+    n = int(0.55 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(55 * (1 + 0.4 * np.exp(-t / 0.02))) / SR) * np.exp(-t / 0.09)
+    k = int(0.16 * SR); g = np.arange(n - k) / SR
+    x[k:] += np.sin(2 * np.pi * np.cumsum(48 * (1 + 0.4 * np.exp(-g / 0.02))) / SR) * np.exp(-g / 0.12) * 0.7
+    return tame(hp(np.tanh(x * 1.4), 28, 2), 6) * vel
+
+
+def p_scythe(vel=1.0):
+    """緋の大鎌：低く大きく薙ぐ「ブォン」と、短く低めの刃の鳴り"""
+    n = int(0.7 * SR); t = np.arange(n) / SR
+    env = np.exp(-((t - 0.15) / 0.09) ** 2)
+    x = bp(noise(n), 200, 1100) * env * 0.7 + np.sin(2 * np.pi * np.cumsum(140 - 60 * np.clip(t / 0.3, 0, 1)) / SR) * env * 0.5
+    k = int(0.22 * SR); g = np.arange(n - k) / SR
+    x[k:] += (np.sin(2 * np.pi * 330 * g) + np.sin(2 * np.pi * 495 * g) * 0.4) * np.exp(-g / 0.12) * 0.25
+    return tame(lowpass(x, 2000, 0.7), 6) * vel
+
+
+def _c5m_layers(m, q, f, l, k=1.0):
+    """少女の旋律を3つで：震えるヴァイオリン（真ん中・相対的に高い）・ヴィオール（1オクターブ下）・聖歌隊のアルト（o。奥で）"""
+    d = l * m.beat * 0.95
+    m.add('lead', q, v_trembling_violin(f, d, 0.5 * k), pan=0.0)
+    m.add('org1', q, v_viol_consort([f / 2], d, 0.35 * k), pan=-0.15)
+    m.add('org2', q, v_cathedral_choir(f / 2 if f / 2 >= hz('G3') else f, d, 0.28 * k, 'o'), pan=0.2)
+
+
+def _star_magic(m, st, cf, b, v=1.0, step=0.5, beats=4):
+    """状況に合わせた魔法：星詠みの鐘の型が2小節ごとに変わる（上る・下る・跳ぶ・回る）"""
+    t = sorted([f * 4 for f in cf][:4])
+    pats = [(0, 1, 2, 3), (3, 2, 1, 0), (0, 2, 1, 3), (1, 3, 0, 2)]
+    pat = pats[(b // 2) % 4]
+    for i in range(int(beats / step)): m.add('pluck', st + i * step, p_star_chime(t[pat[i % 4] % len(t)], (0.3 if i % 4 == 0 else 0.2) * v), pan=(-0.45, -0.15, 0.15, 0.45)[i % 4])
+
+
+C5M_MEL = [(0, 'E5', 1.5), (1.5, 'F5', .5), (2, 'E5', 1), (3, 'C5', 1), (4, 'D5', 1.5), (5.5, 'E5', .5), (6, 'F5', 2), (8, 'D5', 1), (9, 'B4', 1), (10, 'G4', 1), (11, 'B4', 1),
+           (12, 'C5', 2), (14, 'E5', 1.5), (15.5, 'G5', .5), (16, 'F5', 1.5), (17.5, 'E5', .5), (18, 'C5', 2), (20, 'D5', 1), (21, 'F5', 1), (22, 'A4', 2),
+           (24, 'B4', 1), (25, 'D5', 1), (26, 'G#4', 1.5), (27.5, 'B4', .5), (28, 'F5', 2), (30, 'D5', 1), (31, 'Bb4', 1)]   # 怒りを抑える震える旋律（イの短調。狭い音で震え、時に跳ぶ）
+
+
+@song('sketch_ch5_spirit_a')
+def sketch_ch5_spirit_a(p=None):
+    """A 震える月光：嬰ヘの短調→嬰トの短調・120・4拍子・16小節（32秒）。震えるヴァイオリンが怒りを抑えた旋律を、星詠みの鐘が状況に合わせて型を変え、命の脈が1拍目と2拍目の裏で鳴る。
+    9小節目から1音上がり、抑えていたものがあふれる：命の脈が倍に、緋の大鎌が2小節ごとに薙ぎ、金管の和音、聖歌隊。旋律は震えるヴァイオリン・ヴィオール・聖歌隊のアルトの3つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, -3) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C5M_MEL, -3)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        late = b >= 8
+        m.kick('kick', st, d_kick(0.8)); m.kick('kick', st + 2, d_kick(0.6))
+        for q in ((0, 1.5) if not late else (0, 1, 2, 3)): m.add('fx', st + q, p_life_pulse(0.5 if not late else 0.45), pan=0.0)
+        _star_magic(m, st, cf, b, 1.0 if not late else 0.8)
+        _boss_ostinato(m, st, cf, 0.6 if not late else 0.9, False)
+        hi = [f * 4 if f * 4 <= hz('G5') else f * 2 for f in (cf[1], cf[2])]
+        for j, f in enumerate(hi): m.add('pluck', st, OB.tremolo(f, 3.9 * m.beat, 0.06 + 0.03 * (b % 4)), pan=(-0.5, 0.5)[j])
+        if late:
+            if b % 2 == 1: m.add('fx', st + 2, p_scythe(0.6), pan=0.25)
+            if b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.25)
+            m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.3))
+        if b == 0:
+            for q, nn, l in mel: _c5m_layers(m, q, hz(nn), l, 1.0 if q < 32 else 1.15)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.22, duck_pad=0.5, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.22, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.8, 4500), rev_level=1.5, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.35, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(120, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch5_spirit_b')
+def sketch_ch5_spirit_b(p=None):
+    """B 命を削って：ロの短調→嬰ハの短調・150・4拍子・16小節（約26秒）。命の脈が曲の拍を作る（ドクン・ドクンが8分の裏まで）。自分の生命力を消費してでも勝つ覚悟。
+    緋の大鎌が小節ごとに薙ぎ、星詠みの鐘は細かく、震えるヴァイオリンが高く張りつめる。旋律は震えるヴァイオリン・ヴィオール・聖歌隊のアルトの3つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, 2) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C5M_MEL, 2 - 12)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 1.5, 3): m.kick('kick', st + q, d_kick(0.85 if q == 0 else 0.7))
+        for q in (0, 1, 1.5, 2, 3, 3.5): m.add('fx', st + q, p_life_pulse(0.45 if q in (0, 2) else 0.3), pan=0.0)
+        m.add('fx', st + 2.5, p_scythe(0.55), pan=(-0.3, 0.3)[b % 2])
+        _star_magic(m, st, cf, b, 0.8, 0.25)
+        _boss_ostinato(m, st, cf, 0.9, False)
+        m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.3))
+        if b % 4 == 3: harm_cathedral(m, 'org2', st, chord(cn, 4)[0], chord(cn), 3.8 * m.beat, 0.35, 'o')
+        if b == 0:
+            for q, nn, l in mel: _c5m_layers(m, q, hz(nn) * 2 if hz(nn) * 2 <= hz('G5') else hz(nn), l, 1.0 if q < 32 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.22, duck_pad=0.5, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 0.9, 1), (1.5, 0.9, 1), (3, 0.9, 1)], basswave='sq', bass=0.22, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.35, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(150, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch5_spirit_c')
+def sketch_ch5_spirit_c(p=None):
+    """C 満ち欠け：ホの短調→嬰ヘの短調・132・4拍子・16小節（約29秒）。スキル「満ち欠け」と二段階を1つの曲に：
+    満ちる 1〜8：星詠みの魔導書の第1段階。太鼓は半分の速さで、星詠みの鐘が状況に合わせて型を変え、震えるヴァイオリンが冷静に（怒りを抑える）
+    欠ける 9〜16：片腕を失い、緋の大鎌を取る第2段階。1音上がり、命の脈と緊張の刻みが倍の細かさに、大鎌が薙ぎ、ヴァイオリンが1オクターブ上で震える、聖歌隊と金管
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    import make_bgm as OB
+    P = [_tpc(c, -5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C5M_MEL, -5)
+    mel = m1 + [(32 + q, _tpn(nn, 2 + 12) if hz(_tpn(nn, 14)) <= hz('G5') else _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        wane = b >= 8
+        if not wane:
+            m.kick('kick', st, d_kick(0.75)); m.add('fx', st + 2, p_life_pulse(0.4), pan=0.0)
+            _star_magic(m, st, cf, b, 1.0)
+            _boss_ostinato(m, st, cf, 0.5, False, n=8, step=0.5, acc=(0, 3, 6), nb=(7,))
+            m.add('org1', st, v_pipe_organ(chord(cn, 3), 3.8 * m.beat, 0.22), pan=0.0)
+        else:
+            for q in (0, 1.5, 3): m.kick('kick', st + q, d_kick(0.85 if q == 0 else 0.7))
+            for q in (0, 1, 2, 3): m.add('fx', st + q, p_life_pulse(0.45), pan=0.0)
+            if b % 2 == 1: m.add('fx', st + 2, p_scythe(0.6), pan=0.25)
+            _boss_ostinato(m, st, cf, 1.0, False)
+            _star_magic(m, st, cf, b, 0.6, 0.25)
+            if b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.28); harm_cathedral(m, 'org2', st, chord(cn, 4)[0], chord(cn), 7.6 * m.beat, 0.3, 'o')
+            m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.3))
+        if b == 0:
+            for q, nn, l in mel: _c5m_layers(m, q, hz(nn), l, 0.9 if q < 32 else 1.15)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.22, duck_pad=0.5, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.22, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.8, 4500), rev_level=1.5, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.35, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(132, 4, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
