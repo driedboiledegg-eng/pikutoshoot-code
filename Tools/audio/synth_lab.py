@@ -13614,6 +13614,157 @@ def bgm_battle_ch5_castle(p=None):
     return m, _level_sections(m, x, [0, 16, 32, 40], 3)
 
 
+# ━━━━━━━━━━ 5章ステージ4（冒険者ギルドの闘技場）のボス「冒険者パーティ」の試作（2026-11-12）━━━━━━━━━━
+# 木の柵の闘技場。4人の歴戦の冒険者（剣士を倒せば勝ち）：剣士（疾風の剣）・魔法使い（業火の杖）・僧侶（聖者の錫杖）・重装（ドワーフ。不動の大盾）
+# 4人それぞれに楽器を1つずつ：剣士＝疾風の剣（p_gale_sword。速い刃の「ヒュッ」と短い刃の鳴り）／魔法使い＝業火（p_fire_burst。低く燃え上がる「ボウッ」）／
+#   僧侶＝癒しの祈りの声（v_cleric_voice。澄んだ女声の祈り・E5 まで）／重装＝不動の大盾（p_great_shield。重い鉄の盾を地に突き立てる「ガン」）
+# ボスの決まり：1小節目から全部・緊張の刻み・相対的に高い楽器（伝令のトランペット）・5度ずつ巡る和音とナポリ・旋律は3つ・後半で1音上・一度きりの音は無し・引く所と押す所。
+# 道中の「夜襲の冒険者たち」（ホの短調・12/8）と拍子・調を変える
+def p_gale_sword(vel=1.0):
+    """疾風の剣：速く振る刃の「ヒュッ」と、短い刃の鳴り（金属は低く短く）"""
+    n = int(0.25 * SR); t = np.arange(n) / SR
+    sw = np.exp(-((t - 0.05) / 0.025) ** 2)
+    x = bp(noise(n), 500, 1800) * sw * 0.7 + np.sin(2 * np.pi * 560 * t) * np.exp(-np.clip(t - 0.06, 0, None) / 0.05) * (t > 0.06) * 0.35
+    return tame(lowpass(x, 2200, 0.7), 6) * vel
+
+
+def p_fire_burst(vel=1.0):
+    """業火：低く燃え上がる「ボウッ」（高い所は削り、0.5秒で消える）"""
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    env = np.clip(t / 0.06, 0, 1) * np.exp(-t / 0.18)
+    x = lowpass(noise(n), 500, 1.2) * env * 0.8 + np.sin(2 * np.pi * np.cumsum(90 * (1 - 0.5 * np.clip(t / 0.4, 0, 1))) / SR) * env * 0.6
+    return tame(x, 6) / (np.abs(x).max() + 1e-9) * vel
+
+
+def v_cleric_voice(f, dur, vel=1.0):
+    """癒しの祈りの声：僧侶の澄んだ女声の祈り（a。ゆっくり揺れる・E5 まで）"""
+    while f > hz('E5'): f /= 2
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.3) / 0.4, 0, 1)
+    x = saw(f * vib, n) * 0.8 + saw(f * vib * 1.003, n) * 0.2
+    y = bp(x, 650, 1050) + bp(x, 1100, 1500) * 0.45 + lowpass(x, 300, 0.7) * 0.25
+    y = tame(lowpass(y, 2300, 0.7), 7) * adsr(n, 0.15, 0.3, 0.9, 0.4, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_great_shield(vel=1.0):
+    """不動の大盾：重い鉄の大盾を地に突き立てる「ガン」（低い鉄の鳴りと、地の響き）"""
+    n = int(0.8 * SR); t = np.arange(n) / SR
+    x = sum(np.sin(2 * np.pi * f * t) * np.exp(-t / d) * a for f, d, a in ((118, 0.25, 1.0), (176, 0.15, 0.6), (283, 0.07, 0.35), (431, 0.04, 0.2)))
+    x += np.sin(2 * np.pi * np.cumsum(55 * (1 + np.exp(-t / 0.01))) / SR) * np.exp(-t / 0.15) * 0.7 + bp(noise(n), 300, 1200) * np.exp(-t / 0.01) * 0.4
+    return tame(lowpass(np.tanh(x * 1.2), 2000, 0.7), 6) * vel
+
+
+def _c5b_layers(m, q, f, l, k=1.0):
+    """冒険者たちの旋律を3つで重ねる：伝令のトランペット（相対的に高い）・ヴィオール（真ん中）・サックバット（1オクターブ下）"""
+    d = l * m.beat * 0.95
+    m.add('lead', q, v_herald_trumpet(f, d, 0.45 * k), pan=0.15)
+    m.add('org1', q, v_viol_consort([f], d, 0.4 * k), pan=0.0)
+    m.add('org2', q, v_sackbut(f / 2, d, 0.4 * k), pan=-0.25)
+
+
+def _party_cue(m, st, who, cf, v=1.0):
+    """4人の一手：0 重装の盾 → 1 剣士の連撃 → 2 魔法使いの業火 → 3 僧侶の癒し"""
+    if who == 0: m.add('fx', st, p_great_shield(0.6 * v), pan=-0.2)
+    elif who == 1:
+        for i, q in enumerate((2, 2.25, 2.5, 3, 3.25)): m.add('fx', st + q, p_gale_sword((0.35 + 0.05 * i) * v), pan=(-0.5, 0.5)[i % 2])
+    elif who == 2:
+        for q in (1.5, 3): m.add('fx', st + q, p_fire_burst(0.45 * v), pan=0.3)
+    else: m.add('pluck', st, v_cleric_voice(cf[1] * 2, 3.8 * m.beat, 0.35 * v), pan=0.35)
+
+
+C5B_MEL = [(0, 'A4', 1), (1, 'E5', 1), (2, 'D5', .5), (2.5, 'C5', .5), (3, 'B4', 1), (4, 'A4', 1.5), (5.5, 'F4', .5), (6, 'D5', 2), (8, 'B4', 1), (9, 'D5', 1), (10, 'G5', 1), (11, 'F5', 1),
+           (12, 'E5', 2), (14, 'C5', 1), (15, 'G4', 1), (16, 'A4', 1), (17, 'C5', 1), (18, 'F5', 1.5), (19.5, 'E5', .5), (20, 'D5', 1), (21, 'B4', 1), (22, 'F5', 2),
+           (24, 'E5', 1), (25, 'G#4', 1), (26, 'B4', 1), (27, 'D5', 1), (28, 'D5', 2), (30, 'Bb4', 1), (31, 'F5', 1)]   # 歴戦の冒険者たちの旋律（イの短調）
+
+
+@song('sketch_ch5_party_a')
+def sketch_ch5_party_a(p=None):
+    """A 歴戦の連携：イの短調→ロの短調・152・4拍子・16小節（約25秒）。1小節ごとに4人が順に一手：重装の盾（1小節目）→ 剣士の連撃（2）→ 魔法使いの業火（3）→ 僧侶の癒し（4）、それを4回。
+    ネイカーとテイバーが駆け、緊張の刻み、チェンバロが16分。旋律は伝令のトランペット・ヴィオール・サックバットの3つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = list(P_AMIN)
+    prog = P + [_tpc(c, 2) for c in P]
+    mel = C5B_MEL + [(32 + q, _tpn(nn, 2), l) for q, nn, l in C5B_MEL]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 1.5, 2.5): m.kick('kick', st + q, d_kick(0.85 if q == 0 else 0.7))
+        for i in range(8): m.add('fx', st + i * 0.5, p_nakers(0.38 if i % 2 == 0 else 0.18, i % 2 == 1), pan=-0.15)
+        for q in (1, 3): m.add('fx', st + q, p_tabor(0.35), pan=0.1)
+        t = sorted(chord(cn, 4))
+        for i in range(16): m.add('pluck', st + i * 0.25, p_harpsichord(t[(0, 1, 2, 1)[i % 4]], 0.22), pan=0.25)
+        _boss_ostinato(m, st, cf, 1.0, cn in tens)
+        _party_cue(m, st, b % 4, cf)
+        if b == 0:
+            for q, nn, l in mel: _c5b_layers(m, q, hz(nn), l, 1.0 if q < 32 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.22, duck_pad=0.5, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 0.6, 1), (0.75, 0.6, 1), (1.5, 0.9, 1), (2.5, 0.9, 1), (3.25, 0.6, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.4, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.35, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(152, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch5_party_b')
+def sketch_ch5_party_b(p=None):
+    """B 疾風の剣士：ニの短調→ホの短調・172・4拍子・16小節（約22秒）。倒せば勝ちの剣士が主役：疾風の剣が16分で左右に切り込み続け、緊張の刻みが駆ける。
+    重装の盾が2小節ごとに前を固め、魔法使いの業火が句の終わりに、僧侶の祈りの声が上で長く支える。旋律は伝令のトランペット・ヴィオール・サックバットの3つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, 5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C5B_MEL, 5 - 12)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 2): m.kick('kick', st + q, d_kick(0.85))
+        for q in (1, 3): m.add('fx', st + q, p_tabor(0.4), pan=0.1)
+        for i, q in enumerate((0.5, 0.75, 1.5, 2.5, 2.75, 3.5)): m.add('fx', st + q, p_gale_sword(0.32 if i % 3 else 0.42), pan=(-0.55, 0.55)[i % 2])
+        _boss_ostinato(m, st, cf, 1.0, cn in tens)
+        if b % 2 == 0: m.add('fx', st, p_great_shield(0.55), pan=-0.2)
+        if b % 4 == 3: m.add('fx', st + 3, p_fire_burst(0.5), pan=0.3)
+        if b % 2 == 0: m.add('pluck', st, v_cleric_voice(cf[2] * 2, 7.6 * m.beat, 0.3), pan=0.35)
+        if b == 0:
+            for q, nn, l in mel: _c5b_layers(m, q, hz(nn), l, 1.0 if q < 32 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.22, duck_pad=0.5, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.4, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.35, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(172, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch5_party_c')
+def sketch_ch5_party_c(p=None):
+    """C 不動の陣：トの短調→イの短調・3拍子・156・24小節（約28秒）。重装の大盾が1拍目に地を打つ重い3拍子。盾の後ろから魔法使いの業火（2拍目）、剣士が3拍目に切り込み、
+    僧侶の祈りの声が4小節ごとに癒す。旋律は伝令のトランペット・ヴィオール・サックバットの3つ（4拍子の旋律を、1拍目を長く伸ばして3拍子に）
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ。1つの和音を3小節ずつ）／ 13小節目から1音上"""
+    P = [_tpc(c, -2) for c in P_AMIN]
+    P2 = [_tpc(c, 2) for c in P]
+    prog = [c for c in P for _ in range(3)][:12] + [c for c in P2 for _ in range(3)][:12]
+    rows = [[(nn, l * 1.5) for q, nn, l in C5B_MEL if 4 * k <= q < 4 * k + 4] for k in range(8)]   # 1小節（4拍）を2小節（6拍）に
+    mel = []
+    q0 = 0
+    for k in range(8):
+        for nn, l in rows[k]: mel.append((q0, _tpn(nn, -2), l)); q0 += l
+    mel = [r for r in mel if r[0] < 36] + [(36 + q, _tpn(nn, 2), l) for q, nn, l in [r for r in mel if r[0] < 36]]
+    tens = (P[0], P[6], P2[0], P2[6])
+
+    def extra(m, b, st, cf, cn):
+        m.kick('kick', st, d_kick(0.9)); m.add('fx', st, p_great_shield(0.5), pan=-0.2)
+        m.add('fx', st + 1, p_nakers(0.3, True), pan=-0.15)
+        if b % 2 == 0: m.add('fx', st + 1, p_fire_burst(0.4), pan=0.3)
+        m.add('fx', st + 2, p_gale_sword(0.4), pan=(-0.5, 0.5)[b % 2]); m.add('fx', st + 2.5, p_gale_sword(0.3), pan=(0.5, -0.5)[b % 2])
+        _boss_ostinato(m, st, cf, 1.0, cn in tens, n=12, step=0.25, acc=(0, 3, 6, 8, 10), nb=(11,))
+        if b % 4 == 0: m.add('pluck', st, v_cleric_voice(cf[1] * 2, 11.5 * m.beat, 0.3), pan=0.35)
+        if b == 0:
+            for q, nn, l in mel: _c5b_layers(m, q, hz(nn), l, 1.0 if q < 36 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.22, duck_pad=0.5, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 2.6, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.4, 4500), rev_level=1.4, dly_beats=1.5, org1=0.45, org2=0.45, orgd=0.35, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(156, 3, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
