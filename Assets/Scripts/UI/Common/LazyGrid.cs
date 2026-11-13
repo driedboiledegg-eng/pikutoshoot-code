@@ -161,6 +161,7 @@ public class LazyGrid : MonoBehaviour
     }
 
     int probeLeft = 3;   // 一覧ごとに3枚
+    bool shotTaken;
     System.Collections.IEnumerator Probe(GameObject card, RectTransform slot)
     {
         yield return new WaitForEndOfFrame();
@@ -184,8 +185,16 @@ public class LazyGrid : MonoBehaviour
             Vector3[] w = new Vector3[4]; cr.GetWorldCorners(w);
             Vector3 lo = r.InverseTransformPoint(w[0]), hi = r.InverseTransformPoint(w[2]);
             sb.Append($"\n  img {im.name} sprite={(im.sprite != null ? im.sprite.name : "-")} type={im.type} ppu={im.pixelsPerUnitMultiplier} aspect={im.preserveAspect} color={im.color} anchors={cr.anchorMin}-{cr.anchorMax} size={cr.rect.size} scale={cr.localScale} rot={cr.localEulerAngles.z:0} inCard=({lo.x:0},{lo.y:0})-({hi.x:0},{hi.y:0})");
+            if (im.sprite != null && (im.sprite.name.StartsWith("quick_") || im.sprite.name.StartsWith("card_")))
+                sb.Append($" [sprite rect={im.sprite.rect} texRect={im.sprite.textureRect} tex={im.sprite.texture.width}x{im.sprite.texture.height} ppu={im.sprite.pixelsPerUnit} packed={im.sprite.packed} mesh={im.useSpriteMesh} mat={(im.material != null ? im.material.name : "-")} canvasScale={(im.canvas != null ? im.canvas.scaleFactor : 0f)}]");
         }
         Debug.Log(sb.ToString());
+        // ★ 画面の写真も1枚（Mac のエディタの時だけ。見た目をこちらで確かめるため）
+        if (!shotTaken && Application.platform == RuntimePlatform.OSXEditor)
+        {
+            shotTaken = true;
+            try { ScreenCapture.CaptureScreenshot($"/private/tmp/claude-501/-Users-user-Projects-pikutoshoot/3df1c170-8646-409e-bd92-7034bd7bcb11/scratchpad/probe_{content.name}_{Time.frameCount}.png", 1); } catch (System.Exception e) { Debug.Log("写真を撮れなかった: " + e.Message); }
+        }
     }
 
     void Recycle(Slot s)
