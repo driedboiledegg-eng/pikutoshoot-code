@@ -13062,6 +13062,299 @@ def bgm_boss_ch4_s12(p=None):
     return m, _section_gain(m, x, [(8, 16, -1.5), (32, 40, 1.0)])   # メリハリ：王子の歌は少し引き、全開は押す
 
 
+# ━━━━━━━━━━ 5章（学問の大陸・一番発展した豊かな王国）の楽器とイメージ（2026-11-12 作り直し）━━━━━━━━━━
+# 開発者：「1番発展している王国として、中世ファンタジーらしい楽器をたくさん用意して。豊かな王国らしい曲を」
+# 5章だけの楽器（14）：
+#   金管：伝令のトランペット（v_herald_trumpet。王国のファンファーレ）・サックバット（v_sackbut。古いトロンボーン、騎士団の低い金管）
+#   木管：ショーム（v_shawm。町の楽隊の鼻にかかったダブルリード）・リコーダー（v_recorder。のどかな木の笛）
+#   弦：リュート（p_lute。宮廷の弾き語り）・ハーディ・ガーディ（v_hurdy_gurdy。車輪でこする弦、低い持続音と旋律）・ヴィオール合奏（v_viol_consort。宮廷の弦の合奏）・チェンバロ（p_harpsichord。学院）
+#   鍵盤と声：大聖堂のパイプオルガン（v_pipe_organ）・聖歌隊（v_cathedral_choir。男女の合唱）
+#   打楽器：テイバー（p_tabor。笛と一緒の小太鼓）・ネイカー（p_nakers。小さな対の釜太鼓）・タンバリン（p_tambourine。宿場町）・城の鐘（p_castle_bell。低く柔らかく）
+# 高い音は G5 まで（笛は E5 まで）、金属と鈴は低く柔らかく
+def v_herald_trumpet(f, dur, vel=1.0):
+    """伝令のトランペット：弁の無い長いトランペット。輝くが、耳に刺さる帯は抑える（G5 まで）。吹き始めに唇の「パッ」"""
+    while f > hz('G5'): f /= 2
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    env = adsr(n, 0.03, 0.15, 0.85, 0.2, dur)
+    x = saw(f * (1 + 0.004 * np.sin(2 * np.pi * 5 * t) * np.clip((t - 0.25) / 0.3, 0, 1)), n)
+    y = lowpass(x, 700 + 1700 * env * (1 + 0.3 * np.exp(-t / 0.03)), 0.9) * env
+    y += bp(noise(n), 800, 2000) * np.exp(-t / 0.015) * 0.08
+    return tame(lowpass(y, 2600, 0.7), 9) / (np.abs(y).max() + 1e-9) * vel
+
+
+def v_sackbut(f, dur, vel=1.0):
+    """サックバット：昔のトロンボーン。柔らかく丸い低い金管（G1〜D4）"""
+    while f > hz('D4'): f /= 2
+    while f < hz('G1'): f *= 2
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    env = adsr(n, 0.06, 0.2, 0.9, 0.25, dur)
+    x = saw(f, n) * 0.7 + np.sin(2 * np.pi * f * t) * 0.5
+    y = lowpass(x, 400 + 900 * env, 0.9) * env
+    return tame(y, 6) / (np.abs(y).max() + 1e-9) * vel
+
+
+def v_shawm(f, dur, vel=1.0):
+    """ショーム：町の楽隊の、鼻にかかった明るいダブルリード（オーボエの先祖。E5 まで・高い所は削る）"""
+    while f > hz('E5'): f /= 2
+    n = int((dur + 0.25) * SR); t = np.arange(n) / SR
+    g = f * (1 + 0.005 * np.sin(2 * np.pi * 5.5 * t) * np.clip((t - 0.2) / 0.3, 0, 1))
+    x = square(g, n, 0.32) * 0.6 + saw(g, n) * 0.4
+    y = bp(x, 500, 1500) * 1.0 + bp(x, 1500, 2400) * 0.35 + lowpass(x, 400, 0.7) * 0.3
+    y = tame(lowpass(y, 2500, 0.7), 9)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.03, 0.1, 0.85, 0.15, dur) * vel
+
+
+def v_recorder(f, dur, vel=1.0):
+    """リコーダー：のどかでまっすぐな木の笛（息は少し、揺れは小さく。E5 まで）"""
+    while f > hz('E5'): f /= 2
+    n = int((dur + 0.2) * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) + np.sin(2 * np.pi * f * 2 * t) * 0.12 + np.sin(2 * np.pi * f * 3 * t) * 0.05
+    x += bp(noise(n), 600, 2000) * 0.03 * (1 + 2 * np.exp(-t / 0.04))
+    return lowpass(x * adsr(n, 0.04, 0.1, 0.9, 0.12, dur), 2400, 0.7) * vel
+
+
+def p_lute(f, vel=1.0, dur=1.6):
+    """リュート：宮廷の弾き語りの、まるく温かい弦（2本ずつ張った弦がわずかにずれて響く）"""
+    while f > hz('E5'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for d in (1.0, 1.003):
+        for k in range(1, 9):
+            x += np.sin(2 * np.pi * f * d * k * t) * np.exp(-t * (2.5 + k * 1.2)) / k ** 1.3
+    x *= np.clip(t / 0.002, 0, 1)
+    return lowpass(x, 2200, 0.7) / 2.5 * vel
+
+
+def v_hurdy_gurdy(f, dur, vel=1.0, drone=True):
+    """ハーディ・ガーディ：車輪で弦をこする楽器。少しざらついた旋律と、下で鳴り続ける低い持続音（1オクターブ下と5度）。E5 まで"""
+    while f > hz('E5'): f /= 2
+    n = int((dur + 0.2) * SR); t = np.arange(n) / SR
+    x = saw(f, n) * (0.8 + 0.2 * np.sin(2 * np.pi * 7 * t))
+    y = bp(x, 400, 1800) + lowpass(x, 400, 0.7) * 0.4
+    if drone: y += lowpass(saw(f / 2, n) * 0.4 + saw(f * 0.75, n) * 0.25, 600, 0.7)
+    y = tame(lowpass(y, 2400, 0.7), 8)
+    return y / (np.abs(y).max() + 1e-9) * adsr(n, 0.08, 0.1, 0.9, 0.15, dur) * vel
+
+
+def v_viol_consort(freqs, dur, vel=1.0):
+    """ヴィオール合奏：宮廷の弦の合奏。柔らかく木の胴が鳴る和音（揺れは小さく、上品に）"""
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for i, f in enumerate(freqs):
+        while f > hz('D5'): f /= 2
+        g = f * (1 + 0.003 * np.sin(2 * np.pi * (4.8 + 0.3 * i) * t))
+        x += saw(g, n) * 0.6 + saw(g * 1.002, n) * 0.3
+    y = bp(x, 200, 1300) + lowpass(x, 300, 0.7) * 0.3
+    y = tame(lowpass(y, 2200, 0.7), 7) * adsr(n, 0.2, 0.2, 0.9, 0.35, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_harpsichord(f, vel=1.0, dur=1.0):
+    """チェンバロ：学院の、弦をはじく細く明るい鍵盤（高い倍音は削り、短く）"""
+    while f > hz('G5'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (3 + k * 2)) * (0.9 ** k) for k in range(1, 10))
+    x *= np.clip(t / 0.001, 0, 1)
+    return tame(lowpass(x, 2300, 0.7), 8) / 3 * vel
+
+
+def v_pipe_organ(freqs, dur, vel=1.0):
+    """大聖堂のパイプオルガン：8 フィート・4 フィート・16 フィートの大きな和音。息の「フッ」は弱く、揺れない（蒸気オルガンより大きく深い）"""
+    n = int((dur + 0.6) * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for f in freqs:
+        while f > hz('C5'): f /= 2
+        x += np.sin(2 * np.pi * f * t) + np.sin(2 * np.pi * f * 2 * t) * 0.4 + np.sin(2 * np.pi * f * 0.5 * t) * 0.5 + np.sin(2 * np.pi * f * 3 * t) * 0.12
+    x = x / len(freqs) * adsr(n, 0.08, 0.2, 0.95, 0.5, dur)
+    return lowpass(x, 2200, 0.7) * vel
+
+
+def v_cathedral_choir(f, dur, vel=1.0, vowel='a'):
+    """聖歌隊：大聖堂の男女の合唱（1つの声部。大勢がわずかにずれて歌う）。F5 まで"""
+    while f > hz('F5'): f /= 2
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR
+    x = sum(saw(f * d * (1 + 0.004 * np.sin(2 * np.pi * (4.5 + i * 0.4) * t + i)), n) for i, d in enumerate((0.996, 1.0, 1.004, 1.002)))
+    fm = {'a': ((650, 1000), (1100, 1450)), 'o': ((420, 700), (800, 1100)), 'e': ((450, 700), (1800, 2200))}[vowel]
+    y = bp(x, *fm[0]) + bp(x, *fm[1]) * 0.5 + lowpass(x, 300, 0.7) * 0.3
+    y = tame(lowpass(y, 2300, 0.7), 7) * adsr(n, 0.15, 0.3, 0.9, 0.4, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def harm_cathedral(m, track, q, f, tones, dur, vel=1.0, vowel='a'):
+    """聖歌隊を4声で（ソプラノ＝旋律、アルト・テノール・バス＝和音の音）。左右に広く"""
+    a = _tone_below(f, tones); b = _tone_below(a, tones)
+    root = tones[0]
+    while root > b / 1.5: root /= 2
+    for i, (ff, v, pn) in enumerate(((f, 0.7, 0.05), (a, 0.6, -0.28), (b, 0.55, 0.28), (root, 0.6, -0.05))):
+        m.add(track, q + i * 0.01 / m.beat, v_cathedral_choir(ff, dur, v * vel, vowel), pan=pn)
+
+
+def p_tabor(vel=1.0):
+    """テイバー：笛吹きが一緒に叩く、中世の小さな太鼓（響き線は1本だけで軽く）"""
+    n = int(0.25 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(230 * (1 + 0.25 * np.exp(-t / 0.01))) / SR) * np.exp(-t / 0.05) * 0.8 + bp(noise(n), 600, 2200) * np.exp(-t / 0.035) * 0.3
+    return tame(lowpass(x, 2500, 0.7), 8) / 1.2 * vel
+
+
+def p_nakers(vel=1.0, high=True):
+    """ネイカー：騎士が馬上で叩いた、小さな対の釜太鼓（高い方と低い方）"""
+    n = int(0.5 * SR); t = np.arange(n) / SR
+    f = 150 if high else 105
+    x = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.15 * np.exp(-t / 0.01))) / SR) * np.exp(-t / 0.15) + np.sin(2 * np.pi * f * 1.5 * t) * np.exp(-t / 0.08) * 0.3
+    x += lowpass(noise(n), 900, 0.7) * np.exp(-t / 0.01) * 0.3
+    return tame(x, 6) / 1.3 * vel
+
+
+def p_tambourine(vel=1.0):
+    """タンバリン：宿場町の、小さな鈴のついた太鼓（鈴は低めで短く、高い所は削る）"""
+    n = int(0.2 * SR); t = np.arange(n) / SR
+    x = bp(noise(n), 1500, 2600) * np.exp(-t / 0.05) * (1 + 0.5 * np.sin(2 * np.pi * 45 * t)) * 0.6 + np.sin(2 * np.pi * 240 * t) * np.exp(-t / 0.02) * 0.4
+    return lowpass(x, 2800, 0.7) / 1.1 * vel
+
+
+def p_castle_bell(f=hz('D3'), vel=1.0):
+    """城の鐘：大きく低い鐘（金属は低く柔らかく、長く残る）"""
+    n = int(4.0 * SR); t = np.arange(n) / SR
+    x = sum(np.sin(2 * np.pi * f * r * t) * np.exp(-t / d) * a for r, d, a in ((1, 2.5, 1.0), (2.0, 1.4, 0.5), (2.4, 1.0, 0.35), (3.0, 0.6, 0.2), (0.5, 3.0, 0.4)))
+    x *= np.clip(t / 0.003, 0, 1)
+    return lowpass(x, 2000, 0.7) / 2.2 * vel
+
+
+C5_MEL_MAJ = [(0, 'A4', 1), (1, 'D5', 1), (2, 'F#5', 1.5), (3.5, 'E5', .5), (4, 'D5', 1), (5, 'B4', 1), (6, 'G4', 2), (8, 'A4', 1), (9, 'C#5', 1), (10, 'E5', 1), (11, 'G5', 1),
+              (12, 'F#5', 2), (14, 'D5', 2), (16, 'D5', 1), (17, 'F#5', 1), (18, 'B4', 2), (20, 'B4', 1), (21, 'D5', .5), (21.5, 'E5', .5), (22, 'D5', 1), (23, 'B4', 1),
+              (24, 'G4', 1), (25, 'B4', 1), (26, 'E5', 1), (27, 'G5', 1), (28, 'E5', 1.5), (29.5, 'C#5', .5), (30, 'A4', 2)]   # 豊かな王国の旋律（ニの長調）
+C5_PROG_MAJ = ['D', 'G', 'A7', 'D', 'Bm', 'G', 'Em', 'A7']
+C5_MEL_MIN = [(0, 'A4', 1), (1, 'D5', 1), (2, 'F5', 1.5), (3.5, 'E5', .5), (4, 'D5', 1), (5, 'Bb4', 1), (6, 'F4', 2), (8, 'A4', 1), (9, 'C#5', 1), (10, 'E5', 1), (11, 'G5', 1),
+              (12, 'F5', 2), (14, 'D5', 2), (16, 'D5', 1), (17, 'G5', 1), (18, 'Bb4', 2), (20, 'C5', 1), (21, 'E5', .5), (21.5, 'F5', .5), (22, 'E5', 1), (23, 'C5', 1),
+              (24, 'A4', 1), (25, 'C5', 1), (26, 'F5', 1), (27, 'G5', 1), (28, 'E5', 1.5), (29.5, 'C#5', .5), (30, 'A4', 2)]   # 白い城壁の旋律（ニの短調）
+C5_PROG_MIN = ['Dm', 'Bb', 'A7', 'Dm', 'Gm', 'C', 'F', 'A7']
+
+
+@song('sketch_ch5_instruments')
+def sketch_ch5_instruments(p=None):
+    """5章の楽器の紹介（豊かな王国）：ニの長調・104・4拍子・30小節。2小節ずつ：伝令のトランペット → サックバット → ショーム → リコーダー → リュート → ハーディ・ガーディ →
+    ヴィオール合奏 → チェンバロ → パイプオルガン → 聖歌隊 → テイバー → ネイカー → タンバリン → 城の鐘 → 最後の2小節で全部"""
+    prog = (C5_PROG_MAJ * 4)[:30]
+    mel2 = [r for r in C5_MEL_MAJ if r[0] < 8]
+
+    def extra(m, b, st, cf, cn):
+        k = b // 2; first = b % 2 == 0
+        allx = k == 14
+        tones = chord(cn)
+        if first and (k == 0 or allx):
+            for q, nn, l in ((0, 'D5', .75), (.75, 'D5', .25), (1, 'A4', 1), (2, 'D5', 1), (3, 'F#5', 2), (5, 'E5', 1), (6, 'D5', 2)): m.add('lead', st + q, v_herald_trumpet(hz(nn), l * m.beat * 0.95, 0.6), pan=0.2)
+        if k == 1 or allx: m.add('org2', st, v_sackbut(cf[0], 1.9 * m.beat, 0.6), pan=-0.2); m.add('org2', st + 2, v_sackbut(cf[2], 1.9 * m.beat, 0.55), pan=-0.2)
+        if first and k == 2:
+            for q, nn, l in mel2: m.add('lead', st + q, v_shawm(hz(nn), l * m.beat * 0.92, 0.55), pan=0.15)
+        if first and k == 3:
+            for q, nn, l in mel2: m.add('lead', st + q, v_recorder(hz(nn), l * m.beat * 0.92, 0.6), pan=0.15)
+        if k == 4 or allx:
+            t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+            for i in range(8): m.add('pluck', st + i * 0.5, p_lute(t[(0, 1, 2, 3, 2, 1, 2, 1)[i]], 0.5), pan=-0.3)
+        if first and k == 5:
+            for q, nn, l in mel2: m.add('lead', st + q, v_hurdy_gurdy(hz(nn), l * m.beat * 0.95, 0.5), pan=0.0)
+        if k == 6 or allx: m.add('org1', st, v_viol_consort(chord(cn, 3), 3.8 * m.beat, 0.5), pan=0.0)
+        if k == 7 or allx:
+            t = sorted(chord(cn, 4))
+            for i in range(16): m.add('pluck', st + i * 0.25, p_harpsichord(t[(0, 1, 2, 1)[i % 4]], 0.4), pan=0.35)
+        if k == 8 or allx: m.add('org1', st, v_pipe_organ(chord(cn, 3), 3.8 * m.beat, 0.5), pan=0.0)
+        if first and (k == 9):
+            for q, nn, l in mel2: harm_cathedral(m, 'org2', st + q, hz(nn), chord(prog[b + int(q // 4)]), l * m.beat * 0.95, 0.6)
+        if k == 10 or allx:
+            for q, v in ((0, 0.5), (1, 0.3), (1.5, 0.3), (2, 0.5), (3, 0.3), (3.5, 0.35)): m.add('fx', st + q, p_tabor(v), pan=0.1)
+        if k == 11 or allx:
+            for q, hi in ((0, False), (1, True), (2, False), (2.5, True), (3, True)): m.add('fx', st + q, p_nakers(0.5, hi), pan=-0.15)
+        if k == 12 or allx:
+            for q in (1, 3): m.add('fx', st + q, p_tambourine(0.4), pan=0.3)
+            for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_tambourine(0.18), pan=0.3)
+        if first and k == 13: m.add('fx', st, p_castle_bell(hz('D3'), 0.6), pan=0.0)
+        if allx and first: m.add('fx', st, p_castle_bell(hz('D3'), 0.4), pan=0.0)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.6, lead_dly=0.2, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.0, kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0,
+               org_rev=0.38, rev=(2.4, 4500), rev_level=1.3, dly_beats=0.75, org1=0.5, org2=0.5, orgd=0.5, pluck=0.6, fx=1.6, crash_bars=())
+    cfg.update(p or {})
+    return image(104, 4, prog, [], cfg, extra)
+
+
+def _c5_court(m, st, cf, cn, v=1.0, lute=True, harpsi=False):
+    """宮廷の伴奏：リュートの分散和音（8分）・チェンバロ（16分）・ヴィオール合奏の和音"""
+    if lute:
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+        for i in range(8): m.add('pluck', st + i * 0.5, p_lute(t[(0, 1, 2, 3, 2, 1, 2, 1)[i]], 0.4 * v), pan=-0.22)
+    if harpsi:
+        t = sorted(chord(cn, 4))
+        for i in range(16): m.add('pluck', st + i * 0.25, p_harpsichord(t[(0, 1, 2, 1)[i % 4]], 0.3 * v), pan=0.22)
+    m.add('org1', st, v_viol_consort(chord(cn, 3), 3.8 * m.beat, 0.4 * v), pan=0.0)
+
+
+@song('sketch_ch5_img_a')
+def sketch_ch5_img_a(p=None):
+    """5章のイメージ A「豊かな王都の祭り」：ニの長調・112・4拍子・16小節（約34秒）。一番発展した王国の、華やかで豊かな王都。
+    1〜8：リュートとヴィオール合奏の宮廷の伴奏、テイバーとタンバリンの町の拍子、ハーディ・ガーディの持続音の上でリコーダーとショームが旋律（町の楽隊）
+    9〜16：伝令のトランペットが旋律、聖歌隊の4声とパイプオルガンが大きな和音、サックバットの低い動き、チェンバロが16分で飾り、ネイカー、9・13小節目に城の鐘
+    【進行】I–IV–V7–I–vi–IV–ii–V7"""
+    prog = C5_PROG_MAJ * 2
+    mel = C5_MEL_MAJ + [(32 + q, nn, l) for q, nn, l in C5_MEL_MAJ]
+
+    def extra(m, b, st, cf, cn):
+        big = b >= 8
+        for q in (0, 2): m.kick('kick', st + q, d_kick(0.7))
+        for q, v in ((0, 0.45), (1, 0.28), (1.5, 0.25), (2, 0.45), (3, 0.28), (3.5, 0.3)): m.add('fx', st + q, p_tabor(v), pan=0.1)
+        for q in (1, 3): m.add('fx', st + q, p_tambourine(0.3), pan=0.35)
+        _c5_court(m, st, cf, cn, 1.0, True, big)
+        if not big: m.add('org2', st, v_hurdy_gurdy(cf[0] * 2, 3.8 * m.beat, 0.22, True), pan=-0.2)   # ハーディ・ガーディの持続音
+        else:
+            m.add('org1', st, v_pipe_organ(chord(cn, 3), 3.8 * m.beat, 0.4), pan=0.0)
+            for q in (0, 2): m.add('org2', st + q, v_sackbut(cf[(0, 2)[q // 2]], 1.9 * m.beat, 0.45), pan=-0.25)
+            for q, hi in ((0, False), (2, False), (3, True)): m.add('fx', st + q, p_nakers(0.4, hi), pan=-0.15)
+            if b in (8, 12): m.add('fx', st, p_castle_bell(hz('D3'), 0.35), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel:
+                d = l * m.beat * 0.92
+                if q < 32:
+                    m.add('lead', q, v_recorder(hz(nn), d, 0.45), pan=0.2); m.add('lead', q, v_shawm(hz(nn), d, 0.3), pan=-0.1)
+                else:
+                    m.add('lead', q, v_herald_trumpet(hz(nn), d, 0.5), pan=0.15)
+                    harm_cathedral(m, 'org2', q, hz(nn) / 2 if hz(nn) / 2 >= hz('A3') else hz(nn), chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.45)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.2, duck_bass=0.35,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.38, rev=(2.4, 4500), rev_level=1.3, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.5, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(112, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch5_img_b')
+def sketch_ch5_img_b(p=None):
+    """5章のイメージ B「白い城壁の誇り」：ニの短調・96・4拍子・16小節（40秒）。豊かで強い王国の、誇り高く荘厳な面（新しい作り方のシリアスな決まりの内で）。
+    1〜8：パイプオルガンとヴィオール合奏の重い和音、ネイカーとテイバーの騎士の歩み、ハーディ・ガーディとショームが旋律、チェンバロが16分で張りつめる
+    9〜16：伝令のトランペットとサックバットが旋律を堂々と、聖歌隊の4声、城の鐘が2小節ごと、リュートが下で
+    【進行】i–♭VI–V7–i–iv–♭VII–♭III–V7"""
+    prog = C5_PROG_MIN * 2
+    mel = C5_MEL_MIN + [(32 + q, nn, l) for q, nn, l in C5_MEL_MIN]
+
+    def extra(m, b, st, cf, cn):
+        big = b >= 8
+        m.kick('kick', st, d_kick(0.8)); m.kick('kick', st + 2.5, d_kick(0.6))
+        for q, hi in ((0, False), (1.5, True), (2, False), (3, True), (3.5, True)): m.add('fx', st + q, p_nakers(0.45, hi), pan=-0.15)
+        for q in (1, 3): m.add('fx', st + q, p_tabor(0.35), pan=0.1)
+        m.add('org1', st, v_pipe_organ(chord(cn, 3), 3.8 * m.beat, 0.45), pan=0.0)
+        _c5_court(m, st, cf, cn, 0.9, big, not big)
+        if big and b % 2 == 0: m.add('fx', st, p_castle_bell(hz('D3'), 0.3), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel:
+                d = l * m.beat * 0.92
+                if q < 32:
+                    m.add('lead', q, v_hurdy_gurdy(hz(nn), d, 0.4, False), pan=-0.1); m.add('lead', q, v_shawm(hz(nn), d, 0.3), pan=0.15)
+                else:
+                    m.add('lead', q, v_herald_trumpet(hz(nn), d, 0.5), pan=0.15); m.add('org2', q, v_sackbut(hz(nn) / 2, d, 0.4), pan=-0.25)
+                    harm_cathedral(m, 'org2', q, hz(nn) / 2 if hz(nn) / 2 >= hz('A3') else hz(nn), chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.45, 'o')
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 2.3, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.2, duck_bass=0.35,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.6, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.5, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    return image(96, 4, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
