@@ -12932,6 +12932,106 @@ def sketch_ch4_queen_c(p=None):
     return image(152, 4, prog, [], cfg, extra)
 
 
+# 前の「魔法と蒸気の共闘」（make_bgm.py）の旋律（ロの短調）を新しい作り方でアレンジするために写す
+C4D_PRINCE = [(0, 'F#5', 1), (1, 'E5', .5), (1.5, 'D5', .5), (2, 'B4', 1), (3, 'A4', 1), (4, 'D5', 1), (5, 'C#5', 3)]   # 王子
+C4D_QUEEN = [(0, 'A4', 1.5), (1.5, 'D5', .5), (2, 'F#5', 1.5), (3.5, 'E5', .5), (4, 'D5', 1.5), (5.5, 'A5', .5), (6, 'F#5', 2)]   # 女王
+C4D_SPELL = [(0, 'D5', 2), (2, 'B4', 1), (3, 'D5', 1), (4, 'E5', 3), (7, 'C#5', 1), (8, 'F#5', 2), (10, 'E5', 1), (11, 'C#5', 1), (12, 'D5', 4),
+             (16, 'B4', 2), (18, 'D5', 1), (19, 'G5', 1), (20, 'F#5', 2), (22, 'E5', 2), (24, 'G5', 2), (26, 'F#5', 1), (27, 'E5', 1), (28, 'F#5', 4)]   # 王子の魔法の歌
+C4D_ENGINE = [(0, 'A4', 1.5), (1.5, 'D5', .5), (2, 'F#5', 1.5), (3.5, 'E5', .5), (4, 'D5', 1.5), (5.5, 'A5', .5), (6, 'F#5', 2),
+              (8, 'B4', 1.5), (9.5, 'E5', .5), (10, 'G5', 1.5), (11.5, 'F#5', .5), (12, 'D5', 1.5), (13.5, 'B5', .5), (14, 'G5', 2),
+              (16, 'A4', 1.5), (17.5, 'D5', .5), (18, 'F#5', 1.5), (19.5, 'E5', .5), (20, 'D5', 1.5), (21.5, 'A5', .5), (22, 'F#5', 2),
+              (24, 'G5', 2), (26, 'F#5', 1), (27, 'E5', 1), (28, 'E5', 2), (30, 'C#5', 2)]   # 女王の機関の旋律
+
+
+@song('bgm_boss_ch4_s12')
+def bgm_boss_ch4_s12(p=None):
+    """魔法と蒸気の共闘（4章ステージ12・女王の研究塔のボス「科学の女王」と「エルフの王子」。2人で戦う。4章の最後のボス）：ロの短調→嬰ハの短調・168・4拍子・40小節（約57秒）。
+    2026-11-12 新しい作り方で作り直した。開発者「前作った共闘をアレンジする形に」→ 前の曲（make_bgm.py）の旋律4つ（王子・女王・王子の魔法の歌・女王の機関の旋律）と和音の流れ、
+    速い 168 を 3・3・2 で強く刻むこと、5つの区切りの組み立てを残し、楽器と空間を新しくした
+    魔法を使うエルフ（王子＝2章で作り直したエルフの木の笛・ささやき合唱の5声・ハープ、調合の双剣）と、魔法が使えず追い出されたエルフの子孫（女王＝テルミン・蒸気オルガン・フィドル・歯車・蒸気、大放電）が協力して戦う
+    【ボスの入り】1小節目から全部（3・3・2の太鼓と小太鼓と蒸気・低い大弦の緊張の刻み・旋律）。道中の「ガラスの実験室」（嬰ヘの短調・112）よりずっと速く、調も違う。一度きりの音は入れない
+    【進行と感情】
+      登場 1〜8     i–♭VI–♭III–♭VII–i–♭VI–iv–V：王子の旋律（木の笛と合唱）→ 女王の旋律（テルミンとオルガン）→ 王子の旋律をフィドルと笛が一緒に → 2人が重なり汽笛
+      王子の魔法 9〜16 ♭VI–♭VII–v–i…：ささやき合唱が5声で魔法の歌、木の笛が重なり、ハープが16分で駆け、調合の双剣が赤・青と打って反応
+      女王の機関 17〜24 ♭III–♭VII–i–♭VI…：蒸気の息と小太鼓が16分、歯車とチェレスタ、テルミンとオルガンとフィドルが機関の旋律を堂々と、大放電が左から右へ戻る
+      共に 25〜32   1音上（嬰ハの短調）。2人の旋律がはじめから一緒に
+      全開 33〜40   魔法の歌（合唱と笛）と機関の旋律（テルミンとオルガン）が同時に、金管の和音、汽笛。F#7（ロの短調の V）で頭へ
+    【空間】魔法（笛・合唱・ハープ）は右寄りで響き多く奥、機関（オルガン・歯車・蒸気）は左寄り、テルミンは左奥でピンポン・ディレイ、太鼓と双剣は前。キックでパッドが呼吸する
+    【女王の楽器】テルミン・大放電 ／【王子の楽器】調合の双剣・薬の反応"""
+    import make_bgm as OB
+    MAIN = ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'Em', 'F#7']
+    MAGIC = ['G', 'A', 'F#m', 'Bm', 'G', 'A', 'Em', 'F#7']
+    MACH = ['Dmaj7', 'A', 'Bm9', 'Gmaj7', 'Dmaj7', 'A', 'Gmaj7', 'A7']
+    up = lambda L: [_tpc(c, 2) for c in L]
+    prog = MAIN + MAGIC + MACH + up(MAIN) + up(MAGIC)[:7] + ['F#7']
+    tens = ('Bm', 'F#7', 'C#m', 'G#7')
+
+    def flute_choir(m, q, nn, l, g=1.0, s=0):
+        f = hz(_tpn(nn, s)); tones = chord(prog[min(int(q // 4), 39)])
+        m.add('org2', q, v_wood_flute(f, l * m.beat * 0.92, 0.5 * g), pan=0.35)
+        harm_elf5(m, 'org2', q, f / 2 if f / 2 >= hz('A3') else f, tones, l * m.beat * 0.95, 0.55 * g, 'u')
+
+    def queen_line(m, mel, base, g=1.0, s=0, low=False):
+        _theremin_line(m, [(base + q, _tpn(nn, s - (12 if low else 0)), l) for q, nn, l in mel], 0.5 * g, pan=-0.3)
+        for q, nn, l in mel: m.add('org1', base + q, v_steam_organ([hz(_tpn(nn, s)) / 2], l * m.beat * 0.95, 0.5 * g), pan=-0.2)
+
+    def extra(m, b, st, cf, cn):
+        sec = b // 8
+        hit = (0, 1.5, 3)
+        for q in hit: m.kick('kick', st + q, d_kick(0.9 if q == 0 else 0.75)); m.add('orgd', st + q, p_piston(0.35), pan=-0.3)
+        for i in range(8): m.add('fx', st + i * 0.5, p_field_snare(0.32 if i in (0, 3, 6) else 0.12), pan=-0.05)
+        if sec == 2:
+            for i in range(16): m.add('fx', st + i * 0.25, p_field_snare(0.1), pan=-0.05)
+            for i in range(16): m.add('orgd', st + i * 0.25, p_piston(0.18 if i % 2 else 0.24), pan=(-0.4, 0.0)[i % 2])
+        _boss_ostinato(m, st, cf, 1.0, cn in tens)
+        # 魔法（ハープ）と機械（歯車）が8分で交互に（前の曲のダルシマーと歯車の交互を引き継ぐ）
+        t = sorted([f * 2 for f in cf][:3])
+        for i in range(8):
+            if i % 2 == 0: m.add('pluck', st + i * 0.5, p_concert_harp(t[(0, 1, 2, 1)[i // 2]], 0.25, 0.8), pan=0.4)
+            else: m.add('orgd', st + i * 0.5, p_gear(0.2, True), pan=-0.4)
+        if sec == 1:
+            _harp_gliss(m, 'pluck', st, [f * 2 for f in cf] + [f * 4 for f in cf], b % 2 == 0, 0.125, 0.35, pan=0.45)
+            _blades(m, st, (0.5, 2.5), (1.5, 3.25), 3.75 if b % 2 == 1 else None, 0.9)
+        elif sec >= 3: _blades(m, st, (0.5,), (2.5,), 3.75 if b % 4 == 3 else None, 0.8)
+        if sec == 2:
+            for i in range(8): m.add('pluck', st + i * 0.5, v_ice_celesta(sorted([f * 4 for f in cf][:4])[(0, 2, 1, 3)[i % 4] % len(cf[:4])], 0.25), pan=-0.35)
+            if b % 2 == 1: _discharge(m, st + 2, cf[0] * 4)
+        elif sec >= 3 and b % 4 == 2: _discharge(m, st + 2, cf[0] * 4)
+        m.add('org1', st, v_steam_organ(chord(cn), 3.8 * m.beat, 0.25), pan=-0.1)
+        if sec == 4 and b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.3)
+        if b in (6, 7, 30, 31, 32, 36): m.add('org2', st, v_steam_whistle(hz('D5') if b < 30 else hz('E5'), 2.5 * m.beat, 0.3), pan=0.45)
+
+    def extra2(m, b, st, cf, cn):
+        if b == 0:
+            # 登場 1〜8
+            for q, nn, l in C4D_PRINCE: flute_choir(m, q, nn, l)
+            queen_line(m, C4D_QUEEN, 8)
+            for q, nn, l in C4D_PRINCE:
+                flute_choir(m, 16 + q, nn, l, 0.8); m.add('lead', 16 + q, v_frost_fiddle(hz(nn), l * m.beat * 0.92, 0.35), pan=0.15)
+            for q, nn, l in C4D_PRINCE: flute_choir(m, 24 + q, nn, l, 0.85)
+            queen_line(m, C4D_QUEEN, 24, 0.8, -1, True)
+            # 王子の魔法 9〜16
+            for q, nn, l in C4D_SPELL: flute_choir(m, 32 + q, nn, l, 1.0)
+            # 女王の機関 17〜24
+            queen_line(m, C4D_ENGINE, 64, 1.0)
+            for q, nn, l in C4D_ENGINE: m.add('lead', 64 + q, v_frost_fiddle(hz(nn), l * m.beat * 0.92, 0.3), pan=0.15)
+            # 共に 25〜32（1音上）
+            for base in (96, 104, 112, 120):
+                for q, nn, l in C4D_PRINCE: flute_choir(m, base + q, nn, l, 0.85, 2)
+            for base, low in ((96, True), (112, False), (120, True)): queen_line(m, C4D_QUEEN, base, 0.85, 2, low)
+            # 全開 33〜40（機関の旋律は下で長く）
+            for q, nn, l in C4D_SPELL: flute_choir(m, 128 + q, nn, l, 1.0, 2)
+            eng = [(0, 'B4', 4), (4, 'C#5', 4), (8, 'A4', 4), (12, 'F#4', 4), (16, 'G4', 4), (20, 'A4', 4), (24, 'B4', 2), (26, 'C#5', 2), (28, 'A#4', 4)]
+            queen_line(m, eng, 128, 0.9, 2)
+        extra(m, b, st, cf, cn)
+
+    cfg = dict(padwave='saw', padcut=1100, pad=0.25, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.18, bass_pat=[(0, 0.6, 1), (0.75, 0.4, 1), (1.5, 0.6, 1), (2.25, 0.4, 1), (3, 0.6, 1), (3.5, 0.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4500), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.5, pluck=0.6, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(168, 4, prog, [], cfg, extra2)
+    return m, _level_sections(m, x, [0, 8, 16, 24, 32])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
