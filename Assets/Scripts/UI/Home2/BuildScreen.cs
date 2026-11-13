@@ -680,12 +680,14 @@ public class BuildScreen : MonoBehaviour
             bool weaponGroup = members.Count > 1 && (members[0] is InventoryItem || HomeKinds.LevelOf(members[0]) != HomeKinds.LevelOf(members[members.Count - 1]));   // 武器、またはLvがばらばらな物は開ける
             bool open = weaponGroup && expanded.Contains(GroupKey(members[0]));
             AddRow(members, open, false);
-            if (open) foreach (object o in members) AddRow(new List<object> { o }, false, true);
+            if (open) { int k = 0; foreach (object o in members) AddRow(new List<object> { o }, false, true, justOpened == GroupKey(members[0]) ? k++ : -1); }
         }
         if (rest.Count == 0 && eq.Count == 0) HomeKit.Paragraph(listContent, "この条件の物は無い", 22f, HomeKit.Sub);
     }
 
-    void AddRow(List<object> members, bool open, bool child)
+    string justOpened;   // ★ 2026-11-13 今の Refresh で開いたまとめ（中の行を滑り出させる）
+
+    void AddRow(List<object> members, bool open, bool child, int appear = -1)
     {
         object o = members[0];
         bool grouped = members.Count > 1;
@@ -696,6 +698,8 @@ public class BuildScreen : MonoBehaviour
             count = members.Count, expanded = open,
             equipped = members.Exists(HomeKinds.EquippedOf),   // まとめの行は1つでも装備中なら
             selected = members.Contains(focused) || members.Contains(baseItem),
+            selectColor = members.Contains(baseItem) ? HomeKit.Gold : new Color(0.38f, 0.75f, 0.94f),   // 基準＝金、候補＝青（見比べの窓と同じ）
+            appearIndex = appear,
             onLongPress = () => OpenDetail(o),
         };
         // 印：装は1つでも装備中なら。★・鍵はまとめの時は数で
@@ -707,7 +711,7 @@ public class BuildScreen : MonoBehaviour
             float v = 0f; foreach (object m in members) v = Mathf.Max(v, ValueOf(m));
             i.value = $"{v:0}"; i.valueLabel = guard ? "守り" : "火力"; i.valueNote = HomeKinds.WeaponHits(w.weaponData);
             i.gems = grouped ? null : HomeKinds.WeaponGems(w);
-            if (grouped) i.note = LevelRange(members) + "　刻印は1本ずつ違う ↓";
+            if (grouped) i.note = LevelRange(members) + (open ? "　1本ずつ ↓" : "　押すと1本ずつ開く（刻印が違う）");
             if (baseItem is InventoryItem b && !members.Contains(b) && HomeKinds.IsGuard(b) == guard) i.diff = HomeKit.Diff(v - ValueOf(b));
             else if (members.Contains(baseItem)) i.diff = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>基準</color>";
         }
@@ -740,8 +744,9 @@ public class BuildScreen : MonoBehaviour
             if (mem.Count > 1 && (mem[0] is InventoryItem || HomeKinds.LevelOf(mem[0]) != HomeKinds.LevelOf(mem[mem.Count - 1])))
             {
                 string key = GroupKey(mem[0]);
-                if (expanded.Contains(key)) expanded.Remove(key); else expanded.Add(key);
+                if (expanded.Contains(key)) { expanded.Remove(key); justOpened = null; } else { expanded.Add(key); justOpened = key; }
                 Refresh();
+                justOpened = null;
                 return;
             }
             TapRow(mem[0]);

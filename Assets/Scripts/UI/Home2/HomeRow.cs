@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using System.Collections;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 一覧の1行（2026-11-04）。全画面で同じ形：
@@ -30,6 +31,8 @@ public class HomeRow : MonoBehaviour
         public string mark = "";     // 装・★・鍵
         public bool equipped;
         public bool selected;        // 金の枠
+        public Color? selectColor;   // ★ 2026-11-13 選んだ枠の色（無ければ金）。行の大きさは変えず、上に重ねる
+        public int appearIndex = -1; // ★ 2026-11-13 0以上なら、開いた時に順に滑り出す（まとめの中の行）
         public bool picked;          // 材料・分解に選んだ（濃い枠＋✓）
         public bool dim;             // 薄く（押せない・未発見）
         public bool unknown;         // 絵を出さない（？）
@@ -43,6 +46,8 @@ public class HomeRow : MonoBehaviour
     RectTransform iconHolder;
     TextMeshProUGUI nameText, noteText, valueText, valueLabelText, valueNoteText, diffText, markText, checkText, countText;
     Image countBox, indent;
+    Image stack1, stack2;   // ★ 2026-11-13 まとめ（閉じている）の重なった巻物の影
+    Image childBar;         // まとめの中の行の左の帯
     RectTransform badgeRow;
     Button button;
     CanvasGroup group;
@@ -76,9 +81,14 @@ public class HomeRow : MonoBehaviour
     void Build()
     {
         group = gameObject.AddComponent<CanvasGroup>();
+        // ★ 2026-11-13 まとめの影（行の後ろ。下に少しはみ出して、巻物が重なって見える）
+        stack2 = HomeKit.Box(transform, new Color(0.45f, 0.33f, 0.2f, 0.55f), "Stack2");
+        stack1 = HomeKit.Box(transform, new Color(0.6f, 0.46f, 0.3f, 0.8f), "Stack1");
         content = HomeKit.Rect(transform, "Content");
         HomeKit.Fill(content);
         RectTransform rt = content;
+        childBar = HomeKit.Box(rt, HomeKit.Gold, "ChildBar");
+        childBar.gameObject.SetActive(false);
         selectEdge = HomeKit.Outline(rt, HomeKit.Gold, "Selected", true);
         pickEdge = HomeKit.Outline(rt, HomeKit.Dark, "Picked", true);
 
@@ -132,16 +142,30 @@ public class HomeRow : MonoBehaviour
         Item = i.item;
         if (HasArt)
         {
-            bool focus = !i.child && i.selected && artFocus != null;
-            bg.sprite = i.child ? artChild : focus ? artFocus : i.equipped ? artOn : artRow;
+            // ★ 2026-11-13 選んだ行も絵は変えない（row_focus は端の飾りが大きく、中身が内へ寄って行が小さく見えた）。枠を上に重ねる
+            bg.sprite = i.child ? artChild : i.equipped ? artOn : artRow;
             bg.type = Image.Type.Sliced;
-            // 選んだ行（青い縁）は端の飾りが大きいので、中身をさらに内へ
-            HomeKit.Fill(content, artL + (focus ? 18f : 0f), 0f, artR + (focus ? 22f : 0f), 0f);
+            HomeKit.Fill(content, artL, 0f, artR, 0f);
             bg.pixelsPerUnitMultiplier = 1f;
             bg.color = i.picked ? new Color(0.82f, 0.78f, 0.7f) : Color.white;
         }
         else bg.color = i.picked ? HomeKit.Paper2 : i.equipped ? HomeKit.CardOn : HomeKit.Card;
-        selectEdge.gameObject.SetActive(i.selected && !(HasArt && artFocus != null));
+        selectEdge.gameObject.SetActive(i.selected);
+        selectEdge.color = i.selectColor ?? HomeKit.Gold;
+        selectEdge.transform.SetAsLastSibling();
+        // ★ 2026-11-13 まとめ（閉じている）：後ろに2枚の影。開いたら影は消え、中の行には左の帯
+        bool stacked = i.count > 1 && !i.expanded;
+        stack1.gameObject.SetActive(stacked); stack2.gameObject.SetActive(stacked);
+        if (stacked)
+        {
+            if (HasArt) { stack1.sprite = bg.sprite; stack1.type = Image.Type.Sliced; stack2.sprite = bg.sprite; stack2.type = Image.Type.Sliced; }
+            HomeKit.Fill(stack1.rectTransform, 14f, 6f, 14f, -6f);
+            HomeKit.Fill(stack2.rectTransform, 28f, 12f, 28f, -12f);
+            stack2.transform.SetAsFirstSibling(); stack1.transform.SetSiblingIndex(1);
+        }
+        childBar.gameObject.SetActive(i.child);
+        if (i.child) { HomeKit.TL(childBar.rectTransform, 18f, 10f, 6f, HomeKit.RowH - 20f); childBar.transform.SetAsFirstSibling(); }
+        if (i.appearIndex >= 0 && Application.isPlaying) StartCoroutine(Appear(i.appearIndex));
         pickEdge.gameObject.SetActive(i.picked);
         group.alpha = i.dim ? 0.55f : 1f;
 
@@ -167,9 +191,10 @@ public class HomeRow : MonoBehaviour
         countBox.gameObject.SetActive(grouped);
         if (grouped)
         {
-            countText.text = $"×{i.count} {(i.expanded ? "▴" : "▾")}";
+            countText.text = i.expanded ? $"×{i.count} 閉じる ▴" : $"×{i.count} 開く ▾";
+            countBox.color = i.expanded ? HomeKit.Gold : HomeKit.Paper2;
             float nw = Mathf.Min(nameText.GetPreferredValues(nameText.text).x, 420f);
-            HomeKit.TL(countBox.rectTransform, 122f + nw + 10f, 18f, 100f, 36f);
+            HomeKit.TL(countBox.rectTransform, 122f + nw + 10f, 18f, 130f, 36f);
         }
         // まとめの中の1つ：段を下げる
         indent.gameObject.SetActive(i.child && !HasArt);   // 絵の行は自分の飾りで段が分かる
@@ -222,5 +247,23 @@ public class HomeRow : MonoBehaviour
             lp.onLongPress = i.onLongPress;
         }
         else if (lp != null) Destroy(lp);
+    }
+
+    // ★ 2026-11-13 まとめを開いた時：中の行が順に、左から滑り出しながら現れる
+    IEnumerator Appear(int index)
+    {
+        float delay = 0.04f * index, dur = 0.16f;
+        group.alpha = 0f;
+        Vector2 home = content.anchoredPosition;
+        for (float t = 0f; t < delay; t += Time.unscaledDeltaTime) yield return null;
+        for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+        {
+            float e = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / dur), 3f);
+            group.alpha = info != null && info.dim ? 0.55f * e : e;
+            content.anchoredPosition = home + new Vector2(-40f * (1f - e), 0f);
+            yield return null;
+        }
+        group.alpha = info != null && info.dim ? 0.55f : 1f;
+        content.anchoredPosition = home;
     }
 }
