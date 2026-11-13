@@ -15269,6 +15269,48 @@ def sketch_ch6_merc_c(p=None):
     return image(160, 4, prog, [], cfg, extra)
 
 
+C6B4_PROG_H = ['Am', 'Dm', 'G', 'C', 'F', 'Dm', 'E7', 'E7']   # 5度ずつ巡る和音（ぶつかる ii°7 とナポリをやめて、素直に）
+C6B4_MEL_H = [(0, 'E5', 1.5), (1.5, 'A4', .5), (2, 'C5', 1), (3, 'E5', 1), (4, 'F5', 1.5), (5.5, 'E5', .5), (6, 'D5', 1), (7, 'A4', 1),
+              (8, 'B4', 1), (9, 'D5', .5), (9.5, 'F5', .5), (10, 'G5', 1.5), (11.5, 'F5', .5), (12, 'E5', 3), (15, 'C5', 1),
+              (16, 'A4', 1), (17, 'C5', 1), (18, 'F5', 1), (19, 'E5', 1), (20, 'D5', 1.5), (21.5, 'F5', .5), (22, 'A4', 2),
+              (24, 'G#4', 1), (25, 'B4', 1), (26, 'D5', 1), (27, 'E5', 1), (28, 'E5', 2), (30, 'D5', 1), (31, 'B4', 1)]   # 傭兵の誇り（調和）
+
+
+@song('sketch_ch6_merc_b2')
+def sketch_ch6_merc_b2(p=None):
+    """B2 傭兵の誇り（調和）：イの短調→ロの短調・150・4拍子・16小節（約26秒）。開発者「B をもう少し調和のとれた感じに」→
+    2人の旋律をハモらせる：ブズーキ（実力主義）が旋律、マンドリンのトレモロ（少数精鋭）がすぐ下の和音の音で寄り添う（同じ音を重ねず、2人で1つの和音）。アコーディオンが和音を長く伸ばして全体をつなぐ。
+    和音はぶつかる ii°7 とナポリをやめ、i–iv–♭VII–♭III–♭VI–iv–V7–V7 の素直に巡る形に。刻み（緊張の刻み・ダルブッカ）は控えめに、大剣は2小節ごと、長槍の駆け上がりは4小節ごとの句の終わりに和音の音だけで。
+    9小節目から1音上で、アコーディオンが1オクターブ上の旋律を重ね、傭兵たちの「ハッ！」"""
+    import make_bgm as OB
+    prog = C6B4_PROG_H + [_tpc(c, 2) for c in C6B4_PROG_H]
+    mel = C6B4_MEL_H + [(32 + q, _tpn(nn, 2), l) for q, nn, l in C6B4_MEL_H]
+
+    def extra(m, b, st, cf, cn):
+        up = b >= 8; r = _c6_ro(cn)
+        for q in (0, 1.5, 3): m.add('fx', st + q, p_davul('boom', 0.55 if q == 0 else 0.4), pan=0.0)
+        for q in (1, 3): m.add('fx', st + q, p_davul('tak', 0.2), pan=0.2)
+        for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_darbuka_c('ka', 0.12), pan=0.4)
+        _boss_ostinato(m, st, cf, 0.55, False)
+        for q in (0, 1.5, 3): _rasgueado(m, st + q, cn, 0.45, True, -0.45)
+        m.add('orgd', st, p_upright_pizz(r[0], 0.6), pan=0.0); m.add('orgd', st + 2, p_upright_pizz(r[2], 0.45), pan=0.0)
+        m.add('org1', st, v_musette(r[1] * 2 if r[1] * 2 <= hz('C5') else r[1], 3.9 * m.beat, 0.26), pan=0.3); m.add('org1', st, v_musette(r[2] * 2 if r[2] * 2 <= hz('C5') else r[2], 3.9 * m.beat, 0.22), pan=-0.3)
+        m.add('org1', st, OB.tremolo(r[0] * 2, 3.9 * m.beat, 0.07), pan=-0.1)
+        if b % 2 == 0: m.add('fx', st, p_greatsword(0.45), pan=-0.3)
+        if b % 4 == 3: _spear_run(m, st + 2, cn, 8, 0.25, 0.65); m.add('fx', st + 3.5, p_spear(0.4), pan=0.35)
+        if up and b % 4 == 3: _merc_shout(m, st + 3, cn, 0.9, b)
+        if b == 0:
+            for q, nn, l in mel:
+                f = hz(nn); k = 1.0 if q < 32 else 1.12; tones = chord(prog[int(q // 4)])
+                m.add('lead', q, p_bouzouki(f, 0.6 * k), pan=-0.15)
+                _c6_mnote(m, q, _tone_below(f, tones), l, 0.8 * k, 0.25)   # すぐ下の和音の音でハモる
+                m.add('org2', q, v_musette(f / 2, l * m.beat * 0.92, 0.32 * k), pan=0.0)
+                if q >= 32: m.add('org2', q, v_musette(f, l * m.beat * 0.92, 0.22), pan=0.1)
+
+    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.4, fx=0.68, lead=0.7, org2=0.6)); cfg.update(p or {})
+    return image(150, 4, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
