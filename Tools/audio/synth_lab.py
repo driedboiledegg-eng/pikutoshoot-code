@@ -13765,6 +13765,21 @@ def sketch_ch5_party_c(p=None):
     return image(156, 3, prog, [], cfg, extra)
 
 
+def p_crowd_shout(dur=1.6, vel=1.0, seed=0):
+    """闘技場の観衆が沸く「ワー」：大勢の声（音の高さのある声を重ねる。雑音にはしない）。ふくらんで消える"""
+    r = np.random.default_rng(seed)
+    n = int((dur + 0.3) * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for i in range(14):
+        f = r.uniform(140, 330) * (1 + 0.04 * np.clip(t / 0.3, 0, 1))
+        d0 = r.uniform(0, 0.12)
+        e = np.clip((t - d0) / 0.25, 0, 1) * np.exp(-np.clip(t - d0 - 0.4, 0, None) / (dur * 0.5))
+        x += saw(f * (1 + 0.01 * np.sin(2 * np.pi * r.uniform(4, 7) * t)), n) * e
+    y = bp(x, 500, 1200) + bp(x, 1200, 2000) * 0.3 + lowpass(x, 300, 0.7) * 0.2
+    y = lowpass(y, 2200, 0.7)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
 @song('bgm_boss_ch5_s4')
 def bgm_boss_ch5_s4(p=None):
     """歴戦の連携（5章ステージ4・冒険者ギルドの闘技場のボス「冒険者パーティ」。5章で最初のボスで、4人のステージ）：ニの短調→ホの短調・138・4拍子・36小節（約63秒）。2026-11-12。
@@ -13783,6 +13798,7 @@ def bgm_boss_ch5_s4(p=None):
       総力 21〜28    1音上（ホの短調）。主題を全員で、剣士の切り込み、重装の盾が強く
       頂 29〜36      ホの短調の頂：主題にヴィオールが重なり、魔法使いの一撃が4小節ごと、聖歌隊。最後は A7（ニの短調の V）で頭へ
     【空間】重装（サックバット・盾・ネイカー）は真ん中の前で重く、剣士（ショーム・剣）は左右に飛び、魔法使い（チェンバロ・業火・聖歌隊）は右寄りで大きく、僧侶（声・オルガン）は奥の上、トランペットは真ん中でピンポン・ディレイ
+    【臨場感】開発者「なんか足りない。ボスらしい臨場感を」→ 闘技場の観衆の「ワー」（区切りの頭と魔法使いの一撃）・高い弦のトレモロが4小節ごとにふくらむ・区切りの前のティンパニの連打・16と36小節目に皆で打つ
     【4人の楽器】疾風の剣・業火・癒しの祈りの声・不動の大盾"""
     import make_bgm as OB
     P = [_tpc(c, 5) for c in P_AMIN]
@@ -13793,6 +13809,7 @@ def bgm_boss_ch5_s4(p=None):
     mel = [(q, nn, l) for q, nn, l in head] + [(16 + q, nn, l) for q, nn, l in m1] + [(80 + q, _tpn(nn, 2), l) for q, nn, l in m1] + [(112 + q, _tpn(nn, 2), l) for q, nn, l in m1 if q < 28]
 
     def mage_hit(m, q, cn, v=1.0):
+        m.add('fx', q + 0.1, p_crowd_shout(1.4, 0.18 * v, int(q)), pan=0.0)   # 観衆が沸く
         m.add('fx', q, p_fire_burst(0.55 * v), pan=0.3); _brass_chord(m, q, chord(cn, 2), 0.8 * m.beat, 0.4 * v)
         harm_cathedral(m, 'org2', q, chord(cn, 4)[0], chord(cn), 0.9 * m.beat, 0.45 * v, 'a'); m.add('fx', q, OB.timpani(chord(cn, 2)[0], 0.45 * v))
 
@@ -13823,6 +13840,13 @@ def bgm_boss_ch5_s4(p=None):
         elif (b % 4 == 3 and sec in (1, 4)) or (sec == 5 and b % 4 == 3 and b != 35):
             for i in range(8): m.add('pluck', st + i * 0.25, p_harpsichord(t[i % 4], 0.22 + 0.02 * i), pan=0.35)
             mage_hit(m, st + 3, cn)
+        # 臨場感（2026-11-12 開発者「なんか足りない。ボスらしい臨場感を」）：闘技場の観衆・高い弦のトレモロ・区切りの前のティンパニの連打・止まる所
+        if b in (0, 4, 20, 28): m.add('fx', st, p_crowd_shout(2.4, 0.2, b), pan=0.0)
+        hi = [f * 4 if f * 4 <= hz('G5') else f * 2 for f in (cf[1], cf[2])]
+        for j_, f_ in enumerate(hi): m.add('pluck', st, OB.tremolo(f_, 3.9 * m.beat, 0.06 + 0.04 * (b % 4) if not light else 0.08), pan=(-0.5, 0.5)[j_])
+        if b in (3, 11, 27):
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, OB.timpani(chord(cn, 2)[0], 0.1 + 0.05 * i))
+        if b in (15, 35): _all_strike_c4(m, st + 3, cn, 0.8)
         # 僧侶：冷静（一番上で長い祈りの声とオルガン）
         if b % 2 == 0: m.add('pluck', st, v_cleric_voice(cf[2] * 2 if cf[2] * 2 <= hz('E5') else cf[2], 7.6 * m.beat, 0.3), pan=0.4)
         m.add('org1', st, v_pipe_organ(chord(cn, 3), 3.8 * m.beat, 0.22), pan=0.0)
