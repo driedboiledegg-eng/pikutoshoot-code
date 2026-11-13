@@ -16248,8 +16248,8 @@ def p_island_log(f=hz('A2'), vel=1.0):
 
 
 def p_balafon(f, vel=1.0):
-    """木琴（バラフォン）：木の板の乾いた音と、下のひょうたんの膜がかすかに「ビリッ」と震える（G5 まで）"""
-    while f > hz('G5'): f /= 2
+    """木琴（バラフォン）：木の板の乾いた音と、下のひょうたんの膜がかすかに「ビリッ」と震える（C6 まで。木ですぐ消えるので、前の曲の高い旋律の高さを残す）"""
+    while f > hz('C6'): f /= 2
     n = int(0.6 * SR); t = np.arange(n) / SR
     x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.16)
     if f * 3.9 <= 3500: x += np.sin(2 * np.pi * f * 3.9 * t) * np.exp(-t / 0.03) * 0.3
@@ -16534,228 +16534,162 @@ def _c7_tune(m, q, f, l, k=1.0, chant=True):
     if chant: m.add('org2', q, v_warrior_chant(f, l * m.beat * 0.9, 0.42 * k, int(q * 4), 'a'), pan=0.0)
 
 
-# 2026-11-13 開発者「前の曲のリズムが案外いい感じなので、それを今の曲にアレンジする方向に」→ 旋律・楽器・区切りは今のまま、リズム（足踏み・手拍子・割れ目太鼓・弓の弦の刻み）を前の曲（make_bgm.py）の形に。密林は前の 4拍子・126、村は前の 12/8 に戻す
-def _c7_beach_groove(m, st, cn, more=False, v=1.0):
-    """前の浜のリズム：足踏み2つ→手拍子→足踏み2つ、割れ目太鼓が投げた石のように高く跳ね、弓の弦が細かく刻む"""
-    r = chord(cn, 2)[0]
-    for q in (0, 1): m.add('fx', st + q, p_stomp(0.6 * v, int(st) + q), pan=0.0)
-    m.add('fx', st + 2, p_warrior_clap(0.5 * v, int(st)), pan=0.1); m.add('fx', st + 3, p_stomp(0.5 * v, int(st) + 7), pan=0.0); m.add('fx', st + 3.5, p_stomp(0.38 * v, int(st) + 9), pan=0.0)
-    if more: m.add('fx', st + 1.5, p_warrior_clap(0.34 * v, int(st) + 3), pan=-0.15); m.add('fx', st + 3.5, p_warrior_clap(0.34 * v, int(st) + 5), pan=-0.15)
-    for q, f in ((0, 1.0), (0.75, 1.0), (1.5, 1.5), (2.5, 2.0), (3, 1.0)): m.add('fx', st + q, p_island_log(r * 2 * f, (0.42 if f < 2 else 0.34) * v), pan=-0.3)
-    for q, kd in ((0, 'open'), (0.5, 'mute'), (1, 'mute'), (1.5, 'press'), (2, 'open'), (3, 'mute'), (3.5, 'open')): m.add('pluck', st + q, p_berimbau(kd, r, 0.45 * v), pan=0.3)
-    m.add('orgd', st, p_bamboo_stamp(r, 0.5 * v), pan=-0.1)
+# 2026-11-13 開発者「前の曲の方が雰囲気が合っている。前の曲を7割くらいでアレンジして」→
+#   前の曲（make_bgm.py）の旋律・和音・区切り・リズムをそのまま使い（前の曲のコードを呼ぶ）、楽器の部品（割れ目太鼓・木琴・弓の弦・骨の鳴子・足踏み・手拍子・唸る木の筒）を7章の新しい楽器に差し替える。
+#   新しい楽器は前の楽器と同じ大きさに揃える（RMS の比）。その上に新しい音の層（戦士の掛け声・法螺貝・皮の大太鼓・水の瓢箪太鼓・種の振り筒）を少しだけ重ねる（3割）
+_C7_K = {}
+
+
+def _c7_rms(y):
+    y = np.asarray(y, float)
+    return float(np.sqrt(np.mean(y[:int(0.3 * SR)] ** 2)) + 1e-12)
+
+
+def _c7_swap():
+    """前の曲の楽器 → 7章の新しい楽器（同じ大きさ）。make_bgm の名前を一時的に差し替える辞書を返す"""
+    import make_bgm as OB
+    if not _C7_K:
+        f0 = hz('A3')
+        _C7_K['log'] = _c7_rms(OB.logdrum(f0, 1.0)) / _c7_rms(p_island_log(f0, 1.0))
+        _C7_K['bal'] = _c7_rms(OB.balafon(hz('A4'), 1.0)) / _c7_rms(p_balafon(hz('A4'), 1.0))
+        _C7_K['ber'] = _c7_rms(OB.berimbau(f0, 1.0, 'open')) / _c7_rms(p_berimbau('open', f0, 1.0))
+        _C7_K['bone'] = _c7_rms(OB.bone_rattle(1.0)) / _c7_rms(p_bone_rattle(1.0, 1))
+        _C7_K['stomp'] = _c7_rms(OB.stomp(1.0)) / _c7_rms(p_stomp(1.0, 1))
+        _C7_K['clap'] = _c7_rms(OB.clap(1.0)) / _c7_rms(p_warrior_clap(1.0, 1))
+        _C7_K['didg'] = _c7_rms(OB.didgeridoo(hz('E2'), 1.0, 1.0)) / _c7_rms(v_didgeridoo(hz('E2'), 1.0, 1.0, 1))
+    cnt = [0]
+
+    def seed():
+        cnt[0] += 1
+        return cnt[0]
+    return {
+        'logdrum': lambda f, vel=0.3: p_island_log(f, vel * _C7_K['log']),
+        'balafon': lambda f, vel=0.3: p_balafon(f, vel * _C7_K['bal']),
+        'berimbau': lambda f, vel=0.3, kind='open': p_berimbau(kind, f, vel * _C7_K['ber']),
+        'bone_rattle': lambda vel=0.1, dur=0.14: p_bone_rattle(vel * _C7_K['bone'], seed()),
+        'stomp': lambda vel=0.4: p_stomp(vel * _C7_K['stomp'], seed()),
+        'clap': lambda vel=0.2: p_warrior_clap(vel * _C7_K['clap'], seed()),
+        'didgeridoo': lambda f, dur, vel=0.3, rate=2.0, depth=1.0: v_didgeridoo(f, dur, vel * _C7_K['didg'] * 0.7, seed()),   # うねりは浅く・少し小さく
+    }
+
+
+def _c7_name(ch):
+    """前の曲の和音（音名の組）→ 和音の名前（'E2','G2','B2' → 'Em'）"""
+    r = hz(ch[0]); t = round(12 * np.log2(hz(ch[1]) / r)) % 12
+    nm = ch[0][:-1]
+    return nm + ('m' if t == 3 else 'dim' if t == 3 and False else '')
+
+
+def _c7_old(name, plan, bpm, beats, layer, db=-5.0, p=None):
+    """前の曲を新しい楽器で書き出し、新しい音の層（layer）を同じ長さで重ねる"""
+    import make_bgm as OB
+    sw = _c7_swap(); saved = {k: getattr(OB, k) for k in sw}
+    try:
+        for k, v in sw.items(): setattr(OB, k, v)
+        xo = OB.SONGS[name]()
+    finally:
+        for k, v in saved.items(): setattr(OB, k, v)
+    prog = [_c7_name(ch) for ch in plan]
+    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.1)); cfg.update(p or {})
+    m, xl = image(bpm, beats, prog, [], cfg, lambda m_, b, st, cf, cn: layer(m_, b, st, plan[b], cn))
+    n = min(len(xo), len(xl)); xo = xo[:n]; xl = xl[:n]
+    lo = sfxlib.loudness(xo.mean(1), win=0.4, phone=True); ll = sfxlib.loudness(xl.mean(1), win=0.4, phone=True)
+    g = 10 ** ((lo + db - ll) / 20)
+    return m, xo + xl * g
 
 
 @song('bgm_battle_ch7_beach')
 def bgm_battle_ch7_beach(p=None):
-    """棍棒の戦士（7章ステージ1・流刑の浜）：ホの短い五音・荒々しい4拍子・144・36小節（60秒）。2026-11-13 作り直し（イメージ B の旋律と楽器に、前の曲のリズム）。
-    前の浜のリズム：足踏み2つ→手拍子→足踏み2つ、割れ目太鼓が投げた石のように高く跳ね、弓の弦が細かく刻む。
-    上陸 1〜4（法螺貝）→ 呼びかけ 5〜12（長の呼びかけに皆が応え、木琴が旋律）→ 浜の戦い 13〜20（掛け声が太く、水の瓢箪太鼓）→ 波間 21〜24（引く）→ 棍棒の戦士 25〜36（全員で・手拍子が増える）"""
-    prog = ['Em', 'Em', 'C', 'B7'] + C7_PROG + C7_PROG + ['C', 'D', 'C', 'B7'] + C7_PROG + ['Em', 'G', 'D', 'B7']
-    mel = C7_MEL
+    """棍棒の戦士（7章ステージ1・流刑の浜）：ホの短い五音・荒々しい4拍子・144・36小節。2026-11-13 作り直し：前の曲を7割（旋律・和音・区切り・リズムはそのまま）、楽器を7章の新しい楽器に、3割の新しい音を重ねる。
+    前の曲：足踏み2つとクラップが砂を揺らし、割れ目太鼓が投げた石のように高く飛び、弓の弦が刻み、木琴が太く打ち鳴らす旋律。1〜4 前奏 → 5〜12 木琴の旋律 → 13〜16 弓の弦が低く旋律 → 17〜24 旋律を木琴の上下と弓の弦で → 25〜28 戦士の掛け声 → 29〜36 頂点
+    新しい音：上陸と掛け声と頂点の頭に法螺貝、掛け声の区切りで戦士たちが「ハッ！」と声で答える、頂点に皮の大太鼓、17〜24 に水の瓢箪太鼓"""
+    import make_bgm as OB
+    plan = OB.BEACH_PROG * 6 + OB.BEACH_BRIDGE + OB.BEACH_PROG * 2
 
-    def extra(m, b, st, cf, cn):
-        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3 if b < 24 else 4
-        if sec == 3:
-            for q in (0, 1, 3): m.add('fx', st + q, p_stomp(0.45, b * 4 + q), pan=0.0)
-            for q, f in ((0, 1.0), (0.75, 1.0), (1.5, 1.5), (3, 1.0)): m.add('fx', st + q, p_island_log(chord(cn, 2)[0] * 2 * f, 0.36), pan=-0.3)
-            m.add('orgd', st, p_bamboo_stamp(chord(cn, 2)[0], 0.45), pan=-0.1)
-        else: _c7_beach_groove(m, st, cn, sec == 4, 0.85 if sec == 0 else 1.0)
-        if b % 2 == 0: m.add('org1', st, v_didgeridoo(hz('E2'), 7.8 * m.beat, 0.22, b), pan=0.0)
-        if sec in (2, 4): m.add('fx', st, p_bone_hide_drum(0.4), pan=0.0)
-        if sec == 2:
-            for q in (0, 1.5, 3): m.add('fx', st + q, p_water_gourd(0.35), pan=-0.15)
-        if b in (0, 2, 24, 32): m.add('lead', st, v_island_conch(hz('B3'), 3.6 * m.beat, 0.45), pan=0.0)
-        if b in (3, 11, 19, 35):
-            for i in range(8): m.add('fx', st + 2 + i * 0.25, p_island_log(hz('E3'), 0.2 + 0.04 * i), pan=0.2)
-        if sec == 1: _c7_call(m, st, cn, 1.0, b)
-        if b == 0:
-            for q, nn, l in mel: _c7_tune(m, 16 + q, hz(nn), l, 0.9, False)
-            for q, nn, l in mel: _c7_tune(m, 48 + q, hz(nn), l, 1.0)
-            for q, nn, l in mel: _c7_tune(m, 96 + q, hz(nn), l, 1.15)
-            for q, nn, l in ((128, 'E5', 4), (132, 'D5', 4), (136, 'B4', 4), (140, 'F#4', 4)): _c7_tune(m, q, hz(nn), l, 1.1)
+    def layer(m, b, st, ch, cn):
+        r = hz(ch[0])
+        if b in (0, 24, 28): m.add('lead', st, v_island_conch(r * 2 if r * 2 <= hz('D4') else r, 3.5 * m.beat, 0.55), pan=0.0)
+        if 24 <= b < 28:
+            for q in (2, 3): m.add('org2', st + q, v_warrior_chant(r * 2, 0.4 * m.beat, 0.6, b * 2 + q, 'a'), pan=(-0.2, 0.2)[q % 2])
+        if b >= 28: m.add('fx', st, p_bone_hide_drum(0.6), pan=0.0)
+        if 16 <= b < 24:
+            for q in (0, 1.5, 3): m.add('fx', st + q, p_water_gourd(0.45), pan=-0.15)
 
-    cfg = dict(_C7_CFG); cfg.update(p or {})
-    m, x = image(144, 4, prog, [], cfg, extra)
-    x = _level_soft(m, x, [0, 4, 12, 20, 24])
-    return m, _section_gain(m, x, [(20, 24, -1.5)])
-
-
-C7_JUNGLE_PROG = ['Dm', 'G', 'C', 'Dm', 'Am', 'G', 'Dm', 'A7']   # ニのドリア（シ♮）
-C7_JUNGLE_MEL = [(0, 'A4', 1), (1, 'D5', 1), (2, 'F5', 1), (3, 'E5', 1), (4, 'D5', 1.5), (5.5, 'B4', .5), (6, 'G4', 2),
-                 (8, 'C5', 1), (9, 'E5', 1), (10, 'G5', 1), (11, 'E5', 1), (12, 'F5', 2), (14, 'D5', 2),
-                 (16, 'E5', 1), (17, 'C5', 1), (18, 'A4', 2), (20, 'B4', 1), (21, 'D5', 1), (22, 'G5', 1.5), (23.5, 'F5', .5),
-                 (24, 'F5', 1), (25, 'E5', 1), (26, 'D5', 2), (28, 'C#5', 2), (30, 'E5', 1), (31, 'A4', 1)]   # 密林の旋律
-C7_JUNGLE_OST = ['D4', 'A4', 'F4', 'C5', 'A4', 'F4', 'E4', 'A4']   # 前の曲の、木琴の回る音型
+    return _c7_old('bgm_battle_ch7_beach', plan, 144, 4, layer, -5.0, p)
 
 
 @song('bgm_battle_ch7_jungle')
 def bgm_battle_ch7_jungle(p=None):
-    """密林の合図（7章ステージ2〜4・8：密林の入口・瘴気の湿地・大顎の川・毒沼の奥）：ニのドリア・進む4拍子・126・32小節（約61秒）。2026-11-13 作り直し（イメージ A の旋律と楽器に、前の曲のリズム）。
-    前の密林のリズム：木琴が8分で同じ音型を回し、割れ目太鼓が右の木々の奥から呼び（1・2.5・3拍）、左から答える（3.5・4・4.5拍）。足踏みが1・3拍。水の瓢箪太鼓がしずくのように。
-    分け入る 1〜4 → 合図 5〜12（木琴が旋律）→ 追う 13〜20（掛け声と法螺貝・弓の弦・手拍子）→ 霧 21〜24（引く：音型が薄く）→ 25〜32 頂（全員で）"""
-    prog = ['Dm', 'Dm', 'G', 'A7'] + C7_JUNGLE_PROG * 2 + ['Am', 'G', 'C', 'A7'] + C7_JUNGLE_PROG
-    mel = C7_JUNGLE_MEL
+    """密林の合図（7章ステージ2〜4・8：密林の入口・瘴気の湿地・大顎の川・毒沼の奥）：ニのドリア・進む4拍子・126・32小節。2026-11-13 作り直し：前の曲を7割、楽器を新しく、3割の新しい音。
+    前の曲：木琴が細かく同じ音型を回し、割れ目太鼓が左右の木々の奥から呼び交わす。1〜4 前奏 → 5〜12 弓の弦が低く旋律 → 13〜16 瘴気の湿地（霧）→ 17〜24 木琴が高く旋律 → 25〜32
+    新しい音：水の瓢箪太鼓がしずくのように、湿地で戦士たちの低い「ウー」、霧が晴れる所に法螺貝、後半に種の振り筒"""
+    import make_bgm as OB
+    plan = OB.JUNGLE_PROG * 3 + OB.JUNGLE_SWAMP + OB.JUNGLE_PROG * 4
 
-    def extra(m, b, st, cf, cn):
-        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3 if b < 24 else 4
-        r = chord(cn, 3)[0]; sh = r / hz('D3')
-        ost = 0.6 if sec == 3 else 1.0
-        for i, nn in enumerate(C7_JUNGLE_OST):
-            f = hz(nn) * sh
-            while f > hz('C5'): f /= 2
-            m.add('pluck', st + i * 0.5, p_balafon(f, (0.26 if i % 2 else 0.32) * ost), pan=-0.2)
-        if sec != 3:
-            for q, ff in ((0, 1.0), (1.5, 1.0), (2, 1.33)): m.add('fx', st + q, p_island_log(r * ff, 0.45), pan=0.3)   # 右の木々から呼びかけ
-            for q, ff in ((2.5, 1.5), (3, 1.33), (3.5, 1.0)): m.add('fx', st + q, p_island_log(r * ff * (1 if b % 2 else 2), 0.36), pan=-0.3)   # 左から答え
-            m.add('fx', st, p_stomp(0.45, b * 2), pan=0.0); m.add('fx', st + 2, p_stomp(0.38, b * 2 + 1), pan=0.0)
-        if sec in (2, 4):
-            for q in (1, 3): m.add('fx', st + q, p_warrior_clap(0.35, b * 2 + q), pan=0.1)
-        m.add('orgd', st, p_bamboo_stamp(chord(cn, 2)[0], 0.5), pan=-0.1); m.add('orgd', st + 2.5, p_bamboo_stamp(chord(cn, 2)[2], 0.38), pan=-0.1)
-        if b % 4 == 3: m.add('fx', st + 1, p_water_gourd(0.4), pan=-0.2)
-        if b % 4 == 1: m.add('fx', st + 2.5, p_water_gourd(0.3), pan=0.2)
-        if b % 2 == 0: m.add('org1', st, v_didgeridoo(hz('D2'), 7.8 * m.beat, 0.22 if sec != 3 else 0.3, b), pan=0.0)
-        if sec == 2:
-            for q, kd in ((0, 'open'), (1, 'mute'), (1.5, 'mute'), (2, 'press'), (3, 'open')): m.add('pluck', st + q, p_berimbau(kd, hz('D2'), 0.42), pan=0.3)
-            if b % 4 == 0: m.add('lead', st, v_island_conch(hz('A3'), 3.6 * m.beat, 0.4), pan=-0.1)
-        if b in (3, 11, 19, 31):
-            for i in range(8): m.add('fx', st + 2 + i * 0.25, p_island_log(hz('D3'), 0.2 + 0.04 * i), pan=0.2)
-        if b == 0:
-            for q, nn, l in mel: _c7_tune(m, 16 + q, hz(nn), l, 1.0, False)
-            for q, nn, l in mel: _c7_tune(m, 48 + q, hz(nn), l, 1.1)
-            for q, nn, l in mel: _c7_tune(m, 96 + q, hz(nn), l, 1.15)
+    def layer(m, b, st, ch, cn):
+        r = hz(ch[0])
+        if b % 2 == 1: m.add('fx', st + 2.5, p_water_gourd(0.4), pan=(-0.2, 0.2)[b // 2 % 2])
+        if 12 <= b < 16: m.add('org2', st, v_warrior_chant(r, 3.8 * m.beat, 0.5, b, 'u'), pan=0.0)
+        if b in (16, 24): m.add('lead', st, v_island_conch(r, 3.5 * m.beat, 0.5), pan=0.0)
+        if b >= 16:
+            for i in range(8): m.add('fx', st + i * 0.5, p_seed_shaker(0.3 if i % 2 else 0.2, b * 8 + i), pan=0.35)
 
-    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.15)); cfg.update(p or {})
-    m, x = image(126, 4, prog, [], cfg, extra)
-    x = _level_soft(m, x, [0, 4, 12, 20, 24])
-    return m, _section_gain(m, x, [(20, 24, -1.5)])
+    return _c7_old('bgm_battle_ch7_jungle', plan, 126, 4, layer, -6.0, p)
 
 
 @song('bgm_battle_ch7')
 def bgm_battle_ch7(p=None):
-    """族長たちの広場（7章の基本の曲：ステージ5・11・12 戦士の村・族長たちの広場・対等の卓）：イの短い五音・堂々とした12拍の刻み（12/8・8分＝324）・26小節（約58秒）。2026-11-13 作り直し（イメージ B の旋律と呼びかけに、前の曲のリズム）。
-    前の村のリズム：割れ目太鼓が3と2の重なる12拍の決まった刻み、足踏みが4つ（1・3つ目が強い）、手拍子が2つ。木琴の打ち鳴らす合図。
-    合図 1〜2 → 族長の呼びかけ 3〜10（長が呼び、皆が応える）→ 戦士の輪 11〜18（木琴の旋律と掛け声・水の瓢箪太鼓と竹の打ち筒）→ 対等の卓 19〜22（張りつめる：木琴が同じ音を打ち続け、太鼓が強く）→ 23〜26 全員で"""
-    P = [_tpc(c, 5) for c in C7_PROG]
-    prog = ['Am', 'F'] + P + P + ['F', 'G', 'F', 'E7'] + P[:4]
-    mel = [(q * 3, nn if hz(nn) <= hz('G5') else _tpn(nn, -12), l * 3) for q, nn, l in _tp(C7_MEL, 5)]
+    """族長たちの広場（7章の基本の曲：ステージ5・11・12 戦士の村・族長たちの広場・対等の卓）：イの短い五音・堂々とした12拍の刻み（12/8・8分＝324）・28小節。2026-11-13 作り直し：前の曲を7割、楽器を新しく、3割の新しい音。
+    前の曲：割れ目太鼓が3と2の重なる12拍の刻み、足踏み4つ。1〜2 前奏（木琴の合図）→ 3〜6 呼びかけと答え → 7〜10 一緒に → 11〜14 弓の弦が語る → 15〜18 高い呼びかけと答え → 19〜22 対等の卓（張りつめ）→ 23〜28
+    新しい音：呼びかけと答えに戦士たちの声の応え、頭と終わりに法螺貝、対等の卓に皮の大太鼓"""
+    import make_bgm as OB
+    plan = (OB.VIL_PROG[:2] + OB.VIL_PROG * 3 + [OB.VIL_PROG[k] for k in (2, 3, 0, 0)] + OB.VIL_PROG + OB.VIL_TENSE + OB.VIL_PROG + OB.VIL_PROG[2:])[:28]
 
-    def extra(m, b, st, cf, cn):
-        sec = 0 if b < 2 else 1 if b < 10 else 2 if b < 18 else 3 if b < 22 else 4
-        r = chord(cn, 2)[0]; tense = sec == 3
-        for q in C7_BELL: m.add('fx', st + q, p_island_log(r * 2 * (1.5 if q in (4, 9) else 1), 0.42 if tense else 0.34), pan=-0.3)
-        for q in (0, 3, 6, 9): m.add('fx', st + q, p_stomp(0.58 if q in (0, 6) else 0.44, b * 4 + q), pan=0.0)
-        for q in (3, 9): m.add('fx', st + q, p_warrior_clap(0.42, b * 2 + q), pan=0.15)
-        m.add('orgd', st, p_bamboo_stamp(r, 0.5), pan=-0.1); m.add('orgd', st + 6, p_bamboo_stamp(chord(cn, 2)[2], 0.4), pan=-0.1)
-        if b % 2 == 0: m.add('org1', st, v_didgeridoo(r, 23.5 * m.beat, 0.22, b), pan=0.0)
-        if sec in (0, 4) and b % 2 == 0:   # 木琴の打ち鳴らす合図
-            for q in (0, 3, 6, 8, 9): m.add('lead', st + q, p_balafon(r * 4 * (1.5 if q == 8 else 1), 0.55 if q in (0, 6) else 0.42), pan=0.1)
-            for q in (1, 7): m.add('pluck', st + q, p_berimbau('open', r, 0.42), pan=-0.2)
-        if tense:
-            for i in range(12): m.add('pluck', st + i, p_balafon(chord(cn, 4)[0], 0.3 if i % 3 == 0 else 0.2), pan=0.25)
-            m.add('fx', st, p_bone_hide_drum(0.55), pan=0.0); m.add('fx', st + 6, p_bone_hide_drum(0.45), pan=0.0)
-        if sec == 2:
-            for q in (0, 4.5, 9): m.add('fx', st + q, p_water_gourd(0.38), pan=-0.1)
-        if b in (0, 22): m.add('lead', st, v_island_conch(hz('E4'), 10 * m.beat, 0.45), pan=0.0)
-        if b in (1, 9, 17, 25):
-            for i in range(6): m.add('fx', st + 6 + i, p_island_log(hz('A2'), 0.2 + 0.05 * i), pan=0.2)
-        if sec == 1 or sec == 4:   # 長の呼びかけと皆の応え（12/8）
-            f = chord(cn, 3)[0]
-            m.add('org2', st, v_warrior_chant(f, 4.2 * m.beat, 0.55, b, 'a'), pan=-0.2)
-            for k, (dq, ff) in enumerate(((6, f), (7.5, f), (9, chord(cn, 3)[2]))): m.add('org2', st + dq, v_warrior_chant(ff, 1.2 * m.beat, 0.5, b * 7 + k, 'o'), pan=0.25)
-        if b == 0:
-            for q, nn, l in mel: _c7_tune(m, 24 * 1 + q * 1 + 0 if False else 120 + q, hz(nn), l, 1.1)
+    def layer(m, b, st, ch, cn):
+        r = hz(ch[0])
+        if 2 <= b < 6 or 14 <= b < 18:
+            for k, q in enumerate((6, 7.5, 9)): m.add('org2', st + q, v_warrior_chant(r * 2 * (1.5 if k == 2 else 1), 1.2 * m.beat, 0.55, b * 3 + k, 'o'), pan=(-0.25, 0.0, 0.25)[k])
+        if b in (0, 22): m.add('lead', st, v_island_conch(r * 2, 10 * m.beat, 0.5), pan=0.0)
+        if 18 <= b < 22:
+            for q in (0, 6): m.add('fx', st + q, p_bone_hide_drum(0.55), pan=0.0)
 
-    cfg = dict(_C7_CFG); cfg.update(p or {})
-    m, x = image(324, 12, prog, [], cfg, extra)
-    x = _level_soft(m, x, [0, 2, 10, 18, 22], beats=12)
-    return m, _section_gain(m, x, [(18, 22, -1.0)], beats=12)
-
-
-C7_VOLC_PROG = ['Cm', 'Db', 'Bbm', 'Cm', 'Ab', 'Db', 'Bb', 'Cm']   # ハのフリギア（レ♭）
-C7_VOLC_MEL = [(0, 'G4', 1), (1, 'C5', 1), (2, 'Db5', 1.5), (3.5, 'C5', .5), (4, 'Bb4', 1), (5, 'F4', 1), (6, 'G4', 2),
-               (8, 'Ab4', 1), (9, 'C5', 1), (10, 'F5', 1), (11, 'Eb5', .5), (11.5, 'Db5', .5), (12, 'D5', 1), (13, 'Bb4', 1), (14, 'C5', 2)]   # 火山の旋律（付点4分で数える）
+    return _c7_old('bgm_battle_ch7', plan, 324, 12, layer, -5.0, p)
 
 
 @song('bgm_battle_ch7_volcano')
 def bgm_battle_ch7_volcano(p=None):
-    """溶岩の地響き（7章ステージ6〜7：黒曜の崖・火山の麓）：ハのフリギア・重い6拍子（6/8・8分＝240）・40小節（60秒）。2026-11-13 作り直し（イメージ A の旋律と楽器に、前の曲のリズム）。
-    前の火山のリズム：足踏みが1・4・6つ目、割れ目太鼓が低く 1・3・4・5・6つ目（4つ目は短3度上・6つ目は5度上）、手拍子が4つ目、木琴が地を打つ合図（1・2.5・4・5.5）。
-    地鳴り 1〜8 → 黒曜の崖 9〜16（木琴が旋律）→ 火の山 17〜24（掛け声が太く・弓の弦）→ 溶岩の川 25〜32（引く）→ 33〜40 全員で"""
-    P = C7_VOLC_PROG
-    prog = P + P + P + ['Ab', 'Db', 'Ab', 'Db', 'Bbm', 'Db', 'Bb', 'Cm'] + P
-    mel = [(q * 3, nn, l * 3) for q, nn, l in C7_VOLC_MEL]
+    """溶岩の地響き（7章ステージ6〜7：黒曜の崖・火山の麓）：ハのフリギア・重い6拍子（6/8・8分＝240）・40小節。2026-11-13 作り直し：前の曲を7割、楽器を新しく、3割の新しい音。
+    前の曲：足踏みと割れ目太鼓の低い音が地響きのように、木琴が暗い旋律。1〜4 前奏 → 5〜12 木琴の暗い旋律 → 13〜16 黒曜の崖（弓の弦）→ 17〜24 木琴が高く → 25〜28 噴き上がる溶岩 → 29〜40
+    新しい音：噴き上がる溶岩で戦士たちの低い「ウー」、前奏と頂点の頭に法螺貝、頂点に皮の大太鼓"""
+    import make_bgm as OB
+    V = OB.VOL_PROG
+    plan = V[:4] + V + V[4:] + V + [V[k] for k in (0, 2, 0, 2)] + V + V[4:]
 
-    def extra(m, b, st, cf, cn):
-        sec = b // 8; r = chord(cn, 2)[0]; pull = sec == 3; dv = 0.8 if pull else 1.0
-        m.add('fx', st, p_stomp(0.62 * dv, b), pan=0.0); m.add('fx', st + 3, p_stomp(0.5 * dv, b + 99), pan=0.0); m.add('fx', st + 5, p_stomp(0.34 * dv, b + 199), pan=0.0)
-        for q, ff, v in ((0, 1.0, 0.48), (2, 1.0, 0.32), (3, 1.19, 0.42), (4, 1.0, 0.32), (5, 1.5, 0.28)): m.add('fx', st + q, p_island_log(r * ff, v * dv), pan=-0.2)
-        if not pull: m.add('fx', st + 3, p_warrior_clap(0.38, b), pan=0.15)
-        m.add('fx', st, p_bone_hide_drum(0.45 * dv), pan=0.0)
-        m.add('orgd', st, p_bamboo_stamp(r, 0.5), pan=-0.1)
-        if sec in (0, 4) or b % 2 == 0:   # 木琴が地を打つ合図
-            for q, v in ((0, 0.5), (1.5, 0.34), (3, 0.44), (4.5, 0.34)): m.add('pluck', st + q, p_balafon(r * 2 * (1.19 if q == 3 else 1), v * (0.7 if sec in (1, 2) else 1.0)), pan=0.1)
-        if b % 4 == 0: m.add('org1', st, v_didgeridoo(hz('C2'), 23.5 * m.beat, 0.22, b), pan=0.0)
-        if sec in (0, 3): m.add('org2', st, v_warrior_chant(chord(cn, 3)[0], 5.6 * m.beat, 0.45, b, 'u'), pan=0.0); m.add('org2', st, v_warrior_chant(chord(cn, 3)[2], 5.6 * m.beat, 0.35, b + 50, 'u'), pan=0.3)
-        if sec == 2:
-            for q, kd in ((0, 'open'), (2, 'mute'), (3, 'press'), (5, 'mute')): m.add('pluck', st + q, p_berimbau(kd, hz('C2'), 0.42), pan=0.3)
-        if b in (0, 4, 32, 36): m.add('lead', st, v_island_conch(hz('G3'), 5.5 * m.beat, 0.45), pan=0.0)
-        if b in (7, 15, 23, 31, 39):
-            for i in range(6): m.add('fx', st + i * 0.5 + 3, p_bone_hide_drum(0.2 + 0.05 * i), pan=0.1)
-        if b == 0:
-            for q, nn, l in mel: _c7_tune(m, 48 + q, hz(nn), l, 1.0, False); _c7_tune(m, 96 + q, hz(nn), l, 1.0, False)
-            for q, nn, l in mel: _c7_tune(m, 96 + q + 48, hz(nn), l, 1.1); _c7_tune(m, 96 + q + 96, hz(nn), l, 1.1)
-            for q, nn, l in mel: _c7_tune(m, 192 + q, hz(nn), l, 1.2); _c7_tune(m, 192 + q + 48, hz(nn), l, 1.2)
+    def layer(m, b, st, ch, cn):
+        r = hz(ch[0])
+        if 24 <= b < 28: m.add('org2', st, v_warrior_chant(r, 5.6 * m.beat, 0.5, b, 'u'), pan=0.0); m.add('org2', st, v_warrior_chant(hz(ch[2]), 5.6 * m.beat, 0.38, b + 50, 'u'), pan=0.3)
+        if b in (0, 28): m.add('lead', st, v_island_conch(r, 5.5 * m.beat, 0.5), pan=0.0)
+        if b >= 28: m.add('fx', st, p_bone_hide_drum(0.55), pan=0.0)
 
-    cfg = dict(_C7_CFG); cfg.update(p or {})
-    m, x = image(240, 6, prog, [], cfg, extra)
-    x = _level_soft(m, x, [0, 8, 16, 24, 32], beats=6)
-    return m, _section_gain(m, x, [(24, 32, -1.5)], beats=6)
-
-
-C7_PRISON_CALL = [(0, 'G3', 1), (1, 'Bb3', 1), (2, 'C4', 1.5), (3.5, 'Bb3', .5), (4, 'A3', 2), (6, 'G3', 2)]   # 労働歌の呼びかけ（2小節）
-C7_PRISON_ANS = [(0, 'D4', 1), (1, 'C4', 1), (2, 'Bb3', 2), (4, 'A3', 1), (5, 'Bb3', .5), (5.5, 'A3', .5), (6, 'G3', 2)]   # 皆の応え（2小節）
+    return _c7_old('bgm_battle_ch7_volcano', plan, 240, 6, layer, -5.0, p)
 
 
 @song('bgm_battle_ch7_prison')
 def bgm_battle_ch7_prison(p=None):
-    """石切りの労働歌（7章ステージ9〜10：囚人の採石場・監獄の跡）：トの短調・重い4拍子・112・28小節（60秒）。2026-11-13 作り直し（イメージ A の楽器と労働歌に、前の曲のリズム）。
-    前の採石場のリズム：2拍目と4拍目に割れ目太鼓が石を打つ槌（低い音と2.5倍の音）、足踏みが1・3拍、竹の打ち筒が毎拍。偶数の小節は弓の弦が呼びかけ（駆け上がる5つ）、奇数の小節は皆が足踏みと手拍子で答える。
-    石切り場 1〜4 → 労働歌 5〜12（呼びかけと応え）→ 木琴が加わる 13〜20 → 石を運ぶ 21〜24（引く：手拍子が毎小節）→ 25〜28 全員で"""
-    U = ['Gm', 'Gm', 'Cm', 'D', 'Gm', 'Eb', 'Cm', 'D']
-    prog = ['Gm', 'Gm', 'Cm', 'D'] + U + U + ['Eb', 'Cm', 'Eb', 'D'] + U[:4]
+    """石切りの労働歌（7章ステージ9〜10：囚人の採石場・監獄の跡）：トの短調・重い4拍子・112・28小節。2026-11-13 作り直し：前の曲を7割、楽器を新しく、3割の新しい音。
+    前の曲：2拍目と4拍目に割れ目太鼓が石を打つ槌、足踏みが重い。弓の弦が呼びかけると、皆が足踏みとクラップで答える労働歌。1〜4 前奏 → 5〜8 低い木琴の旋律 → 9〜12 → 13〜16 石を運ぶ → 17〜20 → 21〜24 頂点 → 25〜28
+    新しい音：皆の答えの小節で戦士たちが声でも「ハッ！」と答える、石を運ぶ所で低い「ウー」、頂点に皮の大太鼓"""
+    import make_bgm as OB
+    plan = OB.PRI_PROG * 3 + OB.PRI_HAUL + OB.PRI_PROG * 3
 
-    def extra(m, b, st, cf, cn):
-        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3 if b < 24 else 4
-        r = chord(cn, 2)[0]; haul = sec == 3
-        for q in (1, 3): m.add('fx', st + q, p_island_log(r, 0.5), pan=0.3); m.add('fx', st + q, p_island_log(r * 2.5, 0.26), pan=0.3)   # 石を打つ槌
-        m.add('fx', st, p_stomp(0.62, b * 4), pan=0.0); m.add('fx', st + 2, p_stomp(0.5, b * 4 + 2), pan=0.0)
-        for q in range(4): m.add('orgd', st + q, p_bamboo_stamp(r * (1.5 if q == 2 else 1), 0.5 if q == 0 else 0.38), pan=-0.1)
-        if not haul:
-            if b % 2 == 0:   # 弓の弦の呼びかけ
-                for q, ff in ((0, 1.0), (0.5, 1.2), (1, 1.33), (1.5, 1.5), (2, 1.33)): m.add('pluck', st + q, p_berimbau('open', r * ff, 0.48), pan=-0.2)
-            else:   # 皆の答え
-                for q in (0, 0.5, 1.5): m.add('fx', st + q, p_stomp(0.46, b * 4 + int(q * 2) + 50), pan=0.0)
-                for q in (1, 2, 3): m.add('fx', st + q, p_warrior_clap(0.4, b * 3 + q), pan=0.1)
-        else:
-            for q in (1, 3): m.add('fx', st + q, p_warrior_clap(0.38, b * 2 + q), pan=0.1)
-        m.add('fx', st, p_bone_hide_drum(0.42), pan=0.0)
-        if b % 2 == 0: m.add('org1', st, v_didgeridoo(hz('G2'), 7.8 * m.beat, 0.2, b), pan=0.0)
-        if b in (3, 11, 19, 27):
-            for i in range(8): m.add('fx', st + 2 + i * 0.25, p_island_log(hz('G2'), 0.2 + 0.04 * i), pan=0.2)
-        if b == 0:
-            for base in (16, 32, 48, 64, 96):
-                k = 1.0 if base < 48 else 1.1
-                for q, nn, l in C7_PRISON_CALL: m.add('org2', base + q, v_warrior_chant(hz(nn), l * m.beat * 0.9, 0.55 * k, base + int(q * 2), 'a'), pan=-0.25)
-                for q, nn, l in C7_PRISON_ANS:
-                    for pn, sd in ((0.2, 0), (0.45, 1)): m.add('org2', base + 8 + q, v_warrior_chant(hz(nn), l * m.beat * 0.9, 0.42 * k, base * 3 + int(q * 2) + sd, 'o'), pan=pn)
-                    if base >= 48: m.add('lead', base + 8 + q, p_balafon(hz(nn) * 2, 0.36), pan=0.1)
-            for q, nn, l in ((80, 'G4', 4), (84, 'Eb4', 4), (88, 'G4', 4), (92, 'F#4', 4)): m.add('lead', q, p_balafon(hz(nn), 0.38), pan=0.1); m.add('org2', q, v_warrior_chant(hz(nn) / 2, l * m.beat * 0.9, 0.4, q, 'u'), pan=0.0)
+    def layer(m, b, st, ch, cn):
+        r = hz(ch[0])
+        if b % 2 == 1 and not 12 <= b < 16:
+            for q in (1, 2, 3): m.add('org2', st + q, v_warrior_chant(r * 2, 0.35 * m.beat, 0.5, b * 3 + q, 'a'), pan=(-0.2, 0.0, 0.2)[q - 1])
+        if 12 <= b < 16: m.add('org2', st, v_warrior_chant(r, 3.8 * m.beat, 0.5, b, 'u'), pan=0.0)
+        if 20 <= b < 24: m.add('fx', st, p_bone_hide_drum(0.55), pan=0.0)
 
-    cfg = dict(_C7_CFG); cfg.update(p or {})
-    m, x = image(112, 4, prog, [], cfg, extra)
-    x = _level_soft(m, x, [0, 4, 12, 20, 24], limit=3.0)
-    return m, _section_gain(m, x, [(20, 24, -1.0)])
+    return _c7_old('bgm_battle_ch7_prison', plan, 112, 4, layer, -5.0, p)
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
