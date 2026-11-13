@@ -143,6 +143,11 @@ public class LazyGrid : MonoBehaviour
             bool visible = p.y - h <= top && p.y + h >= bottom;
             if (visible && s.card == null) Build(s);
             else if (!visible && s.card != null) Recycle(s);
+            else if (s.card != null)
+            {
+                RectTransform rt = (RectTransform)s.card.transform;
+                if (rt.sizeDelta != s.rect.rect.size) Fit(rt, s.rect);   // 升の大きさが変わった（画面の向きなど）
+            }
         }
     }
 
@@ -159,12 +164,21 @@ public class LazyGrid : MonoBehaviour
         if (card == null) return;
         RectTransform rt = (RectTransform)card.transform;
         rt.SetParent(s.rect, false);
-        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
-        rt.localScale = Vector3.one;
+        Fit(rt, s.rect);
         card.SetActive(true);
         s.card = card;
         s.setup?.Invoke(card);
         if (s.pending != null) { foreach (Action<GameObject> a in s.pending) a(card); s.pending = null; }
+    }
+
+    // ★ 升と同じ大きさを sizeDelta で与える（伸ばす形だと sizeDelta が 0 になり、大きさを sizeDelta から読む札の飾りが崩れた）
+    static void Fit(RectTransform rt, RectTransform slot)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = slot.rect.size;
+        rt.localScale = Vector3.one;
     }
 
     void Recycle(Slot s)
