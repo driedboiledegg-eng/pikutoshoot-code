@@ -11361,6 +11361,79 @@ def sketch_ch3_foreman_c(p=None):
     return image(300, 12, prog, [], cfg, extra2)
 
 
+@song('bgm_boss_ch3_s4')
+def bgm_boss_ch3_s4(p=None):
+    """号令と一撃（3章ステージ4・第一坑道のボス「鉱山の親方」）：イの短調→ロの短調・132・4拍子・32小節（約58秒）。試作A から仕上げた（2026-11-12）。
+    開発者「他のボス曲と同じようにボスらしく臨場感を」→ 新しい作り方の空間づくりを入れた：
+      ・前と奥：親方の号令は響きを少なく真ん中の前に（付点8分のピンポン・ディレイで左右へ返る）、太鼓は少し奥、合唱とホルンと角笛は響きを多く奥に
+      ・左右の広がり：つるはしは左、金槌は右、大太鼓は真ん中（3人の協力）。落盤の岩が左・右・真ん中と横切る。後半はシンセの細かい音型が16分で左右に跳ぶ
+      ・呼吸：キックでパッドと低音と残響が沈む（サイドチェイン）
+      ・盛り上がりと引き：前奏で号令だけ → 一人ずつ加わる。ブレイクで太鼓が抜け、遠くの号令と角笛だけ。太鼓とティンパニの連打で次へ（3章はライザーを使わない）。区切りの頭に大地砕き
+    【進行と感情】
+      号令 1〜4     親方の号令だけ → キックと大太鼓 → つるはし → 3人の打ち。皆の「ヘイ！」
+      行進 5〜12    i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）：毎拍の行進、旋律は合唱・ホルン・低い角笛の3つ。4小節ごとに大地砕き、句の終わりに大落盤
+      地鳴り 13〜16 ♭VImaj7–iv7–♭VII–V7/v（ブレイク）：太鼓が抜け、低い角笛の長い和音、坑道の奥から号令がこだまする。遠くで岩が落ちる
+      行進 17〜24   1音上（ロの短調）。シンセの細かい音型が加わる
+      頂 25〜32     ロの短調で、合唱が5声で旋律を全部、金管の和音、大落盤が2小節ごと。E7（イの短調の V）で頭へ
+    【この親方だけの楽器】大地砕きの戦鎚・落盤の岩・親方の号令"""
+    import make_bgm as OB
+    P = list(P_AMIN)
+    P2 = [_tpc(c, 2) for c in P]
+    prog = ['Am', 'Am', 'Bb', 'E7'] + P + ['Fmaj7', 'Dm7', 'G', 'F#7'] + P2 + P2[:7] + ['E7']
+    mel = [(16 + q, nn, l) for q, nn, l in C3F_MEL] + [(64 + q, _tpn(nn, 2), l) for q, nn, l in C3F_MEL]
+    climax = [(96 + q, _tpn(nn, 2), l) for q, nn, l in C3F_MEL if q < 28] + [(124, 'G#3', 2), (126, 'B3', 2)]
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 16 else 3 if b < 24 else 4
+        root = chord(cn, 2)[0]
+        up = 0 if b < 16 else 2
+        march = sec in (1, 3, 4)
+        # 太鼓（前奏で一人ずつ・ブレイクで抜ける）
+        if march or (sec == 0 and b >= 1):
+            for q in range(4): m.kick('kick', st + q, d_kick(0.85 if q % 2 == 0 else 0.7)); m.add('orgd', st + q, p_mountain_drum(0.5 if q % 2 == 0 else 0.35), pan=0.0)
+        if march or (sec == 0 and b >= 2):
+            for q in (0.5, 1.5, 2.5, 3.5): m.add('orgd', st + q, p_pick(0.3), pan=-0.75)
+        if march or b == 3:
+            for q in (0.75, 1.75, 2.75, 3.75): m.add('orgd', st + q, p_hammer(0.18), pan=0.75)
+        if march: m.add('fx', st, OB.timpani(root, 0.3), pan=0.0)
+        # 大地砕き（区切りの頭と4小節ごと）・大落盤（句の終わり、頂では2小節ごと）
+        if b % 4 == 0 and sec != 2: m.add('fx', st, p_earth_hammer(0.9 if b in (0, 4, 16, 24) else 0.75), pan=0.0)
+        if march and (b % 4 == 3 or (sec == 4 and b % 2 == 1)) and b != 31: _rockfall(m, st + 2, 0.9 if sec == 4 else 0.8)
+        # ブレイク：遠くの岩と、低い角笛の長い和音
+        if sec == 2:
+            m.add('org2', st, v_deep_horn(cf[0], 3.8 * m.beat, 0.55), pan=0.0); m.add('org2', st, OB.horns(cf[1] * 2, 3.8 * m.beat, 0.2), pan=0.3)
+            if b in (12, 14): m.add('fx', st + 2.5, p_boulder(0.35, 36), pan=(-0.7, 0.7)[b // 2 % 2])
+            if b == 15:
+                for i in range(8): m.add('fx', st + 2 + i * 0.25, OB.timpani(root, 0.08 + 0.04 * i))
+                _c3_roll(m, st, 2, 8, 0.6)
+        if b in (3, 23): _c3_roll(m, st, 2, 8, 0.6)
+        # 親方の号令（前・ディレイで左右へ）と皆の応え「ヘイ！」（奥）
+        if sec == 2:
+            if b % 2 == 0:
+                for q, nn, l, vw in C3F_CMD: m.add('lead', st + q, v_foreman(hz(nn), l * m.beat * 0.9, 0.5, vw), pan=0.0)
+            else: harm_dwarf5(m, 'org2', st + 3, chord(cn)[0], chord(cn), 0.45 * m.beat, 0.4, 'e', True)
+        elif b % 2 == 0:
+            for q, nn, l, vw in C3F_CMD: m.add('lead', st + 2 + q, v_foreman(hz(_tpn(nn, up)), l * m.beat * 0.9, 0.7, vw), pan=0.0)
+        elif sec > 0 or b == 3: harm_dwarf5(m, 'org2', st + 3, chord(cn)[0], chord(cn), 0.45 * m.beat, 0.7, 'e', True)
+        # シンセの細かい音型（左右に跳ぶ）
+        if sec >= 3:
+            for i in range(16): m.add('pluck', st + i * 0.25, v_pluck(cf[(0, 1, 2, 1)[i % 4]] * 4, 0.55 if i % 4 == 0 else 0.35, 0.5), pan=-0.6 if i % 2 else 0.6)
+        # 頂：金管の和音
+        if sec == 4 and b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.3)
+        if b == 0:
+            for q, nn, l in mel: double(m, q, hz(nn), l)
+            for q, nn, l in climax:
+                _foreman_layers(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.15)
+                harm_dwarf5(m, 'org1', q, hz(nn) * 2 if hz(nn) * 2 <= hz('E4') else hz(nn), chord(prog[int(q // 4)]), l * m.beat * 0.95, 0.4, 'o')
+
+    def double(m, q, f, l): _foreman_layers(m, q, f, l, chord(prog[int(q // 4)]), 1.0)
+    cfg = dict(padwave='saw', padcut=1100, pad=0.3, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.3, bass_pat=[(q, 0.9, 1) for q in range(4)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.4, 4000), rev_level=1.7, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.6, pluck=0.34, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(132, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 16, 24])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
