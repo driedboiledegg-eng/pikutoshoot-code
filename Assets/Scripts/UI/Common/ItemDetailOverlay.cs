@@ -34,6 +34,7 @@ public class ItemDetailOverlay : MonoBehaviour
 
         ItemDetailOverlay o = panel.GetComponent<ItemDetailOverlay>();
         if (o == null) o = panel.gameObject.AddComponent<ItemDetailOverlay>();
+        Returner.Ensure();   // ★ 2026-11-13 戻す係は開く時に作る（閉じる時に作るとシーンを閉じる最中に物を作る警告が出た）
         if (!o.lifted)
         {
             o.homeParent = panel.transform.parent;
@@ -108,13 +109,16 @@ public class ItemDetailOverlay : MonoBehaviour
     {
         ItemDetailOverlay target;
         static Returner instance;
+        public static void Ensure()
+        {
+            if (instance != null) return;
+            GameObject g = new GameObject("ItemDetailOverlayReturner");
+            instance = g.AddComponent<Returner>();
+            instance.enabled = false;
+        }
         public static void Run(ItemDetailOverlay o)
         {
-            if (instance == null)
-            {
-                GameObject g = new GameObject("ItemDetailOverlayReturner");
-                instance = g.AddComponent<Returner>();
-            }
+            if (instance == null) return;   // シーンが閉じる最中（係も消えている）：戻す必要が無い
             instance.target = o;
             instance.enabled = true;
         }
