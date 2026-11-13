@@ -669,11 +669,12 @@ public class DeathShopPanelUI : MonoBehaviour
         Image countPill = CreateImage(cardRect, new Color(0f, 0f, 0f, 0.3f),
             GeneratedSprites.RoundedRect);
         countPill.type = Image.Type.Sliced;
+        // ★ 2026-11-13 名前の行の右に置いていたので名前が「…」で切れていた。購入ボタンの上（右の列）へ
         RectTransform countRect = countPill.rectTransform;
-        countRect.anchorMin = countRect.anchorMax = new Vector2(1f, 1f);
-        countRect.pivot = new Vector2(1f, 1f);
-        countRect.anchoredPosition = new Vector2(-(buyWidth + 46f), -16f);
-        countRect.sizeDelta = new Vector2(120f, 38f);
+        countRect.anchorMin = countRect.anchorMax = new Vector2(1f, 0.5f);
+        countRect.pivot = new Vector2(0.5f, 0.5f);
+        countRect.anchoredPosition = new Vector2(-24f - buyWidth / 2f, 86f);
+        countRect.sizeDelta = new Vector2(130f, 36f);
 
         TextMeshProUGUI countText = CreateText(countPill.rectTransform, countLabel, 25f,
             new Color(0.78f, 0.74f, 0.92f), TextAlignmentOptions.Center);
@@ -685,13 +686,14 @@ public class DeathShopPanelUI : MonoBehaviour
             isSoldOut ? (art ? new Color(0.25f, 0.22f, 0.24f) : new Color(0.72f, 0.72f, 0.78f)) : textColor,
             TextAlignmentOptions.TopLeft);
         title.textWrappingMode = TextWrappingModes.NoWrap;
-        title.overflowMode = TextOverflowModes.Ellipsis;
+        title.overflowMode = TextOverflowModes.Overflow;
+        title.enableAutoSizing = true; title.fontSizeMin = 24f; title.fontSizeMax = 36f;   // ★ 2026-11-13 全部出す（長い名前は少し小さく）
         RectTransform titleRect = title.rectTransform;
         titleRect.anchorMin = new Vector2(0f, 1f);
         titleRect.anchorMax = new Vector2(1f, 1f);
         titleRect.pivot = new Vector2(0f, 1f);
         titleRect.offsetMin = new Vector2(textLeft, 0f);
-        titleRect.offsetMax = new Vector2(-(buyWidth + 176f), -16f);
+        titleRect.offsetMax = new Vector2(-(buyWidth + 40f), -16f);
         // 1行ぶんより少し高くしておく。ぎりぎりだと文字がまるごと消える
         titleRect.sizeDelta = new Vector2(titleRect.sizeDelta.x, 60f);
 

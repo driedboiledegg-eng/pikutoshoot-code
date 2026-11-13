@@ -648,6 +648,14 @@ public class EnemyController : MonoBehaviour
 
         GameObject coin = Instantiate(goldCoinPrefab, transform.position, Quaternion.identity);
         coin.transform.localScale *= 0.7f;
+        // ★ 2026-11-13 絵をホーム・結果と同じ金貨の印に（Prefab は古いメダルの絵「ゴールド.PNG」のまま。41px の印なので大きさを合わせる）
+        Sprite coinIcon = UIArt.Get("Icons/icon_gold");
+        SpriteRenderer coinSr = coin.GetComponentInChildren<SpriteRenderer>();
+        if (coinIcon != null && coinSr != null)
+        {
+            coinSr.sprite = coinIcon;
+            coin.transform.localScale = Vector3.one * (0.7f / Mathf.Max(0.05f, coinIcon.bounds.size.y));   // 高さ 0.7 に
+        }
 
         DropItem drop = coin.GetComponent<DropItem>();
         if (drop != null)
