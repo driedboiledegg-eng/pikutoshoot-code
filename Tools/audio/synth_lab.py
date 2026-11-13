@@ -12496,6 +12496,62 @@ def sketch_ch4_artillery_c(p=None):
     return image(150, 5, prog, [], cfg, extra)
 
 
+@song('bgm_boss_ch4_s4')
+def bgm_boss_ch4_s4(p=None):
+    """照準と一斉射撃（4章ステージ4・歯車の広場のボス「砲兵隊長」＋砲兵の陣形）：イの短調→ロの短調・150・4拍子・36小節（約58秒）。試作A から仕上げた（2026-11-12）。
+    【ボスの入り】1小節目から全部（倍の速さの軍の小太鼓・歯車の16分・低い大弦の緊張の刻み 3・3・2・照準）が鳴る。道中の「歯車の時計塔」（トの短調・3拍子・144）と拍子も調も違う。一度きりの音は入れない
+    【進行と感情】
+      構え 1〜4      i–i–♭II–V7：陣形の行進、照準が定まり（3小節目）、一斉射撃（4小節目）
+      行進 5〜12     i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）：旋律は蒸気オルガン・ホルン・北のフィドル（1オクターブ上）の3つ。4小節ごとに照準 → 一斉射撃、8小節目に大砲
+      偵察 13〜16    ♭VImaj7–iv7–♭VII–V7/v（ブレイク）：小太鼓が4分に減り、偵察機が左から右へ横切って印を付け、照準が長く定まっていく。フィドルが高く伸ばす。緊張の刻みは小さく続く
+      行進 17〜24    1音上（ロの短調）。フィドルが8分で跳ねる刻みを足す
+      頂 25〜32      ロの短調で、旋律を3つで強く、金管の和音、一斉射撃が2小節ごと
+      砲撃 33〜36    ♭VI–iv–V7–（イの短調の）V7：大砲が毎小節、照準と一斉射撃が重なる。E7 で頭へ
+    【空間】小太鼓と歯車は前で乾いて左右に、長銃は左・真ん中・右と横切る、偵察機は左から右へ、オルガンは真ん中、ホルンは奥、フィドルは右寄りでピンポン・ディレイ。キックでパッドが呼吸する
+    【この隊長だけの楽器】照準・長銃・偵察機・大砲"""
+    P = list(P_AMIN)
+    P2 = [_tpc(c, 2) for c in P]
+    prog = ['Am', 'Am', 'Bb', 'E7'] + P + ['Fmaj7', 'Dm7', 'G', 'F#7'] + P2 + P2[:7] + ['F#7'] + ['Gmaj7', 'Em7', 'F#7', 'E7']
+    mel = [(16 + q, nn, l) for q, nn, l in C4A_MEL] + [(64 + q, _tpn(nn, 2), l) for q, nn, l in C4A_MEL] + [(96 + q, _tpn(nn, 2), l) for q, nn, l in C4A_MEL]
+    held = [(48, 'A5', 4), (52, 'F5', 4), (56, 'D5', 4), (60, 'F#5', 4)]
+    tens = ('Am', 'E7', 'Bm', 'F#7')
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 16 else 3 if b < 24 else 4 if b < 32 else 5
+        brk = sec == 2
+        if brk:
+            m.kick('kick', st, d_kick(0.8))
+            for q in range(4): m.add('fx', st + q, p_field_snare(0.3 if q % 2 else 0.18), pan=-0.1)
+            for i in range(8): m.add('orgd', st + i * 0.5, p_gear(0.14, i % 2 == 1), pan=(-0.3, 0.3)[i % 2])
+            if b % 2 == 0: _drone_pass(m, st, 4, 1.0)
+            if b == 13: m.add('pluck', st, v_lockon(cf[0] * 4, 7.8 * m.beat, 0.4), pan=0.0)
+            if b == 15: _volley(m, st + 2, 1.0); _c3_roll(m, st, 2, 8, 0.5)
+        else:
+            for q in (0, 2): m.kick('kick', st + q, d_kick(0.85))
+            for i in range(16): m.add('fx', st + i * 0.25, p_field_snare(0.42 if i in (4, 12) else 0.2 if i % 2 == 0 else 0.12), pan=-0.1)
+            for i in range(16): m.add('orgd', st + i * 0.25, p_gear(0.2 if i % 4 == 0 else 0.12, i % 2 == 1), pan=(-0.3, 0.3)[i % 2])
+            m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.25))
+            if b % 4 == 2 or sec == 5: m.add('pluck', st, v_lockon(cf[0] * 4, 3.8 * m.beat, 0.4 if sec != 5 else 0.3), pan=0.0)
+            if b % 4 == 3 or (sec == 4 and b % 2 == 1) or sec == 5: _volley(m, st + (0 if sec != 5 else 2), 1.0)
+            if b % 8 == 7 or sec == 5: m.add('fx', st + (3 if sec != 5 else 0), p_cannon(0.6), pan=0.0)
+        _boss_ostinato(m, st, cf, 0.6 if brk else 1.0, cn in tens)
+        if sec >= 3 and not brk:   # フィドルが8分で跳ねる（相対的に高い楽器）
+            t = sorted([f * 4 for f in cf][:4])
+            for i in range(8): m.add('lead', st + i * 0.5, v_frost_fiddle(t[(0, 2, 1, 3, 2, 1, 3, 2)[i] % len(t)], 0.16 * m.beat, 0.18 if i % 2 else 0.24), pan=(-0.45, 0.45)[i % 2])
+        if sec == 4 and b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.3)
+        if sec == 5: m.add('org1', st, v_steam_organ(chord(cn), 3.8 * m.beat, 0.5), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel: _c4b_layers(m, q, hz(nn), l, 1.0 if q < 64 else 1.1 if q < 96 else 1.2)
+            for q, nn, l in held: m.add('lead', q, v_frost_fiddle(hz(nn), l * m.beat * 0.95, 0.4), pan=0.25)
+
+    import make_bgm as OB
+    cfg = dict(padwave='saw', padcut=1000, pad=0.25, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.22, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.4, 4000), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.55, pluck=1.0, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(150, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 4, 12, 16, 24, 32])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
