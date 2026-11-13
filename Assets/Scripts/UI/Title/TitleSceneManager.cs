@@ -54,6 +54,10 @@ public class TitleSceneManager : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     void Start()
 {
+    // ★ 2026-11-13 タイトル画面の曲（bgm_title。無ければホームの曲）。AudioManager が先に別の曲を流していても切り替える
+    if (AudioManager.Instance != null)
+        Sound.PlayBgm(AudioManager.Instance.homeBGM, Sound.BgmTitle, Sound.BgmHome);
+
     // FadePanelのCanvasGroupを自動で探して設定する
     GameObject fadePanel =
         GameObject.Find("FadePanel");

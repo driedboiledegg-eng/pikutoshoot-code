@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using System.Collections;
 
 public class AudioManager : MonoBehaviour
@@ -51,7 +52,29 @@ public class AudioManager : MonoBehaviour
 
     void Start()
     {
-        Sound.PlayBgm(homeBGM, Sound.BgmHome);
+        // ★ 2026-11-13 タイトルのシーン（最初のシーン）ではタイトルの曲（bgm_title。無ければホームの曲）
+        if (SceneManager.GetActiveScene().name == "Title") Sound.PlayBgm(homeBGM, Sound.BgmTitle, Sound.BgmHome);
+        else Sound.PlayBgm(homeBGM, Sound.BgmHome);
+    }
+
+    // ★ 2026-11-13 ストーリーの画面（プロローグなど）の間だけ別の曲を流し、終わったら元の曲（と重ねる音）に戻す
+    AudioClip storyReturnClip, storyReturnLayer;
+
+    public void PlayStoryBGM(AudioClip story)
+    {
+        if (story == null || bgmSource == null) return;
+        if (bgmSource.clip == story && bgmSource.isPlaying) return;
+        storyReturnClip = bgmSource.clip;
+        storyReturnLayer = layerSource != null && layerSource.clip != null ? layerSource.clip : null;
+        PlayBGM(story);
+    }
+
+    public void EndStoryBGM()
+    {
+        if (storyReturnClip == null) return;
+        AudioClip c = storyReturnClip, l = storyReturnLayer;
+        storyReturnClip = null; storyReturnLayer = null;
+        if (l != null) PlayBGMWithLayer(c, l); else PlayBGM(c);
     }
 
     // ===== BGM =====

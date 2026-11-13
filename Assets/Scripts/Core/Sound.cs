@@ -16,6 +16,8 @@ public static class Sound
 {
     // ━━━ BGM ━━━
     public const string BgmHome = "bgm_home";               // ホーム
+    public const string BgmTitle = "bgm_title";             // タイトル画面（2026-11-13。無ければホームの曲）
+    public const string BgmStory = "bgm_story";             // ストーリーの画面（プロローグ・ボス前会話・章の終わり。2026-11-13。無ければ今の曲のまま）
     public const string BgmBattle = "bgm_battle";           // 戦闘（章ごとの物が無い時）
     public const string BgmBattleCh0 = "bgm_battle_ch0";    // 0章の戦闘
     public const string BgmBattleCh1 = "bgm_battle_ch1";    // 1章の戦闘
@@ -237,6 +239,19 @@ public static class Sound
             if (c != null) { AudioManager.Instance.PlayBGM(c); return; }
         }
         AudioManager.Instance.PlayBGM(fallback);
+    }
+
+    // ★ 2026-11-13 ストーリーの画面の曲：開く時に StartStoryBgm、閉じる時に EndStoryBgm（元の曲に戻る）。bgm_story が無ければ何もしない
+    public static void StartStoryBgm()
+    {
+        if (AudioManager.Instance == null) return;
+        AudioClip c = Clip("BGM", BgmStory);
+        if (c != null) AudioManager.Instance.PlayStoryBGM(c);
+    }
+
+    public static void EndStoryBgm()
+    {
+        if (AudioManager.Instance != null) AudioManager.Instance.EndStoryBGM();
     }
 
     // ━━━ 鳴らす係（音を重ねて鳴らせるよう、いくつかの AudioSource を順に使う）━━━

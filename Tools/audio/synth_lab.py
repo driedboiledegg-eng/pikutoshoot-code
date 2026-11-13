@@ -18026,6 +18026,46 @@ def sketch_story_c(p=None):
     return m, x
 
 
+
+@song('bgm_title')
+def bgm_title(p=None):
+    """封印のおとぎ話（タイトル画面）：ニの短調・80・4拍子・20小節（60秒）。2026-11-13 仕上げ：試作 C「おとぎ話から」を、切れ目なく戻るよう20小節に。
+    村に伝わるおとぎ話（人間の側の物語）が、本当の姿へ。1〜8 オルゴールが封印の主題をやさしく（竪琴が下で）→ 9〜16 低い弦と聖歌隊と鐘が入り、同じ主題が暗く大きく（語られる側が目を開ける）→
+    17〜20 波が引くように静まり、オルゴールが主題の頭をもう一度ささやいて、曲の頭（やさしいオルゴール）へ戻る"""
+    import make_bgm as OB
+    prog = C0T_PROG * 2 + ['Dm', 'Bb', 'Gm', 'A']
+
+    def extra(m, b, st, cf, cn):
+        dark = 8 <= b < 16; back = b >= 16; r = chord(cn, 2)
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+        for i in range(4): m.add('pluck', st + i, _soft_harp(t[(0, 2, 1, 3)[i]], 0.9 * m.beat, 0.18 if dark else 0.25), pan=-0.25)
+        if dark:
+            m.add('org1', st, OB.strings(r[0], 3.9 * m.beat, 0.4), pan=-0.2); m.add('org1', st, OB.strings(r[2], 3.9 * m.beat, 0.3), pan=0.2)
+            for j, f in enumerate(chord(cn, 3)): m.add('org2', st, OB.choir(f, 3.9 * m.beat, 0.26, 'o'), pan=(-0.3, 0.0, 0.3)[j])
+            if b % 2 == 0: m.add('fx', st, OB.bell(r[0], 6.0, 0.25), pan=0.0)
+            m.add('fx', st, OB.timpani(r[0], 0.22), pan=0.0)
+        if back:
+            k = (b - 16) / 4
+            m.add('org1', st, OB.strings(r[0], 3.9 * m.beat, 0.3 * (1 - k)), pan=-0.15)
+            if b == 16: m.add('org2', st, OB.choir(chord(cn, 3)[2], 7.6 * m.beat, 0.18, 'o'), pan=0.2)
+        if b == 0:
+            for q, nn, l in C0T_THEME: m.add('lead', q, p_music_box(hz(nn), 0.5), pan=0.1)
+            for q, nn, l in C0T_THEME: m.add('lead', 32 + q, OB.strings(hz(nn) / 2, l * m.beat * 0.95, 0.45), pan=0.0); m.add('pluck', 32 + q, p_music_box(hz(nn), 0.22), pan=0.3)
+            for q, nn, l in C0T_THEME:
+                if q < 16: m.add('lead', 64 + q, p_music_box(hz(nn), 0.42), pan=0.1)
+
+    cfg = dict(_C0T_CFG); cfg.update(p or {})
+    m, x = image(80, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8, 16], limit=4.0)
+
+
+@song('bgm_story')
+def bgm_story(p=None):
+    """おとぎ話の語り（ストーリーの画面：プロローグ。ボス前会話・章の終わりにも使う予定）：ニの短調・3拍子・66・24小節（約65秒）。2026-11-13 仕上げ：試作 A をそのまま。
+    オルゴールが封印の主題を3拍子でやさしく、竪琴が分散和音、弦がごく薄く。文字を読む邪魔をしないように静かに"""
+    return sketch_story_a(p)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 

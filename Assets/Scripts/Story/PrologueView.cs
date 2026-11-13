@@ -45,6 +45,7 @@ public class PrologueView : MonoBehaviour
     // 作った瞬間に真っ暗にする（ステージの最初の1フレームを見せない）
     void Awake()
     {
+        Sound.StartStoryBgm();   // ★ 2026-11-13 ストーリーの曲（おとぎ話の語り）。終わったら OnDestroy で戦闘の曲に戻す
         RectTransform root = StoryUI.Ensure().Root;
 
         // 真っ暗な背景（一番上に重ねる）
@@ -109,6 +110,9 @@ public class PrologueView : MonoBehaviour
         Destroy(black.gameObject);
         Destroy(gameObject);
     }
+
+    // ★ 2026-11-13 プロローグを閉じたら（スキップしても）元の戦闘の曲に戻す
+    void OnDestroy() => Sound.EndStoryBgm();
 
     static bool Tapped() =>
         Input.GetMouseButtonUp(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended);
