@@ -7,7 +7,8 @@ using TMPro;
 // ★ ビルド（2026-11-04。討伐タブの「そうびを変える」から開く、ビルドを組む専用の画面。docs/ui_mock_build.html）
 //   押す場所は3種類：
 //     ① ビルドの札（上）＝切り替え。押す＝呼び出す、長押し＝名前・消す。右端の「保存」
-//     ② 行（下）＝候補を選ぶ。押す＝見比べの候補、もう一度＝装備。装備中の札を押す＝基準
+//     ② 行（下）＝候補を選ぶ。押す＝見比べの候補、もう一度＝詳細（紙の「装備する」で付ける）。装備中の札を押す＝基準、もう一度＝詳細（「外す」）
+//        ★ 2026-11-13 もう一度押して即装備だったのを、詳細を出してボタンで決める形に。枠がいっぱいなら基準（選んでいる札）と入れ替え
 //     ③ 下の一段＝決める（全部外す／入れ替える・装備する・外す／閉じる）
 //   タブで替わるのは「装備中」と「見比べ」の中身だけ（武器＝軌道の窓と基準VS候補、スキル＝ステージの並びとコスト、アクセサリ＝人相書きの差分）
 //   一覧：同じ武器・同じLvは「×n」にまとめ、押すと1本ずつ開く（刻印が違う）。スキル・アクセサリは開かず先頭を使う
@@ -23,7 +24,7 @@ public class BuildScreen : MonoBehaviour
     bool built;
     float cmpT = 8f, cmpR = 8f;
     const float StripH = 86f;   // ビルドの札の段
-    const float SlotS = 120f;   // 装備中の枠
+    const float SlotS = 150f;   // 装備中の枠（★ 2026-11-13 120→150）
     const float EqH = 36f + SlotS;
 
     // 横に送れる1列（ビルドの札・装備中・絞り込み）
@@ -121,7 +122,7 @@ public class BuildScreen : MonoBehaviour
         HomeKit.Top(eqBg.rectTransform, 72f + StripH + 10f, EqH);
         TextMeshProUGUI eqLabel = HomeKit.Text(eqBg.transform, "装備中", 20f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Label");
         HomeKit.TL(eqLabel.rectTransform, 10f, 4f, 200f, 26f);
-        TextMeshProUGUI eqHint = HomeKit.Text(eqBg.transform, "押す＝基準　長押し＝詳細　横に送れる", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "Hint");
+        TextMeshProUGUI eqHint = HomeKit.Text(eqBg.transform, "押す＝選ぶ　もう一度＝詳細・外す　横に送れる", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "Hint");
         HomeKit.TR(eqHint.rectTransform, 10f, 4f, 500f, 26f);
         RectTransform eqScroll = HomeKit.Rect(eqBg.transform, "Scroll");
         HomeKit.Fill(eqScroll, 10f, 30f, 10f, 6f);
@@ -387,7 +388,19 @@ public class BuildScreen : MonoBehaviour
             float sp = slotArt ? 9f : 0f;
             RectTransform fr = HomeKit.IconFrame(holder.transform, HomeKinds.IconOf(o), HomeKinds.RarityOf(o), auto ? SlotS * 0.75f : SlotS, HomeKinds.LevelOf(o));
             HomeKit.Fill(fr, sp, (auto ? 15f : 0f) + sp, sp, (auto ? 15f : 0f) + sp);
-            if (o == baseItem && !slotArt) HomeKit.Outline(holder.transform, HomeKit.Gold, "Edge", true);
+            if (o == baseItem)
+            {
+                // ★ 2026-11-13 選んでいる札：金の輪が脈打って光り、下に「選択中」の札（色が違うだけでは意味が分からなかった）
+                Image glow = HomeKit.Outline(holder.transform, HomeKit.Gold, "Glow", true);
+                glow.rectTransform.offsetMin = new Vector2(-6f, -6f); glow.rectTransform.offsetMax = new Vector2(6f, 6f);
+                glow.gameObject.AddComponent<SlotGlowPulse>();
+                Image tag = HomeKit.Box(holder.transform, HomeKit.Gold, "BaseTag");
+                RectTransform tr = tag.rectTransform;
+                tr.anchorMin = new Vector2(0.5f, 0f); tr.anchorMax = new Vector2(0.5f, 0f); tr.pivot = new Vector2(0.5f, 0f);
+                tr.anchoredPosition = new Vector2(0f, sp - 4f); tr.sizeDelta = new Vector2(96f, 26f);
+                TextMeshProUGUI tt = HomeKit.Text(tag.transform, SlotsFull() ? "入れ替え相手" : "選択中", 15f, HomeKit.Ink, TextAlignmentOptions.Center, "T", true);
+                HomeKit.Fill(tt.rectTransform);
+            }
             // ★ 2026-11-12 枠のレベル（SlotLevels）を右上に出す（Lv1 は灰色、2以上は金）
             int slotLv = o is InventoryItem wi ? SlotLevels.Get(SlotLevels.Kind.Weapon, SlotLevels.WeaponSlotOf(wi))
                        : o is SkillInventoryItem si ? SlotLevels.Get(SlotLevels.Kind.Skill, SlotLevels.SkillSlotOf(si))
@@ -403,7 +416,7 @@ public class BuildScreen : MonoBehaviour
             Button b = holder.gameObject.AddComponent<Button>(); b.targetGraphic = holder; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() => TapRow(it));
             HomeLongPress lp = holder.gameObject.AddComponent<HomeLongPress>();
-            lp.onLongPress = () => ItemDetailOverlay.Open(it, transform);
+            lp.onLongPress = () => OpenDetail(it);
             if (o is SkillInventoryItem s3)
                 SkillCardDrag.Attach(holder.gameObject, s3.uniqueId, (x, y) => { if (inv.SwapSkillOrder(x, y)) Refresh(); });
         }
@@ -660,8 +673,8 @@ public class BuildScreen : MonoBehaviour
             if (sec != section)
             {
                 section = sec;
-                if (sec == 0) HomeKit.Section(listContent, "装備中", $"{eq.Count}　押す＝基準　もう一度＝外す", 40f);
-                else HomeKit.Section(listContent, "持ち物", $"{rest.Count}　押す＝候補　もう一度＝装備　長押し＝詳細", 40f);
+                if (sec == 0) HomeKit.Section(listContent, "装備中", $"{eq.Count}　押す＝選ぶ　もう一度＝詳細・外す", 40f);
+                else HomeKit.Section(listContent, "持ち物", $"{rest.Count}　押す＝候補　もう一度＝詳細・装備", 40f);
             }
             if (sec == 0) { AddRow(members, false, false); continue; }
             bool weaponGroup = members.Count > 1 && (members[0] is InventoryItem || HomeKinds.LevelOf(members[0]) != HomeKinds.LevelOf(members[members.Count - 1]));   // 武器、またはLvがばらばらな物は開ける
@@ -683,7 +696,7 @@ public class BuildScreen : MonoBehaviour
             count = members.Count, expanded = open,
             equipped = members.Exists(HomeKinds.EquippedOf),   // まとめの行は1つでも装備中なら
             selected = members.Contains(focused) || members.Contains(baseItem),
-            onLongPress = () => ItemDetailOverlay.Open(o, transform),
+            onLongPress = () => OpenDetail(o),
         };
         // 印：装は1つでも装備中なら。★・鍵はまとめの時は数で
         if (grouped) { int st = 0, lk = 0; foreach (object m in members) { if (HomeKinds.FavoriteOf(m)) st++; if (HomeKinds.LockedOf(m)) lk++; } i.mark = (st > 0 ? $"★{st}" : "") + (lk > 0 ? $"鍵{lk}" : ""); }
@@ -774,15 +787,36 @@ public class BuildScreen : MonoBehaviour
     {
         if (HomeKinds.EquippedOf(o))
         {
-            if (baseItem == o) { Toggle(o); return; }
+            if (baseItem == o) { OpenDetail(o); return; }   // ★ 2026-11-13 もう一度＝詳細（紙の「外す」）
             baseItem = o; focused = null;
         }
         else
         {
-            if (focused == o) { Toggle(o); return; }
+            if (focused == o) { OpenDetail(o); return; }    // ★ 2026-11-13 もう一度＝詳細（紙の「装備する」）
             focused = o;
         }
         Refresh();
+    }
+
+    // ★ 2026-11-13 詳細の紙を、「装備する／外す」のボタン付きで開く
+    void OpenDetail(object o)
+    {
+        bool eq = HomeKinds.EquippedOf(o);
+        ItemDetailOverlay.Open(o, transform, () => Toggle(o), eq ? "外す" : "装備する");
+    }
+
+    // 選んでいる札の金の輪を脈打たせる
+    class SlotGlowPulse : MonoBehaviour
+    {
+        Image img;
+        void Awake() { img = GetComponent<Image>(); }
+        void Update()
+        {
+            if (img == null) return;
+            Color c = HomeKit.Gold;
+            c.a = Mathf.Lerp(0.45f, 1f, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f));
+            img.color = c;
+        }
     }
 
     // ─── 付け外し ───
@@ -813,7 +847,7 @@ public class BuildScreen : MonoBehaviour
                 : o is AccessoryInventoryItem a && inv.ToggleAccessoryEquip(a.uniqueId);
         if (!ok)
         {
-            HomeKit.Toast(o is SkillInventoryItem ? "スキルコストが足りない（外してから）" : "枠がいっぱい（外してから）");
+            HomeKit.Toast(o is SkillInventoryItem ? "スキルコストが足りない（外してから）" : "枠がいっぱい。装備中の札を押して入れ替える相手を選んでから");
             return false;
         }
         inv.ApplyEquipmentToSlots();
