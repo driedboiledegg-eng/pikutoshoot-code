@@ -13765,6 +13765,79 @@ def sketch_ch5_party_c(p=None):
     return image(156, 3, prog, [], cfg, extra)
 
 
+@song('bgm_boss_ch5_s4')
+def bgm_boss_ch5_s4(p=None):
+    """歴戦の連携（5章ステージ4・冒険者ギルドの闘技場のボス「冒険者パーティ」。5章で最初のボスで、4人のステージ）：ニの短調→ホの短調・138・4拍子・36小節（約63秒）。2026-11-12。
+    開発者「高火力の魔法使い、牽制する剣士、重鎮の重装タンク、冷静な僧侶の連携の戦い感を。初めてのボスが4人なので、冒険者らしい頼り甲斐のある曲に」→ 4人それぞれに曲の中の役目を持たせた：
+      重装（重鎮のタンク）＝曲の土台：サックバットの重い低音の歩み・毎小節の不動の大盾・ネイカーの揺るがない4分。ずっと支える
+      剣士（牽制）＝旋律の隙間に、ショームの素早い切り込み（16分）と疾風の剣を差し込んで揺さぶる
+      魔法使い（高火力）＝4小節ごとにチェンバロの駆け上がりで詠唱し、句の終わりに業火・金管の和音・聖歌隊の大きな一撃（曲の中でくり返す）
+      僧侶（冷静）＝一番上で、癒しの祈りの声とパイプオルガンが長く静かに支え続ける
+    主題は伝令のトランペット（相対的に高い楽器）とヴィオールとサックバットの3つで、頼れる英雄らしく堂々と。和音はぶつけない（刻みも根音と1オクターブ上だけ）
+    【ボスの入り】1小節目から全部（重装の土台・緊張の刻み・主題の頭）。道中の「夜襲の冒険者たち」（ホの短調・12/8）と拍子も調も違う。一度きりの音は入れない
+    【進行と感情】
+      集結 1〜4      i–i–♭VI–V7：重装の土台が始まり、トランペットが主題の頭、僧侶の声
+      連携 5〜12     i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）：主題、旋律の隙間に剣士の切り込み、8小節目に魔法使いの一撃
+      牽制 13〜16    ♭VI–iv–♭VI–V7：太鼓が軽くなり（少し引く）、剣士のショームが16分で左右に駆け、疾風の剣、僧侶の声が上で冷静に
+      詠唱 17〜20    iv–♭VI–♭VII–V7：チェンバロの駆け上がりと聖歌隊がふくらみ、ティンパニの連打、20小節目に業火の三連撃
+      総力 21〜28    1音上（ホの短調）。主題を全員で、剣士の切り込み、重装の盾が強く
+      頂 29〜36      ホの短調の頂：主題にヴィオールが重なり、魔法使いの一撃が4小節ごと、聖歌隊。最後は A7（ニの短調の V）で頭へ
+    【空間】重装（サックバット・盾・ネイカー）は真ん中の前で重く、剣士（ショーム・剣）は左右に飛び、魔法使い（チェンバロ・業火・聖歌隊）は右寄りで大きく、僧侶（声・オルガン）は奥の上、トランペットは真ん中でピンポン・ディレイ
+    【4人の楽器】疾風の剣・業火・癒しの祈りの声・不動の大盾"""
+    import make_bgm as OB
+    P = [_tpc(c, 5) for c in P_AMIN]
+    P2 = [_tpc(c, 2) for c in P]
+    prog = ['Dm', 'Dm', 'Bb', 'A7'] + P + ['Bb', 'Gm', 'Bb', 'A7'] + ['Gm', 'Bb', 'C', 'A7'] + P2 + P2[:7] + ['A7']
+    m1 = _tp(C5B_MEL, 5 - 12)
+    head = [r for r in m1 if r[0] < 8]
+    mel = [(q, nn, l) for q, nn, l in head] + [(16 + q, nn, l) for q, nn, l in m1] + [(80 + q, _tpn(nn, 2), l) for q, nn, l in m1] + [(112 + q, _tpn(nn, 2), l) for q, nn, l in m1 if q < 28]
+
+    def mage_hit(m, q, cn, v=1.0):
+        m.add('fx', q, p_fire_burst(0.55 * v), pan=0.3); _brass_chord(m, q, chord(cn, 2), 0.8 * m.beat, 0.4 * v)
+        harm_cathedral(m, 'org2', q, chord(cn, 4)[0], chord(cn), 0.9 * m.beat, 0.45 * v, 'a'); m.add('fx', q, OB.timpani(chord(cn, 2)[0], 0.45 * v))
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 16 else 3 if b < 20 else 4 if b < 28 else 5
+        light = sec == 2
+        # 重装：土台（サックバットの重い歩み・大盾・ネイカーの4分）
+        m.kick('kick', st, d_kick(0.85)); m.kick('kick', st + 2, d_kick(0.7 if not light else 0.5))
+        for q in range(4): m.add('fx', st + q, p_nakers((0.4 if q % 2 == 0 else 0.25) * (0.7 if light else 1.0), q % 2 == 1), pan=-0.05)
+        m.add('fx', st, p_great_shield((0.55 if b % 2 == 0 else 0.35) * (1.2 if sec >= 4 else 1.0) * (0.6 if light else 1.0)), pan=0.0)
+        for q, k, l in ((0, 0, 1.4), (1.5, 2, 0.9), (2.5, 0, 1.4)): m.add('org2', st + q, v_sackbut(cf[k], l * m.beat, 0.45 if not light else 0.3), pan=-0.05)
+        if not light:
+            for q in (1, 3): m.add('fx', st + q, p_tabor(0.32), pan=0.1)
+        _boss_ostinato(m, st, cf, 0.55 if not light else 0.4, False)
+        # 剣士：牽制（隙間に16分の切り込みと疾風の剣）
+        t = sorted(chord(cn, 4) + [chord(cn, 5)[0]])
+        if light or (b % 2 == 1 and sec in (1, 4, 5)):
+            run = range(16) if light else range(10, 16)
+            for i in run: m.add('lead', st + i * 0.25, v_shawm(t[(0, 1, 2, 3, 2, 1)[i % 6]], 0.2 * m.beat, 0.28 if i % 2 == 0 else 0.2), pan=(-0.5, 0.5)[(i // 2) % 2])
+            for q in ((1.75, 3.75) if not light else (0.75, 1.75, 2.75, 3.75)): m.add('fx', st + q, p_gale_sword(0.38), pan=(-0.55, 0.55)[int(q) % 2])
+        # 魔法使い：高火力（チェンバロの駆け上がり → 業火・金管・聖歌隊の一撃）
+        if sec == 3:
+            for i in range(16): m.add('pluck', st + i * 0.25, p_harpsichord(t[i % 4] * (1 if i < 8 else 2) if t[i % 4] * 2 <= hz('G5') or i < 8 else t[i % 4], 0.2 + 0.015 * i), pan=0.35)
+            harm_cathedral(m, 'org2', st, chord(cn, 4)[1], chord(cn), 3.8 * m.beat, 0.25 + 0.06 * (b - 16), 'a')
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, OB.timpani(chord(cn, 2)[0], 0.08 + 0.03 * i + 0.03 * (b - 16)))
+            if b == 19:
+                for q in (2, 2.67, 3.33): mage_hit(m, st + q, cn, 0.9)
+        elif (b % 4 == 3 and sec in (1, 4)) or (sec == 5 and b % 4 == 3 and b != 35):
+            for i in range(8): m.add('pluck', st + i * 0.25, p_harpsichord(t[i % 4], 0.22 + 0.02 * i), pan=0.35)
+            mage_hit(m, st + 3, cn)
+        # 僧侶：冷静（一番上で長い祈りの声とオルガン）
+        if b % 2 == 0: m.add('pluck', st, v_cleric_voice(cf[2] * 2 if cf[2] * 2 <= hz('E5') else cf[2], 7.6 * m.beat, 0.3), pan=0.4)
+        m.add('org1', st, v_pipe_organ(chord(cn, 3), 3.8 * m.beat, 0.22), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel: _c5b_layers(m, q, hz(nn), l, 1.0 if q < 80 else 1.1 if q < 112 else 1.2)
+            for q, nn, l in [r for r in m1 if r[0] < 28]: m.add('org1', 112 + q, v_viol_consort([hz(_tpn(nn, 2 + 12)) if hz(_tpn(nn, 2 + 12)) <= hz('D5') else hz(_tpn(nn, 2))], l * m.beat * 0.95, 0.35), pan=0.2)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.2, duck_pad=0.5, leadwave='tri', lead=0.5, lead_dly=0.2, bass_pat=[(0, 1.4, 1), (1.5, 0.9, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.2, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.4, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.35, pluck=0.6, fx=0.8, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(138, 4, prog, [], cfg, extra)
+    x = _level_sections(m, x, [0, 4, 12, 16, 20, 28])
+    return m, _section_gain(m, x, [(12, 16, -2.0), (28, 36, 1.0)])   # 牽制は少し引き、頂は押す
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
