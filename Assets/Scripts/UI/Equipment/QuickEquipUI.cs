@@ -27,7 +27,7 @@ public class QuickEquipUI : MonoBehaviour
     // 選択中のタブ（今どのタブを見ているかを見た目に出すため）
     public QuickEquipTab CurrentTab => currentTab;
 
-    private List<GameObject> itemUIList = new List<GameObject>();
+    LazyGrid lazy;   // ★ 2026-11-13 見えている分だけ札を作る（持ち物が増えても重くならない）
     private List<string> displayedItemIds = new List<string>();
 
     private ScrollRect scrollRect;
@@ -63,13 +63,7 @@ public void OnSkillEquipButtonPressed(string itemId)
     InventoryManager.Instance.ToggleSkillEquip(itemId);
 
     // 見た目を更新
-    foreach (GameObject obj in itemUIList)
-    {
-        SkillEquipItemUI itemUI =
-            obj.GetComponent<SkillEquipItemUI>();
-        if (itemUI != null)
-            itemUI.RefreshUI();
-    }
+    lazy?.ForEachCard(obj => { SkillEquipItemUI itemUI = obj.GetComponent<SkillEquipItemUI>(); if (itemUI != null) itemUI.RefreshUI(); });
 }
 
 // アクセサリ装備ボタンが押された時
@@ -79,13 +73,7 @@ public void OnAccessoryEquipButtonPressed(string itemId)
 
     InventoryManager.Instance.ToggleAccessoryEquip(itemId);
 
-    foreach (GameObject obj in itemUIList)
-    {
-        SkillEquipItemUI itemUI =
-            obj.GetComponent<SkillEquipItemUI>();
-        if (itemUI != null)
-            itemUI.RefreshUI();
-    }
+    lazy?.ForEachCard(obj => { SkillEquipItemUI itemUI = obj.GetComponent<SkillEquipItemUI>(); if (itemUI != null) itemUI.RefreshUI(); });
 }
 
     public void OnAccessoryTabButton()
@@ -103,9 +91,8 @@ public void OnAccessoryEquipButtonPressed(string itemId)
         if (scrollRect != null)
             savedScrollPos = scrollRect.verticalNormalizedPosition;
 
-        foreach (GameObject obj in itemUIList)
-            Destroy(obj);
-        itemUIList.Clear();
+        if (lazy == null) lazy = LazyGrid.On(itemListContent);
+        lazy.Clear();
         displayedItemIds.Clear();
 
         if (InventoryManager.Instance == null) return;
@@ -118,13 +105,8 @@ public void OnAccessoryEquipButtonPressed(string itemId)
                 {
                     if (!HomeKinds.PassFilter(item, Filter)) continue;
                     if (quickEquipItemPrefab == null) break;
-                    GameObject ui = Instantiate(
-                        quickEquipItemPrefab, itemListContent);
-                    QuickEquipItemUI itemUI =
-                        ui.GetComponent<QuickEquipItemUI>();
-                    if (itemUI != null)
-                        itemUI.Setup(item, this);
-                    itemUIList.Add(ui);
+                    InventoryItem it = item;
+                    lazy.AddSlot(quickEquipItemPrefab, ui => { QuickEquipItemUI u = ui.GetComponent<QuickEquipItemUI>(); if (u != null) u.Setup(it, this); }, "W");
                     displayedItemIds.Add(item.uniqueId);
                 }
                 break;
@@ -135,13 +117,8 @@ public void OnAccessoryEquipButtonPressed(string itemId)
     {
         if (!HomeKinds.PassFilter(item, Filter)) continue;
         if (skillEquipItemPrefab == null) break;
-        GameObject ui = Instantiate(
-            skillEquipItemPrefab, itemListContent);
-        SkillEquipItemUI itemUI =
-            ui.GetComponent<SkillEquipItemUI>();
-        if (itemUI != null)
-            itemUI.SetupSkillForQuickEquip(item, this);
-        itemUIList.Add(ui);
+        SkillInventoryItem it = item;
+        lazy.AddSlot(skillEquipItemPrefab, ui => { SkillEquipItemUI u = ui.GetComponent<SkillEquipItemUI>(); if (u != null) u.SetupSkillForQuickEquip(it, this); }, "S");
     }
     break;
 
@@ -151,13 +128,8 @@ case QuickEquipTab.Accessory:
     {
         if (!HomeKinds.PassFilter(item, Filter)) continue;
         if (skillEquipItemPrefab == null) break;
-        GameObject ui = Instantiate(
-            skillEquipItemPrefab, itemListContent);
-        SkillEquipItemUI itemUI =
-            ui.GetComponent<SkillEquipItemUI>();
-        if (itemUI != null)
-            itemUI.SetupAccessoryForQuickEquip(item, this);
-        itemUIList.Add(ui);
+        AccessoryInventoryItem it = item;
+        lazy.AddSlot(skillEquipItemPrefab, ui => { SkillEquipItemUI u = ui.GetComponent<SkillEquipItemUI>(); if (u != null) u.SetupAccessoryForQuickEquip(it, this); }, "A");
     }
     break;
         }
@@ -213,13 +185,7 @@ case QuickEquipTab.Accessory:
 
         InventoryManager.Instance.ApplyEquipmentToSlots();
 
-        foreach (GameObject obj in itemUIList)
-        {
-            QuickEquipItemUI itemUI =
-                obj.GetComponent<QuickEquipItemUI>();
-            if (itemUI != null)
-                itemUI.RefreshUI();
-        }
+        lazy?.ForEachCard(obj => { QuickEquipItemUI itemUI = obj.GetComponent<QuickEquipItemUI>(); if (itemUI != null) itemUI.RefreshUI(); });
 
         UpdateSlotDisplay();
     }

@@ -54,7 +54,8 @@ public class BuildScreen : MonoBehaviour
     int sortMode;            // 0 火力順 1 入手順 2 レア度順
     bool groupSame = true;   // 同じ物（Lvに関わらず）を1行にまとめる
     readonly HashSet<string> expanded = new HashSet<string>();
-    readonly List<(HomeRow row, List<object> members)> rows = new List<(HomeRow, List<object>)>();
+    readonly List<(RectTransform row, List<object> members)> rows = new List<(RectTransform, List<object>)>();   // ★ 2026-11-13 行の升（札は見えた時に作る）
+    LazyGrid lazy;
     WeaponPreview preview;
     RectTransform ringLayer;
     SkillBarPreview skillPreview;
@@ -633,7 +634,8 @@ public class BuildScreen : MonoBehaviour
 
     void RefreshList()
     {
-        HomeKit.Clear(listContent);
+        if (lazy == null) lazy = LazyGrid.On(listContent);
+        lazy.Clear(true);   // ★ 2026-11-13 見えている分だけ行を作る（見出しも一緒に消す）
         rows.Clear();
         List<object> all = AllItems();
         List<object> eq = new List<object>(), rest = new List<object>();
@@ -751,11 +753,18 @@ public class BuildScreen : MonoBehaviour
             }
             TapRow(mem[0]);
         };
-        HomeRow row = HomeRow.Make(listContent, i);
-        // ★ 2026-11-04 巻物の行の絵（通常・装備中・まとめの中・基準や選んだ物）。左右の軸の分だけ中身を寄せる
-        if (BuildArt.Get("row") != null)
-            row.SetArt(BuildArt.Get("row"), BuildArt.Get("row_equipped"), BuildArt.Get("row_child"), BuildArt.Get("row_focus"), 44f, 50f);
-        rows.Add((row, members));
+        // ★ 2026-11-13 行は升だけ先に並べ、画面に入った時に作る
+        float madeAt = Time.unscaledTime;
+        RectTransform slot = lazy.AddSlot(HomeKit.RowH, parent =>
+        {
+            if (Time.unscaledTime - madeAt > 0.5f) i.appearIndex = -1;   // 後から画面に入った行は滑り出さない
+            HomeRow row = HomeRow.Make(parent, i);
+            // ★ 2026-11-04 巻物の行の絵（通常・装備中・まとめの中・基準や選んだ物）。左右の軸の分だけ中身を寄せる
+            if (BuildArt.Get("row") != null)
+                row.SetArt(BuildArt.Get("row"), BuildArt.Get("row_equipped"), BuildArt.Get("row_child"), BuildArt.Get("row_focus"), 44f, 50f);
+            return row.gameObject;
+        }, "Row");
+        rows.Add((slot, members));
     }
 
     // ━━━ 絵を貼る（札・栞）。絵が無ければコードの札のまま ━━━
@@ -892,7 +901,7 @@ public class BuildScreen : MonoBehaviour
         foreach (var (row, members) in rows)
         {
             if (row == null || !row.gameObject.activeInHierarchy) continue;
-            foreach (object m in members) if (m != null && match(m)) return (RectTransform)row.transform;
+            foreach (object m in members) if (m != null && match(m)) return row;
         }
         return null;
     }

@@ -42,7 +42,7 @@ public class UpgradePanelUI : MonoBehaviour
     private ItemSortBar sortBar;
 
     private InventoryItem selectedWeaponItem = null;
-    private List<GameObject> listUIItems = new List<GameObject>();
+    LazyGrid lazy;   // ★ 2026-11-13 見えている分だけ札を作る（武器が増えても重くならない）
 
     // パネルを開く
     public void OpenPanel()
@@ -207,9 +207,9 @@ public class UpgradePanelUI : MonoBehaviour
 
     void RefreshItemList()
     {
-        foreach (GameObject obj in listUIItems)
-            Destroy(obj);
-        listUIItems.Clear();
+        // ★ 2026-11-13 札を全部作り直すのをやめ、升だけ並べて見えた所から作る（札は使い回す）
+        if (lazy == null) { lazy = LazyGrid.On(itemListContent); lazy.onRecycle = c => SetPickedMark(c, false); }
+        lazy.Clear();
         cardOf.Clear();
 
         if (InventoryManager.Instance == null) return;
@@ -268,24 +268,18 @@ public class UpgradePanelUI : MonoBehaviour
 
     void AddWeaponCard(InventoryItem item, bool choosing)
     {
-        GameObject ui = Instantiate(upgradeItemPrefab, itemListContent);
-        UpgradeItemUI itemUI = ui.GetComponent<UpgradeItemUI>();
-        if (itemUI != null) itemUI.Setup(item, this);
-        AddCard(item, ui, choosing);
+        RectTransform slot = lazy.AddSlot(upgradeItemPrefab, ui => { UpgradeItemUI u = ui.GetComponent<UpgradeItemUI>(); if (u != null) u.Setup(item, this); }, "W");
+        AddCard(item, slot, choosing);
     }
     void AddSkillCard(SkillInventoryItem item, bool choosing)
     {
-        GameObject ui = Instantiate(skillUpgradeItemPrefab, itemListContent);
-        SkillEquipItemUI itemUI = ui.GetComponent<SkillEquipItemUI>();
-        if (itemUI != null) itemUI.SetupSkillForUpgrade(item, this);   // ★ 強化画面用のSetupを呼ぶ
-        AddCard(item, ui, choosing);
+        RectTransform slot = lazy.AddSlot(skillUpgradeItemPrefab, ui => { SkillEquipItemUI u = ui.GetComponent<SkillEquipItemUI>(); if (u != null) u.SetupSkillForUpgrade(item, this); }, "S");
+        AddCard(item, slot, choosing);
     }
     void AddAccessoryCard(AccessoryInventoryItem item, bool choosing)
     {
-        GameObject ui = Instantiate(skillUpgradeItemPrefab, itemListContent);
-        SkillEquipItemUI itemUI = ui.GetComponent<SkillEquipItemUI>();
-        if (itemUI != null) itemUI.SetupAccessoryForUpgrade(item, this);
-        AddCard(item, ui, choosing);
+        RectTransform slot = lazy.AddSlot(skillUpgradeItemPrefab, ui => { SkillEquipItemUI u = ui.GetComponent<SkillEquipItemUI>(); if (u != null) u.SetupAccessoryForUpgrade(item, this); }, "A");
+        AddCard(item, slot, choosing);
     }
 
     // ★ 2026-11-12 「ほかの物」の見出し：行の残りを空の升で埋めてから、1行まるごとの帯を置く（押すとその物の強化へ、と添える）
@@ -293,15 +287,15 @@ public class UpgradePanelUI : MonoBehaviour
     {
         GridLayoutGroup g = itemListContent.GetComponent<GridLayoutGroup>();
         int cols = g != null ? Mathf.Max(1, g.constraintCount) : 4;
-        while (listUIItems.Count % cols != 0)
+        while (lazy.SlotCount % cols != 0)
         {
             RectTransform spacer = UITheme.NewRect("Spacer", itemListContent);
-            listUIItems.Add(spacer.gameObject);
+            lazy.AddRaw(spacer.gameObject);
         }
         for (int i = 0; i < cols; i++)
         {
             RectTransform cell = UITheme.NewRect(i == 0 ? "OthersHeader" : "OthersHeaderPad", itemListContent);
-            listUIItems.Add(cell.gameObject);
+            lazy.AddRaw(cell.gameObject);
             if (i != 0) continue;
             Image band = UITheme.NewPanel(cell, new Color(0.35f, 0.22f, 0.1f, 0.85f), "Band");
             band.raycastTarget = false;
@@ -322,12 +316,11 @@ public class UpgradePanelUI : MonoBehaviour
         if (item is InventoryItem w && detailPanelUI != null) detailPanelUI.OpenDetail(w, this, false, fromLevel);
     }
 
-    void AddCard(object item, GameObject ui, bool choosing)
+    void AddCard(object item, RectTransform slot, bool choosing)
     {
-        listUIItems.Add(ui);
-        cardOf[item] = (RectTransform)ui.transform;
+        cardOf[item] = slot;   // 升（札がまだ無くても場所は分かる）
         bool picked = IsDecomposing ? decomposeSelection.Contains(item) : (choosing && bench.IsMaterial(item));
-        SetPickedMark(ui, picked);
+        if (picked) lazy.Apply(slot, ui => SetPickedMark(ui, true));
     }
 
     // 一覧の札の場所（作業台へ飛んでいく演出に使う）
