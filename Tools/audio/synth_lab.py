@@ -574,7 +574,7 @@ def bgm_battle_ch8_road(p=None):
 
 # ━━━━━━━━━━ 12章の音のイメージ（2026-11-10。音の設計表は docs/AUDIO_PLAN.md「12章の音の設計表」）━━━━━━━━━━
 CHQ = {'5': (0, 7), '': (0, 4, 7), 'm': (0, 3, 7), '7': (0, 4, 7, 10), 'maj7': (0, 4, 7, 11), 'm7': (0, 3, 7, 10), 'sus4': (0, 5, 7), 'sus2': (0, 2, 7),
-       'dim': (0, 3, 6), 'aug': (0, 4, 8), 'add9': (0, 4, 7, 14), 'm9': (0, 3, 7, 10, 14), 'm7b5': (0, 3, 6, 10), 'madd9': (0, 3, 7, 14)}
+       'dim': (0, 3, 6), 'aug': (0, 4, 8), 'add9': (0, 4, 7, 14), 'm9': (0, 3, 7, 10, 14), 'm7b5': (0, 3, 6, 10), 'madd9': (0, 3, 7, 14), '7b9': (0, 4, 7, 10, 13)}
 
 
 def chord(name, octave=3):
@@ -12932,6 +12932,24 @@ def sketch_ch4_queen_c(p=None):
     return image(152, 4, prog, [], cfg, extra)
 
 
+def _section_gain(m, x, spans, beats=4, ramp=0.4):
+    """区切りごとに大きさを足し引きする（メリハリ）。spans＝[(頭の小節, 終わりの小節, dB)]。つなぎ目は ramp 秒でなめらかに"""
+    n = len(x); bl = beats * m.beat; g = np.ones(n); r = int(ramp * SR)
+    for b0, b1, db in spans:
+        a, e = int(b0 * bl * SR), min(n, int(b1 * bl * SR)); k = 10 ** (db / 20)
+        g[a:e] *= k
+    g = np.convolve(g, np.ones(r) / r, mode='same') if r > 1 else g
+    return x * (g[:, None] if x.ndim == 2 else g)
+
+
+def _all_strike_c4(m, q, cn, v=1.0):
+    """4章の総打ち：キック・ティンパニ・低い金管の和音の突き・蒸気オルガンの和音・薬の反応が同時に（区切りの終わりで止まる時）"""
+    import make_bgm as OB
+    cf = chord(cn, 2)
+    m.kick('kick', q, d_kick(1.0)); m.add('fx', q, OB.timpani(cf[0], 0.5 * v)); _brass_chord(m, q, cf, 0.6 * m.beat, 0.45 * v)
+    m.add('org1', q, v_steam_organ(chord(cn), 0.6 * m.beat, 0.5 * v), pan=0.0); m.add('fx', q, p_reaction(0.5 * v), pan=0.0)
+
+
 # 前の「魔法と蒸気の共闘」（make_bgm.py）の旋律（ロの短調）を新しい作り方でアレンジするために写す
 C4D_PRINCE = [(0, 'F#5', 1), (1, 'E5', .5), (1.5, 'D5', .5), (2, 'B4', 1), (3, 'A4', 1), (4, 'D5', 1), (5, 'C#5', 3)]   # 王子
 C4D_QUEEN = [(0, 'A4', 1.5), (1.5, 'D5', .5), (2, 'F#5', 1.5), (3.5, 'E5', .5), (4, 'D5', 1.5), (5.5, 'A5', .5), (6, 'F#5', 2)]   # 女王
@@ -12952,10 +12970,12 @@ def bgm_boss_ch4_s12(p=None):
     【ボスの入り】1小節目から全部（3・3・2の太鼓と小太鼓と蒸気・低い大弦の緊張の刻み・旋律）。道中の「ガラスの実験室」（嬰ヘの短調・112）よりずっと速く、調も違う。一度きりの音は入れない
     【進行と感情】
       登場 1〜8     i–♭VI–♭III–♭VII–i–♭VI–iv–V：王子の旋律（木の笛と合唱）→ 女王の旋律（テルミンとオルガン）→ 王子の旋律をフィドルと笛が一緒に → 2人が重なり汽笛
-      王子の魔法 9〜16 ♭VI–♭VII–v–i…：ささやき合唱が5声で魔法の歌、木の笛が重なり、ハープが16分で駆け、調合の双剣が赤・青と打って反応
+      王子の魔法 9〜16 ♭VI–♭VII–v–i…：太鼓が半分の速さに引き（少し小さく）、ささやき合唱が5声で魔法の歌、木の笛、ハープのグリッサンド、高い弦のトレモロが薄く妖しく。16小節目の2拍目で皆が一度打って止まる
       女王の機関 17〜24 ♭III–♭VII–i–♭VI…：蒸気の息と小太鼓が16分、歯車とチェレスタ、テルミンとオルガンとフィドルが機関の旋律を堂々と、大放電が左から右へ戻る
       共に 25〜32   1音上（嬰ハの短調）。2人の旋律がはじめから一緒に
       全開 33〜40   魔法の歌（合唱と笛）と機関の旋律（テルミンとオルガン）が同時に、金管の和音、汽笛。F#7（ロの短調の V）で頭へ
+    【緊張とメリハリ】2026-11-12 開発者「もう少しメリハリを。ボスの緊張感がない」→ 頭へ戻る前の和音を F#7♭9 に、高い弦のトレモロが4小節ごとにふくらむ、低い金管が 3・3・2 の強拍を短く突く、
+      王子の魔法は半分の速さで引く（2.5dB 小さく）、女王の機関はだんだん強く、8・24・40小節目にティンパニの連打、16・32小節目は2拍目で皆が打って止まり次の区切りへ一気に、全開は 1dB 大きく
     【空間】魔法（笛・合唱・ハープ）は右寄りで響き多く奥、機関（オルガン・歯車・蒸気）は左寄り、テルミンは左奥でピンポン・ディレイ、太鼓と双剣は前。キックでパッドが呼吸する
     【女王の楽器】テルミン・大放電 ／【王子の楽器】調合の双剣・薬の反応"""
     import make_bgm as OB
@@ -12963,8 +12983,9 @@ def bgm_boss_ch4_s12(p=None):
     MAGIC = ['G', 'A', 'F#m', 'Bm', 'G', 'A', 'Em', 'F#7']
     MACH = ['Dmaj7', 'A', 'Bm9', 'Gmaj7', 'Dmaj7', 'A', 'Gmaj7', 'A7']
     up = lambda L: [_tpc(c, 2) for c in L]
-    prog = MAIN + MAGIC + MACH + up(MAIN) + up(MAGIC)[:7] + ['F#7']
-    tens = ('Bm', 'F#7', 'C#m', 'G#7')
+    MAIN[-1] = MAGIC[-1] = 'F#7b9'   # 頭へ戻る前の和音に、半音でぶつかる音（♭9）を足して不安に
+    prog = MAIN + MAGIC + MACH + up(MAIN) + up(MAGIC)[:7] + ['F#7b9']
+    tens = ('Bm', 'F#7b9', 'C#m', 'G#7b9')
 
     def flute_choir(m, q, nn, l, g=1.0, s=0):
         f = hz(_tpn(nn, s)); tones = chord(prog[min(int(q // 4), 39)])
@@ -12977,29 +12998,50 @@ def bgm_boss_ch4_s12(p=None):
 
     def extra(m, b, st, cf, cn):
         sec = b // 8
+        stop = b in (15, 31)   # 区切りの終わりで止まる：2拍目で皆が一度打ち、太鼓と刻みが止む（次の区切りへ一気に）
+        end = 2 if stop else 4
         hit = (0, 1.5, 3)
-        for q in hit: m.kick('kick', st + q, d_kick(0.9 if q == 0 else 0.75)); m.add('orgd', st + q, p_piston(0.35), pan=-0.3)
-        for i in range(8): m.add('fx', st + i * 0.5, p_field_snare(0.32 if i in (0, 3, 6) else 0.12), pan=-0.05)
-        if sec == 2:
-            for i in range(16): m.add('fx', st + i * 0.25, p_field_snare(0.1), pan=-0.05)
-            for i in range(16): m.add('orgd', st + i * 0.25, p_piston(0.18 if i % 2 else 0.24), pan=(-0.4, 0.0)[i % 2])
-        _boss_ostinato(m, st, cf, 1.0, cn in tens)
+        if sec == 1:   # 王子の魔法：半分の速さで引く（静かで妖しく）
+            m.kick('kick', st, d_kick(0.8)); m.kick('kick', st + 2.5, d_kick(0.5)) if not stop else None
+            m.add('fx', st + 2, p_field_snare(0.3), pan=-0.05)
+            _boss_ostinato(m, st, cf, 0.6, cn in tens, n=8 if not stop else 4, step=0.5, acc=(0, 3, 6), nb=(7,))
+        else:
+            for q in hit:
+                if q < end: m.kick('kick', st + q, d_kick(0.9 if q == 0 else 0.75)); m.add('orgd', st + q, p_piston(0.35), pan=-0.3)
+            for i in range(int(end * 2)): m.add('fx', st + i * 0.5, p_field_snare(0.32 if i in (0, 3, 6) else 0.12), pan=-0.05)
+            if sec == 2:
+                for i in range(16): m.add('fx', st + i * 0.25, p_field_snare(0.1 + 0.015 * (b - 16)), pan=-0.05)   # 機関はだんだん強く
+                for i in range(16): m.add('orgd', st + i * 0.25, p_piston(0.18 if i % 2 else 0.24), pan=(-0.4, 0.0)[i % 2])
+            _boss_ostinato(m, st, cf, 1.0, cn in tens, n=int(end * 4))
+            if sec in (3, 4) or (sec == 0 and b >= 4):   # 低い金管が 3・3・2 の強拍を短く突く
+                for q in hit:
+                    if q < end: _brass_chord(m, st + q, chord(cn, 2), 0.35 * m.beat, 0.22 if q else 0.3)
+        if stop:
+            for q in (2,): _all_strike_c4(m, st + q, cn)
         # 魔法（ハープ）と機械（歯車）が8分で交互に（前の曲のダルシマーと歯車の交互を引き継ぐ）
         t = sorted([f * 2 for f in cf][:3])
-        for i in range(8):
+        for i in range(int(end * 2)):
             if i % 2 == 0: m.add('pluck', st + i * 0.5, p_concert_harp(t[(0, 1, 2, 1)[i // 2]], 0.25, 0.8), pan=0.4)
-            else: m.add('orgd', st + i * 0.5, p_gear(0.2, True), pan=-0.4)
+            elif sec != 1: m.add('orgd', st + i * 0.5, p_gear(0.2, True), pan=-0.4)
+        # 高い弦のトレモロ（緊張）：4小節ごとにふくらむ。魔法の区切りは薄く長く妖しく
+        hi = [f * 4 for f in (cf[1], cf[2])]
+        hi = [f / 2 if f > hz('G5') else f for f in hi]
+        tv = 0.12 if sec == 1 else 0.07 + 0.05 * (b % 4)
+        for j, f in enumerate(hi): m.add('pluck', st, OB.tremolo(f, end * m.beat * 0.97, tv), pan=(-0.5, 0.5)[j])
+        # 区切りの終わりへ向けたティンパニの連打（止まらない区切り）
+        if b in (7, 23, 39):
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, OB.timpani(chord(cn, 2)[0], 0.1 + 0.05 * i))
         if sec == 1:
             _harp_gliss(m, 'pluck', st, [f * 2 for f in cf] + [f * 4 for f in cf], b % 2 == 0, 0.125, 0.35, pan=0.45)
-            _blades(m, st, (0.5, 2.5), (1.5, 3.25), 3.75 if b % 2 == 1 else None, 0.9)
-        elif sec >= 3: _blades(m, st, (0.5,), (2.5,), 3.75 if b % 4 == 3 else None, 0.8)
+            if not stop: _blades(m, st, (0.5, 2.5), (1.5, 3.25), 3.75 if b % 2 == 1 else None, 0.8)
+        elif sec >= 3 and not stop: _blades(m, st, (0.5,), (2.5,), 3.75 if b % 4 == 3 else None, 0.8)
         if sec == 2:
             for i in range(8): m.add('pluck', st + i * 0.5, v_ice_celesta(sorted([f * 4 for f in cf][:4])[(0, 2, 1, 3)[i % 4] % len(cf[:4])], 0.25), pan=-0.35)
             if b % 2 == 1: _discharge(m, st + 2, cf[0] * 4)
         elif sec >= 3 and b % 4 == 2: _discharge(m, st + 2, cf[0] * 4)
-        m.add('org1', st, v_steam_organ(chord(cn), 3.8 * m.beat, 0.25), pan=-0.1)
+        m.add('org1', st, v_steam_organ(chord(cn), end * 0.95 * m.beat, 0.25), pan=-0.1)
         if sec == 4 and b % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.3)
-        if b in (6, 7, 30, 31, 32, 36): m.add('org2', st, v_steam_whistle(hz('D5') if b < 30 else hz('E5'), 2.5 * m.beat, 0.3), pan=0.45)
+        if b in (6, 7, 30, 32, 36): m.add('org2', st, v_steam_whistle(hz('D5') if b < 30 else hz('E5'), 2.5 * m.beat, 0.3), pan=0.45)
 
     def extra2(m, b, st, cf, cn):
         if b == 0:
@@ -13029,7 +13071,8 @@ def bgm_boss_ch4_s12(p=None):
                kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4500), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.5, pluck=0.6, fx=0.7, crash_bars=())
     cfg.update(p or {})
     m, x = image(168, 4, prog, [], cfg, extra2)
-    return m, _level_sections(m, x, [0, 8, 16, 24, 32])
+    x = _level_sections(m, x, [0, 8, 16, 24, 32])
+    return m, _section_gain(m, x, [(8, 16, -2.5), (32, 40, 1.0)])   # メリハリ：王子の魔法は引き、全開は押す
 
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
