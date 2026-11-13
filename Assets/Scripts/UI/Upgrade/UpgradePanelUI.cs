@@ -325,7 +325,7 @@ public class UpgradePanelUI : MonoBehaviour
 
     // 一覧の札の場所（作業台へ飛んでいく演出に使う）
     public RectTransform FindListCard(object item)
-        => item != null && cardOf.TryGetValue(item, out RectTransform rt) ? rt : null;
+        => item != null && cardOf.TryGetValue(item, out RectTransform rt) ? (lazy != null ? lazy.RectOf(rt) : rt) : null;
 
     // 選んだ札：暗くして「選択中」
     static void SetPickedMark(GameObject card, bool on)

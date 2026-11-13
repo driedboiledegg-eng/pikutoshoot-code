@@ -6,7 +6,8 @@ using UnityEngine.UI;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 見えている分だけ札を作る一覧（2026-11-13）
 //   GridLayoutGroup / VerticalLayoutGroup の中身（content）に付ける。
-//   行ごとに軽い「升」（空の RectTransform）だけ並べ、升が画面（＋余白）に入った時にだけ本物の札を prefab から作って入れる。
+//   行ごとに軽い「升」（空の RectTransform）だけ並べ、升が画面（＋余白）に入った時にだけ本物の札を prefab から作る。
+//   ★ 札は升の中ではなく、升と同じ場所（content の直の子）に差し込み、その間は升を隠す。升を挟むと札の中の AspectRatioFitter の計算がずれて枠が崩れた。
 //   画面から遠く離れた升の札は、消さずに型ごとの貯めに戻して使い回す（Setup を呼び直すので、札の部品は使い回せる物に限る）。
 //   武器が200本あっても、作る札は画面に見える十数枚だけ。レア度の光の演出（Update）も見えている札だけ動く。
 //   使い方：
@@ -103,6 +104,13 @@ public class LazyGrid : MonoBehaviour
 
     public void AddRaw(GameObject go) { if (go != null) raws.Add(go); dirty = true; }
 
+    // 升の場所（札が出来ていれば札、まだなら升。案内の矢印や飛ぶ演出はこれを使う）
+    public RectTransform RectOf(RectTransform slot)
+    {
+        Slot s = slots.Find(x => x.rect == slot);
+        return s != null && s.card != null ? (RectTransform)s.card.transform : slot;
+    }
+
     // 升の札（まだ作っていなければ null）
     public GameObject CardOf(RectTransform slot)
     {
@@ -138,23 +146,19 @@ public class LazyGrid : MonoBehaviour
         foreach (Slot s in slots)
         {
             if (s.rect == null) continue;
-            Vector3 p = viewport.InverseTransformPoint(s.rect.position);
-            float h = s.rect.rect.height;
+            RectTransform r = s.card != null ? (RectTransform)s.card.transform : s.rect;
+            Vector3 p = viewport.InverseTransformPoint(r.position);
+            float h = r.rect.height;
             bool visible = p.y - h <= top && p.y + h >= bottom;
             if (visible && s.card == null) Build(s);
             else if (!visible && s.card != null) Recycle(s);
-            else if (s.card != null)
-            {
-                RectTransform rt = (RectTransform)s.card.transform;
-                if (rt.sizeDelta != s.rect.rect.size) Fit(rt, s.rect);   // 升の大きさが変わった（画面の向きなど）
-            }
         }
     }
 
     void Build(Slot s)
     {
         GameObject card = null;
-        if (s.make != null) card = s.make(s.rect);
+        if (s.make != null) card = s.make(content);
         else
         {
             if (s.prefab == null) return;
@@ -163,22 +167,15 @@ public class LazyGrid : MonoBehaviour
         }
         if (card == null) return;
         RectTransform rt = (RectTransform)card.transform;
-        rt.SetParent(s.rect, false);
-        Fit(rt, s.rect);
+        rt.SetParent(content, false);
+        rt.SetSiblingIndex(s.rect.GetSiblingIndex());
+        rt.localScale = Vector3.one;
+        s.rect.gameObject.SetActive(false);   // 升は隠す（Layout は非表示の子を数えない）
         card.SetActive(true);
         s.card = card;
+        dirty = true;   // 差し込んだ札の位置を決め直す
         s.setup?.Invoke(card);
         if (s.pending != null) { foreach (Action<GameObject> a in s.pending) a(card); s.pending = null; }
-    }
-
-    // ★ 升と同じ大きさを sizeDelta で与える（伸ばす形だと sizeDelta が 0 になり、大きさを sizeDelta から読む札の飾りが崩れた）
-    static void Fit(RectTransform rt, RectTransform slot)
-    {
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = Vector2.zero;
-        rt.sizeDelta = slot.rect.size;
-        rt.localScale = Vector3.one;
     }
 
     void Recycle(Slot s)
@@ -186,8 +183,14 @@ public class LazyGrid : MonoBehaviour
         if (s.card == null) return;
         GameObject card = s.card; s.card = null;
         onRecycle?.Invoke(card);
+        if (s.rect != null)
+        {
+            s.rect.SetSiblingIndex(card.transform.GetSiblingIndex());
+            s.rect.gameObject.SetActive(true);
+        }
         card.SetActive(false);
         card.transform.SetParent(poolRoot, false);
+        dirty = true;
         if (prefabOf.TryGetValue(card, out GameObject prefab))
         {
             if (!pool.TryGetValue(prefab, out Stack<GameObject> st)) { st = new Stack<GameObject>(); pool[prefab] = st; }

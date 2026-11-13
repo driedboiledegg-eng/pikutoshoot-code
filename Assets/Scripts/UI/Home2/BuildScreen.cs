@@ -900,8 +900,10 @@ public class BuildScreen : MonoBehaviour
     {
         foreach (var (row, members) in rows)
         {
-            if (row == null || !row.gameObject.activeInHierarchy) continue;
-            foreach (object m in members) if (m != null && match(m)) return row;
+            if (row == null) continue;
+            RectTransform r = lazy != null ? lazy.RectOf(row) : row;
+            if (r == null || !r.gameObject.activeInHierarchy) continue;
+            foreach (object m in members) if (m != null && match(m)) return r;
         }
         return null;
     }
