@@ -17064,8 +17064,8 @@ def sketch_ch7_hunt_d(p=None):
 
 
 
-@song('bgm_boss_ch7_s4')
-def bgm_boss_ch7_s4(p=None):
+@song('sketch_ch7_s4_bright')
+def sketch_ch7_s4_bright(p=None):
     """決戦（7章ステージ4のボス「砂塵の狩人（一度の引き絞りで複数を狙い、風と弓の抵抗を感覚で扱い、曲がる矢を放つ）」と「砂漠の破壊者（一撃でありとあらゆるものを破壊する棍棒）」）：
     ホの短調→嬰ヘの短調・168・4拍子・40小節（約57秒）。2026-11-13 仕上げ：試作 D「決戦」（sketch_ch7_hunt_d）をそのまま。
     開発者の注文の流れ：前の曲「狙いと一撃」→ 試作3つ（狙いと一撃・弓と棍棒・砂塵の決闘）→「射手と棍棒の隙のない連携、臨場感・激戦感を」→ 試作3つ（引き絞りと一撃・隙のない連携・曲射の嵐）→「ボス戦らしい盛り上がる曲に」→ D
@@ -17418,8 +17418,8 @@ def sketch_ch7_forge_b3(p=None):
 
 
 
-@song('bgm_boss_ch7_s8')
-def bgm_boss_ch7_s8(p=None):
+@song('sketch_ch7_s8_bright')
+def sketch_ch7_s8_bright(p=None):
     """鉄と砂の決戦（7章ステージ8のボス「鉄破の鍛冶王」（太陽のように熱い鉄を打ち鍛えるドワーフ）と「砂海の賢者」（砂塵のように全体を包む魔術のエルフ））：
     ロの短調→嬰ハの短調・160・4拍子・40小節（60秒）。2026-11-13 仕上げ：試作 B3（sketch_ch7_forge_b3）をそのまま。
     開発者の注文の流れ：前の曲「砂海の蜃気楼」→ 試作3つ（砂海の蜃気楼・鉄と砂の決戦・槌と蜃気楼）から B →「クラップを強く、主旋律をわかりやすく、砂塵の魔術と熱い鉄を打ち鍛えるドワーフを」→ B2 →「もっと盛り上がりを強く、ボス戦だとわかるように、メリハリを」→ B3
@@ -17686,6 +17686,169 @@ def sketch_ch7_leader_b2(p=None):
     m, x = image(160, 4, prog, [], cfg, extra)
     x = _level_soft(m, x, [0, 4, 12, 16, 24, 28, 36], limit=3.0)
     return m, _section_gain(m, x, [(12, 14, -4.0), (14, 16, -1.5), (24, 28, -1.0), (28, 36, 1.5)])
+
+
+
+# ━━━━━━━━━━ 7章のボス3曲を暗く・壮大に（2026-11-13）━━━━━━━━━━
+# 開発者「（島のリーダーは B2 で）盛り上がりが少ないので、切り替わりをボスらしく威圧感を出して。7章の他の曲も同じように暗く。切り替わり（ボスの入り）は全て壮大に、威圧感を」→
+# 3曲を同じ組み立てで：威圧の開戦（重い一撃が1・3拍目・戦士たちの低い合唱の和音・3本の法螺貝の和音・太鼓の連打）→ 主題 → ブレイク → 溜め → 爆発 → 中盤 → 最高潮（1音上・一番大きく）→ 締め。
+# 暗さ：調を2つ下げ、長調の属和音をやめて短調のまま、旋律は1オクターブ下の低い木琴（上に薄く同じ旋律）と同じ高さの合唱、低い「ウー」、響きを深く
+def _dark_mel(mel, semis, fix=None):
+    """旋律を暗く：fix の音（長調の属和音の導音など）を置き換えてから semis 半音動かす"""
+    fix = fix or {}
+    return [(q, _tpn(fix.get(nn, nn), semis), l) for q, nn, l in mel]
+
+
+def _grand_entry(m, b, st, cn, kit, v=1.0):
+    """威圧の開戦：重い一撃が1・3拍目、戦士たちの低い合唱の和音、3本の法螺貝の和音、4小節目に太鼓の連打"""
+    for q in (0, 2): kit['hit'](m, st + q, cn, 1.05 * v, b * 2 + q); m.add('fx', st + q, p_bone_hide_drum(0.7 * v), pan=0.0)
+    r = chord(cn, 2)
+    for j, (f, pn) in enumerate(((r[0] * 2, -0.35), (r[1] * 2, 0.0), (r[2] * 2, 0.35))): m.add('org2', st, v_warrior_chant(f, 3.9 * m.beat, 0.48 * v, b * 3 + j, 'o'), pan=pn)
+    if b % 2 == 0:
+        for j, (f, pn) in enumerate(((r[0] * 2, -0.25), (r[2] * 2, 0.0), (r[0] * 4, 0.25))): m.add('lead', st, v_island_conch(f, 7.5 * m.beat, 0.4 * v), pan=pn)
+    for q in (1, 3): m.add('fx', st + q, p_warrior_clap(0.62 * v, b * 2 + q), pan=(-0.15, 0.15)[q // 2])
+    m.add('org2', st + 3, v_warrior_chant(chord(cn, 3)[0], 0.45 * m.beat, 0.6 * v, b + 900, 'a'), pan=0.0)
+    if b == 3:
+        for i in range(8): m.add('fx', st + 2 + i * 0.25, p_bone_hide_drum(0.3 + 0.05 * i), pan=0.1)
+
+
+def _dark_tune(m, q, f, l, k=1.0, extra=None):
+    """暗い主題：低い木琴（前）と上に薄く同じ旋律、戦士たちの合唱が同じ高さで、長い音は extra（ボスの声や角笛）"""
+    d = l * m.beat * 0.92
+    m.add('lead', q, p_balafon(f, 0.8 * k), pan=0.05)
+    if l >= 1: m.add('lead', q + 0.5, p_balafon(f, 0.4 * k), pan=0.05)
+    m.add('lead', q, p_balafon(f * 2, 0.22 * k), pan=-0.1)
+    m.add('org2', q, v_warrior_chant(f, d, 0.45 * k, int(q * 4), 'o'), pan=0.0)
+    if extra and l >= 1: extra(m, q, f, d, k)
+
+
+def _c7_dark_boss(bpm, theme, climax, entry, mid_prog, hook, climax_mel, kit, mid_mel=None, break_mel=None, p=None):
+    """7章のボスの暗く壮大な組み立て（40小節）。kit＝ボスの楽器：hit・groove・brk・build・mid・tag・extra"""
+    prog = entry + theme + [theme[1], theme[1], theme[6], theme[7]] + theme + mid_prog + climax + entry
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 14 else 3 if b < 16 else 4 if b < 24 else 5 if b < 28 else 6 if b < 36 else 7
+        if b % 2 == 0 and sec not in (2,): m.add('org2', st, v_warrior_chant(chord(cn, 2)[0] * 2, 7.6 * m.beat, 0.32, b + 300, 'u'), pan=0.25)   # 低い「ウー」
+        if b % 4 == 0 and sec != 2: m.add('org1', st, v_didgeridoo(chord(cn, 2)[0] if chord(cn, 2)[0] >= hz('C2') else chord(cn, 3)[0], 15.6 * m.beat, 0.12, b), pan=0.0)
+        if sec == 0:
+            _hunt_ostinato(m, st, cn, 1.0); _grand_entry(m, b, st, cn, kit)
+        elif sec == 2:
+            _hunt_ostinato(m, st, cn, 0.4); kit['brk'](m, b, st, cn)
+        elif sec == 3:
+            _hunt_ostinato(m, st, cn, 0.8); kit['build'](m, b, st, cn, b - 13)
+            for i in range(8): m.add('fx', st + i * 0.5, p_bone_hide_drum(0.3 + 0.03 * i + 0.12 * (b - 14)), pan=0.0)   # 溜め：太鼓の8分が強まる
+            for j, f in enumerate(chord(cn, 3)): m.add('org2', st, v_warrior_chant(f * (1 if b == 14 else 2 ** (2 / 12)), 3.9 * m.beat, 0.4 + 0.08 * (b - 14), b * 3 + j, 'a'), pan=(-0.3, 0.0, 0.3)[j])   # 合唱がせり上がる
+            for i in range(16): m.add('fx', st + i * 0.25, p_warrior_clap(0.12 + 0.02 * i + 0.1 * (b - 14), b * 16 + i), pan=0.0)
+            if b == 15: kit['hit'](m, st + 3, cn, 1.15, b); m.add('org2', st + 3, v_warrior_chant(chord(cn, 3)[0], 0.5 * m.beat, 0.6, b, 'a'), pan=0.0)
+        elif sec == 5:
+            _hunt_ostinato(m, st, cn, 0.85); kit['mid'](m, b, st, cn)
+        elif sec == 7:
+            for q in (0, 1.5, 3): kit['hit'](m, st + q, cn, 1.0, b * 3 + int(q)); m.add('fx', st + q, p_bone_hide_drum(0.6), pan=0.0)
+            m.add('org2', st + 3, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.6, b, 'a'), pan=0.0)
+            kit['groove'](m, b, st, cn, 0.6)
+            if b == 39:
+                for i in range(8): m.add('fx', st + 2 + i * 0.25, p_bone_hide_drum(0.25 + 0.05 * i), pan=0.1)
+        else:
+            hot = sec == 6
+            _hunt_ostinato(m, st, cn, 0.9 if sec < 4 else 1.05)
+            kit['groove'](m, b, st, cn, 1.0 if not hot else 1.15)
+            for q in (0, 2): m.add('fx', st + q, p_stomp(0.6, b * 2 + q), pan=0.0)
+            for q in (1, 3): m.add('fx', st + q, p_warrior_clap(0.62, b * 2 + q), pan=(-0.15, 0.15)[q // 2])
+            if sec >= 4:
+                for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_warrior_clap(0.36, b * 4 + int(q * 2) + 77), pan=0.2)
+            m.add('fx', st, p_bone_hide_drum(0.6), pan=0.0); m.add('fx', st + 2.5, p_bone_hide_drum(0.4), pan=0.0)
+            if hot:
+                for q in (1, 3): m.add('org2', st + q, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.55, b * 2 + q, 'a'), pan=0.0)
+                if b % 2 == 0: kit['hit'](m, st, cn, 0.9, b + 500)
+            elif b % 4 == 3: m.add('org2', st + 3, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.58, b, 'a'), pan=0.0)
+            if b in (11, 23, 35):
+                for i in range(8): m.add('fx', st + 2 + i * 0.25, p_bone_hide_drum(0.25 + 0.05 * i), pan=0.1)
+        if b == 0:
+            for q, nn, l in [r_ for r_ in hook if r_[0] < 8]: _dark_tune(m, q, hz(nn), l, 1.0, kit.get('extra'))   # 開戦：主題の頭
+            for q, nn, l in hook: _dark_tune(m, 16 + q, hz(nn), l, 1.0)
+            if break_mel:
+                for q, nn, l in break_mel: break_mel_play(m, 48 + q, hz(nn), l)
+            for q, nn, l in hook: _dark_tune(m, 64 + q, hz(nn), l, 1.1, kit.get('extra'))
+            if mid_mel:
+                for q, nn, l in mid_mel: _dark_tune(m, 96 + q, hz(nn), l, 0.9, kit.get('extra'))
+            for q, nn, l in climax_mel: _dark_tune(m, 112 + q, hz(nn), l, 1.25, kit.get('extra'))
+            for q, nn, l in [(144 + q, nn, l) for q, nn, l in hook if q < 16]: _dark_tune(m, q, hz(nn), l, 1.1, kit.get('extra'))
+    break_mel_play = kit.get('break_play', lambda m, q, f, l: None)
+    cfg = dict(_C7_CFG); cfg.update(dict(rev=(2.6, 4000), rev_level=1.45, lead=1.0, fx=0.46, org1=0.42, org2=0.55)); cfg.update(p or {})
+    m, x = image(bpm, 4, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 4, 12, 16, 24, 28, 36], limit=3.0)
+    return m, _section_gain(m, x, [(12, 14, -4.0), (14, 16, -1.5), (24, 28, -2.0), (28, 36, 2.0)])
+
+
+@song('bgm_boss_ch7_s4')
+def bgm_boss_ch7_s4(p=None):
+    """決戦（7章ステージ4のボス「砂塵の狩人」と「砂漠の破壊者」）：ニの短調→ホの短調・164・4拍子・40小節（約59秒）。2026-11-13 暗く・壮大に作り直した（前の明るい版は sketch_ch7_s4_bright）。
+    威圧の開戦（巨大な棍棒が1・3拍目・低い合唱と3本の法螺貝）→ 主題（低い木琴と合唱）→ ブレイク（弓を引き絞る音だけ・砂が落ちるように静かに）→ 溜め（引き絞りと木琴の震えが上がり、一斉に放ち棍棒で止まる）→
+    爆発 → 曲射の嵐（中盤：曲がる矢が左右へ降り注ぎ、棍棒は休む）→ 最高潮（1音上・一度に3本の矢が拍ごと・棍棒が毎拍）→ 締め（打って止まる）"""
+    fix = {'D#5': 'D5'}
+    hook = _dark_mel(C7H_HOOK, -14, fix); clim = _dark_mel(C7H_HOOK, -12, fix)
+    kit = {
+        'hit': lambda m, q, cn, v, sd: _smash(m, q, cn, v, sd),
+        'groove': lambda m, b, st, cn, v: ([_curve_shot(m, st + q, 0.42 * v, i % 2 == 0, b * 4 + i) for i, q in enumerate((0.5, 1.5, 2.5, 3.5))],
+                                           [_smash(m, st + q, cn, 0.8 * v, b * 2 + int(q)) for q in (0, 2)],
+                                           [_multi_release(m, st + q, cn, 0.7, b * 4 + int(q)) for q in ((0.5, 2.5) if v > 1.1 else ())]),
+        'brk': lambda m, b, st, cn: (m.add('fx', st, p_bow_draw(7.6 * m.beat, 0.55, b), pan=-0.1) if b == 12 else None, m.add('fx', st, p_great_club(0.55), pan=0.0), m.add('fx', st + 2, p_great_club(0.4), pan=0.0),
+                                     m.add('org2', st, v_warrior_chant(chord(cn, 3)[0], 3.9 * m.beat, 0.45, b, 'u'), pan=0.0), m.add('lead', st, v_island_conch(chord(cn, 3)[0], 3.8 * m.beat, 0.4), pan=0.0)),
+        'build': lambda m, b, st, cn, k: [m.add('pluck', st + i * 0.25, p_balafon(sorted(chord(cn, 4))[min(2, (i // 6))], 0.14 + 0.01 * i + 0.06 * (k - 1)), pan=0.3) for i in range(16)] + ([_multi_release(m, st + 3, cn, 1.2, b)] if k == 2 else []),
+        'mid': lambda m, b, st, cn: [_curve_shot(m, st + q, 0.5, i % 2 == 0, b * 8 + i) for i, q in enumerate((0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5))] + [m.add('fx', st, p_bone_hide_drum(0.45), pan=0.0)],
+        'extra': lambda m, q, f, d, k: m.add('org1', q, v_island_conch(f, d, 0.32 * k), pan=-0.15),
+    }
+    return _c7_dark_boss(164, ['Dm', 'Bb', 'C', 'Dm', 'Dm', 'Bb', 'Gm', 'Am'], ['Em', 'C', 'D', 'Em', 'Em', 'C', 'Am', 'Bm'], ['Dm', 'Bb', 'Gm', 'Am'], ['Gm', 'Bb', 'Gm', 'Am'],
+                         hook, clim, kit, [(q, nn, l) for q, nn, l in hook if q < 16], None, p)
+
+
+@song('bgm_boss_ch7_s8')
+def bgm_boss_ch7_s8(p=None):
+    """鉄と砂の決戦（7章ステージ8のボス「鉄破の鍛冶王」と「砂海の賢者」）：イの短調→ロの短調・156・4拍子・40小節（約62秒）。2026-11-13 暗く・壮大に作り直した（前の明るい版は sketch_ch7_s8_bright）。
+    威圧の開戦（鍛冶王の3度打ちが1・3拍目・低い合唱と3本の法螺貝）→ 主題（低い木琴・合唱、戦角笛が長い音）→ ブレイク（砂塵の魔術が膨らむ）→ 溜め（槌が速まる）→ 爆発 → 魔術（砂塵と蜃気楼と賢者の声の主題）→ 最高潮（1音上・槌が熱く細かく）→ 締め"""
+    fix = {'A#4': 'A4', 'E#5': 'E5'}
+    hook = _dark_mel(C7F_HOOK, -14, fix); clim = _dark_mel(C7F_HOOK, -12, fix)
+    kit = {
+        'hit': lambda m, q, cn, v, sd: (m.add('fx', q, p_iron_breaker(chord(cn, 2)[0] * 2, 0.65 * v), pan=0.15), m.add('fx', q, p_stomp(0.55 * v, sd), pan=0.0), m.add('fx', q, p_great_club(0.4 * v), pan=0.0)),
+        'groove': lambda m, b, st, cn, v: (_forge_beat(m, st, cn, 0.9 * v, hot=v > 1.1), _mirage(m, st, cn, 4, 0.4), _sand_magic(m, st, cn, 8, 0.8, b) if b % 2 == 0 else None,
+                                           _smith_three(m, st + 2, cn, 1.0) if b % 4 == 3 else None),
+        'brk': lambda m, b, st, cn: (_sand_magic(m, st, cn, 8, 1.6, b) if b == 12 else None, m.add('fx', st, p_iron_breaker(chord(cn, 2)[0] * 2, 0.55), pan=0.15)),
+        'build': lambda m, b, st, cn, k: [m.add('fx', st + i * 4 / (4 * k), p_iron_breaker(chord(cn, 2)[0] * 2, 0.35 + 0.04 * i), pan=0.15) for i in range(4 * k)] + ([_smith_three(m, st + 2, cn, 1.15)] if k == 2 else []),
+        'mid': lambda m, b, st, cn: (_sand_magic(m, st, cn, 4, 1.2, b), _mirage(m, st, cn, 4, 0.9), m.add('fx', st, p_bone_hide_drum(0.35), pan=0.0)),
+        'extra': lambda m, q, f, d, k: m.add('org1', q, v_dwarf_war_horn(f, d, 0.42 * k), pan=-0.15),
+    }
+    mid = [(q, nn, l) for q, nn, l in hook if q < 16]
+    return _c7_dark_boss(156, ['Am', 'Bb', 'Am', 'G', 'F', 'Bb', 'Em', 'Am'], ['Bm', 'C', 'Bm', 'A', 'G', 'C', 'F#m', 'Bm'], ['Am', 'F', 'Dm', 'Em'], ['Dm', 'F', 'Dm', 'Em'],
+                         hook, clim, kit, mid, None, p)
+
+
+@song('bgm_boss_ch7_s12')
+def bgm_boss_ch7_s12(p=None):
+    """怒りの決戦（7章ステージ12のボス「島のリーダー」）：ニの短調→ホの短調・160・4拍子・40小節（60秒）。2026-11-13 仕上げ：試作 B2（暗く）から、開発者「盛り上がりが少ないので、切り替わりをボスらしく威圧感を」で入りを威圧の開戦に、最高潮を強く。
+    人物像：島で一番強いわけではないが、カリスマと人柄で慕われる中年の男。子供に勉強を教え、軽い双刃の手数で戦い、固有の領域「対等の卓」を開く。開発者「今までの努力を踏みにじられたことへの怒りを」。
+    威圧の開戦（石の卓が1・3拍目・低い合唱と3本の法螺貝）→ 怒りの主題（子供に教えた歌を低く鋭く・木琴と合唱とかすれた声）→ 思い出（ブレイク：リーダーが教えの歌をやさしく口ずさむ）→ 怒りが込み上げる（溜め）→ 爆発 →
+    対等の卓（中盤：石の卓と足踏みが全部の拍で同じ強さ、展開の旋律）→ 最高潮（1音上）→ 締め"""
+    import make_bgm as OB
+    rage = _dark_mel(C7L_RAGE, -14); rage = rage + [(16 + q, nn, l) for q, nn, l in rage]
+    dev = _dark_mel(OB.B712_DEV, -14, {'D#5': 'D5'}); clim = _dark_mel(OB.B712_DEV, -12, {'D#5': 'D5'}); clim = clim + [(16 + q, nn, l) for q, nn, l in clim]
+    lesson = [(q, nn, l) for q, nn, l in _dark_mel(OB.B712_LESSON, -2) if q < 8]
+
+    def slash(m, b, st, cn, v):
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+        for i in range(16): m.add('pluck', st + i * 0.25, p_balafon(t[(0, 2, 1, 3, 2, 1, 3, 2)[i % 8] % len(t)], (0.24 if i % 2 == 0 else 0.18) * v), pan=(-0.35, 0.35)[i % 2])
+        for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_leader_blades(0.36 * v, int(st * 4 + q * 2)), pan=(-0.3, 0.3)[int(q) % 2])
+        for q in (0, 2): m.add('fx', st + q, p_stone_table(hz('D2'), 0.5 * v), pan=0.0)
+
+    kit = {
+        'hit': lambda m, q, cn, v, sd: (_smash(m, q, cn, v, sd), m.add('fx', q, p_stone_table(hz('D2'), 0.65 * v), pan=0.0)),
+        'groove': slash,
+        'brk': lambda m, b, st, cn: (m.add('fx', st, p_stone_table(hz('D2'), 0.55), pan=0.0), m.add('fx', st + 2, p_stone_table(hz('D2'), 0.4), pan=0.0), m.add('org2', st, v_warrior_chant(chord(cn, 2)[0] * 2, 3.9 * m.beat, 0.4, b, 'u'), pan=0.25)),
+        'build': lambda m, b, st, cn, k: [m.add('fx', st + i * 4 / (4 * k), p_stone_table(hz('D2'), 0.32 + 0.04 * i), pan=0.0) for i in range(4 * k)] + [m.add('org1', st, v_leader_voice(chord(cn, 3)[0], 3.8 * m.beat, 0.5, 0.5 + 0.3 * k, b, 'a'), pan=-0.1)],
+        'mid': lambda m, b, st, cn: ([m.add('fx', st + q, p_stone_table(hz('D2'), 0.55), pan=0.0) for q in range(4)], [m.add('fx', st + q, p_stomp(0.55, b * 4 + q), pan=0.0) for q in range(4)], slash(m, b, st, cn, 0.7)),
+        'extra': lambda m, q, f, d, k: m.add('org1', q, v_leader_voice(f, d, 0.45 * k, 0.85, int(q * 4), 'a'), pan=-0.15),
+        'break_play': lambda m, q, f, l: (m.add('org2', q, v_leader_voice(f, l * m.beat * 0.92, 0.55, 0.0, int(q), 'o'), pan=0.0), m.add('lead', q, p_balafon(f, 0.32), pan=0.1)),
+    }
+    return _c7_dark_boss(160, ['Dm', 'Bb', 'Gm', 'Am'] * 2, ['Em', 'C', 'Am', 'Bm'] * 2, ['Dm', 'Bb', 'Gm', 'Am'], ['Gm', 'Eb', 'Gm', 'Am'],
+                         rage, clim, kit, dev[:len([r for r in dev if r[0] < 16])], lesson, p)
 
 
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
