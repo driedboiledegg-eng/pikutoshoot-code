@@ -12552,6 +12552,150 @@ def bgm_boss_ch4_s4(p=None):
     return m, _level_sections(m, x, [0, 4, 12, 16, 24, 32])
 
 
+# ━━━━━━━━━━ 4章ステージ8（機関庫）のボス「機関長」（ドワーフ）＋機械工の厚い陣形の試作（2026-11-12）━━━━━━━━━━
+# 機関車の並ぶ車庫。武器「大杭打ち機」（溜めの合図の後、守りの武器ごと貫き、杭から蒸気が噴き出して押し返す）、スキル「過熱炉」（速くなった後、4秒止まる＝攻め時）
+# この機関長だけの楽器：圧力の高まり（v_pressure。圧が上がる「ヒュイーン」という音の高さの上がる唸り＝溜めの合図・G5 まで）・大杭打ち機（p_pile_hit。重い鉄の「ガン！」と短い蒸気）・機関車（p_loco_chuff。重い機関車の「シュッ・ポッ」）
+# 機械工はドワーフなので、旋律の一つにドワーフの合唱（5声）を使う。相対的に高い楽器は北のフィドル。道中の「凍える工場」（ハの短調・132・4拍子）とテンポ・拍子・調を変える
+def v_pressure(f0, dur, vel=1.0, down=False):
+    """圧力の高まり：ボイラーの圧が上がる、音の高さが上がっていく唸り（down＝圧が抜けて下がる）。揺れがだんだん速く（G5 まで・柔らかく）"""
+    n = int((dur + 0.15) * SR); t = np.arange(n) / SR
+    k = np.clip(t / dur, 0, 1)
+    if down: k = 1 - k
+    f = f0 * 2 ** (2 * k ** 1.3)
+    f = np.minimum(f, hz('G5'))
+    trem = 1 - 0.3 * (np.sin(2 * np.pi * np.cumsum(3 + 14 * k) / SR) > 0)
+    x = (np.sin(2 * np.pi * np.cumsum(f) / SR) + np.sin(2 * np.pi * np.cumsum(f * 1.5) / SR) * 0.3) * trem * (0.3 + 0.7 * k) * adsr(n, 0.05, 0.1, 1.0, 0.1, dur)
+    return lowpass(x, 2300, 0.7) / 1.5 * vel
+
+
+def p_pile_hit(vel=1.0):
+    """大杭打ち機：重い鉄の杭が打ち込まれる「ガン！」（低い鉄の鳴り）と、杭から噴き出す短い蒸気（0.3秒で切る）"""
+    n = int(0.9 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(55 * (1 + 0.8 * np.exp(-t / 0.015))) / SR) * np.exp(-t / 0.3)
+    x += sum(np.sin(2 * np.pi * f * t) * np.exp(-t / d) * a for f, d, a in ((150, 0.18, 0.5), (233, 0.1, 0.35), (371, 0.05, 0.2)))
+    x += bp(noise(n), 300, 1500) * np.exp(-t / 0.1) * np.clip((0.3 - t) / 0.05, 0, 1) * 0.5
+    return tame(lowpass(np.tanh(x * 1.4), 2200, 0.7), 6) * vel
+
+
+def p_loco_chuff(vel=1.0, heavy=True):
+    """機関車：大きな機関車のシリンダーの重い「シュッ」と低い「ポッ」（heavy=False で軽い2つ目の息）"""
+    n = int(0.22 * SR); t = np.arange(n) / SR
+    x = bp(noise(n), 200, 1100) * np.exp(-t / 0.05) * (0.9 if heavy else 0.6)
+    x += np.sin(2 * np.pi * np.cumsum((70 if heavy else 95) * (1 + np.exp(-t / 0.01))) / SR) * np.exp(-t / 0.05) * 0.8
+    x = tame(lowpass(x, 1800, 0.7), 6) * np.clip((0.22 - t) / 0.04, 0, 1)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def _c4e_layers(m, q, f, l, tones, k=1.0):
+    """機関長の旋律を3つで重ねる：蒸気オルガン（真ん中）・ドワーフの合唱（機械工たち・5声・奥）・北のフィドル（1オクターブ上・相対的に高い楽器）"""
+    d = l * m.beat * 0.95
+    m.add('org1', q, v_steam_organ([f], d, 0.55 * k), pan=0.0)
+    harm_dwarf5(m, 'org2', q, f, tones, d, 0.55 * k, 'o')
+    m.add('lead', q, v_frost_fiddle(f * 2, d, 0.3 * k), pan=0.25)
+
+
+C4E_MEL = [(0, 'A3', 1), (1, 'C4', .5), (1.5, 'E4', .5), (2, 'A4', 1.5), (3.5, 'G4', .5), (4, 'F4', 1), (5, 'E4', 1), (6, 'D4', 2),
+           (8, 'B3', 1), (9, 'D4', 1), (10, 'G4', 1), (11, 'F4', 1), (12, 'E4', 2), (14, 'G4', 1), (15, 'C5', 1),
+           (16, 'A4', 1.5), (17.5, 'G4', .5), (18, 'F4', 1), (19, 'C4', 1), (20, 'D4', 1), (21, 'F4', 1), (22, 'A4', 1), (23, 'B4', 1),
+           (24, 'G#4', 1.5), (25.5, 'B4', .5), (26, 'E4', 2), (28, 'F4', 1), (29, 'D4', 1), (30, 'Bb3', 1), (31, 'E4', 1)]   # 機関長の旋律（イの短調・重く低く）
+
+
+@song('sketch_ch4_engineer_a')
+def sketch_ch4_engineer_a(p=None):
+    """A 大杭打ち機：トの短調→イの短調・104・4拍子・16小節（約37秒）。重い機関車の「シュッ・ポッ」が8分で、2小節で1つの型：1小節目に圧力が高まり（溜めの合図）、2小節目の頭で大杭打ち機の「ガン！」と蒸気。
+    機械工の「ヘイ！」がそれに応える。旋律は蒸気オルガン・ドワーフの合唱・フィドルの3つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, -2) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C4E_MEL, -2)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        m.kick('kick', st, d_kick(0.9)); m.kick('kick', st + 2.5, d_kick(0.7))
+        for i in range(8): m.add('orgd', st + i * 0.5, p_loco_chuff(0.45 if i % 2 == 0 else 0.3, i % 2 == 0), pan=(-0.25, 0.25)[i % 2])
+        for q in (1, 3): m.add('fx', st + q, p_field_snare(0.35), pan=-0.1)
+        _boss_ostinato(m, st, cf, 1.0, cn in tens)
+        if b % 2 == 0: m.add('pluck', st, v_pressure(cf[0] * 2, 3.9 * m.beat, 0.35), pan=0.0)
+        else:
+            m.add('fx', st, p_pile_hit(0.8), pan=0.0)
+            harm_dwarf5(m, 'org2', st + 0.5, chord(cn)[0], chord(cn), 0.4 * m.beat, 0.55, 'e', True)
+        if b == 0:
+            for q, nn, l in mel: _c4e_layers(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.0 if q < 32 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=950, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.22, bass_pat=[(0, 2.3, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4000), rev_level=1.7, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.6, pluck=0.9, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    return image(104, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch4_engineer_b')
+def sketch_ch4_engineer_b(p=None):
+    """B 過熱炉：ニの短調→ホの短調・120・4拍子・16小節（32秒）。8小節で1つの型：4小節ふつうに走る → 2小節で過熱（機関車の息と歯車が倍の細かさ、圧力が高まる）→
+    2小節（ちょうど4秒）止まる間（太鼓と刻みが止まり、圧が抜けていく音と、時を数える歯車の刻みとオルガンだけ＝攻め時）。旋律は蒸気オルガン・ドワーフの合唱・フィドルの3つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, 5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C4E_MEL, 5 - 12)
+    mel = [(q, nn, l) for q, nn, l in m1 if q < 24] + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1 if q < 24]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        ph = b % 8
+        if ph < 6:
+            hot = ph >= 4
+            for q in (0, 2): m.kick('kick', st + q, d_kick(0.85))
+            step = 0.25 if hot else 0.5
+            for i in range(int(4 / step)): m.add('orgd', st + i * step, p_loco_chuff((0.4 if i % 2 == 0 else 0.28) * (1.1 if hot else 1.0), i % 2 == 0), pan=(-0.25, 0.25)[i % 2])
+            for i in range(16 if not hot else 32): m.add('orgd', st + i * (0.25 if not hot else 0.125), p_gear(0.14, i % 2 == 1), pan=(-0.3, 0.3)[i % 2])
+            for q in (1, 3): m.add('fx', st + q, p_field_snare(0.35), pan=-0.1)
+            _boss_ostinato(m, st, cf, 1.0, cn in tens)
+            if ph == 4: m.add('pluck', st, v_pressure(cf[0] * 2, 7.8 * m.beat, 0.35), pan=0.0)
+            if ph == 5: m.add('fx', st + 3.5, p_pile_hit(0.6), pan=0.0)
+        else:   # 止まる間（4秒）
+            if ph == 6: m.add('pluck', st, v_pressure(cf[0] * 2, 7.6 * m.beat, 0.3, down=True), pan=0.0)
+            for q in range(4): m.add('orgd', st + q, p_gear(0.25, q % 2 == 1), pan=(-0.3, 0.3)[q % 2])
+            m.add('org1', st, v_steam_organ(chord(cn), 3.8 * m.beat, 0.4), pan=0.0)
+            m.add('lead', st, v_frost_fiddle(cf[2] * 2, 3.8 * m.beat, 0.3), pan=0.25)
+        if b == 0:
+            for q, nn, l in mel: _c4e_layers(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.0 if q < 32 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.22, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4000), rev_level=1.7, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.6, pluck=0.9, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    return image(120, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch4_engineer_c')
+def sketch_ch4_engineer_c(p=None):
+    """C 機関車の突進：ロの短調→嬰ハの短調・12/8（8分＝276、付点4分＝92）・16小節（約42秒）。機関車が駆ける「ガタン・ゴトン」の3連の弾み（線路の継ぎ目と重い息）、
+    2小節ごとに圧力が高まり、大杭打ち機。機械工の厚い陣形が「ヘイ！」。旋律は蒸気オルガン・ドワーフの合唱・フィドルの3つ（付点4分が1拍）
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, 2) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _to128(_tp(C4E_MEL, 2))
+    mel = m1 + [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 6): m.kick('kick', st + q, d_kick(0.9))
+        for q in range(12): m.add('orgd', st + q, p_loco_chuff(0.45 if q % 3 == 0 else 0.25, q % 3 == 0), pan=(-0.25, 0.25)[(q // 3) % 2]) if q % 3 != 1 else None
+        for q in (2, 5, 8, 11): m.add('orgd', st + q, p_clank(0.22), pan=0.2)   # 線路の継ぎ目
+        for q in (3, 9): m.add('fx', st + q, p_field_snare(0.35), pan=-0.1)
+        _boss_ostinato(m, st, cf, 1.0, cn in tens, n=12, step=1, acc=(0, 3, 6, 8, 10), nb=(11,))
+        if b % 2 == 0: m.add('pluck', st + 3, v_pressure(cf[0] * 2, 8.5 * m.beat, 0.35), pan=0.0)
+        else:
+            m.add('fx', st, p_pile_hit(0.8), pan=0.0)
+            harm_dwarf5(m, 'org2', st + 1, chord(cn)[0], chord(cn), 1.0 * m.beat, 0.55, 'e', True)
+        if b == 0:
+            for q, nn, l in mel: _c4e_layers(m, q, hz(nn), l, chord(prog[int(q // 12)]), 1.0 if q < 96 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.22, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.2, 4000), rev_level=1.4, dly_beats=3, org1=0.45, org2=0.45, orgd=0.6, pluck=0.9, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    return image(276, 12, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
