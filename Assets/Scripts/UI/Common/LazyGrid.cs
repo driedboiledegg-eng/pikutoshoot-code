@@ -157,6 +157,28 @@ public class LazyGrid : MonoBehaviour
         dirty = true;   // 差し込んだ札の位置を決め直す
         s.setup?.Invoke(card);
         if (s.pending != null) { foreach (Action<GameObject> a in s.pending) a(card); s.pending = null; }
+        if (probeLeft > 0) { probeLeft--; StartCoroutine(Probe(card, s.rect)); }   // ★ 2026-11-13 調査用（枠の崩れ）。原因が分かったら消す
+    }
+
+    static int probeLeft = 6;
+    System.Collections.IEnumerator Probe(GameObject card, RectTransform slot)
+    {
+        yield return new WaitForEndOfFrame();
+        yield return null;
+        if (card == null) yield break;
+        RectTransform r = (RectTransform)card.transform;
+        GridLayoutGroup g = content.GetComponent<GridLayoutGroup>();
+        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+        sb.Append($"[LazyGrid probe] {content.name} grid={(g != null ? g.cellSize.ToString() : "none")} contentSize={content.rect.size} card={card.name} parent={r.parent.name} idx={r.GetSiblingIndex()} anchors={r.anchorMin}-{r.anchorMax} pivot={r.pivot} pos={r.anchoredPosition} size={r.rect.size} sizeDelta={r.sizeDelta} scale={r.localScale} slotActive={(slot != null && slot.gameObject.activeSelf)}");
+        Transform art = card.transform.Find("CardArt");
+        if (art != null)
+        {
+            RectTransform a = (RectTransform)art;
+            AspectRatioFitter f = art.GetComponent<AspectRatioFitter>();
+            sb.Append($" | CardArt anchors={a.anchorMin}-{a.anchorMax} size={a.rect.size} sizeDelta={a.sizeDelta} fitter={(f != null ? f.aspectMode + "/" + f.aspectRatio : "none")}");
+            foreach (Transform c in art) { Image im = c.GetComponent<Image>(); if (im != null && im.sprite != null && (im.sprite.name.StartsWith("quick_") || im.sprite.name.StartsWith("card_"))) { RectTransform cr = (RectTransform)c; sb.Append($" | frame {im.sprite.name} anchors={cr.anchorMin}-{cr.anchorMax} size={cr.rect.size}"); } }
+        }
+        Debug.Log(sb.ToString());
     }
 
     void Recycle(Slot s)
