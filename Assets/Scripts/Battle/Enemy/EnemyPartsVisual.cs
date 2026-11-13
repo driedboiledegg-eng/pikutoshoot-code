@@ -454,12 +454,20 @@ public class EnemyPartsVisual : MonoBehaviour
         }
 
         List<SpriteRenderer> result = new List<SpriteRenderer>();
+        DetachedRoles.Clear();
         foreach (Live l in live)
-            if (l.renderer != null) result.Add(l.renderer);
+        {
+            if (l.renderer == null) continue;
+            result.Add(l.renderer);
+            DetachedRoles[l.renderer] = l.part.role;
+        }
         live.Clear();
         enabled = false;
         return result;
     }
+
+    // ★ 2026-11-13 DetachForDeath で外した部品の役割（ボスの倒れ方が「腕→頭→胴」の順に外すのに使う）
+    public readonly Dictionary<SpriteRenderer, Role> DetachedRoles = new Dictionary<SpriteRenderer, Role>();
 
     // ━━━ 武器の持ち方 ━━━
     public enum Grip { OneHand, TwoHand, Bow, Shield, Book }

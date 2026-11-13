@@ -681,7 +681,7 @@ public class EnemyVisualController : MonoBehaviour
     public Transform LastRemains { get; private set; }   // ★ 2026-11-13 倒れた後の亡骸（倒れる瞬間の一言が追いかける）
 
     public bool PlayDeathEffect(EnemyDeathStyleOption option = EnemyDeathStyleOption.Default,
-                                List<StealResult> steals = null, bool slump = false)
+                                List<StealResult> steals = null, bool fallApart = false)
     {
         if (settings == null || mainBody == null) return false;
 
@@ -707,22 +707,8 @@ public class EnemyVisualController : MonoBehaviour
         remains.transform.position = transform.position;
         LastRemains = remains.transform;
 
-        // ★ 2026-11-13 ボス・中ボス（登場の演出がある敵）：部品をバラバラにせず、体ごと「ガクン → 目の光が消える → ぐったり倒れる」
-        //   部品のまとまりと体（目つき）を figure にまとめ、BossSlump が動かす。部品が無い敵は今まで通り
-        Transform figure = null;
-        bool doSlump = slump && partRenderers != null && partRenderers.Count > 0;
-        if (doSlump)
-        {
-            figure = new GameObject("Figure").transform;
-            figure.SetParent(remains.transform, false);
-            figure.localPosition = Vector3.zero;
-            Transform partsParent = partRenderers[0].transform.parent;
-            if (partsParent != null && partsParent != transform) partsParent.SetParent(figure, true);
-            else foreach (SpriteRenderer sr in partRenderers) if (sr != null) sr.transform.SetParent(figure, true);
-        }
-
         // 体（目は体の子なので一緒に移る）
-        mainBody.transform.SetParent(figure != null ? figure : remains.transform, true);
+        mainBody.transform.SetParent(remains.transform, true);
 
         // 持っていた武器と、その武器の抽選結果を組にする（同じ武器を2本持っていても1本ずつ対応させる）
         List<SpriteRenderer> weaponRenderers = new List<SpriteRenderer>();
@@ -769,12 +755,10 @@ public class EnemyVisualController : MonoBehaviour
 
         EnemyDeathEffect effect = remains.AddComponent<EnemyDeathEffect>();
         effect.Init(settings, style, mainBody, eyes, weaponRenderers, weaponSteals, partRenderers != null);
-        if (doSlump)
-        {
-            BossSlump bs = remains.AddComponent<BossSlump>();
-            bs.Init(figure, effect);
-            effect.ExtendEnd(bs.Duration + 0.2f);
-        }
+        // ★ 2026-11-13 ボス・中ボス（登場の演出がある敵）：一度に飛び散らせず、目の光が消えてから
+        //   腕・頭・武器が順に体から外れて転がり落ち、最後に胴が崩れる。部品が無い敵は今まで通り
+        if (fallApart && partRenderers != null && partRenderers.Count > 0)
+            effect.AddPartsFallingApart(partRenderers, parts != null ? parts.DetachedRoles : null);
         else if (partRenderers != null) effect.AddParts(partRenderers);
 
         bodies.Remove(mainBody);

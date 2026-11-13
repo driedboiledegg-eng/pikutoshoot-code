@@ -46,6 +46,10 @@ public class EnemyDeathEffect : MonoBehaviour
         public bool restoreColor;
         public Color startColor, endColor;
         public float startFlash, colorTime;
+        // ★ 2026-11-13 ボスの部品：着地したら転がって（滑りながら回って）ゆっくり止まる。thud は着地で画面を揺らす（胴）
+        public bool roll;
+        public bool rolling;
+        public bool thud;
     }
 
     static readonly int FlashPropId = Shader.PropertyToID("_Flash");
@@ -100,8 +104,9 @@ public class EnemyDeathEffect : MonoBehaviour
     float groundY;
     float time;
     float endTime;
-    [System.NonSerialized] public bool holdEyes;   // ★ 2026-11-13 ボスの倒れ方（BossSlump）が目を消すので、ここでは消さない
+    [System.NonSerialized] public bool holdEyes;   // ★ 2026-11-13 ボスの倒れ方が目を自分で消す間、自動では消さない
     public void ExtendEnd(float seconds) { endTime = Mathf.Max(endTime, seconds); }
+    float eyesOutAt = -1f;   // ★ ボス：この時間までに目の光を消し、その後は目そのものを消す（二度と光らない）
 
     //   partsReplaceBody：部品に分けた敵。体の絵（組み上げた姿）は見せず、AddParts で渡す部品が破片として飛び散る
     public void Init(EnemyVisualSettings s, EnemyDeathStyle deathStyle, SpriteRenderer bodyRenderer,
@@ -179,7 +184,13 @@ public class EnemyDeathEffect : MonoBehaviour
     {
         time += Time.deltaTime;
 
-        switch (style)
+        if (eyesOutAt > 0f)
+        {
+            // ★ ボス：目の光がすっと消え、消えたら目のオブジェクトごと無くす（倒れた後に赤が戻らないように）
+            SetEyeAlpha(1f - Mathf.Clamp01(time / eyesOutAt));
+            if (time >= eyesOutAt) DestroyEyes();
+        }
+        else switch (style)
         {
             case EnemyDeathStyle.Mist: UpdateMist(); break;
             default: if (!holdEyes) SetEyeAlpha(0f); break;   // 体ごと割れるので、自動の目はすぐ消す
@@ -232,6 +243,15 @@ public class EnemyDeathEffect : MonoBehaviour
             c.a *= alpha;
             eyes[i].color = c;
         }
+    }
+
+    // 目を完全に無くす（色を戻す処理などで二度と光らない）
+    public void DestroyEyes()
+    {
+        foreach (SpriteRenderer eye in eyes)
+            if (eye != null) Destroy(eye.gameObject);
+        eyes.Clear();
+        eyeBaseColors = new Color[0];
     }
 
     // ─── 破片：絵（敵の体・武器）を横×縦のマス目で切り分け、maxCount 個まで飛ばす ───
@@ -395,6 +415,117 @@ public class EnemyDeathEffect : MonoBehaviour
         }
     }
 
+    // ─── ★ 2026-11-13 ボス・中ボス（登場の演出がある敵）の倒れ方：部品が体から外れて転がり落ちる ───
+    //   0) 体が小刻みに震え、目の赤い光が消える（消えたら目そのものを無くす）
+    //   1) 手に持った物・腕 → 武器 → 頭 → 裾 の順に、少しずつ間を空けて体から外れる。
+    //      外れた部品は外側へぽろっと落ち、地面で1回はずんでから転がって止まる
+    //   2) 最後に胴と足が真下へ崩れる（小さな揺れと土ぼこり）
+    //   3) 止まった部品は、しばらく残ってから崩れて消える（雑魚の破片と同じ）
+    const float FallApartEyesOut = 0.35f, FallApartFirst = 0.45f, FallApartStep = 0.2f;
+
+    static int FallApartOrder(EnemyPartsVisual.Role role)
+    {
+        switch (role)
+        {
+            case EnemyPartsVisual.Role.Hand:
+            case EnemyPartsVisual.Role.Hang:
+            case EnemyPartsVisual.Role.Wing:
+            case EnemyPartsVisual.Role.Ear:
+            case EnemyPartsVisual.Role.Tail: return 0;
+            case EnemyPartsVisual.Role.Arm:
+            case EnemyPartsVisual.Role.Shoulder: return 1;
+            case EnemyPartsVisual.Role.Head: return 2;
+            case EnemyPartsVisual.Role.Skirt: return 3;
+            default: return 4;   // Body・LegFront・LegHind：最後にまとめて崩れる
+        }
+    }
+
+    public void AddPartsFallingApart(List<SpriteRenderer> parts, Dictionary<SpriteRenderer, EnemyPartsVisual.Role> roles)
+    {
+        if (parts.Count == 0) return;
+        holdEyes = true;
+        eyesOutAt = FallApartEyesOut;
+
+        // 外れる順に並べる（同じ順位の中はランダム）
+        List<(SpriteRenderer sr, int order, float tie)> sorted = new List<(SpriteRenderer, int, float)>();
+        foreach (SpriteRenderer sr in parts)
+        {
+            if (sr == null) continue;
+            EnemyPartsVisual.Role role = EnemyPartsVisual.Role.Body;
+            if (roles != null) roles.TryGetValue(sr, out role);
+            sorted.Add((sr, FallApartOrder(role), Random.value));
+        }
+        sorted.Sort((a, b) => a.order != b.order ? a.order.CompareTo(b.order) : a.tie.CompareTo(b.tie));
+
+        Bounds all = sorted[0].sr.bounds;
+        foreach (var e in sorted) all.Encapsulate(e.sr.bounds);
+        float centerX = all.center.x;
+
+        float t = FallApartFirst;
+        float weaponAt = -1f, bodyAt = -1f;
+        int firstNew = falling.Count;
+        foreach (var e in sorted)
+        {
+            SpriteRenderer sr = e.sr;
+            Transform tr = sr.transform;
+            tr.SetParent(transform, true);
+            RenderLayers.Set(sr, RenderLayers.Get(body != null ? body : sr));
+            sr.sortingOrder = (body != null ? body.sortingOrder : 0) + 1;
+            bool canDissolve = sr.sharedMaterial != null && sr.sharedMaterial.HasProperty(DissolveId);
+
+            if (e.order >= 4)
+            {
+                // 胴・足：最後に、まとめて真下へ崩れる
+                if (bodyAt < 0f) bodyAt = t + 0.1f;
+                falling.Add(new Falling
+                {
+                    renderer = sr,
+                    delay = bodyAt,
+                    restPosition = tr.position,
+                    velocity = new Vector3(Random.Range(-0.1f, 0.1f), -0.4f, 0f),
+                    gravity = 9f,
+                    groundY = groundY + Random.Range(0f, 0.1f),
+                    spin = Random.Range(-40f, 40f),
+                    thud = true,
+                    fadeByAlpha = !canDissolve,
+                });
+                continue;
+            }
+
+            // 腕・頭など：体の外側へぽろっと落ちて、転がる
+            float dirX = sr.bounds.center.x - centerX;
+            dirX = Mathf.Abs(dirX) > 0.03f ? Mathf.Sign(dirX) : (Random.value < 0.5f ? -1f : 1f);
+            float push = Random.Range(0.5f, 0.9f);
+            falling.Add(new Falling
+            {
+                renderer = sr,
+                delay = t,
+                restPosition = tr.position,
+                velocity = new Vector3(dirX * push, Random.Range(0.8f, 1.3f), 0f),
+                gravity = 8f,
+                groundY = groundY + Random.Range(-0.15f, 0.08f),
+                spin = -dirX * Random.Range(220f, 400f),
+                roll = true,
+                fadeByAlpha = !canDissolve,
+            });
+            if (e.order >= 1 && weaponAt < 0f) weaponAt = t;   // 武器は腕が外れる時に一緒に落ちる
+            t += FallApartStep + Random.Range(0f, 0.08f);
+        }
+        if (bodyAt < 0f) bodyAt = t;
+        if (weaponAt < 0f) weaponAt = Mathf.Min(bodyAt, FallApartFirst + FallApartStep);
+        for (int i = firstNew; i < falling.Count; i++) BeginRestore(falling[i], Color.white);
+
+        // 持っていた武器（Init で落とし始めている）は、腕が外れる時まで手元で震えて待つ
+        foreach (Falling f in falling)
+        {
+            if (!f.isWeapon || f.renderer == null) continue;
+            f.delay = weaponAt;
+            f.restPosition = f.renderer.transform.position;
+        }
+        ExtendEnd(bodyAt + 1.2f + settings.debrisLinger + 0.6f);
+        ExtendEnd(weaponAt + 1f + settings.stealFailBreakTime + settings.debrisLinger + 1.2f);
+    }
+
     void AddWeapon(SpriteRenderer w, StealResult steal)
     {
         float side = w.transform.position.x >= transform.position.x ? 1f : -1f;
@@ -474,7 +605,20 @@ public class EnemyDeathEffect : MonoBehaviour
                 continue;
             }
 
-            if (!f.landed)
+            if (f.rolling)
+            {
+                // ★ ボスの部品：地面を転がりながら減速して止まる
+                t.position += new Vector3(f.velocity.x * dt, 0f, 0f);
+                t.Rotate(0f, 0f, -f.velocity.x * 320f * dt);
+                f.velocity.x = Mathf.MoveTowards(f.velocity.x, 0f, 1.6f * dt);
+                if (Mathf.Abs(f.velocity.x) < 0.02f)
+                {
+                    f.rolling = false;
+                    f.landed = true;
+                    f.landedTime = time;
+                }
+            }
+            else if (!f.landed)
             {
                 f.velocity.y -= f.gravity * dt;
                 t.position += f.velocity * dt;
@@ -483,12 +627,28 @@ public class EnemyDeathEffect : MonoBehaviour
                 if (t.position.y <= f.groundY && f.velocity.y < 0f)
                 {
                     t.position = new Vector3(t.position.x, f.groundY, t.position.z);
-                    if (f.bounces == 0 && !f.isWeapon)
+                    if (f.thud)
+                    {
+                        // ★ ボスの胴：どすんと落ちて止まる（揺れと土ぼこり）
+                        f.thud = false;
+                        CameraShake.Shake(0.12f, 0.2f);
+                        MistParticles.PlayBurst(t.position, new Vector2(1.2f, 0.3f), DustColor, 14);
+                        f.landed = true;
+                        f.landedTime = time;
+                    }
+                    else if (f.bounces == 0 && !f.isWeapon)
                     {
                         // 破片は1回だけ小さく跳ねる
                         f.velocity = new Vector3(f.velocity.x * 0.4f, -f.velocity.y * 0.3f, 0f);
                         f.spin *= 0.4f;
                         f.bounces++;
+                        if (f.roll) MistParticles.PlayBurst(t.position, new Vector2(0.4f, 0.15f), DustColor, 5);
+                    }
+                    else if (f.roll)
+                    {
+                        // ★ ボスの部品：2回目の着地から転がる
+                        f.rolling = true;
+                        f.velocity = new Vector3(f.velocity.x * 0.8f, 0f, 0f);
                     }
                     else
                     {
