@@ -17249,6 +17249,86 @@ def sketch_ch7_forge_c(p=None):
     return m, _level_soft(m, x, [0, 8, 12], beats=12)
 
 
+
+# 2026-11-13 開発者「B をクラップ強めて、主旋律をわかりやすく。砂塵のように全体を包む魔術と、太陽のように熱い鉄を打ち鍛えるドワーフを表して」
+def p_sand_veil(dur=2.0, vel=1.0, seed=0):
+    """砂塵の魔術：賢者が呼ぶ、砂の粒がざわめきながら全体を包む音（風の音にはしない・柔らかく低め）"""
+    rg = np.random.default_rng(seed)
+    n = int(dur * SR); t = np.arange(n) / SR
+    grains = rg.standard_normal(n) * (rg.random(n) < 0.08)
+    x = bp(grains, 500, 1700) * 1.4 + bp(rg.standard_normal(n), 350, 1100) * 0.25
+    sw = 0.55 + 0.45 * np.sin(2 * np.pi * (0.5 / dur) * t - np.pi / 2)
+    x *= sw * np.clip(t / 0.3, 0, 1) * np.clip((dur - t) / 0.3, 0, 1)
+    return lowpass(lowpass(x, 1900, 0.7), 2100, 0.7) / (np.abs(x).max() + 1e-9) * 0.6 * vel
+
+
+def _sand_magic(m, st, cn, beats, v=1.0, seed=0):
+    """砂塵の魔術で全体を包む：砂のざわめきが左右にゆっくり流れ（2つを逆に）、賢者の声の和音が後ろで"""
+    d = beats * m.beat
+    m.add('fx', st, p_sand_veil(d, 0.5 * v, seed), pan=-0.55); m.add('fx', st + beats / 2, p_sand_veil(d, 0.45 * v, seed + 1), pan=0.55)
+    for j, (f, pn) in enumerate(zip(chord(cn, 4), (-0.45, 0.0, 0.45))): m.add('org2', st, v_sage_voice(f, d * 0.98, 0.28 * v, seed * 3 + j), pan=pn)
+
+
+def _forge_beat(m, st, cn, v=1.0, hot=False):
+    """太陽のように熱い鉄を打ち鍛える：鉄破の槌が「カン・ カ・カン・ カン」（1・2.5・3・4拍）、金床で跳ねる小さな槌、熱いほど細かく"""
+    r = chord(cn, 2)[0] * 2
+    for q, a in ((0, 0.55), (1.5, 0.4), (2, 0.5), (3, 0.45)) + (((0.75, 0.25), (2.75, 0.25), (3.5, 0.3)) if hot else ()):
+        m.add('fx', st + q, p_iron_breaker(r, a * v), pan=0.15)
+
+
+@song('sketch_ch7_forge_b2')
+def sketch_ch7_forge_b2(p=None):
+    """B2 鉄と砂の決戦（直し）：ロの短調→嬰ハの短調・160・4拍子・36小節（54秒）。B の流れはそのまま、開発者の注文で：
+    手拍子を強く（2・4拍目で大きく、最高潮では8分の裏にも）、主旋律をわかりやすく（木琴を前に、戦士たちの合唱が同じ旋律を1オクターブ下で一緒に。周りのゆらめきは小さく）、
+    賢者＝砂塵のように全体を包む魔術（砂のざわめきが左右にゆっくり流れ、賢者の声の和音が後ろで包む）、鍛冶王＝太陽のように熱い鉄を打ち鍛える（鍛冶のリズムが土台に通り、戦角笛の温かい和音、熱くなると槌が細かく）。
+    開戦 1〜4 → 主題 5〜12 → 砂塵の溜め 13〜16（砂塵が濃くなり、槌が速まり、3度打ちで止まる）→ 主題（鍛冶王が前に：戦角笛が旋律を一緒に）17〜24 → 最高潮 25〜32（1音上）→ 締め 33〜36"""
+    H = C7F_PROG; H2 = [_tpc(c, 2) for c in H]
+    prog = ['Bm', 'C', 'A', 'F#'] + H + ['G', 'C', 'G', 'F#'] + H + H2 + ['Bm', 'G', 'C', 'F#']
+    h2 = [(q, _tpn(nn, 2), l) for q, nn, l in C7F_HOOK]
+
+    def tune(m, q, f, l, k=1.0, horn=False):
+        d = l * m.beat * 0.92
+        m.add('lead', q, p_balafon(f, 0.75 * k), pan=0.05)
+        if l >= 1: m.add('lead', q + 0.5, p_balafon(f, 0.38 * k), pan=0.05)
+        m.add('org2', q, v_warrior_chant(f / 2, d, 0.5 * k, int(q * 4), 'a'), pan=0.0)   # 同じ旋律を1オクターブ下で一緒に
+        if horn: m.add('org1', q, v_dwarf_war_horn(f / 2, d, 0.5 * k), pan=-0.1)
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 16 else 3 if b < 24 else 4 if b < 32 else 5
+        build = sec == 2
+        _hunt_ostinato(m, st, cn, 0.7 if build else 0.85)
+        _mirage(m, st, cn, 4, 0.45)
+        if b % 2 == 0: _sand_magic(m, st, cn, 8, 1.4 if build else 0.9, b)
+        _forge_beat(m, st, cn, 0.9 if not build else 0.7, hot=sec >= 4)
+        if b % 2 == 0: 
+            for j, f in enumerate(chord(cn, 3)): m.add('org1', st, v_dwarf_war_horn(f, 7.6 * m.beat, 0.2 * (1.0 if j == 0 else 0.8)), pan=(-0.3, 0.0, 0.3)[j])   # 熱い鉄の輝き
+        if not build:
+            for q in (0, 2): m.add('fx', st + q, p_stomp(0.55, b * 2 + q), pan=0.0)
+            for q in (1, 3): m.add('fx', st + q, p_warrior_clap(0.7, b * 2 + q), pan=(-0.15, 0.15)[q // 2])   # 手拍子を強く
+            if sec >= 4:
+                for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_warrior_clap(0.42, b * 4 + int(q * 2) + 77), pan=0.2)
+            m.add('fx', st, p_bone_hide_drum(0.45), pan=0.0)
+            if b % 4 == 3 or sec == 4 and b % 2 == 1 or sec == 5: _smith_three(m, st + 2, cn, 1.0)
+        else:
+            for i in range(b - 11): m.add('fx', st + i * 4 / (b - 11), p_iron_breaker(chord(cn, 2)[0] * 2, 0.35 + 0.05 * i), pan=0.15)
+            for q in (1, 3): m.add('fx', st + q, p_warrior_clap(0.5, b * 2 + q), pan=0.0)
+            if b == 15: _smith_three(m, st + 2, cn, 1.15)
+        if b in (3, 11, 23, 31):
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, p_bone_hide_drum(0.2 + 0.05 * i), pan=0.1)
+        if b % 4 == 0: m.add('org1', st, v_didgeridoo(hz('B1'), 15.6 * m.beat, 0.12, b), pan=0.0)
+        if b == 0:
+            for q, nn, l in [r for r in C7F_HOOK if r[0] < 8] + [(8, 'E5', 2), (10, 'C#5', 2), (12, 'C#5', 2), (14, 'A#4', 2)]: tune(m, q, hz(nn), l, 0.95)
+            for q, nn, l in C7F_HOOK: tune(m, 16 + q, hz(nn), l, 1.0)
+            for q, nn, l in C7F_HOOK: tune(m, 64 + q, hz(nn), l, 1.0, True)
+            for q, nn, l in h2: tune(m, 96 + q, hz(nn), l, 1.15, True)
+            for q, nn, l in ((128, 'F#5', 4), (132, 'G5', 4), (136, 'E5', 4), (140, 'C#5', 2), (142, 'A#4', 2)): tune(m, q, hz(nn), l, 1.1, True)
+
+    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.25, lead=0.95, fx=0.46, org1=0.38)); cfg.update(p or {})
+    m, x = image(160, 4, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 4, 12, 16, 24, 32], limit=4.0)
+    return m, _section_gain(m, x, [(12, 15, -1.5), (24, 32, 1.0)])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
