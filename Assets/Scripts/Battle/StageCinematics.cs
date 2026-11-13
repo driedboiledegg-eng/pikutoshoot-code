@@ -251,14 +251,28 @@ public static class StageCinematics
         runner.StartCoroutine(BossWithCamera(root, e));
     }
 
-    // Waveの演出が終わるのを待ってから、カメラが引きながらボスの方へ動いて映し、名前を出す。終わったらゆっくり戻る
-    // ★ 2026-10-29：2体が同時に出た時（樹の巫女と守り人）は、1体ずつ順に見せる。
-    //   1体目が終わってもカメラは戻さず、そのまま2体目へ動いて続けて見せ、最後にまとめて元へ戻す
+    // ★ 2026-11-13 作り直し：カメラはボスへ寄って拡大し、帯・暗幕（枠）は続けて出るボスの間は閉じない。
+    //   枠は最初のボスで開き、最後のボスの後に閉じる。ボスごとに替わるのは魔法陣・判子・名前・説明だけ（名前が消えると同時に次の名前が出る）
+    //   判子「脅威A」は名前の右上。判子の瞬間に白い閃光・波紋・強めの揺れ。合計の長さは前と同じ（ボス 2.6秒・中ボス 1.7秒）
     static bool bossBusy;
     static int bossWaiting;              // 順番を待っているボスの数
     static bool inChain;                 // カメラがまだ元に戻っていない（続けて見せている途中）
     static Vector3 chainHome;
     static float chainBaseSize;
+    static Frame frame;                  // 帯と暗幕（続けて見せる間は残す）
+
+    class Frame
+    {
+        public RectTransform group;
+        public Image dim, top, bottom;
+        public float open;   // 0〜1
+        public void Set(float k)
+        {
+            open = k;
+            SetBars(top, bottom, k);
+            dim.color = new Color(0.05f, 0f, 0.02f, 0.6f * k);
+        }
+    }
 
     static IEnumerator BossWithCamera(RectTransform root, EnemyController e)
     {
@@ -285,10 +299,10 @@ public static class StageCinematics
             chainHome = cam != null ? cam.transform.position : Vector3.zero;
             chainBaseSize = cam != null ? cam.orthographicSize : 5f;
             inChain = true;
+            frame = MakeFrame(root);
         }
         Vector3 home = chainHome;
         float baseSize = chainBaseSize;
-        // 動き出す所：前のボスを映していた所から（続けて見せる時）、そうでなければ元の位置から
         Vector3 start = cam != null ? cam.transform.position : home;
         float startSize = cam != null ? cam.orthographicSize : baseSize;
         bool done = false;
@@ -299,35 +313,53 @@ public static class StageCinematics
         {
             t += Time.unscaledDeltaTime;
             Vector3 boss = e != null ? e.transform.position : home;
-            // 自分とボスの真ん中あたりへ。両方が入るように引く
-            Vector3 mid = Vector3.Lerp(home, new Vector3(boss.x, boss.y, home.z), 0.6f);
-            float need = Mathf.Max(baseSize * 1.15f, Vector2.Distance(home, boss) * 0.75f + 2f);
+            // ★ ボスへ寄って拡大（ボスを画面の中央やや上に）。元の広さの 0.62 倍、ただし 3.2 より寄らない
+            Vector3 to = Vector3.Lerp(home, new Vector3(boss.x, boss.y, home.z), 0.85f);
+            float need = Mathf.Max(3.2f, baseSize * 0.62f);
             float k = Ease(Mathf.Clamp01(t / 0.6f));
-            cam.transform.position = Vector3.Lerp(start, mid, k);
+            cam.transform.position = Vector3.Lerp(start, to, k);
             CameraAutoZoom.CinematicSize = Mathf.Lerp(startSize, need, k);
+            if (frame != null && frame.open < 1f) frame.Set(Mathf.Clamp01(t / 0.3f));
             yield return null;
         }
     }
 
-    // ゆっくり元へ
+    // ゆっくり元へ（帯と暗幕も一緒に閉じる）
     static IEnumerator ReturnCamera()
     {
         Camera cam = Camera.main;
-        if (cam != null)
+        Vector3 from = cam != null ? cam.transform.position : chainHome;
+        float fromSize = cam != null ? cam.orthographicSize : chainBaseSize;
+        Frame f = frame; frame = null;
+        for (float r = 0f; r < 1f; r += Time.unscaledDeltaTime / 1.2f)
         {
-            Vector3 from = cam.transform.position;
-            float fromSize = cam.orthographicSize;
-            for (float r = 0f; r < 1f; r += Time.unscaledDeltaTime / 1.4f)
+            float k = r * r * (3f - 2f * r);
+            if (cam != null)
             {
-                float k = r * r * (3f - 2f * r);
                 cam.transform.position = Vector3.Lerp(from, chainHome, k);
                 CameraAutoZoom.CinematicSize = Mathf.Lerp(fromSize, chainBaseSize, k);
-                yield return null;
             }
-            cam.transform.position = chainHome;
+            if (f != null) f.Set(1f - Mathf.Clamp01(r / 0.4f));
+            yield return null;
         }
+        if (cam != null) cam.transform.position = chainHome;
+        if (f != null && f.group != null) Object.Destroy(f.group.gameObject);
         CameraAutoZoom.CinematicSize = 0f;
         inChain = false;
+    }
+
+    static Frame MakeFrame(RectTransform root)
+    {
+        Frame f = new Frame();
+        f.group = UITheme.NewRect("BossFrame", root);
+        UITheme.Stretch(f.group);
+        f.group.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+        f.dim = UITheme.NewPanel(f.group, new Color(0.05f, 0f, 0.02f, 0f), "Dim");
+        f.dim.sprite = null; f.dim.type = Image.Type.Simple;
+        UITheme.Stretch(f.dim.rectTransform);
+        f.top = Bar(f.group, true); f.bottom = Bar(f.group, false);
+        f.Set(0f);
+        return f;
     }
 
     static IEnumerator BossRoutine(RectTransform root, EnemyProfile profile, EnemyClass c, System.Action onDone)
@@ -346,42 +378,33 @@ public static class StageCinematics
         UITheme.Stretch(group);
         CanvasGroup cg = group.gameObject.AddComponent<CanvasGroup>();
         cg.blocksRaycasts = false;
+        if (frame != null && frame.group != null) frame.group.SetAsLastSibling();   // 枠は名前より後ろに
+        group.SetAsLastSibling();
 
-        Image dim = UITheme.NewPanel(group, new Color(0.05f, 0f, 0.02f, 0f), "Dim");
-        dim.sprite = null; dim.type = Image.Type.Simple;
-        UITheme.Stretch(dim.rectTransform);
-        Image top = Bar(group, true), bottom = Bar(group, false);
+        // 魔法陣（3枚重ね）＋ 判子の瞬間に広がる波紋
         List<Image> circle = UICircle(group, new Vector2(0f, 60f), major ? 1100f : 800f, new Color(theme.r, theme.g, theme.b, 0.6f),
             major ? MagicCircleTextures.Style.Star : MagicCircleTextures.Style.Hex);
-
-        // 赤い判子「脅威A」
-        Image stamp = UITheme.NewPanel(group, UITheme.Accent, "Stamp");
-        stamp.sprite = PaperSprites.Tag; stamp.type = Image.Type.Sliced;
-        RectTransform sr = stamp.rectTransform;
-        sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.5f);
-        sr.anchoredPosition = new Vector2(-250f, 230f);
-        sr.sizeDelta = new Vector2(260f, 96f);
-        sr.localRotation = Quaternion.Euler(0f, 0f, -12f);
-        TextMeshProUGUI stampText = Text(sr, $"脅威{c}", 54f, Vector2.zero, UITheme.LightText);
-        // ★ 2026-10-23：朱肉で押した判子の絵（UI/Stamps/stamp_rect）。枠も文字も同じ朱色、背景は抜ける
-        Sprite inkStamp = UIArt.Get("Stamps/stamp_rect");
-        if (inkStamp != null)
-        {
-            Color red = new Color(0.95f, 0.16f, 0.1f, 0.95f);
-            stamp.sprite = inkStamp; stamp.type = Image.Type.Simple; stamp.preserveAspect = false; stamp.color = red;
-            sr.sizeDelta = new Vector2(280f, 118f);
-            stampText.color = red;
-            stampText.fontStyle = FontStyles.Bold;
-            stampText.characterSpacing = 10f;
-            stampText.outlineWidth = 0.12f;
-        }
-        stamp.gameObject.SetActive(false);
+        Image ripple = UIArt.Icon(group, HomeKit.Ring, "Ripple");
+        ripple.color = new Color(1f, 0.95f, 0.8f, 0f);
+        RectTransform rr = ripple.rectTransform;
+        rr.anchorMin = rr.anchorMax = new Vector2(0.5f, 0.5f); rr.anchoredPosition = new Vector2(0f, 60f); rr.sizeDelta = new Vector2(300f, 300f);
+        // 名前の後ろの光
+        Image glow = UIArt.Icon(group, GeneratedSprites.RadialGlow, "Glow");
+        glow.color = new Color(theme.r, theme.g, theme.b, 0f);
+        RectTransform gr = glow.rectTransform;
+        gr.anchorMin = gr.anchorMax = new Vector2(0.5f, 0.54f); gr.anchoredPosition = Vector2.zero; gr.sizeDelta = new Vector2(1400f, 520f);
+        // 白い閃光（判子の瞬間）
+        Image flash = UITheme.NewPanel(group, new Color(1f, 0.97f, 0.9f, 0f), "Flash");
+        flash.sprite = null; flash.type = Image.Type.Simple;
+        UITheme.Stretch(flash.rectTransform);
 
         // 名前（1文字ずつ）と墨の線
         string name = string.IsNullOrEmpty(profile.jobName) ? "???" : profile.jobName;
-        TextMeshProUGUI nameText = Text(group, name, major ? 120f : 92f, new Vector2(0f, 0.04f), Color.white);
+        float nameSize = major ? 120f : 92f;
+        TextMeshProUGUI nameText = Text(group, name, nameSize, new Vector2(0f, 0.04f), Color.white);
         nameText.maxVisibleCharacters = 0;
         nameText.characterSpacing = 10f;
+        float nameWidth = nameText.GetPreferredValues(name).x;
         Image ink = UITheme.NewPanel(group, new Color(theme.r * 0.6f, theme.g * 0.2f, theme.b * 0.2f, 0.95f), "Ink");
         ink.sprite = PaperSprites.Rule; ink.type = Image.Type.Sliced;
         RectTransform ir = ink.rectTransform;
@@ -392,30 +415,62 @@ public static class StageCinematics
         TextMeshProUGUI sub = Text(group, subLine, 40f, new Vector2(0f, -0.045f), new Color(1f, 0.9f, 0.8f, 1f));
         sub.alpha = 0f;
 
+        // 赤い判子「脅威A」：★ 名前の右上（名前の幅から位置を決める）
+        Image stamp = UITheme.NewPanel(group, UITheme.Accent, "Stamp");
+        stamp.sprite = PaperSprites.Tag; stamp.type = Image.Type.Sliced;
+        RectTransform sr = stamp.rectTransform;
+        sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.54f);
+        sr.sizeDelta = new Vector2(220f, 84f);
+        sr.anchoredPosition = new Vector2(nameWidth * 0.5f + sr.sizeDelta.x * 0.35f, nameSize * 0.62f + 30f);
+        sr.localRotation = Quaternion.Euler(0f, 0f, -12f);
+        TextMeshProUGUI stampText = Text(sr, $"脅威{c}", 46f, Vector2.zero, UITheme.LightText);
+        Sprite inkStamp = UIArt.Get("Stamps/stamp_rect");
+        if (inkStamp != null)
+        {
+            Color red = new Color(0.95f, 0.16f, 0.1f, 0.95f);
+            stamp.sprite = inkStamp; stamp.type = Image.Type.Simple; stamp.preserveAspect = false; stamp.color = red;
+            sr.sizeDelta = new Vector2(236f, 100f);
+            stampText.color = red;
+            stampText.fontStyle = FontStyles.Bold;
+            stampText.characterSpacing = 8f;
+            stampText.outlineWidth = 0.12f;
+        }
+        stamp.gameObject.SetActive(false);
+
         float dur = major ? 2.6f : 1.7f;
         float t = 0f;
         bool stamped = false;
+        float stampAt = 0f;
         while (t < dur)
         {
             t += Time.unscaledDeltaTime;
-            float outK = Mathf.Clamp01((t - (dur - 0.45f)) / 0.45f);
-            SetBars(top, bottom, Mathf.Clamp01(t / 0.3f) * (1f - outK));
-            dim.color = new Color(0.05f, 0f, 0.02f, 0.55f * Mathf.Clamp01(t / 0.3f) * (1f - outK));
+            float outK = Mathf.Clamp01((t - (dur - 0.35f)) / 0.35f);
             for (int i = 0; i < circle.Count; i++)
             {
                 circle[i].rectTransform.localScale = Vector3.one * EaseOutBack(Mathf.Clamp01((t - 0.1f - i * 0.1f) / 0.5f));
-                circle[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1 : -1) * t * (20f + i * 20f));
+                circle[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1 : -1) * t * (35f + i * 30f));
             }
-            // 判子：上から大きく落ちてきて、どんと押される
+            // 判子：上から大きく落ちてきて、どんと押される。押された瞬間に閃光・波紋・揺れ・名前が少しはねる
             float st = (t - 0.35f) / 0.18f;
             if (st > 0f)
             {
                 stamp.gameObject.SetActive(true);
                 sr.localScale = Vector3.one * Mathf.Lerp(2.6f, 1f, Mathf.Clamp01(st));
-                if (st >= 1f && !stamped) { stamped = true; CameraShake.Shake(major ? 0.25f : 0.15f, 0.3f); }
+                if (st >= 1f && !stamped) { stamped = true; stampAt = t; CameraShake.Shake(major ? 0.45f : 0.28f, 0.35f); }
             }
-            // 名前：1文字ずつ
+            if (stamped)
+            {
+                float since = t - stampAt;
+                flash.color = new Color(1f, 0.97f, 0.9f, Mathf.Clamp01(1f - since / 0.22f) * (major ? 0.7f : 0.5f));
+                float rk = Mathf.Clamp01(since / 0.5f);
+                rr.sizeDelta = Vector2.one * Mathf.Lerp(300f, major ? 1700f : 1300f, Ease(rk));
+                ripple.color = new Color(1f, 0.95f, 0.8f, (1f - rk) * 0.8f);
+                float punch = 1f + 0.25f * Mathf.Clamp01(1f - since / 0.25f);
+                nameText.rectTransform.localScale = Vector3.one * punch;
+            }
+            // 名前：1文字ずつ。後ろの光は名前と一緒に強まり、脈打つ
             nameText.maxVisibleCharacters = Mathf.Clamp(Mathf.FloorToInt((t - 0.5f) / 0.07f), 0, name.Length);
+            glow.color = new Color(theme.r, theme.g, theme.b, Mathf.Clamp01((t - 0.5f) / 0.4f) * (0.45f + 0.15f * Mathf.Sin(t * 9f)));
             // 墨の線：左から右へ走る
             ir.sizeDelta = new Vector2(Mathf.Lerp(0f, 900f, Ease(Mathf.Clamp01((t - 0.6f) / 0.35f))), 26f);
             sub.alpha = Mathf.Clamp01((t - 1f) / 0.3f);
