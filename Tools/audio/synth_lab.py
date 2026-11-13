@@ -12696,6 +12696,67 @@ def sketch_ch4_engineer_c(p=None):
     return image(276, 12, prog, [], cfg, extra)
 
 
+@song('bgm_boss_ch4_s8')
+def bgm_boss_ch4_s8(p=None):
+    """過熱炉（4章ステージ8・機関庫のボス「機関長」（ドワーフ）＋機械工の厚い陣形）：ニの短調→ホの短調・120・4拍子・32小節（64秒）。試作B から仕上げた（2026-11-12）。
+    スキル「過熱炉」（速くなった後、4秒止まる＝攻め時）を曲の型にした：8小節で1回り＝4小節ふつうに走る → 2小節で過熱（機関車の息と歯車が倍の細かさ、圧力が高まり、大杭打ち機）→
+    2小節（ちょうど4秒）止まる間（太鼓と刻みが止まり、圧が抜けていく音と、4秒を数える歯車と、オルガンとフィドルだけ）
+    【ボスの入り】1小節目から全部（重い機関車の息・歯車・軍の小太鼓・低い大弦の緊張の刻み 3・3・2・旋律）が鳴る。道中の「凍える工場」（ハの短調・132）とテンポも調も違う。一度きりの音は入れない
+    【進行と感情】（どの回りも i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7 で走り、V7–♭II で止まる。5度ずつ巡る和音とナポリ）
+      1回り目 1〜8    ニの短調。旋律は蒸気オルガン・ドワーフの合唱（機械工たち）・フィドル（1オクターブ上）の3つ
+      2回り目 9〜16   フィドルが8分で跳ねる刻み（相対的に高い楽器）、機械工の「ヘイ！」が2小節ごと
+      3回り目 17〜24  1音上（ホの短調）。過熱がもっと細かく（16分の3連の歯車）
+      4回り目 25〜32  ホの短調の頂：金管の和音、合唱が強く、止まる間の最後は A7（ニの短調の V）で頭へ
+    【空間】機関車の息は左右に少し、歯車は前で左右に、圧力の唸りは真ん中、合唱は奥、オルガンは真ん中でやや奥、フィドルは右寄りでピンポン・ディレイ。止まる間は響きだけが残る。キックでパッドが呼吸する
+    【この機関長だけの楽器】圧力の高まり・大杭打ち機・機関車"""
+    P = [_tpc(c, 5) for c in P_AMIN]
+    P2 = [_tpc(c, 2) for c in P]
+    prog = P + P + P2 + P2[:7] + ['A7']
+    m1 = _tp(C4E_MEL, 5 - 12)
+    run = [r for r in m1 if r[0] < 24]
+    mel = [(0 + q, nn, l) for q, nn, l in run] + [(32 + q, nn, l) for q, nn, l in run] + [(64 + q, _tpn(nn, 2), l) for q, nn, l in run] + [(96 + q, _tpn(nn, 2), l) for q, nn, l in run]
+    tens = (P[0], P[6], P2[0], P2[6], 'A7')
+
+    def extra(m, b, st, cf, cn):
+        cyc, ph = b // 8, b % 8
+        k = (1.0, 1.05, 1.1, 1.2)[cyc]
+        if ph < 6:
+            hot = ph >= 4
+            for q in (0, 2): m.kick('kick', st + q, d_kick(0.85))
+            if hot: m.kick('kick', st + 3.5, d_kick(0.6))
+            step = 0.25 if hot else 0.5
+            for i in range(int(4 / step)): m.add('orgd', st + i * step, p_loco_chuff((0.4 if i % 2 == 0 else 0.28) * (1.1 if hot else 1.0), i % 2 == 0), pan=(-0.25, 0.25)[i % 2])
+            gs = 0.25 if not hot else (0.125 if cyc < 2 else 1 / 6)
+            for i in range(int(round(4 / gs))): m.add('orgd', st + i * gs, p_gear(0.14, i % 2 == 1), pan=(-0.2, 0.2)[i % 2])
+            for q in (1, 3): m.add('fx', st + q, p_field_snare(0.35), pan=-0.1)
+            if hot:
+                for q in (2.5, 3.25, 3.5, 3.75): m.add('fx', st + q, p_field_snare(0.22), pan=-0.1)
+            m.add('fx', st, OB.timpani(chord(cn, 2)[0], 0.25))
+            _boss_ostinato(m, st, cf, 1.0, cn in tens)
+            if ph == 4: m.add('pluck', st, v_pressure(cf[0] * 2, 7.8 * m.beat, 0.35), pan=0.0)
+            if ph == 5: m.add('fx', st + 3.5, p_pile_hit(0.65), pan=0.0)
+            if cyc in (1, 3):
+                t = sorted([f * 4 for f in cf][:4])
+                for i in range(8): m.add('lead', st + i * 0.5, v_frost_fiddle(t[(0, 2, 1, 3, 2, 1, 3, 2)[i] % len(t)], 0.16 * m.beat, 0.18 if i % 2 else 0.24), pan=(-0.2, 0.2)[i % 2])
+                if ph % 2 == 1: harm_dwarf5(m, 'org2', st + 3, chord(cn)[0], chord(cn), 0.4 * m.beat, 0.5, 'e', True)
+            if cyc == 3 and ph % 2 == 0: _brass_chord(m, st, chord(cn, 2), 7.6 * m.beat, 0.3)
+        else:   # 止まる間（4秒）
+            if ph == 6: m.add('pluck', st, v_pressure(cf[0] * 2, 7.6 * m.beat, 0.3, down=True), pan=0.0)
+            for q in range(4): m.add('orgd', st + q, p_gear(0.28, q % 2 == 1), pan=(-0.3, 0.3)[q % 2])   # 4秒を数える
+            m.add('org1', st, v_steam_organ(chord(cn), 3.8 * m.beat, 0.45), pan=0.0)
+            m.add('lead', st, v_frost_fiddle(cf[2] * 2 if cf[2] * 2 <= hz('G5') else cf[2], 3.8 * m.beat, 0.35), pan=0.25)
+            _boss_ostinato(m, st, cf, 0.35, False, n=4, step=1.0, acc=(0,), nb=())   # 刻みは4分に落ちて、かすかに
+        if b == 0:
+            for q, nn, l in mel: _c4e_layers(m, q, hz(nn), l, chord(prog[int(q // 4)]), (1.0, 1.05, 1.1, 1.2)[int(q // 32)])
+
+    import make_bgm as OB
+    cfg = dict(padwave='saw', padcut=1000, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.16, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.4, 4000), rev_level=1.5, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.6, pluck=0.9, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(120, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 8, 16, 24])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
