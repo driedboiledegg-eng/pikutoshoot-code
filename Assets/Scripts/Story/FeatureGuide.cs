@@ -232,87 +232,48 @@ public class FeatureGuide : MonoBehaviour
                 "ゴールドがたまったら、ここで枠を育てる。上限は章をクリアするごとに上がる。\n同じ武器を重ねる「限界突破」は、2章から使えるようになる。", null);
     }
 
-    // ━━━ 強化（古いUI：同じ武器を重ねる）━━━
+    // ━━━ 強化（古いUI：枠のレベルアップ。2026-11-12。以前は同じ武器を重ねる案内だったが、限界突破は2章からなので枠のレベルアップに）━━━
     IEnumerator StrengthenGuideOld()
     {
-        InventoryManager inv = InventoryManager.Instance;
-        InventoryItem target = PickTarget(inv);
-        if (target == null)
-        {
-            yield return HomeTutorial.Card("強化が使えるようになった", "同じ武器・スキル・アクセサリを重ねると強くなる（限界突破）。\n下の「強化」から使える。", null);
-            yield break;
-        }
-        WeaponData data = target.weaponData;
-        int from = target.level;
-        int need = Synthesis.CopiesFor(from) * Synthesis.WeaponSkillCopyScale;
-
-        // 足りない同じ武器と、ゴールドを渡す（このチュートリアルの時だけ）
-        int spare = inv.WeaponInventory.FindAll(o => o != target && o.weaponData == data && !o.isEquipped && !o.isLocked && !o.isFavorite).Count;
-        int give = Mathf.Max(0, need - spare);
-        for (int i = 0; i < give; i++) inv.AddWeapon(data, 1);
-        WeaponLevelData next = data.GetLevelData(from + 1);
-        int cost = next != null ? next.upgradeCost : 0;
+        SlotLevels.Kind k = SlotLevels.Kind.Weapon;
+        int from = SlotLevels.Get(k, 0);
+        int cost = SlotLevels.Cost(from);
         if (GameManager.Instance != null && GameManager.Instance.gold < cost)
         {
             GameManager.Instance.gold = cost;
             GameManager.Instance.onCurrencyChanged?.Invoke();
         }
         Save();
-
-        string got = give > 0 ? $"\n強化の材料に、{data.weaponName}が{give}つ手に入った。" : "";
         yield return HomeTutorial.Card("強化が使えるようになった",
-            $"同じ武器を重ねると、武器のレベルが上がる。{got}\n装備している{data.weaponName}を強化しよう。", data.iconSprite != null ? data.iconSprite : data.weaponSprite);
+            "ゴールドで、装備の枠をレベルアップできる。\n枠に入れた武器が、枠のレベル分だけ強くなる。武器を入れ替えても、枠の力はそのまま。\n武器の枠1をレベルアップしよう。", null);
 
         RectTransform nav = NavButton("StrengthenButton");
         if (nav != null)
             yield return HomeTutorial.GuideOn("開く", () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
         yield return new WaitForSecondsRealtime(0.4f);
 
-        if (HomeUI.IsNew)
-        {
-            ForgeView up = HomeUI.Forge;   // ★ 2026-11-04 新しい強化の画面
-            if (up == null) yield break;
-            up.OpenWeaponTab();
-            yield return null;
+        UpgradePanelUI up = FindObjectOfType<UpgradePanelUI>();
+        if (up == null) yield break;
+        up.OnWeaponTabButton();
+        yield return null;
+        System.Func<bool> raised = () => SlotLevels.Get(k, 0) > from;
+        // ① 下の帯の「枠のレベルアップ」を押す
+        if (SlotLevelDialog.Current == null && up.LevelUpButton != null)
+            yield return HomeTutorial.GuideOn("枠のレベルアップ", () => up.LevelUpButton, () => SlotLevelDialog.Current != null || raised());
+        yield return null;
+        SlotLevelDialog dlg = SlotLevelDialog.Current;
+        if (dlg == null) yield break;
+        // ② 枠1を選ぶ（はじめから選ばれていれば飛ばす）
+        if (dlg.SelectedSlot != 0)
+            yield return HomeTutorial.GuideOn("枠1", () => dlg != null ? dlg.SlotCard(0) : null, () => dlg == null || dlg.SelectedSlot == 0 || raised());
+        // ③ レベルアップする
+        if (!raised() && dlg != null && dlg.UpgradeButton != null)
+            yield return HomeTutorial.GuideOn("レベルアップ", () => dlg != null && dlg.UpgradeButton != null ? (RectTransform)dlg.UpgradeButton.transform : null, raised);
+        yield return new WaitForSecondsRealtime(1.0f);
 
-            // ① 強化する武器を選ぶ
-            yield return HomeTutorial.GuideOn("選ぶ", () => up.FindListCard(target), () => ReferenceEquals(up.Target, target) || target.level > from);
-            // ② 材料を選ぶ（要る数まで）
-            System.Func<int> picked = () => inv.WeaponInventory.FindAll(o => up.IsMaterial(o)).Count;
-            while (picked() < need && target.level == from && ReferenceEquals(up.Target, target))
-            {
-                int now = picked();
-                yield return HomeTutorial.GuideOn("材料", () => MaterialCard(up, inv, target), () => picked() > now || target.level > from || !ReferenceEquals(up.Target, target));
-            }
-            // ③ 強化する（限界突破）
-            if (target.level == from && up.UpgradeButton != null)
-                yield return HomeTutorial.GuideOn("強化", () => (RectTransform)up.UpgradeButton.transform, () => target.level > from);
-        }
-        else
-        {
-            UpgradePanelUI up = FindObjectOfType<UpgradePanelUI>();
-            if (up == null || up.Bench == null) yield break;
-            up.OnWeaponTabButton();
-            yield return null;
-
-            // ① 強化する武器を選ぶ
-            yield return HomeTutorial.GuideOn("選ぶ", () => up.FindListCard(target), () => ReferenceEquals(up.Bench.Target, target) || target.level > from);
-            // ② 材料を選ぶ（要る数まで）
-            System.Func<int> picked = () => inv.WeaponInventory.FindAll(o => up.Bench.IsMaterial(o)).Count;
-            while (picked() < need && target.level == from && ReferenceEquals(up.Bench.Target, target))
-            {
-                int now = picked();
-                yield return HomeTutorial.GuideOn("材料", () => MaterialCardOld(up, inv, target), () => picked() > now || target.level > from || !ReferenceEquals(up.Bench.Target, target));
-            }
-            // ③ 強化する
-            if (target.level == from && up.Bench.UpgradeButton != null)
-                yield return HomeTutorial.GuideOn("強化", () => (RectTransform)up.Bench.UpgradeButton.transform, () => target.level > from);
-        }
-        yield return new WaitForSecondsRealtime(1.2f);   // 光る演出を見せる
-
-        if (target.level > from)
-            yield return HomeTutorial.Card($"{data.weaponName}が Lv{target.level} になった",
-                "同じ物が集まったら、ここで強化できる。\n上げられる物は「まとめて強化」で一度に上げられる。\n上げられるレベルの上限は、死神ショップで上げられる。", data.iconSprite != null ? data.iconSprite : data.weaponSprite);
+        if (raised())
+            yield return HomeTutorial.Card($"武器の枠1が Lv{SlotLevels.Get(k, 0)} になった",
+                "ゴールドがたまったら、ここで枠を育てる。上限は章をクリアするごとに上がる。\n同じ武器を重ねる「限界突破」は、2章から使えるようになる。", null);
     }
 
     // いちばん前に装備している攻撃の武器（上限まで上げていない物）。無ければ持っている武器の先頭
