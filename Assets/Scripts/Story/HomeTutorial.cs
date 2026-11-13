@@ -19,8 +19,9 @@ public class HomeTutorial : MonoBehaviour
     // 操作ヒント
     const string HintOpen = "開く";
     // ★ 2026-11-05 ビルドの画面（古いホーム）は行を2回押す（1回目は選ぶ・見比べ、2回目で付け外し）。下のボタンはやめた
-    static string HintUnequip => HomeUI.IsNew ? "外す" : "2回押して外す";
-    static string HintEquip => HomeUI.IsNew ? "装備" : "2回押して装備";
+    // ★ 2026-11-13 ビルドの画面は、1回目＝選ぶ、2回目＝詳細の紙、紙の「装備する／外す」で決める
+    static string HintUnequip => HomeUI.IsNew ? "外す" : "2回押して、紙の「外す」";
+    static string HintEquip => HomeUI.IsNew ? "装備" : "2回押して、紙の「装備する」";
     const string HintSkillTab = "スキル";
     const string HintClose = "閉じる";
     const string HintDepart = "出発";
@@ -264,7 +265,8 @@ public class HomeTutorial : MonoBehaviour
     //   picked は「1回目を押した行」を覚えるための物（枠がいっぱいの時、外す行を決めたら指をそこに留める）
     static IEnumerator EquipStep(string hint, System.Func<RectTransform> findRow, object item, System.Func<bool> done, System.Func<bool> picked = null)
     {
-        yield return GuideOn(hint, findRow, () => { picked?.Invoke(); return done(); });
+        // ★ 2026-11-13 2回目を押すと詳細の紙が開くので、開いている間は紙の「装備する／外す」のボタンを指す（紙の他の所は押せない）
+        yield return GuideOn(hint, () => ItemDetailOverlay.EquipButtonFor(item) ?? findRow(), () => { picked?.Invoke(); return done(); });
     }
 
     void OnDestroy() => TutorialInputBlock.End();

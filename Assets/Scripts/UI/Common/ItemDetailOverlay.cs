@@ -12,6 +12,16 @@ public class ItemDetailOverlay : MonoBehaviour
     GameObject origin;
     bool lifted;
     GameObject equipBar;   // ★ 2026-11-13 ビルド画面から開いた時だけ出す「装備する／外す」
+    object currentItem;
+    static ItemDetailOverlay last;
+
+    // ★ 2026-11-13 案内（チュートリアル）が指す：その物の紙が開いていて「装備する／外す」が出ていれば、そのボタン（item が null なら、どの物でも）
+    public static RectTransform EquipButtonFor(object item)
+    {
+        if (last == null || last.equipBar == null || !last.gameObject.activeInHierarchy) return null;
+        if (item != null && !ReferenceEquals(last.currentItem, item)) return null;
+        return (RectTransform)last.equipBar.transform;
+    }
 
     public static void Open(object item, Transform from) => Open(item, from, null, null);
 
@@ -50,6 +60,7 @@ public class ItemDetailOverlay : MonoBehaviour
         else if (item is SkillInventoryItem s) up.skillDetailPanelUI.OpenDetail(s, up);
         else if (item is AccessoryInventoryItem a) up.accessoryDetailPanelUI.OpenDetail(a, up);
         o.ShowEquipBar(panel, onEquip, equipLabel);
+        o.currentItem = item; last = o;
     }
 
     // ★ 2026-11-13 紙の下の帯（強化・合成）のすぐ上に、大きな「装備する」「外す」。紙の子にして、紙と一緒に消える
@@ -89,6 +100,7 @@ public class ItemDetailOverlay : MonoBehaviour
 
     void OnDisable()
     {
+        currentItem = null;
         if (equipBar != null) { Destroy(equipBar); equipBar = null; }   // 強化タブから開いた時に残らないように
         if (!lifted || homeParent == null) return;
         // 消える最中は親を変えられないので、次のフレームで戻す
