@@ -14718,6 +14718,317 @@ def sketch_ch6_img_b(p=None):
     return m, _level_sections(m, x, [0, 8])
 
 
+# ━━━━━━━━━━ 6章のステージの5曲（2026-11-12 作り直し）━━━━━━━━━━
+# 開発者「舞台で使い分ける」→ 港・市場・運河＝イメージ A の豊かな長調／闇市・屋敷＝イメージ B の豊かな短調。前の曲の拍子（港の6拍子・運河の5拍子・闇市のタンゴ・屋敷の3拍子）は残す
+def _level_soft(m, x, bars, beats=4, ramp=0.8, limit=7.0):
+    """区切りごとの大きさを揃える（_level_sections と同じ）。ただし上げる方へのつなぎは次の区切りの頭で行い、大きい音の終わりを持ち上げて突き出させない。
+    ループのつなぎも同じ（頭の方が大きい時は、曲の頭で上げる）"""
+    n = len(x); bl = beats * m.beat
+    starts = [int(b * bl * SR) for b in bars] + [n]
+    mid = bp(x.mean(1), 300, 3000, 2)
+    lv = [10 * np.log10(np.mean(mid[a:b] ** 2) + 1e-12) for a, b in zip(starts[:-1], starts[1:])]
+    tgt = float(np.mean(lv))
+    gs = [10 ** (np.clip(tgt - l, -limit, limit) / 20) for l in lv]
+    g = np.empty(n)
+    for (a, b), v in zip(zip(starts[:-1], starts[1:]), gs): g[a:b] = v
+    r = int(ramp * SR)
+    for i, a in enumerate(starts[1:-1], 1):
+        if gs[i] > gs[i - 1]: hi = min(starts[i + 1], a + r); g[a:hi] = np.linspace(gs[i - 1], gs[i], hi - a)
+        else: lo = max(starts[i - 1], a - r); g[lo:a] = np.linspace(gs[i - 1], gs[i], a - lo)
+    if gs[0] > gs[-1]: hi = min(starts[1], r); g[:hi] = np.linspace(gs[-1], gs[0], hi)
+    else: lo = max(starts[-2], n - r); g[lo:] = np.linspace(gs[-1], gs[0], n - lo)
+    return x * g[:, None]
+
+
+def _c6_line(prog, b0, nb, beats, rh, lo=None, hi=None):
+    """和音の音から作る旋律（rh＝小節ごとの [(拍, 低い方からの番号, 長さ)] の並びをくり返す）。拍は曲の頭からの位置で返す"""
+    lo = lo or hz('A4'); hi = hi or hz('G5')
+    out = []
+    for i in range(nb):
+        cn = prog[b0 + i]
+        t = sorted(f for o in (3, 4, 5) for f in chord(cn, o) if lo <= f <= hi)
+        for pos, idx, l in rh[i % len(rh)]: out.append(((b0 + i) * beats + pos, t[min(idx, len(t) - 1)], l))
+    return out
+
+
+def _c6_play(m, inst, q, f, l, vel=1.0, pan=0.0, track='lead'):
+    """6章の旋律の楽器で1音を鳴らす"""
+    d = l * m.beat * 0.92
+    if inst == 'mando': _mando_roll(m, q, f, l, 0.5 * vel, pan, track)
+    elif inst == 'musette': m.add(track, q, v_musette(f, d, 0.35 * vel), pan=pan)
+    elif inst == 'bouz': m.add(track, q, p_bouzouki(f, 0.55 * vel), pan=pan)
+    elif inst == 'oud': m.add(track, q, p_oud(f, 0.8 * vel), pan=pan)
+    elif inst == 'clar': m.add(track, q, v_bazaar_clarinet(f, d, 0.45 * vel, l >= 1), pan=pan)
+    elif inst == 'qanun': m.add(track, q, p_qanun(f, 0.35 * vel), pan=pan)
+
+
+def _c6_mel(mel):
+    return [(q, hz(nn), l) for q, nn, l in mel]
+
+
+_C6_CFG = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.55, lead_dly=0.15, bass_pat=[(0, 1.8, 1)], basswave='sq', bass=0.0, kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0,
+               org_rev=0.36, rev=(2.0, 4500), rev_level=1.3, dly_beats=0.75, org1=0.5, org2=0.5, orgd=0.6, pluck=0.6, fx=0.9, crash_bars=())
+
+C6P_MEL = [(0, 'F#5', 3), (3, 'E5', 2), (5, 'D5', 1), (6, 'A4', 3), (9, 'D5', 3),
+           (12, 'F#5', 4), (16, 'E5', 2), (18, 'D5', 3), (21, 'B4', 3),
+           (24, 'D5', 2), (26, 'E5', 1), (27, 'G5', 3), (30, 'F#5', 3), (33, 'E5', 3),
+           (36, 'C#5', 3), (39, 'E5', 3), (42, 'G5', 3), (45, 'E5', 3),
+           (48, 'F#5', 3), (51, 'E5', 2), (53, 'D5', 1), (54, 'F#5', 3), (57, 'A4', 3),
+           (60, 'C#5', 4), (64, 'E5', 2), (66, 'F#5', 3), (69, 'A4', 3),
+           (72, 'B4', 2), (74, 'D5', 1), (75, 'G5', 3), (78, 'F#5', 2), (80, 'E5', 1), (81, 'D5', 3),
+           (84, 'E5', 6), (90, 'C#5', 3), (93, 'A4', 3)]   # 黄金の積み荷（ニの長調・12/8。8分で数える）
+
+
+@song('bgm_battle_ch6_port')
+def bgm_battle_ch6_port(p=None):
+    """黄金の積み荷（6章ステージ1・港の桟橋）：ニの長調・12/8（8分＝330）・28小節（約61秒）。2026-11-12 作り直し（イメージ A の豊かな長調。前の曲の駆ける6拍子を残す）。
+    ガットギターが8分で休まず分散和音を走り、カホンとダルブッカが船の揺れの6拍子、はじくコントラバス、ときどき金貨。
+    出航 1〜4（アコーディオンが低く帆を上げる）→ 積み荷 5〜12（マンドリンのトレモロが旋律・アコーディオンが下で）→ 交易 13〜20（ロの短調寄り。ブズーキとカーヌーンの掛け合い）→ 黄金 21〜28（全員で旋律・ブズーキがハモる・パルマとカスタネット・天秤の皿）"""
+    A = ['D', 'Bm', 'G', 'A7', 'D', 'F#m', 'G', 'A7']
+    prog = ['D', 'G', 'D', 'A7'] + A + ['Bm', 'G', 'D', 'A', 'Bm', 'Em', 'G', 'A7'] + A
+    mel = _c6_mel(C6P_MEL)
+    intro = _c6_line(prog, 0, 4, 12, [[(0, 2, 3), (3, 1, 3), (6, 0, 6)], [(0, 1, 3), (3, 2, 3), (6, 3, 6)]], hz('D4'), hz('D5'))
+    trade = _c6_line(prog, 12, 8, 12, [[(0, 4, 4), (4, 3, 2), (6, 2, 3), (9, 3, 3)], [(0, 2, 3), (3, 3, 3), (6, 4, 6)]])
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3
+        r = chord(cn, 3); arp = [r[0], r[2], r[0] * 2, r[1] * 2, r[0] * 2, r[2]]
+        for i in range(12): m.add('pluck', st + i, p_nylon(arp[i % 6], 0.32 if i % 3 == 0 else 0.22), pan=-0.5)
+        for q, kd in ((0, 'bass'), (3, 'slap'), (6, 'bass'), (9, 'slap')): m.add('fx', st + q, p_cajon(kd, 0.45), pan=-0.25)
+        for q, kd in ((0, 'doum'), (2, 'tek'), (5, 'tek'), (8, 'tek'), (10, 'ka'), (11, 'tek')): m.add('fx', st + q, p_darbuka_c(kd, 0.28), pan=0.5)
+        for q, f in ((0, r[0]), (6, r[2] / 2 if r[2] / 2 >= hz('E1') else r[2])): m.add('orgd', st + q, p_upright_pizz(f, 0.6), pan=-0.05)
+        if b % 2 == 1: m.add('fx', st + 10, p_coin_flow(0.28, 4, b), pan=0.3)
+        if sec >= 2: m.add('org1', st, v_musette(r[1] * 2 if r[1] * 2 <= hz('B4') else r[1], 11.5 * m.beat, 0.13), pan=-0.2)
+        if sec == 3:
+            for q in (3, 9): m.add('fx', st + q, p_palmas(0.3, b * 4 + q), pan=-0.3)
+            for q in (2, 5, 8, 11): m.add('fx', st + q, p_castanets(0.18), pan=0.4)
+            if b in (20, 24): m.add('fx', st, p_scale_pan(hz('D4'), 0.35), pan=0.0)
+        if b in (11, 19, 27): _c6_qanun_run(m, st + 6, cn, 0.9, 8)
+        if b == 0:
+            for q, f, l in intro: _c6_play(m, 'musette', q, f, l, 1.2, -0.1)
+            for q, f, l in mel:
+                _c6_play(m, 'mando', 48 + q, f, l, 1.0, 0.2); _c6_play(m, 'musette', 48 + q, f / 2, l, 0.9, -0.2)
+                Q = 240 + q; tones = chord(prog[int(Q // 12)])
+                _c6_play(m, 'mando', Q, f, l, 1.05, 0.2); _c6_play(m, 'musette', Q, f / 2, l, 0.9, -0.2)
+                _c6_play(m, 'bouz', Q, _tone_below(f, tones), l, 0.75, -0.4, 'org2')
+            for i, (q, f, l) in enumerate(trade): _c6_play(m, 'bouz' if (int(q // 12) % 2 == 0) else 'qanun', q, f, l, 1.1, (0.3, -0.3)[int(q // 12) % 2])
+
+    cfg = dict(_C6_CFG); cfg.update(p or {})
+    m, x = image(330, 12, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 4, 12, 20], beats=12)
+
+
+@song('bgm_battle_ch6')
+def bgm_battle_ch6(p=None):
+    """金貨の行き交う市場（6章の基本の曲：ステージ2〜4 魚市場・倉庫街・傭兵の酒場）：ニの長調・138・4拍子・36小節（約63秒）。2026-11-12 作り直し（イメージ A から）。
+    カホンとダルブッカのマクスーム、ガットギターのかき鳴らし、はじくコントラバスの歩み、アコーディオンの後打ち、帳簿をはじくそろばん、金貨。
+    呼び込み 1〜4（クラリネットが低く）→ 市場 5〜12（マンドリンのトレモロとアコーディオンが旋律、句の終わりにカーヌーン）→ 値切り合い 13〜20（ロの短調寄り。売り手のクラリネットと買い手のアコーディオンが1小節ずつ、最後は一緒に）→
+    倉庫 21〜24（引く：カホンとそろばん、ブズーキがぽつりと）→ にぎわい 25〜32（ブズーキとウードが旋律、クラリネットがハモる、マンドリンが上で、パルマとカスタネット）→ 33〜36 全員で（A7 で頭へ）"""
+    prog = ['D', 'D', 'G', 'A7'] + C6_PROG_MAJ + ['Bm', 'F#7', 'Bm', 'F#7', 'G', 'D', 'Em', 'A7'] + ['G', 'A', 'F#m', 'Bm'] + C6_PROG_MAJ + ['G', 'A7', 'D', 'A7']
+    mel = _c6_mel(C6_MEL_MAJ)
+    call = _c6_line(prog, 0, 4, 4, [[(0, 2, 1.5), (1.5, 1, .5), (2, 0, 2)], [(0, 1, 1), (1, 2, 1), (2, 3, 2)]], hz('D4'), hz('D5'))
+    hag = _c6_line(prog, 12, 8, 4, [[(0, 3, 1), (1, 2, .5), (1.5, 1, .5), (2, 2, 1), (3, 0, 1)], [(0, 1, .5), (.5, 2, .5), (1, 3, 1), (2, 4, 2)]])
+    store = _c6_line(prog, 20, 4, 4, [[(0, 2, 2), (2.5, 1, 1.5)]])
+    fin = _c6_line(prog, 32, 4, 4, [[(0, 4, 2), (2, 3, 1), (3, 2, 1)], [(0, 3, 1), (1, 4, 1), (2, 5, 2)]])
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3 if b < 24 else 4 if b < 32 else 5
+        if sec == 3:
+            for q, kd in ((0, 'bass'), (1.5, 'bass'), (3, 'slap')): m.add('fx', st + q, p_cajon(kd, 0.45), pan=-0.3)
+            for i in range(8): m.add('fx', st + i * 0.5, p_abacus(0.22, b * 16 + i), pan=0.35)
+            _c6_walk(m, st, cn, prog[(b + 1) % len(prog)], 0.9)
+        else:
+            _c6_market(m, b, st, cn, prog[(b + 1) % len(prog)], 1.0, sec >= 4, sec >= 4)
+        if sec in (1, 4) and b % 4 == 3: _c6_qanun_run(m, st + 2, cn, 1.0)
+        if sec >= 4: m.add('org1', st, v_musette(chord(cn, 3)[1] * 2 if chord(cn, 3)[1] * 2 <= hz('B4') else chord(cn, 3)[1], 3.8 * m.beat, 0.14), pan=-0.2)
+        if sec >= 4 and b % 4 == 0: m.add('fx', st, p_scale_pan(hz('D4'), 0.3), pan=0.0)
+        if b == 0:
+            for q, f, l in call: _c6_play(m, 'clar', q, f, l, 1.2, 0.1)
+            for q, f, l in mel:
+                _c6_play(m, 'mando', 16 + q, f, l, 1.0, 0.25); _c6_play(m, 'musette', 16 + q, f / 2, l, 0.9, -0.25)
+                Q = 96 + q; tones = chord(prog[int(Q // 4)])
+                _c6_play(m, 'bouz', Q, f, l, 1.0, 0.2); _c6_play(m, 'oud', Q, f / 2, l, 0.6, -0.25, 'org2')
+                c = _tone_below(f, tones); _c6_play(m, 'clar', Q, c / 2 if c / 2 >= hz('D4') else c, l, 0.65, -0.35, 'org2')
+                if l >= 1: _c6_play(m, 'mando', Q, chord(prog[int(Q // 4)], 5)[2] if chord(prog[int(Q // 4)], 5)[2] <= hz('G5') else chord(prog[int(Q // 4)], 4)[2], l, 0.45, 0.4)
+            for q, f, l in hag:
+                k = int(q // 4) - 12
+                if k < 6: _c6_play(m, 'clar' if k % 2 == 0 else 'musette', q, f, l, 1.1, (0.25, -0.25)[k % 2])
+                else: _c6_play(m, 'clar', q, f, l, 1.0, 0.25); _c6_play(m, 'musette', q, f / 2, l, 1.0, -0.25)
+            for q, f, l in store: _c6_play(m, 'bouz', q, f, l, 0.9, 0.3)
+            for q, f, l in fin: _c6_play(m, 'mando', q, f, l, 1.1, 0.25); _c6_play(m, 'musette', q, f / 2, l, 1.0, -0.25); _c6_play(m, 'bouz', q, f / 2, l, 0.7, 0.4, 'org2')
+
+    cfg = dict(_C6_CFG); cfg.update(p or {})
+    m, x = image(138, 4, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 4, 12, 20, 24, 32])
+    return m, _section_gain(m, x, [(20, 24, -1.5)])
+
+
+C6C_MEL = [(0, 'C5', 1.5), (1.5, 'A4', .5), (2, 'C5', 1), (3, 'F5', 1.5), (4.5, 'E5', .5),
+           (5, 'D5', 1.5), (6.5, 'E5', .5), (7, 'F5', 1), (8, 'A4', 2),
+           (10, 'Bb4', 1), (11, 'D5', 1), (12, 'F5', 1), (13, 'G5', 1.5), (14.5, 'F5', .5),
+           (15, 'E5', 3), (18, 'C5', 1), (19, 'Bb4', 1),
+           (20, 'A4', 1.5), (21.5, 'C5', .5), (22, 'F5', 1), (23, 'G5', 1), (24, 'F5', 1),
+           (25, 'E5', 1.5), (26.5, 'C#5', .5), (27, 'E5', 1), (28, 'G5', 2),
+           (30, 'F5', 1.5), (31.5, 'E5', .5), (32, 'D5', 1), (33, 'A4', 1), (34, 'D5', 1),
+           (35, 'E5', 2), (37, 'G5', 1), (38, 'E5', 1), (39, 'C5', 1)]   # 両替商の天秤（ヘの長調・5拍子 3＋2）
+
+
+@song('bgm_battle_ch6_canal')
+def bgm_battle_ch6_canal(p=None):
+    """両替商の天秤（6章ステージ5〜6・運河の街・両替商の通り）：ヘの長調・かたむく5拍子（3＋2）・150・32小節（約64秒）。2026-11-12 作り直し（イメージ A の豊かな長調。前の曲の5拍子を残す）。
+    カホンとダルブッカが 3＋2 を刻み、ガットギターとコントラバス、アコーディオンの後打ち、4小節ごとに天秤の皿、金貨。
+    運河 1〜4（カーヌーンが水面のように）→ 天秤 5〜12（クラリネットとマンドリンが旋律）→ 取引 13〜20（ブズーキとアコーディオンが1小節ずつ言い合い、最後は一緒に）→ 石橋 21〜24（引く：ウードが独りで）→ 25〜32 全員で旋律"""
+    A = ['F', 'Dm', 'Bb', 'C7', 'F', 'A7', 'Dm', 'C7']
+    prog = ['F', 'Bb', 'F', 'C7'] + A + ['Bb', 'C', 'Am', 'Dm', 'Gm', 'C7', 'F', 'F7'] + ['Bb', 'C', 'Dm', 'C7'] + A
+    mel = _c6_mel(C6C_MEL)
+    water = _c6_line(prog, 0, 4, 5, [[(i * 0.5, (0, 2, 4, 3, 1, 2, 4, 5, 3, 2)[i], 0.5) for i in range(10)]])
+    talk = _c6_line(prog, 12, 8, 5, [[(0, 3, 1), (1, 2, .5), (1.5, 1, .5), (2, 2, 1), (3, 4, 1.5), (4.5, 3, .5)], [(0, 2, 1.5), (1.5, 3, 1.5), (3, 1, 2)]])
+    bridge = _c6_line(prog, 20, 4, 5, [[(0, 2, 1.5), (1.5, 1, 1.5), (3, 3, 2)]], hz('D4'), hz('D5'))
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3 if b < 24 else 4
+        pull = sec == 3
+        for q, kd in ((0, 'bass'), (1.5, 'slap'), (3, 'bass'), (4, 'slap')): m.add('fx', st + q, p_cajon(kd, 0.4 if not pull else 0.3), pan=-0.3)
+        if not pull:
+            for q, kd in ((0, 'doum'), (1, 'tek'), (2, 'tek'), (3, 'doum'), (4, 'tek'), (4.5, 'ka')): m.add('fx', st + q, p_darbuka_c(kd, 0.28), pan=0.35)
+            for q, dn in ((0, True), (1.5, False), (3, True), (4, False)): _rasgueado(m, st + q, cn, 0.55 if q in (0, 3) else 0.38, dn, -0.4)
+            for q in (1, 2, 4): m.add('org1', st + q, v_musette(chord(cn, 4)[1] if chord(cn, 4)[1] <= hz('C5') else chord(cn, 3)[1], 0.35 * m.beat, 0.24), pan=0.4)
+        r = chord(cn, 2)
+        for q, f in ((0, r[0]), (3, r[2])): m.add('orgd', st + q, p_upright_pizz(f, 0.6), pan=-0.05)
+        if b % 4 == 0: m.add('fx', st, p_scale_pan(hz('F4'), 0.32), pan=0.0)
+        if b % 2 == 1 and not pull: m.add('fx', st + 4.5, p_coin_flow(0.26, 4, b), pan=0.3)
+        if sec == 4:
+            for q in (1.5, 4): m.add('fx', st + q, p_palmas(0.28, b * 4 + int(q * 2)), pan=-0.3)
+            m.add('org1', st, v_musette(chord(cn, 3)[1] * 2 if chord(cn, 3)[1] * 2 <= hz('B4') else chord(cn, 3)[1], 4.8 * m.beat, 0.13), pan=-0.2)
+        if b == 0:
+            for q, f, l in water: _c6_play(m, 'qanun', q, f, l, 1.0, 0.35, 'pluck')
+            for q, f, l in mel:
+                _c6_play(m, 'clar', 20 + q, f, l, 1.0, 0.1); _c6_play(m, 'mando', 20 + q, f, l, 0.6, 0.35)
+                Q = 120 + q; tones = chord(prog[int(Q // 5)])
+                _c6_play(m, 'mando', Q, f, l, 1.0, 0.25); _c6_play(m, 'clar', Q, _tone_below(f, tones), l, 0.7, -0.3, 'org2'); _c6_play(m, 'musette', Q, f / 2, l, 0.8, -0.15)
+            for q, f, l in talk:
+                k = int(q // 5) - 12
+                if k < 6: _c6_play(m, 'bouz' if k % 2 == 0 else 'musette', q, f, l, 1.1, (0.3, -0.3)[k % 2])
+                else: _c6_play(m, 'bouz', q, f, l, 1.0, 0.3); _c6_play(m, 'musette', q, f / 2, l, 1.0, -0.3)
+            for q, f, l in bridge: _c6_play(m, 'oud', q, f, l, 1.1, 0.05)
+
+    cfg = dict(_C6_CFG); cfg.update(p or {})
+    m, x = image(150, 5, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 4, 12, 20, 24], beats=5)
+    return m, _section_gain(m, x, [(20, 24, -1.5)], beats=5)
+
+
+@song('bgm_battle_ch6_alley')
+def bgm_battle_ch6_alley(p=None):
+    """闇市の灯り（6章ステージ7〜9・金庫の地下・裁きの広場・闇市）：ホの短調・暗いタンゴの4拍子・120・32小節（64秒）。2026-11-12 作り直し（イメージ B の豊かな短調。前の曲のタンゴを残す）。
+    はじくコントラバスとアコーディオンの和音がハバネラの「ダン・ダダ・ダン」、そろばんが休まず帳簿をはじき、カスタネット、金貨が裏で。
+    灯り 1〜4（アコーディオンの和音とカスタネットだけで始め、ウードが低く）→ 闇市 5〜12（ウードが旋律、カーヌーンが飾る）→ 取引 13〜20（マンドリンのトレモロとブズーキが掛け合い、クラリネットが下で）→
+    金庫の地下 21〜24（引く：コントラバスとそろばんと天秤）→ 裁き 25〜32（クラリネットが節回しで旋律、ウードが1オクターブ下、マンドリンが上で）
+    【進行】i–♭VII–♭VI–V7–i–iv–♭II–V7（下っていく和音とナポリ）"""
+    A = [_tpc(c, -5) for c in C6_PROG_MIN]
+    prog = ['Em', 'Em', 'C', 'B7'] + A + A + ['Am', 'Em', 'F', 'B7'] + A
+    mel = [(q, f, l) for q, f, l in _c6_mel(_tp(C6_MEL_MIN, -5))]
+    low = _c6_line(prog, 0, 4, 4, [[(0, 2, 1.5), (1.5, 1, .5), (2, 0, 2)]], hz('B3'), hz('B4'))
+    deal = _c6_line(prog, 12, 8, 4, [[(0, 3, 1.5), (1.5, 2, .5), (2, 4, 1), (3, 3, 1)], [(0, 2, 1), (1, 1, 1), (2, 3, 2)]])
+    vault = _c6_line(prog, 20, 4, 4, [[(0, 1, 2), (2, 0, 2)]], hz('B3'), hz('B4'))
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 4 else 1 if b < 12 else 2 if b < 20 else 3 if b < 24 else 4
+        pull = sec == 3
+        r = chord(cn, 2)
+        for q, f in ((0, r[0]), (1.5, r[2]), (2, r[0]), (3, r[2] / 2 if r[2] / 2 >= hz('E1') else r[2])): m.add('orgd', st + q, p_upright_pizz(f, 0.6 if q in (0, 2) else 0.45), pan=-0.05)
+        if not pull:
+            for q in (0, 1.5, 2): m.add('org1', st + q, v_musette(chord(cn, 3)[0], 0.4 * m.beat, 0.3), pan=0.3); m.add('org1', st + q, v_musette(chord(cn, 3)[2], 0.4 * m.beat, 0.22), pan=-0.3)
+            for q, kd in ((0, 'bass'), (1.5, 'bass'), (2, 'slap')): m.add('fx', st + q, p_cajon(kd, 0.4), pan=-0.3)
+            if sec >= 1:
+                for q, kd in ((0, 'doum'), (1, 'tek'), (1.5, 'doum'), (2, 'doum'), (3, 'tek'), (3.5, 'ka')): m.add('fx', st + q, p_darbuka_c(kd, 0.26), pan=0.35)
+        for q in (0.5, 1.5, 2.5, 3, 3.5): m.add('fx', st + q, p_castanets(0.2 if not pull else 0.14), pan=0.4)
+        for i in range(8): m.add('fx', st + i * 0.5, p_abacus(0.16 if not pull else 0.22, b * 20 + i), pan=0.35)   # そろばんが休まず
+        if b % 2 == 1 and not pull: m.add('fx', st + 2.5, p_coin_flow(0.26, 3, b + 50), pan=-0.25)
+        if pull and b % 2 == 0: m.add('fx', st, p_scale_pan(hz('E4'), 0.35), pan=0.0)
+        if sec == 4: _rasgueado(m, st, cn, 0.6, True, -0.4); _rasgueado(m, st + 2, cn, 0.45, True, -0.4)
+        if b in (11, 19, 31): _c6_qanun_run(m, st + 2, cn, 0.9)
+        if b == 0:
+            for q, f, l in low: _c6_play(m, 'oud', q, f, l, 1.0, 0.05)
+            for q, f, l in mel:
+                _c6_play(m, 'oud', 16 + q, f, l, 1.25, 0.05)
+                if l >= 1: _c6_play(m, 'qanun', 16 + q + 0.5, f * 2 if f * 2 <= hz('G5') else f, 0.5, 0.5, 0.4, 'pluck')
+                Q = 96 + q
+                _c6_play(m, 'clar', Q, f * 2 if f * 2 <= hz('E5') else f, l, 1.1, 0.05); _c6_play(m, 'oud', Q, f, l, 0.8, -0.25, 'org2')
+                if l >= 1: _c6_play(m, 'mando', Q, chord(prog[int(Q // 4)], 5)[0] if chord(prog[int(Q // 4)], 5)[0] <= hz('G5') else chord(prog[int(Q // 4)], 4)[0], l, 0.4, 0.4)
+            for q, f, l in deal:
+                k = int(q // 4) - 12
+                _c6_play(m, 'mando' if k % 2 == 0 else 'bouz', q, f, l, 1.0, (0.3, -0.3)[k % 2])
+                if l >= 1: _c6_play(m, 'clar', q, f / 2, l, 0.5, 0.0, 'org2')
+            for q, f, l in vault: _c6_play(m, 'oud', q, f, l, 1.0, 0.05)
+
+    cfg = dict(_C6_CFG); cfg.update(p or {})
+    m, x = image(120, 4, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 4, 12, 20, 24])
+    return m, _section_gain(m, x, [(0, 4, -1.0), (20, 24, -1.5)])
+
+
+C6M_MEL = [(0, 'A4', 1), (1, 'D5', 1), (2, 'F5', 1), (3, 'E5', 2), (5, 'D5', 1),
+           (6, 'C5', 2), (8, 'F5', 1), (9, 'A4', 3),
+           (12, 'Bb4', 1), (13, 'D5', 1), (14, 'F5', 1), (15, 'G5', 2), (17, 'F5', 1),
+           (18, 'E5', 3), (21, 'C#5', 2), (23, 'A4', 1),
+           (24, 'F5', 2), (26, 'E5', 1), (27, 'D5', 2), (29, 'A4', 1),
+           (30, 'Bb4', 1), (31, 'D5', 1), (32, 'G5', 1), (33, 'F5', 2), (35, 'D5', 1),
+           (36, 'D5', 2), (38, 'F5', 1), (39, 'Bb4', 3),
+           (42, 'C#5', 1), (43, 'E5', 1), (44, 'G5', 1), (45, 'E5', 3)]   # 商会の屋敷（ニの短調・3拍子。和音は2小節ずつ）
+
+
+@song('bgm_battle_ch6_mansion')
+def bgm_battle_ch6_mansion(p=None):
+    """警報の庭（6章ステージ10〜12・商会の庭・宝物庫の回廊・会長の大広間）：ニの短調・せき立てる速い3拍子・184・64小節（約63秒）。2026-11-12 作り直し（イメージ B の豊かな短調。前の曲の3拍子とヘミオラを残す）。
+    ダルブッカとカホンが2小節で3つ打ち（ヘミオラ）、ガットギターとコントラバス、そろばんと金貨、宝物庫の天秤。
+    警報 1〜8（アコーディオンが2つの音を打ち鳴らす・クラリネットが低く）→ 屋敷 9〜24（アコーディオンとクラリネットが旋律、カーヌーンが飾る）→ 噴水の庭 25〜40（ヘの長調寄り。マンドリンのトレモロとブズーキ、カーヌーンが噴水のように）→
+    警報ふたたび 41〜48（引く）→ 大広間 49〜64（全員で旋律・ウードとブズーキがハモる・パルマとカスタネット）"""
+    A = ['Dm', 'F', 'Bb', 'A7', 'Dm', 'Gm', 'Bb', 'A7']
+    al = ['Dm', 'Dm', 'Bb', 'A7']
+    two = lambda cs: [c for c in cs for _ in (0, 1)]
+    prog = two(al) + two(A) + two(['F', 'C', 'Bb', 'F', 'Dm', 'Gm', 'C7', 'A7']) + two(al) + two(A)
+    mel = _c6_mel(C6M_MEL)
+    garden = _c6_line(prog, 24, 16, 3, [[(0, 4, 2), (2, 3, 1)], [(0, 2, 3)], [(0, 3, 1), (1, 4, 1), (2, 5, 1)], [(0, 4, 3)]])
+
+    def extra(m, b, st, cf, cn):
+        sec = 0 if b < 8 else 1 if b < 24 else 2 if b < 40 else 3 if b < 48 else 4
+        alarm = sec in (0, 3)
+        if b % 2 == 0:
+            for q in (0, 2, 4): m.add('fx', st + q, p_darbuka_c('doum', 0.34), pan=0.3); m.add('fx', st + q, p_cajon('bass', 0.36 if sec != 3 else 0.28), pan=-0.3)   # ヘミオラ
+        for q, kd in ((1, 'tek'), (2, 'tek'), (2.5, 'ka')): m.add('fx', st + q, p_darbuka_c(kd, 0.24), pan=0.35)
+        r = chord(cn, 2)
+        m.add('orgd', st, p_upright_pizz(r[0] if b % 2 == 0 else r[2], 0.6), pan=-0.05)
+        if sec != 3: _rasgueado(m, st, cn, 0.5, True, -0.4)
+        for q in (1, 2): m.add('org1', st + q, v_musette(chord(cn, 4)[1] if chord(cn, 4)[1] <= hz('C5') else chord(cn, 3)[1], 0.3 * m.beat, 0.2), pan=0.4)
+        for i in range(3): m.add('fx', st + 1 + i * 0.5, p_abacus(0.15, b * 8 + i), pan=0.35)
+        if b % 4 == 3 and sec != 3: m.add('fx', st + 1.5, p_coin_flow(0.26, 4, b), pan=0.25)
+        if alarm:   # 警報：アコーディオンが2つの音を打ち鳴らす
+            t = sorted(f for f in chord(cn, 4) + chord(cn, 5) if f <= hz('F5'))
+            for q in (0, 1, 2): m.add('lead', st + q, v_musette(t[-1] if q % 2 == 0 else t[-2], 0.4 * m.beat, 0.32 if sec == 0 else 0.26), pan=0.15)
+            if b % 2 == 0: _c6_play(m, 'clar', st, chord(cn, 3)[0] * 2 if chord(cn, 3)[0] * 2 <= hz('A4') else chord(cn, 3)[0], 2, 0.8, -0.1, 'org2')
+        if sec == 4:
+            for q in (1, 2): m.add('fx', st + q, p_palmas(0.26, b * 3 + q), pan=-0.3)
+            m.add('fx', st + 2.5, p_castanets(0.18), pan=0.4)
+        if b % 8 == 0 and sec in (1, 4): m.add('fx', st, p_scale_pan(hz('D4'), 0.3), pan=0.0)
+        if b in (23, 39, 63): _c6_qanun_run(m, st, cn, 0.9, 8)
+        if b == 0:
+            for q, f, l in mel:
+                _c6_play(m, 'musette', 24 + q, f, l, 1.1, 0.2); _c6_play(m, 'clar', 24 + q, f / 2, l, 0.7, -0.2, 'org2')
+                Q = 144 + q; tones = chord(prog[int(Q // 3)])
+                _c6_play(m, 'mando', Q, f, l, 1.05, 0.25); _c6_play(m, 'musette', Q, f / 2, l, 0.9, -0.2)
+                _c6_play(m, 'bouz', Q, _tone_below(f, tones), l, 0.7, -0.4, 'org2'); _c6_play(m, 'oud', Q, f / 2, l, 0.5, 0.0, 'org2')
+            for q, f, l in garden:
+                k = int(q // 6) % 2
+                _c6_play(m, 'mando' if k == 0 else 'bouz', q, f, l, 1.0, (0.3, -0.3)[k])
+            for i in range(0, 48, 3): _c6_qanun_run(m, 72 + i, prog[(72 + i) // 3], 0.5, 4)   # 噴水
+
+    cfg = dict(_C6_CFG); cfg.update(p or {})
+    m, x = image(184, 3, prog, [], cfg, extra)
+    x = _level_soft(m, x, [0, 8, 24, 40, 48], beats=3)
+    return m, _section_gain(m, x, [(40, 48, -1.5)], beats=3)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
