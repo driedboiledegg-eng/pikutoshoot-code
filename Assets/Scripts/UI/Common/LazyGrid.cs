@@ -160,7 +160,7 @@ public class LazyGrid : MonoBehaviour
         if (probeLeft > 0) { probeLeft--; StartCoroutine(Probe(card, s.rect)); }   // ★ 2026-11-13 調査用（枠の崩れ）。原因が分かったら消す
     }
 
-    static int probeLeft = 6;
+    int probeLeft = 3;   // 一覧ごとに3枚
     System.Collections.IEnumerator Probe(GameObject card, RectTransform slot)
     {
         yield return new WaitForEndOfFrame();
