@@ -11434,6 +11434,138 @@ def bgm_boss_ch3_s4(p=None):
     return m, _level_sections(m, x, [0, 4, 12, 16, 24])
 
 
+# ━━━━━━━━━━ 3章ステージ8（炉の広場）のボス「鍛冶の名工」＋弟子たちの試作（2026-11-12）━━━━━━━━━━
+# 大きな炉と金床の広場。名工が手槌で金床を軽く打って「ここを打て」と示し、弟子たちが大槌で続く（本物の鍛冶の師弟の打ち方。統率と協力）
+# 武器「不壊の盾」（弾へ飛んでいき、着いた所で3回転）・スキル「焼き入れ」（周りの仲間の攻撃×1.3）
+# この名工だけの楽器：名工の金床（p_master_anvil。音の高さのある金床、旋律を打てる。金属は低く柔らかく G5 まで）・焼き入れ（p_quench。焼けた鉄を水に入れる短い「ジュッ」）・不壊の盾（p_shield_turn。重い盾が回る低い「ウォン」、3回で左・真ん中・右）
+def p_master_anvil(f, vel=1.0):
+    """名工の金床：手槌で打つ、音の高さのある金床。澄んだ芯と少しの倍音、短い余韻（G5 まで・高い倍音は弱く）"""
+    while f > hz('G5'): f /= 2
+    n = int(0.9 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.25) + np.sin(2 * np.pi * f * 2.0 * t) * np.exp(-t / 0.08) * 0.25 + np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t / 0.03) * 0.12
+    x += bp(noise(n), 400, 1500) * np.exp(-t / 0.004) * 0.3
+    x = tame(lowpass(x, 2000, 0.7), 10)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_quench(vel=1.0):
+    """焼き入れ：焼けた鉄を水に入れる短い「ジュッ」と、泡の小さな粒（0.35秒で切る。高い所は削る）"""
+    n = int(0.4 * SR); t = np.arange(n) / SR
+    x = bp(noise(n), 700, 2200) * np.exp(-t / 0.09) * (1 + 0.5 * np.sin(2 * np.pi * 37 * t))
+    for _ in range(6):
+        k = int(rng.uniform(0.05, 0.3) * SR); m_ = int(0.02 * SR); tt = np.arange(m_) / SR
+        x[k:k + m_] += np.sin(2 * np.pi * rng.uniform(300, 700) * tt) * np.exp(-tt / 0.006) * 0.3
+    x += np.sin(2 * np.pi * 80 * t) * np.exp(-t / 0.05) * 0.5
+    x = tame(lowpass(x, 2400, 0.7), 8) * np.clip((0.4 - t) / 0.05, 0, 1)
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def p_shield_turn(vel=1.0, f=82):
+    """不壊の盾：重い鉄の盾が1回転する低い「ウォン」（風を切る音は少しだけ）"""
+    n = int(0.35 * SR); t = np.arange(n) / SR
+    env = np.sin(np.pi * np.clip(t / 0.3, 0, 1)) ** 2
+    x = (np.sin(2 * np.pi * f * t) + np.sin(2 * np.pi * f * 2.02 * t) * 0.4 + np.sin(2 * np.pi * f * 3.1 * t) * 0.15) * env
+    x += bp(noise(n), 300, 1200) * env * 0.25
+    return tame(lowpass(x, 1500, 0.7), 6) / 1.6 * vel
+
+
+def _shield_spin(m, q, v=1.0, step=0.5):
+    """不壊の盾の3回転：左・真ん中・右と回る"""
+    for i, pn in enumerate((-0.6, 0.0, 0.6)): m.add('fx', q + i * step, p_shield_turn((0.6, 0.7, 0.8)[i] * v, (78, 82, 87)[i]), pan=pn)
+
+
+C3M_MEL = [(0, 'E4', 1.5), (1.5, 'D4', .5), (2, 'C4', 1), (3, 'A3', 1), (4, 'F4', 2), (6, 'E4', 1), (7, 'D4', 1),
+           (8, 'B3', 1), (9, 'D4', 1), (10, 'G4', 2), (12, 'E4', 3), (15, 'G4', 1), (16, 'A4', 1.5), (17.5, 'G4', .5), (18, 'F4', 1), (19, 'C4', 1),
+           (20, 'D4', 1), (21, 'F4', 1), (22, 'B3', 2), (24, 'G#3', 1), (25, 'B3', 1), (26, 'D4', 1), (27, 'E4', 1), (28, 'F4', 2), (30, 'D4', 2)]   # 名工の旋律（イの短調）
+
+
+@song('sketch_ch3_smith_a')
+def sketch_ch3_smith_a(p=None):
+    """A 師弟の槌：ホの短調→嬰ヘの短調・126・4拍子・16小節（約30秒）。名工が金床を「カン・カン」と軽く打って示し、弟子たちが大槌と大太鼓で「ドン！ドン！」と続く（呼びかけと応え）。
+    名工の金床は和音の音を旋律のように打つ。句の終わりに焼き入れの「ジュッ」、8小節ごとに不壊の盾の3回転。旋律は合唱・ホルン・低い角笛の3つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, -5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C3M_MEL, -5)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        t = [f * 4 for f in cf]
+        for q, k in ((0, 0), (0.5, 2), (2.5, 1)): m.add('pluck', st + q, p_master_anvil(t[k], 0.5), pan=0.25)   # 名工が示す
+        for q in (1, 2, 3): m.add('orgd', st + q, p_hammer(0.3), pan=-0.5); m.add('orgd', st + q, p_mountain_drum(0.45), pan=0.0)   # 弟子たちが続く
+        m.add('orgd', st + 3.5, p_hammer(0.2), pan=0.5)
+        for q in (0, 2): m.kick('kick', st + q, d_kick(0.85))
+        if b % 4 == 3: m.add('fx', st + 3.5, p_quench(0.45), pan=0.3)
+        if b % 8 == 7: _shield_spin(m, st + 2, 0.9)
+        if b % 2 == 1: harm_dwarf5(m, 'org2', st + 3, chord(cn)[0], chord(cn), 0.45 * m.beat, 0.6, 'e', True)
+        if b == 0:
+            for q, nn, l in mel: _foreman_layers(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.0 if q < 32 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1100, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.0, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.2, 4000), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.55, pluck=0.4, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    return image(126, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch3_smith_b')
+def sketch_ch3_smith_b(p=None):
+    """B 焼き入れ：ハの短調→ニの短調・108・4拍子・16小節（約36秒）。4小節ごとに名工の金床の打ちが4分 → 8分 → 3連 → 16分と熱を上げ、次の頭で焼き入れの「ジュッ」と皆の一撃。
+    9小節目からはスキル「焼き入れ」（仲間の攻撃×1.3）：1音上がり、弟子たちの大槌が倍に増え、打ちが強くなる。旋律は合唱・ホルン・低い角笛の3つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, 3) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C3M_MEL, 3 - 12)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        hot = b >= 8; k = 1.3 if hot else 1.0
+        t = [f * 4 for f in cf]
+        step = (1, 0.5, 1 / 3, 0.25)[b % 4]
+        for i in range(int(round(4 / step))): m.add('pluck', st + i * step, p_master_anvil(t[i % 3], (0.3 + 0.1 * (b % 4)) * (1 if i % 2 == 0 else 0.7)), pan=0.25)
+        m.kick('kick', st, d_kick(0.9)); m.kick('kick', st + 2.5, d_kick(0.7 * k))
+        for q in ((2,) if not hot else (1, 2, 3)): m.add('orgd', st + q, p_mountain_drum(0.45 * k), pan=0.0); m.add('orgd', st + q, p_hammer(0.25 * k), pan=-0.5)
+        if hot:
+            for q in (1.5, 3.5): m.add('orgd', st + q, p_hammer(0.2 * k), pan=0.5)
+        if b % 4 == 0:
+            m.add('fx', st, p_quench(0.55), pan=0.0); m.add('fx', st, p_earth_hammer(0.6 * k))
+            harm_dwarf5(m, 'org2', st, chord(cn)[0], chord(cn), 0.5 * m.beat, 0.7, 'e', True)
+        if b == 7: _shield_spin(m, st + 2, 0.9, 0.5)
+        if b == 0:
+            for q, nn, l in mel: _foreman_layers(m, q, hz(nn), l, chord(prog[int(q // 4)]), 1.0 if q < 32 else 1.2)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.3, duck_pad=0.5, leadwave='tri', lead=0.0, bass_pat=[(0, 2.3, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.4, 4000), rev_level=1.7, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.55, pluck=0.4, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    return image(108, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch3_smith_c')
+def sketch_ch3_smith_c(p=None):
+    """C 不壊の盾：ロの短調→嬰ハの短調・12/8（8分＝270、付点4分＝90）・16小節（約43秒）。重い盾が回るように、付点4分ごとに名工の金床、その間を弟子たちが分け合って打つ（3人の打ち）。
+    2小節ごとに不壊の盾の3回転（左・真ん中・右）、句の終わりに焼き入れ。旋律は合唱・ホルン・低い角笛の3つで、付点4分が1拍
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, 2) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _to128(_tp(C3M_MEL, 2 - 12))
+    mel = m1 + [(96 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+
+    def extra(m, b, st, cf, cn):
+        t = [f * 4 for f in cf]
+        for i, q in enumerate((0, 3, 6, 9)): m.add('pluck', st + q, p_master_anvil(t[(0, 2, 1, 2)[i]], 0.5 if i % 2 == 0 else 0.4), pan=0.25)
+        for q in (0, 6): m.kick('kick', st + q, d_kick(0.85))
+        _work_hocket(m, st, 0.85, [('d', 0), ('p', 1), ('h', 2), ('d', 3), ('p', 4), ('h', 5), ('d', 6), ('p', 7), ('h', 8), ('d', 9), ('p', 10), ('h', 11)])
+        if b % 2 == 1: _shield_spin(m, st + 6, 0.9, 1.5)
+        if b % 4 == 3: m.add('fx', st + 10.5, p_quench(0.45), pan=0.3)
+        if b % 4 == 0: harm_dwarf5(m, 'org2', st + 9, chord(cn)[0], chord(cn), 1.2 * m.beat, 0.6, 'e', True)
+        if b == 0:
+            for q, nn, l in mel: _foreman_layers(m, q, hz(nn), l, chord(prog[int(q // 12)]), 1.0 if q < 96 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1100, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1), (3, 2.8, 1), (6, 2.8, 1), (9, 2.8, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.4, 4000), rev_level=1.6, dly_beats=3, org1=0.45, org2=0.45, orgd=0.55, pluck=0.4, fx=0.5, crash_bars=())
+    cfg.update(p or {})
+    return image(270, 12, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
