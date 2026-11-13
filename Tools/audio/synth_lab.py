@@ -12335,6 +12335,167 @@ def bgm_battle_ch4_lab(p=None):
     return m, _level_sections(m, x, [0, 8, 16, 22])
 
 
+# ━━━━━━━━━━ 4章ステージ4（歯車の広場）のボス「砲兵隊長」＋砲兵の陣形の試作（2026-11-12）━━━━━━━━━━
+# 大きな時計塔の広場。偵察機で印を付けたこちらへ、長銃の狙いの線が向く。前衛の盾の後ろから砲兵が撃つ
+# この隊長だけの楽器：照準（v_lockon。ずれた2つの音が1つに重なっていく「狙いが定まる」音・G5 まで）・長銃（p_rifle。低い「ドン」と短い破裂）・偵察機（p_scout_drone。プロペラの唸りが横切る）・大砲（p_cannon。砲兵の陣形）
+# ボスの決まり：1小節目から全部・緊張の刻み・相対的に高い楽器（北のフィドル）・5度ずつ巡る和音とナポリ・旋律は3つ（蒸気オルガン・ホルン・フィドル）・後半で1音上・一度きりの音は無し
+# 道中の「歯車の時計塔」（トの短調・3拍子・144）と拍子・テンポ・調を変える
+def v_lockon(f, dur, vel=1.0):
+    """照準：ずれた2つの音（上下に半音の半分）が、だんだん1つに重なっていく（狙いが定まる）。最後に小さく脈打つ（G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int((dur + 0.2) * SR); t = np.arange(n) / SR
+    k = np.clip(t / dur, 0, 1)
+    det = 2 ** (0.5 * (1 - k) ** 1.5 / 12)
+    x = np.sin(2 * np.pi * np.cumsum(f * det) / SR) + np.sin(2 * np.pi * np.cumsum(f / det) / SR)
+    x *= (0.4 + 0.6 * k) * (1 - 0.5 * (k > 0.8) * (np.sin(2 * np.pi * 12 * t) < 0)) * adsr(n, 0.2, 0.1, 1.0, 0.1, dur)
+    return lowpass(x, 2200, 0.7) / 2 * vel
+
+
+def p_rifle(vel=1.0):
+    """長銃：低い「ドン」と短い破裂（高い所は丸める）、広場に少し響く"""
+    n = int(0.5 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(90 * (1 + 1.5 * np.exp(-t / 0.008))) / SR) * np.exp(-t / 0.09)
+    x += bp(noise(n), 500, 2200) * np.exp(-t / 0.012) * 0.7
+    return tame(lowpass(np.tanh(x * 1.6), 2600, 0.7), 6) * vel
+
+
+def p_cannon(vel=1.0):
+    """大砲：砲兵の陣形が撃つ、深く重い「ドーン」（長く低く残る）"""
+    n = int(1.2 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(44 * (1 + 1.2 * np.exp(-t / 0.02))) / SR) * np.exp(-t / 0.45)
+    x += lowpass(noise(n), 500, 0.8) * np.exp(-t / 0.08) * 0.6
+    return hp(np.tanh(x * 1.5), 28, 2) * vel
+
+
+def p_scout_drone(dur, vel=1.0):
+    """偵察機：プロペラの唸りが近づいて遠ざかる（低い唸り、高い所は削る）"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    env = np.sin(np.pi * t / dur) ** 2
+    f = 95 * (1 + 0.04 * (0.5 - t / dur))   # 近づくと少し高く、遠ざかると低く
+    x = saw(f, n) * (0.55 + 0.45 * np.abs(np.sin(2 * np.pi * 23 * t)))
+    x = bp(x, 150, 1100) * env
+    return tame(x, 6) / (np.abs(x).max() + 1e-9) * vel
+
+
+def _drone_pass(m, q, beats, v=1.0):
+    """偵察機が左から右へ横切る（前半は左、後半は右）"""
+    d = beats * m.beat
+    m.add('fx', q, p_scout_drone(d, 0.35 * v), pan=-0.6); m.add('fx', q + beats * 0.35, p_scout_drone(d, 0.3 * v), pan=0.6)
+
+
+def _volley(m, q, v=1.0, step=0.5):
+    """一斉射撃：砲兵が左・真ん中・右と順に長銃を撃つ"""
+    for i, pn in enumerate((-0.5, 0.0, 0.5)): m.add('fx', q + i * step, p_rifle((0.5, 0.55, 0.65)[i] * v), pan=pn)
+
+
+def _c4b_layers(m, q, f, l, k=1.0):
+    """隊長の旋律を3つで重ねる：蒸気オルガン（真ん中）・ホルン（1オクターブ下・奥）・北のフィドル（1オクターブ上・相対的に高い楽器）"""
+    import make_bgm as OB
+    d = l * m.beat * 0.95
+    m.add('org1', q, v_steam_organ([f], d, 0.6 * k), pan=0.0)
+    m.add('org2', q, OB.horns(f / 2, d, 0.3 * k), pan=-0.3)
+    m.add('lead', q, v_frost_fiddle(f * 2, d, 0.32 * k), pan=0.25)
+
+
+C4A_MEL = [(0, 'E4', .75), (.75, 'E4', .25), (1, 'A4', 1), (2, 'C5', 1), (3, 'B4', 1), (4, 'A4', 1.5), (5.5, 'F4', .5), (6, 'D4', 2),
+           (8, 'G4', .75), (8.75, 'G4', .25), (9, 'B4', 1), (10, 'D5', 1), (11, 'F5', 1), (12, 'E5', 3), (15, 'C5', 1),
+           (16, 'A4', .75), (16.75, 'A4', .25), (17, 'C5', 1), (18, 'F5', 1), (19, 'E5', 1), (20, 'D5', 1.5), (21.5, 'C5', .5), (22, 'B4', 2),
+           (24, 'G#4', .75), (24.75, 'B4', .25), (25, 'E5', 1), (26, 'D5', 1), (27, 'B4', 1), (28, 'D5', 2), (30, 'F5', 1), (31, 'E5', 1)]   # 砲兵隊長の旋律（イの短調・付点の行進）
+
+
+@song('sketch_ch4_artillery_a')
+def sketch_ch4_artillery_a(p=None):
+    """A 照準と一斉射撃：イの短調→ロの短調・150・4拍子・16小節（約26秒）。軍の小太鼓が倍の速さで刻む陣形の行進、歯車が16分。4小節ごとに照準（2つの音が1つに重なる）→ 次の小節で一斉射撃（左・真ん中・右）、
+    8小節ごとに大砲。旋律は蒸気オルガン・ホルン・フィドルの3つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = list(P_AMIN)
+    prog = P + [_tpc(c, 2) for c in P]
+    mel = C4A_MEL + [(32 + q, _tpn(nn, 2), l) for q, nn, l in C4A_MEL]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        for q in (0, 2): m.kick('kick', st + q, d_kick(0.85))
+        for i in range(16): m.add('fx', st + i * 0.25, p_field_snare(0.42 if i in (4, 12) else 0.2 if i % 2 == 0 else 0.12), pan=-0.1)
+        for i in range(16): m.add('orgd', st + i * 0.25, p_gear(0.2 if i % 4 == 0 else 0.12, i % 2 == 1), pan=(-0.3, 0.3)[i % 2])
+        _boss_ostinato(m, st, cf, 1.0, cn in tens)
+        if b % 4 == 2: m.add('pluck', st, v_lockon(cf[0] * 4, 3.8 * m.beat, 0.4), pan=0.0)
+        if b % 4 == 3: _volley(m, st, 1.0)
+        if b % 8 == 7: m.add('fx', st + 3, p_cannon(0.6), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel: _c4b_layers(m, q, hz(nn), l, 1.0 if q < 32 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.25, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.22, bass_pat=[(0, 0.9, 1), (1, 0.4, 1), (2, 0.9, 1), (3, 0.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.4, 4000), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.55, pluck=1.0, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    return image(150, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch4_artillery_b')
+def sketch_ch4_artillery_b(p=None):
+    """B 偵察機の印：ニの短調→ホの短調・116・4拍子・16小節（約33秒）。重い半分の速さ。2小節ごとに偵察機が左から右へ横切り（印を付ける）、そのたびに照準が定まって長銃が1発。
+    大砲が毎小節の頭、蒸気の息と鉄の機械が裏で。旋律は蒸気オルガン・ホルン・フィドルの3つ
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, 5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    m1 = _tp(C4A_MEL, 5 - 12)
+    mel = m1 + [(32 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        m.kick('kick', st, d_kick(0.9)); m.kick('kick', st + 2.5, d_kick(0.7))
+        m.add('fx', st, p_cannon(0.5), pan=0.0)
+        for q in (1, 3): m.add('fx', st + q, p_field_snare(0.4), pan=-0.1)
+        for i, q in enumerate((0.5, 1.5, 2.5, 3.5)): m.add('orgd', st + q, p_piston(0.35), pan=(-0.6, 0.6)[i % 2])
+        m.add('orgd', st + 2, p_clank(0.3), pan=0.15)
+        _boss_ostinato(m, st, cf, 1.0, cn in tens)
+        if b % 2 == 0: _drone_pass(m, st, 4, 1.0)
+        else:
+            m.add('pluck', st, v_lockon(cf[0] * 4, 2.8 * m.beat, 0.4), pan=0.0)
+            m.add('fx', st + 3, p_rifle(0.7), pan=0.2)
+        if b == 0:
+            for q, nn, l in mel: _c4b_layers(m, q, hz(nn), l, 1.0 if q < 32 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=950, pad=0.28, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.22, bass_pat=[(0, 2.3, 1), (2.5, 1.4, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.42, rev=(2.6, 4000), rev_level=1.7, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.55, pluck=1.0, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    return image(116, 4, prog, [], cfg, extra)
+
+
+@song('sketch_ch4_artillery_c')
+def sketch_ch4_artillery_c(p=None):
+    """C 砲兵の陣形：ホの短調→嬰ヘの短調・5拍子（3＋2）・150・16小節（32秒）。前衛・中衛・後衛のように、1拍目に大砲（後衛）、4拍目に長銃（中衛）、小太鼓が3＋2で刻む（前衛）。
+    時計じかけのような5拍子で、4小節ごとに照準。旋律は蒸気オルガン・ホルン・フィドルの3つ（4拍子の旋律の各小節の終わりを1拍伸ばす）
+    【進行】i–iv7–♭VII7–♭IIImaj7–♭VImaj7–ii°7–V7–♭II（5度ずつ巡る和音とナポリ）／ 9小節目から1音上"""
+    P = [_tpc(c, -5) for c in P_AMIN]
+    prog = P + [_tpc(c, 2) for c in P]
+    def to5(mel):
+        out = []
+        for q, nn, l in mel:
+            bar, w = int(q // 4), q % 4
+            last = w + l >= 4 - 1e-6
+            out.append((bar * 5 + w, nn, l + (1 if last else 0)))
+        return out
+    m1 = to5(_tp(C4A_MEL, -5))
+    mel = m1 + [(40 + q, _tpn(nn, 2), l) for q, nn, l in m1]
+    tens = (prog[0], prog[6], prog[8], prog[14])
+
+    def extra(m, b, st, cf, cn):
+        m.kick('kick', st, d_kick(0.9)); m.kick('kick', st + 3, d_kick(0.75))
+        m.add('fx', st, p_cannon(0.5), pan=0.0)
+        m.add('fx', st + 3, p_rifle(0.45), pan=(-0.4, 0.4)[b % 2])
+        for i, q in enumerate((0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5)): m.add('fx', st + q, p_field_snare(0.4 if q in (0, 3) else 0.15), pan=-0.1)
+        for i in range(10): m.add('orgd', st + i * 0.5, p_gear(0.2 if i in (0, 6) else 0.12, i % 2 == 1), pan=(-0.3, 0.3)[i % 2])
+        _boss_ostinato(m, st, cf, 1.0, cn in tens, n=20, step=0.25, acc=(0, 3, 6, 12, 15), nb=(11, 19))
+        if b % 4 == 3: m.add('pluck', st, v_lockon(cf[0] * 4, 4.8 * m.beat, 0.4), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel: _c4b_layers(m, q, hz(nn), l, 1.0 if q < 40 else 1.1)
+
+    cfg = dict(padwave='saw', padcut=1000, pad=0.25, duck_pad=0.5, leadwave='tri', lead=0.45, lead_dly=0.22, bass_pat=[(0, 1.4, 1), (3, 0.9, 1)], basswave='sq', bass=0.24, duck_bass=0.4,
+               kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0, org_rev=0.4, rev=(2.4, 4000), rev_level=1.6, dly_beats=0.75, org1=0.45, org2=0.45, orgd=0.55, pluck=1.0, fx=0.7, crash_bars=())
+    cfg.update(p or {})
+    return image(150, 5, prog, [], cfg, extra)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
