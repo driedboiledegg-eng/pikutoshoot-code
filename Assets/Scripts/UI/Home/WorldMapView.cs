@@ -24,7 +24,8 @@ public class WorldMapView : MonoBehaviour
 
     // ─── 見せ方の調整 ───
     // 画面に映す地図の横幅（地図全体に対する割合）。小さいほど拡大、大きいほど引き気味
-    public static float VisibleWidthFraction = 0.5f;
+    //   ★ 2026-11-13 0.5→0.38：縦の画面で地図（正方形）の上下がほとんど余らず、上下に動かせなかった
+    public static float VisibleWidthFraction = 0.38f;
     public static float MoveDuration = 0.45f;
     public static float ZoomInDuration = 0.5f;
 
@@ -43,6 +44,9 @@ public class WorldMapView : MonoBehaviour
     Button decideButton;
     Image fade;
     Coroutine moveCoroutine;
+    WorldMapDrag drag;
+    Vector2 cursorGoal;      // ★ 2026-11-13 輪の行き先（移動が途中で止まった時に、ここへ飛ばす）
+    float cursorGoalSize;
     bool busy;
 
     // ━━━ 開く ━━━
@@ -88,8 +92,9 @@ public class WorldMapView : MonoBehaviour
         MapTapCatcher catcher = content.gameObject.AddComponent<MapTapCatcher>();
         catcher.onTap = OnMapTapped;
         // ★ 2026-11-02 大陸の地図と同じように、指で動かせる（滑ってから止まる）
-        WorldMapDrag drag = content.gameObject.AddComponent<WorldMapDrag>();
+        drag = content.gameObject.AddComponent<WorldMapDrag>();
         drag.onDrag = DragContent;
+        drag.onBegin = OnDragBegan;
 
         Canvas.ForceUpdateCanvases();
         LayoutMap(map.sprite);
@@ -341,7 +346,7 @@ public class WorldMapView : MonoBehaviour
             ContinentData c = continents[i];
             if (c == null) continue;
 
-            float radius = c.worldMapRadius * content.rect.width * 1.2f;
+            float radius = Mathf.Max(c.worldMapRadius * content.rect.width * 1.2f, 180f);   // ★ 2026-11-13 小さな大陸も押しやすく
             float distance = Vector2.Distance(localPoint, MapToLocal(c.worldMapPosition));
             if (distance <= radius && distance < bestDistance)
             {
@@ -380,6 +385,8 @@ public class WorldMapView : MonoBehaviour
         Vector2 cursorTarget = MapToLocal(c.worldMapPosition);
         float d = c.worldMapRadius * content.rect.width * 2f;
         Vector2 contentTarget = ClampContent(-cursorTarget);
+        cursorGoal = cursorTarget; cursorGoalSize = d;
+        if (drag != null) drag.Stop();   // ★ 2026-11-13 指を離した後の滑りを止める（滑りが輪の移動を毎フレーム止めていた）
 
         if (moveCoroutine != null) StopCoroutine(moveCoroutine);
         if (animate)
@@ -417,10 +424,18 @@ public class WorldMapView : MonoBehaviour
     void DragContent(Vector2 delta)
     {
         if (busy || content == null) return;
-        if (moveCoroutine != null) { StopCoroutine(moveCoroutine); moveCoroutine = null; }
         Vector2 max = Vector2.Max((content.rect.size - viewport.rect.size) * 0.5f, Vector2.zero);
         Vector2 p = content.anchoredPosition + delta;
         content.anchoredPosition = new Vector2(Mathf.Clamp(p.x, -max.x, max.x), Mathf.Clamp(p.y, -max.y, max.y));
+    }
+
+    // ★ 2026-11-13 指で動かし始めた時：自動の移動は止め、輪だけは行き先へ飛ばす（輪が途中で置き去りにならないように）
+    void OnDragBegan()
+    {
+        if (busy || moveCoroutine == null) return;
+        StopCoroutine(moveCoroutine); moveCoroutine = null;
+        cursor.anchoredPosition = cursorGoal;
+        cursor.sizeDelta = new Vector2(cursorGoalSize, cursorGoalSize);
     }
 
     // 地図とカーソルを一緒に、なめらかに動かす
@@ -463,7 +478,9 @@ public class WorldMapView : MonoBehaviour
         if (busy || continents[selected].stages.Count == 0) yield break;
         busy = true;
 
-        Vector2 point = cursor.anchoredPosition;
+        if (drag != null) drag.Stop();
+        if (moveCoroutine != null) { StopCoroutine(moveCoroutine); moveCoroutine = null; }
+        Vector2 point = MapToLocal(continents[selected].worldMapPosition);   // ★ 2026-11-13 輪の今の位置ではなく、選んだ大陸の位置へ寄る
         Vector2 startPos = content.anchoredPosition;
         float startScale = content.localScale.x;
         float t = 0f;
@@ -597,7 +614,8 @@ public class WorldMapView : MonoBehaviour
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (eventData.dragging) return;   // ★ 動かした後の指離しは押したことにしない
+            // ★ 動かした後の指離しは押したことにしない（★ 2026-11-13 指のわずかなずれは押したことにする）
+            if (eventData.dragging && Vector2.Distance(eventData.pressPosition, eventData.position) > (Screen.dpi > 0f ? Screen.dpi * 0.12f : 18f)) return;
             RectTransform rt = (RectTransform)transform;
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                     rt, eventData.position, eventData.pressEventCamera, out Vector2 local))
@@ -609,6 +627,7 @@ public class WorldMapView : MonoBehaviour
     class WorldMapDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         public System.Action<Vector2> onDrag;
+        public System.Action onBegin;
         Vector2 velocity;
         bool dragging;
 
@@ -621,7 +640,8 @@ public class WorldMapView : MonoBehaviour
             }
         }
 
-        public void OnBeginDrag(PointerEventData e) { dragging = true; velocity = Vector2.zero; }
+        public void Stop() => velocity = Vector2.zero;   // 自動で動かす時は滑りを止める
+        public void OnBeginDrag(PointerEventData e) { dragging = true; velocity = Vector2.zero; onBegin?.Invoke(); }
         public void OnDrag(PointerEventData e)
         {
             Vector2 d = e.delta / Scale;
