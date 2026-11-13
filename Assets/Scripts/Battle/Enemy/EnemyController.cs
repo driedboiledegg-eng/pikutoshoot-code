@@ -640,30 +640,25 @@ public class EnemyController : MonoBehaviour
             dt.Setup(damage, isCritical);
     }
 
-    // ★ コインは控えめに：1枚だけ、小さく、すぐ吸い込まれる（奪った物を目立たせるため）。
-    //   ゴールドは Die() で加算済みなので、コインは見た目だけ。宝箱は廃止した
+    // ★ 2026-11-13 コイン：倒れた（バラバラになった）瞬間に数枚ばら撒き、少し経ってから吸い込まれる
+    //   枚数は落とすゴールドで決める（3〜8枚。Prefab の coinCount は使わない）。絵は Prefab のまま（黄色い硬貨）
+    //   ゴールドは Die() で加算済みなので、コインは見た目だけ
     void SpawnDropEffects()
     {
-        if (goldCoinPrefab == null || coinCount <= 0) return;
-        // ★ 2026-11-13 調査用：開始直後にコインが落ちている（門番のステージ）。誰がいつ落としたか
-        if (Time.timeSinceLevelLoad < 3f) Debug.Log($"コイン：{gameObject.name} が開始 {Time.timeSinceLevelLoad:0.0}秒で倒れた（HP {maxHP:0}、位置 {transform.position}）");
-
-        GameObject coin = Instantiate(goldCoinPrefab, transform.position, Quaternion.identity);
-        coin.transform.localScale *= 0.7f;
-        // ★ 2026-11-13 絵をホーム・結果と同じ金貨の印に（Prefab は古いメダルの絵「ゴールド.PNG」のまま。41px の印なので大きさを合わせる）
-        Sprite coinIcon = UIArt.Get("Icons/icon_gold");
-        SpriteRenderer coinSr = coin.GetComponentInChildren<SpriteRenderer>();
-        if (coinIcon != null && coinSr != null)
+        if (goldCoinPrefab == null) return;
+        int n = Mathf.Clamp(2 + goldDrop / 6, 3, 8);
+        for (int i = 0; i < n; i++)
         {
-            coinSr.sprite = coinIcon;
-            coin.transform.localScale = Vector3.one * (0.7f / Mathf.Max(0.05f, coinIcon.bounds.size.y));   // 高さ 0.7 に
-        }
-
-        DropItem drop = coin.GetComponent<DropItem>();
-        if (drop != null)
-        {
-            drop.scatterForce = 2f;
-            drop.attractDelay = 0.25f;
+            GameObject coin = Instantiate(goldCoinPrefab, transform.position + (Vector3)(Random.insideUnitCircle * 0.15f), Quaternion.identity);
+            coin.transform.localScale *= 0.7f;
+            DropItem drop = coin.GetComponent<DropItem>();
+            if (drop != null)
+            {
+                drop.scatterForce = Random.Range(2.5f, 4.5f);   // 1枚ずつ違う勢いで散る
+                drop.friction = 5f;
+                drop.attractDelay = 0.9f + i * 0.06f;           // 地面に落ち着いてから、順に吸い込まれる
+                drop.attractSpeed = 7f;
+            }
         }
     }
 
