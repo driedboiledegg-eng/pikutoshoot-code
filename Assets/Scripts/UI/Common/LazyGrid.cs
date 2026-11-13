@@ -8,7 +8,7 @@ using UnityEngine.UI;
 //   GridLayoutGroup / VerticalLayoutGroup の中身（content）に付ける。
 //   行ごとに軽い「升」（空の RectTransform）だけ並べ、升が画面（＋余白）に入った時にだけ本物の札を prefab から作る。
 //   ★ 札は升の中ではなく、升と同じ場所（content の直の子）に差し込み、その間は升を隠す。升を挟むと札の中の AspectRatioFitter の計算がずれて枠が崩れた。
-//   画面から遠く離れた升の札は、消さずに型ごとの貯めに戻して使い回す（Setup を呼び直すので、札の部品は使い回せる物に限る）。
+//   画面から遠く離れた升の札は消す（★ 2026-11-13 使い回しはやめた：札の中身を2回目に設定し直すと枠が崩れた。見える十数枚を作り直すだけなので十分軽い）。
 //   武器が200本あっても、作る札は画面に見える十数枚だけ。レア度の光の演出（Update）も見えている札だけ動く。
 //   使い方：
 //     LazyGrid g = LazyGrid.On(content); g.Clear();
@@ -29,14 +29,11 @@ public class LazyGrid : MonoBehaviour
     }
 
     public float margin = 500f;          // 画面の上下にこの分だけ余裕を持って作る
-    public Action<GameObject> onRecycle; // 札を貯めに戻す前に呼ぶ（選択の印を外すなど）
+    public Action<GameObject> onRecycle; // 札を消す前に呼ぶ
 
     readonly List<Slot> slots = new List<Slot>();
     readonly List<GameObject> raws = new List<GameObject>();
-    readonly Dictionary<GameObject, Stack<GameObject>> pool = new Dictionary<GameObject, Stack<GameObject>>();
-    readonly Dictionary<GameObject, GameObject> prefabOf = new Dictionary<GameObject, GameObject>();
     RectTransform content, viewport;
-    Transform poolRoot;
     bool dirty;
     Vector2 lastContentPos = new Vector2(float.NaN, float.NaN);
 
@@ -50,17 +47,10 @@ public class LazyGrid : MonoBehaviour
         g.content = (RectTransform)content;
         ScrollRect sr = content.GetComponentInParent<ScrollRect>(true);
         g.viewport = sr != null ? (sr.viewport != null ? sr.viewport : (RectTransform)sr.transform) : (RectTransform)content.parent;
-        if (g.poolRoot == null)
-        {
-            GameObject pr = new GameObject("LazyGridPool", typeof(RectTransform));
-            pr.transform.SetParent(sr != null ? sr.transform : content.parent, false);
-            pr.SetActive(false);
-            g.poolRoot = pr.transform;
-        }
         return g;
     }
 
-    // 升を全部消す（札は貯めに戻す）。いつも作る物（AddRaw）は消す。everything なら content の子を全部消す（見出しなども）
+    // 升と札を全部消す。いつも作る物（AddRaw）も消す。everything なら content の子を全部消す（見出しなども）
     public void Clear(bool everything = false)
     {
         foreach (Slot s in slots) { Recycle(s); if (s.rect != null) Destroy(s.rect.gameObject); }
@@ -159,19 +149,10 @@ public class LazyGrid : MonoBehaviour
     {
         GameObject card = null;
         if (s.make != null) card = s.make(content);
-        else
-        {
-            if (s.prefab == null) return;
-            if (pool.TryGetValue(s.prefab, out Stack<GameObject> st)) while (st.Count > 0 && card == null) card = st.Pop();
-            if (card == null) { card = Instantiate(s.prefab); prefabOf[card] = s.prefab; }
-        }
+        else if (s.prefab != null) card = Instantiate(s.prefab, content);   // 以前と同じ：一覧の直の子として新しく作る
         if (card == null) return;
-        RectTransform rt = (RectTransform)card.transform;
-        rt.SetParent(content, false);
-        rt.SetSiblingIndex(s.rect.GetSiblingIndex());
-        rt.localScale = Vector3.one;
+        card.transform.SetSiblingIndex(s.rect.GetSiblingIndex());
         s.rect.gameObject.SetActive(false);   // 升は隠す（Layout は非表示の子を数えない）
-        card.SetActive(true);
         s.card = card;
         dirty = true;   // 差し込んだ札の位置を決め直す
         s.setup?.Invoke(card);
@@ -188,14 +169,8 @@ public class LazyGrid : MonoBehaviour
             s.rect.SetSiblingIndex(card.transform.GetSiblingIndex());
             s.rect.gameObject.SetActive(true);
         }
-        card.SetActive(false);
-        card.transform.SetParent(poolRoot, false);
+        card.SetActive(false);   // 消えるまでの間、Layout に数えない
+        Destroy(card);
         dirty = true;
-        if (prefabOf.TryGetValue(card, out GameObject prefab))
-        {
-            if (!pool.TryGetValue(prefab, out Stack<GameObject> st)) { st = new Stack<GameObject>(); pool[prefab] = st; }
-            st.Push(card);
-        }
-        else Destroy(card);
     }
 }
