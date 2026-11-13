@@ -17851,6 +17851,181 @@ def bgm_boss_ch7_s12(p=None):
                          rage, clim, kit, dev[:len([r for r in dev if r[0] < 16])], lesson, p)
 
 
+# ━━━━━━━━━━ タイトル画面とストーリーの画面の曲（2026-11-13 試作）━━━━━━━━━━
+# 開発者「タイトル画面とストーリー中の画面に BGM を付けたい」。今はタイトル（ホームのシーンの中）にホームの曲、ストーリーの画面（プロローグ・ボス前会話・章の終わり）に専用の曲は無い。
+# 物語（docs/story_spec.md）：プレイヤーは海の底に封じられていた魔の存在で、封印が自然に解けて目覚める。敵は実は人間。村には封印の話がおとぎ話として残る。シリアスなファンタジー。
+# タイトルとストーリーで同じ主題（C0T_THEME・ニの短調）を使う：タイトルは壮大に、ストーリーはおとぎ話のように。高い倍音は作らず、頭の自動シンバルは鳴らさない（crash0=False）
+def _soft_harp(f, dur, vel=0.7):
+    """竪琴（前の章の部品）を、高い倍音を2回丸めて使う（パチパチの雑音を作らない）"""
+    import make_bgm as OB
+    return lowpass(lowpass(OB.harp(f, dur, vel), 2800, 0.7), 3000, 0.7)
+
+
+def p_music_box(f, vel=1.0):
+    """オルゴール：小さな櫛の歯をはじく、澄んだ柔らかい音（G5 まで・高い倍音は弱く、金属は低く柔らかく）"""
+    while f > hz('G5'): f /= 2
+    n = int(1.6 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.9) + np.sin(2 * np.pi * f * 3.0 * t) * np.exp(-t / 0.12) * 0.12 * (f * 3 <= 3500)
+    x += lowpass(noise(n), 1500, 0.7) * np.exp(-t / 0.003) * 0.05
+    return lowpass(lowpass(x * np.clip(t / 0.002, 0, 1), 2600, 0.7), 2800, 0.7) * 0.8 * vel
+
+
+C0T_PROG = ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'F', 'Gm', 'A']
+C0T_THEME = [(0, 'A4', 2), (2, 'D5', 1), (3, 'E5', 1), (4, 'F5', 2), (6, 'E5', 1), (7, 'D5', 1),
+             (8, 'G4', 2), (10, 'Bb4', 1), (11, 'D5', 1), (12, 'C#5', 3), (15, 'A4', 1),
+             (16, 'A4', 2), (18, 'D5', 1), (19, 'F5', 1), (20, 'A5', 2), (22, 'G5', 1), (23, 'F5', 1),
+             (24, 'E5', 1), (25, 'D5', 1), (26, 'Bb4', 1), (27, 'G4', 1), (28, 'A4', 4)]   # 封印の主題（ニの短調）
+
+_C0T_CFG = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.6, lead_dly=0.15, bass_pat=[(0, 1.8, 1)], basswave='sq', bass=0.0, kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0,
+                org_rev=0.35, rev=(3.0, 4000), rev_level=1.1, dly_beats=0.75, org1=0.5, org2=0.5, orgd=0.5, pluck=0.55, fx=0.7, crash_bars=(), crash0=False)
+
+
+def _deep_sea(m, st, beats, v=1.0):
+    """海の底のこもった水の揺れ（ごく小さく・低く）"""
+    n = int(beats * m.beat * SR); t = np.arange(n) / SR
+    x = lowpass(lowpass(noise(n), 260, 0.7), 300, 0.7) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.15 * t))
+    m.add('fx', st, x * 0.5 * v, pan=0.0)
+
+
+@song('sketch_title_a')
+def sketch_title_a(p=None):
+    """タイトル A 海の底の封印：ニの短調・72・4拍子・16小節（約53秒）。深く暗い、静かな威厳。
+    低い弦の持続音と海の底のこもった揺れ、聖歌隊がゆっくり和音で、低い鐘が2小節ごと。1〜8 主題を低い角笛が、9〜16 弦と聖歌隊が1オクターブ上で大きく（目覚めの予感）"""
+    import make_bgm as OB
+    prog = C0T_PROG * 2
+
+    def extra(m, b, st, cf, cn):
+        big = b >= 8; r = chord(cn, 2)
+        m.add('org1', st, OB.strings(r[0], 3.9 * m.beat, 0.4), pan=-0.12); m.add('org1', st, OB.strings(r[0] * 1.5, 3.9 * m.beat, 0.25), pan=0.12)
+        for j, f in enumerate(chord(cn, 3)): m.add('org2', st, OB.choir(f, 3.9 * m.beat, 0.22 if not big else 0.3, 'o'), pan=(-0.2, 0.0, 0.2)[j])
+        if b % 2 == 0: m.add('fx', st, OB.bell(r[0], 6.0, 0.25), pan=0.0)
+        if b % 4 == 0: _deep_sea(m, st, 16, 1.0)
+        if big: m.add('fx', st, OB.timpani(r[0], 0.25 if b % 2 == 0 else 0.15), pan=0.0)
+        if b == 0:
+            for q, nn, l in C0T_THEME: m.add('lead', q, OB.horns(hz(nn) / 2, l * m.beat * 0.95, 0.4), pan=0.0)
+            for q, nn, l in C0T_THEME:
+                m.add('lead', 32 + q, OB.strings(hz(nn), l * m.beat * 0.95, 0.45), pan=0.1); m.add('org2', 32 + q, OB.horns(hz(nn) / 2, l * m.beat * 0.95, 0.3), pan=-0.1)
+
+    cfg = dict(_C0T_CFG); cfg.update(p or {})
+    m, x = image(72, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8], limit=4.0)
+
+
+@song('sketch_title_b')
+def sketch_title_b(p=None):
+    """タイトル B 目覚め：ニの短調・92・4拍子・16小節（約42秒）。暗く力強い、目覚めていく行進。
+    ティンパニが歩みを刻み、弦が8分で張りつめ、低い金管の和音。1〜8 主題を角笛が、9〜16 金管と聖歌隊が大きく、戦太鼓が加わる"""
+    import make_bgm as OB
+    prog = C0T_PROG * 2
+
+    def extra(m, b, st, cf, cn):
+        big = b >= 8; r = chord(cn, 2)
+        for q in (0, 2): m.add('fx', st + q, OB.timpani(r[0], 0.35 if q == 0 else 0.25), pan=0.0)
+        if big:
+            for q in (0, 1.5, 3): m.add('fx', st + q, OB.war_drum(0.3), pan=0.1)
+        t = sorted(chord(cn, 3))
+        for i in range(8): m.add('pluck', st + i * 0.5, OB.strings(t[(0, 1, 2, 1)[i % 4]], 0.45 * m.beat, 0.22), pan=(-0.3, 0.3)[i % 2])
+        for j, f in enumerate(chord(cn, 2)): m.add('org1', st, OB.brass(f, 3.8 * m.beat, 0.2), pan=(-0.25, 0.0, 0.25)[j])
+        if big:
+            for j, f in enumerate(chord(cn, 3)): m.add('org2', st, OB.choir(f, 3.9 * m.beat, 0.25, 'a'), pan=(-0.35, 0.0, 0.35)[j])
+        if b == 0:
+            for q, nn, l in C0T_THEME: m.add('lead', q, OB.horns(hz(nn) / 2, l * m.beat * 0.95, 0.45), pan=0.0)
+            for q, nn, l in C0T_THEME: m.add('lead', 32 + q, OB.brass(hz(nn) / 2, l * m.beat * 0.95, 0.45), pan=0.0); m.add('org2', 32 + q, OB.strings(hz(nn), l * m.beat * 0.95, 0.35), pan=0.15)
+
+    cfg = dict(_C0T_CFG); cfg.update(dict(rev=(2.6, 4000), rev_level=1.4)); cfg.update(p or {})
+    m, x = image(92, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8], limit=4.0)
+
+
+@song('sketch_title_c')
+def sketch_title_c(p=None):
+    """タイトル C おとぎ話から：ニの短調・80・4拍子・16小節（48秒）。村に伝わるおとぎ話（人間の側の物語）が、本当の姿へ。
+    1〜8 オルゴールが主題をやさしく（竪琴が下で）→ 9〜16 低い弦と聖歌隊と鐘が入り、同じ主題が暗く大きく（語られる側が目を開ける）"""
+    import make_bgm as OB
+    prog = C0T_PROG * 2
+
+    def extra(m, b, st, cf, cn):
+        dark = b >= 8; r = chord(cn, 2)
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+        for i in range(4): m.add('pluck', st + i, _soft_harp(t[(0, 2, 1, 3)[i]], 0.9 * m.beat, 0.25 if not dark else 0.18), pan=-0.25)
+        if dark:
+            m.add('org1', st, OB.strings(r[0], 3.9 * m.beat, 0.4), pan=-0.2); m.add('org1', st, OB.strings(r[2], 3.9 * m.beat, 0.3), pan=0.2)
+            for j, f in enumerate(chord(cn, 3)): m.add('org2', st, OB.choir(f, 3.9 * m.beat, 0.26, 'o'), pan=(-0.35, 0.0, 0.35)[j])
+            if b % 2 == 0: m.add('fx', st, OB.bell(r[0], 6.0, 0.25), pan=0.0)
+            m.add('fx', st, OB.timpani(r[0], 0.22), pan=0.0)
+        if b == 0:
+            for q, nn, l in C0T_THEME: m.add('lead', q, p_music_box(hz(nn), 0.5), pan=0.1)
+            for q, nn, l in C0T_THEME: m.add('lead', 32 + q, OB.strings(hz(nn) / 2, l * m.beat * 0.95, 0.45), pan=0.0); m.add('pluck', 32 + q, p_music_box(hz(nn), 0.22), pan=0.3)
+
+    cfg = dict(_C0T_CFG); cfg.update(p or {})
+    m, x = image(80, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8], limit=4.0)
+
+
+@song('sketch_story_a')
+def sketch_story_a(p=None):
+    """ストーリー A おとぎ話の語り：ニの短調・3拍子・66・24小節（約65秒）。プロローグのような、村に伝わる伝承の語り。
+    オルゴールが主題を3拍子でやさしく、竪琴が分散和音、弦がごく薄く。文字を読む邪魔をしないように静かに"""
+    import make_bgm as OB
+    prog = [c for c in C0T_PROG for _ in (0, 1)] + C0T_PROG
+    th3 = [(q * 1.5, nn, l * 1.5) for q, nn, l in C0T_THEME]
+
+    def extra(m, b, st, cf, cn):
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+        for i in range(3): m.add('pluck', st + i, _soft_harp(t[(0, 2, 3)[i]], 0.9 * m.beat, 0.22 if i == 0 else 0.15), pan=-0.25)
+        if b % 2 == 0: m.add('org1', st, OB.strings(chord(cn, 3)[0], 5.8 * m.beat, 0.18), pan=0.2)
+        if b == 0:
+            for q, nn, l in th3: m.add('lead', q, p_music_box(hz(nn), 0.45), pan=0.1)
+            for q, nn, l in C0T_THEME: m.add('lead', 48 + q, p_music_box(hz(nn), 0.4), pan=0.1)
+
+    cfg = dict(_C0T_CFG); cfg.update(dict(rev=(2.8, 3800), rev_level=1.4)); cfg.update(p or {})
+    m, x = image(66, 3, prog, [], cfg, extra)
+    return m, x
+
+
+@song('sketch_story_b')
+def sketch_story_b(p=None):
+    """ストーリー B 静かな語り：ニの短調・60・4拍子・16小節（64秒）。ボス前の会話や章の終わりに。
+    弦の和音がゆっくり、竪琴が分散和音、笛が主題の切れ端をぽつりと（途中で消える）"""
+    import make_bgm as OB
+    prog = C0T_PROG * 2
+
+    def extra(m, b, st, cf, cn):
+        for j, f in enumerate(chord(cn, 3)): m.add('org1', st, OB.strings(f, 3.9 * m.beat, 0.2), pan=(-0.3, 0.0, 0.3)[j])
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+        for i in range(8): m.add('pluck', st + i * 0.5, _soft_harp(t[(0, 1, 2, 3, 2, 1, 2, 1)[i]], 0.6 * m.beat, 0.15 if i % 2 else 0.2), pan=-0.25)
+        if b == 0:
+            for base in (0, 32):
+                for q, nn, l in C0T_THEME:
+                    m.add('lead', base + q, lowpass(lowpass(OB.flute(hz(nn), l * m.beat * 0.92, 0.3 if q < 16 else 0.2), 2600, 0.7), 2800, 0.7), pan=0.1)   # 後半はさらに小さく
+
+    cfg = dict(_C0T_CFG); cfg.update(p or {})
+    m, x = image(60, 4, prog, [], cfg, extra)
+    return m, x
+
+
+@song('sketch_story_c')
+def sketch_story_c(p=None):
+    """ストーリー C 不穏な語り：ニの短調・60・4拍子・16小節（64秒）。何かがおかしいと気づき始める場面に。
+    低い持続音と海の底の揺れ、低い鐘、オルゴールの主題がとぎれとぎれに（間を空けて）、聖歌隊がささやくように"""
+    import make_bgm as OB
+    prog = C0T_PROG * 2
+
+    def extra(m, b, st, cf, cn):
+        r = chord(cn, 2)
+        m.add('org1', st, OB.strings(r[0], 3.9 * m.beat, 0.3), pan=-0.1)
+        if b % 4 == 0: _deep_sea(m, st, 16, 1.2)
+        if b % 2 == 0: m.add('fx', st, OB.bell(r[0], 6.0, 0.22), pan=0.0)
+        if b % 2 == 1: m.add('org2', st, OB.choir(chord(cn, 3)[2], 3.8 * m.beat, 0.15, 'o'), pan=0.3)
+        if b == 0:
+            for q, nn, l in C0T_THEME:
+                if int(q // 4) % 2 == 0: m.add('lead', q, p_music_box(hz(nn), 0.4), pan=0.15); m.add('lead', 32 + q, p_music_box(hz(nn) / 2, 0.4), pan=-0.15)
+
+    cfg = dict(_C0T_CFG); cfg.update(p or {})
+    m, x = image(60, 4, prog, [], cfg, extra)
+    return m, x
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
