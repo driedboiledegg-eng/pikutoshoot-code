@@ -14381,8 +14381,8 @@ def v_musette(f, dur, vel=1.0):
     x = (saw(f, n) + saw(f * 2 ** (13 / 1200), n) * 0.8 + saw(f * 2 ** (-11 / 1200), n) * 0.8) / 2.6
     y = bp(x, 280, 2000) + lowpass(x, 280, 0.7) * 0.35
     env = adsr(n, 0.03, 0.1, 0.9, 0.1, dur) * (1 + 0.06 * np.sin(2 * np.pi * 0.9 * t))
-    y = tame(lowpass(y, 2600, 0.7), 8) * env
-    return y / (np.abs(y).max() + 1e-9) * vel
+    y = tame(lowpass(y, min(2600, f * 3.0), 0.7), 8) * env
+    return y / (np.abs(y).max() + 1e-9) * vel * min(1.0, (hz('C5') / f) ** 0.8)   # 高い音ほど小さく柔らかく（2026-11-12 開発者「高い笛のような音が目立つ」）
 
 
 def p_mandolin_c(f, vel=1.0, dur=0.9):
@@ -14449,8 +14449,8 @@ def v_bazaar_clarinet(f, dur, vel=1.0, bend=True):
     ph = 2 * np.pi * np.cumsum(g) / SR
     x = sum(np.sin(k * ph) * (1.0 / k if k % 2 else 0.1 / k) for k in range(1, 12))
     x += bp(noise(n), 800, 2500) * 0.02
-    y = tame(lowpass(x, 2500, 0.7), 8) * adsr(n, 0.04, 0.1, 0.9, 0.12, dur)
-    return y / (np.abs(y).max() + 1e-9) * vel
+    y = tame(lowpass(x, min(2500, f * 3.0), 0.7), 8) * adsr(n, 0.04, 0.1, 0.9, 0.12, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel * min(1.0, (hz('C5') / f) ** 0.8)   # 高い音ほど小さく柔らかく
 
 
 def p_nylon(f, vel=1.0, dur=1.6):
@@ -14932,8 +14932,8 @@ def bgm_battle_ch6_canal(p=None):
 
     def haggle(m, base, high=False):
         for q, nn, l in C6_CANAL_CLAR:
-            m.add('lead', base + q, v_bazaar_clarinet(hz(nn), l * m.beat * 0.85, 0.5), pan=-0.2)
-            if high: m.add('lead', base + q, v_musette(hz(nn), l * m.beat * 0.85, 0.36), pan=0.1)
+            m.add('lead', base + q, v_bazaar_clarinet(hz(nn) / 2, l * m.beat * 0.85, 0.55), pan=-0.2)
+            if high: m.add('lead', base + q, v_musette(hz(nn) / 2, l * m.beat * 0.85, 0.4), pan=0.1)
         for q, nn, l in C6_CANAL_MAND:
             _c6_mnote(m, base + q, hz(nn), l, 1.0, 0.25)
             if high: m.add('org2', base + q, p_bouzouki(hz(nn), 0.38), pan=0.4); m.add('org2', base + q, v_bazaar_clarinet(hz(nn) / 2, l * m.beat * 0.85, 0.3, False), pan=-0.2)
@@ -14960,7 +14960,7 @@ def bgm_battle_ch6_canal(p=None):
             haggle(m, 20); haggle(m, 40)
             for base, end in ((60, 0), (80, 1)):
                 for q, nn, l in C6_CANAL_DEAL + C6_CANAL_DEAL_END[end]:
-                    if base == 60: m.add('lead', base + q, v_musette(hz(nn), l * m.beat * 0.88, 0.55), pan=0.1)
+                    if base == 60: m.add('lead', base + q, v_musette(hz(nn) / 2, l * m.beat * 0.88, 0.6), pan=0.1); m.add('org2', base + q, p_bouzouki(hz(nn), 0.3), pan=0.4)
                     else: _c6_mnote(m, base + q, hz(nn), l, 1.1, 0.25); m.add('lead', base + q, v_musette(hz(nn) / 2, l * m.beat * 0.88, 0.4), pan=-0.1); m.add('org2', base + q, p_bouzouki(hz(nn), 0.32), pan=-0.4)
             for bb in range(8):
                 for i in range(5):
@@ -15012,18 +15012,18 @@ def bgm_battle_ch6_alley(p=None):
         if b in (3, 11, 19, 23, 31): _c6_ka_roll(m, st + 2)
         if b == 0:
             for q, nn, l in [(0, 'E4', 4), (4, 'G4', 4), (8, 'A4', 4), (12, 'F#4', 3), (15, 'D#4', 1)]: m.add('lead', q, v_bazaar_clarinet(hz(nn), l * m.beat * 0.9, 0.55), pan=-0.15)
-            for q, nn, l in C6_ALLEY_MEL: m.add('lead', 16 + q, v_musette(hz(nn), l * m.beat * 0.9, 0.62), pan=0.1); m.add('org2', 16 + q, p_oud(hz(nn) / 2, 0.45), pan=-0.3)
+            for q, nn, l in C6_ALLEY_MEL: m.add('lead', 16 + q, v_musette(hz(nn) / 2 if hz(nn) > hz('D5') else hz(nn), l * m.beat * 0.9, 0.62), pan=0.1); m.add('org2', 16 + q, p_oud(hz(nn) / 2, 0.45), pan=-0.3)
             for q, nn, l in C6_ALLEY_TRIAL_MEL:
                 m.add('lead', 48 + q, v_bazaar_clarinet(hz(nn), l * m.beat * 0.9, 0.55), pan=-0.15)
-                if l >= 2: f = hz(nn) * 2 if hz(nn) * 2 <= hz('G5') else hz(nn); _mando_roll(m, 48 + q + 1, f, (l - 1) * 0.9, 0.3, 0.35, 'org2')
+                if l >= 2: _mando_roll(m, 48 + q + 1, hz(nn), (l - 1) * 0.9, 0.26, 0.35, 'org2')
             for bb in range(4):
                 for q, nn in enumerate((('E3', 'D#3', 'D3', 'C#3'), ('C3', 'B2', 'A#2', 'A2'), ('G2', 'F#2', 'G2', 'A2'), ('B2', 'A2', 'G2', 'F#2'))[bb]): m.add('orgd', 80 + bb * 4 + q, p_upright_pizz(hz(nn), 0.55), pan=0.0)
                 _mando_roll(m, 80 + bb * 4, hz(('B4', 'C5', 'E5', 'F#5')[bb]), 3.6, 0.36, 0.35, 'org2')
                 m.add('lead', 80 + bb * 4, v_bazaar_clarinet(hz(('G4', 'G4', 'C5', 'D#5')[bb]), 3.6 * m.beat, 0.45), pan=-0.2)
             for q, nn, l in C6_ALLEY_MEL:
                 f = hz(nn)
-                m.add('lead', 96 + q, v_musette(f, l * m.beat * 0.9, 0.55), pan=0.1); m.add('org2', 96 + q, v_bazaar_clarinet(f / 2, l * m.beat * 0.9, 0.35, False), pan=-0.15)
-                if l >= 1: _mando_roll(m, 96 + q, f * 2 if f * 2 <= hz('G5') else f, l * 0.9, 0.3, 0.35, 'org2')
+                m.add('lead', 96 + q, v_musette(f / 2 if f > hz('D5') else f, l * m.beat * 0.9, 0.55), pan=0.1); m.add('org2', 96 + q, v_bazaar_clarinet(f / 2, l * m.beat * 0.9, 0.35, False), pan=-0.15)
+                if l >= 1: _mando_roll(m, 96 + q, f, l * 0.9, 0.26, 0.35, 'org2')
                 m.add('org2', 96 + q, p_bouzouki(f, 0.3), pan=-0.4)
 
     cfg = dict(_C6_CFG); cfg.update(p or {})
@@ -15054,12 +15054,12 @@ def bgm_battle_ch6_mansion(p=None):
         for q in ((0, 2) if b % 2 == 0 else (1,)): m.add('fx', st + q, p_darbuka_c('doum', 0.44), pan=0.4); m.add('fx', st + q, p_cajon('bass', 0.3), pan=-0.3)   # ヘミオラ
         for q in ((1,) if b % 2 == 0 else (0, 2)): m.add('fx', st + q, p_darbuka_c('tek', 0.22), pan=0.4)
         for q in (0.5, 1.5, 2.5): m.add('fx', st + q, p_darbuka_c('ka', 0.13), pan=0.4)
-        t = [f for f in chord(cn, 4) + chord(cn, 5) if f <= hz('G5')]
-        for i, j in enumerate((0, 1, 2, 1, 2, 3)): m.add('pluck', st + i * 0.5, p_mandolin_c(t[min(j, len(t) - 1)], 0.3 if i % 2 else 0.38), pan=0.4)   # 噴水
+        t = [f for f in chord(cn, 3) + chord(cn, 4) if hz('F#3') <= f <= hz('D5')]
+        for i, j in enumerate((0, 1, 2, 1, 2, 3)): m.add('pluck', st + i * 0.5, p_mandolin_c(t[min(j, len(t) - 1)], 0.26 if i % 2 else 0.32), pan=0.4)   # 噴水（低めに）
         _c6_tense(m, st, cn, 3)
         m.add('fx', st + 1.5, p_abacus(0.13, b), pan=0.35)
         if alarm:   # 警報
-            for q in range(3): m.add('lead', st + q, v_musette(hz(('F#5', 'G5')[q % 2]), 0.8 * m.beat, alarm), pan=-0.15)
+            for q in range(3): m.add('lead', st + q, v_musette(hz(('F#4', 'G4')[q % 2]), 0.8 * m.beat, alarm), pan=-0.15)
             if b % 2 == 0: m.add('fx', st, p_coin_flow(0.26, 5, b), pan=0.35)
         if 40 <= b < 48:
             for q in (0, 1.5): m.add('org1', st + q, v_musette(r[1] * 2, 0.4 * m.beat, 0.26), pan=0.2); m.add('org1', st + q, v_musette(r[2] * 2, 0.4 * m.beat, 0.22), pan=0.2)
@@ -15067,17 +15067,17 @@ def bgm_battle_ch6_mansion(p=None):
         if 24 <= b < 40 and b % 2 == 1: _c6_qanun_run(m, st, cn, 0.6, 6)
         if b == 0:
             for k, nn in enumerate(['B3', 'G3', 'E3', 'F#3']): m.add('lead', k * 6, v_bazaar_clarinet(hz(nn) * 2, 5.6 * m.beat, 0.5), pan=-0.15)
-            for q, nn, l in C6_MANSION_MEL: m.add('lead', 24 + q, v_musette(hz(nn), l * m.beat * 0.9, 0.55), pan=0.1); m.add('org2', 24 + q, v_bazaar_clarinet(hz(nn) / 2, l * m.beat * 0.9, 0.35, False), pan=-0.1)
+            for q, nn, l in C6_MANSION_MEL: m.add('lead', 24 + q, v_musette(hz(nn) / 2 if hz(nn) > hz('D5') else hz(nn), l * m.beat * 0.9, 0.55), pan=0.1); m.add('org2', 24 + q, v_bazaar_clarinet(hz(nn) / 2, l * m.beat * 0.9, 0.35, False), pan=-0.1)
             for q, nn, l in C6_MANSION_MEL:
                 _c6_mnote(m, 48 + q, hz(nn), l, 1.0, 0.25); m.add('lead', 48 + q, v_musette(hz(nn) / 2, l * m.beat * 0.9, 0.45), pan=0.1); m.add('org2', 48 + q, p_oud(hz(nn) / 2, 0.45), pan=-0.3)
             for q, nn, l in C6_MANSION_GARDEN_MEL: m.add('lead', 72 + q, v_bazaar_clarinet(hz(nn), l * m.beat * 0.9, 0.55), pan=-0.15)
             for q, nn, l in C6_MANSION_GARDEN_MEL:
-                m.add('lead', 96 + q, v_musette(hz(nn), l * m.beat * 0.9, 0.6), pan=0.1)
+                m.add('lead', 96 + q, v_musette(hz(nn) / 2 if hz(nn) > hz('D5') else hz(nn), l * m.beat * 0.9, 0.6), pan=0.1)
                 if l >= 2: _mando_roll(m, 96 + q, hz(nn), l * 0.9, 0.36, 0.35, 'org2')
             for k, nn in enumerate(['B3', 'G3', 'E3', 'F#3']): m.add('lead', 120 + k * 6, v_bazaar_clarinet(hz(nn) * 2, 5.6 * m.beat, 0.45), pan=-0.15)
             for base in (144, 168):
                 for q, nn, l in C6_MANSION_MEL:
-                    _c6_mnote(m, base + q, hz(nn), l, 1.0, 0.3); m.add('lead', base + q, v_musette(hz(nn), l * m.beat * 0.9, 0.48), pan=0.1)
+                    _c6_mnote(m, base + q, hz(nn), l, 0.8, 0.3); m.add('lead', base + q, v_musette(hz(nn) / 2 if hz(nn) > hz('D5') else hz(nn), l * m.beat * 0.9, 0.48), pan=0.1)
                     m.add('org2', base + q, v_bazaar_clarinet(hz(nn) / 2, l * m.beat * 0.9, 0.32, False), pan=-0.1); m.add('org2', base + q, p_bouzouki(hz(nn), 0.32), pan=-0.4)
 
     cfg = dict(_C6_CFG); cfg.update(p or {})
