@@ -704,7 +704,7 @@ def image(bpm, beats, prog, mel, cfg, extra=None):
                 q = i * hs
                 if q in g('hat_open', ()): m.add('hat', st + q, d_hat(0.7, True), pan=0.45)
                 else: m.add('hat', st + q, d_hat(1.0 if i % 2 else 0.55), pan=0.4 if i % 2 else -0.15)
-        if b == 0 or b in g('crash_bars', ()): m.add('fx', st, d_crash(0.6))
+        if (b == 0 and g('crash0', True)) or b in g('crash_bars', ()): m.add('fx', st, d_crash(0.6))   # crash0=False で頭のシンバル（2.5秒の高いシャー）を鳴らさない（7章から）
         if extra: extra(m, b, st, cf, cn)
     for q, nn, l in mel:
         m.add('lead', q, v_lead2(hz(nn), l * m.beat * 0.92, 1.0, g('leadwave', 'sqsaw'), g('bright', 0.8)))
@@ -16430,7 +16430,7 @@ def sketch_ch7_instruments(p=None):
 
 
 _C7_CFG = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.9, lead_dly=0.12, bass_pat=[(0, 1.8, 1)], basswave='sq', bass=0.0, kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0,
-               org_rev=0.32, rev=(2.0, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.5, orgd=0.6, pluck=0.55, fx=0.62, crash_bars=())
+               org_rev=0.32, rev=(2.0, 4500), rev_level=1.4, dly_beats=0.75, org1=0.45, org2=0.5, orgd=0.6, pluck=0.55, fx=0.62, crash_bars=(), crash0=False)
 
 
 @song('sketch_ch7_img_a')
@@ -16817,6 +16817,168 @@ def sketch_ch7_dust_c(p=None):
             for q, nn, l in m1: _dust_mel(m, 144 + q, hz(nn) * 2, l, 1.15)
 
     cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.2)); cfg.update(p or {})
+    m, x = image(336, 12, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8, 12], beats=12)
+
+
+# ━━━━━━━━━━ 7章ステージ4のボス 作り直し（2026-11-13）━━━━━━━━━━
+# 開発者「一度の引き絞りで複数が狙え、風向きや弓の抵抗を感覚で扱い、歪曲する弓を放てる射手と、一撃でありとあらゆるものを破壊できる棍棒の、隙のない連携を表して。臨場感や激戦感を」
+# → 引き絞り（弓がきしみながら張りつめる・音が上がる）→ 放つ（曲がる矢が何本も、音の高さを滑らせながら左右へ弧を描く）→ その矢が止めた所へ間を置かず棍棒（砕ける音）。旋律は前の曲（B74_MEL）
+# 新しい楽器：弓の引き絞り（p_bow_draw）・曲がる矢（p_curve_arrow と _curve_shot で左右へ弧）
+def p_bow_draw(dur=1.0, vel=1.0, seed=0):
+    """弓の引き絞り：硬い弓と弦がきしみながら張りつめていく（音が少しずつ上がり、強くなる）"""
+    rg = np.random.default_rng(seed)
+    n = int(dur * SR); t = np.arange(n) / SR; u = t / dur
+    f = 140 * (1 + 0.9 * u ** 1.5)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    creak = (np.sin(ph) + np.sin(2 * ph) * 0.4 + np.sin(3 * ph) * 0.15) * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * t) ** 2)
+    x = creak * u ** 1.2 * 0.5 + bp(rg.standard_normal(n), 400, 1400) * u ** 2 * 0.25
+    x *= np.clip((dur - t) / 0.025, 0, 1)   # 放つ瞬間に急に切れて「パチッ」と鳴らないよう、終わりを短く消す
+    return tame(lowpass(lowpass(x, 1800, 0.7), 2100, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.7 * vel
+
+
+def p_curve_arrow(vel=1.0, up=True, seed=0):
+    """曲がる矢：風を読んで弧を描く矢の「ヒューン」（風切りの高さが滑る）"""
+    rg = np.random.default_rng(seed)
+    n = int(0.5 * SR); t = np.arange(n) / SR; u = t / 0.5
+    lo = 500 + (700 * u if up else 700 * (1 - u)); 
+    x = np.zeros(n)
+    for k in range(6):
+        seg = slice(int(k * n / 6), int((k + 1) * n / 6))
+        x[seg] = bp(rg.standard_normal(seg.stop - seg.start), float(lo[seg.start]), float(lo[seg.start]) * 2.4)
+    x = x * np.sin(np.pi * u) ** 1.5 + np.sin(2 * np.pi * np.cumsum(lo * 0.5) / SR) * np.sin(np.pi * u) ** 2 * 0.25
+    return tame(lowpass(lowpass(x, 2300, 0.7), 2500, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.7 * vel
+
+
+def _curve_shot(m, q, vel=1.0, left_to_right=True, seed=0, track='fx'):
+    """曲がる矢を左右へ弧を描かせて鳴らす（短く切って、少しずつ違う位置に置く）"""
+    y = p_curve_arrow(1.0, left_to_right, seed); n = len(y); k = 5; L = n // k
+    for i in range(k):
+        w = np.zeros(n); a, e = max(0, i * L - L // 3), min(n, (i + 1) * L + L // 3)
+        w[a:e] = np.hanning(e - a)
+        pn = (-0.6 + 1.2 * i / (k - 1)) * (1 if left_to_right else -1)
+        m.add(track, q, y * w * vel, pan=pn)
+
+
+def _multi_release(m, q, cn, v=1.0, seed=0):
+    """一度の引き絞りで複数を狙う：3本の曲がる矢がほぼ同時に（左へ・まっすぐ・右へ）、弓の弦が和音で鳴る"""
+    r = chord(cn, 3)
+    for k, (f, pn) in enumerate(((r[0], -0.35), (r[1], 0.0), (r[2], 0.35))): m.add('pluck', q + k * 0.02 / m.beat, p_berimbau('open', f, 0.45 * v), pan=pn)
+    _curve_shot(m, q, 0.55 * v, True, seed); _curve_shot(m, q + 0.04 / m.beat, 0.45 * v, False, seed + 1)
+    m.add('fx', q + 0.02 / m.beat, p_arrow_volley(0.35 * v, 3, seed + 2), pan=0.0)
+
+
+def _smash(m, q, cn, v=1.0, seed=0):
+    """一撃でありとあらゆるものを破壊する棍棒：巨大な棍棒・足踏み・低い割れ目太鼓・木琴の和音、砕けた破片（骨の鳴子と種の振り筒が散る）"""
+    _dust_club(m, q, cn, v)
+    m.add('fx', q + 0.15, p_bone_rattle(0.4 * v, seed), pan=-0.3); m.add('fx', q + 0.25, p_seed_shaker(0.35 * v, seed + 1), pan=0.3)
+
+
+def _hunt_ostinato(m, st, cn, v=1.0):
+    """激戦の刻み：低い割れ目太鼓が16分で 3・3・2"""
+    r = chord(cn, 2)[0]
+    for i in range(16): m.add('orgd', st + i * 0.25, p_island_log(r * (2 if i in (6, 14) else 1), (0.32 if i in (0, 3, 6, 8, 11, 14) else 0.16) * v), pan=-0.2)
+
+
+@song('sketch_ch7_hunt_a')
+def sketch_ch7_hunt_a(p=None):
+    """A 引き絞りと一撃：ホのフリギア・ドミナント→嬰ヘ・168・4拍子・16小節（約23秒）。2小節で1つの連携：
+    1小節目＝弓を引き絞る（3拍かけてきしみながら張りつめ、木琴が細かく震えて緊張）→ 4拍目で放つ（3本の曲がる矢が左右へ弧）→ 2小節目の1拍目、間を置かず棍棒が砕く（破片が散る）。
+    緊張の刻みは休まず、旋律は前の曲（木琴と弓の弦と掛け声）。9小節目から1音上で、引き絞りが短く速く（1拍）、連携が毎小節に"""
+    import make_bgm as OB
+    E = ['E', 'E', 'F', 'E']
+    prog = E * 2 + [_tpc(c, 2) for c in E] * 2
+
+    def extra(m, b, st, cf, cn):
+        up = b >= 8
+        _hunt_ostinato(m, st, cn, 1.0 if not up else 1.1)
+        for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_stomp(0.3, b * 4 + int(q)), pan=0.0)
+        if not up:
+            if b % 2 == 0:
+                m.add('fx', st, p_bow_draw(2.9 * m.beat, 0.6, b), pan=-0.1)
+                t = sorted(f for f in chord(cn, 4) + chord(cn, 5) if f <= hz('C6'))[-3:]
+                for i in range(12): m.add('pluck', st + i * 0.25, p_balafon(t[i % len(t)], 0.14 + 0.015 * i), pan=0.3)   # 張りつめる木琴
+                _multi_release(m, st + 3, cn, 1.0, b)
+            else:
+                _smash(m, st, cn, 1.05, b); m.add('org2', st + 0.5, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.5, b, 'a'), pan=0.0)
+                for q in (2, 3): m.add('fx', st + q, p_warrior_clap(0.4, b * 2 + q), pan=0.1)
+        else:
+            m.add('fx', st + 1, p_bow_draw(0.9 * m.beat, 0.55, b), pan=-0.1)
+            _multi_release(m, st + 2, cn, 1.0, b); _smash(m, st + 3, cn, 0.95, b)
+            _smash(m, st, cn, 0.9, b + 50)
+            if b % 2 == 1: m.add('org2', st + 3.5, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.55, b, 'a'), pan=0.0)
+        if b % 4 == 0: m.add('org1', st, v_didgeridoo(hz('E2') * (2 ** (2 / 12) if up else 1), 15.6 * m.beat, 0.18, b), pan=0.0)
+        if b in (7, 15):
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, p_bone_hide_drum(0.2 + 0.05 * i), pan=0.1)
+        if b == 0:
+            for base, sh in ((0, 0), (16, 0), (32, 2), (48, 2)):
+                for q, nn, l in OB.B74_MEL: _dust_mel(m, base + q, hz(_tpn(nn, sh)) * (2 if base in (16, 48) else 1), l, 1.0 if base < 32 else 1.12)
+
+    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.25, lead=0.8)); cfg.update(p or {})
+    m, x = image(168, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8])
+
+
+@song('sketch_ch7_hunt_b')
+def sketch_ch7_hunt_b(p=None):
+    """B 隙のない連携：ホのフリギア・ドミナント→嬰ヘ・176・4拍子・16小節（約22秒）。拍ごとに噛み合う：
+    裏拍に曲がる矢（左へ・右へと交互に弧を描き、敵を止める）→ 表拍に棍棒が砕く。2拍ごとに必ずどちらかが鳴り、隙がない。戦士たちの声が4拍目の裏で「ハッ！」、皮の大太鼓。
+    5〜8 小節は射手が一度に何本も（3本ずつ）、13〜16 小節は1音上で棍棒が毎拍"""
+    import make_bgm as OB
+    E = ['E', 'E', 'F', 'E']
+    prog = E * 2 + [_tpc(c, 2) for c in E] * 2
+
+    def extra(m, b, st, cf, cn):
+        up = b >= 8; multi = 4 <= b < 8 or b >= 12
+        _hunt_ostinato(m, st, cn)
+        for i, q in enumerate((0.5, 1.5, 2.5, 3.5)):
+            if multi and i % 2 == 0: _multi_release(m, st + q, cn, 0.85, b * 4 + i)
+            else: _curve_shot(m, st + q, 0.5, i % 2 == 0, b * 4 + i); m.add('pluck', st + q, p_berimbau('open', chord(cn, 3)[i % 3], 0.4), pan=(-0.3, 0.3)[i % 2])
+        for q in ((0, 1, 2, 3) if b >= 12 else (0, 2)): _smash(m, st + q, cn, 0.9 if q % 2 == 0 else 0.7, b * 4 + int(q))
+        if b < 12:
+            for q in (1, 3): m.add('fx', st + q, p_stomp(0.45, b * 2 + q), pan=0.0); m.add('fx', st + q, p_warrior_clap(0.38, b * 2 + q), pan=0.1)
+        m.add('org2', st + 3.5, v_warrior_chant(chord(cn, 3)[0], 0.4 * m.beat, 0.5, b, 'a'), pan=0.0)
+        m.add('fx', st, p_bone_hide_drum(0.45), pan=0.0)
+        if b % 4 == 0: m.add('org1', st, v_didgeridoo(hz('E2') * (2 ** (2 / 12) if up else 1), 15.6 * m.beat, 0.18, b), pan=0.0)
+        if b in (7, 15):
+            for i in range(8): m.add('fx', st + 2 + i * 0.25, p_bone_hide_drum(0.2 + 0.05 * i), pan=0.1)
+        if b == 0:
+            for base, sh in ((0, 0), (16, 0), (32, 2), (48, 2)):
+                for q, nn, l in OB.B74_MEL: _dust_mel(m, base + q, hz(_tpn(nn, sh)) * (2 if base in (16, 48) else 1), l, 1.0 if base < 32 else 1.12)
+
+    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.25, lead=0.85, fx=0.55)); cfg.update(p or {})
+    m, x = image(176, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8])
+
+
+@song('sketch_ch7_hunt_c')
+def sketch_ch7_hunt_c(p=None):
+    """C 曲射の嵐：ホのフリギア・ドミナント・12拍の刻み（12/8・8分＝336）・16小節（約34秒）。
+    射手＝曲がる矢が3つ割りで休みなく、左右へ弧を描いて降り注ぐ（風を読む）。破壊者＝付点2分ごとに棍棒が砕く（2つ割り）。4小節ごとに大きな引き絞り（1小節かけて張りつめ、皆が息を止める）→ 一斉に放ち、棍棒が2度。
+    旋律は前の曲を付点4分で、木琴と掛け声。13小節目から2人が一緒に（棍棒が付点4分ごと）"""
+    import make_bgm as OB
+    E = ['E', 'E', 'F', 'E']
+    prog = E * 2 + ['F', 'F', 'E', 'E'] + E
+    m1 = [(q * 3, nn, l * 3) for q, nn, l in OB.B74_MEL]
+
+    def extra(m, b, st, cf, cn):
+        r = chord(cn, 2)[0]; draw = b % 4 == 3; both = b >= 12
+        for q in C7_BELL: m.add('fx', st + q, p_island_log(r * 2 * (1.5 if q in (4, 9) else 1), (0.34 if q in (0, 7) else 0.22) * (0.6 if draw else 1)), pan=-0.25)
+        if not draw:
+            for i, q in enumerate((0, 3, 6, 9)): _curve_shot(m, st + q + 1, 0.45, i % 2 == 0, b * 4 + i); m.add('pluck', st + q, p_berimbau('open', chord(cn, 3)[i % 3], 0.38), pan=(-0.3, 0.3)[i % 2])
+            for q in ((0, 3, 6, 9) if both else (0, 6)): _smash(m, st + q, cn, 0.85, b * 4 + q)
+            for q in (3, 9): m.add('fx', st + q, p_warrior_clap(0.38, b * 2 + q), pan=0.1)
+        else:   # 大きな引き絞り → 一斉に放ち、棍棒が2度
+            m.add('fx', st, p_bow_draw(8.5 * m.beat, 0.7, b), pan=-0.1)
+            t = sorted(f for f in chord(cn, 4) + chord(cn, 5) if f <= hz('C6'))[-3:]
+            for i in range(9): m.add('pluck', st + i, p_balafon(t[i % len(t)], 0.14 + 0.02 * i), pan=0.3)
+            _multi_release(m, st + 9, cn, 1.1, b); _smash(m, st + 10.5, cn, 1.05, b); m.add('org2', st + 10.5, v_warrior_chant(chord(cn, 3)[0], 1.2 * m.beat, 0.55, b, 'a'), pan=0.0)
+        if b % 2 == 0: m.add('org1', st, v_didgeridoo(hz('E2'), 23.5 * m.beat, 0.18, b), pan=0.0)
+        if b == 0:
+            for base in (0, 48, 96, 144):
+                for q, nn, l in m1: _dust_mel(m, base + q, hz(nn) * (2 if base in (48, 144) else 1), l, 1.0 if base < 96 else 1.12)
+
+    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.25, lead=0.85, fx=0.58)); cfg.update(p or {})
     m, x = image(336, 12, prog, [], cfg, extra)
     return m, _level_soft(m, x, [0, 8, 12], beats=12)
 
