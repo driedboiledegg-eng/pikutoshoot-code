@@ -192,13 +192,23 @@ def player_hurt():
     return soft(room(fade(thud + stone + crack, 0.0005, 0.04), 0.1), 4000)
 
 
+def water_drop(f0=650, f1=1500, d=0.25, v=1.0):
+    """水滴が水面に落ちる「ピチョ」：落ちた瞬間の小さな泡が、高さを一気に上げて鳴る（＋ 低い「ぽ」）"""
+    n = n_of(d); t = t_of(d)
+    f = f0 + (f1 - f0) * np.clip(t / 0.035, 0, 1) ** 0.7
+    plink = sine(f, d) * np.exp(-t / 0.045)
+    plop = sine(glide(260, 380, d, 0.5), d) * np.exp(-t / 0.02) * 0.5
+    return nz(plink + plop) * v
+
+
 @se('player_heal', LOUD_NORMAL)
 def player_heal():
-    """回復：上がっていく水晶の音色（やわらかく叩く）＋ やさしい風"""
-    d = 1.0
-    c = chimes([note(n) for n in ('D5', 'A5', 'D6', 'F#6')], d, 0.08, 0.4, 'crystal', 0.35)
-    air = wind_swell(d, 600, 2500, 2.0, 0.35) * 0.15
-    return room(fade(nz(c) + air, 0.005, 0.15), 0.2, 0.5)
+    """回復：水滴が水面に落ちる「ピチョン…」と、広がる波紋（小さな2つ目のしずく・柔らかい水の響き）。2026-11-13 開発者「水滴が水面に落ちるような音に」"""
+    d = 0.9
+    first = water_drop(620, 1450, 0.3, 1.0)
+    second = water_drop(820, 1800, 0.22, 0.35)
+    ripple = hit_obj(0.7, note('G4'), 0.35, 'crystal', 0.2) * 0.18   # 波紋が広がる、ごく柔らかい余韻
+    return room(fade(mix(first, (0.24, second), (0.03, ripple), length=d), 0.001, 0.15), 0.25, 0.5)
 
 
 def death_beats(crack_time=1.3):
@@ -509,34 +519,16 @@ def boss_name_mid():
     return boss_intro(1.7, False)
 
 
-@se('jingle_clear', LOUD_BIG - 1)   # 鳴る時に他の音は小さくなる（Sound.cs）が、ボスが倒れる音の余韻と重なっても割れないよう少し控えめに
+@se('jingle_clear', LOUD_BIG - 7)   # 鳴る時に他の音は小さくなる（Sound.cs）が、ボスが倒れる音の余韻と重なっても割れないよう少し控えめに
 def jingle_clear():
-    """ステージクリア：ラの長調の勝利のファンファーレ。角笛が「ミ・ラ・ド#・ミ」と上がって和音で伸び、太鼓「ドン・ドドン」、水晶のきらめき（プレイヤーのコア）。boss_death の角笛がラに落ち着いた流れを明るく受け継ぐ"""
+    """ステージクリア：静かな達成。弦と合唱の和音がふくらみ、低い鐘が鳴る（シリアスな世界に合う落ち着いた勝利・ニの長調）。2026-11-13 開発者が候補2を選び「音量は小さく」（目標を 6dB 下げた）"""
+    import make_bgm as OB
     d = 3.4
-    parts = [(0.0, drum(1.0, 52, 0.85, 0.4) * 0.6),   # 画面のフラッシュ・衝撃波と同時
-             (0.0, nz(swish(0.5, 2000, 300, 0.9, 0.05, 0.6)) * 0.3)]
-    seq = [(0.0, 'E3', 0.2), (0.16, 'A3', 0.2), (0.32, 'C#4', 0.2)]   # 上がっていく短い音
-    for t0, nn, dd in seq:
-        parts.append((t0, horn(dd + 0.1, note(nn), 0.9, 0.025, 1300) * 0.55))
-        parts.append((t0, horn(dd + 0.1, note(nn) / 2, 0.7, 0.03, 900) * 0.3))   # 1オクターブ下で厚く
-    top = 0.48   # 和音で伸ばす
-    hd = d - top
-    chord = (horn(hd, note('E4'), 0.9, 0.04, 1300, ) * 0.5
-             + horn(hd, note('C#4'), 0.85, 0.05, 1200) * 0.4
-             + horn(hd, note('A3'), 0.8, 0.05, 1100) * 0.55
-             + horn(hd, note('E3'), 0.7, 0.06, 1000) * 0.45
-             + horn(hd, note('A2'), 0.6, 0.06, 900) * 0.6)
-    parts.append((top, nz(chord) * 0.85))
-    parts.append((0.24, drum(0.8, 58, 0.6) * 0.5))
-    parts.append((0.32, drum(0.8, 58, 0.7) * 0.6))
-    parts.append((top, drum(1.4, 46, 0.9, 0.5) * 1.0))
-    c = chimes([note(n) for n in ('A5', 'C#6', 'E6', 'A6', 'C#7')], 2.2, 0.07, 0.6, 'crystal', 0.5, 0.25)   # 水晶のきらめき
-    parts.append((top + 0.05, nz(c) * 0.3))
-    parts.append((top, wind_swell(1.6, 500, 2500, 2.0, 0.3) * 0.12))
-    x = room(mix(*parts, length=d), 0.3, 0.9)[:n_of(d)]
-    x = hp(x, 90) + lp(x, 90) * 0.5
-    t = np.arange(len(x)) / SR
-    return fade(x * np.clip((d - t) / 1.0, 0, 1) ** 1.3, 0.002, 0.01)   # 最後の 1秒でゆっくり消える
+    parts = []
+    for f in ('D3', 'A3', 'D4', 'F#4'): parts.append((0.0, OB.strings(note(f), 2.6, 0.35)))
+    for f in ('A3', 'D4', 'F#4'): parts.append((0.3, OB.choir(note(f), 2.4, 0.25, 'a')))
+    parts.append((0.0, OB.bell(note('D3'), 3.0, 0.35))); parts.append((1.2, OB.bell(note('A3'), 2.0, 0.25)))
+    return room(fade(mix(*parts, length=d), 0.01, 0.6), 0.2, 0.6)
 
 
 @se('jingle_gameover', LOUD_BIG - 1)   # 鳴る時に他の音は小さくなる（Sound.cs）
