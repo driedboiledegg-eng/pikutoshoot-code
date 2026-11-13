@@ -191,7 +191,7 @@ public class HomeRow : MonoBehaviour
         countBox.gameObject.SetActive(grouped);
         if (grouped)
         {
-            countText.text = i.expanded ? $"×{i.count} 閉じる ▴" : $"×{i.count} 開く ▾";
+            countText.text = i.expanded ? $"×{i.count} 閉じる ▲" : $"×{i.count} 開く ▼";   // ▾▴ はフォントに無い（□になった）
             countBox.color = i.expanded ? HomeKit.Gold : HomeKit.Paper2;
             float nw = Mathf.Min(nameText.GetPreferredValues(nameText.text).x, 420f);
             HomeKit.TL(countBox.rectTransform, 122f + nw + 10f, 18f, 130f, 36f);
