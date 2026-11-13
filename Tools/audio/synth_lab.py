@@ -16691,6 +16691,136 @@ def bgm_battle_ch7_prison(p=None):
 
     return _c7_old('bgm_battle_ch7_prison', plan, 112, 4, layer, -5.0, p)
 
+# ━━━━━━━━━━ 7章ステージ4のボス「砂塵の狩人（何本もの弓を同時に放つ・どれも致命的で外さない）と砂漠の破壊者（巨大な棍棒・どっしり構える頼もしさ）」の試作（2026-11-13）━━━━━━━━━━
+# 開発者がボスは docs の新しい方で（2026-11-13「1」）。前の曲「狙いと一撃」（make_bgm.py）：ホのフリギア・ドミナント・168・4小節ごとに止まって棍棒が2度。道中の「密林の合図」（ニのドリア・126）から2秒で入れ替わる
+# 2人だけの楽器：矢の一斉射（p_arrow_volley）・巨大な棍棒（p_great_club）
+def p_arrow_volley(vel=1.0, n=5, seed=0):
+    """矢の一斉射：狩人が放った何本もの矢が、ほぼ同時に風を切る「ヒュヒュヒュッ」と、弓の弦の低い「ブン」"""
+    rg = np.random.default_rng(seed)
+    N = int(0.45 * SR); t = np.arange(N) / SR; x = np.zeros(N)
+    x += np.sin(2 * np.pi * 105 * t) * np.exp(-t / 0.06) * 0.5
+    for i in range(n):
+        o = int(rg.uniform(0, 0.06) * SR); L = int(0.16 * SR); g = np.arange(L) / SR
+        seg = bp(rg.standard_normal(L), rg.uniform(500, 900), rg.uniform(1500, 2200)) * np.sin(np.pi * g / 0.16) ** 2
+        x[o:o + L] += seg[:max(0, min(L, N - o))] * rg.uniform(0.4, 0.8)
+    return tame(lowpass(lowpass(x, 2300, 0.7), 2500, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.8 * vel
+
+
+def p_great_club(vel=1.0):
+    """巨大な棍棒：破壊者が振り下ろす、木の大きな一撃「ドォン」と、地面の響き（低く重く）"""
+    N = int(0.9 * SR); t = np.arange(N) / SR
+    x = np.sin(2 * np.pi * np.cumsum(46 * (1 + 0.7 * np.exp(-t / 0.02))) / SR) * np.exp(-t / 0.35)
+    x += bp(noise(N), 300, 1200) * np.exp(-t / 0.02) * 0.45 + lowpass(noise(N), 180, 0.7) * np.exp(-t / 0.3) * 0.6
+    return tame(lowpass(x * np.clip(t / 0.002, 0, 1), 1500, 0.7), 5) / 1.2 * vel
+
+
+@song('sketch_ch7_dust_a')
+def sketch_ch7_dust_a(p=None):
+    """A 狙いと一撃（前の曲を7割）：前の曲の旋律・和音・区切り・リズム（168・4小節ごとに止まって棍棒が2度）をそのまま、楽器を7章の新しい楽器に。
+    新しい音：狩人の弓に矢の一斉射を重ね、止まる所の棍棒に巨大な棍棒と戦士たちの「ハッ！」"""
+    import make_bgm as OB
+    plan = OB.B74_PROG * 5 + OB.B74_MIGHT * 2 + OB.B74_PROG * 4
+
+    def layer(m, b, st, ch, cn):
+        stop = b % 4 == 3; hunt = 12 <= b < 20; might = 20 <= b < 28
+        if stop:
+            for q in (2, 3): m.add('fx', st + q, p_great_club(0.7), pan=0.0)
+            m.add('org2', st + 3, v_warrior_chant(hz(ch[0]) * 2, 0.4 * m.beat, 0.55, b, 'a'), pan=0.0)
+        elif might:
+            for q in (0, 2): m.add('fx', st + q, p_great_club(0.55), pan=0.0)
+        else:
+            for q in ((0, 1, 2, 3) if hunt else (0, 2)): m.add('fx', st + q, p_arrow_volley(0.4, 4, b * 4 + int(q)), pan=(-0.3, 0.3)[int(q) % 2])
+
+    return _c7_old('bgm_boss_ch7_s4', plan, 168, 4, layer, -5.0, p)
+
+
+def _dust_volley(m, q, cn, v=1.0, step=1 / 3):
+    """狩人の3本の弓：和音の音で左・中・右から3連（弓の弦）＋矢の一斉射"""
+    r = chord(cn, 3)
+    for k, (f, pn) in enumerate(((r[0], -0.35), (r[1], 0.0), (r[2], 0.35))): m.add('pluck', q + k * step, p_berimbau('open', f, 0.42 * v * (1.0 if k == 0 else 0.85)), pan=pn)
+    m.add('fx', q, p_arrow_volley(0.35 * v, 4, int(q * 7)), pan=0.0)
+
+
+def _dust_club(m, q, cn, v=1.0):
+    """破壊者の一撃：巨大な棍棒・足踏み・低い割れ目太鼓・木琴の和音"""
+    r = chord(cn, 2)
+    m.add('fx', q, p_great_club(0.6 * v), pan=0.0); m.add('fx', q, p_stomp(0.5 * v, int(q * 5)), pan=0.0); m.add('fx', q, p_island_log(r[0], 0.4 * v), pan=0.0)
+    for f, g in ((r[0] * 2, 1.0), (r[2] * 2, 0.8), (r[1] * 2, 0.6)): m.add('pluck', q, p_balafon(f, 0.35 * v * g), pan=0.0)
+
+
+def _dust_mel(m, q, f, l, k=1.0):
+    """前の曲の旋律：木琴に弓の弦を薄く重ねる＋低く戦士の掛け声"""
+    m.add('lead', q, p_balafon(f, 0.6 * k), pan=0.12)
+    if l >= 1: m.add('lead', q + 0.5, p_balafon(f, 0.33 * k), pan=0.12)
+    m.add('pluck', q, p_berimbau('open', f / 2, 0.3 * k), pan=-0.12)
+    m.add('org2', q, v_warrior_chant(f / 2, l * m.beat * 0.9, 0.3 * k, int(q * 4), 'a'), pan=0.0)
+
+
+@song('sketch_ch7_dust_b')
+def sketch_ch7_dust_b(p=None):
+    """B 弓と棍棒（前の旋律の新しいアレンジ）：ホのフリギア・ドミナント→嬰ヘ・160・4拍子・16小節（24秒）。
+    狩人の3連の弓が1・3拍目、破壊者の棍棒が2・4拍目と噛み合い、割れ目太鼓が16分の低い緊張の刻み。旋律は前の曲（3小節）、4小節目は2人の技が重なる（弓が拍ごと・棍棒が2度）。9小節目から1音上"""
+    E = ['E', 'E', 'F', 'E']
+    prog = E * 2 + [_tpc(c, 2) for c in E] * 2
+    import make_bgm as OB
+    m1 = OB.B74_MEL
+
+    def extra(m, b, st, cf, cn):
+        r = chord(cn, 2)[0]; last = b % 4 == 3
+        for i in range(16): m.add('orgd', st + i * 0.25, p_island_log(r * (2 if i in (6, 14) else 1), 0.32 if i in (0, 3, 6, 8, 11, 14) else 0.18), pan=-0.2)   # 3・3・2 の緊張の刻み
+        if not last:
+            for q in (0, 2): _dust_volley(m, st + q, cn, 0.9)
+            for q in (1, 3): _dust_club(m, st + q, cn, 0.8)
+            for q in (0.5, 1.5, 2.5, 3.5): m.add('fx', st + q, p_seed_shaker(0.25, b * 4 + int(q)), pan=0.4)
+        else:
+            for q in (0, 1): _dust_volley(m, st + q, cn, 1.0)
+            for q in (2, 3): _dust_club(m, st + q, cn, 1.05)
+            m.add('org2', st + 3, v_warrior_chant(r * 2, 0.4 * m.beat, 0.55, b, 'a'), pan=0.0)
+        if b % 4 == 0: m.add('org1', st, v_didgeridoo(hz('E2') * (2 ** (2 / 12) if b >= 8 else 1), 15.6 * m.beat, 0.2, b), pan=0.0)
+        if b == 0:
+            for base, sh in ((0, 0), (16, 0), (32, 2), (48, 2)):
+                for q, nn, l in m1: _dust_mel(m, base + q, hz(_tpn(nn, sh)) * (2 if base in (16, 48) else 1), l, 1.0 if base < 32 else 1.12)
+
+    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.2)); cfg.update(p or {})
+    m, x = image(160, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8])
+
+
+@song('sketch_ch7_dust_c')
+def sketch_ch7_dust_c(p=None):
+    """C 砂塵の決闘（前の旋律の新しいアレンジ）：ホのフリギア・ドミナント・12拍の刻み（12/8・8分＝336）・16小節（約34秒）。7章の「3と2の重なり」で2人を描く。
+    狩人＝3つ割り（弓と矢が8分3つずつ、12拍の割れ目太鼓の刻みに乗って休みなく射ち込む）、破壊者＝2つ割り（付点2分ごとに棍棒が重く、足踏み）。旋律は前の曲を付点4分で、木琴と掛け声。
+    9小節目から破壊者が前に出る（棍棒が付点4分ごと・旋律が低く重く）、13小節目から2人が一緒に"""
+    import make_bgm as OB
+    E = ['E', 'E', 'F', 'E']
+    prog = E * 2 + ['F', 'F', 'E', 'E'] + E
+    m1 = [(q * 3, nn, l * 3) for q, nn, l in OB.B74_MEL]
+    mm = [(q * 3, nn, l * 3) for q, nn, l in OB.B74_MIGHT_MEL]
+
+    def extra(m, b, st, cf, cn):
+        r = chord(cn, 2)[0]; might = 8 <= b < 12; both = b >= 12
+        for q in C7_BELL: m.add('fx', st + q, p_island_log(r * 2 * (1.5 if q in (4, 9) else 1), 0.36 if q in (0, 7) else 0.24), pan=-0.25)
+        if not might:
+            for q in (0, 3, 6, 9): _dust_volley(m, st + q, cn, 0.85 if not both else 0.75, 1)   # 3つ割り
+        if might or both:
+            for q in ((0, 3, 6, 9) if might else (0, 6)): _dust_club(m, st + q, cn, 0.9)
+        else:
+            for q in (0, 6): m.add('fx', st + q, p_stomp(0.55, b * 2 + q), pan=0.0); m.add('fx', st + q, p_great_club(0.4), pan=0.0)   # 2つ割り
+        if b % 4 == 3: m.add('org2', st + 9, v_warrior_chant(r * 2, 1.2 * m.beat, 0.55, b, 'a'), pan=0.0)
+        if b % 2 == 0: m.add('org1', st, v_didgeridoo(hz('E2'), 23.5 * m.beat, 0.2, b), pan=0.0)
+        if b == 0:
+            for base in (0, 48):
+                for q, nn, l in m1: _dust_mel(m, base + q, hz(nn) * (2 if base else 1), l, 1.0)
+            for q, nn, l in mm + [(36 + q, nn, l) for q, nn, l in mm]:
+                m.add('lead', 96 + q, p_balafon(hz(nn), 0.6), pan=-0.1); m.add('pluck', 96 + q, p_berimbau('press', hz(nn), 0.55), pan=-0.2)
+                m.add('org2', 96 + q, v_warrior_chant(hz(nn), l * m.beat * 0.9, 0.45, q, 'u'), pan=0.0)
+            for q, nn, l in m1: _dust_mel(m, 144 + q, hz(nn) * 2, l, 1.15)
+
+    cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.2)); cfg.update(p or {})
+    m, x = image(336, 12, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8, 12], beats=12)
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
