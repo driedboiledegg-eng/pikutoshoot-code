@@ -12027,12 +12027,13 @@ C4_PROG = ['Dm9', 'Bbmaj7', 'Gm9', 'A7', 'Dm9', 'Fmaj7', 'Gm9', 'A7']
 
 
 def _c4_fiddle(m, q, nn, l, vel=0.6, track='lead', pan=0.0):
-    """フィドルの1音。2拍以上の音には北の国の装飾（上の音から素早く下りる前打音）を付ける"""
+    """フィドルの1音。2拍以上の音には北の国の装飾（上の音から素早く下りる前打音）を付ける。
+    前打音は拍の少し前（0.07秒）に置き、本当の音はちょうど拍に（2026-11-12 開発者「2音が連続で流れる部分がリズムと合っていない」→ 前は前打音が拍の頭で、本当の音が遅れていた）"""
     f = hz(nn)
-    if l >= 2:
-        m.add(track, q, v_frost_fiddle(f * 2 ** (2 / 12), 0.1 * m.beat, vel * 0.7), pan=pan)
-        m.add(track, q + 0.12, v_frost_fiddle(f, (l - 0.12) * m.beat * 0.95, vel), pan=pan)
-    else: m.add(track, q, v_frost_fiddle(f, l * m.beat * 0.95, vel), pan=pan)
+    g = 0.07 / m.beat
+    if l >= 2 and q >= g:
+        m.add(track, q - g, v_frost_fiddle(f * 2 ** (2 / 12), 0.06, vel * 0.55), pan=pan)
+    m.add(track, q, v_frost_fiddle(f, l * m.beat * 0.95, vel), pan=pan)
 
 
 def _c4_machine(m, st, v=1.0, beats=4):
