@@ -85,6 +85,8 @@ public class WeaponSlotManager : MonoBehaviour
             equippedEngravings.Add(Engravings.Effective(item));   // ★ 2026-11-01 刻印
         }
 
+        EngraveRuntime.RecomputeCastSpeed(equippedEngravings);   // ★ 2026-11-12 詠唱の加速
+        EngraveRuntime.ResetBattle();                              // 返礼・連防・血の昂りの重ねを消す
         Debug.Log($"装備反映：{equipped.Count}本");
     }
 
@@ -199,7 +201,7 @@ public class WeaponSlotManager : MonoBehaviour
             weapon.ApplyWeaponData(data, level);
             weapon.attackPower *= SlotLevels.Mul(SlotLevels.Kind.Weapon, i);   // ★ 2026-11-09 枠のレベル
             // ★ 2026-11-01 この1本の刻印（無ければ元のデータの刻印を使う：拾った武器・敵の武器）
-            weapon.engravings = i < equippedEngravings.Count ? equippedEngravings[i] : null;
+            weapon.ApplyEngravings(i < equippedEngravings.Count ? equippedEngravings[i] : null);   // ★ 2026-11-12 便利枠などを武器に掛ける
             // 狙う敵は武器のデータで決まる（ApplyWeaponData。2026-11-04）
             activeWeapons.Add(weapon);
             if (data.mirrorTwin) SpawnMirrorTwin(weapon, data, level);   // ★ 2026-11-08 白枝の近衛剣：反対側に分身の剣

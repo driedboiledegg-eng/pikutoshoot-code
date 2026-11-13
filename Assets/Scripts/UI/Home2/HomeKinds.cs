@@ -232,24 +232,40 @@ public static class HomeKinds
         {
             case UniqueEffectType.Explosion: case UniqueEffectType.Lifesteal: return new Color(0.82f, 0.33f, 0.16f);
             case UniqueEffectType.SlowEnemy: case UniqueEffectType.DefenseDown: return new Color(0.23f, 0.50f, 0.82f);
-            case UniqueEffectType.BulletSizeUp: case UniqueEffectType.ExtraSlash: return new Color(0.78f, 0.55f, 0.12f);
-            default: return new Color(0.55f, 0.37f, 0.72f);   // 動きを変える物（3連射・貫通・連鎖・追尾…）
+            case UniqueEffectType.BulletSizeUp: return new Color(0.78f, 0.55f, 0.12f);
+            default:
+                // ★ 2026-11-12 役割で色を分ける：メイン＝紫、便利＝緑、サブ＝黄土、血＝深紅
+                if (Engravings.IsBloodOnly(t)) return new Color(0.62f, 0.14f, 0.22f);
+                if (Engravings.IsMain(t)) return new Color(0.55f, 0.37f, 0.72f);
+                if (Engravings.IsUtility(t)) return new Color(0.25f, 0.6f, 0.4f);
+                return new Color(0.78f, 0.55f, 0.12f);
         }
     }
 
     public static Badge[] WeaponGems(InventoryItem w)
     {
         if (w == null || w.weaponData == null) return new Badge[0];
-        int open = Engravings.OpenSlots(w);
         List<Badge> list = new List<Badge>();
-        for (int i = 0; i < open; i++)
+        for (int i = 0; i < Engravings.Slots; i++)
         {
+            if (!Engravings.IsOpen(w, i))
+            {
+                // ★ 2026-11-12 メインはまだ開いていなくても、何が付くかを薄く見せる
+                if (i == Engravings.MainSlot)
+                {
+                    UniqueEffectType pm = Engravings.PredictMain(w);
+                    string pn = Engravings.Name(pm, w.weaponData);
+                    Color pc = GemColor(pm); pc.a = 0.35f;
+                    list.Add(new Badge(pn.Length > 0 ? pn.Substring(0, 1) : "？", pc, $"メイン（突破{Engravings.OpenLevel(w.weaponData.rarity, i) - 1}で開く）：{pn}が付く"));
+                }
+                continue;
+            }
             UniqueEffect e = Engravings.EffectiveAt(w, i);
-            if (e == null) list.Add(new Badge("", new Color(0f, 0f, 0f, 0.12f), i == 0 ? "メインの枠：空き" : $"サブの枠{i}：空き"));
+            if (e == null) list.Add(new Badge("", new Color(0f, 0f, 0f, 0.12f), $"{Engravings.SlotName(i)}の枠：空き"));
             else
             {
-                string n = Engravings.Name(e.effectType);
-                list.Add(new Badge(n.Length > 0 ? n.Substring(0, 1) : "？", GemColor(e.effectType), (i == 0 ? "メイン：" : $"サブ{i}：") + Engravings.Label(e)));
+                string n = Engravings.Name(e.effectType, w.weaponData);
+                list.Add(new Badge(n.Length > 0 ? n.Substring(0, 1) : "？", GemColor(e.effectType), $"{Engravings.SlotName(i)}：" + Engravings.Label(e, w.weaponData)));
             }
         }
         return list.ToArray();

@@ -226,6 +226,67 @@ public abstract class WeaponBase : MonoBehaviour
     static readonly List<UniqueEffect> empty = new List<UniqueEffect>();
     [HideInInspector] public float startAngle = 90f;
 
+    // ━━━ ★ 2026-11-12 刻印の作り直し（docs/ENGRAVING_PLAN.md）：この武器に効いている刻印の、武器そのものに掛かる分 ━━━
+    //   便利枠（逆回り・広い軌道・速い公転・射程・踏み込み・連射・先回り・狙い・弾の優先）は WeaponSlotManager が刻印を渡した時に1回だけ掛ける（ApplyEngravings）
+    //   背水・同調・血の契約・血の昂り・返礼・連防は撃つたびに（EngraveRuntime.AttackMul）。ストック・早撃ち・構えはここで数える
+    [HideInInspector] public float lastBloodPaid;      // 血の回収：直前の一撃で払ったHP
+    float hasteUntil, hasteAmount;                      // 血の加速
+    public float HasteMul => Time.time < hasteUntil ? 1f + hasteAmount : 1f;
+    public void Haste(float amount, float seconds) { hasteAmount = Mathf.Max(amount, Time.time < hasteUntil ? hasteAmount : 0f); hasteUntil = Time.time + seconds; }
+    float baseAttackRange = -1f, stanceSince;          // 構え
+    int stocks; float stockTimer;                       // ストック
+    GameObject quickTarget; int quickHits;              // 早撃ち
+    protected UniqueEffectType bulletPick = UniqueEffectType.None;   // 大弾優先・近弾優先
+    public int Stocks => stocks;
+    protected bool EngraveOn(UniqueEffectType t) => holdSource == null && EngraveRuntime.Has(Engravings, t);
+    protected float EngraveValue(UniqueEffectType t, float def = 0f) => holdSource == null ? EngraveRuntime.Value(Engravings, t, def) : def;
+
+    // 刻印を受け取り、武器そのものに掛かる分（便利枠など）を掛ける。ApplyWeaponData の後に呼ぶ
+    public void ApplyEngravings(List<UniqueEffect> list)
+    {
+        engravings = list;
+        if (list == null || holdSource != null) return;
+        bool melee = this is MeleeWeapon;
+        if (EngraveRuntime.Has(list, UniqueEffectType.ReverseOrbit) && !isPhantom) orbitDirection = -orbitDirection;
+        float v;
+        if ((v = EngraveRuntime.Value(list, UniqueEffectType.WideOrbit, 1f)) != 1f) { defaultRadius *= v; maxRadius *= v; currentRadius = defaultRadius; }
+        if ((v = EngraveRuntime.Value(list, UniqueEffectType.FastOrbit, 1f)) != 1f) { orbitSpeed *= v; orbitSpeedAtMaxRadius *= v; orbitSpeedAtMinRadius *= v; }
+        if (!melee && (v = EngraveRuntime.Value(list, UniqueEffectType.RangeUp, 1f)) != 1f) attackRange *= v;
+        if (melee && (v = EngraveRuntime.Value(list, UniqueEffectType.StepIn, 1f)) != 1f) attackRange *= v;
+        if ((v = EngraveRuntime.Value(list, UniqueEffectType.RapidFire, 1f)) != 1f) { postFireDuration *= v; chargingDuration *= v; }
+        criticalRate += EngraveRuntime.CritAdd(list);
+        if (EngraveRuntime.Has(list, UniqueEffectType.AimFar)) targetPriority = TargetPriority.Farthest;
+        else if (EngraveRuntime.Has(list, UniqueEffectType.AimWeak)) targetPriority = TargetPriority.LeastHP;
+        else if (EngraveRuntime.Has(list, UniqueEffectType.AimBig)) targetPriority = TargetPriority.MostHP;
+        else if (EngraveRuntime.Has(list, UniqueEffectType.AimShooter)) targetPriority = TargetPriority.RangedFirst;
+        bulletPick = EngraveRuntime.Has(list, UniqueEffectType.PreferBigBullet) ? UniqueEffectType.PreferBigBullet
+                   : EngraveRuntime.Has(list, UniqueEffectType.PreferNearBullet) ? UniqueEffectType.PreferNearBullet : UniqueEffectType.None;
+        baseAttackRange = attackRange;
+        stanceSince = Time.time;
+        OnEngravingsApplied(list);
+    }
+    protected virtual void OnEngravingsApplied(List<UniqueEffect> list) { }
+
+    // 構え：攻撃しない間、届く距離がゆっくり広がる（上限 effectValue 倍）。ストック：敵がいない間に弾をためる
+    void UpdateEngraveIdle()
+    {
+        if (holdSource != null || engravings == null) return;
+        UniqueEffect st = EngraveRuntime.Get(engravings, UniqueEffectType.Stance);
+        if (st != null && baseAttackRange > 0f)
+        {
+            bool idle = currentState == WeaponState.Ready || currentState == WeaponState.Charging;
+            if (!idle) stanceSince = Time.time;
+            attackRange = baseAttackRange * Mathf.Min(st.effectValue, 1f + 0.1f * (Time.time - stanceSince));
+        }
+        UniqueEffect sk = EngraveRuntime.Get(engravings, UniqueEffectType.Stock);
+        if (sk != null && currentState == WeaponState.Ready && currentTarget == null && stocks < Mathf.RoundToInt(sk.effectValue))
+        {
+            stockTimer += Time.deltaTime;
+            float need = (firingDuration + postFireDuration + chargingDuration) * Mathf.Max(1f, sk.duration);
+            if (stockTimer >= need) { stockTimer = 0f; stocks++; SkillFx.Burst(transform.position, 0.2f, 0.8f + 0.2f * stocks, new Color(0.9f, 0.95f, 1f, 0.6f), 0.2f, SkillFx.Glow); }
+        }
+    }
+
     private WeaponState currentState = WeaponState.Ready;
     private float stateTimer = 0f;
     // ★ 2026-11-12 投石紐（SlingSpin）：構え（Firing）の進み 0〜1。構えていない時は -1
@@ -596,7 +657,8 @@ public abstract class WeaponBase : MonoBehaviour
     {
         // ★ 2026-11-02 反動砲：プレイヤーの守りの武器が止まる
         if (weaponType == WeaponType.Defense && holdSource == null && Chapter4Field.PlayerDefenseStunned) return;
-        stateTimer += Time.deltaTime * SkillStatus.Speed(ownerPlayer) * HinderRate; // ★ スキルの速さ（号令・遠吠えのすくみ など）・地割れで鈍る
+        stateTimer += Time.deltaTime * SkillStatus.Speed(ownerPlayer) * HinderRate * HasteMul; // ★ スキルの速さ（号令・遠吠えのすくみ など）・地割れで鈍る・血の加速
+        UpdateEngraveIdle();   // ★ 2026-11-12 構え・ストック
 
         switch (currentState)
         {
@@ -615,7 +677,17 @@ public abstract class WeaponBase : MonoBehaviour
         //   ★ 2026-11-12 投石紐（idleChargeMax）は遠距離でも、長押しの間は撃たない（待って溜める武器なので、長押しで溜められる）
         if (HoldWait) return;
         currentTarget = FindNearestEnemy();
-        if (currentTarget != null) EnterFiring();
+        if (currentTarget != null)
+        {
+            // ★ 2026-11-12 ストック：ため途中なら、その割合だけ次の発射が早い
+            if (stockTimer > 0f && EngraveOn(UniqueEffectType.Stock))
+            {
+                float need = (firingDuration + postFireDuration + chargingDuration) * Mathf.Max(1f, EngraveRuntime.Duration(engravings, UniqueEffectType.Stock, 1.5f));
+                extraChargingTime = Mathf.Min(extraChargingTime, -(postFireDuration + chargingDuration) * Mathf.Clamp01(stockTimer / need));
+                stockTimer = 0f;
+            }
+            EnterFiring();
+        }
     }
 
     bool HoldWait => HasPlayerHold && IsHoldInput && (InvertHoldRadius || (weaponData != null && weaponData.idleChargeMax > 1f));
@@ -751,11 +823,14 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ 2026-11-02 5章：血の武器は攻撃するたびに最大HPの一部を払う（2026-11-09 血脈の数珠は当たった時に払う）
         if (weaponData != null && weaponData.bloodCost > 0f && playerCtrl != null && holdSource == null && !weaponData.bloodCostOnHit && !weaponData.talismanReflect && !weaponData.laneFlow && weaponData.silenceSeconds <= 0f && !weaponData.blockToPower)   // ★ 2026-11-09 血星の護符・海王星の環・賢聖の血典・聖樹の木剣は消した時に払う
         {
-            playerCtrl.PayHP(playerCtrl.MaxHP * weaponData.bloodCost);
+            float pay = playerCtrl.MaxHP * weaponData.bloodCost * EngraveRuntime.BloodCostMul(engravings);   // ★ 2026-11-12 血の契約・節約
+            playerCtrl.PayHP(pay);
+            EngraveRuntime.OnPaid(engravings, this, playerCtrl, pay);   // ★ 還元・加速・回収
             SkillParticles.Burst(transform.position, new Color(0.9f, 0.1f, 0.15f, 0.9f), 5, 1.5f, 0.3f, 0.07f);
         }
         damage *= attackDamageMultiplier;   // 解放の一撃（遠距離・射程無視）の時だけ大きい
         damage *= powerScale;               // ★ 2026-10-29 分身の幻影は半分
+        if (holdSource == null) damage *= EngraveRuntime.AttackMul(engravings, weaponData, playerCtrl);   // ★ 2026-11-12 背水・同調・血の契約・血の昂り・返礼・連防
         if (ownerPlayer != null) damage *= WarBanner.PlayerBoost(transform.position);   // ★ 2026-10-30 戦旗の輪の中
 
         // ★ 発射の瞬間、縮んだ状態から一気に弾けるように拡大させる（新しい動きの武器では使わない）
@@ -767,6 +842,26 @@ public abstract class WeaponBase : MonoBehaviour
             KickOrbit(attackOrbitKick);
 
         OnAttack(currentTarget, damage, defenseBreakRate, isCritical);
+        AfterEngraveAttack();
+    }
+
+    // ★ 2026-11-12 撃った（振った）後：ストックを1つ使えば次はすぐ、早撃ちは同じ敵を狙い続けるほど次が早い、構えは元に戻る
+    void AfterEngraveAttack()
+    {
+        if (holdSource != null || engravings == null) return;
+        if (stocks > 0 && EngraveRuntime.Has(engravings, UniqueEffectType.Stock))
+        {
+            stocks--;
+            extraChargingTime = -(postFireDuration + chargingDuration);
+        }
+        UniqueEffect q = EngraveRuntime.Get(engravings, UniqueEffectType.QuickDraw);
+        if (q != null)
+        {
+            if (currentTarget != null && currentTarget == quickTarget) quickHits++; else { quickHits = 0; quickTarget = currentTarget; }
+            float cut = Mathf.Min(q.effectValue, 0.1f * quickHits);
+            if (cut > 0f) extraChargingTime = Mathf.Min(extraChargingTime, -(postFireDuration + chargingDuration) * cut);
+        }
+        if (baseAttackRange > 0f && EngraveRuntime.Has(engravings, UniqueEffectType.Stance)) { attackRange = baseAttackRange; stanceSince = Time.time; }
     }
 
     // ─── 発射の構え・解き放ちスケール演出 ─────────────
@@ -1016,7 +1111,7 @@ public abstract class WeaponBase : MonoBehaviour
         weaponType == WeaponType.Defense && InvertHoldRadius && holdSource == null && currentState == WeaponState.Ready;
 
     // ★ 2026-10-26：防ぐ時の倍率（武器ごと）
-    public float BlockMultiplier => weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f;
+    public float BlockMultiplier => (weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f) + EngraveValue(UniqueEffectType.Bulwark);   // ★ 2026-11-12 堅守
 
     public float ParryPower
     {
@@ -1281,7 +1376,7 @@ public abstract class WeaponBase : MonoBehaviour
             speed = Mathf.Lerp(orbitSpeed, orbitSpeedAtMaxRadius, t);
         }
 
-        currentAngle += speed * (1f + OrbitBoost) * Time.deltaTime * orbitDirection * HinderRate;   // ★ 2026-10-29 幻影は逆回り。2026-10-31 地割れで鈍る。2026-11-09 魔導手甲の加速
+        currentAngle += speed * (1f + OrbitBoost) * Time.deltaTime * orbitDirection * HinderRate * HasteMul;   // ★ 2026-10-29 幻影は逆回り。2026-10-31 地割れで鈍る。2026-11-09 魔導手甲の加速
         if (currentAngle >= 360f) currentAngle -= 360f;
         if (currentAngle < 0f) currentAngle += 360f;
 
@@ -1532,7 +1627,7 @@ public abstract class WeaponBase : MonoBehaviour
     }
 
     // 向かってくる敵の弾（打ち消せる属性だけ）のうち、プレイヤーにいちばん近い物
-    GameObject FindIncomingBullet()
+    protected GameObject FindIncomingBullet(GameObject exclude = null)
     {
         Vector3 center = player != null ? player.position : transform.position;
         float range = Mathf.Max(attackRange, bulletWatchRange);
@@ -1540,13 +1635,15 @@ public abstract class WeaponBase : MonoBehaviour
         float minDist = range;
         foreach (WeaponProjectile proj in WeaponProjectile.Active)   // ★ 2026-10-26 弾の名簿から（以前は毎フレーム FindObjectsOfType）
         {
-            if (proj == null || !proj.isEnemyProjectile) continue;
+            if (proj == null || !proj.isEnemyProjectile || proj.gameObject == exclude) continue;
             if (proj.source != null && proj.source.ignoreGuard) continue;   // ★ 2026-11-02 6章 隠し短剣：守りの武器は狙わない
             if (WeaponAttributeSystem.GetResult(proj.element, element, weaponType) != CollisionResult.Cancel) continue;
             if (!DamageDistributionHelper.IsApproaching(center, proj)) continue;
             float dist = Vector2.Distance(center, proj.transform.position);
             // ★ 2026-11-08 翠玉の指輪：他の守りが削って残した弾（HPが減った弾）を先に狙う
             if (weaponData != null && weaponData.preferDamagedBullets && proj.IsDamaged) dist -= 1000f;
+            // ★ 2026-11-12 便利枠：大弾優先（攻撃力の高い弾から）・近弾優先（自分に近い弾から＝そのまま）
+            if (bulletPick == UniqueEffectType.PreferBigBullet) dist -= proj.projectileHP * 10f;
             if (dist < minDist) { minDist = dist; nearest = proj.gameObject; }
         }
         // ★ 2026-10-31 敵の発破筒も弾く（飛んでいる間と、落ちて燃えている間）

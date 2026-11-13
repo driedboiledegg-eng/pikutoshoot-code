@@ -79,6 +79,7 @@ public class WeaponSaveData
     // （2026-11-04 targetPriority・enemiesBeforeBullets・blockOnly は武器のデータへ移した。古いセーブの値は読まない）
     // ★ 2026-11-01 刻印（枠ごと。slot 0＝メイン）。engraveInit が false の古いデータは、元の刻印を引き継ぐ
     public bool engraveInit;
+    public int engraveVer;   // ★ 2026-11-12 枠の並びの版（0・1＝メイン1＋サブ3の古い並び、2＝メイン・便利・サブ3）
     public List<EngraveSaveData> engravings = new List<EngraveSaveData>();
 }
 

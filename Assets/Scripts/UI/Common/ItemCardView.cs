@@ -513,6 +513,19 @@ public class ItemCardView : MonoBehaviour
             case UniqueEffectType.Reflect: return "gem_reflect";
             case UniqueEffectType.Boomerang: return "gem_boomerang";
             case UniqueEffectType.MultiLock: return "gem_multilock";
+            // ★ 2026-11-12 作り直しで増えた刻印：絵ができるまで近い物の宝石を使う（docs/ENGRAVING_PLAN.md）
+            case UniqueEffectType.FollowShot: case UniqueEffectType.SideShot: return "gem_triple";
+            case UniqueEffectType.Retarget: case UniqueEffectType.AimFar: case UniqueEffectType.AimWeak: case UniqueEffectType.AimBig: case UniqueEffectType.AimShooter:
+            case UniqueEffectType.PreferBigBullet: case UniqueEffectType.PreferNearBullet: return "gem_homing";
+            case UniqueEffectType.ShieldBreak: case UniqueEffectType.Bulwark: case UniqueEffectType.Tenacity: case UniqueEffectType.Devour: return "gem_penetrate";
+            case UniqueEffectType.Stock: case UniqueEffectType.QuickDraw: case UniqueEffectType.RapidFire: case UniqueEffectType.FastOrbit: case UniqueEffectType.CastSpeed: case UniqueEffectType.BloodHaste: return "gem_bounce";
+            case UniqueEffectType.Overkill: case UniqueEffectType.SlashWave: case UniqueEffectType.MissRecover: case UniqueEffectType.Focus: case UniqueEffectType.ChainBlock: return "gem_extraslash";
+            case UniqueEffectType.Stance: case UniqueEffectType.WideOrbit: case UniqueEffectType.RangeUp: case UniqueEffectType.StepIn: case UniqueEffectType.Intercept: case UniqueEffectType.ReverseOrbit: case UniqueEffectType.Persist: return "gem_boomerang";
+            case UniqueEffectType.DoubleGuard: case UniqueEffectType.BlockStack: case UniqueEffectType.Sync: return "gem_multilock";
+            case UniqueEffectType.Riposte: case UniqueEffectType.Retribution: case UniqueEffectType.Repel: case UniqueEffectType.Stasis: return "gem_reflect";
+            case UniqueEffectType.CritUp: case UniqueEffectType.FirstStrike: case UniqueEffectType.Finisher: case UniqueEffectType.AntiShooter: case UniqueEffectType.Desperation: case UniqueEffectType.BloodFrenzy: case UniqueEffectType.BloodContract: return "gem_explosion";
+            case UniqueEffectType.ManaOnHit: case UniqueEffectType.ManaOnBlock: case UniqueEffectType.GoldOnHit: case UniqueEffectType.BloodReturn: return "gem_bigshot";
+            case UniqueEffectType.HealGuard: case UniqueEffectType.BloodPact: case UniqueEffectType.BloodThrift: case UniqueEffectType.BloodRecover: return "gem_lifesteal";
             default: return "";
         }
     }
@@ -526,10 +539,13 @@ public class ItemCardView : MonoBehaviour
         if (item == null || item.weaponData == null) return gems;
         Engravings.EnsureRolled(item);
         int lv = level > 0 ? level : item.level;
+        // ★ 2026-11-12 穴は3つ：メイン・便利・サブ1
+        int[] slots = { Engravings.MainSlot, Engravings.UtilSlot, Engravings.SubFirst };
         for (int i = 0; i < 3; i++)
         {
-            UniqueEffect e = item.engravings != null && i < item.engravings.Length ? item.engravings[i] : null;
-            bool open = Engravings.OpenLevel(item.weaponData.rarity, i) <= lv || e != null;
+            int s = slots[i];
+            UniqueEffect e = item.engravings != null && s < item.engravings.Length ? item.engravings[s] : null;
+            bool open = (Engravings.SlotExists(item.weaponData, lv, s) && Engravings.OpenLevel(item.weaponData.rarity, s) <= lv) || e != null;
             if (e != null) gems[i] = GemFor(e.effectType);
             else gems[i] = open ? "" : null;   // 開いているが空＝空の穴、まだ＝錠前
         }

@@ -22,6 +22,13 @@ public class RangedWeapon : WeaponBase
         GameLog.Verbose($"{gameObject.name} 弓を引く...");
     }
 
+    // ★ 2026-11-12 便利枠「先回り」：守りの弾が速く飛ぶ
+    protected override void OnEngravingsApplied(List<UniqueEffect> list)
+    {
+        float v = EngraveRuntime.Value(list, UniqueEffectType.Intercept, 1f);
+        if (v != 1f && weaponType == WeaponType.Defense) projectileSpeed *= v;
+    }
+
     // ★ 2026-11-08 浮遊宝珠：武器を持った時に宝珠を付ける
     public override void ApplyWeaponData(WeaponData data, int level)
     {
@@ -139,13 +146,29 @@ public class RangedWeapon : WeaponBase
     }
     else
     {
-        FireProjectile(target, damage,
-            defenseBreakRate, bulletScale, 0f, isCritical);
+        // ★ 2026-11-12 刻印「二重」（守り）：HP半分の守りの弾を2発、別々の弾へ（2つ目が無ければ同じ弾へ少しずらして）
+        float dg = weaponType == WeaponType.Defense && holdSource == null ? EngraveRuntime.Value(effects, UniqueEffectType.DoubleGuard, 0f) : 0f;
+        if (dg > 0f)
+        {
+            GameObject second = FindIncomingBullet(target);
+            FireProjectile(target, damage * dg, defenseBreakRate, bulletScale, second != null ? 0f : -8f, isCritical);
+            FireProjectile(second != null ? second : target, damage * dg, defenseBreakRate, bulletScale, second != null ? 0f : 8f, isCritical);
+        }
+        else
+            FireProjectile(target, damage,
+                defenseBreakRate, bulletScale, 0f, isCritical);
         // ★ 続けて放つ（魔導書の葉の球など。WeaponData.burstCount）
         int burst = weaponData != null ? weaponData.burstCount : 1;
         if (burst > 1)
             StartCoroutine(FireBurst(target, burst - 1, weaponData.burstInterval,
                 damage, defenseBreakRate, bulletScale, isCritical));
+    }
+    // ★ 2026-11-12 刻印「副弾」（攻撃）：左右斜めに3割の弾を1発ずつ
+    float sideShot = weaponType == WeaponType.Attack && holdSource == null ? EngraveRuntime.Value(effects, UniqueEffectType.SideShot, 0f) : 0f;
+    if (sideShot > 0f && target != null)
+    {
+        FireProjectile(target, damage * sideShot, defenseBreakRate, bulletScale * 0.85f, -25f, isCritical);
+        FireProjectile(target, damage * sideShot, defenseBreakRate, bulletScale * 0.85f, 25f, isCritical);
     }
 }
 
@@ -396,8 +419,9 @@ public class RangedWeapon : WeaponBase
             if (lanePlaced) return;
             lanePlaced = true;
             Vector3 from = transform.position;
-            LaneGuard.Place(from, (Vector2)(target.transform.position - from), weaponData, damage, element, transform.lossyScale, () => lanePlaced = false);
-            extraChargingTime = weaponData.laneGuardSeconds * 0.6f;
+            float persist = EngraveValue(UniqueEffectType.Persist, 1f);   // ★ 2026-11-12 刻印「持続」
+            LaneGuard.Place(from, (Vector2)(target.transform.position - from), weaponData, damage, element, transform.lossyScale, () => lanePlaced = false, persist);
+            extraChargingTime = weaponData.laneGuardSeconds * persist * 0.6f;
             FaceDirection((target.transform.position - from).normalized);
             return;
         }
@@ -410,9 +434,10 @@ public class RangedWeapon : WeaponBase
             Vector3 at = Vector3.Lerp(player != null ? player.position : from, target.transform.position, 0.6f);
             guardPlaced = true;
             Sound.PlayFirst(Sound.Throw, Sound.RangedShot, 0.8f);
+            float persist = EngraveValue(UniqueEffectType.Persist, 1f);   // ★ 2026-11-12 刻印「持続」
             SpinningGuard.Place(at, weaponData, damage, element, transform.lossyScale,
-                weaponData.hideWhileFlying ? GetComponent<SpriteRenderer>() : null, () => guardPlaced = false);
-            extraChargingTime = weaponData.placeGuardSeconds * 0.8f;
+                weaponData.hideWhileFlying ? GetComponent<SpriteRenderer>() : null, () => guardPlaced = false, persist);
+            extraChargingTime = weaponData.placeGuardSeconds * persist * 0.8f;
             FaceDirection((at - from).normalized);
             return;
         }
@@ -424,10 +449,10 @@ public class RangedWeapon : WeaponBase
             Vector3 from = transform.position;
             Vector3 at = Vector3.Lerp(player != null ? player.position : from, target.transform.position, 0.45f);
             if (weaponData.barrierPooled)   // ★ 2026-11-09 岩壁の護符：HP（一撃×倍率）を持つ壁。大地の守護盾：砕ける時に周りへダメージ
-                BarrierPanel.PlacePooled(this, at, (Vector2)(target.transform.position - at), damage * BlockMultiplier, weaponData.barrierSeconds,
+                BarrierPanel.PlacePooled(this, at, (Vector2)(target.transform.position - at), damage * BlockMultiplier, weaponData.barrierSeconds * EngraveValue(UniqueEffectType.Persist, 1f),
                     weaponData.placedSprites, element, false, weaponData.barrierBreakRate, weaponData.splitSprite);
             else
-            BarrierPanel.Place(this, at, (Vector2)(target.transform.position - at), weaponData.barrierHits, weaponData.barrierSeconds,
+            BarrierPanel.Place(this, at, (Vector2)(target.transform.position - at), weaponData.barrierHits, weaponData.barrierSeconds * EngraveValue(UniqueEffectType.Persist, 1f),
                 weaponData.barrierSprite, element, false);
             FaceDirection((at - from).normalized);
             return;

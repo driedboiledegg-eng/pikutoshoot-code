@@ -39,38 +39,5 @@ public class InscriptionSlotUI : MonoBehaviour
     }
 
     // effectTypeを日本語名に変換
-    string GetEffectName(UniqueEffect effect)
-    {
-        switch (effect.effectType)
-        {
-            case UniqueEffectType.TripleShot:
-                return "3連射";
-            case UniqueEffectType.Penetrate:
-                return "貫通";
-            case UniqueEffectType.Explosion:
-                return "爆発";
-            case UniqueEffectType.Lifesteal:
-                return "吸血";
-            case UniqueEffectType.SlowEnemy:
-                return "鈍足";
-            case UniqueEffectType.DefenseDown:
-                return "防御ダウン";
-            case UniqueEffectType.BulletSizeUp:
-                return "弾サイズUP";
-            case UniqueEffectType.ExtraSlash:
-                return "斬撃+1";
-            case UniqueEffectType.Chain:
-                return "連鎖";
-            case UniqueEffectType.Homing:
-                return "ホーミング";
-            case UniqueEffectType.Bounce:
-                return "跳弾";
-            case UniqueEffectType.Reflect:
-                return "反射";
-            case UniqueEffectType.Boomerang:
-            return "ブーメラン";
-            default:
-                return "なし";
-        }
-    }
+    string GetEffectName(UniqueEffect effect) => effect != null ? Engravings.Name(effect.effectType) : "なし";   // ★ 2026-11-12 名前は Engravings に一本化
 }

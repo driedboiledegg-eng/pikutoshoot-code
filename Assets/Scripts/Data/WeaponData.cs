@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // 武器の等級
@@ -123,6 +124,10 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Header("=== 狙う敵（2026-11-04 武器ごとに決める。プレイヤーは選べない）===")]
     [Tooltip("この武器が射程の中から狙う敵（WeaponTargeting）。遠距離武器の個性。近接・防御は「近い敵」でよい")]
     public TargetPriority targetPriority = TargetPriority.Nearest;
+    // ★ 2026-11-12 刻印の作り直し：この武器に付かない刻印（個性と重なって機能しない物だけ。docs/WEAPON_128_TALLY.md の「付かない刻印」）。
+    //   武器の仕組みの欄（spreadCount など）から自動で外す物は Engravings.Excluded にある。ここは手で足す分
+    [Tooltip("この武器に付かない刻印（個性と重なって機能しない物だけ）")]
+    public List<UniqueEffectType> excludedEngravings = new List<UniqueEffectType>();
     [Tooltip("（防御武器）敵の弾より、敵を先に狙う")]
     public bool enemiesBeforeBullets;
     [Tooltip("（防御武器）防ぐだけ：敵を攻撃しない（弾を消し、近接の一撃を受け止めるだけ）")]

@@ -178,8 +178,15 @@ public class ItemSheet : MonoBehaviour
         HomeKit.KV(content, "攻撃の間隔", $"{cycle:0.0}秒　×{hits}回");
         HomeKit.KV(content, "会心", V($"{cur.criticalRate * 100f:0}%　×{cur.criticalMultiplier:0.#}", $"{next.criticalRate * 100f:0}%　×{next.criticalMultiplier:0.#}", next.criticalRate > cur.criticalRate || next.criticalMultiplier > cur.criticalMultiplier, isMax));
         HomeKit.KV(content, "軌道（通常 → 長押し）", $"{d.defaultRadius:0.0} → {d.altRadius:0.0}");
-        UniqueEffect main = Engravings.EffectiveAt(w, 0);
-        HomeKit.KV(content, "刻印（メイン）", main != null ? Engravings.Label(main) : Engravings.IsOpen(w, 0) ? "空いている" : $"Lv{Engravings.OpenLevel(d.rarity, 0)}で開く");
+        UniqueEffect main = Engravings.EffectiveAt(w, Engravings.MainSlot);
+        // ★ 2026-11-12 メインはまだ開いていなくても、何が付くかを薄く出す
+        HomeKit.KV(content, "刻印（メイン）", main != null ? Engravings.Label(main, d)
+            : Engravings.IsOpen(w, Engravings.MainSlot) ? "空いている"
+            : $"<color=#{HomeKit.Hex(HomeKit.Sub)}><alpha=#99>{Engravings.Name(Engravings.PredictMain(w), d)}（突破{Engravings.OpenLevel(d.rarity, Engravings.MainSlot) - 1}で付く）</color>");
+        UniqueEffect util = Engravings.EffectiveAt(w, Engravings.UtilSlot);
+        if (util != null) HomeKit.KV(content, "刻印（便利）", Engravings.Label(util, d));
+        WeaponRarity eff = Engravings.EffectiveRarity(w);
+        if (eff != d.rarity) HomeKit.KV(content, "今のレアリティ", $"{HomeKit.RarityLabel((int)eff)}（突破で上がった。サブの枠 {Engravings.SubCount(eff)}）");
     }
 
     void DetailWeapon(InventoryItem w, bool isMax)
@@ -220,22 +227,28 @@ public class ItemSheet : MonoBehaviour
             case 2:
                 for (int i = 0; i < Engravings.Slots; i++)
                 {
-                    string where = i == 0 ? "メイン（100%）" : $"サブ{i}（{Engravings.SubRate * 100f:0}%）";
+                    string where = Engravings.SlotCaption(i);
                     UniqueEffect e = Engravings.EffectiveAt(w, i);
-                    string val = !Engravings.IsOpen(w, i) ? $"<color=#{HomeKit.Hex(HomeKit.Sub)}>Lv{Engravings.OpenLevel(d.rarity, i)}で開く</color>"
-                               : e == null ? "空いている" : Engravings.Label(e);
-                    if (i == 0 && e != null && Engravings.IsFavorite(d, e.effectType)) val += $" <color=#{HomeKit.Hex(HomeKit.Gold)}>得意×1.5</color>";
+                    string val;
+                    if (!Engravings.IsOpen(w, i))
+                    {
+                        if (!Engravings.SlotExists(w, i)) val = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>突破でレアリティが上がると増える</color>";
+                        else if (i == Engravings.MainSlot) val = $"<color=#{HomeKit.Hex(HomeKit.Sub)}><alpha=#99>{Engravings.Name(Engravings.PredictMain(w), d)}（突破{Engravings.OpenLevel(d.rarity, i) - 1}で付く）</color>";   // ★ 2026-11-12 メインの予告
+                        else val = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>突破{Engravings.OpenLevel(d.rarity, i) - 1}で開く</color>";
+                    }
+                    else val = e == null ? "空いている" : Engravings.Label(e, d);
+                    if (i == Engravings.MainSlot && e != null && Engravings.IsFavorite(d, e.effectType)) val += $" <color=#{HomeKit.Hex(HomeKit.Gold)}>得意×1.5</color>";
                     HomeKit.KV(content, where, val);
                 }
                 var res = Engravings.ActiveResonances(w);
-                if (res.Count > 0) foreach (var (r, _) in res) HomeKit.Paragraph(content, $"共鳴「{r.name}」　{Engravings.Name(r.main)} × {Engravings.Name(r.sub)}：{r.desc}", 22f, HomeKit.Ink);
-                else HomeKit.Paragraph(content, "共鳴：メインとサブの組み合わせで効き目が増す", 20f, HomeKit.Sub);
+                if (res.Count > 0) foreach (var (r, _) in res) HomeKit.Paragraph(content, $"共鳴「{r.name}」　{Engravings.Name(r.main, d)} × {Engravings.Name(r.sub, d)}：{r.desc}", 22f, HomeKit.Ink);
+                else HomeKit.Paragraph(content, "共鳴：メインと便利・サブの組み合わせで効き目が増す", 20f, HomeKit.Sub);
                 HomeKit.Paragraph(content, $"持っているカケラ {Engravings.TotalFragments}。付け替えは強化タブの「刻印」で", 20f, HomeKit.Sub);
                 break;
             default:
                 Mechanics(d);
                 List<UniqueEffect> eff = Engravings.Effective(w);
-                if (eff != null && eff.Count > 0) { HomeKit.Section(content, "今ついている効き目", "", 40f); foreach (UniqueEffect e in eff) if (e != null) HomeKit.Paragraph(content, $"・{Engravings.Label(e)}　{Engravings.Desc(e.effectType)}", 22f, HomeKit.Ink); }
+                if (eff != null && eff.Count > 0) { HomeKit.Section(content, "今ついている効き目", "", 40f); foreach (UniqueEffect e in eff) if (e != null) HomeKit.Paragraph(content, $"・{Engravings.Label(e, d)}　{Engravings.Desc(e.effectType, d)}", 22f, HomeKit.Ink); }
                 if (d.stealResult != null) HomeKit.KV(content, "敵から奪うと", d.stealResult.weaponName);
                 break;
         }

@@ -67,7 +67,8 @@ public class EngraveTutorial : MonoBehaviour
             Engravings.FillOpenSlots(target);
             if (target.isEquipped) inv.ApplyEquipmentToSlots();
         }
-        int slot = Engravings.OpenSlots(target) >= 2 ? 1 : 0;
+        // ★ 2026-11-12 枠の並び：メイン・便利・サブ。開いているサブがあればサブ、無ければメイン、それも無ければ便利で案内する
+        int slot = Engravings.IsOpen(target, Engravings.SubFirst) ? Engravings.SubFirst : Engravings.IsOpen(target, Engravings.MainSlot) ? Engravings.MainSlot : Engravings.UtilSlot;
         UniqueEffectType type = PickType(target, slot);
         if (type == UniqueEffectType.None) { Destroy(gameObject); yield break; }
         int give = Mathf.Max(0, Engravings.FragmentsToSet - Engravings.FragmentCount(type));
@@ -180,7 +181,7 @@ public class EngraveTutorial : MonoBehaviour
     // その枠に付けられて、まだ付いていない物。サブの枠なら今のメインと共鳴する物を先に
     static UniqueEffectType PickType(InventoryItem item, int slot)
     {
-        List<UniqueEffectType> pool = Engravings.PoolFor(item.weaponData, slot > 0);
+        List<UniqueEffectType> pool = Engravings.PoolFor(item.weaponData, slot);
         pool.RemoveAll(t => Engravings.Has(item, t));
         if (pool.Count == 0) return UniqueEffectType.None;
         if (slot > 0 && item.engravings[0] != null)

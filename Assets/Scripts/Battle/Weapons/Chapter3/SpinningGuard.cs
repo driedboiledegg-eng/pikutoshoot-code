@@ -12,7 +12,7 @@ public class SpinningGuard : MonoBehaviour
     SpriteRenderer sr, hidden;
     System.Action onEnd;
 
-    public static void Place(Vector3 pos, WeaponData data, float damage, WeaponElement element, Vector3 scale, SpriteRenderer hideWhilePlaced, System.Action onEnd)
+    public static void Place(Vector3 pos, WeaponData data, float damage, WeaponElement element, Vector3 scale, SpriteRenderer hideWhilePlaced, System.Action onEnd, float timeMul = 1f)   // ★ 2026-11-12 timeMul：刻印「持続」
     {
         if (data == null) return;
         GameObject g = new GameObject("SpinningGuard");
@@ -21,7 +21,7 @@ public class SpinningGuard : MonoBehaviour
         SpinningGuard s = g.AddComponent<SpinningGuard>();
         s.data = data; s.element = element; s.onEnd = onEnd;
         s.pool = damage * Mathf.Max(1f, data.blockMultiplier); s.unit = Mathf.Max(1f, damage);
-        s.until = Time.time + data.placeGuardSeconds;
+        s.until = Time.time + data.placeGuardSeconds * timeMul;
         s.sr = g.AddComponent<SpriteRenderer>();
         Sprite[] f = data.placedSprites;
         s.sr.sprite = f != null && f.Length > 0 ? f[0] : data.weaponSprite;

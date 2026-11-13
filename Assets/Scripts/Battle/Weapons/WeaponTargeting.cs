@@ -72,7 +72,7 @@ public static class WeaponTargeting
     }
 
     // 遠くから撃つ敵：遠距離の攻撃の武器（弓・投げる鍬や槍など）を持つ敵
-    static bool ShootsFromAfar(GameObject g)
+    public static bool ShootsFromAfar(GameObject g)
     {
         foreach (EnemyWeapon w in g.GetComponentsInChildren<EnemyWeapon>())
             if (w.weaponData != null && w.weaponData.weaponType == WeaponType.Attack) return true;

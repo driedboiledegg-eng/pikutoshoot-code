@@ -70,19 +70,19 @@ public class EngravePicker : MonoBehaviour
         Button eat = card.gameObject.AddComponent<Button>();   // 札の中を押しても閉じない
         eat.transition = Selectable.Transition.None;
 
-        bool main = slot == 0;
-        string where = main ? "メインの枠" : $"サブの枠{slot}";
+        bool main = slot == Engravings.MainSlot;
+        string where = Engravings.SlotName(slot) + "の枠";
         TextMeshProUGUI title = DetailKit.Text(c, $"刻印をつける　<size=70%>{where}</size>", 44f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, true, "Title");
         UITheme.PlaceTopLeft(title.rectTransform, 32f, 22f, 800f, 64f);
 
         // 今付いている物
         UniqueEffect now = item.engravings != null && slot < item.engravings.Length ? item.engravings[slot] : null;
-        string nowText = now != null ? $"今：{Engravings.Label(Engravings.EffectiveAt(item, slot) ?? now)}　<size=75%>（付け替えるとカケラ1個になって戻る）</size>" : "今：空いている";
+        string nowText = now != null ? $"今：{Engravings.Label(Engravings.EffectiveAt(item, slot) ?? now, item.weaponData)}　<size=75%>（付け替えるとカケラ1個になって戻る）</size>" : "今：空いている";
         TextMeshProUGUI nowLabel = DetailKit.Text(c, nowText, 24f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Now");
         nowLabel.enableAutoSizing = true; nowLabel.fontSizeMin = 16f; nowLabel.fontSizeMax = 24f;
         UITheme.PlaceTopLeft(nowLabel.rectTransform, 32f, 90f, 900f, 40f);
         TextMeshProUGUI rule = DetailKit.Text(c, $"同じ刻印のカケラ {Engravings.FragmentsToSet}個で付けられる。カケラは武器の分解・合成の材料で手に入る" +
-            (main ? "。メインは100%の効き目" : $"。サブは{Engravings.SubRate * 100:0}%の効き目"), 22f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Rule");
+            (main ? "。メインは弾・振りの働きを変える（100%）" : slot == Engravings.UtilSlot ? "。便利は使い勝手を変える（100%）" : $"。サブは{Engravings.SubRate * 100:0}%の効き目"), 22f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Rule");
         rule.textWrappingMode = TextWrappingModes.Normal;
         UITheme.PlaceTopLeft(rule.rectTransform, 32f, 132f, 900f, 60f);
 
@@ -126,8 +126,8 @@ public class EngravePicker : MonoBehaviour
     {
         for (int i = list.childCount - 1; i >= 0; i--) Destroy(list.GetChild(i).gameObject);
         rowButtons.Clear();
-        bool main = slot == 0;
-        List<UniqueEffectType> pool = Engravings.PoolFor(item.weaponData, !main);
+        bool main = slot == Engravings.MainSlot;
+        List<UniqueEffectType> pool = Engravings.PoolFor(item.weaponData, slot);
         // カケラの多い順、同じなら得意・共鳴のある物を先に
         pool.Sort((a, b) =>
         {
@@ -141,7 +141,7 @@ public class EngravePicker : MonoBehaviour
     int Score(UniqueEffectType t)
     {
         int s = 0;
-        if (slot == 0 && Engravings.IsFavorite(item.weaponData, t)) s += 2;
+        if (slot == Engravings.MainSlot && Engravings.IsFavorite(item.weaponData, t)) s += 2;
         if (ResonanceFor(t) != null) s += 1;
         return s;
     }
@@ -150,7 +150,7 @@ public class EngravePicker : MonoBehaviour
     Engravings.Resonance ResonanceFor(UniqueEffectType t)
     {
         if (item.engravings == null) return null;
-        if (slot == 0)
+        if (slot == Engravings.MainSlot)
         {
             for (int i = 1; i < Engravings.Slots; i++)
                 if (item.engravings[i] != null)
@@ -160,7 +160,7 @@ public class EngravePicker : MonoBehaviour
                 }
             return null;
         }
-        return item.engravings[0] != null ? Engravings.Find(item.engravings[0].effectType, t) : null;
+        return item.engravings[Engravings.MainSlot] != null ? Engravings.Find(item.engravings[Engravings.MainSlot].effectType, t) : null;
     }
 
     void BuildRow(UniqueEffectType t)
@@ -189,19 +189,20 @@ public class EngravePicker : MonoBehaviour
         }
 
         // 名前と説明
-        string name = $"<b>{Engravings.Name(t)}</b>　<size=70%>{Engravings.Label(Engravings.Default(t))}</size>";
+        string name = $"<b>{Engravings.Name(t, item.weaponData)}</b>　<size=70%>{Engravings.Label(Engravings.Default(t), item.weaponData)}</size>";
         TextMeshProUGUI n = DetailKit.Text(r, name, 28f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, false, "Name");
         n.enableAutoSizing = true; n.fontSizeMin = 18f; n.fontSizeMax = 28f;
         UITheme.PlaceTopLeft(n.rectTransform, 132f, 12f, 560f, 40f);
-        TextMeshProUGUI d = DetailKit.Text(r, Engravings.Desc(t), 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Desc");
+        TextMeshProUGUI d = DetailKit.Text(r, Engravings.Desc(t, item.weaponData), 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Desc");
         d.enableAutoSizing = true; d.fontSizeMin = 14f; d.fontSizeMax = 22f;
         UITheme.PlaceTopLeft(d.rectTransform, 132f, 52f, 560f, 32f);
 
         // 札：得意・共鳴・今付いている
         float px = 132f;
-        if (slot == 0 && Engravings.IsFavorite(item.weaponData, t)) px = Tag(r, "得意 ×1.5", new Color(0.72f, 0.42f, 0.1f), px);
+        if (slot == Engravings.MainSlot && Engravings.IsFavorite(item.weaponData, t)) px = Tag(r, "得意 ×1.5", new Color(0.72f, 0.42f, 0.1f), px);
         Engravings.Resonance res = ResonanceFor(t);
         if (res != null) px = Tag(r, $"共鳴「{res.name}」{res.desc}", new Color(0.55f, 0.4f, 0.1f), px);
+        if (Engravings.IsBloodOnly(t)) px = Tag(r, "血の刻印", new Color(0.6f, 0.15f, 0.2f), px);
         if (isNow) Tag(r, "今の刻印", new Color(0.42f, 0.36f, 0.32f), px);
 
         // 右：カケラの数と「つける」

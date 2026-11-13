@@ -225,6 +225,7 @@ foreach (AccessoryInventoryItem item in
                 // ★ 2026-11-01 刻印
                 Engravings.EnsureRolled(item);
                 wd.engraveInit = item.engraveInit;
+                wd.engraveVer = item.engraveVer;
                 for (int si = 0; si < Engravings.Slots && si < item.engravings.Length; si++)
                 {
                     UniqueEffect e = item.engravings[si];
@@ -482,7 +483,10 @@ public void ApplyLoadedCurrency()
                     if (es != null && es.slot >= 0 && es.slot < Engravings.Slots)
                         item.engravings[es.slot] = new UniqueEffect { effectType = (UniqueEffectType)es.type, effectValue = es.value, duration = es.duration };
             item.engraveInit = true;
-            Engravings.FillOpenSlots(item);   // 強化で開いたのに空の枠があれば埋める
+            item.engraveVer = wd.engraveVer;
+            // ★ 2026-11-12 古い並び（メイン1＋サブ3）は新しい並びに移す。新しい並びは、強化で開いたのに空の枠があれば埋める
+            if (item.engraveVer < Engravings.SaveVersion) Engravings.Migrate(item);
+            else Engravings.FillOpenSlots(item);
         }
         else Engravings.Inherit(item);
     }

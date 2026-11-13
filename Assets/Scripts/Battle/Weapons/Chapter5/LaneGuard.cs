@@ -12,7 +12,7 @@ public class LaneGuard : MonoBehaviour
     SpriteRenderer[] segs;
     System.Action onEnd;
 
-    public static void Place(Vector3 from, Vector2 direction, WeaponData data, float damage, WeaponElement element, Vector3 scale, System.Action onEnd)
+    public static void Place(Vector3 from, Vector2 direction, WeaponData data, float damage, WeaponElement element, Vector3 scale, System.Action onEnd, float timeMul = 1f)   // ★ 2026-11-12 timeMul：刻印「持続」
     {
         if (data == null) return;
         GameObject g = new GameObject("LaneGuard");
@@ -22,7 +22,7 @@ public class LaneGuard : MonoBehaviour
         l.start = from; l.dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
         l.length = data.laneGuardLength;
         l.pool = damage * Mathf.Max(1f, data.blockMultiplier); l.unit = Mathf.Max(1f, damage);
-        l.until = Time.time + data.laneGuardSeconds;
+        l.until = Time.time + data.laneGuardSeconds * timeMul;
         Sprite s = data.placedSprites != null && data.placedSprites.Length > 0 ? data.placedSprites[0] : null;
         if (s != null)
         {

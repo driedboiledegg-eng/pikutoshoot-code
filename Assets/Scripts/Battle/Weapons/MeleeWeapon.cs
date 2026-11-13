@@ -61,6 +61,17 @@ public class MeleeWeapon : WeaponBase
     // ★ バグ修正：WeaponBaseのmaxRadius/orbitSpeedAtMaxRadiusは
     //   近接武器では使われず、代わりにminRadius/orbitSpeedAtMinRadiusが
     //   使われるため、ここでWeaponDataの値を明示的に反映する
+    // ━━━ ★ 2026-11-12 刻印の作り直し（docs/ENGRAVING_PLAN.md）━━━
+    //   余力斬り／余力払い・連鎖・斬撃波・斬撃+1（7割）・空振り返し／払い直し・盾割り・一点集中・先回り・続け払い はここで数える
+    bool anyHitThisAttack;      // この攻撃で1回でも当たった（空振り返し）
+    int missRecoverLeft;        // 払い直し・空振り返しの残り回数
+    float overkillPool;         // 余力斬り：倒して余った攻撃力
+    protected override void OnEngravingsApplied(List<UniqueEffect> list)
+    {
+        float v = EngraveRuntime.Value(list, UniqueEffectType.Intercept, 1f);
+        if (v != 1f) dashSpeed *= v;   // 先回り：弾を迎えに行く速さ
+    }
+
     public override void ApplyWeaponData(WeaponData data, int level)
     {
         base.ApplyWeaponData(data, level);
@@ -123,6 +134,7 @@ public class MeleeWeapon : WeaponBase
     // Firing状態に入った瞬間
     protected override void OnFiringEnter()
     {
+        missRecoverLeft = Mathf.RoundToInt(EngraveValue(UniqueEffectType.MissRecover, 0f));   // ★ 2026-11-12 払い直し（守り）は弾を迎えに行く間に使う
         if (currentTarget != null)
         {
             targetPosition = currentTarget.transform.position;
@@ -165,6 +177,9 @@ public class MeleeWeapon : WeaponBase
         strikeDamage = damage;
         strikeBreakRate = defenseBreakRate;
         strikeCritical = isCritical;
+        anyHitThisAttack = false;
+        overkillPool = 0f;
+        missRecoverLeft = Mathf.RoundToInt(EngraveValue(UniqueEffectType.MissRecover, 0f));
 
         if (weaponData != null)
         {
@@ -176,6 +191,8 @@ public class MeleeWeapon : WeaponBase
                 strikeMaxTargets = lvData.maxTargetCount;
                 strikeMaxBullets = lvData.maxBulletIntercept;
                 strikeMaxDamagePercent = lvData.maxDamagePercent;
+                // ★ 2026-11-12 一点集中：当たる敵を1体に絞り、威力 1.3倍
+                if (EngraveOn(UniqueEffectType.Focus)) { strikeMaxTargets = 1; strikeDamage *= EngraveValue(UniqueEffectType.Focus, 1.3f); }
 
                 foreach (UniqueEffect effect in Engravings)   // ★ 2026-11-01 この1本の刻印
                 {
@@ -202,7 +219,7 @@ public class MeleeWeapon : WeaponBase
         {
             spinGuardPending = false;
             blockingBullet = false;
-            yield return StartCoroutine(SpinGuard(weaponData.spinGuardSeconds));
+            yield return StartCoroutine(SpinGuard(weaponData.spinGuardSeconds * EngraveValue(UniqueEffectType.Persist, 1f)));   // ★ 2026-11-12 刻印「持続」
             FinishAttack(true);
             yield break;
         }
@@ -261,6 +278,15 @@ public class MeleeWeapon : WeaponBase
 
             Strike(i, totalSlashCount);
             yield return new WaitForSeconds(slashInterval);
+        }
+
+        // ★ 2026-11-12 空振り返し：この攻撃で何も当たらなければ、待ちなしでもう一度振る（1回）
+        if (!anyHitThisAttack && weaponType == WeaponType.Attack && missRecoverLeft > 0 && holdSource == null && !blocked)
+        {
+            missRecoverLeft--;
+            SkillFx.Burst(transform.position, 0.2f, 0.9f, new Color(1f, 0.95f, 0.7f, 0.6f), 0.2f, SkillFx.Glow);
+            if (UsesMeleeMotion) yield return StartCoroutine(PlayMotion(totalSlashCount));
+            else Strike(totalSlashCount, totalSlashCount + 1);
         }
 
         transform.localScale = BaseLocalScale;
@@ -539,6 +565,9 @@ public class MeleeWeapon : WeaponBase
         }
 
         perEnemyDamage *= RampDamage;   // ★ 2026-11-02 鎖鋸の重ね
+        // ★ 2026-11-12 斬撃+1／二枚払い：刻印で増えた一振り（元の回数より後の振り）は 7割
+        bool extraSwing = holdSource == null && index >= slashCount && EngraveOn(UniqueEffectType.ExtraSlash);
+        if (extraSwing) perEnemyDamage *= 0.7f;
         // ★ 2026-11-09 聖樹の木剣：払った弾のHPの分だけ、この一振りが重い
         if (weaponData != null && weaponData.blockToPower && holyCharge > 0f && enemyTargets.Count > 0 && holdSource == null)
         {
@@ -592,11 +621,23 @@ public class MeleeWeapon : WeaponBase
                 strikeToThis *= weaponData.backstabBonus;
                 SkillParticles.Burst(enemyPos, new Color(0.7f, 1f, 0.6f, 1f), 4, 2f, 0.2f, 0.06f);
             }
+            // ★ 2026-11-12 刻印：初撃・止め・対弾はこの敵にだけ。盾割り：相手の盾に対して2倍で削り、抜けた分は半分
+            if (holdSource == null) strikeToThis *= EngraveRuntime.HitMul(Engravings, enemy);
+            float shieldBreak = holdSource == null ? EngraveValue(UniqueEffectType.ShieldBreak, 1f) : 1f;
+            float hpBefore = enemy.GetCurrentHP();
             // ★ 相手の盾が受け止める（2026-10-23。MeleeParry）。全部消されたら当たらない
-            float dealt = weaponType == WeaponType.Attack ? MeleeParry.DefendEnemy(enemy, center, strikeToThis) : strikeToThis;
+            float dealt = weaponType == WeaponType.Attack
+                ? (shieldBreak > 1f ? MeleeParry.DefendEnemy(enemy, center, strikeToThis * shieldBreak) / shieldBreak : MeleeParry.DefendEnemy(enemy, center, strikeToThis))
+                : strikeToThis;
             if (dealt <= 0f) continue;
             enemy.TakeDamage(
                 dealt, strikeBreakRate, strikeCritical, element);
+            anyHitThisAttack = true;
+            if (holdSource == null)
+            {
+                EngraveRuntime.OnHit(Engravings, weaponData, this, enemy, dealt, enemyPos);   // ★ 魔力の吸収・金運・血の昂り・血の回収
+                if (enemy.IsDeadNow && EngraveOn(UniqueEffectType.Overkill)) overkillPool += Mathf.Max(0f, dealt - hpBefore);   // ★ 余力斬り
+            }
             // ★ 2026-11-09 魂縛の鎖：斬った2体を繋ぐ。救世の血剣：残りHPが自分より少なければ倒す
             if (weaponData != null && holdSource == null && !enemy.isObjective)
             {
@@ -658,6 +699,55 @@ public class MeleeWeapon : WeaponBase
                     Quaternion.identity);
         }
 
+        // ★ 2026-11-12 刻印：余力斬り（余った分を届く範囲の次の敵へ）・連鎖（近くの敵1体へ5割の斬撃）・斬撃波（前方へ3割）
+        if (holdSource == null && weaponType == WeaponType.Attack && enemyTargets.Count > 0)
+        {
+            if (overkillPool > 1f)
+            {
+                EnemyController next = NearestEnemyExcept(center, strikeRadius * 1.6f, enemyTargets);
+                if (next != null)
+                {
+                    next.TakeDamage(overkillPool, strikeBreakRate, false, element);
+                    anyHitThisAttack = true;
+                    MeleeImpactEffect.PlaySlash(next.transform.position + new Vector3(0f, 0.15f, 0f), next.transform.position - center, element, false);
+                }
+                overkillPool = 0f;
+            }
+            UniqueEffect ch = EngraveRuntime.Get(Engravings, UniqueEffectType.Chain);
+            if (ch != null)
+            {
+                EnemyController next = NearestEnemyExcept(enemyTargets[0].transform.position, 3f, enemyTargets);
+                if (next != null)
+                {
+                    next.TakeDamage(perEnemyDamage * Mathf.Clamp01(ch.duration), strikeBreakRate, false, element);
+                    SkillFx.Burst(next.transform.position, 0.2f, 1f, new Color(0.9f, 1f, 0.8f, 0.7f), 0.2f, SkillFx.Glow);
+                    MeleeImpactEffect.PlaySlash(next.transform.position + new Vector3(0f, 0.15f, 0f), next.transform.position - enemyTargets[0].transform.position, element, false);
+                }
+            }
+        }
+        if (holdSource == null && weaponType == WeaponType.Attack)
+        {
+            float wave = EngraveValue(UniqueEffectType.SlashWave, 0f);
+            if (wave > 0f && player != null)
+            {
+                Vector2 fwd = ((Vector2)(center - player.position)).normalized;
+                if (fwd.sqrMagnitude < 0.01f) fwd = Vector2.up;
+                int n = 0;
+                foreach (EnemyController e in new System.Collections.Generic.List<EnemyController>(EnemyController.Active))
+                {
+                    if (e == null || e.IsDeadNow || e.IsCharmed || enemyTargets.Contains(e)) continue;
+                    Vector2 d = e.transform.position - center;
+                    float along = Vector2.Dot(d, fwd), across = Mathf.Abs(Vector2.Dot(d, new Vector2(-fwd.y, fwd.x)));
+                    if (along < 0f || along > 3.5f || across > 0.8f) continue;
+                    e.TakeDamage(strikeDamage * wave, strikeBreakRate, false, element);
+                    anyHitThisAttack = true;
+                    n++;
+                }
+                SkillFx.Burst(center + (Vector3)(fwd * 1.5f), 0.25f, 1.6f, new Color(1f, 1f, 0.9f, 0.5f), 0.2f, SkillFx.Glow);
+                if (n > 0) GameLog.Verbose($"斬撃波 {n}体");
+            }
+        }
+
         // ★ 2026-10-30 大地砕き：叩いた所に地割れ。王家の戦旗：1回目の突きで旗を立てる
         if (weaponData != null && holdSource == null && weaponType == WeaponType.Attack)
         {
@@ -679,18 +769,42 @@ public class MeleeWeapon : WeaponBase
                     transform.lossyScale * 1.3f, true);
         }
 
-        // ★ 敵弾への迎撃数を制限
+        // ★ 敵弾への迎撃数を制限（★ 2026-11-12 余力払い・続け払いのため、数の上限で外した弾を覚えておく）
+        System.Collections.Generic.List<WeaponProjectile> allBullets = bulletTargets;
         bulletTargets = DamageDistributionHelper
             .LimitTargets(bulletTargets, strikeMaxBullets);
+        System.Collections.Generic.List<WeaponProjectile> spareBullets = new System.Collections.Generic.List<WeaponProjectile>();
+        foreach (WeaponProjectile b in allBullets) if (!bulletTargets.Contains(b)) spareBullets.Add(b);
 
         // ★ ダメージを分配して迎撃
         float perBulletDamage =
             DamageDistributionHelper.CalculatePerTargetDamage(
                 strikeDamage, bulletTargets.Count, strikeMaxDamagePercent);
+        if (extraSwing) perBulletDamage *= 0.7f;   // ★ 二枚払い
 
+        float leftover = 0f;
         foreach (WeaponProjectile proj in bulletTargets)
         {
-            HandleBulletIntercept(proj, perBulletDamage);
+            leftover += HandleBulletIntercept(proj, perBulletDamage);
+        }
+        if (bulletTargets.Count > 0) anyHitThisAttack = true;
+        // ★ 2026-11-12 余力払い：余った防ぐ力で、数の上限で外した弾も消す。続け払い：余った力で近くの別の弾へもう一振り（1つ）
+        if (leftover > 0.5f && holdSource == null && weaponType == WeaponType.Defense && (EngraveOn(UniqueEffectType.Overkill) || EngraveOn(UniqueEffectType.ChainBlock)))
+        {
+            bool one = !EngraveOn(UniqueEffectType.Overkill);
+            if (spareBullets.Count == 0 && one)
+            {
+                foreach (WeaponProjectile b in WeaponProjectile.Active)
+                    if (b != null && b.isEnemyProjectile && !bulletTargets.Contains(b) && Vector2.Distance(b.transform.position, center) <= strikeRadius * 2.2f) { spareBullets.Add(b); break; }
+            }
+            foreach (WeaponProjectile b in spareBullets)
+            {
+                if (b == null || leftover <= 0.5f) break;
+                float use = leftover;
+                leftover = HandleBulletIntercept(b, use);
+                SkillFx.Burst(b.transform.position, 0.2f, 0.9f, new Color(0.9f, 1f, 0.8f, 0.6f), 0.2f, SkillFx.Glow);
+                if (one) break;
+            }
         }
 
         GameLog.Verbose($"⚔️ 斬撃 {index + 1}/{total}！ " +
@@ -852,15 +966,16 @@ public class MeleeWeapon : WeaponBase
             Color.Lerp(Color.white, GetElementBaseColor(), 0.3f), 0.12f, layer, order);
     }
 
-    // 1個の弾を迎撃する処理（分配後のダメージを使う）
-    void HandleBulletIntercept(
+    // 1個の弾を迎撃する処理（分配後のダメージを使う）。★ 2026-11-12 消して余った防ぐ力（一撃の単位）を返す
+    float HandleBulletIntercept(
         WeaponProjectile proj, float myDamage)
     {
+        if (proj == null) return 0f;
         CollisionResult result =
             WeaponAttributeSystem.GetResult(
                 proj.element, element, weaponType);
 
-        if (result != CollisionResult.Cancel) return;
+        if (result != CollisionResult.Cancel) return 0f;
 
         float myEffectiveHP = myDamage * BlockMultiplier;   // 2026-10-26 武器ごとの倍率
         float projHP = proj.projectileHP;
@@ -884,7 +999,7 @@ public class MeleeWeapon : WeaponBase
         // ★ 2026-11-09 月影の魔盾：弾を影に沈めて削る（ここで預かる）
         if (weaponData != null && weaponData.shadowSinkSeconds > 0f && holdSource == null)
         {
-            if (ShadowPool.Sink(this, weaponData, proj, myEffectiveHP, element)) return;
+            if (ShadowPool.Sink(this, weaponData, proj, myEffectiveHP, element)) return 0f;
         }
         // ★ 2026-11-09 不滅の血盾：足りない分をHPで払って必ず消す（弾HP100につき最大HPの1%）
         if (weaponData != null && weaponData.payShortfall && holdSource == null && myEffectiveHP < projHP && player != null)
@@ -898,8 +1013,11 @@ public class MeleeWeapon : WeaponBase
                 myEffectiveHP = projHP;
             }
         }
+        float leftover = 0f;
         if (myEffectiveHP >= projHP)
         {
+            leftover = (myEffectiveHP - projHP) / BlockMultiplier;
+            if (holdSource == null) EngraveRuntime.OnBlockWin(Engravings, weaponData, proj, projHP, proj.transform.position);   // ★ 2026-11-12 守りの刻印
             // ★ 2026-11-09 聖樹の木剣：払った弾のHPを次の一振りに乗せる。消すたび bloodCost
             if (weaponData != null && weaponData.blockToPower && holdSource == null)
             {
@@ -941,9 +1059,23 @@ public class MeleeWeapon : WeaponBase
         }
         else
         {
-            proj.projectileHP -= myDamage;
+            proj.projectileHP -= myEffectiveHP / BlockMultiplier;
             GameLog.Verbose($"⚔️ 弾HP残り：{proj.projectileHP}");
         }
+        return leftover;
+    }
+
+    // ★ 2026-11-12 近くの敵（除く物以外）
+    static EnemyController NearestEnemyExcept(Vector3 from, float range, System.Collections.Generic.List<EnemyController> except)
+    {
+        EnemyController best = null; float bestD = range;
+        foreach (EnemyController e in EnemyController.Active)
+        {
+            if (e == null || e.IsDeadNow || e.IsCharmed || (except != null && except.Contains(e))) continue;
+            float d = Vector2.Distance(from, e.transform.position);
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        return best;
     }
 
     // ★ 2026-10-26：近接の刻印を、当たった敵に（鈍足・防御ダウン）、自分に（吸血）
@@ -980,6 +1112,13 @@ public class MeleeWeapon : WeaponBase
         DropReflectedTarget();   // ★ ほかの武器が反射した弾は追わない
         if (currentTarget == null)
         {
+            // ★ 2026-11-12 払い直し：取り逃がしたら、1回だけ次の弾へ向き直る
+            if (weaponType == WeaponType.Defense && missRecoverLeft > 0 && holdSource == null)
+            {
+                missRecoverLeft--;
+                currentTarget = FindIncomingBullet();
+                if (currentTarget != null) { SkillFx.Burst(transform.position, 0.2f, 0.8f, new Color(1f, 0.95f, 0.7f, 0.6f), 0.2f, SkillFx.Glow); return; }
+            }
             // 目標を見失ったら帰還
             ForceReturnToOrbit();
             return;

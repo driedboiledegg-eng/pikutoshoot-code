@@ -15,6 +15,7 @@ public class InventoryItem
     // ★ 2026-11-01 刻印：この1本に付いている物（0＝メイン、1〜3＝サブ。null＝空か、まだ開いていない枠）。Engravings
     public UniqueEffect[] engravings = new UniqueEffect[Engravings.Slots];
     public bool engraveInit;   // 刻印を決めたか（false の古いセーブは、元のデータの刻印を引き継ぐ）
+    public int engraveVer = Engravings.SaveVersion;   // ★ 2026-11-12 枠の並びの版（1＝メイン1＋サブ3、2＝メイン・便利・サブ3）。古い並びは Engravings.Migrate で移す
 
     public InventoryItem(WeaponData data, int lv = 1)
     {

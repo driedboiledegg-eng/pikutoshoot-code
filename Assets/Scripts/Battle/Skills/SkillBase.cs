@@ -241,7 +241,7 @@ public abstract class SkillBase : MonoBehaviour
 
         if (isOnCooldown)
         {
-            cooldownTimer -= Time.deltaTime;
+            cooldownTimer -= Time.deltaTime * EngraveRuntime.CastSpeed;   // ★ 2026-11-12 刻印「詠唱の加速」
             if (cooldownTimer <= 0f)
             {
                 cooldownTimer = 0f;

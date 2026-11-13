@@ -167,6 +167,14 @@ public class WeaponProjectile : MonoBehaviour
     [HideInInspector] public bool ignoreBullets;             // ★ 2026-11-09 弾同士の当たりを無視（流星の魔導書・血星の護符の撃ち返し）
     [HideInInspector] public EnemyController ignoreEnemy;    // ★ 2026-11-09 星屑の破片：割れた元の敵には当たらない
     bool fragmentChild, trailInit;                           // ★ 2026-11-09 星屑の礫・彗星の杖
+    // ★ 2026-11-12 刻印の作り直し：狙い直し・追い消し（1回）、追い撃ちの子弾、守りの連鎖（1回）、粘り（1回）、静止（遅くなる）
+    bool retargeted, chainedGuard, tenacityUsed;
+    [HideInInspector] public bool followChild;
+    float slowUntil, slowMul = 1f;
+    float SpeedMul => Time.time < slowUntil ? slowMul : 1f;
+    public void Slow(float mul, float seconds) { slowMul = Mathf.Min(mul, Time.time < slowUntil ? slowMul : 1f); slowUntil = Time.time + seconds; }
+    WeaponBase launcherWeapon; bool launcherLooked;
+    WeaponBase LauncherWeapon { get { if (!launcherLooked) { launcherLooked = true; launcherWeapon = launcherTransform != null ? launcherTransform.GetComponent<WeaponBase>() : null; } return launcherWeapon; } }
     Vector3 lastTrailPos;
     [HideInInspector] public SpriteRenderer hiddenLauncher;  // ★ 飛んでいる間隠している武器本体（消える時に戻す）
     private List<GameObject> hitEnemies = new List<GameObject>();
@@ -505,7 +513,7 @@ public class WeaponProjectile : MonoBehaviour
             }
         }
 
-        float step = speed * Time.deltaTime;
+        float step = speed * SpeedMul * Time.deltaTime;   // ★ 2026-11-12 静止で遅くなる
         step *= Chapter4Field.BulletSpeedScale(isEnemyProjectile);   // ★ 2026-11-02 吹雪の帳
         transform.position += (Vector3)moveDirection * step;
         // ★ 2026-11-09 彗星の杖：通り道に尾を残す
@@ -536,6 +544,7 @@ public class WeaponProjectile : MonoBehaviour
             }
             else if (!isBoomerang)
             {
+                if (TryRetarget()) return;   // ★ 2026-11-12 狙い直し・追い消し
                 ExpireUnhit();   // ★ 2026-11-08 外れた弾（鉱石の杖は柱になる）
                 return;
             }
@@ -636,10 +645,27 @@ public class WeaponProjectile : MonoBehaviour
                 }
                 if (source != null && source.stunOnHit > 0f && !isEnemyProjectile && !enemy.isObjective && source.moveType == WeaponMoveType.Ranged)
                     SkillEffects.Stun(enemy, source.stunOnHit);
+                // ★ 2026-11-12 刻印：初撃・止め・対弾はこの敵にだけ掛ける。貫通の持ち越しのために当てる前のHPを覚える
+                float hpBefore = enemy.GetCurrentHP();
+                float keepHit = perHitDamage;
+                if (!isEnemyProjectile) perHitDamage *= EngraveRuntime.HitMul(uniqueEffects, enemy);
                 enemy.TakeDamage(
                     perHitDamage, defenseBreakRate, isCritical, element);
                 if (enemy != null) enemy.releaseShotHit = false;
                 ApplyEffectsToEnemy(enemy);
+                if (!isEnemyProjectile)
+                {
+                    EngraveRuntime.OnHit(uniqueEffects, source, LauncherWeapon, enemy, perHitDamage, transform.position);
+                    if (!followChild && !enemy.IsDeadNow && HasEffect(UniqueEffectType.FollowShot)) StartCoroutine(FollowShot(enemy, perHitDamage * GetEffectValue(UniqueEffectType.FollowShot, 0.3f)));
+                    // 貫通（刻印）：倒した時だけ、余った攻撃力を持ち越して進む。倒せなければ止まる（forcePenetrate は今まで通り全部貫く）
+                    if (isPenetrating && !forcePenetrate && HasEffect(UniqueEffectType.Penetrate))
+                    {
+                        float left = enemy.IsDeadNow ? perHitDamage - Mathf.Max(0f, hpBefore) : 0f;
+                        if (left > 1f) { perHitDamage = left; damage = left; keepHit = left; }
+                        else { if (isCritical) HitEffectManager.PlayCriticalHit(transform.position); else HitEffectManager.PlayNormalHit(transform.position); currentHitCount++; Destroy(gameObject); return; }
+                    }
+                }
+                perHitDamage = keepHit;
                 HitFeedback(enemy);   // ★ 2026-10-26 当たった手応え
                 if (source != null) Chapter2Hits.OnProjectileHitEnemy(source, enemy);   // ★ 2026-11-08 2章 森枝の杖
                 if (!isEnemyProjectile) BattleEvents.RaiseEnemyHitByPlayer(source, enemy);   // ★ 2026-11-08 結晶の杖が数える
@@ -828,7 +854,10 @@ public class WeaponProjectile : MonoBehaviour
     void HandleCancel(WeaponProjectile attacker,
                   WeaponProjectile defender)
 {
-    float atkHP = attacker.projectileHP;
+    // ★ 2026-11-12 盾砕き：敵の守りの弾と削り合う時だけ、弾の力を倍率（2倍）で数える。抜けて残った分は倍率で割って元に戻す
+    float breakMul = !attacker.isEnemyProjectile && defender.isEnemyProjectile ? Mathf.Max(1f, attacker.GetEffectValue(UniqueEffectType.ShieldBreak, 1f)) : 1f;
+    float atkHP = attacker.projectileHP * breakMul;
+    float atkHPBefore = attacker.projectileHP;
 
     bool isDefenseType =
         defender.weaponType == WeaponType.Defense;
@@ -854,8 +883,16 @@ public class WeaponProjectile : MonoBehaviour
         HitEffectManager.PlayClashEffect(defender.transform.position);
 
         // 攻撃が上回る → 防御弾消滅・攻撃弾HP減少
-        attacker.projectileHP -= defEffectiveHP;
-        ProjectileFall.Drop(defender, attacker.transform.position);   // ★ 2026-10-26 はじかれて回って落ちる
+        attacker.projectileHP = (atkHP - defEffectiveHP) / breakMul;
+        if (breakMul > 1f && atkHPBefore > 0f) attacker.perHitDamage *= Mathf.Clamp01(attacker.projectileHP / atkHPBefore);   // ★ 盾砕き：抜けた分は半分
+        // ★ 2026-11-12 粘り：守りの弾がHPを使い切る時、1回だけ HP3割で持ちこたえる
+        if (!defender.isEnemyProjectile && !defender.tenacityUsed && defender.HasEffect(UniqueEffectType.Tenacity))
+        {
+            defender.tenacityUsed = true;
+            defender.projectileHP = Mathf.Max(1f, defender.damage * defender.GetEffectValue(UniqueEffectType.Tenacity, 0.3f));
+            SkillFx.Burst(defender.transform.position, 0.25f, 1.2f, new Color(0.8f, 0.9f, 1f, 0.7f), 0.25f, SkillFx.Glow);
+        }
+        else ProjectileFall.Drop(defender, attacker.transform.position);   // ★ 2026-10-26 はじかれて回って落ちる
 
         if (attacker.projectileHP <= 0)
             ProjectileFall.Drop(attacker, defender.transform.position);   // 相打ち：両方落ちる
@@ -868,6 +905,24 @@ public class WeaponProjectile : MonoBehaviour
         defender.projectileHP -= hpReduction;
 
         GameLog.Verbose($"🛡️ 防弾残りHP：{defender.projectileHP}");
+        // ★ 2026-11-12 守りの刻印（消した時）：癒しの守り・守りの吸収・血の盟約・報復・静止・反発・返礼・連防。喰らい：消した弾のHPの3割を足す。連鎖：残りで次の弾へ
+        if (!defender.isEnemyProjectile && defender.uniqueEffects != null)
+        {
+            EngraveRuntime.OnBlockWin(defender.uniqueEffects, defender.source, attacker, atkHPBefore, defender.transform.position);
+            float dev = defender.GetEffectValue(UniqueEffectType.Devour, 0f);
+            if (dev > 0f) defender.projectileHP += hpReduction * dev;
+            if (!defender.chainedGuard && defender.projectileHP > 0f && defender.HasEffect(UniqueEffectType.Chain))
+            {
+                WeaponProjectile next = defender.FindNearestEnemyBullet(attacker, 5f);
+                if (next != null)
+                {
+                    defender.chainedGuard = true;
+                    defender.traveledDistance = 0f;
+                    defender.Steer(next.transform.position - defender.transform.position, 1000f);
+                    SkillFx.Burst(defender.transform.position, 0.2f, 1f, new Color(0.9f, 1f, 0.8f, 0.6f), 0.2f, SkillFx.Glow);
+                }
+            }
+        }
 
         // 反射チェック
         // ★ 2026-11-09 賢聖の血典：消した弾を撃った敵は silenceSeconds、次を撃てない。消すたび bloodCost を払う
@@ -1138,6 +1193,69 @@ bool CheckReflect(WeaponProjectile proj)
         foreach (UniqueEffect e in uniqueEffects)
             if (e.effectType == type) return true;
         return false;
+    }
+
+    // ★ 2026-11-12 刻印の値（無ければ def）
+    public float GetEffectValue(UniqueEffectType type, float def)
+    {
+        if (uniqueEffects == null) return def;
+        foreach (UniqueEffect e in uniqueEffects) if (e != null && e.effectType == type) return e.effectValue;
+        return def;
+    }
+
+    // 近くの敵の弾（守りの連鎖・追い消し用）。exclude 以外で、消せる属性の物
+    public WeaponProjectile FindNearestEnemyBullet(WeaponProjectile exclude, float range)
+    {
+        WeaponProjectile best = null; float bestD = range;
+        foreach (WeaponProjectile p in Active)
+        {
+            if (p == null || p == exclude || p == this || !p.isEnemyProjectile) continue;
+            if (WeaponAttributeSystem.GetResult(p.element, element, weaponType) != CollisionResult.Cancel) continue;
+            float d = Vector2.Distance(transform.position, p.transform.position);
+            if (d < bestD) { bestD = d; best = p; }
+        }
+        return best;
+    }
+
+    // ★ 2026-11-12 狙い直し（攻撃：いちばん近い敵へ）・追い消し（守り：近くの別の弾へ）。外した弾が射程の終わりで1回だけ向き直り、残りの距離を飛ぶ
+    bool TryRetarget()
+    {
+        if (retargeted || isEnemyProjectile || hitEnemies.Count > 0 || !HasEffect(UniqueEffectType.Retarget)) return false;
+        Vector3 to;
+        if (weaponType == WeaponType.Defense)
+        {
+            WeaponProjectile b = FindNearestEnemyBullet(null, 6f);
+            if (b == null) return false;
+            to = b.transform.position;
+        }
+        else
+        {
+            Transform t = FindNearestEnemyTransform();
+            if (t == null) return false;
+            to = t.position;
+            if (isHoming) homingTarget = t;
+        }
+        retargeted = true;
+        traveledDistance = Mathf.Max(0f, maxDistance * 0.4f);   // 残り6割の距離だけ飛ぶ
+        Steer(to - transform.position, 1000f);
+        SkillFx.Burst(transform.position, 0.2f, 0.9f, new Color(1f, 0.95f, 0.7f, 0.6f), 0.2f, SkillFx.Glow);
+        return true;
+    }
+
+    // ★ 2026-11-12 追い撃ち：当てた直後、同じ敵へ小さな弾を1発（この弾の絵のまま小さく。刻印は引き継がない）
+    IEnumerator FollowShot(EnemyController enemy, float dmg)
+    {
+        yield return new WaitForSeconds(0.08f);
+        if (enemy == null || enemy.IsDeadNow) yield break;
+        Vector3 from = enemy.transform.position - (Vector3)(moveDirection * 1.2f);
+        GameObject g = Instantiate(gameObject, from, Quaternion.identity);
+        WeaponProjectile wp = g.GetComponent<WeaponProjectile>();
+        if (wp == null) { Destroy(g); yield break; }
+        wp.element = element; wp.weaponType = weaponType; wp.isEnemyProjectile = false;
+        wp.uniqueEffects = new List<UniqueEffect>(); wp.followChild = true; wp.source = source; wp.launcherTransform = launcherTransform;
+        wp.maxDistance = 4f; wp.blockMultiplier = blockMultiplier; wp.hitFeel = 0.3f;
+        g.transform.localScale = transform.localScale * 0.6f;
+        wp.Launch(enemy.transform.position - from, dmg, 0f, Mathf.Max(6f, speed));
     }
 
     Transform FindNearestEnemyTransform()

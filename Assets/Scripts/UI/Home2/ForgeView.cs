@@ -327,9 +327,13 @@ public class ForgeView : HomeScreen
             Image box = HomeKit.Box(row, open ? HomeKit.Card : new Color(0f, 0f, 0f, 0.1f), "EngraveSlot" + i, true);
             HomeKit.Size(box, -1f, 120f, 1f);
             if (open && e != null) HomeKit.Outline(box.transform, HomeKit.Gold, "Edge");
-            TextMeshProUGUI h = HomeKit.Text(box.transform, i == 0 ? "メイン 100%" : $"サブ{i} {Engravings.SubRate * 100f:0}%", 18f, HomeKit.Sub, TextAlignmentOptions.Center, "Head");
+            TextMeshProUGUI h = HomeKit.Text(box.transform, Engravings.SlotCaption(i), 16f, HomeKit.Sub, TextAlignmentOptions.Center, "Head");
             HomeKit.Top(h.rectTransform, 6f, 24f, 4f, 4f);
-            string body = !open ? $"突破{Engravings.OpenLevel(w.weaponData.rarity, i) - 1}で開く" : e == null ? "空き\n押して付ける" : Engravings.Label(e);
+            // ★ 2026-11-12 メインはまだ開いていなくても、何が付くかを薄く出す。無い枠（サブ2・3）は「突破で増える」
+            string body = !open ? (!Engravings.SlotExists(w, i) ? "突破で\n増える"
+                                   : i == Engravings.MainSlot ? $"<alpha=#88>{Engravings.Name(Engravings.PredictMain(w), w.weaponData)}\n突破{Engravings.OpenLevel(w.weaponData.rarity, i) - 1}で付く"
+                                   : $"突破{Engravings.OpenLevel(w.weaponData.rarity, i) - 1}で開く")
+                        : e == null ? "空き\n押して付ける" : Engravings.Label(e, w.weaponData);
             TextMeshProUGUI b = HomeKit.Text(box.transform, body, 18f, open ? HomeKit.Ink : HomeKit.Sub, TextAlignmentOptions.Center, "Body", open && e != null, true);
             HomeKit.Fill(b.rectTransform, 6f, 32f, 6f, 6f);
             Button btn = box.gameObject.AddComponent<Button>(); btn.targetGraphic = box; btn.transition = Selectable.Transition.ColorTint;
@@ -342,7 +346,7 @@ public class ForgeView : HomeScreen
             engraveSlots.Add(box.rectTransform);
         }
         var res = Engravings.ActiveResonances(w);
-        string resText = res.Count > 0 ? $"共鳴「{res[0].r.name}」：{res[0].r.desc}" : "共鳴：メインとサブの組み合わせで効き目が増す";
+        string resText = res.Count > 0 ? $"共鳴「{res[0].r.name}」：{res[0].r.desc}" : "共鳴：メインと便利・サブの組み合わせで効き目が増す";
         TextMeshProUGUI rt = HomeKit.Text(panel, resText + $"　　カケラ {Engravings.TotalFragments}", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Res");
         HomeKit.TL(rt.rectTransform, 0f, 128f, 920f, 28f);
     }

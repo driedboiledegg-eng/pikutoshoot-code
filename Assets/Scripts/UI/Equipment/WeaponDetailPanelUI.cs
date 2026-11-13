@@ -875,22 +875,23 @@ public class WeaponDetailPanelUI : MonoBehaviour
         area.name = "Engravings";
         engraveSlots.Clear();
 
-        int open = Engravings.OpenSlots(currentItem);
         List<UniqueEffectType> fav = Engravings.Favorites(data);
         for (int i = 0; i < Engravings.Slots; i++)
         {
-            bool main = i == 0;
+            bool main = i == Engravings.MainSlot;
             float size = main ? MainSize : SubSize;
-            bool isOpen = i < open;
+            bool isOpen = Engravings.IsOpen(currentItem, i);   // ★ 2026-11-12 枠ごとに判定（メイン・便利・サブ3）
+            bool exists = Engravings.SlotExists(currentItem, i);
             UniqueEffect e = currentItem.engravings != null && i < currentItem.engravings.Length ? currentItem.engravings[i] : null;
             int at = Engravings.OpenLevel(data.rarity, i);
-            bool isNext = !isOpen && at == lv + 1;
+            bool isNext = !isOpen && exists && at == lv + 1;
+            UniqueEffectType predicted = main && !isOpen ? Engravings.PredictMain(currentItem) : UniqueEffectType.None;   // メインの予告
 
             RectTransform slot = CreateRect("EngraveSlot" + i, area);
             slot.anchorMin = slot.anchorMax = new Vector2(0f, 1f);
             slot.pivot = new Vector2(0.5f, 1f);
             slot.sizeDelta = new Vector2(size, size);
-            float x = main ? 30f + MainSize * 0.5f : 60f + MainSize + 36f + (i - 1) * (SubSize + 44f) + SubSize * 0.5f;
+            float x = main ? 30f + MainSize * 0.5f : 40f + MainSize + 30f + (i - 1) * (SubSize + 36f) + SubSize * 0.5f;
             slot.anchoredPosition = new Vector2(x, main ? -22f : -22f - (MainSize - SubSize) * 0.5f);
             engraveSlots.Add(slot);
 
@@ -916,19 +917,21 @@ public class WeaponDetailPanelUI : MonoBehaviour
             else { disc.sprite = GeneratedSprites.Circle; disc.color = isOpen ? new Color(0.93f, 0.86f, 0.72f) : new Color(0.75f, 0.71f, 0.66f); }
             Stretch(disc.rectTransform, 0f, 0f, 0f, 0f);
 
-            if (e != null)
+            if (e != null || predicted != UniqueEffectType.None)
             {
-                Sprite gem = UIArt.Get("Gems/" + ItemCardView.GemFor(e.effectType));
+                UniqueEffectType shown = e != null ? e.effectType : predicted;
+                Sprite gem = UIArt.Get("Gems/" + ItemCardView.GemFor(shown));
                 if (gem != null)
                 {
                     Image g = UIArt.Icon(disc.rectTransform, gem, "Gem");
                     g.preserveAspect = true;
                     g.raycastTarget = false;
+                    if (e == null) g.color = new Color(1f, 1f, 1f, 0.35f);   // ★ 2026-11-12 まだ付いていないメインは薄く
                     Stretch(g.rectTransform, size * 0.2f, size * 0.2f, size * 0.2f, size * 0.2f);
                 }
                 else
                 {
-                    TextMeshProUGUI t = CreateText(disc.rectTransform, Engravings.Name(e.effectType), 20f, textColor, TextAlignmentOptions.Center);
+                    TextMeshProUGUI t = CreateText(disc.rectTransform, Engravings.Name(shown, data), 20f, e == null ? new Color(textColor.r, textColor.g, textColor.b, 0.4f) : textColor, TextAlignmentOptions.Center);
                     t.enableAutoSizing = true; t.fontSizeMin = 12f; t.fontSizeMax = 20f;
                     Stretch(t.rectTransform, 8f, 8f, 8f, 8f);
                 }
@@ -941,9 +944,9 @@ public class WeaponDetailPanelUI : MonoBehaviour
             }
 
             // 下の札：メイン／サブ、まだの枠は「LvN」（次の強化で開く物は「次」）、得意な物は「得意」
-            string tag = main ? "メイン" : "サブ";
-            Color tagBg = main ? CardGoldDark : new Color(0.42f, 0.36f, 0.32f);
-            if (!isOpen) { tag = isNext ? "次" : $"Lv{at}"; tagBg = isNext ? improvedStatColor : new Color(0.42f, 0.36f, 0.32f); }
+            string tag = main ? "メイン" : i == Engravings.UtilSlot ? "便利" : "サブ";
+            Color tagBg = main ? CardGoldDark : i == Engravings.UtilSlot ? new Color(0.25f, 0.5f, 0.35f) : new Color(0.42f, 0.36f, 0.32f);
+            if (!isOpen) { tag = !exists ? "突破で" : isNext ? "次" : $"突破{at - 1}"; tagBg = isNext ? improvedStatColor : new Color(0.42f, 0.36f, 0.32f); }
             else if (main && e != null && fav.Contains(e.effectType)) { tag = "得意 ×1.5"; tagBg = new Color(0.72f, 0.42f, 0.1f); }
             RectTransform pill = DetailKit.Pill(slot, tag, tagBg, Color.white, 34f, 20f);
             pill.anchorMin = pill.anchorMax = new Vector2(0.5f, 0f);
@@ -973,14 +976,14 @@ public class WeaponDetailPanelUI : MonoBehaviour
         float ry = -(MainSize + 50f);
         if (resonances.Count == 0)
         {
-            TextMeshProUGUI none = CreateText(area, canSwap ? "共鳴：メインとサブの組み合わせで効き目が増す（長押しで調べる）" : "刻印は強化すると開く。付け替えは2章を進めると使える", 20f, CardSub, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI none = CreateText(area, canSwap ? "共鳴：メインと便利・サブの組み合わせで効き目が増す（長押しで調べる）" : "刻印は限界突破で開く。付け替えは2章を進めると使える", 20f, CardSub, TextAlignmentOptions.MidlineLeft);
             none.enableAutoSizing = true; none.fontSizeMin = 14f; none.fontSizeMax = 20f;
             SetBox(none.rectTransform, 24f, ry, 980f, 34f);
         }
         else
             foreach (var (r, sub) in resonances)
             {
-                TextMeshProUGUI t = CreateText(area, $"<color=#F2C45A>共鳴「{r.name}」</color>　{Engravings.Name(r.main)} × {Engravings.Name(r.sub)}：{r.desc}", 22f, CardCream, TextAlignmentOptions.MidlineLeft);
+                TextMeshProUGUI t = CreateText(area, $"<color=#F2C45A>共鳴「{r.name}」</color>　{Engravings.Name(r.main, data)} × {Engravings.Name(r.sub, data)}：{r.desc}", 22f, CardCream, TextAlignmentOptions.MidlineLeft);
                 t.richText = true;
                 t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 22f;
                 SetBox(t.rectTransform, 24f, ry, 980f, 34f);
@@ -988,7 +991,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             }
     }
 
-    const float MainSize = 150f, SubSize = 112f;
+    const float MainSize = 140f, SubSize = 98f;   // ★ 2026-11-12 枠が5つになったので少し小さく
     readonly List<RectTransform> engraveSlots = new List<RectTransform>();
     public RectTransform EngraveSlot(int i) => i >= 0 && i < engraveSlots.Count ? engraveSlots[i] : null;   // チュートリアルが使う
     public RectTransform EngraveCard => engraveSlots.Count > 0 ? (RectTransform)engraveSlots[0].parent : null;
@@ -996,22 +999,33 @@ public class WeaponDetailPanelUI : MonoBehaviour
     // 長押しの吹き出しの文：名前・数値（効き目を計算した値）・どうなるか・枠の状態・共鳴の候補
     string EffectTip(int slot, UniqueEffect e, bool isOpen, int at, int lv)
     {
-        string where = slot == 0 ? "メインの枠（100%）" : $"サブの枠{slot}（{Engravings.SubRate * 100:0}%）";
-        if (!isOpen) return $"<size=34><b>{where}</b></size>\n{(at == lv + 1 ? "<color=#7CE07A>次の強化で開く</color>" : $"<color=#B8ADA2>Lv{at}で開く</color>")}";
+        WeaponData wd = currentItem.weaponData;
+        string where = Engravings.SlotCaption(slot);
+        if (!isOpen)
+        {
+            if (!Engravings.SlotExists(currentItem, slot)) return $"<size=34><b>{where}</b></size>\n<color=#B8ADA2>限界突破でレアリティが上がると、この枠が増える</color>";
+            string when = at == lv + 1 ? "<color=#7CE07A>次の突破で開く</color>" : $"<color=#B8ADA2>突破{at - 1}で開く</color>";
+            if (slot == Engravings.MainSlot)
+            {
+                UniqueEffectType pm = Engravings.PredictMain(currentItem);
+                return $"<size=34><b>{where}</b></size>\n{when}\n<color=#B8ADA2>開くと「{Engravings.Name(pm, wd)}」が付く：{Engravings.Desc(pm, wd)}</color>";   // ★ 2026-11-12 メインの予告
+            }
+            return $"<size=34><b>{where}</b></size>\n{when}";
+        }
         if (e == null) return $"<size=34><b>{where}</b></size>\n" + (Engravings.SwapUnlocked ? "空いている。押して、カケラで刻印を付ける" : "空いている");
         UniqueEffect eff = Engravings.EffectiveAt(currentItem, slot) ?? e;
-        string body = $"<size=34><b>{Engravings.Label(eff)}</b></size>\n{Engravings.Desc(e.effectType)}\n<color=#B8ADA2>{where}</color>";
-        if (slot == 0 && Engravings.IsFavorite(currentItem.weaponData, e.effectType)) body += "　<color=#F2C45A>この武器の得意な刻印 ×1.5</color>";
+        string body = $"<size=34><b>{Engravings.Label(eff, wd)}</b></size>\n{Engravings.Desc(e.effectType, wd)}\n<color=#B8ADA2>{where}</color>";
+        if (slot == Engravings.MainSlot && Engravings.IsFavorite(wd, e.effectType)) body += "　<color=#F2C45A>この武器の得意な刻印 ×1.5</color>";
         // 共鳴の候補
         List<string> res = new List<string>();
-        if (slot == 0)
+        if (slot == Engravings.MainSlot)
         {
             foreach (Engravings.Resonance r in Engravings.Resonances)
-                if (r.main == e.effectType) res.Add($"{Engravings.Name(r.sub)}（サブ）→「{r.name}」{r.desc}");
+                if (r.main == e.effectType) res.Add($"{Engravings.Name(r.sub, wd)}（{Engravings.KindName(Engravings.KindOfType(r.sub))}）→「{r.name}」{r.desc}");
         }
-        else if (currentItem.engravings[0] != null)
+        else if (currentItem.engravings[Engravings.MainSlot] != null)
         {
-            Engravings.Resonance r = Engravings.Find(currentItem.engravings[0].effectType, e.effectType);
+            Engravings.Resonance r = Engravings.Find(currentItem.engravings[Engravings.MainSlot].effectType, e.effectType);
             if (r != null) res.Add($"<color=#F2C45A>共鳴中「{r.name}」</color>{r.desc}");
         }
         if (res.Count > 0) body += "\n" + string.Join("\n", res);
