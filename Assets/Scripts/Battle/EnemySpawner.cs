@@ -163,7 +163,9 @@ public class EnemySpawner : MonoBehaviour
                 else SpawnEnemy(group[i], i, group.Count);
                 onEnemySpawned?.Invoke();
                 // ★ 2026-10-28 2章から：まとめて出す敵も、少しずつずらして出す
-                if (scatter && i < group.Count - 1) yield return new WaitForSeconds(UnityEngine.Random.Range(0.1f, 0.45f));
+                //   ★ 2026-11-13 1章も（0章以外）：同時に3体が重なって出ていたので、0.3〜0.6秒ずつずらす
+                if (i < group.Count - 1 && !Chapter0.IsPlaying)
+                    yield return new WaitForSeconds(scatter ? UnityEngine.Random.Range(0.1f, 0.45f) : UnityEngine.Random.Range(0.3f, 0.6f));
             }
             // ★ 2章から：出る間隔も少しばらつかせる（±35%）
             float wait = waveData.spawnInterval * (scatter ? UnityEngine.Random.Range(0.65f, 1.35f) : 1f);
