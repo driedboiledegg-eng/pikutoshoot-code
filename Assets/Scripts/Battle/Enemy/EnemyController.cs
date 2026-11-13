@@ -654,7 +654,7 @@ public class EnemyController : MonoBehaviour
             DropItem drop = coin.GetComponent<DropItem>();
             if (drop != null)
             {
-                drop.scatterForce = Random.Range(2.5f, 4.5f);   // 1枚ずつ違う勢いで弾ける（跳ねて落ちて転がる）
+                drop.scatterForce = Random.Range(1.6f, 2.6f);   // 1枚ずつ違う勢いで弾ける（跳ねて落ちて転がる。倒れた所の周りに止まる程度）
                 drop.attractDelay = 0.45f + i * 0.08f;          // 止まってから少し待ち、順に吸い込まれる（遅く始まって加速）
                 drop.attractSpeed = 14f;
             }

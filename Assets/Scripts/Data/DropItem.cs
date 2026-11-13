@@ -9,7 +9,7 @@ public class DropItem : MonoBehaviour
 {
     [Header("=== 設定 ===")]
     public float scatterForce  = 3.5f;  // 弾ける勢い（横の速さと跳ね上がる高さ）
-    public float friction      = 5f;    // 転がる時の減速
+    public float friction      = 7f;    // 転がる時の減速
     public float attractDelay  = 0.5f;  // 止まってから吸い込みが始まるまでの秒数
     public float attractSpeed  = 14f;   // 吸い込みの最高速
     public float collectRadius = 0.3f;  // 収集判定の距離
@@ -38,8 +38,9 @@ public class DropItem : MonoBehaviour
         // 体の中心から外へ、少し上向きに弾く（パーツと同じ）
         Vector2 dir = Random.insideUnitCircle.normalized;
         float power = scatterForce * Random.Range(0.7f, 1.2f);
-        velocity = new Vector3(dir.x * power, Mathf.Abs(dir.y) * power * 0.4f + Random.Range(1.4f, 2.4f), 0f);
-        groundY = transform.position.y + Random.Range(-0.45f, 0.15f);   // 足元の少し下から上まで散らばる
+        // ★ 2026-11-13 控えめに：倒れた所の周り（半径 0.5 ほど）に止まる。横は弱く、跳ねは低く
+        velocity = new Vector3(dir.x * power * 0.45f, Mathf.Abs(dir.y) * power * 0.15f + Random.Range(0.9f, 1.5f), 0f);
+        groundY = transform.position.y + Random.Range(-0.25f, 0.1f);
         spin = Random.Range(-540f, 540f);
     }
 
