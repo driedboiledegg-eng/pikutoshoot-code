@@ -1,4 +1,33 @@
-# 遠距離武器の弾の絵（2026-11-02 調べた）
+# 遠距離武器の弾の絵
+
+**2026-11-13 確認：12章までの作り直し（`docs/WEAPON_ART_PLAN.md`）で、弾を撃つ全部の武器に弾の絵が付いた。** 下の「弾が合っていない武器」の表は作り直し前（2026-11-02）の記録で、今は当てはまらない（残しておく）。
+
+## 今の仕組み（2026-11-13）
+- 弾の絵は `WeaponData.projectileSprite`（大きさは `projectileSpriteScale`）。`RangedWeapon` が撃つ時にプレハブ（ほとんどは練習の弓の矢 `test_Bullet/Arrow.prefab`）の絵を差し替え、**当たり判定（BoxCollider2D）も絵の大きさ×0.9 に合わせる**（2026-11-13。それまでは矢の 0.3×1 のままで、石は見た目より長く、大きな玉は細く当たっていた）
+- 絵の置き場：`Assets/assets/weapons/v2/<シート名>_bullet_<名前>.png`（59枚。大きさは `Tools/cut_weapon_sheets.py` の bS/bM/bL/bT）。一覧は `Tools/cut_weapon_sheets.py --contact`
+- 1〜4章：アセット（`Assets/Resources/WeaponData/Chapter1〜4`）に直接付いている。5〜12章：`Assets/Editor/ChapterNSetupMenu.cs` の `Art(w, bullet: ...)` で付く（アセットは git に入れない）
+- 投げる武器（手斧・投げ槍・投げ槌など）は待機の絵そのものが弾（`projectileSprite` に idle の絵）。大槍（潮見の槍）・重い矢（血盟の聖弓）は `bigShotSprite`。錬金投射器の赤青は `altProjectileSprite`
+- 弾を撃たない遠距離（帯・壁・岩・環・衛星の珠・星降らし）は `placedSprites` / `partSprites` を使い、弾の絵は無い
+- 矢のままの武器（粗末な弓・見習いの杖・星穿ちの長弓・梢の短弓・鉤縄銃・長銃・雷撃コイル・大放電）は粗末な弓を除いて全部やめた武器（`RetiredContent`）。粗末な弓は矢でよい
+- 新しい遠距離武器を作ったら：シートに弾の升を入れ、`Art(w, bullet:)` で付け、この一覧（下の「弾の絵の一覧」）に足す
+
+## 弾の絵の一覧（2026-11-13。シート名_bullet_名前）
+1章：beast_tamer_book·leaf_orb、hunting_bow·arrow、sling·stone（投石紐・投石器で共用）、tide_spear·great
+2章：branch_staff·heavy_orb、flower_warden_grimoire·seed、forest_grimoire·orb、jade_ring·bolt（浮遊宝珠も使う）、leaf_bow·light_arrow、sapling_staff·seed
+3章：intercept_crossbow·bolt、iron_crossbow·bolt、ore_staff·shard
+4章：alchemy_launcher·red/blue、frost_crystal_machinegun·ice、gem_gun·gem、intercept_cannon·shell、mechanical_crossbow·bolt、steam_harpoon_gun·harpoon
+5章：academy_fire_staff·fire、academy_grimoire·star、crystal_staff·crystal、guardian_crystal·crystal/splinter
+6章：guard_crossbow·bolt、mercenary_crossbow·bolt、shadow_talismans·talisman、shadow_twin_blades·blade、thousand_spears·javelin
+7章：beast_bone_bow·arrow、blood_sand_prayer_beads·bead（8章の血脈の数珠も使う）、miasma_cursed_orb·orb、poison_blowgun·dart、sand_splitter_greatbow·arrow、barbed_hook_rope·hook
+8章：gravel_bow·pebble、prayer_stone_staff·light、rock_breaker_sling_staff·boulder、blood_prayer_holy_spear·attack
+9章：great_eagle_feather_arrow_bow·arrow、thunder_stag_antler_staff·orb/bolt
+10章：blood_star_talisman·talisman/reflected、comet_staff·comet、meteor_grimoire·meteor、moon_ring_shield·full/half/new、satellite_orbs·orb_inner/outer（部品）、stardust_pebble·pebble/fragment、saturn_blood_ring·attack
+11章：rotten_hero_bow·arrow、sage_blood_codex·page、soul_fire_grimoire·fire、war_soul_banner·wave
+12章：blood_pact_holy_bow·arrow/heavy、blood_pact_scripture·orb、sky_wind_spear·idle（投げる）
+
+---
+以下は 2026-11-02 の記録（作り直し前）。
+
 
 **12章までの武器を作り終えてから、まとめて作る**（2026-11-02 決定）。それまでは今の弾のまま。
 作る時は、この一覧に各章の武器を足し、弾の絵を1枚のシートにまとめて生成（`Tools/generate_art.py`）→ 切り出し → 弾の Prefab（`Assets/Prefab/Projectile/Projectile_<名前>.prefab`）を作って、武器の `projectilePrefab` に付ける。

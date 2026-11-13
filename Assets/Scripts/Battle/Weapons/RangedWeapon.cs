@@ -530,6 +530,15 @@ public class RangedWeapon : WeaponBase
             // プレハブにコマ送り（Animator）が付いていると絵を戻してしまうので止める（葉の球など）
             foreach (Animator an in proj.GetComponentsInChildren<Animator>()) an.enabled = false;
             proj.transform.localScale = new Vector3(weaponData.projectileSpriteScale, weaponData.projectileSpriteScale, 1f);
+            // ★ 2026-11-13 当たり判定も絵に合わせる（ひな形の矢の 0.3×1 のままだと、石は見た目より長く、大きな玉は細く当たっていた）
+            BoxCollider2D box = proj.GetComponent<BoxCollider2D>();
+            if (box != null && psr != null)
+            {
+                Vector2 b = bulletLook.bounds.size;
+                if (psr.transform != proj.transform) b = Vector2.Scale(b, psr.transform.localScale);
+                box.size = b * 0.9f;
+                box.offset = Vector2.zero;
+            }
         }
 
             // ★ 遠距離攻撃音を再生する
