@@ -14370,6 +14370,354 @@ def bgm_boss_ch5_s12(p=None):
     return m, _section_gain(m, x, [(12, 16, -2.0), (24, 32, 1.0)])
 
 
+# ━━━━━━━━━━ 6章（商人の国）の作り直し（2026-11-12）━━━━━━━━━━
+# 開発者：「6章は商人の国。お金がすごく動く場所で、楽器の種類を増やして豊かさを表して。壮大というより豊か」
+# 海に面した交易の国：港・市場・倉庫・傭兵の酒場・運河・両替商・闇市・商会の屋敷。各地の品と人が集まる → 地中海・中東・南欧の楽器を混ぜ、お金が動く音（金貨・そろばん・天秤）をリズムに。
+# 5章（中世の王国の荘厳さ：聖歌隊・パイプオルガン・トランペット）は使わず、厚くにぎやかな弦と木の打楽器で「豊か」に。金属（金貨・天秤）は低く柔らかく
+def v_musette(f, dur, vel=1.0):
+    """ミュゼットのアコーディオン：わざとずらした3枚の葉がゆらゆら揺れる、港と酒場の明るい鍵盤（G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int((dur + 0.15) * SR); t = np.arange(n) / SR
+    x = (saw(f, n) + saw(f * 2 ** (13 / 1200), n) * 0.8 + saw(f * 2 ** (-11 / 1200), n) * 0.8) / 2.6
+    y = bp(x, 280, 2000) + lowpass(x, 280, 0.7) * 0.35
+    env = adsr(n, 0.03, 0.1, 0.9, 0.1, dur) * (1 + 0.06 * np.sin(2 * np.pi * 0.9 * t))
+    y = tame(lowpass(y, 2600, 0.7), 8) * env
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_mandolin_c(f, vel=1.0, dur=0.9):
+    """マンドリン：2本ずつ張った金属の弦を爪ではじく、明るくきらめく音（G5 まで・高い所は丸める）"""
+    while f > hz('G5'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for d in (1.0, 1.0045):
+        for k in range(1, 11):
+            x += np.sin(2 * np.pi * f * d * k * t) * np.exp(-t * (4 + k * 1.8)) * 0.85 ** k
+    x += bp(noise(n), 1000, 2800) * np.exp(-t / 0.004) * 0.25
+    x *= np.clip(t / 0.001, 0, 1)
+    return tame(lowpass(x, 2900, 0.7), 8) / 3.5 * vel
+
+
+def _mando_roll(m, q, f, l, vel=1.0, pan=0.0, track='lead'):
+    """マンドリンのトレモロ（同じ音を速く往復ではじいて伸ばす）"""
+    step = 0.072 / m.beat; k = max(1, int(l * 0.95 / step))
+    for i in range(k): m.add(track, q + i * step, p_mandolin_c(f, vel * (1.0 if i % 2 == 0 else 0.78), 0.4), pan=pan)
+
+
+def p_bouzouki(f, vel=1.0, dur=1.6):
+    """ブズーキ：港の酒場の、1オクターブ上の弦を重ねた長いネックの弦。金属的でよく伸びる（G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for r, a in ((1.0, 1.0), (2.003, 0.45)):
+        for k in range(1, 9):
+            x += np.sin(2 * np.pi * f * r * k * t) * np.exp(-t * (1.6 + k * 1.1)) * a / k ** 0.9
+    x = bp(x, 250, 2600) + lowpass(x, 250, 0.7) * 0.3
+    x += bp(noise(n), 1200, 2600) * np.exp(-t / 0.004) * 0.2
+    x *= np.clip(t / 0.001, 0, 1)
+    return tame(lowpass(x, 2700, 0.7), 8) / 3.2 * vel
+
+
+def p_oud(f, vel=1.0, dur=1.5):
+    """ウード：交易路の向こうから来た、フレットの無い丸い胴の弦。深く温かく、はじく瞬間に少し音がすべる（E5 まで）"""
+    while f > hz('E5'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    g = f * (1 - 0.012 * np.exp(-t / 0.025))
+    ph = 2 * np.pi * np.cumsum(g) / SR
+    x = sum(np.sin(k * ph) * np.exp(-t * (2.6 + k * 1.5)) / k ** 1.15 for k in range(1, 10))
+    x = lowpass(x, 1900, 0.7) + bp(x, 120, 300) * 0.4
+    x += bp(noise(n), 500, 1800) * np.exp(-t / 0.006) * 0.15
+    x *= np.clip(t / 0.002, 0, 1)
+    return tame(x, 7) / 2.6 * vel
+
+
+def p_qanun(f, vel=1.0, dur=1.1):
+    """カーヌーン：膝に置いた台形の箱に張った弦を、指の爪ではじく。細かく速い装飾が得意（G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (3 + k * 1.6)) * (0.8 ** k) for k in range(1, 9))
+    x += bp(noise(n), 1500, 3000) * np.exp(-t / 0.003) * 0.15
+    x *= np.clip(t / 0.001, 0, 1)
+    return tame(lowpass(x, 2600, 0.7), 8) / 2.4 * vel
+
+
+def v_bazaar_clarinet(f, dur, vel=1.0, bend=True):
+    """市場のクラリネット：太く暗い木の音。音の頭で下からすくい上げる（bend）、市場の呼び込みのような節回し（G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int((dur + 0.15) * SR); t = np.arange(n) / SR
+    g = f * (2 ** (-1.2 / 12 * np.exp(-t / 0.05)) if bend else 1) * (1 + 0.004 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.25) / 0.3, 0, 1))
+    ph = 2 * np.pi * np.cumsum(g) / SR
+    x = sum(np.sin(k * ph) * (1.0 / k if k % 2 else 0.1 / k) for k in range(1, 12))
+    x += bp(noise(n), 800, 2500) * 0.02
+    y = tame(lowpass(x, 2500, 0.7), 8) * adsr(n, 0.04, 0.1, 0.9, 0.12, dur)
+    return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_nylon(f, vel=1.0, dur=1.6):
+    """ガットギター：傭兵が酒場でかき鳴らす、太く温かい弦"""
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (2 + k * 1.4)) * abs(np.sin(np.pi * k * 0.18)) / k ** 1.1 for k in range(1, 12))
+    x = lowpass(x, 2200, 0.7) + bp(x, 90, 240) * 0.5
+    x *= np.clip(t / 0.002, 0, 1)
+    return tame(x, 7) / 1.6 * vel
+
+
+def _rasgueado(m, q, cn, vel=1.0, down=True, pan=-0.25, track='pluck'):
+    """ガットギターのかき鳴らし（6本の弦を少しずつずらして。up は高い方から）"""
+    r = chord(cn, 2)
+    t = sorted([r[0], r[-1] if len(r) > 3 else r[2], r[0] * 2, r[1] * 2, r[2] * 2, r[0] * 4 if r[0] * 4 <= hz('E4') else r[1] * 4])
+    if not down: t = t[::-1]
+    for i, f in enumerate(t): m.add(track, q + i * 0.011 / m.beat, p_nylon(f, vel * (1 - 0.06 * i) * 0.5), pan=pan)
+
+
+def p_upright_pizz(f, vel=1.0):
+    """はじくコントラバス：倉庫の床まで響く、丸く太い低音（D3 まで）"""
+    while f > hz('D3'): f /= 2
+    while f < hz('E1'): f *= 2
+    n = int(0.8 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.35) + np.sin(2 * np.pi * f * 2 * t) * np.exp(-t / 0.15) * 0.35 + np.sin(2 * np.pi * f * 3 * t) * np.exp(-t / 0.08) * 0.12
+    x += lowpass(noise(n), 400, 0.7) * np.exp(-t / 0.01) * 0.2
+    x *= np.clip(t / 0.003, 0, 1)
+    return tame(lowpass(x, 900, 0.7), 6) / 1.3 * vel
+
+
+def p_darbuka_c(kind='doum', vel=1.0):
+    """ダルブッカ（交易の太鼓）：doum＝真ん中の低い「ドゥム」・tek＝縁の乾いた「テッ」・ka＝反対の手の小さな「カ」"""
+    if kind == 'doum':
+        n = int(0.45 * SR); t = np.arange(n) / SR
+        x = np.sin(2 * np.pi * np.cumsum(92 * (1 + 0.3 * np.exp(-t / 0.025))) / SR) * np.exp(-t / 0.16) + np.sin(2 * np.pi * 210 * t) * np.exp(-t / 0.05) * 0.25
+    else:
+        n = int(0.14 * SR); t = np.arange(n) / SR
+        r = 1.0 if kind == 'tek' else 0.85
+        x = (np.sin(2 * np.pi * 600 * r * t) * 0.5 + np.sin(2 * np.pi * 980 * r * t) * 0.3) * np.exp(-t / 0.03) + bp(noise(n), 900, 2600) * np.exp(-t / 0.01) * 0.5
+        if kind == 'ka': x *= 0.6
+    x *= np.clip(t / 0.001, 0, 1)
+    return tame(lowpass(x, 2800, 0.7), 8) / 1.2 * vel
+
+
+def p_cajon(kind='bass', vel=1.0):
+    """カホン（積み荷の木箱）：座って叩く木の箱。bass＝真ん中の深い「ドン」・slap＝角の乾いた「パシッ」（中の響き線が少し鳴る）"""
+    if kind == 'bass':
+        n = int(0.4 * SR); t = np.arange(n) / SR
+        x = np.sin(2 * np.pi * np.cumsum(75 * (1 + 0.5 * np.exp(-t / 0.015))) / SR) * np.exp(-t / 0.12) + lowpass(noise(n), 500, 0.7) * np.exp(-t / 0.01) * 0.3
+    else:
+        n = int(0.2 * SR); t = np.arange(n) / SR
+        x = np.sin(2 * np.pi * 320 * t) * np.exp(-t / 0.02) * 0.5 + bp(noise(n), 700, 2400) * np.exp(-t / 0.04) * 0.7
+    x *= np.clip(t / 0.001, 0, 1)
+    return tame(lowpass(x, 2600, 0.7), 8) / 1.2 * vel
+
+
+def p_castanets(vel=1.0):
+    """カスタネット：手の中で打ち合わせる2枚の木。「カタッ」（低めで柔らかく）"""
+    n = int(0.08 * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for o, a in ((0, 1.0), (int(0.012 * SR), 0.6)):
+        g = t[:n - o]
+        x[o:] += (np.sin(2 * np.pi * 1500 * g) * 0.5 + bp(noise(n - o), 900, 2400)) * np.exp(-g / 0.008) * a
+    return tame(lowpass(x, 2600, 0.7), 8) / 1.4 * vel
+
+
+def p_palmas(vel=1.0, seed=0):
+    """パルマ（市場の人々の手拍子）：何人かが少しずつずれて打つ"""
+    rg = np.random.default_rng(seed)
+    n = int(0.15 * SR); x = np.zeros(n)
+    for i in range(4):
+        o = int(rg.uniform(0, 0.012) * SR); g = np.arange(n - o) / SR
+        x[o:] += bp(rg.standard_normal(n - o), 800, 2200) * np.exp(-g / 0.012) * rg.uniform(0.6, 1.0)
+    return tame(lowpass(x, 2500, 0.7), 8) / 3 * vel
+
+
+def p_abacus(vel=1.0, seed=0):
+    """そろばんの珠：商人が帳簿をはじく、小さな木の珠の「カチッ」（珠ごとに少し高さが違う）"""
+    rg = np.random.default_rng(seed)
+    n = int(0.05 * SR); t = np.arange(n) / SR
+    f = rg.uniform(1000, 1400)
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.005) + bp(rg.standard_normal(n), 800, 2400) * np.exp(-t / 0.003) * 0.5
+    return lowpass(x, 2500, 0.7) / 1.3 * vel
+
+
+def p_coin_flow(vel=1.0, k=4, seed=0):
+    """金貨の流れ：何枚もの金貨がこぼれて触れ合う「チャリリッ」（音程は低め・短めで耳に刺さらない）"""
+    rg = np.random.default_rng(seed)
+    n = int(0.4 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+    for j in range(k):
+        o = int(rg.uniform(0, 0.12) * SR); g = t[:n - o]; b = rg.uniform(1250, 1700)
+        x[o:] += sum(a * np.sin(2 * np.pi * b * r * g) * np.exp(-g / tau) for r, a, tau in ((1.0, 1.0, 0.05), (1.47, 0.4, 0.035))) * rg.uniform(0.5, 1.0)
+    return tame(lowpass(x, 2600, 0.7), 10) / (np.abs(x).max() + 1e-9) * 0.7 * vel
+
+
+def p_scale_pan(f=hz('E4'), vel=1.0):
+    """天秤の皿：両替商の真鍮の天秤が釣り合う、低く柔らかい「チーン」（G5 まで）"""
+    while f > hz('G5'): f /= 2
+    n = int(2.0 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.9) + np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t / 0.3) * 0.25 + np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t / 0.08) * 0.06
+    x *= np.clip(t / 0.003, 0, 1)
+    return lowpass(x, 2000, 0.7) / 1.4 * vel
+
+
+C6_PROG_MAJ = ['D', 'B7', 'Em', 'A7', 'D', 'D7', 'G', 'A7']   # I–V/ii–ii–V–I–V/IV–IV–V（行き交う和音）
+C6_MEL_MAJ = [(0, 'F#5', .5), (.5, 'E5', .5), (1, 'D5', 1), (2, 'A4', .5), (2.5, 'B4', .5), (3, 'D5', 1),
+              (4, 'D#5', 1.5), (5.5, 'E5', .5), (6, 'F#5', 1), (7, 'B4', 1),
+              (8, 'G5', .5), (8.5, 'F#5', .5), (9, 'E5', 1), (10, 'B4', .5), (10.5, 'D5', .5), (11, 'E5', 1),
+              (12, 'C#5', 1.5), (13.5, 'D5', .5), (14, 'E5', 1), (15, 'A4', 1),
+              (16, 'F#5', .5), (16.5, 'E5', .5), (17, 'D5', .5), (17.5, 'E5', .5), (18, 'F#5', 1), (19, 'D5', 1),
+              (20, 'C5', 1.5), (21.5, 'D5', .5), (22, 'F#5', 1), (23, 'A4', 1),
+              (24, 'B4', .5), (24.5, 'D5', .5), (25, 'G5', 1), (26, 'F#5', .5), (26.5, 'E5', .5), (27, 'D5', 1),
+              (28, 'E5', 1), (29, 'C#5', 1), (30, 'A4', .5), (30.5, 'B4', .5), (31, 'C#5', 1)]   # 金貨の行き交う港市（ニの長調）
+C6_PROG_MIN = ['Am', 'G', 'F', 'E7', 'Am', 'Dm', 'Bb', 'E7']   # 下っていく和音とナポリ（イの短調）
+C6_MEL_MIN = [(0, 'A4', .5), (.5, 'C5', .5), (1, 'E5', 1), (2, 'D5', .5), (2.5, 'C5', .5), (3, 'B4', .5), (3.5, 'C5', .5),
+              (4, 'D5', 1.5), (5.5, 'B4', .5), (6, 'G4', 1), (7, 'B4', 1),
+              (8, 'C5', .5), (8.5, 'A4', .5), (9, 'F5', 1), (10, 'E5', .5), (10.5, 'D5', .5), (11, 'C5', 1),
+              (12, 'B4', 1), (13, 'G#4', .5), (13.5, 'A4', .5), (14, 'B4', 1), (15, 'E5', 1),
+              (16, 'E5', .5), (16.5, 'F5', .5), (17, 'E5', .5), (17.5, 'D5', .5), (18, 'C5', 1), (19, 'A4', 1),
+              (20, 'F5', 1.5), (21.5, 'E5', .5), (22, 'D5', 1), (23, 'A4', 1),
+              (24, 'D5', .5), (24.5, 'F5', .5), (25, 'Bb4', 1), (26, 'D5', 1), (27, 'F5', 1),
+              (28, 'E5', 1), (29, 'D5', .5), (29.5, 'B4', .5), (30, 'G#4', 1), (31, 'B4', 1)]   # 夜の両替商（イの短調）
+
+
+def _c6_walk(m, st, cn, nxt, v=1.0):
+    """はじくコントラバスの歩く低音：根音・3度・5度・次の和音へ半音で寄る"""
+    r = chord(cn, 2); n0 = chord(nxt, 2)[0]
+    a = n0 * 2 ** (-1 / 12) if n0 * 2 ** (-1 / 12) < r[2] else n0 * 2 ** (1 / 12)
+    for i, f in enumerate((r[0], r[1], r[2], a)): m.add('orgd', st + i, p_upright_pizz(f, (0.6 if i == 0 else 0.45) * v), pan=-0.05)
+
+
+def _c6_qanun_run(m, q, cn, v=1.0, n=8, up=True):
+    """カーヌーンの駆け上がり（和音の音を16分で）"""
+    t = sorted(f for o in (4, 5) for f in chord(cn, o) if f <= hz('G5'))
+    seq = t[-n:] if up else t[-n:][::-1]
+    for i, f in enumerate(seq): m.add('pluck', q + i * 0.25, p_qanun(f, (0.28 + 0.02 * i) * v), pan=0.4)
+
+
+@song('sketch_ch6_instruments')
+def sketch_ch6_instruments(p=None):
+    """6章の楽器の紹介（商人の国）：ニの長調・108・4拍子・32小節。2小節ずつ：ミュゼットのアコーディオン → マンドリン（トレモロ）→ ブズーキ → ウード → カーヌーン → 市場のクラリネット →
+    ガットギターのかき鳴らし → はじくコントラバス → ダルブッカ → カホン（積み荷の木箱）→ カスタネット → パルマ（手拍子）→ そろばんの珠 → 金貨の流れ → 天秤の皿 → 最後の2小節で全部"""
+    prog = (C6_PROG_MAJ * 4)[:32]
+    mel2 = [r for r in C6_MEL_MAJ if r[0] < 8]
+
+    def extra(m, b, st, cf, cn):
+        k = b // 2; first = b % 2 == 0; allx = k == 15
+        if first and k == 0:
+            for q, nn, l in mel2: m.add('lead', st + q, v_musette(hz(nn), l * m.beat * 0.92, 0.5), pan=0.1)
+        if first and k == 1:
+            for q, nn, l in mel2: _mando_roll(m, st + q, hz(nn), l, 0.6, 0.15)
+        if first and k == 2:
+            for q, nn, l in mel2: m.add('lead', st + q, p_bouzouki(hz(nn), 0.6), pan=0.15)
+        if first and k == 3:
+            for q, nn, l in mel2: m.add('lead', st + q, p_oud(hz(nn) / 2, 0.7), pan=0.0)
+        if k == 4 or allx: _c6_qanun_run(m, st, cn, 1.2, 8); _c6_qanun_run(m, st + 2, cn, 1.0, 8, False)
+        if first and k == 5:
+            for q, nn, l in mel2: m.add('lead', st + q, v_bazaar_clarinet(hz(nn) / 2, l * m.beat * 0.92, 0.5), pan=0.0)
+        if k == 6 or allx:
+            for q, dn in ((0, True), (1, False), (1.5, True), (2, True), (3, False), (3.5, True)): _rasgueado(m, st + q, cn, 0.9 if q in (0, 2) else 0.6, dn)
+        if k == 7 or allx: _c6_walk(m, st, cn, prog[(b + 1) % len(prog)])
+        if k == 8 or allx:
+            for q, kd in ((0, 'doum'), (0.5, 'tek'), (1.5, 'tek'), (2, 'doum'), (3, 'tek'), (3.5, 'ka'), (3.75, 'ka')): m.add('fx', st + q, p_darbuka_c(kd, 0.5), pan=0.15)
+        if k == 9 or allx:
+            for q, kd in ((0, 'bass'), (1, 'slap'), (1.5, 'bass'), (2.5, 'bass'), (3, 'slap')): m.add('fx', st + q, p_cajon(kd, 0.55), pan=-0.1)
+        if k == 10 or allx:
+            for q in (0.5, 1, 1.5, 2.5, 2.75, 3, 3.5): m.add('fx', st + q, p_castanets(0.35), pan=0.35)
+        if k == 11 or allx:
+            for q in (1, 3): m.add('fx', st + q, p_palmas(0.5, b * 4 + q), pan=-0.3)
+        if k == 12 or allx:
+            for i in range(8): m.add('fx', st + 3 + i * 0.125, p_abacus(0.35, b * 16 + i), pan=0.3)
+            for i in range(4): m.add('fx', st + 1 + i * 0.25, p_abacus(0.3, b * 16 + 8 + i), pan=0.3)
+        if (k == 13 and first) or allx: m.add('fx', st + 2.5, p_coin_flow(0.45, 6, b), pan=0.2)
+        if (k == 14 and first) or (allx and first): m.add('fx', st, p_scale_pan(hz('E4'), 0.5), pan=0.0)
+        if allx:
+            for q, nn, l in mel2: _mando_roll(m, st + q, hz(nn), l, 0.45, 0.15); m.add('lead', st + q, v_musette(hz(nn) / 2, l * m.beat * 0.92, 0.35), pan=-0.1)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.6, lead_dly=0.15, bass_pat=[(0, 1.8, 1), (2, 1.8, 1)], basswave='sq', bass=0.0, kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0,
+               org_rev=0.3, rev=(1.8, 4500), rev_level=1.0, dly_beats=0.75, org1=0.5, org2=0.5, orgd=0.6, pluck=0.6, fx=3.0, crash_bars=())
+    cfg.update(p or {})
+    return image(108, 4, prog, [], cfg, extra)
+
+
+def _c6_market(m, b, st, cn, nxt, v=1.0, palmas=False, cast=False):
+    """商人の国の土台：カホンとダルブッカ（マクスーム）、ガットギターのかき鳴らし、はじくコントラバスの歩み、アコーディオンの後打ち、帳簿をはじくそろばん、ときどき金貨"""
+    for q, kd in ((0, 'bass'), (1, 'slap'), (1.5, 'bass'), (2.5, 'bass'), (3, 'slap')): m.add('fx', st + q, p_cajon(kd, 0.45 * v), pan=-0.3)
+    for q, kd in ((0, 'doum'), (0.5, 'tek'), (1.5, 'tek'), (2, 'doum'), (3, 'tek'), (3.5, 'ka'), (3.75, 'ka')): m.add('fx', st + q, p_darbuka_c(kd, 0.32 * v), pan=0.35)
+    for q, dn in ((0, True), (1.5, False), (2, True), (3, True), (3.5, False)): _rasgueado(m, st + q, cn, (0.6 if q in (0, 2) else 0.4) * v, dn, -0.4)
+    _c6_walk(m, st, cn, nxt, v)
+    for q in (1, 3): m.add('org1', st + q, v_musette(chord(cn, 4)[1] if chord(cn, 4)[1] <= hz('C5') else chord(cn, 3)[1], 0.35 * m.beat, 0.26 * v), pan=0.4)
+    for i in range(4): m.add('fx', st + 3 + i * 0.25, p_abacus(0.2 * v, b * 8 + i), pan=0.35)
+    if b % 2 == 1: m.add('fx', st + 2.5, p_coin_flow(0.3 * v, 4, b), pan=0.25)
+    if palmas:
+        for q in (1, 3): m.add('fx', st + q, p_palmas(0.3 * v, b * 4 + q), pan=-0.3)
+    if cast:
+        for q in (0.5, 1.5, 2.5, 2.75, 3.5): m.add('fx', st + q, p_castanets(0.2 * v), pan=0.4)
+
+
+@song('sketch_ch6_img_a')
+def sketch_ch6_img_a(p=None):
+    """6章のイメージ A「金貨の行き交う港市」：ニの長調・120・4拍子・16小節（32秒）。お金が動き、各地の品と人が集まる、にぎやかで豊かな港の市場。
+    1〜8：カホンとダルブッカ・ガットギター・はじくコントラバスの歩み・そろばんと金貨の土台の上で、マンドリンのトレモロとアコーディオンが旋律、ブズーキが合いの手、句の終わりにカーヌーンが駆け上がる
+    9〜16：ブズーキとウードが旋律、クラリネットが3度下でハモる、マンドリンのトレモロが上で長く、パルマとカスタネットが加わり、9・13小節目に天秤の皿
+    【進行】I–V/ii–ii–V–I–V/IV–IV–V（行き交う和音）"""
+    prog = C6_PROG_MAJ * 2
+    mel = C6_MEL_MAJ
+
+    def extra(m, b, st, cf, cn):
+        big = b >= 8
+        _c6_market(m, b, st, cn, prog[(b + 1) % len(prog)], 1.0, big, big)
+        if b % 4 == 3: _c6_qanun_run(m, st + 2, cn, 1.0)
+        if not big and b % 2 == 1: m.add('org2', st, p_bouzouki(chord(cn, 4)[1], 0.35), pan=-0.35); m.add('org2', st + 1.5, p_bouzouki(chord(cn, 4)[2], 0.3), pan=-0.35)
+        if big:
+            m.add('org1', st, v_musette(chord(cn, 3)[1] * 2 if chord(cn, 3)[1] * 2 <= hz('B4') else chord(cn, 3)[1], 3.8 * m.beat, 0.14), pan=-0.2)
+            if b in (8, 12): m.add('fx', st, p_scale_pan(hz('E4'), 0.4), pan=0.0)
+        if b == 0:
+            for q, nn, l in mel:
+                f = hz(nn); d = l * m.beat * 0.92
+                _mando_roll(m, q, f, l, 0.5, 0.25); m.add('lead', q, v_musette(f / 2, d, 0.32), pan=-0.25)
+                Q = 32 + q; tones = chord(prog[int(Q // 4)])
+                m.add('lead', Q, p_bouzouki(f, 0.55), pan=0.2); m.add('org2', Q, p_oud(f / 2, 0.5), pan=-0.25)
+                m.add('org2', Q, v_bazaar_clarinet(_tone_below(f, tones) / 2 if _tone_below(f, tones) / 2 >= hz('D4') else _tone_below(f, tones), d, 0.3, False), pan=-0.3)
+                if l >= 1: _mando_roll(m, Q, chord(prog[int(Q // 4)], 5)[2] if chord(prog[int(Q // 4)], 5)[2] <= hz('G5') else chord(prog[int(Q // 4)], 4)[2], l, 0.22, 0.4)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.55, lead_dly=0.15, bass_pat=[(0, 1.8, 1)], basswave='sq', bass=0.0, kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0,
+               org_rev=0.3, rev=(1.8, 4500), rev_level=1.0, dly_beats=0.75, org1=0.5, org2=0.5, orgd=0.6, pluck=0.6, fx=0.9, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(120, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 8])
+
+
+@song('sketch_ch6_img_b')
+def sketch_ch6_img_b(p=None):
+    """6章のイメージ B「夜の両替商」：イの短調・112・4拍子・16小節（約34秒）。お金が裏でも動く、豊かで少し危うい商人の国（新しい作り方のシリアスな決まりの内で）。
+    1〜8：ダルブッカとカホン・ガットギターのかき鳴らし・はじくコントラバス・そろばんが休まず帳簿をはじく上で、ウードが旋律、カーヌーンが細かく飾り、アコーディオンが和音を長く
+    9〜16：市場のクラリネットが節回しで旋律、ウードが1オクターブ下で、マンドリンのトレモロとブズーキが上で、カスタネット、9・13小節目に天秤の皿、金貨が2拍目の裏ごとに
+    【進行】i–♭VII–♭VI–V7–i–iv–♭II–V7（下っていく和音とナポリ）"""
+    prog = C6_PROG_MIN * 2
+    mel = C6_MEL_MIN
+
+    def extra(m, b, st, cf, cn):
+        big = b >= 8
+        _c6_market(m, b, st, cn, prog[(b + 1) % len(prog)], 0.95, False, big)
+        for i in range(8): m.add('fx', st + i * 0.5, p_abacus(0.14, b * 20 + i), pan=0.35)   # そろばんが休まず
+        m.add('org1', st, v_musette(chord(cn, 3)[0], 3.8 * m.beat, 0.16), pan=-0.2); m.add('org1', st, v_musette(chord(cn, 3)[2], 3.8 * m.beat, 0.12), pan=0.2)
+        if not big and b % 2 == 1: _c6_qanun_run(m, st + 2, cn, 0.9)
+        if big:
+            m.add('fx', st + 1.5, p_coin_flow(0.25, 3, b + 50), pan=-0.25)
+            if b in (8, 12): m.add('fx', st, p_scale_pan(hz('E4'), 0.4), pan=0.0)
+            if b % 4 == 3: _c6_qanun_run(m, st + 2, cn, 1.0)
+        if b == 0:
+            for q, nn, l in mel:
+                f = hz(nn); d = l * m.beat * 0.92
+                m.add('lead', q, p_oud(f, 1.0), pan=0.05); m.add('org2', q, p_oud(f / 2, 0.4), pan=-0.3)
+                if l >= 1: m.add('pluck', q + 0.5, p_qanun(f * 2 if f * 2 <= hz('G5') else f, 0.18), pan=0.4)
+                Q = 32 + q; tones = chord(prog[int(Q // 4)])
+                m.add('lead', Q, v_bazaar_clarinet(f, d, 0.5, l >= 1), pan=0.05); m.add('org2', Q, p_oud(f / 2, 0.45), pan=-0.15)
+                if l >= 1: _mando_roll(m, Q, chord(prog[int(Q // 4)], 5)[0] if chord(prog[int(Q // 4)], 5)[0] <= hz('G5') else chord(prog[int(Q // 4)], 4)[0], l, 0.2, 0.4)
+                if l >= 1: m.add('org2', Q, p_bouzouki(_tone_below(f, tones), 0.28), pan=-0.4)
+
+    cfg = dict(padwave='saw', padcut=900, pad=0.0, leadwave='tri', lead=0.55, lead_dly=0.15, bass_pat=[(0, 1.8, 1)], basswave='sq', bass=0.0, kicks=[], kick=0.45, claps=[], hat_step=0, hat=0.0,
+               org_rev=0.3, rev=(1.9, 4500), rev_level=1.05, dly_beats=0.75, org1=0.5, org2=0.5, orgd=0.6, pluck=0.6, fx=0.9, crash_bars=())
+    cfg.update(p or {})
+    m, x = image(112, 4, prog, [], cfg, extra)
+    return m, _level_sections(m, x, [0, 8])
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
