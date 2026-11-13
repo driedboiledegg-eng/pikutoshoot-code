@@ -95,12 +95,17 @@ public class WeaponDetailPanelUI : MonoBehaviour
     public void OpenDetail(InventoryItem item, UpgradePanelUI parent) => OpenDetail(item, parent, false);
 
     // ★ 2026-11-01 focusEngrave：開いた時に刻印の所までスクロールする（作業台の「刻印」から）
-    public void OpenDetail(InventoryItem item, UpgradePanelUI parent, bool focusEngrave)
+    public void OpenDetail(InventoryItem item, UpgradePanelUI parent, bool focusEngrave) => OpenDetail(item, parent, focusEngrave, 0);
+
+    // ★ 2026-11-12 changedFrom：限界突破の直後に開く時、前の段（level）を渡すと「前 → 今」で変わった所を緑で出す
+    int compareFromLevel;
+    public void OpenDetail(InventoryItem item, UpgradePanelUI parent, bool focusEngrave, int changedFrom)
     {
         currentItem = item;
         parentUI = parent;
         Engravings.EnsureRolled(item);
         focusEngraveOnOpen = focusEngrave;
+        compareFromLevel = changedFrom > 0 && changedFrom < item.level ? changedFrom : 0;
 
         // パネルが未設定なら、このスクリプトが付いているオブジェクトを使う
         if (detailPanel == null) detailPanel = gameObject;
@@ -291,7 +296,16 @@ public class WeaponDetailPanelUI : MonoBehaviour
         ClearChildren(contentRoot);
 
         BuildHero(data, lv, isMax);
-        BuildStatsCard(data, lv, cur, next, isMax);
+        if (compareFromLevel > 0)
+        {
+            // ★ 2026-11-12 限界突破の直後：「前 → 今」で、上がった所を緑で
+            RectTransform note = CreateCard(60f);
+            TextMeshProUGUI nt = CreateText(note, $"<color=#F2C45A>限界突破した！</color>　{LevelCaps.BreakLabel(compareFromLevel)} → {LevelCaps.BreakLabel(lv)}　<color={UpHexLight}>緑の値</color>が上がった所", 24f, CardCream, TextAlignmentOptions.Center);
+            nt.richText = true;
+            Stretch(nt.rectTransform, 12f, 0f, 12f, 0f);
+            BuildStatsCard(data, compareFromLevel, data.GetLevelData(compareFromLevel), cur, false);
+        }
+        else BuildStatsCard(data, lv, cur, next, isMax);
         BuildTargetingCard(data);
         BuildEffectsCard(data, lv, isMax);
 
@@ -461,7 +475,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
     void BuildStatsCard(WeaponData data, int lv, WeaponLevelData cur, WeaponLevelData next, bool isMax)
     {
-        RectTransform head = AddSectionTitle(isMax ? "ステータス" : "強化すると", 170f);
+        RectTransform head = AddSectionTitle(compareFromLevel > 0 ? "強化で変わった所（前 → 今）" : isMax ? "ステータス" : "強化すると", 170f);
         string N(string now, string nxt, bool up) => isMax ? now : DetailKit.ValueText(now, nxt, up, 0.5f, UpHexLight);
 
         int nextLv = isMax ? lv : lv + 1;
@@ -870,7 +884,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         SetRight(hint.rectTransform, 0f, 300f, 40f);
 
         var resonances = Engravings.ActiveResonances(currentItem);
-        float resoH = resonances.Count > 0 ? 12f + resonances.Count * 36f : 40f;
+        float resoH = resonances.Count > 0 ? 12f + resonances.Count * 36f : 0f;   // ★ 2026-11-12 共鳴が無い時の注意書きはやめた
         RectTransform area = CreateCard(MainSize + 70f + resoH);
         EngraveInfoPopup.Close();
         area.name = "Engravings";
@@ -886,23 +900,23 @@ public class WeaponDetailPanelUI : MonoBehaviour
             UniqueEffect e = currentItem.engravings != null && i < currentItem.engravings.Length ? currentItem.engravings[i] : null;
             int at = Engravings.OpenLevel(data.rarity, i);
             bool isNext = !isOpen && exists && at == lv + 1;
+            bool justOpened = compareFromLevel > 0 && isOpen && e != null && at > compareFromLevel && at <= lv;   // ★ 2026-11-12 この突破で開いた枠
             UniqueEffectType predicted = main && !isOpen ? Engravings.PredictMain(currentItem) : UniqueEffectType.None;   // メインの予告
 
             RectTransform slot = CreateRect("EngraveSlot" + i, area);
-            slot.anchorMin = slot.anchorMax = new Vector2(0f, 1f);
+            // ★ 2026-11-12 5つとも同じ大きさ。横の位置は札の幅の割合で決める（幅が変わってもはみ出さない）
+            float fx = (i + 0.5f) / Engravings.Slots;
+            slot.anchorMin = new Vector2(fx, 1f); slot.anchorMax = new Vector2(fx, 1f);
             slot.pivot = new Vector2(0.5f, 1f);
             slot.sizeDelta = new Vector2(size, size);
-            // ★ 2026-11-12 5つとも同じ大きさで等間隔に（以前はメインが大きかった）
-            float gap = (980f - Engravings.Slots * size) / (Engravings.Slots - 1);
-            float x = 30f + size * 0.5f + i * (size + gap);
-            slot.anchoredPosition = new Vector2(x, -22f);
+            slot.anchoredPosition = new Vector2(0f, -22f);
             engraveSlots.Add(slot);
 
-            // 後ろの光（付いている＝金、次の強化で開く＝緑、メインは金の輪）
+            // 後ろの光（付いている＝金、次の強化で開く＝緑、この突破で開いた＝緑の輪、メインは金の輪）
             if (e != null || isNext)
             {
-                Image glow = CreateImage(slot, e != null ? new Color(1f, 0.78f, 0.3f, main ? 0.6f : 0.4f) : new Color(0.35f, 0.85f, 0.4f, 0.6f),
-                    e != null ? GeneratedSprites.RadialGlow : GeneratedSprites.Circle);
+                Image glow = CreateImage(slot, justOpened ? new Color(0.35f, 0.85f, 0.4f, 0.75f) : e != null ? new Color(1f, 0.78f, 0.3f, main ? 0.6f : 0.4f) : new Color(0.35f, 0.85f, 0.4f, 0.6f),
+                    e != null && !justOpened ? GeneratedSprites.RadialGlow : GeneratedSprites.Circle);
                 glow.raycastTarget = false;
                 float pad = e != null ? -size * 0.22f : -8f;
                 Stretch(glow.rectTransform, pad, pad, pad, pad);
@@ -926,11 +940,13 @@ public class WeaponDetailPanelUI : MonoBehaviour
                 Sprite gem = UIArt.Get("Gems/" + ItemCardView.GemFor(shown));
                 if (gem != null)
                 {
+                    // ★ 2026-11-12 宝石の絵は台座ごと描いてあるので、枠と同じ大きさにして丸い台（disc）は隠す
                     Image g = UIArt.Icon(disc.rectTransform, gem, "Gem");
                     g.preserveAspect = true;
                     g.raycastTarget = false;
-                    if (e == null) g.color = new Color(1f, 1f, 1f, 0.35f);   // ★ 2026-11-12 まだ付いていないメインは薄く
-                    Stretch(g.rectTransform, size * 0.2f, size * 0.2f, size * 0.2f, size * 0.2f);
+                    if (e == null) g.color = new Color(1f, 1f, 1f, 0.35f);   // まだ付いていないメインは薄く
+                    else disc.color = new Color(1f, 1f, 1f, 0f);
+                    Stretch(g.rectTransform, 0f, 0f, 0f, 0f);
                 }
                 else
                 {
@@ -950,6 +966,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             string tag = main ? "メイン" : i == Engravings.UtilSlot ? "便利" : "サブ";
             Color tagBg = main ? CardGoldDark : i == Engravings.UtilSlot ? new Color(0.25f, 0.5f, 0.35f) : new Color(0.42f, 0.36f, 0.32f);
             if (!isOpen) { tag = !exists ? "突破で" : isNext ? "次" : $"突破{at - 1}"; tagBg = isNext ? improvedStatColor : new Color(0.42f, 0.36f, 0.32f); }
+            else if (justOpened) { tag = "新"; tagBg = improvedStatColor; }
             else if (main && e != null && fav.Contains(e.effectType)) { tag = "得意 ×1.5"; tagBg = new Color(0.72f, 0.42f, 0.1f); }
             RectTransform pill = DetailKit.Pill(slot, tag, tagBg, Color.white, 34f, 20f);
             pill.anchorMin = pill.anchorMax = new Vector2(0.5f, 0f);
@@ -976,16 +993,9 @@ public class WeaponDetailPanelUI : MonoBehaviour
             });
         }
 
-        // 共鳴
+        // 共鳴（効いている物だけ。★ 2026-11-12 無い時の注意書きはやめた）
         float ry = -(MainSize + 50f);
-        if (resonances.Count == 0)
-        {
-            TextMeshProUGUI none = CreateText(area, canSwap ? "共鳴：メインと便利・サブの組み合わせで効き目が増す（長押しで調べる）" : "刻印は限界突破で開く。付け替えは2章を進めると使える", 20f, CardSub, TextAlignmentOptions.MidlineLeft);
-            none.enableAutoSizing = true; none.fontSizeMin = 14f; none.fontSizeMax = 20f;
-            SetBox(none.rectTransform, 24f, ry, 980f, 34f);
-        }
-        else
-            foreach (var (r, sub) in resonances)
+        foreach (var (r, sub) in resonances)
             {
                 TextMeshProUGUI t = CreateText(area, $"<color=#F2C45A>共鳴「{r.name}」</color>　{Engravings.Name(r.main, data)} × {Engravings.Name(r.sub, data)}：{r.desc}", 22f, CardCream, TextAlignmentOptions.MidlineLeft);
                 t.richText = true;
@@ -995,7 +1005,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             }
     }
 
-    const float MainSize = 116f, SubSize = 116f;   // ★ 2026-11-12 5つとも同じ大きさ（メインは金の輪で区別）
+    const float MainSize = 132f, SubSize = 132f;   // ★ 2026-11-12 5つとも同じ大きさ（メインは金の輪で区別）
     readonly List<RectTransform> engraveSlots = new List<RectTransform>();
     public RectTransform EngraveSlot(int i) => i >= 0 && i < engraveSlots.Count ? engraveSlots[i] : null;   // チュートリアルが使う
     public RectTransform EngraveCard => engraveSlots.Count > 0 ? (RectTransform)engraveSlots[0].parent : null;

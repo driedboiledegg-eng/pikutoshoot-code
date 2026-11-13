@@ -100,6 +100,12 @@ public class UpgradeWorkbench : MonoBehaviour
         targetRect.sizeDelta = new Vector2(TargetWidth, TargetHeight);
         targetCard = ItemCardView.Attach(UITheme.NewRect("Card", targetRect).gameObject);
         UITheme.Stretch((RectTransform)targetCard.transform);
+        // ★ 2026-11-12 作業台の上の札（今選んでいる物）をもう一度押すと解除（「解除」ボタンと同じ）
+        Image targetHit = targetRect.gameObject.AddComponent<Image>();
+        targetHit.color = new Color(1f, 1f, 1f, 0f);
+        Button targetBtn = targetRect.gameObject.AddComponent<Button>();
+        targetBtn.transition = Selectable.Transition.None;
+        targetBtn.onClick.AddListener(() => { if (!busy && HasTarget) { Say("選択を解除した", false); SetTarget(null); } });
 
         // 何も選んでいない時：真ん中に「ここに強化する物が入る」空の枠（材料の置き場と同じ黒い枠を大きく）
         hintFrame = UITheme.NewRect("TargetPlaceholder", root);
@@ -224,8 +230,9 @@ public class UpgradeWorkbench : MonoBehaviour
             RemoveMaterial(item);   // 選択中の札をもう一度押した → 一覧へ戻す
             return;
         }
+        // ★ 2026-11-12 材料にできない物（一覧の「ほかの武器」）を押したら、その物の強化に切り替える
+        if (!plan.candidates.Contains(item)) { SetTarget(item); return; }
         if (plan.isMax) { Say(plan.capped ? $"上限 Lv{plan.cap}。死神ショップで上限を上げられる" : "最大レベルです", false); return; }
-        if (!plan.candidates.Contains(item)) return;
         if (plan.materials.Count >= plan.need)
         {
             Say("材料はもう足りています。選択中の札を押すと外せます", false);
@@ -451,6 +458,7 @@ public class UpgradeWorkbench : MonoBehaviour
         foreach (RectTransform r in shardSlots)
             if (r != null) crystalSlots.Add((r.position, r.rect.size));
 
+        int levelBefore = LevelOf(target);
         if (!Synthesis.Execute(plan)) { busy = false; Refresh(); yield break; }
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
 
@@ -467,7 +475,8 @@ public class UpgradeWorkbench : MonoBehaviour
         object t = target;
         busy = false;
         SetTarget(t);   // 次のレベルの計画に
-        Say($"強化しました！ Lv{LevelOf(t)} になった", false);
+        Say($"限界突破しました！ {LevelCaps.BreakLabel(LevelOf(t))} になった", false);
+        owner.OpenDetailAfterUpgrade(t, levelBefore);   // ★ 2026-11-12 変わった所を緑で出した詳細を開く
     }
 
     // 札のかけら：小さな四角が飛び散り、少し回りながら真ん中の札の方へ流れて、薄れて消える

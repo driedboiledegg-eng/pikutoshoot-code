@@ -49,6 +49,7 @@ public class UpgradePanelUI : MonoBehaviour
     {
         upgradePanel.SetActive(true);
         FixLayout();
+        if (bench != null && bench.HasTarget) bench.SetTarget(null);   // ★ 2026-11-12 別のタブへ行って戻ったら、選択は解除
         TabOrder.Arrange(upgradePanel.transform, this);   // ★ 2026-10-29：タブは左から 武器 → スキル → アクセサリ
         currentTab = StrengthenTab.Weapon;
         RefreshItemList();
@@ -222,57 +223,103 @@ public class UpgradePanelUI : MonoBehaviour
 
         switch (currentTab)
         {
+            // ★ 2026-11-12 強化する物を選んでいる時：材料にできる物を先に、その下に「ほかの物」（押すとその物の強化へ）
             case StrengthenTab.Weapon:
-                foreach (InventoryItem item in SortWeapons(
-                    InventoryManager.Instance.WeaponInventory))
                 {
-                    if (upgradeItemPrefab == null) break;
-                    if (choosing && !bench.IsCandidate(item)) continue;   // 材料にできる物だけ
-                    GameObject ui = Instantiate(
-                        upgradeItemPrefab, itemListContent);
-                    UpgradeItemUI itemUI =
-                        ui.GetComponent<UpgradeItemUI>();
-                    if (itemUI != null)
-                        itemUI.Setup(item, this);
-                    AddCard(item, ui, choosing);
+                    List<InventoryItem> others = new List<InventoryItem>();
+                    foreach (InventoryItem item in SortWeapons(InventoryManager.Instance.WeaponInventory))
+                    {
+                        if (upgradeItemPrefab == null) break;
+                        if (choosing && !bench.IsCandidate(item)) { if (!bench.IsOnBench(item)) others.Add(item); continue; }
+                        AddWeaponCard(item, choosing);
+                    }
+                    if (others.Count > 0) { AddOthersHeader("ほかの武器"); foreach (InventoryItem o in others) AddWeaponCard(o, choosing); }
                 }
                 break;
 
             case StrengthenTab.Skill:
-                foreach (SkillInventoryItem item in SortSkills(
-                    InventoryManager.Instance.SkillInventory))
                 {
-                    if (skillUpgradeItemPrefab == null) break;
-                    if (choosing && !bench.IsCandidate(item)) continue;
-                    GameObject ui = Instantiate(
-                        skillUpgradeItemPrefab, itemListContent);
-                    SkillEquipItemUI itemUI =
-                        ui.GetComponent<SkillEquipItemUI>();
-                    if (itemUI != null)
-                        // ★ 強化画面用のSetupを呼ぶ
-                        itemUI.SetupSkillForUpgrade(item, this);
-                    AddCard(item, ui, choosing);
+                    List<SkillInventoryItem> others = new List<SkillInventoryItem>();
+                    foreach (SkillInventoryItem item in SortSkills(InventoryManager.Instance.SkillInventory))
+                    {
+                        if (skillUpgradeItemPrefab == null) break;
+                        if (choosing && !bench.IsCandidate(item)) { if (!bench.IsOnBench(item)) others.Add(item); continue; }
+                        AddSkillCard(item, choosing);
+                    }
+                    if (others.Count > 0) { AddOthersHeader("ほかのスキル"); foreach (SkillInventoryItem o in others) AddSkillCard(o, choosing); }
                 }
                 break;
 
             case StrengthenTab.Accessory:
-                foreach (AccessoryInventoryItem item in SortAccessories(
-                    InventoryManager.Instance.AccessoryInventory))
                 {
-                    if (skillUpgradeItemPrefab == null) break;
-                    if (choosing && !bench.IsCandidate(item)) continue;
-                    GameObject ui = Instantiate(
-                        skillUpgradeItemPrefab, itemListContent);
-                    SkillEquipItemUI itemUI =
-                        ui.GetComponent<SkillEquipItemUI>();
-                    if (itemUI != null)
-                        // ★ 強化画面用のSetupを呼ぶ
-                        itemUI.SetupAccessoryForUpgrade(item, this);
-                    AddCard(item, ui, choosing);
+                    List<AccessoryInventoryItem> others = new List<AccessoryInventoryItem>();
+                    foreach (AccessoryInventoryItem item in SortAccessories(InventoryManager.Instance.AccessoryInventory))
+                    {
+                        if (skillUpgradeItemPrefab == null) break;
+                        if (choosing && !bench.IsCandidate(item)) { if (!bench.IsOnBench(item)) others.Add(item); continue; }
+                        AddAccessoryCard(item, choosing);
+                    }
+                    if (others.Count > 0) { AddOthersHeader("ほかのアクセサリ"); foreach (AccessoryInventoryItem o in others) AddAccessoryCard(o, choosing); }
                 }
                 break;
         }
         if (decomposing) RefreshDecomposeSummary();
+    }
+
+    void AddWeaponCard(InventoryItem item, bool choosing)
+    {
+        GameObject ui = Instantiate(upgradeItemPrefab, itemListContent);
+        UpgradeItemUI itemUI = ui.GetComponent<UpgradeItemUI>();
+        if (itemUI != null) itemUI.Setup(item, this);
+        AddCard(item, ui, choosing);
+    }
+    void AddSkillCard(SkillInventoryItem item, bool choosing)
+    {
+        GameObject ui = Instantiate(skillUpgradeItemPrefab, itemListContent);
+        SkillEquipItemUI itemUI = ui.GetComponent<SkillEquipItemUI>();
+        if (itemUI != null) itemUI.SetupSkillForUpgrade(item, this);   // ★ 強化画面用のSetupを呼ぶ
+        AddCard(item, ui, choosing);
+    }
+    void AddAccessoryCard(AccessoryInventoryItem item, bool choosing)
+    {
+        GameObject ui = Instantiate(skillUpgradeItemPrefab, itemListContent);
+        SkillEquipItemUI itemUI = ui.GetComponent<SkillEquipItemUI>();
+        if (itemUI != null) itemUI.SetupAccessoryForUpgrade(item, this);
+        AddCard(item, ui, choosing);
+    }
+
+    // ★ 2026-11-12 「ほかの物」の見出し：行の残りを空の升で埋めてから、1行まるごとの帯を置く（押すとその物の強化へ、と添える）
+    void AddOthersHeader(string label)
+    {
+        GridLayoutGroup g = itemListContent.GetComponent<GridLayoutGroup>();
+        int cols = g != null ? Mathf.Max(1, g.constraintCount) : 4;
+        while (listUIItems.Count % cols != 0)
+        {
+            RectTransform spacer = UITheme.NewRect("Spacer", itemListContent);
+            listUIItems.Add(spacer.gameObject);
+        }
+        for (int i = 0; i < cols; i++)
+        {
+            RectTransform cell = UITheme.NewRect(i == 0 ? "OthersHeader" : "OthersHeaderPad", itemListContent);
+            listUIItems.Add(cell.gameObject);
+            if (i != 0) continue;
+            Image band = UITheme.NewPanel(cell, new Color(0.35f, 0.22f, 0.1f, 0.85f), "Band");
+            band.raycastTarget = false;
+            RectTransform br = band.rectTransform;
+            br.anchorMin = new Vector2(0f, 0.5f); br.anchorMax = new Vector2(0f, 0.5f); br.pivot = new Vector2(0f, 0.5f);
+            float cellW = g != null ? g.cellSize.x : 248f, sp = g != null ? g.spacing.x : 12f;
+            br.anchoredPosition = Vector2.zero;
+            br.sizeDelta = new Vector2(cellW * cols + sp * (cols - 1), 64f);
+            TextMeshProUGUI t = UITheme.NewText(br, $"▼ {label}　<size=75%>押すと、その{label.Replace("ほかの", "")}の強化に切り替わる</size>", 28f, UITheme.LightText, TextAlignmentOptions.Center, "Label");
+            t.richText = true; t.raycastTarget = false;
+            UITheme.Stretch(t.rectTransform, 12f, 0f, 12f, 0f);
+        }
+    }
+
+    // ★ 2026-11-12 限界突破の直後：変わった所を緑で出した詳細を開く（武器だけ。スキル・アクセサリの詳細にはまだ無い）
+    public void OpenDetailAfterUpgrade(object item, int fromLevel)
+    {
+        if (item is InventoryItem w && detailPanelUI != null) detailPanelUI.OpenDetail(w, this, false, fromLevel);
     }
 
     void AddCard(object item, GameObject ui, bool choosing)
