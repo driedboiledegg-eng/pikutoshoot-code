@@ -16128,7 +16128,7 @@ def bgm_boss_ch6_s12(p=None):
       間合い 17〜20     IV–ii–IV–V7：少し引く。一閃と薙ぎ払いが交互、20小節目に皆で打って止まる
       頂 21〜28         ホの長調：主題を団員の鬨の声とアコーディオンが厚く（押す）
       締め 29〜32       vi–IV–(ハの長調の ♭VI)–V7：長い音で頭へ
-    【団長たちの楽器】双覇の大剣・長槍・傭兵団の大太鼓・四つの団の鬨の声・団旗"""
+    【団長たちの楽器】双覇の大剣・長槍・傭兵団の大太鼓・四つの団の鬨の声（2026-11-13 開発者「焚き火のようなパチパチした音」→ 団旗を外した）"""
     import make_bgm as OB
     T1 = [_tpc(c, 2) for c in C6F_PROG]; T2 = [_tpc(c, 4) for c in C6F_PROG]
     prog = ['C', 'Ab', 'Bb', 'C', 'Am', 'F', 'G', 'A7'] + T1 + ['G', 'Em', 'G', 'A7'] + T2 + ['C#m', 'A', 'Ab', 'G7']
@@ -16149,7 +16149,6 @@ def bgm_boss_ch6_s12(p=None):
             _four2_kit(m, b, st, cn, 1); _power_strike(m, st, cn); _elite_setup(m, st + 3, cn, 0.9); _power_strike(m, st + 3, cn, 0.8)
             if b % 2 == 1: _elite_sweep(m, st + 1.5, cn, 0.8)
             if sec >= 2: _band_chord(m, st, cn, 3.8 * m.beat, 0.6 if sec == 2 else 0.8, b)
-        if b in (0, 8, 20): m.add('fx', st, p_banner(0.5, b), pan=-0.4); m.add('fx', st + 0.5, p_banner(0.4, b + 1), pan=0.4)
         if b in (7, 15, 27, 31):
             for i in range(8): m.add('fx', st + 2 + i * 0.25, p_davul('tak', 0.12 + 0.04 * i), pan=0.15)
         if b == 19: _all_strike_c6(m, st + 3, cn, 0.85)
@@ -16176,7 +16175,7 @@ def bgm_boss_ch6_s12_2(p=None):
     開発者の人物像：正義＝鎖で縛る・鞭のように打つ・軌道の読めない波打ち、自分に鎖が当たっても構わない痛みを畏怖しない戦い、自分を英雄と信じ負ける気など無い／
     影（隠密）＝普段は薬草採取の娘、故郷を限りなく愛し、壊されて怒りを露わに、毒や麻痺など手段を全て出し切る、最後の一手は打てないと考え自分を囮にするつもり、闇に潜む誇りと全てに潜む実力。
     仕上げで「正義のパートはもっと正義感あふれる感じに。ほんと英雄が登場したなって感じで」→ 頭から英雄のファンファーレ（正義の角笛2本がハモる・アコーディオン・団員の鬨の声・行進の大太鼓が毎拍・小太鼓のようなダルブッカの連打）
-    【ボスの入り】1小節目から英雄の登場（前半の「4人の型・前半」から2秒で入れ替わる）。一度きりの音は入れない
+    【ボスの入り】1小節目から英雄の登場（前半の「4人の型・前半」から2秒で入れ替わる）。一度きりの音は入れない。団旗はパチパチと聞こえたので外した（2026-11-13）
     【進行と感情】
       英雄の登場 1〜8   I–IV–V–I–vi–IV–ii–V7：ファンファーレ、縛る鎖と毎小節ちがう所の鎖の鞭。8小節目に皆で打って止まる
       影 9〜12         ロの短調：娘が口ずさむ故郷の歌、毒・麻痺・短剣・闇のささやき（少し引く）
@@ -16214,7 +16213,6 @@ def bgm_boss_ch6_s12_2(p=None):
             if b % 2 == 1 or sec == 2: _shadow_poison(m, st + 2, cn, 0.9)
             if b % 2 == 1: _shadow_paralyze(m, st + 1, chord(cn, 4)[2], 1.0); m.add('fx', st + 3.5, p_hidden_dagger(0.45), pan=0.28)
             if sec == 2: m.add('fx', st + 1.5, p_hidden_dagger(0.4), pan=-0.25); _four2_kit(m, b, st, cn, 2, 0.7, False)
-        if b in (0, 24): m.add('fx', st, p_banner(0.5, b), pan=-0.4); m.add('fx', st + 0.5, p_banner(0.4, b + 1), pan=0.4)
         if b in (11, 15, 23, 35):
             for i in range(8): m.add('fx', st + 2 + i * 0.25, p_davul('tak', 0.12 + 0.04 * i), pan=0.15)
         if b in (7, 31): _all_strike_justice(m, st + 3, cn, 0.9)
