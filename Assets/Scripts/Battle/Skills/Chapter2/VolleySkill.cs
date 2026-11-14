@@ -6,13 +6,15 @@ using UnityEngine;
 // ★ 2章：矢の一斉射（2026-10-28）2つの撃ち方
 //   HomingLight（光矢の雨）：すぐに、近い相手から順に光の矢が1本ずつ追いかけて当たる（遅れて降る星読みの火とちがう）
 //                           Lv3：+2本　Lv5：+2本
-//   Fan（矢雨）　　　　　：いちばん近い相手の方向へ、扇の形にすぐ矢が降る。当たった相手は遅くなる
-//                           Lv3：扇+20°　Lv5：遅くなる時間+1秒
+//   Fan（矢雨）　　　　　：いちばん近い相手の方向へ、扇の形にすぐ矢が降る（ダメージ）。
+//                           ★ 2026-11-14 降った矢が地面に残り、扇の中が「矢の原」になる（fieldDuration 秒）。中にいる敵は遅い（fieldSlow）。
+//                             後から入った敵にも効く（増援に先に敷く使い方）。黒羽の群れ（3体を深く・受けるダメージup・自動）より浅く、広く、長く
+//                           Lv3：扇+20°・矢の原 +1秒　Lv5：遅さがもう一段（−0.1）
 //   敵が使う時は、矢が降る前に光る予告（warn 秒）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class VolleySkill : SkillBase
 {
-    public override SkillChannel Channels => SkillChannel.Damage | (slowMultiplier > 0f && slowMultiplier < 1f ? SkillChannel.Status : SkillChannel.None);   // ★ 2026-11-13 紋の経路
+    public override SkillChannel Channels => SkillChannel.Damage | ((slowMultiplier > 0f && slowMultiplier < 1f) || fieldDuration > 0f ? SkillChannel.Status | SkillChannel.Duration : SkillChannel.None);   // ★ 2026-11-13 紋の経路
 
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
@@ -46,9 +48,12 @@ public class VolleySkill : SkillBase
     public float range = 7f;
     [Tooltip("矢雨：扇の角度（度）")]
     public float fanAngle = 70f;
-    [Tooltip("矢雨：遅くする倍率と時間")]
-    public float slowMultiplier = 0.6f;
+    [Tooltip("矢雨：当たった時に遅くする倍率と時間（1 で無し。2026-11-14 からは矢の原で遅くするので 1）")]
+    public float slowMultiplier = 1f;
     public float slowDuration = 2f;
+    [Tooltip("矢雨：矢の原が残る時間（秒。0 で無し。Lv3 +1 秒、レベルの durationMultiplier を掛ける）と、中にいる敵の速さの倍率（Lv5 −0.1）")]
+    public float fieldDuration = 4f;
+    public float fieldSlow = 0.7f;
     [Tooltip("敵が使う時の予告（秒）")]
     public float warn = 0.5f;
     public Color color = new Color(1f, 0.95f, 0.65f, 0.9f);
@@ -66,6 +71,9 @@ public class VolleySkill : SkillBase
     int ArrowCount(int level) => arrows + (level >= 3 ? 2 : 0) + (level >= 5 ? 2 : 0);
     float FanAngle(int level) => fanAngle + (level >= 3 ? 20f : 0f);
     float SlowTime(int level) => slowDuration + (level >= 5 ? 1f : 0f);
+    float FieldTime(SkillLevelData lv, int level) => (fieldDuration + (level >= 3 ? 1f : 0f)) * Dur(lv) * (IsEnemyCast ? 1f : Engrave.DurationMul);   // ★ 紋「長持ち」
+    float FieldSlow(int level) => Mathf.Max(0.2f, fieldSlow - (level >= 5 ? 0.1f : 0f));
+    public override bool PlayerUsesDuration => mode == Mode.Fan && fieldDuration > 0f;
 
     // ★ 2026-10-29：前は細い光の線が一瞬出るだけで分かりにくかった。光の矢（光る筋）が実際に飛んで、当たった所で弾けるようにした
     //   光矢の雨：使い手から光の矢が1本ずつ弧を描いて飛び出し、近い相手から順に追いかけて刺さる
@@ -120,8 +128,9 @@ public class VolleySkill : SkillBase
         }
         if (IsEnemyCast) yield return new WaitForSeconds(warn);
 
-        // 空から扇の中へ矢が降り注ぐ（見た目の矢。当たりは扇の中の相手全員）
+        // 空から扇の中へ矢が降り注ぐ（見た目の矢。当たりは扇の中の相手全員）。刺さった矢は地面に残る（矢の原）
         int rain = 14;
+        List<GameObject> stuck = new List<GameObject>();
         for (int i = 0; i < rain; i++)
         {
             float ang = Random.Range(-half, half);
@@ -132,6 +141,7 @@ public class VolleySkill : SkillBase
             {
                 SkillParticles.Burst(land, color, 3, 1.2f, 0.25f, 0.08f);
                 SkillFx.Burst(land, 0.15f, 0.5f, SkillFx.A(color, 0.6f), 0.2f, SkillFx.Glow);
+                if (fieldDuration > 0f) stuck.Add(StuckArrow(land));
             }));
             if (i % 3 == 2) yield return new WaitForSeconds(0.03f);
         }
@@ -142,10 +152,58 @@ public class VolleySkill : SkillBase
             if (Vector2.Angle(dir, to) > half) continue;
             Vector3 tp = t.transform.position;
             SkillEffects.Damage(caster, t, damage);
-            SkillEffects.Slow(caster, t, slowMultiplier, SlowTime(currentLevel));
+            if (slowMultiplier > 0f && slowMultiplier < 1f) SkillEffects.Slow(caster, t, slowMultiplier, SlowTime(currentLevel));
             SkillFx.Burst(tp, 0.25f, 1.2f, color, 0.3f, SkillFx.Glow);
             SkillParticles.Burst(tp, color, 8, 2f, 0.3f, 0.1f);
         }
+        if (fieldDuration > 0f) StartCoroutine(Field(from, dir, half, r, FieldTime(LevelData, currentLevel), FieldSlow(currentLevel), stuck));
+    }
+
+    // ★ 2026-11-14 矢の原：扇の中にいる相手（後から入った相手も）を、残っている間ずっと遅くする。終わりに刺さった矢が消える
+    IEnumerator Field(Vector3 from, Vector2 dir, float half, float r, float d, float slow, List<GameObject> stuck)
+    {
+        object key = new object();
+        float end = Time.time + d;
+        while (Time.time < end)
+        {
+            foreach (Component t in SkillEffects.OpponentsIn(caster, from, r))
+            {
+                if (Vector2.Angle(dir, t.transform.position - from) > half) continue;
+                SkillStatus.Of(t).Keep(key, 0.3f, speed: slow);
+            }
+            // 刺さった矢の光が淡く明滅する
+            float a = 0.2f + 0.15f * Mathf.Sin(Time.time * 5f);
+            foreach (GameObject g in stuck)
+            {
+                if (g == null) continue;
+                Transform gl = g.transform.Find("StuckGlow");
+                if (gl != null) gl.GetComponent<SpriteRenderer>().color = SkillFx.A(color, a);
+            }
+            yield return new WaitForSeconds(0.1f);
+        }
+        foreach (GameObject g in stuck)
+        {
+            if (g == null) continue;
+            SkillParticles.Burst(g.transform.position, color, 2, 0.8f, 0.3f, 0.06f);
+            Destroy(g);
+        }
+    }
+
+    // 地面に刺さった矢（少し傾けて、淡い光）
+    GameObject StuckArrow(Vector3 land)
+    {
+        GameObject obj = new GameObject("StuckArrow");
+        obj.transform.position = land + Vector3.up * 0.12f;
+        obj.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(-18f, 18f));
+        obj.transform.localScale = Vector3.one * 1.1f;
+        SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+        sr.sprite = ArrowSprite;
+        sr.color = SkillFx.A(Color.Lerp(color, Color.white, 0.2f), 0.85f);
+        RenderLayers.Set(sr, "Effect");
+        sr.sortingOrder = 4;
+        SpriteRenderer glow = SkillFx.Make("StuckGlow", SkillFx.Glow, obj.transform.position, 0.6f, SkillFx.A(color, 0.3f), "Shadow", 3, obj.transform);
+        glow.transform.localPosition = new Vector3(0f, -0.1f, 0f);
+        return obj;
     }
 
     // 光の矢：ドット絵の矢が、start → bend を通る弧で目標へ飛ぶ。進む向きを向き、後ろに光の尾、周りにぼんやりした光。着いたら onHit
@@ -247,7 +305,8 @@ public class VolleySkill : SkillBase
         else
         {
             o.Add(("扇", $"{FanAngle(level):0}°（いちばん近い相手の方向）"));
-            o.Add(("遅くする", $"{Mul(slowMultiplier)}・{Sec(SlowTime(level))}"));
+            if (slowMultiplier > 0f && slowMultiplier < 1f) o.Add(("遅くする", $"{Mul(slowMultiplier)}・{Sec(SlowTime(level))}"));
+            if (fieldDuration > 0f) o.Add(("矢の原", $"{Sec((fieldDuration + (level >= 3 ? 1f : 0f)) * Dur(lv))}残り、中の相手は速さ{Mul(FieldSlow(level))}（後から入った相手にも）"));
         }
     }
 }

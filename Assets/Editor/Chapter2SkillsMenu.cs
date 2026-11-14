@@ -182,9 +182,9 @@ public static class Chapter2SkillsMenu
             baseDamage = Up(26, 48), attackRef = Up(0.9f, 1.3f),
             enemies = new[] { "鷹" }, enemyCooldown = 7, firstUse = 2, steal = 0.2f },
         new Def { type = SkillType.ArrowRain, file = "ArrowRain", name = "矢雨", component = typeof(VolleySkill),
-            description = "いちばん近い相手の方向へ、扇の形にすぐ矢が降る。当たった相手は遅くなる",
+            description = "いちばん近い相手の方向へ、扇の形にすぐ矢が降る。刺さった矢が「矢の原」として残り、中にいる相手は遅くなる（後から入った相手にも）",   // 2026-11-14 当たった時の遅さ → 残る矢の原
             setup = s => { VolleySkill v = (VolleySkill)s; v.mode = VolleySkill.Mode.Fan; v.fanAngle = 70f; v.range = 6f;
-                           v.slowMultiplier = 0.6f; v.slowDuration = 2f; v.color = new Color(0.9f, 0.75f, 0.5f, 0.9f); },
+                           v.slowMultiplier = 1f; v.slowDuration = 2f; v.fieldDuration = 4f; v.fieldSlow = 0.7f; v.color = new Color(0.9f, 0.75f, 0.5f, 0.9f); },
             rarity = 2, cost = 12, cooldown = Same(13), mp = Mp(30),
             baseDamage = Up(14, 26), attackRef = Up(0.45f, 0.8f), range = Up(1, 1.2f),
             enemies = new[] { "浅瀬の弓長" }, enemyCooldown = 9, firstUse = 4, steal = 0.15f },
