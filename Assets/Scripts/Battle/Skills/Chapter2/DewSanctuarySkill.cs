@@ -10,6 +10,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class DewSanctuarySkill : SkillBase
 {
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
     public override SkillChannel Channels => SkillChannel.Status | SkillChannel.Buff;   // ★ 2026-11-13 紋の経路
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Holy;

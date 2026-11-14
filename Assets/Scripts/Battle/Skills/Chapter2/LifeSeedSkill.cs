@@ -9,6 +9,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class LifeSeedSkill : AutoSkillBase
 {
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Nature;   // ★ 2026-10-28 ための演出
     protected override float PlayerChargeTime => 0.15f;   // 危ない時の助けなので、ためは短く
     protected override float DefaultEnemyWindup => 0f;

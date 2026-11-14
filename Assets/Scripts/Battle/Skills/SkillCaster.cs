@@ -295,6 +295,17 @@ public static class SkillEffects
         r.Spread(owner, target, c => Slow(c, multiplier, d * 0.5f));
     }
 
+    // ★ 2026-11-14 縛る（2章 §0-4）：敵はその場から動けない（攻撃はできる）。プレイヤーは武器の公転が半分の速さ。ボス格は半分の時間。紋「縛り」が掛かる
+    public static void Bind(ISkillCaster owner, Component target, float duration)
+    {
+        if (target == null) return;
+        SkillEngraveRuntime r = Eng(owner);
+        float d = r.StatusDuration(duration);
+        if (IsElite(target)) d *= 0.5f;
+        SkillStatus.Of(target).Bind(d);
+        r.Spread(owner, target, c => SkillStatus.Of(c).Bind(d * 0.5f));
+    }
+
     public static bool IsBoss(Component target) =>
         target != null && target.GetComponent<BossController>() != null;
 

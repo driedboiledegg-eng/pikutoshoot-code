@@ -16,6 +16,7 @@ public class SkillStatusVisual : MonoBehaviour
     SpriteRenderer guardGlow, dodgeRing, shieldBubble, invincibleGlow;
     SpriteRenderer[] stars;
     SpriteRenderer slowRune, hinderFeather;   // ★ 2026-11-14 遅い敵：紫の文字の輪／武器が鈍ったプレイヤー：黒い羽
+    SpriteRenderer[] bindRoots;               // ★ 2026-11-14 縛られている：足元に巻き付く根の輪（大樹の怒り）
     bool strongBuff;
     // ★ 2026-11-14 §1-10 強化の見せ方：プレイヤーは武器に縁取り＋火の尾（WeaponBuffFx）と魂の火の色。敵は縁取り（EnemyVisualController）＋昇る粒
     readonly List<WeaponBuffFx> weaponFx = new List<WeaponBuffFx>();
@@ -134,6 +135,34 @@ public class SkillStatusVisual : MonoBehaviour
             }
         }
         weakDrip = Toggle(weakDrip, status.DamageTakenMul > 1.01f, WeakColor);
+
+        // ★ 2026-11-14 縛られている：足元に茶色の根の輪（細い根が 4 本巻き付く）。もがくように小さく揺れる
+        bool bound = status.Bound;
+        if (bound && bindRoots == null)
+        {
+            bindRoots = new SpriteRenderer[5];
+            bindRoots[0] = SkillFx.Make("BindRing", SkillFx.Ring, transform.position, 0.9f, new Color(0.45f, 0.3f, 0.12f, 0.9f), "Shadow", 4, transform);
+            for (int i = 1; i < 5; i++) bindRoots[i] = SkillFx.Make("BindRoot", SkillFx.Glow, transform.position, 0.1f, new Color(0.5f, 0.35f, 0.15f, 0.95f), "Effect", 3, transform);
+        }
+        if (bindRoots != null)
+        {
+            if (!bound) { foreach (var r in bindRoots) if (r != null) Destroy(r.gameObject); bindRoots = null; }
+            else
+            {
+                float t = Time.time;
+                bindRoots[0].transform.position = transform.position + Vector3.down * 0.2f;
+                for (int i = 1; i < 5; i++)
+                {
+                    SpriteRenderer r = bindRoots[i];
+                    if (r == null) continue;
+                    float a = (i * 90f + 20f * Mathf.Sin(t * 3f + i)) * Mathf.Deg2Rad;
+                    r.transform.position = transform.position + new Vector3(Mathf.Cos(a) * 0.3f, -0.1f + Mathf.Sin(a) * 0.12f + 0.12f, 0f);
+                    r.transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg + 90f + 25f * Mathf.Sin(t * 5f + i));
+                    float native = r.sprite.bounds.size.x;
+                    r.transform.localScale = new Vector3(0.07f / native, 0.42f / native, 1f);
+                }
+            }
+        }
 
         // すくみ：頭の上を星が回る
         bool stunned = status.Stunned || status.SpeedMul < 0.5f;

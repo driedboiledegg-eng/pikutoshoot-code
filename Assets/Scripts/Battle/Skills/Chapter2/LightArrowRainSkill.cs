@@ -17,6 +17,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class LightArrowRainSkill : DragSkillBase
 {
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
     public override SkillChannel Channels => SkillChannel.Damage;   // ★ 紋の経路
 
     // ★ 選んでいる間に白く点滅させる相手：ドラッグ中は円の中、それ以外は近い相手

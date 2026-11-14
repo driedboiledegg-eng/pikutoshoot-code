@@ -340,8 +340,8 @@ public class EnemyController : MonoBehaviour
         UpdateCharmTag();
         if (player == null || movementPauseTimer > 0f) return;
 
-        // ★ すくみ（遠吠え）の間は動かない（スキルの突進中は PauseMovement で止める）
-        if (Status != null && Status.Stunned) return;
+        // ★ すくみ（遠吠え）の間は動かない（スキルの突進中は PauseMovement で止める）。★ 2026-11-14 縛られている間も動かない（攻撃はできる）
+        if (Status != null && (Status.Stunned || Status.Bound)) return;
 
         // ★ 獣語りで味方になっている間は、ほかの敵を襲う
         if (IsCharmed) { CharmedUpdate(); return; }

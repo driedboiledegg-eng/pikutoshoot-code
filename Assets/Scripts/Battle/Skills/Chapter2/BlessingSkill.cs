@@ -17,6 +17,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class BlessingSkill : SkillBase
 {
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
     public override SkillChannel Channels => (instantHealRatio > 0f || regen > 0f ? SkillChannel.Heal : SkillChannel.None) | (shieldRatio > 0f || guardCharges > 0 || power != 1f || speed != 1f || damageTaken != 1f || lastStandSeconds > 0f || powerAtZeroHP != 1f || critBonus > 0f || reflectRatio > 0f ? SkillChannel.Buff : SkillChannel.None) | (repelRadius > 0f || guardPushRadius > 0f ? SkillChannel.Status : SkillChannel.None);   // ★ 2026-11-13 紋の経路
 
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）

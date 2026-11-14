@@ -17,6 +17,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SplitImageSkill : SkillBase
 {
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
     public override SkillChannel Channels => SkillChannel.Summon;   // ★ 2026-11-13 紋の経路
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Mirror;   // ★ 2026-10-28 ための演出

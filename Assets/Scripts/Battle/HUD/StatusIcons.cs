@@ -16,6 +16,7 @@ public enum StatusKind
     AttackUp, SpeedUp, DefenseUp, Regen, Steadfast, Dodge, Hidden, Charm,
     // 悪い効果
     AttackDown, Slow, DefenseDown, Stun,
+    Bound,   // ★ 2026-11-14 縛る（大樹の怒り）
 }
 
 public static class StatusIcons
@@ -36,6 +37,7 @@ public static class StatusIcons
             case StatusKind.AttackDown: return "attack_down";
             case StatusKind.Slow: return "slow";
             case StatusKind.DefenseDown: return "defense_down";
+            case StatusKind.Bound: return "bound";
             default: return "stun";
         }
     }
@@ -58,6 +60,7 @@ public static class StatusIcons
             case StatusKind.AttackDown: return "弱";
             case StatusKind.Slow: return "鈍";
             case StatusKind.DefenseDown: return "脆";
+            case StatusKind.Bound: return "縛";
             default: return "竦";
         }
     }
@@ -79,6 +82,7 @@ public static class StatusIcons
             case StatusKind.AttackDown: return new Color(0.45f, 0.25f, 0.2f);
             case StatusKind.Slow: return new Color(0.25f, 0.35f, 0.6f);
             case StatusKind.DefenseDown: return new Color(0.5f, 0.25f, 0.55f);
+            case StatusKind.Bound: return new Color(0.45f, 0.32f, 0.15f);
             default: return new Color(0.75f, 0.65f, 0.15f);
         }
     }
@@ -108,6 +112,7 @@ public static class StatusIcons
         if ((s != null && s.SpeedMul < 0.99f) || (e != null && e.IsSlowed)) into.Add(StatusKind.Slow);
         if ((s != null && s.DamageTakenMul > 1.01f) || (e != null && e.IsDefenseDown)) into.Add(StatusKind.DefenseDown);
         if (s != null && s.Stunned) into.Add(StatusKind.Stun);
+        if (s != null && s.Bound) into.Add(StatusKind.Bound);
     }
 }
 

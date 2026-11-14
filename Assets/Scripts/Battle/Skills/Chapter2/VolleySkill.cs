@@ -14,6 +14,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class VolleySkill : SkillBase
 {
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
     public override SkillChannel Channels => SkillChannel.Damage | ((slowMultiplier > 0f && slowMultiplier < 1f) || fieldDuration > 0f ? SkillChannel.Status | SkillChannel.Duration : SkillChannel.None);   // ★ 2026-11-13 紋の経路
 
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）

@@ -1386,7 +1386,7 @@ public abstract class WeaponBase : MonoBehaviour
             speed = Mathf.Lerp(orbitSpeed, orbitSpeedAtMaxRadius, t);
         }
 
-        currentAngle += speed * (1f + OrbitBoost) * Time.deltaTime * orbitDirection * HinderRate * HasteMul;   // ★ 2026-10-29 幻影は逆回り。2026-10-31 地割れで鈍る。2026-11-09 魔導手甲の加速
+        currentAngle += speed * (1f + OrbitBoost) * Time.deltaTime * orbitDirection * HinderRate * HasteMul * SkillStatus.OrbitMul(ownerPlayer);   // ★ 2026-10-29 幻影は逆回り。2026-10-31 地割れで鈍る。2026-11-09 魔導手甲の加速。2026-11-14 縛られると公転が半分
         if (currentAngle >= 360f) currentAngle -= 360f;
         if (currentAngle < 0f) currentAngle += 360f;
 

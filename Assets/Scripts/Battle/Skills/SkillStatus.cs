@@ -62,6 +62,14 @@ public class SkillStatus : MonoBehaviour
     public float DamageTakenMul { get; private set; } = 1f;
     public bool KnockbackImmune { get; private set; }
     public bool Stunned => Time.time < stunUntil;
+    // ★ 2026-11-14 縛る（2章 §0-4）：その場から動けない。すくみと違い、手の届く相手には攻撃できる。プレイヤーには「武器の公転が遅くなる」として効く
+    float bindUntil;
+    public bool Bound => Time.time < bindUntil;
+    public float BindLeft => Mathf.Max(0f, bindUntil - Time.time);
+    public void Bind(float duration) { if (!StunImmune) bindUntil = Mathf.Max(bindUntil, Time.time + duration); }
+    public const float BoundOrbitMul = 0.5f;
+    public static float OrbitMul(Component c) { SkillStatus s = Find(c); return s != null && s.Bound ? BoundOrbitMul : 1f; }
+    public static bool IsBound(Component c) { SkillStatus s = Find(c); return s != null && s.Bound; }
     public bool Charmed => Time.time < charmUntil;              // ★ 獣語り：プレイヤーの味方になっている
     public float Regen { get; private set; }
     public int DodgeCharges => dodgeCharges;
@@ -95,7 +103,7 @@ public class SkillStatus : MonoBehaviour
     // ★ 2026-11-14 key の効き目を終わらせる
     public void Drop(object key) { if (mods.RemoveAll(x => x.key == key) > 0) Recalc(); }
     // ★ 2026-11-14 すくみを消す（荒熊の怒り：怒った瞬間にすくみが解ける）
-    public void ClearStun() { stunUntil = 0f; mods.RemoveAll(m => m.speed < 1f); Recalc(); }
+    public void ClearStun() { stunUntil = 0f; bindUntil = 0f; mods.RemoveAll(m => m.speed < 1f); Recalc(); }
 
     // ★ よけた時（演出用）
     public event System.Action OnDodged;
@@ -107,7 +115,7 @@ public class SkillStatus : MonoBehaviour
     public void ClearDebuffs()
     {
         mods.RemoveAll(m => m.speed < 1f || m.damageTaken > 1f);
-        stunUntil = 0f;
+        stunUntil = 0f; bindUntil = 0f;
         Recalc();
     }
     // ★ 2026-11-02 5章 消散：強化（攻撃・速さ・受けるダメージ減）とシールドを消す。弱体（遅い・受けるダメージ増）は残す

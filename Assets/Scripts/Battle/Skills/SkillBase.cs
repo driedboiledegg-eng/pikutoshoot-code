@@ -646,7 +646,8 @@ public abstract class SkillBase : MonoBehaviour
         // ★ 足元に魔法陣が展開し、周りから魔力（光の粒）が集まる
         Color c = SkillColor;
         Vector3 pos = enemy.transform.position;
-        if (CastCircle.HasValue && EnemyUsesCircle)   // ★ 2026-11-14 動物は魔法陣を出さない（§1-4）
+        bool beast = parts != null && parts.IsBeast;   // ★ 2026-11-14 動物（四つ足・鳥・うさぎ）はどの章でも魔法陣を出さない（1章 §1-4・2章 §0-2）
+        if (CastCircle.HasValue && EnemyUsesCircle && !beast)
             windupCircle = MagicCircleFx.Spawn(pos, 1.8f, SkillFx.A(c, 0.85f), CastCircle.Value, duration + 0.3f, enemy.transform,
                 unfold: Mathf.Min(0.45f, duration * 0.6f));
         SkillParticles.Gather(pos + Vector3.up * 0.3f, c, 1.4f, duration, enemy.transform);

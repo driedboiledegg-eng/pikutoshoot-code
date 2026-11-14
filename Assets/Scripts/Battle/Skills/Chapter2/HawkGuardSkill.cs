@@ -13,6 +13,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class HawkGuardSkill : SkillBase
 {
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
     public override SkillChannel Channels => SkillChannel.Summon | SkillChannel.Damage | SkillChannel.Status;   // ★ 2026-11-13 紋の経路（2026-11-14 つつく・弱らせる）
 
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
