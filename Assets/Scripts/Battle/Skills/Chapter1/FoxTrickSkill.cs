@@ -32,6 +32,17 @@ public class FoxTrickSkill : DragSkillBase
     public float enemySpawnDistance = 1.2f;
     [Tooltip("プレイヤーの分身が敵を引き寄せる半径")]
     public float attractRadius = 6f;
+    // ★ 2026-11-13 プレイヤーの分身は、選んだ向きを真ん中にした扇形に並べる（2体なら ±22.5度、3体なら −45・0・+45度）。
+    //   前は等間隔（2体なら反対側、3体なら120度ずつ）で、なぞった向きと関係ない所にも出ていた
+    [Tooltip("扇形に並べる時の、分身と分身の角度（度）")]
+    public float fanStep = 45f;
+    float[] FanOffsets(int count)
+    {
+        float[] a = new float[count];
+        for (int i = 0; i < count; i++) a[i] = (i - (count - 1) * 0.5f) * fanStep;
+        return a;
+    }
+    int PlayerDecoyCount => decoyCount + (currentLevel >= 3 ? 1 : 0);
 
     // ★ 狙いの補助（2026-10-23）：選んでいる間、1体目の分身を出す所（向き＋円）を出す。画面をなぞる／押した向きに出る
     public override void ShowAimPreview(bool on)
@@ -39,7 +50,9 @@ public class FoxTrickSkill : DragSkillBase
         if (!on || !CasterAlive) { base.ShowAimPreview(false); return; }
         Transform t = NearestOpponent();
         Vector2 d = t != null ? (Vector2)(t.position - CasterPosition) : Vector2.up;
-        AimPreview.ShowLane(CasterTransform, d, playerSpawnDistance, 0.35f, endCircle: true, endRadius: 0.6f);
+        // 分身の数だけ帯を出す（扇形）
+        AimPreview.ShowLane(CasterTransform, d, playerSpawnDistance, 0.35f, endCircle: true, endRadius: 0.6f,
+            angleOffsets: FanOffsets(PlayerDecoyCount));
     }
 
     public override void UpdateAimPreview(Vector2 screenDirection)
@@ -58,15 +71,26 @@ public class FoxTrickSkill : DragSkillBase
         if (caster is EnemySkillCaster ec && ec.Enemy != null) speed = ec.Enemy.moveSpeed;
 
         Vector3 pos = CasterPosition;
-        float start = Random.Range(0f, 360f);
-        // プレイヤーは、選んだ向きに1体目を出す（ほかは等間隔）
-        if (!IsEnemyCast && fireDirection.sqrMagnitude > 0.0001f)
-            start = Mathf.Atan2(fireDirection.y, fireDirection.x) * Mathf.Rad2Deg;
-        for (int i = 0; i < count; i++)
+        if (!IsEnemyCast)
         {
-            float a = (start + 360f / count * i) * Mathf.Deg2Rad;
-            Vector3 p = pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a)) * dist;
-            SkillDecoy.Spawn(caster, pos, p, life, attractRadius, speed, pop);
+            // プレイヤー：選んだ向きを真ん中にした扇形（狙いの帯と同じ並び）
+            Vector2 d = fireDirection.sqrMagnitude > 0.0001f ? fireDirection.normalized : Vector2.up;
+            foreach (float off in FanOffsets(count))
+            {
+                Vector3 p = pos + (Vector3)(SkillAimPreview.Rotate(d, off) * dist);
+                SkillDecoy.Spawn(caster, pos, p, life, attractRadius, speed, pop);
+            }
+        }
+        else
+        {
+            // 敵：周りに等間隔
+            float start = Random.Range(0f, 360f);
+            for (int i = 0; i < count; i++)
+            {
+                float a = (start + 360f / count * i) * Mathf.Deg2Rad;
+                Vector3 p = pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a)) * dist;
+                SkillDecoy.Spawn(caster, pos, p, life, attractRadius, speed, pop);
+            }
         }
         // 煙の「ぼん」（本体から）
         SkillFx.Burst(pos, 0.4f, 2.2f, new Color(1f, 1f, 1f, 0.7f), 0.5f, SkillFx.Glow);

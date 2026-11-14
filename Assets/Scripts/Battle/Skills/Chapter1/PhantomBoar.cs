@@ -6,17 +6,17 @@ public class PhantomBoar : MonoBehaviour
 {
     ISkillCaster owner;
     Vector2 dir;
-    float speed, length, hitRadius, damage, knockback, moved;
+    float speed, length, hitRadius, damage, knockback, moved, stun;
     bool shockwave;
     Color color;
     SpriteRenderer sr;
     readonly HashSet<Component> hits = new HashSet<Component>();
 
     public void Setup(ISkillCaster owner, Vector2 dir, float speed, float length, float hitRadius,
-                      float damage, float knockback, bool shockwave, Sprite sprite, float size, Color color)
+                      float damage, float knockback, bool shockwave, Sprite sprite, float size, Color color, float stun = 0f)
     {
         this.owner = owner; this.dir = dir; this.speed = speed; this.length = length;
-        this.hitRadius = hitRadius; this.damage = damage; this.knockback = knockback;
+        this.hitRadius = hitRadius; this.damage = damage; this.knockback = knockback; this.stun = stun;
         this.shockwave = shockwave; this.color = color;
         sr = SkillFx.Make("Body", sprite != null ? sprite : SkillFx.Glow, transform.position, size, color, "Effect", 4, transform);
         if (sr != null && dir.x < 0f) sr.flipX = true; // 走る向きを向く（絵は右向き前提）
@@ -38,6 +38,7 @@ public class PhantomBoar : MonoBehaviour
             hits.Add(c);
             SkillEffects.Damage(c, damage);
             SkillEffects.Push(c, dir, knockback);
+            if (stun > 0f) SkillEffects.Stun(c, stun);   // ★ 2026-11-13 通った敵をすくませる（ボスは半分）
             HitEffectManager.PlayNormalHit(SkillEffects.PosOf(c));
             SkillParticles.Burst(SkillEffects.PosOf(c), color, 10, 3f, 0.4f, 0.14f);
             CameraShake.Shake(0.06f, 0.1f);

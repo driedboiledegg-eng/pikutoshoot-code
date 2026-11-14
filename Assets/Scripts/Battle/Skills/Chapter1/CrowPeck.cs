@@ -6,17 +6,18 @@ public class CrowPeck : MonoBehaviour
     ISkillCaster owner;
     Component target;
     float damage, slow, slowTime, delay, t;
-    bool defenseDown, pecked;
+    float takenMul; bool pecked;
     Vector3 start, lastTargetPos, away;
     float side;
     SpriteRenderer sr;
     const float FlyTime = 0.9f, LeaveTime = 0.8f;  // ★ 2026-10-22 見えるようにゆっくり
 
+    //   takenMul：つつかれた相手が3秒間受けるダメージの倍率（1 なら無し）
     public void Setup(ISkillCaster owner, Component target, float damage, float slow, float slowTime,
-                      bool defenseDown, Sprite sprite, float size, float delay)
+                      float takenMul, Sprite sprite, float size, float delay)
     {
         this.owner = owner; this.target = target; this.damage = damage;
-        this.slow = slow; this.slowTime = slowTime; this.defenseDown = defenseDown; this.delay = delay;
+        this.slow = slow; this.slowTime = slowTime; this.takenMul = takenMul; this.delay = delay;
         start = transform.position;
         lastTargetPos = SkillEffects.PosOf(target);
         side = Random.value < 0.5f ? -1f : 1f;
@@ -65,7 +66,7 @@ public class CrowPeck : MonoBehaviour
         if (target == null) return;
         SkillEffects.Damage(target, damage);
         SkillEffects.Slow(target, slow, slowTime);
-        if (defenseDown) SkillStatus.Of(target).Add(3f, damageTaken: 1.1f);
+        if (takenMul > 1f) SkillStatus.Of(target).Add(3f, damageTaken: takenMul);
         HitEffectManager.PlayNormalHit(lastTargetPos);
         // 黒い羽が散る
         SkillParticles.Burst(lastTargetPos + Vector3.up * 0.2f, new Color(0.3f, 0.2f, 0.45f, 0.9f), 10, 2.5f, 0.7f, 0.14f, 0.3f);

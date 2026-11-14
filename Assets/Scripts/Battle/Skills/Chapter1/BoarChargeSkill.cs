@@ -52,6 +52,10 @@ public class BoarChargeSkill : DragSkillBase
     public float hitRadius = 0.6f;
     [Tooltip("はじき飛ばす強さ（近接武器の押しの倍率）")]
     public float knockback = 3f;
+    // ★ 2026-11-13 通った敵をすくませる秒数（Lv3 +0.3、Lv5 +0.3。ボスは半分）。敵のHPが増えてもダメージだけでは意味が薄いので「一直線に止める」役にする
+    [Tooltip("通った敵をすくませる秒数（Lv3・Lv5 で +0.3 ずつ）")]
+    public float stunDuration = 1.2f;
+    float StunFor(int level) => stunDuration + (level >= 3 ? 0.3f : 0f) + (level >= 5 ? 0.3f : 0f);
     public Color phantomColor = new Color(1f, 0.6f, 0.3f, 0.75f);
 
     [Header("=== 敵が使う時（猪本体が突っ込む） ===")]
@@ -90,7 +94,9 @@ public class BoarChargeSkill : DragSkillBase
         if (!on || !CasterAlive) { base.ShowAimPreview(false); return; }
         Transform t = NearestOpponent();
         Vector2 d = t != null ? (Vector2)(t.position - CasterPosition) : Vector2.up;
-        AimPreview.ShowLane(CasterTransform, d, LeveledRadius(distance), hitRadius * 2f);
+        // ★ 2026-11-13 Lv3 からは2頭（±12度）なので、帯も2本
+        AimPreview.ShowLane(CasterTransform, d, LeveledRadius(distance), hitRadius * 2f,
+            angleOffsets: currentLevel >= 3 ? new[] { 12f, -12f } : null);
     }
 
     public override void UpdateAimPreview(Vector2 screenDirection)
@@ -133,7 +139,7 @@ public class BoarChargeSkill : DragSkillBase
         obj.transform.position = CasterPosition;
         PhantomBoar boar = obj.AddComponent<PhantomBoar>();
         boar.Setup(caster, dir, speed, len, hitRadius, damage, knockback,
-            shockwave: currentLevel >= 5, phantomSprite, phantomSize, phantomColor);
+            shockwave: currentLevel >= 5, phantomSprite, phantomSize, phantomColor, stun: StunFor(currentLevel));
     }
 
     // 敵：猪本体が予告のあと突っ込む
@@ -205,6 +211,7 @@ public class BoarChargeSkill : DragSkillBase
     {
         o.Add(("幻猪", level >= 3 ? "2頭" : "1頭"));
         o.Add(("距離", $"{distance * Rng(lv):0.#}"));
+        o.Add(("すくむ", Sec(StunFor(level))));
         o.Add(("ほか", "はじき飛ばす"));
         if (level >= 5) o.Add(("Lv5", "止まった所で衝撃波"));
     }

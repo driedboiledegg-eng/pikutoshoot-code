@@ -57,7 +57,7 @@ public static class Chapter1SkillsMenu
         new Def { type = SkillType.PrayerLight, file = "PrayerLight", name = "祈りの灯", component = typeof(PrayerLightSkill),
             description = "足元に光る輪を置く。輪の中にいる間、少しずつ回復し、受けるダメージが減る",
             rarity = 2, cost = 12, cooldown = Up(18, 14), mp = Mp(30),
-            baseHeal = Up(3, 7), hpRef = Up(0.005f, 0.01f), range = Up(1, 1.4f), duration = Up(1, 1.3f),
+            baseHeal = Up(6, 8.5f), hpRef = Same(0.02f), range = Up(1, 1.4f), duration = Up(1, 1.3f),   // 2026-11-13 Lv1 を底上げ（毎秒 3→6、最大HP参照を Lv1 から）
             enemy = "聖職者", enemyCooldown = 11, rate = 0.9f, firstUse = 3, target = SkillTargetType.SmallArea },
 
         new Def { type = SkillType.Rally, file = "Rally", name = "号令", component = typeof(RallySkill),
