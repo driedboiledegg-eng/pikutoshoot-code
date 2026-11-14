@@ -225,15 +225,18 @@ public static class Chapter2SkillsMenu
             setup = s => { ForestGraceSkill g = (ForestGraceSkill)s; g.color = Leaf; },
             rarity = 1, cost = 8, cooldown = new float[] { 14, 14, 14, 13, 13 }, mp = new[] { 15, 13, 13, 11, 11 },
             enemies = new[] { "鹿", "エルフの癒し手" }, enemyCooldown = 10, firstUse = 3, steal = 0.15f, target = SkillTargetType.SmallArea },
-        new Def { type = SkillType.UnyieldingAntler, file = "UnyieldingAntler", name = "不倒の角", component = typeof(BlessingSkill),
-            description = "常時：倒れるダメージを受けても、HPが1残り、5秒の間ダメージを受けない（戦いで1回だけ）",
-            setup = Bless(BlessingSkill.Target.Self, 1f, circle: MagicCircleTextures.Style.Hex, color: Gold, mode: BlessingSkill.Mode.Passive, lastStand: 5f),
-            rarity = 2, cost = 12, cooldown = Same(0), mp = Mp(0),
+        // ★ 2026-11-14 作り直し（§7 型C「倒れずに起き上がる」）：専用クラス UnyieldingAntlerSkill。無敵 4〜4.5 秒の間に結晶が組み直され、起き上がる時に 15〜20% 回復。Lv3 押しのけ、Lv5 2 回。コスト 12→10
+        new Def { type = SkillType.UnyieldingAntler, file = "UnyieldingAntler", name = "不倒の角", component = typeof(UnyieldingAntlerSkill),
+            description = "常時：倒れるダメージを受けても HP 1 で踏みとどまり、無敵の間に結晶が組み直されて、起き上がる時に回復する（1 ステージ 1 回。Lv5 は 2 回）",
+            setup = s => { UnyieldingAntlerSkill u = (UnyieldingAntlerSkill)s; u.color = Gold; },
+            rarity = 2, cost = 10, cooldown = Same(0), mp = Mp(0),
             enemies = new[] { "大鹿" }, enemyCooldown = 12, firstUse = 0, steal = 0.2f },
-        new Def { type = SkillType.WardenWrath, file = "WardenWrath", name = "大樹の怒り", component = typeof(BlessingSkill),
-            description = "常時：傷つくほど怒りが増し、HPが減るほど攻撃が上がる（HPが0に近いと×1.6）",
-            setup = Bless(BlessingSkill.Target.Self, 1f, circle: MagicCircleTextures.Style.Beast, color: Bark, mode: BlessingSkill.Mode.Passive, wrath: 1.6f),
-            rarity = 2, cost = 12, cooldown = Same(0), mp = Mp(0),
+        // ★ 2026-11-14 作り直し（§8 型C「節目で根が噴き出す」）：専用クラス WardenWrathSkill。HP の節目で根が噴き出し周りを縛る（新しい状態）＋根のダメージ（狼の HP の 2〜3 割）。「HP が減るほど攻撃 up」はやめた。コスト 12→10
+        new Def { type = SkillType.WardenWrath, file = "WardenWrath", name = "大樹の怒り", component = typeof(WardenWrathSkill),
+            description = "常時：HP が節目（50%・25%。Lv3 から 75% も）を越えて減ると、結晶の周りから根が噴き出して周りの敵を縛る（動けないが攻撃はする）＋少しダメージ",
+            setup = s => { WardenWrathSkill w = (WardenWrathSkill)s; w.color = Bark; },
+            rarity = 2, cost = 10, cooldown = Same(0), mp = Mp(0),
+            baseDamage = new float[] { 9.5f, 9.5f, 9.5f, 14, 14 }, attackRef = new float[] { 0.35f, 0.35f, 0.35f, 0.55f, 0.55f },
             enemies = new[] { "守り人" }, enemyCooldown = 12, firstUse = 0, steal = 0.15f },
     };
 
