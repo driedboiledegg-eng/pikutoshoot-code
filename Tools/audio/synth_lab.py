@@ -18066,6 +18066,143 @@ def bgm_story(p=None):
     return sketch_story_a(p)
 
 
+# ━━━━━━━━━━ ホームの曲の見直し（2026-11-13 試作）━━━━━━━━━━
+# 今の bgm_home は 11/09 の古い作り方（make_bgm）。新しい作り方で作り直す。ホームは長くいる所なので静かで聞き飽きないこと・効果音（紙・木・布）を邪魔しないこと
+# A 今の雰囲気（静かな拠点）を新しい音で／B タイトルの封印の主題を受け継ぐ夜の隠れ家／C 温かい炉辺（長調）
+def _hm_lp(x):
+    return lowpass(lowpass(x, 2800, 0.7), 3000, 0.7)
+
+
+def _hm_nylon(f, vel=1.0, dur=1.6):
+    """ガットギター（高い倍音をもう一度丸める）"""
+    return lowpass(p_nylon(f, vel, dur), 2600, 0.7)
+
+
+_HM_CFG = dict(_C0T_CFG); _HM_CFG.update(dict(rev=(2.4, 3800), rev_level=1.0, org_rev=0.3))
+
+HM_A_PROG = ['Am', 'F', 'C', 'G', 'Am', 'F', 'E', 'Am', 'Dm', 'Am', 'F', 'E', 'Dm', 'G', 'C', 'E']
+HM_A_MEL1 = [(0, 'E4', 2), (2, 'A4', 2), (4, 'C5', 3), (7, 'A4', 1), (8, 'G4', 2), (10, 'E4', 2), (12, 'D4', 3),
+             (16, 'E4', 2), (18, 'A4', 1), (19, 'B4', 1), (20, 'C5', 2), (22, 'D5', 1), (23, 'C5', 1), (24, 'B4', 3), (27, 'G#4', 1), (28, 'A4', 4)]
+HM_A_MEL2 = [(0, 'F4', 2), (2, 'A4', 2), (4, 'C5', 2), (6, 'E5', 2), (8, 'D5', 2), (10, 'C5', 1), (11, 'A4', 1), (12, 'B4', 4),
+             (16, 'A4', 2), (18, 'D5', 2), (20, 'D5', 2), (22, 'B4', 2), (24, 'C5', 2), (26, 'E5', 2), (28, 'D5', 2), (30, 'B4', 1), (31, 'G#4', 1)]
+
+
+@song('sketch_home_a')
+def sketch_home_a(p=None):
+    """ホーム A 静かな拠点（今の雰囲気を新しい音で）：ラの短調・72・16小節（約53秒）。今の曲と同じ和音と旋律。
+    竪琴の分散和音・薄い弦・低い弦、独奏の弦（ビオラ）がゆっくり歌う。9〜16 は和音が動いて少し開け、低く柔らかい鐘"""
+    import make_bgm as OB
+    prog = HM_A_PROG
+
+    def extra(m, b, st, cf, cn):
+        up = b >= 8
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0], chord(cn, 4)[1]])
+        for i in range(8): m.add('pluck', st + i * 0.5, _soft_harp(t[((0, 1, 2, 3, 4, 3, 2, 1) if up else (1, 2, 3, 4, 3, 2, 3, 2))[i]], 0.6 * m.beat, 0.2 if i % 2 == 0 else 0.15), pan=-0.25)
+        for j, f in enumerate(chord(cn, 3)[1:]): m.add('org1', st, _hm_lp(OB.strings(f, 3.9 * m.beat, 0.13 if up else 0.1)), pan=(0.2, 0.4)[j])
+        m.add('org1', st, OB.cello(chord(cn, 2)[0], 3.9 * m.beat, 0.25), pan=-0.1)
+        if up and b % 4 == 0: m.add('fx', st, p_music_box(chord(cn, 4)[0], 0.3), pan=0.35)
+        if b == 0:
+            for q, nn, l in HM_A_MEL1: m.add('lead', q, _hm_lp(OB.solo(hz(nn), l * m.beat * 0.97, 0.3)), pan=0.12)
+            for q, nn, l in HM_A_MEL2: m.add('lead', 32 + q, _hm_lp(OB.solo(hz(nn), l * m.beat * 0.97, 0.32)), pan=0.12)
+
+    cfg = dict(_HM_CFG); cfg.update(p or {})
+    m, x = image(72, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8], limit=4.0)
+
+
+@song('sketch_home_b')
+def sketch_home_b(p=None):
+    """ホーム B 夜の隠れ家（封印の主題を受け継ぐ）：ニの短調・76・16小節（約51秒）。タイトルの主題を、目覚めた後の自分の居場所として静かに。
+    ガットギターの指弾き・はじく低音、クラリネットが主題を低くゆっくり、オルゴールがぽつりと答える。9〜16 は薄い弦が入り、主題を弦が1オクターブ上で"""
+    import make_bgm as OB
+    prog = C0T_PROG * 2
+
+    def extra(m, b, st, cf, cn):
+        up = b >= 8; r = chord(cn, 2)
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+        for i, (q, k) in enumerate(((0, 0), (1, 2), (1.5, 1), (2, 3), (3, 2), (3.5, 1))): m.add('pluck', st + q, _hm_nylon(t[k], 0.4 if i == 0 else 0.28), pan=-0.2)
+        m.add('kick', st, p_upright_pizz(r[0], 0.5), pan=0.0); m.add('kick', st + 2.5, p_upright_pizz(r[2], 0.35), pan=0.0)
+        if up:
+            for j, f in enumerate(chord(cn, 3)[1:]): m.add('org1', st, _hm_lp(OB.strings(f, 3.9 * m.beat, 0.1)), pan=(0.25, 0.4)[j])
+        if b == 0:
+            for q, nn, l in C0T_THEME: m.add('lead', q, v_bazaar_clarinet(hz(nn) / 2, l * m.beat * 0.92, 0.32, bend=False), pan=0.1)
+            for q, nn, l in C0T_THEME:
+                if l >= 2: m.add('fx', q + l * 0.5 + 0.5, p_music_box(hz(nn), 0.18), pan=0.35)
+            for q, nn, l in C0T_THEME: m.add('lead', 32 + q, _hm_lp(OB.strings(hz(nn), l * m.beat * 0.95, 0.3)), pan=0.1)
+
+    cfg = dict(_HM_CFG); cfg.update(p or {})
+    m, x = image(76, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8], limit=4.0)
+
+
+HM_C_PROG = ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'Dm', 'Am', 'Bb', 'F', 'Gm', 'C', 'F', 'C']
+HM_C_MEL = [(0, 'C5', 1.5), (1.5, 'A4', 0.5), (2, 'F4', 1), (3, 'A4', 1), (4, 'G4', 2), (6, 'E4', 1), (7, 'G4', 1),
+            (8, 'A4', 1.5), (9.5, 'Bb4', 0.5), (10, 'A4', 1), (11, 'F4', 1), (12, 'D4', 3), (15, 'F4', 1),
+            (16, 'C5', 1.5), (17.5, 'D5', 0.5), (18, 'C5', 1), (19, 'A4', 1), (20, 'G4', 1), (21, 'A4', 1), (22, 'Bb4', 1), (23, 'G4', 1),
+            (24, 'F4', 1), (25, 'G4', 1), (26, 'A4', 1), (27, 'D5', 1), (28, 'C5', 3),
+            (32, 'D5', 1.5), (33.5, 'C5', 0.5), (34, 'A4', 1), (35, 'F4', 1), (36, 'E5', 2), (38, 'C5', 2),
+            (40, 'D5', 1), (41, 'C5', 1), (42, 'Bb4', 1), (43, 'A4', 1), (44, 'A4', 3), (47, 'C5', 1),
+            (48, 'Bb4', 1.5), (49.5, 'A4', 0.5), (50, 'G4', 1), (51, 'Bb4', 1), (52, 'E4', 1), (53, 'G4', 1), (54, 'C5', 2),
+            (56, 'A4', 1.5), (57.5, 'G4', 0.5), (58, 'F4', 2), (60, 'E4', 2), (62, 'G4', 2)]
+
+
+@song('sketch_home_c')
+def sketch_home_c(p=None):
+    """ホーム C 温かい炉辺：ヘ長調・84・16小節（約46秒）。戦いから戻ってひと息つく、暖炉の前のような温かさ。
+    ガットギターの指弾き・はじく低音・木を軽く叩く音、ミュゼットのアコーディオンが素朴な旋律、9〜16 はクラリネットに代わって少し切なく、オルゴールが和音の頭に"""
+    import make_bgm as OB
+    prog = HM_C_PROG
+
+    def extra(m, b, st, cf, cn):
+        up = b >= 8; r = chord(cn, 2)
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0]])
+        for i, (q, k) in enumerate(((0, 0), (0.5, 2), (1, 1), (1.5, 3), (2, 0), (2.5, 2), (3, 1), (3.5, 3))): m.add('pluck', st + q, _hm_nylon(t[k], 0.34 if i % 2 == 0 else 0.24), pan=-0.22)
+        m.add('kick', st, p_upright_pizz(r[0], 0.5), pan=0.0); m.add('kick', st + 2, p_upright_pizz(r[2], 0.4), pan=0.0)
+        for q in (1, 3): m.add('fx', st + q, _hm_lp(OB.wood(0.08)), pan=0.3)
+        if up:
+            m.add('org1', st, _hm_lp(OB.strings(chord(cn, 3)[1], 3.9 * m.beat, 0.09)), pan=0.35)
+            if b % 2 == 0: m.add('fx', st, p_music_box(chord(cn, 4)[2], 0.22), pan=0.4)
+        if b == 0:
+            for q, nn, l in HM_C_MEL:
+                if q < 32: m.add('lead', q, v_musette(hz(nn), l * m.beat * 0.92, 0.3), pan=0.1)
+                else: m.add('lead', q, v_bazaar_clarinet(hz(nn), l * m.beat * 0.92, 0.3, bend=False), pan=0.1)
+
+    cfg = dict(_HM_CFG); cfg.update(p or {})
+    m, x = image(84, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8], limit=4.0)
+
+
+
+@song('bgm_home')
+def bgm_home(p=None):
+    """静かな拠点（ホーム）：ラの短調・72・18小節（60秒）で切れ目なくくり返す。2026-11-13 仕上げ：試作 A を、開発者「より静かに」で。
+    今の曲（11/09）と同じ和音と旋律。竪琴は4分音符でゆっくり（間をあける）、薄い弦と低い弦、独奏の弦（ビオラ）が小さくゆっくり歌う。
+    1〜8 旋律1 → 9〜16 和音が動いて少し開け、旋律2・オルゴールがぽつりと2回 → 17〜18 竪琴と低い弦だけで静まり、ミの和音から頭のラへ戻る。
+    ホームは長くいる所で効果音（紙・木・布）を邪魔しないよう、ほかの曲より小さく仕上げる（MASTER_DB）"""
+    import make_bgm as OB
+    prog = HM_A_PROG + ['Am', 'E']
+
+    def extra(m, b, st, cf, cn):
+        up = 8 <= b < 16; tail = b >= 16
+        t = sorted(chord(cn, 3) + [chord(cn, 4)[0], chord(cn, 4)[1]])
+        pat = (0, 2, 3, 4) if up else (1, 2, 3, 2)
+        for i in range(4): m.add('pluck', st + i, _soft_harp(t[pat[i]], 0.95 * m.beat, (0.16 if i == 0 else 0.11) * (0.8 if tail else 1.0)), pan=-0.25)
+        if not tail:
+            for j, f in enumerate(chord(cn, 3)[1:]): m.add('org1', st, _hm_lp(OB.strings(f, 3.9 * m.beat, 0.08 if up else 0.065, att=0.9, rel=1.2)), pan=(0.2, 0.4)[j])
+        m.add('org1', st, OB.cello(chord(cn, 2)[0], 3.9 * m.beat, 0.18 if not tail else 0.14), pan=-0.1)
+        if b in (8, 12): m.add('fx', st, p_music_box(chord(cn, 4)[0], 0.2), pan=0.35)
+        if b == 0:
+            for q, nn, l in HM_A_MEL1: m.add('lead', q, _hm_lp(OB.solo(hz(nn), l * m.beat * 0.97, 0.22)), pan=0.12)
+            for q, nn, l in HM_A_MEL2: m.add('lead', 32 + q, _hm_lp(OB.solo(hz(nn), l * m.beat * 0.97, 0.24)), pan=0.12)
+
+    cfg = dict(_HM_CFG); cfg.update(dict(rev_level=1.15)); cfg.update(p or {})
+    m, x = image(72, 4, prog, [], cfg, extra)
+    return m, _level_soft(m, x, [0, 8, 16], limit=3.0)
+
+
+MASTER_DB = {'bgm_home': -19.5}   # ほかの曲（-16）より小さく仕上げる曲
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
@@ -18091,7 +18228,7 @@ def main():
         m, x = SONGS[name]()
         if report: analyze(x, name + '（仕上げ前）')
         if name in LAYER_OF: y = master_layer(SONGS[LAYER_OF[name]]()[1], x)   # 重ねる音は元の曲と同じ倍率で
-        else: y = master(x)
+        else: y = master(x, MASTER_DB.get(name, -16.0))
         path = os.path.join(out, name + '.wav')
         write_wav(path, y, stereo=True)
         if os.path.abspath(out).endswith(os.path.join('Audio', 'BGM')): write_meta(path, bgm=True)
