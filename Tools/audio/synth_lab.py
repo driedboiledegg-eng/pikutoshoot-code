@@ -16199,8 +16199,9 @@ def bgm_boss_ch6_s12(p=None):
                 _four_pair(m, Q, hz(nn), l, tones, 'power', 'elite', 1.2); m.add('org1', Q, v_musette(hz(nn), l * m.beat * 0.92, 0.22), pan=0.1)
             for q, nn, l in ((112, 'E5', 4), (116, 'C#5', 4), (120, 'C5', 4), (124, 'B4', 2), (126, 'D5', 2)): _four_pair(m, q, hz(nn), l, chord(prog[int(q // 4)]), 'power', 'elite', 1.1)
 
-    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.42, fx=0.66, lead=0.6, org2=0.55)); cfg.update(p or {})
+    cfg = dict(_C6_CFG); cfg.update(dict(orgd=0.42, fx=0.66, lead=0.6, org2=0.55, rev=(2.0, 7500))); cfg.update(p or {})
     m, x = image(132, 4, prog, [], cfg, extra)
+    x = x + 0.6 * np.stack([bp(x[:, c], 3400, 5600) for c in range(2)], 1)   # 2026-11-14 後半に合わせてこもりを直す：4kHz のへこみ（-22.6）を持ち上げ、響きの尾を明るく
     x = _level_soft(m, x, [0, 4, 8, 16, 20, 28], limit=3.0)
     return m, _section_gain(m, x, [(16, 20, -1.5), (20, 28, 1.0)])
 
