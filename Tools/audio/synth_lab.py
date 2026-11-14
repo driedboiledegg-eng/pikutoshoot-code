@@ -16615,6 +16615,37 @@ def _c7_name(ch):
     return nm + ('m' if t == 3 else 'dim' if t == 3 and False else '')
 
 
+def p_island_air(vel=1.0, seed=0):
+    """振り筒の高い粒：種がこすれる、ごく軽い「シャ」（4.5kHz より上だけ。7章の空気）"""
+    rg = np.random.default_rng(seed)
+    n = int(0.09 * SR); t = np.arange(n) / SR
+    x = hp(lowpass(rg.standard_normal(n), 9500, 0.7), 4500, 2) * np.sin(np.pi * np.clip(t / 0.04, 0, 1) / 2) ** 2 * np.exp(-np.clip(t - 0.02, 0, None) / 0.035)
+    x[-int(0.012 * SR):] *= np.linspace(1, 0, int(0.012 * SR))
+    return x / (np.abs(x).max() + 1e-9) * vel
+
+
+def _c7_air(m, x, seed=0, t4k=-20.0, t8k=-18.0):
+    """7章のこもりを抑える（2026-11-14 開発者「7章の曲も同じようにこもりを抑えて。ボスも基本ステージも」）。
+    7章は振り筒・骨のガラガラも 0.9〜2.4kHz の雑音から作っていて、5kHz より上がほぼ無く（8kHz が 1kHz より -34〜-43dB）、4kHz もへこんでいた（-23〜-32dB）。
+    曲ごとに測って、4kHz が t4k になるまで 3.4〜5.6kHz を持ち上げ（8dB まで）、振り筒の高い粒を拍ごとに足して 8kHz を t8k に"""
+    from scipy.signal import welch
+    def band(y, c):
+        fr, pw = welch(y, SR, nperseg=16384)
+        return 10 * np.log10(pw[(fr >= c / 2 ** (1 / 6)) & (fr < c * 2 ** (1 / 6))].sum() + 1e-20)
+    mono = x.mean(1); ref = band(mono, 1000)
+    d = min(8.0, max(0.0, t4k - (band(mono, 4000) - ref)))
+    if d > 0: x = x + (10 ** (d / 20) - 1) * np.stack([bp(x[:, c], 3400, 5600) for c in range(2)], 1)
+    step = m.beat if m.beat < 0.3 else m.beat / 2
+    air = np.zeros(len(x)); k = 0; t0 = 0.0
+    while True:
+        i = int(round(t0 * SR)); h = p_island_air(1.0 if k % 2 == 0 else 0.7, seed * 1000 + k)
+        if i + len(h) > len(air): break
+        air[i:i + len(h)] += h; k += 1; t0 += step
+    mono = x.mean(1); ref = band(mono, 1000)
+    g = 10 ** ((ref + t8k - band(air, 8000)) / 20)
+    return x + np.stack([air * g * 1.1, air * g * 0.9], 1)
+
+
 def _c7_old(name, plan, bpm, beats, layer, db=-5.0, p=None, lp=None, width=1.0):
     """前の曲を新しい楽器で書き出し、新しい音の層（layer）を同じ長さで重ねる。lp＝前の曲の高い所を丸める（Hz）、width＝前の曲の左右の広がり（1.0＝そのまま）"""
     import make_bgm as OB
@@ -16633,7 +16664,7 @@ def _c7_old(name, plan, bpm, beats, layer, db=-5.0, p=None, lp=None, width=1.0):
         mid = xo.mean(1); side = (xo[:, 0] - xo[:, 1]) / 2 * width; xo = np.stack([mid + side, mid - side], 1)
     lo = sfxlib.loudness(xo.mean(1), win=0.4, phone=True); ll = sfxlib.loudness(xl.mean(1), win=0.4, phone=True)
     g = 10 ** ((lo + db - ll) / 20)
-    return m, xo + xl * g
+    return m, _c7_air(m, xo + xl * g, len(name))
 
 
 @song('bgm_battle_ch7_beach')
@@ -17811,7 +17842,7 @@ def _c7_dark_boss(bpm, theme, climax, entry, mid_prog, hook, climax_mel, kit, mi
     cfg = dict(_C7_CFG); cfg.update(dict(rev=(2.6, 4000), rev_level=1.45, lead=1.0, fx=0.46, org1=0.42, org2=0.55)); cfg.update(p or {})
     m, x = image(bpm, 4, prog, [], cfg, extra)
     x = _level_soft(m, x, [0, 4, 12, 16, 24, 28, 36], limit=3.0)
-    return m, _section_gain(m, x, [(12, 14, -4.0), (14, 16, -1.5), (24, 28, -2.0), (28, 36, 2.0)])
+    return m, _c7_air(m, _section_gain(m, x, [(12, 14, -4.0), (14, 16, -1.5), (24, 28, -2.0), (28, 36, 2.0)]), bpm)
 
 
 @song('bgm_boss_ch7_s4')
