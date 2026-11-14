@@ -8,6 +8,8 @@ using System.Collections.Generic;
 //   Lv3：印+2　Lv5：火が落ちた所が2秒燃える
 public class StarFireSkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Damage;   // ★ 2026-11-13 紋の経路
+
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
     {

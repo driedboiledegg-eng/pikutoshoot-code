@@ -10,6 +10,8 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class DewSanctuarySkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Status | SkillChannel.Buff;   // ★ 2026-11-13 紋の経路
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Holy;
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.9f;
@@ -62,7 +64,7 @@ public class DewSanctuarySkill : SkillBase
         {
             // 相手：すくむ
             foreach (Component t in SkillEffects.OpponentsIn(caster, center, r))
-                SkillStatus.Of(t)?.Stun(0.35f);
+                SkillEffects.Stun(caster, t, 0.35f);
 
             // 味方（自分も）：守りが上がる。初めて入った時にシールド
             List<Component> allies = new List<Component>(SkillEffects.AlliesIn(caster, center, r));
@@ -75,7 +77,7 @@ public class DewSanctuarySkill : SkillBase
                 s.Add(0.35f, damageTaken: taken);
                 if (shielded.Add(a))
                 {
-                    s.AddShield(MaxHP(a) * shieldRatio * boost, Mathf.Max(0.5f, end - Time.time) + 3f);
+                    s.AddShield(MaxHP(a) * shieldRatio * boost * Engrave.ShieldMul, Mathf.Max(0.5f, end - Time.time) + 3f);   // ★ 2026-11-13 紋「厚み」
                     SkillFx.Burst(SkillEffects.PosOf(a), 0.3f, 1.6f, SkillFx.A(color, 0.7f), 0.4f);
                 }
             }

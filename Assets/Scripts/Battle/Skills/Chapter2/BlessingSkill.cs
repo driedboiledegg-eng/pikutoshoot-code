@@ -17,6 +17,8 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class BlessingSkill : SkillBase
 {
+    public override SkillChannel Channels => (instantHealRatio > 0f || regen > 0f ? SkillChannel.Heal : SkillChannel.None) | (shieldRatio > 0f || guardCharges > 0 || power != 1f || speed != 1f || damageTaken != 1f || lastStandSeconds > 0f || powerAtZeroHP != 1f || critBonus > 0f || reflectRatio > 0f ? SkillChannel.Buff : SkillChannel.None) | (repelRadius > 0f || guardPushRadius > 0f ? SkillChannel.Status : SkillChannel.None);   // ★ 2026-11-13 紋の経路
+
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
     {
@@ -127,8 +129,8 @@ public class BlessingSkill : SkillBase
     {
         if (IsEnemyCast) return true;
         Component self = Self;
-        if (autoHpBelow > 0f && (self == null || HPRatio(self) > autoHpBelow)) return false;
-        if (autoNear > 0f && NearestOpponent(autoNear) == null) return false;
+        if (autoHpBelow > 0f && (self == null || HPRatio(self) > AutoHp(autoHpBelow))) return false;   // ★ 2026-11-13 紋「気配」
+        if (autoNear > 0f && NearestOpponent(AutoNear(autoNear)) == null) return false;
         if (guardCharges > 0 && self != null)
         {
             SkillStatus st = SkillStatus.Find(self);
@@ -230,11 +232,11 @@ public class BlessingSkill : SkillBase
             if (guardPushRadius > 0f && guardCharges > 0) PushOnGuard(s, c);
             if (shieldRatio > 0f)
             {
-                s.AddShield(MaxHP(c) * shieldRatio * boost, d);
+                s.AddShield(MaxHP(c) * shieldRatio * boost * Engrave.ShieldMul, d);   // ★ 2026-11-13 紋「厚み」
                 if (guardPushRadius > 0f) PushOnShieldBreak(s, c);
             }
             float heal = instantHealRatio * MaxHP(c) + (instantHealRatio > 0f || regen > 0f ? flatHeal : 0f);
-            if (heal > 0f) SkillEffects.Heal(c, heal);
+            if (heal > 0f) SkillEffects.Heal(caster, c, heal);
             for (int i = 0; i < guardCharges; i++) s.AddDodge(guardCharges);
 
             if (Vector2.Distance(p, from) > 0.3f) SkillFx.Beam(from + Vector3.up * 0.4f, p + Vector3.up * 0.3f, color, 0.3f, 0.25f);

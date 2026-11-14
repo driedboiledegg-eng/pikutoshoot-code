@@ -10,6 +10,8 @@ using System.Collections.Generic;
 //   Lv3：呼ぶ数+1・代わりに受ける量 80%　Lv5：仲間が2倍長く残る・味方にする時間と身代わりの時間 +3秒
 public class BeastLordSkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Summon | SkillChannel.Damage | SkillChannel.Status;   // ★ 2026-11-13 紋の経路
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Summon;
     public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
@@ -62,7 +64,7 @@ public class BeastLordSkill : SkillBase
 
     protected override void OnActivate()
     {
-        int count = callCount + (currentLevel >= 3 ? 1 : 0);
+        int count = callCount + (currentLevel >= 3 ? 1 : 0) + (IsEnemyCast ? 0 : Engrave.ExtraSummons);   // ★ 2026-11-13 紋「増員」
         StartCoroutine(IsEnemyCast ? EnemyCast(count) : PlayerCast(count));
     }
 

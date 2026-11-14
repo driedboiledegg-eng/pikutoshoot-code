@@ -114,6 +114,15 @@ public class DebugPanel : MonoBehaviour
             Say("刻印のカケラを全部の種類に +10", true);
         });
         UITheme.PlaceTopStretch((RectTransform)frag.transform, 48f, y, 80f);
+        y += 90f;
+        // ★ 2026-11-13 スキルの紋のカケラ
+        Button sfrag = NewButton(pr, "スキルの紋のカケラ　全部の種類 +10", UITheme.PanelRaised, 26f, () =>
+        {
+            foreach (SkillEngraveType t in SkillEngravings.All) SkillEngravings.AddFragments(t, 10);
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+            Say("紋のカケラを全部の種類に +10", true);
+        });
+        UITheme.PlaceTopStretch((RectTransform)sfrag.transform, 48f, y, 80f);
         y += 110f;
 
         // ★ 2026-10-29 ステージごとの記録（挑戦・負け・クリア・時間・残りHP。StageStats）

@@ -17,6 +17,8 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SplitImageSkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Summon;   // ★ 2026-11-13 紋の経路
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Mirror;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
@@ -70,7 +72,7 @@ public class SplitImageSkill : SkillBase
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;
-        float d = duration * (lv != null ? lv.durationMultiplier : 1f) * (currentLevel >= 3 ? 1.3f : 1f);
+        float d = duration * (lv != null ? lv.durationMultiplier : 1f) * (currentLevel >= 3 ? 1.3f : 1f) * Engrave.SummonLingerMul;   // ★ 2026-11-13 紋「居残り」
         float damage = lv != null ? CalculateDamage(lv) : 12f;
         int extra = currentLevel >= 5 ? 1 : 0;
 
@@ -269,7 +271,7 @@ public class SplitImageSkill : SkillBase
             SkillFx.Beam(from, to + Vector3.up * 0.2f, color, 0.18f, 0.2f);
             SkillParticles.Burst(to + Vector3.up * 0.2f, color, 8, 2f, 0.3f, 0.1f);
             Component c = target.GetComponent<EnemyController>() as Component ?? target.GetComponent<PlayerController>();
-            if (c != null) SkillEffects.Damage(c, damage);
+            if (c != null) SkillEffects.Damage(caster, c, damage);
         }
     }
 

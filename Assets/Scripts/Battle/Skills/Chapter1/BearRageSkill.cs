@@ -7,6 +7,8 @@ using UnityEngine;
 //   Lv5：時間+5秒
 public class BearRageSkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Buff;   // ★ 2026-11-13 紋の経路
+
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
     {

@@ -69,6 +69,15 @@ public class SaveManager : MonoBehaviour
         item.uniqueId   = sd.uniqueId;
         item.level      = sd.level; // ★ レベルを復元
         item.equipOrder = sd.equipOrder;
+        // ★ 2026-11-13 紋
+        if (sd.engraveInit && sd.engravings != null)
+        {
+            item.engravings = new int[SkillEngravings.Slots];
+            for (int i = 0; i < sd.engravings.Count && i < SkillEngravings.Slots; i++) item.engravings[i] = sd.engravings[i];
+            item.engraveInit = true;
+            SkillEngravings.FillOpenSlots(item);   // 枠が増えた分（版の違い）を埋める
+        }
+        else SkillEngravings.FillOpenSlots(item);
     }
 
     Debug.Log($"スキルロード完了：{savedSkills.Count}個");
@@ -177,6 +186,7 @@ void LoadDebugAccessories()
         data.storySeenBossDialogues = StoryProgress.GetSeenBossDialogues();
         data.storyFlags = StoryProgress.GetFlags();
         Engravings.GetFragmentLists(out data.engraveFragTypes, out data.engraveFragCounts);   // ★ 2026-11-01 刻印のカケラ
+        SkillEngravings.GetFragmentLists(out data.skillEngraveFragTypes, out data.skillEngraveFragCounts);   // ★ 2026-11-13 紋のカケラ
         SlotLevels.GetLists(out data.slotLevelsWeapon, out data.slotLevelsSkill, out data.slotLevelsAccessory);   // ★ 2026-11-09 枠のレベル
 
         // スキルをセーブ
@@ -191,6 +201,8 @@ foreach (SkillInventoryItem item in
     sd.uniqueId   = item.uniqueId;
     sd.level      = item.level;
     sd.equipOrder = item.equipOrder;
+    sd.engraveInit = item.engraveInit;   // ★ 2026-11-13 紋
+    sd.engravings = item.engravings != null ? new List<int>(item.engravings) : new List<int>();
     data.skills.Add(sd);
 }
 
@@ -337,6 +349,7 @@ foreach (AccessoryInventoryItem item in
     loadedData = data;
 
     Engravings.RestoreFragments(data.engraveFragTypes, data.engraveFragCounts);   // ★ 2026-11-01 刻印のカケラ
+    SkillEngravings.RestoreFragments(data.skillEngraveFragTypes, data.skillEngraveFragCounts);   // ★ 2026-11-13 紋のカケラ
     SlotLevels.Restore(data.slotLevelsWeapon, data.slotLevelsSkill, data.slotLevelsAccessory);   // ★ 2026-11-09 枠のレベル
 
     // インベントリをロード

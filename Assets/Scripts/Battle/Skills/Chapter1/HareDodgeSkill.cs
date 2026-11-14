@@ -6,6 +6,8 @@ using UnityEngine;
 //   Lv3：クールタイム短め（SkillLevelData で設定）　Lv5：よけた瞬間に周りの相手をすくませる
 public class HareDodgeSkill : AutoSkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Buff | SkillChannel.Status;   // ★ 2026-11-13 紋の経路
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Wind;   // ★ 2026-10-28 ための演出
     protected override float PlayerChargeTime => 0.15f;   // 危ない時の助けなので、ためは短く
 
@@ -114,7 +116,7 @@ public class HareDodgeSkill : AutoSkillBase
 
         if (currentLevel >= 5)
             foreach (Component t in SkillEffects.OpponentsIn(caster, pos, counterRadius))
-                SkillEffects.Stun(t, counterStun);
+                SkillEffects.Stun(caster, t, counterStun);
     }
 
     // 横へ0.8ほど跳ぶ（0.3秒）

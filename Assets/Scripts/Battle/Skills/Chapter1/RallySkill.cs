@@ -8,6 +8,8 @@ using UnityEngine;
 //   Lv3：時間+3秒　Lv5：かかった味方の受けるダメージ−20%
 public class RallySkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Buff;   // ★ 2026-11-13 紋の経路
+
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
     {

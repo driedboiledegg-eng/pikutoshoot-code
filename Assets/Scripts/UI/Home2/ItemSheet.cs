@@ -121,7 +121,7 @@ public class ItemSheet : MonoBehaviour
         if (detailed)
         {
             string[] segs = item is InventoryItem ? new[] { "攻撃", "軌道・動き", "刻印", "仕組み" }
-                          : item is SkillInventoryItem ? new[] { "効き目", "突破で付く", "仕組み" }
+                          : item is SkillInventoryItem ? new[] { "効き目", "突破で付く", "紋", "仕組み" }
                           : new[] { "能力", "突破ごと" };
             detailTab = Mathf.Clamp(detailTab, 0, segs.Length - 1);
             HomeKit.Segments(content, segs, detailTab, i => { detailTab = i; Refresh(); }, 56f, 24f);
@@ -383,7 +383,15 @@ public class ItemSheet : MonoBehaviour
         if (p > 0f) HomeKit.KV(content, "理論火力（今の攻撃力で）", V($"{p:0}", $"{pN:0}", pN > p + 0.01f, isMax));
         string heal = HomeKinds.SkillHealText(cur), healN = HomeKinds.SkillHealText(next);
         if (heal != "") HomeKit.KV(content, "回復", V(heal, healN, next.baseHeal > cur.baseHeal || next.hpReferenceRate > cur.hpReferenceRate, isMax));
-        HomeKit.KV(content, "コスト（装備の枠）", $"{d.skillCost}");
+        int cost = SkillEngravings.CostOf(s);
+        HomeKit.KV(content, "コスト（装備の枠）", cost < d.skillCost ? $"{cost}　<size=75%><color=#{HomeKit.Hex(HomeKit.Good)}>（元 {d.skillCost}。突破で下がった）</color></size>" : $"{d.skillCost}");
+        // ★ 2026-11-13 紋（型）
+        SkillEngraveType main = SkillEngravings.At(s, SkillEngravings.MainSlot);
+        HomeKit.KV(content, "紋（型）", main != SkillEngraveType.None ? SkillEngravings.Label(main)
+            : SkillEngravings.IsOpen(s, SkillEngravings.MainSlot) ? "空いている"
+            : $"<color=#{HomeKit.Hex(HomeKit.Sub)}><alpha=#99>{SkillEngravings.Name(SkillEngravings.PredictMain(s))}（突破{SkillEngravings.OpenLevel(SkillEngravings.MainSlot) - 1}で付く）</color>");
+        SkillEngraveType util = SkillEngravings.At(s, SkillEngravings.UtilSlot);
+        if (util != SkillEngraveType.None) HomeKit.KV(content, "紋（便利）", SkillEngravings.Label(util));
         string use = HomeKinds.SkillUse(d);
         if (use != "常時")
         {
@@ -428,6 +436,22 @@ public class ItemSheet : MonoBehaviour
                     }
                     if (shown == 0) HomeKit.Paragraph(content, "突破で付く効果は無い", 22f, HomeKit.Sub);
                 }
+                break;
+            case 2:
+                // ★ 2026-11-13 紋（限界突破で枠が開く）
+                for (int i = 0; i < SkillEngravings.Slots; i++)
+                {
+                    SkillEngraveType e = SkillEngravings.At(s, i);
+                    string val;
+                    if (!SkillEngravings.IsOpen(s, i))
+                        val = i == SkillEngravings.MainSlot ? $"<color=#{HomeKit.Hex(HomeKit.Sub)}><alpha=#99>{SkillEngravings.Name(SkillEngravings.PredictMain(s))}（突破{SkillEngravings.OpenLevel(i) - 1}で付く）</color>"
+                                                            : $"<color=#{HomeKit.Hex(HomeKit.Sub)}>突破{SkillEngravings.OpenLevel(i) - 1}で開く</color>";
+                    else val = e == SkillEngraveType.None ? "空いている" : SkillEngravings.Label(e);
+                    HomeKit.KV(content, SkillEngravings.SlotCaption(i), val);
+                }
+                foreach (SkillEngravings.Resonance r in SkillEngravings.ActiveResonances(s)) HomeKit.KV(content, "共鳴", $"「{r.name}」{r.desc}");
+                HomeKit.KV(content, "コスト", $"{SkillEngravings.CostOf(s)}（元 {d.skillCost}。突破 1 回ごとに −1、下限 6 割）");
+                HomeKit.Paragraph(content, $"持っているカケラ {SkillEngravings.TotalFragments}。付け替えは強化タブの「紋」で", 20f, HomeKit.Sub);
                 break;
             default:
                 HomeKit.Paragraph(content, d.description, 22f, HomeKit.Ink);

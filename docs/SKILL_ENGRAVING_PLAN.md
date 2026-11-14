@@ -91,7 +91,15 @@
 - 味方として残る物は `RegisterSummon` を通す
 - 経路が増えた・減った時は `Channels` の上書きを直す。見直しの時に「この経路の紋は効かない」物があれば、この節に足す
 
-## 6. 作る順
+## 6. 入れた物（2026-11-13）
+- `Core/SkillEngravings.cs`（決まり事・候補・カケラ・コスト・共鳴・名前）、`Battle/Skills/SkillEngraveRuntime.cs`（戦闘の効き目）、`SkillEngraveFx.cs`（残響）、`UI/Equipment/SkillEngravePicker.cs`（付け替え）
+- `SkillInventoryItem.engravings`・セーブ（`SkillSaveData.engravings`・`skillEngraveFrag*`）・手に入れた時／突破／読み込みで `FillOpenSlots`、分解・材料で `Salvage`
+- 入口：`SkillBase`（Channels・Engrave・LevelData の写し・ChargeTime・AutoHp／AutoNear・OnCast）、`SkillEffects.Damage／Heal／Stun／Slow(owner, …)`、`SkillSlotManager`（MP・CT）、`ISkillCaster.Engrave`
+- 1〜2 章のスキルは使い手つきの入口に切り替え、経路を宣言した。呼び出し（化かし・笛・鷹・分身）に増員・居残り、シールド（泡・朝露）に厚み、自動（泡・黒羽・急降下・半魔）に気配
+- 家：詳細の「紋」タブ、強化タブの「紋」、コストの表示（BuildScreen・SkillEquipItemUI・ItemSheet）、デバッグのカケラ
+- まだ：3 章以降のスキルの入口の切り替え（見直す時に。§5 の決まり）、型「覚悟」「二度目」、紋の絵（宝石）
+
+## 7. 作る順
 1. `SkillEngravings`（決まり事）と `SkillInventoryItem.engravings`・セーブ・B（コスト −1）
 2. 戦闘の入口（便利・補）→ 型（発動・ダメージ・回復・強化）→ 呼び出し・状態
 3. 家の表示と付け替え（2章の刻印の案内に「スキルも」を足す）

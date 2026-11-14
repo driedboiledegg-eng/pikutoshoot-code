@@ -8,6 +8,8 @@ using UnityEngine;
 //   Lv3：分身+1　Lv5：分身が消える時に小さく爆ぜる
 public class FoxTrickSkill : DragSkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Summon | SkillChannel.Damage;   // ★ 2026-11-13 紋の経路
+
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
     {
@@ -42,7 +44,7 @@ public class FoxTrickSkill : DragSkillBase
         for (int i = 0; i < count; i++) a[i] = (i - (count - 1) * 0.5f) * fanStep;
         return a;
     }
-    int PlayerDecoyCount => decoyCount + (currentLevel >= 3 ? 1 : 0);
+    int PlayerDecoyCount => decoyCount + (currentLevel >= 3 ? 1 : 0) + (IsEnemyCast ? 0 : Engrave.ExtraSummons);   // ★ 2026-11-13 紋「増員」
 
     // ★ 狙いの補助（2026-10-23）：選んでいる間、1体目の分身を出す所（向き＋円）を出す。画面をなぞる／押した向きに出る
     public override void ShowAimPreview(bool on)
@@ -63,8 +65,8 @@ public class FoxTrickSkill : DragSkillBase
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;
-        float life = lifetime * (lv != null ? lv.durationMultiplier : 1f);
-        int count = decoyCount + (currentLevel >= 3 ? 1 : 0);
+        float life = lifetime * (lv != null ? lv.durationMultiplier : 1f) * Engrave.SummonLingerMul;   // ★ 2026-11-13 紋「居残り」
+        int count = PlayerDecoyCount;   // ★ 紋「増員」込み
         float pop = currentLevel >= 5 ? (lv != null ? CalculateDamage(lv) : 15f) : 0f;
         float dist = IsEnemyCast ? enemySpawnDistance : playerSpawnDistance;
         float speed = 0f;

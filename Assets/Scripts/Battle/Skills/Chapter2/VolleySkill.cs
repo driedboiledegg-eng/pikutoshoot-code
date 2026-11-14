@@ -12,6 +12,8 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class VolleySkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Damage | (slowMultiplier > 0f && slowMultiplier < 1f ? SkillChannel.Status : SkillChannel.None);   // ★ 2026-11-13 紋の経路
+
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
     {
@@ -94,7 +96,7 @@ public class VolleySkill : SkillBase
                 Vector3 tp = target.transform.position + Vector3.up * 0.2f;
                 SkillFx.Burst(tp, 0.25f, 1.1f, color, 0.3f, SkillFx.Glow);
                 SkillParticles.Burst(tp, color, 10, 2.5f, 0.3f, 0.1f);
-                SkillEffects.Damage(target, damage);
+                SkillEffects.Damage(caster, target, damage);
             }));
             yield return new WaitForSeconds(0.09f);
         }
@@ -139,8 +141,8 @@ public class VolleySkill : SkillBase
             Vector2 to = t.transform.position - from;
             if (Vector2.Angle(dir, to) > half) continue;
             Vector3 tp = t.transform.position;
-            SkillEffects.Damage(t, damage);
-            SkillEffects.Slow(t, slowMultiplier, SlowTime(currentLevel));
+            SkillEffects.Damage(caster, t, damage);
+            SkillEffects.Slow(caster, t, slowMultiplier, SlowTime(currentLevel));
             SkillFx.Burst(tp, 0.25f, 1.2f, color, 0.3f, SkillFx.Glow);
             SkillParticles.Burst(tp, color, 8, 2f, 0.3f, 0.1f);
         }

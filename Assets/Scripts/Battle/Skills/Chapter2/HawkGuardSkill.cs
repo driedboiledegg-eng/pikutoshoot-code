@@ -10,6 +10,8 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class HawkGuardSkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Summon;   // ★ 2026-11-13 紋の経路
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Wind;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
@@ -31,7 +33,7 @@ public class HawkGuardSkill : SkillBase
 
     readonly List<GameObject> summoned = new List<GameObject>();
 
-    float Duration(SkillLevelData lv, int level) => duration * Dur(lv) * (level >= 3 ? 1.3f : 1f);
+    float Duration(SkillLevelData lv, int level) => duration * Dur(lv) * (level >= 3 ? 1.3f : 1f) * Engrave.SummonLingerMul;   // ★ 2026-11-13 紋「居残り」
     int Count(int level) => level >= 5 ? 2 : 1;
 
     // ★ 2026-10-28：自動のスキル（プレイヤーが使う時は、相手が近くに来たら自分で呼ぶ）

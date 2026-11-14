@@ -64,8 +64,8 @@ public class CrowPeck : MonoBehaviour
         pecked = true;
         away = (Vector3)(Random.insideUnitCircle.normalized + Vector2.up);
         if (target == null) return;
-        SkillEffects.Damage(target, damage);
-        SkillEffects.Slow(target, slow, slowTime);
+        SkillEffects.Damage(owner, target, damage);
+        SkillEffects.Slow(owner, target, slow, slowTime);
         if (takenMul > 1f) SkillStatus.Of(target).Add(3f, damageTaken: takenMul);
         HitEffectManager.PlayNormalHit(lastTargetPos);
         // 黒い羽が散る

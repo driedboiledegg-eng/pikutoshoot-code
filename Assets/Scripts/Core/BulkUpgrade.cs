@@ -155,7 +155,7 @@ public static class BulkUpgrade
             gm.SpendGold(s.gold);
             foreach (object m in s.materials) Remove(inv, m);
             if (s.target is InventoryItem w) { w.level = s.toLevel; Engravings.FillOpenSlots(w); }   // ★ 2026-11-01
-            else if (s.target is SkillInventoryItem sk) sk.level = s.toLevel;
+            else if (s.target is SkillInventoryItem sk) { sk.level = s.toLevel; SkillEngravings.FillOpenSlots(sk); }   // ★ 2026-11-13
             else if (s.target is AccessoryInventoryItem a) a.level = s.toLevel;
             done++;
         }
@@ -179,7 +179,7 @@ public static class BulkUpgrade
     static void Remove(InventoryManager inv, object o)
     {
         if (o is InventoryItem w) inv.WeaponInventory.Remove(w);
-        else if (o is SkillInventoryItem s) inv.SkillInventory.Remove(s);
+        else if (o is SkillInventoryItem s) { inv.SkillInventory.Remove(s); SkillEngravings.Salvage(s); }   // ★ 2026-11-13
         else if (o is AccessoryInventoryItem a) inv.AccessoryInventory.Remove(a);
     }
 }

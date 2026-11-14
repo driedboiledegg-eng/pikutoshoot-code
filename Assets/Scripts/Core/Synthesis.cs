@@ -124,7 +124,7 @@ public static class Synthesis
         if (!Pay(p)) return false;
         Sound.Play(Sound.UiUpgrade);   // ★ 2026-10-26
         if (p.target is InventoryItem w) { w.level++; Engravings.FillOpenSlots(w); }   // ★ 2026-11-01 開いた枠に刻印
-        else if (p.target is SkillInventoryItem s) s.level++;
+        else if (p.target is SkillInventoryItem s) { s.level++; SkillEngravings.FillOpenSlots(s); }   // ★ 2026-11-13 開いた枠に紋
         else if (p.target is AccessoryInventoryItem a) a.level++;
         return true;
     }
@@ -151,7 +151,7 @@ public static class Synthesis
         foreach (object m in p.materials)
         {
             if (m is InventoryItem w) { inv.WeaponInventory.Remove(w); Engravings.Salvage(w); }   // ★ 2026-11-01 材料の刻印はカケラに
-            else if (m is SkillInventoryItem s) inv.SkillInventory.Remove(s);
+            else if (m is SkillInventoryItem s) { inv.SkillInventory.Remove(s); SkillEngravings.Salvage(s); }   // ★ 2026-11-13 材料の紋はカケラに
             else if (m is AccessoryInventoryItem a) inv.AccessoryInventory.Remove(a);
         }
         return true;

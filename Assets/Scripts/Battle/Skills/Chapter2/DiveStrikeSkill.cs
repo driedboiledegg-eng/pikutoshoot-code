@@ -10,6 +10,8 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class DiveStrikeSkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Damage;   // ★ 2026-11-13 紋の経路
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Wind;   // ★ 2026-10-28 ための演出
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Spread;
     protected override float DefaultEnemyWindup => 0.5f;
@@ -21,7 +23,7 @@ public class DiveStrikeSkill : SkillBase
     public Sprite hawkSprite;
     public Color color = new Color(1f, 0.9f, 0.6f, 0.85f);
 
-    float Range(int level) => range * (level >= 3 ? 1.3f : 1f);
+    float Range(int level) => range * (level >= 3 ? 1.3f : 1f) * (IsEnemyCast ? 1f : Engrave.AutoNearMul);   // ★ 2026-11-13 紋「気配」
 
     protected override bool AIWantsToCast() => NearestOpponent(Range(currentLevel)) != null;
 
@@ -175,7 +177,7 @@ public class DiveStrikeSkill : SkillBase
     void Hit(Transform target, float damage)
     {
         Component c = target.GetComponent<EnemyController>() as Component ?? target.GetComponent<PlayerController>();
-        if (c != null) SkillEffects.Damage(c, damage);
+        if (c != null) SkillEffects.Damage(caster, c, damage);
         SkillFx.Burst(target.position, 0.3f, 1.6f, color, 0.4f);
         SkillParticles.Burst(target.position + Vector3.up * 0.2f, color, 16, 3f, 0.4f, 0.12f);
         CameraShake.Shake(0.05f, 0.1f);

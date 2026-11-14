@@ -51,7 +51,7 @@ public class StarFireMark : MonoBehaviour
         {
             burnTick -= BurnTick;
             foreach (Component t in SkillEffects.OpponentsIn(caster, transform.position, radius))
-                SkillEffects.Damage(t, damage * 0.15f);
+                SkillEffects.Damage(caster, t, damage * 0.15f);
             SkillFx.Burst(transform.position + (Vector3)(Random.insideUnitCircle * radius * 0.6f),
                 0.2f, 0.6f, fireColor, 0.4f, SkillFx.Glow);
         }
@@ -69,7 +69,7 @@ public class StarFireMark : MonoBehaviour
         bool hitPlayer = false;
         foreach (Component t in SkillEffects.OpponentsIn(caster, transform.position, radius))
         {
-            SkillEffects.Damage(t, damage);
+            SkillEffects.Damage(caster, t, damage);
             if (t is PlayerController) hitPlayer = true;
         }
         CameraShake.Shake(hitPlayer ? 0.15f : 0.05f, 0.15f);

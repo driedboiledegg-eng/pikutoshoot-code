@@ -322,6 +322,7 @@ public void ToggleLock(string itemId)
     {
         SkillInventoryItem item = new SkillInventoryItem(data);
         skillInventory.Add(item);
+        SkillEngravings.FillOpenSlots(item);   // ★ 2026-11-13 紋をランダムで付ける（セーブの読み込みは、この後で上書きする）
         Debug.Log($"スキル追加：{data.skillName}");
         return item;
     }
@@ -362,8 +363,7 @@ public void ToggleLock(string itemId)
     {
         // つける → コストチェック
         int currentCost = GetTotalEquippedSkillCost();
-        int addCost = item.skillData != null
-            ? item.skillData.skillCost : 0;
+        int addCost = SkillEngravings.CostOf(item);   // ★ 2026-11-13 突破・身軽でコストが下がる
         int maxCost = GameManager.SkillCostLimit;
 
         if (currentCost + addCost > maxCost)
@@ -394,7 +394,7 @@ public int GetTotalEquippedSkillCost()
     {
         if (!item.isEquipped) continue;
         if (item.skillData == null) continue;
-        total += item.skillData.skillCost;
+        total += SkillEngravings.CostOf(item);   // ★ 2026-11-13
     }
     return total;
 }
@@ -515,6 +515,7 @@ public List<AccessoryInventoryItem> GetFavoriteAccessories()
         Synthesis.Plan plan = Synthesis.ForSkill(item);
         if (!Synthesis.Pay(plan)) { Debug.Log("強化できません：" + plan.CopiesLine); return false; }
         item.level++;
+        SkillEngravings.FillOpenSlots(item);   // ★ 2026-11-13 開いた枠に紋
         Debug.Log($"合成で強化！{item.skillData.skillName} Lv{item.level}");
         return true;
     }

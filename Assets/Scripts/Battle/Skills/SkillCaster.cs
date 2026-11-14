@@ -18,6 +18,7 @@ public interface ISkillCaster
     void PayHP(float amount);          // HPを払う（HPを使うスキル）。HPは1より下げない
     void SetGuard(bool on);            // バリア：プレイヤーは無敵、敵はシールド
     void BoostAttackSpeed(float speedMultiplier, float duration, MonoBehaviour runner);
+    SkillEngraveRuntime Engrave { get; }   // ★ 2026-11-13 スキルの紋（敵は None）
 }
 
 // プレイヤーが使う
@@ -27,6 +28,7 @@ public class PlayerSkillCaster : ISkillCaster
     public PlayerSkillCaster(PlayerController player) { p = player; }
 
     public PlayerController Player => p;
+    public SkillEngraveRuntime Engrave { get; set; } = SkillEngraveRuntime.None;   // ★ 2026-11-13 紋（SkillSlotManager が入れる）
     public bool IsAlive => p != null;
     public bool IsEnemySide => false;
     public Transform Transform => p != null ? p.transform : null;
@@ -73,6 +75,7 @@ public class EnemySkillCaster : ISkillCaster
     public EnemySkillCaster(EnemyController enemy) { e = enemy; }
 
     public EnemyController Enemy => e;
+    public SkillEngraveRuntime Engrave => SkillEngraveRuntime.None;
     public bool IsAlive => e != null;
     public bool IsEnemySide => true;
     public Transform Transform => e != null ? e.transform : null;
@@ -257,6 +260,39 @@ public static class SkillEffects
     {
         if (target is EnemyController e) e.HealHP(amount);
         else if (target is PlayerController p) p.Heal(amount);
+    }
+
+    // ★ 2026-11-13 使い手つきの入口：スキルの紋（残響・追い込み・初撃・伝染・縛り・余韻・溢れ）はここで効く。
+    //   スキルを作る時はこちらを使う（docs/SKILL_ENGRAVING_PLAN.md §5）。敵の使い手は紋を持たないので今まで通り
+    static SkillEngraveRuntime Eng(ISkillCaster owner) => owner != null && owner.Engrave != null ? owner.Engrave : SkillEngraveRuntime.None;
+
+    public static void Damage(ISkillCaster owner, Component target, float damage)
+    {
+        SkillEngraveRuntime r = Eng(owner);
+        Damage(target, r.Any ? r.OnDamage(owner, target, damage) : damage);
+    }
+
+    public static void Heal(ISkillCaster owner, Component target, float amount)
+    {
+        Heal(target, amount);
+        SkillEngraveRuntime r = Eng(owner);
+        if (r.Any) r.AfterHeal(target, amount);
+    }
+
+    public static void Stun(ISkillCaster owner, Component target, float duration)
+    {
+        SkillEngraveRuntime r = Eng(owner);
+        float d = r.StatusDuration(duration);
+        Stun(target, d);
+        r.Spread(owner, target, c => Stun(c, d * 0.5f));
+    }
+
+    public static void Slow(ISkillCaster owner, Component target, float multiplier, float duration)
+    {
+        SkillEngraveRuntime r = Eng(owner);
+        float d = r.StatusDuration(duration);
+        Slow(target, multiplier, d);
+        r.Spread(owner, target, c => Slow(c, multiplier, d * 0.5f));
     }
 
     public static bool IsBoss(Component target) =>

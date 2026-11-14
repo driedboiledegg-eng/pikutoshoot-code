@@ -113,7 +113,7 @@ public class ForgeView : HomeScreen
         if (o == null) return;
         tab = TabOf(o);
         target = o;
-        if (mode == Mode.Engrave && !(o is InventoryItem)) mode = Mode.Break;
+        if (mode == Mode.Engrave && !(o is InventoryItem) && !(o is SkillInventoryItem)) mode = Mode.Break;   // ★ 2026-11-13 スキルも紋
         decomposing = false; picks.Clear();
         RebuildPlan();
         if (built) Refresh();
@@ -206,7 +206,7 @@ public class ForgeView : HomeScreen
         // やり方の切り替え
         RectTransform modeRow = HomeKit.Rect(bench, "ModeRow");
         HomeKit.TL(modeRow, 14f, 120f, 920f, 52f);
-        string[] modes = target is InventoryItem ? new[] { "レベルアップ", "限界突破", "刻印" } : new[] { "レベルアップ", "限界突破" };
+        string[] modes = target is InventoryItem ? new[] { "レベルアップ", "限界突破", "刻印" } : target is SkillInventoryItem ? new[] { "レベルアップ", "限界突破", "紋" } : new[] { "レベルアップ", "限界突破" };   // ★ 2026-11-13 スキルは紋
         modeSegs = HomeKit.Segments(modeRow, modes, (int)mode, i => { mode = (Mode)i; Refresh(); }, 52f, 24f);
         HomeKit.Fill((RectTransform)modeSegs[0].transform.parent);
         modeSegs[0].name = "LevelUpButton";
@@ -215,7 +215,45 @@ public class ForgeView : HomeScreen
         RectTransform panel = HomeKit.Rect(bench, "ModePanel");
         HomeKit.Fill(panel, 14f, 182f, 14f, 12f);
         if (mode == Mode.Break) BenchBreak(panel);
+        else if (target is SkillInventoryItem) BenchEngraveSkill(panel);
         else BenchEngrave(panel);
+    }
+
+    // ★ 2026-11-13 スキルの紋（限界突破で枠が開く。付け替えは SkillEngravePicker）
+    void BenchEngraveSkill(RectTransform panel)
+    {
+        SkillInventoryItem s = target as SkillInventoryItem;
+        if (s == null) return;
+        RectTransform row = HomeKit.HRow(panel, 120f, 8f, TextAnchor.MiddleLeft, 0, 0, "Slots");
+        HomeKit.TL(row, 0f, 0f, 920f, 120f);
+        for (int i = 0; i < SkillEngravings.Slots; i++)
+        {
+            int slot = i;
+            bool open = SkillEngravings.IsOpen(s, i);
+            SkillEngraveType e = SkillEngravings.At(s, i);
+            Image box = HomeKit.Box(row, open ? HomeKit.Card : new Color(0f, 0f, 0f, 0.1f), "SkillEngraveSlot" + i, true);
+            HomeKit.Size(box, -1f, 120f, 1f);
+            if (open && e != SkillEngraveType.None) HomeKit.Outline(box.transform, HomeKit.Gold, "Edge");
+            TextMeshProUGUI h = HomeKit.Text(box.transform, SkillEngravings.SlotCaption(i), 16f, HomeKit.Sub, TextAlignmentOptions.Center, "Head");
+            HomeKit.Top(h.rectTransform, 6f, 24f, 4f, 4f);
+            string body = !open ? (i == SkillEngravings.MainSlot ? $"<alpha=#88>{SkillEngravings.Name(SkillEngravings.PredictMain(s))}\n突破{SkillEngravings.OpenLevel(i) - 1}で付く"
+                                                                  : $"突破{SkillEngravings.OpenLevel(i) - 1}で開く")
+                        : e == SkillEngraveType.None ? "空き\n押して付ける" : $"{SkillEngravings.Name(e)}\n<size=80%>{SkillEngravings.Desc(e)}</size>";
+            TextMeshProUGUI b = HomeKit.Text(box.transform, body, 18f, open ? HomeKit.Ink : HomeKit.Sub, TextAlignmentOptions.Center, "Body", open && e != SkillEngraveType.None, true);
+            HomeKit.Fill(b.rectTransform, 6f, 32f, 6f, 6f);
+            Button btn = box.gameObject.AddComponent<Button>(); btn.targetGraphic = box; btn.transition = Selectable.Transition.ColorTint;
+            btn.interactable = open;
+            btn.onClick.AddListener(() =>
+            {
+                if (!SkillEngravings.SwapUnlocked) { HomeKit.Toast(SkillEngravings.LockedMessage); return; }
+                SkillEngravePicker.Open(s, slot, transform, () => Refresh());
+            });
+            engraveSlots.Add(box.rectTransform);
+        }
+        var res = SkillEngravings.ActiveResonances(s);
+        string resText = res.Count > 0 ? $"共鳴「{res[0].name}」：{res[0].desc}" : "共鳴：型と便利・補の組み合わせで効き目が増す";
+        TextMeshProUGUI rt = HomeKit.Text(panel, resText + $"　　カケラ {SkillEngravings.TotalFragments}　　コスト {SkillEngravings.CostOf(s)}（元 {s.skillData.skillCost}）", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Res");
+        HomeKit.TL(rt.rectTransform, 0f, 128f, 920f, 28f);
     }
 
     // ★ 2026-11-09 枠のレベルアップ：枠を押して選び、下のボタンでゴールドを払って上げる
@@ -551,7 +589,7 @@ public class ForgeView : HomeScreen
                 int lv = HomeKinds.LevelOf(o);
                 bool ok = false;
                 if (o is InventoryItem w) { if (inv.WeaponInventory.Remove(w)) { ok = true; foreach (var kv in Engravings.Salvage(w)) frag[kv.Key] = (frag.TryGetValue(kv.Key, out int n) ? n : 0) + kv.Value; } }
-                else if (o is SkillInventoryItem s) ok = inv.SkillInventory.Remove(s);
+                else if (o is SkillInventoryItem s) { ok = inv.SkillInventory.Remove(s); if (ok) SkillEngravings.Salvage(s); }   // ★ 2026-11-13 紋のカケラ
                 else if (o is AccessoryInventoryItem a) ok = inv.AccessoryInventory.Remove(a);
                 if (!ok) continue;
                 done++; g += DecomposeGold(lv); sh += DecomposeShards(lv);

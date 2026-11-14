@@ -9,6 +9,8 @@ using UnityEngine;
 //   Lv3：時間+3秒　Lv5：回復が1.5倍
 public class HalfDemonSkill : AutoSkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Heal | SkillChannel.Buff;   // ★ 2026-11-13 紋の経路
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Dark;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
     protected override float PlayerChargeTime => 0.15f;   // 危ない時の助けなので、ためは短く
@@ -36,7 +38,7 @@ public class HalfDemonSkill : AutoSkillBase
 
     bool used;
 
-    protected override bool CheckCondition() => !used && CasterAlive && caster.HPRatio <= triggerHPRatio;
+    protected override bool CheckCondition() => !used && CasterAlive && caster.HPRatio <= AutoHp(triggerHPRatio);   // ★ 2026-11-13 紋「気配」
 
     protected override void OnActivate()
     {

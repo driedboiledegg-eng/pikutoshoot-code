@@ -36,9 +36,9 @@ public class PhantomBoar : MonoBehaviour
         {
             if (hits.Contains(c)) continue;
             hits.Add(c);
-            SkillEffects.Damage(c, damage);
+            SkillEffects.Damage(owner, c, damage);
             SkillEffects.Push(c, dir, knockback);
-            if (stun > 0f) SkillEffects.Stun(c, stun);   // ★ 2026-11-13 通った敵をすくませる（ボスは半分）
+            if (stun > 0f) SkillEffects.Stun(owner, c, stun);   // ★ 2026-11-13 通った敵をすくませる（ボスは半分）
             HitEffectManager.PlayNormalHit(SkillEffects.PosOf(c));
             SkillParticles.Burst(SkillEffects.PosOf(c), color, 10, 3f, 0.4f, 0.14f);
             CameraShake.Shake(0.06f, 0.1f);
@@ -57,7 +57,7 @@ public class PhantomBoar : MonoBehaviour
         SkillFx.Burst(pos, 0.4f, 3f, color, 0.4f);
         foreach (Component c in SkillEffects.OpponentsIn(owner, pos, 1.5f))
         {
-            SkillEffects.Damage(c, damage);
+            SkillEffects.Damage(owner, c, damage);
             SkillEffects.Push(c, (SkillEffects.PosOf(c) - pos), 2f);
         }
     }

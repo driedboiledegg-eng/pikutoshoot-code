@@ -8,6 +8,8 @@ using System.Collections.Generic;
 //   Lv3：隠れる時間+0.5秒　Lv5：隠れた瞬間、周りの敵をすくませる
 public class FeatherHideSkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Buff | SkillChannel.Status;   // ★ 2026-11-13 紋の経路
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Wind;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Puff;
@@ -41,7 +43,7 @@ public class FeatherHideSkill : SkillBase
         StartCoroutine(FadePlayer(d));
         if (currentLevel >= 5)
             foreach (Component t in SkillEffects.OpponentsIn(caster, pos, 2.5f))
-                SkillEffects.Stun(t, 1f);
+                SkillEffects.Stun(caster, t, 1f);
     }
 
     // 敵：プレイヤーから離れる方へ、すっと下がる

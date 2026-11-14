@@ -153,6 +153,35 @@ public abstract class SkillBase : MonoBehaviour
     [HideInInspector]
     public int currentLevel = 1;
 
+    // ★ 2026-11-13 スキルの紋（docs/SKILL_ENGRAVING_PLAN.md）
+    //   Channels：このスキルが通る経路（紋の候補を決める）。基底の既定は「発動」だけ。DragSkillBase はダメージ。
+    //   数値で中身が決まる共通クラス（BlessingSkill・VolleySkill）は数値から出す。専用クラスは 1 行の上書き
+    public virtual SkillChannel Channels => SkillChannel.Cast;
+    public SkillEngraveRuntime Engrave => caster != null && caster.Engrave != null ? caster.Engrave : SkillEngraveRuntime.None;
+    // 補の紋（威力・範囲・持続・回復）は、段のデータの写しに掛けて LevelData として返す（スキル側のコードは触らない）
+    SkillLevelData engravedLevel; int engravedFor = -1;
+    SkillLevelData Engraved(SkillLevelData raw)
+    {
+        if (raw == null) return null;
+        SkillEngraveRuntime e = Engrave;
+        if (!e.Any) return raw;
+        if (engravedLevel != null && engravedFor == currentLevel) return engravedLevel;
+        SkillLevelData c = new SkillLevelData
+        {
+            upgradeCost = raw.upgradeCost, mpCost = raw.mpCost, cooldown = raw.cooldown,
+            baseDamage = raw.baseDamage * e.PowerMul, attackReferenceRate = raw.attackReferenceRate * e.PowerMul,
+            baseHeal = raw.baseHeal * e.HealMul, hpReferenceRate = raw.hpReferenceRate * e.HealMul,
+            rangeMultiplier = raw.rangeMultiplier * e.RangeMul, durationMultiplier = raw.durationMultiplier * e.DurationMul,
+            unlockedEffects = raw.unlockedEffects, levelDescription = raw.levelDescription,
+        };
+        engravedLevel = c; engravedFor = currentLevel;
+        return c;
+    }
+    protected float ChargeTime => PlayerChargeTime * Engrave.ChargeMul;   // 便利「即応」
+    // 自動の条件（気配）：HP の境目と近さに掛ける
+    protected float AutoHp(float ratio) => ratio > 0f ? Mathf.Min(0.99f, ratio + Engrave.AutoHpBonus) : ratio;
+    protected float AutoNear(float range) => range * Engrave.AutoNearMul;
+
     // スキルデータへの参照
     [HideInInspector]
     public SkillData skillData;
@@ -338,7 +367,7 @@ public abstract class SkillBase : MonoBehaviour
             caster.PayHP(caster.MaxHP * hpCostRatio);
 
         // ★ 準備時間・余韻時間が設定されていなければ、従来通り即座に発動する
-        bool playerCharge = !IsEnemyCast && prepareDuration <= 0f && PlayerChargeTime > 0f;   // ★ 2026-10-28 プレイヤーもためる
+        bool playerCharge = !IsEnemyCast && prepareDuration <= 0f && ChargeTime > 0f;   // ★ 2026-10-28 プレイヤーもためる
         if (prepareDuration > 0f || postActivateDuration > 0f || (IsEnemyCast && EnemyWindup > 0f) || playerCharge)
         {
             timingRoutine = StartCoroutine(ActivateWithTiming());
@@ -417,9 +446,9 @@ public abstract class SkillBase : MonoBehaviour
             charge = BeginChargeFx(prepare);
         }
         // ★ 2026-10-28 プレイヤー：名前を出し、ためてから放つ
-        else if (!IsEnemyCast && prepareDuration <= 0f && PlayerChargeTime > 0f && CasterAlive)
+        else if (!IsEnemyCast && prepareDuration <= 0f && ChargeTime > 0f && CasterAlive)
         {
-            prepare = PlayerChargeTime;
+            prepare = ChargeTime;
             NotifyActivation();
             notified = true;
             charge = BeginChargeFx(prepare);
@@ -563,7 +592,7 @@ public abstract class SkillBase : MonoBehaviour
 
     // 今のレベルのデータ（無ければ null）
     protected SkillLevelData LevelData =>
-        skillData != null ? skillData.GetLevelData(currentLevel) : null;
+        Engraved(skillData != null ? skillData.GetLevelData(currentLevel) : null);
 
     // ─── 相手・味方 ───
     protected bool IsOpponent(Collider2D hit) => SkillTargeting.IsOpponent(caster, hit);
@@ -579,6 +608,7 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 2026-11-02 5章 連唱：次のスキルが2回続けて出る
     void InvokeActivate()
     {
+        if (!IsEnemyCast && !IsPassive && Engrave.Any) Engrave.OnCast(caster);   // ★ 2026-11-13 型「威圧・備え」、便利「弾み」
         OnActivate();
         if (IsPassive || caster == null || !Chapter5Field.ConsumeDoubleChant(caster.IsEnemySide)) return;
         StartCoroutine(ActivateAgain());

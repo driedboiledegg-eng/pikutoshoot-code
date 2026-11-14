@@ -521,7 +521,7 @@ public class BuildScreen : MonoBehaviour
         // コストのゲージ
         RectTransform gauge = HomeKit.Rect(list, "Gauge");
         HomeKit.Size(gauge, -1f, 34f);
-        int after = c != null ? used + c.skillData.skillCost : used;
+        int after = c != null ? used + SkillEngravings.CostOf(c) : used;   // ★ 2026-11-13 突破で下がったコスト
         TextMeshProUGUI gt = HomeKit.Text(gauge, c != null ? $"コスト {used} → <color=#{HomeKit.Hex(after > max ? HomeKit.Bad : HomeKit.Good)}>{after}</color> / {max}" : $"コスト {used} / {max}", 22f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "T");
         HomeKit.TL(gt.rectTransform, 0f, 0f, 400f, 22f);
         Image back = HomeKit.Box(gauge, new Color(0f, 0f, 0f, 0.15f), "Bar");
@@ -536,7 +536,7 @@ public class BuildScreen : MonoBehaviour
             SkillLevelData lv = s.skillData.GetLevelData(s.level);
             float p = HomeKinds.SkillPower(s.skillData, s.level);
             string heal = HomeKinds.SkillHealText(lv);
-            return $"コスト{s.skillData.skillCost}　MP{lv.mpCost}　CT{lv.cooldown:0.#}秒　" + (p > 0f ? $"火力{p:0}" : heal != "" ? $"回復{heal}" : HomeKinds.SkillRole(s.skillData));
+            return $"コスト{SkillEngravings.CostOf(s)}　MP{lv.mpCost}　CT{lv.cooldown:0.#}秒　" + (p > 0f ? $"火力{p:0}" : heal != "" ? $"回復{heal}" : HomeKinds.SkillRole(s.skillData));
         }
         Row3(list, "中身", L(b), L(c), 34f);
     }
@@ -722,10 +722,10 @@ public class BuildScreen : MonoBehaviour
             SkillLevelData lv = s.skillData.GetLevelData(s.level);
             float p = HomeKinds.SkillPower(s.skillData, s.level);
             string heal = HomeKinds.SkillHealText(lv);
-            i.value = $"{s.skillData.skillCost}"; i.valueLabel = "コスト";
+            i.value = $"{SkillEngravings.CostOf(s)}"; i.valueLabel = "コスト";
             i.valueNote = p > 0f ? $"火力 {p:0}" : heal != "" ? $"回復 {heal}" : "";
             i.note = (grouped ? LevelRange(members) + "　" : "") + $"MP{lv.mpCost} CT{lv.cooldown:0.#}";
-            if (!s.isEquipped) { int after = HomeKinds.SkillCostUsed() + s.skillData.skillCost, max = HomeKinds.SkillCostMax(); i.diff = $"<color=#{HomeKit.Hex(after > max ? HomeKit.Bad : HomeKit.Good)}>{after}/{max}</color>"; }
+            if (!s.isEquipped) { int after = HomeKinds.SkillCostUsed() + SkillEngravings.CostOf(s), max = HomeKinds.SkillCostMax(); i.diff = $"<color=#{HomeKit.Hex(after > max ? HomeKit.Bad : HomeKit.Good)}>{after}/{max}</color>"; }
             else i.diff = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>{s.equipOrder}番</color>";
         }
         else if (o is AccessoryInventoryItem a)

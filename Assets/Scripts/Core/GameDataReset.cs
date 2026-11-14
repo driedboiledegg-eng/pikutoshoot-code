@@ -22,6 +22,7 @@ public static class GameDataReset
         StageStats.Clear();     // ★ ステージごとの記録も消す（2026-10-29）
         SavedBuilds.Clear();    // ★ 保存したビルドも消す（2026-11-01）
         Engravings.ClearFragments();   // ★ 刻印のカケラ（2026-11-01）
+        SkillEngravings.ClearFragments();   // ★ スキルの紋のカケラ（2026-11-13）
         SlotLevels.Clear();            // ★ 装備の枠のレベル（2026-11-09）
 
         DestroyIfAlive(InventoryManager.Instance);

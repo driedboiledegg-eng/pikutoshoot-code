@@ -16,6 +16,10 @@ public class SkillInventoryItem
     // ★ 装備した順（2026-10-22）。ステージ中のスキルカードは、この順に左から並ぶ（並びが変わらないので手が覚える）
     public int equipOrder = 0;
 
+    // ★ 2026-11-13 紋（限界突破の恩恵。SkillEngravings）。枠ごとの SkillEngraveType（0＝無し）。0 便利・1 型・2〜3 補
+    public int[] engravings = new int[SkillEngravings.Slots];
+    public bool engraveInit;   // まだ紋を決めていない（古いセーブ）なら false
+
    public SkillInventoryItem(SkillData data)
     {
         skillData = data;

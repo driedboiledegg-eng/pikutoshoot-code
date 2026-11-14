@@ -65,6 +65,9 @@ public class SaveData
 
     public List<int> engraveFragTypes = new List<int>();
     public List<int> engraveFragCounts = new List<int>();
+    // ★ 2026-11-13 スキルの紋のカケラ
+    public List<int> skillEngraveFragTypes = new List<int>();
+    public List<int> skillEngraveFragCounts = new List<int>();
 }
 
 // 武器1つ分のセーブデータ
@@ -104,6 +107,9 @@ public class SkillSaveData
     public string uniqueId;
     public int level = 1; // ★ レベルを追加
     public int equipOrder; // ★ 装備した順（スキルカードの並び）
+    // ★ 2026-11-13 紋（枠ごと）。engraveInit が false の古いデータは、読み込んだ時にランダムで付ける
+    public bool engraveInit;
+    public List<int> engravings = new List<int>();
 }
 
 // ★ 追加

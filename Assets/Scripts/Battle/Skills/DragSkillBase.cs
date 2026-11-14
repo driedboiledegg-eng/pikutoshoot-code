@@ -2,6 +2,8 @@ using UnityEngine;
 
 public abstract class DragSkillBase : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Damage;   // ★ 2026-11-13 紋：向きを決めて放つ物はダメージの経路
+
     [Header("=== ドラッグ設定 ===")]
     [Tooltip("ドラッグの最小距離（これ以下はキャンセルになる）\n" +
              "数値を大きくするとキャンセルしやすくなる")]

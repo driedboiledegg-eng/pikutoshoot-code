@@ -33,7 +33,7 @@ public class PrayerLightZone : MonoBehaviour
             foreach (Component ally in SkillEffects.AlliesIn(caster, transform.position, radius))
             {
                 if (ally is EnemyController ec && ec.healImmune) continue;   // ★ 2026-11-13 聖職者自身は回復も軽減も受けない
-                SkillEffects.Heal(ally, healPerSecond * tick);
+                SkillEffects.Heal(caster, ally, healPerSecond * tick);
                 if (damageTaken < 1f) SkillStatus.Of(ally).Add(tick + 0.1f, damageTaken: damageTaken);
                 // 回復した相手から、緑がかった光が立ちのぼる
                 SkillParticles.Burst(SkillEffects.PosOf(ally) + Vector3.up * 0.3f, new Color(0.6f, 1f, 0.6f, 0.9f), 6, 1.2f, 0.7f, 0.12f, -0.3f);

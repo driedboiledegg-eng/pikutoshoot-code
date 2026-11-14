@@ -202,7 +202,7 @@ public class SkillDecoy : MonoBehaviour
         {
             SkillFx.Burst(transform.position, 0.3f, 2.4f, new Color(1f, 0.6f, 0.3f, 0.8f), 0.3f);
             foreach (Component t in SkillEffects.OpponentsIn(owner, transform.position, 1.2f))
-                SkillEffects.Damage(t, popDamage);
+                SkillEffects.Damage(owner, t, popDamage);
         }
         Destroy(gameObject);
     }

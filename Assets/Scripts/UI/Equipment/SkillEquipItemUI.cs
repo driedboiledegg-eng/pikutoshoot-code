@@ -136,8 +136,8 @@ public class SkillEquipItemUI : MonoBehaviour
             icon = data.iconSprite,
             name = data.skillName,
             levelLabel = $"Lv {skillItem.level}",
-            subLabel = $"コスト {data.skillCost}　MP {data.mpCost}",
-            costLabel = $"コスト{data.skillCost}",   // ★ 2026-11-01 一覧でコストが見えるように
+            subLabel = $"コスト {SkillEngravings.CostOf(skillItem)}　MP {data.mpCost}",
+            costLabel = $"コスト{SkillEngravings.CostOf(skillItem)}",   // ★ 2026-11-01 一覧でコストが見えるように。2026-11-13 突破で下がった後の値
             badges = ItemCardView.SkillBadges(data),   // ★ 自動か選択か・消費（2026-10-23）
             rarity = data.rarity,
             equipped = skillItem.isEquipped,

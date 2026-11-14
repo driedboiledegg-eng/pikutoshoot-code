@@ -632,7 +632,7 @@ public class UpgradePanelUI : MonoBehaviour
                     foreach (var kv in Engravings.Salvage(w)) frag[kv.Key] = (frag.TryGetValue(kv.Key, out int n) ? n : 0) + kv.Value;
                 }
             }
-            else if (o is SkillInventoryItem s) { if (inv.SkillInventory.Remove(s)) done++; }
+            else if (o is SkillInventoryItem s) { if (inv.SkillInventory.Remove(s)) { done++; SkillEngravings.Salvage(s); } }   // ★ 2026-11-13 紋のカケラ
             else if (o is AccessoryInventoryItem a) { if (inv.AccessoryInventory.Remove(a)) done++; }
         }
         if (GameManager.Instance != null)

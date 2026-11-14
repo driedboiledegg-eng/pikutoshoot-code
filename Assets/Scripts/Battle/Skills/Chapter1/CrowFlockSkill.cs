@@ -6,6 +6,8 @@ using System.Collections.Generic;
 //   Lv3：鴉+2　Lv5：つつかれた相手は受けるダメージ+10%（3秒）
 public class CrowFlockSkill : AutoSkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Damage | SkillChannel.Status;   // ★ 2026-11-13 紋の経路
+
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Summon;   // ★ 2026-10-28 ための演出
 
     // ★ 敵が使う時の「ため」とモーション
@@ -26,7 +28,7 @@ public class CrowFlockSkill : AutoSkillBase
     public Sprite crowSprite;
     public float crowSize = 0.5f;
 
-    protected override bool CheckCondition() => NearestOpponent(triggerRange) != null;
+    protected override bool CheckCondition() => NearestOpponent(AutoNear(triggerRange)) != null;   // ★ 2026-11-13 紋「気配」
 
     protected override void OnActivate()
     {

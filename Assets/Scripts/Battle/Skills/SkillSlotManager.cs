@@ -178,8 +178,9 @@ public class SkillSlotManager : MonoBehaviour
         // ★ 使い手はプレイヤー
         PlayerController playerCtrl = FindObjectOfType<PlayerController>();
         SkillBase caster = obj.GetComponent<SkillBase>();
+        SkillEngraveRuntime engrave = SkillEngraveRuntime.From(item);   // ★ 2026-11-13 紋
         if (caster != null && playerCtrl != null)
-            caster.SetCaster(new PlayerSkillCaster(playerCtrl), byAI: false);
+            caster.SetCaster(new PlayerSkillCaster(playerCtrl) { Engrave = engrave }, byAI: false);
 
         SkillBase skill = obj.GetComponent<SkillBase>();
         if (skill != null)
@@ -202,6 +203,9 @@ public class SkillSlotManager : MonoBehaviour
                 skill.cooldown = data.cooldown;
                 skill.mpCost   = data.mpCost;
             }
+            // ★ 2026-11-13 便利の紋（節約・早戻り・手際）
+            skill.cooldown *= engrave.CooldownMul(skill.IsAuto);
+            skill.mpCost = Mathf.RoundToInt(skill.mpCost * engrave.MpMul);
         }
 
         FireballSkill fireball =
@@ -232,6 +236,8 @@ public class SkillSlotManager : MonoBehaviour
                 autoSkill.cooldown = data.cooldown;
                 autoSkill.mpCost   = data.mpCost;
             }
+            autoSkill.cooldown *= engrave.CooldownMul(true);   // ★ 2026-11-13 便利の紋
+            autoSkill.mpCost = Mathf.RoundToInt(autoSkill.mpCost * engrave.MpMul);
         }
 
         return obj;

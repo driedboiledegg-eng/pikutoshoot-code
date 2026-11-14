@@ -6,6 +6,8 @@ using UnityEngine;
 //   Lv3：範囲+30%　Lv5：すくんだ相手は受けるダメージ+20%（3秒）
 public class HowlSkill : SkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Status;   // ★ 2026-11-13 紋の経路
+
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
     {
@@ -55,7 +57,7 @@ public class HowlSkill : SkillBase
         foreach (Component t in SkillEffects.OpponentsIn(caster, pos, r))
         {
             Vector3 tp = SkillEffects.PosOf(t);
-            SkillEffects.Stun(t, d);
+            SkillEffects.Stun(caster, t, d);
             SkillEffects.Push(t, tp - pos, push);  // ★ 吹き飛ばされて、すくむ（効いたと分かるように）
             if (currentLevel >= 5) SkillStatus.Of(t).Add(3f, damageTaken: 1.2f);
             SkillParticles.Burst(tp + Vector3.up * 0.5f, color, 10, 2f, 0.5f, 0.12f);

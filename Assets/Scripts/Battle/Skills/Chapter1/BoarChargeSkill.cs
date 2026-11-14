@@ -8,6 +8,8 @@ using System.Collections;
 //   Lv3：幻猪+1（2頭）／敵は突進の距離+30%　Lv5：止まった所で衝撃波
 public class BoarChargeSkill : DragSkillBase
 {
+    public override SkillChannel Channels => SkillChannel.Damage | SkillChannel.Status;   // ★ 2026-11-13 紋の経路
+
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
     {
@@ -197,7 +199,7 @@ public class BoarChargeSkill : DragSkillBase
             if (!hit)
                 foreach (Component c in SkillEffects.OpponentsIn(caster, enemy.transform.position, hitRadius + 0.2f))
                 {
-                    SkillEffects.Damage(c, damage);
+                    SkillEffects.Damage(caster, c, damage);
                     hit = true;
                 }
             t += Time.deltaTime;
