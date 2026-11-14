@@ -97,6 +97,19 @@
   - **遅い敵の印**：`SkillStatusVisual` が遅い敵の頭の上に紫の文字の輪を回す（`SkillEffects.Slow` を通せば自動で付く）
   - 画面の中か：`SkillEffects.OnScreen(位置)`。ボス格（S・A・B）：`SkillEffects.IsElite(相手)`
   - 延ばせない物：ボスの踏み込み・居合（`BossMovement`。スキルではない）、武器の自然攻撃（`EnemyNaturalAttack`・`EnemyMeleeWeapon`）、放った後の遅れ（星読みの火の印→火、落盤の影→岩）。ための無いスキル（脱兎・命の種・魔力反射・英霊の祝福）は延ばす物が無い
+- 2026-11-14 足した共通の入口（1章のスキルの作り直し。docs/CHAPTER1_SKILL_REDESIGN.md §1・§2。他の章でも使う）：
+  - **効き目が終わってから CT** `SkillBase.HoldCooldown(秒)`（OnActivate の中で呼ぶ。効き目の間はストックを使わず、札に残り秒数 `EffectLeft`。使える＝重ねられる）、`ExtendEffect(秒)`（号令 Lv5 の勢い）
+  - **重ねがけ** `SkillEffects.StackMul(相手, key, 秒)`：同じ key の効き目が残っていれば 0.5、無ければ 1（祈りの灯）。`StackCount` で何個目か
+  - **強化の見せ方** `SkillStatus.Add/Keep(..., color: 色)`：色を付けた強化は、プレイヤーなら武器にその色の縁取り＋火の尾（`WeaponBuffFx`）と魂の火の色、敵なら輪郭の色（`EnemyVisualController.SetSkillOutline`）＋昇る粒（どちらも `SkillStatusVisual` が自動で出す）。`SkillStatus.BuffColor/GuardColor/BuffLeft`、`Drop(key)`、`ClearStun()`、`stunImmune: true`（荒熊：すくみ・遅さが効かない）
+  - **地面の範囲の円** `SkillFx.GroundRing(位置, 半径, 色, 秒, 付いていく相手)`（敵の村長・聖職者・狼・魔物使いの構えの間）
+  - **敵の目の色** `EnemyVisualController.SetEyeColor(色, 秒)`（遠吠えで速くなった敵）
+  - **よけの入口** `SkillStatus.AddDodge(上限, 消せる量の割合, 反応する割合)` → `TryDodge(ダメージ, 最大HP)` が残りのダメージを返す（プレイヤー・敵の TakeDamage が呼ぶ。`LastDodgeFull` で まるごと／軽減）
+  - **敵が倒れた知らせ** `EnemyController.AnyDied`（号令 Lv5・半魔 Lv5）
+  - **結晶の見せ方** `PlayerSlimeVisual.Current.SetMood(key, Mood)`（魂の火の色・面の境目・回る速さ・角・ひび・面の色）、`FlashCrystal`、`Swell`、`Shake`、`BodyRenderer`（残像に写す）
+  - **演出の部品** `FallingStar.Drop`（上から降る星。相手を追う）、`ScreenDim.Request/Release`（背景だけ暗く）、`SkillFx.Afterimage`（絵の写しの残像）、`SkillFx.Square`、`AllyBeast.Spawn(..., rise, lord)`（地面からせり上がる仲間の獣）、`SkillCastFx.Look.circleSize`、`Motif.Quiet`
+  - **プール** `SkillFxPool`：`SkillFx.Burst/Beam/Afterimage`・`SkillParticles.Burst` は使い回し（上限 72／36）。`SkillFx.Make` は呼び手が消す
+  - **敵の魔法陣** `EnemyUsesCircle => false`（動物のスキルは出さない）。**予告中のすくみで取りやめ** `StunCancelsWindup => true`（1章の敵のスキル全部）
+  - **文字を出さない**：スキルの演出で文字（名前の札・！・？・♪・よけ・軽減）は出さない。残っている共通の UI：敵の頭の上のスキル名（`EnemySkillEffect.Play`）、プレイヤーのスキルのバナー（`SkillBannerUI`）、自動のスキルの印と「停止」、札の「×N」（ストック・自動の印の数）、図鑑などの「？」、ダメージ・回復の数字
 - 味方として残る物は `RegisterSummon` を通す
 - 経路が増えた・減った時は `Channels` の上書きを直す。見直しの時に「この経路の紋は効かない」物があれば、この節に足す
 
