@@ -63,6 +63,15 @@ public class HPBarUI : MonoBehaviour
     int shownHp = -1, shownMaxHp = -1, shownMp = -1;
 
     void Awake() { Instance = this; }
+
+    // ★ 2026-11-14 スキルから HP のバーを光らせる（docs/CHAPTER1_SKILL_REDESIGN.md §4-4・§4-10）
+    //   FlashHp：バーの中身がその色に光って戻る（荒熊の怒りで HP を払う時）。Pulse：バーの枠がその色でうっすら脈打つ（半魔の目覚めの ×1.5 のリスク）
+    static Color flashColor; static float flashUntil, flashLen;
+    static readonly Dictionary<object, Color> pulses = new Dictionary<object, Color>();
+    public static void FlashHp(Color color, float seconds) { flashColor = color; flashUntil = Time.unscaledTime + seconds; flashLen = seconds; }
+    public static void Pulse(object key, Color color) { if (key != null) pulses[key] = color; }
+    public static void StopPulse(object key) { if (key != null) pulses.Remove(key); }
+    Image frameImage;
     void OnDestroy() { if (Instance == this) { Instance = null; AutoRow = null; } }
 
     void Start()
@@ -443,6 +452,23 @@ public class HPBarUI : MonoBehaviour
             if (ratio > 0.5f) hpBarFill.color = new Color(0.36f, 0.78f, 0.3f);
             else if (ratio > 0.25f) hpBarFill.color = new Color(0.95f, 0.75f, 0.2f);
             else hpBarFill.color = new Color(0.85f, 0.2f, 0.15f);
+            // ★ 2026-11-14 スキルの光（払った時）
+            if (Time.unscaledTime < flashUntil)
+            {
+                float k = (flashUntil - Time.unscaledTime) / Mathf.Max(0.01f, flashLen);
+                hpBarFill.color = Color.Lerp(hpBarFill.color, flashColor, Mathf.Clamp01(k) * (0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 30f)));
+            }
+        }
+        // ★ 2026-11-14 枠がうっすら脈打つ（リスクの印）
+        if (hpFrame != null)
+        {
+            if (frameImage == null) frameImage = hpFrame.GetComponent<Image>();
+            if (frameImage != null)
+            {
+                Color want = Color.white;
+                foreach (Color c in pulses.Values) { want = Color.Lerp(Color.white, c, 0.35f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f)); break; }
+                frameImage.color = Color.Lerp(frameImage.color, want, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
+            }
         }
         if (ratio >= lagValue) lagValue = ratio;
         else if ((lagWait -= Time.unscaledDeltaTime) <= 0f) lagValue = Mathf.MoveTowards(lagValue, ratio, Time.unscaledDeltaTime * 0.5f);

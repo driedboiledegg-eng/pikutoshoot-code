@@ -81,15 +81,21 @@ public class SkillStatus : MonoBehaviour
 
     // ★ 2026-10-28：常時のスキル。key ごとに1つだけ持ち、呼ぶたびに続く時間を延ばす（重ならない）
     public void Keep(object key, float duration, float speed = 1f, float power = 1f, float damageTaken = 1f,
-                     bool knockbackImmune = false, float regen = 0f, float crit = 0f, float magicTaken = 1f, float healMul = 1f)
+                     bool knockbackImmune = false, float regen = 0f, float crit = 0f, float magicTaken = 1f, float healMul = 1f,
+                     Color? color = null, bool stunImmune = false)
     {
         Mod m = mods.Find(x => x.key == key);
         if (m == null) { m = new Mod { key = key }; mods.Add(m); }
         m.until = Time.time + duration;
         m.speed = speed; m.power = power; m.damageTaken = damageTaken; m.knockbackImmune = knockbackImmune;
         m.regen = regen; m.regenLeft = float.MaxValue; m.crit = crit; m.magicTaken = magicTaken; m.healMul = healMul;
+        m.color = color; m.stunImmune = stunImmune;   // ★ 2026-11-14
         Recalc();
     }
+    // ★ 2026-11-14 key の効き目を終わらせる
+    public void Drop(object key) { if (mods.RemoveAll(x => x.key == key) > 0) Recalc(); }
+    // ★ 2026-11-14 すくみを消す（荒熊の怒り：怒った瞬間にすくみが解ける）
+    public void ClearStun() { stunUntil = 0f; mods.RemoveAll(m => m.speed < 1f); Recalc(); }
 
     // ★ よけた時（演出用）
     public event System.Action OnDodged;

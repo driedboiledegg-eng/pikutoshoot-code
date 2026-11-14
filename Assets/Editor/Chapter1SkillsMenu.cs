@@ -80,9 +80,9 @@ public static class Chapter1SkillsMenu
             enemy = "狼", enemyCooldown = 10, rate = 0.8f, firstUse = 3, steal = 0.1f },   // 2026-11-13 0.2→0.1（EnemyTuning でも上限 0.1）
 
         new Def { type = SkillType.BearRage, file = "BearRage", name = "荒熊の怒り", component = typeof(BearRageSkill),
-            description = "HPを払い、しばらく攻撃力1.3倍・ノックバックされない（Lv5 で 1.45倍）",   // 2026-11-14 1.5→1.3
-            rarity = 1, cost = 10, hpCost = 0.15f, cooldown = Same(25), mp = Mp(0),
-            duration = Up(1, 1.2f),
+            description = "最大HPの2割を払って怒る。攻撃が上がり、殴られるたびにさらに上がる（上限あり）。怒っている間はすくみ・遅さが効かない",
+            // ★ 2026-11-14 作り直し（§4-4 型C）：コスト 8・HP 20%（全レベル同じ）。攻撃・上乗せ・時間は BearRageSkill の表
+            rarity = 1, cost = 8, hpCost = 0.2f, cooldown = new float[] { 22, 21, 21, 20, 20 }, mp = Mp(0),
             enemy = "熊", trigger = SkillTriggerType.HPThreshold, hpThreshold = 0.5f, rate = 1, steal = 0.1f },   // 2026-11-13 0.2→0.1
 
         new Def { type = SkillType.FoxTrick, file = "FoxTrick", name = "化かし", component = typeof(FoxTrickSkill),
