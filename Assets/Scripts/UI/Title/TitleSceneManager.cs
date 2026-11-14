@@ -55,8 +55,11 @@ public class TitleSceneManager : MonoBehaviour
     void Start()
 {
     // ★ 2026-11-13 タイトル画面の曲（bgm_title。無ければホームの曲）。AudioManager が先に別の曲を流していても切り替える
+    // 起動した直後は AudioManager（Home のシーンにある）がまだ無いので、タイトル画面が自分で鳴らす
     if (AudioManager.Instance != null)
         Sound.PlayBgm(AudioManager.Instance.homeBGM, Sound.BgmTitle, Sound.BgmHome);
+    else
+        PlayOwnTitleBgm();
 
     // FadePanelのCanvasGroupを自動で探して設定する
     GameObject fadePanel =
@@ -179,6 +182,22 @@ public class TitleSceneManager : MonoBehaviour
         StartCoroutine(FadeOutAndLoadHome());
     }
 
+    // ★ 2026-11-13 起動直後（AudioManager がまだ無い時）のタイトルの曲。このシーンを出ると一緒に消え、Home で AudioManager がホームの曲を流す
+    AudioSource ownBgm;
+    const float OwnBgmVolume = 0.5f;   // Home の AudioManager の BGM の元の音量と同じ
+
+    void PlayOwnTitleBgm()
+    {
+        AudioClip c = Sound.Clip("BGM", Sound.BgmTitle);
+        if (c == null) return;
+        ownBgm = gameObject.AddComponent<AudioSource>();
+        ownBgm.playOnAwake = false;
+        ownBgm.clip = c;
+        ownBgm.loop = true;
+        ownBgm.volume = OwnBgmVolume * GameSettings.BgmVolume;
+        ownBgm.Play();
+    }
+
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // フェードアウトしてHomeシーンに遷移するコルーチン
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -189,11 +208,13 @@ public class TitleSceneManager : MonoBehaviour
         {
             float elapsed = 0f;
             float fadeTime = 0.8f;
+            float bgmFrom = ownBgm != null ? ownBgm.volume : 0f;
             while (elapsed < fadeTime)
             {
                 elapsed += Time.deltaTime;
                 screenFadeGroup.alpha = Mathf.Lerp(0f, 1f,
                     elapsed / fadeTime);
+                if (ownBgm != null) ownBgm.volume = Mathf.Lerp(bgmFrom, 0f, elapsed / fadeTime);   // 自分で鳴らした曲も一緒に下げる
                 yield return null;
             }
             screenFadeGroup.alpha = 1f;
