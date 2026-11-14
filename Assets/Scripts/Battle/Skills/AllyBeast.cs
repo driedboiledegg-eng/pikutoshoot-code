@@ -1,25 +1,28 @@
 using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
 
-// ★ 呼び寄せた味方の動物（獣の呼び声をプレイヤーが使った時。2026-10-23）
-//   以前はペット召喚の狼の動きのままだったので、敵の動物の見た目・動き（足・羽の部品の動き）と速さで作り直した。
-//   ・敵を見つけたら、敵の動物と同じ速さで近づき、身をかがめて（ため）→飛びかかって噛む→少し下がる、をくり返す
-//   ・敵がいない時は、プレイヤーの周りをうろうろついて回る
-//   ・時間がたつと煙になって消える（ステージの敵には数えない）
-//   ・2026-10-26：HPを持ち、近くの敵はプレイヤーより先に動物を狙う（向かう・撃つ・斬る・ひっかく）。倒されたら煙になって消える
-//     HP ＝ もとの敵の動物の最大HP × 1.5（最低30）。敵の弾は動物にも当たる
+// ★ 呼び寄せた味方の動物（獣使いの笛をプレイヤーが使った時。2026-10-23。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-8）
+//   ・敵の動物の見た目（部品の動き）と速さで動く。獣ごとに動きが違う：狼は噛む、猪は短く突っ込む、鴉はつつく
+//   ・呼ばれた時：魔法陣から地面からせり上がる（緑の光 → だんだん元の色。緑の縁取りが残る）→ 名乗り（狼は吠え、猪は地面をかき、鴉は羽を広げる）→ 敵へ
+//   ・頭の上に小さな緑の獣の印。HP はもとの敵の動物 × 1.5 × その面の敵 HP の倍率。近くの敵はプレイヤーより先に動物を狙う
+//   ・時間が来る・倒される：緑の葉と粒になってほどける
 public class AllyBeast : MonoBehaviour
 {
+    public enum Kind { Wolf, Boar, Crow }
+
     // 敵がこの距離の中に動物を見つけたら、プレイヤーより先に動物を狙う
     public const float AggroRadius = 4.5f;
-    static readonly System.Collections.Generic.List<AllyBeast> all = new System.Collections.Generic.List<AllyBeast>();
+    static readonly List<AllyBeast> all = new List<AllyBeast>();
+    public static int Count { get { all.RemoveAll(b => b == null); return all.Count; } }
 
     float hp, maxHp;
     float hurtFlash;
     bool dead;
     public bool Alive => !dead && this != null;
+    public Kind kind;
+    public bool isLord;
 
-    // 敵から見て、狙う動物（radius の中でいちばん近い。いなければ null）
     public static AllyBeast Nearest(Vector3 pos, float radius = AggroRadius)
     {
         AllyBeast best = null;
@@ -33,14 +36,12 @@ public class AllyBeast : MonoBehaviour
         return best;
     }
 
-    // 敵の狙う先：近くに動物がいれば動物、いなければ fallback（プレイヤー）
     public static Transform TargetFor(Vector3 pos, Transform fallback, float radius = AggroRadius)
     {
         AllyBeast b = Nearest(pos, radius);
         return b != null ? b.transform : fallback;
     }
 
-    // 敵の攻撃を受ける
     public void TakeDamage(float damage)
     {
         if (dead || damage <= 0f) return;
@@ -59,8 +60,23 @@ public class AllyBeast : MonoBehaviour
     Vector3 wander;
     float wanderTimer;
     Color glow;
+    bool ready;
+    SpriteRenderer headMark;
+    readonly List<SpriteRenderer> outlines = new List<SpriteRenderer>();
+    readonly List<SpriteRenderer> bodies = new List<SpriteRenderer>();
+    static Material whiteMaterial;
 
-    public static AllyBeast Spawn(ISkillCaster owner, GameObject animalPrefab, Vector3 pos, float damage, float life, Color glow)
+    static Kind KindOf(GameObject prefab)
+    {
+        string n = prefab != null ? prefab.name : "";
+        if (n.Contains("猪")) return Kind.Boar;
+        if (n.Contains("鴉")) return Kind.Crow;
+        return Kind.Wolf;
+    }
+
+    // rise：地面からせり上がる秒数　lord：群れの長（大きな魔狼。現れた時に遠吠えで周りをすくませる）
+    public static AllyBeast Spawn(ISkillCaster owner, GameObject animalPrefab, Vector3 pos, float damage, float life, Color glow,
+                                  float rise = 0.45f, bool lord = false)
     {
         if (animalPrefab == null) return null;
         GameObject root = new GameObject("AllyBeast_" + animalPrefab.name);
@@ -68,46 +84,142 @@ public class AllyBeast : MonoBehaviour
         root.tag = "AllyUnit";
         AllyBeast b = root.AddComponent<AllyBeast>();
         b.owner = owner;
+        b.kind = KindOf(animalPrefab);
+        b.isLord = lord;
         b.visual = EnemyVisualClone.Create(animalPrefab, pos, root.transform);   // 1フレーム後に表示される
+        if (lord) b.visual.transform.localScale = Vector3.one * 1.5f;
         EnemyController ec = animalPrefab.GetComponent<EnemyController>();
-        b.speed = (ec != null ? ec.moveSpeed : 2f) * 1.15f;   // 敵の動物の速さを基に、少しだけ速く
-        b.damage = damage;
+        b.speed = (ec != null ? ec.moveSpeed : 2f) * (b.kind == Kind.Crow ? 1.3f : 1.15f);
+        b.damage = damage * (lord ? 1.5f : 1f);
         b.life = life;
         b.glow = glow;
-        b.maxHp = b.hp = Mathf.Max(30f, (ec != null ? ec.maxHP : 30f) * 1.5f);
-        // 敵の弾が当たるように（当たり判定だけ。押し合いはしない）
+        // HP：もとの敵の動物 × 1.5 × その面の敵 HP の倍率
+        StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+        float scale = stage != null ? Mathf.Max(1f, stage.enemyHpScale) : 1f;
+        b.maxHp = b.hp = Mathf.Max(30f, (ec != null ? ec.maxHP : 30f) * 1.5f) * scale * (lord ? 2f : 1f);
         CircleCollider2D col = root.AddComponent<CircleCollider2D>();
         col.isTrigger = true;
         CircleCollider2D src = animalPrefab.GetComponent<CircleCollider2D>();
-        col.radius = src != null ? src.radius : 0.3f;
+        col.radius = (src != null ? src.radius : 0.3f) * (lord ? 1.5f : 1f);
         Rigidbody2D rb = root.AddComponent<Rigidbody2D>();
         rb.bodyType = RigidbodyType2D.Kinematic;
-        RallyGlow.Attach(root.transform, 9999f, glow, 1.1f);
+        b.StartCoroutine(b.Begin(rise));
         return b;
     }
 
-    IEnumerator Start()
+    IEnumerator Begin(float rise)
     {
         parts = visual != null ? visual.GetComponent<EnemyPartsVisual>() : null;
         yield return null;
         yield return null;   // 見た目が表示されるのを待つ
+        yield return null;
+        if (visual == null) yield break;
+        bodies.Clear();
+        foreach (SpriteRenderer sr in visual.GetComponentsInChildren<SpriteRenderer>()) if (sr.sprite != null) bodies.Add(sr);
+        // 地面からせり上がる：足の線より上だけ見える窓。緑の光から元の色へ
+        float height = 0.9f * (isLord ? 1.5f : 1f);
+        GameObject m = new GameObject("RiseMask");
+        m.transform.SetParent(transform, false);
+        m.transform.localPosition = new Vector3(0f, height * 1.5f - 0.25f, 0f);
+        SpriteMask mask = m.AddComponent<SpriteMask>();
+        mask.sprite = SkillFx.Square;
+        m.transform.localScale = new Vector3(3f, height * 3f, 1f);
+        foreach (SpriteRenderer sr in bodies) sr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+        Vector3 vis = visual.transform.localPosition;
+        for (float t = 0f; t < rise; t += Time.deltaTime)
+        {
+            float k = t / rise;
+            float e = 1f + 2.70158f * Mathf.Pow(k - 1f, 3f) + 1.70158f * Mathf.Pow(k - 1f, 2f);
+            if (visual != null) visual.transform.localPosition = vis + new Vector3(0f, Mathf.Lerp(-height - 0.3f, 0f, e), 0f);
+            Color c = Color.Lerp(new Color(0.55f, 1f, 0.5f, 0.9f), Color.white, Mathf.Clamp01(k * 1.3f));
+            foreach (SpriteRenderer sr in bodies) if (sr != null) sr.color = c;
+            if (Random.value < 0.4f) SkillParticles.Burst(transform.position + new Vector3(Random.Range(-0.3f, 0.3f), -0.2f, 0f), glow, 2, 1.2f, 0.4f, 0.08f, -0.3f);
+            yield return null;
+        }
+        if (visual != null) visual.transform.localPosition = vis;
+        foreach (SpriteRenderer sr in bodies) if (sr != null) { sr.maskInteraction = SpriteMaskInteraction.None; sr.color = Color.white; }
+        Destroy(m);
+        BuildOutline();
+        headMark = SkillFx.Make("AllyMark", MagicCircleTextures.Get(MagicCircleTextures.Style.Beast, MagicCircleTextures.Layer.Core), transform.position, 0.3f, SkillFx.A(glow, 0.9f), "Effect", 12, transform);
+        // 名乗り（0.2 秒）：狼は小さく吠え、猪は地面をかき、鴉は羽を広げる
+        Vector3 target = owner != null && owner.IsAlive ? owner.Position + Vector3.up * 3f : transform.position + Vector3.up;
+        if (parts != null)
+            parts.PlaySkillPose(kind == Kind.Wolf ? EnemyPartsVisual.SkillPose.Howl : kind == Kind.Boar ? EnemyPartsVisual.SkillPose.Crouch : EnemyPartsVisual.SkillPose.Spread, isLord ? 0.6f : 0.25f, target);
+        if (kind == Kind.Boar) SkillParticles.Burst(transform.position + Vector3.down * 0.2f, new Color(0.7f, 0.6f, 0.45f, 0.8f), 8, 1.5f, 0.4f, 0.14f, -0.2f);
+        if (isLord)
+        {
+            // 群れの長：遠吠えで周りをすくませる
+            yield return new WaitForSeconds(0.3f);
+            Vector3 p = transform.position;
+            for (int i = 0; i < 2; i++) { SkillFx.Burst(p, 0.4f, 4.4f - i * 0.5f, SkillFx.A(new Color(0.65f, 0.75f, 1f), 0.8f - i * 0.2f), 0.45f, null, "Effect", 11); }
+            CameraShake.Shake(0.1f, 0.2f);
+            foreach (Component c in SkillEffects.OpponentsIn(owner, p, 2.2f)) SkillEffects.Stun(owner, c, 1f);
+            yield return new WaitForSeconds(0.3f);
+        }
+        else yield return new WaitForSeconds(0.2f);
+        ready = true;
         StartCoroutine(Brain());
+    }
+
+    // 緑の縁取り（絵の写しを 4 方向にずらして、緑一色で後ろに重ねる）
+    void BuildOutline()
+    {
+        Material white = WhiteMaterial();
+        Vector2[] dirs = { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
+        foreach (SpriteRenderer src in bodies)
+        {
+            if (src == null) continue;
+            float px = 1.2f / Mathf.Max(1f, src.sprite.pixelsPerUnit);
+            foreach (Vector2 d in dirs)
+            {
+                GameObject o = new GameObject("AllyOutline");
+                o.transform.SetParent(src.transform, false);
+                o.transform.localPosition = (Vector3)(d * px);
+                SpriteRenderer r = o.AddComponent<SpriteRenderer>();
+                r.sprite = src.sprite; r.flipX = src.flipX; r.flipY = src.flipY;
+                if (white != null) r.material = white;
+                r.sortingLayerID = src.sortingLayerID; r.sortingOrder = src.sortingOrder - 1;
+                r.color = new Color(glow.r, glow.g, glow.b, 0.9f);
+                outlines.Add(r);
+            }
+        }
+    }
+    static Material WhiteMaterial()
+    {
+        if (whiteMaterial == null)
+        {
+            Shader shader = Shader.Find("GUI/Text Shader");
+            whiteMaterial = shader != null ? new Material(shader) : null;
+        }
+        return whiteMaterial;
     }
 
     void Update()
     {
         age += Time.deltaTime;
         if (age >= life) { Vanish(); return; }
-        // 攻撃を受けた時は赤く光る
+        if (headMark != null)
+        {
+            headMark.transform.position = transform.position + new Vector3(0f, (isLord ? 1.25f : 0.85f) + 0.04f * Mathf.Sin(age * 4f), 0f);
+            headMark.transform.localRotation = Quaternion.Euler(0f, 0f, age * 60f);
+            headMark.color = SkillFx.A(glow, 0.75f + 0.2f * Mathf.Sin(age * 6f));
+        }
+        // 縁取りの絵は本体に合わせる（レベルや向きで変わる）
+        foreach (SpriteRenderer o in outlines)
+            if (o != null && o.transform.parent != null)
+            {
+                SpriteRenderer src = o.transform.parent.GetComponent<SpriteRenderer>();
+                if (src != null) { o.sprite = src.sprite; o.flipX = src.flipX; o.enabled = src.enabled; }
+            }
         if (hurtFlash > 0f)
         {
             hurtFlash -= Time.deltaTime;
-            if (visual != null) EnemyVisualClone.Tint(visual, hurtFlash > 0f ? new Color(1f, 0.45f, 0.45f, 1f) : Color.white);
+            foreach (SpriteRenderer sr in bodies) if (sr != null) sr.color = hurtFlash > 0f ? new Color(1f, 0.45f, 0.45f, 1f) : Color.white;
             if (hurtFlash > 0f) return;
         }
         // 消える前の数秒は点滅
-        if (life - age < 2f && visual != null)
-            EnemyVisualClone.Tint(visual, Mathf.Repeat(age * 6f, 1f) < 0.5f ? new Color(1f, 1f, 1f, 0.5f) : Color.white);
+        if (life - age < 2f)
+            foreach (SpriteRenderer sr in bodies) if (sr != null) sr.color = Mathf.Repeat(age * 6f, 1f) < 0.5f ? new Color(1f, 1f, 1f, 0.5f) : Color.white;
     }
 
     IEnumerator Brain()
@@ -117,42 +229,86 @@ public class AllyBeast : MonoBehaviour
         {
             Transform target = owner != null ? SkillTargeting.NearestOpponent(owner, transform.position, 7f) : null;
             if (target == null) { Follow(); yield return null; continue; }
-
             Vector3 to = target.position - transform.position;
-            if (to.magnitude > 0.9f)
+            float reach = kind == Kind.Boar ? 1.6f : 0.9f;
+            if (to.magnitude > reach)
             {
                 Move(to.normalized * speed);
                 yield return null;
                 continue;
             }
-
-            // ため（身をかがめる）→ 飛びかかる → 噛む → 下がる
-            if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, 0.3f, target.position);
-            yield return new WaitForSeconds(0.25f);
-            if (target == null) continue;
-            Vector3 from = transform.position;
-            Vector3 dir = (target.position - from).normalized;
-            for (float t = 0f; t < 0.16f; t += Time.deltaTime)
+            switch (kind)
             {
-                Move(dir * speed * 4f);
-                yield return null;
+                case Kind.Boar: yield return BoarCharge(target); break;
+                case Kind.Crow: yield return CrowPeck(target); break;
+                default: yield return WolfBite(target); break;
             }
-            foreach (Component c in SkillEffects.OpponentsIn(owner, transform.position, 0.9f))
-            {
-                SkillEffects.Damage(c, damage);
-                SkillEffects.Push(c, dir, 0.6f);
-            }
-            SkillParticles.Burst(transform.position + Vector3.up * 0.2f, glow, 10, 2.5f, 0.3f, 0.1f);
-            for (float t = 0f; t < 0.2f; t += Time.deltaTime)
-            {
-                Move(-dir * speed * 1.5f);
-                yield return null;
-            }
-            yield return new WaitForSeconds(0.45f);
         }
     }
 
-    // プレイヤーの周りを、ときどき行き先を変えながらうろうろ
+    // 狼：身をかがめる → 飛びかかって噛む → 下がる
+    IEnumerator WolfBite(Transform target)
+    {
+        if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, 0.3f, target.position);
+        yield return new WaitForSeconds(0.25f);
+        if (target == null) yield break;
+        Vector3 dir = (target.position - transform.position).normalized;
+        for (float t = 0f; t < 0.16f; t += Time.deltaTime) { Move(dir * speed * 4f); yield return null; }
+        Strike(dir, 0.9f, 0.6f);
+        for (float t = 0f; t < 0.2f; t += Time.deltaTime) { Move(-dir * speed * 1.5f); yield return null; }
+        yield return new WaitForSeconds(0.45f);
+    }
+
+    // 猪：地面をかく → 短く突っ込む（通った敵に当たる）→ 止まる
+    IEnumerator BoarCharge(Transform target)
+    {
+        if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, 0.35f, target.position);
+        SkillParticles.Burst(transform.position + Vector3.down * 0.2f, new Color(0.7f, 0.6f, 0.45f, 0.8f), 6, 1.2f, 0.35f, 0.12f, -0.2f);
+        yield return new WaitForSeconds(0.3f);
+        if (target == null) yield break;
+        Vector3 dir = (target.position - transform.position).normalized;
+        HashSet<Component> hit = new HashSet<Component>();
+        for (float t = 0f; t < 0.28f; t += Time.deltaTime)
+        {
+            Move(dir * speed * 3.2f);
+            if (Random.value < 0.5f) SkillParticles.Burst(transform.position + Vector3.down * 0.2f, new Color(0.7f, 0.6f, 0.45f, 0.7f), 2, 1f, 0.3f, 0.12f, -0.2f);
+            foreach (Component c in SkillEffects.OpponentsIn(owner, transform.position, 0.7f))
+            {
+                if (hit.Contains(c)) continue;
+                hit.Add(c);
+                SkillEffects.Damage(owner, c, damage);
+                SkillEffects.Push(c, dir, 1.2f);
+                SkillParticles.Burst(SkillEffects.PosOf(c) + Vector3.up * 0.2f, glow, 8, 2f, 0.3f, 0.1f);
+            }
+            yield return null;
+        }
+        yield return new WaitForSeconds(0.6f);
+    }
+
+    // 鴉：飛び込んでつつく → 舞い戻る
+    IEnumerator CrowPeck(Transform target)
+    {
+        if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Spread, 0.2f, target.position);
+        yield return new WaitForSeconds(0.15f);
+        if (target == null) yield break;
+        Vector3 dir = (target.position - transform.position).normalized;
+        for (float t = 0f; t < 0.12f; t += Time.deltaTime) { Move(dir * speed * 4.5f); yield return null; }
+        Strike(dir, 0.8f, 0.2f);
+        Vector3 back = (-dir + Vector3.up * 0.8f).normalized;
+        for (float t = 0f; t < 0.22f; t += Time.deltaTime) { Move(back * speed * 2f); yield return null; }
+        yield return new WaitForSeconds(0.3f);
+    }
+
+    void Strike(Vector3 dir, float reach, float push)
+    {
+        foreach (Component c in SkillEffects.OpponentsIn(owner, transform.position, reach))
+        {
+            SkillEffects.Damage(owner, c, damage);
+            SkillEffects.Push(c, dir, push);
+        }
+        SkillParticles.Burst(transform.position + Vector3.up * 0.2f, glow, 10, 2.5f, 0.3f, 0.1f);
+    }
+
     void Follow()
     {
         Vector3 center = owner != null && owner.IsAlive ? owner.Position : transform.position;
@@ -172,10 +328,18 @@ public class AllyBeast : MonoBehaviour
         EnemyVisualClone.Face(visual, v.x);
     }
 
+    // 緑の葉と粒になってほどける
     void Vanish()
     {
         dead = true;
-        SkillParticles.Burst(transform.position + Vector3.up * 0.3f, new Color(0.9f, 0.9f, 0.95f, 0.6f), 18, 2f, 0.6f, 0.2f, -0.2f);
+        Vector3 p = transform.position + Vector3.up * 0.3f;
+        SkillParticles.Burst(p, glow, 16, 2f, 0.6f, 0.14f, -0.2f);
+        for (int i = 0; i < 6; i++)
+        {
+            Vector3 a = p + (Vector3)(Random.insideUnitCircle * 0.3f);
+            Vector3 d = new Vector3(Random.Range(-1f, 1f), Random.Range(0.1f, 1f), 0f).normalized;
+            SkillFx.Beam(a, a + d * 0.3f, SkillFx.A(glow, 0.9f), 0.45f, 0.08f);
+        }
         Destroy(gameObject);
     }
 }

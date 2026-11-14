@@ -2,60 +2,65 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 
-// ★ 魔物使い：獣使いの笛（2026-11-01）。獣の呼び声・獣語り・身代わりの群れを1つにまとめた
-//   （2・3章のボスに比べて魔物使いのスキルが多かったため）
-//   敵が使う：森の動物（狐・猪・鴉・狼）を呼び、周りの動物を強くする。獣がいる間、受けるダメージを近くの獣が代わりに受ける
-//   プレイヤーが使う：動物の仲間を呼び、周りの敵の動物をしばらく味方にする。仲間・味方にした獣・分身がいる間、
-//                     受けるダメージをそれらが代わりに受ける
-//   Lv3：呼ぶ数+1・代わりに受ける量 80%　Lv5：仲間が2倍長く残る・味方にする時間と身代わりの時間 +3秒
+// ★ 魔物使い：獣使いの笛（2026-11-01。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-8）型A「強いが重い」
+//   プレイヤー：「獣の群れを呼んで、一緒に戦う」。狼・猪・鴉から呼ぶ（獣ごとに動きが違う）。呼ぶ場所は画面の中（約 1.6 先）。
+//     身代わりはプレイヤーが使う時は無い（敵は仲間を先に狙うので守りはそれで付く）。Lv3 から笛の音で画面の中の敵の動物を 4 秒味方に。
+//     Lv：呼ぶ数 3/3/4/4/4＋群れの長、獣の 1 回の攻撃＝狼の HP の 2/2.3/2.3/2.6/2.6 割、残る 15/15/17/17/20 秒、MP 45〜39・CT 24〜23（獣が全部帰ってから）。コスト 16
+//     Lv5：大きな魔狼（群れの長）が加わり、現れた時に遠吠えで周りを 1 秒すくませる
+//   演出：足元に緑の獣の魔法陣、魂の火が拍子を取るようにゆらぎ、音符のような光の輪が 3 回広がる（ため 0.8 秒。光の柱なし）→ 画面の中に小さな獣の魔法陣が 0.25 秒おきに開き、獣が地面からせり上がる（AllyBeast）
+//         → 名乗り → 敵へ。頭の上に緑の獣の印。敵が仲間に狙いを移す時は赤く縁取られる（EnemyController）。Lv3 の味方にした動物は緑の縁取りと粒（SkillStatusVisual）。時間が来ると緑の葉と粒にほどける
+//   敵（魔物使い・魔法陣あり）：笛を構え足元に獣の魔法陣（1.0 秒）。呼ぶ場所に先に小さな魔法陣（0.6 秒前）。強くする範囲の円も地面に。効き目は今のまま（呼ぶ・範囲の動物を強くする・近くの獣が身代わり）
 public class BeastLordSkill : SkillBase
 {
-    public override SkillChannel Channels => SkillChannel.Summon | SkillChannel.Damage | SkillChannel.Status;   // ★ 2026-11-13 紋の経路
-    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 §1-6 予告の間にすくんだら取りやめ
+    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Summon | SkillChannel.Damage | SkillChannel.Duration | (currentLevel >= 3 ? SkillChannel.Status : SkillChannel.None);
+    protected override bool StunCancelsWindup => true;
 
-    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Summon;
-    public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
-    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;   // 光の柱はやめた（音符の輪は自分で描く）
+    protected override float PlayerChargeTime => 0.8f;
+    public override bool PlayerUsesRange => false;
+    public override bool PlayerUsesDuration => false;
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
-    protected override float DefaultEnemyWindup => 0.8f;
+    protected override float DefaultEnemyWindup => 1.0f;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Beast;
     protected override Color SkillColor => color;
 
     [Header("=== 獣使いの笛 ===")]
-    [Tooltip("呼ぶ動物（敵の Prefab）")]
+    [Tooltip("呼ぶ動物（敵の Prefab。名前に 狼・猪・鴉 が入っている物を使う）")]
     public GameObject[] animalPrefabs;
-    [Tooltip("1回に呼ぶ数（Lv3で+1）")]
-    public int callCount = 2;
     [Tooltip("敵が呼んだ動物が同時にいられる数")]
     public int maxSummoned = 6;
     [Tooltip("呼ぶ場所（使い手からの距離）")]
-    public float spawnDistance = 1.8f;
-    [Tooltip("味方にする・強くする範囲")]
+    public float spawnDistance = 1.6f;
+    [Tooltip("敵：味方にする・強くする範囲")]
     public float radius = 5f;
-    [Tooltip("プレイヤーが使った時、敵の動物が味方になっている時間（秒）")]
-    public float charmDuration = 5f;
+    [Tooltip("Lv3：画面の中の敵の動物を味方にする秒数")]
+    public float charmSeconds = 4f;
     [Tooltip("敵が使った時、周りの動物が強くなる時間（秒）")]
     public float buffDuration = 6f;
-    [Tooltip("受けるダメージを獣が代わりに受ける時間（秒）")]
+    [Tooltip("敵：受けるダメージを獣が代わりに受ける時間（秒）と探す距離")]
     public float guardDuration = 8f;
-    [Tooltip("代わりに受ける獣を探す距離")]
     public float guardRadius = 4.5f;
-
-    [Tooltip("プレイヤーの仲間（PetBase の Prefab。動物の Prefab が無い時だけ使う）")]
-    public GameObject petPrefab;
-    public Sprite[] petSprites;
-    public float petMaxHP = 120f;
     public Color color = new Color(0.55f, 0.85f, 0.45f, 0.9f);
+    // 以前の値（Prefab に残っていても使わない）
+    [HideInInspector] public int callCount = 2;
+    [HideInInspector] public float charmDuration = 5f;
+    [HideInInspector] public GameObject petPrefab;
+    [HideInInspector] public Sprite[] petSprites;
+    [HideInInspector] public float petMaxHP = 120f;
+
+    static readonly int[] Calls = { 3, 3, 4, 4, 4 };
+    static readonly float[] Life = { 15f, 15f, 17f, 17f, 20f };
+    static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
 
     readonly List<GameObject> summoned = new List<GameObject>();
 
-    // ★ 選んでいる間に白く点滅させる相手：範囲の中の、味方にできる獣
     public override void CollectHighlights(List<Component> into)
     {
-        foreach (EnemyController e in Beasts.EnemyBeastsIn(CasterPosition, PreviewRadius)) into.Add(e);
+        if (currentLevel < 3) return;
+        foreach (EnemyController e in Beasts.EnemyBeastsIn(CasterPosition, 20f))
+            if (SkillEffects.OnScreen(e.transform.position)) into.Add(e);
     }
-
-    public override float PreviewRadius => LeveledRadius(radius);
+    public override float PreviewRadius => IsEnemyCast ? radius : 0f;
 
     protected override bool AIWantsToCast()
     {
@@ -63,62 +68,133 @@ public class BeastLordSkill : SkillBase
         return summoned.Count < maxSummoned;
     }
 
+    // ─── ため：プレイヤーは魂の火が拍子を取り、音符の輪が 3 回広がる。敵は呼ぶ場所に小さな魔法陣（0.6 秒前）と範囲の円 ───
+    Coroutine chargeFx;
+    List<Vector3> enemySpots;
+    SkillRangeMark enemyMark;
+    protected override SkillCastFx.Charge BeginChargeFx(float duration)
+    {
+        SkillCastFx.Charge c = base.BeginChargeFx(duration);
+        if (IsEnemyCast)
+        {
+            enemyMark = SkillFx.GroundRing(CasterPosition, radius, SkillFx.A(color, 0.9f), duration + 0.4f, CasterTransform);
+            chargeFx = StartCoroutine(EnemyPreCircles(duration));
+        }
+        else chargeFx = StartCoroutine(WhistleBeat(duration));
+        return c;
+    }
+    IEnumerator WhistleBeat(float duration)
+    {
+        PlayerSlimeVisual crystal = PlayerSlimeVisual.Current;
+        float gap = duration / 3f;
+        for (int i = 0; i < 3; i++)
+        {
+            if (crystal != null) crystal.Swell(0.6f);
+            Vector3 p = CasterPosition + Vector3.up * 0.4f;
+            SkillFx.Burst(p, 0.3f, 2.2f + i * 0.3f, SkillFx.A(color, 0.7f), 0.5f, null, "Effect", 10);
+            SkillFx.Burst(p, 0.2f, 1.2f, SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 0.5f), 0.3f, SkillFx.Glow, "Effect", 9);
+            yield return new WaitForSeconds(gap);
+        }
+    }
+    IEnumerator EnemyPreCircles(float duration)
+    {
+        int count = Calls[I(currentLevel)] - 1;   // 敵は今まで通り少なめ（2〜3）
+        enemySpots = new List<Vector3>();
+        for (int i = 0; i < Mathf.Max(2, count); i++) enemySpots.Add(SpotAround(i, Mathf.Max(2, count)));
+        yield return new WaitForSeconds(Mathf.Max(0f, duration - 0.6f));
+        foreach (Vector3 p in enemySpots) MagicCircleFx.Spawn(p, 1.1f, SkillFx.A(color, 0.8f), MagicCircleTextures.Style.Beast, 1.2f, unfold: 0.3f);
+    }
+    protected override void OnChargeCancelled()
+    {
+        if (chargeFx != null) StopCoroutine(chargeFx);
+        if (enemyMark != null) enemyMark.Close();
+    }
+
     protected override void OnActivate()
     {
-        int count = callCount + (currentLevel >= 3 ? 1 : 0) + (IsEnemyCast ? 0 : Engrave.ExtraSummons);   // ★ 2026-11-13 紋「増員」
-        StartCoroutine(IsEnemyCast ? EnemyCast(count) : PlayerCast(count));
+        int i = I(currentLevel);
+        if (IsEnemyCast) { StartCoroutine(EnemyCast(Mathf.Max(2, Calls[i] - 1))); return; }
+        int count = Calls[i] + Engrave.ExtraSummons;   // 紋「増員」
+        float life = Life[i] * Engrave.SummonLingerMul;  // 紋「居残り」
+        HoldCooldown(life + 0.25f * count + 1.5f);       // 獣が全部帰ってから CT
+        StartCoroutine(PlayerCast(count, life));
     }
 
+    // 呼ぶ場所：使い手から spawnDistance、画面の中（上寄りの扇）
     Vector3 SpotAround(int i, int count)
     {
-        float a = (Random.Range(0f, 360f) + 360f / count * i) * Mathf.Deg2Rad;
-        return CasterPosition + new Vector3(Mathf.Cos(a), Mathf.Sin(a)) * spawnDistance;
+        float a = Mathf.Lerp(25f, 155f, count > 1 ? (float)i / (count - 1) : 0.5f) * Mathf.Deg2Rad;
+        Vector3 p = CasterPosition + new Vector3(Mathf.Cos(a), Mathf.Sin(a) * 0.8f, 0f) * spawnDistance;
+        if (!SkillEffects.OnScreen(p, -0.05f)) p = CasterPosition + Vector3.up * spawnDistance;
+        return p;
     }
 
-    // 呼ぶ場所に魔法陣が開き、そこから現れる
-    IEnumerator Arrive(Vector3 p)
+    GameObject PrefabOf(string key)
     {
-        MagicCircleFx.Spawn(p, 1.4f, color, MagicCircleTextures.Style.Beast, 0.9f, unfold: 0.3f);
-        SkillParticles.Gather(p + Vector3.up * 0.3f, color, 0.9f, 0.35f);
-        yield return new WaitForSeconds(0.35f);
-        SkillParticles.Burst(p + Vector3.up * 0.2f, color, 20, 3f, 0.5f, 0.15f);
-        SkillParticles.Burst(p, new Color(0.6f, 0.5f, 0.35f, 0.7f), 12, 2f, 0.5f, 0.2f, -0.2f);
+        if (animalPrefabs == null) return null;
+        foreach (GameObject g in animalPrefabs) if (g != null && g.name.Contains(key)) return g;
+        return animalPrefabs.Length > 0 ? animalPrefabs[0] : null;
     }
 
-    // 笛の音：柔らかい輪が広がる
-    void Whistle(Vector3 pos, float r)
+    // ━━━ プレイヤーが使う ━━━
+    IEnumerator PlayerCast(int count, float life)
     {
-        for (int i = 0; i < 3; i++)
-            SkillFx.Burst(pos, 0.3f + i * 0.4f, r * 2f, SkillFx.A(color, 0.7f - i * 0.15f), 0.6f + i * 0.15f);
-        SkillParticles.Burst(pos + Vector3.up * 0.3f, color, 30, 4f, 0.7f, 0.14f);
+        SkillLevelData lv = LevelData;
+        float dmg = lv != null ? CalculateDamage(lv) : 14f;
+        Vector3 pos = CasterPosition;
+        // Lv3：笛の音の輪に触れた画面の中の敵の動物が味方に
+        if (currentLevel >= 3)
+        {
+            SkillFx.Burst(pos, 0.5f, 9f, SkillFx.A(color, 0.6f), 0.7f, null, "Effect", 10);
+            foreach (EnemyController beast in Beasts.EnemyBeastsIn(pos, 20f))
+            {
+                if (!SkillEffects.OnScreen(beast.transform.position)) continue;
+                SkillStatus.Of(beast).Charm(charmSeconds * (IsEnemyCast ? 1f : Engrave.DurationMul));
+                SkillFx.Beam(pos + Vector3.up * 0.4f, beast.transform.position + Vector3.up * 0.3f, color, 0.3f, 0.18f);
+                SkillParticles.Burst(beast.transform.position + Vector3.up * 0.3f, color, 10, 2f, 0.5f, 0.1f);
+            }
+        }
+        string[] kinds = { "狼", "猪", "鴉" };
+        for (int i = 0; i < count; i++)
+        {
+            if (!CasterAlive) yield break;
+            Vector3 p = SpotAround(i, count + (currentLevel >= 5 ? 1 : 0));
+            MagicCircleFx.Spawn(p, 1.1f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Beast, 1.0f, unfold: 0.25f);
+            GameObject prefab = PrefabOf(kinds[i % kinds.Length]);
+            AllyBeast.Spawn(caster, prefab, p, dmg, life, color, 0.45f);
+            yield return new WaitForSeconds(0.25f);
+        }
+        if (currentLevel >= 5 && CasterAlive)
+        {
+            // 群れの長：一回り大きな魔法陣 → 大きな魔狼がせり上がって遠吠え（AllyBeast が行う）
+            Vector3 p = SpotAround(count, count + 1);
+            MagicCircleFx.Spawn(p, 1.8f, SkillFx.A(color, 0.9f), MagicCircleTextures.Style.Beast, 1.4f, unfold: 0.3f);
+            yield return new WaitForSeconds(0.2f);
+            AllyBeast.Spawn(caster, PrefabOf("狼"), p, dmg, life, color, 0.6f, lord: true);
+        }
     }
 
-    float Dur => (LevelData != null ? LevelData.durationMultiplier : 1f);
-    float Range => LeveledRadius(radius);
-    float Share => currentLevel >= 3 ? 0.8f : 1f;
-    float GuardSeconds => (guardDuration + (currentLevel >= 5 ? 3f : 0f)) * Dur;
-    float CharmSeconds => (charmDuration + (currentLevel >= 5 ? 3f : 0f)) * Dur;
-
-    // ━━━ 敵が使う ━━━
+    // ━━━ 敵が使う（効き目は今のまま）━━━
     IEnumerator EnemyCast(int count)
     {
         EnemyController self = caster is EnemySkillCaster ec ? ec.Enemy : null;
         if (self == null) yield break;
+        if (enemyMark != null) { enemyMark.Close(); enemyMark = null; }
         Vector3 pos = CasterPosition;
-        Whistle(pos, Range);
+        for (int i = 0; i < 3; i++) SkillFx.Burst(pos, 0.3f + i * 0.4f, radius * 2f, SkillFx.A(color, 0.7f - i * 0.15f), 0.6f + i * 0.15f);
+        SkillParticles.Burst(pos + Vector3.up * 0.3f, color, 30, 4f, 0.7f, 0.14f);
 
-        // 周りの動物を強くする
-        foreach (EnemyController beast in Beasts.EnemyBeastsIn(pos, Range, self))
+        // 周りの動物を強くする（§1-10：光の筋。縁取り・昇る粒は SkillStatusVisual）
+        foreach (EnemyController beast in Beasts.EnemyBeastsIn(pos, radius, self))
         {
             Vector3 bp = beast.transform.position;
             SkillFx.Beam(pos + Vector3.up * 0.4f, bp + Vector3.up * 0.3f, color, 0.35f, 0.2f);
-            SkillStatus.Of(beast).Add(buffDuration * Dur, speed: 1.4f, power: 1.3f);
-            EnemySkillEffect.Play(null, bp, "！", color);
+            SkillStatus.Of(beast).Add(buffDuration, speed: 1.4f, power: 1.3f, color: color);
         }
 
         // 獣が代わりに受ける
         Transform me = self.transform;
-        float share = Share, gr = guardRadius;
+        float gr = guardRadius;
         SkillStatus.Of(self).SetRedirect(damage =>
         {
             if (me == null) return false;
@@ -129,147 +205,39 @@ public class BeastLordSkill : SkillBase
                 if (d < bd) { bd = d; guard = b; }
             }
             if (guard == null) return false;
-            GuardFx(me.position, guard.transform.position);
-            guard.TakeDamage(damage * share);
+            SkillFx.Beam(me.position + Vector3.up * 0.3f, guard.transform.position + Vector3.up * 0.3f, color, 0.25f, 0.2f);
+            SkillParticles.Burst(guard.transform.position + Vector3.up * 0.3f, color, 8, 2f, 0.4f, 0.12f);
+            guard.TakeDamage(damage);
             return true;
-        }, GuardSeconds);
-        MagicCircleFx.Spawn(me.position, 1.6f, SkillFx.A(color, 0.75f), MagicCircleTextures.Style.Beast, GuardSeconds, me);
+        }, guardDuration);
+        MagicCircleFx.Spawn(me.position, 1.6f, SkillFx.A(color, 0.75f), MagicCircleTextures.Style.Beast, guardDuration, me);
 
-        // 動物を呼ぶ
+        // 動物を呼ぶ（先に開いた小さな魔法陣の所へ）
         if (animalPrefabs == null || animalPrefabs.Length == 0) yield break;
         for (int i = 0; i < count; i++)
         {
             summoned.RemoveAll(g => g == null);
             if (summoned.Count >= maxSummoned || !CasterAlive) yield break;
-            Vector3 p = SpotAround(i, count);
-            yield return Arrive(p);
+            Vector3 p = enemySpots != null && i < enemySpots.Count ? enemySpots[i] : SpotAround(i, count);
+            SkillParticles.Burst(p + Vector3.up * 0.2f, color, 16, 3f, 0.5f, 0.15f);
             GameObject prefab = animalPrefabs[Random.Range(0, animalPrefabs.Length)];
             if (prefab == null) continue;
             GameObject obj = Instantiate(prefab, p, Quaternion.identity);
             EnemyController e = obj.GetComponent<EnemyController>();
             if (e != null) { e.isSummoned = true; e.goldDrop = 0; }
             summoned.Add(obj);
-            yield return new WaitForSeconds(0.15f);
+            yield return new WaitForSeconds(0.2f);
         }
-    }
-
-    // ━━━ プレイヤーが使う ━━━
-    IEnumerator PlayerCast(int count)
-    {
-        PlayerController self = caster is PlayerSkillCaster pc ? pc.Player : null;
-        if (self == null) yield break;
-        Vector3 pos = CasterPosition;
-        Whistle(pos, Range);
-
-        // 周りの敵の動物を味方にする
-        float charm = CharmSeconds;
-        foreach (EnemyController beast in Beasts.EnemyBeastsIn(pos, Range))
-        {
-            Vector3 bp = beast.transform.position;
-            SkillFx.Beam(pos + Vector3.up * 0.4f, bp + Vector3.up * 0.3f, color, 0.35f, 0.2f);
-            SkillStatus.Of(beast).Charm(charm);
-            EnemySkillEffect.Play(null, bp, "♪", color);
-            SkillParticles.Burst(bp + Vector3.up * 0.3f, color, 12, 2f, 0.5f, 0.12f);
-        }
-
-        // 仲間・味方にした獣・分身が代わりに受ける
-        Transform me = self.transform;
-        float share = Share, gr = guardRadius;
-        SkillStatus.Of(self).SetRedirect(damage =>
-        {
-            if (me == null) return false;
-            Component guard = FindPlayerGuard(me.position, gr);
-            if (guard == null) return false;
-            GuardFx(me.position, guard.transform.position);
-            if (guard is AllyBeast ally) ally.TakeDamage(damage * share);
-            else if (guard is EnemyController charmed) charmed.TakeDamage(damage * share);
-            else if (guard is PetBase pet) pet.TakeDamage(damage * share);
-            else if (guard is SkillDecoy decoy) decoy.Absorb();
-            return true;
-        }, GuardSeconds);
-        MagicCircleFx.Spawn(me.position, 1.6f, SkillFx.A(color, 0.75f), MagicCircleTextures.Style.Beast, GuardSeconds, me);
-
-        // 仲間を呼ぶ（敵の動物と同じ見た目・動き。AllyBeast）
-        SkillLevelData lv = LevelData;
-        float dmg = lv != null ? CalculateDamage(lv) : 20f;
-        float life = 20f * Dur * (currentLevel >= 5 ? 2f : 1f);
-        if (animalPrefabs != null && animalPrefabs.Length > 0)
-        {
-            for (int i = 0; i < count; i++)
-            {
-                if (!CasterAlive) yield break;
-                Vector3 p = SpotAround(i, count);
-                yield return Arrive(p);
-                GameObject prefab = animalPrefabs[Random.Range(0, animalPrefabs.Length)];
-                AllyBeast.Spawn(caster, prefab, p, dmg, life, color);
-                yield return new WaitForSeconds(0.15f);
-            }
-            yield break;
-        }
-        if (petPrefab == null) yield break;
-        for (int i = 0; i < count; i++)
-        {
-            if (!CasterAlive) yield break;
-            Vector3 p = SpotAround(i, count);
-            yield return Arrive(p);
-            GameObject obj = Instantiate(petPrefab, p, Quaternion.identity);
-            PetBase pet = obj.GetComponent<PetBase>();
-            if (pet != null)
-            {
-                pet.attackDamage = dmg;
-                pet.maxHP = petMaxHP * Dur;
-                pet.isEnemyPet = false;
-                if (currentLevel >= 5) pet.hpDecayRate *= 0.5f;
-            }
-            if (petSprites != null && petSprites.Length > 0)
-            {
-                SpriteRenderer sr = obj.GetComponentInChildren<SpriteRenderer>();
-                Sprite s = petSprites[Random.Range(0, petSprites.Length)];
-                if (sr != null && s != null) { sr.sprite = s; sr.color = new Color(0.85f, 1f, 0.85f, 1f); }
-            }
-            RallyGlow.Attach(obj.transform, 9999f, color, 1.1f);
-            yield return new WaitForSeconds(0.15f);
-        }
-    }
-
-    // 代わりに受ける相手：いちばん近い 仲間の獣 → 味方になっている敵の獣 → ペット → 分身
-    static Component FindPlayerGuard(Vector3 pos, float r)
-    {
-        AllyBeast ally = AllyBeast.Nearest(pos, r);
-        if (ally != null) return ally;
-        EnemyController charmed = null; float cd = r;
-        foreach (EnemyController b in Beasts.EnemyBeastsIn(pos, r))
-        {
-            if (!SkillStatus.Of(b).Charmed) continue;
-            float d = Vector2.Distance(pos, b.transform.position);
-            if (d < cd) { cd = d; charmed = b; }
-        }
-        if (charmed != null) return charmed;
-        PetBase found = null; float fd = r;
-        foreach (PetBase pet in FindObjectsOfType<PetBase>())
-        {
-            if (pet.isEnemyPet) continue;
-            float d = Vector2.Distance(pos, pet.transform.position);
-            if (d < fd) { fd = d; found = pet; }
-        }
-        SkillDecoy decoy = SkillDecoy.NearestPlayerSide(pos, fd);
-        return decoy != null ? (Component)decoy : found;
-    }
-
-    void GuardFx(Vector3 from, Vector3 to)
-    {
-        SkillFx.Beam(from + Vector3.up * 0.3f, to + Vector3.up * 0.3f, color, 0.25f, 0.2f);
-        SkillParticles.Burst(to + Vector3.up * 0.3f, color, 8, 2f, 0.4f, 0.12f);
     }
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
-        float dur = Dur(lv);
-        o.Add(("呼ぶ数", $"{callCount + (level >= 3 ? 1 : 0)}体"));
-        o.Add(("残る", Sec(20f * dur * (level >= 5 ? 2f : 1f))));
-        o.Add(("範囲", $"半径{radius * Rng(lv):0.#}"));
-        o.Add(("味方にする", Sec((charmDuration + (level >= 5 ? 3f : 0f)) * dur)));
-        o.Add(("身代わり", Sec((guardDuration + (level >= 5 ? 3f : 0f)) * dur)));
-        o.Add(("代わりに受ける量", level >= 3 ? "80%" : "100%"));
+        int i = I(level);
+        o.Add(("呼ぶ数", $"{Calls[i]}体{(level >= 5 ? "＋群れの長" : "")}（狼・猪・鴉）"));
+        o.Add(("獣の1回の攻撃", lv != null ? $"{lv.baseDamage:0}＋攻撃×{lv.attackReferenceRate:0.##}" : "—"));
+        o.Add(("残る", Sec(Life[i])));
+        if (level >= 3) o.Add(("Lv3", $"画面の中の敵の動物を{Sec(charmSeconds)}味方に"));
+        if (level >= 5) o.Add(("Lv5", "群れの長が現れた時、周りを1秒すくませる"));
+        o.Add(("CT", "獣が全部帰ってから"));
     }
 }

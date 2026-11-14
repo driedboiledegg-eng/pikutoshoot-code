@@ -115,9 +115,10 @@ public static class Chapter1SkillsMenu
         // ─── 魔物使い（ボス）：5つとも奪える（1回倒して奪えるのは1つ。まだ持っていない物が優先）───
         // ★ 2026-11-01 獣の呼び声・獣語り・身代わりの群れを1つにまとめた（魔物使いのスキルが多すぎた）
         new Def { type = SkillType.BeastLord, file = "BeastLord", name = "獣使いの笛", component = typeof(BeastLordSkill),
-            description = "動物の仲間を呼び、周りの敵の動物をしばらく味方にする。獣がいる間、受けるダメージを獣が代わりに受ける",
-            rarity = 3, cost = 16, cooldown = Same(24), mp = Mp(45),
-            baseDamage = Up(15, 30), attackRef = Up(0.5f, 0.9f), range = Up(1, 1.2f), duration = Up(1, 1.3f),
+            description = "笛で獣の群れ（狼・猪・鴉）を呼んで一緒に戦う。Lv3 から画面の中の敵の動物も少しの間味方に。Lv5 は群れの長が加わる",
+            // ★ 2026-11-14 作り直し（§4-8 型A）：身代わりはプレイヤーには無い。獣の 1 回の攻撃＝狼の HP の 2〜2.6 割。呼ぶ数・残る時間は BeastLordSkill の表
+            rarity = 3, cost = 16, cooldown = new float[] { 24, 24, 24, 23, 23 }, mp = new[] { 45, 42, 42, 39, 39 },
+            baseDamage = new float[] { 9.5f, 11, 11, 12.5f, 12.5f }, attackRef = new float[] { 0.35f, 0.4f, 0.4f, 0.44f, 0.44f },
             enemy = Beastmaster, enemyCooldown = 12, rate = 1, firstUse = 2, steal = 0.15f },
 
         new Def { type = SkillType.FeatherHide, file = "FeatherHide", name = "羽隠れ", component = typeof(FeatherHideSkill),

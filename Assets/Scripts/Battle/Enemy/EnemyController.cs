@@ -91,6 +91,7 @@ public class EnemyController : MonoBehaviour
 
     // 今向かっている位置（移動の関数が使う）
     Vector3 MoveTargetPos;
+    Transform lastStandIn;
 
     // ★ 最後にダメージを受けた時刻（ボスのHPの枠で、どの敵を出すか決めるのに使う）
     [HideInInspector] public float lastDamagedTime = -1f;
@@ -350,6 +351,16 @@ public class EnemyController : MonoBehaviour
 
         Transform moveTarget = MoveTarget;
         if (moveTarget == null) return;
+        // ★ 2026-11-14 仲間（呼ばれた獣・分身）に狙いを移した瞬間、一瞬赤く縁取られる（§4-8。文字の「！」はやめた）
+        if (moveTarget != lastStandIn)
+        {
+            if (EnemyTargets.IsStandIn(moveTarget))
+            {
+                EnemyVisualController vc = GetComponent<EnemyVisualController>();
+                if (vc != null) vc.SetSkillOutline(new Color(1f, 0.25f, 0.2f, 1f), 0.35f);
+            }
+            lastStandIn = moveTarget;
+        }
         MoveTargetPos = moveTarget.position;
         if (bossMove != null && bossMove.Tick(MoveTargetPos)) return;          // ★ 2026-11-09 ボス固有の動き
         if (formation != null && formation.Holds(this, MoveTargetPos)) return;   // ★ 陣形：前の列より前へ出ない
