@@ -23,6 +23,8 @@ public static class WeaponPersonalityMenu
     const string ProjectileFolder = "Assets/Prefab/Projectile";
     const string ArrowTemplate = Chapter0SetupMenu.RangedTemplate;
 
+    // ★ 2026-11-14 1章の軌道（半径・長押しの半径・周期・切り替えの時間・形）は武器ごとに付け直し、データに直接入れた（下の Orbit の値も合わせた）。
+    //   このメニューの moveType（手斧を近接・鍬を投げる）は古い。今のデータ：鍬・草刈り鎌・古木の木剣が近接、手斧・熊手・潮見の槍・手引書・投石紐・投石器・狩猟弓・漁師の銛が遠距離
     [MenuItem("Tools/武器/0章・1章の武器に個性を付ける")]
     static void Apply()
     {
@@ -56,7 +58,7 @@ public static class WeaponPersonalityMenu
             w.weaponType = WeaponType.Attack;
             w.projectilePrefab = null;
             w.projectileSpinSpeed = 0f;
-            Orbit(w, 1.6f, 0.8f, 60f, 100f, 0.35f);
+            Orbit(w, 1.25f, 2.1f, 90f, 55f, 0.22f);   // 2026-11-14 手斧は今は投げる武器（データのまま）。小さめ・素早く・少しだけ広がる
             Shape(w, 0.8f, 15f);
             Attack(w, 2.4f, 0.1f, 1.42f, 1.88f, 32f);   // 2026-10-25：3.6→3.4秒
             Power(w, 32f, 0.85f, 0.3f);
@@ -69,7 +71,7 @@ public static class WeaponPersonalityMenu
         Edit($"{Chapter1}/P_Hoe.asset", w =>
         {
             MakeThrown(w, "Projectile_Hoe");
-            Orbit(w, 1.3f, 2.6f, 50f, 30f, 0.7f);
+            Orbit(w, 1.4f, 0.95f, 45f, 70f, 0.8f);   // 2026-11-14 鍬は今は近接（データのまま）。長押しで縮む側（altRadius < defaultRadius）。重いので少ししか縮まず、いちばんゆったり
             Shape(w, 1f, 0f);
             Attack(w, 5.85f, 0.42f, 1.39f, 2.09f, 33f);   // 2026-10-25：4.2→3.9秒
             Power(w, 33f, 1.26f, 0.35f);   // 2026-10-26 遠距離 ×1.4・射程 ×1.3 → ×0.95（連射が遅い）
@@ -108,8 +110,8 @@ public static class WeaponPersonalityMenu
         Edit($"{Chapter1}/P_GateSpear.asset", w =>
         {
             MakeThrown(w, "Projectile_GateSpear");
-            Orbit(w, 1.4f, 2.8f, 50f, 30f, 0.55f);
-            Shape(w, 0.9f, 4f);
+            Orbit(w, 1.45f, 2.9f, 55f, 32f, 0.5f);   // 2026-11-14 漁師の銛（1.6→3.3・42/24・0.75）と分ける
+            Shape(w, 0.9f, 6f);
             Attack(w, 7.15f, 0.24f, 1.22f, 1.84f, 33f);   // 2026-10-25：23→32→33、3.5→3.3秒
             Power(w, 33f, 1.09f, 0.3f);   // 2026-10-26 遠距離 ×1.4・射程 ×1.3 → ×0.92
             w.projectileSpeed = 14f;
@@ -122,7 +124,7 @@ public static class WeaponPersonalityMenu
             // 2026-10-25：遠距離の防御（投げて、敵の弾を打ち消す）にした
             MakeThrown(w, "Projectile_Pitchfork");
             w.weaponType = WeaponType.Defense;
-            Orbit(w, 1.3f, 2.4f, 70f, 45f, 0.4f);
+            Orbit(w, 1.2f, 1.9f, 80f, 50f, 0.25f);   // 2026-11-14 速く・あまり広がらない
             Shape(w, 0.75f, 20f);
             Attack(w, 5.2f, 0.12f, 0.47f, 0.71f, 20f);   // 2026-10-25：1.65→1.3秒。2026-10-26 射程 ×1.3
             Power(w, 20f, 0.29f, 0.1f);   // 2026-10-26 遠距離の防御 ×1.2 → ×0.8
@@ -135,7 +137,7 @@ public static class WeaponPersonalityMenu
         // 草刈り鎌：小さめの軌道を、いちばん速く回る。切り替えも一瞬
         Edit($"{Chapter1}/P_Sickle.asset", w =>
         {
-            Orbit(w, 1.5f, 0.7f, 150f, 240f, 0.12f);
+            Orbit(w, 1.5f, 0.55f, 150f, 260f, 0.12f);   // 2026-11-14 いちばん小さく縮む
             Shape(w, 1f, 0f);
             Attack(w, 2.0f, 0.08f, 0.8f, 1.1f, 5f);
             Power(w, 15f, 0.23f, 0f);
@@ -146,7 +148,7 @@ public static class WeaponPersonalityMenu
         // 村長の木剣：花びらのような軌道（楕円がくるくる回る）
         Edit($"{Chapter1}/P_WoodenSword.asset", w =>
         {
-            Orbit(w, 1.8f, 0.8f, 75f, 130f, 0.3f);
+            Orbit(w, 1.8f, 1.05f, 75f, 110f, 0.4f);   // 2026-11-14 大きくゆったり、縮みは半分ほど
             Shape(w, 0.75f, 30f);
             Attack(w, 2.5f, 0.1f, 1.1f, 1.6f, 11f);
             Power(w, 20f, 0.30f, 0.1f);
