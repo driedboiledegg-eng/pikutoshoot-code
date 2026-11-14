@@ -218,11 +218,12 @@ public class VolleySkill : DragSkillBase
                 SkillFx.Burst(BowPos(dir), 0.3f, 1.4f, SkillFx.A(Color.white, 0.7f), 0.2f, null, "Effect", 12);
                 if (bowString != null) StartCoroutine(StringSnap());
             }
-            // 5 本が山なりに飛んで刺さる
+            // 5 本が山なりに飛んで刺さる。★ 2026-11-14 波ごとにだんだん遠くを狙う（近 → 中 → 遠）
+            float bandMin = r * Mathf.Lerp(0.2f, 0.85f, (float)w / waves), bandMax = r * Mathf.Lerp(0.2f, 0.85f, (float)(w + 1) / waves) + r * 0.15f;
             for (int i = 0; i < arrowsPerWave; i++)
             {
                 float a = Mathf.Lerp(-half, half, arrowsPerWave > 1 ? (float)i / (arrowsPerWave - 1) : 0.5f) + Random.Range(-6f, 6f);
-                float dist = Random.Range(r * 0.45f, r);
+                float dist = Random.Range(bandMin, bandMax);
                 Vector3 land = from + (Vector3)((Vector2)(Quaternion.Euler(0f, 0f, a) * dir) * dist);
                 Vector3 start = i < nocked.Count && nocked[i] != null ? nocked[i].transform.position : from + Vector3.up * 0.5f;
                 if (i < nocked.Count && nocked[i] != null) Destroy(nocked[i].gameObject);

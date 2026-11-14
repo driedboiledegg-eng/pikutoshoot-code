@@ -5,7 +5,7 @@ using System.Collections;
 // ★ 猪：幻猪の突進（2026-10-22。2026-11-14 作り直し）
 //   型：「弱いけど軽い」。役は「一直線に止める」（ダメージはおまけ）
 //   プレイヤーが使う：狙った方向へ幻の猪を走らせる。通った敵にダメージ＋すくませる（はじき飛ばさない。プレイヤーは動かない）
-//     ため 0.9 秒（2026-11-14 作り直し）：使い手の後ろに赤い獣の魔法陣が 3 段階で現れ、合わせて幻の猪が 1/3 ずつせり上がる → 魔法陣が弾けて、魔法陣の位置から指の所へ突撃。2 頭なら魔法陣も矢印も 2 つ
+//     ため 1.3 秒（2026-11-14 作り直し）：足元の魔法陣に加えて、使い手の後ろ 1.4 に赤い獣の魔法陣が 3 段階で現れ、合わせて幻の猪が 1/3 ずつせり上がる → 魔法陣が弾けて、魔法陣の位置から指の所へ突撃。2 頭なら魔法陣も矢印も 2 つ
 //   敵が使う：猪本体が、かがんで地面をかき（0.8 秒）→ 赤い帯と足元の赤い輪で予告（1 秒。向きはここで決める）→ 突っ込む。
 //     当たったら跳ね返って 1 秒ふらつく（反撃の時間）。予告の間に倒す・すくませると取りやめ（敵のスキルはプレイヤーの武器では防げない）
 //   Lv3：幻猪 2 頭（±12 度）／敵は突進の距離 +30%　Lv5：2 回までためられる（SkillBase のストック。MaxStocks）
@@ -73,10 +73,10 @@ public class BoarChargeSkill : DragSkillBase
     [Tooltip("プレイヤーに当たった後、ふらつく秒数（反撃の時間）")]
     public float staggerTime = 1f;
 
-    // ━━━ プレイヤーのため（0.9 秒）★ 2026-11-14 作り直し ━━━
+    // ━━━ プレイヤーのため（1.3 秒）★ 2026-11-14 作り直し ━━━
     //   プレイヤーの後ろ（狙う向きの反対）に赤い獣の魔法陣が 3 段階（外の輪 → 星形 → 芯）で現れ、それに合わせて幻の猪が 1/3 ずつ「どん・どん・どん」とせり上がる。
     //   でき上がると魔法陣が弾けて突撃。2 頭（Lv3）なら魔法陣を 2 つ同時に（左右にずらして）。狙いの矢印も魔法陣の数だけ、魔法陣の位置から指の所へ
-    protected override float PlayerChargeTime => 0.9f;
+    protected override float PlayerChargeTime => 1.3f;   // 2026-11-14 0.9 → 1.3（3 段階をゆっくり見せる）
     protected override Vector2 CastAim => fireDirection.sqrMagnitude > 0.0001f ? fireDirection : base.CastAim;
     readonly List<SkillCastFx.Emerging> emergings = new List<SkillCastFx.Emerging>();
     readonly List<MagicCircleFx> circles = new List<MagicCircleFx>();
@@ -94,7 +94,7 @@ public class BoarChargeSkill : DragSkillBase
         Vector2 back = -d.normalized, side = new Vector2(-d.y, d.x).normalized;
         Vector3[] r = new Vector3[n];
         for (int i = 0; i < n; i++)
-            r[i] = (Vector3)(back * 0.9f + side * (n > 1 ? (i == 0 ? -0.5f : 0.5f) : 0f)) + Vector3.down * 0.2f;
+            r[i] = (Vector3)(back * 1.4f + side * (n > 1 ? (i == 0 ? -0.55f : 0.55f) : 0f));   // 2026-11-14 0.9 → 1.4（もう少し後ろ）
         return r;
     }
     Vector3 Target => aimWorldSet ? AimWorld : (NearestOpponent() != null ? NearestOpponent().position : CasterPosition + (Vector3)(AimDir * 4f));
@@ -102,10 +102,8 @@ public class BoarChargeSkill : DragSkillBase
 
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
     {
-        if (IsEnemyCast) return base.BeginChargeFx(duration);
-        SkillCastFx.Look look = CastLook();
-        look.circleSize = 0.01f;   // 共通の足元の魔法陣は出さず、後ろの赤い魔法陣で見せる
-        SkillCastFx.Charge c = SkillCastFx.Begin(look, CasterTransform, CasterPosition, duration);
+        SkillCastFx.Charge c = base.BeginChargeFx(duration);   // 足元の魔法陣は残す（2026-11-14）
+        if (IsEnemyCast) return c;
         if (windup != null) StopCoroutine(windup);
         windup = StartCoroutine(PlayerWindup(duration));
         return c;
@@ -150,7 +148,8 @@ public class BoarChargeSkill : DragSkillBase
             // 赤い獣の魔法陣が 3 段階（外の輪 → 星形 → 芯）で現れる
             circles.Add(MagicCircleFx.Spawn(spot, phantomSize * 1.7f, Red, MagicCircleTextures.Style.Beast, duration + 1f, null, "Shadow", 3, rise));
             Vector2 toward = (Vector2)(target - spot);
-            SkillCastFx.Emerging e = SkillCastFx.Emerge(phantomSprite, spot, phantomSize, phantomColor, rise, toward.x < 0f,
+            // 猪は魔法陣の中心に（Emerge は絵の下の端を位置に合わせるので、絵の高さの半分だけ下げる）
+            SkillCastFx.Emerging e = SkillCastFx.Emerge(phantomSprite, spot + Vector3.down * (phantomSize * 0.3f), phantomSize, phantomColor, rise, toward.x < 0f,
                 circle: null, reveal: SkillCastFx.Emerging.Reveal.Rise, jitter: false, layer: layer, order: order);
             if (e != null)
             {

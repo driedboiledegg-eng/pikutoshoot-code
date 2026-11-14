@@ -71,7 +71,7 @@ public static class Chapter1SkillsMenu
             description = "画面の中の敵に小さな星が次々と降り、最後に大きな星が敵の固まった所に落ちる（外れない）",
             // ★ 2026-11-14 作り直し（§4-2 型A）：希少 1・コスト 11。小さな星 1 個のダメージ（狼の HP の 3〜4 割）。大きな星は StarFireSkill の表の倍率
             rarity = 1, cost = 11, cooldown = new float[] { 16, 16, 15, 15, 15 }, mp = new[] { 30, 27, 27, 24, 22 },
-            baseDamage = new float[] { 14, 16.5f, 16.5f, 19, 19 }, attackRef = new float[] { 0.55f, 0.6f, 0.6f, 0.7f, 0.7f },
+            baseDamage = new float[] { 9.5f, 11, 11, 12.5f, 12.5f }, attackRef = new float[] { 0.35f, 0.4f, 0.4f, 0.44f, 0.44f },   // 2026-11-14 弱体化（3〜4 割 → 2〜2.6 割。大きな星は 3 倍）
             enemy = "占い師", enemyCooldown = 7, rate = 0.8f, firstUse = 3 },
 
         new Def { type = SkillType.Howl, file = "Howl", name = "遠吠え", component = typeof(HowlSkill),
