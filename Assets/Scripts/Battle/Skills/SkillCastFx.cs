@@ -15,7 +15,7 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class SkillCastFx
 {
-    public enum Motif { Arcane, Holy, Rally, Rage, Roar, Wind, Guard, Summon, Dark, Nature, Star, Volley, Mirror }
+    public enum Motif { Arcane, Holy, Rally, Rage, Roar, Wind, Guard, Summon, Dark, Nature, Star, Volley, Mirror, Beast }   // ★ 2026-11-14 Beast：獣の魔法陣だけ（柱・光の線なし。幻猪の突進）
 
     public class Look
     {
@@ -99,6 +99,11 @@ public static class SkillCastFx
                 SkillFx.Beam(pos, pos + Vector3.up * 2.5f, SkillFx.A(c, 0.8f), 0.3f, 0.8f * big);
                 Shake(look, 0.06f);
                 break;
+            case Motif.Beast:
+                // ★ 2026-11-14 走り出しの土ぼこりと小さな揺れだけ（光の線は出さない）
+                SkillParticles.Burst(pos + Vector3.down * 0.2f, Dust, 12, 2.5f, 0.5f, 0.18f, -0.2f);
+                Shake(look, 0.06f);
+                break;
             default:
                 Shake(look, 0.05f);
                 break;
@@ -159,14 +164,20 @@ public static class SkillCastFx
 
     // ━━━ 魔法陣から絵がせり上がる（幻の猪・鷹・呼ぶ獣など）━━━
     //   pos：足元（絵の下の端）　size：絵の幅　flip：左向き　duration：せり上がる時間
+    //   circle：足元の魔法陣（null なら出さない。使い手の魔法陣をそのまま使う時）
+    //   reveal：出方（Stretch：縦に伸びる（鷹など今まで通り）／Rise：足の線より下を隠したまま、下から上がってくる）
+    //   jitter：最後の 3 割で小刻みに震える（false なら震えない。呼び手が足踏みなどを自分で付ける）
+    //   delay：せり上がり始めるまで待つ秒数
     public static Emerging Emerge(Sprite sprite, Vector3 pos, float size, Color color, float duration, bool flip,
-                                  MagicCircleTextures.Style circle = MagicCircleTextures.Style.Beast)
+                                  MagicCircleTextures.Style? circle = MagicCircleTextures.Style.Beast,
+                                  Emerging.Reveal reveal = Emerging.Reveal.Stretch, bool jitter = true, float delay = 0f,
+                                  string layer = "Effect", int order = 6)
     {
         if (sprite == null) return null;
         GameObject root = new GameObject("SkillEmerge_Auto");
         root.transform.position = new Vector3(pos.x, pos.y, 0f);
         Emerging e = root.AddComponent<Emerging>();
-        e.Init(sprite, size, color, duration, flip, circle);
+        e.Init(sprite, size, color, duration, flip, circle, reveal, jitter, delay, layer, order);
         return e;
     }
 
@@ -532,38 +543,77 @@ public static class SkillCastFx
     // ━━━ 魔法陣からせり上がる絵 ━━━
     public class Emerging : MonoBehaviour
     {
+        public enum Reveal { Stretch, Rise }   // ★ 2026-11-14 Rise：足の線より下を隠して、下から上がる（幻猪）
+
         Transform body;
         SpriteRenderer sr;
+        SpriteMask mask;
         Color color;
-        float d, t, size;
+        float d, t, size, delay, height;
+        bool jitter;
+        Reveal reveal;
         MagicCircleFx circle;
 
+        // 呼び手が足踏みなどを付ける時に使う
+        public Transform Body => body;
+        public SpriteRenderer Image => sr;
+        public bool Done => t - delay >= d;
+
         public void Init(Sprite sprite, float size, Color color, float duration, bool flip, MagicCircleTextures.Style style)
+            => Init(sprite, size, color, duration, flip, style, Reveal.Stretch, true, 0f, "Effect", 6);
+
+        public void Init(Sprite sprite, float size, Color color, float duration, bool flip, MagicCircleTextures.Style? style,
+                         Reveal reveal, bool jitter, float delay, string layer, int order)
         {
             this.color = color; d = Mathf.Max(0.15f, duration); this.size = size;
-            circle = MagicCircleFx.Spawn(transform.position, size * 1.35f, SkillFx.A(Opaque(color), 0.85f), style, d + 0.4f,
-                null, unfold: Mathf.Min(0.25f, d * 0.5f));
+            this.reveal = reveal; this.jitter = jitter; this.delay = Mathf.Max(0f, delay);
+            if (style.HasValue)
+                circle = MagicCircleFx.Spawn(transform.position, size * 1.35f, SkillFx.A(Opaque(color), 0.85f), style.Value, d + this.delay + 0.4f,
+                    null, unfold: Mathf.Min(0.25f, d * 0.5f));
             body = new GameObject("Body").transform;
             body.SetParent(transform, false);
-            sr = SkillFx.Make("Sprite", sprite, transform.position, size, SkillFx.A(Color.white, 0f), "Effect", 6, body);
+            sr = SkillFx.Make("Sprite", sprite, transform.position, size, SkillFx.A(Color.white, 0f), layer, order, body);
             sr.flipX = flip;
             // 絵の下の端を、足元（この物の位置）に合わせる
-            float h = sr.bounds.size.y;
-            sr.transform.localPosition = new Vector3(0f, h * 0.5f / Mathf.Max(0.0001f, body.lossyScale.y), 0f);
-            body.localScale = new Vector3(1f, 0.01f, 1f);
+            height = sr.bounds.size.y;
+            sr.transform.localPosition = new Vector3(0f, height * 0.5f / Mathf.Max(0.0001f, body.lossyScale.y), 0f);
+            if (reveal == Reveal.Rise)
+            {
+                // 足の線（この物の位置）より上だけ見える窓。絵はその下から上がってくる
+                GameObject m = new GameObject("Mask");
+                m.transform.SetParent(transform, false);
+                m.transform.localPosition = new Vector3(0f, height * 1.5f, 0f);
+                mask = m.AddComponent<SpriteMask>();
+                mask.sprite = Square;
+                m.transform.localScale = new Vector3(size * 2f, height * 3f, 1f);
+                sr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+                sr.transform.localPosition = new Vector3(0f, -height * 0.5f, 0f);
+            }
+            else body.localScale = new Vector3(1f, 0.01f, 1f);
         }
 
         void Update()
         {
             t += Time.deltaTime;
             // ★ 2026-10-28：入れ替わりの合図（Vanish）が来ないまま（使い手が倒れたなど）時間が過ぎたら消える
-            if (t > d + 2.5f) { Vanish(); return; }
-            float k = Mathf.Clamp01(t / d);
-            float rise = 1f + 2.70158f * Mathf.Pow(k - 1f, 3f) + 1.70158f * Mathf.Pow(k - 1f, 2f);   // 少し行き過ぎる
-            body.localScale = new Vector3(1f, Mathf.Max(0.01f, rise), 1f);
+            if (t > delay + d + 2.5f) { Vanish(); return; }
+            if (t < delay) return;
+            float k = Mathf.Clamp01((t - delay) / d);
+            if (reveal == Reveal.Rise)
+            {
+                // 下から上がる（頭と背中のてっぺんから見え始める）。最後に少しだけ沈んで止まる
+                float rise = 1f + 2.70158f * Mathf.Pow(k - 1f, 3f) + 1.70158f * Mathf.Pow(k - 1f, 2f);
+                sr.transform.localPosition = new Vector3(0f, Mathf.Lerp(-height * 0.5f, height * 0.5f, rise), 0f);
+                if (k >= 1f && mask != null) { sr.maskInteraction = SpriteMaskInteraction.None; Destroy(mask.gameObject); mask = null; }
+            }
+            else
+            {
+                float rise = 1f + 2.70158f * Mathf.Pow(k - 1f, 3f) + 1.70158f * Mathf.Pow(k - 1f, 2f);   // 少し行き過ぎる
+                body.localScale = new Vector3(1f, Mathf.Max(0.01f, rise), 1f);
+            }
             // 最後の3割は、足踏みのように小さく震える
-            float jitter = k > 0.7f ? Mathf.Sin(t * 60f) * 0.03f : 0f;
-            body.localPosition = new Vector3(jitter, 0f, 0f);
+            float jit = jitter && k > 0.7f ? Mathf.Sin(t * 60f) * 0.03f : 0f;
+            body.localPosition = new Vector3(jit, 0f, 0f);
             // 出てくる時は白く光り、だんだん元の色に
             Color col = Color.Lerp(Color.white, color, Mathf.Clamp01(k * 1.4f));
             col.a = Mathf.Clamp01(k * 3f) * Mathf.Max(0.6f, color.a);
@@ -579,6 +629,37 @@ public static class SkillCastFx
                 SkillFx.Burst(sr.bounds.center, size * 0.8f, size * 1.8f, SkillFx.A(Color.white, 0.8f), 0.2f, SkillFx.Glow, "Effect", 12);
             if (circle != null) circle.Close();
             Destroy(gameObject);
+        }
+
+        // ★ 2026-11-14 光らせずに絵を引き渡す（せり上がった幻猪がそのまま走る）。返した絵は呼び手の物になる
+        public SpriteRenderer Handoff()
+        {
+            SpriteRenderer taken = sr;
+            if (taken != null)
+            {
+                taken.maskInteraction = SpriteMaskInteraction.None;
+                taken.color = color;
+                taken.transform.SetParent(null, true);
+            }
+            sr = null;
+            if (circle != null) circle.Close();
+            Destroy(gameObject);
+            return taken;
+        }
+
+        static UnityEngine.Sprite square;
+        static UnityEngine.Sprite Square
+        {
+            get
+            {
+                if (square != null) return square;
+                Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+                Color32[] px = new Color32[16];
+                for (int i = 0; i < 16; i++) px[i] = new Color32(255, 255, 255, 255);
+                tex.SetPixels32(px); tex.Apply();
+                square = UnityEngine.Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+                return square;
+            }
         }
     }
 

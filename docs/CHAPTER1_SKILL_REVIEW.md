@@ -37,6 +37,30 @@
 - 星読みの火は倍率を入れて遊んでから決める
 - 2026-11-14 荒熊の怒り ×1.5・10秒 → **×1.3・8秒**（Lv5 ×1.45・+2秒）。希少1 にしては号令（希少2）より強かった
 
+## 幻猪の突進の作り直し（2026-11-14・実装済み）
+型は「弱いけど軽い」。役は「一直線に止める」（ダメージはおまけ。走る距離 8・速さ 11 は変えない＝画面の外の敵も止められる）。
+- コスト 6→5、MP 15→12。はじき飛ばし（`SkillEffects.Push`）と Lv5 の衝撃波（プレイヤー・敵とも）をやめた。紋の経路：Damage｜Status｜Range
+- レベルの値（`Chapter1SkillsMenu.cs` に配列で直接。prefab・データも直接直した）：
+
+| Lv | 基礎 | 参照 | すくみ | CT | 頭数 |
+|---|---|---|---|---|---|
+| 1 | 20 | 0.8 | 1.2 秒 | 6 | 1 |
+| 2 | 24 | 0.9 | 1.2 秒 | 5.5 | 1 |
+| 3 | 28 | 1.0 | 1.5 秒 | 5.5 | 2（±12 度） |
+| 4 | 32 | 1.1 | 1.5 秒 | 5 | 2 |
+| 5 | 36 | 1.2 | 1.8 秒 | 5 | 2・「2 回までためられる」 |
+
+- 演出（プレイヤー）：ため 0.55→0.9 秒。獣の魔法陣 1 つ（`CastCircle`＝Beast、`Motif.Beast`＝柱と光の線なし）→ 狙う側の縁が光る → 幻の猪が足の線の下を隠したまませり上がる（`SkillCastFx.Emerging.Reveal.Rise`。鷹は今まで通り Stretch）→ 足かき 2 回・頭を下げる・目の光 → せり上がった絵をそのまま引き継いで走る（`Emerging.Handoff`）。残像は猪の絵の写し、当たりは専用（白く光る → 小さな輪 → 星）、揺れは 1 回の使用で 1 回
+- 演出（敵）：かがみ 0.8 秒 → 赤い帯＋足元の赤い輪 1 秒（向きはここで決める）→ 突進。当たったら跳ね返って 1 秒ふらつく（`SkillStatus.Stun`。反撃の時間）。盾（`MeleeParry.DefendPlayer`：構えている防御武器が防御×5 まで消す）で防がれたら 2 秒すくむ。予告の間にすくんだら取りやめ
+
+### Lv5「2 回までためられる」（ため回数）の作り方（まだ無い。案）
+今の `SkillBase` は `isOnCooldown`＋`cooldownTimer` の 1 本だけで、回数の仕組みは無い。作るなら：
+1. `SkillBase` に `protected virtual int MaxStocks => 1;` と `int stocks`（Start で MaxStocks）。`IsReady` を `stocks > 0 && !isBusy` に
+2. `BeginCooldown`：`stocks--`。タイマーが止まっていれば `cooldownTimer = cooldown` で回し始める
+3. `Update` のクールタイム更新：タイマーが 0 になったら `stocks++`、まだ `stocks < MaxStocks` ならもう一度 `cooldownTimer = cooldown`（1 個ずつ貯まる）
+4. `CooldownRatio` は「次の 1 個が貯まるまで」のまま。札の UI（`SkillBarPreview`・戦闘の札）に `stocks >= 2` の時だけ小さく「×2」を出す（`docs/UI_SPEC.md` も更新）
+5. 幻猪は `MaxStocks => currentLevel >= 5 ? 2 : 1`。便利「早戻り」（CT ×0.85）はそのまま効く。ステージの始めは満タン
+
 ## 変える順（案）
 1. 幻猪の突進にスタン（コードだけ。`PhantomBoar` の当たりで `SkillEffects.Stun`）
 2. 祈りの灯の Lv1 底上げ（アセットの数値）
