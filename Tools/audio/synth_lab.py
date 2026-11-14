@@ -14370,6 +14370,40 @@ def bgm_boss_ch5_s12(p=None):
     return m, _section_gain(m, x, [(12, 16, -2.0), (24, 32, 1.0)])
 
 
+
+# ━━━━━━━━━━ 6・7章の楽器の高い音を戻す（2026-11-14）━━━━━━━━━━
+# 開発者「8章以降は滑らかなのに、6・7章はこもって聞こえる」→ 6章のパチパチ対策（倍音を 3.5kHz で止め、2.5〜2.8kHz で2回丸める）を全部の楽器に入れたため、
+# 楽器の張り（3〜5kHz）が消えていた（7章は打楽器まで切っていて 4kHz より上がほぼ無かった）。2〜3.3kHz で丸めていた所だけを、楽器の種類ごとに上げる（2kHz より下は音色作りなのでそのまま）。
+# _lpm 旋律・和音の楽器（2.2倍・倍音 7kHz まで）／_lpt 速くくり返すはじく弦（マンドリンなど。前にパチパチが出たので 1.6倍・倍音 5kHz まで）／_lpp シェイカー・手拍子などの打楽器（3.2倍）
+def _lp_up(c, k):
+    return c * k if np.ndim(c) == 0 and 2000 <= c <= 3300 else c
+
+
+def _lpm(x, c, q=0.707):
+    return lowpass(x, _lp_up(c, 2.2), q)
+
+
+def _lpt(x, c, q=0.707):
+    return lowpass(x, _lp_up(c, 1.6), q)
+
+
+def _lpp(x, c, q=0.707):
+    return lowpass(x, _lp_up(c, 3.2), q)
+
+
+# 6章は元の楽器が明るい（弦・アコーディオン・クラリネット）ので、上げ幅を小さく（2.2倍では 3〜4kHz が8章より 8dB 明るすぎた）
+def _lpm6(x, c, q=0.707):
+    return lowpass(x, _lp_up(c, 1.5), q)
+
+
+def _lpt6(x, c, q=0.707):
+    return lowpass(x, _lp_up(c, 1.3), q)
+
+
+def _lpp6(x, c, q=0.707):
+    return lowpass(x, _lp_up(c, 2.4), q)
+
+
 # ━━━━━━━━━━ 6章（商人の国）の作り直し（2026-11-12）━━━━━━━━━━
 # 開発者：「6章は商人の国。お金がすごく動く場所で、楽器の種類を増やして豊かさを表して。壮大というより豊か」
 # 海に面した交易の国：港・市場・倉庫・傭兵の酒場・運河・両替商・闇市・商会の屋敷。各地の品と人が集まる → 地中海・中東・南欧の楽器を混ぜ、お金が動く音（金貨・そろばん・天秤）をリズムに。
@@ -14379,9 +14413,9 @@ def v_musette(f, dur, vel=1.0):
     while f > hz('G5'): f /= 2
     n = int((dur + 0.15) * SR); t = np.arange(n) / SR
     x = (saw(f, n) + saw(f * 2 ** (13 / 1200), n) * 0.8 + saw(f * 2 ** (-11 / 1200), n) * 0.8) / 2.6
-    y = bp(x, 280, 2000) + lowpass(x, 280, 0.7) * 0.35
+    y = bp(x, 280, 2000) + _lpm6(x, 280, 0.7) * 0.35
     env = adsr(n, 0.03, 0.1, 0.9, 0.1, dur) * (1 + 0.06 * np.sin(2 * np.pi * 0.9 * t))
-    y = tame(lowpass(lowpass(y, min(2600, f * 3.0), 0.7), 2800, 0.7), 8) * env   # 2回丸めて高い倍音を残さない
+    y = tame(_lpm6(_lpm6(y, min(2600, f * 3.0), 0.7), 2800, 0.7), 8) * env   # 2回丸めて高い倍音を残さない
     return y / (np.abs(y).max() + 1e-9) * vel * min(1.0, (hz('C5') / f) ** 0.8)   # 高い音ほど小さく柔らかく（2026-11-12 開発者「高い笛のような音が目立つ」）
 
 
@@ -14392,11 +14426,11 @@ def p_mandolin_c(f, vel=1.0, dur=0.9):
     x = np.zeros(n)
     for d in (1.0, 1.0045):
         for k in range(1, 11):
-            if f * d * k > 3500: break   # 高い倍音は作らない（2026-11-13 開発者「接続の悪いイヤホンのような雑音」→ 6kHz より上に細かいパチパチが出ていた）
+            if f * d * k > 5000: break   # 高い倍音は作らない（2026-11-13 開発者「接続の悪いイヤホンのような雑音」→ 6kHz より上に細かいパチパチが出ていた）
             x += np.sin(2 * np.pi * f * d * k * t) * np.exp(-t * (4 + k * 1.8)) * 0.85 ** k
     x += bp(noise(n), 1000, 2800) * np.exp(-t / 0.004) * 0.25
     x *= np.clip(t / 0.003, 0, 1)
-    return tame(lowpass(lowpass(x, 2900, 0.7), 3200, 0.7), 8) / 3.5 * vel
+    return tame(_lpt6(_lpt6(x, 2900, 0.7), 3200, 0.7), 8) / 3.5 * vel
 
 
 def _mando_roll(m, q, f, l, vel=1.0, pan=0.0, track='lead'):
@@ -14412,12 +14446,12 @@ def p_bouzouki(f, vel=1.0, dur=1.6):
     x = np.zeros(n)
     for r, a in ((1.0, 1.0), (2.003, 0.45)):
         for k in range(1, 9):
-            if f * r * k > 3500: break   # 高い倍音は作らない（パチパチの雑音を防ぐ）
+            if f * r * k > 5000: break   # 高い倍音は作らない（パチパチの雑音を防ぐ）
             x += np.sin(2 * np.pi * f * r * k * t) * np.exp(-t * (1.6 + k * 1.1)) * a / k ** 0.9
-    x = bp(x, 250, 2600) + lowpass(x, 250, 0.7) * 0.3
+    x = bp(x, 250, 2600) + _lpt6(x, 250, 0.7) * 0.3
     x += bp(noise(n), 1200, 2600) * np.exp(-t / 0.004) * 0.2
     x *= np.clip(t / 0.003, 0, 1)
-    return tame(lowpass(lowpass(x, 2700, 0.7), 3200, 0.7), 8) / 3.2 * vel
+    return tame(_lpt6(_lpt6(x, 2700, 0.7), 3200, 0.7), 8) / 3.2 * vel
 
 
 def p_oud(f, vel=1.0, dur=1.5):
@@ -14427,7 +14461,7 @@ def p_oud(f, vel=1.0, dur=1.5):
     g = f * (1 - 0.012 * np.exp(-t / 0.025))
     ph = 2 * np.pi * np.cumsum(g) / SR
     x = sum(np.sin(k * ph) * np.exp(-t * (2.6 + k * 1.5)) / k ** 1.15 for k in range(1, 10))
-    x = lowpass(x, 1900, 0.7) + bp(x, 120, 300) * 0.4
+    x = _lpt6(x, 1900, 0.7) + bp(x, 120, 300) * 0.4
     x += bp(noise(n), 500, 1800) * np.exp(-t / 0.006) * 0.15
     x *= np.clip(t / 0.002, 0, 1)
     return tame(x, 7) / 2.6 * vel
@@ -14437,10 +14471,10 @@ def p_qanun(f, vel=1.0, dur=1.1):
     """カーヌーン：膝に置いた台形の箱に張った弦を、指の爪ではじく。細かく速い装飾が得意（G5 まで）"""
     while f > hz('G5'): f /= 2
     n = int(dur * SR); t = np.arange(n) / SR
-    x = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (3 + k * 1.6)) * (0.8 ** k) for k in range(1, 9) if f * k <= 3500)   # 高い倍音は作らない
+    x = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (3 + k * 1.6)) * (0.8 ** k) for k in range(1, 9) if f * k <= 5000)   # 高い倍音は作らない
     x += bp(noise(n), 1500, 3000) * np.exp(-t / 0.003) * 0.15
     x *= np.clip(t / 0.003, 0, 1)
-    return tame(lowpass(lowpass(x, 2600, 0.7), 3000, 0.7), 8) / 2.4 * vel
+    return tame(_lpt6(_lpt6(x, 2600, 0.7), 3000, 0.7), 8) / 2.4 * vel
 
 
 def v_bazaar_clarinet(f, dur, vel=1.0, bend=True):
@@ -14449,9 +14483,9 @@ def v_bazaar_clarinet(f, dur, vel=1.0, bend=True):
     n = int((dur + 0.15) * SR); t = np.arange(n) / SR
     g = f * (2 ** (-1.2 / 12 * np.exp(-t / 0.05)) if bend else 1) * (1 + 0.004 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.25) / 0.3, 0, 1))
     ph = 2 * np.pi * np.cumsum(g) / SR
-    x = sum(np.sin(k * ph) * (1.0 / k if k % 2 else 0.1 / k) for k in range(1, 12) if f * k <= 3500)   # 高い倍音は作らない（パチパチの雑音を防ぐ）
+    x = sum(np.sin(k * ph) * (1.0 / k if k % 2 else 0.1 / k) for k in range(1, 12) if f * k <= 7000)   # 高い倍音は作らない（パチパチの雑音を防ぐ）
     x += bp(noise(n), 800, 2500) * 0.02
-    y = tame(lowpass(lowpass(x, min(2500, f * 3.0), 0.7), 2800, 0.7), 8) * adsr(n, 0.04, 0.1, 0.9, 0.12, dur)
+    y = tame(_lpm6(_lpm6(x, min(2500, f * 3.0), 0.7), 2800, 0.7), 8) * adsr(n, 0.04, 0.1, 0.9, 0.12, dur)
     return y / (np.abs(y).max() + 1e-9) * vel * min(1.0, (hz('C5') / f) ** 0.8)   # 高い音ほど小さく柔らかく
 
 
@@ -14459,7 +14493,7 @@ def p_nylon(f, vel=1.0, dur=1.6):
     """ガットギター：傭兵が酒場でかき鳴らす、太く温かい弦"""
     n = int(dur * SR); t = np.arange(n) / SR
     x = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (2 + k * 1.4)) * abs(np.sin(np.pi * k * 0.18)) / k ** 1.1 for k in range(1, 12))
-    x = lowpass(x, 2200, 0.7) + bp(x, 90, 240) * 0.5
+    x = _lpm6(x, 2200, 0.7) + bp(x, 90, 240) * 0.5
     x *= np.clip(t / 0.002, 0, 1)
     return tame(x, 7) / 1.6 * vel
 
@@ -14478,9 +14512,9 @@ def p_upright_pizz(f, vel=1.0):
     while f < hz('E1'): f *= 2
     n = int(0.8 * SR); t = np.arange(n) / SR
     x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.35) + np.sin(2 * np.pi * f * 2 * t) * np.exp(-t / 0.15) * 0.35 + np.sin(2 * np.pi * f * 3 * t) * np.exp(-t / 0.08) * 0.12
-    x += lowpass(noise(n), 400, 0.7) * np.exp(-t / 0.01) * 0.2
+    x += _lpm6(noise(n), 400, 0.7) * np.exp(-t / 0.01) * 0.2
     x *= np.clip(t / 0.003, 0, 1)
-    return tame(lowpass(x, 900, 0.7), 6) / 1.3 * vel
+    return tame(_lpm6(x, 900, 0.7), 6) / 1.3 * vel
 
 
 def p_darbuka_c(kind='doum', vel=1.0):
@@ -14494,19 +14528,19 @@ def p_darbuka_c(kind='doum', vel=1.0):
         x = (np.sin(2 * np.pi * 600 * r * t) * 0.5 + np.sin(2 * np.pi * 980 * r * t) * 0.3) * np.exp(-t / 0.03) + bp(noise(n), 900, 2600) * np.exp(-t / 0.01) * 0.5
         if kind == 'ka': x *= 0.6
     x *= np.clip(t / 0.001, 0, 1)
-    return tame(lowpass(lowpass(x, 2800, 0.7), 3000, 0.7), 8) / 1.2 * vel
+    return tame(_lpp6(_lpp6(x, 2800, 0.7), 3000, 0.7), 8) / 1.2 * vel
 
 
 def p_cajon(kind='bass', vel=1.0):
     """カホン（積み荷の木箱）：座って叩く木の箱。bass＝真ん中の深い「ドン」・slap＝角の乾いた「パシッ」（中の響き線が少し鳴る）"""
     if kind == 'bass':
         n = int(0.4 * SR); t = np.arange(n) / SR
-        x = np.sin(2 * np.pi * np.cumsum(75 * (1 + 0.5 * np.exp(-t / 0.015))) / SR) * np.exp(-t / 0.12) + lowpass(noise(n), 500, 0.7) * np.exp(-t / 0.01) * 0.3
+        x = np.sin(2 * np.pi * np.cumsum(75 * (1 + 0.5 * np.exp(-t / 0.015))) / SR) * np.exp(-t / 0.12) + _lpp6(noise(n), 500, 0.7) * np.exp(-t / 0.01) * 0.3
     else:
         n = int(0.2 * SR); t = np.arange(n) / SR
         x = np.sin(2 * np.pi * 320 * t) * np.exp(-t / 0.02) * 0.5 + bp(noise(n), 700, 2400) * np.exp(-t / 0.04) * 0.7
     x *= np.clip(t / 0.001, 0, 1)
-    return tame(lowpass(lowpass(x, 2600, 0.7), 2800, 0.7), 8) / 1.2 * vel
+    return tame(_lpp6(_lpp6(x, 2600, 0.7), 2800, 0.7), 8) / 1.2 * vel
 
 
 def p_castanets(vel=1.0):
@@ -14516,7 +14550,7 @@ def p_castanets(vel=1.0):
     for o, a in ((0, 1.0), (int(0.012 * SR), 0.6)):
         g = t[:n - o]
         x[o:] += (np.sin(2 * np.pi * 1500 * g) * 0.5 + bp(noise(n - o), 900, 2400)) * np.exp(-g / 0.008) * a
-    return tame(lowpass(lowpass(x, 2600, 0.7), 2800, 0.7), 8) / 1.4 * vel
+    return tame(_lpp6(_lpp6(x, 2600, 0.7), 2800, 0.7), 8) / 1.4 * vel
 
 
 def p_palmas(vel=1.0, seed=0):
@@ -14526,7 +14560,7 @@ def p_palmas(vel=1.0, seed=0):
     for i in range(4):
         o = int(rg.uniform(0, 0.012) * SR); g = np.arange(n - o) / SR
         x[o:] += bp(rg.standard_normal(n - o), 800, 2200) * np.exp(-g / 0.012) * rg.uniform(0.6, 1.0)
-    return tame(lowpass(lowpass(x, 2500, 0.7), 2800, 0.7), 8) / 3 * vel
+    return tame(_lpp6(_lpp6(x, 2500, 0.7), 2800, 0.7), 8) / 3 * vel
 
 
 def p_abacus(vel=1.0, seed=0):
@@ -14535,7 +14569,7 @@ def p_abacus(vel=1.0, seed=0):
     n = int(0.05 * SR); t = np.arange(n) / SR
     f = rg.uniform(1000, 1400)
     x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.005) + bp(rg.standard_normal(n), 800, 2400) * np.exp(-t / 0.003) * 0.5
-    return lowpass(lowpass(x, 2500, 0.7), 2800, 0.7) / 1.3 * vel   # 高い所を2回丸める（パチパチの雑音を防ぐ）
+    return _lpp6(_lpp6(x, 2500, 0.7), 2800, 0.7) / 1.3 * vel   # 高い所を2回丸める（パチパチの雑音を防ぐ）
 
 
 def p_coin_flow(vel=1.0, k=4, seed=0):
@@ -14545,7 +14579,7 @@ def p_coin_flow(vel=1.0, k=4, seed=0):
     for j in range(k):
         o = int(rg.uniform(0, 0.12) * SR); g = t[:n - o]; b = rg.uniform(1250, 1700)
         x[o:] += sum(a * np.sin(2 * np.pi * b * r * g) * np.exp(-g / tau) for r, a, tau in ((1.0, 1.0, 0.05), (1.47, 0.4, 0.035))) * rg.uniform(0.5, 1.0)
-    return tame(lowpass(lowpass(x, 2600, 0.7), 2800, 0.7), 10) / (np.abs(x).max() + 1e-9) * 0.7 * vel
+    return tame(_lpp6(_lpp6(x, 2600, 0.7), 2800, 0.7), 10) / (np.abs(x).max() + 1e-9) * 0.7 * vel
 
 
 def p_scale_pan(f=hz('E4'), vel=1.0):
@@ -15096,7 +15130,7 @@ def p_greatsword(vel=1.0):
     x = bp(noise(n), 150, 700) * env * 0.8 + np.sin(2 * np.pi * np.cumsum(90 - 40 * np.clip(t / 0.3, 0, 1)) / SR) * env * 0.6
     k = int(0.26 * SR); g = np.arange(n - k) / SR
     x[k:] += sum(np.sin(2 * np.pi * f * g) * np.exp(-g / d) * a for f, d, a in ((180, 0.3, 0.3), (431, 0.18, 0.15), (690, 0.1, 0.06)))
-    return tame(lowpass(x, 1800, 0.7), 6) / 1.1 * vel
+    return tame(_lpm6(x, 1800, 0.7), 6) / 1.1 * vel
 
 
 def p_spear(vel=1.0):
@@ -15105,19 +15139,19 @@ def p_spear(vel=1.0):
     x = bp(noise(n), 600, 2000) * np.exp(-((t - 0.05) / 0.025) ** 2) * 0.7
     k = int(0.07 * SR); g = np.arange(n - k) / SR
     x[k:] += (np.sin(2 * np.pi * 520 * g) + np.sin(2 * np.pi * 1310 * g) * 0.3) * np.exp(-g / 0.07) * 0.25
-    return tame(lowpass(x, 2400, 0.7), 6) * vel
+    return tame(_lpp6(x, 2400, 0.7), 6) * vel
 
 
 def p_davul(kind='boom', vel=1.0):
     """傭兵団の大太鼓（ダウル）：boom＝深い「ドン」・tak＝細い撥で縁を打つ「タッ」"""
     if kind == 'boom':
         n = int(0.7 * SR); t = np.arange(n) / SR
-        x = np.sin(2 * np.pi * np.cumsum(60 * (1 + 0.5 * np.exp(-t / 0.03))) / SR) * np.exp(-t / 0.35) + lowpass(noise(n), 400, 0.7) * np.exp(-t / 0.02) * 0.4
+        x = np.sin(2 * np.pi * np.cumsum(60 * (1 + 0.5 * np.exp(-t / 0.03))) / SR) * np.exp(-t / 0.35) + _lpp6(noise(n), 400, 0.7) * np.exp(-t / 0.02) * 0.4
     else:
         n = int(0.15 * SR); t = np.arange(n) / SR
         x = np.sin(2 * np.pi * 820 * t) * np.exp(-t / 0.02) * 0.5 + bp(noise(n), 900, 2400) * np.exp(-t / 0.015) * 0.6
     x *= np.clip(t / 0.001, 0, 1)
-    return tame(lowpass(x, 2400, 0.7), 6) / 1.2 * vel
+    return tame(_lpp6(x, 2400, 0.7), 6) / 1.2 * vel
 
 
 def v_merc_shout(f=hz('A2'), vel=1.0, seed=0):
@@ -15128,7 +15162,7 @@ def v_merc_shout(f=hz('A2'), vel=1.0, seed=0):
         o = int(rg.uniform(0, 0.025) * SR); g = t[:n - o]; ff = f * rg.uniform(0.97, 1.04) * (1 + 0.06 * np.exp(-g / 0.05))
         v = saw(1.0, n - o) * 0 + np.sign(np.sin(2 * np.pi * np.cumsum(ff) / SR)) * 0.3 + rg.standard_normal(n - o) * 0.25
         x[o:] += (bp(v, 550, 1100) + bp(v, 1300, 1900) * 0.4) * np.clip(g / 0.01, 0, 1) * np.exp(-g / 0.12)
-    return tame(lowpass(x, 2200, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.8 * vel
+    return tame(_lpm6(x, 2200, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.8 * vel
 
 
 def _merc_shout(m, q, cn, v=1.0, seed=0):
@@ -15395,8 +15429,8 @@ def v_justice_horn(f, dur, vel=1.0):
     g = f * (1 + 0.004 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.25) / 0.3, 0, 1))
     x = saw(g, n) * 0.7 + square(g, n, 0.45) * 0.3
     env = adsr(n, 0.04, 0.15, 0.85, 0.15, dur)
-    y = lowpass(x, 500 + 1700 * env, 0.8) * env
-    y = tame(lowpass(lowpass(y, min(2400, f * 3.2), 0.7), 2700, 0.7), 8)
+    y = _lpm6(x, 500 + 1700 * env, 0.8) * env
+    y = tame(_lpm6(_lpm6(y, min(2400, f * 3.2), 0.7), 2700, 0.7), 8)
     return y / (np.abs(y).max() + 1e-9) * vel * min(1.0, (hz('C5') / f) ** 0.6)
 
 
@@ -15408,7 +15442,7 @@ def p_chain(vel=1.0, seed=0):
         o = int(rg.uniform(0, 0.12) * SR); g = t[:n - o]; f = rg.uniform(900, 1500)
         x[o:] += (np.sin(2 * np.pi * f * g) + np.sin(2 * np.pi * f * 1.6 * g) * 0.3) * np.exp(-g / 0.03) * rg.uniform(0.4, 1.0)
     x += bp(rg.standard_normal(n), 400, 1500) * np.exp(-t / 0.15) * 0.4
-    return tame(lowpass(lowpass(x, 2300, 0.7), 2600, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.7 * vel
+    return tame(_lpp6(_lpp6(x, 2300, 0.7), 2600, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.7 * vel
 
 
 def p_hidden_dagger(vel=1.0):
@@ -15417,7 +15451,7 @@ def p_hidden_dagger(vel=1.0):
     x = bp(noise(n), 800, 2200) * np.clip(t / 0.06, 0, 1) * np.exp(-np.clip(t - 0.06, 0, None) / 0.02) * 0.6
     k = int(0.07 * SR); g = np.arange(n - k) / SR
     x[k:] += (np.sin(2 * np.pi * 740 * g) + np.sin(2 * np.pi * 1660 * g) * 0.25) * np.exp(-g / 0.05) * 0.3
-    return tame(lowpass(x, 2400, 0.7), 6) * vel
+    return tame(_lpp6(x, 2400, 0.7), 6) * vel
 
 
 def p_shadow_breath(dur=1.0, vel=1.0, seed=0):
@@ -15425,7 +15459,7 @@ def p_shadow_breath(dur=1.0, vel=1.0, seed=0):
     rg = np.random.default_rng(seed)
     n = int(dur * SR); t = np.arange(n) / SR
     x = bp(rg.standard_normal(n), 350, 900) + bp(rg.standard_normal(n), 1300, 1900) * 0.3
-    return lowpass(x * np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 2, 2000, 0.7) / 3 * vel
+    return _lpm6(x * np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 2, 2000, 0.7) / 3 * vel
 
 
 def _shadow_creep(m, st, cn, v=1.0, beats=4, start=0.0):
@@ -15636,8 +15670,8 @@ def v_band_choir(f, dur, vel=1.0, seed=0):
     rg = np.random.default_rng(seed)
     n = int((dur + 0.4) * SR); t = np.arange(n) / SR
     x = sum(saw(f * d * (1 + 0.005 * np.sin(2 * np.pi * rg.uniform(4, 5.5) * t + rg.uniform(0, 6))), n) for d in (0.995, 0.998, 1.0, 1.002, 1.005))
-    y = bp(x, 480, 900) + bp(x, 1050, 1500) * 0.45 + lowpass(x, 300, 0.7) * 0.35
-    y = tame(lowpass(lowpass(y, 2300, 0.7), 2600, 0.7), 7) * adsr(n, 0.12, 0.25, 0.9, 0.35, dur)
+    y = bp(x, 480, 900) + bp(x, 1050, 1500) * 0.45 + _lpm6(x, 300, 0.7) * 0.35
+    y = tame(_lpm6(_lpm6(y, 2300, 0.7), 2600, 0.7), 7) * adsr(n, 0.12, 0.25, 0.9, 0.35, dur)
     return y / (np.abs(y).max() + 1e-9) * vel
 
 
@@ -15653,14 +15687,14 @@ def p_banner(vel=1.0, seed=0):
     n = int(0.8 * SR); t = np.arange(n) / SR
     am = np.clip(np.sin(2 * np.pi * rg.uniform(8, 11) * t + rg.uniform(0, 6)), 0, None) ** 2
     x = bp(rg.standard_normal(n), 200, 1200) * am * np.exp(-t / 0.3) * np.clip(t / 0.02, 0, 1)
-    return lowpass(x, 1800, 0.7) / (np.abs(x).max() + 1e-9) * 0.6 * vel
+    return _lpm6(x, 1800, 0.7) / (np.abs(x).max() + 1e-9) * 0.6 * vel
 
 
 def p_twin_greatsword(vel=1.0):
     """双覇の大剣：実力主義の団長が二刀の大剣を続けて薙ぐ（2つ目は少し低く）"""
     a = p_greatsword(1.0); n = len(a); k = int(0.13 * SR)
     b = np.zeros(n); b[k:] = a[:n - k] * 0.8
-    b = lowpass(b, 1400, 0.7)
+    b = _lpm6(b, 1400, 0.7)
     return (a + b) / 1.5 * vel
 
 
@@ -15867,7 +15901,7 @@ def p_chain_whip(vel=1.0, seed=0):
     k = int(0.07 * SR); g = np.arange(n - k) / SR
     x[k:] += bp(rg.standard_normal(n - k), 900, 2400) * np.exp(-g / 0.008) * 0.9
     x[k:] += p_chain(0.5, seed)[:n - k] * 0.6 if len(p_chain(0.5, seed)) >= n - k else 0
-    return tame(lowpass(x, 2500, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.8 * vel
+    return tame(_lpp6(x, 2500, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.8 * vel
 
 
 def p_poison_drip(f=hz('A4'), vel=1.0):
@@ -15876,7 +15910,7 @@ def p_poison_drip(f=hz('A4'), vel=1.0):
     n = int(0.3 * SR); t = np.arange(n) / SR
     g = f * (1 + 0.8 * np.exp(-t / 0.012))
     x = np.sin(2 * np.pi * np.cumsum(g) / SR) * np.exp(-t / 0.06) + np.sin(2 * np.pi * f * 0.5 * t) * np.exp(-t / 0.1) * 0.3
-    return lowpass(x * np.clip(t / 0.002, 0, 1), 2000, 0.7) * 0.7 * vel
+    return _lpm6(x * np.clip(t / 0.002, 0, 1), 2000, 0.7) * 0.7 * vel
 
 
 def v_herb_voice(f, dur, vel=1.0):
@@ -15886,8 +15920,8 @@ def v_herb_voice(f, dur, vel=1.0):
     g = f * (1 + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.2) / 0.3, 0, 1))
     ph = 2 * np.pi * np.cumsum(g) / SR
     x = np.sin(ph) + np.sin(2 * ph) * 0.25 + np.sin(3 * ph) * 0.08
-    x = bp(x, 200, 900) * 1.2 + lowpass(x, 300, 0.7) * 0.3 + bp(noise(n), 500, 1500) * 0.015
-    y = lowpass(x, 1800, 0.7) * adsr(n, 0.1, 0.2, 0.85, 0.25, dur)
+    x = bp(x, 200, 900) * 1.2 + _lpm6(x, 300, 0.7) * 0.3 + bp(noise(n), 500, 1500) * 0.015
+    y = _lpm6(x, 1800, 0.7) * adsr(n, 0.1, 0.2, 0.85, 0.25, dur)
     return y / (np.abs(y).max() + 1e-9) * vel
 
 
@@ -16243,8 +16277,8 @@ def p_island_log(f=hz('A2'), vel=1.0):
     n = int(0.45 * SR); t = np.arange(n) / SR
     g = f * (1 + 0.06 * np.exp(-t / 0.01))
     ph = 2 * np.pi * np.cumsum(g) / SR
-    x = np.sin(ph) * np.exp(-t / 0.18) + np.sin(2.1 * ph) * np.exp(-t / 0.07) * 0.35 + lowpass(noise(n), 900, 0.7) * np.exp(-t / 0.006) * 0.25
-    return lowpass(lowpass(x * np.clip(t / 0.002, 0, 1), 1800, 0.7), 2200, 0.7) / 1.2 * vel
+    x = np.sin(ph) * np.exp(-t / 0.18) + np.sin(2.1 * ph) * np.exp(-t / 0.07) * 0.35 + _lpm(noise(n), 900, 0.7) * np.exp(-t / 0.006) * 0.25
+    return _lpm(_lpm(x * np.clip(t / 0.002, 0, 1), 1800, 0.7), 2200, 0.7) / 1.2 * vel
 
 
 def p_balafon(f, vel=1.0):
@@ -16252,10 +16286,10 @@ def p_balafon(f, vel=1.0):
     while f > hz('C6'): f /= 2
     n = int(0.6 * SR); t = np.arange(n) / SR
     x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.16)
-    if f * 3.9 <= 3500: x += np.sin(2 * np.pi * f * 3.9 * t) * np.exp(-t / 0.03) * 0.3
+    if f * 3.9 <= 7000: x += np.sin(2 * np.pi * f * 3.9 * t) * np.exp(-t / 0.03) * 0.3
     buzz = bp(noise(n), 300, 1400) * (0.5 + 0.5 * np.sin(2 * np.pi * f * t)) * np.exp(-t / 0.09) * 0.12
-    x = (x + buzz + lowpass(noise(n), 1200, 0.7) * np.exp(-t / 0.004) * 0.2) * np.clip(t / 0.003, 0, 1)
-    return tame(lowpass(lowpass(x, 2600, 0.7), 2800, 0.7), 7) / 1.3 * vel
+    x = (x + buzz + _lpm(noise(n), 1200, 0.7) * np.exp(-t / 0.004) * 0.2) * np.clip(t / 0.003, 0, 1)
+    return tame(_lpm(_lpm(x, 2600, 0.7), 2800, 0.7), 7) / 1.3 * vel
 
 
 def v_didgeridoo(f=hz('D2'), dur=2.0, vel=1.0, seed=0):
@@ -16264,11 +16298,11 @@ def v_didgeridoo(f=hz('D2'), dur=2.0, vel=1.0, seed=0):
     n = int((dur + 0.3) * SR); t = np.arange(n) / SR
     jit = 1 + 0.004 * np.sin(2 * np.pi * 0.37 * t + rg.uniform(0, 6)) + 0.002 * np.sin(2 * np.pi * 5.3 * t)
     ph = 2 * np.pi * np.cumsum(f * jit) / SR
-    x = sum(np.sin(k * ph) / k ** 0.7 for k in range(1, 30) if f * k <= 3000)
+    x = sum(np.sin(k * ph) / k ** 0.7 for k in range(1, 30) if f * k <= 7000)
     mouth = 0.5 + 0.5 * np.sin(2 * np.pi * rg.uniform(0.6, 0.9) * t + rg.uniform(0, 6)) ** 2
-    y = bp(x, 200, 500) * (1.0 - mouth * 0.2) + bp(x, 600, 1300) * (0.35 + mouth * 0.25) + lowpass(x, 180, 0.7) * 0.25   # うねりは浅く・低音は軽く（2026-11-13 開発者「低音のうねりが強い」）
+    y = bp(x, 200, 500) * (1.0 - mouth * 0.2) + bp(x, 600, 1300) * (0.35 + mouth * 0.25) + _lpm(x, 180, 0.7) * 0.25   # うねりは浅く・低音は軽く（2026-11-13 開発者「低音のうねりが強い」）
     y += bp(rg.standard_normal(n), 300, 1500) * 0.03
-    y = tame(lowpass(lowpass(y, 2000, 0.7), 2300, 0.7), 6) * adsr(n, 0.15, 0.2, 0.95, 0.25, dur)
+    y = tame(_lpm(_lpm(y, 2000, 0.7), 2300, 0.7), 6) * adsr(n, 0.15, 0.2, 0.95, 0.25, dur)
     return y / (np.abs(y).max() + 1e-9) * vel
 
 
@@ -16282,10 +16316,10 @@ def p_berimbau(kind='open', f=hz('A2'), vel=1.0):
         n = int(0.9 * SR); t = np.arange(n) / SR
         g = ff * (1 + 0.015 * np.exp(-t / 0.05))
         ph = 2 * np.pi * np.cumsum(g) / SR
-        x = sum(np.sin(k * ph) * np.exp(-t * (2.5 + k * 1.2)) / k for k in range(1, 14) if ff * k <= 3500)
+        x = sum(np.sin(k * ph) * np.exp(-t * (2.5 + k * 1.2)) / k for k in range(1, 14) if ff * k <= 7000)
         x = x + bp(x, 400, 900) * 0.6 * (0.6 + 0.4 * np.sin(2 * np.pi * 3 * t))   # ひょうたんを胸に寄せ離しする「ワウ」
     x *= np.clip(t / 0.002, 0, 1)
-    return tame(lowpass(lowpass(x, 2600, 0.7), 2800, 0.7), 7) / 1.5 * vel
+    return tame(_lpm(_lpm(x, 2600, 0.7), 2800, 0.7), 7) / 1.5 * vel
 
 
 def p_bone_rattle(vel=1.0, seed=0):
@@ -16295,7 +16329,7 @@ def p_bone_rattle(vel=1.0, seed=0):
     for i in range(6):
         o = int(rg.uniform(0, 0.07) * SR); g = t[:n - o]; f = rg.uniform(700, 1300)
         x[o:] += (np.sin(2 * np.pi * f * g) + np.sin(2 * np.pi * f * 2.3 * g) * 0.3) * np.exp(-g / 0.018) * rg.uniform(0.5, 1.0)
-    return tame(lowpass(lowpass(x, 2400, 0.7), 2600, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.7 * vel
+    return tame(_lpp(_lpp(x, 2400, 0.7), 2600, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.7 * vel
 
 
 def p_stomp(vel=1.0, seed=0):
@@ -16305,8 +16339,8 @@ def p_stomp(vel=1.0, seed=0):
     for i in range(5):
         o = int(rg.uniform(0, 0.02) * SR); g = t[:n - o]
         x[o:] += np.sin(2 * np.pi * np.cumsum(rg.uniform(55, 70) * (1 + 0.6 * np.exp(-g / 0.015))) / SR) * np.exp(-g / 0.09) * rg.uniform(0.6, 1.0)
-    x += lowpass(rg.standard_normal(n), 500, 0.7) * np.exp(-t / 0.03) * 0.5
-    return tame(lowpass(x, 900, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.9 * vel
+    x += _lpm(rg.standard_normal(n), 500, 0.7) * np.exp(-t / 0.03) * 0.5
+    return tame(_lpm(x, 900, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.9 * vel
 
 
 def p_warrior_clap(vel=1.0, seed=0):
@@ -16317,7 +16351,7 @@ def p_warrior_clap(vel=1.0, seed=0):
         o = int(rg.uniform(0, 0.022) * SR); g = t[:n - o]
         x[o:] += bp(rg.standard_normal(n - o), 700, 2200) * np.exp(-g / 0.012) * rg.uniform(0.5, 1.0)
     x += bp(rg.standard_normal(n), 600, 1800) * np.exp(-t / 0.06) * 0.15
-    return tame(lowpass(lowpass(x, 2500, 0.7), 2700, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.8 * vel
+    return tame(_lpp(_lpp(x, 2500, 0.7), 2700, 0.7), 8) / (np.abs(x).max() + 1e-9) * 0.8 * vel
 
 
 def v_warrior_chant(f, dur, vel=1.0, seed=0, vowel='a'):
@@ -16328,8 +16362,8 @@ def v_warrior_chant(f, dur, vel=1.0, seed=0, vowel='a'):
     x = sum(saw(f * d * (1 + 0.006 * np.sin(2 * np.pi * rg.uniform(4, 6) * t + rg.uniform(0, 6))), n) for d in (0.993, 0.998, 1.0, 1.003, 1.007))
     x = np.tanh(x * 0.6)
     fm = {'a': ((550, 950), (1100, 1500)), 'u': ((250, 500), (650, 950)), 'o': ((400, 750), (800, 1150))}[vowel]
-    y = bp(x, *fm[0]) + bp(x, *fm[1]) * 0.4 + lowpass(x, 250, 0.7) * 0.4 + bp(rg.standard_normal(n), 500, 1800) * 0.05
-    y = tame(lowpass(lowpass(y, 2200, 0.7), 2500, 0.7), 7) * adsr(n, 0.04, 0.2, 0.85, 0.2, dur)
+    y = bp(x, *fm[0]) + bp(x, *fm[1]) * 0.4 + _lpm(x, 250, 0.7) * 0.4 + bp(rg.standard_normal(n), 500, 1800) * 0.05
+    y = tame(_lpm(_lpm(y, 2200, 0.7), 2500, 0.7), 7) * adsr(n, 0.04, 0.2, 0.85, 0.2, dur)
     return y / (np.abs(y).max() + 1e-9) * vel
 
 
@@ -16337,8 +16371,8 @@ def p_bone_hide_drum(vel=1.0):
     """皮の大太鼓：獣の皮を張った大きな太鼓を骨の撥で打つ、深く重い「ドン」"""
     n = int(0.8 * SR); t = np.arange(n) / SR
     x = np.sin(2 * np.pi * np.cumsum(52 * (1 + 0.45 * np.exp(-t / 0.03))) / SR) * np.exp(-t / 0.4) + np.sin(2 * np.pi * 110 * t) * np.exp(-t / 0.12) * 0.3
-    x += lowpass(noise(n), 700, 0.7) * np.exp(-t / 0.012) * 0.35
-    return tame(lowpass(x * np.clip(t / 0.002, 0, 1), 1200, 0.7), 6) / 1.2 * vel
+    x += _lpm(noise(n), 700, 0.7) * np.exp(-t / 0.012) * 0.35
+    return tame(_lpm(x * np.clip(t / 0.002, 0, 1), 1200, 0.7), 6) / 1.2 * vel
 
 
 def p_seed_shaker(vel=1.0, seed=0):
@@ -16346,7 +16380,7 @@ def p_seed_shaker(vel=1.0, seed=0):
     rg = np.random.default_rng(seed)
     n = int(0.16 * SR); t = np.arange(n) / SR
     x = bp(rg.standard_normal(n), 900, 2400) * np.sin(np.pi * np.clip(t / 0.12, 0, 1)) ** 2 * (0.7 + 0.3 * rg.standard_normal(n).clip(-1, 1))
-    return lowpass(lowpass(x, 2500, 0.7), 2600, 0.7) / (np.abs(x).max() + 1e-9) * 0.5 * vel
+    return _lpp(_lpp(x, 2500, 0.7), 2600, 0.7) / (np.abs(x).max() + 1e-9) * 0.5 * vel
 
 
 def v_island_conch(f, dur, vel=1.0):
@@ -16355,9 +16389,9 @@ def v_island_conch(f, dur, vel=1.0):
     n = int((dur + 0.3) * SR); t = np.arange(n) / SR
     g = f * 2 ** (-0.8 / 12 * np.exp(-t / 0.12)) * (1 + 0.003 * np.sin(2 * np.pi * 4.5 * t))
     ph = 2 * np.pi * np.cumsum(g) / SR
-    x = sum(np.sin(k * ph) / k ** 1.1 for k in range(1, 12) if f * k <= 3000)
-    y = bp(x, 300, 1400) + lowpass(x, 300, 0.7) * 0.5 + bp(noise(n), 400, 1600) * 0.03
-    y = tame(lowpass(lowpass(y, 2200, 0.7), 2400, 0.7), 7) * adsr(n, 0.12, 0.2, 0.9, 0.25, dur)
+    x = sum(np.sin(k * ph) / k ** 1.1 for k in range(1, 12) if f * k <= 7000)
+    y = bp(x, 300, 1400) + _lpm(x, 300, 0.7) * 0.5 + bp(noise(n), 400, 1600) * 0.03
+    y = tame(_lpm(_lpm(y, 2200, 0.7), 2400, 0.7), 7) * adsr(n, 0.12, 0.2, 0.9, 0.25, dur)
     return y / (np.abs(y).max() + 1e-9) * vel
 
 
@@ -16366,7 +16400,7 @@ def p_bamboo_stamp(f=hz('E3'), vel=1.0):
     n = int(0.4 * SR); t = np.arange(n) / SR
     x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.12) + np.sin(2 * np.pi * f * 2.4 * t) * np.exp(-t / 0.04) * 0.3
     x += np.sin(2 * np.pi * np.cumsum(70 * (1 + 0.5 * np.exp(-t / 0.01))) / SR) * np.exp(-t / 0.05) * 0.5
-    return lowpass(lowpass(x * np.clip(t / 0.002, 0, 1), 1800, 0.7), 2000, 0.7) / 1.3 * vel
+    return _lpm(_lpm(x * np.clip(t / 0.002, 0, 1), 1800, 0.7), 2000, 0.7) / 1.3 * vel
 
 
 def p_water_gourd(vel=1.0):
@@ -16375,7 +16409,7 @@ def p_water_gourd(vel=1.0):
     g = 72 * (1 + 0.04 * np.sin(2 * np.pi * 6 * t) * np.exp(-t / 0.3))
     ph = 2 * np.pi * np.cumsum(g) / SR
     x = np.sin(ph) * np.exp(-t / 0.5) + np.sin(2 * ph) * np.exp(-t / 0.2) * 0.3
-    return lowpass(x * np.clip(t / 0.004, 0, 1), 800, 0.7) / 1.1 * vel
+    return _lpm(x * np.clip(t / 0.004, 0, 1), 800, 0.7) / 1.1 * vel
 
 
 C7_PROG = ['Em', 'G', 'D', 'Em', 'C', 'D', 'Em', 'B7']   # 7章の和音（ホの短い五音が土台）
@@ -16706,15 +16740,15 @@ def p_arrow_volley(vel=1.0, n=5, seed=0):
         o = int(rg.uniform(0, 0.06) * SR); L = int(0.16 * SR); g = np.arange(L) / SR
         seg = bp(rg.standard_normal(L), rg.uniform(500, 900), rg.uniform(1500, 2200)) * np.sin(np.pi * g / 0.16) ** 2
         x[o:o + L] += seg[:max(0, min(L, N - o))] * rg.uniform(0.4, 0.8)
-    return tame(lowpass(lowpass(x, 2300, 0.7), 2500, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.8 * vel
+    return tame(_lpp(_lpp(x, 2300, 0.7), 2500, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.8 * vel
 
 
 def p_great_club(vel=1.0):
     """巨大な棍棒：破壊者が振り下ろす、木の大きな一撃「ドォン」と、地面の響き（低く重く）"""
     N = int(0.9 * SR); t = np.arange(N) / SR
     x = np.sin(2 * np.pi * np.cumsum(46 * (1 + 0.7 * np.exp(-t / 0.02))) / SR) * np.exp(-t / 0.35)
-    x += bp(noise(N), 300, 1200) * np.exp(-t / 0.02) * 0.45 + lowpass(noise(N), 180, 0.7) * np.exp(-t / 0.3) * 0.6
-    return tame(lowpass(x * np.clip(t / 0.002, 0, 1), 1500, 0.7), 5) / 1.2 * vel
+    x += bp(noise(N), 300, 1200) * np.exp(-t / 0.02) * 0.45 + _lpm(noise(N), 180, 0.7) * np.exp(-t / 0.3) * 0.6
+    return tame(_lpm(x * np.clip(t / 0.002, 0, 1), 1500, 0.7), 5) / 1.2 * vel
 
 
 @song('sketch_ch7_dust_a')
@@ -16837,7 +16871,7 @@ def p_bow_draw(dur=1.0, vel=1.0, seed=0):
     creak = (np.sin(ph) + np.sin(2 * ph) * 0.4 + np.sin(3 * ph) * 0.15) * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * t) ** 2)
     x = creak * u ** 1.2 * 0.5 + bp(rg.standard_normal(n), 400, 1400) * u ** 2 * 0.25
     x *= np.clip((dur - t) / 0.025, 0, 1)   # 放つ瞬間に急に切れて「パチッ」と鳴らないよう、終わりを短く消す
-    return tame(lowpass(lowpass(x, 1800, 0.7), 2100, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.7 * vel
+    return tame(_lpm(_lpm(x, 1800, 0.7), 2100, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.7 * vel
 
 
 def p_curve_arrow(vel=1.0, up=True, seed=0):
@@ -16850,7 +16884,7 @@ def p_curve_arrow(vel=1.0, up=True, seed=0):
         seg = slice(int(k * n / 6), int((k + 1) * n / 6))
         x[seg] = bp(rg.standard_normal(seg.stop - seg.start), float(lo[seg.start]), float(lo[seg.start]) * 2.4)
     x = x * np.sin(np.pi * u) ** 1.5 + np.sin(2 * np.pi * np.cumsum(lo * 0.5) / SR) * np.sin(np.pi * u) ** 2 * 0.25
-    return tame(lowpass(lowpass(x, 2300, 0.7), 2500, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.7 * vel
+    return tame(_lpp(_lpp(x, 2300, 0.7), 2500, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.7 * vel
 
 
 def _curve_shot(m, q, vel=1.0, left_to_right=True, seed=0, track='fx'):
@@ -17081,9 +17115,9 @@ def p_iron_breaker(f=hz('E3'), vel=1.0):
     """鉄破の槌：鍛冶王が鉄を砕く重い一撃。低い金属の響き（低く柔らかく）と、鈍い衝撃"""
     while f > hz('A3'): f /= 2
     n = int(1.0 * SR); t = np.arange(n) / SR
-    x = sum(np.sin(2 * np.pi * f * r * t) * np.exp(-t / d) * a for r, d, a in ((1.0, 0.6, 1.0), (2.4, 0.25, 0.5), (3.9, 0.1, 0.25)) if f * r <= 3000)
+    x = sum(np.sin(2 * np.pi * f * r * t) * np.exp(-t / d) * a for r, d, a in ((1.0, 0.6, 1.0), (2.4, 0.25, 0.5), (3.9, 0.1, 0.25)) if f * r <= 7000)
     x += np.sin(2 * np.pi * np.cumsum(60 * (1 + 0.6 * np.exp(-t / 0.02))) / SR) * np.exp(-t / 0.15) * 0.8 + bp(noise(n), 300, 1500) * np.exp(-t / 0.012) * 0.4
-    return tame(lowpass(lowpass(x * np.clip(t / 0.002, 0, 1), 2200, 0.7), 2400, 0.7), 6) / 1.6 * vel
+    return tame(_lpm(_lpm(x * np.clip(t / 0.002, 0, 1), 2200, 0.7), 2400, 0.7), 6) / 1.6 * vel
 
 
 def v_dwarf_war_horn(f, dur, vel=1.0):
@@ -17092,10 +17126,10 @@ def v_dwarf_war_horn(f, dur, vel=1.0):
     n = int((dur + 0.3) * SR); t = np.arange(n) / SR
     g = f * (1 + 0.003 * np.sin(2 * np.pi * 5 * t))
     ph = 2 * np.pi * np.cumsum(g) / SR
-    x = sum(np.sin(k * ph) / k ** 0.9 for k in range(1, 16) if f * k <= 3000) * (1 + 0.08 * np.sin(2 * np.pi * 28 * t))
+    x = sum(np.sin(k * ph) / k ** 0.9 for k in range(1, 16) if f * k <= 7000) * (1 + 0.08 * np.sin(2 * np.pi * 28 * t))
     env = adsr(n, 0.06, 0.2, 0.9, 0.2, dur)
-    y = lowpass(x, 400 + 1400 * env, 0.8) * env
-    y = tame(lowpass(lowpass(y, 2200, 0.7), 2400, 0.7), 7)
+    y = _lpm(x, 400 + 1400 * env, 0.8) * env
+    y = tame(_lpm(_lpm(y, 2200, 0.7), 2400, 0.7), 7)
     return y / (np.abs(y).max() + 1e-9) * vel
 
 
@@ -17107,8 +17141,8 @@ def v_sage_voice(f, dur, vel=1.0, seed=0):
     g = f * (1 + 0.007 * np.sin(2 * np.pi * 3.2 * t + rg.uniform(0, 6)))
     ph = 2 * np.pi * np.cumsum(g) / SR
     x = np.sin(ph) + np.sin(2 * ph) * 0.35 + np.sin(3 * ph) * 0.12
-    y = bp(x, 300, 1100) + lowpass(x, 300, 0.7) * 0.4 + bp(rg.standard_normal(n), 600, 1800) * 0.06
-    y = lowpass(lowpass(y, 2000, 0.7), 2200, 0.7) * adsr(n, 0.25, 0.3, 0.9, 0.35, dur)
+    y = bp(x, 300, 1100) + _lpm(x, 300, 0.7) * 0.4 + bp(rg.standard_normal(n), 600, 1800) * 0.06
+    y = _lpm(_lpm(y, 2000, 0.7), 2200, 0.7) * adsr(n, 0.25, 0.3, 0.9, 0.35, dur)
     return y / (np.abs(y).max() + 1e-9) * vel
 
 
@@ -17119,7 +17153,7 @@ def v_sand_ocarina(f, dur, vel=1.0):
     g = f * (1 + 0.004 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.2) / 0.3, 0, 1))
     ph = 2 * np.pi * np.cumsum(g) / SR
     x = np.sin(ph) + np.sin(2 * ph) * 0.08 + bp(noise(n), 500, 1600) * 0.025 * (1 + 2 * np.exp(-t / 0.05))
-    return lowpass(lowpass(x * adsr(n, 0.05, 0.1, 0.9, 0.12, dur), 2200, 0.7), 2400, 0.7) * vel
+    return _lpm(_lpm(x * adsr(n, 0.05, 0.1, 0.9, 0.12, dur), 2200, 0.7), 2400, 0.7) * vel
 
 
 def _smith_three(m, q, cn, v=1.0, horn=True):
@@ -17259,7 +17293,7 @@ def p_sand_veil(dur=2.0, vel=1.0, seed=0):
     x = bp(grains, 500, 1700) * 1.4 + bp(rg.standard_normal(n), 350, 1100) * 0.25
     sw = 0.55 + 0.45 * np.sin(2 * np.pi * (0.5 / dur) * t - np.pi / 2)
     x *= sw * np.clip(t / 0.3, 0, 1) * np.clip((dur - t) / 0.3, 0, 1)
-    return lowpass(lowpass(x, 1900, 0.7), 2100, 0.7) / (np.abs(x).max() + 1e-9) * 0.6 * vel
+    return _lpp(_lpp(x, 1900, 0.7), 2100, 0.7) / (np.abs(x).max() + 1e-9) * 0.6 * vel
 
 
 def _sand_magic(m, st, cn, beats, v=1.0, seed=0):
@@ -17439,7 +17473,7 @@ def p_leader_blades(vel=1.0, seed=0):
         o = int(o_ * SR); g = t[:n - o]
         x[o:] += bp(rg.standard_normal(n - o), 900, 2300) * np.exp(-((g - 0.02) / 0.012) ** 2) * 0.7
         x[o:] += (np.sin(2 * np.pi * 760 * g) + np.sin(2 * np.pi * 1520 * g) * 0.25) * np.exp(-g / 0.04) * 0.2 * (g > 0.02)
-    return tame(lowpass(lowpass(x, 2400, 0.7), 2600, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.7 * vel
+    return tame(_lpp(_lpp(x, 2400, 0.7), 2600, 0.7), 6) / (np.abs(x).max() + 1e-9) * 0.7 * vel
 
 
 def p_stone_table(f=hz('E2'), vel=1.0):
@@ -17447,7 +17481,7 @@ def p_stone_table(f=hz('E2'), vel=1.0):
     n = int(1.2 * SR); t = np.arange(n) / SR
     x = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.3 * np.exp(-t / 0.02))) / SR) * np.exp(-t / 0.6) + np.sin(2 * np.pi * f * 2.7 * t) * np.exp(-t / 0.15) * 0.3
     x += bp(noise(n), 200, 900) * np.exp(-t / 0.015) * 0.5
-    return tame(lowpass(x * np.clip(t / 0.002, 0, 1), 1300, 0.7), 5) / 1.3 * vel
+    return tame(_lpm(x * np.clip(t / 0.002, 0, 1), 1300, 0.7), 5) / 1.3 * vel
 
 
 def v_leader_voice(f, dur, vel=1.0, anger=0.0, seed=0, vowel='o'):
@@ -17457,11 +17491,11 @@ def v_leader_voice(f, dur, vel=1.0, anger=0.0, seed=0, vowel='o'):
     n = int((dur + 0.3) * SR); t = np.arange(n) / SR
     g = f * (1 + (0.004 + 0.01 * anger) * np.sin(2 * np.pi * (5 + 2 * anger) * t))
     ph = 2 * np.pi * np.cumsum(g) / SR
-    x = sum(np.sin(k * ph) / k ** (1.2 - 0.4 * anger) for k in range(1, 20) if f * k <= 3200)
+    x = sum(np.sin(k * ph) / k ** (1.2 - 0.4 * anger) for k in range(1, 20) if f * k <= 7000)
     x = np.tanh(x * (0.8 + 2.5 * anger))
     fm = {'o': ((350, 700), (750, 1150)), 'a': ((600, 1000), (1100, 1600))}[vowel]
-    y = bp(x, *fm[0]) + bp(x, *fm[1]) * (0.35 + 0.4 * anger) + lowpass(x, 250, 0.7) * 0.4 + bp(rg.standard_normal(n), 800, 2200) * (0.02 + 0.06 * anger)
-    y = tame(lowpass(lowpass(y, 2300, 0.7), 2500, 0.7), 7) * adsr(n, 0.05, 0.15, 0.9, 0.2, dur)
+    y = bp(x, *fm[0]) + bp(x, *fm[1]) * (0.35 + 0.4 * anger) + _lpm(x, 250, 0.7) * 0.4 + bp(rg.standard_normal(n), 800, 2200) * (0.02 + 0.06 * anger)
+    y = tame(_lpm(_lpm(y, 2300, 0.7), 2500, 0.7), 7) * adsr(n, 0.05, 0.15, 0.9, 0.2, dur)
     return y / (np.abs(y).max() + 1e-9) * vel
 
 
