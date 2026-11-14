@@ -122,15 +122,16 @@ public static class Chapter1SkillsMenu
             enemy = Beastmaster, enemyCooldown = 12, rate = 1, firstUse = 2, steal = 0.15f },
 
         new Def { type = SkillType.FeatherHide, file = "FeatherHide", name = "羽隠れ", component = typeof(FeatherHideSkill),
-            description = "羽に紛れて姿を隠す。敵は見失い、攻撃が当たらない",
-            rarity = 3, cost = 10, cooldown = Up(20, 16), mp = Mp(25),
-            duration = Up(1, 1.2f),
+            description = "羽に紛れて姿を隠す。どんな攻撃も当たらないが、自分の武器も攻撃しない。Lv3 から現れる時に羽返しで周りを切る",
+            // ★ 2026-11-14 作り直し（§4-9 型C）：隠れる秒数は FeatherHideSkill の表。CT は隠れ終わってから。羽返し（Lv3 から）＝狼の HP の 3 割
+            rarity = 3, cost = 10, cooldown = new float[] { 18, 18, 18, 17, 17 }, mp = new[] { 20, 18, 18, 16, 16 },
+            baseDamage = new float[] { 0, 0, 14, 14, 14 }, attackRef = new float[] { 0, 0, 0.55f, 0.55f, 0.55f },
             enemy = Beastmaster, enemyCooldown = 7, rate = 1, firstUse = 3, steal = 0.15f },
 
         new Def { type = SkillType.HalfDemon, file = "HalfDemon", name = "半魔の目覚め", component = typeof(HalfDemonSkill),
-            description = "HPが減ると魔族の血が目覚める（自動・1ステージに1回）。目覚めた瞬間にHPを2割回復し、攻撃と速さが上がり、HPが少しずつ回復する（合計5割まで）。代わりに防御が大きく下がる",
+            description = "HPが減ると魔族の血が目覚める（自動・1ステージに1回）。目覚めた瞬間にHPを2割回復し、攻撃と速さが上がる。代わりに受けるダメージ1.5倍",
+            // ★ 2026-11-14 作り直し（§4-10 型C）：持続回復を外した。攻撃・速さ・時間は HalfDemonSkill の表
             rarity = 3, cost = 12, cooldown = Same(1), mp = Mp(0),
-            duration = Up(1, 1.2f),
             // 条件（HP40%以下）は スキル側で見るので、1秒ごとに確かめる
             enemy = Beastmaster, enemyCooldown = 1, rate = 1, firstUse = 0, steal = 0.15f },
     };

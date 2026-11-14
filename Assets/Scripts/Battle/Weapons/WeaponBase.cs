@@ -665,6 +665,8 @@ public abstract class WeaponBase : MonoBehaviour
     {
         // ★ 2026-11-02 反動砲：プレイヤーの守りの武器が止まる
         if (weaponType == WeaponType.Defense && holdSource == null && Chapter4Field.PlayerDefenseStunned) return;
+        // ★ 2026-11-14 羽隠れ：隠れている間は自分の武器も攻撃しない（§4-9 のリスク）
+        if (ownerPlayer != null && SkillStatus.PlayerHidden && currentState == WeaponState.Ready) return;
         stateTimer += Time.deltaTime * SkillStatus.Speed(ownerPlayer) * HinderRate * HasteMul; // ★ スキルの速さ（号令・遠吠えのすくみ など）・地割れで鈍る・血の加速
         UpdateEngraveIdle();   // ★ 2026-11-12 構え・ストック
 

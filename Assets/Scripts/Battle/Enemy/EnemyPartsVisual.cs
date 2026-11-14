@@ -424,6 +424,9 @@ public class EnemyPartsVisual : MonoBehaviour
             partsRoot.localScale = Vector3.one;
             if (head != null) head.renderer.transform.localRotation = Quaternion.identity;
         }
+        // ★ 2026-11-14 プレイヤーが羽隠れで見えない間：きょろきょろ首を振る（§4-9。文字の「？」はやめた）
+        if (poseW <= 0f && head != null && SkillStatus.PlayerHidden && visual != null)
+            head.renderer.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 7f) * 12f);
 
         FollowEyes(headOffset);
         UpdateGlows(t);
