@@ -147,10 +147,12 @@ public static class Chapter2SkillsMenu
             setup = Bless(BlessingSkill.Target.WoundedAlly, 1f, guard: 3, circle: MagicCircleTextures.Style.Rune, color: Leaf, mode: BlessingSkill.Mode.Auto, autoNear: 6f),
             rarity = 1, cost = 10, cooldown = Up(28, 22), mp = Mp(30),
             enemies = new string[0], enemyCooldown = 11, firstUse = 5, target = SkillTargetType.SmallArea },   // ★ 2026-10-28 2章からは外す（データは残す。5章で持たせる予定）
-        new Def { type = SkillType.BubbleGuard, file = "BubbleGuard", name = "泡の守り", component = typeof(BlessingSkill),
-            description = "自動：守りが無く、相手が近くにいる時に泡に包まれる。最大HPの25%のダメージを吸うシールド（8秒）。割れた時に周りの敵を押し返し、少しすくませる",
-            setup = Bless(BlessingSkill.Target.Self, 8f, shield: 0.25f, color: Water, guardPush: 2.2f, mode: BlessingSkill.Mode.Auto, autoNear: 4f, guardPushStun: 0.8f),   // ★ 2026-10-29 1回防ぐ → シールド。2026-11-14 割れた時 0.8 秒すくむ（Lv5 1.2 秒）
-            rarity = 0, cost = 6, cooldown = Up(16, 12), mp = Mp(15),
+        // ★ 2026-11-14 作り直し（docs/CHAPTER2_SKILL_REDESIGN.md §1 型B）：専用クラス BubbleGuardSkill。泡の大きさ・弾けの半径はクラスの表。Lv3 から弾けのダメージ（狼の HP の 2 割）
+        new Def { type = SkillType.BubbleGuard, file = "BubbleGuard", name = "泡の守り", component = typeof(BubbleGuardSkill),
+            description = "自動：敵が 2 体以上寄ると泡に包まれる。泡が割れると弾けて、周りの敵を武器の輪まで押し戻す（8 秒たつと自分から弾ける）",
+            setup = s => { BubbleGuardSkill b = (BubbleGuardSkill)s; b.color = Water; },
+            rarity = 0, cost = 5, cooldown = new float[] { 14, 14, 14, 13, 11 }, mp = new[] { 12, 10, 10, 8, 8 },
+            baseDamage = new float[] { 0, 0, 9.5f, 9.5f, 9.5f }, attackRef = new float[] { 0, 0, 0.35f, 0.35f, 0.35f },
             enemies = new[] { "蛙" }, enemyCooldown = 12, firstUse = 1, steal = 0.15f },
         new Def { type = SkillType.AntlerWard, file = "AntlerWard", name = "角の結界", component = typeof(BlessingSkill),
             description = "常時：角の結界が、すぐ近くまで来た敵を少しずつ押し返し続ける",

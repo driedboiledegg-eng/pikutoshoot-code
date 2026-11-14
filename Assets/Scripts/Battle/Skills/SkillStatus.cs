@@ -131,6 +131,10 @@ public class SkillStatus : MonoBehaviour
         shield = Mathf.Max(Shield, amount);
         shieldUntil = Time.time + duration;
     }
+    public float ShieldMax { get; private set; }
+    // ★ 2026-11-14 泡の守り：張った時の大きさを覚える（残りを大きさで見せる）／時間が来て自分から弾ける（OnShieldBroken は呼ばない）
+    public void SetShield(float amount, float duration) { shield = amount; ShieldMax = amount; shieldUntil = Time.time + duration; }
+    public void ClearShield() { shield = 0f; shieldUntil = 0f; }
     // 吸ったあとに残るダメージを返す
     public float AbsorbShield(float damage)
     {
