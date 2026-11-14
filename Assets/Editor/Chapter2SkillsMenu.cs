@@ -181,11 +181,12 @@ public static class Chapter2SkillsMenu
             rarity = 3, cost = 14, cooldown = Same(12), mp = Mp(35),
             baseDamage = Up(14, 24), attackRef = Up(0.4f, 0.7f), range = Up(1, 1.2f),
             enemies = new[] { "エルフの魔術師" }, enemyCooldown = 8, firstUse = 5 },
+        // ★ 2026-11-14 作り直し（§2 型B）：武器の届かない遠くの敵（距離を取る敵→一番遠い敵）を狙う。1 撃＝狼の HP の 7〜9 割。コスト 6・MP 15〜11
         new Def { type = SkillType.Dive, file = "Dive", name = "急降下", component = typeof(DiveStrikeSkill),
-            description = "自動：相手が届く所に来ると、いちばん近い相手へ鷹が急降下する。単体に大きなダメージ（向きを決める幻猪の突進とちがう）",
-            setup = s => { DiveStrikeSkill d = (DiveStrikeSkill)s; d.hawkSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite); d.range = 6f; },
-            rarity = 1, cost = 8, cooldown = Same(9), mp = Mp(30),   // 2026-11-13 MP 20→30（倍率が付いて強くなったぶん、使う回数で抑える）
-            baseDamage = Up(26, 48), attackRef = Up(0.9f, 1.3f),
+            description = "自動：武器の届かない遠くの敵がいると、空から金色の光の鷹が降って狩る（距離を取る弓・杖を先に）。Lv3 でもう 1 体、Lv5 で爪のひるみ",
+            setup = s => { DiveStrikeSkill d = (DiveStrikeSkill)s; d.hawkSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite); d.range = 6f; d.color = Gold; },
+            rarity = 1, cost = 6, cooldown = new float[] { 10, 10, 10, 9, 7 }, mp = new[] { 15, 13, 13, 11, 11 },
+            baseDamage = new float[] { 33, 38, 38, 43, 43 }, attackRef = new float[] { 1.2f, 1.4f, 1.4f, 1.55f, 1.55f },
             enemies = new[] { "鷹" }, enemyCooldown = 7, firstUse = 2, steal = 0.2f },
         new Def { type = SkillType.ArrowRain, file = "ArrowRain", name = "矢雨", component = typeof(VolleySkill),
             description = "いちばん近い相手の方向へ、扇の形にすぐ矢が降る。刺さった矢が「矢の原」として残り、中にいる相手は遅くなる（後から入った相手にも）",   // 2026-11-14 当たった時の遅さ → 残る矢の原
