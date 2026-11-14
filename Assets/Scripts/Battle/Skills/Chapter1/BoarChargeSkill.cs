@@ -8,7 +8,7 @@ using System.Collections;
 //     ため 0.9 秒：獣の魔法陣 → 狙う側の縁が光る → 幻の猪が地面からせり上がる → 前足で地面をかく・頭を下げる・目が光る → 走り出す
 //   敵が使う：猪本体が、かがんで地面をかき（0.8 秒）→ 赤い帯と足元の赤い輪で予告（1 秒。向きはここで決める）→ 突っ込む。
 //     当たったら跳ね返って 1 秒ふらつく（反撃の時間）。盾で防がれたら 2 秒すくむ。予告の間にすくんだら取りやめ
-//   Lv3：幻猪 2 頭（±12 度）／敵は突進の距離 +30%　Lv5：「2 回までためられる」（ため回数の仕組みはまだ無い → docs/CHAPTER1_SKILL_REVIEW.md）
+//   Lv3：幻猪 2 頭（±12 度）／敵は突進の距離 +30%　Lv5：2 回までためられる（SkillBase のストック。MaxStocks）
 public class BoarChargeSkill : DragSkillBase
 {
     public override SkillChannel Channels => SkillChannel.Damage | SkillChannel.Status | SkillChannel.Range;   // ★ 2026-11-13 紋の経路（2026-11-14 Range を足す）
@@ -60,6 +60,7 @@ public class BoarChargeSkill : DragSkillBase
     // ★ 2026-11-13 通った敵をすくませる秒数（Lv1-2 1.2、Lv3-4 1.5、Lv5 1.8。ボスは半分）。「一直線に止める」役
     static float StunFor(int level) => level >= 5 ? 1.8f : level >= 3 ? 1.5f : 1.2f;
     static int Boars(int level) => level >= 3 ? 2 : 1;
+    protected override int MaxStocks => !IsEnemyCast && currentLevel >= 5 ? 2 : 1;   // ★ 2026-11-14 Lv5：2 回までためられる
     public Color phantomColor = new Color(1f, 0.6f, 0.3f, 0.75f);
 
     [Header("=== 敵が使う時（猪本体が突っ込む） ===")]

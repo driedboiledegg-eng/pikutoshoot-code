@@ -195,8 +195,43 @@ public abstract class SkillBase : MonoBehaviour
     public float projectileSpeedScale = 1f;
 
     // 内部変数
-    private float cooldownTimer = 0f;
-    private bool isOnCooldown = false;
+    // ━━━ ★ 2026-11-14 ストック（ため回数）━━━
+    //   MaxStocks 個まで貯まり、貯まっている分はクールタイムを待たずに続けて使える。各ストックのクールタイムは独立して減る。
+    //   同じスキルを 2 つ装備すると札は 1 枚にまとまり（SkillSlotManager が AddSibling）、ストックは合わせた数になる
+    //   （2 つ貯まるスキルを 2 つなら 4）。札の本体のストックが無い時は、重ねた方が自分の性能（レベル・枠）で使う
+    protected virtual int MaxStocks => 1;
+    float[] stockTimers;                                   // 各ストックの残りクールタイム（0 以下＝貯まっている）
+    readonly List<SkillBase> siblings = new List<SkillBase>();   // 札を持つ本体だけが持つ：重ねた分
+    public void AddSibling(SkillBase s) { if (s != null && s != this && !siblings.Contains(s)) siblings.Add(s); }
+    void EnsureStocks()
+    {
+        int n = Mathf.Max(1, MaxStocks);
+        if (stockTimers == null) stockTimers = new float[n];
+        else if (stockTimers.Length != n)
+        {
+            float[] a = new float[n];
+            for (int i = 0; i < Mathf.Min(n, stockTimers.Length); i++) a[i] = stockTimers[i];
+            stockTimers = a;
+        }
+    }
+    public int Stocks { get { EnsureStocks(); int c = 0; foreach (float t in stockTimers) if (t <= 0f) c++; return c; } }
+    public int MaxStockCount { get { EnsureStocks(); return stockTimers.Length; } }
+    public int TotalStocks { get { int c = Stocks; foreach (SkillBase s in siblings) if (s != null) c += s.Stocks; return c; } }
+    public int TotalMaxStocks { get { int c = MaxStockCount; foreach (SkillBase s in siblings) if (s != null) c += s.MaxStockCount; return c; } }
+    bool isOnCooldown => Stocks == 0;                      // 自分のストックが 1 つも無い
+    // 次に貯まるまでの残り（貯まっている物があれば 0）
+    float NextStockTimer { get { EnsureStocks(); float m = float.MaxValue; foreach (float t in stockTimers) { if (t <= 0f) return 0f; m = Mathf.Min(m, t); } return m; } }
+    // ストックを 1 つ使う（貯まっている物が無ければ、いちばん早く戻る物を入れ直す＝今まで通り）
+    void UseStock()
+    {
+        EnsureStocks();
+        int pick = -1;
+        for (int i = 0; i < stockTimers.Length; i++) if (stockTimers[i] <= 0f) { pick = i; break; }
+        if (pick < 0) { pick = 0; for (int i = 1; i < stockTimers.Length; i++) if (stockTimers[i] < stockTimers[pick]) pick = i; }
+        stockTimers[pick] = cooldown;
+    }
+    // ★ 2026-11-14 重ねた分へ渡す時に狙いを写す（DragSkillBase が向きを写す）
+    protected virtual void CopyAimFrom(SkillBase other) { }
 
     // ★ 準備中〜余韻中はtrue。この間は多重発動させない
     private bool isBusy = false;
@@ -211,9 +246,18 @@ public abstract class SkillBase : MonoBehaviour
     protected bool aiControlled = false;
 
     // 外から読めるプロパティ
-    public float CooldownRatio =>
-        isOnCooldown ? cooldownTimer / cooldown : 0f;
-    public bool IsReady => !isOnCooldown && !isBusy;
+    // 札の見た目用：重ねた分も含めて、どれかが貯まっていれば 0
+    public float CooldownRatio
+    {
+        get
+        {
+            if (TotalStocks > 0 || cooldown <= 0f) return 0f;
+            float m = NextStockTimer;
+            foreach (SkillBase s in siblings) if (s != null) m = Mathf.Min(m, s.NextStockTimer);
+            return Mathf.Clamp01(m / cooldown);
+        }
+    }
+    public bool IsReady => TotalStocks > 0 && !isBusy;
     public ISkillCaster Caster => caster;
     public bool IsEnemyCast => caster != null && caster.IsEnemySide;
 
@@ -268,16 +312,11 @@ public abstract class SkillBase : MonoBehaviour
     {
         if (caster == null) FindPlayer();
 
-        if (isOnCooldown)
-        {
-            cooldownTimer -= Time.deltaTime * EngraveRuntime.CastSpeed;   // ★ 2026-11-12 刻印「詠唱の加速」
-            if (cooldownTimer <= 0f)
-            {
-                cooldownTimer = 0f;
-                isOnCooldown = false;
-            }
-            return;
-        }
+        // ★ 2026-11-14 ストックごとに独立して戻る
+        EnsureStocks();
+        for (int i = 0; i < stockTimers.Length; i++)
+            if (stockTimers[i] > 0f) stockTimers[i] = Mathf.Max(0f, stockTimers[i] - Time.deltaTime * EngraveRuntime.CastSpeed);   // ★ 2026-11-12 刻印「詠唱の加速」
+        if (isOnCooldown) return;
 
         // ★ 自動発動：条件を満たしたら自分で使う（敵が使う時は EnemySkillController が決める）
         //   2026-10-25：プレイヤーの自動スキルは、同時に発動しない（同じスキルを2つ付けていても、攻撃のスキルでも、前の発動が終わってから）
@@ -324,8 +363,7 @@ public abstract class SkillBase : MonoBehaviour
         if (IsAuto || IsPassive || IsEnemyCast || !IsReady || !CasterAlive) return false;
         if (!AIWantsToCast()) return false;
         AimForAI();
-        Activate(playSound: true);
-        bool cast = isOnCooldown || isBusy;
+        bool cast = Activate(playSound: true);
         if (cast) Sound.Play(Sound.SkillCast, 1f, AudioManager.Instance != null ? AudioManager.Instance.skillSE : null);
         return cast;
     }
@@ -339,27 +377,33 @@ public abstract class SkillBase : MonoBehaviour
     // ★ AIが使う前に狙いを決める（ドラッグで狙うスキルは DragSkillBase が上書きする）
     protected virtual void AimForAI() { }
 
-    void Activate(bool playSound, bool ignoreCooldown = false)
+    // 返り値：発動した（ため・準備に入った）か
+    bool Activate(bool playSound, bool ignoreCooldown = false)
     {
         if (caster == null) FindPlayer();
 
-        // ① クールタイム中は発動しない
-        if (isOnCooldown && !ignoreCooldown) return;
+        // ① ストックが無ければ発動しない。重ねた方に貯まっていれば、そちらが（自分の性能で）使う
+        if (isOnCooldown && !ignoreCooldown)
+        {
+            foreach (SkillBase s in siblings)
+                if (s != null && s.Stocks > 0 && !s.isBusy) { s.CopyAimFrom(this); return s.Activate(playSound, false); }
+            return false;
+        }
         // ★ 2026-11-02 5章 沈黙：使えない
         if (!IsPassive && caster != null && Chapter5Field.IsSilenced(caster.Transform))
         {
             if (playSound) SkillParticles.Burst(CasterPosition + Vector3.up * 0.5f, new Color(0.6f, 0.4f, 0.8f, 0.9f), 6, 1.5f, 0.3f, 0.08f);
-            return;
+            return false;
         }
 
         // ★ 準備中・余韻中（多重発動防止）
-        if (isBusy) return;
+        if (isBusy) return false;
 
         // ② MPが足りるかチェック（敵はMPを使わない）
         if (mpCost > 0 && caster != null && !caster.ConsumeMP(mpCost))
         {
             if (playSound) GameLog.Verbose(skillName + " MPが足りない！ 必要:" + mpCost);
-            return;
+            return false;
         }
 
         // ★ HPを払う（荒熊の怒りなど）
@@ -380,6 +424,7 @@ public abstract class SkillBase : MonoBehaviour
             InvokeActivate();
             BeginCooldown();
         }
+        return true;
     }
 
     // ★ 発動を知らせる：プレイヤーはバナー、敵は頭の上にスキル名と光
@@ -528,11 +573,7 @@ public abstract class SkillBase : MonoBehaviour
 
         // ★ manualCooldown=true の場合はここでは開始しない
         //    （PetSummonSkillなど「最後の処理が終わってから」開始したいスキル用）
-        if (!manualCooldown)
-        {
-            isOnCooldown = true;
-            cooldownTimer = cooldown;
-        }
+        if (!manualCooldown) UseStock();   // ★ 2026-11-14 ストックを 1 つ使う
         if (!IsEnemyCast && !IsPassive) PlayerSkillUsed?.Invoke(this);   // ★ 2026-11-02 5章 詠唱連鎖
     }
 
@@ -545,11 +586,7 @@ public abstract class SkillBase : MonoBehaviour
 
     // ★ 外部からクールタイムを開始するメソッド
     // コルーチンの最後などから呼ぶ
-    public void StartCooldown()
-    {
-        isOnCooldown  = true;
-        cooldownTimer = cooldown;
-    }
+    public void StartCooldown() => UseStock();
 
     // ─── 計算（使い手の攻撃力・最大HPを使う）───
 
@@ -624,7 +661,11 @@ public abstract class SkillBase : MonoBehaviour
 
     // ★ 2026-11-02 5章 詠唱連鎖：プレイヤーがスキルを使った（常時のスキルは除く）。クールタイムを縮める
     public static event System.Action<SkillBase> PlayerSkillUsed;
-    public void ReduceCooldown(float seconds) { if (isOnCooldown) cooldownTimer = Mathf.Max(0f, cooldownTimer - seconds); }
+    public void ReduceCooldown(float seconds)
+    {
+        EnsureStocks();
+        for (int i = 0; i < stockTimers.Length; i++) if (stockTimers[i] > 0f) stockTimers[i] = Mathf.Max(0f, stockTimers[i] - seconds);
+    }
 
     // 子クラスで必ず実装するメソッド
     protected abstract void OnActivate();

@@ -19,6 +19,14 @@ public abstract class DragSkillBase : SkillBase
     // 発射方向
     protected Vector2 fireDirection;
 
+    // ★ 2026-11-14 ストック：重ねた方が使う時、向きを写す
+    protected override void CopyAimFrom(SkillBase other)
+    {
+        if (!(other is DragSkillBase d)) return;
+        fireDirection = d.fireDirection; dragStartPos = d.dragStartPos; dragEndPos = d.dragEndPos; aimPoint = d.aimPoint;
+        OnDragEnded(fireDirection);
+    }
+
     // ━━━ ★ 2026-10-25 作り直し：指を置いた所を狙う ━━━
     //   ・選んだだけでは範囲を出さない
     //   ・指を置いた瞬間、その場所を狙う範囲を出す（プレイヤーから指の方へ）

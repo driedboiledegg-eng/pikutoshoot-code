@@ -92,7 +92,7 @@ public static class Chapter1SkillsMenu
 
         new Def { type = SkillType.BoarCharge, file = "BoarCharge", name = "幻猪の突進", component = typeof(BoarChargeSkill),
             description = "狙った方向へ幻の猪を走らせる。通った敵にダメージ＋すくませる（一直線に止める）",   // 2026-11-14 はじき飛ばしをやめた
-            // ★ 2026-11-14 「弱いけど軽い」：コスト 6→5・MP 15→12。Lv の値は Up() を使わず直接（Lv5 は「2回までためられる」。仕組みは未実装）
+            // ★ 2026-11-14 「弱いけど軽い」：コスト 6→5・MP 15→12。Lv の値は Up() を使わず直接（Lv5 は「2回までためられる」＝MaxStocks 2）
             rarity = 0, cost = 5, cooldown = new float[] { 6, 5.5f, 5.5f, 5, 5 }, mp = Mp(12),
             baseDamage = new float[] { 20, 24, 28, 32, 36 }, attackRef = new float[] { 0.8f, 0.9f, 1f, 1.1f, 1.2f }, range = Up(1, 1.25f),
             enemy = "猪", enemyCooldown = 6, rate = 0.9f, firstUse = 2 },

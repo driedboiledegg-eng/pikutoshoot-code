@@ -53,13 +53,11 @@
 - 演出（プレイヤー）：ため 0.55→0.9 秒。獣の魔法陣 1 つ（`CastCircle`＝Beast、`Motif.Beast`＝柱と光の線なし）→ 狙う側の縁が光る → 幻の猪が足の線の下を隠したまませり上がる（`SkillCastFx.Emerging.Reveal.Rise`。鷹は今まで通り Stretch）→ 足かき 2 回・頭を下げる・目の光 → せり上がった絵をそのまま引き継いで走る（`Emerging.Handoff`）。残像は猪の絵の写し、当たりは専用（白く光る → 小さな輪 → 星）、揺れは 1 回の使用で 1 回
 - 演出（敵）：かがみ 0.8 秒 → 赤い帯＋足元の赤い輪 1 秒（向きはここで決める）→ 突進。当たったら跳ね返って 1 秒ふらつく（`SkillStatus.Stun`。反撃の時間）。盾（`MeleeParry.DefendPlayer`：構えている防御武器が防御×5 まで消す）で防がれたら 2 秒すくむ。予告の間にすくんだら取りやめ
 
-### Lv5「2 回までためられる」（ため回数）の作り方（まだ無い。案）
-今の `SkillBase` は `isOnCooldown`＋`cooldownTimer` の 1 本だけで、回数の仕組みは無い。作るなら：
-1. `SkillBase` に `protected virtual int MaxStocks => 1;` と `int stocks`（Start で MaxStocks）。`IsReady` を `stocks > 0 && !isBusy` に
-2. `BeginCooldown`：`stocks--`。タイマーが止まっていれば `cooldownTimer = cooldown` で回し始める
-3. `Update` のクールタイム更新：タイマーが 0 になったら `stocks++`、まだ `stocks < MaxStocks` ならもう一度 `cooldownTimer = cooldown`（1 個ずつ貯まる）
-4. `CooldownRatio` は「次の 1 個が貯まるまで」のまま。札の UI（`SkillBarPreview`・戦闘の札）に `stocks >= 2` の時だけ小さく「×2」を出す（`docs/UI_SPEC.md` も更新）
-5. 幻猪は `MaxStocks => currentLevel >= 5 ? 2 : 1`。便利「早戻り」（CT ×0.85）はそのまま効く。ステージの始めは満タン
+### Lv5「2 回までためられる」＝ストック（2026-11-14・実装済み。`SkillBase`）
+- `MaxStocks`（既定 1）個まで貯まり、貯まっている分はクールタイムを待たずに続けて使える。各ストックのクールタイムは独立して減る（2 回続けて使えば 2 本のタイマーが別々に戻る）。ステージの始めは満タン
+- 同じスキルを 2 つ以上装備すると、戦闘の札は 1 枚にまとまり（`SkillSlotManager` が後の方を `AddSibling`）、ストックは合わせた数（2 個貯まるスキルを 2 つなら 4）。札の本体のストックが無い時は、重ねた方が自分の性能（レベル・枠の倍率・紋）で使う（ドラッグの向きは写す）。自動・常時のスキルは今まで通り別々
+- 札：貯まる上限が 2 以上のスキルだけ、窓の左上に「×（今の数）」（0 の時は薄く）。クールタイムの影は全部使い切った時だけ
+- 幻猪：`MaxStocks => Lv5 ? 2 : 1`（敵は 1。敵のクールタイムは EnemySkillController のまま）。便利「早戻り」は各ストックに効く
 
 ## 変える順（案）
 1. 幻猪の突進にスタン（コードだけ。`PhantomBoar` の当たりで `SkillEffects.Stun`）

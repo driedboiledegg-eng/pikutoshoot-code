@@ -82,6 +82,7 @@ public class SkillButtonUI : MonoBehaviour,
     TextMeshProUGUI nameText;
     TextMeshProUGUI mpText;
     TextMeshProUGUI stateText;
+    TextMeshProUGUI stockText;   // ★ 2026-11-14 ストック（ため回数）が 2 以上の時、窓の左上に「×2」
     Color accent = Color.gray;
 
     bool wasReady;
@@ -193,6 +194,14 @@ public class SkillButtonUI : MonoBehaviour,
         RarityFrames.AnchorTo(stateText.rectTransform, layout.window, 4f);
         stateText.gameObject.SetActive(false);
 
+        // ★ 2026-11-14 ストックの数（窓の左上「×2」。ストックが 2 以上貯まるスキルだけ）
+        stockText = NewText(frameRect, "", 22f, new Color(1f, 0.95f, 0.75f), TextAlignmentOptions.TopLeft);
+        stockText.textWrappingMode = TextWrappingModes.NoWrap;
+        stockText.fontStyle = FontStyles.Bold;
+        stockText.outlineWidth = 0.25f;
+        RarityFrames.AnchorTo(stockText.rectTransform, layout.window, 5f);
+        stockText.gameObject.SetActive(false);
+
         // 消費の札（右上：MPは青、HPを使うスキルは赤で「HP15%」）
         bool hpCost = skill != null && skill.hpCostRatio > 0f;
         Sprite tag = hpCost ? RarityFrames.TagHP : RarityFrames.TagMP;
@@ -270,6 +279,19 @@ public class SkillButtonUI : MonoBehaviour,
             bool showState = !onCooldown && lackMP;
             stateText.gameObject.SetActive(showState);
             if (showState) stateText.text = "MP不足";
+        }
+
+        // ★ 2026-11-14 ストック：貯まる上限が 2 以上なら「×（今の数）」。0 の時は薄く
+        if (stockText != null)
+        {
+            int max = skill.TotalMaxStocks;
+            stockText.gameObject.SetActive(max >= 2);
+            if (max >= 2)
+            {
+                int now = skill.TotalStocks;
+                stockText.text = "×" + now;
+                stockText.alpha = now > 0 ? 1f : 0.45f;
+            }
         }
 
         // 使えない時はカード全体をくすませる（枠も灰色に寄せる）

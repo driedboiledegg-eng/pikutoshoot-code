@@ -68,6 +68,7 @@ public class SkillSlotManager : MonoBehaviour
         Debug.Log($"装備中スキル：{equipped.Count}個");
 
         SkillMimicGhost.Prepare();   // ★ スキルを真似る幽霊のために、どの敵のスキルかを先に調べておく（2026-10-23）
+        primaries.Clear();
         int slotIndex = 0;
         foreach (SkillInventoryItem item in equipped)
         {
@@ -90,6 +91,18 @@ public class SkillSlotManager : MonoBehaviour
 
         SkillBase sbase = skillObj.GetComponent<SkillBase>();
         bool isAutoSkill = sbase != null && (sbase.IsAuto || sbase.IsPassive);   // ★ 2026-10-28：常時のスキルも印だけ
+        // ★ 2026-11-14 同じスキルを 2 つ以上装備した時は札を 1 枚にまとめ、ストック（ため回数）を合わせる（自動・常時は今まで通り別々）
+        if (!isAutoSkill && sbase != null)
+        {
+            if (primaries.TryGetValue(data, out SkillBase primary) && primary != null)
+            {
+                primary.AddSibling(sbase);
+                spawnedButtons.Add(skillObj);
+                Debug.Log($"スキルを重ねた（札は 1 枚）：{data.skillName}");
+                return;
+            }
+            primaries[data] = sbase;
+        }
         if (isAutoSkill)
         {
             Debug.Log($"自動スキル生成（ボタンなし）：{data.skillName}");
@@ -135,6 +148,7 @@ public class SkillSlotManager : MonoBehaviour
     }
 
     float spawnSlotMul = 1f;   // ★ 2026-11-09 いま作っているスキルの枠の倍率
+    readonly Dictionary<SkillData, SkillBase> primaries = new Dictionary<SkillData, SkillBase>();   // ★ 2026-11-14 札を持つ本体（同じスキルの重ね合わせ）
 
     GameObject CreateSkillObject(SkillInventoryItem item)
     {
