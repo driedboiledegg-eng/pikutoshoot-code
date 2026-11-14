@@ -505,8 +505,9 @@ public abstract class WeaponBase : MonoBehaviour
         if (sr != null && sr.sprite != null)
         {
             Vector2 size = sr.sprite.bounds.size;
-            if (size.y > size.x * 1.6f) return theta - 90f;
-            if (size.x > size.y * 1.6f) return theta;
+            // ★ 2026-11-13 1.6 → 1.3：草刈り鎌（40×64）が境界で外れ、刃が向かないまま振っていた
+            if (size.y > size.x * 1.3f) return theta - 90f;
+            if (size.x > size.y * 1.3f) return theta;
         }
         return theta + spriteAngleOffset;
     }

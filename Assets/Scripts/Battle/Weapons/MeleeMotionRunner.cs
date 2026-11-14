@@ -27,6 +27,11 @@ public class MeleeMotionContext
     public System.Func<bool> strike;             // 一撃の瞬間に呼ぶ。当たったら true
     public TrailRenderer trail;                  // 振った軌跡（無くてもよい）
     public bool shake = true;                    // 叩きつけで画面を揺らすか
+    // ★ 2026-11-13 振る人の位置（プレイヤー／敵）。弧の支点がこの位置に食い込まないようにする（無ければ制限なし）
+    public System.Func<Vector3> origin;
+    // ★ 2026-11-13 刃が絵の左側にある武器（鎌）：振る向きに合わせて絵を裏返し、刃が前になるようにする
+    public SpriteRenderer renderer;
+    public bool bladeOnLeft;
 }
 
 public static class MeleeMotionRunner
@@ -45,6 +50,13 @@ public static class MeleeMotionRunner
         }
         c.transform.localScale = c.baseScale;
         if (c.trail != null) c.trail.emitting = false;
+        if (c.renderer != null && c.bladeOnLeft) c.renderer.flipX = false;
+    }
+
+    // 刃が前になるように絵を裏返す（side：+1 は反時計回りに振る。絵の左側が前に出るので、時計回りの時だけ裏返す）
+    static void FaceBlade(MeleeMotionContext c, float side)
+    {
+        if (c.renderer != null && c.bladeOnLeft) c.renderer.flipX = side < 0f;
     }
 
     // 絵の「長い方」を dir に向ける角度。縦長の絵は上が先端、横長の絵は右が先端。正方形に近い絵は fallbackOffset
@@ -54,8 +66,8 @@ public static class MeleeMotionRunner
         if (sr != null && sr.sprite != null)
         {
             Vector2 size = sr.sprite.bounds.size;
-            if (size.y > size.x * 1.6f) return theta - 90f;
-            if (size.x > size.y * 1.6f) return theta;
+            if (size.y > size.x * 1.3f) return theta - 90f;   // ★ 2026-11-13 1.6 → 1.3（鎌 40×64 が外れていた）
+            if (size.x > size.y * 1.3f) return theta;
         }
         return theta + fallbackOffset;
     }
@@ -130,7 +142,12 @@ public static class MeleeMotionRunner
     static void PlaceOnArc(MeleeMotionContext c, Vector3 startPos, float pivotBack, float reach, float sweep, float blend)
     {
         Vector2 d = Rotate(c.dir, sweep);
-        Vector3 pos = c.targetPos() - (Vector3)(c.dir * pivotBack * c.size) + (Vector3)(d * reach * c.size);
+        Vector3 target = c.targetPos();
+        float back = pivotBack * c.size;
+        // ★ 2026-11-13 支点は振る人の手前までにする。目標が近いと支点が自分の後ろへ回り、武器が自分の体を横切って振られていた
+        if (c.origin != null)
+            back = Mathf.Min(back, Mathf.Max(0.2f, Vector2.Distance(c.origin(), target) - 0.3f));
+        Vector3 pos = target - (Vector3)(c.dir * back) + (Vector3)(d * reach * c.size);
         c.transform.position = Vector3.Lerp(startPos, pos, blend);
         c.setRotation(Mathf.LerpAngle(c.startAngle, c.angleOf(d), blend));
     }
@@ -139,6 +156,7 @@ public static class MeleeMotionRunner
     {
         float side = c.index % 2 == 0 ? 1f : -1f;
         Vector3 startPos = c.transform.position;
+        FaceBlade(c, side);
 
         // 溜め：反対側へ振りかぶる
         yield return Tween(0.08f, t =>
@@ -189,6 +207,7 @@ public static class MeleeMotionRunner
     {
         float side = c.index % 2 == 0 ? 1f : -1f;
         Vector3 startPos = c.transform.position;
+        FaceBlade(c, side);
         Vector3 s = c.baseScale;
         Vector3 squashed = new Vector3(s.x * 1.18f, s.y * 0.82f, s.z);
 

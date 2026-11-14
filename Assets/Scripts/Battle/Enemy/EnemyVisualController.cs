@@ -626,6 +626,9 @@ public class EnemyVisualController : MonoBehaviour
             strike = strikeOrWave,
             trail = held.trail,
             shake = false,   // 敵の攻撃では画面を揺らさない
+            origin = () => transform.position,
+            renderer = held.renderer,
+            bladeOnLeft = held.data.bladeOnLeft,
         };
         yield return MeleeMotionRunner.Run(c);
         }

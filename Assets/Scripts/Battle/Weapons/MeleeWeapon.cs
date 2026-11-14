@@ -836,8 +836,10 @@ public class MeleeWeapon : WeaponBase
     IEnumerator PlayMotion(int index)
     {
         Vector3 target = TargetPos();
-        Vector2 dir = target - transform.position;
-        if (dir.sqrMagnitude < 0.01f && player != null) dir = target - player.position;
+        // ★ 2026-11-13 振る向きは「自分（プレイヤー）→敵」。武器→敵にしていると、武器が軌道の向こう側にいる時に
+        //   向きが自分の体を通り、弧が自分側へ回って「自分に向かって振る」ように見えていた
+        Vector2 dir = player != null ? (Vector2)(target - player.position) : (Vector2)(target - transform.position);
+        if (dir.sqrMagnitude < 0.01f) dir = target - transform.position;
         if (dir.sqrMagnitude < 0.0001f) dir = Vector2.up;
 
         MeleeMotionContext c = new MeleeMotionContext
@@ -853,6 +855,9 @@ public class MeleeWeapon : WeaponBase
             baseScale = BaseLocalScale,
             strike = () => Strike(index, slashCount),
             trail = swingTrail,
+            origin = player != null ? () => player.position : (System.Func<Vector3>)null,
+            renderer = GetComponent<SpriteRenderer>(),
+            bladeOnLeft = weaponData.bladeOnLeft,
         };
         yield return StartCoroutine(MeleeMotionRunner.Run(c));
     }
@@ -930,6 +935,9 @@ public class MeleeWeapon : WeaponBase
             strike = () => t != null && Strike(index, total, t.position),
             trail = null,
             shake = false,
+            origin = player != null ? () => player.position : (System.Func<Vector3>)null,
+            renderer = t.GetComponent<SpriteRenderer>(),
+            bladeOnLeft = weaponData.bladeOnLeft,
         };
         yield return StartCoroutine(MeleeMotionRunner.Run(c));
         done();
