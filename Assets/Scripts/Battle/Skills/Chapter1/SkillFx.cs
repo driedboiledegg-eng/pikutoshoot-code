@@ -23,6 +23,18 @@ public static class SkillFx
         return sr;
     }
 
+    // 絵の長い方の辺を size（ワールド単位）に合わせる。縦長・横長の絵（槍・弓など）を枠に収める時用
+    public static void SetLongestSide(SpriteRenderer sr, float size)
+    {
+        if (sr == null) return;
+        Vector2 b = sr.sprite != null ? (Vector2)sr.sprite.bounds.size : Vector2.one;
+        float native = Mathf.Max(0.0001f, b.x, b.y);
+        float s = size / native;
+        Vector3 parentScale = sr.transform.parent != null ? sr.transform.parent.lossyScale : Vector3.one;
+        sr.transform.localScale = new Vector3(s / Mathf.Max(0.0001f, Mathf.Abs(parentScale.x)),
+                                              s / Mathf.Max(0.0001f, Mathf.Abs(parentScale.y)), 1f);
+    }
+
     public static void SetDiameter(SpriteRenderer sr, float diameter)
     {
         if (sr == null) return;

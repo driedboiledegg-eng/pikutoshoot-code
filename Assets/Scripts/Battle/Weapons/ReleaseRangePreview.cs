@@ -125,7 +125,8 @@ public class ReleaseRangePreview : MonoBehaviour
             back.color = new Color(0.1f, 0.05f, 0.02f, 0.75f);
             SpriteRenderer ic = Take(icon, 8);
             ic.transform.position = to + new Vector3(0f, 0.75f + 0.04f * pulse, 0f);
-            SkillFx.SetDiameter(ic, 0.5f);
+            // ★ 2026-11-13 長い方の辺を 0.5 に合わせる（幅だけで合わせると、細長い槍の絵が画面の半分まで伸びていた）
+            SkillFx.SetLongestSide(ic, 0.5f);
             ic.color = Color.white;
         }
     }
