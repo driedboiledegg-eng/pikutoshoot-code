@@ -136,7 +136,7 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Header("=== 攻撃の動き ===")]
     [Tooltip("近接武器の動き：振り抜き（剣）／突き（槍）／叩きつけ（棍棒・大剣）／押し出し（盾）")]
     public MeleeMotion meleeMotion = MeleeMotion.Swing;
-    [Tooltip("刃が絵の左側にある（鎌など）。振り抜き・叩きつけで刃が前になるよう、振る向きに合わせて絵を左右に裏返す")]
+    [Tooltip("左へ曲がる鎌。刃は曲がりの内側なので、振り抜き・叩きつけで曲がった先が後ろ（内側が前）になるよう、振る向きに合わせて絵を左右に裏返す")]
     public bool bladeOnLeft;
 
     [Tooltip("遠距離武器の動き：引き絞る（弓）／投げる（石）／念じる（札・魔導書）／反動（銃・大砲）")]

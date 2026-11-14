@@ -29,7 +29,7 @@ public class MeleeMotionContext
     public bool shake = true;                    // 叩きつけで画面を揺らすか
     // ★ 2026-11-13 振る人の位置（プレイヤー／敵）。弧の支点がこの位置に食い込まないようにする（無ければ制限なし）
     public System.Func<Vector3> origin;
-    // ★ 2026-11-13 刃が絵の左側にある武器（鎌）：振る向きに合わせて絵を裏返し、刃が前になるようにする
+    // ★ 2026-11-13 左へ曲がる鎌：振る向きに合わせて絵を裏返し、曲がりの内側（刃）が前になるようにする
     public SpriteRenderer renderer;
     public bool bladeOnLeft;
 }
@@ -53,10 +53,11 @@ public static class MeleeMotionRunner
         if (c.renderer != null && c.bladeOnLeft) c.renderer.flipX = false;
     }
 
-    // 刃が前になるように絵を裏返す（side：+1 は反時計回りに振る。絵の左側が前に出るので、時計回りの時だけ裏返す）
+    // 鎌：刃は曲がりの内側なので、曲がった先が「後ろ」に来るように絵を裏返す（先を前にすると背＝峰で叩いてしまう）。
+    //   side：+1 は反時計回りに振る＝絵の左側が前に出る。左に曲がる絵は、反時計回りの時に裏返して先を右（後ろ）へ
     static void FaceBlade(MeleeMotionContext c, float side)
     {
-        if (c.renderer != null && c.bladeOnLeft) c.renderer.flipX = side < 0f;
+        if (c.renderer != null && c.bladeOnLeft) c.renderer.flipX = side > 0f;
     }
 
     // 絵の「長い方」を dir に向ける角度。縦長の絵は上が先端、横長の絵は右が先端。正方形に近い絵は fallbackOffset
