@@ -57,10 +57,11 @@ public static class Chapter2SkillsMenu
         float radius = 3f, MagicCircleTextures.Style circle = MagicCircleTextures.Style.Rune, Color? color = null,
         float crit = 0f, float magicTaken = 1f, float mp = 0f, float repel = 0f, float guardPush = 0f,
         BlessingSkill.Mode mode = BlessingSkill.Mode.Manual, float autoHp = 0f, float autoNear = 0f,
-        float shield = 0f, float lastStand = 0f, float wrath = 1f)
+        float shield = 0f, float lastStand = 0f, float wrath = 1f, float guardPushStun = 0f)
         => s =>
         {
             BlessingSkill b = (BlessingSkill)s;
+            b.guardPushStun = guardPushStun;   // ★ 2026-11-14
             b.shieldRatio = shield; b.lastStandSeconds = lastStand; b.powerAtZeroHP = wrath;   // ★ 2026-10-29
             b.mode = mode; b.autoHpBelow = autoHp; b.autoNear = autoNear;
             b.critBonus = crit; b.magicTaken = magicTaken; b.mpRestoreRatio = mp; b.repelRadius = repel; b.guardPushRadius = guardPush;
@@ -145,8 +146,8 @@ public static class Chapter2SkillsMenu
             rarity = 1, cost = 10, cooldown = Up(28, 22), mp = Mp(30),
             enemies = new string[0], enemyCooldown = 11, firstUse = 5, target = SkillTargetType.SmallArea },   // ★ 2026-10-28 2章からは外す（データは残す。5章で持たせる予定）
         new Def { type = SkillType.BubbleGuard, file = "BubbleGuard", name = "泡の守り", component = typeof(BlessingSkill),
-            description = "自動：守りが無く、相手が近くにいる時に泡に包まれる。最大HPの25%のダメージを吸うシールド（8秒）。割れた時に周りの敵を押し返す",
-            setup = Bless(BlessingSkill.Target.Self, 8f, shield: 0.25f, color: Water, guardPush: 2.2f, mode: BlessingSkill.Mode.Auto, autoNear: 4f),   // ★ 2026-10-29 1回防ぐ → シールド
+            description = "自動：守りが無く、相手が近くにいる時に泡に包まれる。最大HPの25%のダメージを吸うシールド（8秒）。割れた時に周りの敵を押し返し、少しすくませる",
+            setup = Bless(BlessingSkill.Target.Self, 8f, shield: 0.25f, color: Water, guardPush: 2.2f, mode: BlessingSkill.Mode.Auto, autoNear: 4f, guardPushStun: 0.8f),   // ★ 2026-10-29 1回防ぐ → シールド。2026-11-14 割れた時 0.8 秒すくむ（Lv5 1.2 秒）
             rarity = 0, cost = 6, cooldown = Up(16, 12), mp = Mp(15),
             enemies = new[] { "蛙" }, enemyCooldown = 12, firstUse = 1, steal = 0.15f },
         new Def { type = SkillType.AntlerWard, file = "AntlerWard", name = "角の結界", component = typeof(BlessingSkill),
@@ -166,12 +167,13 @@ public static class Chapter2SkillsMenu
             rarity = 1, cost = 10, cooldown = Same(12), mp = Mp(25),
             baseDamage = Up(12, 24), attackRef = Up(0.4f, 0.7f), range = Up(1, 1.2f), duration = Up(1, 1.2f),
             enemies = new string[0], enemyCooldown = 9, firstUse = 3 },   // ★ 2026-10-29 やめた（RetiredContent）
-        new Def { type = SkillType.LightArrowRain, file = "LightArrowRain", name = "光矢の雨", component = typeof(VolleySkill),
-            description = "すぐに光の矢が5本、近い相手から順に追いかけて当たる（遅れて降る星読みの火とちがい、すぐ当たる）",
-            setup = s => { VolleySkill v = (VolleySkill)s; v.mode = VolleySkill.Mode.HomingLight; v.arrows = 5; v.range = 7f;
+        // ★ 2026-11-14 作り直し：ドラッグで小さな円を置き、中の相手に印 → 足元の魔法陣から光の矢が回って探し、曲射で刺さる（ボスのスキルなので希少3・強め）
+        new Def { type = SkillType.LightArrowRain, file = "LightArrowRain", name = "光矢の雨", component = typeof(LightArrowRainSkill),
+            description = "小さな円をドラッグで置くと、中の相手に印が付く。足元の魔法陣から光の矢が生まれ、回って相手を探し、印の相手へ曲射で刺さる（5本。相手が少なければ重ねて当たる）",
+            setup = s => { LightArrowRainSkill v = (LightArrowRainSkill)s; v.arrows = 5; v.range = 7f; v.markRadius = 1.4f; v.spin = 0.7f; v.warn = 0.7f;
                            v.color = new Color(1f, 0.97f, 0.7f, 0.9f); },
-            rarity = 2, cost = 12, cooldown = Same(12), mp = Mp(30),
-            baseDamage = Up(8, 14), attackRef = Up(0.25f, 0.4f), range = Up(1, 1.2f),
+            rarity = 3, cost = 14, cooldown = Same(12), mp = Mp(35),
+            baseDamage = Up(14, 24), attackRef = Up(0.4f, 0.7f), range = Up(1, 1.2f),
             enemies = new[] { "エルフの魔術師" }, enemyCooldown = 8, firstUse = 5 },
         new Def { type = SkillType.Dive, file = "Dive", name = "急降下", component = typeof(DiveStrikeSkill),
             description = "自動：相手が届く所に来ると、いちばん近い相手へ鷹が急降下する。単体に大きなダメージ（向きを決める幻猪の突進とちがう）",
@@ -187,18 +189,19 @@ public static class Chapter2SkillsMenu
             baseDamage = Up(14, 26), attackRef = Up(0.45f, 0.8f), range = Up(1, 1.2f),
             enemies = new[] { "浅瀬の弓長" }, enemyCooldown = 9, firstUse = 4, steal = 0.15f },
         new Def { type = SkillType.HawkCall, file = "HawkCall", name = "鷹の呼び声", component = typeof(HawkGuardSkill),
-            description = "自動：相手が近くに来ると護衛の鷹を呼ぶ。しばらく周りを飛び、近づく敵の弾を落とす（敵が使うと、鷹を呼ぶ）",
-            setup = s => { HawkGuardSkill h = (HawkGuardSkill)s; h.duration = 10f; h.interval = 0.45f; h.guardRadius = 2.6f; h.color = Gold;
+            description = "自動：相手が近くに来ると護衛の鷹を呼ぶ。鷹はいちばん近い相手（ボスがいればボス）に取り付いてつつき、その相手は受けるダメージが増える（敵が使うと、鷹を呼ぶ）",   // 2026-11-14 弾を落とす → 弱らせる
+            setup = s => { HawkGuardSkill h = (HawkGuardSkill)s; h.duration = 10f; h.range = 7f; h.peckInterval = 0.6f; h.markTaken = 1.2f; h.color = Gold;
                            h.hawkSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite);
                            h.hawkEnemy = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/鷹.prefab"); h.maxSummoned = 3; },
             rarity = 1, cost = 10, cooldown = Same(22), mp = Mp(30), duration = Up(1, 1.3f),
+            baseDamage = Up(3, 6), attackRef = Up(0.1f, 0.2f),
             enemies = new[] { "エルフの鷹匠" }, enemyCooldown = 12, firstUse = 2 },
         new Def { type = SkillType.SplitImage, file = "SplitImage", name = "分身", component = typeof(SplitImageSkill),
             description = "しばらくの間、装備している武器それぞれの幻影が現れる。幻影は元の武器の半分の強さで、元の武器と逆回りに回って戦う（王子が使うと、剣の分身を呼ぶ）",
             setup = s => { SplitImageSkill si = (SplitImageSkill)s;   // ★ 2026-10-29 王子は戦いの途中（HPが75%を切ったら）で、剣の分身を呼ぶ
                            si.enemyClonePrefabs = new[] {
                                AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{Chapter2SetupMenu.PrinceSwordImage}.prefab") };
-                           si.enemyCallBelowHP = 0.75f; },
+                           si.enemyCallBelowHP = 0.75f; si.duration = 12f; },   // 2026-11-14 8→12 秒（荒熊・号令との差。幻影は逆回り）
             rarity = 3, cost = 16, cooldown = Same(24), mp = Mp(40),
             baseDamage = Up(10, 18), attackRef = Up(0.35f, 0.6f), duration = Up(1, 1.2f),
             enemies = new[] { "エルフの王子の分身" }, enemyCooldown = 14, firstUse = 3, steal = 0.15f },

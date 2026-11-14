@@ -28,7 +28,7 @@ public class SplitImageSkill : SkillBase
 
     [Header("=== 分身 ===")]
     [Tooltip("続く時間（秒。レベルの durationMultiplier を掛ける）")]
-    public float duration = 8f;
+    public float duration = 12f;   // ★ 2026-11-14 8→12（希少3 なのに荒熊の怒りと同じ働きだった）
     [Tooltip("撃つ間隔（秒）")]
     public float fireInterval = 1.1f;
     [Tooltip("届く距離")]

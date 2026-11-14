@@ -198,7 +198,7 @@ public class VolleySkill : SkillBase
 
     // ドット絵の矢（上が先端。白で作り、色は SpriteRenderer で付ける）
     static Sprite arrowSprite;
-    static Sprite ArrowSprite
+    public static Sprite ArrowSprite   // ★ 2026-11-14 光矢の雨（LightArrowRainSkill）も使う
     {
         get
         {

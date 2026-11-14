@@ -107,6 +107,8 @@ public class BlessingSkill : SkillBase
     public float repelRadius;
     [Tooltip("守りで攻撃を防いだ時、この半径の相手を押し返す（0で無し）")]
     public float guardPushRadius;
+    [Tooltip("守りを防いだ・シールドが割れた時に、押し返した相手をすくませる秒（0 で無し。Lv5 は 1.5 倍）。泡の守り")]
+    public float guardPushStun;   // ★ 2026-11-14
     [Tooltip("受ける回復の倍率（1.25＝+25%。常時のスキルだけ）")]
     public float healBoost = 1f;
 
@@ -272,8 +274,12 @@ public class BlessingSkill : SkillBase
             if (owner == null) return;
             Vector3 p = owner.transform.position;
             SkillFx.Burst(p, 0.35f, guardPushRadius * 2f, color, 0.4f);
+            float stun = guardPushStun * (currentLevel >= 5 ? 1.5f : 1f);
             foreach (Component t in SkillEffects.OpponentsIn(caster, p, guardPushRadius))
+            {
                 SkillEffects.Push(t, SkillEffects.PosOf(t) - p, 3f);
+                if (stun > 0f) SkillEffects.Stun(caster, t, stun);   // ★ 2026-11-14 泡が割れると周りがすくむ
+            }
         };
         s.OnShieldBroken += handler;
     }
@@ -360,7 +366,7 @@ public class BlessingSkill : SkillBase
         if (guardPushRadius > 0f && guardCharges > 0) o.Add(("防いだ時", $"半径{guardPushRadius:0.#}の相手を押し返す"));
         if (guardCharges > 0) o.Add(("守り", $"攻撃を{guardCharges}回防ぐ"));
         if (shieldRatio > 0f) o.Add(("シールド", $"最大HPの{Pct(shieldRatio * boost)}のダメージを吸う（{Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))}）"));
-        if (shieldRatio > 0f && guardPushRadius > 0f) o.Add(("割れた時", $"半径{guardPushRadius:0.#}の相手を押し返す"));
+        if (shieldRatio > 0f && guardPushRadius > 0f) o.Add(("割れた時", $"半径{guardPushRadius:0.#}の相手を押し返す" + (guardPushStun > 0f ? $"・{Sec(guardPushStun * (level >= 5 ? 1.5f : 1f))}すくむ" : "")));
         if (reflectRatio > 0f) o.Add(("返す", $"受けたダメージの{Pct(Mathf.Min(0.9f, reflectRatio * boost))}を相手に返す"));
         if (pierceDefense) o.Add(("焼き入れ", "武器もスキルも、敵の防御を無視する"));
         if (powerAtZeroHP != 1f) o.Add(("怒り", $"HPが減るほど攻撃が上がる（HPが0に近いと{Mul(Up(powerAtZeroHP))}）"));

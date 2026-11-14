@@ -79,7 +79,7 @@ public static class Chapter1SkillsMenu
             enemy = "狼", enemyCooldown = 10, rate = 0.8f, firstUse = 3, steal = 0.1f },   // 2026-11-13 0.2→0.1（EnemyTuning でも上限 0.1）
 
         new Def { type = SkillType.BearRage, file = "BearRage", name = "荒熊の怒り", component = typeof(BearRageSkill),
-            description = "HPを払い、しばらく攻撃力1.5倍・ノックバックされない",
+            description = "HPを払い、しばらく攻撃力1.3倍・ノックバックされない（Lv5 で 1.45倍）",   // 2026-11-14 1.5→1.3
             rarity = 1, cost = 10, hpCost = 0.15f, cooldown = Same(25), mp = Mp(0),
             duration = Up(1, 1.2f),
             enemy = "熊", trigger = SkillTriggerType.HPThreshold, hpThreshold = 0.5f, rate = 1, steal = 0.1f },   // 2026-11-13 0.2→0.1
