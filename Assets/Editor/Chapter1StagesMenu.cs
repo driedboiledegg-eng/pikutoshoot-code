@@ -15,9 +15,14 @@ using UnityEngine;
 // 何度実行してもよい：
 //   ・地面・地上物のセットは素材だけ入れ直し、Inspector で変えた数値は残す
 //   ・ステージの地面・地上物・決まった配置は毎回入れ直す
-//   ・Wave は、まだ1つも無いステージにだけ作る（調整した Wave は消さない）
-// 【仮】敵：動物・漁師・狩人の絵がまだ無いので、今ある敵で代わりにしている
-//   動物（弱）→ 名もなき民、動物（強）→ 突撃兵（漁師・狩人は 2026-10-21 に本物を作った）
+//   ・Wave は、まだ1つも無いステージにだけ作る（調整した Wave は消さない）。
+//     「Tools/ストーリー/1章の Wave を作り直す（敵の出方・数の見直し）」は 12 ステージの Wave と敵の倍率を、ここに書いた物で上書きする
+//
+// ★ 2026-11-14 敵の出方と数を見直した（1章のスキルを作り直して、かなり易しくなったため。docs/CHAPTER1_ASSETS.md「12ステージの構成」）
+//   ・同じ種類が固まって出ないよう、Wave の敵は種類を回しながら順に出す（Mix。名もなき民だけ 3 体の組）
+//   ・その場所にいておかしくない敵だけを混ぜる：村の中に猪・狐・狼・熊は出さない（鴉は畑・薪の山に来る）。森には狩人・木こり
+//   ・手に入りにくかった物を持つ敵を増やす：羊飼い（投石紐）5・6・9、見張り番（投石器）4・7・9、占い師（星降り）6・7・9、聖職者（祈りの灯）7・8
+//   ・数は 1 ステージ 15〜27 体（前は 11〜21）。攻撃の倍率を +0.1。HP の倍率はそのまま
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter1StagesMenu
 {
@@ -30,6 +35,17 @@ public static class Chapter1StagesMenu
 
     [MenuItem("Tools/ストーリー/1章の12ステージを作成")]
     static void Create() => Build();
+
+    // ★ 2026-11-14 Wave（敵の出方・数）と敵の倍率を、このファイルの物で作り直す
+    [MenuItem("Tools/ストーリー/1章の Wave を作り直す（敵の出方・数の見直し）")]
+    static void RebuildWaves()
+    {
+        rebuildWaves = true;
+        try { Build(); }
+        finally { rebuildWaves = false; }
+        Debug.Log("1章の 12 ステージの Wave を作り直しました（敵の出方・数・攻撃の倍率。docs/CHAPTER1_ASSETS.md「12ステージの構成」）");
+    }
+    static bool rebuildWaves;
 
     internal static void Build()
     {
@@ -107,10 +123,11 @@ public static class Chapter1StagesMenu
         Tune(oGate, "tree_broadleaf", 2.0f, 1.4f, 0f);
         Tune(oGate, "tree_dead", 1.0f, 1.4f, 0f);
 
-        // ━━━ 敵（【仮】の代わりは上の説明のとおり）━━━
+        // ━━━ 敵 ━━━
         GameObject people = Enemy("名もなき民");
         GameObject spear = Enemy("見回り兵_槍");
         GameObject bow = Enemy("見回り兵_弓");
+        GameObject shield = EnemyOrNull("盾兵") ?? spear;                 // 0章の盾兵（板盾）
         GameObject farmer = Enemy("農民");
         GameObject woodcutter = Enemy("木こり");
         GameObject teller = Enemy("占い師");
@@ -118,22 +135,26 @@ public static class Chapter1StagesMenu
         GameObject gatekeeper = Enemy("村の門番");
         GameObject chief = Enemy("村長");
         GameObject beastmaster = Enemy("魔族の動物使い");
-        GameObject animal = people;            // 【仮】動物（弱）
-        GameObject beast = EnemyOrNull("熊") ?? people;    // 動物（強）。2026-10-23 部品の動きの前の敵（突撃兵）は消した
-        // 漁師・狩人（2026-10-21、部品の見た目と一緒に作った。「Tools/敵/部品の見た目をすべて取り込む」）。無ければ仮の代わり
-        GameObject herder = EnemyOrNull("農民") ?? people;   // 2026-10-23 部品の動きの前の敵（牧夫）は消した
-        GameObject fisher = EnemyOrNull("漁師") ?? herder;
+        GameObject fisher = EnemyOrNull("漁師") ?? farmer;
         GameObject hunter = EnemyOrNull("狩人") ?? bow;
-        GameObject girl = EnemyOrNull(EnemyPartsMenu.SickleGirl) ?? people;   // 2026-10-25 草刈りの娘（Tools/敵/草刈りの娘を作る）
+        GameObject girl = EnemyOrNull(EnemyPartsMenu.SickleGirl) ?? people;   // 草刈りの娘
+        GameObject shepherd = EnemyOrNull("羊飼い") ?? farmer;             // 投石紐（2026-11-10）
+        GameObject watchman = EnemyOrNull("見張り番") ?? spear;            // 投石器（2026-11-10）
+        // 動物（2026-10-21〜。無ければ名もなき民・熊で代わり）
+        GameObject fox = EnemyOrNull("狐") ?? people, boar = EnemyOrNull("猪") ?? people,
+                   crow = EnemyOrNull("鴉") ?? people, hare = EnemyOrNull("野うさぎ") ?? people;
+        GameObject bear = EnemyOrNull("熊") ?? people, wolf = EnemyOrNull("狼") ?? bear;
 
         // ━━━ ステージ ━━━
+        //   数の目安：1 ステージ 15〜27 体。中ボス・ボスの Wave は少なめにして増援で埋める
+        //   倍率（HP・攻撃）：MASTER_PLAN「敵の強さの伸び方」。2026-11-14 攻撃を +0.1
         List<StageData> stages = new List<StageData>
         {
-            Stage(1, "砂浜", "打ち上げられた砂浜。見回りの兵がうろついている。", gBeach, oBeach, new Vector2(0.13f, 0.17f), st =>
+            Stage(1, "砂浜", "打ち上げられた砂浜。見回りの兵がうろついている。", gBeach, oBeach, new Vector2(0.13f, 0.17f), 1.4f, 1.3f, st =>
             {
-                Wave(st, "波打ち際", 2.6f, 0.45f, (people, 2));
-                Wave(st, "見回り", 2.4f, 0.45f, (people, 2), (spear, 1));
-                Wave(st, "弓の見回り", 2.3f, 0.5f, (people, 2), (bow, 1));
+                Wave(st, "波打ち際", 2.6f, 0.45f, (people, 3), (fisher, 1));
+                Wave(st, "見回り", 2.4f, 0.45f, (people, 3), (spear, 1), (bow, 1));
+                Wave(st, "弓の見回り", 2.3f, 0.5f, (people, 3), (bow, 1), (spear, 1), (fisher, 1));
             }, st =>
             {
                 Piece(st, $"{beach}/beach_boat_00.png", 2.9f, 1.2f);
@@ -141,24 +162,24 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{beach}/beach_pier_00.png", -2.0f, 3.6f);
                 Piece(st, $"{beach}/beach_net_00.png", -2.6f, -1.6f, true);
             }),
-            Stage(2, "荒れた森", "人の手が入っていない森。獣の気配がする。", gWild, oWild, new Vector2(0.24f, 0.30f), st =>
+            Stage(2, "荒れた森", "人の手が入っていない森。獣の気配がする。", gWild, oWild, new Vector2(0.24f, 0.30f), 1.6f, 1.38f, st =>
             {
-                Wave(st, "下草の中【仮：動物】", 2.6f, 0.45f, (animal, 3));
-                Wave(st, "獣道【仮：動物】", 2.4f, 0.5f, (animal, 3));
-                Wave(st, "巣穴【仮：動物】", 2.2f, 0.5f, (animal, 4));
+                Wave(st, "下草の中", 2.5f, 0.45f, (hare, 3), (fox, 2));
+                Wave(st, "獣道", 2.3f, 0.5f, (fox, 2), (boar, 2), (crow, 2));
+                Wave(st, "巣穴", 2.2f, 0.5f, (boar, 2), (hare, 2), (crow, 2), (hunter, 1));
             }),
-            Stage(3, "けもの道", "獣が踏み固めた細い道。", gWild, oWild, new Vector2(0.36f, 0.42f), st =>
+            Stage(3, "けもの道", "獣が踏み固めた細い道。", gWild, oWild, new Vector2(0.36f, 0.42f), 1.85f, 1.46f, st =>
             {
-                Wave(st, "いばら【仮：動物】", 2.4f, 0.45f, (animal, 3));
-                Wave(st, "倒木【仮：動物】", 2.2f, 0.5f, (animal, 4));
-                Wave(st, "群れ【仮：動物】", 2.1f, 0.5f, (animal, 5));
+                Wave(st, "いばら", 2.4f, 0.45f, (crow, 3), (fox, 2), (hare, 2));
+                Wave(st, "倒木", 2.2f, 0.5f, (boar, 3), (fox, 2), (woodcutter, 1));
+                Wave(st, "群れ", 2.1f, 0.5f, (wolf, 1), (boar, 2), (crow, 2), (hare, 2), (hunter, 1));
             }),
-            Stage(4, "村の大門", "森を抜けると、丸太の柵と大きな門。門番が守っている。", gGate, oGate, new Vector2(0.50f, 0.63f), st =>
+            Stage(4, "村の大門", "森を抜けると、丸太の柵と大きな門。門番が守っている。", gGate, oGate, new Vector2(0.50f, 0.63f), 2.1f, 1.55f, st =>
             {
-                Wave(st, "森の外れ【仮：動物】", 2.4f, 0.45f, (animal, 3));
-                Wave(st, "柵の前", 2.3f, 0.45f, (people, 2), (spear, 1));
-                WaveData boss = Wave(st, "門番", 2f, 0.4f, (gatekeeper, 1), (people, 2), (spear, 1));
-                Reinforce(boss, 9f, 2, 8f, people);
+                Wave(st, "森の外れ", 2.4f, 0.45f, (boar, 2), (fox, 2), (crow, 2));
+                Wave(st, "柵の前", 2.3f, 0.45f, (people, 3), (spear, 1), (bow, 1), (shield, 1), (watchman, 2));
+                WaveData boss = Wave(st, "門番", 2f, 0.4f, (gatekeeper, 1), (spear, 1), (shield, 1), (watchman, 1));
+                Reinforce(boss, 9f, 2, 8f, people, spear);
             }, st =>
             {
                 // 少し進むと、正面に大門。左右は丸太の柵と見張り台
@@ -169,66 +190,66 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{village}/brazier_00.png", -1.9f, 8.2f);
                 Piece(st, $"{village}/brazier_00.png", 1.9f, 8.2f, true);
             }),
-            Stage(5, "村の畑", "門の内側に広がる畑。", gFarm, oFarm, new Vector2(0.58f, 0.55f), st =>
+            Stage(5, "村の畑", "門の内側に広がる畑。", gFarm, oFarm, new Vector2(0.58f, 0.55f), 2.4f, 1.65f, st =>
             {
-                Wave(st, "畝の間", 2.5f, 0.45f, (people, 2), (farmer, 1));
-                Wave(st, "あぜ道【仮：漁師】", 2.3f, 0.5f, (people, 2), (fisher, 1), (girl, 2));
-                Wave(st, "干し草", 2.2f, 0.5f, (people, 2), (farmer, 1), (fisher, 1), (girl, 2));
+                Wave(st, "畝の間", 2.5f, 0.45f, (people, 3), (farmer, 2), (crow, 2));
+                Wave(st, "あぜ道", 2.3f, 0.5f, (people, 2), (girl, 2), (shepherd, 1), (farmer, 1));
+                Wave(st, "干し草", 2.2f, 0.5f, (people, 3), (farmer, 1), (fisher, 1), (girl, 2), (shepherd, 2));
             }, st =>
             {
                 Piece(st, $"{village}/scarecrow_00.png", 1.8f, 2.2f);
             }),
-            Stage(6, "市の立つ広場", "屋台が並ぶ、村の広場。", gVillage, oPlaza, new Vector2(0.42f, 0.74f), st =>
+            Stage(6, "市の立つ広場", "屋台が並ぶ、村の広場。", gVillage, oPlaza, new Vector2(0.42f, 0.74f), 2.75f, 1.75f, st =>
             {
-                Wave(st, "屋台", 2.4f, 0.45f, (people, 3), (farmer, 1));
-                Wave(st, "井戸端【仮：漁師】", 2.3f, 0.5f, (people, 2), (fisher, 1));
-                Wave(st, "人だかり", 2.1f, 0.5f, (people, 3), (farmer, 1), (fisher, 1), (girl, 2));
+                Wave(st, "屋台", 2.4f, 0.45f, (people, 4), (fisher, 1), (farmer, 1), (teller, 1));
+                Wave(st, "井戸端", 2.3f, 0.5f, (people, 3), (shield, 2), (spear, 1), (girl, 1));
+                Wave(st, "人だかり", 2.1f, 0.5f, (people, 3), (fisher, 1), (farmer, 1), (shepherd, 1), (girl, 2), (teller, 1));
             }),
-            Stage(7, "村の中心", "大きな家が並ぶ、村の中心。", gVillage, oCenter, new Vector2(0.50f, 0.78f), st =>
+            Stage(7, "村の中心", "大きな家が並ぶ、村の中心。", gVillage, oCenter, new Vector2(0.50f, 0.78f), 3.1f, 1.85f, st =>
             {
-                Wave(st, "薪の山", 2.4f, 0.45f, (people, 3), (woodcutter, 1));
-                Wave(st, "物干し【仮：狩人】", 2.2f, 0.5f, (people, 2), (hunter, 1));
-                Wave(st, "家並み", 2.1f, 0.5f, (people, 2), (woodcutter, 1), (hunter, 1));
+                Wave(st, "薪の山", 2.4f, 0.45f, (people, 3), (woodcutter, 2), (crow, 2));
+                Wave(st, "物干し", 2.2f, 0.5f, (people, 3), (hunter, 1), (watchman, 1), (shield, 1));
+                Wave(st, "家並み", 2.1f, 0.5f, (people, 3), (woodcutter, 1), (hunter, 1), (teller, 1), (spear, 1), (cleric, 1));
             }),
-            Stage(8, "村長の家の前", "教会と村長の家。村長と聖職者が待っている。", gVillage, oCenter, new Vector2(0.55f, 0.88f), st =>
+            Stage(8, "村長の家の前", "教会と村長の家。村長と聖職者が待っている。", gVillage, oCenter, new Vector2(0.55f, 0.88f), 3.5f, 1.95f, st =>
             {
-                Wave(st, "教会の前", 2.4f, 0.45f, (people, 3));
-                Wave(st, "村の衆", 2.2f, 0.5f, (people, 2), (farmer, 1));
-                WaveData boss = Wave(st, "村長と聖職者", 2f, 0.4f, (chief, 1), (cleric, 1), (people, 2), (farmer, 1));
-                Reinforce(boss, 9f, 2, 8f, people, farmer);
+                Wave(st, "教会の前", 2.4f, 0.45f, (people, 4), (cleric, 1), (shield, 1));
+                Wave(st, "村の衆", 2.2f, 0.5f, (people, 3), (farmer, 2), (woodcutter, 1), (bow, 1));
+                WaveData boss = Wave(st, "村長と聖職者", 2f, 0.4f, (chief, 1), (cleric, 1), (people, 2), (shield, 1));
+                Reinforce(boss, 9f, 2, 8f, people, farmer, spear);
             }, st =>
             {
                 Piece(st, $"{village}/church_00.png", -4.0f, 3.5f);
                 Piece(st, $"{village}/chief_house_00.png", 4.5f, 7.5f);
                 Piece(st, $"{village}/well2_00.png", 2.0f, 2.0f);
             }),
-            Stage(9, "森へ続く道", "村の裏から、深い森へ続く土の道。", gRoad, oRoad, new Vector2(0.70f, 0.66f), st =>
+            Stage(9, "森へ続く道", "村の裏から、深い森へ続く土の道。", gRoad, oRoad, new Vector2(0.70f, 0.66f), 3.9f, 2.05f, st =>
             {
-                Wave(st, "村の外れ", 2.5f, 0.45f, (people, 3));
-                Wave(st, "荷車", 2.3f, 0.5f, (people, 2), (farmer, 1));
-                Wave(st, "占い師", 2.1f, 0.5f, (people, 2), (teller, 1), (farmer, 1));
+                Wave(st, "村の外れ", 2.5f, 0.45f, (people, 3), (shield, 1), (watchman, 2), (shepherd, 1));
+                Wave(st, "荷車", 2.3f, 0.5f, (people, 3), (farmer, 2), (woodcutter, 1), (crow, 2));
+                Wave(st, "占い師", 2.1f, 0.5f, (people, 2), (teller, 2), (farmer, 1), (hunter, 1), (fox, 2));
             }, st =>
             {
                 Piece(st, $"{road}/road_signpost_00.png", 1.7f, 2.0f);
             }),
-            Stage(10, "深い森", "日の光が届かない森。大きな獣が棲む。", gDeep, oDeep, new Vector2(0.78f, 0.50f), st =>
+            Stage(10, "深い森", "日の光が届かない森。大きな獣が棲む。", gDeep, oDeep, new Vector2(0.78f, 0.50f), 4.3f, 2.15f, st =>
             {
-                Wave(st, "苔の道【仮：動物（強）】", 2.6f, 0.45f, (beast, 2), (animal, 2));
-                Wave(st, "大きな根【仮：動物（強）】", 2.4f, 0.5f, (beast, 3));
-                Wave(st, "獣の骨【仮：動物（強）】", 2.2f, 0.5f, (beast, 3), (animal, 2));
+                Wave(st, "苔の道", 2.5f, 0.45f, (wolf, 2), (boar, 2), (fox, 2), (crow, 2));
+                Wave(st, "大きな根", 2.3f, 0.5f, (wolf, 3), (hunter, 1), (hare, 2));
+                Wave(st, "獣の骨", 2.2f, 0.5f, (bear, 2), (boar, 2), (wolf, 1), (crow, 2));
             }),
-            Stage(11, "森の奥深く", "獣の声が近い。", gDeep, oDeep, new Vector2(0.76f, 0.34f), st =>
+            Stage(11, "森の奥深く", "獣の声が近い。", gDeep, oDeep, new Vector2(0.76f, 0.34f), 4.7f, 2.25f, st =>
             {
-                Wave(st, "毒キノコ【仮：動物（強）】", 2.5f, 0.45f, (beast, 3));
-                Wave(st, "爪痕【仮：動物（強）】", 2.3f, 0.5f, (beast, 3), (animal, 2));
-                Wave(st, "群れ【仮：動物（強）】", 2.1f, 0.5f, (beast, 4));
+                Wave(st, "毒キノコ", 2.4f, 0.45f, (wolf, 3), (crow, 3), (fox, 2));
+                Wave(st, "爪痕", 2.3f, 0.5f, (boar, 3), (wolf, 2), (bear, 1), (hare, 2));
+                Wave(st, "群れ", 2.1f, 0.5f, (bear, 2), (wolf, 3), (crow, 2));
             }),
-            Stage(12, "獣のねぐら", "骨が積み上がった洞窟の前。獣使いが待っている。", gDeep, oLair, new Vector2(0.84f, 0.18f), st =>
+            Stage(12, "獣のねぐら", "骨が積み上がった洞窟の前。獣使いが待っている。", gDeep, oLair, new Vector2(0.84f, 0.18f), 5.0f, 2.0f, st =>
             {
-                Wave(st, "ねぐらの前【仮：動物（強）】", 2.4f, 0.45f, (beast, 3));
-                Wave(st, "骨の山【仮：動物（強）】", 2.2f, 0.5f, (beast, 2), (animal, 2));
-                WaveData boss = Wave(st, "獣使い", 2f, 0.4f, (beastmaster, 1), (beast, 2), (animal, 2));
-                Reinforce(boss, 9f, 2, 8f, animal, beast);
+                Wave(st, "ねぐらの前", 2.4f, 0.45f, (wolf, 3), (boar, 2), (crow, 2));
+                Wave(st, "骨の山", 2.2f, 0.5f, (bear, 1), (wolf, 2), (boar, 2), (fox, 2));
+                WaveData boss = Wave(st, "獣使い", 2f, 0.4f, (beastmaster, 1), (bear, 1), (wolf, 1));
+                Reinforce(boss, 9f, 2, 8f, boar, crow, wolf);
             }, st =>
             {
                 Piece(st, $"{deep}/deep_bone_pile_00.png", -2.6f, 4.5f);
@@ -237,76 +258,6 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{deep}/deep_carcass_00.png", -2.4f, 11.0f, true);
             }),
         };
-
-        // 作ってあった Wave の【仮】の動物を、本物に差し替える（2026-10-21）
-        //   弱い動物（②〜④の【仮：動物】の名もなき民）→ 狐・猪を Wave ごとに交互
-        //   強い動物（⑩〜⑫の突撃兵）→ 狼（3つ目の Wave ごとに熊）。そこに混ざる弱い動物は猪
-        GameObject fox = EnemyOrNull("狐"), boar = EnemyOrNull("猪"), wolf = EnemyOrNull("狼"), bear = EnemyOrNull("熊");
-        for (int i = 0; i < stages.Count; i++)
-        {
-            StageData stage = stages[i];
-            bool changed = false;
-            for (int k = 0; k < stage.waves.Count; k++)
-            {
-                WaveData wave = stage.waves[k];
-                if (i >= 1 && i <= 3 && wave.waveName.Contains("【仮：動物】") && fox != null && boar != null)
-                    changed |= Swap(wave, people, k % 2 == 0 ? fox : boar, "【仮：動物】");
-                if (i >= 9 && i <= 11 && wolf != null && bear != null)
-                {
-                    bool tagged = wave.waveName.Contains("【仮：動物（強）】");
-                    if (tagged && boar != null) changed |= Swap(wave, people, boar, "");
-                    if (tagged || wave.waveName == "獣使い")
-                        changed |= Swap(wave, beast, k % 3 == 2 ? bear : wolf, "【仮：動物（強）】");
-                }
-            }
-            if (!changed) continue;
-            stage.enemies.Clear();
-            Chapter0SetupMenu.FillEnemyList(stage);
-            EditorUtility.SetDirty(stage);
-        }
-
-        // ②〜④の弱い動物は、狐 → 猪 → 鴉 → 野うさぎ を Wave ごとに順に（鴉・野うさぎがあれば）
-        GameObject crow = EnemyOrNull("鴉"), hare = EnemyOrNull("野うさぎ");
-        if (fox != null && boar != null && crow != null && hare != null)
-        {
-            GameObject[] weak = { fox, boar, crow, hare };
-            for (int i = 1; i <= 3 && i < stages.Count; i++)
-            {
-                StageData stage = stages[i];
-                bool changed = false;
-                for (int k = 0; k < stage.waves.Count; k++)
-                {
-                    GameObject want = weak[(i * 3 + k) % weak.Length];
-                    foreach (EnemySpawnEntry e in stage.waves[k].enemyEntries)
-                        if (System.Array.IndexOf(weak, e.enemyPrefab) >= 0 && e.enemyPrefab != want)
-                        {
-                            e.enemyPrefab = want;
-                            changed = true;
-                        }
-                }
-                if (!changed) continue;
-                stage.enemies.Clear();
-                Chapter0SetupMenu.FillEnemyList(stage);
-                EditorUtility.SetDirty(stage);
-            }
-        }
-
-        // 作ってあった Wave の【仮】の漁師（⑤⑥の牧夫）・狩人（⑦の見回り兵・弓）を、本物に差し替える
-        //   （①の見回り兵・弓は本物の見回り兵なので、そのまま）
-        for (int i = 0; i < stages.Count; i++)
-        {
-            StageData stage = stages[i];
-            bool changed = false;
-            foreach (WaveData wave in stage.waves)
-            {
-                if ((i == 4 || i == 5) && fisher != herder) changed |= Swap(wave, herder, fisher, "【仮：漁師】");
-                if (i == 6 && hunter != bow) changed |= Swap(wave, bow, hunter, "【仮：狩人】");
-            }
-            if (!changed) continue;
-            stage.enemies.Clear();
-            Chapter0SetupMenu.FillEnemyList(stage);
-            EditorUtility.SetDirty(stage);
-        }
 
         // ★ 2026-11-10 後から足した敵（羊飼い・見張り番）。Prefab があれば同じ Wave に入れる
         Chapter1NewEnemiesMenu.AddToWaves(stages);
@@ -376,7 +327,8 @@ public static class Chapter1StagesMenu
 
     // ━━━ ステージ ━━━
     static StageData Stage(int number, string name, string description, GroundLayerSet ground, GroundObjectSet objects,
-                           Vector2 mapPosition, System.Action<StageData> fillWaves, System.Action<StageData> setPieces = null)
+                           Vector2 mapPosition, float hpScale, float powerScale,
+                           System.Action<StageData> fillWaves, System.Action<StageData> setPieces = null)
     {
         string path = $"{StageFolder}/C1_Stage{number:00}_Data.asset";
         StageData stage = AssetDatabase.LoadAssetAtPath<StageData>(path);
@@ -416,8 +368,12 @@ public static class Chapter1StagesMenu
         stage.setPieces.Clear();
         setPieces?.Invoke(stage);
 
-        if (stage.waves.Count == 0)
+        // 敵の倍率は、新しく作る時と「Wave を作り直す」時だけ入れる（Inspector で調整した値を、ステージの作成で戻さない）
+        if (isNew || rebuildWaves) { stage.enemyHpScale = hpScale; stage.enemyPowerScale = powerScale; }
+
+        if (stage.waves.Count == 0 || rebuildWaves)
         {
+            stage.waves.Clear();
             stage.enemies.Clear();
             fillWaves(stage);
             Chapter0SetupMenu.FillEnemyList(stage);
@@ -430,10 +386,39 @@ public static class Chapter1StagesMenu
 
     static WaveData Wave(StageData stage, string name, float interval, float scroll, params (GameObject, int)[] entries)
     {
-        WaveData w = Chapter0SetupMenu.NewWave(name, interval, scroll, false, entries);
+        WaveData w = Chapter0SetupMenu.NewWave(name, interval, scroll, false, Mix(entries));
         stage.waves.Add(w);
         return w;
     }
+
+    // ★ 2026-11-14 敵は書いた順に出る（A×3, B×2 → A,A,A,B,B）ので、同じ種類が固まらないよう種類を回しながら並べ直す
+    //   武器もスキルも持たない敵（名もなき民）は 3 体の組で出る（EnemySpawner の PackSize）ので 3 体ずつ、ほかは 1 体ずつ取る。
+    //   先頭の敵（ボス）は先頭のまま。StageData の一覧（FillEnemyList）は名前でまとめるので、同じ敵が何度出てきてもよい
+    static (GameObject, int)[] Mix(params (GameObject prefab, int count)[] entries)
+    {
+        List<(GameObject, int)> result = new List<(GameObject, int)>();
+        int[] left = new int[entries.Length];
+        for (int i = 0; i < entries.Length; i++) left[i] = entries[i].count;
+        bool any = true;
+        while (any)
+        {
+            any = false;
+            for (int i = 0; i < entries.Length; i++)
+            {
+                if (left[i] <= 0 || entries[i].prefab == null) continue;
+                int take = Mathf.Min(left[i], Unarmed(entries[i].prefab) ? 3 : 1);
+                result.Add((entries[i].prefab, take));
+                left[i] -= take;
+                any = true;
+            }
+        }
+        return result.ToArray();
+    }
+
+    static bool Unarmed(GameObject prefab) =>
+        prefab.GetComponentInChildren<EnemyWeapon>(true) == null
+        && prefab.GetComponentInChildren<EnemyMeleeWeapon>(true) == null
+        && prefab.GetComponent<EnemySkillController>() == null;
 
     // 増援（2026-11-02）：ボスの Wave の間、弱い敵が出続ける
     static void Reinforce(WaveData wave, float interval, int max, float delay, params GameObject[] enemies)
@@ -453,16 +438,6 @@ public static class Chapter1StagesMenu
             return;
         }
         stage.setPieces.Add(new StageSetPiece { sprite = sprite, position = new Vector2(x, y), flipX = flip });
-    }
-
-    static bool Swap(WaveData wave, GameObject from, GameObject to, string tag)
-    {
-        bool hasTag = !string.IsNullOrEmpty(tag) && wave.waveName.Contains(tag);
-        bool changed = hasTag;
-        foreach (EnemySpawnEntry e in wave.enemyEntries)
-            if (e.enemyPrefab == from) { e.enemyPrefab = to; changed = true; }
-        if (hasTag) wave.waveName = wave.waveName.Replace(tag, "");   // 空の印で Replace すると例外になる
-        return changed;
     }
 
     static GameObject EnemyOrNull(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{name}.prefab");
