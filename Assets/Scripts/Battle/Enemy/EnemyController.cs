@@ -569,7 +569,8 @@ public class EnemyController : MonoBehaviour
         if (st != null)
         {
             if (st.Invincible) return;   // ★ 2026-10-29 不倒の角の無敵
-            if (st.TryDodge()) return;
+            damage = st.TryDodge(damage, maxHP);   // ★ 2026-11-14 脱兎：まるごとよける／消せる量だけ減らす
+            if (damage <= 0f) return;
             damage *= st.DamageTakenMul;
             if (st.TryRedirect(damage)) return;
             if (sourceElement == WeaponElement.Magic) damage *= st.MagicTakenMul;   // ★ 2026-10-28 樹の帳

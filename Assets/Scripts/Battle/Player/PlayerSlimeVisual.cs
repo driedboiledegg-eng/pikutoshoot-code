@@ -100,6 +100,11 @@ public class PlayerSlimeVisual : MonoBehaviour
     public Mood GetMood(object key) { foreach (var m in moods) if (m.key == key) return m.mood; return null; }
     // 結晶が一度光る（魂が戻った時など。strength 1 で攻撃を受けた時と同じ白さ）
     public void FlashCrystal(float strength = 0.8f) { hitFlash = Mathf.Max(hitFlash, strength); }
+    // 結晶の絵（残像を作る時に写す）
+    public SpriteRenderer BodyRenderer => bodyRenderer;
+    // 結晶が少し揺れる（amount：ドット、seconds：秒）
+    float shakeAmount, shakeUntil;
+    public void Shake(float amount, float seconds) { shakeAmount = amount; shakeUntil = Time.time + seconds; }
     // 魂の火が一瞬ぼっと燃え上がる
     float swell;
     public void Swell(float amount = 0.6f) { swell = Mathf.Max(swell, amount); }
@@ -206,6 +211,9 @@ public class PlayerSlimeVisual : MonoBehaviour
             redrawTimer = 1f / Mathf.Max(framesPerSecond, 1f);
             Redraw();
         }
+        // ★ 2026-11-14 揺れ（脱兎の軽減など）
+        Vector3 shake = Time.time < shakeUntil ? new Vector3(Mathf.Round(Random.Range(-shakeAmount, shakeAmount)), Mathf.Round(Random.Range(-shakeAmount, shakeAmount) * 0.5f), 0f) / PixelsPerUnit : Vector3.zero;
+        visual.localPosition = shake / Mathf.Max(parentScale, 0.0001f);
     }
 
     // ━━━ 描く ━━━

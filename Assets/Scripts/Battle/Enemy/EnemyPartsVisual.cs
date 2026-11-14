@@ -92,6 +92,13 @@ public class EnemyPartsVisual : MonoBehaviour
     // ★ 動物か（四つ足・鳥・うさぎ）。魔物使いのスキル（獣語り・身代わりの群れ）が使う
     public bool IsBeast => isAnimal || isBird || isHopper;
 
+    // ★ 2026-11-14 うさぎの耳：1 でぴんと立つ、-1 で寝る、0 でふつう（脱兎：よけを持っている間は立ち、よけた後は寝る）
+    [HideInInspector] public float earPerk;
+    public IEnumerable<SpriteRenderer> PartsOf(Role role)
+    {
+        foreach (Live l in live) if (l.renderer != null && l.part.role == role) yield return l.renderer;
+    }
+
     // ★ 2026-11-14 その絵の部品の役目（分身が尻尾を薄くするのに使う。部品でなければ Body）
     public Role RoleOf(SpriteRenderer sr)
     {
@@ -755,6 +762,8 @@ public class EnemyPartsVisual : MonoBehaviour
             {
                 // 付け根（絵の下端＝ピボット）を中心に、外へ倒す
                 float angle = 6f + 14f * h + Mathf.Sin(t * 4f + (left ? 0f : 1.3f) + seed) * 4f;
+                if (earPerk > 0f) angle = Mathf.Lerp(angle, 1f + Mathf.Sin(t * 6f) * 1.5f, earPerk);          // ぴんと立つ
+                else if (earPerk < 0f) angle = Mathf.Lerp(angle, 70f + Mathf.Sin(t * 2f) * 3f, -earPerk);    // 寝る
                 tr.localRotation = Quaternion.Euler(0f, 0f, left ? angle : -angle);
                 tr.localPosition = goal + new Vector3(0f, lift, 0f);
                 break;

@@ -106,8 +106,9 @@ public static class Chapter1SkillsMenu
             enemy = "鴉", enemyCooldown = 8, rate = 1, firstUse = 2 },
 
         new Def { type = SkillType.HareDodge, file = "HareDodge", name = "脱兎", component = typeof(HareDodgeSkill),
-            description = "一定時間ごとに「よけ」がたまる。次に受ける攻撃を1回よける",
-            rarity = 0, cost = 6, cooldown = new float[] { 20, 19, 16, 15, 14 }, mp = Mp(0),
+            description = "MPを払って「よけ」をためる。大きめの攻撃を受けると反応し、最大HPの一定量までのダメージを消す（小さい攻撃はまるごとよける）",
+            // ★ 2026-11-14 作り直し（§4-5 型B）：コスト 4。MP はためる時に払う。消せる量は HareDodgeSkill の表。持てるよけは全部で 2 つまで
+            rarity = 0, cost = 4, cooldown = new float[] { 20, 18, 18, 16, 14 }, mp = new[] { 10, 9, 9, 8, 7 },
             enemy = "野うさぎ", enemyCooldown = 20, rate = 1, firstUse = 0 },
 
         // ─── 魔物使い（ボス）：5つとも奪える（1回倒して奪えるのは1つ。まだ持っていない物が優先）───

@@ -201,19 +201,37 @@ public class SkillStatus : MonoBehaviour
     public bool Redirecting => redirect != null && Time.time < redirectUntil;
     public bool TryRedirect(float damage) => Redirecting && redirect(damage);
 
-    public void AddDodge(int max = 1) => dodgeCharges = Mathf.Min(max, dodgeCharges + 1);
+    // ★ 2026-11-14 脱兎（§4-5）：よけは「最大 HP の threshold 以上の攻撃」に反応し、最大 HP の capRatio までのダメージを消す。
+    //   それより小さい攻撃はまるごとよけ、大きい攻撃は消せる量だけ減らして残りを受ける。capRatio 1・threshold 0 なら今まで通り（2章の命の種・祝福）
+    float dodgeCapRatio = 1f, dodgeThreshold = 0f;
+    public float DodgeCapRatio => dodgeCapRatio;
+    public bool LastDodgeFull { get; private set; } = true;
+    public float LastDodgeAbsorbed { get; private set; }
+    public void AddDodge(int max = 1, float capRatio = 1f, float threshold = 0f)
+    {
+        dodgeCharges = Mathf.Min(max, dodgeCharges + 1);
+        dodgeCapRatio = capRatio; dodgeThreshold = threshold;
+    }
 
-    // 攻撃を受けた時に呼ぶ。よけたら true
+    // 攻撃を受けた時に呼ぶ。よけたら true（残りのダメージ 0）
     // 何回目のよけか（脱兎を何個も付けた時、どの脱兎がこのよけを使ったかを1つに決めるため）
     public int DodgeSerial { get; private set; }
 
-    public bool TryDodge()
+    public bool TryDodge() => TryDodge(float.MaxValue, 1f) <= 0f;
+
+    // 残りのダメージを返す（よけなかった時は damage のまま）
+    public float TryDodge(float damage, float maxHP)
     {
-        if (dodgeCharges <= 0) return false;
+        if (dodgeCharges <= 0 || damage <= 0f) return damage;
+        if (damage < maxHP * dodgeThreshold) return damage;   // 小さすぎる攻撃には反応しない
         dodgeCharges--;
         DodgeSerial++;
+        float cap = maxHP * dodgeCapRatio;
+        float left = damage <= cap ? 0f : damage - cap;
+        LastDodgeFull = left <= 0f;
+        LastDodgeAbsorbed = damage - left;
         OnDodged?.Invoke();
-        return true;
+        return left;
     }
 
     void Update()

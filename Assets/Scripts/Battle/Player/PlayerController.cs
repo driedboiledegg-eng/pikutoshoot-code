@@ -181,7 +181,8 @@ public class PlayerController : MonoBehaviour
         if (st != null)
         {
             if (st.Invincible) return;            // ★ 2026-10-29 不倒の角の無敵
-            if (st.TryDodge()) return;
+            damage = st.TryDodge(damage, maxHP);   // ★ 2026-11-14 脱兎：まるごとよける／消せる量だけ減らす
+            if (damage <= 0f) return;
             damage *= st.DamageTakenMul;
             if (st.TryRedirect(damage)) return; // ★ 身代わりの群れ：仲間・分身が代わりに受ける
             damage = st.AbsorbShield(damage);   // ★ 2026-10-29 泡の守りのシールド
