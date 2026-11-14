@@ -135,11 +135,15 @@ public class SkillDecoy : MonoBehaviour
             g.sortingOrder = srcGroup.sortingOrder;
         }
         EnemyPartsVisual parts = source.GetComponent<EnemyPartsVisual>();
+        // ★ 2026-11-14 プレイヤーは結晶の絵（SlimeVisual）だけを写す（武器の輪のルーン文字・足元の光・印は写さない）
+        PlayerSlimeVisual crystal = source.GetComponent<PlayerSlimeVisual>();
 
         List<SpriteRenderer> copies = new List<SpriteRenderer>();
         foreach (SpriteRenderer src in source.GetComponentsInChildren<SpriteRenderer>())
         {
             if (!src.enabled || src.sprite == null || !src.gameObject.activeInHierarchy) continue;
+            if (crystal != null && src != crystal.BodyRenderer) continue;
+            if (src.GetComponentInParent<OrbitRingRenderer>() != null) continue;
             if (src.GetComponentInParent<RallyGlow>() != null) continue;
             // ★ 本体だけを写す（周りを回る武器・その光・魂の火の光は写さない）
             if (src.GetComponentInParent<WeaponBase>() != null) continue;
@@ -196,8 +200,10 @@ public class SkillDecoy : MonoBehaviour
         {
             float k = Mathf.Clamp01(timer / EmergeTime);
             float e = 1f - (1f - k) * (1f - k);
-            transform.position = Vector3.Lerp(emergeFrom, emergeTo, e) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.35f;
+            // 敵の写しは跳ねて飛び出す。プレイヤーの分身は本体から横へすべり出る
+            transform.position = Vector3.Lerp(emergeFrom, emergeTo, e) + (enemySide ? Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.35f : Vector3.zero);
             SetAlpha(Mathf.Lerp(1f, 0.6f, k));
+            if (!enemySide && Random.value < 0.4f) SkillFx.Burst(transform.position, 0.3f, 0.7f, new Color(1f, 1f, 1f, 0.3f), 0.3f, SkillFx.Glow);
             if (k >= 1f) emerging = false;
             return;
         }

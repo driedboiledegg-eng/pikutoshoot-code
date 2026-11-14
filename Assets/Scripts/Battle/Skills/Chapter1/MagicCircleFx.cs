@@ -15,15 +15,16 @@ public class MagicCircleFx : MonoBehaviour
     SpriteRenderer glow;
     Transform follow;
     Color color;
-    float diameter, duration, unfold, t, closeAt = -1f;
+    float diameter, duration, unfold, t, closeAt = -1f, shrinkFrom;
     bool hadFollow;
     const float FadeOut = 0.35f;
 
     // pos：中心　diameter：直径　duration：出ている時間（展開を含む）　unfold：展開にかける時間
     //   follow：付いていく相手（無ければその場）　layer：地面なら "Shadow"、体の前なら "Effect"
+    // ★ 2026-11-14 shrinkFrom：大きさを変えて現れる倍率（2 なら 2 倍の大きさで現れて、unfold の間に縮んで本来の大きさに。0 なら今まで通り広がって現れる）
     public static MagicCircleFx Spawn(Vector3 pos, float diameter, Color color, MagicCircleTextures.Style style,
                                       float duration, Transform follow = null, string layer = "Shadow", int order = 2,
-                                      float unfold = 0.45f)
+                                      float unfold = 0.45f, float shrinkFrom = 0f)
     {
         GameObject obj = new GameObject($"MagicCircle_{style}_Auto");
         obj.transform.position = new Vector3(pos.x, pos.y, 0f);
@@ -34,6 +35,7 @@ public class MagicCircleFx : MonoBehaviour
         fx.diameter = diameter;
         fx.duration = Mathf.Max(unfold + 0.1f, duration);
         fx.unfold = unfold;
+        fx.shrinkFrom = shrinkFrom;
 
         // 下に柔らかい光
         fx.glow = SkillFx.Make("Glow", SkillFx.Glow, obj.transform.position, diameter * 1.15f,
@@ -84,10 +86,10 @@ public class MagicCircleFx : MonoBehaviour
         {
             L l = layers[i];
             float k = Mathf.Clamp01((t - l.delay) / Mathf.Max(0.05f, unfold * 0.7f));
-            // くるっと回りながら、少し行き過ぎて広がる
-            float grow = EaseOutBack(k);
+            // くるっと回りながら、少し行き過ぎて広がる（shrinkFrom なら、大きく現れて縮みながら収まる）
+            float grow = shrinkFrom > 1f ? Mathf.Lerp(shrinkFrom, 1f, k * k * (3f - 2f * k)) : EaseOutBack(k);
             SkillFx.SetDiameter(l.sr, Mathf.Max(0.01f, diameter * l.size * grow * expand));
-            float spinIn = (1f - k) * 180f * (i % 2 == 0 ? -1f : 1f);
+            float spinIn = (1f - k) * (shrinkFrom > 1f ? 360f : 180f) * (i % 2 == 0 ? -1f : 1f);
             l.sr.transform.localRotation = Quaternion.Euler(0f, 0f, l.spin * t + spinIn);
             // 現れた瞬間は白く光る
             Color c = Color.Lerp(Color.white, color, Mathf.Clamp01(k * 1.5f));

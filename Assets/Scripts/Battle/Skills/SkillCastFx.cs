@@ -226,9 +226,10 @@ public static class SkillCastFx
             c = Opaque(look.color);
             Vector3 p = transform.position;
 
+            // ★ 2026-11-14 ための魔法陣：大きめ（2.4／自動 1.9）。号令と同じく、大きな魔法陣が現れて縮みながら足元に収まる
             if (!look.enemy)
-                circleFx = MagicCircleFx.Spawn(p, look.circleSize > 0f ? look.circleSize : (look.auto ? 1.5f : 1.9f), SkillFx.A(c, 0.85f), look.circle, d + 0.4f, follow,
-                    unfold: Mathf.Min(0.3f, d * 0.6f));
+                circleFx = MagicCircleFx.Spawn(p, look.circleSize > 0f ? look.circleSize : (look.auto ? 1.9f : 2.4f), SkillFx.A(c, 0.85f), look.circle, d + 0.4f, follow,
+                    unfold: Mathf.Min(0.35f, d * 0.7f), shrinkFrom: 2.2f);
             if (!look.enemy) SkillParticles.Gather(p + Vector3.up * 0.3f, c, look.auto ? 1.1f : 1.5f, d, follow);
 
             // 頭の上にスキルのアイコン（後ろに光）
@@ -242,6 +243,7 @@ public static class SkillCastFx
             {
                 case Motif.Arcane:
                 case Motif.Roar:
+                case Motif.Quiet:   // ★ 2026-11-14 光の輪（集まる輪）は全部のスキルに。色はスキルの色
                     for (int i = 0; i < (look.motif == Motif.Roar ? 3 : 2); i++) AddPart(SkillFx.Ring, i);
                     break;
                 case Motif.Rally:
@@ -338,6 +340,7 @@ public static class SkillCastFx
             {
                 case Motif.Arcane:
                 case Motif.Roar:
+                case Motif.Quiet:
                 {
                     float speed = look.motif == Motif.Roar ? 1.6f : 1f;
                     for (int i = 0; i < parts.Count; i++)

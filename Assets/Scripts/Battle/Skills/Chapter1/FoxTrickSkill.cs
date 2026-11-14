@@ -5,7 +5,7 @@ using UnityEngine;
 // ★ 狐：化かし（2026-10-22。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-1）型B「弱いけど軽い」
 //   使い手の分身（おとり）を武器の輪のすぐ外（1.6）に出す。分身は敵を引き寄せ（3.5）、攻撃を何回か耐え、消える時に周りの敵をすくませる（ボスは半分）
 //   Lv：分身 2/2/3/3/3、耐える 3/4/4/5/5、残る 5/5.5/5.5/6/6 秒、すくみ 0.6/0.6/0.8/0.8/1.0 秒。MP 14〜8・CT 14〜10（CT は分身が消えてから数える）
-//   プレイヤーの演出：青白い文字の輪（縁に狐火）→ 分身の数だけ狐火が灯って結晶の周りを回る → 葉が 1 枚落ちて白い煙 → 狐火が 1 つずつ扇の先へ弧を描いて飛ぶ → 着いた所で煙 → 分身
+//   プレイヤーの演出：青白い文字の輪（縁に狐火）→ 分身の数だけ狐火が灯って結晶の周りを回る → 葉が 1 枚落ちて白い煙 → 狐火が 1 つずつ扇の先へ弧を描いて飛び、分身が体から横へすべり出てその場所へ（2026-11-14 急に現れないように）→ 着いた所で煙
 //   敵（狐）：魔法陣なし。身を低くして落ち葉が渦を巻く（0.6 秒）→ 宙返りして落ち葉と土煙（0.4 秒）→ 写しが飛び出す。写しはどの武器でも 1 撃で消える。本物が倒れる・すくむと写しも全部消える
 public class FoxTrickSkill : DragSkillBase
 {
@@ -197,6 +197,8 @@ public class FoxTrickSkill : DragSkillBase
         {
             Vector3 to = pos + (Vector3)(SkillAimPreview.Rotate(d, offs[i]) * playerSpawnDistance);
             StartCoroutine(FlyFire(flying[i], to, life, endure, stun));
+            // 分身は本体からすべり出て、狐火が着く所へ（0.35 秒）
+            SkillDecoy.Spawn(caster, to, life, attractRadius, 0f, endure, stun, stunRadius, foxFire, leafColor, from: CasterPosition);
             yield return new WaitForSeconds(0.1f);
         }
         ClearFires();
@@ -217,7 +219,6 @@ public class FoxTrickSkill : DragSkillBase
         }
         Destroy(fire.gameObject);
         Smoke(to + Vector3.up * 0.25f, 1.1f);
-        SkillDecoy.Spawn(caster, to, life, attractRadius, 0f, endure, stun, stunRadius, foxFire, leafColor);
     }
 
     static void Smoke(Vector3 pos, float size)
