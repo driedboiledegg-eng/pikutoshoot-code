@@ -58,7 +58,9 @@ public class MagicCircleFx : MonoBehaviour
     // ★ 2026-11-14 出ている時間を延ばす（予告が延ばされた時）／一瞬ぶれて少し縮み、また広がる（妨害された印）
     public void Extend(float seconds) { if (closeAt < 0f) duration += Mathf.Max(0f, seconds); }
     public void Wobble() { wobble = WobbleTime; }
-    float wobble;
+    // ★ 2026-11-14 一瞬白く強く光る（段階が進んだ合図。幻猪）
+    public void Flash() { flash = 1f; }
+    float flash, wobble;
     const float WobbleTime = 0.3f;
 
     void Update()
@@ -91,15 +93,16 @@ public class MagicCircleFx : MonoBehaviour
             SkillFx.SetDiameter(l.sr, Mathf.Max(0.01f, diameter * l.size * grow * expand));
             float spinIn = (1f - k) * (shrinkFrom > 1f ? 360f : 180f) * (i % 2 == 0 ? -1f : 1f);
             l.sr.transform.localRotation = Quaternion.Euler(0f, 0f, l.spin * t + spinIn);
-            // 現れた瞬間は白く光る
-            Color c = Color.Lerp(Color.white, color, Mathf.Clamp01(k * 1.5f));
-            c.a = color.a * Mathf.Clamp01(k * 2f) * fade * (k >= 1f ? pulse : 1f);
+            // 現れた瞬間は白く光る（Flash でも）
+            Color c = Color.Lerp(Color.white, color, Mathf.Clamp01(k * 1.5f) * (1f - flash));
+            c.a = Mathf.Min(1f, color.a * Mathf.Clamp01(k * 2f) * fade * (k >= 1f ? pulse : 1f) + 0.3f * flash);
             l.sr.color = c;
         }
+        if (flash > 0f) flash = Mathf.Max(0f, flash - Time.deltaTime * 4f);
         if (glow != null)
         {
             float k = Mathf.Clamp01(t / unfold);
-            glow.color = SkillFx.A(color, 0.35f * k * fade * pulse);
+            glow.color = SkillFx.A(Color.Lerp(color, Color.white, flash), (0.35f + 0.4f * flash) * k * fade * pulse);
             SkillFx.SetDiameter(glow, diameter * 1.15f * expand);
         }
 

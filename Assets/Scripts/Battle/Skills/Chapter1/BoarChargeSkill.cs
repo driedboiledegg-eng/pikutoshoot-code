@@ -148,20 +148,28 @@ public class BoarChargeSkill : DragSkillBase
             // 赤い獣の魔法陣が 3 段階（外の輪 → 星形 → 芯）で現れる
             circles.Add(MagicCircleFx.Spawn(spot, phantomSize * 1.7f, Red, MagicCircleTextures.Style.Beast, duration + 1f, null, "Shadow", 3, rise));
             Vector2 toward = (Vector2)(target - spot);
-            // 猪は魔法陣の中心に（Emerge は絵の下の端を位置に合わせるので、絵の高さの半分だけ下げる）
-            SkillCastFx.Emerging e = SkillCastFx.Emerge(phantomSprite, spot + Vector3.down * (phantomSize * 0.3f), phantomSize, phantomColor, rise, toward.x < 0f,
+            // 猪は魔法陣の中心（足の線＝魔法陣の中心）から上がってくる。魔法陣の中心より下は隠れたまま
+            SkillCastFx.Emerging e = SkillCastFx.Emerge(phantomSprite, spot, phantomSize, phantomColor, rise, toward.x < 0f,
                 circle: null, reveal: SkillCastFx.Emerging.Reveal.Rise, jitter: false, layer: layer, order: order);
             if (e != null)
             {
                 e.steps = 3;
                 Vector3 sp = spot;
+                MagicCircleFx mc = circles[circles.Count - 1];
                 e.onStep = step =>
                 {
-                    // どん：土ぼこりと小さな揺れ、魂の火がゆらぐ
-                    SkillParticles.Burst(sp, new Color(0.7f, 0.6f, 0.45f, 0.8f), 8, 1.8f, 0.4f, 0.16f, -0.2f);
-                    SkillFx.Burst(sp, 0.3f, phantomSize * 1.4f, SkillFx.A(Red, 0.5f), 0.25f, null, "Shadow", 4);
-                    CameraShake.Shake(0.03f, 0.08f);
-                    if (PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.Swell(0.4f);
+                    // ★ 段階が進んだ合図（1/3 ずつ）：魔法陣が白く光る → 赤い光の柱が立つ → 段の数だけ赤い輪が広がる → 土ぼこり・揺れ・魂の火。段が進むほど強く
+                    float s = 1f + step * 0.5f;
+                    if (mc != null) mc.Flash();
+                    SkillFx.Beam(sp, sp + Vector3.up * (0.9f + 0.4f * step), SkillFx.A(Red, 0.8f), 0.25f, 0.5f);
+                    SkillFx.Beam(sp, sp + Vector3.up * (0.6f + 0.3f * step), SkillFx.A(Color.white, 0.7f), 0.15f, 0.2f);
+                    for (int r = 0; r <= step; r++)
+                        SkillFx.Burst(sp, 0.3f + r * 0.2f, phantomSize * (1.5f + r * 0.5f), SkillFx.A(Red, 0.6f), 0.3f + r * 0.08f, null, "Shadow", 4);
+                    SkillParticles.Burst(sp, new Color(0.7f, 0.6f, 0.45f, 0.8f), 6 + step * 4, 1.5f * s, 0.4f, 0.16f, -0.2f);
+                    SkillParticles.Burst(sp + Vector3.up * 0.2f, Red, 4 + step * 3, 1.8f, 0.35f, 0.08f);
+                    CameraShake.Shake(0.025f * s, 0.08f);
+                    Sound.Play(Sound.EnemyWindup, 0.4f + 0.2f * step, null, 0.05f);
+                    if (PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.Swell(0.3f * s);
                 };
                 emergings.Add(e);
             }
