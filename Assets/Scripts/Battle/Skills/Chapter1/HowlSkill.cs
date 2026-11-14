@@ -77,8 +77,9 @@ public class HowlSkill : AutoSkillBase
         SkillCastFx.Charge c = base.BeginChargeFx(duration);
         if (IsEnemyCast)
         {
-            // 仲間を強くする範囲の円を地面にはっきり（§1-10）
+            // 仲間を強くする範囲の円を地面にはっきり（§1-10）。★ 2026-11-14 吠え終わるまで立ち止まる（前と同じ）
             enemyMark = SkillFx.GroundRing(CasterPosition, enemyAllyRadius, SkillFx.A(color, 0.9f), duration + 0.4f, CasterTransform);
+            if (caster is EnemySkillCaster ec && ec.Enemy != null) ec.Enemy.PauseMovement(duration + 0.9f);
             return c;
         }
         ClearMoon();
@@ -182,16 +183,17 @@ public class HowlSkill : AutoSkillBase
         ClearMoon();
     }
 
-    // 青白い文字の輪が 0.1 秒おきに広がる（風の筋）。いちばん外の輪だけ薄くなりながら画面の外まで
+    // 青白い文字の輪が 0.08 秒おきに速く広がって消える（風の筋）。いちばん外の輪だけ薄くなりながら画面の外まで
+    //   ★ 2026-11-14 輪が何重にも残って見にくかったので、数を減らし（文字の輪 2 つまで。白い輪は無し）、広がりを速く・消えるのを早く
     IEnumerator RuneWaves(Vector3 pos, float r, int rings)
     {
         Sprite rune = MagicCircleTextures.Get(MagicCircleTextures.Style.Rune, MagicCircleTextures.Layer.Outer);
-        for (int i = 0; i < rings; i++)
+        int n = Mathf.Min(rings, 2);
+        for (int i = 0; i < n; i++)
         {
-            SkillFx.Burst(pos, 0.5f, r * 2f * (1f - i * 0.1f), SkillFx.A(color, 0.85f - i * 0.15f), 0.45f, rune, "Effect", 11);
-            SkillFx.Burst(pos, 0.4f, r * 2f * (1f - i * 0.1f), SkillFx.A(Color.white, 0.35f), 0.35f, null, "Effect", 10);
-            if (i == 0) SkillFx.Burst(pos, r * 2f, 14f, SkillFx.A(color, 0.35f), 1.1f, rune, "Effect", 9);   // 外まで広がる薄い輪
-            yield return new WaitForSeconds(0.1f);
+            SkillFx.Burst(pos, 0.5f, r * 2f * (1f - i * 0.15f), SkillFx.A(color, 0.85f - i * 0.2f), 0.28f, rune, "Effect", 11);
+            if (i == 0) SkillFx.Burst(pos, r * 2f, 12f, SkillFx.A(color, 0.3f), 0.6f, rune, "Effect", 9);   // 外まで広がる薄い輪
+            yield return new WaitForSeconds(0.08f);
         }
     }
 
@@ -235,9 +237,13 @@ public class HowlSkill : AutoSkillBase
         Vector3 pos = CasterPosition;
         float r = RadiusNow;
         if (enemyMark != null) { enemyMark.Close(); enemyMark = null; }
-        for (int i = 0; i < 3; i++)
+        // 立ち止まって頭を上げ、吠える（0.6 秒）。輪は 2 つ、速く広がって消える
+        self.PauseMovement(0.8f);
+        EnemyPartsVisual parts = self.GetComponent<EnemyPartsVisual>();
+        if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Howl, 0.6f, pos + Vector3.up * 3f);
+        for (int i = 0; i < 2; i++)
         {
-            SkillFx.Burst(pos, 0.4f, r * 2f * (1f - i * 0.12f), SkillFx.A(color, 0.8f - i * 0.15f), 0.5f, null, "Effect", 11);
+            SkillFx.Burst(pos, 0.4f, r * 2f * (1f - i * 0.15f), SkillFx.A(color, 0.8f - i * 0.2f), 0.3f, null, "Effect", 11);
             yield return new WaitForSeconds(0.08f);
         }
         SkillParticles.Burst(pos, new Color(0.8f, 0.75f, 0.65f, 0.7f), 24, 5f, 0.5f, 0.18f);

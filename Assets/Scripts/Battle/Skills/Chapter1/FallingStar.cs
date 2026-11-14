@@ -85,7 +85,11 @@ public class FallingStar : MonoBehaviour
         if (tail != null) Destroy(tail.gameObject);
         if (mark != null) Destroy(mark.gameObject);
         bool hitPlayer = false;
-        foreach (Component c in SkillEffects.OpponentsIn(owner, p, radius))
+        // ★ 2026-11-14 追っていた相手には必ず当てる（「落ちる瞬間の位置に落ちる＝外れない」。当たり判定の輪に頼らない）。周りの相手にも半径で当てる
+        List<Component> hits = SkillEffects.OpponentsIn(owner, p, radius);
+        if (target != null && !(target is EnemyController te && te.IsDeadNow) && !hits.Contains(target)
+            && Vector2.Distance(SkillEffects.PosOf(target), p) <= radius + 0.5f) hits.Add(target);
+        foreach (Component c in hits)
         {
             SkillEffects.Damage(owner, c, damage);
             if (stun > 0f) SkillEffects.Stun(owner, c, stun);
