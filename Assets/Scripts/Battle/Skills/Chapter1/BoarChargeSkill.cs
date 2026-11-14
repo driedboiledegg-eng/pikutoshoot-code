@@ -5,7 +5,7 @@ using System.Collections;
 // ★ 猪：幻猪の突進（2026-10-22。2026-11-14 作り直し）
 //   型：「弱いけど軽い」。役は「一直線に止める」（ダメージはおまけ）
 //   プレイヤーが使う：狙った方向へ幻の猪を走らせる。通った敵にダメージ＋すくませる（はじき飛ばさない。プレイヤーは動かない）
-//     ため 0.9 秒：獣の魔法陣 → 狙う側の縁が光る → 幻の猪が地面からせり上がる → 前足で地面をかく・頭を下げる・目が光る → 走り出す
+//     ため 0.9 秒（2026-11-14 作り直し）：使い手の後ろに赤い獣の魔法陣が 3 段階で現れ、合わせて幻の猪が 1/3 ずつせり上がる → 魔法陣が弾けて、魔法陣の位置から指の所へ突撃。2 頭なら魔法陣も矢印も 2 つ
 //   敵が使う：猪本体が、かがんで地面をかき（0.8 秒）→ 赤い帯と足元の赤い輪で予告（1 秒。向きはここで決める）→ 突っ込む。
 //     当たったら跳ね返って 1 秒ふらつく（反撃の時間）。予告の間に倒す・すくませると取りやめ（敵のスキルはプレイヤーの武器では防げない）
 //   Lv3：幻猪 2 頭（±12 度）／敵は突進の距離 +30%　Lv5：2 回までためられる（SkillBase のストック。MaxStocks）
@@ -18,22 +18,18 @@ public class BoarChargeSkill : DragSkillBase
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
     {
-        // 狙っている向き（指でなぞった帯）。無ければ近い相手の方。Lv3からは左右に2頭
-        Vector2 d;
-        if (!AimPreviewDirection(out d))
-        {
-            Transform t = NearestOpponent();
-            d = t != null ? (Vector2)(t.position - CasterPosition) : Vector2.up;
-        }
-        d.Normalize();
+        // 魔法陣の位置から狙った所へ走る帯に入る相手（魔法陣の数だけ）
         float len = LeveledRadius(distance);
-        Vector2[] lanes = Lanes(d);
-        Vector2 o = CasterPosition;
-        foreach (Component c in SkillEffects.OpponentsIn(caster, CasterPosition, len + hitRadius + 0.5f))
+        Vector2 d = DirToTarget;
+        Vector3 target = Target;
+        Vector3[] offs = SpotOffsets(d, BoarCount);
+        foreach (Component c in SkillEffects.OpponentsIn(caster, CasterPosition, len + hitRadius + 1.5f))
         {
-            Vector2 p = (Vector2)c.transform.position - o;
-            foreach (Vector2 l in lanes)
+            foreach (Vector3 off in offs)
             {
+                Vector2 o = CasterPosition + off;
+                Vector2 l = ((Vector2)(target - (Vector3)o)).normalized;
+                Vector2 p = (Vector2)c.transform.position - o;
                 float along = Vector2.Dot(p, l);
                 if (along < -hitRadius || along > len + hitRadius) continue;
                 if (Mathf.Abs(l.x * p.y - l.y * p.x) <= hitRadius + 0.45f) { into.Add(c); break; }
@@ -77,24 +73,41 @@ public class BoarChargeSkill : DragSkillBase
     [Tooltip("プレイヤーに当たった後、ふらつく秒数（反撃の時間）")]
     public float staggerTime = 1f;
 
-    // ━━━ プレイヤーのため（0.9 秒）━━━
+    // ━━━ プレイヤーのため（0.9 秒）★ 2026-11-14 作り直し ━━━
+    //   プレイヤーの後ろ（狙う向きの反対）に赤い獣の魔法陣が 3 段階（外の輪 → 星形 → 芯）で現れ、それに合わせて幻の猪が 1/3 ずつ「どん・どん・どん」とせり上がる。
+    //   でき上がると魔法陣が弾けて突撃。2 頭（Lv3）なら魔法陣を 2 つ同時に（左右にずらして）。狙いの矢印も魔法陣の数だけ、魔法陣の位置から指の所へ
     protected override float PlayerChargeTime => 0.9f;
     protected override Vector2 CastAim => fireDirection.sqrMagnitude > 0.0001f ? fireDirection : base.CastAim;
     readonly List<SkillCastFx.Emerging> emergings = new List<SkillCastFx.Emerging>();
+    readonly List<MagicCircleFx> circles = new List<MagicCircleFx>();
     Coroutine windup;
+    static readonly Color Red = new Color(1f, 0.25f, 0.2f, 0.9f);
 
     static Vector2[] LanesOf(Vector2 d, int level) => level >= 3 ? new[] { Rotate(d, 12f), Rotate(d, -12f) } : new[] { d };
     Vector2[] Lanes(Vector2 d) => LanesOf(d, currentLevel);
     Vector2 AimDir => fireDirection.sqrMagnitude > 0.0001f ? fireDirection.normalized : Vector2.up;
+    int BoarCount => Boars(currentLevel);
+
+    // 魔法陣の場所：使い手の後ろ（狙う向きの反対）0.9。2 頭は左右に 0.5 ずらす
+    static Vector3[] SpotOffsets(Vector2 d, int n)
+    {
+        Vector2 back = -d.normalized, side = new Vector2(-d.y, d.x).normalized;
+        Vector3[] r = new Vector3[n];
+        for (int i = 0; i < n; i++)
+            r[i] = (Vector3)(back * 0.9f + side * (n > 1 ? (i == 0 ? -0.5f : 0.5f) : 0f)) + Vector3.down * 0.2f;
+        return r;
+    }
+    Vector3 Target => aimWorldSet ? AimWorld : (NearestOpponent() != null ? NearestOpponent().position : CasterPosition + (Vector3)(AimDir * 4f));
+    Vector2 DirToTarget => ((Vector2)(Target - CasterPosition)).sqrMagnitude > 0.0001f ? ((Vector2)(Target - CasterPosition)).normalized : Vector2.up;
 
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
     {
-        SkillCastFx.Charge c = base.BeginChargeFx(duration);
-        if (!IsEnemyCast)
-        {
-            if (windup != null) StopCoroutine(windup);
-            windup = StartCoroutine(PlayerWindup(duration));
-        }
+        if (IsEnemyCast) return base.BeginChargeFx(duration);
+        SkillCastFx.Look look = CastLook();
+        look.circleSize = 0.01f;   // 共通の足元の魔法陣は出さず、後ろの赤い魔法陣で見せる
+        SkillCastFx.Charge c = SkillCastFx.Begin(look, CasterTransform, CasterPosition, duration);
+        if (windup != null) StopCoroutine(windup);
+        windup = StartCoroutine(PlayerWindup(duration));
         return c;
     }
     protected override void OnChargeCancelled()
@@ -102,12 +115,14 @@ public class BoarChargeSkill : DragSkillBase
         if (windup != null) { StopCoroutine(windup); windup = null; }
         foreach (var e in emergings) if (e != null) e.Vanish();
         emergings.Clear();
+        foreach (var m in circles) if (m != null) m.Close();
+        circles.Clear();
     }
 
-    // 狙いが上ならプレイヤーの後ろ（Player 層・体より下の順）、それ以外は手前（Effect 層。武器より手前）
-    void SortingFor(Vector2 d, out string layer, out int order)
+    // 猪が使い手の後ろ（画面の下寄り）に出る時は手前（Effect 層）、上寄りに出る時は使い手の後ろ（Player 層・体より下の順）
+    void SortingFor(Vector2 spotDir, out string layer, out int order)
     {
-        if (d.y > 0.2f && CasterTransform != null)
+        if (spotDir.y > 0.2f && CasterTransform != null)
         {
             int min = int.MaxValue;
             foreach (SpriteRenderer r in CasterTransform.GetComponentsInChildren<SpriteRenderer>())
@@ -120,65 +135,44 @@ public class BoarChargeSkill : DragSkillBase
         order = 4;
     }
 
-    // 猪の足元の位置：魔法陣（使い手）の中心から狙う向きへ 0.5
-    Vector3 FeetOf(Vector2 lane) => CasterPosition + Vector3.down * 0.25f + (Vector3)(lane * 0.5f);
-
     IEnumerator PlayerWindup(float duration)
     {
-        float k = duration / 0.9f;   // 便利「即応」でためが短い時も、段階の割合は同じ
-        Vector2 d = AimDir;
-        Vector2[] lanes = Lanes(d);
-        SortingFor(d, out string layer, out int order);
-        emergings.Clear();
-
-        // 1. 0〜0.25 秒：獣の魔法陣が開く（共通のため）
-        yield return new WaitForSeconds(0.25f * k);
-        if (!CasterAlive) yield break;
-
-        // 2. 狙う向きの側の縁が強く光り、土ぼこりが立つ
-        Vector3 edge = CasterPosition + (Vector3)(d * 0.9f);
-        SpriteRenderer glow = SkillFx.Make("BoarEdge_Auto", SkillFx.Glow, edge, 1f, SkillFx.A(Color.Lerp(phantomColor, Color.white, 0.4f), 0.9f), "Shadow", 5);
-        glow.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 90f);
-        float native = glow.sprite != null ? glow.sprite.bounds.size.x : 1f;
-        glow.transform.localScale = new Vector3(1.3f / native, 0.35f / native, 1f);
-        SkillBeamFade f = glow.gameObject.AddComponent<SkillBeamFade>();
-        f.duration = 0.4f * k;
-        SkillParticles.Burst(edge, new Color(0.7f, 0.6f, 0.45f, 0.8f), 10, 2f, 0.5f, 0.17f, -0.2f);
-
-        // 3. 0.25〜0.55 秒：その縁から、幻の猪が狙う向きを向いて地面からせり上がる（Lv3 は 2 頭並んで）
-        foreach (Vector2 lane in lanes)
+        Vector2 d = DirToTarget;
+        int n = BoarCount;
+        Vector3[] offs = SpotOffsets(d, n);
+        SortingFor(-d, out string layer, out int order);
+        emergings.Clear(); circles.Clear();
+        float rise = duration * 0.85f;
+        Vector3 target = Target;
+        for (int i = 0; i < n; i++)
         {
-            // ★ 2026-11-14 出る所に小さな獣の魔法陣が先に開く（獣使いの笛の呼び方と同じ。大きく現れて縮む）
-            MagicCircleFx.Spawn(FeetOf(lane), phantomSize * 1.3f, SkillFx.A(SkillColor, 0.9f), MagicCircleTextures.Style.Beast, 0.3f * k + 0.5f, null, "Shadow", 3, 0.15f, 2f);
-            SkillCastFx.Emerging e = SkillCastFx.Emerge(phantomSprite, FeetOf(lane), phantomSize, phantomColor, 0.3f * k, lane.x < 0f,
+            Vector3 spot = CasterPosition + offs[i];
+            // 赤い獣の魔法陣が 3 段階（外の輪 → 星形 → 芯）で現れる
+            circles.Add(MagicCircleFx.Spawn(spot, phantomSize * 1.7f, Red, MagicCircleTextures.Style.Beast, duration + 1f, null, "Shadow", 3, rise));
+            Vector2 toward = (Vector2)(target - spot);
+            SkillCastFx.Emerging e = SkillCastFx.Emerge(phantomSprite, spot, phantomSize, phantomColor, rise, toward.x < 0f,
                 circle: null, reveal: SkillCastFx.Emerging.Reveal.Rise, jitter: false, layer: layer, order: order);
-            if (e != null) emergings.Add(e);
-        }
-        yield return new WaitForSeconds(0.3f * k);
-
-        // 4. 0.55〜0.9 秒（一拍）：前足で地面をかく（0.6・0.75）→ 頭を少し下げる（0.8）→ 目のあたりがきらっと光る（0.85）
-        yield return new WaitForSeconds(0.05f * k);
-        yield return Paw(lanes, 0.05f * k);
-        yield return new WaitForSeconds(0.10f * k);
-        yield return Paw(lanes, 0.05f * k);
-        // 頭を下げる（前へ少し傾ける）
-        float tilt = 0f;
-        while (tilt < 0.05f * k)
-        {
-            tilt += Time.deltaTime;
-            float a = Mathf.Lerp(0f, 6f, Mathf.Clamp01(tilt / (0.05f * k)));
-            for (int i = 0; i < emergings.Count; i++)
+            if (e != null)
             {
-                SkillCastFx.Emerging e = emergings[i];
-                if (e == null || e.Image == null) continue;
-                e.Image.transform.localRotation = Quaternion.Euler(0f, 0f, e.Image.flipX ? a : -a);
+                e.steps = 3;
+                Vector3 sp = spot;
+                e.onStep = step =>
+                {
+                    // どん：土ぼこりと小さな揺れ、魂の火がゆらぐ
+                    SkillParticles.Burst(sp, new Color(0.7f, 0.6f, 0.45f, 0.8f), 8, 1.8f, 0.4f, 0.16f, -0.2f);
+                    SkillFx.Burst(sp, 0.3f, phantomSize * 1.4f, SkillFx.A(Red, 0.5f), 0.25f, null, "Shadow", 4);
+                    CameraShake.Shake(0.03f, 0.08f);
+                    if (PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.Swell(0.4f);
+                };
+                emergings.Add(e);
             }
-            yield return null;
         }
-        // 目のあたりに白い光
+        yield return new WaitForSeconds(rise);
+        // でき上がり：頭を少し下げ、目のあたりがきらっと光る
         foreach (SkillCastFx.Emerging e in emergings)
         {
             if (e == null || e.Image == null) continue;
+            e.Image.transform.localRotation = Quaternion.Euler(0f, 0f, e.Image.flipX ? 6f : -6f);
             Bounds b = e.Image.bounds;
             float side = e.Image.flipX ? -1f : 1f;
             Vector3 eye = b.center + new Vector3(side * b.size.x * 0.3f, b.size.y * 0.15f, 0f);
@@ -187,54 +181,29 @@ public class BoarChargeSkill : DragSkillBase
         windup = null;
     }
 
-    // 前足で地面をかく：体が少し上下し、前に土ぼこり
-    IEnumerator Paw(Vector2[] lanes, float dur)
-    {
-        float t = 0f;
-        while (t < dur)
-        {
-            t += Time.deltaTime;
-            float y = Mathf.Sin(Mathf.Clamp01(t / dur) * Mathf.PI) * 0.04f;
-            foreach (SkillCastFx.Emerging e in emergings)
-                if (e != null && e.Body != null) e.Body.localPosition = new Vector3(0f, y, 0f);
-            yield return null;
-        }
-        for (int i = 0; i < emergings.Count && i < lanes.Length; i++)
-        {
-            SkillCastFx.Emerging e = emergings[i];
-            if (e == null) continue;
-            if (e.Body != null) e.Body.localPosition = Vector3.zero;
-            Vector3 front = FeetOf(lanes[i]) + (Vector3)(lanes[i] * phantomSize * 0.35f);
-            SkillParticles.Burst(front, new Color(0.7f, 0.6f, 0.45f, 0.8f), 5, 1.6f, 0.4f, 0.16f, -0.2f);
-            SkillFx.Burst(front, 0.15f, 0.5f, new Color(0.7f, 0.6f, 0.45f, 0.6f), 0.3f, SkillFx.Glow, "Shadow", 4);
-        }
-    }
-
     // 敵が使う時：プレイヤーが突進の届く所にいる時だけ
     protected override bool AIWantsToCast() => NearestOpponent(enemyDistance * 1.2f) != null;
 
-    // ─── ★ 狙いの補助（2026-10-23）：選んでいる間、幻の猪が走る帯（届く所まで）を出す。指でなぞると向きが変わる ───
+    // ─── ★ 狙いの補助：魔法陣の位置から指の所へ、魔法陣の数だけ矢印（帯）───
     public override void ShowAimPreview(bool on)
     {
         if (!on || !CasterAlive) { base.ShowAimPreview(false); return; }
-        Transform t = NearestOpponent();
-        Vector2 d = t != null ? (Vector2)(t.position - CasterPosition) : Vector2.up;
-        // ★ 2026-11-13 Lv3 からは2頭（±12度）なので、帯も2本
-        AimPreview.ShowLane(CasterTransform, d, LeveledRadius(distance), hitRadius * 2f,
-            angleOffsets: currentLevel >= 3 ? new[] { 12f, -12f } : null);
+        RefreshLanes();
     }
-
-    public override void UpdateAimPreview(Vector2 screenDirection)
+    void RefreshLanes()
     {
-        if (screenDirection.sqrMagnitude > 4f) AimPreview.SetDirection(screenDirection);
+        if (!CasterAlive) return;
+        Vector3 target = Target;
+        AimPreview.ShowLanesTo(CasterTransform, SpotOffsets(DirToTarget, BoarCount), target, LeveledRadius(distance), hitRadius * 2f);
     }
+    protected override void OnDragging(Vector2 currentPos) { RefreshLanes(); }
+    public override void UpdateAimPreview(Vector2 screenDirection) { if (aimWorldSet) RefreshLanes(); }
 
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;
         float damage = lv != null ? CalculateDamage(lv) : 20f;
         float range = lv != null ? lv.rangeMultiplier : 1f;
-        Vector2 dir = AimDir;
 
         if (IsEnemyCast)
         {
@@ -244,16 +213,26 @@ public class BoarChargeSkill : DragSkillBase
 
         float len = distance * range;
         if (windup != null) { StopCoroutine(windup); windup = null; }
-        Vector2[] lanes = Lanes(dir);
-        SortingFor(dir, out string layer, out int order);
+        Vector2 d = DirToTarget;
+        int n = BoarCount;
+        Vector3[] offs = SpotOffsets(d, n);
+        SortingFor(-d, out string layer, out int order);
+        Vector3 target = Target;
         PhantomBoar.Run run = new PhantomBoar.Run();
-        for (int i = 0; i < lanes.Length; i++)
+        for (int i = 0; i < n; i++)
         {
-            // せり上がった猪をそのまま走らせる（光らせず、同じ位置・同じ向きで引き継ぐ）
+            Vector3 spot = CasterPosition + offs[i];
+            // 魔法陣が弾ける
+            SkillFx.Burst(spot, phantomSize * 1.2f, phantomSize * 3f, SkillFx.A(Red, 0.9f), 0.3f, null, "Effect", 11);
+            SkillFx.Burst(spot, phantomSize * 0.8f, phantomSize * 2f, SkillFx.A(Color.white, 0.6f), 0.2f, SkillFx.Glow, "Effect", 10);
+            SkillParticles.Burst(spot, Red, 16, 3f, 0.4f, 0.1f);
+            if (i < circles.Count && circles[i] != null) circles[i].Close();
+            // せり上がった猪をそのまま、魔法陣から指の所へ走らせる
             SpriteRenderer body = i < emergings.Count && emergings[i] != null ? emergings[i].Handoff() : null;
-            Launch(lanes[i], damage, len, body, run, layer, order);
+            Vector2 dir = ((Vector2)(target - spot)).sqrMagnitude > 0.0001f ? ((Vector2)(target - spot)).normalized : d;
+            Launch(dir, damage, len, body, run, layer, order, spot);
         }
-        emergings.Clear();
+        emergings.Clear(); circles.Clear();
     }
 
     static Vector2 Rotate(Vector2 v, float deg)
@@ -262,10 +241,10 @@ public class BoarChargeSkill : DragSkillBase
         return new Vector2(v.x * Mathf.Cos(r) - v.y * Mathf.Sin(r), v.x * Mathf.Sin(r) + v.y * Mathf.Cos(r));
     }
 
-    void Launch(Vector2 dir, float damage, float len, SpriteRenderer body, PhantomBoar.Run run, string layer, int order)
+    void Launch(Vector2 dir, float damage, float len, SpriteRenderer body, PhantomBoar.Run run, string layer, int order, Vector3 spot)
     {
         GameObject obj = new GameObject("PhantomBoar_Auto");
-        obj.transform.position = body != null ? body.transform.position : FeetOf(dir) + Vector3.up * (phantomSize * 0.3f);
+        obj.transform.position = body != null ? body.transform.position : spot + Vector3.up * (phantomSize * 0.3f);
         PhantomBoar boar = obj.AddComponent<PhantomBoar>();
         boar.Setup(caster, dir, speed, len, hitRadius, damage, body, phantomSprite, phantomSize, phantomColor,
             StunFor(currentLevel), run, layer, order);

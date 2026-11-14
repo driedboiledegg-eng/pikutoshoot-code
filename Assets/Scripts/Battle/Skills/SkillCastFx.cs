@@ -582,6 +582,10 @@ public static class SkillCastFx
         public Transform Body => body;
         public SpriteRenderer Image => sr;
         public bool Done => t - delay >= d;
+        // ★ 2026-11-14 段階的にせり上がる（3 なら 1/3 ずつ「どん・どん・どん」）。0 なら今まで通りなめらか
+        public int steps;
+        public System.Action<int> onStep;
+        int lastStep = -1;
 
         public void Init(Sprite sprite, float size, Color color, float duration, bool flip, MagicCircleTextures.Style style)
             => Init(sprite, size, color, duration, flip, style, Reveal.Stretch, true, 0f, "Effect", 6);
@@ -623,6 +627,15 @@ public static class SkillCastFx
             if (t > delay + d + 2.5f) { Vanish(); return; }
             if (t < delay) return;
             float k = Mathf.Clamp01((t - delay) / d);
+            if (steps > 0)
+            {
+                // 段ごとに素早く上がって止まる
+                float sk = k * steps;
+                int step = Mathf.Min(steps, Mathf.FloorToInt(sk));
+                float within = Mathf.Clamp01((sk - step) * 4f);
+                k = Mathf.Min(1f, (step + within) / steps);
+                if (step != lastStep) { lastStep = step; onStep?.Invoke(step); }
+            }
             if (reveal == Reveal.Rise)
             {
                 // 下から上がる（頭と背中のてっぺんから見え始める）。最後に少しだけ沈んで止まる

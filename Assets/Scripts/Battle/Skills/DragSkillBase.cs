@@ -33,6 +33,18 @@ public abstract class DragSkillBase : SkillBase
     //   ・指を動かすと、動かした分×感度（設定）だけ狙う所が動く。遅れや、急に向きが変わることはない
     //   ・離すと、その狙いで撃つ（やめる時は、カードの並びの上か、画面の上のキャンセルの置き場で離す）
     Vector2 aimPoint;
+    // ★ 2026-11-14 狙った所（ワールド。幻猪が魔法陣からそこへ突っ込む）。なぞっていない時は使い手から向きへ 4 マス先
+    protected Vector3 aimWorld;
+    protected bool aimWorldSet;
+    protected Vector3 AimWorld => aimWorldSet ? aimWorld : CasterPosition + (Vector3)(fireDirection.sqrMagnitude > 0.0001f ? fireDirection.normalized * 4f : Vector2.up * 4f);
+    protected static Vector3 ScreenToWorld(Vector2 screenPos)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return Vector3.zero;
+        Vector3 w = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, Mathf.Abs(cam.transform.position.z)));
+        w.z = 0f;
+        return w;
+    }
 
     // 感度：設定の 0〜1 を、指の動きに掛ける倍率 0.4〜1.6 にする（0.5 で指と同じだけ動く）
     static float SensitivityScale => Mathf.Lerp(0.4f, 1.6f, GameSettings.DragSensitivity);
@@ -44,6 +56,7 @@ public abstract class DragSkillBase : SkillBase
         isDragging = true;
         dragStartPos = screenPos;
         aimPoint = screenPos;
+        aimWorld = ScreenToWorld(screenPos); aimWorldSet = true;
         OnDragStarted(screenPos);
         ShowAimPreview(true);
         UpdateAimPreview(AimDirection());
@@ -55,6 +68,7 @@ public abstract class DragSkillBase : SkillBase
 
         dragEndPos = screenPos;
         aimPoint = dragStartPos + (screenPos - dragStartPos) * SensitivityScale;
+        aimWorld = ScreenToWorld(aimPoint); aimWorldSet = true;
         OnDragging(aimPoint);
         UpdateAimPreview(AimDirection());
     }
@@ -102,6 +116,7 @@ public abstract class DragSkillBase : SkillBase
         dragStartPos = origin;
         dragEndPos = screenPos;
         fireDirection = direction.normalized;
+        aimWorld = ScreenToWorld(screenPos); aimWorldSet = true;
 
         OnDragEnded(fireDirection);
         TryActivate();
@@ -131,6 +146,7 @@ public abstract class DragSkillBase : SkillBase
         Vector3 targetPos = target != null ? target.position : CasterPosition + Vector3.down;
         Vector2 dir = targetPos - CasterPosition;
         fireDirection = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.down;
+        aimWorld = targetPos; aimWorldSet = true;
         AimAtWorld(targetPos, fireDirection);
     }
 

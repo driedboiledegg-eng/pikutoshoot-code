@@ -10,6 +10,9 @@ public class SkillAimPreview : MonoBehaviour
     class Lane { public SpriteRenderer body, head, disk, ring; }
     readonly System.Collections.Generic.List<Lane> lanes = new System.Collections.Generic.List<Lane>();
     float[] offsets = { 0f };
+    Vector3[] origins;          // ★ 2026-11-14 帯ごとの出どころ（使い手からのずれ。null なら使い手の位置）
+    bool toTarget;              // ★ 帯ごとに、出どころから target へ向ける（幻猪：魔法陣から指の所へ）
+    Vector3 target;
     Transform follow;
     Vector2 dir = Vector2.up;
     float length, width, radius;
@@ -58,6 +61,7 @@ public class SkillAimPreview : MonoBehaviour
         follow = from; lane = true; circle = endCircle; circleAtEnd = endCircle;
         length = len; width = w; radius = endRadius;
         offsets = angleOffsets != null && angleOffsets.Length > 0 ? angleOffsets : new[] { 0f };
+        origins = null; toTarget = false;
         EnsureLanes(offsets.Length);
         if (direction.sqrMagnitude > 0.0001f) dir = direction.normalized;
         gameObject.SetActive(true);
@@ -67,10 +71,24 @@ public class SkillAimPreview : MonoBehaviour
     public void ShowCircle(Transform from, float r)
     {
         follow = from; lane = false; circle = true; circleAtEnd = false; radius = r;
-        offsets = new[] { 0f };
+        offsets = new[] { 0f }; origins = null; toTarget = false;
         gameObject.SetActive(true);
         Apply();
     }
+
+    // ★ 2026-11-14 出どころをずらした帯を何本も出し、それぞれ狙った所（ワールド）へ向ける（幻猪：後ろの魔法陣から指の所へ）
+    public void ShowLanesTo(Transform from, Vector3[] originOffsets, Vector3 worldTarget, float len, float w)
+    {
+        follow = from; lane = true; circle = false; circleAtEnd = false;
+        length = len; width = w;
+        origins = originOffsets != null && originOffsets.Length > 0 ? originOffsets : new[] { Vector3.zero };
+        offsets = new float[origins.Length];
+        toTarget = true; target = worldTarget;
+        EnsureLanes(origins.Length);
+        gameObject.SetActive(true);
+        Apply();
+    }
+    public void SetTarget(Vector3 worldTarget) { target = worldTarget; toTarget = true; Apply(); }
 
     public void SetDirection(Vector2 direction)
     {
@@ -87,14 +105,15 @@ public class SkillAimPreview : MonoBehaviour
     void Apply()
     {
         if (follow == null) { Hide(); return; }
-        Vector3 o = follow.position;
         float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f);
 
         for (int i = 0; i < lanes.Count; i++)
         {
             Lane l = lanes[i];
             bool on = i < offsets.Length;
+            Vector3 o = follow.position + (origins != null && i < origins.Length ? origins[i] : Vector3.zero);
             Vector2 d = on ? Rotate(dir, offsets[i]) : dir;
+            if (toTarget) { Vector2 td = target - o; if (td.sqrMagnitude > 0.0001f) d = td.normalized; }
             bool showLane = on && lane;
             // 円は、帯の先なら帯ごと、使い手の周りなら1本目だけ
             bool showCircle = on && circle && (circleAtEnd || i == 0);
