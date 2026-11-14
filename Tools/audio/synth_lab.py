@@ -18635,6 +18635,23 @@ def bgm_boss_ch6_s12_2(p=None):
 MASTER_DB = {'bgm_home': -19.5}   # ほかの曲（-16）より小さく仕上げる曲
 
 
+def _presence_fix(x, target=-20.0, cap=8.0):
+    """張り（2.5〜5kHz）のへこみを持ち上げる（2026-11-14 開発者「3・4・5章も（7章と）同じようにこもりを抑えて」）。
+    3〜5章は 8kHz の空気は足りていたが、3.2〜4kHz が 1kHz より -22〜-31dB とへこみ、楽器の本体が埋もれていた。3.2k と 4k の平均が target になるまで持ち上げる（cap dB まで）"""
+    from scipy.signal import welch
+    fr, pw = welch(x.mean(1), SR, nperseg=16384)
+    band = lambda c: 10 * np.log10(pw[(fr >= c / 2 ** (1 / 6)) & (fr < c * 2 ** (1 / 6))].sum() + 1e-20)
+    cur = (band(3200) + band(4000)) / 2 - band(1000)
+    d = min(cap, max(0.0, target - cur))
+    if d <= 0: return x
+    return x + (10 ** (d / 20) - 1) * np.stack([bp(x[:, c], 2500, 5000) for c in range(2)], 1)
+
+
+PRESENCE_FIX = {n for n in ('bgm_battle_ch3', 'bgm_battle_ch3_cave', 'bgm_battle_ch3_furnace', 'bgm_battle_ch3_town', 'bgm_boss_ch3_s4', 'bgm_boss_ch3_s8', 'bgm_boss_ch3_s12',
+                            'bgm_battle_ch4', 'bgm_battle_ch4_lab', 'bgm_battle_ch4_rail', 'bgm_battle_ch4_snow', 'bgm_boss_ch4_s4', 'bgm_boss_ch4_s8', 'bgm_boss_ch4_s12',
+                            'bgm_battle_ch5', 'bgm_battle_ch5_castle', 'bgm_battle_ch5_city', 'bgm_battle_ch5_road', 'bgm_battle_ch5_town', 'bgm_boss_ch5_s4', 'bgm_boss_ch5_s8', 'bgm_boss_ch5_s12')}   # 書き出す時に _presence_fix をかける曲
+
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
@@ -18658,6 +18675,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     for name in args:
         m, x = SONGS[name]()
+        if name in PRESENCE_FIX: x = _presence_fix(x)
         if report: analyze(x, name + '（仕上げ前）')
         if name in LAYER_OF: y = master_layer(SONGS[LAYER_OF[name]]()[1], x)   # 重ねる音は元の曲と同じ倍率で
         else: y = master(x, MASTER_DB.get(name, -16.0))
