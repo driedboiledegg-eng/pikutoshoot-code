@@ -18475,8 +18475,8 @@ def p_leader_snare(vel=1.0, seed=0):
     rg = np.random.default_rng(seed)
     n = int(0.22 * SR); t = np.arange(n) / SR
     body = np.sin(2 * np.pi * np.cumsum(190 * (1 + 0.4 * np.exp(-t / 0.008))) / SR) * np.exp(-t / 0.05)
-    wires = hp(lowpass(lowpass(rg.standard_normal(n), 2800, 0.7), 3200, 0.7), 700, 2) * np.exp(-t / 0.06)
-    x = (body * 0.85 + wires * 0.35) * np.clip(t / 0.001, 0, 1)
+    wires = hp(lowpass(lowpass(rg.standard_normal(n), 8000, 0.7), 8500, 0.7), 2500, 2) * np.exp(-t / 0.05)   # 響き線は高い所の「シャッ」（3kHz の箱鳴りにしない）
+    x = (body * 0.85 + wires * 0.3) * np.clip(t / 0.001, 0, 1)
     y = lowpass(lowpass(x, 7000, 0.7), 7500, 0.7)
     y[-int(0.025 * SR):] *= np.linspace(1, 0, int(0.025 * SR))
     return y / (np.abs(y).max() + 1e-9) * vel
@@ -18486,12 +18486,21 @@ def p_march_cymbal(vel=1.0, seed=0):
     """軍楽隊の合わせシンバル：ぶつけた「ジャーン」（金属の響きは低めに・高い所は 7kHz で丸めて刺さらないように）"""
     rg = np.random.default_rng(seed)
     n = int(1.6 * SR); t = np.arange(n) / SR
-    x = hp(lowpass(lowpass(rg.standard_normal(n), 3600, 0.7), 4000, 0.7), 1200, 2) * np.exp(-t / 0.5)
+    x = hp(lowpass(lowpass(rg.standard_normal(n), 9000, 0.7), 9500, 0.7), 2800, 2) * np.exp(-t / 0.5)   # 高い所のきらめき（2026-11-14 開発者「少しこもっている」）
     for r in (420, 655, 980, 1390): x += np.sin(2 * np.pi * r * t + rg.uniform(0, 6)) * np.exp(-t / 0.4) * 0.05
     x *= np.clip(t / 0.004, 0, 1)
     y = lowpass(lowpass(x, 7000, 0.7), 7500, 0.7)
     y[-int(0.025 * SR):] *= np.linspace(1, 0, int(0.025 * SR))
     return y / (np.abs(y).max() + 1e-9) * vel
+
+
+def p_leader_hat(vel=1.0, seed=0):
+    """軍楽隊の小さなシンバルの刻み：ごく軽い「チッ」（6kHz より上の空気。3kHz の張りは足さない）"""
+    rg = np.random.default_rng(seed)
+    n = int(0.08 * SR); t = np.arange(n) / SR
+    x = hp(lowpass(rg.standard_normal(n), 11000, 0.7), 6000, 2) * np.exp(-t / 0.022) * np.clip(t / 0.001, 0, 1)
+    x[-int(0.01 * SR):] *= np.linspace(1, 0, int(0.01 * SR))
+    return x / (np.abs(x).max() + 1e-9) * vel
 
 
 C6L_CADENCE = [(0, 1.0), (0.75, 0.45), (1, 0.7), (2, 0.9), (2.5, 0.45), (2.75, 0.5), (3, 0.6), (3.25, 0.45), (3.5, 0.55), (3.75, 0.65)]   # 軍の小太鼓の刻み「タッ・タタ・タッ・タタタタ」
@@ -18534,6 +18543,7 @@ def bgm_boss_ch6_s12_2(p=None):
             _boss_ostinato(m, st, [bass, r[0] * 2, r[2] * 2 if len(r) > 2 else r[0] * 2], 0.55 if sec != 2 else 0.45, False)
         if march:
             for q, v in C6L_CADENCE: m.add('fx', st + q, p_leader_snare(0.3 * v, b * 16 + int(q * 4)), pan=0.12)
+            for i in range(8): m.add('fx', st + i * 0.5, p_leader_hat(0.28 if i % 2 == 0 else 0.18, b * 8 + i), pan=-0.18)   # 空気（2026-11-14 開発者「少しこもっている」）
             for q in (0, 2): m.add('fx', st + q, p_davul('boom', 0.62 if q == 0 else 0.5), pan=0.0)
             m.add('fx', st, OB.timpani(bass, 0.34), pan=0.0); m.add('fx', st + 2, OB.timpani(r[2] if len(r) > 2 else r[0], 0.26), pan=0.0)
             # 低い金管の「ブン・パッ」（1・3拍目に根音と5度、2・4拍目に和音）
@@ -18584,7 +18594,7 @@ def bgm_boss_ch6_s12_2(p=None):
             for q, nn, l in hero: m.add('orgd', q, v_leader_brass(_snap(hz(nn), prog[int(q // 4)]), l * m.beat * 0.95, 0.55), pan=-0.05)
             for q, nn, l in tail: brass(q, hz(nn), l, 0.95)
 
-    cfg = dict(_C6_CFG); cfg.update(dict(fx=0.6, lead=0.5, org1=0.4, org2=0.45, orgd=0.42, rev=(2.4, 4500), rev_level=1.0)); cfg.update(p or {})
+    cfg = dict(_C6_CFG); cfg.update(dict(fx=0.6, lead=0.5, org1=0.4, org2=0.45, orgd=0.42, rev=(2.4, 7500), rev_level=1.0)); cfg.update(p or {})
     m, x = image(160, 4, prog, [], cfg, extra)
     x = _level_soft(m, x, [0, 8, 12, 16, 24, 32])
     return m, _section_gain(m, x, [(8, 12, -1.5), (24, 32, 1.0)])
