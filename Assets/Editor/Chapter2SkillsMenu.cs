@@ -196,13 +196,14 @@ public static class Chapter2SkillsMenu
             rarity = 2, cost = 12, cooldown = Same(13), mp = Mp(30),
             baseDamage = Up(14, 26), attackRef = Up(0.45f, 0.8f), range = Up(1, 1.2f),
             enemies = new[] { "浅瀬の弓長" }, enemyCooldown = 9, firstUse = 4, steal = 0.15f },
+        // ★ 2026-11-14 作り直し（§3 型B「常時の相棒」）：常時。鷹がずっと結晶の上にいて、武器の輪の外の一番近い敵をつつく（狼の HP の 1〜1.4 割）。受けるダメージ up はやめた
         new Def { type = SkillType.HawkCall, file = "HawkCall", name = "鷹の呼び声", component = typeof(HawkGuardSkill),
-            description = "自動：相手が近くに来ると護衛の鷹を呼ぶ。鷹はいちばん近い相手（ボスがいればボス）に取り付いてつつき、その相手は受けるダメージが増える（敵が使うと、鷹を呼ぶ）",   // 2026-11-14 弾を落とす → 弱らせる
-            setup = s => { HawkGuardSkill h = (HawkGuardSkill)s; h.duration = 10f; h.range = 7f; h.peckInterval = 0.6f; h.markTaken = 1.2f; h.color = Gold;
+            description = "常時：相棒の鷹が結晶の上にいて、武器の届かない一番近い敵へ小さく急降下してつつく。Lv3 でとどめを刺すと MP が戻る、Lv5 で 2 羽（敵が使うと鷹を呼ぶ）",
+            setup = s => { HawkGuardSkill h = (HawkGuardSkill)s; h.color = new Color(0.75f, 0.55f, 0.3f, 0.95f); h.gold = Gold;
                            h.hawkSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite);
                            h.hawkEnemy = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/鷹.prefab"); h.maxSummoned = 3; },
-            rarity = 1, cost = 10, cooldown = Same(22), mp = Mp(30), duration = Up(1, 1.3f),
-            baseDamage = Up(3, 6), attackRef = Up(0.1f, 0.2f),
+            rarity = 1, cost = 8, cooldown = Same(0), mp = Mp(0),
+            baseDamage = new float[] { 4.7f, 5.6f, 5.6f, 6.6f, 6.6f }, attackRef = new float[] { 0.18f, 0.22f, 0.22f, 0.25f, 0.25f },
             enemies = new[] { "エルフの鷹匠" }, enemyCooldown = 12, firstUse = 2 },
         new Def { type = SkillType.SplitImage, file = "SplitImage", name = "分身", component = typeof(SplitImageSkill),
             description = "しばらくの間、装備している武器それぞれの幻影が現れる。幻影は元の武器の半分の強さで、元の武器と逆回りに回って戦う（王子が使うと、剣の分身を呼ぶ）",
