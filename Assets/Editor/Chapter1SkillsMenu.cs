@@ -62,9 +62,9 @@ public static class Chapter1SkillsMenu
             enemy = "聖職者", enemyCooldown = 11, rate = 0.9f, firstUse = 3, target = SkillTargetType.SmallArea },
 
         new Def { type = SkillType.Rally, file = "Rally", name = "号令", component = typeof(RallySkill),
-            description = "周りの味方の攻撃と速さを上げる。プレイヤーが使うと武器が速く・強くなる",
-            rarity = 2, cost = 10, cooldown = Same(20), mp = Mp(25),
-            range = Up(1, 1.3f), duration = Up(1, 1.2f),
+            description = "号令で武器が速く・強くなる。Lv5 はかかっている間に敵を倒すたびに少し延びる",
+            // ★ 2026-11-14 作り直し（§4-7 型A）：コスト 12。攻撃・速さ・時間は RallySkill の表。範囲は敵が使う時だけ。Lv5 の受けるダメージ -20% は「勢い」に
+            rarity = 2, cost = 12, cooldown = new float[] { 24, 24, 24, 23, 23 }, mp = new[] { 35, 32, 32, 29, 29 },
             enemy = "村長", enemyCooldown = 14, rate = 1, firstUse = 2, target = SkillTargetType.SmallArea },
 
         new Def { type = SkillType.StarFire, file = "StarFire", name = "星降り", component = typeof(StarFireSkill),

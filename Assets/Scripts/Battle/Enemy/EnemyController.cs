@@ -696,12 +696,16 @@ public class EnemyController : MonoBehaviour
         StoryUI.ShowDyingLine(transform, text);
     }
 
+    // ★ 2026-11-14 敵が倒れた知らせ（号令 Lv5 の勢い・半魔の目覚め Lv5 の魔の渇き）。置物は含まない
+    public static event System.Action<EnemyController> AnyDied;
+
     void Die()
     {
         Chapter6Field.NotifyEnemyDied(this);   // ★ 2026-11-02 6章（実力の証明の重ね）
         if (isDead) return;
         if (PlayerController.Downed) return;   // ★ ゲームオーバーの後は倒れない
         isDead = true;
+        if (!isObjective) AnyDied?.Invoke(this);
 
         // ★ 2026-10-30 置物：壊れる演出だけ（図鑑・奪取・お金・撃破数は無し）
         if (isObjective)
