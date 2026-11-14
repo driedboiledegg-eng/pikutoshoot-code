@@ -113,6 +113,8 @@ public class BoarChargeSkill : DragSkillBase
         if (windup != null) { StopCoroutine(windup); windup = null; }
         foreach (var e in emergings) if (e != null) e.Vanish();
         emergings.Clear();
+        foreach (var b in bodies) if (b != null) Destroy(b.gameObject);
+        bodies.Clear();
         foreach (var m in circles) if (m != null) m.Close();
         circles.Clear();
     }
@@ -133,55 +135,76 @@ public class BoarChargeSkill : DragSkillBase
         order = 4;
     }
 
+    // ★ 2026-11-14 召喚のモーション：魔法陣の真ん中に、赤い影 → 形 → 本物、の 3 段で猪が「実体になる」
+    //   1 段目：魔法陣が白く光り、赤い粒が中心に集まって、猪の赤い影（薄い）がゆらめく
+    //   2 段目：影に形が入り（半分の濃さ）、赤い光の柱が立ち、輪が 2 つ広がる。猪が小刻みに震える
+    //   3 段目：本物の色になって地面に降り立ち（どん）、土ぼこり・輪 3 つ・揺れ。頭を下げて目が光る
+    readonly List<SpriteRenderer> bodies = new List<SpriteRenderer>();
     IEnumerator PlayerWindup(float duration)
     {
         Vector2 d = DirToTarget;
         int n = BoarCount;
         Vector3[] offs = SpotOffsets(d, n);
         SortingFor(-d, out string layer, out int order);
-        emergings.Clear(); circles.Clear();
+        emergings.Clear(); circles.Clear(); bodies.Clear();
         float rise = duration * 0.85f;
         Vector3 target = Target;
+        Vector3[] spots = new Vector3[n];
         for (int i = 0; i < n; i++)
         {
-            Vector3 spot = CasterPosition + offs[i];
-            // 赤い獣の魔法陣が 3 段階（外の輪 → 星形 → 芯）で現れる
-            circles.Add(MagicCircleFx.Spawn(spot, phantomSize * 1.7f, Red, MagicCircleTextures.Style.Beast, duration + 1f, null, "Shadow", 3, rise));
-            Vector2 toward = (Vector2)(target - spot);
-            // 猪は魔法陣の中心（足の線＝魔法陣の中心）から上がってくる。魔法陣の中心より下は隠れたまま
-            SkillCastFx.Emerging e = SkillCastFx.Emerge(phantomSprite, spot, phantomSize, phantomColor, rise, toward.x < 0f,
-                circle: null, reveal: SkillCastFx.Emerging.Reveal.Rise, jitter: false, layer: layer, order: order);
-            if (e != null)
+            spots[i] = CasterPosition + offs[i];
+            circles.Add(MagicCircleFx.Spawn(spots[i], phantomSize * 1.7f, Red, MagicCircleTextures.Style.Beast, duration + 1f, null, "Shadow", 3, rise));
+            Vector2 toward = (Vector2)(target - spots[i]);
+            // 猪の絵：魔法陣の真ん中に（絵の中心＝魔法陣の中心より少し上。足が魔法陣に乗る）
+            SpriteRenderer body = SkillFx.Make("PhantomBoarBody", phantomSprite != null ? phantomSprite : SkillFx.Glow, spots[i], phantomSize, SkillFx.A(Red, 0f), layer, order);
+            body.flipX = toward.x < 0f;
+            bodies.Add(body);
+        }
+        float stageLen = rise / 3f;
+        for (int step = 0; step < 3; step++)
+        {
+            float s = 1f + step * 0.5f;
+            for (int i = 0; i < n; i++)
             {
-                e.steps = 3;
-                Vector3 sp = spot;
-                MagicCircleFx mc = circles[circles.Count - 1];
-                e.onStep = step =>
+                Vector3 sp = spots[i];
+                if (i < circles.Count && circles[i] != null) circles[i].Flash();
+                if (step == 0) SkillParticles.Gather(sp + Vector3.up * 0.2f, Red, 1.2f, stageLen);                     // 赤い粒が集まる
+                if (step >= 1) { SkillFx.Beam(sp, sp + Vector3.up * (0.9f + 0.4f * step), SkillFx.A(Red, 0.8f), 0.25f, 0.5f); SkillFx.Beam(sp, sp + Vector3.up * (0.6f + 0.3f * step), SkillFx.A(Color.white, 0.7f), 0.15f, 0.2f); }
+                for (int r = 0; r <= step; r++)
+                    SkillFx.Burst(sp, 0.3f + r * 0.2f, phantomSize * (1.5f + r * 0.5f), SkillFx.A(Red, 0.6f), 0.3f + r * 0.08f, null, "Shadow", 4);
+                if (step == 2) SkillParticles.Burst(sp, new Color(0.7f, 0.6f, 0.45f, 0.8f), 14, 2.2f, 0.45f, 0.16f, -0.2f);   // 降り立つ：土ぼこり
+                SkillParticles.Burst(sp + Vector3.up * 0.2f, Red, 4 + step * 3, 1.8f, 0.35f, 0.08f);
+            }
+            CameraShake.Shake(0.025f * s, 0.08f);
+            Sound.Play(Sound.EnemyWindup, 0.4f + 0.2f * step, null, 0.05f);
+            if (PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.Swell(0.3f * s);
+            // この段の間：影 → 形 → 本物（濃さと色）。2 段目は震え、3 段目は上から降り立つ
+            for (float t = 0f; t < stageLen; t += Time.deltaTime)
+            {
+                float k = Mathf.Clamp01(t / stageLen);
+                for (int i = 0; i < n; i++)
                 {
-                    // ★ 段階が進んだ合図（1/3 ずつ）：魔法陣が白く光る → 赤い光の柱が立つ → 段の数だけ赤い輪が広がる → 土ぼこり・揺れ・魂の火。段が進むほど強く
-                    float s = 1f + step * 0.5f;
-                    if (mc != null) mc.Flash();
-                    SkillFx.Beam(sp, sp + Vector3.up * (0.9f + 0.4f * step), SkillFx.A(Red, 0.8f), 0.25f, 0.5f);
-                    SkillFx.Beam(sp, sp + Vector3.up * (0.6f + 0.3f * step), SkillFx.A(Color.white, 0.7f), 0.15f, 0.2f);
-                    for (int r = 0; r <= step; r++)
-                        SkillFx.Burst(sp, 0.3f + r * 0.2f, phantomSize * (1.5f + r * 0.5f), SkillFx.A(Red, 0.6f), 0.3f + r * 0.08f, null, "Shadow", 4);
-                    SkillParticles.Burst(sp, new Color(0.7f, 0.6f, 0.45f, 0.8f), 6 + step * 4, 1.5f * s, 0.4f, 0.16f, -0.2f);
-                    SkillParticles.Burst(sp + Vector3.up * 0.2f, Red, 4 + step * 3, 1.8f, 0.35f, 0.08f);
-                    CameraShake.Shake(0.025f * s, 0.08f);
-                    Sound.Play(Sound.EnemyWindup, 0.4f + 0.2f * step, null, 0.05f);
-                    if (PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.Swell(0.3f * s);
-                };
-                emergings.Add(e);
+                    SpriteRenderer body = bodies[i];
+                    if (body == null) continue;
+                    float h = body.bounds.size.y;
+                    float alpha = step == 0 ? Mathf.Lerp(0f, 0.35f, k) : step == 1 ? Mathf.Lerp(0.35f, 0.65f, k) : Mathf.Lerp(0.65f, phantomColor.a, k);
+                    Color col = step == 2 ? Color.Lerp(Red, phantomColor, k) : Red;
+                    body.color = SkillFx.A(col, alpha);
+                    float hover = step == 0 ? 0.25f + 0.05f * Mathf.Sin(t * 8f) : step == 1 ? 0.25f : Mathf.Lerp(0.25f, 0f, k * k);
+                    float shake = step == 1 ? Mathf.Sin(t * 60f) * 0.03f : 0f;
+                    body.transform.position = spots[i] + new Vector3(shake, h * 0.45f + hover, 0f);
+                }
+                yield return null;
             }
         }
-        yield return new WaitForSeconds(rise);
         // でき上がり：頭を少し下げ、目のあたりがきらっと光る
-        foreach (SkillCastFx.Emerging e in emergings)
+        foreach (SpriteRenderer body in bodies)
         {
-            if (e == null || e.Image == null) continue;
-            e.Image.transform.localRotation = Quaternion.Euler(0f, 0f, e.Image.flipX ? 6f : -6f);
-            Bounds b = e.Image.bounds;
-            float side = e.Image.flipX ? -1f : 1f;
+            if (body == null) continue;
+            body.color = phantomColor;
+            body.transform.localRotation = Quaternion.Euler(0f, 0f, body.flipX ? 6f : -6f);
+            Bounds b = body.bounds;
+            float side = body.flipX ? -1f : 1f;
             Vector3 eye = b.center + new Vector3(side * b.size.x * 0.3f, b.size.y * 0.15f, 0f);
             SkillFx.Burst(eye, 0.05f, 0.32f, SkillFx.A(Color.white, 0.95f), 0.15f, SkillFx.Glow, "Effect", 13);
         }
@@ -234,12 +257,13 @@ public class BoarChargeSkill : DragSkillBase
             SkillFx.Burst(spot, phantomSize * 0.8f, phantomSize * 2f, SkillFx.A(Color.white, 0.6f), 0.2f, SkillFx.Glow, "Effect", 10);
             SkillParticles.Burst(spot, Red, 16, 3f, 0.4f, 0.1f);
             if (i < circles.Count && circles[i] != null) circles[i].Close();
-            // せり上がった猪をそのまま、魔法陣から指の所へ走らせる
-            SpriteRenderer body = i < emergings.Count && emergings[i] != null ? emergings[i].Handoff() : null;
+            // 実体になった猪をそのまま、魔法陣から指の所へ走らせる（まだなら体を作る）
+            SpriteRenderer body = i < bodies.Count && bodies[i] != null ? bodies[i] : null;
+            if (body != null) { body.color = phantomColor; body.transform.localRotation = Quaternion.identity; }
             Vector2 dir = ((Vector2)(target - spot)).sqrMagnitude > 0.0001f ? ((Vector2)(target - spot)).normalized : d;
             Launch(dir, damage, len, body, run, layer, order, spot);
         }
-        emergings.Clear(); circles.Clear();
+        emergings.Clear(); circles.Clear(); bodies.Clear();
     }
 
     static Vector2 Rotate(Vector2 v, float deg)
