@@ -273,6 +273,9 @@ public abstract class SkillBase : MonoBehaviour
         if (pendingCharge != null) pendingCharge.Wobble();
         if (windupCircle != null) windupCircle.Wobble();
     }
+    // ★ 2026-11-14 敵の共通のため（予告）の間にすくんだら取りやめる（黒羽の群れなど。スキルごとに選ぶ）
+    protected virtual bool StunCancelsWindup => false;
+    bool EnemyStunnedNow => caster is EnemySkillCaster ec && ec.Enemy != null && ec.Enemy.Status != null && ec.Enemy.Status.Stunned;
     // プレイヤーのスキル本体の一覧（ため中かを外から知るため。SetCaster で入り、消える時に抜ける）
     public static readonly List<SkillBase> PlayerSkills = new List<SkillBase>();
 
@@ -551,9 +554,21 @@ public abstract class SkillBase : MonoBehaviour
         pendingCharge = charge;
         if (prepare > 0f)
         {
-            // ★ 2026-11-14 外から延ばせる待ち（DelayWindup）
+            // ★ 2026-11-14 外から延ばせる待ち（DelayWindup）。すくみで取りやめるスキルは、ここでやめる
             BeginWindup(prepare);
-            while (WindupRunning) yield return null;
+            while (WindupRunning)
+            {
+                if (IsEnemyCast && StunCancelsWindup && EnemyStunnedNow)
+                {
+                    EndWindup();
+                    if (charge != null) charge.Cancel();
+                    if (windupCircle != null) windupCircle.Close();
+                    OnChargeCancelled();
+                    charging = false; pendingCharge = null; windupCircle = null; windupParts = null; isBusy = false;
+                    yield break;
+                }
+                yield return null;
+            }
         }
         charging = false;
         pendingCharge = null;

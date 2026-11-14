@@ -4,7 +4,7 @@ using UnityEngine;
 //   プレイヤーの鴉＝魔法で影から作った鴉：頭の上で粒が集まって形になる → 小さな輪を描く → 紫の尾を引いて弧を描き急降下 →
 //     つつく（白く光る → 爪の跡 → 羽 → 遅さの印）→ 予告中の敵を延ばした 1 羽だけ、文字の輪を重ねて飛び回る → 紫の粒にほどける
 //   敵の鴉＝本物の鴉（魔法なし）：画面の外から集まって頭の上を回る → 放たれて弧でプレイヤーへ（羽ばたきと影だけ）→
-//     届くと、ため中なら ため +0.5 秒、でなければ武器の回る速さ 0.8 倍・3 秒。武器で 1 撃で落ちる（EnemyFlyer）
+//     届くと、ため中なら ため +0.5 秒、でなければ武器の攻撃の速さ 0.8 倍・3 秒。鴉本体が倒れる・すくむと消える（武器では落とせない）
 public class CrowPeck : MonoBehaviour
 {
     enum Side { Player, Enemy }
@@ -22,7 +22,6 @@ public class CrowPeck : MonoBehaviour
     float t, phaseT, hoverTime, flySide;
     Vector3 flyStart, lastTargetPos, lastPos, gatherFrom;
     SpriteRenderer sr, shadow, rune;
-    EnemyFlyer flyer;
     bool released, gathered;
 
     const float FormTime = 0.15f, PlayerFlyTime = 0.6f, EnemyFlyTime = 0.9f, LeaveTime = 0.8f, DissolveTime = 0.4f;
@@ -84,7 +83,6 @@ public class CrowPeck : MonoBehaviour
         if (phase == Phase.Dissolve) return;
         if (rune != null) { Destroy(rune.gameObject); rune = null; }
         if (shadow != null) { Destroy(shadow.gameObject); shadow = null; }
-        if (flyer != null) { Destroy(flyer); flyer = null; }
         phase = Phase.Dissolve; phaseT = 0f;
         Vector3 p = sr != null ? sr.bounds.center : transform.position;
         SkillParticles.Burst(p, side == Side.Player ? Shade : Feather, 10, 1.4f, 0.45f, 0.12f, side == Side.Player ? -0.3f : 0.4f);
@@ -109,6 +107,8 @@ public class CrowPeck : MonoBehaviour
         t += Time.deltaTime;
         phaseT += Time.deltaTime;
         if (anchor == null && (phase == Phase.Wait || phase == Phase.Form || phase == Phase.Gather || phase == Phase.Orbit)) { Dissolve(); }
+        // 敵の鴉：鴉本体が倒れたら、集まっている物も飛んでいる物も消える
+        if (side == Side.Enemy && owner != null && !owner.IsAlive && phase != Phase.Dissolve && phase != Phase.Leave) { Dissolve(); }
         switch (phase)
         {
             case Phase.Wait:
@@ -186,12 +186,8 @@ public class CrowPeck : MonoBehaviour
         phase = Phase.Fly; phaseT = 0f;
         flyStart = transform.position; lastPos = flyStart;
         flySide = Random.value < 0.5f ? -1f : 1f;
-        if (side == Side.Enemy)
-        {
-            // 地面の影。武器で落とせる
+        if (side == Side.Enemy)   // 地面の影
             shadow = SkillFx.Make("CrowShadow", SkillFx.Glow, transform.position + Vector3.down * 0.5f, 0.35f, new Color(0f, 0f, 0f, 0.3f), "Shadow", 4);
-            flyer = EnemyFlyer.Attach(gameObject, size * 0.5f, ShotDown);
-        }
     }
 
     // ─── 弧を描いて飛び、最後に急降下 ───
@@ -301,7 +297,6 @@ public class CrowPeck : MonoBehaviour
     {
         phase = Phase.Leave; phaseT = 0f;
         away = (Vector3)(Random.insideUnitCircle.normalized + Vector2.up);
-        if (flyer != null) { Destroy(flyer); flyer = null; }
     }
     void Leave()
     {
@@ -324,17 +319,6 @@ public class CrowPeck : MonoBehaviour
                 SkillParticles.Burst(sr.bounds.center + (Vector3)(Random.insideUnitCircle * 0.15f), Shade, 2, 0.8f, 0.35f, 0.1f, -0.4f);
         }
         if (k >= 1f) Destroy(gameObject);
-    }
-
-    // ─── 武器で落とされた：羽が散って消える ───
-    void ShotDown(Vector3 from)
-    {
-        Vector3 p = sr != null ? sr.bounds.center : transform.position;
-        SkillParticles.Burst(p, Feather, 14, 2.6f, 0.7f, 0.14f, 0.5f);
-        SkillFx.Burst(p, 0.2f, 0.7f, new Color(1f, 1f, 1f, 0.6f), 0.15f, SkillFx.Glow);
-        if (shadow != null) Destroy(shadow.gameObject);
-        if (rune != null) Destroy(rune.gameObject);
-        Destroy(gameObject);
     }
 
     void Face(Vector3 move) { if (sr != null && Mathf.Abs(move.x) > 0.001f) sr.flipX = move.x < 0f; }

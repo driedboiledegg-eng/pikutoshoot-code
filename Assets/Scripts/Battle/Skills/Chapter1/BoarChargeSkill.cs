@@ -7,7 +7,7 @@ using System.Collections;
 //   プレイヤーが使う：狙った方向へ幻の猪を走らせる。通った敵にダメージ＋すくませる（はじき飛ばさない。プレイヤーは動かない）
 //     ため 0.9 秒：獣の魔法陣 → 狙う側の縁が光る → 幻の猪が地面からせり上がる → 前足で地面をかく・頭を下げる・目が光る → 走り出す
 //   敵が使う：猪本体が、かがんで地面をかき（0.8 秒）→ 赤い帯と足元の赤い輪で予告（1 秒。向きはここで決める）→ 突っ込む。
-//     当たったら跳ね返って 1 秒ふらつく（反撃の時間）。盾で防がれたら 2 秒すくむ。予告の間にすくんだら取りやめ
+//     当たったら跳ね返って 1 秒ふらつく（反撃の時間）。予告の間に倒す・すくませると取りやめ（敵のスキルはプレイヤーの武器では防げない）
 //   Lv3：幻猪 2 頭（±12 度）／敵は突進の距離 +30%　Lv5：2 回までためられる（SkillBase のストック。MaxStocks）
 public class BoarChargeSkill : DragSkillBase
 {
@@ -74,8 +74,6 @@ public class BoarChargeSkill : DragSkillBase
     public float enemySpeed = 9f;
     [Tooltip("プレイヤーに当たった後、ふらつく秒数（反撃の時間）")]
     public float staggerTime = 1f;
-    [Tooltip("盾で防がれた時にすくむ秒数")]
-    public float blockedStun = 2f;
 
     // ━━━ プレイヤーのため（0.9 秒）━━━
     protected override float PlayerChargeTime => 0.9f;
@@ -352,12 +350,10 @@ public class BoarChargeSkill : DragSkillBase
                 SkillFx.Burst(enemy.transform.position + Vector3.down * 0.3f, 0.2f, 0.6f, Dust, 0.3f, SkillFx.Glow, "Shadow", 4);
             foreach (Component c in SkillEffects.OpponentsIn(caster, enemy.transform.position, hitRadius + 0.2f))
             {
-                // 4. プレイヤーに当たった：盾で防がれたら 2 秒すくむ、そうでなければ少し跳ね返って 1 秒ふらつく（反撃の時間）
-                float left = MeleeParry.DefendPlayer(enemy.transform.position, damage);
-                bool blocked = left < damage - 0.01f;
-                if (left > 0f) SkillEffects.Damage(caster, c, left);
+                // 4. プレイヤーに当たった：少し跳ね返って 1 秒ふらつく（反撃の時間）
+                SkillEffects.Damage(caster, c, damage);
                 hit = true;
-                yield return Recoil(enemy, -dir, blocked ? blockedStun : staggerTime, blocked);
+                yield return Recoil(enemy, -dir, staggerTime);
                 break;
             }
             if (hit) break;
@@ -368,14 +364,14 @@ public class BoarChargeSkill : DragSkillBase
     }
 
     // 当たった後：少し跳ね返り、ふらつく（SkillStatus のすくみ → 頭の上に星）
-    IEnumerator Recoil(EnemyController enemy, Vector2 back, float stagger, bool blocked)
+    IEnumerator Recoil(EnemyController enemy, Vector2 back, float stagger)
     {
         if (enemy == null) yield break;
         enemy.PauseMovement(stagger + 0.3f);
         SkillStatus.Of(enemy).Stun(stagger);
         Vector3 p = enemy.transform.position;
-        SkillFx.Burst(p + Vector3.up * 0.2f, 0.3f, blocked ? 1.6f : 1.1f, SkillFx.A(Color.white, 0.8f), 0.2f, SkillFx.Ring);
-        float t = 0f, dur = 0.15f, dist = blocked ? 0.8f : 0.5f;
+        SkillFx.Burst(p + Vector3.up * 0.2f, 0.3f, 1.1f, SkillFx.A(Color.white, 0.8f), 0.2f, SkillFx.Ring);
+        float t = 0f, dur = 0.15f, dist = 0.5f;
         while (t < dur)
         {
             if (enemy == null) yield break;

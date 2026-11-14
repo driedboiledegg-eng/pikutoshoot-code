@@ -9,7 +9,8 @@ using System.Collections.Generic;
 //   「延ばす」が効くのは 1 羽目が予告中の敵に当たった時だけ（雑魚 1.0〜1.5 秒、ボス格 0.5〜0.75 秒）
 //   プレイヤーが使う：魔法で影から作った鴉（紫の文字の輪の魔法陣 → 粒が集まって鴉になる → 頭の上で半周 → 1 羽ずつ紫の尾を引いて急降下）
 //   敵（鴉）が使う：翼を広げて鳴く（0.8 秒）→ 画面の外から小さな鴉が集まって頭の上を回る → 1 羽ずつプレイヤーへ。
-//     届くと、プレイヤーがため中なら ため +0.5 秒、でなければ武器の回る速さ 0.8 倍・3 秒。武器で叩き落とせる
+//     届くと、プレイヤーがため中なら ため +0.5 秒、でなければ武器の攻撃の速さ 0.8 倍・3 秒（SkillStatus の速さ）。
+//     対処：予告（約 1.4 秒）の間に鴉本体を倒す・すくませると、小さな鴉は飛んでこない（飛んでいる物も消える）
 public class CrowFlockSkill : AutoSkillBase
 {
     public override SkillChannel Channels => SkillChannel.Damage | SkillChannel.Status | SkillChannel.Auto;   // ★ 2026-11-14 紋の経路
@@ -36,7 +37,7 @@ public class CrowFlockSkill : AutoSkillBase
     public int enemyCrows = 3;
     [Tooltip("プレイヤーのためを延ばす秒数")]
     public float enemyChargeDelay = 0.5f;
-    [Tooltip("武器の回る速さの倍率と秒数")]
+    [Tooltip("武器の攻撃の速さの倍率と秒数")]
     public float enemyHinderMul = 0.8f;
     public float enemyHinderTime = 3f;
 
@@ -49,6 +50,10 @@ public class CrowFlockSkill : AutoSkillBase
     static int Crows(int level) => level >= 3 ? 5 : 3;
 
     const float FormGap = 0.15f, OrbitTime = 0.35f, LaunchGap = 0.2f;
+
+    // ★ 2026-11-14 敵：予告の間にすくんだら取りやめ（集まった鴉は消える）
+    protected override bool StunCancelsWindup => true;
+    bool EnemyDown => caster is EnemySkillCaster ec && (ec.Enemy == null || (ec.Enemy.Status != null && ec.Enemy.Status.Stunned));
 
     SkillCastFx.Charge lastCharge;
     MagicCircleFx circle;
@@ -168,6 +173,8 @@ public class CrowFlockSkill : AutoSkillBase
         gathered.Clear();
         foreach (CrowPeck c in crows)
         {
+            // 放っている途中で鴉本体が倒れた・すくんだ：残りも飛んでいる物も消える
+            if (EnemyDown) { foreach (CrowPeck x in crows) if (x != null) x.Dissolve(); yield break; }
             if (c != null)
             {
                 Component tc = Body(NearestOpponent()) ?? target;

@@ -92,7 +92,8 @@
   - **予告の妨害** `SkillEffects.IsWindingUp(相手)`／`WindingUpSkill(相手)`／`DelayWindup(使い手, 相手, 秒, ボス格の秒)`：相手（敵・プレイヤー）が今スキルの予告（ため）の途中かを知り、残りを延ばす。紋「縛り」が掛かる。スキル側は `SkillBase.BeginWindup(秒)` → `while (WindupRunning) yield return null` で待てば延ばせる（共通のためは済み。自分で予告するコルーチンは幻猪の突進のように書き替える）。延ばした時の見た目は `OnWindupExtended`（既定：魔法陣・アイコンがぶれる。`MagicCircleFx.Wobble/Extend`、`SkillCastFx.Charge.Wobble/Extend`、`EnemyPartsVisual.ExtendPose`）
   - **プレイヤーのための延長**：同じ `DelayWindup(…, player, 秒, 秒)`（`SkillBase.PlayerSkills` から ため中の物を探す）。取りやめにはしない
   - **武器を鈍らせる** `SkillEffects.Hinder(使い手, player, 倍率, 秒)`＝`Slow` と同じ入口（武器は `SkillStatus.Speed` を見る）。印は `SkillStatusVisual`（黒い羽）
-  - **敵の飛ぶ呼び出し物** `EnemyFlyer.Attach(物, 半径, 落ちた時)`：近接の一振り・回る防御武器・プレイヤーの弾が触れると 1 撃で落ちる（`ShootDown`）
+  - **予告の間のすくみで取りやめ** `SkillBase.StunCancelsWindup`（スキルごとに true にする。黒羽の群れ）：共通のための間に使い手がすくんだら取りやめる。自分で予告する物は幻猪の突進のように自分で見る
+  - 設定：**敵のスキルはプレイヤーの武器では防げない**（盾で防ぐ・鴉を落とす仕組みは作らない）。対処は「予告の間に倒す・すくませる」と「使った後の隙を叩く」
   - **遅い敵の印**：`SkillStatusVisual` が遅い敵の頭の上に紫の文字の輪を回す（`SkillEffects.Slow` を通せば自動で付く）
   - 画面の中か：`SkillEffects.OnScreen(位置)`。ボス格（S・A・B）：`SkillEffects.IsElite(相手)`
   - 延ばせない物：ボスの踏み込み・居合（`BossMovement`。スキルではない）、武器の自然攻撃（`EnemyNaturalAttack`・`EnemyMeleeWeapon`）、放った後の遅れ（星読みの火の印→火、落盤の影→岩）。ための無いスキル（脱兎・命の種・魔力反射・英霊の祝福）は延ばす物が無い
