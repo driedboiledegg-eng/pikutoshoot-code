@@ -66,10 +66,11 @@ public static class Chapter1SkillsMenu
             range = Up(1, 1.3f), duration = Up(1, 1.2f),
             enemy = "村長", enemyCooldown = 14, rate = 1, firstUse = 2, target = SkillTargetType.SmallArea },
 
-        new Def { type = SkillType.StarFire, file = "StarFire", name = "星読みの火", component = typeof(StarFireSkill),
-            description = "相手の足元に予言の印を出し、少し後にそこへ火が降る",
-            rarity = 0, cost = 10, cooldown = Same(10), mp = Mp(25),
-            baseDamage = Up(18, 34), attackRef = Up(0.6f, 1f), range = Up(1, 1.2f),
+        new Def { type = SkillType.StarFire, file = "StarFire", name = "星降り", component = typeof(StarFireSkill),
+            description = "画面の中の敵に小さな星が次々と降り、最後に大きな星が敵の固まった所に落ちる（外れない）",
+            // ★ 2026-11-14 作り直し（§4-2 型A）：希少 1・コスト 11。小さな星 1 個のダメージ（狼の HP の 3〜4 割）。大きな星は StarFireSkill の表の倍率
+            rarity = 1, cost = 11, cooldown = new float[] { 16, 16, 15, 15, 15 }, mp = new[] { 30, 27, 27, 24, 22 },
+            baseDamage = new float[] { 14, 16.5f, 16.5f, 19, 19 }, attackRef = new float[] { 0.55f, 0.6f, 0.6f, 0.7f, 0.7f },
             enemy = "占い師", enemyCooldown = 7, rate = 0.8f, firstUse = 3 },
 
         new Def { type = SkillType.Howl, file = "Howl", name = "遠吠え", component = typeof(HowlSkill),

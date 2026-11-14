@@ -26,6 +26,7 @@ public static class SkillCastFx
         public bool enemy;        // 敵が使う（アイコン・魔法陣は出さない。敵は「ため」の魔法陣が別にある）
         public bool auto;         // 自動のスキル（少し控えめ）
         public Vector2 aim;       // 向き（光の矢など。無ければ上）
+        public float circleSize;  // ★ 2026-11-14 足元の魔法陣の直径（0 なら既定の 1.9／自動 1.5）
     }
 
     public static Charge Begin(Look look, Transform follow, Vector3 pos, float duration)
@@ -221,7 +222,7 @@ public static class SkillCastFx
             Vector3 p = transform.position;
 
             if (!look.enemy)
-                circleFx = MagicCircleFx.Spawn(p, look.auto ? 1.5f : 1.9f, SkillFx.A(c, 0.85f), look.circle, d + 0.4f, follow,
+                circleFx = MagicCircleFx.Spawn(p, look.circleSize > 0f ? look.circleSize : (look.auto ? 1.5f : 1.9f), SkillFx.A(c, 0.85f), look.circle, d + 0.4f, follow,
                     unfold: Mathf.Min(0.3f, d * 0.6f));
             if (!look.enemy) SkillParticles.Gather(p + Vector3.up * 0.3f, c, look.auto ? 1.1f : 1.5f, d, follow);
 

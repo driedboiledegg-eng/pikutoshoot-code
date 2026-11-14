@@ -102,6 +102,22 @@ public static class SkillFx
     public static SkillRangeMark GroundRing(Vector3 pos, float radius, Color color, float duration, Transform follow = null)
         => SkillRangeMark.Spawn(pos, radius, color, duration, follow);
 
+    // ★ 2026-11-14 白い四角（画面を暗くする板・窓など）
+    static Sprite square;
+    public static Sprite Square
+    {
+        get
+        {
+            if (square != null) return square;
+            Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            Color32[] px = new Color32[16];
+            for (int i = 0; i < 16; i++) px[i] = new Color32(255, 255, 255, 255);
+            tex.SetPixels32(px); tex.Apply();
+            square = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+            return square;
+        }
+    }
+
     // 色を少し変える（a：透明度）
     public static Color A(Color c, float a) { c.a = a; return c; }
 }
