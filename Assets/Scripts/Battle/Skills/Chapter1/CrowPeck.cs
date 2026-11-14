@@ -16,12 +16,14 @@ public class CrowPeck : MonoBehaviour
     Side side;
     Phase phase = Phase.Wait;
     Sprite sprite;
+    GameObject prefab, body;   // ★ 2026-11-14 鴉の絵は敵の鴉の組み上げた姿（翼が羽ばたく）。無ければ 1 枚絵
+    Vector3 bodyScale = Vector3.one;
     float size, damage, slow, slowTime, delayNormal, delayElite, hinderMul, hinderTime, chargeDelay;
     bool firstCrow;
     float formAt, launchAt, orbitRadius, orbitAngle, orbitSpeed, arriveIn;
     float t, phaseT, hoverTime, flySide;
     Vector3 flyStart, lastTargetPos, lastPos, gatherFrom;
-    SpriteRenderer sr, shadow, rune;
+    SpriteRenderer sr, shadow;
     bool released, gathered;
 
     const float FormTime = 0.15f, PlayerFlyTime = 0.6f, EnemyFlyTime = 0.9f, LeaveTime = 0.8f, DissolveTime = 0.4f;
@@ -33,12 +35,12 @@ public class CrowPeck : MonoBehaviour
     // ━━━ プレイヤーの鴉 ━━━
     //   formAt：形になり始める時刻（発動から）　launchAt：輪を離れて飛ぶ時刻　orbitRadius：頭の上の輪の半径
     public static CrowPeck Spawn(ISkillCaster owner, Transform anchor, Sprite sprite, float size,
-                                 float formAt, float launchAt, float orbitRadius, float startAngle)
+                                 float formAt, float launchAt, float orbitRadius, float startAngle, GameObject prefab = null)
     {
         GameObject obj = new GameObject("Crow_Auto");
         obj.transform.position = HeadOf(anchor);
         CrowPeck c = obj.AddComponent<CrowPeck>();
-        c.owner = owner; c.anchor = anchor; c.sprite = sprite; c.size = size; c.side = Side.Player;
+        c.owner = owner; c.anchor = anchor; c.sprite = sprite; c.size = size; c.side = Side.Player; c.prefab = prefab;
         c.formAt = formAt; c.launchAt = launchAt; c.orbitRadius = orbitRadius; c.orbitAngle = startAngle;
         c.orbitSpeed = 500f;
         return c;
@@ -53,14 +55,14 @@ public class CrowPeck : MonoBehaviour
 
     // ━━━ 敵の鴉 ━━━
     //   画面の外から arriveIn 秒で使い手の頭の上へ集まり、Release まで回る
-    public static CrowPeck SpawnGather(ISkillCaster owner, Transform anchor, Sprite sprite, float size, float arriveIn, float startAngle)
+    public static CrowPeck SpawnGather(ISkillCaster owner, Transform anchor, Sprite sprite, float size, float arriveIn, float startAngle, GameObject prefab = null)
     {
         GameObject obj = new GameObject("EnemyCrow_Auto");
         Vector3 head = HeadOf(anchor);
         float a = Random.Range(0f, Mathf.PI * 2f);
         obj.transform.position = head + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * 7f;   // 画面の外
         CrowPeck c = obj.AddComponent<CrowPeck>();
-        c.owner = owner; c.anchor = anchor; c.sprite = sprite; c.size = size; c.side = Side.Enemy;
+        c.owner = owner; c.anchor = anchor; c.sprite = sprite; c.size = size; c.side = Side.Enemy; c.prefab = prefab;
         c.arriveIn = Mathf.Max(0.1f, arriveIn); c.orbitRadius = 0.5f; c.orbitAngle = startAngle; c.orbitSpeed = 300f;
         c.gatherFrom = obj.transform.position;
         c.MakeBody();
@@ -81,10 +83,9 @@ public class CrowPeck : MonoBehaviour
     public void Dissolve()
     {
         if (phase == Phase.Dissolve) return;
-        if (rune != null) { Destroy(rune.gameObject); rune = null; }
         if (shadow != null) { Destroy(shadow.gameObject); shadow = null; }
         phase = Phase.Dissolve; phaseT = 0f;
-        Vector3 p = sr != null ? sr.bounds.center : transform.position;
+        Vector3 p = Center;
         SkillParticles.Burst(p, side == Side.Player ? Shade : Feather, 10, 1.4f, 0.45f, 0.12f, side == Side.Player ? -0.3f : 0.4f);
     }
 
@@ -98,9 +99,35 @@ public class CrowPeck : MonoBehaviour
 
     void MakeBody()
     {
+        if (prefab != null)
+        {
+            // 敵の鴉の組み上げた姿（EnemyPartsVisual が羽ばたかせる）。大きさは size に合わせて縮める
+            body = EnemyVisualClone.Create(prefab, transform.position, transform);
+            bodyScale = Vector3.one * (size * 1.5f);
+            body.transform.localScale = bodyScale;
+            StartCoroutine(LayerBody());
+            return;
+        }
         sr = SkillFx.Make("Body", sprite != null ? sprite : SkillFx.Glow, transform.position, size,
             sprite != null ? Color.white : Feather, "Effect", 7, transform);
     }
+    // 部品は 1 フレーム後に組み上がるので、描く層を手前（Effect）へ
+    System.Collections.IEnumerator LayerBody()
+    {
+        yield return null; yield return null;
+        if (body == null) yield break;
+        foreach (SpriteRenderer r in body.GetComponentsInChildren<SpriteRenderer>()) { RenderLayers.Set(r, "Effect"); r.sortingOrder += 7; }
+        SetAlpha(alphaNow);
+    }
+    float alphaNow = 1f;
+    void SetAlpha(float a)
+    {
+        alphaNow = a;
+        if (body != null) EnemyVisualClone.Tint(body, new Color(1f, 1f, 1f, a));
+        else if (sr != null) { Color c = sr.color; c.a = a; sr.color = c; }
+    }
+    Vector3 Center => body != null ? transform.position + Vector3.up * 0.1f : sr != null ? sr.bounds.center : transform.position;
+    float BodyWidth => body != null ? 0.5f * size : sr != null ? sr.bounds.size.x : size;
 
     void Update()
     {
@@ -122,7 +149,7 @@ public class CrowPeck : MonoBehaviour
             case Phase.Leave: Leave(); break;
             case Phase.Dissolve: DissolveTick(); break;
         }
-        if (sr != null && phase != Phase.Form) Flap();
+        if (sr != null && phase != Phase.Form) Flap();   // 1 枚絵の時だけ（組み上げた姿は自分で羽ばたく）
     }
 
     // ─── プレイヤー：粒が集まって鴉の形になる ───
@@ -130,22 +157,27 @@ public class CrowPeck : MonoBehaviour
     {
         Vector3 p = OrbitPos();
         transform.position = p;
+        // ★ 2026-11-14 呼び出す所に先に小さな文字の輪が開き（獣使いの笛の呼び方と同じ）、そこから鴉が出てくる
+        MagicCircleFx.Spawn(p, 0.7f, Rune, MagicCircleTextures.Style.Rune, FormTime + 0.5f, null, "Effect", 6, 0.12f, 2f);
         SkillParticles.Gather(p, Shade, 0.5f, FormTime + 0.05f);
         MakeBody();
-        sr.color = SkillFx.A(Color.white, 0f);
+        SetAlpha(0f);
+        if (body != null) body.transform.localScale = bodyScale * 0.05f;
     }
     void Form()
     {
         float k = Mathf.Clamp01(phaseT / FormTime);
         transform.position = OrbitPos();
-        SkillFx.SetDiameter(sr, size * Mathf.Max(0.05f, k));
-        Color c = Color.Lerp(Color.white, sprite != null ? Color.white : Feather, k);
-        c.a = k;
-        sr.color = c;
+        if (body != null) body.transform.localScale = bodyScale * Mathf.Max(0.05f, k);
+        else if (sr != null) SkillFx.SetDiameter(sr, size * Mathf.Max(0.05f, k));
+        // 出てくる時は紫の光から、だんだん元の色に
+        if (body != null) EnemyVisualClone.Tint(body, new Color(Mathf.Lerp(0.8f, 1f, k), Mathf.Lerp(0.6f, 1f, k), 1f, k));
+        else if (sr != null) { Color c = Color.Lerp(Color.white, sprite != null ? Color.white : Feather, k); c.a = k; sr.color = c; }
+        alphaNow = k;
         if (k >= 1f)
         {
             // でき上がる瞬間に目が紫に光る
-            Vector3 eye = sr.bounds.center + new Vector3((sr.flipX ? -1f : 1f) * sr.bounds.size.x * 0.3f, sr.bounds.size.y * 0.1f, 0f);
+            Vector3 eye = Center + new Vector3(0f, BodyWidth * 0.15f, 0f);
             SkillFx.Burst(eye, 0.04f, 0.26f, new Color(0.8f, 0.5f, 1f, 0.95f), 0.14f, SkillFx.Glow, "Effect", 13);
             phase = Phase.Orbit; phaseT = 0f;
         }
@@ -235,15 +267,13 @@ public class CrowPeck : MonoBehaviour
         SkillParticles.Burst(p, Feather, 8, 2.2f, 0.6f, 0.13f, 0.35f);
         Sound.Play(Sound.EnemySkill, 0.25f);
 
-        // 予告中の敵をつついた 1 羽目だけ：予告を延ばし、文字の輪を重ねて飛び回る
+        // 予告中の敵をつついた 1 羽目だけ：予告を延ばし、頭の周りを飛び回る（★ 2026-11-14 頭上の文字の輪はやめた）
         if (firstCrow && SkillEffects.IsWindingUp(target))
         {
             float sec = SkillEffects.IsElite(target) ? delayElite : delayNormal;
             if (SkillEffects.DelayWindup(owner, target, delayNormal, delayElite))
             {
                 hoverTime = sec;
-                rune = SkillFx.Make("CrowRune", MagicCircleTextures.Get(MagicCircleTextures.Style.Rune, MagicCircleTextures.Layer.Outer),
-                    HeadOf(target.transform), 0.7f, Rune, "Effect", 11);
                 phase = Phase.Hover; phaseT = 0f;
                 return;
             }
@@ -281,12 +311,6 @@ public class CrowPeck : MonoBehaviour
         Vector3 p = head + new Vector3(Mathf.Cos(a) * 0.5f, Mathf.Sin(a) * 0.22f + 0.1f, 0f);
         Face(p - transform.position);
         transform.position = p;
-        if (rune != null)
-        {
-            rune.transform.position = head + Vector3.up * 0.1f;
-            rune.transform.localRotation = Quaternion.Euler(0f, 0f, Time.time * 120f);
-            rune.color = SkillFx.A(Rune, 0.6f + 0.3f * Mathf.Sin(Time.time * 8f));
-        }
         if (shadow != null) shadow.transform.position = p + Vector3.down * 0.5f;
         if (phaseT >= hoverTime) { if (side == Side.Player) Dissolve(); else BeginLeave(); }
     }
@@ -302,7 +326,7 @@ public class CrowPeck : MonoBehaviour
     {
         float l = Mathf.Clamp01(phaseT / LeaveTime);
         transform.position += away * 3f * Time.deltaTime;
-        if (sr != null) { Color c = sr.color; c.a = 1f - l; sr.color = c; }
+        SetAlpha(1f - l);
         if (shadow != null) { shadow.transform.position = transform.position + Vector3.down * 0.5f; shadow.color = new Color(0f, 0f, 0f, 0.3f * (1f - l)); }
         if (l >= 1f) Destroy(gameObject);
     }
@@ -311,17 +335,20 @@ public class CrowPeck : MonoBehaviour
     void DissolveTick()
     {
         float k = Mathf.Clamp01(phaseT / DissolveTime);
-        if (sr != null)
-        {
-            Color c = sr.color; c.a = 1f - k; sr.color = c;
-            sr.transform.localPosition = new Vector3(0f, k * 0.15f, 0f);
-            if (side == Side.Player && Random.value < 0.5f)
-                SkillParticles.Burst(sr.bounds.center + (Vector3)(Random.insideUnitCircle * 0.15f), Shade, 2, 0.8f, 0.35f, 0.1f, -0.4f);
-        }
+        SetAlpha(1f - k);
+        Transform b = body != null ? body.transform : sr != null ? sr.transform : null;
+        if (b != null) b.localPosition = new Vector3(0f, k * 0.15f, 0f);
+        if (side == Side.Player && Random.value < 0.5f)
+            SkillParticles.Burst(Center + (Vector3)(Random.insideUnitCircle * 0.15f), Shade, 2, 0.8f, 0.35f, 0.1f, -0.4f);
         if (k >= 1f) Destroy(gameObject);
     }
 
-    void Face(Vector3 move) { if (sr != null && Mathf.Abs(move.x) > 0.001f) sr.flipX = move.x < 0f; }
+    void Face(Vector3 move)
+    {
+        if (Mathf.Abs(move.x) <= 0.001f) return;
+        if (body != null) EnemyVisualClone.Face(body, move.x);
+        else if (sr != null) sr.flipX = move.x < 0f;
+    }
 
     void Flap()
     {
@@ -333,6 +360,5 @@ public class CrowPeck : MonoBehaviour
     void OnDestroy()
     {
         if (shadow != null) Destroy(shadow.gameObject);
-        if (rune != null) Destroy(rune.gameObject);
     }
 }

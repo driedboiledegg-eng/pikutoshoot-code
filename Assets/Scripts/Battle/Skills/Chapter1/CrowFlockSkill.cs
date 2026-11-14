@@ -57,6 +57,8 @@ public class CrowFlockSkill : AutoSkillBase
 
     SkillCastFx.Charge lastCharge;
     MagicCircleFx circle;
+    // ★ 2026-11-14 小さな鴉の姿：このスキルを持つ敵（鴉）の組み上げた絵（翼が羽ばたく）。無ければ 1 枚絵（crowSprite）
+    GameObject CrowPrefab => SkillMimicGhost.OwnerPrefab(skillData);
     readonly List<CrowPeck> gathered = new List<CrowPeck>();   // 敵：集まっている鴉
 
     // ─── 発動の条件：画面の中の敵が予告を始めた／2.8 以内に来た ───
@@ -84,7 +86,7 @@ public class CrowFlockSkill : AutoSkillBase
             int n = Mathf.Max(1, enemyCrows);
             for (int i = 0; i < n; i++)
             {
-                CrowPeck c = CrowPeck.SpawnGather(caster, CasterTransform, crowSprite, crowSize * 0.9f, Mathf.Max(0.2f, duration * 0.5f), 360f * i / n);
+                CrowPeck c = CrowPeck.SpawnGather(caster, CasterTransform, crowSprite, crowSize * 0.9f, Mathf.Max(0.2f, duration * 0.5f), 360f * i / n, CrowPrefab);
                 gathered.Add(c);
             }
         }
@@ -118,10 +120,9 @@ public class CrowFlockSkill : AutoSkillBase
         List<Component> targets = PickTargets(count);
         if (targets.Count == 0) { OnChargeCancelled(); return; }
 
-        // 足元の魔法陣は放った後も残し、最後の鴉が離れたら閉じる
-        if (lastCharge != null) { circle = lastCharge.DetachCircle(); lastCharge = null; }
+        // ★ 2026-11-14 発動した瞬間に大きな文字の輪の魔法陣（大きく現れて縮む）。最後の鴉が離れたら閉じる
         float lastLaunch = (count - 1) * FormGap + OrbitTime + (count - 1) * LaunchGap + 0.2f;
-        if (circle != null) circle.Extend(lastLaunch + 0.6f);
+        circle = MagicCircleFx.Spawn(CasterPosition, 2.4f, SkillFx.A(SkillColor, 0.9f), MagicCircleTextures.Style.Rune, lastLaunch + 0.8f, CasterTransform, unfold: 0.3f, shrinkFrom: 2.2f);
         StartCoroutine(CloseCircle(lastLaunch));
 
         float radius = level >= 3 ? 0.6f : 0.45f;
@@ -129,7 +130,7 @@ public class CrowFlockSkill : AutoSkillBase
         for (int i = 0; i < count; i++)
         {
             CrowPeck crow = CrowPeck.Spawn(caster, CasterTransform, crowSprite, crowSize,
-                formAt: i * FormGap, launchAt: formEnd + OrbitTime + i * LaunchGap, orbitRadius: radius, startAngle: 360f * i / count);
+                formAt: i * FormGap, launchAt: formEnd + OrbitTime + i * LaunchGap, orbitRadius: radius, startAngle: 360f * i / count, prefab: CrowPrefab);
             crow.Assign(targets[i % targets.Count], damage, SlowMul[I(level)], SlowDur[I(level)],
                 DelayNormal[I(level)], DelayElite[I(level)], first: i == 0);
         }
@@ -168,7 +169,7 @@ public class CrowFlockSkill : AutoSkillBase
     {
         if (gathered.Count == 0 && CasterTransform != null)
             for (int i = 0; i < Mathf.Max(1, enemyCrows); i++)
-                gathered.Add(CrowPeck.SpawnGather(caster, CasterTransform, crowSprite, crowSize * 0.9f, 0.2f, 360f * i / enemyCrows));
+                gathered.Add(CrowPeck.SpawnGather(caster, CasterTransform, crowSprite, crowSize * 0.9f, 0.2f, 360f * i / enemyCrows, CrowPrefab));
         List<CrowPeck> crows = new List<CrowPeck>(gathered);
         gathered.Clear();
         foreach (CrowPeck c in crows)

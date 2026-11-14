@@ -148,6 +148,8 @@ public class BoarChargeSkill : DragSkillBase
         // 3. 0.25〜0.55 秒：その縁から、幻の猪が狙う向きを向いて地面からせり上がる（Lv3 は 2 頭並んで）
         foreach (Vector2 lane in lanes)
         {
+            // ★ 2026-11-14 出る所に小さな獣の魔法陣が先に開く（獣使いの笛の呼び方と同じ。大きく現れて縮む）
+            MagicCircleFx.Spawn(FeetOf(lane), phantomSize * 1.3f, SkillFx.A(SkillColor, 0.9f), MagicCircleTextures.Style.Beast, 0.3f * k + 0.5f, null, "Shadow", 3, 0.15f, 2f);
             SkillCastFx.Emerging e = SkillCastFx.Emerge(phantomSprite, FeetOf(lane), phantomSize, phantomColor, 0.3f * k, lane.x < 0f,
                 circle: null, reveal: SkillCastFx.Emerging.Reveal.Rise, jitter: false, layer: layer, order: order);
             if (e != null) emergings.Add(e);

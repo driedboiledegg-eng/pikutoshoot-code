@@ -104,21 +104,7 @@ public class SkillStatusVisual : MonoBehaviour
         // 遅い・弱り（落ちる粒）
         slowDrip = Toggle(slowDrip, status.SpeedMul < 0.99f || status.Stunned, SlowColor);
 
-        // ★ 2026-11-14 遅くなった敵：頭の上に小さな紫の文字の輪が回り続ける（遅い間ずっと）
-        bool slowRuneOn = status.SpeedMul < 0.99f && !status.Stunned && GetComponent<EnemyController>() != null;
-        if (slowRuneOn && slowRune == null)
-            slowRune = SkillFx.Make("SlowRune", MagicCircleTextures.Get(MagicCircleTextures.Style.Rune, MagicCircleTextures.Layer.Outer),
-                transform.position, 0.55f, RuneColor, "Effect", 12, transform);
-        if (slowRune != null)
-        {
-            if (!slowRuneOn) { Destroy(slowRune.gameObject); slowRune = null; }
-            else
-            {
-                slowRune.transform.position = transform.position + new Vector3(0f, HeadY + 0.05f * Mathf.Sin(Time.time * 3f), 0f);
-                slowRune.transform.localRotation = Quaternion.Euler(0f, 0f, Time.time * 90f);
-                slowRune.color = SkillFx.A(RuneColor, 0.65f + 0.2f * Mathf.Sin(Time.time * 6f));
-            }
-        }
+        // （2026-11-14 遅くなった敵の頭上の紫の文字の輪はやめた。遅さは落ちる青い粒と印「鈍」で見せる）
         // ★ 2026-11-14 武器が鈍ったプレイヤー：頭の上に黒い羽の印
         bool feather = status.SpeedMul < 0.99f && status.SpeedMul >= 0.5f && GetComponent<PlayerController>() != null;
         if (feather && hinderFeather == null)
