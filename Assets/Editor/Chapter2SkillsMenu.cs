@@ -180,8 +180,9 @@ public static class Chapter2SkillsMenu
                            v.bigCircle = 3.6f; v.circleIn = 0.7f; v.perArrow = 0.32f; v.gather = 0.6f; v.orbit = 1.0f; v.fireGap = 0.22f;   // 2026-11-14 ゆっくり・大きく
                            v.arrowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArrowLight);
                            v.color = new Color(1f, 0.97f, 0.7f, 0.9f); },
-            rarity = 3, cost = 14, cooldown = Same(12), mp = Mp(35),
-            baseDamage = Up(14, 24), attackRef = Up(0.4f, 0.7f), range = Up(1, 1.2f),
+            // ★ 2026-11-14 §9：1 本＝狼の HP の 5〜6 割（星降りの下位互換にしない）。矢 5/5/7/7/9 本は LightArrowRainSkill の表。円は画面の中だけ。CT は最後の矢から
+            rarity = 3, cost = 14, cooldown = new float[] { 14, 14, 14, 13, 13 }, mp = new[] { 35, 32, 32, 29, 29 },
+            baseDamage = new float[] { 24, 26.5f, 26.5f, 29, 29 }, attackRef = new float[] { 0.85f, 0.92f, 0.92f, 1.0f, 1.0f },
             enemies = new[] { "エルフの魔術師" }, enemyCooldown = 8, firstUse = 5 },
         // ★ 2026-11-14 作り直し（§2 型B）：武器の届かない遠くの敵（距離を取る敵→一番遠い敵）を狙う。1 撃＝狼の HP の 7〜9 割。コスト 6・MP 15〜11
         new Def { type = SkillType.Dive, file = "Dive", name = "急降下", component = typeof(DiveStrikeSkill),

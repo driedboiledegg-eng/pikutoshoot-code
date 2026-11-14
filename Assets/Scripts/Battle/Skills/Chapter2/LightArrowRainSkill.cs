@@ -14,11 +14,19 @@ using UnityEngine;
 //   敵（魔術師）が使う：プレイヤーの足元に円。印が出てから矢が飛ぶまで（魔法陣〜公転）が予告
 //   ★ 2026-11-14 2 回目：矢の絵を木葉の弓の光の矢（arrowSprite）に、生成から発射までをゆっくり・魔法陣を大きく
 //   Lv3：+2本　Lv5：+2本・円の半径 +30%
+//   ★ 2026-11-14 3 回目（docs/CHAPTER2_SKILL_REDESIGN.md §9 型A「狙った少数を深く刺す」）：円は画面の中にしか置けない（端から 0.5 内側まで）。矢 5/5/7/7/9 本、1 本＝狼の HP の 5〜6 割、
+//     円の半径 1.4（Lv5 1.8）、MP 35〜29・CT 14〜13（最後の矢が刺さってから）。敵の番は矢が生まれている間〜公転の間にすくむ・倒れると、飛んでいない矢は散る。敵の 1 本は半分
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class LightArrowRainSkill : DragSkillBase
 {
     protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
-    public override SkillChannel Channels => SkillChannel.Damage;   // ★ 紋の経路
+    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Damage | SkillChannel.Range;   // ★ 紋の経路
+    public override bool PlayerUsesDuration => false;
+    static readonly int[] ArrowTable = { 5, 5, 7, 7, 9 };
+    [Tooltip("円の中心を置ける範囲：画面の端からこの距離（マス）内側まで")]
+    public float screenInset = 0.5f;
+    [Tooltip("敵（魔術師）の 1 本のダメージの倍率（プレイヤーに全部重なるので抑える）")]
+    public float enemyDamageScale = 0.5f;
 
     // ★ 選んでいる間に白く点滅させる相手：ドラッグ中は円の中、それ以外は近い相手
     public override void CollectHighlights(List<Component> into)
@@ -34,7 +42,7 @@ public class LightArrowRainSkill : DragSkillBase
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Star;
     protected override Color SkillColor => color;
     protected override float PlayerChargeTime => 0.3f;
-    public override float PreviewRadius => LeveledRadius(range);   // ドラッグ中：円を置ける距離を薄く出す
+    public override float PreviewRadius => 0f;   // 置ける範囲は画面の中（円だけ出す）
 
     [Header("=== 光矢の雨 ===")]
     [Tooltip("矢の数（Lv3 +2、Lv5 +2）")]
@@ -64,7 +72,7 @@ public class LightArrowRainSkill : DragSkillBase
     bool aimed;
     SpriteRenderer aimRing;   // ドラッグ中の範囲の円
 
-    int ArrowCount(int level) => arrows + (level >= 3 ? 2 : 0) + (level >= 5 ? 2 : 0);
+    int ArrowCount(int level) => ArrowTable[Mathf.Clamp(level, 1, 5) - 1];
     float RingRadius => bigCircle * 0.5f * 0.775f;   // 小さな魔法陣は外の輪（1.0）と内の輪（0.55）の間（ベアリングの玉）
     float Lead(int level) => circleIn + perArrow * ArrowCount(level) + gather + orbit;   // 印が付いてから最初の矢が飛ぶまで
     float MarkRadius(int level) => markRadius * (level >= 5 ? 1.3f : 1f) * (IsEnemyCast ? 1f : Engrave.RangeMul);   // ★ 紋「広がり」
@@ -80,14 +88,17 @@ public class LightArrowRainSkill : DragSkillBase
         w.z = 0f;
         return w;
     }
-    // 使い手から range より遠くには置けない
+    // ★ 2026-11-14 円は画面の中にしか置けない（中心が画面の端から screenInset 内側まで）
     Vector3 Clamp(Vector3 w)
     {
-        Vector3 c = CasterPosition;
-        Vector3 d = w - c; d.z = 0f;
-        float r = LeveledRadius(range);
-        if (d.magnitude > r) d = d.normalized * r;
-        return c + d;
+        Camera cam = Camera.main;
+        w.z = 0f;
+        if (cam == null) return w;
+        float h = cam.orthographicSize, wd = h * cam.aspect;
+        Vector3 c = cam.transform.position;
+        w.x = Mathf.Clamp(w.x, c.x - wd + screenInset, c.x + wd - screenInset);
+        w.y = Mathf.Clamp(w.y, c.y - h + screenInset, c.y + h - screenInset);
+        return w;
     }
     SpriteRenderer Ring()
     {
@@ -137,9 +148,10 @@ public class LightArrowRainSkill : DragSkillBase
     {
         if (aimRing != null) aimRing.gameObject.SetActive(false);
         ShowAimPreview(false);
-        float damage = LevelData != null ? CalculateDamage(LevelData) : 15f;
+        float damage = (LevelData != null ? CalculateDamage(LevelData) : 15f) * (IsEnemyCast ? enemyDamageScale : 1f);
         Vector3 center = aimed ? aimWorld : Clamp(CasterPosition + (Vector3)(fireDirection * 3f));
         aimed = false;
+        if (!IsEnemyCast) HoldCooldown(Lead(currentLevel) + fireGap * ArrowCount(currentLevel) * 1.5f + 0.5f + aimPause * ArrowCount(currentLevel));   // ★ 最後の矢が刺さってから CT
         StartCoroutine(Rain(center, damage));
     }
 
@@ -187,8 +199,19 @@ public class LightArrowRainSkill : DragSkillBase
 
         // ③ 外の輪の上に小さな魔法陣を 1 つずつ開き、光が集まって矢がゆっくり生まれる
         List<ArrowObj> arrowObjs = new List<ArrowObj>();
+        EnemyController self = caster is EnemySkillCaster ecs ? ecs.Enemy : null;
+        bool EnemyDown() => IsEnemyCast && (self == null || self.IsDeadNow || (self.Status != null && self.Status.Stunned));
         for (int i = 0; i < n; i++)
         {
+            // ★ 2026-11-14 敵：矢が生まれている間にすくむ・倒れると、まだ飛んでいない矢は散って消える
+            if (EnemyDown())
+            {
+                done = true;
+                foreach (ArrowObj a0 in arrowObjs) { if (a0.root != null) SkillParticles.Burst(a0.root.position, color, 8, 1.8f, 0.3f, 0.08f); Scrap(a0); }
+                foreach (SpriteRenderer m in marks) if (m != null) Destroy(m.gameObject);
+                if (outer != null) outer.Close(); if (inner != null) inner.Close();
+                yield break;
+            }
             float ang = 90f + 360f * i / n;
             ArrowObj a = MakeArrow(ArrowPos(ang), ang, i == n - 1 ? 1.3f : 1f);
             a.angle = ang;
@@ -205,11 +228,15 @@ public class LightArrowRainSkill : DragSkillBase
 
         // ④ そろった矢が使い手の周りを公転する（飛んだ矢は抜ける）
         StartCoroutine(Orbit(arrowObjs, () => done));
-        yield return new WaitForSeconds(orbit);
+        for (float t = 0f; t < orbit; t += Time.deltaTime)
+        {
+            if (EnemyDown()) break;   // ★ 公転の間にすくむ・倒れると散る
+            yield return null;
+        }
 
-        // 相手がいなければ、矢は散って消える
+        // 相手がいなければ（敵の番で取りやめになった時も）、矢は散って消える
         targets.RemoveAll(Gone);
-        if (targets.Count == 0)
+        if (targets.Count == 0 || EnemyDown())
         {
             done = true;
             foreach (ArrowObj a in arrowObjs) { if (a.root != null) SkillParticles.Burst(a.root.position, color, 8, 1.8f, 0.3f, 0.08f); Scrap(a); }
@@ -419,9 +446,10 @@ public class LightArrowRainSkill : DragSkillBase
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
-        o.Add(("置ける距離", $"{range * Rng(lv):0.#}以内（ドラッグで円の場所を決める）"));
+        o.Add(("置ける所", "画面の中（ドラッグで円の場所を決める）"));
         o.Add(("範囲の円", $"半径{markRadius * (level >= 5 ? 1.3f : 1f):0.#}"));
         o.Add(("矢", $"{ArrowCount(level)}本（円の中心に近い相手から順。相手が少なければ重ねて当たる）"));
         o.Add(("飛ぶまで", $"{Sec(Lead(level))}（魔法陣 → 矢が 1 本ずつ生まれる → 公転 → 1 本ずつ飛ぶ）"));
+        o.Add(("CT", "最後の矢が刺さってから"));
     }
 }
