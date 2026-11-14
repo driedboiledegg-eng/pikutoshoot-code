@@ -7,8 +7,9 @@ using UnityEngine;
 //   プレイヤーが使う：ドラッグで小さな範囲の円の場所を決めて離す
 //     → 円の中にいた相手に赤い丸の印（5体より多ければ、円の中心に近い順に矢の数まで）
 //     → 使い手の足元に大きな二重の魔法陣（外は縮みながら、内は広がりながら現れる）
-//     → 外の輪の上に小さな魔法陣が 1 つずつゆっくり開き、開いた所に光が集まって光の矢がゆっくり生まれる
-//     → 全部そろったら、矢が使い手の周りを公転し、1 本ずつ印の相手へ曲射で飛んで刺さる。最後の 1 本は大きめ
+//     → 外の輪と内の輪の間（ベアリングの玉の位置）に小さな魔法陣が 1 つずつゆっくり開き、光が集まって光の矢がゆっくり生まれる
+//     → 全部そろったら、小さな魔法陣と矢がいっしょに使い手の周りを公転する。矢はその場で回って相手を探す
+//     → 飛ぶ番の矢は止まって相手を向き、一拍おいて曲射で飛んで刺さる（小さな魔法陣は閉じる）。最後の 1 本は大きめ
 //        相手が矢より少なければ同じ相手に重ねて当たる
 //   敵（魔術師）が使う：プレイヤーの足元に円。印が出てから矢が飛ぶまで（魔法陣〜公転）が予告
 //   ★ 2026-11-14 2 回目：矢の絵を木葉の弓の光の矢（arrowSprite）に、生成から発射までをゆっくり・魔法陣を大きく
@@ -53,6 +54,8 @@ public class LightArrowRainSkill : DragSkillBase
     [Tooltip("そろった矢が使い手の周りを公転する秒と、1 本ずつ飛ぶ間隔（秒）")]
     public float orbit = 1.0f;
     public float fireGap = 0.22f;
+    [Tooltip("飛ぶ前に止まって相手を向いている秒")]
+    public float aimPause = 0.15f;
     public Color color = new Color(1f, 0.97f, 0.7f, 0.9f);
     public Color markColor = new Color(1f, 0.25f, 0.2f, 0.9f);
 
@@ -61,7 +64,7 @@ public class LightArrowRainSkill : DragSkillBase
     SpriteRenderer aimRing;   // ドラッグ中の範囲の円
 
     int ArrowCount(int level) => arrows + (level >= 3 ? 2 : 0) + (level >= 5 ? 2 : 0);
-    float RingRadius => bigCircle * 0.5f * 0.82f;   // 小さな魔法陣は外の輪の少し内側
+    float RingRadius => bigCircle * 0.5f * 0.775f;   // 小さな魔法陣は外の輪（1.0）と内の輪（0.55）の間（ベアリングの玉）
     float Lead(int level) => circleIn + perArrow * ArrowCount(level) + gather + orbit;   // 印が付いてから最初の矢が飛ぶまで
     float MarkRadius(int level) => markRadius * (level >= 5 ? 1.3f : 1f) * (IsEnemyCast ? 1f : Engrave.RangeMul);   // ★ 紋「広がり」
 
@@ -148,7 +151,14 @@ public class LightArrowRainSkill : DragSkillBase
     }
     static bool Gone(Component c) => c == null || (c is EnemyController e && e.IsDeadNow);
 
-    class ArrowObj { public Transform root; public SpriteRenderer head, halo; public TrailRenderer trail; public float angle; public bool launched; }
+    class ArrowObj
+    {
+        public Transform slot;          // 輪の上を動く台（小さな魔法陣と矢が乗る）
+        public MagicCircleFx circle;    // 小さな魔法陣（台に付いていく）
+        public Transform root;          // 矢（飛ぶ時に台から外れる）
+        public SpriteRenderer head, halo; public TrailRenderer trail;
+        public float angle; public bool launched, aiming;
+    }
 
     IEnumerator Rain(Vector3 center, float damage)
     {
@@ -181,9 +191,12 @@ public class LightArrowRainSkill : DragSkillBase
             float ang = 90f + 360f * i / n;
             ArrowObj a = MakeArrow(ArrowPos(ang), ang, i == n - 1 ? 1.3f : 1f);
             a.angle = ang;
+            a.slot = new GameObject("ArrowSlot").transform;
+            a.slot.position = a.root.position;
+            a.root.SetParent(a.slot, true);
+            a.circle = MagicCircleFx.Spawn(a.slot.position, 0.7f, color, MagicCircleTextures.Style.Rune, life - circleIn - perArrow * i, a.slot, "Shadow", 9, 0.3f);   // 大きな魔法陣（2・5）より上
             arrowObjs.Add(a);
-            MagicCircleFx.Spawn(a.root.position, 0.8f, color, MagicCircleTextures.Style.Rune, life - circleIn - perArrow * i, null, "Effect", 11, 0.3f);
-            SkillParticles.Gather(a.root.position, color, 0.9f, gather);
+            SkillParticles.Gather(a.slot.position, color, 0.9f, gather);
             StartCoroutine(FormArrow(a, gather));
             yield return new WaitForSeconds(perArrow);
         }
@@ -198,7 +211,7 @@ public class LightArrowRainSkill : DragSkillBase
         if (targets.Count == 0)
         {
             done = true;
-            foreach (ArrowObj a in arrowObjs) if (a.root != null) { SkillParticles.Burst(a.root.position, color, 8, 1.8f, 0.3f, 0.08f); Destroy(a.root.gameObject); }
+            foreach (ArrowObj a in arrowObjs) { if (a.root != null) SkillParticles.Burst(a.root.position, color, 8, 1.8f, 0.3f, 0.08f); Scrap(a); }
             foreach (SpriteRenderer m in marks) if (m != null) Destroy(m.gameObject);
             yield break;
         }
@@ -211,9 +224,19 @@ public class LightArrowRainSkill : DragSkillBase
             ArrowObj a = arrowObjs[i];
             if (a.root == null) continue;
             Component target = targets[i % targets.Count];
-            if (Gone(target)) { a.launched = true; Destroy(a.root.gameObject); continue; }
+            if (Gone(target)) { a.launched = true; Scrap(a); continue; }
             bool last = i == arrowObjs.Count - 1;
+            // ピタッと止まって相手を向き、一拍おいて飛ぶ
+            a.aiming = true;
+            Vector2 look = target.transform.position - a.root.position;
+            if (look.sqrMagnitude > 0.0001f) a.root.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(look.y, look.x) * Mathf.Rad2Deg - 90f);
+            SkillFx.Burst(a.root.position, 0.3f, 0.9f, Color.white, 0.15f, SkillFx.Glow);
+            yield return new WaitForSeconds(aimPause);
+            if (a.root == null) continue;
             a.launched = true;
+            a.root.SetParent(null, true);
+            if (a.circle != null) a.circle.Close();
+            if (a.slot != null) Destroy(a.slot.gameObject, 0.5f);
             Vector3 start = a.root.position;
             Vector3 tp0 = target.transform.position;
             Vector3 bend = Vector3.Lerp(start, tp0, 0.45f) + Vector3.up * (2.8f + 0.4f * (i % 3)) + Vector3.right * ((i % 2 == 0 ? 1f : -1f) * 0.7f);
@@ -234,12 +257,22 @@ public class LightArrowRainSkill : DragSkillBase
         done = true;
         yield return new WaitForSeconds(1f);
         foreach (SpriteRenderer m in marks) if (m != null) Destroy(m.gameObject);
+        foreach (ArrowObj a in arrowObjs) if (!a.launched) Scrap(a);
     }
 
+    // 矢と台と小さな魔法陣を片づける
+    void Scrap(ArrowObj a)
+    {
+        if (a.circle != null) a.circle.Close();
+        if (a.root != null) Destroy(a.root.gameObject);
+        if (a.slot != null) Destroy(a.slot.gameObject, 0.5f);
+    }
+
+    // 輪の上の位置（大きな魔法陣は真円なので、こちらも真円）
     Vector3 ArrowPos(float angleDeg)
     {
         float r = Mathf.Deg2Rad * angleDeg;
-        return CasterPosition + new Vector3(Mathf.Cos(r) * RingRadius, Mathf.Sin(r) * RingRadius * 0.6f + 0.15f, 0f);
+        return CasterPosition + new Vector3(Mathf.Cos(r) * RingRadius, Mathf.Sin(r) * RingRadius, 0f);
     }
 
     // 魔法陣を from 倍の大きさから 1 倍へ（外は縮む、内は広がる）
@@ -287,22 +320,21 @@ public class LightArrowRainSkill : DragSkillBase
         }
     }
 
-    // まだ飛んでいない矢が、使い手の周りを公転する（先端は進む向き）
+    // まだ飛んでいない矢が、小さな魔法陣（台）ごと使い手の周りを公転する。矢はその場で回って相手を探す。
+    // 飛ぶ番になった矢（aiming）は止まる
     IEnumerator Orbit(List<ArrowObj> arrowObjs, System.Func<bool> until)
     {
-        const float Speed = 70f;   // 度／秒
+        const float Speed = 70f, Search = 300f;   // 公転・探す回転（度／秒）
         while (!until())
         {
             bool any = false;
             foreach (ArrowObj a in arrowObjs)
             {
-                if (a.launched || a.root == null) continue;
+                if (a.launched || a.aiming || a.root == null || a.slot == null) continue;
                 any = true;
                 a.angle += Speed * Time.deltaTime;
-                Vector3 p = ArrowPos(a.angle);
-                Vector3 v = p - a.root.position;
-                a.root.position = p;
-                if (v.sqrMagnitude > 0.000001f) a.root.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg - 90f);
+                a.slot.position = ArrowPos(a.angle);
+                a.root.Rotate(0f, 0f, Search * Time.deltaTime);
             }
             if (!any) yield break;
             yield return null;

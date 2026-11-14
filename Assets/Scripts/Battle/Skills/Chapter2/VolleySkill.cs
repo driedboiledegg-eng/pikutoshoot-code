@@ -192,12 +192,12 @@ public class VolleySkill : SkillBase
         }
     }
 
-    // 地面に刺さった矢（少し傾けて、淡い光）
+    // 地面に刺さった矢（先端を下にして少し傾け、淡い光）。★ 2026-11-14 2回目：前は先端が上を向いていた
     GameObject StuckArrow(Vector3 land)
     {
         GameObject obj = new GameObject("StuckArrow");
-        obj.transform.position = land + Vector3.up * 0.12f;
-        obj.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(-18f, 18f));
+        obj.transform.position = land + Vector3.up * 0.4f;   // 先端（絵の上端を下へ向けた側）が地面に来るように
+        obj.transform.rotation = Quaternion.Euler(0f, 0f, 180f + Random.Range(-18f, 18f));
         GameObject headObj = new GameObject("Head");
         headObj.transform.SetParent(obj.transform, false);
         SpriteRenderer sr = headObj.AddComponent<SpriteRenderer>();
@@ -207,7 +207,7 @@ public class VolleySkill : SkillBase
         sr.sortingOrder = 4;
         SkillFx.SetLongestSide(sr, 0.9f);
         SpriteRenderer glow = SkillFx.Make("StuckGlow", SkillFx.Glow, obj.transform.position, 0.6f, SkillFx.A(color, 0.3f), "Shadow", 3, obj.transform);
-        glow.transform.localPosition = new Vector3(0f, -0.1f, 0f);
+        glow.transform.localPosition = new Vector3(0f, 0.4f, 0f);   // 根元は 180° 回っているので、local +y が地面（刺さった所）
         return obj;
     }
 
