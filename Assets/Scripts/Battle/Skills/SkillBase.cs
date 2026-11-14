@@ -519,12 +519,13 @@ public abstract class SkillBase : MonoBehaviour
         NotifyPlayerUse();
     }
 
-    // ★ プレイヤーが使った時（2026-10-23）：そのスキルを持つ敵の魂が結晶から飛び出して頭の上に現れ、同じ構えで真似る（SkillMimicGhost）
-    //   2026-11-14 頭の上のスキル名の文字はやめた（§1-7。文字は出さない。名前は札で分かる）。魂はためと同じ長さだけ出て、放った後に結晶へ戻る
+    // ★ プレイヤーが使った時（2026-10-23）：頭の上にスキル名が浮かび、そのスキルを持つ敵の魂が結晶から飛び出して頭の上に現れ、同じ構えで真似る（SkillMimicGhost）
+    //   2026-11-14 スキルの名前は出してよい（出さないのは「！」「？」「♪」などの記号・言葉の演出）。魂はためと同じ長さだけ出て、放った後に結晶へ戻る
     protected void NotifyPlayerUse()
     {
         Color c = SkillColor;
         if (c.a < 0.5f) c.a = 1f;
+        EnemySkillEffect.Play(null, CasterPosition, skillName, c);
         float d = prepareDuration > 0f ? prepareDuration : ChargeTime;
         SkillMimicGhost.Play(skillData, CasterTransform, EnemyPose, d, IsAuto, c);
     }
