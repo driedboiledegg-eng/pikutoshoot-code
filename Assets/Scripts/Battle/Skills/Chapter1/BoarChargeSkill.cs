@@ -94,7 +94,7 @@ public class BoarChargeSkill : DragSkillBase
         Vector2 back = -d.normalized, side = new Vector2(-d.y, d.x).normalized;
         Vector3[] r = new Vector3[n];
         for (int i = 0; i < n; i++)
-            r[i] = (Vector3)(back * 1.4f + side * (n > 1 ? (i == 0 ? -0.55f : 0.55f) : 0f));   // 2026-11-14 0.9 → 1.4（もう少し後ろ）
+            r[i] = (Vector3)(back * 1.9f + side * (n > 1 ? (i == 0 ? -0.6f : 0.6f) : 0f));   // 2026-11-14 0.9 → 1.4 → 1.9（もう少し後ろ）
         return r;
     }
     Vector3 Target => dragWorldSet ? AimWorld : (NearestOpponent() != null ? NearestOpponent().position : CasterPosition + (Vector3)(AimDir * 4f));
@@ -197,16 +197,28 @@ public class BoarChargeSkill : DragSkillBase
                 yield return null;
             }
         }
-        // でき上がり：頭を少し下げ、目のあたりがきらっと光る
+        // でき上がり：目のあたりがきらっと光り、ピョンと小さく跳ねる（走る前の合図。2026-11-14 前足を屈める代わり）
         foreach (SpriteRenderer body in bodies)
         {
             if (body == null) continue;
             body.color = phantomColor;
-            body.transform.localRotation = Quaternion.Euler(0f, 0f, body.flipX ? 6f : -6f);
             Bounds b = body.bounds;
             float side = body.flipX ? -1f : 1f;
             Vector3 eye = b.center + new Vector3(side * b.size.x * 0.3f, b.size.y * 0.15f, 0f);
             SkillFx.Burst(eye, 0.05f, 0.32f, SkillFx.A(Color.white, 0.95f), 0.15f, SkillFx.Glow, "Effect", 13);
+        }
+        float hopTime = Mathf.Max(0.12f, duration - rise - 0.02f);
+        for (float t = 0f; t < hopTime; t += Time.deltaTime)
+        {
+            float k = t / hopTime;
+            float hop = Mathf.Sin(k * Mathf.PI) * 0.18f;
+            for (int i = 0; i < n; i++) if (bodies[i] != null) bodies[i].transform.position = spots[i] + new Vector3(0f, hop, 0f);
+            yield return null;
+        }
+        for (int i = 0; i < n; i++)
+        {
+            if (bodies[i] != null) bodies[i].transform.position = spots[i];
+            SkillParticles.Burst(spots[i], new Color(0.7f, 0.6f, 0.45f, 0.8f), 6, 1.4f, 0.35f, 0.14f, -0.2f);   // 着地の土ぼこり
         }
         windup = null;
     }
