@@ -582,6 +582,13 @@ public class WeaponProjectile : MonoBehaviour
 
     void OnTriggerEnter2D(Collider2D other)
     {
+        // ★ 2026-11-14 敵の飛ぶ呼び出し物（鴉）：プレイヤーの弾が触れると落ちる（弾はそのまま進む）
+        if (!isEnemyProjectile)
+        {
+            EnemyFlyer flyer = other.GetComponent<EnemyFlyer>();
+            if (flyer != null) { flyer.ShootDown(transform.position); return; }
+        }
+
         // 弾同士の衝突
         WeaponProjectile otherProj =
             other.GetComponent<WeaponProjectile>();

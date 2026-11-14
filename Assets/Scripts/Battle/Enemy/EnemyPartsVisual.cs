@@ -140,6 +140,9 @@ public class EnemyPartsVisual : MonoBehaviour
     Vector3 poseTarget;
 
     // duration：モーションの長さ（秒）。target：指さす先など（ワールド座標）
+    // ★ 2026-11-14 予告が延ばされた：構えを続ける
+    public void ExtendPose(float seconds) { if (pose != SkillPose.None) poseDuration += Mathf.Max(0f, seconds); }
+
     public void PlaySkillPose(SkillPose p, float duration, Vector3 target)
     {
         pose = p;

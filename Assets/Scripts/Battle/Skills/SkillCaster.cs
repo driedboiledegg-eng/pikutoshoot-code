@@ -321,6 +321,55 @@ public static class SkillEffects
 
     // 位置（消えていたら null）
     public static Vector3 PosOf(Component target) => target != null ? target.transform.position : Vector3.zero;
+
+    // ━━━ ★ 2026-11-14 予告の妨害（黒羽の群れ。docs/SKILL_ENGRAVING_PLAN.md §5）━━━
+    // 画面の中にいるか（margin：画面の端からの余白。0.05 なら 5% 外まで「中」）
+    public static bool OnScreen(Vector3 pos, float margin = 0.02f)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return true;
+        Vector3 v = cam.WorldToViewportPoint(pos);
+        return v.z > 0f && v.x > -margin && v.x < 1f + margin && v.y > -margin && v.y < 1f + margin;
+    }
+    // ボス格（ボス・中ボス：敵の等級 S・A・B）
+    public static bool IsElite(Component target)
+    {
+        if (IsBoss(target)) return true;
+        EnemyController e = target as EnemyController;
+        return e != null && e.profile != null &&
+               (e.profile.enemyClass == EnemyClass.S || e.profile.enemyClass == EnemyClass.A || e.profile.enemyClass == EnemyClass.B);
+    }
+    // 相手が今「予告（ため）」の途中なら、そのスキル本体。敵は EnemySkillController の枠、プレイヤーは SkillBase.PlayerSkills から
+    public static SkillBase WindingUpSkill(Component target)
+    {
+        if (target == null) return null;
+        if (target is EnemyController e)
+        {
+            EnemySkillController esc = e.GetComponent<EnemySkillController>();
+            if (esc == null) return null;
+            foreach (EnemySkillSlot slot in esc.skillSlots)
+                if (slot != null && slot.skill != null && slot.skill.IsWindingUp) return slot.skill;
+            return null;
+        }
+        if (target is PlayerController)
+        {
+            foreach (SkillBase s in SkillBase.PlayerSkills)
+                if (s != null && s.IsWindingUp) return s;
+        }
+        return null;
+    }
+    public static bool IsWindingUp(Component target) => WindingUpSkill(target) != null;
+    // 予告の残りを延ばす（予告中でなければ false）。ボス格は eliteSeconds。紋「縛り」（状態の時間）が掛かる
+    public static bool DelayWindup(ISkillCaster owner, Component target, float seconds, float eliteSeconds)
+    {
+        SkillBase s = WindingUpSkill(target);
+        if (s == null) return false;
+        float d = IsElite(target) ? eliteSeconds : seconds;
+        d = Eng(owner).StatusDuration(d);
+        return s.DelayWindup(d);
+    }
+    // プレイヤーの武器の回る速さを下げる（武器は SkillStatus.Speed を見る）＝ Slow と同じ入口
+    public static void Hinder(ISkillCaster owner, Component target, float multiplier, float duration) => Slow(owner, target, multiplier, duration);
 }
 
 // ★ 動物の見分け（魔物使いのスキル）

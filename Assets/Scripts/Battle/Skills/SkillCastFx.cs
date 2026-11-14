@@ -15,7 +15,7 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class SkillCastFx
 {
-    public enum Motif { Arcane, Holy, Rally, Rage, Roar, Wind, Guard, Summon, Dark, Nature, Star, Volley, Mirror, Beast }   // ★ 2026-11-14 Beast：獣の魔法陣だけ（柱・光の線なし。幻猪の突進）
+    public enum Motif { Arcane, Holy, Rally, Rage, Roar, Wind, Guard, Summon, Dark, Nature, Star, Volley, Mirror, Beast, Shade }   // ★ 2026-11-14 Beast：獣の魔法陣だけ（柱・光の線なし。幻猪の突進）／Shade：影の魔法（文字の輪だけ。黒羽の群れ）
 
     public class Look
     {
@@ -103,6 +103,10 @@ public static class SkillCastFx
                 // ★ 2026-11-14 走り出しの土ぼこりと小さな揺れだけ（光の線は出さない）
                 SkillParticles.Burst(pos + Vector3.down * 0.2f, Dust, 12, 2.5f, 0.5f, 0.18f, -0.2f);
                 Shake(look, 0.06f);
+                break;
+            case Motif.Shade:
+                // ★ 2026-11-14 影の魔法：紫がかった黒い粒が立ち昇るだけ（柱・光の線・揺れなし）
+                SkillParticles.Burst(pos, new Color(0.3f, 0.15f, 0.45f, 0.9f), 14, 1.6f, 0.6f, 0.12f, -0.6f);
                 break;
             default:
                 Shake(look, 0.05f);
@@ -307,11 +311,13 @@ public static class SkillCastFx
             Vector3 mid = p + Vector3.up * 0.3f;
 
             // アイコン：ぽんと出て、浮かびながら光を増す
+            if (wobble > 0f) wobble -= Time.deltaTime;
             if (icon != null && halo != null)
             {
                 float pop = EaseOutBack(Mathf.Clamp01(t / Mathf.Min(0.22f, d * 0.5f)));
                 float s = (look.auto ? 0.55f : 0.68f) * pop;
                 Vector3 ip = p + Vector3.up * (1.05f + 0.25f * ease + 0.05f * Mathf.Sin(t * 9f));
+                if (wobble > 0f) ip += (Vector3)(Random.insideUnitCircle * 0.06f);   // ぶれ
                 icon.transform.position = ip;
                 halo.transform.position = ip;
                 SkillFx.SetDiameter(icon, s);
@@ -505,6 +511,13 @@ public static class SkillCastFx
                 }
             }
         }
+
+        // ★ 2026-11-14 予告（ため）が延ばされた：ための時間を足す／魔法陣を一瞬ぶれさせる
+        public void Extend(float seconds) { d += Mathf.Max(0f, seconds); }
+        public void Wobble() { if (circleFx != null) circleFx.Wobble(); wobble = 0.25f; }
+        float wobble;
+        // ★ 2026-11-14 足元の魔法陣を呼び手に渡す（放った後も残して、自分で閉じる。黒羽の群れ）
+        public MagicCircleFx DetachCircle() { MagicCircleFx c = circleFx; circleFx = null; return c; }
 
         // 放つ：ための飾りを片付けて、はじける
         public void Release()

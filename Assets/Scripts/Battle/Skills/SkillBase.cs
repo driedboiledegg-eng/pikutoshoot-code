@@ -147,6 +147,7 @@ public abstract class SkillBase : MonoBehaviour
     protected virtual void OnDestroy()
     {
         if (aimPreview != null) Destroy(aimPreview.gameObject);
+        PlayerSkills.Remove(this);
     }
 
     // 現在のスキルレベル
@@ -233,6 +234,48 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 2026-11-14 重ねた分へ渡す時に狙いを写す（DragSkillBase が向きを写す）
     protected virtual void CopyAimFrom(SkillBase other) { }
 
+    // ━━━ ★ 2026-11-14 予告（ため）の共通の入口（黒羽の群れの妨害。docs/SKILL_ENGRAVING_PLAN.md §5）━━━
+    //   共通のため（ActivateWithTiming）は BeginWindup → WindupRunning で待つ。自分で予告するスキル（幻猪の突進など）も
+    //   同じ 2 つを使えば、外から DelayWindup で延ばせる。延ばした時の見た目は OnWindupExtended（既定：魔法陣とアイコンがぶれる）
+    bool windingUp;
+    float windupLeft;
+    MagicCircleFx windupCircle;              // 共通のための魔法陣（敵）
+    protected EnemyPartsVisual windupParts;  // 構えを取っている部品（延ばす時に構えも延ばす）
+    public bool IsWindingUp => windingUp;
+    public float WindupLeft => windingUp ? windupLeft : 0f;
+    protected void BeginWindup(float seconds) { windingUp = seconds > 0f; windupLeft = Mathf.Max(0f, seconds); }
+    protected bool WindupRunning
+    {
+        get
+        {
+            if (!windingUp) return false;
+            windupLeft -= Time.deltaTime;
+            if (windupLeft > 0f) return true;
+            windingUp = false; windupLeft = 0f;
+            return false;
+        }
+    }
+    protected void EndWindup() { windingUp = false; windupLeft = 0f; }
+    // 予告の残りを延ばす（予告中でなければ false）
+    public bool DelayWindup(float seconds)
+    {
+        if (!windingUp || seconds <= 0f) return false;
+        windupLeft += seconds;
+        if (pendingCharge != null) pendingCharge.Extend(seconds);
+        if (windupCircle != null) windupCircle.Extend(seconds);
+        if (windupParts != null) windupParts.ExtendPose(seconds);
+        if (caster is EnemySkillCaster ec && ec.Enemy != null) ec.Enemy.PauseMovement(windupLeft + 0.15f);
+        OnWindupExtended(seconds);
+        return true;
+    }
+    protected virtual void OnWindupExtended(float seconds)
+    {
+        if (pendingCharge != null) pendingCharge.Wobble();
+        if (windupCircle != null) windupCircle.Wobble();
+    }
+    // プレイヤーのスキル本体の一覧（ため中かを外から知るため。SetCaster で入り、消える時に抜ける）
+    public static readonly List<SkillBase> PlayerSkills = new List<SkillBase>();
+
     // ★ 準備中〜余韻中はtrue。この間は多重発動させない
     private bool isBusy = false;
 
@@ -290,6 +333,7 @@ public abstract class SkillBase : MonoBehaviour
         caster = newCaster;
         aiControlled = byAI;
         player = newCaster is PlayerSkillCaster pc ? pc.Player : null;
+        if (player != null && !PlayerSkills.Contains(this)) PlayerSkills.Add(this);   // ★ 2026-11-14
     }
 
     protected virtual void Start()
@@ -465,7 +509,7 @@ public abstract class SkillBase : MonoBehaviour
             if (timingRoutine != null) StopCoroutine(timingRoutine);
             if (pendingCharge != null) pendingCharge.Cancel();
             OnChargeCancelled();
-            charging = false; isBusy = false;
+            charging = false; isBusy = false; EndWindup();
             Destroy(gameObject);
             return;
         }
@@ -506,9 +550,14 @@ public abstract class SkillBase : MonoBehaviour
         }
         pendingCharge = charge;
         if (prepare > 0f)
-            yield return new WaitForSeconds(prepare);
+        {
+            // ★ 2026-11-14 外から延ばせる待ち（DelayWindup）
+            BeginWindup(prepare);
+            while (WindupRunning) yield return null;
+        }
         charging = false;
         pendingCharge = null;
+        windupCircle = null; windupParts = null;
 
         // ★ ためている間に使い手が倒れたら、やめる
         if (!CasterAlive)
@@ -542,13 +591,16 @@ public abstract class SkillBase : MonoBehaviour
         EnemyPartsVisual parts = enemy.GetComponent<EnemyPartsVisual>();
         EnemyPartsVisual.SkillPose p = poseOverride ?? EnemyPose;
         if (parts != null && p != EnemyPartsVisual.SkillPose.None)
+        {
             parts.PlaySkillPose(p, duration + 0.3f, target != null ? target.position : enemy.transform.position + Vector3.down);
+            windupParts = parts;
+        }
 
         // ★ 足元に魔法陣が展開し、周りから魔力（光の粒）が集まる
         Color c = SkillColor;
         Vector3 pos = enemy.transform.position;
         if (CastCircle.HasValue)
-            MagicCircleFx.Spawn(pos, 1.8f, SkillFx.A(c, 0.85f), CastCircle.Value, duration + 0.3f, enemy.transform,
+            windupCircle = MagicCircleFx.Spawn(pos, 1.8f, SkillFx.A(c, 0.85f), CastCircle.Value, duration + 0.3f, enemy.transform,
                 unfold: Mathf.Min(0.45f, duration * 0.6f));
         SkillParticles.Gather(pos + Vector3.up * 0.3f, c, 1.4f, duration, enemy.transform);
         SkillFx.Burst(pos + Vector3.up * 0.3f, 1.6f, 0.4f, SkillFx.A(c, 0.6f), duration, SkillFx.Glow);

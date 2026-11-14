@@ -389,6 +389,7 @@ public class MeleeWeapon : WeaponBase
     // 回っている武器の近くの敵の弾を、はじいて落とす
     void DeflectNear(Vector3 center, float radius)
     {
+        EnemyFlyer.ShootDownNear(center, radius);   // ★ 2026-11-14 敵の鴉も落とす
         for (int i = WeaponProjectile.Active.Count - 1; i >= 0; i--)
         {
             WeaponProjectile p = WeaponProjectile.Active[i];
@@ -495,6 +496,7 @@ public class MeleeWeapon : WeaponBase
         }
         Collider2D[] hits = Physics2D.OverlapCircleAll(
             center, strikeRadius);
+        EnemyFlyer.ShootDownNear(center, strikeRadius);   // ★ 2026-11-14 敵の飛ぶ呼び出し物（鴉）は 1 撃で落ちる
 
         // ★ 敵キャラと敵弾を別々にリストアップ
         System.Collections.Generic.List<EnemyController>

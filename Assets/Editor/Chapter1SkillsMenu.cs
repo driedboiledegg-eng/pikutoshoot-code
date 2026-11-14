@@ -93,14 +93,15 @@ public static class Chapter1SkillsMenu
         new Def { type = SkillType.BoarCharge, file = "BoarCharge", name = "幻猪の突進", component = typeof(BoarChargeSkill),
             description = "狙った方向へ幻の猪を走らせる。通った敵にダメージ＋すくませる（一直線に止める）",   // 2026-11-14 はじき飛ばしをやめた
             // ★ 2026-11-14 「弱いけど軽い」：コスト 6→5・MP 15→12。Lv の値は Up() を使わず直接（Lv5 は「2回までためられる」＝MaxStocks 2）
-            rarity = 0, cost = 5, cooldown = new float[] { 6, 5.5f, 5.5f, 5, 5 }, mp = Mp(12),
+            rarity = 0, cost = 5, cooldown = new float[] { 6, 5.5f, 5.5f, 5, 5 }, mp = new[] { 12, 11, 10, 9, 8 },   // 2026-11-14 MP はレベルで下がる
             baseDamage = new float[] { 20, 24, 28, 32, 36 }, attackRef = new float[] { 0.8f, 0.9f, 1f, 1.1f, 1.2f }, range = Up(1, 1.25f),
             enemy = "猪", enemyCooldown = 6, rate = 0.9f, firstUse = 2 },
 
         new Def { type = SkillType.CrowFlock, file = "CrowFlock", name = "黒羽の群れ", component = typeof(CrowFlockSkill),
-            description = "近くに敵がいると、鴉が飛び出してつつく（少しダメージ＋遅くする）",
-            rarity = 0, cost = 6, cooldown = Same(12), mp = Mp(15),
-            baseDamage = Up(5, 10), attackRef = Up(0.3f, 0.5f),
+            description = "敵が予告を始めた時か近づいた時、影の鴉が飛んでつつく（遅くする＋予告を延ばす）",   // 2026-11-14 作り直し
+            // ★ 2026-11-14 「弱いけど軽い」：コスト 6→5。Lv の値は Up() を使わず直接（鴉の数・遅さ・延ばす秒は CrowFlockSkill の表）
+            rarity = 0, cost = 5, cooldown = new float[] { 12, 12, 11, 10, 8 }, mp = new[] { 10, 8, 8, 6, 5 },
+            baseDamage = new float[] { 5, 6, 6.5f, 7, 8 }, attackRef = new float[] { 0.3f, 0.35f, 0.4f, 0.45f, 0.5f },
             enemy = "鴉", enemyCooldown = 8, rate = 1, firstUse = 2 },
 
         new Def { type = SkillType.HareDodge, file = "HareDodge", name = "脱兎", component = typeof(HareDodgeSkill),

@@ -88,6 +88,14 @@
 - **資源を扱う**：魔力反射（5章）、黄金の盾・傭兵・大当たり・豪遊（6章。ゴールド）、潮の満ち引き（10章。MP）
 作り直す時の決まり：
 - ダメージは `SkillEffects.Damage`、状態は `SkillEffects.Stun/Slow/Push`、回復は `SkillEffects.Heal`、強化は `SkillStatus.Add` を通す（今の決まりのまま）。直接 `enemy.TakeDamage` を呼ばない
+- 2026-11-14 足した共通の入口（黒羽の群れで作った。他のスキルからも使う）：
+  - **予告の妨害** `SkillEffects.IsWindingUp(相手)`／`WindingUpSkill(相手)`／`DelayWindup(使い手, 相手, 秒, ボス格の秒)`：相手（敵・プレイヤー）が今スキルの予告（ため）の途中かを知り、残りを延ばす。紋「縛り」が掛かる。スキル側は `SkillBase.BeginWindup(秒)` → `while (WindupRunning) yield return null` で待てば延ばせる（共通のためは済み。自分で予告するコルーチンは幻猪の突進のように書き替える）。延ばした時の見た目は `OnWindupExtended`（既定：魔法陣・アイコンがぶれる。`MagicCircleFx.Wobble/Extend`、`SkillCastFx.Charge.Wobble/Extend`、`EnemyPartsVisual.ExtendPose`）
+  - **プレイヤーのための延長**：同じ `DelayWindup(…, player, 秒, 秒)`（`SkillBase.PlayerSkills` から ため中の物を探す）。取りやめにはしない
+  - **武器を鈍らせる** `SkillEffects.Hinder(使い手, player, 倍率, 秒)`＝`Slow` と同じ入口（武器は `SkillStatus.Speed` を見る）。印は `SkillStatusVisual`（黒い羽）
+  - **敵の飛ぶ呼び出し物** `EnemyFlyer.Attach(物, 半径, 落ちた時)`：近接の一振り・回る防御武器・プレイヤーの弾が触れると 1 撃で落ちる（`ShootDown`）
+  - **遅い敵の印**：`SkillStatusVisual` が遅い敵の頭の上に紫の文字の輪を回す（`SkillEffects.Slow` を通せば自動で付く）
+  - 画面の中か：`SkillEffects.OnScreen(位置)`。ボス格（S・A・B）：`SkillEffects.IsElite(相手)`
+  - 延ばせない物：ボスの踏み込み・居合（`BossMovement`。スキルではない）、武器の自然攻撃（`EnemyNaturalAttack`・`EnemyMeleeWeapon`）、放った後の遅れ（星読みの火の印→火、落盤の影→岩）。ための無いスキル（脱兎・命の種・魔力反射・英霊の祝福）は延ばす物が無い
 - 味方として残る物は `RegisterSummon` を通す
 - 経路が増えた・減った時は `Channels` の上書きを直す。見直しの時に「この経路の紋は効かない」物があれば、この節に足す
 

@@ -272,6 +272,8 @@ public class BoarChargeSkill : DragSkillBase
     // ━━━ 敵：猪本体が、かがんで地面をかき → 赤い予告 → 突っ込む ━━━
     static readonly Color Dust = new Color(0.7f, 0.6f, 0.45f, 0.7f);
     static readonly Color Warn = new Color(1f, 0.25f, 0.2f, 0.7f);
+    float bandWobble;
+    protected override void OnWindupExtended(float seconds) { base.OnWindupExtended(seconds); bandWobble = 0.3f; }
     static bool StunnedNow(EnemyController e) => e != null && e.Status != null && e.Status.Stunned;
 
     IEnumerator EnemyCharge(float damage, float len)
@@ -287,11 +289,13 @@ public class BoarChargeSkill : DragSkillBase
         if (parts != null)
             parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, chargeWindup + warnDuration,
                 aimAt != null ? aimAt.position : enemy.transform.position);
+        windupParts = parts;
         float t = 0f;
-        while (t < chargeWindup)
+        BeginWindup(chargeWindup);   // ★ 2026-11-14 黒羽の群れなどで外から延ばせる（DelayWindup）
+        while (WindupRunning)
         {
-            if (enemy == null) yield break;
-            if (StunnedNow(enemy)) { CancelCharge(enemy, parts); yield break; }   // すくんだら取りやめ
+            if (enemy == null) { EndWindup(); yield break; }
+            if (StunnedNow(enemy)) { EndWindup(); CancelCharge(enemy, parts); yield break; }   // すくんだら取りやめ
             if (Random.value < 0.15f)
                 SkillParticles.Burst(enemy.transform.position + Vector3.down * 0.3f, Dust, 4, 1.5f, 0.5f, 0.18f, -0.2f);
             if (Random.value < 0.5f)
@@ -313,16 +317,18 @@ public class BoarChargeSkill : DragSkillBase
             ? SkillFx.Make("BoarWarnRing_Auto", SkillFx.Ring, target.position + Vector3.down * 0.3f, 1.1f, Warn, "Shadow", 3)
             : null;
         t = 0f;
-        while (t < warnDuration)
+        BeginWindup(warnDuration);
+        while (WindupRunning)
         {
-            if (enemy == null) { Clean(band, ring); yield break; }
-            if (StunnedNow(enemy)) { Clean(band, ring); CancelCharge(enemy, parts); yield break; }
+            if (enemy == null) { EndWindup(); Clean(band, ring); yield break; }
+            if (StunnedNow(enemy)) { EndWindup(); Clean(band, ring); CancelCharge(enemy, parts); yield break; }
             t += Time.deltaTime;
-            // 帯：猪からプレイヤーへ伸びながら点滅
+            // 帯：猪からプレイヤーへ伸びながら点滅。妨害された時は一瞬ぶれて縮み、また伸びる
             float grow = Mathf.Clamp01(t / 0.3f);
+            if (bandWobble > 0f) { bandWobble -= Time.deltaTime; grow *= 1f - 0.35f * Mathf.Sin(Mathf.Clamp01(bandWobble / 0.3f) * Mathf.PI); }
             float blink = 0.45f + 0.4f * Mathf.Abs(Mathf.Sin(t * 10f));
             float L = len * grow;
-            band.transform.position = enemy.transform.position + (Vector3)(dir * L * 0.5f);
+            band.transform.position = enemy.transform.position + (Vector3)(dir * L * 0.5f) + (bandWobble > 0f ? (Vector3)(Random.insideUnitCircle * 0.06f) : Vector3.zero);
             band.transform.localScale = new Vector3(Mathf.Max(0.01f, L) / bandNative, 0.55f / bandNative, 1f);
             band.color = SkillFx.A(Warn, Warn.a * blink);
             if (ring != null)

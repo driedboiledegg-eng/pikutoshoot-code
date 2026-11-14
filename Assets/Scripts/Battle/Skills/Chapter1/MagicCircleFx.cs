@@ -53,6 +53,11 @@ public class MagicCircleFx : MonoBehaviour
 
     // 早めに閉じる（使い手が倒れた時など）
     public void Close() { if (closeAt < 0f) closeAt = t; }
+    // ★ 2026-11-14 出ている時間を延ばす（予告が延ばされた時）／一瞬ぶれて少し縮み、また広がる（妨害された印）
+    public void Extend(float seconds) { if (closeAt < 0f) duration += Mathf.Max(0f, seconds); }
+    public void Wobble() { wobble = WobbleTime; }
+    float wobble;
+    const float WobbleTime = 0.3f;
 
     void Update()
     {
@@ -65,6 +70,15 @@ public class MagicCircleFx : MonoBehaviour
         float fade = closeAt >= 0f ? 1f - Mathf.Clamp01((t - closeAt) / FadeOut) : 1f;
         float expand = closeAt >= 0f ? 1f + 0.25f * Mathf.Clamp01((t - closeAt) / FadeOut) : 1f;
         float pulse = 0.85f + 0.15f * Mathf.Sin(t * 5f);
+        Vector3 jitter = Vector3.zero;
+        if (wobble > 0f)
+        {
+            wobble -= Time.deltaTime;
+            float w = Mathf.Clamp01(wobble / WobbleTime);
+            expand *= 1f - 0.22f * Mathf.Sin(w * Mathf.PI);          // 少し縮んでまた伸びる
+            jitter = (Vector3)(Random.insideUnitCircle * 0.05f * w);  // ぶれ
+        }
+        transform.position += jitter;
 
         for (int i = 0; i < layers.Count; i++)
         {

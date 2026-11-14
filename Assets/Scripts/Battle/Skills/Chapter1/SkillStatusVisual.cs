@@ -14,7 +14,9 @@ public class SkillStatusVisual : MonoBehaviour
     MagicCircleFx charmCircle;
     SpriteRenderer guardGlow, dodgeRing, shieldBubble, invincibleGlow;
     SpriteRenderer[] stars;
+    SpriteRenderer slowRune, hinderFeather;   // ★ 2026-11-14 遅い敵：紫の文字の輪／武器が鈍ったプレイヤー：黒い羽
     bool strongBuff;
+    static readonly Color RuneColor = new Color(0.65f, 0.4f, 1f, 0.85f);
 
     static readonly Color BuffColor = new Color(1f, 0.6f, 0.2f, 0.9f);
     static readonly Color StrongColor = new Color(1f, 0.2f, 0.12f, 0.95f);
@@ -64,6 +66,37 @@ public class SkillStatusVisual : MonoBehaviour
 
         // 遅い・弱り（落ちる粒）
         slowDrip = Toggle(slowDrip, status.SpeedMul < 0.99f || status.Stunned, SlowColor);
+
+        // ★ 2026-11-14 遅くなった敵：頭の上に小さな紫の文字の輪が回り続ける（遅い間ずっと）
+        bool slowRuneOn = status.SpeedMul < 0.99f && !status.Stunned && GetComponent<EnemyController>() != null;
+        if (slowRuneOn && slowRune == null)
+            slowRune = SkillFx.Make("SlowRune", MagicCircleTextures.Get(MagicCircleTextures.Style.Rune, MagicCircleTextures.Layer.Outer),
+                transform.position, 0.55f, RuneColor, "Effect", 12, transform);
+        if (slowRune != null)
+        {
+            if (!slowRuneOn) { Destroy(slowRune.gameObject); slowRune = null; }
+            else
+            {
+                slowRune.transform.position = transform.position + new Vector3(0f, HeadY + 0.05f * Mathf.Sin(Time.time * 3f), 0f);
+                slowRune.transform.localRotation = Quaternion.Euler(0f, 0f, Time.time * 90f);
+                slowRune.color = SkillFx.A(RuneColor, 0.65f + 0.2f * Mathf.Sin(Time.time * 6f));
+            }
+        }
+        // ★ 2026-11-14 武器が鈍ったプレイヤー：頭の上に黒い羽の印
+        bool feather = status.SpeedMul < 0.99f && status.SpeedMul >= 0.5f && GetComponent<PlayerController>() != null;
+        if (feather && hinderFeather == null)
+            hinderFeather = SkillFx.Make("HinderFeather", SkillFx.Glow, transform.position, 0.3f, new Color(0.12f, 0.08f, 0.18f, 0.95f), "Effect", 12, transform);
+        if (hinderFeather != null)
+        {
+            if (!feather) { Destroy(hinderFeather.gameObject); hinderFeather = null; }
+            else
+            {
+                hinderFeather.transform.position = transform.position + new Vector3(0.15f * Mathf.Sin(Time.time * 2f), HeadY + 0.1f + 0.06f * Mathf.Sin(Time.time * 4f), 0f);
+                hinderFeather.transform.localRotation = Quaternion.Euler(0f, 0f, 35f + 10f * Mathf.Sin(Time.time * 2f));
+                float native = hinderFeather.sprite != null ? hinderFeather.sprite.bounds.size.x : 1f;
+                hinderFeather.transform.localScale = new Vector3(0.42f / native, 0.16f / native, 1f);
+            }
+        }
         weakDrip = Toggle(weakDrip, status.DamageTakenMul > 1.01f, WeakColor);
 
         // すくみ：頭の上を星が回る
