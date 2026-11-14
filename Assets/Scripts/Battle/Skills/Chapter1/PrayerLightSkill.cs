@@ -14,6 +14,7 @@ public class PrayerLightSkill : SkillBase
 {
     public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Heal | SkillChannel.Buff | SkillChannel.Duration;
     protected override bool StunCancelsWindup => true;
+    protected override bool CanRecastDuringEffect => true;   // 重ねがけ（2 つ目からは半分）
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Holy;
     protected override float PlayerChargeTime => 0.4f;

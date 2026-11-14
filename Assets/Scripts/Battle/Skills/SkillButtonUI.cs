@@ -28,6 +28,7 @@ public class SkillButtonUI : MonoBehaviour,
     [Header("=== UI設定（コードで作るので未設定でよい）===")]
     public TextMeshProUGUI cooldownText;
     public Image cooldownOverlay;
+    Image clockFace, clockHand;   // ★ 2026-11-14 時計：半透明の面（発動中は青・CT は黒）＋一周する扇（cooldownOverlay）＋針
 
     [Header("=== タップキャンセルの設定 ===")]
     [Tooltip("タップ系スキルで、この距離以上離れた場所で\n" +
@@ -169,15 +170,22 @@ public class SkillButtonUI : MonoBehaviour,
         nameText.fontSizeMax = 24f;
         RarityFrames.AnchorTo(nameText.rectTransform, layout.name, 3f);
 
-        // クールタイムの暗幕（窓の中で、時計回りに減る）
-        cooldownOverlay = NewImage(frameRect, GeneratedSprites.Circle, new Color(0.02f, 0.02f, 0.05f, 0.72f));
-        cooldownOverlay.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));   // 四角（減っていく形を出すため絵が要る）
+        // ★ 2026-11-14 時計の UI：半透明の面（発動中は青・クールタイムは黒）の上を、扇が時計回りに一周するまで埋まっていく。針も回る
+        clockFace = NewImage(frameRect, GeneratedSprites.Circle, new Color(0f, 0f, 0f, 0.6f));
+        RarityFrames.AnchorTo(clockFace.rectTransform, layout.window, 4f);
+        clockFace.gameObject.SetActive(false);
+        cooldownOverlay = NewImage(frameRect, GeneratedSprites.Circle, new Color(1f, 1f, 1f, 0.22f));
         cooldownOverlay.type = Image.Type.Filled;
         cooldownOverlay.fillMethod = Image.FillMethod.Radial360;
         cooldownOverlay.fillOrigin = (int)Image.Origin360.Top;
         cooldownOverlay.fillClockwise = true;
         cooldownOverlay.fillAmount = 0f;
-        RarityFrames.AnchorTo(cooldownOverlay.rectTransform, layout.window);
+        RarityFrames.AnchorTo(cooldownOverlay.rectTransform, layout.window, 4f);
+        cooldownOverlay.gameObject.SetActive(false);
+        clockHand = NewImage(cooldownOverlay.transform, null, new Color(1f, 1f, 1f, 0.9f));   // 窓の真ん中から上へ伸びる針（扇の子にして真ん中に合わせる）
+        clockHand.rectTransform.anchorMin = clockHand.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        clockHand.rectTransform.pivot = new Vector2(0.5f, 0f);
+        clockHand.rectTransform.anchoredPosition = Vector2.zero;
 
         // 残り秒数（窓の中）
         cooldownText = NewText(frameRect, "", 46f, Color.white, TextAlignmentOptions.Center);
@@ -261,21 +269,34 @@ public class SkillButtonUI : MonoBehaviour,
 
         bool usable = !onCooldown && !lackMP;
 
+        // ★ 2026-11-14 時計：発動中（効き目が続いている間）は半透明の青、クールタイムは半透明の黒。扇が一周するまで埋まり、針が回る
+        float effectLeft = skill.EffectLeft;
+        bool showEffect = !onCooldown && effectLeft > 0f;
+        bool showClock = onCooldown || showEffect;
+        float progress = onCooldown ? 1f - ratio : skill.EffectProgress;
+        if (clockFace != null)
+        {
+            clockFace.gameObject.SetActive(showClock);
+            clockFace.color = onCooldown ? new Color(0f, 0f, 0f, 0.6f) : new Color(0.25f, 0.55f, 1f, 0.45f);
+        }
         if (cooldownOverlay != null)
         {
-            cooldownOverlay.fillAmount = ratio;
-            cooldownOverlay.gameObject.SetActive(onCooldown);
+            cooldownOverlay.gameObject.SetActive(showClock);
+            cooldownOverlay.fillAmount = progress;
+            cooldownOverlay.color = onCooldown ? new Color(1f, 1f, 1f, 0.18f) : new Color(0.7f, 0.85f, 1f, 0.35f);
         }
-
-        // ★ 2026-11-14 効き目が続いている間（§1-8・§1-10）：札に残り時間を出す（色はスキルの色。クールタイムはその後に数える）
-        float effectLeft = skill.EffectLeft;
-        if (cooldownText != null)
+        if (clockHand != null && cooldownOverlay != null)
         {
-            bool showEffect = !onCooldown && effectLeft > 0f;
-            cooldownText.gameObject.SetActive(onCooldown || showEffect);
-            if (onCooldown) { cooldownText.text = (ratio * skill.cooldown).ToString("F1"); cooldownText.color = Color.white; }
-            else if (showEffect) { cooldownText.text = effectLeft.ToString("F1"); cooldownText.color = Color.Lerp(accent, Color.white, 0.35f); }
+            if (showClock)
+            {
+                float r = Mathf.Min(cooldownOverlay.rectTransform.rect.width, cooldownOverlay.rectTransform.rect.height) * 0.42f;
+                clockHand.rectTransform.sizeDelta = new Vector2(3f, Mathf.Max(8f, r));
+                clockHand.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -360f * progress);
+                clockHand.color = onCooldown ? new Color(1f, 1f, 1f, 0.8f) : new Color(1f, 1f, 1f, 0.95f);
+            }
         }
+        if (cooldownText != null) cooldownText.gameObject.SetActive(false);   // 数字はやめて時計で見せる
+        if (showEffect && !skill.CanRecastNow) usable = false;   // 効き目の間は使えない（祈りの灯など重ねてよい物は押せる）
 
         if (stateText != null)
         {

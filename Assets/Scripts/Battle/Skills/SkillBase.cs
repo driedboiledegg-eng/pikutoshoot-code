@@ -240,13 +240,28 @@ public abstract class SkillBase : MonoBehaviour
     // ━━━ ★ 2026-11-14 効き目が終わってからクールタイムを数える（§1-8。化かし・星降り・荒熊・祈りの灯・号令・獣使いの笛・羽隠れ）━━━
     //   OnActivate の中で HoldCooldown(効き目の秒数) を呼ぶと、その間はストックを使わず（札は「効き目の残り」を出す）、終わってから数え始める。
     //   効き目の間も使える（祈りの灯の重ねがけなど）。ExtendEffect で延ばせる（号令 Lv5 の勢い）
-    float effectUntil = -1f;
+    float effectUntil = -1f, effectStart = -1f;
     Coroutine effectRoutine;
+    // ★ 2026-11-14 効き目の間にもう一度使えるか（既定：使えない。祈りの灯の重ねがけだけ true）
+    protected virtual bool CanRecastDuringEffect => false;
     protected void HoldCooldown(float seconds)
     {
         if (seconds <= 0f) return;
+        if (effectUntil <= Time.time) effectStart = Time.time;
         effectUntil = Mathf.Max(effectUntil, Time.time + seconds);
     }
+    // 効き目の進み（0 → 1。札の時計）
+    public float EffectProgress
+    {
+        get
+        {
+            if (effectUntil <= Time.time) return 0f;
+            float total = effectUntil - effectStart;
+            return total > 0f ? Mathf.Clamp01((Time.time - effectStart) / total) : 0f;
+        }
+    }
+    bool EffectBlocks => !IsEnemyCast && !CanRecastDuringEffect && EffectLeft > 0f;
+    public bool CanRecastNow => CanRecastDuringEffect;
     protected void ExtendEffect(float seconds) { if (effectUntil > Time.time) effectUntil += Mathf.Max(0f, seconds); }
     public float EffectLeft
     {
@@ -335,7 +350,7 @@ public abstract class SkillBase : MonoBehaviour
             return Mathf.Clamp01(m / cooldown);
         }
     }
-    public bool IsReady => TotalStocks > 0 && !isBusy;
+    public bool IsReady => TotalStocks > 0 && !isBusy && !EffectBlocks;
     public ISkillCaster Caster => caster;
     public bool IsEnemyCast => caster != null && caster.IsEnemySide;
 
@@ -468,6 +483,8 @@ public abstract class SkillBase : MonoBehaviour
                 if (s != null && s.Stocks > 0 && !s.isBusy) { s.CopyAimFrom(this); return s.Activate(playSound, false); }
             return false;
         }
+        // ★ 2026-11-14 効き目が続いている間は使えない（化かし・星降りなどを押し放題にしない。重ねてよい物＝祈りの灯だけ別）
+        if (EffectBlocks && !ignoreCooldown) return false;
         // ★ 2026-11-02 5章 沈黙：使えない
         if (!IsPassive && caster != null && Chapter5Field.IsSilenced(caster.Transform))
         {
