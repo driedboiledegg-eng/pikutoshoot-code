@@ -181,7 +181,7 @@ public class UpgradeWorkbench : MonoBehaviour
         cancelButton.onClick.AddListener(() => { if (!busy) SetTarget(null); });
         // ★ 2026-11-01 武器の時だけ：刻印の付け替え（詳細の刻印の所を開く）
         engraveButton = RowButton(buttonsRow, "刻印", UITheme.Line, Color.white, 142f, 140f);
-        engraveButton.onClick.AddListener(() => { if (!busy && target is InventoryItem w) owner.OpenEngrave(w); });
+        engraveButton.onClick.AddListener(() => { if (busy) return; if (target is InventoryItem w) owner.OpenEngrave(w); else if (target is SkillInventoryItem s) owner.OpenEngraveSkill(s); });   // ★ 2026-11-14 スキルは紋
         upgradeButton = RowButton(buttonsRow, "強化", UITheme.Accent, Color.white, 294f, 246f);
         upgradeButton.onClick.AddListener(OnUpgradePressed);
 
@@ -296,7 +296,13 @@ public class UpgradeWorkbench : MonoBehaviour
         hintFrame.gameObject.SetActive(!has);
         resultRect.gameObject.SetActive(has);
         buttonsRow.gameObject.SetActive(has);
-        if (engraveButton != null) engraveButton.gameObject.SetActive(has && target is InventoryItem && Engravings.SwapUnlocked);   // ★ 付け替えは2章の案内から
+        if (engraveButton != null)
+        {
+            // ★ 付け替えは2章の案内から。2026-11-14 スキルは「紋」
+            engraveButton.gameObject.SetActive(has && (target is InventoryItem || target is SkillInventoryItem) && Engravings.SwapUnlocked);
+            TextMeshProUGUI el = engraveButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (el != null) el.text = target is SkillInventoryItem ? "紋" : "刻印";
+        }
         materialsLabel.gameObject.SetActive(true);
         pedestal.color = has ? Color.white : new Color(0.75f, 0.75f, 0.75f);
 

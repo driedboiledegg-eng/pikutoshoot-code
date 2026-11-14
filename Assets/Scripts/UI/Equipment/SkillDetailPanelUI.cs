@@ -56,10 +56,20 @@ public class SkillDetailPanelUI : MonoBehaviour
     {
         currentItem = item;
         parentUI = parent;
+        SkillEngravings.EnsureRolled(item);   // ★ 2026-11-14 紋（古いセーブ・まだ付いていない物）
         gameObject.SetActive(true);
         Build();
         RefreshUI();
     }
+
+    // ★ 2026-11-14 作業台の「紋」から：紋の所まで送って開く
+    public void OpenDetail(SkillInventoryItem item, UpgradePanelUI parent, bool focusEngrave)
+    {
+        focusEngraveOnOpen = focusEngrave;
+        OpenDetail(item, parent);
+    }
+    bool focusEngraveOnOpen;
+    RectTransform engraveCard;
 
     RectTransform closeRect;
 
@@ -159,10 +169,155 @@ public class SkillDetailPanelUI : MonoBehaviour
         BuildHeader(data, lv);
         if (cur != null) BuildStats(data, cur, next, isMax);
         BuildEffects(data, lv);
+        BuildEngraveCard(data, lv);
         RefreshBar();
 
         Canvas.ForceUpdateCanvases();
         scroll.verticalNormalizedPosition = 1f;
+        if (focusEngraveOnOpen) { focusEngraveOnOpen = false; StartCoroutine(ScrollToEngrave()); }
+    }
+
+    System.Collections.IEnumerator ScrollToEngrave()
+    {
+        yield return null;
+        Canvas.ForceUpdateCanvases();
+        if (engraveCard == null || scroll == null) yield break;
+        float contentH = content.rect.height, viewH = ((RectTransform)scroll.viewport).rect.height;
+        if (contentH <= viewH) yield break;
+        float y = -engraveCard.anchoredPosition.y - 60f;   // 札の上端（上から）
+        scroll.verticalNormalizedPosition = Mathf.Clamp01(1f - y / (contentH - viewH));
+    }
+
+    // ━━━ 紋（限界突破の恩恵。docs/SKILL_ENGRAVING_PLAN.md）━━━
+    // ★ 2026-11-14 古いホームにも。便利（最初から）・型（突破1）・補1（突破2）・補2（突破4）の 4 つの丸。
+    //   押すと説明の札（EngraveInfoPopup）、開いている枠は札の「付け替える」で SkillEngravePicker
+    const float SlotSize = 132f;
+    void BuildEngraveCard(SkillData data, int lv)
+    {
+        Section("紋");
+        bool canSwap = SkillEngravings.SwapUnlocked;
+        List<SkillEngravings.Resonance> res = SkillEngravings.ActiveResonances(currentItem);
+        float resoH = res.Count * 36f;
+        Image box = DetailKit.Tile(content, DetailKit.TileStyle.Parchment, "Engravings");
+        engraveCard = box.rectTransform;
+        DetailKit.Height(box, SlotSize + 70f + 44f + resoH);
+        EngraveInfoPopup.Close();
+
+        for (int i = 0; i < SkillEngravings.Slots; i++)
+        {
+            bool main = i == SkillEngravings.MainSlot;
+            bool isOpen = SkillEngravings.IsOpen(currentItem, i);
+            SkillEngraveType e = SkillEngravings.At(currentItem, i);
+            int at = SkillEngravings.OpenLevel(i);
+            bool isNext = !isOpen && at == lv + 1;
+            SkillEngraveType predicted = main && !isOpen ? SkillEngravings.PredictMain(currentItem) : SkillEngraveType.None;
+            SkillEngraveType shown = e != SkillEngraveType.None ? e : predicted;
+
+            RectTransform slot = UITheme.NewRect("EngraveSlot" + i, box.rectTransform);
+            float fx = (i + 0.5f) / SkillEngravings.Slots;
+            slot.anchorMin = slot.anchorMax = new Vector2(fx, 1f);
+            slot.pivot = new Vector2(0.5f, 1f);
+            slot.sizeDelta = new Vector2(SlotSize, SlotSize);
+            slot.anchoredPosition = new Vector2(0f, -22f);
+
+            if (e != SkillEngraveType.None || isNext)
+            {
+                Image glow = UITheme.NewPanel(slot, e != SkillEngraveType.None ? new Color(1f, 0.78f, 0.3f, main ? 0.6f : 0.4f) : new Color(0.35f, 0.85f, 0.4f, 0.6f), "Glow");
+                glow.sprite = e != SkillEngraveType.None ? GeneratedSprites.RadialGlow : GeneratedSprites.Circle;
+                glow.raycastTarget = false;
+                float pad = e != SkillEngraveType.None ? -SlotSize * 0.22f : -8f;
+                UITheme.Stretch(glow.rectTransform, pad, pad, pad, pad);
+            }
+            if (main)
+            {
+                Image ring = UITheme.NewPanel(slot, new Color(0.95f, 0.77f, 0.35f), "Ring");
+                ring.sprite = GeneratedSprites.Circle; ring.raycastTarget = false;
+                UITheme.Stretch(ring.rectTransform, -8f, -8f, -8f, -8f);
+            }
+            Image disc = UITheme.NewPanel(slot, isOpen ? new Color(0.93f, 0.86f, 0.72f) : new Color(0.75f, 0.71f, 0.66f), "Disc");
+            Sprite round = UIArt.Get("Kit/btn_round");
+            if (round != null) { disc.sprite = round; disc.preserveAspect = true; disc.color = isOpen ? Color.white : new Color(0.78f, 0.74f, 0.7f); }
+            else disc.sprite = GeneratedSprites.Circle;
+            UITheme.Stretch(disc.rectTransform);
+
+            // 今は絵が無いので名前（まだ付いていない型は薄く）
+            string face = shown != SkillEngraveType.None ? SkillEngravings.Name(shown) : isOpen && canSwap ? "＋" : "";
+            if (face.Length > 0)
+            {
+                TextMeshProUGUI t = DetailKit.Text(disc.rectTransform, face, shown != SkillEngraveType.None ? 26f : 40f,
+                    e == SkillEngraveType.None ? new Color(DetailKit.Ink.r, DetailKit.Ink.g, DetailKit.Ink.b, 0.4f) : DetailKit.Ink, TextAlignmentOptions.Center, true);
+                t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 26f;
+                UITheme.Stretch(t.rectTransform, 10f, 10f, 10f, 10f);
+            }
+
+            string tag = SkillEngravings.SlotCaption(i);
+            Color tagBg = main ? new Color(0.62f, 0.45f, 0.12f) : i == SkillEngravings.UtilSlot ? new Color(0.25f, 0.5f, 0.35f) : new Color(0.42f, 0.36f, 0.32f);
+            if (!isOpen) { tag = isNext ? "次" : $"突破{at - 1}"; tagBg = isNext ? DetailKit.Up : new Color(0.42f, 0.36f, 0.32f); }
+            RectTransform pill = DetailKit.Pill(slot, tag, tagBg, Color.white, 34f, 20f);
+            pill.anchorMin = pill.anchorMax = new Vector2(0.5f, 0f);
+            pill.pivot = new Vector2(0.5f, 0.5f);
+            pill.anchoredPosition = new Vector2(0f, -6f);
+            LayoutElement pl = pill.GetComponent<LayoutElement>();
+            pill.sizeDelta = new Vector2(pl != null && pl.preferredWidth > 0f ? pl.preferredWidth : 90f, 34f);
+
+            int slotIndex = i; SkillEngraveType ee = e; bool openNow = isOpen; int atLv = at;
+            disc.raycastTarget = true;
+            Button b = disc.gameObject.AddComponent<Button>();
+            b.targetGraphic = disc; b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() =>
+            {
+                bool swap = openNow && SkillEngravings.SwapUnlocked;
+                string body = EngraveTip(slotIndex, ee, openNow, atLv, lv);
+                if (openNow && !SkillEngravings.SwapUnlocked) body += $"\n<color=#B8ADA2>{SkillEngravings.LockedMessage}</color>";
+                EngraveInfoPopup.Open(transform, SkillEngravings.SlotCaption(slotIndex), body, swap,
+                    () => SkillEngravePicker.Open(currentItem, slotIndex, transform, () => { RefreshUI(); QuickEquipUI.RefreshAll(); }));
+            });
+        }
+
+        // 下：コストとカケラ、共鳴
+        float y = SlotSize + 50f;
+        string costLine = $"コスト {SkillEngravings.CostOf(currentItem)}<size=80%>（元 {data.skillCost}。突破 1 回ごとに −1、下限 6 割）</size>" + (canSwap ? $"　カケラ {SkillEngravings.TotalFragments}" : "");
+        TextMeshProUGUI ct = DetailKit.Text(box.rectTransform, costLine, 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft);
+        ct.enableAutoSizing = true; ct.fontSizeMin = 14f; ct.fontSizeMax = 22f;
+        DetailKit.PlaceTL(ct.rectTransform, 24f, y, 940f, 36f);
+        y += 38f;
+        foreach (SkillEngravings.Resonance r in res)
+        {
+            TextMeshProUGUI t = DetailKit.Text(box.rectTransform, $"<color=#B07A1A>共鳴「{r.name}」</color>　{SkillEngravings.Name(r.main)} × {SkillEngravings.Name(r.other)}：{r.desc}", 22f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft);
+            t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 22f;
+            DetailKit.PlaceTL(t.rectTransform, 24f, y, 940f, 34f);
+            y += 36f;
+        }
+    }
+
+    string EngraveTip(int slot, SkillEngraveType e, bool isOpen, int at, int lv)
+    {
+        string where = SkillEngravings.SlotCaption(slot);
+        if (!isOpen)
+        {
+            string when = at == lv + 1 ? "<color=#1E9438>次の突破で開く</color>" : $"<color=#8C7660>突破{at - 1}で開く</color>";
+            if (slot == SkillEngravings.MainSlot)
+            {
+                SkillEngraveType pm = SkillEngravings.PredictMain(currentItem);
+                return $"<size=34><b>{where}</b></size>\n{when}\n<color=#8C7660>開くと「{SkillEngravings.Name(pm)}」が付く：{SkillEngravings.Desc(pm)}</color>";
+            }
+            return $"<size=34><b>{where}</b></size>\n{when}\n<color=#8C7660>開いた時に、このスキルに合う紋がランダムで付く</color>";
+        }
+        if (e == SkillEngraveType.None) return $"<size=34><b>{where}</b></size>\n" + (SkillEngravings.SwapUnlocked ? "空いている。「付け替える」から、カケラで紋を付ける" : "空いている");
+        string body = $"<size=34><b>{SkillEngravings.Name(e)}</b></size>\n{SkillEngravings.Desc(e)}\n<color=#8C7660>{where}</color>";
+        List<string> res = new List<string>();
+        if (slot == SkillEngravings.MainSlot)
+        {
+            foreach (SkillEngravings.Resonance r in SkillEngravings.Resonances)
+                if (r.main == e) res.Add($"{SkillEngravings.Name(r.other)}（{(SkillEngravings.KindOfType(r.other) == SkillEngravings.SlotKind.Utility ? "便利" : "補")}）→「{r.name}」{r.desc}");
+        }
+        else
+        {
+            foreach (SkillEngravings.Resonance r in SkillEngravings.Resonances)
+                if (r.other == e) res.Add($"型「{SkillEngravings.Name(r.main)}」→「{r.name}」{r.desc}");
+        }
+        if (res.Count > 0) body += "\n<color=#8C7660>共鳴：</color>" + string.Join("　", res);
+        return body;
     }
 
     // ★ 2026-11-01 武器の詳細と同じ形に（大きな絵の窓）。DetailHero
@@ -170,7 +325,7 @@ public class SkillDetailPanelUI : MonoBehaviour
     {
         int r = Mathf.Clamp(data.rarity, 0, RarityLabels.Length - 1);
         DetailHero.Build(content, data.iconSprite, data.skillName, r, RarityLabels[r], data.GetRarityColor(),
-            lv, MaxLevel, DetailHero.SkillMarks(data), currentItem.isFavorite, currentItem.isLocked,
+            lv, MaxLevel, DetailHero.SkillMarks(data, currentItem), currentItem.isFavorite, currentItem.isLocked,
             () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillFavorite(currentItem.uniqueId); RefreshUI(); },
             () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillLock(currentItem.uniqueId); RefreshUI(); },
             data.description);

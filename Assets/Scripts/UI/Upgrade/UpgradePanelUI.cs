@@ -435,6 +435,13 @@ public class UpgradePanelUI : MonoBehaviour
         detailPanelUI.OpenDetail(item, this, true);
     }
 
+    // ★ 2026-11-14 作業台の「紋」：そのスキルの詳細を、紋の所まで送って開く
+    public void OpenEngraveSkill(SkillInventoryItem item)
+    {
+        if (item == null || skillDetailPanelUI == null) return;
+        skillDetailPanelUI.OpenDetail(item, this, true);
+    }
+
     // 詳細画面から戻ってきた時
     public void ShowListPanel()
     {

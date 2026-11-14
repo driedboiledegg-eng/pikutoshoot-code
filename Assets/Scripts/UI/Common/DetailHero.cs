@@ -96,12 +96,13 @@ public static class DetailHero
     }
 
     // スキルの印：自動・選択・常時、消費（MP・HP）、コスト
-    public static List<Mark> SkillMarks(SkillData data)
+    public static List<Mark> SkillMarks(SkillData data, SkillInventoryItem item = null)
     {
         List<Mark> list = new List<Mark>();
         foreach (ItemCardView.Badge b in ItemCardView.SkillBadges(data))
             list.Add(new Mark { icon = b.icon, label = string.IsNullOrEmpty(b.count) ? b.label : $"{b.label} {b.count}", color = b.color });
-        if (data != null) list.Add(new Mark { icon = null, label = $"コスト {data.skillCost}", color = new Color(0.45f, 0.3f, 0.6f) });
+        // ★ 2026-11-14 持ち物なら、突破・紋で下がった後のコスト
+        if (data != null) list.Add(new Mark { icon = null, label = $"コスト {(item != null ? SkillEngravings.CostOf(item) : data.skillCost)}", color = new Color(0.45f, 0.3f, 0.6f) });
         return list;
     }
 
