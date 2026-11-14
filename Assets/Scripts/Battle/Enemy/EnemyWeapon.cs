@@ -309,6 +309,8 @@ public class EnemyWeapon : MonoBehaviour
         if (psr != null) psr.sprite = weaponData.projectileSprite;
         foreach (Animator an in proj.GetComponentsInChildren<Animator>()) an.enabled = false;
         proj.transform.localScale = new Vector3(weaponData.projectileSpriteScale, weaponData.projectileSpriteScale, 1f);
+        // ★ 2026-11-13 当たり判定も絵に合わせる。潮見の槍（敵）の判定がひな形の 2.2×2.2 のままで、盾が防いでいても横から体に触れていた
+        WeaponProjectile.FitColliderToSprite(proj, weaponData.projectileSprite);
     }
 
     // 撃つ先（動物が消えていればプレイヤー）

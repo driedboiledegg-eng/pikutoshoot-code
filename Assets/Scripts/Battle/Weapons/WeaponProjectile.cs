@@ -143,6 +143,29 @@ public class WeaponProjectile : MonoBehaviour
     // 自分を撃ったのが敵かプレイヤーか
     [HideInInspector] public bool isEnemyProjectile = false;
 
+    // ★ 2026-11-13 当たり判定を絵に合わせる（プレイヤーの弾・敵の弾で共通）。
+    //   ひな形の判定（矢の 0.3×1、槍の 2.2×2.2 など）のままだと、細長い槍が横に広く当たり、盾が防いでいても体に触れていた
+    public static void FitColliderToSprite(GameObject proj, Sprite look)
+    {
+        if (proj == null || look == null) return;
+        SpriteRenderer psr = proj.GetComponentInChildren<SpriteRenderer>();
+        Vector2 b = look.bounds.size;
+        if (psr != null && psr.transform != proj.transform) b = Vector2.Scale(b, psr.transform.localScale);
+        BoxCollider2D box = proj.GetComponent<BoxCollider2D>();
+        if (box != null)
+        {
+            box.size = b * 0.9f;
+            box.offset = Vector2.zero;
+            return;
+        }
+        CircleCollider2D circle = proj.GetComponent<CircleCollider2D>();
+        if (circle != null)
+        {
+            circle.radius = Mathf.Min(b.x, b.y) * 0.45f;
+            circle.offset = Vector2.zero;
+        }
+    }
+
     // 固有効果リスト
     // ★ 当たった手応えの強さ（0.15〜1。連射の速い武器ほど小さい。RangedWeapon が入れる）
     [HideInInspector] public float hitFeel = 1f;
