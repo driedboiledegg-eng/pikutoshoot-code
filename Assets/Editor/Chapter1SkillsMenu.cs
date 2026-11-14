@@ -74,9 +74,9 @@ public static class Chapter1SkillsMenu
             enemy = "占い師", enemyCooldown = 7, rate = 0.8f, firstUse = 3 },
 
         new Def { type = SkillType.Howl, file = "Howl", name = "遠吠え", component = typeof(HowlSkill),
-            description = "自動：相手が近くに来ると、周りの相手をすくませる（敵は足が止まる）",
-            rarity = 1, cost = 8, cooldown = Same(15), mp = Mp(20),
-            range = Up(1, 1.2f), duration = Up(1, 1.3f),
+            description = "自動：敵が 3 体以上寄ると吠えて、周りの敵を長くすくませる。代わりに声の届かない外の敵が 3 秒速く寄ってくる",
+            // ★ 2026-11-14 作り直し（§4-3 型C）：コスト 7。すくみ・半径は HowlSkill の表。Lv5 の「受けるダメージ+20%」は外した
+            rarity = 1, cost = 7, cooldown = new float[] { 14, 14, 13, 13, 12 }, mp = new[] { 15, 13, 13, 11, 11 },
             enemy = "狼", enemyCooldown = 10, rate = 0.8f, firstUse = 3, steal = 0.1f },   // 2026-11-13 0.2→0.1（EnemyTuning でも上限 0.1）
 
         new Def { type = SkillType.BearRage, file = "BearRage", name = "荒熊の怒り", component = typeof(BearRageSkill),

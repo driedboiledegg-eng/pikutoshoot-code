@@ -156,6 +156,11 @@ public class EnemyVisualController : MonoBehaviour
         skillOutline = color;
         skillOutlineUntil = color.HasValue && seconds > 0f ? Time.time + seconds : -1f;
     }
+    // ★ 2026-11-14 目の色を少しの間変える（遠吠えで速くなった敵は目が赤く光る）
+    Color? skillEye;
+    float skillEyeUntil;
+    public void SetEyeColor(Color color, float seconds) { skillEye = color; skillEyeUntil = Time.time + seconds; }
+
     Color OutlineColorNow()
     {
         if (skillOutline.HasValue && (skillOutlineUntil < 0f || Time.time < skillOutlineUntil)) return skillOutline.Value;
@@ -258,7 +263,7 @@ public class EnemyVisualController : MonoBehaviour
         // 目：シルエットが濃いほど見える。少しゆらめかせる
         float flicker = 1f - settings.eyeFlicker * (0.5f + 0.5f * Mathf.Sin((Time.time + flickerSeed) * 7.3f))
                             * Mathf.PerlinNoise(Time.time * 2f, flickerSeed);
-        Color c = settings.eyeColor;
+        Color c = skillEye.HasValue && Time.time < skillEyeUntil ? skillEye.Value : settings.eyeColor;   // ★ 2026-11-14 スキルで目の色が変わる（遠吠えのリスク：赤く光る）
         c.a *= Mathf.SmoothStep(0f, 1f, shown) * flicker;
         // ★ 絵に目が描かれている素材なら、自動の目は出さない（シェーダーで絵の目を光らせる）
         bool drawnEyes = mainBody != null && settings.spritesWithDrawnEyes.Contains(mainBody.sprite);
