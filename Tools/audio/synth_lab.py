@@ -17924,7 +17924,7 @@ def bgm_boss_ch7_s12(p=None):
 def _soft_harp(f, dur, vel=0.7):
     """竪琴（前の章の部品）を、高い倍音を2回丸めて使う（パチパチの雑音を作らない）"""
     import make_bgm as OB
-    return lowpass(lowpass(OB.harp(f, dur, vel), 2800, 0.7), 3000, 0.7)
+    return lowpass(lowpass(OB.harp(f, dur, vel), 5000, 0.7), 5500, 0.7)   # 2026-11-14 こもりを抑える（前は 2800/3000）
 
 
 def p_music_box(f, vel=1.0):
@@ -17933,7 +17933,7 @@ def p_music_box(f, vel=1.0):
     n = int(1.6 * SR); t = np.arange(n) / SR
     x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.9) + np.sin(2 * np.pi * f * 3.0 * t) * np.exp(-t / 0.12) * 0.12 * (f * 3 <= 3500)
     x += lowpass(noise(n), 1500, 0.7) * np.exp(-t / 0.003) * 0.05
-    return lowpass(lowpass(x * np.clip(t / 0.002, 0, 1), 2600, 0.7), 2800, 0.7) * 0.8 * vel
+    return lowpass(lowpass(x * np.clip(t / 0.002, 0, 1), 4500, 0.7), 5000, 0.7) * 0.8 * vel   # 2026-11-14 こもりを抑える（前は 2600/2800。倍音は 3.5kHz までのまま）
 
 
 C0T_PROG = ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'F', 'Gm', 'A']
@@ -18136,7 +18136,7 @@ def bgm_story(p=None):
 # 今の bgm_home は 11/09 の古い作り方（make_bgm）。新しい作り方で作り直す。ホームは長くいる所なので静かで聞き飽きないこと・効果音（紙・木・布）を邪魔しないこと
 # A 今の雰囲気（静かな拠点）を新しい音で／B タイトルの封印の主題を受け継ぐ夜の隠れ家／C 温かい炉辺（長調）
 def _hm_lp(x):
-    return lowpass(lowpass(x, 2800, 0.7), 3000, 0.7)
+    return lowpass(lowpass(x, 3800, 0.7), 4200, 0.7)   # 2026-11-14 こもりを抑える（前は 2800/3000。ホームは効果音の 2〜5kHz を空けておくため控えめに）
 
 
 def _hm_nylon(f, vel=1.0, dur=1.6):
@@ -18647,7 +18647,10 @@ def _presence_fix(x, target=-20.0, cap=8.0):
     return x + (10 ** (d / 20) - 1) * np.stack([bp(x[:, c], 2500, 5000) for c in range(2)], 1)
 
 
-PRESENCE_FIX = {n for n in ('bgm_battle_ch3', 'bgm_battle_ch3_cave', 'bgm_battle_ch3_furnace', 'bgm_battle_ch3_town', 'bgm_boss_ch3_s4', 'bgm_boss_ch3_s8', 'bgm_boss_ch3_s12',
+PRESENCE_FIX = {n for n in ('bgm_battle_ch0', 'bgm_battle_ch0_s1', 'bgm_boss_ch0_s3', 'bgm_battle_ch1', 'bgm_battle_ch1_s1', 'bgm_battle_ch1_wild', 'bgm_battle_ch1_forest', 'bgm_battle_ch1_den',
+                            'bgm_boss_ch1_s4', 'bgm_boss_ch1_s8', 'bgm_boss_ch1_s12', 'bgm_battle_ch2', 'bgm_battle_ch2_meadow', 'bgm_battle_ch2_village', 'bgm_battle_ch2_glow', 'bgm_battle_ch2_tree',
+                            'bgm_boss_ch2_s4', 'bgm_boss_ch2_s8', 'bgm_boss_ch2_s12', 'bgm_title', 'bgm_story', 'bgm_home',
+                            'bgm_battle_ch3', 'bgm_battle_ch3_cave', 'bgm_battle_ch3_furnace', 'bgm_battle_ch3_town', 'bgm_boss_ch3_s4', 'bgm_boss_ch3_s8', 'bgm_boss_ch3_s12',
                             'bgm_battle_ch4', 'bgm_battle_ch4_lab', 'bgm_battle_ch4_rail', 'bgm_battle_ch4_snow', 'bgm_boss_ch4_s4', 'bgm_boss_ch4_s8', 'bgm_boss_ch4_s12',
                             'bgm_battle_ch5', 'bgm_battle_ch5_castle', 'bgm_battle_ch5_city', 'bgm_battle_ch5_road', 'bgm_battle_ch5_town', 'bgm_boss_ch5_s4', 'bgm_boss_ch5_s8', 'bgm_boss_ch5_s12')}   # 書き出す時に _presence_fix をかける曲
 
@@ -18675,7 +18678,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     for name in args:
         m, x = SONGS[name]()
-        if name in PRESENCE_FIX: x = _presence_fix(x)
+        if name in PRESENCE_FIX: x = _presence_fix(x, -22.0 if name in ('bgm_title', 'bgm_story', 'bgm_home') else -20.0)   # 共通の静かな曲は少し控えめに
         if report: analyze(x, name + '（仕上げ前）')
         if name in LAYER_OF: y = master_layer(SONGS[LAYER_OF[name]]()[1], x)   # 重ねる音は元の曲と同じ倍率で
         else: y = master(x, MASTER_DB.get(name, -16.0))
