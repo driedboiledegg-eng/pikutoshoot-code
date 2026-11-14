@@ -159,6 +159,13 @@ public class EnemySpawner : MonoBehaviour
             while (loop && AliveCount() >= LoopCap) yield return null;
             for (int i = 0; i < group.Count; i++)
             {
+                // ★ 2026-11-13 1章：弾を撃つ敵（草刈りの娘・漁師・羊飼い・見張り番など）は同時に2体まで。
+                //   既にいる Wave に足した分が重なり、5体から撃たれることがあった。減るまで待つ（最長 15 秒）
+                if (RangedCapOn && IsRanged(group[i]) && !HasEntrance(group[i]))
+                {
+                    float until = Time.time + 15f;
+                    while (AliveRanged() >= RangedCap && Time.time < until) yield return null;
+                }
                 if (HasEntrance(group[i])) Instantiate(group[i], BossPosition(bossIndex++ % Mathf.Max(1, bossTotal), bossTotal), Quaternion.identity);
                 else SpawnEnemy(group[i], i, group.Count);
                 onEnemySpawned?.Invoke();
@@ -262,6 +269,27 @@ public class EnemySpawner : MonoBehaviour
         int n = 0;
         foreach (EnemyController e in EnemyController.Active)
             if (e != null && !e.isObjective && !e.isSummoned && !e.IsDeadNow) n++;
+        return n;
+    }
+
+    // ★ 2026-11-13 1章は、弾を撃つ敵を同時に RangedCap 体まで
+    const int RangedCap = 2;
+    static bool RangedCapOn => !Chapter0.IsPlaying && StoryProgress.CurrentStageChapter == 1;
+    static bool IsRanged(GameObject prefab)
+    {
+        if (prefab == null) return false;
+        EnemyWeapon w = prefab.GetComponentInChildren<EnemyWeapon>(true);
+        return w != null && w.IsRangedAttack;
+    }
+    static int AliveRanged()
+    {
+        int n = 0;
+        foreach (EnemyController e in EnemyController.Active)
+        {
+            if (e == null || e.isObjective || e.isSummoned || e.IsDeadNow) continue;
+            EnemyWeapon w = e.GetComponentInChildren<EnemyWeapon>(true);
+            if (w != null && w.IsRangedAttack) n++;
+        }
         return n;
     }
 

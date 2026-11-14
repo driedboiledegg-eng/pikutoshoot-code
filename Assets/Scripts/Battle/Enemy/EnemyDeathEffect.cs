@@ -528,6 +528,10 @@ public class EnemyDeathEffect : MonoBehaviour
 
     void AddWeapon(SpriteRenderer w, StealResult steal)
     {
+        // ★ 2026-11-13 投石紐の回転（SlingSpin）が付いたままだと、落ちている間も毎フレーム持ち手の位置を置き直して
+        //   ずれが積み重なり、羊飼いの投石紐が倒れた時に飛んでいった。亡骸に渡す時に外す（軌跡も一緒に消える）
+        SlingSpin spin = w.GetComponent<SlingSpin>();
+        if (spin != null) Destroy(spin);
         float side = w.transform.position.x >= transform.position.x ? 1f : -1f;
         falling.Add(new Falling
         {

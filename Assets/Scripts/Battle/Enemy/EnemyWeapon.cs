@@ -9,6 +9,8 @@ public class EnemyWeapon : MonoBehaviour
     [Tooltip("この敵が持つ武器のデータ\n" +
              "プレイヤー用と同じWeaponDataを使い回せる")]
     public WeaponData weaponData;
+    // ★ 2026-11-13 弾を撃つ武器か（盾などの守りは含めない）。EnemySpawner が「1章は遠距離の敵を同時に2体まで」に使う
+    public bool IsRangedAttack => weaponData != null && weaponData.weaponType != WeaponType.Defense && weaponData.projectilePrefab != null;
 
     [Tooltip("武器のレベル（1〜5）")]
     public int weaponLevel = 1;
