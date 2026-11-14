@@ -17,6 +17,7 @@ public class PrayerLightZone : MonoBehaviour
 
         // 地面に聖なる魔法陣が展開し、中から光の粒が立ちのぼる
         MagicCircleFx.Spawn(transform.position, r * 2f, color, MagicCircleTextures.Style.Holy, d, transform, unfold: 0.6f);
+        SkillFx.GroundRing(transform.position, r, SkillFx.A(color, 0.9f), d, transform);   // ★ 2026-11-14 範囲がはっきり分かる縁の輪（§1-10）
         motes = SkillParticles.Rising(transform, color, r * 0.8f, 18f, 0.7f, 0.12f);
         SkillParticles.Burst(transform.position, color, 30, 4f, 0.6f, 0.16f);
     }
