@@ -188,13 +188,14 @@ public static class Chapter2SkillsMenu
             rarity = 1, cost = 6, cooldown = new float[] { 10, 10, 10, 9, 7 }, mp = new[] { 15, 13, 13, 11, 11 },
             baseDamage = new float[] { 33, 38, 38, 43, 43 }, attackRef = new float[] { 1.2f, 1.4f, 1.4f, 1.55f, 1.55f },
             enemies = new[] { "鷹" }, enemyCooldown = 7, firstUse = 2, steal = 0.2f },
+        // ★ 2026-11-14 作り直し（§5 型A「敷く矢の原」）：ドラッグで向き。扇 70°（Lv5 100°）・2.2 先、1 波 5 本 × 3〜4 波。1 本＝狼の HP の 2〜2.6 割。波・矢の原・遅さ・ひるみは VolleySkill の表
         new Def { type = SkillType.ArrowRain, file = "ArrowRain", name = "矢雨", component = typeof(VolleySkill),
-            description = "いちばん近い相手の方向へ、扇の形にすぐ矢が降る。刺さった矢が「矢の原」として残り、中にいる相手は遅くなる（後から入った相手にも）",   // 2026-11-14 当たった時の遅さ → 残る矢の原
-            setup = s => { VolleySkill v = (VolleySkill)s; v.mode = VolleySkill.Mode.Fan; v.fanAngle = 70f; v.range = 6f;
-                           v.slowMultiplier = 1f; v.slowDuration = 2f; v.fieldDuration = 4f; v.fieldSlow = 0.7f; v.color = new Color(0.9f, 0.75f, 0.5f, 0.9f);
-                           v.arrowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArrowHunting); },   // 2026-11-14 矢の絵は狩人の弓の矢
-            rarity = 2, cost = 12, cooldown = Same(13), mp = Mp(30),
-            baseDamage = Up(14, 26), attackRef = Up(0.45f, 0.8f), range = Up(1, 1.2f),
+            description = "ドラッグで向きを決め、光の弓から扇に矢を波で射る。刺さった矢が「矢の原」になって残り、中の敵は遅く、初めて入った敵はひるむ（後から入った敵にも）",
+            setup = s => { VolleySkill v = (VolleySkill)s; v.reach = 2.2f; v.arrowsPerWave = 5; v.waveGap = 0.4f; v.hitRadius = 0.5f;
+                           v.color = new Color(1f, 0.9f, 0.5f, 0.9f);
+                           v.arrowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArrowHunting); },
+            rarity = 2, cost = 12, cooldown = new float[] { 15, 15, 15, 14, 14 }, mp = new[] { 30, 27, 27, 24, 24 },
+            baseDamage = new float[] { 9.5f, 11, 11, 12.5f, 12.5f }, attackRef = new float[] { 0.35f, 0.4f, 0.4f, 0.44f, 0.44f },
             enemies = new[] { "浅瀬の弓長" }, enemyCooldown = 9, firstUse = 4, steal = 0.15f },
         // ★ 2026-11-14 作り直し（§3 型B「常時の相棒」）：常時。鷹がずっと結晶の上にいて、武器の輪の外の一番近い敵をつつく（狼の HP の 1〜1.4 割）。受けるダメージ up はやめた
         new Def { type = SkillType.HawkCall, file = "HawkCall", name = "鷹の呼び声", component = typeof(HawkGuardSkill),

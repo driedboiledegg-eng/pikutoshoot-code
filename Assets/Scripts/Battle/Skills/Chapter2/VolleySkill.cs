@@ -2,180 +2,308 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 2章：矢の一斉射（2026-10-28）2つの撃ち方
-//   HomingLight（光矢の雨）：すぐに、近い相手から順に光の矢が1本ずつ追いかけて当たる（遅れて降る星読みの火とちがう）
-//                           Lv3：+2本　Lv5：+2本
-//   Fan（矢雨）　　　　　：いちばん近い相手の方向へ、扇の形にすぐ矢が降る（ダメージ）。
-//                           ★ 2026-11-14 降った矢が地面に残り、扇の中が「矢の原」になる（fieldDuration 秒）。中にいる敵は遅い（fieldSlow）。
-//                             後から入った敵にも効く（増援に先に敷く使い方）。黒羽の群れ（3体を深く・受けるダメージup・自動）より浅く、広く、長く
-//                           Lv3：扇+20°・矢の原 +1秒　Lv5：遅さがもう一段（−0.1）
-//   敵が使う時は、矢が降る前に光る予告（warn 秒）
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-public class VolleySkill : SkillBase
+// ★ 2章：矢雨（浅瀬の弓長。2026-10-28。2026-11-14 作り直し：docs/CHAPTER2_SKILL_REDESIGN.md §5）ドラッグ・型A「敷く矢の原」
+//   役：場に残る（遅くする・後から来た敵にも効く）＋面ダメージ（浅く）。ドラッグで向きを決める。扇 70°（Lv5 100°）、届く距離 2.2
+//   矢を波で射る：1 波 5 本を 0.4 秒おき（3〜4 波）。刺さった所の近く（半径 0.5）の敵にダメージ（狼の HP の 2〜2.6 割）。刺さった矢が矢の原になって残り（5〜6 秒）、中の敵は遅い（0.6 倍、Lv5 0.5 倍）。
+//   初めて入った敵は足に矢が刺さってひるむ（0.3 秒、Lv5 0.5 秒）。CT は矢の原が消えてから。MP 30〜24・CT 15〜14。コスト 12
+//   演出：狙う向きの結晶の手前に金色の半月（弓）の魔法陣、光の弦が引き絞られる → 弧に沿って矢が 5 本並んで震える → 弦が鳴る音の輪 → 山なりに飛んで刺さる → 次の波。
+//         矢の原：刺さった矢が淡く光り、矢どうしが金色の光の線で網のようにつながる。中の敵の足元に矢の影、初めて入った敵は足に小さな光。終わると矢が 1 本ずつ粒に
+//   敵（浅瀬の弓長・魔法陣あり）：弓を空へ構える（0.8 秒）と星の魔法陣、扇の地面が光る → 3 波。矢の原は 3 秒、プレイヤーが中にいる間は武器の攻撃の速さ 0.8 倍。射っている途中で弓長がすくむ・倒れると残りの波は来ない
+public class VolleySkill : DragSkillBase
 {
-    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
-    public override SkillChannel Channels => SkillChannel.Damage | ((slowMultiplier > 0f && slowMultiplier < 1f) || fieldDuration > 0f ? SkillChannel.Status | SkillChannel.Duration : SkillChannel.None);   // ★ 2026-11-13 紋の経路
+    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Damage | SkillChannel.Status | SkillChannel.Range | SkillChannel.Duration;
+    protected override bool StunCancelsWindup => true;
 
-    // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
-    public override void CollectHighlights(System.Collections.Generic.List<Component> into)
+    public override void CollectHighlights(List<Component> into)
     {
-        float r = LeveledRadius(range);
-        if (mode == Mode.HomingLight) { into.AddRange(NearestOpponents(r, ArrowCount(currentLevel))); return; }
-        // 矢雨：いちばん近い相手の方向の扇に入る相手
-        Transform first = NearestOpponent(r);
-        if (first == null) return;
-        Vector3 from = CasterPosition;
-        Vector2 dir = (first.position - from).normalized;
+        Vector2 dir = AimDir();
         float half = FanAngle(currentLevel) * 0.5f;
-        foreach (Component t in SkillEffects.OpponentsIn(caster, from, r))
-            if (Vector2.Angle(dir, t.transform.position - from) <= half) into.Add(t);
+        foreach (Component t in SkillEffects.OpponentsIn(caster, CasterPosition, reach))
+            if (Vector2.Angle(dir, t.transform.position - CasterPosition) <= half) into.Add(t);
     }
 
-    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Volley;   // ★ 2026-10-28 ための演出
-    public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
-    public enum Mode { HomingLight, Fan }
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
+    protected override float PlayerChargeTime => 0.5f;
+    public override bool PlayerUsesRange => false;
+    public override bool PlayerUsesDuration => false;
+    public enum Mode { HomingLight, Fan }   // 以前の値（Prefab に残っていても使わない。今は Fan だけ）
 
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Point;
-    protected override float DefaultEnemyWindup => 0.7f;
+    protected override float DefaultEnemyWindup => 0.8f;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Star;
     protected override Color SkillColor => color;
 
-    [Header("=== 一斉射 ===")]
-    public Mode mode = Mode.HomingLight;
-    [Tooltip("光矢の雨：矢の数")]
-    public int arrows = 5;
-    [Tooltip("届く距離（レベルの rangeMultiplier を掛ける）")]
-    public float range = 7f;
-    [Tooltip("矢雨：扇の角度（度）")]
-    public float fanAngle = 70f;
-    [Tooltip("矢雨：当たった時に遅くする倍率と時間（1 で無し。2026-11-14 からは矢の原で遅くするので 1）")]
-    public float slowMultiplier = 1f;
-    public float slowDuration = 2f;
-    [Tooltip("矢雨：矢の原が残る時間（秒。0 で無し。Lv3 +1 秒、レベルの durationMultiplier を掛ける）と、中にいる敵の速さの倍率（Lv5 −0.1）")]
-    public float fieldDuration = 4f;
-    public float fieldSlow = 0.7f;
-    [Tooltip("敵が使う時の予告（秒）")]
-    public float warn = 0.5f;
-    [Tooltip("矢の絵（上が先端。無ければコードで描いた矢）。★ 2026-11-14 矢雨は狩人の弓の矢")]
+    [Header("=== 矢雨 ===")]
+    [Tooltip("届く距離（画面に収める）")]
+    public float reach = 2.2f;
+    [Tooltip("1 波の矢の本数と、波の間隔（秒）")]
+    public int arrowsPerWave = 5;
+    public float waveGap = 0.4f;
+    [Tooltip("刺さった所の近くの敵に当たる半径")]
+    public float hitRadius = 0.5f;
+    [Tooltip("敵（弓長）：波の数・矢の原の秒数・中のプレイヤーの武器の速さ")]
+    public int enemyWaves = 3;
+    public float enemyField = 3f;
+    public float enemyHinder = 0.8f;
+    [Tooltip("矢の絵（上が先端。無ければコードで描いた矢）")]
     public Sprite arrowSprite;
-    public Color color = new Color(1f, 0.95f, 0.65f, 0.9f);
+    public Color color = new Color(1f, 0.9f, 0.5f, 0.9f);
+    // 以前の値（Prefab に残っていても使わない）
+    [HideInInspector] public Mode mode = Mode.Fan;
+    [HideInInspector] public int arrows = 5;
+    [HideInInspector] public float range = 7f;
+    [HideInInspector] public float fanAngle = 70f;
+    [HideInInspector] public float slowMultiplier = 1f;
+    [HideInInspector] public float slowDuration = 2f;
+    [HideInInspector] public float fieldDuration = 4f;
+    [HideInInspector] public float fieldSlow = 0.7f;
+    [HideInInspector] public float warn = 0.5f;
 
-    protected override bool AIWantsToCast() => NearestOpponent(LeveledRadius(range)) != null;
+    static readonly int[] Waves = { 3, 3, 4, 4, 4 };
+    static readonly float[] Field = { 5f, 5f, 6f, 6f, 6f };
+    static readonly float[] Slow = { 0.6f, 0.6f, 0.6f, 0.6f, 0.5f };
+    static readonly float[] Flinch = { 0.3f, 0.3f, 0.3f, 0.3f, 0.5f };
+    static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
+    float FanAngle(int level) => level >= 5 ? 100f : 70f;
+
+    Vector2 AimDir()
+    {
+        if (fireDirection.sqrMagnitude > 0.0001f) return fireDirection.normalized;
+        Transform t = NearestOpponent();
+        return t != null ? (Vector2)(t.position - CasterPosition).normalized : Vector2.up;
+    }
+
+    // ★ 狙う：扇の帯（画面に収まる長さ）
+    public override void ShowAimPreview(bool on)
+    {
+        if (!on || !CasterAlive) { base.ShowAimPreview(false); return; }
+        float half = FanAngle(currentLevel) * 0.5f;
+        AimPreview.ShowLane(CasterTransform, AimDir(), reach, 0.3f, endCircle: false, angleOffsets: new[] { -half, -half * 0.5f, 0f, half * 0.5f, half });
+    }
+    public override void UpdateAimPreview(Vector2 screenDirection)
+    {
+        if (screenDirection.sqrMagnitude > 4f) AimPreview.SetDirection(screenDirection);
+    }
+    protected override bool AIWantsToCast() => NearestOpponent(reach + 1f) != null;
+
+    // ─── ため：プレイヤーは光の弓（半月の魔法陣）が引き絞られる。敵は扇の地面が光る ───
+    SpriteRenderer bowArc, bowString;
+    Coroutine chargeFx;
+    protected override SkillCastFx.Charge BeginChargeFx(float duration)
+    {
+        SkillCastFx.Charge c = base.BeginChargeFx(duration);
+        if (IsEnemyCast) { chargeFx = StartCoroutine(EnemyFanGlow(duration)); return c; }
+        chargeFx = StartCoroutine(DrawBow(duration));
+        return c;
+    }
+    protected override void OnChargeCancelled() { if (chargeFx != null) StopCoroutine(chargeFx); ClearBow(); }
+    void ClearBow()
+    {
+        if (bowArc != null) Destroy(bowArc.gameObject);
+        if (bowString != null) Destroy(bowString.gameObject);
+        bowArc = null; bowString = null;
+    }
+    Vector3 BowPos(Vector2 dir) => CasterPosition + (Vector3)(dir * 0.8f) + Vector3.up * 0.2f;
+
+    IEnumerator DrawBow(float d)
+    {
+        Vector2 dir = AimDir();
+        Sprite arc = MagicCircleTextures.Get(MagicCircleTextures.Style.Rune, MagicCircleTextures.Layer.Outer);
+        bowArc = SkillFx.Make("LightBow", arc, BowPos(dir), 0.1f, SkillFx.A(color, 0f), "Effect", 12);
+        bowString = SkillFx.Make("BowString", SkillFx.Glow, BowPos(dir), 0.1f, SkillFx.A(Color.white, 0f), "Effect", 13);
+        // 半月：魔法陣の外の輪を窓で半分だけ見せる
+        GameObject m = new GameObject("BowMask");
+        m.transform.SetParent(bowArc.transform, false);
+        SpriteMask mask = m.AddComponent<SpriteMask>();
+        mask.sprite = SkillFx.Square;
+        // 親の絵は 1 単位＝直径。前半分（local +y）だけを見せる窓
+        m.transform.localPosition = new Vector3(0f, 0.3f, 0f);
+        m.transform.localScale = new Vector3(1.2f, 0.6f, 1f);
+        bowArc.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+        for (float t = 0f; ; t += Time.deltaTime)
+        {
+            float k = Mathf.Clamp01(t / Mathf.Max(0.1f, d));
+            dir = AimDir();
+            Vector3 p = BowPos(dir);
+            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
+            if (bowArc == null) yield break;
+            bowArc.transform.position = p;
+            bowArc.transform.rotation = Quaternion.Euler(0f, 0f, ang);
+            SkillFx.SetDiameter(bowArc, 1.3f);
+            bowArc.color = SkillFx.A(color, 0.9f * Mathf.Clamp01(t * 5f));
+            // 弦：引き絞られる（結晶側へ下がる）
+            float pull = 0.1f + 0.35f * k;
+            Vector3 mid = p - (Vector3)(dir * pull);
+            bowString.transform.position = mid;
+            bowString.transform.rotation = Quaternion.Euler(0f, 0f, ang);
+            float native = bowString.sprite.bounds.size.x;
+            bowString.transform.localScale = new Vector3(1.2f / native, 0.04f / native, 1f);
+            bowString.color = SkillFx.A(Color.white, 0.8f * Mathf.Clamp01(t * 5f));
+            yield return null;
+        }
+    }
+
+    IEnumerator EnemyFanGlow(float d)
+    {
+        Vector3 from = CasterPosition;
+        Transform t = NearestOpponent();
+        Vector2 dir = t != null ? (Vector2)(t.position - from).normalized : Vector2.down;
+        float half = FanAngle(currentLevel) * 0.5f;
+        for (float e = 0f; e < d; e += 0.25f)
+        {
+            for (int i = -3; i <= 3; i++)
+            {
+                Vector2 dd = Quaternion.Euler(0f, 0f, half * i / 3f) * dir;
+                SkillFx.Beam(from, from + (Vector3)(dd * reach), SkillFx.A(color, 0.4f), 0.3f, 0.35f);
+            }
+            yield return new WaitForSeconds(0.25f);
+        }
+    }
 
     protected override void OnActivate()
     {
+        if (chargeFx != null) StopCoroutine(chargeFx);
         SkillLevelData lv = LevelData;
-        float damage = lv != null ? CalculateDamage(lv) : 15f;
-        if (mode == Mode.HomingLight) StartCoroutine(Homing(damage));
-        else StartCoroutine(Fan(damage));
+        float damage = lv != null ? CalculateDamage(lv) : 14f;
+        int i = I(currentLevel);
+        Vector2 dir = AimDir();
+        if (IsEnemyCast)
+        {
+            Transform t = NearestOpponent();
+            dir = t != null ? (Vector2)(t.position - CasterPosition).normalized : Vector2.down;
+            StartCoroutine(Rain(dir, 70f * 0.5f, enemyWaves, damage, enemyField, enemyHinder, 0f, true));
+            return;
+        }
+        float field = Field[i] * Engrave.DurationMul;   // 紋「長持ち」
+        HoldCooldown(Waves[i] * waveGap + 0.5f + field);
+        StartCoroutine(Rain(dir, FanAngle(currentLevel) * 0.5f, Waves[i], damage, field, Slow[i], Flinch[i], false));
     }
 
-    int ArrowCount(int level) => arrows + (level >= 3 ? 2 : 0) + (level >= 5 ? 2 : 0);
-    float FanAngle(int level) => fanAngle + (level >= 3 ? 20f : 0f);
-    float SlowTime(int level) => slowDuration + (level >= 5 ? 1f : 0f);
-    float FieldTime(SkillLevelData lv, int level) => (fieldDuration + (level >= 3 ? 1f : 0f)) * Dur(lv) * (IsEnemyCast ? 1f : Engrave.DurationMul);   // ★ 紋「長持ち」
-    float FieldSlow(int level) => Mathf.Max(0.2f, fieldSlow - (level >= 5 ? 0.1f : 0f));
-    public override bool PlayerUsesDuration => mode == Mode.Fan && fieldDuration > 0f;
-
-    // ★ 2026-10-29：前は細い光の線が一瞬出るだけで分かりにくかった。光の矢（光る筋）が実際に飛んで、当たった所で弾けるようにした
-    //   光矢の雨：使い手から光の矢が1本ずつ弧を描いて飛び出し、近い相手から順に追いかけて刺さる
-    //   矢雨　　：狙った方向の扇の地面が光り、空から扇の中へ矢がたくさん降り注ぐ（当たった相手は遅くなる）
-    IEnumerator Homing(float damage)
+    IEnumerator Rain(Vector2 dir, float half, int waves, float damage, float fieldTime, float slow, float flinch, bool enemy)
     {
-        float r = LeveledRadius(range);
-        List<Component> targets = SkillEffects.OpponentsIn(caster, CasterPosition, r);
         Vector3 from = CasterPosition;
-        targets.Sort((a, b) => Vector2.Distance(from, a.transform.position).CompareTo(Vector2.Distance(from, b.transform.position)));
-        int n = ArrowCount(currentLevel);
-        if (targets.Count == 0) yield break;
-        SkillFx.Burst(from, 0.3f, 1.6f, SkillFx.A(color, 0.7f), 0.3f, SkillFx.Ring);
-        for (int i = 0; i < n; i++)
-        {
-            Component t = targets[i % targets.Count];   // 相手が少なければ、近い相手にもう一度
-            if (t == null) continue;
-            if (IsEnemyCast) { SkillFx.Burst(t.transform.position, warn, 1.2f, SkillFx.A(color, 0.4f), warn); yield return new WaitForSeconds(warn * 0.5f); }
-            if (t == null) continue;
-            // 使い手の周りから、左右に開いて飛び出し、弧を描いて相手へ
-            float side = (i % 2 == 0 ? 1f : -1f) * (1f + 0.3f * (i / 2));
-            Vector3 start = CasterPosition + new Vector3(side * 0.3f, 0.3f, 0f);
-            Vector3 bend = start + new Vector3(side * 1.4f, 1.8f, 0f);
-            Component target = t;
-            StartCoroutine(Arrow(start, bend, () => target != null ? target.transform.position + Vector3.up * 0.2f : (Vector3?)null, 0.32f, 0.22f, 0.9f, () =>
-            {
-                if (target == null) return;
-                Vector3 tp = target.transform.position + Vector3.up * 0.2f;
-                SkillFx.Burst(tp, 0.25f, 1.1f, color, 0.3f, SkillFx.Glow);
-                SkillParticles.Burst(tp, color, 10, 2.5f, 0.3f, 0.1f);
-                SkillEffects.Damage(caster, target, damage);
-            }));
-            yield return new WaitForSeconds(0.09f);
-        }
-    }
-
-    IEnumerator Fan(float damage)
-    {
-        float r = LeveledRadius(range);
-        Transform first = NearestOpponent(r);
-        if (first == null) yield break;
-        Vector3 from = CasterPosition;
-        Vector2 dir = (first.position - from).normalized;
-        float half = FanAngle(currentLevel) * 0.5f;
-
-        // 扇の地面が光る（敵が使う時は予告として長く）
-        float show = IsEnemyCast ? warn : 0.35f;
-        for (int i = -3; i <= 3; i++)
-        {
-            Vector2 d = Quaternion.Euler(0f, 0f, half * i / 3f) * dir;
-            SkillFx.Beam(from, from + (Vector3)(d * r), SkillFx.A(color, IsEnemyCast ? 0.45f : 0.6f), show, 0.45f);   // ★ 2026-10-29 太く（細いと見えなかった）
-        }
-        if (IsEnemyCast) yield return new WaitForSeconds(warn);
-
-        // ★ 2026-11-14 使い手から扇の中へ矢が放たれる（前は空から降っていた）。山なりに飛んで地面に刺さり、残る（矢の原）
-        int rain = 14;
+        float r = reach * (enemy ? 1f : Engrave.RangeMul);
         List<GameObject> stuck = new List<GameObject>();
-        for (int i = 0; i < rain; i++)
+        List<Vector3> spots = new List<Vector3>();
+        EnemyController self = caster is EnemySkillCaster ec ? ec.Enemy : null;
+        for (int w = 0; w < waves; w++)
         {
-            float ang = Random.Range(-half, half);
-            float dist = Random.Range(r * 0.25f, r);
-            Vector3 land = from + (Vector3)((Vector2)(Quaternion.Euler(0f, 0f, ang) * dir) * dist);
-            Vector3 start = from + Vector3.up * 0.5f;
-            Vector3 bend = Vector3.Lerp(start, land, 0.5f) + Vector3.up * (1.2f + dist * 0.35f);
-            StartCoroutine(Arrow(start, bend, () => land, 0.22f + dist * 0.03f, 0.12f, 0.9f, () =>
+            // 射っている途中で弓長がすくむ・倒れる：残りの波は来ない
+            if (enemy && (self == null || self.IsDeadNow || (self.Status != null && self.Status.Stunned))) break;
+            if (!CasterAlive) break;
+            from = CasterPosition;
+            // 弓の弧に沿って矢が 1 本ずつ形になって並び、震える（0.06 秒おき）
+            List<SpriteRenderer> nocked = new List<SpriteRenderer>();
+            if (!enemy)
             {
-                SkillParticles.Burst(land, color, 3, 1.2f, 0.25f, 0.08f);
-                SkillFx.Burst(land, 0.15f, 0.5f, SkillFx.A(color, 0.6f), 0.2f, SkillFx.Glow);
-                if (fieldDuration > 0f) stuck.Add(StuckArrow(land));
-            }));
-            if (i % 3 == 2) yield return new WaitForSeconds(0.03f);
+                for (int i = 0; i < arrowsPerWave; i++)
+                {
+                    float a = Mathf.Lerp(-half, half, arrowsPerWave > 1 ? (float)i / (arrowsPerWave - 1) : 0.5f);
+                    Vector2 d = Quaternion.Euler(0f, 0f, a * 0.5f) * dir;
+                    SpriteRenderer sr = SkillFx.Make("Nocked", arrowSprite != null ? arrowSprite : ArrowSprite, BowPos(dir) + (Vector3)(d * 0.25f), 0.1f, Color.Lerp(color, Color.white, 0.4f), "Effect", 13);
+                    sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
+                    SkillFx.SetLongestSide(sr, 0.55f);
+                    nocked.Add(sr);
+                    SkillParticles.Burst(sr.transform.position, color, 3, 0.8f, 0.2f, 0.06f);
+                    yield return new WaitForSeconds(0.06f);
+                }
+                float sh = 0f;
+                for (float t = 0f; t < 0.1f; t += Time.deltaTime)
+                {
+                    sh += Time.deltaTime;
+                    foreach (SpriteRenderer n in nocked) if (n != null) n.transform.position += (Vector3)(Random.insideUnitCircle * 0.01f);
+                    yield return null;
+                }
+                // 弦が鳴る音の輪
+                SkillFx.Burst(BowPos(dir), 0.3f, 1.4f, SkillFx.A(Color.white, 0.7f), 0.2f, null, "Effect", 12);
+                if (bowString != null) StartCoroutine(StringSnap());
+            }
+            // 5 本が山なりに飛んで刺さる
+            for (int i = 0; i < arrowsPerWave; i++)
+            {
+                float a = Mathf.Lerp(-half, half, arrowsPerWave > 1 ? (float)i / (arrowsPerWave - 1) : 0.5f) + Random.Range(-6f, 6f);
+                float dist = Random.Range(r * 0.45f, r);
+                Vector3 land = from + (Vector3)((Vector2)(Quaternion.Euler(0f, 0f, a) * dir) * dist);
+                Vector3 start = i < nocked.Count && nocked[i] != null ? nocked[i].transform.position : from + Vector3.up * 0.5f;
+                if (i < nocked.Count && nocked[i] != null) Destroy(nocked[i].gameObject);
+                Vector3 bend = Vector3.Lerp(start, land, 0.5f) + Vector3.up * (1.0f + dist * 0.4f);
+                StartCoroutine(Arrow(start, bend, () => land, 0.25f + dist * 0.04f, 0.12f, 0.9f, () =>
+                {
+                    SkillParticles.Burst(land, color, 3, 1.2f, 0.25f, 0.08f);
+                    SkillFx.Burst(land, 0.15f, hitRadius * 2f, SkillFx.A(color, 0.6f), 0.2f, SkillFx.Glow);
+                    foreach (Component t in SkillEffects.OpponentsIn(caster, land, hitRadius))
+                        SkillEffects.Damage(caster, t, damage);
+                    stuck.Add(StuckArrow(land));
+                    spots.Add(land);
+                }));
+            }
+            yield return new WaitForSeconds(Mathf.Max(0.1f, waveGap - (enemy ? 0f : arrowsPerWave * 0.06f + 0.1f)));
         }
-        yield return new WaitForSeconds(0.2f);
-        foreach (Component t in SkillEffects.OpponentsIn(caster, from, r))
-        {
-            Vector2 to = t.transform.position - from;
-            if (Vector2.Angle(dir, to) > half) continue;
-            Vector3 tp = t.transform.position;
-            SkillEffects.Damage(caster, t, damage);
-            if (slowMultiplier > 0f && slowMultiplier < 1f) SkillEffects.Slow(caster, t, slowMultiplier, SlowTime(currentLevel));
-            SkillFx.Burst(tp, 0.25f, 1.2f, color, 0.3f, SkillFx.Glow);
-            SkillParticles.Burst(tp, color, 8, 2f, 0.3f, 0.1f);
-        }
-        if (fieldDuration > 0f) StartCoroutine(Field(from, dir, half, r, FieldTime(LevelData, currentLevel), FieldSlow(currentLevel), stuck));
+        ClearBow();
+        yield return new WaitForSeconds(0.35f);
+        if (spots.Count > 0) StartCoroutine(FieldRoutine(from, dir, half, r, fieldTime, slow, flinch, stuck, spots, enemy));
     }
 
-    // ★ 2026-11-14 矢の原：扇の中にいる相手（後から入った相手も）を、残っている間ずっと遅くする。終わりに刺さった矢が消える
-    IEnumerator Field(Vector3 from, Vector2 dir, float half, float r, float d, float slow, List<GameObject> stuck)
+    IEnumerator StringSnap()
+    {
+        for (float t = 0f; t < 0.15f && bowString != null; t += Time.deltaTime)
+        {
+            float k = t / 0.15f;
+            bowString.transform.position += (Vector3)(AimDir() * (0.35f * Time.deltaTime / 0.15f)) * (1f - k);
+            yield return null;
+        }
+    }
+
+    // ★ 矢の原：扇の中にいる相手（後から入った相手も）を遅くする。初めて入った敵はひるむ（足に小さな光）。矢どうしは光の線でつながり、中の敵の足元に矢の影。終わりに 1 本ずつ粒に
+    IEnumerator FieldRoutine(Vector3 from, Vector2 dir, float half, float r, float d, float slow, float flinch, List<GameObject> stuck, List<Vector3> spots, bool enemy)
     {
         object key = new object();
+        HashSet<Component> entered = new HashSet<Component>();
+        List<SpriteRenderer> net = new List<SpriteRenderer>();
+        // 網：近い矢どうしをつなぐ金色の細い線
+        for (int i = 0; i < spots.Count; i++)
+            for (int j = i + 1; j < spots.Count; j++)
+            {
+                if (Vector2.Distance(spots[i], spots[j]) > 1.1f) continue;
+                SpriteRenderer l = SkillFx.Make("ArrowNet", SkillFx.Glow, (spots[i] + spots[j]) * 0.5f, 0.1f, SkillFx.A(color, 0.3f), "Shadow", 3);
+                Vector3 dd = spots[j] - spots[i];
+                l.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dd.y, dd.x) * Mathf.Rad2Deg);
+                float native = l.sprite.bounds.size.x;
+                l.transform.localScale = new Vector3(dd.magnitude / native, 0.035f / native, 1f);
+                net.Add(l);
+            }
+        Dictionary<Component, SpriteRenderer> shadows = new Dictionary<Component, SpriteRenderer>();
         float end = Time.time + d;
         while (Time.time < end)
         {
+            List<Component> inside = new List<Component>();
             foreach (Component t in SkillEffects.OpponentsIn(caster, from, r))
             {
                 if (Vector2.Angle(dir, t.transform.position - from) > half) continue;
-                SkillStatus.Of(t).Keep(key, 0.3f, speed: slow);
+                inside.Add(t);
+                if (enemy) SkillStatus.Of(t).Keep(key, 0.3f, speed: slow);   // プレイヤー：武器の攻撃の速さ 0.8 倍
+                else
+                {
+                    SkillStatus.Of(t).Keep(key, 0.3f, speed: slow);
+                    if (entered.Add(t) && flinch > 0f)
+                    {
+                        SkillEffects.Stun(caster, t, flinch);
+                        Vector3 foot = SkillEffects.PosOf(t) + Vector3.down * 0.2f;
+                        SkillFx.Burst(foot, 0.1f, 0.5f, SkillFx.A(Color.white, 0.9f), 0.2f, SkillFx.Glow, "Effect", 10);
+                        SkillParticles.Burst(foot, color, 4, 1f, 0.3f, 0.06f);
+                    }
+                }
+                if (!shadows.ContainsKey(t))
+                    shadows[t] = SkillFx.Make("ArrowShadow", arrowSprite != null ? arrowSprite : ArrowSprite, t.transform.position, 0.1f, new Color(0f, 0f, 0f, 0.35f), "Shadow", 4);
             }
-            // 刺さった矢の光が淡く明滅する
+            foreach (var kv in new List<KeyValuePair<Component, SpriteRenderer>>(shadows))
+            {
+                if (kv.Value == null) { shadows.Remove(kv.Key); continue; }
+                if (kv.Key == null || !inside.Contains(kv.Key)) { Destroy(kv.Value.gameObject); shadows.Remove(kv.Key); continue; }
+                kv.Value.transform.position = kv.Key.transform.position + new Vector3(0.15f * Mathf.Sin(Time.time * 3f), -0.25f, 0f);
+                kv.Value.transform.rotation = Quaternion.Euler(0f, 0f, 160f + 15f * Mathf.Sin(Time.time * 2f));
+                SkillFx.SetLongestSide(kv.Value, 0.5f);
+            }
             float a = 0.2f + 0.15f * Mathf.Sin(Time.time * 5f);
             foreach (GameObject g in stuck)
             {
@@ -183,21 +311,26 @@ public class VolleySkill : SkillBase
                 Transform gl = g.transform.Find("StuckGlow");
                 if (gl != null) gl.GetComponent<SpriteRenderer>().color = SkillFx.A(color, a);
             }
+            float left = end - Time.time;
+            foreach (SpriteRenderer l in net) if (l != null) l.color = SkillFx.A(color, (0.25f + 0.1f * Mathf.Sin(Time.time * 4f)) * (left < 1f ? left : 1f));
             yield return new WaitForSeconds(0.1f);
         }
+        foreach (var kv in shadows) if (kv.Value != null) Destroy(kv.Value.gameObject);
+        foreach (SpriteRenderer l in net) if (l != null) Destroy(l.gameObject);
         foreach (GameObject g in stuck)
         {
             if (g == null) continue;
             SkillParticles.Burst(g.transform.position, color, 2, 0.8f, 0.3f, 0.06f);
             Destroy(g);
+            yield return new WaitForSeconds(0.04f);
         }
     }
 
-    // 地面に刺さった矢（先端を下にして少し傾け、淡い光）。★ 2026-11-14 2回目：前は先端が上を向いていた
+    // 地面に刺さった矢（先端を下にして少し傾け、淡い光）
     GameObject StuckArrow(Vector3 land)
     {
         GameObject obj = new GameObject("StuckArrow");
-        obj.transform.position = land + Vector3.up * 0.4f;   // 先端（絵の上端を下へ向けた側）が地面に来るように
+        obj.transform.position = land + Vector3.up * 0.4f;
         obj.transform.rotation = Quaternion.Euler(0f, 0f, 180f + Random.Range(-18f, 18f));
         GameObject headObj = new GameObject("Head");
         headObj.transform.SetParent(obj.transform, false);
@@ -208,15 +341,13 @@ public class VolleySkill : SkillBase
         sr.sortingOrder = 4;
         SkillFx.SetLongestSide(sr, 0.9f);
         SpriteRenderer glow = SkillFx.Make("StuckGlow", SkillFx.Glow, obj.transform.position, 0.6f, SkillFx.A(color, 0.3f), "Shadow", 3, obj.transform);
-        glow.transform.localPosition = new Vector3(0f, 0.4f, 0f);   // 根元は 180° 回っているので、local +y が地面（刺さった所）
+        glow.transform.localPosition = new Vector3(0f, 0.4f, 0f);
         return obj;
     }
 
-    // 光の矢：ドット絵の矢が、start → bend を通る弧で目標へ飛ぶ。進む向きを向き、後ろに光の尾、周りにぼんやりした光。着いたら onHit
-    // ★ 2026-10-29：前は大きなぼかしの光（Glow）を細く縮めて矢にしていたので、ほとんど透明で見えなかった。小さなドット絵の矢を作って使う
+    // 光の矢：start → bend を通る弧で目標へ飛ぶ。進む向きを向き、後ろに光の尾
     IEnumerator Arrow(Vector3 start, Vector3 bend, System.Func<Vector3?> end, float time, float width, float length, System.Action onHit)
     {
-        // ★ 2026-11-14 根元（向き）＋ 絵（大きさ）＋ 光、の 3 段に分けた（絵の大きさを変えても光が崩れない）
         GameObject obj = new GameObject("LightArrow");
         obj.transform.position = start;
         GameObject headObj = new GameObject("Head");
@@ -253,7 +384,7 @@ public class VolleySkill : SkillBase
             Vector3 p = (1 - k) * (1 - k) * start + 2 * (1 - k) * k * bend + k * k * goal;
             Vector3 v = p - last;
             if (v.sqrMagnitude > 0.000001f)
-                obj.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg - 90f);   // 矢の先（絵の上）を進む向きへ
+                obj.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg - 90f);
             obj.transform.position = p;
             last = p;
             yield return null;
@@ -264,31 +395,15 @@ public class VolleySkill : SkillBase
 
     // ドット絵の矢（上が先端。白で作り、色は SpriteRenderer で付ける）
     static Sprite generatedArrow;
-    public static Sprite ArrowSprite   // ★ 2026-11-14 光矢の雨（LightArrowRainSkill）も使う（絵が無い時の代わり）
+    public static Sprite ArrowSprite   // ★ 光矢の雨（LightArrowRainSkill）も使う（絵が無い時の代わり）
     {
         get
         {
             if (generatedArrow != null) return generatedArrow;
             string[] rows =
             {
-                "...#...",
-                "..###..",
-                ".#####.",
-                "#######",
-                "...#...",
-                "...#...",
-                "...#...",
-                "...#...",
-                "...#...",
-                "...#...",
-                "...#...",
-                "...#...",
-                "...#...",
-                "..#.#..",
-                ".#.#.#.",
-                "#..#..#",
-                ".#.#.#.",
-                "#..#..#",
+                "...#...", "..###..", ".#####.", "#######", "...#...", "...#...", "...#...", "...#...", "...#...",
+                "...#...", "...#...", "...#...", "...#...", "..#.#..", ".#.#.#.", "#..#..#", ".#.#.#.", "#..#..#",
             };
             int w = rows[0].Length, h = rows.Length;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
@@ -304,17 +419,11 @@ public class VolleySkill : SkillBase
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
-        o.Add(("届く", $"{range * Rng(lv):0.#}以内"));
-        if (mode == Mode.HomingLight)
-        {
-            o.Add(("矢", $"{ArrowCount(level)}本（近い相手から順に追いかける）"));
-            o.Add(("降るまで", "すぐ"));
-        }
-        else
-        {
-            o.Add(("扇", $"{FanAngle(level):0}°（いちばん近い相手の方向）"));
-            if (slowMultiplier > 0f && slowMultiplier < 1f) o.Add(("遅くする", $"{Mul(slowMultiplier)}・{Sec(SlowTime(level))}"));
-            if (fieldDuration > 0f) o.Add(("矢の原", $"{Sec((fieldDuration + (level >= 3 ? 1f : 0f)) * Dur(lv))}残り、中の相手は速さ{Mul(FieldSlow(level))}（後から入った相手にも）"));
-        }
+        int i = I(level);
+        o.Add(("扇", $"{FanAngle(level):0}°・{reach:0.#}先まで（ドラッグで向き）"));
+        o.Add(("矢", $"{Waves[i]}波 × {arrowsPerWave}本（刺さった所の半径{hitRadius:0.#}に当たる）"));
+        o.Add(("矢の原", $"{Sec(Field[i])}残り、中の敵は速さ{Mul(Slow[i])}（後から入った敵にも）"));
+        o.Add(("入った時", $"{Sec(Flinch[i])}ひるむ"));
+        o.Add(("CT", "矢の原が消えてから"));
     }
 }
