@@ -2,22 +2,27 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using System.Collections.Generic;
 
-// ★ 狐の「化かし」の分身（おとり）（2026-10-22）
-//   ・プレイヤーの分身：近くの敵は、プレイヤーではなく分身へ向かう（EnemyController.MoveTarget）
-//   ・敵の分身：タグ「Enemy」なので、プレイヤーの武器が分身も狙う。プレイヤーの弾が当たると消える
+// ★ 狐の「化かし」の分身（おとり）（2026-10-22。2026-11-14 作り直し §4-1）
+//   ・プレイヤーの分身：近くの敵は、プレイヤーではなく分身へ向かう（EnemyController.MoveTarget）。攻撃を endure 回耐える。
+//     頭の上に葉っぱ 1 枚、足元に残りの回数ぶんの狐火。叩かれるたびに狐火が 1 つ消えてぶれる。
+//     消える時：葉っぱ 1 枚に戻ってひらひら落ちる → 白い煙 → 周りの敵がすくむ（ボス半分）
+//   ・敵の分身（狐の写し）：タグ「Enemy」なので、プレイヤーの武器が写しも狙う。どの武器でも 1 撃で消える。影が無く尻尾が薄い。
+//     本物の狐が倒れる・すくむと全部消える
 public class SkillDecoy : MonoBehaviour
 {
     static readonly List<SkillDecoy> all = new List<SkillDecoy>();
 
     ISkillCaster owner;
     bool enemySide;
-    // ★ 本体から分かれて出てくる（2026-10-22）
     Vector3 emergeFrom, emergeTo;
-    const float EmergeTime = 0.5f;
-    float attractRadius, lifetime, timer, moveSpeed, popDamage, sway;
-    bool popped;
+    const float EmergeTime = 0.35f;
+    float attractRadius, lifetime, timer, moveSpeed, sway, stunSec, stunRadius, wobble;
+    int endure;
+    bool popped, emerging;
     SpriteRenderer[] renderers;
-    Color tint = new Color(1f, 1f, 1f, 0.6f);
+    SpriteRenderer leaf;
+    readonly List<SpriteRenderer> fires = new List<SpriteRenderer>();
+    Color tint = new Color(1f, 1f, 1f, 0.6f), fireColor, leafColor;
 
     // 敵が向かう先：近くにあるプレイヤーの分身（無ければ null）
     public static Transform NearestFor(Vector3 pos, bool forEnemySide)
@@ -33,7 +38,7 @@ public class SkillDecoy : MonoBehaviour
         return best;
     }
 
-    // ★ 2026-10-26：敵の分身（タグ Enemy）のうち、maxRange より近い物（プレイヤーの武器・スキルが狙う。無ければ null）
+    // ★ 敵の分身（タグ Enemy）のうち、maxRange より近い物（プレイヤーの武器・スキルが狙う。無ければ null）
     public static Transform NearestEnemySide(Vector3 pos, float maxRange)
     {
         Transform best = null;
@@ -67,30 +72,49 @@ public class SkillDecoy : MonoBehaviour
         return best;
     }
 
-    // 代わりに攻撃を受けて消える
-    public void Absorb() => Pop();
+    // 代わりに攻撃を受ける（1 回ぶん耐える。耐えきれなければ消える）
+    public void Absorb() => Hit();
     public bool Alive => !popped && this != null;
+    public bool EnemySide => enemySide;
 
-    // 使い手の姿を写して分身を作る
-    //   from：本体の位置（ここから pos へ分かれて出てくる）
-    public static SkillDecoy Spawn(ISkillCaster owner, Vector3 from, Vector3 pos, float lifetime, float attractRadius,
-                                   float moveSpeed, float popDamage)
+    // ★ 2026-11-14 攻撃を 1 回受けた：狐火が 1 つ消えてぶれる。残りが無ければ消える
+    public void Hit()
+    {
+        if (popped || emerging) return;
+        endure--;
+        wobble = 0.25f;
+        if (fires.Count > 0)
+        {
+            SpriteRenderer f = fires[fires.Count - 1];
+            fires.RemoveAt(fires.Count - 1);
+            if (f != null) { SkillParticles.Burst(f.transform.position, fireColor, 6, 1.2f, 0.3f, 0.07f); Destroy(f.gameObject); }
+        }
+        if (endure <= 0) Pop();
+    }
+
+    // pos：出す場所　endure：耐える回数　stunSec/stunRadius：消える時に周りをすくませる（0 なら無し）　from：ここから飛び出す（敵の写し）
+    public static SkillDecoy Spawn(ISkillCaster owner, Vector3 pos, float lifetime, float attractRadius, float moveSpeed,
+                                   int endure, float stunSec, float stunRadius, Color fireColor, Color leafColor, Vector3? from = null)
     {
         GameObject obj = new GameObject("FoxDecoy_Auto");
-        obj.transform.position = from;
+        obj.transform.position = from ?? pos;
         SkillDecoy d = obj.AddComponent<SkillDecoy>();
         d.owner = owner;
         d.enemySide = owner != null && owner.IsEnemySide;
         d.lifetime = lifetime;
         d.attractRadius = attractRadius;
         d.moveSpeed = moveSpeed;
-        d.popDamage = popDamage;
+        d.endure = Mathf.Max(1, endure);
+        d.stunSec = stunSec; d.stunRadius = stunRadius;
+        d.fireColor = fireColor; d.leafColor = leafColor;
         d.sway = Random.Range(0f, 10f);
-        d.emergeFrom = from;
+        d.emergeFrom = from ?? pos;
         d.emergeTo = pos;
+        d.emerging = from.HasValue;
         d.CopyLook(owner != null ? owner.Transform : null);
+        if (!d.enemySide) d.Decorate();
 
-        // 当たり判定：敵の分身はプレイヤーの弾が、プレイヤーの分身は敵の弾が当たると消える（2026-10-26 プレイヤーの分身にも付けた）
+        // 当たり判定：敵の分身はプレイヤーの弾が、プレイヤーの分身は敵の弾が当たると 1 回ぶん受ける
         if (d.enemySide) obj.tag = "Enemy";
         CircleCollider2D col = obj.AddComponent<CircleCollider2D>();
         col.isTrigger = true;
@@ -110,15 +134,17 @@ public class SkillDecoy : MonoBehaviour
             g.sortingLayerID = srcGroup.sortingLayerID;
             g.sortingOrder = srcGroup.sortingOrder;
         }
+        EnemyPartsVisual parts = source.GetComponent<EnemyPartsVisual>();
 
         List<SpriteRenderer> copies = new List<SpriteRenderer>();
         foreach (SpriteRenderer src in source.GetComponentsInChildren<SpriteRenderer>())
         {
             if (!src.enabled || src.sprite == null || !src.gameObject.activeInHierarchy) continue;
             if (src.GetComponentInParent<RallyGlow>() != null) continue;
-            // ★ 2026-10-25：本体だけを写す（周りを回る武器・その光は写さない。画面がごちゃごちゃするので）
+            // ★ 本体だけを写す（周りを回る武器・その光・魂の火の光は写さない）
             if (src.GetComponentInParent<WeaponBase>() != null) continue;
             if (src.name.StartsWith("HeldWeapon") || src.name.StartsWith("Charge") || src.name.StartsWith("Release")) continue;
+            if (src.name == "SoulLight" || src.name.StartsWith("Skill") || src.name == "GuardGlow" || src.name == "DodgeRing") continue;
             GameObject c = new GameObject(src.name);
             c.transform.SetParent(transform, false);
             c.transform.localPosition = source.InverseTransformPoint(src.transform.position);
@@ -130,10 +156,24 @@ public class SkillDecoy : MonoBehaviour
             r.sharedMaterial = src.sharedMaterial;
             r.sortingLayerID = src.sortingLayerID;
             r.sortingOrder = src.sortingOrder;
-            r.color = src.color * tint;
+            Color col = src.color * tint;
+            // ★ 敵の写し：尻尾を薄くして見分けられるように（影は付けない）
+            if (enemySide && parts != null && parts.RoleOf(src) == EnemyPartsVisual.Role.Tail) col.a *= 0.45f;
+            r.color = col;
             copies.Add(r);
         }
         renderers = copies.ToArray();
+    }
+
+    // プレイヤーの分身：頭の上に葉っぱ 1 枚、足元に残りの回数ぶんの狐火
+    void Decorate()
+    {
+        leaf = SkillFx.Make("Leaf", SkillFx.Glow, transform.position + Vector3.up * 0.95f, 0.2f, leafColor, "Effect", 12, transform);
+        float native = leaf.sprite.bounds.size.x;
+        leaf.transform.localScale = new Vector3(0.2f / native, 0.1f / native, 1f);
+        leaf.transform.localRotation = Quaternion.Euler(0f, 0f, 25f);
+        for (int i = 0; i < endure; i++)
+            fires.Add(SkillFx.Make("FootFire", SkillFx.Glow, transform.position, 0.14f, fireColor, "Effect", 11, transform));
     }
 
     void OnEnable() => all.Add(this);
@@ -142,23 +182,30 @@ public class SkillDecoy : MonoBehaviour
     void Update()
     {
         timer += Time.deltaTime;
+        if (wobble > 0f) wobble -= Time.deltaTime;
 
-        // ★ はじめは本体に重なっていて、横へすべるように分かれて出てくる（色も本体から薄くなっていく）
-        if (timer < EmergeTime)
+        // ★ 敵の写し：本物の狐が倒れた・すくんだら消える
+        if (enemySide && owner is EnemySkillCaster ec && (ec.Enemy == null || ec.Enemy.IsDeadNow || (ec.Enemy.Status != null && ec.Enemy.Status.Stunned)))
         {
-            float k = timer / EmergeTime;
-            k = 1f - (1f - k) * (1f - k);
-            transform.position = Vector3.Lerp(emergeFrom, emergeTo, k);
+            Pop();
+            return;
+        }
+
+        // 敵の写しは本体から飛び出す
+        if (emerging)
+        {
+            float k = Mathf.Clamp01(timer / EmergeTime);
+            float e = 1f - (1f - k) * (1f - k);
+            transform.position = Vector3.Lerp(emergeFrom, emergeTo, e) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.35f;
             SetAlpha(Mathf.Lerp(1f, 0.6f, k));
-            if (Random.value < 0.4f)
-                SkillFx.Burst(transform.position, 0.3f, 0.7f, new Color(1f, 1f, 1f, 0.35f), 0.3f, SkillFx.Glow);
+            if (k >= 1f) emerging = false;
             return;
         }
 
         // 敵の分身は、狐のようにジグザグにプレイヤーへ寄っていく
         if (enemySide && moveSpeed > 0f)
         {
-            PlayerController p = PlayerController.Current;   // ★ 2026-10-26 毎フレームタグで探さない
+            PlayerController p = PlayerController.Current;
             if (p != null)
             {
                 Vector2 fwd = (p.transform.position - transform.position).normalized;
@@ -168,42 +215,96 @@ public class SkillDecoy : MonoBehaviour
             }
         }
 
-        // ゆらゆら（分身らしく）
+        // ゆらゆら（分身らしく）。叩かれた直後はぶれる
         float a = 0.5f + 0.1f * Mathf.Sin(timer * 6f);
         float fade = Mathf.Clamp01((lifetime - timer) / 0.4f);
         SetAlpha(a * fade);
+        Vector3 jitter = wobble > 0f ? (Vector3)(Random.insideUnitCircle * 0.06f * (wobble / 0.25f)) : Vector3.zero;
+        if (renderers != null) foreach (SpriteRenderer r in renderers) if (r != null) r.transform.localPosition += jitter - lastJitter;
+        lastJitter = jitter;
+
+        // 葉っぱ・狐火
+        if (leaf != null)
+        {
+            leaf.transform.position = transform.position + new Vector3(0.08f * Mathf.Sin(timer * 2.5f), 0.95f + 0.04f * Mathf.Sin(timer * 4f), 0f);
+            leaf.transform.localRotation = Quaternion.Euler(0f, 0f, 25f + 12f * Mathf.Sin(timer * 3f));
+            leaf.color = SkillFx.A(leafColor, fade);
+        }
+        for (int i = 0; i < fires.Count; i++)
+        {
+            SpriteRenderer f = fires[i];
+            if (f == null) continue;
+            float ang = (i * 360f / Mathf.Max(1, fires.Count) + timer * 90f) * Mathf.Deg2Rad;
+            f.transform.position = transform.position + new Vector3(Mathf.Cos(ang) * 0.38f, -0.32f + Mathf.Sin(ang) * 0.12f, 0f);
+            SkillFx.SetDiameter(f, 0.13f + 0.04f * Mathf.Sin(timer * 14f + i * 2f));
+            f.color = SkillFx.A(fireColor, 0.9f * fade);
+        }
 
         if (timer >= lifetime) Pop();
     }
+    Vector3 lastJitter;
 
     void SetAlpha(float a)
     {
         if (renderers == null) return;
         foreach (SpriteRenderer r in renderers)
-            if (r != null) { Color c = r.color; c.a = a; r.color = c; }
+            if (r != null) { Color c = r.color; c.a = a * (enemySide ? (c.a < 0.3f ? 0.45f : 1f) : 1f); r.color = c; }
     }
 
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (popped || timer < EmergeTime) return;
+        if (popped || emerging) return;
         WeaponProjectile proj = other.GetComponent<WeaponProjectile>();
         if (proj == null) return;
-        if (enemySide && !proj.isEnemyProjectile) Pop();
-        else if (!enemySide && proj.isEnemyProjectile) { Destroy(proj.gameObject); Pop(); }   // 敵の弾を代わりに受ける
+        if (enemySide && !proj.isEnemyProjectile) Hit();
+        else if (!enemySide && proj.isEnemyProjectile) { Destroy(proj.gameObject); Hit(); }   // 敵の弾を代わりに受ける
     }
 
-    // 消える（Lv5は小さく爆ぜる）
+    // 消える：プレイヤーの分身は葉っぱに戻って落ち、白い煙 → 周りの敵がすくむ。敵の写しは煙だけ
     void Pop()
     {
         if (popped) return;
         popped = true;
-        SkillFx.Burst(transform.position, 0.3f, 1.6f, new Color(0.9f, 0.9f, 1f, 0.8f), 0.35f, SkillFx.Glow);
-        if (popDamage > 0f)
+        Vector3 pos = transform.position;
+        if (!enemySide)
         {
-            SkillFx.Burst(transform.position, 0.3f, 2.4f, new Color(1f, 0.6f, 0.3f, 0.8f), 0.3f);
-            foreach (Component t in SkillEffects.OpponentsIn(owner, transform.position, 1.2f))
-                SkillEffects.Damage(owner, t, popDamage);
+            foreach (SpriteRenderer f in fires) if (f != null) Destroy(f.gameObject);
+            fires.Clear();
+            if (renderers != null) foreach (SpriteRenderer r in renderers) if (r != null) r.enabled = false;
+            SkillFx.Burst(pos + Vector3.up * 0.3f, 0.6f, 1.3f, new Color(1f, 1f, 1f, 0.5f), 0.25f, SkillFx.Glow, "Effect", 12);
+            if (leaf != null) { leaf.transform.SetParent(null, true); StartCoroutine(LeafFall(leaf, pos)); leaf = null; }
+            else FinishPop(pos);
+            Destroy(gameObject, 0.7f);
+            return;
         }
+        SkillFx.Burst(pos, 0.3f, 1.6f, new Color(0.9f, 0.9f, 1f, 0.8f), 0.35f, SkillFx.Glow);
+        SkillParticles.Burst(pos, new Color(0.7f, 0.6f, 0.45f, 0.7f), 10, 2f, 0.4f, 0.16f, -0.2f);
         Destroy(gameObject);
+    }
+
+    System.Collections.IEnumerator LeafFall(SpriteRenderer lf, Vector3 pos)
+    {
+        Vector3 from = lf.transform.position;
+        for (float t = 0f; t < 0.45f && lf != null; t += Time.deltaTime)
+        {
+            float k = t / 0.45f;
+            lf.transform.position = new Vector3(from.x + Mathf.Sin(k * Mathf.PI * 2.5f) * 0.18f, Mathf.Lerp(from.y, pos.y - 0.25f, k), 0f);
+            lf.transform.localRotation = Quaternion.Euler(0f, 0f, 25f + Mathf.Sin(k * 12f) * 40f);
+            yield return null;
+        }
+        if (lf != null) Destroy(lf.gameObject);
+        FinishPop(pos);
+    }
+
+    void FinishPop(Vector3 pos)
+    {
+        SkillFx.Burst(pos, 0.3f, 1.6f, new Color(1f, 1f, 1f, 0.75f), 0.45f, SkillFx.Glow, "Effect", 12);
+        SkillParticles.Burst(pos, new Color(0.95f, 0.95f, 1f, 0.7f), 16, 1.8f, 0.6f, 0.22f, -0.25f);
+        if (stunSec > 0f && stunRadius > 0f)
+        {
+            SkillFx.Burst(pos, 0.4f, stunRadius * 2f, SkillFx.A(fireColor, 0.6f), 0.35f);
+            foreach (Component t in SkillEffects.OpponentsIn(owner, pos, stunRadius))
+                SkillEffects.Stun(owner, t, stunSec);   // ボスは半分（Stun の中で）
+        }
     }
 }

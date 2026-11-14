@@ -92,6 +92,13 @@ public class EnemyPartsVisual : MonoBehaviour
     // ★ 動物か（四つ足・鳥・うさぎ）。魔物使いのスキル（獣語り・身代わりの群れ）が使う
     public bool IsBeast => isAnimal || isBird || isHopper;
 
+    // ★ 2026-11-14 その絵の部品の役目（分身が尻尾を薄くするのに使う。部品でなければ Body）
+    public Role RoleOf(SpriteRenderer sr)
+    {
+        foreach (Live l in live) if (l.renderer == sr) return l.part.role;
+        return Role.Body;
+    }
+
     public bool HidesOutline(SpriteRenderer sr)
     {
         foreach (Live l in live)

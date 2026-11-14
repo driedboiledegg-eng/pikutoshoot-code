@@ -15,7 +15,7 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class SkillCastFx
 {
-    public enum Motif { Arcane, Holy, Rally, Rage, Roar, Wind, Guard, Summon, Dark, Nature, Star, Volley, Mirror, Beast, Shade }   // ★ 2026-11-14 Beast：獣の魔法陣だけ（柱・光の線なし。幻猪の突進）／Shade：影の魔法（文字の輪だけ。黒羽の群れ）
+    public enum Motif { Arcane, Holy, Rally, Rage, Roar, Wind, Guard, Summon, Dark, Nature, Star, Volley, Mirror, Beast, Shade, Quiet }   // ★ 2026-11-14 Quiet：魔法陣と集まる光だけ（ための飾りはスキルが自分で描く。化かしなど）   // ★ 2026-11-14 Beast：獣の魔法陣だけ（柱・光の線なし。幻猪の突進）／Shade：影の魔法（文字の輪だけ。黒羽の群れ）
 
     public class Look
     {
@@ -108,6 +108,8 @@ public static class SkillCastFx
                 // ★ 2026-11-14 影の魔法：紫がかった黒い粒が立ち昇るだけ（柱・光の線・揺れなし）
                 SkillParticles.Burst(pos, new Color(0.3f, 0.15f, 0.45f, 0.9f), 14, 1.6f, 0.6f, 0.12f, -0.6f);
                 break;
+            case Motif.Quiet:
+                break;   // はじける光と粒だけ
             default:
                 Shake(look, 0.05f);
                 break;

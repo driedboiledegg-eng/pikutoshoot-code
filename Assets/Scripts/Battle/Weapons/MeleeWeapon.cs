@@ -531,6 +531,9 @@ public class MeleeWeapon : WeaponBase
                     hit.GetComponent<EnemyController>();
                 if (enemy != null)
                     enemyTargets.Add(enemy);
+                // ★ 2026-11-14 狐の写し（化かし）：近接でも 1 撃で消える
+                SkillDecoy decoy = hit.GetComponent<SkillDecoy>();
+                if (decoy != null && decoy.EnemySide && !(blockOnly && weaponType == WeaponType.Defense)) decoy.Hit();
             }
 
             if (weaponType != WeaponType.Defense) continue;

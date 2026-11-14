@@ -85,9 +85,9 @@ public static class Chapter1SkillsMenu
             enemy = "熊", trigger = SkillTriggerType.HPThreshold, hpThreshold = 0.5f, rate = 1, steal = 0.1f },   // 2026-11-13 0.2→0.1
 
         new Def { type = SkillType.FoxTrick, file = "FoxTrick", name = "化かし", component = typeof(FoxTrickSkill),
-            description = "分身を出す。近くの敵は分身へ寄っていく",
-            rarity = 0, cost = 8, cooldown = Same(18), mp = Mp(20),
-            baseDamage = Up(15, 25), attackRef = Up(0.5f, 0.8f), duration = Up(1, 1.3f),
+            description = "狐火が飛んで分身を出す。分身は敵を引き寄せ、何回か攻撃を耐え、消える時に周りの敵をすくませる",
+            // ★ 2026-11-14 作り直し（§4-1 型B）：コスト 6。Lv の値は Up() を使わず直接（分身・耐える回数・残る・すくみは FoxTrickSkill の表）
+            rarity = 0, cost = 6, cooldown = new float[] { 14, 14, 13, 13, 10 }, mp = new[] { 14, 12, 12, 10, 8 },
             enemy = "狐", enemyCooldown = 12, rate = 0.8f, firstUse = 2 },
 
         new Def { type = SkillType.BoarCharge, file = "BoarCharge", name = "幻猪の突進", component = typeof(BoarChargeSkill),
