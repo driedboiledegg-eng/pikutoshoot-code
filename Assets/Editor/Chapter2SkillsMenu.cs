@@ -216,10 +216,11 @@ public static class Chapter2SkillsMenu
             enemies = new[] { "エルフの王子の分身" }, enemyCooldown = 14, firstUse = 3, steal = 0.15f },
 
         // ─── 2026-10-29 足した物 ───
-        new Def { type = SkillType.ForestGrace, file = "ForestGrace", name = "森の恵み", component = typeof(BlessingSkill),
-            description = "森の恵みで、すぐに回復する（最大HPの20%）（敵が使うと、いちばん傷ついた仲間を回復する）",
-            setup = Bless(BlessingSkill.Target.WoundedAlly, 1f, heal: 0.2f, circle: MagicCircleTextures.Style.Holy, color: Leaf),
-            rarity = 1, cost = 8, cooldown = Up(14, 10), mp = Mp(25), baseHeal = Up(6, 14),
+        // ★ 2026-11-14 作り直し（§4 型C「種が咲くまで待つ回復」）：専用クラス ForestGraceSkill。4 秒後に咲いて 18〜26% 回復（表はクラスに）。MP 15〜11
+        new Def { type = SkillType.ForestGrace, file = "ForestGrace", name = "森の恵み", component = typeof(ForestGraceSkill),
+            description = "足元に種を植え、4 秒後に花が咲いて回復する（待つ代わりに MP のわりに多い）。Lv3 で MP も戻り、Lv5 は咲いた後も少し回復（敵が使うと、傷ついた仲間の足元に）",
+            setup = s => { ForestGraceSkill g = (ForestGraceSkill)s; g.color = Leaf; },
+            rarity = 1, cost = 8, cooldown = new float[] { 14, 14, 14, 13, 13 }, mp = new[] { 15, 13, 13, 11, 11 },
             enemies = new[] { "鹿", "エルフの癒し手" }, enemyCooldown = 10, firstUse = 3, steal = 0.15f, target = SkillTargetType.SmallArea },
         new Def { type = SkillType.UnyieldingAntler, file = "UnyieldingAntler", name = "不倒の角", component = typeof(BlessingSkill),
             description = "常時：倒れるダメージを受けても、HPが1残り、5秒の間ダメージを受けない（戦いで1回だけ）",
