@@ -87,7 +87,7 @@ Each icon is a round wax-seal style medallion: a flat disc of dark wax with a sl
 16. EMPTY
 ```
 
-## できた後
+## できた後（2026-11-14 済み：2 枚とも生成 → `docs/store/seals_sheet1/2.png` → 25 枚を `UI/Seals/` に。`SkillEngravings.Seal(type)` で詳細の紋の札と付け替えの一覧に出している）
 1. シートを `docs/store/` に置き、`Tools/split_sheet.py` で 16 個に切る → `Tools/key_magenta.py` で magenta を抜く → `Assets/Resources/UI/Seals/seal_*.png`（import は宝石と同じ：Point・圧縮なし・Sprite）
 2. `SkillEngravings.SealFor(SkillEngraveType)` を足し、`SkillDetailPanelUI.BuildEngraveCard`・`SkillEngravePicker`・`UpgradeWorkbench` の頭文字の丸を絵に替える（宝石の `ItemCardView.GemFor` と同じ使い方）
 3. 紋のカケラの表示（分解・材料の知らせ）にも同じ絵

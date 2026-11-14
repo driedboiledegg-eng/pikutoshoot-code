@@ -159,8 +159,16 @@ public class SkillEngravePicker : MonoBehaviour
         else { disc.sprite = GeneratedSprites.Circle; disc.color = new Color(0.93f, 0.86f, 0.72f); }
         disc.raycastTarget = false;
         UITheme.PlaceTopLeft(disc.rectTransform, 16f, 14f, 90f, 90f);
-        TextMeshProUGUI mark = DetailKit.Text(disc.rectTransform, SkillEngravings.Name(t).Substring(0, 1), 36f, DetailKit.Ink, TextAlignmentOptions.Center, true, "Mark");
-        UITheme.Stretch(mark.rectTransform);
+        Sprite seal = SkillEngravings.Seal(t);   // ★ 2026-11-14 紋の絵（無ければ頭文字）
+        if (seal != null)
+        {
+            disc.sprite = seal; disc.color = Color.white; disc.preserveAspect = true;
+        }
+        else
+        {
+            TextMeshProUGUI mark = DetailKit.Text(disc.rectTransform, SkillEngravings.Name(t).Substring(0, 1), 36f, DetailKit.Ink, TextAlignmentOptions.Center, true, "Mark");
+            UITheme.Stretch(mark.rectTransform);
+        }
 
         TextMeshProUGUI n = DetailKit.Text(r, $"<b>{SkillEngravings.Name(t)}</b>", 28f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, false, "Name");
         UITheme.PlaceTopLeft(n.rectTransform, 122f, 12f, 560f, 40f);

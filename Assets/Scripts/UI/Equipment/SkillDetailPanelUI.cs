@@ -240,8 +240,17 @@ public class SkillDetailPanelUI : MonoBehaviour
             else disc.sprite = GeneratedSprites.Circle;
             UITheme.Stretch(disc.rectTransform);
 
-            // 今は絵が無いので名前（まだ付いていない型は薄く）
-            string face = shown != SkillEngraveType.None ? SkillEngravings.Name(shown) : isOpen && canSwap ? "＋" : "";
+            // ★ 2026-11-14 紋の絵（封蝋の印章）。まだ付いていない型は薄く。絵が無ければ名前
+            Sprite seal = SkillEngravings.Seal(shown);
+            if (seal != null)
+            {
+                Image g = UIArt.Icon(disc.rectTransform, seal, "Seal");
+                g.preserveAspect = true; g.raycastTarget = false;
+                if (e == SkillEngraveType.None) g.color = new Color(1f, 1f, 1f, 0.35f);
+                else disc.color = new Color(1f, 1f, 1f, 0f);   // 印章は台ごと描いてあるので丸い台は隠す
+                UITheme.Stretch(g.rectTransform);
+            }
+            string face = seal != null ? "" : shown != SkillEngraveType.None ? SkillEngravings.Name(shown) : isOpen && canSwap ? "＋" : "";
             if (face.Length > 0)
             {
                 TextMeshProUGUI t = DetailKit.Text(disc.rectTransform, face, shown != SkillEngraveType.None ? 26f : 40f,

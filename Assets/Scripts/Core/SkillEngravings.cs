@@ -385,4 +385,8 @@ public static class SkillEngravings
     }
 
     public static string Label(SkillEngraveType t) => t == SkillEngraveType.None ? "" : $"{Name(t)}（{Desc(t)}）";
+
+    // ★ 2026-11-14 紋の絵（封蝋の印章。Assets/Resources/UI/Seals/seal_*.png。docs/UI_PROMPTS_2026-11-14.md）
+    public static string SealFor(SkillEngraveType t) => t == SkillEngraveType.None ? null : "Seals/seal_" + t.ToString().ToLowerInvariant();
+    public static Sprite Seal(SkillEngraveType t) => t == SkillEngraveType.None ? null : UIArt.Get(SealFor(t));
 }
