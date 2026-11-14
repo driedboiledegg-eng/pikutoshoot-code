@@ -1,17 +1,22 @@
 using UnityEngine;
 
 // ★ SkillFx.Burst の動き：大きさを変えながら、だんだん消える
+//   2026-11-14 プールの物（SkillFxPool）なら、終わったら消さずに戻す
 public class SkillFxAnim : MonoBehaviour
 {
     SpriteRenderer sr;
     float from, to, duration, t;
     Color start;
+    bool pooled;
 
     public void Play(float fromDiameter, float toDiameter, float seconds)
     {
         sr = GetComponent<SpriteRenderer>();
         from = fromDiameter; to = toDiameter; duration = Mathf.Max(0.01f, seconds);
         start = sr != null ? sr.color : Color.white;
+        t = 0f;
+        pooled = GetComponent<PooledFx>() != null;
+        enabled = true;
     }
 
     void Update()
@@ -27,6 +32,10 @@ public class SkillFxAnim : MonoBehaviour
             Color c = start; c.a = start.a * alpha;
             sr.color = c;
         }
-        if (t >= 1f) Destroy(gameObject);
+        if (t >= 1f)
+        {
+            if (pooled) SkillFxPool.ReturnSprite(gameObject);
+            else Destroy(gameObject);
+        }
     }
 }

@@ -10,6 +10,7 @@ using UnityEngine;
 public class HalfDemonSkill : AutoSkillBase
 {
     public override SkillChannel Channels => SkillChannel.Heal | SkillChannel.Buff;   // ★ 2026-11-13 紋の経路
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 §1-6 予告の間にすくんだら取りやめ
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Dark;   // ★ 2026-10-28 ための演出
     public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す

@@ -1,13 +1,14 @@
 using UnityEngine;
 
 // ★ 1章のスキルの簡単な見た目（2026-10-22）。専用の絵ができるまでは、共通の光（Glow）と輪（ShockwaveRing）で描く
+//   2026-11-14 Burst・Beam・Afterimage は SkillFxPool の物を使い回す（出すたびに作って捨てない。同時に出す数に上限）
 public static class SkillFx
 {
     static Sprite glow, ring;
     public static Sprite Glow => glow != null ? glow : (glow = Resources.Load<Sprite>("Effects/Common/Glow"));
     public static Sprite Ring => ring != null ? ring : (ring = Resources.Load<Sprite>("Effects/Common/ShockwaveRing"));
 
-    // 絵を1枚置く。diameter：見た目の直径（ワールド単位）
+    // 絵を1枚置く。diameter：見た目の直径（ワールド単位）。呼び手が自分で消す（プールは使わない）
     public static SpriteRenderer Make(string name, Sprite sprite, Vector3 pos, float diameter, Color color,
                                       string layer = "Effect", int order = 5, Transform parent = null)
     {
@@ -15,12 +16,18 @@ public static class SkillFx
         if (parent != null) obj.transform.SetParent(parent, false);
         obj.transform.position = new Vector3(pos.x, pos.y, 0f);
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+        Fill(sr, sprite, pos, diameter, color, layer, order);
+        return sr;
+    }
+
+    static void Fill(SpriteRenderer sr, Sprite sprite, Vector3 pos, float diameter, Color color, string layer, int order)
+    {
+        sr.transform.position = new Vector3(pos.x, pos.y, 0f);
         sr.sprite = sprite;
         sr.color = color;
         RenderLayers.Set(sr, layer);
         sr.sortingOrder = order;
         SetDiameter(sr, diameter);
-        return sr;
     }
 
     // 絵の長い方の辺を size（ワールド単位）に合わせる。縦長・横長の絵（槍・弓など）を枠に収める時用
@@ -45,26 +52,55 @@ public static class SkillFx
                                               s / Mathf.Max(0.0001f, Mathf.Abs(parentScale.y)), 1f);
     }
 
-    // 広がりながら消える（輪・光）
+    // 広がりながら消える（輪・光）。プールの物を使う
     public static void Burst(Vector3 pos, float fromDiameter, float toDiameter, Color color, float duration,
                              Sprite sprite = null, string layer = "Effect", int order = 6)
     {
-        SpriteRenderer sr = Make("SkillBurst_Auto", sprite != null ? sprite : Ring, pos, fromDiameter, color, layer, order);
-        SkillFxAnim anim = sr.gameObject.AddComponent<SkillFxAnim>();
+        SpriteRenderer sr = SkillFxPool.GetSprite("SkillBurst_Auto");
+        Fill(sr, sprite != null ? sprite : Ring, pos, fromDiameter, color, layer, order);
+        SkillFxAnim anim = sr.GetComponent<SkillFxAnim>();
+        if (anim == null) anim = sr.gameObject.AddComponent<SkillFxAnim>();
         anim.Play(fromDiameter, toDiameter, duration);
     }
 
-    // 光の筋：from から to へ一瞬で伸びて消える
+    // 光の筋：from から to へ一瞬で伸びて消える。プールの物を使う
     public static void Beam(Vector3 from, Vector3 to, Color color, float duration, float width = 0.35f)
     {
         Vector3 d = to - from;
-        SpriteRenderer sr = Make("SkillBeam_Auto", Glow, (from + to) * 0.5f, 1f, color, "Effect", 8);
+        SpriteRenderer sr = SkillFxPool.GetSprite("SkillBeam_Auto");
+        Fill(sr, Glow, (from + to) * 0.5f, 1f, color, "Effect", 8);
         sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
         float native = sr.sprite != null ? sr.sprite.bounds.size.x : 1f;
         sr.transform.localScale = new Vector3(d.magnitude / native * 1.2f, width / native, 1f);
-        SkillBeamFade f = sr.gameObject.AddComponent<SkillBeamFade>();
-        f.duration = duration;
+        SkillBeamFade f = sr.GetComponent<SkillBeamFade>();
+        if (f == null) f = sr.gameObject.AddComponent<SkillBeamFade>();
+        f.Begin(duration);
     }
+
+    // ★ 2026-11-14 絵の写しの残像（§2-3）：その絵をそのまま写して、その場に置き、薄くなって消える（幻猪・脱兎）
+    public static SpriteRenderer Afterimage(SpriteRenderer source, float alpha, float life, Color? tint = null, int orderOffset = -1)
+    {
+        if (source == null || source.sprite == null) return null;
+        SpriteRenderer sr = SkillFxPool.GetSprite("SkillAfterimage_Auto");
+        sr.sprite = source.sprite;
+        sr.flipX = source.flipX; sr.flipY = source.flipY;
+        sr.transform.position = source.transform.position;
+        sr.transform.rotation = source.transform.rotation;
+        sr.transform.localScale = source.transform.lossyScale;
+        sr.sortingLayerID = source.sortingLayerID;
+        sr.sortingOrder = source.sortingOrder + orderOffset;
+        Color c = tint ?? source.color; c.a = alpha;
+        sr.color = c;
+        SkillFxAnim anim = sr.GetComponent<SkillFxAnim>();
+        if (anim == null) anim = sr.gameObject.AddComponent<SkillFxAnim>();
+        float w = source.bounds.size.x;
+        anim.Play(w, w, life);
+        return sr;
+    }
+
+    // ★ 2026-11-14 地面の範囲の円（§1-10）：構えの間に「届く範囲」をはっきり出す。Close で閉じる
+    public static SkillRangeMark GroundRing(Vector3 pos, float radius, Color color, float duration, Transform follow = null)
+        => SkillRangeMark.Spawn(pos, radius, color, duration, follow);
 
     // 色を少し変える（a：透明度）
     public static Color A(Color c, float a) { c.a = a; return c; }

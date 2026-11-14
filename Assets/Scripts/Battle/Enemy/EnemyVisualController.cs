@@ -148,6 +148,20 @@ public class EnemyVisualController : MonoBehaviour
         flashTimer = flashDuration;
     }
 
+    // ★ 2026-11-14 スキルの縁取り（§1-10：強化がかかった敵・味方になった獣など）。null で元に戻す。一瞬だけ（赤く）はセット＋秒数
+    Color? skillOutline;
+    float skillOutlineUntil = -1f;
+    public void SetSkillOutline(Color? color, float seconds = -1f)
+    {
+        skillOutline = color;
+        skillOutlineUntil = color.HasValue && seconds > 0f ? Time.time + seconds : -1f;
+    }
+    Color OutlineColorNow()
+    {
+        if (skillOutline.HasValue && (skillOutlineUntil < 0f || Time.time < skillOutlineUntil)) return skillOutline.Value;
+        return CurrentOutlineColor();
+    }
+
     // シルエットの強さを変える（instant=false なら transitionSpeed でじわっと変わる）
     public void SetSilhouette(float target, bool instant = false)
     {
@@ -218,7 +232,7 @@ public class EnemyVisualController : MonoBehaviour
         // ★ 外側の輪郭をゆっくり明滅させる（敵ごとにタイミングをずらす）
         float outlineGlow = 1f + settings.outlinePulse *
             Mathf.Sin((Time.time * settings.outlinePulseSpeed + flickerSeed) * Mathf.PI * 2f);
-        Color outlineColor = CurrentOutlineColor();
+        Color outlineColor = OutlineColorNow();   // ★ 2026-11-14 スキルの縁取りがあればそれ
 
         // ★ クラスごとの色味（D は灰紫、C は紫、B は赤紫、ボスは深紅）
         settings.GetTone(profile, out Color shadowTone, out Color lightTone);

@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 // ★ スキルの効果がかかっている間の見た目（2026-10-22）。SkillStatus が自動で付ける
 //   強化（攻撃・速さ↑）：足元の魔法陣と立ちのぼる橙の光（強い時は赤）
@@ -16,6 +17,12 @@ public class SkillStatusVisual : MonoBehaviour
     SpriteRenderer[] stars;
     SpriteRenderer slowRune, hinderFeather;   // ★ 2026-11-14 遅い敵：紫の文字の輪／武器が鈍ったプレイヤー：黒い羽
     bool strongBuff;
+    // ★ 2026-11-14 §1-10 強化の見せ方：プレイヤーは武器に縁取り＋火の尾（WeaponBuffFx）と魂の火の色。敵は縁取り（EnemyVisualController）＋昇る粒
+    readonly List<WeaponBuffFx> weaponFx = new List<WeaponBuffFx>();
+    Color? shownBuffColor;
+    bool isPlayer, isEnemy;
+    EnemyVisualController enemyVisual;
+    PlayerSlimeVisual crystal;
     static readonly Color RuneColor = new Color(0.65f, 0.4f, 1f, 0.85f);
 
     static readonly Color BuffColor = new Color(1f, 0.6f, 0.2f, 0.9f);
@@ -25,7 +32,13 @@ public class SkillStatusVisual : MonoBehaviour
     static readonly Color WeakColor = new Color(0.75f, 0.3f, 1f, 0.8f);
     static readonly Color StarColor = new Color(1f, 0.95f, 0.4f, 1f);
 
-    void Awake() => status = GetComponent<SkillStatus>();
+    void Awake()
+    {
+        status = GetComponent<SkillStatus>();
+        isPlayer = GetComponent<PlayerController>() != null;
+        isEnemy = GetComponent<EnemyController>() != null;
+        enemyVisual = GetComponent<EnemyVisualController>();
+    }
 
     float HeadY
     {
@@ -43,19 +56,42 @@ public class SkillStatusVisual : MonoBehaviour
         // 強化
         bool buff = status.PowerMul > 1.01f || status.SpeedMul > 1.01f;
         bool strong = status.PowerMul >= 1.45f;
-        if (buff && (buffAura == null || strong != strongBuff))
+        Color buffColor = status.BuffColor ?? (strong ? StrongColor : BuffColor);
+        if (isPlayer)
+        {
+            // ★ 2026-11-14 プレイヤー：武器にその色の縁取りと火の尾、魂の火がその色を帯びる（足元の魔法陣・昇る粒はやめた）
+            if (buff)
+            {
+                if (shownBuffColor != buffColor) { shownBuffColor = buffColor; foreach (WeaponBuffFx f in weaponFx) if (f != null) f.SetColor(buffColor); }
+                if (WeaponSlotManager.Instance != null)
+                    foreach (WeaponBase w in WeaponSlotManager.Instance.ActiveWeapons)
+                        if (w != null && w.gameObject.activeInHierarchy && w.GetComponent<WeaponBuffFx>() == null) weaponFx.Add(WeaponBuffFx.Attach(w, buffColor));
+                weaponFx.RemoveAll(f => f == null);
+                if (crystal == null) crystal = GetComponent<PlayerSlimeVisual>();
+                if (crystal != null) crystal.SetMood(this, new PlayerSlimeVisual.Mood { flame = buffColor, flameBlend = 0.55f, spinMul = status.SpeedMul > 1.01f ? 1.6f : 1f });
+            }
+            else if (shownBuffColor.HasValue)
+            {
+                shownBuffColor = null;
+                foreach (WeaponBuffFx f in weaponFx) if (f != null) f.End();
+                weaponFx.Clear();
+                if (crystal != null) crystal.ClearMood(this);
+            }
+        }
+        else if (buff && (buffAura == null || strong != strongBuff || shownBuffColor != buffColor))
         {
             ClearBuff();
-            strongBuff = strong;
-            Color c = strong ? StrongColor : BuffColor;
+            strongBuff = strong; shownBuffColor = buffColor;
+            Color c = buffColor;
             buffAura = SkillParticles.Rising(transform, c, 0.35f, strong ? 26f : 16f, 1f, strong ? 0.16f : 0.12f);
-            buffCircle = MagicCircleFx.Spawn(transform.position, 1.3f, SkillFx.A(c, 0.7f),
+            if (enemyVisual != null) enemyVisual.SetSkillOutline(c);   // ★ 2026-11-14 その色の縁取り（§1-10）
+            else buffCircle = MagicCircleFx.Spawn(transform.position, 1.3f, SkillFx.A(c, 0.7f),
                 strong ? MagicCircleTextures.Style.Beast : MagicCircleTextures.Style.Hex, 9999f, transform);
         }
-        else if (!buff && buffAura != null) ClearBuff();
+        else if (!buff && buffAura != null) { ClearBuff(); shownBuffColor = null; }
 
-        // 守り
-        bool guard = status.DamageTakenMul < 0.99f;
+        // 守り（プレイヤーで色つきの守り＝祈りの灯のベールなど、スキル側が描く物は出さない）
+        bool guard = status.DamageTakenMul < 0.99f && !(isPlayer && status.GuardColor.HasValue);
         if (guard && guardGlow == null)
             guardGlow = SkillFx.Make("GuardGlow", SkillFx.Glow, transform.position + Vector3.up * 0.3f, 1.4f, GuardColor, "Effect", 2, transform);
         if (guardGlow != null)
@@ -125,13 +161,16 @@ public class SkillStatusVisual : MonoBehaviour
         {
             Color g = new Color(0.45f, 1f, 0.6f, 0.9f);
             charmAura = SkillParticles.Rising(transform, g, 0.3f, 14f, 0.8f, 0.12f);
-            charmCircle = MagicCircleFx.Spawn(transform.position, 1.2f, SkillFx.A(g, 0.7f), MagicCircleTextures.Style.Rune, 9999f, transform);
+            // ★ 2026-11-14 味方になった獣は緑の縁取り（文字の「♪」はやめた。§4-8）。魔法陣は出さない
+            if (enemyVisual != null) enemyVisual.SetSkillOutline(g);
+            else charmCircle = MagicCircleFx.Spawn(transform.position, 1.2f, SkillFx.A(g, 0.7f), MagicCircleTextures.Style.Rune, 9999f, transform);
         }
         else if (!charmed && charmAura != null)
         {
             var em = charmAura.emission; em.enabled = false;
             Destroy(charmAura.gameObject, 1f); charmAura = null;
             if (charmCircle != null) { charmCircle.Close(); charmCircle = null; }
+            if (enemyVisual != null && buffAura == null) enemyVisual.SetSkillOutline(null);
         }
 
         // よけ：足元の白い光の輪
@@ -192,11 +231,14 @@ public class SkillStatusVisual : MonoBehaviour
     {
         if (buffAura != null) { var em = buffAura.emission; em.enabled = false; Destroy(buffAura.gameObject, 1f); buffAura = null; }
         if (buffCircle != null) { buffCircle.Close(); buffCircle = null; }
+        if (enemyVisual != null && !(status != null && status.Charmed)) enemyVisual.SetSkillOutline(null);
     }
 
     void OnDestroy()
     {
         if (buffCircle != null) buffCircle.Close();
         if (charmCircle != null) charmCircle.Close();
+        foreach (WeaponBuffFx f in weaponFx) if (f != null) f.End();
+        if (crystal != null) crystal.ClearMood(this);
     }
 }

@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ プレイヤー（魔王）の見た目：回る紫の結晶と、それを包む水色の魂の火（2026-10-26、開発者のラフをもとに作り直し）
@@ -75,14 +76,58 @@ public class PlayerSlimeVisual : MonoBehaviour
     readonly Vector3[] equator = new Vector3[4];
 
     ParticleSystem sparks;
-    float time, redrawTimer;
+    float time, redrawTimer, spinAngle;
     float hitFlash;                  // 攻撃を受けた時（1→0）
+
+    // ━━━ ★ 2026-11-14 スキルから結晶・魂の火の見せ方を変える入口（docs/CHAPTER1_SKILL_REDESIGN.md §1-3）━━━
+    //   Mood を key ごとに重ねる（後から足した物が色を上書き。回る速さは掛け合わせ、角・ひびは大きい方）。ClearMood で外す。
+    //   flame：魂の火の色（null なら水色のまま）　edge：面の境目の線の色　spinMul：回る速さの倍率　flameHeightMul：炎の高さ
+    //   horns：炎の先が 2 本の角の形に伸びる（0〜1）　cracks：面に走る光のひび（0〜1）　facet：面に重ねる色（facetBlend で濃さ）
+    public class Mood
+    {
+        public Color? flame, edge, facet, cracksColor;
+        public float spinMul = 1f, flameHeightMul = 1f, horns, cracks, facetBlend, flameBlend = 1f;
+    }
+    readonly List<(object key, Mood mood)> moods = new List<(object, Mood)>();
+    public static PlayerSlimeVisual Current { get; private set; }
+    public void SetMood(object key, Mood mood)
+    {
+        if (key == null || mood == null) return;
+        for (int i = 0; i < moods.Count; i++) if (moods[i].key == key) { moods[i] = (key, mood); return; }
+        moods.Add((key, mood));
+    }
+    public void ClearMood(object key) => moods.RemoveAll(m => m.key == key);
+    public Mood GetMood(object key) { foreach (var m in moods) if (m.key == key) return m.mood; return null; }
+    // 結晶が一度光る（魂が戻った時など。strength 1 で攻撃を受けた時と同じ白さ）
+    public void FlashCrystal(float strength = 0.8f) { hitFlash = Mathf.Max(hitFlash, strength); }
+    // 魂の火が一瞬ぼっと燃え上がる
+    float swell;
+    public void Swell(float amount = 0.6f) { swell = Mathf.Max(swell, amount); }
+    static readonly Mood Neutral = new Mood();
+    Mood resolved = Neutral;
+    void ResolveMoods()
+    {
+        if (moods.Count == 0) { resolved = Neutral; return; }
+        Mood r = new Mood();
+        foreach (var (key, m) in moods)
+        {
+            if (m.flame.HasValue) { r.flame = m.flame; r.flameBlend = m.flameBlend; }
+            if (m.edge.HasValue) r.edge = m.edge;
+            if (m.facet.HasValue) { r.facet = m.facet; r.facetBlend = Mathf.Max(r.facetBlend, m.facetBlend); }
+            if (m.cracksColor.HasValue) r.cracksColor = m.cracksColor;
+            r.spinMul *= m.spinMul; r.flameHeightMul *= m.flameHeightMul;
+            r.horns = Mathf.Max(r.horns, m.horns); r.cracks = Mathf.Max(r.cracks, m.cracks);
+        }
+        resolved = r;
+    }
+    static readonly Color32 CrackLight = new Color32(0xe0, 0xa8, 0xff, 0xff);
     Vector3 lastPosition;
     Vector2 smoothVelocity;
     PlayerController player;
 
     void Awake()
     {
+        Current = this;
         original = GetComponent<SpriteRenderer>();
         if (original != null) original.enabled = false;
 
@@ -113,6 +158,7 @@ public class PlayerSlimeVisual : MonoBehaviour
 
     void OnDestroy()
     {
+        if (Current == this) Current = null;
         if (player != null) player.OnDamaged -= OnDamaged;
         if (original != null) original.enabled = true;
         if (visual != null) Destroy(visual.gameObject);
@@ -132,6 +178,9 @@ public class PlayerSlimeVisual : MonoBehaviour
         if (dt <= 0f) return;   // 止まっている間は動かさない
         time += dt;
         hitFlash = Mathf.MoveTowards(hitFlash, 0f, dt * 2.5f);
+        swell = Mathf.MoveTowards(swell, 0f, dt * 2f);
+        ResolveMoods();
+        spinAngle += dt * spinSpeed * resolved.spinMul;   // ★ 2026-11-14 回る速さはスキルで変わる
 
         Vector3 delta = transform.position - lastPosition;
         lastPosition = transform.position;
@@ -145,7 +194,11 @@ public class PlayerSlimeVisual : MonoBehaviour
             alpha = original.color.a;
         }
         if (lightRenderer != null)
-            lightRenderer.color = new Color(0.3f, 0.95f, 1f, groundLight * alpha * (0.85f + 0.15f * Mathf.Sin(time * 9f)));
+        {
+            Mood m = resolved;
+            Color lc = m.flame.HasValue ? Color.Lerp(new Color(0.3f, 0.95f, 1f), m.flame.Value, m.flameBlend) : new Color(0.3f, 0.95f, 1f);
+            lightRenderer.color = new Color(lc.r, lc.g, lc.b, groundLight * alpha * (0.85f + 0.15f * Mathf.Sin(time * 9f)));
+        }
 
         redrawTimer -= dt;
         if (redrawTimer <= 0f)
@@ -159,7 +212,11 @@ public class PlayerSlimeVisual : MonoBehaviour
     void Redraw()
     {
         float t = time;
-        BuildFaces(t * spinSpeed, Mathf.Round(Mathf.Sin(t * 2.5f) * bobAmount));
+        Mood mood = resolved;
+        BuildFaces(spinAngle, Mathf.Round(Mathf.Sin(t * 2.5f) * bobAmount));
+        // 魂の火の色（スキルで変わる：荒熊は赤、半魔は黒紫、祈りは金…）
+        if (mood.flame.HasValue) SetFlamePalette(mood.flame.Value, mood.flameBlend); else ResetFlamePalette();
+        Color32 edgeNow = mood.edge.HasValue ? (Color32)mood.edge.Value : Edge;
 
         // 結晶：ドットごとに、見えている面を探す
         for (int y = 0; y < H; y++)
@@ -173,7 +230,7 @@ public class PlayerSlimeVisual : MonoBehaviour
             }
 
         // 炎の、時間で決まる値
-        float flameH = flameHeight * (0.85f + 0.3f * Noise1(t * 1.3f + 5f)) * (1f + 0.35f * hitFlash);
+        float flameH = flameHeight * mood.flameHeightMul * (0.85f + 0.3f * Noise1(t * 1.3f + 5f)) * (1f + 0.35f * hitFlash + 0.5f * swell);
         float lean = -smoothVelocity.x * flameLean;
         float tonguePhase = Noise1(t * 0.6f) * 6f;
 
@@ -186,6 +243,7 @@ public class PlayerSlimeVisual : MonoBehaviour
                 int i = y * W + x;
                 float fx = x + 0.5f - CX;
                 float I = FlameIntensity(fx, fy, t, flameH, lean, sway, tonguePhase);
+                if (mood.horns > 0f) I = Mathf.Max(I, HornIntensity(fx, fy, t, flameH, mood.horns));   // ★ 角
                 Color32 col = FlameColor(I, fy);
 
                 int f = owner[i];
@@ -194,14 +252,20 @@ public class PlayerSlimeVisual : MonoBehaviour
                     if (Owner(x + 1, y) < 0 || Owner(x - 1, y) < 0 || Owner(x, y + 1) < 0 || Owner(x, y - 1) < 0)
                         col = Outline;
                     else if (Owner(x + 1, y) != f || Owner(x, y + 1) != f)
-                        col = Edge;   // 面の境目
+                        col = edgeNow;   // 面の境目
                     else
+                    {
                         col = Facet[Mathf.Clamp((int)(faceLight[f] * 4.2f), 0, Facet.Length - 1)];
+                        // ★ 2026-11-14 面に重ねる色（ためで敵の色に光る）・光のひび（半魔の目覚め）
+                        if (mood.facet.HasValue && mood.facetBlend > 0f) col = Color32.Lerp(col, mood.facet.Value, mood.facetBlend * 0.7f);
+                        if (mood.cracks > 0f && Noise3(fx * 0.8f, fy * 0.8f, 11f) > 1f - 0.22f * mood.cracks && (x + y * 3) % 2 == 0)
+                            col = mood.cracksColor.HasValue ? (Color32)mood.cracksColor.Value : CrackLight;
+                    }
                     if (hitFlash > 0.5f && col.r > 0x60) col = Flash;   // 攻撃を受けた直後、白く光る
 
                     // 手前に重なる炎の筋（半透明）
                     if (I > 0.25f && Noise3(fx * 0.5f, fy * 0.08f - t * flameSpeed, 7f) > 0.62f)
-                        col = Over(col, Streak);
+                        col = Over(col, Pal(5, Streak));
                 }
                 pixels[i] = col;
             }
@@ -280,14 +344,49 @@ public class PlayerSlimeVisual : MonoBehaviour
         return I;
     }
 
+    // ★ 2026-11-14 炎の先が 2 本の角の形に伸びる（半魔の目覚め）。炎の上の方から外へ開きながら上へ
+    float HornIntensity(float fx, float fy, float t, float flameH, float amount)
+    {
+        float baseY = flameH * 0.55f;
+        if (fy < baseY) return -1f;
+        float up = fy - baseY;
+        float top = flameH * 0.9f * amount;
+        if (up > top) return -1f;
+        float k = up / Mathf.Max(0.01f, top);
+        float spread = 2.5f + 4.5f * k + 0.4f * Mathf.Sin(t * 6f + fy * 0.3f);
+        float width = Mathf.Lerp(2.4f, 0.6f, k);
+        float d = Mathf.Min(Mathf.Abs(fx - spread), Mathf.Abs(fx + spread)) / width;
+        if (d > 1f) return -1f;
+        return (1f - d) * (0.9f - 0.3f * k) * amount;
+    }
+
+    // 魂の火の色をスキルの色に寄せる（元の 5 色の明るさの差は残す）
+    static readonly Color32[] FlameBase = { FlameOut, FlameMid, FlameBody, FlameHot, FlameDark, Streak };
+    static readonly Color32[] flamePal = new Color32[6];
+    static bool flamePalTinted;
+    static void ResetFlamePalette() { if (!flamePalTinted) return; for (int i = 0; i < 6; i++) flamePal[i] = FlameBase[i]; flamePalTinted = false; }
+    static void SetFlamePalette(Color c, float blend)
+    {
+        flamePalTinted = true;
+        // 元の色の「明るさ」を保ちつつ、色味をスキルの色へ
+        float[] lum = { 0.55f, 0.7f, 0.85f, 1.15f, 0.5f, 0.9f };
+        for (int i = 0; i < 6; i++)
+        {
+            Color b = FlameBase[i];
+            Color tinted = new Color(Mathf.Clamp01(c.r * lum[i] + (lum[i] > 1f ? 0.35f : 0f)), Mathf.Clamp01(c.g * lum[i] + (lum[i] > 1f ? 0.35f : 0f)), Mathf.Clamp01(c.b * lum[i] + (lum[i] > 1f ? 0.35f : 0f)), b.a / 255f);
+            flamePal[i] = Color.Lerp(b, tinted, Mathf.Clamp01(blend));
+        }
+    }
+    static Color32 Pal(int i, Color32 fallback) => flamePalTinted ? flamePal[i] : fallback;
+
     Color32 FlameColor(float I, float fy)
     {
         if (I <= 0f) return Clear;
-        if (fy < -crystalHalfHeight * 0.7f && I > 0.2f) return FlameDark;
-        if (I > 0.55f) return FlameHot;
-        if (I > 0.3f) return FlameBody;
-        if (I > 0.12f) return FlameMid;
-        return FlameOut;
+        if (fy < -crystalHalfHeight * 0.7f && I > 0.2f) return Pal(4, FlameDark);
+        if (I > 0.55f) return Pal(3, FlameHot);
+        if (I > 0.3f) return Pal(2, FlameBody);
+        if (I > 0.12f) return Pal(1, FlameMid);
+        return Pal(0, FlameOut);
     }
 
     static Color32 Over(Color32 dst, Color32 src)

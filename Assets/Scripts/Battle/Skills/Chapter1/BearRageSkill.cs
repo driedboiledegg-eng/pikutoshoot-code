@@ -9,6 +9,8 @@ using UnityEngine;
 public class BearRageSkill : SkillBase
 {
     public override SkillChannel Channels => SkillChannel.Buff;   // ★ 2026-11-13 紋の経路
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 §1-6 予告の間にすくんだら取りやめ
+    protected override bool EnemyUsesCircle => false;    // ★ 2026-11-14 §1-4 動物は魔法陣を出さない
 
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)

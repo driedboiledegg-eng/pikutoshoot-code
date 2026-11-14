@@ -267,11 +267,14 @@ public class SkillButtonUI : MonoBehaviour,
             cooldownOverlay.gameObject.SetActive(onCooldown);
         }
 
+        // ★ 2026-11-14 効き目が続いている間（§1-8・§1-10）：札に残り時間を出す（色はスキルの色。クールタイムはその後に数える）
+        float effectLeft = skill.EffectLeft;
         if (cooldownText != null)
         {
-            cooldownText.gameObject.SetActive(onCooldown);
-            if (onCooldown)
-                cooldownText.text = (ratio * skill.cooldown).ToString("F1");
+            bool showEffect = !onCooldown && effectLeft > 0f;
+            cooldownText.gameObject.SetActive(onCooldown || showEffect);
+            if (onCooldown) { cooldownText.text = (ratio * skill.cooldown).ToString("F1"); cooldownText.color = Color.white; }
+            else if (showEffect) { cooldownText.text = effectLeft.ToString("F1"); cooldownText.color = Color.Lerp(accent, Color.white, 0.35f); }
         }
 
         if (stateText != null)

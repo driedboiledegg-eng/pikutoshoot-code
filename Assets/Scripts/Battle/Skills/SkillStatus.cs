@@ -20,6 +20,8 @@ public class SkillStatus : MonoBehaviour
         public float healMul = 1f;         // ★ 2026-10-28 受ける回復の倍率（若葉の祝福）
         public float reflect;              // ★ 2026-10-30 受けたダメージのこの割合を、相手に返す（鉄壁・山の守り）
         public object key;                 // ★ 2026-10-28 常時のスキル（Keep）で、同じ効果を重ねずに続けるため
+        public Color? color;               // ★ 2026-11-14 その強化の色（武器の縁取り・火の尾・魂の火に使う。§1-10）
+        public bool stunImmune;            // ★ 2026-11-14 すくみ・遅さが効かない（荒熊の怒り）
     }
 
     readonly List<Mod> mods = new List<Mod>();
@@ -50,6 +52,13 @@ public class SkillStatus : MonoBehaviour
 
     public float SpeedMul { get; private set; } = 1f;
     public float PowerMul { get; private set; } = 1f;
+    // ★ 2026-11-14 今かかっている強化（攻撃・速さ）の色（いちばん後に掛けた物。無ければ null）／守りの色
+    public Color? BuffColor { get; private set; }
+    public Color? GuardColor { get; private set; }
+    // ★ 2026-11-14 すくみ・遅さが効かない（荒熊の怒り）
+    public bool StunImmune { get; private set; }
+    // 強化の残り時間（いちばん長い物）
+    public float BuffLeft { get; private set; }
     public float DamageTakenMul { get; private set; } = 1f;
     public bool KnockbackImmune { get; private set; }
     public bool Stunned => Time.time < stunUntil;
@@ -155,19 +164,26 @@ public class SkillStatus : MonoBehaviour
 
     // regenCap：持続回復で回復する合計（最大HPの割合）。0以下なら上限なし
     public void Add(float duration, float speed = 1f, float power = 1f, float damageTaken = 1f, bool knockbackImmune = false,
-                    float regen = 0f, float regenCap = 0f)
+                    float regen = 0f, float regenCap = 0f, Color? color = null, bool stunImmune = false)
     {
+        if (StunImmune && speed < 1f) return;   // ★ 2026-11-14 荒熊の怒り：遅さが効かない
         mods.Add(new Mod
         {
             until = Time.time + duration,
             speed = speed, power = power, damageTaken = damageTaken,
             knockbackImmune = knockbackImmune, regen = regen,
-            regenLeft = regenCap > 0f ? regenCap : float.MaxValue
+            regenLeft = regenCap > 0f ? regenCap : float.MaxValue,
+            color = color, stunImmune = stunImmune,
         });
         Recalc();
     }
+    // ★ 2026-11-14 効き目を早く終わらせる（色で見分ける。同じ色の強化を全部）
+    public void RemoveByColor(Color color)
+    {
+        if (mods.RemoveAll(m => m.color.HasValue && m.color.Value == color) > 0) Recalc();
+    }
 
-    public void Stun(float duration) => stunUntil = Mathf.Max(stunUntil, Time.time + duration);
+    public void Stun(float duration) { if (!StunImmune) stunUntil = Mathf.Max(stunUntil, Time.time + duration); }
     public void Charm(float duration) => charmUntil = Mathf.Max(charmUntil, Time.time + duration);
 
     // ★ 身代わり：受けるダメージを、ほかの誰かに渡す。f が true を返したら、自分は受けない
@@ -223,9 +239,20 @@ public class SkillStatus : MonoBehaviour
 
     void Recalc()
     {
-        float sp = 1f, pw = 1f, dt = 1f, rg = 0f, cr = 0f, mt = 1f, hm = 1f, rf = 0f; bool kb = false;
-        foreach (Mod m in mods) { rf = Mathf.Max(rf, m.reflect); sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; cr += m.crit; mt *= m.magicTaken; hm *= m.healMul; }
+        float sp = 1f, pw = 1f, dt = 1f, rg = 0f, cr = 0f, mt = 1f, hm = 1f, rf = 0f, bl = 0f; bool kb = false, si = false;
+        Color? bc = null, gc = null;
+        foreach (Mod m in mods)
+        {
+            rf = Mathf.Max(rf, m.reflect); sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; cr += m.crit; mt *= m.magicTaken; hm *= m.healMul;
+            si |= m.stunImmune;
+            if (m.color.HasValue)
+            {
+                if (m.power > 1f || m.speed > 1f) { bc = m.color; bl = Mathf.Max(bl, m.until - Time.time); }
+                else if (m.damageTaken < 1f) gc = m.color;
+            }
+        }
         ReflectRatio = rf;
         SpeedMul = sp; PowerMul = pw; DamageTakenMul = dt; KnockbackImmune = kb; Regen = rg; CritBonus = cr; MagicTakenMul = mt; HealMul = hm;
+        BuffColor = bc; GuardColor = gc; StunImmune = si; BuffLeft = bl;
     }
 }

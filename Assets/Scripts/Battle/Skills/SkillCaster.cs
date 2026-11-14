@@ -370,6 +370,28 @@ public static class SkillEffects
     }
     // プレイヤーの武器の回る速さを下げる（武器は SkillStatus.Speed を見る）＝ Slow と同じ入口
     public static void Hinder(ISkillCaster owner, Component target, float multiplier, float duration) => Slow(owner, target, multiplier, duration);
+
+    // ━━━ ★ 2026-11-14 重ねがけ（§1-9）：同じスキルの効き目が重なった時、2 つ目からは効き目が半分 ━━━
+    //   使い方：効き目をかける前に float mul = SkillEffects.StackMul(相手, key, 秒) を取り、回復・軽減などに掛ける。
+    //   key はスキルごとの物（SkillData など）。先に効いている同じ key がまだ残っていれば 0.5、無ければ 1。
+    //   返した後、その効き目を「残っている物」として秒数だけ覚える（終わった物は数えない）
+    class Stack { public Component target; public object key; public float until; }
+    static readonly List<Stack> stacks = new List<Stack>();
+    public static float StackMul(Component target, object key, float duration, float secondMul = 0.5f)
+    {
+        stacks.RemoveAll(x => x.target == null || Time.time >= x.until);
+        bool first = true;
+        foreach (Stack x in stacks) if (x.target == target && Equals(x.key, key)) { first = false; break; }
+        stacks.Add(new Stack { target = target, key = key, until = Time.time + Mathf.Max(0f, duration) });
+        return first ? 1f : secondMul;
+    }
+    public static int StackCount(Component target, object key)
+    {
+        stacks.RemoveAll(x => x.target == null || Time.time >= x.until);
+        int n = 0;
+        foreach (Stack x in stacks) if (x.target == target && Equals(x.key, key)) n++;
+        return n;
+    }
 }
 
 // ★ 動物の見分け（魔物使いのスキル）

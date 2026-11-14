@@ -56,12 +56,12 @@ public class BeastTalkSkill : SkillBase
             if (IsEnemyCast)
             {
                 SkillStatus.Of(beast).Add(buffDuration * dur, speed: 1.4f, power: 1.3f);
-                EnemySkillEffect.Play(null, bp, "！", color);
+                SkillFx.Burst(bp + Vector3.up * 0.3f, 0.3f, 1.2f, color, 0.3f);   // 2026-11-14 文字「！」をやめた
             }
             else
             {
                 SkillStatus.Of(beast).Charm((charmDuration + (currentLevel >= 5 ? 2f : 0f)) * dur);
-                EnemySkillEffect.Play(null, bp, "♪", color);
+                SkillFx.Burst(bp + Vector3.up * 0.3f, 0.3f, 1.2f, color, 0.3f);   // 2026-11-14 文字「♪」をやめた
             }
             SkillParticles.Burst(bp + Vector3.up * 0.3f, color, 12, 2f, 0.5f, 0.12f);
         }

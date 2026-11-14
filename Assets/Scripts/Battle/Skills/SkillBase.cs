@@ -46,6 +46,9 @@ public abstract class SkillBase : MonoBehaviour
     //   （前からあるスキルは自分の演出があるので出さない。1章のスキルが上書きする）
     protected virtual MagicCircleTextures.Style? CastCircle => null;
 
+    // ★ 2026-11-14 敵が使う時に魔法陣を出すか（§1-4：動物のスキルは出さない。人間・ボスは出してよい）
+    protected virtual bool EnemyUsesCircle => true;
+
     // スキルの色（魔法陣・光の粒）
     protected virtual Color SkillColor => EnemySkillEffect.ColorFor(skillData);
 
@@ -234,6 +237,34 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 2026-11-14 重ねた分へ渡す時に狙いを写す（DragSkillBase が向きを写す）
     protected virtual void CopyAimFrom(SkillBase other) { }
 
+    // ━━━ ★ 2026-11-14 効き目が終わってからクールタイムを数える（§1-8。化かし・星降り・荒熊・祈りの灯・号令・獣使いの笛・羽隠れ）━━━
+    //   OnActivate の中で HoldCooldown(効き目の秒数) を呼ぶと、その間はストックを使わず（札は「効き目の残り」を出す）、終わってから数え始める。
+    //   効き目の間も使える（祈りの灯の重ねがけなど）。ExtendEffect で延ばせる（号令 Lv5 の勢い）
+    float effectUntil = -1f;
+    Coroutine effectRoutine;
+    protected void HoldCooldown(float seconds)
+    {
+        if (seconds <= 0f) return;
+        effectUntil = Mathf.Max(effectUntil, Time.time + seconds);
+    }
+    protected void ExtendEffect(float seconds) { if (effectUntil > Time.time) effectUntil += Mathf.Max(0f, seconds); }
+    public float EffectLeft
+    {
+        get
+        {
+            float m = effectUntil > Time.time ? effectUntil - Time.time : 0f;
+            foreach (SkillBase s in siblings) if (s != null && s.effectUntil > Time.time) m = Mathf.Max(m, s.effectUntil - Time.time);
+            return m;
+        }
+    }
+    IEnumerator UseStockAfterEffect()
+    {
+        while (Time.time < effectUntil) yield return null;
+        effectRoutine = null;
+        UseStock();
+        if (!IsEnemyCast && !IsPassive) PlayerSkillUsed?.Invoke(this);
+    }
+
     // ━━━ ★ 2026-11-14 予告（ため）の共通の入口（黒羽の群れの妨害。docs/SKILL_ENGRAVING_PLAN.md §5）━━━
     //   共通のため（ActivateWithTiming）は BeginWindup → WindupRunning で待つ。自分で予告するスキル（幻猪の突進など）も
     //   同じ 2 つを使えば、外から DelayWindup で延ばせる。延ばした時の見た目は OnWindupExtended（既定：魔法陣とアイコンがぶれる）
@@ -265,6 +296,7 @@ public abstract class SkillBase : MonoBehaviour
         if (windupCircle != null) windupCircle.Extend(seconds);
         if (windupParts != null) windupParts.ExtendPose(seconds);
         if (caster is EnemySkillCaster ec && ec.Enemy != null) ec.Enemy.PauseMovement(windupLeft + 0.15f);
+        else if (!IsEnemyCast) SkillMimicGhost.ExtendHold(seconds);   // ★ 2026-11-14 頭上の魂も構えを続ける
         OnWindupExtended(seconds);
         return true;
     }
@@ -487,14 +519,14 @@ public abstract class SkillBase : MonoBehaviour
         NotifyPlayerUse();
     }
 
-    // ★ プレイヤーが使った時（2026-10-23）：敵と同じように頭の上に名前が浮かび、
-    //   そのスキルを持つ敵の姿が青く透けて現れて、同じモーションで真似る（手に入れた知らせは右のバナー）
+    // ★ プレイヤーが使った時（2026-10-23）：そのスキルを持つ敵の魂が結晶から飛び出して頭の上に現れ、同じ構えで真似る（SkillMimicGhost）
+    //   2026-11-14 頭の上のスキル名の文字はやめた（§1-7。文字は出さない。名前は札で分かる）。魂はためと同じ長さだけ出て、放った後に結晶へ戻る
     protected void NotifyPlayerUse()
     {
         Color c = SkillColor;
         if (c.a < 0.5f) c.a = 1f;
-        EnemySkillEffect.Play(null, CasterPosition, skillName, c);
-        SkillMimicGhost.Play(skillData, CasterPosition, EnemyPose);
+        float d = prepareDuration > 0f ? prepareDuration : ChargeTime;
+        SkillMimicGhost.Play(skillData, CasterTransform, EnemyPose, d, IsAuto, c);
     }
 
     // ★ 準備時間→発動→余韻時間→クールタイム開始、の流れを行うコルーチン
@@ -614,7 +646,7 @@ public abstract class SkillBase : MonoBehaviour
         // ★ 足元に魔法陣が展開し、周りから魔力（光の粒）が集まる
         Color c = SkillColor;
         Vector3 pos = enemy.transform.position;
-        if (CastCircle.HasValue)
+        if (CastCircle.HasValue && EnemyUsesCircle)   // ★ 2026-11-14 動物は魔法陣を出さない（§1-4）
             windupCircle = MagicCircleFx.Spawn(pos, 1.8f, SkillFx.A(c, 0.85f), CastCircle.Value, duration + 0.3f, enemy.transform,
                 unfold: Mathf.Min(0.45f, duration * 0.6f));
         SkillParticles.Gather(pos + Vector3.up * 0.3f, c, 1.4f, duration, enemy.transform);
@@ -640,7 +672,14 @@ public abstract class SkillBase : MonoBehaviour
 
         // ★ manualCooldown=true の場合はここでは開始しない
         //    （PetSummonSkillなど「最後の処理が終わってから」開始したいスキル用）
-        if (!manualCooldown) UseStock();   // ★ 2026-11-14 ストックを 1 つ使う
+        if (manualCooldown) return;
+        // ★ 2026-11-14 効き目が終わってから数える（HoldCooldown）。敵は今まで通りすぐ（EnemySkillController が数える）
+        if (!IsEnemyCast && effectUntil > Time.time)
+        {
+            if (effectRoutine == null) effectRoutine = StartCoroutine(UseStockAfterEffect());
+            return;
+        }
+        UseStock();   // ★ 2026-11-14 ストックを 1 つ使う
         if (!IsEnemyCast && !IsPassive) PlayerSkillUsed?.Invoke(this);   // ★ 2026-11-02 5章 詠唱連鎖
     }
 

@@ -12,6 +12,8 @@ using System.Collections;
 public class BoarChargeSkill : DragSkillBase
 {
     public override SkillChannel Channels => SkillChannel.Damage | SkillChannel.Status | SkillChannel.Range;   // ★ 2026-11-13 紋の経路（2026-11-14 Range を足す）
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 §1-6 予告の間にすくんだら取りやめ
+    protected override bool EnemyUsesCircle => false;    // ★ 2026-11-14 §1-4 動物は魔法陣を出さない
 
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)

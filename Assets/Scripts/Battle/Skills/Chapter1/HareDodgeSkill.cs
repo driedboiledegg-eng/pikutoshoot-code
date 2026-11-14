@@ -7,6 +7,8 @@ using UnityEngine;
 public class HareDodgeSkill : AutoSkillBase
 {
     public override SkillChannel Channels => SkillChannel.Buff | SkillChannel.Status;   // ★ 2026-11-13 紋の経路
+    protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 §1-6 予告の間にすくんだら取りやめ
+    protected override bool EnemyUsesCircle => false;    // ★ 2026-11-14 §1-4 動物は魔法陣を出さない
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Wind;   // ★ 2026-10-28 ための演出
     protected override float PlayerChargeTime => 0.15f;   // 危ない時の助けなので、ためは短く

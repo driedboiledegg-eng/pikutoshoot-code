@@ -84,8 +84,16 @@ public static class SkillParticles
     public static void Burst(Vector3 pos, Color color, int count, float speed, float lifetime = 0.6f,
                              float size = 0.15f, float gravity = 0f)
     {
-        ParticleSystem ps = Make("SkillSpark_Auto", pos, null, "Effect", 9);
+        // ★ 2026-11-14 プールの物を使い回す（SkillFxPool。同時に出す数に上限）
+        ParticleSystem ps = SkillFxPool.GetParticles("SkillSpark_Auto");
+        ps.transform.position = new Vector3(pos.x, pos.y, 0f);
+        ParticleSystemRenderer pr = ps.GetComponent<ParticleSystemRenderer>();
+        pr.material = Additive;
+        RenderLayers.Set(pr, "Effect");
+        pr.sortingOrder = 9;
         var main = ps.main;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.playOnAwake = false;
         main.duration = 0.1f;
         main.loop = false;
         main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime * 0.6f, lifetime);
@@ -106,7 +114,7 @@ public static class SkillParticles
         limit.limit = 0f;
         FadeOut(ps, 1f, 0.2f);
         ps.Play();
-        Object.Destroy(ps.gameObject, lifetime + 0.5f);
+        ps.GetComponent<PooledFx>().ReturnAfter(lifetime + 0.3f);
     }
 
     // 立ちのぼる：ずっと出続ける光の粒（強化中のオーラなど）。止める時は emission を切る

@@ -23,3 +23,14 @@
 ## 確かめ方
 実機（iPhone）で Development Build にして Unity の Profiler をつなぐと、CPU の時間と GC Alloc（ゴミ）が見られる。
 戦闘の Wave 中に、Scripts の時間と GC Alloc が前より下がっていればよい。
+
+## 2026-11-14 スキルの演出の使い回し（docs/CHAPTER1_SKILL_REDESIGN.md §2-2）
+- 広がる輪・光（`SkillFx.Burst`）、光の筋（`SkillFx.Beam`）、絵の写しの残像（`SkillFx.Afterimage`）、はじける粒（`SkillParticles.Burst`）は `SkillFxPool` の物を使い回す。出すたびに GameObject を作って捨てるのをやめた
+- 同時に出す上限：絵 72・粒 36（`SkillFxPool.MaxSprites / MaxParticles`）。超えたら古い物から消す。残像・降る星・爪の跡もこの上限の中
+- `SkillFx.Make` は呼び手が自分で消す物（魔法陣の層・印・体に付ける光）なので使い回さない
+
+### 一番重い場面の確かめ方（Profiler は開発者が見る）
+1. 1章の敵の多い面（森の奥。狼・鴉・猪が同時に 8 体以上出る Wave）を Development Build で実機（iPhone）に入れ、Profiler をつなぐ
+2. 星降り Lv5（小さな星 12 ＋ 大きな星 2）を、敵のスキルの予告（狼の遠吠え・鴉の黒羽）と重なる所で使う。続けて黒羽の群れ（自動）・幻猪の突進 Lv3（2 頭）も重ねる
+3. 見る物：CPU の `Scripts` と `GC Alloc`、`SkillFxPool.ActiveSprites / ActiveParticles`（上限に当たっていれば古い物が消えて見えなくなる＝上限を上げるか、出す数を減らす）。1 フレーム 16ms（60fps）を超える瞬間が何回あるか
+4. 目安：星降り Lv5 の落下中でも Scripts が 6ms 以下、GC Alloc が星 1 個ごとに 1KB 以下。超えていれば、その場面で出している演出の数（SkillFx.Burst の呼び出し）を減らす
