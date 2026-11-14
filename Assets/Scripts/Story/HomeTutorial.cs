@@ -20,8 +20,8 @@ public class HomeTutorial : MonoBehaviour
     const string HintOpen = "開く";
     // ★ 2026-11-05 ビルドの画面（古いホーム）は行を2回押す（1回目は選ぶ・見比べ、2回目で付け外し）。下のボタンはやめた
     // ★ 2026-11-13 ビルドの画面は、1回目＝選ぶ、2回目＝詳細の紙、紙の「装備する／外す」で決める
-    static string HintUnequip => HomeUI.IsNew ? "外す" : "2回押して、紙の「外す」";
-    static string HintEquip => HomeUI.IsNew ? "装備" : "2回押して、紙の「装備する」";
+    static string HintUnequip => "2回押して、紙の「外す」";
+    static string HintEquip => "2回押して、紙の「装備する」";
     const string HintSkillTab = "スキル";
     const string HintClose = "閉じる";
     const string HintDepart = "出発";
@@ -32,8 +32,8 @@ public class HomeTutorial : MonoBehaviour
     const string SwapTitle = "盾と槍";
     const string SwapBody = "石と木の枝を外し、奪った盾と槍を装備する。\n奪ったスキル「脱兎」も装備する。";
     // ★ 2026-11-04 古いホーム（クイック装備）と新しいホーム（装備中の札）で文を変える
-    static string QuickTitle => HomeUI.IsNew ? "所持品（装備中）" : "所持品（クイック装備）";
-    static string QuickBody => HomeUI.IsNew ? "ここには、今装備している物が並ぶ。\n付け外しは下の「装備」から。" : "持ち物が全部並ぶ（装備中→お気に入り→ほか）。\n2回押すと付け外し（1回目は見比べ）、長押しで詳細。\n上の札で絞り込める。";
+    static string QuickTitle => "所持品（クイック装備）";
+    static string QuickBody => "持ち物が全部並ぶ（装備中→お気に入り→ほか）。\n2回押すと付け外し（1回目は見比べ）、長押しで詳細。\n上の札で絞り込める。";
 
     const int Chapter0WeaponSlots = 3;
     const string WeaponFolder = "WeaponData/Chapter0/";

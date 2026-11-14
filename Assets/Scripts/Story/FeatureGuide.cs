@@ -192,48 +192,8 @@ public class FeatureGuide : MonoBehaviour
         return null;
     }
 
-    // ━━━ 強化（枠のレベルアップ。2026-11-09）━━━
+    // ━━━ 強化（枠のレベルアップ。2026-11-12。以前は同じ武器を重ねる案内だったが、限界突破は2章からなので枠のレベルアップに。2026-11-14 新しいホーム向けの分は消した）━━━
     IEnumerator StrengthenGuide()
-    {
-        if (!HomeUI.IsNew) { yield return StrengthenGuideOld(); yield break; }
-
-        SlotLevels.Kind k = SlotLevels.Kind.Weapon;
-        int from = SlotLevels.Get(k, 0);
-        int cost = SlotLevels.Cost(from);
-        if (GameManager.Instance != null && GameManager.Instance.gold < cost)
-        {
-            GameManager.Instance.gold = cost;
-            GameManager.Instance.onCurrencyChanged?.Invoke();
-        }
-        Save();
-        yield return HomeTutorial.Card("強化が使えるようになった",
-            "ゴールドで、装備の枠をレベルアップできる。\n枠に入れた武器が、枠のレベル分だけ強くなる。武器を入れ替えても、枠の力はそのまま。\n武器の枠1をレベルアップしよう。", null);
-
-        RectTransform nav = NavButton("StrengthenButton");
-        if (nav != null)
-            yield return HomeTutorial.GuideOn("開く", () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
-        yield return new WaitForSecondsRealtime(0.4f);
-
-        ForgeView up = HomeUI.Forge;
-        if (up == null) yield break;
-        up.OpenLevelUp();
-        yield return null;
-        System.Func<bool> raised = () => SlotLevels.Get(k, 0) > from;
-        // ① 枠1を選ぶ（はじめから選ばれていれば飛ばす）
-        if (up.SelectedSlot != 0)
-            yield return HomeTutorial.GuideOn("枠1", () => up.SlotCard(0), () => up.SelectedSlot == 0 || raised());
-        // ② レベルアップする
-        if (!raised() && up.UpgradeButton != null)
-            yield return HomeTutorial.GuideOn("レベルアップ", () => (RectTransform)up.UpgradeButton.transform, raised);
-        yield return new WaitForSecondsRealtime(1.0f);
-
-        if (raised())
-            yield return HomeTutorial.Card($"武器の枠1が Lv{SlotLevels.Get(k, 0)} になった",
-                "ゴールドがたまったら、ここで枠を育てる。上限は章をクリアするごとに上がる。\n同じ武器を重ねる「限界突破」は、2章から使えるようになる。", null);
-    }
-
-    // ━━━ 強化（古いUI：枠のレベルアップ。2026-11-12。以前は同じ武器を重ねる案内だったが、限界突破は2章からなので枠のレベルアップに）━━━
-    IEnumerator StrengthenGuideOld()
     {
         SlotLevels.Kind k = SlotLevels.Kind.Weapon;
         int from = SlotLevels.Get(k, 0);
@@ -290,17 +250,6 @@ public class FeatureGuide : MonoBehaviour
     {
         foreach (InventoryItem o in inv.WeaponInventory)
             if (o != target && o.weaponData == target.weaponData && up.Bench.IsCandidate(o) && !up.Bench.IsMaterial(o))
-            {
-                RectTransform r = up.FindListCard(o);
-                if (r != null && r.gameObject.activeInHierarchy) return r;
-            }
-        return null;
-    }
-
-    static RectTransform MaterialCard(ForgeView up, InventoryManager inv, InventoryItem target)
-    {
-        foreach (InventoryItem o in inv.WeaponInventory)
-            if (o != target && o.weaponData == target.weaponData && up.IsCandidate(o) && !up.IsMaterial(o))
             {
                 RectTransform r = up.FindListCard(o);
                 if (r != null && r.gameObject.activeInHierarchy) return r;

@@ -5,7 +5,7 @@
 ## 今の実装（2026-11-12）
 
 武器の固有効果「刻印」は、武器の種類ごとに決まった物ではなく、**1本ずつランダムで付く**。
-コード：`Core/Engravings.cs`（決まりごと・候補・引き継ぎ・共鳴・名前）、`Battle/Weapons/EngraveRuntime.cs`（戦闘で効き目を数える）、`UI/Equipment/EngravePicker.cs`（付け替え）、`UI/Home2/ItemSheet.cs`・`ForgeView.cs`・`WeaponDetailPanelUI.cs`（表示）、`Story/EngraveTutorial.cs`（2章の案内）。
+コード：`Core/Engravings.cs`（決まりごと・候補・引き継ぎ・共鳴・名前）、`Battle/Weapons/EngraveRuntime.cs`（戦闘で効き目を数える）、`UI/Equipment/EngravePicker.cs`（付け替え）、`UI/Equipment/WeaponDetailPanelUI.cs`（表示）、`Story/EngraveTutorial.cs`（2章の案内）。
 
 ## 枠
 - 役割で3つ：**メイン**（弾・振りの働きを変える）1 ／ **便利**（使い勝手）1 ／ **サブ**（数値・条件の補佐）1〜3。`InventoryItem.engravings` は5つ（0 メイン・1 便利・2〜4 サブ）

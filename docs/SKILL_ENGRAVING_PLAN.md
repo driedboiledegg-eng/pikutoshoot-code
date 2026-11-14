@@ -78,7 +78,7 @@
   - MP（`mpCost`）・クールタイム（`StartCooldown`）・ため（`PlayerChargeTime`）・範囲／持続（`LevelData` の倍率を読む所）・コスト（装備の計算）を 1 か所ずつ掛ける
   - `SkillEffects.Damage` / `Heal` / `Stun` / `Slow` / `Push` と `SkillStatus.Add` / `AddShield` に「今かけているスキル」を渡す（static な `SkillEffects.Current`。発動の間だけ立てる）。型の紋はここで効く。スキル側のコードは触らない
   - 呼び出しは `SkillEffects.RegisterSummon(skill, obj, lifetime)` を 1 つ足し、分身・獣・鷹・幻影がそこを通るようにする（4 か所）
-- 家：`ItemSheet`／`ForgeView`／`SkillDetail` に枠を出す（武器の表示を使い回す）。付け替えは `EngravePicker` のスキル版
+- 家：`SkillDetailPanelUI` に枠を出す（武器の表示を使い回す）。付け替えは `EngravePicker` のスキル版（`SkillEngravePicker`）
 - 紋の決まり事は `Core/SkillEngravings.cs`（候補・開く段・PredictMain・共鳴・名前）。`Engravings.cs` を写して作る
 
 ## 5. 経路に乗らない・特殊なスキル（2026-11-13 の洗い出し。見直す時に気を付ける物）
@@ -96,7 +96,7 @@
 - `SkillInventoryItem.engravings`・セーブ（`SkillSaveData.engravings`・`skillEngraveFrag*`）・手に入れた時／突破／読み込みで `FillOpenSlots`、分解・材料で `Salvage`
 - 入口：`SkillBase`（Channels・Engrave・LevelData の写し・ChargeTime・AutoHp／AutoNear・OnCast）、`SkillEffects.Damage／Heal／Stun／Slow(owner, …)`、`SkillSlotManager`（MP・CT）、`ISkillCaster.Engrave`
 - 1〜2 章のスキルは使い手つきの入口に切り替え、経路を宣言した。呼び出し（化かし・笛・鷹・分身）に増員・居残り、シールド（泡・朝露）に厚み、自動（泡・黒羽・急降下・半魔）に気配
-- 家：詳細の「紋」タブ、強化タブの「紋」、コストの表示（BuildScreen・SkillEquipItemUI・ItemSheet）、デバッグのカケラ
+- 家：詳細のいちばん下の「紋」の札（`SkillDetailPanelUI`）、作業台の「紋」（`UpgradeWorkbench`）、コストの表示（BuildScreen・SkillEquipItemUI・DetailHero）、デバッグのカケラ。2026-11-14 試作の新しいホーム（ItemSheet・ForgeView）は消した
 - まだ：3 章以降のスキルの入口の切り替え（見直す時に。§5 の決まり）、型「覚悟」「二度目」、紋の絵（宝石）
 
 ## 7. 作る順
