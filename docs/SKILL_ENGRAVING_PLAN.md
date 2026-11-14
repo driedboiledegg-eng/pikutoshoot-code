@@ -109,6 +109,8 @@
   - **演出の部品** `FallingStar.Drop`（上から降る星。相手を追う）、`ScreenDim.Request/Release`（背景だけ暗く）、`SkillFx.Afterimage`（絵の写しの残像）、`SkillFx.Square`、`AllyBeast.Spawn(..., rise, lord)`（地面からせり上がる仲間の獣）、`SkillCastFx.Look.circleSize`、`Motif.Quiet`
   - **プール** `SkillFxPool`：`SkillFx.Burst/Beam/Afterimage`・`SkillParticles.Burst` は使い回し（上限 72／36）。`SkillFx.Make` は呼び手が消す
   - **敵の魔法陣** `EnemyUsesCircle => false`（動物のスキルは出さない）。**予告中のすくみで取りやめ** `StunCancelsWindup => true`（1章の敵のスキル全部）
+  - 2章（2026-11-14）**縛る** `SkillEffects.Bind(使い手, 相手, 秒)`：新しい状態（`SkillStatus.Bind/Bound/BindLeft`）。敵はその場から動けないが手の届く相手には攻撃できる。プレイヤーは武器の公転が半分（`SkillStatus.OrbitMul`）。ボス格は半分、紋「縛り」が掛かる。経路は Status。印は「縛」（StatusKind.Bound）、足元の根の輪は `SkillStatusVisual`
+  - 2章：`SkillStatus.SetShield/ClearShield/ShieldMax`（泡の大きさを残りで見せる）、`PhantomWeapon.Dash/Hold`（幻影の突進）、`WeaponSlotManager.SpawnPhantom(..., src)`（元の武器とすれ違う光）、`EnemyController.movementType == KeepDistance`（距離を取る敵を先に狙う）
   - **文字を出さない**：スキルの演出で文字（名前の札・！・？・♪・よけ・軽減）は出さない。残っている共通の UI：敵の頭の上のスキル名（`EnemySkillEffect.Play`）、プレイヤーのスキルのバナー（`SkillBannerUI`）、自動のスキルの印と「停止」、札の「×N」（ストック・自動の印の数）、図鑑などの「？」、ダメージ・回復の数字
 - 味方として残る物は `RegisterSummon` を通す
 - 経路が増えた・減った時は `Channels` の上書きを直す。見直しの時に「この経路の紋は効かない」物があれば、この節に足す
