@@ -155,7 +155,7 @@ public class BoarChargeSkill : DragSkillBase
             spots[i] = CasterPosition + offs[i];
             circles.Add(MagicCircleFx.Spawn(spots[i], phantomSize * 1.7f, Red, MagicCircleTextures.Style.Beast, duration + 1f, null, "Shadow", 3, rise));
             Vector2 toward = (Vector2)(target - spots[i]);
-            // 猪の絵：魔法陣の真ん中に（絵の中心＝魔法陣の中心より少し上。足が魔法陣に乗る）
+            // 猪の絵：魔法陣の真ん中に（絵の中心＝魔法陣の中心）
             SpriteRenderer body = SkillFx.Make("PhantomBoarBody", phantomSprite != null ? phantomSprite : SkillFx.Glow, spots[i], phantomSize, SkillFx.A(Red, 0f), layer, order);
             body.flipX = toward.x < 0f;
             bodies.Add(body);
@@ -186,13 +186,13 @@ public class BoarChargeSkill : DragSkillBase
                 {
                     SpriteRenderer body = bodies[i];
                     if (body == null) continue;
-                    float h = body.bounds.size.y;
                     float alpha = step == 0 ? Mathf.Lerp(0f, 0.35f, k) : step == 1 ? Mathf.Lerp(0.35f, 0.65f, k) : Mathf.Lerp(0.65f, phantomColor.a, k);
                     Color col = step == 2 ? Color.Lerp(Red, phantomColor, k) : Red;
                     body.color = SkillFx.A(col, alpha);
-                    float hover = step == 0 ? 0.25f + 0.05f * Mathf.Sin(t * 8f) : step == 1 ? 0.25f : Mathf.Lerp(0.25f, 0f, k * k);
+                    // 絵の中心＝魔法陣の中心（絵に余白があっても真ん中に見えるように、高さで持ち上げない）。1〜2 段目は少しだけ浮く
+                    float hover = step == 0 ? 0.12f + 0.04f * Mathf.Sin(t * 8f) : step == 1 ? 0.12f : Mathf.Lerp(0.12f, 0f, k * k);
                     float shake = step == 1 ? Mathf.Sin(t * 60f) * 0.03f : 0f;
-                    body.transform.position = spots[i] + new Vector3(shake, h * 0.45f + hover, 0f);
+                    body.transform.position = spots[i] + new Vector3(shake, hover, 0f);
                 }
                 yield return null;
             }
