@@ -532,7 +532,21 @@ public abstract class SkillBase : MonoBehaviour
     {
         if (lvData == null) return 0f;
         float attack = caster != null ? caster.AttackPower : 0f;
-        return (lvData.baseDamage + attack * lvData.attackReferenceRate) * slotMul;
+        return (lvData.baseDamage + attack * lvData.attackReferenceRate) * slotMul * PlayerStageScale;
+    }
+
+    // ★ 2026-11-13 プレイヤーのスキルのダメージに、そのステージの敵HP倍率（StageData.enemyHpScale）を掛ける。
+    //   敵のHPは面ごと・章ごとに膨らむ（1章 ×1.4〜5、12章 ×19.5）のに、スキルの数字は固定だったので、
+    //   先の面ほどスキルが無意味になっていた。同じ倍率を掛けることで「雑魚のHPの何割を削るか」が
+    //   どの面・どの章でも同じになる。敵が使うスキルには掛けない（敵の攻撃力は enemyPowerScale で膨らむ）
+    protected float PlayerStageScale
+    {
+        get
+        {
+            if (IsEnemyCast) return 1f;
+            StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+            return stage != null ? Mathf.Max(1f, stage.enemyHpScale) : 1f;
+        }
     }
 
     // 回復量計算（基礎回復量 + 最大HP × 参照率）
