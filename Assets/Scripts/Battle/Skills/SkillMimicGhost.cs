@@ -5,7 +5,7 @@ using System.Collections.Generic;
 // ★ 頭上の魂（2026-10-23。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §2-1）
 //   スキルは「倒した敵から奪った技を、閉じ込めた敵の魂を使って真似ている」。それを全スキル共通で見せる：
 //   1. ためと同時に結晶がその敵の色に光り、小さな魂の玉が結晶から上へ飛び出す（0.15 秒）
-//   2. 頭の上 1.6 マス（武器の輪より上）で玉がほどけて敵の姿になる。中身は透けたまま、縁取りを白く太く。色はスキルの色。結晶と細い光の鎖でつなぐ
+//   2. 頭の上 1.6 マス（武器の輪より上）で玉がほどけて敵の姿になる。中身は青く透ける前の見た目（2026-11-14 白い縁取りは強すぎたのでやめた）。結晶と細い光の鎖でつなぐ
 //   3. 敵の構えを、ための長さだけ取る。放つ瞬間に魂も技を放つ構えをする
 //   4. 放った後、玉に戻って鎖に引かれて結晶へ吸い込まれる（0.3 秒）→ 結晶が一度光る
 //   5. 大きさ：小さい敵は最低限まで大きく、大きい敵は上限で抑える。自動は小さめ・短め（0.8 秒）。ほかの魂が出ている間は重ねて出さない
@@ -63,7 +63,8 @@ public class SkillMimicGhost : MonoBehaviour
         g.caster = caster; g.fallback = basePos; g.prefab = prefab; g.pose = pose; g.auto = auto;
         g.hold = auto ? Mathf.Min(AutoHold, Mathf.Max(0.5f, hold)) : Mathf.Max(0.5f, hold);
         color.a = 1f;
-        g.color = color;
+        g.color = GhostColorDefault;   // ★ 2026-11-14 姿は前の青（スキルの色は玉・鎖・光に使う）
+        g.accent = color;
         g.StartCoroutine(g.Run());
     }
 
@@ -79,7 +80,7 @@ public class SkillMimicGhost : MonoBehaviour
     EnemyPartsVisual.SkillPose pose;
     bool auto;
     float hold;
-    Color color;
+    Color color, accent;
     SpriteRenderer orb, chain, aura;
     readonly List<SpriteRenderer> bodyRenderers = new List<SpriteRenderer>();
     readonly List<SpriteRenderer> outlineRenderers = new List<SpriteRenderer>();
@@ -95,8 +96,8 @@ public class SkillMimicGhost : MonoBehaviour
         object moodKey = this;
         // ① 結晶がその色に光り、玉が飛び出す
         if (crystal != null) crystal.SetMood(moodKey, new PlayerSlimeVisual.Mood { facet = color, facetBlend = 1f });
-        orb = SkillFx.Make("SoulOrb", SkillFx.Glow, Crystal, 0.3f * Scale, SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 0.95f), "Effect", 14);
-        chain = SkillFx.Make("SoulChain", SkillFx.Glow, Crystal, 0.1f, SkillFx.A(color, 0f), "Effect", 12);
+        orb = SkillFx.Make("SoulOrb", SkillFx.Glow, Crystal, 0.3f * Scale, SkillFx.A(Color.Lerp(accent, Color.white, 0.5f), 0.95f), "Effect", 14);
+        chain = SkillFx.Make("SoulChain", SkillFx.Glow, Crystal, 0.1f, SkillFx.A(accent, 0f), "Effect", 12);
         for (float k = 0f; k < 1f; k += Time.deltaTime / OrbTime)
         {
             float e = 1f - (1f - k) * (1f - k);
@@ -114,8 +115,10 @@ public class SkillMimicGhost : MonoBehaviour
         yield return null; yield return null; yield return null;   // 部品が組み上がるのを待つ
         if (ghost == null) { Finish(crystal, moodKey); yield break; }
         FitAndOutline();
-        SkillFx.Burst(Anchor, 0.3f * Scale, 1.8f * Scale, SkillFx.A(Color.Lerp(color, Color.white, 0.4f), 0.8f), 0.3f, SkillFx.Glow, "Effect", 13);
-        SkillParticles.Burst(Anchor, color, 12, 2f, 0.45f, 0.09f);
+        // 現れる瞬間：光の輪が広がり、青白い光の粒が舞い上がる（前と同じ）
+        SkillFx.Burst(Anchor, 0.4f * Scale, 2.6f * Scale, SkillFx.A(GhostColorDefault, 0.9f), 0.35f, SkillFx.Ring, "Effect", 13);
+        SkillFx.Burst(Anchor, 0.6f * Scale, 2.2f * Scale, new Color(0.8f, 0.95f, 1f, 0.7f), 0.3f, SkillFx.Glow, "Effect", 12);
+        SkillParticles.Burst(Anchor, GhostColorDefault, 18, 2.6f, 0.6f, 0.1f);
         if (orb != null) orb.color = SkillFx.A(orb.color, 0f);
 
         // ③ 構えを取り続ける（ための長さ。延ばされたら続ける）
@@ -188,25 +191,7 @@ public class SkillMimicGhost : MonoBehaviour
         ghost.transform.position += Anchor - (Anchor + (center - Anchor) * s);
         anchorOffset = ghost.transform.position - Anchor;
 
-        Material white = WhiteMaterial();
-        outlineRenderers.Clear();
-        Vector2[] dirs = { Vector2.up, Vector2.down, Vector2.left, Vector2.right, new Vector2(0.7f, 0.7f), new Vector2(-0.7f, 0.7f), new Vector2(0.7f, -0.7f), new Vector2(-0.7f, -0.7f) };
-        foreach (SpriteRenderer src in bodyRenderers)
-        {
-            float px = 1.6f / Mathf.Max(1f, src.sprite.pixelsPerUnit);   // 太め（約 1.6 ドット）
-            foreach (Vector2 d in dirs)
-            {
-                GameObject o = new GameObject("Outline");
-                o.transform.SetParent(src.transform, false);
-                o.transform.localPosition = (Vector3)(d * px);
-                SpriteRenderer r = o.AddComponent<SpriteRenderer>();
-                r.sprite = src.sprite; r.flipX = src.flipX; r.flipY = src.flipY;
-                if (white != null) r.material = white;
-                r.sortingLayerID = src.sortingLayerID; r.sortingOrder = src.sortingOrder - 1;
-                r.color = new Color(1f, 1f, 1f, 0f);
-                outlineRenderers.Add(r);
-            }
-        }
+        outlineRenderers.Clear();   // ★ 2026-11-14 白い縁取りはやめた（強すぎた）
         TintAll(0f);
     }
 
@@ -231,8 +216,9 @@ public class SkillMimicGhost : MonoBehaviour
 
     void TintAll(float a, float pulse = 0f)
     {
-        Color body = Color.Lerp(color, Color.white, 0.2f * pulse);
-        foreach (SpriteRenderer sr in bodyRenderers) if (sr != null) sr.color = new Color(body.r, body.g, body.b, Alpha * a);
+        // 体は青く透けて明るく脈打つ（白に寄る瞬間がある。前の見た目）
+        Color body = Color.Lerp(color, new Color(0.9f, 0.98f, 1f), 0.25f * pulse);
+        foreach (SpriteRenderer sr in bodyRenderers) if (sr != null) sr.color = new Color(body.r, body.g, body.b, 0.85f * a);
         foreach (SpriteRenderer sr in outlineRenderers) if (sr != null) sr.color = new Color(1f, 1f, 1f, 0.95f * a);
     }
 

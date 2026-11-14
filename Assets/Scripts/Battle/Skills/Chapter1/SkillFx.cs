@@ -93,8 +93,7 @@ public static class SkillFx
         sr.color = c;
         SkillFxAnim anim = sr.GetComponent<SkillFxAnim>();
         if (anim == null) anim = sr.gameObject.AddComponent<SkillFxAnim>();
-        float w = source.bounds.size.x;
-        anim.Play(w, w, life);
+        anim.PlayFade(life);   // ★ 大きさは元の絵のまま（以前は幅で縦横を伸ばしていて、長い武器の残像が巨大になっていた）
         return sr;
     }
 

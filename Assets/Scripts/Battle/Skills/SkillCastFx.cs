@@ -110,7 +110,10 @@ public static class SkillCastFx
                 SkillParticles.Burst(pos, new Color(0.3f, 0.15f, 0.45f, 0.9f), 14, 1.6f, 0.6f, 0.12f, -0.6f);
                 break;
             case Motif.Quiet:
-                break;   // はじける光と粒だけ
+                // ★ 2026-11-14 手応えが薄かったので：白い輪をもう一段と、小さな揺れ（ほかの種類と同じ）
+                SkillFx.Burst(mid, 0.6f * big, 3.4f * big, SkillFx.A(Color.white, 0.6f), 0.28f, null, "Effect", 12);
+                Shake(look, 0.06f);
+                break;
             default:
                 Shake(look, 0.05f);
                 break;
@@ -118,6 +121,8 @@ public static class SkillCastFx
 
         // プレイヤーが選んで使った時は、ほんの一瞬だけ時間をゆるめて「放った」手応えを出す
         if (!look.enemy && !look.auto) Runner.Run(HitStop(0.06f, 0.25f));
+        // ★ 2026-11-14 放つ瞬間、結晶が白く光って魂の火がぼっと燃える（全スキル共通の手応え）
+        if (!look.enemy && PlayerSlimeVisual.Current != null) { PlayerSlimeVisual.Current.FlashCrystal(look.auto ? 0.5f : 0.75f); PlayerSlimeVisual.Current.Swell(look.auto ? 0.5f : 0.8f); }
     }
 
     static void Shake(Look look, float amount) => CameraShake.Shake(look.enemy ? amount * 0.4f : amount, 0.12f);
