@@ -176,7 +176,7 @@ public static class Chapter2SkillsMenu
         new Def { type = SkillType.Dive, file = "Dive", name = "急降下", component = typeof(DiveStrikeSkill),
             description = "自動：相手が届く所に来ると、いちばん近い相手へ鷹が急降下する。単体に大きなダメージ（向きを決める幻猪の突進とちがう）",
             setup = s => { DiveStrikeSkill d = (DiveStrikeSkill)s; d.hawkSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite); d.range = 6f; },
-            rarity = 1, cost = 8, cooldown = Same(9), mp = Mp(20),
+            rarity = 1, cost = 8, cooldown = Same(9), mp = Mp(30),   // 2026-11-13 MP 20→30（倍率が付いて強くなったぶん、使う回数で抑える）
             baseDamage = Up(26, 48), attackRef = Up(0.9f, 1.3f),
             enemies = new[] { "鷹" }, enemyCooldown = 7, firstUse = 2, steal = 0.2f },
         new Def { type = SkillType.ArrowRain, file = "ArrowRain", name = "矢雨", component = typeof(VolleySkill),
