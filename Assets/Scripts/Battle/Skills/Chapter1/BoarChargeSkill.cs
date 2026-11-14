@@ -97,7 +97,7 @@ public class BoarChargeSkill : DragSkillBase
             r[i] = (Vector3)(back * 1.4f + side * (n > 1 ? (i == 0 ? -0.55f : 0.55f) : 0f));   // 2026-11-14 0.9 → 1.4（もう少し後ろ）
         return r;
     }
-    Vector3 Target => aimWorldSet ? AimWorld : (NearestOpponent() != null ? NearestOpponent().position : CasterPosition + (Vector3)(AimDir * 4f));
+    Vector3 Target => dragWorldSet ? AimWorld : (NearestOpponent() != null ? NearestOpponent().position : CasterPosition + (Vector3)(AimDir * 4f));
     Vector2 DirToTarget => ((Vector2)(Target - CasterPosition)).sqrMagnitude > 0.0001f ? ((Vector2)(Target - CasterPosition)).normalized : Vector2.up;
 
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
@@ -196,7 +196,7 @@ public class BoarChargeSkill : DragSkillBase
         AimPreview.ShowLanesTo(CasterTransform, SpotOffsets(DirToTarget, BoarCount), target, LeveledRadius(distance), hitRadius * 2f);
     }
     protected override void OnDragging(Vector2 currentPos) { RefreshLanes(); }
-    public override void UpdateAimPreview(Vector2 screenDirection) { if (aimWorldSet) RefreshLanes(); }
+    public override void UpdateAimPreview(Vector2 screenDirection) { if (dragWorldSet) RefreshLanes(); }
 
     protected override void OnActivate()
     {

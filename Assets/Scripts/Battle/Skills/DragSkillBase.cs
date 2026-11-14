@@ -34,9 +34,10 @@ public abstract class DragSkillBase : SkillBase
     //   ・離すと、その狙いで撃つ（やめる時は、カードの並びの上か、画面の上のキャンセルの置き場で離す）
     Vector2 aimPoint;
     // ★ 2026-11-14 狙った所（ワールド。幻猪が魔法陣からそこへ突っ込む）。なぞっていない時は使い手から向きへ 4 マス先
-    protected Vector3 aimWorld;
-    protected bool aimWorldSet;
-    protected Vector3 AimWorld => aimWorldSet ? aimWorld : CasterPosition + (Vector3)(fireDirection.sqrMagnitude > 0.0001f ? fireDirection.normalized * 4f : Vector2.up * 4f);
+    //   ★ 名前が子クラスの aimWorld（光矢の雨など）とぶつかって Unity が「同じ名前の欄」と怒るので dragWorld にし、保存もしない
+    [System.NonSerialized] protected Vector3 dragWorld;
+    [System.NonSerialized] protected bool dragWorldSet;
+    protected Vector3 AimWorld => dragWorldSet ? dragWorld : CasterPosition + (Vector3)(fireDirection.sqrMagnitude > 0.0001f ? fireDirection.normalized * 4f : Vector2.up * 4f);
     protected static Vector3 ScreenToWorld(Vector2 screenPos)
     {
         Camera cam = Camera.main;
@@ -56,7 +57,7 @@ public abstract class DragSkillBase : SkillBase
         isDragging = true;
         dragStartPos = screenPos;
         aimPoint = screenPos;
-        aimWorld = ScreenToWorld(screenPos); aimWorldSet = true;
+        dragWorld = ScreenToWorld(screenPos); dragWorldSet = true;
         OnDragStarted(screenPos);
         ShowAimPreview(true);
         UpdateAimPreview(AimDirection());
@@ -68,7 +69,7 @@ public abstract class DragSkillBase : SkillBase
 
         dragEndPos = screenPos;
         aimPoint = dragStartPos + (screenPos - dragStartPos) * SensitivityScale;
-        aimWorld = ScreenToWorld(aimPoint); aimWorldSet = true;
+        dragWorld = ScreenToWorld(aimPoint); dragWorldSet = true;
         OnDragging(aimPoint);
         UpdateAimPreview(AimDirection());
     }
@@ -116,7 +117,7 @@ public abstract class DragSkillBase : SkillBase
         dragStartPos = origin;
         dragEndPos = screenPos;
         fireDirection = direction.normalized;
-        aimWorld = ScreenToWorld(screenPos); aimWorldSet = true;
+        dragWorld = ScreenToWorld(screenPos); dragWorldSet = true;
 
         OnDragEnded(fireDirection);
         TryActivate();
@@ -146,7 +147,7 @@ public abstract class DragSkillBase : SkillBase
         Vector3 targetPos = target != null ? target.position : CasterPosition + Vector3.down;
         Vector2 dir = targetPos - CasterPosition;
         fireDirection = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.down;
-        aimWorld = targetPos; aimWorldSet = true;
+        dragWorld = targetPos; dragWorldSet = true;
         AimAtWorld(targetPos, fireDirection);
     }
 
