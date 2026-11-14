@@ -21,6 +21,8 @@ public static class Chapter2SkillsMenu
     const string MagicCircle = "Assets/Effects/Common/Textures/MagicCircle.png";
     const string WolfPet = "Assets/Prefab/SkillPrefab/WolfPet.prefab";
     const string HawkSprite = "Assets/assets/enemies/hawk/hawk_00.png";
+    const string ArrowHunting = "Assets/assets/weapons/v2/ch1_hunting_bow_bullet_arrow.png";          // ★ 2026-11-14 矢雨の矢
+    const string ArrowLight = "Assets/assets/weapons/v2/ch2_leaf_bow_bullet_light_arrow.png";         // ★ 2026-11-14 光矢の雨の矢
 
     static readonly Color Leaf = new Color(0.5f, 0.95f, 0.45f, 0.85f);
     static readonly Color Gold = new Color(1f, 0.88f, 0.4f, 0.9f);
@@ -170,7 +172,9 @@ public static class Chapter2SkillsMenu
         // ★ 2026-11-14 作り直し：ドラッグで小さな円を置き、中の相手に印 → 足元の魔法陣から光の矢が回って探し、曲射で刺さる（ボスのスキルなので希少3・強め）
         new Def { type = SkillType.LightArrowRain, file = "LightArrowRain", name = "光矢の雨", component = typeof(LightArrowRainSkill),
             description = "小さな円をドラッグで置くと、中の相手に印が付く。足元の魔法陣から光の矢が生まれ、回って相手を探し、印の相手へ曲射で刺さる（5本。相手が少なければ重ねて当たる）",
-            setup = s => { LightArrowRainSkill v = (LightArrowRainSkill)s; v.arrows = 5; v.range = 7f; v.markRadius = 1.4f; v.spin = 0.7f; v.warn = 0.7f;
+            setup = s => { LightArrowRainSkill v = (LightArrowRainSkill)s; v.arrows = 5; v.range = 7f; v.markRadius = 1.4f;
+                           v.bigCircle = 3.6f; v.circleIn = 0.7f; v.perArrow = 0.32f; v.gather = 0.6f; v.orbit = 1.0f; v.fireGap = 0.22f;   // 2026-11-14 ゆっくり・大きく
+                           v.arrowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArrowLight);
                            v.color = new Color(1f, 0.97f, 0.7f, 0.9f); },
             rarity = 3, cost = 14, cooldown = Same(12), mp = Mp(35),
             baseDamage = Up(14, 24), attackRef = Up(0.4f, 0.7f), range = Up(1, 1.2f),
@@ -184,7 +188,8 @@ public static class Chapter2SkillsMenu
         new Def { type = SkillType.ArrowRain, file = "ArrowRain", name = "矢雨", component = typeof(VolleySkill),
             description = "いちばん近い相手の方向へ、扇の形にすぐ矢が降る。刺さった矢が「矢の原」として残り、中にいる相手は遅くなる（後から入った相手にも）",   // 2026-11-14 当たった時の遅さ → 残る矢の原
             setup = s => { VolleySkill v = (VolleySkill)s; v.mode = VolleySkill.Mode.Fan; v.fanAngle = 70f; v.range = 6f;
-                           v.slowMultiplier = 1f; v.slowDuration = 2f; v.fieldDuration = 4f; v.fieldSlow = 0.7f; v.color = new Color(0.9f, 0.75f, 0.5f, 0.9f); },
+                           v.slowMultiplier = 1f; v.slowDuration = 2f; v.fieldDuration = 4f; v.fieldSlow = 0.7f; v.color = new Color(0.9f, 0.75f, 0.5f, 0.9f);
+                           v.arrowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArrowHunting); },   // 2026-11-14 矢の絵は狩人の弓の矢
             rarity = 2, cost = 12, cooldown = Same(13), mp = Mp(30),
             baseDamage = Up(14, 26), attackRef = Up(0.45f, 0.8f), range = Up(1, 1.2f),
             enemies = new[] { "浅瀬の弓長" }, enemyCooldown = 9, firstUse = 4, steal = 0.15f },

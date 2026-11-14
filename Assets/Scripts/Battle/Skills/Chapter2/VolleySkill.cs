@@ -56,6 +56,8 @@ public class VolleySkill : SkillBase
     public float fieldSlow = 0.7f;
     [Tooltip("敵が使う時の予告（秒）")]
     public float warn = 0.5f;
+    [Tooltip("矢の絵（上が先端。無ければコードで描いた矢）。★ 2026-11-14 矢雨は狩人の弓の矢")]
+    public Sprite arrowSprite;
     public Color color = new Color(1f, 0.95f, 0.65f, 0.9f);
 
     protected override bool AIWantsToCast() => NearestOpponent(LeveledRadius(range)) != null;
@@ -128,7 +130,7 @@ public class VolleySkill : SkillBase
         }
         if (IsEnemyCast) yield return new WaitForSeconds(warn);
 
-        // 空から扇の中へ矢が降り注ぐ（見た目の矢。当たりは扇の中の相手全員）。刺さった矢は地面に残る（矢の原）
+        // ★ 2026-11-14 使い手から扇の中へ矢が放たれる（前は空から降っていた）。山なりに飛んで地面に刺さり、残る（矢の原）
         int rain = 14;
         List<GameObject> stuck = new List<GameObject>();
         for (int i = 0; i < rain; i++)
@@ -136,8 +138,9 @@ public class VolleySkill : SkillBase
             float ang = Random.Range(-half, half);
             float dist = Random.Range(r * 0.25f, r);
             Vector3 land = from + (Vector3)((Vector2)(Quaternion.Euler(0f, 0f, ang) * dir) * dist);
-            Vector3 sky = land + new Vector3(0.6f, 3.2f, 0f);
-            StartCoroutine(Arrow(sky, Vector3.Lerp(sky, land, 0.5f), () => land, 0.2f, 0.12f, 0.7f, () =>
+            Vector3 start = from + Vector3.up * 0.5f;
+            Vector3 bend = Vector3.Lerp(start, land, 0.5f) + Vector3.up * (1.2f + dist * 0.35f);
+            StartCoroutine(Arrow(start, bend, () => land, 0.22f + dist * 0.03f, 0.12f, 0.9f, () =>
             {
                 SkillParticles.Burst(land, color, 3, 1.2f, 0.25f, 0.08f);
                 SkillFx.Burst(land, 0.15f, 0.5f, SkillFx.A(color, 0.6f), 0.2f, SkillFx.Glow);
@@ -195,12 +198,14 @@ public class VolleySkill : SkillBase
         GameObject obj = new GameObject("StuckArrow");
         obj.transform.position = land + Vector3.up * 0.12f;
         obj.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(-18f, 18f));
-        obj.transform.localScale = Vector3.one * 1.1f;
-        SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
-        sr.sprite = ArrowSprite;
-        sr.color = SkillFx.A(Color.Lerp(color, Color.white, 0.2f), 0.85f);
+        GameObject headObj = new GameObject("Head");
+        headObj.transform.SetParent(obj.transform, false);
+        SpriteRenderer sr = headObj.AddComponent<SpriteRenderer>();
+        sr.sprite = arrowSprite != null ? arrowSprite : ArrowSprite;
+        sr.color = arrowSprite != null ? new Color(1f, 1f, 1f, 0.9f) : SkillFx.A(Color.Lerp(color, Color.white, 0.2f), 0.85f);
         RenderLayers.Set(sr, "Effect");
         sr.sortingOrder = 4;
+        SkillFx.SetLongestSide(sr, 0.9f);
         SpriteRenderer glow = SkillFx.Make("StuckGlow", SkillFx.Glow, obj.transform.position, 0.6f, SkillFx.A(color, 0.3f), "Shadow", 3, obj.transform);
         glow.transform.localPosition = new Vector3(0f, -0.1f, 0f);
         return obj;
@@ -210,16 +215,18 @@ public class VolleySkill : SkillBase
     // ★ 2026-10-29：前は大きなぼかしの光（Glow）を細く縮めて矢にしていたので、ほとんど透明で見えなかった。小さなドット絵の矢を作って使う
     IEnumerator Arrow(Vector3 start, Vector3 bend, System.Func<Vector3?> end, float time, float width, float length, System.Action onHit)
     {
+        // ★ 2026-11-14 根元（向き）＋ 絵（大きさ）＋ 光、の 3 段に分けた（絵の大きさを変えても光が崩れない）
         GameObject obj = new GameObject("LightArrow");
         obj.transform.position = start;
-        SpriteRenderer head = obj.AddComponent<SpriteRenderer>();
-        head.sprite = ArrowSprite;
-        head.color = Color.Lerp(color, Color.white, 0.35f);
+        GameObject headObj = new GameObject("Head");
+        headObj.transform.SetParent(obj.transform, false);
+        SpriteRenderer head = headObj.AddComponent<SpriteRenderer>();
+        head.sprite = arrowSprite != null ? arrowSprite : ArrowSprite;
+        head.color = arrowSprite != null ? Color.white : Color.Lerp(color, Color.white, 0.35f);
         RenderLayers.Set(head, "Effect");
         head.sortingOrder = 12;
-        float scale = Mathf.Max(0.8f, length * 1.6f);
-        obj.transform.localScale = Vector3.one * scale;
-        SpriteRenderer halo = SkillFx.Make("ArrowHalo", SkillFx.Glow, start, 0.7f, SkillFx.A(color, 0.55f), "Effect", 11, obj.transform);
+        SkillFx.SetLongestSide(head, Mathf.Max(0.6f, length * 1.3f));
+        SpriteRenderer halo = SkillFx.Make("ArrowHalo", SkillFx.Glow, start, 0.7f, SkillFx.A(color, arrowSprite != null ? 0.35f : 0.55f), "Effect", 11, obj.transform);
         halo.transform.localPosition = new Vector3(0f, 0.15f, 0f);
         TrailRenderer trail = obj.AddComponent<TrailRenderer>();
         trail.time = 0.14f;
@@ -255,12 +262,12 @@ public class VolleySkill : SkillBase
     }
 
     // ドット絵の矢（上が先端。白で作り、色は SpriteRenderer で付ける）
-    static Sprite arrowSprite;
-    public static Sprite ArrowSprite   // ★ 2026-11-14 光矢の雨（LightArrowRainSkill）も使う
+    static Sprite generatedArrow;
+    public static Sprite ArrowSprite   // ★ 2026-11-14 光矢の雨（LightArrowRainSkill）も使う（絵が無い時の代わり）
     {
         get
         {
-            if (arrowSprite != null) return arrowSprite;
+            if (generatedArrow != null) return generatedArrow;
             string[] rows =
             {
                 "...#...",
@@ -288,9 +295,9 @@ public class VolleySkill : SkillBase
                 for (int x = 0; x < w; x++)
                     tex.SetPixel(x, h - 1 - y, rows[y][x] == '#' ? Color.white : new Color(1f, 1f, 1f, 0f));
             tex.Apply();
-            arrowSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 32f);
-            arrowSprite.name = "LightArrow";
-            return arrowSprite;
+            generatedArrow = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 32f);
+            generatedArrow.name = "LightArrow";
+            return generatedArrow;
         }
     }
 
