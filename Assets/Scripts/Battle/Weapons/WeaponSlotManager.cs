@@ -251,7 +251,7 @@ public class WeaponSlotManager : MonoBehaviour
         w.startAngle = src.CurrentAngle;
         w.ApplyWeaponData(data, src.currentLevel);
         w.engravings = src.engravings;   // ★ 2026-11-01 元の武器と同じ刻印
-        PhantomWeapon.Attach(w, duration, tint);
+        PhantomWeapon.Attach(w, duration, tint, src);
         return w;
     }
 

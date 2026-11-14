@@ -14,17 +14,22 @@ using UnityEngine;
 //     分身は倒しても奪えず・お金も無く・Wave の撃破数に数えない。本体が倒れると消える
 //   Lv3：時間+30%　Lv5：分身・写しが1つ増える
 //   【仮】写しは攻撃を受けない（時間で消える）。「一撃で消える写し」は、写しに当たり判定を付ける時に足す
+//   ★ 2026-11-14 作り直し（docs/CHAPTER2_SKILL_REDESIGN.md §10 型A）：幻影が付くのは装備の枠の先頭から 3/5/8/10/13 本（1 本に 1 つまで）。強さは元の 4 割。10/10/12/12/12 秒。
+//     MP 40〜34・CT 24〜23（幻影が消えてから）。Lv5 突進：消える時、幻影が 1 つずつ近い敵へ突っ込む。足元は金色の文字の輪（六芒星と替えた）。写しは 0.08 秒おきに 1 本ずつ出て、くるっと向きを変えて逆回り
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SplitImageSkill : SkillBase
 {
     protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
-    public override SkillChannel Channels => SkillChannel.Summon;   // ★ 2026-11-13 紋の経路
+    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Summon | SkillChannel.Duration | (currentLevel >= 5 ? SkillChannel.Damage : SkillChannel.None);
+    static readonly int[] Count = { 3, 5, 8, 10, 13 };
+    static readonly float[] Dur2 = { 10f, 10f, 12f, 12f, 12f };
+    static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Mirror;   // ★ 2026-10-28 ための演出
-    public override bool PlayerUsesDuration => true;   // 強化の画面に「持続」を出す
+    public override bool PlayerUsesDuration => false;
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.8f;
-    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Hex;
+    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;   // ★ 2026-11-14 六芒星（号令）と替えて文字の輪
     protected override Color SkillColor => color;
 
     [Header("=== 分身 ===")]
@@ -40,8 +45,8 @@ public class SplitImageSkill : SkillBase
     public float warnTime = 0.45f;
     [Tooltip("（前の作り）プレイヤーの分身1本あたりのダメージの倍率。2026-10-29 から使わない")]
     public float playerDamageScale = 0.6f;
-    [Tooltip("プレイヤーの武器の幻影の強さ（元の武器の何倍か。2026-10-29）")]
-    public float phantomScale = 0.5f;
+    [Tooltip("プレイヤーの武器の幻影の強さ（元の武器の何倍か。2026-11-14 0.5→0.4）")]
+    public float phantomScale = 0.4f;
     public Color color = new Color(0.95f, 0.9f, 0.45f, 0.85f);
     [Tooltip("敵が使う時に呼ぶ分身（敵の Prefab）。入っていれば、光の写しの代わりにこの敵を1体ずつ呼ぶ（いる間は呼ばない）")]
     public GameObject[] enemyClonePrefabs;
@@ -73,9 +78,9 @@ public class SplitImageSkill : SkillBase
     protected override void OnActivate()
     {
         SkillLevelData lv = LevelData;
-        float d = duration * (lv != null ? lv.durationMultiplier : 1f) * (currentLevel >= 3 ? 1.3f : 1f) * Engrave.SummonLingerMul;   // ★ 2026-11-13 紋「居残り」
+        float d = (IsEnemyCast ? duration : Dur2[I(currentLevel)]) * Engrave.SummonLingerMul;   // ★ 2026-11-13 紋「居残り」
         float damage = lv != null ? CalculateDamage(lv) : 12f;
-        int extra = currentLevel >= 5 ? 1 : 0;
+        int extra = 0;
 
         if (CallsClones) { StartCoroutine(CallClones()); return; }
 
@@ -88,10 +93,9 @@ public class SplitImageSkill : SkillBase
         }
         else if (caster is PlayerSkillCaster pc && pc.Player != null)
         {
-            // ★ 2026-10-29：プレイヤーが使うと、装備している武器それぞれの幻影が、その場に現れる。
-            //   幻影は元の武器と同じ動きをする武器で、強さは半分（phantomScale）、回る向きは元の武器と逆。時間がたつと消える
-            //   Lv5：いちばん前の武器の幻影がもう1つ（反対側から）
-            PlayerPhantoms(pc.Player, d, extra);
+            // ★ 2026-11-14：装備の枠の先頭から表の本数だけ、武器の幻影が 1 本ずつ現れる（強さ 4 割・逆回り）。CT は幻影が消えてから
+            HoldCooldown(d + 0.08f * Count[I(currentLevel)] + 0.5f);
+            StartCoroutine(PlayerPhantoms(pc.Player, d, damage));
             return;
         }
         if (sprites.Count == 0) return;
@@ -176,29 +180,45 @@ public class SplitImageSkill : SkillBase
             }
     }
 
-    // ━━━ プレイヤー：武器の幻影（2026-10-29）━━━
-    void PlayerPhantoms(PlayerController player, float d, int extra)
+    // ━━━ プレイヤー：武器の幻影（2026-10-29。2026-11-14 作り直し §10）━━━
+    IEnumerator PlayerPhantoms(PlayerController player, float d, float dashDamage)
     {
         WeaponSlotManager slots = WeaponSlotManager.Instance;
-        if (slots == null) return;
+        if (slots == null) yield break;
+        // 装備の枠の先頭から順（ActiveWeapons の順）。1 本に幻影は 1 つまで
         List<WeaponBase> originals = new List<WeaponBase>();
-        foreach (WeaponBase w in player.GetComponentsInChildren<WeaponBase>())
-            if (w != null && w.weaponData != null && !w.isPhantom && w.holdSource == null) originals.Add(w);
-        if (originals.Count == 0) return;
+        foreach (WeaponBase w in slots.ActiveWeapons)
+            if (w != null && w.weaponData != null && !w.isPhantom && w.holdSource == null && w.gameObject.activeInHierarchy) originals.Add(w);
+        int n = Mathf.Min(originals.Count, Count[I(currentLevel)] + Engrave.ExtraSummons);
+        if (n == 0) yield break;
 
         SkillFx.Burst(CasterPosition, 0.4f, 3f, color, 0.5f);
         SkillParticles.Burst(CasterPosition + Vector3.up * 0.3f, color, 30, 4f, 0.6f, 0.14f);
-        RallyGlow.Attach(player.transform, d, SkillFx.A(color, 0.7f), 1.6f);   // 続いている間、足元が光る
+        RallyGlow.Attach(player.transform, d, SkillFx.A(color, 0.7f), 1.6f);   // 続いている間、足元が光る（プレイヤーの周りの金の光の輪）
         Color tint = new Color(1f, 0.93f, 0.6f, 1f);
-        foreach (WeaponBase w in originals)
+        List<PhantomWeapon> phantoms = new List<PhantomWeapon>();
+        for (int i = 0; i < n; i++)
         {
+            WeaponBase w = originals[i];
+            if (w == null) continue;
             SkillFx.Beam(CasterPosition, w.transform.position, SkillFx.A(color, 0.6f), 0.3f, 0.12f);   // 本体から光が分かれる
-            slots.SpawnPhantom(w, phantomScale, d, tint);
+            WeaponBase p = slots.SpawnPhantom(w, phantomScale, d, tint);
+            if (p != null) { PhantomWeapon ph = p.GetComponent<PhantomWeapon>(); if (ph != null) phantoms.Add(ph); }
+            yield return new WaitForSeconds(0.08f);
         }
-        for (int i = 0; i < extra; i++)
+        if (currentLevel < 5) yield break;
+        // Lv5 突進：最後の 1 秒で幻影が止まって近い敵の方を向き、1 つずつ金色の尾を引いて突っ込む
+        yield return new WaitForSeconds(Mathf.Max(0f, d - 1f - 0.08f * n));
+        phantoms.RemoveAll(p => p == null);
+        foreach (PhantomWeapon ph in phantoms) ph.Hold();
+        for (int i = 0; i < phantoms.Count; i++)
         {
-            WeaponBase p = slots.SpawnPhantom(originals[0], phantomScale, d, tint);
-            if (p != null) p.startAngle = originals[0].CurrentAngle + 180f;
+            PhantomWeapon ph = phantoms[i];
+            if (ph == null) continue;
+            Transform t = SkillTargeting.NearestOpponent(caster, ph.transform.position, 12f);
+            Component target = t != null ? (Component)t.GetComponent<EnemyController>() : null;
+            ph.Dash(target, dashDamage, caster, 0.2f);
+            yield return new WaitForSeconds(0.08f);
         }
     }
 
@@ -219,7 +239,8 @@ public class SplitImageSkill : SkillBase
             // 1体目は左、2体目は右（それ以上は上）
             Vector3 off = i == 0 ? new Vector3(-side, 0.2f) : i == 1 ? new Vector3(side, 0.2f) : new Vector3(0f, side);
             Vector3 p = CasterPosition + off;
-            MagicCircleFx.Spawn(p, 1.5f, color, MagicCircleTextures.Style.Hex, 0.9f, unfold: 0.3f);
+            MagicCircleFx.Spawn(p, 1.5f, color, MagicCircleTextures.Style.Rune, 0.9f, unfold: 0.3f);
+            SkillFx.Beam(p, p + Vector3.up * 3f, SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 0.8f), 0.45f, 0.5f);   // ★ 2026-11-14 分身が現れる所に先に光の柱
             SkillParticles.Gather(p + Vector3.up * 0.3f, color, 0.9f, 0.35f);
             SkillFx.Beam(CasterPosition, p, SkillFx.A(color, 0.5f), 0.35f, 0.08f);   // 本体から光が分かれる
             yield return new WaitForSeconds(0.35f);
@@ -278,9 +299,11 @@ public class SplitImageSkill : SkillBase
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
-        o.Add(("幻影", "装備している武器それぞれ" + (level >= 5 ? "＋1" : "")));
+        o.Add(("幻影", $"装備の先頭から{Count[I(level)]}本の武器に（1本に1つ）"));
         o.Add(("強さ", "元の武器の" + Pct(phantomScale)));
         o.Add(("回り方", "元の武器と逆回り"));
-        o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
+        o.Add(("時間", Sec(Dur2[I(level)])));
+        if (level >= 5) o.Add(("突進", "消える時、幻影が 1 つずつ近い敵へ突っ込む"));
+        o.Add(("CT", "幻影が消えてから"));
     }
 }

@@ -210,13 +210,14 @@ public static class Chapter2SkillsMenu
             baseDamage = new float[] { 4.7f, 5.6f, 5.6f, 6.6f, 6.6f }, attackRef = new float[] { 0.18f, 0.22f, 0.22f, 0.25f, 0.25f },
             enemies = new[] { "エルフの鷹匠" }, enemyCooldown = 12, firstUse = 2 },
         new Def { type = SkillType.SplitImage, file = "SplitImage", name = "分身", component = typeof(SplitImageSkill),
-            description = "しばらくの間、装備している武器それぞれの幻影が現れる。幻影は元の武器の半分の強さで、元の武器と逆回りに回って戦う（王子が使うと、剣の分身を呼ぶ）",
+            description = "装備の先頭から数本の武器に金色の幻影が現れ、元の 4 割の強さで逆回りに回って戦う。Lv5 は消える時に幻影が敵へ突っ込む（王子が使うと、剣の分身を呼ぶ）",
             setup = s => { SplitImageSkill si = (SplitImageSkill)s;   // ★ 2026-10-29 王子は戦いの途中（HPが75%を切ったら）で、剣の分身を呼ぶ
                            si.enemyClonePrefabs = new[] {
                                AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{Chapter2SetupMenu.PrinceSwordImage}.prefab") };
                            si.enemyCallBelowHP = 0.75f; si.duration = 12f; },   // 2026-11-14 8→12 秒（荒熊・号令との差。幻影は逆回り）
-            rarity = 3, cost = 16, cooldown = Same(24), mp = Mp(40),
-            baseDamage = Up(10, 18), attackRef = Up(0.35f, 0.6f), duration = Up(1, 1.2f),
+            // ★ 2026-11-14 §10：幻影は先頭から 3/5/8/10/13 本・強さ 4 割・10〜12 秒（表はクラス）。Lv5 突進のダメージは baseDamage/attackRef
+            rarity = 3, cost = 16, cooldown = new float[] { 24, 24, 24, 23, 23 }, mp = new[] { 40, 37, 37, 34, 34 },
+            baseDamage = new float[] { 10, 12, 12, 14, 14 }, attackRef = new float[] { 0.35f, 0.4f, 0.4f, 0.5f, 0.5f },
             enemies = new[] { "エルフの王子の分身" }, enemyCooldown = 14, firstUse = 3, steal = 0.15f },
 
         // ─── 2026-10-29 足した物 ───
