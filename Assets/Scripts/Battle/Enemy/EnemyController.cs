@@ -203,6 +203,12 @@ public class EnemyController : MonoBehaviour
     [Header("=== 初めて倒した時の確定ドロップ（2026-10-28）===")]
     [Tooltip("この敵を初めて倒した時は、持っている武器を必ず奪える（まだ持っていない物だけ）。2章の属性のチュートリアルの敵など")]
     public bool guaranteedFirstWeapon;
+    // ★ 2026-11-15：持っている武器とは別に、必ず落とす武器（プレイヤー用のデータ）。まだ持っていない間だけ落とす。
+    //   2章1ステージの障壁番が若枝の杖（魔法の守り）を落とす
+    [Tooltip("まだ持っていない間、倒すと必ず落とす武器（プレイヤー用のデータ。持っている武器とは別）")]
+    public WeaponData guaranteedFirstDrop;
+    [Tooltip("この案内（TutorialProgress の ID）が済んだら、もう必ずは落とさない。空なら初めて倒した時だけ")]
+    public string guaranteedFirstDropDoneId;
 
     [Header("=== 身に付けているアクセサリ（2026-10-28）===")]
     [Tooltip("倒した時に奪えることがあるアクセサリ（1つ）。魔物使いの角など")]
@@ -900,6 +906,14 @@ public class EnemyController : MonoBehaviour
             }
             results.Add(r);
         }
+
+        // ★ 2026-11-15：必ず落とす武器（まだ持っていない間だけ。負けて持ち帰れなかった時は、次も落とす）
+        if (!chapter0 && guaranteedFirstDrop != null && !RetiredContent.IsRetired(guaranteedFirstDrop) &&
+            IsNewItem(guaranteedFirstDrop, null) &&
+            (string.IsNullOrEmpty(guaranteedFirstDropDoneId)
+                ? EncyclopediaProgress.GetKills(EncyclopediaDatabase.GetEnemyId(gameObject)) <= 1
+                : !TutorialProgress.IsCompleted(guaranteedFirstDropDoneId)))
+            results.Add(new StealResult { weapon = guaranteedFirstDrop, success = true });
 
         // ★ ボス・中ボスを初めて倒した時：スキルが無く、何も奪えていなければ、持っていた武器を1つ必ず
         if (firstBossKill && !results.Exists(r => r.success))

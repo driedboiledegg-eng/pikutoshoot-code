@@ -71,6 +71,7 @@ public static class Chapter2SetupMenu
             if (prefab == null) { Debug.LogError($"2章の敵が見つかりません：{name}（Wave は作り直していません）"); return; }
             e[key] = prefab;
         }
+        MagicGuardDropOnPrefab();   // ★ 2026-11-15 障壁番が若枝の杖を必ず落とすように（Prefab の値）
         rebuildWaves = true;
         wavesOnly = true;
         try
@@ -274,7 +275,7 @@ public static class Chapter2SetupMenu
             obj => obj.GetComponent<EnemyController>().guaranteedFirstWeapon = false);
         GameObject shieldBearer = Elf("エルフの盾持ち", "elf_swordsman", "Profile_ElfShieldBearer", EnemyClass.C, 60f, 0.7f, 8f, 12, EnemyMovementType.Straight, null, eCrudeShield);
         GameObject barrierKeeper = Elf("エルフの障壁番", "elf_healer", "Profile_ElfBarrierKeeper", EnemyClass.C, 55f, 0.65f, 7f, 14, EnemyMovementType.Straight, null, eWard,
-            obj => obj.GetComponent<EnemyController>().guaranteedFirstWeapon = true);
+            obj => MagicGuardDrop(obj.GetComponent<EnemyController>()));
         GameObject mage = Elf("エルフの魔術師", "elf_mage", "Profile_ElfMage", EnemyClass.C, 45f, 0.6f, 8f, 14, EnemyMovementType.KeepDistance, null, null);
         GameObject sorcerer = Elf("エルフの魔導士", "elf_sorcerer", "Profile_ElfSorcerer", EnemyClass.C, 60f, 0.55f, 10f, 18, EnemyMovementType.KeepDistance, eStaff, null);
         GameObject falconer = Elf("エルフの鷹匠", "elf_falconer", "Profile_ElfFalconer", EnemyClass.C, 45f, 0.6f, 7f, 14, EnemyMovementType.KeepDistance, null, null);
@@ -501,6 +502,29 @@ public static class Chapter2SetupMenu
         PrefabUtility.UnloadPrefabContents(root);
     }
 
+    // ★ 2026-11-15：障壁番は、まだ持っていない間、若枝の杖（魔法の守り）を必ず落とす。
+    //   持っている武器（葉守りの短剣）とは別に落とす。ホームの案内（Chapter2HomeTutorial）が済んだら、もう必ずは落とさない
+    const string MagicGuardWeapon = "Assets/Resources/WeaponData/Chapter2/P2_SaplingStaff.asset";
+    static void MagicGuardDrop(EnemyController ec)
+    {
+        if (ec == null) return;
+        WeaponData staff = AssetDatabase.LoadAssetAtPath<WeaponData>(MagicGuardWeapon);
+        if (staff == null) { Debug.LogError($"2章：若枝の杖が見つかりません：{MagicGuardWeapon}"); return; }
+        ec.guaranteedFirstWeapon = false;
+        ec.guaranteedFirstDrop = staff;
+        ec.guaranteedFirstDropDoneId = Chapter2HomeTutorial.Id;
+    }
+
+    static void MagicGuardDropOnPrefab()
+    {
+        string path = $"{EnemyFolder}/エルフの障壁番.prefab";
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) return;
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        MagicGuardDrop(root.GetComponent<EnemyController>());
+        PrefabUtility.SaveAsPrefabAsset(root, path);
+        PrefabUtility.UnloadPrefabContents(root);
+    }
+
     static void Big(GameObject obj, float radius)
     {
         CircleCollider2D col = obj.GetComponent<CircleCollider2D>();
@@ -598,10 +622,10 @@ public static class Chapter2SetupMenu
         {
             Stage(1, "森の外の草原", "エルフの森の手前に広がる草原。見慣れた槍や弓を持ったエルフが見張っている。", "ch2_meadow", gMeadow, oMeadow, new Vector2(0.20f, 0.38f), 2.6f, 1.6f, st =>
             {
-                Wave(st, "草原", 2.4f, 0.45f, (P("fox"), 3), (P("rabbit"), 2), (people, 3));
+                // ★ 2026-11-15：障壁番を最初の Wave の先頭に（必ず倒せるように）。まだ持っていない間、若枝の杖（魔法の守り）を必ず落とす
+                Wave(st, "草原", 2.4f, 0.45f, (P("barrier"), 1), (P("fox"), 3), (P("rabbit"), 2), (people, 3));
                 Wave(st, "見張り", 2.3f, 0.5f, (P("archer"), 2), (P("spear"), 2), (P("fox"), 2), (P("rabbit"), 1));
-                // ★ 2026-10-29：障壁番（葉守りの短剣）を初めて倒すと、必ず奪える
-                Wave(st, "石碑のそば", 2.2f, 0.5f, (P("apprentice"), 1), (P("barrier"), 1), (P("archer"), 2), (P("spear"), 1), (people, 3));
+                Wave(st, "石碑のそば", 2.2f, 0.5f, (P("apprentice"), 1), (P("archer"), 2), (P("spear"), 2), (people, 3));
             }, st => Piece(st, $"{meadow}/c2_meadow_standing_stone_00.png", 1.8f, 3.0f)),
             Stage(2, "花の丘", "花の咲く丘。盾を持ったエルフが道をふさぎ、見習い術士が魔法の弾を撃ってくる。", "ch2_flower_hill", gMeadow, oMeadow, new Vector2(0.38f, 0.30f), 2.7f, 1.63f, st =>
             {
