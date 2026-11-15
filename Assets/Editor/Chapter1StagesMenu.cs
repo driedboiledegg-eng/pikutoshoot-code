@@ -394,7 +394,7 @@ public static class Chapter1StagesMenu
     // ★ 2026-11-14 敵は書いた順に出る（A×3, B×2 → A,A,A,B,B）ので、同じ種類が固まらないよう種類を回しながら並べ直す
     //   武器もスキルも持たない敵（名もなき民）は 3 体の組で出る（EnemySpawner の PackSize）ので 3 体ずつ、ほかは 1 体ずつ取る。
     //   先頭の敵（ボス）は先頭のまま。StageData の一覧（FillEnemyList）は名前でまとめるので、同じ敵が何度出てきてもよい
-    static (GameObject, int)[] Mix(params (GameObject prefab, int count)[] entries)
+    internal static (GameObject, int)[] Mix(params (GameObject prefab, int count)[] entries)
     {
         List<(GameObject, int)> result = new List<(GameObject, int)>();
         int[] left = new int[entries.Length];
