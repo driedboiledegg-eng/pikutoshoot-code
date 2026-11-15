@@ -178,7 +178,7 @@ public static class BulkUpgrade
 
     static void Remove(InventoryManager inv, object o)
     {
-        if (o is InventoryItem w) inv.WeaponInventory.Remove(w);
+        if (o is InventoryItem w) { inv.WeaponInventory.Remove(w); Engravings.Salvage(w); }   // ★ 2026-11-15 武器の材料の刻印もカケラに（抜けていた）
         else if (o is SkillInventoryItem s) { inv.SkillInventory.Remove(s); SkillEngravings.Salvage(s); }   // ★ 2026-11-13
         else if (o is AccessoryInventoryItem a) inv.AccessoryInventory.Remove(a);
     }

@@ -68,6 +68,11 @@ public class SaveData
     // ★ 2026-11-13 スキルの紋のカケラ
     public List<int> skillEngraveFragTypes = new List<int>();
     public List<int> skillEngraveFragCounts = new List<int>();
+    // ★ 2026-11-15 カケラは共通の素材に（上の「種類ごと」の欄は前のセーブを読む時だけ使う）。known＝手に入れた事のある刻印・紋
+    public int engraveShards;
+    public List<int> engraveKnown = new List<int>();
+    public int skillEngraveShards;
+    public List<int> skillEngraveKnown = new List<int>();
 }
 
 // 武器1つ分のセーブデータ

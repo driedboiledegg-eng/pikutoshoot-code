@@ -6,7 +6,7 @@ using UnityEngine;
 // ★ 2章：刻印の説明（2026-11-01。Engravings）
 //   2章の2ステージ目をクリアしてホームに戻った時、一度だけ。強化が開いていること
 //   ①カード：刻印の仕組み（1本ずつ違う・メインとサブ・カケラで付け替え）
-//   ②装備している武器を1本選び、そのサブの枠（無ければメイン）に付けられる刻印のカケラを5個渡す
+//   ②装備している武器を1本選び、そのサブの枠（無ければメイン）に付けられる刻印を 1 つ選べるようにして、要る数のカケラを渡す
 //     （今のメインと共鳴する物があればそれ）。★ 2026-11-01 枠が1つも開いていない武器しか無ければ、
 //     その武器を Lv2 まで上げる分の枠を開けて渡す（案内のための特別。メインが開く）
 //   ここから刻印の付け替えが使えるようになる（Engravings.SwapUnlocked）
@@ -71,8 +71,10 @@ public class EngraveTutorial : MonoBehaviour
         int slot = Engravings.IsOpen(target, Engravings.SubFirst) ? Engravings.SubFirst : Engravings.IsOpen(target, Engravings.MainSlot) ? Engravings.MainSlot : Engravings.UtilSlot;
         UniqueEffectType type = PickType(target, slot);
         if (type == UniqueEffectType.None) { Destroy(gameObject); yield break; }
-        int give = Mathf.Max(0, Engravings.FragmentsToSet - Engravings.FragmentCount(type));
-        if (give > 0) Engravings.AddFragments(type, give);
+        // ★ 2026-11-15 カケラは共通の素材。案内の刻印は「手に入れた事がある」に入れて、その枠に要る数まで渡す
+        Engravings.Learn(type);
+        int give = Mathf.Max(0, Engravings.CostFor(slot) - Engravings.Shards);
+        if (give > 0) Engravings.AddShards(give);
 
         TutorialProgress.MarkCompleted(Id);   // 先に印を付ける（途中で画面が変わっても、もう一度出て邪魔をしない）
         Save();
@@ -81,11 +83,11 @@ public class EngraveTutorial : MonoBehaviour
 
         WeaponData data = target.weaponData;
         Sprite icon = data.iconSprite != null ? data.iconSprite : data.weaponSprite;
-        string got = give > 0 ? $"\n「{Engravings.Name(type)}」のカケラが{give}個手に入った。" : "";
+        string got = give > 0 ? $"\n刻印のカケラが{give}個手に入った。" : "";
         yield return HomeTutorial.Card("刻印の付け替えが使えるようになった",
             "武器の刻印は、強化すると開く枠にランダムで付く。同じ武器でも1本ずつ違う。\n" +
             "メインの枠は100%、サブの枠は60%の効き目。\n" +
-            "刻印の付いた武器を分解すると「カケラ」が手に入り、同じ物5個で好きな枠に付け替えられる。" + got, icon);
+            $"刻印の付いた武器を分解すると「カケラ」が手に入る。カケラを集めると、手に入れた事のある刻印を好きな枠に付け替えられる（サブ{Engravings.SubCost}・便利{Engravings.UtilCost}・メイン{Engravings.MainCost}個）。" + got, icon);
 
         // 強化を開く
         RectTransform nav = NavButton("StrengthenButton");

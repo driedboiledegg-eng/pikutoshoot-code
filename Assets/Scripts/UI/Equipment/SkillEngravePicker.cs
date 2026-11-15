@@ -75,7 +75,7 @@ public class SkillEngravePicker : MonoBehaviour
         nowLabel.enableAutoSizing = true; nowLabel.fontSizeMin = 16f; nowLabel.fontSizeMax = 24f;
         UITheme.PlaceTopLeft(nowLabel.rectTransform, 32f, 90f, 900f, 40f);
         string kind = slot == SkillEngravings.MainSlot ? "。型は効き方を変える" : slot == SkillEngravings.UtilSlot ? "。便利は使い勝手を変える" : "。補は数値を伸ばす";
-        TextMeshProUGUI rule = DetailKit.Text(c, $"同じ紋のカケラ {SkillEngravings.FragmentsToSet} 個で付けられる。カケラはスキルの分解・限界突破の材料で手に入る" + kind, 22f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Rule");
+        TextMeshProUGUI rule = DetailKit.Text(c, $"カケラ {SkillEngravings.CostFor(slot)} 個で付けられる（持っている数 {SkillEngravings.Shards}）。選べるのは手に入れた事のある紋だけ。カケラはスキルの分解・限界突破の材料で手に入る" + kind, 22f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Rule");
         rule.textWrappingMode = TextWrappingModes.Normal;
         UITheme.PlaceTopLeft(rule.rectTransform, 32f, 132f, 900f, 60f);
 
@@ -118,9 +118,10 @@ public class SkillEngravePicker : MonoBehaviour
     {
         for (int i = list.childCount - 1; i >= 0; i--) Destroy(list.GetChild(i).gameObject);
         List<SkillEngraveType> pool = SkillEngravings.PoolFor(item.skillData, slot);
+        SkillEngravings.LearnOwned();   // ★ 2026-11-15 手に入れた事のある物を先に
         pool.Sort((a, b) =>
         {
-            int c = SkillEngravings.FragmentCount(b).CompareTo(SkillEngravings.FragmentCount(a));
+            int c = (SkillEngravings.IsKnown(b) ? 1 : 0).CompareTo(SkillEngravings.IsKnown(a) ? 1 : 0);
             if (c == 0) c = (ResonanceFor(b) != null ? 1 : 0).CompareTo(ResonanceFor(a) != null ? 1 : 0);
             return c;
         });
@@ -145,8 +146,10 @@ public class SkillEngravePicker : MonoBehaviour
 
     void BuildRow(SkillEngraveType t)
     {
-        int have = SkillEngravings.FragmentCount(t);
-        bool enough = have >= SkillEngravings.FragmentsToSet;
+        // ★ 2026-11-15 カケラは共通。まだ手に入れた事のない紋は「？？？」で、選べない
+        int cost = SkillEngravings.CostFor(slot);
+        bool knownType = SkillEngravings.IsKnown(t);
+        bool enough = knownType && SkillEngravings.Shards >= cost;
         bool isNow = SkillEngravings.At(item, slot) == t;
         Image row = DetailKit.Tile(list, enough ? DetailKit.TileStyle.Parchment : DetailKit.TileStyle.Cream, "Row_" + t);
         DetailKit.Height(row, RowH);
@@ -159,29 +162,29 @@ public class SkillEngravePicker : MonoBehaviour
         else { disc.sprite = GeneratedSprites.Circle; disc.color = new Color(0.93f, 0.86f, 0.72f); }
         disc.raycastTarget = false;
         UITheme.PlaceTopLeft(disc.rectTransform, 16f, 14f, 90f, 90f);
-        Sprite seal = SkillEngravings.Seal(t);   // ★ 2026-11-14 紋の絵（無ければ頭文字）
+        Sprite seal = knownType ? SkillEngravings.Seal(t) : null;   // ★ 2026-11-14 紋の絵（無ければ頭文字）
         if (seal != null)
         {
             disc.sprite = seal; disc.color = Color.white; disc.preserveAspect = true;
         }
         else
         {
-            TextMeshProUGUI mark = DetailKit.Text(disc.rectTransform, SkillEngravings.Name(t).Substring(0, 1), 36f, DetailKit.Ink, TextAlignmentOptions.Center, true, "Mark");
+            TextMeshProUGUI mark = DetailKit.Text(disc.rectTransform, knownType ? SkillEngravings.Name(t).Substring(0, 1) : "？", 36f, DetailKit.Ink, TextAlignmentOptions.Center, true, "Mark");
             UITheme.Stretch(mark.rectTransform);
         }
 
-        TextMeshProUGUI n = DetailKit.Text(r, $"<b>{SkillEngravings.Name(t)}</b>", 28f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, false, "Name");
+        TextMeshProUGUI n = DetailKit.Text(r, knownType ? $"<b>{SkillEngravings.Name(t)}</b>" : "<b>？？？</b>", 28f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, false, "Name");
         UITheme.PlaceTopLeft(n.rectTransform, 122f, 12f, 560f, 40f);
-        TextMeshProUGUI d = DetailKit.Text(r, SkillEngravings.Desc(t), 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Desc");
+        TextMeshProUGUI d = DetailKit.Text(r, knownType ? SkillEngravings.Desc(t) : "まだ手に入れた事のない紋。この紋が付いたスキルを手に入れると選べる", 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Desc");
         d.enableAutoSizing = true; d.fontSizeMin = 14f; d.fontSizeMax = 22f;
         UITheme.PlaceTopLeft(d.rectTransform, 122f, 52f, 560f, 32f);
 
         float px = 122f;
-        SkillEngravings.Resonance res = ResonanceFor(t);
+        SkillEngravings.Resonance res = knownType ? ResonanceFor(t) : null;
         if (res != null) px = Tag(r, $"共鳴「{res.name}」{res.desc}", new Color(0.55f, 0.4f, 0.1f), px);
         if (isNow) Tag(r, "今の紋", new Color(0.42f, 0.36f, 0.32f), px);
 
-        TextMeshProUGUI count = DetailKit.Text(r, $"{have} / {SkillEngravings.FragmentsToSet}", 30f, enough ? DetailKit.Ink : DetailKit.Red, TextAlignmentOptions.MidlineRight, true, "Count");
+        TextMeshProUGUI count = DetailKit.Text(r, knownType ? $"{cost}" : "—", 30f, enough ? DetailKit.Ink : DetailKit.Red, TextAlignmentOptions.MidlineRight, true, "Count");
         RectTransform cr = count.rectTransform;
         cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f); cr.pivot = new Vector2(1f, 1f);
         cr.anchoredPosition = new Vector2(-190f, -14f); cr.sizeDelta = new Vector2(160f, 44f);
@@ -212,7 +215,7 @@ public class SkillEngravePicker : MonoBehaviour
     {
         if (!SkillEngravings.SetFromFragments(item, slot, t))
         {
-            message.text = "カケラが足りない";
+            message.text = "カケラが足りないか、まだ手に入れた事のない物";
             return;
         }
         if (SaveManager.Instance != null) SaveManager.Instance.Save();

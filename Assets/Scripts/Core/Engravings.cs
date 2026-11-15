@@ -21,7 +21,9 @@ public static class Engravings
     public const int SaveVersion = 2;       // InventoryItem.engraveVer（1＝メイン1＋サブ3の並び、2＝今の並び）
     public const float SubRate = 0.6f;      // サブの枠の効き目
     public const float FavoriteRate = 1.5f; // 得意な刻印をメインに付けた時
-    public const int FragmentsToSet = 5;    // 付け替えに要るカケラ
+    // ★ 2026-11-15 カケラは共通の素材（種類ごとではない）。付け替えに要る数は枠で違う。付けられるのは一度でも手に入れた事のある刻印だけ
+    public const int MainCost = 30, UtilCost = 15, SubCost = 10;
+    public static int CostFor(int slot) => slot == MainSlot ? MainCost : slot == UtilSlot ? UtilCost : SubCost;
 
     public enum SlotKind { Main, Utility, Sub }
     public static SlotKind KindOf(int slot) => slot == MainSlot ? SlotKind.Main : slot == UtilSlot ? SlotKind.Utility : SlotKind.Sub;
@@ -481,7 +483,7 @@ public static class Engravings
             if (e == null || e.effectType == UniqueEffectType.None) continue;
             UniqueEffectType t = Replacement(e.effectType);
             UniqueEffect c = IsRetired(e.effectType) ? Default(t) : Copy(e);
-            if (!Place(item, c)) AddFragments(t, 1);
+            if (!Place(item, c)) { Learn(t); AddShards(1); }
         }
         item.engraveVer = SaveVersion;
         FillOpenSlots(item);
@@ -504,23 +506,47 @@ public static class Engravings
     }
 
     // ━━━ カケラ ━━━
-    static readonly Dictionary<UniqueEffectType, int> fragments = new Dictionary<UniqueEffectType, int>();
+    // ★ 2026-11-15 共通の素材にした（前は刻印の種類ごとに数えていて、サブの刻印がほとんど集まらなかった）。
+    //   ・分解・材料：付いていた刻印 1 つにつき 1 個（種類は関係ない）
+    //   ・付け替え：サブ 10・便利 15・メイン 30 個。前に付いていた刻印は 1 個になって戻る
+    //   ・付けられるのは「手に入れた事のある刻印」だけ（持っている武器に付いている物・付いていた物。known）
+    static int shards;
+    static readonly HashSet<UniqueEffectType> known = new HashSet<UniqueEffectType>();
     public static System.Action OnFragmentsChanged;
 
-    public static int FragmentCount(UniqueEffectType t) => fragments.TryGetValue(t, out int n) ? n : 0;
-    public static IEnumerable<KeyValuePair<UniqueEffectType, int>> AllFragments => fragments;
-    public static int TotalFragments { get { int n = 0; foreach (var kv in fragments) n += kv.Value; return n; } }
+    public static int Shards => shards;
+    public static int TotalFragments => shards;
 
-    public static void AddFragments(UniqueEffectType t, int n)
+    public static void AddShards(int n)
     {
-        t = Replacement(t);
-        if (t == UniqueEffectType.None || n == 0) return;
-        fragments[t] = Mathf.Max(0, FragmentCount(t) + n);
-        if (fragments[t] == 0) fragments.Remove(t);
+        if (n == 0) return;
+        shards = Mathf.Max(0, shards + n);
         OnFragmentsChanged?.Invoke();
     }
 
-    // 武器を分解・材料にした時：付いている刻印1つにつき、そのカケラ1個。もらった数を返す（種類ごと）
+    public static void Learn(UniqueEffectType t)
+    {
+        t = Replacement(t);
+        if (t != UniqueEffectType.None) known.Add(t);
+    }
+
+    public static void Learn(InventoryItem item)
+    {
+        if (item?.engravings == null) return;
+        foreach (UniqueEffect e in item.engravings) if (e != null) Learn(e.effectType);
+    }
+
+    // 今持っている武器に付いている刻印を「手に入れた事がある」に入れる（付け替えの一覧を出す前に呼ぶ）
+    public static void LearnOwned()
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null) return;
+        foreach (InventoryItem i in inv.WeaponInventory) Learn(i);
+    }
+
+    public static bool IsKnown(UniqueEffectType t) => known.Contains(Replacement(t));
+
+    // 武器を分解・材料にした時：付いている刻印1つにつきカケラ1個。もらった数を返す（種類ごと。今は合計だけ使う）
     public static Dictionary<UniqueEffectType, int> Salvage(InventoryItem item)
     {
         Dictionary<UniqueEffectType, int> got = new Dictionary<UniqueEffectType, int>();
@@ -530,7 +556,8 @@ public static class Engravings
             if (e == null || e.effectType == UniqueEffectType.None) continue;
             UniqueEffectType t = Replacement(e.effectType);
             got[t] = (got.TryGetValue(t, out int n) ? n : 0) + 1;
-            AddFragments(t, 1);
+            Learn(t);
+            AddShards(1);
         }
         return got;
     }
@@ -538,9 +565,9 @@ public static class Engravings
     public static string SalvageText(Dictionary<UniqueEffectType, int> got)
     {
         if (got == null || got.Count == 0) return "";
-        List<string> parts = new List<string>();
-        foreach (var kv in got) parts.Add($"{Name(kv.Key)}×{kv.Value}");
-        return "刻印のカケラ " + string.Join("・", parts);
+        int total = 0;
+        foreach (var kv in got) total += kv.Value;
+        return $"刻印のカケラ +{total}";
     }
 
     // カケラで付け替える。前に付いていた刻印はカケラ1個になって戻る
@@ -548,35 +575,46 @@ public static class Engravings
     {
         if (!SwapUnlocked) return false;
         if (item == null || !IsOpen(item, slot) || !Allowed(item.weaponData, slot, t)) return false;
-        if (FragmentCount(t) < FragmentsToSet) return false;
-        AddFragments(t, -FragmentsToSet);
+        Learn(item);
+        if (!IsKnown(t) || shards < CostFor(slot)) return false;
+        AddShards(-CostFor(slot));
         UniqueEffect old = item.engravings[slot];
-        if (old != null && old.effectType != UniqueEffectType.None) AddFragments(old.effectType, 1);
+        if (old != null && old.effectType != UniqueEffectType.None) AddShards(1);
         item.engravings[slot] = Default(t);
         Sound.Play(Sound.UiUpgrade);
         return true;
     }
 
-    public static void GetFragmentLists(out List<int> types, out List<int> counts)
+    // セーブ：共通のカケラの数と、手に入れた事のある刻印。前の「種類ごとのカケラ」の欄は空にする
+    public static void WriteSave(SaveData data)
     {
-        types = new List<int>(); counts = new List<int>();
-        foreach (var kv in fragments) { types.Add((int)kv.Key); counts.Add(kv.Value); }
+        data.engraveShards = shards;
+        data.engraveKnown = new List<int>();
+        foreach (UniqueEffectType t in known) data.engraveKnown.Add((int)t);
+        data.engraveFragTypes = new List<int>();
+        data.engraveFragCounts = new List<int>();
     }
 
-    public static void RestoreFragments(List<int> types, List<int> counts)
+    // 読み込み：前のセーブの種類ごとのカケラは、合計の数をそのまま共通のカケラにして、その種類は「手に入れた事がある」に入れる
+    public static void ReadSave(SaveData data)
     {
-        fragments.Clear();
-        if (types == null || counts == null) return;
-        for (int i = 0; i < types.Count && i < counts.Count; i++)
+        shards = 0; known.Clear();
+        if (data != null)
         {
-            if (counts[i] <= 0) continue;
-            UniqueEffectType t = Replacement((UniqueEffectType)types[i]);   // 引退した物のカケラは近い物に
-            fragments[t] = FragmentCount(t) + counts[i];
+            shards = Mathf.Max(0, data.engraveShards);
+            if (data.engraveKnown != null) foreach (int t in data.engraveKnown) Learn((UniqueEffectType)t);
+            if (data.engraveFragTypes != null && data.engraveFragCounts != null)
+                for (int i = 0; i < data.engraveFragTypes.Count && i < data.engraveFragCounts.Count; i++)
+                {
+                    if (data.engraveFragCounts[i] <= 0) continue;
+                    shards += data.engraveFragCounts[i];
+                    Learn((UniqueEffectType)data.engraveFragTypes[i]);
+                }
         }
         OnFragmentsChanged?.Invoke();
     }
 
-    public static void ClearFragments() { fragments.Clear(); OnFragmentsChanged?.Invoke(); }
+    public static void ClearFragments() { shards = 0; known.Clear(); OnFragmentsChanged?.Invoke(); }
 
     // ━━━ 共鳴（メイン × 便利、メイン × サブ）━━━
     public class Resonance

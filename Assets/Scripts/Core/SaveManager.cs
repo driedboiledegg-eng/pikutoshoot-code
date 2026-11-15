@@ -185,8 +185,8 @@ void LoadDebugAccessories()
         data.storyTutorialDone = StoryProgress.TutorialDone;
         data.storySeenBossDialogues = StoryProgress.GetSeenBossDialogues();
         data.storyFlags = StoryProgress.GetFlags();
-        Engravings.GetFragmentLists(out data.engraveFragTypes, out data.engraveFragCounts);   // ★ 2026-11-01 刻印のカケラ
-        SkillEngravings.GetFragmentLists(out data.skillEngraveFragTypes, out data.skillEngraveFragCounts);   // ★ 2026-11-13 紋のカケラ
+        Engravings.WriteSave(data);   // ★ 2026-11-01 刻印のカケラ
+        SkillEngravings.WriteSave(data);   // ★ 2026-11-13 紋のカケラ
         SlotLevels.GetLists(out data.slotLevelsWeapon, out data.slotLevelsSkill, out data.slotLevelsAccessory);   // ★ 2026-11-09 枠のレベル
 
         // スキルをセーブ
@@ -348,8 +348,8 @@ foreach (AccessoryInventoryItem item in
     // ★ データを一時保存しておく
     loadedData = data;
 
-    Engravings.RestoreFragments(data.engraveFragTypes, data.engraveFragCounts);   // ★ 2026-11-01 刻印のカケラ
-    SkillEngravings.RestoreFragments(data.skillEngraveFragTypes, data.skillEngraveFragCounts);   // ★ 2026-11-13 紋のカケラ
+    Engravings.ReadSave(data);   // ★ 2026-11-01 刻印のカケラ
+    SkillEngravings.ReadSave(data);   // ★ 2026-11-13 紋のカケラ
     SlotLevels.Restore(data.slotLevelsWeapon, data.slotLevelsSkill, data.slotLevelsAccessory);   // ★ 2026-11-09 枠のレベル
 
     // インベントリをロード

@@ -106,21 +106,22 @@ public class DebugPanel : MonoBehaviour
         UITheme.PlaceTopStretch((RectTransform)money.transform, 48f, y, 96f);
         y += 106f;
         // ★ 2026-11-01 刻印のカケラ（付け替えの確認用）
-        Button frag = NewButton(pr, "刻印のカケラ　全部の種類 +10", UITheme.PanelRaised, 26f, () =>
+        Button frag = NewButton(pr, "刻印のカケラ +100（全部の刻印を選べるように）", UITheme.PanelRaised, 26f, () =>
         {
-            foreach (UniqueEffectType t in System.Enum.GetValues(typeof(UniqueEffectType)))
-                if (t != UniqueEffectType.None) Engravings.AddFragments(t, 10);
+            foreach (UniqueEffectType t in System.Enum.GetValues(typeof(UniqueEffectType))) Engravings.Learn(t);
+            Engravings.AddShards(100);
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
-            Say("刻印のカケラを全部の種類に +10", true);
+            Say("刻印のカケラ +100。全部の刻印を選べるようにした", true);
         });
         UITheme.PlaceTopStretch((RectTransform)frag.transform, 48f, y, 80f);
         y += 90f;
         // ★ 2026-11-13 スキルの紋のカケラ
-        Button sfrag = NewButton(pr, "スキルの紋のカケラ　全部の種類 +10", UITheme.PanelRaised, 26f, () =>
+        Button sfrag = NewButton(pr, "紋のカケラ +100（全部の紋を選べるように）", UITheme.PanelRaised, 26f, () =>
         {
-            foreach (SkillEngraveType t in SkillEngravings.All) SkillEngravings.AddFragments(t, 10);
+            foreach (SkillEngraveType t in SkillEngravings.All) SkillEngravings.Learn(t);
+            SkillEngravings.AddShards(100);
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
-            Say("紋のカケラを全部の種類に +10", true);
+            Say("紋のカケラ +100。全部の紋を選べるようにした", true);
         });
         UITheme.PlaceTopStretch((RectTransform)sfrag.transform, 48f, y, 80f);
         y += 110f;

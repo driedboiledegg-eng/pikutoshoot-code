@@ -62,7 +62,9 @@ public static class SkillEngravings
 {
     public const int Slots = 4;
     public const int UtilSlot = 0, MainSlot = 1, SubFirst = 2;
-    public const int FragmentsToSet = 5;
+    // ★ 2026-11-15 カケラは共通の素材。付け替えに要る数は枠で違う（武器と同じ）。付けられるのは手に入れた事のある紋だけ
+    public const int MainCost = 30, UtilCost = 15, SubCost = 10;
+    public static int CostFor(int slot) => slot == MainSlot ? MainCost : slot == UtilSlot ? UtilCost : SubCost;
     public const float CostFloor = 0.6f;   // B：コストの下限（元の 6 割）
 
     public enum SlotKind { Utility, Main, Sub }
@@ -223,17 +225,32 @@ public static class SkillEngravings
     }
 
     // ━━━ カケラ ━━━
-    static readonly Dictionary<SkillEngraveType, int> fragments = new Dictionary<SkillEngraveType, int>();
+    // ★ 2026-11-15 共通の素材にした（武器の刻印と同じ決まり。Engravings.cs の「カケラ」）
+    static int shards;
+    static readonly HashSet<SkillEngraveType> known = new HashSet<SkillEngraveType>();
     public static System.Action OnFragmentsChanged;
-    public static int FragmentCount(SkillEngraveType t) => fragments.TryGetValue(t, out int n) ? n : 0;
-    public static int TotalFragments { get { int n = 0; foreach (var kv in fragments) n += kv.Value; return n; } }
-    public static void AddFragments(SkillEngraveType t, int n)
+    public static int Shards => shards;
+    public static int TotalFragments => shards;
+    public static void AddShards(int n)
     {
-        if (t == SkillEngraveType.None || n == 0) return;
-        fragments[t] = Mathf.Max(0, FragmentCount(t) + n);
-        if (fragments[t] == 0) fragments.Remove(t);
+        if (n == 0) return;
+        shards = Mathf.Max(0, shards + n);
         OnFragmentsChanged?.Invoke();
     }
+    public static void Learn(SkillEngraveType t) { if (t != SkillEngraveType.None) known.Add(t); }
+    public static void Learn(SkillInventoryItem item)
+    {
+        if (item?.engravings == null) return;
+        foreach (int e in item.engravings) if (e != 0) Learn((SkillEngraveType)e);
+    }
+    // 今持っているスキルに付いている紋を「手に入れた事がある」に入れる（付け替えの一覧を出す前に呼ぶ）
+    public static void LearnOwned()
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null) return;
+        foreach (SkillInventoryItem i in inv.SkillInventory) Learn(i);
+    }
+    public static bool IsKnown(SkillEngraveType t) => known.Contains(t);
     // スキルを分解・材料にした時：付いている紋 1 つにつきカケラ 1 個
     public static Dictionary<SkillEngraveType, int> Salvage(SkillInventoryItem item)
     {
@@ -243,7 +260,8 @@ public static class SkillEngravings
         {
             if (e == 0) continue;
             SkillEngraveType t = (SkillEngraveType)e;
-            AddFragments(t, 1);
+            Learn(t);
+            AddShards(1);
             got[t] = (got.TryGetValue(t, out int n) ? n : 0) + 1;
         }
         return got;
@@ -251,36 +269,50 @@ public static class SkillEngravings
     public static string SalvageText(Dictionary<SkillEngraveType, int> got)
     {
         if (got == null || got.Count == 0) return "";
-        List<string> parts = new List<string>();
-        foreach (var kv in got) parts.Add($"{Name(kv.Key)}のカケラ +{kv.Value}");
-        return string.Join("・", parts);
+        int total = 0;
+        foreach (var kv in got) total += kv.Value;
+        return $"紋のカケラ +{total}";
     }
     // カケラで付け替える。前に付いていた紋はカケラ 1 個になって戻る
     public static bool SetFromFragments(SkillInventoryItem item, int slot, SkillEngraveType t)
     {
         if (item == null || item.skillData == null || !IsOpen(item, slot) || !Allowed(item.skillData, slot, t)) return false;
-        if (FragmentCount(t) < FragmentsToSet) return false;
-        AddFragments(t, -FragmentsToSet);
         Normalize(item);
+        Learn(item);
+        if (!IsKnown(t) || shards < CostFor(slot)) return false;
+        AddShards(-CostFor(slot));
         SkillEngraveType old = (SkillEngraveType)item.engravings[slot];
-        if (old != SkillEngraveType.None) AddFragments(old, 1);
+        if (old != SkillEngraveType.None) AddShards(1);
         item.engravings[slot] = (int)t;
         return true;
     }
-    public static void GetFragmentLists(out List<int> types, out List<int> counts)
+    public static void WriteSave(SaveData data)
     {
-        types = new List<int>(); counts = new List<int>();
-        foreach (var kv in fragments) { types.Add((int)kv.Key); counts.Add(kv.Value); }
+        data.skillEngraveShards = shards;
+        data.skillEngraveKnown = new List<int>();
+        foreach (SkillEngraveType t in known) data.skillEngraveKnown.Add((int)t);
+        data.skillEngraveFragTypes = new List<int>();
+        data.skillEngraveFragCounts = new List<int>();
     }
-    public static void RestoreFragments(List<int> types, List<int> counts)
+    // 前のセーブの種類ごとのカケラは、合計の数をそのまま共通のカケラにする
+    public static void ReadSave(SaveData data)
     {
-        fragments.Clear();
-        if (types != null && counts != null)
-            for (int i = 0; i < types.Count && i < counts.Count; i++)
-                if (counts[i] > 0) fragments[(SkillEngraveType)types[i]] = counts[i];
+        shards = 0; known.Clear();
+        if (data != null)
+        {
+            shards = Mathf.Max(0, data.skillEngraveShards);
+            if (data.skillEngraveKnown != null) foreach (int t in data.skillEngraveKnown) Learn((SkillEngraveType)t);
+            if (data.skillEngraveFragTypes != null && data.skillEngraveFragCounts != null)
+                for (int i = 0; i < data.skillEngraveFragTypes.Count && i < data.skillEngraveFragCounts.Count; i++)
+                {
+                    if (data.skillEngraveFragCounts[i] <= 0) continue;
+                    shards += data.skillEngraveFragCounts[i];
+                    Learn((SkillEngraveType)data.skillEngraveFragTypes[i]);
+                }
+        }
         OnFragmentsChanged?.Invoke();
     }
-    public static void ClearFragments() { fragments.Clear(); OnFragmentsChanged?.Invoke(); }
+    public static void ClearFragments() { shards = 0; known.Clear(); OnFragmentsChanged?.Invoke(); }
 
     // ━━━ B：限界突破でコストが下がる ━━━
     public static int CostOf(SkillInventoryItem item)
