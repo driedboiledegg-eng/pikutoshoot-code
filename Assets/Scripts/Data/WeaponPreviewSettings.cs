@@ -23,7 +23,11 @@ public class WeaponPreviewSettings : ScriptableObject
     [Tooltip("プレビューの背景の色（地面の代わり）")]
     public Color backgroundColor = new Color(0.16f, 0.12f, 0.10f, 1f);
 
-    [Tooltip("一番大きな軌道の外側に取る余白（ユニット）")]
+    [Tooltip("プレビューに写す半径（ユニット）。どの武器を付けてもカメラをこの広さに固定して、プレイヤーの大きさを一定にする。\n" +
+             "これより大きな軌道の武器（4 以上は血の大砲くらい）を付けた時だけ、その軌道に合わせて広げる")]
+    public float fixedViewRadius = 3.5f;   // ★ 2026-11-15 武器ごとにズームが変わってプレイヤーの大きさが揺れていたのを固定
+
+    [Tooltip("軌道の外側に取る余白（ユニット）")]
     public float viewMargin = 0.7f;
 
     static WeaponPreviewSettings instance;

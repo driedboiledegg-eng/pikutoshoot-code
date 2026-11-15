@@ -210,17 +210,20 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
         return list;
     }
 
-    // 一番大きな軌道（ふだん・長押し）が、枠の中に収まるカメラの大きさ
+    // カメラの大きさ。ふだんは settings.fixedViewRadius に固定（武器を替えてもプレイヤーの大きさが変わらない）。
+    // それに収まらない大きな軌道（ふだん・長押し）の武器を付けた時だけ、その軌道が入るまで広げる。
+    // ★ 2026-11-15 以前は「装備中で一番大きな軌道」に毎回合わせていたので、武器ごとにプレイヤーの見える大きさが変わり、
+    //   戦闘の軌道と見比べにくかった
     float CameraSizeFor(List<WeaponBase> list)
     {
-        float radius = 1.2f;
+        WeaponPreviewSettings settings = WeaponPreviewSettings.Instance;
+        float radius = settings != null ? settings.fixedViewRadius : 3.5f;
         foreach (WeaponBase w in list)
         {
             WeaponData d = w != null ? w.weaponData : null;
             if (d == null) continue;
             radius = Mathf.Max(radius, d.defaultRadius, d.altRadius);
         }
-        WeaponPreviewSettings settings = WeaponPreviewSettings.Instance;
         float half = radius + (settings != null ? settings.viewMargin : 0.7f);
         float aspect = texture != null ? (float)texture.width / texture.height : 1f;
         return aspect < 1f ? half / aspect : half;
