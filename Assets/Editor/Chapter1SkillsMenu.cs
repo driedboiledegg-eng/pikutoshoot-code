@@ -59,7 +59,7 @@ public static class Chapter1SkillsMenu
             // ★ 2026-11-14 作り直し（§4-6 型A）：回復は最大HPの割合だけ（hpRef）。置く・範囲・付いてくるは無し。時間・軽減は PrayerLightSkill の表
             rarity = 2, cost = 12, cooldown = new float[] { 18, 18, 18, 17, 17 }, mp = new[] { 30, 27, 27, 24, 24 },
             hpRef = new float[] { 0.035f, 0.04f, 0.04f, 0.045f, 0.045f },
-            enemy = "聖職者", enemyCooldown = 11, rate = 0.9f, firstUse = 3, target = SkillTargetType.SmallArea },
+            enemy = "聖職者", enemyCooldown = 11, rate = 0.9f, firstUse = 3, target = SkillTargetType.SmallArea, steal = 0.6f },   // 2026-11-15 0.1→0.6（1 周で 3 体しか出ない。実際は ×0.5×0.6 で 18%）
 
         new Def { type = SkillType.Rally, file = "Rally", name = "号令", component = typeof(RallySkill),
             description = "号令で武器が速く・強くなる。Lv5 はかかっている間に敵を倒すたびに少し延びる",
@@ -72,7 +72,7 @@ public static class Chapter1SkillsMenu
             // ★ 2026-11-14 作り直し（§4-2 型A）：希少 1・コスト 11。小さな星 1 個のダメージ（狼の HP の 3〜4 割）。大きな星は StarFireSkill の表の倍率
             rarity = 1, cost = 11, cooldown = new float[] { 16, 16, 15, 15, 15 }, mp = new[] { 30, 27, 27, 24, 22 },
             baseDamage = new float[] { 9.5f, 11, 11, 12.5f, 12.5f }, attackRef = new float[] { 0.35f, 0.4f, 0.4f, 0.44f, 0.44f },   // 2026-11-14 弱体化（3〜4 割 → 2〜2.6 割。大きな星は 3 倍）
-            enemy = "占い師", enemyCooldown = 7, rate = 0.8f, firstUse = 3 },
+            enemy = "占い師", enemyCooldown = 7, rate = 0.8f, firstUse = 3, steal = 0.4f },   // 2026-11-15 0.1→0.4（1 周で 5 体しか出ない。実際は ×0.5×0.6 で 12%）
 
         new Def { type = SkillType.Howl, file = "Howl", name = "遠吠え", component = typeof(HowlSkill),
             description = "自動：敵が 3 体以上寄ると吠えて、周りの敵を長くすくませる。代わりに声の届かない外の敵が 3 秒速く寄ってくる",
