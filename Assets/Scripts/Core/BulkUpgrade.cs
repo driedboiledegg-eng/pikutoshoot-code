@@ -51,17 +51,17 @@ public static class BulkUpgrade
         if (kind < 0 || kind == 0)
         PlanKind(inv.WeaponInventory, i => i.weaponData, i => i.level,
             i => i.isEquipped, i => i.isFavorite || i.isLocked,
-            (i, lv) => { WeaponLevelData d = i.weaponData.GetLevelData(lv + 1); return d != null ? d.upgradeCost : 0; },
+            (i, lv) => { WeaponLevelData d = i.weaponData.GetLevelData(lv + 1); return d != null ? Synthesis.GoldFor(lv, (int)i.weaponData.rarity) : 0; },
             Synthesis.WeaponSkillCopyScale, LevelCaps.Weapon, ref gold, steps);
         if (kind < 0 || kind == 1)
         PlanKind(inv.SkillInventory, i => i.skillData, i => i.level,
             i => i.isEquipped, i => i.isFavorite || i.isLocked,
-            (i, lv) => { SkillLevelData d = i.skillData.GetLevelData(lv + 1); return d != null ? d.upgradeCost : 0; },
+            (i, lv) => { SkillLevelData d = i.skillData.GetLevelData(lv + 1); return d != null ? Synthesis.GoldFor(lv, i.skillData.rarity) : 0; },
             Synthesis.WeaponSkillCopyScale, LevelCaps.Skill, ref gold, steps);
         if (kind < 0 || kind == 2)
         PlanKind(inv.AccessoryInventory, i => i.accessoryData, i => i.level,
             i => i.isEquipped, i => i.isFavorite || i.isLocked,
-            (i, lv) => { AccessoryLevelData d = i.accessoryData.GetLevelData(lv + 1); return d != null ? d.upgradeCost : 0; },
+            (i, lv) => { AccessoryLevelData d = i.accessoryData.GetLevelData(lv + 1); return d != null ? Synthesis.GoldFor(lv, i.accessoryData.rarity) : 0; },
             1, LevelCaps.Accessory, ref gold, steps);
         return steps;
     }

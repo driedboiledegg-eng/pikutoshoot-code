@@ -24,6 +24,18 @@ public static class Synthesis
     // missing 枠をかけらで埋める合計（1個分 ×（1＋2＋…＋missing））
     public static int ShardCostFor(int missing, int rarity) => ShardsPerCopy(rarity) * missing * (missing + 1) / 2;
 
+    // ★ 2026-11-15 限界突破のゴールド：物ごとのデータ（upgradeCost。100〜2,000 でばらばら・0 の物もあった）をやめて、ここで決める【仮】
+    //   回数が 4 回しかないので 1 回を重くする。突破 1・2・3・4 回目 ＝ 2,000・5,000・12,000・30,000 G × レア度（C 1・R 1.5・SR 2・SSR 3・UR 4）
+    //   C を最後まで：49,000 G、UR：196,000 G
+    static readonly int[] GoldByBreak = { 2000, 5000, 12000, 30000 };
+    static readonly float[] GoldRarityMul = { 1f, 1.5f, 2f, 3f, 4f };
+    // level（今の段 1〜4）から次の段へ上げる費用
+    public static int GoldFor(int level, int rarity)
+    {
+        if (level < 1 || level > GoldByBreak.Length) return 0;
+        return Mathf.RoundToInt(GoldByBreak[level - 1] * GoldRarityMul[Mathf.Clamp(rarity, 0, 4)]);
+    }
+
     public class Plan
     {
         public bool isMax;
@@ -93,7 +105,7 @@ public static class Synthesis
     {
         if (item == null || item.weaponData == null || InventoryManager.Instance == null) return new Plan { isMax = true };
         WeaponLevelData next = item.level < 5 ? item.weaponData.GetLevelData(item.level + 1) : null;
-        return Make(item, item.level, (int)item.weaponData.rarity, next != null ? next.upgradeCost : 0,
+        return Make(item, item.level, (int)item.weaponData.rarity, next != null ? GoldFor(item.level, (int)item.weaponData.rarity) : 0,
             InventoryManager.Instance.WeaponInventory,
             o => o.weaponData == item.weaponData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level, WeaponSkillCopyScale, LevelCaps.Weapon);
     }
@@ -102,7 +114,7 @@ public static class Synthesis
     {
         if (item == null || item.skillData == null || InventoryManager.Instance == null) return new Plan { isMax = true };
         SkillLevelData next = item.level < 5 ? item.skillData.GetLevelData(item.level + 1) : null;
-        return Make(item, item.level, item.skillData.rarity, next != null ? next.upgradeCost : 0,
+        return Make(item, item.level, item.skillData.rarity, next != null ? GoldFor(item.level, item.skillData.rarity) : 0,
             InventoryManager.Instance.SkillInventory,
             o => o.skillData == item.skillData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level, WeaponSkillCopyScale, LevelCaps.Skill);
     }
@@ -111,7 +123,7 @@ public static class Synthesis
     {
         if (item == null || item.accessoryData == null || InventoryManager.Instance == null) return new Plan { isMax = true };
         AccessoryLevelData next = item.level < 5 ? item.accessoryData.GetLevelData(item.level + 1) : null;
-        return Make(item, item.level, item.accessoryData.rarity, next != null ? next.upgradeCost : 0,
+        return Make(item, item.level, item.accessoryData.rarity, next != null ? GoldFor(item.level, item.accessoryData.rarity) : 0,
             InventoryManager.Instance.AccessoryInventory,
             o => o.accessoryData == item.accessoryData, o => !o.isEquipped && !o.isLocked && !o.isFavorite, o => o.level, 1, LevelCaps.Accessory);
     }
