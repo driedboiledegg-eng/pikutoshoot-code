@@ -52,6 +52,8 @@ public static class Chapter2SetupMenu
         Chapter0SetupMenu.EnsureFolder(WeaponFolder);
 
         // ━━━ 武器 ━━━
+        // ★ 2026-11-15 注意：2章の武器の個性（軌道・間隔・射程・威力・振り方・当たる数）は、データ（Assets/Resources/WeaponData/Chapter2/P2_～）に直接入れた。
+        //   下の値は古い（名前も 128 本の作り直しの前の物）。このメニューを実行すると古い値に戻るので、実行した後は docs/TEST_CHECKLIST.md その239 の表の値に戻すこと
         // ★ 2026-10-29：2章の武器を作り直した（11個。docs/MASTER_PLAN.md）。画像がまだ無い物は、前の武器の画像を仮に使う（Sprite の2つ目）。
         //   前の武器（葉の弓・細身の剣・葉刃の槍・見習いの杖・若木の杖・葉の障壁・翠の魔導書・王家の細剣）は作らない（RetiredContent。ファイルは残る）
         //   2026-10-29 大剣の薙ぎ払い（MeleeMotion.Sweep）・近衛剣の2体同時（twinStrike）・魔導書の薔薇（bloomFrames → RoseBloom）を作った
