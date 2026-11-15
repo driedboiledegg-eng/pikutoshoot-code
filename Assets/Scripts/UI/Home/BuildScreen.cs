@@ -11,7 +11,7 @@ using TMPro;
 //        ★ 2026-11-13 もう一度押して即装備だったのを、詳細を出してボタンで決める形に。枠がいっぱいなら基準（選んでいる札）と入れ替え
 //     ③ 下の一段＝決める（全部外す／入れ替える・装備する・外す／閉じる）
 //   タブで替わるのは「装備中」と「見比べ」の中身だけ（武器＝軌道の窓と基準VS候補、スキル＝ステージの並びとコスト、アクセサリ＝人相書きの差分）
-//   一覧：同じ武器・同じLvは「×n」にまとめ、押すと1本ずつ開く（刻印が違う）。スキル・アクセサリは開かず先頭を使う
+//   一覧：同じ物は「×n」にまとめ、押すと1つずつ開く（武器は刻印、スキルは紋、アクセサリは Lv が違う）。★ 2026-11-14 スキル・アクセサリも開ける（前は「開く ▼」と出るのに開かなかった）
 //   行には刻印の玉（メイン→サブ）と攻撃の回数。長押しで詳細（今の詳細の紙）
 //   シーンの EquipmentPanel の古い中身は隠し、この画面をその上に組む
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -679,8 +679,7 @@ public class BuildScreen : MonoBehaviour
                 else HomeKit.Section(listContent, "持ち物", $"{rest.Count}　押す＝候補　もう一度＝詳細・装備", 40f);
             }
             if (sec == 0) { AddRow(members, false, false); continue; }
-            bool weaponGroup = members.Count > 1 && (members[0] is InventoryItem || HomeKinds.LevelOf(members[0]) != HomeKinds.LevelOf(members[members.Count - 1]));   // 武器、またはLvがばらばらな物は開ける
-            bool open = weaponGroup && expanded.Contains(GroupKey(members[0]));
+            bool open = members.Count > 1 && expanded.Contains(GroupKey(members[0]));   // ★ 2026-11-14 まとめは何でも開ける（武器・スキル・アクセサリ）
             AddRow(members, open, false);
             if (open) { int k = 0; foreach (object o in members) AddRow(new List<object> { o }, false, true, justOpened == GroupKey(members[0]) ? k++ : -1); }
         }
@@ -724,7 +723,7 @@ public class BuildScreen : MonoBehaviour
             string heal = HomeKinds.SkillHealText(lv);
             i.value = $"{SkillEngravings.CostOf(s)}"; i.valueLabel = "コスト";
             i.valueNote = p > 0f ? $"火力 {p:0}" : heal != "" ? $"回復 {heal}" : "";
-            i.note = (grouped ? LevelRange(members) + "　" : "") + $"MP{lv.mpCost} CT{lv.cooldown:0.#}";
+            i.note = (grouped ? LevelRange(members) + "　" : "") + $"MP{lv.mpCost} CT{lv.cooldown:0.#}" + (grouped ? (open ? "　1つずつ ↓" : "　押すと1つずつ開く") : "");
             if (!s.isEquipped) { int after = HomeKinds.SkillCostUsed() + SkillEngravings.CostOf(s), max = HomeKinds.SkillCostMax(); i.diff = $"<color=#{HomeKit.Hex(after > max ? HomeKit.Bad : HomeKit.Good)}>{after}/{max}</color>"; }
             else i.diff = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>{s.equipOrder}番</color>";
         }
@@ -732,7 +731,7 @@ public class BuildScreen : MonoBehaviour
         {
             var main = HomeKinds.AccessoryMain(a.accessoryData, a.level);
             i.value = main.value; i.valueLabel = main.label;
-            if (grouped) i.note = LevelRange(members);
+            if (grouped) i.note = LevelRange(members) + (open ? "　1つずつ ↓" : "　押すと1つずつ開く");
             if (baseItem is AccessoryInventoryItem b && !members.Contains(b))
             {
                 var bm = HomeKinds.AccessoryMain(b.accessoryData, b.level);
@@ -743,7 +742,7 @@ public class BuildScreen : MonoBehaviour
         List<object> mem = members;
         i.onTap = () =>
         {
-            if (mem.Count > 1 && (mem[0] is InventoryItem || HomeKinds.LevelOf(mem[0]) != HomeKinds.LevelOf(mem[mem.Count - 1])))
+            if (mem.Count > 1)
             {
                 string key = GroupKey(mem[0]);
                 if (expanded.Contains(key)) { expanded.Remove(key); justOpened = null; } else { expanded.Add(key); justOpened = key; }
