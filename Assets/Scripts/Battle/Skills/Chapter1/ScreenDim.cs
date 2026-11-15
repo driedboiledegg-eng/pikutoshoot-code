@@ -2,7 +2,7 @@ using UnityEngine;
 
 // ★ 2026-11-14 画面を少し暗くする（docs/CHAPTER1_SKILL_REDESIGN.md §4-2 星降り）
 //   背景と地面だけ暗くする（敵・武器・プレイヤーは暗くしない）：影の層のいちばん下に大きな色の板を置き、カメラに付いていく。
-//   Request(key, 色, 濃さ) で濃くし、Release(key) で戻す。濃さは最大 0.3
+//   Request(key, 色, 濃さ) で濃くし、Release(key) で戻す。濃さは最大 0.5（2026-11-15 0.3 → 0.5。星降りをもっと暗く）
 public class ScreenDim : MonoBehaviour
 {
     static ScreenDim instance;
@@ -12,7 +12,7 @@ public class ScreenDim : MonoBehaviour
 
     public static void Request(object key, Color color, float alpha)
     {
-        Get().requests[key] = (color, Mathf.Clamp(alpha, 0f, 0.3f));
+        Get().requests[key] = (color, Mathf.Clamp(alpha, 0f, 0.5f));
     }
     public static void Release(object key)
     {

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 // ★ 2026-11-14 上から降ってくる星（docs/CHAPTER1_SKILL_REDESIGN.md §2-3・§4-2 星降り）
 //   落ちる先は「落ちる瞬間の相手の位置」（相手を追いかけるので外れない）。相手がいなければ決めた場所へ。
 //   流れ（2026-11-14 分かりやすく作り直し）：
-//     ① 落ちる所に「狙いの輪」：大きな輪が落ちる所へ縮んで閉じていく＋真ん中の点。着く直前は速く点滅
+//     ① 落ちる所に「狙いの魔法陣」（星の魔法陣。2026-11-15 紫の円と輪 → 回りながら大きく現れて落ちる所の大きさへ縮む）＋真ん中の点。着く直前は点が速く点滅し、魔法陣が一瞬白く光る
 //     ② 星が高い所から尾を引いて落ちる。白い芯＋色の光で大きく、通った道に残像を残す。足元には影が広がって濃くなる（何かが落ちてくる合図）
 //     ③ 着いて白く光り、星形に光の筋が散る → 火 → 揺れ → 範囲の相手にダメージ（＋ひるみ）。地面に焦げ跡の光が少し残る
 public class FallingStar : MonoBehaviour
@@ -16,7 +16,9 @@ public class FallingStar : MonoBehaviour
     float radius, damage, stun, warn, fallTime, size, delay, t;
     bool big, landed;
     Color color;
-    SpriteRenderer star, core, mark, ring, dot, shadow, tail;
+    SpriteRenderer star, core, dot, shadow, tail;
+    MagicCircleFx circle;   // 狙いの魔法陣（落ちる所に付いていく）
+    bool flashed;
     Vector3 lastGhost;
     System.Action<Vector3> onLand;
 
@@ -51,22 +53,18 @@ public class FallingStar : MonoBehaviour
         Vector3 p = Spot;
         float mk = Mathf.Clamp01(k / warn);
 
-        // ① 狙いの輪：大きく出て、落ちる所の大きさまで縮む。中身の光は徐々に濃く、真ん中に点。直前は速い点滅
-        if (mark == null)
+        // ① 狙いの魔法陣：回りながら大きく現れ、落ちる所の大きさまで縮んで収まる（MagicCircleFx の shrinkFrom）。真ん中に点。直前は点が速く点滅
+        if (circle == null)
         {
-            mark = SkillFx.Make("Mark", SkillFx.Glow, p, radius * 2f, SkillFx.A(color, 0f), "Shadow", 4);
-            ring = SkillFx.Make("Ring", SkillFx.Ring, p, radius * 2f, SkillFx.A(color, 0f), "Shadow", 5);
-            dot = SkillFx.Make("Dot", SkillFx.Glow, p, radius * 0.45f, SkillFx.A(Color.white, 0f), "Shadow", 6);
+            circle = MagicCircleFx.Spawn(p, radius * 2f, SkillFx.A(color, big ? 0.95f : 0.85f), MagicCircleTextures.Style.Star,
+                99f, null, "Shadow", 4, Mathf.Max(0.2f, warn * 0.7f), big ? 2.6f : 2.2f);
+            dot = SkillFx.Make("Dot", SkillFx.Glow, p, radius * 0.45f, SkillFx.A(Color.white, 0f), "Shadow", 8);
             shadow = SkillFx.Make("Shadow", SkillFx.Glow, p, 0.1f, new Color(0f, 0f, 0f, 0f), "Shadow", 3);
             if (big) SkillFx.Burst(p, radius * 0.5f, radius * 3.2f, SkillFx.A(color, 0.8f), 0.3f, null, "Shadow", 5);
         }
-        mark.transform.position = p; ring.transform.position = p; dot.transform.position = p; shadow.transform.position = p;
+        circle.transform.position = new Vector3(p.x, p.y, 0f); dot.transform.position = p; shadow.transform.position = p;
         float blink = mk > 0.7f ? (Mathf.Sin(t * 45f) > 0f ? 1f : 0.45f) : 1f;
-        float shrink = 1f - Mathf.Pow(1f - mk, 2f);   // 速く縮んでから、ゆっくり合う
-        SkillFx.SetDiameter(ring, radius * 2f * Mathf.Lerp(big ? 2.6f : 2.2f, 1f, shrink));
-        ring.color = SkillFx.A(color, (0.55f + 0.45f * mk) * blink);
-        SkillFx.SetDiameter(mark, radius * 2f);
-        mark.color = SkillFx.A(color, (big ? 0.45f : 0.3f) * mk * blink);
+        if (mk > 0.7f && !flashed) { flashed = true; circle.Flash(); }   // 落ちる直前の合図：魔法陣が一瞬白く
         SkillFx.SetDiameter(dot, radius * (0.3f + 0.15f * Mathf.Sin(t * 12f)));
         dot.color = SkillFx.A(Color.white, 0.8f * Mathf.Clamp01(mk * 1.5f) * blink);
 
@@ -113,8 +111,7 @@ public class FallingStar : MonoBehaviour
         if (star != null) Destroy(star.gameObject);
         if (core != null) Destroy(core.gameObject);
         if (tail != null) Destroy(tail.gameObject);
-        if (mark != null) Destroy(mark.gameObject);
-        if (ring != null) Destroy(ring.gameObject);
+        if (circle != null) { circle.Close(); circle = null; }   // 魔法陣は閉じて消える
         if (dot != null) Destroy(dot.gameObject);
         if (shadow != null) Destroy(shadow.gameObject);
         bool hitPlayer = false;
@@ -158,7 +155,8 @@ public class FallingStar : MonoBehaviour
 
     void OnDestroy()
     {
-        foreach (SpriteRenderer sr in new[] { star, core, tail, mark, ring, dot, shadow })
+        foreach (SpriteRenderer sr in new[] { star, core, tail, dot, shadow })
             if (sr != null) Destroy(sr.gameObject);
+        if (circle != null) Destroy(circle.gameObject);
     }
 }

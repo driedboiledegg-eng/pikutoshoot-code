@@ -86,7 +86,7 @@ public class StarFireSkill : SkillBase
     IEnumerator PlayerCharge(float duration)
     {
         dimKey = new object();
-        ScreenDim.Request(dimKey, new Color(0.12f, 0.05f, 0.3f), 0.22f);
+        ScreenDim.Request(dimKey, new Color(0.12f, 0.05f, 0.3f), 0.36f);   // 2026-11-15 0.22 → 0.36（もっと暗く）
         float t = 0f;
         float k = duration / 1.5f;
         // 0〜0.4：足元から星の粒が昇る
@@ -247,7 +247,7 @@ public class StarFireSkill : SkillBase
 
         // 星座の真ん中に光が集まり、大きな星が生まれる（暗さが一段深まり、落ちる所に大きな光の円）
         Vector3 center = CasterPosition + Vector3.up * 3.1f;
-        if (dimKey != null) ScreenDim.Request(dimKey, new Color(0.1f, 0.04f, 0.28f), 0.3f);
+        if (dimKey != null) ScreenDim.Request(dimKey, new Color(0.08f, 0.03f, 0.24f), 0.48f);   // 2026-11-15 0.3 → 0.48
         SkillParticles.Gather(center, Color.Lerp(markColor, Color.white, 0.4f), 1.6f, 0.5f);
         SpriteRenderer bigStar = SkillFx.Make("BigStar", SkillFx.Glow, center, 0.1f, Color.white, "Effect", 14);
         for (float t = 0f; t < 0.5f; t += Time.deltaTime)
