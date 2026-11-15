@@ -37,7 +37,10 @@ public abstract class SkillBase : MonoBehaviour
 
     // スキルごとの「ため」の長さ（子クラスで上書きする）
     protected virtual float DefaultEnemyWindup => 0.6f;
-    float EnemyWindup => enemyWindup >= 0f ? enemyWindup : DefaultEnemyWindup;
+    // ★ 2026-11-14 敵の「ため」を全部まとめて長くする倍率（すくませて取りやめさせる・ために叩く戦い方が生まれたので、見てから動ける長さに）
+    //   自分で予告するスキル（幻猪の突進の身がまえ）も、この倍率を掛ける
+    public const float EnemyWindupMul = 1.4f;
+    float EnemyWindup => (enemyWindup >= 0f ? enemyWindup : DefaultEnemyWindup) * EnemyWindupMul;
 
     // 敵が「ため」の間にするモーション（子クラスで上書きする）
     protected virtual EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.None;
@@ -289,7 +292,8 @@ public abstract class SkillBase : MonoBehaviour
     protected EnemyPartsVisual windupParts;  // 構えを取っている部品（延ばす時に構えも延ばす）
     public bool IsWindingUp => windingUp;
     public float WindupLeft => windingUp ? windupLeft : 0f;
-    protected void BeginWindup(float seconds) { windingUp = seconds > 0f; windupLeft = Mathf.Max(0f, seconds); }
+    public float WindupTotal { get; private set; }   // ★ 2026-11-14 ボスのバーの上の印が「ための進み」を出すため（延ばした分も足す）
+    protected void BeginWindup(float seconds) { windingUp = seconds > 0f; windupLeft = Mathf.Max(0f, seconds); WindupTotal = windupLeft; }
     protected bool WindupRunning
     {
         get
@@ -306,7 +310,7 @@ public abstract class SkillBase : MonoBehaviour
     public bool DelayWindup(float seconds)
     {
         if (!windingUp || seconds <= 0f) return false;
-        windupLeft += seconds;
+        windupLeft += seconds; WindupTotal += seconds;
         if (pendingCharge != null) pendingCharge.Extend(seconds);
         if (windupCircle != null) windupCircle.Extend(seconds);
         if (windupParts != null) windupParts.ExtendPose(seconds);

@@ -7,6 +7,9 @@ using System.Collections.Generic;
 //   画面の上に、脅威B以上の敵のHPを1体ぶんだけ出す。どの敵を出すかは次の順で決める：
 //   ① プレイヤーが詳細を見た敵（EnemyTapDetail → Focus）。倒れるまで、または別の敵の詳細を見るまで
 //   ② それ以外は、脅威が上の敵（S＞A＞B）。同じ脅威なら、最後にダメージを受けた敵（まだなら先に出てきた敵）
+//   ★ 2026-11-14 バーの上に、その敵のスキルの印を並べる（詳細を開かなくてもクールタイムが分かるように。すくませて取りやめさせる戦い方のため）
+//     丸い印：絵（無ければ名前の 1 文字）＋黒い扇が残りのクールタイム。残り 1.5 秒で黄、使う構えに入ると橙に脈打ち、
+//     ため（予告）の間は赤く光って扇が赤く進む＝ここですくませれば取りやめ。下に小さくスキルの名前。HP で使うスキルは「HP50%」
 public class BossHealthHUD : MonoBehaviour
 {
     // 枠の絵（260x58）の中で、HPの棒を描く所・名前の札（ドット、上から）
@@ -20,7 +23,8 @@ public class BossHealthHUD : MonoBehaviour
     const float Width = 680f;
     // ★ 2026-10-31 勝利条件の札が、ボスのバーの下へよけるため
     public static bool Visible => instance != null && instance.alpha > 0.5f;
-    public static float ShownHeight => Width * H / W;
+    const float SkillRowH = 76f;   // ★ 2026-11-14 バーの上のスキルの印の段（印 48＋名前）
+    public static float ShownHeight => Width * H / W + SkillRowH;
 
     EnemyController shownEnemy;
     Image fill, lag;
@@ -31,6 +35,13 @@ public class BossHealthHUD : MonoBehaviour
     TextMeshProUGUI hpText;
     CanvasGroup group;
     float shown = 1f, alpha, swap;
+
+    // ★ 2026-11-14 バーの上のスキルの印
+    class SkillCell { public EnemySkillSlot slot; public RectTransform rect; public Image ring, shade; public TextMeshProUGUI time, name; }
+    RectTransform skillRow;
+    readonly List<SkillCell> cells = new List<SkillCell>();
+    static readonly Color RingNormal = new Color(0.55f, 0.6f, 0.75f, 0.9f), RingSoon = new Color(1f, 0.85f, 0.3f, 1f),
+                          RingReady = new Color(1f, 0.55f, 0.15f, 1f), RingWindup = new Color(1f, 0.25f, 0.2f, 1f);
 
     static int Rank(EnemyController e)
     {
@@ -92,7 +103,7 @@ public class BossHealthHUD : MonoBehaviour
         // ★ 2026-10-31 戦闘画面の作り直し：いちばん上はプレイヤーのHP・MP。ボスのバーはその下の2段目
         float scale = canvas.rootCanvas.scaleFactor > 0f ? canvas.rootCanvas.scaleFactor : 1f;
         float safeTop = (Screen.height - Screen.safeArea.yMax) / scale;
-        root.anchoredPosition = new Vector2(-40f, -safeTop - BattleHUDLayout.Row2Top);
+        root.anchoredPosition = new Vector2(-40f, -safeTop - BattleHUDLayout.Row2Top - SkillRowH);   // ★ 2026-11-14 上にスキルの印の段
         instance = root.gameObject.AddComponent<BossHealthHUD>();
         instance.group = root.gameObject.AddComponent<CanvasGroup>();
         instance.group.blocksRaycasts = false;
@@ -117,6 +128,13 @@ public class BossHealthHUD : MonoBehaviour
         instance.hpText.textWrappingMode = TextWrappingModes.NoWrap;
         Place(instance.hpText.rectTransform, Rect.MinMaxRect(Inner.xMin, Inner.yMin - 6f, Inner.xMax, Inner.yMax + 6f), 0f);
         instance.hpText.gameObject.SetActive(false);
+
+        // ★ 2026-11-14 スキルの印の段（枠の上。中身は出す敵が決まった時に作る）
+        instance.skillRow = UITheme.NewRect("Skills", root);
+        instance.skillRow.anchorMin = instance.skillRow.anchorMax = new Vector2(0.5f, 1f);
+        instance.skillRow.pivot = new Vector2(0.5f, 0f);
+        instance.skillRow.sizeDelta = new Vector2(width, SkillRowH);
+        instance.skillRow.anchoredPosition = new Vector2(0f, 0f);
 
         // ★ 2026-10-26：バフ・デバフの印（枠は画面のいちばん上なので、枠のすぐ下に左から並べる）
         BossHealthHUD self = instance;
@@ -180,6 +198,7 @@ public class BossHealthHUD : MonoBehaviour
                 shown = target.HPRatio;
                 swap = 1f;
             }
+            BuildSkillCells(target);
         }
 
         float goal = shownEnemy != null ? 1f : 0f;
@@ -204,6 +223,133 @@ public class BossHealthHUD : MonoBehaviour
         // 切り替わった時、名前の札が一瞬ぽんと大きくなる
         swap = Mathf.Max(0f, swap - Time.unscaledDeltaTime * 4f);
         nameText.rectTransform.localScale = Vector3.one * (1f + 0.25f * swap);
+
+        RefreshSkillCells();
+    }
+
+    // ━━━ バーの上のスキルの印（2026-11-14）━━━
+    const float CellSize = 48f, CellGap = 14f;
+
+    void BuildSkillCells(EnemyController e)
+    {
+        foreach (SkillCell c in cells) if (c.rect != null) Destroy(c.rect.gameObject);
+        cells.Clear();
+        if (e == null || skillRow == null) return;
+        EnemySkillController sc = e.GetComponent<EnemySkillController>();
+        if (sc == null || sc.skillSlots == null) return;
+        List<EnemySkillSlot> slots = new List<EnemySkillSlot>();
+        foreach (EnemySkillSlot slot in sc.skillSlots)
+        {
+            if (slot == null || slot.skillData == null || RetiredContent.IsRetired(slot.skillData)) continue;
+            if (slot.skill != null && slot.skill.IsPassive) continue;
+            slots.Add(slot);
+        }
+        float step = CellSize + CellGap + 40f;   // 名前の幅の分だけ間を空ける
+        float x0 = -(slots.Count - 1) * step * 0.5f;
+        for (int i = 0; i < slots.Count; i++)
+        {
+            EnemySkillSlot slot = slots[i];
+            SkillCell c = new SkillCell { slot = slot };
+            c.rect = UITheme.NewRect("Skill", skillRow);
+            c.rect.anchorMin = c.rect.anchorMax = new Vector2(0.5f, 1f);
+            c.rect.pivot = new Vector2(0.5f, 1f);
+            c.rect.sizeDelta = new Vector2(CellSize + 60f, SkillRowH);
+            c.rect.anchoredPosition = new Vector2(x0 + i * step, -2f);
+
+            c.ring = UITheme.NewPanel(c.rect, RingNormal, "Ring");
+            c.ring.sprite = GeneratedSprites.Circle; c.ring.type = Image.Type.Simple;
+            c.ring.rectTransform.anchorMin = c.ring.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            c.ring.rectTransform.pivot = new Vector2(0.5f, 1f);
+            c.ring.rectTransform.sizeDelta = new Vector2(CellSize, CellSize);
+            c.ring.rectTransform.anchoredPosition = Vector2.zero;
+
+            Image back = UITheme.NewPanel(c.ring.rectTransform, new Color(0.08f, 0.06f, 0.1f, 1f), "Back");
+            back.sprite = GeneratedSprites.Circle; back.type = Image.Type.Simple;
+            UITheme.Stretch(back.rectTransform, 3f, 3f, 3f, 3f);
+
+            if (slot.skillData.iconSprite != null)
+            {
+                Image img = UITheme.NewPanel(back.rectTransform, Color.white, "Icon");
+                img.sprite = slot.skillData.iconSprite; img.type = Image.Type.Simple; img.preserveAspect = true;
+                UITheme.Stretch(img.rectTransform, 5f, 5f, 5f, 5f);
+            }
+            else
+            {
+                TextMeshProUGUI ch = UITheme.NewText(back.rectTransform, slot.skillData.skillName.Substring(0, 1), 24f, Color.white, TextAlignmentOptions.Center, "Char");
+                GameFonts.UseHeavy(ch);
+                UITheme.Stretch(ch.rectTransform);
+            }
+
+            c.shade = UITheme.NewPanel(back.rectTransform, new Color(0f, 0f, 0f, 0.6f), "Cooldown");
+            c.shade.sprite = GeneratedSprites.Circle; c.shade.type = Image.Type.Filled;
+            c.shade.fillMethod = Image.FillMethod.Radial360; c.shade.fillOrigin = (int)Image.Origin360.Top;
+            c.shade.fillClockwise = false; c.shade.fillAmount = 0f;
+            UITheme.Stretch(c.shade.rectTransform);
+
+            c.time = UITheme.NewText(c.ring.rectTransform, "", 20f, Color.white, TextAlignmentOptions.Center, "Time");
+            GameFonts.UseHeavy(c.time);
+            FocusPanel.Outline(c.time, 0.3f, Color.black);
+            c.time.textWrappingMode = TextWrappingModes.NoWrap;
+            UITheme.Stretch(c.time.rectTransform);
+
+            c.name = UITheme.NewText(c.rect, slot.skillData.skillName, 16f, new Color(0.95f, 0.93f, 0.85f, 1f), TextAlignmentOptions.Top, "Name");
+            FocusPanel.Outline(c.name, 0.25f, Color.black);
+            c.name.textWrappingMode = TextWrappingModes.NoWrap;
+            c.name.enableAutoSizing = true; c.name.fontSizeMin = 10f; c.name.fontSizeMax = 16f;
+            c.name.rectTransform.anchorMin = new Vector2(0f, 0f); c.name.rectTransform.anchorMax = new Vector2(1f, 1f);
+            c.name.rectTransform.offsetMin = new Vector2(0f, 0f); c.name.rectTransform.offsetMax = new Vector2(0f, -(CellSize + 2f));
+
+            foreach (Graphic g in c.rect.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+            cells.Add(c);
+        }
+    }
+
+    void RefreshSkillCells()
+    {
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f);
+        foreach (SkillCell c in cells)
+        {
+            EnemySkillSlot slot = c.slot;
+            SkillBase skill = slot.skill;
+            float scale = 1f;
+            if (skill != null && skill.IsWindingUp)
+            {
+                // ため（予告）の間：赤く光り、扇が赤く進む。ここですくませれば取りやめ
+                float total = Mathf.Max(0.01f, skill.WindupTotal);
+                c.shade.color = new Color(1f, 0.3f, 0.2f, 0.55f);
+                c.shade.fillClockwise = true;
+                c.shade.fillAmount = 1f - Mathf.Clamp01(skill.WindupLeft / total);
+                c.ring.color = Color.Lerp(RingWindup, Color.white, 0.4f * pulse);
+                c.time.text = "ため";
+                c.time.color = Color.Lerp(RingWindup, Color.white, 0.6f);
+                scale = 1.12f + 0.06f * pulse;
+            }
+            else if (slot.triggerType == SkillTriggerType.HPThreshold)
+            {
+                c.shade.color = new Color(0f, 0f, 0f, 0.6f);
+                c.shade.fillClockwise = false;
+                c.shade.fillAmount = slot.hpThresholdTriggered ? 1f : 0f;
+                c.ring.color = slot.hpThresholdTriggered ? new Color(0.4f, 0.4f, 0.45f, 0.8f) : RingNormal;
+                c.time.text = slot.hpThresholdTriggered ? "" : $"HP{slot.hpThreshold * 100f:0}%";
+                c.time.color = Color.white;
+            }
+            else
+            {
+                float ct = Mathf.Max(slot.GetCooldown(), 0.01f);
+                float left = slot.readyToCast ? 0f : Mathf.Max(0f, ct - slot.cooldownTimer);
+                bool ready = slot.readyToCast, soon = !ready && left <= 1.5f;
+                c.shade.color = new Color(0f, 0f, 0f, 0.6f);
+                c.shade.fillClockwise = false;
+                c.shade.fillAmount = left / ct;
+                Color ring = ready ? RingReady : soon ? RingSoon : RingNormal;
+                if (ready || soon) ring = Color.Lerp(ring, Color.white, 0.3f * pulse);
+                c.ring.color = ring;
+                c.time.text = ready ? "構え" : left > 0.05f ? $"{left:0}" : "";
+                c.time.color = ready ? RingReady : soon ? RingSoon : Color.white;
+                if (ready) scale = 1f + 0.06f * pulse;
+            }
+            c.ring.rectTransform.localScale = Vector3.one * scale;
+        }
     }
 
     void OnDestroy()

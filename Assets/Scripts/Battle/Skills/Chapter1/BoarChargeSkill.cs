@@ -305,17 +305,18 @@ public class BoarChargeSkill : DragSkillBase
         if (!(caster is EnemySkillCaster ec) || ec.Enemy == null) yield break;
         EnemyController enemy = ec.Enemy;
         float dashTime = len / Mathf.Max(0.1f, enemySpeed);
-        enemy.PauseMovement(chargeWindup + warnDuration + dashTime + 0.3f);
+        float cw = chargeWindup * EnemyWindupMul;   // ★ 2026-11-14 敵のための倍率
+        enemy.PauseMovement(cw + warnDuration + dashTime + 0.3f);
 
         // 1. 身をかがめて足で地面をかく
         EnemyPartsVisual parts = enemy.GetComponent<EnemyPartsVisual>();
         Transform aimAt = NearestOpponent();
         if (parts != null)
-            parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, chargeWindup + warnDuration,
+            parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, cw + warnDuration,
                 aimAt != null ? aimAt.position : enemy.transform.position);
         windupParts = parts;
         float t = 0f;
-        BeginWindup(chargeWindup);   // ★ 2026-11-14 黒羽の群れなどで外から延ばせる（DelayWindup）
+        BeginWindup(cw);   // ★ 2026-11-14 黒羽の群れなどで外から延ばせる（DelayWindup）
         while (WindupRunning)
         {
             if (enemy == null) { EndWindup(); yield break; }
