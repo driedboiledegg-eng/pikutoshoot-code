@@ -173,7 +173,7 @@ public class StarFireSkill : SkillBase
         if (IsEnemyCast) { StartCoroutine(EnemyStars(small)); return; }
         int i = I(currentLevel);
         int n = Small[i];
-        float total = n * smallGap + 0.5f + 0.45f + (Big[i] - 1) * 0.4f + 0.6f;
+        float total = n * smallGap + 0.5f + 0.75f + (Big[i] - 1) * 0.4f + 0.6f;   // 2026-11-14 大きな星の予告 0.45 → 0.75
         HoldCooldown(total);   // ★ 最後の星が落ちてから CT
         CleanupCharge(false);
         StartCoroutine(PlayerStars(small, small * BigMul[i], n, Big[i], BigRadius[i]));
@@ -233,7 +233,7 @@ public class StarFireSkill : SkillBase
             Component target = enemies.Count > 0 ? enemies[i % enemies.Count] : null;
             if (enemies.Count > 1 && Random.value < 0.5f) target = enemies[Random.Range(0, enemies.Count)];
             Vector3 fallback = RandomOnScreen();
-            FallingStar.Drop(caster, target, fallback, smallRadius, small, 0f, false, 0f, markColor, 0.45f, 0.3f);
+            FallingStar.Drop(caster, target, fallback, smallRadius, small, 0f, false, 0f, markColor, 0.6f, 0.45f);
             if (i < stars.Count && stars[i] != null)
             {
                 SkillFx.Burst(stars[i].transform.position, 0.2f, 0.7f, SkillFx.A(Color.white, 0.8f), 0.2f, SkillFx.Glow, "Effect", 14);
@@ -260,7 +260,7 @@ public class StarFireSkill : SkillBase
         {
             List<Component> enemies = OnScreenEnemies();
             Vector3 spot = DensestSpot(enemies, bigR, b, out Component anchor);
-            FallingStar.Drop(caster, anchor, spot, bigR, big, bigStun, true, 0f, markColor, 0.45f, 0.35f, onLand: p =>
+            FallingStar.Drop(caster, anchor, spot, bigR, big, bigStun, true, 0f, markColor, 0.75f, 0.55f, onLand: p =>
             {
                 // 画面が一瞬白く
                 SkillFx.Burst(p, 6f, 7f, SkillFx.A(Color.white, 0.45f), 0.15f, SkillFx.Glow, "Effect", 15);
@@ -288,7 +288,7 @@ public class StarFireSkill : SkillBase
             if (self == null || self.IsDeadNow || (self.Status != null && self.Status.Stunned)) { if (head != null) head.Close(); yield break; }
             Transform p = NearestOpponent();
             Vector3 spot = (p != null ? p.position : self.transform.position + Vector3.down * 2f) + (Vector3)(Random.insideUnitCircle.normalized * Random.Range(0.3f, 1.1f));
-            FallingStar.Drop(caster, null, spot, smallRadius, damage, 0f, false, 0f, markColor, enemyWarn, 0.3f);
+            FallingStar.Drop(caster, null, spot, smallRadius, damage, 0f, false, 0f, markColor, enemyWarn, 0.45f);
             SkillFx.Burst(self.transform.position + Vector3.up * 1.1f, 0.3f, 1.2f, SkillFx.A(markColor, 0.7f), 0.25f, SkillFx.Glow, "Effect", 10);
             yield return new WaitForSeconds(enemyGap);
         }
