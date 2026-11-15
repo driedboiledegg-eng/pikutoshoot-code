@@ -72,6 +72,7 @@ public static class Chapter2SetupMenu
             e[key] = prefab;
         }
         MagicGuardDropOnPrefab();   // ★ 2026-11-15 障壁番が若枝の杖を必ず落とすように（Prefab の値）
+        FitEnemiesToWeapons();      // ★ 2026-11-15 間合い・歩く速さを武器に合わせる（Prefab の値）
         rebuildWaves = true;
         wavesOnly = true;
         try
@@ -265,15 +266,15 @@ public static class Chapter2SetupMenu
         GameObject swordsman = Elf("エルフの剣士", "elf_swordsman", "Profile_ElfSwordsman", EnemyClass.C, 50f, 0.85f, 9f, 12, EnemyMovementType.Zigzag, null, eDagger);
         GameObject knight = Elf("エルフの騎士", "elf_knight", "Profile_ElfKnight", EnemyClass.C, 75f, 0.6f, 10f, 16, EnemyMovementType.Straight, null, eKnight,
             obj => obj.GetComponent<EnemyController>().defensePower = 5f);
-        GameObject spearguard = Elf("エルフの槍衛士", "elf_spearguard", "Profile_ElfSpearguard", EnemyClass.C, 60f, 0.6f, 9f, 12, EnemyMovementType.Charge, null, eCrudeSpear,
+        GameObject spearguard = Elf("エルフの槍衛士", "elf_spearguard", "Profile_ElfSpearguard", EnemyClass.C, 60f, 0.9f, 9f, 12, EnemyMovementType.Charge, null, eCrudeSpear,
             obj => obj.GetComponent<EnemyController>().defensePower = 3f);
         GameObject healer = Elf("エルフの癒し手", "elf_healer", "Profile_ElfHealer", EnemyClass.C, 45f, 0.55f, 6f, 12, EnemyMovementType.KeepDistance, null, null);
         // ★ 魔法の守りのチュートリアル（2026-10-29 作り直し）
         //   1ステージ：障壁番（葉守りの短剣）を初めて倒した時だけ、必ず奪える。ホームに戻ると説明が出る（Chapter2HomeTutorial）
         //   見習い術士（宿木の杖）の必ず奪えるのはやめた（ふつうの確率）
-        GameObject apprentice = Elf("エルフの見習い術士", "elf_apprentice", "Profile_ElfApprentice", EnemyClass.C, 32f, 0.7f, 6f, 10, EnemyMovementType.KeepDistance, eStaff, null,
+        GameObject apprentice = Elf("エルフの見習い術士", "elf_apprentice", "Profile_ElfApprentice", EnemyClass.C, 32f, 0.6f, 6f, 10, EnemyMovementType.KeepDistance, eStaff, null,
             obj => obj.GetComponent<EnemyController>().guaranteedFirstWeapon = false);
-        GameObject shieldBearer = Elf("エルフの盾持ち", "elf_swordsman", "Profile_ElfShieldBearer", EnemyClass.C, 60f, 0.7f, 8f, 12, EnemyMovementType.Straight, null, eCrudeShield);
+        GameObject shieldBearer = Elf("エルフの盾持ち", "elf_swordsman", "Profile_ElfShieldBearer", EnemyClass.C, 60f, 0.55f, 8f, 12, EnemyMovementType.Straight, null, eCrudeShield);
         GameObject barrierKeeper = Elf("エルフの障壁番", "elf_healer", "Profile_ElfBarrierKeeper", EnemyClass.C, 55f, 0.65f, 7f, 14, EnemyMovementType.Straight, null, eWard,
             obj => MagicGuardDrop(obj.GetComponent<EnemyController>()));
         GameObject mage = Elf("エルフの魔術師", "elf_mage", "Profile_ElfMage", EnemyClass.C, 45f, 0.6f, 8f, 14, EnemyMovementType.KeepDistance, null, null);
@@ -309,6 +310,7 @@ public static class Chapter2SetupMenu
         GameObject stag = Animal("大鹿", "great_stag", "Profile_GreatStag", EnemyClass.B, 220f, 0.55f, 17f, 30, EnemyMovementType.Straight, 0.45f);
 
         // ━━━ ステージ ━━━
+        FitEnemiesToWeapons();
         BuildStages(new Dictionary<string, GameObject>
         {
             ["scout"] = scout, ["sword"] = swordsman, ["spear"] = spearguard, ["healer"] = healer,
@@ -513,6 +515,40 @@ public static class Chapter2SetupMenu
         ec.guaranteedFirstWeapon = false;
         ec.guaranteedFirstDrop = staff;
         ec.guaranteedFirstDropDoneId = Chapter2HomeTutorial.Id;
+    }
+
+    // ★ 2026-11-15：間合い・歩く速さを武器に合わせる（どの敵も「4 で止まる」だったのを、武器の射程に合わせる）
+    //   keep：止まる距離（0 以下は変えない）　speed：歩く速さ（0 以下は変えない）　trigger：突進を始める距離（0 以下は変えない）
+    //   画面の上の端はプレイヤーから 5.5 くらいなので、止まる距離は 4.8 まで
+    static readonly (string name, float keep, float speed, float trigger)[] WeaponFits =
+    {
+        ("エルフの斥候",     3.4f, 0f,    0f),    // 梢の短弓 4.2：4 で止まると、少し離れただけで届かない
+        ("エルフの弓兵",     3.8f, 0f,    0f),    // 粗末な弓 4.5
+        ("エルフの魔弓手",   4.8f, 0f,    0f),    // 世界樹の弓 6.5：遠くから撃つ
+        ("エルフの見習い術士", 4.6f, 0.6f,  0f),    // 宿木の杖 7：術士は遠くから。歩きは 0.7 → 0.6
+        ("エルフの魔導士",   4.8f, 0f,    0f),    // 宿木の杖 7
+        ("浅瀬の弓長",       4.8f, 0f,    0f),    // 星穿ちの長弓 7.4
+        ("エルフの盾持ち",   0f,   0.55f, 0f),    // 盾を構えて歩く。騎士（0.6）より速かった（0.7）
+        ("エルフの槍衛士",   0f,   0.9f,  4.2f),  // 突進の型は歩きが半分（0.3 で遅すぎた）。槍の間合い 2.55 の外（4.2）から踏み込む
+    };
+
+    static void FitEnemiesToWeapons()
+    {
+        foreach ((string name, float keep, float speed, float trigger) in WeaponFits)
+        {
+            string path = $"{EnemyFolder}/{name}.prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) continue;
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            EnemyController ec = root.GetComponent<EnemyController>();
+            if (ec != null)
+            {
+                if (keep > 0f) ec.keepDistanceRange = keep;
+                if (speed > 0f) ec.moveSpeed = speed;
+                if (trigger > 0f) ec.chargeTriggerRange = trigger;
+            }
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            PrefabUtility.UnloadPrefabContents(root);
+        }
     }
 
     static void MagicGuardDropOnPrefab()
