@@ -495,14 +495,19 @@ public class ResultManager : MonoBehaviour
 
         if (InventoryManager.Instance != null)
         {
+            List<object> brought = new List<object>();   // ★ 2026-11-15 今回 持ち帰った物（自動分解はこの分だけ）
             foreach (WeaponData item in droppedItems)
-                InventoryManager.Instance.AddWeapon(item, 1);
+                brought.Add(InventoryManager.Instance.AddWeapon(item, 1));
 
             foreach (SkillData skill in droppedSkills)
-                InventoryManager.Instance.AddSkill(skill);
+                brought.Add(InventoryManager.Instance.AddSkill(skill));
 
             foreach (AccessoryData a in droppedAccessories)
-                InventoryManager.Instance.AddAccessory(a);
+                brought.Add(InventoryManager.Instance.AddAccessory(a));
+
+            // ★ 2026-11-15 自動分解（設定で入れている時だけ）。結果は一覧の最後の札で見せる（長押しで中身）
+            AutoDecompose.Result auto = AutoDecompose.ApplyToLoot(brought);
+            if (auto != null) AddAutoDecomposeCard(auto);
         }
 
         // ★ 受け取ったすぐに保存する。
@@ -578,6 +583,24 @@ public class ResultManager : MonoBehaviour
         Graphic g = card.GetComponent<Graphic>();
         if (g == null) g = card.GetComponentInChildren<Graphic>();
         if (g != null) LongPressTip.Add(g, text);
+    }
+
+    // ★ 2026-11-15 自動分解の結果の札（「n個　自動分解」。長押しで、分解した物ともらった物）
+    void AddAutoDecomposeCard(AutoDecompose.Result r)
+    {
+        if (r == null || dropItemCardPrefab == null || dropItemContent == null) return;
+        GameObject card = Instantiate(dropItemCardPrefab, dropItemContent);
+        ItemCardView.Attach(card).Set(new ItemCardView.Info
+        {
+            icon = UIArt.Get("Icons/icon_shard"),
+            name = $"{r.count}個",
+            subLabel = "自動分解",
+            rarity = 0,
+        });
+        string tip = $"自動分解　{r.count}個\n{string.Join("、", r.names)}\n{r.Line}";
+        AddTip(card, () => tip);
+        dropCardList.Add(card);
+        Debug.Log($"自動分解：{r.count}個　{r.Line}");
     }
 
     void AddCurrencyCard(string icon, int amount, string label)

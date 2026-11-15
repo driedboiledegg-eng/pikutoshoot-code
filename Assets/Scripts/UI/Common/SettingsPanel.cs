@@ -24,8 +24,8 @@ public class SettingsPanel : MonoBehaviour
         public const string Vibration = "振動";
         public const string ReleaseGuide = "長押しの攻撃範囲";
         public const string DragSensitivity = "ドラッグの感度";
-        public const string HandFreeScroll = "スキル一覧を外まで送る";
-        public const string Cooldown = "使ったスキル";
+        public const string AutoDecompose = "自動分解";
+        public const string AutoDecomposeOpen = "条件を決める";
         public const string AutoSkillIcon = "自動スキルの印";
         public const string On = "オン";
         public const string Off = "オフ";
@@ -45,7 +45,7 @@ public class SettingsPanel : MonoBehaviour
 
     const int SortingOrder = 300;          // ホームの画面より手前、案内（StoryUI：400）より奥
     const float PanelWidth = 880f;
-    const float PanelHeight = 1900f;   // 2026-10-25：ドラッグの感度・スキル一覧の送り方・使ったスキルの置き場所を足した。2026-11-03：人間視点と読み物の段を足した
+    const float PanelHeight = 1780f;   // 2026-10-25：ドラッグの感度・スキル一覧の送り方・使ったスキルの置き場所を足した。2026-11-03：人間視点と読み物の段を足した
     const float RowHeight = 128f;
     const float SePreviewInterval = 0.15f;
 
@@ -156,10 +156,7 @@ public class SettingsPanel : MonoBehaviour
         y += RowHeight;
         AddSliderRow(pr, Text.DragSensitivity, y, GameSettings.DragSensitivity, v => GameSettings.DragSensitivity = v);
         y += RowHeight;
-        AddOnOffRow(pr, Text.HandFreeScroll, y, v => GameSettings.HandFreeScroll = v, out Button _, out Button _);
-        y += RowHeight;
-        AddCooldownRow(pr, y);
-        y += RowHeight;
+        // ★ 2026-11-15：「スキル一覧を外まで送る」「使ったスキル（置き場所）」の行は消した（今の戦闘画面では使わない）
         AddChoiceRow(pr, Text.AutoSkillIcon, y, GameSettings.AutoSkillIconNames, () => GameSettings.AutoSkillIcon,
             v => GameSettings.AutoSkillIcon = v, out autoIconButtons);
 
@@ -172,6 +169,13 @@ public class SettingsPanel : MonoBehaviour
             UITheme.PlaceTopLeft(hv.rectTransform, 48f, y + 60f, 420f, 40f);
             foreach (Transform t in pr) if (t.name.StartsWith(Text.HumanView) && t.name != "HumanViewNote") { Button tb = t.GetComponent<Button>(); if (tb != null) tb.interactable = false; }
         }
+
+        // ★ 2026-11-15：自動分解の設定を開く（強化の分解からも同じ画面が開く）
+        y += RowHeight;
+        TextMeshProUGUI ad = UITheme.NewText(pr, Text.AutoDecompose, 34f, UITheme.Text, TextAlignmentOptions.Left, "AutoDecompose");
+        UITheme.PlaceTopLeft(ad.rectTransform, 48f, y, 300f, 80f);
+        Button adb = NewButton(pr, Text.AutoDecomposeOpen, UITheme.PanelRaised, 26f, () => AutoDecomposePanel.Open(transform));
+        UITheme.PlaceTopRight((RectTransform)adb.transform, 48f, y, 300f, 80f);
 
         // 一番下：データを削除
         Image line = UITheme.NewPanel(pr, UITheme.Line, "Line");
@@ -265,27 +269,6 @@ public class SettingsPanel : MonoBehaviour
         UITheme.PlaceTopLeft(note.rectTransform, 48f, y + 92f, PanelWidth - 96f, 40f);
     }
 
-    // ★ 使ったスキルの置き場所（右に重ねる／そのまま／左上に重ねる）を選ぶ行
-    Button[] cooldownButtons;
-    void AddCooldownRow(RectTransform parent, float y)
-    {
-        TextMeshProUGUI name = UITheme.NewText(parent, Text.Cooldown, 30f, UITheme.Text, TextAlignmentOptions.Left, "Cooldown");
-        UITheme.PlaceTopLeft(name.rectTransform, 48f, y, 220f, 80f);
-        string[] names = GameSettings.CooldownPlacementNames;
-        cooldownButtons = new Button[names.Length];
-        for (int i = 0; i < names.Length; i++)
-        {
-            int choice = i;
-            Button b = NewButton(parent, names[i], UITheme.PanelRaised, 24f, () =>
-            {
-                GameSettings.CooldownPlacement = choice;
-                RefreshChoices();
-            });
-            UITheme.PlaceTopRight((RectTransform)b.transform, 48f + (names.Length - 1 - i) * 186f, y, 176f, 80f);
-            cooldownButtons[i] = b;
-        }
-    }
-
     // ★ 2026-10-26：いくつかから1つを選ぶ行（自動スキルの印：全部／まとめる／隠す）
     Button[] autoIconButtons;
     readonly System.Collections.Generic.List<(Button[] buttons, System.Func<int> get)> choiceRows =
@@ -327,7 +310,6 @@ public class SettingsPanel : MonoBehaviour
             Button b = seal.gameObject.AddComponent<Button>();
             System.Func<bool> get = label == Text.ScreenShake ? () => GameSettings.ScreenShake
                 : label == Text.Vibration ? () => GameSettings.Vibration
-                : label == Text.HandFreeScroll ? () => GameSettings.HandFreeScroll
                 : label == Text.HumanView ? () => GameSettings.HumanView
                 : (System.Func<bool>)(() => GameSettings.ReleaseGuide);
             b.onClick.AddListener(() => { set(!get()); RefreshChoices(); });
@@ -358,9 +340,6 @@ public class SettingsPanel : MonoBehaviour
     // 選んでいる方を目立たせる
     void RefreshChoices()
     {
-        if (cooldownButtons != null)
-            for (int i = 0; i < cooldownButtons.Length; i++)
-                SetSelected(cooldownButtons[i], GameSettings.CooldownPlacement == i, 24f);
         foreach (var row in choiceRows)
             for (int i = 0; i < row.buttons.Length; i++)
                 SetSelected(row.buttons[i], row.get() == i, 24f);

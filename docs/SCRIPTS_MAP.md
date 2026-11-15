@@ -68,7 +68,7 @@ Flamearea、InstantLaserWeapon、KeepUpright、MeleeImpactEffect、MeleeMotionRu
 ### Core
 ゲーム全体（GameManager・セーブ・設定・速さ・ログ・音・所持品・合成）
 
-AudioManager、GameDataReset、GameLog、GameManager、GameSettings、GameSpeed、Haptics、InventoryManager、LevelCaps、RenderLayers、RetiredContent、SafeAreaFitter、SaveData、SaveManager、SceneLoader、SkillInventoryItem、SortingLayerFallback、Sound、StageProgress、StealPity、Synthesis
+AudioManager、AutoDecompose、GameDataReset、GameLog、GameManager、GameSettings、GameSpeed、Haptics、InventoryManager、LevelCaps、RenderLayers、RetiredContent、SafeAreaFitter、SaveData、SaveManager、SceneLoader、SkillInventoryItem、SortingLayerFallback、Sound、StageProgress、StealPity、Synthesis
 
 ### Data
 ScriptableObject の型（武器・スキル・アクセサリ・ステージ・Wave・ショップ）
@@ -93,7 +93,7 @@ Chapter0、Chapter0Tutorial、EnemyMemoTemplate、EnemyProfile、EnemyTapDetail�
 ### UI/Common
 画面の共通部品（色・紙の見た目・フォント・カード・枠・並べ替え・設定）
 
-CardRarityEffect、CardShine、DetailKit、GameFonts、GeneratedSprites、GridFitWidth、IconTilt、ItemCardView、ItemDetailOverlay、ItemSortBar、LongPressDetail、LongPressTip、PaperSkin、PaperSprites、RarityFrameFitter、RarityFrames、RuneGlyphs、RuneText、SettingsPanel、TextOutline、UIArt、UITheme
+AutoDecomposePanel、CardRarityEffect、CardShine、DetailKit、GameFonts、GeneratedSprites、GridFitWidth、IconTilt、ItemCardView、ItemDetailOverlay、ItemSortBar、LongPressDetail、LongPressTip、PaperSkin、PaperSprites、RarityFrameFitter、RarityFrames、RuneGlyphs、RuneText、SettingsPanel、TextOutline、UIArt、UITheme
 
 ### UI/Encyclopedia
 図鑑

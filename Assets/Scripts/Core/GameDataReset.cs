@@ -24,6 +24,7 @@ public static class GameDataReset
         Engravings.ClearFragments();   // ★ 刻印のカケラ（2026-11-01）
         SkillEngravings.ClearFragments();   // ★ スキルの紋のカケラ（2026-11-13）
         SlotLevels.Clear();            // ★ 装備の枠のレベル（2026-11-09）
+        AutoDecompose.Reset();         // ★ 自動分解の条件（2026-11-15）
 
         DestroyIfAlive(InventoryManager.Instance);
         DestroyIfAlive(GameManager.Instance);

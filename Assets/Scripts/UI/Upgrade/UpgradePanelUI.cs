@@ -562,7 +562,44 @@ public class UpgradePanelUI : MonoBehaviour
         br.anchoredPosition = new Vector2(0f, 50f);
         br.sizeDelta = new Vector2(340f, 96f);
         decomposeButton.onClick.AddListener(ShowDecomposeConfirm);
+
+        // ★ 2026-11-15 一括分解：自動分解と同じ条件に合う物にまとめて印を付ける／条件を決める画面を開く
+        SmallDecomposeButton("条件でまとめて選ぶ", -1f, SelectByRule);
+        SmallDecomposeButton("条件を決める", 1f, () => AutoDecomposePanel.Open(transform));
         decomposeArea.gameObject.SetActive(false);
+    }
+
+    void SmallDecomposeButton(string label, float side, UnityEngine.Events.UnityAction onClick)
+    {
+        RectTransform r = UITheme.NewRect(label, decomposeArea);
+        r.gameObject.AddComponent<Image>();
+        Button b = r.gameObject.AddComponent<Button>();
+        TextMeshProUGUI t = UITheme.NewText(r, label, 26f, UITheme.Text, TextAlignmentOptions.Center, "Label");
+        t.enableAutoSizing = true; t.fontSizeMin = 16f; t.fontSizeMax = 26f;
+        UITheme.Stretch(t.rectTransform, 8f, 0f, 8f, 0f);
+        UITheme.StyleButton(b, UITheme.PanelRaised, UITheme.Text, 26f, label);
+        r.anchorMin = r.anchorMax = new Vector2(0.5f, 0f);
+        r.pivot = new Vector2(side < 0f ? 1f : 0f, 0f);
+        r.anchoredPosition = new Vector2(side * 190f, 62f);
+        r.sizeDelta = new Vector2(250f, 72f);
+        b.onClick.AddListener(onClick);
+    }
+
+    // 条件（AutoDecompose）に合う物を、持ち物の全部から選ぶ。選んだ後で、残したい物はタップで外せる
+    void SelectByRule()
+    {
+        if (AutoDecompose.NothingChosen)
+        {
+            SayDecompose("まだ条件が決まっていません（「条件を決める」から）", true);
+            return;
+        }
+        Engravings.LearnOwned();
+        SkillEngravings.LearnOwned();
+        List<object> hit = AutoDecompose.Plan(null);
+        decomposeSelection.Clear();
+        foreach (object o in hit) if (CannotDecompose(o) == null) decomposeSelection.Add(o);
+        RefreshItemList();
+        SayDecompose(decomposeSelection.Count > 0 ? $"条件に合う {decomposeSelection.Count}個を選んだ（タップで外せる）" : "条件に合う物はありません", decomposeSelection.Count == 0);
     }
 
     void RefreshDecomposeSummary()

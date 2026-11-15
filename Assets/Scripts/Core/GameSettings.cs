@@ -76,23 +76,10 @@ public static class GameSettings
         set { PlayerPrefs.SetFloat(DragSensitivityKey, Mathf.Clamp01(value)); PlayerPrefs.Save(); }
     }
 
-    // ★ 2026-10-25：ステージ中のスキル一覧を、端に重ねずに画面の外まで送る（最初と最後のカードは画面の外へ出ない）
-    const string HandFreeScrollKey = "settings.handFreeScroll";
-    public static bool HandFreeScroll
-    {
-        get => PlayerPrefs.GetInt(HandFreeScrollKey, 0) == 1;
-        set { PlayerPrefs.SetInt(HandFreeScrollKey, value ? 1 : 0); PlayerPrefs.Save(); }
-    }
-
-    // ★ 2026-10-25：使ったスキル（クールタイム中）の置き場所。0＝右端に小さく重ねる／1＝その場に同じ大きさで残す／2＝一覧の上の右に小さく並べる
-    public static readonly string[] CooldownPlacementNames = { "右に重ねる", "そのまま", "右上に並べる" };
-    //   ★ 2026-10-31 戦闘画面の作り直しで「そのまま」（決まった場所）を標準に。以前の設定は引き継がない（新しい名前で覚える）
-    const string CooldownPlacementKey = "settings.cooldownPlacement.v2";
-    public static int CooldownPlacement
-    {
-        get => Mathf.Clamp(PlayerPrefs.GetInt(CooldownPlacementKey, 1), 0, 2);
-        set { PlayerPrefs.SetInt(CooldownPlacementKey, Mathf.Clamp(value, 0, 2)); PlayerPrefs.Save(); }
-    }
+    // ★ 2026-11-15：スキル一覧の送り方・使ったスキルの置き場所は、設定の画面から消した（今の戦闘画面は「そのまま」だけ）。
+    //   読む所（SkillHandLayout・SkillBarPreview）はそのままにして、いつも決まった値を返す
+    public static bool HandFreeScroll => false;
+    public static int CooldownPlacement => 1;   // 1＝その場に同じ大きさで残す
 
     // ★ 2026-10-26：自動スキルの印の出し方。0＝全部出す／1＝同じスキルは1つにまとめる（いちばん早く戻る物の時間を出す）／2＝出さない
     public static readonly string[] AutoSkillIconNames = { "全部", "まとめる", "隠す" };
