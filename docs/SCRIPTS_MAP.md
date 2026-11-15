@@ -31,7 +31,7 @@ AttackPowerCalc、BattleControls、CameraAutoZoom、CameraShake、CollectRing、
 CommonEffectSprites、DepthOverlayController、DepthOverlayGenerator、HitEffectManager、HitSlashEffect、MistParticles、ShadowController、ShadowSpriteGenerator、SlashEffect、SpriteFrameLoop
 
 ### Battle/Enemy
-敵（動き・武器・スキル・見た目・ボス）
+敵（動き・武器・スキル・見た目・ボス）。ボスだけの動きは `BossMovement`（1章）と `BossMovementElf`（2章。同じクラスの続き）、どのボスにどの動きを付けるかは `BossMoves`（名前で決める）
 
 BossController、EnemyController、EnemyDeathEffect、EnemyMeleeWeapon、EnemyNaturalAttack、EnemyPartsVisual、EnemySkillController、EnemySkillEffect、EnemySpriteVariants、EnemyTargets、EnemyVisualClone、EnemyVisualController、EnemyWeapon
 

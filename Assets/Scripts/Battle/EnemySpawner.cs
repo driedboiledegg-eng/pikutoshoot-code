@@ -115,6 +115,7 @@ public class EnemySpawner : MonoBehaviour
         // ★ 2026-11-01 登場の演出があるボスは、出る場所を決めておく（斜めから来るか上から来るかで難しさが変わるため）
         //   この Wave に1体なら画面の上の真ん中、2体なら左上と右上
         int bossTotal = 0, bossIndex = 0;
+        bool pairOut = false;
         foreach (GameObject prefab in spawnList) if (HasEntrance(prefab)) bossTotal++;
 
         // ★ 2026-10-30：壊す Wave は、置物の周りに護衛を最初から並べておく
@@ -165,6 +166,19 @@ public class EnemySpawner : MonoBehaviour
                 {
                     float until = Time.time + 15f;
                     while (AliveRanged() >= RangedCap && Time.time < until) yield return null;
+                }
+                if (HasEntrance(group[i]) && BossMoves.SpawnsSideBySide(group[i]))
+                {
+                    // ★ 2026-11-15 2 人組のボス（樹の巫女と守り人）：最初の 1 体の番で、全員を同時に横並びで出す
+                    if (pairOut) continue;
+                    pairOut = true;
+                    List<GameObject> pair = spawnList.FindAll(p => HasEntrance(p) && BossMoves.SpawnsSideBySide(p));
+                    for (int k = 0; k < pair.Count; k++)
+                    {
+                        Instantiate(pair[k], BossPosition(k, pair.Count, 1.8f), Quaternion.identity);
+                        onEnemySpawned?.Invoke();
+                    }
+                    continue;
                 }
                 if (HasEntrance(group[i])) Instantiate(group[i], BossPosition(bossIndex++ % Mathf.Max(1, bossTotal), bossTotal), Quaternion.identity);
                 else SpawnEnemy(group[i], i, group.Count);
@@ -333,7 +347,8 @@ public class EnemySpawner : MonoBehaviour
     }
 
     // 登場の演出があるボスの出る場所：画面の上の辺の少し外。1体なら真ん中、2体なら左右（3体以上は左から右へ等間隔）
-    Vector3 BossPosition(int index, int total)
+    //   gap を渡すと、真ん中に寄せて gap ずつ空けて並べる（2 人組が横並びで出る）
+    Vector3 BossPosition(int index, int total, float gap = -1f)
     {
         Camera cam = Camera.main;
         float top = spawnMargin;
@@ -344,6 +359,7 @@ public class EnemySpawner : MonoBehaviour
         float cx = cam != null ? cam.transform.position.x : 0f;
         float side = halfW * 0.6f;
         float x = total <= 1 ? 0f : Mathf.Lerp(-side, side, index / (float)(total - 1));
+        if (gap > 0f) x = (index - (total - 1) * 0.5f) * gap;
         return new Vector3(cx + x, top, 0f);
     }
 

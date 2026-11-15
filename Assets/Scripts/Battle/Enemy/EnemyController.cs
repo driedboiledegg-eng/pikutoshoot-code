@@ -79,6 +79,7 @@ public class EnemyController : MonoBehaviour
     public float StopDistanceNow => StopDistance;
     // ★ 2026-11-09 ボス固有の動き。付いていれば、movementType の代わりにこちらが動かす（BossMoves が出現時に付ける）
     [System.NonSerialized] public BossMovement bossMove;
+    [System.NonSerialized] public float untouchableUntil;   // ★ 2026-11-15 この時刻まで攻撃が当たらない（王子の分身が消えている間）
 
     // ★ 向かう相手：近くにおとり（狐の分身）がいればそちら、いなければプレイヤー
     Transform MoveTarget
@@ -578,6 +579,7 @@ public class EnemyController : MonoBehaviour
         if (isDead) return;
         if (PlayerController.Downed) return;      // ★ 2026-10-28：ゲームオーバーの演出中は、敵は減らない（倒れてクリアにならない）
         if (tutorialInvincible || Chapter0Tutorial.IsGuardedArcher(this)) return;
+        if (Time.time < untouchableUntil) return;   // ★ 2026-11-15 消えている間（王子の分身）
         if (onlyPushDamage && !pushHit) return;   // ★ 押し出しのほかは効かない
 
         // ★ よけ（脱兎）：1回よける。受けるダメージの倍率（祈りの灯・遠吠えLv5など）

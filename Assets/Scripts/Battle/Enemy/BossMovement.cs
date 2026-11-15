@@ -20,9 +20,9 @@ using System.Collections;
 //     ・スキル（獣使いの笛・羽隠れ）を使った瞬間にさっと後退（skillBackstep の距離を速く下がる）→ また間合いを取り直す
 //   画面の外へは出ない（カメラの範囲の内側で止まる）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-public class BossMovement : MonoBehaviour
+public partial class BossMovement : MonoBehaviour
 {
-    public enum Pattern { GateGuard, Swordsman, Tamer }
+    public enum Pattern { GateGuard, Swordsman, Tamer, Skirmisher, Shelter, Bulwark, Phantom }   // 後ろの 4 つは 2章（BossMovementElf.cs）
 
     [Tooltip("動きの型")]
     public Pattern pattern = Pattern.GateGuard;
@@ -167,6 +167,7 @@ public class BossMovement : MonoBehaviour
         if (enemy == null || enemy.IsDeadNow) return false;
         if (!phase2 && phase2Hp > 0f && enemy.HPRatio <= phase2Hp) EnterPhase2();
         if (busy) return true;
+        if (ElfTick(target)) return true;   // ★ 2026-11-15 2章のボス（BossMovementElf.cs）
 
         float dt = Time.deltaTime;
         Vector3 pos = transform.position;

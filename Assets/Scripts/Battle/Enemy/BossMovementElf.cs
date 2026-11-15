@@ -1,0 +1,342 @@
+using UnityEngine;
+using System.Collections;
+using System.Collections.Generic;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 2章のボスの動き（2026-11-15。BossMovement の続き。値は BossMoves が名前で入れる）
+//
+//   Skirmisher（浅瀬の弓長）：
+//     ・遠めの間合いを保って横に歩きながら撃つ（Hold は BossMovement と同じ）
+//     ・近づかれた／HP を leapHpStep ぶん削られた → 大きく横へ跳んで位置を変え、着地してすぐ重い矢を 1 本。
+//       着地の後 leapRecover 秒は動かない（ここが叩く隙）。HP 半分で跳ぶ間隔が短くなる
+//   Shelter（樹の巫女）：
+//     ・相棒（守り人）が居る間は、いつも「プレイヤー → 守り人 → 巫女」の一直線になる所（守り人の後ろ）へ回り込む
+//     ・守り人が倒れたら、間合いを保って下がりながら撃つ（Hold）
+//   Bulwark（守り人）：
+//     ・相棒（巫女）とプレイヤーの間に立ち、ゆっくり詰める
+//     ・slamInterval ごとに、ためて大きく踏み込んで薙ぎ払う → slamStagger 秒その場でふらつく（叩く隙）。
+//       ための間にすくませると取りやめる
+//     ・巫女が倒れると怒る（歩きと踏み込みが速くなり、赤い光をまとう）
+//   Phantom（エルフの王子の分身）：
+//     ・遠めの間合いを保って横に歩き、blinkInterval ごとに光になって消え、別の場所に現れてすぐ撃つ。
+//       現れる所には先に光の柱が立つ。消えている間（blinkGone 秒）は攻撃が当たらない
+//     ・HP が blinkFastHp を切ると、消える間隔が短くなる
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public partial class BossMovement
+{
+    [Header("=== 跳んで位置を変える（Skirmisher）===")]
+    [Tooltip("プレイヤーがこの距離より近いと跳ぶ")]
+    public float leapNear = 2.6f;
+    [Tooltip("前に跳んでから、HP をこの割合だけ削られると跳ぶ")]
+    public float leapHpStep = 0.06f;
+    [Tooltip("跳んでから次に跳べるまで（秒）")]
+    public float leapCooldown = 4f;
+    [Tooltip("横へ跳ぶ距離")]
+    public float leapSide = 3f;
+    [Tooltip("跳んでいる時間（秒）")]
+    public float leapSeconds = 0.4f;
+    [Tooltip("着地の後、動かない時間（秒）")]
+    public float leapRecover = 0.7f;
+
+    [Header("=== 消えて現れる（Phantom）===")]
+    public float blinkInterval = 6f;
+    [Tooltip("現れる所に光の柱を出してから消えるまで（秒）")]
+    public float blinkWarn = 0.7f;
+    [Tooltip("消えている時間（秒。攻撃が当たらない）")]
+    public float blinkGone = 0.5f;
+    [Tooltip("現れる所の、プレイヤーからの距離")]
+    public float blinkRadius = 3.6f;
+    [Tooltip("この HP 割合を切ると、消える間隔が短くなる")]
+    public float blinkFastHp = 0.75f;
+    public float blinkFastRate = 0.6f;
+
+    [Header("=== 2 人組（Shelter・Bulwark）===")]
+    [Tooltip("相棒の名前（Prefab の名前）")]
+    public string partnerName = "";
+    [Tooltip("相棒の後ろに、この距離だけ離れて隠れる（Shelter）")]
+    public float shelterBehind = 1.6f;
+    [Tooltip("踏み込んで薙ぎ払う間隔（秒。Bulwark）")]
+    public float slamInterval = 6f;
+    public float slamWindup = 0.9f;
+    public float slamSpeedMul = 3f;
+    public float slamDamageRate = 1.6f;
+    [Tooltip("薙ぎ払った後、ふらついて動かない時間（秒）")]
+    public float slamStagger = 1.2f;
+    [Tooltip("相棒が倒れた後の、歩く速さの倍率と踏み込みの間隔の倍率")]
+    public float enrageSpeed = 1.35f;
+    public float enrageIntervalRate = 0.6f;
+
+    bool elfReady;
+    float leapTimer, leapHp, blinkTimer, slamTimer;
+    EnemyController partner;
+    bool partnerSeen, enraged, alone;
+
+    // true を返したら、このフレームの動きはここで済んだ。false なら BossMovement の Hold が続きを動かす
+    bool ElfTick(Vector3 target)
+    {
+        if (pattern != Pattern.Skirmisher && pattern != Pattern.Shelter && pattern != Pattern.Bulwark && pattern != Pattern.Phantom) return false;
+        if (!elfReady)
+        {
+            elfReady = true;
+            leapTimer = leapCooldown * 0.5f;
+            leapHp = enemy.HPRatio;
+            blinkTimer = blinkInterval * 0.7f;
+            slamTimer = slamInterval * 0.6f;
+        }
+        float dt = Time.deltaTime;
+        Vector3 to = target - transform.position; to.z = 0f;
+        float dist = to.magnitude;
+
+        switch (pattern)
+        {
+            case Pattern.Skirmisher:
+                leapTimer -= dt;
+                if (leapTimer <= 0f && (dist < leapNear || leapHp - enemy.HPRatio >= leapHpStep)) { StartCoroutine(Leap()); return true; }
+                return false;
+
+            case Pattern.Phantom:
+                blinkTimer -= dt;
+                if (blinkTimer <= 0f) { StartCoroutine(Blink()); return true; }
+                return false;
+
+            case Pattern.Shelter:
+            {
+                EnemyController p = Partner();
+                if (p == null)
+                {
+                    if (partnerSeen && !alone) { alone = true; if (visual != null) visual.Flash(0.2f); }
+                    return false;   // 1 人になったら、間合いを保って下がりながら撃つ
+                }
+                Vector3 w = p.transform.position;
+                Vector3 away = w - target; away.z = 0f;
+                if (away.sqrMagnitude < 0.0001f) away = Vector3.up;
+                StepToward(ClampToView(w + away.normalized * shelterBehind), enemy.MoveSpeedNow * 1.3f * dt);
+                return true;
+            }
+
+            case Pattern.Bulwark:
+            {
+                EnemyController p = Partner();
+                if (p == null && partnerSeen && !enraged)
+                {
+                    // 巫女が倒れた：怒る
+                    enraged = true;
+                    enemy.moveSpeed *= enrageSpeed;
+                    slamTimer = Mathf.Min(slamTimer, 1.5f);
+                    phase2 = true;
+                    StartCoroutine(Phase2Act());
+                    return true;
+                }
+                slamTimer -= dt;
+                if (slamTimer <= 0f && dist <= holdRange + 3f) { StartCoroutine(Slam()); return true; }
+                // 相棒とプレイヤーを結ぶ線の上を、プレイヤーへ詰める
+                Vector3 line = p != null ? p.transform.position - target : -to; line.z = 0f;
+                if (line.sqrMagnitude < 0.0001f) line = -to;
+                if (line.sqrMagnitude < 0.0001f) line = Vector3.up;
+                float want = Mathf.Max(holdRange, dist - enemy.MoveSpeedNow * dt);
+                if (p != null) want = Mathf.Max(holdRange, Mathf.Min(want, line.magnitude - 1.0f));   // 相棒より前に立つ
+                StepToward(ClampToView(target + line.normalized * want), enemy.MoveSpeedNow * 1.25f * dt);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void StepToward(Vector3 dest, float maxStep)
+    {
+        Vector3 d = dest - transform.position; d.z = 0f;
+        float m = d.magnitude;
+        if (m < 0.02f) return;
+        transform.position += d / m * Mathf.Min(m, maxStep);
+    }
+
+    // 相棒（生きている間だけ返す）。一度見つけた後に居なくなったら、もう探さない
+    EnemyController Partner()
+    {
+        if (partner != null) return partner.IsDeadNow ? null : partner;
+        if (partnerSeen || string.IsNullOrEmpty(partnerName)) return null;
+        foreach (EnemyController e in EnemyController.Active)
+        {
+            if (e == null || e == enemy || e.IsDeadNow) continue;
+            if (e.gameObject.name.Replace("(Clone)", "").Trim() != partnerName) continue;
+            partner = e; partnerSeen = true;
+            return partner;
+        }
+        return null;
+    }
+
+    bool StunnedNow => enemy.Status != null && enemy.Status.Stunned;
+
+    void FireNow()
+    {
+        if (weapons == null) return;
+        foreach (EnemyWeapon w in weapons)
+            if (w != null && w.AllOutFire()) return;
+    }
+
+    // ━━━ 浅瀬の弓長：横へ跳ぶ ━━━
+    IEnumerator Leap()
+    {
+        busy = true;
+        Color water = new Color(0.55f, 0.9f, 1f, 0.6f);
+        Transform pl = PlayerTransform;
+        Vector3 from = transform.position;
+        Vector3 dir = pl != null ? pl.position - from : Vector3.down; dir.z = 0f;
+        dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.down;
+        Vector3 side = new Vector3(-dir.y, dir.x, 0f);
+        // 広く空いている方へ（同じくらいなら、どちらか）
+        Vector3 a = ClampToView(from + side * leapSide - dir * 0.8f);
+        Vector3 b = ClampToView(from - side * leapSide - dir * 0.8f);
+        float da = (a - from).sqrMagnitude, db = (b - from).sqrMagnitude;
+        Vector3 dest = Mathf.Abs(da - db) < 0.5f ? (Random.value < 0.5f ? a : b) : (da > db ? a : b);
+
+        Sound.Play(Sound.EnemyWindup, 0.6f, null, 0.1f);
+        SkillFx.Burst(from, 0.4f, 1.6f, water, 0.3f, SkillFx.Ring);
+        SpriteRenderer body = visual != null ? visual.MainBody : null;
+        float t = 0f, ghost = 0f;
+        while (t < leapSeconds)
+        {
+            if (Dead) { busy = false; yield break; }
+            if (StunnedNow) break;   // すくんだら、その場に落ちる
+            t += Time.deltaTime;
+            float k = Mathf.Clamp01(t / leapSeconds);
+            transform.position = Vector3.Lerp(from, dest, k * k * (3f - 2f * k));
+            ghost -= Time.deltaTime;
+            if (ghost <= 0f && body != null) { ghost = 0.06f; SkillFx.Afterimage(body, 0.4f, 0.22f, water); }
+            yield return null;
+        }
+        SkillFx.Burst(transform.position, 0.3f, 1.3f, water, 0.25f, SkillFx.Ring);
+        if (!StunnedNow) FireNow();   // 着地してすぐ 1 本
+        if (visual != null) visual.Flash(0.1f);
+
+        t = 0f;
+        while (t < leapRecover)
+        {
+            if (Dead) { busy = false; yield break; }
+            t += Time.deltaTime;
+            yield return null;
+        }
+        leapTimer = leapCooldown * (phase2 ? phase2IntervalRate : 1f);
+        leapHp = enemy.HPRatio;
+        busy = false;
+    }
+
+    // ━━━ エルフの王子の分身：消えて現れる ━━━
+    IEnumerator Blink()
+    {
+        busy = true;
+        Color gold = new Color(1f, 0.92f, 0.55f, 0.6f);
+        Transform pl = PlayerTransform;
+        Vector3 from = transform.position;
+        Vector3 center = pl != null ? pl.position : from + Vector3.down * blinkRadius;
+        Vector3 cur = from - center; cur.z = 0f;
+        float curAngle = Mathf.Atan2(cur.y, cur.x) * Mathf.Rad2Deg;
+        Vector3 dest = from;
+        for (int i = 0; i < 10; i++)
+        {
+            float ang = Random.Range(20f, 160f);   // プレイヤーの横〜斜め上
+            if (Mathf.Abs(Mathf.DeltaAngle(ang, curAngle)) < 50f && i < 9) continue;
+            Vector3 c = ClampToView(center + new Vector3(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad), 0f) * blinkRadius, 0.9f);
+            dest = c;
+            if ((c - center).magnitude >= 2.2f) break;
+        }
+
+        // 予告：現れる所に光の柱
+        SpriteRenderer pillar = SkillFx.Make("BlinkPillar", SkillFx.Glow, dest + Vector3.up * 1.3f, 1f, gold);
+        Vector3 ps = pillar != null ? pillar.transform.localScale : Vector3.one;
+        if (pillar != null) pillar.transform.localScale = new Vector3(ps.x * 0.55f, ps.y * 3.4f, 1f);
+        SkillFx.Burst(dest, 0.3f, 1.2f, gold, blinkWarn, SkillFx.Ring);
+        Sound.Play(Sound.EnemyWindup, 0.6f, null, 0.1f);
+        float t = 0f;
+        while (t < blinkWarn)
+        {
+            if (Dead) { if (pillar != null) Destroy(pillar.gameObject); busy = false; yield break; }
+            t += Time.deltaTime;
+            if (pillar != null) pillar.color = SkillFx.A(gold, 0.35f + 0.3f * Mathf.Abs(Mathf.Sin(t * 14f)));
+            yield return null;
+        }
+
+        // 光になって消える（この間は当たらない）
+        SkillFx.Burst(from + Vector3.up * 0.3f, 1.2f, 0.2f, gold, 0.25f, SkillFx.Glow);
+        List<Renderer> hidden = new List<Renderer>();
+        foreach (Renderer r in GetComponentsInChildren<Renderer>())
+            if (r != null && r.enabled) { r.enabled = false; hidden.Add(r); }
+        enemy.untouchableUntil = Time.time + blinkGone + 0.05f;
+        if (weapons != null)
+            foreach (EnemyWeapon w in weapons)
+                if (w != null) w.DelayAttack(blinkGone);
+        t = 0f;
+        while (t < blinkGone) { t += Time.deltaTime; yield return null; }
+
+        transform.position = dest;
+        foreach (Renderer r in hidden) if (r != null) r.enabled = true;
+        if (pillar != null) Destroy(pillar.gameObject);
+        SkillFx.Burst(dest + Vector3.up * 0.3f, 0.3f, 1.8f, gold, 0.3f, SkillFx.Ring);
+        if (visual != null) visual.Flash(0.15f);
+        if (!Dead && !StunnedNow) FireNow();   // 現れてすぐ撃つ
+
+        t = 0f;
+        while (t < 0.35f)
+        {
+            if (Dead) { busy = false; yield break; }
+            t += Time.deltaTime;
+            yield return null;
+        }
+        blinkTimer = blinkInterval * (enemy.HPRatio <= blinkFastHp ? blinkFastRate : 1f);
+        strafeDir = Random.value < 0.5f ? -1f : 1f;
+        busy = false;
+    }
+
+    // ━━━ 守り人：ためて踏み込み、薙ぎ払う ━━━
+    IEnumerator Slam()
+    {
+        busy = true;
+        float next = slamInterval * (enraged ? enrageIntervalRate : 1f);
+        Color glow = new Color(1f, 0.45f, 0.2f, 0.55f);
+        Sound.Play(Sound.EnemyWindup, 0.75f, null, 0.1f);
+        SkillFx.Burst(transform.position + Vector3.up * 0.3f, 1.8f, 0.5f, glow, slamWindup, SkillFx.Glow);
+        if (visual != null) visual.Flash(slamWindup * 0.5f);
+        float t = 0f;
+        while (t < slamWindup)
+        {
+            if (Dead) { busy = false; yield break; }
+            if (StunnedNow) { slamTimer = next * 0.5f; busy = false; yield break; }   // ための間にすくんだら取りやめ
+            t += Time.deltaTime;
+            yield return null;
+        }
+
+        Transform standIn = EnemyTargets.For(transform.position, null);
+        Transform victim = standIn != null ? standIn : PlayerTransform;
+        float reach = melee != null ? Mathf.Max(0.8f, melee.attackRange * 0.85f) : 1.3f;
+        float dist = float.MaxValue;
+        t = 0f;
+        while (t < 1.0f && victim != null)
+        {
+            if (Dead) { busy = false; yield break; }
+            if (StunnedNow) break;
+            Vector3 to = victim.position - transform.position; to.z = 0f;
+            dist = to.magnitude;
+            if (dist <= reach) break;
+            transform.position += to.normalized * enemy.MoveSpeedNow * slamSpeedMul * Time.deltaTime;
+            t += Time.deltaTime;
+            yield return null;
+        }
+        if (!StunnedNow && victim != null && melee != null && dist <= reach + 0.4f)
+        {
+            melee.StrikeNow(slamDamageRate);
+            CameraShake.Shake(0.1f, 0.2f);
+            SkillFx.Burst(transform.position, 0.5f, 2.4f, SkillFx.A(glow, 0.45f), 0.3f, SkillFx.Ring);
+        }
+
+        // 振り抜いた後は、その場でふらつく
+        t = 0f;
+        while (t < slamStagger)
+        {
+            if (Dead) { busy = false; yield break; }
+            t += Time.deltaTime;
+            yield return null;
+        }
+        slamTimer = next;
+        busy = false;
+    }
+}

@@ -13,7 +13,16 @@ public static class BossMoves
     {
         if (e == null) return false;
         string n = e.gameObject.name.Replace("(Clone)", "").Trim();
-        return n == "村の門番" || n == "村長" || n == "魔族の動物使い";
+        return n == "村の門番" || n == "村長" || n == "魔族の動物使い" ||
+               n == "浅瀬の弓長" || n == "樹の巫女" || n == "守り人" || n == "エルフの王子の分身";
+    }
+
+    // ★ 2026-11-15 2 人組のボス（樹の巫女と守り人）：ばらばらに出さず、同時に横並びで出す（EnemySpawner）
+    public static bool SpawnsSideBySide(GameObject prefab)
+    {
+        if (prefab == null) return false;
+        string n = prefab.name.Replace("(Clone)", "").Trim();
+        return n == "樹の巫女" || n == "守り人";
     }
 
     public static void Attach(EnemyController e)
@@ -59,6 +68,52 @@ public static class BossMoves
                 b.lungeInterval = 0f;   // 踏み込まない
                 b.backstepOnSkill = true; b.skillBackstep = 1.2f; b.skillBackstepSpeedMul = 3.5f;   // 控えめに下がる
                 b.phase2Hp = 0f;        // HP半分の変化は、半魔の目覚め（スキル）が担う
+                e.bossMove = b;
+                break;
+            }
+            // ━━━ 2章（2026-11-15。動きは BossMovementElf.cs）━━━
+            case "浅瀬の弓長":   // 浅瀬の渡し：遠めを保って横に流れながら撃ち、近づかれる・削られると大きく横へ跳ぶ
+            {
+                BossMovement b = e.gameObject.AddComponent<BossMovement>();
+                b.pattern = BossMovement.Pattern.Skirmisher;
+                b.holdRange = 4.6f; b.holdSlack = 0.5f; b.strafeSpeed = 0.8f; b.strafeFlip = new Vector2(1.6f, 3f);
+                b.lungeInterval = 0f;
+                b.leapNear = 2.6f; b.leapHpStep = 0.06f; b.leapCooldown = 4f; b.leapSide = 3f; b.leapRecover = 0.7f;
+                b.phase2Hp = 0.5f; b.phase2IntervalRate = 0.6f; b.phase2FireRate = 0.8f; b.phase2StrafeRate = 1.3f;
+                b.phase2Aura = new Color(0.5f, 0.9f, 1f, 0.4f);
+                e.bossMove = b;
+                break;
+            }
+            case "樹の巫女":   // 樹上の里：守り人の後ろに隠れる。守り人が倒れたら下がりながら撃つ
+            {
+                BossMovement b = e.gameObject.AddComponent<BossMovement>();
+                b.pattern = BossMovement.Pattern.Shelter;
+                b.partnerName = "守り人"; b.shelterBehind = 1.6f;
+                b.holdRange = 4.2f; b.holdSlack = 0.5f; b.strafeSpeed = 0.5f;
+                b.lungeInterval = 0f; b.phase2Hp = 0f;
+                e.bossMove = b;
+                break;
+            }
+            case "守り人":   // 樹上の里：巫女とプレイヤーの間に立って詰め、ためて踏み込んで薙ぎ払う。巫女が倒れると怒る
+            {
+                BossMovement b = e.gameObject.AddComponent<BossMovement>();
+                b.pattern = BossMovement.Pattern.Bulwark;
+                b.partnerName = "樹の巫女";
+                b.holdRange = 2.0f; b.strafeSpeed = 0f;
+                b.lungeInterval = 0f; b.phase2Hp = 0f;
+                b.slamInterval = 6f; b.slamWindup = 0.9f; b.slamSpeedMul = 3f; b.slamDamageRate = 1.6f; b.slamStagger = 1.2f;
+                b.enrageSpeed = 1.35f; b.enrageIntervalRate = 0.6f;
+                b.phase2Aura = new Color(1f, 0.35f, 0.2f, 0.45f);   // 怒った後は赤い光をまとう
+                e.bossMove = b;
+                break;
+            }
+            case "エルフの王子の分身":   // 世界樹：遠めを保って横に歩き、光になって消えては別の場所に現れて撃つ
+            {
+                BossMovement b = e.gameObject.AddComponent<BossMovement>();
+                b.pattern = BossMovement.Pattern.Phantom;
+                b.holdRange = 4.4f; b.holdSlack = 0.5f; b.strafeSpeed = 0.7f;
+                b.lungeInterval = 0f; b.phase2Hp = 0f;
+                b.blinkInterval = 6f; b.blinkWarn = 0.7f; b.blinkGone = 0.5f; b.blinkRadius = 3.6f; b.blinkFastHp = 0.75f; b.blinkFastRate = 0.6f;
                 e.bossMove = b;
                 break;
             }
