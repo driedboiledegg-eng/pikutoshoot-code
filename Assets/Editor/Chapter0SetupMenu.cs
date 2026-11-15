@@ -89,18 +89,19 @@ public static class Chapter0SetupMenu
         WeaponData spear = CreateWeapon("P_CrudeSpear", MeleeTemplate, SpriteSpear, LongWeaponScale,
             "粗末な槍", "棒の先に石を縛りつけた槍。見回り兵が持っていた。", 12f, w => { w.meleeMotion = MeleeMotion.Thrust; });
 
-        // ─── 敵用（奪うとプレイヤー用になる。0章では必ず奪える）───
+        // ─── 敵用（奪うとプレイヤー用になる。0章では「まだ持っていない物を必ず落とす」判定なので確率は使わない）───
+        //   ★ 2026-11-15 stealChance は 1 → 0.2（1章の職業の武器と同じ）。1章でも見回り兵・盾兵が出るので、1 のままだと 1章で他の武器の 5 倍落ちていた
         WeaponData enemyBow = CreateWeapon("E_CrudeBow", EnemyBowTemplate, SpriteBow, LongWeaponScale,
             "粗末な弓（敵）", "見回り兵の弓。", 6f, w =>
             {
                 w.stealResult = bow;
-                w.stealChance = 1f;
+                w.stealChance = 0.2f;
             });
         WeaponData enemySpear = CreateWeapon("E_CrudeSpear", MeleeTemplate, SpriteSpear, LongWeaponScale,
             "粗末な槍（敵）", "見回り兵の槍。", 6f, w =>
             {
                 w.stealResult = spear;
-                w.stealChance = 1f;
+                w.stealChance = 0.2f;
                 w.shopPrice = 0;
                 w.meleeMotion = MeleeMotion.Thrust;
             });
@@ -114,7 +115,7 @@ public static class Chapter0SetupMenu
                 w.weaponType = WeaponType.Defense;
                 w.meleeMotion = MeleeMotion.Bash;
                 w.stealResult = shield;
-                w.stealChance = 1f;
+                w.stealChance = 0.2f;
             });
 
         // ─── 敵 ───
