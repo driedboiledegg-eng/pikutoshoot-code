@@ -8,7 +8,7 @@ using UnityEngine;
 //     武器の枠　　：その枠の武器の基礎攻撃力 ×（1＋0.05×(Lv−1)）【仮】
 //     スキルの枠　：威力・回復 ×（1＋0.03×(Lv−1)）【仮】
 //     アクセサリ　：攻撃・防御・HPの加算 ×（1＋0.05×(Lv−1)）【仮】（特殊効果は変えない）
-//   費用：100×1.2^(Lv−1) G（10単位）【仮】。上限：10×(クリアした章＋1)、最大 Lv50【仮】
+//   費用：300×1.2^(Lv−1) G（10単位）【仮】（★ 2026-11-15 ゴールドが余るので 100 → 300。Lv1→10 で 1 枠 約 6,240 G）。上限：10×(クリアした章＋1)、最大 Lv50【仮】
 //   枠の順番＝装備の並び（武器は持ち物の並びで装備中の物、スキルは装備した順、アクセサリは持ち物の並び）
 //   セーブ：SaveData.slotLevelsWeapon / Skill / Accessory（SaveManager が GetLists / Restore を呼ぶ）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -49,9 +49,10 @@ public static class SlotLevels
     public static int Cap => Mathf.Min(MaxLevel, LevelsPerChapter * (StoryProgress.ClearedChapters + 1));
 
     // 次のレベルに上げる費用（level → level+1）
+    public const float BaseCost = 300f;   // ★ 2026-11-15 100 → 300（ゴールドがかなり余っていた）
     public static int Cost(int level)
     {
-        float c = 100f * Mathf.Pow(1.2f, Mathf.Max(0, level - 1));
+        float c = BaseCost * Mathf.Pow(1.2f, Mathf.Max(0, level - 1));
         return Mathf.Max(10, Mathf.RoundToInt(c / 10f) * 10);
     }
     public static int CostOf(Kind k, int slot) => Cost(Get(k, slot));
