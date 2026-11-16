@@ -105,6 +105,8 @@ public class PlayerSlimeVisual : MonoBehaviour
     // 結晶が少し揺れる（amount：ドット、seconds：秒）
     float shakeAmount, shakeUntil;
     public void Shake(float amount, float seconds) { shakeAmount = amount; shakeUntil = Time.time + seconds; }
+    // ★ 2026-11-16 結晶が浮く・沈む（ワールドの長さ。地鳴りの打ち下ろしなど。使い終わったら 0 に戻す）
+    [System.NonSerialized] public float Lift;
     // 魂の火が一瞬ぼっと燃え上がる
     float swell;
     public void Swell(float amount = 0.6f) { swell = Mathf.Max(swell, amount); }
@@ -213,7 +215,7 @@ public class PlayerSlimeVisual : MonoBehaviour
         }
         // ★ 2026-11-14 揺れ（脱兎の軽減など）
         Vector3 shake = Time.time < shakeUntil ? new Vector3(Mathf.Round(Random.Range(-shakeAmount, shakeAmount)), Mathf.Round(Random.Range(-shakeAmount, shakeAmount) * 0.5f), 0f) / PixelsPerUnit : Vector3.zero;
-        visual.localPosition = shake / Mathf.Max(parentScale, 0.0001f);
+        visual.localPosition = (shake + Vector3.up * Lift) / Mathf.Max(parentScale, 0.0001f);
     }
 
     // ━━━ 描く ━━━
