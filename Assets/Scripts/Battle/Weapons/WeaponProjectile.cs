@@ -171,6 +171,8 @@ public class WeaponProjectile : MonoBehaviour
     [HideInInspector] public float hitFeel = 1f;
     [HideInInspector] public bool releaseShot;   // ★ 2026-10-28：溜め撃ち（満タンで放った一撃）の弾
     [HideInInspector] public bool forgeHot, forgeLast;   // ★ 2026-11-16 鍛え直し：熱い溜め撃ちの弾（当たった所で飛び火・仕上げの一打）
+    [HideInInspector] public bool allOutComet, allOutLast;   // ★ 2026-11-16 総掛かりの号令：金の彗星（当たりの手応えは AllOutChargeSkill.OnCometHit）
+    [HideInInspector] public int extraPierce;                // ★ 同上 Lv3 突き抜け：貫かない弾が、もう何体貫くか
 
     [Tooltip("弾の絵が向いている方向（度）。90＝上向き（矢など、今までの弾）、0＝右向き（葉の球など）。進む向きに絵の先を合わせる")]
     public float spriteForwardAngle = 90f;
@@ -678,6 +680,7 @@ public class WeaponProjectile : MonoBehaviour
                 HitContext.Pop(hc);
                 if (enemy != null) enemy.releaseShotHit = false;
                 if (forgeHot && !isEnemyProjectile && enemy != null) ForgeHeat.Hit(LauncherWeapon, enemy, perHitDamage, transform.position, forgeLast);   // ★ 2026-11-16 鍛え直し
+                if (allOutComet && !isEnemyProjectile && enemy != null) { AllOutChargeSkill.OnCometHit(enemy, transform.position, isCritical, allOutLast); allOutLast = false; }   // ★ 2026-11-16 総掛かりの号令
                 ApplyEffectsToEnemy(enemy);
                 if (!isEnemyProjectile)
                 {
@@ -769,7 +772,10 @@ public class WeaponProjectile : MonoBehaviour
             }
 
             if (!isPenetrating && !isBoomerang)
-                Destroy(gameObject);
+            {
+                if (extraPierce > 0) extraPierce--;   // ★ 2026-11-16 総掛かりの号令 Lv3：もう 1 体貫く
+                else Destroy(gameObject);
+            }
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

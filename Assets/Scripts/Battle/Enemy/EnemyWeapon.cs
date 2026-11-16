@@ -179,6 +179,14 @@ public class EnemyWeapon : MonoBehaviour
     }
 
     // ★ 2026-10-30 総掛かりの号令（王）：射程・間隔に関係なく、いまプレイヤーへ撃つ
+    // ★ 2026-11-16 3章 §11：号令の 1 撃のダメージ（弾は撃たない。スキルなので武器では防げない）。守りの武器は 0
+    public float AllOutDamage()
+    {
+        if (projectilePrefab == null || weaponType == WeaponType.Defense) return 0f;
+        attackTimer = 0f;
+        EnemyController ec = GetComponentInParent<EnemyController>();
+        return attackPower * SkillStatus.Power(this) + (ec != null ? ec.BasePower : 0f) * attackReferenceRate;
+    }
     public bool AllOutFire()
     {
         if (player == null || projectilePrefab == null || weaponType == WeaponType.Defense) return false;

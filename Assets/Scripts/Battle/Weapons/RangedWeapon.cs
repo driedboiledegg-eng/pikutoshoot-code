@@ -592,6 +592,7 @@ public class RangedWeapon : WeaponBase
             wp.hitFeel = attackDamageMultiplier > 1f ? 1f : Mathf.Clamp((cycle - 0.8f) / 2.6f, 0.15f, 1f);
             wp.releaseShot = attackDamageMultiplier > 1f;   // ★ 溜め撃ちの弾（0章の弓兵のとどめに使う）
             wp.forgeHot = forgeShot && holdSource == null; wp.forgeLast = forgeShotLast;   // ★ 2026-11-16 鍛え直し：熱い溜め撃ちの弾
+            if (allOutShot) { wp.allOutComet = true; wp.extraPierce = allOutPierce; wp.allOutLast = allOutLast; allOutLast = false; AllOutChargeSkill.Comet(wp); }   // ★ 2026-11-16 総掛かりの号令：金の彗星
             wp.forcePenetrate = (bigShot && weaponData.bigShotPierce) || (weaponData != null && weaponData.alwaysPierce);   // ★ 2026-11-08 潮見の大槍・森林の投げ槍は貫く
             wp.shotIndex = shotCounter;   // ★ 2026-11-08 何発目か（錬金投射器の赤青）
             // ★ 2026-11-09 影双刃：敵の背後からもう1本（守りを無視）

@@ -837,13 +837,18 @@ public abstract class WeaponBase : MonoBehaviour
     }
 
     // 遠距離：target へいま撃つ（弾は射程の外まで飛ぶ）
-    public void AllOutFire(GameObject target, float multiplier)
+    //   ★ 2026-11-16 3章 §11：comet＝弾を金の彗星にする（当たりの手応えは AllOutChargeSkill）。pierce＝もう何体貫くか（Lv3 突き抜け）。last＝最後の 1 撃
+    protected bool allOutShot, allOutLast;
+    protected int allOutPierce;
+    public void AllOutFire(GameObject target, float multiplier, bool comet = false, int pierce = 0, bool last = false)
     {
         if (target == null) return;
         float keep = attackDamageMultiplier;
         attackDamageMultiplier = keep * multiplier;
         currentTarget = target;
+        allOutShot = comet; allOutPierce = pierce; allOutLast = last;
         ExecuteAttack();
+        allOutShot = false; allOutPierce = 0; allOutLast = false;
         attackDamageMultiplier = keep;
         ChangeState(WeaponState.PostFire);
     }

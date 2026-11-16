@@ -45,6 +45,10 @@ public class PhantomWeapon : MonoBehaviour
     }
 
     public float Left => until - Time.time;
+    // ★ 2026-11-16 総掛かりの号令：分身の幻影（SplitImageSkill の物。白枝の近衛剣などの分身の剣は source が無い）も加わる
+    public WeaponBase Weapon => weapon;
+    public bool IsSplitImage => source != null;
+    public bool Dashing => dashing;
     // 寿命を止める（突進に入る時）
     public void Hold() { keep = true; }
 

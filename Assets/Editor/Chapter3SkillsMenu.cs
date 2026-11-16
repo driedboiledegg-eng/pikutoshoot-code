@@ -11,7 +11,7 @@ using UnityEngine;
 //   ・仕組み（2026-11-16 作り直し：docs/CHAPTER3_SKILL_REDESIGN.md）：スキルごとに専用のクラス（BlessingSkill は使わない）。
 //             鍛え直し＝ReforgeSkill、地鳴り＝GroundRumbleSkill、落盤＝RockfallSkill、鉄壁＝IronWallSkill、不屈の酒＝StoutAleSkill、坑夫の灯＝MinersLampSkill、
 //             岩の鱗＝RockScaleSkill、大落盤＝GreatCaveInSkill（岩の壁は RockWall）、焼き入れ＝QuenchingSkill、王の玉座＝KingThroneSkill、総掛かりの号令＝AllOutChargeSkill
-//   ・岩とかげには2章の「樹皮の構え」を持たせる（2章から移した）
+//   ・岩とかげには「岩の鱗」（旧名：樹皮の構え。2章から移した）を持たせる
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter3SkillsMenu
 {
@@ -41,15 +41,6 @@ public static class Chapter3SkillsMenu
         public SkillTargetType target = SkillTargetType.Self;
     }
 
-    static float[] Same(float v) => new[] { v, v, v, v, v };
-    static int[] Mp(int v) => new[] { v, v, v, v, v };
-    static float[] Up(float lv1, float lv5)
-    {
-        if (lv5 > lv1) lv5 = lv1 + (lv5 - lv1) * 2f;   // 1・2章と同じ：レベルで上がる分は倍
-        float[] a = new float[5];
-        for (int i = 0; i < 5; i++) a[i] = Mathf.Round(Mathf.Lerp(lv1, lv5, i / 4f) * 100f) / 100f;
-        return a;
-    }
 
     static Sprite Fx(string n) => AssetDatabase.LoadAssetAtPath<Sprite>($"{FX}/{n}.png");
 
@@ -127,9 +118,9 @@ public static class Chapter3SkillsMenu
             baseDamage = new float[] { 38, 48, 48, 62, 62 }, attackRef = new float[] { 1.4f, 1.7f, 1.7f, 2.2f, 2.2f },
             enemies = new[] { "ドワーフの王" }, enemyCooldown = 14, firstUse = 3, steal = 0.1f },
         new Def { type = SkillType.AllOutCharge, file = "AllOutCharge", name = "総掛かりの号令", component = typeof(AllOutChargeSkill),
-            description = "号令をかける。装備している武器が全部（守りの武器も）、射程・攻撃の間隔に関係なく、いっせいに攻撃する。近接はいちばん近い敵へ飛んで斬り、遠距離は撃つ（王が使うと、王と周りのドワーフの武器がいっせいに襲いかかる）",
-            setup = s => { AllOutChargeSkill a = (AllOutChargeSkill)s; a.allyRadius = 7f; a.stagger = 0.06f; },
-            rarity = 3, cost = 18, cooldown = Same(30), mp = Mp(50),
+            description = "角笛を鳴らして号令をかける。装備している武器が全部（守りの武器も）、射程・攻撃の間隔に関係なく 1 回ずつ攻撃する。狙いは近い敵から順に散らし（1 体につき 2 本まで）、余った武器は中ボス・ボスへ。分身の幻影も加わる（王が使うと、角笛の後、周りのドワーフの武器と王の斧がいっせいに襲いかかる。武器では防げない）",
+            setup = s => { AllOutChargeSkill a = (AllOutChargeSkill)s; a.allyRadius = 7f; a.stagger = 0.05f; },
+            rarity = 3, cost = 18, cooldown = new float[] { 30, 30, 29, 29, 28 }, mp = new[] { 50, 46, 46, 42, 42 },
             enemies = new[] { "ドワーフの王" }, enemyCooldown = 16, firstUse = 6, steal = 0.1f },
     };
 

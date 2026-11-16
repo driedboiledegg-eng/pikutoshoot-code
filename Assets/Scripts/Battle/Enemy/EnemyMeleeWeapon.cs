@@ -176,6 +176,13 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
     // ★ 2026-10-30 総掛かりの号令（王）：距離に関係なく、武器がプレイヤーへ飛んでいって斬る
     public Vector3 WeaponPosition => transform.position;
+    // ★ 2026-11-16 3章 §11：号令の 1 撃のダメージ（スキルなので武器では防げない。当てるのは AllOutChargeSkill）。次の攻撃までの待ちは最初から
+    public float AllOutDamage()
+    {
+        attackTimer = 0f;
+        strikeScale = 1f;
+        return StrikeDamage();
+    }
     public bool AllOutStrike()
     {
         if (player == null) return false;
