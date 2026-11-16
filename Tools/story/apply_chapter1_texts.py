@@ -89,8 +89,8 @@ PROFILES = {
     'FortuneTeller': dict(t=V, memos=[(1, '星は、三日前から同じ凶を告げていた。')], fragments=['携行物：水晶玉、星の刺繍の頭巾']),
     # 聖職者：8 面の村長戦の個体（ルチア）は別の敵「聖職者_礼拝堂」（下の ChapelCleric）。ここは「村長戦以外の個体」の文
     'Cleric': dict(t=V, memos=[(1, '礼拝堂の祈りは、村のだれのためにもあった。')], fragments=['携行物：木の聖印、祈祷書']),
-    # ルチア（8 面の村長戦だけに出る聖職者。別の敵・別の図鑑の項目。強さは聖職者と同じ＝格 C のまま）
-    'ChapelCleric': dict(t=None, trueName='ルチア', affiliation='村', title='礼拝堂の灯',
+    # ルチア（8 面の村長戦だけに出る聖職者。別の敵・別の図鑑の項目。格 B＝中ボス・登場の演出あり。HP・防御は聖職者と同じ）
+    'ChapelCleric': dict(t=None, enemyClass=2, entranceCinematic=1, trueName='ルチア', affiliation='村', title='礼拝堂の灯',
         tapLines=['あなたの剣は、わたしが支える。', '[e:あの子たちに、灯りを]。'], dyingLine='……あの子に、灯りを',
         memos=[(1, '村の小さな礼拝堂を守る女。村長の妻。'), (1, '見回りの灯りは、いつも彼女がともしていた。')], fragments=[]),
     # 名もなき民（格 D）：共通のメモは付けない
@@ -135,6 +135,7 @@ for name, d in PROFILES.items():
     for key, v in d.items():
         if key == 't': s = set_field(s, 'memoTemplate', tmpl(v))
         elif key in ('memos', 'fragments', 'tapLines'): s = set_field(s, key, v)
+        elif isinstance(v, int): s = set_field(s, key, str(v))
         else: s = set_field(s, key, q(v))
     write(path, s)
 
