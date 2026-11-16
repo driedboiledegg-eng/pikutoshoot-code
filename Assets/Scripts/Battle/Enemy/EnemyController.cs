@@ -624,7 +624,7 @@ public class EnemyController : MonoBehaviour
 
         float effectiveDefense =
             defensePower * (1f - defenseBreakRate);
-        if (SkillStatus.PlayerPiercing) effectiveDefense = 0f;   // ★ 2026-10-30 焼き入れ：プレイヤーの攻撃は防御を無視
+        if (SkillStatus.PlayerPiercesNow) effectiveDefense = 0f;   // ★ 2026-10-30 焼き入れ：プレイヤーの攻撃は防御を無視（2026-11-16：Lv2 までは武器の当たりだけ）
         effectiveDefense = Mathf.Max(0f, effectiveDefense - CurrentShred);   // ★ 2026-10-30 つるはしで砕いた分
         if (IsShattered) damage *= shatterMul;                               // ★ 砕けた：受けるダメージが増える
         if (Chapter6Field.PlayerExecution && HPRatio < 0.5f) damage *= 2f;   // ★ 2026-11-02 6章 正義の執行

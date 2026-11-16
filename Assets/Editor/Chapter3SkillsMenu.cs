@@ -124,10 +124,11 @@ public static class Chapter3SkillsMenu
             rarity = 2, cost = 14, cooldown = new float[] { 22, 22, 21, 21, 20 }, mp = new[] { 40, 37, 37, 34, 34 },
             baseDamage = new float[] { 29, 33, 33, 38, 38 }, attackRef = new float[] { 1.0f, 1.2f, 1.2f, 1.4f, 1.4f },
             enemies = new[] { "鉱山の親方" }, enemyCooldown = 12, firstUse = 5 },
-        new Def { type = SkillType.Quenching, file = "Quenching", name = "焼き入れ", component = typeof(BlessingSkill),
-            description = "武器を赤く焼いて焼き入れをする。5秒の間、武器もスキルも敵の防御を無視する（敵が使うと、周りの仲間の攻撃が上がる）",
-            setup = Bless(BlessingSkill.Target.Allies, 5f, Fire, MagicCircleTextures.Style.Star, radius: 3.5f, pierce: true),
-            rarity = 2, cost = 14, cooldown = Up(26, 20), mp = Mp(35), duration = Up(1, 1.3f),
+        new Def { type = SkillType.Quenching, file = "Quenching", name = "焼き入れ", component = typeof(QuenchingSkill),
+            description = "固い敵に武器が何度も止められると、ひとりでに刃を焼き入れする。焼き入れの間、武器の攻撃が敵の防御を無視する（敵が使うと、周りの仲間の攻撃がこちらの守りを通す）",
+            setup = s => { QuenchingSkill q = (QuenchingSkill)s; q.window = 2f; q.hitsNeeded = 3; q.cutRatio = 0.5f;
+                           q.enemyRadius = 3.5f; q.enemySeconds = 6f; q.enemyPower = 1.15f; q.fire = Fire; },
+            rarity = 2, cost = 12, cooldown = new float[] { 26, 26, 25, 25, 24 }, mp = new[] { 35, 32, 32, 29, 29 },
             enemies = new[] { "鍛冶の名工" }, enemyCooldown = 13, firstUse = 4, target = SkillTargetType.SmallArea },
 
         // ─── ボス（ドワーフの王）───

@@ -38,7 +38,15 @@ public class SkillStatus : MonoBehaviour
     static float playerPierceUntil;
     public static bool PlayerPiercing => Time.time < playerPierceUntil;
     public static float PlayerPierceLeft => Mathf.Max(0f, playerPierceUntil - Time.time);
-    public static void PlayerPierce(float duration) => playerPierceUntil = Mathf.Max(playerPierceUntil, Time.time + duration);
+    // ★ 2026-11-16 3章 §9：skills＝スキルのダメージも防御を無視するか（Lv3 から）。false なら武器の当たりだけ
+    static bool playerPierceSkills;
+    public static bool PlayerPiercesNow => PlayerPiercing && (playerPierceSkills || HitContext.IsWeaponHit);
+    public static void PlayerPierce(float duration, bool skills = true)
+    {
+        if (!PlayerPiercing) playerPierceSkills = false;
+        playerPierceUntil = Mathf.Max(playerPierceUntil, Time.time + duration);
+        playerPierceSkills |= skills;
+    }
 
     // ★ 2026-10-30 鉄壁・山の守り：受けたダメージの一部を返す
     public float ReflectRatio { get; private set; }
