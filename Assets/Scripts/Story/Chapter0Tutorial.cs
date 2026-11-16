@@ -303,8 +303,11 @@ public class Chapter0Tutorial : MonoBehaviour
     IEnumerator Stage2()
     {
         BattleEvents.EnemyDodged += OnEnemyDodged;
+        // ★ 2026-11-16 案内が済むまで、スキル自動モードを待たせる（自動で先に使われると、案内が出ないまま終わっていた）
+        TutorialGate.AutoSkillsHeld = !BattleNotices.Done(HealFlag) || !BattleNotices.Done(BoarFlag);
         if (!BattleNotices.Done(HealFlag)) yield return HealLesson();
         if (!BattleNotices.Done(BoarFlag)) yield return BoarLesson();
+        TutorialGate.AutoSkillsHeld = false;
     }
 
     // 【止める 2】回復スキル。2026-11-16：②を HP 半分で始めて、開始すぐに教える
@@ -378,23 +381,26 @@ public class Chapter0Tutorial : MonoBehaviour
         }
         if (button == null) yield break;
 
-        // 敵が画面の中（狙いやすい所）に入るまで待つ
+        // 敵が画面の中（狙いやすい所）に入り、スキルが使える時まで待つ
+        //   ★ 2026-11-16 使えない時（自分で先に使った・準備中）は、やめずに次に使える時まで待つ（前は 1 回外すと、そのステージでは二度と出なかった）
         StageScrollManager scroll = FindObjectOfType<StageScrollManager>();
-        EnemyController target = null;
-        while (target == null)
+        PlayerController player = FindObjectOfType<PlayerController>();
+        while (true)
         {
             if (scroll != null && scroll.StageFinished) yield break;
-            if (PlayerController.Downed || button == null) yield break;
-            target = NearestEnemyOnScreen();
+            if (player == null || PlayerController.Downed || button == null || button.skill == null) yield break;
+            bool busy = SkillSelectionController.Instance == null || SkillSelectionController.Instance.IsHandling;
+            if (!busy && button.skill.IsReady && NearestEnemyOnScreen() != null)
+            {
+                yield return new WaitForSeconds(0.4f);
+                if (button == null || button.skill == null || PlayerController.Downed) yield break;
+                busy = SkillSelectionController.Instance == null || SkillSelectionController.Instance.IsHandling;
+                if (!busy && button.skill.IsReady && NearestEnemyOnScreen() != null) break;
+            }
             yield return null;
         }
-        yield return new WaitForSeconds(0.4f);
-
-        PlayerController player = FindObjectOfType<PlayerController>();
-        if (player == null || PlayerController.Downed || button == null || button.skill == null) yield break;
         // MP が足りないと撃てないので、足りない分だけ足しておく
         if (player.CurrentMP < button.skill.mpCost) player.RecoverMPInstant(button.skill.mpCost - player.CurrentMP + 1f);
-        if (!button.skill.IsReady || SkillSelectionController.Instance == null) yield break;
         RectTransform card = (RectTransform)button.transform;
 
         Focus(true);

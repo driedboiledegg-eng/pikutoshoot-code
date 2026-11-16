@@ -131,6 +131,7 @@ public class BattleControls : MonoBehaviour
     void Update()
     {
         if (!GameSettings.AutoBattle || Time.time < nextCast) return;
+        if (TutorialGate.AutoSkillsHeld) return;   // ★ 2026-11-16 0 章②：スキルの案内が済むまで、自動では使わない
         if (Time.timeScale <= 0f || (PauseManager.Instance != null && PauseManager.Instance.IsPaused)) return;
         if (SkillSelectionController.Instance != null && SkillSelectionController.Instance.IsHandling) return;
         if (player == null) player = FindObjectOfType<PlayerController>();

@@ -14,6 +14,10 @@ public static class TutorialGate
     public static bool MeleeHoldLocked;
     public static bool RangedHoldLocked;
 
+    // ★ 2026-11-16 スキル自動モードを待たせる（0 章②：回復と幻猪の突進の案内が済むまで。自動で使われると案内が出せない）
+    //   → BattleControls が見る
+    public static bool AutoSkillsHeld;
+
     // タップの案内中
     public static bool Guiding { get; private set; }
     static Transform targetUI;
@@ -37,6 +41,7 @@ public static class TutorialGate
     public static void ResetAll()
     {
         MeleeHoldLocked = RangedHoldLocked = false;
+        AutoSkillsHeld = false;
         EndGuide();
     }
 

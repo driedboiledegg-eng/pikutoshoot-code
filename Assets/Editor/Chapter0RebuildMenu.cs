@@ -70,7 +70,8 @@ public static class Chapter0RebuildMenu
             s3.waves.Clear();
             s3.waves.Add(Chapter0SetupMenu.NewWave("矢", 2.4f, 0.4f, false, (bow, 2), (nameless, 2)));
             s3.waves.Add(Chapter0SetupMenu.NewWave("槍", 2.2f, 0.45f, false, (spear, 2), (nameless, 1)));
-            WaveData boss = Chapter0SetupMenu.NewWave("見回り兵", 2f, 0.4f, true, (bow, 1), (nameless, 2));
+            // ★ 2026-11-16 ボスの波は弓の見回り兵だけ（溜め撃ちの案内で、ほかの敵に攻撃が吸われる・「遠くの敵を狙う」などの個性でボスを撃たないことがあった）
+            WaveData boss = Chapter0SetupMenu.NewWave("見回り兵", 2f, 0.4f, true, (bow, 1));
             boss.specialWaveText = "見回り兵";
             s3.waves.Add(boss);
             Finish(s3, null);
