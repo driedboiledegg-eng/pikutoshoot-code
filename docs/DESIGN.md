@@ -313,6 +313,7 @@ L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・�
 - [x] 3章のスキルの作り直し §0 共通の仕組み（2026-11-16。docs/CHAPTER3_SKILL_REDESIGN.md）：`HitContext`（誰の・近接か弾か）、受けるダメージの関所・守りを通す・状態を受けない・ダメージを後に回す（`SkillStatus`）、武器が止まる・溜めを消す（`WeaponBase`）、防御で伸びるダメージ（`SkillEffects.DamageByDefense`）、取りやめの見せ方（`SkillBreakFx`。共通のためは魔法陣が割れる）。SKILL_ENGRAVING_PLAN §5・TEST_CHECKLIST その262
 - [x] 3章のスキルの作り直し §1 鍛え直し（2026-11-16）：`ReforgeSkill`（BlessingSkill をやめて専用のクラス）。熱の置き場 `ForgeHeat`、溜めと解放は `WeaponBase.UpdateCharge`、武器の焼け具合は `WeaponChargeFx`。敵は「次の 1 回の攻撃だけ強い」（`SkillStatus.AddNextAttack`／`UsedAttack`）。効き目を早く切り上げて CT を数え始める `SkillBase.EndEffectNow`。TEST_CHECKLIST その263
 - [x] 3章のスキルの作り直し §2 地鳴り（2026-11-16）：`GroundRumbleSkill` を作り直し（波 2〜3 回・防御を無視して防御 1 につき +8%・防御 5 以上は転倒。敵は波ごとに小さなダメージと溜め消し）。結晶が浮く・沈む `PlayerSlimeVisual.Lift`。TEST_CHECKLIST その264
+- [x] 3章のスキルの作り直し §3 落盤（2026-11-16）：`RockfallSkill` を自動（`AutoSkillBase`）に作り直し（武器の輪の外で 3 体以上のかたまりに落とす・Lv3 割れ石・Lv5 の岩 2 つはやめた。敵は発破頭と土竜で予告を分けた）。大落盤は §8 まで今までの動きを `GreatCaveInSkill` に分け、壁は `RockWall.cs` に分けた。TEST_CHECKLIST その265
 - [ ] 1 章の文章の残り（開発者の返事待ち）：タップ詳細の「村長」は印を外した（2026-11-15。ほかの言葉と同じ速さで開く。「約束」「村長」だけをさらに早く開く仕組みは無い）、ルチアの記録（装備）の文
 - [x] 枠のレベルを装備の画面にも出す（2026-11-12。テスト項目その161）
 - [x] スキル・アクセサリの詳細の「Lvで付く」などの表示を「突破」に揃える（2026-11-12）

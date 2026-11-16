@@ -9,7 +9,7 @@ using UnityEngine;
 //   ・スキル本体の Prefab（Assets/Prefab/SkillPrefab/Chapter3）・SkillData（Assets/Resources/SkillData/Chapter3）：毎回この設定に入れ直す
 //   ・アイコンは Assets/assets/skills/icons_ch3
 //   ・仕組み：強化・守り＝BlessingSkill（鍛え直し・鉄壁・不屈の酒・坑夫の灯・焼き入れ・山の守り）、
-//             落盤・大落盤＝RockfallSkill、地鳴り＝GroundRumbleSkill、総掛かりの号令＝AllOutChargeSkill
+//             落盤＝RockfallSkill、大落盤＝GreatCaveInSkill、地鳴り＝GroundRumbleSkill、総掛かりの号令＝AllOutChargeSkill
 //   ・岩とかげには2章の「樹皮の構え」を持たせる（2章から移した）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter3SkillsMenu
@@ -83,10 +83,11 @@ public static class Chapter3SkillsMenu
             baseDamage = new float[] { 4.8f, 5.8f, 5.8f, 6.7f, 6.7f }, attackRef = new float[] { 0.17f, 0.2f, 0.2f, 0.24f, 0.24f },
             enemies = new[] { "鉱山の呪い師" }, enemyCooldown = 9, firstUse = 3, target = SkillTargetType.SmallArea },
         new Def { type = SkillType.Rockfall, file = "Rockfall", name = "落盤", component = typeof(RockfallSkill),
-            description = "相手の足元に印を付け、少しして岩を落とす。当たった相手はダメージを受けて気絶する",
-            setup = s => { RockfallSkill r = (RockfallSkill)s; r.count = 1; r.range = 6f; r.radius = 1.0f; r.warn = 0.9f; r.stun = 1.2f;
-                           r.wallSeconds = 0f; r.rockSprite = Fx("boulder"); r.wallSprite = null; },
-            rarity = 1, cost = 10, cooldown = Same(10), mp = Mp(22), baseDamage = Up(22, 40), attackRef = Up(0.7f, 1.1f), range = Up(1, 1.2f),
+            description = "武器の届かない所に敵が3体以上かたまると、ひとりでに岩を落とす。当たった敵はダメージを受けてすくむ（敵が使うと、こちらの足元に岩が落ち、武器が少しの間遅くなる）",
+            setup = s => { RockfallSkill r = (RockfallSkill)s; r.weaponRing = 1.5f; r.clusterRadius = 1.0f; r.clusterCount = 3; r.stun = 1.2f;
+                           r.fragmentRoll = 1.2f; r.fragmentStun = 0.4f; r.range = 6f; r.enemySlow = 0.8f; r.rockSprite = Fx("boulder"); },
+            rarity = 1, cost = 8, cooldown = new float[] { 10, 10, 9, 9, 7 }, mp = new[] { 14, 12, 12, 10, 8 },
+            baseDamage = new float[] { 24, 29, 29, 33, 33 }, attackRef = new float[] { 0.85f, 1.0f, 1.0f, 1.2f, 1.2f },
             enemies = new[] { "発破頭", "土竜" }, enemyCooldown = 8, firstUse = 3 },
         new Def { type = SkillType.IronWall, file = "IronWall", name = "鉄壁", component = typeof(BlessingSkill),
             description = "鉄の壁のように構える。6秒の間、受けるダメージが少し減り、受けたダメージの30%を相手に返す",
@@ -105,9 +106,9 @@ public static class Chapter3SkillsMenu
             enemies = new[] { "坑道の案内人" }, enemyCooldown = 12, firstUse = 1, target = SkillTargetType.SmallArea },
 
         // ─── 中ボス ───
-        new Def { type = SkillType.GreatCaveIn, file = "GreatCaveIn", name = "大落盤", component = typeof(RockfallSkill),
+        new Def { type = SkillType.GreatCaveIn, file = "GreatCaveIn", name = "大落盤", component = typeof(GreatCaveInSkill),
             description = "3か所に印を付け、順に大きな岩を落とす。当たった相手は気絶する。岩は6秒残り、どちらの弾も止める壁になる",
-            setup = s => { RockfallSkill r = (RockfallSkill)s; r.count = 3; r.range = 7f; r.radius = 1.3f; r.warn = 1.1f; r.interval = 0.45f;
+            setup = s => { GreatCaveInSkill r = (GreatCaveInSkill)s; r.count = 3; r.range = 7f; r.radius = 1.3f; r.warn = 1.1f; r.interval = 0.45f;
                            r.stun = 1.5f; r.spread = 1.8f; r.wallSeconds = 6f; r.rockSprite = Fx("boulder"); r.wallSprite = Fx("boulder_wall"); },
             rarity = 2, cost = 14, cooldown = Same(22), mp = Mp(40), baseDamage = Up(30, 52), attackRef = Up(0.9f, 1.3f), range = Up(1, 1.2f),
             enemies = new[] { "鉱山の親方" }, enemyCooldown = 12, firstUse = 5 },
