@@ -326,6 +326,7 @@ public class EnemyWeapon : MonoBehaviour
         if (weaponData != null && weaponData.fuseSeconds > 0f)
         {
             BattleEvents.RaiseEnemyFired(GetComponentInParent<EnemyController>());
+        SkillStatus.UsedAttack(this);   // ★ 2026-11-16 3章 §1：「次の 1 回の攻撃だけ」の強化を使った
             EnemyController owner = GetComponentInParent<EnemyController>();
             float dmg = attackPower * SkillStatus.Power(this) + (owner != null ? owner.BasePower : 0f) * attackReferenceRate;
             Sprite tube = weaponData.fuseSprite != null ? weaponData.fuseSprite : weaponData.weaponSprite;
@@ -336,6 +337,7 @@ public class EnemyWeapon : MonoBehaviour
         }
         if (projectilePrefab == null) return;
         BattleEvents.RaiseEnemyFired(GetComponentInParent<EnemyController>());
+        SkillStatus.UsedAttack(this);   // ★ 2026-11-16 3章 §1：「次の 1 回の攻撃だけ」の強化を使った
         // ★ 2026-11-02 5章：血の武器は撃つたびにHPを払う
         if (weaponData != null && weaponData.bloodCost > 0f)
         {

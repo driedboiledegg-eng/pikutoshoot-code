@@ -266,6 +266,8 @@ public abstract class SkillBase : MonoBehaviour
     bool EffectBlocks => !IsEnemyCast && !CanRecastDuringEffect && EffectLeft > 0f;
     public bool CanRecastNow => CanRecastDuringEffect;
     protected void ExtendEffect(float seconds) { if (effectUntil > Time.time) effectUntil += Mathf.Max(0f, seconds); }
+    // ★ 2026-11-16 3章：効き目を今終わらせる（終わる時が決まっていない物：鍛え直しの熱を早く使い切った など。ここから CT を数える）
+    protected void EndEffectNow() { if (effectUntil > Time.time) effectUntil = Time.time; }
     public float EffectLeft
     {
         get

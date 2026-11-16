@@ -591,6 +591,7 @@ public class RangedWeapon : WeaponBase
             float cycle = weaponData != null ? weaponData.firingDuration + weaponData.postFireDuration + weaponData.chargingDuration : 2f;
             wp.hitFeel = attackDamageMultiplier > 1f ? 1f : Mathf.Clamp((cycle - 0.8f) / 2.6f, 0.15f, 1f);
             wp.releaseShot = attackDamageMultiplier > 1f;   // ★ 溜め撃ちの弾（0章の弓兵のとどめに使う）
+            wp.forgeHot = forgeShot && holdSource == null; wp.forgeLast = forgeShotLast;   // ★ 2026-11-16 鍛え直し：熱い溜め撃ちの弾
             wp.forcePenetrate = (bigShot && weaponData.bigShotPierce) || (weaponData != null && weaponData.alwaysPierce);   // ★ 2026-11-08 潮見の大槍・森林の投げ槍は貫く
             wp.shotIndex = shotCounter;   // ★ 2026-11-08 何発目か（錬金投射器の赤青）
             // ★ 2026-11-09 影双刃：敵の背後からもう1本（守りを無視）
@@ -660,6 +661,7 @@ public class RangedWeapon : WeaponBase
         enemy.TakeDamage(damage, defenseBreakRate, isCritical, element); // ★ 属性も渡す（奪取の判定用）
         HitContext.Pop(hc);
         if (enemy != null) enemy.releaseShotHit = false;
+        if (enemy != null && forgeShot && holdSource == null) ForgeHeat.Hit(this, enemy, damage, enemy.transform.position, forgeShotLast);   // ★ 2026-11-16 鍛え直し
     }
 }
 

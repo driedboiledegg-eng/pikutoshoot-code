@@ -352,6 +352,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
             if (weaponData.hpPowerRate > 0f) lastStrikeDamage += ec.maxHP * weaponData.hpPowerRate * 0.5f;
             if (weaponData.counterRate > 0f) lastStrikeDamage += Chapter8Field.ConsumeStored(ec) * weaponData.counterRate;
         }
+        SkillStatus.UsedAttack(this);   // ★ 2026-11-16 3章 §1：「次の 1 回の攻撃だけ」の強化を使った
         return lastStrikeDamage;
     }
 

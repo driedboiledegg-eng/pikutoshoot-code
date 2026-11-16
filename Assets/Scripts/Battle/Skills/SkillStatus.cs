@@ -143,6 +143,16 @@ public class SkillStatus : MonoBehaviour
         m.color = color; m.stunImmune = stunImmune;   // ★ 2026-11-14
         Recalc();
     }
+    // ★ 2026-11-16 3章 §1：次の 1 回の攻撃だけ強くなる（鍛え直しの敵版：焼けた武器）。攻撃した側（敵の武器）が UsedAttack を呼ぶと、すぐ後に消える
+    static readonly object NextAttackKey = new object();
+    public void AddNextAttack(float mul, float seconds, Color? color = null) => Keep(NextAttackKey, seconds, power: mul, color: color);
+    public bool HasNextAttack => mods.Exists(x => x.key == NextAttackKey);
+    public void UseNextAttack()
+    {
+        Mod m = mods.Find(x => x.key == NextAttackKey);
+        if (m != null) m.until = Mathf.Min(m.until, Time.time + 0.1f);   // 同じ攻撃の弾（連射・3 方向）には全部乗る
+    }
+    public static void UsedAttack(Component c) { SkillStatus s = Find(c); if (s != null) s.UseNextAttack(); }
     // ★ 2026-11-14 key の効き目を終わらせる
     public void Drop(object key) { if (mods.RemoveAll(x => x.key == key) > 0) Recalc(); }
     // ★ 2026-11-14 すくみを消す（荒熊の怒り：怒った瞬間にすくみが解ける）

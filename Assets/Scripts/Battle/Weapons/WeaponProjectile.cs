@@ -170,6 +170,7 @@ public class WeaponProjectile : MonoBehaviour
     // ★ 当たった手応えの強さ（0.15〜1。連射の速い武器ほど小さい。RangedWeapon が入れる）
     [HideInInspector] public float hitFeel = 1f;
     [HideInInspector] public bool releaseShot;   // ★ 2026-10-28：溜め撃ち（満タンで放った一撃）の弾
+    [HideInInspector] public bool forgeHot, forgeLast;   // ★ 2026-11-16 鍛え直し：熱い溜め撃ちの弾（当たった所で飛び火・仕上げの一打）
 
     [Tooltip("弾の絵が向いている方向（度）。90＝上向き（矢など、今までの弾）、0＝右向き（葉の球など）。進む向きに絵の先を合わせる")]
     public float spriteForwardAngle = 90f;
@@ -676,6 +677,7 @@ public class WeaponProjectile : MonoBehaviour
                     perHitDamage, defenseBreakRate, isCritical, element);
                 HitContext.Pop(hc);
                 if (enemy != null) enemy.releaseShotHit = false;
+                if (forgeHot && !isEnemyProjectile && enemy != null) ForgeHeat.Hit(LauncherWeapon, enemy, perHitDamage, transform.position, forgeLast);   // ★ 2026-11-16 鍛え直し
                 ApplyEffectsToEnemy(enemy);
                 if (!isEnemyProjectile)
                 {

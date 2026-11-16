@@ -123,6 +123,9 @@
   - **防御で伸びるダメージ** `SkillEffects.DamageByDefense(使い手, 相手, ダメージ, 0.08)`：敵の防御を無視し、防御 1 につき +8%。紋は `Damage` と同じに効く
   - **武器の当たりが防御で減った知らせ** `EnemyController.WeaponHitTaken(敵, 引く前, 引いた後)`（焼き入れの発動の条件）
   - **予告を取りやめた時の見せ方** `SkillBreakFx.Shatter(位置, 色)`（魔法陣が割れる。共通のためは自動）、`SkillBreakFx.SnapLine(始点, 終点, 色)`（狙いの線が切れる）
+  - **次の 1 回の攻撃だけ強い** `SkillStatus.Of(敵).AddNextAttack(倍率, 秒, 色)`：敵の武器が 1 回攻撃すると消える（`SkillStatus.UsedAttack`。`EnemyWeapon`・`EnemyMeleeWeapon` が呼ぶ）。秒が過ぎても消える（鍛え直しの敵版）
+  - **武器の熱** `ForgeHeat`（鍛え直し）：熱がある間は長押しですぐ満タン・解放の後の待ちなし、熱い解放は倍率が掛かる。当たりは `ForgeHeat.HitLanded`（飛び火などはここから `SkillEffects.Damage` を通す）。溜めと解放の中身は `WeaponBase.UpdateCharge`
+  - **効き目を早く切り上げる** `SkillBase.EndEffectNow()`：`HoldCooldown` で長めに取った効き目を今終わらせ、ここから CT を数える
 - 味方として残る物は `RegisterSummon` を通す
 - 経路が増えた・減った時は `Channels` の上書きを直す。見直しの時に「この経路の紋は効かない」物があれば、この節に足す
 

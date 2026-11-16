@@ -20,6 +20,10 @@ public class WeaponChargeFx : MonoBehaviour
     static readonly Color WeakColor = new Color(0.85f, 0.9f, 1f, 1f);   // まだ一撃にならない溜め
     static readonly Color FullTint = new Color(1f, 0.9f, 0.45f, 1f);
     static readonly Color HotColor = new Color(1f, 0.35f, 0.15f, 1f);
+    static readonly Color ForgeRed = new Color(1f, 0.25f, 0.1f, 1f);
+    static readonly Color ForgeOrange = new Color(1f, 0.6f, 0.15f, 1f);
+    static readonly Color ForgeWhite = new Color(1f, 0.95f, 0.7f, 1f);
+    static readonly Color ForgeDark = new Color(0.45f, 0.08f, 0.05f, 1f);
 
     void Start()
     {
@@ -93,7 +97,37 @@ public class WeaponChargeFx : MonoBehaviour
         if (weaponSr != null)
         {
             Color col = baseColor;
-            if (hot)
+            // ★ 2026-11-16 3章 §1 鍛え直し：焼けた武器（赤 → 橙 → 黄白）と、冷える 4 秒（黄白 → 赤 → 暗い赤、白い湯気）
+            bool battle = weapon.IsPlayerBattle;
+            float cool = battle ? ForgeHeat.Cooling01 : 0f;
+            float forge = battle ? ForgeHeat.Glow : 0f;
+            if (cool > 0f)
+            {
+                Color cc = cool > 0.5f ? Color.Lerp(ForgeRed, ForgeWhite, (cool - 0.5f) * 2f) : Color.Lerp(ForgeDark, ForgeRed, cool * 2f);
+                col = Color.Lerp(baseColor, cc, 0.85f * Mathf.Clamp01(cool * 5f));
+                col.a = baseColor.a;
+                steamTimer -= dt;
+                if (steamTimer <= 0f)
+                {
+                    steamTimer = 0.09f;
+                    SkillParticles.Burst(transform.position + Vector3.up * 0.1f, new Color(0.95f, 0.95f, 0.95f, 0.25f + 0.35f * cool), 2, 0.6f, 0.6f, 0.12f, 0.6f);
+                }
+            }
+            else if (forge > 0f)
+            {
+                Color fc = forge < 0.5f ? Color.Lerp(ForgeRed, ForgeOrange, forge * 2f) : Color.Lerp(ForgeOrange, ForgeWhite, (forge - 0.5f) * 2f);
+                float flicker = 0.9f + 0.1f * Mathf.Sin(Time.time * 17f + transform.position.x * 3f);
+                col = Color.Lerp(baseColor, fc * flicker, 0.55f + 0.25f * forge);
+                if (full) col = Color.Lerp(col, FullTint * 1.3f, 0.3f + 0.3f * pulse);
+                col.a = baseColor.a;
+                sparkleTimer -= dt;
+                if (sparkleTimer <= 0f && !full)
+                {
+                    sparkleTimer = 0.2f;
+                    SkillParticles.Burst(transform.position + (Vector3)(Random.insideUnitCircle * 0.2f), fc, 1, 0.9f, 0.35f, 0.06f);
+                }
+            }
+            else if (hot)
             {
                 float heat = Mathf.Clamp01(remaining * 1.4f);
                 float flicker = 0.85f + 0.15f * Mathf.Sin(Time.time * 20f);

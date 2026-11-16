@@ -1009,8 +1009,14 @@ public abstract class WeaponBase : MonoBehaviour
             if (meleeRecoverTimer <= 0f) OnMeleeRecovered?.Invoke();
         }
 
+        // ★ 2026-11-16 3章 §1 鍛え直し：熱があるうちは長押しですぐ満タン（待ち・オーバーヒートも無い）。冷える間は溜められない
+        bool forgeHot = IsPlayerBattleWeapon && ForgeHeat.Hot;
         if (WeaponsFrozen) { Charge01 = 0f; ReleasePower = 0f; }   // ★ 2026-11-16 止まっている間は溜まらず、解放もしない
-        else if (isHolding && (IsMeleeRecovering || IsOverheated))
+        else if (isHolding && IsPlayerBattleWeapon && (ForgeHeat.Cooling || (forgeHot && ForgeHeat.InGap)))
+        {
+            Charge01 = 0f;   // 冷えている 4 秒・熱い解放の直後の 0.4 秒
+        }
+        else if (isHolding && !forgeHot && (IsMeleeRecovering || IsOverheated))
         {
             // ★ 薙ぎ払いの後の待ち・溜め撃ちの後のオーバーヒートの間は、長押ししても溜まらない（溜めの光も出ない）
             Charge01 = 0f;
@@ -1018,7 +1024,7 @@ public abstract class WeaponBase : MonoBehaviour
         else if (isHolding)
         {
             bool wasFull = Charge01 >= 1f;
-            Charge01 = Mathf.Min(1f, Charge01 + dt / ChargeDuration);
+            Charge01 = forgeHot ? 1f : Mathf.Min(1f, Charge01 + dt / ChargeDuration);
             if (!wasFull && Charge01 >= 1f)
             {
                 OnChargeFull?.Invoke();
@@ -1047,13 +1053,16 @@ public abstract class WeaponBase : MonoBehaviour
                     else Haptics.Heavy();
                     CameraShake.Shake(Charge01 >= 1f ? 0.14f : 0.08f, 0.18f);
                 }
+                // ★ 2026-11-16 鍛え直し：熱い解放（熱を 1 つ使う。同じフレームの武器はまとめて 1 つ）
+                forgeMul = IsPlayerBattleWeapon && Charge01 >= 1f ? ForgeHeat.Release() : 1f;
+                forgeLast = forgeMul > 1f && ForgeHeat.LastWasFinal;
                 // 遠距離武器が満タン＋撃てる状態なら、射程を無視して一番近い敵へ強い一撃（薙ぎ払いの代わり）
                 if (!(IsReleaseShotReady && FireReleaseShot()))
                 {
                     ReleasePower = Charge01;
                     releaseHits.Clear();
-                    // ★ 近接：薙ぎ払いの後は、しばらく溜められない（溜まった分だけ長く。満タンで攻撃の間隔×倍率）
-                    if (InvertHoldRadius && holdSource == null)
+                    // ★ 近接：薙ぎ払いの後は、しばらく溜められない（溜まった分だけ長く。満タンで攻撃の間隔×倍率）。熱い解放の後は待たない
+                    if (InvertHoldRadius && holdSource == null && forgeMul <= 1f)
                     {
                         meleeRecoverDuration = (postFireDuration + chargingDuration) * meleeReleaseCooldownScale
                                                * Mathf.Lerp(0.5f, 1f, Charge01);
@@ -1080,6 +1089,11 @@ public abstract class WeaponBase : MonoBehaviour
     // そこで、満タン＋撃てる状態（次の攻撃までの待ちが終わり、敵を待っている）で離すと、
     // 縮む瞬間に、射程を無視して一番近い敵へ（1＋releaseDamageBonus）倍の一撃を撃つ。撃った後は次の攻撃まで長く待つ。
     protected float attackDamageMultiplier = 1f;   // ExecuteAttack の威力に掛ける（解放の一撃の時だけ 1 より大きい）
+    // ★ 2026-11-16 3章 §1 鍛え直し：今の解放が熱い解放か（威力の倍率・最後の熱か）。forgeShot は、熱い溜め撃ちを撃っている間だけ true（弾に印を付ける）
+    float forgeMul = 1f;
+    bool forgeLast;
+    protected bool forgeShot, forgeShotLast;
+    public bool IsPlayerBattle => IsPlayerBattleWeapon;
     protected float extraChargingTime;   // 解放の一撃のあと、次の攻撃までに足す待ち時間（盾が弾を弾いた後はマイナス＝早く戻る）
 
     // ★ オーバーヒート中か（溜め撃ちの後、撃てずに冷めるのを待っている間）。0〜1で残り（1＝撃った直後）
@@ -1187,11 +1201,14 @@ public abstract class WeaponBase : MonoBehaviour
         bool fired = currentTarget != null;
         if (fired)
         {
-            attackDamageMultiplier = 1f + releaseDamageBonus;
+            attackDamageMultiplier = (1f + releaseDamageBonus) * forgeMul;
+            forgeShot = forgeMul > 1f; forgeShotLast = forgeLast;
             ExecuteAttack();
             attackDamageMultiplier = 1f;
+            forgeShot = false; forgeShotLast = false;
             ChangeState(WeaponState.PostFire);
-            extraChargingTime = (postFireDuration + chargingDuration) * Mathf.Max(0f, releaseShotCooldownScale - 1f);
+            // 撃った後は次の攻撃まで長く待つ（オーバーヒート）。熱い解放の後は待たない
+            extraChargingTime = forgeMul > 1f ? 0f : (postFireDuration + chargingDuration) * Mathf.Max(0f, releaseShotCooldownScale - 1f);
             CameraShake.Shake(0.05f, 0.12f);   // 強い一撃なので、画面を少し揺らす
         }
         attackRange = range;
@@ -1282,6 +1299,7 @@ public abstract class WeaponBase : MonoBehaviour
             bool critical = Random.value < criticalRate + SkillStatus.Crit(ownerPlayer);
             if (critical) damage *= criticalMultiplier;
             damage *= 1f + releaseDamageBonus * ReleasePower;
+            damage *= forgeMul;   // ★ 2026-11-16 鍛え直し：熱い解放
 
             Vector3 enemyPos = enemy.transform.position;
             Vector2 away = player != null ? (Vector2)(enemyPos - player.position) : Vector2.up;
@@ -1290,6 +1308,7 @@ public abstract class WeaponBase : MonoBehaviour
             HitContext.Pop(hc);
             enemy.OnMeleeHit(away, critical, releaseKnockback * (0.5f + 0.5f * ReleasePower));
             OnReleaseHit(enemy, damage, releaseHits.Count == 1, ReleasePower >= 1f);   // ★ 2026-10-30 戦鎚の衝撃波など
+            if (forgeMul > 1f) ForgeHeat.Hit(this, enemy, damage, enemyPos, forgeLast);   // ★ 2026-11-16 鍛え直し：飛び火・仕上げの一打
             MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), away, element, critical || ReleasePower >= 1f);
 
             if (ReleasePower >= 1f && releaseHits.Count == 1) CameraShake.Shake(0.05f, 0.12f);   // 満タンの一撃は、画面を少し揺らす

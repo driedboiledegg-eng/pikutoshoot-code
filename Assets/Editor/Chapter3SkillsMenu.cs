@@ -71,10 +71,10 @@ public static class Chapter3SkillsMenu
     static List<Def> Defs() => new List<Def>
     {
         // ─── 雑魚のドワーフ・動物 ───
-        new Def { type = SkillType.Reforge, file = "Reforge", name = "鍛え直し", component = typeof(BlessingSkill),
-            description = "炉の火で武器を鍛え直す。3秒の間、武器の攻撃が2倍（敵が使うと、周りの仲間の武器も）",
-            setup = Bless(BlessingSkill.Target.Allies, 3f, Fire, MagicCircleTextures.Style.Star, power: 2f, radius: 3f),
-            rarity = 1, cost = 10, cooldown = Up(16, 12), mp = Mp(25), duration = Up(1, 1.2f),
+        // §1 鍛え直し（手動・型C）。熱の回数・倍率・制限時間は ReforgeSkill の配列
+        new Def { type = SkillType.Reforge, file = "Reforge", name = "鍛え直し", component = typeof(ReforgeSkill),
+            description = "炉の火で武器を熱する。熱があるうちは、長押しですぐ満タンになり、解放の後の待ちもない。熱い解放は威力が上がる。熱を使い切るか時間が来ると、4秒の間 溜められない（敵が使うと、周りの仲間の次の1回の攻撃が強くなる）",
+            rarity = 1, cost = 10, cooldown = new float[] { 18, 18, 17, 17, 16 }, mp = new[] { 25, 22, 22, 19, 19 },
             enemies = new[] { "炉の番人" }, enemyCooldown = 10, firstUse = 3, target = SkillTargetType.SmallArea },
         new Def { type = SkillType.GroundRumble, file = "GroundRumble", name = "地鳴り", component = typeof(GroundRumbleSkill),
             description = "地面を踏み鳴らし、揺れを広げる。周りの敵に少しのダメージを与え、防御を半分に下げる（敵が使うと、受けるダメージが増える）",
