@@ -17,6 +17,23 @@ public static class HomeUI
     public static Button StageButton => OldView?.DepartButton;
     public static RectTransform EquippedArea => OldView?.transform.Find("QuickEquipArea") as RectTransform;
 
+    // ★ 2026-11-15 討伐タブの所持品（クイック装備。札を 1 回押すと付け外し）。案内はここの札を指す
+    static QuickEquipUI Quick => OldView != null ? OldView.GetComponentInChildren<QuickEquipUI>(true) : null;
+    public static bool QuickOnSkillTab => Quick != null && Quick.CurrentTab == QuickEquipUI.QuickEquipTab.Skill;
+    public static void QuickShowWeapons() { QuickEquipUI q = Quick; if (q != null) q.OnWeaponTabButton(); }
+    public static RectTransform QuickSkillTabButton => EquippedArea != null ? EquippedArea.Find("SkillTabButton") as RectTransform : null;
+    // その持ち物の札（見えている分だけ作られるので、無い時は null）
+    public static RectTransform FindQuickCard(System.Func<object, bool> match)
+    {
+        QuickEquipUI q = Quick;
+        if (q == null) return null;
+        foreach (QuickEquipItemUI card in q.GetComponentsInChildren<QuickEquipItemUI>())
+            if (card.Item != null && match(card.Item)) return (RectTransform)card.transform;
+        foreach (SkillEquipItemUI card in q.GetComponentsInChildren<SkillEquipItemUI>())
+            if (card.SkillItem != null && match(card.SkillItem)) return (RectTransform)card.transform;
+        return null;
+    }
+
     // 討伐依頼（ステージ選択）
     public static bool StagesOpen
     {

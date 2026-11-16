@@ -288,7 +288,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
 
         if (plan.isMax)
         {
-            TextMeshProUGUI m = DetailKit.Text(barInfo, plan.capped ? $"上限 Lv{plan.cap}<size=70%><color=#8C7660>　死神ショップで解放</color></size>" : "最大レベル",
+            TextMeshProUGUI m = DetailKit.Text(barInfo, plan.capped ? $"上限 Lv{plan.cap}<size=70%><color=#8C7660>　亡者の市で解放</color></size>" : "最大レベル",
                 32f, plan.capped ? DetailKit.Ink : DetailKit.Sub, TextAlignmentOptions.MidlineLeft, true);
             UITheme.Stretch(m.rectTransform, 28f, 0f, 0f, 0f);
         }

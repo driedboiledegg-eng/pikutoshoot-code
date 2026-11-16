@@ -255,6 +255,7 @@ public static class StageCinematics
     //   枠は最初のボスで開き、最後のボスの後に閉じる。ボスごとに替わるのは魔法陣・判子・名前・説明だけ（名前が消えると同時に次の名前が出る）
     //   判子「脅威A」は名前の右上。判子の瞬間に白い閃光・波紋・強めの揺れ。合計の長さは前と同じ（ボス 2.6秒・中ボス 1.7秒）
     static bool bossBusy;
+    public static bool BossBusy => bossBusy || bossWaiting > 0;   // ★ 2026-11-15 ボスの登場の演出の最中（0章③の案内は、終わってから始める）
     static int bossWaiting;              // 順番を待っているボスの数
     static bool inChain;                 // カメラがまだ元に戻っていない（続けて見せている途中）
     static Vector3 chainHome;

@@ -22,7 +22,7 @@ public static class UIArt
         if (string.IsNullOrEmpty(label)) return null;
         if (label.Contains("ゴールド")) return Get("Icons/icon_gold");
         if (label.Contains("かけら")) return Get("Icons/icon_shard");
-        if (label.Contains("死神")) return Get("Icons/icon_deathcoin");
+        if (label.Contains("死神") || label.Contains("亡者")) return Get("Icons/icon_deathcoin");
         return null;
     }
 

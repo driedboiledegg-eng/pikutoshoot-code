@@ -1056,7 +1056,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         if (plan.capped)
         {
             // ★ 2026-10-28：上限（死神ショップで上げる）
-            TextMeshProUGUI m = CreateText(bottomInfo, $"上限 Lv{plan.cap}<size=70%><color=#BFA88C>　死神ショップで解放</color></size>", 32f, CardGold, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI m = CreateText(bottomInfo, $"上限 Lv{plan.cap}<size=70%><color=#BFA88C>　亡者の市で解放</color></size>", 32f, CardGold, TextAlignmentOptions.MidlineLeft);
             m.richText = true;
             GameFonts.UseHeavy(m);
             Stretch(m.rectTransform, 28f, 0f, 0f, 0f);

@@ -67,7 +67,7 @@ public class ResultPanelView : MonoBehaviour
         UITheme.PlaceTopLeft(goldChip.root.rectTransform, 40f, 268f, 440f, 100f);
         goldChip.value.fontSize = 40f;
 
-        coinChip = UITheme.NewChip(root, "死神コイン", UITheme.DeathCoin, "CoinChip");
+        coinChip = UITheme.NewChip(root, "亡者のメダル", UITheme.DeathCoin, "CoinChip");
         UITheme.PlaceTopRight(coinChip.root.rectTransform, 40f, 268f, 440f, 100f);
         coinChip.value.fontSize = 40f;
 

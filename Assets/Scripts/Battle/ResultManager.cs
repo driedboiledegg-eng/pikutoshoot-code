@@ -354,7 +354,12 @@ public class ResultManager : MonoBehaviour
         // 現在のステージをクリア済みにする
         // ★ StageData（アセット）には書き込まず、StageProgressに記録する
         bool firstClear = !StageProgress.IsCleared(currentStage);   // ★ 判子の演出は初めてクリアした時だけ（2026-10-25）
+        int chaptersBefore = StoryProgress.ClearedChapters;
         StageProgress.MarkCleared(currentStage);
+        // ★ 2026-11-15 章をクリアした時：結果の画面に知らせ（以前はホームの説明カード。強化そのものは ChapterClearBonus）
+        int chaptersNow = StoryProgress.ClearedChapters;
+        if (firstClear && chaptersNow > chaptersBefore && !StorySettings.Instance.debugOverride)
+            StoryUI.Notice($"{chaptersNow}章 突破：能力上昇", 0.8f, 3.6f);
 
         // ★ 0章のステージをクリア（最後のステージなら0章を終えた）
         if (Chapter0.Contains(currentStage)) Chapter0.OnStageCleared(currentStage);
@@ -526,7 +531,7 @@ public class ResultManager : MonoBehaviour
 
         // ★ 2026-10-28：ゴールド・死神コインも一覧のカードで見せる（先頭に）。何も無い時の文字は出さない
         AddCurrencyCard("Icons/icon_gold", goldEarned, "ゴールド");
-        AddCurrencyCard("Icons/icon_deathcoin", deathCoinsEarned, "死神コイン");   // ★ 2026-10-29 負けた時も（初めて負けた時の20枚）
+        AddCurrencyCard("Icons/icon_deathcoin", deathCoinsEarned, "亡者のメダル");   // ★ 2026-10-29 負けた時も（初めて負けた時の20枚）
 
         foreach (WeaponData item in droppedItems)
         {

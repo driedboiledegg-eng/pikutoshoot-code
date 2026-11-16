@@ -20,12 +20,13 @@ public class EnemyController : MonoBehaviour
     [Header("=== 敵の基本設定 ===")]
     public float maxHP = 30f;
     [HideInInspector] public bool tutorialUnkillable;   // ★ 2026-10-23 0章のチュートリアル用
-    [HideInInspector] public bool tutorialInvincible;   // ★ 2026-10-28 0章①の弓兵：詳細の説明が終わるまで、ダメージを受けない
+    [HideInInspector] public bool tutorialInvincible;   // ★ 0章③のボス：敵をタップする案内が終わるまで、ダメージを受けない（2026-11-15 ①から③へ）
     // ★ 近接武器の押し出し（長押しを離した一撃）だけが効く敵（0章①の最初の名もなき民）。押し出しを受けると倒れる
     [HideInInspector] public bool onlyPushDamage;
     bool pushHit;
     // ★ 2026-10-28：遠距離武器の溜め撃ち（満タンで放った一撃）が当たっている最中（WeaponProjectile・RangedWeapon が立てる）
     [System.NonSerialized] public bool releaseShotHit;
+    [System.NonSerialized] public bool chargeShotLanded;   // ★ 2026-11-15 溜め撃ちを一度でも受けた（0章③のボスの案内が見る）
     public void TakePushDamage(float damage, float defenseBreakRate, bool isCritical, WeaponElement? sourceElement)
     {
         pushHit = true;
@@ -578,7 +579,7 @@ public class EnemyController : MonoBehaviour
 
         if (isDead) return;
         if (PlayerController.Downed) return;      // ★ 2026-10-28：ゲームオーバーの演出中は、敵は減らない（倒れてクリアにならない）
-        if (tutorialInvincible || Chapter0Tutorial.IsGuardedArcher(this)) return;
+        if (tutorialInvincible) return;
         if (Time.time < untouchableUntil) return;   // ★ 2026-11-15 消えている間（王子の分身）
         if (onlyPushDamage && !pushHit) return;   // ★ 押し出しのほかは効かない
 
@@ -618,9 +619,10 @@ public class EnemyController : MonoBehaviour
 
         // ★ チュートリアルで倒れない敵（HPは1より下がらない）。最低ダメージ1の後で決めないと、HP1から倒れてしまう
         //   ・tutorialUnkillable：0章①の最初の名もなき民
-        //   ・0章①の弓の見回り兵は、石の溜め撃ちでしかとどめを刺せない（2026-10-28）
+        //   ・0章③のボスは、案内の溜め撃ちが当たるまで、とどめを刺せない（2026-11-15 ①から③へ）
         bool keepAlive = tutorialUnkillable || (Chapter0Tutorial.NeedsChargeShot(this) && !releaseShotHit);
         if (keepAlive) finalDamage = Mathf.Min(finalDamage, Mathf.Max(0f, currentHP - 1f));
+        if (releaseShotHit) chargeShotLanded = true;   // ★ 2026-11-15 0章③：溜め撃ちが当たった
 
         currentHP -= finalDamage;
         if (st != null && st.ReflectRatio > 0f) SkillReflect.FromEnemy(this, finalDamage * st.ReflectRatio);   // ★ 2026-10-30 鉄壁

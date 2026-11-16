@@ -328,6 +328,7 @@
 
 ### 0章のチュートリアルの台本（2026-10-16 実装）
 進行役：戦闘中は `Chapter0Tutorial`、ホームは `HomeTutorial`。文言は `Chapter0Tutorial.Text` にまとめてある。
+（2026-11-15 作り直し：説明カードをやめ、指・ヒントの札・知らせ `StoryUI.Notice`／`NoticeAt` だけにした。一度きりの印は `BattleNotices.Take`。防御・自動スキル・魔法の初めての知らせは `BattleNotices` がどのステージでも聞いている。機能が開く時の案内は `FeatureGuide`。今の流れは `docs/TUTORIAL_STORY_CHAT_PROMPT.md` §3）
 大事な場面では地面と敵の出現を止め（`TutorialHold`）、時間をほぼ止める（`SlowMotion` 0.15）。
 
 | 場面 | 流れ | ヒントの枠 | 知覚ログ・カード |

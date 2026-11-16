@@ -32,7 +32,7 @@ public static class InfoTexts
         "【奪う・天井】\n" + Placeholder + "\n\n" +
         "【強化・分解・合成】\n" + Placeholder + "\n\n" +
         "【刻印】\n" + Placeholder + "\n\n" +
-        "【死神ショップ】\n" + Placeholder;
+        "【亡者の市】\n" + Placeholder;
 
     // 章の終わり（章の番号を入れて使う）
     public static string ChapterEndTitle(int chapter) => $"{chapter}章　終わり";

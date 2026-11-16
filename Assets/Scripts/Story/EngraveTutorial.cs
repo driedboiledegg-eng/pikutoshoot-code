@@ -5,19 +5,20 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 2章：刻印の説明（2026-11-01。Engravings）
 //   2章の2ステージ目をクリアしてホームに戻った時、一度だけ。強化が開いていること
-//   ①カード：刻印の仕組み（1本ずつ違う・メインとサブ・カケラで付け替え）
+//   ①知らせ「カケラ +N」（2026-11-15 説明のカードはやめた）
 //   ②装備している武器を1本選び、そのサブの枠（無ければメイン）に付けられる刻印を 1 つ選べるようにして、要る数のカケラを渡す
 //     （今のメインと共鳴する物があればそれ）。★ 2026-11-01 枠が1つも開いていない武器しか無ければ、
 //     その武器を Lv2 まで上げる分の枠を開けて渡す（案内のための特別。メインが開く）
 //   ここから刻印の付け替えが使えるようになる（Engravings.SwapUnlocked）
 //   ③「強化」を開く → 武器を選ぶ → 「刻印」→ 枠を押す → カケラで「つける」
-//   ④カード：共鳴の説明
+//   ④付けた後に知らせ「刻印：組み合わせで共鳴」
 //   ほかの案内（FeatureGuide など）が終わるのを待ってから出す
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class EngraveTutorial : MonoBehaviour
 {
     const string Id = Engravings.TutorialId;
     const int StageIndex = 1;   // 2章の何番目（0から）をクリアしたら
+    const string HintTap = "タップ";
 
     public static void StartIfNeeded()
     {
@@ -81,18 +82,13 @@ public class EngraveTutorial : MonoBehaviour
         StoryUI.Ensure();
         Block(true);
 
-        WeaponData data = target.weaponData;
-        Sprite icon = data.iconSprite != null ? data.iconSprite : data.weaponSprite;
-        string got = give > 0 ? $"\n刻印のカケラが{give}個手に入った。" : "";
-        yield return HomeTutorial.Card("刻印の付け替えが使えるようになった",
-            "武器の刻印は、強化すると開く枠にランダムで付く。同じ武器でも1本ずつ違う。\n" +
-            "メインの枠は100%、サブの枠は60%の効き目。\n" +
-            $"刻印の付いた武器を分解すると「カケラ」が手に入る。カケラを集めると、手に入れた事のある刻印を好きな枠に付け替えられる（サブ{Engravings.SubCost}・便利{Engravings.UtilCost}・メイン{Engravings.MainCost}個）。" + got, icon);
+        // ★ 2026-11-15 説明のカードはやめ、知らせ＋指＋「タップ」だけ
+        if (give > 0) StoryUI.Notice($"カケラ +{give}");
 
         // 強化を開く
         RectTransform nav = NavButton("StrengthenButton");
         if (nav != null)
-            yield return HomeTutorial.GuideOn("開く", () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
+            yield return HomeTutorial.GuideOn(HintTap, () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
         yield return new WaitForSecondsRealtime(0.4f);
 
         // 強化の作業台の「刻印」→ 詳細の紙の刻印（2026-11-14 新しいホーム向けの分岐は消した）
@@ -108,16 +104,15 @@ public class EngraveTutorial : MonoBehaviour
         System.Func<RectTransform> engraveSlot = () => old.detailPanelUI.EngraveSlot(slot);
 
         // 武器を選ぶ → 刻印 → 枠 → つける
-        yield return HomeTutorial.GuideOn("選ぶ", listCard, isTarget);
-        yield return HomeTutorial.GuideOn("刻印", engraveButton, () => engraveOpen() || !isTarget());
+        yield return HomeTutorial.GuideOn(HintTap, listCard, isTarget);
+        yield return HomeTutorial.GuideOn(HintTap, engraveButton, () => engraveOpen() || !isTarget());
         yield return new WaitForSecondsRealtime(0.5f);
         if (engraveOpen())
         {
-            string slotText = slot == 0 ? "メインの枠" : "サブの枠";
-            yield return HomeTutorial.GuideOn(slotText, engraveSlot,
+            yield return HomeTutorial.GuideOn(HintTap, engraveSlot,
                 () => EngravePicker.Current != null || !engraveOpen());
             bool done = false;
-            yield return HomeTutorial.GuideOn("つける",
+            yield return HomeTutorial.GuideOn(HintTap,
                 () => EngravePicker.Current != null ? RowButtonRect(EngravePicker.Current.RowButton(type)) : null,
                 () =>
                 {
@@ -125,15 +120,7 @@ public class EngraveTutorial : MonoBehaviour
                     return done || (EngravePicker.Current == null && !engraveOpen());
                 });
             yield return new WaitForSecondsRealtime(0.6f);
-            if (done)
-            {
-                Engravings.Resonance r = slot > 0 && target.engravings[0] != null ? Engravings.Find(target.engravings[0].effectType, type) : null;
-                string reso = r != null
-                    ? $"\nメイン「{Engravings.Name(r.main)}」とサブ「{Engravings.Name(r.sub)}」が共鳴している：「{r.name}」{r.desc}。"
-                    : "\nメインとサブの決まった組み合わせは「共鳴」し、効き目が増す。枠を長押しすると、共鳴する相手が分かる。";
-                yield return HomeTutorial.Card($"{data.weaponName}に「{Engravings.Name(type)}」を付けた",
-                    "武器ごとの得意な刻印をメインに付けると1.5倍。" + reso + "\n同じ武器でも刻印で違う戦い方ができる。自分の組み合わせを探そう。", icon);
-            }
+            if (done) StoryUI.Notice("刻印：組み合わせで共鳴");
         }
         Finish();
     }

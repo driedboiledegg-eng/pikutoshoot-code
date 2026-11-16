@@ -7,7 +7,7 @@ using System.Collections.Generic;
 // ★ 装備の枠のレベルアップ（古いホームの強化タブ用。2026-11-12）
 //   強化タブの下の帯「枠のレベルアップ」から開く。
 //   枠（武器1〜5・スキル1〜5・アクセサリ1〜3）を札で並べ、押して選び、下の「レベルアップ（○○ G）」で1つ上げる（SlotLevels）。
-//   チュートリアル（FeatureGuide.StrengthenGuideOld）が Current・SlotCard・UpgradeButton・SelectedSlot を使う
+//   チュートリアル（FeatureGuide.StrengthenGuide）が Current・SlotCard・UpgradeButton・SelectedSlot を使う
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SlotLevelDialog : MonoBehaviour
 {

@@ -67,7 +67,7 @@ public static class Synthesis
 
         // 画面に出す説明（1行目：重複、2行目：ゴールド）
         public string CopiesLine =>
-            capped ? (cap <= LevelCaps.Base ? "限界突破は2章から（1章のボスを倒すと使える）" : $"今は突破{cap - 1}まで。死神ショップで回数を増やすと、もっと突破できる")
+            capped ? (cap <= LevelCaps.Base ? "限界突破は2章から（1章のボスを倒すと使える）" : $"今は突破{cap - 1}まで。亡者の市で回数を増やすと、もっと突破できる")
             : isMax ? "限界突破は最大です"
             : $"同じ物　{need}個（1つは必ず同じ物。材料にできる物 {have}個。足りない分はかけらで、枠が増えるほど多く要る）";
 

@@ -339,6 +339,61 @@ public class StoryUI : MonoBehaviour
         follower.Init(enemy, new Vector3(0f, 0.9f, 0f), lifetime, delay);
     }
 
+    // ━━━ 知らせ（2026-11-15）：体言止めの 1 行。押さなくても数秒で消える。時間は止めない ━━━
+    //   戦闘中の知らせは Log（左上）。ここはホームなど、ログの無い画面の中央に出す物
+    static GameObject noticeNow;
+    static float noticeUntil;
+    public static void Notice(string text, float viewportY = 0.66f, float lifetime = 2.6f)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        StoryUI ui = Ensure();
+        ui.StartCoroutine(ui.NoticeRoutine(text, viewportY, lifetime));
+    }
+
+    System.Collections.IEnumerator NoticeRoutine(string text, float viewportY, float lifetime)
+    {
+        // 前の知らせが出ている間は待つ（続けて呼ぶと、順に 1 つずつ出る）
+        float wait = Mathf.Max(0f, noticeUntil - Time.unscaledTime);
+        noticeUntil = Time.unscaledTime + wait + lifetime * 0.7f;
+        if (wait > 0f) yield return new WaitForSecondsRealtime(wait);
+        if (noticeNow != null) Destroy(noticeNow);
+
+        Image back = NewTextBack(Root, "Notice");
+        back.color = new Color(0.04f, 0.03f, 0.07f, 0.82f);
+        RectTransform rt = back.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, viewportY);
+        TextMeshProUGUI label = UITheme.NewText(rt, $"＞ {text}", 40f, PerceptionColor, TextAlignmentOptions.Center, "NoticeText");
+        UITheme.Stretch(label.rectTransform);
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        rt.sizeDelta = new Vector2(Mathf.Clamp(label.GetPreferredValues(label.text).x + 72f, 240f, 1000f), 72f);
+        CanvasGroup group = back.gameObject.AddComponent<CanvasGroup>();
+        group.blocksRaycasts = false;
+        noticeNow = back.gameObject;
+        for (float t = 0f; t < lifetime && group != null; t += Time.unscaledDeltaTime)
+        {
+            group.alpha = Mathf.Clamp01(t / 0.2f) * (1f - Mathf.Clamp01((t - (lifetime - 0.4f)) / 0.4f));
+            yield return null;
+        }
+        if (group != null) Destroy(group.gameObject);
+    }
+
+    // 敵・盾などの横に出す知らせ（頭の上の小さな吹き出しと同じ形。自動で消える）
+    public static void NoticeAt(Transform target, string text, float lifetime = 2.2f)
+        => NoticeAt(target, text, new Vector3(0f, 0.9f, 0f), lifetime);
+    public static void NoticeAt(Transform target, string text, Vector3 worldOffset, float lifetime)
+    {
+        if (target == null || string.IsNullOrEmpty(text)) return;
+        StoryUI ui = Ensure();
+        Image bubble = UITheme.NewPanel(ui.Root, new Color(0.05f, 0.04f, 0.08f, 0.88f), "NoticeAt");
+        bubble.raycastTarget = false;
+        TextMeshProUGUI label = UITheme.NewText(bubble.rectTransform, text, 32f, PerceptionColor, TextAlignmentOptions.Center);
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        UITheme.Stretch(label.rectTransform, 14f, 6f, 14f, 6f);
+        bubble.rectTransform.sizeDelta = new Vector2(Mathf.Clamp(label.GetPreferredValues(text).x + 48f, 120f, 760f), 62f);
+        WorldFollower follower = bubble.gameObject.AddComponent<WorldFollower>();
+        follower.Init(target, worldOffset, lifetime, 0f);
+    }
+
     // ━━━ 操作ヒント ━━━
     // target：ヒントを出す対象（ワールドの物）。null なら画面上の位置 viewportPos に出す
     // UIの部品（ボタン・カード）の上に操作ヒントを出す

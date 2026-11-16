@@ -88,4 +88,9 @@ public static class BattleEvents
     public static event System.Action<StealResult> Stolen;
     public static void RaiseEnemyDodged(EnemyController enemy) => EnemyDodged?.Invoke(enemy);
     public static void RaiseStolen(StealResult steal) => Stolen?.Invoke(steal);
+    // ★ 2026-11-15：プレイヤーの自動スキルが発動した／敵の弾がプレイヤーに当たった（属性・位置）。初めての時の知らせに使う（BattleNotices）
+    public static event System.Action<SkillBase> PlayerAutoSkillFired;
+    public static event System.Action<WeaponElement, Vector3> EnemyShotHitPlayer;
+    public static void RaisePlayerAutoSkillFired(SkillBase skill) => PlayerAutoSkillFired?.Invoke(skill);
+    public static void RaiseEnemyShotHitPlayer(WeaponElement element, Vector3 position) => EnemyShotHitPlayer?.Invoke(element, position);
 }

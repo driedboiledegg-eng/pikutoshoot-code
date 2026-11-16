@@ -163,7 +163,7 @@ public class HomeUIStyler : MonoBehaviour
 
         WrapCurrency(topBar, "GoldText", "ゴールド", UITheme.Gold, 16f, 256f);
         WrapCurrency(topBar, "SkillPointTex", "スキルのかけら", UITheme.Shard, 284f, 256f);
-        WrapCurrency(topBar, "DeathCoinText", "死神コイン", UITheme.DeathCoin, 552f, 256f);
+        WrapCurrency(topBar, "DeathCoinText", "亡者のメダル", UITheme.DeathCoin, 552f, 256f);
         AddSettingsButton(topBar);
     }
 

@@ -42,6 +42,21 @@ public class WorldMapView : MonoBehaviour
     TextMeshProUGUI nameText;
     TextMeshProUGUI statusText;
     Button decideButton;
+    RectTransform nextRect;
+
+    // ★ 2026-11-15 世界地図の案内（FeatureGuide）が使う：今選んでいる大陸、「＞」と「この大陸へ」の場所、右に行ける大陸があるか
+    public int Selected => selected;
+    public RectTransform NextButton => nextRect;
+    public RectTransform DecideButton => decideButton != null ? (RectTransform)decideButton.transform : null;
+    public bool HasNext
+    {
+        get
+        {
+            for (int i = selected + 1; i < continents.Count; i++)
+                if (ContinentData.IsUnlocked(continents, i)) return true;
+            return false;
+        }
+    }
     Image fade;
     Coroutine moveCoroutine;
     WorldMapDrag drag;
@@ -273,6 +288,7 @@ public class WorldMapView : MonoBehaviour
         rr.anchoredPosition = new Vector2(-24f, -40f);
         rr.sizeDelta = new Vector2(110f, 110f);
         right.onClick.AddListener(() => Step(1));
+        nextRect = rr;
 
         decideButton = NewButton(b, "この大陸へ", UITheme.Accent, UITheme.LightText, 40f);
         RectTransform dr = (RectTransform)decideButton.transform;

@@ -77,7 +77,9 @@ public class HomeSceneManager : MonoBehaviour
     public static bool IsTabOpen(HomeTab tab)
     {
         FeatureUnlock.Feature? f = FeatureOf(tab);
-        return f == null || FeatureUnlock.IsOpen(f.Value);
+        if (f == null || FeatureUnlock.IsOpen(f.Value)) return true;
+        // ★ 2026-11-15 亡者の市のボタンは売買タブの中にある。亡者の市が先に開いたら（初めて負けた時）、売買タブも開ける
+        return tab == HomeTab.Shop && FeatureUnlock.IsOpen(FeatureUnlock.Feature.DeathShop);
     }
 
     // 下のタブ：開いていない物は薄く。死神ショップのボタンは、開くまで出さない
@@ -131,7 +133,7 @@ public class HomeSceneManager : MonoBehaviour
     {
         // ★ 2026-10-29：まだ開いていないタブは開かず、いつ開くかを伝える
         FeatureUnlock.Feature? locked = FeatureOf(tab);
-        if (locked != null && !FeatureUnlock.IsOpen(locked.Value))
+        if (locked != null && !IsTabOpen(tab))
         {
             StoryUI.Ensure();
             StoryUI.Whisper(FeatureUnlock.LockedMessage(locked.Value));

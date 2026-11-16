@@ -162,17 +162,17 @@ public class DeathShopPanelUI : MonoBehaviour
         EnsureCloseButton(root);   // 光の飾りより上に
 
         // 見出し
-        TextMeshProUGUI title = UITheme.NewText(root, "死神ショップ", 46f,
+        TextMeshProUGUI title = UITheme.NewText(root, "亡者の市", 46f,
             new Color(0.95f, 0.8f, 1f), TextAlignmentOptions.Left, "Title");
         UITheme.PlaceTopLeft(title.rectTransform, 34f, 22f, 520f, 60f);
 
         TextMeshProUGUI subtitle = UITheme.NewText(root,
-            "死神コインで、ずっと続く強化を買う", 28f,
+            "亡者のメダルで、ずっと続く強化を買う", 28f,
             new Color(0.68f, 0.6f, 0.8f), TextAlignmentOptions.Left, "Subtitle");
         UITheme.PlaceTopLeft(subtitle.rectTransform, 34f, 86f, 620f, 34f);
 
         // 所持コイン（数字だけ浮いていたのをラベル付きの札に入れる）
-        UITheme.Chip chip = UITheme.NewChip(root, "死神コイン", CoinColor, "CoinChip");
+        UITheme.Chip chip = UITheme.NewChip(root, "亡者のメダル", CoinColor, "CoinChip");
         UITheme.PlaceTopRight(chip.root.rectTransform, 130f, 26f, 290f, 86f);
 
         if (deathCoinText != null)
@@ -647,7 +647,7 @@ public class DeathShopPanelUI : MonoBehaviour
             StretchIn(priceTextUI.rectTransform);
 
             TextMeshProUGUI caption = CreateText(cardRect,
-                canAfford ? "タップで購入" : $"コインが {price - coins:N0} 足りない", 25f,
+                canAfford ? "タップで購入" : $"メダルが {price - coins:N0} 足りない", 25f,
                 canAfford ? descriptionColor : priceShortColor,
                 TextAlignmentOptions.Center);
             caption.textWrappingMode = TextWrappingModes.NoWrap;

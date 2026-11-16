@@ -777,6 +777,7 @@ public class WeaponProjectile : MonoBehaviour
                 other.GetComponent<PlayerController>();
             if (player != null)
                 player.TakeDamage(damage, element, defenseBreakRate);   // ★ 属性つき（魔法は樹の帳で減る）。2026-11-04 防御貫通も
+            if (player != null) BattleEvents.RaiseEnemyShotHitPlayer(element, transform.position);   // ★ 2026-11-15 知らせ「魔法：物理の守りを通る」
             if (source != null && player != null) Chapter4Hits.OnProjectileHitPlayer(this, player);   // ★ 2026-11-02 4章
             if (source != null && player != null) Chapter5Hits.OnHitPlayer(source, player, damage, ownerEnemy);   // ★ 2026-11-02 5章
             if (source != null && player != null) Chapter6Hits.OnHitPlayer(source, player);   // ★ 6章

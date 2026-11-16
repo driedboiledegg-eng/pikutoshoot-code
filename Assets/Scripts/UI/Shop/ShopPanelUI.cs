@@ -250,15 +250,15 @@ public class ShopPanelUI : MonoBehaviour
 
         CreateCards(shop.WeaponStock, weaponContainer,
             shop.unlockedWeaponSlots, shop.maxWeaponSlots,
-            "死神ショップで\n武器の枠を解放");
+            "亡者の市で\n武器の枠を解放");
 
         CreateCards(shop.AccessoryStock, accessoryContainer,
             shop.unlockedAccessorySlots, shop.maxAccessorySlots,
-            "死神ショップで\nアクセサリの枠を解放");
+            "亡者の市で\nアクセサリの枠を解放");
 
         CreateCards(shop.SkillStock, skillContainer,
             shop.unlockedSkillSlots, shop.maxSkillSlots,
-            "死神ショップで\nスキルの枠を解放");
+            "亡者の市で\nスキルの枠を解放");
 
         SetSectionLabel(0, "武器", shop.unlockedWeaponSlots, shop.maxWeaponSlots);
         SetSectionLabel(1, "スキル", shop.unlockedSkillSlots, shop.maxSkillSlots);

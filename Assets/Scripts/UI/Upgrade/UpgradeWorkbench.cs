@@ -232,7 +232,7 @@ public class UpgradeWorkbench : MonoBehaviour
         }
         // ★ 2026-11-12 材料にできない物（一覧の「ほかの武器」）を押したら、その物の強化に切り替える
         if (!plan.candidates.Contains(item)) { SetTarget(item); return; }
-        if (plan.isMax) { Say(plan.capped ? $"上限 Lv{plan.cap}。死神ショップで上限を上げられる" : "最大レベルです", false); return; }
+        if (plan.isMax) { Say(plan.capped ? $"上限 Lv{plan.cap}。亡者の市で上限を上げられる" : "最大レベルです", false); return; }
         if (plan.materials.Count >= plan.need)
         {
             Say("材料はもう足りています。選択中の札を押すと外せます", false);
@@ -338,7 +338,7 @@ public class UpgradeWorkbench : MonoBehaviour
             maxText.gameObject.SetActive(true);
             arrow.sprite = UIArt.Get("Workbench/arrow_off");
             goldText.text = "－";
-            status.text = plan.capped ? $"上限 Lv{plan.cap}（死神ショップで上限を上げられる）" : "最大レベルです";
+            status.text = plan.capped ? $"上限 Lv{plan.cap}（亡者の市で上限を上げられる）" : "最大レベルです";
             status.color = UITheme.LightText;
             upgradeButton.interactable = false;
             return;
