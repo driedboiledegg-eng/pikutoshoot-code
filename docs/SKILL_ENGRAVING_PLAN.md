@@ -112,6 +112,17 @@
   - 2章（2026-11-14）**縛る** `SkillEffects.Bind(使い手, 相手, 秒)`：新しい状態（`SkillStatus.Bind/Bound/BindLeft`）。敵はその場から動けないが手の届く相手には攻撃できる。プレイヤーは武器の公転が半分（`SkillStatus.OrbitMul`）。ボス格は半分、紋「縛り」が掛かる。経路は Status。印は「縛」（StatusKind.Bound）、足元の根の輪は `SkillStatusVisual`
   - 2章：`SkillStatus.SetShield/ClearShield/ShieldMax`（泡の大きさを残りで見せる）、`PhantomWeapon.Dash/Hold`（幻影の突進）、`WeaponSlotManager.SpawnPhantom(..., src)`（元の武器とすれ違う光）、`EnemyController.movementType == KeepDistance`（距離を取る敵を先に狙う）
   - **記号・言葉の文字を出さない**：スキルの演出で ！・？・♪・↑・×、「よけ」「軽減」などの文字は出さない。**スキルの名前は出してよい**（2026-11-14 決定：プレイヤー・敵の頭の上のスキル名 `EnemySkillEffect.Play`、バナー `SkillBannerUI`）。残っている共通の UI：自動のスキルの印と「停止」、札の「×N」（ストック・自動の印の数）、図鑑などの「？」、ダメージ・回復の数字
+- 2026-11-16 足した共通の入口（3章のスキルの作り直し。docs/CHAPTER3_SKILL_REDESIGN.md §0-7）：
+  - **今の一撃は誰の・何の攻撃か** `HitContext`（`kind`＝Melee／Projectile／Other、`attacker`、`weapon`）：武器の当たり（プレイヤーの近接・解放の薙ぎ払い・弾・直接当たる遠距離、敵の近接・自然攻撃・弾）の `TakeDamage` を `Push`／`Pop` で挟んである。スキル・場の効果は Other。受ける側の関所がこれを見る
+  - **受けるダメージの関所** `SkillStatus.AddFilter/RemoveFilter(IncomingFilter)`：プレイヤー・敵の TakeDamage が、倍率の後・シールドの前に通す（鉄壁＝近接だけ、岩の鱗＝弾だけ）。`pierce` が true の時はそのまま返す
+  - **守りを通す** `SkillStatus.Of(敵).AddGuardPierce(秒)`：その敵の武器の攻撃は、プレイヤーのダメージ軽減（`DamageTakenMul`）・シールド・関所（鉄壁の構え・岩の鱗）を無視する（`HitContext.PiercesGuards`）。よけ・防御力・HP の節目はそのまま
+  - **溜めを消す** `WeaponBase.ClearPlayerCharge(消えた武器の一覧)`／`ClearCharge()`：プレイヤーの武器の溜めを 0 に戻す
+  - **状態を受けない** `SkillStatus.AddStatusImmune(秒)`／`EndStatusImmune()`／`StatusImmune`：すくみ・遅さ・縛る・魅了・攻撃ダウン・受けるダメージ増を付けない。付いていた弱体も消える
+  - **武器が止まる** `WeaponBase.FreezePlayerWeapons(秒)`／`UnfreezePlayerWeapons()`（全部）、`武器.Freeze(秒)`（1 本）：回るのも攻撃も止まり、溜まらない。ホームのプレビュー・敵の武器には効かない
+  - **ダメージを後に回す** `SkillStatus.BeginDefer()` → 受けたダメージは HP から引かず `Deferred` に溜まる（`OnDeferred`）→ `ForgiveDeferred(量)`（倒すたびに減らす）→ `EndDefer()` が残りを返す。払い方は使うスキルが決める
+  - **防御で伸びるダメージ** `SkillEffects.DamageByDefense(使い手, 相手, ダメージ, 0.08)`：敵の防御を無視し、防御 1 につき +8%。紋は `Damage` と同じに効く
+  - **武器の当たりが防御で減った知らせ** `EnemyController.WeaponHitTaken(敵, 引く前, 引いた後)`（焼き入れの発動の条件）
+  - **予告を取りやめた時の見せ方** `SkillBreakFx.Shatter(位置, 色)`（魔法陣が割れる。共通のためは自動）、`SkillBreakFx.SnapLine(始点, 終点, 色)`（狙いの線が切れる）
 - 味方として残る物は `RegisterSummon` を通す
 - 経路が増えた・減った時は `Channels` の上書きを直す。見直しの時に「この経路の紋は効かない」物があれば、この節に足す
 

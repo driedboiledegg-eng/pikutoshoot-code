@@ -272,6 +272,18 @@ public static class SkillEffects
         Damage(target, r.Any ? r.OnDamage(owner, target, damage) : damage);
     }
 
+    // ★ 2026-11-16 3章 §0-7 防御で伸びるダメージ（地鳴り）：敵の防御を無視し、防御 1 につき perPoint（8%）増える。
+    //   プレイヤーへはそのままのダメージ（プレイヤーの防御は別の仕組み）。紋は Damage と同じに効く
+    public static float DefenseBonus(Component target, float perPoint = 0.08f) =>
+        target is EnemyController e ? 1f + Mathf.Max(0f, e.defensePower) * perPoint : 1f;
+    public static void DamageByDefense(ISkillCaster owner, Component target, float damage, float perPoint = 0.08f)
+    {
+        SkillEngraveRuntime r = Eng(owner);
+        float d = (r.Any ? r.OnDamage(owner, target, damage) : damage) * DefenseBonus(target, perPoint);
+        if (target is EnemyController e) e.TakeDamage(d, 1f);
+        else if (target is PlayerController p) p.TakeDamage(d);
+    }
+
     public static void Heal(ISkillCaster owner, Component target, float amount)
     {
         Heal(target, amount);

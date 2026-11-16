@@ -671,8 +671,10 @@ public class WeaponProjectile : MonoBehaviour
                 float hpBefore = enemy.GetCurrentHP();
                 float keepHit = perHitDamage;
                 if (!isEnemyProjectile) perHitDamage *= EngraveRuntime.HitMul(uniqueEffects, enemy);
+                HitContext.Saved hc = HitContext.Push(HitContext.Kind.Projectile, isEnemyProjectile ? (Component)ownerEnemy : PlayerController.Current, isEnemyProjectile ? null : LauncherWeapon);   // ★ 2026-11-16 3章 §0
                 enemy.TakeDamage(
                     perHitDamage, defenseBreakRate, isCritical, element);
+                HitContext.Pop(hc);
                 if (enemy != null) enemy.releaseShotHit = false;
                 ApplyEffectsToEnemy(enemy);
                 if (!isEnemyProjectile)
@@ -775,8 +777,10 @@ public class WeaponProjectile : MonoBehaviour
         {
             PlayerController player =
                 other.GetComponent<PlayerController>();
+            HitContext.Saved hcp = HitContext.Push(HitContext.Kind.Projectile, ownerEnemy);   // ★ 2026-11-16 3章 §0
             if (player != null)
                 player.TakeDamage(damage, element, defenseBreakRate);   // ★ 属性つき（魔法は樹の帳で減る）。2026-11-04 防御貫通も
+            HitContext.Pop(hcp);
             if (player != null) BattleEvents.RaiseEnemyShotHitPlayer(element, transform.position);   // ★ 2026-11-15 知らせ「魔法：物理の守りを通る」
             if (source != null && player != null) Chapter4Hits.OnProjectileHitPlayer(this, player);   // ★ 2026-11-02 4章
             if (source != null && player != null) Chapter5Hits.OnHitPlayer(source, player, damage, ownerEnemy);   // ★ 2026-11-02 5章

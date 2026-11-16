@@ -183,9 +183,13 @@ public class PlayerController : MonoBehaviour
             if (st.Invincible) return;            // ★ 2026-10-29 不倒の角の無敵
             damage = st.TryDodge(damage, maxHP);   // ★ 2026-11-14 脱兎：まるごとよける／消せる量だけ減らす
             if (damage <= 0f) return;
-            damage *= st.DamageTakenMul;
+            // ★ 2026-11-16 3章 §0：守りを通す攻撃（焼き入れの敵版）は、軽減・シールド・鉄壁の構えを無視する
+            bool pierce = HitContext.PiercesGuards;
+            damage *= pierce ? Mathf.Max(1f, st.DamageTakenMul) : st.DamageTakenMul;
+            damage = st.FilterIncoming(damage, pierce);   // ★ 鉄壁・岩の鱗
+            if (damage <= 0f) return;
             if (st.TryRedirect(damage)) return; // ★ 身代わりの群れ：仲間・分身が代わりに受ける
-            damage = st.AbsorbShield(damage);   // ★ 2026-10-29 泡の守りのシールド
+            if (!pierce) damage = st.AbsorbShield(damage);   // ★ 2026-10-29 泡の守りのシールド
             if (damage <= 0f) return;
         }
 
@@ -204,6 +208,16 @@ public class PlayerController : MonoBehaviour
         damage = ClampToThreshold(damage);
         lastHitTime = Time.time;
         Chapter8Field.Record(this, damage);   // ★ 2026-11-02 8章 武神の拳
+
+        // ★ 2026-11-16 3章 §0：ダメージを後に回す（不屈の酒）。HP から引かずに溜める（見た目・音は使うスキルが出す）
+        if (st != null && st.Deferring)
+        {
+            st.Defer(damage);
+            OnDamaged?.Invoke();
+            isInvincible = true;
+            invincibleTimer = invincibleDuration;
+            return;
+        }
 
         currentHP -= damage;
         currentHP = Mathf.Max(currentHP, 0f);

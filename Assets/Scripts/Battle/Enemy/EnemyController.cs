@@ -575,6 +575,9 @@ public class EnemyController : MonoBehaviour
     // 現在HPを取得する（外部公開用）
     public float GetCurrentHP() => currentHP;
 
+    // ★ 2026-11-16 プレイヤーの武器が当たった（敵、防御で引く前のダメージ、引いた後のダメージ）
+    public static event System.Action<EnemyController, float, float> WeaponHitTaken;
+
     // ★ sourceElement：攻撃したプレイヤーの武器の属性（奪取の確率に使う。スキル等は null）
     public void TakeDamage(float damage,
                        float defenseBreakRate = 0f,
@@ -601,6 +604,8 @@ public class EnemyController : MonoBehaviour
             damage = st.TryDodge(damage, maxHP);   // ★ 2026-11-14 脱兎：まるごとよける／消せる量だけ減らす
             if (damage <= 0f) return;
             damage *= st.DamageTakenMul;
+            damage = st.FilterIncoming(damage, false);   // ★ 2026-11-16 3章 §0：鉄壁・岩の鱗（敵版）
+            if (damage <= 0f) return;
             if (st.TryRedirect(damage)) return;
             if (sourceElement == WeaponElement.Magic) damage *= st.MagicTakenMul;   // ★ 2026-10-28 樹の帳
             if (sourceElement == WeaponElement.Blood) damage *= BloodMark.Mul(this);   // ★ 2026-11-09 血盟の聖典の印
@@ -632,6 +637,16 @@ public class EnemyController : MonoBehaviour
         bool keepAlive = tutorialUnkillable || (Chapter0Tutorial.NeedsChargeShot(this) && !releaseShotHit);
         if (keepAlive) finalDamage = Mathf.Min(finalDamage, Mathf.Max(0f, currentHP - 1f));
         if (releaseShotHit) chargeShotLanded = true;   // ★ 2026-11-15 0章③：溜め撃ちが当たった
+
+        // ★ 2026-11-16 3章 §0：武器の当たりが防御でどれだけ減ったか（焼き入れの発動の条件）
+        if (HitContext.IsWeaponHit && HitContext.weapon != null) WeaponHitTaken?.Invoke(this, damage, finalDamage);
+        // ★ 2026-11-16 3章 §0：ダメージを後に回す（不屈の酒の敵版）。HP から引かずに溜める
+        if (st != null && st.Deferring)
+        {
+            st.Defer(finalDamage);
+            lastHitElement = sourceElement; lastHitCritical = isCritical;
+            return;
+        }
 
         currentHP -= finalDamage;
         if (st != null && st.ReflectRatio > 0f) SkillReflect.FromEnemy(this, finalDamage * st.ReflectRatio);   // ★ 2026-10-30 鉄壁

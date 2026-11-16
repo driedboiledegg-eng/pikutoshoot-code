@@ -50,6 +50,48 @@ public class SkillStatus : MonoBehaviour
     public static float Reflect(Component c) { SkillStatus s = Find(c); return s != null ? s.ReflectRatio : 0f; }
     public static void HidePlayer(float duration) => playerHiddenUntil = Mathf.Max(playerHiddenUntil, Time.time + duration);
 
+    // ━━━ ★ 2026-11-16 3章 §0-7 の共通の仕組み ━━━
+    // 守りを通す（焼き入れの敵版）：この間、この者の武器の攻撃は、相手の軽減・シールド・鉄壁の構えを無視する
+    float guardPierceUntil;
+    public bool GuardPierce => Time.time < guardPierceUntil;
+    public float GuardPierceLeft => Mathf.Max(0f, guardPierceUntil - Time.time);
+    public void AddGuardPierce(float duration) => guardPierceUntil = Mathf.Max(guardPierceUntil, Time.time + duration);
+    public static bool GuardPiercing(Component c) { SkillStatus s = Find(c); return s != null && s.GuardPierce; }
+
+    // 状態を受けない（王の玉座）：この間、すくみ・遅さ・縛る・魅了・弱体（攻撃ダウン・受けるダメージ増）を付けない。付いていた物も消える
+    float statusImmuneUntil;
+    public bool StatusImmune => Time.time < statusImmuneUntil;
+    public void AddStatusImmune(float duration)
+    {
+        statusImmuneUntil = Mathf.Max(statusImmuneUntil, Time.time + duration);
+        ClearDebuffs(); charmUntil = 0f;
+    }
+    public void EndStatusImmune() => statusImmuneUntil = 0f;
+    static bool IsDebuff(float speed, float power, float damageTaken) => speed < 1f || power < 1f || damageTaken > 1f;
+
+    // 受けるダメージの関所（鉄壁・岩の鱗）：ダメージの倍率などの後、シールドの前に通す。誰の・どの武器の一撃かは HitContext で見る。
+    //   pierce が true（守りを通す攻撃）の時は、守りの関所は何もせずそのまま返すこと
+    public delegate float IncomingFilter(float damage, bool pierce);
+    readonly List<IncomingFilter> filters = new List<IncomingFilter>();
+    public void AddFilter(IncomingFilter f) { if (f != null && !filters.Contains(f)) filters.Add(f); }
+    public void RemoveFilter(IncomingFilter f) => filters.Remove(f);
+    public float FilterIncoming(float damage, bool pierce)
+    {
+        for (int i = 0; i < filters.Count && damage > 0f; i++) damage = filters[i](damage, pierce);
+        return damage;
+    }
+
+    // ダメージを後に回す（不屈の酒）：この間、受けたダメージを HP から引かずに溜める。払い方（いつ・どう払うか）は使うスキルが決める
+    public bool Deferring { get; private set; }
+    public float Deferred { get; private set; }
+    public event System.Action<float> OnDeferred;   // 溜めた時（その 1 回の量）
+    public void BeginDefer() { Deferring = true; Deferred = 0f; }
+    public void Defer(float damage) { if (damage <= 0f) return; Deferred += damage; OnDeferred?.Invoke(damage); }
+    // 溜めた分を減らす（倒すたびに減る）。減らした量を返す
+    public float ForgiveDeferred(float amount) { float a = Mathf.Clamp(amount, 0f, Deferred); Deferred -= a; return a; }
+    // 溜めるのをやめ、溜まっていた量を返す
+    public float EndDefer() { float d = Deferred; Deferring = false; Deferred = 0f; return d; }
+
     public float SpeedMul { get; private set; } = 1f;
     public float PowerMul { get; private set; } = 1f;
     // ★ 2026-11-14 今かかっている強化（攻撃・速さ）の色（いちばん後に掛けた物。無ければ null）／守りの色
@@ -66,7 +108,7 @@ public class SkillStatus : MonoBehaviour
     float bindUntil;
     public bool Bound => Time.time < bindUntil;
     public float BindLeft => Mathf.Max(0f, bindUntil - Time.time);
-    public void Bind(float duration) { if (!StunImmune) bindUntil = Mathf.Max(bindUntil, Time.time + duration); }
+    public void Bind(float duration) { if (!StunImmune && !StatusImmune) bindUntil = Mathf.Max(bindUntil, Time.time + duration); }
     public const float BoundOrbitMul = 0.5f;
     public static float OrbitMul(Component c) { SkillStatus s = Find(c); return s != null && s.Bound ? BoundOrbitMul : 1f; }
     public static bool IsBound(Component c) { SkillStatus s = Find(c); return s != null && s.Bound; }
@@ -92,6 +134,7 @@ public class SkillStatus : MonoBehaviour
                      bool knockbackImmune = false, float regen = 0f, float crit = 0f, float magicTaken = 1f, float healMul = 1f,
                      Color? color = null, bool stunImmune = false)
     {
+        if (StatusImmune && IsDebuff(speed, power, damageTaken)) { Drop(key); return; }   // ★ 2026-11-16 状態を受けない
         Mod m = mods.Find(x => x.key == key);
         if (m == null) { m = new Mod { key = key }; mods.Add(m); }
         m.until = Time.time + duration;
@@ -185,6 +228,7 @@ public class SkillStatus : MonoBehaviour
                     float regen = 0f, float regenCap = 0f, Color? color = null, bool stunImmune = false)
     {
         if (StunImmune && speed < 1f) return;   // ★ 2026-11-14 荒熊の怒り：遅さが効かない
+        if (StatusImmune && IsDebuff(speed, power, damageTaken)) return;   // ★ 2026-11-16 状態を受けない（王の玉座）
         mods.Add(new Mod
         {
             until = Time.time + duration,
@@ -201,8 +245,8 @@ public class SkillStatus : MonoBehaviour
         if (mods.RemoveAll(m => m.color.HasValue && m.color.Value == color) > 0) Recalc();
     }
 
-    public void Stun(float duration) { if (!StunImmune) stunUntil = Mathf.Max(stunUntil, Time.time + duration); }
-    public void Charm(float duration) => charmUntil = Mathf.Max(charmUntil, Time.time + duration);
+    public void Stun(float duration) { if (!StunImmune && !StatusImmune) stunUntil = Mathf.Max(stunUntil, Time.time + duration); }
+    public void Charm(float duration) { if (!StatusImmune) charmUntil = Mathf.Max(charmUntil, Time.time + duration); }
 
     // ★ 身代わり：受けるダメージを、ほかの誰かに渡す。f が true を返したら、自分は受けない
     public void SetRedirect(System.Func<float, bool> f, float duration)

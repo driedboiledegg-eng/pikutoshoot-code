@@ -617,7 +617,8 @@ public abstract class SkillBase : MonoBehaviour
                 {
                     EndWindup();
                     if (charge != null) charge.Cancel();
-                    if (windupCircle != null) windupCircle.Close();
+                    if (windupCircle != null) { windupCircle.Close(); SkillBreakFx.Shatter(CasterPosition, SkillColor); }   // ★ 2026-11-16 3章 §0-6：魔法陣が割れる
+                    else SkillParticles.Burst(CasterPosition + Vector3.up * 0.3f, new Color(1f, 1f, 1f, 0.9f), 8, 2.6f, 0.3f, 0.08f);
                     OnChargeCancelled();
                     charging = false; pendingCharge = null; windupCircle = null; windupParts = null; isBusy = false;
                     yield break;

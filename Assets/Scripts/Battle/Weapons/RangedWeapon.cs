@@ -656,7 +656,9 @@ public class RangedWeapon : WeaponBase
     if (enemy != null)
     {
         enemy.releaseShotHit = attackDamageMultiplier > 1f;   // ★ 溜め撃ち
+        HitContext.Saved hc = HitContext.Push(HitContext.Kind.Projectile, OwnerPlayer, holdSource == null ? this : null);   // ★ 2026-11-16 3章 §0
         enemy.TakeDamage(damage, defenseBreakRate, isCritical, element); // ★ 属性も渡す（奪取の判定用）
+        HitContext.Pop(hc);
         if (enemy != null) enemy.releaseShotHit = false;
     }
 }

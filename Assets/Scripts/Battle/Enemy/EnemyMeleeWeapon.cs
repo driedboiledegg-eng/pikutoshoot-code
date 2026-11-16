@@ -415,7 +415,9 @@ public class EnemyMeleeWeapon : MonoBehaviour
         {
             // ★ 2026-11-04 敵の近接の武器の防御貫通（Lv1 の値）
             WeaponLevelData wl = weaponData != null ? weaponData.GetLevelData(1) : null;
+            HitContext.Saved hc = HitContext.Push(HitContext.Kind.Melee, GetComponentInParent<EnemyController>());   // ★ 2026-11-16 3章 §0
             pc.TakeDamage(damage, null, wl != null ? wl.defenseBreakRate : 0f);
+            HitContext.Pop(hc);
         }
 
         HitEffectManager.PlayNormalHit(player.position);
@@ -453,7 +455,9 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (weaponData != null && weaponData.pierceBehind > 0f) damage = Mathf.Max(damage, raw * 0.6f);
         if (damage <= 0f) return true;
         PlayerController pc = player.GetComponent<PlayerController>();
+        HitContext.Saved hc = HitContext.Push(HitContext.Kind.Melee, this != null ? GetComponentInParent<EnemyController>() : null);   // ★ 2026-11-16 3章 §0
         if (pc != null) pc.TakeDamage(damage);
+        HitContext.Pop(hc);
         if (weaponData != null) Chapter4Hits.EnemyAlchemyOnPlayer(this, weaponData, pc, damage);   // ★ 2026-11-02 王子の双剣の薬
         if (weaponData != null && this != null) Chapter5Hits.OnHitPlayer(weaponData, pc, damage, GetComponentInParent<EnemyController>());   // ★ 5章
         if (weaponData != null) Chapter6Hits.OnHitPlayer(weaponData, pc);   // ★ 6章

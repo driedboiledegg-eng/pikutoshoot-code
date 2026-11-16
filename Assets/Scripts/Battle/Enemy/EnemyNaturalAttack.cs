@@ -68,7 +68,9 @@ public class EnemyNaturalAttack : MonoBehaviour
         else if (!SkillStatus.PlayerHidden && inReach)
         {
             PlayerController pc = player.GetComponent<PlayerController>();
+            HitContext.Saved hc = HitContext.Push(HitContext.Kind.Melee, enemy);   // ★ 2026-11-16 3章 §0
             if (pc != null) pc.TakeDamage(enemy.BasePower);
+            HitContext.Pop(hc);
         }
         yield return new WaitForSeconds(StrikeTime);
         if (this != null) transform.position -= hop * 0.8f;   // 少し下がる（重ならないように）

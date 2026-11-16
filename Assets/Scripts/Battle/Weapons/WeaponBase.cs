@@ -197,6 +197,7 @@ public abstract class WeaponBase : MonoBehaviour
     private float orbitLeadVelocity;
     private float shakeTimer;
     private PlayerController ownerPlayer;
+    public PlayerController OwnerPlayer => ownerPlayer;   // ★ 2026-11-16
 
     [Header("=== 演出：軌道のゴーストパス ===")]
     [Tooltip("今通っている軌道の形がうっすら見える、薄い光の軌跡を残す演出を有効にするか")]
@@ -448,7 +449,8 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ 軌道上の「本来の位置（角度）」は攻撃中も進め続ける。
         // こうしないと、攻撃にかかった時間の分だけ武器ごとに
         // 角度がズレていき、繰り返すうちに間隔が崩れて重なってしまう。
-        AdvanceOrbitAngle();
+        bool frozen = WeaponsFrozen;   // ★ 2026-11-16 3章 §0：武器が止まる（回るのも攻撃も）
+        if (!frozen) AdvanceOrbitAngle();
 
         bool shouldOrbit;
         if (InvertHoldRadius)
@@ -462,7 +464,7 @@ public abstract class WeaponBase : MonoBehaviour
         }
 
         if (shouldOrbit) ApplyOrbitPosition();
-        UpdateState();
+        if (!frozen) UpdateState();
         UpdateReleaseReadyMark();
 
         // ★ 発射の構え・解き放ちスケール演出
@@ -659,6 +661,37 @@ public abstract class WeaponBase : MonoBehaviour
         hinderUntil = Mathf.Max(hinderUntil, Time.time + seconds);
     }
     float HinderRate => Time.time < hinderUntil ? hinderRate : 1f;
+
+    // ━━━ ★ 2026-11-16 3章 §0-7：武器が止まる・溜めを消す（プレイヤーの武器だけ。ホームのプレビュー・敵の武器には効かない）━━━
+    float frozenUntil;
+    static float playerFrozenUntil;
+    bool IsPlayerBattleWeapon => holdSource == null && ownerPlayer != null;
+    // この武器が止まっているか（1 本だけ：鉄壁の敵版ではじかれた／全部：王の玉座・王の咆哮）
+    public bool WeaponsFrozen => IsPlayerBattleWeapon && (Time.time < frozenUntil || Time.time < playerFrozenUntil);
+    public static bool PlayerWeaponsFrozen => Time.time < playerFrozenUntil;
+    // この 1 本を止める
+    public void Freeze(float seconds) { if (IsPlayerBattleWeapon) frozenUntil = Mathf.Max(frozenUntil, Time.time + seconds); }
+    // プレイヤーの武器を全部止める／解く
+    public static void FreezePlayerWeapons(float seconds) => playerFrozenUntil = Mathf.Max(playerFrozenUntil, Time.time + seconds);
+    public static void UnfreezePlayerWeapons() => playerFrozenUntil = 0f;
+    // 溜めを消す：この武器の溜めを 0 に戻す（押し続けていれば、また 0 から溜まる）
+    public void ClearCharge() { Charge01 = 0f; }
+    // プレイヤーの武器の溜めを全部消す。消した武器を out に入れる（見た目用）。1 本でも溜まっていたら true
+    public static bool ClearPlayerCharge(List<WeaponBase> cleared = null)
+    {
+        PlayerController pc = PlayerController.Current;
+        if (pc == null) return false;
+        bool any = false;
+        pc.GetComponentsInChildren(weaponBuffer);
+        foreach (WeaponBase w in weaponBuffer)
+        {
+            if (w == null || !w.enabled || !w.IsPlayerBattleWeapon || w.Charge01 <= 0f) continue;
+            w.ClearCharge();
+            any = true;
+            if (cleared != null) cleared.Add(w);
+        }
+        return any;
+    }
     public bool Hindered => Time.time < hinderUntil;
 
     void UpdateState()
@@ -976,7 +1009,8 @@ public abstract class WeaponBase : MonoBehaviour
             if (meleeRecoverTimer <= 0f) OnMeleeRecovered?.Invoke();
         }
 
-        if (isHolding && (IsMeleeRecovering || IsOverheated))
+        if (WeaponsFrozen) { Charge01 = 0f; ReleasePower = 0f; }   // ★ 2026-11-16 止まっている間は溜まらず、解放もしない
+        else if (isHolding && (IsMeleeRecovering || IsOverheated))
         {
             // ★ 薙ぎ払いの後の待ち・溜め撃ちの後のオーバーヒートの間は、長押ししても溜まらない（溜めの光も出ない）
             Charge01 = 0f;
@@ -1251,7 +1285,9 @@ public abstract class WeaponBase : MonoBehaviour
 
             Vector3 enemyPos = enemy.transform.position;
             Vector2 away = player != null ? (Vector2)(enemyPos - player.position) : Vector2.up;
+            HitContext.Saved hc = HitContext.Push(HitContext.Kind.Melee, ownerPlayer, this);   // ★ 2026-11-16 3章 §0
             enemy.TakePushDamage(damage, defenseBreakRate, critical, element);   // ★ 押し出しの一撃（0章①の押し出しだけ効く敵にも効く）
+            HitContext.Pop(hc);
             enemy.OnMeleeHit(away, critical, releaseKnockback * (0.5f + 0.5f * ReleasePower));
             OnReleaseHit(enemy, damage, releaseHits.Count == 1, ReleasePower >= 1f);   // ★ 2026-10-30 戦鎚の衝撃波など
             MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), away, element, critical || ReleasePower >= 1f);

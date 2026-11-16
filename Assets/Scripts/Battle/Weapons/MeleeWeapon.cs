@@ -633,8 +633,10 @@ public class MeleeWeapon : WeaponBase
                 ? (shieldBreak > 1f ? MeleeParry.DefendEnemy(enemy, center, strikeToThis * shieldBreak) / shieldBreak : MeleeParry.DefendEnemy(enemy, center, strikeToThis))
                 : strikeToThis;
             if (dealt <= 0f) continue;
+            HitContext.Saved hc = HitContext.Push(HitContext.Kind.Melee, OwnerPlayer, holdSource == null ? this : null);   // ★ 2026-11-16 3章 §0
             enemy.TakeDamage(
                 dealt, strikeBreakRate, strikeCritical, element);
+            HitContext.Pop(hc);
             anyHitThisAttack = true;
             if (holdSource == null)
             {
