@@ -274,6 +274,20 @@ public class PlayerController : MonoBehaviour
         return damage;
     }
 
+    // ★ 2026-11-16 3章 §5 不屈の酒：後に回したダメージを払う。軽減・シールド・無敵・節目に関係なく HP から引く（倒れることもある。被弾の音と演出は出さない）
+    public void PayDeferred(float amount)
+    {
+        if (dying || amount <= 0f) return;
+        currentHP = Mathf.Max(0f, currentHP - amount);
+        SkillStatus st = SkillStatus.Find(this);
+        if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;
+        if (currentHP <= 0f && Unyielding.TryRevive(this)) currentHP = maxHP * 0.3f;
+        if (Chapter0.Contains(GameManager.Instance != null ? GameManager.Instance.currentStageData : null))
+            currentHP = Mathf.Max(currentHP, 1f);
+        onHPChanged?.Invoke(HPRatio);
+        if (currentHP <= 0f) Die();
+    }
+
     // ★ 2026-10-28：チュートリアル用。無敵やよけに関係なく、必ずダメージを受ける（HPは1より下げない）
     public void ForceDamage(float damage)
     {

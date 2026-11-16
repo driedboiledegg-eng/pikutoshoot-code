@@ -671,6 +671,18 @@ public class EnemyController : MonoBehaviour
             hpBar.UpdateHP(currentHP, maxHP);
     }
 
+    // ★ 2026-11-16 3章 §5 不屈の酒（敵版）：後に回したダメージを一気に受ける。防御・軽減はもう掛かっているので、そのまま HP から引く
+    public void PayDeferred(float amount)
+    {
+        if (isDead || amount <= 0f) return;
+        currentHP -= amount;
+        SkillStatus st = SkillStatus.Find(this);
+        if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;
+        ShowDamageText(amount, false);
+        if (currentHP <= 0f) Die();
+        if (hpBar != null) hpBar.UpdateHP(currentHP, maxHP);
+    }
+
     void ShowDamageText(float damage, bool isCritical)
     {
         if (damageTextPrefab == null) return;
