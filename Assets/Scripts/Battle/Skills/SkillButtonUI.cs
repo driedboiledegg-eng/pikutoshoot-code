@@ -62,7 +62,7 @@ public class SkillButtonUI : MonoBehaviour,
         if (skill.CooldownRatio > 0f) return false;
 
         PlayerController p = FindPlayer();
-        if (skill.mpCost > 0 && p != null && p.CurrentMP < skill.mpCost)
+        if (skill.mpCost > 0 && p != null && p.CurrentMP < PlayerSkillCaster.CostNow(skill.mpCost))
             return false;
 
         return true;
@@ -265,7 +265,7 @@ public class SkillButtonUI : MonoBehaviour,
         // MPが足りているか
         PlayerController player = FindPlayer();
         bool lackMP = skill.mpCost > 0 && player != null
-            && player.CurrentMP < skill.mpCost;
+            && player.CurrentMP < PlayerSkillCaster.CostNow(skill.mpCost);
 
         bool usable = !onCooldown && !lackMP;
 

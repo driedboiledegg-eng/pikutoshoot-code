@@ -143,7 +143,7 @@ public class BattleControls : MonoBehaviour
         {
             if (s == null || s.IsAuto || s.IsPassive || s.IsEnemyCast || !s.IsReady || s.skillData == null) continue;
             if (!(s.Caster is PlayerSkillCaster)) continue;
-            if (s.mpCost > p.CurrentMP) continue;
+            if (PlayerSkillCaster.CostNow(s.mpCost) > p.CurrentMP) continue;
             if (IsHeal(s)) { if (heal == null) heal = s; }
             else if (IsAttack(s) && s.HasOpponentWithin(AttackRange))
             {

@@ -101,10 +101,11 @@ public static class Chapter3SkillsMenu
                            a.breathRatio = 0.3f; a.breathRadius = 1.5f; a.enemyDrunk = 5f; a.color = Amber; },
             rarity = 0, cost = 8, cooldown = new float[] { 30, 30, 28, 28, 26 }, mp = new[] { 15, 13, 13, 11, 11 },
             enemies = new[] { "酒樽運び" }, enemyCooldown = 12, firstUse = 3 },
-        new Def { type = SkillType.MinersLamp, file = "MinersLamp", name = "坑夫の灯", component = typeof(BlessingSkill),
-            description = "常時：坑夫の灯が周りを照らし、会心率が上がる（+10%。敵が持つと周りの仲間も）",
-            setup = Bless(BlessingSkill.Target.Allies, 1f, Lamp, MagicCircleTextures.Style.Holy, crit: 0.1f, radius: 3f, mode: BlessingSkill.Mode.Passive),
-            rarity = 1, cost = 10, cooldown = Same(0), mp = Mp(0), range = Up(1, 1.2f),
+        new Def { type = SkillType.MinersLamp, file = "MinersLamp", name = "坑夫の灯", component = typeof(MinersLampSkill),
+            description = "常時：結晶の周りを光の灯が回る。灯の輪の中で敵が倒れると、その魂を灯が吸って MP が戻る（敵が持つと、照らした円の中で仲間が倒れるたびに、円の中の仲間が回復する）",
+            setup = s => { MinersLampSkill m = (MinersLampSkill)s; m.killsPerSecond = 2; m.bigSoulMp = 8f; m.fullKills = 8; m.fullCostMul = 0.5f;
+                           m.soulsPerSecond = 4; m.enemyRadius = 3f; m.enemyHealRatio = 0.05f; m.color = Lamp; },
+            rarity = 1, cost = 8, cooldown = new float[] { 0, 0, 0, 0, 0 }, mp = new[] { 0, 0, 0, 0, 0 },
             enemies = new[] { "坑道の案内人" }, enemyCooldown = 12, firstUse = 1, target = SkillTargetType.SmallArea },
 
         // ─── 中ボス ───

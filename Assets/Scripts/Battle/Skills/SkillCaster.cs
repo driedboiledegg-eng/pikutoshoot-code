@@ -42,7 +42,18 @@ public class PlayerSkillCaster : ISkillCaster
     // ★ 2026-10-28：スキルの強化（号令・鷹の目など）もスキルのダメージに入れる（武器と同じ）
     public float AttackPower => p != null ? p.TotalAttackPower * SkillPowerScale * SkillStatus.Power(p) : 0f;
 
-    public bool ConsumeMP(int amount) => amount <= 0 || (p != null && p.ConsumeMP(amount));
+    // ★ 2026-11-16 3章 坑夫の灯 Lv5「灯が満ちる」：次に使うスキルの MP がこの倍率（使ったら 1 に戻る。自動のスキルでも）
+    public static float NextCostMul = 1f;
+    public static event System.Action DiscountUsed;
+    public static int CostNow(int amount) => amount > 0 && NextCostMul < 1f ? Mathf.Max(1, Mathf.RoundToInt(amount * NextCostMul)) : amount;
+
+    public bool ConsumeMP(int amount)
+    {
+        if (amount <= 0) return true;
+        if (p == null || !p.ConsumeMP(CostNow(amount))) return false;
+        if (NextCostMul < 1f) { NextCostMul = 1f; DiscountUsed?.Invoke(); }
+        return true;
+    }
     public void Heal(float amount) { if (p != null) p.Heal(amount); }
     public void PayHP(float amount) { if (p != null) p.PayHP(amount); }
     public void SetGuard(bool on) { if (p != null) p.SetInvincible(on); }
