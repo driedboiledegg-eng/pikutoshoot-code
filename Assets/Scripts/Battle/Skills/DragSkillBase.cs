@@ -24,6 +24,8 @@ public abstract class DragSkillBase : SkillBase
     {
         if (!(other is DragSkillBase d)) return;
         fireDirection = d.fireDirection; dragStartPos = d.dragStartPos; dragEndPos = d.dragEndPos; aimPoint = d.aimPoint;
+        // ★ 2026-11-15 狙った所（ワールド）も写す。写さないと、重ねた方が前に使った時の場所を狙ってしまう（幻猪の突進を 2 つ装備して続けて使うと、今の向きと前の場所の間へ飛んでいた）
+        dragWorld = d.dragWorld; dragWorldSet = d.dragWorldSet;
         OnDragEnded(fireDirection);
     }
 

@@ -70,6 +70,12 @@ public class DewSanctuarySkill : DragSkillBase
     protected override void OnDragging(Vector2 currentPos) { chosen = RadiusFromScreen(currentPos); ShowRing(); }
     protected override void OnDragEnded(Vector2 direction) { dragging = false; ClearTint(); AimPreview.Hide(); }
     protected override void OnDragCancelled() { dragging = false; ClearTint(); AimPreview.Hide(); }
+    // ★ 2026-11-15 同じスキルを重ねて装備した時、待ち時間の間は重ねた方が動く。選んだ広さも写す（写さないと前の広さで出る）
+    protected override void CopyAimFrom(SkillBase other)
+    {
+        base.CopyAimFrom(other);
+        if (other is DewSanctuarySkill d) chosen = d.chosen;
+    }
     public override void ShowAimPreview(bool on) { if (!on) { ClearTint(); base.ShowAimPreview(false); } }
     public override void UpdateAimPreview(Vector2 screenDirection) { }
 

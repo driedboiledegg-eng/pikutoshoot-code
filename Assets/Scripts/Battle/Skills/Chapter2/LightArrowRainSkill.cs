@@ -134,6 +134,12 @@ public class LightArrowRainSkill : DragSkillBase
         ShowAimPreview(false);
     }
     public override void UpdateAimPreview(Vector2 screenDirection) { }   // 帯は出さない（円だけ）
+    // ★ 2026-11-15 重ねて装備した時、待ち時間の間は重ねた方が動く。狙った円の場所をそのまま写す
+    protected override void CopyAimFrom(SkillBase other)
+    {
+        base.CopyAimFrom(other);
+        if (other is LightArrowRainSkill d && d.aimed) { aimWorld = d.aimWorld; aimed = true; d.aimed = false; }
+    }
 
     // 敵が使う：相手（プレイヤー）の足元に円
     protected override void AimAtWorld(Vector3 worldPos, Vector2 direction)
