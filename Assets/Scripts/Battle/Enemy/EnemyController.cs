@@ -300,6 +300,8 @@ public class EnemyController : MonoBehaviour
     // ★ 近接攻撃を受けた：一瞬止まり（ヒットストップ）、白く光って、少し押される（のけぞり）
     float hitStopTimer;
     Vector3 knockbackRemaining;
+    float pushGuard;   // ★ 2026-11-16 続けて押された分（0〜PushGuardMax）。大きいほど押されにくい
+    const float PushGuardPerHit = 0.35f, PushGuardMax = 0.85f, PushGuardRecover = 0.5f;
     //   knockbackScale：押す強さの倍率（溜めて解放した一撃は大きく押す）
     // hitStopScale：一瞬止まる時間の倍率（2026-10-26。連射の速い遠距離武器は小さく）
     public float KnockbackResist => profile == null ? 0f : profile.enemyClass == EnemyClass.S || profile.enemyClass == EnemyClass.A ? 0.6f : profile.enemyClass == EnemyClass.B ? 0.4f : 0f;
@@ -315,6 +317,12 @@ public class EnemyController : MonoBehaviour
         float resist = KnockbackResist;
         if (resist > 0f) { knockbackRemaining *= 1f - resist; hitStopTimer *= 1f - resist * 0.5f; }
         if (Status != null && Status.KnockbackImmune) { knockbackRemaining = Vector3.zero; hitStopTimer *= 0.5f; } // ★ 荒熊の怒り
+        // ★ 2026-11-16 続けて押されるほど、押されにくく・止まりにくくなる（押し続けて何もさせない状態を防ぐ）。
+        //   1 回目はそのまま、続けて受けると 65% → 30% → 15%（下限）。受けない間に 1 秒で 0.5 ずつ戻る（約 1.7 秒で元どおり）。
+        //   光る演出はそのまま。武器もスキルも、押すのは全部ここを通る
+        knockbackRemaining *= 1f - pushGuard;
+        hitStopTimer *= 1f - pushGuard * 0.7f;
+        pushGuard = Mathf.Min(PushGuardMax, pushGuard + PushGuardPerHit);
         EnemyVisualController visual = GetComponent<EnemyVisualController>();
         if (visual != null) visual.Flash(critical ? 0.12f : 0.08f);
     }
@@ -334,6 +342,7 @@ public class EnemyController : MonoBehaviour
         if (!encounterRecorded) CheckEncounter();
 
         if (movementPauseTimer > 0f) movementPauseTimer -= Time.deltaTime;
+        if (pushGuard > 0f) pushGuard = Mathf.Max(0f, pushGuard - PushGuardRecover * Time.deltaTime);
 
         // ★ ヒットストップ中は動かない（押された分だけ下がる）
         if (hitStopTimer > 0f)

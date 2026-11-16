@@ -53,14 +53,19 @@ public class LazyGrid : MonoBehaviour
     // 升と札を全部消す。いつも作る物（AddRaw）も消す。everything なら content の子を全部消す（見出しなども）
     public void Clear(bool everything = false)
     {
-        foreach (Slot s in slots) { Recycle(s); if (s.rect != null) Destroy(s.rect.gameObject); }
+        // ★ 2026-11-16 消す物は先に隠す：Destroy はフレームの終わりまで残るので、同じフレームに並べ直すと
+        //   古い升の下に新しい升が並び（画面の外）、札が 1 枚も作られないままになった（強化の一覧が空のまま、案内が何もない所を指した）
+        foreach (Slot s in slots) { Recycle(s); if (s.rect != null) { s.rect.gameObject.SetActive(false); Destroy(s.rect.gameObject); } }
         slots.Clear();
-        foreach (GameObject r in raws) if (r != null) Destroy(r);
+        foreach (GameObject r in raws) if (r != null) { r.SetActive(false); Destroy(r); }
         raws.Clear();
         if (everything && content != null)
-            for (int i = content.childCount - 1; i >= 0; i--) Destroy(content.GetChild(i).gameObject);
+            for (int i = content.childCount - 1; i >= 0; i--) { GameObject c = content.GetChild(i).gameObject; c.SetActive(false); Destroy(c); }
         dirty = true;
     }
+
+    // 中身の大きさが変わった時（升が消えた・増えた）は、見えている升を見直す
+    void OnRectTransformDimensionsChange() { dirty = true; }
 
     // 縦の一覧用：高さ height の升を足し、見えた時に make(升) で作る（使い回さず、外れたら消す）
     public RectTransform AddSlot(float height, Func<RectTransform, GameObject> make, string name = "Slot")
