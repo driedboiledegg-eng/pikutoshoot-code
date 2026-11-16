@@ -85,11 +85,7 @@ public static class Chapter2SkillsMenu
             setup = Bless(BlessingSkill.Target.Self, 1f, speed: 1.1f, color: Leaf, mode: BlessingSkill.Mode.Passive),
             rarity = 0, cost = 8, cooldown = Same(0), mp = Mp(0),
             enemies = new string[0], enemyCooldown = 12, firstUse = 2 },   // ★ 2026-10-28 2章からは外す（データは残す。6章で持たせる予定）
-        new Def { type = SkillType.BarkStance, file = "BarkStance", name = "樹皮の構え", component = typeof(BlessingSkill),
-            description = "常時：樹皮のように身が固く、受けるダメージが少し減り（−8%）、はじかれない",
-            setup = Bless(BlessingSkill.Target.Self, 1f, taken: 0.92f, immune: true, circle: MagicCircleTextures.Style.Hex, color: Bark, mode: BlessingSkill.Mode.Passive),
-            rarity = 1, cost = 10, cooldown = Same(0), mp = Mp(0),
-            enemies = new string[0], enemyCooldown = 13, firstUse = 2 },   // ★ 2026-10-28 2章からは外す（データは残す。3章で持たせる予定）
+        // ★ 2026-11-16 樹皮の構えは「岩の鱗」になって 3章へ移った（Chapter3SkillsMenu。データは SkillData/Chapter3/BarkStance_Data.asset）
         new Def { type = SkillType.LittleLight, file = "LittleLight", name = "小さな灯", component = typeof(BlessingSkill),
             description = "常時：小さな灯がともり、攻撃が少し上がる（×1.06。敵が持つと周りの敵も）",
             setup = Bless(BlessingSkill.Target.Allies, 1f, power: 1.06f, radius: 3f, color: Gold, mode: BlessingSkill.Mode.Passive),

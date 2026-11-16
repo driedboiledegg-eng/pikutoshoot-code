@@ -40,7 +40,7 @@ public class SaveManager : MonoBehaviour
         SkillData found = null;
         foreach (SkillData s in allSkills)
         {
-            if (s.skillName == sd.skillName)
+            if (s.skillName == RetiredContent.CurrentSkillName(sd.skillName))
             {
                 found = s;
                 break;

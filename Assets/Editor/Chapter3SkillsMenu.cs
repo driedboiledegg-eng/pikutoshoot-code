@@ -19,7 +19,6 @@ public static class Chapter3SkillsMenu
     const string EnemyFolder = "Assets/Prefab/Enemy";
     const string IconFolder = "Assets/assets/skills/icons_ch3";
     const string FX = "Assets/assets/effects/ch3";
-    const string BarkStance = "Assets/Resources/SkillData/Chapter2/BarkStance_Data.asset";
 
     static readonly Color Fire = new Color(1f, 0.55f, 0.25f, 0.9f);
     static readonly Color Steel = new Color(0.75f, 0.82f, 0.9f, 0.85f);
@@ -108,6 +107,13 @@ public static class Chapter3SkillsMenu
             rarity = 1, cost = 8, cooldown = new float[] { 0, 0, 0, 0, 0 }, mp = new[] { 0, 0, 0, 0, 0 },
             enemies = new[] { "坑道の案内人" }, enemyCooldown = 12, firstUse = 1, target = SkillTargetType.SmallArea },
 
+        // ★ 2026-11-16 岩の鱗（旧名：樹皮の構え）：データ・Prefab・アイコンを 2章のフォルダから 3章へ移した（GUID はそのまま。SkillType.BarkStance のまま）
+        new Def { type = SkillType.BarkStance, file = "BarkStance", name = "岩の鱗", component = typeof(RockScaleSkill),
+            description = "常時：岩の鱗が、遠距離の弾から受けるダメージを減らす。育つと、何秒かに 1 回、弾を丸ごと弾く（近接とスキルには効かない）",
+            setup = s => { RockScaleSkill r = (RockScaleSkill)s; r.enemyTaken = 0.7f; r.enemyDeflectEvery = 6f; r.color = new Color(0.72f, 0.52f, 0.32f, 0.9f); },
+            rarity = 1, cost = 8, cooldown = new float[] { 0, 0, 0, 0, 0 }, mp = new[] { 0, 0, 0, 0, 0 },
+            enemies = new[] { "岩とかげ" }, enemyCooldown = 13, firstUse = 2, steal = 0.15f },
+
         // ─── 中ボス ───
         new Def { type = SkillType.GreatCaveIn, file = "GreatCaveIn", name = "大落盤", component = typeof(GreatCaveInSkill),
             description = "3か所に印を付け、順に大きな岩を落とす。当たった相手は気絶する。岩は6秒残り、どちらの弾も止める壁になる",
@@ -155,10 +161,6 @@ public static class Chapter3SkillsMenu
             if (data == null) continue;
             foreach (string enemy in d.enemies) Assign(enemy, data, d.type, d.steal, d.target, d.rate, d.enemyCooldown, d.firstUse);
         }
-        // 岩とかげ：2章の樹皮の構え（常時）
-        SkillData bark = AssetDatabase.LoadAssetAtPath<SkillData>(BarkStance);
-        if (bark != null) Assign("岩とかげ", bark, SkillType.BarkStance, 0.15f, SkillTargetType.Self, 0.9f, 13f, 2f);
-        else Debug.LogWarning($"3章のスキル：樹皮の構えが見つかりません：{BarkStance}（先に2章のスキルを作る）");
         AssetDatabase.SaveAssets();
         Debug.Log("3章のスキル：作成と敵への割り当てが終わりました");
     }
@@ -227,7 +229,7 @@ public static class Chapter3SkillsMenu
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             EnemySkillController skills = root.GetComponent<EnemySkillController>();
             int removed = skills != null ? skills.skillSlots.RemoveAll(sl => sl == null || sl.skillData == null
-                || AssetDatabase.GetAssetPath(sl.skillData).StartsWith(DataFolder) || AssetDatabase.GetAssetPath(sl.skillData) == BarkStance) : 0;
+                || AssetDatabase.GetAssetPath(sl.skillData).StartsWith(DataFolder)) : 0;
             if (removed > 0) PrefabUtility.SaveAsPrefabAsset(root, path);
             PrefabUtility.UnloadPrefabContents(root);
         }

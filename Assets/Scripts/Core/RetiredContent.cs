@@ -20,6 +20,16 @@ public static class RetiredContent
         "BeastCall_Data", "BeastTalk_Data", "ProxyHerd_Data",
     };
 
+    // ★ 2026-11-16 名前を変えたスキル（セーブとショップの並びはスキルの名前で覚えているので、古い名前を今の名前に読み替える）
+    public static string CurrentSkillName(string saved)
+    {
+        switch (saved)
+        {
+            case "樹皮の構え": return "岩の鱗";      // 3章の作り直し §7
+            default: return saved;
+        }
+    }
+
     // 退役したスキルの代わりに渡す物（セーブの読み込みで1回だけ。無ければ null）
     public static string Replacement(SkillData s)
     {

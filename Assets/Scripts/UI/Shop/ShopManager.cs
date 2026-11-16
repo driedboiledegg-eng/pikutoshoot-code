@@ -582,7 +582,7 @@ public class ShopManager : MonoBehaviour
             {
                 SkillData data = System.Array.Find(allSkills,
                     s => s != null &&
-                         s.skillName == saved.itemName);
+                         s.skillName == RetiredContent.CurrentSkillName(saved.itemName));
                 if (data != null)
                     entry = ShopItemEntry.CreateSkill(
                         data, saved.price);
