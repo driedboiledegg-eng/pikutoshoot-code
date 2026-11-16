@@ -33,9 +33,24 @@ public class QuickEquipUI : MonoBehaviour
     private ScrollRect scrollRect;
     private float savedScrollPos = 1f;
 
-    // ★ 2026-11-04 全部の持ち物を載せ、絞り込みの札（HomeKinds.Filters）で絞る。並びは 装備中 → お気に入り → ほか
-    public string Filter { get; private set; } = "全部";
-    public void SetFilter(string f) { Filter = string.IsNullOrEmpty(f) ? "全部" : f; RefreshList(); }
+    // ★ 2026-11-04 全部の持ち物を載せ、絞り込みで絞る。並びは 装備中 → お気に入り → ほか
+    // ★ 2026-11-15 絞り込みは強化の画面と同じ、条件をいくつも選ぶ紙（ItemSortBar.OpenSheet）。種類ごとに覚える
+    readonly HashSet<string>[] picks = { new HashSet<string>(), new HashSet<string>(), new HashSet<string>() };
+    public HashSet<string> Picks => picks[(int)currentTab];
+    public int FilterVersion { get; private set; }   // 条件が変わるたびに増える（札の作り直しの目印）
+    public int ShownCount { get; private set; }      // 今の条件に合う数
+    public void OpenFilter()
+    {
+        ItemSortBar.OpenSheet(transform, ItemSortBar.TypeOfTab((int)currentTab), Picks, FilterChanged, () => ShownCount);
+    }
+    public void RemoveFilter(string option)
+    {
+        if (!Picks.Remove(option)) return;
+        FilterChanged();
+        ItemSortBar.RefreshSheet();
+    }
+    void FilterChanged() { FilterVersion++; RefreshList(); }
+    void OnDisable() { ItemSortBar.CloseSheet(); }
 
     void Start()
     {
@@ -45,13 +60,13 @@ public class QuickEquipUI : MonoBehaviour
     // タブ切り替え
     public void OnWeaponTabButton()
     {
-        currentTab = QuickEquipTab.Weapon; Filter = "全部";
+        currentTab = QuickEquipTab.Weapon;
         RefreshList();
     }
 
     public void OnSkillTabButton()
     {
-        currentTab = QuickEquipTab.Skill; Filter = "全部";
+        currentTab = QuickEquipTab.Skill;
         RefreshList();
     }
 
@@ -78,7 +93,7 @@ public void OnAccessoryEquipButtonPressed(string itemId)
 
     public void OnAccessoryTabButton()
     {
-        currentTab = QuickEquipTab.Accessory; Filter = "全部";
+        currentTab = QuickEquipTab.Accessory;
         RefreshList();
     }
 
@@ -94,6 +109,7 @@ public void OnAccessoryEquipButtonPressed(string itemId)
         if (lazy == null) lazy = LazyGrid.On(itemListContent);
         lazy.Clear();
         displayedItemIds.Clear();
+        ShownCount = 0;
 
         if (InventoryManager.Instance == null) return;
 
@@ -103,7 +119,8 @@ public void OnAccessoryEquipButtonPressed(string itemId)
                 List<InventoryItem> weapons = Ordered(InventoryManager.Instance.WeaponInventory);   // ★ 2026-11-04 全部
                 foreach (InventoryItem item in weapons)
                 {
-                    if (!HomeKinds.PassFilter(item, Filter)) continue;
+                    if (!ItemSortBar.Pass(item, Picks)) continue;
+                    ShownCount++;
                     if (quickEquipItemPrefab == null) break;
                     InventoryItem it = item;
                     lazy.AddSlot(quickEquipItemPrefab, ui => { QuickEquipItemUI u = ui.GetComponent<QuickEquipItemUI>(); if (u != null) u.Setup(it, this); }, "W");
@@ -115,7 +132,8 @@ public void OnAccessoryEquipButtonPressed(string itemId)
     // ★ お気に入りのスキルのみ表示
     foreach (SkillInventoryItem item in Ordered(InventoryManager.Instance.SkillInventory))   // ★ 2026-11-04 全部
     {
-        if (!HomeKinds.PassFilter(item, Filter)) continue;
+        if (!ItemSortBar.Pass(item, Picks)) continue;
+                    ShownCount++;
         if (skillEquipItemPrefab == null) break;
         SkillInventoryItem it = item;
         lazy.AddSlot(skillEquipItemPrefab, ui => { SkillEquipItemUI u = ui.GetComponent<SkillEquipItemUI>(); if (u != null) u.SetupSkillForQuickEquip(it, this); }, "S");
@@ -126,7 +144,8 @@ case QuickEquipTab.Accessory:
     // ★ お気に入りのアクセサリのみ表示
     foreach (AccessoryInventoryItem item in Ordered(InventoryManager.Instance.AccessoryInventory))   // ★ 2026-11-04 全部
     {
-        if (!HomeKinds.PassFilter(item, Filter)) continue;
+        if (!ItemSortBar.Pass(item, Picks)) continue;
+                    ShownCount++;
         if (skillEquipItemPrefab == null) break;
         AccessoryInventoryItem it = item;
         lazy.AddSlot(skillEquipItemPrefab, ui => { SkillEquipItemUI u = ui.GetComponent<SkillEquipItemUI>(); if (u != null) u.SetupAccessoryForQuickEquip(it, this); }, "A");

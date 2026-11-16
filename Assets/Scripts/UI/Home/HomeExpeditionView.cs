@@ -657,21 +657,34 @@ public class HomeExpeditionView : MonoBehaviour
 
     RectTransform quickChips;
     QuickEquipUI.QuickEquipTab chipsTab = (QuickEquipUI.QuickEquipTab)(-1);
-    string chipsFilter;
+    int chipsVersion = -1;
 
     void RefreshQuickChips(QuickEquipUI.QuickEquipTab tab)
     {
         if (quickChips == null || quickEquip == null) return;
-        if (tab == chipsTab && quickEquip.Filter == chipsFilter) return;
-        chipsTab = tab; chipsFilter = quickEquip.Filter;
+        if (tab == chipsTab && quickEquip.FilterVersion == chipsVersion) return;
+        chipsTab = tab; chipsVersion = quickEquip.FilterVersion;
         for (int i = quickChips.childCount - 1; i >= 0; i--) { GameObject g = quickChips.GetChild(i).gameObject; g.SetActive(false); Destroy(g); }
         RectTransform row = HomeKit.HRow(quickChips, 44f, 4f, TextAnchor.MiddleLeft, 0, 0, "Row");
         HomeKit.Fill(row);
         int idx = tab == QuickEquipUI.QuickEquipTab.Weapon ? 0 : tab == QuickEquipUI.QuickEquipTab.Skill ? 1 : 2;
-        foreach (string f in HomeKinds.Filters[idx])
+        // 「絞り込み」を押すと条件の紙が開く。選んだ条件は右に札で並び、押すと外れる（2026-11-15。強化の画面と同じ紙）
+        HashSet<string> set = quickEquip.Picks;
+        bool any = set.Count > 0;
+        Button open = HomeKit.Chip(row, any ? $"絞り込み {set.Count}" : "絞り込み", any, () => quickEquip.OpenFilter(), null, 16f);
+        HomeKit.Size(open, -1f, 44f);
+        // 幅が狭いので札は 3 つまで。残りは「ほか n」（押すと紙が開く）
+        List<string> active = ItemSortBar.ActiveOptions(ItemSortBar.TypeOfTab(idx), set);
+        for (int i = 0; i < active.Count; i++)
         {
-            string name = f;
-            Button b = HomeKit.Chip(row, f, quickEquip.Filter == f, () => quickEquip.SetFilter(name), null, 16f);
+            if (i == 3)
+            {
+                Button more = HomeKit.Chip(row, $"ほか {active.Count - 3}", true, () => quickEquip.OpenFilter(), null, 16f);
+                HomeKit.Size(more, -1f, 44f);
+                break;
+            }
+            string name = active[i];
+            Button b = HomeKit.Chip(row, name + " ×", true, () => quickEquip.RemoveFilter(name), null, 16f);
             HomeKit.Size(b, -1f, 44f);
         }
     }

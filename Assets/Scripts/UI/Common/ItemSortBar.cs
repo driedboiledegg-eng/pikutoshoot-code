@@ -55,10 +55,13 @@ public class ItemSortBar : MonoBehaviour
     System.Type lastType;   // 今並べている物の型（絞り込みの行が変わる）
     readonly Dictionary<System.Type, HashSet<string>> picked = new Dictionary<System.Type, HashSet<string>>();
 
-    // 開いている紙（条件の札の並び）
-    GameObject sheet;
-    Button sheetApply;
-    readonly List<(Button button, string option)> sheetChips = new List<(Button, string)>();
+    // 開いている紙（条件の札の並び）。画面に 1 枚だけ。ほかの画面（装備のビルド・クイック装備）からも開く（2026-11-15）
+    static GameObject sheet;
+    static Button sheetApply;
+    static readonly List<(Button button, string option)> sheetChips = new List<(Button, string)>();
+    static HashSet<string> sheetSet;
+    static System.Action sheetChanged;
+    static System.Func<int> sheetCount;
 
     HashSet<string> Picked(System.Type t)
     {
@@ -217,7 +220,7 @@ public class ItemSortBar : MonoBehaviour
     }
 
     // 並べ替えの札（選んでいる＝濃い木の札、ほか＝紙の札。UI/Build の chip_on・chip_off）
-    Button NewButton(Transform parent, string text, float fontSize)
+    static Button NewButton(Transform parent, string text, float fontSize)
     {
         RectTransform rt = UITheme.NewRect("Button", parent);
         Image bg = rt.gameObject.AddComponent<Image>();
@@ -307,11 +310,20 @@ public class ItemSortBar : MonoBehaviour
     void OpenSheet()
     {
         if (lastType == null) return;
+        OpenSheet(transform, lastType, Picked(lastType), () => { if (onChanged != null) onChanged(); else RefreshButtons(); }, () => lastCount);
+    }
+
+    // ━━━ ほかの画面からも使う入口（2026-11-15。装備のビルド・クイック装備）━━━
+    //   set：その画面が持つ「選んだ条件」。紙の札を押すと set を書き換えて changed を呼ぶ（一覧の並べ直しは呼んだ側）
+    //   count：今の条件に合う数（「n件を見る」）
+    public static void OpenSheet(Transform inCanvas, System.Type type, HashSet<string> set, System.Action changed, System.Func<int> count)
+    {
         CloseSheet();
-        Canvas canvas = GetComponentInParent<Canvas>();
-        if (canvas == null) return;
+        Canvas canvas = inCanvas != null ? inCanvas.GetComponentInParent<Canvas>() : null;
+        if (canvas == null || type == null || set == null) return;
         Sound.Play(Sound.UiTap);
         Transform root = canvas.rootCanvas.transform;
+        sheetSet = set; sheetChanged = changed; sheetCount = count;
 
         Image dim = UITheme.NewPanel(root, new Color(0.08f, 0.05f, 0.03f, 0.55f), SheetName, true);
         dim.sprite = null; dim.type = Image.Type.Simple;
@@ -322,7 +334,7 @@ public class ItemSortBar : MonoBehaviour
         dimBtn.onClick.AddListener(CloseSheet);
         sheet = dim.gameObject;
 
-        Group[] groups = GroupsFor(lastType);
+        Group[] groups = GroupsFor(type);
         const float rowH = 92f, headH = 96f, footH = 150f;
         float height = headH + rowH * groups.Length + footH;
 
@@ -339,14 +351,13 @@ public class ItemSortBar : MonoBehaviour
         Button eat = paper.gameObject.AddComponent<Button>();   // 紙の中を押しても閉じない
         eat.transition = Selectable.Transition.None;
 
-        TextMeshProUGUI title = UITheme.NewText(pr, $"絞り込み（{TypeName(lastType)}）", 36f, UITheme.Text, TextAlignmentOptions.Center, "Title");
+        TextMeshProUGUI title = UITheme.NewText(pr, $"絞り込み（{TypeName(type)}）", 36f, UITheme.Text, TextAlignmentOptions.Center, "Title");
         title.fontStyle = FontStyles.Bold;
         UITheme.PlaceTopStretch(title.rectTransform, 30f, 22f, 52f);
         TextMeshProUGUI how = UITheme.NewText(pr, "同じ行はどれか、違う行は全部に合う物が並ぶ", 20f, UITheme.SubText, TextAlignmentOptions.Center, "How");
         UITheme.PlaceTopStretch(how.rectTransform, 30f, 70f, 26f);
 
         sheetChips.Clear();
-        HashSet<string> set = Picked(lastType);
         for (int gi = 0; gi < groups.Length; gi++)
         {
             Group g = groups[gi];
@@ -371,7 +382,7 @@ public class ItemSortBar : MonoBehaviour
             {
                 string opt = option;
                 Button chip = Chip(row, opt, 28f, IconFor(opt));
-                chip.onClick.AddListener(() => Toggle(opt));
+                chip.onClick.AddListener(() => SheetToggle(opt));
                 Style(chip, set.Contains(opt));
                 sheetChips.Add((chip, opt));
             }
@@ -379,7 +390,7 @@ public class ItemSortBar : MonoBehaviour
 
         Button clear = KitButton(pr, "全部消す", UITheme.PanelRaised, 28f);
         PlaceFoot((RectTransform)clear.transform, 0.04f, 0.36f);
-        clear.onClick.AddListener(ClearAll);
+        clear.onClick.AddListener(SheetClear);
         sheetApply = KitButton(pr, "", UITheme.Accent, 30f);
         PlaceFoot((RectTransform)sheetApply.transform, 0.40f, 0.96f);
         sheetApply.onClick.AddListener(() => { Sound.Play(Sound.UiTap); CloseSheet(); });
@@ -395,30 +406,93 @@ public class ItemSortBar : MonoBehaviour
         rt.sizeDelta = new Vector2(0f, 92f);
     }
 
-    void CloseSheet()
+    static void SheetToggle(string option)
+    {
+        if (sheetSet == null) return;
+        if (!sheetSet.Remove(option)) sheetSet.Add(option);
+        Sound.Play(Sound.UiTap);
+        sheetChanged?.Invoke();
+        RefreshSheet();
+    }
+
+    static void SheetClear()
+    {
+        if (sheetSet == null || sheetSet.Count == 0) return;
+        sheetSet.Clear();
+        Sound.Play(Sound.UiTap);
+        sheetChanged?.Invoke();
+        RefreshSheet();
+    }
+
+    public static void CloseSheet()
     {
         if (sheet != null) Destroy(sheet);
-        sheet = null; sheetApply = null;
+        sheet = null; sheetApply = null; sheetSet = null; sheetChanged = null; sheetCount = null;
         sheetChips.Clear();
     }
 
     void OnDisable() { CloseSheet(); }
 
-    void RefreshSheet()
+    public static void RefreshSheet()
     {
         if (sheet == null) return;
-        HashSet<string> set = Picked(lastType);
         foreach ((Button button, string option) in sheetChips)
-            if (button != null) Style(button, set != null && set.Contains(option));
+            if (button != null) Style(button, sheetSet != null && sheetSet.Contains(option));
         if (sheetApply != null)
         {
+            int n = sheetCount != null ? sheetCount() : 0;
             TextMeshProUGUI t = sheetApply.GetComponentInChildren<TextMeshProUGUI>(true);
-            if (t != null) t.text = lastCount > 0 ? $"{lastCount}件を見る" : "条件に合う物が無い";
+            if (t != null) t.text = n > 0 ? $"{n}件を見る" : "条件に合う物が無い";
         }
     }
 
+    // 型（武器・スキル・アクセサリ）
+    public static System.Type TypeOfTab(int tab) =>
+        tab == 0 ? typeof(InventoryItem) : tab == 1 ? typeof(SkillInventoryItem) : typeof(AccessoryInventoryItem);
+
+    // 選んだ条件を、紙に並ぶ順で返す（帯に札で並べる時）
+    public static List<string> ActiveOptions(System.Type type, HashSet<string> set)
+    {
+        List<string> list = new List<string>();
+        if (set == null || set.Count == 0) return list;
+        foreach (Group g in GroupsFor(type))
+            foreach (string option in g.options)
+                if (set.Contains(option)) list.Add(option);
+        return list;
+    }
+
+    // その物が、選んだ条件に合うか（同じ行はどれか、違う行は全部）
+    static readonly List<string> passTags = new List<string>();
+    public static bool Pass(object item, HashSet<string> set)
+    {
+        if (item == null) return false;
+        if (set == null || set.Count == 0) return true;
+        passTags.Clear();
+        KindOf(item, passTags, out _, out _);
+        int r = HomeKinds.RarityOf(item);
+        if (r >= 0 && r < RarityNames.Length) passTags.Add(RarityNames[r]);
+        if (HomeKinds.EquippedOf(item)) passTags.Add(TagEquipped);
+        return Match(GroupsFor(item.GetType()), passTags, set);
+    }
+
+    static bool Match(Group[] groups, List<string> tags, HashSet<string> set)
+    {
+        foreach (Group g in groups)
+        {
+            bool any = false, hit = false;
+            foreach (string option in g.options)
+            {
+                if (!set.Contains(option)) continue;
+                any = true;
+                if (tags.Contains(option)) { hit = true; break; }
+            }
+            if (any && !hit) return false;
+        }
+        return true;
+    }
+
     // 条件の札（幅は文字に合わせる。印の絵がある物は左に付ける）
-    Button Chip(Transform parent, string text, float fontSize, Sprite icon = null)
+    static Button Chip(Transform parent, string text, float fontSize, Sprite icon = null)
     {
         Button b = NewButton(parent, text, fontSize);
         TextMeshProUGUI t = b.GetComponentInChildren<TextMeshProUGUI>(true);
@@ -620,19 +694,7 @@ public class ItemSortBar : MonoBehaviour
                 if (r >= 0 && r < RarityNames.Length) tags.Add(RarityNames[r]);
                 if (isEquipped(item)) tags.Add(TagEquipped);
                 // 行ごとに：その行で選んだ札が1つでもあれば、どれかに合っていること
-                bool ok = true;
-                foreach (Group g in groups)
-                {
-                    bool any = false, hit = false;
-                    foreach (string option in g.options)
-                    {
-                        if (!set.Contains(option)) continue;
-                        any = true;
-                        if (tags.Contains(option)) { hit = true; break; }
-                    }
-                    if (any && !hit) { ok = false; break; }
-                }
-                if (!ok) continue;
+                if (!Match(groups, tags, set)) continue;
             }
             kinds[item] = (order, name);
             result.Add(item);

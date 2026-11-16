@@ -50,7 +50,9 @@ public class BuildScreen : MonoBehaviour
     Button[] segs;
     Button saveButton, clearButton;
     object focused, baseItem;
-    string filter = "全部";
+    // 絞り込み（2026-11-15）：強化の画面と同じ、条件をいくつも選ぶ紙（ItemSortBar.OpenSheet）。種類ごとに覚える
+    readonly HashSet<string>[] picks = { new HashSet<string>(), new HashSet<string>(), new HashSet<string>() };
+    int shownCount;          // 今の条件に合う数（紙の「n件を見る」）
     int sortMode;            // 0 火力順 1 入手順 2 レア度順
     bool groupSame = true;   // 同じ物（Lvに関わらず）を1行にまとめる
     readonly HashSet<string> expanded = new HashSet<string>();
@@ -80,7 +82,7 @@ public class BuildScreen : MonoBehaviour
         current = s;
         owner.equipmentPanel.SetActive(true);
         if (!s.built) s.Build();
-        s.tab = 0; s.focused = null; s.baseItem = null; s.filter = "全部"; s.frozen = null;
+        s.tab = 0; s.focused = null; s.baseItem = null; s.frozen = null;
         s.BuildTop();
         s.Refresh();
     }
@@ -89,6 +91,7 @@ public class BuildScreen : MonoBehaviour
     {
         if (preview != null) { Destroy(preview.gameObject); preview = null; }
         if (modal != null) HomeKit.Clear(modal);
+        ItemSortBar.CloseSheet();
     }
 
     void Build()
@@ -167,7 +170,7 @@ public class BuildScreen : MonoBehaviour
 
     void SetTab(int t)
     {
-        tab = t; focused = null; baseItem = null; filter = "全部"; frozen = null;
+        tab = t; focused = null; baseItem = null; frozen = null;
         BuildTop();
         Refresh();
     }
@@ -595,12 +598,20 @@ public class BuildScreen : MonoBehaviour
         RectTransform scrollRt = HomeKit.Rect(chipRow, "Scroll");
         HomeKit.Fill(scrollRt, 0f, 0f, 280f, 0f);
         RectTransform row = HScroll(scrollRt, HomeKit.ChipH, 5f, "Row");
-        foreach (string f in HomeKinds.Filters[tab])
+        // 「絞り込み」を押すと条件の紙が開く。選んだ条件は右に札で並び、押すと外れる（2026-11-15）
+        HashSet<string> set = picks[tab];
+        System.Type type = ItemSortBar.TypeOfTab(tab);
+        bool any = set.Count > 0;
+        SkinChip(HomeKit.Chip(row, any ? $"絞り込み {set.Count}" : "絞り込み", any,
+            () => ItemSortBar.OpenSheet(transform, type, set, FilterChanged, () => shownCount), null, 18f), any);
+        foreach (string option in ItemSortBar.ActiveOptions(type, set))
         {
-            string name = f;
-            SkinChip(HomeKit.Chip(row, f, filter == f, () => { filter = name; frozen = null; Refresh(); }, null, 18f), filter == f);
+            string name = option;
+            SkinChip(HomeKit.Chip(row, option + " ×", true, () => { set.Remove(name); FilterChanged(); ItemSortBar.RefreshSheet(); }, null, 18f), true);
         }
     }
+
+    void FilterChanged() { frozen = null; Refresh(); }
 
     // ─── 一覧 ───
     List<object> AllItems()
@@ -639,7 +650,8 @@ public class BuildScreen : MonoBehaviour
         rows.Clear();
         List<object> all = AllItems();
         List<object> eq = new List<object>(), rest = new List<object>();
-        foreach (object o in all) { if (!HomeKinds.PassFilter(o, filter)) continue; if (HomeKinds.EquippedOf(o)) eq.Add(o); else rest.Add(o); }
+        foreach (object o in all) { if (!ItemSortBar.Pass(o, picks[tab])) continue; if (HomeKinds.EquippedOf(o)) eq.Add(o); else rest.Add(o); }
+        shownCount = eq.Count + rest.Count;
 
         if (frozen == null)
         {
@@ -665,7 +677,7 @@ public class BuildScreen : MonoBehaviour
         else
         {
             // 並びはそのまま。消えた物（売った・合成した）だけ抜く
-            foreach (var (_, members) in frozen) members.RemoveAll(m => !all.Contains(m) || !HomeKinds.PassFilter(m, filter));
+            foreach (var (_, members) in frozen) members.RemoveAll(m => !all.Contains(m) || !ItemSortBar.Pass(m, picks[tab]));
             frozen.RemoveAll(e => e.members.Count == 0);
         }
 
