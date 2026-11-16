@@ -270,6 +270,14 @@ public class PlayerController : MonoBehaviour
         Sound.Play(Sound.PlayerHurt, 1f, null, 0.15f);
     }
 
+    // ★ 2026-11-16：チュートリアル用。音も被弾の演出も出さずに、HP を決まった割合にする（0 章②を HP 半分で始める）
+    public void SetHPRatioQuiet(float ratio)
+    {
+        if (dying) return;
+        currentHP = Mathf.Max(1f, maxHP * Mathf.Clamp01(ratio));
+        onHPChanged?.Invoke(HPRatio);
+    }
+
     // ★ HPを払う（荒熊の怒りなど、HPを使うスキル）。攻撃を受けた扱いにはせず、HPは1より下げない
     public void PayHP(float amount)
     {

@@ -333,6 +333,8 @@
 （2026-11-15 作り直し：説明カードをやめ、指・ヒントの札・知らせ `StoryUI.Notice`／`NoticeAt` だけにした。一度きりの印は `BattleNotices.Take`。防御・自動スキル・魔法の初めての知らせは `BattleNotices` がどのステージでも聞いている。機能が開く時の案内は `FeatureGuide`。今の流れは `docs/TUTORIAL_STORY_CHAT_PROMPT.md` §3）
 大事な場面では地面と敵の出現を止め（`TutorialHold`）、時間をほぼ止める（`SlowMotion` 0.15）。
 
+★ 2026-11-16 回復の案内は②の開始すぐ：`Chapter0Tutorial.HealLesson` が回復のカードを見つけて使える時だけ `PlayerController.SetHPRatioQuiet(0.5f)`（音・被弾の演出なし）で HP を半分にし、0.5 秒後に止めて教える（印 `ch0_heal`。済んだ後は減らさない）。順番は 回復 → 幻猪の突進。下の表の「HPが6割を切ったら」は古い。
+
 ★ 2026-11-15 スキルの発動の案内（幻猪の突進）：①の第三波に猪を 1 頭（`Stage0_Data` の波「猪」。0 章の決まりで幻猪の突進を必ず落とす）→ ホーム（`HomeTutorial.SkillToEquip`：②の前は幻猪の突進、③の前は脱兎）→ ②の最初の敵が画面に入った時に `Chapter0Tutorial.BoarLesson`（印 `ch0_boar`。カードに指「押す」→ 敵に指「敵を押す」。装備していなければ出さない。MP が足りなければ足す）。回復スキルの案内はその後もそのまま。
 
 | 場面 | 流れ | ヒントの枠 | 知覚ログ・カード |

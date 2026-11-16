@@ -10,8 +10,8 @@ using System.Collections.Generic;
 //   ① 封印跡：木の枝を拾う（知らせ）→【止める 1】長押し → 離す（目の前の敵が吹き飛んで倒れる）
 //              → 第二波：石を拾う（知らせ「石を取得：遠距離」）→ 第三波：猪 →「幻猪の突進を奪取」
 //              → 最終波：弓の見回り兵（射程の中で戦える）→「弓を奪取」
-//   ② 外れ  ：【止める 2】最初の敵が画面に入ったら幻猪の突進（「押す」→「敵を押す」。ホームで装備している時だけ）
-//              【止める 3】HP が減ったら回復スキル（「押す」→「どこかを押す」）
+//   ② 外れ  ：【止める 2】HP 半分で始まり、開始すぐに回復スキル（「押す」→「どこかを押す」。2026-11-16。済んだ後は満タンで始まる）
+//              【止める 3】最初の敵が画面に入ったら幻猪の突進（「押す」→「敵を押す」。ホームで装備している時だけ）
 //              野うさぎが初めてかわす →「回避」／倒す →「脱兎を奪取」／最後の敵 →「槍を奪取」「盾を奪取」
 //   ③ 岸辺  ：盾が初めて打ち消す・脱兎が初めて自動で発動（BattleNotices。どのステージでも一度だけ）
 //              ボスの弓の見回り兵は、こちらの射程の外から撃つ →【止める 4】「敵をタップ」→「外をタップ」
@@ -299,20 +299,37 @@ public class Chapter0Tutorial : MonoBehaviour
     static EnemyController chargeTarget;
     public static bool NeedsChargeShot(EnemyController e) => chargeTarget != null && e == chargeTarget;
 
-    // ━━━ ② 外れ：回復スキル（止める 2）・敵のスキル・奪う ━━━
+    // ━━━ ② 外れ：回復スキル（止める 2）→ 幻猪の突進（止める 3）・敵のスキル・奪う ━━━
     IEnumerator Stage2()
     {
         BattleEvents.EnemyDodged += OnEnemyDodged;
+        if (!BattleNotices.Done(HealFlag)) yield return HealLesson();
         if (!BattleNotices.Done(BoarFlag)) yield return BoarLesson();
-        if (BattleNotices.Done(HealFlag)) yield break;
+    }
 
-        // HP が減ったら、回復スキルを教える
+    // 【止める 2】回復スキル。2026-11-16：②を HP 半分で始めて、開始すぐに教える
+    //   （前は「HP が 6 割を切ったら」だったが、敵に近づかれる前に倒せてしまい、案内が出ないことがあった）
+    //   済んだ後（2 回目から）は満タンで始まる。回復のカードが無い時は HP を減らさない
+    IEnumerator HealLesson()
+    {
         PlayerController player = FindObjectOfType<PlayerController>();
-        while (player != null && player.HPRatio > 0.6f) yield return null;
+        // スキルのカードが並ぶのを少し待つ
+        SkillButtonUI healButton = null;
+        for (float t = 0f; t < 2f && healButton == null; t += Time.unscaledDeltaTime)
+        {
+            healButton = FindHealButton();
+            yield return null;
+        }
         if (player == null || PlayerController.Downed) yield break;
+        if (healButton == null || healButton.skill == null) yield break;
+        // 使えるようになるのを少し待つ（始まってすぐは準備中のことがある）
+        for (float t = 0f; t < 2f && !healButton.skill.IsReady; t += Time.unscaledDeltaTime) yield return null;
+        if (!healButton.skill.IsReady) yield break;
 
-        SkillButtonUI healButton = FindHealButton();
-        if (healButton == null || healButton.skill == null || !healButton.skill.IsReady) yield break;
+        if (player.HPRatio > 0.5f) player.SetHPRatioQuiet(0.5f);
+        yield return new WaitForSeconds(0.5f);   // 減った HP のバーを見せる
+        if (player == null || PlayerController.Downed || healButton == null || healButton.skill == null || !healButton.skill.IsReady) yield break;
+
         RectTransform card = (RectTransform)healButton.transform;
 
         // 画面を暗くして、スキルのカードだけ明るく。指がカードを押す
@@ -348,7 +365,7 @@ public class Chapter0Tutorial : MonoBehaviour
         StoryUI.Log(Text.Repaired);
     }
 
-    // 【止める 2】幻猪の突進：カードを押す → 敵を押す（指を置いた所へ突っ込む）。2026-11-15
+    // 【止める 3】幻猪の突進：カードを押す → 敵を押す（指を置いた所へ突っ込む）。2026-11-15
     //   ①の猪から奪って、ホームで装備している時だけ。装備していなければ何もしない（次に装備して来た時に教える）
     IEnumerator BoarLesson()
     {
