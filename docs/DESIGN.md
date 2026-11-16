@@ -301,6 +301,7 @@ L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・�
 - [x] 8 面の聖職者ルチアを別の敵に分ける（2026-11-15）：プレハブ `聖職者_礼拝堂`（聖職者の写し）＋ `Profile_ChapelCleric`、8 面の「村長と聖職者」の波だけ差し替え。`EnemyTuning`・`Chapter1StagesMenu`・`Chapter1SkillsMenu`・`EnemyPartsMenu` も対応。格 B（中ボス）・登場の演出あり（`enemyClass: 2`・`entranceCinematic: 1`。HP・防御は聖職者と同じ）
 - [x] 強化の画面の見直し（2026-11-15。図は `docs/mockups/upgrade_ui_prototype.html`。絵は今ある物の使い回し）：上のタブは選んでいる物を大きく濃く（`UpgradePanelUI.StyleTabs`）、絞り込みは複数の条件を選ぶ紙に（`ItemSortBar`。同じ組は「どれか」・組どうしは「全部」）、下の帯は 枠のレベルアップ（大・赤・次の費用と「上げられる」）＞ まとめて強化（中・数）＞ 分解（小）、枠のレベルアップは 6 枠目から先も上げられる（`SlotLevels.MaxSlots` 5 → 12・札は縦に流せる・種類の切り替え）。テスト項目その252
 - [x] 装備の画面・クイック装備にも同じ絞り込み（2026-11-15）：絞り込みの紙を `ItemSortBar.OpenSheet`（どの画面からも開ける）・`ItemSortBar.Pass`（条件に合うか）に分け、`BuildScreen`（種類ごとの `picks`）と `QuickEquipUI`（`Picks`・`OpenFilter`・`RemoveFilter`）・`HomeExpeditionView.RefreshQuickChips` が使う。前の 1 つだけ選ぶ札（`HomeKinds.Filters`／`PassFilter`）は使わなくなった（残してある）
+- [x] 見回り兵の倒れる時の一言「……灯りを、消すな」を消す（2026-11-15。`Profile_Patrol` の `dyingLine` を空に。ボスで出る時も雑魚で出る時も同じプロフィールなので両方消える。`apply_chapter1_texts.py` も空に）
 - [ ] 1 章の文章の残り（開発者の返事待ち）：タップ詳細の「村長」は印を外した（2026-11-15。ほかの言葉と同じ速さで開く。「約束」「村長」だけをさらに早く開く仕組みは無い）、ルチアの記録（装備）の文
 - [x] 枠のレベルを装備の画面にも出す（2026-11-12。テスト項目その161）
 - [x] スキル・アクセサリの詳細の「Lvで付く」などの表示を「突破」に揃える（2026-11-12）

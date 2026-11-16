@@ -79,7 +79,7 @@ PROFILES = {
     # 村の大人（格 C）：共通のメモ＋その敵だけの 1 行
     'Fisher': dict(t=V, memos=[(1, '海が遠のいてから、銛は壁の飾りになっていた。')], fragments=['装備：熊手、魚籠']),
     'Patrol': dict(t=V, memos=[(1, '夜ごと、海のあった方へ灯りを持って歩く。わけは知らない。'), (9, 'その夜、灯りの先にいたものを、最初に見た。')],
-        dyingLine='……灯りを、消すな', fragments=['装備：粗末な槍、粗末な弓、ランタン']),
+        dyingLine='', fragments=['装備：粗末な槍、粗末な弓、ランタン']),
     'Hunter': dict(t=V, memos=[(1, '森の獣道を、だれよりも知っている。')], fragments=['装備：粗末な弓、矢筒']),
     'Woodcutter': dict(t=V, memos=[(1, '村の家の柱は、ほとんど彼が切り出した木だ。')], fragments=['装備：手斧、運搬用の革帯']),
     'ShieldVillager': dict(t=V, memos=[(1, 'その盾は、昨日まで納屋の戸だった。')], fragments=['装備：板切れの盾']),
