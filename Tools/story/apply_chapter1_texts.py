@@ -87,8 +87,12 @@ PROFILES = {
     'Shepherd': dict(t=V, memos=[(1, '羊は先に森へ放した。石を投げる腕は確かだ。')]),
     'SickleGirl': dict(t=V, memos=[(1, '逃げる子らの列に入るには、少し大人すぎた。')], fragments=['装備：草刈り鎌、刈った草の束']),
     'FortuneTeller': dict(t=V, memos=[(1, '星は、三日前から同じ凶を告げていた。')], fragments=['携行物：水晶玉、星の刺繍の頭巾']),
-    # 聖職者：村長戦の個体（ルチア）を分ける仕組みがまだ無いので、今は全部「村長戦以外の個体」の文
+    # 聖職者：8 面の村長戦の個体（ルチア）は別の敵「聖職者_礼拝堂」（下の ChapelCleric）。ここは「村長戦以外の個体」の文
     'Cleric': dict(t=V, memos=[(1, '礼拝堂の祈りは、村のだれのためにもあった。')], fragments=['携行物：木の聖印、祈祷書']),
+    # ルチア（8 面の村長戦だけに出る聖職者。別の敵・別の図鑑の項目。強さは聖職者と同じ＝格 C のまま）
+    'ChapelCleric': dict(t=None, trueName='ルチア', affiliation='村', title='礼拝堂の灯',
+        tapLines=['あなたの剣は、わたしが支える。', '[e:あの子たちに、灯りを]。'], dyingLine='……あの子に、灯りを',
+        memos=[(1, '村の小さな礼拝堂を守る女。村長の妻。'), (1, '見回りの灯りは、いつも彼女がともしていた。')], fragments=[]),
     # 名もなき民（格 D）：共通のメモは付けない
     'Nameless': dict(memos=[(1, '村の人。')]),
     # 動物
@@ -99,6 +103,31 @@ PROFILES = {
     'Wolf': dict(t=A, memos=[(1, '森の群れの長。村とは、昔から約束がある。')]),
     'Bear': dict(t=A, memos=[(1, '冬ごもりの前だった。呼ばれなければ、来なかった。')]),
 }
+# ---- ルチア：聖職者を写して、別の敵「聖職者_礼拝堂」を作る（無い時だけ。プレハブとプロフィール）
+LUCIA_PROFILE_GUID, LUCIA_PREFAB_GUID = 'c1a0b2d4e6f84a1c9b3d5e7f90a1b2c5', 'c1a0b2d4e6f84a1c9b3d5e7f90a1b2c6'
+CLERIC_PROFILE_GUID, CLERIC_PREFAB_GUID = 'dd833108b05642b88676fcc936cc92fb', 'd43fc4c7720fb4343922d373f519f549'
+PE = 'Assets/Prefab/Enemy'
+def uni(t): return ''.join(c if ord(c) < 128 else '\\u%04X' % ord(c) for c in t)
+if not os.path.exists(f'{SD}/Profile_ChapelCleric.asset'):
+    t = open(f'{SD}/Profile_Cleric.asset', encoding='utf-8').read()
+    assert t.count('m_Name: Profile_Cleric') == 1
+    write(f'{SD}/Profile_ChapelCleric.asset', t.replace('m_Name: Profile_Cleric', 'm_Name: Profile_ChapelCleric'))
+    write(f'{SD}/Profile_ChapelCleric.asset.meta', META.format(guid=LUCIA_PROFILE_GUID))
+if not os.path.exists(f'{PE}/聖職者_礼拝堂.prefab'):
+    t = open(f'{PE}/聖職者.prefab', encoding='utf-8').read()
+    a, b = 'm_Name: "%s"' % uni('聖職者'), 'profile: {fileID: 11400000, guid: %s, type: 2}' % CLERIC_PROFILE_GUID
+    assert t.count(a) == 1 and t.count(b) == 1
+    t = t.replace(a, 'm_Name: "%s"' % uni('聖職者_礼拝堂')).replace(b, b.replace(CLERIC_PROFILE_GUID, LUCIA_PROFILE_GUID))
+    write(f'{PE}/聖職者_礼拝堂.prefab', t)
+    m = open(f'{PE}/聖職者.prefab.meta', encoding='utf-8').read()
+    write(f'{PE}/聖職者_礼拝堂.prefab.meta', m.replace(CLERIC_PREFAB_GUID, LUCIA_PREFAB_GUID))
+# 8 面の「村長と聖職者」の波に出る聖職者だけを、ルチアに替える（増援とほかの波はそのまま）
+st = 'Assets/Resources/StageData/C1_Stage08_Data.asset'
+t = open(st, encoding='utf-8').read()
+m = re.search(r'  - waveName: "%s"\n    enemyEntries:\n(?:    (?:- |  ).*\n)*' % uni('村長と聖職者').replace('\\', '\\\\'), t)
+assert m, '8 面に「村長と聖職者」の波が無い'
+write(st, t[:m.start()] + m.group(0).replace(CLERIC_PREFAB_GUID, LUCIA_PREFAB_GUID) + t[m.end():])
+
 for name, d in PROFILES.items():
     path = f'{SD}/Profile_{name}.asset'
     if not os.path.exists(path): print('無い（Unity のメニューで作ってから、もう一度実行）', path); continue

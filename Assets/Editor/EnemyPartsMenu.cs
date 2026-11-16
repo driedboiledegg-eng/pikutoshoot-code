@@ -47,7 +47,7 @@ public static class EnemyPartsMenu
         ("farmer_parts", new[] { "農民" }),
         ("woodcutter_parts", new[] { "木こり" }),
         ("fortune_teller_parts", new[] { "占い師" }),
-        ("cleric_parts", new[] { "聖職者" }),
+        ("cleric_parts", new[] { "聖職者", "聖職者_礼拝堂" }),   // 聖職者_礼拝堂：2026-11-15 8 面の村長戦の個体（ルチア）
         ("village_chief_parts", new[] { "村長" }),
         ("beastmaster_parts", new[] { "魔族の動物使い" }),   // 1章のボス（2026-10-22）
         ("hunter_parts", new[] { "狩人" }),

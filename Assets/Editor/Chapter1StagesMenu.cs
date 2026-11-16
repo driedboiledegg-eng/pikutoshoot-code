@@ -132,6 +132,7 @@ public static class Chapter1StagesMenu
         GameObject woodcutter = Enemy("木こり");
         GameObject teller = Enemy("占い師");
         GameObject cleric = Enemy("聖職者");
+        GameObject lucia = EnemyOrNull("聖職者_礼拝堂") ?? cleric;   // ★ 2026-11-15 8 面の村長戦だけに出る聖職者（ルチア。別の図鑑の項目。Tools/story/apply_chapter1_texts.py が作る）
         GameObject gatekeeper = Enemy("村の門番");
         GameObject chief = Enemy("村長");
         GameObject beastmaster = Enemy("魔族の動物使い");
@@ -215,7 +216,7 @@ public static class Chapter1StagesMenu
             {
                 Wave(st, "教会の前", 2.4f, 0.45f, (people, 4), (cleric, 1), (shield, 1));
                 Wave(st, "村の衆", 2.2f, 0.5f, (people, 3), (farmer, 2), (woodcutter, 1), (bow, 1));
-                WaveData boss = Wave(st, "村長と聖職者", 2f, 0.4f, (chief, 1), (cleric, 1), (people, 2), (shield, 1));
+                WaveData boss = Wave(st, "村長と聖職者", 2f, 0.4f, (chief, 1), (lucia, 1), (people, 2), (shield, 1));
                 Reinforce(boss, 9f, 2, 8f, people, farmer, spear);
             }, st =>
             {

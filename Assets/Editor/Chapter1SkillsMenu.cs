@@ -258,10 +258,16 @@ public static class Chapter1SkillsMenu
     // 敵の Prefab に持たせる。同じスキル・入れ替える前のスキル（占い師の火の玉・聖職者の回復）は外す
     static void AssignToEnemy(Def d, SkillData data)
     {
-        string path = $"{EnemyFolder}/{d.enemy}.prefab";
+        AssignToPrefab(d, data, d.enemy, true);
+        if (d.enemy == "聖職者") AssignToPrefab(d, data, "聖職者_礼拝堂", false);   // ★ 2026-11-15 8 面の村長戦の個体（ルチア）にも同じ設定
+    }
+
+    static void AssignToPrefab(Def d, SkillData data, string enemyName, bool warn)
+    {
+        string path = $"{EnemyFolder}/{enemyName}.prefab";
         if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null)
         {
-            Debug.LogWarning($"1章のスキル：敵の Prefab がありません：{path}");
+            if (warn) Debug.LogWarning($"1章のスキル：敵の Prefab がありません：{path}");
             return;
         }
 

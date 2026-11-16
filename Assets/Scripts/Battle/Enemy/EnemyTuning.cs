@@ -17,6 +17,7 @@ public static class EnemyTuning
         switch (n)
         {
             case "聖職者":
+            case "聖職者_礼拝堂":   // ★ 2026-11-15 8 面の村長戦の個体（ルチア）。強さは聖職者と同じ
                 e.healImmune = true;
                 e.maxHP = 24f;
                 e.defensePower = 2f;
