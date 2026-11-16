@@ -58,11 +58,12 @@ for name, (guid, memos) in TEMPLATES.items():
 def tmpl(name): return '{fileID: 11400000, guid: %s, type: 2}' % TEMPLATES[name][0] if name else '{fileID: 0}'
 
 # ---- 敵（プロフィール）
+#   タップ詳細の言葉の「村長」は [n:…] の印を付けない（2026-11-15。印があると最後まで黒塗りになるので、ほかの言葉と同じ速さで読めるようにした）
 V, A = 'Memo_C1_Villager', 'Memo_C1_Animal'
 PROFILES = {
     # ボス・中ボス
     'VillageGatekeeper': dict(trueName='ホルスト', affiliation='村', title='門を預かる者',
-        tapLines=['ここは通さん。[e:子らが森を抜けるまで]は。', '鐘は鳴らした。あとは[n:村長]に任せる。'], dyingLine='……鐘は、届いたか',
+        tapLines=['ここは通さん。[e:子らが森を抜けるまで]は。', '鐘は鳴らした。あとは村長に任せる。'], dyingLine='……鐘は、届いたか',
         memos=[(1, '村の門を、二十年守ってきた男。'), (1, '潮の満ち引きで時を読む。槍もそれにならう。'), (9, '最後まで、相手が何者かを知らなかった。')],
         fragments=['装備：門番の槍、門の鍵の束']),
     'VillageChief': dict(trueName='ガレス', affiliation='村', title='剣と太陽の家',
@@ -71,7 +72,7 @@ PROFILES = {
                (12, '[n:ウィン]には、まだ何も話していなかった。'), (12, '家紋の太陽は、古い盟約の印だった。')],
         fragments=['装備：木剣、剣と太陽の家紋']),
     'Beastmaster': dict(jobName='半魔族の獣使い', trueName='クルト', affiliation='村', title='獣と話す子',
-        tapLines=['みんな、もう少しだけ力を貸して。', 'あいつのところへは、[e:行かせない]。', '[n:村長]、約束は半分しか守れなかった。'], dyingLine='……逃げきれよ',
+        tapLines=['みんな、もう少しだけ力を貸して。', 'あいつのところへは、[e:行かせない]。', '村長、約束は半分しか守れなかった。'], dyingLine='……逃げきれよ',
         memos=[(1, '村長に拾われた、魔族と人のあいだの子。'), (1, '動物の言葉が分かる。村では、それを隠さずにすんだ。'),
                (1, '村の子どもの中で、いちばん年上だった。'), (1, '一緒に逃げるはずだった。[e:足りない]のは時間だった。')],
         fragments=['装備：獣の頭骨の杖、角笛']),
