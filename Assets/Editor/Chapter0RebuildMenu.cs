@@ -8,7 +8,7 @@ using UnityEngine;
 //   ・盾兵：槍の見回り兵（部品の見た目）を元に作る。持つのは粗末な木の盾（敵）。部品の動きの前の盾持ちの村人・見回りの長は消した
 //   ・石：射程を短く、軌道を小さく（近づかれる前に倒せるが、弓には届かない）
 //   ・3つのステージの Wave を作り直す（毎回上書き）
-//     ① 目覚め（名もなき民1・倒れない）→ 石（名もなき民3）→ 弓（弓の見回り兵1：弓を落とす）
+//     ① 目覚め（名もなき民1・倒れない）→ 石（名もなき民3）→ 猪（猪1：幻猪の突進を落とす。2026-11-15）→ 弓（弓の見回り兵1：弓を落とす）
 //     ② 外れ（名もなき民3・弓1）→ うさぎ（名もなき民2・野うさぎ1：脱兎を落とす）→ 槍と盾（槍の見回り兵1・盾兵1：槍と盾を落とす）
 //     ③ 矢（弓2・名もなき民2：盾で矢を消す）→ 槍（槍2・名もなき民1：盾で槍を受け止める）→ 見回り兵（ボスの演出つきの弓の見回り兵）
 //   ・何を落とすかは Wave ではなく、0章の決まり（EnemyController：持っていない物だけ必ず落とす。ほかは落とさない）で決まる
@@ -40,6 +40,7 @@ public static class Chapter0RebuildMenu
         GameObject bow = Load<GameObject>($"{EnemyFolder}/見回り兵_弓.prefab");
         GameObject spear = Load<GameObject>($"{EnemyFolder}/見回り兵_槍.prefab");
         GameObject hare = Load<GameObject>($"{EnemyFolder}/野うさぎ.prefab");
+        GameObject boar = Load<GameObject>($"{EnemyFolder}/猪.prefab");
         GameObject shield = CreateShieldSoldier(spear);
 
         // ─── ステージ ───
@@ -52,6 +53,7 @@ public static class Chapter0RebuildMenu
             s1.waves.Clear();
             s1.waves.Add(Chapter0SetupMenu.NewWave("目覚め", 1f, 0.35f, false, (nameless, 1)));
             s1.waves.Add(Chapter0SetupMenu.NewWave("石", 2.2f, 0.4f, false, (nameless, 3)));
+            if (boar != null) s1.waves.Add(Chapter0SetupMenu.NewWave("猪", 2f, 0.4f, false, (boar, 1)));   // ★ 2026-11-15 幻猪の突進を必ず落とす（②で使い方を教える）
             s1.waves.Add(Chapter0SetupMenu.NewWave("弓", 2f, 0.4f, false, (bow, 1)));
             Finish(s1, null);
         }

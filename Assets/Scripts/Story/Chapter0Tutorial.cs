@@ -6,13 +6,15 @@ using System.Collections.Generic;
 // ★ 0章のチュートリアル（戦闘中の進行役）。2026-11-15 作り直し（説明のカードをやめた）
 //
 // 案内は 3 つだけ：押す所を示す指／操作ヒントの札（2〜8 文字）／無機質な知らせ（1 行・自動で消える）。
-// 時間を止める（暗幕＋見てほしい所だけ明るく）のは、押してほしい時だけ。0 章で 3 回：
+// 時間を止める（暗幕＋見てほしい所だけ明るく）のは、押してほしい時だけ。0 章で 4 回（2026-11-15 幻猪の突進を足した）：
 //   ① 封印跡：木の枝を拾う（知らせ）→【止める 1】長押し → 離す（目の前の敵が吹き飛んで倒れる）
-//              → 第二波：石を拾う（知らせ「石を取得：遠距離」）→ 最終波：弓の見回り兵（射程の中で戦える）→「弓を奪取」
-//   ② 外れ  ：【止める 2】HP が減ったら回復スキル（「押す」→「どこかを押す」）
+//              → 第二波：石を拾う（知らせ「石を取得：遠距離」）→ 第三波：猪 →「幻猪の突進を奪取」
+//              → 最終波：弓の見回り兵（射程の中で戦える）→「弓を奪取」
+//   ② 外れ  ：【止める 2】最初の敵が画面に入ったら幻猪の突進（「押す」→「敵を押す」。ホームで装備している時だけ）
+//              【止める 3】HP が減ったら回復スキル（「押す」→「どこかを押す」）
 //              野うさぎが初めてかわす →「回避」／倒す →「脱兎を奪取」／最後の敵 →「槍を奪取」「盾を奪取」
 //   ③ 岸辺  ：盾が初めて打ち消す・脱兎が初めて自動で発動（BattleNotices。どのステージでも一度だけ）
-//              ボスの弓の見回り兵は、こちらの射程の外から撃つ →【止める 3】「敵をタップ」→「外をタップ」
+//              ボスの弓の見回り兵は、こちらの射程の外から撃つ →【止める 4】「敵をタップ」→「外をタップ」
 //              →「長押し」→ 光ったら「離す」（溜め撃ち。知らせ「オーバーヒート」）→ 倒す →「脅威を排除」
 // 一度きりの案内は印（BattleNotices.Take）で覚える。済んでいれば止めずに普通に遊べる。
 // 説明した操作は、説明が出るまで使えない（近接の長押し＝①、敵のタップと溜め撃ち＝③）。
@@ -29,6 +31,7 @@ public class Chapter0Tutorial : MonoBehaviour
         public const string TapOutside = "外をタップ";
         public const string Select = "押す";
         public const string Use = "どこかを押す";
+        public const string Aim = "敵を押す";
 
         // 知らせ（体言止め・1 行）
         public const string GotStick = "木の枝を取得";
@@ -44,6 +47,7 @@ public class Chapter0Tutorial : MonoBehaviour
     const string HoldFlag = "ch0_hold";
     const string StoneFlag = "ch0_stone";
     const string HealFlag = "ch0_heal";
+    const string BoarFlag = "ch0_boar";
     const string DodgeFlag = "ch0_dodge";
     const string BossFlag = "ch0_boss_lesson";
 
@@ -299,6 +303,7 @@ public class Chapter0Tutorial : MonoBehaviour
     IEnumerator Stage2()
     {
         BattleEvents.EnemyDodged += OnEnemyDodged;
+        if (!BattleNotices.Done(BoarFlag)) yield return BoarLesson();
         if (BattleNotices.Done(HealFlag)) yield break;
 
         // HP が減ったら、回復スキルを教える
@@ -341,6 +346,114 @@ public class Chapter0Tutorial : MonoBehaviour
         if (frame != null) frame.Off();
         BattleNotices.Take(HealFlag);
         StoryUI.Log(Text.Repaired);
+    }
+
+    // 【止める 2】幻猪の突進：カードを押す → 敵を押す（指を置いた所へ突っ込む）。2026-11-15
+    //   ①の猪から奪って、ホームで装備している時だけ。装備していなければ何もしない（次に装備して来た時に教える）
+    IEnumerator BoarLesson()
+    {
+        // スキルのカードが並ぶのを少し待つ
+        SkillButtonUI button = null;
+        for (float t = 0f; t < 2f && button == null; t += Time.unscaledDeltaTime)
+        {
+            button = FindBoarButton();
+            yield return null;
+        }
+        if (button == null) yield break;
+
+        // 敵が画面の中（狙いやすい所）に入るまで待つ
+        StageScrollManager scroll = FindObjectOfType<StageScrollManager>();
+        EnemyController target = null;
+        while (target == null)
+        {
+            if (scroll != null && scroll.StageFinished) yield break;
+            if (PlayerController.Downed || button == null) yield break;
+            target = NearestEnemyOnScreen();
+            yield return null;
+        }
+        yield return new WaitForSeconds(0.4f);
+
+        PlayerController player = FindObjectOfType<PlayerController>();
+        if (player == null || PlayerController.Downed || button == null || button.skill == null) yield break;
+        // MP が足りないと撃てないので、足りない分だけ足しておく
+        if (player.CurrentMP < button.skill.mpCost) player.RecoverMPInstant(button.skill.mpCost - player.CurrentMP + 1f);
+        if (!button.skill.IsReady || SkillSelectionController.Instance == null) yield break;
+        RectTransform card = (RectTransform)button.transform;
+
+        Focus(true);
+        TutorialGate.Guide(ui: button);   // 案内の間は、このカードと画面のタップだけ
+        TutorialSpotlight spot = TutorialSpotlight.On(card, Darkness);
+        UIHighlight frame = UIHighlight.On(card);
+        while (button != null && button.skill != null)
+        {
+            TutorialPointer selectPointer = TutorialPointer.OnUI(card, TutorialPointer.Mode.Tap, withArrow: true);
+            HintHandle select = StoryUI.ShowHintOnUI(Text.Select, card, avoidPointer: true);
+            while (button != null && !SkillSelectionController.IsSelected(button)) yield return null;
+            select.Dismiss();
+            selectPointer.Off();
+            if (spot != null) { spot.Off(); spot = null; }
+            if (button == null) break;
+
+            // 選んだら、指が敵を押す（敵が倒れたら、次に近い敵へ。居なければ画面の上の方）
+            TutorialPointer aimPointer = null;
+            HintHandle aim = null;
+            EnemyController shown = null;
+            bool first = true;
+            while (button != null && SkillSelectionController.IsSelected(button))
+            {
+                EnemyController now = shown != null && shown.GetCurrentHP() > 0f ? shown : NearestEnemyOnScreen();
+                if (first || now != shown)
+                {
+                    first = false;
+                    shown = now;
+                    if (aimPointer != null) aimPointer.Off();
+                    if (aim != null) aim.Dismiss();
+                    aimPointer = shown != null
+                        ? TutorialPointer.OnWorld(shown.transform, TutorialPointer.Mode.Tap)
+                        : TutorialPointer.AtViewport(new Vector2(0.5f, 0.7f), TutorialPointer.Mode.Tap);
+                    aim = StoryUI.ShowHint(Text.Aim, shown != null ? shown.transform : null, new Vector2(0.5f, 0.78f));
+                }
+                yield return null;
+            }
+            if (aim != null) aim.Dismiss();
+            if (aimPointer != null) aimPointer.Off();
+
+            // 使えた（クールタイムに入った）なら終わり。取り消した時は、もう一度
+            if (button == null || button.skill == null || !button.skill.IsReady) break;
+            spot = TutorialSpotlight.On(card, Darkness);
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+        if (spot != null) spot.Off();
+        Focus(false);
+        TutorialGate.EndGuide();
+        if (frame != null) frame.Off();
+        BattleNotices.Take(BoarFlag);
+    }
+
+    SkillButtonUI FindBoarButton()
+    {
+        foreach (SkillButtonUI b in FindObjectsOfType<SkillButtonUI>())
+            if (b.skill is BoarChargeSkill) return b;
+        return null;
+    }
+
+    // 画面の中（カードの並びより上・上の端より下）に居る、いちばん近い敵
+    static EnemyController NearestEnemyOnScreen()
+    {
+        Camera cam = Camera.main;
+        Transform pl = PlayerTransform();
+        if (cam == null || pl == null) return null;
+        EnemyController best = null;
+        float bestD = float.MaxValue;
+        foreach (EnemyController e in FindObjectsOfType<EnemyController>())
+        {
+            if (e == null || e.GetCurrentHP() <= 0f) continue;
+            Vector3 v = cam.WorldToViewportPoint(e.transform.position);
+            if (v.x < 0.08f || v.x > 0.92f || v.y < 0.32f || v.y > 0.86f) continue;
+            float d = (e.transform.position - pl.position).sqrMagnitude;
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        return best;
     }
 
     // 野うさぎが初めて攻撃をかわした：頭の上に「回避」

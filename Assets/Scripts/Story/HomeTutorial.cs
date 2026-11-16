@@ -8,7 +8,7 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 0章のチュートリアル（ホーム）。2026-11-15 作り直し（説明のカードをやめ、指と操作ヒントだけ）
 //
-//   ② の前（①の後）：討伐タブの所持品の弓に指「タップ」（1 回押すと付く）→「出発」に指
+//   ② の前（①の後）：討伐タブの所持品の弓に指「タップ」（1 回押すと付く）→ スキルのタブ → 幻猪の突進（2026-11-15）→「出発」に指
 //   ③ の前（②の後）：所持品の 槍 → 盾 → スキルのタブ → 脱兎 に順に指「タップ」→「出発」に指
 //                     武器の枠（0章は 3 つ）が埋まっている時は、先に木の枝／石に指を出して外す
 // 「そうびを変える」画面は通らない。持っていない物・付け終わった物・入らない物は飛ばす。
@@ -65,8 +65,11 @@ public class HomeTutorial : MonoBehaviour
 
     static SkillInventoryItem SkillToEquip(int index)
     {
-        if (index != 2 || InventoryManager.Instance == null) return null;
-        return InventoryManager.Instance.SkillInventory.Find(s => s.skillData != null && s.skillData.skillName == "脱兎");
+        if (InventoryManager.Instance == null) return null;
+        // ★ 2026-11-15 ②の前は幻猪の突進（①の猪から奪う。②で使い方を教える）、③の前は脱兎
+        string name = index == 1 ? "幻猪の突進" : index == 2 ? "脱兎" : null;
+        if (name == null) return null;
+        return InventoryManager.Instance.SkillInventory.Find(s => s.skillData != null && s.skillData.skillName == name);
     }
 
     // 回復スキルなど：持っていなければ持たせて、装備しておく
@@ -126,7 +129,7 @@ public class HomeTutorial : MonoBehaviour
             yield return GuideOn(HintTap, () => HomeUI.FindQuickCard(x => ReferenceEquals(x, target)), () => target.isEquipped);
         }
 
-        // スキル：スキルのタブ → 脱兎
+        // スキル：スキルのタブ → 幻猪の突進（②の前）／脱兎（③の前）
         SkillInventoryItem skill = SkillToEquip(stageIndex);
         if (skill != null && !skill.isEquipped
             && inv.GetTotalEquippedSkillCost() + SkillEngravings.CostOf(skill) <= GameManager.SkillCostLimit)
