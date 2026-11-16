@@ -126,6 +126,11 @@
   - **次の 1 回の攻撃だけ強い** `SkillStatus.Of(敵).AddNextAttack(倍率, 秒, 色)`：敵の武器が 1 回攻撃すると消える（`SkillStatus.UsedAttack`。`EnemyWeapon`・`EnemyMeleeWeapon` が呼ぶ）。秒が過ぎても消える（鍛え直しの敵版）
   - **武器の熱** `ForgeHeat`（鍛え直し）：熱がある間は長押しですぐ満タン・解放の後の待ちなし、熱い解放は倍率が掛かる。当たりは `ForgeHeat.HitLanded`（飛び火などはここから `SkillEffects.Damage` を通す）。溜めと解放の中身は `WeaponBase.UpdateCharge`
   - **効き目を早く切り上げる** `SkillBase.EndEffectNow()`：`HoldCooldown` で長めに取った効き目を今終わらせ、ここから CT を数える
+  - **プレイヤーの武器が防御を無視** `SkillStatus.PlayerPierce(秒, スキルも)`／`PlayerPiercesNow`（焼き入れ）
+  - **効き目の間にもう一度押す** `SkillBase.CanPressAgain`（上書き）／`PressAgainNow`：札を選んで場を押すと `Activate` がもう一度呼ばれる。MP は減らない（王の玉座）
+  - **武器がひざまずいて止まる** `WeaponBase.Kneel()`／`Rise()`、`SkillStatus.HoldAttacks`（王の玉座）
+  - **いっせい攻撃** `武器.AllOutFire(狙い, 倍率, 彗星, 突き抜け, 最後の 1 撃)`（総掛かりの号令。近接は紋の入口を通るが、遠距離の彗星は武器の弾なので紋は掛からない）。敵の武器の 1 回分のダメージは `EnemyWeapon.AllOutDamage()`／`EnemyMeleeWeapon.AllOutDamage()` → `SkillEffects.Damage` で直接
+  - **残る壁** `RockWall`（耐久・寿命・敵と敵の弾を止める・自分の弾は通す。大落盤）
 - 味方として残る物は `RegisterSummon` を通す
 - 経路が増えた・減った時は `Channels` の上書きを直す。見直しの時に「この経路の紋は効かない」物があれば、この節に足す
 

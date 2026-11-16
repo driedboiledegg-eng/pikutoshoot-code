@@ -322,6 +322,7 @@ L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・�
 - [x] 3章のスキルの作り直し §9 焼き入れ（2026-11-16）：QuenchingSkill（自動。2 秒に 3 回、武器が防御に半分以上削られると発動・5〜8 秒 武器が防御を無視・Lv3 からスキルも。水と蒸気・青い鋼の演出。敵は仲間の攻撃が守りを通す＋×1.15）／SkillStatus.PlayerPierce(秒, スキルも)・PlayerPiercesNow。TEST_CHECKLIST その271
 - [x] 3章のスキルの作り直し §10 王の玉座（旧名：山の守り。2026-11-16）：KingThroneSkill（手動。座る 3〜4 秒・受けるダメージ ×0.3〜0.2・状態を受けない・武器はひざまずいて止まる → 立つと王の威光＝半径 2.0 にダメージと押し出し。Lv3 ひれ伏す・Lv5 王の怒り。もう一度押すと立つ＝SkillBase.CanPressAgain。敵の王は 5 秒座って近衛を呼び、咆哮で武器を 0.8 秒止める）。返すダメージ（SkillReflect・reflectRatio）は削除。WeaponBase.Kneel/Rise・SkillStatus.HoldAttacks。TEST_CHECKLIST その272
 - [x] 3章のスキルの作り直し §11 総掛かりの号令（2026-11-16）：AllOutChargeSkill を作り直し（手動。全部の武器＋分身の幻影が 1 回ずつ・狙いを散らす＝1 体 2 本まで／余りは中ボス・ボス。×1.0/1.15/1.15/1.3/1.3・Lv3 突き抜け・Lv5 もう 1 回。構え → 角笛 → 布陣 → 静寂 → 突撃 → 勝鬨。CT は終わってから。敵の王は角笛の溜め約 1.8 秒＝仲間に印と金の線 → 仲間の武器が 1 つずつ＋王の斧。防げない・すくむと取りやめ・座っている間は使わない）。WeaponBase.AllOutFire(comet・pierce・last)・WeaponProjectile.extraPierce・PhantomWeapon.IsSplitImage・EnemyMeleeWeapon/EnemyWeapon.AllOutDamage。Chapter3SkillsMenu の Same/Mp/Up を削除。TEST_CHECKLIST その273
+- [x] 3章のスキルの作り直し §12 重さの確かめ方（PERFORMANCE に 3章の場面）・§13 文書（CHAPTER3_PLAN・MASTER_PLAN・Tools/roles と ROLES.xlsx・SKILL_ASSETS_NEEDED の 3章・SKILL_ENGRAVING_PLAN・BOSS_LIST・UI_SPEC。2026-11-16。テスト項目その274）。実機での重さの確認は開発者
 - [ ] 1 章の文章の残り（開発者の返事待ち）：タップ詳細の「村長」は印を外した（2026-11-15。ほかの言葉と同じ速さで開く。「約束」「村長」だけをさらに早く開く仕組みは無い）、ルチアの記録（装備）の文
 - [x] 枠のレベルを装備の画面にも出す（2026-11-12。テスト項目その161）
 - [x] スキル・アクセサリの詳細の「Lvで付く」などの表示を「突破」に揃える（2026-11-12）
