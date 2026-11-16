@@ -23,7 +23,7 @@ def fields(path):
         elif not line.startswith(' '): key = None
     return out
 def one(f, k): return dec(f[k][0]) if f.get(k) else ''
-def cell(s): return (s or '').replace('|', '／').replace('\n', ' ').strip() or '（空）'
+def cell(s): return (s or '').replace('|', '／').replace('\n', ' ／ ').strip() or '（空）'
 def chap_of(path):
     m = re.search(r'Chapter(\d+)', path) or re.search(r'_C(\d+)', os.path.basename(path))
     return int(m.group(1)) if m else -1
@@ -46,15 +46,26 @@ enemies = {}
 for p in sorted(glob.glob('Assets/Resources/StoryData/Profile_*.asset')):
     f = fields(p)
     c, s, prefab = first.get(p, (chap_of(p), 0, ''))
-    memos = [dec(re.sub(r'^.*?text:\s*', '', x)) for x in f.get('memos', [])]
+    def memo_list(ff):   # 「（9 章で開く）」は、初めて出る章より後で開くメモにだけ付ける
+        out = []
+        for x in ff.get('memos', []):
+            m = re.match(r'fromChapter:\s*(\d+)\s+text:\s*(.*)$', x)
+            if not m: out.append(dec(re.sub(r'^.*?text:\s*', '', x))); continue
+            out.append(dec(m.group(2)) + (f'（{m.group(1)} 章で開く）' if int(m.group(1)) > max(c, 1) else ''))
+        return out
+    tg = re.search(r'guid: (\w+)', f['memoTemplate'][0]) if f.get('memoTemplate') else None   # 共通のメモ（先に並ぶ）
+    memos = (['共通：' + x for x in memo_list(fields(by_guid[tg.group(1)]))] if tg and tg.group(1) in by_guid else []) + memo_list(f)
     enemies.setdefault(c, []).append(dict(stage=s, cls=CLS[int(one(f, 'enemyClass') or 3)], job=one(f, 'jobName'), prefab=prefab,
         boss=one(f, 'entranceCinematic') == '1', name=one(f, 'trueName'), aff=one(f, 'affiliation'), title=one(f, 'title'),
         tap=[dec(x) for x in f.get('tapLines', [])], dying=one(f, 'dyingLine'), memos=memos, frag=[dec(x) for x in f.get('fragments', [])]))
 
+# 退役した物（図鑑にも店にも出ない。Assets/Scripts/Core/RetiredContent.cs）は一覧に出さない
+RETIRED = set(n for body in re.findall(r'new HashSet<string>\s*\{(.*?)\};', open('Assets/Scripts/Core/RetiredContent.cs', encoding='utf-8').read(), re.S)
+              for n in re.findall(r'"(\w+)"', re.sub(r'//.*', '', body)))
 def items(folder, name_key, skip_dirs=()):
     out = {}
     for p in sorted(glob.glob(folder + '/**/*.asset', recursive=True)):
-        if any(d in p for d in skip_dirs): continue
+        if any(d in p for d in skip_dirs) or os.path.basename(p)[:-6] in RETIRED: continue
         f = fields(p); n = one(f, name_key)
         if not n or n.endswith('（敵）'): continue
         r = one(f, 'rarity')

@@ -152,6 +152,36 @@ public static class StoryText
         return sb.ToString();
     }
 
+    // ★ 2026-11-15 武器・スキルの説明の中の印：[n:…]（名前）は知覚が崩れるまで黒塗り、[e:…] はそのまま読める。
+    //   ほかの文字は化けさせない（効果の文が読めなくなるため）。印が無い文はそのまま返す
+    public static string ItemText(string marked)
+    {
+        if (string.IsNullOrEmpty(marked) || marked.IndexOf('[') < 0) return marked ?? "";
+        if (StoryProgress.Perception == PerceptionState.Broken) return Strip(marked);
+        string blackColor = "#" + ColorUtility.ToHtmlStringRGBA(StorySettings.Instance.blackoutColor);
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        while (i < marked.Length)
+        {
+            if (marked[i] == '[' && i + 2 < marked.Length && marked[i + 2] == ':' &&
+                (marked[i + 1] == 'n' || marked[i + 1] == 'e'))
+            {
+                int close = marked.IndexOf(']', i + 3);
+                if (close > 0)
+                {
+                    string word = marked.Substring(i + 3, close - i - 3);
+                    if (marked[i + 1] == 'n') sb.Append("<mark=").Append(blackColor).Append('>').Append(word).Append("</mark>");
+                    else sb.Append(word);
+                    i = close + 1;
+                    continue;
+                }
+            }
+            sb.Append(marked[i]);
+            i++;
+        }
+        return sb.ToString();
+    }
+
     // 印を外した全文（すべて読める時）
     public static string Strip(string marked)
     {

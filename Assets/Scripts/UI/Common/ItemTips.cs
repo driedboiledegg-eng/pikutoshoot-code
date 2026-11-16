@@ -17,7 +17,7 @@ public static class ItemTips
         string kind = w.moveType == WeaponMoveType.Melee ? "近接" : "遠距離";
         string elem = w.element == WeaponElement.Magic ? "魔法" : "物理";
         string role = w.weaponType == WeaponType.Defense ? "守り" : "攻撃";
-        return $"<b>{w.weaponName}</b>　{w.rarity}{Owned(showOwned && IsOwned(w))}\n{kind}・{elem}・{role}\n{w.description}";
+        return $"<b>{w.weaponName}</b>　{w.rarity}{Owned(showOwned && IsOwned(w))}\n{kind}・{elem}・{role}\n{StoryText.ItemText(w.description)}";
     }
 
     public static string Skill(SkillData s, bool known = true, bool showOwned = true)
@@ -25,7 +25,7 @@ public static class ItemTips
         if (s == null) return "";
         if (!known) return "まだ見たことのないスキル";
         string r = SkillRarity[Mathf.Clamp(s.rarity, 0, SkillRarity.Length - 1)];
-        return $"<b>{s.skillName}</b>　{r}{Owned(showOwned && IsOwned(s))}\nコスト {s.skillCost}　MP {s.mpCost}\n{s.description}";
+        return $"<b>{s.skillName}</b>　{r}{Owned(showOwned && IsOwned(s))}\nコスト {s.skillCost}　MP {s.mpCost}\n{StoryText.ItemText(s.description)}";
     }
 
     public static string Accessory(AccessoryData a, bool known = true, bool showOwned = true)

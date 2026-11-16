@@ -337,7 +337,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             lv, MaxLevel, DetailHero.SkillMarks(data, currentItem), currentItem.isFavorite, currentItem.isLocked,
             () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillFavorite(currentItem.uniqueId); RefreshUI(); },
             () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillLock(currentItem.uniqueId); RefreshUI(); },
-            data.description);
+            StoryText.ItemText(data.description));
     }
 
     void BuildStats(SkillData data, SkillLevelData cur, SkillLevelData next, bool isMax)

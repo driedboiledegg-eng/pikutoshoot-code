@@ -820,7 +820,7 @@ public class EncyclopediaUI : MonoBehaviour
         if (EncyclopediaDatabase.IsOwned(d)) DetailKit.Pill(tags, "所持", new Color(0.2f, 0.55f, 0.28f), Color.white);
 
         if (!string.IsNullOrEmpty(d.description))
-            AddParagraph(d.description, 28f, textColor);
+            AddParagraph(StoryText.ItemText(d.description), 28f, textColor);
 
         AddObtainSections(w.droppedBy, w.dropStages, w.inShop);
 
@@ -846,7 +846,7 @@ public class EncyclopediaUI : MonoBehaviour
         if (EncyclopediaDatabase.IsOwned(d)) DetailKit.Pill(tags, "所持", new Color(0.2f, 0.55f, 0.28f), Color.white);
 
         if (!string.IsNullOrEmpty(d.description))
-            AddParagraph(d.description, 28f, textColor);
+            AddParagraph(StoryText.ItemText(d.description), 28f, textColor);
 
         AddObtainSections(s.droppedBy, s.dropStages, s.inShop);
 

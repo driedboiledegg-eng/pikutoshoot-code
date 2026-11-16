@@ -444,7 +444,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         // 下：説明（★ 2026-11-01 1行で「…」と切っていたのをやめ、絵の下に全文を折り返して出す）
         if (!string.IsNullOrEmpty(data.description))
         {
-            TextMeshProUGUI desc = CreateText(contentRoot, data.description, 24f, CardSub, TextAlignmentOptions.Top);
+            TextMeshProUGUI desc = CreateText(contentRoot, StoryText.ItemText(data.description), 24f, CardSub, TextAlignmentOptions.Top);
             desc.textWrappingMode = TextWrappingModes.Normal;
             desc.overflowMode = TextOverflowModes.Overflow;
             desc.margin = new Vector4(16f, 0f, 16f, 6f);

@@ -621,6 +621,10 @@ public class SkillSelectionController : MonoBehaviour
     static string FirstSentence(string s)
     {
         if (string.IsNullOrEmpty(s)) return "";
+        // ★ 2026-11-15 説明は「ひとこと（世界観）＋改行＋効果」。短い表示には効果の方を出す
+        int nl = s.IndexOf('\n');
+        if (nl >= 0 && nl + 1 < s.Length) s = s.Substring(nl + 1);
+        s = StoryText.ItemText(s);
         int i = s.IndexOfAny(new[] { '。', '\n' });
         return i > 0 ? s.Substring(0, i) : s;
     }
@@ -663,7 +667,7 @@ public class SkillSelectionController : MonoBehaviour
         detailCost.text = $"MP {skill.mpCost}　CT {skill.cooldown:0.#}秒";
 
         detailDesc.text = data != null && !string.IsNullOrEmpty(data.description)
-            ? data.description : "（説明がまだ書かれていない）";
+            ? StoryText.ItemText(data.description) : "（説明がまだ書かれていない）";
 
         FillStats(skill, data);
     }
