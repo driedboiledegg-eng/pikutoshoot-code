@@ -489,7 +489,7 @@ public class SkillsKit
 
     // 強化・守りのスキル（BlessingSkill）の設定
     public static System.Action<SkillBase> Bless(BlessingSkill.Target target, float duration, Color color, MagicCircleTextures.Style circle,
-        float power = 1f, float taken = 1f, bool immune = false, float crit = 0f, float radius = 3f, float reflect = 0f, bool pierce = false,
+        float power = 1f, float taken = 1f, bool immune = false, float crit = 0f, float radius = 3f, bool pierce = false,
         BlessingSkill.Mode mode = BlessingSkill.Mode.Manual, float speed = 1f, float regen = 0f, float shield = 0f, int guard = 0, float heal = 0f)
         => s =>
         {
@@ -499,7 +499,7 @@ public class SkillsKit
             b.healBoost = 1f; b.autoHpBelow = 0f; b.autoNear = 0f;
             b.mode = mode; b.target = target; b.duration = duration; b.color = color; b.circle = circle;
             b.power = power; b.damageTaken = taken; b.knockbackImmune = immune; b.critBonus = crit; b.radius = radius;
-            b.reflectRatio = reflect; b.pierceDefense = pierce;
+            b.pierceDefense = pierce;
         };
 
     // 全部作って持たせる。enemies：この章の敵（先に割り当てを全部外す）。extra：前の章のスキルを持たせる（敵の名前, SkillData のパス, 奪える確率, CT, 最初に使うまで）

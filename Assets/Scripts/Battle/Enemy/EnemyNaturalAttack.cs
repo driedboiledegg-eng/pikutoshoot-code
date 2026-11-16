@@ -34,6 +34,7 @@ public class EnemyNaturalAttack : MonoBehaviour
         if (cooldown > 0f) { cooldown -= Time.deltaTime; return; }
         if (enemy.IsCharmed || SkillStatus.PlayerHidden) return;
         if (enemy.Status != null && enemy.Status.Stunned) return;
+        if (SkillStatus.AttacksHeld(enemy)) return;   // ★ 2026-11-16 王の玉座
         // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を襲う
         Transform standIn = EnemyTargets.For(transform.position, null);   // 分身・呼び出した動物
         Transform victim = standIn != null ? standIn : player;

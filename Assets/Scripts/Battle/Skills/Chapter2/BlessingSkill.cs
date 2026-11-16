@@ -18,7 +18,7 @@ using UnityEngine;
 public class BlessingSkill : SkillBase
 {
     protected override bool StunCancelsWindup => true;   // ★ 2026-11-14 2章 §0：予告の間にすくんだら取りやめ
-    public override SkillChannel Channels => (instantHealRatio > 0f || regen > 0f ? SkillChannel.Heal : SkillChannel.None) | (shieldRatio > 0f || guardCharges > 0 || power != 1f || speed != 1f || damageTaken != 1f || lastStandSeconds > 0f || powerAtZeroHP != 1f || critBonus > 0f || reflectRatio > 0f ? SkillChannel.Buff : SkillChannel.None) | (repelRadius > 0f || guardPushRadius > 0f ? SkillChannel.Status : SkillChannel.None);   // ★ 2026-11-13 紋の経路
+    public override SkillChannel Channels => (instantHealRatio > 0f || regen > 0f ? SkillChannel.Heal : SkillChannel.None) | (shieldRatio > 0f || guardCharges > 0 || power != 1f || speed != 1f || damageTaken != 1f || lastStandSeconds > 0f || powerAtZeroHP != 1f || critBonus > 0f ? SkillChannel.Buff : SkillChannel.None) | (repelRadius > 0f || guardPushRadius > 0f ? SkillChannel.Status : SkillChannel.None);   // ★ 2026-11-13 紋の経路
 
     // ★ 2026-10-31 選んでいる間に白く点滅させる相手（SkillTargetHighlight）
     public override void CollectHighlights(System.Collections.Generic.List<Component> into)
@@ -42,7 +42,7 @@ public class BlessingSkill : SkillBase
     // ★ 強化の画面：範囲は押し返す結界だけ、持続は時間で切れる強化・持続回復だけ（常時・すぐ回復・守りは出さない）
     public override bool PlayerUsesRange => repelRadius > 0f;
     public override bool PlayerUsesDuration => mode != Mode.Passive &&
-        (shieldRatio > 0f || reflectRatio > 0f || pierceDefense || power != 1f || speed != 1f || damageTaken != 1f || knockbackImmune || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f);
+        (shieldRatio > 0f || pierceDefense || power != 1f || speed != 1f || damageTaken != 1f || knockbackImmune || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f);
     // 効き目の強さ：常時はLvごとに1割ずつ（Lv5で1.4倍）、ほかはLv5で1.3倍
     float Boost(int level) => mode == Mode.Passive ? 1f + 0.1f * (level - 1) : level >= 5 ? 1.3f : 1f;
 
@@ -51,7 +51,7 @@ public class BlessingSkill : SkillBase
         instantHealRatio > 0f || regen > 0f || mpRestoreRatio > 0f ? SkillCastFx.Motif.Holy
         : powerAtZeroHP > 1f ? SkillCastFx.Motif.Rage
         : pierceDefense ? SkillCastFx.Motif.Rage
-        : guardCharges > 0 || reflectRatio > 0f || shieldRatio > 0f || lastStandSeconds > 0f || repelRadius > 0f || damageTaken < 1f || magicTaken < 1f || knockbackImmune ? SkillCastFx.Motif.Guard
+        : guardCharges > 0 || shieldRatio > 0f || lastStandSeconds > 0f || repelRadius > 0f || damageTaken < 1f || magicTaken < 1f || knockbackImmune ? SkillCastFx.Motif.Guard
         : speed > 1f ? SkillCastFx.Motif.Wind
         : critBonus > 0f ? SkillCastFx.Motif.Star
         : power > 1f ? SkillCastFx.Motif.Rally : SkillCastFx.Motif.Arcane;
@@ -114,8 +114,6 @@ public class BlessingSkill : SkillBase
     public float healBoost = 1f;
 
     [Header("=== 2026-10-30 3章 ===")]
-    [Tooltip("続く間、受けたダメージのこの割合を相手に返す（0.3＝30%。鉄壁・山の守り）")]
-    public float reflectRatio;
     [Tooltip("焼き入れ：プレイヤーが使うと、続く間プレイヤーの攻撃が敵の防御を無視する。敵が使うと、周りの仲間の攻撃が上がる（プレイヤーに防御は無いため）")]
     public bool pierceDefense;
     [Tooltip("焼き入れを敵が使った時の、仲間の攻撃の倍率")]
@@ -223,7 +221,6 @@ public class BlessingSkill : SkillBase
             if (hasBuff)
                 s.Add(d, speed: Up(speed), power: Up(power), damageTaken: damageTaken == 1f ? 1f : Mathf.Max(0.2f, 1f - (1f - damageTaken) * boost),
                       knockbackImmune: knockbackImmune, regen: regen * boost, regenCap: regenCap);
-            if (reflectRatio > 0f) s.AddReflect(d, Mathf.Min(0.9f, reflectRatio * boost));
             if (pierceDefense)
             {
                 if (c is PlayerController) SkillStatus.PlayerPierce(d);
@@ -368,11 +365,10 @@ public class BlessingSkill : SkillBase
         if (guardCharges > 0) o.Add(("守り", $"攻撃を{guardCharges}回防ぐ"));
         if (shieldRatio > 0f) o.Add(("シールド", $"最大HPの{Pct(shieldRatio * boost)}のダメージを吸う（{Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))}）"));
         if (shieldRatio > 0f && guardPushRadius > 0f) o.Add(("割れた時", $"半径{guardPushRadius:0.#}の相手を押し返す" + (guardPushStun > 0f ? $"・{Sec(guardPushStun * (level >= 5 ? 1.5f : 1f))}すくむ" : "")));
-        if (reflectRatio > 0f) o.Add(("返す", $"受けたダメージの{Pct(Mathf.Min(0.9f, reflectRatio * boost))}を相手に返す"));
         if (pierceDefense) o.Add(("焼き入れ", "武器もスキルも、敵の防御を無視する"));
         if (powerAtZeroHP != 1f) o.Add(("怒り", $"HPが減るほど攻撃が上がる（HPが0に近いと{Mul(Up(powerAtZeroHP))}）"));
         if (lastStandSeconds > 0f) o.Add(("不倒", $"倒れるダメージを受けるとHPが1残り、{lastStandSeconds * boost:0.#}秒ダメージを受けない（戦いで1回）"));
-        if (mode != Mode.Passive && (reflectRatio > 0f || pierceDefense || power != 1f || speed != 1f || damageTaken != 1f || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f)) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
+        if (mode != Mode.Passive && (pierceDefense || power != 1f || speed != 1f || damageTaken != 1f || regen > 0f || critBonus > 0f || magicTaken != 1f || repelRadius > 0f)) o.Add(("時間", Sec(duration * Dur(lv) * (level >= 3 ? 1.3f : 1f))));
     }
 
     public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)

@@ -265,6 +265,10 @@ public abstract class SkillBase : MonoBehaviour
     }
     bool EffectBlocks => !IsEnemyCast && !CanRecastDuringEffect && EffectLeft > 0f;
     public bool CanRecastNow => CanRecastDuringEffect;
+    // ★ 2026-11-16 3章 §10 王の玉座：効き目の間にもう一度押すと、早めに切り上げる（立ち上がる）。押せる時だけ true を返し、OnPressedAgain で切り上げる
+    protected virtual bool CanPressAgain => false;
+    protected virtual void OnPressedAgain() { }
+    public bool PressAgainNow => !IsEnemyCast && effectUntil > Time.time && CanPressAgain;
     protected void ExtendEffect(float seconds) { if (effectUntil > Time.time) effectUntil += Mathf.Max(0f, seconds); }
     // ★ 2026-11-16 3章：効き目を今終わらせる（終わる時が決まっていない物：鍛え直しの熱を早く使い切った など。ここから CT を数える）
     protected void EndEffectNow() { if (effectUntil > Time.time) effectUntil = Time.time; }
@@ -482,6 +486,9 @@ public abstract class SkillBase : MonoBehaviour
     bool Activate(bool playSound, bool ignoreCooldown = false)
     {
         if (caster == null) FindPlayer();
+
+        // ★ 2026-11-16 効き目の間にもう一度押した（王の玉座：立ち上がる）。MP もストックも使わない
+        if (!ignoreCooldown && PressAgainNow) { OnPressedAgain(); return false; }
 
         // ① ストックが無ければ発動しない。重ねた方に貯まっていれば、そちらが（自分の性能で）使う
         if (isOnCooldown && !ignoreCooldown)

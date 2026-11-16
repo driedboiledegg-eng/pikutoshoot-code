@@ -481,6 +481,7 @@ public abstract class WeaponBase : MonoBehaviour
 
         // ★ 長押しで軌道が変わる間は、武器をその場で素早く回す
         ApplyRadiusChangeSpin();
+        ApplyKneel();
 
         if (shakeTimer > 0f) shakeTimer -= Time.deltaTime;
     }
@@ -674,6 +675,26 @@ public abstract class WeaponBase : MonoBehaviour
     // プレイヤーの武器を全部止める／解く
     public static void FreezePlayerWeapons(float seconds) => playerFrozenUntil = Mathf.Max(playerFrozenUntil, Time.time + seconds);
     public static void UnfreezePlayerWeapons() => playerFrozenUntil = 0f;
+    // ━━━ ★ 2026-11-16 3章 §10 王の玉座・王の咆哮：武器が決まった所に降りて、刃を下に向けて控える（止めるのは Freeze の方。ここは位置と向きだけ）━━━
+    Vector3 kneelOffset; bool kneeling; float kneelBlend;
+    public bool Kneeling => kneeling;
+    // spot：控える所（ワールド）。null なら今いる所でひざまずく
+    public void Kneel(Vector3? spot = null)
+    {
+        if (!IsPlayerBattleWeapon || player == null) return;
+        kneelOffset = (spot ?? transform.position) - player.position;
+        kneeling = true;
+    }
+    public void Rise() { kneeling = false; }
+    void ApplyKneel()
+    {
+        if (!kneeling && kneelBlend <= 0f) return;
+        if (player == null) { kneeling = false; kneelBlend = 0f; return; }
+        kneelBlend = Mathf.MoveTowards(kneelBlend, kneeling ? 1f : 0f, Time.deltaTime / 0.3f);
+        float k = kneelBlend * kneelBlend * (3f - 2f * kneelBlend);
+        transform.position = Vector3.Lerp(transform.position, player.position + kneelOffset, k);
+        transform.rotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(transform.eulerAngles.z, MotionAngle(Vector2.down), k));
+    }
     // 溜めを消す：この武器の溜めを 0 に戻す（押し続けていれば、また 0 から溜まる）
     public void ClearCharge() { Charge01 = 0f; }
     // プレイヤーの武器の溜めを全部消す。消した武器を out に入れる（見た目用）。1 本でも溜まっていたら true

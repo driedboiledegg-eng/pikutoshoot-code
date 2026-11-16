@@ -60,6 +60,7 @@ public class SkillButtonUI : MonoBehaviour,
     {
         if (skill == null) return false;
         if (skill.CooldownRatio > 0f) return false;
+        if (skill.PressAgainNow) return true;   // ★ 2026-11-16 王の玉座：座っている間にもう一度押すと立ち上がる（MP は要らない）
 
         PlayerController p = FindPlayer();
         if (skill.mpCost > 0 && p != null && p.CurrentMP < PlayerSkillCaster.CostNow(skill.mpCost))
@@ -296,7 +297,9 @@ public class SkillButtonUI : MonoBehaviour,
             }
         }
         if (cooldownText != null) cooldownText.gameObject.SetActive(false);   // 数字はやめて時計で見せる
-        if (showEffect && !skill.CanRecastNow) usable = false;   // 効き目の間は使えない（祈りの灯など重ねてよい物は押せる）
+        bool pressAgain = showEffect && skill.PressAgainNow;   // ★ 2026-11-16 王の玉座：座っている間も押せる（立ち上がる）
+        if (pressAgain) { usable = true; lackMP = false; }
+        else if (showEffect && !skill.CanRecastNow) usable = false;   // 効き目の間は使えない（祈りの灯など重ねてよい物は押せる）
 
         if (stateText != null)
         {

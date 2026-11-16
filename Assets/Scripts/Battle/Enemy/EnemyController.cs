@@ -649,7 +649,6 @@ public class EnemyController : MonoBehaviour
         }
 
         currentHP -= finalDamage;
-        if (st != null && st.ReflectRatio > 0f) SkillReflect.FromEnemy(this, finalDamage * st.ReflectRatio);   // ★ 2026-10-30 鉄壁
         if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;   // ★ 2026-10-29 不倒の角：HPを1残して無敵
 
         // ★ 止めを刺した攻撃を判定できるよう、最後に当たった攻撃を覚える

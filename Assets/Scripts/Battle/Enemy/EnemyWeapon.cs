@@ -130,6 +130,7 @@ public class EnemyWeapon : MonoBehaviour
         if (player == null) return;
         // ★ プレイヤーが姿を隠している（羽隠れ）・持ち主が味方になっている（獣語り）間は攻撃しない
         if (SkillStatus.PlayerHidden || SkillStatus.IsCharmed(this)) return;
+        if (SkillStatus.AttacksHeld(this)) return;   // ★ 2026-11-16 3章 §10 王の玉座：座っている間は攻撃しない
 
         attackTimer += Time.deltaTime;
 

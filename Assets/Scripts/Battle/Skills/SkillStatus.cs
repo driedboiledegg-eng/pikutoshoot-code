@@ -18,7 +18,6 @@ public class SkillStatus : MonoBehaviour
         public float crit;                 // ★ 2026-10-28 会心率に足す（鷹の目）
         public float magicTaken = 1f;      // ★ 2026-10-28 魔法の攻撃で受けるダメージの倍率（樹の帳）
         public float healMul = 1f;         // ★ 2026-10-28 受ける回復の倍率（若葉の祝福）
-        public float reflect;              // ★ 2026-10-30 受けたダメージのこの割合を、相手に返す（鉄壁・山の守り）
         public object key;                 // ★ 2026-10-28 常時のスキル（Keep）で、同じ効果を重ねずに続けるため
         public Color? color;               // ★ 2026-11-14 その強化の色（武器の縁取り・火の尾・魂の火に使う。§1-10）
         public bool stunImmune;            // ★ 2026-11-14 すくみ・遅さが効かない（荒熊の怒り）
@@ -49,13 +48,6 @@ public class SkillStatus : MonoBehaviour
     }
 
     // ★ 2026-10-30 鉄壁・山の守り：受けたダメージの一部を返す
-    public float ReflectRatio { get; private set; }
-    public void AddReflect(float duration, float ratio)
-    {
-        mods.Add(new Mod { until = Time.time + duration, reflect = ratio });
-        Recalc();
-    }
-    public static float Reflect(Component c) { SkillStatus s = Find(c); return s != null ? s.ReflectRatio : 0f; }
     public static void HidePlayer(float duration) => playerHiddenUntil = Mathf.Max(playerHiddenUntil, Time.time + duration);
 
     // ━━━ ★ 2026-11-16 3章 §0-7 の共通の仕組み ━━━
@@ -75,6 +67,11 @@ public class SkillStatus : MonoBehaviour
         ClearDebuffs(); charmUntil = 0f;
     }
     public void EndStatusImmune() => statusImmuneUntil = 0f;
+    // ★ 2026-11-16 3章 §10 王の玉座（敵の王）：座っている間は自分の武器で攻撃しない（EnemyWeapon・EnemyMeleeWeapon・EnemyNaturalAttack が見る）
+    float attacksHeldUntil;
+    public void HoldAttacks(float duration) => attacksHeldUntil = Mathf.Max(attacksHeldUntil, Time.time + duration);
+    public void ReleaseAttacks() => attacksHeldUntil = 0f;
+    public static bool AttacksHeld(Component c) { SkillStatus st = Find(c); return st != null && Time.time < st.attacksHeldUntil; }
     static bool IsDebuff(float speed, float power, float damageTaken) => speed < 1f || power < 1f || damageTaken > 1f;
 
     // 受けるダメージの関所（鉄壁・岩の鱗）：ダメージの倍率などの後、シールドの前に通す。誰の・どの武器の一撃かは HitContext で見る。
@@ -182,7 +179,7 @@ public class SkillStatus : MonoBehaviour
     // ★ 2026-11-02 5章 消散：強化（攻撃・速さ・受けるダメージ減）とシールドを消す。弱体（遅い・受けるダメージ増）は残す
     public void Dispel()
     {
-        mods.RemoveAll(m => m.power > 1f || m.speed > 1f || m.damageTaken < 1f || m.knockbackImmune || m.crit > 0f || m.reflect > 0f || m.regen > 0f);
+        mods.RemoveAll(m => m.power > 1f || m.speed > 1f || m.damageTaken < 1f || m.knockbackImmune || m.crit > 0f || m.regen > 0f);
         shield = 0f; shieldUntil = 0f;
         Recalc();
     }
@@ -337,11 +334,11 @@ public class SkillStatus : MonoBehaviour
 
     void Recalc()
     {
-        float sp = 1f, pw = 1f, dt = 1f, rg = 0f, cr = 0f, mt = 1f, hm = 1f, rf = 0f, bl = 0f; bool kb = false, si = false;
+        float sp = 1f, pw = 1f, dt = 1f, rg = 0f, cr = 0f, mt = 1f, hm = 1f, bl = 0f; bool kb = false, si = false;
         Color? bc = null, gc = null;
         foreach (Mod m in mods)
         {
-            rf = Mathf.Max(rf, m.reflect); sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; cr += m.crit; mt *= m.magicTaken; hm *= m.healMul;
+            sp *= m.speed; pw *= m.power; dt *= m.damageTaken; kb |= m.knockbackImmune; if (m.regenLeft > 0f) rg += m.regen; cr += m.crit; mt *= m.magicTaken; hm *= m.healMul;
             si |= m.stunImmune;
             if (m.color.HasValue)
             {
@@ -349,7 +346,6 @@ public class SkillStatus : MonoBehaviour
                 else if (m.damageTaken < 1f) gc = m.color;
             }
         }
-        ReflectRatio = rf;
         SpeedMul = sp; PowerMul = pw; DamageTakenMul = dt; KnockbackImmune = kb; Regen = rg; CritBonus = cr; MagicTakenMul = mt; HealMul = hm;
         BuffColor = bc; GuardColor = gc; StunImmune = si; BuffLeft = bl;
     }

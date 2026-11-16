@@ -221,7 +221,6 @@ public class PlayerController : MonoBehaviour
 
         currentHP -= damage;
         currentHP = Mathf.Max(currentHP, 0f);
-        if (st != null && st.ReflectRatio > 0f) SkillReflect.FromPlayer(this, damage * st.ReflectRatio);   // ★ 2026-10-30 鉄壁
         if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;   // ★ 2026-10-29 不倒の角：HPを1残して無敵
         if (currentHP <= 0f && Unyielding.TryRevive(this)) currentHP = maxHP * 0.3f;   // ★ 2026-11-09 霊槍：1ステージに1回、HP3割で立ち上がる
         // ★ 2026-10-28：0章（チュートリアル）では倒れない。HPは必ず1残る

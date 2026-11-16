@@ -8,8 +8,9 @@ using UnityEngine;
 //   武器の敵はスキルを持たない。スキルの敵は武器を持たない（中ボス・ボスは両方）
 //   ・スキル本体の Prefab（Assets/Prefab/SkillPrefab/Chapter3）・SkillData（Assets/Resources/SkillData/Chapter3）：毎回この設定に入れ直す
 //   ・アイコンは Assets/assets/skills/icons_ch3
-//   ・仕組み：強化・守り＝BlessingSkill（鍛え直し・鉄壁・不屈の酒・坑夫の灯・焼き入れ・山の守り）、
-//             落盤＝RockfallSkill、大落盤＝GreatCaveInSkill（ドラッグ。岩の壁は RockWall）、地鳴り＝GroundRumbleSkill、総掛かりの号令＝AllOutChargeSkill
+//   ・仕組み（2026-11-16 作り直し：docs/CHAPTER3_SKILL_REDESIGN.md）：スキルごとに専用のクラス（BlessingSkill は使わない）。
+//             鍛え直し＝ReforgeSkill、地鳴り＝GroundRumbleSkill、落盤＝RockfallSkill、鉄壁＝IronWallSkill、不屈の酒＝StoutAleSkill、坑夫の灯＝MinersLampSkill、
+//             岩の鱗＝RockScaleSkill、大落盤＝GreatCaveInSkill（岩の壁は RockWall）、焼き入れ＝QuenchingSkill、王の玉座＝KingThroneSkill、総掛かりの号令＝AllOutChargeSkill
 //   ・岩とかげには2章の「樹皮の構え」を持たせる（2章から移した）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter3SkillsMenu
@@ -49,21 +50,6 @@ public static class Chapter3SkillsMenu
         for (int i = 0; i < 5; i++) a[i] = Mathf.Round(Mathf.Lerp(lv1, lv5, i / 4f) * 100f) / 100f;
         return a;
     }
-
-    static System.Action<SkillBase> Bless(BlessingSkill.Target target, float duration, Color color, MagicCircleTextures.Style circle,
-        float power = 1f, float taken = 1f, bool immune = false, float crit = 0f, float radius = 3f, float reflect = 0f, bool pierce = false,
-        BlessingSkill.Mode mode = BlessingSkill.Mode.Manual)
-        => s =>
-        {
-            BlessingSkill b = (BlessingSkill)s;
-            // 2章の効き目は使わない物を元に戻す（Prefab を入れ直すたびに同じになるように）
-            b.speed = 1f; b.regen = 0f; b.regenCap = 0f; b.instantHealRatio = 0f; b.guardCharges = 0; b.shieldRatio = 0f;
-            b.lastStandSeconds = 0f; b.powerAtZeroHP = 1f; b.magicTaken = 1f; b.mpRestoreRatio = 0f; b.repelRadius = 0f; b.guardPushRadius = 0f;
-            b.healBoost = 1f; b.autoHpBelow = 0f; b.autoNear = 0f;
-            b.mode = mode; b.target = target; b.duration = duration; b.color = color; b.circle = circle;
-            b.power = power; b.damageTaken = taken; b.knockbackImmune = immune; b.critBonus = crit; b.radius = radius;
-            b.reflectRatio = reflect; b.pierceDefense = pierce;
-        };
 
     static Sprite Fx(string n) => AssetDatabase.LoadAssetAtPath<Sprite>($"{FX}/{n}.png");
 
@@ -132,10 +118,13 @@ public static class Chapter3SkillsMenu
             enemies = new[] { "鍛冶の名工" }, enemyCooldown = 13, firstUse = 4, target = SkillTargetType.SmallArea },
 
         // ─── ボス（ドワーフの王）───
-        new Def { type = SkillType.MountainGuard, file = "MountainGuard", name = "山の守り", component = typeof(BlessingSkill),
-            description = "山のように動じない。8秒の間、受けるダメージが減り、受けたダメージの50%を相手に返し、はじかれない（鉄壁の上位）",
-            setup = Bless(BlessingSkill.Target.Self, 8f, Gold, MagicCircleTextures.Style.Hex, taken: 0.8f, immune: true, reflect: 0.5f),
-            rarity = 3, cost = 16, cooldown = Up(26, 20), mp = Mp(40), duration = Up(1, 1.2f),
+        new Def { type = SkillType.MountainGuard, file = "MountainGuard", name = "王の玉座", component = typeof(KingThroneSkill),
+            description = "石の玉座を呼んで座る。座っている間は受けるダメージが大きく減り、状態を受けないが、武器はひざまずいて止まる。時間が来るか、もう一度使うと立ち上がり、周りの敵を武器の輪の外へ押し返す（王が使うと、座って耐えながら近衛を呼び、立ち上がる咆哮でこちらの武器を止める）",
+            setup = s => { KingThroneSkill k = (KingThroneSkill)s; k.radius = 2.0f; k.pushTo = 2.6f; k.bowStun = 0.8f; k.wrathMax = 10;
+                           k.enemySit = 5f; k.enemyTaken = 0.3f; k.enemyJump = 1.6f; k.enemyRoarFreeze = 0.8f; k.guardDelay = 1.0f;
+                           k.guardPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/近衛の重装兵.prefab"); k.color = Gold; },
+            rarity = 3, cost = 12, cooldown = new float[] { 20, 20, 19, 19, 18 }, mp = new[] { 20, 18, 18, 16, 14 },
+            baseDamage = new float[] { 38, 48, 48, 62, 62 }, attackRef = new float[] { 1.4f, 1.7f, 1.7f, 2.2f, 2.2f },
             enemies = new[] { "ドワーフの王" }, enemyCooldown = 14, firstUse = 3, steal = 0.1f },
         new Def { type = SkillType.AllOutCharge, file = "AllOutCharge", name = "総掛かりの号令", component = typeof(AllOutChargeSkill),
             description = "号令をかける。装備している武器が全部（守りの武器も）、射程・攻撃の間隔に関係なく、いっせいに攻撃する。近接はいちばん近い敵へ飛んで斬り、遠距離は撃つ（王が使うと、王と周りのドワーフの武器がいっせいに襲いかかる）",

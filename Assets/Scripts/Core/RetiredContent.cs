@@ -26,6 +26,7 @@ public static class RetiredContent
         switch (saved)
         {
             case "樹皮の構え": return "岩の鱗";      // 3章の作り直し §7
+            case "山の守り": return "王の玉座";      // 3章の作り直し §10
             default: return saved;
         }
     }
