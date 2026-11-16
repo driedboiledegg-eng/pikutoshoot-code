@@ -9,7 +9,7 @@ using UnityEngine;
 //   ・スキル本体の Prefab（Assets/Prefab/SkillPrefab/Chapter3）・SkillData（Assets/Resources/SkillData/Chapter3）：毎回この設定に入れ直す
 //   ・アイコンは Assets/assets/skills/icons_ch3
 //   ・仕組み：強化・守り＝BlessingSkill（鍛え直し・鉄壁・不屈の酒・坑夫の灯・焼き入れ・山の守り）、
-//             落盤＝RockfallSkill、大落盤＝GreatCaveInSkill、地鳴り＝GroundRumbleSkill、総掛かりの号令＝AllOutChargeSkill
+//             落盤＝RockfallSkill、大落盤＝GreatCaveInSkill（ドラッグ。岩の壁は RockWall）、地鳴り＝GroundRumbleSkill、総掛かりの号令＝AllOutChargeSkill
 //   ・岩とかげには2章の「樹皮の構え」を持たせる（2章から移した）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter3SkillsMenu
@@ -116,10 +116,13 @@ public static class Chapter3SkillsMenu
 
         // ─── 中ボス ───
         new Def { type = SkillType.GreatCaveIn, file = "GreatCaveIn", name = "大落盤", component = typeof(GreatCaveInSkill),
-            description = "3か所に印を付け、順に大きな岩を落とす。当たった相手は気絶する。岩は6秒残り、どちらの弾も止める壁になる",
-            setup = s => { GreatCaveInSkill r = (GreatCaveInSkill)s; r.count = 3; r.range = 7f; r.radius = 1.3f; r.warn = 1.1f; r.interval = 0.45f;
-                           r.stun = 1.5f; r.spread = 1.8f; r.wallSeconds = 6f; r.rockSprite = Fx("boulder"); r.wallSprite = Fx("boulder_wall"); },
-            rarity = 2, cost = 14, cooldown = Same(22), mp = Mp(40), baseDamage = Up(30, 52), attackRef = Up(0.9f, 1.3f), range = Up(1, 1.2f),
+            description = "指で向きを決めて、武器の輪の外に岩を弧の形に並べて落とす。下にいた敵はダメージを受けて気絶し、壁の外へ押し出される。岩は壁として残り、敵と敵の弾を止める（自分の弾は通る）",
+            setup = s => { GreatCaveInSkill r = (GreatCaveInSkill)s; r.ringRadius = 2.0f; r.rockRadius = 0.55f; r.interval = 0.25f;
+                           r.crumbleRadius = 0.8f; r.crumbleRatio = 0.625f; r.crumbleStun = 0.4f;
+                           r.range = 7f; r.enemyRadius = 0.9f; r.enemySide = 1.8f; r.enemyStun = 1.5f; r.enemyWallSeconds = 6f; r.enemyWallHits = 3;
+                           r.rockSprite = Fx("boulder"); r.wallSprite = Fx("boulder_wall"); },
+            rarity = 2, cost = 14, cooldown = new float[] { 22, 22, 21, 21, 20 }, mp = new[] { 40, 37, 37, 34, 34 },
+            baseDamage = new float[] { 29, 33, 33, 38, 38 }, attackRef = new float[] { 1.0f, 1.2f, 1.2f, 1.4f, 1.4f },
             enemies = new[] { "鉱山の親方" }, enemyCooldown = 12, firstUse = 5 },
         new Def { type = SkillType.Quenching, file = "Quenching", name = "焼き入れ", component = typeof(BlessingSkill),
             description = "武器を赤く焼いて焼き入れをする。5秒の間、武器もスキルも敵の防御を無視する（敵が使うと、周りの仲間の攻撃が上がる）",
