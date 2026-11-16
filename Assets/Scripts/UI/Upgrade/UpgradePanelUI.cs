@@ -52,6 +52,7 @@ public class UpgradePanelUI : MonoBehaviour
         if (bench != null && bench.HasTarget) bench.SetTarget(null);   // ★ 2026-11-12 別のタブへ行って戻ったら、選択は解除
         TabOrder.Arrange(upgradePanel.transform, this);   // ★ 2026-10-29：タブは左から 武器 → スキル → アクセサリ
         currentTab = StrengthenTab.Weapon;
+        StyleTabs();
         RefreshItemList();
 
         if (decomposePanelUI != null)
@@ -91,7 +92,8 @@ public class UpgradePanelUI : MonoBehaviour
         if (decompose != null)
         {
             decompose.SetParent(toolbar, false);
-            decompose.anchorMin = new Vector2(2f / 3f, 0f); decompose.anchorMax = new Vector2(1f, 1f);
+            // ★ 2026-11-15 分解はいちばん小さく（右の 2 割・背も低い）
+            decompose.anchorMin = new Vector2(0.8f, 0f); decompose.anchorMax = new Vector2(1f, 0.72f);
             decompose.pivot = new Vector2(0.5f, 0.5f);
             decompose.offsetMin = new Vector2(6f, 0f); decompose.offsetMax = new Vector2(0f, 0f);
             decompose.SetAsLastSibling();
@@ -101,9 +103,9 @@ public class UpgradePanelUI : MonoBehaviour
                 decomposePanelUI.modeOffColor = Color.white;
                 if (decomposePanelUI.decomposeModeButtonText != null)
                 {
-                    decomposePanelUI.decomposeModeButtonText.fontSize = 28f;
+                    decomposePanelUI.decomposeModeButtonText.fontSize = 22f;
                     decomposePanelUI.decomposeModeButtonText.enableAutoSizing = true;
-                    decomposePanelUI.decomposeModeButtonText.fontSizeMin = 18f; decomposePanelUI.decomposeModeButtonText.fontSizeMax = 28f;
+                    decomposePanelUI.decomposeModeButtonText.fontSizeMin = 16f; decomposePanelUI.decomposeModeButtonText.fontSizeMax = 22f;
                 }
             }
         }
@@ -112,7 +114,7 @@ public class UpgradePanelUI : MonoBehaviour
     }
 
     // ━━━ ★ 2026-11-12 下の帯 ━━━
-    public const float ToolbarHeight = 84f;
+    public const float ToolbarHeight = 110f;   // ★ 2026-11-15 84 → 110（枠のレベルアップを 2 行の大きな札に）
     RectTransform toolbar;
     Button levelUpButton;
     public RectTransform LevelUpButton => levelUpButton != null ? (RectTransform)levelUpButton.transform : null;   // チュートリアルが使う
@@ -124,7 +126,8 @@ public class UpgradePanelUI : MonoBehaviour
         toolbar.SetAsLastSibling();
     }
 
-    static Button ToolbarButton(RectTransform toolbar, string name, string label, Color color, Color textColor, int index, float size)
+    // minX・maxX・maxY：帯の中の場所（割合）。大事な物ほど広く・高くする（2026-11-15）
+    static Button ToolbarButton(RectTransform toolbar, string name, string label, Color color, Color textColor, float minX, float maxX, float maxY, float size)
     {
         RectTransform rt = UITheme.NewRect(name, toolbar);
         rt.gameObject.AddComponent<Image>();
@@ -133,16 +136,136 @@ public class UpgradePanelUI : MonoBehaviour
         t.enableAutoSizing = true; t.fontSizeMin = 18f; t.fontSizeMax = size;
         UITheme.Stretch(t.rectTransform, 6f, 0f, 6f, 0f);
         UITheme.StyleButton(b, color, textColor, size, label);
-        rt.anchorMin = new Vector2(index / 3f, 0f); rt.anchorMax = new Vector2((index + 1) / 3f, 1f);
-        rt.offsetMin = new Vector2(index == 0 ? 0f : 6f, 0f); rt.offsetMax = new Vector2(index == 2 ? 0f : -6f, 0f);
+        rt.anchorMin = new Vector2(minX, 0f); rt.anchorMax = new Vector2(maxX, maxY);
+        rt.offsetMin = new Vector2(minX <= 0f ? 0f : 6f, 0f); rt.offsetMax = new Vector2(maxX >= 1f ? 0f : -6f, 0f);
         return b;
+    }
+
+    // ボタンの右上に乗せる小さな札（Kit/tag_pill。「上げられる」・件数）
+    static RectTransform ToolbarBadge(Button on, string text)
+    {
+        RectTransform pill = DetailKit.Pill(on.transform, text, UITheme.Gold, UITheme.DarkText, 38f, 22f);
+        LayoutElement le = pill.GetComponent<LayoutElement>();
+        if (le != null) le.ignoreLayout = true;
+        pill.anchorMin = pill.anchorMax = new Vector2(1f, 1f); pill.pivot = new Vector2(1f, 0.5f);
+        pill.anchoredPosition = new Vector2(-6f, -4f);
+        pill.gameObject.SetActive(false);
+        return pill;
+    }
+    static void SetBadge(RectTransform pill, string text)
+    {
+        if (pill == null) return;
+        bool on = !string.IsNullOrEmpty(text);
+        pill.gameObject.SetActive(on);
+        if (!on) return;
+        TextMeshProUGUI t = pill.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (t == null) return;
+        if (t.text != text)
+        {
+            t.text = text;
+            pill.sizeDelta = new Vector2(Mathf.Max(t.GetPreferredValues(text).x + 44f, pill.sizeDelta.y * 1.4f), pill.sizeDelta.y);
+        }
+    }
+
+    // ★ 2026-11-15 下の帯の文字と札を今の状態に合わせる（次の費用・上げられるか・まとめて強化できる数）
+    TextMeshProUGUI levelUpSub;
+    RectTransform levelUpBadge, bulkBadge;
+    void RefreshToolbar()
+    {
+        SlotLevels.Kind k = (SlotLevels.Kind)(int)currentTab;
+        if (levelUpSub != null)
+        {
+            int cost = SlotLevels.CheapestCost(k);
+            levelUpSub.text = cost < 0 ? "入れた物が強くなる・今は上限" : $"入れた物が強くなる・次 {cost:N0} G";
+        }
+        SetBadge(levelUpBadge, SlotLevels.AnyCanLevelUp(k) ? "上げられる" : null);
+        int n = BulkUpgrade.Plan(true, (int)currentTab).Count;
+        SetBadge(bulkBadge, n > 0 ? n.ToString() : null);
+    }
+
+    // ━━━ ★ 2026-11-15 上のタブ（武器・スキル・アクセサリ）━━━
+    //   選んでいるタブを大きく・濃く（Paper/tab_on）、ほかを小さく・うすく（Paper/tab_off）。左に種類の印を置く
+    static readonly string[] TabMethods = { "OnWeaponTabButton", "OnSkillTabButton", "OnAccessoryTabButton" };
+    static readonly string[] TabNames = { "武器", "スキル", "アクセサリ" };
+    readonly Button[] tabs = new Button[3];
+    void StyleTabs()
+    {
+        if (tabs[0] == null && upgradePanel != null)
+            foreach (Button b in upgradePanel.GetComponentsInChildren<Button>(true))
+                for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++)
+                {
+                    if (b.onClick.GetPersistentTarget(i) != this) continue;
+                    int k = System.Array.IndexOf(TabMethods, b.onClick.GetPersistentMethodName(i));
+                    if (k >= 0 && tabs[k] == null) tabs[k] = b;
+                }
+        foreach (Button b in tabs) if (b == null) return;
+        if (tabs[0].transform.parent != tabs[1].transform.parent || tabs[1].transform.parent != tabs[2].transform.parent) return;
+
+        int sel = (int)currentTab;
+        const float wide = 0.4f, narrow = 0.3f;
+        float x = 0f;
+        for (int i = 0; i < 3; i++)
+        {
+            bool on = i == sel;
+            float w = on ? wide : narrow;
+            RectTransform rt = (RectTransform)tabs[i].transform;
+            rt.anchorMin = new Vector2(x, 0f); rt.anchorMax = new Vector2(x + w, on ? 1f : 0.8f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.offsetMin = new Vector2(4f, 0f); rt.offsetMax = new Vector2(-4f, 0f);
+            x += w;
+
+            if (tabs[i].GetComponent<PaperSkinned>() == null) tabs[i].gameObject.AddComponent<PaperSkinned>();
+            UIArt.Tab(tabs[i], on);
+            Image bg = tabs[i].targetGraphic as Image;
+            if (bg != null) bg.color = on ? Color.white : new Color(0.86f, 0.82f, 0.76f);
+
+            Transform iconT = rt.Find("KindIcon");
+            Image icon = iconT != null ? iconT.GetComponent<Image>() : null;
+            if (icon == null)
+            {
+                icon = UIArt.Icon(rt, UIArt.KindIcon(i), "KindIcon");
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.pivot = new Vector2(0f, 0.5f);
+            }
+            float size = on ? 56f : 40f;
+            icon.rectTransform.sizeDelta = new Vector2(size, size);
+            icon.rectTransform.anchoredPosition = new Vector2(on ? 22f : 16f, 0f);
+            icon.color = on ? Color.white : new Color(1f, 1f, 1f, 0.7f);
+            icon.gameObject.SetActive(icon.sprite != null);
+
+            TextMeshProUGUI label = null;
+            foreach (TextMeshProUGUI t in rt.GetComponentsInChildren<TextMeshProUGUI>(true)) { label = t; break; }
+            if (label == null) continue;
+            label.text = TabNames[i];
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMax = on ? 40f : 28f; label.fontSizeMin = 18f;
+            label.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
+            label.color = on ? UITheme.Text : UITheme.SubText;
+            UITheme.Stretch(label.rectTransform, (icon.sprite != null ? size : 0f) + (on ? 30f : 22f), 0f, 14f, 0f);
+        }
     }
 
     // 「枠のレベルアップ」（SlotLevelDialog。金色で一番左）
     void AddLevelUpButton()
     {
         if (levelUpButton != null) return;
-        levelUpButton = ToolbarButton(toolbar, "SlotLevelButton", "枠のレベルアップ", UITheme.PanelRaised, UITheme.Text, 0, 28f);   // ★ 2026-11-13 金・赤の塗りをやめ、分解モードと同じ紙の札に
+        // ★ 2026-11-15 いちばん大事なので、左半分の大きな赤い札（Kit/btn_primary）に。2 行（名前＋何が起きるか・次の費用）
+        levelUpButton = ToolbarButton(toolbar, "SlotLevelButton", "枠のレベルアップ", UITheme.Accent, UITheme.LightText, 0f, 0.5f, 1f, 36f);
+        TextMeshProUGUI main = levelUpButton.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (main != null)
+        {
+            main.fontStyle = FontStyles.Bold;
+            main.rectTransform.anchorMin = new Vector2(0f, 0.42f); main.rectTransform.anchorMax = Vector2.one;
+            main.rectTransform.offsetMin = new Vector2(10f, 0f); main.rectTransform.offsetMax = new Vector2(-10f, -8f);
+        }
+        levelUpSub = UITheme.NewText(levelUpButton.transform, "", 22f, UITheme.LightText, TextAlignmentOptions.Center, "Sub");
+        levelUpSub.enableAutoSizing = true; levelUpSub.fontSizeMin = 14f; levelUpSub.fontSizeMax = 22f;
+        levelUpSub.raycastTarget = false;
+        levelUpSub.rectTransform.anchorMin = Vector2.zero; levelUpSub.rectTransform.anchorMax = new Vector2(1f, 0.42f);
+        levelUpSub.rectTransform.offsetMin = new Vector2(10f, 12f); levelUpSub.rectTransform.offsetMax = new Vector2(-10f, 0f);
+        levelUpBadge = ToolbarBadge(levelUpButton, "上げられる");
         levelUpButton.onClick.AddListener(() =>
         {
             if (IsDecomposing) return;
@@ -158,7 +281,8 @@ public class UpgradePanelUI : MonoBehaviour
     {
         if (bulkButton != null) return;
         EnsureToolbar(list);
-        bulkButton = ToolbarButton(toolbar, "BulkUpgradeButton", "まとめて強化", UITheme.PanelRaised, UITheme.Text, 1, 28f);
+        bulkButton = ToolbarButton(toolbar, "BulkUpgradeButton", "まとめて強化", UITheme.PanelRaised, UITheme.Text, 0.5f, 0.8f, 0.86f, 28f);   // ★ 2026-11-15 中くらい
+        bulkBadge = ToolbarBadge(bulkButton, "0");
         bulkButton.onClick.AddListener(() =>
         {
             if (IsDecomposing) return;
@@ -183,6 +307,7 @@ public class UpgradePanelUI : MonoBehaviour
     public void OnWeaponTabButton()
     {
         currentTab = StrengthenTab.Weapon;
+        StyleTabs();
         OnTabChanged();
         RefreshItemList();
     }
@@ -190,6 +315,7 @@ public class UpgradePanelUI : MonoBehaviour
     public void OnSkillTabButton()
     {
         currentTab = StrengthenTab.Skill;
+        StyleTabs();
         OnTabChanged();
         RefreshItemList();
     }
@@ -197,6 +323,7 @@ public class UpgradePanelUI : MonoBehaviour
     public void OnAccessoryTabButton()
     {
         currentTab = StrengthenTab.Accessory;
+        StyleTabs();
         OnTabChanged();
         RefreshItemList();
     }
@@ -217,6 +344,7 @@ public class UpgradePanelUI : MonoBehaviour
 
         if (sortBar == null)
             sortBar = ItemSortBar.Attach(itemListContent, RefreshItemList);
+        RefreshToolbar();
 
         bool decomposing = IsDecomposing;
         bool choosing = !decomposing && bench != null && bench.HasTarget;

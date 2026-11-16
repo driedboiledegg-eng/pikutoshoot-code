@@ -6,7 +6,9 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 装備の枠のレベルアップ（古いホームの強化タブ用。2026-11-12）
 //   強化タブの下の帯「枠のレベルアップ」から開く。
-//   枠（武器1〜5・スキル1〜5・アクセサリ1〜3）を札で並べ、押して選び、下の「レベルアップ（○○ G）」で1つ上げる（SlotLevels）。
+//   枠を札で並べ、押して選び、下の「レベルアップ（○○ G）」で1つ上げる（SlotLevels）。
+//   ★ 2026-11-15：枠は 5 つまでではなく使える数だけ並ぶ（武器は 12 まで。入りきらない分はスクロール）。
+//     上のタブで武器・スキル・アクセサリを切り替えられる。札・タブは今ある絵（UI/Kit の tile_*・UI/Paper の tab_*）を使う
 //   チュートリアル（FeatureGuide.StrengthenGuide）が Current・SlotCard・UpgradeButton・SelectedSlot を使う
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SlotLevelDialog : MonoBehaviour
@@ -18,7 +20,8 @@ public class SlotLevelDialog : MonoBehaviour
     int selected;
     System.Action onChanged;
     RectTransform box, grid;
-    TextMeshProUGUI info;
+    TextMeshProUGUI info, how;
+    readonly Button[] kindTabs = new Button[3];
     Button upgradeButton;
     readonly List<RectTransform> cards = new List<RectTransform>();
 
@@ -58,23 +61,62 @@ public class SlotLevelDialog : MonoBehaviour
         Button eat = panel.gameObject.AddComponent<Button>();   // 札の中を押しても閉じない
         eat.transition = Selectable.Transition.None;
 
-        TextMeshProUGUI title = UITheme.NewText(box, $"枠のレベルアップ（{KindNames[(int)kind]}）", 44f, UITheme.Text, TextAlignmentOptions.Center, "Title");
+        TextMeshProUGUI title = UITheme.NewText(box, "枠のレベルアップ", 44f, UITheme.Text, TextAlignmentOptions.Center, "Title");
         title.fontStyle = FontStyles.Bold;
-        UITheme.PlaceTopStretch(title.rectTransform, 30f, 36f, 60f);
-        TextMeshProUGUI how = UITheme.NewText(box,
-            $"ゴールドで「装備の枠」を育てる。枠に入れた物が 1レベルごとに {SlotLevels.Rate(kind) * 100f:0}% 強くなる。\n入れ替えても枠の力はそのまま。上限は章をクリアするごとに上がる（今 Lv{SlotLevels.Cap}）",
-            24f, UITheme.SubText, TextAlignmentOptions.Center, "How");
-        how.textWrappingMode = TextWrappingModes.Normal;
-        UITheme.PlaceTopStretch(how.rectTransform, 30f, 104f, 80f);
+        UITheme.PlaceTopStretch(title.rectTransform, 30f, 30f, 60f);
 
-        grid = UITheme.NewRect("Grid", box);
-        UITheme.Stretch(grid, 30f, 200f, 30f, 300f);
+        // 武器・スキル・アクセサリの切り替え（栞のタブ）
+        for (int i = 0; i < 3; i++)
+        {
+            int k = i;
+            RectTransform tr = UITheme.NewRect("KindTab" + i, box);
+            tr.anchorMin = new Vector2(0.04f + 0.31f * i, 1f); tr.anchorMax = new Vector2(0.04f + 0.31f * i + 0.30f, 1f);
+            tr.pivot = new Vector2(0.5f, 1f);
+            tr.offsetMin = tr.offsetMax = Vector2.zero;
+            tr.anchoredPosition = new Vector2(0f, -102f); tr.sizeDelta = new Vector2(0f, 76f);
+            Image ti = tr.gameObject.AddComponent<Image>();
+            Button tb = tr.gameObject.AddComponent<Button>();
+            tb.targetGraphic = ti;
+            Image icon = UIArt.Icon(tr, UIArt.KindIcon(i));
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            icon.rectTransform.pivot = new Vector2(0f, 0.5f);
+            icon.rectTransform.anchoredPosition = new Vector2(30f, 0f); icon.rectTransform.sizeDelta = new Vector2(48f, 48f);
+            TextMeshProUGUI tl = UITheme.NewText(tr, KindNames[i], 30f, UITheme.Text, TextAlignmentOptions.Center, "Label");
+            tl.fontStyle = FontStyles.Bold;
+            tl.enableAutoSizing = true; tl.fontSizeMin = 20f; tl.fontSizeMax = 30f;
+            UITheme.Stretch(tl.rectTransform, 80f, 0f, 14f, 0f);
+            tb.onClick.AddListener(() => { if (kind == (SlotLevels.Kind)k) return; kind = (SlotLevels.Kind)k; selected = 0; Sound.Play(Sound.UiTap); Refresh(); });
+            kindTabs[i] = tb;
+        }
+
+        how = UITheme.NewText(box, "", 24f, UITheme.SubText, TextAlignmentOptions.Center, "How");
+        how.textWrappingMode = TextWrappingModes.Normal;
+        UITheme.PlaceTopStretch(how.rectTransform, 30f, 188f, 80f);
+
+        // 枠の札の並び（入りきらない分は縦にスクロール）
+        RectTransform view = UITheme.NewRect("Scroll", box);
+        UITheme.Stretch(view, 30f, 280f, 30f, 300f);
+        Image hit = view.gameObject.AddComponent<Image>();
+        hit.color = new Color(1f, 1f, 1f, 0f);
+        view.gameObject.AddComponent<RectMask2D>();
+        grid = UITheme.NewRect("Grid", view);
+        grid.anchorMin = new Vector2(0f, 1f); grid.anchorMax = new Vector2(1f, 1f);
+        grid.pivot = new Vector2(0.5f, 1f);
+        grid.anchoredPosition = Vector2.zero; grid.sizeDelta = Vector2.zero;
         GridLayoutGroup g = grid.gameObject.AddComponent<GridLayoutGroup>();
         g.cellSize = new Vector2(260f, 250f);
         g.spacing = new Vector2(20f, 20f);
+        g.padding = new RectOffset(0, 0, 6, 6);
         g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         g.constraintCount = 3;
         g.childAlignment = TextAnchor.UpperCenter;
+        ContentSizeFitter fit = grid.gameObject.AddComponent<ContentSizeFitter>();
+        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        ScrollRect sr = view.gameObject.AddComponent<ScrollRect>();
+        sr.viewport = view; sr.content = grid;
+        sr.horizontal = false; sr.vertical = true;
+        sr.movementType = ScrollRect.MovementType.Clamped;
+        sr.scrollSensitivity = 30f;
 
         info = UITheme.NewText(box, "", 28f, UITheme.Text, TextAlignmentOptions.Center, "Info");
         info.fontStyle = FontStyles.Bold;
@@ -92,9 +134,17 @@ public class SlotLevelDialog : MonoBehaviour
 
     void Refresh()
     {
-        for (int i = grid.childCount - 1; i >= 0; i--) Destroy(grid.GetChild(i).gameObject);
+        for (int i = grid.childCount - 1; i >= 0; i--)
+        {
+            GameObject old = grid.GetChild(i).gameObject;
+            old.SetActive(false);   // 消えるまでの間、並びの計算に入らないように
+            Destroy(old);
+        }
         cards.Clear();
+        for (int i = 0; i < 3; i++) UIArt.Tab(kindTabs[i], i == (int)kind);
+        how.text = $"ゴールドで「装備の枠」を育てる。枠に入れた物が 1レベルごとに {SlotLevels.Rate(kind) * 100f:0}% 強くなる。\n入れ替えても枠の力はそのまま。上限は章をクリアするごとに上がる（今 Lv{SlotLevels.Cap}）";
         int count = SlotLevels.SlotCount(kind);
+        selected = Mathf.Clamp(selected, 0, Mathf.Max(0, count - 1));
         int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
         for (int i = 0; i < count; i++)
         {
@@ -102,14 +152,11 @@ public class SlotLevelDialog : MonoBehaviour
             int lv = SlotLevels.Get(kind, i);
             object inSlot = SlotLevels.ItemIn(kind, i);
             bool sel = i == selected;
-            Image card = UITheme.NewPanel(grid, sel ? new Color(0.98f, 0.9f, 0.6f) : UITheme.PanelRaised, "Slot" + i, true);
+            // 札は今ある絵（選んでいる＝赤い縁の札、ほか＝クリーム色の札）
+            Image card = DetailKit.Tile(grid, sel ? DetailKit.TileStyle.Highlight : DetailKit.TileStyle.Cream, "Slot" + i);
+            card.raycastTarget = true;
             RectTransform cr = card.rectTransform;
             cards.Add(cr);
-            if (sel)
-            {
-                Outline o = card.gameObject.AddComponent<Outline>();
-                o.effectColor = UITheme.Gold; o.effectDistance = new Vector2(4f, -4f);
-            }
             TextMeshProUGUI head = UITheme.NewText(cr, $"枠{i + 1}", 30f, UITheme.Text, TextAlignmentOptions.Center, "Head");
             head.fontStyle = FontStyles.Bold;
             UITheme.PlaceTopStretch(head.rectTransform, 8f, 8f, 40f);

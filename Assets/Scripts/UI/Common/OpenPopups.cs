@@ -22,6 +22,7 @@ public static class OpenPopups
         foreach (BuildPanelUI p in Object.FindObjectsOfType<BuildPanelUI>(true))
             if (p != null && p.gameObject.activeSelf) p.gameObject.SetActive(false);
         DestroyNamed("BulkUpgradeDialog");
+        DestroyNamed("ItemFilterSheet");   // 一覧の絞り込みの紙（ItemSortBar）
         DestroyNamed("LongPressTip");
     }
 

@@ -26,29 +26,46 @@ public class ItemSortBar : MonoBehaviour
         Kind,     // ★ 2026-10-29 種類順（武器：近接・遠距離・守り・属性、スキル：攻撃・回復・補助、アクセサリ：効き目の系統。同じ物はまとめる）
     }
 
-    // 絞り込みの選び方。押すたびに順番に切り替わる
-    enum FilterMode
+    // ★ 2026-11-15 絞り込みを作り直した：押すたびに切り替わる札 2 つ（表示・種類）をやめ、
+    //   「絞り込み」を押すと条件の札の並ぶ紙が開く。札は何個でも選べる。
+    //   同じ行（距離・属性など）の中は「どれか」、違う行どうしは「全部」に合う物だけが並ぶ（例：血 かつ 近接 かつ 守り）。
+    //   選んだ条件は帯に札で並び、押すと 1 つずつ外せる。絵は今ある物（UI/Build の chip_on・chip_off、UI/Kit のボタンと札）を使う
+    struct Group
     {
-        All,        // 全部
-        Equipped,   // 装備中だけ
-        UR, SSR, SR, R, C,
+        public string name; public string[] options;
+        public Group(string name, params string[] options) { this.name = name; this.options = options; }
     }
+    static readonly string[] RarityNames = { "C", "R", "SR", "SSR", "UR" };   // getRarity の番号（0〜4）の順
+    const string TagEquipped = "装備中", TagFavorite = "お気に入り";
 
-    // ★ 2026-10-29：2段にした（上：並べ替え＋逆順、下：レア度などの絞り込み＋種類の絞り込み）
     const float BarHeight = 128f;
     const string PrefSort = "itemsort_mode", PrefReverse = "itemsort_reverse";
+    const string SheetName = "ItemFilterSheet";
 
     SortMode sortMode = SortMode.Acquired;
     bool reverse;   // ★ 2026-10-29 逆の順にする
-    FilterMode filterMode = FilterMode.All;
     System.Action onChanged;
 
     Button[] sortButtons = new Button[4];
-    Button filterButton, reverseButton, kindButton;
-    TextMeshProUGUI filterLabel, kindLabel;
+    Button filterButton, reverseButton, clearButton;
+    TextMeshProUGUI filterLabel, countLabel, emptyNote;
+    RectTransform activeRow;
+    RectTransform scrollArea;
     int lastCount;
-    System.Type lastType;   // 今並べている物の型（種類の絞り込みの選び方が変わる）
-    readonly Dictionary<System.Type, int> kindFilter = new Dictionary<System.Type, int>();
+    System.Type lastType;   // 今並べている物の型（絞り込みの行が変わる）
+    readonly Dictionary<System.Type, HashSet<string>> picked = new Dictionary<System.Type, HashSet<string>>();
+
+    // 開いている紙（条件の札の並び）
+    GameObject sheet;
+    Button sheetApply;
+    readonly List<(Button button, string option)> sheetChips = new List<(Button, string)>();
+
+    HashSet<string> Picked(System.Type t)
+    {
+        if (t == null) return null;
+        if (!picked.TryGetValue(t, out HashSet<string> set)) picked[t] = set = new HashSet<string>();
+        return set;
+    }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 一覧の上に帯を作る
@@ -97,6 +114,7 @@ public class ItemSortBar : MonoBehaviour
 
         ItemSortBar sortBar = bg.gameObject.AddComponent<ItemSortBar>();
         sortBar.onChanged = onChanged;
+        sortBar.scrollArea = scrollRect;
         sortBar.Build(bar);
         return sortBar;
     }
@@ -137,15 +155,53 @@ public class ItemSortBar : MonoBehaviour
             if (onChanged != null) onChanged();
         });
 
-        filterButton = NewButton(bar, "", 22f);
-        Span((RectTransform)filterButton.transform, 0f, 0.5f, 68f, 52f, 6f);
+        // 下の段：「絞り込み」・選んだ条件の札（横に流れる）・「全部消す」・件数
+        filterButton = KitButton(bar, "絞り込み", UITheme.PanelRaised, 24f);
+        Span((RectTransform)filterButton.transform, 0f, 0.25f, 68f, 54f, 4f);
         filterLabel = filterButton.GetComponentInChildren<TextMeshProUGUI>(true);
-        filterButton.onClick.AddListener(NextFilter);
+        filterButton.onClick.AddListener(OpenSheet);
 
-        kindButton = NewButton(bar, "", 22f);
-        Span((RectTransform)kindButton.transform, 0.5f, 1f, 68f, 52f, 6f);
-        kindLabel = kindButton.GetComponentInChildren<TextMeshProUGUI>(true);
-        kindButton.onClick.AddListener(NextKind);
+        RectTransform view = UITheme.NewRect("Active", bar);
+        Span(view, 0.25f, 0.66f, 68f, 54f, 4f);
+        Image hit = view.gameObject.AddComponent<Image>();
+        hit.color = new Color(1f, 1f, 1f, 0f);
+        hit.gameObject.AddComponent<PaperSkinned>();
+        view.gameObject.AddComponent<RectMask2D>();
+        activeRow = UITheme.NewRect("Row", view);
+        activeRow.anchorMin = new Vector2(0f, 0f); activeRow.anchorMax = new Vector2(0f, 1f);
+        activeRow.pivot = new Vector2(0f, 0.5f);
+        activeRow.offsetMin = activeRow.offsetMax = Vector2.zero;
+        HorizontalLayoutGroup h = activeRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.spacing = 6f; h.childAlignment = TextAnchor.MiddleLeft;
+        h.childControlWidth = true; h.childControlHeight = true;
+        h.childForceExpandWidth = false; h.childForceExpandHeight = true;
+        ContentSizeFitter fit = activeRow.gameObject.AddComponent<ContentSizeFitter>();
+        fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        ScrollRect sr = view.gameObject.AddComponent<ScrollRect>();
+        sr.viewport = view; sr.content = activeRow;
+        sr.horizontal = true; sr.vertical = false;
+        sr.movementType = ScrollRect.MovementType.Clamped;
+
+        clearButton = KitButton(bar, "全部消す", UITheme.PanelRaised, 20f);
+        Span((RectTransform)clearButton.transform, 0.66f, 0.82f, 68f, 54f, 2f);
+        clearButton.onClick.AddListener(ClearAll);
+
+        countLabel = UITheme.NewText(bar, "", 24f, UITheme.Text, TextAlignmentOptions.Center, "Count");
+        countLabel.fontStyle = FontStyles.Bold;
+        countLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        countLabel.enableAutoSizing = true; countLabel.fontSizeMin = 14f; countLabel.fontSizeMax = 24f;
+        Span((RectTransform)countLabel.transform, 0.82f, 1f, 68f, 54f, 2f);
+
+        // 条件に合う物が無い時の一言（一覧の場所に重ねる）
+        if (scrollArea != null)
+        {
+            emptyNote = UITheme.NewText(scrollArea.parent, "条件に合う物が無い", 30f, UITheme.SubText, TextAlignmentOptions.Center, "ItemSortEmpty");
+            RectTransform er = emptyNote.rectTransform;
+            er.anchorMin = scrollArea.anchorMin; er.anchorMax = scrollArea.anchorMax; er.pivot = scrollArea.pivot;
+            er.offsetMin = scrollArea.offsetMin; er.offsetMax = scrollArea.offsetMax;
+            emptyNote.raycastTarget = false;
+            emptyNote.gameObject.SetActive(false);
+        }
 
         RefreshButtons();
     }
@@ -160,29 +216,49 @@ public class ItemSortBar : MonoBehaviour
         rt.offsetMax = new Vector2(-(b >= 1f ? 12f : 0f) - pad, -top);
     }
 
+    // 並べ替えの札（選んでいる＝濃い木の札、ほか＝紙の札。UI/Build の chip_on・chip_off）
     Button NewButton(Transform parent, string text, float fontSize)
     {
-        Image bg = UITheme.NewPanel(parent, UITheme.PanelRaised, "Button", true);
-        bg.sprite = GeneratedSprites.RoundedRect;
-        bg.type = Image.Type.Sliced;
+        RectTransform rt = UITheme.NewRect("Button", parent);
+        Image bg = rt.gameObject.AddComponent<Image>();
         bg.gameObject.AddComponent<PaperSkinned>();   // 紙の塗り直しで形を変えられないように
-        TextMeshProUGUI label = UITheme.NewText(bg.rectTransform, text, fontSize,
+        TextMeshProUGUI label = UITheme.NewText(rt, text, fontSize,
             UITheme.Text, TextAlignmentOptions.Center, "Label");
         label.textWrappingMode = TextWrappingModes.NoWrap;
         label.enableAutoSizing = true; label.fontSizeMin = 16f; label.fontSizeMax = fontSize;
-        UITheme.Stretch(label.rectTransform, 6f, 0f, 6f, 0f);
+        UITheme.Stretch(label.rectTransform, 10f, 0f, 10f, 0f);
 
         Button button = bg.gameObject.AddComponent<Button>();
         button.targetGraphic = bg;
+        Style(button, false);
         return button;
     }
 
-    // 選んでいる札：濃い茶に白い文字。選んでいない札：紙の色に墨の文字
-    static void Style(Button b, bool on, Color onColor)
+    // ふつうのボタン（UI/Kit の btn_normal・btn_primary）
+    static Button KitButton(Transform parent, string text, Color color, float fontSize)
+    {
+        RectTransform rt = UITheme.NewRect("Button", parent);
+        rt.gameObject.AddComponent<Image>();
+        rt.gameObject.AddComponent<PaperSkinned>();
+        Button b = rt.gameObject.AddComponent<Button>();
+        TextMeshProUGUI t = UITheme.NewText(rt, text, fontSize, UITheme.Text, TextAlignmentOptions.Center, "Label");
+        UITheme.StyleButton(b, color, color == UITheme.Accent ? Color.white : UITheme.Text, fontSize, text);
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = fontSize;
+        return b;
+    }
+
+    // 選んでいる札：濃い木に明るい文字。選んでいない札：紙に墨の文字
+    static void Style(Button b, bool on)
     {
         if (b == null) return;
         Image img = b.targetGraphic as Image;
-        if (img != null) img.color = on ? onColor : UITheme.PanelRaised;
+        if (img != null && !UIArt.Skin(img, on ? "Build/chip_on" : "Build/chip_off"))
+        {
+            // 絵が無い時だけ、紙の札に色を掛ける
+            img.sprite = UITheme.SpriteFor(UITheme.PanelRaised); img.type = Image.Type.Sliced;
+            img.color = on ? UITheme.Line : UITheme.PanelRaised;
+        }
         ColorBlock c = b.colors;
         c.normalColor = c.selectedColor = Color.white;
         c.highlightedColor = new Color(1f, 0.97f, 0.9f);
@@ -201,29 +277,197 @@ public class ItemSortBar : MonoBehaviour
         if (onChanged != null) onChanged();
     }
 
-    void NextFilter()
+    // ━━━ 絞り込み（2026-11-15）━━━
+    void Toggle(string option)
     {
-        filterMode = (FilterMode)(((int)filterMode + 1) % 7);
-        RefreshButtons();
-        if (onChanged != null) onChanged();
+        HashSet<string> set = Picked(lastType);
+        if (set == null) return;
+        if (!set.Remove(option)) set.Add(option);
+        Sound.Play(Sound.UiTap);
+        Changed();
     }
 
-    void NextKind()
+    void ClearAll()
+    {
+        HashSet<string> set = Picked(lastType);
+        if (set == null || set.Count == 0) return;
+        set.Clear();
+        Sound.Play(Sound.UiTap);
+        Changed();
+    }
+
+    // 条件が変わった：一覧を並べ直してもらい（その中で件数が入る）、帯と紙の見た目を合わせる
+    void Changed()
+    {
+        if (onChanged != null) onChanged();   // 並べ直しの中で RefreshButtons が呼ばれる
+        else RefreshButtons();
+        RefreshSheet();
+    }
+
+    void OpenSheet()
     {
         if (lastType == null) return;
-        string[] options = KindOptions(lastType);
-        int now = kindFilter.TryGetValue(lastType, out int k) ? k : 0;
-        kindFilter[lastType] = (now + 1) % options.Length;
-        RefreshButtons();
-        if (onChanged != null) onChanged();
+        CloseSheet();
+        Canvas canvas = GetComponentInParent<Canvas>();
+        if (canvas == null) return;
+        Sound.Play(Sound.UiTap);
+        Transform root = canvas.rootCanvas.transform;
+
+        Image dim = UITheme.NewPanel(root, new Color(0.08f, 0.05f, 0.03f, 0.55f), SheetName, true);
+        dim.sprite = null; dim.type = Image.Type.Simple;
+        dim.gameObject.AddComponent<PaperSkinned>();
+        UITheme.Stretch(dim.rectTransform);
+        Button dimBtn = dim.gameObject.AddComponent<Button>();
+        dimBtn.transition = Selectable.Transition.None;
+        dimBtn.onClick.AddListener(CloseSheet);
+        sheet = dim.gameObject;
+
+        Group[] groups = GroupsFor(lastType);
+        const float rowH = 92f, headH = 96f, footH = 150f;
+        float height = headH + rowH * groups.Length + footH;
+
+        // 紙（UI/Kit の tile_parchment）を画面の下から出す
+        Image paper = DetailKit.Tile(dim.rectTransform, DetailKit.TileStyle.Parchment, "Paper");
+        paper.raycastTarget = true;
+        paper.gameObject.AddComponent<PaperSkinned>();
+        RectTransform pr = paper.rectTransform;
+        pr.anchorMin = new Vector2(0f, 0f); pr.anchorMax = new Vector2(1f, 0f);
+        pr.pivot = new Vector2(0.5f, 0f);
+        pr.offsetMin = new Vector2(16f, 0f); pr.offsetMax = new Vector2(-16f, 0f);
+        pr.anchoredPosition = new Vector2(0f, 24f);
+        pr.sizeDelta = new Vector2(pr.sizeDelta.x, height);
+        Button eat = paper.gameObject.AddComponent<Button>();   // 紙の中を押しても閉じない
+        eat.transition = Selectable.Transition.None;
+
+        TextMeshProUGUI title = UITheme.NewText(pr, $"絞り込み（{TypeName(lastType)}）", 36f, UITheme.Text, TextAlignmentOptions.Center, "Title");
+        title.fontStyle = FontStyles.Bold;
+        UITheme.PlaceTopStretch(title.rectTransform, 30f, 22f, 52f);
+        TextMeshProUGUI how = UITheme.NewText(pr, "同じ行はどれか、違う行は全部に合う物が並ぶ", 20f, UITheme.SubText, TextAlignmentOptions.Center, "How");
+        UITheme.PlaceTopStretch(how.rectTransform, 30f, 70f, 26f);
+
+        sheetChips.Clear();
+        HashSet<string> set = Picked(lastType);
+        for (int gi = 0; gi < groups.Length; gi++)
+        {
+            Group g = groups[gi];
+            float top = headH + rowH * gi;
+            TextMeshProUGUI gl = UITheme.NewText(pr, g.name, 26f, UITheme.SubText, TextAlignmentOptions.MidlineLeft, "Group_" + g.name);
+            gl.fontStyle = FontStyles.Bold;
+            RectTransform glr = gl.rectTransform;
+            glr.anchorMin = glr.anchorMax = new Vector2(0f, 1f); glr.pivot = new Vector2(0f, 1f);
+            glr.anchoredPosition = new Vector2(36f, -top); glr.sizeDelta = new Vector2(130f, rowH - 12f);
+
+            RectTransform row = UITheme.NewRect("Chips_" + g.name, pr);
+            row.anchorMin = new Vector2(0f, 1f); row.anchorMax = new Vector2(1f, 1f); row.pivot = new Vector2(0.5f, 1f);
+            row.offsetMin = new Vector2(170f, 0f); row.offsetMax = new Vector2(-30f, 0f);
+            row.anchoredPosition = new Vector2(row.anchoredPosition.x, -top);
+            row.sizeDelta = new Vector2(row.sizeDelta.x, rowH - 12f);
+            HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 10f; h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = true; h.childControlHeight = true;
+            h.childForceExpandWidth = false; h.childForceExpandHeight = true;
+
+            foreach (string option in g.options)
+            {
+                string opt = option;
+                Button chip = Chip(row, opt, 28f, IconFor(opt));
+                chip.onClick.AddListener(() => Toggle(opt));
+                Style(chip, set.Contains(opt));
+                sheetChips.Add((chip, opt));
+            }
+        }
+
+        Button clear = KitButton(pr, "全部消す", UITheme.PanelRaised, 28f);
+        PlaceFoot((RectTransform)clear.transform, 0.04f, 0.36f);
+        clear.onClick.AddListener(ClearAll);
+        sheetApply = KitButton(pr, "", UITheme.Accent, 30f);
+        PlaceFoot((RectTransform)sheetApply.transform, 0.40f, 0.96f);
+        sheetApply.onClick.AddListener(() => { Sound.Play(Sound.UiTap); CloseSheet(); });
+        RefreshSheet();
     }
+
+    static void PlaceFoot(RectTransform rt, float a, float b)
+    {
+        rt.anchorMin = new Vector2(a, 0f); rt.anchorMax = new Vector2(b, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        rt.anchoredPosition = new Vector2(0f, 34f);
+        rt.sizeDelta = new Vector2(0f, 92f);
+    }
+
+    void CloseSheet()
+    {
+        if (sheet != null) Destroy(sheet);
+        sheet = null; sheetApply = null;
+        sheetChips.Clear();
+    }
+
+    void OnDisable() { CloseSheet(); }
+
+    void RefreshSheet()
+    {
+        if (sheet == null) return;
+        HashSet<string> set = Picked(lastType);
+        foreach ((Button button, string option) in sheetChips)
+            if (button != null) Style(button, set != null && set.Contains(option));
+        if (sheetApply != null)
+        {
+            TextMeshProUGUI t = sheetApply.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (t != null) t.text = lastCount > 0 ? $"{lastCount}件を見る" : "条件に合う物が無い";
+        }
+    }
+
+    // 条件の札（幅は文字に合わせる。印の絵がある物は左に付ける）
+    Button Chip(Transform parent, string text, float fontSize, Sprite icon = null)
+    {
+        Button b = NewButton(parent, text, fontSize);
+        TextMeshProUGUI t = b.GetComponentInChildren<TextMeshProUGUI>(true);
+        t.enableAutoSizing = false; t.fontSize = fontSize;
+        float left = 18f;
+        if (icon != null)
+        {
+            Image ic = UIArt.Icon(b.transform, icon);
+            RectTransform ir = ic.rectTransform;
+            ir.anchorMin = ir.anchorMax = new Vector2(0f, 0.5f); ir.pivot = new Vector2(0f, 0.5f);
+            float size = fontSize * 1.5f;
+            ir.anchoredPosition = new Vector2(12f, 0f); ir.sizeDelta = new Vector2(size, size);
+            left = 12f + size + 6f;
+        }
+        UITheme.Stretch(t.rectTransform, left, 0f, 18f, 0f);
+        LayoutElement le = b.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = le.minWidth = Mathf.Max(96f, t.GetPreferredValues(text).x + left + 18f);
+        return b;
+    }
+
+    // 条件の印（UI/Types の今ある絵。無い物は文字だけ）
+    static Sprite IconFor(string option)
+    {
+        switch (option)
+        {
+            case "近接": return UIArt.Get("Types/type_melee");
+            case "遠距離": return UIArt.Get("Types/type_ranged");
+            case "物理": return UIArt.Get("Types/type_physical");
+            case "魔法": return UIArt.Get("Types/type_magic");
+            case "血": return UIArt.Get("Types/type_blood");
+            case "攻撃": return UIArt.Get("Types/type_attack");
+            case "守り": return UIArt.Get("Types/type_defense");
+            case "回復": return UIArt.Get("Types/stat_heal");
+            case "選んで使う": return UIArt.Get("Types/type_manual");
+            case "自動": return UIArt.Get("Types/type_auto");
+            case TagFavorite: return UIArt.Get("Icons/icon_star_on");
+            default: return null;
+        }
+    }
+
+    static string TypeName(System.Type t) =>
+        t == typeof(InventoryItem) ? "武器" : t == typeof(SkillInventoryItem) ? "スキル" : t == typeof(AccessoryInventoryItem) ? "アクセサリ" : "";
 
     void RefreshButtons()
     {
         SortMode[] modes = { SortMode.Acquired, SortMode.Rarity, SortMode.Level, SortMode.Kind };
 
         for (int i = 0; i < sortButtons.Length; i++)
-            Style(sortButtons[i], modes[i] == sortMode, UITheme.Line);
+            Style(sortButtons[i], modes[i] == sortMode);
 
         // 逆順：今の向きを文字で見せる（入手順は「新しい順／古い順」、ほかは「高い順／低い順」）
         if (reverseButton != null)
@@ -233,30 +477,50 @@ public class ItemSortBar : MonoBehaviour
                 rl.text = sortMode == SortMode.Acquired ? (reverse ? "新しい順" : "古い順")
                         : sortMode == SortMode.Kind ? (reverse ? "逆順" : "通常")
                         : (reverse ? "低い順" : "高い順");
-            Style(reverseButton, reverse, UITheme.Line);
+            Style(reverseButton, reverse);
         }
 
-        if (filterLabel != null)
-            filterLabel.text = $"表示：{FilterName(filterMode)}　<size=80%>{lastCount}件</size>";
-        Style(filterButton, filterMode != FilterMode.All, UITheme.Accent);
-
-        int kind = lastType != null && kindFilter.TryGetValue(lastType, out int kk) ? kk : 0;
-        string[] opts = lastType != null ? KindOptions(lastType) : new[] { "全部" };
-        if (kindLabel != null) kindLabel.text = $"種類：{opts[Mathf.Clamp(kind, 0, opts.Length - 1)]}";
-        if (kindButton != null)
+        // 絞り込み：選んだ条件を札で並べる（押すと外れる）
+        HashSet<string> set = Picked(lastType);
+        int n = set != null ? set.Count : 0;
+        if (filterLabel != null) filterLabel.text = n > 0 ? $"絞り込み {n}" : "絞り込み";
+        if (clearButton != null) clearButton.gameObject.SetActive(n > 0);
+        if (countLabel != null) countLabel.text = $"{TypeName(lastType)} {lastCount}件";
+        if (emptyNote != null) emptyNote.gameObject.SetActive(n > 0 && lastCount == 0);
+        if (activeRow != null)
         {
-            kindButton.gameObject.SetActive(opts.Length > 1);
-            Style(kindButton, kind != 0, UITheme.Accent);
+            for (int i = activeRow.childCount - 1; i >= 0; i--)
+            {
+                GameObject old = activeRow.GetChild(i).gameObject;
+                old.SetActive(false);
+                Destroy(old);
+            }
+            if (set != null && lastType != null)
+                foreach (Group g in GroupsFor(lastType))
+                    foreach (string option in g.options)
+                    {
+                        if (!set.Contains(option)) continue;
+                        string opt = option;
+                        Button chip = Chip(activeRow, opt + " ×", 22f);
+                        Style(chip, true);
+                        chip.onClick.AddListener(() => Toggle(opt));
+                    }
         }
     }
 
     // ━━━ 種類（2026-10-29）━━━
-    static string[] KindOptions(System.Type t)
+    // 絞り込みの行（同じ型の中で、札の名前は重ならないようにする）
+    static Group[] GroupsFor(System.Type t)
     {
-        if (t == typeof(InventoryItem)) return new[] { "全部", "近接", "遠距離", "攻撃", "守り", "物理", "魔法" };
-        if (t == typeof(SkillInventoryItem)) return new[] { "全部", "攻撃", "回復", "補助", "選んで使う", "自動", "常時" };
-        if (t == typeof(AccessoryInventoryItem)) return new[] { "全部", "攻撃", "守り", "スキル", "その他" };
-        return new[] { "全部" };
+        Group rarity = new Group("レア度", "UR", "SSR", "SR", "R", "C");
+        Group state = new Group("状態", TagEquipped, TagFavorite);
+        if (t == typeof(InventoryItem))
+            return new[] { new Group("距離", "近接", "遠距離"), new Group("属性", "物理", "魔法", "血"), new Group("役割", "攻撃", "守り"), rarity, state };
+        if (t == typeof(SkillInventoryItem))
+            return new[] { new Group("役割", "攻撃", "回復", "補助"), new Group("使い方", "選んで使う", "自動", "常時"), rarity, state };
+        if (t == typeof(AccessoryInventoryItem))
+            return new[] { new Group("系統", "攻撃", "守り", "スキル", "その他"), rarity, state };
+        return new[] { rarity, state };
     }
 
     // 種類の印（絞り込みで使う）と、種類順の並びの番号
@@ -269,7 +533,9 @@ public class ItemSortBar : MonoBehaviour
             bool melee = d.moveType == WeaponMoveType.Melee;
             bool guard = d.weaponType == WeaponType.Defense;
             bool magic = d.element == WeaponElement.Magic;
-            tags.Add(melee ? "近接" : "遠距離"); tags.Add(guard ? "守り" : "攻撃"); tags.Add(magic ? "魔法" : "物理");
+            tags.Add(melee ? "近接" : "遠距離"); tags.Add(guard ? "守り" : "攻撃");
+            tags.Add(d.element == WeaponElement.Blood ? "血" : magic ? "魔法" : "物理");
+            if (w.isFavorite) tags.Add(TagFavorite);
             order = (melee ? 0 : 1) * 4 + (guard ? 2 : 0) + (magic ? 1 : 0);
             name = d.weaponName;
         }
@@ -285,6 +551,7 @@ public class ItemSortBar : MonoBehaviour
             string cat = heal ? "回復" : attack ? "攻撃" : "補助";
             string use = sb != null && sb.IsPassive ? "常時" : sb != null && sb.IsAuto ? "自動" : "選んで使う";
             tags.Add(cat); tags.Add(use);
+            if (sk.isFavorite) tags.Add(TagFavorite);
             order = (attack ? 0 : heal ? 1 : 2) * 3 + (use == "選んで使う" ? 0 : use == "自動" ? 1 : 2);
             name = d.skillName;
         }
@@ -295,6 +562,7 @@ public class ItemSortBar : MonoBehaviour
                 ? lv.unlockedEffects[0].effectType : (AccessoryEffectType?)null;
             string cat = first == null ? "その他" : AccessoryGroup(first.Value);
             tags.Add(cat);
+            if (a.isFavorite) tags.Add(TagFavorite);
             order = System.Array.IndexOf(new[] { "攻撃", "守り", "スキル", "その他" }, cat) * 100 + (first != null ? (int)first.Value : 0);
             name = a.accessoryData.accessoryName;
         }
@@ -319,34 +587,6 @@ public class ItemSortBar : MonoBehaviour
         }
     }
 
-    static string FilterName(FilterMode mode)
-    {
-        switch (mode)
-        {
-            case FilterMode.Equipped: return "装備中";
-            case FilterMode.UR:  return "UR";
-            case FilterMode.SSR: return "SSR";
-            case FilterMode.SR:  return "SR";
-            case FilterMode.R:   return "R";
-            case FilterMode.C:   return "C";
-            default: return "全部";
-        }
-    }
-
-    // そのレア度だけを見たい時の番号。全部／装備中なら -1
-    static int FilterRarity(FilterMode mode)
-    {
-        switch (mode)
-        {
-            case FilterMode.UR:  return 4;
-            case FilterMode.SSR: return 3;
-            case FilterMode.SR:  return 2;
-            case FilterMode.R:   return 1;
-            case FilterMode.C:   return 0;
-            default: return -1;
-        }
-    }
-
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 一覧に並べ替えと絞り込みをかける
     //
@@ -364,22 +604,36 @@ public class ItemSortBar : MonoBehaviour
         if (source == null) return result;
 
         lastType = typeof(T);
-        string[] options = KindOptions(lastType);
-        int kindIdx = kindFilter.TryGetValue(lastType, out int ki) ? Mathf.Clamp(ki, 0, options.Length - 1) : 0;
-        string wantKind = kindIdx > 0 ? options[kindIdx] : null;
-
-        int wantRarity = FilterRarity(filterMode);
+        Group[] groups = GroupsFor(lastType);
+        HashSet<string> set = Picked(lastType);
         Dictionary<T, (int order, string name)> kinds = new Dictionary<T, (int, string)>();
         List<string> tags = new List<string>();
 
         foreach (T item in source)
         {
             if (item == null) continue;
-            if (filterMode == FilterMode.Equipped && !isEquipped(item)) continue;
-            if (wantRarity >= 0 && getRarity(item) != wantRarity) continue;
             tags.Clear();
             KindOf(item, tags, out int order, out string name);
-            if (wantKind != null && !tags.Contains(wantKind)) continue;
+            if (set.Count > 0)
+            {
+                int r = getRarity(item);
+                if (r >= 0 && r < RarityNames.Length) tags.Add(RarityNames[r]);
+                if (isEquipped(item)) tags.Add(TagEquipped);
+                // 行ごとに：その行で選んだ札が1つでもあれば、どれかに合っていること
+                bool ok = true;
+                foreach (Group g in groups)
+                {
+                    bool any = false, hit = false;
+                    foreach (string option in g.options)
+                    {
+                        if (!set.Contains(option)) continue;
+                        any = true;
+                        if (tags.Contains(option)) { hit = true; break; }
+                    }
+                    if (any && !hit) { ok = false; break; }
+                }
+                if (!ok) continue;
+            }
             kinds[item] = (order, name);
             result.Add(item);
         }

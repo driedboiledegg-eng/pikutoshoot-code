@@ -18,7 +18,10 @@ public static class SlotLevels
 
     public const int MaxLevel = 50;
     public const int LevelsPerChapter = 10;
-    public const int MaxSlots = 5;
+    // ★ 2026-11-15 枠の数の上限を 5 から外した（武器は亡者の市で 12 まで増える。6 つ目からが上げられなかった）
+    public const int MaxSlots = 12;        // 武器・アクセサリの枠の上限（WeaponSlotManager の枠の数と同じ）
+    public const int MinSkillSlots = 5;    // スキルの枠は、少なくともこの数だけ見せる
+    const int HardLimit = 32;              // セーブの列が壊れて伸びすぎないための止め
 
     static readonly float[] RatePerLevel = { 0.05f, 0.03f, 0.05f };   // Weapon, Skill, Accessory
     static readonly List<int>[] levels = { new List<int>(), new List<int>(), new List<int>() };
@@ -34,7 +37,7 @@ public static class SlotLevels
 
     public static void Set(Kind k, int slot, int level)
     {
-        if (slot < 0 || slot >= MaxSlots) return;
+        if (slot < 0 || slot >= HardLimit) return;
         List<int> l = levels[(int)k];
         while (l.Count <= slot) l.Add(1);
         l[slot] = Mathf.Clamp(level, 1, MaxLevel);
@@ -64,7 +67,14 @@ public static class SlotLevels
         {
             case Kind.Weapon: return Mathf.Clamp(GameManager.WeaponEquipSlots, 1, MaxSlots);
             case Kind.Accessory: return Mathf.Clamp(GameManager.Instance != null ? GameManager.Instance.maxAccessorySlots : 3, 1, MaxSlots);
-            default: return MaxSlots;   // スキルは数でなくコストで制限されるので、枠は5つ
+            default:
+            {
+                // スキルは数でなくコストで制限される。5つは必ず見せ、それより多く装備していればその数まで
+                int equipped = 0;
+                InventoryManager inv = InventoryManager.Instance;
+                if (inv != null) foreach (SkillInventoryItem s in inv.SkillInventory) if (s != null && s.isEquipped) equipped++;
+                return Mathf.Clamp(Mathf.Max(MinSkillSlots, equipped), 1, HardLimit);
+            }
         }
     }
 
@@ -148,6 +158,28 @@ public static class SlotLevels
         levels[0] = weapon != null ? new List<int>(weapon) : new List<int>();
         levels[1] = skill != null ? new List<int>(skill) : new List<int>();
         levels[2] = accessory != null ? new List<int>(accessory) : new List<int>();
+    }
+
+    // 今のゴールドで上げられる枠があるか（強化タブの「上げられる」の印）
+    public static bool AnyCanLevelUp(Kind k)
+    {
+        int n = SlotCount(k);
+        for (int i = 0; i < n; i++) if (CanLevelUp(k, i, out _)) return true;
+        return false;
+    }
+
+    // いちばん安く上げられる枠の費用（全部が上限なら -1）
+    public static int CheapestCost(Kind k)
+    {
+        int best = -1, n = SlotCount(k);
+        for (int i = 0; i < n; i++)
+        {
+            int lv = Get(k, i);
+            if (lv >= Cap) continue;
+            int c = Cost(lv);
+            if (best < 0 || c < best) best = c;
+        }
+        return best;
     }
 
     public static void Clear() { foreach (List<int> l in levels) l.Clear(); }

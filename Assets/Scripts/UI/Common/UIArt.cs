@@ -62,6 +62,22 @@ public static class UIArt
         if (label != null) label.color = selected ? UITheme.DarkText : UITheme.SubText;
     }
 
+    // 面に絵を貼る（9スライス）。絵が無ければ何もしない（false）
+    public static bool Skin(Image img, string path, float ppuMul = 1f)
+    {
+        Sprite s = img != null ? Get(path) : null;
+        if (s == null) return false;
+        img.sprite = s;
+        img.type = Image.Type.Sliced;
+        img.pixelsPerUnitMultiplier = ppuMul;
+        img.color = Color.white;
+        return true;
+    }
+
+    // 武器・スキル・アクセサリの印（タブなど。今ある絵の流用）
+    public static Sprite KindIcon(int kind) =>
+        Get(kind == 0 ? "Types/type_attack" : kind == 1 ? "Types/type_magic" : "Gems/gem_sync");
+
     // 絵1枚を子として置く（アイコンなど）
     public static Image Icon(Transform parent, Sprite sprite, string name = "Icon")
     {

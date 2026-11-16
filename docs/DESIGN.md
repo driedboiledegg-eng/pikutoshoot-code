@@ -299,6 +299,7 @@ L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・�
 - [x] チュートリアル全体の作り直し（2026-11-15）：紫の説明カードをやめ、指・短いヒント・自動で消える知らせだけに。0 章の「止める」は 3 回、プロローグ 6 文、機能が開く時の案内、亡者のメダル・亡者の市への呼び替え（`Chapter0Tutorial`・`FeatureGuide`・`BattleNotices`・`TutorialWorldRect`。テスト項目その248〜250）
 - [x] 1 章の文章を入れる（2026-11-15。`docs/CHAPTER1_STORY_TEXT_PROMPT.md`）：ボス 3 人の本名・所属・二つ名・タップ詳細の言葉・倒れる時の一言、図鑑のメモ（1 章の共通のメモ `Memo_C1_Villager`・`Memo_C1_Animal` を新しく作った）、「装備：…」は記録へ、呼び名「半魔族の獣使い」、武器・スキルの説明は「ひとこと＋改行＋効果」（`StoryText.ItemText` で説明の中の `[n:…]` を黒塗り）。入れ直しは `python3 Tools/story/apply_chapter1_texts.py`。TEST_CHECKLIST その251
 - [x] 8 面の聖職者ルチアを別の敵に分ける（2026-11-15）：プレハブ `聖職者_礼拝堂`（聖職者の写し）＋ `Profile_ChapelCleric`、8 面の「村長と聖職者」の波だけ差し替え。`EnemyTuning`・`Chapter1StagesMenu`・`Chapter1SkillsMenu`・`EnemyPartsMenu` も対応。格 B（中ボス）・登場の演出あり（`enemyClass: 2`・`entranceCinematic: 1`。HP・防御は聖職者と同じ）
+- [x] 強化の画面の見直し（2026-11-15。図は `docs/mockups/upgrade_ui_prototype.html`。絵は今ある物の使い回し）：上のタブは選んでいる物を大きく濃く（`UpgradePanelUI.StyleTabs`）、絞り込みは複数の条件を選ぶ紙に（`ItemSortBar`。同じ組は「どれか」・組どうしは「全部」）、下の帯は 枠のレベルアップ（大・赤・次の費用と「上げられる」）＞ まとめて強化（中・数）＞ 分解（小）、枠のレベルアップは 6 枠目から先も上げられる（`SlotLevels.MaxSlots` 5 → 12・札は縦に流せる・種類の切り替え）。テスト項目その252
 - [ ] 1 章の文章の残り（開発者の返事待ち）：タップ詳細の「村長」は印を外した（2026-11-15。ほかの言葉と同じ速さで開く。「約束」「村長」だけをさらに早く開く仕組みは無い）、ルチアの記録（装備）の文
 - [x] 枠のレベルを装備の画面にも出す（2026-11-12。テスト項目その161）
 - [x] スキル・アクセサリの詳細の「Lvで付く」などの表示を「突破」に揃える（2026-11-12）

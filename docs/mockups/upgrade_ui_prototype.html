@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>強化画面の試作</title>
+<style>
+:root{--paper:#ecd9a8;--paper2:#f5e7c0;--raised:#e2cc96;--line:#7a5a3a;--ink:#3a2a1a;--sub:#7b6648;--gold:#e0a82e;--gold2:#f6d77a;--red:#c0392b;--purple:#4a1f7a;--wood:#6b3f1f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#1d1410;font-family:"Hiragino Sans","Yu Gothic",sans-serif;color:var(--ink);display:flex;justify-content:center}
+#phone{width:100%;max-width:430px;height:100vh;max-height:930px;background:var(--paper);display:flex;flex-direction:column;position:relative;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.top{display:flex;gap:6px;padding:8px;background:var(--raised);border-bottom:2px solid var(--line);font-size:11px}
+.top div{flex:1;background:var(--paper2);border-radius:6px;padding:4px 8px}.top b{display:block;font-size:14px}
+.tabs{display:flex;align-items:flex-end;gap:6px;padding:8px 10px 0}
+.tab{flex:1;padding:6px 0;border-radius:10px 10px 0 0;background:var(--raised);color:var(--sub);font-size:13px;opacity:.75;border:2px solid transparent;border-bottom:0}
+.tab.on{flex:1.5;padding:11px 0;background:var(--wood);color:#fff;font-weight:700;font-size:17px;opacity:1;border-color:var(--line)}
+.tab i{font-style:normal;margin-right:4px}
+.bench{margin:0 10px;border:3px solid var(--wood);border-top-width:5px;background:var(--paper2);height:150px;display:flex;align-items:center;justify-content:center;gap:16px;border-radius:0 0 8px 8px}
+.slotbox{width:86px;height:112px;border-radius:8px;background:var(--purple);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center;border:2px dashed #cdb8f0;padding:6px}
+.mat{width:48px;height:48px;border-radius:6px;background:var(--purple);border:2px dashed #cdb8f0}
+.sort{padding:8px 10px 4px;display:flex;gap:4px;align-items:center;font-size:12px}
+.sort span{color:var(--sub);width:30px}
+.sort button{flex:1;padding:7px 0;border-radius:8px;background:var(--raised)}
+.sort button.on{background:var(--line);color:#fff;font-weight:700}
+.filt{padding:2px 10px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;min-height:40px}
+.fbtn{padding:7px 12px;border-radius:8px;background:var(--raised);font-weight:700}
+.fbtn.on{background:var(--gold);}
+.chip{padding:5px 8px;border-radius:14px;background:var(--line);color:#fff}
+.clear{background:none;color:var(--red);text-decoration:underline;padding:4px}
+.count{margin-left:auto;color:var(--sub)}
+.list{flex:1;overflow-y:auto;padding:4px 10px 10px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-content:start}
+.card{background:var(--paper2);border:3px solid var(--wood);border-radius:6px;height:92px;position:relative;font-size:11px;text-align:center;padding-top:6px}
+.card .ic{font-size:30px;line-height:44px}.card .lv{position:absolute;left:3px;top:2px;font-size:9px;background:#0005;color:#fff;border-radius:6px;padding:0 4px}
+.card .tg{position:absolute;right:2px;top:2px;font-size:9px;color:var(--sub)}
+.card.eq{border-color:var(--gold)}
+.none{grid-column:1/-1;text-align:center;color:var(--sub);padding:30px 0}
+.tool{display:flex;gap:6px;padding:8px 10px;border-top:2px solid var(--line);background:var(--raised);align-items:stretch}
+.big{flex:2.2;border-radius:10px;padding:8px 6px;background:linear-gradient(var(--gold2),var(--gold));border:3px solid #8a5a10;box-shadow:0 3px 0 #8a5a10;position:relative}
+.big b{display:block;font-size:17px}.big small{font-size:11px}
+.mid{flex:1.3;border-radius:10px;background:var(--paper2);border:2px solid var(--line);font-size:13px;font-weight:700;position:relative}
+.sml{flex:.8;border-radius:10px;background:none;border:1px solid var(--sub);color:var(--sub);font-size:11px}
+.sml.on{background:#f3a59b;color:var(--ink);border-color:var(--red)}
+.badge{position:absolute;right:-4px;top:-6px;background:var(--red);color:#fff;border-radius:10px;font-size:11px;padding:1px 6px;font-weight:700}
+.nav{display:flex;background:var(--wood);color:#f5e7c0;font-size:11px}.nav div{flex:1;text-align:center;padding:8px 0}.nav .on{background:var(--gold);color:var(--ink);font-weight:700}
+.dim{position:absolute;inset:0;background:#0009;display:none;align-items:flex-end;z-index:5}.dim.show{display:flex}
+.sheet{background:var(--paper);width:100%;border-radius:14px 14px 0 0;padding:14px;max-height:82%;display:flex;flex-direction:column}
+.sheet h3{margin:0 0 4px;font-size:17px}.sheet p{margin:0 0 8px;font-size:11px;color:var(--sub)}
+.grp{margin:6px 0}.grp h4{margin:0 0 4px;font-size:12px;color:var(--sub)}
+.grp div{display:flex;flex-wrap:wrap;gap:6px}
+.opt{padding:9px 14px;border-radius:8px;background:var(--raised);font-size:14px}
+.opt.on{background:var(--line);color:#fff;font-weight:700}
+.row{display:flex;gap:8px;margin-top:10px}.row button{flex:1;padding:12px;border-radius:10px;background:var(--raised);font-weight:700}
+.row .go{flex:2;background:var(--gold)}
+.center{align-items:center;justify-content:center}
+.dlg{background:var(--paper);width:92%;border-radius:12px;padding:12px;max-height:88%;display:flex;flex-direction:column}
+.dtabs{display:flex;gap:4px;margin:6px 0}.dtabs button{flex:1;padding:8px 0;border-radius:8px;background:var(--raised);font-size:13px}.dtabs .on{background:var(--wood);color:#fff;font-weight:700}
+.slots{overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px}
+.sl{background:var(--paper2);border:3px solid var(--raised);border-radius:8px;padding:6px 2px;text-align:center;font-size:11px}
+.sl.on{border-color:var(--gold);background:#fbeab0}.sl b{display:block;font-size:13px}.sl .ic{font-size:26px}.sl em{font-style:normal;color:#2e7d32;font-weight:700}
+.info{font-size:13px;font-weight:700;text-align:center;margin-top:8px}
+.note{position:absolute;left:6px;top:46px;font-size:10px;background:#fff9;border-radius:4px;padding:1px 5px;color:var(--sub)}
+</style></head><body>
+<div id="phone">
+ <div class="top"><div>ゴールド<b id="gold"></b></div><div>スキルのかけら<b>0</b></div><div>亡者のメダル<b>18</b></div></div>
+ <div class="tabs" id="tabs"></div>
+ <div class="bench"><div><div style="font-size:10px;text-align:center;color:var(--sub)">材料</div><div class="mat"></div></div><div class="slotbox" id="benchText"></div><div style="font-size:26px">➜</div><div class="slotbox" style="background:none;border-color:var(--purple);color:var(--sub)">強化の後</div></div>
+ <div class="sort"><span>並び</span><button class="on">入手順</button><button>レア度</button><button>レベル</button><button>種類</button><button>新しい順</button></div>
+ <div class="filt" id="filt"></div>
+ <div class="list" id="list"></div>
+ <div class="tool">
+  <button class="big" onclick="openSlots()"><b>枠のレベルアップ</b><small id="bigSub"></small><span class="badge" id="bigBadge">上げられる</span></button>
+  <button class="mid" onclick="alert('まとめて強化の画面（今のまま）')">まとめて<br>強化<span class="badge">3</span></button>
+  <button class="sml" id="dec" onclick="this.classList.toggle('on');this.innerHTML=this.classList.contains('on')?'分解<br>ON':'分解'">分解</button>
+ </div>
+ <div class="nav"><div>売買</div><div>実績</div><div>討伐</div><div class="on">強化</div><div>図鑑</div></div>
+
+ <div class="dim" id="fdim" onclick="if(event.target==this)closeF()"><div class="sheet"><h3>絞り込み</h3><p>同じ行の中は「どれか」、行どうしは「全部に合う物」。いくつでも選べる</p><div id="groups" style="overflow-y:auto"></div>
+  <div class="row"><button onclick="clearF()">全部消す</button><button class="go" onclick="closeF()" id="fgo"></button></div></div></div>
+
+ <div class="dim center" id="sdim" onclick="if(event.target==this)closeS()"><div class="dlg"><h3 style="margin:0;text-align:center">枠のレベルアップ</h3>
+  <div class="dtabs" id="dtabs"></div><p id="how" style="font-size:11px;color:var(--sub);margin:0 0 4px;text-align:center"></p>
+  <div class="slots" id="slots"></div><div class="info" id="info"></div>
+  <div class="row"><button onclick="closeS()">閉じる</button><button class="go" id="lvbtn" onclick="lvup()"></button></div></div></div>
+</div>
+<script>
+const KINDS=[{n:'武器',full:'武器',i:'⚔'},{n:'スキル',full:'スキル',i:'✦'},{n:'アクセサリ',full:'アクセサリ',i:'💍'}];
+const GROUPS=[
+ [['距離',['近接','遠距離']],['属性',['物理','魔法','血']],['役割',['攻撃','守り']],['レア度',['UR','SSR','SR','R','C']],['状態',['装備中','お気に入り']]],
+ [['役割',['攻撃','回復','補助']],['使い方',['選んで使う','自動','常時']],['レア度',['UR','SSR','SR','R','C']],['状態',['装備中','お気に入り']]],
+ [['系統',['攻撃','守り','スキル','その他']],['レア度',['UR','SSR','SR','R','C']],['状態',['装備中','お気に入り']]]];
+const W=(n,ic,d,a,r,ra,st=[])=>({n,ic,t:{距離:[d],属性:[a],役割:[r],レア度:[ra],状態:st}});
+const S=(n,ic,r,u,ra,st=[])=>({n,ic,t:{役割:[r],使い方:[u],レア度:[ra],状態:st}});
+const A=(n,ic,k,ra,st=[])=>({n,ic,t:{系統:[k],レア度:[ra],状態:st}});
+const ITEMS=[[
+ W('板盾','🛡','近接','物理','守り','C',['装備中']),W('板盾','🛡','近接','物理','守り','C'),W('鍬','⛏','近接','物理','攻撃','C'),W('鍬','⛏','近接','物理','攻撃','C'),
+ W('草刈り鎌','🌙','近接','物理','攻撃','C',['装備中']),W('草刈り鎌','🌙','近接','物理','攻撃','C'),W('粗末な槍','🗡','近接','物理','攻撃','C'),W('木の枝','🌿','近接','魔法','攻撃','C'),
+ W('狩人の弓','🏹','遠距離','物理','攻撃','R'),W('投石紐','🪨','遠距離','物理','攻撃','C'),W('獣使いの本','📕','遠距離','魔法','攻撃','SR',['お気に入り']),W('潮の槍','🔱','遠距離','魔法','攻撃','SR'),
+ W('血の盾','🩸','近接','血','守り','SR',['お気に入り']),W('血の大鎌','🩸','近接','血','攻撃','SSR'),W('血の弓','🩸','遠距離','血','攻撃','SR'),W('血の小盾','🩸','近接','血','守り','R'),
+ W('祈りの杖','✨','遠距離','魔法','守り','R'),W('鉄の盾','🛡','近接','物理','守り','R'),W('魔導の盾','🔮','近接','魔法','守り','SR'),W('村長の剣','⚔','近接','物理','攻撃','SSR')],[
+ S('幻猪の突進','🐗','攻撃','選んで使う','R',['装備中']),S('黒羽の群れ','🐦','攻撃','自動','R'),S('荒熊の怒り','🐻','補助','常時','SR'),S('祈りの灯','🕯','回復','自動','R',['装備中']),
+ S('星降り','🌠','攻撃','選んで使う','SR',['お気に入り']),S('遠吠え','🌕','補助','選んで使う','R'),S('脱兎','🐇','補助','自動','C'),S('化かし','🦊','補助','選んで使う','R')],[
+ A('革の腕輪','📿','守り','C',['装備中']),A('狩人の指輪','💍','攻撃','R'),A('祈りの首飾り','📿','スキル','R'),A('獣の牙','🦷','攻撃','SR',['お気に入り']),A('幸運の石','🪨','その他','C')]];
+let kind=0,gold=2700;const sel=[{},{},{}];
+const $=id=>document.getElementById(id);
+function match(it){const s=sel[kind];return Object.keys(s).every(g=>!s[g].length||s[g].some(v=>it.t[g].includes(v)))}
+function chosen(){const s=sel[kind];return Object.keys(s).flatMap(g=>s[g].map(v=>[g,v]))}
+function draw(){
+ $('gold').textContent=gold.toLocaleString();
+ $('tabs').innerHTML=KINDS.map((k,i)=>`<button class="tab ${i==kind?'on':''}" onclick="kind=${i};draw()"><i>${k.i}</i>${k.n}</button>`).join('');
+ $('benchText').textContent=`強化する${KINDS[kind].n}を下の一覧から選ぶ`;
+ const its=ITEMS[kind].filter(match),ch=chosen();
+ $('filt').innerHTML=`<button class="fbtn ${ch.length?'on':''}" onclick="openF()">絞り込み${ch.length?' '+ch.length:''}</button>`+ch.map(([g,v])=>`<button class="chip" onclick="tog('${g}','${v}')">${v} ×</button>`).join('')+(ch.length?`<button class="clear" onclick="clearF()">全部消す</button>`:'')+`<span class="count">${KINDS[kind].n} ${its.length}件</span>`;
+ $('list').innerHTML=its.length?its.map(it=>`<div class="card ${it.t.状態.includes('装備中')?'eq':''}"><span class="lv">Lv 1</span><span class="tg">${it.t.レア度[0]}${it.t.状態.includes('お気に入り')?'★':''}</span><div class="ic">${it.ic}</div>${it.n}</div>`).join(''):'<div class="none">条件に合う物が無い</div>';
+ $('groups').innerHTML=GROUPS[kind].map(([g,os])=>`<div class="grp"><h4>${g}</h4><div>${os.map(o=>`<button class="opt ${(sel[kind][g]||[]).includes(o)?'on':''}" onclick="tog('${g}','${o}')">${o}</button>`).join('')}</div></div>`).join('');
+ $('fgo').textContent=`${its.length}件を見る`;
+ const c=cheapest();$('bigSub').textContent=`入れた物が強くなる・次 ${c.toLocaleString()} G`;$('bigBadge').style.display=gold>=c?'':'none';
+ drawSlots();
+}
+function tog(g,v){const s=sel[kind];s[g]=s[g]||[];const i=s[g].indexOf(v);i<0?s[g].push(v):s[g].splice(i,1);draw()}
+function clearF(){sel[kind]={};draw()}
+function openF(){$('fdim').classList.add('show')}function closeF(){$('fdim').classList.remove('show')}
+// 枠
+const SL=[[3,3,2,1,1,1,1,1],[2,1,1,1,1,1],[2,1,1,1]],RATE=[5,3,5],CAP=10;let sk=0,ss=0;
+const NAMES=[['板盾','草刈り鎌','狩人の弓','血の盾','村長の剣','（空き）','（空き）','（空き）'],['幻猪の突進','祈りの灯','（空き）','（空き）','（空き）','（空き）'],['革の腕輪','（空き）','（空き）','（空き）']];
+const cost=lv=>Math.max(10,Math.round(100*Math.pow(1.2,lv-1)/10)*10);
+function cheapest(){return Math.min(...SL.flat().filter(l=>l<CAP).map(cost))}
+function openSlots(){sk=kind;ss=0;$('sdim').classList.add('show');drawSlots()}function closeS(){$('sdim').classList.remove('show')}
+function drawSlots(){
+ $('dtabs').innerHTML=KINDS.map((k,i)=>`<button class="${i==sk?'on':''}" onclick="sk=${i};ss=0;drawSlots()">${k.n}</button>`).join('');
+ $('how').textContent=`枠に入れた物が 1レベルごとに ${RATE[sk]}% 強くなる。入れ替えても枠の力はそのまま（上限 Lv${CAP}）`;
+ $('slots').innerHTML=SL[sk].map((lv,i)=>`<button class="sl ${i==ss?'on':''}" onclick="ss=${i};drawSlots()"><b>枠${i+1}</b><div class="ic">${NAMES[sk][i]=='（空き）'?'▫':KINDS[sk].i}</div>${NAMES[sk][i]}<br><b>Lv${lv} <em>+${(lv-1)*RATE[sk]}%</em></b></button>`).join('');
+ const lv=SL[sk][ss],c=cost(lv),ok=gold>=c&&lv<CAP;
+ $('info').innerHTML=lv>=CAP?`枠${ss+1} Lv${lv}　今の上限`:`枠${ss+1}　Lv${lv} → Lv${lv+1}　<span style="color:${gold>=c?'inherit':'var(--red)'}">${c.toLocaleString()} G</span>（所持 ${gold.toLocaleString()}）`;
+ $('lvbtn').textContent=ok?`レベルアップ（${c.toLocaleString()} G）`:(lv>=CAP?'上限':'ゴールドが足りない');$('lvbtn').disabled=!ok;$('lvbtn').style.opacity=ok?1:.5;
+}
+function lvup(){const c=cost(SL[sk][ss]);if(gold<c)return;gold-=c;SL[sk][ss]++;draw()}
+draw();
+</script></body></html>
