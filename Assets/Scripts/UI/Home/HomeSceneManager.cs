@@ -78,7 +78,7 @@ public class HomeSceneManager : MonoBehaviour
     {
         FeatureUnlock.Feature? f = FeatureOf(tab);
         if (f == null || FeatureUnlock.IsOpen(f.Value)) return true;
-        // ★ 2026-11-15 亡者の市のボタンは売買タブの中にある。亡者の市が先に開いたら（初めて負けた時）、売買タブも開ける
+        // ★ 2026-11-15 亡者の市のボタンは売買タブの中にある。亡者の市が先に開いていたら（前の決まりのセーブ）、売買タブも開ける
         return tab == HomeTab.Shop && FeatureUnlock.IsOpen(FeatureUnlock.Feature.DeathShop);
     }
 

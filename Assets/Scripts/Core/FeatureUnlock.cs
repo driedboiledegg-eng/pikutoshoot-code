@@ -5,8 +5,10 @@ using UnityEngine;
 //     図鑑        ：1章1ステージ（砂浜）をクリア
 //     強化        ：1章3ステージ（けもの道）をクリア（2026-11-15 「初めて負けた時」は外した）
 //     ショップ    ：1章4ステージ（村の大門）をクリア
-//     亡者の市    ：初めて負けた時だけ（亡者のメダルを20枚もらう。2026-11-15 ステージのクリアでは開かない）
-//                   前の決まり（1章5ステージをクリア）でもう開いていたセーブは、開いたままにする（deathshop_rule_v2）
+//     亡者の市    ：1章12ステージ（獣のねぐら）をクリア（＝1章クリア。2026-11-17。知らせだけ）
+//                   前の決まり（初めて負けた時に開く）でもう開いていたセーブは、開いたまま（open_DeathShop の印が残っている）
+//     初めて負けた時：亡者の市は開かない・メダルも渡さない。武器の枠のレベルアップを案内する（FeatureGuide）。
+//                   強化がまだ開いていなければ、その時に開ける（2026-11-17）
 //     実績        ：1章12ステージ（獣のねぐら）をクリア
 //     限界突破    ：1章12ステージ（獣のねぐら）をクリア（＝2章から。2026-11-09）。案内は、同じ物を初めて2つ持った時（FeatureGuide）
 //   名前：プレイヤーに見える文は「亡者の市」「亡者のメダル」。コードの中の名前（DeathShop・deathCoins）は変えない
@@ -17,7 +19,6 @@ public static class FeatureUnlock
 {
     public enum Feature { Encyclopedia, Strengthen, Shop, DeathShop, Achievement, LimitBreak }
 
-    public const int FirstDefeatCoins = 20;
     const string FirstDefeatFlag = "first_defeat";
     const string InitFlag = "feature_unlock_init";
 
@@ -29,7 +30,6 @@ public static class FeatureUnlock
             case Feature.Encyclopedia: return 0;
             case Feature.Strengthen: return 2;
             case Feature.Shop: return 3;
-            case Feature.DeathShop: return 4;
             default: return 11;
         }
     }
@@ -58,20 +58,9 @@ public static class FeatureUnlock
         return null;
     }
 
-    const string DeathShopRuleFlag = "deathshop_rule_v2";
-
     public static bool IsOpen(Feature f)
     {
         if (StoryProgress.HasFlag("open_" + f)) return true;
-        if (f == Feature.DeathShop)
-        {
-            // 負けるまで開かない。前の決まりでもう開いていたセーブだけ、1回確かめて開いたままにする
-            if (StoryProgress.HasFlag(DeathShopRuleFlag)) return false;
-            StoryProgress.SetFlag(DeathShopRuleFlag);
-            StageData old = OpenStage(f);
-            if (old != null && StageProgress.IsCleared(old)) { Open(f); return true; }
-            return false;
-        }
         StageData s = OpenStage(f);
         return s == null || StageProgress.IsCleared(s);   // 1章のデータが無い時は開いておく
     }
@@ -87,7 +76,7 @@ public static class FeatureUnlock
     // まだ開いていない時に出す言葉
     public static string LockedMessage(Feature f)
     {
-        StageData s = f == Feature.DeathShop ? null : OpenStage(f);
+        StageData s = OpenStage(f);
         return s != null ? $"{Name(f)}は、1章「{s.stageName}」をクリアすると使えるようになる" : $"{Name(f)}は、まだ使えない";
     }
 
@@ -104,21 +93,16 @@ public static class FeatureUnlock
     public static void MarkOpenAnnounced()
     {
         StoryProgress.SetFlag(InitFlag);
-        // デバッグで1章を進めた時は、亡者の市も開けておく（負けなくても確かめられるように）
-        StageData ds = OpenStage(Feature.DeathShop);
-        if (ds != null && StageProgress.IsCleared(ds)) Open(Feature.DeathShop);
         foreach (Feature f in System.Enum.GetValues(typeof(Feature)))
             if (IsOpen(f)) MarkAnnounced(f);
     }
 
     public static bool FirstDefeatDone => StoryProgress.HasFlag(FirstDefeatFlag);
 
-    // 負けた時（ResultManager）。初めて負けた時は、亡者の市を開き、亡者のメダルを渡す。渡す枚数を返す
-    public static int OnDefeat(StageData stage)
+    // 負けた時（ResultManager）。初めて負けた印を付ける（ホームに戻ると FeatureGuide が武器の枠のレベルアップを案内する）
+    public static void OnDefeat(StageData stage)
     {
-        if (Chapter0.Contains(stage) || FirstDefeatDone) return 0;
+        if (Chapter0.Contains(stage) || FirstDefeatDone) return;
         StoryProgress.SetFlag(FirstDefeatFlag);
-        Open(Feature.DeathShop);
-        return FirstDefeatCoins;
     }
 }

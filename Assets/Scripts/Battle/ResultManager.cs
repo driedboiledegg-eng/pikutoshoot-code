@@ -420,11 +420,11 @@ public class ResultManager : MonoBehaviour
 
         isCleared = false;
         deathCoinsEarned = 0;
-        // ★ 2026-10-29 記録と、初めて負けた時の死神コイン（FeatureUnlock）
+        // ★ 2026-10-29 記録と、初めて負けた印（FeatureUnlock。2026-11-17 亡者のメダルは渡さない）
         if (GameManager.Instance != null)
         {
             StageStats.OnDefeat(GameManager.Instance.currentStageData);
-            deathCoinsEarned = FeatureUnlock.OnDefeat(GameManager.Instance.currentStageData);
+            FeatureUnlock.OnDefeat(GameManager.Instance.currentStageData);
         }
         ShowResult();
     }
@@ -462,7 +462,7 @@ public class ResultManager : MonoBehaviour
 
         // 死神コイン表示
         if (deathCoinRewardText != null)
-            deathCoinRewardText.text = $" {deathCoinsEarned}";   // ★ 2026-10-29 初めて負けた時は死神コインがもらえる
+            deathCoinRewardText.text = $" {deathCoinsEarned}";
 
         // ドロップ品を表示
         RefreshDropList();
@@ -531,7 +531,7 @@ public class ResultManager : MonoBehaviour
 
         // ★ 2026-10-28：ゴールド・死神コインも一覧のカードで見せる（先頭に）。何も無い時の文字は出さない
         AddCurrencyCard("Icons/icon_gold", goldEarned, "ゴールド");
-        AddCurrencyCard("Icons/icon_deathcoin", deathCoinsEarned, "亡者のメダル");   // ★ 2026-10-29 負けた時も（初めて負けた時の20枚）
+        AddCurrencyCard("Icons/icon_deathcoin", deathCoinsEarned, "亡者のメダル");
 
         foreach (WeaponData item in droppedItems)
         {
