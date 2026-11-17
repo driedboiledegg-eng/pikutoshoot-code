@@ -41,3 +41,12 @@ for r in rows:
     need=r[8]*cnt; have=r[9]*other(c); rem=max(1,need/have); lv=round(1+(rem-1)/0.05)
     n=r[4]
     print('%d|%d|×%.2f|×%.1f|×%.1f|×%.2f|Lv%d|%d|%d|%d|%d|Lv%.1f|Lv%.1f'%(c,n,cnt,need,have,rem,lv,cum(lv)*n,cum(lv,1.15)*n,cum(lv,1.1)*n,r[13],lvl_for_cost(r[13]*0.6/n),lvl_for_cost(r[13]*0.6/n,1.1)))
+print()
+# ━━ 章ごとの目標難易度（docs/GROWTH_REVERSE_CALC.md §7。2026-11-17）━━
+#   「その章のボスを、この本数・この枠のレベルでぎりぎりクリアできる」ように敵を合わせる。上限は目標 +2
+target={1:2,2:4,3:6,4:8,5:10,6:12,7:14,8:16,9:18,10:21,11:24,12:27}
+print('章|本数|目標の枠Lv|上限|要る強さ|本数×章強化×枠Lv|その他に要る倍率|全枠の費用 1.2|1.15|1.1|累計G')
+for r in rows:
+    c=r[0]; cnt=1.0 if c<=3 else 1.1**(c-3); n=r[4]; L=target[c]
+    need=r[8]*cnt; base=r[9]*(1+0.05*(L-1))
+    print('%d|%d|Lv%d|Lv%d|×%.1f|×%.1f|×%.2f|%d|%d|%d|%d'%(c,n,L,L+2,need,base,need/base,cum(L)*n,cum(L,1.15)*n,cum(L,1.1)*n,r[13]))
