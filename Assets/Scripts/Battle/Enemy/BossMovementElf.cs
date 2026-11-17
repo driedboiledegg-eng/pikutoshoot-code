@@ -9,13 +9,13 @@ using System.Collections.Generic;
 //     ・遠めの間合いを保って横に歩きながら撃つ（Hold は BossMovement と同じ）
 //     ・近づかれた／HP を leapHpStep ぶん削られた → 大きく横へ跳んで位置を変え、着地してすぐ重い矢を 1 本。
 //       着地の後 leapRecover 秒は動かない（ここが叩く隙）。HP 半分で跳ぶ間隔が短くなる
-//   Shelter（樹の巫女）：
-//     ・相棒（守り人）が居る間は、いつも「プレイヤー → 守り人 → 巫女」の一直線になる所（守り人の後ろ）へ回り込む
-//     ・守り人が倒れたら、間合いを保って下がりながら撃つ（Hold）
-//   Bulwark（守り人）：
-//     ・相棒（巫女）とプレイヤーの間に立ち、ゆっくり詰める
-//     ・slamInterval ごとに、ためて大きく踏み込んで薙ぎ払う → slamStagger 秒その場でふらつく（叩く隙）。
-//       ための間にすくませると取りやめる
+//   Shelter（樹の巫女）★ 2026-11-16 作り直し（前は守り人の後ろに隠れて、魔導書の射程の外に居た）：
+//     ・魔導書の射程の内側（holdRange）まで出て来て、そこでゆっくり左右にゆらゆら動きながら撃つ
+//       （swayWidth の幅を swayPeriod 秒で 1 往復）。守り人が倒れても同じ
+//   Bulwark（守り人）★ 2026-11-16 作り直し（近接と中距離を繰り返す）：
+//     ・ふだんは巫女の前（巫女からプレイヤーの方へ guardFront）に立つ＝中距離
+//     ・slamInterval ごとに、ためて → ぐっと踏み込んで（slamDashSpeed）薙ぎ払う → slamStagger 秒ふらつく（叩く隙）
+//       → すっと巫女の前へ戻る（slamReturnSpeed）。ための間にすくませると取りやめる
 //     ・巫女が倒れると怒る（歩きと踏み込みが速くなり、赤い光をまとう）
 //   Phantom（エルフの王子の分身）：
 //     ・遠めの間合いを保って横に歩き、blinkInterval ごとに光になって消え、別の場所に現れてすぐ撃つ。
@@ -55,6 +55,14 @@ public partial class BossMovement
     public string partnerName = "";
     [Tooltip("相棒の後ろに、この距離だけ離れて隠れる（Shelter）")]
     public float shelterBehind = 1.6f;
+    [Tooltip("左右にゆらゆら動く幅（片側）と、1 往復の秒数（Shelter）")]
+    public float swayWidth = 1.1f;
+    public float swayPeriod = 6f;
+    [Tooltip("相棒の前に立つ距離（相棒からプレイヤーの方へ。Bulwark）")]
+    public float guardFront = 1.3f;
+    [Tooltip("踏み込む速さ・戻る速さ（1 秒に進む距離。Bulwark）")]
+    public float slamDashSpeed = 8f;
+    public float slamReturnSpeed = 5.5f;
     [Tooltip("踏み込んで薙ぎ払う間隔（秒。Bulwark）")]
     public float slamInterval = 6f;
     public float slamWindup = 0.9f;
@@ -70,6 +78,7 @@ public partial class BossMovement
     float leapTimer, leapHp, blinkTimer, slamTimer;
     EnemyController partner;
     bool partnerSeen, enraged, alone;
+    float swayTime;
 
     // true を返したら、このフレームの動きはここで済んだ。false なら BossMovement の Hold が続きを動かす
     bool ElfTick(Vector3 target)
@@ -102,15 +111,23 @@ public partial class BossMovement
             case Pattern.Shelter:
             {
                 EnemyController p = Partner();
-                if (p == null)
+                if (p == null && partnerSeen && !alone) { alone = true; if (visual != null) visual.Flash(0.2f); }
+                // 射程の内側（holdRange。Start で武器の射程に収めてある）まで出て、そこで左右にゆらゆら動く
+                Vector3 dir = dist > 0.001f ? to / dist : Vector3.down;
+                Vector3 pos = transform.position;
+                float speed = enemy.MoveSpeedNow;
+                if (dist > holdRange + holdSlack) pos += dir * speed * 2.2f * dt;          // 射程の外に居る間は早足で入る
+                else if (dist < holdRange - holdSlack) pos -= dir * speed * 0.8f * dt;
+                if (dist <= holdRange + holdSlack + 0.6f && swayPeriod > 0.1f)
                 {
-                    if (partnerSeen && !alone) { alone = true; if (visual != null) visual.Flash(0.2f); }
-                    return false;   // 1 人になったら、間合いを保って下がりながら撃つ
+                    swayTime += dt;
+                    float w = Mathf.PI * 2f / swayPeriod;
+                    Vector3 side = new Vector3(-dir.y, dir.x, 0f);
+                    pos += side * (swayWidth * w * Mathf.Cos(swayTime * w)) * dt;   // 位置が sin で揺れる速さ
                 }
-                Vector3 w = p.transform.position;
-                Vector3 away = w - target; away.z = 0f;
-                if (away.sqrMagnitude < 0.0001f) away = Vector3.up;
-                StepToward(ClampToView(w + away.normalized * shelterBehind), enemy.MoveSpeedNow * 1.3f * dt);
+                Vector3 clamped = ClampToView(pos);
+                if ((clamped - pos).sqrMagnitude > 0.0001f) swayTime += swayPeriod * 0.5f * dt * 4f;   // 端に当たったら、早めに折り返す
+                transform.position = clamped;
                 return true;
             }
 
@@ -129,17 +146,31 @@ public partial class BossMovement
                 }
                 slamTimer -= dt;
                 if (slamTimer <= 0f && dist <= holdRange + 3f) { StartCoroutine(Slam()); return true; }
-                // 相棒とプレイヤーを結ぶ線の上を、プレイヤーへ詰める
-                Vector3 line = p != null ? p.transform.position - target : -to; line.z = 0f;
-                if (line.sqrMagnitude < 0.0001f) line = -to;
+                if (p != null)
+                {
+                    // 巫女の前（巫女からプレイヤーの方へ guardFront）に立つ。巫女のゆらゆらに付いて行ける速さで
+                    StepToward(GuardSpot(p, target), Mathf.Max(enemy.MoveSpeedNow * 2.5f, 1.6f) * dt);
+                    return true;
+                }
+                // 巫女が居ない：プレイヤーへ詰める
+                Vector3 line = -to;
                 if (line.sqrMagnitude < 0.0001f) line = Vector3.up;
                 float want = Mathf.Max(holdRange, dist - enemy.MoveSpeedNow * dt);
-                if (p != null) want = Mathf.Max(holdRange, Mathf.Min(want, line.magnitude - 1.0f));   // 相棒より前に立つ
                 StepToward(ClampToView(target + line.normalized * want), enemy.MoveSpeedNow * 1.25f * dt);
                 return true;
             }
         }
         return false;
+    }
+
+    // 守り人が立つ所：巫女からプレイヤーの方へ guardFront（プレイヤーに近すぎる時は 1.5 まで）
+    Vector3 GuardSpot(EnemyController maiden, Vector3 target)
+    {
+        Vector3 m = maiden.transform.position;
+        Vector3 d = target - m; d.z = 0f;
+        float len = d.magnitude;
+        if (len < 0.001f) return m;
+        return ClampToView(m + d / len * Mathf.Min(guardFront, Mathf.Max(0f, len - 1.5f)));
     }
 
     void StepToward(Vector3 dest, float maxStep)
@@ -309,6 +340,8 @@ public partial class BossMovement
         Transform victim = standIn != null ? standIn : PlayerTransform;
         float reach = melee != null ? Mathf.Max(0.8f, melee.attackRange * 0.85f) : 1.3f;
         float dist = float.MaxValue;
+        SpriteRenderer dashBody = visual != null ? visual.MainBody : null;
+        float dashGhost = 0f;
         t = 0f;
         while (t < 1.0f && victim != null)
         {
@@ -317,7 +350,9 @@ public partial class BossMovement
             Vector3 to = victim.position - transform.position; to.z = 0f;
             dist = to.magnitude;
             if (dist <= reach) break;
-            transform.position += to.normalized * enemy.MoveSpeedNow * slamSpeedMul * Time.deltaTime;
+            transform.position += to.normalized * Mathf.Min(dist - reach * 0.9f, Mathf.Max(enemy.MoveSpeedNow * slamSpeedMul, slamDashSpeed) * Time.deltaTime);
+            dashGhost -= Time.deltaTime;
+            if (dashGhost <= 0f && dashBody != null) { dashGhost = 0.05f; SkillFx.Afterimage(dashBody, 0.45f, 0.22f, glow); }
             t += Time.deltaTime;
             yield return null;
         }
@@ -333,6 +368,24 @@ public partial class BossMovement
         while (t < slamStagger)
         {
             if (Dead) { busy = false; yield break; }
+            t += Time.deltaTime;
+            yield return null;
+        }
+        // ★ 2026-11-16 すっと巫女の前へ戻る（巫女が居る間だけ。すくんだらそこで止まる）
+        EnemyController maiden = Partner();
+        t = 0f;
+        while (maiden != null && !maiden.IsDeadNow && t < 1.2f)
+        {
+            if (Dead) { busy = false; yield break; }
+            if (StunnedNow) break;
+            Transform pl = PlayerTransform;
+            if (pl == null) break;
+            Vector3 spot = GuardSpot(maiden, pl.position);
+            Vector3 d = spot - transform.position; d.z = 0f;
+            if (d.magnitude < 0.08f) break;
+            StepToward(spot, slamReturnSpeed * Time.deltaTime);
+            dashGhost -= Time.deltaTime;
+            if (dashGhost <= 0f && dashBody != null) { dashGhost = 0.07f; SkillFx.Afterimage(dashBody, 0.3f, 0.18f, new Color(0.7f, 1f, 0.75f, 0.5f)); }
             t += Time.deltaTime;
             yield return null;
         }

@@ -84,24 +84,25 @@ public static class BossMoves
                 e.bossMove = b;
                 break;
             }
-            case "樹の巫女":   // 樹上の里：守り人の後ろに隠れる。守り人が倒れたら下がりながら撃つ
+            case "樹の巫女":   // 樹上の里：魔導書の射程の内側まで出て、ゆっくり左右にゆらゆら動きながら撃つ（2026-11-16）
             {
                 BossMovement b = e.gameObject.AddComponent<BossMovement>();
                 b.pattern = BossMovement.Pattern.Shelter;
-                b.partnerName = "守り人"; b.shelterBehind = 1.6f;
-                b.holdRange = 4.2f; b.holdSlack = 0.5f; b.strafeSpeed = 0.5f;
+                b.partnerName = "守り人"; b.swayWidth = 1.1f; b.swayPeriod = 6f;
+                b.holdRange = 4.2f; b.holdSlack = 0.4f; b.strafeSpeed = 0f;
                 b.lungeInterval = 0f; b.phase2Hp = 0f;
                 e.bossMove = b;
                 break;
             }
-            case "守り人":   // 樹上の里：巫女とプレイヤーの間に立って詰め、ためて踏み込んで薙ぎ払う。巫女が倒れると怒る
+            case "守り人":   // 樹上の里：巫女の前に立ち、ためて → ぐっと踏み込んで薙ぎ払い → すっと巫女の前へ戻る。巫女が倒れると怒る（2026-11-16）
             {
                 BossMovement b = e.gameObject.AddComponent<BossMovement>();
                 b.pattern = BossMovement.Pattern.Bulwark;
                 b.partnerName = "樹の巫女";
                 b.holdRange = 2.0f; b.strafeSpeed = 0f;
                 b.lungeInterval = 0f; b.phase2Hp = 0f;
-                b.slamInterval = 6f; b.slamWindup = 0.9f; b.slamSpeedMul = 3f; b.slamDamageRate = 1.6f; b.slamStagger = 1.2f;
+                b.slamInterval = 5f; b.slamWindup = 0.9f; b.slamSpeedMul = 3f; b.slamDamageRate = 1.6f; b.slamStagger = 1.0f;
+                b.guardFront = 1.3f; b.slamDashSpeed = 8f; b.slamReturnSpeed = 5.5f;
                 b.enrageSpeed = 1.35f; b.enrageIntervalRate = 0.6f;
                 b.phase2Aura = new Color(1f, 0.35f, 0.2f, 0.45f);   // 怒った後は赤い光をまとう
                 e.bossMove = b;

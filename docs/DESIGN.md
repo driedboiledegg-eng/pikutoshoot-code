@@ -324,6 +324,7 @@ L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・�
 - [x] 3章のスキルの作り直し §11 総掛かりの号令（2026-11-16）：AllOutChargeSkill を作り直し（手動。全部の武器＋分身の幻影が 1 回ずつ・狙いを散らす＝1 体 2 本まで／余りは中ボス・ボス。×1.0/1.15/1.15/1.3/1.3・Lv3 突き抜け・Lv5 もう 1 回。構え → 角笛 → 布陣 → 静寂 → 突撃 → 勝鬨。CT は終わってから。敵の王は角笛の溜め約 1.8 秒＝仲間に印と金の線 → 仲間の武器が 1 つずつ＋王の斧。防げない・すくむと取りやめ・座っている間は使わない）。WeaponBase.AllOutFire(comet・pierce・last)・WeaponProjectile.extraPierce・PhantomWeapon.IsSplitImage・EnemyMeleeWeapon/EnemyWeapon.AllOutDamage。Chapter3SkillsMenu の Same/Mp/Up を削除。TEST_CHECKLIST その273
 - [x] 3章のスキルの作り直し §12 重さの確かめ方（PERFORMANCE に 3章の場面）・§13 文書（CHAPTER3_PLAN・MASTER_PLAN・Tools/roles と ROLES.xlsx・SKILL_ASSETS_NEEDED の 3章・SKILL_ENGRAVING_PLAN・BOSS_LIST・UI_SPEC。2026-11-16。テスト項目その274）。実機での重さの確認は開発者
 - [x] 3章の難しさ見直し（2026-11-16。`docs/CHAPTER3_BALANCE_REVIEW.md` の A 案）：HP の倍率 5.3 → 6.5・ボスの元の HP（親方 300・名工 270・王 560）・防御の倍率（`StageData.enemyDefenseScale` 1.2 → 1.5。置物には掛けない）・地鳴りの上限 ×2.5・焼き入れ（3 秒に 3 回・4 割以上）。MASTER_PLAN の表は 4章より先を +1.0（セットアップのメニューはその章を作る時）。TEST_CHECKLIST その275
+- [x] 2章 8面の 2 人組の動きを直した（2026-11-16。`BossMovementElf`・`BossMoves`）：巫女は魔導書の射程の内側へ出て、ゆっくり左右にゆらゆら（幅 1.1・6 秒で 1 往復）。守り人は巫女の前に立ち、5 秒ごとに踏み込んで薙ぎ払い → ふらつき 1.0 秒 → 巫女の前へ戻る。TEST_CHECKLIST その276
 - [ ] 1 章の文章の残り（開発者の返事待ち）：タップ詳細の「村長」は印を外した（2026-11-15。ほかの言葉と同じ速さで開く。「約束」「村長」だけをさらに早く開く仕組みは無い）、ルチアの記録（装備）の文
 - [x] 枠のレベルを装備の画面にも出す（2026-11-12。テスト項目その161）
 - [x] スキル・アクセサリの詳細の「Lvで付く」などの表示を「突破」に揃える（2026-11-12）
