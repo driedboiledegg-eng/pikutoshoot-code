@@ -5,10 +5,12 @@ using UnityEngine;
 // ★ 装備の枠のレベル（2026-11-09。docs/DESIGN.md「強化の分け直し」）
 //   ゴールドは武器ではなく「装備の枠」に注ぐ。枠に入れた物が、枠のレベル分だけ強くなる。
 //   武器を入れ替えても育てた力はそのまま使えるので、ビルドを気楽に試せる。
-//     武器の枠　　：その枠の武器の基礎攻撃力 ×（1＋0.05×(Lv−1)）【仮】
+//     武器の枠　　：その枠の武器の基礎攻撃力 ×（1＋0.03×(Lv−1)）【仮】（★ 2026-11-17 0.05 → 0.03。Lv50 まで使う代わりに 1 レベルを軽くした）
 //     スキルの枠　：威力・回復 ×（1＋0.03×(Lv−1)）【仮】
 //     アクセサリ　：攻撃・防御・HPの加算 ×（1＋0.05×(Lv−1)）【仮】（特殊効果は変えない）
-//   費用：300×1.2^(Lv−1) G（10単位）【仮】（★ 2026-11-15 ゴールドが余るので 100 → 300。Lv1→10 で 1 枠 約 6,240 G）。上限：10×(クリアした章＋1)、最大 Lv50【仮】
+//   費用：300×1.2^(Lv−1) G（10単位）【仮】（★ 2026-11-15 ゴールドが余るので 100 → 300。Lv1→10 で 1 枠 約 6,240 G）。
+//   上限：4×(クリアした章＋1)＋2、最大 Lv50【仮】（★ 2026-11-17 1 章 Lv6 … 12 章 Lv50。章の目標 4×章−2 に 4 の余裕。docs/GROWTH_REVERSE_CALC.md §7）
+//         前の決まり（10×）で上限より上まで上げていた枠は、そのレベルのまま使える（それ以上は上がらない）
 //   枠の順番＝装備の並び（武器は持ち物の並びで装備中の物、スキルは装備した順、アクセサリは持ち物の並び）
 //   セーブ：SaveData.slotLevelsWeapon / Skill / Accessory（SaveManager が GetLists / Restore を呼ぶ）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -17,13 +19,14 @@ public static class SlotLevels
     public enum Kind { Weapon, Skill, Accessory }
 
     public const int MaxLevel = 50;
-    public const int LevelsPerChapter = 10;
+    public const int LevelsPerChapter = 4;   // 章を 1 つクリアするごとに上限が上がる数
+    public const int CapMargin = 2;          // 1 章の上限＝4＋2＝6（目標 Lv2 に 4 の余裕）
     // ★ 2026-11-15 枠の数の上限を 5 から外した（武器は亡者の市で 12 まで増える。6 つ目からが上げられなかった）
     public const int MaxSlots = 12;        // 武器・アクセサリの枠の上限（WeaponSlotManager の枠の数と同じ）
     public const int MinSkillSlots = 5;    // スキルの枠は、少なくともこの数だけ見せる
     const int HardLimit = 32;              // セーブの列が壊れて伸びすぎないための止め
 
-    static readonly float[] RatePerLevel = { 0.05f, 0.03f, 0.05f };   // Weapon, Skill, Accessory
+    static readonly float[] RatePerLevel = { 0.03f, 0.03f, 0.05f };   // Weapon, Skill, Accessory（★ 2026-11-17 武器 0.05 → 0.03）
     static readonly List<int>[] levels = { new List<int>(), new List<int>(), new List<int>() };
 
     public static string Name(Kind k) => k == Kind.Weapon ? "武器" : k == Kind.Skill ? "スキル" : "アクセサリ";
@@ -49,7 +52,7 @@ public static class SlotLevels
     public static float Rate(Kind k) => RatePerLevel[(int)k];
 
     // 今の上限（クリアした章で上がる）
-    public static int Cap => Mathf.Min(MaxLevel, LevelsPerChapter * (StoryProgress.ClearedChapters + 1));
+    public static int Cap => Mathf.Min(MaxLevel, LevelsPerChapter * (StoryProgress.ClearedChapters + 1) + CapMargin);
 
     // 次のレベルに上げる費用（level → level+1）
     public const float BaseCost = 300f;   // ★ 2026-11-15 100 → 300（ゴールドがかなり余っていた）

@@ -5,6 +5,7 @@ coin={1:5,2:6,3:7,4:8,5:9,6:10,7:11,8:12,9:13,10:14,11:15,12:20}
 # weapon slots at END of chapter c (plan): shop buys + achievement
 shop_buy={3:1,6:1,9:1}      # chapter in which the shop slot is expected to be bought
 ach={1:1,4:1,7:1}          # chapter clear achievement gives a slot
+RATE=0.03   # 武器の枠 1 Lv ごとの攻撃（★ 2026-11-17 0.05 → 0.03。SlotLevels.RatePerLevel）
 def cum(L,g=1.2,b=300): return b*(g**(L-1)-1)/(g-1)
 # 0 章のチュートリアルで 3 本になる（HomeTutorial.Chapter0WeaponSlots）。最大 9 本
 slots=3; cg=0; cm_now=20; cm_new=20
@@ -16,13 +17,13 @@ for c in range(1,13):
     g=inc[str(c)]['gold']; cg+=g
     cm_now+=inc[str(c)]['medals']; cm_new+=coin[c]*inc[str(c)]['stages']
     cleared=c-1
-    cap=min(50,10*(cleared+1))
+    cap=min(50,4*(cleared+1)+2)   # SlotLevels.Cap
     bonus=1+0.04*cleared
     # needed level multiplier so that power keeps pace with boss-stage HP scale (relative to ch1 stage1: 2 weapons, lv1)
     need=hp[c][1]/1.2
     have=(mid/2)*bonus
     lvmul=need/have
-    lv=1+(lvmul-1)/0.05
+    lv=1+(lvmul-1)/RATE
     rows.append((c,hp[c][0],hp[c][1],start,mid,slots,cap,bonus,need,have,lvmul,lv,g,cg,cm_now,cm_new))
 print('章|HP倍率 1面→ボス|武器枠 始め→途中→終わり|枠Lv上限|章強化|必要な強さ|枠と章強化|残り(倍)|それを枠Lvだけで出すLv|章のG|累計G|累計メダル今|累計メダル案')
 for r in rows:
@@ -38,15 +39,15 @@ def lvl_for_cost(g,gr=1.2,b=300): return 1+math.log(g*(gr-1)/b+1)/math.log(gr)
 print('章|本数(章の中)|敵の数|必要|枠×章強化×その他|残り|要るLv|全枠の費用 1.2|1.15|1.1|累計G|6割で届くLv(1.2)|(1.1)')
 for r in rows:
     c=r[0]; cnt=1.0 if c<=3 else 1.1**(c-3)
-    need=r[8]*cnt; have=r[9]*other(c); rem=max(1,need/have); lv=round(1+(rem-1)/0.05)
+    need=r[8]*cnt; have=r[9]*other(c); rem=max(1,need/have); lv=round(1+(rem-1)/RATE)
     n=r[4]
     print('%d|%d|×%.2f|×%.1f|×%.1f|×%.2f|Lv%d|%d|%d|%d|%d|Lv%.1f|Lv%.1f'%(c,n,cnt,need,have,rem,lv,cum(lv)*n,cum(lv,1.15)*n,cum(lv,1.1)*n,r[13],lvl_for_cost(r[13]*0.6/n),lvl_for_cost(r[13]*0.6/n,1.1)))
 print()
 # ━━ 章ごとの目標難易度（docs/GROWTH_REVERSE_CALC.md §7。2026-11-17）━━
-#   「その章のボスを、この本数・この枠のレベルでぎりぎりクリアできる」ように敵を合わせる。上限は目標 +2
-target={1:2,2:4,3:6,4:8,5:10,6:12,7:14,8:16,9:18,10:21,11:24,12:27}
-print('章|本数|目標の枠Lv|上限|要る強さ|本数×章強化×枠Lv|その他に要る倍率|全枠の費用 1.2|1.15|1.1|累計G')
+#   「その章のボスを、この本数・この枠のレベルでぎりぎりクリアできる」ように敵を合わせる。上限は目標 +4（12 章で Lv50）。目標＝4×章−2
+target={c:4*c-2 for c in range(1,13)}
+print('章|本数|目標の枠Lv|上限|枠Lvだけの攻撃|要る強さ|本数×章強化×枠Lv|その他に要る倍率|全枠の費用 1.2|1.15|1.1|累計G')
 for r in rows:
     c=r[0]; cnt=1.0 if c<=3 else 1.1**(c-3); n=r[4]; L=target[c]
-    need=r[8]*cnt; base=r[9]*(1+0.05*(L-1))
-    print('%d|%d|Lv%d|Lv%d|×%.1f|×%.1f|×%.2f|%d|%d|%d|%d'%(c,n,L,L+2,need,base,need/base,cum(L)*n,cum(L,1.15)*n,cum(L,1.1)*n,r[13]))
+    need=r[8]*cnt; base=r[9]*(1+RATE*(L-1))
+    print('%d|%d|Lv%d|Lv%d|×%.2f|×%.1f|×%.1f|×%.2f|%d|%d|%d|%d'%(c,n,L,r[6],1+RATE*(L-1),need,base,need/base,cum(L)*n,cum(L,1.15)*n,cum(L,1.1)*n,r[13]))
