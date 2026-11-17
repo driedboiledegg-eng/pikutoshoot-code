@@ -13,7 +13,9 @@ using System.Collections.Generic;
 //     ・魔導書の射程の内側（holdRange）まで出て来て、そこでゆっくり左右にゆらゆら動きながら撃つ
 //       （swayWidth の幅を swayPeriod 秒で 1 往復）。守り人が倒れても同じ
 //   Bulwark（守り人）★ 2026-11-16 作り直し（近接と中距離を繰り返す）：
-//     ・ふだんは巫女の前（巫女からプレイヤーの方へ guardFront）に立つ＝中距離
+//     ・ふだんは巫女の前あたり（巫女からプレイヤーの方へ guardFront）に居る＝中距離。
+//       巫女にぴったり付いては動かない：自分の立ち位置を決めて立ち、巫女の前から guardLoose より外れた時か、
+//       guardRepick 秒ごとに、少しずれた所へ歩いて立ち直す（前に居ることを意識しているくらい）
 //     ・slamInterval ごとに、ためて → ぐっと踏み込んで（slamDashSpeed）薙ぎ払う → slamStagger 秒ふらつく（叩く隙）
 //       → すっと巫女の前へ戻る（slamReturnSpeed）。ための間にすくませると取りやめる
 //     ・巫女が倒れると怒る（歩きと踏み込みが速くなり、赤い光をまとう）
@@ -63,6 +65,10 @@ public partial class BossMovement
     [Tooltip("踏み込む速さ・戻る速さ（1 秒に進む距離。Bulwark）")]
     public float slamDashSpeed = 8f;
     public float slamReturnSpeed = 5.5f;
+    [Tooltip("巫女の前からこの距離まで外れても動かない／立ち位置を決め直す間隔（秒）／立ち位置のずれ（横・前後）")]
+    public float guardLoose = 1.3f;
+    public Vector2 guardRepick = new Vector2(2.2f, 3.8f);
+    public Vector2 guardJitter = new Vector2(0.7f, 0.35f);
     [Tooltip("踏み込んで薙ぎ払う間隔（秒。Bulwark）")]
     public float slamInterval = 6f;
     public float slamWindup = 0.9f;
@@ -79,6 +85,7 @@ public partial class BossMovement
     EnemyController partner;
     bool partnerSeen, enraged, alone;
     float swayTime;
+    Vector3 guardPost; bool guardPostSet; float guardTimer;
 
     // true を返したら、このフレームの動きはここで済んだ。false なら BossMovement の Hold が続きを動かす
     bool ElfTick(Vector3 target)
@@ -148,8 +155,11 @@ public partial class BossMovement
                 if (slamTimer <= 0f && dist <= holdRange + 3f) { StartCoroutine(Slam()); return true; }
                 if (p != null)
                 {
-                    // 巫女の前（巫女からプレイヤーの方へ guardFront）に立つ。巫女のゆらゆらに付いて行ける速さで
-                    StepToward(GuardSpot(p, target), Mathf.Max(enemy.MoveSpeedNow * 2.5f, 1.6f) * dt);
+                    // 巫女の前あたりに居る。ぴったり付いては動かず、外れすぎた時と時々だけ立ち直す
+                    Vector3 spot = GuardSpot(p, target);
+                    guardTimer -= dt;
+                    if (!guardPostSet || guardTimer <= 0f || (guardPost - spot).magnitude > guardLoose) PickGuardPost(p, target);
+                    StepToward(guardPost, Mathf.Max(enemy.MoveSpeedNow * 1.8f, 1.0f) * dt);
                     return true;
                 }
                 // 巫女が居ない：プレイヤーへ詰める
@@ -171,6 +181,20 @@ public partial class BossMovement
         float len = d.magnitude;
         if (len < 0.001f) return m;
         return ClampToView(m + d / len * Mathf.Min(guardFront, Mathf.Max(0f, len - 1.5f)));
+    }
+
+    // 守り人の立ち位置を決め直す：巫女の前から、横・前後に少しずれた所
+    void PickGuardPost(EnemyController maiden, Vector3 target)
+    {
+        Vector3 spot = GuardSpot(maiden, target);
+        Vector3 d = target - maiden.transform.position; d.z = 0f;
+        Vector3 fwd = d.sqrMagnitude > 0.0001f ? d.normalized : Vector3.down;
+        Vector3 side = new Vector3(-fwd.y, fwd.x, 0f);
+        Vector3 post = spot + side * Random.Range(-guardJitter.x, guardJitter.x) + fwd * Random.Range(-guardJitter.y, guardJitter.y);
+        if ((post - target).magnitude < 1.5f) post = spot;   // プレイヤーに近すぎる所には立たない
+        guardPost = ClampToView(post);
+        guardPostSet = true;
+        guardTimer = Random.Range(guardRepick.x, guardRepick.y);
     }
 
     void StepToward(Vector3 dest, float maxStep)
@@ -373,6 +397,7 @@ public partial class BossMovement
         }
         // ★ 2026-11-16 すっと巫女の前へ戻る（巫女が居る間だけ。すくんだらそこで止まる）
         EnemyController maiden = Partner();
+        if (maiden != null && PlayerTransform != null) PickGuardPost(maiden, PlayerTransform.position);   // 戻る先も、巫女の前あたり
         t = 0f;
         while (maiden != null && !maiden.IsDeadNow && t < 1.2f)
         {
@@ -380,7 +405,7 @@ public partial class BossMovement
             if (StunnedNow) break;
             Transform pl = PlayerTransform;
             if (pl == null) break;
-            Vector3 spot = GuardSpot(maiden, pl.position);
+            Vector3 spot = guardPost;
             Vector3 d = spot - transform.position; d.z = 0f;
             if (d.magnitude < 0.08f) break;
             StepToward(spot, slamReturnSpeed * Time.deltaTime);

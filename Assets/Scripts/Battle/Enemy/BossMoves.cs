@@ -103,6 +103,7 @@ public static class BossMoves
                 b.lungeInterval = 0f; b.phase2Hp = 0f;
                 b.slamInterval = 5f; b.slamWindup = 0.9f; b.slamSpeedMul = 3f; b.slamDamageRate = 1.6f; b.slamStagger = 1.0f;
                 b.guardFront = 1.3f; b.slamDashSpeed = 8f; b.slamReturnSpeed = 5.5f;
+                b.guardLoose = 1.3f; b.guardRepick = new Vector2(2.2f, 3.8f); b.guardJitter = new Vector2(0.7f, 0.35f);   // 巫女にぴったり付かない
                 b.enrageSpeed = 1.35f; b.enrageIntervalRate = 0.6f;
                 b.phase2Aura = new Color(1f, 0.35f, 0.2f, 0.45f);   // 怒った後は赤い光をまとう
                 e.bossMove = b;
