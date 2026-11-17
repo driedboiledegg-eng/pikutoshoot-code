@@ -4,7 +4,7 @@ using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 3章：焼き入れ（鍛冶の名工。2026-11-16 作り直し：docs/CHAPTER3_SKILL_REDESIGN.md §9）自動・型A「固い敵に当たると、刃が焼き入れされる」
-//   発動：2 秒のうちに、武器の攻撃が 3 回、敵の防御に半分以上削られた時
+//   発動：3 秒のうちに、武器の攻撃が 3 回、敵の防御に 4 割以上削られた時（2026-11-16 ゆるめた。前は 2 秒・半分）
 //   効き目：焼き入れの間、武器の攻撃が敵の防御を無視（SkillStatus.PlayerPierce）。Lv3 からスキルも無視。CT は焼き入れが終わってから数える
 //   Lv：5/5/6/6/8 秒、MP 35/32/32/29/29、CT 26/26/25/25/24
 //   演出（鍛え直しの「炉と槌・赤〜白」と分けて「水と蒸気・青い鋼」）：
@@ -27,9 +27,9 @@ public class QuenchingSkill : AutoSkillBase
 
     [Header("=== 焼き入れ ===")]
     [Tooltip("発動：この秒数のうちに、武器の攻撃がこの回数、防御にこの割合以上削られた時")]
-    public float window = 2f;
+    public float window = 3f;
     public int hitsNeeded = 3;
-    public float cutRatio = 0.5f;
+    public float cutRatio = 0.4f;
     [Header("=== 敵（鍛冶の名工）===")]
     [Tooltip("仲間に効く半径・秒数・攻撃の倍率")]
     public float enemyRadius = 3.5f;
@@ -365,7 +365,7 @@ public class QuenchingSkill : AutoSkillBase
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
-        o.Add(("発動", $"{Sec(window)}のうちに、武器の攻撃が{hitsNeeded}回、敵の防御に半分以上削られた時"));
+        o.Add(("発動", $"{Sec(window)}のうちに、武器の攻撃が{hitsNeeded}回、敵の防御に{Mathf.RoundToInt(cutRatio * 10f)}割以上削られた時"));
         o.Add(("焼き入れ", $"{Sec(Seconds[I(level)])}の間、{(level >= 3 ? "武器とスキル" : "武器の攻撃")}が敵の防御を無視する"));
         o.Add(("CT", "焼き入れが終わってから"));
     }

@@ -394,7 +394,7 @@ public class GroundRumbleSkill : SkillBase
         int i = I(level);
         o.Add(("波", $"{Waves[i]}回（1回ずつ当たる）"));
         o.Add(("範囲", $"自分の周り 半径{RadiusByLv[i]:0.#}"));
-        o.Add(("揺れ", $"防御を無視・防御1につき +{Pct(perDefense)}"));
+        o.Add(("揺れ", $"防御を無視・防御1につき +{Pct(perDefense)}（{SkillEffects.DefenseBonusMax:0.#}倍まで）"));
         o.Add(("転倒", $"防御{heavyDefense:0}以上の敵が {Sec(knockdown)} すくむ"));
         if (level >= 3) o.Add(("大きな波", $"3つ目は 転倒 {Sec(bigKnockdown)}"));
     }

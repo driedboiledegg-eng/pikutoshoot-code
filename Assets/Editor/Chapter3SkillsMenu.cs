@@ -103,7 +103,7 @@ public static class Chapter3SkillsMenu
             enemies = new[] { "鉱山の親方" }, enemyCooldown = 12, firstUse = 5 },
         new Def { type = SkillType.Quenching, file = "Quenching", name = "焼き入れ", component = typeof(QuenchingSkill),
             description = "固い敵に武器が何度も止められると、ひとりでに刃を焼き入れする。焼き入れの間、武器の攻撃が敵の防御を無視する（敵が使うと、周りの仲間の攻撃がこちらの守りを通す）",
-            setup = s => { QuenchingSkill q = (QuenchingSkill)s; q.window = 2f; q.hitsNeeded = 3; q.cutRatio = 0.5f;
+            setup = s => { QuenchingSkill q = (QuenchingSkill)s; q.window = 3f; q.hitsNeeded = 3; q.cutRatio = 0.4f;
                            q.enemyRadius = 3.5f; q.enemySeconds = 6f; q.enemyPower = 1.15f; q.fire = Fire; },
             rarity = 2, cost = 12, cooldown = new float[] { 26, 26, 25, 25, 24 }, mp = new[] { 35, 32, 32, 29, 29 },
             enemies = new[] { "鍛冶の名工" }, enemyCooldown = 13, firstUse = 4, target = SkillTargetType.SmallArea },

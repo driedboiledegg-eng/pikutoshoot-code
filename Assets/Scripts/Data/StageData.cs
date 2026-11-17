@@ -101,6 +101,8 @@ public class StageData : ScriptableObject
     public float enemyHpScale = 1f;
     [Tooltip("このステージに出る敵の攻撃力（basePower）の倍率")]
     public float enemyPowerScale = 1f;
+    [Tooltip("このステージに出る敵の防御（defensePower）の倍率。目的の物（置物）には掛けない（2026-11-16。3章で使う）")]
+    public float enemyDefenseScale = 1f;
 
     [Header("=== Wave設定 ===")]
     public List<WaveData> waves = new List<WaveData>();

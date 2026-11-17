@@ -228,11 +228,11 @@ public static class Chapter3SetupMenu
         GameObject guide = Dwarf("坑道の案内人", "dwarf_guide", "Profile_DwarfGuide", EnemyClass.C, 55f, 0.55f, 8f, 12, 3f, EnemyMovementType.KeepDistance, null, null);
 
         // ━━━ 中ボス・ボス ━━━
-        GameObject mineBoss = Dwarf("鉱山の親方", "dwarf_mine_boss", "Profile_DwarfMineBoss", EnemyClass.B, 340f, 0.6f, 14f, 60, 9f, EnemyMovementType.Straight, null, eEarthBreaker,
+        GameObject mineBoss = Dwarf("鉱山の親方", "dwarf_mine_boss", "Profile_DwarfMineBoss", EnemyClass.B, 300f, 0.6f, 14f, 60, 9f, EnemyMovementType.Straight, null, eEarthBreaker,
             obj => Big(obj, 0.4f));
-        GameObject masterSmith = Dwarf("鍛冶の名工", "dwarf_master_smith", "Profile_DwarfMasterSmith", EnemyClass.B, 300f, 0.6f, 13f, 60, 10f, EnemyMovementType.Straight, null, eUnbreakable,
+        GameObject masterSmith = Dwarf("鍛冶の名工", "dwarf_master_smith", "Profile_DwarfMasterSmith", EnemyClass.B, 270f, 0.6f, 13f, 60, 10f, EnemyMovementType.Straight, null, eUnbreakable,
             obj => { Big(obj, 0.4f); Hold(obj, oreRing); });
-        GameObject king = Dwarf("ドワーフの王", "dwarf_king", "Profile_DwarfKing", EnemyClass.A, 620f, 0.6f, 16f, 140, 12f, EnemyMovementType.Straight, null, eKingsAxe,
+        GameObject king = Dwarf("ドワーフの王", "dwarf_king", "Profile_DwarfKing", EnemyClass.A, 560f, 0.6f, 16f, 140, 12f, EnemyMovementType.Straight, null, eKingsAxe,
             obj => { Big(obj, 0.46f); Hold(obj, bracelet);
                      EnemyController ec = obj.GetComponent<EnemyController>();
                      ec.dropItems = new List<WeaponData> { banner }; ec.dropRate = 0.25f; });   // 王家の戦旗は確率で落とす
@@ -519,20 +519,20 @@ public static class Chapter3SetupMenu
 
         List<StageData> stages = new List<StageData>
         {
-            Stage(1, "赤岩の渓谷", "赤い岩の谷の入口。つるはしを持った鉱夫と、硬い盾の見張りがいる。", "ch3_red_canyon", gCanyon, oCanyon, new Vector2(0.22f, 0.30f), 4.1f, 2.1f, st =>
+            Stage(1, "赤岩の渓谷", "赤い岩の谷の入口。つるはしを持った鉱夫と、硬い盾の見張りがいる。", "ch3_red_canyon", gCanyon, oCanyon, new Vector2(0.22f, 0.30f), 5.3f, 2.1f, 1.2f, st =>
             {
                 // ★ 鉱夫を初めて倒すと、つるはしを必ず奪える（チュートリアル）
                 Wave(st, "谷の入口", 2.4f, 0.45f, (P("lizard"), 3), (P("miner"), 2));
                 Wave(st, "崖の道", 2.3f, 0.5f, (P("miner"), 2), (P("crossbow"), 1), (P("lizard"), 2), (P("mole"), 1));
                 Wave(st, "見張り", 2.2f, 0.5f, (P("miner"), 2), (P("tunnel"), 1), (P("mole"), 2), (P("crossbow"), 1));
             }, st => Piece(st, $"{canyon}/c3_canyon_waymarker_00.png", 1.8f, 3.0f)),
-            Stage(2, "谷底の道", "谷底の川沿い。大盾の衛兵が道をふさぐ。つるはしで守りを崩す。", "ch3_canyon_floor", gCanyon, oCanyon, new Vector2(0.28f, 0.48f), 4.2f, 2.15f, st =>
+            Stage(2, "谷底の道", "谷底の川沿い。大盾の衛兵が道をふさぐ。つるはしで守りを崩す。", "ch3_canyon_floor", gCanyon, oCanyon, new Vector2(0.28f, 0.48f), 5.4f, 2.15f, 1.2f, st =>
             {
                 Wave(st, "川沿い", 2.4f, 0.45f, (P("mole"), 3), (P("lizard"), 2), (P("miner"), 1));
                 Wave(st, "大盾", 2.3f, 0.5f, (P("tunnel"), 2), (P("miner"), 2), (P("lizard"), 1));
                 Wave(st, "崩れた岩", 2.2f, 0.5f, (P("tunnel"), 2), (P("crossbow"), 2), (P("hexer"), 1), (P("miner"), 1));
             }, st => Piece(st, $"{canyon}/c3_canyon_rope_post_00.png", -2.0f, 4.0f)),
-            Stage(3, "鉱山の入口", "線路とトロッコの並ぶ鉱山の入口。火薬の樽を壊せ。壊すと周りを巻き込んで爆発する。", "ch3_mine_entrance", gMine, oMine, new Vector2(0.41f, 0.55f), 4.35f, 2.2f, st =>
+            Stage(3, "鉱山の入口", "線路とトロッコの並ぶ鉱山の入口。火薬の樽を壊せ。壊すと周りを巻き込んで爆発する。", "ch3_mine_entrance", gMine, oMine, new Vector2(0.41f, 0.55f), 5.5f, 2.2f, 1.25f, st =>
             {
                 Wave(st, "線路", 2.4f, 0.45f, (P("miner"), 3), (P("mole"), 2), (P("crossbow"), 1));
                 Wave(st, "発破師", 2.3f, 0.5f, (P("blaster"), 2), (P("tunnel"), 1), (P("miner"), 2));
@@ -543,20 +543,20 @@ public static class Chapter3SetupMenu
                     Target(Fx("powder_barrel"), Fx("powder_barrel_broken"), 0.2f, 4.4f, 120f, 2f, 2.2f, 80f),
                     Target(Fx("powder_barrel"), Fx("powder_barrel_broken"), 2.2f, 3.0f, 120f, 2f, 2.2f, 80f));
             }, st => Piece(st, $"{mine}/c3_mine_watch_tower_00.png", -2.6f, 6.0f)),
-            Stage(4, "第一坑道", "ランタンの並ぶ坑道。鉱山の親方が待ち構えている。", "ch3_first_shaft", gMine, oMine, new Vector2(0.52f, 0.50f), 4.5f, 2.25f, st =>
+            Stage(4, "第一坑道", "ランタンの並ぶ坑道。鉱山の親方が待ち構えている。", "ch3_first_shaft", gMine, oMine, new Vector2(0.52f, 0.50f), 5.65f, 2.25f, 1.25f, st =>
             {
                 Wave(st, "坑道の口", 2.4f, 0.45f, (P("miner"), 2), (P("guide"), 1), (P("lizard"), 2), (P("mole"), 1));
                 Wave(st, "鍛冶屋", 2.3f, 0.5f, (P("smith"), 2), (P("blaster"), 1), (P("tunnel"), 1), (P("miner"), 1));
                 WaveData boss = Wave(st, "鉱山の親方", 2.5f, 0.4f, (P("mineBoss"), 1), (P("miner"), 2), (P("lizard"), 1));
                 Reinforce(boss, 8f, 2, 7f, P("miner"), P("blaster"));
             }),
-            Stage(5, "水晶の坑", "青く光る水晶の洞窟。ルーンを刻むドワーフが、魔法の守りを固めている。", "ch3_crystal_cave", gCave, oCave, new Vector2(0.41f, 0.66f), 4.6f, 2.3f, st =>
+            Stage(5, "水晶の坑", "青く光る水晶の洞窟。ルーンを刻むドワーフが、魔法の守りを固めている。", "ch3_crystal_cave", gCave, oCave, new Vector2(0.41f, 0.66f), 5.75f, 2.3f, 1.3f, st =>
             {
                 Wave(st, "水晶の道", 2.4f, 0.45f, (P("lizard"), 3), (P("mole"), 2), (P("miner"), 1));
                 Wave(st, "ルーン刻み", 2.3f, 0.5f, (P("rune"), 2), (P("crossbow"), 2), (P("lizard"), 1));
                 Wave(st, "光る広間", 2.2f, 0.5f, (P("rune"), 1), (P("hexer"), 1), (P("smith"), 1), (P("tunnel"), 1), (P("guide"), 1), (P("mole"), 1));
             }),
-            Stage(6, "地下水脈", "地底の川と水車。水門の歯車を壊すまで、ドワーフが出続ける。", "ch3_underground_river", gCave, oCave, new Vector2(0.72f, 0.44f), 4.75f, 2.35f, st =>
+            Stage(6, "地下水脈", "地底の川と水車。水門の歯車を壊すまで、ドワーフが出続ける。", "ch3_underground_river", gCave, oCave, new Vector2(0.72f, 0.44f), 5.85f, 2.35f, 1.3f, st =>
             {
                 Wave(st, "川辺", 2.4f, 0.45f, (P("crossbow"), 2), (P("mole"), 3), (P("lizard"), 1));
                 Wave(st, "水車", 2.3f, 0.5f, (P("crossbow"), 2), (P("rune"), 1), (P("veteran"), 1), (P("miner"), 2));
@@ -565,20 +565,20 @@ public static class Chapter3SetupMenu
                 Destroy(w, "水門の歯車", true,
                     Target(Fx("sluice_gear"), Fx("sluice_gear_broken"), 0f, 4.2f, 420f, 6f, 0f, 0f, 1.3f));
             }),
-            Stage(7, "鍛冶の街の門", "石造りの城門と煙突。武器の衛兵と、技を使うドワーフが混ざって守る。", "ch3_forge_gate", gTown, oTown, new Vector2(0.80f, 0.39f), 4.9f, 2.4f, st =>
+            Stage(7, "鍛冶の街の門", "石造りの城門と煙突。武器の衛兵と、技を使うドワーフが混ざって守る。", "ch3_forge_gate", gTown, oTown, new Vector2(0.80f, 0.39f), 6.0f, 2.4f, 1.35f, st =>
             {
                 Wave(st, "城門の前", 2.4f, 0.45f, (P("tunnel"), 2), (P("crossbow"), 2), (P("ale"), 1));
                 Wave(st, "門の衛兵", 2.3f, 0.5f, (P("smith"), 2), (P("furnace"), 1), (P("veteran"), 1), (P("miner"), 1));
                 Wave(st, "街へ", 2.2f, 0.5f, (P("bouncer"), 1), (P("tunnel"), 2), (P("hexer"), 1), (P("crossbow"), 1), (P("ale"), 1));
             }),
-            Stage(8, "炉の広場", "大きな炉と金床の広場。鍛冶の名工と弟子たちが待つ。", "ch3_furnace_plaza", gTown, oTown, new Vector2(0.80f, 0.53f), 5.0f, 2.45f, st =>
+            Stage(8, "炉の広場", "大きな炉と金床の広場。鍛冶の名工と弟子たちが待つ。", "ch3_furnace_plaza", gTown, oTown, new Vector2(0.80f, 0.53f), 6.1f, 2.45f, 1.4f, st =>
             {
                 Wave(st, "金床", 2.4f, 0.45f, (P("smith"), 2), (P("furnace"), 1), (P("ale"), 1), (P("miner"), 1));
                 Wave(st, "広場の衆", 2.3f, 0.5f, (P("bouncer"), 2), (P("rune"), 1), (P("crossbow"), 2));
                 WaveData boss = Wave(st, "鍛冶の名工", 2.5f, 0.4f, (P("masterSmith"), 1), (P("smith"), 2));
                 Reinforce(boss, 8f, 2, 7f, P("smith"), P("furnace"));
             }, st => Piece(st, $"{town}/c3_forgetown_anvil_00.png", 0f, 7.5f)),
-            Stage(9, "溶鉱炉", "溶けた鉄が流れる工房。熱の中、押し寄せるドワーフを耐え抜け。", "ch3_smelter", gSmelter, oSmelter, new Vector2(0.88f, 0.62f), 5.15f, 2.5f, st =>
+            Stage(9, "溶鉱炉", "溶けた鉄が流れる工房。熱の中、押し寄せるドワーフを耐え抜け。", "ch3_smelter", gSmelter, oSmelter, new Vector2(0.88f, 0.62f), 6.2f, 2.5f, 1.4f, st =>
             {
                 Wave(st, "炉の口", 2.4f, 0.45f, (P("smith"), 2), (P("furnace"), 2), (P("mole"), 2));
                 // ★ 勝利条件：40秒間 生き残れ（敵は出続ける）
@@ -586,7 +586,7 @@ public static class Chapter3SetupMenu
                 Survive(w, 40f);
                 Wave(st, "鋳型の間", 2.2f, 0.5f, (P("smith"), 2), (P("bouncer"), 1), (P("furnace"), 1), (P("blastChief"), 1), (P("crossbow"), 1));
             }),
-            Stage(10, "職人通り", "工房が並ぶ通り。からくりの番兵が動力炉を守っている。動力炉を壊せ。", "ch3_artisan_street", gTown, oTown, new Vector2(0.72f, 0.62f), 5.3f, 2.55f, st =>
+            Stage(10, "職人通り", "工房が並ぶ通り。からくりの番兵が動力炉を守っている。動力炉を壊せ。", "ch3_artisan_street", gTown, oTown, new Vector2(0.72f, 0.62f), 6.3f, 2.55f, 1.45f, st =>
             {
                 Wave(st, "荷車の道", 2.4f, 0.45f, (P("ale"), 2), (P("miner"), 2), (P("crossbow"), 2));
                 Wave(st, "工房の前", 2.3f, 0.5f, (P("bouncer"), 2), (P("guide"), 1), (P("rune"), 1), (P("smith"), 1));
@@ -595,13 +595,13 @@ public static class Chapter3SetupMenu
                 Destroy(w, "動力炉", false,
                     Target(Fx("power_core"), Fx("power_core_broken"), 0f, 4.6f, 450f, 10f, 2.5f, 60f, 1.1f));
             }),
-            Stage(11, "王の坑道", "金の装飾が施された深い坑道。とても硬い近衛の重装兵が守る。", "ch3_royal_shaft", gMine, oRoyal, new Vector2(0.76f, 0.76f), 5.45f, 2.6f, st =>
+            Stage(11, "王の坑道", "金の装飾が施された深い坑道。とても硬い近衛の重装兵が守る。", "ch3_royal_shaft", gMine, oRoyal, new Vector2(0.76f, 0.76f), 6.4f, 2.6f, 1.5f, st =>
             {
                 Wave(st, "金の柱", 2.4f, 0.45f, (P("royal"), 2), (P("crossbow"), 2), (P("mole"), 1));
                 Wave(st, "近衛", 2.3f, 0.5f, (P("royal"), 2), (P("veteran"), 1), (P("rune"), 1), (P("hexer"), 1));
                 Wave(st, "玉座への道", 2.2f, 0.5f, (P("royal"), 2), (P("bouncer"), 1), (P("blastChief"), 1), (P("furnace"), 1), (P("guide"), 1));
             }),
-            Stage(12, "山の王座", "地底の巨大な広間。ドワーフの王が玉座から立ち上がる。", "ch3_mountain_throne", gSmelter, oSmelter, new Vector2(0.57f, 0.90f), 5.6f, 2.5f, st =>
+            Stage(12, "山の王座", "地底の巨大な広間。ドワーフの王が玉座から立ち上がる。", "ch3_mountain_throne", gSmelter, oSmelter, new Vector2(0.57f, 0.90f), 6.5f, 2.5f, 1.5f, st =>
             {
                 Wave(st, "大広間", 2.4f, 0.45f, (P("royal"), 1), (P("miner"), 2), (P("crossbow"), 2), (P("lizard"), 1));
                 Wave(st, "王の衆", 2.2f, 0.5f, (P("bouncer"), 2), (P("smith"), 2), (P("veteran"), 1));
@@ -678,7 +678,7 @@ public static class Chapter3SetupMenu
     }
 
     static StageData Stage(int number, string name, string description, string image, GroundLayerSet ground, GroundObjectSet objects,
-        Vector2 mapPosition, float hpScale, float powerScale, System.Action<StageData> fillWaves, System.Action<StageData> setPieces = null)
+        Vector2 mapPosition, float hpScale, float powerScale, float defenseScale, System.Action<StageData> fillWaves, System.Action<StageData> setPieces = null)
     {
         string path = $"{StageFolder}/C3_Stage{number:00}_Data.asset";
         StageData stage = AssetDatabase.LoadAssetAtPath<StageData>(path);
@@ -699,6 +699,7 @@ public static class Chapter3SetupMenu
         stage.mapPosition = mapPosition;
         stage.enemyHpScale = hpScale;
         stage.enemyPowerScale = powerScale;
+        stage.enemyDefenseScale = defenseScale;   // ★ 2026-11-16 防御も面で育てる（docs/CHAPTER3_BALANCE_REVIEW.md）
         Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Resources/UI/Stages/{image}.png");
         if (icon != null) stage.stageImage = icon;
         stage.groundLayerSet = ground;

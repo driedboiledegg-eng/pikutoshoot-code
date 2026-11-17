@@ -260,6 +260,7 @@ public class EnemyController : MonoBehaviour
         if (stage == null) return;
         maxHP *= Mathf.Max(0.1f, stage.enemyHpScale);
         basePower *= Mathf.Max(0.1f, stage.enemyPowerScale);
+        if (!isObjective) defensePower *= Mathf.Max(0.1f, stage.enemyDefenseScale);   // ★ 2026-11-16 防御も面で育てる（3章）。置物には掛けない
     }
 
     void Start()
