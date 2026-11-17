@@ -28,7 +28,7 @@ git config user.email "342788794+driedboiledegg-eng@users.noreply.github.com"
 1. Unity Hub →「Add」→ clone した `pikutoshoot` フォルダ → 2023.2.19f1 で開く。
 2. 最初は取り込みに時間がかかる（`Library` を作る。10〜30 分くらい）。
 3. 開いたら Console に赤いエラーが無いことを見る。
-4. `Assets/Scenes` のいつものシーンを開いて再生する。
+4. `Assets/Resources/Scenes/Title.unity` を開いて再生する（ほかに `Home.unity`・`main.unity`）。
 
 セットアップのメニュー（「◯章のセットアップ」「スキルを作って敵に持たせる」など）は **やり直さなくてよい**。作った結果が GitHub に入っている。
 数値やコードを変えた後だけ、その章のメニューをやり直す（今までと同じ）。
