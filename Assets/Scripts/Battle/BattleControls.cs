@@ -54,6 +54,21 @@ public class BattleControls : MonoBehaviour
         Refresh();
     }
 
+    // ★ 2026-11-18：0章のポーズ画面の真ん中に「チュートリアルをスキップ」を置く（スキップできる間だけ。何度呼んでも1回だけ作る）
+    public static void AddTutorialSkipToPausePanel(GameObject panel)
+    {
+        if (panel == null || !TutorialSkip.Available || panel.transform.Find("TutorialSkipRow") != null) return;
+        RectTransform row = UITheme.NewRect("TutorialSkipRow", panel.transform);
+        row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
+        row.pivot = new Vector2(0.5f, 0.5f);
+        row.sizeDelta = new Vector2(ButtonGapX + ButtonW, ButtonH);
+        row.anchoredPosition = new Vector2(0f, 40f);
+        Image back = NewButton(row, 0f, "TutorialSkipButton", out TextMeshProUGUI label, TutorialSkip.Confirm, gated: false);
+        back.rectTransform.sizeDelta = new Vector2(ButtonGapX + ButtonW, ButtonH);
+        label.text = TutorialSkip.ButtonLabel;
+        label.color = UITheme.Text;
+    }
+
     static void NextSpeed()
     {
         float[] choices = GameSettings.BattleSpeedChoices;
@@ -83,7 +98,7 @@ public class BattleControls : MonoBehaviour
 
     static string SpeedText(float speed) => "×" + speed.ToString("0.#");
 
-    static Image NewButton(RectTransform root, float x, string name, out TextMeshProUGUI label, UnityEngine.Events.UnityAction onClick)
+    static Image NewButton(RectTransform root, float x, string name, out TextMeshProUGUI label, UnityEngine.Events.UnityAction onClick, bool gated = true)
     {
         Image back = UITheme.NewPanel(root, Color.white, name, true);
         back.gameObject.AddComponent<PaperSkinned>();   // 紙の塗り直しで色（オン・オフ）を消されないように
@@ -100,7 +115,7 @@ public class BattleControls : MonoBehaviour
         label.raycastTarget = false;
         UITheme.Stretch(label.rectTransform);
         Button b = back.gameObject.AddComponent<Button>();
-        b.onClick.AddListener(() => { if (TutorialGate.AllowsUI(back.transform)) onClick(); });   // ★ チュートリアルの案内中は押せない
+        b.onClick.AddListener(() => { if (!gated || TutorialGate.AllowsUI(back.transform)) onClick(); });   // ★ チュートリアルの案内中は押せない（スキップのボタンは別）
         return back;
     }
 

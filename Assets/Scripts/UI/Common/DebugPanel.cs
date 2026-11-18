@@ -10,6 +10,7 @@ using System.Collections.Generic;
 //   設定画面の「デバッグ」から開く。今はどのビルドでもボタンが出る（Enabled。リリースの時に false にする）
 //   ・章をクリアした状態にする（0章〜。選んだ章までのステージをすべてクリア・解放にして、ホームを開き直す）
 //   ・すべての武器・スキル・アクセサリを1つずつ手に入れる（押すたびに1つずつ増える）
+//   ・1章の武器・スキルだけを1つずつ手に入れる（2026-11-18）
 //   ・ゴールド・かけら・コインをたくさん手に入れる
 //   消す時は、このファイルと SettingsPanel の「デバッグ」ボタン（DebugPanel.Enabled の所）を消す
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -25,7 +26,7 @@ public class DebugPanel : MonoBehaviour
 
     const int SortingOrder = 310;   // 設定画面（300）より手前
     const float PanelWidth = 880f;
-    const float PanelHeight = 1600f;   // ★ 2026-11-01 刻印のカケラのボタンを足した分
+    const float PanelHeight = 1710f;   // ★ 2026-11-01 刻印のカケラのボタンを足した分。2026-11-18 1 章コンプリートのボタンの分
     const string HomeScene = "Home";
 
     // たくさん：困らない量
@@ -53,7 +54,7 @@ public class DebugPanel : MonoBehaviour
     {
         Canvas canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = SortingOrder;
+        canvas.sortingOrder = SortingOrder + SettingsPanel.OrderBoost;   // ★ 2026-11-18 0章の案内の間は設定と一緒に上げる
         CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1000f, 1920f);
@@ -95,6 +96,10 @@ public class DebugPanel : MonoBehaviour
         y += 70f;
         Button all = NewButton(pr, "すべての武器・スキル・アクセサリを1つずつ", UITheme.PanelRaised, 28f, AddAllItems);
         UITheme.PlaceTopStretch((RectTransform)all.transform, 48f, y, 96f);
+        y += 106f;
+        // ★ 2026-11-18 1 章の武器・スキルだけを 1 つずつ（1 章を全部そろえた状態の確認用）
+        Button ch1 = NewButton(pr, "1章の武器・スキルを1つずつ（コンプリート）", UITheme.PanelRaised, 28f, AddChapter1Items);
+        UITheme.PlaceTopStretch((RectTransform)ch1.transform, 48f, y, 96f);
         y += 110f;
         Note(pr, "押すたびに1つずつ増える（2回押すと2つずつ）", y);
         y += 90f;
@@ -196,6 +201,22 @@ public class DebugPanel : MonoBehaviour
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
         QuickEquipUI.RefreshAll();
         Say($"武器 {w}・スキル {s}・アクセサリ {a} を1つずつ手に入れた", true);
+    }
+
+    // ★ 2026-11-18 1 章の武器（図鑑に載る物）とスキル（やめた物を除く）を 1 つずつ
+    void AddChapter1Items()
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null) { Say("持ち物の係がいません（ホームで開いてください）", false); return; }
+        int w = 0, s = 0;
+        HashSet<Object> seen = new HashSet<Object>();
+        foreach (WeaponData d in Resources.LoadAll<WeaponData>("WeaponData/Chapter1"))
+            if (d != null && seen.Add(d) && EncyclopediaDatabase.ShowInCodex(d)) { inv.AddWeapon(d, 1); w++; }
+        foreach (SkillData d in Resources.LoadAll<SkillData>("SkillData/Chapter1"))
+            if (d != null && seen.Add(d) && !RetiredContent.IsRetired(d)) { inv.AddSkill(d); s++; }
+        if (SaveManager.Instance != null) SaveManager.Instance.Save();
+        QuickEquipUI.RefreshAll();
+        Say($"1章の武器 {w}・スキル {s} を1つずつ手に入れた", true);
     }
 
     // ━━━ お金 ━━━

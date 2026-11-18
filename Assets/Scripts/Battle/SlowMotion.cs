@@ -33,9 +33,17 @@ public static class SlowMotion
         Apply();
     }
 
+    // ★ 2026-11-18 ポーズを解いた後に、続いているスローを掛け直す（0章の説明の間にポーズした時）
+    public static void Reapply()
+    {
+        if (requests.Count > 0) Apply();
+    }
+
     static void Apply()
     {
         if (defaultFixedDelta < 0f) defaultFixedDelta = Time.fixedDeltaTime;
+        // ★ 2026-11-18 ポーズの間は時間を動かさない（解いた時に Reapply で掛け直す）
+        if (requests.Count > 0 && PauseManager.Instance != null && PauseManager.Instance.IsPaused) return;
 
         if (requests.Count == 0)
         {

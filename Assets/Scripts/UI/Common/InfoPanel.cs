@@ -40,7 +40,7 @@ public class InfoPanel : MonoBehaviour
     {
         Canvas canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = SortingOrder;
+        canvas.sortingOrder = SortingOrder + SettingsPanel.OrderBoost;   // ★ 2026-11-18 0章の案内の間は設定と一緒に上げる
         CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1000f, 1920f);

@@ -395,6 +395,9 @@ public abstract class WeaponBase : MonoBehaviour
         //   2026-10-29：近接にも付けた（遠距離と同じ見た目。前の近接の待ちの見た目 MeleeRecoverFx はやめた）
         if (holdSource == null && GetComponent<WeaponChargeFx>() == null)
             gameObject.AddComponent<WeaponChargeFx>().weapon = this;
+        // ★ 2026-11-18 薙ぎ払いの見た目（通った所の帯・残像・風の筋）
+        if (holdSource == null && GetComponent<ReleaseSweepFx>() == null)
+            gameObject.AddComponent<ReleaseSweepFx>().weapon = this;
 
         // ★ 軌道上の魔法陣リング。ゴーストパスと役割が重なるので、リングがある時はパスを出さない
         if (enableOrbitRing && player != null)
@@ -1148,6 +1151,11 @@ public abstract class WeaponBase : MonoBehaviour
     public float ReleaseReach => defaultRadius + releaseHitRadius * SizeMultiplier;
     public bool ReleaseCharged => Charge01 >= minReleaseCharge;
     public float SweepHitRadius => releaseHitRadius * SizeMultiplier;
+    // ★ 2026-11-18 薙ぎ払いの見た目（ReleaseSweepFx）が見る
+    public int ReleaseHitCount => releaseHits.Count;
+    public bool IsBlockOnly => BlockOnly;
+    public Color ElementBaseColor => GetElementBaseColor();
+    public Transform OrbitCenter => player;
 
     // ★ 今離したら、この武器が通る道（ワールド座標）。薙ぎ払いは、この道の上で SweepHitRadius 以内の敵に当たる。
     //   離した時と同じ、ばねで元の軌道へ戻る動き（MoveRadius）と、回る速さ（AdvanceOrbitAngle）をなぞって先読みする

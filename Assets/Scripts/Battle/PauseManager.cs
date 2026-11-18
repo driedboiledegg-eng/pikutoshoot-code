@@ -32,7 +32,8 @@ public class PauseManager : MonoBehaviour
             pausePanel.SetActive(false);
 
         // ★ 2026-10-28：0章（チュートリアル）の間は、ポーズボタンを出さない
-        if (pauseButton != null && StoryProgress.IsTutorialStage)
+        // ★ 2026-11-18：スキップできる間（0章をまだ終えていない）は出す。ポーズの画面に「チュートリアルをスキップ」がある
+        if (pauseButton != null && StoryProgress.IsTutorialStage && !TutorialSkip.Available)
             pauseButton.gameObject.SetActive(false);
 
         // ★ 2026-10-26：戦闘の速さ（倍速）で始める
@@ -80,7 +81,9 @@ public class PauseManager : MonoBehaviour
             if (backdrop != null) backdrop.SetActive(true);
             pausePanel.SetActive(true);
             PaperSkin.Apply(pausePanel);   // ★ 古い紙の見た目（2026-10-22）
-            BattleControls.AddToPausePanel(pausePanel);   // ★ 2026-10-26：「自動」「速さ」はポーズ画面に（紙の塗り直しの後）
+            // ★ 2026-11-18：0章の間は「自動」「速さ」の代わりに「チュートリアルをスキップ」
+            if (StoryProgress.IsTutorialStage) BattleControls.AddTutorialSkipToPausePanel(pausePanel);
+            else BattleControls.AddToPausePanel(pausePanel);   // ★ 2026-10-26：「自動」「速さ」はポーズ画面に（紙の塗り直しの後）
         }
 
         Debug.Log("ポーズ！");
@@ -91,6 +94,7 @@ public class PauseManager : MonoBehaviour
     {
         IsPaused = false;
         Time.timeScale = GameSpeed.Normal; // ゲームを再開（倍速なら倍速で）
+        SlowMotion.Reapply();              // ★ 2026-11-18 続いているスロー（0章の説明など）を掛け直す
 
         if (pausePanel != null)
             pausePanel.SetActive(false);

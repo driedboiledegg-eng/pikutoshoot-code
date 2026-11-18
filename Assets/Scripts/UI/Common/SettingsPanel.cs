@@ -44,6 +44,12 @@ public class SettingsPanel : MonoBehaviour
     }
 
     const int SortingOrder = 300;          // ホームの画面より手前、案内（StoryUI：400）より奥
+    // ★ 2026-11-18：0章の案内の間に開いた時は、案内（StoryUI：400）と入力止め（399）より手前に出す。
+    //   設定から開く画面（InfoPanel・DebugPanel）も同じだけ上げる
+    const int TutorialOrderBoost = 110;
+    public static int OrderBoost => instance != null && instance.boosted ? TutorialOrderBoost : 0;
+    bool boosted;
+    const float SkipRowHeight = 130f;      // 「チュートリアルをスキップ」の段（0章を終えていない間だけ）
     const float PanelWidth = 880f;
     const float PanelHeight = 1780f;   // 2026-10-25：ドラッグの感度・スキル一覧の送り方・使ったスキルの置き場所を足した。2026-11-03：人間視点と読み物の段を足した
     const float RowHeight = 128f;
@@ -76,7 +82,9 @@ public class SettingsPanel : MonoBehaviour
     {
         Canvas canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = SortingOrder;
+        bool canSkip = TutorialSkip.Available;
+        boosted = canSkip || TutorialInputBlock.IsActive;
+        canvas.sortingOrder = SortingOrder + (boosted ? TutorialOrderBoost : 0);
         CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1000f, 1920f);
@@ -92,7 +100,7 @@ public class SettingsPanel : MonoBehaviour
         RectTransform pr = panel.rectTransform;
         pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0.5f);
         pr.pivot = new Vector2(0.5f, 0.5f);
-        pr.sizeDelta = new Vector2(PanelWidth, PanelHeight);
+        pr.sizeDelta = new Vector2(PanelWidth, PanelHeight + (canSkip ? SkipRowHeight : 0f));
 
         // ★ 2026-10-25：見出しは赤い帯（Kit/ribbon_heading）、閉じるは×の印（Kit/close）。絵が無ければ以前の文字
         Sprite ribbon = UIArt.Get("Kit/ribbon_heading");
@@ -176,6 +184,14 @@ public class SettingsPanel : MonoBehaviour
         UITheme.PlaceTopLeft(ad.rectTransform, 48f, y, 300f, 80f);
         Button adb = NewButton(pr, Text.AutoDecomposeOpen, UITheme.PanelRaised, 26f, () => AutoDecomposePanel.Open(transform));
         UITheme.PlaceTopRight((RectTransform)adb.transform, 48f, y, 300f, 80f);
+
+        // ★ 2026-11-18：チュートリアルをスキップ（0章を終えていない間だけ。押すと確認が出る）
+        if (canSkip)
+        {
+            y += RowHeight;
+            Button skip = NewButton(pr, TutorialSkip.ButtonLabel, UITheme.PanelRaised, 32f, TutorialSkip.Confirm);
+            UITheme.PlaceTopStretch((RectTransform)skip.transform, 48f, y, 90f);
+        }
 
         // 一番下：データを削除
         Image line = UITheme.NewPanel(pr, UITheme.Line, "Line");
