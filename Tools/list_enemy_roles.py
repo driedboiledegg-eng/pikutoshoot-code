@@ -154,6 +154,46 @@ for f in sorted(glob.glob('Assets/Resources/StageData/C*_Stage*_Data.asset') + g
         rec = ch['enemies'].setdefault(e['prefab'], dict(e, stages=[]))
         rec['stages'].append(s)
 
+
+# ★ 2026-11-17 スキルを載せない版（docs/ENEMY_WEAPONS_NO_SKILLS.md）。スキルを一から考えるチャットに渡す（docs/SKILL_PLAN_CHAT_PROMPT.md）
+def role_plain(e):
+    r = role(e)
+    return r.replace('スキルだけで戦う（武器なし）', '武器なし').replace('体当たり（武器なし）', '武器なし')
+N = ['# 章ごとの敵と武器の一覧（スキルを載せない版）', '',
+     f'`python3 Tools/list_enemy_roles.py` でゲームのデータから作り直す（手で直さない）。最後に作った日：{datetime.date.today().isoformat()}。',
+     'スキルを一から考えるチャットに渡す物（`docs/SKILL_PLAN_CHAT_PROMPT.md`）。今のスキルはわざと載せていない。スキルも載った版は `docs/ENEMY_ROLES_NOW.md`。', '',
+     '## 読み方', '',
+     '- ステージに出てくる敵だけを載せている。',
+     '- **格**：S・A＝章のボス級、B＝中ボス・隊長級、C＝ふつうの敵、D＝武器もスキルも持たない群れ。',
+     '- **役割**は、敵の「武器の種類」と「動き方」から機械で付けた言葉。',
+     '- **武器**のかっこは「近接／遠距離／光線・属性」。「守り」は防の武器（盾など）。同じ武器を複数持つ時は ×数。',
+     '- **奪える武器**は、その敵を倒した時にプレイヤーが手に入れられる武器。',
+     '- ボス・中ボスは、ゲームがボスの曲に切り替える敵（格 S・A、または格 B で HP 200 以上）。',
+     '- 4 章から先は作り込む前の物で、これから変わる。', '',
+     '## 章ごとのまとめ', '', '| 章 | 名前 | 敵の種類 | 近くで斬る | 遠くから撃つ | 守る | 武器なし | ボス・中ボス | 武器なしのボス・中ボス |', '|---|---|---|---|---|---|---|---|---|']
+for c in sorted(chapters):
+    ch = chapters[c]; es = list(ch['enemies'].values())
+    if not es: continue
+    r = [role_plain(e) for e in es]
+    nb = [e['job'] for e in es if is_boss(e) and not e['weapons']]
+    N.append(f"| {c} | {cell(ch['name'])} | {len(es)} | {sum('近くで斬る' in x for x in r)} | {sum('遠くから撃つ' in x for x in r)} | {sum('守る' in x for x in r)} | {sum('武器なし' in x for x in r)} | "
+             f"{sum(is_boss(e) for e in es)} | {cell('、'.join(dict.fromkeys(nb)))} |")
+N.append('')
+for c in sorted(chapters):
+    ch = chapters[c]; es = list(ch['enemies'].values())
+    if not es: continue
+    N += [f'## {c} 章' + (f'（{ch["name"]}）' if ch['name'] else ''), '',
+          'ステージ：' + '、'.join(f'{n} {ch["stages"][n]}' for n in sorted(ch['stages'])), '']
+    for title, group in (('ボス・中ボス', [e for e in es if is_boss(e)]), ('ふつうの敵', [e for e in es if not is_boss(e)])):
+        if not group: continue
+        N += [f'### {title}', '', '| 呼び名 | 格 | 出る面 | HP | 攻撃 | 役割（武器／動き） | 持っている武器 | 奪える武器 |', '|---|---|---|---|---|---|---|---|']
+        for e in sorted(group, key=lambda e: (min(e['stages']), e['cls'], e['job'])):
+            steal = '、'.join(dict.fromkeys(w['steal'] for w in e['weapons'] if w['steal']))
+            N.append(f"| {cell(e['job'])} | {CLS[e['cls']]} | {stages_text(e['stages'])} | {num(e['hp'])} | {num(e['power'])} | {role_plain(e)} | {cell(wtext(e))} | {cell(steal)} |")
+        N.append('')
+open('docs/ENEMY_WEAPONS_NO_SKILLS.md', 'w', encoding='utf-8').write('\n'.join(N) + '\n')
+print('docs/ENEMY_WEAPONS_NO_SKILLS.md', len(N), '行')
+
 L = ['# 章ごとの敵・武器・役割の一覧（今のゲームのデータ）', '',
      f'`python3 Tools/list_enemy_roles.py` でゲームのデータから作り直す（手で直さない）。最後に作った日：{datetime.date.today().isoformat()}。',
      'スキルの数と中身を決める時に見る（`docs/SKILL_COUNT_PLAN.md`）。名前の正本は `docs/GAME_NAMES_NOW.md`、ボスの立場は `docs/BOSS_LIST.md`。', '',
