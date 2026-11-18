@@ -21,7 +21,7 @@ using UnityEngine;
 // ★ 2026-11-14 敵の出方と数を見直した（1章のスキルを作り直して、かなり易しくなったため。docs/CHAPTER1_ASSETS.md「12ステージの構成」）
 //   ・同じ種類が固まって出ないよう、Wave の敵は種類を回しながら順に出す（Mix。名もなき民だけ 3 体の組）
 //   ・その場所にいておかしくない敵だけを混ぜる：村の中に猪・狐・狼・熊は出さない（鴉は畑・薪の山に来る）。森には狩人・木こり
-//   ・手に入りにくかった物を持つ敵を増やす：羊飼い（投石紐）5・6・9、見張り番（投石器）4・7・9、占い師（星降り）6・7・9、聖職者（祈りの灯）7・8
+//   ・手に入りにくかった物を持つ敵を増やす：羊飼い（投石紐）5・6・9、見張り番（投石器）4・7・9、聖職者（祈りの灯）7・8
 //   ・数は 1 ステージ 15〜27 体（前は 11〜21）。攻撃の倍率を +0.1。HP の倍率はそのまま
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter1StagesMenu
@@ -130,7 +130,7 @@ public static class Chapter1StagesMenu
         GameObject shield = EnemyOrNull("盾兵") ?? spear;                 // 0章の盾兵（板盾）
         GameObject farmer = Enemy("農民");
         GameObject woodcutter = Enemy("木こり");
-        GameObject teller = Enemy("占い師");
+        // ★ 2026-11-17 占い師は 1 章から外した（docs/SKILL_COUNT_PLAN.md §8。Prefab は残す。5 章へ移すかは後で決める）
         GameObject cleric = Enemy("聖職者");
         GameObject lucia = EnemyOrNull("聖職者_礼拝堂") ?? cleric;   // ★ 2026-11-15 8 面の村長戦だけに出る聖職者（ルチア。別の図鑑の項目。Tools/story/apply_chapter1_texts.py が作る）
         GameObject gatekeeper = Enemy("村の門番");
@@ -202,15 +202,15 @@ public static class Chapter1StagesMenu
             }),
             Stage(6, "市の立つ広場", "屋台が並ぶ、村の広場。", gVillage, oPlaza, new Vector2(0.42f, 0.74f), 2.75f, 1.75f, st =>
             {
-                Wave(st, "屋台", 2.4f, 0.45f, (people, 4), (fisher, 1), (farmer, 1), (teller, 1));
+                Wave(st, "屋台", 2.4f, 0.45f, (people, 4), (fisher, 1), (farmer, 1));
                 Wave(st, "井戸端", 2.3f, 0.5f, (people, 3), (shield, 2), (spear, 1), (girl, 1));
-                Wave(st, "人だかり", 2.1f, 0.5f, (people, 3), (fisher, 1), (farmer, 1), (shepherd, 1), (girl, 2), (teller, 1));
+                Wave(st, "人だかり", 2.1f, 0.5f, (people, 3), (fisher, 1), (farmer, 1), (shepherd, 1), (girl, 2));
             }),
             Stage(7, "村の中心", "大きな家が並ぶ、村の中心。", gVillage, oCenter, new Vector2(0.50f, 0.78f), 3.1f, 1.85f, st =>
             {
                 Wave(st, "薪の山", 2.4f, 0.45f, (people, 3), (woodcutter, 2), (crow, 2));
                 Wave(st, "物干し", 2.2f, 0.5f, (people, 3), (hunter, 1), (watchman, 1), (shield, 1));
-                Wave(st, "家並み", 2.1f, 0.5f, (people, 3), (woodcutter, 1), (hunter, 1), (teller, 1), (spear, 1), (cleric, 1));
+                Wave(st, "家並み", 2.1f, 0.5f, (people, 3), (woodcutter, 1), (hunter, 1), (spear, 1), (cleric, 1));
             }),
             Stage(8, "村長の家の前", "教会と村長の家。村長と聖職者が待っている。", gVillage, oCenter, new Vector2(0.55f, 0.88f), 3.5f, 1.95f, st =>
             {
@@ -228,7 +228,7 @@ public static class Chapter1StagesMenu
             {
                 Wave(st, "村の外れ", 2.5f, 0.45f, (people, 3), (shield, 1), (watchman, 2), (shepherd, 1));
                 Wave(st, "荷車", 2.3f, 0.5f, (people, 3), (farmer, 2), (woodcutter, 1), (crow, 2));
-                Wave(st, "占い師", 2.1f, 0.5f, (people, 2), (teller, 2), (farmer, 1), (hunter, 1), (fox, 2));
+                Wave(st, "道ばた", 2.1f, 0.5f, (people, 2), (farmer, 1), (hunter, 1), (fox, 2));
             }, st =>
             {
                 Piece(st, $"{road}/road_signpost_00.png", 1.7f, 2.0f);

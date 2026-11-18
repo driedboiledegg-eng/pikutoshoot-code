@@ -18,6 +18,8 @@ public static class RetiredContent
         "SaplingBlessing_Data", "TreeVeil_Data", "LifeSeed_Data",   // 若葉の祝福（アクセサリへ）・樹の帳・生命の種
         // ★ 2026-11-01 魔物使いの3つを「獣使いの笛」（BeastLord）にまとめた。持っていた人には笛を渡す（Replacement）
         "BeastCall_Data", "BeastTalk_Data", "ProxyHerd_Data",
+        // ★ 2026-11-17 1 章のスキルを 9 個に絞った時にやめた（docs/SKILL_COUNT_PLAN.md §8）。代わりは渡さない
+        "FeatherHide_Data",   // 羽隠れ
     };
 
     // ★ 2026-11-16 名前を変えたスキル（セーブとショップの並びはスキルの名前で覚えているので、古い名前を今の名前に読み替える）

@@ -126,7 +126,7 @@ public static class Chapter1SkillsMenu
             // ★ 2026-11-14 作り直し（§4-9 型C）：隠れる秒数は FeatherHideSkill の表。CT は隠れ終わってから。羽返し（Lv3 から）＝狼の HP の 3 割
             rarity = 3, cost = 10, cooldown = new float[] { 18, 18, 18, 17, 17 }, mp = new[] { 20, 18, 18, 16, 16 },
             baseDamage = new float[] { 0, 0, 14, 14, 14 }, attackRef = new float[] { 0, 0, 0.55f, 0.55f, 0.55f },
-            enemy = Beastmaster, enemyCooldown = 7, rate = 1, firstUse = 3, steal = 0.15f },
+            enemy = "", enemyCooldown = 7, rate = 1, firstUse = 3, steal = 0.15f },   // ★ 2026-11-17 やめた（RetiredContent。データは残す。敵には持たせない）
 
         new Def { type = SkillType.HalfDemon, file = "HalfDemon", name = "半魔の目覚め", component = typeof(HalfDemonSkill),
             description = "HPが減ると魔族の血が目覚める（自動・1ステージに1回）。目覚めた瞬間にHPを2割回復し、攻撃と速さが上がる。代わりに受けるダメージ1.5倍",
@@ -258,6 +258,7 @@ public static class Chapter1SkillsMenu
     // 敵の Prefab に持たせる。同じスキル・入れ替える前のスキル（占い師の火の玉・聖職者の回復）は外す
     static void AssignToEnemy(Def d, SkillData data)
     {
+        if (string.IsNullOrEmpty(d.enemy)) return;   // ★ 2026-11-17 やめたスキル（羽隠れ）は敵に持たせない
         AssignToPrefab(d, data, d.enemy, true);
         if (d.enemy == "聖職者") AssignToPrefab(d, data, "聖職者_礼拝堂", false);   // ★ 2026-11-15 8 面の村長戦の個体（ルチア）にも同じ設定
     }
@@ -276,6 +277,7 @@ public static class Chapter1SkillsMenu
         if (skills == null) skills = root.AddComponent<EnemySkillController>();
 
         skills.skillSlots.RemoveAll(s => s == null || s.skillData == null || s.skillData == data ||
+            RetiredContent.IsRetired(s.skillData) ||   // ★ 2026-11-17 やめたスキル（羽隠れなど）が残っていたら外す
             s.skillData.skillType == d.type ||
             (d.enemy == Beastmaster && s.skillData.skillType == SkillType.PetSummon) ||
             // ★ 2026-11-01 獣使いの笛に、まとめる前の3つを置き換える
