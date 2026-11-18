@@ -210,6 +210,8 @@ public class SkillStatus : MonoBehaviour
     public bool LastStandReady => lastStandDuration > 0f;
     public float InvincibleLeft => Mathf.Max(0f, invincibleUntil - Time.time);
     public event System.Action OnLastStand;
+    // ★ 2026-11-18 脱兎（常時）：よけた後の少しの間、ダメージを受けない
+    public void AddInvincible(float seconds) { if (seconds > 0f) invincibleUntil = Mathf.Max(invincibleUntil, Time.time + seconds); }
     public void ArmLastStand(float duration) => lastStandDuration = Mathf.Max(lastStandDuration, duration);
     public bool TryLastStand()
     {
@@ -290,9 +292,24 @@ public class SkillStatus : MonoBehaviour
 
     public bool TryDodge() => TryDodge(float.MaxValue, 1f) <= 0f;
 
+    // ★ 2026-11-18 脱兎（常時・プレイヤー）：受けた攻撃を確率でまるごとよける。スキルが毎フレーム KeepDodgeChance で保つ。
+    //   何個付けても確率は足さない（いちばん大きい物だけ）。ためた「よけ」より先に試し、当たったら「よけ」は減らさない
+    float dodgeChance, dodgeChanceUntil;
+    public event System.Action OnChanceDodged;
+    public void KeepDodgeChance(float chance, float seconds)
+    {
+        dodgeChance = Time.time < dodgeChanceUntil ? Mathf.Max(dodgeChance, chance) : chance;
+        dodgeChanceUntil = Mathf.Max(dodgeChanceUntil, Time.time + seconds);
+    }
+
     // 残りのダメージを返す（よけなかった時は damage のまま）
     public float TryDodge(float damage, float maxHP)
     {
+        if (damage > 0f && Time.time < dodgeChanceUntil && Random.value < dodgeChance)
+        {
+            OnChanceDodged?.Invoke();
+            return 0f;
+        }
         if (dodgeCharges <= 0 || damage <= 0f) return damage;
         if (damage < maxHP * dodgeThreshold) return damage;   // 小さすぎる攻撃には反応しない
         dodgeCharges--;

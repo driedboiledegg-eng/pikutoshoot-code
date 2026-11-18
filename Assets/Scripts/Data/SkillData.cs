@@ -18,7 +18,7 @@ public enum SkillType
     PrayerLight,   // 聖職者：祈りの灯
     Rally,         // 村長：号令
     StarFire,      // 占い師：星読みの火
-    Howl,          // 狼：遠吠え
+    Howl,          // 狼：群猟（2026-11-18 まで遠吠え）
     BearRage,      // 熊：荒熊の怒り
     FoxTrick,      // 狐：化かし
     BoarCharge,    // 猪：幻猪の突進

@@ -5,7 +5,7 @@ using static SkillsKit;
 
 // ★ 6章（商人の大陸）のスキル8個を作り、敵に持たせる（2026-11-02。値は【仮】）
 //   傭兵を雇う・金の盾・一攫千金・大盤振る舞い＝GoldSkills、実力の証明・影縫い・正義の執行・少数精鋭＝LeaderSkills
-//   前の章から：風の加護（鼓手。2章）・遠吠え（番犬。1章）・黒羽の群れ（かもめ。1章）
+//   前の章から：風の加護（鼓手。2章）・群猟（番犬。1章。遠吠えを 2026-11-18 に作り直した）・黒羽の群れ（かもめ。1章）
 public static class Chapter6SkillsMenu
 {
     static List<Def> Defs(SkillsKit k) => new List<Def>

@@ -2,17 +2,20 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// ★ 野うさぎ：脱兎（2026-10-22。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-5）自動・型B「弱いけど軽い」
-//   「よけ」が 1 回たまる。たまっている時に最大 HP の 4% 以上の攻撃を受けると反応し、最大 HP の「消せる量」までのダメージを消す。
-//   小さい攻撃はまるごとよけ、大きい攻撃は消せる量だけ減らして残りを受ける。MP はためる時に払う（足りなければためない）。CT はよけを使った時から。
-//   何個付けても持てるよけは全部で 2 つまで。Lv：消せる量 15/15/20/20/25%、MP 10〜7、CT 20〜14。Lv5：よけた瞬間、周り（1.5）を 0.8 秒すくませる
-//   プレイヤーの演出：たまる（0.3 秒）＝足元に小さな緑の文字の輪 → 緑の風の粒が 2 筋、うさぎの耳の形の光になって結晶の上に立つ（たまっている印。ときどきぴくっと動く）
-//     まるごとよけた：一瞬ゆっくり（0.05 秒）→ 結晶が緑の残像 2 つに分かれて左右へずれ、本体は半透明 → 魂の火が緑にゆらぐ → 耳の光が緑の葉になって散る → 戻る
-//     軽減：残像に分かれかけたところで届く → 耳の光がガラスのように割れて散る → 結晶が少し揺れる。文字は出さない
-//   敵（野うさぎ）：魔法陣なし。よけを持っている間は耳がぴんと立ってときどき光る。よけた後は耳が寝る。横へ跳ぶ動きは今のまま
+// ★ 野うさぎ：脱兎（2026-10-22。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-5。2026-11-18：プレイヤーは常時）型B「弱いけど軽い」
+//   プレイヤー（常時・MP も CT も使わない）：受けた攻撃を 5% の確率でまるごとよける（どの Lv でも 5%。何個付けても 5% のまま）。
+//     Lv が上がると「よけた後、少しの間ダメージを受けない」時間が延びる：なし/0.25/0.5/0.75/1.0 秒。Lv5：よけた瞬間、周り（1.5）を 0.8 秒すくませる
+//     演出：結晶の上にうさぎの耳の形の薄い光がいつも立つ（ときどきぴくっと動く）。
+//       よけた：一瞬ゆっくり（0.05 秒）→ 結晶が緑の残像 2 つに分かれて左右へずれ、本体は半透明 → 魂の火が緑にゆらぐ → 耳の光が緑の葉になって散る → 戻る（耳はまた立つ）。文字は出さない
+//   敵（野うさぎ・今のまま）：「よけ」が 1 回たまる（自動）。たまっている時に最大 HP の 4% 以上の攻撃を受けると反応し、最大 HP の「消せる量」（15〜25%）までのダメージを消す。CT はよけを使った時から。
+//     魔法陣なし。よけを持っている間は耳がぴんと立ってときどき光る。よけた後は耳が寝る。横へ跳ぶ
 public class HareDodgeSkill : AutoSkillBase
 {
-    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Buff | SkillChannel.Auto | SkillChannel.Status;
+    public override SkillChannel Channels => IsEnemyCast ? SkillChannel.Cast | SkillChannel.Buff | SkillChannel.Auto | SkillChannel.Status
+                                           : SkillChannel.Buff | SkillChannel.Status;
+    // ★ 2026-11-18 プレイヤーは常時、敵（野うさぎ）は今まで通り自動（Prefab は使い手がいない＝プレイヤー扱いなので、一覧では「常時」と出る）
+    public override bool IsPassive => !IsEnemyCast;
+    public override bool IsAuto => IsEnemyCast;
     protected override bool EnemyUsesCircle => false;
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
@@ -22,7 +25,9 @@ public class HareDodgeSkill : AutoSkillBase
     protected override Color SkillColor => color;
 
     [Header("=== 脱兎 ===")]
-    [Tooltip("この割合（最大HP比）以上の攻撃に反応する")]
+    [Tooltip("プレイヤー：攻撃をまるごとよける確率（どの Lv でも同じ。何個付けても足さない）")]
+    public float dodgeChance = 0.05f;
+    [Tooltip("（敵）この割合（最大HP比）以上の攻撃に反応する")]
     public float threshold = 0.04f;
     [Tooltip("持てるよけの上限（何個付けても）")]
     public int maxCharges = 2;
@@ -31,7 +36,8 @@ public class HareDodgeSkill : AutoSkillBase
     public float counterStun = 0.8f;
     public Color color = new Color(0.6f, 1f, 0.65f, 0.95f);
 
-    static readonly float[] CapRatio = { 0.15f, 0.15f, 0.2f, 0.2f, 0.25f };
+    static readonly float[] CapRatio = { 0.15f, 0.15f, 0.2f, 0.2f, 0.25f };   // 敵：消せる量
+    static readonly float[] SafeTime = { 0f, 0.25f, 0.5f, 0.75f, 1.0f };       // プレイヤー：よけた後、ダメージを受けない秒数
     static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
 
     SkillStatus hooked;
@@ -48,10 +54,24 @@ public class HareDodgeSkill : AutoSkillBase
     void Hook(SkillStatus s)
     {
         if (s == null || hooked == s) return;
-        if (hooked != null) hooked.OnDodged -= OnDodged;
+        if (hooked != null) { hooked.OnDodged -= OnDodged; hooked.OnChanceDodged -= OnChanceDodged; }
         hooked = s;
         hooked.OnDodged += OnDodged;
+        hooked.OnChanceDodged += OnChanceDodged;
     }
+
+    // ★ 何個付けても働くのは 1 つだけ（Lv がいちばん高い物）
+    bool IsPrimary
+    {
+        get
+        {
+            HareDodgeSkill best = null;
+            foreach (SkillBase b in PlayerSkills)
+                if (b is HareDodgeSkill h && h != null && (best == null || h.currentLevel > best.currentLevel)) best = h;
+            return best == this;
+        }
+    }
+    bool dodging;
 
     protected override void Update()
     {
@@ -73,9 +93,34 @@ public class HareDodgeSkill : AutoSkillBase
                         SkillFx.Burst(ear.bounds.center, 0.2f, 0.5f, SkillFx.A(color, 0.6f), 0.25f, SkillFx.Glow);
             }
         }
+        // プレイヤー（常時）：確率のよけを保つ。耳の薄い光をいつも立てておく
+        if (!IsEnemyCast && hooked != null && CasterAlive && IsPrimary)
+        {
+            hooked.KeepDodgeChance(dodgeChance, 0.5f);
+            if (earRoutine == null && !dodging) earRoutine = StartCoroutine(RaiseEars());
+        }
         base.Update();
     }
     float earsDownUntil;
+
+    // ★ プレイヤー：確率でよけた
+    void OnChanceDodged()
+    {
+        if (IsEnemyCast || !CasterAlive || !IsPrimary) return;
+        int i = I(currentLevel);
+        if (SafeTime[i] > 0f && hooked != null) hooked.AddInvincible(SafeTime[i]);
+        Vector3 pos = CasterPosition;
+        NotifyPlayerUse();
+        Sound.Play(Sound.SkillAuto, 0.8f);
+        if (earRoutine != null) { StopCoroutine(earRoutine); earRoutine = null; }
+        StartCoroutine(FullDodge());
+        if (currentLevel >= 5)
+        {
+            SkillFx.Burst(pos, 0.4f, counterRadius * 2f, SkillFx.A(color, 0.7f), 0.35f);
+            foreach (Component t in SkillEffects.OpponentsIn(caster, pos, counterRadius))
+                SkillEffects.Stun(caster, t, counterStun);
+        }
+    }
 
     Component Self => caster is EnemySkillCaster ec ? (Component)ec.Enemy
                     : caster is PlayerSkillCaster pc ? pc.Player : null;
@@ -87,7 +132,7 @@ public class HareDodgeSkill : AutoSkillBase
 
     protected override bool CheckCondition()
     {
-        if (charged) return false;
+        if (!IsEnemyCast || charged) return false;
         Component self = Self;
         if (self == null) return false;
         SkillStatus s = SkillStatus.Of(self);
@@ -136,7 +181,7 @@ public class HareDodgeSkill : AutoSkillBase
                 e.transform.rotation = Quaternion.Euler(0f, 0f, (i == 0 ? 12f : -12f) + twitch);
                 float native = e.sprite.bounds.size.x;
                 e.transform.localScale = new Vector3(0.12f / native, 0.42f * k / native + 0.001f, 1f);
-                e.color = SkillFx.A(color, (0.6f + 0.25f * Mathf.Sin(t * 5f + i)) * k);
+                e.color = SkillFx.A(color, (0.6f + 0.25f * Mathf.Sin(t * 5f + i)) * k * (IsEnemyCast ? 1f : 0.5f));   // 常時の印は薄く
             }
             yield return null;
         }
@@ -166,9 +211,7 @@ public class HareDodgeSkill : AutoSkillBase
         if (Time.frameCount == lastDodgeFrame && self == lastDodgeOwner) return;
         lastDodgeFrame = Time.frameCount;
         lastDodgeOwner = self;
-        bool full = hooked.LastDodgeFull;
         Vector3 pos = CasterPosition;
-
         if (IsEnemyCast)
         {
             if (caster is EnemySkillCaster ec && ec.Enemy != null)
@@ -181,23 +224,13 @@ public class HareDodgeSkill : AutoSkillBase
                 if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Hop, 0.4f, pos);
                 StartCoroutine(SideHop(ec.Enemy));
             }
-            return;
-        }
-
-        NotifyPlayerUse();
-        if (earRoutine != null) { StopCoroutine(earRoutine); earRoutine = null; }
-        StartCoroutine(full ? FullDodge() : Reduced());
-        if (currentLevel >= 5)
-        {
-            SkillFx.Burst(pos, 0.4f, counterRadius * 2f, SkillFx.A(color, 0.7f), 0.35f);
-            foreach (Component t in SkillEffects.OpponentsIn(caster, pos, counterRadius))
-                SkillEffects.Stun(caster, t, counterStun);
         }
     }
 
     // まるごとよけた：一瞬ゆっくり → 結晶が緑の残像 2 つに分かれて左右へ、本体は半透明 → 魂の火が緑にゆらぐ → 耳が葉になって散る → 戻る（0.4 秒）
     IEnumerator FullDodge()
     {
+        dodging = true;
         PlayerController p = caster is PlayerSkillCaster pc ? pc.Player : null;
         PlayerSlimeVisual crystal = PlayerSlimeVisual.Current;
         object key = new object();
@@ -226,24 +259,7 @@ public class HareDodgeSkill : AutoSkillBase
         }
         if (orig != null) { Color c = orig.color; c.a = 1f; orig.color = c; }
         if (crystal != null) crystal.ClearMood(key);
-    }
-
-    // 軽減：残像に分かれかけたところで届く → 耳の光がガラスのように割れて散る → 結晶が少し揺れる
-    IEnumerator Reduced()
-    {
-        PlayerSlimeVisual crystal = PlayerSlimeVisual.Current;
-        SpriteRenderer body = crystal != null ? crystal.BodyRenderer : null;
-        SpriteRenderer a = body != null ? SkillFx.Afterimage(body, 0.4f, 0.2f, color, 1) : null;
-        Vector3 pos = CasterPosition;
-        for (int i = 0; i < ears.Count; i++)
-            if (ears[i] != null) SkillParticles.Burst(ears[i].transform.position, Color.Lerp(color, Color.white, 0.6f), 8, 2.2f, 0.4f, 0.06f, 0.6f);
-        ClearEars();
-        if (crystal != null) crystal.Shake(1.5f, 0.2f);
-        for (float t = 0f; t < 0.2f; t += Time.deltaTime)
-        {
-            if (a != null) a.transform.position = pos + new Vector3(Mathf.Sin(t / 0.2f * Mathf.PI) * 0.2f, 0.05f, 0f);
-            yield return null;
-        }
+        dodging = false;   // 耳の光はまた立つ（Update）
     }
 
     // 耳の光が緑の風の葉になって散る
@@ -280,16 +296,16 @@ public class HareDodgeSkill : AutoSkillBase
     protected override void OnDestroy()
     {
         base.OnDestroy();
-        if (hooked != null) hooked.OnDodged -= OnDodged;
+        if (hooked != null) { hooked.OnDodged -= OnDodged; hooked.OnChanceDodged -= OnChanceDodged; }
         ClearEars();
     }
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
-        o.Add(("反応する攻撃", "最大HPの" + Pct(threshold) + "以上"));
-        o.Add(("消せる量", "最大HPの" + Pct(CapRatio[I(level)])));
-        o.Add(("たまる", "MPを払ってためる・CTはよけた時から"));
-        o.Add(("持てる数", $"全部で{maxCharges}つまで"));
+        int i = I(level);
+        o.Add(("よける確率", Pct(dodgeChance) + "（どの攻撃でも・まるごと）"));
+        o.Add(("よけた後", SafeTime[i] > 0f ? $"{SafeTime[i]:0.##}秒 ダメージを受けない" : "なし"));
+        o.Add(("2つ付けた時", "確率は" + Pct(dodgeChance) + "のまま"));
         if (level >= 5) o.Add(("Lv5", $"よけた時、半径{counterRadius:0.#}を{Sec(counterStun)}すくませる"));
     }
 

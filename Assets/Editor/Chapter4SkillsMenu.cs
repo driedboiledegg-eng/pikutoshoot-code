@@ -8,7 +8,7 @@ using UnityEngine;
 //   ・スキル本体の Prefab（Assets/Prefab/SkillPrefab/Chapter4）・SkillData（Assets/Resources/SkillData/Chapter4）：毎回この設定に入れ直す
 //   ・アイコンは Assets/assets/skills/icons_ch4、置物の絵は Assets/assets/effects/ch4
 //   ・仕組み（Battle/Skills/Chapter4/）：過熱炉・ボイラー人形・偵察機・吹雪の帳・反動砲・軌道拡張機・写し身の突撃・大実験
-//   ・雪狼は1章の遠吠え、白熊は1章の荒熊の怒り（本物。奪える）
+//   ・雪狼は1章の群猟（遠吠えを 2026-11-18 に作り直した）、白熊は1章の荒熊の怒り（本物。奪える）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter4SkillsMenu
 {

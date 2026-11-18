@@ -2,14 +2,15 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// ★ 狐：化かし（2026-10-22。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-1）型B「弱いけど軽い」
+// ★ 狐：化かし（2026-10-22。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-1。2026-11-18：発動 → 自動）型B「弱いけど軽い」
+//   プレイヤー（自動）：近く（1.6）に敵が 3 体以上いると自分で出る。分身は敵がいちばん少ない向きへ出す（狙いの帯は無い）
 //   使い手の分身（おとり）を武器の輪のすぐ外（1.6）に出す。分身は敵を引き寄せ（3.5）、攻撃を何回か耐え、消える時に周りの敵をすくませる（ボスは半分）
 //   Lv：分身 2/2/3/3/3、耐える 3/4/4/5/5、残る 5/5.5/5.5/6/6 秒、すくみ 0.6/0.6/0.8/0.8/1.0 秒。MP 14〜8・CT 14〜10（CT は分身が消えてから数える）
-//   プレイヤーの演出：青白い文字の輪（縁に狐火）→ 分身の数だけ狐火が灯って結晶の周りを回る → 葉が 1 枚落ちて白い煙 → 狐火が 1 つずつ扇の先へ弧を描いて飛び、分身が体から横へすべり出てその場所へ（2026-11-14 急に現れないように）→ 着いた所で煙
+//   プレイヤーの演出：青白い文字の輪（縁に狐火）→ 分身の数だけ狐火が灯って結晶の周りを回る → 葉が 1 枚落ちて白い煙 → 狐火が 1 つずつ扇の先（敵の少ない向き）へ弧を描いて飛び、分身が体から横へすべり出てその場所へ（2026-11-14 急に現れないように）→ 着いた所で煙
 //   敵（狐）：魔法陣なし。身を低くして落ち葉が渦を巻く（0.6 秒）→ 宙返りして落ち葉と土煙（0.4 秒）→ 写しが飛び出す。写しはどの武器でも 1 撃で消える。本物が倒れる・すくむと写しも全部消える
-public class FoxTrickSkill : DragSkillBase
+public class FoxTrickSkill : AutoSkillBase
 {
-    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Summon | SkillChannel.Status | SkillChannel.Duration;
+    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Summon | SkillChannel.Status | SkillChannel.Duration | SkillChannel.Auto;
     protected override bool StunCancelsWindup => true;
     protected override bool EnemyUsesCircle => false;
 
@@ -26,6 +27,9 @@ public class FoxTrickSkill : DragSkillBase
     protected override Color SkillColor => foxFire;
 
     [Header("=== 化かし ===")]
+    [Tooltip("プレイヤー：この半径の中に、この数以上の敵がいると自分で出る")]
+    public float autoRange = 1.6f;
+    public int autoEnemies = 3;
     [Tooltip("分身を出す距離（プレイヤー。武器の輪のすぐ外）")]
     public float playerSpawnDistance = 1.6f;
     [Tooltip("分身を出す距離（敵）")]
@@ -59,17 +63,32 @@ public class FoxTrickSkill : DragSkillBase
         return a;
     }
 
-    // ★ 狙いの補助：扇の帯と先の小さな円（距離は短く）
-    public override void ShowAimPreview(bool on)
+    // ★ 2026-11-18 自動：近くに敵が 3 体以上・分身が残っていない・MP が足りる（敵は EnemySkillController が決める）
+    protected override bool CheckCondition()
     {
-        if (!on || !CasterAlive) { base.ShowAimPreview(false); return; }
-        Transform t = NearestOpponent();
-        Vector2 d = t != null ? (Vector2)(t.position - CasterPosition) : Vector2.up;
-        AimPreview.ShowLane(CasterTransform, d, playerSpawnDistance, 0.3f, endCircle: true, endRadius: 0.4f, angleOffsets: FanOffsets(PlayerDecoyCount));
+        if (IsEnemyCast) return true;
+        if (EffectLeft > 0f || !PlayerHasMP) return false;
+        return SkillEffects.OpponentsIn(caster, CasterPosition, AutoNear(autoRange)).Count >= autoEnemies;
     }
-    public override void UpdateAimPreview(Vector2 screenDirection)
+
+    // 敵がいちばん少ない向き（12 方向を比べる。分身を出す所の近くに敵が少ないほど良い。同じなら上を選ぶ）
+    Vector2 EmptiestDirection()
     {
-        if (screenDirection.sqrMagnitude > 4f) AimPreview.SetDirection(screenDirection);
+        Vector3 pos = CasterPosition;
+        List<Component> foes = SkillEffects.OpponentsIn(caster, pos, 6f);
+        Vector2 best = Vector2.up;
+        float bestScore = float.MaxValue;
+        for (int i = 0; i < 12; i++)
+        {
+            float a = (90f + i * 30f) * Mathf.Deg2Rad;
+            Vector2 d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            Vector3 at = pos + (Vector3)(d * playerSpawnDistance);
+            float score = SkillEffects.OnScreen(at, -0.04f) ? 0f : 100f;
+            foreach (Component f in foes)
+                if (f != null) score += 1f / (0.4f + Vector2.Distance(at, f.transform.position));
+            if (score < bestScore - 0.001f) { bestScore = score; best = d; }
+        }
+        return best;
     }
 
     // ─── ため：プレイヤーは狐火が 1 つずつ灯って結晶の周りを回る。敵は足元で落ち葉が渦を巻く ───
@@ -173,7 +192,7 @@ public class FoxTrickSkill : DragSkillBase
     {
         Vector3 pos = CasterPosition;
         int count = PlayerDecoyCount;
-        Vector2 d = fireDirection.sqrMagnitude > 0.0001f ? fireDirection.normalized : Vector2.up;
+        Vector2 d = EmptiestDirection();
         // 葉っぱ：結晶の上 1.2 からひらりと落ちて、触れた瞬間に白い煙
         SpriteRenderer leaf = SkillFx.Make("Leaf", SkillFx.Glow, pos + Vector3.up * 1.3f, 0.2f, leafColor, "Effect", 13);
         for (float t = 0f; t < 0.3f; t += Time.deltaTime)
@@ -270,7 +289,8 @@ public class FoxTrickSkill : DragSkillBase
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
         int i = I(level);
-        o.Add(("分身", $"{Decoys[i]}体（{playerSpawnDistance:0.#}先）"));
+        o.Add(("出る時", $"半径{autoRange:0.#}に敵が{autoEnemies}体以上"));
+        o.Add(("分身", $"{Decoys[i]}体（敵の少ない向き・{playerSpawnDistance:0.#}先）"));
         o.Add(("耐える", $"{Endure[i]}回"));
         o.Add(("残る", Sec(Life[i])));
         o.Add(("引き寄せ", $"半径{attractRadius:0.#}"));

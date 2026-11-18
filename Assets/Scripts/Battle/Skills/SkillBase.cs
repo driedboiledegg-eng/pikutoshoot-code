@@ -188,6 +188,9 @@ public abstract class SkillBase : MonoBehaviour
     // 自動の条件（気配）：HP の境目と近さに掛ける
     protected float AutoHp(float ratio) => ratio > 0f ? Mathf.Min(0.99f, ratio + Engrave.AutoHpBonus) : ratio;
     protected float AutoNear(float range) => range * Engrave.AutoNearMul;
+    // ★ 2026-11-18 自動のスキルの条件に入れる：プレイヤーの MP が足りるか（足りない時に音だけ鳴って出ない、を防ぐ。敵はいつも true）
+    protected bool PlayerHasMP => IsEnemyCast || mpCost <= 0 || !(caster is PlayerSkillCaster pc) || pc.Player == null
+        || pc.Player.CurrentMP >= PlayerSkillCaster.CostNow(mpCost);
 
     // スキルデータへの参照
     [HideInInspector]
@@ -242,10 +245,10 @@ public abstract class SkillBase : MonoBehaviour
 
     // ━━━ ★ 2026-11-14 効き目が終わってからクールタイムを数える（§1-8。化かし・星降り・荒熊・祈りの灯・号令・獣使いの笛・羽隠れ）━━━
     //   OnActivate の中で HoldCooldown(効き目の秒数) を呼ぶと、その間はストックを使わず（札は「効き目の残り」を出す）、終わってから数え始める。
-    //   効き目の間も使える（祈りの灯の重ねがけなど）。ExtendEffect で延ばせる（号令 Lv5 の勢い）
+    //   ExtendEffect で延ばせる（号令 Lv5 の勢い）
     float effectUntil = -1f, effectStart = -1f;
     Coroutine effectRoutine;
-    // ★ 2026-11-14 効き目の間にもう一度使えるか（既定：使えない。祈りの灯の重ねがけだけ true）
+    // ★ 2026-11-14 効き目の間にもう一度使えるか（既定：使えない。2026-11-18：祈りの灯が自動になり、今は true のスキルは無い）
     protected virtual bool CanRecastDuringEffect => false;
     protected void HoldCooldown(float seconds)
     {

@@ -55,9 +55,10 @@ public static class Chapter1SkillsMenu
     static List<Def> Defs() => new List<Def>
     {
         new Def { type = SkillType.PrayerLight, file = "PrayerLight", name = "祈りの灯", component = typeof(PrayerLightSkill),
-            description = "祈りの灯をともし、しばらく毎秒回復する（Lv3 から受けるダメージも減る）。重ねると 2 つ目からは半分",
+            description = "自動：HPが 40% 以下になると祈りの灯がともり、しばらく毎秒回復する（Lv3 から受けるダメージも減る）。2 つ付けた時、2 つ目は半分",
             // ★ 2026-11-14 作り直し（§4-6 型A）：回復は最大HPの割合だけ（hpRef）。置く・範囲・付いてくるは無し。時間・軽減は PrayerLightSkill の表
-            rarity = 2, cost = 12, cooldown = new float[] { 18, 18, 18, 17, 17 }, mp = new[] { 30, 27, 27, 24, 24 },
+            // ★ 2026-11-18 自動にした（HP 40% 以下で出る。CT は効果が終わってから数える）【仮】
+            rarity = 2, cost = 12, cooldown = new float[] { 30, 30, 30, 28, 25 }, mp = new[] { 30, 27, 27, 24, 24 },
             hpRef = new float[] { 0.035f, 0.04f, 0.04f, 0.045f, 0.045f },
             enemy = "聖職者", enemyCooldown = 11, rate = 0.9f, firstUse = 3, target = SkillTargetType.SmallArea, steal = 0.6f },   // 2026-11-15 0.1→0.6（1 周で 3 体しか出ない。実際は ×0.5×0.6 で 18%）
 
@@ -74,10 +75,11 @@ public static class Chapter1SkillsMenu
             baseDamage = new float[] { 9.5f, 11, 11, 12.5f, 12.5f }, attackRef = new float[] { 0.35f, 0.4f, 0.4f, 0.44f, 0.44f },   // 2026-11-14 弱体化（3〜4 割 → 2〜2.6 割。大きな星は 3 倍）
             enemy = "占い師", enemyCooldown = 7, rate = 0.8f, firstUse = 3, steal = 0.4f },   // 2026-11-15 0.1→0.4（1 周で 5 体しか出ない。実際は ×0.5×0.6 で 12%）
 
-        new Def { type = SkillType.Howl, file = "Howl", name = "遠吠え", component = typeof(HowlSkill),
-            description = "自動：敵が 3 体以上寄ると吠えて、周りの敵を長くすくませる。代わりに声の届かない外の敵が 3 秒速く寄ってくる",
-            // ★ 2026-11-14 作り直し（§4-3 型C）：コスト 7。すくみ・半径は HowlSkill の表。Lv5 の「受けるダメージ+20%」は外した
-            rarity = 1, cost = 7, cooldown = new float[] { 14, 14, 13, 13, 12 }, mp = new[] { 15, 13, 13, 11, 11 },
+        new Def { type = SkillType.Howl, file = "Howl", name = "群猟", component = typeof(PackHuntSkill),
+            description = "常時：武器が当たった敵に爪の印が付く（2 秒）。前と別の武器が当たると印が増え、印 1 つごとにその敵が受けるダメージが増える（MP を使わない）",
+            // ★ 2026-11-18 遠吠えを「群猟」に作り直した（§4-3。常時・MP も CT も無し）。印の強さ・上限は PackHuntSkill の表【仮】。ファイル名・SkillType は Howl のまま
+            //   敵の狼は常時（仲間と続けて当てると攻撃力アップ）。下の enemyCooldown・rate は使われない
+            rarity = 1, cost = 7, cooldown = new float[] { 0, 0, 0, 0, 0 }, mp = Mp(0),
             enemy = "狼", enemyCooldown = 10, rate = 0.8f, firstUse = 3, steal = 0.1f },   // 2026-11-13 0.2→0.1（EnemyTuning でも上限 0.1）
 
         new Def { type = SkillType.BearRage, file = "BearRage", name = "荒熊の怒り", component = typeof(BearRageSkill),
@@ -87,7 +89,7 @@ public static class Chapter1SkillsMenu
             enemy = "熊", trigger = SkillTriggerType.HPThreshold, hpThreshold = 0.5f, rate = 1, steal = 0.1f },   // 2026-11-13 0.2→0.1
 
         new Def { type = SkillType.FoxTrick, file = "FoxTrick", name = "化かし", component = typeof(FoxTrickSkill),
-            description = "狐火が飛んで分身を出す。分身は敵を引き寄せ、何回か攻撃を耐え、消える時に周りの敵をすくませる",
+            description = "自動：敵が 3 体以上寄ると、敵の少ない方へ狐火が飛んで分身を出す。分身は敵を引き寄せ、何回か攻撃を耐え、消える時に周りの敵をすくませる",   // 2026-11-18 自動にした
             // ★ 2026-11-14 作り直し（§4-1 型B）：コスト 6。Lv の値は Up() を使わず直接（分身・耐える回数・残る・すくみは FoxTrickSkill の表）
             rarity = 0, cost = 6, cooldown = new float[] { 14, 14, 13, 13, 10 }, mp = new[] { 14, 12, 12, 10, 8 },
             enemy = "狐", enemyCooldown = 12, rate = 0.8f, firstUse = 2 },
@@ -107,9 +109,9 @@ public static class Chapter1SkillsMenu
             enemy = "鴉", enemyCooldown = 8, rate = 1, firstUse = 2 },
 
         new Def { type = SkillType.HareDodge, file = "HareDodge", name = "脱兎", component = typeof(HareDodgeSkill),
-            description = "MPを払って「よけ」をためる。大きめの攻撃を受けると反応し、最大HPの一定量までのダメージを消す（小さい攻撃はまるごとよける）",
-            // ★ 2026-11-14 作り直し（§4-5 型B）：コスト 4。MP はためる時に払う。消せる量は HareDodgeSkill の表。持てるよけは全部で 2 つまで
-            rarity = 0, cost = 4, cooldown = new float[] { 20, 18, 18, 16, 14 }, mp = new[] { 10, 9, 9, 8, 7 },
+            description = "常時：受けた攻撃を 5% の確率でまるごとよける（MP を使わない）。レベルが上がると、よけた後しばらくダメージを受けない。2 つ付けても確率は増えない",
+            // ★ 2026-11-18 プレイヤーは常時（5% でよける。MP も CT も無し）。よけた後の無効時間は HareDodgeSkill の表【仮】。敵の野うさぎは今まで通り（下の enemyCooldown）
+            rarity = 0, cost = 4, cooldown = new float[] { 0, 0, 0, 0, 0 }, mp = Mp(0),
             enemy = "野うさぎ", enemyCooldown = 20, rate = 1, firstUse = 0 },
 
         // ─── 魔物使い（ボス）：5つとも奪える（1回倒して奪えるのは1つ。まだ持っていない物が優先）───

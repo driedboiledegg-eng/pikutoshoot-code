@@ -2,19 +2,19 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// ★ 聖職者：祈りの灯（2026-10-22。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-6）型A「強いが重い」
-//   プレイヤー：回復だけ（Lv3・Lv5 で受けるダメージの軽減が付く）。置く・範囲・付いてくるは無い。
-//   Lv：毎秒 最大HPの 3.5/4/4/4.5/4.5%、6/6/7/7/8 秒、軽減 なし/なし/-15%/-15%/-25%、MP 30〜24・CT 18〜17（効き目が終わってから）。コスト 12
-//   重ねがけ：1 つ目が灯っている間に使った 2 つ目からは、回復も軽減も半分（SkillEffects.StackMul）
-//   演出：金色の光の柱（ため 0.4 秒。結晶の回転がゆっくり）→ 足元に金色の祈りの魔法陣（武器の輪の内側）、縁の 4 か所に灯が 0.15 秒おきに灯る → 魂の火が金色を帯びる
+// ★ 聖職者：祈りの灯（2026-10-22。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-6。2026-11-18：発動 → 自動）型A「強いが重い」
+//   プレイヤー（自動）：HP が 40% 以下になると自分で灯る（MP が足りなければ出ない。CT の後もまだ 40% 以下ならもう一度）。
+//     回復だけ（Lv3・Lv5 で受けるダメージの軽減が付く）。置く・範囲・付いてくるは無い。
+//   Lv：毎秒 最大HPの 3.5/4/4/4.5/4.5%、6/6/7/7/8 秒、軽減 なし/なし/-15%/-15%/-25%、MP 30/27/27/24/24・CT 30/30/30/28/25（効き目が終わってから）。コスト 12
+//   2 つ付けた時：1 つ目が灯っている間に灯った 2 つ目は、回復も軽減も半分（SkillEffects.StackMul）
+//   演出：出る瞬間、魂の火が小さく揺らぐ（ため 0.4 秒。結晶の回転がゆっくり）→ 金色の光の柱が立つ → 足元に金色の祈りの魔法陣（武器の輪の内側）、縁の 4 か所に灯が 0.15 秒おきに灯る → 魂の火が金色を帯びる
 //         → 祈っている間：4 つの灯がゆっくり回り、0.5 秒ごとに灯から金の粒が結晶へ昇る。Lv3 からは結晶を薄い金のベールが包み、攻撃を受けると波打つ
-//         → 残り 1 秒：灯が 1 つずつ小さくなって消える → 魂の火が水色に戻る。2 つ目を重ねると灯が 4 つ増えて 8 つ（2 つ目は小さく）
+//         → 残り 1 秒：灯が 1 つずつ小さくなって消える → 魂の火が水色に戻る。2 つ目が重なると灯が 4 つ増えて 8 つ（2 つ目は小さく）
 //   敵（聖職者・魔法陣あり）：両手を掲げて祈る（1.0 秒）。聖職者から置く相手の仲間へ金の光の筋。効き目は今のまま（仲間の足元に輪 6 秒、毎秒最大HPの5%回復、受けるダメージ ×0.55。聖職者自身は受けない）。輪の範囲がはっきり見える
-public class PrayerLightSkill : SkillBase
+public class PrayerLightSkill : AutoSkillBase
 {
-    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Heal | SkillChannel.Buff | SkillChannel.Duration;
+    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Heal | SkillChannel.Buff | SkillChannel.Duration | SkillChannel.Auto;
     protected override bool StunCancelsWindup => true;
-    protected override bool CanRecastDuringEffect => true;   // 重ねがけ（2 つ目からは半分）
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Holy;
     protected override float PlayerChargeTime => 0.4f;
@@ -26,6 +26,8 @@ public class PrayerLightSkill : SkillBase
     protected override Color SkillColor => color;
 
     [Header("=== 祈りの灯 ===")]
+    [Tooltip("プレイヤー：HP がこの割合以下になると自分で灯る")]
+    public float autoHpRatio = 0.4f;
     [Tooltip("回復する間隔（秒）")]
     public float tickInterval = 0.5f;
     [Tooltip("灯が回る半径（武器の輪の内側）")]
@@ -49,6 +51,13 @@ public class PrayerLightSkill : SkillBase
 
     public override float PreviewRadius => IsEnemyCast ? radius : 0f;
 
+    // ★ 2026-11-18 自動：HP が 40% 以下・効き目が切れている・MP が足りる（敵は EnemySkillController が決める）
+    protected override bool CheckCondition()
+    {
+        if (IsEnemyCast) return true;
+        return caster != null && caster.HPRatio <= AutoHp(autoHpRatio) && EffectLeft <= 0f && PlayerHasMP;
+    }
+
     // ─── ため：プレイヤーは結晶の回転がゆっくり。敵は置く相手へ光の筋と、相手の足元に範囲の円 ───
     object slowKey;
     Transform enemyTarget;
@@ -68,8 +77,36 @@ public class PrayerLightSkill : SkillBase
             return c;
         }
         slowKey = new object();
-        if (PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.SetMood(slowKey, new PlayerSlimeVisual.Mood { spinMul = 0.35f });
+        if (PlayerSlimeVisual.Current != null)
+        {
+            PlayerSlimeVisual.Current.SetMood(slowKey, new PlayerSlimeVisual.Mood { spinMul = 0.35f, flameHeightMul = 0.45f });
+            StartCoroutine(Flicker(slowKey, duration));
+        }
         return c;
+    }
+    // 出る瞬間：魂の火が小さく揺らぐ（消えかけの火）
+    IEnumerator Flicker(object key, float duration)
+    {
+        for (float t = 0f; t < duration && slowKey == key; t += Time.deltaTime)
+        {
+            PlayerSlimeVisual crystal = PlayerSlimeVisual.Current;
+            if (crystal == null) yield break;
+            PlayerSlimeVisual.Mood m = crystal.GetMood(key);
+            if (m == null) yield break;
+            m.flameHeightMul = 0.4f + 0.18f * Mathf.Sin(t * 55f) * (1f - t / duration);
+            if (Random.value < 0.25f) SkillParticles.Burst(CasterPosition + Vector3.up * 0.45f, color, 1, 0.5f, 0.3f, 0.05f, -0.4f);
+            yield return null;
+        }
+    }
+    // 金色の光の柱が立つ（出た瞬間）
+    void Pillar()
+    {
+        Vector3 pos = CasterPosition;
+        SkillFx.Beam(pos + Vector3.down * 0.2f, pos + Vector3.up * 4f, SkillFx.A(Color.Lerp(color, Color.white, 0.4f), 0.9f), 0.5f, 0.9f);
+        SkillFx.Beam(pos + Vector3.down * 0.2f, pos + Vector3.up * 4f, SkillFx.A(color, 0.45f), 0.7f, 1.6f);
+        SkillFx.Burst(pos, 0.5f, 2.4f, SkillFx.A(color, 0.7f), 0.4f);
+        SkillParticles.Burst(pos + Vector3.up * 0.3f, color, 16, 2.2f, 0.7f, 0.08f, -0.6f);
+        if (PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.Swell(0.35f);
     }
     IEnumerator EnemyBeams(float duration)
     {
@@ -98,10 +135,11 @@ public class PrayerLightSkill : SkillBase
         float d = Dur[i];
         float healPerSecond = lv != null ? CalculateHeal(lv) : self.MaxHP * 0.035f;
         float reduce = Reduce[i];
-        // 重ねがけ：2 つ目からは半分
+        // 2 つ付けている時：1 つ目が灯っている間の 2 つ目は半分
         int stack = SkillEffects.StackCount(self, skillData);
         float mul = SkillEffects.StackMul(self, skillData, d);
         HoldCooldown(d);
+        if (stack == 0) Pillar();
         StartCoroutine(Pray(self, d, healPerSecond * mul, reduce * mul, stack));
     }
 
@@ -239,10 +277,11 @@ public class PrayerLightSkill : SkillBase
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
         int i = I(level);
+        o.Add(("出る時", "HPが" + Pct(autoHpRatio) + "以下"));
         o.Add(("毎秒の回復", "最大HPの" + Pct(lv != null ? lv.hpReferenceRate : 0.035f)));
         o.Add(("時間", Sec(Dur[i])));
         o.Add(("受けるダメージ", Reduce[i] > 0f ? "-" + Pct(Reduce[i]) : "変わらない"));
-        o.Add(("重ねがけ", "2つ目からは半分"));
+        o.Add(("2つ付けた時", "2つ目は半分"));
     }
 
     public override bool Preview(SkillLevelData lv, int level, float maxHP, out Outcome o)

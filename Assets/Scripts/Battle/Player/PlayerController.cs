@@ -168,6 +168,7 @@ public class PlayerController : MonoBehaviour
     public static float DefenseMultiplier(float defense, float pierce = 0f) => 100f / (100f + Mathf.Max(0f, defense) * Mathf.Clamp01(1f - pierce));
 
     // ★ 2026-10-28：攻撃の属性つき（魔法の攻撃は、樹の帳などで減らせる）。defenseBreakRate：敵の攻撃の防御貫通（0〜1）
+    public static event System.Action<EnemyController> HitByEnemy;
     public void TakeDamage(float damage, WeaponElement? element, float defenseBreakRate)
     {
         if (element == WeaponElement.Magic) damage *= SkillStatus.MagicTaken(this);
@@ -208,6 +209,8 @@ public class PlayerController : MonoBehaviour
         damage = ClampToThreshold(damage);
         lastHitTime = Time.time;
         Chapter8Field.Record(this, damage);   // ★ 2026-11-02 8章 武神の拳
+        // ★ 2026-11-18 群猟（敵の狼）：敵の武器・体の攻撃がプレイヤーに当たった（よけ・守りで 0 になった時は呼ばない）
+        if (HitContext.IsWeaponHit && HitContext.attacker is EnemyController hitBy) HitByEnemy?.Invoke(hitBy);
 
         // ★ 2026-11-16 3章 §0：ダメージを後に回す（不屈の酒）。HP から引かずに溜める（見た目・音は使うスキルが出す）
         if (st != null && st.Deferring)
