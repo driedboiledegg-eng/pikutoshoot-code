@@ -8,7 +8,7 @@ using UnityEngine;
 //     武器の枠　　：その枠の武器の基礎攻撃力 ×（1＋0.03×(Lv−1)）【仮】（★ 2026-11-17 0.05 → 0.03。Lv50 まで使う代わりに 1 レベルを軽くした）
 //     スキルの枠　：威力・回復 ×（1＋0.03×(Lv−1)）【仮】
 //     アクセサリ　：攻撃・防御・HPの加算 ×（1＋0.05×(Lv−1)）【仮】（特殊効果は変えない）
-//   費用：300×1.2^(Lv−1) G（10単位）【仮】（★ 2026-11-15 ゴールドが余るので 100 → 300。Lv1→10 で 1 枠 約 6,240 G）。
+//   費用：300×1.05^(Lv−1) G（10単位）【仮】（★ 2026-11-15 ゴールドが余るので 100 → 300。★ 2026-11-17 伸び 1.2 → 1.05：Lv50 まで使うので。Lv1→10 で 1 枠 約 3,300 G、Lv46→47 で 2,700 G）。
 //   上限：4×(クリアした章＋1)＋2、最大 Lv50【仮】（★ 2026-11-17 1 章 Lv6 … 12 章 Lv50。章の目標 4×章−2 に 4 の余裕。docs/GROWTH_REVERSE_CALC.md §7）
 //         前の決まり（10×）で上限より上まで上げていた枠は、そのレベルのまま使える（それ以上は上がらない）
 //   枠の順番＝装備の並び（武器は持ち物の並びで装備中の物、スキルは装備した順、アクセサリは持ち物の並び）
@@ -55,10 +55,11 @@ public static class SlotLevels
     public static int Cap => Mathf.Min(MaxLevel, LevelsPerChapter * (StoryProgress.ClearedChapters + 1) + CapMargin);
 
     // 次のレベルに上げる費用（level → level+1）
+    public const float CostGrowth = 1.05f;   // ★ 2026-11-17 1.2 → 1.05（Lv50 まで払える伸びに）
     public const float BaseCost = 300f;   // ★ 2026-11-15 100 → 300（ゴールドがかなり余っていた）
     public static int Cost(int level)
     {
-        float c = BaseCost * Mathf.Pow(1.2f, Mathf.Max(0, level - 1));
+        float c = BaseCost * Mathf.Pow(CostGrowth, Mathf.Max(0, level - 1));
         return Mathf.Max(10, Mathf.RoundToInt(c / 10f) * 10);
     }
     public static int CostOf(Kind k, int slot) => Cost(Get(k, slot));

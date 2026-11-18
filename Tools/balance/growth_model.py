@@ -46,8 +46,8 @@ print()
 # ━━ 章ごとの目標難易度（docs/GROWTH_REVERSE_CALC.md §7。2026-11-17）━━
 #   「その章のボスを、この本数・この枠のレベルでぎりぎりクリアできる」ように敵を合わせる。上限は目標 +4（12 章で Lv50）。目標＝4×章−2
 target={c:4*c-2 for c in range(1,13)}
-print('章|本数|目標の枠Lv|上限|枠Lvだけの攻撃|要る強さ|本数×章強化×枠Lv|その他に要る倍率|全枠の費用 1.2|1.15|1.1|累計G')
+print('章|本数|目標の枠Lv|上限|枠Lvだけの攻撃|要る強さ|本数×章強化×枠Lv|その他に要る倍率|全枠の費用 1.2（前）|1.1|1.05（今。SlotLevels.CostGrowth）|累計G|足りない倍')
 for r in rows:
     c=r[0]; cnt=1.0 if c<=3 else 1.1**(c-3); n=r[4]; L=target[c]
     need=r[8]*cnt; base=r[9]*(1+RATE*(L-1))
-    print('%d|%d|Lv%d|Lv%d|×%.2f|×%.1f|×%.1f|×%.2f|%d|%d|%d|%d'%(c,n,L,r[6],1+RATE*(L-1),need,base,need/base,cum(L)*n,cum(L,1.15)*n,cum(L,1.1)*n,r[13]))
+    print('%d|%d|Lv%d|Lv%d|×%.2f|×%.1f|×%.1f|×%.2f|%d|%d|%d|%d|×%.1f'%(c,n,L,r[6],1+RATE*(L-1),need,base,need/base,cum(L)*n,cum(L,1.1)*n,cum(L,1.05)*n,r[13],cum(L,1.05)*n/r[13]))
