@@ -147,7 +147,7 @@ DecomposePanelUI、SynthesisPicker、UpgradeItemUI、UpgradePanelUI、UpgradeWor
 - `Assets/Image/test_Enemy`（16枚。試作の敵の絵。フォルダごと）
 - `Assets/Image/Backgrounds`（7枚。古い背景・地図の絵）
 - `Assets/Image/Weapons`（使われていない16枚）・`Assets/Image/Misc`（2枚。フォルダごと）・`Assets/Image/UI`（スキルバー・宝箱）・`Assets/Image/Pets` のペット狼・`Assets/Image/Skills` の回復スキル
-- `Assets/Prototype/WeaponImage`（見習いの魔導書・サビた鉄検）・`Assets/Prototype/BulletPrefab`（MagicBullet・MagicBarrier）
+- `Assets/Prototype/WeaponImage`（見習いの魔導書・サビた鉄検）・`Assets/Prototype/BulletPrefab`（MagicBullet・MagicBarrier）。※ `Assets/Prototype` は 2026-11-17 に `Assets/Prototype` へ移した（使っていない弾の絵 2 枚は消した）。`Arrow.prefab` は 0〜12 章の遠距離武器の弾なので消さない
 - `Assets/Prefab/test_Bullet`（Arrow 1〜3）・`Assets/Prefab/Projectile` の Projectile_HandAxe
 - `Assets/Effects/MagicCrcle/SpeedAura.png`（フォルダごと）・`Assets/Fonts/YujiSyuku-Regular SDF.asset`
 - `Assets/Resources/Scenes/SampleScene.unity`（ビルドの一覧からも外した）
