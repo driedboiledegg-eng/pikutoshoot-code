@@ -84,7 +84,9 @@ public static class BattleNotices
         if (shield == null || !Take(DefenseFlag)) return;
         StoryUI ui = StoryUI.Ensure();
         ui.StartCoroutine(BriefSlow(0.5f));
-        StoryUI.NoticeAt(shield.transform, DefenseText, new Vector3(0f, 0.9f, 0f), 2.6f);
+        // ★ 2026-11-18 盾と一緒に回ると読みにくいので、結晶（プレイヤー）の上に止めて出す
+        PlayerController pc = Object.FindObjectOfType<PlayerController>();
+        StoryUI.NoticeAt(pc != null ? pc.transform : shield.transform, DefenseText, new Vector3(0f, 1.5f, 0f), 2.6f);
         ui.StartCoroutine(GlowWorld(shield.transform, 1.6f));
     }
 

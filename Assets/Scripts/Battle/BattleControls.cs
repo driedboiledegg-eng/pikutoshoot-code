@@ -18,8 +18,8 @@ public class BattleControls : MonoBehaviour
     const float AttackRange = 7.5f;       // この中に敵がいる時だけ、攻撃のスキルを使う
     const float CastGap = 0.9f;           // 自動で使う間隔
 
-    static Image autoBack, speedBack, hudBack;
-    static TextMeshProUGUI autoLabel, speedLabel, hudLabel;
+    static Image autoBack, speedBack, hudBack, hudAutoBack;
+    static TextMeshProUGUI autoLabel, speedLabel, hudLabel, hudAutoLabel;
     float nextCast;
     PlayerController player;
 
@@ -96,6 +96,28 @@ public class BattleControls : MonoBehaviour
         Refresh();
     }
 
+    // ★ 2026-11-18 速さのボタンのすぐ上の「自動」ボタン（スキル自動モードのオン・オフ。ポーズの「自動」と同じ物）
+    public static RectTransform HudAutoButton { get; private set; }
+    public static void CreateHudAutoButton(RectTransform parent, Vector2 anchoredPosition, float width = 124f, float height = 56f)
+    {
+        if (parent == null || parent.Find("HudAutoButton") != null) return;
+        hudAutoBack = NewButton(parent, 0f, "HudAutoButton", out hudAutoLabel, () =>
+        {
+            GameSettings.AutoBattle = !GameSettings.AutoBattle;
+            Refresh();
+        });
+        RectTransform r = hudAutoBack.rectTransform;
+        HudAutoButton = r;
+        r.anchorMin = r.anchorMax = new Vector2(0f, 0f);
+        r.pivot = new Vector2(0f, 0f);
+        r.sizeDelta = new Vector2(width, height);
+        r.anchoredPosition = anchoredPosition;
+        hudAutoBack.pixelsPerUnitMultiplier = 0.5f;
+        hudAutoBack.raycastTarget = true;
+        hudAutoLabel.fontSize = 32f;
+        Refresh();
+    }
+
     static string SpeedText(float speed) => "×" + speed.ToString("0.#");
 
     static Image NewButton(RectTransform root, float x, string name, out TextMeshProUGUI label, UnityEngine.Events.UnityAction onClick, bool gated = true)
@@ -119,26 +141,35 @@ public class BattleControls : MonoBehaviour
         return back;
     }
 
+    static readonly Color AutoOnColor = new Color(0.6f, 0.9f, 0.6f, 1f), SpeedOnColor = new Color(1f, 0.78f, 0.45f, 1f);
+
     static void Refresh()
     {
-        if (autoBack == null || speedBack == null)
-        {
-            if (hudBack != null && hudLabel != null) { hudLabel.text = SpeedText(GameSettings.BattleSpeed); hudBack.color = GameSettings.BattleSpeed > 1f ? new Color(1f, 0.78f, 0.45f, 1f) : Color.white; hudLabel.color = UITheme.Text; }
-            return;
-        }
         bool on = GameSettings.AutoBattle;
-        autoLabel.text = on ? "自動：オン" : "自動：オフ";
-        autoBack.color = on ? new Color(0.6f, 0.9f, 0.6f, 1f) : Color.white;
-        autoLabel.color = UITheme.Text;
         float speed = GameSettings.BattleSpeed;
-        speedLabel.text = "速さ：" + SpeedText(speed);
-        speedBack.color = speed > 1f ? new Color(1f, 0.78f, 0.45f, 1f) : Color.white;
-        speedLabel.color = UITheme.Text;
+        if (autoBack != null && autoLabel != null)
+        {
+            autoLabel.text = on ? "自動：オン" : "自動：オフ";
+            autoBack.color = on ? AutoOnColor : Color.white;
+            autoLabel.color = UITheme.Text;
+        }
+        if (speedBack != null && speedLabel != null)
+        {
+            speedLabel.text = "速さ：" + SpeedText(speed);
+            speedBack.color = speed > 1f ? SpeedOnColor : Color.white;
+            speedLabel.color = UITheme.Text;
+        }
         if (hudBack != null && hudLabel != null)
         {
             hudLabel.text = SpeedText(speed);
-            hudBack.color = speed > 1f ? new Color(1f, 0.78f, 0.45f, 1f) : Color.white;
+            hudBack.color = speed > 1f ? SpeedOnColor : Color.white;
             hudLabel.color = UITheme.Text;
+        }
+        if (hudAutoBack != null && hudAutoLabel != null)
+        {
+            hudAutoLabel.text = "自動";
+            hudAutoBack.color = on ? AutoOnColor : Color.white;   // オン：緑／オフ：白（文字を薄く）
+            hudAutoLabel.color = on ? UITheme.Text : new Color(UITheme.Text.r, UITheme.Text.g, UITheme.Text.b, 0.45f);
         }
     }
 

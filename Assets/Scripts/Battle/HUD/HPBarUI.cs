@@ -34,7 +34,7 @@ public class HPBarUI : MonoBehaviour
     const float OrbWidth = 152f, OrbLeft = 46f, OrbBottom = -34f;                // MPの球（右へ寄せ、枠の左上の角に少しかかる）
     const float RowBottom = HpBottom + HpHeight + 8f, RowHeight = 50f;           // 状態の印・自動のスキルの段（HPのバーの上）
     const float SpeedW = 124f, SpeedGap = 10f;   // ★ 2026-11-02 速さのボタン（段の左端）。状態の印はその右から
-    const float AutoSize = 96f;   // 自動のスキルの印（2026-11-01 78→96。もう一回り大きく）
+    const float AutoSize = 128f;   // 自動のスキルの印（2026-11-01 78→96。2026-11-18 96→128：もっと大きく）
     // HPの枠の絵（386x63）の中の、中身の溝（ドット）
     const float FrameH = 63f, ChanL = 68f, ChanR = 28f, ChanTop = 19f, ChanBottom = 22f;
     // MPの球の絵（99x115）の中の、ガラスの内側（0〜1。左・下・右・上）
@@ -133,6 +133,8 @@ public class HPBarUI : MonoBehaviour
         BuildRow();
         BattleControls.CreateHudSpeedButton(hud, new Vector2(HpLeft, RowBottom - 3f), SpeedW, RowHeight + 6f);   // ★ 2026-11-02 HPのバーの左上（状態の印の段の左端）に速さのボタン
 
+        BattleControls.CreateHudAutoButton(hud, new Vector2(HpLeft, RowBottom - 3f + RowHeight + 6f + 6f), SpeedW, RowHeight + 6f);   // ★ 2026-11-18 速さのボタンのすぐ上に「自動」（スキル自動モード）
+
         // ゴールドの数字は戦闘中は出さない（2026-10-31 実機：MPの球の場所を広く使う）
         GameObject gold = GameObject.Find("GoldText");
         if (gold != null) gold.SetActive(false);
@@ -140,7 +142,7 @@ public class HPBarUI : MonoBehaviour
         foreach (Graphic gph in panel.GetComponentsInChildren<Graphic>(true)) gph.raycastTarget = false;
         //   ★ 2026-11-01 自動のスキルの印は押せるまま（タップで詳細。以前はこれで押せなくなり、0章③の案内で先へ進めなかった）
         foreach (Graphic gph in hud.GetComponentsInChildren<Graphic>(true))
-            if ((AutoRow == null || !gph.transform.IsChildOf(AutoRow)) && (BattleControls.HudSpeedButton == null || !gph.transform.IsChildOf(BattleControls.HudSpeedButton))) gph.raycastTarget = false;   // ★ 速さのボタンも押せるまま
+            if ((AutoRow == null || !gph.transform.IsChildOf(AutoRow)) && (BattleControls.HudSpeedButton == null || !gph.transform.IsChildOf(BattleControls.HudSpeedButton)) && (BattleControls.HudAutoButton == null || !gph.transform.IsChildOf(BattleControls.HudAutoButton))) gph.raycastTarget = false;   // ★ 速さのボタンも押せるまま
     }
 
     void BuildHp()
@@ -279,7 +281,7 @@ public class HPBarUI : MonoBehaviour
         AutoRow.anchorMin = AutoRow.anchorMax = new Vector2(1f, 0f);
         AutoRow.pivot = new Vector2(1f, 0f);
         AutoRow.sizeDelta = new Vector2(AutoSize * 4f + 24f, AutoSize);
-        AutoRow.anchoredPosition = new Vector2(-24f, RowBottom - (AutoSize - RowHeight) * 0.5f);
+        AutoRow.anchoredPosition = new Vector2(-24f, Mathf.Max(RowBottom - (AutoSize - RowHeight) * 0.5f, HpBottom + HpHeight - 10f));   // ★ 2026-11-18 大きくした分、HPのバーに深くかぶらないように上へ
         HorizontalLayoutGroup hl = AutoRow.gameObject.AddComponent<HorizontalLayoutGroup>();
         hl.spacing = 8f; hl.childAlignment = TextAnchor.MiddleRight;
         hl.childControlWidth = hl.childControlHeight = false;

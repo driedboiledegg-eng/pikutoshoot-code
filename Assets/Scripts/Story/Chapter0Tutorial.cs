@@ -15,7 +15,7 @@ using System.Collections.Generic;
 //              野うさぎが初めてかわす →「回避」／倒す →「脱兎を奪取」／最後の敵 →「槍を奪取」「盾を奪取」
 //   ③ 岸辺  ：盾が初めて打ち消す・脱兎が初めて自動で発動（BattleNotices。どのステージでも一度だけ）
 //              ボスの弓の見回り兵は、こちらの射程の外から撃つ →【止める 4】「敵をタップ」→「外をタップ」
-//              →「長押し」→ 光ったら「離す」（溜め撃ち。知らせ「オーバーヒート」）→ 倒す →「脅威を排除」
+//              →「長押し」→ 光ったら「離す」（溜め撃ち。知らせ「溜め撃ちの後：しばらく撃てない」）→ 倒す →「脅威を排除」
 // 一度きりの案内は印（BattleNotices.Take）で覚える。済んでいれば止めずに普通に遊べる。
 // 説明した操作は、説明が出るまで使えない（近接の長押し＝①、敵のタップと溜め撃ち＝③）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -38,7 +38,8 @@ public class Chapter0Tutorial : MonoBehaviour
         public const string GotStone = "石を取得：遠距離";
         public const string Dodge = "回避";
         public const string Stolen = "を奪取";
-        public const string Overheat = "オーバーヒート";
+        public const string AutoAttack = "武器：自動で攻撃";
+        public const string Overheat = "溜め撃ちの後：しばらく撃てない";
         public const string Repaired = "損傷を修復";
         public const string Cleared = "脅威を排除";
     }
@@ -166,8 +167,11 @@ public class Chapter0Tutorial : MonoBehaviour
 
         if (holdLesson)
         {
-            // 敵が近くに来て 2 秒：武器が自分で叩くのを見せる（この敵は押し出しでしか倒れない）
-            yield return new WaitForSeconds(2f);
+            // ★ 2026-11-18 拾ってすぐ長押しの案内にしない。少し置いて「武器：自動で攻撃」を出し、武器が自分で叩くのを見せてから
+            //   （この敵は押し出しでしか倒れない）
+            yield return new WaitForSeconds(1.5f);
+            StoryUI.Notice(Text.AutoAttack);
+            yield return new WaitForSeconds(3.5f);
             yield return HoldLesson();
             BattleNotices.Take(HoldFlag);
             yield return new WaitForSecondsRealtime(0.8f);
@@ -587,6 +591,7 @@ public class Chapter0Tutorial : MonoBehaviour
         boss.tutorialInvincible = false;
         if (HasRangedHold())
         {
+            TutorialGate.RangedNormalLocked = true;   // ★ 2026-11-18 案内の間、遠距離武器は溜め撃ちだけ（普通の弾を撃たない）
             chargeTarget = boss;
             Transform player = PlayerTransform();
             TutorialPointer chargePointer = TutorialPointer.OnWorld(player, TutorialPointer.Mode.Hold);
@@ -620,6 +625,7 @@ public class Chapter0Tutorial : MonoBehaviour
             if (chargeHint != null) chargeHint.Dismiss();
             Focus(false);
             chargePointer.Off();
+            TutorialGate.RangedNormalLocked = false;
             if (boss != null && boss.chargeShotLanded) StoryUI.Notice(Text.Overheat);
         }
         EndBossLesson(boss, bow, keepBefore, rangeBefore);
@@ -630,6 +636,7 @@ public class Chapter0Tutorial : MonoBehaviour
     {
         chargeTarget = null;
         TutorialGate.RangedHoldLocked = false;
+        TutorialGate.RangedNormalLocked = false;
         EnemyTapDetail.Locked = false;
         BattleNotices.Take(BossFlag);
         if (boss == null) return;

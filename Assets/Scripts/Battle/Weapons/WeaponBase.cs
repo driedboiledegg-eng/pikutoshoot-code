@@ -743,6 +743,8 @@ public abstract class WeaponBase : MonoBehaviour
         //   「集める＝力を溜める」を見せるため。遠距離は溜め中も普通の弾を撃つ（射程の短い武器の個性）
         //   ★ 2026-11-12 投石紐（idleChargeMax）は遠距離でも、長押しの間は撃たない（待って溜める武器なので、長押しで溜められる）
         if (HoldWait) return;
+        // ★ 2026-11-18 0 章③の溜め撃ちの案内の間は、遠距離武器は普通の弾を撃たない（溜め撃ちだけ）
+        if (TutorialGate.RangedNormalLocked && holdSource == null && HasPlayerHold && !IsMeleeOrbit && weaponType != WeaponType.Defense) return;
         currentTarget = FindNearestEnemy();
         if (currentTarget != null)
         {
@@ -1152,7 +1154,6 @@ public abstract class WeaponBase : MonoBehaviour
     public bool ReleaseCharged => Charge01 >= minReleaseCharge;
     public float SweepHitRadius => releaseHitRadius * SizeMultiplier;
     // ★ 2026-11-18 薙ぎ払いの見た目（ReleaseSweepFx）が見る
-    public int ReleaseHitCount => releaseHits.Count;
     public bool IsBlockOnly => BlockOnly;
     public Color ElementBaseColor => GetElementBaseColor();
     public Transform OrbitCenter => player;
@@ -1344,6 +1345,7 @@ public abstract class WeaponBase : MonoBehaviour
             OnReleaseHit(enemy, damage, releaseHits.Count == 1, ReleasePower >= 1f);   // ★ 2026-10-30 戦鎚の衝撃波など
             if (forgeMul > 1f) ForgeHeat.Hit(this, enemy, damage, enemyPos, forgeLast);   // ★ 2026-11-16 鍛え直し：飛び火・仕上げの一打
             MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), away, element, critical || ReleasePower >= 1f);
+            ReleaseSweepFx.Hit(enemyPos, away, ReleasePower, critical, GetElementBaseColor());   // ★ 2026-11-18 薙ぎ払いが当たった演出
 
             if (ReleasePower >= 1f && releaseHits.Count == 1) CameraShake.Shake(0.05f, 0.12f);   // 満タンの一撃は、画面を少し揺らす
             if (Time.unscaledTime - lastReleaseHapticTime > 0.06f)

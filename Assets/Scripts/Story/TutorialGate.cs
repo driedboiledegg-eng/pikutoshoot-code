@@ -18,6 +18,10 @@ public static class TutorialGate
     //   → BattleControls が見る
     public static bool AutoSkillsHeld;
 
+    // ★ 2026-11-18 遠距離武器の普通の攻撃を止める（0 章③：溜め撃ちの案内の間。溜め撃ちだけ撃てる）
+    //   → WeaponBase.UpdateReady が見る
+    public static bool RangedNormalLocked;
+
     // タップの案内中
     public static bool Guiding { get; private set; }
     static Transform targetUI;
@@ -42,6 +46,7 @@ public static class TutorialGate
     {
         MeleeHoldLocked = RangedHoldLocked = false;
         AutoSkillsHeld = false;
+        RangedNormalLocked = false;
         EndGuide();
     }
 
