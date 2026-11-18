@@ -50,6 +50,14 @@ public class EnemyDeathEffect : MonoBehaviour
         public bool roll;
         public bool rolling;
         public bool thud;
+        // ★ 2026-11-18 ボスごとの倒れる芝居（deathAct）：芝居の間は UpdateAct が位置と向きを決める
+        public bool acted;
+        public bool held;           // 武器：手に持っていた物（追加のドロップではない）
+        public EnemyPartsVisual.Role role;
+        public Vector3 actBase;
+        public float actBaseAngle;
+        public float side;          // 体の真ん中から見て右なら +1、左なら -1
+        public Falling pair;        // 腕・肩：同じ側の手（手の動きに少しついていく）
     }
 
     static readonly int FlashPropId = Shader.PropertyToID("_Flash");
@@ -106,6 +114,7 @@ public class EnemyDeathEffect : MonoBehaviour
     float endTime;
     [System.NonSerialized] public bool holdEyes;   // ★ 2026-11-13 ボスの倒れ方が目を自分で消す間、自動では消さない
     public void ExtendEnd(float seconds) { endTime = Mathf.Max(endTime, seconds); }
+    [System.NonSerialized] public int HeldCount;   // ★ 2026-11-18 Init に渡す武器のうち、先頭の何本が手に持っていた物か
     float eyesOutAt = -1f;   // ★ ボス：この時間までに目の光を消し、その後は目そのものを消す（二度と光らない）
 
     //   partsReplaceBody：部品に分けた敵。体の絵（組み上げた姿）は見せず、AddParts で渡す部品が破片として飛び散る
@@ -132,7 +141,7 @@ public class EnemyDeathEffect : MonoBehaviour
         {
             SpriteRenderer w = weaponRenderers[i];
             if (w == null) continue;
-            AddWeapon(w, weaponSteals != null && i < weaponSteals.Count ? weaponSteals[i] : null);
+            AddWeapon(w, weaponSteals != null && i < weaponSteals.Count ? weaponSteals[i] : null, i < HeldCount);
         }
 
         float debrisEnd = settings.debrisLinger + 1.2f;
@@ -184,7 +193,8 @@ public class EnemyDeathEffect : MonoBehaviour
     {
         time += Time.deltaTime;
 
-        if (eyesOutAt > 0f)
+        if (act != BossDeathAct.None) UpdateAct();   // ★ 2026-11-18 芝居の間は、目も芝居が決める
+        else if (eyesOutAt > 0f)
         {
             // ★ ボス：目の光がすっと消え、消えたら目のオブジェクトごと無くす（倒れた後に赤が戻らないように）
             SetEyeAlpha(1f - Mathf.Clamp01(time / eyesOutAt));
@@ -440,11 +450,14 @@ public class EnemyDeathEffect : MonoBehaviour
         }
     }
 
-    public void AddPartsFallingApart(List<SpriteRenderer> parts, Dictionary<SpriteRenderer, EnemyPartsVisual.Role> roles)
+    public void AddPartsFallingApart(List<SpriteRenderer> parts, Dictionary<SpriteRenderer, EnemyPartsVisual.Role> roles,
+                                     BossDeathAct deathAct = BossDeathAct.None)
     {
         if (parts.Count == 0) return;
         holdEyes = true;
         eyesOutAt = FallApartEyesOut;
+        act = deathAct;
+        actLen = ActLength(act);
 
         // 外れる順に並べる（同じ順位の中はランダム）
         List<(SpriteRenderer sr, int order, float tie)> sorted = new List<(SpriteRenderer, int, float)>();
@@ -461,7 +474,8 @@ public class EnemyDeathEffect : MonoBehaviour
         foreach (var e in sorted) all.Encapsulate(e.sr.bounds);
         float centerX = all.center.x;
 
-        float t = FallApartFirst;
+        // 芝居がある時は、芝居が終わって一拍おいてから崩れ始める
+        float t = act != BossDeathAct.None ? actLen + 0.15f : FallApartFirst;
         float weaponAt = -1f, bodyAt = -1f;
         int firstNew = falling.Count;
         foreach (var e in sorted)
@@ -472,6 +486,9 @@ public class EnemyDeathEffect : MonoBehaviour
             RenderLayers.Set(sr, RenderLayers.Get(body != null ? body : sr));
             sr.sortingOrder = (body != null ? body.sortingOrder : 0) + 1;
             bool canDissolve = sr.sharedMaterial != null && sr.sharedMaterial.HasProperty(DissolveId);
+            EnemyPartsVisual.Role partRole = EnemyPartsVisual.Role.Body;
+            if (roles != null) roles.TryGetValue(sr, out partRole);
+            float partSide = sr.bounds.center.x >= centerX ? 1f : -1f;
 
             if (e.order >= 4)
             {
@@ -488,6 +505,7 @@ public class EnemyDeathEffect : MonoBehaviour
                     spin = Random.Range(-40f, 40f),
                     thud = true,
                     fadeByAlpha = !canDissolve,
+                    role = partRole, side = partSide, actBase = tr.position, actBaseAngle = tr.eulerAngles.z, acted = act != BossDeathAct.None,
                 });
                 continue;
             }
@@ -507,12 +525,13 @@ public class EnemyDeathEffect : MonoBehaviour
                 spin = -dirX * Random.Range(220f, 400f),
                 roll = true,
                 fadeByAlpha = !canDissolve,
+                role = partRole, side = partSide, actBase = tr.position, actBaseAngle = tr.eulerAngles.z, acted = act != BossDeathAct.None,
             });
             if (e.order >= 1 && weaponAt < 0f) weaponAt = t;   // 武器は腕が外れる時に一緒に落ちる
             t += FallApartStep + Random.Range(0f, 0.08f);
         }
         if (bodyAt < 0f) bodyAt = t;
-        if (weaponAt < 0f) weaponAt = Mathf.Min(bodyAt, FallApartFirst + FallApartStep);
+        if (weaponAt < 0f) weaponAt = Mathf.Min(bodyAt, (act != BossDeathAct.None ? actLen + 0.15f : FallApartFirst) + FallApartStep);
         for (int i = firstNew; i < falling.Count; i++) BeginRestore(falling[i], Color.white);
 
         // 持っていた武器（Init で落とし始めている）は、腕が外れる時まで手元で震えて待つ
@@ -524,9 +543,380 @@ public class EnemyDeathEffect : MonoBehaviour
         }
         ExtendEnd(bodyAt + 1.2f + settings.debrisLinger + 0.6f);
         ExtendEnd(weaponAt + 1f + settings.stealFailBreakTime + settings.debrisLinger + 1.2f);
+        if (act != BossDeathAct.None) SetupAct(firstNew, centerX);
     }
 
-    void AddWeapon(SpriteRenderer w, StealResult steal)
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-11-18 ボスごとの倒れる芝居（EnemyProfile.deathAct）
+    //   崩れ落ちる前に、部品（手・腕・頭・胴）と武器を動かして短い芝居をする。芝居が終わると、いつもの順（手 → 腕 → 頭 → 胴）で崩れる。
+    //   SpearDrop （門番）  ：槍を投げようと振りかぶる → 手から槍が落ちる → 手ががくんと垂れる → 頭がうなだれる
+    //   Prayer    （聖職者）：両手を合わせる（手の間の灯りが消える）→ 手が力なく下りる → 頭が落ちる
+    //   SwordPlant（村長）  ：両手で剣を地面に突き立てる → 体がぷるぷる震える → 両手から崩れる
+    //   LastCast  （獣使い）：脱力する → もう一度スキルを使おうと両手を挙げる（魔法陣が出かかって砕ける）→ 力尽きる
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    public static float ActLength(BossDeathAct a)
+    {
+        switch (a)
+        {
+            case BossDeathAct.SpearDrop: return 1.9f;
+            case BossDeathAct.Prayer: return 2.1f;
+            case BossDeathAct.SwordPlant: return 2.3f;
+            case BossDeathAct.LastCast: return 2.9f;
+            default: return 0f;
+        }
+    }
+
+    BossDeathAct act;
+    float actLen;
+    float actDir = 1f;          // プレイヤーのいる側（+1＝右）
+    bool actEnded, actHit;
+    readonly List<Falling> actParts = new List<Falling>();
+    readonly List<Falling> actHands = new List<Falling>();
+    Falling actHead, actMainHand, actWeapon;
+    Vector3[] eyeBasePos;
+    Vector3 weaponBasePos, plantCenter, prayPoint;
+    Quaternion weaponBaseRot, weaponAimRot;
+    float weaponLength;
+    readonly List<SpriteRenderer> actCircle = new List<SpriteRenderer>();
+    SpriteRenderer actGlow;
+    static readonly Color LastCastColor = new Color(0.72f, 0.42f, 1f, 1f);
+    static readonly Color PrayerColor = new Color(1f, 0.9f, 0.6f, 1f);
+
+    static float K(float t, float a, float b) => Mathf.Clamp01((t - a) / (b - a));
+    static float Smooth(float k) => k * k * (3f - 2f * k);
+    // 力が抜けて垂れた後の、小さな揺れ戻し
+    static float Sway(float since) => since <= 0f ? 0f : Mathf.Sin(since * 16f) * Mathf.Exp(-since * 6f);
+
+    void SetupAct(int firstNew, float centerX)
+    {
+        PlayerController player = PlayerController.Current;
+        if (player != null) actDir = player.transform.position.x >= centerX ? 1f : -1f;
+
+        for (int i = firstNew; i < falling.Count; i++)
+        {
+            Falling f = falling[i];
+            if (!f.acted) continue;
+            actParts.Add(f);
+            if (f.role == EnemyPartsVisual.Role.Head && actHead == null) actHead = f;
+            if (f.role == EnemyPartsVisual.Role.Hand) actHands.Add(f);
+        }
+        foreach (Falling f in actParts)
+        {
+            if (f.role != EnemyPartsVisual.Role.Arm && f.role != EnemyPartsVisual.Role.Shoulder) continue;
+            foreach (Falling h in actHands) if (h.side == f.side) { f.pair = h; break; }
+        }
+        foreach (Falling f in falling)
+            if (f.isWeapon && f.held && f.renderer != null) { actWeapon = f; break; }
+
+        eyeBasePos = new Vector3[eyes.Count];
+        for (int i = 0; i < eyes.Count; i++) if (eyes[i] != null) eyeBasePos[i] = eyes[i].transform.position;
+
+        // 武器を持っている手（武器にいちばん近い手）。武器が無ければ、プレイヤーと反対側の手
+        float best = float.MaxValue;
+        foreach (Falling h in actHands)
+        {
+            float d = actWeapon != null ? (h.actBase - actWeapon.renderer.transform.position).sqrMagnitude : (h.side == -actDir ? 0f : 1f);
+            if (d < best) { best = d; actMainHand = h; }
+        }
+
+        Vector3 handsMid = new Vector3(centerX, groundY + 0.5f, 0f);
+        if (actHands.Count > 0)
+        {
+            float y = 0f;
+            foreach (Falling h in actHands) y += h.actBase.y;
+            handsMid.y = y / actHands.Count;
+        }
+
+        if (actWeapon != null)
+        {
+            Transform wt = actWeapon.renderer.transform;
+            Sprite ws = actWeapon.renderer.sprite;
+            weaponBasePos = wt.position;
+            weaponBaseRot = wt.rotation;
+            Vector3 ls = wt.lossyScale;
+            float w = ws != null ? ws.bounds.size.x * Mathf.Abs(ls.x) : 0.5f;
+            float h = ws != null ? ws.bounds.size.y * Mathf.Abs(ls.y) : 0.5f;
+            weaponLength = Mathf.Max(w, h);
+            // 絵の先の向き（縦長なら上、横長なら右）を、今の向きから目当ての向きへ回す
+            Vector3 tip = wt.TransformDirection(h >= w ? Vector3.up : Vector3.right);
+            tip.z = 0f;
+            Vector3 aim = act == BossDeathAct.SwordPlant ? Vector3.down : new Vector3(actDir, 0.12f, 0f).normalized;
+            weaponAimRot = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(tip, aim)) * weaponBaseRot;
+            actWeapon.acted = true;
+            actWeapon.restPosition = weaponBasePos;
+
+            if (act == BossDeathAct.SpearDrop)
+            {
+                // 手から滑り落ちる：はね上がらず、ほぼ真下へ
+                actWeapon.delay = 0.8f;
+                actWeapon.velocity = new Vector3(actDir * 0.15f, -0.1f, 0f);
+                actWeapon.spin = -actDir * 50f;
+            }
+            else if (act == BossDeathAct.SwordPlant)
+            {
+                // 手が離れた後、突き立った剣がゆっくり倒れる
+                actWeapon.velocity = new Vector3(actDir * 0.45f, 0.2f, 0f);
+                actWeapon.spin = -actDir * 200f;
+                plantCenter = new Vector3(centerX + actDir * 0.3f, groundY + weaponLength * 0.42f, 0f);
+            }
+        }
+
+        if (act == BossDeathAct.Prayer)
+        {
+            prayPoint = handsMid + new Vector3(actDir * 0.04f, 0.12f, 0f);
+            actGlow = MakeActFx("PrayerLight", SkillFx.Glow, prayPoint, 0.55f, 3);
+        }
+        else if (act == BossDeathAct.LastCast)
+        {
+            Vector3 c = new Vector3(centerX, handsMid.y, 0f);
+            actCircle.Add(MakeActFx("LastCastCircle0", MagicCircleTextures.Get(MagicCircleTextures.Style.Beast, MagicCircleTextures.Layer.Outer), c, 1.7f, -3));
+            actCircle.Add(MakeActFx("LastCastCircle1", MagicCircleTextures.Get(MagicCircleTextures.Style.Beast, MagicCircleTextures.Layer.Middle), c, 1.7f, -2));
+            actCircle.Add(MakeActFx("LastCastCircle2", MagicCircleTextures.Get(MagicCircleTextures.Style.Beast, MagicCircleTextures.Layer.Core), c, 1.7f, -1));
+        }
+    }
+
+    // 芝居の光・魔法陣：体と同じ層に置く（orderOffset が負なら体の後ろ、正なら前）
+    SpriteRenderer MakeActFx(string name, Sprite sprite, Vector3 pos, float diameter, int orderOffset)
+    {
+        if (sprite == null) return null;
+        SpriteRenderer sr = SkillFx.Make(name, sprite, pos, diameter, new Color(1f, 1f, 1f, 0f), "Effect", 5, transform);
+        if (body != null)
+        {
+            RenderLayers.Set(sr, RenderLayers.Get(body));
+            sr.sortingOrder = body.sortingOrder + 1 + orderOffset;
+        }
+        return sr;
+    }
+
+    void UpdateAct()
+    {
+        if (actEnded) return;
+        if (time >= actLen)
+        {
+            actEnded = true;
+            DestroyEyes();
+            if (actGlow != null) Destroy(actGlow.gameObject);
+            foreach (SpriteRenderer c in actCircle) if (c != null) Destroy(c.gameObject);
+            actCircle.Clear();
+            return;
+        }
+
+        // ─── 芝居ごとに、胴・頭の動きと全体の震え・目の光を決める（手は HandOffset）───
+        Vector3 bodyOff = Vector3.zero, headOff = Vector3.zero;
+        float bodyRot = 0f, headRot = 0f, shake = 0f, eye = 1f;
+        float nod = -actDir;   // 頭が前（プレイヤーの側）へ垂れる時の回る向き
+        switch (act)
+        {
+            case BossDeathAct.SpearDrop:
+            {
+                float raise = Smooth(K(time, 0f, 0.4f)), drop = K(time, 0.8f, 1.05f);
+                float lean = raise * (1f - drop);
+                float slump = Smooth(K(time, 0.8f, 1.15f));
+                float head = K(time, 1.15f, 1.45f); head *= head;
+                bodyOff = new Vector3(-actDir * 0.035f * lean, 0.012f * lean - 0.03f * slump, 0f);
+                bodyRot = actDir * 5f * lean + nod * 3f * slump;
+                headOff = new Vector3(actDir * 0.03f * head, -0.085f * head + 0.012f * Sway(time - 1.45f), 0f);
+                headRot = nod * (24f * head + 4f * Sway(time - 1.45f));
+                shake = time < 0.8f ? 0.012f * K(time, 0.35f, 0.8f) : 0f;   // 振りかぶったまま、腕が震える
+                eye = (time < 0.8f ? 0.75f + 0.25f * Mathf.Sin(time * 38f) : 0.6f) * (1f - K(time, 1.15f, 1.55f));
+                break;
+            }
+            case BossDeathAct.Prayer:
+            {
+                float join = Smooth(K(time, 0f, 0.45f));
+                float slump = Smooth(K(time, 1f, 1.4f));
+                float head = K(time, 1.45f, 1.75f); head *= head;
+                bodyOff = new Vector3(0f, -0.03f * slump, 0f);
+                headOff = new Vector3(actDir * (0.008f * join + 0.03f * head), -0.02f * join - 0.075f * head + 0.012f * Sway(time - 1.75f), 0f);
+                headRot = nod * (6f * join + 22f * head + 4f * Sway(time - 1.75f));
+                shake = time < 1f ? 0.007f * K(time, 0.45f, 1f) : 0f;
+                eye = (1f - 0.4f * K(time, 0.45f, 1f)) * (1f - K(time, 1.45f, 1.85f));
+                if (actGlow != null)
+                {
+                    // 合わせた手の間の灯り：ともって、ゆらいで、消える
+                    float a = join * (1f - K(time, 0.6f, 1.05f)) * (0.55f + 0.2f * Mathf.Sin(time * 30f));
+                    actGlow.color = SkillFx.A(PrayerColor, Mathf.Clamp01(a));
+                    SkillFx.SetDiameter(actGlow, 0.3f + 0.3f * join);
+                }
+                break;
+            }
+            case BossDeathAct.SwordPlant:
+            {
+                float lean = Smooth(K(time, 0f, 0.5f));
+                float sink = K(time, 0.6f, 1.9f);
+                float head = Smooth(K(time, 0.9f, 1.9f));
+                bodyOff = new Vector3(actDir * 0.03f * lean, -0.045f * sink, 0f);
+                bodyRot = nod * 4f * lean;
+                headOff = new Vector3(actDir * 0.025f * head, -0.065f * head, 0f);
+                headRot = nod * 18f * head;
+                // 剣にすがって、だんだん大きく震える。崩れる直前にぴたりと止まる
+                shake = time > 0.5f && time < 2.1f ? Mathf.Lerp(0.004f, 0.03f, K(time, 0.6f, 1.9f)) : 0f;
+                eye = (time > 0.5f ? 0.7f + 0.3f * Mathf.Sin(time * 33f) : 1f) * (1f - K(time, 1.4f, 2.05f));
+                if (time >= 0.5f && !actHit)
+                {
+                    actHit = true;   // 突き立った瞬間
+                    CameraShake.Shake(0.1f, 0.15f);
+                    MistParticles.PlayBurst(new Vector3(plantCenter.x, groundY, 0f), new Vector2(0.5f, 0.15f), DustColor, 8);
+                }
+                break;
+            }
+            case BossDeathAct.LastCast:
+            {
+                float slump = K(time, 0f, 0.35f); slump *= slump;
+                float raise = Smooth(K(time, 0.8f, 1.6f));
+                float fall = K(time, 2f, 2.3f); fall *= fall;
+                float up = raise * (1f - fall);
+                float droop = Mathf.Lerp(slump * (1f - 0.7f * up), 1.25f, fall);   // 0＝まっすぐ、1＝脱力、1.25＝力尽きた
+                bodyOff = new Vector3(0f, -0.03f * droop + 0.01f * up, 0f);
+                headOff = new Vector3(actDir * 0.03f * droop, -0.07f * droop + 0.012f * Sway(time - 2.3f), 0f);
+                headRot = nod * (20f * droop + 4f * Sway(time - 2.3f));
+                shake = 0.006f * up + (time > 1.5f && time < 2f ? 0.008f : 0f);
+                eye = Mathf.Lerp(Mathf.Lerp(1f, 0.25f, slump), 1f, raise) * (1f - K(time, 2f, 2.4f));
+                // 魔法陣：出かかって、ちらついて、砕ける
+                float flicker = time < 1.4f ? 1f : (Mathf.PerlinNoise(time * 22f, 0.3f) > 0.35f + 0.4f * K(time, 1.4f, 2f) ? 1f : 0.15f);
+                float ca = time < 2f ? raise * 0.6f * flicker : 0f;
+                for (int i = 0; i < actCircle.Count; i++)
+                {
+                    SpriteRenderer c = actCircle[i];
+                    if (c == null) continue;
+                    c.color = SkillFx.A(LastCastColor, ca);
+                    SkillFx.SetDiameter(c, 1.7f * (0.55f + 0.45f * raise));
+                    c.transform.rotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * time * (30f + i * 25f));
+                }
+                if (time >= 2f && !actHit)
+                {
+                    actHit = true;   // 魔法陣が砕ける
+                    Vector3 cc = actCircle.Count > 0 && actCircle[0] != null ? actCircle[0].transform.position : transform.position;
+                    MistParticles.PlayBurst(cc, new Vector2(1.5f, 1.5f), SkillFx.A(LastCastColor, 0.7f), 18);
+                    SkillFx.Burst(cc, 1.2f, 2.2f, SkillFx.A(LastCastColor, 0.5f), 0.25f);
+                    CameraShake.Shake(0.06f, 0.12f);
+                }
+                break;
+            }
+        }
+
+        // ─── 部品に当てはめる ───
+        foreach (Falling f in actParts)
+        {
+            if (f.renderer == null) continue;
+            Vector3 off = Vector3.zero;
+            float rot = 0f;
+            bool shakes = true;
+            switch (f.role)
+            {
+                case EnemyPartsVisual.Role.Hand: off = HandOffset(f); break;
+                case EnemyPartsVisual.Role.Arm: off = bodyOff + (f.pair != null ? HandOffset(f.pair) * 0.45f : Vector3.zero); break;
+                case EnemyPartsVisual.Role.Shoulder: off = bodyOff + (f.pair != null ? HandOffset(f.pair) * 0.12f : Vector3.zero); break;
+                case EnemyPartsVisual.Role.Head: off = bodyOff + headOff; rot = headRot; break;
+                case EnemyPartsVisual.Role.LegFront:
+                case EnemyPartsVisual.Role.LegHind: shakes = false; break;
+                case EnemyPartsVisual.Role.Body: off = bodyOff; rot = bodyRot; break;
+                default: off = bodyOff; break;
+            }
+            if (shakes && shake > 0f) off += (Vector3)(Random.insideUnitCircle * shake);
+            f.restPosition = f.actBase + off;
+            Transform tr = f.renderer.transform;
+            tr.position = f.restPosition;
+            tr.rotation = Quaternion.Euler(0f, 0f, f.actBaseAngle + rot);
+        }
+
+        // 目は頭についていく
+        if (actHead != null && actHead.renderer != null)
+        {
+            Vector3 d = actHead.renderer.transform.position - actHead.actBase;
+            for (int i = 0; i < eyes.Count; i++)
+                if (eyes[i] != null) eyes[i].transform.position = eyeBasePos[i] + d;
+        }
+        SetEyeAlpha(Mathf.Clamp01(eye));
+
+        UpdateActWeapon();
+    }
+
+    // 手の動き（元の位置からのずれ）
+    Vector3 HandOffset(Falling h)
+    {
+        bool main = h == actMainHand;
+        switch (act)
+        {
+            case BossDeathAct.SpearDrop:
+            {
+                // 持ち手：頭の後ろへ振りかぶる → 力が抜けて、がくんと垂れる。反対の手：前へ出してつり合いを取る → 少し遅れて垂れる
+                float raise = Smooth(K(time, 0f, 0.4f));
+                float t0 = main ? 0.8f : 0.9f;
+                float drop = K(time, t0, t0 + 0.25f); drop *= drop;
+                Vector3 up = main ? new Vector3(-actDir * 0.1f, 0.42f, 0f) : new Vector3(actDir * 0.08f, 0.06f, 0f);
+                float s = Sway(time - t0 - 0.25f);
+                Vector3 limp = new Vector3(0.035f * s, -0.1f + 0.03f * Mathf.Abs(s), 0f);
+                return Vector3.Lerp(up * raise, limp, drop);
+            }
+            case BossDeathAct.Prayer:
+            {
+                float join = Smooth(K(time, 0f, 0.45f));
+                float drop = K(time, 1f, 1.35f); drop *= drop;
+                Vector3 together = prayPoint + new Vector3(h.side * 0.03f, 0f, 0f) - h.actBase;
+                float s = Sway(time - 1.35f);
+                Vector3 limp = new Vector3(h.side * 0.02f + 0.03f * s, -0.1f + 0.025f * Mathf.Abs(s), 0f);
+                return Vector3.Lerp(together * join, limp, drop);
+            }
+            case BossDeathAct.SwordPlant:
+            {
+                if (actWeapon == null || actWeapon.renderer == null)
+                    return new Vector3(-h.side * 0.05f, -0.04f, 0f) * Smooth(K(time, 0f, 0.5f));
+                // 柄（剣の上の端）を両手で握る
+                Vector3 hilt = SwordCenter() + Vector3.up * weaponLength * 0.4f + new Vector3(h.side * 0.035f, 0f, 0f);
+                return (hilt - h.actBase) * Smooth(K(time, 0f, 0.3f));
+            }
+            case BossDeathAct.LastCast:
+            {
+                float slump = K(time, 0f, 0.35f); slump *= slump;
+                float fall = K(time, 2f, 2.3f); fall *= fall;
+                Vector3 limp = new Vector3(h.side * 0.01f, -0.1f, 0f);
+                // 重い腕を、やっと挙げる（左右で少しずれる）
+                float r = Smooth(K(time, 0.8f + (h.side > 0f ? 0f : 0.12f), 1.6f));
+                Vector3 up = new Vector3(h.side * 0.1f, 0.5f, 0f);
+                float s = Sway(time - 2.3f);
+                Vector3 dead = new Vector3(h.side * 0.02f + 0.04f * s, -0.13f + 0.03f * Mathf.Abs(s), 0f);
+                return Vector3.Lerp(Vector3.Lerp(limp * slump, up, r), dead, fall);
+            }
+        }
+        return Vector3.zero;
+    }
+
+    // 村長の剣：持ち上げて（0〜0.35 秒）、一気に突き立てる（〜0.5 秒）
+    Vector3 SwordCenter()
+    {
+        float lift = Smooth(K(time, 0f, 0.35f));
+        float stab = K(time, 0.35f, 0.5f); stab *= stab;
+        Vector3 raised = plantCenter + Vector3.up * 0.3f;
+        return Vector3.Lerp(Vector3.Lerp(weaponBasePos, raised, lift), plantCenter, stab);
+    }
+
+    void UpdateActWeapon()
+    {
+        if (actWeapon == null || actWeapon.renderer == null || time >= actWeapon.delay) return;
+        Transform wt = actWeapon.renderer.transform;
+        if (act == BossDeathAct.SpearDrop)
+        {
+            // 槍は持ち手についていき、投げる向き（プレイヤーの方）へ構える
+            float raise = Smooth(K(time, 0f, 0.4f));
+            Vector3 hand = actMainHand != null ? actMainHand.restPosition - actMainHand.actBase : Vector3.zero;
+            wt.rotation = Quaternion.Slerp(weaponBaseRot, weaponAimRot, raise);
+            wt.position = weaponBasePos + hand;
+        }
+        else if (act == BossDeathAct.SwordPlant)
+        {
+            wt.rotation = Quaternion.Slerp(weaponBaseRot, weaponAimRot, Smooth(K(time, 0f, 0.3f)));
+            // 絵の真ん中が目当ての位置に来るように置く（持ち手の位置が絵の端でも合う）
+            wt.position += SwordCenter() - actWeapon.renderer.bounds.center;
+        }
+        else
+        {
+            wt.position = weaponBasePos;
+        }
+        actWeapon.restPosition = wt.position;
+    }
+
+    void AddWeapon(SpriteRenderer w, StealResult steal, bool held = false)
     {
         // ★ 2026-11-13 投石紐の回転（SlingSpin）が付いたままだと、落ちている間も毎フレーム持ち手の位置を置き直して
         //   ずれが積み重なり、羊飼いの投石紐が倒れた時に飛んでいった。亡骸に渡す時に外す（軌跡も一緒に消える）
@@ -537,6 +927,7 @@ public class EnemyDeathEffect : MonoBehaviour
         {
             renderer = w,
             isWeapon = true,
+            held = held,
             steal = steal,
             velocity = new Vector3(side * Random.Range(0.3f, 0.7f), Random.Range(0.8f, 1.3f), 0f),
             groundY = groundY + Random.Range(-0.05f, 0.05f),
@@ -605,7 +996,9 @@ public class EnemyDeathEffect : MonoBehaviour
             // ★ Collapse：落ちる順番が来るまで、その場で小刻みに震えて待つ
             if (time < f.delay)
             {
-                t.position = f.restPosition + (Vector3)(Random.insideUnitCircle * settings.collapseShake);
+                // ★ 2026-11-18 芝居の間は UpdateAct が置く（ここでは震わせない）
+                if (!(f.acted && time < actLen))
+                    t.position = f.restPosition + (Vector3)(Random.insideUnitCircle * settings.collapseShake);
                 continue;
             }
 

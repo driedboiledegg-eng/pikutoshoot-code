@@ -253,7 +253,7 @@ public static class StageCinematics
 
     // ★ 2026-11-13 作り直し：カメラはボスへ寄って拡大し、帯・暗幕（枠）は続けて出るボスの間は閉じない。
     //   枠は最初のボスで開き、最後のボスの後に閉じる。ボスごとに替わるのは魔法陣・判子・名前・説明だけ（名前が消えると同時に次の名前が出る）
-    //   判子「脅威A」は名前の右上。判子の瞬間に白い閃光・波紋・強めの揺れ。合計の長さは前と同じ（ボス 2.6秒・中ボス 1.7秒）
+    //   判子「脅威A」は名前の右上。判子の瞬間に白い閃光・波紋・強めの揺れ。合計の長さは、二つ名を読む時間と消える 0.6 秒の分だけ前より長い（2026-11-18）
     static bool bossBusy;
     public static bool BossBusy => bossBusy || bossWaiting > 0;   // ★ 2026-11-15 ボスの登場の演出の最中（0章③の案内は、終わってから始める）
     static int bossWaiting;              // 順番を待っているボスの数
@@ -447,17 +447,37 @@ public static class StageCinematics
         stamp.gameObject.SetActive(false);
 
         float dur = major ? 2.3f : 1.5f;   // カメラが先に寄る 0.45秒 を足して、合計は前とほぼ同じ
+        // ★ 2026-11-18 終わり方：ぱっと消えるのをやめ、0.6 秒かけてほどけるように消える。
+        //   二つ名は名前が出切ったらすぐ出し、文字の数に合わせて読む時間を取ってから消し始める（二つ名が最後まで残る）
+        float nameDone = 0.35f + name.Length * 0.07f;
+        float subIn = Mathf.Max(0.7f, nameDone + 0.05f);
+        float readTime = Mathf.Clamp(0.9f + 0.09f * subLine.Length, 1.2f, 2f);
+        float outStart = Mathf.Max(dur - 0.35f, subIn + 0.3f + readTime);
+        const float outDur = 0.6f;
+        float total = outStart + outDur;
+        CanvasGroup stampCg = stamp.gameObject.AddComponent<CanvasGroup>();
+        Color[] circleBase = new Color[circle.Count];
+        for (int i = 0; i < circle.Count; i++) circleBase[i] = circle[i].color;
+        Vector2 subBase = sub.rectTransform.anchoredPosition;
+        Vector2 nameBase = nameText.rectTransform.anchoredPosition;
+        bool slowReleased = false;
         float t = 0f;
         bool stamped = false;
         float stampAt = 0f;
-        while (t < dur)
+        while (t < total)
         {
             t += Time.unscaledDeltaTime;
-            float outK = Mathf.Clamp01((t - (dur - 0.35f)) / 0.35f);
+            float outK = Mathf.Clamp01((t - outStart) / outDur);
+            float outE = Ease(outK);
+            // 消え始めたら、ゆっくりの時間を戻す（戦いへなめらかに戻る）
+            if (outK > 0f && !slowReleased) { slowReleased = true; SlowMotion.Release(slowOwner); }
             for (int i = 0; i < circle.Count; i++)
             {
-                circle[i].rectTransform.localScale = Vector3.one * EaseOutBack(Mathf.Clamp01((t - 0.1f - i * 0.1f) / 0.5f));
-                circle[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1 : -1) * t * (35f + i * 30f));
+                // 消える時：魔法陣は回りを速めながら広がって薄れる
+                circle[i].rectTransform.localScale = Vector3.one * EaseOutBack(Mathf.Clamp01((t - 0.1f - i * 0.1f) / 0.5f)) * (1f + 0.3f * outE);
+                circle[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1 : -1) * (t * (35f + i * 30f) + outK * outK * 110f));
+                Color cc = circleBase[i]; cc.a *= 1f - outK;
+                circle[i].color = cc;
             }
             // 判子：上から大きく落ちてきて、どんと押される。押された瞬間に閃光・波紋・揺れ・名前が少しはねる
             float st = (t - 0.2f) / 0.18f;   // カメラが先に寄る分、判子は早めに
@@ -467,6 +487,7 @@ public static class StageCinematics
                 sr.localScale = Vector3.one * Mathf.Lerp(2.6f, 1f, Mathf.Clamp01(st));
                 if (st >= 1f && !stamped) { stamped = true; stampAt = t; CameraShake.Shake(major ? 0.45f : 0.28f, 0.35f); }
             }
+            stampCg.alpha = 1f - Mathf.Clamp01(outK / 0.5f);
             if (stamped)
             {
                 float since = t - stampAt;
@@ -477,16 +498,22 @@ public static class StageCinematics
                 float punch = 1f + 0.25f * Mathf.Clamp01(1f - since / 0.25f);
                 nameText.rectTransform.localScale = Vector3.one * punch;
             }
-            // 名前：1文字ずつ。後ろの光は名前と一緒に強まり、脈打つ
+            // 名前：1文字ずつ。後ろの光は名前と一緒に強まり、脈打つ。消える時は字の間が広がりながら先に薄れる
             nameText.maxVisibleCharacters = Mathf.Clamp(Mathf.FloorToInt((t - 0.35f) / 0.07f), 0, name.Length);
-            glow.color = new Color(theme.r, theme.g, theme.b, Mathf.Clamp01((t - 0.35f) / 0.4f) * (0.45f + 0.15f * Mathf.Sin(t * 9f)));
-            // 墨の線：左から右へ走る
-            ir.sizeDelta = new Vector2(Mathf.Lerp(0f, 900f, Ease(Mathf.Clamp01((t - 0.45f) / 0.35f))), 26f);
-            sub.alpha = Mathf.Clamp01((t - 0.8f) / 0.3f);
-            cg.alpha = 1f - outK;
+            nameText.characterSpacing = 10f + 70f * outE;
+            nameText.alpha = 1f - Mathf.Clamp01(outK / 0.65f);
+            nameText.rectTransform.anchoredPosition = nameBase + new Vector2(0f, 14f * outE);
+            glow.color = new Color(theme.r, theme.g, theme.b, Mathf.Clamp01((t - 0.35f) / 0.4f) * (0.45f + 0.15f * Mathf.Sin(t * 9f)) * (1f - outK));
+            // 墨の線：左から右へ走る。消える時は真ん中へ縮む
+            float inkIn = Ease(Mathf.Clamp01((t - 0.45f) / 0.35f));
+            ir.sizeDelta = new Vector2(Mathf.Lerp(0f, 900f, inkIn) * (1f - Ease(Mathf.Clamp01(outK / 0.75f))), 26f);
+            // 二つ名：名前が出切ったら下からすっと出る。消えるのは最後
+            float subK = Mathf.Clamp01((t - subIn) / 0.3f);
+            sub.alpha = subK * (1f - Mathf.Clamp01((outK - 0.45f) / 0.55f));
+            sub.rectTransform.anchoredPosition = subBase + new Vector2(0f, -14f * (1f - Ease(subK)));
             yield return null;
         }
-        SlowMotion.Release(slowOwner);
+        if (!slowReleased) SlowMotion.Release(slowOwner);
         Object.Destroy(group.gameObject);
         onDone?.Invoke();
     }

@@ -61,6 +61,9 @@ public class EnemyProfile : ScriptableObject
     [Tooltip("倒す直前の低HP時に一瞬だけ出すセリフ（職業ごとの代表だけ。空なら出さない）。★ 2026-11-13 登場の演出がある敵（ボス・中ボス）は、倒れる瞬間に出す（1章から）")]
     public string dyingLine = "";
 
+    [Tooltip("★ 2026-11-18 ボスごとの倒れる芝居（崩れ落ちる前の動き）。None なら、いつもの順に崩れるだけ。部品に分けた敵で、登場の演出がある敵だけ効く")]
+    public BossDeathAct deathAct = BossDeathAct.None;
+
     [Tooltip("★ 2026-11-13 二つ名。登場の演出で名前の下に出す（空なら所属、それも無ければ「立ちはだかる者／討伐せよ」）")]
     public string title = "";
 
@@ -96,4 +99,14 @@ public class EnemyProfile : ScriptableObject
         });
         return sorted;
     }
+}
+
+// ★ 2026-11-18 ボスごとの倒れる芝居（EnemyDeathEffect が演じる）
+public enum BossDeathAct
+{
+    None,
+    SpearDrop,    // 門番：槍を投げようと振りかぶる → 手から槍が落ちる → 手ががくんと垂れる → 頭がうなだれる
+    Prayer,       // 聖職者：両手を合わせる → 手が力なく下りる → 頭が落ちる
+    SwordPlant,   // 村長：両手で剣を地面に突き立てる → 体がぷるぷる震える → 両手から崩れる
+    LastCast,     // 獣使い：脱力する → もう一度スキルを使おうと両手を挙げる → 力尽きる
 }

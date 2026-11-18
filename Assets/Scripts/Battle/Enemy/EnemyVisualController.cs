@@ -748,6 +748,7 @@ public class EnemyVisualController : MonoBehaviour
             weaponSteals.Add(match);
         }
         heldWeapons.Clear();
+        int heldCount = weaponRenderers.Count;   // ★ 2026-11-18 ここまでが手に持っていた武器（倒れる芝居で使う）
 
         // ★ 持っていなかった物（追加のドロップ・見た目の無い武器・能力）も、
         //   敵の体の位置から出して、同じように地面に落とす
@@ -776,11 +777,13 @@ public class EnemyVisualController : MonoBehaviour
         }
 
         EnemyDeathEffect effect = remains.AddComponent<EnemyDeathEffect>();
+        effect.HeldCount = heldCount;
         effect.Init(settings, style, mainBody, eyes, weaponRenderers, weaponSteals, partRenderers != null);
         // ★ 2026-11-13 ボス・中ボス（登場の演出がある敵）：一度に飛び散らせず、目の光が消えてから
         //   腕・頭・武器が順に体から外れて転がり落ち、最後に胴が崩れる。部品が無い敵は今まで通り
         if (fallApart && partRenderers != null && partRenderers.Count > 0)
-            effect.AddPartsFallingApart(partRenderers, parts != null ? parts.DetachedRoles : null);
+            effect.AddPartsFallingApart(partRenderers, parts != null ? parts.DetachedRoles : null,
+                profile != null ? profile.deathAct : BossDeathAct.None);   // ★ 2026-11-18 ボスごとの倒れる芝居
         else if (partRenderers != null) effect.AddParts(partRenderers);
 
         bodies.Remove(mainBody);

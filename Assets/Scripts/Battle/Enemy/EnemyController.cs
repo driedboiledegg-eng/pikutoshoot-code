@@ -803,7 +803,8 @@ public class EnemyController : MonoBehaviour
             int kills = EncyclopediaProgress.GetKills(enemyId);
             string text = StoryText.Redact(profile.dyingLine, StoryText.GetLineReveal(profile, kills), StoryText.SeedFor(enemyId, "dying"));
             Transform follow = visual != null && visual.LastRemains != null ? visual.LastRemains : transform;
-            StoryUI.ShowDyingLine(follow, text, 0.4f, 2.6f);
+            // ★ 2026-11-18 倒れる芝居がある敵は、芝居の分だけ長く残す
+            StoryUI.ShowDyingLine(follow, text, 0.4f, 2.6f + EnemyDeathEffect.ActLength(profile.deathAct));
         }
 
         // 撃破演出で見せなかった物（見た目の無い武器・能力）は、ここで光らせて飛ばす
