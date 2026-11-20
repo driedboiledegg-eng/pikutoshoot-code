@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>結果の画面の作り直し案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#efd9a8;--paper2:#e2c48b;--card:#f7ecd2;--ink:#3a2410;--sub:#8a6d48;--line:#8a6436;--wax:#a9332a;--wood:#5a3a22;--gold:#d9a53a;--up:#2e8b3a;--dim:#b9a57c}
+  html,body{margin:0;background:#1c1512;font-family:"DotGothic16",monospace;color:var(--ink)}
+  .wrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:14px}
+  .phone{width:400px;max-width:100%;box-sizing:border-box;background:linear-gradient(#3a2a22,#2a1c16);padding:12px 10px;border-radius:24px}
+  .cap{color:#f0d9a8;text-align:center;font-size:14px;margin:4px 0 10px}
+  .paper{background:var(--paper);border:4px solid var(--wood);padding:10px}
+  .title{text-align:center;font-size:26px;padding:8px 0;margin-bottom:10px}
+  .title.win{background:var(--gold)} .title.lose{background:#5a1a16;color:#f3e3c0}
+  .sec{font-size:12px;color:var(--sub);margin:10px 0 4px;border-bottom:2px solid var(--line)}
+  .n{display:inline-block;background:#3a2410;color:#fff;font-size:11px;padding:0 5px;margin-right:4px}
+  /* 主役 */
+  .hero{display:flex;gap:10px;align-items:center;border:3px solid var(--gold);background:#fff6dc;padding:10px;box-shadow:0 0 14px #f2c94c}
+  .ico{width:72px;height:72px;background:#6b4b2a;border:3px solid #e0b040;flex:none;position:relative}
+  .ico.s{width:40px;height:40px;border-width:2px;border-color:#9a9a9a}
+  .new{position:absolute;left:-6px;top:-8px;background:var(--wax);color:#fff;font-size:11px;padding:1px 5px}
+  .hero b{font-size:20px;font-weight:normal;display:block}
+  .hero small{font-size:12px;color:var(--sub)}
+  /* 活躍 */
+  .mvp{display:flex;align-items:center;gap:6px;margin:5px 0;font-size:13px}
+  .mvp .bar{flex:1;height:14px;background:var(--paper2);border:2px solid var(--line)}
+  .mvp .bar i{display:block;height:100%;background:var(--gold)}
+  .mvp.o .bar i{background:var(--dim)} .mvp.o{color:var(--sub)}
+  .mvp .pc{width:42px;text-align:right}
+  .crown{color:#b8860b}
+  /* あと少し */
+  .near{border:3px solid var(--wax);background:#fff6dc;padding:10px;text-align:center}
+  .near b{font-size:22px;font-weight:normal;color:var(--wax);display:block;margin-bottom:6px}
+  .hp{height:18px;background:#2a1c16;border:2px solid var(--line);position:relative}
+  .hp i{position:absolute;left:0;top:0;bottom:0;background:#c0392b}
+  .hp u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff}
+  .near small{font-size:12px;color:var(--sub);display:block;margin-top:6px}
+  .up{color:var(--up)}
+  .adv{display:flex;gap:10px;align-items:center;border:2px solid var(--line);background:var(--card);padding:8px}
+  .adv b{font-size:15px;font-weight:normal;display:block}
+  .adv small{font-size:11px;color:var(--sub)}
+  .go{margin-left:auto;background:var(--wax);color:#fff;font-size:13px;padding:8px 10px;white-space:nowrap}
+  /* 脇役 */
+  .minor{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--sub);flex-wrap:wrap}
+  .minor .ico.s{opacity:.75}
+  .coins{display:flex;gap:12px;font-size:12px;color:var(--sub);margin-top:6px}
+  .btns{display:flex;gap:8px;margin-top:12px}
+  .btns div{flex:1;text-align:center;padding:10px 0;border:2px solid var(--line);background:var(--paper2);font-size:14px;color:var(--sub)}
+  .btns .main{background:var(--wax);color:#fff;border-color:#6a1d16;font-size:18px;flex:1.6}
+  .note{max-width:820px;margin:0 auto;color:#e8d5a8;font-size:13px;line-height:1.7;padding:0 16px 20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone">
+    <div class="cap">勝った時</div>
+    <div class="paper">
+      <div class="title win">STAGE CLEAR!</div>
+      <div class="sec"><span class="n">1</span>主役：新しく手に入れた物（1 つだけ大きく）</div>
+      <div class="hero"><div class="ico"><span class="new">NEW</span></div><div><b>潮の槍</b><small>初めて手に入れた武器</small></div></div>
+      <div class="sec"><span class="n">2</span>今回の活躍（上位 3 つ）</div>
+      <div class="mvp"><div class="ico s"></div><span class="crown">♛</span>群猟<div class="bar"><i style="width:46%"></i></div><span class="pc">46%</span></div>
+      <div class="mvp o"><div class="ico s"></div>獣使いの本<div class="bar"><i style="width:27%"></i></div><span class="pc">27%</span></div>
+      <div class="mvp o"><div class="ico s"></div>村長の剣<div class="bar"><i style="width:14%"></i></div><span class="pc">14%</span></div>
+      <div class="sec"><span class="n">3</span>脇役：他の手に入れた物・稼ぎ（小さく）</div>
+      <div class="minor"><div class="ico s"></div><div class="ico s"></div><div class="ico s"></div>ほか 3 個 ／ 2 個 自動分解</div>
+      <div class="coins"><span>ゴールド +320</span><span>かけら +4</span><span>メダル +1</span></div>
+      <div class="btns"><div>もう一度</div><div class="main">ホームへ</div></div>
+    </div>
+  </div>
+  <div class="phone">
+    <div class="cap">負けた時</div>
+    <div class="paper">
+      <div class="title lose">GAME OVER</div>
+      <div class="sec"><span class="n">1</span>主役：あと少し</div>
+      <div class="near"><b>あと 18%</b>
+        <div class="hp"><i style="width:18%"></i><u style="left:41%"></u></div>
+        <small>魔物使い の残り HP　／　白い線＝前回（41%）　<span class="up">23% 前進</span></small></div>
+      <div class="sec"><span class="n">2</span>次に勝つために（1 つに絞る）</div>
+      <div class="adv"><div class="ico s"></div><div><b>魔法の守りの武器を入れる</b><small>持っている：星読みの盾</small></div><div class="go">装備する ▶</div></div>
+      <div class="sec"><span class="n">3</span>今回の活躍（上位 3 つ）</div>
+      <div class="mvp"><div class="ico s"></div><span class="crown">♛</span>村長の剣<div class="bar"><i style="width:52%"></i></div><span class="pc">52%</span></div>
+      <div class="mvp o"><div class="ico s"></div>門番の槍<div class="bar"><i style="width:30%"></i></div><span class="pc">30%</span></div>
+      <div class="mvp o"><div class="ico s"></div>号令<div class="bar"><i style="width:9%"></i></div><span class="pc">9%</span></div>
+      <div class="coins"><span>ゴールド +140</span><span>手に入れた物 1 個</span></div>
+      <div class="btns"><div>ホームへ</div><div class="main">もう一度</div></div>
+    </div>
+  </div>
+</div>
+<div class="note">名前と数字は並べ方を見るための例。主役は金（勝ち）か赤（負け）の太い枠で 1 つだけ。他は小さく・薄く。押すボタンも、勝ちは「ホームへ」、負けは「もう一度」を大きくする。</div>
+</body>
+</html>
