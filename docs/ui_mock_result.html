@@ -57,6 +57,13 @@
   .paper{position:relative}
   .gap{height:10px}
   .lbl{font-size:11px;color:#c9b27f;margin:2px 0 8px;text-align:center}
+  .foes{display:flex;gap:8px}.foe{flex:1;border:3px solid var(--wax);background:#fff6dc;padding:8px;text-align:center;font-size:13px}
+  .foe .pt{width:64px;height:64px;background:#2a1c16;border:2px solid var(--line);margin:0 auto 4px}
+  .foe b{display:block;font-weight:normal;font-size:20px;color:var(--wax)}
+  .foe.dead{border-color:var(--dim);opacity:.6}.foe.dead b{color:var(--sub);font-size:14px}
+  .foe .kit{display:flex;gap:3px;justify-content:center;margin-top:5px}.foe .kit i{width:22px;height:22px;background:#6b4b2a;border:2px solid #9a9a9a}.foe .kit i.sk{border-radius:50%;border-color:#b08cd8}
+  .sheet{border:3px solid var(--wood);background:var(--card);padding:8px;font-size:12px}
+  .sheet .r{display:flex;gap:8px;align-items:center;margin:5px 0}.sheet .r small{color:var(--sub);margin-left:auto}
   .note{max-width:820px;margin:0 auto;color:#e8d5a8;font-size:13px;line-height:1.7;padding:0 16px 20px}
 </style>
 </head>
@@ -89,35 +96,67 @@
     </div>
   </div>
   <div class="phone">
-    <div class="cap">C　負け：ボスがいる</div>
-    <div class="lbl">主役＝あと n%</div>
+    <div class="cap">C　負け：ボスが 1 体</div>
+    <div class="lbl">主役＝やられた敵と「あと n%」</div>
     <div class="paper">
       <div class="title lose">GAME OVER</div>
-      <div class="near"><b>あと 18%</b>
+      <div class="foes"><div class="foe"><div class="pt"></div>魔物使い<b>あと 18%</b>
         <div class="hp"><i style="width:18%"></i><u style="left:41%"></u></div>
-        <small>魔物使い　<span class="up">▲23%</span></small></div>
+        <div class="kit"><i></i><i class="sk"></i><i class="sk"></i></div></div></div>
       <div class="gap"></div>
       <div class="adv"><div class="ico s" style="border-color:#b08cd8"></div><div><b>星読みの盾</b><small>魔法の弾を消す</small></div><div class="go">装備 ▶</div></div>
       <div class="coins"><span>ゴールド +140</span><span>＋1</span></div>
-      <div class="btns"><div>ホーム</div><div class="main">もう一度</div></div>
+      <div class="btns"><div>ホーム</div><div>装備</div><div class="main">もう一度</div></div>
     </div>
   </div>
   <div class="phone">
-    <div class="cap">D　負け：ボスがいない</div>
-    <div class="lbl">主役＝どこまで進んだか</div>
+    <div class="cap">D　負け：ボスが 2 体（1 体は倒した）</div>
+    <div class="lbl">全員並ぶ。押すと詳細</div>
     <div class="paper">
       <div class="title lose">GAME OVER</div>
-      <div class="near"><b>Wave 3 / 4</b>
-        <div class="pips"><i class="on"></i><i class="on"></i><i class="now"></i><i></i></div>
-        <small><span class="up">▲1</span></small></div>
+      <div class="foes">
+        <div class="foe dead"><div class="pt"></div>雪の女王<b>討伐</b><div class="kit"><i></i><i class="sk"></i></div></div>
+        <div class="foe"><div class="pt"></div>氷の王子<b>あと 34%</b>
+          <div class="hp"><i style="width:34%"></i></div>
+          <div class="kit"><i></i><i></i><i class="sk"></i></div></div>
+      </div>
       <div class="gap"></div>
       <div class="adv"><div class="ico s"></div><div><b>門番の槍</b><small>Lv2 → 3</small></div><div class="go">強化 ▶</div></div>
       <div class="coins"><span>ゴールド +90</span></div>
-      <div class="btns"><div>ホーム</div><div class="main">もう一度</div></div>
+      <div class="btns"><div>ホーム</div><div>装備</div><div class="main">もう一度</div></div>
+    </div>
+  </div>
+  <div class="phone">
+    <div class="cap">E　敵の札を押した時</div>
+    <div class="lbl">武器・スキルの詳細</div>
+    <div class="paper">
+      <div class="title lose">GAME OVER</div>
+      <div class="foes"><div class="foe"><div class="pt"></div>魔物使い<b>あと 18%</b><div class="hp"><i style="width:18%"></i></div></div></div>
+      <div class="gap"></div>
+      <div class="sheet">
+        <div class="r"><div class="ico s"></div>獣使いの本<small>魔法・遠距離</small></div>
+        <div class="r"><div class="ico s" style="border-radius:50%;border-color:#b08cd8"></div>獣使いの笛<small>CT 18</small></div>
+        <div class="r"><div class="ico s" style="border-radius:50%;border-color:#b08cd8"></div>群猟<small>常時</small></div>
+      </div>
+      <div class="btns"><div>ホーム</div><div>装備</div><div class="main">もう一度</div></div>
+    </div>
+  </div>
+  <div class="phone">
+    <div class="cap">F　負け：ボスがいない</div>
+    <div class="lbl">最後に攻撃してきた敵 1 体</div>
+    <div class="paper">
+      <div class="title lose">GAME OVER</div>
+      <div class="foes"><div class="foe"><div class="pt"></div>魔狼<b>Wave 3 / 4</b>
+        <div class="pips"><i class="on"></i><i class="on"></i><i class="now"></i><i></i></div>
+        <div class="kit"><i></i><i class="sk"></i></div></div></div>
+      <div class="gap"></div>
+      <div class="adv"><div class="ico s"></div><div><b>門番の槍</b><small>Lv2 → 3</small></div><div class="go">強化 ▶</div></div>
+      <div class="coins"><span>ゴールド +90</span></div>
+      <div class="btns"><div>ホーム</div><div>装備</div><div class="main">もう一度</div></div>
     </div>
   </div>
 </div>
 <div class="note">名前と数字は例。画面の中の文字は名前・数字・短い見出しだけ（暗い絵＝まだ持っていない物）。<br>
-A・B の下の「次」＝次のステージと、そこで手に入る物。C の白い線＝前回の残り、▲＝前回からの前進。</div>
+A・B の下の「次」＝次のステージと、そこで手に入る物。C の白い線＝前回の残り。敵の札の下の小さな絵＝その敵の武器（四角）とスキル（丸）。札を押すと E の詳細、行を長押しでいつもの詳細の紙。</div>
 </body>
 </html>
