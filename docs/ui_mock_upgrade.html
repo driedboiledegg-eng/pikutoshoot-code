@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>強化の画面の作り直し案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#efd9a8;--paper2:#e2c48b;--card:#f7ecd2;--ink:#3a2410;--sub:#8a6d48;--line:#8a6436;--wax:#a9332a;--wood:#5a3a22;--gold:#d9a53a;--up:#2e8b3a;--dim:#b9a57c}
+  html,body{margin:0;background:#1c1512;font-family:"DotGothic16",monospace;color:var(--ink)}
+  .wrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:14px}
+  .phone{width:400px;max-width:100%;box-sizing:border-box;background:linear-gradient(#3a2a22,#2a1c16);padding:12px 10px;border-radius:24px}
+  .cap{color:#f0d9a8;text-align:center;font-size:14px;margin:4px 0 4px}
+  .lbl{font-size:11px;color:#c9b27f;margin:2px 0 8px;text-align:center}
+  .paper{background:var(--paper);border:4px solid var(--wood);padding:10px;position:relative}
+  .dark{background:#2a1c16;padding:26px 14px}
+  .ico{width:64px;height:64px;background:#6b4b2a;border:3px solid #e0b040;flex:none;position:relative}
+  .ico.s{width:36px;height:36px;border-width:2px}
+  .ico.sk{border-radius:50%;border-color:#b08cd8}
+  .head{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .head b{font-weight:normal;font-size:18px;display:block}
+  .lv{font-size:15px;color:var(--sub)} .lv em{font-style:normal;color:#b8860b;font-size:20px}
+  /* 変わる所の行 */
+  .rows{border:3px solid var(--gold);background:#fff6dc;padding:4px 10px}
+  .rows.glow{box-shadow:0 0 18px #f2c94c}
+  .row{display:flex;align-items:baseline;gap:6px;padding:7px 0;border-bottom:1px dashed var(--dim);font-size:14px}
+  .row:last-child{border-bottom:0}
+  .row .k{flex:1;color:var(--sub)}
+  .row .a{color:var(--sub);font-size:14px}
+  .row .b{font-size:24px}
+  .row .d{background:var(--gold);color:#3a2410;font-size:13px;padding:0 6px;min-width:44px;text-align:center}
+  .row.new .k{color:var(--ink)}
+  .tag{background:var(--wax);color:#fff;font-size:11px;padding:1px 5px;margin-right:4px}
+  .mini{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--sub);margin-top:10px}
+  .mini i{width:30px;height:30px;background:#6b4b2a;border:2px solid #9a9a9a;opacity:.8}
+  .mini .g{margin-left:auto;font-size:15px;color:var(--ink)}
+  .btns{display:flex;gap:8px;margin-top:12px}
+  .btns div{flex:1;text-align:center;padding:10px 0;border:2px solid var(--line);background:var(--paper2);font-size:14px;color:var(--sub)}
+  .btns .main{background:var(--wax);color:#fff;border-color:#6a1d16;font-size:18px;flex:1.8}
+  .slots{display:flex;gap:6px}
+  .slot{flex:1;border:2px solid var(--line);background:var(--card);padding:6px 2px;text-align:center;font-size:12px;color:var(--sub)}
+  .slot .ico{margin:4px auto;width:44px;height:44px;border-width:2px}
+  .slot b{display:block;font-weight:normal;font-size:15px;color:var(--ink)}
+  .slot.on{border:3px solid var(--gold);background:#fff6dc;box-shadow:0 0 14px #f2c94c}
+  .slot.on b{font-size:19px;color:#b8860b}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{font-size:14px;padding:3px 8px;border:2px solid var(--up);color:var(--up);background:#eef7e6}
+  .chip.dn{border-color:var(--wax);color:var(--wax);background:#fbe9e4}
+  .sum{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--dim);font-size:13px}
+  .sum .d{margin-left:auto;background:var(--gold);padding:0 6px}
+  .n{display:inline-block;background:#3a2410;color:#fff;font-size:11px;padding:0 5px;margin-right:4px}
+  .note{max-width:820px;margin:0 auto;color:#e8d5a8;font-size:13px;line-height:1.7;padding:0 16px 20px}
+  .sec{font-size:12px;color:var(--sub);margin:10px 0 4px;border-bottom:2px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="phone">
+  <div class="cap">A　作業台（強化の前）</div>
+  <div class="lbl">主役＝上がる数字。札 2 枚の見比べをやめる</div>
+  <div class="paper">
+    <div class="head"><div class="ico"></div><div><b>狩人の弓</b><span class="lv">突破1 ＞ <em>突破2</em></span></div></div>
+    <div class="rows">
+      <div class="row"><span class="k">理論火力</span><span class="a">120 ＞</span><span class="b">150</span><span class="d">+30</span></div>
+      <div class="row"><span class="k">会心</span><span class="a">10% ＞</span><span class="b">12%</span><span class="d">+2%</span></div>
+      <div class="row new"><span class="k"><span class="tag">NEW</span>刻印の枠</span><span class="b">サブ1</span></div>
+    </div>
+    <div class="mini"><i></i><i></i><span>材料 2 / 2</span><span class="g">1,200 G</span></div>
+    <div class="btns"><div>刻印</div><div class="main">強化</div></div>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="cap">B　強化した直後（武器）</div>
+  <div class="lbl">変わった所だけの札。数字が前 → 今へ数え上がる</div>
+  <div class="dark">
+    <div class="paper">
+      <div class="head"><div class="ico"></div><div><b>狩人の弓</b><span class="lv"><em>突破2</em></span></div></div>
+      <div class="rows glow">
+        <div class="row"><span class="k">理論火力</span><span class="a">120 ＞</span><span class="b">150</span><span class="d">+30</span></div>
+        <div class="row"><span class="k">会心</span><span class="a">10% ＞</span><span class="b">12%</span><span class="d">+2%</span></div>
+        <div class="row new"><span class="k"><span class="tag">NEW</span>刻印の枠</span><span class="b">サブ1</span></div>
+      </div>
+      <div class="btns"><div>詳細</div><div class="main">閉じる</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="cap">C　強化した直後（スキル）</div>
+  <div class="lbl">下がって良い数字（MP・CT）も金。新しい効き目は NEW</div>
+  <div class="dark">
+    <div class="paper">
+      <div class="head"><div class="ico sk"></div><div><b>幻猪の突進</b><span class="lv"><em>Lv3</em></span></div></div>
+      <div class="rows glow">
+        <div class="row"><span class="k">ダメージ</span><span class="a">80 ＞</span><span class="b">100</span><span class="d">+20</span></div>
+        <div class="row"><span class="k">MP</span><span class="a">20 ＞</span><span class="b">18</span><span class="d">-2</span></div>
+        <div class="row new"><span class="k"><span class="tag">NEW</span>すくみ</span><span class="b">1秒</span></div>
+      </div>
+      <div class="btns"><div>詳細</div><div class="main">閉じる</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="cap">D　枠のレベルアップ</div>
+  <div class="lbl">札は出さない。押した枠がその場で光って数字が上がる</div>
+  <div class="paper">
+    <div class="slots">
+      <div class="slot">枠1<div class="ico"></div><b>Lv3</b>+6%</div>
+      <div class="slot on">枠2<div class="ico"></div><b>Lv4</b>+8%</div>
+      <div class="slot">枠3<div class="ico"></div><b>Lv2</b>+4%</div>
+      <div class="slot">枠4<div class="ico"></div><b>Lv2</b>+4%</div>
+    </div>
+    <div class="sec">枠2</div>
+    <div class="rows">
+      <div class="row"><span class="k">強さ</span><span class="a">+6% ＞</span><span class="b">+8%</span></div>
+      <div class="row"><span class="k">狩人の弓　理論火力</span><span class="a">150 ＞</span><span class="b">153</span><span class="d">+3</span></div>
+    </div>
+    <div class="btns"><div>閉じる</div><div class="main">レベルアップ　800 G</div></div>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="cap">E　まとめて強化の後</div>
+  <div class="lbl">1 つ 1 行。いちばん大きく変わった数字だけ</div>
+  <div class="dark">
+    <div class="paper">
+      <div class="sum"><div class="ico s"></div><span>狩人の弓　突破2</span><span class="d">火力 +30</span></div>
+      <div class="sum"><div class="ico s"></div><span>木の盾　突破3</span><span class="d">守り +8</span></div>
+      <div class="sum"><div class="ico s"></div><span>鉄の剣　突破2</span><span class="d">火力 +22</span></div>
+      <div class="btns"><div class="main">閉じる</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="cap">F　装備を変えた時（ビルドの画面）</div>
+  <div class="lbl">変わった能力だけを、その場に 2 秒</div>
+  <div class="paper">
+    <div class="slots">
+      <div class="slot">枠1<div class="ico"></div></div>
+      <div class="slot on">枠2<div class="ico"></div></div>
+      <div class="slot">枠3<div class="ico"></div></div>
+      <div class="slot">枠4<div class="ico"></div></div>
+    </div>
+    <div class="chips"><span class="chip">火力 +42</span><span class="chip">会心 +3%</span><span class="chip dn">守り -10</span></div>
+  </div>
+</div>
+
+</div>
+<div class="note">
+  <span class="n">共通</span>出す行は「変わった数字」と「新しく付いた物」だけ。変わらない行は出さない。上がった分は金の札、新しい物は赤い「NEW」。<br>
+  <span class="n">演出</span>溜め（材料が吸い込まれる。今ある物）→ 光 → 行が上から 1 つずつ出て、数字が前の値から今の値へ数え上がる → 金の札が弾む。音は行ごとに 1 つ。<br>
+  <span class="n">詳細</span>今は強化の後に詳細の紙が丸ごと開く。B・C の札に替えて、全部見たい時だけ「詳細」。
+</div>
+</body>
+</html>
