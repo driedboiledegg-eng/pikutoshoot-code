@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using System.Collections;
 using System.Collections.Generic;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -9,6 +10,7 @@ using System.Collections.Generic;
 //   枠を札で並べ、押して選び、下の「レベルアップ（○○ G）」で1つ上げる（SlotLevels）。
 //   ★ 2026-11-15：枠は 5 つまでではなく使える数だけ並ぶ（武器は 12 まで。入りきらない分はスクロール）。
 //     上のタブで武器・スキル・アクセサリを切り替えられる。札・タブは今ある絵（UI/Kit の tile_*・UI/Paper の tab_*）を使う
+//   ★ 2026-11-19：上げた枠の札がその場で光り、Lv と +n%、中の物の数字（前 ＞ 今）が 2 秒出る（別の札は出さない）
 //   チュートリアル（FeatureGuide.StrengthenGuide）が Current・SlotCard・UpgradeButton・SelectedSlot を使う
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SlotLevelDialog : MonoBehaviour
@@ -191,6 +193,8 @@ public class SlotLevelDialog : MonoBehaviour
     void DoLevelUp()
     {
         int before = SlotLevels.Get(kind, selected);
+        object inSlot = SlotLevels.ItemIn(kind, selected);
+        float numBefore = SlotNumber(inSlot, before, out _, out _);
         if (!SlotLevels.LevelUp(kind, selected)) { Refresh(); return; }
         Sound.Play(Sound.UiUpgrade);
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
@@ -198,6 +202,88 @@ public class SlotLevelDialog : MonoBehaviour
         if (GameManager.Instance != null) GameManager.Instance.onCurrencyChanged?.Invoke();
         Refresh();
         onChanged?.Invoke();
+        int after = SlotLevels.Get(kind, selected);
+        float numAfter = SlotNumber(inSlot, after, out string numLabel, out System.Func<float, string> fmt);
+        if (flash != null) StopCoroutine(flash);
+        flash = StartCoroutine(Flash(SlotCard(selected), before, after, numLabel, numBefore, numAfter, fmt));
         Debug.Log($"{SlotLevels.Name(kind)}の枠{selected + 1}：Lv{before} → Lv{SlotLevels.Get(kind, selected)}");
+    }
+
+    // ━━━ 上げた枠がその場で光る（2026-11-19）━━━
+    Coroutine flash;
+
+    // 枠の中の物の、枠のレベルで変わる数字（武器＝理論火力、スキル＝理論火力、アクセサリ＝加算の主な 1 つ）。無ければ label は null
+    float SlotNumber(object item, int slotLv, out string label, out System.Func<float, string> fmt)
+    {
+        label = null; fmt = v => v.ToString("0");
+        if (item is InventoryItem w)
+        {
+            if (HomeKinds.IsGuard(w)) return 0f;
+            label = "理論火力";
+            return HomeKinds.WeaponFirePower(w);   // 今の枠のレベルで計算される（上げる前と後に呼ぶ）
+        }
+        if (item is SkillInventoryItem s)
+        {
+            float p = HomeKinds.SkillPower(s.skillData, s.level);
+            if (p <= 0f) return 0f;
+            label = "理論火力";
+            return p * SlotLevels.MulOf(SlotLevels.Kind.Skill, slotLv);
+        }
+        if (item is AccessoryInventoryItem a && a.accessoryData != null)
+        {
+            AccessoryLevelData lv = a.accessoryData.GetLevelData(Mathf.Max(1, a.level));
+            if (lv == null) return 0f;
+            float mul = SlotLevels.MulOf(SlotLevels.Kind.Accessory, slotLv);
+            fmt = v => "+" + v.ToString("0");
+            if (lv.hpBonus > 0f) { label = "最大HP"; return lv.hpBonus * mul; }
+            if (lv.attackBonus > 0f) { label = "攻撃力"; return lv.attackBonus * mul; }
+            if (lv.defenseBonus > 0f) { label = "防御力"; return lv.defenseBonus * mul; }
+        }
+        return 0f;
+    }
+
+    IEnumerator Flash(RectTransform card, int lvBefore, int lvAfter, string label, float a, float b, System.Func<float, string> fmt)
+    {
+        if (card == null) yield break;
+        string gold = UpgradeChangeCard.GoldHex;
+        Transform lvT = card.Find("Lv"), nameT = card.Find("Name");
+        TextMeshProUGUI lvText = lvT != null ? lvT.GetComponent<TextMeshProUGUI>() : null;
+        TextMeshProUGUI nameText = nameT != null ? nameT.GetComponent<TextMeshProUGUI>() : null;
+        string lvHome = lvText != null ? lvText.text : "", nameHome = nameText != null ? nameText.text : "";
+        Color nameColor = nameText != null ? nameText.color : Color.white;
+        bool number = label != null && nameText != null && fmt(a) != fmt(b);
+
+        if (lvText != null)
+            lvText.text = $"<size=75%>Lv{lvBefore} ＞</size> <color={gold}>Lv{lvAfter}　+{(SlotLevels.MulOf(kind, lvAfter) - 1f) * 100f:0}%</color>";
+        if (number) { nameText.richText = true; nameText.color = UITheme.Text; }
+
+        // 金色の光がかぶさって消える・札が少しふくらむ
+        Image glow = UITheme.NewPanel(card, UITheme.Gold, "Flash");
+        glow.sprite = null; glow.raycastTarget = false;
+        UITheme.Stretch(glow.rectTransform);
+        const float Pulse = 0.45f;
+        for (float t = 0f; t < Pulse; t += Time.unscaledDeltaTime)
+        {
+            if (card == null) yield break;
+            float k = t / Pulse;
+            glow.color = new Color(UITheme.Gold.r, UITheme.Gold.g, UITheme.Gold.b, 0.7f * (1f - k));
+            card.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(k * Mathf.PI));
+            if (number) nameText.text = $"{label}　{fmt(a)} ＞ <color={gold}><b>{fmt(Mathf.Lerp(a, b, k))}</b></color>";
+            yield return null;
+        }
+        if (card == null) yield break;
+        Destroy(glow.gameObject);
+        card.localScale = Vector3.one;
+        if (number) nameText.text = $"{label}　{fmt(a)} ＞ <color={gold}><b>{fmt(b)}</b></color>";
+
+        // 2 秒見せて元に戻す（その間に札が作り直されたら何もしない）
+        for (float t = 0f; t < 2f; t += Time.unscaledDeltaTime)
+        {
+            if (card == null) yield break;
+            yield return null;
+        }
+        if (lvText != null) lvText.text = lvHome;
+        if (number) { nameText.text = nameHome; nameText.color = nameColor; }
+        flash = null;
     }
 }

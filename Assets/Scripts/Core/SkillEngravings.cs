@@ -315,12 +315,15 @@ public static class SkillEngravings
     public static void ClearFragments() { shards = 0; known.Clear(); OnFragmentsChanged?.Invoke(); }
 
     // ━━━ B：限界突破でコストが下がる ━━━
-    public static int CostOf(SkillInventoryItem item)
+    public static int CostOf(SkillInventoryItem item) => item != null ? CostAt(item, item.level) : 0;
+
+    // その段でのコスト（強化で変わる所を出すのに使う。2026-11-19）
+    public static int CostAt(SkillInventoryItem item, int level)
     {
         if (item == null || item.skillData == null) return 0;
         int baseCost = item.skillData.skillCost;
         int floor = Mathf.CeilToInt(baseCost * CostFloor);
-        int c = baseCost - Mathf.Max(0, item.level - 1);
+        int c = baseCost - Mathf.Max(0, level - 1);
         if (Has(item, SkillEngraveType.Light)) c -= 2;
         return Mathf.Max(floor, c);
     }

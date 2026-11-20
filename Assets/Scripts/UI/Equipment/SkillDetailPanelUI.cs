@@ -532,7 +532,7 @@ public class SkillDetailPanelUI : MonoBehaviour
     static bool IsHarmful(SkillEffectType type) =>
         type == SkillEffectType.SlowOnHit || type == SkillEffectType.DefDownOnHit || type == SkillEffectType.DebuffDurationUp;
 
-    static string EffectLabel(SkillEffectType type, float value)
+    public static string EffectLabel(SkillEffectType type, float value)
     {
         switch (type)
         {

@@ -438,10 +438,12 @@ public class UpgradePanelUI : MonoBehaviour
         }
     }
 
-    // ★ 2026-11-12 限界突破の直後：変わった所を緑で出した詳細を開く（武器だけ。スキル・アクセサリの詳細にはまだ無い）
+    // ★ 2026-11-12 限界突破の後の詳細：武器は変わった所を緑で出した詳細。スキル・アクセサリはふつうの詳細
+    //   2026-11-19：強化の直後に自動では開かない（変わった所だけの札 UpgradeChangeCard の「詳細」から開く）
     public void OpenDetailAfterUpgrade(object item, int fromLevel)
     {
         if (item is InventoryItem w && detailPanelUI != null) detailPanelUI.OpenDetail(w, this, false, fromLevel);
+        else if (item != null) ItemDetailOverlay.Open(item, transform);
     }
 
     void AddCard(object item, RectTransform slot, bool choosing)

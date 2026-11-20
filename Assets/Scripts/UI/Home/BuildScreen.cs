@@ -856,7 +856,15 @@ public class BuildScreen : MonoBehaviour
     }
 
     // ─── 付け外し ───
+    // ★ 2026-11-19 付け外しの前と後の数字を比べて、変わった数字だけを緑／赤の札で出す（StatChangeChips）
     void Toggle(object o)
+    {
+        StatSnapshot before = StatSnapshot.Take();
+        ToggleInner(o);
+        StatChangeChips.Show(StatSnapshot.Diff(before, StatSnapshot.Take()));
+    }
+
+    void ToggleInner(object o)
     {
         // ★ 2026-11-05 枠がいっぱいの時に持ち物を装備したら、基準（装備中で選んである物）と入れ替える（前は下のボタンの「入れ替える」）
         if (!HomeKinds.EquippedOf(o) && !(o is SkillInventoryItem) && SlotsFull() && baseItem != null && baseItem != o)

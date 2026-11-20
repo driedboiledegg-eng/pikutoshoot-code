@@ -21,7 +21,9 @@ public class UpgradeWorkbench : MonoBehaviour
     bool busy;   // 演出の間は操作しない
 
     RectTransform root;
-    ItemCardView targetCard, resultCard;
+    ItemCardView targetCard;
+    GameObject resultTile;                    // ★ 2026-11-19 変わる所の行（UpgradeDiff）
+    TextMeshProUGUI resultHead, resultRows;
     RectTransform targetRect, resultRect, slotRow, hintFrame, buttonsRow;
     Image arrow, pedestal;
     TextMeshProUGUI status, goldText, maxText, materialsLabel;
@@ -143,16 +145,27 @@ public class UpgradeWorkbench : MonoBehaviour
         resultRect = UITheme.NewRect("Result", root);
         resultRect.anchorMin = resultRect.anchorMax = new Vector2(1f, 1f);
         resultRect.pivot = new Vector2(0.5f, 1f);
-        resultRect.anchoredPosition = new Vector2(-140f, -58f);
-        resultRect.sizeDelta = new Vector2(166f, 206f);
+        resultRect.anchoredPosition = new Vector2(-140f, -40f);
+        resultRect.sizeDelta = new Vector2(252f, 296f);
         Image hit = resultRect.gameObject.AddComponent<Image>();
         hit.color = new Color(1f, 1f, 1f, 0f);
         Button detail = resultRect.gameObject.AddComponent<Button>();
         detail.transition = Selectable.Transition.None;
         detail.onClick.AddListener(() => { if (target != null && !busy) ItemDetailOverlay.Open(target, resultRect); });
-        resultCard = ItemCardView.Attach(UITheme.NewRect("Card", resultRect).gameObject);
-        UITheme.Stretch((RectTransform)resultCard.transform);
-        foreach (Graphic gr in resultCard.GetComponentsInChildren<Graphic>(true)) gr.raycastTarget = false;
+        // ★ 2026-11-19 次の段の札をやめて、変わる所だけの行（前 ＞ 今 と差。新しく手に入る物は NEW）
+        Image tile = DetailKit.Tile(resultRect, DetailKit.TileStyle.Cream, "Changes");
+        tile.raycastTarget = false;
+        UITheme.Stretch(tile.rectTransform);
+        resultTile = tile.gameObject;
+        resultHead = UITheme.NewText(tile.rectTransform, "", 26f, UITheme.Text, TextAlignmentOptions.Center, "Head");
+        resultHead.fontStyle = FontStyles.Bold; resultHead.richText = true; resultHead.raycastTarget = false;
+        UITheme.PlaceTopStretch(resultHead.rectTransform, 10f, 12f, 36f);
+        resultRows = UITheme.NewText(tile.rectTransform, "", 26f, UITheme.Text, TextAlignmentOptions.Top, "Rows");
+        resultRows.richText = true; resultRows.raycastTarget = false;
+        resultRows.textWrappingMode = TextWrappingModes.NoWrap;
+        resultRows.enableAutoSizing = true; resultRows.fontSizeMin = 14f; resultRows.fontSizeMax = 26f;
+        resultRows.lineSpacing = -8f;
+        UITheme.Stretch(resultRows.rectTransform, 14f, 14f, 14f, 54f);
 
         maxText = UITheme.NewText(resultRect, "MAX", 50f, UITheme.Gold, TextAlignmentOptions.Center, "Max");
         maxText.fontStyle = FontStyles.Bold;
@@ -334,7 +347,7 @@ public class UpgradeWorkbench : MonoBehaviour
 
         if (plan.isMax)
         {
-            resultCard.gameObject.SetActive(false);
+            resultTile.SetActive(false);
             maxText.gameObject.SetActive(true);
             arrow.sprite = UIArt.Get("Workbench/arrow_off");
             goldText.text = "－";
@@ -344,9 +357,9 @@ public class UpgradeWorkbench : MonoBehaviour
             return;
         }
 
-        resultCard.gameObject.SetActive(true);
+        resultTile.SetActive(true);
         maxText.gameObject.SetActive(false);
-        resultCard.Set(InfoFor(target, level + 1));
+        ShowChanges(level);
 
         // 材料の置き場：必要な数だけ。入っている物は小さな札、足りない分はかけらの印と使う数
         int shards = GameManager.Instance != null ? GameManager.Instance.skillPoints : 0;
@@ -482,7 +495,34 @@ public class UpgradeWorkbench : MonoBehaviour
         busy = false;
         SetTarget(t);   // 次のレベルの計画に
         Say($"限界突破しました！ {LevelCaps.BreakLabel(LevelOf(t))} になった", false);
-        owner.OpenDetailAfterUpgrade(t, levelBefore);   // ★ 2026-11-12 変わった所を緑で出した詳細を開く
+        // ★ 2026-11-19 変わった所だけの札を出す（前は詳細の画面が全部開いていた）。札の「詳細」で詳細へ
+        Canvas canvas = GetComponentInParent<Canvas>();
+        UpgradeChangeCard.Open(canvas != null ? canvas.rootCanvas.transform : transform, t, levelBefore, LevelOf(t),
+            () => owner.OpenDetailAfterUpgrade(t, levelBefore));
+    }
+
+    // ★ 2026-11-19 作業台の右：強化で変わる所だけ（4 行まで。多ければ「ほか n」）
+    void ShowChanges(int level)
+    {
+        const int Max = 4;
+        string gold = UpgradeChangeCard.GoldHex, sub = "#" + ColorUtility.ToHtmlStringRGB(UITheme.SubText);
+        resultHead.text = $"{LevelCaps.BreakLabel(level)} ＞ <color={gold}>{LevelCaps.BreakLabel(level + 1)}</color>";
+        List<UpgradeDiff.Row> rows = UpgradeDiff.Rows(target, level, level + 1);
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < rows.Count && i < Max; i++)
+        {
+            UpgradeDiff.Row r = rows[i];
+            if (i > 0) sb.Append('\n');
+            sb.Append($"<size=70%><color={sub}>{r.label}</color></size>\n");
+            if (r.isNew) sb.Append($"<color={gold}><size=70%>NEW</size></color> <b>{r.after}</b>");
+            else
+            {
+                sb.Append($"<size=80%>{r.before} ＞</size> <b>{r.after}</b>");
+                if (!string.IsNullOrEmpty(r.delta)) sb.Append($" <color={gold}><size=80%>{r.delta}</size></color>");
+            }
+        }
+        if (rows.Count > Max) sb.Append($"\n<size=70%><color={sub}>ほか {rows.Count - Max}</color></size>");
+        resultRows.text = sb.ToString();
     }
 
     // 札のかけら：小さな四角が飛び散り、少し回りながら真ん中の札の方へ流れて、薄れて消える

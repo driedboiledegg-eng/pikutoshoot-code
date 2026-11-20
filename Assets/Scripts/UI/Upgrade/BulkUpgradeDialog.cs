@@ -120,8 +120,73 @@ public static class BulkUpgradeDialog
             BulkUpgrade.Execute(chosen);
             Object.Destroy(dialog);
             onDone?.Invoke();
+            OpenResult(root, chosen);   // ★ 2026-11-19 上がった物を 1 行ずつ（いちばん大きな変化だけ）
         });
         Refresh();
+    }
+
+    // ★ 2026-11-19 まとめて強化の後：上がった物を 1 行ずつ。絵・名前・突破の段・いちばん大きな変化（UpgradeDiff.Biggest）
+    static void OpenResult(Transform root, List<BulkUpgrade.Step> chosen)
+    {
+        List<BulkUpgrade.Step> done = new List<BulkUpgrade.Step>();
+        foreach (BulkUpgrade.Step s in chosen)
+            if (s.target != null && Synthesis.Describe(s.target).level >= s.toLevel) done.Add(s);   // ゴールド・材料が足りず上がらなかった物は出さない
+        if (done.Count == 0) return;
+        Sound.Play(Sound.UiUpgrade);
+
+        Image dim = UITheme.NewPanel(root, new Color(0.08f, 0.05f, 0.03f, 0.6f), "BulkUpgradeResult", true);
+        dim.sprite = null; dim.type = Image.Type.Simple;
+        UITheme.Stretch(dim.rectTransform);
+        GameObject dialog = dim.gameObject;
+        Button dimBtn = dialog.AddComponent<Button>();
+        dimBtn.transition = Selectable.Transition.None;
+        dimBtn.onClick.AddListener(() => Object.Destroy(dialog));
+
+        Image box = UITheme.NewPanel(dim.rectTransform, UITheme.Panel, "Box", true);
+        RectTransform br = box.rectTransform;
+        br.anchorMin = br.anchorMax = new Vector2(0.5f, 0.5f);
+        br.sizeDelta = new Vector2(900f, Mathf.Min(1400f, 130f + done.Count * (RowHeight + 10f) + 170f));
+        Button eat = box.gameObject.AddComponent<Button>();   // 札の中を押しても閉じない
+        eat.transition = Selectable.Transition.None;
+
+        TextMeshProUGUI title = UITheme.NewText(br, $"強化　{done.Count}", 44f, UITheme.Text, TextAlignmentOptions.Center, "Title");
+        title.fontStyle = FontStyles.Bold;
+        UITheme.PlaceTopStretch(title.rectTransform, 30f, 36f, 60f);
+
+        ScrollRect scroll = CreateScroll(br, out RectTransform content);
+        UITheme.Stretch((RectTransform)scroll.transform, 30f, 160f, 30f, 120f);
+        string gold = UpgradeChangeCard.GoldHex;
+        foreach (BulkUpgrade.Step s in done)
+        {
+            Image row = UITheme.NewPanel(content, UITheme.PanelRaised, "Row");
+            LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = RowHeight;
+            RectTransform rr = row.rectTransform;
+            Image icon = UITheme.NewPanel(rr, Color.white, "Icon");
+            icon.sprite = s.icon; icon.type = Image.Type.Simple; icon.preserveAspect = true; icon.raycastTarget = false;
+            if (s.icon == null) icon.color = new Color(1f, 1f, 1f, 0f);
+            RectTransform ir = icon.rectTransform;
+            ir.anchorMin = ir.anchorMax = new Vector2(0f, 0.5f);
+            ir.pivot = new Vector2(0f, 0.5f);
+            ir.anchoredPosition = new Vector2(16f, 0f);
+            ir.sizeDelta = new Vector2(92f, 92f);
+            TextMeshProUGUI name = UITheme.NewText(rr, $"{s.name}　<color={gold}>{LevelCaps.BreakLabel(s.toLevel)}</color>", 30f,
+                UITheme.Text, TextAlignmentOptions.Left, "Name");
+            name.fontStyle = FontStyles.Bold; name.richText = true;
+            name.enableAutoSizing = true; name.fontSizeMin = 18f; name.fontSizeMax = 30f;
+            UITheme.Stretch(name.rectTransform, 124f, 60f, 16f, 12f);
+            TextMeshProUGUI change = UITheme.NewText(rr, UpgradeDiff.Biggest(s.target, s.fromLevel, s.toLevel), 26f,
+                ColorUtility.TryParseHtmlString(gold, out Color gc) ? gc : UITheme.Gold, TextAlignmentOptions.Left, "Change");
+            change.fontStyle = FontStyles.Bold;
+            change.enableAutoSizing = true; change.fontSizeMin = 16f; change.fontSizeMax = 26f;
+            UITheme.Stretch(change.rectTransform, 124f, 12f, 16f, 62f);
+        }
+
+        Button close = UpgradeWorkbench.DialogButton(br, "閉じる", UITheme.Accent, 0.3f);
+        close.onClick.AddListener(() => Object.Destroy(dialog));
+        RectTransform cr = (RectTransform)close.transform;
+        cr.anchorMin = new Vector2(0.3f, 0f); cr.anchorMax = new Vector2(0.7f, 0f);
+        cr.anchoredPosition = new Vector2(0f, 30f);
     }
 
     static Row AddRow(RectTransform content, BulkUpgrade.Step s)
