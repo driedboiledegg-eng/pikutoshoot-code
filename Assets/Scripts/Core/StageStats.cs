@@ -18,6 +18,11 @@ public static class StageStats
         public int attempts, defeats, clears;
         public float bestTime = -1f, lastTime = -1f, lastHp = -1f;
         public int defeatsInRow;   // 続けて負けた回数（クリアすると0に戻る）
+        // ★ 2026-11-19 負けた時のいちばん良い所（負けた画面の「あと n%」と白い線。DefeatRecord）
+        public int bestWave = -1;                          // いちばん進んだウェーブ（0 始まり。無ければ -1）
+        public float bestLeft = -1f;                       // その時のボスの残りHPの平均（ボスのウェーブでなければ -1）
+        public List<string> bestIds = new List<string>();  // その時のボス
+        public List<float> bestHps = new List<float>();    // その時のボスごとの残りHP
     }
 
     [System.Serializable]
@@ -82,6 +87,41 @@ public static class StageStats
         Data.lastStage = e.stage;
         Data.lastWasDefeat = true;
         Save();
+    }
+
+    // ★ 2026-11-19 倒れた所を記録する（DefeatRecord.Capture）。
+    //   返す値＝これまでのいちばん良い時の、ボスごとの残りHP（同じウェーブ・同じ顔ぶれの時だけ。無ければ null）。
+    //   より進んだ（ウェーブが先／同じウェーブで残りHPの平均が少ない）時だけ書きかえる
+    public static List<float> NoteProgress(StageData stage, int wave, List<string> ids, List<float> hps)
+    {
+        Entry e = Get(stage);
+        if (e == null) return null;
+        if (e.bestIds == null) e.bestIds = new List<string>();
+        if (e.bestHps == null) e.bestHps = new List<float>();
+
+        List<float> before = null;
+        bool same = e.bestWave == wave && ids.Count > 0 && e.bestIds.Count == ids.Count && e.bestHps.Count == ids.Count;
+        for (int i = 0; same && i < ids.Count; i++) if (e.bestIds[i] != ids[i]) same = false;
+        if (same) before = new List<float>(e.bestHps);
+
+        float left = -1f;
+        if (hps.Count > 0)
+        {
+            float sum = 0f;
+            foreach (float h in hps) sum += h;
+            left = sum / hps.Count;
+        }
+        bool better = wave > e.bestWave
+            || (wave == e.bestWave && left >= 0f && (e.bestLeft < 0f || !same || left < e.bestLeft));
+        if (better)
+        {
+            e.bestWave = wave;
+            e.bestLeft = left;
+            e.bestIds = new List<string>(ids);
+            e.bestHps = new List<float>(hps);
+            Save();
+        }
+        return before;
     }
 
     // クリアした（ResultManager.ShowClearResult）

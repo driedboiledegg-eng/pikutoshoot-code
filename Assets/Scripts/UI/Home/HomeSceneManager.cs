@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -59,7 +60,31 @@ public class HomeSceneManager : MonoBehaviour
     SwitchTab(HomeTab.Expedition);
     FeatureUnlock.InitIfNeeded();
     RefreshLocks();
+    StartCoroutine(AfterResult());
 }
+
+    // ★ 2026-11-19 結果の画面のボタンから来た時の行き先（ResultReturn）：
+    //   負けた画面の「装備」→ ビルドの画面（「もう一度」で同じステージへ）／「強化」→ 強化のタブ／勝った画面の「次へ」→ 次のステージの詳細【仮】
+    IEnumerator AfterResult()
+    {
+        if (!ResultReturn.Take(out ResultReturn.Kind kind, out StageData stage)) yield break;
+        yield return null;   // ほかの画面の Start が済んでから
+        switch (kind)
+        {
+            case ResultReturn.Kind.Build:
+                EquipmentPanelUI equip = FindObjectOfType<EquipmentPanelUI>(true);
+                if (equip == null) break;
+                equip.OpenPanel();
+                if (BuildScreen.Current != null) BuildScreen.Current.ShowRetry(stage);
+                break;
+            case ResultReturn.Kind.Strengthen:
+                SwitchTab(HomeTab.Strengthen);
+                break;
+            case ResultReturn.Kind.StageDetail:
+                if (stage != null) OpenStageSelectAt(stage);
+                break;
+        }
+    }
 
     // ━━━ 2026-10-29：まだ開いていない機能（FeatureUnlock）━━━
     static FeatureUnlock.Feature? FeatureOf(HomeTab tab)

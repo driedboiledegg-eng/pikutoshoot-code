@@ -49,6 +49,9 @@ public class ResultManager : MonoBehaviour
     private List<SkillData> droppedSkills = new List<SkillData>(); // ★追加
     private List<AccessoryData> droppedAccessories = new List<AccessoryData>(); // ★ 2026-10-28 敵から奪ったアクセサリ
     private bool isCleared = false;
+    // ★ 2026-11-19 結果の画面の主役：初めてのクリアか・初めて手に入れた物（1 つ）
+    private bool firstClearNow = false, heroPicked = false;
+    private WeaponData heroWeapon; private SkillData heroSkill; private AccessoryData heroAccessory;
 
     // ★ クリア演出の最中かどうか
     //   （この間にプレイヤーが倒されてもゲームオーバーにしない）
@@ -354,6 +357,7 @@ public class ResultManager : MonoBehaviour
         // 現在のステージをクリア済みにする
         // ★ StageData（アセット）には書き込まず、StageProgressに記録する
         bool firstClear = !StageProgress.IsCleared(currentStage);   // ★ 判子の演出は初めてクリアした時だけ（2026-10-25）
+        firstClearNow = firstClear;
         int chaptersBefore = StoryProgress.ClearedChapters;
         StageProgress.MarkCleared(currentStage);
         // ★ 2026-11-15 章をクリアした時：結果の画面に知らせ（以前はホームの説明カード。強化そのものは ChapterClearBonus）
@@ -442,10 +446,34 @@ public class ResultManager : MonoBehaviour
 
         resultPanel.SetActive(true);
 
-        // ★ 画面の体裁を整える（見出しの帯・報酬の札・カードの並び）
+        // ★ 2026-11-19 主役にする「初めて手に入れた物」は、報酬を渡す前（まだ持っていない間）に決める
+        if (!heroPicked) { heroPicked = true; PickHero(); }
+
+        // ゴールド表示
+        if (goldRewardText != null)
+            goldRewardText.text = $" {goldEarned}";
+
+        // 死神コイン表示
+        if (deathCoinRewardText != null)
+            deathCoinRewardText.text = $" {deathCoinsEarned}";
+
+        // ドロップ品を表示（主役の物は 1 つ抜く）
+        RefreshDropList();
+
+        // ★ 報酬を実際に渡す（1回だけ）
+        if (!rewardsGranted)
+        {
+            rewardsGranted = true;
+            GrantRewards();
+        }
+
+        // ★ 画面の体裁を整える（見出しの帯・主役・稼ぎ・カードの並び・ボタン）
         ResultPanelView view = ResultPanelView.Attach(resultPanel);
         if (view != null)
-            view.Apply(isCleared, droppedItems.Count + droppedSkills.Count + droppedAccessories.Count);
+        {
+            view.Apply(BuildSummary(), dropCardList.Count);
+            PlaceHeroCard(view.HeroCardSlot);
+        }
 
         // タイトルテキスト
         if (resultTitleText != null)
@@ -456,28 +484,122 @@ public class ResultManager : MonoBehaviour
                 ? clearColor : gameOverColor;
         }
 
-        // ゴールド表示
-        if (goldRewardText != null)
-            goldRewardText.text = $" {goldEarned}";
-
-        // 死神コイン表示
-        if (deathCoinRewardText != null)
-            deathCoinRewardText.text = $" {deathCoinsEarned}";
-
-        // ドロップ品を表示
-        RefreshDropList();
-
-        // ★ 報酬を実際に渡す（1回だけ）
-        if (!rewardsGranted)
-        {
-            rewardsGranted = true;
-            GrantRewards();
-        }
-
         Debug.Log($"リザルト表示：" +
                   $"クリア={isCleared} " +
                   $"Gold={goldEarned} " +
                   $"ドロップ={droppedItems.Count}個");
+    }
+
+    // ━━━ ★ 2026-11-19 結果の画面の主役と行き先（docs/ADVICE_SESSION_FEEDBACK.md §6）━━━
+    // 初めて手に入れた物を 1 つ選ぶ（武器のレアな物 → スキル → アクセサリ）。勝った時だけ
+    void PickHero()
+    {
+        heroWeapon = null; heroSkill = null; heroAccessory = null;
+        if (!isCleared) return;
+        foreach (WeaponData w in droppedItems)
+            if (w != null && !ItemTips.IsOwned(w) && (heroWeapon == null || (int)w.rarity > (int)heroWeapon.rarity)) heroWeapon = w;
+        if (heroWeapon != null) return;
+        foreach (SkillData sk in droppedSkills)
+            if (sk != null && !ItemTips.IsOwned(sk) && (heroSkill == null || sk.rarity > heroSkill.rarity)) heroSkill = sk;
+        if (heroSkill != null) return;
+        foreach (AccessoryData a in droppedAccessories)
+            if (a != null && !ItemTips.IsOwned(a)) { heroAccessory = a; break; }
+    }
+
+    // 解放されている次のステージ（同じ大陸の次 → 次の大陸の最初）。無ければ null
+    static StageData NextStage(StageData current)
+    {
+        ContinentData c = StageInfo.ContinentOf(current);
+        if (c == null) return null;
+        int i = StageInfo.IndexIn(c, current);
+        StageData next = null;
+        if (i >= 0 && i + 1 < c.stages.Count) next = c.stages[i + 1];
+        else
+        {
+            int ci = StageInfo.Continents.IndexOf(c);
+            if (ci >= 0 && ci + 1 < StageInfo.Continents.Count)
+            {
+                ContinentData nc = StageInfo.Continents[ci + 1];
+                if (nc != null && nc.stages != null && nc.stages.Count > 0 && StageInfo.IsContinentUnlocked(nc)) next = nc.stages[0];
+            }
+        }
+        return next != null && StageProgress.IsUnlocked(next) ? next : null;
+    }
+
+    ResultSummary BuildSummary()
+    {
+        StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+        bool tutorial = StoryProgress.IsTutorialStage;
+        ResultSummary s = new ResultSummary
+        {
+            cleared = isCleared,
+            firstClear = firstClearNow,
+            tutorial = tutorial,
+            gold = goldEarned,
+            coins = deathCoinsEarned,
+        };
+        if (heroWeapon != null) { s.heroName = heroWeapon.weaponName; s.heroKind = "武器"; }
+        else if (heroSkill != null) { s.heroName = heroSkill.skillName; s.heroKind = "スキル"; }
+        else if (heroAccessory != null) { s.heroName = heroAccessory.accessoryName; s.heroKind = "アクセサリ"; }
+        if (tutorial || stage == null) return s;
+
+        if (isCleared)
+        {
+            StageData next = NextStage(stage);
+            s.nextStage = next;
+            if (next != null) s.onNext = () => LeaveToHome(ResultReturn.Kind.StageDetail, next);   // 【仮】次のステージの詳細を開く
+        }
+        else
+        {
+            s.onEquip = () => LeaveToHome(ResultReturn.Kind.Build, stage);
+            if (FeatureUnlock.IsOpen(FeatureUnlock.Feature.Strengthen))
+                s.onStrengthen = () => LeaveToHome(ResultReturn.Kind.Strengthen, stage);
+        }
+        return s;
+    }
+
+    // 初めて手に入れた物の札を、主役の枠に入れる
+    void PlaceHeroCard(RectTransform slot)
+    {
+        if (slot == null || dropItemCardPrefab == null) return;
+        GameObject card = Instantiate(dropItemCardPrefab, slot);
+        RectTransform rt = card.transform as RectTransform;
+        if (rt != null)
+        {
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+            rt.localScale = Vector3.one;
+        }
+        DropItemCardUI cardUI = card.GetComponent<DropItemCardUI>();
+        if (heroWeapon != null)
+        {
+            if (cardUI != null) cardUI.Setup(heroWeapon);
+            WeaponData w = heroWeapon;
+            AddTip(card, () => ItemTips.Weapon(w, true, false));
+        }
+        else if (heroSkill != null)
+        {
+            if (cardUI != null) cardUI.SetupSkill(heroSkill);
+            SkillData sk = heroSkill;
+            AddTip(card, () => ItemTips.Skill(sk, true, false));
+        }
+        else if (heroAccessory != null)
+        {
+            if (cardUI != null) cardUI.SetupAccessory(heroAccessory);
+            AccessoryData ac = heroAccessory;
+            AddTip(card, () => ItemTips.Accessory(ac, true, false));
+        }
+    }
+
+    // 結果の画面からホームへ（行き先つき：装備の画面・強化のタブ・次のステージの詳細）
+    void LeaveToHome(ResultReturn.Kind kind, StageData target)
+    {
+        Time.timeScale = 1f;
+        ResetResult();
+        if (SaveManager.Instance != null)
+            SaveManager.Instance.Save();
+        ResultReturn.Set(kind, target);
+        SceneManager.LoadScene("Home");
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -529,13 +651,13 @@ public class ResultManager : MonoBehaviour
             Destroy(card);
         dropCardList.Clear();
 
-        // ★ 2026-10-28：ゴールド・死神コインも一覧のカードで見せる（先頭に）。何も無い時の文字は出さない
-        AddCurrencyCard("Icons/icon_gold", goldEarned, "ゴールド");
-        AddCurrencyCard("Icons/icon_deathcoin", deathCoinsEarned, "亡者のメダル");
+        // ★ 2026-11-19：ゴールド・亡者のメダルは「稼ぎ」の 1 行で見せる（一覧の札にしない）。主役の物は一覧から 1 つ抜く
+        bool heroSkipped = false;
 
         foreach (WeaponData item in droppedItems)
         {
             if (dropItemCardPrefab == null) break;
+            if (!heroSkipped && heroWeapon != null && item == heroWeapon) { heroSkipped = true; continue; }
 
             GameObject card = Instantiate(
                 dropItemCardPrefab, dropItemContent);
@@ -554,6 +676,7 @@ public class ResultManager : MonoBehaviour
         foreach (SkillData skill in droppedSkills)
         {
             if (dropItemCardPrefab == null) break;
+            if (!heroSkipped && heroSkill != null && skill == heroSkill) { heroSkipped = true; continue; }
 
             GameObject card = Instantiate(
                 dropItemCardPrefab, dropItemContent);
@@ -572,6 +695,7 @@ public class ResultManager : MonoBehaviour
         foreach (AccessoryData a in droppedAccessories)
         {
             if (dropItemCardPrefab == null) break;
+            if (!heroSkipped && heroAccessory != null && a == heroAccessory) { heroSkipped = true; continue; }
             GameObject card = Instantiate(dropItemCardPrefab, dropItemContent);
             DropItemCardUI cardUI = card.GetComponent<DropItemCardUI>();
             if (cardUI != null) cardUI.SetupAccessory(a);
@@ -608,15 +732,6 @@ public class ResultManager : MonoBehaviour
         Debug.Log($"自動分解：{r.count}個　{r.Line}");
     }
 
-    void AddCurrencyCard(string icon, int amount, string label)
-    {
-        if (amount <= 0 || dropItemCardPrefab == null || dropItemContent == null) return;
-        GameObject card = Instantiate(dropItemCardPrefab, dropItemContent);
-        DropItemCardUI cardUI = card.GetComponent<DropItemCardUI>();
-        if (cardUI != null) cardUI.SetupCurrency(UIArt.Get(icon), amount, label);
-        dropCardList.Add(card);
-    }
-
     // もう一度ボタン
     public void OnRetryButton()
     {
@@ -650,5 +765,7 @@ public void OnHomeButton()
         isCleared = false;
         isClearSequenceRunning = false;
         rewardsGranted = false;
+        firstClearNow = false; heroPicked = false;
+        heroWeapon = null; heroSkill = null; heroAccessory = null;
     }
 }

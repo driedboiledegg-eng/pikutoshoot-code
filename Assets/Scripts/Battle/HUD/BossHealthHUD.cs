@@ -64,6 +64,7 @@ public class BossHealthHUD : MonoBehaviour
     public static void Register(EnemyController e)
     {
         if (Rank(e) < 1 || e.isSummoned) return;   // 魔物使いに呼ばれた狼などは出さない
+        DefeatRecord.Note(e);   // ★ 2026-11-19 負けた画面に出すボスとして覚える
         candidates.RemoveAll(c => c == null);
         if (!candidates.Contains(e)) candidates.Add(e);
         Ensure();

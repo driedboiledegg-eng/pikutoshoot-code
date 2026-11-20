@@ -109,6 +109,31 @@ public static class AdviceRecommend
         for (int i = 0; i < sScored.Count && skills.Count < MaxSkills; i++) skills.Add(sScored[i].d);
     }
 
+    // ★ 2026-11-19 負けた画面のおすすめに添える短い言葉（欲しい性質のうち、最初に当てはまる物）
+    static readonly Dictionary<string, string> Words = new Dictionary<string, string>
+    {
+        { "phys_def", "物理防御" }, { "magic_def", "魔法防御" }, { "ranged", "遠距離" }, { "melee", "近接" },
+        { "magic_atk", "魔法" }, { "magic_ranged", "魔法・遠距離" }, { "phys_atk", "物理" }, { "def_down", "防御ダウン" },
+        { "many_hits", "連撃" }, { "heavy", "重い一撃" }, { "knock", "押し返し" },
+        { "heal", "回復" }, { "shield", "守り" }, { "area", "範囲" }, { "single", "単体" },
+    };
+
+    public static string Word(WeaponData w, string wants)
+    {
+        if (w == null || string.IsNullOrEmpty(wants)) return "";
+        foreach (string k in wants.Split(' '))
+            if (Match(w, k) && Words.TryGetValue(k, out string word)) return word;
+        return "";
+    }
+
+    public static string Word(SkillData s, string wants)
+    {
+        if (s == null || string.IsNullOrEmpty(wants)) return "";
+        foreach (string k in wants.Split(' '))
+            if (Match(s, k) && Words.TryGetValue(k, out string word)) return word;
+        return "";
+    }
+
     static bool Match(WeaponData w, string key)
     {
         bool atk = w.weaponType == WeaponType.Attack, def = w.weaponType == WeaponType.Defense;

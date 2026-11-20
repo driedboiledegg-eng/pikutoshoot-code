@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using System.Collections.Generic;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ ステージクリア／ゲームオーバーのリザルト画面
@@ -140,7 +141,7 @@ public class ResultPanelView : MonoBehaviour
         StyleButton("RetryButton", UITheme.PanelRaised, UITheme.Text, 34f,
             "もう一度", 0f, 0f, 0f);
         StyleButton("HomeButton", UITheme.Accent, UITheme.LightText, 34f,
-            "ホームへ", 0f, 0f, 0f);
+            "ホーム", 0f, 0f, 0f);
 
         PlaceBottomPair("RetryButton", "HomeButton", ButtonBottom, 110f);
 
@@ -241,9 +242,12 @@ public class ResultPanelView : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 結果に合わせて色と文言を変える
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    public void Apply(bool cleared, int dropCount)
+    // ★ 2026-11-19 作り直し：主役を 1 つ大きく（負け＝やられた敵の札／勝ち＝初めての物か、解放された次のステージ）。
+    //   中身の部品は ResultParts。docs/ADVICE_SESSION_FEEDBACK.md §6
+    public void Apply(ResultSummary s, int dropCount)
     {
         Build();
+        bool cleared = s.cleared;
 
         // ★ クリア：金の札に墨の文字／失敗：赤い札に明るい文字
         if (titleBand != null)
@@ -268,14 +272,122 @@ public class ResultPanelView : MonoBehaviour
             dropHeader.text = dropCount > 0
                 ? $"手に入れたもの　{dropCount}個" : "手に入れたもの";
 
-        ApplyAdvice(!cleared && GameOverAdvice.HasAdvice);
+        Layout(s, dropCount);
         ApplyArt(cleared);
+        ShowList(dropCount > 0);
+        LayoutButtons(s);
+    }
+
+    // ━━━ 上から順に積む：主役 → 稼ぎ → 「次」の帯 → 手に入れた物の一覧 ━━━
+    RectTransform body;
+    Button nextButton, equipButton;
+    public RectTransform HeroCardSlot { get; private set; }   // 初めて手に入れた物の札を入れる所（ResultManager が入れる）
+
+    void Layout(ResultSummary s, int dropCount)
+    {
+        RectTransform root = (RectTransform)transform;
+        if (body != null) Destroy(body.gameObject);
+        Transform detail = root.Find("FoeDetail");
+        if (detail != null) Destroy(detail.gameObject);
+        body = UITheme.NewRect("ResultBody", root);
+        UITheme.Stretch(body);
+        HeroCardSlot = null;
+
+        float y = ListTop;
+        bool hero = false;   // 主役がある時は、手に入れた物を小さく（横 5 枚）
+        if (!s.cleared)
+        {
+            float y0 = y;
+            y = ResultParts.Foes(body, y, f => ResultParts.ShowFoeDetail(root, f));
+            hero = y > y0;
+            y = ResultParts.Recommend(body, y, s);
+            y = ResultParts.Earnings(body, y, s.gold, s.coins);
+        }
+        else if (s.HasHeroItem)
+        {
+            y = ResultParts.HeroItem(body, y, s, out RectTransform slot);
+            HeroCardSlot = slot;
+            hero = true;
+            y = ResultParts.Earnings(body, y, s.gold, s.coins);
+            y = ResultParts.NextStrip(body, y, s.nextStage);
+        }
+        else if (s.firstClear && s.nextStage != null)
+        {
+            y = ResultParts.HeroNextStage(body, y, s);
+            hero = true;
+            y = ResultParts.Earnings(body, y, s.gold, s.coins);
+        }
+        else
+        {
+            y = ResultParts.Earnings(body, y, s.gold, s.coins);
+            y = ResultParts.NextStrip(body, y, s.nextStage);
+        }
+
+        Transform scroll = transform.Find("DropScrollView");
+        if (scroll == null) return;
+        // 額の縁（FrameBorder）が一覧の外に来る分だけ空ける
+        UITheme.Inset((RectTransform)scroll, ListSide, y + FrameBorder - 6f + (y > ListTop ? 0f : ListTopGap - 38f), ListSide, ListBottom);
+        Transform content = scroll.Find("Viewport/Content");
+        GridLayoutGroup grid = content != null ? content.GetComponent<GridLayoutGroup>() : null;
+        if (grid != null)
+        {
+            grid.constraintCount = hero ? 5 : 4;
+            ResultGridFit fit = content.GetComponent<ResultGridFit>();
+            if (fit != null) fit.Refit();
+        }
+    }
+
+    // 手に入れた物が無い時は、一覧（額）を出さない
+    void ShowList(bool show)
+    {
+        Transform scroll = transform.Find("DropScrollView");
+        if (scroll != null) scroll.gameObject.SetActive(show);
+        if (lootFrame != null) lootFrame.gameObject.SetActive(show);
+    }
+
+    // 下のボタン。勝ち：もう一度／ホーム／次へ（主役）。負け：ホーム／装備／もう一度（主役）
+    void LayoutButtons(ResultSummary s)
+    {
+        if (nextButton != null) { Destroy(nextButton.gameObject); nextButton = null; }
+        if (equipButton != null) { Destroy(equipButton.gameObject); equipButton = null; }
+        if (s.tutorial) return;   // 0章は「ホーム」だけ（Build で置いた形のまま）
+
+        RectTransform root = (RectTransform)transform;
+        RectTransform retry = transform.Find("RetryButton") as RectTransform;
+        RectTransform home = transform.Find("HomeButton") as RectTransform;
+        var row = new List<(RectTransform rt, float weight)>();
+        if (s.cleared)
+        {
+            bool next = s.onNext != null;
+            if (retry != null) row.Add((retry, 1f));
+            if (home != null) row.Add((home, 1f));
+            if (next)
+            {
+                nextButton = ResultParts.MakeButton(root, "NextButton", "次へ ＞", true, 34f, s.onNext);
+                row.Add(((RectTransform)nextButton.transform, 1.5f));
+            }
+            StyleButton("RetryButton", UITheme.PanelRaised, UITheme.Text, 34f, "もう一度", 0f, 0f, 0f);
+            StyleButton("HomeButton", next ? UITheme.PanelRaised : UITheme.Accent, next ? UITheme.Text : UITheme.LightText, 34f, "ホーム", 0f, 0f, 0f);
+        }
+        else
+        {
+            if (home != null) row.Add((home, 1f));
+            if (s.onEquip != null)
+            {
+                equipButton = ResultParts.MakeButton(root, "EquipButton", "装備", false, 34f, s.onEquip);
+                row.Add(((RectTransform)equipButton.transform, 1f));
+            }
+            if (retry != null) row.Add((retry, 1.5f));
+            StyleButton("HomeButton", UITheme.PanelRaised, UITheme.Text, 34f, "ホーム", 0f, 0f, 0f);
+            StyleButton("RetryButton", UITheme.Accent, UITheme.LightText, 34f, "もう一度", 0f, 0f, 0f);
+        }
+        ResultParts.PlaceRow(row, ButtonBottom, 110f);
     }
 
     // ━━━ ★ 2026-10-25：生成AIの絵（UI/Result）━━━
     //   紙＝戦いの報告書（封蝋は伸ばすとゆがむので別の絵で上に）、見出し＝勝ち：金の月桂樹の赤い旗／負け：割れたコアの黒い破れ旗、
     //   稼ぎ＝木の札（左の丸にお金の印）、助言＝釘で留めた紙切れ、手に入れたもの＝赤い布張りの木の盆。勝ちは旗の後ろにきらめき
-    Image seal, sparkle, crack;
+    Image seal, sparkle;
     Image lootFrame, lootOrnament;
 
     static Sprite Art(string name) => UIArt.Get("Result/" + name);
@@ -396,28 +508,6 @@ public class ResultPanelView : MonoBehaviour
             }
         }
         if (dropHeader != null) dropHeader.color = UITheme.Text;
-
-        // 助言：釘で留めた紙切れ。題の左に割れたコアの印
-        Sprite note = Art("note");
-        if (adviceBox != null && note != null)
-        {
-            Sliced(adviceBox, note, Px);
-            adviceBox.color = Color.white;
-            UITheme.PlaceTopStretch(adviceTitle.rectTransform, 96f, 30f, 48f);
-            UITheme.PlaceTopStretch(adviceBody.rectTransform, 52f, 84f, AdviceHeight - 110f);
-            if (crack == null)
-            {
-                crack = MakeImage(adviceBox.rectTransform, Art("crack"), "DefeatCrack");
-                if (crack != null)
-                {
-                    RectTransform cr = crack.rectTransform;
-                    cr.anchorMin = cr.anchorMax = new Vector2(0f, 1f);
-                    cr.pivot = new Vector2(0f, 1f);
-                    cr.anchoredPosition = new Vector2(40f, -22f);
-                    cr.sizeDelta = new Vector2(52f, 52f * crack.sprite.rect.height / crack.sprite.rect.width);
-                }
-            }
-        }
     }
 
     // 9スライスの絵を、1ドット＝px ユニットの大きさで張る
@@ -450,109 +540,10 @@ public class ResultPanelView : MonoBehaviour
         rt.sizeDelta = new Vector2(w, h);
     }
 
-    // ★ ゲームオーバー：次に勝つための助言を、稼ぎの下に出す（手に入れたものは下へずらす）（2026-10-25）
-    const float AdviceTop = 300f, AdviceHeight = 250f;
     // ★ 2026-10-28：一覧は封蝋のすぐ下から。下はボタンの上まで（ボタンを上げた分、一覧の下も上がる）
     const float ListTop = 316f, ButtonBottom = 230f, ListBottom = ButtonBottom + 124f + 92f + 56f;
     // 手に入れたものの一覧の左右の余白・上の余白（額の縁が一覧の外に来るように。額の縁は FrameBorder の太さ）
     const float ListSide = 76f, ListTopGap = 20f, FrameBorder = 44f;
-    Image adviceBox;
-    TextMeshProUGUI adviceTitle, adviceBody;
-    // ★ 2026-11-01 おすすめの武器・スキルの段（助言の紙の下の方。ある時だけ紙を伸ばす）
-    const float RecHeight = 176f;
-    RectTransform recRow;
-    float AdviceH => AdviceHeight + (HasRecs ? RecHeight : 0f);
-    static bool HasRecs => GameOverAdvice.HasAdvice
-        && ((GameOverAdvice.Current.weapons != null && GameOverAdvice.Current.weapons.Count > 0)
-         || (GameOverAdvice.Current.skills != null && GameOverAdvice.Current.skills.Count > 0));
-
-    void ApplyAdvice(bool show)
-    {
-        RectTransform root = (RectTransform)transform;
-        if (show && adviceBox == null)
-        {
-            adviceBox = UITheme.NewPanel(root, UITheme.PanelSunken, "AdviceBox");
-            UITheme.PlaceTopStretch(adviceBox.rectTransform, 36f, AdviceTop, AdviceHeight);
-            adviceTitle = UITheme.NewText(adviceBox.rectTransform, "", 34f, UITheme.Danger, TextAlignmentOptions.TopLeft, "AdviceTitle");
-            UITheme.PlaceTopStretch(adviceTitle.rectTransform, 28f, 18f, 48f);
-            adviceBody = UITheme.NewText(adviceBox.rectTransform, "", 27f, UITheme.Text, TextAlignmentOptions.TopLeft, "AdviceBody");
-            UITheme.PlaceTopStretch(adviceBody.rectTransform, 28f, 72f, AdviceHeight - 86f);
-            adviceBody.enableAutoSizing = true;
-            adviceBody.fontSizeMin = 20f;
-            adviceBody.fontSizeMax = 27f;
-        }
-        if (adviceBox != null) adviceBox.gameObject.SetActive(show);
-        if (show)
-        {
-            adviceTitle.text = "次に勝つために：" + GameOverAdvice.Current.title;
-            adviceBody.text = GameOverAdvice.Current.body;
-            UITheme.PlaceTopStretch(adviceBox.rectTransform, 36f, AdviceTop, AdviceH);
-            BuildRecommend();
-        }
-
-        // 手に入れたものの見出しと一覧を、助言の分だけ下へ
-        float shift = show ? AdviceH + 16f : 0f;
-        Transform scroll = transform.Find("DropScrollView");
-        if (scroll != null) UITheme.Inset((RectTransform)scroll, ListSide, ListTop + shift + ListTopGap, ListSide, ListBottom);
-    }
-
-    // ★ 2026-11-01 おすすめ：図鑑で見つけている武器・スキルの中から、助言に合う物を並べる。長押しで説明
-    void BuildRecommend()
-    {
-        if (recRow != null) { Destroy(recRow.gameObject); recRow = null; }
-        if (!HasRecs || adviceBox == null) return;
-        recRow = UITheme.NewRect("Recommend", adviceBox.rectTransform);
-        recRow.anchorMin = new Vector2(0f, 0f); recRow.anchorMax = new Vector2(1f, 0f);
-        recRow.pivot = new Vector2(0.5f, 0f);
-        recRow.offsetMin = new Vector2(52f, 26f); recRow.offsetMax = new Vector2(-52f, 26f + RecHeight - 26f);
-
-        TextMeshProUGUI head = UITheme.NewText(recRow, "おすすめ", 26f, UITheme.Danger, TextAlignmentOptions.MidlineLeft, "Label");
-        head.fontStyle = FontStyles.Bold;
-        RectTransform hr = head.rectTransform;
-        hr.anchorMin = new Vector2(0f, 0f); hr.anchorMax = new Vector2(0f, 1f);
-        hr.pivot = new Vector2(0f, 0.5f);
-        hr.anchoredPosition = Vector2.zero; hr.sizeDelta = new Vector2(130f, 0f);
-
-        float h = RecHeight - 26f, w = h * 0.76f, x = 136f;
-        GameOverAdvice.Advice a = GameOverAdvice.Current;
-        if (a.weapons != null)
-            foreach (WeaponData d in a.weapons)
-            {
-                WeaponData wd = d;
-                bool owned = ItemTips.IsOwned(wd);
-                AddRec(x, w, h, d.iconSprite != null ? d.iconSprite : d.weaponSprite, d.weaponName, (int)d.rarity, "武器", owned, () => ItemTips.Weapon(wd));
-                x += w + 10f;
-            }
-        if (a.skills != null)
-            foreach (SkillData d in a.skills)
-            {
-                SkillData sd = d;
-                AddRec(x, w, h, d.iconSprite, d.skillName, d.rarity, "スキル", ItemTips.IsOwned(sd), () => ItemTips.Skill(sd));
-                x += w + 10f;
-            }
-    }
-
-    void AddRec(float x, float w, float h, Sprite icon, string name, int rarity, string tag, bool owned, System.Func<string> tip)
-    {
-        GameObject card = SkillFrameCard.Create(recRow, icon, name, rarity, true, tag);
-        RectTransform rt = (RectTransform)card.transform;
-        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
-        rt.pivot = new Vector2(0f, 0.5f);
-        rt.anchoredPosition = new Vector2(x, 0f);
-        rt.sizeDelta = new Vector2(w, h);
-        Graphic g = card.GetComponent<Graphic>();
-        if (g != null) LongPressTip.Add(g, tip);
-        if (owned)
-        {
-            Image pill = UITheme.NewPill(rt, "所持", new Color(0.18f, 0.55f, 0.24f), Color.white, 16f);
-            foreach (Graphic pg in pill.GetComponentsInChildren<Graphic>()) pg.raycastTarget = false;
-            RectTransform p = pill.rectTransform;
-            p.anchorMin = p.anchorMax = new Vector2(1f, 1f);
-            p.pivot = new Vector2(1f, 1f);
-            p.anchoredPosition = new Vector2(0f, 0f);
-            p.sizeDelta = new Vector2(54f, 26f);
-        }
-    }
 }
 
 // ★ 2026-10-28：結果の一覧のカードを、横4枚でちょうど幅いっぱいになる大きさにする（カードの縦横の比はそのまま）
@@ -562,6 +553,8 @@ public class ResultGridFit : MonoBehaviour
     const float Aspect = 306f / 196f;
     GridLayoutGroup grid;
     float lastWidth = -1f;
+
+    public void Refit() => lastWidth = -1f;   // 列の数を変えた時に呼ぶ
 
     void LateUpdate()
     {

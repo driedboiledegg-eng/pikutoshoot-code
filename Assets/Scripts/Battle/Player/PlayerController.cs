@@ -378,6 +378,7 @@ public class PlayerController : MonoBehaviour
         Downed = true;
         GameLog.Verbose("=== ゲームオーバー ===");
         GameOverAdvice.Capture();   // 倒れた瞬間の敵を見て、次に勝つための助言を決める
+        DefeatRecord.Capture();     // ★ 2026-11-19 やられた敵と残りHP（負けた画面の主役）
         PlayerDeathFx.Play(this, () => onDeath?.Invoke());
     }
 }

@@ -13,6 +13,7 @@ public static class GameOverAdvice
     {
         public string title;
         public string body;
+        public string wants;   // ★ 2026-11-19 欲しい性質のキー（負けた画面のおすすめの短い言葉に使う）
         // ★ 2026-11-01 おすすめの武器・スキル（図鑑で見つけている物だけ。AdviceRecommend）
         public List<WeaponData> weapons;
         public List<SkillData> skills;
@@ -118,7 +119,7 @@ public static class GameOverAdvice
 
     static void Set(string title, string body, string wants)
     {
-        Advice a = new Advice { title = title, body = body, weapons = new List<WeaponData>(), skills = new List<SkillData>() };
+        Advice a = new Advice { title = title, body = body, wants = wants, weapons = new List<WeaponData>(), skills = new List<SkillData>() };
         try { AdviceRecommend.Pick(wants, a.weapons, a.skills); }
         catch (System.Exception e) { Debug.LogWarning("おすすめを選べなかった：" + e.Message); }
         Current = a;

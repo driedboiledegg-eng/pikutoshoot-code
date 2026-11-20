@@ -48,7 +48,7 @@ public class BuildScreen : MonoBehaviour
     HomeKit.Frame frame;
     RectTransform segRow, buildRow, equipRow, compare, chipRow, listContent, modal;
     Button[] segs;
-    Button saveButton, clearButton;
+    Button saveButton, clearButton, retryButton;
     object focused, baseItem;
     // 絞り込み（2026-11-15）：強化の画面と同じ、条件をいくつも選ぶ紙（ItemSortBar.OpenSheet）。種類ごとに覚える
     readonly HashSet<string>[] picks = { new HashSet<string>(), new HashSet<string>(), new HashSet<string>() };
@@ -82,6 +82,7 @@ public class BuildScreen : MonoBehaviour
         current = s;
         owner.equipmentPanel.SetActive(true);
         if (!s.built) s.Build();
+        if (s.retryButton != null) s.retryButton.gameObject.SetActive(false);   // 「もう一度」は負けた画面から来た時だけ（ShowRetry）
         s.tab = 0; s.focused = null; s.baseItem = null; s.frozen = null;
         s.BuildTop();
         s.Refresh();
@@ -159,6 +160,16 @@ public class BuildScreen : MonoBehaviour
         modal = HomeKit.Rect(panel, "BuildModal");
         HomeKit.Fill(modal);
         modal.SetAsLastSibling();
+    }
+
+    // ★ 2026-11-19 負けた画面の「装備」から来た時：装備を変えて、そのまま同じステージへ（docs/ADVICE_SESSION_FEEDBACK.md §6）
+    public void ShowRetry(StageData stage)
+    {
+        if (stage == null || frame == null || frame.footer == null) return;
+        if (retryButton == null) retryButton = HomeKit.FooterButton(frame.footer, "もう一度", true, null);
+        retryButton.onClick.RemoveAllListeners();
+        retryButton.onClick.AddListener(() => StageInfo.Launch(stage));
+        retryButton.gameObject.SetActive(true);
     }
 
     void Close()
