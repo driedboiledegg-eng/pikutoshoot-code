@@ -95,6 +95,11 @@ public class SkillButtonUI : MonoBehaviour,
         dragSkill = skill as DragSkillBase;
     }
 
+    // ★ 2026-11-21 効き目の見分け：このスキルの当たりが入ったら、札の縁が一瞬光る
+    void OnEnable() { HitFeedback.SkillFlash += OnSkillHit; }
+    void OnDisable() { HitFeedback.SkillFlash -= OnSkillHit; }
+    void OnSkillHit(SkillBase s) { if (s != null && s == skill) CardFlash.Play((RectTransform)transform); }
+
     void Update()
     {
         CheckLongPress();

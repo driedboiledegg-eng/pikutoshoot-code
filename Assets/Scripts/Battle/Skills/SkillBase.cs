@@ -396,6 +396,7 @@ public abstract class SkillBase : MonoBehaviour
         caster = newCaster;
         aiControlled = byAI;
         player = newCaster is PlayerSkillCaster pc ? pc.Player : null;
+        if (newCaster is PlayerSkillCaster own) own.Skill = this;   // ★ 2026-11-21 効き目の見分け：どのスキルの当たりか
         if (player != null && !PlayerSkills.Contains(this)) PlayerSkills.Add(this);   // ★ 2026-11-14
     }
 

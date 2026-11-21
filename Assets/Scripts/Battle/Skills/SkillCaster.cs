@@ -29,6 +29,7 @@ public class PlayerSkillCaster : ISkillCaster
 
     public PlayerController Player => p;
     public SkillEngraveRuntime Engrave { get; set; } = SkillEngraveRuntime.None;   // ★ 2026-11-13 紋（SkillSlotManager が入れる）
+    public SkillBase Skill { get; set; }   // ★ 2026-11-21 このスキル本体（SkillBase.SetCaster が入れる。数字の色・札の光に使う）
     public bool IsAlive => p != null;
     public bool IsEnemySide => false;
     public Transform Transform => p != null ? p.transform : null;
@@ -263,9 +264,18 @@ public static class SkillEffects
 
     public static void Damage(Component target, float damage)
     {
-        if (target is EnemyController e) e.TakeDamage(damage);
+        if (target is EnemyController e)
+        {
+            // ★ 2026-11-21 効き目の見分け：スキルの当たりとして挟む（もう挟んであれば、そのまま）
+            if (HitContext.isSkill || HitContext.IsWeaponHit) { e.TakeDamage(damage); return; }
+            HitContext.Saved hc = HitContext.PushSkill(null);
+            e.TakeDamage(damage);
+            HitContext.Pop(hc);
+        }
         else if (target is PlayerController p) p.TakeDamage(damage);
     }
+
+    static SkillBase SkillOf(ISkillCaster owner) => owner is PlayerSkillCaster pc ? pc.Skill : null;
 
     public static void Heal(Component target, float amount)
     {
@@ -280,7 +290,10 @@ public static class SkillEffects
     public static void Damage(ISkillCaster owner, Component target, float damage)
     {
         SkillEngraveRuntime r = Eng(owner);
-        Damage(target, r.Any ? r.OnDamage(owner, target, damage) : damage);
+        float d = r.Any ? r.OnDamage(owner, target, damage) : damage;
+        HitContext.Saved hc = HitContext.PushSkill(SkillOf(owner), r.Any ? r.LastDamageMarks : 0);   // ★ 2026-11-21 効き目の見分け
+        Damage(target, d);
+        HitContext.Pop(hc);
     }
 
     // ★ 2026-11-16 3章 §0-7 防御で伸びるダメージ（地鳴り）：敵の防御を無視し、防御 1 につき perPoint（8%）増える（上限 ×2.5）。
@@ -292,7 +305,12 @@ public static class SkillEffects
     {
         SkillEngraveRuntime r = Eng(owner);
         float d = (r.Any ? r.OnDamage(owner, target, damage) : damage) * DefenseBonus(target, perPoint);
-        if (target is EnemyController e) e.TakeDamage(d, 1f);
+        if (target is EnemyController e)
+        {
+            HitContext.Saved hc = HitContext.PushSkill(SkillOf(owner), r.Any ? r.LastDamageMarks : 0);   // ★ 2026-11-21 効き目の見分け
+            e.TakeDamage(d, 1f);
+            HitContext.Pop(hc);
+        }
         else if (target is PlayerController p) p.TakeDamage(d);
     }
 

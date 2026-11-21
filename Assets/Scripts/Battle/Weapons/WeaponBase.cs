@@ -230,6 +230,8 @@ public abstract class WeaponBase : MonoBehaviour
     // ━━━ ★ 2026-11-12 刻印の作り直し（docs/ENGRAVING_PLAN.md）：この武器に効いている刻印の、武器そのものに掛かる分 ━━━
     //   便利枠（逆回り・広い軌道・速い公転・射程・踏み込み・連射・先回り・狙い・弾の優先）は WeaponSlotManager が刻印を渡した時に1回だけ掛ける（ApplyEngravings）
     //   背水・同調・血の契約・血の昂り・返礼・連防は撃つたびに（EngraveRuntime.AttackMul）。ストック・早撃ち・構えはここで数える
+    [System.NonSerialized] public int engraveAttackMarks;      // ★ 2026-11-21 効き目の見分け：直前の攻撃で条件の合った刻印の数（見た目だけ）
+    [System.NonSerialized] public float lastEngraveFlash = -9f;   // ★ 武器が光った時刻（続けて光らせない）
     [HideInInspector] public float lastBloodPaid;      // 血の回収：直前の一撃で払ったHP
     float hasteUntil, hasteAmount;                      // 血の加速
     public float HasteMul => Time.time < hasteUntil ? 1f + hasteAmount : 1f;
@@ -948,7 +950,8 @@ public abstract class WeaponBase : MonoBehaviour
         }
         damage *= attackDamageMultiplier;   // 解放の一撃（遠距離・射程無視）の時だけ大きい
         damage *= powerScale;               // ★ 2026-10-29 分身の幻影は半分
-        if (holdSource == null) damage *= EngraveRuntime.AttackMul(engravings, weaponData, playerCtrl);   // ★ 2026-11-12 背水・同調・血の契約・血の昂り・返礼・連防
+        engraveAttackMarks = 0;
+        if (holdSource == null) { damage *= EngraveRuntime.AttackMul(engravings, weaponData, playerCtrl); engraveAttackMarks = EngraveRuntime.LastAttackMarks; }   // ★ 2026-11-12 背水・同調・血の契約・血の昂り・返礼・連防
         if (ownerPlayer != null) damage *= WarBanner.PlayerBoost(transform.position);   // ★ 2026-10-30 戦旗の輪の中
 
         // ★ 発射の瞬間、縮んだ状態から一気に弾けるように拡大させる（新しい動きの武器では使わない）

@@ -87,13 +87,17 @@ public class SkillEngraveRuntime
     }
 
     // ─── ダメージの入口（SkillEffects から）。返り値＝実際に与える量 ───
+    // ★ 2026-11-21 効き目の見分け：直前の OnDamage で条件の合った紋の数（初撃）。見た目だけに使う
+    public int LastDamageMarks { get; private set; }
+
     public float OnDamage(ISkillCaster owner, Component target, float damage)
     {
+        LastDamageMarks = 0;
         if (target == null) return damage;
         float d = damage;
-        if (TakeFirstBlow()) d *= 1.5f;
+        if (TakeFirstBlow()) { d *= 1.5f; LastDamageMarks++; }
         if (Hunt) SkillStatus.Of(target).Add(3f, damageTaken: HuntTaken);
-        if (Echo) SkillEngraveFx.Echo(target, damage * EchoRate, 0.4f);
+        if (Echo) SkillEngraveFx.Echo(target, damage * EchoRate, 0.4f, owner is PlayerSkillCaster pc ? pc.Skill : null);
         return d;
     }
 

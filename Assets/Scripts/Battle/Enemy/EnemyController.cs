@@ -695,7 +695,11 @@ public class EnemyController : MonoBehaviour
 
         DamageText dt = obj.GetComponent<DamageText>();
         if (dt != null)
-            dt.Setup(damage, isCritical);
+        {
+            // ★ 2026-11-21 効き目の見分け：数字の種類（武器・会心・スキル・刻印／紋・重なった一撃）と、効いた物の光
+            DamageText.Kind kind = HitFeedback.Resolve(this, isCritical, out bool follow);
+            dt.Setup(damage, kind, follow);
+        }
     }
 
     // ★ 2026-11-13 コイン：倒れた（バラバラになった）瞬間に数枚ばら撒き、少し経ってから吸い込まれる

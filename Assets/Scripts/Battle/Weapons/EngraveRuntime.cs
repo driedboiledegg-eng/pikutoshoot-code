@@ -74,27 +74,37 @@ public static class EngraveRuntime
     // ━━━ 当てた時の倍率（敵ごと）：初撃・止め・対弾 ━━━
     public static float HitMul(List<UniqueEffect> l, EnemyController enemy)
     {
+        HitContext.SetPendingMarks(0);   // ★ 2026-11-21 効き目の見分け：条件の合った刻印の数（見た目だけ）
         if (l == null || l.Count == 0 || enemy == null) return 1f;
         float m = 1f;
+        int marks = 0;
         UniqueEffect e;
-        if ((e = Get(l, UniqueEffectType.FirstStrike)) != null && enemy.HPRatio >= 0.999f) m *= 1f + e.effectValue;
-        if ((e = Get(l, UniqueEffectType.Finisher)) != null && enemy.HPRatio <= 0.3f) m *= 1f + e.effectValue;
-        if ((e = Get(l, UniqueEffectType.AntiShooter)) != null && WeaponTargeting.ShootsFromAfar(enemy.gameObject)) m *= 1f + e.effectValue;
+        if ((e = Get(l, UniqueEffectType.FirstStrike)) != null && enemy.HPRatio >= 0.999f) { m *= 1f + e.effectValue; marks++; }
+        if ((e = Get(l, UniqueEffectType.Finisher)) != null && enemy.HPRatio <= 0.3f) { m *= 1f + e.effectValue; marks++; }
+        if ((e = Get(l, UniqueEffectType.AntiShooter)) != null && WeaponTargeting.ShootsFromAfar(enemy.gameObject)) { m *= 1f + e.effectValue; marks++; }
+        HitContext.SetPendingMarks(marks);
         return m;
     }
+
+    // ★ 2026-11-21 効き目の見分け：直前の AttackMul で条件の合った刻印の数（背水は HP 半分以下・血の昂り／連防は重ねがある時・返礼は重ねを使った時）。
+    //   いつも掛かる物（同調・血の契約）は数えない。見た目だけに使う
+    public static int LastAttackMarks { get; private set; }
 
     // ━━━ 撃つ（振る）時の倍率：背水・同調・血の契約・血の昂り・返礼・連防 ━━━
     public static float AttackMul(List<UniqueEffect> l, WeaponData w, PlayerController pc)
     {
+        LastAttackMarks = 0;
         if (l == null || l.Count == 0) return 1f;
         float m = 1f;
+        int marks = 0;
         UniqueEffect e;
-        if ((e = Get(l, UniqueEffectType.Desperation)) != null && pc != null) m *= 1f + e.effectValue * Mathf.Clamp01(1f - pc.HPRatio);
+        if ((e = Get(l, UniqueEffectType.Desperation)) != null && pc != null) { m *= 1f + e.effectValue * Mathf.Clamp01(1f - pc.HPRatio); if (pc.HPRatio <= 0.5f) marks++; }
         if ((e = Get(l, UniqueEffectType.Sync)) != null && w != null && HasOtherSameElement(w)) m *= 1f + e.effectValue;
         if ((e = Get(l, UniqueEffectType.BloodContract)) != null) m *= e.effectValue;
-        if ((e = Get(l, UniqueEffectType.BloodFrenzy)) != null && w != null) m *= 1f + e.effectValue * Mathf.Min(5, FrenzyOf(w));
-        if ((e = Get(l, UniqueEffectType.BlockStack)) != null && w != null && w.weaponType == WeaponType.Defense) m *= 1f + e.effectValue * Mathf.Min(5, BlockStacksOf(w));
-        if (w != null && w.weaponType == WeaponType.Attack) m *= ConsumeRiposte();
+        if ((e = Get(l, UniqueEffectType.BloodFrenzy)) != null && w != null) { int n = Mathf.Min(5, FrenzyOf(w)); m *= 1f + e.effectValue * n; if (n > 0) marks++; }
+        if ((e = Get(l, UniqueEffectType.BlockStack)) != null && w != null && w.weaponType == WeaponType.Defense) { int n = Mathf.Min(5, BlockStacksOf(w)); m *= 1f + e.effectValue * n; if (n > 0) marks++; }
+        if (w != null && w.weaponType == WeaponType.Attack) { float r = ConsumeRiposte(); m *= r; if (r > 1f) marks++; }
+        LastAttackMarks = marks;
         return m;
     }
 
@@ -175,7 +185,9 @@ public static class EngraveRuntime
         if ((e = Get(l, UniqueEffectType.Retribution)) != null && attacker != null && attacker.ownerEnemy != null && !attacker.ownerEnemy.IsDeadNow && consumed > 0f)
         {
             EnemyController target = attacker.ownerEnemy;
+            HitContext.Saved hc = HitContext.PushEngraveFollow();   // ★ 2026-11-21 追い打ちの数字（橙の +）
             target.TakeDamage(consumed * e.effectValue, 1f, false, w != null ? w.element : WeaponElement.Blood);
+            HitContext.Pop(hc);
             SkillFx.Burst(target.transform.position, 0.3f, 1.2f, new Color(0.9f, 0.1f, 0.2f, 0.8f), 0.25f, SkillFx.Glow);
         }
         if ((e = Get(l, UniqueEffectType.Stasis)) != null)

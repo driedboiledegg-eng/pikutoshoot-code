@@ -46,6 +46,7 @@ public static class Sound
     // ━━━ 当たる・倒す ━━━
     public const string EnemyHit = "enemy_hit";             // 敵に当たった
     public const string EnemyHitCrit = "enemy_hit_crit";    // 会心で当たった（無ければ enemy_hit）
+    public const string HitCombined = "hit_combined";       // 効き目が重なった一撃（2026-11-21。無ければ enemy_hit_crit）
     public const string EnemyDeath = "enemy_death";         // 敵が倒れた
     public const string BossDeath = "boss_death";           // ボス・中ボスが倒れた（無ければ enemy_death）
     public const string EnemyWindup = "enemy_windup";       // 武器を持たない敵が、ひっかく・かみつく前にためる

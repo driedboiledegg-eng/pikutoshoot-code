@@ -176,8 +176,11 @@ public class AutoSkillBadge : MonoBehaviour
 
     // ━━━ ★ 2026-10-26：設定「自動スキルの印」（全部／まとめる／隠す）━━━
     static readonly System.Collections.Generic.List<AutoSkillBadge> all = new System.Collections.Generic.List<AutoSkillBadge>();
-    void OnEnable() { if (!all.Contains(this)) all.Add(this); }
+    void OnEnable() { if (!all.Contains(this)) all.Add(this); HitFeedback.SkillFlash += OnSkillHit; }
+    void OnDisable() { HitFeedback.SkillFlash -= OnSkillHit; }
     void OnDestroy() => all.Remove(this);
+    // ★ 2026-11-21 効き目の見分け：このスキルの当たりが入ったら、印の縁が一瞬光る
+    void OnSkillHit(SkillBase s) { if (s != null && s == skill) CardFlash.Play((RectTransform)transform); }
     LayoutElement layoutElement;
     TextMeshProUGUI countText;
 
