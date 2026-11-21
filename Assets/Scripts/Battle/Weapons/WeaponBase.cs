@@ -484,6 +484,7 @@ public abstract class WeaponBase : MonoBehaviour
 
         // ★ 長押しで軌道が変わる間は、武器をその場で素早く回す
         ApplyRadiusChangeSpin();
+        ApplyReleaseSwing();   // ★ 2026-11-21 薙ぎ払いの間は、回る代わりに武器を振る
         ApplyKneel();
 
         if (shakeTimer > 0f) shakeTimer -= Time.deltaTime;
@@ -592,7 +593,8 @@ public abstract class WeaponBase : MonoBehaviour
             if (spinWaitTimer >= radiusChangeSpinDelay)
             {
                 spinWaitTimer = -1f;
-                if (Mathf.Abs(TargetRadius - currentRadius) > 0.05f)
+                // ★ 2026-11-21 薙ぎ払いの間は回さない（振る動きで見せる。ApplyReleaseSwing）
+                if (Mathf.Abs(TargetRadius - currentRadius) > 0.05f && !(InvertHoldRadius && ReleasePower > 0f))
                     spinGoal += spinPendingDirection * 360f * radiusChangeSpinTurns;
             }
         }
@@ -611,6 +613,48 @@ public abstract class WeaponBase : MonoBehaviour
 
         if (currentState != WeaponState.Ready && currentState != WeaponState.Charging) return;   // 攻撃中は回さない
         transform.rotation *= Quaternion.Euler(0f, 0f, spinAngle);
+    }
+
+    // ─── 薙ぎ払いの振り（2026-11-21）───
+    // 近接の長押しを離した一撃（ReleasePower > 0）の間、武器をその場で回す代わりに「振る」。
+    //   刃先を進む向きの後ろへ引く → 外側を通って前へ大きく振り抜く → 外向きへ戻る。
+    //   進む向き（軌道を回る向き）に合わせて振る向きが決まる。溜めが浅いと振りも小さい。見た目だけ（当たりは変えない）
+    float swingOffset, swingSign = 1f, swingLastOrbitDeg;
+    bool swingHasLast;
+    public bool IsReleaseSwinging => swingOffset != 0f;
+
+    void ApplyReleaseSwing()
+    {
+        if (player == null || !InvertHoldRadius || !faceOutwardWhenIdle) return;
+        bool sweeping = ReleasePower > 0f && !BlockOnly;
+
+        // 軌道を回る向き（振っている間は変えない）
+        Vector2 o = transform.position - player.position;
+        if (o.sqrMagnitude > 0.0001f)
+        {
+            float deg = Mathf.Atan2(o.y, o.x) * Mathf.Rad2Deg;
+            if (swingHasLast && !sweeping)
+            {
+                float d = Mathf.DeltaAngle(swingLastOrbitDeg, deg);
+                if (Mathf.Abs(d) > 0.01f) swingSign = Mathf.Sign(d);
+            }
+            swingLastOrbitDeg = deg;
+            swingHasLast = true;
+        }
+
+        bool idle = currentState == WeaponState.Ready || currentState == WeaponState.Charging;   // 突進・帰還の間は MeleeWeapon が向きを決める
+        float target = 0f;
+        if (sweeping && idle)
+        {
+            float u = Mathf.Approximately(segTarget, defaultRadius) && segDuration > 0f ? Mathf.Clamp01(segTime / segDuration) : 0f;
+            float off = u < 0.1f ? -100f * EaseOut(u / 0.1f)                                         // 後ろへ引く
+                      : u < 0.55f ? Mathf.Lerp(-100f, 115f, Mathf.SmoothStep(0f, 1f, (u - 0.1f) / 0.45f))   // 振り抜く
+                      : 115f * (1f - EaseOut((u - 0.55f) / 0.45f));                                  // 外向きへ戻る
+            target = swingSign * Mathf.Lerp(0.65f, 1f, ReleasePower) * off;
+        }
+        swingOffset = Mathf.MoveTowards(swingOffset, target, 3600f * Time.deltaTime);   // 途中で押し直しても飛ばない
+        if (swingOffset != 0f && idle && facingInitialized)
+            transform.rotation = Quaternion.Euler(0f, 0f, facingAngle + swingOffset);
     }
 
     // ─── 向きの制御 ───

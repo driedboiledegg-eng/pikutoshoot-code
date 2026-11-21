@@ -12,25 +12,29 @@ using UnityEngine;
 //     （満タンは薄い金）。風の筋・武器の先の光・結晶からの金の輪はやめ、残像は間隔を空けて薄くした。
 //     代わりに、敵に当たった所に演出を出す（Hit：白い閃き・広がる輪・外へ飛ぶ火花。WeaponBase.ReleaseSweep が呼ぶ）。
 //   強さ（溜めた量）で、帯の濃さ・長さが変わる。当たり・ダメージは何も変えない（見た目だけ）。
+//   ★ 2026-11-21：帯（当たる幅の四角がつながった形）と刃の線・始まりの輪をやめた。武器が隠れて見にくかったため。
+//     代わりに、武器の細かな残像（1 フレームに何枚か。前のフレームとの間を埋める）を出し、
+//     武器そのものを振る（WeaponBase.ApplyReleaseSwing：後ろへ引く → 前へ振り抜く → 戻る）。
+//     通った所は残像の扇の形で見える。当たった所の演出（Hit）は今まで通り。
 //   WeaponBase がプレイヤーの戦闘の武器に付ける（WeaponChargeFx と同じ所）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class ReleaseSweepFx : MonoBehaviour
 {
     public WeaponBase weapon;
 
-    const float GhostGap = 0.07f;      // 残像の間隔（秒）
-    static readonly Color BandTint = new Color(0.82f, 0.92f, 1f, 1f);   // 帯の色（青みのある白）
-    static readonly Color FullBandTint = new Color(1f, 0.93f, 0.7f, 1f);   // 満タンの帯（薄い金）
+    const float GhostAngle = 9f;       // 残像の細かさ：向きがこれだけ変わるごとに 1 枚
+    const float GhostDist = 0.18f;     // 　　　　　　　：これだけ動くごとに 1 枚
+    const int GhostMax = 5;            // 1 フレームに出す残像の上限
     static readonly Color FullTint = new Color(1f, 0.9f, 0.45f, 1f);   // 満タンの金色（WeaponChargeFx と同じ）
+    static readonly Color GhostTint = new Color(0.9f, 0.96f, 1f, 1f);   // 残像の色（青みのある白）
+    static readonly Color FullGhostTint = new Color(1f, 0.93f, 0.7f, 1f);   // 満タンの残像（薄い金）
 
     SpriteRenderer weaponSr;
-    Transform holder;                  // 帯の入れ物（武器の子にしない：武器の回転・大きさに引っ張られないように）
-    TrailRenderer band, edge;
-    Material bandMat, edgeMat;
     bool sweeping;
-    float power, radius;
-    float ghostTimer;
-    Color tint, edgeColor;
+    float power;
+    Color tint;
+    Vector3 lastPos;
+    float lastAngle;
 
     void Start()
     {
@@ -42,52 +46,34 @@ public class ReleaseSweepFx : MonoBehaviour
         if (weapon == null) return;
         float p = weapon.ReleasePower;
         bool active = p > 0f && weapon.IsMeleeOrbit && weapon.HasPlayerHold && !weapon.IsBlockOnly;
-        if (active && !sweeping) Begin(p);
-        if (!sweeping) return;
-
         Vector3 pos = transform.position;
-        holder.position = pos;
-        if (!active) { End(); return; }
-
-        // 残像（薄く・間隔を空けて）
-        ghostTimer -= Time.deltaTime;
-        if (ghostTimer <= 0f && weaponSr != null)
+        float angle = transform.eulerAngles.z;
+        if (active && !sweeping)
         {
-            ghostTimer = GhostGap;
-            SkillFx.Afterimage(weaponSr, Mathf.Lerp(0.15f, 0.28f, power), 0.16f, tint);
+            sweeping = true;
+            power = Mathf.Clamp01(p);
+            tint = power >= 1f ? FullGhostTint : GhostTint;
+            lastPos = pos; lastAngle = angle;
         }
-    }
+        if (!sweeping) return;
+        // 振り終わって外向きへ戻るまで（薙ぎ払いが終わった後の少しの間）も残像を続ける
+        if (!active && !weapon.IsReleaseSwinging) { sweeping = false; return; }
+        if (weaponSr == null || !weaponSr.enabled) { lastPos = pos; lastAngle = angle; return; }
 
-    void Begin(float p)
-    {
-        Build();
-        sweeping = true;
-        power = Mathf.Clamp01(p);
-        radius = Mathf.Max(0.2f, weapon.SweepHitRadius);
-        bool full = power >= 1f;
-        tint = full ? FullBandTint : BandTint;
-        edgeColor = full ? FullTint : Color.white;
-
-        Vector3 pos = transform.position;
-        holder.position = pos;
-        ghostTimer = 0f;
-
-        // 太い帯：当たる幅と同じ太さ。後ろへ行くほど細く・薄く
-        float w = radius * 2f;
-        band.time = Mathf.Lerp(0.24f, 0.36f, power);
-        band.widthCurve = new AnimationCurve(new Keyframe(0f, w), new Keyframe(0.6f, w * 0.8f), new Keyframe(1f, w * 0.2f));
-        band.colorGradient = Grad(tint, tint, Mathf.Lerp(0.14f, 0.26f, power));
-        // 細い刃の線
-        float ew = Mathf.Lerp(0.07f, 0.12f, power);
-        edge.time = Mathf.Lerp(0.16f, 0.24f, power);
-        edge.widthCurve = new AnimationCurve(new Keyframe(0f, ew), new Keyframe(1f, 0f));
-        edge.colorGradient = Grad(Color.white, edgeColor, 0.6f);
-
-        band.Clear(); edge.Clear();
-        band.emitting = edge.emitting = true;
-
-        // 始まりの輪（薄く）
-        SkillFx.Burst(pos, radius * 0.5f, radius * 2f * Mathf.Lerp(1.2f, 1.7f, power), SkillFx.A(edgeColor, 0.4f), 0.2f);
+        // 細かな残像：前のフレームとの間を埋めて、扇の形につなげる。新しい物ほど濃い
+        float turn = Mathf.DeltaAngle(lastAngle, angle);
+        int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(Mathf.Abs(turn) / GhostAngle, (pos - lastPos).magnitude / GhostDist)), 1, GhostMax);
+        float alpha = Mathf.Lerp(0.2f, 0.34f, power);
+        float life = Mathf.Lerp(0.14f, 0.2f, power);
+        for (int i = 0; i < n; i++)
+        {
+            float k = i / (float)n;   // 0＝前のフレームの所
+            SpriteRenderer g = SkillFx.Afterimage(weaponSr, alpha * Mathf.Lerp(0.7f, 1f, k), life * Mathf.Lerp(0.8f, 1f, k), tint);
+            if (g == null) break;
+            g.transform.position = Vector3.Lerp(lastPos, pos, k);
+            g.transform.rotation = Quaternion.Euler(0f, 0f, lastAngle + turn * k);
+        }
+        lastPos = pos; lastAngle = angle;
     }
 
     // ━━━ 薙ぎ払いが敵に当たった所の演出（WeaponBase.ReleaseSweep が、当たった敵ごとに呼ぶ）━━━
@@ -117,59 +103,8 @@ public class ReleaseSweepFx : MonoBehaviour
         }
     }
 
-    void End()
-    {
-        sweeping = false;
-        if (band != null) band.emitting = false;   // 出ている帯は、そのまま薄くなって消える
-        if (edge != null) edge.emitting = false;
-    }
-
-    void Build()
-    {
-        if (holder != null) return;
-        holder = new GameObject("ReleaseSweepFx").transform;
-        band = NewTrail("Band", 3, out bandMat);
-        edge = NewTrail("Edge", 7, out edgeMat);
-    }
-
-    TrailRenderer NewTrail(string name, int order, out Material mat)
-    {
-        GameObject obj = new GameObject(name);
-        obj.transform.SetParent(holder, false);
-        TrailRenderer t = obj.AddComponent<TrailRenderer>();
-        t.minVertexDistance = 0.04f;
-        t.numCapVertices = 6;
-        t.numCornerVertices = 2;
-        t.alignment = LineAlignment.TransformZ;
-        t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        t.receiveShadows = false;
-        Shader shader = Shader.Find("Sprites/Default");
-        mat = shader != null ? new Material(shader) : null;
-        if (mat != null) t.material = mat;
-        RenderLayers.Set(t, "Effect");
-        t.sortingOrder = order;
-        t.emitting = false;
-        return t;
-    }
-
-    static Gradient Grad(Color head, Color tail, float alpha)
-    {
-        Gradient g = new Gradient();
-        g.SetKeys(
-            new[] { new GradientColorKey(head, 0f), new GradientColorKey(tail, 1f) },
-            new[] { new GradientAlphaKey(alpha, 0f), new GradientAlphaKey(alpha * 0.6f, 0.5f), new GradientAlphaKey(0f, 1f) });
-        return g;
-    }
-
     void OnDisable()
     {
-        if (sweeping) End();
-    }
-
-    void OnDestroy()
-    {
-        if (holder != null) Destroy(holder.gameObject);
-        if (bandMat != null) Destroy(bandMat);
-        if (edgeMat != null) Destroy(edgeMat);
+        sweeping = false;
     }
 }
