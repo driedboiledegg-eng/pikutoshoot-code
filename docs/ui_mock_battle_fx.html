@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>戦闘中の効き目の見分け案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#efd9a8;--paper2:#e2c48b;--card:#f7ecd2;--ink:#3a2410;--sub:#8a6d48;--line:#8a6436;--wax:#a9332a;--wood:#5a3a22;--gold:#d9a53a;--up:#2e8b3a;--dim:#b9a57c}
+  html,body{margin:0;background:#1c1512;font-family:"DotGothic16",monospace;color:var(--ink)}
+  .wrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:14px}
+  .phone{width:400px;max-width:100%;box-sizing:border-box;background:linear-gradient(#3a2a22,#2a1c16);padding:12px 10px;border-radius:24px}
+  .cap{color:#f0d9a8;text-align:center;font-size:14px;margin:4px 0 4px}
+  .lbl{font-size:11px;color:#c9b27f;margin:2px 0 8px;text-align:center}
+  .paper{background:var(--paper);border:4px solid var(--wood);padding:10px;position:relative}
+  .dark{background:#2a1c16;padding:26px 14px}
+  .ico{width:64px;height:64px;background:#6b4b2a;border:3px solid #e0b040;flex:none;position:relative}
+  .ico.s{width:36px;height:36px;border-width:2px}
+  .ico.sk{border-radius:50%;border-color:#b08cd8}
+  .head{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .head b{font-weight:normal;font-size:18px;display:block}
+  .lv{font-size:15px;color:var(--sub)} .lv em{font-style:normal;color:#b8860b;font-size:20px}
+  /* 変わる所の行 */
+  .rows{border:3px solid var(--gold);background:#fff6dc;padding:4px 10px}
+  .rows.glow{box-shadow:0 0 18px #f2c94c}
+  .row{display:flex;align-items:baseline;gap:6px;padding:7px 0;border-bottom:1px dashed var(--dim);font-size:14px}
+  .row:last-child{border-bottom:0}
+  .row .k{flex:1;color:var(--sub)}
+  .row .a{color:var(--sub);font-size:14px}
+  .row .b{font-size:24px}
+  .row .d{background:var(--gold);color:#3a2410;font-size:13px;padding:0 6px;min-width:44px;text-align:center}
+  .row.new .k{color:var(--ink)}
+  .tag{background:var(--wax);color:#fff;font-size:11px;padding:1px 5px;margin-right:4px}
+  .mini{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--sub);margin-top:10px}
+  .mini i{width:30px;height:30px;background:#6b4b2a;border:2px solid #9a9a9a;opacity:.8}
+  .mini .g{margin-left:auto;font-size:15px;color:var(--ink)}
+  .btns{display:flex;gap:8px;margin-top:12px}
+  .btns div{flex:1;text-align:center;padding:10px 0;border:2px solid var(--line);background:var(--paper2);font-size:14px;color:var(--sub)}
+  .btns .main{background:var(--wax);color:#fff;border-color:#6a1d16;font-size:18px;flex:1.8}
+  .slots{display:flex;gap:6px}
+  .slot{flex:1;border:2px solid var(--line);background:var(--card);padding:6px 2px;text-align:center;font-size:12px;color:var(--sub)}
+  .slot .ico{margin:4px auto;width:44px;height:44px;border-width:2px}
+  .slot b{display:block;font-weight:normal;font-size:15px;color:var(--ink)}
+  .slot.on{border:3px solid var(--gold);background:#fff6dc;box-shadow:0 0 14px #f2c94c}
+  .slot.on b{font-size:19px;color:#b8860b}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{font-size:14px;padding:3px 8px;border:2px solid var(--up);color:var(--up);background:#eef7e6}
+  .chip.dn{border-color:var(--wax);color:var(--wax);background:#fbe9e4}
+  .sum{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--dim);font-size:13px}
+  .sum .d{margin-left:auto;background:var(--gold);padding:0 6px}
+  .n{display:inline-block;background:#3a2410;color:#fff;font-size:11px;padding:0 5px;margin-right:4px}
+  .note{max-width:820px;margin:0 auto;color:#e8d5a8;font-size:13px;line-height:1.7;padding:0 16px 20px}
+  .sec{font-size:12px;color:var(--sub);margin:10px 0 4px;border-bottom:2px solid var(--line)}
+
+  .field{height:330px;background:linear-gradient(#3d5236,#2a3a26);border:4px solid var(--wood);position:relative;overflow:hidden}
+  .en{position:absolute;width:44px;height:52px;background:#6a3b34;border:2px solid #2a1614}
+  .en:before{content:"";position:absolute;left:-4px;right:-4px;top:-10px;height:5px;background:#1b120d}
+  .en:after{content:"";position:absolute;left:-4px;top:-10px;height:5px;width:60%;background:#c8463a}
+  .en.st{outline:2px dashed #f2e36a;outline-offset:4px}
+  .num{position:absolute;color:#fff;font-size:20px;text-shadow:0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000;white-space:nowrap}
+  .num.cr{color:#ffcc00;font-size:30px}
+  .num.sk{color:#c9a2ff;font-size:26px}
+  .num.eg{color:#ff9a3c;font-size:24px}
+  .num.add{font-size:16px}
+  .num.big{font-size:40px;color:#ffe680}
+  .gem{display:inline-block;width:12px;height:12px;background:#ff9a3c;border:2px solid #fff;transform:rotate(45deg);margin-right:6px;vertical-align:middle;box-shadow:0 0 8px #ff9a3c}
+  .gem.p{background:#c9a2ff;box-shadow:0 0 8px #c9a2ff;border-radius:50%;transform:none}
+  .me2{position:absolute;left:50%;bottom:26px;width:26px;height:26px;margin-left:-13px;background:#b08cd8;transform:rotate(45deg);box-shadow:0 0 16px #b08cd8}
+  .orb{position:absolute;left:50%;bottom:39px;width:150px;height:150px;margin:0 0 -75px -75px;border:2px dashed #6a7a5a;border-radius:50%}
+  .wp{position:absolute;width:34px;height:12px;background:#d8d8e0;border:2px solid #e0b040}
+  .wp.fl{box-shadow:0 0 0 3px #ff9a3c,0 0 18px 6px #ff9a3c;background:#fff}
+  .ringfx{position:absolute;border:3px solid #ffe680;border-radius:50%;box-shadow:0 0 14px #ffe680}
+  .hud{display:flex;gap:6px;margin-top:8px;align-items:flex-end}
+  .card{width:58px;height:72px;background:#3a2a22;border:2px solid #8a6436;position:relative}
+  .card i{position:absolute;left:9px;top:8px;width:36px;height:36px;border-radius:50%;background:#6b4b2a;border:2px solid #b08cd8}
+  .card.fl{border-color:#c9a2ff;box-shadow:0 0 16px #c9a2ff}
+  .auto{width:40px;height:40px;border-radius:50%;background:#3a2a22;border:2px solid #8a6436;margin-left:auto}
+  .auto.fl{border-color:#c9a2ff;box-shadow:0 0 14px #c9a2ff}
+  .lg{display:flex;align-items:center;gap:8px;font-size:13px;color:#f0d9a8;padding:5px 2px;border-bottom:1px dashed #6b4b2a}
+  .lg .num{position:static;min-width:84px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="phone">
+  <div class="cap">A　数字の 4 種類</div>
+  <div class="lbl">色・印・大きさで見分ける</div>
+  <div class="field">
+    <div class="en" style="left:40px;top:70px"></div><div class="num" style="left:44px;top:26px">38</div>
+    <div class="en" style="left:130px;top:50px"></div><div class="num cr" style="left:122px;top:0px">112</div>
+    <div class="en" style="left:225px;top:76px"></div><div class="num sk" style="left:212px;top:30px"><span class="gem p"></span>86</div>
+    <div class="en" style="left:310px;top:56px"></div><div class="num eg" style="left:296px;top:10px"><span class="gem"></span>57</div>
+    <div class="orb"></div><div class="me2"></div><div class="wp" style="left:92px;bottom:120px"></div><div class="wp" style="left:250px;bottom:120px"></div>
+  </div>
+  <div class="lg"><span class="num">38</span>武器</div>
+  <div class="lg"><span class="num cr">112</span>会心（今と同じ）</div>
+  <div class="lg"><span class="num sk"><span class="gem p"></span>86</span>スキル</div>
+  <div class="lg"><span class="num eg"><span class="gem"></span>57</span>刻印・紋が乗った一撃</div>
+</div>
+<div class="phone">
+  <div class="cap">B　追い打ちと、光る元</div>
+  <div class="lbl">どれのおかげかが分かる</div>
+  <div class="field">
+    <div class="en" style="left:170px;top:70px"></div>
+    <div class="num eg" style="left:160px;top:22px"><span class="gem"></span>57</div>
+    <div class="num eg add" style="left:232px;top:52px">+28</div>
+    <div class="num eg add" style="left:240px;top:84px">+28</div>
+    <div class="en" style="left:60px;top:120px"></div><div class="num sk" style="left:44px;top:76px"><span class="gem p"></span>86</div><div class="num sk add" style="left:112px;top:108px">+43</div>
+    <div class="orb"></div><div class="me2"></div><div class="wp fl" style="left:176px;bottom:176px"></div><div class="wp" style="left:92px;bottom:100px"></div>
+  </div>
+<div class="hud"><div class="card fl"><i></i></div><div class="card"><i></i></div><div class="card"><i></i></div><div class="auto "></div><div class="auto"></div></div>
+  <div class="lg"><span class="num eg add">+28</span>追い打ち（残響・連鎖など）</div>
+  <div class="lg"><span class="wp fl" style="position:static;margin:4px 25px"></span>効いた武器が光る</div>
+  <div class="lg"><span class="card fl" style="width:30px;height:36px;margin:0 27px"></span>効いたスキルの札・印が光る</div>
+</div>
+<div class="phone">
+  <div class="cap">C　重なった瞬間</div>
+  <div class="lbl">大きな金の数字・輪・音</div>
+  <div class="field">
+    <div class="en st" style="left:170px;top:90px"></div>
+    <div class="ringfx" style="left:132px;top:56px;width:120px;height:120px"></div>
+    <div class="ringfx" style="left:112px;top:36px;width:160px;height:160px;opacity:.4"></div>
+    <div class="num big" style="left:146px;top:8px"><span class="gem"></span><span class="gem p"></span>214</div>
+    <div class="orb"></div><div class="me2"></div><div class="wp fl" style="left:176px;bottom:176px"></div><div class="wp" style="left:92px;bottom:100px"></div>
+  </div>
+<div class="hud"><div class="card fl"><i></i></div><div class="card"><i></i></div><div class="card"><i></i></div><div class="auto fl"></div><div class="auto"></div></div>
+  <div class="lg"><span class="num big" style="font-size:26px">214</span>効き目が 2 つ以上重なった</div>
+  <div class="lg"><span style="min-width:84px;text-align:center">輪・音</span>短い金の輪と専用の音（文字は出さない）</div>
+</div>
+</div>
+<div class="note">
+<b>考え方</b>：文字で説明しない。数字の色・印・大きさと、「効いた物が光る」だけで見分ける。<br>
+・数字は 4 種類：白＝武器／金＝会心／紫＋丸＝スキル／橙＋ひし形＝刻印・紋が乗った一撃。<br>
+・追い打ち（残響・連鎖など、効き目が生んだ追加の当たり）は「+28」の小さな数字。<br>
+・効いた武器（回っている武器そのもの）と、スキルの札・自動の印が一瞬光る＝どれのおかげかが分かる。<br>
+・効き目が 2 つ以上重なった一撃は、数字が大きく金色、敵に金の輪、専用の音。<br>
+・いつも効いている倍率（威力 +15% など）は光らせない。条件が合った時だけ。
+</div>
+</body>
+</html>
