@@ -95,6 +95,23 @@
   .poster .foot div{background:var(--card)}
   .poster .go{box-shadow:none;border-radius:2px}
   .poster .stamp{color:var(--wax);background:#efd9a8cc;right:16px;top:64px;font-size:18px}
+
+  .bossp{height:170px;position:relative;background:linear-gradient(#6b5a3a,#3a2c1c);border:3px solid var(--ink);outline:2px solid var(--paper2);outline-offset:-7px}
+  .bossp .sil{position:absolute;left:50%;bottom:8px;width:120px;height:140px;margin-left:-60px;background:#1b120d;clip-path:polygon(50% 0,68% 14%,64% 30%,92% 46%,100% 100%,0 100%,8% 46%,36% 30%,32% 14%)}
+  .bname{text-align:center;font-size:28px;letter-spacing:4px;margin-top:6px}
+  .bsub{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--sub);padding-bottom:4px}
+  .bsub i{width:30px;height:30px;background:#6b4b2a;border:2px solid #e0b040;display:block}
+  .bsub i.no{background:#1b120d;border-color:#5a4a3a}.bsub i.sk{border-radius:50%;border-color:#b08cd8}
+  .bsub em{font-style:normal;color:var(--wax);font-size:15px;margin-right:8px}
+  .me{display:flex;gap:8px;margin-top:10px}
+  .me .port{width:124px;height:124px;flex:none;outline:0}
+  .me .port .ring{width:104px;height:104px;margin:-52px}.me .port .ring.in{width:60px;height:60px;margin:-30px}
+  .me .port .cry{width:26px;height:26px;margin:-13px}
+  .me .port .w{width:22px;height:8px;margin:-4px -11px;border-width:1px}.me .port .w.g{width:14px;height:14px;margin:-7px}
+  .me .col{flex:1;display:flex;flex-direction:column;gap:8px}
+  .me .col div{flex:1;border:2px solid var(--line);background:var(--paper2);font-size:15px;display:flex;align-items:center;padding:0 10px;position:relative}
+  .me .col small{font-size:11px;color:var(--sub);margin-right:6px}
+  .wall>.go{margin-top:8px}
 </style>
 </head>
 <body>
@@ -176,6 +193,24 @@
    <div class="tabs"><div>ショップ</div><div>実績</div><div class="on">討伐</div><div>強化</div><div>図鑑</div></div>
   </div>
 </div>
+<div class="phone">
+  <div class="cap">F　次の目標の手配書</div>
+  <div class="lbl">紙の主役＝次のボス。自分は下に小さく</div>
+  <div class="wall">
+   <div class="poster">
+    <div class="wttl">手配書</div>
+    <div class="bossp"><div class="sil"></div></div>
+    <div class="bname">森の賢者</div>
+    <div class="bsub"><em>あと 5</em><i></i><i class="no"></i><i class="sk no"></i></div>
+   </div>
+   <div class="me">
+    <div class="port"><div class="ring"></div><div class="ring in"></div><div class="spin"><div class="w " style="transform:rotate(0.0deg) translate(52px) rotate(90deg)"></div><div class="w " style="transform:rotate(90.0deg) translate(52px) rotate(90deg)"></div><div class="w " style="transform:rotate(180.0deg) translate(52px) rotate(90deg)"></div><div class="w " style="transform:rotate(270.0deg) translate(52px) rotate(90deg)"></div></div><div class="spin in"><div class="w g" style="transform:rotate(40.0deg) translate(30px) rotate(90deg)"></div><div class="w g" style="transform:rotate(220.0deg) translate(30px) rotate(90deg)"></div></div><div class="cry"></div></div>
+    <div class="col"><div><small>2章 4/9</small>月影の泉<span style="margin-left:auto;color:var(--sub)">＞</span></div><div>装備</div></div>
+   </div>
+   <div class="go">出発</div>
+   <div class="tabs"><div>ショップ</div><div>実績</div><div class="on">討伐</div><div>強化</div><div>図鑑</div></div>
+  </div>
+</div>
 </div>
 <div class="note">
 <b>考え方</b>：ホームは「結晶と回る武器」をどんと置き、あとは行き先のボタンだけ。<br>
@@ -186,7 +221,8 @@
 ・出発：選んでいるステージへすぐ出る。<br>
 ・置かない物：所持品の一覧（クイック装備）・人相書き・装備中の札の列・全体の進み具合・倒した数の数字・題。<br>
 ・下のタブは今のまま。<br>
-<b>D・E 手配書風</b>：中身は A・B と同じ。壁に留めた 1 枚の紙に、題「手配書」・人相書きの窓（回る武器）・次の目標・ボタンを載せる。紙の中に紙は作らない（枠は窓の 1 つだけ）。
+<b>D・E 手配書風</b>：中身は A・B と同じ。壁に留めた 1 枚の紙に、題「手配書」・人相書きの窓（回る武器）・次の目標・ボタンを載せる。紙の中に紙は作らない（枠は窓の 1 つだけ）。<br>
+<b>F 次の目標の手配書</b>：手配されているのは次のボス。会う前は影、名前と「あと n」、懸賞＝そこで奪える物の絵。倒すと討伐済の判子が押され、次のボスの紙に貼り替わる。自分（回る武器）は下に小さく置く。
 </div>
 </body>
 </html>
