@@ -79,6 +79,22 @@
   .tabs .on{color:#fff;border-color:#e0b040}
   .stamp{position:absolute;right:10px;top:10px;border:3px solid var(--wax);color:#ff8a7a;font-size:14px;padding:2px 6px;transform:rotate(-12deg)}
   .hold{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:11px;color:#8a76a0}
+
+  .wall{background:linear-gradient(#4a3424,#33231a);border:4px solid var(--wood);padding:10px 12px;position:relative}
+  .poster{background:var(--paper);border:2px solid #b89a62;padding:8px 12px 12px;position:relative;box-shadow:0 4px 0 #1c1512;transform:rotate(-.6deg)}
+  .poster:before,.poster:after{content:"";position:absolute;top:6px;width:9px;height:9px;border-radius:50%;background:#2a1c16;box-shadow:inset 1px 1px 0 #8a6d48}
+  .poster:before{left:8px}.poster:after{right:8px}
+  .wttl{text-align:center;font-size:34px;letter-spacing:16px;padding-left:16px;color:var(--ink);border-bottom:3px double var(--ink);margin:0 14px 8px}
+  .port{height:250px;position:relative;overflow:hidden;background:#2a1c16;border:3px solid var(--ink);outline:2px solid var(--paper2);outline-offset:-7px}
+  .port .ring{border-color:#7a5a3a}.port .ring.in{border-color:#9a7a4a}
+  .port .ring{width:200px;height:200px;margin:-100px}.port .ring.in{width:116px;height:116px;margin:-58px}
+  .slip{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;color:var(--sub);padding:7px 2px 5px;border-bottom:1px dashed var(--line)}
+  .slip b{font-weight:normal;color:var(--ink);font-size:15px}
+  .slip i{width:30px;height:30px;background:#6b4b2a;border:2px solid #e0b040;display:block}
+  .slip i.no{background:#1b120d;border-color:#5a4a3a}.slip i.sk{border-radius:50%;border-color:#b08cd8}
+  .poster .foot div{background:var(--card)}
+  .poster .go{box-shadow:none;border-radius:2px}
+  .poster .stamp{color:var(--wax);background:#efd9a8cc;right:16px;top:64px;font-size:18px}
 </style>
 </head>
 <body>
@@ -132,6 +148,34 @@
     <div class="tabs"><div>ショップ</div><div>実績</div><div class="on">討伐</div><div>強化</div><div>図鑑</div></div>
   </div>
 </div>
+<div class="phone">
+  <div class="cap">D　手配書風</div>
+  <div class="lbl">同じ中身を 1 枚の紙に</div>
+  <div class="wall">
+   <div class="poster">
+    <div class="wttl">手配書</div>
+    <div class="port"><div class="ring"></div><div class="ring in"></div><div class="spin"><div class="w " style="transform:rotate(0.0deg) translate(100px) rotate(90deg)"></div><div class="w " style="transform:rotate(90.0deg) translate(100px) rotate(90deg)"></div><div class="w " style="transform:rotate(180.0deg) translate(100px) rotate(90deg)"></div><div class="w " style="transform:rotate(270.0deg) translate(100px) rotate(90deg)"></div></div><div class="spin in"><div class="w g" style="transform:rotate(40.0deg) translate(58px) rotate(90deg)"></div><div class="w g" style="transform:rotate(220.0deg) translate(58px) rotate(90deg)"></div></div><div class="cry"></div></div>
+    <div class="slip">次の目標　<b>森の賢者</b>　あと 5<span style="margin-left:auto"></span><i></i><i class="no"></i><i class="sk no"></i></div>
+    <div class="foot"><div class="stg"><small>2章 4/9</small>月影の泉</div><div class="eqb">装備</div></div>
+    <div class="go">出発</div>
+   </div>
+   <div class="tabs"><div>ショップ</div><div>実績</div><div class="on">討伐</div><div>強化</div><div>図鑑</div></div>
+  </div>
+</div>
+<div class="phone">
+  <div class="cap">E　手配書風　ボス・討伐済</div>
+  <div class="lbl">判子は紙の上</div>
+  <div class="wall">
+   <div class="poster">
+    <div class="wttl">手配書</div>
+    <div class="port"><div class="ring"></div><div class="ring in"></div><div class="spin"><div class="w " style="transform:rotate(0.0deg) translate(100px) rotate(90deg)"></div><div class="w " style="transform:rotate(90.0deg) translate(100px) rotate(90deg)"></div><div class="w " style="transform:rotate(180.0deg) translate(100px) rotate(90deg)"></div><div class="w " style="transform:rotate(270.0deg) translate(100px) rotate(90deg)"></div></div><div class="spin in"><div class="w g" style="transform:rotate(40.0deg) translate(58px) rotate(90deg)"></div><div class="w g" style="transform:rotate(220.0deg) translate(58px) rotate(90deg)"></div></div><div class="cry"></div></div><div class="stamp">討伐済</div>
+    <div class="slip">次の目標　<b>3章　坑道の入口</b><span style="margin-left:auto"></span><i class="no"></i></div>
+    <div class="foot"><div class="stg"><small>2章 9/9　ボス</small>森の賢者</div><div class="eqb">装備</div></div>
+    <div class="go">出発</div>
+   </div>
+   <div class="tabs"><div>ショップ</div><div>実績</div><div class="on">討伐</div><div>強化</div><div>図鑑</div></div>
+  </div>
+</div>
 </div>
 <div class="note">
 <b>考え方</b>：ホームは「結晶と回る武器」をどんと置き、あとは行き先のボタンだけ。<br>
@@ -141,7 +185,8 @@
 ・装備：装備の変更へ。<br>
 ・出発：選んでいるステージへすぐ出る。<br>
 ・置かない物：所持品の一覧（クイック装備）・人相書き・装備中の札の列・全体の進み具合・倒した数の数字・題。<br>
-・下のタブは今のまま。
+・下のタブは今のまま。<br>
+<b>D・E 手配書風</b>：中身は A・B と同じ。壁に留めた 1 枚の紙に、題「手配書」・人相書きの窓（回る武器）・次の目標・ボタンを載せる。紙の中に紙は作らない（枠は窓の 1 つだけ）。
 </div>
 </body>
 </html>
