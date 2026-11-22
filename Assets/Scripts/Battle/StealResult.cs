@@ -36,6 +36,8 @@ public class StealResult
     public void ShowCollected()
     {
         SkillBannerUI.ShowSteal(ItemName, Icon, Rarity, TypeLabel, isNew);
+        // ★ 2026-11-22：初めての物の時だけ、大きな知らせ（0 章はチュートリアルの知らせが同じ所に出るので出さない）
+        if (isNew && Object.FindObjectOfType<Chapter0Tutorial>() == null) NewStealSpotlight.Show(ItemName, Icon, Rarity);
         StoryUI.OnSteal(this);   // 知覚ログ「武器を奪取」、初回はささやき
         Sound.Play(Sound.Steal, 1f, AudioManager.Instance != null ? AudioManager.Instance.skillSE : null);
     }

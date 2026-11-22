@@ -118,8 +118,9 @@ public class SkillBannerUI : MonoBehaviour
             sub = typeLabel + "を奪い取った！",
             icon = icon,
             accent = ItemCardView.RarityColor(Mathf.Clamp(rarity, 0, 4)),
-            scale = isNew ? 1.1f : 1f,
-            hold = 1.5f,
+            // ★ 2026-11-22 強弱：持っている物は小さく短く。初めての物は帯に加えて大きな知らせ（NewStealSpotlight）
+            scale = isNew ? 1.1f : 0.82f,
+            hold = isNew ? 1.6f : 1.0f,
             right = true,
             style = Style.Steal,
             isNew = isNew,
