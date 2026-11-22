@@ -37,6 +37,34 @@ public static class HitEffectManager
             sortingOrder: 5);
     }
 
+    // === ★ 2026-11-22 強化した武器の当たりの光（Lv2 から。レベルが高いほど大きく・粒が多く・輪が付く）===
+    //   見た目だけ（性能は変えない）。ふつうの当たりの光に重ねて出す。武器の属性の色に寄せる
+    static float lastLevelHitTime = -1f;
+    public static float LevelGlow(int level) => Mathf.Clamp01((level - 1) / 4f);
+    public static void PlayLevelHit(Vector3 position, Color element, int level)
+    {
+        if (level <= 1) return;
+        float now = Time.unscaledTime;
+        if (now - lastLevelHitTime < 0.04f) return;   // 連射で重なり過ぎないように
+        lastLevelHitTime = now;
+
+        float k = LevelGlow(level);
+        Color c = Color.Lerp(new Color(1f, 1f, 0.8f, 1f), element, 0.55f);
+        c.a = 1f;
+        PlayFlashBurst(position, c, 0.3f + 0.4f * k, 0.12f + 0.06f * k, sortingOrder: 6);
+        PlaySparkBurst(
+            position, c,
+            size: new Vector2(0.07f, 0.12f + 0.05f * k),
+            count: 2 + Mathf.RoundToInt(8f * k),
+            speed: new Vector2(1.8f, 2.8f + 1.6f * k),
+            lifetime: new Vector2(0.2f, 0.3f + 0.12f * k),
+            sortingOrder: 5);
+        if (level >= 3)
+            PlayRingPulse(position, new Color(c.r, c.g, c.b, 0.4f + 0.3f * k), 0.45f + 0.45f * k, 0.1f, 0.16f, 1.35f);
+        if (level >= 5)
+            PlayRingPulse(position, new Color(1f, 1f, 1f, 0.55f), 0.55f, 0.07f, 0.22f, 1.9f);
+    }
+
     // === クリティカルヒットエフェクト ===
     public static void PlayCriticalHit(Vector3 position)
     {

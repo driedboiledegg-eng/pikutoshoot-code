@@ -1874,7 +1874,8 @@ public abstract class WeaponBase : MonoBehaviour
     void AttachOrbitGhostTrail()
     {
         Color baseColor = GetElementBaseColor();
-        Color startColor = new Color(baseColor.r, baseColor.g, baseColor.b, ghostTrailAlpha);
+        float lvGlow = HitEffectManager.LevelGlow(currentLevel);   // ★ 2026-11-22 強化した武器は、回る軌跡も少し濃く太く
+        Color startColor = new Color(baseColor.r, baseColor.g, baseColor.b, Mathf.Min(0.8f, ghostTrailAlpha * (1f + 0.8f * lvGlow)));
         Color endColor = new Color(baseColor.r, baseColor.g, baseColor.b, 0f);
 
         float trailTime = Mathf.Clamp(270f / Mathf.Max(20f, orbitSpeed), 1f, 4f);
@@ -1883,7 +1884,7 @@ public abstract class WeaponBase : MonoBehaviour
         GetBelowWeaponSorting(2, out string layer, out int order);
         ProjectileTrailHelper.AddTrail(
             gameObject, startColor, endColor, trailTime,
-            ghostTrailWidth, ghostTrailWidth * 0.2f,
+            ghostTrailWidth * (1f + 0.6f * lvGlow), ghostTrailWidth * 0.2f,
             sortingLayer: layer, sortingOrder: order);
     }
 

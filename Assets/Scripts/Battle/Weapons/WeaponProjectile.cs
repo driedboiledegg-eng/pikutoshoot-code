@@ -696,7 +696,7 @@ public class WeaponProjectile : MonoBehaviour
                 perHitDamage = keepHit;
                 HitFeedback(enemy);   // ★ 2026-10-26 当たった手応え
                 if (source != null) Chapter2Hits.OnProjectileHitEnemy(source, enemy);   // ★ 2026-11-08 2章 森枝の杖
-                if (!isEnemyProjectile) BattleEvents.RaiseEnemyHitByPlayer(source, enemy);   // ★ 2026-11-08 結晶の杖が数える
+                if (!isEnemyProjectile) { BattleEvents.RaiseEnemyHitByPlayer(source, enemy); if (LauncherWeapon != null) HitEffectManager.PlayLevelHit(transform.position, LauncherWeapon.ElementBaseColor, LauncherWeapon.currentLevel); }   // ★ 2026-11-08 結晶の杖が数える
                 if (source != null && !isEnemyProjectile && source.crackHits > 0) Chapter9Hits.CrackAny(source, enemy, perHitDamage, element);   // ★ 2026-11-09 岩穿ちの投槍：大きさに関係なくひび
                 if (source != null) Chapter5Hits.OnHitEnemy(source, enemy, perHitDamage, PlayerController.Current, transform.position, element);   // ★ 2026-11-02 5章
                 if (source != null) Chapter6Hits.OnHitEnemy(source, enemy);   // ★ 6章 金貨袋・鎖

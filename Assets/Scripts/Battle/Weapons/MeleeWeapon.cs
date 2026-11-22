@@ -76,6 +76,7 @@ public class MeleeWeapon : WeaponBase
     {
         base.ApplyWeaponData(data, level);
         if (data == null) return;
+        ApplySwingTrailLevel();   // ★ 2026-11-22 強化の見た目
 
         minRadius = data.altRadius;
         orbitSpeedAtMinRadius = data.orbitSpeedAtMax;
@@ -657,7 +658,7 @@ public class MeleeWeapon : WeaponBase
                 SkillParticles.Burst(enemyPos, new Color(0.5f, 0.1f, 0.4f, 0.9f), 4, 2f, 0.25f, 0.06f);
             }
             ApplyMeleeEngravings(enemy, dealt);   // ★ 2026-10-26 刻印（鈍足・防御ダウン・吸血）
-            if (holdSource == null) { MeleeCombo.Record(enemy, this); BattleEvents.RaiseEnemyHitByPlayer(weaponData, enemy); }   // ★ 2026-11-08 連携・結晶の杖
+            if (holdSource == null) { MeleeCombo.Record(enemy, this); BattleEvents.RaiseEnemyHitByPlayer(weaponData, enemy); HitEffectManager.PlayLevelHit(enemyPos, GetElementBaseColor(), currentLevel); }   // ★ 2026-11-08 連携・結晶の杖
             if (weaponData != null && weaponData.attackDelaySeconds > 0f && holdSource == null) DelayEnemyAttack(enemy, weaponData.attackDelaySeconds);   // ★ 魔法剣
             if (weaponData != null && weaponData.orbitBoostPerHit > 0f && holdSource == null) WeaponBase.AddOrbitBoost(weaponData.orbitBoostPerHit, weaponData.orbitBoostMax);   // ★ 魔導手甲
             if (weaponData != null && holdSource == null && !enemy.isObjective)
@@ -977,6 +978,23 @@ public class MeleeWeapon : WeaponBase
         GetBelowWeaponSorting(1, out string layer, out int order);
         swingTrail = MeleeMotionRunner.CreateTrail(transform, GetComponent<SpriteRenderer>(),
             Color.Lerp(Color.white, GetElementBaseColor(), 0.3f), 0.12f, layer, order);
+        ApplySwingTrailLevel();
+    }
+
+    // ★ 2026-11-22 強化した武器は、振った軌跡が太く・長く・濃く・属性の色に寄る（Lv1 は今まで通り。見た目だけ）
+    void ApplySwingTrailLevel()
+    {
+        if (swingTrail == null) return;
+        float k = HitEffectManager.LevelGlow(currentLevel);
+        float width = 0.12f * (1f + 0.9f * k);
+        swingTrail.time = 0.09f * (1f + 0.8f * k);
+        swingTrail.widthCurve = new AnimationCurve(new Keyframe(0f, width), new Keyframe(1f, 0f));
+        Color tint = Color.Lerp(Color.white, GetElementBaseColor(), 0.3f + 0.45f * k);
+        Gradient g = new Gradient();
+        g.SetKeys(
+            new[] { new GradientColorKey(Color.Lerp(Color.white, tint, 0.5f * k), 0f), new GradientColorKey(tint, 1f) },
+            new[] { new GradientAlphaKey(0.65f + 0.3f * k, 0f), new GradientAlphaKey(0f, 1f) });
+        swingTrail.colorGradient = g;
     }
 
     // 1個の弾を迎撃する処理（分配後のダメージを使う）。★ 2026-11-12 消して余った防ぐ力（一撃の単位）を返す
