@@ -139,13 +139,36 @@ public class StatusIconRow : MonoBehaviour
     public RectTransform Rect => (RectTransform)transform;
     public int Count => shown.Count;   // ★ 2026-10-31 出している印の数（専用エリアで、無い時は溝ごと隠す）
 
+    // ★ 2026-11-22 強弱：新しく付いた印だけ、付いた瞬間に大きく・光らせる（0.35 秒）。付いた後は静かに並ぶ
+    readonly List<(RectTransform icon, Image glow, float start)> pops = new List<(RectTransform, Image, float)>();
+    readonly List<StatusKind> before = new List<StatusKind>();
+    const float PopTime = 0.35f;
+
     void Update()
     {
+        for (int i = pops.Count - 1; i >= 0; i--)
+        {
+            var p = pops[i];
+            if (p.icon == null) { pops.RemoveAt(i); continue; }
+            float t = (Time.unscaledTime - p.start) / PopTime;
+            if (t >= 1f)
+            {
+                p.icon.localScale = Vector3.one;
+                if (p.glow != null) Destroy(p.glow.gameObject);
+                pops.RemoveAt(i);
+                continue;
+            }
+            float k = 1f - t;
+            p.icon.localScale = Vector3.one * (1f + 0.6f * k * k);
+            if (p.glow != null) { Color c = p.glow.color; c.a = 0.9f * k; p.glow.color = c; }
+        }
+
         timer -= Time.unscaledDeltaTime;
         if (timer > 0f) return;
         timer = 0.2f;   // 毎フレームは調べない
         StatusIcons.Collect(target != null ? target() : null, now);
         if (Same()) return;
+        before.Clear(); before.AddRange(shown);
         shown.Clear(); shown.AddRange(now);
         Rebuild();
     }
@@ -161,14 +184,29 @@ public class StatusIconRow : MonoBehaviour
     {
         foreach (GameObject g in icons) if (g != null) Destroy(g);
         icons.Clear();
+        pops.Clear();
         int n = shown.Count;
         float total = n * size + Mathf.Max(0, n - 1) * gap;
         for (int i = 0; i < n; i++)
         {
             StatusKind k = shown[i];
             float x = alignLeft ? i * (size + gap) + size * 0.5f : -total * 0.5f + i * (size + gap) + size * 0.5f;
-            icons.Add(MakeIcon(k, x));
+            GameObject icon = MakeIcon(k, x);
+            icons.Add(icon);
+            if (!before.Contains(k)) AddPop(icon, k);
         }
+    }
+
+    void AddPop(GameObject icon, StatusKind k)
+    {
+        RectTransform r = (RectTransform)icon.transform;
+        Image glow = UIArt.Icon(r, GeneratedSprites.RadialGlow, "PopGlow");
+        glow.raycastTarget = false; glow.preserveAspect = false;
+        // よい効果＝金、悪い効果＝赤（強調の色の決まり）
+        glow.color = StatusIcons.IsBad(k) ? new Color(1f, 0.3f, 0.25f, 0.9f) : new Color(1f, 0.85f, 0.4f, 0.9f);
+        UITheme.Stretch(glow.rectTransform, -size * 0.45f, -size * 0.45f, -size * 0.45f, -size * 0.45f);
+        r.SetAsLastSibling();   // 大きくなる間、となりの印の上に出す
+        pops.Add((r, glow, Time.unscaledTime));
     }
 
     GameObject MakeIcon(StatusKind k, float x)

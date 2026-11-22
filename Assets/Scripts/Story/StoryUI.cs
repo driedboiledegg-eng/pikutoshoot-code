@@ -31,7 +31,8 @@ public class StoryUI : MonoBehaviour
     const float LogBackPadding = 24f;
 
     const int MaxLogLines = 4;
-    const float LogLifetime = 3f;
+    const float LogLifetime = 2.4f;   // ★ 2026-11-22 強弱：ログは脇役。小さく・薄く・短く（以前は 30px・3 秒）
+    const float LogFont = 23f, LogLineH = 32f, LogAlpha = 0.72f;
     const float LogMergeTime = 0.8f;   // この時間内に同じ文言が来たら「×n」にまとめる
 
     public RectTransform Root { get; private set; }
@@ -133,12 +134,12 @@ public class StoryUI : MonoBehaviour
         br.anchorMin = br.anchorMax = new Vector2(0f, 1f);
         br.pivot = new Vector2(0f, 1f);
 
-        TextMeshProUGUI text = UITheme.NewText(logRoot, $"＞ {message}", 30f, PerceptionColor,
+        TextMeshProUGUI text = UITheme.NewText(logRoot, $"＞ {message}", LogFont, PerceptionColor,
             TextAlignmentOptions.Left, "LogLine");
         RectTransform rt = text.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot = new Vector2(0f, 1f);
-        rt.sizeDelta = new Vector2(760f, 42f);
+        rt.sizeDelta = new Vector2(760f, LogLineH);
 
         LogLine line = new LogLine { text = text, back = back, message = message, count = 1, time = Time.unscaledTime };
         FitLogBack(line);
@@ -154,7 +155,7 @@ public class StoryUI : MonoBehaviour
     void FitLogBack(LogLine line)
     {
         float width = Mathf.Min(line.text.GetPreferredValues(line.text.text).x, 760f);
-        line.back.rectTransform.sizeDelta = new Vector2(width + LogBackPadding, 40f);
+        line.back.rectTransform.sizeDelta = new Vector2(width + LogBackPadding, LogLineH - 2f);
     }
 
     static void DestroyLogLine(LogLine line)
@@ -223,14 +224,14 @@ public class StoryUI : MonoBehaviour
             float fadeIn = Mathf.Clamp01(age / 0.15f);
             float fadeOut = 1f - Mathf.Clamp01((age - (LogLifetime - 0.6f)) / 0.6f);
             Color c = PerceptionColor;
-            c.a = fadeIn * fadeOut;
+            c.a = fadeIn * fadeOut * LogAlpha;
             line.text.color = c;
-            line.back.color = new Color(TextBackColor.r, TextBackColor.g, TextBackColor.b, TextBackColor.a * c.a);
+            line.back.color = new Color(TextBackColor.r, TextBackColor.g, TextBackColor.b, TextBackColor.a * c.a * 0.7f);
         }
         for (int i = 0; i < logLines.Count; i++)
         {
-            logLines[i].text.rectTransform.anchoredPosition = new Vector2(0f, -i * 42f);
-            logLines[i].back.rectTransform.anchoredPosition = new Vector2(-LogBackPadding / 2f, -i * 42f);
+            logLines[i].text.rectTransform.anchoredPosition = new Vector2(0f, -i * (LogLineH + 2f));
+            logLines[i].back.rectTransform.anchoredPosition = new Vector2(-LogBackPadding / 2f, -i * (LogLineH + 2f));
         }
 
         // 囁き：ゆっくり現れて、少し留まり、ゆっくり消える

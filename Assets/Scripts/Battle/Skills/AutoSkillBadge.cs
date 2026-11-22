@@ -279,7 +279,18 @@ public class AutoSkillBadge : MonoBehaviour
         if (cdText != null)
         {
             cdText.gameObject.SetActive(ratio > 0f);
-            if (ratio > 0f) cdText.text = (ratio * shownSkill.cooldown).ToString("F1");
+            if (ratio > 0f)
+            {
+                // ★ 2026-11-22 強弱：ふだんは整数の秒を小さく・薄く（小数が動き続けて目を引いていた）。
+                //   明るく大きくするのは変化の時だけ＝発動した直後と、もうすぐ戻る残り 1 秒
+                float left = ratio * shownSkill.cooldown;
+                bool soon = left <= 1f;
+                string want = soon ? left.ToString("F1") : Mathf.CeilToInt(left).ToString();
+                if (cdText.text != want) cdText.text = want;
+                float bright = Mathf.Max(soon ? 1f : 0f, pulse);
+                cdText.fontSizeMax = Mathf.Lerp(30f, 46f, bright);
+                cdText.color = Color.Lerp(new Color(0.78f, 0.76f, 0.72f, 0.6f), Color.white, bright);
+            }
         }
         if (icon != null && !skill.AutoOff)
         {
