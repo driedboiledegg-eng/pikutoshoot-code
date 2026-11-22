@@ -547,7 +547,7 @@ public class ResultManager : MonoBehaviour
         {
             StageData next = NextStage(stage);
             s.nextStage = next;
-            if (next != null) s.onNext = () => LeaveToHome(ResultReturn.Kind.StageDetail, next);   // 【仮】次のステージの詳細を開く
+            if (next != null) s.onNext = () => LeaveToHome(ResultReturn.Kind.StageDetail, next);   // 次のステージの詳細を開く（2026-11-22 正式に決定）
         }
         else
         {

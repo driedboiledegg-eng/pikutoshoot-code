@@ -64,7 +64,7 @@ public class HomeSceneManager : MonoBehaviour
 }
 
     // ★ 2026-11-19 結果の画面のボタンから来た時の行き先（ResultReturn）：
-    //   負けた画面の「装備」→ ビルドの画面（「もう一度」で同じステージへ）／「強化」→ 強化のタブ／勝った画面の「次へ」→ 次のステージの詳細【仮】
+    //   負けた画面の「装備」→ ビルドの画面（「もう一度」で同じステージへ）／「強化」→ 強化のタブ／勝った画面の「次へ」→ 次のステージの詳細（2026-11-22 開発者の決定で正式に）
     IEnumerator AfterResult()
     {
         if (!ResultReturn.Take(out ResultReturn.Kind kind, out StageData stage)) yield break;
