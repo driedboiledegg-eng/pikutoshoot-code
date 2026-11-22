@@ -21,7 +21,7 @@ public class NewItemMark : MonoBehaviour
         UITheme.Stretch(m.glow.rectTransform, -16f, -16f, -16f, -16f);
         m.glow.transform.SetAsFirstSibling();
 
-        m.star = Star(rt, new Vector2(0f, 1f), new Vector2(14f, -14f), 46f);
+        m.star = Star(rt, new Vector2(0f, 1f), new Vector2(12f, -50f), 46f);   // 左上の角は「+n%」の札が使うので、その下
         m.star2 = Star(rt, new Vector2(1f, 0f), new Vector2(-16f, 30f), 28f);
         m.seed = Random.value * 10f;
         m.Tick();
