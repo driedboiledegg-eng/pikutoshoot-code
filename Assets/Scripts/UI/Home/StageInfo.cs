@@ -126,6 +126,40 @@ public static class StageInfo
                 if (p != null && p.weapon != null && !weapons.Contains(p.weapon)) weapons.Add(p.weapon);
     }
 
+    // ★ 2026-11-22：奪い損ねて上がっている確率（StealPity の上乗せ。0〜0.3）。手に入る物ごと。上がっていない物は入らない
+    //   見せるだけ（数え方は EnemyController と同じ名前：武器は敵が持つ武器のデータ名、スキル・アクセサリはその物の名前）
+    public static Dictionary<Object, float> PityBonuses(StageData stage)
+    {
+        var map = new Dictionary<Object, float>();
+        if (stage == null || stage.waves == null) return map;
+        void Put(Object item, string key)
+        {
+            float b = StealPity.Bonus(key);
+            if (b <= 0f) return;
+            if (!map.TryGetValue(item, out float old) || b > old) map[item] = b;
+        }
+        foreach (WaveData wave in stage.waves)
+        {
+            if (wave == null || wave.enemyEntries == null) continue;
+            foreach (EnemySpawnEntry e in wave.enemyEntries)
+            {
+                if (e == null || e.enemyPrefab == null) continue;
+                GameObject prefab = e.enemyPrefab;
+                foreach (EnemyWeapon w in prefab.GetComponentsInChildren<EnemyWeapon>(true))
+                    if (w.weaponData != null && w.weaponData.stealResult != null) Put(w.weaponData.stealResult, w.weaponData.name);
+                foreach (EnemyMeleeWeapon w in prefab.GetComponentsInChildren<EnemyMeleeWeapon>(true))
+                    if (w.weaponData != null && w.weaponData.stealResult != null) Put(w.weaponData.stealResult, w.weaponData.name);
+                EnemySkillController sc = prefab.GetComponent<EnemySkillController>();
+                if (sc != null && sc.skillSlots != null)
+                    foreach (EnemySkillSlot slot in sc.skillSlots)
+                        if (slot != null && slot.skillData != null && slot.stealChance > 0f) Put(slot.skillData, slot.skillData.name);
+                EnemyController ec = prefab.GetComponent<EnemyController>();
+                if (ec != null && ec.heldAccessory != null && ec.accessoryStealChance > 0f) Put(ec.heldAccessory, ec.heldAccessory.name);
+            }
+        }
+        return map;
+    }
+
     public static string ThreatLabel(EncyclopediaDatabase.EnemyEntry e)
     {
         if (e == null) return "";

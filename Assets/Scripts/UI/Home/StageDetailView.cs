@@ -126,14 +126,14 @@ public class StageDetailView : MonoBehaviour
         ApplyContractArt(root, challenge, close);
 
         // ★ 2026-10-29：敵・手に入る物が多い時に枠からはみ出ていたので、枠の中でスクロールできるようにする
-        enemyScroll = Scrollify(enemyGrid);
-        dropScroll = Scrollify(dropGrid);
+        enemyScroll = Scrollify(enemyGrid, false);
+        dropScroll = Scrollify(dropGrid, contractLayout);   // 書類の並びでは、手に入る物は横に 1 列
     }
 
     ScrollRect enemyScroll, dropScroll;
 
     // 一覧（Grid）を、同じ場所・大きさのスクロールの枠に入れる。一覧は中身の高さに合わせて伸びる
-    static ScrollRect Scrollify(RectTransform grid)
+    static ScrollRect Scrollify(RectTransform grid, bool sideways)
     {
         if (grid == null) return null;
         RectTransform view = UITheme.NewRect(grid.name + "Scroll", grid.parent);
@@ -145,14 +145,23 @@ public class StageDetailView : MonoBehaviour
         view.gameObject.AddComponent<RectMask2D>();
 
         grid.SetParent(view, false);
-        grid.anchorMin = new Vector2(0f, 1f); grid.anchorMax = new Vector2(1f, 1f); grid.pivot = new Vector2(0.5f, 1f);
-        grid.anchoredPosition = Vector2.zero; grid.sizeDelta = Vector2.zero;
         ContentSizeFitter fit = grid.gameObject.AddComponent<ContentSizeFitter>();
-        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        if (sideways)
+        {
+            grid.anchorMin = new Vector2(0f, 0f); grid.anchorMax = new Vector2(0f, 1f); grid.pivot = new Vector2(0f, 0.5f);
+            grid.anchoredPosition = Vector2.zero; grid.sizeDelta = Vector2.zero;
+            fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        }
+        else
+        {
+            grid.anchorMin = new Vector2(0f, 1f); grid.anchorMax = new Vector2(1f, 1f); grid.pivot = new Vector2(0.5f, 1f);
+            grid.anchoredPosition = Vector2.zero; grid.sizeDelta = Vector2.zero;
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        }
 
         ScrollRect sr = view.gameObject.AddComponent<ScrollRect>();
         sr.viewport = view; sr.content = grid;
-        sr.horizontal = false; sr.vertical = true;
+        sr.horizontal = sideways; sr.vertical = !sideways;
         sr.movementType = ScrollRect.MovementType.Clamped;
         sr.scrollSensitivity = 30f;
         return sr;
@@ -166,11 +175,16 @@ public class StageDetailView : MonoBehaviour
     //   ・閉じるボタンは紙の右上の角に大きく（暗い丸の上に×）
     Button enemyTab, dropTab;
     Image enemyBack, dropBack;
+    bool contractLayout;                 // 書類の絵の並び（2026-11-22：手に入る物を上に大きく、敵は下。タブはやめた）
+    TextMeshProUGUI dropCountText;       // 「持っている数／全部」
+    static readonly Color Ink = new Color(0.27f, 0.16f, 0.08f);
+    static readonly Color Gold = new Color(1f, 0.82f, 0.3f);
 
     void ApplyContractArt(RectTransform root, Button challenge, Button close)
     {
         Sprite sheet = UIArt.Get("Docs/contract_sheet");
         if (sheet == null) return;
+        contractLayout = true;
         Image bg = root.GetComponent<Image>();
         if (bg != null) { bg.sprite = sheet; bg.type = Image.Type.Simple; bg.color = Color.white; bg.preserveAspect = false; }
 
@@ -216,33 +230,50 @@ public class StageDetailView : MonoBehaviour
 
         // 絵：枠なしで大きく（帯の下から）
         stageFrame.sprite = null; stageFrame.color = new Color(1f, 1f, 1f, 0f);
-        UITheme.PlaceTopStretch(stageFrame.rectTransform, side - 20f, 150f, 480f);
+        UITheme.PlaceTopStretch(stageFrame.rectTransform, side - 20f, 150f, 318f);
         stageImage.preserveAspect = true;
         UITheme.Inset(stageImage.rectTransform, 0f, 0f, 0f, 0f);
         if (ribbonImg != null) ribbonImg.transform.SetAsLastSibling();   // 帯は絵の上の端に重ねる
         titleText.transform.SetAsLastSibling();
 
-        UITheme.PlaceTopStretch(descriptionText.rectTransform, side + 10f, 636f, 60f);
-        descriptionText.fontSizeMax = 27f; descriptionText.fontSizeMin = 20f;
+        // ★ 2026-11-22：手に入る物を、依頼の文より上・大きく（絵のすぐ下に横 1 列。持っていない物から並ぶ）
+        //   上から：絵 150〜468 ／ 見出し 474 ／ 手に入る物 518〜718 ／ 依頼の文 722 ／ 見出し 772 ／ 敵 812〜1072
+        StyleHeader(dropHeader, side, 474f, 34f);
+        dropCountText = UITheme.NewText(root, "", 30f, Ink, TextAlignmentOptions.Right, "DropCount");
+        dropCountText.fontStyle = FontStyles.Bold;
+        UITheme.PlaceTopRight(dropCountText.rectTransform, side + 12f, 474f, 220f, 42f);
+        dropBack = PlaceGrid(root, dropGrid, "DropGridBack", 518f, 200f, side, new Vector2(164f, 164f), 1);
+        GridLayoutGroup dg = dropGrid.GetComponent<GridLayoutGroup>();
+        if (dg != null)
+        {
+            dg.constraint = GridLayoutGroup.Constraint.FixedRowCount; dg.constraintCount = 1;
+            dg.childAlignment = TextAnchor.MiddleLeft;
+            dg.padding = new RectOffset(18, 18, 18, 18); dg.spacing = new Vector2(12f, 0f);
+        }
+
+        UITheme.PlaceTopStretch(descriptionText.rectTransform, side + 10f, 722f, 46f);
+        descriptionText.fontSizeMax = 22f; descriptionText.fontSizeMin = 15f;
         descriptionText.alignment = TextAlignmentOptions.Center;
-        descriptionText.color = new Color(0.27f, 0.16f, 0.08f);
+        descriptionText.color = new Color(Ink.r, Ink.g, Ink.b, 0.85f);
 
-        // タブ
-        enemyHeader.gameObject.SetActive(false);
-        dropHeader.gameObject.SetActive(false);
-        enemyTab = NewTab(root, "EnemyTab", side, 0);
-        dropTab = NewTab(root, "DropTab", side, 1);
-
-        // 一覧（同じ場所に重ねる）
+        StyleHeader(enemyHeader, side, 772f, 28f);
         // 敵の札は横長（縦横 2.7）なので2列
-        enemyBack = PlaceGrid(root, enemyGrid, "EnemyGridBack", 764f, 310f, side, new Vector2(352f, 130f), 2);
-        dropBack = PlaceGrid(root, dropGrid, "DropGridBack", 764f, 310f, side, new Vector2(132f, 132f), 5);
+        enemyBack = PlaceGrid(root, enemyGrid, "EnemyGridBack", 812f, 260f, side, new Vector2(352f, 130f), 2);
 
         if (challenge != null)
         {
             UITheme.PlaceBottomStretch((RectTransform)challenge.transform, 230f, -118f, 104f);
             challenge.transform.SetAsLastSibling();
         }
+    }
+
+    static void StyleHeader(TextMeshProUGUI t, float side, float y, float size)
+    {
+        if (t == null) return;
+        t.gameObject.SetActive(true);
+        t.fontSize = size; t.fontStyle = FontStyles.Bold; t.color = Ink;
+        t.alignment = TextAlignmentOptions.Left;
+        UITheme.PlaceTopLeft(t.rectTransform, side + 12f, y, 480f, 42f);
     }
 
     Button NewTab(RectTransform root, string name, float side, int index)
@@ -376,7 +407,7 @@ public class StageDetailView : MonoBehaviour
             out List<int> counts);
 
         if (enemyHeader != null)
-            enemyHeader.text = $"出現する敵　{enemies.Count}種";
+            enemyHeader.text = contractLayout ? $"出現する敵　{enemies.Count}" : $"出現する敵　{enemies.Count}種";
 
         for (int i = 0; i < enemies.Count; i++)
         {
@@ -392,8 +423,14 @@ public class StageDetailView : MonoBehaviour
 
         int dropCount = BuildDropList(stage);
         if (dropHeader != null)
-            dropHeader.text = dropCount > 0
+            dropHeader.text = contractLayout ? "手に入るもの" : dropCount > 0
                 ? $"手に入るもの　{dropCount}種" : "手に入るもの";
+        if (dropCountText != null)
+        {
+            // 持っている数／全部。そろったら金色
+            dropCountText.text = dropCount > 0 ? $"{ownedCount}/{dropCount}" : "";
+            dropCountText.color = ownedCount >= dropCount ? new Color(0.72f, 0.5f, 0.05f) : Ink;
+        }
 
         if (dropCount == 0)
             spawned.Add(CreateEmptyNote(dropGrid, "手に入る物はない"));
@@ -404,7 +441,7 @@ public class StageDetailView : MonoBehaviour
         SelectTab(0);
         // 開くたびに一番上から
         if (enemyScroll != null) enemyScroll.verticalNormalizedPosition = 1f;
-        if (dropScroll != null) dropScroll.verticalNormalizedPosition = 1f;
+        if (dropScroll != null) { dropScroll.verticalNormalizedPosition = 1f; dropScroll.horizontalNormalizedPosition = 0f; }
         enemyGrid.anchoredPosition = Vector2.zero; dropGrid.anchoredPosition = Vector2.zero;
     }
 
@@ -492,79 +529,77 @@ public class StageDetailView : MonoBehaviour
     //   ・敵のスキルを倒して奪う（奪える確率がある物）
     //   ・確率で落とす物（dropItems / dropSkills）
     //   ・ステージに落ちている武器（weaponPickups）
+    int ownedCount;
+
     int BuildDropList(StageData stage)
     {
-        List<WeaponData> weapons = new List<WeaponData>();
-        List<SkillData> skills = new List<SkillData>();
-        List<AccessoryData> accessories = new List<AccessoryData>();   // ★ 2026-11-01 敵が身に付けているアクセサリ
-        if (stage != null && stage.waves != null)
-            foreach (WaveData wave in stage.waves)
-            {
-                if (wave == null || wave.enemyEntries == null) continue;
-                foreach (EnemySpawnEntry e in wave.enemyEntries)
-                {
-                    if (e == null || e.enemyPrefab == null) continue;
-                    GameObject prefab = e.enemyPrefab;
-                    foreach (EnemyWeapon w in prefab.GetComponentsInChildren<EnemyWeapon>(true))
-                        if (w.weaponData != null && w.weaponData.stealResult != null && !weapons.Contains(w.weaponData.stealResult)) weapons.Add(w.weaponData.stealResult);
-                    foreach (EnemyMeleeWeapon w in prefab.GetComponentsInChildren<EnemyMeleeWeapon>(true))
-                        if (w.weaponData != null && w.weaponData.stealResult != null && !weapons.Contains(w.weaponData.stealResult)) weapons.Add(w.weaponData.stealResult);
-                    EnemySkillController sc = prefab.GetComponent<EnemySkillController>();
-                    if (sc != null && sc.skillSlots != null)
-                        foreach (EnemySkillSlot slot in sc.skillSlots)
-                            if (slot != null && slot.skillData != null && slot.stealChance > 0f && !skills.Contains(slot.skillData)) skills.Add(slot.skillData);
-                    EnemyController ec = prefab.GetComponent<EnemyController>();
-                    if (ec != null)
-                    {
-                        foreach (WeaponData w in ec.dropItems) if (w != null && !weapons.Contains(w)) weapons.Add(w);
-                        foreach (SkillData sk in ec.dropSkills) if (sk != null && !skills.Contains(sk)) skills.Add(sk);
-                        if (ec.heldAccessory != null && ec.accessoryStealChance > 0f && !accessories.Contains(ec.heldAccessory)) accessories.Add(ec.heldAccessory);
-                    }
-                }
-            }
-        if (stage != null && stage.weaponPickups != null)
-            foreach (StageWeaponPickup p in stage.weaponPickups)
-                if (p != null && p.weapon != null && !weapons.Contains(p.weapon)) weapons.Add(p.weapon);
+        StageInfo.Drops(stage, out List<WeaponData> weapons, out List<SkillData> skills, out List<AccessoryData> accessories);
+        Dictionary<Object, float> pity = StageInfo.PityBonuses(stage);   // 奪い損ねて上がっている確率
 
+        // ★ 2026-11-22：持っていない物を先に並べる（同じ中では 武器 → スキル → アクセサリ の順のまま）
+        var list = new List<(bool owned, System.Func<GameObject> make, Object item)>();
         foreach (WeaponData w in weapons)
         {
-            bool known = EncyclopediaDatabase.IsKnown(
-                EncyclopediaDatabase.GetWeapon(w));
-            GameObject card = CreateDropCard(
-                known ? w.weaponName : "？",
-                known ? w.iconSprite : null,
-                (int)w.rarity, "武器", known);
-            AddTip(card, () => ItemTips.Weapon(w, known));   // ★ 長押しで中身
-            if (ItemTips.IsOwned(w)) AddOwnedMark(card);      // ★ 2026-11-01 持っている物に印
-            spawned.Add(card);
+            WeaponData d = w;
+            list.Add((ItemTips.IsOwned(d), () =>
+            {
+                bool known = EncyclopediaDatabase.IsKnown(EncyclopediaDatabase.GetWeapon(d));
+                GameObject card = CreateDropCard(known ? d.weaponName : "？", known ? d.iconSprite : null, (int)d.rarity, "武器", known);
+                AddTip(card, () => ItemTips.Weapon(d, known));   // ★ 長押しで中身
+                return card;
+            }, d));
         }
-
-        foreach (SkillData s in skills)
+        foreach (SkillData sk in skills)
         {
-            bool known = EncyclopediaDatabase.IsKnown(
-                EncyclopediaDatabase.GetSkill(s));
-            GameObject card = CreateDropCard(
-                known ? s.skillName : "？",
-                known ? s.iconSprite : null,
-                s.rarity, "スキル", known);
-            AddTip(card, () => ItemTips.Skill(s, known));   // ★ 長押しで中身
-            if (ItemTips.IsOwned(s)) AddOwnedMark(card);
-            spawned.Add(card);
+            SkillData d = sk;
+            list.Add((ItemTips.IsOwned(d), () =>
+            {
+                bool known = EncyclopediaDatabase.IsKnown(EncyclopediaDatabase.GetSkill(d));
+                GameObject card = CreateDropCard(known ? d.skillName : "？", known ? d.iconSprite : null, d.rarity, "スキル", known);
+                AddTip(card, () => ItemTips.Skill(d, known));
+                return card;
+            }, d));
         }
-
-        foreach (AccessoryData a in accessories)
+        foreach (AccessoryData ac in accessories)
         {
-            bool known = ItemTips.IsOwned(a);   // アクセサリは図鑑が無いので、持っていれば見せる
-            GameObject card = CreateDropCard(
-                known ? a.accessoryName : "？",
-                known ? a.iconSprite : null,
-                a.rarity, "アクセサリ", known);
-            AddTip(card, () => ItemTips.Accessory(a, known));
-            if (known) AddOwnedMark(card);
-            spawned.Add(card);
+            AccessoryData d = ac;
+            bool known = ItemTips.IsOwned(d);   // アクセサリは図鑑が無いので、持っていれば見せる
+            list.Add((known, () =>
+            {
+                GameObject card = CreateDropCard(known ? d.accessoryName : "？", known ? d.iconSprite : null, d.rarity, "アクセサリ", known);
+                AddTip(card, () => ItemTips.Accessory(d, known));
+                return card;
+            }, d));
         }
 
-        return weapons.Count + skills.Count + accessories.Count;
+        ownedCount = 0;
+        for (int pass = 0; pass < 2; pass++)
+            foreach (var x in list)
+            {
+                if (x.owned != (pass == 1)) continue;
+                GameObject card = x.make();
+                if (x.owned) { ownedCount++; AddOwnedMark(card); }   // ★ 2026-11-01 持っている物に印
+                else if (contractLayout) NewItemMark.Attach(card);    // ★ 2026-11-22 持っていない物：金の光ときらめき
+                if (pity.TryGetValue(x.item, out float bonus)) AddPityMark(card, bonus);
+                spawned.Add(card);
+            }
+        return list.Count;
+    }
+
+    // ★ 2026-11-22 奪い損ねて上がっている確率（+2% ずつ、最大 +30%）を、札の左下に小さく
+    static void AddPityMark(GameObject card, float bonus)
+    {
+        if (card == null || bonus <= 0f) return;
+        Image pill = UITheme.NewPill(card.transform, $"+{Mathf.RoundToInt(bonus * 100f)}%", new Color(0.16f, 0.09f, 0.05f, 0.94f), Gold, 20f);
+        foreach (Graphic g in pill.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+        TextMeshProUGUI t = pill.GetComponentInChildren<TextMeshProUGUI>();
+        if (t != null) t.fontStyle = FontStyles.Bold;
+        RectTransform p = pill.rectTransform;
+        p.anchorMin = p.anchorMax = new Vector2(0f, 1f);
+        p.pivot = new Vector2(0f, 1f);
+        p.anchoredPosition = new Vector2(-2f, 4f);
+        p.sizeDelta = new Vector2(70f, 30f);
+        pill.transform.SetAsLastSibling();
     }
 
     // ★ 2026-11-01 持っている物の印（カードの右上の緑の札。カードも少し暗くする）
@@ -572,6 +607,8 @@ public class StageDetailView : MonoBehaviour
     {
         if (card == null) return;
         RectTransform rt = (RectTransform)card.transform;
+        Transform frame = rt.Find("Frame");   // 持っている物は札を少し沈める（持っていない物を目立たせる）
+        if (frame != null) { CanvasGroup cg = frame.gameObject.AddComponent<CanvasGroup>(); cg.alpha = 0.55f; }
         Image pill = UITheme.NewPill(rt, "所持", new Color(0.18f, 0.55f, 0.24f), Color.white, 18f);
         pill.raycastTarget = false;
         foreach (UnityEngine.UI.Graphic g in pill.GetComponentsInChildren<UnityEngine.UI.Graphic>()) g.raycastTarget = false;

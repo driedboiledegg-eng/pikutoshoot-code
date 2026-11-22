@@ -128,10 +128,13 @@ public static class ResultParts
     static int LootRow(RectTransform row, StageData stage, float size, int max, bool center)
     {
         StageInfo.Drops(stage, out List<WeaponData> weapons, out List<SkillData> skills, out List<AccessoryData> accessories);
-        var cells = new List<(Sprite icon, bool circle, bool owned)>();
-        foreach (WeaponData w in weapons) cells.Add((w.iconSprite != null ? w.iconSprite : w.weaponSprite, false, ItemTips.IsOwned(w)));
-        foreach (SkillData s in skills) cells.Add((s.iconSprite, true, ItemTips.IsOwned(s)));
-        foreach (AccessoryData a in accessories) cells.Add((a.iconSprite, false, ItemTips.IsOwned(a)));
+        // ★ 2026-11-22：奪い損ねて上がっている確率（+n%）を、印の下の端に小さく
+        Dictionary<Object, float> pity = StageInfo.PityBonuses(stage);
+        float P(Object o) => pity.TryGetValue(o, out float v) ? v : 0f;
+        var cells = new List<(Sprite icon, bool circle, bool owned, float pity)>();
+        foreach (WeaponData w in weapons) cells.Add((w.iconSprite != null ? w.iconSprite : w.weaponSprite, false, ItemTips.IsOwned(w), P(w)));
+        foreach (SkillData s in skills) cells.Add((s.iconSprite, true, ItemTips.IsOwned(s), P(s)));
+        foreach (AccessoryData a in accessories) cells.Add((a.iconSprite, false, ItemTips.IsOwned(a), P(a)));
         int n = Mathf.Min(max, cells.Count);
         const float gap = 10f;
         float total = n * size + Mathf.Max(0, n - 1) * gap;
@@ -152,6 +155,15 @@ public static class ResultParts
                 rt.anchoredPosition = new Vector2(-(n - 1 - i) * (size + gap), 0f);
             }
             rt.sizeDelta = new Vector2(size, size);
+            if (cells[i].pity > 0f)
+            {
+                TextMeshProUGUI pt = Label(rt, $"+{Mathf.RoundToInt(cells[i].pity * 100f)}%", size * 0.3f, new Color(1f, 0.82f, 0.3f), TextAlignmentOptions.Center, "Pity");
+                pt.fontStyle = FontStyles.Bold;
+                TextOutline.Set(pt, 0.3f, new Color32(30, 16, 8, 255));
+                RectTransform tr = pt.rectTransform;
+                tr.anchorMin = new Vector2(0f, 0f); tr.anchorMax = new Vector2(1f, 0f); tr.pivot = new Vector2(0.5f, 0.5f);
+                tr.anchoredPosition = new Vector2(0f, 2f); tr.sizeDelta = new Vector2(20f, size * 0.36f);
+            }
         }
         return n;
     }
