@@ -360,10 +360,10 @@ public class ResultManager : MonoBehaviour
         firstClearNow = firstClear;
         int chaptersBefore = StoryProgress.ClearedChapters;
         StageProgress.MarkCleared(currentStage);
-        // ★ 2026-11-15 章をクリアした時：結果の画面に知らせ（以前はホームの説明カード。強化そのものは ChapterClearBonus）
+        // ★ 2026-11-15 章をクリアした時：結果の画面に上乗せを見せる（以前はホームの説明カード。強化そのものは ChapterClearBonus）
         int chaptersNow = StoryProgress.ClearedChapters;
         if (firstClear && chaptersNow > chaptersBefore && !StorySettings.Instance.debugOverride)
-            StoryUI.Notice($"{chaptersNow}章 突破：能力上昇", 0.8f, 3.6f);
+            ChapterBonusReveal.Show(chaptersNow, chaptersNow - chaptersBefore, 0.8f);   // ★ 2026-11-22 1 つずつ足される演出（以前は 1 行の知らせ）
 
         // ★ 0章のステージをクリア（最後のステージなら0章を終えた）
         if (Chapter0.Contains(currentStage)) Chapter0.OnStageCleared(currentStage);
