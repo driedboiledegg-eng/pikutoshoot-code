@@ -5,33 +5,34 @@ using UnityEngine.UI;
 //   案内はここだけを見ればよい。2026-11-14 試作の新しいホーム（Home2）は消したので、古いシーンの部品だけ
 public static class HomeUI
 {
-    static HomeExpeditionView OldView => Object.FindObjectOfType<HomeExpeditionView>();
+    static HomeMenuView View => Object.FindObjectOfType<HomeMenuView>(true);
     static EquipmentPanelUI OldEquip => Object.FindObjectOfType<EquipmentPanelUI>(true);
     static StageSelectManager OldSelect => Object.FindObjectOfType<StageSelectManager>();
     static DeathShopPanelUI OldReaper => Object.FindObjectOfType<DeathShopPanelUI>(true);
 
-    // 討伐タブ
-    public static Button DepartButton => OldView?.DepartButton;
-    public static Button ChangeEquipButton => OldView?.ChangeEquipButton;
-    // 「出発」がステージ選択を開く
-    public static Button StageButton => OldView?.DepartButton;
-    public static RectTransform EquippedArea => OldView?.transform.Find("QuickEquipArea") as RectTransform;
+    // ★ 2026-11-25 新しいホーム（HomeMenuView）：マップ・装備・店・図鑑のボタン
+    //   0 章の案内は、マップのボタンを「出発」に使う（DepartButton）
+    public static Button DepartButton => View?.MapButton;
+    public static Button ChangeEquipButton => View?.EquipButton;
+    public static Button StageButton => View?.MapButton;
 
-    // ★ 2026-11-15 討伐タブの所持品（クイック装備。札を 1 回押すと付け外し）。案内はここの札を指す
-    static QuickEquipUI Quick => OldView != null ? OldView.GetComponentInChildren<QuickEquipUI>(true) : null;
-    public static bool QuickOnSkillTab => Quick != null && Quick.CurrentTab == QuickEquipUI.QuickEquipTab.Skill;
-    public static void QuickShowWeapons() { QuickEquipUI q = Quick; if (q != null) q.OnWeaponTabButton(); }
-    public static RectTransform QuickSkillTabButton => EquippedArea != null ? EquippedArea.Find("SkillTabButton") as RectTransform : null;
-    // その持ち物の札（見えている分だけ作られるので、無い時は null）
-    public static RectTransform FindQuickCard(System.Func<object, bool> match)
+    // 前の下の帯のタブの名前で、今の入口のボタンを返す（案内用）
+    //   強化は装備の画面の中（「鍛える」）。装備の画面が開いていなければ、まず装備のボタン
+    public static RectTransform NavButton(string name)
     {
-        QuickEquipUI q = Quick;
-        if (q == null) return null;
-        foreach (QuickEquipItemUI card in q.GetComponentsInChildren<QuickEquipItemUI>())
-            if (card.Item != null && match(card.Item)) return (RectTransform)card.transform;
-        foreach (SkillEquipItemUI card in q.GetComponentsInChildren<SkillEquipItemUI>())
-            if (card.SkillItem != null && match(card.SkillItem)) return (RectTransform)card.transform;
-        return null;
+        HomeMenuView v = View;
+        if (v == null) return null;
+        Button b = null;
+        switch (name)
+        {
+            case "ShopButton": b = v.ShopButton; break;
+            case "EncyclopediaButton": b = v.CodexButton; break;
+            case "ExpeditionButton": b = v.MapButton; break;
+            case "StrengthenButton":
+                b = EquipOpen && BuildScreen.Current != null ? BuildScreen.Current.StrengthenButton : v.EquipButton;
+                break;
+        }
+        return b != null && b.gameObject.activeInHierarchy ? (RectTransform)b.transform : null;
     }
 
     // 討伐依頼（ステージ選択）

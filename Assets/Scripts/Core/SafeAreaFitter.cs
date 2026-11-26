@@ -27,6 +27,17 @@ public class SafeAreaFitter : MonoBehaviour
         f.Apply();
     }
 
+    // ★ 2026-11-25 下の帯を出さない画面（ホーム）：帯を消して、中身を下まで広げる
+    bool navHidden;
+    public static void SetNavHidden(Canvas canvas, bool hidden)
+    {
+        SafeAreaFitter f = canvas != null ? canvas.GetComponent<SafeAreaFitter>() : null;
+        if (f == null) return;
+        f.navHidden = hidden;
+        if (f.bottomNav != null) f.bottomNav.gameObject.SetActive(!hidden);
+        f.Apply();
+    }
+
     void LateUpdate()
     {
         float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
@@ -51,7 +62,7 @@ public class SafeAreaFitter : MonoBehaviour
         if (main != null)
         {
             main.offsetMax = mainMax - new Vector2(0f, top);
-            main.offsetMin = mainMin + new Vector2(0f, bottom);
+            main.offsetMin = (navHidden ? new Vector2(mainMin.x, 0f) : mainMin) + new Vector2(0f, bottom);
         }
     }
 }

@@ -47,12 +47,14 @@ public class Chapter2HomeTutorial : MonoBehaviour
         HomeSceneManager home = HomeSceneManager.Instance;
         InventoryManager inv = InventoryManager.Instance;
         if (home == null || inv == null || w == null || home.CurrentTab != HomeTab.Expedition) { Destroy(gameObject); yield break; }
-        HomeUI.QuickShowWeapons();
-        yield return null;
+        // ★ 2026-11-25 クイック装備を無くしたので、装備のボタン → 装備の画面の行を指す（押さなくてもよい）
         System.Func<bool> equipped = () => inv.WeaponInventory.Exists(i => i.weaponData == w && i.isEquipped);
-        System.Func<RectTransform> card = () => HomeUI.FindQuickCard(o => o is InventoryItem i && i.weaponData == w && !i.isEquipped);
-        yield return HomeTutorial.PointOn("タップ", card,
-            () => equipped() || home == null || home.CurrentTab != HomeTab.Expedition || HomeUI.StagesOpen || HomeUI.QuickOnSkillTab, 8f);
+        System.Func<bool> left = () => home == null || home.CurrentTab != HomeTab.Expedition || HomeUI.StagesOpen;
+        yield return HomeTutorial.PointOn("タップ", () => HomeUI.ChangeEquipButton != null ? (RectTransform)HomeUI.ChangeEquipButton.transform : null,
+            () => equipped() || left() || HomeUI.EquipOpen, 8f);
+        if (HomeUI.EquipOpen && !equipped())
+            yield return HomeTutorial.PointOn("タップ", () => HomeUI.FindEquipRow(o => o is InventoryItem i && i.weaponData == w && !i.isEquipped),
+                () => equipped() || left() || !HomeUI.EquipOpen, 8f);
         Destroy(gameObject);
         Destroy(gameObject);
     }

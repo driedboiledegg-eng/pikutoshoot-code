@@ -39,6 +39,29 @@ public static class AttackPowerCalc
         return total * ChapterClearBonus.AttackMultiplier;   // ★ 章をクリアするごとの強化
     }
 
+    // ★ 2026-11-25 ホームの「攻撃力 +n%」：章クリアと枠のレベルによる上乗せの合計（上乗せが無い時の攻撃力に対する割合）
+    public static float BonusRate()
+    {
+        float raw = PlayerController.LastBasePower;
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv != null)
+        {
+            foreach (AccessoryInventoryItem a in inv.AccessoryInventory)
+            {
+                if (a == null || !a.isEquipped || a.accessoryData == null) continue;
+                AccessoryLevelData lv = a.accessoryData.GetLevelData(a.level);
+                if (lv != null) raw += lv.attackBonus;
+            }
+            foreach (InventoryItem w in inv.WeaponInventory)
+            {
+                if (w == null || !w.isEquipped || w.weaponData == null) continue;
+                WeaponLevelData lv = w.weaponData.GetLevelData(w.level);
+                if (lv != null) raw += lv.attackPower;
+            }
+        }
+        return raw > 0f ? Mathf.Max(0f, Total() / raw - 1f) : ChapterClearBonus.AttackMultiplier - 1f;
+    }
+
     public static bool IsEquipped(InventoryItem item) => item != null && item.isEquipped;
 
     static float WeaponBasePower(InventoryItem item, int level)

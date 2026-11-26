@@ -110,28 +110,7 @@ public class HomeSceneManager : MonoBehaviour
     // 下のタブ：開いていない物は薄く。死神ショップのボタンは、開くまで出さない
     public void RefreshLocks()
     {
-        Transform nav = null;
-        foreach (Canvas c in FindObjectsOfType<Canvas>())
-        {
-            nav = c.transform.Find("BottomNav");
-            if (nav != null) break;
-        }
-        if (nav != null)
-        {
-            (string name, HomeTab tab)[] buttons =
-            {
-                ("ShopButton", HomeTab.Shop), ("AchievementButton", HomeTab.Achievement),
-                ("StrengthenButton", HomeTab.Strengthen), ("EncyclopediaButton", HomeTab.Encyclopedia),
-            };
-            foreach (var (name, tab) in buttons)
-            {
-                Transform t = nav.Find(name);
-                if (t == null) continue;
-                CanvasGroup g = t.GetComponent<CanvasGroup>();
-                if (g == null) g = t.gameObject.AddComponent<CanvasGroup>();
-                g.alpha = IsTabOpen(tab) ? 1f : 0.4f;   // 押すと「〜をクリアすると使える」と出る（SwitchTab）
-            }
-        }
+        // ★ 2026-11-25 下の帯のタブは無くなった。ホームのボタン（店・図鑑）を薄くするのは HomeMenuView
         foreach (Button b in Resources.FindObjectsOfTypeAll<Button>())
             if (b != null && b.name == "DeathShopButton" && b.gameObject.scene.IsValid())
                 b.gameObject.SetActive(FeatureUnlock.IsOpen(FeatureUnlock.Feature.DeathShop));

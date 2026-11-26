@@ -105,39 +105,50 @@ public class HomeTutorial : MonoBehaviour
         if (home != null) home.SwitchTab(HomeTab.Expedition);
         yield return null;
         yield return new WaitForSecondsRealtime(0.5f);
-        HomeUI.QuickShowWeapons();
-        yield return null;
-
         InventoryManager inv = InventoryManager.Instance;
         var swaps = Swaps(stageIndex);
-
-        // 武器：枠が埋まっていれば古い物を外す → 奪った物を付ける（どれも札を 1 回押す）
-        foreach (var (off, on) in swaps)
-        {
-            InventoryItem target = Owned(on);
-            if (target == null || target.isEquipped) continue;   // 持っていない・付け終わった物は飛ばす
-            if (EquippedCount() >= GameManager.WeaponEquipSlots)
-            {
-                InventoryItem old = Owned(off);
-                if (old == null || !old.isEquipped)
-                    old = inv.WeaponInventory.Find(i => i.isEquipped && !swaps.Exists(sw => sw.on == i.weaponData));
-                if (old == null) continue;   // 外せる物が無い
-                InventoryItem o = old;
-                yield return GuideOn(HintTap, () => HomeUI.FindQuickCard(x => ReferenceEquals(x, o)), () => !o.isEquipped || EquippedCount() < GameManager.WeaponEquipSlots);
-            }
-            if (EquippedCount() >= GameManager.WeaponEquipSlots) continue;
-            yield return GuideOn(HintTap, () => HomeUI.FindQuickCard(x => ReferenceEquals(x, target)), () => target.isEquipped);
-        }
-
-        // スキル：スキルのタブ → 幻猪の突進（②の前）／脱兎（③の前）
         SkillInventoryItem skill = SkillToEquip(stageIndex);
-        if (skill != null && !skill.isEquipped
-            && inv.GetTotalEquippedSkillCost() + SkillEngravings.CostOf(skill) <= GameManager.SkillCostLimit)
+        bool skillTodo = skill != null && !skill.isEquipped
+            && inv.GetTotalEquippedSkillCost() + SkillEngravings.CostOf(skill) <= GameManager.SkillCostLimit;
+        bool weaponTodo = swaps.Exists(sw => { InventoryItem i = Owned(sw.on); return i != null && !i.isEquipped; });
+
+        // ★ 2026-11-25 クイック装備を無くしたので、装備の画面で付け替える（装備のボタン → 行 → 詳細の紙のボタン）
+        if (weaponTodo || skillTodo)
         {
-            if (!HomeUI.QuickOnSkillTab)
-                yield return GuideOn(HintTap, () => HomeUI.QuickSkillTabButton, () => HomeUI.QuickOnSkillTab);
-            if (HomeUI.QuickOnSkillTab)
-                yield return GuideOn(HintTap, () => HomeUI.FindQuickCard(x => ReferenceEquals(x, skill)), () => skill.isEquipped);
+            if (!HomeUI.EquipOpen)
+                yield return GuideOn(HintTap, () => HomeUI.ChangeEquipButton != null ? (RectTransform)HomeUI.ChangeEquipButton.transform : null, () => HomeUI.EquipOpen);
+        }
+        if (HomeUI.EquipOpen)
+        {
+            // 武器：枠が埋まっていれば古い物を外す → 奪った物を付ける
+            foreach (var (off, on) in swaps)
+            {
+                InventoryItem target = Owned(on);
+                if (target == null || target.isEquipped) continue;   // 持っていない・付け終わった物は飛ばす
+                if (EquippedCount() >= GameManager.WeaponEquipSlots)
+                {
+                    InventoryItem old = Owned(off);
+                    if (old == null || !old.isEquipped)
+                        old = inv.WeaponInventory.Find(i => i.isEquipped && !swaps.Exists(sw => sw.on == i.weaponData));
+                    if (old == null) continue;   // 外せる物が無い
+                    InventoryItem o = old;
+                    yield return EquipStep(() => FindEquipCard(i => i == o), o, () => !o.isEquipped || EquippedCount() < GameManager.WeaponEquipSlots);
+                }
+                if (EquippedCount() >= GameManager.WeaponEquipSlots) continue;
+                yield return EquipStep(() => FindEquipCard(i => i == target), target, () => target.isEquipped);
+            }
+
+            // スキル：スキルのタブ → 幻猪の突進（②の前）／脱兎（③の前）
+            if (skillTodo)
+            {
+                if (FindSkillCard(skill) == null)
+                    yield return GuideOn(HintTap, () => HomeUI.SkillTabButton != null ? (RectTransform)HomeUI.SkillTabButton.transform : null, () => FindSkillCard(skill) != null);
+                if (FindSkillCard(skill) != null)
+                    yield return EquipStep(() => FindSkillCard(skill), skill, () => skill.isEquipped);
+            }
+
+            // 閉じる
+            yield return GuideOn(HintTap, () => HomeUI.EquipCloseButton != null ? (RectTransform)HomeUI.EquipCloseButton.transform : null, () => !HomeUI.EquipOpen);
         }
 
         // 出発：このボタンで、次の0章のステージへ進む
@@ -153,6 +164,18 @@ public class HomeTutorial : MonoBehaviour
         depart.onClick.AddListener(Depart);
         yield return GuideOn(HintDepart, () => (RectTransform)depart.transform, () => departed, 0f);
     }
+
+    // 装備の画面の 1 手：行を押す（選ぶ → もう一度で詳細の紙）→ 紙の「装備する／外す」。紙が出ていればそのボタンを指す
+    static IEnumerator EquipStep(System.Func<RectTransform> findRow, object item, System.Func<bool> done)
+    {
+        yield return GuideOn(HintTap, () => ItemDetailOverlay.EquipButtonFor(item) ?? findRow(), done);
+    }
+
+    internal static RectTransform FindEquipCard(System.Func<InventoryItem, bool> match) =>
+        HomeUI.FindEquipRow(o => o is InventoryItem i && match(i));
+
+    static RectTransform FindSkillCard(SkillInventoryItem skill) =>
+        HomeUI.FindEquipRow(o => ReferenceEquals(o, skill));
 
     // 部品の上に、指・光る角・操作ヒントを出し、done になるまで待つ。
     //   一覧は作り直されることがあるので、部品は探し直し続ける（変わったら出し直す）

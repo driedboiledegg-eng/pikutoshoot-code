@@ -78,7 +78,7 @@ public class FeatureGuide : MonoBehaviour
                     yield return TabGuide(HomeTab.Encyclopedia, "EncyclopediaButton", "図鑑：開放", "図鑑");
                     break;
                 case FeatureUnlock.Feature.Shop:
-                    yield return TabGuide(HomeTab.Shop, "ShopButton", "ショップ：開放", "ショップ");
+                    yield return TabGuide(HomeTab.Shop, "ShopButton", "ショップ：開放", "店");
                     break;
                 case FeatureUnlock.Feature.Achievement:
                     yield return Glow("AchievementButton", "実績：開放");
@@ -159,10 +159,9 @@ public class FeatureGuide : MonoBehaviour
     IEnumerator TabGuide(HomeTab tab, string button, string notice, string hint)
     {
         StoryUI.Notice(notice);
-        RectTransform nav = NavButton(button);
-        if (nav == null) yield break;
+        if (HomeUI.NavButton(button) == null) yield break;
         Block(true);
-        yield return HomeTutorial.GuideOn(hint, () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == tab);
+        yield return HomeTutorial.GuideOn(hint, () => HomeUI.NavButton(button), () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == tab);
         Block(false);
         yield return new WaitForSecondsRealtime(0.8f);   // 開いた画面を少し見せる
         if (HomeSceneManager.Instance != null) HomeSceneManager.Instance.SwitchTab(HomeTab.Expedition);
@@ -172,20 +171,10 @@ public class FeatureGuide : MonoBehaviour
     IEnumerator Glow(string button, string notice)
     {
         StoryUI.Notice(notice);
-        RectTransform nav = NavButton(button);
+        RectTransform nav = HomeUI.NavButton(button);
         UIHighlight frame = nav != null ? UIHighlight.On(nav) : null;
         yield return new WaitForSecondsRealtime(2.6f);
         if (frame != null) frame.Off();
-    }
-
-    static RectTransform NavButton(string name)
-    {
-        foreach (Canvas c in FindObjectsOfType<Canvas>())
-        {
-            Transform t = c.transform.Find("BottomNav/" + name);
-            if (t != null) return (RectTransform)t;
-        }
-        return null;
     }
 
     // 同じ武器・スキル・アクセサリを2つ以上持っているか（限界突破の知らせのきっかけ）
@@ -235,9 +224,9 @@ public class FeatureGuide : MonoBehaviour
         }
         Save();
 
-        RectTransform nav = NavButton("StrengthenButton");
-        if (nav != null)
-            yield return HomeTutorial.GuideOn(HintTap, () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
+        // ★ 2026-11-25 強化は装備の画面の中：装備のボタン → 「鍛える」
+        if (HomeUI.NavButton("StrengthenButton") != null)
+            yield return HomeTutorial.GuideOn(HintTap, () => HomeUI.NavButton("StrengthenButton"), () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
         yield return new WaitForSecondsRealtime(0.4f);
 
         UpgradePanelUI up = FindObjectOfType<UpgradePanelUI>();

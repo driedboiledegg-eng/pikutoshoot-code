@@ -243,30 +243,27 @@ public class HomeUIStyler : MonoBehaviour
         };
 
         const float margin = 12f;
-        const float spacing = 10f;
-        float width = (1000f - margin * 2f - spacing * 4f) / 5f;
 
+        // ★ 2026-11-25 下の帯の 5 つのタブをやめた（docs/SCREEN_PLAN.md §9）。ホームのボタンで画面を開き、「戻る」でホームへ帰る
+        //   帯はホームでは出さない（SetTab）。ほかの画面では「戻る」だけを置く
         for (int i = 0; i < names.Length; i++)
         {
             Transform t = nav.Find(names[i]);
-            if (t == null) continue;
-
-            Button button = t.GetComponent<Button>();
-            if (button == null) continue;
-
-            navButtons[i] = button;
-            UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 26f);
-            UITheme.PlaceTopLeft((RectTransform)t,
-                margin + i * (width + spacing), 20f, width, 120f);
+            if (t != null) t.gameObject.SetActive(false);
         }
+        homeCanvas = canvas;
+        Button back = HomeKit.Button(nav, "戻る", HomeKit.Btn.Normal, () => { if (manager != null) manager.SwitchTab(HomeTab.Expedition); }, 40f, "BackButton");
+        HomeKit.Fill((RectTransform)back.transform, margin, 20f, margin, 20f);
 
         SetTab(HomeTab.Expedition);
     }
 
     // 今いるタブだけ金色にする
+    Canvas homeCanvas;
     public void SetTab(HomeTab tab)
     {
         ApplyTabBackground(tab);
+        SafeAreaFitter.SetNavHidden(homeCanvas, tab == HomeTab.Expedition);
         for (int i = 0; i < navButtons.Length; i++)
         {
             if (navButtons[i] == null) continue;
@@ -379,9 +376,8 @@ public class HomeUIStyler : MonoBehaviour
     {
         if (manager == null || manager.expeditionPanel == null) return;
 
-        HomeExpeditionView view =
-            manager.expeditionPanel.GetComponent<HomeExpeditionView>();
-        if (view == null)
-            manager.expeditionPanel.AddComponent<HomeExpeditionView>();
+        // ★ 2026-11-25 新しいホーム（前は手配書の画面 HomeExpeditionView）
+        if (manager.expeditionPanel.GetComponent<HomeMenuView>() == null)
+            manager.expeditionPanel.AddComponent<HomeMenuView>();
     }
 }

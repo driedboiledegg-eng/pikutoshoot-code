@@ -48,7 +48,8 @@ public class BuildScreen : MonoBehaviour
     HomeKit.Frame frame;
     RectTransform segRow, buildRow, equipRow, compare, chipRow, listContent, modal;
     Button[] segs;
-    Button saveButton, clearButton, retryButton;
+    Button saveButton, clearButton, retryButton, strengthenButton;
+    public Button StrengthenButton => strengthenButton;
     object focused, baseItem;
     // 絞り込み（2026-11-15）：強化の画面と同じ、条件をいくつも選ぶ紙（ItemSortBar.OpenSheet）。種類ごとに覚える
     readonly HashSet<string>[] picks = { new HashSet<string>(), new HashSet<string>(), new HashSet<string>() };
@@ -83,6 +84,7 @@ public class BuildScreen : MonoBehaviour
         owner.equipmentPanel.SetActive(true);
         if (!s.built) s.Build();
         if (s.retryButton != null) s.retryButton.gameObject.SetActive(false);   // 「もう一度」は負けた画面から来た時だけ（ShowRetry）
+        if (s.strengthenButton != null) s.strengthenButton.gameObject.SetActive(FeatureUnlock.IsOpen(FeatureUnlock.Feature.Strengthen));
         s.tab = 0; s.focused = null; s.baseItem = null; s.frozen = null;
         s.BuildTop();
         s.Refresh();
@@ -155,6 +157,12 @@ public class BuildScreen : MonoBehaviour
 
         // ★ 2026-11-05 「装備する／外す」のボタンをやめた（行を2回押せば付け外しできるので要らない。案内も1段になる）
         clearButton = HomeKit.FooterButton(frame.footer, "全部外す", false, ClearAll);
+        // ★ 2026-11-25 下の帯のタブをやめたので、強化（枠のレベルアップ）へはここから行く（装備の画面を 3 枚に作り直すまでの仮の入口）
+        strengthenButton = HomeKit.FooterButton(frame.footer, "鍛える", false, () =>
+        {
+            Close();
+            if (HomeSceneManager.Instance != null) HomeSceneManager.Instance.SwitchTab(HomeTab.Strengthen);
+        });
         HomeKit.FooterButton(frame.footer, "閉じる", false, Close);
 
         modal = HomeKit.Rect(panel, "BuildModal");

@@ -86,9 +86,9 @@ public class EngraveTutorial : MonoBehaviour
         if (give > 0) StoryUI.Notice($"カケラ +{give}");
 
         // 強化を開く
-        RectTransform nav = NavButton("StrengthenButton");
-        if (nav != null)
-            yield return HomeTutorial.GuideOn(HintTap, () => nav, () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
+        // ★ 2026-11-25 強化は装備の画面の中：装備のボタン → 「鍛える」
+        if (HomeUI.NavButton("StrengthenButton") != null)
+            yield return HomeTutorial.GuideOn(HintTap, () => HomeUI.NavButton("StrengthenButton"), () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
         yield return new WaitForSecondsRealtime(0.4f);
 
         // 強化の作業台の「刻印」→ 詳細の紙の刻印（2026-11-14 新しいホーム向けの分岐は消した）
@@ -135,16 +135,6 @@ public class EngraveTutorial : MonoBehaviour
     static void Save() { if (SaveManager.Instance != null) SaveManager.Instance.Save(); }
 
     static RectTransform RowButtonRect(UnityEngine.UI.Button b) => b != null ? (RectTransform)b.transform : null;
-
-    static RectTransform NavButton(string name)
-    {
-        foreach (Canvas c in FindObjectsOfType<Canvas>())
-        {
-            Transform t = c.transform.Find("BottomNav/" + name);
-            if (t != null) return (RectTransform)t;
-        }
-        return null;
-    }
 
     // 装備している攻撃の武器で、枠が2つ以上開いている物。無ければ装備している武器、持っている武器の順
     static InventoryItem PickTarget(InventoryManager inv)
