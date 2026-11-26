@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>装備の画面（3 枚）の並べ方の案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#17171a;font-family:"DotGothic16",monospace;color:#e8e8ea}
+  h1{font-size:16px;font-weight:normal;text-align:center;margin:14px 8px 2px}
+  p.note{font-size:12px;color:#9a9aa2;text-align:center;margin:0 12px 8px}
+  .wrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:10px 16px 24px}
+  .col{width:300px;max-width:100%}
+  .cap{text-align:center;font-size:15px;margin:6px 0 6px}
+  .phone{aspect-ratio:9/16;background:#2a2a30;border:3px solid #55555e;border-radius:18px;overflow:hidden;box-sizing:border-box;padding:10px;display:flex;flex-direction:column;gap:6px}
+  .row{display:flex;gap:6px;align-items:stretch}
+  .b{border:2px solid #d9a53a;color:#f2d68a;background:#3a3426;font-size:12px;padding:5px 4px;text-align:center;flex:1;position:relative}
+  .b.on{background:#d9a53a;color:#2a1c10}
+  .b.s{flex:none;padding:5px 8px}
+  .b.main{background:#5a2a24;border-color:#e0705a;color:#ffd9cf;font-size:15px;padding:9px 4px}
+  .info{border:2px solid #7fae8a;color:#bfe3c8;font-size:11px;padding:5px 6px}
+  .list{border:2px dashed #6a6a74;flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:6px;align-content:start;min-height:0}
+  .list i{aspect-ratio:1;border:2px solid #8a8a94;background:#35353c}
+  .list i.sel{border-color:#e0705a}
+  .badge{position:absolute;right:-5px;top:-7px;background:#d9a53a;color:#2a1c10;font-size:9px;padding:0 4px;border:1px solid #2a1c10}
+  .slots{display:flex;gap:5px}
+  .slots i{width:34px;height:34px;border:2px solid #d9a53a;background:#35353c;position:relative;flex:none}
+  ul{font-size:12px;color:#c8c8d0;padding-left:18px;margin:8px 0 0}
+  li{margin:3px 0}
+</style>
+</head>
+<body>
+<h1>装備の画面：3 枚（装備／鍛える／分解）の並べ方の案</h1>
+<p class="note">金の枠＝押す物　赤＝その枚でいちばん押すボタン　緑＝情報　点線＝一覧（3 枚で同じ物）。絵は無し・場所と数だけ</p>
+<div class="wrap">
+
+  <div class="col">
+    <div class="cap">1：装備（付け替える）</div>
+    <div class="phone">
+      <div class="row"><div class="b s">＜</div><div class="b on">装備</div><div class="b">鍛える<span class="badge">3</span></div><div class="b">分解</div></div>
+      <div class="row"><div class="b on">武器</div><div class="b">スキル</div><div class="b">アクセ</div><div class="b s">ビルド ＞</div></div>
+      <div class="info">装備中 4/6
+        <div class="slots" style="margin-top:4px"><i><span class="badge">↑</span></i><i></i><i></i><i></i><i style="border-style:dashed"></i><i style="border-style:dashed"></i></div>
+      </div>
+      <div class="info" style="min-height:64px">見比べ：軌道の窓／数字の差（選んだ時だけ）</div>
+      <div class="row"><div class="b s">絞り込み</div><div class="b s">並び</div><div class="b s" style="margin-left:auto">全部外す</div></div>
+      <div class="list"><i class="sel"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <ul><li>押す物 9 種類：戻る、枚、種類、ビルド ＞、装備中の札（外す・枠のレベルアップ）、絞り込み、並び、全部外す、一覧の札（付ける・長押し詳細）</li><li>装備中の札の「↑」＝その枠を上げられる</li></ul>
+  </div>
+
+  <div class="col">
+    <div class="cap">2：鍛える（強化）</div>
+    <div class="phone">
+      <div class="row"><div class="b s">＜</div><div class="b">装備</div><div class="b on">鍛える</div><div class="b">分解</div></div>
+      <div class="row"><div class="b on">武器</div><div class="b">スキル</div><div class="b">アクセ</div><div class="b s">まとめて<span class="badge">3</span></div></div>
+      <div class="info" style="min-height:96px">作業台：選んだ物　Lv 3 → 4<br>変わる所（前 ＞ 今 +n）<br>材料 2/2　ゴールド 300（所持 1200）</div>
+      <div class="row"><div class="b s">刻印</div><div class="b main">強化</div></div>
+      <div class="row"><div class="b s">絞り込み</div><div class="b s">並び</div></div>
+      <div class="list"><i class="sel"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <ul><li>押す物 9 種類：戻る、枚、種類、まとめて、刻印（紋）、強化、絞り込み、並び、一覧の札（選ぶ・長押し詳細）</li><li>お金（ゴールド・かけら）はこの枚の作業台に出す</li></ul>
+  </div>
+
+  <div class="col">
+    <div class="cap">3：分解（片付ける）</div>
+    <div class="phone">
+      <div class="row"><div class="b s">＜</div><div class="b">装備</div><div class="b">鍛える</div><div class="b on">分解</div></div>
+      <div class="row"><div class="b on">武器</div><div class="b">スキル</div><div class="b">アクセ</div><div class="b s">条件</div></div>
+      <div class="info">選択中 3 個 → ゴールド +240　かけら +6</div>
+      <div class="row"><div class="b s">条件で選ぶ</div><div class="b main">分解する</div></div>
+      <div class="row"><div class="b s">絞り込み</div><div class="b s">並び</div></div>
+      <div class="list"><i class="sel"></i><i class="sel"></i><i></i><i class="sel"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <ul><li>押す物 9 種類：戻る、枚、種類、条件（自動分解の設定）、条件で選ぶ、分解する、絞り込み、並び、一覧の札（選ぶ・長押し詳細）</li><li>一覧がいちばん広い（片付けの枚なので）</li></ul>
+  </div>
+
+</div>
+</body>
+</html>
