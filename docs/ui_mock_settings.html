@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設定・ポーズの並べ方の案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#17171a;font-family:"DotGothic16",monospace;color:#e8e8ea}
+  h1{font-size:16px;font-weight:normal;text-align:center;margin:14px 8px 2px}
+  p.note{font-size:12px;color:#9a9aa2;text-align:center;margin:0 12px 8px}
+  .wrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:10px 16px 24px}
+  .col{width:300px;max-width:100%}
+  .cap{text-align:center;font-size:15px;margin:6px 0 6px}
+  .phone{aspect-ratio:9/16;background:#2a2a30;border:3px solid #55555e;border-radius:18px;overflow:hidden;box-sizing:border-box;padding:10px;display:flex;flex-direction:column;gap:6px}
+  .row{display:flex;gap:5px;align-items:stretch}
+  .b{border:2px solid #d9a53a;color:#f2d68a;background:#3a3426;font-size:11px;padding:5px 3px;text-align:center;flex:1;white-space:nowrap}
+  .b.on{background:#d9a53a;color:#2a1c10}
+  .b.s{flex:none;padding:5px 8px}
+  .b.big{font-size:14px;padding:10px 3px}
+  .b.red{border-color:#e0604a;color:#ffd0c4;background:#5a2a22}
+  .set{border:2px solid #d9a53a;background:#35353c;font-size:11px;color:#f2d68a;padding:6px 8px;display:flex;justify-content:space-between}
+  .set span{color:#bfe3c8}
+  .info{border:2px solid #7fae8a;color:#bfe3c8;font-size:11px;padding:5px 6px;text-align:center}
+  .dim{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 30px}
+  ul{font-size:12px;color:#c8c8d0;padding-left:18px;margin:8px 0 0}
+  li{margin:3px 0}
+</style>
+</head>
+<body>
+<h1>設定（3 枚）とポーズの並べ方の案</h1>
+<p class="note">金の枠＝押す物　緑＝情報。骨組みは他の画面と同じ（1 段目＝戻る＋枚）</p>
+<div class="wrap">
+  <div class="col">
+    <div class="cap">1：設定「遊び」</div>
+    <div class="phone">
+      <div class="row"><div class="b s">＜</div><div class="b on">遊び</div><div class="b">読み物</div><div class="b">データ</div></div>
+      <div class="set">BGM <span>━━━●━</span></div>
+      <div class="set">効果音 <span>━━●━━</span></div>
+      <div class="set">フレームレート <span>30 / [60]</span></div>
+      <div class="set">画面の揺れ <span>[入] / 切</span></div>
+      <div class="set">振動 <span>[入] / 切</span></div>
+      <div class="set">長押しの攻撃範囲 <span>[入] / 切</span></div>
+      <div class="set">ドラッグの感度 <span>━●━━━</span></div>
+      <div class="set">自動スキルの印 <span>全部 / [まとめる] / 隠す</span></div>
+      <div class="set">人間視点 <span>入 / [切]</span></div>
+    </div>
+    <ul><li>9 行（人間視点はエンディングの後だけ）</li><li>自動分解の「条件を決める」は設定から外す（分解の枚だけ）</li></ul>
+  </div>
+  <div class="col">
+    <div class="cap">2：設定「読み物」「データ」</div>
+    <div class="phone">
+      <div class="row"><div class="b s">＜</div><div class="b on">読み物</div></div>
+      <div class="b">遊び方</div><div class="b">クレジット</div><div class="b">利用規約</div><div class="b">プライバシー</div>
+      <div style="height:10px"></div>
+      <div class="row"><div class="b s">＜</div><div class="b on">データ</div></div>
+      <div class="b">チュートリアルをスキップ</div>
+      <div class="b red">データを削除</div>
+      <div class="info">版 1.0.0</div>
+    </div>
+    <ul><li>読み物 4 行（押すと読み物の紙）</li><li>データ：スキップ（0 章の間だけ）、削除（確認の紙）、版の番号</li></ul>
+  </div>
+  <div class="col">
+    <div class="cap">3：ポーズ（戦闘の中）</div>
+    <div class="phone">
+      <div class="dim">
+        <div class="b big">再開</div>
+        <div class="b big">設定</div>
+        <div class="b big">ホームへ</div>
+      </div>
+    </div>
+    <ul><li>押す物 3 つ：再開、設定、ホームへ（0 章はスキップ）</li><li>自動・速さは戦闘の下だけ（決定ずみ）</li><li>「設定」は音・揺れ・振動を戦闘の中で直すため（案）</li></ul>
+  </div>
+</div>
+</body>
+</html>
