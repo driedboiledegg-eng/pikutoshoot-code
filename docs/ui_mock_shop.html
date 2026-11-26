@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>店（ショップ／亡者の市）の並べ方の案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#17171a;font-family:"DotGothic16",monospace;color:#e8e8ea}
+  h1{font-size:16px;font-weight:normal;text-align:center;margin:14px 8px 2px}
+  p.note{font-size:12px;color:#9a9aa2;text-align:center;margin:0 12px 8px}
+  .wrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:10px 16px 24px}
+  .col{width:300px;max-width:100%}
+  .cap{text-align:center;font-size:15px;margin:6px 0 6px}
+  .phone{aspect-ratio:9/16;background:#2a2a30;border:3px solid #55555e;border-radius:18px;overflow:hidden;box-sizing:border-box;padding:10px;display:flex;flex-direction:column;gap:6px}
+  .row{display:flex;gap:6px;align-items:stretch}
+  .b{border:2px solid #d9a53a;color:#f2d68a;background:#3a3426;font-size:12px;padding:5px 4px;text-align:center;flex:1;position:relative}
+  .b.on{background:#d9a53a;color:#2a1c10}
+  .b.s{flex:none;padding:5px 8px}
+  .info{border:2px solid #7fae8a;color:#bfe3c8;font-size:11px;padding:5px 6px}
+  .sec{font-size:11px;color:#9a9aa2;margin-top:2px}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .card{border:2px solid #d9a53a;background:#35353c;font-size:9px;color:#f2d68a;text-align:center;padding:16px 0 2px;position:relative}
+  .card.lock{border-style:dashed;border-color:#6a6a74;color:#77777f}
+  .card.sold{opacity:.4}
+  .card .r{position:absolute;left:2px;top:1px;color:#bfe3c8}
+  .item{border:2px solid #d9a53a;background:#35353c;font-size:12px;color:#f2d68a;padding:7px 8px;display:flex;justify-content:space-between;align-items:center}
+  .item span{color:#bfe3c8;font-size:11px}
+  .item.no{opacity:.45}
+  ul{font-size:12px;color:#c8c8d0;padding-left:18px;margin:8px 0 0}
+  li{margin:3px 0}
+</style>
+</head>
+<body>
+<h1>店：2 枚（ショップ／亡者の市）の並べ方の案</h1>
+<p class="note">金の枠＝押す物　緑＝情報　点線＝まだ開いていない枠。説明の文は置かない</p>
+<div class="wrap">
+  <div class="col">
+    <div class="cap">1：ショップ（ゴールドで買う）</div>
+    <div class="phone">
+      <div class="row"><div class="b s">＜</div><div class="b on">ショップ</div><div class="b">亡者の市</div></div>
+      <div class="row"><div class="info" style="flex:1">ゴールド 1200　予約 1/2</div><div class="b s">更新 100G</div></div>
+      <div class="sec">武器 3/4</div>
+      <div class="cards"><div class="card"><span class="r">予</span>300G</div><div class="card">450G</div><div class="card sold">品切れ</div><div class="card lock">—</div></div>
+      <div class="sec">スキル 2/4</div>
+      <div class="cards"><div class="card">200G</div><div class="card">380G</div><div class="card lock">—</div><div class="card lock">—</div></div>
+      <div class="sec">アクセサリ 2/4</div>
+      <div class="cards"><div class="card">150G</div><div class="card">260G</div><div class="card lock">—</div><div class="card lock">—</div></div>
+    </div>
+    <ul><li>押す物 5 種類：戻る、枚、更新、札（買う／予約）、長押し詳細</li><li>情報：ゴールド、予約 n/枠、段ごとの n/枠、値段、品切れ</li></ul>
+  </div>
+  <div class="col">
+    <div class="cap">2：亡者の市（メダルで、ずっと続く強化）</div>
+    <div class="phone">
+      <div class="row"><div class="b s">＜</div><div class="b">ショップ</div><div class="b on">亡者の市</div></div>
+      <div class="info">亡者のメダル 14</div>
+      <div class="item">武器の枠　<span>4 ＞ 5</span><span>メダル 6</span></div>
+      <div class="item">スキルコスト　<span>20 ＞ 24</span><span>メダル 4</span></div>
+      <div class="item">アクセサリの枠　<span>2 ＞ 3</span><span>メダル 5</span></div>
+      <div class="item no">レベルの上限　<span>10 ＞ 12</span><span>メダル 20</span></div>
+      <div class="item no">ショップの枠（武器）　<span>3 ＞ 4</span><span>3章クリアで</span></div>
+      <div class="item no">予約の枠　<span>上限</span><span>—</span></div>
+    </div>
+    <ul><li>押す物 3 種類：戻る、枚、札（買う）</li><li>説明の文の代わりに「今 ＞ 次」の数字</li><li>買えない物は薄く、理由を値段の所に（足りない・n章クリアで・上限）</li></ul>
+  </div>
+</div>
+</body>
+</html>
