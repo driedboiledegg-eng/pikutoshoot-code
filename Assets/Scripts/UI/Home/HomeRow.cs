@@ -82,8 +82,8 @@ public class HomeRow : MonoBehaviour
     {
         group = gameObject.AddComponent<CanvasGroup>();
         // ★ 2026-11-13 まとめの影（行の後ろ。下に少しはみ出して、巻物が重なって見える）
-        stack2 = HomeKit.Box(transform, new Color(0.45f, 0.33f, 0.2f, 0.55f), "Stack2");
-        stack1 = HomeKit.Box(transform, new Color(0.6f, 0.46f, 0.3f, 0.8f), "Stack1");
+        stack2 = HomeKit.Plate(transform, Pix.Shape.Raised, HomeKit.Line, "Stack2");
+        stack1 = HomeKit.Plate(transform, Pix.Shape.Raised, HomeKit.Paper, "Stack1");
         content = HomeKit.Rect(transform, "Content");
         HomeKit.Fill(content);
         RectTransform rt = content;
@@ -149,7 +149,7 @@ public class HomeRow : MonoBehaviour
             bg.pixelsPerUnitMultiplier = 1f;
             bg.color = i.picked ? new Color(0.82f, 0.78f, 0.7f) : Color.white;
         }
-        else bg.color = i.picked ? HomeKit.Paper2 : i.equipped ? HomeKit.CardOn : HomeKit.Card;
+        else bg.color = i.picked ? HomeKit.Selected : i.equipped ? HomeKit.CardOn : HomeKit.Card;
         selectEdge.gameObject.SetActive(i.selected);
         selectEdge.color = i.selectColor ?? HomeKit.Gold;
         selectEdge.transform.SetAsLastSibling();
@@ -180,7 +180,7 @@ public class HomeRow : MonoBehaviour
         checkText.gameObject.SetActive(i.picked);
         if (i.picked)
         {
-            Image cover = HomeKit.Box(frame, new Color(0.2f, 0.13f, 0.08f, 0.75f), "Cover");
+            Image cover = HomeKit.Flat(frame, new Color(0.02f, 0.03f, 0.07f, 0.72f), "Cover");
             HomeKit.Fill(cover.rectTransform);
             checkText.transform.SetAsLastSibling();
         }
@@ -222,12 +222,21 @@ public class HomeRow : MonoBehaviour
             float gs = i.child ? 44f : 52f;
             foreach (HomeKinds.Badge g in i.gems)
             {
+                // ★ 2026-11-26 玉はコードで描いた絵（PixIcons.Gem）。形＝枠の種類、色＝系統、模様＝刻印ごと
                 bool empty = string.IsNullOrEmpty(g.ch);
-                Image dot = HomeKit.Dot(gemRow, g.color, gs, "Gem");
-                Sprite gem = BuildArt.Gem(g.color, empty);   // ★ 2026-11-04 玉の絵があればそれ
-                if (gem != null) { dot.sprite = gem; dot.color = Color.white; }
-                if (empty && gem == null) { Image ring = HomeKit.Rect(dot.transform, "Ring").gameObject.AddComponent<Image>(); ring.sprite = HomeKit.Ring; ring.color = new Color(0f, 0f, 0f, 0.3f); ring.raycastTarget = false; HomeKit.Fill(ring.rectTransform); }
-                else if (!empty) { TextMeshProUGUI gt = HomeKit.Text(dot.transform, g.ch, gs * 0.46f, HomeKit.Light, TextAlignmentOptions.Center, "T", true); HomeKit.Fill(gt.rectTransform); }
+                Sprite gem = g.icon != null ? g.icon : BuildArt.Gem(g.color, empty);
+                Image dot;
+                if (gem != null)
+                {
+                    dot = HomeKit.Picture(gemRow, gem, "Gem");
+                    HomeKit.Size(dot, gs, gs);
+                    dot.color = new Color(1f, 1f, 1f, !empty && g.color.a < 0.99f ? 0.4f : 1f);   // まだ開いていない枠は薄く
+                }
+                else
+                {
+                    dot = HomeKit.Dot(gemRow, g.color, gs, "Gem");
+                    if (!empty) { TextMeshProUGUI gt = HomeKit.Text(dot.transform, g.ch, gs * 0.46f, UITheme.Readable(HomeKit.Light, g.color), TextAlignmentOptions.Center, "T", true); HomeKit.Fill(gt.rectTransform); }
+                }
                 if (!string.IsNullOrEmpty(g.tip)) LongPressTip.Add(dot, () => g.tip);
             }
         }

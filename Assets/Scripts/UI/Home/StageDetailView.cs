@@ -629,7 +629,7 @@ public class StageDetailView : MonoBehaviour
     static void AddPityMark(GameObject card, float bonus)
     {
         if (card == null || bonus <= 0f) return;
-        Image pill = UITheme.NewPill(card.transform, $"+{Mathf.RoundToInt(bonus * 100f)}%", new Color(0.16f, 0.09f, 0.05f, 0.94f), Gold, 20f);
+        Image pill = UITheme.NewPill(card.transform, $"+{Mathf.RoundToInt(bonus * 100f)}%", new Color(UITheme.FillSunken.r, UITheme.FillSunken.g, UITheme.FillSunken.b, 0.94f), UITheme.Gold, 20f);
         foreach (Graphic g in pill.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
         TextMeshProUGUI t = pill.GetComponentInChildren<TextMeshProUGUI>();
         if (t != null) t.fontStyle = FontStyles.Bold;
@@ -648,7 +648,7 @@ public class StageDetailView : MonoBehaviour
         RectTransform rt = (RectTransform)card.transform;
         Transform frame = rt.Find("Frame");   // 持っている物は札を少し沈める（持っていない物を目立たせる）
         if (frame != null) { CanvasGroup cg = frame.gameObject.AddComponent<CanvasGroup>(); cg.alpha = 0.55f; }
-        Image pill = UITheme.NewPill(rt, "所持", new Color(0.18f, 0.55f, 0.24f), Color.white, 18f);
+        Image pill = UITheme.NewPill(rt, "所持", UITheme.Good, UITheme.DarkText, 18f);
         pill.raycastTarget = false;
         foreach (UnityEngine.UI.Graphic g in pill.GetComponentsInChildren<UnityEngine.UI.Graphic>()) g.raycastTarget = false;
         RectTransform p = pill.rectTransform;
@@ -666,7 +666,7 @@ public class StageDetailView : MonoBehaviour
         if (UIArt.Get("Enemy/enemy_c") != null) return EnemyRecordCard.Create(enemyGrid, entry, known, $"×{count}");
 
         Image card = UITheme.NewPanel(enemyGrid,
-            known ? UITheme.PanelRaised : new Color(0.14f, 0.13f, 0.18f), "EnemyCard");
+            known ? UITheme.PanelRaised : UITheme.PanelSunken, "EnemyCard");
         // ★ 書類の小さな枠（2026-10-23）
         Sprite slot = UIArt.Get("Docs/contract_slot");
         if (slot != null) { card.sprite = slot; card.type = Image.Type.Sliced; card.pixelsPerUnitMultiplier = 0.3f; card.color = known ? Color.white : new Color(0.55f, 0.48f, 0.4f); }

@@ -159,11 +159,17 @@ public class HomeUIStyler : MonoBehaviour
         Transform topBar = canvas.transform.Find("TopBar");
         if (topBar == null) return;
 
-        UITheme.MakePanel(topBar.gameObject, UITheme.Panel);
+        // ★ 2026-11-27 上の帯は、星空の上の暗い帯（下に細い線）。所持の窓は左から 3 つ、数字は右寄せで大きく
+        UITheme.MakePanel(topBar.gameObject, new Color(UITheme.FillSunken.r, UITheme.FillSunken.g, UITheme.FillSunken.b, 0.9f));
+        if (topBar.Find("BottomLine") == null)
+        {
+            Image line = UITheme.NewPanel(topBar, UITheme.Line, "BottomLine");
+            UITheme.PlaceBottomStretch(line.rectTransform, 0f, 0f, 4f);
+        }
 
-        WrapCurrency(topBar, "GoldText", "ゴールド", UITheme.Gold, 16f, 256f);
-        WrapCurrency(topBar, "SkillPointTex", "スキルのかけら", UITheme.Shard, 284f, 256f);
-        WrapCurrency(topBar, "DeathCoinText", "亡者のメダル", UITheme.DeathCoin, 552f, 256f);
+        WrapCurrency(topBar, "GoldText", "ゴールド", UITheme.Gold, 24f, 224f);
+        WrapCurrency(topBar, "SkillPointTex", "スキルのかけら", UITheme.Shard, 260f, 224f);
+        WrapCurrency(topBar, "DeathCoinText", "亡者のメダル", UITheme.DeathCoin, 496f, 224f);
         AddSettingsButton(topBar);
     }
 
@@ -213,7 +219,9 @@ public class HomeUIStyler : MonoBehaviour
 
         RectTransform valueRect = chip.value.rectTransform;
         textObj.SetParent(chip.root.rectTransform, false);
-        UITheme.StyleText(tmp, 30f, UITheme.Text, TextAlignmentOptions.Left);
+        UITheme.StyleText(tmp, 36f, UITheme.Text, TextAlignmentOptions.MidlineRight);
+        tmp.fontStyle |= FontStyles.Bold;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
 
         // 枠からはみ出す設定（Ellipsis）だと、高さが少し足りないだけで
         // 数字がまるごと消えてしまうので、はみ出しを許可する
@@ -364,8 +372,9 @@ public class HomeUIStyler : MonoBehaviour
         {
             Transform t = main.Find(name);
             if (t == null) continue;
-            // ★ 各タブは、机の上に置いた1枚の大きな紙
-            UITheme.MakePanel(t.gameObject, UITheme.Panel);
+            // ★ 2026-11-27 各タブは星空の上にじかに置く（板で囲まない。中の部品が自分の板を持つ）
+            Image pi = t.GetComponent<Image>();
+            if (pi != null) { pi.sprite = null; pi.color = new Color(0f, 0f, 0f, 0f); pi.raycastTarget = false; }
         }
     }
 

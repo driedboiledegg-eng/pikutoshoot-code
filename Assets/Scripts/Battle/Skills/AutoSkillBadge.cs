@@ -48,63 +48,34 @@ public class AutoSkillBadge : MonoBehaviour
         b.skill = skill;
         if (HPBarUI.AutoRow != null) AddSocket(root);
 
-        int rarity = data != null ? data.rarity : 0;
-        Sprite frameSprite = RarityFrames.Frame(rarity);
-        if (frameSprite != null)
-        {
-            // ★ 2026-10-23：スキルカードと同じレア度の枠を小さくした形（C＝木枠 … UR＝聖なる遺物）。SSR・URは光も同じ
-            RarityFrames.Layout layout = RarityFrames.LayoutFor(rarity);
-            Image win = UITheme.NewPanel(root, new Color(0.1f, 0.08f, 0.07f, 1f), "Window");
-            win.sprite = null; win.type = Image.Type.Simple;
-            RarityFrames.AnchorTo(win.rectTransform, layout.window, -2f);
+        // ★ 2026-11-26：スキルの札と同じ枠（コードで描く。ふちの色＝レアリティ、中は暗い面）を小さくした形。SSR・UR は光も同じ
+        int rarity = data != null ? Mathf.Clamp(data.rarity, 0, 4) : 0;
+        RarityFrames.Layout layout = RarityFrames.LayoutFor(rarity);
+        Image frame = UITheme.NewPanel(root, Color.white, "Frame");
+        UITheme.Stretch(frame.rectTransform);
+        RarityFrames.Card(frame, rarity);
+        CardShine.Attach(frame.rectTransform, rarity);
 
-            // 枠を先に描き、絵・暗幕はその上（枠の窓は塗られているため、後ろに置くと絵が隠れていた）
-            Image frame = UIArt.Icon(root, frameSprite, "Frame");
-            frame.preserveAspect = false;
-            UITheme.Stretch(frame.rectTransform);
-            CardShine.Attach(frame.rectTransform, rarity);
-            b.icon = UITheme.NewPanel(root, Color.white, "Icon");
-            b.icon.sprite = data != null ? data.iconSprite : null;
-            b.icon.type = Image.Type.Simple;
-            b.icon.preserveAspect = true;
-            b.icon.enabled = b.icon.sprite != null;
-            RarityFrames.AnchorTo(b.icon.rectTransform, layout.window, 2f);
+        b.icon = UITheme.NewPanel(root, Color.white, "Icon");
+        b.icon.sprite = data != null ? data.iconSprite : null;
+        b.icon.type = Image.Type.Simple;
+        b.icon.preserveAspect = true;
+        b.icon.enabled = b.icon.sprite != null;
+        RarityFrames.AnchorTo(b.icon.rectTransform, layout.window, 4f);
 
-            b.shade = UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0.6f), "Shade");
-            b.shade.sprite = GeneratedSprites.RoundedRect;   // 塗り（Filled）は絵が無いと効かない
-            b.shade.type = Image.Type.Filled;
-            b.shade.fillMethod = Image.FillMethod.Radial360;
-            b.shade.fillOrigin = (int)Image.Origin360.Top;
-            RarityFrames.AnchorTo(b.shade.rectTransform, layout.window, 0f);
+        b.shade = UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0.6f), "Shade");
+        b.shade.sprite = Pix.Get(Pix.Shape.Flat);   // 塗り（Filled）は絵が無いと効かない
+        b.shade.type = Image.Type.Filled;
+        b.shade.fillMethod = Image.FillMethod.Radial360;
+        b.shade.fillOrigin = (int)Image.Origin360.Top;
+        RarityFrames.AnchorTo(b.shade.rectTransform, layout.window, 2f);
 
+        // 名前の帯に短い名前
+        TextMeshProUGUI n = UITheme.NewText(root, skill.skillName, 18f, UITheme.Text, TextAlignmentOptions.Center, "Name");
+        n.enableAutoSizing = true; n.fontSizeMin = 12f; n.fontSizeMax = 24f;
+        n.textWrappingMode = TextWrappingModes.NoWrap;
+        RarityFrames.AnchorTo(n.rectTransform, layout.name, 2f);
 
-            // 名前の帯に短い名前
-            TextMeshProUGUI n = UITheme.NewText(root, skill.skillName, 18f, UITheme.Text, TextAlignmentOptions.Center, "Name");
-            n.enableAutoSizing = true; n.fontSizeMin = 12f; n.fontSizeMax = 24f;
-            n.textWrappingMode = TextWrappingModes.NoWrap;
-            RarityFrames.AnchorTo(n.rectTransform, layout.name, 2f);
-        }
-        else
-        {
-            Image back = UITheme.NewPanel(root, UITheme.Window, "Back");
-            back.sprite = GeneratedSprites.Circle; back.type = Image.Type.Simple;
-            UITheme.Stretch(back.rectTransform);
-            Image ring = UITheme.NewPanel(root, ItemCardView.RarityColor(rarity), "Ring");
-            ring.sprite = GeneratedSprites.RoundedRectThickOutline; ring.type = Image.Type.Sliced;
-            UITheme.Stretch(ring.rectTransform);
-            b.icon = UITheme.NewPanel(root, Color.white, "Icon");
-            b.icon.sprite = data != null ? data.iconSprite : null;
-            b.icon.type = Image.Type.Simple;
-            b.icon.preserveAspect = true;
-            b.icon.enabled = b.icon.sprite != null;
-            UITheme.Stretch(b.icon.rectTransform, 10f, 10f, 10f, 10f);
-            b.shade = UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0.6f), "Shade");
-            b.shade.sprite = GeneratedSprites.Circle;
-            b.shade.type = Image.Type.Filled;
-            b.shade.fillMethod = Image.FillMethod.Radial360;
-            b.shade.fillOrigin = (int)Image.Origin360.Top;
-            UITheme.Stretch(b.shade.rectTransform);
-        }
         if (b.icon.sprite == null)
         {
             TextMeshProUGUI t = UITheme.NewText(root, skill.skillName.Length > 2 ? skill.skillName.Substring(0, 2) : skill.skillName,
@@ -134,14 +105,16 @@ public class AutoSkillBadge : MonoBehaviour
         foreach (Graphic g in root.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = g == hit;
         b.Refresh();
 
-        // 「自動」の印（歯車）
-        Image gear = UITheme.NewPanel(root, Color.white, "Auto");
-        gear.sprite = RarityFrames.AutoMark; gear.type = Image.Type.Simple;
-        gear.enabled = gear.sprite != null;
+        // 「自動」の印（右上の角。暗い丸の上に水色の印）
+        Image gear = UITheme.NewPanel(root, UITheme.FillSunken, "Auto");
+        gear.sprite = Pix.Disc; gear.type = Image.Type.Simple;
         RectTransform gr = gear.rectTransform;
-        gr.anchorMin = gr.anchorMax = new Vector2(1f, 0f);
-        gr.pivot = new Vector2(0.7f, 0.3f);
-        gr.sizeDelta = new Vector2(56f, 56f);
+        gr.anchorMin = gr.anchorMax = new Vector2(1f, 1f);
+        gr.pivot = new Vector2(0.72f, 0.72f);
+        gr.sizeDelta = new Vector2(44f, 44f);
+        Image mark = UIArt.Icon(gr, RarityFrames.AutoMark, "Mark");
+        mark.color = UITheme.Cyan;
+        UITheme.Stretch(mark.rectTransform, 7f, 7f, 7f, 7f);
     }
 
     // ★ 最初の印（0章③の説明で、光らせて押させる）

@@ -25,7 +25,8 @@ public class UpgradeWorkbench : MonoBehaviour
     GameObject resultTile;                    // ★ 2026-11-19 変わる所の行（UpgradeDiff）
     TextMeshProUGUI resultHead, resultRows;
     RectTransform targetRect, resultRect, slotRow, hintFrame, buttonsRow;
-    Image arrow, pedestal;
+    Image arrow, plus;
+    GameObject costPlate;
     TextMeshProUGUI status, goldText, maxText, materialsLabel;
     Button upgradeButton;
     readonly List<GameObject> slotObjects = new List<GameObject>();
@@ -33,7 +34,7 @@ public class UpgradeWorkbench : MonoBehaviour
     readonly List<RectTransform> shardSlots = new List<RectTransform>();   // かけらで埋める分の置き場
     GameObject confirmDialog;
 
-    public const float Height = 700f;   // 作業台の高さ（上のタブの下から）
+    public const float Height = 560f;   // 作業台の高さ（上のタブの下から）
     const float TargetWidth = 230f, TargetHeight = 368f;
 
     public object Target => target;
@@ -44,7 +45,7 @@ public class UpgradeWorkbench : MonoBehaviour
 
     public static UpgradeWorkbench Attach(UpgradePanelUI owner, RectTransform panel, float top)
     {
-        if (owner == null || panel == null || UIArt.Get("Workbench/workbench") == null) return null;
+        if (owner == null || panel == null) return null;
         UpgradeWorkbench w = panel.GetComponent<UpgradeWorkbench>();
         if (w != null) return w;
         w = panel.gameObject.AddComponent<UpgradeWorkbench>();
@@ -67,21 +68,16 @@ public class UpgradeWorkbench : MonoBehaviour
         root = UITheme.NewRect("Workbench", panel);
         UITheme.PlaceTopStretch(root, 0f, top, Height);
 
-        // 台（いちばん後ろ。下の端にそろえて横いっぱい）
-        Image bench = UIArt.Icon(root, UIArt.Get("Workbench/workbench"), "Bench");
-        bench.preserveAspect = false;
-        RectTransform br = bench.rectTransform;
-        br.anchorMin = new Vector2(0f, 0f); br.anchorMax = new Vector2(1f, 0f);
-        br.pivot = new Vector2(0.5f, 0f);
-        br.offsetMin = new Vector2(-10f, 0f); br.offsetMax = new Vector2(10f, 0f);
-        br.anchoredPosition = new Vector2(0f, 46f);
-        br.sizeDelta = new Vector2(br.sizeDelta.x, 330f);
+        // 台（いちばん後ろ）：1 枚の板。左から「材料 ＋ 鍛える物 → 変わる所」と読む（2026-11-27 絵をやめてコードの板に）
+        Image bench = Pix.Box(root, Pix.Shape.Frame, UITheme.Panel, "Bench");
+        PixFit.Add(bench);
+        UITheme.Stretch(bench.rectTransform, 16f, 48f, 16f, 4f);
 
         // 左：材料の置き場（必要な数だけ、2列）
         slotRow = UITheme.NewRect("Materials", root);
         slotRow.anchorMin = slotRow.anchorMax = new Vector2(0f, 1f);
         slotRow.pivot = new Vector2(0f, 1f);
-        slotRow.anchoredPosition = new Vector2(20f, -150f);
+        slotRow.anchoredPosition = new Vector2(36f, -64f);
         slotRow.sizeDelta = new Vector2(252f, 280f);
         GridLayoutGroup g = slotRow.gameObject.AddComponent<GridLayoutGroup>();
         g.cellSize = new Vector2(118f, 124f);
@@ -89,10 +85,16 @@ public class UpgradeWorkbench : MonoBehaviour
         g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         g.constraintCount = 2;
         g.childAlignment = TextAnchor.UpperCenter;
-        materialsLabel = UITheme.NewText(root, "材 料", 28f, UITheme.LightText, TextAlignmentOptions.Center, "MaterialsLabel");
-        materialsLabel.fontStyle = FontStyles.Bold;
-        TextOutline.Set(materialsLabel, 0.25f, new Color32(30, 14, 6, 255));
-        UITheme.PlaceTopLeft(materialsLabel.rectTransform, 20f, 104f, 252f, 40f);
+        materialsLabel = UITheme.NewText(root, "材料", 26f, UITheme.SubText, TextAlignmentOptions.Center, "MaterialsLabel");
+        UITheme.PlaceTopLeft(materialsLabel.rectTransform, 36f, 20f, 252f, 36f);
+
+        // 材料と鍛える物の間の「＋」
+        plus = UIArt.Icon(root, PixIcons.Get("plus"), "Plus");
+        plus.color = UITheme.Dim;
+        RectTransform pl = plus.rectTransform;
+        pl.anchorMin = pl.anchorMax = new Vector2(0.5f, 1f);
+        pl.anchoredPosition = new Vector2(-184f, -200f);
+        pl.sizeDelta = new Vector2(44f, 44f);
 
         // 真ん中：強化する物（画面の真ん中）
         targetRect = UITheme.NewRect("Target", root);
@@ -116,36 +118,27 @@ public class UpgradeWorkbench : MonoBehaviour
         hintFrame.anchoredPosition = new Vector2(0f, -16f);
         hintFrame.sizeDelta = new Vector2(TargetWidth, TargetHeight);
         Image frame = hintFrame.gameObject.AddComponent<Image>();
-        Sprite empty = UIArt.Get("Workbench/slot_empty");
-        frame.sprite = empty != null ? empty : GeneratedSprites.RoundedRect;
-        frame.type = Image.Type.Sliced;
-        frame.pixelsPerUnitMultiplier = 0.25f;
-        frame.color = empty != null ? Color.white : new Color(0.1f, 0.07f, 0.05f, 0.85f);
+        Pix.Apply(frame, Pix.Shape.Well, UITheme.PanelSunken);
+        PixFit.Add(frame);
         frame.raycastTarget = false;
-        TextMeshProUGUI hint = UITheme.NewText(hintFrame, "下の一覧から選ぶ", 26f, UITheme.LightText, TextAlignmentOptions.Center, "Hint");
-        hint.fontStyle = FontStyles.Bold;
-        TextOutline.Set(hint, 0.25f, new Color32(30, 14, 6, 255));
+        TextMeshProUGUI hint = UITheme.NewText(hintFrame, "下の一覧\nから選ぶ", 28f, UITheme.SubText, TextAlignmentOptions.Center, "Hint");
+        hint.textWrappingMode = TextWrappingModes.Normal;
+        hint.overflowMode = TextOverflowModes.Overflow;
         UITheme.Stretch(hint.rectTransform, 20f, 20f, 20f, 20f);
 
         // 矢印（強化する物と台の間）
-        arrow = UIArt.Icon(root, UIArt.Get("Workbench/arrow_off"), "Arrow");
+        arrow = UIArt.Icon(root, PixIcons.Get("right"), "Arrow");
+        arrow.color = UITheme.Dim;
         RectTransform ar = arrow.rectTransform;
         ar.anchorMin = ar.anchorMax = new Vector2(0.5f, 1f);
-        ar.anchoredPosition = new Vector2(TargetWidth / 2f + 44f, -190f);
-        ar.sizeDelta = new Vector2(80f, 58f);
+        ar.anchoredPosition = new Vector2(184f, -200f);
+        ar.sizeDelta = new Vector2(56f, 56f);
 
-        // 右：強化した後（台の上）。押すと詳細を見るだけ
-        pedestal = UIArt.Icon(root, UIArt.Get("Workbench/pedestal"), "Pedestal");
-        RectTransform pr = pedestal.rectTransform;
-        pr.anchorMin = pr.anchorMax = new Vector2(1f, 1f);
-        pr.pivot = new Vector2(1f, 1f);
-        pr.anchoredPosition = new Vector2(-10f, -40f);
-        pr.sizeDelta = new Vector2(260f, 300f);
-
+        // 右：強化した後に変わる所。押すと詳細を見るだけ
         resultRect = UITheme.NewRect("Result", root);
         resultRect.anchorMin = resultRect.anchorMax = new Vector2(1f, 1f);
         resultRect.pivot = new Vector2(0.5f, 1f);
-        resultRect.anchoredPosition = new Vector2(-140f, -40f);
+        resultRect.anchoredPosition = new Vector2(-162f, -16f);
         resultRect.sizeDelta = new Vector2(252f, 296f);
         Image hit = resultRect.gameObject.AddComponent<Image>();
         hit.color = new Color(1f, 1f, 1f, 0f);
@@ -153,8 +146,8 @@ public class UpgradeWorkbench : MonoBehaviour
         detail.transition = Selectable.Transition.None;
         detail.onClick.AddListener(() => { if (target != null && !busy) ItemDetailOverlay.Open(target, resultRect); });
         // ★ 2026-11-19 次の段の札をやめて、変わる所だけの行（前 ＞ 今 と差。新しく手に入る物は NEW）
-        Image tile = DetailKit.Tile(resultRect, DetailKit.TileStyle.Cream, "Changes");
-        tile.raycastTarget = false;
+        Image tile = Pix.Box(resultRect, Pix.Shape.Well, UITheme.PanelSunken, "Changes");
+        PixFit.Add(tile);
         UITheme.Stretch(tile.rectTransform);
         resultTile = tile.gameObject;
         resultHead = UITheme.NewText(tile.rectTransform, "", 26f, UITheme.Text, TextAlignmentOptions.Center, "Head");
@@ -169,20 +162,26 @@ public class UpgradeWorkbench : MonoBehaviour
 
         maxText = UITheme.NewText(resultRect, "MAX", 50f, UITheme.Gold, TextAlignmentOptions.Center, "Max");
         maxText.fontStyle = FontStyles.Bold;
-        TextOutline.Set(maxText, 0.3f, new Color32(30, 14, 6, 255));
         UITheme.Stretch(maxText.rectTransform);
 
-        // 要るゴールド（台の下）
-        Image plate = UIArt.Icon(root, UIArt.Get("Workbench/cost_plate"), "Cost");
-        plate.type = Image.Type.Sliced; plate.pixelsPerUnitMultiplier = 0.3f; plate.preserveAspect = false;
+        // 要るゴールド（変わる所の下）：足りない時は赤
+        Image plate = Pix.Box(root, Pix.Shape.Well, UITheme.PanelSunken, "Cost");
+        PixFit.Add(plate);
+        costPlate = plate.gameObject;
         RectTransform cr = plate.rectTransform;
         cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f);
         cr.pivot = new Vector2(0.5f, 1f);
-        cr.anchoredPosition = new Vector2(-140f, -352f);
-        cr.sizeDelta = new Vector2(230f, 60f);
-        goldText = UITheme.NewText(cr, "", 26f, new Color(0.3f, 0.16f, 0.04f), TextAlignmentOptions.Center, "Gold");
+        cr.anchoredPosition = new Vector2(-162f, -322f);
+        cr.sizeDelta = new Vector2(252f, 60f);
+        Image coin = UIArt.Icon(cr, PixIcons.Get("coin"), "Coin");
+        RectTransform co = coin.rectTransform;
+        co.anchorMin = co.anchorMax = new Vector2(0f, 0.5f);
+        co.pivot = new Vector2(0f, 0.5f);
+        co.anchoredPosition = new Vector2(16f, 0f);
+        co.sizeDelta = new Vector2(40f, 40f);
+        goldText = UITheme.NewText(cr, "", 30f, UITheme.Gold, TextAlignmentOptions.MidlineRight, "Gold");
         goldText.fontStyle = FontStyles.Bold;
-        UITheme.Inset(goldText.rectTransform, 60f, 4f, 10f, 4f);
+        UITheme.Inset(goldText.rectTransform, 62f, 4f, 18f, 4f);
 
         // 強化する物の下：赤い「解除」と「強化」
         buttonsRow = UITheme.NewRect("Buttons", root);
@@ -192,15 +191,14 @@ public class UpgradeWorkbench : MonoBehaviour
         buttonsRow.sizeDelta = new Vector2(540f, 84f);
         // ★ 2026-11-26 「解除」は無くした（材料は自動で入る。作業台の札か一覧の同じ札をもう一度押すと外れる）
         // ★ 2026-11-01 武器の時だけ：刻印の付け替え（詳細の刻印の所を開く）
-        engraveButton = RowButton(buttonsRow, "刻印", UITheme.Line, Color.white, 0f, 180f);
+        engraveButton = RowButton(buttonsRow, "刻印", UITheme.PanelRaised, UITheme.Text, 0f, 180f);
         engraveButton.onClick.AddListener(() => { if (busy) return; if (target is InventoryItem w) owner.OpenEngrave(w); else if (target is SkillInventoryItem s) owner.OpenEngraveSkill(s); });   // ★ 2026-11-14 スキルは紋
-        upgradeButton = RowButton(buttonsRow, "強化", UITheme.Accent, Color.white, 192f, 348f);
+        upgradeButton = RowButton(buttonsRow, "強化", UITheme.Accent, UITheme.DarkText, 192f, 348f);
         upgradeButton.onClick.AddListener(OnUpgradePressed);
 
         // いちばん下の説明（材料の数・かけら）
-        status = UITheme.NewText(root, "", 24f, UITheme.LightText, TextAlignmentOptions.Center, "Status");
+        status = UITheme.NewText(root, "", 24f, UITheme.SubText, TextAlignmentOptions.Center, "Status");
         status.enableAutoSizing = true; status.fontSizeMin = 16f; status.fontSizeMax = 24f;
-        TextOutline.Set(status, 0.25f, new Color32(30, 14, 6, 255));
         UITheme.PlaceBottomStretch(status.rectTransform, 20f, 0f, 44f);
     }
 
@@ -303,7 +301,11 @@ public class UpgradeWorkbench : MonoBehaviour
             if (el != null) el.text = target is SkillInventoryItem ? "紋" : "刻印";
         }
         materialsLabel.gameObject.SetActive(true);
-        pedestal.color = has ? Color.white : new Color(0.75f, 0.75f, 0.75f);
+        if (costPlate != null) costPlate.SetActive(has);
+        // 「刻印」が無い時は「強化」を真ん中に
+        if (upgradeButton != null)
+            ((RectTransform)upgradeButton.transform).anchoredPosition =
+                new Vector2(engraveButton != null && engraveButton.gameObject.activeSelf ? 192f : 96f, 0f);
 
         foreach (GameObject o in slotObjects) if (o != null) Destroy(o);
         slotObjects.Clear();
@@ -317,11 +319,11 @@ public class UpgradeWorkbench : MonoBehaviour
             // 材料の置き場：選ぶ前も、材料が入る空の枠を1つ置いておく
             RectTransform slot = UITheme.NewRect("Slot", slotRow);
             Image si = slot.gameObject.AddComponent<Image>();
-            si.sprite = UIArt.Get("Workbench/slot_empty");
-            si.preserveAspect = false;
+            Pix.Apply(si, Pix.Shape.Well, UITheme.PanelSunken);
+            PixFit.Add(si);
             si.raycastTarget = false;
             slotObjects.Add(slot.gameObject);
-            arrow.sprite = UIArt.Get("Workbench/arrow_off");
+            arrow.color = UITheme.Dim;
             goldText.text = "";
             status.text = "";
             return;
@@ -335,10 +337,11 @@ public class UpgradeWorkbench : MonoBehaviour
         {
             resultTile.SetActive(false);
             maxText.gameObject.SetActive(true);
-            arrow.sprite = UIArt.Get("Workbench/arrow_off");
+            arrow.color = UITheme.Dim;
             goldText.text = "－";
+            goldText.color = UITheme.Dim;
             status.text = plan.capped ? $"上限 Lv{plan.cap}（亡者の市で上限を上げられる）" : "最大レベルです";
-            status.color = UITheme.LightText;
+            status.color = UITheme.SubText;
             upgradeButton.interactable = false;
             return;
         }
@@ -364,12 +367,12 @@ public class UpgradeWorkbench : MonoBehaviour
             object m = i < plan.materials.Count ? plan.materials[i] : null;
             RectTransform slot = UITheme.NewRect("Slot", slotRow);
             Image si = slot.gameObject.AddComponent<Image>();
-            si.sprite = UIArt.Get(m != null ? "Workbench/slot_filled" : "Workbench/slot_empty");
-            si.preserveAspect = false;
+            Pix.Apply(si, Pix.Shape.Well, m != null ? UITheme.Panel : UITheme.PanelSunken);
+            PixFit.Add(si);
             if (m != null)
             {
                 RectTransform c = UITheme.NewRect("Card", slot);
-                UITheme.Inset(c, 10f, 10f, 10f, 10f);
+                UITheme.Inset(c, 6f, 6f, 6f, 6f);
                 ItemCardView.Attach(c.gameObject, ItemCardView.Layout.Quick).Set(InfoFor(m, LevelOf(m)));
                 foreach (Graphic gr in c.GetComponentsInChildren<Graphic>(true)) gr.raycastTarget = false;
                 filledSlots.Add((m, slot));
@@ -378,9 +381,9 @@ public class UpgradeWorkbench : MonoBehaviour
             {
                 // ★ 2026-10-26：1つ目は必ず同じ物（かけらでは埋められない）
                 TextMeshProUGUI need = UITheme.NewText(slot, "同じ物\nが必要", plan.need > 4 ? 18f : 24f,
-                    new Color(1f, 0.85f, 0.5f), TextAlignmentOptions.Center, "NeedCopy");
-                need.fontStyle = FontStyles.Bold;
-                TextOutline.Set(need, 0.25f, new Color32(30, 14, 6, 255));
+                    UITheme.Gold, TextAlignmentOptions.Center, "NeedCopy");
+                need.textWrappingMode = TextWrappingModes.Normal;
+                need.overflowMode = TextOverflowModes.Overflow;
                 UITheme.Stretch(need.rectTransform, 4f, 4f, 4f, 4f);
             }
             else
@@ -392,9 +395,8 @@ public class UpgradeWorkbench : MonoBehaviour
                 sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.62f);
                 sr.sizeDelta = new Vector2(56f, 56f);
                 TextMeshProUGUI n = UITheme.NewText(slot, $"×{shardEach}", 26f,
-                    shards >= plan.shardCost ? UITheme.LightText : new Color(1f, 0.55f, 0.5f), TextAlignmentOptions.Center, "ShardCount");
+                    shards >= plan.shardCost ? UITheme.Text : UITheme.Danger, TextAlignmentOptions.Center, "ShardCount");
                 n.fontStyle = FontStyles.Bold;
-                TextOutline.Set(n, 0.25f, new Color32(30, 14, 6, 255));
                 RectTransform nr = n.rectTransform;
                 nr.anchorMin = new Vector2(0f, 0f); nr.anchorMax = new Vector2(1f, 0.38f);
                 nr.offsetMin = nr.offsetMax = Vector2.zero;
@@ -404,13 +406,13 @@ public class UpgradeWorkbench : MonoBehaviour
         }
 
         bool ready = plan.CanUpgrade;
-        arrow.sprite = UIArt.Get(ready ? "Workbench/arrow_on" : "Workbench/arrow_off");
+        arrow.color = ready ? UITheme.Gold : UITheme.Dim;
         upgradeButton.interactable = ready;
         int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
         goldText.text = $"{plan.gold:N0} G";
-        goldText.color = plan.enoughGold ? new Color(0.3f, 0.16f, 0.04f) : UITheme.Danger;
+        goldText.color = plan.enoughGold ? UITheme.Gold : UITheme.Danger;
         status.text = plan.ChosenLine + (plan.enoughGold ? "" : $"　ゴールドが足りません（所持 {gold:N0}）");
-        status.color = plan.enoughShards && plan.enoughGold && plan.hasRequiredCopy ? UITheme.LightText : new Color(1f, 0.6f, 0.55f);
+        status.color = plan.enoughShards && plan.enoughGold && plan.hasRequiredCopy ? UITheme.SubText : UITheme.Danger;
     }
 
     void Update()
@@ -418,14 +420,13 @@ public class UpgradeWorkbench : MonoBehaviour
         // 矢印と強化ボタンを、そろった時にゆっくり脈打たせる
         if (plan == null || busy || resultRect == null || !resultRect.gameObject.activeSelf) return;
         float k = plan.CanUpgrade ? 1f + 0.04f * Mathf.Sin(Time.unscaledTime * 4f) : 1f;
-        arrow.rectTransform.localScale = Vector3.one * k;
-        if (upgradeButton != null) upgradeButton.transform.localScale = Vector3.one * k;
+        arrow.rectTransform.localScale = Vector3.one * (1f + (k - 1f) * 3f);   // 矢印だけ（ボタンは押した時の沈みと重なるので動かさない）
     }
 
     void Say(string text, bool bad)
     {
         status.text = text;
-        status.color = bad ? new Color(1f, 0.6f, 0.55f) : UITheme.LightText;
+        status.color = bad ? UITheme.Danger : UITheme.SubText;
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -521,7 +522,7 @@ public class UpgradeWorkbench : MonoBehaviour
             img.raycastTarget = false;
             img.color = crystal
                 ? (i % 3 == 0 ? new Color(0.55f, 0.85f, 1f) : i % 3 == 1 ? new Color(0.3f, 0.55f, 1f) : new Color(0.9f, 0.97f, 1f))   // かけら：青い結晶
-                : (i % 3 == 0 ? new Color(0.95f, 0.85f, 0.6f) : i % 3 == 1 ? new Color(0.6f, 0.4f, 0.2f) : new Color(0.85f, 0.75f, 1f));
+                : (i % 3 == 0 ? UITheme.Gold : i % 3 == 1 ? UITheme.PanelRaised : UITheme.LightText);
             if (crystal) p.localRotation = Quaternion.Euler(0f, 0f, 45f);   // ひし形
             p.position = center + (Vector3)(Random.insideUnitCircle * size.x * 0.3f * p.lossyScale.x);
             float s = Random.Range(10f, 22f);
@@ -608,7 +609,7 @@ public class UpgradeWorkbench : MonoBehaviour
         if (confirmDialog != null) Destroy(confirmDialog);
         Canvas canvas = GetComponentInParent<Canvas>();
         Transform parent = canvas != null ? canvas.rootCanvas.transform : transform;
-        Image dim = UITheme.NewPanel(parent, new Color(0.08f, 0.05f, 0.03f, 0.55f), "SynthConfirm", true);
+        Image dim = UITheme.NewPanel(parent, HomeKit.Dim, "SynthConfirm", true);
         dim.sprite = null; dim.type = Image.Type.Simple;
         UITheme.Stretch(dim.rectTransform);
         confirmDialog = dim.gameObject;

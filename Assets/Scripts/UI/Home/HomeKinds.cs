@@ -13,7 +13,10 @@ public static class HomeKinds
     public struct Badge
     {
         public string ch; public Color color; public string tip;
-        public Badge(string ch, Color color, string tip) { this.ch = ch; this.color = color; this.tip = tip; }
+        public Sprite icon;     // ★ 2026-11-26 絵で出す印（刻印の玉）。ある時は文字の代わりにこれを出す
+        public string name;     // ★ 2026-11-26 刻印の名前（玉の横に出す時に使う）
+        public Badge(string ch, Color color, string tip) { this.ch = ch; this.color = color; this.tip = tip; icon = null; name = null; }
+        public Badge(string ch, Color color, string tip, Sprite icon, string name) { this.ch = ch; this.color = color; this.tip = tip; this.icon = icon; this.name = name; }
     }
 
     // ─── 武器：属性・役目・間合い ───
@@ -226,21 +229,7 @@ public static class HomeKinds
     }
 
     // ─── 刻印の玉（行に出す。メイン→サブの順。空の枠は ch が空、開いていない枠は出さない）───
-    public static Color GemColor(UniqueEffectType t)
-    {
-        switch (t)
-        {
-            case UniqueEffectType.Explosion: case UniqueEffectType.Lifesteal: return new Color(0.82f, 0.33f, 0.16f);
-            case UniqueEffectType.SlowEnemy: case UniqueEffectType.DefenseDown: return new Color(0.23f, 0.50f, 0.82f);
-            case UniqueEffectType.BulletSizeUp: return new Color(0.78f, 0.55f, 0.12f);
-            default:
-                // ★ 2026-11-12 役割で色を分ける：メイン＝紫、便利＝緑、サブ＝黄土、血＝深紅
-                if (Engravings.IsBloodOnly(t)) return new Color(0.62f, 0.14f, 0.22f);
-                if (Engravings.IsMain(t)) return new Color(0.55f, 0.37f, 0.72f);
-                if (Engravings.IsUtility(t)) return new Color(0.25f, 0.6f, 0.4f);
-                return new Color(0.78f, 0.55f, 0.12f);
-        }
-    }
+    public static Color GemColor(UniqueEffectType t) => PixIcons.FamilyColor(t);   // ★ 2026-11-26 玉の絵と同じ色（系統で決まる）
 
     public static Badge[] WeaponGems(InventoryItem w)
     {
@@ -256,16 +245,16 @@ public static class HomeKinds
                     UniqueEffectType pm = Engravings.PredictMain(w);
                     string pn = Engravings.Name(pm, w.weaponData);
                     Color pc = GemColor(pm); pc.a = 0.35f;
-                    list.Add(new Badge(pn.Length > 0 ? pn.Substring(0, 1) : "？", pc, $"メイン（突破{Engravings.OpenLevel(w.weaponData.rarity, i) - 1}で開く）：{pn}が付く"));
+                    list.Add(new Badge(pn.Length > 0 ? pn.Substring(0, 1) : "？", pc, $"メイン（突破{Engravings.OpenLevel(w.weaponData.rarity, i) - 1}で開く）：{pn}が付く", PixIcons.Gem(pm), pn));
                 }
                 continue;
             }
             UniqueEffect e = Engravings.EffectiveAt(w, i);
-            if (e == null) list.Add(new Badge("", new Color(0f, 0f, 0f, 0.12f), $"{Engravings.SlotName(i)}の枠：空き"));
+            if (e == null) list.Add(new Badge("", new Color(0f, 0f, 0f, 0.12f), $"{Engravings.SlotName(i)}の枠：空き", PixIcons.GemEmpty, ""));
             else
             {
                 string n = Engravings.Name(e.effectType, w.weaponData);
-                list.Add(new Badge(n.Length > 0 ? n.Substring(0, 1) : "？", GemColor(e.effectType), $"{Engravings.SlotName(i)}：" + Engravings.Label(e, w.weaponData)));
+                list.Add(new Badge(n.Length > 0 ? n.Substring(0, 1) : "？", GemColor(e.effectType), $"{Engravings.SlotName(i)}：" + Engravings.Label(e, w.weaponData), PixIcons.Gem(e.effectType), n));
             }
         }
         return list.ToArray();

@@ -1,83 +1,67 @@
 using UnityEngine;
 using UnityEngine.UI;
-using System.Collections.Generic;
 
-// ★ レア度ごとの枠の絵（2026-10-22、生成AIの素材。Assets/Resources/UI/SkillCard）
-//   C＝旅人の木枠、R＝森の狩人、SR＝騎士の銀、SSR＝王家の魔術、UR＝聖なる遺物。
-//   枠ごとに上の飾り（盾・冠・光輪・翼）の大きさが違うので、真ん中の暗い窓の位置（layout.json）を基準に、
-//   どの枠でも窓が同じ所に来るように置く（RarityFrameFitter）。飾りはカードの外へはみ出してよい
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ スキルの札の枠（2026-11-26 作り直し。docs/UI_REBUILD.md §2）
+//   絵のファイルは使わない。枠は Pix の板（Slot）で、ふちの色＝レアリティ、中は暗い面。
+//   窓（絵の入る所）と名前の帯は「札の大きさに対する割合」で決める（どのレアリティも同じ）。
+//   使い方：札いっぱいに広げた Image に Card() を付け、中身は AnchorTo() で窓・帯に合わせる
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class RarityFrames
 {
-    const string Folder = "UI/SkillCard/";
-    static readonly string[] Names = { "frame_c", "frame_r", "frame_sr", "frame_ssr", "frame_ur" };
-
-    [System.Serializable] class Entry { public float[] size; public float[] window; public float[] name; }
-
     public class Layout
     {
-        public Rect window;   // 絵の中の窓（0〜1、左下が0）
-        public Rect name;     // 名前を書く紙の帯（0〜1）
-        public float aspect;  // 絵の 横÷縦
+        public Rect window;   // 窓（0〜1。左下が原点）
+        public Rect name;     // 名前の帯
+        public float aspect;  // 枠の横÷縦（いつも 1）
     }
 
-    static readonly Dictionary<int, Sprite> sprites = new Dictionary<int, Sprite>();
-    static Dictionary<string, Layout> layouts;
-    static Sprite tagMP, tagHP, autoMark;
+    // 窓＝上の 7 割弱、名前の帯＝下の 2 割。あいだに細い線を 1 本引く
+    public static readonly Rect CardWindow = Rect.MinMaxRect(0.07f, 0.275f, 0.93f, 0.94f);
+    static readonly Rect CardName = Rect.MinMaxRect(0.05f, 0.045f, 0.95f, 0.255f);
+    static readonly Layout card = new Layout { window = CardWindow, name = CardName, aspect = 1f };
 
-    public static Sprite Frame(int rarity)
+    public static Layout LayoutFor(int rarity) => card;
+
+    public static Color ColorOf(int rarity) => HomeKit.RarityColor(rarity);
+
+    // 古い呼び方（「枠の絵があるか」を見ている所のために残す。今はいつもある）
+    public static Sprite Frame(int rarity) => Pix.Get(Pix.Shape.Slot);
+    public static Sprite TagMP => null;                    // 消費の札は色の板で描く
+    public static Sprite TagHP => null;
+    public static Sprite AutoMark => PixIcons.Get("auto"); // 「自動」の印
+
+    // 札の枠にする。known＝false は「まだ知らない物」（灰色のふち）。rule＝窓と名前のあいだの線
+    public static Image Card(Image img, int rarity, bool known = true, bool rule = true)
     {
-        rarity = Mathf.Clamp(rarity, 0, 4);
-        if (!sprites.TryGetValue(rarity, out Sprite s) || s == null)
-            sprites[rarity] = s = Resources.Load<Sprite>(Folder + Names[rarity]);
-        return s;
-    }
-
-    public static Sprite TagMP => tagMP != null ? tagMP : (tagMP = Resources.Load<Sprite>(Folder + "tag_mp"));
-    public static Sprite TagHP => tagHP != null ? tagHP : (tagHP = Resources.Load<Sprite>(Folder + "tag_hp"));
-    public static Sprite AutoMark => autoMark != null ? autoMark : (autoMark = Resources.Load<Sprite>(Folder + "auto"));
-
-    public static Layout LayoutFor(int rarity)
-    {
-        if (layouts == null) Load();
-        layouts.TryGetValue(Names[Mathf.Clamp(rarity, 0, 4)], out Layout l);
-        return l ?? new Layout { window = new Rect(0.19f, 0.31f, 0.63f, 0.51f), name = new Rect(0.19f, 0.05f, 0.63f, 0.25f), aspect = 1f };
-    }
-
-    static void Load()
-    {
-        layouts = new Dictionary<string, Layout>();
-        TextAsset json = Resources.Load<TextAsset>(Folder + "layout");
-        if (json == null) return;
-        // JsonUtility は辞書を読めないので、名前ごとに取り出す
-        foreach (string n in Names)
+        if (img == null) return null;
+        Color rim = known ? ColorOf(rarity) : UITheme.Disabled;
+        Pix.Apply(img, Pix.Shape.Slot, rim);
+        img.preserveAspect = false;
+        PixFit.Add(img);
+        if (rule && img.transform.Find("Rule") == null)
         {
-            int i = json.text.IndexOf("\"" + n + "\"");
-            if (i < 0) continue;
-            int start = json.text.IndexOf('{', i), depth = 0, end = start;
-            for (; end < json.text.Length; end++)
-            {
-                if (json.text[end] == '{') depth++;
-                else if (json.text[end] == '}' && --depth == 0) break;
-            }
-            Entry e = JsonUtility.FromJson<Entry>(json.text.Substring(start, end - start + 1));
-            if (e == null || e.window == null || e.window.Length < 4) continue;
-            layouts[n] = new Layout
-            {
-                window = Rect.MinMaxRect(e.window[0], e.window[1], e.window[2], e.window[3]),
-                name = Rect.MinMaxRect(e.name[0], e.name[1], e.name[2], e.name[3]),
-                aspect = e.size[0] / Mathf.Max(1f, e.size[1]),
-            };
+            GameObject o = new GameObject("Rule", typeof(RectTransform));
+            RectTransform r = (RectTransform)o.transform;
+            r.SetParent(img.transform, false);
+            r.anchorMin = new Vector2(CardWindow.xMin, CardWindow.yMin);
+            r.anchorMax = new Vector2(CardWindow.xMax, CardWindow.yMin);
+            r.pivot = new Vector2(0.5f, 1f);
+            r.sizeDelta = new Vector2(0f, 2f);
+            r.anchoredPosition = new Vector2(0f, -2f);
+            Image line = o.AddComponent<Image>();
+            line.color = new Color(rim.r, rim.g, rim.b, 0.45f);
+            line.raycastTarget = false;
         }
+        return img;
     }
 
-    // 窓の位置（カードの中の 0〜1）。C の枠の窓に合わせる
-    public static readonly Rect CardWindow = Rect.MinMaxRect(0.19f, 0.31f, 0.82f, 0.82f);
-
-    // 子の位置を、絵の中の範囲（0〜1）に合わせる
+    // 四角（0〜1）に合わせて置く。inset＝内側へ寄せる量
     public static void AnchorTo(RectTransform rt, Rect r, float inset = 0f)
     {
         rt.anchorMin = new Vector2(r.xMin, r.yMin);
         rt.anchorMax = new Vector2(r.xMax, r.yMax);
+        rt.pivot = new Vector2(0.5f, 0.5f);
         rt.offsetMin = new Vector2(inset, inset);
         rt.offsetMax = new Vector2(-inset, -inset);
     }

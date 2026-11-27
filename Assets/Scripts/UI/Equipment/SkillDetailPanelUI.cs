@@ -337,7 +337,7 @@ public class SkillDetailPanelUI : MonoBehaviour
     void BuildHeader(SkillData data, int lv)
     {
         int r = Mathf.Clamp(data.rarity, 0, RarityLabels.Length - 1);
-        DetailHero.Build(content, data.iconSprite, data.skillName, r, RarityLabels[r], data.GetRarityColor(),
+        DetailHero.Build(content, data.iconSprite, data.skillName, r, RarityLabels[r], HomeKit.RarityColor(r),
             lv, MaxLevel, DetailHero.SkillMarks(data, currentItem), currentItem.isFavorite, currentItem.isLocked,
             () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillFavorite(currentItem.uniqueId); RefreshUI(); },
             () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillLock(currentItem.uniqueId); RefreshUI(); },

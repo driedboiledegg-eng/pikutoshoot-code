@@ -45,14 +45,6 @@ public class WeaponDetailPanelUI : MonoBehaviour
     static readonly Color DefenseColor = new Color(0.25f, 0.55f, 0.75f);
 
     static readonly string[] RarityLabels = { "C", "R", "SR", "SSR", "UR" };
-    static readonly Color[] RarityColors =
-    {
-        new Color(0.45f, 0.45f, 0.45f),
-        new Color(0.2f, 0.6f, 0.25f),
-        new Color(0.2f, 0.4f, 0.85f),
-        new Color(0.55f, 0.2f, 0.8f),
-        new Color(0.85f, 0.6f, 0.05f),
-    };
 
     const int MaxLevel = 5;
 
@@ -1150,8 +1142,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
     static string RarityLabel(int r)
         => r >= 0 && r < RarityLabels.Length ? RarityLabels[r] : "-";
 
-    static Color RarityColor(int r)
-        => r >= 0 && r < RarityColors.Length ? RarityColors[r] : RarityColors[0];
+    static Color RarityColor(int r) => HomeKit.RarityColor(r);
 
     static string ElementLabel(WeaponElement e)
     {

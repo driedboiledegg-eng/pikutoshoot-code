@@ -13,7 +13,7 @@ using System.Collections.Generic;
 public class UpgradeChangeCard : MonoBehaviour
 {
     public static UpgradeChangeCard Current { get; private set; }
-    public const string GoldHex = "#A8730C";   // 紙の上で読める濃い金
+    public const string GoldHex = "#F2C14E";   // 暗い板の上の金（UITheme.Gold と同じ）
     const int MaxRows = 10;
     const float RowH = 84f, RowGap = 8f, HeadH = 190f, FootH = 150f;
 
@@ -34,7 +34,7 @@ public class UpgradeChangeCard : MonoBehaviour
     {
         Close();
         if (root == null || item == null) return;
-        Image dim = UITheme.NewPanel(root, new Color(0.08f, 0.05f, 0.03f, 0.6f), "UpgradeChangeCard", true);
+        Image dim = UITheme.NewPanel(root, HomeKit.Dim, "UpgradeChangeCard", true);
         dim.sprite = null; dim.type = Image.Type.Simple;
         UITheme.Stretch(dim.rectTransform);
         Current = dim.gameObject.AddComponent<UpgradeChangeCard>();
@@ -152,7 +152,7 @@ public class UpgradeChangeCard : MonoBehaviour
             v.chip.pivot = new Vector2(0.5f, 0.5f);
             v.chip.offsetMin = v.chip.offsetMax = Vector2.zero;
             v.chip.sizeDelta = new Vector2(0f, 52f);
-            TextMeshProUGUI ct = UITheme.NewText(v.chip, row.isNew ? "NEW" : row.delta, 26f, row.isNew ? UITheme.LightText : UITheme.DarkText, TextAlignmentOptions.Center, "Delta");
+            TextMeshProUGUI ct = UITheme.NewText(v.chip, row.isNew ? "NEW" : row.delta, 26f, UITheme.DarkText, TextAlignmentOptions.Center, "Delta");
             ct.fontStyle = FontStyles.Bold;
             ct.enableAutoSizing = true; ct.fontSizeMin = 14f; ct.fontSizeMax = 26f;
             UITheme.Stretch(ct.rectTransform, 6f, 0f, 6f, 0f);

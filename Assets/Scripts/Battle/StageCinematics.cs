@@ -86,15 +86,19 @@ public static class StageCinematics
         Sprite bannerSprite = UIArt.Get("HUD/wave_banner");
         Image banner = UIArt.Icon(group, bannerSprite != null ? bannerSprite : PaperSprites.Tag, "Banner");
         banner.color = tint;
+        //   ★ 2026-11-27 絵が無い時は、紺の板（縁つき）。波の色は字に付ける。ドットの板は揺らさない
+        bool plateBanner = bannerSprite == null;
+        if (plateBanner) { banner.preserveAspect = false; Pix.Apply(banner, Pix.Shape.Frame, UITheme.Panel); }
         RectTransform br = banner.rectTransform;
         br.anchorMin = br.anchorMax = new Vector2(0.5f, BandTop);
         br.pivot = new Vector2(0.5f, 1f);   // 上の棒を支点に揺れる
         br.sizeDelta = new Vector2(600f, 600f * 52f / 145f);
-        TextMeshProUGUI big = Text(br, title, 76f, Vector2.zero, UITheme.LightText);
+        TextMeshProUGUI big = Text(br, title, 76f, Vector2.zero, plateBanner && tint != Color.white ? tint : UITheme.LightText);
         big.characterSpacing = 14f;
+        if (plateBanner) { big.rectTransform.offsetMin = new Vector2(0f, 14f); big.rectTransform.offsetMax = new Vector2(0f, -14f); }
         // 小さな文字は下の黒い帯の中に
-        TextMeshProUGUI small = UITheme.NewText(group, sub, 40f, new Color(1f, 0.92f, 0.8f, 1f), TextAlignmentOptions.Center, "Sub");
-        small.outlineWidth = 0.2f; small.outlineColor = new Color32(25, 12, 8, 255);
+        TextMeshProUGUI small = UITheme.NewText(group, sub, 40f, UITheme.Text, TextAlignmentOptions.Center, "Sub");
+        small.outlineWidth = 0.2f; small.outlineColor = InkEdge;
         RectTransform smr = small.rectTransform;
         smr.anchorMin = new Vector2(0f, BandTop); smr.anchorMax = new Vector2(1f, BandTop);
         smr.pivot = new Vector2(0.5f, 1f);
@@ -114,9 +118,9 @@ public static class StageCinematics
             small.fontSize = 28f;
             smr.anchoredPosition = new Vector2(0f, -372f);
             smr.sizeDelta = new Vector2(0f, 40f);
-            small.color = new Color(1f, 0.92f, 0.8f, 0.75f);
+            small.color = new Color(UITheme.Text.r, UITheme.Text.g, UITheme.Text.b, 0.75f);
 
-            head = UITheme.NewText(group, "― 勝利条件 ―", 30f, new Color(0.95f, 0.78f, 0.45f, 1f), TextAlignmentOptions.Center, "GoalHead");
+            head = UITheme.NewText(group, "― 勝利条件 ―", 30f, UITheme.Gold, TextAlignmentOptions.Center, "GoalHead");
             head.characterSpacing = 18f;
             RectTransform hr = head.rectTransform;
             hr.anchorMin = new Vector2(0f, BandTop); hr.anchorMax = new Vector2(1f, BandTop);
@@ -134,7 +138,7 @@ public static class StageCinematics
             float fontSize = goal.Length > 12 ? 50f : 60f;
             goalText = UITheme.NewText(goalRow, goal, fontSize, goalColor, TextAlignmentOptions.Left, "Goal");
             goalText.textWrappingMode = TextWrappingModes.NoWrap;
-            goalText.outlineWidth = 0.22f; goalText.outlineColor = new Color32(25, 12, 8, 255);
+            goalText.outlineWidth = 0.22f; goalText.outlineColor = InkEdge;
             goalText.characterSpacing = 6f;
             goalText.ForceMeshUpdate();
             float textW = Mathf.Min(820f, goalText.preferredWidth);
@@ -150,23 +154,24 @@ public static class StageCinematics
             sealImg = UITheme.NewPanel(goalRow, new Color(0.9f, 0.18f, 0.12f, 0.95f), "Seal");
             Sprite ink = UIArt.Get("Stamps/stamp_rect");
             if (ink != null) { sealImg.sprite = ink; sealImg.type = Image.Type.Simple; }
+            else Pix.Apply(sealImg, Pix.Shape.Flat, sealImg.color);
             RectTransform sr = sealImg.rectTransform;
             sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.5f);
             sr.anchoredPosition = new Vector2(left + sealW * 0.5f, 0f);
             sr.sizeDelta = new Vector2(sealW, sealW);
-            sr.localRotation = Quaternion.Euler(0f, 0f, -8f);
+            if (ink != null) sr.localRotation = Quaternion.Euler(0f, 0f, -8f);
             seal = Text(sr, GoalSeal(kind), 56f, Vector2.zero, ink != null ? new Color(0.95f, 0.16f, 0.1f, 1f) : UITheme.LightText);
             seal.fontStyle = FontStyles.Bold;
             seal.outlineWidth = 0.1f;
             sealImg.gameObject.SetActive(false);
 
-            goalInk = UITheme.NewPanel(goalRow, new Color(goalColor.r * 0.55f, goalColor.g * 0.35f, goalColor.b * 0.25f, 0.9f), "GoalInk");
+            goalInk = UITheme.NewPanel(goalRow, new Color(goalColor.r, goalColor.g, goalColor.b, 0.9f), "GoalInk");
             goalInk.sprite = PaperSprites.Rule; goalInk.type = Image.Type.Sliced;
             RectTransform ir = goalInk.rectTransform;
             ir.anchorMin = ir.anchorMax = new Vector2(0.5f, 0.5f);
             ir.pivot = new Vector2(0f, 0.5f);
             ir.anchoredPosition = new Vector2(left + sealW + gap, -40f);
-            ir.sizeDelta = new Vector2(0f, 12f);
+            ir.sizeDelta = new Vector2(0f, 6f);
             goalInk.transform.SetSiblingIndex(0);
         }
 
@@ -191,7 +196,7 @@ public static class StageCinematics
             else y = Mathf.Lerp(homeY, 180f, Ease((t - drop - hold) / rise));
             br.anchoredPosition = new Vector2(0f, y);
             float swing = t < drop ? 0f : Mathf.Sin((t - drop) * 9f) * 6f * Mathf.Exp(-(t - drop) * 3f);
-            br.localRotation = Quaternion.Euler(0f, 0f, swing);
+            br.localRotation = Quaternion.Euler(0f, 0f, plateBanner ? 0f : swing);
 
             small.alpha = Mathf.Clamp01((t - drop) / 0.25f) * (t > drop + hold ? 1f - (t - drop - hold) / rise : 1f);
 
@@ -227,8 +232,8 @@ public static class StageCinematics
                 goalText.alpha = fadeOut;
                 // 墨の線：文を追いかけて左から右へ
                 float lk = Ease(Mathf.Clamp01((t - typeAt - 0.1f) / Mathf.Max(0.3f, n * 0.05f)));
-                goalInk.rectTransform.sizeDelta = new Vector2(goalText.rectTransform.sizeDelta.x * lk, 12f);
-                Color ic = goalInk.color; ic.a = 0.9f * fadeOut; goalInk.color = ic;
+                goalInk.rectTransform.sizeDelta = new Vector2(goalText.rectTransform.sizeDelta.x * lk, 6f);
+                Color ic = goalInk.color; ic.a = 0.7f * fadeOut; goalInk.color = ic;
             }
             cg.alpha = t > drop + hold ? 1f - Mathf.Clamp01((t - drop - hold) / rise) : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.45f));
             yield return null;
@@ -271,7 +276,7 @@ public static class StageCinematics
         {
             open = k;
             SetBars(top, bottom, k);
-            dim.color = new Color(0.05f, 0f, 0.02f, 0.6f * k);
+            dim.color = new Color(0.02f, 0.03f, 0.07f, 0.6f * k);
         }
     }
 
@@ -360,7 +365,7 @@ public static class StageCinematics
         f.group = UITheme.NewRect("BossFrame", root);
         UITheme.Stretch(f.group);
         f.group.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
-        f.dim = UITheme.NewPanel(f.group, new Color(0.05f, 0f, 0.02f, 0f), "Dim");
+        f.dim = UITheme.NewPanel(f.group, new Color(0.02f, 0.03f, 0.07f, 0f), "Dim");
         f.dim.sprite = null; f.dim.type = Image.Type.Simple;
         UITheme.Stretch(f.dim.rectTransform);
         f.top = Bar(f.group, true); f.bottom = Bar(f.group, false);
@@ -402,7 +407,7 @@ public static class StageCinematics
         RectTransform gr = glow.rectTransform;
         gr.anchorMin = gr.anchorMax = new Vector2(0.5f, 0.46f); gr.anchoredPosition = Vector2.zero; gr.sizeDelta = new Vector2(1400f, 520f);
         // 白い閃光（判子の瞬間）
-        Image flash = UITheme.NewPanel(group, new Color(1f, 0.97f, 0.9f, 0f), "Flash");
+        Image flash = UITheme.NewPanel(group, new Color(0.93f, 0.96f, 1f, 0f), "Flash");
         flash.sprite = null; flash.type = Image.Type.Simple;
         UITheme.Stretch(flash.rectTransform);
 
@@ -413,27 +418,28 @@ public static class StageCinematics
         nameText.maxVisibleCharacters = 0;
         nameText.characterSpacing = 10f;
         float nameWidth = nameText.GetPreferredValues(name).x;
-        Image ink = UITheme.NewPanel(group, new Color(theme.r * 0.6f, theme.g * 0.2f, theme.b * 0.2f, 0.95f), "Ink");
+        Image ink = UITheme.NewPanel(group, new Color(theme.r, theme.g, theme.b, 0.9f), "Ink");
         ink.sprite = PaperSprites.Rule; ink.type = Image.Type.Sliced;
         RectTransform ir = ink.rectTransform;
         ir.anchorMin = ir.anchorMax = new Vector2(0.5f, 0.5f);
         ir.anchoredPosition = new Vector2(0f, -0.04f * root.rect.height - 80f);
-        ir.sizeDelta = new Vector2(0f, 26f);
+        ir.sizeDelta = new Vector2(0f, InkH);
         // ★ 2026-11-13 名前の下は二つ名（EnemyProfile.title）。無ければ所属、それも無ければ決まり文句
         string subLine = !string.IsNullOrEmpty(profile.title) ? profile.title : !string.IsNullOrEmpty(profile.affiliation) ? profile.affiliation : major ? "討伐せよ" : "立ちはだかる者";
-        TextMeshProUGUI sub = Text(group, subLine, 40f, new Vector2(0f, -0.125f), new Color(1f, 0.9f, 0.8f, 1f));
+        TextMeshProUGUI sub = Text(group, subLine, 40f, new Vector2(0f, -0.125f), UITheme.Text);
         sub.alpha = 0f;
 
         // 赤い判子「脅威A」：★ 名前の右上（名前の幅から位置を決める）
-        Image stamp = UITheme.NewPanel(group, UITheme.Accent, "Stamp");
-        stamp.sprite = PaperSprites.Tag; stamp.type = Image.Type.Sliced;
+        //   ★ 2026-11-27 赤い板に白い字（ドットの板は傾けない）
+        Image stamp = UITheme.NewPanel(group, UITheme.Danger, "Stamp");
+        Pix.Apply(stamp, Pix.Shape.Flat, UITheme.Danger);
         RectTransform sr = stamp.rectTransform;
         sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.46f);
         sr.sizeDelta = new Vector2(220f, 84f);
         sr.anchoredPosition = new Vector2(nameWidth * 0.5f + sr.sizeDelta.x * 0.35f, nameSize * 0.62f + 30f);
-        sr.localRotation = Quaternion.Euler(0f, 0f, -12f);
         TextMeshProUGUI stampText = Text(sr, $"脅威{c}", 46f, Vector2.zero, UITheme.LightText);
         Sprite inkStamp = UIArt.Get("Stamps/stamp_rect");
+        if (inkStamp != null) sr.localRotation = Quaternion.Euler(0f, 0f, -12f);
         if (inkStamp != null)
         {
             Color red = new Color(0.95f, 0.16f, 0.1f, 0.95f);
@@ -491,7 +497,7 @@ public static class StageCinematics
             if (stamped)
             {
                 float since = t - stampAt;
-                flash.color = new Color(1f, 0.97f, 0.9f, Mathf.Clamp01(1f - since / 0.22f) * (major ? 0.7f : 0.5f));
+                flash.color = new Color(0.93f, 0.96f, 1f, Mathf.Clamp01(1f - since / 0.22f) * (major ? 0.7f : 0.5f));
                 float rk = Mathf.Clamp01(since / 0.5f);
                 rr.sizeDelta = Vector2.one * Mathf.Lerp(300f, major ? 1700f : 1300f, Ease(rk));
                 ripple.color = new Color(1f, 0.95f, 0.8f, (1f - rk) * 0.8f);
@@ -506,7 +512,7 @@ public static class StageCinematics
             glow.color = new Color(theme.r, theme.g, theme.b, Mathf.Clamp01((t - 0.35f) / 0.4f) * (0.45f + 0.15f * Mathf.Sin(t * 9f)) * (1f - outK));
             // 墨の線：左から右へ走る。消える時は真ん中へ縮む
             float inkIn = Ease(Mathf.Clamp01((t - 0.45f) / 0.35f));
-            ir.sizeDelta = new Vector2(Mathf.Lerp(0f, 900f, inkIn) * (1f - Ease(Mathf.Clamp01(outK / 0.75f))), 26f);
+            ir.sizeDelta = new Vector2(Mathf.Lerp(0f, 900f, inkIn) * (1f - Ease(Mathf.Clamp01(outK / 0.75f))), InkH);
             // 二つ名：名前が出切ったら下からすっと出る。消えるのは最後
             float subK = Mathf.Clamp01((t - subIn) / 0.3f);
             sub.alpha = subK * (1f - Mathf.Clamp01((outK - 0.45f) / 0.55f));
@@ -521,11 +527,14 @@ public static class StageCinematics
     // ─── 部品 ───
     // Waveの帯の上の辺（画面の高さの割合）。2026-10-31 下の帯はやめた（下の専用エリアと重なるため）
     const float BandTop = 0.76f;
+    // 字の縁（暗い紺）と、名前の下の線の太さ
+    static readonly Color32 InkEdge = new Color32(8, 11, 22, 255);
+    const float InkH = 8f;
 
     // edge：帯の付け根の高さ（画面の割合）。省くと画面の端（ボスの登場）
     static Image Bar(RectTransform parent, bool top, float edge = -1f)
     {
-        Image b = UITheme.NewPanel(parent, new Color(0.04f, 0.02f, 0.02f, 0.92f), top ? "BarTop" : "BarBottom");
+        Image b = UITheme.NewPanel(parent, new Color(0.02f, 0.03f, 0.07f, 0.92f), top ? "BarTop" : "BarBottom");
         b.sprite = null; b.type = Image.Type.Simple;
         RectTransform r = b.rectTransform;
         float y = edge >= 0f ? edge : top ? 1f : 0f;
@@ -566,7 +575,7 @@ public static class StageCinematics
         TextMeshProUGUI t = UITheme.NewText(parent, s, size, color, TextAlignmentOptions.Center, "Text");
         t.textWrappingMode = TextWrappingModes.NoWrap;
         t.outlineWidth = 0.22f;
-        t.outlineColor = new Color32(25, 12, 8, 255);
+        t.outlineColor = InkEdge;
         RectTransform r = t.rectTransform;
         r.anchorMin = new Vector2(0f, 0.5f + anchorY.y); r.anchorMax = new Vector2(1f, 0.5f + anchorY.y);
         if (parent.name == "Banner") { r.anchorMin = new Vector2(0f, 0f); r.anchorMax = new Vector2(1f, 1f); r.offsetMin = new Vector2(0f, 10f); r.offsetMax = new Vector2(0f, -40f); }

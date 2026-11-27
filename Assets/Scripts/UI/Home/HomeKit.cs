@@ -5,57 +5,62 @@ using UnityEngine.Events;
 using TMPro;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 新しいホームUIの共通部品（2026-11-04。画像は使わず、コードで描く角丸の面と文字だけ）
+// ★ 画面の共通部品（2026-11-26 作り直し。絵は使わず、コードで描くドットの板と文字だけ。docs/UI_REBUILD.md）
 //
 //   全画面を同じ「型」で組む：
 //     見出しの段（題・右に小さな情報・×）
 //     上の枠（その画面の要約・窓）
 //     絞り込みの札（必要な画面だけ）
-//     一覧（行型。1行＝絵・名前・3つの印・数字・差・印）
+//     一覧（行型。1行＝絵・名前・印・数字・差）
 //     下の一段（決めるボタン1つ＋脇のボタン2つまで）
 //   色・大きさ・印の並びはここで決め、各画面はこれだけを使う。
-//   絵（生成AI）を後で入れる時は、この部品の中身だけを差し替える。
+//
+//   面の色は「縁の色」：Paper＝枠・Paper2＝くぼみ・Card＝行の札・Window＝窓。中の暗い面は板の絵（Pix）が持つ。
+//   それ以外の色を Box に渡すと、その色で塗った四角（角が少し欠ける）になる。
+//   選んでいる物は金の縁（Selected）、決めるボタンは琥珀の塗り（Primary。1 画面に 1 つ）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class HomeKit
 {
+    static Color Rgb(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f);
+
     // ─── 色 ───
-    public static readonly Color Bg       = new Color(0.17f, 0.12f, 0.09f);   // 画面の奥（暗い机）
-    public static readonly Color Paper    = new Color(0.95f, 0.87f, 0.68f);   // 紙（画面の面）
-    public static readonly Color Paper2   = new Color(0.87f, 0.76f, 0.56f);   // くぼんだ紙（枠・一覧の下地）
-    public static readonly Color Card     = new Color(0.98f, 0.93f, 0.80f);   // 行の札
-    public static readonly Color CardOn   = new Color(0.93f, 0.85f, 0.60f);   // 装備中の札
+    public static readonly Color Bg       = UITheme.Background;      // 画面の奥（夜空）
+    public static readonly Color Paper    = UITheme.Panel;           // 枠（画面の面）
+    public static readonly Color Paper2   = UITheme.PanelSunken;     // くぼみ（枠の中の下地）
+    public static readonly Color Card     = UITheme.PanelRaised;     // 行の札
+    public static readonly Color CardOn   = Rgb(0x66DBCC);           // 装備中の札（縁の色）
     public static readonly Color Ink      = UITheme.Text;
     public static readonly Color Sub      = UITheme.SubText;
     public static readonly Color Line     = UITheme.Line;
     public static readonly Color Light    = UITheme.LightText;
-    public static readonly Color Primary  = UITheme.Accent;                    // 封蝋の赤（決める）
+    public static readonly Color Primary  = UITheme.Accent;          // 決めるボタン（琥珀）
     public static readonly Color Gold     = UITheme.Gold;
-    public static readonly Color Good     = new Color(0.18f, 0.55f, 0.24f);
-    public static readonly Color Bad      = new Color(0.72f, 0.20f, 0.16f);
-    public static readonly Color Window   = new Color(0.16f, 0.12f, 0.10f);   // 暗い窓（軌道・並びを見せる所）
-    public static readonly Color Dim      = new Color(0.05f, 0.03f, 0.02f, 0.72f);
-    public static readonly Color Disabled = new Color(0.62f, 0.56f, 0.47f);
-    public static readonly Color Dark     = new Color(0.30f, 0.20f, 0.12f);   // 濃い茶（選んだ札・見出しの帯）
+    public static readonly Color Good     = UITheme.Good;
+    public static readonly Color Bad      = UITheme.Danger;
+    public static readonly Color Window   = UITheme.Window;          // 暗い窓（軌道・並びを見せる所）
+    public static readonly Color Dim      = new Color(0.02f, 0.03f, 0.07f, 0.80f);
+    public static readonly Color Disabled = UITheme.Disabled;
+    public static readonly Color Selected = UITheme.Gold;            // 選んでいる物（縁の色）
+    public static readonly Color Dark     = Selected;                // 古い名前（選んだ札）
 
     // 印の色（全画面で固定。字を読まなくても色で分かる）
-    public static readonly Color Phy   = new Color(0.54f, 0.54f, 0.54f);   // 物理
-    public static readonly Color Mag   = new Color(0.29f, 0.56f, 0.82f);   // 魔法
-    public static readonly Color Blood = new Color(0.75f, 0.22f, 0.17f);   // 血
-    public static readonly Color Atk   = new Color(0.82f, 0.54f, 0.16f);   // 攻撃
-    public static readonly Color Def   = new Color(0.18f, 0.44f, 0.62f);   // 守り
-    public static readonly Color Sup   = new Color(0.61f, 0.44f, 0.75f);   // 補助
-    public static readonly Color Heal  = new Color(0.25f, 0.56f, 0.32f);   // 回復
-    public static readonly Color Near  = new Color(0.35f, 0.23f, 0.13f);   // 近接
-    public static readonly Color Far   = new Color(0.18f, 0.35f, 0.48f);   // 遠距離
-    public static readonly Color Auto  = new Color(0.42f, 0.48f, 0.54f);   // 自動
-    public static readonly Color Passive = new Color(0.72f, 0.56f, 0.16f); // 常時
-    public static readonly Color MpCol = new Color(0.24f, 0.50f, 0.80f);
-    public static readonly Color HpCol = new Color(0.78f, 0.29f, 0.24f);
+    public static readonly Color Phy   = Rgb(0xA9B1C4);   // 物理
+    public static readonly Color Mag   = Rgb(0x5B9BF5);   // 魔法
+    public static readonly Color Blood = Rgb(0xE5564B);   // 血
+    public static readonly Color Atk   = Rgb(0xF08A3C);   // 攻撃
+    public static readonly Color Def   = Rgb(0x4FA3D9);   // 守り
+    public static readonly Color Sup   = Rgb(0xB58CF0);   // 補助
+    public static readonly Color Heal  = Rgb(0x5FD27A);   // 回復
+    public static readonly Color Near  = Rgb(0xD9A066);   // 近接
+    public static readonly Color Far   = Rgb(0x6FC3C9);   // 遠距離
+    public static readonly Color Auto  = Rgb(0x8FA0B8);   // 自動
+    public static readonly Color Passive = Rgb(0xE0B84A); // 常時
+    public static readonly Color MpCol = Rgb(0x4F9BF0);
+    public static readonly Color HpCol = Rgb(0xF0604F);
 
     static readonly Color[] rarityColors =
     {
-        new Color(0.56f, 0.56f, 0.56f), new Color(0.25f, 0.62f, 0.35f), new Color(0.25f, 0.50f, 0.82f),
-        new Color(0.60f, 0.37f, 0.82f), new Color(0.88f, 0.63f, 0.19f),
+        Rgb(0x9AA3B5), Rgb(0x5FD27A), Rgb(0x5B9BF5), Rgb(0xB77BFF), Rgb(0xFFB02E),
     };
     static readonly string[] rarityLabels = { "C", "R", "SR", "SSR", "UR" };
     public static Color RarityColor(int r) => rarityColors[Mathf.Clamp(r, 0, 4)];
@@ -122,26 +127,40 @@ public static class HomeKit
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 面・文字
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 角丸の面（画像は使わない。コードで描いた角丸）
-    public static Image Box(Transform parent, Color color, string name = "Box", bool raycast = false)
+    // 色から板の形を選ぶ（面の色＝縁の色。それ以外は塗りの四角）
+    static bool Same(Color a, Color b) =>
+        Mathf.Abs(a.r - b.r) < 0.01f && Mathf.Abs(a.g - b.g) < 0.01f && Mathf.Abs(a.b - b.b) < 0.01f;
+
+    static Pix.Shape ShapeOf(Color c)
+    {
+        if (c.a < 0.999f) return Pix.Shape.Flat;
+        if (Same(c, Paper)) return Pix.Shape.Frame;
+        if (Same(c, Paper2) || Same(c, Window)) return Pix.Shape.Well;
+        if (Same(c, Card) || Same(c, CardOn)) return Pix.Shape.Raised;
+        return Pix.Shape.Flat;
+    }
+
+    // 面（色で形が決まる。上の説明の通り）
+    public static Image Box(Transform parent, Color color, string name = "Box", bool raycast = false) =>
+        Plate(parent, ShapeOf(color), color, name, raycast);
+
+    // 形を決めて作る板（Frame・Raised・Well・Slot は色＝縁の色。Solid・Flat は色＝塗り）
+    public static Image Plate(Transform parent, Pix.Shape shape, Color tint, string name = "Plate", bool raycast = false)
     {
         RectTransform rt = Rect(parent, name);
         Image img = rt.gameObject.AddComponent<Image>();
-        // ★ 2026-11-04 今のホーム（古い紙）に合わせ、紙の札の絵（コードで描く PaperSprites.Tag）にする
-        img.sprite = PaperSprites.Tag;
-        img.type = Image.Type.Sliced;
-        img.pixelsPerUnitMultiplier = Radius;
-        img.color = color;
+        Pix.Apply(img, shape, tint);
+        if (shape != Pix.Shape.Flat) PixFit.Add(img);
         img.raycastTarget = raycast;
         return img;
     }
 
-    // 丸い印（刻印の玉など）
+    // 丸い印（ドットの丸）
     public static Image Dot(Transform parent, Color color, float size, string name = "Dot")
     {
         RectTransform rt = Rect(parent, name);
         Image img = rt.gameObject.AddComponent<Image>();
-        img.sprite = GeneratedSprites.Circle;
+        img.sprite = Pix.Disc;
         img.color = color;
         img.raycastTarget = false;
         Size(img, size, size);
@@ -158,14 +177,13 @@ public static class HomeKit
         return img;
     }
 
-    // 角丸の枠線
+    // 枠線（ドットの線。thick＝2 ドット）
     public static Image Outline(Transform parent, Color color, string name = "Outline", bool thick = false)
     {
         RectTransform rt = Rect(parent, name);
         Image img = rt.gameObject.AddComponent<Image>();
-        img.sprite = thick ? GeneratedSprites.RoundedRectThickOutline : GeneratedSprites.RoundedRectOutline;
-        img.type = Image.Type.Sliced;
-        img.color = color;
+        Pix.Apply(img, thick ? Pix.Shape.OutlineThick : Pix.Shape.Outline, color);
+        PixFit.Add(img);
         img.raycastTarget = false;
         Fill(rt);
         return img;
@@ -219,34 +237,41 @@ public static class HomeKit
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // ボタン
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    public enum Btn { Primary, Normal, Ghost, Gold, Dark }
+    // Primary＝決める（琥珀の塗り）／Gold＝金の塗り／Danger＝消す・戻せない（赤の塗り）
+    // Normal＝ふつう（青い縁）／Dark＝選んでいる（金の縁）／Ghost＝線だけ
+    public enum Btn { Primary, Normal, Ghost, Gold, Dark, Danger }
 
     public static Button Button(Transform parent, string label, Btn style, UnityAction onClick, float fontSize = 30f, string name = "Button")
     {
-        Color bg, fg;
+        Pix.Shape shape; Color bg, fg;
         switch (style)
         {
-            case Btn.Primary: bg = Primary; fg = Light; break;
-            case Btn.Gold: bg = Gold; fg = UITheme.DarkText; break;
-            case Btn.Dark: bg = Dark; fg = Light; break;
-            case Btn.Ghost: bg = new Color(0f, 0f, 0f, 0f); fg = Ink; break;
-            default: bg = Paper2; fg = Ink; break;
+            case Btn.Primary: shape = Pix.Shape.Solid; bg = Primary; fg = UITheme.DarkText; break;
+            case Btn.Gold: shape = Pix.Shape.Solid; bg = Gold; fg = UITheme.DarkText; break;
+            case Btn.Danger: shape = Pix.Shape.Solid; bg = Bad; fg = Light; break;
+            case Btn.Dark: shape = Pix.Shape.Raised; bg = Selected; fg = Light; break;
+            case Btn.Ghost: shape = Pix.Shape.Flat; bg = new Color(0f, 0f, 0f, 0f); fg = Ink; break;
+            default: shape = Pix.Shape.Raised; bg = Card; fg = Ink; break;
         }
-        Image img = Box(parent, bg, name, true);
+        bool solid = shape == Pix.Shape.Solid;
+        Image img = Plate(parent, shape, bg, name, true);
         if (style == Btn.Ghost) Outline(img.transform, Line, "Edge");
         Button b = img.gameObject.AddComponent<Button>();
         b.targetGraphic = img;
         b.transition = Selectable.Transition.ColorTint;
         ColorBlock cb = b.colors;
         cb.normalColor = Color.white;
-        cb.highlightedColor = new Color(0.96f, 0.96f, 0.96f);
+        cb.highlightedColor = Color.white;
         cb.pressedColor = new Color(0.78f, 0.78f, 0.78f);
         cb.selectedColor = Color.white;
-        cb.disabledColor = style == Btn.Ghost ? new Color(1f, 1f, 1f, 0.5f) : new Color(0.72f, 0.70f, 0.66f, 1f);
+        cb.disabledColor = style == Btn.Ghost ? new Color(1f, 1f, 1f, 0.4f) : solid ? new Color(0.42f, 0.44f, 0.52f, 1f) : new Color(0.55f, 0.56f, 0.62f, 1f);
         cb.fadeDuration = 0.06f;
         b.colors = cb;
         TextMeshProUGUI t = Text(img.transform, label, fontSize, fg, TextAlignmentOptions.Center, "Label", true);
         Fill(t.rectTransform, 8f, 0f, 8f, 0f);
+        // 押すと沈む。押せない時は字を薄くする（塗りのボタンは板が暗くなるだけ）
+        ButtonPress press = ButtonPress.Add(img.gameObject);
+        if (press != null && !solid) press.dimWhenOff = t;
         if (onClick != null) b.onClick.AddListener(onClick);
         b.onClick.AddListener(() => Sound.Play(Sound.UiTap, 0.6f));
         return b;
@@ -266,25 +291,27 @@ public static class HomeKit
         if (t != null) t.color = c;
     }
 
-    // 絞り込みの札（押すと点く）
+    // 絞り込みの札（点いている時は金の縁）
     public static Button Chip(Transform parent, string label, bool on, UnityAction onClick, Color? onColor = null, float fontSize = 24f)
     {
-        Color bg = on ? (onColor ?? Dark) : Card;
-        Image img = Box(parent, bg, "Chip_" + label, true);
-        Outline(img.transform, on ? bg : Line, "Edge");
+        Image img = Plate(parent, Pix.Shape.Frame, on ? (onColor ?? Selected) : Paper, "Chip_" + label, true);
         Button b = img.gameObject.AddComponent<Button>();
         b.targetGraphic = img;
         b.transition = Selectable.Transition.ColorTint;
-        ColorBlock cb = b.colors; cb.pressedColor = new Color(0.8f, 0.8f, 0.8f); cb.highlightedColor = Color.white; b.colors = cb;
+        ColorBlock cb = b.colors;
+        cb.normalColor = Color.white; cb.highlightedColor = Color.white; cb.selectedColor = Color.white;
+        cb.pressedColor = new Color(0.8f, 0.8f, 0.8f);
+        b.colors = cb;
         TextMeshProUGUI t = Text(img.transform, label, fontSize, on ? Light : Ink, TextAlignmentOptions.Center, "Label", on);
         Fill(t.rectTransform, 14f, 0f, 14f, 0f);
-        float w = t.GetPreferredValues(label).x + 30f;
+        float w = t.GetPreferredValues(label).x + 34f;
         Size(img, Mathf.Max(w, 60f), ChipH);
+        ButtonPress.Add(img.gameObject);
         if (onClick != null) b.onClick.AddListener(onClick);
         return b;
     }
 
-    // 画面の切り替え（武器／スキル／アクセサリ など。横いっぱいに等分）
+    // 画面の切り替え（武器／スキル／アクセサリ など。横いっぱいに等分）。選んでいる物＝金の縁と明るい字
     public static Button[] Segments(Transform parent, string[] labels, int on, System.Action<int> onPick, float h = 64f, float fontSize = 30f)
     {
         RectTransform row = HRow(parent, h, 6f, TextAnchor.MiddleCenter);
@@ -294,6 +321,11 @@ public static class HomeKit
             int idx = i;
             bool sel = i == on;
             Button b = Button(row, labels[i], sel ? Btn.Dark : Btn.Normal, () => onPick(idx), fontSize, "Seg_" + labels[i]);
+            if (!sel)
+            {
+                SetLabelColor(b, Sub);
+                if (b.targetGraphic != null) b.targetGraphic.color = Paper;
+            }
             Size(b, -1f, h, 1f);
             result[i] = b;
         }
@@ -399,9 +431,9 @@ public static class HomeKit
     // 色の四角に1文字の印
     public static Image Badge(Transform parent, HomeKinds.Badge b, float size = 24f)
     {
-        Image img = Box(parent, b.color, "Badge_" + b.ch);
+        Image img = Plate(parent, Pix.Shape.Solid, b.color, "Badge_" + b.ch);
         Size(img, size, size);
-        TextMeshProUGUI t = Text(img.transform, b.ch, size * 0.62f, Light, TextAlignmentOptions.Center, "Ch", true);
+        TextMeshProUGUI t = Text(img.transform, b.ch, size * 0.62f, UITheme.Readable(Light, b.color), TextAlignmentOptions.Center, "Ch", true);
         Fill(t.rectTransform);
         if (!string.IsNullOrEmpty(b.tip)) LongPressTip.Add(img, () => b.tip);
         return img;
@@ -417,9 +449,9 @@ public static class HomeKit
     // 棒（fill の anchorMax.x で長さ）
     public static Image Meter(Transform parent, float h, Color fill, string name = "Meter")
     {
-        Image back = Box(parent, new Color(0f, 0f, 0f, 0.18f), name);
+        Image back = Plate(parent, Pix.Shape.Flat, new Color(Line.r, Line.g, Line.b, 0.6f), name);
         Size(back, -1f, h);
-        Image f = Box(back.transform, fill, "Fill");
+        Image f = Plate(back.transform, Pix.Shape.Flat, fill, "Fill");
         RectTransform fr = f.rectTransform;
         fr.anchorMin = new Vector2(0f, 0f); fr.anchorMax = new Vector2(1f, 1f);
         fr.offsetMin = fr.offsetMax = Vector2.zero;
@@ -438,32 +470,29 @@ public static class HomeKit
     {
         RectTransform row = HRow(parent, size, 4f, TextAnchor.MiddleLeft, 0, 0, name);
         for (int i = 0; i < total; i++)
-        {
-            Image p = Box(row, i < on ? (onColor ?? Gold) : new Color(0f, 0f, 0f, 0.15f), "Pip");
-            p.sprite = GeneratedSprites.Circle; p.type = Image.Type.Simple;
-            Size(p, size, size);
-        }
+            Dot(row, i < on ? (onColor ?? Gold) : Line, size, "Pip");
         Size(row, size * total + 4f * (total - 1), size);
         return row;
     }
 
-    // 絵の枠（レア度の色の縁・左下に Lv）
+    // 絵の枠（レア度の色の縁・暗い中・左下に限界突破の数）
     public static RectTransform IconFrame(Transform parent, Sprite icon, int rarity, float size, int level = 0, string name = "Icon", bool dim = false)
     {
-        Image frame = Box(parent, RarityColor(rarity), name);
+        Image frame = Plate(parent, Pix.Shape.Slot, dim ? Disabled : RarityColor(rarity), name);
         Size(frame, size, size);
-        Image inner = Box(frame.transform, dim ? new Color(0.35f, 0.3f, 0.26f) : Window, "Inner");
-        Fill(inner.rectTransform, 3f, 3f, 3f, 3f);
-        Image pic = Picture(inner.transform, icon, "Pic");
-        Fill(pic.rectTransform, 5f, 5f, 5f, 5f);
-        if (dim) pic.color = new Color(0.3f, 0.3f, 0.3f, 0.6f);
+        RectTransform inner = Rect(frame.transform, "Inner");
+        float pad = size >= 44f ? 10f : 6f;
+        Fill(inner, pad, pad, pad, pad);
+        Image pic = Picture(inner, icon, "Pic");
+        Fill(pic.rectTransform);
+        if (dim) pic.color = new Color(0.45f, 0.48f, 0.58f, 0.6f);
         if (level > 1)   // ★ 2026-11-09 限界突破の回数（突破0 は出さない）
         {
-            Image tag = Box(frame.transform, Ink, "Lv");
+            Image tag = Plate(frame.transform, Pix.Shape.Solid, Gold, "Lv");
             RectTransform tr = tag.rectTransform;
             tr.anchorMin = tr.anchorMax = new Vector2(0f, 0f); tr.pivot = new Vector2(0f, 0f);
             tr.anchoredPosition = new Vector2(-2f, -2f); tr.sizeDelta = new Vector2(size * 0.5f, size * 0.28f);
-            TextMeshProUGUI t = Text(tag.transform, "+" + (level - 1), size * 0.2f, Light, TextAlignmentOptions.Center, "T", true);
+            TextMeshProUGUI t = Text(tag.transform, "+" + (level - 1), size * 0.2f, UITheme.DarkText, TextAlignmentOptions.Center, "T", true);
             Fill(t.rectTransform);
         }
         return frame.rectTransform;
@@ -552,7 +581,7 @@ public static class HomeKit
         return f;
     }
 
-    // 下の一段のボタン（決める＝赤・広い。脇＝紙）
+    // 下の一段のボタン（決める＝琥珀・広い。脇＝ふつうの板）
     public static Button FooterButton(RectTransform footer, string label, bool primary, UnityAction onClick, float weight = 1f)
     {
         Button b = Button(footer, label, primary ? Btn.Primary : Btn.Normal, onClick, primary ? 34f : 28f, "Footer_" + label);
@@ -586,6 +615,9 @@ public static class HomeKit
         cr.offsetMin = new Vector2(12f, 0f); cr.offsetMax = new Vector2(-12f, 0f);
         Button eat = card.gameObject.AddComponent<Button>();   // 紙の中を押しても閉じない
         eat.transition = Selectable.Transition.None;
+        // 下から上がってくる
+        UiFx.FadeIn(dim.gameObject, 0.14f);
+        UiFx.SlideIn(cr, new Vector2(0f, -70f), 0.2f);
 
         Frame f = MakeFrame(card.transform, title, Close, withFooter, "Inner");
         f.root.name = name + "Inner";
@@ -618,6 +650,8 @@ public static class HomeKit
         Image card = Box(root, Paper, "Card", true);
         Center(card.rectTransform, 860f, 520f);
         Button eat = card.gameObject.AddComponent<Button>(); eat.transition = Selectable.Transition.None;
+        UiFx.FadeIn(dim.gameObject, 0.12f);
+        UiFx.Pop(card.transform, 0.92f, 0.16f);
         TextMeshProUGUI t = Text(card.transform, title, 36f, Ink, TextAlignmentOptions.Center, "Title", true);
         Top(t.rectTransform, 30f, 60f, 30f, 30f);
         TextMeshProUGUI b = Text(card.transform, body, 26f, Ink, TextAlignmentOptions.Center, "Body", false, true);
@@ -626,7 +660,7 @@ public static class HomeKit
         Bottom(row, 26f, 90f, 30f, 30f);
         Button noBtn = Button(row, no, Btn.Normal, Close, 28f, "No");
         Size(noBtn, -1f, 90f, 1f);
-        Button yesBtn = Button(row, yes, danger ? Btn.Dark : Btn.Primary, () => { Close(); onYes?.Invoke(); }, 30f, "Yes");
+        Button yesBtn = Button(row, yes, danger ? Btn.Danger : Btn.Primary, () => { Close(); onYes?.Invoke(); }, 30f, "Yes");
         Size(yesBtn, -1f, 90f, 1.4f);
         OpenConfirmYes = yesBtn;
     }

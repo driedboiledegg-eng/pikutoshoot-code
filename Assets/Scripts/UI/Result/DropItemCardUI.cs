@@ -64,6 +64,7 @@ public class DropItemCardUI : MonoBehaviour
             name = $"{amount:N0}",
             subLabel = label,
             rarity = 0,
+            noRarity = true,
         });
     }
 
@@ -75,6 +76,7 @@ public class DropItemCardUI : MonoBehaviour
             icon = null,
             name = "ドロップなし",
             subLabel = "",
+            noRarity = true,
             rarity = 0,
         });
     }

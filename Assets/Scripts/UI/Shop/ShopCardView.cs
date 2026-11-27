@@ -46,10 +46,10 @@ public class ShopCardView : MonoBehaviour
         public System.Func<string> tip;     // 長押しで出す詳細
     }
 
-    // ★ 2026-10-22：古い紙の札。買えない＝くすんだ紙、未解放＝焼けて暗い紙
-    static readonly Color CardColor     = new Color(0.97f, 0.90f, 0.74f);
-    static readonly Color PoorCardColor = new Color(0.74f, 0.68f, 0.58f);
-    static readonly Color LockedCard    = new Color(0.62f, 0.50f, 0.36f);
+    // ★ 2026-11-27：紺の板。買えない＝暗い板、未解放＝へこんだ板
+    static readonly Color CardColor     = UITheme.FillRaised;
+    static readonly Color PoorCardColor = UITheme.Fill;
+    static readonly Color LockedCard    = UITheme.PanelSunken;
 
     Image background;
     Image rarityStrip;
@@ -98,6 +98,7 @@ public class ShopCardView : MonoBehaviour
         cardButton = GetComponent<Button>();
         if (cardButton == null) cardButton = gameObject.AddComponent<Button>();
         cardButton.targetGraphic = background;
+        ButtonPress.Add(gameObject, 0.97f);
         cardButton.transition = Selectable.Transition.ColorTint;
 
         // 標準の設定だと押せない時に半透明になってしまい、
@@ -133,7 +134,7 @@ public class ShopCardView : MonoBehaviour
         iconRect.offsetMin = iconRect.offsetMax = Vector2.zero;
 
         // 商品名
-        nameText = UITheme.NewText(root, "", 23f, UITheme.DarkText,
+        nameText = UITheme.NewText(root, "", 23f, UITheme.Text,
             TextAlignmentOptions.Center, "Name");
         nameText.textWrappingMode = TextWrappingModes.NoWrap;
         nameText.overflowMode = TextOverflowModes.Ellipsis;
@@ -144,7 +145,7 @@ public class ShopCardView : MonoBehaviour
         nameRect.offsetMax = new Vector2(-6f, 0f);
 
         // 値段の帯（下）
-        priceBar = UITheme.NewPanel(root, new Color(0.18f, 0.15f, 0.1f), "PriceBar");
+        priceBar = UITheme.NewPanel(root, UITheme.PanelSunken, "PriceBar");
         RectTransform priceRect = priceBar.rectTransform;
         priceRect.anchorMin = new Vector2(0.06f, 0.05f);
         priceRect.anchorMax = new Vector2(0.94f, 0.23f);
@@ -197,7 +198,7 @@ public class ShopCardView : MonoBehaviour
         lockRect.anchorMax = new Vector2(1f, 0.68f);
         lockRect.offsetMin = lockRect.offsetMax = Vector2.zero;
 
-        lockedHintText = UITheme.NewText(root, "", 19f, UITheme.Line,
+        lockedHintText = UITheme.NewText(root, "", 22f, UITheme.Dim,
             TextAlignmentOptions.Center, "LockedHint");
         lockedHintText.textWrappingMode = TextWrappingModes.Normal;
         RectTransform hintRect = lockedHintText.rectTransform;
@@ -208,7 +209,6 @@ public class ShopCardView : MonoBehaviour
         ApplyArt(root);
 
         // ★ 2026-10-23：装備のタブと同じレア度の枠のカードを、値札の上に置く
-        if (UIArt.Get("Cards/card_c") != null)
         {
             RectTransform ar = UITheme.NewRect("ItemArt", root);
             ar.anchorMin = new Vector2(0f, 0.2f); ar.anchorMax = new Vector2(1f, 1f);
@@ -231,52 +231,26 @@ public class ShopCardView : MonoBehaviour
     }
     ItemCardView artCard;
 
-    // ★ 生成AIの部品（2026-10-22）：値札・予約の札・売り切れの紙・封蝋で閉じた手紙
+    // ★ 2026-11-27 コードだけの部品：値段の前の印（金貨など）と、未解放の枠の鍵
     Image sealedImage;
     void ApplyArt(RectTransform root)
     {
-        Sprite price = UIArt.Get("Paper/price_tag");
-        if (price != null)
-        {
-            priceBar.sprite = price; priceBar.type = Image.Type.Sliced;
-            priceBar.pixelsPerUnitMultiplier = 0.4f; priceBar.color = Color.white;
-            // 値段の前に金貨の印
-            Sprite gold = UIArt.Get("Icons/icon_gold");
-            if (gold != null)
-            {
-                Image g = UIArt.Icon(priceBar.rectTransform, gold, "Coin");
-                RectTransform gr = g.rectTransform;
-                gr.anchorMin = new Vector2(0.06f, 0.12f); gr.anchorMax = new Vector2(0.3f, 0.88f);
-                gr.offsetMin = gr.offsetMax = Vector2.zero;
-                RectTransform pr = priceText.rectTransform;
-                pr.anchorMin = new Vector2(0.28f, 0f); pr.anchorMax = Vector2.one;
-                pr.offsetMin = pr.offsetMax = Vector2.zero;
-            }
-        }
-        Sprite reserve = UIArt.Get("Paper/reserve_tag");
-        if (reserve != null)
-        {
-            Image rb = reserveButton.targetGraphic as Image;
-            if (rb != null) { rb.sprite = reserve; rb.type = Image.Type.Simple; }
-        }
-        Sprite sold = UIArt.Get("Paper/sold_out");
-        if (sold != null)
-        {
-            soldOutCover.sprite = sold; soldOutCover.type = Image.Type.Simple;
-            soldOutCover.preserveAspect = true; soldOutCover.color = new Color(1f, 1f, 1f, 0.95f);
-            soldOutText.color = UITheme.LightText;
-            soldOutText.rectTransform.anchorMin = new Vector2(0f, 0.02f);
-            soldOutText.rectTransform.anchorMax = new Vector2(1f, 0.2f);
-        }
-        Sprite sealedSprite = UIArt.Get("Paper/sealed");
-        if (sealedSprite != null)
-        {
-            sealedImage = UIArt.Icon(root, sealedSprite, "Sealed");
-            RectTransform sr = sealedImage.rectTransform;
-            sr.anchorMin = new Vector2(0.15f, 0.42f); sr.anchorMax = new Vector2(0.85f, 0.92f);
-            sr.offsetMin = sr.offsetMax = Vector2.zero;
-            sealedImage.gameObject.SetActive(false);
-        }
+        // 値段の前の印（Set で通貨に合わせて差し替える）
+        Image g = UIArt.Icon(priceBar.rectTransform, UIArt.Get("Icons/icon_gold"), "Coin");
+        RectTransform gr = g.rectTransform;
+        gr.anchorMin = new Vector2(0.06f, 0.14f); gr.anchorMax = new Vector2(0.32f, 0.86f);
+        gr.offsetMin = gr.offsetMax = Vector2.zero;
+        RectTransform pr = priceText.rectTransform;
+        pr.anchorMin = new Vector2(0.3f, 0f); pr.anchorMax = Vector2.one;
+        pr.offsetMin = Vector2.zero; pr.offsetMax = new Vector2(-10f, 0f);
+
+        // 未解放の枠：鍵の絵
+        sealedImage = UIArt.Icon(root, PixIcons.Get("lock"), "Sealed");
+        RectTransform sr = sealedImage.rectTransform;
+        sr.anchorMin = new Vector2(0.28f, 0.5f); sr.anchorMax = new Vector2(0.72f, 0.82f);
+        sr.offsetMin = sr.offsetMax = Vector2.zero;
+        sealedImage.color = new Color(1f, 1f, 1f, 0.75f);
+        sealedImage.gameObject.SetActive(false);
     }
 
     // 透けない色合い（押せない時も背景の色がそのまま読めるようにする）
@@ -304,7 +278,7 @@ public class ShopCardView : MonoBehaviour
             if (sealedImage != null) sealedImage.gameObject.SetActive(false);
             EnsureEmptyFrame();
             emptyFrame.gameObject.SetActive(true);
-            background.color = new Color(0f, 0f, 0f, 0.14f);
+            background.sprite = null; background.color = new Color(0f, 0f, 0f, 0.2f);
             cardButton.interactable = info.onTap != null;
             cardButton.transition = Selectable.Transition.None;
             cardButton.onClick.RemoveAllListeners();
@@ -326,7 +300,7 @@ public class ShopCardView : MonoBehaviour
         }
         if (info.locked)
         {
-            background.color = LockedCard;
+            Pix.Apply(background, Pix.Shape.Well, LockedCard); PixFit.Add(background);
             if (sealedImage != null)
             {
                 // 未解放：封蝋で閉じた手紙の下に「未解放」と書く
@@ -371,9 +345,7 @@ public class ShopCardView : MonoBehaviour
 
         rarityStrip.color = rarityCol;
         rarityText.text = ItemCardView.RarityLabel(rarity);
-        rarityText.color = (rarityCol.r * 0.299f + rarityCol.g * 0.587f
-            + rarityCol.b * 0.114f) > 0.62f
-            ? new Color(0.14f, 0.1f, 0.03f) : Color.white;
+        rarityText.color = UITheme.Readable(UITheme.LightText, rarityCol);
 
         rarityFrame.color = rarityCol;
         rarityFrame.gameObject.SetActive(rarity > 0);
@@ -421,7 +393,7 @@ public class ShopCardView : MonoBehaviour
         Image coinImg = coinT != null ? coinT.GetComponent<Image>() : null;
         Sprite coinSprite = UIArt.Get(string.IsNullOrEmpty(info.currencyIcon) ? "Icons/icon_gold" : info.currencyIcon);
         if (coinImg != null && coinSprite != null) coinImg.sprite = coinSprite;
-        priceText.color = info.affordable ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.55f, 0.5f);
+        priceText.color = info.affordable ? UITheme.Gold : UITheme.Danger;
 
         // ─── 状態ごとの見た目 ───
         background.color = info.affordable || info.soldOut
@@ -467,7 +439,7 @@ public class ShopCardView : MonoBehaviour
                 reserveLabel.color = UITheme.DarkText;
                 Image tag = reserveButton.targetGraphic as Image;
                 if (tag != null)
-                    tag.color = tag.sprite == UIArt.Get("Paper/reserve_tag") ? new Color(1f, 0.85f, 0.5f) : UITheme.Gold;
+                    { Pix.Apply(tag, Pix.Shape.Solid, UITheme.Gold); PixFit.Add(tag); }
                 reserveButton.interactable = true;
                 reserveButton.onClick.RemoveAllListeners();
                 reserveButton.onClick.AddListener(() => Tap(info));
@@ -496,9 +468,7 @@ public class ShopCardView : MonoBehaviour
             reserveLabel.color = info.reserved ? UITheme.DarkText : UITheme.Text;
             Image bg = reserveButton.targetGraphic as Image;
             if (bg != null)
-                bg.color = bg.sprite == UIArt.Get("Paper/reserve_tag")
-                    ? (info.reserved ? new Color(1f, 0.85f, 0.5f) : Color.white)
-                    : (info.reserved ? UITheme.Gold : UITheme.PanelRaised);
+                Pix.Apply(bg, info.reserved ? Pix.Shape.Solid : Pix.Shape.Raised, info.reserved ? UITheme.Gold : UITheme.PanelRaised);
 
             // 予約枠が埋まっている時は、新しく予約できないので押せなくする
             reserveButton.interactable = info.reserved || info.canReserve;
@@ -525,7 +495,7 @@ public class ShopCardView : MonoBehaviour
         emptyFrame = UITheme.NewRect("EmptyFrame", transform);
         emptyFrame.anchorMin = Vector2.zero; emptyFrame.anchorMax = Vector2.one;
         emptyFrame.offsetMin = new Vector2(8f, 8f); emptyFrame.offsetMax = new Vector2(-8f, -8f);
-        Color c = new Color(0.95f, 0.87f, 0.68f, 0.75f);
+        Color c = new Color(UITheme.Line.r, UITheme.Line.g, UITheme.Line.b, 0.9f);
         const float thick = 5f;
         const int across = 5, down = 9;
         for (int i = 0; i < across; i++)

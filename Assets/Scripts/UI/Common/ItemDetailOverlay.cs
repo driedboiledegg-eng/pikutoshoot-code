@@ -80,7 +80,6 @@ public class ItemDetailOverlay : MonoBehaviour
             panel.gameObject.SetActive(false);
         }, 36f, "EquipButton");
         HomeKit.Fill((RectTransform)b.transform);
-        HomeKit.Outline(b.transform, off ? HomeKit.Gold : HomeKit.Ink, "Edge", true);
         equipBar = rt.gameObject;
         rt.SetAsLastSibling();
     }

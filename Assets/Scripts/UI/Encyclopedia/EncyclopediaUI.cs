@@ -34,14 +34,6 @@ public class EncyclopediaUI : MonoBehaviour
     static readonly string[] TabNames = { "敵", "武器", "スキル", "アクセサリ", "記録" };
 
     static readonly string[] RarityLabels = { "C", "R", "SR", "SSR", "UR" };
-    static readonly Color[] RarityTextColors =
-    {
-        new Color(0.45f, 0.45f, 0.45f),
-        new Color(0.2f, 0.6f, 0.25f),
-        new Color(0.2f, 0.4f, 0.85f),
-        new Color(0.55f, 0.2f, 0.8f),
-        new Color(0.85f, 0.6f, 0.05f),
-    };
 
     // ─── 一覧の状態 ───
     Tab currentTab = Tab.Enemy;
@@ -84,6 +76,9 @@ public class EncyclopediaUI : MonoBehaviour
     {
         // 図鑑タブが開かれるたびに最新の状態で表示する
         EncyclopediaDatabase.Build();
+        // ★ 2026-11-27：色は UITheme の物だけ（シーンに残った紙の色を使わない）
+        backgroundColor = UITheme.Fill; headerColor = UITheme.Gold; textColor = UITheme.Text; subTextColor = UITheme.SubText;
+        cellColor = UITheme.FillRaised; unknownColor = UITheme.PanelSunken; newBadgeColor = UITheme.Danger;
         if (!built) BuildUI();
         ShowList();
     }
@@ -111,7 +106,8 @@ public class EncyclopediaUI : MonoBehaviour
         if (panelImage != null)
         {
             panelImage.sprite = null;
-            panelImage.color = backgroundColor;
+            panelImage.color = new Color(0f, 0f, 0f, 0f);   // 星空の背景を見せる
+            panelImage.raycastTarget = false;
         }
 
         // Inspectorで指定されていなければ、日本語フォントを読み込む
@@ -579,7 +575,7 @@ public class EncyclopediaUI : MonoBehaviour
         // アイコン（未発見はシルエット）
         if (icon != null)
         {
-            Image iconImg = CreateImage(cellRect, isKnown ? Color.white : new Color(0f, 0f, 0f, 0.45f), icon);
+            Image iconImg = CreateImage(cellRect, isKnown ? Color.white : new Color(0f, 0f, 0f, 0.6f), icon);
             iconImg.preserveAspect = true;
             if (isKnown) StoryIcon.Apply(iconImg, iconTone);
             RectTransform iconRect = iconImg.rectTransform;
@@ -610,7 +606,7 @@ public class EncyclopediaUI : MonoBehaviour
         // 所持中
         if (isKnown && isOwned)
         {
-            TextMeshProUGUI owned = CreateText(cellRect, "所持", 20f, new Color(0.2f, 0.55f, 0.25f),
+            TextMeshProUGUI owned = CreateText(cellRect, "所持", 20f, UITheme.Good,
                 TextAlignmentOptions.TopRight);
             Stretch(owned.rectTransform, 12f, 8f, 12f, 8f);
         }
@@ -995,7 +991,7 @@ public class EncyclopediaUI : MonoBehaviour
         // ★ 2026-10-27：名前の下は札の1行（レア度・属性・攻防・遠近・所持）
         AddHeader(WeaponIcon(d), d.weaponName, RarityColor(rarity), $"No.{w.order}");
         RectTransform tags = DetailKit.Row(detailContent, 48f, 10f, TextAnchor.MiddleCenter);
-        DetailKit.Pill(tags, RarityLabel(rarity), RarityTextColors[Mathf.Clamp(rarity, 0, RarityTextColors.Length - 1)], Color.white);
+        DetailKit.Pill(tags, RarityLabel(rarity), HomeKit.RarityColor(rarity), Color.white);
         DetailKit.Pill(tags, ElementLabel(d.element), new Color(0.45f, 0.5f, 0.45f), Color.white);
         DetailKit.Pill(tags, d.weaponType == WeaponType.Attack ? "攻" : "防", d.weaponType == WeaponType.Attack ? new Color(0.8f, 0.38f, 0.2f) : new Color(0.25f, 0.5f, 0.72f), Color.white);
         DetailKit.Pill(tags, MoveTypeLabel(d.moveType), new Color(0.55f, 0.42f, 0.3f), Color.white);
@@ -1022,7 +1018,7 @@ public class EncyclopediaUI : MonoBehaviour
         // ★ 2026-10-27：名前の下は札の1行（レア度・MP・CT・コスト・所持）
         AddHeader(d.iconSprite, d.skillName, RarityColor(d.rarity), $"No.{s.order}");
         RectTransform tags = DetailKit.Row(detailContent, 48f, 10f, TextAnchor.MiddleCenter);
-        DetailKit.Pill(tags, RarityLabel(d.rarity), RarityTextColors[Mathf.Clamp(d.rarity, 0, RarityTextColors.Length - 1)], Color.white);
+        DetailKit.Pill(tags, RarityLabel(d.rarity), HomeKit.RarityColor(d.rarity), Color.white);
         DetailKit.Pill(tags, $"MP {d.mpCost}", new Color(0.24f, 0.43f, 0.78f), Color.white);
         DetailKit.Pill(tags, $"CT {d.cooldown:0.#}秒", new Color(0.43f, 0.35f, 0.66f), Color.white);
         DetailKit.Pill(tags, $"コスト {d.skillCost}", new Color(0.55f, 0.42f, 0.3f), Color.white);
@@ -1048,7 +1044,7 @@ public class EncyclopediaUI : MonoBehaviour
 
         AddHeader(d.iconSprite, d.accessoryName, RarityColor(d.rarity), $"No.{a.order}");
         RectTransform tags = DetailKit.Row(detailContent, 48f, 10f, TextAnchor.MiddleCenter);
-        DetailKit.Pill(tags, RarityLabel(d.rarity), RarityTextColors[Mathf.Clamp(d.rarity, 0, RarityTextColors.Length - 1)], Color.white);
+        DetailKit.Pill(tags, RarityLabel(d.rarity), HomeKit.RarityColor(d.rarity), Color.white);
         var main = HomeKinds.AccessoryMain(d, 1);
         if (!string.IsNullOrEmpty(main.value))
             DetailKit.Pill(tags, $"{main.label} {main.value}", new Color(0.55f, 0.42f, 0.3f), Color.white);
@@ -1270,7 +1266,7 @@ public class EncyclopediaUI : MonoBehaviour
             {
                 Image si = b.targetGraphic as Image;
                 si.sprite = strip; si.type = Image.Type.Sliced; si.pixelsPerUnitMultiplier = 0.4f;
-                si.color = link.onClick != null ? Color.white : new Color(0.75f, 0.7f, 0.62f);
+                si.color = link.onClick != null ? Color.white : UITheme.Dim;
             }
             RectTransform bRect = (RectTransform)b.transform;
 
@@ -1389,7 +1385,7 @@ public class EncyclopediaUI : MonoBehaviour
         frame.sizeDelta = new Vector2(380f, 380f * fs.rect.height / fs.rect.width);
 
         Rect win = boss ? Rect.MinMaxRect(0.158f, 0.178f, 0.842f, 0.802f) : Rect.MinMaxRect(0.162f, 0.165f, 0.848f, 0.814f);
-        Image back = CreateImage(frame, new Color(0.2f, 0.15f, 0.11f), null);
+        Image back = CreateImage(frame, UITheme.FillSunken, null);
         Anchor(back.rectTransform, win);
         if (icon != null)
         {
@@ -1403,7 +1399,7 @@ public class EncyclopediaUI : MonoBehaviour
 
         // 名札：番号など短い文字
         string plate = subtitle != null && subtitle.StartsWith("No.") ? subtitle.Split('　')[0] : "";
-        TextMeshProUGUI pt = CreateText(frame, plate, 26f, new Color(0.3f, 0.16f, 0.04f), TextAlignmentOptions.Center);
+        TextMeshProUGUI pt = CreateText(frame, plate, 26f, UITheme.SubText, TextAlignmentOptions.Center);
         pt.fontStyle = FontStyles.Bold;
         pt.enableAutoSizing = true; pt.fontSizeMin = 12f; pt.fontSizeMax = 26f;
         Anchor(pt.rectTransform, Rect.MinMaxRect(0.31f, 0.04f, 0.69f, 0.155f));
@@ -1459,7 +1455,7 @@ public class EncyclopediaUI : MonoBehaviour
             RectTransform r = (RectTransform)b.transform;
             if (frame != null) { bg.sprite = null; bg.color = new Color(1f, 1f, 1f, 0f); }   // 押せる範囲だけ。枠は顔の上に重ねる
             // 窓（上の方）に顔
-            Image back = CreateImage(r, new Color(0.18f, 0.13f, 0.1f), null);
+            Image back = CreateImage(r, UITheme.FillSunken, null);
             Anchor(back.rectTransform, Rect.MinMaxRect(0.17f, 0.32f, 0.82f, 0.85f));
             if (known && e.icon != null)
             {
@@ -1470,7 +1466,7 @@ public class EncyclopediaUI : MonoBehaviour
             }
             else
             {
-                TextMeshProUGUI q = CreateText(r, "？", 50f, new Color(0.8f, 0.72f, 0.6f), TextAlignmentOptions.Center);
+                TextMeshProUGUI q = CreateText(r, "？", 50f, UITheme.Dim, TextAlignmentOptions.Center);
                 Anchor(q.rectTransform, Rect.MinMaxRect(0.19f, 0.33f, 0.8f, 0.84f));
             }
             if (frame != null)
@@ -1489,8 +1485,8 @@ public class EncyclopediaUI : MonoBehaviour
 
     void AddStatRow(string icon, string label, string value)
     {
-        Image row = CreateImage(detailContent, Color.white, UIArt.Get("Codex/stat_row"));
-        row.type = Image.Type.Sliced; row.pixelsPerUnitMultiplier = 0.3f;
+        Image row = CreateImage(detailContent, UITheme.PanelSunken, null);
+        Pix.Apply(row, Pix.Shape.Well, UITheme.PanelSunken); PixFit.Add(row);
         LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
         le.minHeight = le.preferredHeight = 64f;
         Sprite ic = UIArt.Get("Types/" + icon);
@@ -1517,7 +1513,7 @@ public class EncyclopediaUI : MonoBehaviour
             RectTransform row = CreateRect("Sealed", detailContent);
             LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
             le.minHeight = le.preferredHeight = 130f;
-            Image env = CreateImage(row, Color.white, UIArt.Get("Codex/letter_sealed"));
+            Image env = CreateImage(row, UITheme.Dim, PixIcons.Get("lock"));
             env.preserveAspect = true;
             RectTransform er = env.rectTransform;
             er.anchorMin = new Vector2(0f, 0f); er.anchorMax = new Vector2(0f, 1f); er.pivot = new Vector2(0f, 0.5f);
@@ -1526,8 +1522,8 @@ public class EncyclopediaUI : MonoBehaviour
             Stretch(t.rectTransform, 250f, 0f, 10f, 0f);
             return;
         }
-        Image box = CreateImage(detailContent, Color.white, UIArt.Get("Codex/letter_open"));
-        box.type = Image.Type.Sliced; box.pixelsPerUnitMultiplier = 0.3f;
+        Image box = CreateImage(detailContent, UITheme.Panel, null);
+        Pix.Apply(box, Pix.Shape.Frame, UITheme.Panel); PixFit.Add(box);
         VerticalLayoutGroup v = box.gameObject.AddComponent<VerticalLayoutGroup>();
         v.padding = new RectOffset(48, 48, 70, 40);
         v.spacing = 10f;
@@ -1548,8 +1544,7 @@ public class EncyclopediaUI : MonoBehaviour
     static string RarityLabel(int r)
         => r >= 0 && r < RarityLabels.Length ? RarityLabels[r] : "-";
 
-    static Color RarityColor(int r)
-        => r >= 0 && r < RarityTextColors.Length ? RarityTextColors[r] : RarityTextColors[0];
+    static Color RarityColor(int r) => HomeKit.RarityColor(r);
 
     static string ElementLabel(WeaponElement e)
     {

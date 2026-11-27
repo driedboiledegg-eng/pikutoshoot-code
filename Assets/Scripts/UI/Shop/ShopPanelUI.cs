@@ -302,6 +302,8 @@ public class ShopPanelUI : MonoBehaviour
         // カードを置く場所を区画の形に整える
         RectTransform rect = (RectTransform)container;
         UITheme.PlaceTopStretch(rect, SideMargin, top + LabelHeight + 6f, GridHeight);
+        Image containerImage = container.GetComponent<Image>();   // ★ 2026-11-27 シーンに残った灰色の板を消す
+        if (containerImage != null) { containerImage.sprite = null; containerImage.color = new Color(0f, 0f, 0f, 0f); containerImage.raycastTarget = false; }
 
         // 一段へこんだ背景を敷いて、区画の区切りを分かりやすくする
         Image back = UITheme.NewPanel(root, UITheme.PanelSunken, label + "Back");

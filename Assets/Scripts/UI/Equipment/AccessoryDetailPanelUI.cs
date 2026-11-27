@@ -317,18 +317,8 @@ public class AccessoryDetailPanelUI : MonoBehaviour
     }
 
     // ━━━ 文字 ━━━
-    // レア度の色（スキル・武器の札と同じ落ち着いた色。データの色は白・純色で文字が読みにくいため）
-    static Color RarityColor(int r)
-    {
-        switch (r)
-        {
-            case 1: return new Color(0.25f, 0.6f, 0.3f);
-            case 2: return new Color(0.2f, 0.42f, 0.8f);
-            case 3: return new Color(0.55f, 0.28f, 0.8f);
-            case 4: return new Color(0.85f, 0.6f, 0.1f);
-            default: return new Color(0.5f, 0.46f, 0.42f);
-        }
-    }
+    // レア度の色（どの画面も同じ 1 つの表から。2026-11-27）
+    static Color RarityColor(int r) => HomeKit.RarityColor(r);
 
     static string EffectName(AccessoryEffectType type)
     {

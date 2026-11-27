@@ -84,7 +84,6 @@ public class BattleControls : MonoBehaviour
         r.pivot = new Vector2(0f, 0f);
         r.sizeDelta = new Vector2(width, height);
         r.anchoredPosition = anchoredPosition;
-        hudBack.pixelsPerUnitMultiplier = 0.5f;
         hudBack.raycastTarget = true;
         hudLabel.fontSize = 34f;
         Refresh();
@@ -106,7 +105,6 @@ public class BattleControls : MonoBehaviour
         r.pivot = new Vector2(0f, 0f);
         r.sizeDelta = new Vector2(width, height);
         r.anchoredPosition = anchoredPosition;
-        hudAutoBack.pixelsPerUnitMultiplier = 0.5f;
         hudAutoBack.raycastTarget = true;
         hudAutoLabel.fontSize = 32f;
         Refresh();
@@ -117,10 +115,9 @@ public class BattleControls : MonoBehaviour
     static Image NewButton(RectTransform root, float x, string name, out TextMeshProUGUI label, UnityEngine.Events.UnityAction onClick, bool gated = true)
     {
         Image back = UITheme.NewPanel(root, Color.white, name, true);
-        back.gameObject.AddComponent<PaperSkinned>();   // 紙の塗り直しで色（オン・オフ）を消されないように
-        Sprite kit = UIArt.Get("Kit/btn_normal");
-        if (kit != null) { back.sprite = kit; back.type = Image.Type.Sliced; back.pixelsPerUnitMultiplier = 0.22f; }
-        else { back.sprite = PaperSprites.Tag; back.type = Image.Type.Sliced; }
+        back.gameObject.AddComponent<PaperSkinned>();   // 塗り直しで色（オン・オフ）を消されないように
+        Pix.Apply(back, Pix.Shape.Raised, UITheme.PanelRaised); PixFit.Add(back);   // ★ 2026-11-27 コードの板（縁の色でオン・オフ）
+        ButtonPress.Add(back.gameObject);
         RectTransform r = back.rectTransform;
         r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
         r.pivot = new Vector2(0.5f, 0.5f);
@@ -135,7 +132,7 @@ public class BattleControls : MonoBehaviour
         return back;
     }
 
-    static readonly Color AutoOnColor = new Color(0.6f, 0.9f, 0.6f, 1f), SpeedOnColor = new Color(1f, 0.78f, 0.45f, 1f);
+    static readonly Color AutoOnColor = UITheme.Good, SpeedOnColor = UITheme.Accent, OffColor = UITheme.PanelRaised;
 
     static void Refresh()
     {
@@ -144,25 +141,25 @@ public class BattleControls : MonoBehaviour
         if (autoBack != null && autoLabel != null)
         {
             autoLabel.text = on ? "自動：オン" : "自動：オフ";
-            autoBack.color = on ? AutoOnColor : Color.white;
+            autoBack.color = on ? AutoOnColor : OffColor;
             autoLabel.color = UITheme.Text;
         }
         if (speedBack != null && speedLabel != null)
         {
             speedLabel.text = "速さ：" + SpeedText(speed);
-            speedBack.color = speed > 1f ? SpeedOnColor : Color.white;
+            speedBack.color = speed > 1f ? SpeedOnColor : OffColor;
             speedLabel.color = UITheme.Text;
         }
         if (hudBack != null && hudLabel != null)
         {
             hudLabel.text = SpeedText(speed);
-            hudBack.color = speed > 1f ? SpeedOnColor : Color.white;
+            hudBack.color = speed > 1f ? SpeedOnColor : OffColor;
             hudLabel.color = UITheme.Text;
         }
         if (hudAutoBack != null && hudAutoLabel != null)
         {
             hudAutoLabel.text = "自動";
-            hudAutoBack.color = on ? AutoOnColor : Color.white;   // オン：緑／オフ：白（文字を薄く）
+            hudAutoBack.color = on ? AutoOnColor : OffColor;   // オン：緑の縁／オフ：紺（文字を薄く）
             hudAutoLabel.color = on ? UITheme.Text : new Color(UITheme.Text.r, UITheme.Text.g, UITheme.Text.b, 0.45f);
         }
     }

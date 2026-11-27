@@ -109,8 +109,9 @@ public static class StageDocument
             card.RememberLockColor();   // 演出の後に戻す色を、この白に
         }
 
-        card.restAngle = Tilt[index % Tilt.Length];
-        root.localRotation = Quaternion.Euler(0f, 0f, card.restAngle);
+        //   ★ 2026-11-27 ドットの板は傾けるとぼやけるので、まっすぐ置く
+        card.restAngle = 0f;
+        root.localRotation = Quaternion.identity;
     }
 
     // 判子：朱の枠の絵＋同じ色の文字（少しかすれた感じに、文字を少し透かす）
@@ -148,10 +149,8 @@ public static class StageDocument
         // 古い紙
         Image paper = card.GetComponent<Image>();
         if (paper == null) paper = card.gameObject.AddComponent<Image>();
-        paper.sprite = PaperSprites.Parchment;
-        paper.type = Image.Type.Sliced;
-        paper.pixelsPerUnitMultiplier = 1.6f;
-        paper.color = UITheme.Panel;
+        Pix.Apply(paper, Pix.Shape.Frame, UITheme.Panel);
+        PixFit.Add(paper);
         paper.raycastTarget = true;
         if (card.cardButton != null && card.cardButton.targetGraphic == null) card.cardButton.targetGraphic = paper;
 
@@ -210,7 +209,7 @@ public static class StageDocument
             cr.pivot = new Vector2(1f, 0f);
             cr.anchoredPosition = new Vector2(-14f, 104f);
             cr.sizeDelta = new Vector2(132f, 52f);
-            cr.localRotation = Quaternion.Euler(0f, 0f, 14f);
+            cr.localRotation = Quaternion.identity;   // ドットの板は傾けるとぼやけるので、まっすぐ置く
             // ClearedMark は文字（TextMeshPro）なので、自分の文字は消して、子に判子と文字を作る
             TextMeshProUGUI own = card.clearedMark.GetComponent<TextMeshProUGUI>();
             if (own != null) own.text = "";
@@ -220,7 +219,7 @@ public static class StageDocument
                 stamp.sprite = PaperSprites.Tag; stamp.type = Image.Type.Sliced;
                 stamp.color = new Color(UITheme.Accent.r, UITheme.Accent.g, UITheme.Accent.b, 0.88f);
                 UITheme.Stretch(stamp.rectTransform);
-                TextMeshProUGUI label = UITheme.NewText(cr, "討伐済", 26f, UITheme.LightText, TextAlignmentOptions.Center, "StampLabel");
+                TextMeshProUGUI label = UITheme.NewText(cr, "討伐済", 26f, UITheme.DarkText, TextAlignmentOptions.Center, "StampLabel");
                 UITheme.Stretch(label.rectTransform);
             }
             card.clearedMark.transform.SetAsLastSibling();
@@ -232,9 +231,7 @@ public static class StageDocument
             Image lockImg = card.lockOverlay.GetComponent<Image>();
             if (lockImg != null)
             {
-                lockImg.sprite = PaperSprites.Parchment; lockImg.type = Image.Type.Sliced;
-                lockImg.pixelsPerUnitMultiplier = 1.6f;
-                lockImg.color = new Color(0.38f, 0.26f, 0.15f, 0.88f);
+                Pix.Apply(lockImg, Pix.Shape.Flat, new Color(UITheme.FillSunken.r, UITheme.FillSunken.g, UITheme.FillSunken.b, 0.88f));
             }
             if (card.lockOverlay.transform.Find("LockLabel") == null)
             {
@@ -246,7 +243,8 @@ public static class StageDocument
         }
 
         // 少しずつ傾けて、机に置いた紙らしく
-        card.restAngle = Tilt[index % Tilt.Length];
-        root.localRotation = Quaternion.Euler(0f, 0f, card.restAngle);
+        //   ★ 2026-11-27 ドットの板は傾けるとぼやけるので、まっすぐ置く
+        card.restAngle = 0f;
+        root.localRotation = Quaternion.identity;
     }
 }

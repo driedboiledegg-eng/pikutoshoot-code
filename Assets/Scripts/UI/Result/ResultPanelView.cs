@@ -101,9 +101,8 @@ public class ResultPanelView : MonoBehaviour
             Image scrollImage = scroll.GetComponent<Image>();
             if (scrollImage != null)
             {
-                scrollImage.sprite = PaperSprites.Tag;
-                scrollImage.type = Image.Type.Sliced;
-                scrollImage.color = UITheme.PanelSunken;
+                Pix.Apply(scrollImage, Pix.Shape.Well, UITheme.PanelSunken);
+                PixFit.Add(scrollImage);
             }
 
             // Viewportの画像はMaskが切り抜きに使うので透明にしない

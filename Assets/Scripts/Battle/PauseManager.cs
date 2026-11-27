@@ -36,6 +36,18 @@ public class PauseManager : MonoBehaviour
         if (pauseButton != null && StoryProgress.IsTutorialStage && !TutorialSkip.Available)
             pauseButton.gameObject.SetActive(false);
 
+        // ★ 2026-11-27：ポーズのボタンはコードの板と「‖」の印（昔の絵を使わない）
+        if (pauseButton != null)
+        {
+            Image pi = pauseButton.GetComponent<Image>();
+            if (pi != null) { Pix.Apply(pi, Pix.Shape.Raised, UITheme.PanelRaised); PixFit.Add(pi); }
+            foreach (Transform c in pauseButton.transform) c.gameObject.SetActive(false);
+            Image glyph = UIArt.Icon(pauseButton.transform, PixIcons.Get("pause"), "Glyph");
+            glyph.color = UITheme.Text;
+            HomeKit.Center(glyph.rectTransform, 64f, 64f);
+            ButtonPress.Add(pauseButton.gameObject);
+        }
+
         // ★ 2026-10-26：戦闘の速さ（倍速）で始める
         GameSpeed.InBattle = true;
         Time.timeScale = GameSpeed.Normal;
@@ -80,10 +92,8 @@ public class PauseManager : MonoBehaviour
             EnsureBackdrop();
             if (backdrop != null) backdrop.SetActive(true);
             pausePanel.SetActive(true);
-            PaperSkin.Apply(pausePanel);   // ★ 古い紙の見た目（2026-10-22）
-            // ★ 2026-11-18：0章の間は「自動」「速さ」の代わりに「チュートリアルをスキップ」
-            if (StoryProgress.IsTutorialStage) BattleControls.AddTutorialSkipToPausePanel(pausePanel);
-            else BattleControls.AddToPausePanel(pausePanel);   // ★ 2026-10-26：「自動」「速さ」はポーズ画面に（紙の塗り直しの後）
+            BuildMenu();
+            if (menu != null) UiFx.Pop(menu.transform, 0.92f, 0.14f);
         }
 
         Debug.Log("ポーズ！");
@@ -103,6 +113,43 @@ public class PauseManager : MonoBehaviour
         Debug.Log("再開！");
     }
 
+    // ★ 2026-11-27：ポーズの紙はコードで作る。上から「再開」（いちばん目立つ色）→「設定」→「ホームへ戻る」。
+    //   0章の間は「設定」の所に「チュートリアルをスキップ」（スキップできる間だけ）
+    GameObject menu;
+    void BuildMenu()
+    {
+        if (menu != null || pausePanel == null) return;
+        foreach (Transform c in pausePanel.transform) c.gameObject.SetActive(false);   // シーンに残った昔の部品は出さない
+        Image old = pausePanel.GetComponent<Image>();
+        if (old != null) { old.sprite = null; old.color = new Color(0f, 0f, 0f, 0f); old.raycastTarget = false; }
+        RectTransform pr = (RectTransform)pausePanel.transform;
+        UITheme.Stretch(pr);
+
+        Image card = HomeKit.Plate(pr, Pix.Shape.Frame, UITheme.Panel, "PauseMenu", true);
+        HomeKit.Center(card.rectTransform, 720f, 640f);
+        TextMeshProUGUI title = HomeKit.Text(card.transform, "PAUSE", 52f, UITheme.SubText, TextAlignmentOptions.Center, "TitleText", true);
+        HomeKit.Top(title.rectTransform, 40f, 70f, 24f, 24f);
+
+        Button resume = HomeKit.Button(card.transform, "再開", HomeKit.Btn.Primary, Resume, 50f, "ResumeButton");
+        HomeKit.Top((RectTransform)resume.transform, 150f, 160f, 48f, 48f);
+
+        bool tutorial = StoryProgress.IsTutorialStage;
+        if (!tutorial)
+        {
+            Button settings = HomeKit.Button(card.transform, "設定", HomeKit.Btn.Normal, SettingsPanel.Open, 40f, "SettingsButton");
+            HomeKit.Top((RectTransform)settings.transform, 340f, 110f, 48f, 48f);
+        }
+        else if (TutorialSkip.Available)
+        {
+            Button skip = HomeKit.Button(card.transform, TutorialSkip.ButtonLabel, HomeKit.Btn.Normal, TutorialSkip.Confirm, 34f, "TutorialSkipButton");
+            HomeKit.Top((RectTransform)skip.transform, 340f, 110f, 48f, 48f);
+        }
+
+        Button home = HomeKit.Button(card.transform, "ホームへ戻る", HomeKit.Btn.Ghost, OnHomeButton, 34f, "HomeButton");
+        HomeKit.Top((RectTransform)home.transform, 480f, 100f, 48f, 48f);
+        menu = card.gameObject;
+    }
+
     // ★ 2026-11-02 ポーズ画面の外（透明な全画面）を押すと再開する。パネルのすぐ後ろに置くので、パネルの中の押し物が先に受ける
     GameObject backdrop;
     void EnsureBackdrop()
@@ -112,7 +159,7 @@ public class PauseManager : MonoBehaviour
         rt.SetSiblingIndex(pausePanel.transform.GetSiblingIndex());
         UITheme.Stretch(rt);
         UnityEngine.UI.Image img = rt.gameObject.AddComponent<UnityEngine.UI.Image>();
-        img.color = new Color(0f, 0f, 0f, 0.001f);
+        img.color = new Color(0.02f, 0.03f, 0.07f, 0.6f);   // ★ 2026-11-27 後ろを暗くして、紙へ目を集める
         img.raycastTarget = true;
         Button b = rt.gameObject.AddComponent<Button>();
         b.transition = Selectable.Transition.None;

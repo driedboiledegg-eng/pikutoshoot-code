@@ -105,8 +105,8 @@ public class WaveGoalHUD : MonoBehaviour
         safeTop = (Screen.height - Screen.safeArea.yMax) / scale;
 
         // 札：暗い木の板（右上の一時停止ボタンと重ならない幅）
-        Image back = UITheme.NewPanel(root, new Color(0.1f, 0.06f, 0.05f, 0.88f), "GoalPlate");
-        back.sprite = PaperSprites.Tag; back.type = Image.Type.Sliced;
+        Image back = UITheme.NewPanel(root, new Color(UITheme.Fill.r, UITheme.Fill.g, UITheme.Fill.b, 0.88f), "GoalPlate");
+        Pix.Apply(back, Pix.Shape.Flat, back.color);
         plate = back.rectTransform;
         plate.anchorMin = plate.anchorMax = new Vector2(0.5f, 1f);
         plate.pivot = new Vector2(0.5f, 1f);
@@ -118,16 +118,17 @@ public class WaveGoalHUD : MonoBehaviour
         Image s = UITheme.NewPanel(plate, new Color(0.9f, 0.18f, 0.12f, 0.95f), "Seal");
         Sprite ink = UIArt.Get("Stamps/stamp_rect");
         if (ink != null) { s.sprite = ink; s.type = Image.Type.Simple; }
+        else Pix.Apply(s, Pix.Shape.Flat, s.color);
         RectTransform sr = s.rectTransform;
         sr.anchorMin = sr.anchorMax = new Vector2(0f, 0.5f);
         sr.anchoredPosition = new Vector2(52f, 0f);
         sr.sizeDelta = new Vector2(64f, 64f);
-        sr.localRotation = Quaternion.Euler(0f, 0f, -8f);
+        if (ink != null) sr.localRotation = Quaternion.Euler(0f, 0f, -8f);   // ドットの板は傾けない
         seal = UITheme.NewText(sr, "破", 40f, ink != null ? new Color(0.95f, 0.16f, 0.1f) : UITheme.LightText, TextAlignmentOptions.Center, "SealText");
         seal.fontStyle = FontStyles.Bold;
         UITheme.Stretch(seal.rectTransform);
 
-        label = UITheme.NewText(plate, "", 34f, new Color(1f, 0.92f, 0.8f), TextAlignmentOptions.Left, "Label");
+        label = UITheme.NewText(plate, "", 34f, UITheme.Text, TextAlignmentOptions.Left, "Label");
         label.textWrappingMode = TextWrappingModes.NoWrap;
         RectTransform lr = label.rectTransform;
         lr.anchorMin = new Vector2(0f, 0f); lr.anchorMax = new Vector2(1f, 1f);
@@ -135,7 +136,7 @@ public class WaveGoalHUD : MonoBehaviour
 
         value = UITheme.NewText(plate, "", 46f, Color.white, TextAlignmentOptions.Right, "Value");
         value.textWrappingMode = TextWrappingModes.NoWrap;
-        value.outlineWidth = 0.18f; value.outlineColor = new Color32(25, 12, 8, 255);
+        value.outlineWidth = 0.18f; value.outlineColor = new Color32(8, 11, 22, 255);
         RectTransform vr = value.rectTransform;
         vr.anchorMin = new Vector2(1f, 0f); vr.anchorMax = new Vector2(1f, 1f);
         vr.pivot = new Vector2(1f, 0.5f);
@@ -143,13 +144,15 @@ public class WaveGoalHUD : MonoBehaviour
         vr.sizeDelta = new Vector2(170f, 0f);
 
         // 満たした時の「達成」の判子（札の上に押す）
+        //   ★ 2026-11-27 金の板に暗い字（ドットの板は傾けない）
         stamp = UITheme.NewPanel(plate, new Color(0.95f, 0.16f, 0.1f, 0.95f), "Done");
         if (ink != null) { stamp.sprite = ink; stamp.type = Image.Type.Simple; }
+        else Pix.Apply(stamp, Pix.Shape.Flat, UITheme.Gold);
         RectTransform dr = stamp.rectTransform;
         dr.anchorMin = dr.anchorMax = new Vector2(0.5f, 0.5f);
-        dr.sizeDelta = new Vector2(230f, 104f);
-        dr.localRotation = Quaternion.Euler(0f, 0f, -10f);
-        TextMeshProUGUI dt = UITheme.NewText(dr, "達成", 62f, ink != null ? new Color(0.95f, 0.16f, 0.1f) : UITheme.LightText, TextAlignmentOptions.Center, "DoneText");
+        dr.sizeDelta = new Vector2(230f, 92f);
+        if (ink != null) dr.localRotation = Quaternion.Euler(0f, 0f, -10f);
+        TextMeshProUGUI dt = UITheme.NewText(dr, "達成", 56f, ink != null ? new Color(0.95f, 0.16f, 0.1f) : UITheme.DarkText, TextAlignmentOptions.Center, "DoneText");
         dt.fontStyle = FontStyles.Bold;
         dt.characterSpacing = 16f;
         UITheme.Stretch(dt.rectTransform);
@@ -166,7 +169,7 @@ public class WaveGoalHUD : MonoBehaviour
         seal.text = StageCinematics.GoalSeal(w.goal);
         label.text = w.goal == WaveGoal.TimeLimit ? "時間内に倒せ" : w.goal == WaveGoal.Survive ? "生き残れ" :
             (string.IsNullOrEmpty(w.goalTargetName) ? "標的" : w.goalTargetName);
-        label.color = Color.Lerp(new Color(1f, 0.92f, 0.8f), StageCinematics.GoalColor(w.goal), 0.5f);
+        label.color = Color.Lerp(UITheme.Text, StageCinematics.GoalColor(w.goal), 0.5f);
         Refresh();
         if (routine != null) StopCoroutine(routine);
         routine = StartCoroutine(Enter());

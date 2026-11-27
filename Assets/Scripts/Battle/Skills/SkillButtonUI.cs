@@ -86,6 +86,7 @@ public class SkillButtonUI : MonoBehaviour,
     TextMeshProUGUI stateText;
     TextMeshProUGUI stockText;   // ★ 2026-11-14 ストック（ため回数）が 2 以上の時、窓の左上に「×2」
     Color accent = Color.gray;
+    Color pillColor = Color.white;   // 消費の札の色（MP＝青／HP＝赤）
 
     bool wasReady;
     float readyFlash;
@@ -127,7 +128,7 @@ public class SkillButtonUI : MonoBehaviour,
 
         SkillData data = skill != null ? skill.skillData : null;
         int rarity = data != null ? Mathf.Clamp(data.rarity, 0, 4) : 0;
-        accent = ItemCardView.RarityColor(rarity);
+        accent = RarityFrames.ColorOf(rarity);
 
         // カード本体（ここで指を受ける。見た目は枠の絵に任せるので透明）
         background = GetComponent<Image>();
@@ -141,20 +142,12 @@ public class SkillButtonUI : MonoBehaviour,
         Stretch(selectionFrame.rectTransform, -34f, -30f, -34f, -38f);
         selectionFrame.gameObject.SetActive(false);
 
-        // ★ レア度の枠（2026-10-22 生成AIの素材。C＝木枠 … UR＝聖なる遺物）。窓の位置がそろうように置く
+        // ★ レア度の枠（2026-11-26 コードで描く。ふちの色＝レアリティ、中は暗い面。札いっぱいに広げる）
         RarityFrames.Layout layout = RarityFrames.LayoutFor(rarity);
-        Sprite frameSprite = RarityFrames.Frame(rarity);
-        frame = NewImage(root, frameSprite, Color.white);
+        frame = NewImage(root, null, Color.white);
         RectTransform frameRect = frame.rectTransform;
-        if (frameSprite != null)
-            frame.gameObject.AddComponent<RarityFrameFitter>().layout = layout;
-        else
-        {
-            frame.sprite = GeneratedSprites.RoundedRectThickOutline;
-            frame.type = Image.Type.Sliced;
-            frame.color = accent;
-            Stretch(frameRect, 0f, 0f, 0f, 0f);
-        }
+        Stretch(frameRect, 0f, 0f, 0f, 0f);
+        RarityFrames.Card(frame, rarity);
 
         // アイコンの後光（窓の中）
         iconGlow = NewImage(frameRect, GeneratedSprites.RadialGlow,
@@ -167,7 +160,7 @@ public class SkillButtonUI : MonoBehaviour,
         iconImage.enabled = data != null && data.iconSprite != null;
         RarityFrames.AnchorTo(iconImage.rectTransform, layout.window, 6f);
 
-        // スキル名（下の紙の帯に墨で）
+        // スキル名（下の帯に明るい字で）
         nameText = NewText(frameRect, skill != null ? skill.skillName : "", 24f,
             UITheme.Text, TextAlignmentOptions.Center);
         nameText.textWrappingMode = TextWrappingModes.NoWrap;
@@ -218,14 +211,10 @@ public class SkillButtonUI : MonoBehaviour,
 
         // 消費の札（右上：MPは青、HPを使うスキルは赤で「HP15%」）
         bool hpCost = skill != null && skill.hpCostRatio > 0f;
-        Sprite tag = hpCost ? RarityFrames.TagHP : RarityFrames.TagMP;
-        mpPill = NewImage(root, tag, Color.white);
-        if (tag == null)
-        {
-            mpPill.sprite = GeneratedSprites.RoundedRect;
-            mpPill.type = Image.Type.Sliced;
-            mpPill.color = hpCost ? new Color(0.6f, 0.15f, 0.12f) : new Color(0.15f, 0.3f, 0.55f, 0.95f);
-        }
+        pillColor = hpCost ? HomeKit.HpCol : HomeKit.MpCol;
+        mpPill = NewImage(root, null, pillColor);
+        Pix.Apply(mpPill, Pix.Shape.Solid, pillColor);
+        PixFit.Add(mpPill);
         RectTransform mpRect = mpPill.rectTransform;
         mpRect.anchorMin = mpRect.anchorMax = new Vector2(1f, 1f);
         mpRect.pivot = new Vector2(1f, 1f);
@@ -234,19 +223,19 @@ public class SkillButtonUI : MonoBehaviour,
         mpRect.anchorMax = new Vector2(1.03f, 0.99f);
         mpRect.offsetMin = mpRect.offsetMax = Vector2.zero;
 
-        mpText = NewText(mpRect, "", 19f, Color.white, TextAlignmentOptions.Center);
+        mpText = NewText(mpRect, "", 19f, UITheme.Readable(Color.white, pillColor), TextAlignmentOptions.Center);
         mpText.textWrappingMode = TextWrappingModes.NoWrap;
         mpText.enableAutoSizing = true;
         mpText.fontSizeMin = 8f;
         mpText.fontSizeMax = 19f;
-        Stretch(mpText.rectTransform, 14f, 2f, 10f, 0f);
+        Stretch(mpText.rectTransform, 5f, 1f, 5f, 1f);
 
         int cost = skill != null ? skill.mpCost : 0;
         mpText.text = hpCost ? $"HP{Mathf.RoundToInt(skill.hpCostRatio * 100f)}%" : $"MP {cost}";
         mpPill.gameObject.SetActive(cost > 0 || hpCost);
 
-        // ★ SSR・UR の枠の光（絵には入れず、コードで）
-        if (frameSprite != null) CardShine.Attach(frameRect, rarity);
+        // ★ SSR・UR の枠の光
+        CardShine.Attach(frameRect, rarity);
     }
 
     // ★ 選択状態の見た目
@@ -336,7 +325,7 @@ public class SkillButtonUI : MonoBehaviour,
             iconGlow.color = new Color(accent.r, accent.g, accent.b,
                 usable ? 0.3f : 0.08f);
         if (mpPill != null)
-            mpPill.color = lackMP ? new Color(0.6f, 0.5f, 0.5f, 1f) : Color.white;
+            mpPill.color = lackMP ? Color.Lerp(pillColor, UITheme.Disabled, 0.75f) : pillColor;
 
         // 使えるようになった瞬間に、枠がぱっと明るくなる
         if (usable && !wasReady) readyFlash = 1f;
@@ -347,9 +336,10 @@ public class SkillButtonUI : MonoBehaviour,
 
         if (frame != null)
         {
-            float g = usable ? 1f : 0.62f;
-            Color baseColor = new Color(g, g * 0.97f, g * 0.92f, 1f);
-            frame.color = Color.Lerp(baseColor, new Color(1.0f, 1.0f, 1.0f, 1f), readyFlash * 0.5f);
+            // ふちの色＝レアリティ。使えない間は暗く、使えるようになった瞬間に白く光る
+            float g = usable ? 1f : 0.42f;
+            Color baseColor = new Color(accent.r * g, accent.g * g, accent.b * g, 1f);
+            frame.color = Color.Lerp(baseColor, Color.white, readyFlash * 0.6f);
             frame.rectTransform.localScale = Vector3.one * (1f + readyFlash * 0.04f);
         }
 

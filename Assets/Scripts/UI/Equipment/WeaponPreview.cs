@@ -90,7 +90,7 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
         previewCamera.orthographic = true;
         previewCamera.orthographicSize = targetCameraSize;
         previewCamera.clearFlags = CameraClearFlags.SolidColor;
-        previewCamera.backgroundColor = settings != null ? settings.backgroundColor : Color.black;
+        previewCamera.backgroundColor = new Color(0.043f, 0.063f, 0.125f, 0f);   // ★ 2026-11-27 透明（後ろの星空を見せる。昔の茶色の背景は使わない）
         previewCamera.nearClipPlane = 0.1f;
         previewCamera.farClipPlane = 50f;
         previewCamera.depth = -10f;

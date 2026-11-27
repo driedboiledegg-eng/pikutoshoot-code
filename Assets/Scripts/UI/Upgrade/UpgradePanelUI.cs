@@ -79,7 +79,13 @@ public class UpgradePanelUI : MonoBehaviour
                 }
                 GridLayoutGroup g = itemListContent.GetComponent<GridLayoutGroup>();
                 // ★ 横4列に。札を大きくしてアイコンを見やすく（以前は5列で小さかった）
-                if (g != null) { g.cellSize = new Vector2(248f, 260f); g.constraintCount = 4; g.spacing = new Vector2(12f, 12f); }
+                if (g != null)
+                {
+                    g.cellSize = new Vector2(248f, 260f); g.constraintCount = 4; g.spacing = new Vector2(12f, 12f);
+                    // 選んだ札・装備中の札の外の線が、上と下で切れないように
+                    g.padding.top = Mathf.Max(g.padding.top, 8);
+                    g.padding.bottom = Mathf.Max(g.padding.bottom, 8);
+                }
             }
         }
         Transform title = list.Find("TitleText");
@@ -172,9 +178,7 @@ public class UpgradePanelUI : MonoBehaviour
             x += w;
 
             if (tabs[i].GetComponent<PaperSkinned>() == null) tabs[i].gameObject.AddComponent<PaperSkinned>();
-            UIArt.Tab(tabs[i], on);
-            Image bg = tabs[i].targetGraphic as Image;
-            if (bg != null) bg.color = on ? Color.white : new Color(0.86f, 0.82f, 0.76f);
+            UIArt.Tab(tabs[i], on);   // 選んだ札＝金の縁、ほか＝暗い縁
 
             Transform iconT = rt.Find("KindIcon");
             Image icon = iconT != null ? iconT.GetComponent<Image>() : null;
@@ -332,14 +336,14 @@ public class UpgradePanelUI : MonoBehaviour
             RectTransform cell = UITheme.NewRect(i == 0 ? "OthersHeader" : "OthersHeaderPad", itemListContent);
             lazy.AddRaw(cell.gameObject);
             if (i != 0) continue;
-            Image band = UITheme.NewPanel(cell, new Color(0.35f, 0.22f, 0.1f, 0.85f), "Band");
+            Image band = UITheme.NewPanel(cell, UITheme.FillRaised, "Band");
             band.raycastTarget = false;
             RectTransform br = band.rectTransform;
             br.anchorMin = new Vector2(0f, 0.5f); br.anchorMax = new Vector2(0f, 0.5f); br.pivot = new Vector2(0f, 0.5f);
             float cellW = g != null ? g.cellSize.x : 248f, sp = g != null ? g.spacing.x : 12f;
             br.anchoredPosition = Vector2.zero;
             br.sizeDelta = new Vector2(cellW * cols + sp * (cols - 1), 64f);
-            TextMeshProUGUI t = UITheme.NewText(br, $"▼ {label}", 28f, UITheme.LightText, TextAlignmentOptions.Center, "Label");
+            TextMeshProUGUI t = UITheme.NewText(br, $"▼ {label}", 28f, UITheme.SubText, TextAlignmentOptions.Center, "Label");
             t.richText = true; t.raycastTarget = false;
             UITheme.Stretch(t.rectTransform, 12f, 0f, 12f, 0f);
         }
@@ -568,20 +572,19 @@ public class UpgradePanelUI : MonoBehaviour
         Transform list = upgradePanel.transform.Find("WeaponListPanel");
         if (list == null) list = upgradePanel.transform;
         decomposeArea = UITheme.NewRect("DecomposeArea", list);
-        UITheme.PlaceTopStretch(decomposeArea, 30f, 104f + RowTop + 60f, UpgradeWorkbench.Height - 120f);
+        // 作業台と同じ所に同じ大きさの板（2026-11-27 絵をやめてコードの板に）
+        UITheme.PlaceTopStretch(decomposeArea, 16f, 104f + RowTop + 4f, UpgradeWorkbench.Height - 52f);
         Image frame = decomposeArea.gameObject.AddComponent<Image>();
-        Sprite wood = UIArt.Get("Kit/frame_wood");
-        frame.sprite = wood != null ? wood : GeneratedSprites.RoundedRect;
-        frame.type = Image.Type.Sliced;
-        frame.pixelsPerUnitMultiplier = wood != null ? 0.25f : 1f;
-        frame.color = wood != null ? Color.white : new Color(0.25f, 0.15f, 0.08f, 0.95f);
+        Pix.Apply(frame, Pix.Shape.Frame, UITheme.Panel);
+        PixFit.Add(frame);
 
         // ★ 2026-11-26 見出しと説明の文は無くした（1 段目の「分解」で分かる）
-        decomposeSummary = UITheme.NewText(decomposeArea, "", 32f, UITheme.LightText, TextAlignmentOptions.Center, "Summary");
+        decomposeSummary = UITheme.NewText(decomposeArea, "", 34f, UITheme.Text, TextAlignmentOptions.Center, "Summary");
         decomposeSummary.fontStyle = FontStyles.Bold;
-        UITheme.PlaceTopStretch(decomposeSummary.rectTransform, 40f, 150f, 60f);
-        decomposeNote = UITheme.NewText(decomposeArea, "", 24f, new Color(1f, 0.65f, 0.6f), TextAlignmentOptions.Center, "Note");
-        UITheme.PlaceTopStretch(decomposeNote.rectTransform, 40f, 230f, 40f);
+        decomposeSummary.enableAutoSizing = true; decomposeSummary.fontSizeMin = 22f; decomposeSummary.fontSizeMax = 34f;
+        UITheme.PlaceTopStretch(decomposeSummary.rectTransform, 40f, 120f, 60f);
+        decomposeNote = UITheme.NewText(decomposeArea, "", 26f, UITheme.Danger, TextAlignmentOptions.Center, "Note");
+        UITheme.PlaceTopStretch(decomposeNote.rectTransform, 40f, 210f, 40f);
 
         RectTransform br = UITheme.NewRect("DecomposeButton", decomposeArea);
         br.gameObject.AddComponent<Image>();
@@ -651,7 +654,7 @@ public class UpgradePanelUI : MonoBehaviour
     {
         if (decomposeNote == null) return;
         decomposeNote.text = text;
-        decomposeNote.color = bad ? new Color(1f, 0.65f, 0.6f) : new Color(0.75f, 1f, 0.75f);
+        decomposeNote.color = bad ? UITheme.Danger : UITheme.Good;
         CancelInvoke(nameof(ClearDecomposeNote));
         Invoke(nameof(ClearDecomposeNote), 2.5f);
     }
@@ -664,7 +667,7 @@ public class UpgradePanelUI : MonoBehaviour
         if (decomposeConfirm != null) Destroy(decomposeConfirm);
         Canvas canvas = GetComponentInParent<Canvas>();
         Transform parent = canvas != null ? canvas.rootCanvas.transform : transform;
-        Image dim = UITheme.NewPanel(parent, new Color(0.08f, 0.05f, 0.03f, 0.55f), "DecomposeConfirm", true);
+        Image dim = UITheme.NewPanel(parent, HomeKit.Dim, "DecomposeConfirm", true);
         dim.sprite = null; dim.type = Image.Type.Simple;
         UITheme.Stretch(dim.rectTransform);
         decomposeConfirm = dim.gameObject;

@@ -90,13 +90,13 @@ public class CardRarityEffect : MonoBehaviour
     {
         if (levelGlow == null)
         {
-            levelGlow = NewImage(maskRoot, GeneratedSprites.RoundedRectThickOutline);
+            // 札のふち（レアリティの色）のすぐ内側に、細い金の線を 1 本
+            levelGlow = NewImage(maskRoot, Pix.Get(Pix.Shape.Outline));
             levelGlow.type = Image.Type.Sliced;
             levelGlow.name = "LevelGlow";
             RectTransform r = levelGlow.rectTransform;
             r.anchorMin = Vector2.zero;
             r.anchorMax = Vector2.one;
-            r.offsetMin = r.offsetMax = Vector2.zero;
             levelGlow.transform.SetAsFirstSibling();
         }
         levelGlowAlpha = level >= 2 ? Mathf.Lerp(0.3f, 0.75f, (Mathf.Min(level, 5) - 2) / 3f) : 0f;
@@ -206,7 +206,20 @@ public class CardRarityEffect : MonoBehaviour
 
         // 縁の金の光は、ゆっくり明るくなったり暗くなったり
         if (levelGlow != null && levelGlowAlpha > 0f)
+        {
+            // 小さい札はふちが半分の太さなので、線も半分の太さで内側へ寄せる
+            bool tiny = rect.width < 96f;
+            float mul = Mathf.Min(rect.width, rect.height) < 150f ? 2f : 1f;
+            if (!Mathf.Approximately(levelGlow.pixelsPerUnitMultiplier, mul)) levelGlow.pixelsPerUnitMultiplier = mul;
+            float inset = tiny ? 4f : 8f;
+            RectTransform lr = levelGlow.rectTransform;
+            if (!Mathf.Approximately(lr.offsetMin.x, inset))
+            {
+                lr.offsetMin = new Vector2(inset, inset);
+                lr.offsetMax = new Vector2(-inset, -inset);
+            }
             levelGlow.color = WithAlpha(levelGlow.color, levelGlowAlpha * (0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 2.2f)));
+        }
 
         if (rarity < 2) return;   // 光の帯などは SR 以上の強さから
         UpdateShine(rect, dt);
