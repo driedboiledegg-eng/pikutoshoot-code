@@ -25,8 +25,8 @@ public class ResultSummary
 public static class ResultParts
 {
     public const float Side = 60f, Gap = 14f;
-    static readonly Color Dark = new Color(0.13f, 0.09f, 0.07f, 1f);
-    static readonly Color Shade = new Color(0.13f, 0.09f, 0.07f, 0.9f);
+    static readonly Color Dark = new Color(0.063f, 0.075f, 0.122f, 1f);    // UITheme.FillSunken と同じ紺
+    static readonly Color Shade = new Color(0.063f, 0.075f, 0.122f, 0.9f);
 
     // ━━━ 小さな部品 ━━━
     static Image Flat(Transform parent, Color color, bool circle, string name, bool raycast = false)
@@ -78,7 +78,7 @@ public static class ResultParts
             UITheme.Stretch(img.rectTransform, 6f, 6f, 6f, 6f);
             if (!owned) img.color = new Color(0f, 0f, 0f, 0.82f);
         }
-        if (!owned) back.color = new Color(0.36f, 0.29f, 0.22f, 1f);
+        if (!owned) back.color = UITheme.Line;
         return back;
     }
 
@@ -92,36 +92,46 @@ public static class ResultParts
         return b;
     }
 
-    // ━━━ 稼ぎ（1 行。お金の印と数字だけ）━━━
-    public static float Earnings(RectTransform root, float top, int gold, int coins)
+    // ━━━ 稼ぎの帯（お金の印と数字だけ。数字は ResultPanelView が数え上げる）。右の端は「亡者の市」のボタンの所 ━━━
+    public const float RewardsH = 100f;
+    public static float Rewards(RectTransform root, float top, int gold, int coins, out TextMeshProUGUI goldLabel, out TextMeshProUGUI coinLabel)
     {
-        if (gold <= 0 && coins <= 0) return top;
-        RectTransform row = UITheme.NewRect("Earnings", root);
-        Band(row, Side, Side, top, 56f);
-        HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-        h.childAlignment = TextAnchor.MiddleCenter;
-        h.spacing = 10f;
-        h.childControlWidth = true; h.childControlHeight = true;
-        h.childForceExpandWidth = false; h.childForceExpandHeight = false;
-        if (gold > 0) Coin(row, "Icons/icon_gold", UITheme.Gold, gold);
-        if (gold > 0 && coins > 0)
+        coinLabel = null;
+        Image plate = HomeKit.Plate(root, Pix.Shape.Well, UITheme.PanelSunken, "Rewards");
+        Band(plate.rectTransform, Side, Side, top, RewardsH);
+        float x = 26f;
+        goldLabel = Reward(plate.rectTransform, ref x, "Icons/icon_gold", UITheme.Gold, gold);
+        if (coins > 0)
         {
-            RectTransform space = UITheme.NewRect("Space", row);
-            space.gameObject.AddComponent<LayoutElement>().preferredWidth = 36f;
+            x += 30f;
+            coinLabel = Reward(plate.rectTransform, ref x, "Icons/icon_deathcoin", UITheme.DeathCoin, coins);
         }
-        if (coins > 0) Coin(row, "Icons/icon_deathcoin", UITheme.DeathCoin, coins);
-        return top + 56f + Gap;
+        return top + RewardsH + Gap;
     }
 
-    static void Coin(RectTransform row, string icon, Color fallback, int amount)
+    static TextMeshProUGUI Reward(RectTransform row, ref float x, string icon, Color fallback, int amount)
     {
         Sprite s = UIArt.Get(icon);
         Image img = s != null ? UIArt.Icon(row, s, "Icon") : Flat(row, fallback, true, "Icon");
-        LayoutElement le = img.gameObject.AddComponent<LayoutElement>();
-        le.preferredWidth = le.preferredHeight = 46f;
-        TextMeshProUGUI t = Label(row, "+" + UITheme.FormatNumber(amount), 40f, UITheme.Text, TextAlignmentOptions.MidlineLeft, "Amount");
+        RectTransform ir = img.rectTransform;
+        ir.anchorMin = ir.anchorMax = new Vector2(0f, 0.5f);
+        ir.pivot = new Vector2(0f, 0.5f);
+        ir.anchoredPosition = new Vector2(x, 0f);
+        ir.sizeDelta = new Vector2(56f, 56f);
+        x += 66f;
+        string full = "+" + UITheme.FormatNumber(amount);
+        TextMeshProUGUI t = Label(row, full, 46f, amount > 0 ? UITheme.Text : UITheme.Dim, TextAlignmentOptions.MidlineLeft, "Amount");
         t.overflowMode = TextOverflowModes.Overflow;
         t.fontStyle = FontStyles.Bold;
+        float w = Mathf.Ceil(t.GetPreferredValues(full).x) + 8f;
+        RectTransform tr = t.rectTransform;
+        tr.anchorMin = new Vector2(0f, 0f);
+        tr.anchorMax = new Vector2(0f, 1f);
+        tr.pivot = new Vector2(0f, 0.5f);
+        tr.anchoredPosition = new Vector2(x, 0f);
+        tr.sizeDelta = new Vector2(w, 0f);
+        x += w;
+        return t;
     }
 
     // ━━━ ステージで手に入る物の印（持っていない物は暗い影）━━━
@@ -168,13 +178,19 @@ public static class ResultParts
         return n;
     }
 
-    // ━━━ 「次」の帯：次のステージの名前と、そこで手に入る物 ━━━
-    public static float NextStrip(RectTransform root, float top, StageData next)
+    // ━━━ 「次」の帯：次のステージの名前と、そこで手に入る物。下のボタンのすぐ上に置く（bottom＝下からの位置。次の物の bottom を返す）━━━
+    public static float NextStrip(RectTransform root, float bottom, StageData next, out RectTransform strip)
     {
-        if (next == null) return top;
+        strip = null;
+        if (next == null) return bottom;
         const float H = 104f;
         Image panel = UITheme.NewPanel(root, UITheme.PanelSunken, "NextStrip");
-        Band(panel.rectTransform, Side, Side, top, H);
+        strip = panel.rectTransform;
+        strip.anchorMin = new Vector2(0f, 0f);
+        strip.anchorMax = new Vector2(1f, 0f);
+        strip.pivot = new Vector2(0.5f, 0f);
+        strip.offsetMin = new Vector2(Side, bottom);
+        strip.offsetMax = new Vector2(-Side, bottom + H);
 
         Image pill = UITheme.NewPill(panel.rectTransform, "次", UITheme.Accent, UITheme.LightText, 28f);
         RectTransform pr = pill.rectTransform;
@@ -195,7 +211,7 @@ public static class ResultParts
         nr.anchorMin = new Vector2(0f, 0f); nr.anchorMax = new Vector2(1f, 1f);
         nr.offsetMin = new Vector2(100f, 0f);
         nr.offsetMax = new Vector2(-(28f + n * 74f), 0f);
-        return top + H + Gap;
+        return bottom + H + Gap;
     }
 
     // ━━━ 勝ち A：初めて手に入れた物（主役）。札そのものは ResultManager が slot に入れる ━━━
@@ -575,7 +591,7 @@ public static class ResultParts
     // ━━━ 下のボタンを左から並べる（weight の大きい物が主役）━━━
     public static void PlaceRow(List<(RectTransform rt, float weight)> row, float bottom, float height)
     {
-        const float margin = 40f, gap = 16f;
+        const float margin = Side, gap = 16f;
         float total = 0f;
         foreach ((RectTransform rt, float weight) in row) total += weight;
         if (total <= 0f) return;

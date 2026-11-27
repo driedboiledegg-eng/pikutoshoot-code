@@ -230,6 +230,9 @@ public class ItemCardView : MonoBehaviour
         return t;
     }
 
+    // 今のレアリティ（0=C … 4=UR。お金などレアリティの無い札は 0）
+    public int Rarity => hasInfo && !last.noRarity ? Mathf.Clamp(last.rarity, 0, 4) : 0;
+
     public void Set(Info info)
     {
         last = info;

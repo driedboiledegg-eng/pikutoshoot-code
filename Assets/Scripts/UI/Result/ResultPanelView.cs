@@ -96,7 +96,7 @@ public class ResultPanelView : MonoBehaviour
         Transform scroll = transform.Find("DropScrollView");
         if (scroll != null)
         {
-            UITheme.Inset((RectTransform)scroll, ListSide, ListTop, ListSide, ListBottom);
+            UITheme.Inset((RectTransform)scroll, ResultParts.Side, BodyTop, ResultParts.Side, ButtonBottom + ButtonH + 42f);
 
             Image scrollImage = scroll.GetComponent<Image>();
             if (scrollImage != null)
@@ -135,14 +135,15 @@ public class ResultPanelView : MonoBehaviour
 
         // ボタン
         // ★ 2026-10-28：ボタンが画面の下すぎて気付きにくかったので、上へ
-        StyleButton("DeathShopButton", UITheme.PanelRaised, UITheme.Text, 30f,
-            null, 240f, ButtonBottom + 124f, 92f);
+        //   2026-11-27：「亡者の市」は稼ぎの帯の右の端へ（Layout で置く）
+        StyleButton("DeathShopButton", UITheme.PanelRaised, UITheme.Text, 26f,
+            null, 0f, 0f, 0f);
         StyleButton("RetryButton", UITheme.PanelRaised, UITheme.Text, 34f,
             "もう一度", 0f, 0f, 0f);
         StyleButton("HomeButton", UITheme.Accent, UITheme.LightText, 34f,
             "ホーム", 0f, 0f, 0f);
 
-        PlaceBottomPair("RetryButton", "HomeButton", ButtonBottom, 110f);
+        PlaceBottomPair("RetryButton", "HomeButton", ButtonBottom, ButtonH);
 
         // ★ 2026-10-28：0章（チュートリアル）の間は「もう一度」と死神ショップのボタンを出さない。「ホームへ」を横いっぱいに
         if (StoryProgress.IsTutorialStage)
@@ -157,8 +158,8 @@ public class ResultPanelView : MonoBehaviour
                 RectTransform rt = (RectTransform)home;
                 rt.anchorMin = new Vector2(0f, 0f);
                 rt.anchorMax = new Vector2(1f, 0f);
-                rt.offsetMin = new Vector2(40f, rt.offsetMin.y);
-                rt.offsetMax = new Vector2(-40f, rt.offsetMax.y);
+                rt.offsetMin = new Vector2(ResultParts.Side, rt.offsetMin.y);
+                rt.offsetMax = new Vector2(-ResultParts.Side, rt.offsetMax.y);
             }
         }
     }
@@ -184,7 +185,7 @@ public class ResultPanelView : MonoBehaviour
     {
         Transform left = transform.Find(leftName);
         Transform right = transform.Find(rightName);
-        const float margin = 40f;
+        const float margin = ResultParts.Side;
         const float gap = 20f;
 
         if (left != null)
@@ -272,12 +273,13 @@ public class ResultPanelView : MonoBehaviour
                 ? $"手に入れたもの　{dropCount}個" : "手に入れたもの";
 
         Layout(s, dropCount);
-        ApplyArt(cleared);
         ShowList(dropCount > 0);
         LayoutButtons(s);
     }
 
-    // ━━━ 上から順に積む：主役 → 稼ぎ → 「次」の帯 → 手に入れた物の一覧 ━━━
+    // ━━━ 並べ方（2026-11-27 並べ直し。docs/UI_REBUILD.md §4-9）━━━
+    //   上＝見出し。真ん中＝主役 → 稼ぎの帯 → 手に入れた物（物が無い時は、主役と稼ぎを空きの中ほどへ寄せる）。
+    //   下＝「次」の帯 → ボタン（琥珀は右の 1 つだけ）。横は左右の余白で決める（幅を数字で決めない）
     RectTransform body;
     Button nextButton, equipButton;
     public RectTransform HeroCardSlot { get; private set; }   // 初めて手に入れた物の札を入れる所（ResultManager が入れる）
@@ -292,47 +294,102 @@ public class ResultPanelView : MonoBehaviour
         UITheme.Stretch(body);
         HeroCardSlot = null;
 
-        float y = ListTop;
+        // 下：ボタンのすぐ上に「次」の帯（次のステージが主役の時は出さない）
+        float bottom = ButtonBottom + ButtonH + 18f;
+        bool heroNext = s.cleared && !s.HasHeroItem && s.firstClear && s.nextStage != null;
+        RectTransform strip = null;
+        if (s.cleared && !heroNext && !s.tutorial) bottom = ResultParts.NextStrip(body, bottom, s.nextStage, out strip);
+
+        // 真ん中：主役（負け＝やられた敵とおすすめ／勝ち＝初めての物か、解放された次のステージ）→ 稼ぎの帯
+        RectTransform mid = UITheme.NewRect("Mid", body);
+        RectTransform shop = transform.Find("DeathShopButton") as RectTransform;
+        bool shopOn = shop != null && shop.gameObject.activeSelf && !s.tutorial;
+        float h = 0f, rewardsY = -1f;
         bool hero = false;   // 主役がある時は、手に入れた物を小さく（横 5 枚）
         if (!s.cleared)
         {
-            float y0 = y;
-            y = ResultParts.Foes(body, y, f => ResultParts.ShowFoeDetail(root, f));
-            hero = y > y0;
-            y = ResultParts.Recommend(body, y, s);
-            y = ResultParts.Earnings(body, y, s.gold, s.coins);
+            h = ResultParts.Foes(mid, h, f => ResultParts.ShowFoeDetail(root, f));
+            hero = h > 0f;
+            h = ResultParts.Recommend(mid, h, s);
         }
         else if (s.HasHeroItem)
         {
-            y = ResultParts.HeroItem(body, y, s, out RectTransform slot);
+            h = ResultParts.HeroItem(mid, h, s, out RectTransform slot);
             HeroCardSlot = slot;
             hero = true;
-            y = ResultParts.Earnings(body, y, s.gold, s.coins);
-            y = ResultParts.NextStrip(body, y, s.nextStage);
         }
-        else if (s.firstClear && s.nextStage != null)
+        else if (heroNext)
         {
-            y = ResultParts.HeroNextStage(body, y, s);
+            h = ResultParts.HeroNextStage(mid, h, s);
             hero = true;
-            y = ResultParts.Earnings(body, y, s.gold, s.coins);
         }
-        else
+        TextMeshProUGUI goldLabel = null, coinLabel = null;
+        if (!s.tutorial || s.gold > 0 || s.coins > 0)
         {
-            y = ResultParts.Earnings(body, y, s.gold, s.coins);
-            y = ResultParts.NextStrip(body, y, s.nextStage);
+            rewardsY = h;
+            h = ResultParts.Rewards(mid, h, s.gold, s.coins, out goldLabel, out coinLabel);
+        }
+        h = Mathf.Max(0f, h - ResultParts.Gap);
+
+        // 手に入れた物が無い時は、真ん中のかたまりを空きの中ほど（少し上）へ
+        float height = root.rect.height > 100f ? root.rect.height : 1920f;
+        float free = height - BodyTop - bottom - 24f - h;
+        float top = BodyTop + (dropCount > 0 ? 0f : Mathf.Max(0f, free * 0.42f));
+        mid.anchorMin = new Vector2(0f, 1f);
+        mid.anchorMax = new Vector2(1f, 1f);
+        mid.pivot = new Vector2(0.5f, 1f);
+        mid.anchoredPosition = new Vector2(0f, -top);
+        mid.sizeDelta = new Vector2(0f, h);
+
+        // 「亡者の市」は、稼ぎの帯の右の端へ（メダルの数のすぐ横＝使う所）
+        if (shopOn && rewardsY >= 0f)
+        {
+            UITheme.PlaceTopRight(shop, ResultParts.Side + 14f, top + rewardsY + (ResultParts.RewardsH - ShopH) * 0.5f, ShopW, ShopH);
+            shop.SetAsLastSibling();
         }
 
+        // 手に入れた物の一覧：真ん中のかたまりの下から、下の帯の上まで
         Transform scroll = transform.Find("DropScrollView");
-        if (scroll == null) return;
-        // 額の縁（FrameBorder）が一覧の外に来る分だけ空ける
-        UITheme.Inset((RectTransform)scroll, ListSide, y + FrameBorder - 6f + (y > ListTop ? 0f : ListTopGap - 38f), ListSide, ListBottom);
-        Transform content = scroll.Find("Viewport/Content");
-        GridLayoutGroup grid = content != null ? content.GetComponent<GridLayoutGroup>() : null;
-        if (grid != null)
+        Transform content = scroll != null ? scroll.Find("Viewport/Content") : null;
+        if (scroll != null)
         {
-            grid.constraintCount = hero ? 5 : 4;
-            ResultGridFit fit = content.GetComponent<ResultGridFit>();
-            if (fit != null) fit.Refit();
+            UITheme.Inset((RectTransform)scroll, ResultParts.Side, top + h + (h > 0f ? 20f : 0f), ResultParts.Side, bottom + 24f);
+            GridLayoutGroup grid = content != null ? content.GetComponent<GridLayoutGroup>() : null;
+            if (grid != null)
+            {
+                grid.constraintCount = hero ? 5 : 4;
+                ResultGridFit fit = content.GetComponent<ResultGridFit>();
+                if (fit != null) fit.Refit();
+            }
+        }
+
+        // ━━━ 演出：見出しが滑って入る → 主役が弾む → 稼ぎが数え上がる → 札が順番に弾んで出る（レアは光る）━━━
+        //   時間が止まっていても動く（UiFx は止まらない時間で進む）。ボタンは最初から押せる
+        if (titleBand != null) UiFx.SlideIn(titleBand.rectTransform, new Vector2(0f, 260f), 0.28f);
+        UiFx.FadeIn(mid.gameObject, 0.2f, 0.12f);
+        UiFx.Pop(mid, 0.94f, 0.24f, 0.12f);
+        if (shopOn) UiFx.FadeIn(shop.gameObject, 0.2f, 0.2f);
+        if (goldLabel != null) UiFx.CountTo(goldLabel, 0, s.gold, 0.7f, v => "+" + UITheme.FormatNumber(v), 0.35f);
+        if (coinLabel != null) UiFx.CountTo(coinLabel, 0, s.coins, 0.4f, v => "+" + UITheme.FormatNumber(v), 0.7f);
+        if (strip != null)
+        {
+            UiFx.FadeIn(strip.gameObject, 0.2f, 0.3f);
+            UiFx.SlideIn(strip, new Vector2(0f, -40f), 0.25f, 0.3f);
+        }
+        if (content != null)
+        {
+            int i = 0;
+            foreach (Transform card in content)
+            {
+                if (!card.gameObject.activeSelf) continue;
+                float delay = 0.5f + 0.07f * Mathf.Min(i, 14);
+                UiFx.Pop(card, 0.6f, 0.22f, delay);
+                ItemCardView view = card.GetComponent<ItemCardView>();
+                Graphic g = card.GetComponent<Graphic>();
+                if (view != null && view.Rarity >= 2 && g != null)
+                    UiFx.After(delay + 0.2f, () => { if (g != null) UiFx.Flash(g, Color.white, 0.5f); }, card);
+                i++;
+            }
         }
     }
 
@@ -341,7 +398,6 @@ public class ResultPanelView : MonoBehaviour
     {
         Transform scroll = transform.Find("DropScrollView");
         if (scroll != null) scroll.gameObject.SetActive(show);
-        if (lootFrame != null) lootFrame.gameObject.SetActive(show);
     }
 
     // 下のボタン。勝ち：もう一度／ホーム／次へ（主役）。負け：ホーム／装備／もう一度（主役）
@@ -362,187 +418,29 @@ public class ResultPanelView : MonoBehaviour
             if (home != null) row.Add((home, 1f));
             if (next)
             {
-                nextButton = ResultParts.MakeButton(root, "NextButton", "次へ ＞", true, 34f, s.onNext);
+                nextButton = ResultParts.MakeButton(root, "NextButton", "次へ ＞", true, 36f, s.onNext);
                 row.Add(((RectTransform)nextButton.transform, 1.5f));
             }
-            StyleButton("RetryButton", UITheme.PanelRaised, UITheme.Text, 34f, "もう一度", 0f, 0f, 0f);
-            StyleButton("HomeButton", next ? UITheme.PanelRaised : UITheme.Accent, next ? UITheme.Text : UITheme.LightText, 34f, "ホーム", 0f, 0f, 0f);
+            StyleButton("RetryButton", UITheme.PanelRaised, UITheme.Text, 32f, "もう一度", 0f, 0f, 0f);
+            StyleButton("HomeButton", next ? UITheme.PanelRaised : UITheme.Accent, next ? UITheme.Text : UITheme.LightText, 32f, "ホーム", 0f, 0f, 0f);
         }
         else
         {
             if (home != null) row.Add((home, 1f));
             if (s.onEquip != null)
             {
-                equipButton = ResultParts.MakeButton(root, "EquipButton", "装備", false, 34f, s.onEquip);
+                equipButton = ResultParts.MakeButton(root, "EquipButton", "装備", false, 32f, s.onEquip);
                 row.Add(((RectTransform)equipButton.transform, 1f));
             }
             if (retry != null) row.Add((retry, 1.5f));
-            StyleButton("HomeButton", UITheme.PanelRaised, UITheme.Text, 34f, "ホーム", 0f, 0f, 0f);
-            StyleButton("RetryButton", UITheme.Accent, UITheme.LightText, 34f, "もう一度", 0f, 0f, 0f);
+            StyleButton("HomeButton", UITheme.PanelRaised, UITheme.Text, 32f, "ホーム", 0f, 0f, 0f);
+            StyleButton("RetryButton", UITheme.Accent, UITheme.LightText, 36f, "もう一度", 0f, 0f, 0f);
         }
-        ResultParts.PlaceRow(row, ButtonBottom, 110f);
+        ResultParts.PlaceRow(row, ButtonBottom, ButtonH);
     }
 
-    // ━━━ ★ 2026-10-25：生成AIの絵（UI/Result）━━━
-    //   紙＝戦いの報告書（封蝋は伸ばすとゆがむので別の絵で上に）、見出し＝勝ち：金の月桂樹の赤い旗／負け：割れたコアの黒い破れ旗、
-    //   稼ぎ＝木の札（左の丸にお金の印）、助言＝釘で留めた紙切れ、手に入れたもの＝赤い布張りの木の盆。勝ちは旗の後ろにきらめき
-    Image seal, sparkle;
-    Image lootFrame, lootOrnament;
-
-    static Sprite Art(string name) => UIArt.Get("Result/" + name);
-
-    void ApplyArt(bool cleared)
-    {
-        Sprite paper = Art("report_paper");
-        if (paper == null) return;   // 絵がまだ無い時は、以前の見た目のまま
-        RectTransform root = (RectTransform)transform;
-        const float Px = 4f;         // 絵の1ドットを、画面で何ユニットにするか
-
-        Image bg = GetComponent<Image>();
-        if (bg != null) Sliced(bg, paper, Px);
-
-        // 見出しの旗
-        if (titleBand != null)
-        {
-            Sprite band = Art(cleared ? "banner_victory" : "banner_defeat");
-            if (band != null)
-            {
-                UITheme.PlaceTopStretch(titleBand.rectTransform, 20f, 46f, 200f);
-                Sliced(titleBand, band, 200f / band.rect.height);
-                titleBand.color = Color.white;
-                if (titleText != null)
-                {
-                    UITheme.Inset(titleText.rectTransform, 150f, 36f, 150f, 44f);
-                    titleText.color = cleared ? UITheme.LightText : new Color(1f, 0.78f, 0.72f);
-                    titleText.outlineWidth = 0.18f;
-                    titleText.outlineColor = new Color32(30, 8, 6, 255);
-                }
-            }
-        }
-
-        // 勝ち：旗の後ろのきらめき（旗より奥）
-        if (sparkle == null)
-        {
-            sparkle = MakeImage(root, Art("sparkle"), "VictorySparkle");
-            if (sparkle != null && titleBand != null) sparkle.transform.SetSiblingIndex(titleBand.transform.GetSiblingIndex());
-        }
-        if (sparkle != null)
-        {
-            Place(sparkle.rectTransform, 0f, 146f, 300f, 300f);
-            sparkle.gameObject.SetActive(cleared);
-        }
-
-        // 封蝋：旗の下の真ん中に下げる
-        if (seal == null) seal = MakeImage(root, Art("report_seal"), "ReportSeal");
-        if (seal != null) Place(seal.rectTransform, 0f, 250f, 92f, 92f * seal.sprite.rect.height / seal.sprite.rect.width);
-
-        // 稼ぎの札（木の札、左の丸にお金の印）
-        Sprite plaque = Art("plaque");
-        foreach (UITheme.Chip chip in new[] { goldChip, coinChip })
-        {
-            if (chip.root == null || plaque == null) continue;
-            Sliced(chip.root, plaque, 100f / plaque.rect.height);
-            chip.root.color = Color.white;
-            Transform dot = chip.root.transform.Find("Dot");
-            if (dot != null) ((RectTransform)dot).anchoredPosition = new Vector2(26f, 0f);
-            chip.label.color = new Color(0.95f, 0.85f, 0.65f);
-            chip.label.rectTransform.offsetMin = new Vector2(100f, chip.label.rectTransform.offsetMin.y);
-            // 数字（もとの GoldRewardText などを札に移した物）も、木の上で読めるよう明るく
-            foreach (TextMeshProUGUI t in chip.root.GetComponentsInChildren<TextMeshProUGUI>(true))
-            {
-                if (t == chip.label) continue;
-                t.color = UITheme.LightText;
-                t.rectTransform.offsetMin = new Vector2(100f, t.rectTransform.offsetMin.y);
-            }
-        }
-
-        // 手に入れたもの：木の盆
-        Transform scroll = transform.Find("DropScrollView");
-        // ★ 2026-10-25 作り直し：真正面から見た木の額（縁だけ伸ばす）＋中は赤い布の模様を敷き詰める＋上の真ん中に飾り
-        Sprite frameArt = Art("loot_frame"), velvet = Art("velvet_tile");
-        if (scroll != null && frameArt != null && velvet != null)
-        {
-            Image img = scroll.GetComponent<Image>();
-            if (img != null)
-            {
-                img.sprite = velvet;
-                img.type = Image.Type.Tiled;
-                img.pixelsPerUnitMultiplier = 1f / Px;
-                img.color = Color.white;
-            }
-            if (lootFrame == null)
-            {
-                lootFrame = MakeImage((RectTransform)scroll.parent, frameArt, "LootFrame");
-                lootFrame.preserveAspect = false;
-                lootFrame.type = Image.Type.Sliced;
-                lootFrame.fillCenter = false;
-                lootFrame.pixelsPerUnitMultiplier = 1f / Px;
-                lootOrnament = MakeImage(lootFrame.rectTransform, Art("loot_ornament"), "Ornament");
-            }
-            // ★ 額の縁は、一覧の四角の外側に置く（以前は縁がカードの左にかぶって、カードが切れて見えた）
-            lootFrame.pixelsPerUnitMultiplier = frameArt.border.x / FrameBorder;   // 縁の太さを FrameBorder に
-            RectTransform fr = lootFrame.rectTransform;
-            RectTransform sr = (RectTransform)scroll;
-            fr.anchorMin = sr.anchorMin; fr.anchorMax = sr.anchorMax;
-            fr.pivot = sr.pivot;
-            fr.offsetMin = sr.offsetMin - new Vector2(FrameBorder - 6f, FrameBorder - 6f);
-            fr.offsetMax = sr.offsetMax + new Vector2(FrameBorder - 6f, FrameBorder - 6f);
-            // カードは横4枚に収める（額の内側の幅に合わせて小さめに）
-            Transform content = scroll.Find("Viewport/Content");
-            GridLayoutGroup grid = content != null ? content.GetComponent<GridLayoutGroup>() : null;
-            if (grid != null)
-            {
-                grid.padding = new RectOffset(12, 12, 14, 14);
-                grid.spacing = new Vector2(10f, 12f);
-                grid.childAlignment = TextAnchor.UpperLeft;   // 大きさは ResultGridFit が横4枚に合わせる
-            }
-            lootFrame.transform.SetSiblingIndex(scroll.GetSiblingIndex() + 1);
-            if (lootOrnament != null)
-            {
-                RectTransform orr = lootOrnament.rectTransform;
-                orr.anchorMin = orr.anchorMax = new Vector2(0.5f, 1f);
-                orr.pivot = new Vector2(0.5f, 1f);
-                orr.anchoredPosition = Vector2.zero;
-                orr.sizeDelta = lootOrnament.sprite.rect.size * Px;
-            }
-        }
-        if (dropHeader != null) dropHeader.color = UITheme.Text;
-    }
-
-    // 9スライスの絵を、1ドット＝px ユニットの大きさで張る
-    static void Sliced(Image img, Sprite sprite, float px)
-    {
-        img.sprite = sprite;
-        img.type = Image.Type.Sliced;
-        // 絵（100 ドット＝1ユニット）の1ドットが、画面で px ユニットになる
-        img.pixelsPerUnitMultiplier = 1f / Mathf.Max(0.01f, px);
-    }
-
-    static Image MakeImage(RectTransform parent, Sprite sprite, string name)
-    {
-        if (sprite == null) return null;
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        Image img = go.AddComponent<Image>();
-        img.sprite = sprite;
-        img.preserveAspect = true;
-        img.raycastTarget = false;
-        return img;
-    }
-
-    // 上の真ん中から y の所に、中心を置く
-    static void Place(RectTransform rt, float x, float y, float w, float h)
-    {
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = new Vector2(x, -y);
-        rt.sizeDelta = new Vector2(w, h);
-    }
-
-    // ★ 2026-10-28：一覧は封蝋のすぐ下から。下はボタンの上まで（ボタンを上げた分、一覧の下も上がる）
-    const float ListTop = 316f, ButtonBottom = 230f, ListBottom = ButtonBottom + 124f + 92f + 56f;
-    // 手に入れたものの一覧の左右の余白・上の余白（額の縁が一覧の外に来るように。額の縁は FrameBorder の太さ）
-    const float ListSide = 76f, ListTopGap = 20f, FrameBorder = 44f;
+    // 上：見出しの下から。下：ボタンは親指の届く高さ（下の端から少し上）。「亡者の市」は稼ぎの帯の中
+    const float BodyTop = 262f, ButtonBottom = 140f, ButtonH = 124f, ShopW = 250f, ShopH = 72f;
 }
 
 // ★ 2026-10-28：結果の一覧のカードを、横4枚でちょうど幅いっぱいになる大きさにする（カードの縦横の比はそのまま）
