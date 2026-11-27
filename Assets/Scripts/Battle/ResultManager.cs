@@ -612,6 +612,7 @@ public class ResultManager : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     void GrantRewards()
     {
+        HomeHaul.Add(goldEarned, deathCoinsEarned);   // ★ 2026-11-27 拠点に帰った時の演出で見せる
         if (deathCoinsEarned > 0 && GameManager.Instance != null)
         {
             GameManager.Instance.deathCoins += deathCoinsEarned;
@@ -635,6 +636,19 @@ public class ResultManager : MonoBehaviour
             // ★ 2026-11-15 自動分解（設定で入れている時だけ）。結果は一覧の最後の札で見せる（長押しで中身）
             AutoDecompose.Result auto = AutoDecompose.ApplyToLoot(brought);
             if (auto != null) AddAutoDecomposeCard(auto);
+
+            // ★ 2026-11-27 拠点で見せる分を覚える（HomeHaul。自動分解で消えた物は入れない）
+            InventoryManager inv = InventoryManager.Instance;
+            foreach (object o in brought)
+            {
+                bool kept = o is InventoryItem w ? inv.WeaponInventory.Contains(w)
+                    : o is SkillInventoryItem s ? inv.SkillInventory.Contains(s)
+                    : o is AccessoryInventoryItem a && inv.AccessoryInventory.Contains(a);
+                if (!kept) continue;
+                var d = Synthesis.Describe(o);
+                HomeHaul.AddItem(d.icon, d.rarity, d.name);
+            }
+            HomeHaul.Add(auto != null ? auto.gold : 0, 0);
         }
 
         // ★ 受け取ったすぐに保存する。

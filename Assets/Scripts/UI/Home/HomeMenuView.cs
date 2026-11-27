@@ -4,29 +4,37 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 2026-11-25 新しいホーム（docs/SCREEN_PLAN.md §9・§15。図は docs/ui_mock_home.html の A）
-//   押す物は 5 種類だけ：マップ（大）・装備・店・図鑑・歯車（歯車は上の帯）。これ以上足さない
-//   上＝HP・MP・攻撃力／真ん中＝魔王と、周りを回る今の武器（見るだけ。押せない）／下＝マップと、装備・店・図鑑
-//   見た目は仮（今ある枠の絵と色）。細かい配置とお金の表示は最後に決める
-//   ExpeditionPanel（討伐タブの紙）に付ける。前の手配書の画面（HomeExpeditionView）の代わり
+// ★ ホーム（2026-11-27 作り直し。docs/UI_REBUILD.md §4 拠点）
+//   目の流れ：上から「今の自分（魔王と回る武器）」→「強さ（HP・MP・攻撃力）」→「次に行く所」→「出発」
+//   ・魔王の周り：枠を付けず星空の上に軌道の点の輪。今の武器が回る（見るだけ。押せない）
+//   ・次の札：n章と大陸の名前・進み具合 a/12・ステージの番号と名前。琥珀色の「出発」＝次のステージの詳細へ直行
+//     横の「マップ」＝地図を開く（ほかのステージ・世界）。全部クリア済みの時は「出発」も地図を開く
+//   ・下の段：装備・店・図鑑（押す回数の多い順に左から。親指の届く所）
+//   ・帰った時：持ち帰った物の帯が魔王の下に出て、コインは上の財布へ、物は「装備」へ飛ぶ（HomeHaulShow）
+//   ExpeditionPanel（討伐タブの紙）に付ける。案内（HomeUI）が使う名前：MapButton・EquipButton・ShopButton・CodexButton
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class HomeMenuView : MonoBehaviour
 {
-    public Button MapButton { get; private set; }
+    public Button MapButton { get; private set; }      // 琥珀色の「出発」（0 章の案内もこのボタンを使う）
+    public Button OpenMapButton { get; private set; }  // 横の「マップ」
     public Button EquipButton { get; private set; }
     public Button ShopButton { get; private set; }
     public Button CodexButton { get; private set; }
 
     const string SeenMapFlag = "seen_map_";
+    const float HeroH = 1080f, StatsY = 1096f, NextY = 1200f, NextH = 340f, NavH = 208f;
 
     bool built;
-    float refreshTimer;
+    float refreshTimer, haulWait;
+    RectTransform root;
     StageSelectManager stageSelect;
-    TextMeshProUGUI hpText, mpText, atkText, mapSub;
+    EquipmentPanelUI equipPanel;
+    TextMeshProUGUI hpText, mpText, atkText, chapterText, progressText, stageText;
     GameObject mapMark, equipMark, shopMark, codexMark;
     int codexNew = -1;   // 図鑑の印に出している NEW の数
     CanvasGroup shopGroup, codexGroup;
     StageData nextStage;
+    bool wideDepart;
 
     void Awake() => Build();
 
@@ -34,10 +42,15 @@ public class HomeMenuView : MonoBehaviour
     {
         Build();
         Refresh();
+        haulWait = 0f;
+        HideUnseenHaul();
     }
+
+    void OnDisable() => HomeHaulShow.Cancel();
 
     void Update()
     {
+        UpdateHaul();
         refreshTimer -= Time.unscaledDeltaTime;
         if (refreshTimer > 0f) return;
         refreshTimer = 0.4f;
@@ -50,7 +63,7 @@ public class HomeMenuView : MonoBehaviour
         if (built) return;
         built = true;
 
-        // 前のホームの部品（人相書き・出没地帯・所持品）は出さない。クイック装備は無くした
+        // 前のホームの部品（人相書き・出没地帯・所持品）は出さない
         foreach (string old in new[] { "PreviewArea", "MapArea", "QuickEquipArea" })
         {
             Transform t = transform.Find(old);
@@ -59,20 +72,20 @@ public class HomeMenuView : MonoBehaviour
         Image paper = GetComponent<Image>();
         if (paper != null) { paper.color = new Color(0f, 0f, 0f, 0f); paper.raycastTarget = false; }
 
-        RectTransform root = HomeKit.Rect(transform, "HomeMenu");
+        root = HomeKit.Rect(transform, "HomeMenu");
         HomeKit.Fill(root);
 
-        // 上：HP・MP・攻撃力
-        RectTransform stats = HomeKit.Rect(root, "Stats");
-        HomeKit.Top(stats, 16f, 84f, 24f, 24f);
-        hpText = Stat(stats, 0, "HP", HomeKit.HpCol);
-        mpText = Stat(stats, 1, "MP", HomeKit.MpCol);
-        atkText = Stat(stats, 2, "攻撃力", HomeKit.Atk);
-
-        // 真ん中：魔王と、周りを回る今の武器（見るだけ）
-        Image window = HomeKit.Box(root, HomeKit.Window, "Orbit");
-        HomeKit.Fill(window.rectTransform, 24f, 116f, 24f, 560f);
-        WeaponPreview preview = WeaponPreview.Attach(window.rectTransform, 6f);
+        // ① 魔王と、周りを回る今の武器（枠なし。星空の上に軌道の点）
+        RectTransform hero = HomeKit.Rect(root, "Orbit");
+        UITheme.PlaceTopLeft(hero, 0f, 0f, 1080f, HeroH);
+        RectTransform rings = HomeKit.Rect(hero, "Rings");
+        HomeKit.Fill(rings);
+        DotRing(rings, 478f, SkillFx.A(UITheme.Line, 0.9f));
+        DotRing(rings, 352f, SkillFx.A(UITheme.Line, 0.75f));
+        DotRing(rings, 226f, SkillFx.A(UITheme.Line, 0.6f));
+        RectTransform window = HomeKit.Rect(hero, "Window");
+        HomeKit.Fill(window, 24f, 4f, 24f, 4f);
+        WeaponPreview preview = WeaponPreview.Attach(window, 0f);
         if (preview != null)
         {
             RawImage raw = preview.GetComponent<RawImage>();
@@ -81,21 +94,55 @@ public class HomeMenuView : MonoBehaviour
             if (hint != null) hint.gameObject.SetActive(false);
         }
 
-        // 下：マップ（大）
-        MapButton = HomeKit.Button(root, "マップ", HomeKit.Btn.Primary, OpenMap, 76f, "MapButton");
-        HomeKit.Bottom((RectTransform)MapButton.transform, 252f, 280f, 24f, 24f);
-        mapSub = HomeKit.Text(MapButton.transform, "", 32f, HomeKit.Light, TextAlignmentOptions.Center, "Sub");
-        HomeKit.Bottom(mapSub.rectTransform, 26f, 44f, 16f, 16f);
-        mapMark = Mark(MapButton.transform);
+        // ② 強さ：HP・MP・攻撃力
+        RectTransform stats = HomeKit.Rect(root, "Stats");
+        UITheme.PlaceTopLeft(stats, 24f, StatsY, 1032f, 84f);
+        hpText = Stat(stats, 0, "HP", HomeKit.HpCol);
+        mpText = Stat(stats, 1, "MP", HomeKit.MpCol);
+        atkText = Stat(stats, 2, "攻撃力", HomeKit.Atk);
 
-        // 下：装備・店・図鑑（同じ大きさ）
+        // ③ 次に行く所と「出発」
+        Image next = HomeKit.Plate(root, Pix.Shape.Frame, UITheme.Panel, "NextStage");
+        UITheme.PlaceTopLeft(next.rectTransform, 24f, NextY, 1032f, NextH);
+        chapterText = HomeKit.Text(next.transform, "", 32f, UITheme.SubText, TextAlignmentOptions.Left, "Chapter", true);
+        UITheme.PlaceTopLeft(chapterText.rectTransform, 28f, 14f, 760f, 50f);
+        progressText = HomeKit.Text(next.transform, "", 34f, UITheme.Gold, TextAlignmentOptions.Right, "Progress", true);
+        UITheme.PlaceTopLeft(progressText.rectTransform, 1032f - 28f - 200f, 14f, 200f, 50f);
+        Image line = HomeKit.Box(next.transform, UITheme.Line, "Line");
+        UITheme.PlaceTopLeft(line.rectTransform, 24f, 70f, 984f, 3f);
+        stageText = HomeKit.Text(next.transform, "", 52f, UITheme.Text, TextAlignmentOptions.Left, "Stage", true);
+        UITheme.PlaceTopLeft(stageText.rectTransform, 28f, 82f, 976f, 84f);
+        stageText.enableAutoSizing = true; stageText.fontSizeMin = 30f; stageText.fontSizeMax = 52f;
+
+        MapButton = HomeKit.Button(next.transform, "出発", HomeKit.Btn.Primary, Depart, 64f, "MapButton");
+        UITheme.PlaceTopLeft((RectTransform)MapButton.transform, 24f, 180f, 748f, 136f);
+        mapMark = Mark(MapButton.transform);
+        OpenMapButton = HomeKit.Button(next.transform, "マップ", HomeKit.Btn.Normal, OpenMap, 40f, "OpenMapButton");
+        UITheme.PlaceTopLeft((RectTransform)OpenMapButton.transform, 788f, 180f, 220f, 136f);
+
+        // ④ 装備・店・図鑑（同じ大きさ）
         EquipButton = Small(root, 0, "装備", "nav_strengthen", OpenEquip, "EquipButton");
         ShopButton = Small(root, 1, "店", "nav_shop", () => Go(HomeTab.Shop), "ShopButton");
         CodexButton = Small(root, 2, "図鑑", "nav_codex", () => Go(HomeTab.Encyclopedia), "CodexButton");
         equipMark = Mark(EquipButton.transform);
         shopGroup = ShopButton.gameObject.AddComponent<CanvasGroup>();
-        shopMark = Mark(ShopButton.transform);   // ★ 2026-11-26 入荷（品が替わった）
+        shopMark = Mark(ShopButton.transform);   // 入荷（品が替わった）
         codexGroup = CodexButton.gameObject.AddComponent<CanvasGroup>();
+    }
+
+    // 軌道の輪：小さな四角の点を円に並べる（線の絵を伸ばすとぼけるので、点で描く）
+    static void DotRing(RectTransform parent, float radius, Color color)
+    {
+        int count = Mathf.RoundToInt(2f * Mathf.PI * radius / 30f);
+        for (int i = 0; i < count; i++)
+        {
+            float a = i * Mathf.PI * 2f / count;
+            Image dot = HomeKit.Box(parent, color, "Dot");
+            RectTransform rt = dot.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(6f, 6f);
+            rt.anchoredPosition = new Vector2(Mathf.Round(Mathf.Cos(a) * radius), Mathf.Round(Mathf.Sin(a) * radius));
+        }
     }
 
     static TextMeshProUGUI Stat(RectTransform row, int index, string label, Color color)
@@ -117,7 +164,7 @@ public class HomeMenuView : MonoBehaviour
         RectTransform rt = (RectTransform)b.transform;
         rt.anchorMin = new Vector2(index / 3f, 0f); rt.anchorMax = new Vector2((index + 1) / 3f, 0f);
         rt.pivot = new Vector2(0.5f, 0f);
-        rt.offsetMin = new Vector2(index == 0 ? 24f : 8f, 24f); rt.offsetMax = new Vector2(index == 2 ? -24f : -8f, 228f);
+        rt.offsetMin = new Vector2(index == 0 ? 24f : 8f, 24f); rt.offsetMax = new Vector2(index == 2 ? -24f : -8f, 24f + NavH);
         Sprite s = UIArt.Get("Icons/" + icon);
         TextMeshProUGUI t = b.GetComponentInChildren<TextMeshProUGUI>(true);
         if (s != null)
@@ -137,10 +184,10 @@ public class HomeMenuView : MonoBehaviour
         return b;
     }
 
-    // ボタンの右上の印（赤い丸）
+    // ボタンの右上の印（丸）
     static GameObject Mark(Transform button)
     {
-        Image dot = HomeKit.Dot(button, HomeKit.Primary, 34f, "Mark");
+        Image dot = HomeKit.Dot(button, UITheme.Danger, 34f, "Mark");
         RectTransform rt = dot.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
         rt.pivot = new Vector2(0.5f, 0.5f);
@@ -156,9 +203,28 @@ public class HomeMenuView : MonoBehaviour
     }
 
     // ━━━ 押した時 ━━━
-    void OpenMap()
+    // 出発：次のステージの詳細へ直行（地図を挟まない）。全部クリア済みなら地図を開く
+    void Depart()
     {
         if (!StoryProgress.TutorialDone) return;   // 0 章の間は、案内（HomeTutorial）がこのボタンを「出発」に使う
+        if (nextStage == null) { OpenMap(); return; }
+        HomeSceneManager home = HomeSceneManager.Instance;
+        if (home == null || home.stageSelectPanel == null) return;
+        StageData stage = nextStage;
+        StoryProgress.SetFlag(SeenMapFlag + stage.name);
+        home.stageSelectPanel.SetActive(true);
+        StageSelectManager select = Select();
+        if (select != null)
+        {
+            select.RefreshCurrentView();
+            select.OpenDetailOf(stage);
+        }
+        Refresh();
+    }
+
+    void OpenMap()
+    {
+        if (!StoryProgress.TutorialDone) return;
         HomeSceneManager home = HomeSceneManager.Instance;
         if (home == null || home.stageSelectPanel == null) return;
         if (nextStage != null) StoryProgress.SetFlag(SeenMapFlag + nextStage.name);
@@ -167,14 +233,14 @@ public class HomeMenuView : MonoBehaviour
         if (select != null)
         {
             select.RefreshCurrentView();
-            if (nextStage != null) select.FocusStage(nextStage);   // ★ 2026-11-26 今挑戦中のステージの印を真ん中に（大陸が違えば、その大陸へ）
+            if (nextStage != null) select.FocusStage(nextStage);   // 今挑戦中のステージの印を真ん中に（大陸が違えば、その大陸へ）
         }
         Refresh();
     }
 
     void OpenEquip()
     {
-        EquipmentPanelUI equip = FindObjectOfType<EquipmentPanelUI>(true);
+        EquipmentPanelUI equip = Equip();
         if (equip != null) equip.OpenPanel();
     }
 
@@ -187,6 +253,50 @@ public class HomeMenuView : MonoBehaviour
     {
         if (stageSelect == null) stageSelect = GetComponentInChildren<StageSelectManager>(true);
         return stageSelect;
+    }
+
+    EquipmentPanelUI Equip()
+    {
+        if (equipPanel == null) equipPanel = FindObjectOfType<EquipmentPanelUI>(true);
+        return equipPanel;
+    }
+
+    // ━━━ 持ち帰りの演出（HomeHaulShow）━━━
+    // ホームがそのまま見えている時だけ（地図・装備・案内の間は待つ）
+    bool MenuVisible()
+    {
+        if (!isActiveAndEnabled || !StoryProgress.TutorialDone || TutorialGate.Guiding || Time.timeScale <= 0f) return false;
+        HomeSceneManager home = HomeSceneManager.Instance;
+        if (home == null || home.CurrentTab != HomeTab.Expedition) return false;
+        if (home.stageSelectPanel != null && home.stageSelectPanel.activeSelf) return false;
+        EquipmentPanelUI equip = Equip();
+        if (equip != null && equip.equipmentPanel != null && equip.equipmentPanel.activeSelf) return false;
+        return true;
+    }
+
+    // まだ見せていない分は、上の財布の数字から引いておく（見せる時に増えていく）。ホームが隠れている間は本当の数字
+    void HideUnseenHaul()
+    {
+        if (HomeHaulShow.Playing) return;
+        bool hide = HomeHaul.Pending && MenuVisible();
+        GoldTextUI.HiddenGold = hide ? HomeHaul.Gold : 0;
+        GoldTextUI.HiddenMedals = hide ? HomeHaul.Medals : 0;
+    }
+
+    void UpdateHaul()
+    {
+        if (HomeHaulShow.Playing)
+        {
+            if (!MenuVisible()) HomeHaulShow.Cancel();
+            return;
+        }
+        if (!HomeHaul.Pending) return;
+        HideUnseenHaul();
+        if (!MenuVisible()) { haulWait = 0f; return; }
+        haulWait += Time.unscaledDeltaTime;
+        if (haulWait < 0.45f) return;
+        haulWait = 0f;
+        HomeHaulShow.Play(root, EquipButton);
     }
 
     // ━━━ 中身を最新にする ━━━
@@ -206,7 +316,7 @@ public class HomeMenuView : MonoBehaviour
         shopMark.SetActive(ShopSheets.Arrival && HomeSceneManager.IsTabOpen(HomeTab.Shop));
         codexGroup.alpha = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia) ? 1f : 0.4f;
 
-        // ★ 2026-11-26 図鑑の印：NEW の数（数が変わった時だけ作り直す）
+        // 図鑑の印：NEW の数（数が変わった時だけ作り直す）
         int n = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia) ? Mathf.Min(EncyclopediaDatabase.NewCount(), 99) : 0;
         if (n != codexNew)
         {
@@ -216,13 +326,14 @@ public class HomeMenuView : MonoBehaviour
         }
     }
 
-    // 次に行くステージ（開いていて、まだクリアしていない最初）。「n章 ステージ a/12」
+    // 次に行くステージ（開いていて、まだクリアしていない最初）。全部クリア済みなら、最後に開いたステージを出す
     void RefreshStage()
     {
         nextStage = null;
-        string sub = "";
+        string chapter = "", progress = "", title = "";
+        bool tutorialDone = StoryProgress.TutorialDone;
         StageSelectManager select = Select();
-        if (StoryProgress.TutorialDone && select != null && select.continents != null)
+        if (tutorialDone && select != null && select.continents != null)
         {
             ContinentData at = null, lastAt = null;
             int index = 0, lastIndex = 0;
@@ -241,11 +352,28 @@ public class HomeMenuView : MonoBehaviour
             bool fresh = nextStage != null;
             if (nextStage == null) { nextStage = last; at = lastAt; index = lastIndex; }
             if (nextStage != null && at != null)
-                sub = $"{at.continentNumber}章 ステージ {index + 1}/{at.stages.Count}";
+            {
+                int cleared = 0;
+                foreach (StageData s in at.stages) if (s != null && StageProgress.IsCleared(s)) cleared++;
+                chapter = $"{at.continentNumber}章　{at.continentName}";
+                progress = $"{cleared}/{at.stages.Count}";
+                title = $"{index + 1}　{nextStage.stageName}";
+            }
             mapMark.SetActive(fresh && !StoryProgress.HasFlag(SeenMapFlag + nextStage.name));
-            if (!fresh) nextStage = null;   // 全部クリア済み：印は出さない
+            if (!fresh) nextStage = null;   // 全部クリア済み：「出発」は地図を開く
         }
         else mapMark.SetActive(false);
-        if (mapSub.text != sub) mapSub.text = sub;
+        if (chapterText.text != chapter) chapterText.text = chapter;
+        if (progressText.text != progress) progressText.text = progress;
+        if (stageText.text != title) stageText.text = title;
+
+        // 0 章の間は地図が無い：「マップ」を隠して「出発」を広げる
+        bool wide = !tutorialDone;
+        if (wide != wideDepart || OpenMapButton.gameObject.activeSelf == wide)
+        {
+            wideDepart = wide;
+            OpenMapButton.gameObject.SetActive(!wide);
+            UITheme.PlaceTopLeft((RectTransform)MapButton.transform, 24f, 180f, wide ? 984f : 748f, 136f);
+        }
     }
 }

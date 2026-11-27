@@ -1118,6 +1118,15 @@ public class StageSelectManager : MonoBehaviour
     public RectTransform MapViewport => mapViewportRect;
 
     // ★ 依頼書を押した：選んで地図を動かし、その紙が持ち上がりながら裏返って大きくなり、裏が詳細になる（2026-10-22）
+    // ★ 2026-11-27 ホームの「出発」から：そのステージを選んで、詳細をすぐ開く（地図を挟まない）
+    public void OpenDetailOf(StageData stage)
+    {
+        if (stage == null || !StageProgress.IsUnlocked(stage)) return;
+        FocusStage(stage);
+        if (EffectsPlaying) return;
+        ShowStageDetail(stage);
+    }
+
     public void OpenStageFromCard(StageData stage, StageCardUI card)
     {
         if (EffectsPlaying) return;   // ★ 演出の最中は開けない
