@@ -101,9 +101,9 @@ public class HomeRow : MonoBehaviour
         HomeKit.TL(noteText.rectTransform, 122f, 66f, 200f, 34f);
         badgeRow = HomeKit.HRow(rt, 30f, 4f, TextAnchor.MiddleLeft, 0, 0, "Badges");
         HomeKit.TL(badgeRow, 122f, 68f, 300f, 30f);
-        // ★ 2026-11-05 刻印の玉は、名前と数字の間の空きに大きく並べる（右寄せ）
-        gemRow = HomeKit.HRow(rt, 56f, 6f, TextAnchor.MiddleRight, 0, 0, "Gems");
-        HomeKit.TR(gemRow, 372f, 32f, 300f, 56f);
+        // ★ 2026-11-27 刻印の玉は、名前のすぐ下に小さく並べる（名前 → 玉 の順に目が動く。前は行の真ん中に大きく）
+        gemRow = HomeKit.HRow(rt, 34f, 4f, TextAnchor.MiddleLeft, 0, 0, "Gems");
+        HomeKit.TL(gemRow, 122f, 66f, 420f, 34f);
 
         valueText = HomeKit.Text(rt, "", 38f, HomeKit.Ink, TextAlignmentOptions.MidlineRight, "Value", true);
         HomeKit.TR(valueText.rectTransform, 120f, 10f, 240f, 50f);
@@ -219,7 +219,7 @@ public class HomeRow : MonoBehaviour
         gemRow.gameObject.SetActive(hasGems);
         if (hasGems)
         {
-            float gs = i.child ? 44f : 52f;
+            float gs = 34f;
             foreach (HomeKinds.Badge g in i.gems)
             {
                 // ★ 2026-11-26 玉はコードで描いた絵（PixIcons.Gem）。形＝枠の種類、色＝系統、模様＝刻印ごと

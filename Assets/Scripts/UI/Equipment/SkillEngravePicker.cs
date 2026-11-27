@@ -51,7 +51,7 @@ public class SkillEngravePicker : MonoBehaviour
     void Build(RectTransform root)
     {
         Image dim = root.gameObject.AddComponent<Image>();
-        dim.color = new Color(0.06f, 0.03f, 0.02f, 0.72f);
+        dim.color = new Color(0.02f, 0.03f, 0.07f, 0.8f);
         dim.gameObject.AddComponent<PaperSkinned>();
         Button dimBtn = root.gameObject.AddComponent<Button>();
         dimBtn.targetGraphic = dim;
@@ -159,7 +159,7 @@ public class SkillEngravePicker : MonoBehaviour
         Image disc = UITheme.NewPanel(r, Color.white, "Disc");
         Sprite round = UIArt.Get("Kit/btn_round");
         if (round != null) { disc.sprite = round; disc.preserveAspect = true; }
-        else { disc.sprite = GeneratedSprites.Circle; disc.color = new Color(0.93f, 0.86f, 0.72f); }
+        else Pix.Apply(disc, Pix.Shape.Raised, UITheme.PanelRaised);
         disc.raycastTarget = false;
         UITheme.PlaceTopLeft(disc.rectTransform, 16f, 14f, 90f, 90f);
         Sprite seal = knownType ? SkillEngravings.Seal(t) : null;   // ★ 2026-11-14 紋の絵（無ければ頭文字）
@@ -182,7 +182,7 @@ public class SkillEngravePicker : MonoBehaviour
         float px = 122f;
         SkillEngravings.Resonance res = knownType ? ResonanceFor(t) : null;
         if (res != null) px = Tag(r, $"共鳴「{res.name}」{res.desc}", new Color(0.55f, 0.4f, 0.1f), px);
-        if (isNow) Tag(r, "今の紋", new Color(0.42f, 0.36f, 0.32f), px);
+        if (isNow) Tag(r, "今の紋", UITheme.Line, px);
 
         TextMeshProUGUI count = DetailKit.Text(r, knownType ? $"{cost}" : "—", 30f, enough ? DetailKit.Ink : DetailKit.Red, TextAlignmentOptions.MidlineRight, true, "Count");
         RectTransform cr = count.rectTransform;

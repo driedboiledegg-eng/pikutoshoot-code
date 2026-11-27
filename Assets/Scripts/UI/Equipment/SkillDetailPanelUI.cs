@@ -39,7 +39,7 @@ public class SkillDetailPanelUI : MonoBehaviour
     public GameObject effectEntryPrefab;
 
     const int MaxLevel = 5;
-    static readonly Color Brown = new Color(0.42f, 0.23f, 0.12f);
+    static readonly Color Brown = UITheme.PanelRaised;   // ★ 2026-11-27 茶 → 紺の浮いた板（名前はそのまま）
     static readonly string[] RarityLabels = { "C", "R", "SR", "SSR", "UR" };
 
     SkillInventoryItem currentItem;
@@ -88,7 +88,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         Image dim = GetComponent<Image>();
         if (dim == null) dim = gameObject.AddComponent<Image>();
         dim.sprite = null;
-        dim.color = new Color(0.06f, 0.03f, 0.02f, 0.72f);
+        dim.color = new Color(0.02f, 0.03f, 0.07f, 0.8f);
         dim.raycastTarget = true;   // 後ろの一覧を押せないように
 
         // 本体のカード
@@ -97,14 +97,14 @@ public class SkillDetailPanelUI : MonoBehaviour
         UITheme.Stretch(card.rectTransform, 20f, 20f, 20f, 20f);
 
         // 閉じる
-        Image closeBg = UITheme.NewPanel(card.rectTransform, new Color(0.93f, 0.88f, 0.8f), "Close", true);
-        closeBg.sprite = GeneratedSprites.Circle;
+        Image closeBg = UITheme.NewPanel(card.rectTransform, UITheme.PanelRaised, "Close", true);
+        Pix.Apply(closeBg, Pix.Shape.Raised, UITheme.PanelRaised);
         Button close = closeBg.gameObject.AddComponent<Button>();
         close.targetGraphic = closeBg;
         close.onClick.AddListener(OnBackButton);
         Sprite x = UIArt.Get("Kit/close");
         if (x != null) { Image xi = UIArt.Icon(closeBg.rectTransform, x, "X"); UITheme.Stretch(xi.rectTransform, 18f, 18f, 18f, 18f); }
-        else { TextMeshProUGUI xt = DetailKit.Text(closeBg.rectTransform, "×", 40f, Brown, TextAlignmentOptions.Center, true); UITheme.Stretch(xt.rectTransform); }
+        else { TextMeshProUGUI xt = DetailKit.Text(closeBg.rectTransform, "×", 40f, UITheme.Text, TextAlignmentOptions.Center, true); UITheme.Stretch(xt.rectTransform); }
         RectTransform cr = closeBg.rectTransform;
         cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f);
         cr.pivot = new Vector2(1f, 1f);
@@ -144,7 +144,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         UITheme.Stretch(barInfo, 0f, 0f, 330f, 0f);
 
         Image sb = UITheme.NewPanel(br, Brown, "Synth", true);
-        sb.sprite = GeneratedSprites.RoundedRect; sb.type = Image.Type.Sliced;
+        Pix.Apply(sb, Pix.Shape.Raised, Brown);
         synthButton = sb.gameObject.AddComponent<Button>();
         synthButton.targetGraphic = sb;
         synthButton.onClick.AddListener(OnUpgradeButton);
@@ -153,7 +153,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         sbr.pivot = new Vector2(1f, 0.5f);
         sbr.anchoredPosition = new Vector2(-16f, 0f);
         sbr.sizeDelta = new Vector2(290f, 96f);
-        synthLabel = DetailKit.Text(sbr, "強化 ＞", 36f, new Color(1f, 0.96f, 0.88f), TextAlignmentOptions.Center, true);
+        synthLabel = DetailKit.Text(sbr, "強化 ＞", 36f, UITheme.Text, TextAlignmentOptions.Center, true);
         UITheme.Stretch(synthLabel.rectTransform);
         if (closeRect != null) closeRect.SetAsLastSibling();
     }
@@ -238,7 +238,7 @@ public class SkillDetailPanelUI : MonoBehaviour
                 ring.sprite = GeneratedSprites.Circle; ring.raycastTarget = false;
                 UITheme.Stretch(ring.rectTransform, -8f, -8f, -8f, -8f);
             }
-            Image disc = UITheme.NewPanel(slot, isOpen ? new Color(0.93f, 0.86f, 0.72f) : new Color(0.75f, 0.71f, 0.66f), "Disc");
+            Image disc = UITheme.NewPanel(slot, isOpen ? UITheme.PanelRaised : UITheme.PanelSunken, "Disc");
             Sprite round = UIArt.Get("Kit/btn_round");
             if (round != null) { disc.sprite = round; disc.preserveAspect = true; disc.color = isOpen ? Color.white : new Color(0.78f, 0.74f, 0.7f); }
             else disc.sprite = GeneratedSprites.Circle;
@@ -264,8 +264,8 @@ public class SkillDetailPanelUI : MonoBehaviour
             }
 
             string tag = SkillEngravings.SlotCaption(i);
-            Color tagBg = main ? new Color(0.62f, 0.45f, 0.12f) : i == SkillEngravings.UtilSlot ? new Color(0.25f, 0.5f, 0.35f) : new Color(0.42f, 0.36f, 0.32f);
-            if (!isOpen) { tag = isNext ? "次" : $"突破{at - 1}"; tagBg = isNext ? DetailKit.Up : new Color(0.42f, 0.36f, 0.32f); }
+            Color tagBg = main ? new Color(0.62f, 0.45f, 0.12f) : i == SkillEngravings.UtilSlot ? new Color(0.25f, 0.5f, 0.35f) : UITheme.Line;
+            if (!isOpen) { tag = isNext ? "次" : $"突破{at - 1}"; tagBg = isNext ? DetailKit.Up : UITheme.Line; }
             RectTransform pill = DetailKit.Pill(slot, tag, tagBg, Color.white, 34f, 20f);
             pill.anchorMin = pill.anchorMax = new Vector2(0.5f, 0f);
             pill.pivot = new Vector2(0.5f, 0.5f);
@@ -281,7 +281,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             {
                 bool swap = openNow && SkillEngravings.SwapUnlocked && swapHere;
                 string body = EngraveTip(slotIndex, ee, openNow, atLv, lv);
-                if (openNow && !SkillEngravings.SwapUnlocked) body += $"\n<color=#B8ADA2>{SkillEngravings.LockedMessage}</color>";
+                if (openNow && !SkillEngravings.SwapUnlocked) body += $"\n<color=#9AA6C8>{SkillEngravings.LockedMessage}</color>";
                 EngraveInfoPopup.Open(transform, SkillEngravings.SlotCaption(slotIndex), body, swap,
                     () => SkillEngravePicker.Open(currentItem, slotIndex, transform, () => { RefreshUI(); QuickEquipUI.RefreshAll(); }));
             });
@@ -296,7 +296,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         y += 38f;
         foreach (SkillEngravings.Resonance r in res)
         {
-            TextMeshProUGUI t = DetailKit.Text(box.rectTransform, $"<color=#B07A1A>共鳴「{r.name}」</color>　{SkillEngravings.Name(r.main)} × {SkillEngravings.Name(r.other)}：{r.desc}", 22f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI t = DetailKit.Text(box.rectTransform, $"<color=#F2C14E>共鳴「{r.name}」</color>　{SkillEngravings.Name(r.main)} × {SkillEngravings.Name(r.other)}：{r.desc}", 22f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft);
             t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 22f;
             DetailKit.PlaceTL(t.rectTransform, 24f, y, 940f, 34f);
             y += 36f;
@@ -308,16 +308,16 @@ public class SkillDetailPanelUI : MonoBehaviour
         string where = SkillEngravings.SlotCaption(slot);
         if (!isOpen)
         {
-            string when = at == lv + 1 ? "<color=#1E9438>次の突破で開く</color>" : $"<color=#8C7660>突破{at - 1}で開く</color>";
+            string when = at == lv + 1 ? "<color=#5FD27A>次の突破で開く</color>" : $"<color=#9AA6C8>突破{at - 1}で開く</color>";
             if (slot == SkillEngravings.MainSlot)
             {
                 SkillEngraveType pm = SkillEngravings.PredictMain(currentItem);
-                return $"<size=34><b>{where}</b></size>\n{when}\n<color=#8C7660>開くと「{SkillEngravings.Name(pm)}」が付く：{SkillEngravings.Desc(pm)}</color>";
+                return $"<size=34><b>{where}</b></size>\n{when}\n<color=#9AA6C8>開くと「{SkillEngravings.Name(pm)}」が付く：{SkillEngravings.Desc(pm)}</color>";
             }
-            return $"<size=34><b>{where}</b></size>\n{when}\n<color=#8C7660>開いた時に、このスキルに合う紋がランダムで付く</color>";
+            return $"<size=34><b>{where}</b></size>\n{when}\n<color=#9AA6C8>開いた時に、このスキルに合う紋がランダムで付く</color>";
         }
         if (e == SkillEngraveType.None) return $"<size=34><b>{where}</b></size>\n" + (SkillEngravings.SwapUnlocked && swapHere ? "空いている。「付け替える」から、カケラで紋を付ける" : "空いている");
-        string body = $"<size=34><b>{SkillEngravings.Name(e)}</b></size>\n{SkillEngravings.Desc(e)}\n<color=#8C7660>{where}</color>";
+        string body = $"<size=34><b>{SkillEngravings.Name(e)}</b></size>\n{SkillEngravings.Desc(e)}\n<color=#9AA6C8>{where}</color>";
         List<string> res = new List<string>();
         if (slot == SkillEngravings.MainSlot)
         {
@@ -329,7 +329,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             foreach (SkillEngravings.Resonance r in SkillEngravings.Resonances)
                 if (r.other == e) res.Add($"型「{SkillEngravings.Name(r.main)}」→「{r.name}」{r.desc}");
         }
-        if (res.Count > 0) body += "\n<color=#8C7660>共鳴：</color>" + string.Join("　", res);
+        if (res.Count > 0) body += "\n<color=#9AA6C8>共鳴：</color>" + string.Join("　", res);
         return body;
     }
 
@@ -369,7 +369,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             float hNext = oNow.heal;
             if (!isMax && body.Preview(next, lvNum + 1, maxHP, out SkillBase.Outcome oNext)) hNext = oNext.heal;
             RectTransform t = DetailKit.StatTile(content, "Types/stat_heal", "回復の合計", V($"{oNow.heal:0}", $"{hNext:0}", hNext > oNow.heal + 0.5f),
-                DetailKit.TileStyle.Cream, 52f, new Color(0.15f, 0.55f, 0.2f), $"最大HP {maxHP:0} の時");
+                DetailKit.TileStyle.Cream, 52f, UITheme.Good, $"最大HP {maxHP:0} の時");
             DetailKit.Height(t, 160f);
             heal = false;   // 下の「回復」のタイルは出さない（合計に入っている）
         }
@@ -378,7 +378,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             string now = HealLabel(cur), nxt = HealLabel(next);
             bool up = next.baseHeal > cur.baseHeal || next.hpReferenceRate > cur.hpReferenceRate;
             RectTransform t = DetailKit.StatTile(content, "Types/stat_heal", "回復", V(now, nxt, up),
-                DetailKit.TileStyle.Cream, 52f, new Color(0.15f, 0.55f, 0.2f));
+                DetailKit.TileStyle.Cream, 52f, UITheme.Good);
             DetailKit.Height(t, 160f);
         }
 
@@ -432,7 +432,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         {
             string nextValue = after.Find(a => a.label == label).value;
             string text = value ?? "―";
-            if (!isMax && nextValue != null && nextValue != value) text += $"<color=#1E9438>　→ {nextValue}</color>";
+            if (!isMax && nextValue != null && nextValue != value) text += $"<color=#5FD27A>　→ {nextValue}</color>";
             RectTransform row = UITheme.NewRect("Row", box.rectTransform);
             DetailKit.Height(row, 44f);
             TextMeshProUGUI l = DetailKit.Text(row, label, 26f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Label");
@@ -467,8 +467,8 @@ public class SkillDetailPanelUI : MonoBehaviour
         foreach (var (e, at) in list)
         {
             bool have = at <= lv, isNext = at == lv + 1;
-            Color bg = !have ? (isNext ? new Color(0.2f, 0.6f, 0.28f) : new Color(0.62f, 0.58f, 0.54f))
-                : IsHarmful(e.effectType) ? new Color(0.78f, 0.22f, 0.18f) : new Color(0.45f, 0.36f, 0.28f);
+            Color bg = !have ? (isNext ? new Color(0.2f, 0.6f, 0.28f) : UITheme.Disabled)
+                : IsHarmful(e.effectType) ? new Color(0.78f, 0.22f, 0.18f) : UITheme.PanelSunken;
             string label = EffectLabel(e.effectType, e.effectValue) + (have ? "" : isNext ? "　次" : $"　Lv{at}");
             DetailKit.WideTag(flow, label, bg, Color.white, w, 24f, 56f);
         }
@@ -476,7 +476,7 @@ public class SkillDetailPanelUI : MonoBehaviour
 
     void Section(string title)
     {
-        TextMeshProUGUI t = DetailKit.Text(content, title, 28f, Brown, TextAlignmentOptions.BottomLeft, true, "Section");
+        TextMeshProUGUI t = DetailKit.Text(content, title, 28f, UITheme.Gold, TextAlignmentOptions.BottomLeft, true, "Section");
         DetailKit.Height(t, 48f);
     }
 
@@ -490,7 +490,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         if (plan.isMax)
         {
             // ★ 2026-10-28：上限（死神ショップで上げる）の時は、その知らせ
-            TextMeshProUGUI m = DetailKit.Text(barInfo, plan.capped ? $"上限 Lv{plan.cap}<size=70%><color=#8C7660>　亡者の市で解放</color></size>" : "最大レベル",
+            TextMeshProUGUI m = DetailKit.Text(barInfo, plan.capped ? $"上限 Lv{plan.cap}<size=70%><color=#9AA6C8>　亡者の市で解放</color></size>" : "最大レベル",
                 32f, plan.capped ? DetailKit.Ink : DetailKit.Sub, TextAlignmentOptions.MidlineLeft, true);
             UITheme.Stretch(m.rectTransform, 28f, 0f, 0f, 0f);
         }
@@ -515,7 +515,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         }
         synthButton.interactable = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
         synthLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化 ＞";
-        ((Image)synthButton.targetGraphic).color = plan.isMax ? new Color(0.6f, 0.55f, 0.5f) : Brown;
+        ((Image)synthButton.targetGraphic).color = plan.isMax ? UITheme.Disabled : Brown;
     }
 
     // ━━━ 文字 ━━━

@@ -14,11 +14,12 @@ public static class DetailKit
 {
     public enum TileStyle { Cream, Parchment, Highlight }
 
-    public static readonly Color Ink = new Color(0.24f, 0.15f, 0.1f);
-    public static readonly Color Sub = new Color(0.52f, 0.43f, 0.35f);
-    public static readonly Color Up = new Color(0.12f, 0.58f, 0.22f);
-    public static readonly Color Red = new Color(0.8f, 0.2f, 0.16f);
-    const string UpHex = "#1E9438";
+    // ★ 2026-11-27 紙は紺の板に（クリーム色の紙をやめた）。文字は明るく
+    public static readonly Color Ink = UITheme.Text;
+    public static readonly Color Sub = UITheme.SubText;
+    public static readonly Color Up = UITheme.Good;
+    public static readonly Color Red = UITheme.Danger;
+    const string UpHex = "#5FD27A";
 
     // ━━━ 下地 ━━━
     public static Image Tile(Transform parent, TileStyle style, string name = "Tile")
@@ -35,10 +36,10 @@ public static class DetailKit
         }
         else
         {
-            img.sprite = GeneratedSprites.RoundedRect;
-            img.type = Image.Type.Sliced;
-            img.color = style == TileStyle.Highlight ? new Color(1f, 0.93f, 0.9f)
-                : style == TileStyle.Parchment ? new Color(0.94f, 0.87f, 0.74f) : new Color(0.99f, 0.97f, 0.92f);
+            // コードの板：紙＝枠つきの板、くぼみ＝沈んだ板、目立たせる所＝浮いた板
+            if (style == TileStyle.Highlight) Pix.Apply(img, Pix.Shape.Raised, UITheme.PanelRaised);
+            else if (style == TileStyle.Parchment) Pix.Apply(img, Pix.Shape.Well, UITheme.PanelSunken);
+            else Pix.Apply(img, Pix.Shape.Frame, UITheme.Panel);
         }
         img.raycastTarget = false;
         return img;
@@ -70,7 +71,7 @@ public static class DetailKit
     public static string ValueText(string now, string next, bool up, float nextScale = 0.55f, string upHex = null)
     {
         if (string.IsNullOrEmpty(next) || next == now) return now;
-        string col = up ? (upHex ?? UpHex) : "#8C7660";
+        string col = up ? (upHex ?? UpHex) : "#9AA6C8";
         return $"{now}<size={nextScale * 100f:0}%><color={col}>  → {next}</color></size>";
     }
 
@@ -169,7 +170,7 @@ public static class DetailKit
             Image p = UITheme.NewPanel(row, Color.white, "Pip");
             Sprite sp = lit ? onSp : offSp;
             if (sp != null) { p.sprite = sp; p.type = Image.Type.Simple; p.preserveAspect = true; }
-            else { p.sprite = GeneratedSprites.Circle; p.color = lit ? new Color(0.85f, 0.62f, 0.15f) : new Color(0.8f, 0.76f, 0.7f); }
+            else Pix.Apply(p, Pix.Shape.Solid, lit ? UITheme.Gold : UITheme.Line, true);
             p.raycastTarget = false;
             p.rectTransform.sizeDelta = new Vector2(size, size);
         }
@@ -183,7 +184,7 @@ public static class DetailKit
         Image img = UITheme.NewPanel(parent, bg, "Pill_" + text);
         Sprite sp = UIArt.Get("Kit/tag_pill");
         if (sp != null) { img.sprite = sp; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 0.4f; }
-        else { img.sprite = GeneratedSprites.RoundedRect; img.type = Image.Type.Sliced; }
+        else { Pix.Apply(img, Pix.Shape.Solid, bg, true); fg = UITheme.Readable(fg, bg); }
         img.raycastTarget = false;
         TextMeshProUGUI t = Text(img.rectTransform, text, fontSize, fg, TextAlignmentOptions.Center, true);
         UITheme.Stretch(t.rectTransform, 10f, 0f, 10f, 0f);
@@ -203,7 +204,7 @@ public static class DetailKit
         Image img = UITheme.NewPanel(flow, bg, "Tag");
         Sprite sp = UIArt.Get("Kit/tag_pill");
         if (sp != null) { img.sprite = sp; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 0.4f; }
-        else { img.sprite = GeneratedSprites.RoundedRect; img.type = Image.Type.Sliced; }
+        else { Pix.Apply(img, Pix.Shape.Solid, bg); fg = UITheme.Readable(fg, bg); }
         img.raycastTarget = false;
         TextMeshProUGUI t = Text(img.rectTransform, text, fontSize, fg, TextAlignmentOptions.MidlineLeft, true);
         t.textWrappingMode = TextWrappingModes.Normal;
@@ -234,9 +235,8 @@ public static class DetailKit
     // アイコンだけの四角いボタン（★お気に入り・鍵）。on の時は明るく、off の時は灰色
     public static Button IconButton(Transform parent, string spritePath, bool on, Action onClick, float size = 76f)
     {
-        Image bg = UITheme.NewPanel(parent, on ? new Color(1f, 0.93f, 0.7f) : new Color(1f, 0.98f, 0.94f), "IconButton", true);
-        bg.sprite = GeneratedSprites.RoundedRect;
-        bg.type = Image.Type.Sliced;
+        Image bg = UITheme.NewPanel(parent, Color.white, "IconButton", true);
+        Pix.Apply(bg, Pix.Shape.Raised, on ? UITheme.Gold : UITheme.PanelRaised);
         Button b = bg.gameObject.AddComponent<Button>();
         b.targetGraphic = bg;
         if (onClick != null) b.onClick.AddListener(() => onClick());
@@ -244,7 +244,7 @@ public static class DetailKit
         if (ic != null)
         {
             UITheme.Stretch(ic.rectTransform, size * 0.16f, size * 0.16f, size * 0.16f, size * 0.16f);
-            ic.color = on ? Color.white : new Color(0.55f, 0.52f, 0.5f, 0.85f);
+            ic.color = on ? Color.white : new Color(0.75f, 0.8f, 0.95f, 0.7f);
         }
         bg.rectTransform.sizeDelta = new Vector2(size, size);
         return b;
@@ -256,10 +256,10 @@ public static class DetailKit
         Image bg = UITheme.NewPanel(parent, Color.white, "Help", true);
         Sprite sp = UIArt.Get("Kit/btn_round");
         if (sp != null) { bg.sprite = sp; bg.type = Image.Type.Simple; bg.preserveAspect = true; }
-        else { bg.sprite = GeneratedSprites.Circle; bg.color = new Color(0.9f, 0.84f, 0.74f); }
+        else Pix.Apply(bg, Pix.Shape.Raised, UITheme.PanelRaised, true);
         Button b = bg.gameObject.AddComponent<Button>();
         b.targetGraphic = bg;
-        TextMeshProUGUI q = Text(bg.rectTransform, "？", size * 0.48f, new Color(0.38f, 0.2f, 0.08f), TextAlignmentOptions.Center, true);
+        TextMeshProUGUI q = Text(bg.rectTransform, "？", size * 0.48f, UITheme.Text, TextAlignmentOptions.Center, true);
         UITheme.Stretch(q.rectTransform);
         bg.rectTransform.sizeDelta = new Vector2(size, size);
 
@@ -269,12 +269,12 @@ public static class DetailKit
             if (bubble != null) { UnityEngine.Object.Destroy(bubble.gameObject); bubble = null; return; }
             Canvas c = bg.GetComponentInParent<Canvas>();
             if (c == null) return;
-            Image box = UITheme.NewPanel(c.rootCanvas.transform, new Color(0.16f, 0.1f, 0.06f, 0.94f), "HelpBubble", true);
-            box.sprite = GeneratedSprites.RoundedRect; box.type = Image.Type.Sliced;
+            Image box = UITheme.NewPanel(c.rootCanvas.transform, Color.white, "HelpBubble", true);
+            Pix.Apply(box, Pix.Shape.Frame, UITheme.Window);
             bubble = box.rectTransform;
             bubble.pivot = new Vector2(0.5f, 0f);
             bubble.sizeDelta = new Vector2(760f, 10f);
-            TextMeshProUGUI t = Text(bubble, text != null ? text() : "", 26f, new Color(0.98f, 0.94f, 0.86f), TextAlignmentOptions.TopLeft);
+            TextMeshProUGUI t = Text(bubble, text != null ? text() : "", 26f, UITheme.Text, TextAlignmentOptions.TopLeft);
             t.textWrappingMode = TextWrappingModes.Normal;
             UITheme.Stretch(t.rectTransform, 24f, 18f, 24f, 18f);
             float h = t.GetPreferredValues(t.text, 712f, 0f).y + 40f;
@@ -309,7 +309,7 @@ public static class DetailKit
             Image s = UITheme.NewPanel(row, Color.white, "Slot");
             Sprite sp = ok ? filled : empty;
             if (sp != null) { s.sprite = sp; s.type = Image.Type.Simple; s.preserveAspect = true; }
-            else { s.sprite = GeneratedSprites.RoundedRect; s.color = ok ? new Color(0.85f, 0.7f, 0.4f) : new Color(0.85f, 0.8f, 0.72f); }
+            else Pix.Apply(s, ok ? Pix.Shape.Solid : Pix.Shape.Slot, ok ? UITheme.Gold : UITheme.PanelSunken);
             s.raycastTarget = false;
             s.rectTransform.sizeDelta = new Vector2(size, size);
         }

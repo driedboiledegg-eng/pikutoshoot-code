@@ -56,7 +56,7 @@ public class EngravePicker : MonoBehaviour
     void Build(RectTransform root)
     {
         Image dim = root.gameObject.AddComponent<Image>();
-        dim.color = new Color(0.06f, 0.03f, 0.02f, 0.72f);
+        dim.color = new Color(0.02f, 0.03f, 0.07f, 0.8f);
         dim.gameObject.AddComponent<PaperSkinned>();
         Button dimBtn = root.gameObject.AddComponent<Button>();
         dimBtn.targetGraphic = dim;
@@ -181,7 +181,7 @@ public class EngravePicker : MonoBehaviour
         Image disc = UITheme.NewPanel(r, Color.white, "Disc");
         Sprite round = UIArt.Get("Kit/btn_round");
         if (round != null) { disc.sprite = round; disc.preserveAspect = true; }
-        else { disc.sprite = GeneratedSprites.Circle; disc.color = new Color(0.93f, 0.86f, 0.72f); }
+        else Pix.Apply(disc, Pix.Shape.Raised, UITheme.PanelRaised);
         disc.raycastTarget = false;
         UITheme.PlaceTopLeft(disc.rectTransform, 16f, 14f, 100f, 100f);
         if (gem != null)
@@ -207,7 +207,7 @@ public class EngravePicker : MonoBehaviour
         Engravings.Resonance res = knownType ? ResonanceFor(t) : null;
         if (res != null) px = Tag(r, $"共鳴「{res.name}」{res.desc}", new Color(0.55f, 0.4f, 0.1f), px);
         if (knownType && Engravings.IsBloodOnly(t)) px = Tag(r, "血の刻印", new Color(0.6f, 0.15f, 0.2f), px);
-        if (isNow) Tag(r, "今の刻印", new Color(0.42f, 0.36f, 0.32f), px);
+        if (isNow) Tag(r, "今の刻印", UITheme.Line, px);
 
         // 右：カケラの数と「つける」
         TextMeshProUGUI count = DetailKit.Text(r, knownType ? $"{cost}" : "—", 30f, enough ? DetailKit.Ink : DetailKit.Red, TextAlignmentOptions.MidlineRight, true, "Count");

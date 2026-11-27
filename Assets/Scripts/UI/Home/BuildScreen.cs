@@ -24,7 +24,12 @@ public class BuildScreen : MonoBehaviour
     bool built;
     float cmpT = 8f, cmpR = 8f;
     // ★ 2026-11-26 見比べの板は、行か装備中の札を押した時だけ出す（出ていない間は一覧が上まで広がる）。高さは種類ごと
-    static readonly float[] CmpH = { 260f, 360f, 280f };
+    //   ★ 2026-11-27 下に「詳細・装備する／外す」の段（ActH）を足した。行を押す → この琥珀のボタン、の 2 手で付く
+    static readonly float[] CmpH = { 260f + ActH, 366f + ActH, 300f + ActH };
+    const float ActH = 84f;
+    Button compareAction;
+    readonly Dictionary<object, RectTransform> slotOf = new Dictionary<object, RectTransform>();
+    static readonly Color BaseCol = new Color(0.95f, 0.78f, 0.32f), CandCol = new Color(0.45f, 0.80f, 0.98f);   // 基準＝金、候補＝青
     const float WinS = 244f;   // 武器の軌道の窓（前は 344）
     bool basePicked;           // 装備中の札を自分で押した
     bool cmpShown;
@@ -445,6 +450,7 @@ public class BuildScreen : MonoBehaviour
     void RefreshEquipped()
     {
         HomeKit.Clear(equipRow);
+        slotOf.Clear();
         InventoryManager inv = InventoryManager.Instance;
         List<object> eq = new List<object>();
         int max = 0;
@@ -468,6 +474,7 @@ public class BuildScreen : MonoBehaviour
             float sp = slotArt ? 9f : 0f;
             RectTransform fr = HomeKit.IconFrame(holder.transform, HomeKinds.IconOf(o), HomeKinds.RarityOf(o), auto ? SlotS * 0.75f : SlotS, HomeKinds.LevelOf(o));
             HomeKit.Fill(fr, sp, (auto ? 15f : 0f) + sp, sp, (auto ? 15f : 0f) + sp);
+            slotOf[o] = fr;
             if (o == baseItem)
             {
                 // ★ 2026-11-13 選んでいる札：金の輪が脈打って光り、下に「選択中」の札（色が違うだけでは意味が分からなかった）
@@ -531,6 +538,64 @@ public class BuildScreen : MonoBehaviour
         if (tab == 0) CompareWeapon();
         else if (tab == 1) CompareSkill();
         else CompareAccessory();
+        CompareAction();
+    }
+
+    // ★ 2026-11-27 見比べの板の下の段：左＝どれを付けるか（入れ替えなら「今の物 → 候補」）、右＝「詳細」と琥珀の「装備する／外す」
+    void CompareAction()
+    {
+        compareAction = null;
+        object o = focused ?? (basePicked ? baseItem : null);
+        if (o == null) return;
+        RectTransform bar = HomeKit.Rect(compare, "Action");
+        HomeKit.Bottom(bar, 8f, ActH - 12f, 8f, 8f);
+        Image line = HomeKit.Flat(bar, new Color(HomeKit.Line.r, HomeKit.Line.g, HomeKit.Line.b, 0.6f), "Line");
+        HomeKit.Top(line.rectTransform, -4f, 2f);
+        bool eq = HomeKinds.EquippedOf(o);
+        bool swap = !eq && !(o is SkillInventoryItem) && SlotsFull() && baseItem != null;
+        string who = swap ? $"<color=#{HomeKit.Hex(BaseCol)}>{HomeKinds.NameOf(baseItem)}</color> → <color=#{HomeKit.Hex(CandCol)}>{HomeKinds.NameOf(o)}</color>"
+                          : $"<color=#{HomeKit.Hex(eq ? BaseCol : CandCol)}>{HomeKinds.NameOf(o)}</color>";
+        TextMeshProUGUI wt = HomeKit.Text(bar, who, 26f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Who", true);
+        HomeKit.Fill(wt.rectTransform, 8f, 0f, 430f, 0f);
+        wt.enableAutoSizing = true; wt.fontSizeMin = 18f; wt.fontSizeMax = 26f; wt.overflowMode = TextOverflowModes.Ellipsis;
+        object it = o;
+        Button act = HomeKit.Button(bar, eq ? "外す" : swap ? "入れ替える" : "装備する", eq ? HomeKit.Btn.Normal : HomeKit.Btn.Primary, () => Toggle(it), 30f, "CompareAction");
+        HomeKit.TR((RectTransform)act.transform, 0f, 4f, 260f, ActH - 20f);
+        Button det = HomeKit.Button(bar, "詳細", HomeKit.Btn.Ghost, () => OpenDetail(it), 26f, "CompareDetail");
+        HomeKit.TR((RectTransform)det.transform, 270f, 4f, 150f, ActH - 20f);
+        compareAction = act;
+    }
+
+    // 案内（チュートリアル）が指す：その物の「装備する／外す」が見比べの板に出ていれば、そのボタン
+    public RectTransform CompareActionFor(object item)
+    {
+        if (compareAction == null || !compareAction.gameObject.activeInHierarchy) return null;
+        object o = focused ?? (basePicked ? baseItem : null);
+        return item == null || ReferenceEquals(o, item) ? (RectTransform)compareAction.transform : null;
+    }
+
+    // 刻印の段（玉と名前）。mark＝誰の物か（金＝基準、青＝候補）
+    void GemLine(RectTransform list, InventoryItem w, Color mark, float h)
+    {
+        RectTransform row = HomeKit.HRow(list, h, 6f, TextAnchor.MiddleLeft, 0, 0, "Gems");
+        HomeKit.Size(row, -1f, h);
+        Image m = HomeKit.Flat(row, mark, "Mark"); HomeKit.Size(m, 6f, h - 10f);
+        if (w == null) return;
+        HomeKinds.Badge[] gems = HomeKinds.WeaponGems(w);
+        if (gems.Length == 0) { TextMeshProUGUI none = HomeKit.Text(row, "刻印なし", 20f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "None"); HomeKit.Size(none, 120f, h); return; }
+        foreach (HomeKinds.Badge g in gems)
+        {
+            bool faint = g.color.a < 0.99f && !string.IsNullOrEmpty(g.ch);   // まだ開いていない枠
+            if (g.icon != null)
+            {
+                Image pic = HomeKit.Picture(row, g.icon, "Gem"); HomeKit.Size(pic, h - 4f, h - 4f);
+                pic.color = new Color(1f, 1f, 1f, faint ? 0.4f : 1f);
+                if (!string.IsNullOrEmpty(g.tip)) { pic.raycastTarget = true; LongPressTip.Add(pic, () => g.tip); }
+            }
+            string n = string.IsNullOrEmpty(g.name) ? "空き" : g.name;
+            TextMeshProUGUI nt = HomeKit.Text(row, n, 22f, string.IsNullOrEmpty(g.name) || faint ? HomeKit.Sub : HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Name");
+            HomeKit.Size(nt, nt.GetPreferredValues(n).x + 10f, h);
+        }
     }
 
     RectTransform Table(RectTransform parent, float l, float t, float r, float b)
@@ -545,11 +610,13 @@ public class BuildScreen : MonoBehaviour
     {
         RectTransform rt = HomeKit.Rect(list, "R_" + k);
         HomeKit.Size(rt, -1f, h);
-        TextMeshProUGUI kt = HomeKit.Text(rt, k, head ? 18f : 22f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "K");
+        TextMeshProUGUI kt = HomeKit.Text(rt, k, head ? 20f : 24f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "K");
         kt.rectTransform.anchorMin = new Vector2(0f, 0f); kt.rectTransform.anchorMax = new Vector2(0.2f, 1f); kt.rectTransform.offsetMin = kt.rectTransform.offsetMax = Vector2.zero;
-        TextMeshProUGUI at = HomeKit.Text(rt, a, head ? 18f : 24f, head ? new Color(0.69f, 0.48f, 0.06f) : HomeKit.Ink, TextAlignmentOptions.MidlineRight, "A", head);
+        TextMeshProUGUI at = HomeKit.Text(rt, a, head ? 22f : 28f, head ? BaseCol : HomeKit.Ink, TextAlignmentOptions.MidlineRight, "A", head);
+        at.enableAutoSizing = true; at.fontSizeMin = 16f; at.fontSizeMax = head ? 22f : 28f;
         at.rectTransform.anchorMin = new Vector2(0.2f, 0f); at.rectTransform.anchorMax = new Vector2(0.58f, 1f); at.rectTransform.offsetMin = at.rectTransform.offsetMax = Vector2.zero;
-        TextMeshProUGUI bt = HomeKit.Text(rt, b, head ? 18f : 24f, head ? new Color(0.16f, 0.50f, 0.72f) : HomeKit.Ink, TextAlignmentOptions.MidlineRight, "B", head);
+        TextMeshProUGUI bt = HomeKit.Text(rt, b, head ? 22f : 28f, head ? CandCol : HomeKit.Ink, TextAlignmentOptions.MidlineRight, "B", head);
+        bt.enableAutoSizing = true; bt.fontSizeMin = 16f; bt.fontSizeMax = head ? 22f : 28f;
         bt.rectTransform.anchorMin = new Vector2(0.58f, 0f); bt.rectTransform.anchorMax = new Vector2(1f, 1f); bt.rectTransform.offsetMin = bt.rectTransform.offsetMax = Vector2.zero;
         if (!head) { Image line = HomeKit.Flat(rt, new Color(HomeKit.Line.r, HomeKit.Line.g, HomeKit.Line.b, 0.35f), "Line"); HomeKit.Bottom(line.rectTransform, 0f, 1f); }
     }
@@ -558,7 +625,7 @@ public class BuildScreen : MonoBehaviour
     {
         InventoryItem b = baseItem as InventoryItem, c = focused as InventoryItem;
         RectTransform list = Table(compare, WinS + 18f, cmpT, cmpR, 8f);
-        Row3(list, "", b != null ? b.weaponData.weaponName : "—", c != null ? c.weaponData.weaponName : "—", 32f, true);
+        Row3(list, "", b != null ? b.weaponData.weaponName : "—", c != null ? c.weaponData.weaponName : "—", 34f, true);
         {
             string F(InventoryItem w) => w == null ? "—" : HomeKinds.IsGuard(w) ? $"守 {HomeKinds.WeaponGuard(w):0}" : $"{HomeKinds.WeaponFirePower(w):0}";
             string D(float x, string unit = "", string fmt = "0") => b != null && c != null ? " " + HomeKit.Diff(x, unit, fmt) : "";
@@ -569,6 +636,9 @@ public class BuildScreen : MonoBehaviour
             float cb = b != null ? b.weaponData.firingDuration + b.weaponData.postFireDuration : 0f, cc = c != null ? c.weaponData.firingDuration + c.weaponData.postFireDuration : 0f;
             Row3(list, "間隔", b != null ? $"{cb:0.0}秒" : "—", c != null ? $"{cc:0.0}秒" + D(cb - cc, "秒", "0.0") : "—");
         }
+        // ★ 2026-11-27 刻印を名前つきで（基準＝金の印、候補＝青の印）
+        if (b != null) GemLine(list, b, BaseCol, 34f);
+        if (c != null) GemLine(list, c, CandCol, 34f);
         if (ringLayer == null) return;
         HomeKit.Clear(ringLayer);
         RectTransform win = (RectTransform)ringLayer.parent;
@@ -590,7 +660,7 @@ public class BuildScreen : MonoBehaviour
     {
         SkillInventoryItem b = baseItem as SkillInventoryItem, c = focused as SkillInventoryItem;
         int used = HomeKinds.SkillCostUsed(), max = HomeKinds.SkillCostMax();
-        RectTransform list = Table(compare, cmpR, 234f, cmpR, 8f);
+        RectTransform list = Table(compare, cmpR + 6f, 234f, cmpR + 6f, 8f);
         // コストのゲージ
         RectTransform gauge = HomeKit.Rect(list, "Gauge");
         HomeKit.Size(gauge, -1f, 34f);
@@ -602,23 +672,35 @@ public class BuildScreen : MonoBehaviour
         Image fill = HomeKit.Box(back.transform, after > max ? HomeKit.Bad : HomeKit.Sup, "Fill");
         HomeKit.Fill(fill.rectTransform);
         HomeKit.SetMeter(fill, max > 0 ? (float)after / max : 0f);
-        Row3(list, "", b != null ? "基準：" + b.skillData.skillName : "基準：なし", c != null ? "候補：" + c.skillData.skillName : "候補：行を押す", 28f, true);
-        string L(SkillInventoryItem s)
+        // ★ 2026-11-27 選んだ 1 つの中身を、大きな 4 つの升で（コスト・MP・待ち・火力／回復／役目）
+        SkillInventoryItem s = c ?? b;
+        if (s == null) return;
+        SkillLevelData lv = s.skillData.GetLevelData(s.level);
+        float p = HomeKinds.SkillPower(s.skillData, s.level);
+        string heal = HomeKinds.SkillHealText(lv);
+        RectTransform cells = HomeKit.HRow(list, 84f, 8f, TextAnchor.MiddleLeft, 0, 0, "Cells");
+        HomeKit.Size(cells, -1f, 84f);
+        void Cell(string k, string v)
         {
-            if (s == null) return "—";
-            SkillLevelData lv = s.skillData.GetLevelData(s.level);
-            float p = HomeKinds.SkillPower(s.skillData, s.level);
-            string heal = HomeKinds.SkillHealText(lv);
-            return $"コスト{SkillEngravings.CostOf(s)}　MP{lv.mpCost}　CT{lv.cooldown:0.#}秒　" + (p > 0f ? $"火力{p:0}" : heal != "" ? $"回復{heal}" : HomeKinds.SkillRole(s.skillData));
+            Image box = HomeKit.Plate(cells, Pix.Shape.Well, HomeKit.Paper2, "Cell_" + k, false);
+            HomeKit.Size(box, -1f, 84f, 1f);
+            TextMeshProUGUI kt = HomeKit.Text(box.transform, k, 20f, HomeKit.Sub, TextAlignmentOptions.Center, "K");
+            HomeKit.Top(kt.rectTransform, 8f, 24f);
+            TextMeshProUGUI vt = HomeKit.Text(box.transform, v, 32f, HomeKit.Ink, TextAlignmentOptions.Center, "V", true);
+            HomeKit.Top(vt.rectTransform, 34f, 42f, 6f, 6f);
+            vt.enableAutoSizing = true; vt.fontSizeMin = 18f; vt.fontSizeMax = 32f;
         }
-        Row3(list, "中身", L(b), L(c), 34f);
+        Cell("コスト", $"{SkillEngravings.CostOf(s)}");
+        Cell("MP", lv != null ? $"{lv.mpCost}" : "—");
+        Cell("待ち", lv != null && lv.cooldown > 0f ? $"{lv.cooldown:0.#}秒" : "—");
+        if (p > 0f) Cell("火力", $"{p:0}"); else if (heal != "") Cell("回復", heal); else Cell("役目", HomeKinds.SkillRole(s.skillData));
     }
 
     void CompareAccessory()
     {
         AccessoryInventoryItem b = baseItem as AccessoryInventoryItem, c = focused as AccessoryInventoryItem;
         RectTransform list = Table(compare, cmpR, cmpT, cmpR, 8f);
-        Row3(list, "", "今の合計", c != null ? $"「{c.accessoryData.accessoryName}」を付けたら" : "候補：行を押す", 32f, true);
+        Row3(list, "", "今", c != null ? c.accessoryData.accessoryName : "—", 34f, true);
         float hp = HomeKinds.PlayerMaxHp(), mp = HomeKinds.PlayerMaxMp(), atk = HomeKinds.PlayerAttack(), def = HomeKinds.PlayerDefense(), crit = HomeKinds.PlayerCrit();
         float dHp = 0f, dMp = 0f, dAtk = 0f, dDef = 0f, dCrit = 0f;
         if (c != null)
@@ -627,13 +709,13 @@ public class BuildScreen : MonoBehaviour
             if (SlotsFull() && b != null) Delta(b, -1f, ref dHp, ref dMp, ref dAtk, ref dDef, ref dCrit);
         }
         string W(float v, float d, string unit = "") => c != null ? $"{v + d:0}{unit} " + HomeKit.Diff(d, unit) : "—";
-        Row3(list, "体力", $"{hp:0}", W(hp, dHp), 32f);
-        Row3(list, "魔力", $"{mp:0}", W(mp, dMp), 32f);
-        Row3(list, "攻撃力", $"{atk:0}", W(atk, dAtk), 32f);
-        Row3(list, "防御（被ダメ）", HomeKinds.DefenseText(def), c != null ? HomeKinds.DefenseText(def + dDef) + " " + HomeKit.Diff(dDef) : "—", 32f);
-        Row3(list, "会心", $"{crit * 100f:0}%", W(crit * 100f, dCrit * 100f, "%"), 32f);
+        Row3(list, "体力", $"{hp:0}", W(hp, dHp), 36f);
+        Row3(list, "魔力", $"{mp:0}", W(mp, dMp), 36f);
+        Row3(list, "攻撃力", $"{atk:0}", W(atk, dAtk), 36f);
+        Row3(list, "防御", HomeKinds.DefenseText(def), c != null ? HomeKinds.DefenseText(def + dDef) + " " + HomeKit.Diff(dDef) : "—", 36f);
+        Row3(list, "会心", $"{crit * 100f:0}%", W(crit * 100f, dCrit * 100f, "%"), 36f);
         string Ef(AccessoryInventoryItem a) { if (a == null) return "—"; var m = HomeKinds.AccessoryMain(a.accessoryData, a.level); return $"{m.label} {m.value}"; }
-        Row3(list, "主な効き目", b != null ? "基準 " + Ef(b) : "—", Ef(c), 32f);
+        Row3(list, "効き目", Ef(b), Ef(c), 36f);
     }
 
     static void Delta(AccessoryInventoryItem a, float sign, ref float hp, ref float mp, ref float atk, ref float def, ref float crit)
@@ -792,6 +874,7 @@ public class BuildScreen : MonoBehaviour
             float v = 0f; foreach (object m in members) v = Mathf.Max(v, ValueOf(m));
             i.value = $"{v:0}"; i.valueLabel = guard ? "守り" : "火力";
             if (grouped) i.note = LevelRange(members);
+            else i.gems = HomeKinds.WeaponGems(w);   // ★ 2026-11-27 刻印の玉を名前の下に小さく（どの武器に何が付いているかを一覧で見分ける）
             if (baseItem is InventoryItem b && !members.Contains(b) && HomeKinds.IsGuard(b) == guard) i.diff = HomeKit.Diff(v - ValueOf(b));
             else if (members.Contains(baseItem)) i.diff = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>基準</color>";
         }
@@ -913,8 +996,30 @@ public class BuildScreen : MonoBehaviour
     void Toggle(object o)
     {
         StatSnapshot before = StatSnapshot.Take();
+        bool was = HomeKinds.EquippedOf(o);
+        Vector3 src = Vector3.zero; bool hasFrom = false;
+        RectTransform row = FindRow(m => ReferenceEquals(m, o));
+        if (row != null) { Vector3[] cn = new Vector3[4]; row.GetWorldCorners(cn); src = Vector3.Lerp(Vector3.Lerp(cn[0], cn[1], 0.5f), Vector3.Lerp(cn[3], cn[2], 0.5f), 0.07f); hasFrom = true; }
         ToggleInner(o);
         StatChangeChips.Show(StatSnapshot.Diff(before, StatSnapshot.Take()));
+        if (!was && HomeKinds.EquippedOf(o)) EquipFx(o, src, hasFrom);
+    }
+
+    // ★ 2026-11-27 付けた時：行の絵が上の枠へ飛んで、枠の絵が弾む（どこへ入ったかが目で追える）
+    void EquipFx(object o, Vector3 src, bool hasFrom)
+    {
+        if (!slotOf.TryGetValue(o, out RectTransform fr) || fr == null) return;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(equipRow);
+        Sprite icon = HomeKinds.IconOf(o);
+        if (!hasFrom || icon == null || modal == null) { UiFx.Pop(fr, 0.5f, 0.26f); return; }
+        fr.localScale = Vector3.zero;
+        RectTransform target = fr;
+        UiFx.Fly(modal, icon, src, fr.position, 110f, 0.3f, 0f, () =>
+        {
+            if (target == null) return;
+            target.localScale = Vector3.one;
+            UiFx.Pop(target, 0.5f, 0.26f);
+        });
     }
 
     void ToggleInner(object o)

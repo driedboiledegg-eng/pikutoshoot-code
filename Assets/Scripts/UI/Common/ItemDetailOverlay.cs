@@ -74,7 +74,7 @@ public class ItemDetailOverlay : MonoBehaviour
         rt.anchoredPosition = new Vector2(0f, 162f);
         rt.sizeDelta = new Vector2(460f, 96f);
         bool off = label == "外す";
-        Button b = HomeKit.Button(rt, label, off ? HomeKit.Btn.Dark : HomeKit.Btn.Gold, () =>
+        Button b = HomeKit.Button(rt, label, off ? HomeKit.Btn.Normal : HomeKit.Btn.Primary, () =>
         {
             onEquip();
             panel.gameObject.SetActive(false);

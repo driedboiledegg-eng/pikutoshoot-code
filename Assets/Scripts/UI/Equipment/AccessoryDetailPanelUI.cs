@@ -36,7 +36,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
     public TextMeshProUGUI upgradeCostText;
 
     const int MaxLevel = 5;
-    static readonly Color Brown = new Color(0.42f, 0.23f, 0.12f);
+    static readonly Color Brown = UITheme.PanelRaised;   // ★ 2026-11-27 茶 → 紺の浮いた板（名前はそのまま）
     static readonly string[] RarityLabels = { "C", "R", "SR", "SSR", "UR" };
 
     AccessoryInventoryItem currentItem;
@@ -70,7 +70,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         Image dim = GetComponent<Image>();
         if (dim == null) dim = gameObject.AddComponent<Image>();
         dim.sprite = null;
-        dim.color = new Color(0.06f, 0.03f, 0.02f, 0.72f);
+        dim.color = new Color(0.02f, 0.03f, 0.07f, 0.8f);
         dim.raycastTarget = true;   // 後ろの一覧を押せないように
 
         Image card = DetailKit.Tile(root, DetailKit.TileStyle.Cream, "Card");
@@ -78,14 +78,14 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         UITheme.Stretch(card.rectTransform, 20f, 20f, 20f, 20f);
 
         // 閉じる
-        Image closeBg = UITheme.NewPanel(card.rectTransform, new Color(0.93f, 0.88f, 0.8f), "Close", true);
-        closeBg.sprite = GeneratedSprites.Circle;
+        Image closeBg = UITheme.NewPanel(card.rectTransform, UITheme.PanelRaised, "Close", true);
+        Pix.Apply(closeBg, Pix.Shape.Raised, UITheme.PanelRaised);
         Button close = closeBg.gameObject.AddComponent<Button>();
         close.targetGraphic = closeBg;
         close.onClick.AddListener(OnBackButton);
         Sprite x = UIArt.Get("Kit/close");
         if (x != null) { Image xi = UIArt.Icon(closeBg.rectTransform, x, "X"); UITheme.Stretch(xi.rectTransform, 18f, 18f, 18f, 18f); }
-        else { TextMeshProUGUI xt = DetailKit.Text(closeBg.rectTransform, "×", 40f, Brown, TextAlignmentOptions.Center, true); UITheme.Stretch(xt.rectTransform); }
+        else { TextMeshProUGUI xt = DetailKit.Text(closeBg.rectTransform, "×", 40f, UITheme.Text, TextAlignmentOptions.Center, true); UITheme.Stretch(xt.rectTransform); }
         RectTransform cr = closeBg.rectTransform;
         cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f);
         cr.pivot = new Vector2(1f, 1f);
@@ -124,7 +124,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         UITheme.Stretch(barInfo, 0f, 0f, 330f, 0f);
 
         Image sb = UITheme.NewPanel(br, Brown, "Synth", true);
-        sb.sprite = GeneratedSprites.RoundedRect; sb.type = Image.Type.Sliced;
+        Pix.Apply(sb, Pix.Shape.Raised, Brown);
         synthButton = sb.gameObject.AddComponent<Button>();
         synthButton.targetGraphic = sb;
         synthButton.onClick.AddListener(OnUpgradeButton);
@@ -133,7 +133,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         sbr.pivot = new Vector2(1f, 0.5f);
         sbr.anchoredPosition = new Vector2(-16f, 0f);
         sbr.sizeDelta = new Vector2(290f, 96f);
-        synthLabel = DetailKit.Text(sbr, "強化 ＞", 36f, new Color(1f, 0.96f, 0.88f), TextAlignmentOptions.Center, true);
+        synthLabel = DetailKit.Text(sbr, "強化 ＞", 36f, UITheme.Text, TextAlignmentOptions.Center, true);
         UITheme.Stretch(synthLabel.rectTransform);
         closeRect.SetAsLastSibling();   // スクロールより前に出す（押せるように）
     }
@@ -218,7 +218,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
             float a = has ? now.Find(t => t.type == type).value : 0f;
             float b = after.Exists(t => t.type == type) ? after.Find(t => t.type == type).value : a;
             string text = has ? EffectValue(type, a) : "―";
-            if (!isMax && (!has || !Mathf.Approximately(a, b))) text += $"<color=#1E9438>　→ {EffectValue(type, b)}</color>";
+            if (!isMax && (!has || !Mathf.Approximately(a, b))) text += $"<color=#5FD27A>　→ {EffectValue(type, b)}</color>";
 
             RectTransform row = UITheme.NewRect("Row", box.rectTransform);
             DetailKit.Height(row, 44f);
@@ -268,7 +268,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         foreach (var (e, at) in list)
         {
             bool have = at <= lv, isNext = at == lv + 1;
-            Color bg = !have ? (isNext ? new Color(0.2f, 0.6f, 0.28f) : new Color(0.62f, 0.58f, 0.54f)) : new Color(0.45f, 0.36f, 0.28f);
+            Color bg = !have ? (isNext ? new Color(0.2f, 0.6f, 0.28f) : UITheme.Disabled) : UITheme.PanelSunken;
             string label = $"{LevelCaps.BreakLabel(at)}　{EffectName(e.effectType)}　{EffectValue(e.effectType, e.effectValue)}".TrimEnd() + (have ? "" : isNext ? "　（次の突破で付く）" : "");
             DetailKit.WideTag(flow, label, bg, Color.white, content.rect.width > 1f ? content.rect.width : 940f);   // ★ 2026-11-01 長い文は折り返す
         }
@@ -276,7 +276,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
 
     void Section(string title)
     {
-        TextMeshProUGUI t = DetailKit.Text(content, title, 28f, Brown, TextAlignmentOptions.BottomLeft, true, "Section");
+        TextMeshProUGUI t = DetailKit.Text(content, title, 28f, UITheme.Gold, TextAlignmentOptions.BottomLeft, true, "Section");
         DetailKit.Height(t, 48f);
     }
 
@@ -288,7 +288,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
 
         if (plan.isMax)
         {
-            TextMeshProUGUI m = DetailKit.Text(barInfo, plan.capped ? $"上限 Lv{plan.cap}<size=70%><color=#8C7660>　亡者の市で解放</color></size>" : "最大レベル",
+            TextMeshProUGUI m = DetailKit.Text(barInfo, plan.capped ? $"上限 Lv{plan.cap}<size=70%><color=#9AA6C8>　亡者の市で解放</color></size>" : "最大レベル",
                 32f, plan.capped ? DetailKit.Ink : DetailKit.Sub, TextAlignmentOptions.MidlineLeft, true);
             UITheme.Stretch(m.rectTransform, 28f, 0f, 0f, 0f);
         }
@@ -313,7 +313,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         }
         synthButton.interactable = !plan.isMax;
         synthLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化 ＞";
-        ((Image)synthButton.targetGraphic).color = plan.isMax ? new Color(0.6f, 0.55f, 0.5f) : Brown;
+        ((Image)synthButton.targetGraphic).color = plan.isMax ? UITheme.Disabled : Brown;
     }
 
     // ━━━ 文字 ━━━

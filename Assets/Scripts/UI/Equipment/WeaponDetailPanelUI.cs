@@ -49,17 +49,18 @@ public class WeaponDetailPanelUI : MonoBehaviour
     const int MaxLevel = 5;
 
     // カードの中の色（シーンに保存された色ではなく、ここで決める）
-    static readonly Color CardCream = new Color(0.965f, 0.91f, 0.8f);
-    static readonly Color CardSub = new Color(0.75f, 0.66f, 0.55f);
-    static readonly Color CardGold = new Color(0.91f, 0.72f, 0.34f);
-    static readonly Color CardGoldDark = new Color(0.59f, 0.41f, 0.16f);
-    static readonly Color InsetColor = new Color(0.12f, 0.075f, 0.05f, 0.9f);
-    static readonly Color InsetLine = new Color(0.43f, 0.28f, 0.16f);
-    static readonly Color CardGreen = new Color(0.45f, 0.88f, 0.45f);
-    static readonly Color ButtonDark = new Color(0.3f, 0.17f, 0.09f);
-    static readonly Color ButtonRed = new Color(0.69f, 0.27f, 0.16f);
-    static readonly Color TitleShadow = new Color(0.15f, 0.07f, 0.03f);
-    const string UpHexLight = "#74E074";
+    // ★ 2026-11-27 茶色の木の紙 → 紺の板（名前はそのまま、色だけ替えた）
+    static readonly Color CardCream = UITheme.Text;
+    static readonly Color CardSub = UITheme.SubText;
+    static readonly Color CardGold = UITheme.Gold;
+    static readonly Color CardGoldDark = UITheme.Line;
+    static readonly Color InsetColor = UITheme.PanelSunken;
+    static readonly Color InsetLine = UITheme.Line;
+    static readonly Color CardGreen = UITheme.Good;
+    static readonly Color ButtonDark = UITheme.PanelRaised;
+    static readonly Color ButtonRed = UITheme.PanelRaised;   // 「強化 ＞」は作業台へ移るだけ（色の付いた主役のボタンは「装備する」）
+    static readonly Color TitleShadow = new Color(0.02f, 0.03f, 0.07f);
+    const string UpHexLight = "#5FD27A";
     const float FooterHeight = 110f;
 
     // 現在表示中のデータ
@@ -125,7 +126,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         textColor = CardCream;
         subTextColor = CardSub;
         improvedStatColor = CardGreen;
-        shortGoldColor = new Color(0.95f, 0.62f, 0.35f);
+        shortGoldColor = UITheme.Danger;
         cardColor = InsetColor;
         headerColor = CardGold;
 
@@ -138,7 +139,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         Image panelImage = detailPanel.GetComponent<Image>();
         if (panelImage == null) panelImage = detailPanel.AddComponent<Image>();
         panelImage.sprite = null;
-        panelImage.color = backgroundColor;
+        panelImage.color = UITheme.Background;
         panelImage.raycastTarget = true; // 後ろのボタンを押せないようにする
 
         // ── カード（木の枠と、濃い茶色の中身）──
@@ -146,10 +147,11 @@ public class WeaponDetailPanelUI : MonoBehaviour
         Stretch(card, 14f, 10f, 14f, 8f);
         Image frame = CreateImage(card, Color.white, UIArt.Get("Kit/frame_wood"));
         if (frame.sprite != null) { frame.type = Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 0.42f; }
-        else { frame.sprite = GeneratedSprites.RoundedRect; frame.type = Image.Type.Sliced; frame.color = new Color(0.36f, 0.22f, 0.12f); }
+        else Pix.Apply(frame, Pix.Shape.Frame, UITheme.Panel);
         Stretch(frame.rectTransform, 0f, 0f, 0f, 0f);
-        Image inner = CreateImage(card, Color.white, CardGradient);
-        Stretch(inner.rectTransform, 28f, 28f, 28f, 28f);
+        Image inner = CreateImage(card, UITheme.Window, null);
+        Pix.Apply(inner, Pix.Shape.Well, UITheme.Window);
+        Stretch(inner.rectTransform, 16f, 16f, 16f, 16f);
 
         // ── 見出し（戻る・名前・鍵・★）──
         RectTransform topBar = CreateRect("TopBar", card);
@@ -180,7 +182,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         diamond.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         diamond.rectTransform.anchoredPosition = new Vector2(0f, -133.5f);
         diamond.rectTransform.sizeDelta = new Vector2(16f, 16f);
-        diamond.rectTransform.localEulerAngles = new Vector3(0f, 0f, 45f);
+        diamond.rectTransform.sizeDelta = new Vector2(12f, 12f);   // ドットの板は回さない（小さな金の四角にする）
 
         // ── 中身（スクロール） ──
         scroll = CreateScrollView(card, out contentRoot);
@@ -201,8 +203,8 @@ public class WeaponDetailPanelUI : MonoBehaviour
         bottomBar.anchoredPosition = new Vector2(0f, 38f);
         bottomBar.sizeDelta = new Vector2(-88f, FooterHeight);
 
-        Image barBg = CreateImage(bottomBar, new Color(0.27f, 0.16f, 0.09f), GeneratedSprites.RoundedRect);
-        barBg.type = Image.Type.Sliced;
+        Image barBg = CreateImage(bottomBar, UITheme.PanelSunken, null);
+        Pix.Apply(barBg, Pix.Shape.Well, UITheme.PanelSunken);
         Stretch(barBg.rectTransform, 0f, 0f, 0f, 0f);
         AddRim(bottomBar, CardGoldDark);
         bottomInfo = CreateRect("Info", bottomBar);   // 材料の枠・ゴールド・？（合成の状態が変わるたびに作り直す）
@@ -261,6 +263,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
     // 細い縁取り（ボタン・暗い枠）
     static void AddRim(Transform parent, Color color)
     {
+        if (parent != null) return;   // ★ 2026-11-27 ドットの板には縁が付いているので、丸い角の縁取りは描かない
         Image rim = CreateImage(parent, color, GeneratedSprites.RoundedRectOutline);
         rim.type = Image.Type.Sliced;
         rim.name = "Rim";
@@ -293,7 +296,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         {
             // ★ 2026-11-12 限界突破の直後：「前 → 今」で、上がった所を緑で
             RectTransform note = CreateCard(60f);
-            TextMeshProUGUI nt = CreateText(note, $"<color=#F2C45A>限界突破した！</color>　{LevelCaps.BreakLabel(compareFromLevel)} → {LevelCaps.BreakLabel(lv)}　<color={UpHexLight}>緑の値</color>が上がった所", 24f, CardCream, TextAlignmentOptions.Center);
+            TextMeshProUGUI nt = CreateText(note, $"<color=#F2C14E>限界突破した！</color>　{LevelCaps.BreakLabel(compareFromLevel)} → {LevelCaps.BreakLabel(lv)}　<color={UpHexLight}>緑の値</color>が上がった所", 24f, CardCream, TextAlignmentOptions.Center);
             nt.richText = true;
             Stretch(nt.rectTransform, 12f, 0f, 12f, 0f);
             BuildStatsCard(data, compareFromLevel, data.GetLevelData(compareFromLevel), cur, false);
@@ -341,7 +344,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         {
             Image bg = b.targetGraphic as Image;
             bool on = b == favoriteButton ? currentItem.isFavorite : currentItem.isLocked;
-            if (bg != null) bg.color = on ? new Color(0.55f, 0.38f, 0.14f) : ButtonDark;
+            if (bg != null) bg.color = on ? UITheme.Line : ButtonDark;
             AddRim(b.transform, CardGoldDark);
         }
     }
@@ -354,21 +357,21 @@ public class WeaponDetailPanelUI : MonoBehaviour
         hero.name = "Hero";
 
         int rarity = (int)data.rarity;
-        Color warm = Color.Lerp(new Color(0.62f, 0.45f, 0.28f), RarityColor(rarity), 0.35f);
+        Color warm = Color.Lerp(new Color(0.3f, 0.38f, 0.62f), RarityColor(rarity), 0.35f);
         Vector2 center = new Vector2(0.5f, 0.5f);
 
         Image glow = CreateImage(hero, new Color(warm.r, warm.g, warm.b, 0.6f), GeneratedSprites.RadialGlow);
         PlaceCentered(glow.rectTransform, center, Vector2.zero, 480f);
         foreach (float size in new[] { 140f, 230f, 320f })
         {
-            Image ring = CreateImage(hero, new Color(0.85f, 0.7f, 0.46f, 0.28f), Ring);
+            Image ring = CreateImage(hero, new Color(0.6f, 0.7f, 0.95f, 0.28f), Ring);
             PlaceCentered(ring.rectTransform, center, Vector2.zero, size);
         }
 
         Sprite art = data.weaponSprite != null ? data.weaponSprite : data.iconSprite;
         if (art != null)
         {
-            Image shine = CreateImage(hero, new Color(1f, 0.86f, 0.6f, 0.35f), GeneratedSprites.RadialGlow);
+            Image shine = CreateImage(hero, new Color(0.7f, 0.8f, 1f, 0.3f), GeneratedSprites.RadialGlow);
             PlaceCentered(shine.rectTransform, center, Vector2.zero, 260f);
             Image w = CreateImage(hero, Color.white, art);
             w.preserveAspect = true;
@@ -381,7 +384,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         RectTransform pips = DetailKit.Pips(hero, lv, MaxLevel, 30f);
         SetBox(pips, 24f, -22f, pips.sizeDelta.x, 30f);
         TextMeshProUGUI lvText = CreateText(hero,
-            $"<size=50%><color=#BFA88C>Lv </color></size>{lv}<size=50%><color=#BFA88C> / {MaxLevel}</color></size>",
+            $"<size=50%><color=#9AA6C8>Lv </color></size>{lv}<size=50%><color=#9AA6C8> / {MaxLevel}</color></size>",
             64f, CardCream, TextAlignmentOptions.BottomLeft);
         lvText.richText = true;
         GameFonts.UseHeavy(lvText);
@@ -391,7 +394,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         SetBox(pill, 24f, -146f, Mathf.Max(pill.sizeDelta.x, 84f), 48f);
         if (isMax)
         {
-            RectTransform max = DetailKit.Pill(hero, "MAX", CardGold, new Color(0.3f, 0.17f, 0.04f), 48f, 28f);
+            RectTransform max = DetailKit.Pill(hero, "MAX", CardGold, UITheme.DarkText, 48f, 28f);
             SetBox(max, 36f + Mathf.Max(pill.sizeDelta.x, 84f), -146f, max.sizeDelta.x, 48f);
         }
         // 左下：装備中かどうか
@@ -629,7 +632,8 @@ public class WeaponDetailPanelUI : MonoBehaviour
     void BuildOrbitCard(WeaponData data, WeaponLevelData cur, WeaponLevelData next, bool isMax, float curTotal, float nextTotal, string when)
     {
         RectTransform card = CreateCard(250f);
-        Image win = CreateImage(card, new Color(0.06f, 0.04f, 0.03f, 1f), GeneratedSprites.RoundedRect);
+        Image win = CreateImage(card, UITheme.FillSunken, null);
+        Pix.Apply(win, Pix.Shape.Well, UITheme.FillSunken);
         win.type = Image.Type.Sliced;
         SetBox(win.rectTransform, 12f, -12f, 226f, 226f);
         float yRatio = data.orbitShape == OrbitShape.Ellipse ? data.orbitEllipseRatio : 1f;
@@ -849,7 +853,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
     Button ArrowButton(Transform parent, string sprite, string fallback, Action onClick)
     {
-        Button b = CreateButton(parent, "", 34f, onClick, new Color(0.24f, 0.15f, 0.09f), CardGold);
+        Button b = CreateButton(parent, "", 34f, onClick, UITheme.PanelRaised, CardGold);
         Image ic = DetailKit.Icon(b.transform, sprite);
         TextMeshProUGUI l = b.GetComponentInChildren<TextMeshProUGUI>();
         if (ic != null) { Stretch(ic.rectTransform, 22f, 30f, 22f, 30f); l.text = ""; }
@@ -926,7 +930,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             Image disc = CreateImage(slot, isOpen ? Color.white : new Color(0.78f, 0.74f, 0.7f), null);
             Sprite round = UIArt.Get("Kit/btn_round");
             if (round != null) { disc.sprite = round; disc.preserveAspect = true; }
-            else { disc.sprite = GeneratedSprites.Circle; disc.color = isOpen ? new Color(0.93f, 0.86f, 0.72f) : new Color(0.75f, 0.71f, 0.66f); }
+            else Pix.Apply(disc, Pix.Shape.Raised, isOpen ? UITheme.PanelRaised : UITheme.PanelSunken);
             Stretch(disc.rectTransform, 0f, 0f, 0f, 0f);
 
             if (e != null || predicted != UniqueEffectType.None)
@@ -959,8 +963,8 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
             // 下の札：メイン／サブ、まだの枠は「LvN」（次の強化で開く物は「次」）、得意な物は「得意」
             string tag = main ? "メイン" : i == Engravings.UtilSlot ? "便利" : "サブ";
-            Color tagBg = main ? CardGoldDark : i == Engravings.UtilSlot ? new Color(0.25f, 0.5f, 0.35f) : new Color(0.42f, 0.36f, 0.32f);
-            if (!isOpen) { tag = !exists ? "突破で" : isNext ? "次" : $"突破{at - 1}"; tagBg = isNext ? improvedStatColor : new Color(0.42f, 0.36f, 0.32f); }
+            Color tagBg = main ? new Color(0.62f, 0.45f, 0.12f) : i == Engravings.UtilSlot ? new Color(0.25f, 0.5f, 0.35f) : UITheme.Line;
+            if (!isOpen) { tag = !exists ? "突破で" : isNext ? "次" : $"突破{at - 1}"; tagBg = isNext ? improvedStatColor : UITheme.Line; }
             else if (justOpened) { tag = "新"; tagBg = improvedStatColor; }
             else if (main && e != null && fav.Contains(e.effectType)) { tag = "得意 ×1.5"; tagBg = new Color(0.72f, 0.42f, 0.1f); }
             RectTransform pill = DetailKit.Pill(slot, tag, tagBg, Color.white, 34f, 20f);
@@ -982,7 +986,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             {
                 bool canSwap = openNow && Engravings.SwapUnlocked && swapHere;
                 string body = EffectTip(slotIndex, ee, openNow, at, lv);
-                if (openNow && !Engravings.SwapUnlocked) body += $"\n<color=#B8ADA2>{Engravings.LockedMessage}</color>";
+                if (openNow && !Engravings.SwapUnlocked) body += $"\n<color=#9AA6C8>{Engravings.LockedMessage}</color>";
                 EngraveInfoPopup.Open(transform, Engravings.SlotCaption(slotIndex), body, canSwap,
                     () => EngravePicker.Open(currentItem, slotIndex, transform, () => { keepScroll = true; RefreshAll(); QuickEquipUI.RefreshAll(); }));
             });
@@ -992,7 +996,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         float ry = -(MainSize + 50f);
         foreach (var (r, sub) in resonances)
             {
-                TextMeshProUGUI t = CreateText(area, $"<color=#F2C45A>共鳴「{r.name}」</color>　{Engravings.Name(r.main, data)} × {Engravings.Name(r.sub, data)}：{r.desc}", 22f, CardCream, TextAlignmentOptions.MidlineLeft);
+                TextMeshProUGUI t = CreateText(area, $"<color=#F2C14E>共鳴「{r.name}」</color>　{Engravings.Name(r.main, data)} × {Engravings.Name(r.sub, data)}：{r.desc}", 22f, CardCream, TextAlignmentOptions.MidlineLeft);
                 t.richText = true;
                 t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 22f;
                 SetBox(t.rectTransform, 24f, ry, 980f, 34f);
@@ -1012,19 +1016,19 @@ public class WeaponDetailPanelUI : MonoBehaviour
         string where = Engravings.SlotCaption(slot);
         if (!isOpen)
         {
-            if (!Engravings.SlotExists(currentItem, slot)) return $"<size=34><b>{where}</b></size>\n<color=#B8ADA2>限界突破でレアリティが上がると、この枠が増える</color>";
-            string when = at == lv + 1 ? "<color=#7CE07A>次の突破で開く</color>" : $"<color=#B8ADA2>突破{at - 1}で開く</color>";
+            if (!Engravings.SlotExists(currentItem, slot)) return $"<size=34><b>{where}</b></size>\n<color=#9AA6C8>限界突破でレアリティが上がると、この枠が増える</color>";
+            string when = at == lv + 1 ? "<color=#5FD27A>次の突破で開く</color>" : $"<color=#9AA6C8>突破{at - 1}で開く</color>";
             if (slot == Engravings.MainSlot)
             {
                 UniqueEffectType pm = Engravings.PredictMain(currentItem);
-                return $"<size=34><b>{where}</b></size>\n{when}\n<color=#B8ADA2>開くと「{Engravings.Name(pm, wd)}」が付く：{Engravings.Desc(pm, wd)}</color>";   // ★ 2026-11-12 メインの予告
+                return $"<size=34><b>{where}</b></size>\n{when}\n<color=#9AA6C8>開くと「{Engravings.Name(pm, wd)}」が付く：{Engravings.Desc(pm, wd)}</color>";   // ★ 2026-11-12 メインの予告
             }
             return $"<size=34><b>{where}</b></size>\n{when}";
         }
         if (e == null) return $"<size=34><b>{where}</b></size>\n" + (Engravings.SwapUnlocked && swapHere ? "空いている。「付け替える」から、カケラで刻印を付ける" : "空いている");
         UniqueEffect eff = Engravings.EffectiveAt(currentItem, slot) ?? e;
-        string body = $"<size=34><b>{Engravings.Label(eff, wd)}</b></size>\n{Engravings.Desc(e.effectType, wd)}\n<color=#B8ADA2>{where}</color>";
-        if (slot == Engravings.MainSlot && Engravings.IsFavorite(wd, e.effectType)) body += "　<color=#F2C45A>この武器の得意な刻印 ×1.5</color>";
+        string body = $"<size=34><b>{Engravings.Label(eff, wd)}</b></size>\n{Engravings.Desc(e.effectType, wd)}\n<color=#9AA6C8>{where}</color>";
+        if (slot == Engravings.MainSlot && Engravings.IsFavorite(wd, e.effectType)) body += "　<color=#F2C14E>この武器の得意な刻印 ×1.5</color>";
         // 共鳴の候補
         List<string> res = new List<string>();
         if (slot == Engravings.MainSlot)
@@ -1035,7 +1039,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         else if (currentItem.engravings[Engravings.MainSlot] != null)
         {
             Engravings.Resonance r = Engravings.Find(currentItem.engravings[Engravings.MainSlot].effectType, e.effectType);
-            if (r != null) res.Add($"<color=#F2C45A>共鳴中「{r.name}」</color>{r.desc}");
+            if (r != null) res.Add($"<color=#F2C14E>共鳴中「{r.name}」</color>{r.desc}");
         }
         if (res.Count > 0) body += "\n" + string.Join("\n", res);
         return body;
@@ -1051,7 +1055,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         if (plan.capped)
         {
             // ★ 2026-10-28：上限（死神ショップで上げる）
-            TextMeshProUGUI m = CreateText(bottomInfo, $"上限 Lv{plan.cap}<size=70%><color=#BFA88C>　亡者の市で解放</color></size>", 32f, CardGold, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI m = CreateText(bottomInfo, $"上限 Lv{plan.cap}<size=70%><color=#9AA6C8>　亡者の市で解放</color></size>", 32f, CardGold, TextAlignmentOptions.MidlineLeft);
             m.richText = true;
             GameFonts.UseHeavy(m);
             Stretch(m.rectTransform, 28f, 0f, 0f, 0f);
@@ -1097,7 +1101,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
         Image buttonImage = upgradeButton.targetGraphic as Image;
         if (buttonImage != null)
-            buttonImage.color = canUpgrade ? ButtonRed : new Color(0.4f, 0.36f, 0.32f);
+            buttonImage.color = canUpgrade ? ButtonRed : UITheme.Disabled;
     }
 
     static int GoldNow() => GameManager.Instance != null ? GameManager.Instance.gold : 0;
@@ -1186,8 +1190,8 @@ public class WeaponDetailPanelUI : MonoBehaviour
     // 縦に積む暗い枠を1つ作る（細い縁取りつき）
     RectTransform CreateCard(float height)
     {
-        Image card = CreateImage(contentRoot, InsetColor, GeneratedSprites.RoundedRect);
-        card.type = Image.Type.Sliced;
+        Image card = CreateImage(contentRoot, InsetColor, null);
+        Pix.Apply(card, Pix.Shape.Well, InsetColor);
         card.raycastTarget = false;
         AddRim(card.transform, InsetLine);
 
@@ -1279,9 +1283,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         RectTransform rt = CreateRect("Button", parent);
 
         Image bg = rt.gameObject.AddComponent<Image>();
-        bg.sprite = GeneratedSprites.RoundedRect;
-        bg.type = Image.Type.Sliced;
-        bg.color = bgColor;
+        Pix.Apply(bg, Pix.Shape.Raised, bgColor);
 
         Button button = rt.gameObject.AddComponent<Button>();
         button.targetGraphic = bg;

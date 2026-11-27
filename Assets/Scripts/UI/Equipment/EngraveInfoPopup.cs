@@ -17,7 +17,7 @@ public static class EngraveInfoPopup
         if (c == null) return;
         RectTransform root = (RectTransform)c.rootCanvas.transform;
 
-        Image dim = UITheme.NewPanel(root, new Color(0.06f, 0.03f, 0.02f, 0.6f), "EngraveInfoPopup", true);
+        Image dim = UITheme.NewPanel(root, new Color(0.02f, 0.03f, 0.07f, 0.7f), "EngraveInfoPopup", true);
         dim.sprite = null; dim.type = Image.Type.Simple;
         UITheme.Stretch(dim.rectTransform);
         current = dim.gameObject;

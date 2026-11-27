@@ -264,8 +264,8 @@ public class ItemSortBar : MonoBehaviour
         }
         ColorBlock c = b.colors;
         c.normalColor = c.selectedColor = Color.white;
-        c.highlightedColor = new Color(1f, 0.97f, 0.9f);
-        c.pressedColor = new Color(0.85f, 0.8f, 0.72f);
+        c.highlightedColor = new Color(0.92f, 0.95f, 1f);
+        c.pressedColor = new Color(0.75f, 0.8f, 0.92f);
         c.disabledColor = Color.white;
         b.colors = c;
         TextMeshProUGUI t = b.GetComponentInChildren<TextMeshProUGUI>(true);
@@ -325,7 +325,7 @@ public class ItemSortBar : MonoBehaviour
         Transform root = canvas.rootCanvas.transform;
         sheetSet = set; sheetChanged = changed; sheetCount = count;
 
-        Image dim = UITheme.NewPanel(root, new Color(0.08f, 0.05f, 0.03f, 0.55f), SheetName, true);
+        Image dim = UITheme.NewPanel(root, new Color(0.02f, 0.03f, 0.07f, 0.65f), SheetName, true);
         dim.sprite = null; dim.type = Image.Type.Simple;
         dim.gameObject.AddComponent<PaperSkinned>();
         UITheme.Stretch(dim.rectTransform);

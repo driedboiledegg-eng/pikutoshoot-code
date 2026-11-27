@@ -165,10 +165,10 @@ public class HomeTutorial : MonoBehaviour
         yield return GuideOn(HintDepart, () => (RectTransform)depart.transform, () => departed, 0f);
     }
 
-    // 装備の画面の 1 手：行を押す（選ぶ → もう一度で詳細の紙）→ 紙の「装備する／外す」。紙が出ていればそのボタンを指す
+    // 装備の画面の 1 手：行を押す → 見比べの板の「装備する／外す」（★ 2026-11-27）。詳細の紙が出ていればそのボタンを指す
     static IEnumerator EquipStep(System.Func<RectTransform> findRow, object item, System.Func<bool> done)
     {
-        yield return GuideOn(HintTap, () => ItemDetailOverlay.EquipButtonFor(item) ?? findRow(), done);
+        yield return GuideOn(HintTap, () => ItemDetailOverlay.EquipButtonFor(item) ?? HomeUI.EquipActionFor(item) ?? findRow(), done);
     }
 
     internal static RectTransform FindEquipCard(System.Func<InventoryItem, bool> match) =>

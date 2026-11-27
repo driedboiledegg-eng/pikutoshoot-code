@@ -14,9 +14,9 @@ public static class DetailHero
 {
     public struct Mark { public string icon; public string label; public Color color; }
 
-    static readonly Color Cream = new Color(0.965f, 0.91f, 0.8f);
-    static readonly Color Shadow = new Color(0.15f, 0.07f, 0.03f);
-    static readonly Color Back = new Color(0.24f, 0.16f, 0.1f);
+    static readonly Color Cream = UITheme.Text;
+    static readonly Color Shadow = new Color(0.02f, 0.03f, 0.07f);
+    static readonly Color Back = UITheme.FillSunken;
 
     public static void Build(RectTransform content, Sprite icon, string name, int rarity, string rarityLabel, Color rarityColor,
         int lv, int maxLv, List<Mark> marks, bool favorite, bool locked, Action onFavorite, Action onLock, string description)
@@ -30,20 +30,20 @@ public static class DetailHero
 
         // 暗い窓
         Image hero = UITheme.NewPanel(content, Back, "Hero");
-        hero.sprite = GeneratedSprites.RoundedRect; hero.type = Image.Type.Sliced;
+        Pix.Apply(hero, Pix.Shape.Well, Back);
         hero.raycastTarget = false;
         RectTransform h = hero.rectTransform;
         DetailKit.Height(h, 420f);
 
-        Color warm = Color.Lerp(new Color(0.62f, 0.45f, 0.28f), rarityColor, 0.4f);
+        Color warm = Color.Lerp(new Color(0.3f, 0.38f, 0.62f), rarityColor, 0.4f);
         Vector2 center = new Vector2(0.5f, 0.5f);
         Image glow = Img(h, new Color(warm.r, warm.g, warm.b, 0.6f), GeneratedSprites.RadialGlow);
         Center(glow.rectTransform, center, 540f);
         foreach (float size in new[] { 150f, 250f, 350f })
-            Center(Img(h, new Color(0.85f, 0.7f, 0.46f, 0.28f), WeaponDetailPanelUI.Ring).rectTransform, center, size);
+            Center(Img(h, new Color(0.6f, 0.7f, 0.95f, 0.28f), WeaponDetailPanelUI.Ring).rectTransform, center, size);
         if (icon != null)
         {
-            Center(Img(h, new Color(1f, 0.86f, 0.6f, 0.35f), GeneratedSprites.RadialGlow).rectTransform, center, 300f);
+            Center(Img(h, new Color(0.7f, 0.8f, 1f, 0.3f), GeneratedSprites.RadialGlow).rectTransform, center, 300f);
             Image ic = Img(h, Color.white, icon);
             ic.preserveAspect = true;
             Center(ic.rectTransform, center, 300f);
@@ -53,7 +53,7 @@ public static class DetailHero
         RectTransform pips = DetailKit.Pips(h, lv, maxLv, 28f);
         TL(pips, 18f, 16f, pips.sizeDelta.x, 28f);
         TextMeshProUGUI lvText = DetailKit.Text(h,
-            $"<size=50%><color=#BFA88C>Lv </color></size>{lv}<size=50%><color=#BFA88C> / {maxLv}</color></size>",
+            $"<size=50%><color=#9AA6C8>Lv </color></size>{lv}<size=50%><color=#9AA6C8> / {maxLv}</color></size>",
             60f, Cream, TextAlignmentOptions.BottomLeft, true, "Lv");
         TL(lvText.rectTransform, 18f, 48f, 300f, 76f);
         TextOutline.Set(lvText, 0.2f, Shadow);
@@ -61,7 +61,7 @@ public static class DetailHero
         TL(pill, 18f, 132f, pill.sizeDelta.x, 40f);
         if (lv >= maxLv)
         {
-            RectTransform max = DetailKit.Pill(h, "MAX", new Color(0.86f, 0.66f, 0.26f), new Color(0.3f, 0.17f, 0.04f), 40f, 24f);
+            RectTransform max = DetailKit.Pill(h, "MAX", UITheme.Gold, UITheme.DarkText, 40f, 24f);
             TL(max, 28f + pill.sizeDelta.x, 132f, max.sizeDelta.x, 40f);
         }
 

@@ -104,6 +104,8 @@ public static class HomeUI
 
     // ★ 2026-11-05 ビルドの画面は「行を押して選ぶ → 下の赤いボタン」の2段。そのボタンと、選んであるか
     public static bool EquipRowPicked(object o) => BuildScreen.Current != null && BuildScreen.Current.IsPicked(o);
+    // ★ 2026-11-27 行を押すと見比べの板に出る「装備する／外す」（案内が指す）
+    public static RectTransform EquipActionFor(object item) => BuildScreen.Current != null ? BuildScreen.Current.CompareActionFor(item) : null;
 
     public static RectTransform FindEquipRow(System.Func<object, bool> match)
     {

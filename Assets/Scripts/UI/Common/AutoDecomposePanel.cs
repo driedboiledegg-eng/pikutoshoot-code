@@ -41,7 +41,7 @@ public class AutoDecomposePanel : MonoBehaviour
     void Build(RectTransform root)
     {
         Image dim = root.gameObject.AddComponent<Image>();
-        dim.color = new Color(0.06f, 0.03f, 0.02f, 0.72f);
+        dim.color = new Color(0.02f, 0.03f, 0.07f, 0.8f);
         dim.gameObject.AddComponent<PaperSkinned>();
         Button dimBtn = root.gameObject.AddComponent<Button>();
         dimBtn.targetGraphic = dim;

@@ -57,7 +57,7 @@ public class BuildPanelUI : MonoBehaviour
     void Build(RectTransform root)
     {
         Image dim = root.gameObject.AddComponent<Image>();
-        dim.color = new Color(0.06f, 0.03f, 0.02f, 0.72f);   // 後ろを押せないように
+        dim.color = new Color(0.02f, 0.03f, 0.07f, 0.8f);   // 後ろを押せないように
         dim.gameObject.AddComponent<PaperSkinned>();
 
         Image card = DetailKit.Tile(root, DetailKit.TileStyle.Cream, "Card");
@@ -215,7 +215,7 @@ public class BuildPanelUI : MonoBehaviour
         Image bg = rt.gameObject.AddComponent<Image>();
         bg.sprite = GeneratedSprites.RoundedRect;
         bg.type = Image.Type.Sliced;
-        bg.color = new Color(1f, 0.97f, 0.9f, 0.85f);
+        bg.color = UITheme.PanelSunken;
         bg.gameObject.AddComponent<PaperSkinned>();
 
         RectTransform area = UITheme.NewRect("TextArea", rt);

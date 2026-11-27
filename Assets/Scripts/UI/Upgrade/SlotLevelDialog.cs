@@ -34,7 +34,7 @@ public class SlotLevelDialog : MonoBehaviour
     public static SlotLevelDialog Open(Transform root, int kind, System.Action onChanged)
     {
         Close();
-        Image dim = UITheme.NewPanel(root, new Color(0.08f, 0.05f, 0.03f, 0.6f), "SlotLevelDialog", true);
+        Image dim = UITheme.NewPanel(root, new Color(0.02f, 0.03f, 0.07f, 0.7f), "SlotLevelDialog", true);
         dim.sprite = null; dim.type = Image.Type.Simple;
         UITheme.Stretch(dim.rectTransform);
         Button dimBtn = dim.gameObject.AddComponent<Button>();
@@ -173,7 +173,7 @@ public class SlotLevelDialog : MonoBehaviour
             TextMeshProUGUI nm = UITheme.NewText(cr, itemName, 20f, UITheme.SubText, TextAlignmentOptions.Center, "Name");
             nm.enableAutoSizing = true; nm.fontSizeMin = 14f; nm.fontSizeMax = 20f;
             UITheme.PlaceTopStretch(nm.rectTransform, 8f, 152f, 32f);
-            TextMeshProUGUI lvt = UITheme.NewText(cr, $"Lv{lv}　<color=#2E7D32>+{(SlotLevels.MulOf(kind, lv) - 1f) * 100f:0}%</color>", 28f, UITheme.Text, TextAlignmentOptions.Center, "Lv");
+            TextMeshProUGUI lvt = UITheme.NewText(cr, $"Lv{lv}　<color=#5FD27A>+{(SlotLevels.MulOf(kind, lv) - 1f) * 100f:0}%</color>", 28f, UITheme.Text, TextAlignmentOptions.Center, "Lv");
             lvt.fontStyle = FontStyles.Bold;
             UITheme.PlaceBottomStretch(lvt.rectTransform, 8f, 10f, 44f);
             Button b = card.gameObject.AddComponent<Button>();
@@ -184,7 +184,7 @@ public class SlotLevelDialog : MonoBehaviour
         bool can = SlotLevels.CanLevelUp(kind, selected, out string why);
         int cost = SlotLevels.CostOf(kind, selected);
         info.text = cur >= SlotLevels.Cap ? $"枠{selected + 1}　Lv{cur}　{why}"
-            : $"枠{selected + 1}　Lv{cur} → Lv{cur + 1}　ゴールド <color={(gold >= cost ? "#3A2A1A" : "#C0392B")}>{cost:N0}</color>（所持 {gold:N0}）　上限 Lv{SlotLevels.Cap}" + (can ? "" : $"\n{why}");
+            : $"枠{selected + 1}　Lv{cur} → Lv{cur + 1}　ゴールド <color={(gold >= cost ? "#EEF2FF" : "#E5564B")}>{cost:N0}</color>（所持 {gold:N0}）　上限 Lv{SlotLevels.Cap}" + (can ? "" : $"\n{why}");
         upgradeButton.interactable = can;
         TextMeshProUGUI bl = upgradeButton.GetComponentInChildren<TextMeshProUGUI>();
         if (bl != null) bl.text = can ? $"レベルアップ（{cost:N0} G）" : "レベルアップ";
