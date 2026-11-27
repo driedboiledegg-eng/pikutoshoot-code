@@ -23,8 +23,31 @@ public class BuildScreen : MonoBehaviour
     EquipmentPanelUI owner;
     bool built;
     float cmpT = 8f, cmpR = 8f;
+    // ★ 2026-11-26 見比べの板は、行か装備中の札を押した時だけ出す（出ていない間は一覧が上まで広がる）。高さは種類ごと
+    static readonly float[] CmpH = { 260f, 360f, 280f };
+    const float WinS = 244f;   // 武器の軌道の窓（前は 344）
+    bool basePicked;           // 装備中の札を自分で押した
+    bool cmpShown;
+    bool ShowCompare => focused != null || basePicked;
+
+    // 見比べの板の有る無しで、絞り込みの段と一覧の位置を決める。一覧の行が動いて見えないように、送りを同じだけずらす
+    void Layout()
+    {
+        bool show = ShowCompare;
+        float y = 72f + EqH + 8f;
+        compare.gameObject.SetActive(show);
+        if (show) { HomeKit.Top(compare, y, CmpH[tab]); y += CmpH[tab] + 8f; }
+        HomeKit.Top(chipRow, y, HomeKit.ChipH);
+        HomeKit.Fill(listArea, 0f, y + HomeKit.ChipH + 8f, 0f, 0f);
+        if (show != cmpShown && listContent != null)
+        {
+            float shift = (CmpH[tab] + 8f) * (show ? 1f : -1f);
+            listContent.anchoredPosition = new Vector2(listContent.anchoredPosition.x, Mathf.Max(0f, listContent.anchoredPosition.y + shift));
+        }
+        cmpShown = show;
+    }
     const float SlotS = 150f;   // 装備中の枠（★ 2026-11-13 120→150）
-    const float EqH = 36f + SlotS;
+    const float EqH = 12f + SlotS;   // ★ 2026-11-26 「装備中」の文字と数を無くした（数は種類の札へ）。前は 36 + SlotS
 
     // 横に送れる1列（ビルドの札・装備中・絞り込み）
     static RectTransform HScroll(RectTransform area, float h, float spacing, string name)
@@ -45,11 +68,10 @@ public class BuildScreen : MonoBehaviour
     }   // 見比べの表の上・右の余白（板の絵があれば縁の分広く）
     int tab;                 // 0 武器 1 スキル 2 アクセサリ
     HomeKit.Frame frame;
-    RectTransform sheetRow, segRow, buildList, equipRow, compare, chipRow, listContent, modal;
+    RectTransform sheetRow, segRow, buildList, equipRow, compare, chipRow, listArea, listContent, modal;
     Button[] segs, sheetSegs;
     Button retryButton, backButton, buildButton, slotButton;
     GameObject slotMark;
-    TextMeshProUGUI eqCount;
     HomeKit.Frame buildSheet;
     // ★ 2026-11-26 装備の 3 枚（EquipSheets）：1 段目の「鍛える」（案内が指す）・「枠」（枠のレベルアップ）
     public Button StrengthenButton => sheetSegs != null && sheetSegs.Length > 1 ? sheetSegs[1] : null;
@@ -59,7 +81,7 @@ public class BuildScreen : MonoBehaviour
     readonly HashSet<string>[] picks = { new HashSet<string>(), new HashSet<string>(), new HashSet<string>() };
     int shownCount;          // 今の条件に合う数（紙の「n件を見る」）
     int sortMode;            // 0 火力順 1 入手順 2 レア度順
-    bool groupSame = true;   // 同じ物（Lvに関わらず）を1行にまとめる
+    const bool groupSame = true;   // 同じ物（Lvに関わらず）を1行にまとめる（★ 2026-11-26 切り替えのボタンを無くして、いつもオン）
     readonly HashSet<string> expanded = new HashSet<string>();
     readonly List<(RectTransform row, List<object> members)> rows = new List<(RectTransform, List<object>)>();   // ★ 2026-11-13 行の升（札は見えた時に作る）
     LazyGrid lazy;
@@ -126,32 +148,26 @@ public class BuildScreen : MonoBehaviour
         // 装備中（横に送れる。枠は 150）＋右に「枠」（枠のレベルアップ）
         Image eqBg = HomeKit.Box(body, HomeKit.Paper2, "EquippedBg");
         HomeKit.Top(eqBg.rectTransform, 72f, EqH);
-        TextMeshProUGUI eqLabel = HomeKit.Text(eqBg.transform, "装備中", 20f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Label");
-        HomeKit.TL(eqLabel.rectTransform, 10f, 4f, 200f, 26f);
-        eqCount = HomeKit.Text(eqBg.transform, "", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "Count");
-        HomeKit.TR(eqCount.rectTransform, 10f, 4f, 600f, 26f);
         RectTransform eqScroll = HomeKit.Rect(eqBg.transform, "Scroll");
-        HomeKit.Fill(eqScroll, 10f, 30f, 132f, 6f);
+        HomeKit.Fill(eqScroll, 10f, 6f, 132f, 6f);
         equipRow = HScroll(eqScroll, SlotS, 10f, "Slots");
         slotButton = HomeKit.Button(eqBg.transform, "枠", HomeKit.Btn.Gold, OpenSlotLevels, 34f, "SlotLevelButton");
-        HomeKit.TR((RectTransform)slotButton.transform, 10f, 40f, 112f, SlotS - 20f);
+        HomeKit.TR((RectTransform)slotButton.transform, 10f, 16f, 112f, SlotS - 20f);
         slotMark = EquipSheets.Mark(slotButton.transform, null);
 
         // 見比べ
         compare = HomeKit.Rect(body, "Compare");
-        HomeKit.Top(compare, 72f + EqH + 8f, 360f);
+        HomeKit.Top(compare, 72f + EqH + 8f, CmpH[0]);
         Image cmpBg = HomeKit.Box(compare, HomeKit.Paper2, "Bg");
         HomeKit.Fill(cmpBg.rectTransform);
         if (BuildArt.Apply(cmpBg, "compare_board", 1f, new Vector4(40f, 40f, 40f, 40f))) { cmpT = 30f; cmpR = 34f; }   // 木の縁の板
 
         // 絞り込み・並び
-        float chipsY = 72f + EqH + 8f + 360f + 8f;
         chipRow = HomeKit.Rect(body, "Chips");
-        HomeKit.Top(chipRow, chipsY, HomeKit.ChipH);
 
         // 一覧
-        RectTransform listArea = HomeKit.Rect(body, "ListArea");
-        HomeKit.Fill(listArea, 0f, chipsY + HomeKit.ChipH + 8f, 0f, 0f);
+        listArea = HomeKit.Rect(body, "ListArea");
+        Layout();
         Image back = HomeKit.Box(listArea, HomeKit.Paper2, "Back");
         HomeKit.Fill(back.rectTransform);
         ScrollRect scroll = HomeKit.Scroll(listArea, out listContent, 6f, 8);
@@ -200,7 +216,7 @@ public class BuildScreen : MonoBehaviour
     public void ShowKind(int t) { if (t != tab) SetTab(t); }   // 案内（FeatureGuide）が種類を合わせる
     void SetTab(int t)
     {
-        tab = t; EquipSheets.Kind = t; focused = null; baseItem = null; frozen = null;
+        tab = t; EquipSheets.Kind = t; focused = null; baseItem = null; frozen = null; basePicked = false;
         BuildTop();
         Refresh();
     }
@@ -219,13 +235,11 @@ public class BuildScreen : MonoBehaviour
         if (tab == 0)
         {
             Image win = HomeKit.Box(compare, HomeKit.Window, "Window", true);
-            HomeKit.TL(win.rectTransform, 8f, 8f, 344f, 344f);
+            HomeKit.TL(win.rectTransform, 8f, 8f, WinS, WinS);
             float pad = BuildArt.Apply(win, "orbit_window", 1f, new Vector4(44f, 44f, 44f, 44f)) ? 24f : 4f;   // 金の角の額
             preview = WeaponPreview.Attach(win.rectTransform, pad);
             ringLayer = HomeKit.Rect(win.transform, "Rings");
             HomeKit.Fill(ringLayer, pad, pad, pad, pad);
-            TextMeshProUGUI lg = HomeKit.Text(win.transform, "<color=#E0B040>●</color> 基準　<color=#60C0F0>●</color> 候補　薄い輪＝長押し", 16f, HomeKit.Light, TextAlignmentOptions.TopLeft, "Legend");
-            HomeKit.TL(lg.rectTransform, pad + 4f, pad + 2f, 330f - pad, 24f);
         }
         else if (tab == 1)
         {
@@ -250,7 +264,9 @@ public class BuildScreen : MonoBehaviour
         if (baseItem != null && !HomeKinds.EquippedOf(baseItem)) baseItem = null;
         if (baseItem == null) baseItem = FirstEquipped();
         if (focused != null && (HomeKinds.EquippedOf(focused) || !StillOwned(focused))) { if (HomeKinds.EquippedOf(focused)) baseItem = focused; focused = null; }
-        if (eqCount != null) eqCount.text = CountText();
+        if (baseItem == null) basePicked = false;
+        Layout();
+        RefreshTabCounts();
         EquipSheets.BuildRow(sheetRow, 0, Close, out backButton, out sheetSegs);
         backButton.name = "CloseButton";
         if (slotMark != null) slotMark.SetActive(SlotLevels.AnyCanLevelUp((SlotLevels.Kind)tab));
@@ -275,11 +291,26 @@ public class BuildScreen : MonoBehaviour
         return o is InventoryItem w ? inv.WeaponInventory.Contains(w) : o is SkillInventoryItem s ? inv.SkillInventory.Contains(s) : o is AccessoryInventoryItem a && inv.AccessoryInventory.Contains(a);
     }
 
-    string CountText()
+    // ★ 2026-11-26 種類の札に数を入れる（「武器 3/4」「スキル 12/20」＝コスト「アクセサリ 2/3」）
+    void RefreshTabCounts()
     {
+        if (segs == null) return;
         InventoryManager inv = InventoryManager.Instance;
         int acc = 0; foreach (AccessoryInventoryItem a in inv.AccessoryInventory) if (a.isEquipped) acc++;
-        return $"武器 {inv.GetEquippedWeapons().Count}/{GameManager.WeaponEquipSlots}　コスト {HomeKinds.SkillCostUsed()}/{HomeKinds.SkillCostMax()}　アクセ {acc}/{(GameManager.Instance != null ? GameManager.Instance.maxAccessorySlots : 3)}";
+        string[] counts =
+        {
+            $"{inv.GetEquippedWeapons().Count}/{GameManager.WeaponEquipSlots}",
+            $"{HomeKinds.SkillCostUsed()}/{HomeKinds.SkillCostMax()}",
+            $"{acc}/{(GameManager.Instance != null ? GameManager.Instance.maxAccessorySlots : 3)}",
+        };
+        for (int i = 0; i < segs.Length && i < counts.Length; i++)
+        {
+            TextMeshProUGUI t = segs[i] != null ? segs[i].GetComponentInChildren<TextMeshProUGUI>(true) : null;
+            if (t == null) continue;
+            t.text = $"{TabNames[i]} <size=75%>{counts[i]}</size>";
+            t.enableAutoSizing = true; t.fontSizeMin = 18f; t.fontSizeMax = 30f;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+        }
     }
 
     object FirstEquipped()
@@ -318,6 +349,7 @@ public class BuildScreen : MonoBehaviour
         HomeKit.Frame f = HomeKit.Sheet(modal, "ビルド", 0.62f, () => { buildList = null; buildSheet = null; }, true, "BuildSheet");
         ScrollRect sc = HomeKit.Scroll(f.body, out buildList, 6f, 4);
         HomeKit.Fill((RectTransform)sc.transform);
+        HomeKit.FooterButton(f.footer, "全部外す", false, ClearAll).name = "ClearAllButton";   // ★ 2026-11-26 一覧の上の帯から移した（今の種類を全部外す）
         Button save = HomeKit.FooterButton(f.footer, "保存", true, OpenSaveSheet);
         save.name = "SaveButton";
         buildSheet = f;
@@ -485,11 +517,6 @@ public class BuildScreen : MonoBehaviour
             if (!BuildArt.Apply(e, "slot_empty", 1f, new Vector4(16f, 16f, 16f, 16f))) HomeKit.Outline(e.transform, HomeKit.Line, "Edge");
             TextMeshProUGUI t = HomeKit.Text(e.transform, "空き", 18f, HomeKit.Sub, TextAlignmentOptions.Center, "T"); HomeKit.Fill(t.rectTransform);
         }
-        if (tab == 1)
-        {
-            TextMeshProUGUI hint = HomeKit.Text(equipRow, $"コスト {HomeKinds.SkillCostUsed()}/{HomeKinds.SkillCostMax()}\nドラッグで並び替え", 17f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Hint", false, true);
-            HomeKit.Size(hint, 190f, SlotS);
-        }
     }
 
     // ─── 見比べ ───
@@ -530,13 +557,8 @@ public class BuildScreen : MonoBehaviour
     void CompareWeapon()
     {
         InventoryItem b = baseItem as InventoryItem, c = focused as InventoryItem;
-        RectTransform list = Table(compare, 362f, cmpT, cmpR, 8f);
-        Row3(list, "", b != null ? "基準：" + b.weaponData.weaponName : "基準：なし", c != null ? "候補：" + c.weaponData.weaponName : "候補：行を押す", 32f, true);
-        if (b == null && c == null)
-        {
-            HomeKit.Paragraph(list, "装備中の札を押すと基準、下の行を押すと候補。ここで差を見比べる", 22f, HomeKit.Sub);
-        }
-        else
+        RectTransform list = Table(compare, WinS + 18f, cmpT, cmpR, 8f);
+        Row3(list, "", b != null ? b.weaponData.weaponName : "—", c != null ? c.weaponData.weaponName : "—", 32f, true);
         {
             string F(InventoryItem w) => w == null ? "—" : HomeKinds.IsGuard(w) ? $"守 {HomeKinds.WeaponGuard(w):0}" : $"{HomeKinds.WeaponFirePower(w):0}";
             string D(float x, string unit = "", string fmt = "0") => b != null && c != null ? " " + HomeKit.Diff(x, unit, fmt) : "";
@@ -546,12 +568,6 @@ public class BuildScreen : MonoBehaviour
             Row3(list, "軌道", b != null ? $"{b.weaponData.defaultRadius:0.0}→{b.weaponData.altRadius:0.0}" : "—", c != null ? $"{c.weaponData.defaultRadius:0.0}→{c.weaponData.altRadius:0.0}" + D(c.weaponData.defaultRadius - (b != null ? b.weaponData.defaultRadius : 0f), "", "0.0") : "—");
             float cb = b != null ? b.weaponData.firingDuration + b.weaponData.postFireDuration : 0f, cc = c != null ? c.weaponData.firingDuration + c.weaponData.postFireDuration : 0f;
             Row3(list, "間隔", b != null ? $"{cb:0.0}秒" : "—", c != null ? $"{cc:0.0}秒" + D(cb - cc, "秒", "0.0") : "—");
-            string Cr(InventoryItem w) { if (w == null) return "—"; WeaponLevelData lv = w.weaponData.GetLevelData(w.level); return $"{lv.criticalRate * 100f:0}% ×{lv.criticalMultiplier:0.#}"; }
-            Row3(list, "会心", Cr(b), Cr(c));
-            string Ty(InventoryItem w) => w == null ? "—" : $"{HomeKinds.Element(w.weaponData.element).ch}・{HomeKinds.Role(w.weaponData.weaponType).ch}・{HomeKinds.Reach(w.weaponData.moveType).ch}";
-            Row3(list, "種類", Ty(b), Ty(c));
-            string Gm(InventoryItem w) { if (w == null) return "—"; List<string> g = new List<string>(); foreach (var x in HomeKinds.WeaponGems(w)) g.Add(string.IsNullOrEmpty(x.ch) ? "○" : x.ch); return g.Count > 0 ? string.Join(" ", g) : "なし"; }
-            Row3(list, "刻印", Gm(b), Gm(c));
         }
         if (ringLayer == null) return;
         HomeKit.Clear(ringLayer);
@@ -645,13 +661,12 @@ public class BuildScreen : MonoBehaviour
         // 右：まとめ・並び（固定）
         RectTransform fixedRow = HomeKit.HRow(chipRow, HomeKit.ChipH, 5f, TextAnchor.MiddleRight, 0, 0, "Fixed");
         fixedRow.anchorMin = new Vector2(1f, 0f); fixedRow.anchorMax = new Vector2(1f, 1f); fixedRow.pivot = new Vector2(1f, 0.5f);
-        fixedRow.offsetMin = new Vector2(-400f, 0f); fixedRow.offsetMax = Vector2.zero;
-        SkinChip(HomeKit.Chip(fixedRow, "全部外す", false, ClearAll, null, 20f), false);
-        SkinChip(HomeKit.Chip(fixedRow, "まとめ", groupSame, () => { groupSame = !groupSame; frozen = null; Refresh(); }, HomeKit.Gold, 20f), groupSame);
+        fixedRow.offsetMin = new Vector2(-170f, 0f); fixedRow.offsetMax = Vector2.zero;
+        // ★ 2026-11-26 帯は「絞り込み」と並びだけ。「まとめ」はいつもオン、「全部外す」は「ビルド ＞」の紙へ
         SkinChip(HomeKit.Chip(fixedRow, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; frozen = null; Refresh(); }, null, 20f), false);
         // 左：絞り込み（多いので横に送れる。前は全部を1行に詰めて札がつぶれていた）
         RectTransform scrollRt = HomeKit.Rect(chipRow, "Scroll");
-        HomeKit.Fill(scrollRt, 0f, 0f, 410f, 0f);
+        HomeKit.Fill(scrollRt, 0f, 0f, 180f, 0f);
         RectTransform row = HScroll(scrollRt, HomeKit.ChipH, 5f, "Row");
         // 「絞り込み」を押すと条件の紙が開く。選んだ条件は右に札で並び、押すと外れる（2026-11-15）
         HashSet<string> set = picks[tab];
@@ -742,8 +757,8 @@ public class BuildScreen : MonoBehaviour
             if (sec != section)
             {
                 section = sec;
-                if (sec == 0) HomeKit.Section(listContent, "装備中", $"{eq.Count}　押す＝選ぶ　もう一度＝詳細・外す", 40f);
-                else HomeKit.Section(listContent, "持ち物", $"{rest.Count}　押す＝候補　もう一度＝詳細・装備", 40f);
+                if (sec == 0) HomeKit.Section(listContent, "装備中", $"{eq.Count}", 40f);
+                else HomeKit.Section(listContent, "持ち物", $"{rest.Count}", 40f);
             }
             if (sec == 0) { AddRow(members, false, false); continue; }
             bool open = members.Count > 1 && expanded.Contains(GroupKey(members[0]));   // ★ 2026-11-14 まとめは何でも開ける（武器・スキル・アクセサリ）
@@ -762,7 +777,7 @@ public class BuildScreen : MonoBehaviour
         HomeRow.Info i = new HomeRow.Info
         {
             item = o, icon = HomeKinds.IconOf(o), rarity = HomeKinds.RarityOf(o), level = HomeKinds.LevelOf(o),
-            name = HomeKinds.NameOf(o), badges = child ? null : HomeKinds.BadgesOf(o), child = child,
+            name = HomeKinds.NameOf(o), child = child,   // ★ 2026-11-26 行は絵・名前・数字・差だけ（印・刻印の玉・回数・★鍵は詳細の紙で）
             count = members.Count, expanded = open,
             equipped = members.Exists(HomeKinds.EquippedOf),   // まとめの行は1つでも装備中なら
             selected = members.Contains(focused) || members.Contains(baseItem),
@@ -770,27 +785,21 @@ public class BuildScreen : MonoBehaviour
             appearIndex = appear,
             onLongPress = () => OpenDetail(o),
         };
-        // 印：装は1つでも装備中なら。★・鍵はまとめの時は数で
-        if (grouped) { int st = 0, lk = 0; foreach (object m in members) { if (HomeKinds.FavoriteOf(m)) st++; if (HomeKinds.LockedOf(m)) lk++; } i.mark = (st > 0 ? $"★{st}" : "") + (lk > 0 ? $"鍵{lk}" : ""); }
-        else i.mark = HomeKinds.Mark(o);
+        i.mark = i.equipped ? "装" : "";
         if (o is InventoryItem w)
         {
             bool guard = HomeKinds.IsGuard(w);
             float v = 0f; foreach (object m in members) v = Mathf.Max(v, ValueOf(m));
-            i.value = $"{v:0}"; i.valueLabel = guard ? "守り" : "火力"; i.valueNote = HomeKinds.WeaponHits(w.weaponData);
-            i.gems = grouped ? null : HomeKinds.WeaponGems(w);
-            if (grouped) i.note = LevelRange(members) + (open ? "　1本ずつ ↓" : "　押すと1本ずつ開く（刻印が違う）");
+            i.value = $"{v:0}"; i.valueLabel = guard ? "守り" : "火力";
+            if (grouped) i.note = LevelRange(members);
             if (baseItem is InventoryItem b && !members.Contains(b) && HomeKinds.IsGuard(b) == guard) i.diff = HomeKit.Diff(v - ValueOf(b));
             else if (members.Contains(baseItem)) i.diff = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>基準</color>";
         }
         else if (o is SkillInventoryItem s)
         {
             SkillLevelData lv = s.skillData.GetLevelData(s.level);
-            float p = HomeKinds.SkillPower(s.skillData, s.level);
-            string heal = HomeKinds.SkillHealText(lv);
             i.value = $"{SkillEngravings.CostOf(s)}"; i.valueLabel = "コスト";
-            i.valueNote = p > 0f ? $"火力 {p:0}" : heal != "" ? $"回復 {heal}" : "";
-            i.note = (grouped ? LevelRange(members) + "　" : "") + $"MP{lv.mpCost} CT{lv.cooldown:0.#}" + (grouped ? (open ? "　1つずつ ↓" : "　押すと1つずつ開く") : "");
+            if (grouped) i.note = LevelRange(members);
             if (!s.isEquipped) { int after = HomeKinds.SkillCostUsed() + SkillEngravings.CostOf(s), max = HomeKinds.SkillCostMax(); i.diff = $"<color=#{HomeKit.Hex(after > max ? HomeKit.Bad : HomeKit.Good)}>{after}/{max}</color>"; }
             else i.diff = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>{s.equipOrder}番</color>";
         }
@@ -798,7 +807,7 @@ public class BuildScreen : MonoBehaviour
         {
             var main = HomeKinds.AccessoryMain(a.accessoryData, a.level);
             i.value = main.value; i.valueLabel = main.label;
-            if (grouped) i.note = LevelRange(members) + (open ? "　1つずつ ↓" : "　押すと1つずつ開く");
+            if (grouped) i.note = LevelRange(members);
             if (baseItem is AccessoryInventoryItem b && !members.Contains(b))
             {
                 var bm = HomeKinds.AccessoryMain(b.accessoryData, b.level);
@@ -868,7 +877,7 @@ public class BuildScreen : MonoBehaviour
         if (HomeKinds.EquippedOf(o))
         {
             if (baseItem == o) { OpenDetail(o); return; }   // ★ 2026-11-13 もう一度＝詳細（紙の「外す」）
-            baseItem = o; focused = null;
+            baseItem = o; focused = null; basePicked = true;
         }
         else
         {
@@ -955,7 +964,7 @@ public class BuildScreen : MonoBehaviour
 
     void ClearAll()
     {
-        HomeKit.Confirm(modal, $"{TabNames[tab]}を全部外す？", "一から組み直す時に", "全部外す", () =>
+        HomeKit.Confirm(modal, $"{TabNames[tab]}を全部外す？", "", "全部外す", () =>
         {
             InventoryManager inv = InventoryManager.Instance;
             if (tab == 0) foreach (InventoryItem w in inv.WeaponInventory) w.isEquipped = false;
@@ -964,7 +973,7 @@ public class BuildScreen : MonoBehaviour
             inv.ApplyEquipmentToSlots();
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
             Sound.Play(Sound.UiUnequip, 0.8f);
-            baseItem = null; focused = null; frozen = null;
+            baseItem = null; focused = null; frozen = null; basePicked = false;
             Refresh();
         });
     }
