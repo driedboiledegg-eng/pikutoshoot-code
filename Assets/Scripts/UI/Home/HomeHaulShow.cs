@@ -45,7 +45,8 @@ public static class HomeHaulShow
 
         // 帯
         Image strip = HomeKit.Plate(menuRoot, Pix.Shape.Frame, UITheme.Gold, "HaulStrip");
-        UITheme.PlaceTopLeft(strip.rectTransform, 24f, StripY, 1032f, StripH);
+        HomeKit.Top(strip.rectTransform, StripY, StripH, 24f, 24f);   // ★ 2026-11-27 幅は画面に合わせる（細い画面ではみ出さない）
+        float stripW = menuRoot.rect.width > 100f ? menuRoot.rect.width - 48f : 1032f;
         CanvasGroup sg = strip.gameObject.AddComponent<CanvasGroup>();
         sg.blocksRaycasts = false; sg.interactable = false;
         UiFx.FadeIn(strip.gameObject, 0.2f);
@@ -67,7 +68,7 @@ public static class HomeHaulShow
         bool money = gold > 0 || medals > 0;
         float size = 124f, gap = 10f;
         float left = money ? 330f : 30f;
-        float room = 1032f - left - 24f - (items.Count > shown ? 96f : 0f);
+        float room = stripW - left - 24f - (items.Count > shown ? 96f : 0f);
         if (shown > 0 && shown * size + (shown - 1) * gap > room) size = Mathf.Floor((room - (shown - 1) * gap) / shown);
         List<RectTransform> icons = new List<RectTransform>();
         for (int i = 0; i < shown; i++)

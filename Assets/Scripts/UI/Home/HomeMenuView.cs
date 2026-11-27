@@ -77,7 +77,11 @@ public class HomeMenuView : MonoBehaviour
 
         // ① 魔王と、周りを回る今の武器（枠なし。星空の上に軌道の点）
         RectTransform hero = HomeKit.Rect(root, "Orbit");
-        UITheme.PlaceTopLeft(hero, 0f, 0f, 1080f, HeroH);
+        // ★ 2026-11-27 細い画面（iPhone など。キャンバスの幅が 1080 より狭い）でも真ん中に来るよう、上の真ん中に固定の大きさで置く
+        hero.anchorMin = hero.anchorMax = new Vector2(0.5f, 1f);
+        hero.pivot = new Vector2(0.5f, 1f);
+        hero.sizeDelta = new Vector2(1080f, HeroH);
+        hero.anchoredPosition = Vector2.zero;
         RectTransform rings = HomeKit.Rect(hero, "Rings");
         HomeKit.Fill(rings);
         DotRing(rings, 478f, SkillFx.A(UITheme.Line, 0.9f));
@@ -96,29 +100,29 @@ public class HomeMenuView : MonoBehaviour
 
         // ② 強さ：HP・MP・攻撃力
         RectTransform stats = HomeKit.Rect(root, "Stats");
-        UITheme.PlaceTopLeft(stats, 24f, StatsY, 1032f, 84f);
+        HomeKit.Top(stats, StatsY, 84f, 24f, 24f);   // 幅は画面に合わせる
         hpText = Stat(stats, 0, "HP", HomeKit.HpCol);
         mpText = Stat(stats, 1, "MP", HomeKit.MpCol);
         atkText = Stat(stats, 2, "攻撃力", HomeKit.Atk);
 
         // ③ 次に行く所と「出発」
         Image next = HomeKit.Plate(root, Pix.Shape.Frame, UITheme.Panel, "NextStage");
-        UITheme.PlaceTopLeft(next.rectTransform, 24f, NextY, 1032f, NextH);
+        HomeKit.Top(next.rectTransform, NextY, NextH, 24f, 24f);
         chapterText = HomeKit.Text(next.transform, "", 32f, UITheme.SubText, TextAlignmentOptions.Left, "Chapter", true);
-        UITheme.PlaceTopLeft(chapterText.rectTransform, 28f, 14f, 760f, 50f);
+        HomeKit.Top(chapterText.rectTransform, 14f, 50f, 28f, 240f);
         progressText = HomeKit.Text(next.transform, "", 34f, UITheme.Gold, TextAlignmentOptions.Right, "Progress", true);
-        UITheme.PlaceTopLeft(progressText.rectTransform, 1032f - 28f - 200f, 14f, 200f, 50f);
+        HomeKit.TR(progressText.rectTransform, 28f, 14f, 200f, 50f);
         Image line = HomeKit.Box(next.transform, UITheme.Line, "Line");
-        UITheme.PlaceTopLeft(line.rectTransform, 24f, 70f, 984f, 3f);
+        HomeKit.Top(line.rectTransform, 70f, 3f, 24f, 24f);
         stageText = HomeKit.Text(next.transform, "", 52f, UITheme.Text, TextAlignmentOptions.Left, "Stage", true);
-        UITheme.PlaceTopLeft(stageText.rectTransform, 28f, 82f, 976f, 84f);
+        HomeKit.Top(stageText.rectTransform, 82f, 84f, 28f, 28f);
         stageText.enableAutoSizing = true; stageText.fontSizeMin = 30f; stageText.fontSizeMax = 52f;
 
         MapButton = HomeKit.Button(next.transform, "出発", HomeKit.Btn.Primary, Depart, 64f, "MapButton");
-        UITheme.PlaceTopLeft((RectTransform)MapButton.transform, 24f, 180f, 748f, 136f);
+        HomeKit.Top((RectTransform)MapButton.transform, 180f, 136f, 24f, 260f);
         mapMark = Mark(MapButton.transform);
         OpenMapButton = HomeKit.Button(next.transform, "マップ", HomeKit.Btn.Normal, OpenMap, 40f, "OpenMapButton");
-        UITheme.PlaceTopLeft((RectTransform)OpenMapButton.transform, 788f, 180f, 220f, 136f);
+        HomeKit.TR((RectTransform)OpenMapButton.transform, 24f, 180f, 220f, 136f);
 
         // ④ 装備・店・図鑑（同じ大きさ）
         EquipButton = Small(root, 0, "装備", "nav_strengthen", OpenEquip, "EquipButton");
