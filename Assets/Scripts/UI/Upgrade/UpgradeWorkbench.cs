@@ -408,10 +408,9 @@ public class UpgradeWorkbench : MonoBehaviour
         bool ready = plan.CanUpgrade;
         arrow.color = ready ? UITheme.Gold : UITheme.Dim;
         upgradeButton.interactable = ready;
-        int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
         goldText.text = $"{plan.gold:N0} G";
         goldText.color = plan.enoughGold ? UITheme.Gold : UITheme.Danger;
-        status.text = plan.ChosenLine + (plan.enoughGold ? "" : $"　ゴールドが足りません（所持 {gold:N0}）");
+        status.text = plan.ChosenLine;   // ★ 2026-11-27 「ゴールドが足りません」の字は消した（値段が赤くなる）
         status.color = plan.enoughShards && plan.enoughGold && plan.hasRequiredCopy ? UITheme.SubText : UITheme.Danger;
     }
 

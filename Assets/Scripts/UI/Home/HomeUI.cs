@@ -49,6 +49,9 @@ public static class HomeUI
     {
         get
         {
+            // ★ 2026-11-27 縦の道があれば、その「今ここ」の札
+            RectTransform routeRow = StageRouteView.CurrentRow;
+            if (routeRow != null) return routeRow;
             // 名前や絵のあるカード（地図の上の点は除く）。解放済みで未クリアの最初
             StageCardUI fallback = null;
             foreach (StageCardUI c in Object.FindObjectsOfType<StageCardUI>())

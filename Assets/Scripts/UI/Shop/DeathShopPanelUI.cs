@@ -678,14 +678,7 @@ public class DeathShopPanelUI : MonoBehaviour
             priceTextUI.textWrappingMode = TextWrappingModes.NoWrap;
             StretchIn(priceTextUI.rectTransform);
 
-            // ★ 2026-11-26 買えない理由だけ、値段の下に（「タップで購入」は消した）
-            if (!canAfford)
-            {
-                TextMeshProUGUI caption = CreateText(cardRect, "メダルが足りない", 25f,
-                    priceShortColor, TextAlignmentOptions.Center);
-                caption.textWrappingMode = TextWrappingModes.NoWrap;
-                PlaceRight(caption.rectTransform, buyWidth + 20f, -56f, 34f);
-            }
+            // ★ 2026-11-27 「メダルが足りない」の字は消した（値段の色と、暗いボタンで分かる）
 
             if (canBuy)
             {

@@ -224,6 +224,7 @@ public class StageSelectManager : MonoBehaviour
             selectedStage = stage;
             PanMapTo(stage, animate: false);
             ApplySelectionVisual(stage);
+            if (route != null) route.Focus(stage);
             if (isActiveAndEnabled)
             {
                 if (stripCenterCoroutine != null) StopCoroutine(stripCenterCoroutine);
@@ -290,6 +291,42 @@ public class StageSelectManager : MonoBehaviour
             StartCoroutine(PlayPendingStageEffects(continent));
 
         hasShownContinent = true;
+
+        UseRoute(continent, initialStage);
+    }
+
+    // ★ 2026-11-27 大陸の絵と横の依頼書は見せず、縦の道（StageRouteView）で選ぶ。
+    //   古い地図と並びは消さずに見えなくするだけ（演出の待ち・案内がそこを見ているため）
+    StageRouteView route;
+    void UseRoute(ContinentData continent, StageData focus)
+    {
+        if (continentMapImage == null) return;
+        Mute(continentMapImage.gameObject);
+        ScrollRect strip = stageListContent != null ? stageListContent.GetComponentInParent<ScrollRect>(true) : null;
+        if (strip != null) Mute(strip.gameObject);
+        RectTransform panel = continentMapImage.transform.parent as RectTransform;
+        if (panel == null) return;
+        route = StageRouteView.Show(this, panel, continent, focus, 218f);
+        if (stageDetailPanel != null && stageDetailPanel.activeSelf)
+        {
+            if (detailDim != null) detailDim.transform.SetAsLastSibling();
+            stageDetailPanel.transform.SetAsLastSibling();
+        }
+    }
+
+    static void Mute(GameObject go)
+    {
+        CanvasGroup g = go.GetComponent<CanvasGroup>();
+        if (g == null) g = go.AddComponent<CanvasGroup>();
+        g.alpha = 0f; g.blocksRaycasts = false; g.interactable = false;
+    }
+
+    // 道の札を押した：詳細を開く
+    public void OpenFromRoute(StageData stage)
+    {
+        if (EffectsPlaying || stage == null || !StageProgress.IsUnlocked(stage)) return;
+        selectedStage = stage;
+        ShowStageDetail(stage);
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -340,12 +377,14 @@ public class StageSelectManager : MonoBehaviour
         {
             if (cardUIByStage.TryGetValue(stage, out StageCardUI card) && card != null) card.PlayClearEffect();
             if (markerUIByStage.TryGetValue(stage, out StageCardUI marker) && marker != null) marker.PlayClearEffect();
+            if (route != null) route.PlayClear(stage);
             yield return new WaitForSeconds(0.9f);
         }
         foreach (StageData stage in unlocked)
         {
             if (cardUIByStage.TryGetValue(stage, out StageCardUI card) && card != null) card.PlayUnlockEffect();
             if (markerUIByStage.TryGetValue(stage, out StageCardUI marker) && marker != null) marker.PlayUnlockEffect();
+            if (route != null) route.PlayUnlock(stage);
             yield return new WaitForSeconds(0.8f);
         }
         yield return new WaitForSeconds(0.4f);   // 最後の演出が落ち着くまで
@@ -790,7 +829,7 @@ public class StageSelectManager : MonoBehaviour
         return img;
     }
 
-    static bool IsBossStage(StageData stage)
+    public static bool IsBossStage(StageData stage)
     {
         if (stage == null || stage.waves == null) return false;
         foreach (WaveData w in stage.waves)
@@ -1134,10 +1173,7 @@ public class StageSelectManager : MonoBehaviour
         selectedStage = stage;
         PanMapTo(stage, animate: true);
         ApplySelectionVisual(stage);
-        if (stageDetailPanel == null) return;
-        StageDetailView view = StageDetailView.Attach(stageDetailPanel, this);
-        if (view != null) view.Show(stage);
-        StartCoroutine(FlipOpen(card));
+        ShowStageDetail(stage);   // ★ 2026-11-27 裏返す演出はやめた
     }
 
     bool flipping;
@@ -1326,16 +1362,16 @@ public class StageSelectManager : MonoBehaviour
     // ステージ詳細を表示
     void ShowStageDetail(StageData stage)
     {
-        // ★ 依頼書の紙があれば、そこから裏返して開く
-        if (!flipping && cardUIByStage.TryGetValue(stage, out StageCardUI fromCard) && fromCard != null)
-        {
-            StageDetailView v = StageDetailView.Attach(stageDetailPanel, this);
-            if (v != null) v.Show(stage);
-            StartCoroutine(FlipOpen(fromCard));
-            return;
-        }
-        if (stageDetailPanel != null) stageDetailPanel.transform.SetAsLastSibling();
+        // ★ 2026-11-27 依頼書を裏返す演出はやめた（道の札から、暗い幕の上へ下からすっと出す）
         if (stageDetailPanel == null) return;
+        RectTransform detail = (RectTransform)stageDetailPanel.transform;
+        bool wasOpen = stageDetailPanel.activeSelf;
+        EnsureDim((RectTransform)detail.parent);
+        detailDim.color = HomeKit.Dim;
+        detailDim.gameObject.SetActive(true);
+        detailDim.transform.SetAsLastSibling();
+        detail.SetAsLastSibling();
+        if (!wasOpen) UiFx.SlideIn(detail, new Vector2(0f, -90f), 0.2f);
 
         // ★ 中身づくりは StageDetailView に任せる。
         //   敵の名前が並ぶだけだったのを、絵・説明・出現する敵・

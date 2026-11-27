@@ -745,7 +745,7 @@ public class BuildScreen : MonoBehaviour
         fixedRow.anchorMin = new Vector2(1f, 0f); fixedRow.anchorMax = new Vector2(1f, 1f); fixedRow.pivot = new Vector2(1f, 0.5f);
         fixedRow.offsetMin = new Vector2(-170f, 0f); fixedRow.offsetMax = Vector2.zero;
         // ★ 2026-11-26 帯は「絞り込み」と並びだけ。「まとめ」はいつもオン、「全部外す」は「ビルド ＞」の紙へ
-        SkinChip(HomeKit.Chip(fixedRow, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; frozen = null; Refresh(); }, null, 20f), false);
+        SkinChip(HomeKit.Chip(fixedRow, SortNames[sortMode] + " ▼", false, () => { sortMode = (sortMode + 1) % SortNames.Length; frozen = null; Refresh(); }, null, 20f), false);
         // 左：絞り込み（多いので横に送れる。前は全部を1行に詰めて札がつぶれていた）
         RectTransform scrollRt = HomeKit.Rect(chipRow, "Scroll");
         HomeKit.Fill(scrollRt, 0f, 0f, 180f, 0f);
