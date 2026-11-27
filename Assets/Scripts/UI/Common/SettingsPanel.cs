@@ -6,8 +6,10 @@ using TMPro;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 設定画面（ホームの上の帯の「設定」ボタンから開く。コードで組み立て）
 //
-//   BGM の音量／効果音の音量／フレームレート（30・60）／画面の揺れ・振動・長押しの攻撃範囲の表示（オン・オフ）
-//   一番下に「データを削除」：確認してから、セーブデータを消してタイトルからやり直す（GameDataReset）
+//   2026-11-26 作り直し：上の段で 3 枚を切り替える（遊び／読み物／データ）。戦闘のポーズからも開く
+//   遊び：BGM・効果音の音量／フレームレート（30・60）／画面の揺れ・振動・長押しの攻撃範囲／感度／自動スキルの印／人間視点
+//   読み物：遊び方・クレジット・利用規約・プライバシー
+//   データ：「データを削除」（確認してから、セーブデータを消してタイトルからやり直す。GameDataReset）・版の番号
 // 変えた値はその場で反映・保存する（GameSettings）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SettingsPanel : MonoBehaviour
@@ -15,28 +17,24 @@ public class SettingsPanel : MonoBehaviour
     static class Text
     {
         public const string Title = "設定";
-        public const string Close = "閉じる";
+        public const string Close = "戻る";
+        public static readonly string[] Tabs = { "遊び", "読み物", "データ" };
         public const string Bgm = "BGM";
         public const string Se = "効果音";
         public const string FrameRate = "フレームレート";
-        public const string FrameRateNote = "60 の方がなめらか。30 は電池が長もちする";
         public const string ScreenShake = "画面の揺れ";
         public const string Vibration = "振動";
         public const string ReleaseGuide = "長押しの攻撃範囲";
         public const string DragSensitivity = "ドラッグの感度";
-        public const string AutoDecompose = "自動分解";
-        public const string AutoDecomposeOpen = "条件を決める";
         public const string AutoSkillIcon = "自動スキルの印";
         public const string On = "オン";
         public const string Off = "オフ";
         public const string HumanView = "人間視点";
-        public const string HumanViewNote = "エンディングを見ると切り替えられる";
         public const string HowToPlay = "遊び方";
         public const string Credits = "クレジット";
         public const string Terms = "利用規約";
         public const string Privacy = "プライバシー";
         public const string DeleteData = "データを削除";
-        public const string DeleteNote = "すべての進行を消して、最初から遊ぶ";
         public const string ConfirmTitle = "データを削除しますか？";
         public const string ConfirmBody = "持ち物・お金・ステージの進行・図鑑・物語の進行が\nすべて消えて、タイトルに戻ります。\n元に戻せません。";
         public const string ConfirmYes = "削除する";
@@ -49,9 +47,8 @@ public class SettingsPanel : MonoBehaviour
     const int TutorialOrderBoost = 110;
     public static int OrderBoost => instance != null && instance.boosted ? TutorialOrderBoost : 0;
     bool boosted;
-    const float SkipRowHeight = 130f;      // 「チュートリアルをスキップ」の段（0章を終えていない間だけ）
     const float PanelWidth = 880f;
-    const float PanelHeight = 1780f;   // 2026-10-25：ドラッグの感度・スキル一覧の送り方・使ったスキルの置き場所を足した。2026-11-03：人間視点と読み物の段を足した
+    const float PanelHeight = 1420f;   // 2026-11-26：枚に分けたので低くした（遊びの 9 行が入る高さ）。前は 1780
     const float RowHeight = 128f;
     const float SePreviewInterval = 0.15f;
 
@@ -100,48 +97,48 @@ public class SettingsPanel : MonoBehaviour
         RectTransform pr = panel.rectTransform;
         pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0.5f);
         pr.pivot = new Vector2(0.5f, 0.5f);
-        pr.sizeDelta = new Vector2(PanelWidth, PanelHeight + (canSkip ? SkipRowHeight : 0f));
+        pr.sizeDelta = new Vector2(PanelWidth, PanelHeight);
 
-        // ★ 2026-10-25：見出しは赤い帯（Kit/ribbon_heading）、閉じるは×の印（Kit/close）。絵が無ければ以前の文字
-        Sprite ribbon = UIArt.Get("Kit/ribbon_heading");
-        if (ribbon != null)
+        // ★ 2026-11-26 作り直し：上の段は「戻る」と枚（遊び／読み物／データ）。下は選んだ枚の中身だけ
+        Button back = NewButton(pr, Text.Close, UITheme.PanelRaised, 30f, Close);
+        UITheme.PlaceTopLeft((RectTransform)back.transform, 48f, 36f, BackWidth, 84f);
+        float tabW = (PanelWidth - 96f - BackWidth - TabGap * Text.Tabs.Length) / Text.Tabs.Length;
+        tabButtons = new Button[Text.Tabs.Length];
+        for (int i = 0; i < Text.Tabs.Length; i++)
         {
-            Image band = UITheme.NewPanel(pr, Color.white, "TitleRibbon");
-            band.sprite = ribbon;
-            band.type = Image.Type.Sliced;
-            band.pixelsPerUnitMultiplier = ribbon.rect.height / 110f;
-            RectTransform rr = band.rectTransform;
-            rr.anchorMin = rr.anchorMax = new Vector2(0.5f, 1f);
-            rr.pivot = new Vector2(0.5f, 0.5f);
-            rr.anchoredPosition = new Vector2(0f, -70f);
-            rr.sizeDelta = new Vector2(480f, 110f);
-            TextMeshProUGUI t = UITheme.NewText(rr, Text.Title, 44f, UITheme.LightText, TextAlignmentOptions.Center, "Title");
-            UITheme.Stretch(t.rectTransform, 70f, 14f, 70f, 26f);
-        }
-        else
-        {
-            TextMeshProUGUI title = UITheme.NewText(pr, Text.Title, 48f, UITheme.Text, TextAlignmentOptions.Left, "Title");
-            UITheme.PlaceTopLeft(title.rectTransform, 48f, 40f, 400f, 70f);
+            int index = i;
+            tabButtons[i] = NewButton(pr, Text.Tabs[i], UITheme.PanelRaised, 30f, () => ShowTab(index));
+            UITheme.PlaceTopLeft((RectTransform)tabButtons[i].transform, 48f + BackWidth + TabGap + i * (tabW + TabGap), 36f, tabW, 84f);
         }
 
-        Sprite x = UIArt.Get("Kit/close");
-        if (x != null)
-        {
-            Image xi = UITheme.NewPanel(pr, Color.white, "CloseButton", true);
-            xi.sprite = x;
-            xi.type = Image.Type.Simple;
-            xi.preserveAspect = true;
-            Button xb = xi.gameObject.AddComponent<Button>();
-            xb.onClick.AddListener(Close);
-            UITheme.PlaceTopRight(xi.rectTransform, 28f, 28f, 96f, 96f);
-        }
-        else
-        {
-            Button close = NewButton(pr, Text.Close, UITheme.PanelRaised, 30f, Close);
-            UITheme.PlaceTopRight((RectTransform)close.transform, 36f, 36f, 180f, 80f);
-        }
+        body = UITheme.NewRect("Body", pr);
+        UITheme.Stretch(body, 0f, 0f, 0f, 150f);
+        ShowTab(0);
+    }
 
-        float y = 160f;
+    const float BackWidth = 170f, TabGap = 10f;
+    Button[] tabButtons;
+    RectTransform body;
+    int tab;
+
+    void ShowTab(int index)
+    {
+        tab = index;
+        for (int i = 0; i < tabButtons.Length; i++) SetSelected(tabButtons[i], i == tab);
+        foreach (Transform t in body) Destroy(t.gameObject);
+        toggles.Clear(); choiceRows.Clear();
+        frameRateButtons = null; autoIconButtons = null;
+        shakeOnButton = shakeOffButton = vibrationOnButton = vibrationOffButton = guideOnButton = guideOffButton = null;
+        if (tab == 0) BuildPlay(body);
+        else if (tab == 1) BuildReading(body);
+        else BuildData(body);
+        RefreshChoices();
+    }
+
+    // 遊び：音・フレームレート・揺れ・振動・攻撃範囲・感度・自動スキルの印・人間視点（エンディングの後だけ）
+    void BuildPlay(RectTransform pr)
+    {
+        float y = 10f;
         AddSliderRow(pr, Text.Bgm, y, GameSettings.BgmVolume, v => GameSettings.BgmVolume = v);
         y += RowHeight;
         AddSliderRow(pr, Text.Se, y, GameSettings.SeVolume, v =>
@@ -151,7 +148,7 @@ public class SettingsPanel : MonoBehaviour
         });
         y += RowHeight;
         AddFrameRateRow(pr, y);
-        y += RowHeight + 50f;
+        y += RowHeight;
         AddOnOffRow(pr, Text.ScreenShake, y, v => GameSettings.ScreenShake = v, out shakeOnButton, out shakeOffButton);
         y += RowHeight;
         AddOnOffRow(pr, Text.Vibration, y, v =>
@@ -164,83 +161,58 @@ public class SettingsPanel : MonoBehaviour
         y += RowHeight;
         AddSliderRow(pr, Text.DragSensitivity, y, GameSettings.DragSensitivity, v => GameSettings.DragSensitivity = v);
         y += RowHeight;
-        // ★ 2026-11-15：「スキル一覧を外まで送る」「使ったスキル（置き場所）」の行は消した（今の戦闘画面では使わない）
         AddChoiceRow(pr, Text.AutoSkillIcon, y, GameSettings.AutoSkillIconNames, () => GameSettings.AutoSkillIcon,
             v => GameSettings.AutoSkillIcon = v, out autoIconButtons);
-
-        y += RowHeight;
-        // ★ 2026-11-03：人間視点モード（エンディングを見るまでは押せない。見え方の切り替えはまだ無く、スイッチだけ）
-        AddOnOffRow(pr, Text.HumanView, y, v => GameSettings.HumanView = v, out Button _, out Button _);
-        if (!StoryProgress.EndingSeen)
-        {
-            TextMeshProUGUI hv = UITheme.NewText(pr, Text.HumanViewNote, 22f, UITheme.SubText, TextAlignmentOptions.Left, "HumanViewNote");
-            UITheme.PlaceTopLeft(hv.rectTransform, 48f, y + 60f, 420f, 40f);
-            foreach (Transform t in pr) if (t.name.StartsWith(Text.HumanView) && t.name != "HumanViewNote") { Button tb = t.GetComponent<Button>(); if (tb != null) tb.interactable = false; }
-        }
-
-        // ★ 2026-11-15：自動分解の設定を開く（強化の分解からも同じ画面が開く）
-        y += RowHeight;
-        TextMeshProUGUI ad = UITheme.NewText(pr, Text.AutoDecompose, 34f, UITheme.Text, TextAlignmentOptions.Left, "AutoDecompose");
-        UITheme.PlaceTopLeft(ad.rectTransform, 48f, y, 300f, 80f);
-        Button adb = NewButton(pr, Text.AutoDecomposeOpen, UITheme.PanelRaised, 26f, () => AutoDecomposePanel.Open(transform));
-        UITheme.PlaceTopRight((RectTransform)adb.transform, 48f, y, 300f, 80f);
-
-        // ★ 2026-11-18：チュートリアルをスキップ（0章を終えていない間だけ。押すと確認が出る）
-        if (canSkip)
+        // 人間視点：エンディングを見た後だけ出す（見え方の切り替えはまだ無く、スイッチだけ）
+        if (StoryProgress.EndingSeen)
         {
             y += RowHeight;
-            Button skip = NewButton(pr, TutorialSkip.ButtonLabel, UITheme.PanelRaised, 32f, TutorialSkip.Confirm);
-            UITheme.PlaceTopStretch((RectTransform)skip.transform, 48f, y, 90f);
+            AddOnOffRow(pr, Text.HumanView, y, v => GameSettings.HumanView = v, out Button _, out Button _);
         }
+    }
 
-        // 一番下：データを削除
-        Image line = UITheme.NewPanel(pr, UITheme.Line, "Line");
-        line.sprite = null;
-        RectTransform lr = line.rectTransform;
-        lr.anchorMin = new Vector2(0f, 0f);
-        lr.anchorMax = new Vector2(1f, 0f);
-        lr.pivot = new Vector2(0.5f, 0f);
-        lr.offsetMin = new Vector2(48f, 0f);
-        lr.offsetMax = new Vector2(-48f, 0f);
-        lr.anchoredPosition = new Vector2(0f, 320f);
-        lr.sizeDelta = new Vector2(lr.sizeDelta.x, 3f);
-
-        // ★ 2026-11-03：読み物の段（遊び方・クレジット・利用規約・プライバシー。中身は InfoTexts。今は枠だけ）
-        //   デバッグ（確認用）もこの段。エディタと Development Build の時だけ。【リリースの時に消す】
-        var links = new System.Collections.Generic.List<(string label, UnityAction open)>
+    // 読み物：遊び方・クレジット・利用規約・プライバシー（中身は InfoTexts）
+    void BuildReading(RectTransform pr)
+    {
+        var links = new (string label, UnityAction open)[]
         {
             (Text.HowToPlay, () => InfoPanel.Open(InfoTexts.HowToPlayTitle, InfoTexts.HowToPlay)),
             (Text.Credits, () => InfoPanel.Open(InfoTexts.CreditsTitle, InfoTexts.Credits)),
             (Text.Terms, () => InfoPanel.Open(InfoTexts.TermsTitle, InfoTexts.Terms)),
             (Text.Privacy, () => InfoPanel.Open(InfoTexts.PrivacyTitle, InfoTexts.Privacy)),
         };
-        if (DebugPanel.Enabled) links.Add(("デバッグ", DebugPanel.Open));
-        float gap = 12f, lw = (PanelWidth - 96f - gap * (links.Count - 1)) / links.Count;
-        for (int i = 0; i < links.Count; i++)
+        for (int i = 0; i < links.Length; i++)
         {
-            Button b = NewButton(pr, links[i].label, links[i].label == "デバッグ" ? UITheme.PanelSunken : UITheme.PanelRaised, 24f, links[i].open);
-            RectTransform br = (RectTransform)b.transform;
-            br.anchorMin = br.anchorMax = new Vector2(0f, 0f);
-            br.pivot = new Vector2(0f, 0f);
-            br.anchoredPosition = new Vector2(48f + i * (lw + gap), 220f);
-            br.sizeDelta = new Vector2(lw, 80f);
+            Button b = NewButton(pr, links[i].label, UITheme.PanelRaised, 34f, links[i].open);
+            UITheme.PlaceTopStretch((RectTransform)b.transform, 48f, 10f + i * 124f, 104f);
+        }
+    }
+
+    // データ：チュートリアルをスキップ（0 章の間だけ）・データを削除・版の番号。デバッグはエディタと Development Build の時だけ【リリースの時に消す】
+    void BuildData(RectTransform pr)
+    {
+        float y = 10f;
+        if (TutorialSkip.Available)
+        {
+            Button skip = NewButton(pr, TutorialSkip.ButtonLabel, UITheme.PanelRaised, 32f, TutorialSkip.Confirm);
+            UITheme.PlaceTopStretch((RectTransform)skip.transform, 48f, y, 104f);
+            y += 124f;
+        }
+        Button delete = NewButton(pr, Text.DeleteData, UITheme.Danger, 34f, ShowConfirm);
+        UITheme.PlaceTopStretch((RectTransform)delete.transform, 48f, y, 104f);
+        y += 124f;
+        if (DebugPanel.Enabled)
+        {
+            Button debug = NewButton(pr, "デバッグ", UITheme.PanelSunken, 30f, DebugPanel.Open);
+            UITheme.PlaceTopStretch((RectTransform)debug.transform, 48f, y, 104f);
         }
 
-        TextMeshProUGUI note = UITheme.NewText(pr, Text.DeleteNote, 24f, UITheme.SubText, TextAlignmentOptions.Center, "DeleteNote");
-        UITheme.PlaceBottomStretch(note.rectTransform, 48f, 150f, 50f);
-
-        Button delete = NewButton(pr, Text.DeleteData, UITheme.Danger, 34f, ShowConfirm);
-        UITheme.PlaceBottomStretch((RectTransform)delete.transform, 120f, 50f, 90f);
-
-        // 版の番号（右下の隅）
-        TextMeshProUGUI ver = UITheme.NewText(pr, InfoTexts.Version, 20f, UITheme.SubText, TextAlignmentOptions.Right, "Version");
+        TextMeshProUGUI ver = UITheme.NewText(pr, InfoTexts.Version, 24f, UITheme.SubText, TextAlignmentOptions.Right, "Version");
         RectTransform vr = ver.rectTransform;
         vr.anchorMin = vr.anchorMax = new Vector2(1f, 0f);
         vr.pivot = new Vector2(1f, 0f);
-        vr.anchoredPosition = new Vector2(-24f, 10f);
-        vr.sizeDelta = new Vector2(300f, 36f);
-
-        RefreshChoices();
+        vr.anchoredPosition = new Vector2(-48f, 30f);
+        vr.sizeDelta = new Vector2(400f, 40f);
     }
 
     void AddSliderRow(RectTransform parent, string label, float y, float value, UnityAction<float> onChanged)
@@ -280,9 +252,6 @@ public class SettingsPanel : MonoBehaviour
             UITheme.PlaceTopRight((RectTransform)b.transform, 48f + (choices.Length - 1 - i) * 170f, y, 150f, 80f);
             frameRateButtons[i] = b;
         }
-
-        TextMeshProUGUI note = UITheme.NewText(parent, Text.FrameRateNote, 22f, UITheme.SubText, TextAlignmentOptions.Left, "FrameRateNote");
-        UITheme.PlaceTopLeft(note.rectTransform, 48f, y + 92f, PanelWidth - 96f, 40f);
     }
 
     // ★ 2026-10-26：いくつかから1つを選ぶ行（自動スキルの印：全部／まとめる／隠す）
@@ -367,7 +336,7 @@ public class SettingsPanel : MonoBehaviour
             t.state.color = on ? UITheme.Text : UITheme.SubText;
         }
         int[] choices = GameSettings.FrameRateChoices;
-        for (int i = 0; i < frameRateButtons.Length; i++)
+        for (int i = 0; frameRateButtons != null && i < frameRateButtons.Length; i++)
             SetSelected(frameRateButtons[i], GameSettings.FrameRate == choices[i]);
         SetSelected(shakeOnButton, GameSettings.ScreenShake);
         SetSelected(shakeOffButton, !GameSettings.ScreenShake);

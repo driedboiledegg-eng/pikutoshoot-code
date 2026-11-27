@@ -33,25 +33,19 @@ public class BattleControls : MonoBehaviour
         root.gameObject.AddComponent<BattleControls>();
     }
 
-    // ポーズ画面の真ん中に「自動」と「速さ」のボタンを置く（何度呼んでも1回だけ作る）
+    // ★ 2026-11-26：ポーズ画面の真ん中は「設定」だけ（「自動」「速さ」は戦闘の画面の小さなボタンだけにした）。何度呼んでも1回だけ作る
     public static void AddToPausePanel(GameObject panel)
     {
-        if (panel == null) return;
-        if (panel.transform.Find("BattleOptions") == null)
-        {
-            RectTransform row = UITheme.NewRect("BattleOptions", panel.transform);
-            row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
-            row.pivot = new Vector2(0.5f, 0.5f);
-            row.sizeDelta = new Vector2(ButtonGapX + ButtonW, ButtonH);
-            row.anchoredPosition = new Vector2(0f, 40f);
-            autoBack = NewButton(row, -ButtonGapX * 0.5f, "AutoButton", out autoLabel, () =>
-            {
-                GameSettings.AutoBattle = !GameSettings.AutoBattle;
-                Refresh();
-            });
-            speedBack = NewButton(row, ButtonGapX * 0.5f, "SpeedButton", out speedLabel, NextSpeed);
-        }
-        Refresh();
+        if (panel == null || panel.transform.Find("PauseSettingsRow") != null) return;
+        RectTransform row = UITheme.NewRect("PauseSettingsRow", panel.transform);
+        row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
+        row.pivot = new Vector2(0.5f, 0.5f);
+        row.sizeDelta = new Vector2(ButtonGapX + ButtonW, ButtonH);
+        row.anchoredPosition = new Vector2(0f, 40f);
+        Image back = NewButton(row, 0f, "SettingsButton", out TextMeshProUGUI label, SettingsPanel.Open);
+        back.rectTransform.sizeDelta = new Vector2(ButtonGapX + ButtonW, ButtonH);
+        label.text = "設定";
+        label.color = UITheme.Text;
     }
 
     // ★ 2026-11-18：0章のポーズ画面の真ん中に「チュートリアルをスキップ」を置く（スキップできる間だけ。何度呼んでも1回だけ作る）
