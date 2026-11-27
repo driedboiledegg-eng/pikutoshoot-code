@@ -23,7 +23,6 @@ public class BuildScreen : MonoBehaviour
     EquipmentPanelUI owner;
     bool built;
     float cmpT = 8f, cmpR = 8f;
-    const float StripH = 86f;   // ビルドの札の段
     const float SlotS = 150f;   // 装備中の枠（★ 2026-11-13 120→150）
     const float EqH = 36f + SlotS;
 
@@ -46,10 +45,15 @@ public class BuildScreen : MonoBehaviour
     }   // 見比べの表の上・右の余白（板の絵があれば縁の分広く）
     int tab;                 // 0 武器 1 スキル 2 アクセサリ
     HomeKit.Frame frame;
-    RectTransform segRow, buildRow, equipRow, compare, chipRow, listContent, modal;
-    Button[] segs;
-    Button saveButton, clearButton, retryButton, strengthenButton;
-    public Button StrengthenButton => strengthenButton;
+    RectTransform sheetRow, segRow, buildList, equipRow, compare, chipRow, listContent, modal;
+    Button[] segs, sheetSegs;
+    Button retryButton, backButton, buildButton, slotButton;
+    GameObject slotMark;
+    TextMeshProUGUI eqCount;
+    HomeKit.Frame buildSheet;
+    // ★ 2026-11-26 装備の 3 枚（EquipSheets）：1 段目の「鍛える」（案内が指す）・「枠」（枠のレベルアップ）
+    public Button StrengthenButton => sheetSegs != null && sheetSegs.Length > 1 ? sheetSegs[1] : null;
+    public RectTransform SlotButton => slotButton != null ? (RectTransform)slotButton.transform : null;
     object focused, baseItem;
     // 絞り込み（2026-11-15）：強化の画面と同じ、条件をいくつも選ぶ紙（ItemSortBar.OpenSheet）。種類ごとに覚える
     readonly HashSet<string>[] picks = { new HashSet<string>(), new HashSet<string>(), new HashSet<string>() };
@@ -67,7 +71,7 @@ public class BuildScreen : MonoBehaviour
     static readonly string[] SortNames = { "火力順", "入手順", "レア度順" };
 
     public Button SkillTabButton => segs != null && segs.Length > 1 ? segs[1] : null;
-    public Button CloseButton => frame != null ? frame.close : null;
+    public Button CloseButton => backButton;   // ★ 2026-11-26 ×と閉じるをやめて「戻る」1 つ
     public bool IsPicked(object o) => o != null && (baseItem == o || focused == o);   // 行を1回押して選んである
     // ★ 2026-11-05 付け外しの直後は行の並びを変えない（装備した物が瞬時に「装備中」へ飛んで見づらかった）。
     //   開く・タブ・絞り込み・並び替え・まとめ・全部外す で並べ直す（frozen を捨てる）
@@ -84,8 +88,8 @@ public class BuildScreen : MonoBehaviour
         owner.equipmentPanel.SetActive(true);
         if (!s.built) s.Build();
         if (s.retryButton != null) s.retryButton.gameObject.SetActive(false);   // 「もう一度」は負けた画面から来た時だけ（ShowRetry）
-        if (s.strengthenButton != null) s.strengthenButton.gameObject.SetActive(FeatureUnlock.IsOpen(FeatureUnlock.Feature.Strengthen));
-        s.tab = 0; s.focused = null; s.baseItem = null; s.frozen = null;
+        s.SetFooter(false);
+        s.tab = Mathf.Clamp(EquipSheets.Kind, 0, 2); s.focused = null; s.baseItem = null; s.frozen = null;
         s.BuildTop();
         s.Refresh();
     }
@@ -106,44 +110,42 @@ public class BuildScreen : MonoBehaviour
         Image sheet = UITheme.MakePanel(gameObject, UITheme.Panel);
         bool sheetArt = BuildArt.Apply(sheet, "build_sheet", 1f, new Vector4(60f, 60f, 60f, 60f));   // ★ 2026-11-04 台帳の紙の絵
 
-        frame = HomeKit.MakeFrame(panel, "ビルド", Close, true, "Build");
-        frame.close.name = "CloseButton";
+        // ★ 2026-11-26 装備の 3 枚：1 段目＝戻る＋枚の切り替え（EquipSheets）、2 段目＝種類＋「ビルド ＞」
+        frame = HomeKit.MakeFrame(panel, "", null, true, "Build");
+        frame.title.gameObject.SetActive(false); frame.sub.gameObject.SetActive(false);
+        sheetRow = HomeKit.Rect(frame.header, "SheetRow");
+        HomeKit.Fill(sheetRow, 0f, 6f, 0f, 10f);
         if (sheetArt) HomeKit.Fill(frame.root, 14f, 16f, 14f, 8f);   // 紙の焦げた縁と飾りの内側に
         RectTransform body = frame.body;
 
         segRow = HomeKit.Rect(body, "SegRow");
-        HomeKit.Top(segRow, 0f, 64f);
+        HomeKit.Top(segRow, 0f, 64f, 0f, 198f);
+        buildButton = HomeKit.Button(body, "ビルド ＞", HomeKit.Btn.Normal, OpenBuildSheet, 28f, "BuildButton");
+        HomeKit.TR((RectTransform)buildButton.transform, 0f, 0f, 190f, 64f);
 
-        // ビルドの札（横に送る）＋保存
-        RectTransform strip = HomeKit.Rect(body, "BuildStrip");
-        HomeKit.Top(strip, 72f, StripH);   // ★ 2026-11-05 札を大きく（60→86）
-        RectTransform scrollRt = HomeKit.Rect(strip, "Scroll");
-        HomeKit.Fill(scrollRt, 0f, 0f, 160f, 0f);
-        buildRow = HScroll(scrollRt, StripH, 8f, "Builds");
-        saveButton = HomeKit.Button(strip, "保存", HomeKit.Btn.Primary, OpenSaveSheet, 30f, "SaveButton");
-        HomeKit.TR((RectTransform)saveButton.transform, 0f, 0f, 150f, StripH);
-        BuildArt.SwapButton(saveButton, "btn_save", "btn_save_pressed");   // 封蝋（押すと沈む）
-
-        // 装備中（横に送れる。枠は 120）
+        // 装備中（横に送れる。枠は 150）＋右に「枠」（枠のレベルアップ）
         Image eqBg = HomeKit.Box(body, HomeKit.Paper2, "EquippedBg");
-        HomeKit.Top(eqBg.rectTransform, 72f + StripH + 10f, EqH);
+        HomeKit.Top(eqBg.rectTransform, 72f, EqH);
         TextMeshProUGUI eqLabel = HomeKit.Text(eqBg.transform, "装備中", 20f, HomeKit.Sub, TextAlignmentOptions.MidlineLeft, "Label");
         HomeKit.TL(eqLabel.rectTransform, 10f, 4f, 200f, 26f);
-        TextMeshProUGUI eqHint = HomeKit.Text(eqBg.transform, "押す＝選ぶ　もう一度＝詳細・外す　横に送れる", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "Hint");
-        HomeKit.TR(eqHint.rectTransform, 10f, 4f, 500f, 26f);
+        eqCount = HomeKit.Text(eqBg.transform, "", 18f, HomeKit.Sub, TextAlignmentOptions.MidlineRight, "Count");
+        HomeKit.TR(eqCount.rectTransform, 10f, 4f, 600f, 26f);
         RectTransform eqScroll = HomeKit.Rect(eqBg.transform, "Scroll");
-        HomeKit.Fill(eqScroll, 10f, 30f, 10f, 6f);
+        HomeKit.Fill(eqScroll, 10f, 30f, 132f, 6f);
         equipRow = HScroll(eqScroll, SlotS, 10f, "Slots");
+        slotButton = HomeKit.Button(eqBg.transform, "枠", HomeKit.Btn.Gold, OpenSlotLevels, 34f, "SlotLevelButton");
+        HomeKit.TR((RectTransform)slotButton.transform, 10f, 40f, 112f, SlotS - 20f);
+        slotMark = EquipSheets.Mark(slotButton.transform, null);
 
         // 見比べ
         compare = HomeKit.Rect(body, "Compare");
-        HomeKit.Top(compare, 72f + StripH + 10f + EqH + 8f, 360f);
+        HomeKit.Top(compare, 72f + EqH + 8f, 360f);
         Image cmpBg = HomeKit.Box(compare, HomeKit.Paper2, "Bg");
         HomeKit.Fill(cmpBg.rectTransform);
         if (BuildArt.Apply(cmpBg, "compare_board", 1f, new Vector4(40f, 40f, 40f, 40f))) { cmpT = 30f; cmpR = 34f; }   // 木の縁の板
 
         // 絞り込み・並び
-        float chipsY = 72f + StripH + 10f + EqH + 8f + 360f + 8f;
+        float chipsY = 72f + EqH + 8f + 360f + 8f;
         chipRow = HomeKit.Rect(body, "Chips");
         HomeKit.Top(chipRow, chipsY, HomeKit.ChipH);
 
@@ -155,16 +157,7 @@ public class BuildScreen : MonoBehaviour
         ScrollRect scroll = HomeKit.Scroll(listArea, out listContent, 6f, 8);
         HomeKit.Fill((RectTransform)scroll.transform);
 
-        // ★ 2026-11-05 「装備する／外す」のボタンをやめた（行を2回押せば付け外しできるので要らない。案内も1段になる）
-        clearButton = HomeKit.FooterButton(frame.footer, "全部外す", false, ClearAll);
-        // ★ 2026-11-25 下の帯のタブをやめたので、強化（枠のレベルアップ）へはここから行く（装備の画面を 3 枚に作り直すまでの仮の入口）
-        strengthenButton = HomeKit.FooterButton(frame.footer, "鍛える", false, () =>
-        {
-            Close();
-            if (HomeSceneManager.Instance != null) HomeSceneManager.Instance.SwitchTab(HomeTab.Strengthen);
-        });
-        HomeKit.FooterButton(frame.footer, "閉じる", false, Close);
-
+        // ★ 2026-11-26 下の一段は「もう一度」（負けた画面から来た時）だけ。全部外すは絞り込みの段へ、鍛えるは 1 段目へ
         modal = HomeKit.Rect(panel, "BuildModal");
         HomeKit.Fill(modal);
         modal.SetAsLastSibling();
@@ -174,10 +167,27 @@ public class BuildScreen : MonoBehaviour
     public void ShowRetry(StageData stage)
     {
         if (stage == null || frame == null || frame.footer == null) return;
+        SetFooter(true);
         if (retryButton == null) retryButton = HomeKit.FooterButton(frame.footer, "もう一度", true, null);
         retryButton.onClick.RemoveAllListeners();
         retryButton.onClick.AddListener(() => StageInfo.Launch(stage));
         retryButton.gameObject.SetActive(true);
+    }
+
+    // 下の一段（「もう一度」がある時だけ場所を取る）
+    void SetFooter(bool on)
+    {
+        if (frame == null || frame.footer == null) return;
+        frame.footer.gameObject.SetActive(on);
+        frame.body.offsetMin = new Vector2(HomeKit.Side, on ? HomeKit.FooterH + 12f : 8f);
+    }
+
+    // 枠のレベルアップ（前は強化の画面の下の帯にあった）
+    void OpenSlotLevels()
+    {
+        Canvas canvas = GetComponentInParent<Canvas>();
+        Transform root = canvas != null ? canvas.rootCanvas.transform : transform;
+        SlotLevelDialog.Open(root, tab, Refresh);
     }
 
     void Close()
@@ -187,9 +197,10 @@ public class BuildScreen : MonoBehaviour
         else gameObject.SetActive(false);
     }
 
+    public void ShowKind(int t) { if (t != tab) SetTab(t); }   // 案内（FeatureGuide）が種類を合わせる
     void SetTab(int t)
     {
-        tab = t; focused = null; baseItem = null; frozen = null;
+        tab = t; EquipSheets.Kind = t; focused = null; baseItem = null; frozen = null;
         BuildTop();
         Refresh();
     }
@@ -239,7 +250,10 @@ public class BuildScreen : MonoBehaviour
         if (baseItem != null && !HomeKinds.EquippedOf(baseItem)) baseItem = null;
         if (baseItem == null) baseItem = FirstEquipped();
         if (focused != null && (HomeKinds.EquippedOf(focused) || !StillOwned(focused))) { if (HomeKinds.EquippedOf(focused)) baseItem = focused; focused = null; }
-        frame.sub.text = CountText();
+        if (eqCount != null) eqCount.text = CountText();
+        EquipSheets.BuildRow(sheetRow, 0, Close, out backButton, out sheetSegs);
+        backButton.name = "CloseButton";
+        if (slotMark != null) slotMark.SetActive(SlotLevels.AnyCanLevelUp((SlotLevels.Kind)tab));
         RefreshBuilds();
         RefreshEquipped();
         RefreshCompare();
@@ -280,25 +294,34 @@ public class BuildScreen : MonoBehaviour
     // ─── ビルドの札 ───
     void RefreshBuilds()
     {
-        HomeKit.Clear(buildRow);
+        if (buildList == null) return;   // 紙（OpenBuildSheet）が開いている時だけ
+        HomeKit.Clear(buildList);
         int using_ = CurrentBuildSlot();
         for (int i = 0; i < SavedBuilds.Slots; i++)
         {
             int slot = i;
             SavedBuilds.Build b = SavedBuilds.Get(i);
             bool empty = b == null || b.IsEmpty;
-            string label = empty ? $"{i + 1} 空き" : $"{i + 1} {b.name}" + (using_ == i ? "\n<size=70%>使用中</size>" : "");
-            Button chip = HomeKit.Chip(buildRow, label, using_ == i, () => TapBuild(slot), HomeKit.Gold, 24f);
-            HomeKit.Size(chip, -1f, StripH);
-            Skin(chip, empty ? "build_tag_empty" : using_ == i ? "build_tag_on" : "build_tag",   // 吊り札の絵
-                 new Vector4(34f, 8f, 10f, 22f), HomeKit.Ink, 44f, 14f);
-            LayoutElement le = chip.GetComponent<LayoutElement>();
-            if (le != null) le.preferredWidth = Mathf.Max(le.preferredWidth, 170f);
-            if (empty) { CanvasGroup g = chip.gameObject.AddComponent<CanvasGroup>(); g.alpha = 0.6f; }
-            if (using_ == i) HomeKit.SetLabelColor(chip, UITheme.DarkText);
-            HomeLongPress lp = chip.gameObject.AddComponent<HomeLongPress>();
-            lp.onLongPress = () => OpenBuildMenu(slot);
+            HomeRow.Make(buildList, new HomeRow.Info
+            {
+                name = empty ? $"{i + 1}　空き" : $"{i + 1}　{b.name}", unknown = true,
+                note = empty ? "" : $"武器 {b.weapons.Count}・スキル {b.skills.Count}・アクセ {b.accessories.Count}",
+                value = using_ == i ? "使用中" : "", dim = empty, selected = using_ == i,
+                onTap = () => { if (empty) OpenSaveSheet(); else OpenBuildMenu(slot); },
+            });
         }
+    }
+
+    // ★ 2026-11-26 ビルドの紙（2 段目の「ビルド ＞」）：札 1〜6（押す＝呼び出す・名前・消す）と「保存」
+    void OpenBuildSheet()
+    {
+        HomeKit.Frame f = HomeKit.Sheet(modal, "ビルド", 0.62f, () => { buildList = null; buildSheet = null; }, true, "BuildSheet");
+        ScrollRect sc = HomeKit.Scroll(f.body, out buildList, 6f, 4);
+        HomeKit.Fill((RectTransform)sc.transform);
+        Button save = HomeKit.FooterButton(f.footer, "保存", true, OpenSaveSheet);
+        save.name = "SaveButton";
+        buildSheet = f;
+        RefreshBuilds();
     }
 
     // 今の装備と同じ中身の枠（無ければ -1）
@@ -332,6 +355,7 @@ public class BuildScreen : MonoBehaviour
             int skipped = SavedBuilds.Apply(slot);
             focused = null; baseItem = null;
             HomeKit.Toast(skipped > 0 ? $"「{b.name}」にした（{skipped}個は付けられなかった）" : $"「{b.name}」にした");
+            HomeKit.CloseSheet(buildSheet);
             Refresh();
         });
     }
@@ -361,7 +385,7 @@ public class BuildScreen : MonoBehaviour
         }
     }
 
-    // 長押し：名前を書き換える・消す
+    // 札を押す：呼び出す・名前を書き換える・消す
     void OpenBuildMenu(int slot)
     {
         SavedBuilds.Build b = SavedBuilds.Get(slot);
@@ -381,7 +405,8 @@ public class BuildScreen : MonoBehaviour
         input.textViewport = area; input.textComponent = text; input.text = b.name; input.characterLimit = 12;
         HomeKit.KV(list, "中身", $"武器 {b.weapons.Count}・スキル {b.skills.Count}・アクセ {b.accessories.Count}");
         HomeKit.FooterButton(f.footer, "消す", false, () => HomeKit.Confirm(modal, $"「{b.name}」を消す？", "元に戻せない", "消す", () => { SavedBuilds.Delete(slot); HomeKit.CloseSheet(f); Refresh(); }, "やめる", true));
-        HomeKit.FooterButton(f.footer, "名前を変える", true, () => { SavedBuilds.Rename(slot, input.text); HomeKit.CloseSheet(f); Refresh(); });
+        HomeKit.FooterButton(f.footer, "名前を変える", false, () => { SavedBuilds.Rename(slot, input.text); HomeKit.CloseSheet(f); Refresh(); });
+        HomeKit.FooterButton(f.footer, "呼び出す", true, () => { HomeKit.CloseSheet(f); TapBuild(slot); });
     }
 
     // ─── 装備中の札 ───
@@ -435,6 +460,16 @@ public class BuildScreen : MonoBehaviour
                 tr.anchoredPosition = new Vector2(-sp - 2f, -sp - 2f); tr.sizeDelta = new Vector2(52f, 24f);
                 TextMeshProUGUI lt = HomeKit.Text(tag.transform, $"枠Lv{slotLv}", 15f, slotLv > 1 ? HomeKit.Ink : HomeKit.Light, TextAlignmentOptions.Center, "T", true);
                 HomeKit.Fill(lt.rectTransform);
+            }
+            // ★ 2026-11-26 枠を上げられる札に赤い印（「枠」ボタンから上げる）
+            {
+                SlotLevels.Kind sk = (SlotLevels.Kind)tab;
+                int si2 = o is InventoryItem wi2 ? SlotLevels.WeaponSlotOf(wi2) : o is SkillInventoryItem ss2 ? SlotLevels.SkillSlotOf(ss2) : o is AccessoryInventoryItem aa2 ? SlotLevels.AccessorySlotOf(aa2) : -1;
+                if (si2 >= 0 && SlotLevels.CanLevelUp(sk, si2, out _))
+                {
+                    GameObject up = EquipSheets.Mark(holder.transform, null);
+                    ((RectTransform)up.transform).anchoredPosition = new Vector2(-sp - 56f, -sp - 4f);
+                }
             }
             Button b = holder.gameObject.AddComponent<Button>(); b.targetGraphic = holder; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() => TapRow(it));
@@ -610,12 +645,13 @@ public class BuildScreen : MonoBehaviour
         // 右：まとめ・並び（固定）
         RectTransform fixedRow = HomeKit.HRow(chipRow, HomeKit.ChipH, 5f, TextAnchor.MiddleRight, 0, 0, "Fixed");
         fixedRow.anchorMin = new Vector2(1f, 0f); fixedRow.anchorMax = new Vector2(1f, 1f); fixedRow.pivot = new Vector2(1f, 0.5f);
-        fixedRow.offsetMin = new Vector2(-270f, 0f); fixedRow.offsetMax = Vector2.zero;
+        fixedRow.offsetMin = new Vector2(-400f, 0f); fixedRow.offsetMax = Vector2.zero;
+        SkinChip(HomeKit.Chip(fixedRow, "全部外す", false, ClearAll, null, 20f), false);
         SkinChip(HomeKit.Chip(fixedRow, "まとめ", groupSame, () => { groupSame = !groupSame; frozen = null; Refresh(); }, HomeKit.Gold, 20f), groupSame);
         SkinChip(HomeKit.Chip(fixedRow, SortNames[sortMode] + " ▾", false, () => { sortMode = (sortMode + 1) % SortNames.Length; frozen = null; Refresh(); }, null, 20f), false);
         // 左：絞り込み（多いので横に送れる。前は全部を1行に詰めて札がつぶれていた）
         RectTransform scrollRt = HomeKit.Rect(chipRow, "Scroll");
-        HomeKit.Fill(scrollRt, 0f, 0f, 280f, 0f);
+        HomeKit.Fill(scrollRt, 0f, 0f, 410f, 0f);
         RectTransform row = HScroll(scrollRt, HomeKit.ChipH, 5f, "Row");
         // 「絞り込み」を押すと条件の紙が開く。選んだ条件は右に札で並び、押すと外れる（2026-11-15）
         HashSet<string> set = picks[tab];

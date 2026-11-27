@@ -30,7 +30,7 @@ public static class InfoTexts
         "【長押しと軌道】\n" + Placeholder + "\n\n" +
         "【スキル】\n" + Placeholder + "\n\n" +
         "【奪う・天井】\n" + Placeholder + "\n\n" +
-        "【強化・分解・合成】\n" + Placeholder + "\n\n" +
+        "【強化・分解】\n" + Placeholder + "\n\n" +
         "【刻印】\n" + Placeholder + "\n\n" +
         "【亡者の市】\n" + Placeholder;
 

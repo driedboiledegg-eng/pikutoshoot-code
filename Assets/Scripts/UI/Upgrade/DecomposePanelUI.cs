@@ -44,6 +44,14 @@ public class DecomposePanelUI : MonoBehaviour
         parentUI = parent;
     }
 
+    // ★ 2026-11-26 分解は「分解」の枚（EquipSheets）で切り替える。ON/OFF のボタンは使わない
+    public void SetMode(bool on)
+    {
+        isDecomposeMode = on;
+        if (confirmDialog != null) confirmDialog.SetActive(false);
+        if (messagePanel != null) messagePanel.SetActive(false);
+    }
+
     // 分解モードボタンが押された時
     public void OnDecomposeModeButton()
     {

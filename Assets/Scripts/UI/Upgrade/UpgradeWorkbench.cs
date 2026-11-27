@@ -7,10 +7,10 @@ using System.Collections.Generic;
 // ★ 強化（合成）の作業台（2026-10-23、UI/Workbench。2026-10-25 作り直し）
 //   画面の上半分が作業台、下半分が持ち物の一覧。
 //   ・何も選んでいない：「下の一覧から強化する物を選ぶ」（枠つき）
-//   ・一覧の札を押す → 作業台の真ん中に「強化する物」を置く。一覧には材料にできる物だけが残る
-//   ・材料にできる札を押す → 札が左の材料の置き場へ飛んでいく。一覧の札は暗くなり「選択中」（もう一度押すと戻る）
+//   ・一覧の札を押す → 作業台の真ん中に「強化する物」を置く。材料は自動で入る（2026-11-26。装備中・ロック・お気に入りは使わない）
+//   ・同じ札をもう一度押すと外れる。ほかの札を押すと、その物に替わる
 //   ・材料が足りない分は、置き場にスキルのかけらの印と使う数を出す
-//   ・強化する物の下：赤い「解除」（強化をやめる）と「強化」のボタン
+//   ・強化する物の下：「刻印（紋）」と「強化」のボタン
 //   ・右の台の上の「強化した後」のカードは、押すと詳細が見られるだけ
 //   ・強化した時：材料の札がばらばらに砕けて霧のように消え、真ん中の札が光って強くなる
 public class UpgradeWorkbench : MonoBehaviour
@@ -27,7 +27,7 @@ public class UpgradeWorkbench : MonoBehaviour
     RectTransform targetRect, resultRect, slotRow, hintFrame, buttonsRow;
     Image arrow, pedestal;
     TextMeshProUGUI status, goldText, maxText, materialsLabel;
-    Button upgradeButton, cancelButton;
+    Button upgradeButton;
     readonly List<GameObject> slotObjects = new List<GameObject>();
     readonly List<(object item, RectTransform slot)> filledSlots = new List<(object, RectTransform)>();
     readonly List<RectTransform> shardSlots = new List<RectTransform>();   // かけらで埋める分の置き場
@@ -122,7 +122,7 @@ public class UpgradeWorkbench : MonoBehaviour
         frame.pixelsPerUnitMultiplier = 0.25f;
         frame.color = empty != null ? Color.white : new Color(0.1f, 0.07f, 0.05f, 0.85f);
         frame.raycastTarget = false;
-        TextMeshProUGUI hint = UITheme.NewText(hintFrame, "強化する物を\n下の一覧から選ぶ", 26f, UITheme.LightText, TextAlignmentOptions.Center, "Hint");
+        TextMeshProUGUI hint = UITheme.NewText(hintFrame, "下の一覧から選ぶ", 26f, UITheme.LightText, TextAlignmentOptions.Center, "Hint");
         hint.fontStyle = FontStyles.Bold;
         TextOutline.Set(hint, 0.25f, new Color32(30, 14, 6, 255));
         UITheme.Stretch(hint.rectTransform, 20f, 20f, 20f, 20f);
@@ -190,12 +190,11 @@ public class UpgradeWorkbench : MonoBehaviour
         buttonsRow.pivot = new Vector2(0.5f, 1f);
         buttonsRow.anchoredPosition = new Vector2(0f, -(16f + TargetHeight + 10f));
         buttonsRow.sizeDelta = new Vector2(540f, 84f);
-        cancelButton = RowButton(buttonsRow, "解除", UITheme.Danger, Color.white, 0f, 130f);
-        cancelButton.onClick.AddListener(() => { if (!busy) SetTarget(null); });
+        // ★ 2026-11-26 「解除」は無くした（材料は自動で入る。作業台の札か一覧の同じ札をもう一度押すと外れる）
         // ★ 2026-11-01 武器の時だけ：刻印の付け替え（詳細の刻印の所を開く）
-        engraveButton = RowButton(buttonsRow, "刻印", UITheme.Line, Color.white, 142f, 140f);
+        engraveButton = RowButton(buttonsRow, "刻印", UITheme.Line, Color.white, 0f, 180f);
         engraveButton.onClick.AddListener(() => { if (busy) return; if (target is InventoryItem w) owner.OpenEngrave(w); else if (target is SkillInventoryItem s) owner.OpenEngraveSkill(s); });   // ★ 2026-11-14 スキルは紋
-        upgradeButton = RowButton(buttonsRow, "強化", UITheme.Accent, Color.white, 294f, 246f);
+        upgradeButton = RowButton(buttonsRow, "強化", UITheme.Accent, Color.white, 192f, 348f);
         upgradeButton.onClick.AddListener(OnUpgradePressed);
 
         // いちばん下の説明（材料の数・かけら）
@@ -233,32 +232,9 @@ public class UpgradeWorkbench : MonoBehaviour
         if (ReferenceEquals(item, lastPicked) && Time.unscaledTime - lastPickTime < 0.25f) return;
         lastPicked = item; lastPickTime = Time.unscaledTime;
 
-        if (!HasTarget)
-        {
-            SetTarget(item);
-            return;
-        }
-        if (plan.materials.Contains(item))
-        {
-            RemoveMaterial(item);   // 選択中の札をもう一度押した → 一覧へ戻す
-            return;
-        }
-        // ★ 2026-11-12 材料にできない物（一覧の「ほかの武器」）を押したら、その物の強化に切り替える
-        if (!plan.candidates.Contains(item)) { SetTarget(item); return; }
-        if (plan.isMax) { Say(plan.capped ? $"上限 Lv{plan.cap}。亡者の市で上限を上げられる" : "最大レベルです", false); return; }
-        if (plan.materials.Count >= plan.need)
-        {
-            Say("材料はもう足りています。選択中の札を押すと外せます", false);
-            return;
-        }
-        RectTransform from = owner.FindListCard(item);
-        plan.materials.Add(item);
-        plan.Recalc();
-        Refresh();
-        owner.RefreshListFromDetail();
-        // 札が一覧から材料の置き場へ飛んでいく
-        RectTransform to = SlotOf(item);
-        if (from != null && to != null) StartCoroutine(FlyToSlot(item, from, to));
+        // ★ 2026-11-26 材料は自動で入る（SetTarget）。一覧の札を押す＝その物を鍛える。同じ札をもう一度＝外す
+        if (HasTarget && ReferenceEquals(item, target)) { SetTarget(null); return; }
+        SetTarget(item);
     }
 
     // 作業台の上にある物（強化する物）
@@ -278,9 +254,19 @@ public class UpgradeWorkbench : MonoBehaviour
     {
         target = item;
         plan = item != null ? PlanFor(item) : null;
-        if (plan != null) { plan.materials.Clear(); plan.Recalc(); }
+        AutoFill();
         Refresh();
         owner.RefreshListFromDetail();
+    }
+
+    // ★ 2026-11-26 材料は自動で選ぶだけ：材料にできる物（装備中・ロック・お気に入りは入らない）を、レベルの低い順に必要な数まで
+    void AutoFill()
+    {
+        if (plan == null) return;
+        plan.materials.Clear();
+        if (!plan.isMax)
+            for (int i = 0; i < plan.candidates.Count && plan.materials.Count < plan.need; i++) plan.materials.Add(plan.candidates[i]);
+        plan.Recalc();
     }
 
     void RemoveMaterial(object m)
@@ -386,10 +372,6 @@ public class UpgradeWorkbench : MonoBehaviour
                 UITheme.Inset(c, 10f, 10f, 10f, 10f);
                 ItemCardView.Attach(c.gameObject, ItemCardView.Layout.Quick).Set(InfoFor(m, LevelOf(m)));
                 foreach (Graphic gr in c.GetComponentsInChildren<Graphic>(true)) gr.raycastTarget = false;
-                Button b = slot.gameObject.AddComponent<Button>();
-                b.transition = Selectable.Transition.ColorTint;
-                object captured = m;
-                b.onClick.AddListener(() => { if (!busy) RemoveMaterial(captured); });
                 filledSlots.Add((m, slot));
             }
             else if (i == 0)
@@ -644,7 +626,7 @@ public class UpgradeWorkbench : MonoBehaviour
 
         Button no = DialogButton(br, "やめる", UITheme.PanelRaised, 0.06f);
         no.onClick.AddListener(() => { Destroy(confirmDialog); confirmDialog = null; });
-        Button yes = DialogButton(br, "材料にする", UITheme.Accent, 0.54f);
+        Button yes = DialogButton(br, "強化する", UITheme.Accent, 0.54f);
         yes.onClick.AddListener(() => { Destroy(confirmDialog); confirmDialog = null; StartCoroutine(DoSynthesis()); });
     }
 

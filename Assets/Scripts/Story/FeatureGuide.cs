@@ -224,19 +224,20 @@ public class FeatureGuide : MonoBehaviour
         }
         Save();
 
-        // ★ 2026-11-25 強化は装備の画面の中：装備のボタン → 「鍛える」
-        if (HomeUI.NavButton("StrengthenButton") != null)
-            yield return HomeTutorial.GuideOn(HintTap, () => HomeUI.NavButton("StrengthenButton"), () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
+        // ★ 2026-11-26 枠のレベルアップは装備の枚の中：装備のボタン → 装備中の札の横の「枠」
+        System.Func<RectTransform> equipBtn = () => HomeUI.ChangeEquipButton != null && HomeUI.ChangeEquipButton.gameObject.activeInHierarchy ? (RectTransform)HomeUI.ChangeEquipButton.transform : null;
+        if (!HomeUI.EquipOpen && equipBtn() != null)
+            yield return HomeTutorial.GuideOn(HintTap, equipBtn, () => HomeUI.EquipOpen);
         yield return new WaitForSecondsRealtime(0.4f);
 
-        UpgradePanelUI up = FindObjectOfType<UpgradePanelUI>();
-        if (up == null) yield break;
-        up.OnWeaponTabButton();
+        BuildScreen bs = BuildScreen.Current;
+        if (bs == null) yield break;
+        bs.ShowKind((int)k);
         yield return null;
         System.Func<bool> raised = () => SlotLevels.Get(k, slot) > from;
-        // ① 下の帯の「枠のレベルアップ」を押す
-        if (SlotLevelDialog.Current == null && up.LevelUpButton != null)
-            yield return HomeTutorial.GuideOn(HintTap, () => up.LevelUpButton, () => SlotLevelDialog.Current != null || raised());
+        // ① 「枠」を押す
+        if (SlotLevelDialog.Current == null && bs.SlotButton != null)
+            yield return HomeTutorial.GuideOn(HintTap, () => BuildScreen.Current != null ? BuildScreen.Current.SlotButton : null, () => SlotLevelDialog.Current != null || raised());
         yield return null;
         SlotLevelDialog dlg = SlotLevelDialog.Current;
         if (dlg == null) yield break;

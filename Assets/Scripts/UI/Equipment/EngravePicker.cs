@@ -81,7 +81,7 @@ public class EngravePicker : MonoBehaviour
         TextMeshProUGUI nowLabel = DetailKit.Text(c, nowText, 24f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Now");
         nowLabel.enableAutoSizing = true; nowLabel.fontSizeMin = 16f; nowLabel.fontSizeMax = 24f;
         UITheme.PlaceTopLeft(nowLabel.rectTransform, 32f, 90f, 900f, 40f);
-        TextMeshProUGUI rule = DetailKit.Text(c, $"カケラ {Engravings.CostFor(slot)}個で付けられる（持っている数 {Engravings.Shards}）。選べるのは手に入れた事のある刻印だけ。カケラは武器の分解・合成の材料で手に入る" +
+        TextMeshProUGUI rule = DetailKit.Text(c, $"カケラ {Engravings.CostFor(slot)}個で付けられる（持っている数 {Engravings.Shards}）。選べるのは手に入れた事のある刻印だけ。カケラは武器の分解・強化の材料で手に入る" +
             (main ? "。メインは弾・振りの働きを変える（100%）" : slot == Engravings.UtilSlot ? "。便利は使い勝手を変える（100%）" : $"。サブは{Engravings.SubRate * 100:0}%の効き目"), 22f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Rule");
         rule.textWrappingMode = TextWrappingModes.Normal;
         UITheme.PlaceTopLeft(rule.rectTransform, 32f, 132f, 900f, 60f);

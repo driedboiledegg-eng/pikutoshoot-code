@@ -49,14 +49,14 @@ public class UpgradePanelUI : MonoBehaviour
     {
         upgradePanel.SetActive(true);
         FixLayout();
-        if (bench != null && bench.HasTarget) bench.SetTarget(null);   // ★ 2026-11-12 別のタブへ行って戻ったら、選択は解除
         TabOrder.Arrange(upgradePanel.transform, this);   // ★ 2026-10-29：タブは左から 武器 → スキル → アクセサリ
-        currentTab = StrengthenTab.Weapon;
+        // ★ 2026-11-26 装備の 3 枚：種類は 3 枚で同じ（EquipSheets.Kind）。「分解」の枚から来た時は分解にする
+        currentTab = (StrengthenTab)Mathf.Clamp(EquipSheets.Kind, 0, 2);
         StyleTabs();
-        RefreshItemList();
-
-        if (decomposePanelUI != null)
-            decomposePanelUI.SetParent(this);
+        if (decomposePanelUI != null) decomposePanelUI.SetParent(this);
+        bool decompose = EquipSheets.TakeDecompose() && decomposePanelUI != null;
+        if (decomposePanelUI != null) decomposePanelUI.SetMode(decompose);
+        OnDecomposeModeChanged(decompose);   // 選択を解除して、一覧を作り直す
     }
 
     // ★ 2026-10-22：古い紙の見た目に塗り直し、上の帯に重なっていた見出し・分解ボタンを直す
@@ -68,15 +68,14 @@ public class UpgradePanelUI : MonoBehaviour
         // ★ 2026-10-23：上半分を作業台に、下半分を小さな札の一覧に（UpgradeWorkbench）
         if (bench == null)
         {
-            bench = UpgradeWorkbench.Attach(this, (RectTransform)list, 104f);
+            bench = UpgradeWorkbench.Attach(this, (RectTransform)list, 104f + RowTop);
             if (bench != null && itemListContent != null)
             {
                 ScrollRect sr = itemListContent.GetComponentInParent<ScrollRect>(true);
                 if (sr != null)
                 {
                     RectTransform r = (RectTransform)sr.transform;
-                    r.offsetMax = new Vector2(r.offsetMax.x, -(104f + UpgradeWorkbench.Height + 8f));
-                    r.offsetMin = new Vector2(r.offsetMin.x, Mathf.Max(r.offsetMin.y, ToolbarHeight + 16f));   // ★ 2026-11-12 下の帯の分だけ一覧を上げる
+                    r.offsetMax = new Vector2(r.offsetMax.x, -(104f + RowTop + UpgradeWorkbench.Height + 8f));
                 }
                 GridLayoutGroup g = itemListContent.GetComponent<GridLayoutGroup>();
                 // ★ 横4列に。札を大きくしてアイコンを見やすく（以前は5列で小さかった）
@@ -85,102 +84,60 @@ public class UpgradePanelUI : MonoBehaviour
         }
         Transform title = list.Find("TitleText");
         if (title != null) title.gameObject.SetActive(false);   // 下のタブ「強化」で分かるので出さない
-        // ★ 2026-11-12 下の帯：「枠のレベルアップ」「まとめて強化」「分解モード」を同じ大きさで横に並べる
-        //   （以前は左下・右下に小さく浮いていて見つけにくかった。枠のレベルアップは古いホームには無かった）
-        EnsureToolbar(list);
-        RectTransform decompose = list.Find("DecomposeModeButton") as RectTransform;
-        if (decompose != null)
+        // ★ 2026-11-26 装備の 3 枚（docs/SCREEN_PLAN.md §10・§16）：下の帯（枠のレベルアップ・まとめて強化・分解モード）は無くした
+        //   1 段目＝戻る＋装備／鍛える／分解（EquipSheets）、2 段目＝種類＋その枚だけのボタン（まとめて／条件）
+        Transform oldMode = list.Find("DecomposeModeButton");
+        if (oldMode != null) oldMode.gameObject.SetActive(false);
+        if (sheetRow == null)
         {
-            decompose.SetParent(toolbar, false);
-            // ★ 2026-11-15 分解はいちばん小さく（右の 2 割・背も低い）
-            decompose.anchorMin = new Vector2(0.8f, 0f); decompose.anchorMax = new Vector2(1f, 0.72f);
-            decompose.pivot = new Vector2(0.5f, 0.5f);
-            decompose.offsetMin = new Vector2(6f, 0f); decompose.offsetMax = new Vector2(0f, 0f);
-            decompose.SetAsLastSibling();
-            if (decomposePanelUI != null)
+            sheetRow = UITheme.NewRect("SheetRow", list);
+            UITheme.PlaceTopStretch(sheetRow, 16f, 8f, EquipSheets.RowH);
+            sideHolder = UITheme.NewRect("SideButton", list);
+            sideHolder.anchorMin = sideHolder.anchorMax = new Vector2(1f, 1f); sideHolder.pivot = new Vector2(1f, 1f);
+            sideHolder.anchoredPosition = new Vector2(-16f, -(RowTop + 6f)); sideHolder.sizeDelta = new Vector2(SideW, 88f);
+            RectTransform tabBar = list.Find("TabButtons") as RectTransform;
+            if (tabBar != null)
             {
-                decomposePanelUI.modeOnColor = new Color(1f, 0.6f, 0.55f);   // ON：赤み（紙の札に掛ける色）
-                decomposePanelUI.modeOffColor = Color.white;
-                if (decomposePanelUI.decomposeModeButtonText != null)
-                {
-                    decomposePanelUI.decomposeModeButtonText.fontSize = 22f;
-                    decomposePanelUI.decomposeModeButtonText.enableAutoSizing = true;
-                    decomposePanelUI.decomposeModeButtonText.fontSizeMin = 16f; decomposePanelUI.decomposeModeButtonText.fontSizeMax = 22f;
-                }
+                tabBar.anchorMin = new Vector2(0f, 1f); tabBar.anchorMax = new Vector2(1f, 1f); tabBar.pivot = new Vector2(0.5f, 1f);
+                tabBar.offsetMin = new Vector2(12f, -(RowTop + 100f)); tabBar.offsetMax = new Vector2(-(SideW + 28f), -RowTop);
             }
         }
-        AddLevelUpButton();
-        AddBulkUpgradeButton(list);
     }
 
-    // ━━━ ★ 2026-11-12 下の帯 ━━━
-    public const float ToolbarHeight = 110f;   // ★ 2026-11-15 84 → 110（枠のレベルアップを 2 行の大きな札に）
-    RectTransform toolbar;
-    Button levelUpButton;
-    public RectTransform LevelUpButton => levelUpButton != null ? (RectTransform)levelUpButton.transform : null;   // チュートリアルが使う
-    void EnsureToolbar(Transform list)
-    {
-        if (toolbar != null) return;
-        toolbar = UITheme.NewRect("Toolbar", list);
-        UITheme.PlaceBottomStretch(toolbar, 16f, 12f, ToolbarHeight);
-        toolbar.SetAsLastSibling();
-    }
+    // ━━━ ★ 2026-11-26 上の 2 段（装備の 3 枚）━━━
+    const float RowTop = EquipSheets.RowH + 16f;   // 1 段目の分だけ、種類のタブ・作業台・一覧を下げる
+    const float SideW = 200f;
+    RectTransform sheetRow, sideHolder;
 
-    // minX・maxX・maxY：帯の中の場所（割合）。大事な物ほど広く・高くする（2026-11-15）
-    static Button ToolbarButton(RectTransform toolbar, string name, string label, Color color, Color textColor, float minX, float maxX, float maxY, float size)
+    void RefreshTopRows()
     {
-        RectTransform rt = UITheme.NewRect(name, toolbar);
-        rt.gameObject.AddComponent<Image>();
-        Button b = rt.gameObject.AddComponent<Button>();
-        TextMeshProUGUI t = UITheme.NewText(rt, label, size, textColor, TextAlignmentOptions.Center, "Label");
-        t.enableAutoSizing = true; t.fontSizeMin = 18f; t.fontSizeMax = size;
-        UITheme.Stretch(t.rectTransform, 6f, 0f, 6f, 0f);
-        UITheme.StyleButton(b, color, textColor, size, label);
-        rt.anchorMin = new Vector2(minX, 0f); rt.anchorMax = new Vector2(maxX, maxY);
-        rt.offsetMin = new Vector2(minX <= 0f ? 0f : 6f, 0f); rt.offsetMax = new Vector2(maxX >= 1f ? 0f : -6f, 0f);
-        return b;
-    }
-
-    // ボタンの右上に乗せる小さな札（Kit/tag_pill。「上げられる」・件数）
-    static RectTransform ToolbarBadge(Button on, string text)
-    {
-        RectTransform pill = DetailKit.Pill(on.transform, text, UITheme.Gold, UITheme.DarkText, 38f, 22f);
-        LayoutElement le = pill.GetComponent<LayoutElement>();
-        if (le != null) le.ignoreLayout = true;
-        pill.anchorMin = pill.anchorMax = new Vector2(1f, 1f); pill.pivot = new Vector2(1f, 0.5f);
-        pill.anchoredPosition = new Vector2(-6f, -4f);
-        pill.gameObject.SetActive(false);
-        return pill;
-    }
-    static void SetBadge(RectTransform pill, string text)
-    {
-        if (pill == null) return;
-        bool on = !string.IsNullOrEmpty(text);
-        pill.gameObject.SetActive(on);
-        if (!on) return;
-        TextMeshProUGUI t = pill.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (t == null) return;
-        if (t.text != text)
+        if (sheetRow == null) return;
+        bool dec = IsDecomposing;
+        EquipSheets.BuildRow(sheetRow, dec ? 2 : 1, () => { if (HomeSceneManager.Instance != null) HomeSceneManager.Instance.SwitchTab(HomeTab.Expedition); }, out _, out _);
+        HomeKit.Clear(sideHolder);
+        Button side = HomeKit.Button(sideHolder, dec ? "条件" : "まとめて", HomeKit.Btn.Normal, dec ? (UnityEngine.Events.UnityAction)OpenRule : OpenBulk, 30f, dec ? "RuleButton" : "BulkUpgradeButton");
+        HomeKit.Fill((RectTransform)side.transform);
+        if (!dec)
         {
-            t.text = text;
-            pill.sizeDelta = new Vector2(Mathf.Max(t.GetPreferredValues(text).x + 44f, pill.sizeDelta.y * 1.4f), pill.sizeDelta.y);
+            int n = BulkUpgrade.Plan(true, (int)currentTab).Count;
+            if (n > 0) EquipSheets.Mark(side.transform, n.ToString());
         }
+        EquipSheets.Protect(sideHolder);
     }
 
-    // ★ 2026-11-15 下の帯の文字と札を今の状態に合わせる（次の費用・上げられるか・まとめて強化できる数）
-    TextMeshProUGUI levelUpSub;
-    RectTransform levelUpBadge, bulkBadge;
-    void RefreshToolbar()
+    void OpenRule() => AutoDecomposePanel.Open(transform);
+
+    // まとめて強化（かけらを使わずに上げられる物を一覧で見せて、一斉に上げる）
+    void OpenBulk()
     {
-        SlotLevels.Kind k = (SlotLevels.Kind)(int)currentTab;
-        if (levelUpSub != null)
+        Canvas canvas = GetComponentInParent<Canvas>();
+        Transform root = canvas != null ? canvas.rootCanvas.transform : transform;
+        BulkUpgradeDialog.Open(root, (int)currentTab, () =>
         {
-            int cost = SlotLevels.CheapestCost(k);
-            levelUpSub.text = cost < 0 ? "入れた物が強くなる・今は上限" : $"入れた物が強くなる・次 {cost:N0} G";
-        }
-        SetBadge(levelUpBadge, SlotLevels.AnyCanLevelUp(k) ? "上げられる" : null);
-        int n = BulkUpgrade.Plan(true, (int)currentTab).Count;
-        SetBadge(bulkBadge, n > 0 ? n.ToString() : null);
+            if (bench != null && bench.HasTarget) bench.SetTarget(null);
+            QuickEquipUI.RefreshAll();
+            RefreshItemList();
+        });
     }
 
     // ━━━ ★ 2026-11-15 上のタブ（武器・スキル・アクセサリ）━━━
@@ -247,56 +204,6 @@ public class UpgradePanelUI : MonoBehaviour
         }
     }
 
-    // 「枠のレベルアップ」（SlotLevelDialog。金色で一番左）
-    void AddLevelUpButton()
-    {
-        if (levelUpButton != null) return;
-        // ★ 2026-11-15 いちばん大事なので、左半分の大きな赤い札（Kit/btn_primary）に。2 行（名前＋何が起きるか・次の費用）
-        levelUpButton = ToolbarButton(toolbar, "SlotLevelButton", "枠のレベルアップ", UITheme.Accent, UITheme.LightText, 0f, 0.5f, 1f, 36f);
-        TextMeshProUGUI main = levelUpButton.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (main != null)
-        {
-            main.fontStyle = FontStyles.Bold;
-            main.rectTransform.anchorMin = new Vector2(0f, 0.42f); main.rectTransform.anchorMax = Vector2.one;
-            main.rectTransform.offsetMin = new Vector2(10f, 0f); main.rectTransform.offsetMax = new Vector2(-10f, -8f);
-        }
-        levelUpSub = UITheme.NewText(levelUpButton.transform, "", 22f, UITheme.LightText, TextAlignmentOptions.Center, "Sub");
-        levelUpSub.enableAutoSizing = true; levelUpSub.fontSizeMin = 14f; levelUpSub.fontSizeMax = 22f;
-        levelUpSub.raycastTarget = false;
-        levelUpSub.rectTransform.anchorMin = Vector2.zero; levelUpSub.rectTransform.anchorMax = new Vector2(1f, 0.42f);
-        levelUpSub.rectTransform.offsetMin = new Vector2(10f, 12f); levelUpSub.rectTransform.offsetMax = new Vector2(-10f, 0f);
-        levelUpBadge = ToolbarBadge(levelUpButton, "上げられる");
-        levelUpButton.onClick.AddListener(() =>
-        {
-            if (IsDecomposing) return;
-            Canvas canvas = GetComponentInParent<Canvas>();
-            Transform root = canvas != null ? canvas.rootCanvas.transform : transform;
-            SlotLevelDialog.Open(root, (int)currentTab, () => { QuickEquipUI.RefreshAll(); RefreshItemList(); });
-        });
-    }
-
-    // ★ 2026-10-29：左下に「まとめて強化」（かけらを使わずに上げられる物を一覧で見せて、一斉に上げる）
-    Button bulkButton;
-    void AddBulkUpgradeButton(Transform list)
-    {
-        if (bulkButton != null) return;
-        EnsureToolbar(list);
-        bulkButton = ToolbarButton(toolbar, "BulkUpgradeButton", "まとめて強化", UITheme.PanelRaised, UITheme.Text, 0.5f, 0.8f, 0.86f, 28f);   // ★ 2026-11-15 中くらい
-        bulkBadge = ToolbarBadge(bulkButton, "0");
-        bulkButton.onClick.AddListener(() =>
-        {
-            if (IsDecomposing) return;
-            Canvas canvas = GetComponentInParent<Canvas>();
-            Transform root = canvas != null ? canvas.rootCanvas.transform : transform;
-            BulkUpgradeDialog.Open(root, (int)currentTab, () =>
-            {
-                if (bench != null && bench.HasTarget) bench.SetTarget(null);
-                QuickEquipUI.RefreshAll();
-                RefreshItemList();
-            });
-        });
-    }
-
     // パネルを閉じる
     public void ClosePanel()
     {
@@ -306,7 +213,7 @@ public class UpgradePanelUI : MonoBehaviour
     // タブ切り替え
     public void OnWeaponTabButton()
     {
-        currentTab = StrengthenTab.Weapon;
+        currentTab = StrengthenTab.Weapon; EquipSheets.Kind = (int)currentTab;
         StyleTabs();
         OnTabChanged();
         RefreshItemList();
@@ -314,7 +221,7 @@ public class UpgradePanelUI : MonoBehaviour
 
     public void OnSkillTabButton()
     {
-        currentTab = StrengthenTab.Skill;
+        currentTab = StrengthenTab.Skill; EquipSheets.Kind = (int)currentTab;
         StyleTabs();
         OnTabChanged();
         RefreshItemList();
@@ -322,7 +229,7 @@ public class UpgradePanelUI : MonoBehaviour
 
     public void OnAccessoryTabButton()
     {
-        currentTab = StrengthenTab.Accessory;
+        currentTab = StrengthenTab.Accessory; EquipSheets.Kind = (int)currentTab;
         StyleTabs();
         OnTabChanged();
         RefreshItemList();
@@ -344,7 +251,7 @@ public class UpgradePanelUI : MonoBehaviour
 
         if (sortBar == null)
             sortBar = ItemSortBar.Attach(itemListContent, RefreshItemList);
-        RefreshToolbar();
+        RefreshTopRows();
 
         bool decomposing = IsDecomposing;
         bool choosing = !decomposing && bench != null && bench.HasTarget;
@@ -432,7 +339,7 @@ public class UpgradePanelUI : MonoBehaviour
             float cellW = g != null ? g.cellSize.x : 248f, sp = g != null ? g.spacing.x : 12f;
             br.anchoredPosition = Vector2.zero;
             br.sizeDelta = new Vector2(cellW * cols + sp * (cols - 1), 64f);
-            TextMeshProUGUI t = UITheme.NewText(br, $"▼ {label}　<size=75%>押すと、その{label.Replace("ほかの", "")}の強化に切り替わる</size>", 28f, UITheme.LightText, TextAlignmentOptions.Center, "Label");
+            TextMeshProUGUI t = UITheme.NewText(br, $"▼ {label}", 28f, UITheme.LightText, TextAlignmentOptions.Center, "Label");
             t.richText = true; t.raycastTarget = false;
             UITheme.Stretch(t.rectTransform, 12f, 0f, 12f, 0f);
         }
@@ -661,7 +568,7 @@ public class UpgradePanelUI : MonoBehaviour
         Transform list = upgradePanel.transform.Find("WeaponListPanel");
         if (list == null) list = upgradePanel.transform;
         decomposeArea = UITheme.NewRect("DecomposeArea", list);
-        UITheme.PlaceTopStretch(decomposeArea, 30f, 104f + 60f, UpgradeWorkbench.Height - 120f);
+        UITheme.PlaceTopStretch(decomposeArea, 30f, 104f + RowTop + 60f, UpgradeWorkbench.Height - 120f);
         Image frame = decomposeArea.gameObject.AddComponent<Image>();
         Sprite wood = UIArt.Get("Kit/frame_wood");
         frame.sprite = wood != null ? wood : GeneratedSprites.RoundedRect;
@@ -669,17 +576,12 @@ public class UpgradePanelUI : MonoBehaviour
         frame.pixelsPerUnitMultiplier = wood != null ? 0.25f : 1f;
         frame.color = wood != null ? Color.white : new Color(0.25f, 0.15f, 0.08f, 0.95f);
 
-        TextMeshProUGUI title = UITheme.NewText(decomposeArea, "分解", 48f, UITheme.LightText, TextAlignmentOptions.Center, "Title");
-        title.fontStyle = FontStyles.Bold;
-        UITheme.PlaceTopStretch(title.rectTransform, 40f, 40f, 64f);
-        TextMeshProUGUI how = UITheme.NewText(decomposeArea, "下の一覧から、分解する物をタップで選ぶ（いくつでも）\nもう一度タップすると外れる", 26f,
-            new Color(0.95f, 0.88f, 0.75f), TextAlignmentOptions.Center, "How");
-        UITheme.PlaceTopStretch(how.rectTransform, 40f, 112f, 80f);
+        // ★ 2026-11-26 見出しと説明の文は無くした（1 段目の「分解」で分かる）
         decomposeSummary = UITheme.NewText(decomposeArea, "", 32f, UITheme.LightText, TextAlignmentOptions.Center, "Summary");
         decomposeSummary.fontStyle = FontStyles.Bold;
-        UITheme.PlaceTopStretch(decomposeSummary.rectTransform, 40f, 210f, 50f);
+        UITheme.PlaceTopStretch(decomposeSummary.rectTransform, 40f, 150f, 60f);
         decomposeNote = UITheme.NewText(decomposeArea, "", 24f, new Color(1f, 0.65f, 0.6f), TextAlignmentOptions.Center, "Note");
-        UITheme.PlaceTopStretch(decomposeNote.rectTransform, 40f, 266f, 40f);
+        UITheme.PlaceTopStretch(decomposeNote.rectTransform, 40f, 230f, 40f);
 
         RectTransform br = UITheme.NewRect("DecomposeButton", decomposeArea);
         br.gameObject.AddComponent<Image>();
@@ -694,8 +596,8 @@ public class UpgradePanelUI : MonoBehaviour
         decomposeButton.onClick.AddListener(ShowDecomposeConfirm);
 
         // ★ 2026-11-15 一括分解：自動分解と同じ条件に合う物にまとめて印を付ける／条件を決める画面を開く
-        SmallDecomposeButton("条件でまとめて選ぶ", -1f, SelectByRule);
-        SmallDecomposeButton("条件を決める", 1f, () => AutoDecomposePanel.Open(transform));
+        //   ★ 2026-11-26 条件を決める画面は 2 段目の「条件」から
+        SmallDecomposeButton("条件で選ぶ", -1f, SelectByRule);
         decomposeArea.gameObject.SetActive(false);
     }
 
@@ -720,7 +622,7 @@ public class UpgradePanelUI : MonoBehaviour
     {
         if (AutoDecompose.NothingChosen)
         {
-            SayDecompose("まだ条件が決まっていません（「条件を決める」から）", true);
+            SayDecompose("条件が未設定", true);
             return;
         }
         Engravings.LearnOwned();
@@ -740,8 +642,8 @@ public class UpgradePanelUI : MonoBehaviour
         foreach (object o in decomposeSelection)
             if (o is InventoryItem w && w.engravings != null) foreach (UniqueEffect e in w.engravings) if (e != null) eng++;
         decomposeSummary.text = decomposeSelection.Count == 0
-            ? "まだ選んでいません"
-            : $"{decomposeSelection.Count}個　→　ゴールド +{g:N0}　かけら +{sh}" + (eng > 0 ? $"　刻印のカケラ +{eng}" : "");
+            ? "選択中 0個"
+            : $"選択中 {decomposeSelection.Count}個　→　ゴールド +{g:N0}　かけら +{sh}" + (eng > 0 ? $"　刻印のカケラ +{eng}" : "");
         if (decomposeButton != null) decomposeButton.interactable = decomposeSelection.Count > 0;
     }
 

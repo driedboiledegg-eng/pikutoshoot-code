@@ -1098,7 +1098,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
         bool canUpgrade = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
         upgradeButton.interactable = canUpgrade;
-        upgradeButtonLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "合成する";
+        upgradeButtonLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化する";
 
         Image buttonImage = upgradeButton.targetGraphic as Image;
         if (buttonImage != null)

@@ -149,7 +149,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         sbr.pivot = new Vector2(1f, 0.5f);
         sbr.anchoredPosition = new Vector2(-16f, 0f);
         sbr.sizeDelta = new Vector2(290f, 96f);
-        synthLabel = DetailKit.Text(sbr, "合成する", 36f, new Color(1f, 0.96f, 0.88f), TextAlignmentOptions.Center, true);
+        synthLabel = DetailKit.Text(sbr, "強化する", 36f, new Color(1f, 0.96f, 0.88f), TextAlignmentOptions.Center, true);
         UITheme.Stretch(synthLabel.rectTransform);
         if (closeRect != null) closeRect.SetAsLastSibling();
     }
@@ -510,7 +510,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             hr.anchoredPosition = new Vector2(-8f, 0f);
         }
         synthButton.interactable = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
-        synthLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "合成する";
+        synthLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化する";
         ((Image)synthButton.targetGraphic).color = plan.isMax ? new Color(0.6f, 0.55f, 0.5f) : Brown;
     }
 

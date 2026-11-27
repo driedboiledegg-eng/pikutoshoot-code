@@ -46,7 +46,7 @@ public class SynthesisPicker : MonoBehaviour
         sr.offsetMin = sr.offsetMax = Vector2.zero;
 
         var info = Synthesis.Describe(plan.target);
-        TextMeshProUGUI title = UITheme.NewText(sr, "合成の材料を選ぶ", 44f, UITheme.Text, TextAlignmentOptions.Center, "Title");
+        TextMeshProUGUI title = UITheme.NewText(sr, "強化の材料を選ぶ", 44f, UITheme.Text, TextAlignmentOptions.Center, "Title");
         UITheme.PlaceTopStretch(title.rectTransform, 30f, 40f, 60f);
         TextMeshProUGUI sub = UITheme.NewText(sr, $"{info.name}　Lv{info.level} → Lv{info.level + 1}　（同じ物が{plan.need}個いる）",
             28f, UITheme.SubText, TextAlignmentOptions.Center, "Sub");
@@ -77,7 +77,7 @@ public class SynthesisPicker : MonoBehaviour
 
         if (plan.candidates.Count == 0)
         {
-            TextMeshProUGUI none = UITheme.NewText(listArea, "材料にできる同じ物がありません\n（装備中・ロック・お気に入りの物は使えません）\n足りない分はスキルのかけらで合成できます",
+            TextMeshProUGUI none = UITheme.NewText(listArea, "材料にできる同じ物がありません\n（装備中・ロック・お気に入りの物は使えません）\n足りない分はスキルのかけらで強化できます",
                 26f, UITheme.SubText, TextAlignmentOptions.Center, "None");
             UITheme.Stretch(none.rectTransform, 20f, 20f, 20f, 20f);
         }
@@ -92,7 +92,7 @@ public class SynthesisPicker : MonoBehaviour
 
         Button cancel = NewButton(sr, "やめる", UITheme.PanelRaised, new Vector2(0.06f, 0.03f), new Vector2(0.46f, 0.03f));
         cancel.onClick.AddListener(Close);
-        confirm = NewButton(sr, "合成する", UITheme.Accent, new Vector2(0.54f, 0.03f), new Vector2(0.94f, 0.03f));
+        confirm = NewButton(sr, "強化する", UITheme.Accent, new Vector2(0.54f, 0.03f), new Vector2(0.94f, 0.03f));
         confirm.onClick.AddListener(OnConfirm);
 
         Refresh();
@@ -196,7 +196,7 @@ public class SynthesisPicker : MonoBehaviour
         br.sizeDelta = new Vector2(820f, 560f);
         TextMeshProUGUI t = UITheme.NewText(br, "レベルを上げた物が材料に入っています", 34f, UITheme.Danger, TextAlignmentOptions.Center, "Title");
         UITheme.PlaceTopStretch(t.rectTransform, 30f, 40f, 50f);
-        TextMeshProUGUI body = UITheme.NewText(br, string.Join("\n", leveled) + "\n\n合成すると消えてしまいます。よろしいですか？",
+        TextMeshProUGUI body = UITheme.NewText(br, string.Join("\n", leveled) + "\n\n強化すると消えてしまいます。よろしいですか？",
             28f, UITheme.Text, TextAlignmentOptions.Center, "Body");
         body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = 28f;
         UITheme.Stretch(body.rectTransform, 40f, 160f, 40f, 110f);
