@@ -56,6 +56,7 @@ public class SkillDetailPanelUI : MonoBehaviour
     {
         currentItem = item;
         parentUI = parent;
+        swapHere = swapNext; swapNext = false;
         SkillEngravings.EnsureRolled(item);   // ★ 2026-11-14 紋（古いセーブ・まだ付いていない物）
         gameObject.SetActive(true);
         Build();
@@ -66,9 +67,12 @@ public class SkillDetailPanelUI : MonoBehaviour
     public void OpenDetail(SkillInventoryItem item, UpgradePanelUI parent, bool focusEngrave)
     {
         focusEngraveOnOpen = focusEngrave;
+        swapNext = focusEngrave;
         OpenDetail(item, parent);
     }
     bool focusEngraveOnOpen;
+    // ★ 2026-11-26：紋の付け替えは、作業台の「紋」から開いた時だけ（普通に開いた紙は読むだけ。する事は「強化 ＞」から）
+    bool swapHere, swapNext;
     RectTransform engraveCard;
 
     RectTransform closeRect;
@@ -149,7 +153,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         sbr.pivot = new Vector2(1f, 0.5f);
         sbr.anchoredPosition = new Vector2(-16f, 0f);
         sbr.sizeDelta = new Vector2(290f, 96f);
-        synthLabel = DetailKit.Text(sbr, "強化する", 36f, new Color(1f, 0.96f, 0.88f), TextAlignmentOptions.Center, true);
+        synthLabel = DetailKit.Text(sbr, "強化 ＞", 36f, new Color(1f, 0.96f, 0.88f), TextAlignmentOptions.Center, true);
         UITheme.Stretch(synthLabel.rectTransform);
         if (closeRect != null) closeRect.SetAsLastSibling();
     }
@@ -195,7 +199,7 @@ public class SkillDetailPanelUI : MonoBehaviour
     void BuildEngraveCard(SkillData data, int lv)
     {
         Section("紋");
-        bool canSwap = SkillEngravings.SwapUnlocked;
+        bool canSwap = SkillEngravings.SwapUnlocked && swapHere;
         List<SkillEngravings.Resonance> res = SkillEngravings.ActiveResonances(currentItem);
         float resoH = res.Count * 36f;
         Image box = DetailKit.Tile(content, DetailKit.TileStyle.Parchment, "Engravings");
@@ -275,7 +279,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             b.targetGraphic = disc; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() =>
             {
-                bool swap = openNow && SkillEngravings.SwapUnlocked;
+                bool swap = openNow && SkillEngravings.SwapUnlocked && swapHere;
                 string body = EngraveTip(slotIndex, ee, openNow, atLv, lv);
                 if (openNow && !SkillEngravings.SwapUnlocked) body += $"\n<color=#B8ADA2>{SkillEngravings.LockedMessage}</color>";
                 EngraveInfoPopup.Open(transform, SkillEngravings.SlotCaption(slotIndex), body, swap,
@@ -312,7 +316,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             }
             return $"<size=34><b>{where}</b></size>\n{when}\n<color=#8C7660>開いた時に、このスキルに合う紋がランダムで付く</color>";
         }
-        if (e == SkillEngraveType.None) return $"<size=34><b>{where}</b></size>\n" + (SkillEngravings.SwapUnlocked ? "空いている。「付け替える」から、カケラで紋を付ける" : "空いている");
+        if (e == SkillEngraveType.None) return $"<size=34><b>{where}</b></size>\n" + (SkillEngravings.SwapUnlocked && swapHere ? "空いている。「付け替える」から、カケラで紋を付ける" : "空いている");
         string body = $"<size=34><b>{SkillEngravings.Name(e)}</b></size>\n{SkillEngravings.Desc(e)}\n<color=#8C7660>{where}</color>";
         List<string> res = new List<string>();
         if (slot == SkillEngravings.MainSlot)
@@ -510,7 +514,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             hr.anchoredPosition = new Vector2(-8f, 0f);
         }
         synthButton.interactable = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
-        synthLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化する";
+        synthLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化 ＞";
         ((Image)synthButton.targetGraphic).color = plan.isMax ? new Color(0.6f, 0.55f, 0.5f) : Brown;
     }
 

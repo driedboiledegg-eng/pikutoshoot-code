@@ -105,6 +105,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         parentUI = parent;
         Engravings.EnsureRolled(item);
         focusEngraveOnOpen = focusEngrave;
+        swapHere = focusEngrave;
         compareFromLevel = changedFrom > 0 && changedFrom < item.level ? changedFrom : 0;
 
         // パネルが未設定なら、このスクリプトが付いているオブジェクトを使う
@@ -318,6 +319,8 @@ public class WeaponDetailPanelUI : MonoBehaviour
     }
 
     bool focusEngraveOnOpen;
+    // ★ 2026-11-26：刻印の付け替えは、作業台の「刻印」から開いた時だけ（普通に開いた紙は読むだけ。する事は「強化 ＞」から）
+    bool swapHere;
     System.Collections.IEnumerator ScrollToEngrave()
     {
         yield return null;
@@ -879,7 +882,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         // ★ 2026-11-01 刻印の新しい仕組み（Engravings）：メイン1つ＋サブ3つ。枠はレア度と強化で開く
         //   押すと付け替え（カケラ。EngravePicker）、長押しで効果の吹き出し。下に効いている共鳴
         RectTransform head = AddSectionTitle("刻印", 300f);
-        bool canSwap = Engravings.SwapUnlocked;   // ★ 2026-11-01 付け替えは2章の案内から
+        bool canSwap = Engravings.SwapUnlocked && swapHere;   // ★ 2026-11-01 付け替えは2章の案内から
         TextMeshProUGUI hint = CreateText(head, canSwap ? $"押して効果・付け替え　カケラ {Engravings.TotalFragments}" : "押して効果", 22f, CardSub, TextAlignmentOptions.MidlineRight);
         SetRight(hint.rectTransform, 0f, 300f, 40f);
 
@@ -985,7 +988,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() =>
             {
-                bool canSwap = openNow && Engravings.SwapUnlocked;
+                bool canSwap = openNow && Engravings.SwapUnlocked && swapHere;
                 string body = EffectTip(slotIndex, ee, openNow, at, lv);
                 if (openNow && !Engravings.SwapUnlocked) body += $"\n<color=#B8ADA2>{Engravings.LockedMessage}</color>";
                 EngraveInfoPopup.Open(transform, Engravings.SlotCaption(slotIndex), body, canSwap,
@@ -1026,7 +1029,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             }
             return $"<size=34><b>{where}</b></size>\n{when}";
         }
-        if (e == null) return $"<size=34><b>{where}</b></size>\n" + (Engravings.SwapUnlocked ? "空いている。「付け替える」から、カケラで刻印を付ける" : "空いている");
+        if (e == null) return $"<size=34><b>{where}</b></size>\n" + (Engravings.SwapUnlocked && swapHere ? "空いている。「付け替える」から、カケラで刻印を付ける" : "空いている");
         UniqueEffect eff = Engravings.EffectiveAt(currentItem, slot) ?? e;
         string body = $"<size=34><b>{Engravings.Label(eff, wd)}</b></size>\n{Engravings.Desc(e.effectType, wd)}\n<color=#B8ADA2>{where}</color>";
         if (slot == Engravings.MainSlot && Engravings.IsFavorite(wd, e.effectType)) body += "　<color=#F2C45A>この武器の得意な刻印 ×1.5</color>";
@@ -1098,7 +1101,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
         bool canUpgrade = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
         upgradeButton.interactable = canUpgrade;
-        upgradeButtonLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化する";
+        upgradeButtonLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化 ＞";
 
         Image buttonImage = upgradeButton.targetGraphic as Image;
         if (buttonImage != null)

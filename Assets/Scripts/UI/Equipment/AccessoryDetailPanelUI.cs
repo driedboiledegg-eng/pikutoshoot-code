@@ -133,7 +133,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
         sbr.pivot = new Vector2(1f, 0.5f);
         sbr.anchoredPosition = new Vector2(-16f, 0f);
         sbr.sizeDelta = new Vector2(290f, 96f);
-        synthLabel = DetailKit.Text(sbr, "強化する", 36f, new Color(1f, 0.96f, 0.88f), TextAlignmentOptions.Center, true);
+        synthLabel = DetailKit.Text(sbr, "強化 ＞", 36f, new Color(1f, 0.96f, 0.88f), TextAlignmentOptions.Center, true);
         UITheme.Stretch(synthLabel.rectTransform);
         closeRect.SetAsLastSibling();   // スクロールより前に出す（押せるように）
     }
@@ -312,7 +312,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
             hr.anchoredPosition = new Vector2(-8f, 0f);
         }
         synthButton.interactable = !plan.isMax;
-        synthLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化する";
+        synthLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化 ＞";
         ((Image)synthButton.targetGraphic).color = plan.isMax ? new Color(0.6f, 0.55f, 0.5f) : Brown;
     }
 
