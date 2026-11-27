@@ -289,6 +289,7 @@ public class ShopManager : MonoBehaviour
     public void OnStageClear()
     {
         RefreshShop(forceRefresh: false);
+        ShopSheets.SetArrival(true);   // ★ 2026-11-26 ホームの店のボタンに「入荷」の印
         Debug.Log("🏪 ステージクリア → ショップ自動更新");
     }
 

@@ -23,7 +23,7 @@ public class HomeMenuView : MonoBehaviour
     float refreshTimer;
     StageSelectManager stageSelect;
     TextMeshProUGUI hpText, mpText, atkText, mapSub;
-    GameObject mapMark, equipMark;
+    GameObject mapMark, equipMark, shopMark;
     CanvasGroup shopGroup, codexGroup;
     StageData nextStage;
 
@@ -93,6 +93,7 @@ public class HomeMenuView : MonoBehaviour
         CodexButton = Small(root, 2, "図鑑", "nav_codex", () => Go(HomeTab.Encyclopedia), "CodexButton");
         equipMark = Mark(EquipButton.transform);
         shopGroup = ShopButton.gameObject.AddComponent<CanvasGroup>();
+        shopMark = Mark(ShopButton.transform);   // ★ 2026-11-26 入荷（品が替わった）
         codexGroup = CodexButton.gameObject.AddComponent<CanvasGroup>();
     }
 
@@ -197,6 +198,7 @@ public class HomeMenuView : MonoBehaviour
                             || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Accessory));
         // まだ開いていない機能は、場所を変えずに薄くしておく
         shopGroup.alpha = HomeSceneManager.IsTabOpen(HomeTab.Shop) ? 1f : 0.4f;
+        shopMark.SetActive(ShopSheets.Arrival && HomeSceneManager.IsTabOpen(HomeTab.Shop));
         codexGroup.alpha = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia) ? 1f : 0.4f;
     }
 

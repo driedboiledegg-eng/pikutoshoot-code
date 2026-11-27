@@ -78,6 +78,7 @@ public class DeathShopPanelUI : MonoBehaviour
             deathShopPanel.SetActive(true);
 
         BuildChrome();
+        BuildHomeRow();
 
         if (DeathShopManager.Instance != null)
         {
@@ -86,6 +87,36 @@ public class DeathShopPanelUI : MonoBehaviour
         }
 
         RefreshUI();
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-11-26 店の 2 枚（docs/SCREEN_PLAN.md §6・§17）：ホームでは 1 段目に「戻る＋ショップ／亡者の市」。
+    //   「閉じる」と説明の文は無くし、看板・メダル・一覧を 1 段ぶん下げる
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    RectTransform homeRow, chromeSign;
+    void BuildHomeRow()
+    {
+        if (HomeSceneManager.Instance == null) return;
+        RectTransform root = (RectTransform)PanelObject.transform;
+        if (homeRow == null)
+        {
+            Vector2 shift = new Vector2(0f, EquipSheets.RowH + 16f);
+            if (chromeSign != null) chromeSign.anchoredPosition -= shift;
+            else if (chromeTitle != null) chromeTitle.rectTransform.anchoredPosition -= shift;
+            if (chromeChip != null) chromeChip.root.rectTransform.anchoredPosition -= shift;
+            if (chromeSubtitle != null) chromeSubtitle.gameObject.SetActive(false);
+            if (closeButton != null) closeButton.gameObject.SetActive(false);
+            ScrollRect scroll = itemContainer != null ? itemContainer.GetComponentInParent<ScrollRect>() : null;
+            if (scroll != null)
+            {
+                RectTransform sr = (RectTransform)scroll.transform;
+                sr.offsetMax -= new Vector2(0f, shift.y - 40f);   // 説明の文の分（40）は詰める
+            }
+            homeRow = UITheme.NewRect("SheetRow", root);
+            UITheme.PlaceTopStretch(homeRow, 16f, 8f, EquipSheets.RowH);
+        }
+        homeRow.SetAsLastSibling();
+        ShopSheets.BuildRow(homeRow, 1, out _, out _);
     }
 
     public void ClosePanel()
@@ -266,6 +297,7 @@ public class DeathShopPanelUI : MonoBehaviour
         hr.pivot = new Vector2(0.5f, 1f);
         hr.anchoredPosition = new Vector2(0f, 10f);
         hr.sizeDelta = new Vector2(headerWidth, headerHeight);
+        chromeSign = hr;
 
         // 見出しの文字は、看板の板の上に
         title.transform.SetParent(hr, false);
@@ -623,7 +655,7 @@ public class DeathShopPanelUI : MonoBehaviour
             if (doneArt != null) { done.sprite = doneArt; done.color = Color.white; done.pixelsPerUnitMultiplier = doneArt.rect.height / 76f; }
             PlaceRight(done.rectTransform, buyWidth, 0f, 90f);
 
-            TextMeshProUGUI doneText = CreateText(done.rectTransform, "強化ずみ", 32f,
+            TextMeshProUGUI doneText = CreateText(done.rectTransform, "上限", 32f,
                 new Color(0.78f, 0.78f, 0.84f), TextAlignmentOptions.Center);
             StretchIn(doneText.rectTransform);
         }
@@ -646,12 +678,14 @@ public class DeathShopPanelUI : MonoBehaviour
             priceTextUI.textWrappingMode = TextWrappingModes.NoWrap;
             StretchIn(priceTextUI.rectTransform);
 
-            TextMeshProUGUI caption = CreateText(cardRect,
-                canAfford ? "タップで購入" : $"メダルが {price - coins:N0} 足りない", 25f,
-                canAfford ? descriptionColor : priceShortColor,
-                TextAlignmentOptions.Center);
-            caption.textWrappingMode = TextWrappingModes.NoWrap;
-            PlaceRight(caption.rectTransform, buyWidth + 20f, -56f, 34f);
+            // ★ 2026-11-26 買えない理由だけ、値段の下に（「タップで購入」は消した）
+            if (!canAfford)
+            {
+                TextMeshProUGUI caption = CreateText(cardRect, "メダルが足りない", 25f,
+                    priceShortColor, TextAlignmentOptions.Center);
+                caption.textWrappingMode = TextWrappingModes.NoWrap;
+                PlaceRight(caption.rectTransform, buyWidth + 20f, -56f, 34f);
+            }
 
             if (canBuy)
             {
@@ -661,25 +695,6 @@ public class DeathShopPanelUI : MonoBehaviour
                 buy.onClick.AddListener(() => OnCardTapped(captured));
             }
         }
-
-        // -- 購入回数（右上の札）--
-        string countLabel = item.maxPurchaseCount > 0
-            ? $"{count} / {item.maxPurchaseCount}"
-            : $"購入 {count}";
-        Image countPill = CreateImage(cardRect, new Color(0f, 0f, 0f, 0.3f),
-            GeneratedSprites.RoundedRect);
-        countPill.type = Image.Type.Sliced;
-        // ★ 2026-11-13 名前の行の右に置いていたので名前が「…」で切れていた。購入ボタンの上（右の列）へ
-        RectTransform countRect = countPill.rectTransform;
-        countRect.anchorMin = countRect.anchorMax = new Vector2(1f, 0.5f);
-        countRect.pivot = new Vector2(0.5f, 0.5f);
-        countRect.anchoredPosition = new Vector2(-24f - buyWidth / 2f, 86f);
-        countRect.sizeDelta = new Vector2(130f, 36f);
-
-        TextMeshProUGUI countText = CreateText(countPill.rectTransform, countLabel, 25f,
-            new Color(0.78f, 0.74f, 0.92f), TextAlignmentOptions.Center);
-        countText.textWrappingMode = TextWrappingModes.NoWrap;
-        StretchIn(countText.rectTransform);
 
         // -- 項目名 --
         TextMeshProUGUI title = CreateText(cardRect, item.itemName, 36f,
@@ -698,8 +713,11 @@ public class DeathShopPanelUI : MonoBehaviour
         titleRect.sizeDelta = new Vector2(titleRect.sizeDelta.x, 60f);
 
         // -- 説明文 --
-        TextMeshProUGUI desc = CreateText(cardRect, item.description, 27f,
-            isSoldOut && art ? new Color(0.32f, 0.28f, 0.3f) : descriptionColor, TextAlignmentOptions.TopLeft);
+        // ★ 2026-11-26 説明の文をやめて「今 ＞ 次」の数字（上限まで買った物は今の数字だけ）
+        TextMeshProUGUI desc = CreateText(cardRect, NowNext(item, isSoldOut), 40f,
+            isSoldOut && art ? new Color(0.32f, 0.28f, 0.3f) : descriptionColor, TextAlignmentOptions.Left);
+        desc.textWrappingMode = TextWrappingModes.NoWrap;
+        desc.enableAutoSizing = true; desc.fontSizeMin = 24f; desc.fontSizeMax = 40f;
         RectTransform descRect = desc.rectTransform;
         descRect.anchorMin = new Vector2(0f, 0f);
         descRect.anchorMax = new Vector2(1f, 1f);
@@ -707,6 +725,63 @@ public class DeathShopPanelUI : MonoBehaviour
         descRect.offsetMax = new Vector2(-(buyWidth + 46f), -82f);
 
         return card;
+    }
+
+    // ━━━ ★ 2026-11-26 「今 ＞ 次」：買うと何がいくつになるか ━━━
+    static string NowNext(DeathShopItemData item, bool atMax)
+    {
+        float v = item.effectValue;
+        ShopManager shop = ShopManager.Instance;
+        GameManager gm = GameManager.Instance;
+        string Pair(float now, float next, string format = "0", string head = "", string tail = "")
+        {
+            string a = head + now.ToString(format) + tail;
+            return atMax ? a : a + " ＞ " + head + next.ToString(format) + tail;
+        }
+        switch (item.effectType)
+        {
+            case DeathShopItemData.EffectType.UnlockWeaponSlot:
+                return shop != null ? Pair(shop.unlockedWeaponSlots, shop.unlockedWeaponSlots + 1) : "";
+            case DeathShopItemData.EffectType.UnlockAccessorySlot:
+                return shop != null ? Pair(shop.unlockedAccessorySlots, shop.unlockedAccessorySlots + 1) : "";
+            case DeathShopItemData.EffectType.UnlockSkillSlot:
+                return shop != null ? Pair(shop.unlockedSkillSlots, shop.unlockedSkillSlots + 1) : "";
+            case DeathShopItemData.EffectType.UnlockReserveSlot:
+                return shop != null ? Pair(shop.unlockedReserveSlots, shop.unlockedReserveSlots + 1) : "";
+            case DeathShopItemData.EffectType.IncreaseMaxSkillCost:
+                return Pair(GameManager.SkillCostLimit, GameManager.SkillCostLimit + Mathf.RoundToInt(v));
+            case DeathShopItemData.EffectType.IncreaseGoldMultiplier:
+                return gm != null ? Pair(gm.goldMultiplier * 100f, (gm.goldMultiplier + v) * 100f, "0", "", "%") : "";
+            case DeathShopItemData.EffectType.IncreaseAccessorySlot:
+                return gm != null ? Pair(gm.maxAccessorySlots, gm.maxAccessorySlots + Mathf.RoundToInt(v)) : "";
+            case DeathShopItemData.EffectType.IncreaseWeaponEquipSlot:
+                return Pair(GameManager.WeaponEquipSlots, GameManager.WeaponEquipSlots + Mathf.RoundToInt(v));
+            case DeathShopItemData.EffectType.IncreaseWeaponLevelCap:
+            case DeathShopItemData.EffectType.IncreaseSkillLevelCap:
+            case DeathShopItemData.EffectType.IncreaseAccessoryLevelCap:
+            {
+                int now = Mathf.Clamp(1 + Mathf.RoundToInt(DeathShopManager.SumEffect(item.effectType)), 0, LevelCaps.MaxBreaks);   // LevelCaps.Breaks と同じ式（限界突破が開く前でも数字を出す）
+                return Pair(now, Mathf.Min(LevelCaps.MaxBreaks, now + Mathf.RoundToInt(v)), "0", "突破");
+            }
+            case DeathShopItemData.EffectType.BaseAttackUp:
+            {
+                float now = DeathShopManager.SumEffect(item.effectType);
+                return Pair(now, now + v, "0.#", "+");
+            }
+            case DeathShopItemData.EffectType.BaseHpUp:
+            {
+                float now = HomeKinds.BaseHp + DeathShopManager.SumEffect(item.effectType);
+                return Pair(now, now + v);
+            }
+            case DeathShopItemData.EffectType.BaseMpUp:
+            {
+                float now = HomeKinds.BaseMp + DeathShopManager.SumEffect(item.effectType);
+                return Pair(now, now + v);
+            }
+            case DeathShopItemData.EffectType.ShopLevelUp:
+                return Pair(ShopManager.ShopLevel, ShopManager.ShopLevel + Mathf.RoundToInt(v), "0", "Lv ");
+        }
+        return "";
     }
 
     // 右側に置く（カードの右端から内側へ）

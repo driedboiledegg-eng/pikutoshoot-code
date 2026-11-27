@@ -39,6 +39,11 @@ public class ShopCardView : MonoBehaviour
 
         public System.Action onPurchase;
         public System.Action onReserve;
+
+        // ★ 2026-11-26 店の作り直し（docs/SCREEN_PLAN.md §17）
+        public bool empty;                  // まだ開いていない枠：点線の空の枠だけ（文は出さない）
+        public System.Action onTap;         // 札を押した時（入っていれば、押してすぐには買わない。予約の押し場所も無くす）
+        public System.Func<string> tip;     // 長押しで出す詳細
     }
 
     // ★ 2026-10-22：古い紙の札。買えない＝くすんだ紙、未解放＝焼けて暗い紙
@@ -292,6 +297,33 @@ public class ShopCardView : MonoBehaviour
         // ─── 未解放のスロット ───
         if (sealedImage != null) sealedImage.gameObject.SetActive(info.locked);
         if (artCard != null) artCard.gameObject.SetActive(!info.locked);
+        if (emptyFrame != null) emptyFrame.gameObject.SetActive(info.locked && info.empty);
+        if (info.locked && info.empty)
+        {
+            // ★ まだ開いていない枠：点線の枠だけ。押すと亡者の市へ（onTap）
+            if (sealedImage != null) sealedImage.gameObject.SetActive(false);
+            EnsureEmptyFrame();
+            emptyFrame.gameObject.SetActive(true);
+            background.color = new Color(0f, 0f, 0f, 0.14f);
+            cardButton.interactable = info.onTap != null;
+            cardButton.transition = Selectable.Transition.None;
+            cardButton.onClick.RemoveAllListeners();
+            if (info.onTap != null) cardButton.onClick.AddListener(() => info.onTap());
+            rarityStrip.gameObject.SetActive(false);
+            iconImage.gameObject.SetActive(false);
+            nameText.gameObject.SetActive(false);
+            priceBar.gameObject.SetActive(false);
+            reserveButton.gameObject.SetActive(false);
+            reservedFrame.gameObject.SetActive(false);
+            soldOutCover.gameObject.SetActive(false);
+            lockedText.gameObject.SetActive(false);
+            lockedHintText.gameObject.SetActive(false);
+            rarityFrame.gameObject.SetActive(false);
+            iconGlow.gameObject.SetActive(false);
+            if (reserveZone != null) reserveZone.gameObject.SetActive(false);
+            CardRarityEffect.Apply(gameObject, 0, Color.white);
+            return;
+        }
         if (info.locked)
         {
             background.color = LockedCard;
@@ -413,6 +445,36 @@ public class ShopCardView : MonoBehaviour
         if (info.onPurchase != null)
             cardButton.onClick.AddListener(() => info.onPurchase());
 
+        // ★ 2026-11-26 長押しで詳細（吹き出し）
+        if (info.tip != null)
+        {
+            if (tip == null) tip = LongPressTip.Add(background, info.tip);
+            else tip.text = info.tip;
+        }
+
+        // ★ 2026-11-26 押すと小さな紙（買う／予約）を出す形：札のどこを押しても onTap。予約は印だけ
+        if (info.onTap != null)
+        {
+            cardButton.interactable = !info.soldOut;
+            cardButton.onClick.RemoveAllListeners();
+            cardButton.onClick.AddListener(() => Tap(info));
+            if (reserveZone != null) reserveZone.gameObject.SetActive(false);
+            bool mark = info.reserved && !info.soldOut;
+            reserveButton.gameObject.SetActive(mark);
+            if (mark)
+            {
+                reserveLabel.text = "予約";
+                reserveLabel.color = UITheme.DarkText;
+                Image tag = reserveButton.targetGraphic as Image;
+                if (tag != null)
+                    tag.color = tag.sprite == UIArt.Get("Paper/reserve_tag") ? new Color(1f, 0.85f, 0.5f) : UITheme.Gold;
+                reserveButton.interactable = true;
+                reserveButton.onClick.RemoveAllListeners();
+                reserveButton.onClick.AddListener(() => Tap(info));
+            }
+            return;
+        }
+
         // ★ 2026-10-25：カードの上半分を押すと予約、下半分を押すと購入。
         //   以前は予約の札をカードの絵の中に置いていて、絵がタップを通す設定のため札が押せなかった
         EnsureReserveZone();
@@ -445,6 +507,51 @@ public class ShopCardView : MonoBehaviour
             if (info.onReserve != null)
                 reserveButton.onClick.AddListener(() => info.onReserve());
         }
+    }
+
+    // 長押しの吹き出しを閉じた直後の「押した」は数えない
+    LongPressTip tip;
+    void Tap(Info info)
+    {
+        if (tip != null && Time.unscaledTime - tip.LastHiddenAt < 0.15f) return;
+        info.onTap?.Invoke();
+    }
+
+    // 点線の枠（短い線を辺に並べる）
+    RectTransform emptyFrame;
+    void EnsureEmptyFrame()
+    {
+        if (emptyFrame != null) return;
+        emptyFrame = UITheme.NewRect("EmptyFrame", transform);
+        emptyFrame.anchorMin = Vector2.zero; emptyFrame.anchorMax = Vector2.one;
+        emptyFrame.offsetMin = new Vector2(8f, 8f); emptyFrame.offsetMax = new Vector2(-8f, -8f);
+        Color c = new Color(0.95f, 0.87f, 0.68f, 0.75f);
+        const float thick = 5f;
+        const int across = 5, down = 9;
+        for (int i = 0; i < across; i++)
+            for (int side = 0; side < 2; side++)
+            {
+                Image d = UITheme.NewPanel(emptyFrame, c, "Dash");
+                d.raycastTarget = false;
+                RectTransform r = d.rectTransform;
+                float a = (i + 0.2f) / across, b = (i + 0.8f) / across;
+                r.anchorMin = new Vector2(a, side); r.anchorMax = new Vector2(b, side);
+                r.pivot = new Vector2(0.5f, side);
+                r.offsetMin = r.offsetMax = Vector2.zero;
+                r.sizeDelta = new Vector2(0f, thick);
+            }
+        for (int i = 0; i < down; i++)
+            for (int side = 0; side < 2; side++)
+            {
+                Image d = UITheme.NewPanel(emptyFrame, c, "Dash");
+                d.raycastTarget = false;
+                RectTransform r = d.rectTransform;
+                float a = (i + 0.2f) / down, b = (i + 0.8f) / down;
+                r.anchorMin = new Vector2(side, a); r.anchorMax = new Vector2(side, b);
+                r.pivot = new Vector2(side, 0.5f);
+                r.offsetMin = r.offsetMax = Vector2.zero;
+                r.sizeDelta = new Vector2(thick, 0f);
+            }
     }
 
     // 上半分の見えない押し場所（予約）

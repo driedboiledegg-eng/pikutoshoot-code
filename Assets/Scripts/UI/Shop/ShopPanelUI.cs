@@ -56,7 +56,9 @@ public class ShopPanelUI : MonoBehaviour
     const float SideMargin    = 30f;
     const float ChipY         = 132f;
     const float ChipHeight    = 68f;
-    const float SectionTop    = 118f;   // 2026-10-23 上の札を消したので詰める
+    const float SectionTop    = 232f;   // ★ 2026-11-26 1 段目（戻る＋枚）と 2 段目（予約・更新）の下。下の帯が無い分だけ画面が長い
+    const float Row2Y         = 104f;
+    const float Row2H         = 72f;
     const float SectionStep   = 502f;
     const float LabelHeight   = 46f;
     const float GridHeight    = 440f;   // 2026-10-23 カードをひとまわり大きく
@@ -67,6 +69,9 @@ public class ShopPanelUI : MonoBehaviour
     UITheme.Chip shardChip;
     UITheme.Chip reserveChip;
     TextMeshProUGUI[] sectionLabels = new TextMeshProUGUI[3];
+    // ★ 2026-11-26 店の 2 枚（docs/SCREEN_PLAN.md §6・§17）：1 段目・予約の数・押した時の小さな紙
+    RectTransform sheetRow, modal;
+    TextMeshProUGUI reserveLabel;
 
     private readonly List<GameObject> spawnedCards = new List<GameObject>();
 
@@ -76,6 +81,9 @@ public class ShopPanelUI : MonoBehaviour
     void OnEnable()
     {
         BuildLayout();
+        BuildSheetRow();
+        if (modal != null) HomeKit.Clear(modal);
+        ShopSheets.SetArrival(false);   // 「入荷」の印は、店を開いたら消す
 
         if (refreshButton != null)
         {
@@ -146,24 +154,32 @@ public class ShopPanelUI : MonoBehaviour
         title.gameObject.SetActive(false);
         subtitle.gameObject.SetActive(false);
 
-        // 死神ショップボタン（右上）
+        // ★ 2026-11-26 「亡者の市」のボタンは無くす（1 段目の枚の切り替えになった）。
+        //   名前も変える：HomeSceneManager.RefreshLocks が "DeathShopButton" を出し直すため
         if (deathShopButton == null)
             deathShopButton = FindChildButton("DeathShopButton");
         if (deathShopButton != null)
         {
-            UITheme.StyleButton(deathShopButton, UITheme.PanelRaised,
-                UITheme.Text, 28f);
-            UITheme.PlaceTopRight(
-                (RectTransform)deathShopButton.transform, 26f, 18f, 300f, 88f);
+            deathShopButton.gameObject.name = "DeathShopButtonOld";
+            deathShopButton.gameObject.SetActive(false);
         }
 
-        // 更新ボタン（所持金の右）
+        // 1 段目：戻る ＋ ショップ／亡者の市
+        sheetRow = UITheme.NewRect("SheetRow", root);
+        UITheme.PlaceTopStretch(sheetRow, 16f, 8f, EquipSheets.RowH);
+
+        // 2 段目：予約 n/枠（左）・更新（右）
+        Image reserveBox = HomeKit.Box(root, HomeKit.Paper, "ReserveBox");
+        HomeKit.TL(reserveBox.rectTransform, SideMargin, Row2Y, 250f, Row2H);
+        reserveLabel = HomeKit.Text(reserveBox.transform, "", 30f, HomeKit.Ink, TextAlignmentOptions.Center, "T", true);
+        HomeKit.Fill(reserveLabel.rectTransform);
+        EquipSheets.Protect(reserveBox.transform);
+
         if (refreshButton != null)
         {
             UITheme.StyleButton(refreshButton, UITheme.Accent, Color.white, 26f, "更新");
-            // ★ 死神ショップの左に並べる
             UITheme.PlaceTopRight(
-                (RectTransform)refreshButton.transform, 26f + 300f + 16f, 18f, 250f, 88f);
+                (RectTransform)refreshButton.transform, SideMargin, Row2Y, 300f, Row2H);
         }
 
         // 3つの区画
@@ -171,6 +187,103 @@ public class ShopPanelUI : MonoBehaviour
         BuildSection(0, "武器", weaponContainer);
         BuildSection(1, "スキル", skillContainer);
         BuildSection(2, "アクセサリ", accessoryContainer);
+
+        // 押した時の小さな紙を出す層（いちばん手前）
+        modal = HomeKit.Rect(root, "ShopModal");
+        HomeKit.Fill(modal);
+        modal.SetAsLastSibling();
+    }
+
+    void BuildSheetRow()
+    {
+        if (sheetRow == null) return;
+        ShopSheets.BuildRow(sheetRow, 0, out _, out _);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 札を押した時の小さな紙：買う／予約（押してすぐには買わない）
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    void OpenBuyPaper(ShopItemEntry entry)
+    {
+        if (entry == null || entry.isSoldOut || modal == null || ShopManager.Instance == null) return;
+        HomeKit.Clear(modal);
+        modal.SetAsLastSibling();
+
+        RectTransform paper = HomeKit.Rect(modal, "BuyPaper");
+        HomeKit.Fill(paper);
+        void Close() { if (paper != null) { paper.gameObject.SetActive(false); Destroy(paper.gameObject); } }
+
+        Image dim = HomeKit.Flat(paper, HomeKit.Dim, "Dim", true);
+        HomeKit.Fill(dim.rectTransform);
+        Button dimBtn = dim.gameObject.AddComponent<Button>();
+        dimBtn.transition = Selectable.Transition.None;
+        dimBtn.onClick.AddListener(Close);
+
+        Image card = HomeKit.Box(paper, HomeKit.Paper, "Card", true);
+        HomeKit.Center(card.rectTransform, 860f, 380f);
+        Button eat = card.gameObject.AddComponent<Button>();   // 紙の中を押しても閉じない
+        eat.transition = Selectable.Transition.None;
+
+        ShopCardView.Info info = BuildInfo(entry);
+
+        RectTransform icon = HomeKit.IconFrame(card.transform, entry.GetIcon(), RarityOf(entry), 150f);
+        HomeKit.TL(icon, 36f, 36f, 150f, 150f);
+
+        TextMeshProUGUI name = HomeKit.Text(card.transform, entry.GetItemName(), 38f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Name", true);
+        HomeKit.Top(name.rectTransform, 40f, 64f, 214f, 30f);
+        name.enableAutoSizing = true; name.fontSizeMin = 24f; name.fontSizeMax = 38f;
+
+        Sprite coin = UIArt.Get(string.IsNullOrEmpty(info.currencyIcon) ? "Icons/icon_gold" : info.currencyIcon);
+        if (coin != null)
+        {
+            Image c = HomeKit.Picture(card.transform, coin, "Coin");
+            HomeKit.TL(c.rectTransform, 214f, 116f, 52f, 52f);
+        }
+        TextMeshProUGUI price = HomeKit.Text(card.transform, info.priceLabel, 40f,
+            info.affordable ? HomeKit.Ink : HomeKit.Bad, TextAlignmentOptions.MidlineLeft, "Price", true);
+        HomeKit.Top(price.rectTransform, 110f, 64f, 276f, 30f);
+
+        RectTransform row = HomeKit.HRow(card.transform, 96f, 16f, TextAnchor.MiddleCenter, 0, 0, "Buttons");
+        HomeKit.Bottom(row, 28f, 96f, 30f, 30f);
+
+        bool canReserve = info.reserved || info.canReserve;
+        Button reserve = HomeKit.Button(row, info.reserved ? "予約を外す" : "予約", HomeKit.Btn.Normal, () =>
+        {
+            Close();
+            if (ShopManager.Instance != null) ShopManager.Instance.ToggleReserve(entry);
+        }, 30f, "ReserveButton");
+        HomeKit.Size(reserve, -1f, 96f, 1f);
+        Dim(reserve, !canReserve);
+
+        Button buy = HomeKit.Button(row, "買う", HomeKit.Btn.Primary, () =>
+        {
+            Close();
+            if (ShopManager.Instance != null) ShopManager.Instance.PurchaseItem(entry);
+        }, 34f, "BuyButton");
+        HomeKit.Size(buy, -1f, 96f, 1.4f);
+        Dim(buy, !info.affordable);
+
+        EquipSheets.Protect(paper);
+    }
+
+    static void Dim(Button b, bool off)
+    {
+        if (!off) return;
+        b.interactable = false;
+        CanvasGroup g = b.gameObject.AddComponent<CanvasGroup>();
+        g.alpha = 0.45f;
+    }
+
+    // 長押しで出す詳細
+    static string TipOf(ShopItemEntry entry)
+    {
+        switch (entry.itemType)
+        {
+            case ShopItemEntry.ShopItemType.Weapon: return entry.weaponData != null ? ItemTips.Weapon(entry.weaponData) : "";
+            case ShopItemEntry.ShopItemType.Skill: return entry.skillData != null ? ItemTips.Skill(entry.skillData) : "";
+            case ShopItemEntry.ShopItemType.Accessory: return entry.accessoryData != null ? ItemTips.Accessory(entry.accessoryData) : "";
+        }
+        return "";
     }
 
     void BuildSection(int index, string label, Transform container)
@@ -249,16 +362,13 @@ public class ShopPanelUI : MonoBehaviour
         spawnedCards.Clear();
 
         CreateCards(shop.WeaponStock, weaponContainer,
-            shop.unlockedWeaponSlots, shop.maxWeaponSlots,
-            "亡者の市で\n武器の枠を解放");
+            shop.unlockedWeaponSlots, shop.maxWeaponSlots);
 
         CreateCards(shop.AccessoryStock, accessoryContainer,
-            shop.unlockedAccessorySlots, shop.maxAccessorySlots,
-            "亡者の市で\nアクセサリの枠を解放");
+            shop.unlockedAccessorySlots, shop.maxAccessorySlots);
 
         CreateCards(shop.SkillStock, skillContainer,
-            shop.unlockedSkillSlots, shop.maxSkillSlots,
-            "亡者の市で\nスキルの枠を解放");
+            shop.unlockedSkillSlots, shop.maxSkillSlots);
 
         SetSectionLabel(0, "武器", shop.unlockedWeaponSlots, shop.maxWeaponSlots);
         SetSectionLabel(1, "スキル", shop.unlockedSkillSlots, shop.maxSkillSlots);
@@ -280,6 +390,9 @@ public class ShopPanelUI : MonoBehaviour
 
         if (refreshCostText != null)
             refreshCostText.text = shop.refreshCost.ToString();
+
+        if (reserveLabel != null)
+            reserveLabel.text = $"予約 {shop.GetReservedCount()}/{shop.unlockedReserveSlots}";
 
         if (reserveCountText != null)
             reserveCountText.text =
@@ -318,7 +431,7 @@ public class ShopPanelUI : MonoBehaviour
     // 空白のままだと、品切れなのか未解放なのか分からないため。
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     void CreateCards(List<ShopItemEntry> stock, Transform container,
-        int unlockedSlots, int maxSlots, string lockedHint)
+        int unlockedSlots, int maxSlots)
     {
         if (container == null) return;
 
@@ -347,14 +460,15 @@ public class ShopPanelUI : MonoBehaviour
             spawnedCards.Add(card);
         }
 
-        // 未解放の枠
+        // まだ開いていない枠：点線の空の枠だけ。押すと亡者の市の枚へ（★ 2026-11-26）
         for (; shown < maxSlots; shown++)
         {
             GameObject card = NewCard(container);
             ShopCardView.Attach(card).Set(new ShopCardView.Info
             {
                 locked = true,
-                lockedHint = lockedHint,
+                empty = true,
+                onTap = () => ShopSheets.Go(1),
             });
             spawnedCards.Add(card);
         }
@@ -377,7 +491,12 @@ public class ShopPanelUI : MonoBehaviour
         // Prefabに元から付いているスクリプトにも商品を伝えておく
         ShopItemCardUI legacy = card.GetComponent<ShopItemCardUI>();
         if (legacy != null) legacy.Setup(entry);
-        else ShopCardView.Attach(card).Set(BuildInfo(entry));
+
+        // ★ 2026-11-26 押すと小さな紙（買う／予約）。長押しで詳細
+        ShopCardView.Info info = BuildInfo(entry);
+        info.onTap = () => OpenBuyPaper(entry);
+        info.tip = () => TipOf(entry);
+        ShopCardView.Attach(card).Set(info);
     }
 
     // 商品1件分の表示内容を作る（ShopItemCardUI からも使う）
