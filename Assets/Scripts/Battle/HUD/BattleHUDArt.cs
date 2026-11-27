@@ -72,17 +72,7 @@ public static class BattleHUDArt
 
     static void Pause(Button button)
     {
-        Sprite normal = UIArt.Get("HUD/pause"), pressed = UIArt.Get("HUD/pause_pressed");
-        Image img = button.targetGraphic as Image;
-        if (img == null || normal == null) return;
-        img.sprite = normal;
-        img.type = Image.Type.Simple;
-        img.preserveAspect = true;
-        img.color = Color.white;
-        button.transition = Selectable.Transition.SpriteSwap;
-        SpriteState st = button.spriteState;
-        st.pressedSprite = pressed;
-        button.spriteState = st;
+        // ★ 2026-11-27：絵（板と「‖」）は PauseManager がコードで描く。ここは場所だけ
         // ★ 小さくして右上の角へ（ボスのHPの枠と重ならないように。2026-10-23）
         RectTransform r = (RectTransform)button.transform;
         Canvas c = button.GetComponentInParent<Canvas>();

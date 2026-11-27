@@ -36,9 +36,34 @@ public class HPBarUI : MonoBehaviour
     const float SpeedW = 124f, SpeedGap = 10f;   // ★ 2026-11-02 速さのボタン（段の左端）。状態の印はその右から
     const float AutoSize = 128f;   // 自動のスキルの印（2026-11-01 78→96。2026-11-18 96→128：もっと大きく）
     // HPの枠の絵（386x63）の中の、中身の溝（ドット）
-    const float FrameH = 63f, ChanL = 68f, ChanR = 28f, ChanTop = 19f, ChanBottom = 22f;
+    // ★ 2026-11-27：枠はコードの板（くぼみ）。左にハートの印、その右が中身の溝
+    const float FrameH = 60f, ChanL = 62f, ChanR = 12f, ChanTop = 10f, ChanBottom = 10f;
+    static readonly Color HpFrameColor = new Color(0.42f, 0.51f, 0.78f);   // 枠のふち（UITheme.PanelRaised）
     // MPの球の絵（99x115）の中の、ガラスの内側（0〜1。左・下・右・上）
-    static readonly Rect Glass = Rect.MinMaxRect(0.071f, 0.243f, 0.929f, 0.939f);
+    static readonly Rect Glass = Rect.MinMaxRect(3f / 38f, 3f / 38f, 35f / 38f, 35f / 38f);
+
+    // ★ 2026-11-27 MP の球の丸（n×n ドットの白い円。色は Image の色で付ける）
+    static readonly Dictionary<int, Sprite> orbDiscs = new Dictionary<int, Sprite>();
+    static Sprite OrbDisc(int n)
+    {
+        if (orbDiscs.TryGetValue(n, out Sprite s) && s != null) return s;
+        Texture2D t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        t.filterMode = FilterMode.Point;
+        t.wrapMode = TextureWrapMode.Clamp;
+        Color32[] px = new Color32[n * n];
+        float c = n * 0.5f, r2 = c * c;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = x + 0.5f - c, dy = y + 0.5f - c;
+                px[y * n + x] = dx * dx + dy * dy <= r2 ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+            }
+        t.SetPixels32(px);
+        t.Apply();
+        s = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 1f);
+        orbDiscs[n] = s;
+        return s;
+    }
 
     public static HPBarUI Instance { get; private set; }
     public static RectTransform AutoRow { get; private set; }
@@ -96,9 +121,8 @@ public class HPBarUI : MonoBehaviour
 
         // 板：画面の幅いっぱい。いちばん奥（戦場の上、ほかのUIの下）
         Image back = UITheme.NewPanel(root, new Color(1f, 1f, 1f, PanelAlpha), "PlayerConsole");
-        Sprite ps = Art("console_panel");
-        if (ps != null) { back.sprite = ps; back.type = Image.Type.Sliced; back.pixelsPerUnitMultiplier = 1f / PanelPixel; }
-        else back.color = new Color(0.1f, 0.08f, 0.12f, PanelAlpha);
+        // ★ 2026-11-27：板はコードの絵（紺の面。上のふちだけ見える）
+        Pix.Apply(back, Pix.Shape.Frame, new Color(UITheme.Panel.r, UITheme.Panel.g, UITheme.Panel.b, PanelAlpha));
         panel = back.rectTransform;
         panel.SetAsFirstSibling();
         panel.anchorMin = new Vector2(0f, 0f);
@@ -158,10 +182,9 @@ public class HPBarUI : MonoBehaviour
         float k = HpHeight / FrameH;   // 絵の1ドットの大きさ
 
         Image frame = hpFrame.GetComponent<Image>();
-        Sprite fs = Art("hp_frame");
-        if (frame != null && fs != null)
+        if (frame != null)
         {
-            frame.sprite = fs; frame.type = Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 1f / k; frame.color = Color.white;
+            Pix.Apply(frame, Pix.Shape.Well, HpFrameColor);
             RectTransform fr = hpBarFill.rectTransform;
             fr.anchorMin = new Vector2(0f, ChanBottom / FrameH);
             fr.anchorMax = new Vector2(1f, 1f - ChanTop / FrameH);
@@ -177,30 +200,39 @@ public class HPBarUI : MonoBehaviour
         hpLag.color = new Color(1f, 0.96f, 0.9f, 0.9f);
 
         // 50%・25%の印（中身の溝の上）
-        Sprite tick = Art("hp_tick");
+        Sprite tick = null;
         RectTransform fill = hpBarFill.rectTransform;
         float w = hpFrame.rect.width > 0f ? hpFrame.rect.width : 900f;
         foreach (float r in new[] { 0.5f, 0.25f })
         {
-            Image n = tick != null ? UIArt.Icon(hpFrame, tick, "Notch" + r) : UITheme.NewPanel(hpFrame, new Color(1f, 0.84f, 0.35f), "Notch" + r);
+            Image n = tick != null ? UIArt.Icon(hpFrame, tick, "Notch" + r) : UITheme.NewPanel(hpFrame, new Color(0.04f, 0.05f, 0.1f, 0.75f), "Notch" + r);
             RectTransform nr = n.rectTransform;
             nr.anchorMin = nr.anchorMax = new Vector2(0f, 0.5f);
             nr.pivot = new Vector2(0.5f, 0.5f);
             float x0 = fill.offsetMin.x, x1 = w + fill.offsetMax.x;
             nr.anchoredPosition = new Vector2(Mathf.Lerp(x0, x1, r), (ChanBottom - ChanTop) * k * 0.5f);
-            nr.sizeDelta = new Vector2(9f * k, 29f * k);
+            nr.sizeDelta = new Vector2(4f, HpHeight - 20f);
         }
 
+        // 左のハートの印（コードの絵）
+        Image heart = UIArt.Icon(hpFrame, PixIcons.Get("heart"), "Heart");
+        heart.color = UITheme.Danger;
+        RectTransform ht = heart.rectTransform;
+        ht.anchorMin = ht.anchorMax = new Vector2(0f, 0.5f);
+        ht.pivot = new Vector2(0.5f, 0.5f);
+        ht.sizeDelta = new Vector2(40f, 40f);
+        ht.anchoredPosition = new Vector2(34f, 0f);
+
         // ハートが光る版（HPが少ない時に重ねて脈打たせる）
-        Sprite glow = Art("hp_heart_glow");
+        Sprite glow = PixIcons.Get("heart");
         if (glow != null)
         {
             heartGlow = UIArt.Icon(hpFrame, glow, "HeartGlow");
             RectTransform hr = heartGlow.rectTransform;
             hr.anchorMin = hr.anchorMax = new Vector2(0f, 0.5f);
             hr.pivot = new Vector2(0.5f, 0.5f);
-            hr.sizeDelta = new Vector2(49f * k * 1.15f, 48f * k * 1.15f);
-            hr.anchoredPosition = new Vector2(34f * k, 0f);
+            hr.sizeDelta = new Vector2(52f, 52f);
+            hr.anchoredPosition = new Vector2(34f, 0f);
             heartGlow.color = new Color(1f, 1f, 1f, 0f);
         }
 
@@ -217,30 +249,43 @@ public class HPBarUI : MonoBehaviour
         RectTransform mpFrame = mpBarFill != null ? mpBarFill.transform.parent as RectTransform : null;
         if (mpFrame != null) mpFrame.gameObject.SetActive(false);
 
-        float h = OrbWidth * 115f / 99f;
+        float h = OrbWidth;   // ★ 2026-11-27：コードの丸（ふち → 暗い中 → 青い中身）
         RectTransform orb = UITheme.NewRect("MPOrb", hud);
         orb.anchorMin = orb.anchorMax = new Vector2(0f, 0f);
         orb.pivot = new Vector2(0f, 0f);
         orb.sizeDelta = new Vector2(OrbWidth, h);
         orb.anchoredPosition = new Vector2(OrbLeft, OrbBottom);
+        Image rim = UITheme.NewPanel(orb, new Color(0.04f, 0.05f, 0.1f, 1f), "Rim");
+        rim.sprite = OrbDisc(38); rim.type = Image.Type.Simple;
+        UITheme.Stretch(rim.rectTransform);
+        Image ring = UITheme.NewPanel(orb, HpFrameColor, "Ring");
+        ring.sprite = OrbDisc(36); ring.type = Image.Type.Simple;
+        ring.rectTransform.anchorMin = new Vector2(1f / 38f, 1f / 38f);
+        ring.rectTransform.anchorMax = new Vector2(37f / 38f, 37f / 38f);
+        ring.rectTransform.offsetMin = ring.rectTransform.offsetMax = Vector2.zero;
 
         RectTransform glass = UITheme.NewRect("Glass", orb);
         glass.anchorMin = Glass.min; glass.anchorMax = Glass.max;
         glass.offsetMin = glass.offsetMax = Vector2.zero;
-        Image dark = UITheme.NewPanel(glass, new Color(0.04f, 0.05f, 0.1f, 0.85f), "Back");
-        dark.sprite = GeneratedSprites.Circle; dark.type = Image.Type.Simple;
+        Image dark = UITheme.NewPanel(glass, new Color(0.04f, 0.05f, 0.1f, 1f), "Back");
+        dark.sprite = OrbDisc(32); dark.type = Image.Type.Simple;
         UITheme.Stretch(dark.rectTransform);
         orbFill = UITheme.NewPanel(glass, new Color(0.3f, 0.52f, 1f, 1f), "Fill");
-        orbFill.sprite = GeneratedSprites.Circle;
+        orbFill.sprite = OrbDisc(30);
         orbFill.type = Image.Type.Filled;
         orbFill.fillMethod = Image.FillMethod.Vertical;
         orbFill.fillOrigin = (int)Image.OriginVertical.Bottom;
         UITheme.Stretch(orbFill.rectTransform);
+        orbFill.rectTransform.anchorMin = new Vector2(1f / 32f, 1f / 32f);
+        orbFill.rectTransform.anchorMax = new Vector2(31f / 32f, 31f / 32f);
+        orbFill.rectTransform.offsetMin = orbFill.rectTransform.offsetMax = Vector2.zero;
 
-        Sprite fs = Art("mp_orb");
-        if (fs != null) { Image f = UIArt.Icon(orb, fs, "Frame"); f.preserveAspect = false; UITheme.Stretch(f.rectTransform); }
-        Sprite sh = Art("mp_orb_shine");
-        if (sh != null) { Image s = UIArt.Icon(orb, sh, "Shine"); s.preserveAspect = false; UITheme.Stretch(s.rectTransform); }
+        // つや（左上の小さな丸）
+        Image shine = UITheme.NewPanel(glass, new Color(1f, 1f, 1f, 0.28f), "Shine");
+        shine.sprite = OrbDisc(8); shine.type = Image.Type.Simple;
+        RectTransform sr = shine.rectTransform;
+        sr.anchorMin = new Vector2(0.18f, 0.62f); sr.anchorMax = new Vector2(0.38f, 0.82f);
+        sr.offsetMin = sr.offsetMax = Vector2.zero;
 
         orbTicks = UITheme.NewRect("Ticks", glass);
         UITheme.Stretch(orbTicks);
@@ -254,10 +299,7 @@ public class HPBarUI : MonoBehaviour
     {
         // 状態の印の溝（HPのバーの下の左）
         Image gi = UITheme.NewPanel(hud, Color.white, "StatusGroove");
-        Sprite gs = Art("status_groove");
-        float k = RowHeight / 29f;
-        if (gs != null) { gi.sprite = gs; gi.type = Image.Type.Sliced; gi.pixelsPerUnitMultiplier = 1f / k; }
-        else gi.color = new Color(0f, 0f, 0f, 0.4f);
+        Pix.Apply(gi, Pix.Shape.Well, UITheme.PanelSunken, true);
         RectTransform gr = gi.rectTransform;
         groove = gr;
         gr.anchorMin = gr.anchorMax = new Vector2(0f, 0f);
@@ -398,7 +440,7 @@ public class HPBarUI : MonoBehaviour
         List<int> costs = new List<int>();
         foreach (SkillButtonUI b in FindObjectsOfType<SkillButtonUI>())
             if (b != null && b.skill != null && b.skill.mpCost > 0 && !costs.Contains(b.skill.mpCost)) costs.Add(b.skill.mpCost);
-        Sprite ts = Art("mp_tick");
+        Sprite ts = null;
         while (ticks.Count < costs.Count)
         {
             Image t = ts != null ? UIArt.Icon(orbTicks, ts, "Tick") : UITheme.NewPanel(orbTicks, new Color(1f, 1f, 1f, 0.85f), "Tick");
@@ -467,8 +509,9 @@ public class HPBarUI : MonoBehaviour
             if (frameImage == null) frameImage = hpFrame.GetComponent<Image>();
             if (frameImage != null)
             {
-                Color want = Color.white;
-                foreach (Color c in pulses.Values) { want = Color.Lerp(Color.white, c, 0.35f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f)); break; }
+                Color want = HpFrameColor;
+                foreach (Color c in pulses.Values) { want = Color.Lerp(HpFrameColor, c, 0.45f + 0.3f * Mathf.Sin(Time.unscaledTime * 5f)); break; }
+                if (ratio <= 0.25f && player.CurrentHP > 0f) want = Color.Lerp(HpFrameColor, UITheme.Danger, 0.5f + 0.5f * Mathf.Sin(beat * Mathf.PI * 2f));   // HP が少ない：枠が赤く脈打つ
                 frameImage.color = Color.Lerp(frameImage.color, want, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
             }
         }

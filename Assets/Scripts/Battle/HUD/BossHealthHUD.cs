@@ -14,8 +14,9 @@ public class BossHealthHUD : MonoBehaviour
 {
     // 枠の絵（260x58）の中で、HPの棒を描く所・名前の札（ドット、上から）
     const float W = 260f, H = 58f;
-    static readonly Rect Inner = Rect.MinMaxRect(37f, 25f, 233f, 35f);
-    static readonly Rect Plate = Rect.MinMaxRect(96f, 4f, 164f, 22f);
+    static readonly Rect Inner = Rect.MinMaxRect(30f, 26f, 240f, 38f);
+    static readonly Rect Plate = Rect.MinMaxRect(30f, 4f, 240f, 21f);
+    static readonly Color FrameColor = new Color(0.62f, 0.3f, 0.3f);   // ★ 2026-11-27 枠はコードの絵（赤みの溝）
 
     static readonly List<EnemyController> candidates = new List<EnemyController>();
     static EnemyController focused;
@@ -91,10 +92,9 @@ public class BossHealthHUD : MonoBehaviour
     static void Ensure()
     {
         if (instance != null) return;
-        Sprite frame = UIArt.Get("HUD/boss_bar");
         PauseManager pause = FindObjectOfType<PauseManager>();
         Canvas canvas = pause != null && pause.pauseButton != null ? pause.pauseButton.GetComponentInParent<Canvas>() : FindObjectOfType<Canvas>();
-        if (frame == null || canvas == null) return;
+        if (canvas == null) return;
 
         RectTransform root = UITheme.NewRect("BossHP", canvas.rootCanvas.transform);
         root.anchorMin = root.anchorMax = new Vector2(0.5f, 1f);
@@ -114,11 +114,19 @@ public class BossHealthHUD : MonoBehaviour
         instance.glow.sprite = GeneratedSprites.RadialGlow;
         instance.glow.type = Image.Type.Simple;
         UITheme.Stretch(instance.glow.rectTransform, -40f, -30f, -40f, -10f);
+        Image back = UITheme.NewPanel(root, Color.white, "Frame");
+        Pix.Apply(back, Pix.Shape.Well, FrameColor);
+        back.raycastTarget = false;
+        Place(back.rectTransform, Inner, -10f);
+        Image skull = UIArt.Icon(root, PixIcons.Get("skull"), "Skull");
+        skull.color = UITheme.Danger;
+        skull.raycastTarget = false;
+        skull.rectTransform.anchorMin = skull.rectTransform.anchorMax = new Vector2(Inner.xMin / W, 1f - (Inner.yMin + Inner.yMax) * 0.5f / H);
+        skull.rectTransform.pivot = new Vector2(1f, 0.5f);
+        skull.rectTransform.sizeDelta = new Vector2(44f, 44f);
+        skull.rectTransform.anchoredPosition = new Vector2(-14f, 0f);
         instance.lag = Bar(root, new Color(1f, 0.9f, 0.7f, 0.9f), "Lag");
         instance.fill = Bar(root, new Color(0.78f, 0.12f, 0.1f), "Fill");
-        Image f = UIArt.Icon(root, frame, "Frame");
-        f.preserveAspect = false;
-        UITheme.Stretch(f.rectTransform);
         instance.nameText = UITheme.NewText(root, "", 30f, UITheme.Text, TextAlignmentOptions.Center, "Name");
         instance.nameText.enableAutoSizing = true;
         instance.nameText.fontSizeMin = 14f; instance.nameText.fontSizeMax = 30f;
