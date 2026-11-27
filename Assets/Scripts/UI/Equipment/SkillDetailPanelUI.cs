@@ -39,7 +39,6 @@ public class SkillDetailPanelUI : MonoBehaviour
     public GameObject effectEntryPrefab;
 
     const int MaxLevel = 5;
-    static readonly Color Brown = UITheme.PanelRaised;   // ★ 2026-11-27 茶 → 紺の浮いた板（名前はそのまま）
     static readonly string[] RarityLabels = { "C", "R", "SR", "SSR", "UR" };
 
     SkillInventoryItem currentItem;
@@ -48,9 +47,7 @@ public class SkillDetailPanelUI : MonoBehaviour
     bool built;
     RectTransform content;     // スクロールの中身
     ScrollRect scroll;
-    RectTransform barInfo;     // 合成の欄の左側
-    Button synthButton;
-    TextMeshProUGUI synthLabel;
+    DetailShell shell;         // 枠・見出し（＜ 名前 鍵 ★）・下の帯（材料・強化・装備する）
 
     public void OpenDetail(SkillInventoryItem item, UpgradePanelUI parent)
     {
@@ -61,6 +58,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         gameObject.SetActive(true);
         Build();
         RefreshUI();
+        shell.PlayOpen();
     }
 
     // ★ 2026-11-14 作業台の「紋」から：紋の所まで送って開く
@@ -75,87 +73,15 @@ public class SkillDetailPanelUI : MonoBehaviour
     bool swapHere, swapNext;
     RectTransform engraveCard;
 
-    RectTransform closeRect;
-
     // ━━━ 組み立て ━━━
     void Build()
     {
         if (built) return;
         built = true;
-        RectTransform root = (RectTransform)transform;
-        for (int i = root.childCount - 1; i >= 0; i--) root.GetChild(i).gameObject.SetActive(false);
-
-        Image dim = GetComponent<Image>();
-        if (dim == null) dim = gameObject.AddComponent<Image>();
-        dim.sprite = null;
-        dim.color = new Color(0.02f, 0.03f, 0.07f, 0.8f);
-        dim.raycastTarget = true;   // 後ろの一覧を押せないように
-
-        // 本体のカード
-        Image card = DetailKit.Tile(root, DetailKit.TileStyle.Cream, "Card");
-        card.raycastTarget = true;
-        UITheme.Stretch(card.rectTransform, 20f, 20f, 20f, 20f);
-
-        // 閉じる
-        Image closeBg = UITheme.NewPanel(card.rectTransform, UITheme.PanelRaised, "Close", true);
-        Pix.Apply(closeBg, Pix.Shape.Raised, UITheme.PanelRaised);
-        Button close = closeBg.gameObject.AddComponent<Button>();
-        close.targetGraphic = closeBg;
-        close.onClick.AddListener(OnBackButton);
-        Sprite x = UIArt.Get("Kit/close");
-        if (x != null) { Image xi = UIArt.Icon(closeBg.rectTransform, x, "X"); UITheme.Stretch(xi.rectTransform, 18f, 18f, 18f, 18f); }
-        else { TextMeshProUGUI xt = DetailKit.Text(closeBg.rectTransform, "×", 40f, UITheme.Text, TextAlignmentOptions.Center, true); UITheme.Stretch(xt.rectTransform); }
-        RectTransform cr = closeBg.rectTransform;
-        cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f);
-        cr.pivot = new Vector2(1f, 1f);
-        cr.anchoredPosition = new Vector2(-14f, -14f);
-        cr.sizeDelta = new Vector2(100f, 100f);   // ★ 2026-10-28：72→100（小さくて押せなかった。押せる範囲は CloseTapArea がさらに広げる）
-
-        // 中身（スクロール）
-        // ★ 2026-10-28：×はスクロールより後ろに作っていたため、スクロールの当たり判定に隠れて押せなかった。Build の最後で前へ出す
-        closeRect = cr;
-        RectTransform view = UITheme.NewRect("Scroll", card.rectTransform);
-        UITheme.Stretch(view, 24f, 170f, 24f, 24f);
-        Image hit = view.gameObject.AddComponent<Image>();
-        hit.color = new Color(1f, 1f, 1f, 0f);
-        view.gameObject.AddComponent<RectMask2D>();
-        content = UITheme.NewRect("Content", view);
-        content.anchorMin = new Vector2(0f, 1f); content.anchorMax = new Vector2(1f, 1f);
-        content.pivot = new Vector2(0.5f, 1f);
-        content.anchoredPosition = Vector2.zero; content.sizeDelta = Vector2.zero;
-        VerticalLayoutGroup v = content.gameObject.AddComponent<VerticalLayoutGroup>();
-        v.spacing = 16f;
-        v.padding = new RectOffset(0, 0, 0, 20);
-        v.childControlWidth = v.childControlHeight = true;
-        v.childForceExpandWidth = true; v.childForceExpandHeight = false;
-        ContentSizeFitter fit = content.gameObject.AddComponent<ContentSizeFitter>();
-        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        scroll = view.gameObject.AddComponent<ScrollRect>();
-        scroll.viewport = view; scroll.content = content;
-        scroll.horizontal = false; scroll.scrollSensitivity = 30f;
-
-        // 合成の欄（下に固定）
-        Image bar = DetailKit.Tile(card.rectTransform, DetailKit.TileStyle.Parchment, "SynthBar");
-        RectTransform br = bar.rectTransform;
-        br.anchorMin = new Vector2(0f, 0f); br.anchorMax = new Vector2(1f, 0f);
-        br.pivot = new Vector2(0.5f, 0f);
-        br.offsetMin = new Vector2(20f, 20f); br.offsetMax = new Vector2(-20f, 150f);
-        barInfo = UITheme.NewRect("Info", br);
-        UITheme.Stretch(barInfo, 0f, 0f, 330f, 0f);
-
-        Image sb = UITheme.NewPanel(br, Brown, "Synth", true);
-        Pix.Apply(sb, Pix.Shape.Raised, Brown);
-        synthButton = sb.gameObject.AddComponent<Button>();
-        synthButton.targetGraphic = sb;
-        synthButton.onClick.AddListener(OnUpgradeButton);
-        RectTransform sbr = sb.rectTransform;
-        sbr.anchorMin = sbr.anchorMax = new Vector2(1f, 0.5f);
-        sbr.pivot = new Vector2(1f, 0.5f);
-        sbr.anchoredPosition = new Vector2(-16f, 0f);
-        sbr.sizeDelta = new Vector2(290f, 96f);
-        synthLabel = DetailKit.Text(sbr, "強化 ＞", 36f, UITheme.Text, TextAlignmentOptions.Center, true);
-        UITheme.Stretch(synthLabel.rectTransform);
-        if (closeRect != null) closeRect.SetAsLastSibling();
+        // ★ 2026-11-27 枠・見出し・下の帯は 3 つの紙で同じ物（DetailShell）
+        shell = DetailShell.Build(gameObject, OnBackButton, OnUpgradeButton);
+        content = shell.content;
+        scroll = shell.scroll;
     }
 
     // ━━━ 中身 ━━━
@@ -170,11 +96,16 @@ public class SkillDetailPanelUI : MonoBehaviour
 
         for (int i = content.childCount - 1; i >= 0; i--) { GameObject c = content.GetChild(i).gameObject; c.SetActive(false); Destroy(c); }
 
+        // 並べる順（上から）：絵と Lv → 数字 → 紋 → 効き目 → 効果
+        shell.SetHead(data.skillName, currentItem.isFavorite, currentItem.isLocked,
+            () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillFavorite(currentItem.uniqueId); RefreshUI(); },
+            () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillLock(currentItem.uniqueId); RefreshUI(); });
         BuildHeader(data, lv);
         if (cur != null) BuildStats(data, cur, next, isMax);
-        BuildEffects(data, lv);
         BuildEngraveCard(data, lv);
-        RefreshBar();
+        if (cur != null) BuildInfo(data, cur, next, isMax);
+        BuildEffects(data, lv);
+        shell.SetUpgrade(Synthesis.ForSkill(currentItem));
 
         Canvas.ForceUpdateCanvases();
         scroll.verticalNormalizedPosition = 1f;
@@ -289,16 +220,21 @@ public class SkillDetailPanelUI : MonoBehaviour
 
         // 下：コストとカケラ、共鳴
         float y = SlotSize + 50f;
-        string costLine = $"コスト {SkillEngravings.CostOf(currentItem)}<size=80%>（元 {data.skillCost}。突破 1 回ごとに −1、下限 6 割）</size>" + (canSwap ? $"　カケラ {SkillEngravings.TotalFragments}" : "");
-        TextMeshProUGUI ct = DetailKit.Text(box.rectTransform, costLine, 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft);
-        ct.enableAutoSizing = true; ct.fontSizeMin = 14f; ct.fontSizeMax = 22f;
-        DetailKit.PlaceTL(ct.rectTransform, 24f, y, 940f, 36f);
+        // コスト（紋で下がる）。付け替えられる時だけ、持っているカケラの数。くわしい決まりは「？」
+        int costNow = SkillEngravings.CostOf(currentItem);
+        string costLine = $"コスト <color=#F2C14E>{costNow}</color>" + (canSwap ? $"　　カケラ <color=#F2C14E>{SkillEngravings.TotalFragments}</color>" : "");
+        TextMeshProUGUI ct = DetailKit.Text(box.rectTransform, costLine, 24f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft);
+        ct.richText = true;
+        Band(ct.rectTransform, y, 36f, 24f, 80f);
+        int baseCost = data.skillCost;
+        Button costHelp = DetailKit.HelpButton(box.rectTransform, () => $"コスト {costNow}（元 {baseCost}）\n突破 1 回ごとに −1（下限は元の 6 割）", 48f);
+        HomeKit.TR((RectTransform)costHelp.transform, 16f, y - 6f, 48f, 48f);
         y += 38f;
         foreach (SkillEngravings.Resonance r in res)
         {
             TextMeshProUGUI t = DetailKit.Text(box.rectTransform, $"<color=#F2C14E>共鳴「{r.name}」</color>　{SkillEngravings.Name(r.main)} × {SkillEngravings.Name(r.other)}：{r.desc}", 22f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft);
             t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 22f;
-            DetailKit.PlaceTL(t.rectTransform, 24f, y, 940f, 34f);
+            Band(t.rectTransform, y, 34f, 24f, 24f);
             y += 36f;
         }
     }
@@ -337,11 +273,8 @@ public class SkillDetailPanelUI : MonoBehaviour
     void BuildHeader(SkillData data, int lv)
     {
         int r = Mathf.Clamp(data.rarity, 0, RarityLabels.Length - 1);
-        DetailHero.Build(content, data.iconSprite, data.skillName, r, RarityLabels[r], HomeKit.RarityColor(r),
-            lv, MaxLevel, DetailHero.SkillMarks(data, currentItem), currentItem.isFavorite, currentItem.isLocked,
-            () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillFavorite(currentItem.uniqueId); RefreshUI(); },
-            () => { if (InventoryManager.Instance != null) InventoryManager.Instance.ToggleSkillLock(currentItem.uniqueId); RefreshUI(); },
-            StoryText.ItemText(data.description));
+        DetailHero.Build(content, data.iconSprite, RarityLabels[r], HomeKit.RarityColor(r), lv, MaxLevel,
+            DetailHero.SkillMarks(data, currentItem), StoryText.ItemText(data.description), currentItem.isEquipped);
     }
 
     void BuildStats(SkillData data, SkillLevelData cur, SkillLevelData next, bool isMax)
@@ -396,11 +329,9 @@ public class SkillDetailPanelUI : MonoBehaviour
             tiles.Add(("Types/stat_duration", "持続", V($"×{cur.durationMultiplier:0.##}", $"×{next.durationMultiplier:0.##}", next.durationMultiplier > cur.durationMultiplier)));
         if (tiles.Count > 0)
         {
-            RectTransform grid = DetailKit.TileGrid(content, Mathf.Min(tiles.Count, 3), 140f, 1000f);
+            RectTransform grid = DetailKit.TileGrid(content, Mathf.Min(tiles.Count, 3), 140f);
             foreach (var t in tiles) DetailKit.StatTile(grid, t.icon, t.label, t.value, DetailKit.TileStyle.Parchment, 40f);
         }
-
-        BuildInfo(data, cur, next, isMax);
     }
 
     // ★ 2026-10-28：効き目（強さ・時間・範囲・数など）。スキルの本体（Prefab）の設定とレベルから。次のLvで変わる所は緑
@@ -476,46 +407,15 @@ public class SkillDetailPanelUI : MonoBehaviour
 
     void Section(string title)
     {
-        TextMeshProUGUI t = DetailKit.Text(content, title, 28f, UITheme.Gold, TextAlignmentOptions.BottomLeft, true, "Section");
-        DetailKit.Height(t, 48f);
+        DetailKit.Section(content, title);
     }
 
-    // ━━━ 合成の欄 ━━━
-    void RefreshBar()
+    // 親の上から top の位置に、左右いっぱい（left・right を空ける）の帯（細い画面でもはみ出さない）
+    static void Band(RectTransform rt, float top, float height, float left, float right)
     {
-        // ★ 2026-10-22：合成（同じ物の重複＋ゴールド。足りない重複はかけらで）
-        Synthesis.Plan plan = Synthesis.ForSkill(currentItem);
-        for (int i = barInfo.childCount - 1; i >= 0; i--) Destroy(barInfo.GetChild(i).gameObject);
-
-        if (plan.isMax)
-        {
-            // ★ 2026-10-28：上限（死神ショップで上げる）の時は、その知らせ
-            TextMeshProUGUI m = DetailKit.Text(barInfo, plan.capped ? $"上限 Lv{plan.cap}<size=70%><color=#9AA6C8>　亡者の市で解放</color></size>" : "最大レベル",
-                32f, plan.capped ? DetailKit.Ink : DetailKit.Sub, TextAlignmentOptions.MidlineLeft, true);
-            UITheme.Stretch(m.rectTransform, 28f, 0f, 0f, 0f);
-        }
-        else
-        {
-            int have = Mathf.Min(plan.have, plan.need);
-            RectTransform slots = DetailKit.MaterialSlots(barInfo, have, plan.need, 56f);
-            DetailKit.PlaceTL(slots, 24f, 14f, slots.sizeDelta.x, 56f);
-            TextMeshProUGUI count = DetailKit.Text(barInfo, $"{have}/{plan.need}", 30f, have >= plan.need ? DetailKit.Up : DetailKit.Red, TextAlignmentOptions.MidlineLeft, true);
-            DetailKit.PlaceTL(count.rectTransform, 32f + slots.sizeDelta.x, 14f, 120f, 56f);
-            Image coin = DetailKit.Icon(barInfo, "Icons/icon_gold");
-            if (coin != null) DetailKit.PlaceTL(coin.rectTransform, 26f, 80f, 34f, 34f);
-            TextMeshProUGUI gold = DetailKit.Text(barInfo, $"{plan.gold:N0}", 28f, plan.enoughGold ? DetailKit.Ink : DetailKit.Red, TextAlignmentOptions.MidlineLeft, true);
-            DetailKit.PlaceTL(gold.rectTransform, 68f, 78f, 220f, 38f);
-            int now = GameManager.Instance != null ? GameManager.Instance.gold : 0;
-            Button help = DetailKit.HelpButton(barInfo, () => plan.CopiesLine + "\n" +
-                (plan.enoughGold ? $"ゴールド {plan.gold:N0}（所持 {now:N0}）" : $"ゴールド {plan.gold:N0}（{plan.gold - now:N0} 足りない）"));
-            RectTransform hr = (RectTransform)help.transform;
-            hr.anchorMin = hr.anchorMax = new Vector2(1f, 0.5f);
-            hr.pivot = new Vector2(1f, 0.5f);
-            hr.anchoredPosition = new Vector2(-8f, 0f);
-        }
-        synthButton.interactable = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
-        synthLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化 ＞";
-        ((Image)synthButton.targetGraphic).color = plan.isMax ? UITheme.Disabled : Brown;
+        rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.offsetMin = new Vector2(left, -top - height); rt.offsetMax = new Vector2(-right, -top);
     }
 
     // ━━━ 文字 ━━━

@@ -326,6 +326,30 @@ public static class DetailKit
         rt.sizeDelta = new Vector2(w, h);
     }
 
+    // 見出し（金の字 ＋ 右へ伸びる細い線）。3 つの紙で同じ形（2026-11-27）
+    public static RectTransform Section(Transform parent, string title)
+    {
+        RectTransform row = HomeKit.Rect(parent, "Section_" + title);
+        LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = le.preferredHeight = 52f;
+
+        TextMeshProUGUI t = Text(row, title, 30f, UITheme.Gold, TextAlignmentOptions.BottomLeft, false, "Label");
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        UITheme.Stretch(t.rectTransform, 4f, 4f, 0f, 0f);
+        float w = t.GetPreferredValues(title).x;
+
+        Image line = new GameObject("Line", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        line.transform.SetParent(row, false);
+        line.color = UITheme.Line;
+        line.raycastTarget = false;
+        line.rectTransform.anchorMin = new Vector2(0f, 0f);
+        line.rectTransform.anchorMax = new Vector2(1f, 0f);
+        line.rectTransform.pivot = new Vector2(0.5f, 0f);
+        line.rectTransform.offsetMin = new Vector2(w + 20f, 18f);
+        line.rectTransform.offsetMax = new Vector2(0f, 20f);
+        return row;
+    }
+
     // 高さを決めてレイアウトに入れる
     public static LayoutElement Height(Component c, float h)
     {

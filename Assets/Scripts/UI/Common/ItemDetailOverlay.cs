@@ -63,25 +63,20 @@ public class ItemDetailOverlay : MonoBehaviour
         o.currentItem = item; last = o;
     }
 
-    // ★ 2026-11-13 紙の下の帯（強化・合成）のすぐ上に、大きな「装備する」「外す」。紙の子にして、紙と一緒に消える
+    // 「装備する」「外す」：紙の下の帯の右はし（主役のボタン）。ビルド画面から開いた時だけ
     void ShowEquipBar(MonoBehaviour panel, System.Action onEquip, string label)
     {
-        if (equipBar != null) Destroy(equipBar);
+        // ★ 2026-11-27 浮かせた帯をやめ、紙の下の帯（DetailShell）の「強化 ＞」の右に並べる（刻印や紋に重ならない）
         equipBar = null;
-        if (onEquip == null) return;
-        RectTransform rt = HomeKit.Rect(panel.transform, "EquipBar");
-        rt.anchorMin = new Vector2(0.5f, 0f); rt.anchorMax = new Vector2(0.5f, 0f); rt.pivot = new Vector2(0.5f, 0f);
-        rt.anchoredPosition = new Vector2(0f, 162f);
-        rt.sizeDelta = new Vector2(460f, 96f);
-        bool off = label == "外す";
-        Button b = HomeKit.Button(rt, label, off ? HomeKit.Btn.Normal : HomeKit.Btn.Primary, () =>
+        DetailShell shell = panel.GetComponentInChildren<DetailShell>(true);
+        if (shell == null) return;
+        if (onEquip == null) shell.SetEquip(null, null);
+        else shell.SetEquip(() =>
         {
             onEquip();
             panel.gameObject.SetActive(false);
-        }, 36f, "EquipButton");
-        HomeKit.Fill((RectTransform)b.transform);
-        equipBar = rt.gameObject;
-        rt.SetAsLastSibling();
+        }, label);
+        equipBar = shell.EquipRect != null ? shell.EquipRect.gameObject : null;
     }
 
     // 中身の画面（MainContent）の、すぐ下の子（各タブ）
@@ -97,10 +92,14 @@ public class ItemDetailOverlay : MonoBehaviour
         if (lifted && origin != null && !origin.activeInHierarchy) gameObject.SetActive(false);
     }
 
+
     void OnDisable()
     {
         currentItem = null;
-        if (equipBar != null) { Destroy(equipBar); equipBar = null; }   // 強化タブから開いた時に残らないように
+        // 強化タブから開いた時に「装備する」が残らないように
+        equipBar = null;
+        DetailShell shell = GetComponentInChildren<DetailShell>(true);
+        if (shell != null) shell.SetEquip(null, null);
         if (!lifted || homeParent == null) return;
         // 消える最中は親を変えられないので、次のフレームで戻す
         Returner.Run(this);

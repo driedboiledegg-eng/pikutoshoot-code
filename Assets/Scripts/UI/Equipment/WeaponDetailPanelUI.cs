@@ -36,13 +36,6 @@ public class WeaponDetailPanelUI : MonoBehaviour
     public Color shortGoldColor = new Color(0.8f, 0.2f, 0.2f);
 
     // 属性・種類のバッジ色
-    static readonly Color RangedColor = new Color(0.25f, 0.5f, 0.85f);
-    static readonly Color MeleeColor = new Color(0.85f, 0.35f, 0.25f);
-    static readonly Color PhysicalColor = new Color(0.45f, 0.5f, 0.45f);
-    static readonly Color MagicColor = new Color(0.45f, 0.35f, 0.85f);
-    static readonly Color BloodColor = new Color(0.8f, 0.15f, 0.2f);
-    static readonly Color AttackColor = new Color(0.85f, 0.4f, 0.2f);
-    static readonly Color DefenseColor = new Color(0.25f, 0.55f, 0.75f);
 
     static readonly string[] RarityLabels = { "C", "R", "SR", "SSR", "UR" };
 
@@ -53,15 +46,11 @@ public class WeaponDetailPanelUI : MonoBehaviour
     static readonly Color CardCream = UITheme.Text;
     static readonly Color CardSub = UITheme.SubText;
     static readonly Color CardGold = UITheme.Gold;
-    static readonly Color CardGoldDark = UITheme.Line;
     static readonly Color InsetColor = UITheme.PanelSunken;
     static readonly Color InsetLine = UITheme.Line;
     static readonly Color CardGreen = UITheme.Good;
     static readonly Color ButtonDark = UITheme.PanelRaised;
-    static readonly Color ButtonRed = UITheme.PanelRaised;   // 「強化 ＞」は作業台へ移るだけ（色の付いた主役のボタンは「装備する」）
-    static readonly Color TitleShadow = new Color(0.02f, 0.03f, 0.07f);
     const string UpHexLight = "#5FD27A";
-    const float FooterHeight = 110f;
 
     // 現在表示中のデータ
     private InventoryItem currentItem;
@@ -71,13 +60,8 @@ public class WeaponDetailPanelUI : MonoBehaviour
     private bool built = false;
     private RectTransform contentRoot;   // スクロールの中身
     private ScrollRect scroll;
-    private TextMeshProUGUI titleText;
-    private RectTransform topBarRect;
-    private Button favoriteButton, lockButtonRef;
-    private RectTransform bottomInfo;
+    private DetailShell shell;   // 枠・見出し（＜ 名前 鍵 ★）・下の帯（材料・強化・装備する）
     private bool showDetails;   // 「くわしい数値」を開いている
-    private Button upgradeButton;
-    private TextMeshProUGUI upgradeButtonLabel;
 
     TMP_FontAsset Font => GameFonts.Japanese;
 
@@ -107,6 +91,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
         BuildUI();
         RefreshAll();
+        shell.PlayOpen();
     }
 
     public void CloseDetail()
@@ -130,112 +115,10 @@ public class WeaponDetailPanelUI : MonoBehaviour
         cardColor = InsetColor;
         headerColor = CardGold;
 
-        RectTransform root = (RectTransform)detailPanel.transform;
-
-        // 以前からシーンに置かれていた中身は使わないので隠す
-        for (int i = root.childCount - 1; i >= 0; i--)
-            root.GetChild(i).gameObject.SetActive(false);
-
-        Image panelImage = detailPanel.GetComponent<Image>();
-        if (panelImage == null) panelImage = detailPanel.AddComponent<Image>();
-        panelImage.sprite = null;
-        panelImage.color = UITheme.Background;
-        panelImage.raycastTarget = true; // 後ろのボタンを押せないようにする
-
-        // ── カード（木の枠と、濃い茶色の中身）──
-        RectTransform card = CreateRect("Card", root);
-        Stretch(card, 14f, 10f, 14f, 8f);
-        Image frame = CreateImage(card, Color.white, UIArt.Get("Kit/frame_wood"));
-        if (frame.sprite != null) { frame.type = Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 0.42f; }
-        else Pix.Apply(frame, Pix.Shape.Frame, UITheme.Panel);
-        Stretch(frame.rectTransform, 0f, 0f, 0f, 0f);
-        Image inner = CreateImage(card, UITheme.Window, null);
-        Pix.Apply(inner, Pix.Shape.Well, UITheme.Window);
-        Stretch(inner.rectTransform, 16f, 16f, 16f, 16f);
-
-        // ── 見出し（戻る・名前・鍵・★）──
-        RectTransform topBar = CreateRect("TopBar", card);
-        SetTopBand(topBar, 44f, 76f);
-        topBar.offsetMin = new Vector2(44f, topBar.offsetMin.y);
-        topBar.offsetMax = new Vector2(-44f, topBar.offsetMax.y);
-
-        Button back = CreateButton(topBar, "＜", 34f, OnBackButton, ButtonDark, CardCream);
-        SetLeft((RectTransform)back.transform, 0f, 76f, 76f);
-        AddRim(back.transform, CardGoldDark);
-
-        titleText = CreateText(topBar, "", 48f, CardCream, TextAlignmentOptions.Center);
-        GameFonts.UseHeavy(titleText);
-        titleText.textWrappingMode = TextWrappingModes.NoWrap;
-        titleText.enableAutoSizing = true; titleText.fontSizeMin = 26f; titleText.fontSizeMax = 48f;
-        Stretch(titleText.rectTransform, 180f, 0f, 180f, 0f);
-        TextOutline.Set(titleText, 0.22f, TitleShadow);
-
-        topBarRect = topBar;   // ★と鍵のアイコンのボタンは、開くたびに作り直す（RefreshTopButtons）
-
-        // 金の飾り線（真ん中にひし形）
-        Image line = CreateImage(card, CardGoldDark, null);
-        SetTopBand(line.rectTransform, 132f, 3f);
-        line.rectTransform.offsetMin = new Vector2(44f, line.rectTransform.offsetMin.y);
-        line.rectTransform.offsetMax = new Vector2(-44f, line.rectTransform.offsetMax.y);
-        Image diamond = CreateImage(card, CardGold, null);
-        diamond.rectTransform.anchorMin = diamond.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-        diamond.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        diamond.rectTransform.anchoredPosition = new Vector2(0f, -133.5f);
-        diamond.rectTransform.sizeDelta = new Vector2(16f, 16f);
-        diamond.rectTransform.sizeDelta = new Vector2(12f, 12f);   // ドットの板は回さない（小さな金の四角にする）
-
-        // ── 中身（スクロール） ──
-        scroll = CreateScrollView(card, out contentRoot);
-        Stretch((RectTransform)scroll.transform, 40f, FooterHeight + 50f, 40f, 146f);
-
-        VerticalLayoutGroup layout = contentRoot.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(4, 4, 4, 24);
-        layout.spacing = 12f;
-        layout.childControlWidth = layout.childControlHeight = true;
-        layout.childForceExpandWidth = true;
-        layout.childForceExpandHeight = false;
-
-        // ── カードの一番下（材料・ゴールド・合成ボタン） ──
-        RectTransform bottomBar = CreateRect("BottomBar", card);
-        bottomBar.anchorMin = new Vector2(0f, 0f);
-        bottomBar.anchorMax = new Vector2(1f, 0f);
-        bottomBar.pivot = new Vector2(0.5f, 0f);
-        bottomBar.anchoredPosition = new Vector2(0f, 38f);
-        bottomBar.sizeDelta = new Vector2(-88f, FooterHeight);
-
-        Image barBg = CreateImage(bottomBar, UITheme.PanelSunken, null);
-        Pix.Apply(barBg, Pix.Shape.Well, UITheme.PanelSunken);
-        Stretch(barBg.rectTransform, 0f, 0f, 0f, 0f);
-        AddRim(bottomBar, CardGoldDark);
-        bottomInfo = CreateRect("Info", bottomBar);   // 材料の枠・ゴールド・？（合成の状態が変わるたびに作り直す）
-        Stretch(bottomInfo, 0f, 0f, 320f, 0f);
-
-        upgradeButton = CreateButton(bottomBar, "強化", 34f, OnUpgradeButton, ButtonRed, CardCream);
-        SetRight((RectTransform)upgradeButton.transform, 12f, 290f, FooterHeight - 24f);
-        AddRim(upgradeButton.transform, CardGoldDark);
-        GameFonts.UseHeavy(upgradeButton.GetComponentInChildren<TextMeshProUGUI>());
-        upgradeButtonLabel = upgradeButton.GetComponentInChildren<TextMeshProUGUI>();
-        TextOutline.Set(upgradeButtonLabel, 0.18f, TitleShadow);
-    }
-
-    // カードの中身の下地（上が少し明るい濃い茶色）
-    static Sprite cardGradient;
-    static Sprite CardGradient
-    {
-        get
-        {
-            if (cardGradient != null) return cardGradient;
-            const int h = 64;
-            Texture2D tex = new Texture2D(4, h, TextureFormat.RGBA32, false);
-            tex.wrapMode = TextureWrapMode.Clamp;
-            Color top = new Color(0.26f, 0.165f, 0.11f), bottom = new Color(0.155f, 0.095f, 0.06f);
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < 4; x++)
-                    tex.SetPixel(x, y, Color.Lerp(bottom, top, y / (h - 1f)));
-            tex.Apply();
-            cardGradient = Sprite.Create(tex, new Rect(0, 0, 4, h), new Vector2(0.5f, 0.5f), 100f);
-            return cardGradient;
-        }
+        // ★ 2026-11-27 枠・見出し・下の帯は 3 つの紙で同じ物（DetailShell）
+        shell = DetailShell.Build(detailPanel, OnBackButton, OnUpgradeButton);
+        contentRoot = shell.content;
+        scroll = shell.scroll;
     }
 
     // 武器の絵の後ろの細い輪
@@ -260,16 +143,6 @@ public class WeaponDetailPanelUI : MonoBehaviour
         }
     }
 
-    // 細い縁取り（ボタン・暗い枠）
-    static void AddRim(Transform parent, Color color)
-    {
-        if (parent != null) return;   // ★ 2026-11-27 ドットの板には縁が付いているので、丸い角の縁取りは描かない
-        Image rim = CreateImage(parent, color, GeneratedSprites.RoundedRectOutline);
-        rim.type = Image.Type.Sliced;
-        rim.name = "Rim";
-        Stretch(rim.rectTransform, 0f, 0f, 0f, 0f);
-    }
-
     // ======================
     //  内容の更新
     // ======================
@@ -284,14 +157,16 @@ public class WeaponDetailPanelUI : MonoBehaviour
         WeaponLevelData cur = data.GetLevelData(lv);
         WeaponLevelData next = isMax ? cur : data.GetLevelData(lv + 1);
 
-        titleText.text = data.weaponName;
-
-        RefreshTopButtons();
+        shell.SetHead(data.weaponName, currentItem.isFavorite, currentItem.isLocked, OnFavoriteButton, OnLockButton);
 
         float keep = scroll != null ? scroll.verticalNormalizedPosition : 1f;
         ClearChildren(contentRoot);
 
-        BuildHero(data, lv, isMax);
+        // 並べる順（上から）：絵と Lv → 数字 4 つ → 刻印 → 軌道 → 狙う敵 →「くわしく」
+        int rarity = Mathf.Clamp((int)data.rarity, 0, 4);
+        DetailHero.Build(contentRoot, data.weaponSprite != null ? data.weaponSprite : data.iconSprite,
+            RarityLabel(rarity), RarityColor(rarity), lv, MaxLevel, DetailHero.WeaponMarks(data),
+            StoryText.ItemText(data.description), currentItem.isEquipped, true);
         if (compareFromLevel > 0)
         {
             // ★ 2026-11-12 限界突破の直後：「前 → 今」で、上がった所を緑で
@@ -302,10 +177,8 @@ public class WeaponDetailPanelUI : MonoBehaviour
             BuildStatsCard(data, compareFromLevel, data.GetLevelData(compareFromLevel), cur, false);
         }
         else BuildStatsCard(data, lv, cur, next, isMax);
-        BuildTargetingCard(data);
-        BuildEffectsCard(data, lv, isMax);
 
-        RefreshBottomBar(next, isMax);
+        shell.SetUpgrade(Synthesis.ForWeapon(currentItem));
 
         Canvas.ForceUpdateCanvases();
         if (scroll != null) scroll.verticalNormalizedPosition = keepScroll ? keep : 1f;
@@ -330,141 +203,6 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
     bool keepScroll;   // 「くわしい数値」・狙う敵を切り替えた時は、見ている所のまま
 
-    // ★と鍵：文字をやめてアイコンのボタンに
-    void RefreshTopButtons()
-    {
-        if (favoriteButton != null) Destroy(favoriteButton.gameObject);
-        if (lockButtonRef != null) Destroy(lockButtonRef.gameObject);
-        favoriteButton = DetailKit.IconButton(topBarRect, currentItem.isFavorite ? "Icons/icon_star_on" : "Icons/icon_star_off",
-            currentItem.isFavorite, OnFavoriteButton);
-        SetRight((RectTransform)favoriteButton.transform, 0f, 76f, 76f);
-        lockButtonRef = DetailKit.IconButton(topBarRect, "Icons/icon_lock", currentItem.isLocked, OnLockButton);
-        SetRight((RectTransform)lockButtonRef.transform, 92f, 76f, 76f);
-        foreach (Button b in new[] { favoriteButton, lockButtonRef })
-        {
-            Image bg = b.targetGraphic as Image;
-            bool on = b == favoriteButton ? currentItem.isFavorite : currentItem.isLocked;
-            if (bg != null) bg.color = on ? UITheme.Line : ButtonDark;
-            AddRim(b.transform, CardGoldDark);
-        }
-    }
-
-    // 武器の絵の場所：レア度の色の光と輪、左上に Lv、右に種類の丸いバッジ、下に説明1行
-    void BuildHero(WeaponData data, int lv, bool isMax)
-    {
-        // ★ 2026-11-01 釣り合いを直す：下の枠と同じ暗い枠に入れ、絵を真ん中に。輪と絵を少し小さく、左の Lv・レア度を大きく
-        RectTransform hero = CreateCard(400f);
-        hero.name = "Hero";
-
-        int rarity = (int)data.rarity;
-        Color warm = Color.Lerp(new Color(0.3f, 0.38f, 0.62f), RarityColor(rarity), 0.35f);
-        Vector2 center = new Vector2(0.5f, 0.5f);
-
-        Image glow = CreateImage(hero, new Color(warm.r, warm.g, warm.b, 0.6f), GeneratedSprites.RadialGlow);
-        PlaceCentered(glow.rectTransform, center, Vector2.zero, 480f);
-        foreach (float size in new[] { 140f, 230f, 320f })
-        {
-            Image ring = CreateImage(hero, new Color(0.6f, 0.7f, 0.95f, 0.28f), Ring);
-            PlaceCentered(ring.rectTransform, center, Vector2.zero, size);
-        }
-
-        Sprite art = data.weaponSprite != null ? data.weaponSprite : data.iconSprite;
-        if (art != null)
-        {
-            Image shine = CreateImage(hero, new Color(0.7f, 0.8f, 1f, 0.3f), GeneratedSprites.RadialGlow);
-            PlaceCentered(shine.rectTransform, center, Vector2.zero, 260f);
-            Image w = CreateImage(hero, Color.white, art);
-            w.preserveAspect = true;
-            PlaceCentered(w.rectTransform, center, Vector2.zero, 310f);
-            // 縦に長い絵（弓・槍など）は少し傾けて、大きく見せる
-            if (art.rect.height > art.rect.width * 1.6f) w.rectTransform.localEulerAngles = new Vector3(0f, 0f, -28f);
-        }
-
-        // 左上：Lv の点・「Lv 3 / 5」・レア度（最大なら MAX）
-        RectTransform pips = DetailKit.Pips(hero, lv, MaxLevel, 30f);
-        SetBox(pips, 24f, -22f, pips.sizeDelta.x, 30f);
-        TextMeshProUGUI lvText = CreateText(hero,
-            $"<size=50%><color=#9AA6C8>Lv </color></size>{lv}<size=50%><color=#9AA6C8> / {MaxLevel}</color></size>",
-            64f, CardCream, TextAlignmentOptions.BottomLeft);
-        lvText.richText = true;
-        GameFonts.UseHeavy(lvText);
-        SetBox(lvText.rectTransform, 24f, -56f, 300f, 80f);
-        TextOutline.Set(lvText, 0.2f, TitleShadow);
-        RectTransform pill = DetailKit.Pill(hero, RarityLabel(rarity), RarityColor(rarity), Color.white, 48f, 30f);
-        SetBox(pill, 24f, -146f, Mathf.Max(pill.sizeDelta.x, 84f), 48f);
-        if (isMax)
-        {
-            RectTransform max = DetailKit.Pill(hero, "MAX", CardGold, UITheme.DarkText, 48f, 28f);
-            SetBox(max, 36f + Mathf.Max(pill.sizeDelta.x, 84f), -146f, max.sizeDelta.x, 48f);
-        }
-        // 左下：装備中かどうか
-        if (currentItem != null && currentItem.isEquipped)
-        {
-            RectTransform eq = DetailKit.Pill(hero, "装備中", new Color(0.26f, 0.52f, 0.30f), Color.white, 40f, 22f);
-            eq.anchorMin = eq.anchorMax = new Vector2(0f, 0f);
-            eq.pivot = new Vector2(0f, 0f);
-            eq.anchoredPosition = new Vector2(24f, 20f);
-        }
-
-        // 右：種類の丸いバッジ（遠近・属性・攻防）を縦に
-        string[] labels =
-        {
-            data.moveType == WeaponMoveType.Melee ? "近接"
-                : data.moveType == WeaponMoveType.InstantLaser ? "光線" : "遠距離",
-            ElementLabel(data.element),
-            data.weaponType == WeaponType.Attack ? "攻撃" : "防御",
-        };
-        string[] icons =
-        {
-            data.moveType == WeaponMoveType.Melee ? "Types/type_melee" : "Types/type_ranged",
-            data.element == WeaponElement.Magic ? "Types/type_magic"
-                : data.element == WeaponElement.Blood ? "Types/type_blood" : "Types/type_physical",
-            data.weaponType == WeaponType.Attack ? "Types/type_attack" : "Types/type_defense",
-        };
-        Color[] colors =
-        {
-            data.moveType == WeaponMoveType.Melee ? MeleeColor : RangedColor,
-            data.element == WeaponElement.Magic ? MagicColor
-                : data.element == WeaponElement.Blood ? BloodColor : PhysicalColor,
-            data.weaponType == WeaponType.Attack ? AttackColor : DefenseColor,
-        };
-        for (int i = 0; i < labels.Length; i++)
-        {
-            float top = 22f + i * 122f;   // ★ 2026-11-01 枠の高さ 400 に合わせて等間隔
-            Image mark = DetailKit.Icon(hero, icons[i]);
-            if (mark == null) { mark = CreateImage(hero, colors[i], GeneratedSprites.Circle); }
-            PlaceTopRight(mark.rectTransform, 26f, top, 80f, 80f);
-            TextMeshProUGUI l = CreateText(hero, labels[i], 24f, CardCream, TextAlignmentOptions.Center);
-            PlaceTopRight(l.rectTransform, 12f, top + 78f, 108f, 32f);
-            TextOutline.Set(l, 0.25f, TitleShadow);
-        }
-
-        // 下：説明（★ 2026-11-01 1行で「…」と切っていたのをやめ、絵の下に全文を折り返して出す）
-        if (!string.IsNullOrEmpty(data.description))
-        {
-            TextMeshProUGUI desc = CreateText(contentRoot, StoryText.ItemText(data.description), 24f, CardSub, TextAlignmentOptions.Top);
-            desc.textWrappingMode = TextWrappingModes.Normal;
-            desc.overflowMode = TextOverflowModes.Overflow;
-            desc.margin = new Vector4(16f, 0f, 16f, 6f);
-        }
-    }
-
-    static void PlaceCentered(RectTransform rt, Vector2 anchor, Vector2 offset, float size)
-    {
-        rt.anchorMin = rt.anchorMax = anchor;
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = offset;
-        rt.sizeDelta = new Vector2(size, size);
-    }
-
-    static void PlaceTopRight(RectTransform rt, float right, float top, float width, float height)
-    {
-        rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
-        rt.pivot = new Vector2(1f, 1f);
-        rt.anchoredPosition = new Vector2(-right, -top);
-        rt.sizeDelta = new Vector2(width, height);
-    }
-
     // ★ 2026-11-04 作り直し（docs/UI_SPEC.md §7-2）
     //   基本：理論火力（攻撃の回数）・攻撃の間隔・射程（近接は斬撃の半径）・会心 の4マス ＋ 軌道の図（この1本だけ）と、軌道・攻撃力・同時に狙う数
     //   くわしく：攻撃／軌道・動き／仕組み／入手 の4段
@@ -473,7 +211,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
     void BuildStatsCard(WeaponData data, int lv, WeaponLevelData cur, WeaponLevelData next, bool isMax)
     {
-        RectTransform head = AddSectionTitle(compareFromLevel > 0 ? "強化で変わった所（前 → 今）" : isMax ? "ステータス" : "強化すると", 170f);
+        AddSectionTitle(compareFromLevel > 0 ? "強化で変わった所（前 → 今）" : isMax ? "ステータス" : "強化すると");
         string N(string now, string nxt, bool up) => isMax ? now : DetailKit.ValueText(now, nxt, up, 0.5f, UpHexLight);
 
         int nextLv = isMax ? lv : lv + 1;
@@ -498,24 +236,22 @@ public class WeaponDetailPanelUI : MonoBehaviour
         StatCell(statRow, 2, "Types/stat_area", melee ? "斬撃の半径" : "射程", melee ? $"{data.slashRadius:0.0}" : $"{data.attackRange:0.0}", null);
         StatCell(statRow, 3, "Types/stat_critical", "会心", crit, critNote);
 
+        // ★ 2026-11-27 刻印は数字のすぐ下（この武器らしさが出る所。下の帯やボタンに隠れない）
+        BuildEffectsCard(data, currentItem.level, currentItem.level >= MaxLevel);
+
         // 軌道の図（この1本だけ）と、軌道・攻撃力・同時に狙う数
+        AddSectionTitle("軌道");
         BuildOrbitCard(data, cur, next, isMax, curTotal, nextTotal, when);
 
-        // 「くわしく ▼」は見出しの右
-        Button toggle = CreateButton(head, "", 24f, () => { showDetails = !showDetails; keepScroll = true; RefreshAll(); },
-            new Color(0f, 0f, 0f, 0f), CardSub);
-        SetRight((RectTransform)toggle.transform, 8f, 180f, 48f);
-        TextMeshProUGUI tl = toggle.GetComponentInChildren<TextMeshProUGUI>();
-        tl.text = "くわしく";
-        tl.alignment = TextAlignmentOptions.MidlineRight;
-        Stretch(tl.rectTransform, 0f, 0f, 44f, 0f);
-        Image chev = DetailKit.Icon(toggle.transform, "Kit/chevron_down");
-        if (chev != null)
-        {
-            SetRight(chev.rectTransform, 6f, 34f, 34f);
-            chev.color = CardGold;
-            chev.rectTransform.localEulerAngles = showDetails ? new Vector3(0f, 0f, 180f) : Vector3.zero;
-        }
+        BuildTargetingCard(data);
+
+        // 「くわしく」は横いっぱいの 1 行（見出しの右の小さい字より押しやすい）
+        RectTransform more = CreateRect("MoreRow", contentRoot);
+        LayoutElement moreLayout = more.gameObject.AddComponent<LayoutElement>();
+        moreLayout.minHeight = moreLayout.preferredHeight = 68f;
+        Button toggle = HomeKit.Button(more, showDetails ? "くわしく ▲" : "くわしく ▼", HomeKit.Btn.Normal,
+            () => { showDetails = !showDetails; keepScroll = true; RefreshAll(); }, 26, "MoreButton");
+        Stretch((RectTransform)toggle.transform, 0f, 2f, 0f, 2f);
         if (!showDetails) return;
 
         // 段の切り替え
@@ -645,7 +381,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         HomeKit.Center(me.rectTransform, 14f, 20f);
         Image dot = HomeKit.Dot(win.transform, new Color(0.95f, 0.85f, 0.55f), 14f, "Weapon");
         HomeKit.Center(dot.rectTransform, 14f, 14f, data.defaultRadius * ppu, 0f);
-        TextMeshProUGUI cap = CreateText(win.transform, "軌道（薄い輪＝長押し）", 16f, CardSub, TextAlignmentOptions.Bottom);
+        TextMeshProUGUI cap = CreateText(win.transform, "薄い輪＝長押し", 16f, CardSub, TextAlignmentOptions.Bottom);
         Stretch(cap.rectTransform, 6f, 6f, 6f, 6f);
 
         List<(string label, string value)> rows = new List<(string, string)>();
@@ -658,12 +394,13 @@ public class WeaponDetailPanelUI : MonoBehaviour
         foreach (var r in rows)
         {
             TextMeshProUGUI label = CreateText(card, r.label, 22f, CardSub, TextAlignmentOptions.MidlineLeft);
-            SetBox(label.rectTransform, 256f, y, 220f, 44f);
+            BandFromTop(label.rectTransform, -y, 44f, 256f, 24f);
             TextMeshProUGUI val = CreateText(card, r.value, 26f, CardCream, TextAlignmentOptions.MidlineRight);
             val.richText = true;
             val.rectTransform.anchorMin = new Vector2(0f, 1f); val.rectTransform.anchorMax = new Vector2(1f, 1f);
             val.rectTransform.pivot = new Vector2(1f, 1f);
-            val.rectTransform.offsetMin = new Vector2(470f, y - 44f); val.rectTransform.offsetMax = new Vector2(-24f, y);
+            val.rectTransform.offsetMin = new Vector2(256f, y - 44f); val.rectTransform.offsetMax = new Vector2(-24f, y);
+            val.textWrappingMode = TextWrappingModes.NoWrap;
             y -= 46f;
         }
     }
@@ -846,25 +583,16 @@ public class WeaponDetailPanelUI : MonoBehaviour
         GameFonts.UseHeavy(name);
         name.textWrappingMode = TextWrappingModes.NoWrap;
         name.enableAutoSizing = true; name.fontSizeMin = 22f; name.fontSizeMax = 38f;
-        SetBox(name.rectTransform, 150f, -16f, 780f, 56f);
+        BandFromTop(name.rectTransform, 16f, 56f, 150f, 16f);
         TextMeshProUGUI note = CreateText(card, TargetShort[index], 24f, subTextColor, TextAlignmentOptions.MidlineLeft);
-        SetBox(note.rectTransform, 152f, -72f, 780f, 36f);
-    }
-
-    Button ArrowButton(Transform parent, string sprite, string fallback, Action onClick)
-    {
-        Button b = CreateButton(parent, "", 34f, onClick, UITheme.PanelRaised, CardGold);
-        Image ic = DetailKit.Icon(b.transform, sprite);
-        TextMeshProUGUI l = b.GetComponentInChildren<TextMeshProUGUI>();
-        if (ic != null) { Stretch(ic.rectTransform, 22f, 30f, 22f, 30f); l.text = ""; }
-        else l.text = fallback;
-        return b;
+        note.textWrappingMode = TextWrappingModes.NoWrap;
+        note.enableAutoSizing = true; note.fontSizeMin = 16f; note.fontSizeMax = 24f;
+        BandFromTop(note.rectTransform, 72f, 36f, 152f, 16f);
     }
 
     // 刻印：丸を上・下・上…とジグザグに並べる。長押しで効果の吹き出し（LongPressTip）
     //   ★ 2026-10-27：一覧の文字をやめ、宝石の丸だけにした。付いている物は明るく金の光、
     //   次の強化で付く物は緑の輪、まだの物は暗く「LvN」の札
-    const float GemSize = 140f, GemRise = 54f;
 
 
 
@@ -877,10 +605,14 @@ public class WeaponDetailPanelUI : MonoBehaviour
     {
         // ★ 2026-11-01 刻印の新しい仕組み（Engravings）：メイン1つ＋サブ3つ。枠はレア度と強化で開く
         //   押すと付け替え（カケラ。EngravePicker）、長押しで効果の吹き出し。下に効いている共鳴
-        RectTransform head = AddSectionTitle("刻印", 300f);
         bool canSwap = Engravings.SwapUnlocked && swapHere;   // ★ 2026-11-01 付け替えは2章の案内から
-        TextMeshProUGUI hint = CreateText(head, canSwap ? $"押して効果・付け替え　カケラ {Engravings.TotalFragments}" : "押して効果", 22f, CardSub, TextAlignmentOptions.MidlineRight);
-        SetRight(hint.rectTransform, 0f, 300f, 40f);
+        RectTransform head = AddSectionTitle("刻印", canSwap ? 200f : 0f);
+        if (canSwap)
+        {
+            // 付け替えられる時だけ、持っているカケラの数（押すと効果が出るのは、丸の形で分かる）
+            TextMeshProUGUI hint = CreateText(head, $"カケラ {Engravings.TotalFragments}", 24f, CardGold, TextAlignmentOptions.MidlineRight);
+            SetRight(hint.rectTransform, 0f, 200f, 40f);
+        }
 
         var resonances = Engravings.ActiveResonances(currentItem);
         float resoH = resonances.Count > 0 ? 12f + resonances.Count * 36f : 0f;   // ★ 2026-11-12 共鳴が無い時の注意書きはやめた
@@ -999,7 +731,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
                 TextMeshProUGUI t = CreateText(area, $"<color=#F2C14E>共鳴「{r.name}」</color>　{Engravings.Name(r.main, data)} × {Engravings.Name(r.sub, data)}：{r.desc}", 22f, CardCream, TextAlignmentOptions.MidlineLeft);
                 t.richText = true;
                 t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 22f;
-                SetBox(t.rectTransform, 24f, ry, 980f, 34f);
+                BandFromTop(t.rectTransform, -ry, 34f, 24f, 24f);
                 ry -= 36f;
             }
     }
@@ -1043,65 +775,6 @@ public class WeaponDetailPanelUI : MonoBehaviour
         }
         if (res.Count > 0) body += "\n" + string.Join("\n", res);
         return body;
-    }
-
-    // 下部バー：材料の枠（集まった数）・ゴールド・「？」（長い説明はここ）・合成ボタン
-    void RefreshBottomBar(WeaponLevelData next, bool isMax)
-    {
-        // ★ 2026-10-22：合成（同じ物の重複＋ゴールド。足りない重複はかけらで）
-        Synthesis.Plan plan = Synthesis.ForWeapon(currentItem);
-        ClearChildren(bottomInfo);
-
-        if (plan.capped)
-        {
-            // ★ 2026-10-28：上限（死神ショップで上げる）
-            TextMeshProUGUI m = CreateText(bottomInfo, $"上限 Lv{plan.cap}<size=70%><color=#9AA6C8>　亡者の市で解放</color></size>", 32f, CardGold, TextAlignmentOptions.MidlineLeft);
-            m.richText = true;
-            GameFonts.UseHeavy(m);
-            Stretch(m.rectTransform, 28f, 0f, 0f, 0f);
-        }
-        else if (plan.isMax)
-        {
-            TextMeshProUGUI m = CreateText(bottomInfo, "最大レベル", 32f, subTextColor, TextAlignmentOptions.MidlineLeft);
-            GameFonts.UseHeavy(m);
-            Stretch(m.rectTransform, 28f, 0f, 0f, 0f);
-        }
-        else
-        {
-            // 1行に：材料の枠・集まった数・ゴールド・？
-            int have = Mathf.Min(plan.have, plan.need);
-            float slotSize = plan.need > 3 ? 44f : 54f;
-            RectTransform slots = DetailKit.MaterialSlots(bottomInfo, have, plan.need, slotSize);
-            float x = 20f;
-            SetLeft(slots, x, slots.sizeDelta.x, slotSize);
-            x += slots.sizeDelta.x + 6f;
-            TextMeshProUGUI count = CreateText(bottomInfo, $"{have}/{plan.need}", 30f,
-                have >= plan.need ? improvedStatColor : shortGoldColor, TextAlignmentOptions.MidlineLeft);
-            GameFonts.UseHeavy(count);
-            count.textWrappingMode = TextWrappingModes.NoWrap;
-            SetLeft(count.rectTransform, x, 90f, 50f);
-            x += count.GetPreferredValues().x + 18f;
-
-            Image coin = DetailKit.Icon(bottomInfo, "Icons/icon_gold");
-            if (coin != null) { SetLeft(coin.rectTransform, x, 34f, 34f); x += 40f; }
-            TextMeshProUGUI gold = CreateText(bottomInfo, $"{plan.gold:N0}", 28f,
-                plan.enoughGold ? textColor : shortGoldColor, TextAlignmentOptions.MidlineLeft);
-            GameFonts.UseHeavy(gold);
-            gold.textWrappingMode = TextWrappingModes.NoWrap;
-            SetLeft(gold.rectTransform, x, 170f, 50f);
-
-            Button help = DetailKit.HelpButton(bottomInfo, () => plan.CopiesLine + "\n" +
-                (plan.enoughGold ? $"ゴールド {plan.gold:N0}（所持 {GoldNow():N0}）" : $"ゴールド {plan.gold:N0}（{plan.gold - GoldNow():N0} 足りない）"));
-            SetRight((RectTransform)help.transform, 8f, 52f, 52f);
-        }
-
-        bool canUpgrade = !plan.isMax;   // 材料を選ぶ画面で、足りるか確かめる
-        upgradeButton.interactable = canUpgrade;
-        upgradeButtonLabel.text = plan.capped ? "上限" : plan.isMax ? "MAX" : "強化 ＞";
-
-        Image buttonImage = upgradeButton.targetGraphic as Image;
-        if (buttonImage != null)
-            buttonImage.color = canUpgrade ? ButtonRed : UITheme.Disabled;
     }
 
     static int GoldNow() => GameManager.Instance != null ? GameManager.Instance.gold : 0;
@@ -1193,7 +866,6 @@ public class WeaponDetailPanelUI : MonoBehaviour
         Image card = CreateImage(contentRoot, InsetColor, null);
         Pix.Apply(card, Pix.Shape.Well, InsetColor);
         card.raycastTarget = false;
-        AddRim(card.transform, InsetLine);
 
         LayoutElement layout = card.gameObject.AddComponent<LayoutElement>();
         layout.minHeight = layout.preferredHeight = height;
