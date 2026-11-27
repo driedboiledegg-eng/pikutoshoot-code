@@ -124,6 +124,8 @@ public class StageDetailView : MonoBehaviour
         Transform oldScroll = transform.Find("StageScrollView");
         if (oldScroll != null) oldScroll.gameObject.SetActive(false);
         ApplyContractArt(root, challenge, close);
+        descriptionText.gameObject.SetActive(false);   // ★ 2026-11-26 依頼の文は無くした
+        if (challenge != null) AddEquipButton(root, challenge);
 
         // ★ 2026-10-29：敵・手に入る物が多い時に枠からはみ出ていたので、枠の中でスクロールできるようにする
         enemyScroll = Scrollify(enemyGrid, false);
@@ -131,6 +133,40 @@ public class StageDetailView : MonoBehaviour
     }
 
     ScrollRect enemyScroll, dropScroll;
+
+    // ★ 2026-11-26 「装備」：挑戦するの左。装備の画面を上に重ねて開き、戻るとこの詳細に帰る
+    Button equipButton;
+
+    void AddEquipButton(RectTransform root, Button challenge)
+    {
+        const float width = 190f, gap = 16f;
+        RectTransform c = (RectTransform)challenge.transform;
+        float y = c.anchoredPosition.y, h = c.sizeDelta.y;
+        float side = contractLayout ? 130f : 120f;
+        UITheme.PlaceBottomStretch(c, side, y, h);
+        c.offsetMin = new Vector2(side + width + gap, c.offsetMin.y);
+
+        RectTransform rt = UITheme.NewRect("EquipButton", root);
+        rt.gameObject.AddComponent<Image>();
+        equipButton = rt.gameObject.AddComponent<Button>();
+        TextMeshProUGUI label = UITheme.NewText(rt, "装備", 34f, UITheme.Text, TextAlignmentOptions.Center);
+        UITheme.Stretch(label.rectTransform);
+        UITheme.StyleButton(equipButton, UITheme.PanelRaised, UITheme.Text, 34f, "装備");
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+        rt.pivot = new Vector2(0f, 0f);
+        rt.anchoredPosition = new Vector2(side, y);
+        rt.sizeDelta = new Vector2(width, h);
+        rt.SetAsLastSibling();
+        equipButton.onClick.AddListener(OpenEquip);
+    }
+
+    void OpenEquip()
+    {
+        EquipmentPanelUI equip = FindObjectOfType<EquipmentPanelUI>(true);
+        if (equip == null || equip.equipmentPanel == null) return;
+        equip.equipmentPanel.transform.SetAsLastSibling();   // マップの画面より上に出す
+        equip.OpenPanel();
+    }
 
     // 一覧（Grid）を、同じ場所・大きさのスクロールの枠に入れる。一覧は中身の高さに合わせて伸びる
     static ScrollRect Scrollify(RectTransform grid, bool sideways)
@@ -237,7 +273,7 @@ public class StageDetailView : MonoBehaviour
         titleText.transform.SetAsLastSibling();
 
         // ★ 2026-11-22：手に入る物を、依頼の文より上・大きく（絵のすぐ下に横 1 列。持っていない物から並ぶ）
-        //   上から：絵 150〜468 ／ 見出し 474 ／ 手に入る物 518〜718 ／ 依頼の文 722 ／ 見出し 772 ／ 敵 812〜1072
+        //   上から：絵 150〜468 ／ 見出し 474 ／ 手に入る物 518〜718 ／ 見出し 730 ／ 敵 770〜1072（依頼の文は 2026-11-26 に無くした）
         StyleHeader(dropHeader, side, 474f, 34f);
         dropCountText = UITheme.NewText(root, "", 30f, Ink, TextAlignmentOptions.Right, "DropCount");
         dropCountText.fontStyle = FontStyles.Bold;
@@ -256,9 +292,9 @@ public class StageDetailView : MonoBehaviour
         descriptionText.alignment = TextAlignmentOptions.Center;
         descriptionText.color = new Color(Ink.r, Ink.g, Ink.b, 0.85f);
 
-        StyleHeader(enemyHeader, side, 772f, 28f);
+        StyleHeader(enemyHeader, side, 730f, 28f);
         // 敵の札は横長（縦横 2.7）なので2列
-        enemyBack = PlaceGrid(root, enemyGrid, "EnemyGridBack", 812f, 260f, side, new Vector2(352f, 130f), 2);
+        enemyBack = PlaceGrid(root, enemyGrid, "EnemyGridBack", 770f, 302f, side, new Vector2(352f, 130f), 2);
 
         if (challenge != null)
         {
@@ -386,7 +422,10 @@ public class StageDetailView : MonoBehaviour
         // 図鑑の情報を最新にしてから「？」の判定をする
         EncyclopediaDatabase.Build();
 
-        if (titleText != null) titleText.text = stage.stageName;
+        // ★ 2026-11-26 番号と名前
+        int number = owner != null ? owner.StageNumber(stage) : 0;
+        if (titleText != null) titleText.text = number > 0 ? $"{number}　{stage.stageName}" : stage.stageName;
+        if (equipButton != null) equipButton.gameObject.SetActive(StoryProgress.TutorialDone);   // 0 章の案内の間は出さない
 
         if (stageImage != null)
         {

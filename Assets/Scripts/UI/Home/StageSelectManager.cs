@@ -173,9 +173,9 @@ public class StageSelectManager : MonoBehaviour
             RectTransform rt = UITheme.NewRect("WorldMapButton", continentMapImage.transform.parent);
             rt.gameObject.AddComponent<Image>();
             Button button = rt.gameObject.AddComponent<Button>();
-            TextMeshProUGUI label = UITheme.NewText(rt, "世界地図", 30f, UITheme.Text, TextAlignmentOptions.Center);
+            TextMeshProUGUI label = UITheme.NewText(rt, "世界", 30f, UITheme.Text, TextAlignmentOptions.Center);
             UITheme.Stretch(label.rectTransform);
-            UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 36f, "世界地図");
+            UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 36f, "世界");   // ★ 2026-11-26 「世界地図」→「世界」
 
             // ★ 看板の下の段の右（地図の絵には重ねない）
             UITheme.PlaceTopRight(rt, 24f, 126f, 220f, 80f);
@@ -244,8 +244,20 @@ public class StageSelectManager : MonoBehaviour
         if (continent == null) return; // ← 追加
 
         // 大陸名を更新
+        // ★ 2026-11-26 章の名前とステージ n/12
         if (continentNameText != null)
-            continentNameText.text = continent.continentName ?? "";
+        {
+            int cleared = 0;
+            foreach (StageData st in continent.stages) if (st != null && StageProgress.IsCleared(st)) cleared++;
+            continentNameText.text = $"{continent.continentNumber}章　{continent.continentName}　{cleared}/{continent.stages.Count}";
+            continentNameText.textWrappingMode = TextWrappingModes.NoWrap;
+            if (!continentNameText.enableAutoSizing)
+            {
+                continentNameText.fontSizeMax = continentNameText.fontSize;
+                continentNameText.fontSizeMin = 22f;
+                continentNameText.enableAutoSizing = true;
+            }
+        }
 
         // ★ マップのビューポート／パン用コンテンツを準備し、
         //   地図スプライトを拡大表示側にセットする
@@ -957,11 +969,29 @@ public class StageSelectManager : MonoBehaviour
                 pair.Value.SetSelected(pair.Key == stage);
     }
 
+    // ★ 2026-11-26 ステージの番号（その大陸の中で何番目か。1 から。見つからなければ 0）
+    public int StageNumber(StageData stage)
+    {
+        if (stage == null) return 0;
+        foreach (ContinentData c in continents)
+        {
+            if (c == null || c.stages == null) continue;
+            int i = c.stages.IndexOf(stage);
+            if (i >= 0) return i + 1;
+        }
+        return 0;
+    }
+
     // 初期表示するステージを決める
+    // ⓪今挑戦中のステージ（行ける中で、まだクリアしていない最初のステージ。2026-11-26）
     // ①前回挑戦したステージ ②なければ一番進んでいる（クリア済みの先頭）
     // ③どちらもなければ最初のステージ
     StageData DetermineInitialStage(ContinentData continent)
     {
+        foreach (StageData stage in continent.stages)
+            if (stage != null && StageProgress.IsUnlocked(stage) && !StageProgress.IsCleared(stage))
+                return stage;
+
         StageData refStage = GameManager.Instance != null
             ? GameManager.Instance.currentStageData : null;
 

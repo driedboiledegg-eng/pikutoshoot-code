@@ -164,7 +164,11 @@ public class HomeMenuView : MonoBehaviour
         if (nextStage != null) StoryProgress.SetFlag(SeenMapFlag + nextStage.name);
         home.stageSelectPanel.SetActive(true);
         StageSelectManager select = Select();
-        if (select != null) select.RefreshCurrentView();
+        if (select != null)
+        {
+            select.RefreshCurrentView();
+            if (nextStage != null) select.FocusStage(nextStage);   // ★ 2026-11-26 今挑戦中のステージの印を真ん中に（大陸が違えば、その大陸へ）
+        }
         Refresh();
     }
 

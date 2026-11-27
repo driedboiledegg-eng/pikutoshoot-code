@@ -158,12 +158,7 @@ public class WorldMapView : MonoBehaviour
             img.color = new Color(0.03f, 0.02f, 0.06f, 0.6f);
             img.raycastTarget = false;
 
-            // ★ 2026-11-01 暗い所で読めなかったので、明るい字に縁取り（名前は下の名札で出す）
-            TextMeshProUGUI label = UITheme.NewText(rt, "未解放", Mathf.Clamp(d * 0.16f, 24f, 40f),
-                new Color(0.85f, 0.8f, 0.72f), TextAlignmentOptions.Center);
-            TextOutline.Set(label, 0.25f, new Color32(10, 6, 4, 255));
-            label.raycastTarget = false;
-            UITheme.Stretch(label.rectTransform);
+            // ★ 2026-11-26 「未解放」の字は無くした（暗い丸と、灰色の名札で見せる）
         }
     }
 
@@ -186,8 +181,11 @@ public class WorldMapView : MonoBehaviour
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = MapToLocal(c.worldMapPosition) + new Vector2(0f, -r * 0.55f);
-            string label = open ? $"{c.continentNumber}　{c.continentName}" : $"{c.continentNumber}　？？？";
-            TextMeshProUGUI t = UITheme.NewText(rt, label, 30f, open ? UITheme.LightText : new Color(0.65f, 0.6f, 0.55f), TextAlignmentOptions.Center, "Name");
+            // ★ 2026-11-26 n章・n/12。済＝薄い、挑戦中＝赤い枠、まだ＝灰色で番号だけ
+            string label = open ? $"{c.continentNumber}章　{c.continentName}　{Cleared(c)}/{c.stages.Count}" : $"{c.continentNumber}章";
+            if (open && !c.IsCleared && c.stages.Count > 0)
+                HomeKit.Outline(rt, new Color(0.86f, 0.2f, 0.16f), "Now", true).raycastTarget = false;
+            TextMeshProUGUI t = UITheme.NewText(rt, label, 30f, TagText(i), TextAlignmentOptions.Center, "Name");
             t.fontStyle = FontStyles.Bold;
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.raycastTarget = false;
@@ -206,8 +204,7 @@ public class WorldMapView : MonoBehaviour
             if (back == null) continue;
             bool on = i == index;
             back.color = on ? new Color(0.86f, 0.62f, 0.18f, 0.95f) : new Color(0.1f, 0.07f, 0.05f, 0.82f);
-            if (on) text.color = new Color(0.2f, 0.12f, 0.04f);
-            else text.color = ContinentData.IsUnlocked(continents, i) ? UITheme.LightText : new Color(0.65f, 0.6f, 0.55f);
+            text.color = on ? new Color(0.2f, 0.12f, 0.04f) : TagText(i);
             back.transform.localScale = on ? Vector3.one * 1.12f : Vector3.one;
             if (on) back.transform.SetAsLastSibling();
         }
@@ -236,13 +233,29 @@ public class WorldMapView : MonoBehaviour
 
     // ─── 画面の上下の表示・ボタン ───
     //   ★ 2026-11-01 見やすく：上の見出しは明るい字に縁取り。下は紙の札に、大陸名（濃い字）・状態の札・ステージの進み具合
+    // 名札の字の色：まだ＝灰色、済＝薄い、挑戦中＝明るい
+    Color TagText(int i)
+    {
+        if (!ContinentData.IsUnlocked(continents, i)) return new Color(0.65f, 0.6f, 0.55f);
+        ContinentData c = continents[i];
+        return c != null && c.IsCleared ? new Color(0.96f, 0.92f, 0.84f, 0.6f) : UITheme.LightText;
+    }
+
+    static int Cleared(ContinentData c)
+    {
+        int n = 0;
+        if (c != null && c.stages != null)
+            foreach (StageData st in c.stages) if (st != null && StageProgress.IsCleared(st)) n++;
+        return n;
+    }
+
     void CreateHud()
     {
         // 上：見出しと戻るボタン
         // 上下のパネルはタップを受け止める（パネルの上を押しても地図のタップにならないように）
         Image top = Plain(UITheme.NewPanel(root, new Color(0.06f, 0.04f, 0.03f, 0.78f), "TopBar", raycast: true));
         UITheme.PlaceTopStretch(top.rectTransform, 0f, 0f, 120f);
-        TextMeshProUGUI title = UITheme.NewText(top.rectTransform, "世界地図", 46f, UITheme.LightText,
+        TextMeshProUGUI title = UITheme.NewText(top.rectTransform, "世界", 46f, UITheme.LightText,
             TextAlignmentOptions.Center, "Title");
         title.fontStyle = FontStyles.Bold;
         TextOutline.Set(title, 0.25f, new Color32(10, 6, 4, 255));
@@ -267,9 +280,9 @@ public class WorldMapView : MonoBehaviour
         nameText.textWrappingMode = TextWrappingModes.NoWrap;
         UITheme.PlaceTopStretch(nameText.rectTransform, 20f, 10f, 64f);
 
-        statusText = UITheme.NewText(pr, "", 28f, DetailKit.Sub, TextAlignmentOptions.Center, "Status");
+        statusText = UITheme.NewText(pr, "", 40f, DetailKit.Sub, TextAlignmentOptions.Center, "Status");
         statusText.richText = true;
-        statusText.enableAutoSizing = true; statusText.fontSizeMin = 18f; statusText.fontSizeMax = 28f;
+        statusText.enableAutoSizing = true; statusText.fontSizeMin = 18f; statusText.fontSizeMax = 40f;
         UITheme.PlaceTopStretch(statusText.rectTransform, 20f, 80f, 70f);
 
         // ◀▶はフォントに無い記号なので、全角の＜＞を使う
@@ -375,7 +388,7 @@ public class WorldMapView : MonoBehaviour
         if (!ContinentData.IsUnlocked(continents, best))
         {
             // 未解放の大陸はカーソルが移動できない
-            StartCoroutine(FlashStatus($"「{continents[best].continentName}」はまだ解放されていません"));
+            StartCoroutine(FlashTag(best));   // ★ 2026-11-26 文は出さず、名札を赤く光らせる
             return;
         }
         if (best == selected)
@@ -392,7 +405,7 @@ public class WorldMapView : MonoBehaviour
         selected = index;
         ContinentData c = continents[index];
 
-        nameText.text = $"<size=60%>第{c.continentNumber}大陸</size>　{c.continentName}";
+        nameText.text = $"{c.continentNumber}章　{c.continentName}";
         statusText.color = DetailKit.Sub;
         statusText.text = StatusLine(c);
         HighlightTag(index);
@@ -417,14 +430,12 @@ public class WorldMapView : MonoBehaviour
         }
     }
 
-    // 状態の行：クリア済み（緑）・挑戦中（金）・準備中（灰）と、クリアしたステージの数
+    // 状態の行：ステージ n/12 だけ（2026-11-26。済＝落ち着いた色、挑戦中＝赤。文は出さない）
     static string StatusLine(ContinentData c)
     {
-        if (c.stages == null || c.stages.Count == 0) return "<color=#8A7C6A>準備中（ステージがありません）</color>";
-        int cleared = 0;
-        foreach (StageData st in c.stages) if (st != null && StageProgress.IsCleared(st)) cleared++;
-        string state = c.IsCleared ? "<color=#2E7D32><b>クリア済み</b></color>" : "<color=#B3741A><b>挑戦中</b></color>";
-        return $"{state}　ステージ {cleared} / {c.stages.Count}";
+        if (c.stages == null || c.stages.Count == 0) return "";
+        string color = c.IsCleared ? "#6A5C4A" : "#B3261A";
+        return $"<color={color}><b>{Cleared(c)}/{c.stages.Count}</b></color>";
     }
 
     // 地図の外（端の背景）が見えないよう、動かせる範囲を制限する
@@ -475,17 +486,13 @@ public class WorldMapView : MonoBehaviour
         cursor.sizeDelta = new Vector2(cursorSize, cursorSize);
     }
 
-    IEnumerator FlashStatus(string message)
+    IEnumerator FlashTag(int index)
     {
-        string previous = statusText.text;
-        statusText.text = message;
-        statusText.color = UITheme.Danger;
-        yield return new WaitForSecondsRealtime(1.2f);
-        if (statusText != null)
-        {
-            statusText.text = previous;
-            statusText.color = DetailKit.Sub;
-        }
+        if (index < 0 || index >= nameTags.Count || nameTags[index].text == null) yield break;
+        TextMeshProUGUI text = nameTags[index].text;
+        text.color = UITheme.Danger;
+        yield return new WaitForSecondsRealtime(0.5f);
+        if (text != null) text.color = index == selected ? new Color(0.2f, 0.12f, 0.04f) : TagText(index);
     }
 
     // ━━━ 決定：その大陸へズームインしながら暗転し、ステージ選択へ戻る ━━━
