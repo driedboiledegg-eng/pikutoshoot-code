@@ -81,7 +81,7 @@ public class FeatureGuide : MonoBehaviour
                     yield return TabGuide(HomeTab.Shop, "ShopButton", "ショップ：開放", "店");
                     break;
                 case FeatureUnlock.Feature.Achievement:
-                    yield return Glow("AchievementButton", "実績：開放");
+                    yield return Glow("EncyclopediaButton", "記録：開放");   // ★ 2026-11-26 実績は図鑑のしおり「記録」になった
                     break;
                 case FeatureUnlock.Feature.DeathShop:
                     yield return Glow("ShopButton", "亡者の市：開放");

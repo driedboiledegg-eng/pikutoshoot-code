@@ -23,7 +23,8 @@ public class HomeMenuView : MonoBehaviour
     float refreshTimer;
     StageSelectManager stageSelect;
     TextMeshProUGUI hpText, mpText, atkText, mapSub;
-    GameObject mapMark, equipMark, shopMark;
+    GameObject mapMark, equipMark, shopMark, codexMark;
+    int codexNew = -1;   // 図鑑の印に出している NEW の数
     CanvasGroup shopGroup, codexGroup;
     StageData nextStage;
 
@@ -200,6 +201,15 @@ public class HomeMenuView : MonoBehaviour
         shopGroup.alpha = HomeSceneManager.IsTabOpen(HomeTab.Shop) ? 1f : 0.4f;
         shopMark.SetActive(ShopSheets.Arrival && HomeSceneManager.IsTabOpen(HomeTab.Shop));
         codexGroup.alpha = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia) ? 1f : 0.4f;
+
+        // ★ 2026-11-26 図鑑の印：NEW の数（数が変わった時だけ作り直す）
+        int n = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia) ? Mathf.Min(EncyclopediaDatabase.NewCount(), 99) : 0;
+        if (n != codexNew)
+        {
+            codexNew = n;
+            if (codexMark != null) Destroy(codexMark);
+            codexMark = n > 0 ? EquipSheets.Mark(CodexButton.transform, n.ToString()) : null;
+        }
     }
 
     // 次に行くステージ（開いていて、まだクリアしていない最初）。「n章 ステージ a/12」

@@ -43,7 +43,7 @@ public static class FeatureUnlock
             case Feature.Shop: return "ショップ";
             case Feature.DeathShop: return "亡者の市";
             case Feature.LimitBreak: return "限界突破";
-            default: return "実績";
+            default: return "記録";   // ★ 2026-11-26 実績は図鑑のしおり「記録」になった
         }
     }
 

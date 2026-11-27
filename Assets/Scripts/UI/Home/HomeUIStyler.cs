@@ -263,7 +263,7 @@ public class HomeUIStyler : MonoBehaviour
     public void SetTab(HomeTab tab)
     {
         ApplyTabBackground(tab);
-        SafeAreaFitter.SetNavHidden(homeCanvas, tab == HomeTab.Expedition || tab == HomeTab.Strengthen || tab == HomeTab.Shop);   // ★ 2026-11-26 強化（鍛える・分解）と店は 1 段目に「戻る」がある
+        SafeAreaFitter.SetNavHidden(homeCanvas, tab == HomeTab.Expedition || tab == HomeTab.Strengthen || tab == HomeTab.Shop || tab == HomeTab.Encyclopedia);   // ★ 2026-11-26 強化（鍛える・分解）・店・図鑑は 1 段目に「戻る」がある
         for (int i = 0; i < navButtons.Length; i++)
         {
             if (navButtons[i] == null) continue;

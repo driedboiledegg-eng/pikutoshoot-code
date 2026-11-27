@@ -33,6 +33,8 @@ public static class EncyclopediaDatabase
         public List<SkillData> dropSkills = new List<SkillData>();
         public List<WeaponData> useWeapons = new List<WeaponData>();
         public List<SkillData> useSkills = new List<SkillData>();
+        public List<AccessoryData> holdAccessories = new List<AccessoryData>();   // ★ 2026-11-26 持っているアクセサリ（奪える）
+        public int chapter = -1;              // ★ 2026-11-26 初めて出るステージの章（記録の物語を章ごとに並べる）
     }
 
     public class WeaponEntry
@@ -55,13 +57,27 @@ public static class EncyclopediaDatabase
         public bool inShop;
     }
 
+    // ★ 2026-11-26：アクセサリのしおり
+    public class AccessoryEntry
+    {
+        public int order;
+        public AccessoryData data;
+        public List<EnemyEntry> heldBy = new List<EnemyEntry>();
+        public List<StageData> stages = new List<StageData>();
+        public bool inShop;
+    }
+
     public static List<EnemyEntry> Enemies { get; private set; } = new List<EnemyEntry>();
+    public static List<AccessoryEntry> Accessories { get; private set; } = new List<AccessoryEntry>();
     public static List<WeaponEntry> Weapons { get; private set; } = new List<WeaponEntry>();
     public static List<SkillEntry> Skills { get; private set; } = new List<SkillEntry>();
 
     private static Dictionary<string, EnemyEntry> enemyById = new Dictionary<string, EnemyEntry>();
     private static Dictionary<WeaponData, WeaponEntry> weaponByData = new Dictionary<WeaponData, WeaponEntry>();
     private static Dictionary<SkillData, SkillEntry> skillByData = new Dictionary<SkillData, SkillEntry>();
+    private static Dictionary<AccessoryData, AccessoryEntry> accessoryByData = new Dictionary<AccessoryData, AccessoryEntry>();
+    private static Dictionary<StageData, int> stageChapter = new Dictionary<StageData, int>();
+    private static Dictionary<int, ContinentData> continentByChapter = new Dictionary<int, ContinentData>();
 
     // 敵の識別子（Prefab名）。生成された敵は「(Clone)」が付くので取り除く
     public static string GetEnemyId(GameObject obj)
@@ -91,6 +107,13 @@ public static class EncyclopediaDatabase
     public static SkillEntry GetSkill(SkillData data)
         => data != null && skillByData.TryGetValue(data, out SkillEntry e) ? e : null;
 
+    public static AccessoryEntry GetAccessory(AccessoryData data)
+        => data != null && accessoryByData.TryGetValue(data, out AccessoryEntry e) ? e : null;
+
+    // その章の大陸（無ければ null）
+    public static ContinentData GetContinent(int chapter)
+        => continentByChapter.TryGetValue(chapter, out ContinentData c) ? c : null;
+
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // データを集計し直す（図鑑を開くたびに呼ぶ）
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -102,6 +125,22 @@ public static class EncyclopediaDatabase
         enemyById.Clear();
         weaponByData.Clear();
         skillByData.Clear();
+        Accessories = new List<AccessoryEntry>();
+        accessoryByData.Clear();
+        stageChapter.Clear();
+        continentByChapter.Clear();
+
+        // ステージ → 章
+        if (Chapter0.Continent != null) AddContinent(Chapter0.Continent);
+        foreach (ContinentData c in Resources.LoadAll<ContinentData>("StageData")) AddContinent(c);
+
+        foreach (AccessoryData a in Resources.LoadAll<AccessoryData>(""))
+        {
+            if (a == null || accessoryByData.ContainsKey(a)) continue;
+            AccessoryEntry entry = new AccessoryEntry { data = a };
+            accessoryByData[a] = entry;
+            Accessories.Add(entry);
+        }
 
         // ① 武器・スキルの一覧
         WeaponData[] allWeapons = Resources.LoadAll<WeaponData>("");
@@ -181,6 +220,14 @@ public static class EncyclopediaDatabase
                 SkillEntry se = GetSkill(s);
                 if (se != null) AddUnique(se.usedBy, enemy);
             }
+            foreach (AccessoryData a in enemy.holdAccessories)
+            {
+                AccessoryEntry ae = GetAccessory(a);
+                if (ae == null) continue;
+                AddUnique(ae.heldBy, enemy);
+                foreach (StageData st in enemy.stages)
+                    AddUnique(ae.stages, st);
+            }
         }
 
         // ④ ショップで売られることがあるか
@@ -196,6 +243,11 @@ public static class EncyclopediaDatabase
                 SkillEntry se = GetSkill(s);
                 if (se != null) se.inShop = true;
             }
+            foreach (AccessoryData a in ShopManager.Instance.accessoryPool)
+            {
+                AccessoryEntry ae = GetAccessory(a);
+                if (ae != null) ae.inShop = true;
+            }
         }
 
         // ⑤ 図鑑番号：敵に関係するものを先に、あとはレア度順
@@ -208,6 +260,19 @@ public static class EncyclopediaDatabase
             a.droppedBy.Count + a.usedBy.Count > 0, a.data.rarity, a.data.skillName,
             b.droppedBy.Count + b.usedBy.Count > 0, b.data.rarity, b.data.skillName));
         for (int i = 0; i < Skills.Count; i++) Skills[i].order = i + 1;
+
+        Accessories.Sort((a, b) => CompareItemOrder(
+            a.heldBy.Count > 0, a.data.rarity, a.data.accessoryName,
+            b.heldBy.Count > 0, b.data.rarity, b.data.accessoryName));
+        for (int i = 0; i < Accessories.Count; i++) Accessories[i].order = i + 1;
+    }
+
+    static void AddContinent(ContinentData c)
+    {
+        if (c == null || c.stages == null) return;
+        if (!continentByChapter.ContainsKey(c.continentNumber)) continentByChapter[c.continentNumber] = c;
+        foreach (StageData s in c.stages)
+            if (s != null && !stageChapter.ContainsKey(s)) stageChapter[s] = c.continentNumber;
     }
 
     static int CompareItemOrder(bool aLinked, int aRarity, string aName,
@@ -293,6 +358,7 @@ public static class EncyclopediaDatabase
                 if (w != null) AddUnique(entry.dropWeapons, w);
             foreach (SkillData s in ec.dropSkills)
                 if (s != null) AddUnique(entry.dropSkills, s);
+            if (ec.heldAccessory != null && ec.accessoryStealChance > 0f) AddUnique(entry.holdAccessories, ec.heldAccessory);
 
             foreach (EnemyWeapon w in prefab.GetComponentsInChildren<EnemyWeapon>(true))
                 if (w.weaponData != null) AddUnique(entry.useWeapons, w.weaponData);
@@ -314,7 +380,11 @@ public static class EncyclopediaDatabase
             }
         }
 
-        if (stage != null) AddUnique(entry.stages, stage);
+        if (stage != null)
+        {
+            AddUnique(entry.stages, stage);
+            if (entry.chapter < 0 && stageChapter.TryGetValue(stage, out int ch)) entry.chapter = ch;
+        }
     }
 
     static void AddUnique<T>(List<T> list, T item)
@@ -374,6 +444,53 @@ public static class EncyclopediaDatabase
         foreach (InventoryItem item in InventoryManager.Instance.WeaponInventory)
             if (item != null && item.weaponData == data) return true;
         return false;
+    }
+
+    // アクセサリは「持っている敵と遭遇したら」か「手に入れたら」表示する
+    public static bool IsKnown(AccessoryEntry a)
+    {
+        if (a == null) return false;
+        if (IsOwned(a.data)) return true;
+        foreach (EnemyEntry e in a.heldBy) if (IsKnown(e)) return true;
+        return false;
+    }
+
+    public static bool IsOwned(AccessoryData data)
+    {
+        if (data == null || InventoryManager.Instance == null) return false;
+        foreach (AccessoryInventoryItem item in InventoryManager.Instance.AccessoryInventory)
+            if (item != null && item.accessoryData == data) return true;
+        return false;
+    }
+
+    // ━━━ ★ 2026-11-26：NEW の印（見つけたけれど、図鑑でまだ見ていない物）━━━
+    //   見た印は StoryProgress の旗（セーブに入る）。しおりを開いて離れた時と、詳細を開いた時に付ける
+    const string SeenPrefix = "codex_seen_";
+    static string Key(EnemyEntry e) => SeenPrefix + "e_" + e.id;
+    static string Key(WeaponEntry w) => SeenPrefix + "w_" + w.data.name;
+    static string Key(SkillEntry s) => SeenPrefix + "s_" + s.data.name;
+    static string Key(AccessoryEntry a) => SeenPrefix + "a_" + a.data.name;
+
+    public static bool IsNew(EnemyEntry e) => IsKnown(e) && !StoryProgress.HasFlag(Key(e));
+    public static bool IsNew(WeaponEntry w) => IsKnown(w) && !StoryProgress.HasFlag(Key(w));
+    public static bool IsNew(SkillEntry s) => IsKnown(s) && !StoryProgress.HasFlag(Key(s));
+    public static bool IsNew(AccessoryEntry a) => IsKnown(a) && !StoryProgress.HasFlag(Key(a));
+
+    public static void MarkSeen(EnemyEntry e) { if (IsKnown(e)) StoryProgress.SetFlag(Key(e)); }
+    public static void MarkSeen(WeaponEntry w) { if (IsKnown(w)) StoryProgress.SetFlag(Key(w)); }
+    public static void MarkSeen(SkillEntry s) { if (IsKnown(s)) StoryProgress.SetFlag(Key(s)); }
+    public static void MarkSeen(AccessoryEntry a) { if (IsKnown(a)) StoryProgress.SetFlag(Key(a)); }
+
+    // ホームの「図鑑」ボタンの印（NEW n）。まだ集計していなければ 1 回だけ集計する
+    public static int NewCount()
+    {
+        if (Enemies.Count == 0) Build();
+        int n = 0;
+        foreach (EnemyEntry e in Enemies) if (IsNew(e)) n++;
+        foreach (WeaponEntry w in Weapons) if (IsNew(w)) n++;
+        foreach (SkillEntry s in Skills) if (IsNew(s)) n++;
+        foreach (AccessoryEntry a in Accessories) if (IsNew(a)) n++;
+        return n;
     }
 
     public static bool IsOwned(SkillData data)
