@@ -266,7 +266,21 @@ public class DeathShopPanelUI : MonoBehaviour
         }
 
         ApplyChromeArt(root, chromeTitle, chromeSubtitle, chromeChip, chromeGlow, chromeLine);
+
+        // ★ 2026-11-28 見出し「亡者の市」（上の枚と同じ）とメダルの数（上の帯と同じ）は出さない。一覧を上へ広げる
+        foreach (Component c in new Component[] { chromeTitle, chromeSubtitle, chromeLine })
+            if (c != null) c.gameObject.SetActive(false);
+        if (chromeChip != null && chromeChip.root != null) chromeChip.root.gameObject.SetActive(false);
+        if (itemContainer != null)
+        {
+            ScrollRect sc = itemContainer.GetComponentInParent<ScrollRect>();
+            if (sc != null) UITheme.Inset((RectTransform)sc.transform, 30f, ListTop, 30f, 28f);
+            VerticalLayoutGroup v = itemContainer.GetComponent<VerticalLayoutGroup>();
+            if (v != null) v.spacing = 12f;
+        }
     }
+
+    const float ListTop = 92f;   // 上の枚の段の下
 
     // ━━━ ★ 2026-10-25：生成AIの絵（UI/DeathShop）━━━
     //   背景＝骨と蝋燭の屋台に紫の布、見出し＝鎖で吊るした看板（死神と大鎌）、閉じる＝×、所持コイン＝革袋
@@ -482,6 +496,8 @@ public class DeathShopPanelUI : MonoBehaviour
         if (layout == null)
             layout = itemContainer.gameObject.AddComponent<VerticalLayoutGroup>();
 
+        layout.spacing = 12f;   // ★ 2026-11-28
+        layout.padding = new RectOffset(0, 0, 4, 24);
         layout.childControlWidth = true;
         layout.childForceExpandWidth = true;
         layout.childControlHeight = true;
@@ -538,186 +554,126 @@ public class DeathShopPanelUI : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 購入カードを1枚作る
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-11-28 並べ直し（UI の作り直し ②-11）。前は行が高く（215）、名前と「3 > 4」が細い字で、値段の箱だけが目立っていた。
+    //   [印] 名前                 [メダル 20]  ← 買える時は琥珀のボタン、足りない時は暗く値段が赤、上限は「上限」、章で止まっている時は鍵と章
+    //        3 ＞ 4（次は金）  ●●○○（買った回数／今の上限）
+    const float RowH = 156f;
+
     GameObject CreateOneCard(DeathShopItemData item)
     {
         DeathShopManager mgr = DeathShopManager.Instance;
-
         bool isSoldOut = mgr.IsSoldOut(item);
-        bool chapterLocked = mgr.IsChapterLocked(item);   // ★ 2026-10-28：今の章ではここまで（章が進むと買える）
+        bool chapterLocked = mgr.IsChapterLocked(item);   // 今の章ではここまで（章が進むと買える）
         int price = mgr.GetCurrentPrice(item);
         int count = mgr.GetPurchaseCount(item);
+        int max = DeathShopManager.MaxCountNow(item);
         int coins = GameManager.Instance != null ? GameManager.Instance.deathCoins : 0;
         bool canAfford = coins >= price;
         bool canBuy = !isSoldOut && !chapterLocked && canAfford;
 
-        // -- カード本体 --
-        GameObject card = new GameObject("DeathShopCard", typeof(RectTransform));
-        card.transform.SetParent(itemContainer, false);
+        Image card = HomeKit.Plate(itemContainer, Pix.Shape.Raised, isSoldOut ? new Color(0.30f, 0.28f, 0.36f) : canBuy ? new Color(0.72f, 0.52f, 0.95f) : new Color(0.42f, 0.34f, 0.55f), "DeathShopCard");
+        HomeKit.Size(card, -1f, RowH);
+        RectTransform rt = card.rectTransform;
+        CanvasGroup g = card.gameObject.AddComponent<CanvasGroup>();
+        g.alpha = isSoldOut ? 0.6f : 1f;
 
-        Image bg = card.AddComponent<Image>();
-        bg.sprite = GeneratedSprites.RoundedRect;
-        bg.type = Image.Type.Sliced;
-        bg.color = isSoldOut ? CardSoldOut : canAfford ? CardPurple : CardPoor;
+        // 左：印（データの絵があればそれ、無ければ効き目に合う印）
+        Image well = HomeKit.Plate(rt, Pix.Shape.Well, new Color(0.18f, 0.12f, 0.26f), "IconWell");
+        HomeKit.TL(well.rectTransform, 16f, 16f, RowH - 32f, RowH - 32f);
+        Image icon = HomeKit.Picture(well.transform, item.icon != null ? item.icon : PixIcons.Get(IconFor(item.effectType)), "Icon");
+        HomeKit.Fill(icon.rectTransform, 18f, 18f, 18f, 18f);
 
-        // ★ 2026-10-25：骨の飾りの木の札（売り切れは灰色の布をかけた札）。左の丸にアイコン
-        Sprite rowArt = DS(isSoldOut ? "row_soldout" : "row");
-        bool art = rowArt != null;
-        if (art)
+        const float textL = RowH + 6f, buyW = 230f;
+        TextMeshProUGUI title = HomeKit.Text(rt, item.itemName, 32f, UITheme.Text, TextAlignmentOptions.Left, "Name", true);
+        HomeKit.Top(title.rectTransform, 18f, 52f, textL, buyW + 36f);
+        title.enableAutoSizing = true; title.fontSizeMin = 22f; title.fontSizeMax = 32f;
+
+        string gold = "#" + ColorUtility.ToHtmlStringRGB(UITheme.Gold);
+        string nn = NowNext(item, isSoldOut).Replace(" ＞ ", $" ＞ <color={gold}>") + (isSoldOut ? "" : "</color>");
+        TextMeshProUGUI value = HomeKit.Text(rt, nn, 38f, new Color(0.86f, 0.80f, 0.95f), TextAlignmentOptions.Left, "NowNext", true);
+        value.richText = true;
+        HomeKit.Top(value.rectTransform, 74f, 50f, textL, buyW + 36f);
+        value.enableAutoSizing = true; value.fontSizeMin = 22f; value.fontSizeMax = 38f;
+
+        // 買った回数（今の上限まで）。多い物は数字で
+        if (max > 1 && max < 1000)   // 上限が無い物（とても大きな数）は出さない
         {
-            bg.sprite = rowArt;
-            bg.pixelsPerUnitMultiplier = rowArt.rect.height / cardHeight;
-            bg.color = canAfford || isSoldOut ? Color.white : new Color(0.75f, 0.72f, 0.78f);
-        }
-
-        RectTransform cardRect = (RectTransform)card.transform;
-        cardRect.sizeDelta = new Vector2(0f, cardHeight);
-
-        LayoutElement layout = card.AddComponent<LayoutElement>();
-        layout.minHeight = cardHeight;
-        layout.preferredHeight = cardHeight;
-
-        // -- 今すぐ買える物は金の枠で囲う（どれが買えるか一目で分かる）--
-        if (canBuy && !art)
-        {
-            Image frame = CreateImage(cardRect, new Color(1f, 0.78f, 0.3f, 0.9f),
-                GeneratedSprites.RoundedRectOutline);
-            frame.type = Image.Type.Sliced;
-            RectTransform frameRect = frame.rectTransform;
-            frameRect.anchorMin = Vector2.zero;
-            frameRect.anchorMax = Vector2.one;
-            frameRect.offsetMin = Vector2.zero;
-            frameRect.offsetMax = Vector2.zero;
-        }
-
-        // -- 左端の帯 --
-        Image accent = CreateImage(cardRect,
-            isSoldOut ? new Color(0.4f, 0.4f, 0.45f)
-                      : new Color(0.75f, 0.45f, 1f),
-            GeneratedSprites.RoundedRect);
-        accent.type = Image.Type.Sliced;
-        RectTransform accentRect = accent.rectTransform;
-        accentRect.anchorMin = new Vector2(0f, 0f);
-        accentRect.anchorMax = new Vector2(0f, 1f);
-        accentRect.pivot = new Vector2(0f, 0.5f);
-        accentRect.anchoredPosition = Vector2.zero;
-        accentRect.sizeDelta = new Vector2(14f, 0f);
-        accent.gameObject.SetActive(!art);
-
-        float textLeft = 38f;
-
-        // -- アイコン（左）--
-        // ★ 絵の札には左に丸い台があるので、アイコンが無い項目も死神コインの印を入れる
-        Sprite iconSprite = item.icon != null ? item.icon : (art ? UIArt.Get("Icons/icon_deathcoin") : null);
-        if (art) textLeft = 226f;
-        if (iconSprite != null)
-        {
-            Image iconGlow = CreateImage(cardRect,
-                new Color(0.8f, 0.55f, 1f, isSoldOut || art ? 0f : 0.3f),
-                GeneratedSprites.RadialGlow);
-            RectTransform glowRect = iconGlow.rectTransform;
-            glowRect.anchorMin = glowRect.anchorMax = new Vector2(0f, 0.5f);
-            glowRect.pivot = new Vector2(0f, 0.5f);
-            glowRect.anchoredPosition = new Vector2(18f, 0f);
-            glowRect.sizeDelta = new Vector2(170f, 170f);
-
-            Image icon = CreateImage(cardRect, isSoldOut ? new Color(0.6f, 0.6f, 0.6f) : Color.white, iconSprite);
-            icon.preserveAspect = true;
-            RectTransform iconRect = icon.rectTransform;
-            iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 0.5f);
-            iconRect.pivot = new Vector2(0f, 0.5f);
-            iconRect.anchoredPosition = new Vector2(art ? 44f : 34f, 0f);
-            iconRect.sizeDelta = art ? new Vector2(122f, 122f) : new Vector2(130f, 130f);
-            textLeft = art ? 226f : 190f;
-        }
-
-        // -- 右側：購入ボタン（または強化ずみ）--
-        const float buyWidth = 236f;
-
-        if (chapterLocked)
-        {
-            Image wait = CreateImage(cardRect, new Color(0.3f, 0.3f, 0.36f), GeneratedSprites.RoundedRect);
-            wait.type = Image.Type.Sliced;
-            Sprite waitArt = DS("buy_disabled");
-            if (waitArt != null) { wait.sprite = waitArt; wait.color = Color.white; wait.pixelsPerUnitMultiplier = waitArt.rect.height / 76f; }
-            PlaceRight(wait.rectTransform, buyWidth, 0f, 90f);
-            int next = mgr.NextChapterFor(item);
-            TextMeshProUGUI waitText = CreateText(wait.rectTransform, next > 0 ? $"{next - 1}章クリアで" : "まだ買えない", 30f,
-                new Color(0.86f, 0.82f, 0.92f), TextAlignmentOptions.Center);
-            waitText.textWrappingMode = TextWrappingModes.NoWrap;
-            StretchIn(waitText.rectTransform);
-        }
-        else if (isSoldOut)
-        {
-            Image done = CreateImage(cardRect, new Color(0.3f, 0.3f, 0.36f),
-                GeneratedSprites.RoundedRect);
-            done.type = Image.Type.Sliced;
-            Sprite doneArt = DS("buy_disabled");
-            if (doneArt != null) { done.sprite = doneArt; done.color = Color.white; done.pixelsPerUnitMultiplier = doneArt.rect.height / 76f; }
-            PlaceRight(done.rectTransform, buyWidth, 0f, 90f);
-
-            TextMeshProUGUI doneText = CreateText(done.rectTransform, "上限", 32f,
-                new Color(0.78f, 0.78f, 0.84f), TextAlignmentOptions.Center);
-            StretchIn(doneText.rectTransform);
-        }
-        else
-        {
-            Image buyBg = CreateImage(cardRect,
-                canAfford ? new Color(0.55f, 0.3f, 0.75f)
-                          : new Color(0.26f, 0.22f, 0.32f),
-                GeneratedSprites.RoundedRect);
-            buyBg.type = Image.Type.Sliced;
-            buyBg.raycastTarget = true;
-            Sprite buyArt = DS(canAfford ? "buy" : "buy_disabled");
-            if (buyArt != null) { buyBg.sprite = buyArt; buyBg.color = Color.white; buyBg.pixelsPerUnitMultiplier = buyArt.rect.height / 100f; }
-            PlaceRight(buyBg.rectTransform, buyWidth, 14f, 100f);
-
-            TextMeshProUGUI priceTextUI = CreateText(buyBg.rectTransform,
-                price.ToString("N0"), 46f,
-                canAfford ? priceColor : priceShortColor,
-                TextAlignmentOptions.Center);
-            priceTextUI.textWrappingMode = TextWrappingModes.NoWrap;
-            StretchIn(priceTextUI.rectTransform);
-
-            // ★ 2026-11-27 「メダルが足りない」の字は消した（値段の色と、暗いボタンで分かる）
-
-            if (canBuy)
+            if (max <= 8)
             {
-                Button buy = buyBg.gameObject.AddComponent<Button>();
-                buy.targetGraphic = buyBg;
-                DeathShopItemData captured = item;
-                buy.onClick.AddListener(() => OnCardTapped(captured));
+                RectTransform pips = HomeKit.Pips(rt, Mathf.Min(count, max), max, 16f, UITheme.Gold);
+                pips.anchorMin = pips.anchorMax = new Vector2(0f, 0f); pips.pivot = new Vector2(0f, 0f);
+                pips.anchoredPosition = new Vector2(textL, 14f);
+                pips.sizeDelta = new Vector2(20f * max, 16f);
+            }
+            else
+            {
+                TextMeshProUGUI c = HomeKit.Text(rt, $"{count}/{max}", 22f, UITheme.SubText, TextAlignmentOptions.Left, "Count", true);
+                HomeKit.Bottom(c.rectTransform, 8f, 26f, textL, buyW + 36f);
             }
         }
 
-        // -- 項目名 --
-        TextMeshProUGUI title = CreateText(cardRect, item.itemName, 36f,
-            isSoldOut ? (art ? new Color(0.25f, 0.22f, 0.24f) : new Color(0.72f, 0.72f, 0.78f)) : textColor,
-            TextAlignmentOptions.TopLeft);
-        title.textWrappingMode = TextWrappingModes.NoWrap;
-        title.overflowMode = TextOverflowModes.Overflow;
-        title.enableAutoSizing = true; title.fontSizeMin = 24f; title.fontSizeMax = 36f;   // ★ 2026-11-13 全部出す（長い名前は少し小さく）
-        RectTransform titleRect = title.rectTransform;
-        titleRect.anchorMin = new Vector2(0f, 1f);
-        titleRect.anchorMax = new Vector2(1f, 1f);
-        titleRect.pivot = new Vector2(0f, 1f);
-        titleRect.offsetMin = new Vector2(textLeft, 0f);
-        titleRect.offsetMax = new Vector2(-(buyWidth + 40f), -16f);
-        // 1行ぶんより少し高くしておく。ぎりぎりだと文字がまるごと消える
-        titleRect.sizeDelta = new Vector2(titleRect.sizeDelta.x, 60f);
+        // 右：買う
+        RectTransform buySlot = HomeKit.Rect(rt, "Buy");
+        buySlot.anchorMin = buySlot.anchorMax = new Vector2(1f, 0.5f); buySlot.pivot = new Vector2(1f, 0.5f);
+        buySlot.anchoredPosition = new Vector2(-18f, 0f); buySlot.sizeDelta = new Vector2(buyW, 100f);
+        if (chapterLocked)
+        {
+            Image b = HomeKit.Plate(buySlot, Pix.Shape.Well, new Color(0.18f, 0.14f, 0.24f), "Wait");
+            HomeKit.Fill(b.rectTransform);
+            Image lk = HomeKit.Picture(b.transform, PixIcons.Get("lock"), "Lock");
+            lk.color = new Color(1f, 1f, 1f, 0.6f);
+            HomeKit.TL(lk.rectTransform, 16f, 26f, 48f, 48f);
+            int next = mgr.NextChapterFor(item);
+            TextMeshProUGUI t = HomeKit.Text(b.transform, next > 0 ? $"{next - 1}章" : "—", 32f, UITheme.SubText, TextAlignmentOptions.Center, "T", true);
+            HomeKit.Fill(t.rectTransform, 64f, 0f, 8f, 0f);
+        }
+        else if (isSoldOut)
+        {
+            Image b = HomeKit.Plate(buySlot, Pix.Shape.Well, new Color(0.18f, 0.14f, 0.24f), "Max");
+            HomeKit.Fill(b.rectTransform);
+            TextMeshProUGUI t = HomeKit.Text(b.transform, "上限", 32f, UITheme.SubText, TextAlignmentOptions.Center, "T", true);
+            HomeKit.Fill(t.rectTransform);
+        }
+        else
+        {
+            Button buy = HomeKit.Button(buySlot, "", canBuy ? HomeKit.Btn.Primary : HomeKit.Btn.Normal, null, 40f, "BuyButton");
+            HomeKit.Fill((RectTransform)buy.transform);
+            Image medal = HomeKit.Picture(buy.transform, PixIcons.Get("medal"), "Medal");
+            HomeKit.TL(medal.rectTransform, 18f, 26f, 48f, 48f);
+            TextMeshProUGUI pt = HomeKit.Text(buy.transform, price.ToString("N0"), 44f, canBuy ? UITheme.DarkText : priceShortColor, TextAlignmentOptions.Center, "Price", true);
+            HomeKit.Fill(pt.rectTransform, 70f, 0f, 12f, 0f);
+            if (canBuy)
+            {
+                DeathShopItemData captured = item;
+                buy.onClick.AddListener(() => OnCardTapped(captured));
+            }
+            else buy.interactable = false;
+        }
+        return card.gameObject;
+    }
 
-        // -- 説明文 --
-        // ★ 2026-11-26 説明の文をやめて「今 ＞ 次」の数字（上限まで買った物は今の数字だけ）
-        TextMeshProUGUI desc = CreateText(cardRect, NowNext(item, isSoldOut), 40f,
-            isSoldOut && art ? new Color(0.32f, 0.28f, 0.3f) : descriptionColor, TextAlignmentOptions.Left);
-        desc.textWrappingMode = TextWrappingModes.NoWrap;
-        desc.enableAutoSizing = true; desc.fontSizeMin = 24f; desc.fontSizeMax = 40f;
-        RectTransform descRect = desc.rectTransform;
-        descRect.anchorMin = new Vector2(0f, 0f);
-        descRect.anchorMax = new Vector2(1f, 1f);
-        descRect.offsetMin = new Vector2(textLeft, 18f);
-        descRect.offsetMax = new Vector2(-(buyWidth + 46f), -82f);
-
-        return card;
+    // 効き目に合う印（データに絵が無い時）
+    static string IconFor(DeathShopItemData.EffectType t)
+    {
+        switch (t)
+        {
+            case DeathShopItemData.EffectType.UnlockWeaponSlot:
+            case DeathShopItemData.EffectType.IncreaseWeaponEquipSlot: return "sword";
+            case DeathShopItemData.EffectType.UnlockAccessorySlot:
+            case DeathShopItemData.EffectType.IncreaseAccessorySlot: return "ring";
+            case DeathShopItemData.EffectType.UnlockSkillSlot:
+            case DeathShopItemData.EffectType.IncreaseMaxSkillCost: return "magic";
+            case DeathShopItemData.EffectType.UnlockReserveSlot: return "bag";
+            case DeathShopItemData.EffectType.IncreaseGoldMultiplier: return "coin";
+            case DeathShopItemData.EffectType.IncreaseWeaponLevelCap:
+            case DeathShopItemData.EffectType.IncreaseSkillLevelCap:
+            case DeathShopItemData.EffectType.IncreaseAccessoryLevelCap: return "up";
+            case DeathShopItemData.EffectType.BaseAttackUp: return "power";
+            case DeathShopItemData.EffectType.BaseHpUp: return "heart";
+            case DeathShopItemData.EffectType.BaseMpUp: return "mana";
+            case DeathShopItemData.EffectType.ShopLevelUp: return "star";
+        }
+        return "medal";
     }
 
     // ━━━ ★ 2026-11-26 「今 ＞ 次」：買うと何がいくつになるか ━━━

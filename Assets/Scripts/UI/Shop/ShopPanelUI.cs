@@ -310,37 +310,30 @@ public class ShopPanelUI : MonoBehaviour
         UITheme.PlaceTopStretch(back.rectTransform,
             SideMargin, top + LabelHeight + 6f, GridHeight);
         back.transform.SetSiblingIndex(rect.GetSiblingIndex());
-        // ★ 2026-10-23：灰色の板の代わりに木の棚（UI/Shop/shop_shelf）、区画の名前は鎖で吊るした木の札
-        Sprite shelf = UIArt.Get("Shop/shop_shelf");
-        if (shelf != null)
-        {
-            back.sprite = shelf; back.type = Image.Type.Sliced; back.pixelsPerUnitMultiplier = 0.45f; back.color = Color.white;
-            Sprite sign = UIArt.Get("Shop/shop_sign");
-            if (sign != null)
-            {
-                Image si = UIArt.Icon(root, sign, label + "Sign");
-                si.preserveAspect = true;
-                UITheme.PlaceTopLeft(si.rectTransform, SideMargin + 40f, top - 50f, 250f, 120f);
-                si.transform.SetSiblingIndex(text.transform.GetSiblingIndex());
-                UITheme.PlaceTopLeft(text.rectTransform, SideMargin + 40f, top + 6f, 250f, 56f);
-                text.alignment = TextAlignmentOptions.Center;
-                text.color = UITheme.LightText;
-                text.fontStyle = FontStyles.Bold;
-                text.enableAutoSizing = true; text.fontSizeMin = 18f; text.fontSizeMax = 30f;
-                TextOutline.Set(text, 0.2f, new Color32(40, 18, 8, 255));
-            }
-        }
-
-        // 4枠を横に並べる
+        // ★ 2026-11-28 4 枠を横に並べる（並べ直し ②-11）。棚の絵はやめた。
+        //   GridLayout をやめて横の並び：開いた枠は 1 つずつ同じ幅、まだ開いていない枠はまとめて 1 枚の板（幅は枠の数ぶん）
+        //   シーンの入れ物の GridLayout は止めて、中に横の並びの子を作る（入れ物の部品は消せない物があるため）
         GridLayoutGroup grid = container.GetComponent<GridLayoutGroup>();
-        if (grid == null) grid = container.gameObject.AddComponent<GridLayoutGroup>();
-        grid.padding = shelf != null ? new RectOffset(30, 30, 20, 40) : new RectOffset(14, 14, 14, 14);   // 棚の柱と前の板の内側
-        grid.spacing = new Vector2(10f, 0f);
-        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = 4;
-        grid.childAlignment = TextAnchor.UpperCenter;
-        grid.startAxis = GridLayoutGroup.Axis.Horizontal;
-        grid.cellSize = new Vector2(222f, GridHeight - 28f);
+        if (grid != null) grid.enabled = false;
+        HorizontalLayoutGroup row = RowOf(container).GetComponent<HorizontalLayoutGroup>();
+        row.padding = new RectOffset(14, 14, 14, 14);
+        row.spacing = 10f;
+        row.childAlignment = TextAnchor.MiddleLeft;
+        row.childControlWidth = true; row.childControlHeight = true;
+        row.childForceExpandWidth = false; row.childForceExpandHeight = true;
+    }
+
+    // 区画の札を並べる横の並び（入れ物の中に 1 つ）
+    static RectTransform RowOf(Transform container)
+    {
+        Transform t = container.Find("ShopRow");
+        if (t != null) return (RectTransform)t;
+        RectTransform r = HomeKit.Rect(container, "ShopRow");
+        HomeKit.Fill(r);
+        LayoutElement le = r.gameObject.AddComponent<LayoutElement>();
+        le.ignoreLayout = true;   // 止めた GridLayout に動かされない
+        r.gameObject.AddComponent<HorizontalLayoutGroup>();
+        return r;
     }
 
     Button FindChildButton(string name)
@@ -436,6 +429,7 @@ public class ShopPanelUI : MonoBehaviour
         int unlockedSlots, int maxSlots)
     {
         if (container == null) return;
+        container = RowOf(container);   // ★ 2026-11-28 札は横の並びの中へ
 
         int shown = 0;
 
@@ -450,39 +444,52 @@ public class ShopPanelUI : MonoBehaviour
             }
         }
 
-        // 解放済みなのに在庫が無い分（通常は起きないが保険）
+        // 開いているのに品が無い枠（買い切った・まだ入っていない）：暗い空の枠だけ（鍵は出さない＝開いていない枠と区別する）
         for (; shown < unlockedSlots; shown++)
         {
-            GameObject card = NewCard(container);
-            ShopCardView.Attach(card).Set(new ShopCardView.Info
-            {
-                locked = true,
-                lockedHint = "品切れ",
-            });
-            spawnedCards.Add(card);
+            Image empty = HomeKit.Plate(container, Pix.Shape.Well, UITheme.PanelSunken, "EmptySlot");
+            HomeKit.Size(empty, 0f, -1f, 1f);
+            TextMeshProUGUI dash = HomeKit.Text(empty.transform, "—", 40f, UITheme.Dim, TextAlignmentOptions.Center, "Dash");
+            HomeKit.Fill(dash.rectTransform);
+            spawnedCards.Add(empty.gameObject);
         }
 
-        // まだ開いていない枠：点線の空の枠だけ。押すと亡者の市の枚へ（★ 2026-11-26）
-        for (; shown < maxSlots; shown++)
+        // ★ 2026-11-28 まだ開いていない枠：点線の札を並べず、1 枚の板にまとめる（鍵・+n・亡者の市のメダル）。押すと亡者の市へ
+        int locked = maxSlots - shown;
+        if (locked > 0)
         {
-            GameObject card = NewCard(container);
-            ShopCardView.Attach(card).Set(new ShopCardView.Info
-            {
-                locked = true,
-                empty = true,
-                onTap = () => ShopSheets.Go(1),
-            });
-            spawnedCards.Add(card);
+            Image plate = HomeKit.Plate(container, Pix.Shape.Well, new Color(0.10f, 0.11f, 0.18f), "LockedSlots", true);
+            HomeKit.Size(plate, 0f, -1f, locked);
+            Button go = plate.gameObject.AddComponent<Button>();
+            go.targetGraphic = plate;
+            go.onClick.AddListener(() => ShopSheets.Go(1));
+            ButtonPress.Add(plate.gameObject, 0.97f);
+            RectTransform mid = HomeKit.Rect(plate.transform, "Mid");
+            HomeKit.Center(mid, 200f, 200f);
+            Image lk = HomeKit.Picture(mid, PixIcons.Get("lock"), "Lock");
+            lk.color = new Color(1f, 1f, 1f, 0.55f);
+            HomeKit.Center(lk.rectTransform, 72f, 72f, 0f, 46f);
+            TextMeshProUGUI n = HomeKit.Text(mid, "+" + locked, 38f, UITheme.SubText, TextAlignmentOptions.Center, "N", true);
+            HomeKit.Center(n.rectTransform, 200f, 50f, 0f, -18f);
+            Image medal = HomeKit.Picture(mid, PixIcons.Get("medal"), "Medal");
+            medal.color = new Color(1f, 1f, 1f, 0.7f);
+            HomeKit.Center(medal.rectTransform, 40f, 40f, 0f, -72f);
+            spawnedCards.Add(plate.gameObject);
         }
     }
 
     GameObject NewCard(Transform container)
     {
         if (cardPrefab != null)
-            return Instantiate(cardPrefab, container);
+        {
+            GameObject c = Instantiate(cardPrefab, container);
+            HomeKit.Size(c.GetComponent<RectTransform>(), 0f, -1f, 1f);   // ★ 2026-11-28 横の並びで同じ幅
+            return c;
+        }
 
         GameObject card = new GameObject("ShopCard", typeof(RectTransform));
         card.transform.SetParent(container, false);
+        HomeKit.Size(card.GetComponent<RectTransform>(), 0f, -1f, 1f);   // ★ 2026-11-28 横の並びで同じ幅
         return card;
     }
 
@@ -499,6 +506,35 @@ public class ShopPanelUI : MonoBehaviour
         info.onTap = () => OpenBuyPaper(entry);
         info.tip = () => TipOf(entry);
         ShopCardView.Attach(card).Set(info);
+
+        // ★ 2026-11-28 持っている数（右上）。同じ物は強化の材料になるので、買う前に分かるように
+        int owned = OwnedCount(entry);
+        Transform old = card.transform.Find("Owned");
+        if (old != null) Destroy(old.gameObject);
+        if (owned > 0)
+        {
+            Image chip = HomeKit.Plate(card.transform, Pix.Shape.Solid, HomeKit.Good, "Owned");
+            RectTransform cr = chip.rectTransform;
+            cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f); cr.pivot = new Vector2(1f, 1f);
+            cr.anchoredPosition = new Vector2(-8f, -8f); cr.sizeDelta = new Vector2(64f, 34f);
+            TextMeshProUGUI t = HomeKit.Text(chip.transform, "×" + owned, 24f, UITheme.DarkText, TextAlignmentOptions.Center, "T", true);
+            HomeKit.Fill(t.rectTransform);
+            chip.transform.SetAsLastSibling();
+        }
+    }
+
+    static int OwnedCount(ShopItemEntry entry)
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null || entry == null) return 0;
+        int n = 0;
+        switch (entry.itemType)
+        {
+            case ShopItemEntry.ShopItemType.Weapon: foreach (InventoryItem w in inv.WeaponInventory) if (w != null && w.weaponData == entry.weaponData) n++; break;
+            case ShopItemEntry.ShopItemType.Skill: foreach (SkillInventoryItem k in inv.SkillInventory) if (k != null && k.skillData == entry.skillData) n++; break;
+            case ShopItemEntry.ShopItemType.Accessory: foreach (AccessoryInventoryItem a in inv.AccessoryInventory) if (a != null && a.accessoryData == entry.accessoryData) n++; break;
+        }
+        return n;
     }
 
     // 商品1件分の表示内容を作る（ShopItemCardUI からも使う）
