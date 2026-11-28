@@ -200,7 +200,71 @@ public class UpgradeWorkbench : MonoBehaviour
         status = UITheme.NewText(root, "", 24f, UITheme.SubText, TextAlignmentOptions.Center, "Status");
         status.enableAutoSizing = true; status.fontSizeMin = 16f; status.fontSizeMax = 24f;
         UITheme.PlaceBottomStretch(status.rectTransform, 20f, 0f, 44f);
+        Relayout();
     }
+
+    // ★ 2026-11-28 並べ直し（UI の作り直し ②-10）。前は左から「材料 ＋ 鍛える物 → 変わる所」と横に読ませていて、
+    //   目が左右に行き来し、ボタンは真ん中、値段は右と散っていた。上から下へ 1 本で読む形に：
+    //   ① 鍛える物（左）と、変わる所（右：突破0 ＞ 突破1・数字の今 ＞ 次）
+    //   ② 材料（横に 1 列。足りない分はかけら）
+    //   ③ 値段（左）・刻印・強化（右はし・琥珀）
+    const float RowA = 20f, RowAH = 270f, RowB = 302f, RowBH = 118f, RowC = 432f, RowCH = 76f, Pad = 36f, TargetW = 200f;
+
+    void Relayout()
+    {
+        // ① 鍛える物と変わる所
+        HomeKit.TL(targetRect, Pad, RowA, TargetW, RowAH);
+        HomeKit.TL(hintFrame, Pad, RowA, TargetW, RowAH);
+        RectTransform ar = arrow.rectTransform;
+        ar.anchorMin = ar.anchorMax = new Vector2(0f, 1f); ar.pivot = new Vector2(0.5f, 0.5f);
+        ar.anchoredPosition = new Vector2(Pad + TargetW + 26f, -(RowA + RowAH * 0.5f));
+        ar.sizeDelta = new Vector2(40f, 40f);
+        resultRect.anchorMin = new Vector2(0f, 1f); resultRect.anchorMax = new Vector2(1f, 1f); resultRect.pivot = new Vector2(0.5f, 1f);
+        resultRect.offsetMin = new Vector2(Pad + TargetW + 52f, -(RowA + RowAH)); resultRect.offsetMax = new Vector2(-Pad, -RowA);
+        plus.gameObject.SetActive(false);
+        // 変わる所は大きく（右の板いっぱいを使う）
+        resultHead.fontSize = 34f;
+        UITheme.PlaceTopStretch(resultHead.rectTransform, 10f, 16f, 46f);
+        resultRows.fontSizeMax = 40f; resultRows.fontSizeMin = 18f;
+        resultRows.alignment = TextAlignmentOptions.Center;
+        resultRows.lineSpacing = -4f;
+        UITheme.Stretch(resultRows.rectTransform, 14f, 14f, 14f, 68f);
+
+        // 何も選んでいない時：①の場所いっぱいに、空の枠と金槌・下向きの矢印（一覧から選ぶ）
+        hintFrame.anchorMin = new Vector2(0f, 1f); hintFrame.anchorMax = new Vector2(1f, 1f); hintFrame.pivot = new Vector2(0.5f, 1f);
+        hintFrame.offsetMin = new Vector2(Pad, -(RowA + RowAH)); hintFrame.offsetMax = new Vector2(-Pad, -RowA);
+        foreach (TextMeshProUGUI t in hintFrame.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
+        Image ham = HomeKit.Picture(hintFrame, PixIcons.Get("hammer"), "Hammer");
+        ham.color = new Color(UITheme.SubText.r, UITheme.SubText.g, UITheme.SubText.b, 0.55f);
+        HomeKit.Center(ham.rectTransform, 110f, 110f, 0f, 26f);
+        Image down = HomeKit.Picture(hintFrame, PixIcons.Get("down"), "Down");
+        down.color = new Color(UITheme.Gold.r, UITheme.Gold.g, UITheme.Gold.b, 0.8f);
+        HomeKit.Center(down.rectTransform, 56f, 56f, 0f, -72f);
+        hintDown = down.rectTransform;
+
+        // ② 材料
+        HomeKit.TL(materialsLabel.rectTransform, Pad, RowB, 110f, RowBH);
+        materialsLabel.alignment = TextAlignmentOptions.Left;
+        slotRow.anchorMin = new Vector2(0f, 1f); slotRow.anchorMax = new Vector2(1f, 1f); slotRow.pivot = new Vector2(0f, 1f);
+        slotRow.offsetMin = new Vector2(Pad + 110f, -(RowB + RowBH)); slotRow.offsetMax = new Vector2(-Pad, -RowB);
+        GridLayoutGroup g = slotRow.GetComponent<GridLayoutGroup>();
+        g.constraint = GridLayoutGroup.Constraint.FixedRowCount; g.constraintCount = 1;
+        g.childAlignment = TextAnchor.MiddleLeft;
+
+        // ③ 値段・刻印・強化
+        RectTransform cr = costPlate.GetComponent<RectTransform>();
+        HomeKit.TL(cr, Pad, RowC, 280f, RowCH);
+        buttonsRow.anchorMin = buttonsRow.anchorMax = new Vector2(1f, 1f); buttonsRow.pivot = new Vector2(1f, 1f);
+        buttonsRow.anchoredPosition = new Vector2(-Pad, -RowC); buttonsRow.sizeDelta = new Vector2(540f, RowCH);
+        foreach (Button b in new[] { engraveButton, upgradeButton })
+        {
+            if (b == null) continue;
+            RectTransform br = (RectTransform)b.transform;
+            br.sizeDelta = new Vector2(br.sizeDelta.x, RowCH);
+        }
+    }
+
+    RectTransform hintDown;
 
     static Button RowButton(RectTransform parent, string label, Color color, Color textColor, float x, float width)
     {
@@ -293,6 +357,7 @@ public class UpgradeWorkbench : MonoBehaviour
         hintFrame.gameObject.SetActive(!has);
         resultRect.gameObject.SetActive(has);
         buttonsRow.gameObject.SetActive(has);
+        arrow.gameObject.SetActive(has);
         if (engraveButton != null)
         {
             // ★ 付け替えは2章の案内から。2026-11-14 スキルは「紋」
@@ -305,7 +370,7 @@ public class UpgradeWorkbench : MonoBehaviour
         // 「刻印」が無い時は「強化」を真ん中に
         if (upgradeButton != null)
             ((RectTransform)upgradeButton.transform).anchoredPosition =
-                new Vector2(engraveButton != null && engraveButton.gameObject.activeSelf ? 192f : 96f, 0f);
+                new Vector2(192f, 0f);   // ★ 2026-11-28 いつも右はし（刻印が無い時はその場所が空く）
 
         foreach (GameObject o in slotObjects) if (o != null) Destroy(o);
         slotObjects.Clear();
@@ -315,7 +380,7 @@ public class UpgradeWorkbench : MonoBehaviour
         if (!has)
         {
             GridLayoutGroup g0 = slotRow.GetComponent<GridLayoutGroup>();
-            if (g0 != null) { g0.cellSize = new Vector2(118f, 124f); g0.spacing = new Vector2(10f, 10f); g0.constraintCount = 2; }
+            if (g0 != null) { g0.cellSize = new Vector2(108f, 112f); g0.spacing = new Vector2(10f, 10f); }
             // 材料の置き場：選ぶ前も、材料が入る空の枠を1つ置いておく
             RectTransform slot = UITheme.NewRect("Slot", slotRow);
             Image si = slot.gameObject.AddComponent<Image>();
@@ -357,10 +422,10 @@ public class UpgradeWorkbench : MonoBehaviour
         GridLayoutGroup grid = slotRow.GetComponent<GridLayoutGroup>();
         if (grid != null)
         {
-            bool many = plan.need > 4;
-            grid.cellSize = many ? new Vector2(76f, 80f) : new Vector2(118f, 124f);
-            grid.spacing = many ? new Vector2(8f, 8f) : new Vector2(10f, 10f);
-            grid.constraintCount = many ? 3 : 2;
+            // ★ 2026-11-28 横に 1 列。7 個以上は少し小さく
+            bool many = plan.need > 6;
+            grid.cellSize = many ? new Vector2(94f, 100f) : new Vector2(108f, 112f);
+            grid.spacing = new Vector2(many ? 8f : 10f, 0f);
         }
         for (int i = 0; i < plan.need; i++)
         {
@@ -411,11 +476,12 @@ public class UpgradeWorkbench : MonoBehaviour
         goldText.text = $"{plan.gold:N0} G";
         goldText.color = plan.enoughGold ? UITheme.Gold : UITheme.Danger;
         status.text = plan.ChosenLine;   // ★ 2026-11-27 「ゴールドが足りません」の字は消した（値段が赤くなる）
-        status.color = plan.enoughShards && plan.enoughGold && plan.hasRequiredCopy ? UITheme.SubText : UITheme.Danger;
+        status.color = plan.enoughShards && plan.hasRequiredCopy ? UITheme.SubText : UITheme.Danger;   // ゴールドが足りない時は値段だけ赤（材料の行は赤くしない）
     }
 
     void Update()
     {
+        if (hintDown != null && hintFrame.gameObject.activeSelf) hintDown.anchoredPosition = new Vector2(0f, -72f + 8f * Mathf.Sin(Time.unscaledTime * 3f));   // 下の一覧へ誘う
         // 矢印と強化ボタンを、そろった時にゆっくり脈打たせる
         if (plan == null || busy || resultRect == null || !resultRect.gameObject.activeSelf) return;
         float k = plan.CanUpgrade ? 1f + 0.04f * Mathf.Sin(Time.unscaledTime * 4f) : 1f;

@@ -509,7 +509,25 @@ public class UpgradePanelUI : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     readonly HashSet<object> decomposeSelection = new HashSet<object>();
     RectTransform decomposeArea;
-    TextMeshProUGUI decomposeSummary, decomposeNote;
+    TextMeshProUGUI decomposeSummary, decomposeNote, decomposeCount;
+    RectTransform decomposeStrip;
+    Image decomposeEmpty;
+    TextMeshProUGUI gainGold, gainShard, gainEngrave;
+
+    // 手に入る物の札（絵＋大きな数字）
+    static TextMeshProUGUI GainChip(Transform parent, string icon, Color color)
+    {
+        Image chip = HomeKit.Plate(parent, Pix.Shape.Well, UITheme.PanelSunken, "Gain_" + icon);
+        HomeKit.Size(chip, 0f, -1f, 1f);
+        Image ic = HomeKit.Picture(chip.transform, PixIcons.Get(icon), "Icon");
+        RectTransform ir = ic.rectTransform;
+        ir.anchorMin = ir.anchorMax = new Vector2(0f, 0.5f); ir.pivot = new Vector2(0f, 0.5f);
+        ir.anchoredPosition = new Vector2(14f, 0f); ir.sizeDelta = new Vector2(52f, 52f);
+        TextMeshProUGUI t = HomeKit.Text(chip.transform, "+0", 38f, color, TextAlignmentOptions.Right, "Value", true);
+        HomeKit.Fill(t.rectTransform, 72f, 0f, 16f, 0f);
+        t.enableAutoSizing = true; t.fontSizeMin = 22f; t.fontSizeMax = 38f;
+        return t;
+    }
     Button decomposeButton;
     GameObject decomposeConfirm;
 
@@ -578,29 +596,58 @@ public class UpgradePanelUI : MonoBehaviour
         Pix.Apply(frame, Pix.Shape.Frame, UITheme.Panel);
         PixFit.Add(frame);
 
-        // ★ 2026-11-26 見出しと説明の文は無くした（1 段目の「分解」で分かる）
-        decomposeSummary = UITheme.NewText(decomposeArea, "", 34f, UITheme.Text, TextAlignmentOptions.Center, "Summary");
-        decomposeSummary.fontStyle = FontStyles.Bold;
-        decomposeSummary.enableAutoSizing = true; decomposeSummary.fontSizeMin = 22f; decomposeSummary.fontSizeMax = 34f;
-        UITheme.PlaceTopStretch(decomposeSummary.rectTransform, 40f, 120f, 60f);
-        decomposeNote = UITheme.NewText(decomposeArea, "", 26f, UITheme.Danger, TextAlignmentOptions.Center, "Note");
-        UITheme.PlaceTopStretch(decomposeNote.rectTransform, 40f, 210f, 40f);
+        // ★ 2026-11-28 並べ直し（UI の作り直し ②-10）：前は「選択中 0個」の字だけが真ん中にあり、何を選んだか見えなかった。
+        //   上から ① 選んだ物（絵が横に並ぶ・数）→ ② 手に入る物（ゴールド・かけら・刻印のカケラを大きな数字で）→ ③「条件で選ぶ」「分解する」
+        const float pad = 24f;
+        decomposeSummary = HomeKit.Text(decomposeArea, "選んだ物", 28f, UITheme.SubText, TextAlignmentOptions.Left, "Head", true);
+        HomeKit.Top(decomposeSummary.rectTransform, 18f, 44f, pad + 4f, pad);
+        decomposeCount = HomeKit.Text(decomposeArea, "0", 34f, UITheme.Text, TextAlignmentOptions.Right, "Count", true);
+        HomeKit.Top(decomposeCount.rectTransform, 18f, 44f, pad, pad + 4f);
 
+        Image strip = HomeKit.Plate(decomposeArea, Pix.Shape.Well, UITheme.PanelSunken, "Picked");
+        HomeKit.Top(strip.rectTransform, 66f, 140f, pad, pad);
+        ScrollRect sr = strip.gameObject.AddComponent<ScrollRect>();
+        RectTransform vp = HomeKit.Rect(strip.transform, "Viewport");
+        HomeKit.Fill(vp, 10f, 10f, 10f, 10f);
+        vp.gameObject.AddComponent<RectMask2D>();
+        Image vi = vp.gameObject.AddComponent<Image>(); vi.color = new Color(0f, 0f, 0f, 0f);
+        decomposeStrip = HomeKit.HRow(vp, 120f, 8f, TextAnchor.MiddleLeft, 0, 0, "Icons");
+        decomposeStrip.anchorMin = new Vector2(0f, 0f); decomposeStrip.anchorMax = new Vector2(0f, 1f); decomposeStrip.pivot = new Vector2(0f, 0.5f);
+        decomposeStrip.offsetMin = decomposeStrip.offsetMax = Vector2.zero;
+        decomposeStrip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        sr.viewport = vp; sr.content = decomposeStrip; sr.horizontal = true; sr.vertical = false;
+        sr.movementType = ScrollRect.MovementType.Clamped;
+        decomposeEmpty = HomeKit.Picture(strip.transform, PixIcons.Get("down"), "Down");
+        decomposeEmpty.color = new Color(UITheme.Gold.r, UITheme.Gold.g, UITheme.Gold.b, 0.6f);
+        HomeKit.Center(decomposeEmpty.rectTransform, 56f, 56f);
+
+        // ② 手に入る物（3 つの札）
+        RectTransform gains = HomeKit.HRow(decomposeArea, 96f, 12f, TextAnchor.MiddleLeft, 0, 0, "Gains");
+        HomeKit.Top(gains, 222f, 96f, pad, pad);
+        gains.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+        gainGold = GainChip(gains, "coin", UITheme.Gold);
+        gainShard = GainChip(gains, "shard", new Color(0.55f, 0.85f, 1f));
+        gainEngrave = GainChip(gains, "socket", new Color(0.85f, 0.7f, 1f));
+
+        decomposeNote = HomeKit.Text(decomposeArea, "", 26f, UITheme.Danger, TextAlignmentOptions.Center, "Note");
+        HomeKit.Top(decomposeNote.rectTransform, 326f, 40f, pad, pad);
+
+        // ③ ボタン（左＝条件で選ぶ、右＝分解する）
         RectTransform br = UITheme.NewRect("DecomposeButton", decomposeArea);
         br.gameObject.AddComponent<Image>();
         decomposeButton = br.gameObject.AddComponent<Button>();
         TextMeshProUGUI bt = UITheme.NewText(br, "分解する", 36f, Color.white, TextAlignmentOptions.Center, "Label");
         UITheme.Stretch(bt.rectTransform);
         UITheme.StyleButton(decomposeButton, UITheme.Danger, Color.white, 36f, "分解する");
-        br.anchorMin = br.anchorMax = new Vector2(0.5f, 0f);
-        br.pivot = new Vector2(0.5f, 0f);
-        br.anchoredPosition = new Vector2(0f, 50f);
-        br.sizeDelta = new Vector2(340f, 96f);
+        br.anchorMin = new Vector2(0.4f, 0f); br.anchorMax = new Vector2(1f, 0f); br.pivot = new Vector2(0.5f, 0f);
+        br.offsetMin = new Vector2(6f, 24f); br.offsetMax = new Vector2(-pad, 24f + 92f);
         decomposeButton.onClick.AddListener(ShowDecomposeConfirm);
 
-        // ★ 2026-11-15 一括分解：自動分解と同じ条件に合う物にまとめて印を付ける／条件を決める画面を開く
-        //   ★ 2026-11-26 条件を決める画面は 2 段目の「条件」から
-        SmallDecomposeButton("条件で選ぶ", -1f, SelectByRule);
+        // ★ 2026-11-15 一括分解：自動分解と同じ条件に合う物にまとめて印を付ける（条件を決める画面は 2 段目の「条件」から）
+        Button rule = HomeKit.Button(decomposeArea, "条件で選ぶ", HomeKit.Btn.Normal, SelectByRule, 30f, "条件で選ぶ");
+        RectTransform rr = (RectTransform)rule.transform;
+        rr.anchorMin = new Vector2(0f, 0f); rr.anchorMax = new Vector2(0.4f, 0f); rr.pivot = new Vector2(0.5f, 0f);
+        rr.offsetMin = new Vector2(pad, 24f); rr.offsetMax = new Vector2(-6f, 24f + 92f);
         decomposeArea.gameObject.SetActive(false);
     }
 
@@ -644,9 +691,20 @@ public class UpgradePanelUI : MonoBehaviour
         int eng = 0;   // ★ 2026-11-01 刻印のカケラの数
         foreach (object o in decomposeSelection)
             if (o is InventoryItem w && w.engravings != null) foreach (UniqueEffect e in w.engravings) if (e != null) eng++;
-        decomposeSummary.text = decomposeSelection.Count == 0
-            ? "選択中 0個"
-            : $"選択中 {decomposeSelection.Count}個　→　ゴールド +{g:N0}　かけら +{sh}" + (eng > 0 ? $"　刻印のカケラ +{eng}" : "");
+        decomposeCount.text = decomposeSelection.Count.ToString();
+        gainGold.text = "+" + g.ToString("N0");
+        gainShard.text = "+" + sh;
+        gainEngrave.text = "+" + eng;
+        gainGold.alpha = g > 0 ? 1f : 0.4f; gainShard.alpha = sh > 0 ? 1f : 0.4f; gainEngrave.alpha = eng > 0 ? 1f : 0.4f;
+        // 選んだ物の絵（多ければ横に送れる）
+        HomeKit.Clear(decomposeStrip);
+        decomposeEmpty.gameObject.SetActive(decomposeSelection.Count == 0);
+        foreach (object o in decomposeSelection)
+        {
+            var d = Synthesis.Describe(o);
+            RectTransform f = HomeKit.IconFrame(decomposeStrip, d.icon, d.rarity, 116f, d.level, "Pick");
+            HomeKit.Size(f, 116f, 116f);
+        }
         if (decomposeButton != null) decomposeButton.interactable = decomposeSelection.Count > 0;
     }
 
