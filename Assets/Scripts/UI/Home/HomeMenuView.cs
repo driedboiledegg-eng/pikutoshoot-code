@@ -22,7 +22,12 @@ public class HomeMenuView : MonoBehaviour
     public Button CodexButton { get; private set; }
 
     const string SeenMapFlag = "seen_map_";
-    const float HeroH = 1080f, StatsY = 1096f, NextY = 1200f, NextH = 340f, NavH = 208f;
+    const float HeroH = 940f, StatsY = 1096f, NextY = 1200f, NextH = 340f, NavH = 208f;
+    const float ShelfY = 948f, ShelfH = 136f;   // ★ 2026-11-28 戦果の棚（案 C）
+    // ★ 2026-11-28 下半分（棚・強さ・次の札）は下から置く（縦に長い画面では、空いた分が上の地図と魔王に回る）。基準の高さは 1800
+    const float BaseH = 1800f;
+    static float FromBottom(float top, float h) => BaseH - top - h;
+    static readonly float LowerTop = FromBottom(ShelfY, ShelfH) + ShelfH;   // 棚の上の端（下から）
 
     bool built;
     float refreshTimer, haulWait;
@@ -75,18 +80,22 @@ public class HomeMenuView : MonoBehaviour
         root = HomeKit.Rect(transform, "HomeMenu");
         HomeKit.Fill(root);
 
+        // ⓪ 後ろに今の章の地図（案 B。2026-11-28）。押すと地図の画面
+        backdrop = HomeMapBackdrop.Create(root, 0f, ShelfY + 40f, OpenMap);   // 下のぼかしが棚の上で夜空に溶ける
+        HomeKit.Fill((RectTransform)backdrop.transform, 0f, 0f, 0f, LowerTop - 40f);
+
         // ① 魔王と、周りを回る今の武器（枠なし。星空の上に軌道の点）
         RectTransform hero = HomeKit.Rect(root, "Orbit");
         // ★ 2026-11-27 細い画面（iPhone など。キャンバスの幅が 1080 より狭い）でも真ん中に来るよう、上の真ん中に固定の大きさで置く
-        hero.anchorMin = hero.anchorMax = new Vector2(0.5f, 1f);
-        hero.pivot = new Vector2(0.5f, 1f);
-        hero.sizeDelta = new Vector2(1080f, HeroH);
-        hero.anchoredPosition = Vector2.zero;
+        // ★ 2026-11-28 上の端から棚の上までの真ん中に（縦に長い画面でも真ん中）
+        hero.anchorMin = new Vector2(0.5f, 0f); hero.anchorMax = new Vector2(0.5f, 1f);
+        hero.pivot = new Vector2(0.5f, 0.5f);
+        hero.offsetMin = new Vector2(-540f, LowerTop + 8f); hero.offsetMax = new Vector2(540f, 0f);
         RectTransform rings = HomeKit.Rect(hero, "Rings");
         HomeKit.Fill(rings);
-        DotRing(rings, 478f, SkillFx.A(UITheme.Line, 0.9f));
-        DotRing(rings, 352f, SkillFx.A(UITheme.Line, 0.75f));
-        DotRing(rings, 226f, SkillFx.A(UITheme.Line, 0.6f));
+        DotRing(rings, 420f, SkillFx.A(UITheme.Line, 0.9f));
+        DotRing(rings, 310f, SkillFx.A(UITheme.Line, 0.75f));
+        DotRing(rings, 200f, SkillFx.A(UITheme.Line, 0.6f));
         RectTransform window = HomeKit.Rect(hero, "Window");
         HomeKit.Fill(window, 24f, 4f, 24f, 4f);
         WeaponPreview preview = WeaponPreview.Attach(window, 0f);
@@ -98,16 +107,19 @@ public class HomeMenuView : MonoBehaviour
             if (hint != null) hint.gameObject.SetActive(false);
         }
 
+        // ①' 戦果の棚（案 C。2026-11-28）：最近手に入れた物・図鑑の数・章の進み。押すとそれぞれの画面
+        BuildShelf();
+
         // ② 強さ：HP・MP・攻撃力
         RectTransform stats = HomeKit.Rect(root, "Stats");
-        HomeKit.Top(stats, StatsY, 84f, 24f, 24f);   // 幅は画面に合わせる
+        HomeKit.Bottom(stats, FromBottom(StatsY, 84f), 84f, 24f, 24f);   // 幅は画面に合わせる
         hpText = Stat(stats, 0, "HP", HomeKit.HpCol);
         mpText = Stat(stats, 1, "MP", HomeKit.MpCol);
         atkText = Stat(stats, 2, "攻撃力", HomeKit.Atk);
 
         // ③ 次に行く所と「出発」
         Image next = HomeKit.Plate(root, Pix.Shape.Frame, UITheme.Panel, "NextStage");
-        HomeKit.Top(next.rectTransform, NextY, NextH, 24f, 24f);
+        HomeKit.Bottom(next.rectTransform, FromBottom(NextY, NextH), NextH, 24f, 24f);
         chapterText = HomeKit.Text(next.transform, "", 32f, UITheme.SubText, TextAlignmentOptions.Left, "Chapter", true);
         HomeKit.Top(chapterText.rectTransform, 14f, 50f, 28f, 240f);
         progressText = HomeKit.Text(next.transform, "", 34f, UITheme.Gold, TextAlignmentOptions.Right, "Progress", true);
@@ -132,6 +144,123 @@ public class HomeMenuView : MonoBehaviour
         shopGroup = ShopButton.gameObject.AddComponent<CanvasGroup>();
         shopMark = Mark(ShopButton.transform);   // 入荷（品が替わった）
         codexGroup = CodexButton.gameObject.AddComponent<CanvasGroup>();
+    }
+
+    // ━━━ 戦果の棚 ━━━
+    HomeMapBackdrop backdrop;
+    ContinentData atContinent;
+    StageData focusStage;
+    RectTransform lootIcons;
+    TextMeshProUGUI codexCount, chapterLabel, chapterCount;
+    Image codexFill;
+    RectTransform chapterPips;
+    string lootKey, pipKey;
+
+    void BuildShelf()
+    {
+        RectTransform shelf = HomeKit.HRow(root, ShelfH, 12f, TextAnchor.MiddleLeft, 0, 0, "Shelf");
+        HomeKit.Bottom(shelf, FromBottom(ShelfY, ShelfH), ShelfH, 24f, 24f);
+        shelf.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+
+        RectTransform loot = ShelfCard(shelf, "戦利品", OpenEquip, 1.25f);
+        lootIcons = HomeKit.HRow(loot, 72f, 6f, TextAnchor.MiddleLeft, 0, 0, "Icons");
+        HomeKit.Bottom(lootIcons, 12f, 72f, 14f, 10f);
+
+        RectTransform codex = ShelfCard(shelf, "図鑑", () => Go(HomeTab.Encyclopedia), 1f);
+        codexCount = HomeKit.Text(codex, "", 36f, UITheme.Text, TextAlignmentOptions.Left, "Count", true);
+        HomeKit.Bottom(codexCount.rectTransform, 30f, 48f, 16f, 12f);
+        codexCount.enableAutoSizing = true; codexCount.fontSizeMin = 22f; codexCount.fontSizeMax = 36f;
+        codexFill = HomeKit.Meter(codex, 10f, UITheme.Gold, "Meter");
+        HomeKit.Bottom((RectTransform)codexFill.transform.parent, 14f, 10f, 16f, 16f);
+
+        RectTransform chap = ShelfCard(shelf, "", OpenMap, 1f);
+        chapterLabel = chap.Find("Label").GetComponent<TextMeshProUGUI>();
+        chapterCount = HomeKit.Text(chap, "", 36f, UITheme.Text, TextAlignmentOptions.Left, "Count", true);
+        HomeKit.Bottom(chapterCount.rectTransform, 30f, 48f, 16f, 12f);
+        chapterPips = HomeKit.Rect(chap, "Pips");
+        HomeKit.Bottom(chapterPips, 12f, 14f, 16f, 12f);
+    }
+
+    static RectTransform ShelfCard(RectTransform shelf, string label, UnityEngine.Events.UnityAction onTap, float weight)
+    {
+        Image card = HomeKit.Plate(shelf, Pix.Shape.Well, UITheme.PanelSunken, "Shelf_" + label, true);
+        HomeKit.Size(card, 0f, -1f, weight);
+        Button b = card.gameObject.AddComponent<Button>();
+        b.targetGraphic = card;
+        b.onClick.AddListener(onTap);
+        b.onClick.AddListener(() => Sound.Play(Sound.UiTap, 0.6f));
+        ButtonPress.Add(card.gameObject, 0.97f);
+        TextMeshProUGUI t = HomeKit.Text(card.transform, label, 22f, UITheme.SubText, TextAlignmentOptions.Left, "Label", true);
+        HomeKit.Top(t.rectTransform, 8f, 32f, 16f, 12f);
+        return card.rectTransform;
+    }
+
+    void RefreshShelf()
+    {
+        if (lootIcons == null) return;
+        GameObject shelfGo = lootIcons.parent.parent.gameObject;
+        if (shelfGo.activeSelf != StoryProgress.TutorialDone) shelfGo.SetActive(StoryProgress.TutorialDone);   // 0 章の間は出さない
+        if (!StoryProgress.TutorialDone) return;
+        // 戦利品：最近手に入れた物（無ければ持ち物の新しい方）
+        var items = new List<(Sprite icon, int rarity)>();
+        foreach (HomeHaul.Item it in HomeHaul.Recent) items.Add((it.icon, it.rarity));
+        InventoryManager inv = InventoryManager.Instance;
+        if (items.Count == 0 && inv != null)
+        {
+            for (int i = inv.WeaponInventory.Count - 1; i >= 0 && items.Count < 2; i--)
+            { InventoryItem w = inv.WeaponInventory[i]; if (w != null && w.weaponData != null) items.Add((HomeKinds.IconOf(w), (int)w.weaponData.rarity)); }
+            for (int i = inv.SkillInventory.Count - 1; i >= 0 && items.Count < 3; i--)
+            { SkillInventoryItem k = inv.SkillInventory[i]; if (k != null && k.skillData != null) { items.Add((k.skillData.iconSprite, k.skillData.rarity)); break; } }
+        }
+        string key = "";
+        foreach (var it in items) key += (it.icon != null ? it.icon.name : "-") + ",";
+        if (key != lootKey)
+        {
+            lootKey = key;
+            HomeKit.Clear(lootIcons);
+            int n = 0;
+            foreach (var it in items)
+            {
+                RectTransform f = HomeKit.IconFrame(lootIcons, it.icon, it.rarity, 72f, 0, "Loot");
+                HomeKit.Size(f, 72f, 72f);
+                UiFx.Pop(f, 0.6f, 0.22f, 0.06f * n++);
+            }
+        }
+
+        // 図鑑：見つけた数／全部
+        int known = 0, total = 0;
+        foreach (var e in EncyclopediaDatabase.Enemies) { total++; if (EncyclopediaDatabase.IsKnown(e)) known++; }
+        foreach (var w in EncyclopediaDatabase.Weapons) { total++; if (EncyclopediaDatabase.IsKnown(w)) known++; }
+        foreach (var k in EncyclopediaDatabase.Skills) { total++; if (EncyclopediaDatabase.IsKnown(k)) known++; }
+        foreach (var a in EncyclopediaDatabase.Accessories) { total++; if (EncyclopediaDatabase.IsKnown(a)) known++; }
+        string cc = total > 0 ? $"{known}<size=60%><color=#{HomeKit.Hex(UITheme.SubText)}>/{total}</color></size>" : "—";
+        if (codexCount.text != cc) codexCount.text = cc;
+        HomeKit.SetMeter(codexFill, total > 0 ? known / (float)total : 0f);
+
+        // 章：倒した数と 12 の玉（倒した＝金、ボス＝赤い縁）
+        ContinentData c = atContinent;
+        string label = c != null ? $"{c.continentNumber}章" : "";
+        if (chapterLabel.text != label) chapterLabel.text = label;
+        int cleared = 0, count = c != null && c.stages != null ? c.stages.Count : 0;
+        string pk = label;
+        if (c != null) foreach (StageData st in c.stages) { bool d = st != null && StageProgress.IsCleared(st); if (d) cleared++; pk += d ? "1" : "0"; }
+        string ct = count > 0 ? $"{cleared}<size=60%><color=#{HomeKit.Hex(UITheme.SubText)}>/{count}</color></size>" : "—";
+        if (chapterCount.text != ct) chapterCount.text = ct;
+        if (pk != pipKey)
+        {
+            pipKey = pk;
+            HomeKit.Clear(chapterPips);
+            for (int i = 0; i < count; i++)
+            {
+                StageData st = c.stages[i];
+                bool d = st != null && StageProgress.IsCleared(st), boss = StageSelectManager.IsBossStage(st);
+                Image pip = HomeKit.Box(chapterPips, d ? UITheme.Gold : boss ? new Color(0.45f, 0.16f, 0.13f) : new Color(0.20f, 0.24f, 0.38f), "Pip");
+                pip.color = d ? UITheme.Gold : boss ? new Color(0.45f, 0.16f, 0.13f) : new Color(0.20f, 0.24f, 0.38f);
+                RectTransform pr = pip.rectTransform;
+                pr.anchorMin = new Vector2(i / (float)count, 0f); pr.anchorMax = new Vector2((i + 1) / (float)count, 1f);
+                pr.offsetMin = new Vector2(1f, 0f); pr.offsetMax = new Vector2(-1f, 0f);
+            }
+        }
     }
 
     // 軌道の輪：小さな四角の点を円に並べる（線の絵を伸ばすとぼけるので、点で描く）
@@ -312,6 +441,8 @@ public class HomeMenuView : MonoBehaviour
         atkText.text = $"+{AttackPowerCalc.BonusRate() * 100f:0}%";
 
         RefreshStage();
+        if (backdrop != null) backdrop.Show(StoryProgress.TutorialDone ? atContinent : null, focusStage);
+        RefreshShelf();
         equipMark.SetActive(SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Weapon)
                             || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Skill)
                             || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Accessory));
@@ -355,6 +486,7 @@ public class HomeMenuView : MonoBehaviour
             }
             bool fresh = nextStage != null;
             if (nextStage == null) { nextStage = last; at = lastAt; index = lastIndex; }
+            atContinent = at; focusStage = nextStage;
             if (nextStage != null && at != null)
             {
                 int cleared = 0;

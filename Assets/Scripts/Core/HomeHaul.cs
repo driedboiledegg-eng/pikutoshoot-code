@@ -32,7 +32,12 @@ public static class HomeHaul
     public static void AddItem(Sprite icon, int rarity, string name)
     {
         Items.Add(new Item { icon = icon, rarity = rarity, name = name });
+        Recent.Insert(0, new Item { icon = icon, rarity = rarity, name = name });   // ★ 2026-11-28 ホームの「戦利品」の棚（見せた後も残す）
+        if (Recent.Count > 3) Recent.RemoveRange(3, Recent.Count - 3);
     }
+
+    // ★ 2026-11-28 最近手に入れた物（新しい順・3 つまで）。Clear では消さない。保存はしない
+    public static readonly List<Item> Recent = new List<Item>();
 
     public static void Clear()
     {

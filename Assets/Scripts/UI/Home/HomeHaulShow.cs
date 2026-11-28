@@ -45,7 +45,7 @@ public static class HomeHaulShow
 
         // 帯
         Image strip = HomeKit.Plate(menuRoot, Pix.Shape.Frame, UITheme.Gold, "HaulStrip");
-        HomeKit.Top(strip.rectTransform, StripY, StripH, 24f, 24f);   // ★ 2026-11-27 幅は画面に合わせる（細い画面ではみ出さない）
+        HomeKit.Bottom(strip.rectTransform, 1800f - StripY - StripH, StripH, 24f, 24f);   // ★ 2026-11-28 ホームの下半分と同じく下から（縦に長い画面でも棚の上）   // ★ 2026-11-27 幅は画面に合わせる（細い画面ではみ出さない）
         float stripW = menuRoot.rect.width > 100f ? menuRoot.rect.width - 48f : 1032f;
         CanvasGroup sg = strip.gameObject.AddComponent<CanvasGroup>();
         sg.blocksRaycasts = false; sg.interactable = false;
