@@ -111,7 +111,7 @@ public class EncyclopediaUI : MonoBehaviour
         }
 
         // Inspectorで指定されていなければ、日本語フォントを読み込む
-        if (font == null) font = GameFonts.Japanese;
+        font = GameFonts.Japanese;   // ★ 2026-11-28 いつもほかの画面と同じ字（シーンに別の太い書体が入っていた）
 
         if (UIArt.Get("Codex/book_page") != null && panelImage != null)
             panelImage.color = new Color(1f, 1f, 1f, 0f);   // 背景（書斎）を見せる。紙は本のページ
@@ -173,6 +173,15 @@ public class EncyclopediaUI : MonoBehaviour
         // ★ 2026-10-23：背景の絵（書斎）の上では文字が読めなかったので、詳細は古い紙のページに書く
         Sprite pageSprite = book ? null : UIArt.Get("Docs/poster_sheet");
         float pageSide = 0f, pageTop = 0f, pageBottom = 0f;
+        if (pageSprite == null && !book)
+        {
+            // ★ 2026-11-28 詳細は紺の紙の上に（前は星空の上に字だけで読みにくかった。装備の詳細の紙と同じ色）
+            Image paperImg = detailRect.gameObject.AddComponent<Image>();
+            Pix.Apply(paperImg, Pix.Shape.Frame, UITheme.Panel);
+            PixFit.Add(paperImg);
+            paperImg.raycastTarget = false;
+            pageSide = 24f; pageTop = 8f; pageBottom = 16f;
+        }
         if (pageSprite != null)
         {
             Image page = UIArt.Icon(detailRect, pageSprite, "Page");
@@ -702,7 +711,7 @@ public class EncyclopediaUI : MonoBehaviour
             p != null ? StoryText.GetMonsterTone(p, kills) : -1f,
             e.isBoss || (p != null && (p.enemyClass == EnemyClass.S || p.enemyClass == EnemyClass.A)));
 
-        RectTransform info = DetailKit.Row(detailContent, 48f, 16f, TextAnchor.MiddleCenter);
+        RectTransform info = TagRow(16f);
         if (p != null) DetailKit.Pill(info, $"脅威 {p.enemyClass}", FocusPanel.ThreatColor(p.enemyClass), Color.white, 44f, 24f);
         else if (e.isBoss) DetailKit.Pill(info, "ボス", new Color(0.55f, 0.2f, 0.16f), Color.white, 44f, 24f);
         string killLabel = p != null ? StoryText.GetKillsLabel(p, kills) : $"撃破 {kills}";
@@ -724,7 +733,7 @@ public class EncyclopediaUI : MonoBehaviour
                 int to = StoryText.GetKillsForLevel(p, level + 1);
                 ratio = to > from ? Mathf.Clamp01((kills - from) / (float)(to - from)) : 1f;
             }
-            RectTransform meterRow = DetailKit.Row(detailContent, 10f, 0f, TextAnchor.MiddleCenter);
+            RectTransform meterRow = DetailKit.Row(headerTexts != null ? headerTexts : detailContent, 10f, 0f, TextAnchor.MiddleLeft);
             Image fill = HomeKit.Meter(meterRow, 10f, HomeKit.Gold, "LvMeter");
             HomeKit.Size(fill.transform.parent, 420f, 10f);
             HomeKit.SetMeter(fill, ratio);
@@ -990,7 +999,7 @@ public class EncyclopediaUI : MonoBehaviour
 
         // ★ 2026-10-27：名前の下は札の1行（レア度・属性・攻防・遠近・所持）
         AddHeader(WeaponIcon(d), d.weaponName, RarityColor(rarity), $"No.{w.order}");
-        RectTransform tags = DetailKit.Row(detailContent, 48f, 10f, TextAnchor.MiddleCenter);
+        RectTransform tags = TagRow();
         DetailKit.Pill(tags, RarityLabel(rarity), HomeKit.RarityColor(rarity), Color.white);
         DetailKit.Pill(tags, ElementLabel(d.element), new Color(0.45f, 0.5f, 0.45f), Color.white);
         DetailKit.Pill(tags, d.weaponType == WeaponType.Attack ? "攻" : "防", d.weaponType == WeaponType.Attack ? new Color(0.8f, 0.38f, 0.2f) : new Color(0.25f, 0.5f, 0.72f), Color.white);
@@ -998,7 +1007,7 @@ public class EncyclopediaUI : MonoBehaviour
         if (EncyclopediaDatabase.IsOwned(d)) DetailKit.Pill(tags, "所持", new Color(0.2f, 0.55f, 0.28f), Color.white);
 
         if (!string.IsNullOrEmpty(d.description))
-            AddParagraph(StoryText.ItemText(d.description), 28f, textColor);
+            AddNote(StoryText.ItemText(d.description));
 
         AddObtainSections(w.droppedBy, w.dropStages, w.inShop);
 
@@ -1017,7 +1026,7 @@ public class EncyclopediaUI : MonoBehaviour
 
         // ★ 2026-10-27：名前の下は札の1行（レア度・MP・CT・コスト・所持）
         AddHeader(d.iconSprite, d.skillName, RarityColor(d.rarity), $"No.{s.order}");
-        RectTransform tags = DetailKit.Row(detailContent, 48f, 10f, TextAnchor.MiddleCenter);
+        RectTransform tags = TagRow();
         DetailKit.Pill(tags, RarityLabel(d.rarity), HomeKit.RarityColor(d.rarity), Color.white);
         DetailKit.Pill(tags, $"MP {d.mpCost}", new Color(0.24f, 0.43f, 0.78f), Color.white);
         DetailKit.Pill(tags, $"CT {d.cooldown:0.#}秒", new Color(0.43f, 0.35f, 0.66f), Color.white);
@@ -1025,7 +1034,7 @@ public class EncyclopediaUI : MonoBehaviour
         if (EncyclopediaDatabase.IsOwned(d)) DetailKit.Pill(tags, "所持", new Color(0.2f, 0.55f, 0.28f), Color.white);
 
         if (!string.IsNullOrEmpty(d.description))
-            AddParagraph(StoryText.ItemText(d.description), 28f, textColor);
+            AddNote(StoryText.ItemText(d.description));
 
         AddObtainSections(s.droppedBy, s.dropStages, s.inShop);
 
@@ -1043,7 +1052,7 @@ public class EncyclopediaUI : MonoBehaviour
         AccessoryData d = a.data;
 
         AddHeader(d.iconSprite, d.accessoryName, RarityColor(d.rarity), $"No.{a.order}");
-        RectTransform tags = DetailKit.Row(detailContent, 48f, 10f, TextAnchor.MiddleCenter);
+        RectTransform tags = TagRow();
         DetailKit.Pill(tags, RarityLabel(d.rarity), HomeKit.RarityColor(d.rarity), Color.white);
         var main = HomeKinds.AccessoryMain(d, 1);
         if (!string.IsNullOrEmpty(main.value))
@@ -1051,7 +1060,7 @@ public class EncyclopediaUI : MonoBehaviour
         if (EncyclopediaDatabase.IsOwned(d)) DetailKit.Pill(tags, "所持", new Color(0.2f, 0.55f, 0.28f), Color.white);
 
         if (!string.IsNullOrEmpty(d.description))
-            AddParagraph(StoryText.ItemText(d.description), 28f, textColor);
+            AddNote(StoryText.ItemText(d.description));
 
         AddObtainSections(a.heldBy, a.stages, a.inShop);
     }
@@ -1091,8 +1100,8 @@ public class EncyclopediaUI : MonoBehaviour
 
         if (inShop)
         {
-            RectTransform shopRow = DetailKit.Row(detailContent, 48f, 10f, TextAnchor.MiddleLeft);
-            DetailKit.Pill(shopRow, "店に並ぶ", new Color(0.55f, 0.42f, 0.3f), Color.white);
+            // ★ 2026-11-28 ステージと同じ形の行（袋の印・「店」）
+            AddLinks(new List<LinkData> { new LinkData { label = "店", icon = PixIcons.Get("bag"), labelColor = textColor } }, "―");
         }
     }
 
@@ -1178,6 +1187,7 @@ public class EncyclopediaUI : MonoBehaviour
     void AddHeader(Sprite icon, string title, Color titleColor, string subtitle, float iconTone = -1f, bool boss = false)
     {
         if (book && UIArt.Get("Codex/specimen_frame") != null) { AddSpecimenHeader(icon, title, subtitle, iconTone, boss); return; }
+        // ★ 2026-11-28 左に大きな絵の窓（縁＝名前の色＝レア度）、右に 名前・番号・札の行（札は名前の下に左ぞろえ）
         RectTransform row = CreateRect("Header", detailContent);
         HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
         h.spacing = 24f;
@@ -1185,24 +1195,25 @@ public class EncyclopediaUI : MonoBehaviour
         h.childControlWidth = h.childControlHeight = true;
         h.childForceExpandWidth = h.childForceExpandHeight = false;
 
-        Image iconBg = CreateImage(row, cellColor, GeneratedSprites.RoundedRect);
-        iconBg.type = Image.Type.Sliced;
+        Image iconBg = CreateImage(row, Color.white, null);
+        Pix.Apply(iconBg, Pix.Shape.Slot, boss ? new Color(0.85f, 0.3f, 0.25f) : titleColor);
+        PixFit.Add(iconBg);
         LayoutElement iconLayout = iconBg.gameObject.AddComponent<LayoutElement>();
-        iconLayout.minWidth = iconLayout.preferredWidth = 180f;
-        iconLayout.minHeight = iconLayout.preferredHeight = 180f;
+        iconLayout.minWidth = iconLayout.preferredWidth = 220f;
+        iconLayout.minHeight = iconLayout.preferredHeight = 220f;
 
         if (icon != null)
         {
             Image iconImg = CreateImage(iconBg.rectTransform, Color.white, icon);
             iconImg.preserveAspect = true;
             IconTilt.Attach(iconImg);
-            Stretch(iconImg.rectTransform, 16f, 16f, 16f, 16f);
+            Stretch(iconImg.rectTransform, 22f, 22f, 22f, 22f);
             StoryIcon.Apply(iconImg, iconTone);
         }
 
         RectTransform texts = CreateRect("Texts", row);
         VerticalLayoutGroup v = texts.gameObject.AddComponent<VerticalLayoutGroup>();
-        v.spacing = 8f;
+        v.spacing = 10f;
         v.childAlignment = TextAnchor.MiddleLeft;
         v.childControlWidth = v.childControlHeight = true;
         v.childForceExpandWidth = true;
@@ -1210,8 +1221,27 @@ public class EncyclopediaUI : MonoBehaviour
         LayoutElement textsLayout = texts.gameObject.AddComponent<LayoutElement>();
         textsLayout.flexibleWidth = 1f;
 
-        CreateText(texts, title, 46f, titleColor, TextAlignmentOptions.Left);
+        TextMeshProUGUI nameText = CreateText(texts, title, 46f, textColor, TextAlignmentOptions.Left);   // 名前は読める色（レア度は窓の縁と札で）
+        nameText.fontStyle = FontStyles.Bold;
+        nameText.enableAutoSizing = true; nameText.fontSizeMin = 28f; nameText.fontSizeMax = 46f;
         CreateText(texts, subtitle, 26f, subTextColor, TextAlignmentOptions.Left);
+        headerTexts = texts;
+    }
+
+    RectTransform headerTexts;   // ★ 2026-11-28 札の行は名前の下へ（AddHeader の右側）
+    RectTransform TagRow(float spacing = 8f) => DetailKit.Row(headerTexts != null ? headerTexts : detailContent, 48f, spacing, TextAnchor.MiddleLeft);
+
+    // 説明の文（暗い窓の中）
+    void AddNote(string text)
+    {
+        Image box = CreateImage(detailContent, Color.white, null);
+        Pix.Apply(box, Pix.Shape.Well, UITheme.PanelSunken);
+        PixFit.Add(box);
+        VerticalLayoutGroup v = box.gameObject.AddComponent<VerticalLayoutGroup>();
+        v.padding = new RectOffset(24, 24, 18, 18);
+        v.childControlWidth = v.childControlHeight = true;
+        v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+        CreateText(box.rectTransform, text, 28f, textColor, TextAlignmentOptions.Left);
     }
 
     void AddSectionTitle(string title)
@@ -1232,9 +1262,7 @@ public class EncyclopediaUI : MonoBehaviour
             lr.pivot = new Vector2(0.5f, 0f); lr.anchoredPosition = new Vector2(0f, 2f); lr.sizeDelta = new Vector2(0f, 24f);
             return;
         }
-        TextMeshProUGUI t = CreateText(detailContent, "■ " + title, 34f, headerColor,
-            TextAlignmentOptions.Left);
-        t.margin = new Vector4(0f, 16f, 0f, 0f);
+        DetailKit.Section(detailContent, title);   // ★ 2026-11-28 装備の詳細の紙と同じ見出し（金の字＋線）
     }
 
     void AddParagraph(string text, float size, Color color)
@@ -1261,6 +1289,12 @@ public class EncyclopediaUI : MonoBehaviour
         {
             Button b = CreateButton(gridRect, "", 28f, link.onClick);
             SetButtonColors(b, link.onClick != null ? cellColor : unknownColor, textColor);
+            if (!book)
+            {
+                Image bi = b.targetGraphic as Image;   // ★ 2026-11-28 ドットの札
+                Pix.Apply(bi, link.onClick != null ? Pix.Shape.Raised : Pix.Shape.Well, link.onClick != null ? HomeKit.Card : UITheme.PanelSunken);
+                PixFit.Add(bi);
+            }
             Sprite strip = book ? UIArt.Get("Paper/strip") : null;
             if (strip != null)
             {
@@ -1292,9 +1326,11 @@ public class EncyclopediaUI : MonoBehaviour
 
             if (link.onClick != null)
             {
-                TextMeshProUGUI arrow = CreateText(bRect, "›", 40f, subTextColor,
-                    TextAlignmentOptions.MidlineRight);
-                Stretch(arrow.rectTransform, 0f, 0f, 16f, 0f);
+                Image arrow = CreateImage(bRect, UITheme.SubText, PixIcons.Get("right"));
+                arrow.preserveAspect = true;
+                RectTransform ar = arrow.rectTransform;
+                ar.anchorMin = ar.anchorMax = new Vector2(1f, 0.5f); ar.pivot = new Vector2(1f, 0.5f);
+                ar.anchoredPosition = new Vector2(-14f, 0f); ar.sizeDelta = new Vector2(30f, 30f);
             }
         }
     }
@@ -1454,6 +1490,7 @@ public class EncyclopediaUI : MonoBehaviour
             Image bg = b.targetGraphic as Image;
             RectTransform r = (RectTransform)b.transform;
             if (frame != null) { bg.sprite = null; bg.color = new Color(1f, 1f, 1f, 0f); }   // 押せる範囲だけ。枠は顔の上に重ねる
+            else { Pix.Apply(bg, known ? Pix.Shape.Raised : Pix.Shape.Well, known ? HomeKit.Card : UITheme.PanelSunken); PixFit.Add(bg); }   // ★ 2026-11-28 ドットの札
             // 窓（上の方）に顔
             Image back = CreateImage(r, UITheme.FillSunken, null);
             Anchor(back.rectTransform, Rect.MinMaxRect(0.17f, 0.32f, 0.82f, 0.85f));
@@ -1611,7 +1648,7 @@ public class EncyclopediaUI : MonoBehaviour
     {
         RectTransform rt = CreateRect("Text", parent);
         TextMeshProUGUI t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        if (font != null) t.font = font;
+        if (font != null) { t.font = font; if (font.material != null) t.fontSharedMaterial = font.material; }   // ★ 2026-11-28 ほかの画面と同じマテリアル（無いと字が太く見えた）
         t.text = text;
         t.fontSize = size;
         t.color = color;
