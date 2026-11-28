@@ -503,10 +503,11 @@ public static class HomeKit
     {
         RectTransform rt = Rect(parent, "Section_" + title);
         Size(rt, -1f, h);
-        TextMeshProUGUI t = Text(rt, title, 30f, Ink, TextAlignmentOptions.BottomLeft, "Title", true);
-        Fill(t.rectTransform, 4f, 0f, 200f, 6f);
-        TextMeshProUGUI r = Text(rt, right ?? "", 24f, Sub, TextAlignmentOptions.BottomRight, "Right");
-        Fill(r.rectTransform, 200f, 0f, 4f, 7f);
+        // ★ 2026-11-28 字は縦の真ん中に置く（1 行の字は上下の余白が負なので、下ぞろえだと字が下へはみ出して次の札に隠れていた）
+        TextMeshProUGUI t = Text(rt, title, 30f, Ink, TextAlignmentOptions.Left, "Title", true);
+        Fill(t.rectTransform, 4f, 0f, 200f, 8f);
+        TextMeshProUGUI r = Text(rt, right ?? "", 24f, Sub, TextAlignmentOptions.Right, "Right");
+        Fill(r.rectTransform, 200f, 0f, 4f, 8f);
         Image line = Flat(rt, Line, "Line");
         Bottom(line.rectTransform, 0f, 2f);
         return r;

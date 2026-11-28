@@ -200,10 +200,10 @@ public class StageDetailView : MonoBehaviour
     {
         RectTransform rt = HomeKit.Rect(parent, "Section_" + title);
         HomeKit.Size(rt, -1f, 66f);
-        TextMeshProUGUI t = HomeKit.Text(rt, title, 32f, Ink, TextAlignmentOptions.BottomLeft, "Title", true);
-        HomeKit.Fill(t.rectTransform, 2f, 0f, 200f, 16f);
-        TextMeshProUGUI r = HomeKit.Text(rt, "", 30f, Ink2, TextAlignmentOptions.BottomRight, "Right", true);
-        HomeKit.Fill(r.rectTransform, 200f, 0f, 2f, 16f);
+        TextMeshProUGUI t = HomeKit.Text(rt, title, 32f, Ink, TextAlignmentOptions.Left, "Title", true);
+        HomeKit.Fill(t.rectTransform, 2f, 0f, 200f, 10f);
+        TextMeshProUGUI r = HomeKit.Text(rt, "", 30f, Ink2, TextAlignmentOptions.Right, "Right", true);
+        HomeKit.Fill(r.rectTransform, 200f, 0f, 2f, 10f);
         Image line = HomeKit.Flat(rt, new Color(Ink2.r, Ink2.g, Ink2.b, 0.55f), "Line");
         HomeKit.Bottom(line.rectTransform, 0f, 3f);
         return r;

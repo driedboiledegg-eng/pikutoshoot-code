@@ -88,7 +88,9 @@ public class BuildScreen : MonoBehaviour
     int sortMode;            // 0 火力順 1 入手順 2 レア度順
     const bool groupSame = true;   // 同じ物（Lvに関わらず）を1行にまとめる（★ 2026-11-26 切り替えのボタンを無くして、いつもオン）
     readonly HashSet<string> expanded = new HashSet<string>();
-    readonly List<(RectTransform row, List<object> members)> rows = new List<(RectTransform, List<object>)>();   // ★ 2026-11-13 行の升（札は見えた時に作る）
+    readonly List<(RectTransform row, List<object> members, int col)> rows = new List<(RectTransform, List<object>, int)>();   // ★ 2026-11-13 行の升（札は見えた時に作る）。2026-11-28 1 段に 3 枚（col＝何枚目）
+    const int Columns = 3;   // ★ 2026-11-28 一覧は 3 列の札（HomeCard）
+    readonly List<(HomeRow.Info info, List<object> members)> pending = new List<(HomeRow.Info, List<object>)>();   // 段にまとめる前の札
     LazyGrid lazy;
     WeaponPreview preview;
     RectTransform ringLayer;
@@ -834,19 +836,28 @@ public class BuildScreen : MonoBehaviour
         }
 
         int section = -1;
+        pending.Clear();
         foreach (var (sec, members) in frozen)
         {
             if (sec != section)
             {
+                FlushCards();
                 section = sec;
-                if (sec == 0) HomeKit.Section(listContent, "装備中", $"{eq.Count}", 40f);
-                else HomeKit.Section(listContent, "持ち物", $"{rest.Count}", 40f);
+                if (sec == 0) HomeKit.Section(listContent, "装備中", $"{eq.Count}", 52f);
+                else HomeKit.Section(listContent, "持ち物", $"{rest.Count}", 52f);
             }
             if (sec == 0) { AddRow(members, false, false); continue; }
             bool open = members.Count > 1 && expanded.Contains(GroupKey(members[0]));   // ★ 2026-11-14 まとめは何でも開ける（武器・スキル・アクセサリ）
             AddRow(members, open, false);
-            if (open) { int k = 0; foreach (object o in members) AddRow(new List<object> { o }, false, true, justOpened == GroupKey(members[0]) ? k++ : -1); }
+            if (open)
+            {
+                // ★ 2026-11-28 開いたまとめの中身は、次の段から（まとめの札のすぐ後ろに金の帯の札で並ぶ）
+                FlushCards();
+                int k = 0; foreach (object o in members) AddRow(new List<object> { o }, false, true, justOpened == GroupKey(members[0]) ? k++ : -1);
+                FlushCards();
+            }
         }
+        FlushCards();
         if (rest.Count == 0 && eq.Count == 0) HomeKit.Paragraph(listContent, "この条件の物は無い", 22f, HomeKit.Sub);
     }
 
@@ -911,18 +922,33 @@ public class BuildScreen : MonoBehaviour
             }
             TapRow(mem[0]);
         };
-        // ★ 2026-11-13 行は升だけ先に並べ、画面に入った時に作る
+        i.badges = HomeKinds.BadgesOf(o);   // ★ 2026-11-28 種類の印を札の絵の左上に（物/魔/血・近/遠、手/自/常…）
+        pending.Add((i, members));
+        if (pending.Count >= Columns) FlushCards();
+    }
+
+    // ★ 2026-11-28 たまった札を 1 段（3 枚）にして升を足す。段は画面に入った時に作る
+    void FlushCards()
+    {
+        if (pending.Count == 0) return;
+        var cards = new List<(HomeRow.Info info, List<object> members)>(pending);
+        pending.Clear();
         float madeAt = Time.unscaledTime;
-        RectTransform slot = lazy.AddSlot(HomeKit.RowH, parent =>
+        RectTransform slot = lazy.AddSlot(HomeCard.H, parent =>
         {
-            if (Time.unscaledTime - madeAt > 0.5f) i.appearIndex = -1;   // 後から画面に入った行は滑り出さない
-            HomeRow row = HomeRow.Make(parent, i);
-            // ★ 2026-11-04 巻物の行の絵（通常・装備中・まとめの中・基準や選んだ物）。左右の軸の分だけ中身を寄せる
-            if (BuildArt.Get("row") != null)
-                row.SetArt(BuildArt.Get("row"), BuildArt.Get("row_equipped"), BuildArt.Get("row_child"), BuildArt.Get("row_focus"), 44f, 50f);
+            RectTransform row = HomeKit.HRow(parent, HomeCard.H, 10f, TextAnchor.UpperLeft, 0, 0, "CardRow");
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+            bool fresh = Time.unscaledTime - madeAt < 0.5f;   // 後から画面に入った段は弾まない
+            for (int k = 0; k < Columns; k++)
+            {
+                if (k >= cards.Count) { HomeKit.Size(HomeKit.Rect(row, "Spacer"), 0f, -1f, 1f); continue; }
+                HomeCard c = HomeCard.Make(row, cards[k].info, "Card" + k);
+                HomeKit.Size(c, 0f, -1f, 1f);
+                if (fresh && cards[k].info.appearIndex >= 0) UiFx.Pop(c.transform, 0.8f, 0.2f, 0.04f * cards[k].info.appearIndex);
+            }
             return row.gameObject;
         }, "Row");
-        rows.Add((slot, members));
+        for (int k = 0; k < cards.Count; k++) rows.Add((slot, cards[k].members, k));
     }
 
     // ━━━ 絵を貼る（札・栞）。絵が無ければコードの札のまま ━━━
@@ -999,7 +1025,7 @@ public class BuildScreen : MonoBehaviour
         bool was = HomeKinds.EquippedOf(o);
         Vector3 src = Vector3.zero; bool hasFrom = false;
         RectTransform row = FindRow(m => ReferenceEquals(m, o));
-        if (row != null) { Vector3[] cn = new Vector3[4]; row.GetWorldCorners(cn); src = Vector3.Lerp(Vector3.Lerp(cn[0], cn[1], 0.5f), Vector3.Lerp(cn[3], cn[2], 0.5f), 0.07f); hasFrom = true; }
+        if (row != null) { Vector3[] cn = new Vector3[4]; row.GetWorldCorners(cn); src = Vector3.Lerp(Vector3.Lerp(cn[0], cn[1], 0.68f), Vector3.Lerp(cn[3], cn[2], 0.68f), 0.5f); hasFrom = true; }   // 札の絵の真ん中から
         ToggleInner(o);
         StatChangeChips.Show(StatSnapshot.Diff(before, StatSnapshot.Take()));
         if (!was && HomeKinds.EquippedOf(o)) EquipFx(o, src, hasFrom);
@@ -1086,12 +1112,16 @@ public class BuildScreen : MonoBehaviour
     // 案内（チュートリアル）が探す：その物の行（まとめの中なら、まとめの行）
     public RectTransform FindRow(System.Func<object, bool> match)
     {
-        foreach (var (row, members) in rows)
+        foreach (var (row, members, col) in rows)
         {
             if (row == null) continue;
             RectTransform r = lazy != null ? lazy.RectOf(row) : row;
             if (r == null || !r.gameObject.activeInHierarchy) continue;
-            foreach (object m in members) if (m != null && match(m)) return r;
+            bool hit = false;
+            foreach (object m in members) if (m != null && match(m)) { hit = true; break; }
+            if (!hit) continue;
+            Transform card = r.Find("Card" + col);   // 段が出来ていれば、その札
+            return card != null ? (RectTransform)card : r;
         }
         return null;
     }
