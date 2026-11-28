@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームの案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1020; --fill:#161C2D; --raised:#212840; --sunken:#10131F; --panel:#4A5C96; --line:#3A4A7A;
+    --text:#EEF2FF; --sub:#9AA6C8; --dim:#6B769A; --gold:#F2C14E; --accent:#FFC043; --good:#5FD27A; --danger:#E5564B;
+  }
+  html,body{margin:0;background:#05070F;font-family:"DotGothic16",monospace;color:var(--text)}
+  h1{font-size:18px;font-weight:normal;text-align:center;margin:16px 8px 4px}
+  .wrap{display:flex;gap:26px;justify-content:center;flex-wrap:wrap;padding:8px 16px 28px}
+  .col{width:360px;max-width:100%}
+  .cap{font-size:17px;margin:6px 2px 4px;color:var(--gold)}
+  .meter{font-size:12px;color:var(--sub);margin:0 2px 8px;line-height:1.6;min-height:58px}
+  .phone{position:relative;width:360px;height:640px;background:radial-gradient(ellipse at 40% 30%,#1a2246 0%,#0B1020 60%);border:3px solid #2A3458;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column}
+  img{image-rendering:pixelated}
+  .purse{height:40px;display:flex;gap:5px;padding:5px 6px;box-sizing:border-box;flex:none;background:rgba(10,13,25,.9);border-bottom:2px solid var(--line);position:relative;z-index:3}
+  .purse div{flex:1;background:var(--fill);border:2px solid var(--line);font-size:13px;display:flex;align-items:center;justify-content:flex-end;padding:0 6px}
+  .purse div.set{flex:none;width:58px;justify-content:center;border-color:var(--panel)}
+  .hero{position:relative;flex:1;overflow:hidden}
+  .orbit{position:absolute;left:50%;top:50%;width:210px;transform:translate(-50%,-50%);z-index:2}
+  .stats{flex:none;display:flex;gap:5px;margin:4px 6px;position:relative;z-index:2}
+  .stats div{flex:1;background:var(--fill);border:2px solid var(--line);height:26px;font-size:11px;display:flex;align-items:center;justify-content:space-between;padding:0 6px}
+  .next{flex:none;margin:2px 6px 4px;background:var(--fill);border:2px solid var(--panel);padding:6px 8px;position:relative;z-index:2}
+  .next .t{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);border-bottom:2px solid var(--line);padding-bottom:4px}
+  .next .t b{color:var(--gold);font-weight:normal}
+  .next .n{font-size:18px;margin:6px 0}
+  .btns{display:flex;gap:6px}
+  .go{flex:3;background:var(--accent);color:#1a1206;border:2px solid #fff0b8;height:40px;font-size:20px;display:flex;align-items:center;justify-content:center}
+  .mp{flex:1;background:var(--raised);border:2px solid var(--panel);height:40px;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .nav{flex:none;display:flex;gap:6px;margin:0 6px 6px;position:relative;z-index:2}
+  .nav div{flex:1;height:58px;background:var(--fill);border:2px solid var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:12px;padding-bottom:4px;box-sizing:border-box}
+  .nav i{display:block;width:22px;height:22px;margin-bottom:4px;background:var(--dim)}
+  /* A：次の景色 */
+  .scene{position:absolute;inset:0;background-size:cover;background-position:center;image-rendering:pixelated;filter:saturate(.9) brightness(.62)}
+  .fade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(11,16,32,.15) 0%,rgba(11,16,32,0) 35%,rgba(11,16,32,.75) 82%,#0B1020 100%)}
+  .tag{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;gap:6px;align-items:center}
+  .tag .no{background:#A8322A;color:#E6D2A2;font-size:12px;padding:3px 7px;border:2px solid #5A1A12}
+  .tag .nm{font-size:16px;text-shadow:0 2px 0 #000}
+  .foe{position:absolute;right:12px;bottom:10px;z-index:3;display:flex;gap:4px}
+  .foe span{width:30px;height:30px;background:rgba(16,19,31,.85);border:2px solid #6A5840;display:flex;align-items:center;justify-content:center;font-size:12px;color:#9a8666}
+  /* B：大陸の地図 */
+  .map{position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1/1;transform:translate(-42%,-46%);background-size:100% 100%;filter:brightness(.42) saturate(.8)}
+  .map2{position:absolute;inset:0}
+  .dot{position:absolute;width:6px;height:6px;background:#D8C28A;transform:translate(-50%,-50%);opacity:.8}
+  .dot.g{background:var(--gold)}
+  .flag{position:absolute;transform:translate(-50%,-100%);font-size:11px;background:#A8322A;color:#E6D2A2;padding:2px 6px;border:2px solid #fff3c4;z-index:3}
+  .chap{position:absolute;left:10px;top:10px;font-size:12px;color:var(--sub);z-index:3;background:rgba(11,16,32,.7);padding:3px 8px;border:2px solid var(--line)}
+  /* C：戦果の棚 */
+  .shelf{flex:none;display:flex;gap:5px;margin:2px 6px 2px;position:relative;z-index:2}
+  .shelf>div{flex:1;background:var(--sunken);border:2px solid var(--line);height:64px;padding:4px 6px;box-sizing:border-box;font-size:10px;color:var(--sub);position:relative}
+  .shelf .ic{display:flex;gap:3px;margin-top:4px}
+  .shelf .ic img{width:26px;height:26px;background:#0e1222;border:2px solid #8a8fa0}
+  .bar{height:6px;background:#1c2340;margin-top:6px}
+  .bar i{display:block;height:100%;background:var(--gold)}
+  .big{font-size:16px;color:var(--text);margin-top:4px}
+  .pips{display:flex;gap:2px;margin-top:6px;flex-wrap:wrap}
+  .pips i{width:8px;height:8px;background:#2c3458}
+  .pips i.on{background:var(--gold)}
+  .wtag{position:absolute;z-index:3;font-size:10px;background:rgba(16,19,31,.9);border:2px solid var(--line);padding:2px 5px;white-space:nowrap}
+</style>
+</head>
+<body>
+<h1>ホームの案（上の空いた所に何を置くか。下の 強さ・次のステージ・装備／店／図鑑 は今のまま）</h1>
+<div class="wrap">
+
+<!-- A -->
+<div class="col">
+  <div class="cap">A：次の景色</div>
+  <div class="meter">次に行くステージの景色を、魔王の後ろいっぱいに。ボスのステージならボスの影。<br>次の札の名前が景色の上に乗る＝「次はここへ行く」が絵で分かる。</div>
+  <div class="phone">
+    <div class="purse"><div>118</div><div>0</div><div>4</div><div class="set">設定</div></div>
+    <div class="hero">
+      <div class="scene" style="background-image:url(../Assets/Resources/UI/Stages/ch2_meadow.png)"></div>
+      <div class="fade"></div>
+      <img class="orbit" src="ui_mock_home_orbit.png" style="mix-blend-mode:screen">
+      <div class="tag"><span class="no">2-1</span><span class="nm">森の外の草原</span></div>
+      <div class="foe"><span>？</span><span>？</span><span>？</span></div>
+    </div>
+    <div class="stats"><div><span style="color:#F0604F">HP</span>440</div><div><span style="color:#4F9BF0">MP</span>105</div><div><span style="color:#F08A3C">攻撃力</span>+5%</div></div>
+    <div class="next" style="padding-top:4px"><div class="btns"><div class="go">出発</div><div class="mp">マップ</div></div></div>
+    <div class="nav"><div><i></i>装備</div><div><i></i>店</div><div><i></i>図鑑</div></div>
+  </div>
+</div>
+
+<!-- B -->
+<div class="col">
+  <div class="cap">B：大陸の地図</div>
+  <div class="meter">今の章の地図を暗くして魔王の後ろに。通った道は金の点、次のステージに旗。<br>地図の画面とつながる（押すと地図へ）。</div>
+  <div class="phone">
+    <div class="purse"><div>118</div><div>0</div><div>4</div><div class="set">設定</div></div>
+    <div class="hero">
+      <div class="map" style="background-image:url(../Assets/Resources/UI/Maps/elf_forest.png)"></div>
+      <div class="map2" id="trail"></div>
+      <div class="chap">2章 アルポリア大陸　0/12</div>
+      <img class="orbit" src="ui_mock_home_orbit.png" style="mix-blend-mode:screen;width:190px">
+      <div class="flag" style="left:22%;top:80%">2-1</div>
+    </div>
+    <div class="stats"><div><span style="color:#F0604F">HP</span>440</div><div><span style="color:#4F9BF0">MP</span>105</div><div><span style="color:#F08A3C">攻撃力</span>+5%</div></div>
+    <div class="next"><div class="n">1　森の外の草原</div><div class="btns"><div class="go">出発</div><div class="mp">マップ</div></div></div>
+    <div class="nav"><div><i></i>装備</div><div><i></i>店</div><div><i></i>図鑑</div></div>
+  </div>
+</div>
+
+<!-- C -->
+<div class="col">
+  <div class="cap">C：戦果の棚</div>
+  <div class="meter">空の上はそのまま。魔王の下に小さな 3 枚：最近手に入れた物・図鑑の数・章の進み。<br>回る武器に名前の札。持ち物が増えた感じが毎回見える。</div>
+  <div class="phone">
+    <div class="purse"><div>118</div><div>0</div><div>4</div><div class="set">設定</div></div>
+    <div class="hero">
+      <img class="orbit" src="ui_mock_home_orbit.png" style="width:230px;top:48%;mix-blend-mode:screen">
+      <div class="wtag" style="left:26px;top:96px">粗末な槍</div>
+      <div class="wtag" style="left:30px;top:150px">鍬</div>
+      <div class="wtag" style="right:22px;top:226px">粗末な槍</div>
+    </div>
+    <div class="shelf">
+      <div>戦利品<div class="ic"><img src="../Assets/assets/weapons/crude_bow_00.png"><img src="../Assets/assets/weapons/c2_leaf_ward_dagger_00.png"><img src="../Assets/assets/weapons/beast_grimoire_00.png"></div></div>
+      <div>図鑑<div class="big">11/213</div><div class="bar"><i style="width:5%"></i></div></div>
+      <div>2章<div class="big">0/12</div><div class="pips"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    </div>
+    <div class="stats"><div><span style="color:#F0604F">HP</span>440</div><div><span style="color:#4F9BF0">MP</span>105</div><div><span style="color:#F08A3C">攻撃力</span>+5%</div></div>
+    <div class="next"><div class="t">2章　アルポリア大陸<b>0/12</b></div><div class="n">1　森の外の草原</div><div class="btns"><div class="go">出発</div><div class="mp">マップ</div></div></div>
+    <div class="nav"><div><i></i>装備</div><div><i></i>店</div><div><i></i>図鑑</div></div>
+  </div>
+</div>
+
+</div>
+<script>
+  // B の点線の道（ステージの場所はだいたい）
+  const pts=[[22,80],[30,70],[42,64],[52,56],[60,48],[66,40],[58,32],[48,26],[38,22],[30,16],[42,10],[56,8]];
+  const t=document.getElementById('trail');
+  for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1];for(let k=0;k<5;k++){const d=document.createElement('div');d.className='dot';d.style.left=(x1+(x2-x1)*k/5)+'%';d.style.top=(y1+(y2-y1)*k/5)+'%';t.appendChild(d);}}
+</script>
+</body>
+</html>
