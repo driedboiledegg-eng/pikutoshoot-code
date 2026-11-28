@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地図の案</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1020; --fill:#161C2D; --raised:#212840; --sunken:#10131F; --panel:#4A5C96; --line:#3A4A7A;
+    --text:#EEF2FF; --sub:#9AA6C8; --dim:#6B769A; --gold:#F2C14E; --accent:#FFC043; --good:#5FD27A; --danger:#E5564B;
+    --paper:#E6D2A2; --paper2:#CDB27A; --ink:#3A2812; --ink2:#7A5A32; --edge:#5A3E1E; --wax:#A8322A;
+  }
+  html,body{margin:0;background:#05070F;font-family:"DotGothic16",monospace;color:var(--text)}
+  h1{font-size:18px;font-weight:normal;text-align:center;margin:16px 8px 4px}
+  .wrap{display:flex;gap:26px;justify-content:center;flex-wrap:wrap;padding:8px 16px 28px}
+  .col{width:360px;max-width:100%}
+  .cap{font-size:17px;margin:6px 2px 4px;color:var(--gold)}
+  .meter{font-size:12px;color:var(--sub);margin:0 2px 8px;line-height:1.6}
+  .meter b{color:var(--text);font-weight:normal}
+  .phone{position:relative;width:360px;height:640px;background:var(--bg);border:3px solid #2A3458;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column}
+  img{image-rendering:pixelated}
+  /* 上の段（今と同じ） */
+  .purse{height:40px;display:flex;gap:5px;padding:5px 6px;box-sizing:border-box;flex:none}
+  .purse div{flex:1;background:var(--fill);border:2px solid var(--line);font-size:13px;display:flex;align-items:center;justify-content:flex-end;padding:0 6px}
+  .purse div.set{flex:none;width:58px;justify-content:center;border-color:var(--panel)}
+  .head{flex:none;margin:2px 6px 4px;background:var(--fill);border:2px solid var(--line);height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 4px;font-size:13px}
+  .sq{width:26px;height:24px;border:2px solid var(--panel);background:var(--raised);display:flex;align-items:center;justify-content:center;font-size:13px}
+  .pill{border:2px solid var(--panel);background:var(--raised);font-size:11px;padding:2px 8px}
+  /* 地図 */
+  .mapwin{position:relative;overflow:hidden;flex:1;margin:0 6px;border:2px solid var(--edge);background:#1b1408}
+  .map{position:absolute;left:0;width:100%;aspect-ratio:1/1;background-size:100% 100%}
+  .map svg{position:absolute;inset:0;width:100%;height:100%}
+  .node{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border:2px solid #2b2010;background:#3a3020;color:#cdbb90;font-size:10px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+  .node.done{background:var(--gold);color:#3a2812;border-color:#7a5a20}
+  .node.now{width:26px;height:26px;background:var(--accent);color:#3a2812;border-color:#fff3c4;box-shadow:0 0 0 3px rgba(255,192,67,.45),0 0 14px 4px rgba(255,192,67,.55);font-size:12px}
+  .node.boss{background:#3a1010;border-color:var(--danger);color:#ffb0a8}
+  .pin{position:absolute;transform:translate(-50%,-100%);width:0;height:0}
+  .pin:before{content:"";position:absolute;left:-7px;top:-34px;width:14px;height:20px;background:#E5564B;border:2px solid #fff3c4;border-radius:7px 7px 7px 0;transform:rotate(-45deg)}
+  .vign{position:absolute;inset:0;box-shadow:inset 0 0 40px 12px rgba(0,0,0,.65);pointer-events:none}
+  /* 紙の札 */
+  .paper{background:linear-gradient(180deg,var(--paper),var(--paper2));border:3px solid var(--edge);color:var(--ink);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),inset 0 -6px 0 rgba(90,62,30,.18),0 3px 0 rgba(0,0,0,.45);box-sizing:border-box;position:relative}
+  .paper .no{font-size:10px;color:var(--ink2)}
+  .paper .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .paper img.th{display:block;border:2px solid var(--edge);background:#000}
+  .paper.lock{filter:saturate(.35) brightness(.72)}
+  .paper.now{border-color:#fff3c4;box-shadow:0 0 0 3px var(--accent),0 0 18px 4px rgba(255,192,67,.45),0 3px 0 rgba(0,0,0,.45)}
+  .tack{position:absolute;top:-7px;left:50%;margin-left:-6px;width:12px;height:12px;border-radius:50%;background:#B44;border:2px solid #4a1810}
+  .wax{position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:50%;background:var(--wax);border:2px solid #5a1610;box-shadow:inset 0 0 0 3px rgba(255,255,255,.15)}
+  .stamp{position:absolute;right:4px;top:4px;border:2px solid #9a2a20;color:#9a2a20;font-size:10px;padding:0 3px;transform:rotate(12deg);background:rgba(255,255,255,.15)}
+  .arrow{position:absolute;right:8px;top:50%;margin-top:-10px;font-size:16px;color:#9a5a10}
+  /* A：下の札の列 */
+  .strip{flex:none;height:186px;position:relative;margin:6px 0 4px;overflow:hidden}
+  .strip .paper{position:absolute;top:16px;width:110px;padding:6px}
+  .strip .paper.now{top:6px;width:150px;padding:7px}
+  .dots{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:10px;color:var(--dim);letter-spacing:3px}
+  /* B：地図の上の縦の道 */
+  .tall{position:absolute;left:0;right:0;top:-120px;height:1100px;background-size:200% auto;background-position:40% 30%}
+  .tall:after{content:"";position:absolute;inset:0;background:rgba(8,10,20,.30)}
+  .tag{position:absolute;width:166px;display:flex;gap:6px;align-items:center;padding:5px;transform:translateY(-50%);z-index:2}
+  .tag.now{width:196px;padding:6px 24px 6px 6px}
+  /* C：上の地図の窓 ＋ 紙の一覧 */
+  .cwin{flex:none;height:206px;margin:0 6px;position:relative;overflow:hidden;border:2px solid var(--edge)}
+  .list{flex:1;overflow:hidden;padding:8px 8px 0 8px;display:flex;flex-direction:column;gap:9px;position:relative}
+  .list .paper{display:flex;gap:8px;align-items:center;padding:5px 30px 5px 5px;margin-left:30px;height:62px}
+  .rail{position:absolute;left:21px;top:0;bottom:0;width:4px;background:var(--line)}
+  .rail.gold{background:var(--gold);bottom:auto;height:250px}
+  .ln{position:absolute;left:-31px;top:50%;transform:translate(0,-50%);width:22px;height:22px}
+  .legend{font-size:12px;color:var(--sub);text-align:center;margin:0 16px 18px;line-height:1.7}
+</style>
+</head>
+<body>
+<h1>ステージ選び：地図の案（2章 アルボリア大陸・4 つクリア、今は 2-5）</h1>
+<p class="legend">ステージの位置は今のデータ（mapPosition）・地図の絵とステージの絵は今ある物をそのまま使う。金の線＝通った道。押すと今と同じく下からステージの詳細が出る。</p>
+<div class="wrap">
+
+<!-- ───────────── 案 A ───────────── -->
+<div class="col">
+  <div class="cap">A：地図 ＋ 下に紙の札の列（前に近い）</div>
+  <div class="meter">冒険感 <b>●●●●○</b>　選びやすさ <b>●●●○○</b><br>札を左右にめくる → 地図が今の札の所へ動く。親指の届く下に札</div>
+  <div class="phone">
+    <div class="purse"><div>118</div><div>0</div><div>4</div><div class="set">設定</div></div>
+    <div class="head"><span class="sq">&lt;</span><span>2章 アルボリア大陸　4/12</span><span style="display:flex;gap:4px"><span class="pill">世界</span><span class="sq">&gt;</span></span></div>
+    <div class="mapwin">
+      <div class="map" id="mapA" style="top:-60px;width:150%;left:-30%;background-image:url(../Assets/Resources/UI/Maps/elf_forest.png)"></div>
+      <div class="vign"></div>
+    </div>
+    <div class="strip">
+      <div class="paper" style="left:-62px"><div class="tack"></div><img class="th" src="../Assets/Resources/UI/Stages/ch2_ford.png" width="92" height="64"><div class="no">2-4</div><div class="nm">浅瀬の渡し</div><div class="stamp">討伐</div></div>
+      <div class="paper now" style="left:105px"><div class="tack"></div><img class="th" src="../Assets/Resources/UI/Stages/ch2_moss_forest_gate.png" width="130" height="92"><div class="no">2-5</div><div class="nm" style="font-size:15px">苔の森の入口</div><div class="arrow">＞</div></div>
+      <div class="paper lock" style="left:302px"><div class="tack"></div><img class="th" src="../Assets/Resources/UI/Stages/ch2_forest_path.png" width="92" height="64"><div class="no">2-6</div><div class="nm">森の小道</div><div class="wax"></div></div>
+      <div class="dots">■■■■<span style="color:var(--accent)">■</span>□□□□□□□</div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────── 案 B ───────────── -->
+<div class="col">
+  <div class="cap">B：地図の上を縦に進む道（中間）</div>
+  <div class="meter">冒険感 <b>●●●●○</b>　選びやすさ <b>●●●●○</b><br>今と同じく縦にスクロール。背景が章の地図で、節の横に紙の札。今のステージが真ん中</div>
+  <div class="phone">
+    <div class="purse"><div>118</div><div>0</div><div>4</div><div class="set">設定</div></div>
+    <div class="head"><span class="sq">&lt;</span><span>2章 アルボリア大陸　4/12</span><span style="display:flex;gap:4px"><span class="pill">世界</span><span class="sq">&gt;</span></span></div>
+    <div class="mapwin" id="winB">
+      <div class="tall" style="background-image:url(../Assets/Resources/UI/Maps/elf_forest.png)"></div>
+      <svg id="pathB" style="position:absolute;inset:0;width:100%;height:100%;z-index:1"></svg>
+      <div id="tagsB"></div>
+      <div class="vign"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────── 案 C ───────────── -->
+<div class="col">
+  <div class="cap">C：上に地図の窓 ＋ 紙の一覧（今に近い）</div>
+  <div class="meter">冒険感 <b>●●●○○</b>　選びやすさ <b>●●●●●</b><br>一覧は今のまま押しやすい。札を紙にして、上の地図で「どこにいるか」を見せる</div>
+  <div class="phone">
+    <div class="purse"><div>118</div><div>0</div><div>4</div><div class="set">設定</div></div>
+    <div class="head"><span class="sq">&lt;</span><span>2章 アルボリア大陸　4/12</span><span style="display:flex;gap:4px"><span class="pill">世界</span><span class="sq">&gt;</span></span></div>
+    <div class="cwin">
+      <div class="map" id="mapC" style="top:-80px;background-image:url(../Assets/Resources/UI/Maps/elf_forest.png)"></div>
+      <div class="vign"></div>
+    </div>
+    <div class="list" id="listC"><div class="rail"></div><div class="rail gold" style="height:240px"></div></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// 2章のステージ（名前・絵・mapPosition。y は下から＝上からは 1-y）
+const S=[
+ ["森の外の草原","ch2_meadow",.2,.38],["花の丘","ch2_flower_hill",.38,.3],["河原","ch2_riverbank",.6,.34],
+ ["浅瀬の渡し","ch2_ford",.53,.43],["苔の森の入口","ch2_moss_forest_gate",.63,.48],["森の小道","ch2_forest_path",.66,.58],
+ ["樹上の見張り台","ch2_lookout",.78,.61],["樹上の里","ch2_treetop_village",.55,.71],["巨木の回廊","ch2_giant_tree_corridor",.62,.8],
+ ["光る苔の森","ch2_glowing_moss",.9,.79],["世界樹の根","ch2_world_tree_roots",.8,.8],["世界樹","ch2_world_tree_crown",.78,.9]];
+const DONE=4, NOW=4; // 0 始まり：0..3 済、4 が今
+const IMG=n=>`../Assets/Resources/UI/Stages/${n}.png`;
+function state(i){return i<DONE?"done":i==NOW?"now":(i==11?"boss":"")}
+function nodeLabel(i){return i==11?"☠":(i<DONE?"✓":String(i+1))}
+
+// 地図の上に道と節を置く（A・C）
+function drawOnMap(el,showPin){
+  let pts=S.map(s=>[s[2]*100,(1-s[3])*100]);
+  let done=pts.slice(0,NOW+1).map(p=>p.join(",")).join(" ");
+  let all=pts.map(p=>p.join(",")).join(" ");
+  el.innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+    <polyline points="${all}" fill="none" stroke="rgba(40,24,8,.75)" stroke-width="1.6" stroke-dasharray="1.6 1.4"/>
+    <polyline points="${done}" fill="none" stroke="#F2C14E" stroke-width="1.4" stroke-dasharray="1.6 1.2"/></svg>`;
+  S.forEach((s,i)=>{
+    let d=document.createElement("div");d.className="node "+state(i);d.textContent=nodeLabel(i);
+    d.style.left=(s[2]*100)+"%";d.style.top=((1-s[3])*100)+"%";el.appendChild(d);
+  });
+  if(showPin){let p=document.createElement("div");p.className="pin";p.style.left=(S[NOW][2]*100)+"%";p.style.top=((1-S[NOW][3])*100)+"%";el.appendChild(p);}
+}
+drawOnMap(document.getElementById("mapA"),true);
+drawOnMap(document.getElementById("mapC"),true);
+
+// B：縦の道。番号順に上から下へ（上が先＝ 1 が上）。x は mapPosition.x を縮めて揺らす
+(function(){
+  const win=document.getElementById("winB"), H=win.clientHeight||520, W=win.clientWidth||344;
+  const step=104, cy=H/2; // 今のステージを真ん中に
+  const xs=[.30,.55,.72,.42,.72,.36,.70,.42,.30,.58,.72,.50];
+  let pts=S.map((s,i)=>[xs[i]*W, cy+(i-NOW)*step]);
+  // 曲がった道（2 次ベジェで節をつなぐ）
+  let dAll="",dDone="";
+  for(let i=0;i<pts.length;i++){
+    let [x,y]=pts[i];
+    if(i==0){dAll+=`M${x},${y}`;continue;}
+    let [px,py]=pts[i-1], c=`Q${px},${(py+y)/2} ${(px+x)/2},${(py+y)/2} T${x},${y}`;
+    dAll+=c; if(i<=NOW){ if(dDone=="")dDone=`M${px},${py}`; dDone+=c; }
+  }
+  document.getElementById("pathB").innerHTML=
+   `<path d="${dAll}" fill="none" stroke="rgba(20,12,4,.8)" stroke-width="9" stroke-linecap="round"/>
+    <path d="${dAll}" fill="none" stroke="#C9B07A" stroke-width="4" stroke-dasharray="6 6" stroke-linecap="round"/>
+    <path d="${dDone}" fill="none" stroke="#F2C14E" stroke-width="5" stroke-dasharray="7 5" stroke-linecap="round"/>`;
+  const box=document.getElementById("tagsB");
+  pts.forEach(([x,y],i)=>{
+    if(y<-60||y>H+60)return;
+    let n=document.createElement("div");n.className="node "+state(i);n.textContent=nodeLabel(i);
+    n.style.left=x+"px";n.style.top=y+"px";n.style.zIndex=3;box.appendChild(n);
+    let s=S[i], now=i==NOW, right=x<W*0.5;
+    let t=document.createElement("div");t.className="paper tag "+(now?"now ":"")+(i>NOW?"lock":"");
+    let w=now?196:166;
+    t.style.left=Math.max(4,Math.min(W-w-4,(right? x+20 : x-20-w)))+"px"; t.style.top=y+"px";
+    t.innerHTML=`<img class="th" src="${IMG(s[1])}" width="${now?64:50}" height="${now?46:36}">
+      <div style="min-width:0;flex:1"><div class="no">2-${i+1}</div><div class="nm" style="${now?'font-size:15px':''}">${s[0]}</div></div>`
+      +(i<DONE?'<div class="stamp">討伐</div>':'')+(i>NOW?'<div class="wax" style="width:12px;height:12px;right:3px;top:3px;bottom:auto"></div>':'')+(now?'<div class="arrow" style="right:5px">＞</div>':'');
+    box.appendChild(t);
+    if(now){let p=document.createElement("div");p.className="pin";p.style.left=x+"px";p.style.top=(y-6)+"px";p.style.zIndex=4;box.appendChild(p);}
+  });
+})();
+
+// C：紙の一覧（3〜8 が見えている）
+(function(){
+  const box=document.getElementById("listC");
+  for(let i=2;i<8;i++){
+    let s=S[i], st=state(i);
+    let p=document.createElement("div");p.className="paper "+(i==NOW?"now ":"")+(i>NOW?"lock":"");
+    p.innerHTML=`<div class="node ${st} ln" style="position:absolute;left:-35px;transform:translateY(-50%);${i==NOW?'width:26px;height:26px;left:-37px':''}">${nodeLabel(i)}</div>
+      <img class="th" src="${IMG(s[1])}" width="66" height="47">
+      <div style="min-width:0"><div class="no">2-${i+1}</div><div class="nm" style="font-size:15px">${s[0]}</div></div>`
+      +(i<DONE?'<div class="stamp">討伐</div>':'')+(i>NOW?'<div class="wax"></div>':'')+(i==NOW?'<div class="arrow">＞</div>':'');
+    box.appendChild(p);
+  }
+})();
+</script>
+</body>
+</html>
