@@ -829,21 +829,7 @@ public class StageSelectManager : MonoBehaviour
         return img;
     }
 
-    public static bool IsBossStage(StageData stage)
-    {
-        if (stage == null || stage.waves == null) return false;
-        foreach (WaveData w in stage.waves)
-        {
-            if (w == null || w.enemyEntries == null) continue;
-            foreach (EnemySpawnEntry e in w.enemyEntries)
-            {
-                if (e == null || e.enemyPrefab == null) continue;
-                EncyclopediaDatabase.EnemyEntry entry = EncyclopediaDatabase.GetEnemy(e.enemyPrefab.name);
-                if (entry != null && entry.isBoss) return true;
-            }
-        }
-        return false;
-    }
+    public static bool IsBossStage(StageData stage) => StageInfo.BossOf(stage) != null;   // ★ 2026-11-28 判定は StageInfo.BossOf に
 
     // ステージの間の点線の道
     void DrawMapRoute(ContinentData continent)
@@ -1371,16 +1357,12 @@ public class StageSelectManager : MonoBehaviour
         detailDim.gameObject.SetActive(true);
         detailDim.transform.SetAsLastSibling();
         detail.SetAsLastSibling();
-        if (!wasOpen) UiFx.SlideIn(detail, new Vector2(0f, -90f), 0.2f);
-
-        // ★ 中身づくりは StageDetailView に任せる。
-        //   敵の名前が並ぶだけだったのを、絵・説明・出現する敵・
-        //   手に入るものをまとめて見せる形にした。
+        // ★ 中身づくりは StageDetailView に任せる（2026-11-28：先に組んでから滑らせる。組む時に紙の位置が変わるため）
         StageDetailView view =
             StageDetailView.Attach(stageDetailPanel, this);
-        if (view != null) view.Show(stage);
-
         stageDetailPanel.SetActive(true);
+        if (view != null) view.Show(stage);
+        if (!wasOpen) UiFx.SlideIn(detail, new Vector2(0f, -90f), 0.2f);
     }
 
     // 出現敵リストを更新

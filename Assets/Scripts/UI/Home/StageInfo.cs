@@ -188,4 +188,33 @@ public static class StageInfo
         UnityEngine.SceneManagement.SceneManager.LoadScene(stage.sceneName);
         return true;
     }
+
+    // ★ 2026-11-28 そのステージのボス（無ければ null）。
+    //   戦闘でボスの曲に切り替わる敵と同じ決まり（StageScrollManager.IsBossWave）：
+    //   ボスの印（BossController・図鑑の isBoss）、格 S・A、または格 B で HP 200 以上。何体か居れば一番強い物。
+    //   前は印だけを見ていて、印の無いボス（1-12・2-12 など）がボスと分からなかった
+    public static EncyclopediaDatabase.EnemyEntry BossOf(StageData stage)
+    {
+        if (stage == null || stage.waves == null) return null;
+        EncyclopediaDatabase.EnemyEntry best = null;
+        float bestScore = float.MinValue;
+        foreach (WaveData w in stage.waves)
+        {
+            if (w == null || w.enemyEntries == null) continue;
+            foreach (EnemySpawnEntry e in w.enemyEntries)
+            {
+                if (e == null || e.enemyPrefab == null) continue;
+                EncyclopediaDatabase.EnemyEntry entry = EncyclopediaDatabase.GetEnemy(e.enemyPrefab.name);
+                if (entry == null) continue;
+                EnemyController ec = e.enemyPrefab.GetComponent<EnemyController>();
+                float hp = ec != null ? ec.maxHP : 0f;
+                EnemyClass c = ec != null && ec.profile != null ? ec.profile.enemyClass : EnemyClass.C;
+                bool boss = entry.isBoss || c == EnemyClass.S || c == EnemyClass.A || (c == EnemyClass.B && hp >= 200f);
+                if (!boss) continue;
+                float score = (entry.isBoss ? 10000f : 0f) + (3 - Mathf.Min(3, (int)c)) * 1000f + Mathf.Min(hp, 999f);
+                if (score > bestScore) { bestScore = score; best = entry; }
+            }
+        }
+        return best;
+    }
 }

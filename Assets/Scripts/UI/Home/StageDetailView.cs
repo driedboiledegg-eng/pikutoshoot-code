@@ -4,50 +4,54 @@ using TMPro;
 using System.Collections.Generic;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 挑戦前のステージ詳細画面
+// ★ 挑戦前のステージ詳細（2026-11-28 並べ直し・UI の作り直し ②-8）
 //
-// 【前の問題】
-//  敵の名前が縦に並ぶだけで、どんな場所なのか、何が手に入るのかが
-//  分からなかった。画像の枠も空のままだった。
-//
-// 【直した点】
-//  ・ステージの絵と説明文を上に置いた
-//  ・「出現する敵」と「手に入るもの」を分けて並べた
-//  ・まだ会ったことのない敵や、見たことのない武器・スキルは
-//    図鑑と同じ判定で「？」にする
+// 問い：「ここへ行く？ 何が手に入る？ 何が出る？」
+// 視線：上の帯（番号・名前・×）→ 景色（ボスの札・討伐の判子）
+//       → 手に入る物（持っていない物が先・光る）→ 出る敵 → 下の「装備」「挑戦する」
+// 形：道の札と同じ紙（依頼書）。真ん中はまとめてスクロール。決まった幅は使わない。
+// シーンの ChallengeButton・CloseDetailButton はそのまま使う（押した時の処理と案内の指のため）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class StageDetailView : MonoBehaviour
 {
-    const float PanelWidth = 950f;
+    // 紙の色（StageRouteView の札と同じ）
+    static readonly Color PaperCol  = new Color32(0xE6, 0xD2, 0xA2, 0xFF);
+    static readonly Color PaperEdge = new Color32(0x5A, 0x3E, 0x1E, 0xFF);
+    static readonly Color Ink       = new Color32(0x3A, 0x28, 0x12, 0xFF);
+    static readonly Color Ink2      = new Color32(0x7A, 0x5A, 0x32, 0xFF);
+    static readonly Color Wax       = new Color32(0xA8, 0x32, 0x2A, 0xFF);
+    static readonly Color StampCol  = new Color32(0xA8, 0x2A, 0x20, 0xFF);
+    static readonly Color Slot      = new Color32(0x2A, 0x20, 0x16, 0xFF);   // 紙にあいた暗い窓
+    static readonly Color Unknown   = new Color(0.10f, 0.07f, 0.04f, 0.92f);  // まだ会っていない敵の影
+
+    const float HeaderH = 118f, FooterH = 156f, Side = 24f;
+    const int DropColumns = 4, EnemyColumns = 2;
 
     StageSelectManager owner;
     bool built;
 
-    Image stageFrame;
-    Image stageImage;
-    TextMeshProUGUI titleText;
-    TextMeshProUGUI descriptionText;
-    TextMeshProUGUI enemyHeader;
-    TextMeshProUGUI dropHeader;
-    RectTransform enemyGrid;
-    RectTransform dropGrid;
+    TextMeshProUGUI tagText, titleText, dropCount, enemyCount;
+    Image tagPlate, heroPic, heroBack, stamp;
+    AspectRatioFitter heroBackFit;
+    RectTransform heroWindow, bossChip, dropList, enemyList;
+    TextMeshProUGUI bossName;
+    ScrollRect scroll;
+    Button equipButton, challenge;
 
-    readonly List<GameObject> spawned = new List<GameObject>();
+    readonly List<Transform> popItems = new List<Transform>();
 
     public static StageDetailView Attach(GameObject panel, StageSelectManager owner)
     {
         if (panel == null) return null;
-
         StageDetailView view = panel.GetComponent<StageDetailView>();
         if (view == null) view = panel.AddComponent<StageDetailView>();
-
         view.owner = owner;
         view.Build();
         return view;
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 枠組みを1回だけ組み立てる
+    // 枠組みを 1 回だけ組む
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     void Build()
     {
@@ -55,109 +59,205 @@ public class StageDetailView : MonoBehaviour
         built = true;
 
         RectTransform root = (RectTransform)transform;
-        UITheme.MakePanel(gameObject, UITheme.Panel);
-
-        // 見出し（シーンのテキストをそのまま使う）
-        titleText = Find<TextMeshProUGUI>("DetailStageName");
-        if (titleText == null)
-            titleText = UITheme.NewText(root, "", 44f, UITheme.Text,
-                TextAlignmentOptions.Left, "DetailStageName");
-        UITheme.StyleText(titleText, 44f, UITheme.Text, TextAlignmentOptions.Left);
-        UITheme.PlaceTopLeft(titleText.rectTransform, 32f, 22f, 640f, 62f);
-
-        // 閉じるボタン（右上）
+        challenge = Find<Button>("ChallengeButton");
         Button close = Find<Button>("CloseDetailButton");
-        if (close != null)
+
+        // シーンにある古い中身は隠す（2 つのボタンだけ使う）
+        for (int i = 0; i < root.childCount; i++)
         {
-            UITheme.StyleButton(close, UITheme.PanelRaised, UITheme.Text, 34f);
-            UITheme.PlaceTopRight((RectTransform)close.transform, 26f, 22f, 84f, 84f);
+            Transform c = root.GetChild(i);
+            if ((challenge != null && c == challenge.transform) || (close != null && c == close.transform)) continue;
+            c.gameObject.SetActive(false);
         }
 
-        // ステージの絵
-        stageFrame = UITheme.NewPanel(root, UITheme.PanelSunken, "StageFrame");
-        UITheme.PlaceTopStretch(stageFrame.rectTransform, 30f, 104f, 320f);
+        // 紙：パネルいっぱい（決まった幅をやめた）
+        root.anchorMin = Vector2.zero; root.anchorMax = Vector2.one;
+        root.pivot = new Vector2(0.5f, 0.5f);
+        root.offsetMin = new Vector2(10f, 10f); root.offsetMax = new Vector2(-10f, -10f);
+        Image bg = root.GetComponent<Image>();
+        if (bg == null) bg = root.gameObject.AddComponent<Image>();
+        Pix.Apply(bg, Pix.Shape.Solid, PaperCol);
+        PixFit.Add(bg);
+        bg.raycastTarget = true;   // 紙の上を押しても閉じない
+        HomeKit.Outline(root, PaperEdge, "Rim", true).transform.SetAsFirstSibling();
 
-        stageImage = Find<Image>("DetailStageImage");
-        if (stageImage == null)
-            stageImage = UITheme.NewPanel(root, Color.white, "DetailStageImage");
-        stageImage.transform.SetParent(stageFrame.rectTransform, false);
-        stageImage.sprite = null;
-        stageImage.type = Image.Type.Simple;
-        stageImage.preserveAspect = true;
-        UITheme.Inset(stageImage.rectTransform, 6f, 6f, 6f, 6f);
-
-        // 説明文
-        descriptionText = UITheme.NewText(root, "", 23f, UITheme.SubText,
-            TextAlignmentOptions.TopLeft, "Description");
-        descriptionText.textWrappingMode = TextWrappingModes.Normal;
-        descriptionText.enableAutoSizing = true;
-        descriptionText.fontSizeMin = 17f;
-        descriptionText.fontSizeMax = 23f;
-        UITheme.PlaceTopStretch(descriptionText.rectTransform, 34f, 436f, 92f);
-
-        // 出現する敵
-        enemyHeader = UITheme.NewText(root, "出現する敵", 28f, UITheme.Text,
-            TextAlignmentOptions.Left, "EnemyHeader");
-        UITheme.PlaceTopLeft(enemyHeader.rectTransform, 32f, 538f, 600f, 42f);
-
-        enemyGrid = NewGrid(root, "EnemyGrid", 584f, 258f, 4,
-            new Vector2(214f, 120f));
-
-        // 手に入るもの
-        dropHeader = UITheme.NewText(root, "手に入るもの", 28f, UITheme.Text,
-            TextAlignmentOptions.Left, "DropHeader");
-        UITheme.PlaceTopLeft(dropHeader.rectTransform, 32f, 862f, 600f, 42f);
-
-        dropGrid = NewGrid(root, "DropGrid", 908f, 282f, 5,
-            new Vector2(168f, 200f));
-
-        // 挑戦ボタン（下に固定）
-        Button challenge = Find<Button>("ChallengeButton");
-        if (challenge != null)
-        {
-            UITheme.StyleButton(challenge, UITheme.Accent, Color.white, 38f, "挑戦する");
-            UITheme.PlaceBottomStretch(
-                (RectTransform)challenge.transform, 120f, 26f, 110f);
-        }
-
-        // もう使わない古い敵リストは隠す
-        Transform oldScroll = transform.Find("StageScrollView");
-        if (oldScroll != null) oldScroll.gameObject.SetActive(false);
-        ApplyContractArt(root, challenge, close);
-        descriptionText.gameObject.SetActive(false);   // ★ 2026-11-26 依頼の文は無くした
-        if (challenge != null) AddEquipButton(root, challenge);
-
-        // ★ 2026-10-29：敵・手に入る物が多い時に枠からはみ出ていたので、枠の中でスクロールできるようにする
-        enemyScroll = Scrollify(enemyGrid, false);
-        dropScroll = Scrollify(dropGrid, contractLayout);   // 書類の並びでは、手に入る物は横に 1 列
+        BuildHeader(root, close);
+        BuildBody(root);
+        BuildFooter(root);
     }
 
-    ScrollRect enemyScroll, dropScroll;
-
-    // ★ 2026-11-26 「装備」：挑戦するの左。装備の画面を上に重ねて開き、戻るとこの詳細に帰る
-    Button equipButton;
-
-    void AddEquipButton(RectTransform root, Button challenge)
+    // 上の帯：番号の札（封蝋の赤）・名前・×
+    void BuildHeader(RectTransform root, Button close)
     {
-        const float width = 190f, gap = 16f;
-        RectTransform c = (RectTransform)challenge.transform;
-        float y = c.anchoredPosition.y, h = c.sizeDelta.y;
-        float side = contractLayout ? 130f : 120f;
-        UITheme.PlaceBottomStretch(c, side, y, h);
-        c.offsetMin = new Vector2(side + width + gap, c.offsetMin.y);
+        RectTransform head = HomeKit.Rect(root, "Header");
+        HomeKit.Top(head, 0f, HeaderH);
 
-        RectTransform rt = UITheme.NewRect("EquipButton", root);
-        rt.gameObject.AddComponent<Image>();
-        equipButton = rt.gameObject.AddComponent<Button>();
-        TextMeshProUGUI label = UITheme.NewText(rt, "装備", 34f, UITheme.Text, TextAlignmentOptions.Center);
-        UITheme.Stretch(label.rectTransform);
-        UITheme.StyleButton(equipButton, UITheme.PanelRaised, UITheme.Text, 34f, "装備");
-        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
-        rt.pivot = new Vector2(0f, 0f);
-        rt.anchoredPosition = new Vector2(side, y);
-        rt.sizeDelta = new Vector2(width, h);
-        rt.SetAsLastSibling();
-        equipButton.onClick.AddListener(OpenEquip);
+        tagPlate = HomeKit.Plate(head, Pix.Shape.Solid, Wax, "Tag");
+        RectTransform tr = tagPlate.rectTransform;
+        tr.anchorMin = new Vector2(0f, 0.5f); tr.anchorMax = new Vector2(0f, 0.5f); tr.pivot = new Vector2(0f, 0.5f);
+        tr.anchoredPosition = new Vector2(Side, -4f); tr.sizeDelta = new Vector2(130f, 64f);
+        tagText = HomeKit.Text(tagPlate.transform, "", 34f, PaperCol, TextAlignmentOptions.Center, "T", true);
+        HomeKit.Fill(tagText.rectTransform, 4f, 0f, 4f, 0f);
+        tagText.enableAutoSizing = true; tagText.fontSizeMin = 20f; tagText.fontSizeMax = 34f;
+
+        titleText = HomeKit.Text(head, "", 50f, Ink, TextAlignmentOptions.Left, "Title", true);
+        HomeKit.Fill(titleText.rectTransform, Side + 130f + 18f, 8f, 124f, 0f);
+        titleText.enableAutoSizing = true; titleText.fontSizeMin = 28f; titleText.fontSizeMax = 50f;
+
+        Image line = HomeKit.Flat(head, new Color(Ink2.r, Ink2.g, Ink2.b, 0.55f), "Line");
+        HomeKit.Bottom(line.rectTransform, 0f, 3f, Side, Side);
+
+        if (close != null)
+        {
+            RectTransform cr = (RectTransform)close.transform;
+            cr.SetParent(head, false);
+            cr.anchorMin = cr.anchorMax = new Vector2(1f, 0.5f); cr.pivot = new Vector2(1f, 0.5f);
+            cr.anchoredPosition = new Vector2(-Side + 6f, -4f); cr.sizeDelta = new Vector2(88f, 88f);
+            Image ci = close.targetGraphic as Image ?? close.GetComponent<Image>();
+            if (ci != null) { ci.sprite = Pix.Disc; ci.type = Image.Type.Simple; ci.preserveAspect = true; ci.color = new Color(0.16f, 0.10f, 0.05f, 0.92f); }
+            close.transition = Selectable.Transition.ColorTint;
+            foreach (TextMeshProUGUI t in close.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
+            foreach (Transform t in close.transform) if (t.name == "X") t.gameObject.SetActive(false);
+            if (close.transform.Find("PixX") == null)
+            {
+                Image x = HomeKit.Picture(close.transform, PixIcons.Get("close"), "PixX");
+                x.color = PaperCol;
+                HomeKit.Fill(x.rectTransform, 22f, 22f, 22f, 22f);
+            }
+            ButtonPress.Add(close.gameObject);
+        }
+    }
+
+    // 真ん中：景色 → 手に入る物 → 出る敵（まとめてスクロール）
+    void BuildBody(RectTransform root)
+    {
+        scroll = HomeKit.Scroll(root, out RectTransform content, 14f, 0, "Body");
+        RectTransform sr = (RectTransform)scroll.transform;
+        HomeKit.Fill(sr, 0f, HeaderH + 4f, 0f, FooterH);
+        VerticalLayoutGroup v = content.GetComponent<VerticalLayoutGroup>();
+        v.padding = new RectOffset((int)Side, (int)Side, 14, 24);
+
+        // 景色の窓（絵は窓いっぱいに。はみ出た所は切る）
+        Image win = HomeKit.Plate(content, Pix.Shape.Solid, Slot, "Hero");
+        HomeKit.Size(win, -1f, 360f);
+        heroWindow = win.rectTransform;
+        RectTransform mask = HomeKit.Rect(win.transform, "Mask");
+        HomeKit.Fill(mask, 6f, 6f, 6f, 6f);
+        mask.gameObject.AddComponent<RectMask2D>();
+        // 後ろ：同じ絵を窓いっぱいに広げて暗く（左右の空きを埋める）。前：絵を切らずに真ん中へ
+        heroBack = HomeKit.Picture(mask, null, "Back");
+        heroBack.preserveAspect = false;
+        RectTransform bkr = heroBack.rectTransform;
+        bkr.anchorMin = bkr.anchorMax = new Vector2(0.5f, 0.5f); bkr.pivot = new Vector2(0.5f, 0.5f);
+        heroBackFit = heroBack.gameObject.AddComponent<AspectRatioFitter>();
+        heroBackFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        heroPic = HomeKit.Picture(mask, null, "Picture");
+        heroPic.preserveAspect = true;
+        HomeKit.Fill(heroPic.rectTransform);
+        HomeKit.Outline(win.transform, PaperEdge, "Edge", true);
+
+        // ボスの札（景色の左下）
+        Image boss = HomeKit.Plate(win.transform, Pix.Shape.Solid, new Color(0.12f, 0.05f, 0.04f, 0.92f), "BossChip");
+        bossChip = boss.rectTransform;
+        bossChip.anchorMin = new Vector2(0f, 0f); bossChip.anchorMax = new Vector2(0.75f, 0f); bossChip.pivot = new Vector2(0f, 0f);
+        bossChip.offsetMin = new Vector2(16f, 16f); bossChip.offsetMax = new Vector2(0f, 16f + 64f);
+        Image skull = HomeKit.Picture(boss.transform, PixIcons.Get("skull"), "Skull");
+        skull.color = new Color(1f, 0.45f, 0.38f);
+        HomeKit.TL(skull.rectTransform, 12f, 8f, 48f, 48f);
+        bossName = HomeKit.Text(boss.transform, "", 30f, PaperCol, TextAlignmentOptions.Left, "Name", true);
+        HomeKit.Fill(bossName.rectTransform, 70f, 0f, 14f, 0f);
+        bossName.enableAutoSizing = true; bossName.fontSizeMin = 20f; bossName.fontSizeMax = 30f;
+        HomeKit.Outline(boss.transform, Wax, "Edge");
+
+        // 討伐の判子（景色の右上）
+        stamp = MakeStamp(win.transform);
+
+        // 手に入る物
+        dropCount = Section(content, "手に入る物");
+        dropList = HomeKit.VList(content, 10f, 0, "Drops");
+
+        // 出る敵
+        enemyCount = Section(content, "出る敵");
+        enemyList = HomeKit.VList(content, 10f, 0, "Enemies");
+    }
+
+    static Image MakeStamp(Transform parent)
+    {
+        RectTransform rt = HomeKit.Rect(parent, "Stamp");
+        rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(1f, 1f);
+        rt.anchoredPosition = new Vector2(-18f, -18f); rt.sizeDelta = new Vector2(150f, 74f);
+        Image back = rt.gameObject.AddComponent<Image>();
+        back.color = new Color(PaperCol.r, PaperCol.g, PaperCol.b, 0.85f);
+        back.raycastTarget = false;
+        HomeKit.Outline(rt, StampCol, "Ring", true);
+        TextMeshProUGUI t = HomeKit.Text(rt, "討伐", 40f, StampCol, TextAlignmentOptions.Center, "T", true);
+        HomeKit.Fill(t.rectTransform);
+        return back;
+    }
+
+    // 見出し（紙の色）：左に名前、右に数
+    static TextMeshProUGUI Section(Transform parent, string title)
+    {
+        RectTransform rt = HomeKit.Rect(parent, "Section_" + title);
+        HomeKit.Size(rt, -1f, 66f);
+        TextMeshProUGUI t = HomeKit.Text(rt, title, 32f, Ink, TextAlignmentOptions.BottomLeft, "Title", true);
+        HomeKit.Fill(t.rectTransform, 2f, 0f, 200f, 16f);
+        TextMeshProUGUI r = HomeKit.Text(rt, "", 30f, Ink2, TextAlignmentOptions.BottomRight, "Right", true);
+        HomeKit.Fill(r.rectTransform, 200f, 0f, 2f, 16f);
+        Image line = HomeKit.Flat(rt, new Color(Ink2.r, Ink2.g, Ink2.b, 0.55f), "Line");
+        HomeKit.Bottom(line.rectTransform, 0f, 3f);
+        return r;
+    }
+
+    // 下の帯：「装備」（左・小）と「挑戦する」（右・琥珀）
+    void BuildFooter(RectTransform root)
+    {
+        Image band = HomeKit.Flat(root, new Color(PaperEdge.r, PaperEdge.g, PaperEdge.b, 0.16f), "FooterBand");
+        HomeKit.Bottom(band.rectTransform, 0f, FooterH, 6f, 6f);
+        Image line = HomeKit.Flat(root, new Color(Ink2.r, Ink2.g, Ink2.b, 0.55f), "FooterLine");
+        HomeKit.Bottom(line.rectTransform, FooterH, 3f, Side, Side);
+
+        equipButton = HomeKit.Button(root, "装備", HomeKit.Btn.Normal, OpenEquip, 36f, "StageEquipButton");
+
+        if (challenge != null)
+        {
+            Image img = challenge.targetGraphic as Image ?? challenge.GetComponent<Image>();
+            if (img != null) { Pix.Apply(img, Pix.Shape.Solid, HomeKit.Primary); PixFit.Add(img); }
+            foreach (TextMeshProUGUI t in challenge.GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
+                t.text = "挑戦する"; t.fontSize = 44f; t.color = UITheme.DarkText; t.fontStyle = FontStyles.Bold;
+                t.enableAutoSizing = false; t.alignment = TextAlignmentOptions.Center;
+            }
+            challenge.transition = Selectable.Transition.ColorTint;
+            ColorBlock cb = challenge.colors;
+            cb.normalColor = cb.highlightedColor = cb.selectedColor = Color.white;
+            cb.pressedColor = new Color(0.78f, 0.78f, 0.78f);
+            cb.disabledColor = new Color(0.42f, 0.44f, 0.52f, 1f);
+            cb.colorMultiplier = 1f;
+            challenge.colors = cb;
+            ButtonPress.Add(challenge.gameObject);
+            challenge.transform.SetAsLastSibling();
+        }
+        PlaceFooter(true);
+    }
+
+    void PlaceFooter(bool withEquip)
+    {
+        const float pad = 22f, h = 116f, split = 0.32f;
+        float y = (FooterH - h) * 0.5f;
+        if (equipButton != null)
+        {
+            equipButton.gameObject.SetActive(withEquip);
+            RectTransform e = (RectTransform)equipButton.transform;
+            e.anchorMin = new Vector2(0f, 0f); e.anchorMax = new Vector2(split, 0f); e.pivot = new Vector2(0.5f, 0f);
+            e.offsetMin = new Vector2(Side, y); e.offsetMax = new Vector2(-pad * 0.5f, y + h);
+        }
+        if (challenge != null)
+        {
+            RectTransform c = (RectTransform)challenge.transform;
+            c.anchorMin = new Vector2(withEquip ? split : 0f, 0f); c.anchorMax = new Vector2(1f, 0f); c.pivot = new Vector2(0.5f, 0f);
+            c.offsetMin = new Vector2(withEquip ? pad * 0.5f : Side, y); c.offsetMax = new Vector2(-Side, y + h);
+        }
     }
 
     void OpenEquip()
@@ -166,243 +266,6 @@ public class StageDetailView : MonoBehaviour
         if (equip == null || equip.equipmentPanel == null) return;
         equip.equipmentPanel.transform.SetAsLastSibling();   // マップの画面より上に出す
         equip.OpenPanel();
-    }
-
-    // 一覧（Grid）を、同じ場所・大きさのスクロールの枠に入れる。一覧は中身の高さに合わせて伸びる
-    static ScrollRect Scrollify(RectTransform grid, bool sideways)
-    {
-        if (grid == null) return null;
-        RectTransform view = UITheme.NewRect(grid.name + "Scroll", grid.parent);
-        view.SetSiblingIndex(grid.GetSiblingIndex());
-        view.anchorMin = grid.anchorMin; view.anchorMax = grid.anchorMax; view.pivot = grid.pivot;
-        view.anchoredPosition = grid.anchoredPosition; view.sizeDelta = grid.sizeDelta;
-        Image hit = view.gameObject.AddComponent<Image>();
-        hit.color = new Color(1f, 1f, 1f, 0f);   // 指で引っぱれるように（見えない）
-        view.gameObject.AddComponent<RectMask2D>();
-
-        grid.SetParent(view, false);
-        ContentSizeFitter fit = grid.gameObject.AddComponent<ContentSizeFitter>();
-        if (sideways)
-        {
-            grid.anchorMin = new Vector2(0f, 0f); grid.anchorMax = new Vector2(0f, 1f); grid.pivot = new Vector2(0f, 0.5f);
-            grid.anchoredPosition = Vector2.zero; grid.sizeDelta = Vector2.zero;
-            fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-        }
-        else
-        {
-            grid.anchorMin = new Vector2(0f, 1f); grid.anchorMax = new Vector2(1f, 1f); grid.pivot = new Vector2(0.5f, 1f);
-            grid.anchoredPosition = Vector2.zero; grid.sizeDelta = Vector2.zero;
-            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        }
-
-        ScrollRect sr = view.gameObject.AddComponent<ScrollRect>();
-        sr.viewport = view; sr.content = grid;
-        sr.horizontal = sideways; sr.vertical = !sideways;
-        sr.movementType = ScrollRect.MovementType.Clamped;
-        sr.scrollSensitivity = 30f;
-        return sr;
-    }
-
-    // ★ 2026-10-23：依頼の書類の絵（生成AI、UI/Docs）に合わせて並べ直す（2回目）
-    //   ・ステージの絵を大きく
-    //   ・「出現する敵」「手に入るもの」はタブで切り替え（同じ場所に出す）
-    //   ・見出しの飾りの線に文字が重なっていたので、線は使わない
-    //   ・挑戦するボタンは紙の下（封蝋とリボンの外）
-    //   ・閉じるボタンは紙の右上の角に大きく（暗い丸の上に×）
-    Button enemyTab, dropTab;
-    Image enemyBack, dropBack;
-    bool contractLayout;                 // 書類の絵の並び（2026-11-22：手に入る物を上に大きく、敵は下。タブはやめた）
-    TextMeshProUGUI dropCountText;       // 「持っている数／全部」
-    static readonly Color Ink = new Color(0.27f, 0.16f, 0.08f);
-    static readonly Color Gold = new Color(1f, 0.82f, 0.3f);
-
-    void ApplyContractArt(RectTransform root, Button challenge, Button close)
-    {
-        Sprite sheet = UIArt.Get("Docs/contract_sheet");
-        if (sheet == null) return;
-        contractLayout = true;
-        Image bg = root.GetComponent<Image>();
-        if (bg != null) { bg.sprite = sheet; bg.type = Image.Type.Simple; bg.color = Color.white; bg.preserveAspect = false; }
-
-        // 書類は 950x1400。上の飾りは 120 まで、下の 23%（1075 から）はリボンと封蝋
-        const float side = 96f;
-        // ステージ名：絵の上の端に、見出しの帯（Kit/ribbon_heading）をかけて書く
-        Sprite ribbon = UIArt.Get("Kit/ribbon_heading");
-        Transform rb = root.Find("TitleRibbon");
-        Image ribbonImg = rb != null ? rb.GetComponent<Image>() : (ribbon != null ? UIArt.Icon(root, ribbon, "TitleRibbon") : null);
-        if (ribbonImg != null)
-        {
-            ribbonImg.type = Image.Type.Sliced; ribbonImg.pixelsPerUnitMultiplier = 0.25f; ribbonImg.preserveAspect = false;
-            UITheme.PlaceTopStretch(ribbonImg.rectTransform, side + 110f, 118f, 96f);
-        }
-        UITheme.PlaceTopStretch(titleText.rectTransform, side + 150f, 126f, 74f);
-        titleText.alignment = TextAlignmentOptions.Center;
-        titleText.enableAutoSizing = true; titleText.fontSizeMin = 30f; titleText.fontSizeMax = 50f;
-        titleText.fontStyle = FontStyles.Bold;
-        titleText.color = ribbonImg != null ? UITheme.LightText : new Color(0.3f, 0.12f, 0.06f);
-        TextOutline.Set(titleText, 0.2f, new Color32(50, 14, 8, 255));
-
-        if (close != null)
-        {
-            Image ci = close.targetGraphic as Image;
-            if (ci != null)
-            {
-                ci.sprite = GeneratedSprites.Circle; ci.type = Image.Type.Simple; ci.preserveAspect = true;
-                ci.color = new Color(0.16f, 0.09f, 0.05f, 0.92f);
-            }
-            close.transition = Selectable.Transition.ColorTint;
-            ColorBlock c = close.colors; c.normalColor = c.selectedColor = Color.white; c.pressedColor = new Color(0.7f, 0.7f, 0.7f); close.colors = c;
-            foreach (TextMeshProUGUI t in close.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
-            Transform xt = close.transform.Find("X");
-            Sprite x = UIArt.Get("Kit/close");
-            if (xt == null && x != null)
-            {
-                Image xi = UIArt.Icon(close.transform, x, "X");
-                UITheme.Inset(xi.rectTransform, 14f, 14f, 14f, 14f);
-            }
-            UITheme.PlaceTopRight((RectTransform)close.transform, 18f, 22f, 112f, 112f);
-            close.transform.SetAsLastSibling();
-        }
-
-        // 絵：枠なしで大きく（帯の下から）
-        stageFrame.sprite = null; stageFrame.color = new Color(1f, 1f, 1f, 0f);
-        UITheme.PlaceTopStretch(stageFrame.rectTransform, side - 20f, 150f, 318f);
-        stageImage.preserveAspect = true;
-        UITheme.Inset(stageImage.rectTransform, 0f, 0f, 0f, 0f);
-        if (ribbonImg != null) ribbonImg.transform.SetAsLastSibling();   // 帯は絵の上の端に重ねる
-        titleText.transform.SetAsLastSibling();
-
-        // ★ 2026-11-22：手に入る物を、依頼の文より上・大きく（絵のすぐ下に横 1 列。持っていない物から並ぶ）
-        //   上から：絵 150〜468 ／ 見出し 474 ／ 手に入る物 518〜718 ／ 見出し 730 ／ 敵 770〜1072（依頼の文は 2026-11-26 に無くした）
-        StyleHeader(dropHeader, side, 474f, 34f);
-        dropCountText = UITheme.NewText(root, "", 30f, Ink, TextAlignmentOptions.Right, "DropCount");
-        dropCountText.fontStyle = FontStyles.Bold;
-        UITheme.PlaceTopRight(dropCountText.rectTransform, side + 12f, 474f, 220f, 42f);
-        dropBack = PlaceGrid(root, dropGrid, "DropGridBack", 518f, 200f, side, new Vector2(164f, 164f), 1);
-        GridLayoutGroup dg = dropGrid.GetComponent<GridLayoutGroup>();
-        if (dg != null)
-        {
-            dg.constraint = GridLayoutGroup.Constraint.FixedRowCount; dg.constraintCount = 1;
-            dg.childAlignment = TextAnchor.MiddleLeft;
-            dg.padding = new RectOffset(18, 18, 18, 18); dg.spacing = new Vector2(12f, 0f);
-        }
-
-        UITheme.PlaceTopStretch(descriptionText.rectTransform, side + 10f, 722f, 46f);
-        descriptionText.fontSizeMax = 22f; descriptionText.fontSizeMin = 15f;
-        descriptionText.alignment = TextAlignmentOptions.Center;
-        descriptionText.color = new Color(Ink.r, Ink.g, Ink.b, 0.85f);
-
-        StyleHeader(enemyHeader, side, 730f, 28f);
-        // 敵の札は横長（縦横 2.7）なので2列
-        enemyBack = PlaceGrid(root, enemyGrid, "EnemyGridBack", 770f, 302f, side, new Vector2(352f, 130f), 2);
-
-        if (challenge != null)
-        {
-            UITheme.PlaceBottomStretch((RectTransform)challenge.transform, 230f, -118f, 104f);
-            challenge.transform.SetAsLastSibling();
-        }
-    }
-
-    static void StyleHeader(TextMeshProUGUI t, float side, float y, float size)
-    {
-        if (t == null) return;
-        t.gameObject.SetActive(true);
-        t.fontSize = size; t.fontStyle = FontStyles.Bold; t.color = Ink;
-        t.alignment = TextAlignmentOptions.Left;
-        UITheme.PlaceTopLeft(t.rectTransform, side + 12f, y, 480f, 42f);
-    }
-
-    Button NewTab(RectTransform root, string name, float side, int index)
-    {
-        Transform t = root.Find(name);
-        if (t != null) return t.GetComponent<Button>();
-        RectTransform rt = UITheme.NewRect(name, root);
-        rt.gameObject.AddComponent<Image>();
-        Button b = rt.gameObject.AddComponent<Button>();
-        TextMeshProUGUI label = UITheme.NewText(rt, "", 28f, UITheme.Text, TextAlignmentOptions.Center, "Label");
-        UITheme.Stretch(label.rectTransform);
-        // 左右に半分ずつ
-        rt.anchorMin = new Vector2(index == 0 ? 0f : 0.5f, 1f);
-        rt.anchorMax = new Vector2(index == 0 ? 0.5f : 1f, 1f);
-        rt.pivot = new Vector2(0.5f, 1f);
-        rt.offsetMin = new Vector2(index == 0 ? side : 6f, 0f);
-        rt.offsetMax = new Vector2(index == 0 ? -6f : -side, 0f);
-        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -700f);
-        rt.sizeDelta = new Vector2(rt.sizeDelta.x, 64f);
-        b.onClick.AddListener(() => SelectTab(index));
-        return b;
-    }
-
-    void SetTabLabel(Button tab, string text)
-    {
-        TextMeshProUGUI l = tab.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (l != null) l.text = text;
-    }
-
-    void SelectTab(int index)
-    {
-        if (enemyTab == null || dropTab == null) return;
-        bool enemies = index == 0;
-        if (enemyScroll != null) enemyScroll.gameObject.SetActive(enemies);
-        if (dropScroll != null) dropScroll.gameObject.SetActive(!enemies);
-        enemyGrid.gameObject.SetActive(enemies);
-        if (enemyBack != null) enemyBack.gameObject.SetActive(enemies);
-        dropGrid.gameObject.SetActive(!enemies);
-        if (dropBack != null) dropBack.gameObject.SetActive(!enemies);
-        StyleTab(enemyTab, enemies);
-        StyleTab(dropTab, !enemies);
-    }
-
-    // ★ 栞の形のタブ（UI/Paper/tab_on・tab_off）。黄色一色の箱だったのを、ほかの画面のタブとそろえる
-    static void StyleTab(Button tab, bool selected)
-    {
-        Image img = tab.GetComponent<Image>();
-        if (img != null) tab.targetGraphic = img;
-        tab.transition = Selectable.Transition.ColorTint;
-        UIArt.Tab(tab, selected);
-        TextMeshProUGUI l = tab.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (l != null)
-        {
-            l.fontSize = selected ? 28f : 25f;
-            l.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
-            l.alignment = TextAlignmentOptions.Center;
-        }
-        RectTransform rt = (RectTransform)tab.transform;
-        rt.localScale = Vector3.one * (selected ? 1f : 0.94f);
-    }
-
-    Image PlaceGrid(RectTransform root, RectTransform grid, string backName, float y, float h, float side, Vector2 cell, int columns)
-    {
-        UITheme.PlaceTopStretch(grid, side, y, h);
-        GridLayoutGroup g = grid.GetComponent<GridLayoutGroup>();
-        if (g != null) { g.cellSize = cell; g.padding = new RectOffset(16, 16, 16, 16); g.spacing = new Vector2(8f, 8f); g.childAlignment = TextAnchor.UpperCenter; g.constraintCount = columns; }
-        Transform back = root.Find(backName);
-        if (back == null) return null;
-        UITheme.PlaceTopStretch((RectTransform)back, side, y, h);
-        Image bi = back.GetComponent<Image>();
-        Sprite box = UIArt.Get("Docs/contract_list");
-        if (bi != null && box != null) { bi.sprite = box; bi.type = Image.Type.Sliced; bi.pixelsPerUnitMultiplier = 0.35f; bi.color = Color.white; }
-        return bi;
-    }
-
-    RectTransform NewGrid(RectTransform root, string name, float y, float height,
-        int columns, Vector2 cell)
-    {
-        Image back = UITheme.NewPanel(root, UITheme.PanelSunken, name + "Back");
-        UITheme.PlaceTopStretch(back.rectTransform, 30f, y, height);
-
-        RectTransform grid = UITheme.NewRect(name, root);
-        UITheme.PlaceTopStretch(grid, 30f, y, height);
-
-        GridLayoutGroup layout = grid.gameObject.AddComponent<GridLayoutGroup>();
-        layout.padding = new RectOffset(12, 12, 12, 12);
-        layout.spacing = new Vector2(10f, 10f);
-        layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        layout.constraintCount = columns;
-        layout.childAlignment = TextAnchor.UpperLeft;
-        layout.cellSize = cell;
-
-        return grid;
     }
 
     T Find<T>(string name) where T : Component
@@ -418,115 +281,302 @@ public class StageDetailView : MonoBehaviour
     {
         Build();
         if (stage == null) return;
+        EncyclopediaDatabase.Build();   // 図鑑を最新にしてから「？」の判定をする
 
-        // 図鑑の情報を最新にしてから「？」の判定をする
-        EncyclopediaDatabase.Build();
-
-        // ★ 2026-11-26 番号と名前
+        ContinentData continent = StageInfo.ContinentOf(stage);
         int number = owner != null ? owner.StageNumber(stage) : 0;
-        if (titleText != null) titleText.text = number > 0 ? $"{number}　{stage.stageName}" : stage.stageName;
-        if (equipButton != null) equipButton.gameObject.SetActive(StoryProgress.TutorialDone);   // 0 章の案内の間は出さない
+        bool cleared = StageProgress.IsCleared(stage);
 
-        if (stageImage != null)
-        {
-            stageImage.sprite = stage.stageImage;
-            stageImage.enabled = stage.stageImage != null;
-        }
+        tagText.text = continent != null && number > 0 ? continent.continentNumber + "-" + number : (number > 0 ? number.ToString() : "");
+        tagPlate.gameObject.SetActive(tagText.text.Length > 0);
+        titleText.text = stage.stageName;
+        PlaceFooter(StoryProgress.TutorialDone);   // 0 章の案内の間は「装備」を出さない
 
-        if (descriptionText != null)
-            descriptionText.text = string.IsNullOrEmpty(stage.description)
-                ? "このあたりの話は、まだ分かっていない。"
-                : stage.description;
+        // 景色
+        heroPic.sprite = stage.stageImage;
+        heroPic.enabled = stage.stageImage != null;
+        heroPic.color = Color.white;
+        heroBack.sprite = stage.stageImage;
+        heroBack.enabled = stage.stageImage != null;
+        heroBack.color = new Color(0.32f, 0.28f, 0.26f, 1f);
+        if (stage.stageImage != null)
+            heroBackFit.aspectRatio = stage.stageImage.rect.width / Mathf.Max(1f, stage.stageImage.rect.height);
+        stamp.gameObject.SetActive(cleared);
 
-        foreach (GameObject obj in spawned)
-            if (obj != null) { obj.SetActive(false); Destroy(obj); }
-        spawned.Clear();
+        popItems.Clear();
+        HomeKit.Clear(dropList);
+        HomeKit.Clear(enemyList);
 
-        List<EncyclopediaDatabase.EnemyEntry> enemies = BuildEnemyList(stage,
-            out List<int> counts);
+        // 出る敵（先に集めて、ボスの名前を景色の札に出す）
+        List<EncyclopediaDatabase.EnemyEntry> enemies = BuildEnemyList(stage, out List<int> counts);
+        EncyclopediaDatabase.EnemyEntry bossEntry = StageInfo.BossOf(stage);
+        bossChip.gameObject.SetActive(bossEntry != null);
+        bossName.text = bossEntry == null ? "" : EncyclopediaDatabase.IsKnown(bossEntry) ? bossEntry.displayName : "？？？";
 
-        if (enemyHeader != null)
-            enemyHeader.text = contractLayout ? $"出現する敵　{enemies.Count}" : $"出現する敵　{enemies.Count}種";
+        // 手に入る物
+        int owned;
+        int total = FillDrops(stage, out owned);
+        dropCount.text = total > 0 ? owned + "/" + total : "";
+        dropCount.color = total > 0 && owned >= total ? new Color32(0xB0, 0x78, 0x10, 0xFF) : Ink2;
+        if (total == 0) Note(dropList, "—");
 
+        enemyCount.text = enemies.Count > 0 ? enemies.Count.ToString() : "";
+        RectTransform row = null;
         for (int i = 0; i < enemies.Count; i++)
         {
+            if (i % EnemyColumns == 0) row = NewRow(enemyList, 112f);
             EncyclopediaDatabase.EnemyEntry en = enemies[i];
             bool known = EncyclopediaDatabase.IsKnown(en);
-            GameObject card = CreateEnemyCard(en, counts[i]);
-            AddTip(card, () => EnemyTip(en, known));   // ★ 長押しで中身
-            spawned.Add(card);
+            GameObject card = EnemyCard(row, en, counts[i], known, en.isBoss || en == bossEntry);
+            AddTip(card, () => EnemyTip(en, known));   // 長押しで中身
+            popItems.Add(card.transform);
         }
+        PadRow(row, enemies.Count, EnemyColumns);
+        if (enemies.Count == 0) Note(enemyList, "—");
 
-        if (enemies.Count == 0)
-            spawned.Add(CreateEmptyNote(enemyGrid, "情報なし"));
-
-        int dropCount = BuildDropList(stage);
-        if (dropHeader != null)
-            dropHeader.text = contractLayout ? "手に入るもの" : dropCount > 0
-                ? $"手に入るもの　{dropCount}種" : "手に入るもの";
-        if (dropCountText != null)
-        {
-            // 持っている数／全部。そろったら金色
-            dropCountText.text = dropCount > 0 ? $"{ownedCount}/{dropCount}" : "";
-            dropCountText.color = ownedCount >= dropCount ? new Color(0.72f, 0.5f, 0.05f) : Ink;
-        }
-
-        if (dropCount == 0)
-            spawned.Add(CreateEmptyNote(dropGrid, "手に入る物はない"));
-
-        // ★ タブの文字（数つき）。開くたびに「出現する敵」から
-        if (enemyTab != null) SetTabLabel(enemyTab, $"出現する敵　{enemies.Count}");
-        if (dropTab != null) SetTabLabel(dropTab, $"手に入るもの　{dropCount}");
-        SelectTab(0);
-        // 開くたびに一番上から
-        if (enemyScroll != null) enemyScroll.verticalNormalizedPosition = 1f;
-        if (dropScroll != null) { dropScroll.verticalNormalizedPosition = 1f; dropScroll.horizontalNormalizedPosition = 0f; }
-        enemyGrid.anchoredPosition = Vector2.zero; dropGrid.anchoredPosition = Vector2.zero;
+        // 開くたびに一番上から。札が順に弾む
+        Canvas.ForceUpdateCanvases();
+        scroll.StopMovement();
+        scroll.verticalNormalizedPosition = 1f;
+        UiFx.Stagger(popItems, 0.03f, 0.12f);
     }
 
-    // ─── 出現する敵を集める（ウェーブの設定が正） ───
-    List<EncyclopediaDatabase.EnemyEntry> BuildEnemyList(
-        StageData stage, out List<int> counts)
+    static RectTransform NewRow(Transform parent, float h)
     {
-        List<EncyclopediaDatabase.EnemyEntry> result =
-            new List<EncyclopediaDatabase.EnemyEntry>();
-        counts = new List<int>();
+        RectTransform row = HomeKit.HRow(parent, h, 12f, TextAnchor.MiddleLeft, 0, 0, "Row");
+        row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+        return row;
+    }
 
+    // 行の残りを空きで埋める（最後の行の札が横に伸びないように）
+    static void PadRow(RectTransform row, int count, int columns)
+    {
+        if (row == null) return;
+        int rest = (columns - count % columns) % columns;
+        for (int i = 0; i < rest; i++) HomeKit.Size(HomeKit.Rect(row, "Spacer"), 0f, -1f, 1f);
+    }
+
+    static void Note(Transform parent, string text)
+    {
+        TextMeshProUGUI t = HomeKit.Text(parent, text, 30f, Ink2, TextAlignmentOptions.Center, "Note");
+        HomeKit.Size(t, -1f, 70f);
+    }
+
+    // ─── 手に入る物の札 ───
+    // 暗い窓・レア度の色の縁・大きな絵・名前。種類は左上の小さな印。
+    // 持っていない物：金の光ときらめき（先に並ぶ）。持っている物：沈めて右上にチェック。
+    int FillDrops(StageData stage, out int owned)
+    {
+        StageInfo.Drops(stage, out List<WeaponData> weapons, out List<SkillData> skills, out List<AccessoryData> accessories);
+        Dictionary<Object, float> pity = StageInfo.PityBonuses(stage);   // 奪い損ねて上がっている確率
+
+        var list = new List<(bool owned, bool known, Sprite icon, string name, int rarity, string kind, System.Func<string> tip, Object item)>();
+        foreach (WeaponData w in weapons)
+        {
+            WeaponData d = w;
+            bool known = EncyclopediaDatabase.IsKnown(EncyclopediaDatabase.GetWeapon(d));
+            list.Add((ItemTips.IsOwned(d), known, d.iconSprite, d.weaponName, (int)d.rarity, "sword", () => ItemTips.Weapon(d, known), d));
+        }
+        foreach (SkillData s in skills)
+        {
+            SkillData d = s;
+            bool known = EncyclopediaDatabase.IsKnown(EncyclopediaDatabase.GetSkill(d));
+            list.Add((ItemTips.IsOwned(d), known, d.iconSprite, d.skillName, d.rarity, "magic", () => ItemTips.Skill(d, known), d));
+        }
+        foreach (AccessoryData a in accessories)
+        {
+            AccessoryData d = a;
+            bool known = ItemTips.IsOwned(d);   // アクセサリは図鑑が無いので、持っていれば見せる
+            list.Add((known, known, d.iconSprite, d.accessoryName, d.rarity, "ring", () => ItemTips.Accessory(d, known), d));
+        }
+
+        owned = 0;
+        int n = 0;
+        RectTransform row = null;
+        for (int pass = 0; pass < 2; pass++)   // 持っていない物が先
+            foreach (var x in list)
+            {
+                if (x.owned != (pass == 1)) continue;
+                if (n % DropColumns == 0) row = NewRow(dropList, 226f);
+                pity.TryGetValue(x.item, out float bonus);
+                GameObject card = DropCard(row, x.known, x.icon, x.name, x.rarity, x.kind, x.owned, bonus);
+                AddTip(card, x.tip);
+                popItems.Add(card.transform);
+                if (x.owned) owned++;
+                n++;
+            }
+        PadRow(row, n, DropColumns);
+        return list.Count;
+    }
+
+    static GameObject DropCard(Transform row, bool known, Sprite icon, string name, int rarity, string kind, bool owned, float pity)
+    {
+        Color edge = known ? HomeKit.RarityColor(rarity) : new Color32(0x6A, 0x58, 0x40, 0xFF);
+        RectTransform card = HomeKit.Rect(row, "Drop");
+        HomeKit.Size(card, 0f, -1f, 1f);
+        Image hit = card.gameObject.AddComponent<Image>();
+        hit.color = new Color(0f, 0f, 0f, 0f);   // 長押しを受ける
+
+        RectTransform body = HomeKit.Rect(card, "Body");
+        HomeKit.Fill(body);
+        Image win = HomeKit.Plate(body, Pix.Shape.Solid, Slot, "Window");
+        HomeKit.Fill(win.rectTransform);
+        HomeKit.Outline(win.transform, edge, "Edge", true);
+
+        // 絵（上 7 割）
+        RectTransform pic = HomeKit.Rect(body, "PicArea");
+        pic.anchorMin = new Vector2(0f, 0.30f); pic.anchorMax = new Vector2(1f, 1f);
+        pic.offsetMin = new Vector2(14f, 4f); pic.offsetMax = new Vector2(-14f, -14f);
+        if (known && icon != null)
+        {
+            Image p = HomeKit.Picture(pic, icon, "Pic");
+            HomeKit.Fill(p.rectTransform);
+            if (owned) p.color = new Color(0.62f, 0.62f, 0.66f, 1f);   // 持っている物は少し沈める
+        }
+        else
+        {
+            TextMeshProUGUI q = HomeKit.Text(pic, "？", 72f, new Color32(0x8A, 0x74, 0x52, 0xFF), TextAlignmentOptions.Center, "Q", true);
+            HomeKit.Fill(q.rectTransform);
+        }
+
+        // 名前（下 3 割、暗い帯）
+        Image band = HomeKit.Flat(body, new Color(0f, 0f, 0f, 0.35f), "NameBand");
+        RectTransform br = band.rectTransform;
+        br.anchorMin = new Vector2(0f, 0f); br.anchorMax = new Vector2(1f, 0.30f);
+        br.offsetMin = new Vector2(6f, 6f); br.offsetMax = new Vector2(-6f, 0f);
+        TextMeshProUGUI nt = HomeKit.Text(band.transform, known ? name : "？？？", 24f, known ? HomeKit.Ink : new Color32(0x9A, 0x86, 0x66, 0xFF), TextAlignmentOptions.Center, "Name", true);
+        HomeKit.Fill(nt.rectTransform, 6f, 0f, 6f, 0f);
+        nt.enableAutoSizing = true; nt.fontSizeMin = 16f; nt.fontSizeMax = 24f;
+
+        // 種類（左上の小さな印）
+        Image k = HomeKit.Picture(body, PixIcons.Get(kind), "Kind");
+        k.color = new Color(1f, 1f, 1f, 0.85f);
+        HomeKit.TL(k.rectTransform, 10f, 10f, 30f, 30f);
+
+        if (owned)
+        {
+            Image disc = HomeKit.Dot(card, HomeKit.Good, 40f, "Owned");
+            RectTransform dr = disc.rectTransform;
+            dr.anchorMin = dr.anchorMax = new Vector2(1f, 1f); dr.pivot = new Vector2(1f, 1f);
+            dr.anchoredPosition = new Vector2(-6f, -6f); dr.sizeDelta = new Vector2(40f, 40f);
+            Image chk = HomeKit.Picture(disc.transform, PixIcons.Get("check"), "Check");
+            chk.color = UITheme.DarkText;
+            HomeKit.Fill(chk.rectTransform, 8f, 8f, 8f, 8f);
+        }
+        else
+        {
+            NewItemMark.Attach(card.gameObject);   // 金の光ときらめき
+        }
+
+        if (pity > 0f)   // 奪い損ねて上がっている確率（左下）
+        {
+            Image chip = HomeKit.Plate(card, Pix.Shape.Solid, HomeKit.Gold, "Pity");
+            RectTransform cr = chip.rectTransform;
+            cr.anchorMin = new Vector2(0f, 0.30f); cr.anchorMax = new Vector2(0f, 0.30f); cr.pivot = new Vector2(0f, 0f);
+            cr.anchoredPosition = new Vector2(8f, 6f); cr.sizeDelta = new Vector2(84f, 34f);
+            TextMeshProUGUI pt = HomeKit.Text(chip.transform, "+" + Mathf.RoundToInt(pity * 100f) + "%", 22f, UITheme.DarkText, TextAlignmentOptions.Center, "T", true);
+            HomeKit.Fill(pt.rectTransform);
+        }
+        return card.gameObject;
+    }
+
+    // ─── 出る敵の札 ───
+    // 絵（まだ会っていない敵は影）・名前・数・脅威。ボスは赤い縁とどくろ。
+    static GameObject EnemyCard(Transform row, EncyclopediaDatabase.EnemyEntry e, int count, bool known, bool boss)
+    {
+        RectTransform card = HomeKit.Rect(row, "Enemy");
+        HomeKit.Size(card, 0f, -1f, 1f);
+        Image win = HomeKit.Plate(card, Pix.Shape.Solid, Slot, "Window", true);
+        HomeKit.Fill(win.rectTransform);
+        HomeKit.Outline(win.transform, boss ? Wax : new Color32(0x6A, 0x58, 0x40, 0xFF), "Edge", boss);
+
+        RectTransform pic = HomeKit.Rect(card, "PicArea");
+        pic.anchorMin = new Vector2(0f, 0f); pic.anchorMax = new Vector2(0f, 1f); pic.pivot = new Vector2(0f, 0.5f);
+        pic.offsetMin = new Vector2(10f, 10f); pic.offsetMax = new Vector2(10f + 92f, -10f);
+        if (e.icon != null)
+        {
+            Image p = HomeKit.Picture(pic, e.icon, "Pic");
+            HomeKit.Fill(p.rectTransform);
+            if (known) StoryIcon.Apply(p, StoryText.GetMonsterTone(e.profile, EncyclopediaDatabase.GetKills(e)));
+            else p.color = Unknown;   // 影だけ見せる
+        }
+        else
+        {
+            TextMeshProUGUI q = HomeKit.Text(pic, "？", 56f, new Color32(0x8A, 0x74, 0x52, 0xFF), TextAlignmentOptions.Center, "Q", true);
+            HomeKit.Fill(q.rectTransform);
+        }
+
+        TextMeshProUGUI nt = HomeKit.Text(card, known ? e.displayName : "？？？", 30f, known ? HomeKit.Ink : new Color32(0x9A, 0x86, 0x66, 0xFF), TextAlignmentOptions.Left, "Name", true);
+        RectTransform nr = nt.rectTransform;
+        nr.anchorMin = new Vector2(0f, 0.5f); nr.anchorMax = new Vector2(1f, 1f);
+        nr.offsetMin = new Vector2(114f, 0f); nr.offsetMax = new Vector2(boss ? -54f : -12f, -8f);
+        nt.enableAutoSizing = true; nt.fontSizeMin = 18f; nt.fontSizeMax = 30f;
+
+        string cls = e.profile != null ? e.profile.enemyClass.ToString() : (boss ? "A" : "C");
+        TextMeshProUGUI info = HomeKit.Text(card, "×" + count, 28f, HomeKit.Gold, TextAlignmentOptions.Left, "Count", true);
+        RectTransform ir = info.rectTransform;
+        ir.anchorMin = new Vector2(0f, 0f); ir.anchorMax = new Vector2(1f, 0.5f);
+        ir.offsetMin = new Vector2(114f, 8f); ir.offsetMax = new Vector2(-12f, 0f);
+
+        if (boss)
+        {
+            Image skull = HomeKit.Picture(card, PixIcons.Get("skull"), "Skull");
+            skull.color = new Color(1f, 0.45f, 0.38f);
+            HomeKit.TR(skull.rectTransform, 10f, 10f, 38f, 38f);
+        }
+        if (known && e.displayName.Contains("脅威")) return card.gameObject;   // 名前に脅威が入っている時は札を出さない
+        Image clsChip = HomeKit.Plate(card, Pix.Shape.Solid, ThreatColor(cls), "Threat");
+        RectTransform cr = clsChip.rectTransform;
+        cr.anchorMin = cr.anchorMax = new Vector2(1f, 0f); cr.pivot = new Vector2(1f, 0f);
+        cr.anchoredPosition = new Vector2(-12f, 12f); cr.sizeDelta = new Vector2(44f, 36f);
+        TextMeshProUGUI ct = HomeKit.Text(clsChip.transform, cls, 24f, UITheme.DarkText, TextAlignmentOptions.Center, "T", true);
+        HomeKit.Fill(ct.rectTransform);
+
+        return card.gameObject;
+    }
+
+    static Color ThreatColor(string cls)
+    {
+        switch (cls)
+        {
+            case "S": return new Color32(0xE8, 0x4A, 0x3C, 0xFF);
+            case "A": return new Color32(0xF0, 0x8A, 0x3C, 0xFF);
+            case "B": return new Color32(0xE0, 0xB8, 0x4A, 0xFF);
+            default:  return new Color32(0xA9, 0xB1, 0xC4, 0xFF);
+        }
+    }
+
+    // ─── 出る敵を集める（ウェーブの設定が正） ───
+    List<EncyclopediaDatabase.EnemyEntry> BuildEnemyList(StageData stage, out List<int> counts)
+    {
+        List<EncyclopediaDatabase.EnemyEntry> result = new List<EncyclopediaDatabase.EnemyEntry>();
+        counts = new List<int>();
         Dictionary<string, int> total = new Dictionary<string, int>();
         List<string> order = new List<string>();
 
         if (stage.waves != null)
-        {
             foreach (WaveData wave in stage.waves)
             {
                 if (wave == null || wave.enemyEntries == null) continue;
                 foreach (EnemySpawnEntry entry in wave.enemyEntries)
                 {
                     if (entry == null || entry.enemyPrefab == null) continue;
-
                     string id = entry.enemyPrefab.name;
-                    if (!total.ContainsKey(id))
-                    {
-                        total[id] = 0;
-                        order.Add(id);
-                    }
+                    if (!total.ContainsKey(id)) { total[id] = 0; order.Add(id); }
                     total[id] += Mathf.Max(1, entry.count);
                 }
             }
-        }
 
-        // ★ 2026-10-29：脅威の高い順（S → A → B → C …）。同じ脅威の中は出てくる順
-        List<(EncyclopediaDatabase.EnemyEntry e, int n, int rank, int at)> list = new List<(EncyclopediaDatabase.EnemyEntry, int, int, int)>();
+        // 脅威の高い順（S → A → B → C …）。同じ脅威の中は出てくる順
+        var list = new List<(EncyclopediaDatabase.EnemyEntry e, int n, int rank, int at)>();
         foreach (string id in order)
         {
-            EncyclopediaDatabase.EnemyEntry entry =
-                EncyclopediaDatabase.GetEnemy(id);
+            EncyclopediaDatabase.EnemyEntry entry = EncyclopediaDatabase.GetEnemy(id);
             if (entry == null) continue;
             list.Add((entry, total[id], ThreatRank(entry), list.Count));
         }
         list.Sort((a, b) => a.rank != b.rank ? a.rank.CompareTo(b.rank) : a.at.CompareTo(b.at));
         foreach (var x in list) { result.Add(x.e); counts.Add(x.n); }
-
         return result;
     }
 
@@ -537,10 +587,10 @@ public class StageDetailView : MonoBehaviour
         return e.isBoss ? (int)EnemyClass.A : (int)EnemyClass.C;
     }
 
-    // ─── 長押しの説明（2026-10-29）───
+    // ─── 長押しの説明 ───
     static string EnemyTip(EncyclopediaDatabase.EnemyEntry e, bool known)
     {
-        if (!known) return "まだ出会っていない敵";
+        if (!known) return "？？？";
         System.Text.StringBuilder b = new System.Text.StringBuilder();
         b.Append($"<b>{e.displayName}</b>");
         if (e.profile != null) b.Append($"　脅威{e.profile.enemyClass}");
@@ -560,239 +610,5 @@ public class StageDetailView : MonoBehaviour
         Graphic g = card.GetComponent<Graphic>();
         if (g == null) g = card.GetComponentInChildren<Graphic>();
         if (g != null) LongPressTip.Add(g, text);
-    }
-
-    // ─── 出現する敵から、手に入るものを集める ───
-    // ★ 2026-10-23：実際に手に入る物を、出てくる敵の中身から集める（以前は「追加のドロップ」だけで、ほとんど空だった）
-    //   ・敵が持っている武器を倒して奪う（奪うと手に入る武器 stealResult）
-    //   ・敵のスキルを倒して奪う（奪える確率がある物）
-    //   ・確率で落とす物（dropItems / dropSkills）
-    //   ・ステージに落ちている武器（weaponPickups）
-    int ownedCount;
-
-    int BuildDropList(StageData stage)
-    {
-        StageInfo.Drops(stage, out List<WeaponData> weapons, out List<SkillData> skills, out List<AccessoryData> accessories);
-        Dictionary<Object, float> pity = StageInfo.PityBonuses(stage);   // 奪い損ねて上がっている確率
-
-        // ★ 2026-11-22：持っていない物を先に並べる（同じ中では 武器 → スキル → アクセサリ の順のまま）
-        var list = new List<(bool owned, System.Func<GameObject> make, Object item)>();
-        foreach (WeaponData w in weapons)
-        {
-            WeaponData d = w;
-            list.Add((ItemTips.IsOwned(d), () =>
-            {
-                bool known = EncyclopediaDatabase.IsKnown(EncyclopediaDatabase.GetWeapon(d));
-                GameObject card = CreateDropCard(known ? d.weaponName : "？", known ? d.iconSprite : null, (int)d.rarity, "武器", known);
-                AddTip(card, () => ItemTips.Weapon(d, known));   // ★ 長押しで中身
-                return card;
-            }, d));
-        }
-        foreach (SkillData sk in skills)
-        {
-            SkillData d = sk;
-            list.Add((ItemTips.IsOwned(d), () =>
-            {
-                bool known = EncyclopediaDatabase.IsKnown(EncyclopediaDatabase.GetSkill(d));
-                GameObject card = CreateDropCard(known ? d.skillName : "？", known ? d.iconSprite : null, d.rarity, "スキル", known);
-                AddTip(card, () => ItemTips.Skill(d, known));
-                return card;
-            }, d));
-        }
-        foreach (AccessoryData ac in accessories)
-        {
-            AccessoryData d = ac;
-            bool known = ItemTips.IsOwned(d);   // アクセサリは図鑑が無いので、持っていれば見せる
-            list.Add((known, () =>
-            {
-                GameObject card = CreateDropCard(known ? d.accessoryName : "？", known ? d.iconSprite : null, d.rarity, "アクセサリ", known);
-                AddTip(card, () => ItemTips.Accessory(d, known));
-                return card;
-            }, d));
-        }
-
-        ownedCount = 0;
-        for (int pass = 0; pass < 2; pass++)
-            foreach (var x in list)
-            {
-                if (x.owned != (pass == 1)) continue;
-                GameObject card = x.make();
-                if (x.owned) { ownedCount++; AddOwnedMark(card); }   // ★ 2026-11-01 持っている物に印
-                else if (contractLayout) NewItemMark.Attach(card);    // ★ 2026-11-22 持っていない物：金の光ときらめき
-                if (pity.TryGetValue(x.item, out float bonus)) AddPityMark(card, bonus);
-                spawned.Add(card);
-            }
-        return list.Count;
-    }
-
-    // ★ 2026-11-22 奪い損ねて上がっている確率（+2% ずつ、最大 +30%）を、札の左下に小さく
-    static void AddPityMark(GameObject card, float bonus)
-    {
-        if (card == null || bonus <= 0f) return;
-        Image pill = UITheme.NewPill(card.transform, $"+{Mathf.RoundToInt(bonus * 100f)}%", new Color(UITheme.FillSunken.r, UITheme.FillSunken.g, UITheme.FillSunken.b, 0.94f), UITheme.Gold, 20f);
-        foreach (Graphic g in pill.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
-        TextMeshProUGUI t = pill.GetComponentInChildren<TextMeshProUGUI>();
-        if (t != null) t.fontStyle = FontStyles.Bold;
-        RectTransform p = pill.rectTransform;
-        p.anchorMin = p.anchorMax = new Vector2(0f, 1f);
-        p.pivot = new Vector2(0f, 1f);
-        p.anchoredPosition = new Vector2(-2f, 4f);
-        p.sizeDelta = new Vector2(70f, 30f);
-        pill.transform.SetAsLastSibling();
-    }
-
-    // ★ 2026-11-01 持っている物の印（カードの右上の緑の札。カードも少し暗くする）
-    static void AddOwnedMark(GameObject card)
-    {
-        if (card == null) return;
-        RectTransform rt = (RectTransform)card.transform;
-        Transform frame = rt.Find("Frame");   // 持っている物は札を少し沈める（持っていない物を目立たせる）
-        if (frame != null) { CanvasGroup cg = frame.gameObject.AddComponent<CanvasGroup>(); cg.alpha = 0.55f; }
-        Image pill = UITheme.NewPill(rt, "所持", UITheme.Good, UITheme.DarkText, 18f);
-        pill.raycastTarget = false;
-        foreach (UnityEngine.UI.Graphic g in pill.GetComponentsInChildren<UnityEngine.UI.Graphic>()) g.raycastTarget = false;
-        RectTransform p = pill.rectTransform;
-        p.anchorMin = p.anchorMax = new Vector2(1f, 1f);
-        p.pivot = new Vector2(1f, 1f);
-        p.anchoredPosition = new Vector2(-2f, -2f);
-        p.sizeDelta = new Vector2(62f, 30f);
-        pill.transform.SetAsLastSibling();
-    }
-
-    // ─── 敵カード ───
-    GameObject CreateEnemyCard(EncyclopediaDatabase.EnemyEntry entry, int count)
-    {
-        bool known = EncyclopediaDatabase.IsKnown(entry);
-        if (UIArt.Get("Enemy/enemy_c") != null) return EnemyRecordCard.Create(enemyGrid, entry, known, $"×{count}");
-
-        Image card = UITheme.NewPanel(enemyGrid,
-            known ? UITheme.PanelRaised : UITheme.PanelSunken, "EnemyCard");
-        // ★ 書類の小さな枠（2026-10-23）
-        Sprite slot = UIArt.Get("Docs/contract_slot");
-        if (slot != null) { card.sprite = slot; card.type = Image.Type.Sliced; card.pixelsPerUnitMultiplier = 0.3f; card.color = known ? Color.white : new Color(0.55f, 0.48f, 0.4f); }
-
-        Image icon = UITheme.NewPanel(card.rectTransform, Color.white, "Icon");
-        icon.sprite = known ? entry.icon : null;
-        // ★ 物語仕様の敵は、戦闘中と同じ紫の濃淡で正体の色を隠す（崩壊後は図鑑Lvで色が戻る）
-        StoryIcon.Apply(icon, StoryText.GetMonsterTone(entry.profile, EncyclopediaDatabase.GetKills(entry)));
-        icon.type = Image.Type.Simple;
-        icon.preserveAspect = true;
-        icon.enabled = known && entry.icon != null;
-        RectTransform iconRect = icon.rectTransform;
-        iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 0.5f);
-        iconRect.pivot = new Vector2(0f, 0.5f);
-        iconRect.anchoredPosition = new Vector2(8f, 0f);
-        iconRect.sizeDelta = new Vector2(66f, 66f);
-
-        if (!known || entry.icon == null)
-        {
-            TextMeshProUGUI mark = UITheme.NewText(card.rectTransform, "？", 40f,
-                UITheme.Line, TextAlignmentOptions.Center, "Mark");
-            RectTransform markRect = mark.rectTransform;
-            markRect.anchorMin = markRect.anchorMax = new Vector2(0f, 0.5f);
-            markRect.pivot = new Vector2(0f, 0.5f);
-            markRect.anchoredPosition = new Vector2(8f, 0f);
-            markRect.sizeDelta = new Vector2(66f, 66f);
-        }
-
-        TextMeshProUGUI name = UITheme.NewText(card.rectTransform,
-            known ? entry.displayName : "？", 26f,
-            known ? UITheme.Text : UITheme.SubText,
-            TextAlignmentOptions.Left, "Name");
-        name.textWrappingMode = TextWrappingModes.NoWrap;
-        name.overflowMode = TextOverflowModes.Ellipsis;
-        name.enableAutoSizing = true; name.fontSizeMin = 17f; name.fontSizeMax = 26f;
-        RectTransform nameRect = name.rectTransform;
-        nameRect.anchorMin = new Vector2(0f, 0.46f);
-        nameRect.anchorMax = new Vector2(1f, 1f);
-        nameRect.offsetMin = new Vector2(80f, 0f);
-        nameRect.offsetMax = new Vector2(-8f, -10f);
-
-        TextMeshProUGUI countText = UITheme.NewText(card.rectTransform,
-            $"×{count}", 26f, new Color(0.55f, 0.3f, 0.05f), TextAlignmentOptions.Left, "Count");
-        RectTransform countRect = countText.rectTransform;
-        countRect.anchorMin = new Vector2(0f, 0f);
-        countRect.anchorMax = new Vector2(1f, 0.46f);
-        countRect.offsetMin = new Vector2(82f, 8f);
-        countRect.offsetMax = new Vector2(-8f, 0f);
-
-        // ボスは分かるようにする
-        if (entry.isBoss)
-        {
-            Image pill = UITheme.NewPill(card.rectTransform, "ボス",
-                new Color(0.8f, 0.2f, 0.25f), Color.white, 17f);
-            RectTransform pillRect = pill.rectTransform;
-            pillRect.anchorMin = pillRect.anchorMax = new Vector2(1f, 1f);
-            pillRect.pivot = new Vector2(1f, 1f);
-            pillRect.anchoredPosition = new Vector2(-6f, -6f);
-            pillRect.sizeDelta = new Vector2(58f, 26f);
-        }
-
-        return card.gameObject;
-    }
-
-    // ─── ドロップ品カード ───
-    GameObject CreateDropCard(string name, Sprite icon, int rarity,
-        string typeLabel, bool known)
-    {
-        if (RarityFrames.Frame(0) != null) return SkillFrameCard.Create(dropGrid, icon, name, rarity, known, typeLabel);   // ★ 戦闘中のスキルカードと同じ見た目（2026-10-23）
-        Color accent = known
-            ? ItemCardView.RarityColor(rarity) : UITheme.Line;
-
-        Image card = UITheme.NewPanel(dropGrid,
-            known ? UITheme.PanelRaised : new Color(0.14f, 0.13f, 0.18f), "DropCard");
-        Sprite slot = UIArt.Get("Docs/contract_slot");
-        if (slot != null) { card.sprite = slot; card.type = Image.Type.Sliced; card.pixelsPerUnitMultiplier = 0.3f; card.color = known ? Color.white : new Color(0.55f, 0.48f, 0.4f); }
-
-        Image strip = UITheme.NewPanel(card.rectTransform, accent, "Strip");
-        UITheme.PlaceTopStretch(strip.rectTransform, 0f, 0f, 8f);
-
-        Image iconImage = UITheme.NewPanel(card.rectTransform, Color.white, "Icon");
-        iconImage.sprite = icon;
-        iconImage.type = Image.Type.Simple;
-        iconImage.preserveAspect = true;
-        iconImage.enabled = icon != null;
-        RectTransform iconRect = iconImage.rectTransform;
-        iconRect.anchorMin = new Vector2(0.14f, 0.36f);
-        iconRect.anchorMax = new Vector2(0.86f, 0.88f);
-        iconRect.offsetMin = iconRect.offsetMax = Vector2.zero;
-
-        if (icon == null)
-        {
-            TextMeshProUGUI mark = UITheme.NewText(card.rectTransform, "？", 44f,
-                UITheme.Line, TextAlignmentOptions.Center, "Mark");
-            RectTransform markRect = mark.rectTransform;
-            markRect.anchorMin = new Vector2(0f, 0.36f);
-            markRect.anchorMax = new Vector2(1f, 0.88f);
-            markRect.offsetMin = markRect.offsetMax = Vector2.zero;
-        }
-
-        TextMeshProUGUI nameText = UITheme.NewText(card.rectTransform, name, 22f,
-            known ? UITheme.Text : UITheme.SubText,
-            TextAlignmentOptions.Center, "Name");
-        nameText.textWrappingMode = TextWrappingModes.NoWrap;
-        nameText.overflowMode = TextOverflowModes.Ellipsis;
-        RectTransform nameRect = nameText.rectTransform;
-        nameRect.anchorMin = new Vector2(0f, 0.16f);
-        nameRect.anchorMax = new Vector2(1f, 0.36f);
-        nameRect.offsetMin = new Vector2(4f, 0f);
-        nameRect.offsetMax = new Vector2(-4f, 0f);
-
-        Image typePill = UITheme.NewPill(card.rectTransform, typeLabel,
-            known ? accent : UITheme.Line,
-            known ? UITheme.DarkText : UITheme.Text, 16f);
-        RectTransform typeRect = typePill.rectTransform;
-        typeRect.anchorMin = new Vector2(0.18f, 0.03f);
-        typeRect.anchorMax = new Vector2(0.82f, 0.15f);
-        typeRect.offsetMin = typeRect.offsetMax = Vector2.zero;
-
-        return card.gameObject;
-    }
-
-    GameObject CreateEmptyNote(RectTransform grid, string message)
-    {
-        TextMeshProUGUI note = UITheme.NewText(grid, message, 21f,
-            UITheme.SubText, TextAlignmentOptions.Center, "Note");
-        return note.gameObject;
     }
 }
