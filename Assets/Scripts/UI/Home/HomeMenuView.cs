@@ -80,9 +80,8 @@ public class HomeMenuView : MonoBehaviour
         root = HomeKit.Rect(transform, "HomeMenu");
         HomeKit.Fill(root);
 
-        // ⓪ 後ろに今の章の地図（案 B。2026-11-28）。押すと地図の画面
-        backdrop = HomeMapBackdrop.Create(root, 0f, ShelfY + 40f, OpenMap);   // 下のぼかしが棚の上で夜空に溶ける
-        HomeKit.Fill((RectTransform)backdrop.transform, 0f, 0f, 0f, LowerTop - 40f);
+        // ⓪ 後ろに魔法陣の祭壇と次のボスの影（2026-11-29。試しの 2 回目。地図は目立ちすぎたのでやめた）。押すと地図の画面
+        backdrop = HomeAltarBackdrop.Create(root, LowerTop + 8f, OpenMap);
 
         // ① 魔王と、周りを回る今の武器（枠なし。星空の上に軌道の点）
         RectTransform hero = HomeKit.Rect(root, "Orbit");
@@ -91,11 +90,7 @@ public class HomeMenuView : MonoBehaviour
         hero.anchorMin = new Vector2(0.5f, 0f); hero.anchorMax = new Vector2(0.5f, 1f);
         hero.pivot = new Vector2(0.5f, 0.5f);
         hero.offsetMin = new Vector2(-540f, LowerTop + 8f); hero.offsetMax = new Vector2(540f, 0f);
-        RectTransform rings = HomeKit.Rect(hero, "Rings");
-        HomeKit.Fill(rings);
-        DotRing(rings, 420f, SkillFx.A(UITheme.Line, 0.9f));
-        DotRing(rings, 310f, SkillFx.A(UITheme.Line, 0.75f));
-        DotRing(rings, 200f, SkillFx.A(UITheme.Line, 0.6f));
+        // 軌道の点の輪は、後ろの魔法陣の輪が代わりになる（2026-11-29）
         RectTransform window = HomeKit.Rect(hero, "Window");
         HomeKit.Fill(window, 24f, 4f, 24f, 4f);
         WeaponPreview preview = WeaponPreview.Attach(window, 0f);
@@ -147,7 +142,7 @@ public class HomeMenuView : MonoBehaviour
     }
 
     // ━━━ 戦果の棚 ━━━
-    HomeMapBackdrop backdrop;
+    HomeAltarBackdrop backdrop;
     ContinentData atContinent;
     StageData focusStage;
     RectTransform lootIcons;
@@ -260,21 +255,6 @@ public class HomeMenuView : MonoBehaviour
                 pr.anchorMin = new Vector2(i / (float)count, 0f); pr.anchorMax = new Vector2((i + 1) / (float)count, 1f);
                 pr.offsetMin = new Vector2(1f, 0f); pr.offsetMax = new Vector2(-1f, 0f);
             }
-        }
-    }
-
-    // 軌道の輪：小さな四角の点を円に並べる（線の絵を伸ばすとぼけるので、点で描く）
-    static void DotRing(RectTransform parent, float radius, Color color)
-    {
-        int count = Mathf.RoundToInt(2f * Mathf.PI * radius / 30f);
-        for (int i = 0; i < count; i++)
-        {
-            float a = i * Mathf.PI * 2f / count;
-            Image dot = HomeKit.Box(parent, color, "Dot");
-            RectTransform rt = dot.rectTransform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(6f, 6f);
-            rt.anchoredPosition = new Vector2(Mathf.Round(Mathf.Cos(a) * radius), Mathf.Round(Mathf.Sin(a) * radius));
         }
     }
 
