@@ -245,16 +245,16 @@ public static class HomeKinds
                     UniqueEffectType pm = Engravings.PredictMain(w);
                     string pn = Engravings.Name(pm, w.weaponData);
                     Color pc = GemColor(pm); pc.a = 0.35f;
-                    list.Add(new Badge(pn.Length > 0 ? pn.Substring(0, 1) : "？", pc, $"メイン（突破{Engravings.OpenLevel(w.weaponData.rarity, i) - 1}で開く）：{pn}が付く", PixIcons.Gem(pm), pn));
+                    list.Add(new Badge(pn.Length > 0 ? pn.Substring(0, 1) : "？", pc, $"メイン（突破{Engravings.OpenLevel(w.weaponData.rarity, i) - 1}で開く）：{pn}が付く", UIArt.GemOf(pm), pn));
                 }
                 continue;
             }
             UniqueEffect e = Engravings.EffectiveAt(w, i);
-            if (e == null) list.Add(new Badge("", new Color(0f, 0f, 0f, 0.12f), $"{Engravings.SlotName(i)}の枠：空き", PixIcons.GemEmpty, ""));
+            if (e == null) list.Add(new Badge("", new Color(0f, 0f, 0f, 0.12f), $"{Engravings.SlotName(i)}の枠：空き", UIArt.GemEmpty, ""));
             else
             {
                 string n = Engravings.Name(e.effectType, w.weaponData);
-                list.Add(new Badge(n.Length > 0 ? n.Substring(0, 1) : "？", GemColor(e.effectType), $"{Engravings.SlotName(i)}：" + Engravings.Label(e, w.weaponData), PixIcons.Gem(e.effectType), n));
+                list.Add(new Badge(n.Length > 0 ? n.Substring(0, 1) : "？", GemColor(e.effectType), $"{Engravings.SlotName(i)}：" + Engravings.Label(e, w.weaponData), UIArt.GemOf(e.effectType), n));
             }
         }
         return list.ToArray();

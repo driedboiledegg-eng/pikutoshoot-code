@@ -6,7 +6,7 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ UI の絵の入口（2026-11-26 作り直し。docs/UI_REBUILD.md §2）
 //
-//   絵のファイル（Assets/Resources/UI/…）はもう読まない。古い呼び方（"Icons/icon_gold" など）は
+//   絵のファイル（Assets/Resources/UI/…）はもう読まない（2026-11-29 から、刻印の玉・紋・状態の印・波の旗だけは前の絵を読む）。古い呼び方（"Icons/icon_gold" など）は
 //   そのまま使えて、コードで描いた絵（PixIcons）が返る。対応する絵が無い名前は null
 //   （呼ぶ側は「絵が無い時」の作りで動く。紙・木の枠・判子などはここで無くなった）。
 //
@@ -41,6 +41,12 @@ public static class UIArt
     {
         if (string.IsNullOrEmpty(path)) return null;
         if (icons.TryGetValue(path, out string name)) return PixIcons.Get(name);
+        // ★ 2026-11-29 刻印の玉・紋・状態の印・波の旗は前の絵の方が分かりやすい（開発者）。前の絵があればそれを使う
+        if (path.StartsWith("Gems/") || path.StartsWith("Seals/") || path.StartsWith("Status/") || path == "HUD/wave_banner")
+        {
+            Sprite kept = Kept(path);
+            if (kept != null) return kept;
+        }
         if (path.StartsWith("Gems/")) return Gem(path.Substring(5));
         if (path.StartsWith("Seals/seal_")) return Seal(path.Substring(11));
         if (path.StartsWith("Target/")) return PixIcons.Get("target");
@@ -57,6 +63,26 @@ public static class UIArt
         }
         return null;
     }
+
+    // 残してある前の絵（Assets/Resources/UI/…）。無ければ null
+    static readonly Dictionary<string, Sprite> kept = new Dictionary<string, Sprite>();
+    static Sprite Kept(string path)
+    {
+        if (kept.TryGetValue(path, out Sprite s)) return s;
+        s = Resources.Load<Sprite>("UI/" + path);
+        kept[path] = s;
+        return s;
+    }
+
+    // 刻印の玉（前の絵。無ければコードの絵）
+    public static Sprite GemOf(UniqueEffectType t)
+    {
+        string n = ItemCardView.GemFor(t);
+        Sprite s = n.Length > 0 ? Kept("Gems/" + n) : null;
+        return s != null ? s : PixIcons.Gem(t);
+    }
+    public static Sprite GemEmpty { get { Sprite s = Kept("Gems/gem_empty"); return s != null ? s : PixIcons.GemEmpty; } }
+    public static Sprite GemLocked { get { Sprite s = Kept("Gems/gem_locked"); return s != null ? s : PixIcons.GemLocked; } }
 
     static Sprite Gem(string name)
     {

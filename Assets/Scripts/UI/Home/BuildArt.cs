@@ -12,5 +12,5 @@ public static class BuildArt
     public static bool Apply(Image img, string name, float ppuMul = 1f, Vector4? border = null, bool sliced = true) => false;
     public static bool SwapButton(Button b, string normal, string pressed) => false;
     // 刻印の玉：空の枠だけコードの絵を返す（中身のある玉は HomeKinds.Badge.icon で渡す）
-    public static Sprite Gem(Color c, bool empty) => empty ? PixIcons.GemEmpty : null;
+    public static Sprite Gem(Color c, bool empty) => empty ? UIArt.GemEmpty : null;
 }

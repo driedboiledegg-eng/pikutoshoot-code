@@ -489,12 +489,12 @@ public class ItemCardView : MonoBehaviour
             g.gameObject.SetActive(on);
             if (!on) continue;
             string gem = info.gems[j];
-            if (gem == null) { g.sprite = PixIcons.GemLocked; g.color = new Color(1f, 1f, 1f, 0.55f); }   // まだ開いていない穴
-            else if (gem.Length == 0) { g.sprite = PixIcons.GemEmpty; g.color = UITheme.Dim; }              // 空の穴
+            if (gem == null) { g.sprite = UIArt.GemLocked; g.color = new Color(1f, 1f, 1f, 0.55f); }   // まだ開いていない穴
+            else if (gem.Length == 0) { g.sprite = UIArt.GemEmpty; g.color = UITheme.Dim; }              // 空の穴
             else
             {
                 Sprite s = UIArt.Get("Gems/" + gem);
-                g.sprite = s != null ? s : PixIcons.GemEmpty;
+                g.sprite = s != null ? s : UIArt.GemEmpty;
                 g.color = s != null ? Color.white : UITheme.Dim;
             }
             RectTransform gr = g.rectTransform;

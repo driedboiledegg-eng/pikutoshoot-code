@@ -222,7 +222,7 @@ public class HomeRow : MonoBehaviour
             float gs = 34f;
             foreach (HomeKinds.Badge g in i.gems)
             {
-                // ★ 2026-11-26 玉はコードで描いた絵（PixIcons.Gem）。形＝枠の種類、色＝系統、模様＝刻印ごと
+                // ★ 2026-11-29 玉は前の絵（UIArt.GemOf。無ければコードの絵）
                 bool empty = string.IsNullOrEmpty(g.ch);
                 Sprite gem = g.icon != null ? g.icon : BuildArt.Gem(g.color, empty);
                 Image dot;
