@@ -6,7 +6,7 @@ using UnityEngine.UI;
 // ★ ホームの後ろ：魔法陣の祭壇と、次のボスの影（2026-11-29。試しの 2 回目。地図の案 B の代わり）
 //   手前：魔王の周りに章の色の魔法陣（3 層がそれぞれ回る）。外側に章のステージの印（倒した＝金、ボス＝赤）。
 //   奥：章の中で次に戦うボスの絵を真っ黒な影にして大きく浮かべる。縁だけ赤く光り、ゆっくり息をする。
-//   押すと地図の画面。0 章の案内の間は魔法陣だけ。
+//   押しても何も起きない（2026-11-29 押すと地図はうるさいのでやめた）。0 章の案内の間は魔法陣だけ。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class HomeAltarBackdrop : MonoBehaviour
 {
@@ -26,7 +26,7 @@ public class HomeAltarBackdrop : MonoBehaviour
     Color tint = Color.white;
 
     // 魔王の窓（Orbit）と同じ場所に置く。parent の一番後ろ
-    public static HomeAltarBackdrop Create(RectTransform parent, float bottom, System.Action onTap)
+    public static HomeAltarBackdrop Create(RectTransform parent, float bottom)
     {
         RectTransform rt = HomeKit.Rect(parent, "AltarBackdrop");
         rt.anchorMin = new Vector2(0.5f, 0f); rt.anchorMax = new Vector2(0.5f, 1f);
@@ -69,12 +69,6 @@ public class HomeAltarBackdrop : MonoBehaviour
         b.marks = HomeKit.Rect(b.circle, "Marks");
         HomeKit.Fill(b.marks);
 
-        // 押すと地図
-        Image hit = rt.gameObject.AddComponent<Image>();
-        hit.color = new Color(0f, 0f, 0f, 0f);
-        Button btn = rt.gameObject.AddComponent<Button>();
-        btn.transition = Selectable.Transition.None;
-        btn.onClick.AddListener(() => onTap?.Invoke());
         return b;
     }
 

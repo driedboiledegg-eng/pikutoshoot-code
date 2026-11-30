@@ -165,6 +165,17 @@ public class StageSelectManager : MonoBehaviour
         return latest;
     }
 
+    // 右上の「世界」ボタン（案内が指す。ボタンはこの部品の子ではなく、地図の親の下にある）
+    public RectTransform WorldMapButtonRect
+    {
+        get
+        {
+            Transform t = continentMapImage != null && continentMapImage.transform.parent != null
+                ? continentMapImage.transform.parent.Find("WorldMapButton") : null;
+            return t != null && t.gameObject.activeInHierarchy ? (RectTransform)t : null;
+        }
+    }
+
     // ステージ選択画面に「世界地図」ボタンを付ける。大陸名のタップでも開ける
     void EnsureWorldMapButton()
     {

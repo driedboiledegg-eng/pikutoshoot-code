@@ -80,8 +80,8 @@ public class HomeMenuView : MonoBehaviour
         root = HomeKit.Rect(transform, "HomeMenu");
         HomeKit.Fill(root);
 
-        // ⓪ 後ろに魔法陣の祭壇と次のボスの影（2026-11-29。試しの 2 回目。地図は目立ちすぎたのでやめた）。押すと地図の画面
-        backdrop = HomeAltarBackdrop.Create(root, LowerTop + 8f, OpenMap);
+        // ⓪ 後ろに魔法陣の祭壇と次のボスの影（2026-11-29。試しの 2 回目。地図は目立ちすぎたのでやめた）。押しても何も起きない
+        backdrop = HomeAltarBackdrop.Create(root, LowerTop + 8f);
 
         // ① 魔王と、周りを回る今の武器（枠なし。星空の上に軌道の点）
         RectTransform hero = HomeKit.Rect(root, "Orbit");

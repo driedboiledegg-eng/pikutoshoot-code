@@ -109,15 +109,17 @@ public class FeatureGuide : MonoBehaviour
         Destroy(gameObject);
     }
 
-    // ━━━ 世界地図（1章12ステージの後）：ステージの札 → 世界地図 → 次の大陸 ━━━
+    // ━━━ 世界（1章12ステージの後）：ホームの「マップ」 → 右上の「世界」 → 次の章 → 「この章へ」 ━━━
+    //   2026-11-29 新しいホームに合わせた：前は「出発」を指していたが、出発は次のステージの詳細へ直行して
+    //   「世界」のボタンが隠れるので、横の「マップ」（縦の道を開く）を指す
     IEnumerator WorldMapGuide()
     {
         StoryUI.Notice("新たな大陸へ");
         HomeSceneManager home = HomeSceneManager.Instance;
         if (home.CurrentTab != HomeTab.Expedition) home.SwitchTab(HomeTab.Expedition);
         yield return null;
-        if (!HomeUI.StagesOpen && HomeUI.StageButton != null)
-            yield return HomeTutorial.GuideOn(HintTap, () => HomeUI.StageButton != null ? (RectTransform)HomeUI.StageButton.transform : null, () => HomeUI.StagesOpen);
+        if (!HomeUI.StagesOpen && HomeUI.MapOpenButton != null)
+            yield return HomeTutorial.GuideOn(HintTap, () => HomeUI.MapOpenButton != null && HomeUI.MapOpenButton.gameObject.activeInHierarchy ? (RectTransform)HomeUI.MapOpenButton.transform : null, () => HomeUI.StagesOpen);
         if (!HomeUI.StagesOpen) yield break;
         yield return new WaitForSecondsRealtime(0.4f);
 
@@ -136,11 +138,14 @@ public class FeatureGuide : MonoBehaviour
             yield return HomeTutorial.GuideOn(HintTap, () => view != null ? view.DecideButton : null, () => view == null);
     }
 
+    // 2026-11-29 ボタンは StageSelectManager の子ではない（地図の親の下）ので、子を探すと見つからず、案内が止まっていた
     static RectTransform WorldMapButton()
     {
         foreach (StageSelectManager m in FindObjectsOfType<StageSelectManager>())
-            foreach (RectTransform r in m.GetComponentsInChildren<RectTransform>())
-                if (r.name == "WorldMapButton" && r.gameObject.activeInHierarchy) return r;
+        {
+            RectTransform r = m.WorldMapButtonRect;
+            if (r != null) return r;
+        }
         return null;
     }
 

@@ -15,6 +15,7 @@ public static class HomeUI
     public static Button DepartButton => View?.MapButton;
     public static Button ChangeEquipButton => View?.EquipButton;
     public static Button StageButton => View?.MapButton;
+    public static Button MapOpenButton => View?.OpenMapButton;   // 横の「マップ」（ステージ選択の縦の道を開く。世界の案内が使う）
 
     // 前の下の帯のタブの名前で、今の入口のボタンを返す（案内用）
     //   強化は装備の画面の中（「鍛える」）。装備の画面が開いていなければ、まず装備のボタン
