@@ -14,7 +14,7 @@ using System.Collections.Generic;
 // 【一覧】発見 n/total、「並び・絞り込み」（1 つの紙。名前検索もこの中）、マス（NEW の印・未発見は ？）
 // 【詳細】関連する敵・武器・スキル・ステージへのリンク（押すとそのページへ）。「戻る」で直前のページへ
 //   敵：脅威・撃破数・Lv と細いゲージ・技・落とす物と率・出現ステージ・「記録 n/total」
-// 【記録】統計／物語（章ごとの題。見ていない物は ？？？）
+// 【記録】実績（章ごとに メインの実績の札・受け取る）／統計／物語（章ごとの題。見ていない物は ？？？）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class EncyclopediaUI : MonoBehaviour
 {
@@ -59,7 +59,7 @@ public class EncyclopediaUI : MonoBehaviour
     GameObject recordView;
     RectTransform recordSegRow, recordContent;
     ScrollRect recordScroll;
-    int recordPage;             // 0:統計 1:物語
+    int recordPage;             // 0:実績 1:統計 2:物語（2026-11-30 実績を足した）
     RectTransform listContent;
     ScrollRect listScroll;
     TextMeshProUGUI countText;
@@ -880,7 +880,7 @@ public class EncyclopediaUI : MonoBehaviour
     void BuildRecord()
     {
         HomeKit.Clear(recordSegRow);
-        Button[] segs = HomeKit.Segments(recordSegRow, new[] { "統計", "物語" }, recordPage,
+        Button[] segs = HomeKit.Segments(recordSegRow, new[] { "実績", "統計", "物語" }, recordPage,
             i => { recordPage = i; BuildRecord(); }, 64f, 30f);
         HomeKit.Fill((RectTransform)segs[0].transform.parent);
         EquipSheets.Protect(recordSegRow);
@@ -891,13 +891,108 @@ public class EncyclopediaUI : MonoBehaviour
         detailContent = recordContent;
         try
         {
-            if (recordPage == 0) BuildStats();
+            if (recordPage == 0) BuildAchievements();
+            else if (recordPage == 1) BuildStats();
             else BuildStories();
         }
         finally { detailContent = keep; }
 
         Canvas.ForceUpdateCanvases();
         recordScroll.verticalNormalizedPosition = 1f;
+    }
+
+    // ━━━ 実績（2026-11-30。docs/ACHIEVEMENT_PLAN.md §4）：着いた章ごとに、見出し（n/m）とメインの実績の札 ━━━
+    //   札：印・名前・ごほうびの印と数・右に「受け取る」（満たしている）／金の印（受け取った）／暗い（まだ）
+    //   まだ会っていないボスの名前は「？？？」
+    void BuildAchievements()
+    {
+        int reached = StoryProgress.ReachedChapter;
+        var byChapter = new SortedDictionary<int, List<Achievements.Def>>();
+        foreach (Achievements.Def d in Achievements.All)
+        {
+            if (d.chapter > reached) continue;
+            if (!byChapter.TryGetValue(d.chapter, out var list)) byChapter[d.chapter] = list = new List<Achievements.Def>();
+            list.Add(d);
+        }
+        foreach (var kv in byChapter)
+        {
+            int got = 0;
+            foreach (Achievements.Def d in kv.Value) if (Achievements.IsClaimed(d)) got++;
+            ContinentData c = kv.Value[0].continent;
+            AddSectionTitle($"{kv.Key}章　{(c != null ? c.continentName : "")}　{got}/{kv.Value.Count}");
+            foreach (Achievements.Def d in kv.Value) AddAchievementRow(d);
+        }
+    }
+
+    void AddAchievementRow(Achievements.Def d)
+    {
+        bool claimed = Achievements.IsClaimed(d);
+        bool met = claimed || Achievements.IsMet(d);
+        bool known = met || d.kind == Achievements.Kind.Chapter;
+        if (!known)
+        {
+            EncyclopediaDatabase.EnemyEntry boss = StageInfo.BossOf(d.stage);
+            known = boss != null && EncyclopediaDatabase.IsKnown(boss);
+        }
+
+        Image row = CreateImage(detailContent, UITheme.PanelSunken, null);
+        Pix.Apply(row, Pix.Shape.Well, claimed ? UITheme.PanelSunken : met ? UITheme.Gold : UITheme.PanelSunken); PixFit.Add(row);
+        LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = le.preferredHeight = 132f;
+        RectTransform rr = row.rectTransform;
+
+        Image ic = HomeKit.Picture(rr, PixIcons.Get(d.kind == Achievements.Kind.Chapter ? "crown" : "trophy"), "Icon");
+        RectTransform ir = ic.rectTransform;
+        ir.anchorMin = ir.anchorMax = new Vector2(0f, 0.5f); ir.pivot = new Vector2(0f, 0.5f);
+        ir.anchoredPosition = new Vector2(24f, 0f); ir.sizeDelta = new Vector2(68f, 68f);
+        if (!met) ic.color = new Color(1f, 1f, 1f, 0.3f);
+
+        TextMeshProUGUI name = CreateText(rr, known ? Achievements.Title(d) : "？？？", 38f, met ? textColor : subTextColor, TextAlignmentOptions.TopLeft);
+        name.fontStyle = FontStyles.Bold;
+        Stretch(name.rectTransform, 108f, 62f, 230f, 12f);   // 左・下・右・上
+        name.enableAutoSizing = true; name.fontSizeMin = 24f; name.fontSizeMax = 38f;
+
+        // ごほうび：小さな印と数を横に
+        RectTransform gifts = HomeKit.HRow(rr, 48f, 18f, TextAnchor.MiddleLeft, 0, 0, "Gifts");
+        Stretch(gifts, 108f, 12f, 230f, 72f);
+        if (d.kind == Achievements.Kind.Chapter)
+        {
+            Gift(gifts, "heart", "+" + ChapterClearBonus.HpPerChapter, met);
+            Gift(gifts, "mana", "+" + ChapterClearBonus.MpPerChapter, met);
+            Gift(gifts, "magic", "+" + ChapterClearBonus.SkillCostPerChapter, met);
+            Gift(gifts, "power", "+" + Mathf.RoundToInt(ChapterClearBonus.AttackRatePerChapter * 100f) + "%", met);
+        }
+        if (d.weaponSlots > 0) Gift(gifts, "sword", "+" + d.weaponSlots, met);
+        if (d.medals > 0) Gift(gifts, "medal", "+" + d.medals, met);
+
+        if (claimed)
+        {
+            Image chk = HomeKit.Picture(rr, PixIcons.Get("check"), "Done");
+            RectTransform cr = chk.rectTransform;
+            cr.anchorMin = cr.anchorMax = new Vector2(1f, 0.5f); cr.pivot = new Vector2(1f, 0.5f);
+            cr.anchoredPosition = new Vector2(-40f, 0f); cr.sizeDelta = new Vector2(56f, 56f);
+            chk.color = UITheme.Gold;
+        }
+        else if (met)
+        {
+            Button take = HomeKit.Button(rr, "受け取る", HomeKit.Btn.Primary, () =>
+            {
+                AchievementClaimCard.Show(new List<Achievements.Def> { d }, () => { if (this != null) BuildRecord(); });
+            }, 30f, "Take");
+            RectTransform tr = (RectTransform)take.transform;
+            tr.anchorMin = tr.anchorMax = new Vector2(1f, 0.5f); tr.pivot = new Vector2(1f, 0.5f);
+            tr.anchoredPosition = new Vector2(-18f, 0f); tr.sizeDelta = new Vector2(196f, 80f);
+        }
+    }
+
+    void Gift(RectTransform row, string icon, string text, bool bright)
+    {
+        RectTransform g = HomeKit.HRow(row, 48f, 4f, TextAnchor.MiddleLeft, 0, 0, "Gift");
+        Image i = HomeKit.Picture(g, PixIcons.Get(icon), "Icon");
+        HomeKit.Size(i, 38f, 38f);
+        if (!bright) i.color = new Color(1f, 1f, 1f, 0.4f);
+        TextMeshProUGUI t = HomeKit.Text(g, text, 30f, bright ? UITheme.Good : subTextColor, TextAlignmentOptions.Left, "Num", true);
+        HomeKit.Size(t, t.preferredWidth + 2f, 48f);
     }
 
     void BuildStats()

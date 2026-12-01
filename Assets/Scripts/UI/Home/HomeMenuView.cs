@@ -432,12 +432,15 @@ public class HomeMenuView : MonoBehaviour
         codexGroup.alpha = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia) ? 1f : 0.4f;
 
         // 図鑑の印：NEW の数（数が変わった時だけ作り直す）
+        //   ★ 2026-11-30 受け取れる実績がある時は、数ではなく赤い点（記録のしおりで受け取る）
         int n = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia) ? Mathf.Min(EncyclopediaDatabase.NewCount(), 99) : 0;
+        if (HomeSceneManager.IsTabOpen(HomeTab.Achievement) && Achievements.Ready().Count > 0) n = -2;
         if (n != codexNew)
         {
             codexNew = n;
             if (codexMark != null) Destroy(codexMark);
-            codexMark = n > 0 ? EquipSheets.Mark(CodexButton.transform, n.ToString()) : null;
+            codexMark = n == -2 ? Mark(CodexButton.transform) : n > 0 ? EquipSheets.Mark(CodexButton.transform, n.ToString()) : null;
+            if (n == -2) codexMark.SetActive(true);   // Mark は隠して作るので
         }
     }
 

@@ -9,7 +9,7 @@ using UnityEngine;
 //                   前の決まり（初めて負けた時に開く）でもう開いていたセーブは、開いたまま（open_DeathShop の印が残っている）
 //     初めて負けた時：亡者の市は開かない・メダルも渡さない。武器の枠のレベルアップを案内する（FeatureGuide）。
 //                   強化がまだ開いていなければ、その時に開ける（2026-11-17）
-//     実績        ：1章12ステージ（獣のねぐら）をクリア
+//     実績（記録）：1章4ステージ（村の大門）をクリア（2026-11-30 早めた。最初の実績＝門番の討伐をその場で受け取るので）
 //     限界突破    ：1章12ステージ（獣のねぐら）をクリア（＝2章から。2026-11-09）。案内は、同じ物を初めて2つ持った時（FeatureGuide）
 //   名前：プレイヤーに見える文は「亡者の市」「亡者のメダル」。コードの中の名前（DeathShop・deathCoins）は変えない
 //   開いた印は StoryProgress のフラグ（open_〜）。開いた時の案内（FeatureGuide）を見た印は seen_open_〜。
@@ -30,6 +30,7 @@ public static class FeatureUnlock
             case Feature.Encyclopedia: return 0;
             case Feature.Strengthen: return 2;
             case Feature.Shop: return 3;
+            case Feature.Achievement: return 3;
             default: return 11;
         }
     }
