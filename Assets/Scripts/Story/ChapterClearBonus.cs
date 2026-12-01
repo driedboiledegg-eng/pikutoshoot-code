@@ -3,7 +3,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 章をクリアするごとの強化（2026-10-31。死神ショップとは別。docs/MASTER_PLAN.md「敵の強さの伸び方」）
 //   クリアした章（大陸のステージを全部クリア）1つごとに、最大HP・最大MP・スキルコストの上限・攻撃力が上がる。
-//   保存はせず、クリアした章の数から毎回計算する（以前の保存データでも、クリア済みの章の分が入る）
+//   保存はせず、受け取った「踏破」の実績の数から毎回計算する（2026-11-30。Achievements）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class ChapterClearBonus
 {
@@ -12,7 +12,8 @@ public static class ChapterClearBonus
     public const int SkillCostPerChapter = 4;
     public const float AttackRatePerChapter = 0.04f;   // 攻撃力 +4%（足し算。12章の前で +44%）
 
-    public static int Chapters => StoryProgress.ClearedChapters;
+    // ★ 2026-11-30 実績の「踏破」を受け取った数で数える（以前はクリアした章の数。自動で入っていた）。デバッグで章を決めている時は前のまま
+    public static int Chapters => StorySettings.Instance.debugOverride ? StoryProgress.ClearedChapters : Achievements.ClaimedChapters;
 
     public static int Hp => HpPerChapter * Chapters;
     public static int Mp => MpPerChapter * Chapters;

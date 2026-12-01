@@ -333,6 +333,7 @@ foreach (AccessoryInventoryItem item in
     if (!File.Exists(SavePath))
     {
         Debug.Log("セーブデータなし → 初期状態で開始");
+        Achievements.AfterLoad();   // ★ 2026-11-30 実績：読む物が無いので、ここで始めてよい
         return;
     }
 
@@ -342,6 +343,7 @@ foreach (AccessoryInventoryItem item in
     if (data == null)
     {
         Debug.Log("セーブデータ読み込み失敗");
+        Achievements.AfterLoad();
         return;
     }
 
@@ -444,6 +446,7 @@ public void ApplyLoadedCurrency()
     // ★ ストーリーの進行状況を復元する
     StoryProgress.Restore(loadedData.storyBroken, loadedData.storyTutorialDone,
         loadedData.storySeenBossDialogues, loadedData.storyFlags);
+    Achievements.AfterLoad();   // ★ 2026-11-30 実績（前のセーブは、満たしている物を受け取り済みにする）
 
     Debug.Log("ステージ進行状況を復元しました！ " +
               $"クリア{StageProgress.GetClearedNames().Count}件 / " +

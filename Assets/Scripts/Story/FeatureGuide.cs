@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -39,6 +40,15 @@ public class FeatureGuide : MonoBehaviour
         if (home == null || InventoryManager.Instance == null) { Destroy(gameObject); yield break; }
         FeatureUnlock.InitIfNeeded();
         StoryUI.Ensure();
+
+        // ★ 2026-11-30 実績の取り忘れ（結果の画面の途中でアプリを閉じた時など）：ここで受け取らせる
+        List<Achievements.Def> ready = Achievements.Ready();
+        if (ready.Count > 0)
+        {
+            bool claimed = false;
+            AchievementClaimCard.Show(ready, () => claimed = true);
+            while (!claimed && AchievementClaimCard.IsOpen) yield return null;
+        }
 
         yield return ChapterEnd();
 

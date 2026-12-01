@@ -358,12 +358,8 @@ public class ResultManager : MonoBehaviour
         // ★ StageData（アセット）には書き込まず、StageProgressに記録する
         bool firstClear = !StageProgress.IsCleared(currentStage);   // ★ 判子の演出は初めてクリアした時だけ（2026-10-25）
         firstClearNow = firstClear;
-        int chaptersBefore = StoryProgress.ClearedChapters;
         StageProgress.MarkCleared(currentStage);
-        // ★ 2026-11-15 章をクリアした時：結果の画面に上乗せを見せる（以前はホームの説明カード。強化そのものは ChapterClearBonus）
-        int chaptersNow = StoryProgress.ClearedChapters;
-        if (firstClear && chaptersNow > chaptersBefore && !StorySettings.Instance.debugOverride)
-            ChapterBonusReveal.Show(chaptersNow, chaptersNow - chaptersBefore, 0.8f);   // ★ 2026-11-22 1 つずつ足される演出（以前は 1 行の知らせ）
+        // ★ 2026-11-30 章クリアの強化は、実績の「踏破」を受け取った時に入る（結果の画面の上の札。ShowResult → AchievementClaimCard）
 
         // ★ 0章のステージをクリア（最後のステージなら0章を終えた）
         if (Chapter0.Contains(currentStage)) Chapter0.OnStageCleared(currentStage);
@@ -434,6 +430,8 @@ public class ResultManager : MonoBehaviour
     }
 
     // リザルト画面を表示する
+    bool claimsShown;
+
     void ShowResult()
     {
         // ★ クリアのファンファーレはクリア演出（ClearSequence）で鳴らすので、
@@ -473,6 +471,14 @@ public class ResultManager : MonoBehaviour
         {
             view.Apply(BuildSummary(), dropCardList.Count);
             PlaceHeroCard(view.HeroCardSlot);
+        }
+
+        // ★ 2026-11-30 実績：満たした物を「受け取る」の札で出す（ボス・踏破。後ろは押せない）
+        if (isCleared && !claimsShown && !StorySettings.Instance.debugOverride)
+        {
+            claimsShown = true;
+            List<Achievements.Def> ready = Achievements.Ready();
+            if (ready.Count > 0) AchievementClaimCard.Show(ready, null, 0.6f);
         }
 
         // タイトルテキスト
