@@ -74,6 +74,7 @@ public class AchievementClaimCard : MonoBehaviour
             rows.Add(("magic", "スキルコスト", "+" + ChapterClearBonus.SkillCostPerChapter, UITheme.Shard));
             rows.Add(("power", "攻撃力", "+" + Mathf.RoundToInt(ChapterClearBonus.AttackRatePerChapter * 100f) + "%", HomeKit.Atk));
         }
+        if (d.kind == Achievements.Kind.Unique) rows.Add(("book", "物語", "+1", UITheme.Gold));   // ★ 2026-12-01 サブストーリー 1 話
         if (d.weaponSlots > 0) rows.Add(("sword", "武器の枠", "+" + d.weaponSlots, UITheme.Gold));
         if (d.medals > 0) rows.Add(("medal", "メダル", "+" + d.medals, UITheme.DeathCoin));
 
@@ -89,7 +90,7 @@ public class AchievementClaimCard : MonoBehaviour
 
         RectTransform titleRow = HomeKit.Rect(card, "TitleRow");
         HomeKit.Top(titleRow, y, 84f, 40f, 40f);
-        Image trophy = HomeKit.Picture(titleRow, PixIcons.Get(d.kind == Achievements.Kind.Chapter ? "crown" : "trophy"), "Icon");
+        Image trophy = HomeKit.Picture(titleRow, PixIcons.Get(Achievements.Icon(d)), "Icon");
         RectTransform tr = trophy.rectTransform;
         tr.anchorMin = tr.anchorMax = new Vector2(0f, 0.5f); tr.pivot = new Vector2(0f, 0.5f);
         tr.anchoredPosition = new Vector2(0f, 0f); tr.sizeDelta = new Vector2(72f, 72f);

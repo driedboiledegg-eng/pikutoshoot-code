@@ -84,6 +84,7 @@ public class StageScrollManager : MonoBehaviour
         // ★ 2026-10-29 ステージごとの記録（挑戦した回数・時間）
         if (GameManager.Instance != null) StageStats.OnStart(GameManager.Instance.currentStageData);
         DefeatRecord.Begin(this);   // ★ 2026-11-19 やられた敵の記録（負けた画面）
+        BattleRecord.Begin();       // ★ 2026-12-01 戦いの記録（ユニークの実績）
     }
 
     // ステージごとの背景・装飾設定を反映する

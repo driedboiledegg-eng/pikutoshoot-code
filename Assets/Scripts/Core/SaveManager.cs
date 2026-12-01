@@ -147,9 +147,28 @@ void LoadDebugAccessories()
     }
 }
 
+    // ★ 2026-12-01 終わる途中（アプリを閉じる・エディタで再生を止める）は書かない。
+    //   図鑑などは OnDisable で保存するが、終わる時は GameManager が先に消えていることがあり、
+    //   お金・クリアしたステージが 0 のセーブで上書きされた（撮影の道具で起きた。図鑑を開いたまま終えると起きる）
+    static bool quitting;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void HookQuit()
+    {
+        quitting = false;
+        Application.quitting -= OnQuitting;
+        Application.quitting += OnQuitting;
+    }
+    static void OnQuitting() => quitting = true;
+
     // ===== セーブ =====
     public void Save()
     {
+        // 係が欠けている時（終わる途中など）に書くと、欠けた分が空のセーブになるので書かない
+        if (quitting || GameManager.Instance == null || InventoryManager.Instance == null)
+        {
+            Debug.LogWarning($"セーブしない（終わる途中か、係が欠けている：quitting={quitting} GameManager={GameManager.Instance != null} InventoryManager={InventoryManager.Instance != null}）");
+            return;
+        }
         SaveData data = new SaveData();
 
         // 通貨をセーブ

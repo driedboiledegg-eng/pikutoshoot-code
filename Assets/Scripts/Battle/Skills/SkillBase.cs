@@ -787,8 +787,12 @@ public abstract class SkillBase : MonoBehaviour
         SkillTargeting.Supported(caster, supportTarget, radius);
 
     // ★ 2026-11-02 5章 連唱：次のスキルが2回続けて出る
+    // ★ 2026-12-01 敵がスキルを本当に出した（ための後。戦いの記録＝ユニークの実績「大落盤を落とさせずに」など）
+    public static event System.Action<SkillBase> EnemySkillActivated;
+
     void InvokeActivate()
     {
+        if (IsEnemyCast) EnemySkillActivated?.Invoke(this);
         if (!IsEnemyCast && !IsPassive && Engrave.Any) Engrave.OnCast(caster);   // ★ 2026-11-13 型「威圧・備え」、便利「弾み」
         OnActivate();
         if (IsPassive || caster == null || !Chapter5Field.ConsumeDoubleChant(caster.IsEnemySide)) return;

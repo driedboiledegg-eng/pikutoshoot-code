@@ -928,7 +928,7 @@ public class EncyclopediaUI : MonoBehaviour
     {
         bool claimed = Achievements.IsClaimed(d);
         bool met = claimed || Achievements.IsMet(d);
-        bool known = met || d.kind == Achievements.Kind.Chapter;
+        bool known = met || d.kind != Achievements.Kind.Boss;
         if (!known)
         {
             EncyclopediaDatabase.EnemyEntry boss = StageInfo.BossOf(d.stage);
@@ -941,13 +941,15 @@ public class EncyclopediaUI : MonoBehaviour
         le.minHeight = le.preferredHeight = 132f;
         RectTransform rr = row.rectTransform;
 
-        Image ic = HomeKit.Picture(rr, PixIcons.Get(d.kind == Achievements.Kind.Chapter ? "crown" : "trophy"), "Icon");
+        Image ic = HomeKit.Picture(rr, PixIcons.Get(Achievements.Icon(d)), "Icon");
         RectTransform ir = ic.rectTransform;
         ir.anchorMin = ir.anchorMax = new Vector2(0f, 0.5f); ir.pivot = new Vector2(0f, 0.5f);
         ir.anchoredPosition = new Vector2(24f, 0f); ir.sizeDelta = new Vector2(68f, 68f);
         if (!met) ic.color = new Color(1f, 1f, 1f, 0.3f);
 
-        TextMeshProUGUI name = CreateText(rr, known ? Achievements.Title(d) : "？？？", 38f, met ? textColor : subTextColor, TextAlignmentOptions.TopLeft);
+        // ★ 2026-12-01 ユニーク：「？？？」→（章の踏破の後）ヒント →（満たした後）全文
+        string label = d.kind == Achievements.Kind.Unique ? Achievements.UniqueText(d) : known ? Achievements.Title(d) : "？？？";
+        TextMeshProUGUI name = CreateText(rr, label, 38f, met ? textColor : subTextColor, TextAlignmentOptions.TopLeft);
         name.fontStyle = FontStyles.Bold;
         Stretch(name.rectTransform, 108f, 62f, 230f, 12f);   // 左・下・右・上
         name.enableAutoSizing = true; name.fontSizeMin = 24f; name.fontSizeMax = 38f;
@@ -962,6 +964,7 @@ public class EncyclopediaUI : MonoBehaviour
             Gift(gifts, "magic", "+" + ChapterClearBonus.SkillCostPerChapter, met);
             Gift(gifts, "power", "+" + Mathf.RoundToInt(ChapterClearBonus.AttackRatePerChapter * 100f) + "%", met);
         }
+        if (d.kind == Achievements.Kind.Unique) Gift(gifts, "book", "+1", met);   // サブストーリー 1 話
         if (d.weaponSlots > 0) Gift(gifts, "sword", "+" + d.weaponSlots, met);
         if (d.medals > 0) Gift(gifts, "medal", "+" + d.medals, met);
 
