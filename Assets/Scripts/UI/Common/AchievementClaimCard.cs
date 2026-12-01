@@ -132,6 +132,20 @@ public class AchievementClaimCard : MonoBehaviour
         Sound.Play(Sound.UiUpgrade, 0.9f);
         if (d.kind == Achievements.Kind.Chapter && Achievements.IsClaimed(d))
             ChapterBonusReveal.Show(ChapterClearBonus.Chapters, 1, 0.15f);
+        // ★ 2026-12-01 ユニーク：開いたサブストーリーの話をその場で読む（読む紙は札より奥に出るので、札を隠して待つ）
+        if (d.kind == Achievements.Kind.Unique && Achievements.IsClaimed(d))
+        {
+            SubStories.Part p = SubStories.Get(d.chapter, SubStories.Opened(d.chapter) - 1);
+            if (p != null)
+            {
+                if (card != null) Destroy(card.gameObject);
+                card = null;
+                Canvas cv = GetComponent<Canvas>();
+                cv.enabled = false;
+                SubStories.Open(p, () => { if (this != null) { cv.enabled = true; Next(); } });
+                return;
+            }
+        }
         Next();
     }
 }

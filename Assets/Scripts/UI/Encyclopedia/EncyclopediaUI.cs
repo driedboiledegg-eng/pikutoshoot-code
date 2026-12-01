@@ -968,7 +968,16 @@ public class EncyclopediaUI : MonoBehaviour
         if (d.weaponSlots > 0) Gift(gifts, "sword", "+" + d.weaponSlots, met);
         if (d.medals > 0) Gift(gifts, "medal", "+" + d.medals, met);
 
-        if (claimed)
+        SubStories.Part story = claimed && d.kind == Achievements.Kind.Unique ? StoryOf(d) : null;
+        if (story != null)
+        {
+            // ★ 2026-12-01 受け取ったユニークは「読む」（受け取った順ではなく、表の順で 1 話目から当てる）
+            Button read = HomeKit.Button(rr, "読む", HomeKit.Btn.Normal, () => SubStories.Open(story), 30f, "Read");
+            RectTransform tr = (RectTransform)read.transform;
+            tr.anchorMin = tr.anchorMax = new Vector2(1f, 0.5f); tr.pivot = new Vector2(1f, 0.5f);
+            tr.anchoredPosition = new Vector2(-18f, 0f); tr.sizeDelta = new Vector2(196f, 80f);
+        }
+        else if (claimed)
         {
             Image chk = HomeKit.Picture(rr, PixIcons.Get("check"), "Done");
             RectTransform cr = chk.rectTransform;
@@ -986,6 +995,19 @@ public class EncyclopediaUI : MonoBehaviour
             tr.anchorMin = tr.anchorMax = new Vector2(1f, 0.5f); tr.pivot = new Vector2(1f, 0.5f);
             tr.anchoredPosition = new Vector2(-18f, 0f); tr.sizeDelta = new Vector2(196f, 80f);
         }
+    }
+
+    // 受け取ったユニークの札に当てる話：その章の受け取ったユニークのうち、表の順で何番目か
+    static SubStories.Part StoryOf(Achievements.Def d)
+    {
+        int k = 0;
+        foreach (Achievements.Def x in Achievements.All)
+        {
+            if (x.kind != Achievements.Kind.Unique || x.chapter != d.chapter || !Achievements.IsClaimed(x)) continue;
+            if (x == d) return SubStories.Get(d.chapter, k);
+            k++;
+        }
+        return null;
     }
 
     void Gift(RectTransform row, string icon, string text, bool bright)
@@ -1048,6 +1070,22 @@ public class EncyclopediaUI : MonoBehaviour
                 if (!known) { links.Add(new LinkData { label = "？？？", labelColor = subTextColor }); continue; }
                 links.Add(RecordLink(e, $"{e.displayName} {have}/{total}", have, true));
             }
+
+            // ★ 2026-12-01 サブストーリー（ユニークの実績で 1 話ずつ開く）。開いていない話は「？？？」
+            if (SubStories.HasChapter(c))
+                for (int k = 0; k < SubStories.PartsPerChapter; k++)
+                {
+                    SubStories.Part part = SubStories.Get(c, k);
+                    if (part == null) continue;
+                    bool open = SubStories.IsOpen(part);
+                    links.Add(new LinkData
+                    {
+                        label = open ? SubStories.Heading(part) : "？？？",
+                        icon = open ? PixIcons.Get("book") : null,
+                        labelColor = open ? textColor : subTextColor,
+                        onClick = open ? () => SubStories.Open(part) : (Action)null,
+                    });
+                }
 
             if (c >= 1)
             {
