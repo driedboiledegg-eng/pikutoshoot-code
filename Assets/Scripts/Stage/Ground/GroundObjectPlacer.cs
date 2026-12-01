@@ -176,8 +176,10 @@ public class GroundObjectPlacer : MonoBehaviour
 
         if (material != null)
         {
-            material.SetFloat("_Saturation", objectSet.saturation);
-            material.SetFloat("_Brightness", objectSet.brightness);
+            // ★ 2026-12-01 背景の落ち着き（BackgroundCalm）：飾りの色をさらに落とす
+            float k = BackgroundCalm.Strength;
+            material.SetFloat("_Saturation", BackgroundCalm.ObjectSat(objectSet.saturation, k));
+            material.SetFloat("_Brightness", BackgroundCalm.ObjectBright(objectSet.brightness, k));
         }
     }
 

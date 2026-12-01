@@ -76,6 +76,10 @@ public class StageData : ScriptableObject
              "未設定ならシーンのGroundTileGeneratorの既定設定を使う")]
     public GroundLayerSet groundLayerSet;
 
+    [Tooltip("★ 2026-12-01 背景の落ち着き（敵を見やすくするため、地面と飾りの色を落とし、薄い暗い幕をかける）\n" +
+             "-1＝既定（1）。0＝かけない。1＝決めた強さ。1 より大きいと強め（明るい雪の章など）")]
+    [Range(-1f, 2f)] public float backgroundCalm = -1f;
+
     [Tooltip("★ 地面の上に置く物（木・岩・倒木など）の構成\n" +
              "未設定ならシーンのGroundObjectPlacerの既定設定を使う")]
     public GroundObjectSet groundObjectSet;

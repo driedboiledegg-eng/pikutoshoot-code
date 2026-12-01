@@ -119,6 +119,9 @@ public class GroundTileGenerator : MonoBehaviour
         // ★ ステージの決まった配置（0章の石板・柱・落ちている武器など）
         StageSetPieces.Spawn(gridTransform);
 
+        // ★ 2026-12-01 背景の落ち着き：地面の上に薄い暗い幕（敵・飾り・地割れより下）
+        BackgroundCalm.AddVeil(transform, BackgroundCalm.Strength);
+
         EnsureObjectPlacer();
     }
 
@@ -153,9 +156,13 @@ public class GroundTileGenerator : MonoBehaviour
         return defaultLayerSet;
     }
 
+    // ★ 2026-12-01 背景の落ち着き（BackgroundCalm）：地面のタイルの色を落とす材質
+    Material calmMaterial;
+
     // 層の数だけTilemapを作り直す
     void BuildTilemaps()
     {
+        if (calmMaterial == null) calmMaterial = BackgroundCalm.GroundMaterial(null, BackgroundCalm.Strength);
         if (gridTransform != null) Destroy(gridTransform.gameObject);
         tilemaps.Clear();
         filledRows.Clear();
@@ -180,6 +187,7 @@ public class GroundTileGenerator : MonoBehaviour
 
             TilemapRenderer renderer = layerObj.AddComponent<TilemapRenderer>();
             RenderLayers.Set(renderer, sortingLayerName);
+            if (calmMaterial != null) renderer.sharedMaterial = calmMaterial;   // ★ 2026-12-01 背景の落ち着き
             renderer.sortingOrder = baseSortingOrder + i;
 
             tilemaps.Add(tilemap);
