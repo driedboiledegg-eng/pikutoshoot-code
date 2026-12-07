@@ -126,6 +126,21 @@ public class WeaponSlotManager : MonoBehaviour
         return true;
     }
 
+    // ★ 2026-12-07 0章：奪った武器がその場で輪に加わる。枠が埋まっていたら preferOff（無ければ最初の物）と入れ替える
+    public bool JoinOrbit(WeaponData data, WeaponData preferOff)
+    {
+        if (data == null || equippedWeaponData.Contains(data)) return false;
+        if (AddWeaponNow(data)) return true;
+        int i = preferOff != null ? equippedWeaponData.IndexOf(preferOff) : -1;
+        if (i < 0) i = 0;
+        if (i >= equippedWeaponData.Count) return false;
+        equippedWeaponData[i] = data;
+        if (i < equippedWeaponLevels.Count) equippedWeaponLevels[i] = 1;
+        SpawnEquippedWeapons();
+        Debug.Log($"軌道の入れ替え：{data.weaponName}");
+        return true;
+    }
+
     // ★ 2026-10-26：武器の最初の角度。同じ武器どうしで等間隔にする（弓2・剣1なら、弓は180度ずつ）。
     //   ちがう武器のグループは、そのグループの最初の武器が以前並んでいた位置（全体を等分した位置）からずらす
     //   ホームの軌道のプレビュー（WeaponPreview）も同じ並べ方

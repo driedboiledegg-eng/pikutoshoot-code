@@ -771,6 +771,9 @@ public void OnHomeButton()
     if (SaveManager.Instance != null)
         SaveManager.Instance.Save();
 
+    // ★ 2026-12-07 0章の間は、ホームを通さず次の（負けた時は同じ）ステージへ
+    if (StoryProgress.IsTutorialStage && Chapter0.LoadNextStage()) return;
+
     SceneManager.LoadScene("Home");
 }
 

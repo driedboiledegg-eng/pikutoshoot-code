@@ -319,7 +319,8 @@ public class HomeMenuView : MonoBehaviour
     // 出発：次のステージの詳細へ直行（地図を挟まない）。全部クリア済みなら地図を開く
     void Depart()
     {
-        if (!StoryProgress.TutorialDone) return;   // 0 章の間は、案内（HomeTutorial）がこのボタンを「出発」に使う
+        // ★ 2026-12-07 0 章の間は、次の 0 章のステージへ（ふつうはホームを通らないが、通った時に止まらないように）
+        if (!StoryProgress.TutorialDone) { Chapter0.LoadNextStage(); return; }
         if (nextStage == null) { OpenMap(); return; }
         HomeSceneManager home = HomeSceneManager.Instance;
         if (home == null || home.stageSelectPanel == null) return;

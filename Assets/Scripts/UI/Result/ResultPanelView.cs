@@ -405,7 +405,14 @@ public class ResultPanelView : MonoBehaviour
     {
         if (nextButton != null) { Destroy(nextButton.gameObject); nextButton = null; }
         if (equipButton != null) { Destroy(equipButton.gameObject); equipButton = null; }
-        if (s.tutorial) return;   // 0章は「ホーム」だけ（Build で置いた形のまま）
+        if (s.tutorial)
+        {
+            // 0章はボタン 1 つ（Build で置いた形のまま）。★ 2026-12-07 ホームを通さず進むので「次へ」／負けた時は「もう一度」
+            //   （0章の最後のステージを倒した時は「ホーム」）
+            if (Chapter0.NextStage() != null)
+                StyleButton("HomeButton", UITheme.Accent, UITheme.LightText, 36f, s.cleared ? "次へ ＞" : "もう一度", 0f, 0f, 0f);
+            return;
+        }
 
         RectTransform root = (RectTransform)transform;
         RectTransform retry = transform.Find("RetryButton") as RectTransform;

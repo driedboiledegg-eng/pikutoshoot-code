@@ -499,6 +499,37 @@ public class Chapter0Tutorial : MonoBehaviour
         if (steal == null) return;
         string name = ShortName(steal);
         if (!string.IsNullOrEmpty(name)) StoryUI.Notice(name + Text.Stolen);
+        // ★ 2026-12-07 奪った武器は、届いたその場で輪に加わる（ホームで付け替えなくてよい。槍は木の枝、盾は石と入れ替わる）
+        if (steal.weapon != null && WeaponSlotManager.Instance != null &&
+            WeaponSlotManager.Instance.JoinOrbit(steal.weapon, HomeTutorial.OffFor(steal.weapon)))
+        {
+            Sound.Play(Sound.Pickup, 0.8f, AudioManager.Instance != null ? AudioManager.Instance.skillSE : null);
+            StartCoroutine(JoinFlash());
+        }
+    }
+
+    // 輪に加わった時：結晶の周りに光の輪が広がる
+    IEnumerator JoinFlash()
+    {
+        Transform player = PlayerTransform();
+        if (player == null) yield break;
+        SpriteRenderer ring = StolenLoot.CreateIconRenderer(StolenLoot.GlowSprite(), player.position, 1f);
+        if (ring == null) yield break;
+        ring.color = StolenLoot.StealPurple;
+        RenderLayers.Set(ring, "Effect");
+        ring.sortingOrder = 40;
+        float k = ring.transform.localScale.x;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.5f)
+        {
+            if (ring == null || player == null) yield break;
+            ring.transform.position = player.position;
+            float s = k * Mathf.Lerp(1f, 5f, 1f - (1f - t) * (1f - t));
+            ring.transform.localScale = new Vector3(s, s, 1f);
+            Color c = StolenLoot.StealPurple; c.a = 0.8f * (1f - t);
+            ring.color = c;
+            yield return null;
+        }
+        if (ring != null) Destroy(ring.gameObject);
     }
 
     static string ShortName(StealResult steal)

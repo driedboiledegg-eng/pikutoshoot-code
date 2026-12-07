@@ -10,7 +10,8 @@ using System.Collections;
 //   0章は3ステージ：①軌道・奪取 ②遠近の違いとスキル ③防御（属性は2章で教える）
 //   ・0章を終えていなければ、ホーム画面に来るたびに、まだクリアしていない0章のステージへ進む
 //   ・最後のステージをクリアすると「0章を終えた」（StoryProgress.MarkTutorialDone）
-//   ・②・③の前は、ホームで奪った武器を装備するよう案内してから進む（HomeTutorial）
+//   ・②・③の前は、奪った物を自動で付けて進む（HomeTutorial.Prepare。2026-12-07 ホームでの装備の案内はやめた）
+//   ・結果の画面の「次へ」で、ホームを通さず次のステージへ（LoadNextStage）
 //   ・再入場（Q13 決定）：終えた後は入れない。9章の後にもう一度入れるようにする（S6で実装）
 // 確認用：StorySettings.debugPlayChapter0 をONにすると、起動のたびに1ステージ目から順に遊べる
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -101,12 +102,19 @@ public static class Chapter0
             yield break;
         }
 
-        // ★ ステージの前にホームで装備を案内する時は、すぐには進まない（出発ボタンで進む。HomeTutorial）
-        if (HomeTutorial.StartIfNeeded(stage)) yield break;
+        LoadNextStage();
+    }
 
+    // ★ 2026-12-07 0章の次のステージへ進む（結果の画面の「次へ」／ホームに来た時）。奪った物を付けてから
+    public static bool LoadNextStage()
+    {
+        StageData stage = NextStage();
+        if (stage == null) return false;
+        HomeTutorial.Prepare(stage);
         if (GameManager.Instance != null) GameManager.Instance.currentStageData = stage;
         Debug.Log($"0章へ進みます：{stage.stageName}" +
                   (StorySettings.Instance.debugPlayChapter0 ? "（確認用の設定がON）" : ""));
         SceneManager.LoadScene(stage.sceneName);
+        return true;
     }
 }
