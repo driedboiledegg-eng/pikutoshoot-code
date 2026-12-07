@@ -5,7 +5,7 @@ using UnityEngine;
 // ★ 2章：魔法の守りの説明（ホーム。2026-10-29 作り直し）
 //   2章1ステージの最初の Wave に出るエルフの障壁番を倒すと、若枝の杖（魔法の守り）が必ず手に入る（EnemyController.guaranteedFirstDrop。
 //   まだ持っていなくて、この案内がまだの間だけ。2026-11-15 持っている武器とは別に落とすようにした）。
-//   ホームに戻った時、持っていれば一度だけ、知らせ「魔法の守り：魔法だけを打ち消す」を出し、所持品の若枝の杖に指（ヒント「タップ」）を出す。
+//   ホームに戻った時、持っていれば一度だけ、知らせ「魔法の守り：魔法だけを打ち消す」を出す（2026-12-07 指で装備の画面へ連れて行くのはやめた）。
 //   付けなくても先へ進める：入力は止めず、付けるか・ほかの画面へ移るか・8秒たてば指は消える（2026-11-15 説明のカードはやめた）
 //   前の作り（ステージの前に装備させる案内・戦闘中の「防げない」の説明）は、進めなくなることがあったのでやめた
 //   ホームの最初（Chapter0.EnterIfNeeded）から呼ぶ。地図や解放の演出・最初の案内が終わるのを待ってから出す
@@ -47,17 +47,8 @@ public class Chapter2HomeTutorial : MonoBehaviour
         HomeSceneManager home = HomeSceneManager.Instance;
         InventoryManager inv = InventoryManager.Instance;
         if (home == null || inv == null || w == null || home.CurrentTab != HomeTab.Expedition) { Destroy(gameObject); yield break; }
-        // ★ 2026-11-25 クイック装備を無くしたので、装備のボタン → 装備の画面の行を指す（押さなくてもよい）
-        System.Func<bool> equipped = () => inv.WeaponInventory.Exists(i => i.weaponData == w && i.isEquipped);
-        System.Func<bool> left = () => home == null || home.CurrentTab != HomeTab.Expedition || HomeUI.StagesOpen;
-        yield return HomeTutorial.PointOn("タップ", () => HomeUI.ChangeEquipButton != null ? (RectTransform)HomeUI.ChangeEquipButton.transform : null,
-            () => equipped() || left() || HomeUI.EquipOpen, 8f);
-        if (HomeUI.EquipOpen && !equipped())
-        {
-            HomeUI.ShowEquipKind(0);   // ★ 2026-12-07 前にスキルの一覧を開いていても、武器の一覧にする
-            yield return HomeTutorial.PointOn("タップ", () => HomeUI.FindEquipRow(o => o is InventoryItem i && i.weaponData == w && !i.isEquipped),
-                () => equipped() || left() || !HomeUI.EquipOpen, 8f);
-        }
+        // ★ 2026-12-07 指で装備の画面へ連れて行く案内はやめた。知らせだけ（docs/TUTORIAL_REVIEW.md §3-3）
+        yield return null;
         Destroy(gameObject);
     }
 }

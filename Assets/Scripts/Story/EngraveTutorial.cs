@@ -10,7 +10,8 @@ using UnityEngine;
 //     （今のメインと共鳴する物があればそれ）。★ 2026-11-01 枠が1つも開いていない武器しか無ければ、
 //     その武器を Lv2 まで上げる分の枠を開けて渡す（案内のための特別。メインが開く）
 //   ここから刻印の付け替えが使えるようになる（Engravings.SwapUnlocked）
-//   ③「強化」を開く → 武器を選ぶ → 「刻印」→ 枠を押す → カケラで「つける」
+//   ③ 2026-12-07：知らせ「刻印：開放」と強化のボタンの光だけ。刻印の画面を初めて開いた時に、空いている枠を 1 回だけ指す（止めない）
+//     （前は「強化」→ 武器 → 「刻印」→ 枠 → 「つける」を押させていた）
 //   ④付けた後に知らせ「刻印：組み合わせで共鳴」
 //   ほかの案内（FeatureGuide など）が終わるのを待ってから出す
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -18,7 +19,6 @@ public class EngraveTutorial : MonoBehaviour
 {
     const string Id = Engravings.TutorialId;
     const int StageIndex = 1;   // 2章の何番目（0から）をクリアしたら
-    const string HintTap = "タップ";
 
     public static void StartIfNeeded()
     {
@@ -35,14 +35,6 @@ public class EngraveTutorial : MonoBehaviour
             if (c != null && c.continentNumber == 2 && c.stages != null)
                 return StageIndex < c.stages.Count && StageProgress.IsCleared(c.stages[StageIndex]);
         return false;
-    }
-
-    bool blocking;
-    void Block(bool on)
-    {
-        if (on && !blocking) TutorialInputBlock.Begin();
-        if (!on && blocking) TutorialInputBlock.End();
-        blocking = on;
     }
 
     IEnumerator Start()
@@ -77,57 +69,59 @@ public class EngraveTutorial : MonoBehaviour
         int give = Mathf.Max(0, Engravings.CostFor(slot) - Engravings.Shards);
         if (give > 0) Engravings.AddShards(give);
 
-        TutorialProgress.MarkCompleted(Id);   // 先に印を付ける（途中で画面が変わっても、もう一度出て邪魔をしない）
+        // ★ 2026-12-07 押させる 5 段（強化 → 武器 → 刻印 → 枠 → つける）はやめた（docs/TUTORIAL_REVIEW.md §5）。
+        //   知らせ「刻印：開放」と強化のボタンの光だけ出し、刻印の画面を初めて開いた時に、空いている枠を 1 回だけ指す（止めない）
         Save();
         StoryUI.Ensure();
-        Block(true);
-
-        // ★ 2026-11-15 説明のカードはやめ、知らせ＋指＋「タップ」だけ
         if (give > 0) StoryUI.Notice($"カケラ +{give}");
+        StoryUI.Notice("刻印：開放", 0.6f);
+        RectTransform nav = HomeUI.NavButton("StrengthenButton");
+        UIHighlight glow = nav != null ? UIHighlight.On(nav) : null;
+        float glowLeft = 2.6f;
 
-        // 強化を開く
-        // ★ 2026-11-25 強化は装備の画面の中：装備のボタン → 「鍛える」
-        if (HomeUI.NavButton("StrengthenButton") != null)
-            yield return HomeTutorial.GuideOn(HintTap, () => HomeUI.NavButton("StrengthenButton"), () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == HomeTab.Strengthen);
+        // 刻印の画面（強化の作業台の「刻印」→ 詳細の紙）を初めて開くまで待つ。ホームを離れたら、次にホームへ来た時にもう一度待つ
+        UpgradePanelUI old = null;
+        while (true)
+        {
+            if (glow != null && (glowLeft -= Time.unscaledDeltaTime) <= 0f) { glow.Off(); glow = null; }
+            if (old == null) old = FindObjectOfType<UpgradePanelUI>();
+            if (old != null && old.detailPanelUI != null && old.detailPanelUI.gameObject.activeInHierarchy) break;
+            yield return null;
+        }
+        if (glow != null) glow.Off();
+        TutorialProgress.MarkCompleted(Id);
+        Save();
         yield return new WaitForSecondsRealtime(0.4f);
 
-        // 強化の作業台の「刻印」→ 詳細の紙の刻印（2026-11-14 新しいホーム向けの分岐は消した）
-        UpgradePanelUI old = FindObjectOfType<UpgradePanelUI>();
-        if (old == null || old.Bench == null || old.detailPanelUI == null) { Finish(); yield break; }
-        old.OnWeaponTabButton();
-        yield return null;
-
-        System.Func<bool> isTarget = () => ReferenceEquals(old.Bench.Target, target);
-        System.Func<bool> engraveOpen = () => old.detailPanelUI.gameObject.activeInHierarchy;
-        System.Func<RectTransform> engraveButton = () => old.Bench.EngraveButton != null ? (RectTransform)old.Bench.EngraveButton.transform : null;
-        System.Func<RectTransform> listCard = () => old.FindListCard(target);
-        System.Func<RectTransform> engraveSlot = () => old.detailPanelUI.EngraveSlot(slot);
-
-        // 武器を選ぶ → 刻印 → 枠 → つける
-        yield return HomeTutorial.GuideOn(HintTap, listCard, isTarget);
-        yield return HomeTutorial.GuideOn(HintTap, engraveButton, () => engraveOpen() || !isTarget());
-        yield return new WaitForSecondsRealtime(0.5f);
-        if (engraveOpen())
-        {
-            yield return HomeTutorial.GuideOn(HintTap, engraveSlot,
-                () => EngravePicker.Current != null || !engraveOpen());
-            bool done = false;
-            yield return HomeTutorial.GuideOn(HintTap,
-                () => EngravePicker.Current != null ? RowButtonRect(EngravePicker.Current.RowButton(type)) : null,
-                () =>
-                {
-                    done = target.engravings != null && target.engravings[slot] != null && target.engravings[slot].effectType == type;
-                    return done || (EngravePicker.Current == null && !engraveOpen());
-                });
-            yield return new WaitForSecondsRealtime(0.6f);
-            if (done) StoryUI.Notice("刻印：組み合わせで共鳴");
-        }
+        InventoryItem shown = old.Bench != null ? old.Bench.Target as InventoryItem : null;
+        int open = shown != null ? EmptyOpenSlot(shown) : -1;
+        if (open < 0) { Finish(); yield break; }
+        System.Func<bool> engraveOpen = () => old != null && old.detailPanelUI != null && old.detailPanelUI.gameObject.activeInHierarchy;
+        yield return HomeTutorial.PointOn("刻印を付ける", () => engraveOpen() ? old.detailPanelUI.EngraveSlot(open) : null,
+            () => EngravePicker.Current != null || !engraveOpen(), 8f);
+        // 付けたら：組み合わせの知らせ
+        while (EngravePicker.Current != null) yield return null;
+        if (shown.engravings != null && open < shown.engravings.Length && shown.engravings[open] != null &&
+            shown.engravings[open].effectType != UniqueEffectType.None)
+            StoryUI.Notice("刻印：組み合わせで共鳴");
         Finish();
+    }
+
+    // 開いていて、まだ何も付いていない枠（サブ → メイン → 便利）。無ければ -1
+    static int EmptyOpenSlot(InventoryItem w)
+    {
+        int[] order = { Engravings.SubFirst, Engravings.SubFirst + 1, Engravings.SubFirst + 2, Engravings.MainSlot, Engravings.UtilSlot };
+        foreach (int i in order)
+        {
+            if (!Engravings.IsOpen(w, i)) continue;
+            bool empty = w.engravings == null || i >= w.engravings.Length || w.engravings[i] == null || w.engravings[i].effectType == UniqueEffectType.None;
+            if (empty) return i;
+        }
+        return -1;
     }
 
     void Finish()
     {
-        Block(false);
         Save();
         Destroy(gameObject);
     }

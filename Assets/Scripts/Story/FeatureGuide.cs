@@ -7,7 +7,9 @@ using UnityEngine.UI;
 // ★ ホームの機能が開いた時の案内（2026-10-29。開く決まりは FeatureUnlock）
 //   2026-11-15 作り直し：紫の説明カードをやめ、指＋操作ヒントの札＋無機質な知らせ（StoryUI.Notice）だけにした。
 //   ホームに戻った時（Chapter0.EnterIfNeeded から）に、まだ案内していない開いた機能を1つずつ案内する。
-//     図鑑・ショップ：知らせ「〜：開放」→ 下のタブを指で示して開かせる
+//     ★ 2026-12-07 押させる案内はやめた。図鑑・ショップ・強化・実績・亡者の市・限界突破は、知らせ「〜：開放」とボタンの光だけ
+//       （強化はできる時に装備のボタンに赤い点。世界は知らせ「新たな大陸へ」だけで、ステージ選択が次の章で開き「世界」が光る）
+//     （以下は前の形）図鑑・ショップ：知らせ「〜：開放」→ 下のタブを指で示して開かせる
 //     実績：知らせ「実績：開放」とタブの光だけ（押させない）
 //     強化：知らせ「強化：開放」→ 武器の枠1を Lv1 → Lv2 にレベルアップさせる（足りないゴールドは渡して「ゴールド +N」。もう Lv2 なら飛ばす）
 //     初めて負けた時（2026-11-17。亡者の市の案内はやめた）：いちばんレベルの低い武器の枠を 1 つ上げさせる
@@ -18,8 +20,6 @@ using UnityEngine.UI;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class FeatureGuide : MonoBehaviour
 {
-    const string HintTap = "タップ";
-
     public static void StartIfNeeded()
     {
         if (FindObjectOfType<FeatureGuide>() != null) return;
@@ -62,11 +62,8 @@ public class FeatureGuide : MonoBehaviour
             FeatureUnlock.MarkAnnounced(FeatureUnlock.Feature.Strengthen);
             Save();
             home.RefreshLocks();
-            Block(true);
-            yield return StrengthenGuide(LowestWeaponSlot(), SlotLevels.Cap, announce);
-            Block(false);
-            home.SwitchTab(HomeTab.Expedition);
-            yield return new WaitForSecondsRealtime(0.3f);
+            // ★ 2026-12-07 枠を上げさせる案内はやめた（装備のボタンの赤い点と、負けた画面の「装備」で足りる。docs/TUTORIAL_REVIEW.md）
+            if (announce) yield return Glow("StrengthenButton", "強化：開放");
         }
 
         FeatureUnlock.Feature[] order =
@@ -84,11 +81,12 @@ public class FeatureGuide : MonoBehaviour
             home.RefreshLocks();
             switch (f)
             {
+                // ★ 2026-12-07 図鑑・ショップ・強化も、知らせとボタンの光だけ（押させない）
                 case FeatureUnlock.Feature.Encyclopedia:
-                    yield return TabGuide(HomeTab.Encyclopedia, "EncyclopediaButton", "図鑑：開放", "図鑑");
+                    yield return Glow("EncyclopediaButton", "図鑑：開放");
                     break;
                 case FeatureUnlock.Feature.Shop:
-                    yield return TabGuide(HomeTab.Shop, "ShopButton", "ショップ：開放", "店");
+                    yield return Glow("ShopButton", "ショップ：開放");
                     break;
                 case FeatureUnlock.Feature.Achievement:
                     yield return Glow("EncyclopediaButton", "記録：開放");   // ★ 2026-11-26 実績は図鑑のしおり「記録」になった
@@ -97,10 +95,7 @@ public class FeatureGuide : MonoBehaviour
                     yield return Glow("ShopButton", "亡者の市：開放");
                     break;
                 case FeatureUnlock.Feature.Strengthen:
-                    Block(true);
-                    yield return StrengthenGuide(0, 2, true);
-                    Block(false);
-                    home.SwitchTab(HomeTab.Expedition);
+                    yield return Glow("StrengthenButton", "強化：開放");
                     break;
                 case FeatureUnlock.Feature.LimitBreak:
                     yield return Glow("StrengthenButton", "限界突破：開放");
@@ -110,54 +105,18 @@ public class FeatureGuide : MonoBehaviour
         }
         home.RefreshLocks();
 
-        if (WorldMapTutorial.Pending)
+        // ★ 2026-12-07 世界の 4 段の案内はやめた。ステージ選択が次の章で開き（StageSelectManager.InitialContinentIndex）、
+        //   「世界」のボタンが光る（WorldMapTutorial.HighlightButton）。ここは知らせだけ（一度）
+        if (WorldMapTutorial.Pending && !StoryProgress.HasFlag(WorldNoticeFlag))
         {
-            Block(true);
-            yield return WorldMapGuide();
-            Block(false);
+            StoryProgress.SetFlag(WorldNoticeFlag);
+            Save();
+            StoryUI.Notice("新たな大陸へ");
         }
         Destroy(gameObject);
     }
 
-    // ━━━ 世界（1章12ステージの後）：ホームの「マップ」 → 右上の「世界」 → 次の章 → 「この章へ」 ━━━
-    //   2026-11-29 新しいホームに合わせた：前は「出発」を指していたが、出発は次のステージの詳細へ直行して
-    //   「世界」のボタンが隠れるので、横の「マップ」（縦の道を開く）を指す
-    IEnumerator WorldMapGuide()
-    {
-        StoryUI.Notice("新たな大陸へ");
-        HomeSceneManager home = HomeSceneManager.Instance;
-        if (home.CurrentTab != HomeTab.Expedition) home.SwitchTab(HomeTab.Expedition);
-        yield return null;
-        if (!HomeUI.StagesOpen && HomeUI.MapOpenButton != null)
-            yield return HomeTutorial.GuideOn(HintTap, () => HomeUI.MapOpenButton != null && HomeUI.MapOpenButton.gameObject.activeInHierarchy ? (RectTransform)HomeUI.MapOpenButton.transform : null, () => HomeUI.StagesOpen);
-        if (!HomeUI.StagesOpen) yield break;
-        yield return new WaitForSecondsRealtime(0.4f);
-
-        WorldMapView view = null;
-        yield return HomeTutorial.GuideOn(HintTap, WorldMapButton, () => (view = FindObjectOfType<WorldMapView>()) != null);
-        if (view == null) yield break;   // 開いた時に WorldMapTutorial.OnMapOpened が印を付ける
-        yield return new WaitForSecondsRealtime(0.7f);
-
-        if (view != null && view.HasNext)
-        {
-            int start = view.Selected;
-            yield return HomeTutorial.GuideOn(HintTap, () => view != null ? view.NextButton : null, () => view == null || view.Selected != start);
-            yield return new WaitForSecondsRealtime(0.5f);
-        }
-        if (view != null)
-            yield return HomeTutorial.GuideOn(HintTap, () => view != null ? view.DecideButton : null, () => view == null);
-    }
-
-    // 2026-11-29 ボタンは StageSelectManager の子ではない（地図の親の下）ので、子を探すと見つからず、案内が止まっていた
-    static RectTransform WorldMapButton()
-    {
-        foreach (StageSelectManager m in FindObjectsOfType<StageSelectManager>())
-        {
-            RectTransform r = m.WorldMapButtonRect;
-            if (r != null) return r;
-        }
-        return null;
-    }
+    const string WorldNoticeFlag = "world_map_notice_seen";
 
     void OnDestroy() { if (blocking) TutorialInputBlock.End(); }
 
@@ -169,18 +128,6 @@ public class FeatureGuide : MonoBehaviour
     }
 
     static void Save() { if (SaveManager.Instance != null) SaveManager.Instance.Save(); }
-
-    // ━━━ 図鑑・ショップ：知らせ → 下のタブを押させる（タブを開けば終わり）━━━
-    IEnumerator TabGuide(HomeTab tab, string button, string notice, string hint)
-    {
-        StoryUI.Notice(notice);
-        if (HomeUI.NavButton(button) == null) yield break;
-        Block(true);
-        yield return HomeTutorial.GuideOn(hint, () => HomeUI.NavButton(button), () => HomeSceneManager.Instance != null && HomeSceneManager.Instance.CurrentTab == tab);
-        Block(false);
-        yield return new WaitForSecondsRealtime(0.8f);   // 開いた画面を少し見せる
-        if (HomeSceneManager.Instance != null) HomeSceneManager.Instance.SwitchTab(HomeTab.Expedition);
-    }
 
     // ━━━ 実績・限界突破：知らせと、タブの光だけ（押させない。入力も止めない）━━━
     IEnumerator Glow(string button, string notice)
@@ -209,61 +156,6 @@ public class FeatureGuide : MonoBehaviour
 
     // ━━━ 初めて負けた時 ━━━
     const string FirstDefeatGuideFlag = "seen_first_defeat_guide";
-
-    // いちばんレベルの低い武器の枠（同じなら番号の小さい方）
-    static int LowestWeaponSlot()
-    {
-        int best = 0;
-        for (int i = 1; i < SlotLevels.SlotCount(SlotLevels.Kind.Weapon); i++)
-            if (SlotLevels.Get(SlotLevels.Kind.Weapon, i) < SlotLevels.Get(SlotLevels.Kind.Weapon, best)) best = i;
-        return best;
-    }
-
-    // ━━━ 強化（枠のレベルアップ。中身は開発者が別に見直す。2026-11-15 は形だけ：カード → 知らせ、手順は指＋「タップ」）━━━
-    //   slot：上げさせる武器の枠。skipFrom：その枠がこのレベル以上なら手順を飛ばす。announce：「強化：開放」を出すか
-    //   1章3ステージの後は（枠1・Lv2 以上なら飛ばす）、初めて負けた時は（いちばん低い枠・今の上限なら飛ばす）
-    IEnumerator StrengthenGuide(int slot, int skipFrom, bool announce)
-    {
-        SlotLevels.Kind k = SlotLevels.Kind.Weapon;
-        int from = SlotLevels.Get(k, slot);
-        if (announce) StoryUI.Notice("強化：開放");
-        if (from >= skipFrom) yield break;
-
-        int cost = SlotLevels.Cost(from);
-        if (GameManager.Instance != null && GameManager.Instance.gold < cost)
-        {
-            int give = cost - GameManager.Instance.gold;
-            GameManager.Instance.gold = cost;
-            GameManager.Instance.onCurrencyChanged?.Invoke();
-            StoryUI.Notice($"ゴールド +{give:N0}");
-        }
-        Save();
-
-        // ★ 2026-11-26 枠のレベルアップは装備の枚の中：装備のボタン → 装備中の札の横の「枠」
-        System.Func<RectTransform> equipBtn = () => HomeUI.ChangeEquipButton != null && HomeUI.ChangeEquipButton.gameObject.activeInHierarchy ? (RectTransform)HomeUI.ChangeEquipButton.transform : null;
-        if (!HomeUI.EquipOpen && equipBtn() != null)
-            yield return HomeTutorial.GuideOn(HintTap, equipBtn, () => HomeUI.EquipOpen);
-        yield return new WaitForSecondsRealtime(0.4f);
-
-        BuildScreen bs = BuildScreen.Current;
-        if (bs == null) yield break;
-        bs.ShowKind((int)k);
-        yield return null;
-        System.Func<bool> raised = () => SlotLevels.Get(k, slot) > from;
-        // ① 「枠」を押す
-        if (SlotLevelDialog.Current == null && bs.SlotButton != null)
-            yield return HomeTutorial.GuideOn(HintTap, () => BuildScreen.Current != null ? BuildScreen.Current.SlotButton : null, () => SlotLevelDialog.Current != null || raised());
-        yield return null;
-        SlotLevelDialog dlg = SlotLevelDialog.Current;
-        if (dlg == null) yield break;
-        // ② 枠を選ぶ（はじめから選ばれていれば飛ばす）
-        if (dlg.SelectedSlot != slot)
-            yield return HomeTutorial.GuideOn(HintTap, () => dlg != null ? dlg.SlotCard(slot) : null, () => dlg == null || dlg.SelectedSlot == slot || raised());
-        // ③ レベルアップする
-        if (!raised() && dlg != null && dlg.UpgradeButton != null)
-            yield return HomeTutorial.GuideOn(HintTap, () => dlg != null && dlg.UpgradeButton != null ? (RectTransform)dlg.UpgradeButton.transform : null, raised);
-        yield return new WaitForSecondsRealtime(1.0f);
-    }
 
     // ━━━ 章の終わりの画面・エンディング（2026-11-03。文面は InfoTexts。今は枠だけ）━━━
     //   章をクリアしてホームに戻った時、まだ見せていない章の分を順に出す。12章ならエンディング（見ると人間視点が使えるようになる）

@@ -155,7 +155,14 @@ public class StageSelectManager : MonoBehaviour
             for (int i = 0; i < continents.Count; i++)
                 if (continents[i] != null && continents[i].stages.Contains(last) &&
                     ContinentData.IsUnlocked(continents, i))
+                {
+                    // ★ 2026-12-07 章の最後のステージを倒して来て、その章を全部倒していて、次の章が開いていれば、次の章で開く
+                    //   （世界の 4 段の案内をやめた代わり。途中のステージを遊び直した時は、その章のまま）
+                    if (last == continents[i].stages[continents[i].stages.Count - 1] && AllCleared(continents[i]) && i + 1 < continents.Count && continents[i + 1] != null &&
+                        continents[i + 1].stages.Count > 0 && ContinentData.IsUnlocked(continents, i + 1))
+                        return i + 1;
                     return i;
+                }
         }
 
         int latest = 0;
@@ -163,6 +170,12 @@ public class StageSelectManager : MonoBehaviour
             if (ContinentData.IsUnlocked(continents, i) && continents[i] != null && continents[i].stages.Count > 0)
                 latest = i;
         return latest;
+    }
+
+    static bool AllCleared(ContinentData c)
+    {
+        foreach (StageData st in c.stages) if (st != null && !StageProgress.IsCleared(st)) return false;
+        return true;
     }
 
     // 右上の「世界」ボタン（案内が指す。ボタンはこの部品の子ではなく、地図の親の下にある）

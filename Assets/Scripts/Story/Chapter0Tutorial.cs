@@ -6,15 +6,15 @@ using System.Collections.Generic;
 // ★ 0章のチュートリアル（戦闘中の進行役）。2026-11-15 作り直し（説明のカードをやめた）
 //
 // 案内は 3 つだけ：押す所を示す指／操作ヒントの札（2〜8 文字）／無機質な知らせ（1 行・自動で消える）。
-// 時間を止める（暗幕＋見てほしい所だけ明るく）のは、押してほしい時だけ。0 章で 4 回（2026-11-15 幻猪の突進を足した）：
+// 時間を止める（暗幕＋見てほしい所だけ明るく）のは、押してほしい時だけ。0 章で 3 回（2026-12-07 回復は止めなくした）：
 //   ① 封印跡：木の枝を拾う（知らせ）→【止める 1】長押し → 離す（目の前の敵が吹き飛んで倒れる）
 //              → 第二波：石を拾う（知らせ「石を取得：遠距離」）→ 第三波：猪 →「幻猪の突進を奪取」
 //              → 最終波：弓の見回り兵（射程の中で戦える）→「弓を奪取」
-//   ② 外れ  ：【止める 2】HP 半分で始まり、開始すぐに回復スキル（「押す」→「どこかを押す」。2026-11-16。済んだ後は満タンで始まる）
-//              【止める 3】最初の敵が画面に入ったら幻猪の突進（「押す」→「敵を押す」。ホームで装備している時だけ）
+//   ② 外れ  ：HP 半分で始まり、回復の札が光る（2026-12-07 止めない・押させない。済んだ後は満タンで始まる）
+//              【止める 3】最初の敵が画面に入ったら幻猪の突進（「スキルを使う」→「敵を狙う」。①で奪っていれば自動で付いている）
 //              野うさぎが初めてかわす →「回避」／倒す →「脱兎を奪取」／最後の敵 →「槍を奪取」「盾を奪取」
 //   ③ 岸辺  ：盾が初めて打ち消す・脱兎が初めて自動で発動（BattleNotices。どのステージでも一度だけ）
-//              ボスの弓の見回り兵は、こちらの射程の外から撃つ →【止める 4】「敵をタップ」→「外をタップ」
+//              ボスの弓の見回り兵は、こちらの射程の外から撃つ →【止める 4】（2026-12-07「敵をタップ」「外をタップ」はやめた）
 //              →「長押し」→ 光ったら「離す」（溜め撃ち。知らせ「溜め撃ちの後：しばらく撃てない」）→ 倒す →「脅威を排除」
 // 一度きりの案内は印（BattleNotices.Take）で覚える。済んでいれば止めずに普通に遊べる。
 // 説明した操作は、説明が出るまで使えない（近接の長押し＝①、敵のタップと溜め撃ち＝③）。
@@ -29,8 +29,6 @@ public class Chapter0Tutorial : MonoBehaviour
         public const string Hold = "敵を飛ばす";
         public const string Charge = "溜めて撃つ";
         public const string Release = "離す";
-        public const string TapEnemy = "敵をタップ";
-        public const string TapOutside = "外をタップ";
         public const string Select = "スキルを使う";
         public const string Use = "どこかを押す";
         public const string Aim = "敵を狙う";
@@ -311,18 +309,19 @@ public class Chapter0Tutorial : MonoBehaviour
         BattleEvents.EnemyDodged += OnEnemyDodged;
         // ★ 2026-11-16 案内が済むまで、スキル自動モードを待たせる（自動で先に使われると、案内が出ないまま終わっていた）
         TutorialGate.AutoSkillsHeld = !BattleNotices.Done(HealFlag) || !BattleNotices.Done(BoarFlag);
-        if (!BattleNotices.Done(HealFlag)) yield return HealLesson();
+        // ★ 2026-12-07 回復は止めない案内になったので、幻猪の突進の案内と同時に進める（突進の案内が始まったら、回復の光は消える）
+        if (!BattleNotices.Done(HealFlag)) StartCoroutine(HealLesson());
+        yield return new WaitForSeconds(1f);
         if (!BattleNotices.Done(BoarFlag)) yield return BoarLesson();
         TutorialGate.AutoSkillsHeld = false;
     }
 
-    // 【止める 2】回復スキル。2026-11-16：②を HP 半分で始めて、開始すぐに教える
-    //   （前は「HP が 6 割を切ったら」だったが、敵に近づかれる前に倒せてしまい、案内が出ないことがあった）
+    // 回復スキル。②を HP 半分で始めて、回復の札を光らせる（2026-11-16 は止める案内だった）。
+    //   ★ 2026-12-07 止めない・押させない（docs/TUTORIAL_REVIEW.md §3-3）：札に金の枠と指。使うか 8 秒たてば消える。
     //   済んだ後（2 回目から）は満タンで始まる。回復のカードが無い時は HP を減らさない
     IEnumerator HealLesson()
     {
         PlayerController player = FindObjectOfType<PlayerController>();
-        // スキルのカードが並ぶのを少し待つ
         SkillButtonUI healButton = null;
         for (float t = 0f; t < 2f && healButton == null; t += Time.unscaledDeltaTime)
         {
@@ -331,47 +330,25 @@ public class Chapter0Tutorial : MonoBehaviour
         }
         if (player == null || PlayerController.Downed) yield break;
         if (healButton == null || healButton.skill == null) yield break;
-        // 使えるようになるのを少し待つ（始まってすぐは準備中のことがある）
         for (float t = 0f; t < 2f && !healButton.skill.IsReady; t += Time.unscaledDeltaTime) yield return null;
         if (!healButton.skill.IsReady) yield break;
 
         if (player.HPRatio > 0.5f) player.SetHPRatioQuiet(0.5f);
+        BattleNotices.Take(HealFlag);   // 一度だけ（使わなくても、もう出さない）
         yield return new WaitForSeconds(0.5f);   // 減った HP のバーを見せる
-        if (player == null || PlayerController.Downed || healButton == null || healButton.skill == null || !healButton.skill.IsReady) yield break;
+        if (healButton == null || healButton.skill == null) yield break;
 
         RectTransform card = (RectTransform)healButton.transform;
-
-        // 画面を暗くして、スキルのカードだけ明るく。指がカードを押す
-        Focus(true);
-        TutorialGate.Guide(ui: healButton);   // 案内の間は、回復のカードと「どこかを押す」だけ
-        TutorialSpotlight spot = TutorialSpotlight.On(card, Darkness);
         UIHighlight frame = UIHighlight.On(card);
-        while (true)
+        TutorialPointer pointer = TutorialPointer.OnUI(card, TutorialPointer.Mode.Tap);
+        for (float t = 0f; t < 8f; t += Time.unscaledDeltaTime)
         {
-            TutorialPointer selectPointer = TutorialPointer.OnUI(card, TutorialPointer.Mode.Tap, withArrow: true);
-            HintHandle select = StoryUI.ShowHintOnUI(Text.Select, card, avoidPointer: true);
-            while (!SkillSelectionController.IsSelected(healButton)) yield return null;
-            select.Dismiss();
-            selectPointer.Off();
-            if (spot != null) { spot.Off(); spot = null; }
-
-            // 選んだら、指が画面の真ん中を押す
-            TutorialPointer usePointer = TutorialPointer.AtViewport(new Vector2(0.5f, 0.55f), TutorialPointer.Mode.Tap);
-            HintHandle use = StoryUI.ShowHint(Text.Use, null, new Vector2(0.5f, 0.62f));
-            while (SkillSelectionController.IsSelected(healButton)) yield return null;
-            use.Dismiss();
-            usePointer.Off();
-
-            // 使えた（クールタイムに入った）なら終わり。取り消した時は、もう一度
-            if (healButton.skill != null && !healButton.skill.IsReady) break;
-            spot = TutorialSpotlight.On(card, Darkness);
-            yield return new WaitForSecondsRealtime(0.3f);
+            if (healButton == null || healButton.skill == null || !healButton.skill.IsReady || PlayerController.Downed || focused) break;
+            yield return null;
         }
-        Focus(false);
-        TutorialGate.EndGuide();
         if (frame != null) frame.Off();
-        BattleNotices.Take(HealFlag);
-        StoryUI.Log(Text.Repaired);
+        if (pointer != null) pointer.Off();
+        if (healButton != null && healButton.skill != null && !healButton.skill.IsReady) StoryUI.Log(Text.Repaired);
     }
 
     // 【止める 3】幻猪の突進：カードを押す → 敵を押す（指を置いた所へ突っ込む）。2026-11-15
@@ -592,31 +569,9 @@ public class Chapter0Tutorial : MonoBehaviour
         yield return new WaitForSeconds(0.5f);
         if (boss == null || PlayerController.Downed) yield break;
 
-        // 【止める 3】暗幕、敵だけ明るい。「敵をタップ」→ 詳細が開く →「外をタップ」
-        Focus(true);
-        EnemyTapDetail.Locked = false;   // ここで初めて、敵をタップして詳細を見られる
-        RectTransform area = TutorialWorldRect.On(boss.transform, new Vector2(2.6f, 2.6f), new Vector3(0f, 0.2f, 0f));
-        TutorialSpotlight spot = area != null ? TutorialSpotlight.On(area, Darkness) : null;
-        TutorialHighlight highlight = TutorialHighlight.On(boss.transform);
-        TutorialPointer tapPointer = TutorialPointer.OnWorld(boss.transform, TutorialPointer.Mode.Tap, withArrow: true);
-        HintHandle tapHint = StoryUI.ShowHint(Text.TapEnemy, boss.transform, new Vector2(0.5f, 0.5f));
-        TutorialGate.Guide(enemy: boss);   // 案内の間は、このボスをタップするほかの操作をできなくする
-        while (!EnemyTapDetail.IsOpen && boss != null) yield return null;
-        tapPointer.Off();
-        tapHint.Dismiss();
-        if (highlight != null) highlight.Off();
-        if (spot != null) spot.Off();
-        TutorialWorldRect.Off(area);
-        if (EnemyTapDetail.IsOpen)
-        {
-            yield return new WaitForSecondsRealtime(1.2f);   // 詳細を読む間
-            TutorialGate.Guide();   // 外をタップして閉じるだけ
-            HintHandle closeHint = StoryUI.ShowHint(Text.TapOutside, null, new Vector2(0.5f, 0.25f));
-            while (EnemyTapDetail.IsOpen) yield return null;
-            closeHint.Dismiss();
-        }
-        TutorialGate.EndGuide();
-        Focus(false);
+        // ★ 2026-12-07 「敵をタップ」→「外をタップ」（敵の詳細）の案内はやめた（知らなくても進める。docs/TUTORIAL_REVIEW.md §3-3）。
+        //   ここから敵のタップは使える。すぐ溜め撃ちの案内へ
+        EnemyTapDetail.Locked = false;
         if (boss == null) { EndBossLesson(null, bow, keepBefore, rangeBefore); yield break; }
 
         // 溜め撃ち：「長押し」→ 光ったら「離す」。当たるまで、ボスは倒れない。遠距離武器が無ければ飛ばす
