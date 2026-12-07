@@ -99,6 +99,7 @@ public class BuildScreen : MonoBehaviour
     static readonly string[] TabNames = { "武器", "スキル", "アクセサリ" };
     static readonly string[] SortNames = { "火力順", "入手順", "レア度順" };
 
+    public Button WeaponTabButton => segs != null && segs.Length > 0 ? segs[0] : null;
     public Button SkillTabButton => segs != null && segs.Length > 1 ? segs[1] : null;
     public Button CloseButton => backButton;   // ★ 2026-11-26 ×と閉じるをやめて「戻る」1 つ
     public bool IsPicked(object o) => o != null && (baseItem == o || focused == o);   // 行を1回押して選んである
@@ -1110,8 +1111,10 @@ public class BuildScreen : MonoBehaviour
     }
 
     // 案内（チュートリアル）が探す：その物の行（まとめの中なら、まとめの行）
+    //   ★ 2026-12-07 まとめを開いた後は、1 つだけの札を先に返す（まとめの札を指し続けて、押しても先へ進まなかった）
     public RectTransform FindRow(System.Func<object, bool> match)
     {
+        RectTransform group = null;
         foreach (var (row, members, col) in rows)
         {
             if (row == null) continue;
@@ -1121,8 +1124,10 @@ public class BuildScreen : MonoBehaviour
             foreach (object m in members) if (m != null && match(m)) { hit = true; break; }
             if (!hit) continue;
             Transform card = r.Find("Card" + col);   // 段が出来ていれば、その札
-            return card != null ? (RectTransform)card : r;
+            RectTransform found = card != null ? (RectTransform)card : r;
+            if (members.Count <= 1) return found;
+            if (group == null) group = found;
         }
-        return null;
+        return group;
     }
 }

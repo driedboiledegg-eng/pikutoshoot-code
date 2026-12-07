@@ -120,6 +120,14 @@ public class HomeTutorial : MonoBehaviour
         }
         if (HomeUI.EquipOpen)
         {
+            // ★ 2026-12-07 装備の画面は前に開いていた種類で開く（②でスキルを付けると、③ではスキルの一覧のまま開いて、
+            //   槍・盾の行が見つからず、押せないまま待っていた）。武器を付ける前に「武器」のタブを指す（見つからなければ切り替える）
+            if (weaponTodo && HomeUI.EquipKind != 0)
+            {
+                yield return GuideOn(HintTap, () => HomeUI.WeaponTabButton != null ? (RectTransform)HomeUI.WeaponTabButton.transform : null, () => HomeUI.EquipKind == 0 || !HomeUI.EquipOpen);
+                if (HomeUI.EquipKind != 0) HomeUI.ShowEquipKind(0);
+                yield return null;
+            }
             // 武器：枠が埋まっていれば古い物を外す → 奪った物を付ける
             foreach (var (off, on) in swaps)
             {
@@ -143,6 +151,7 @@ public class HomeTutorial : MonoBehaviour
             {
                 if (FindSkillCard(skill) == null)
                     yield return GuideOn(HintTap, () => HomeUI.SkillTabButton != null ? (RectTransform)HomeUI.SkillTabButton.transform : null, () => FindSkillCard(skill) != null);
+                if (FindSkillCard(skill) == null && HomeUI.EquipKind != 1) { HomeUI.ShowEquipKind(1); yield return null; }
                 if (FindSkillCard(skill) != null)
                     yield return EquipStep(() => FindSkillCard(skill), skill, () => skill.isEquipped);
             }

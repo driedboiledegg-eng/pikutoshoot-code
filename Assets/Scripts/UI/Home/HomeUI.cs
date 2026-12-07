@@ -96,6 +96,10 @@ public static class HomeUI
         }
     }
     public static Button SkillTabButton => BuildScreen.Current != null ? BuildScreen.Current.SkillTabButton : OldEquip?.skillTabButton;
+    // ★ 2026-12-07 装備の画面は前に開いていた種類（武器・スキル・アクセサリ）で開く。案内は種類を確かめてから行を探す
+    public static Button WeaponTabButton => BuildScreen.Current != null ? BuildScreen.Current.WeaponTabButton : null;
+    public static int EquipKind => BuildScreen.Current != null ? BuildScreen.Current.Tab : 0;   // 0 武器 1 スキル 2 アクセサリ
+    public static void ShowEquipKind(int kind) { if (BuildScreen.Current != null) BuildScreen.Current.ShowKind(kind); }
     public static Button EquipCloseButton
     {
         get

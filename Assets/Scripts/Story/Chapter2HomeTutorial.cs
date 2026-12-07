@@ -53,9 +53,11 @@ public class Chapter2HomeTutorial : MonoBehaviour
         yield return HomeTutorial.PointOn("タップ", () => HomeUI.ChangeEquipButton != null ? (RectTransform)HomeUI.ChangeEquipButton.transform : null,
             () => equipped() || left() || HomeUI.EquipOpen, 8f);
         if (HomeUI.EquipOpen && !equipped())
+        {
+            HomeUI.ShowEquipKind(0);   // ★ 2026-12-07 前にスキルの一覧を開いていても、武器の一覧にする
             yield return HomeTutorial.PointOn("タップ", () => HomeUI.FindEquipRow(o => o is InventoryItem i && i.weaponData == w && !i.isEquipped),
                 () => equipped() || left() || !HomeUI.EquipOpen, 8f);
-        Destroy(gameObject);
+        }
         Destroy(gameObject);
     }
 }
