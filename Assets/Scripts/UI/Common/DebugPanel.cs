@@ -246,7 +246,7 @@ public class DebugPanel : MonoBehaviour
         UITheme.Stretch(view, 24f, 24f, 24f, 120f);
         view.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
         view.gameObject.AddComponent<RectMask2D>();
-        TextMeshProUGUI text = UITheme.NewText(view, StageStats.Report(), 24f, UITheme.Text, TextAlignmentOptions.TopLeft, "Text");
+        TextMeshProUGUI text = UITheme.NewText(view, StageStats.Report() + "\n\n── 案内の秒数（この起動の間。10 秒以上は ★迷った）──\n" + HomeTutorial.StepReport(), 24f, UITheme.Text, TextAlignmentOptions.TopLeft, "Text");
         text.textWrappingMode = TextWrappingModes.Normal;
         RectTransform tr = text.rectTransform;
         tr.anchorMin = new Vector2(0f, 1f); tr.anchorMax = new Vector2(1f, 1f); tr.pivot = new Vector2(0.5f, 1f);

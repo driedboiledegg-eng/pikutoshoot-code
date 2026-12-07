@@ -95,6 +95,17 @@ public class HomeTutorial : MonoBehaviour
     }
 
     // ━━━ ほかの案内が使う道具 ━━━
+
+    // ★ 2026-12-07 案内の 1 歩ごとに、始めてから済むまでの秒数を残す（試遊で、どこで迷ったかを見る。デバッグの画面の「ステージの記録」→「見る」）
+    static readonly List<string> stepLog = new List<string>();
+    public static void LogStep(string name, float seconds, bool skipped = false)
+    {
+        string line = $"{name}　{seconds:0.0}秒" + (skipped ? "（飛ばした）" : "") + (seconds >= 10f ? "　★迷った" : "");
+        stepLog.Add(line);
+        if (stepLog.Count > 80) stepLog.RemoveAt(0);
+        Debug.Log("[案内の秒数] " + line);
+    }
+    public static string StepReport() => stepLog.Count == 0 ? "（まだ無い）" : string.Join("\n", stepLog);
     // 部品の上に、指・光る角・目的の札を出し、done になるまで待つ。
     //   一覧は作り直されることがあるので、部品は探し直し続ける（変わったら出し直す）
     //   ★ 2026-12-07 案内の型をそろえた（docs/TUTORIAL_DESIGN_STUDY.md §4-1）：
@@ -113,6 +124,8 @@ public class HomeTutorial : MonoBehaviour
         bool passing = false;
         float nudge = -1f;
         System.Action onBlocked = () => nudge = 0f;
+        float started = Time.unscaledTime;
+        bool skipped = false;
         TutorialInputBlock.Blocked += onBlocked;
         while (!done())
         {
@@ -141,6 +154,7 @@ public class HomeTutorial : MonoBehaviour
             if (giveUp > 0f && missing > giveUp)
             {
                 Debug.LogWarning("[案内] 指す物が見つからないので飛ばした：" + text);
+                skipped = true;
                 break;
             }
             // 押し違い：指・枠・札を揺らす
@@ -158,6 +172,7 @@ public class HomeTutorial : MonoBehaviour
             yield return null;
         }
         TutorialInputBlock.Blocked -= onBlocked;
+        LogStep(text, Time.unscaledTime - started, skipped);
         if (hint != null) hint.Dismiss();
         if (frame != null) frame.Off();
         if (pointer != null) pointer.Off();

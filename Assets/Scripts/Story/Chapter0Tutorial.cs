@@ -198,6 +198,7 @@ public class Chapter0Tutorial : MonoBehaviour
     {
         Transform player = PlayerTransform();
         TutorialGate.MeleeHoldLocked = false;   // ここから近接の長押しが使える
+        float lessonStart = Time.unscaledTime;
         Focus(true);
         RectTransform area = TutorialWorldRect.On(player, new Vector2(4.6f, 4.6f), new Vector3(0f, 0.7f, 0f));
         TutorialSpotlight spot = area != null ? TutorialSpotlight.On(area, Darkness) : null;
@@ -238,6 +239,7 @@ public class Chapter0Tutorial : MonoBehaviour
         pointer.Off();
         if (spot != null) spot.Off();
         TutorialWorldRect.Off(area);
+        HomeTutorial.LogStep(Text.Hold, Time.unscaledTime - lessonStart);
     }
 
     // 灯り（ランタンの光）が、画面の上から揺れながら近づく。最初の敵をその下に連れてくる
@@ -386,6 +388,7 @@ public class Chapter0Tutorial : MonoBehaviour
         if (player.CurrentMP < button.skill.mpCost) player.RecoverMPInstant(button.skill.mpCost - player.CurrentMP + 1f);
         RectTransform card = (RectTransform)button.transform;
 
+        float lessonStart = Time.unscaledTime;
         Focus(true);
         TutorialGate.Guide(ui: button);   // 案内の間は、このカードと画面のタップだけ
         TutorialSpotlight spot = TutorialSpotlight.On(card, Darkness);
@@ -434,6 +437,7 @@ public class Chapter0Tutorial : MonoBehaviour
         TutorialGate.EndGuide();
         if (frame != null) frame.Off();
         BattleNotices.Take(BoarFlag);
+        HomeTutorial.LogStep(Text.Select, Time.unscaledTime - lessonStart);
     }
 
     SkillButtonUI FindBoarButton()
@@ -583,6 +587,7 @@ public class Chapter0Tutorial : MonoBehaviour
             chargeTarget = boss;
             Transform player = PlayerTransform();
             TutorialPointer chargePointer = TutorialPointer.OnWorld(player, TutorialPointer.Mode.Hold);
+            float lessonStart = Time.unscaledTime;
             HintHandle chargeHint = StoryUI.ShowHint(Text.Charge, player, new Vector2(0.5f, 0.35f));
             Focus(true);
             while (boss != null && boss.GetCurrentHP() > 0f && !boss.chargeShotLanded && HasRangedHold())
@@ -613,6 +618,7 @@ public class Chapter0Tutorial : MonoBehaviour
             if (chargeHint != null) chargeHint.Dismiss();
             Focus(false);
             chargePointer.Off();
+            HomeTutorial.LogStep(Text.Charge, Time.unscaledTime - lessonStart);
             TutorialGate.RangedNormalLocked = false;
             if (boss != null && boss.chargeShotLanded) StoryUI.Notice(Text.Overheat);
         }

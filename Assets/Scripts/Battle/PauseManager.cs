@@ -113,7 +113,7 @@ public class PauseManager : MonoBehaviour
         Debug.Log("再開！");
     }
 
-    // ★ 2026-11-27：ポーズの紙はコードで作る。上から「再開」（いちばん目立つ色）→「設定」→「ホームへ戻る」。
+    // ★ 2026-11-27：ポーズの紙はコードで作る。上から「再開」（いちばん目立つ色）→「設定」→「遊び方」（2026-12-07）→「ホームへ戻る」。
     //   0章の間は「設定」の所に「チュートリアルをスキップ」（スキップできる間だけ）
     GameObject menu;
     void BuildMenu()
@@ -126,7 +126,7 @@ public class PauseManager : MonoBehaviour
         UITheme.Stretch(pr);
 
         Image card = HomeKit.Plate(pr, Pix.Shape.Frame, UITheme.Panel, "PauseMenu", true);
-        HomeKit.Center(card.rectTransform, 720f, 640f);
+        HomeKit.Center(card.rectTransform, 720f, 760f);
         TextMeshProUGUI title = HomeKit.Text(card.transform, "PAUSE", 52f, UITheme.SubText, TextAlignmentOptions.Center, "TitleText", true);
         HomeKit.Top(title.rectTransform, 40f, 70f, 24f, 24f);
 
@@ -145,8 +145,12 @@ public class PauseManager : MonoBehaviour
             HomeKit.Top((RectTransform)skip.transform, 340f, 110f, 48f, 48f);
         }
 
+        // ★ 2026-12-07 遊び方（長押し・溜め撃ち・スキル・奪取の動き。HowToPlayView）
+        Button howTo = HomeKit.Button(card.transform, "遊び方", HomeKit.Btn.Normal, () => HowToPlayView.Open(pausePanel.transform.parent), 40f, "HowToPlayButton");
+        HomeKit.Top((RectTransform)howTo.transform, 470f, 110f, 48f, 48f);
+
         Button home = HomeKit.Button(card.transform, "ホームへ戻る", HomeKit.Btn.Ghost, OnHomeButton, 34f, "HomeButton");
-        HomeKit.Top((RectTransform)home.transform, 480f, 100f, 48f, 48f);
+        HomeKit.Top((RectTransform)home.transform, 610f, 100f, 48f, 48f);
         menu = card.gameObject;
     }
 
