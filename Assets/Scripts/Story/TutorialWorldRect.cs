@@ -41,8 +41,8 @@ public class TutorialWorldRect : MonoBehaviour
         Vector3 center = target.position + offset;
         Vector2 a = cam.WorldToScreenPoint(center - (Vector3)worldSize * 0.5f);
         Vector2 b = cam.WorldToScreenPoint(center + (Vector3)worldSize * 0.5f);
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, a, null, out Vector2 la)) return;
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, b, null, out Vector2 lb)) return;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, a, StoryUI.CamOf(parent), out Vector2 la)) return;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, b, StoryUI.CamOf(parent), out Vector2 lb)) return;
         rt.anchoredPosition = (la + lb) * 0.5f;
         rt.sizeDelta = new Vector2(Mathf.Abs(lb.x - la.x), Mathf.Abs(lb.y - la.y));
     }

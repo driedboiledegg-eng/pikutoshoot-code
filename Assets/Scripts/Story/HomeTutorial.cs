@@ -17,9 +17,16 @@ using System.Collections.Generic;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class HomeTutorial : MonoBehaviour
 {
-    // 操作ヒント
-    const string HintTap = "タップ";
+    // ★ 2026-12-07 札は「何をするか」の言葉（前は「タップ」だけで、何のために押すのか分からなかった）
+    const string HintOpenEquip = "装備を開く";
+    const string HintWeapons = "武器を見る";
+    const string HintSkills = "スキルを見る";
+    const string HintClose = "戻る";
     const string HintDepart = "出発";
+    static string OffText(InventoryItem i) => (i != null && i.weaponData != null ? i.weaponData.weaponName : "武器") + "を外す";
+    static string OnText(object o) =>
+        (o is InventoryItem i && i.weaponData != null ? i.weaponData.weaponName
+        : o is SkillInventoryItem s && s.skillData != null ? s.skillData.skillName : "") + "を付ける";
 
     const int Chapter0WeaponSlots = 3;
     const string WeaponFolder = "WeaponData/Chapter0/";
@@ -116,7 +123,7 @@ public class HomeTutorial : MonoBehaviour
         if (weaponTodo || skillTodo)
         {
             if (!HomeUI.EquipOpen)
-                yield return GuideOn(HintTap, () => HomeUI.ChangeEquipButton != null ? (RectTransform)HomeUI.ChangeEquipButton.transform : null, () => HomeUI.EquipOpen);
+                yield return GuideOn(HintOpenEquip, () => HomeUI.ChangeEquipButton != null ? (RectTransform)HomeUI.ChangeEquipButton.transform : null, () => HomeUI.EquipOpen);
         }
         if (HomeUI.EquipOpen)
         {
@@ -124,7 +131,7 @@ public class HomeTutorial : MonoBehaviour
             //   槍・盾の行が見つからず、押せないまま待っていた）。武器を付ける前に「武器」のタブを指す（見つからなければ切り替える）
             if (weaponTodo && HomeUI.EquipKind != 0)
             {
-                yield return GuideOn(HintTap, () => HomeUI.WeaponTabButton != null ? (RectTransform)HomeUI.WeaponTabButton.transform : null, () => HomeUI.EquipKind == 0 || !HomeUI.EquipOpen);
+                yield return GuideOn(HintWeapons, () => HomeUI.WeaponTabButton != null ? (RectTransform)HomeUI.WeaponTabButton.transform : null, () => HomeUI.EquipKind == 0 || !HomeUI.EquipOpen);
                 if (HomeUI.EquipKind != 0) HomeUI.ShowEquipKind(0);
                 yield return null;
             }
@@ -140,24 +147,24 @@ public class HomeTutorial : MonoBehaviour
                         old = inv.WeaponInventory.Find(i => i.isEquipped && !swaps.Exists(sw => sw.on == i.weaponData));
                     if (old == null) continue;   // 外せる物が無い
                     InventoryItem o = old;
-                    yield return EquipStep(() => FindEquipCard(i => i == o), o, () => !o.isEquipped || EquippedCount() < GameManager.WeaponEquipSlots);
+                    yield return EquipStep(OffText(o), () => FindEquipCard(i => i == o), o, () => !o.isEquipped || EquippedCount() < GameManager.WeaponEquipSlots);
                 }
                 if (EquippedCount() >= GameManager.WeaponEquipSlots) continue;
-                yield return EquipStep(() => FindEquipCard(i => i == target), target, () => target.isEquipped);
+                yield return EquipStep(OnText(target), () => FindEquipCard(i => i == target), target, () => target.isEquipped);
             }
 
             // スキル：スキルのタブ → 幻猪の突進（②の前）／脱兎（③の前）
             if (skillTodo)
             {
                 if (FindSkillCard(skill) == null)
-                    yield return GuideOn(HintTap, () => HomeUI.SkillTabButton != null ? (RectTransform)HomeUI.SkillTabButton.transform : null, () => FindSkillCard(skill) != null);
+                    yield return GuideOn(HintSkills, () => HomeUI.SkillTabButton != null ? (RectTransform)HomeUI.SkillTabButton.transform : null, () => FindSkillCard(skill) != null);
                 if (FindSkillCard(skill) == null && HomeUI.EquipKind != 1) { HomeUI.ShowEquipKind(1); yield return null; }
                 if (FindSkillCard(skill) != null)
-                    yield return EquipStep(() => FindSkillCard(skill), skill, () => skill.isEquipped);
+                    yield return EquipStep(OnText(skill), () => FindSkillCard(skill), skill, () => skill.isEquipped);
             }
 
             // 閉じる
-            yield return GuideOn(HintTap, () => HomeUI.EquipCloseButton != null ? (RectTransform)HomeUI.EquipCloseButton.transform : null, () => !HomeUI.EquipOpen);
+            yield return GuideOn(HintClose, () => HomeUI.EquipCloseButton != null ? (RectTransform)HomeUI.EquipCloseButton.transform : null, () => !HomeUI.EquipOpen);
         }
 
         // 出発：このボタンで、次の0章のステージへ進む
@@ -175,9 +182,9 @@ public class HomeTutorial : MonoBehaviour
     }
 
     // 装備の画面の 1 手：行を押す → 見比べの板の「装備する／外す」（★ 2026-11-27）。詳細の紙が出ていればそのボタンを指す
-    static IEnumerator EquipStep(System.Func<RectTransform> findRow, object item, System.Func<bool> done)
+    static IEnumerator EquipStep(string text, System.Func<RectTransform> findRow, object item, System.Func<bool> done)
     {
-        yield return GuideOn(HintTap, () => ItemDetailOverlay.EquipButtonFor(item) ?? HomeUI.EquipActionFor(item) ?? findRow(), done);
+        yield return GuideOn(text, () => ItemDetailOverlay.EquipButtonFor(item) ?? HomeUI.EquipActionFor(item) ?? findRow(), done);
     }
 
     internal static RectTransform FindEquipCard(System.Func<InventoryItem, bool> match) =>
@@ -186,9 +193,13 @@ public class HomeTutorial : MonoBehaviour
     static RectTransform FindSkillCard(SkillInventoryItem skill) =>
         HomeUI.FindEquipRow(o => ReferenceEquals(o, skill));
 
-    // 部品の上に、指・光る角・操作ヒントを出し、done になるまで待つ。
+    // 部品の上に、指・光る角・目的の札を出し、done になるまで待つ。
     //   一覧は作り直されることがあるので、部品は探し直し続ける（変わったら出し直す）
-    //   ★ 2026-11-15 指す部品が giveUp 秒続けて見つからない時は、あきらめて次へ進む（0 以下なら待ち続ける）
+    //   ★ 2026-12-07 案内の型をそろえた（docs/TUTORIAL_DESIGN_STUDY.md §4-1）：
+    //     ・暗幕：押す所だけ明るく、ほかは暗い（暗い所は押せない、と見て分かる。戦いの案内と同じ形）
+    //     ・暗い所を押すと、指・枠・札が揺れて「ここ」をもう一度示す
+    //     ・指す物が 1 秒見つからない間は、止める板を外して普通に押せるようにする（固まって見えないように）
+    //     ・giveUp 秒見つからなければあきらめて次へ（ログに残す）。0 以下なら待ち続ける
     internal static IEnumerator GuideOn(string text, System.Func<RectTransform> find, System.Func<bool> done, float giveUp = 4f)
     {
         float missing = 0f;
@@ -196,6 +207,11 @@ public class HomeTutorial : MonoBehaviour
         HintHandle hint = null;
         UIHighlight frame = null;
         TutorialPointer pointer = null;
+        TutorialSpotlight spot = null;
+        bool passing = false;
+        float nudge = -1f;
+        System.Action onBlocked = () => nudge = 0f;
+        TutorialInputBlock.Blocked += onBlocked;
         while (!done())
         {
             RectTransform found = find();
@@ -204,27 +220,51 @@ public class HomeTutorial : MonoBehaviour
                 if (hint != null) hint.Dismiss();
                 if (frame != null) frame.Off();
                 if (pointer != null) pointer.Off();
-                hint = null; frame = null; pointer = null;
+                if (spot != null) spot.Off();
+                hint = null; frame = null; pointer = null; spot = null;
                 current = found;
+                passing = false;
                 if (current != null) TutorialInputBlock.Allow(current); else TutorialInputBlock.Begin();
                 if (current != null)
                 {
                     HomeKit.ScrollTo(current);   // ★ 2026-11-05 一覧の下の方にある行は、見える所まで送る（案内中は自分で送れない）
+                    spot = TutorialSpotlight.On(current, GuideDarkness);
                     hint = StoryUI.ShowHintOnUI(text, current, avoidPointer: true);
                     frame = UIHighlight.On(current);
                     pointer = TutorialPointer.OnUI(current, TutorialPointer.Mode.Tap);
                 }
             }
             missing = current == null ? missing + Time.unscaledDeltaTime : 0f;
-            if (giveUp > 0f && missing > giveUp) break;
+            if (current == null && !passing && missing > 1f) { TutorialInputBlock.PassThrough(); passing = true; }
+            if (giveUp > 0f && missing > giveUp)
+            {
+                Debug.LogWarning("[案内] 指す物が見つからないので飛ばした：" + text);
+                break;
+            }
+            // 押し違い：指・枠・札を揺らす
+            if (nudge >= 0f)
+            {
+                if (nudge == 0f)
+                {
+                    if (pointer != null) UiFx.Punch(pointer.transform, 0.35f, 0.25f);
+                    if (frame != null) UiFx.Punch(frame.transform, 0.12f, 0.25f);
+                    if (hint != null) UiFx.Punch(hint.transform, 0.18f, 0.25f);
+                }
+                nudge += Time.unscaledDeltaTime;
+                if (nudge > 0.3f) nudge = -1f;
+            }
             yield return null;
         }
+        TutorialInputBlock.Blocked -= onBlocked;
         if (hint != null) hint.Dismiss();
         if (frame != null) frame.Off();
         if (pointer != null) pointer.Off();
+        if (spot != null) spot.Off();
         TutorialInputBlock.Begin();
         yield return new WaitForSecondsRealtime(0.2f);
     }
+
+    const float GuideDarkness = 0.65f;
 
     // ★ 2026-11-15 押さなくてもよい案内：入力は止めずに、指・枠・ヒントだけを出す。done になるか、timeout 秒たてば消す
     internal static IEnumerator PointOn(string text, System.Func<RectTransform> find, System.Func<bool> done, float timeout)

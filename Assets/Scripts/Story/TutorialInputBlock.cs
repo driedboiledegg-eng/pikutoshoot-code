@@ -21,9 +21,13 @@ public class TutorialInputBlock : MonoBehaviour
     RectTransform settingsButton;
 
     public static bool IsActive => instance != null;
+    // ★ 2026-12-07 暗い所（止めている所）を押した時に呼ぶ（案内が指と枠を揺らして「ここ」を示す）
+    public static event System.Action Blocked;
+    bool passing;   // 一時的に全部通す（指す物が出てくるまで。固まって見えないように）
 
     public static void Begin() => Ensure().Set(null);
     public static void Allow(RectTransform target) => Ensure().Set(target);
+    public static void PassThrough() { TutorialInputBlock b = Ensure(); b.passing = true; b.LateUpdate(); }
     public static void End()
     {
         if (instance != null) Destroy(instance.gameObject);
@@ -48,6 +52,7 @@ public class TutorialInputBlock : MonoBehaviour
         {
             Image img = UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0f), "Block");
             img.sprite = null; img.type = Image.Type.Simple; img.raycastTarget = true;   // 見えないが、タップを受け止める
+            img.gameObject.AddComponent<BlockTap>();
             instance.sides[i] = img;
         }
         // ★ 2026-11-18 設定のボタンの上の見えない板（板 4 枚より手前）
@@ -63,7 +68,14 @@ public class TutorialInputBlock : MonoBehaviour
     void Set(RectTransform t)
     {
         target = t;
+        passing = false;
         LateUpdate();
+    }
+
+    // 止めている板を押された
+    class BlockTap : MonoBehaviour, IPointerDownHandler
+    {
+        public void OnPointerDown(PointerEventData e) => Blocked?.Invoke();
     }
 
     // 設定のボタンが見えていて（ほかの画面に隠れていなくて）、0章の途中なら設定を開く
@@ -102,8 +114,8 @@ public class TutorialInputBlock : MonoBehaviour
         Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         Vector3[] c = new Vector3[4];
         settingsButton.GetWorldCorners(c);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[0]), null, out Vector2 min);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[2]), null, out Vector2 max);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[0]), StoryUI.CamOf(root), out Vector2 min);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[2]), StoryUI.CamOf(root), out Vector2 max);
         Place(settingsPass, min, max);
     }
 
@@ -112,6 +124,11 @@ public class TutorialInputBlock : MonoBehaviour
         RectTransform root = (RectTransform)transform;
         Rect r = root.rect;
         PlaceSettingsPass(root);
+        if (passing)
+        {
+            for (int i = 0; i < 4; i++) Place(sides[i], Vector2.zero, Vector2.zero);
+            return;
+        }
         if (target == null || !target.gameObject.activeInHierarchy)
         {
             // 穴なし：1枚で画面ぜんぶ
@@ -123,8 +140,8 @@ public class TutorialInputBlock : MonoBehaviour
         Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         Vector3[] c = new Vector3[4];
         target.GetWorldCorners(c);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[0]), null, out Vector2 min);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[2]), null, out Vector2 max);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[0]), StoryUI.CamOf(root), out Vector2 min);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[2]), StoryUI.CamOf(root), out Vector2 max);
         min -= Vector2.one * Pad; max += Vector2.one * Pad;
         Place(sides[0], new Vector2(r.xMin, max.y), new Vector2(r.xMax, r.yMax));
         Place(sides[1], new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, min.y));

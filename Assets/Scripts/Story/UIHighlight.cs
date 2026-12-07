@@ -13,8 +13,7 @@ public class UIHighlight : MonoBehaviour
 
     RectTransform target;
     RectTransform[] corners;
-    Image fill;
-    Outline outline;
+    Image fill, glow;
     float time;
 
     public static UIHighlight On(RectTransform target)
@@ -24,15 +23,19 @@ public class UIHighlight : MonoBehaviour
         UIHighlight h = root.gameObject.AddComponent<UIHighlight>();
         h.target = target;
 
-        h.fill = UITheme.NewPanel(root, new Color(FrameColor.r, FrameColor.g, FrameColor.b, 0.15f), "Frame");
+        // ★ 2026-12-07 中は塗らず、太い金の枠だけ（前は中まで黄色く塗って、ボタンの文字が読めなかった）
+        h.fill = UITheme.NewPanel(root, FrameColor, "Frame");
+        Pix.Apply(h.fill, Pix.Shape.OutlineThick, FrameColor);
+        h.fill.raycastTarget = false;
         UITheme.Stretch(h.fill.rectTransform, -10f, -10f, -10f, -10f);
-        h.outline = h.fill.gameObject.AddComponent<Outline>();
-        h.outline.effectColor = FrameColor;
-        h.outline.effectDistance = new Vector2(4f, -4f);
+        h.glow = UITheme.NewPanel(root, FrameColor, "Glow");
+        Pix.Apply(h.glow, Pix.Shape.OutlineThick, FrameColor);
+        h.glow.raycastTarget = false;
+        UITheme.Stretch(h.glow.rectTransform, -18f, -18f, -18f, -18f);
         // ★ 2026-10-23：四隅の光る角（UI/Tutorial/corner_*）
         if (UIArt.Get("Tutorial/corner_tl") != null)
         {
-            h.outline.enabled = false;
+            h.glow.enabled = false;
             h.fill.color = new Color(0.75f, 0.45f, 1f, 0.12f);
             string[] names = { "corner_tl", "corner_tr", "corner_bl", "corner_br" };
             Vector2[] anchors = { new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(1f, 0f) };
@@ -60,11 +63,11 @@ public class UIHighlight : MonoBehaviour
     {
         if (target == null || !target.gameObject.activeInHierarchy)
         {
-            fill.enabled = false;
+            fill.enabled = false; glow.enabled = false;
             if (target == null) Destroy(gameObject);
             return;
         }
-        fill.enabled = true;
+        fill.enabled = true; glow.enabled = corners == null;
         time += Time.unscaledDeltaTime;
         Place();
 
@@ -78,8 +81,8 @@ public class UIHighlight : MonoBehaviour
             for (int i = 0; i < 4; i++) corners[i].anchoredPosition = dirs[i] * o;
             return;
         }
-        fill.color = new Color(FrameColor.r, FrameColor.g, FrameColor.b, 0.08f + 0.15f * pulse);
-        outline.effectColor = new Color(FrameColor.r, FrameColor.g, FrameColor.b, 0.55f + 0.45f * pulse);
+        fill.color = new Color(FrameColor.r, FrameColor.g, FrameColor.b, 0.75f + 0.25f * pulse);
+        glow.color = new Color(FrameColor.r, FrameColor.g, FrameColor.b, 0.45f * pulse);
         transform.localScale = Vector3.one * (1f + 0.04f * pulse);
     }
 
@@ -95,8 +98,8 @@ public class UIHighlight : MonoBehaviour
 
         RectTransform rt = (RectTransform)transform;
         RectTransform parent = (RectTransform)rt.parent;
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, min, null, out Vector2 localMin);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, max, null, out Vector2 localMax);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, min, StoryUI.CamOf(parent), out Vector2 localMin);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, max, StoryUI.CamOf(parent), out Vector2 localMax);
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = (localMin + localMax) * 0.5f;
         rt.sizeDelta = localMax - localMin;

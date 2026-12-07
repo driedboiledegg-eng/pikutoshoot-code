@@ -107,6 +107,15 @@ public class StoryUI : MonoBehaviour
     }
 
     // ━━━ 魔王の知覚：ログ ━━━
+    // ★ 2026-12-07 その部品を描いているキャンバスのカメラ（重ねて描く＝null）。画面の点から部品の中の位置へ直す時に使う
+    //   （前は null 決め打ちで、カメラで描くキャンバスに置いた時に位置がずれた）
+    public static Camera CamOf(Transform t)
+    {
+        Canvas c = t != null ? t.GetComponentInParent<Canvas>() : null;
+        if (c != null) c = c.rootCanvas;
+        return c != null && c.renderMode != RenderMode.ScreenSpaceOverlay ? c.worldCamera : null;
+    }
+
     public static void Log(string message)
     {
         if (string.IsNullOrEmpty(message)) return;

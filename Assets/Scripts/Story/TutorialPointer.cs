@@ -114,7 +114,7 @@ public class TutorialPointer : MonoBehaviour
             screen = Camera.main.WorldToScreenPoint(worldTarget.position);
         else
             screen = new Vector2(viewport.x * Screen.width, viewport.y * Screen.height);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, null, out Vector2 local);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, StoryUI.CamOf(parent), out Vector2 local);
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = local;
     }

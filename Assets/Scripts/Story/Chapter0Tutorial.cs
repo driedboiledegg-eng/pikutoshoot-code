@@ -25,13 +25,15 @@ public class Chapter0Tutorial : MonoBehaviour
     static class Text
     {
         // 操作ヒント（短い指示）
-        public const string Hold = "長押し";
+        // ★ 2026-12-07 目的の言葉に（長押しの操作は指の「押したまま」の動きで見せる）
+        public const string Hold = "敵を飛ばす";
+        public const string Charge = "溜めて撃つ";
         public const string Release = "離す";
         public const string TapEnemy = "敵をタップ";
         public const string TapOutside = "外をタップ";
-        public const string Select = "押す";
+        public const string Select = "スキルを使う";
         public const string Use = "どこかを押す";
-        public const string Aim = "敵を押す";
+        public const string Aim = "敵を狙う";
 
         // 知らせ（体言止め・1 行）
         public const string GotStick = "木の枝を取得";
@@ -595,7 +597,7 @@ public class Chapter0Tutorial : MonoBehaviour
             chargeTarget = boss;
             Transform player = PlayerTransform();
             TutorialPointer chargePointer = TutorialPointer.OnWorld(player, TutorialPointer.Mode.Hold);
-            HintHandle chargeHint = StoryUI.ShowHint(Text.Hold, player, new Vector2(0.5f, 0.35f));
+            HintHandle chargeHint = StoryUI.ShowHint(Text.Charge, player, new Vector2(0.5f, 0.35f));
             Focus(true);
             while (boss != null && boss.GetCurrentHP() > 0f && !boss.chargeShotLanded && HasRangedHold())
             {
@@ -619,7 +621,7 @@ public class Chapter0Tutorial : MonoBehaviour
                 // 外れた・早く離した：オーバーヒートが冷めてから、もう一度
                 while (AnyWeaponOverheated() && boss != null && boss.GetCurrentHP() > 0f) yield return null;
                 if (boss == null || boss.GetCurrentHP() <= 0f) break;
-                chargeHint = StoryUI.ShowHint(Text.Hold, player, new Vector2(0.5f, 0.35f));
+                chargeHint = StoryUI.ShowHint(Text.Charge, player, new Vector2(0.5f, 0.35f));
                 Focus(true);
             }
             if (chargeHint != null) chargeHint.Dismiss();

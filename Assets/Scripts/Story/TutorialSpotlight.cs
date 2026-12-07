@@ -8,6 +8,7 @@ public class TutorialSpotlight : MonoBehaviour
     RectTransform target;
     readonly Image[] sides = new Image[4];
     float time;
+    float darkness = 0.6f;
     const float Pad = 16f;
 
     public static TutorialSpotlight On(RectTransform target, float darkness = 0.6f)
@@ -18,6 +19,7 @@ public class TutorialSpotlight : MonoBehaviour
         root.SetAsFirstSibling();   // 案内の文・指より後ろ
         TutorialSpotlight s = root.gameObject.AddComponent<TutorialSpotlight>();
         s.target = target;
+        s.darkness = darkness;
         for (int i = 0; i < 4; i++)
         {
             Image img = UITheme.NewPanel(root, new Color(0f, 0f, 0f, darkness), "Dark");
@@ -42,8 +44,8 @@ public class TutorialSpotlight : MonoBehaviour
         Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         Vector3[] c = new Vector3[4];
         target.GetWorldCorners(c);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[0]), null, out Vector2 min);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[2]), null, out Vector2 max);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[0]), StoryUI.CamOf(root), out Vector2 min);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, RectTransformUtility.WorldToScreenPoint(cam, c[2]), StoryUI.CamOf(root), out Vector2 max);
         min -= Vector2.one * Pad; max += Vector2.one * Pad;
         Rect r = root.rect;
         // 上・下・左・右
@@ -52,7 +54,7 @@ public class TutorialSpotlight : MonoBehaviour
         Set(sides[2], new Vector2(r.xMin, min.y), new Vector2(min.x, max.y));
         Set(sides[3], new Vector2(max.x, min.y), new Vector2(r.xMax, max.y));
         float a = Mathf.Clamp01(time / 0.3f);
-        foreach (Image s in sides) { Color col = s.color; col.a = 0.6f * a; s.color = col; }
+        foreach (Image s in sides) { Color col = s.color; col.a = darkness * a; s.color = col; }
     }
 
     static void Set(Image img, Vector2 from, Vector2 to)

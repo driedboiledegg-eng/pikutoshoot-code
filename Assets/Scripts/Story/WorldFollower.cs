@@ -39,7 +39,7 @@ public class WorldFollower : MonoBehaviour
         if (Camera.main == null) return;
         RectTransform rt = (RectTransform)transform;
         Vector2 screen = Camera.main.WorldToScreenPoint(lastWorld + offset);
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)rt.parent, screen, null, out Vector2 local))
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)rt.parent, screen, StoryUI.CamOf(rt.parent), out Vector2 local))
         {
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = local;
