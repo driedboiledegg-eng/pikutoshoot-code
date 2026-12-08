@@ -190,11 +190,21 @@ public class BuildScreen : MonoBehaviour
     // ★ 2026-11-19 負けた画面の「装備」から来た時：装備を変えて、そのまま同じステージへ（docs/ADVICE_SESSION_FEEDBACK.md §6）
     public void ShowRetry(StageData stage)
     {
-        if (stage == null || frame == null || frame.footer == null) return;
+        if (stage == null) return;
+        ShowGo("もう一度", () => StageInfo.Launch(stage));
+    }
+
+    // ★ 2026-12-07 下の一段に「行く」ボタン（負けた画面から＝「もう一度」、ステージの詳細の「装備」から＝「挑戦する」）。
+    //   装備を変えたら、詳細へ戻らずにそのまま出発できる（戻る → 挑戦する の 2 回が 1 回になる）
+    public void ShowGo(string label, UnityEngine.Events.UnityAction go)
+    {
+        if (go == null || frame == null || frame.footer == null) return;
         SetFooter(true);
-        if (retryButton == null) retryButton = HomeKit.FooterButton(frame.footer, "もう一度", true, null);
+        if (retryButton == null) retryButton = HomeKit.FooterButton(frame.footer, label, true, null);
+        TMPro.TextMeshProUGUI t = retryButton.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+        if (t != null) t.text = label;
         retryButton.onClick.RemoveAllListeners();
-        retryButton.onClick.AddListener(() => StageInfo.Launch(stage));
+        retryButton.onClick.AddListener(go);
         retryButton.gameObject.SetActive(true);
     }
 
@@ -219,6 +229,15 @@ public class BuildScreen : MonoBehaviour
         if (modal != null) HomeKit.Clear(modal);
         if (owner != null) owner.ClosePanel();
         else gameObject.SetActive(false);
+    }
+
+    // ★ 2026-12-07 外からその物を選んだ状態で開く（店の「装備 ＞」）。付けていない物は見比べの板に「装備する」が出る
+    public void Pick(object o)
+    {
+        if (o == null) return;
+        if (HomeKinds.EquippedOf(o)) { baseItem = o; focused = null; basePicked = true; }
+        else focused = o;
+        Refresh();
     }
 
     public void ShowKind(int t) { if (t != tab) SetTab(t); }   // 案内（FeatureGuide）が種類を合わせる

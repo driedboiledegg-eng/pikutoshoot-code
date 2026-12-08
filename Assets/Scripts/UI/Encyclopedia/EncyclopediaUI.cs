@@ -1237,7 +1237,11 @@ public class EncyclopediaUI : MonoBehaviour
         if (inShop)
         {
             // ★ 2026-11-28 ステージと同じ形の行（袋の印・「店」）
-            AddLinks(new List<LinkData> { new LinkData { label = "店", icon = PixIcons.Get("bag"), labelColor = textColor } }, "―");
+            // ★ 2026-12-07 押すと店へ（ステージの行と同じく、図鑑から行き先へ 1 回で飛べる）
+            Action toShop = null;
+            if (FeatureUnlock.IsOpen(FeatureUnlock.Feature.Shop) && HomeSceneManager.Instance != null)
+                toShop = () => HomeSceneManager.Instance.SwitchTab(HomeTab.Shop);
+            AddLinks(new List<LinkData> { new LinkData { label = "店", icon = PixIcons.Get("bag"), labelColor = textColor, onClick = toShop } }, "―");
         }
     }
 

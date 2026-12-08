@@ -319,6 +319,9 @@ public class ShopManager : MonoBehaviour
     //
     // 成功したら true、失敗（通貨不足など）なら false を返す
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-12-07 いま買った物（持ち物の 1 つ）。店の「装備 ＞」がこの物を選んだ装備の画面を開く
+    public object LastBought { get; private set; }
+
     public bool PurchaseItem(ShopItemEntry entry)
     {
         if (entry == null || entry.isSoldOut) return false;
@@ -358,18 +361,19 @@ public class ShopManager : MonoBehaviour
         }
 
         // ② インベントリにアイテムを追加する
+        LastBought = null;
         switch (entry.itemType)
         {
             case ShopItemEntry.ShopItemType.Weapon:
-                InventoryManager.Instance.AddWeapon(
+                LastBought = InventoryManager.Instance.AddWeapon(
                     entry.weaponData, 1);
                 break;
             case ShopItemEntry.ShopItemType.Accessory:
-                InventoryManager.Instance.AddAccessory(
+                LastBought = InventoryManager.Instance.AddAccessory(
                     entry.accessoryData);
                 break;
             case ShopItemEntry.ShopItemType.Skill:
-                InventoryManager.Instance.AddSkill(
+                LastBought = InventoryManager.Instance.AddSkill(
                     entry.skillData);
                 break;
         }

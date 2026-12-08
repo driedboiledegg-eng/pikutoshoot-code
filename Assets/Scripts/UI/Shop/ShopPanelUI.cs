@@ -258,12 +258,55 @@ public class ShopPanelUI : MonoBehaviour
         Button buy = HomeKit.Button(row, "買う", HomeKit.Btn.Primary, () =>
         {
             Close();
-            if (ShopManager.Instance != null) ShopManager.Instance.PurchaseItem(entry);
+            if (ShopManager.Instance != null && ShopManager.Instance.PurchaseItem(entry))
+                ShowEquipChip(entry, ShopManager.Instance.LastBought);
         }, 34f, "BuyButton");
         HomeKit.Size(buy, -1f, 96f, 1.4f);
         Dim(buy, !info.affordable);
 
         EquipSheets.Protect(paper);
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ★ 2026-12-07 買った直後の「装備 ＞」の帯（押さなくてもよい。5 秒で消える。後ろは押せるまま）
+    //   押すと、その物を選んだ装備の画面が開く（見比べの板に「装備する」）。
+    //   前は 戻る → 装備 → 種類 → 一覧で探す → 押す → 装備する だった
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    Coroutine chipHide;
+    void ShowEquipChip(ShopItemEntry entry, object bought)
+    {
+        if (entry == null || bought == null || modal == null || !isActiveAndEnabled) return;
+        int kind = entry.itemType == ShopItemEntry.ShopItemType.Weapon ? 0 : entry.itemType == ShopItemEntry.ShopItemType.Skill ? 1 : 2;
+        HomeKit.Clear(modal);
+        modal.SetAsLastSibling();
+
+        Image chip = HomeKit.Box(modal, HomeKit.Paper, "EquipChip", true);
+        HomeKit.Bottom(chip.rectTransform, 40f, 128f, 40f, 40f);
+        RectTransform icon = HomeKit.IconFrame(chip.transform, entry.GetIcon(), RarityOf(entry), 100f);
+        HomeKit.TL(icon, 14f, 14f, 100f, 100f);
+        TextMeshProUGUI name = HomeKit.Text(chip.transform, entry.GetItemName(), 32f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Name");
+        HomeKit.Fill(name.rectTransform, 132f, 0f, 260f, 0f);
+        name.enableAutoSizing = true; name.fontSizeMin = 22f; name.fontSizeMax = 32f;
+        Button go = HomeKit.Button(chip.transform, "装備 ＞", HomeKit.Btn.Primary, () =>
+        {
+            HomeKit.Clear(modal);
+            EquipSheets.Kind = kind;
+            EquipSheets.Go(0);
+            if (BuildScreen.Current != null) BuildScreen.Current.Pick(bought);
+        }, 34f, "EquipChipButton");
+        HomeKit.TR((RectTransform)go.transform, 14f, 14f, 230f, 100f);
+        UiFx.SlideIn(chip.rectTransform, new Vector2(0f, -160f));
+
+        if (chipHide != null) StopCoroutine(chipHide);
+        chipHide = StartCoroutine(HideChip(chip.gameObject));
+    }
+
+    System.Collections.IEnumerator HideChip(GameObject chip)
+    {
+        float t = 0f;
+        while (t < 5f && chip != null) { t += Time.unscaledDeltaTime; yield return null; }
+        if (chip != null) Destroy(chip);
+        chipHide = null;
     }
 
     static void Dim(Button b, bool off)

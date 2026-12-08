@@ -266,6 +266,12 @@ public class StageDetailView : MonoBehaviour
         if (equip == null || equip.equipmentPanel == null) return;
         equip.equipmentPanel.transform.SetAsLastSibling();   // マップの画面より上に出す
         equip.OpenPanel();
+        // ★ 2026-12-07 装備の画面の下に「挑戦する」（この詳細の「挑戦する」と同じ。戻らずに出発できる）
+        if (BuildScreen.Current != null && challenge != null && challenge.gameObject.activeInHierarchy)
+        {
+            Button go = challenge;
+            BuildScreen.Current.ShowGo("挑戦する", () => go.onClick.Invoke());
+        }
     }
 
     T Find<T>(string name) where T : Component
