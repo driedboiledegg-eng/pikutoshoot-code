@@ -164,6 +164,12 @@ public static class MeleeMotionRunner
         c.setRotation(Mathf.LerpAngle(c.startAngle, c.angleOf(d), blend));
     }
 
+    // ★ 2026-12-08（2）振りかぶりを少し長く、軌道の位置からなめらかに（ゆっくり始まりゆっくり止まる）入り、
+    //   最初の一振り（index 0）の前に武器ごとの予告（ぷるぷる震える・止まって光る など）を見せる。一撃・余韻も少し長く
+    static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
+    static float Jit(float seed) => Mathf.PerlinNoise(Time.time * 38f, seed) * 2f - 1f;   // 決まった揺れ（-1〜1）
+    static bool First(MeleeMotionContext c) => c.index == 0;
+
     static IEnumerator Swing(MeleeMotionContext c)
     {
         float side = c.index % 2 == 0 ? 1f : -1f;
@@ -171,22 +177,24 @@ public static class MeleeMotionRunner
         FaceBlade(c, side);
 
         // 溜め：反対側へ振りかぶる
-        yield return Tween(0.08f, t =>
-            PlaceOnArc(c, startPos, 1.0f, 0.75f, Mathf.Lerp(-side * 20f, -side * 85f, EaseOut(t)), EaseOut(t)));
+        yield return Tween(First(c) ? 0.13f : 0.1f, t =>
+            PlaceOnArc(c, startPos, 1.0f, 0.75f, Mathf.Lerp(-side * 20f, -side * 95f, Smooth(t)), Smooth(t)));
+        if (First(c)) yield return Tween(0.1f, t => PlaceOnArc(c, startPos, 1.0f, 0.75f, -side * (95f + 6f * t) + 3f * Jit(1.7f), 1f));   // 力を込めて震える
 
         // 一撃：一気に振り抜く（真ん中を通った瞬間に当てる）
         bool struck = false, hit = false;
         TrailOn(c);
-        yield return Tween(0.07f, t =>
+        yield return Tween(0.085f, t =>
         {
-            float sweep = Mathf.Lerp(-side * 85f, side * 80f, EaseIn(t));
+            float sweep = Mathf.Lerp(-side * (First(c) ? 101f : 95f), side * 80f, EaseIn(t));
             PlaceOnArc(c, startPos, 1.0f, 0.75f, sweep, 1f);
             if (!struck && sweep * side >= 0f) { struck = true; hit = c.strike(); }
         });
+        if (!struck) hit = c.strike();
         if (hit) yield return new WaitForSeconds(HitStopTime);
 
         // 余韻：少し行き過ぎて戻る
-        yield return Tween(0.07f, t =>
+        yield return Tween(0.09f, t =>
             PlaceOnArc(c, startPos, 1.0f, 0.75f, Mathf.Lerp(side * 80f, side * 62f, EaseOut(t)), 1f));
         TrailOff(c);
     }
@@ -195,23 +203,25 @@ public static class MeleeMotionRunner
     {
         Vector3 startPos = c.transform.position;
         float aim = c.angleOf(c.dir);
+        Vector2 perp = new Vector2(-c.dir.y, c.dir.x);
         Vector3 Back() => c.targetPos() - (Vector3)(c.dir * 0.9f * c.size);
         Vector3 Front() => c.targetPos() - (Vector3)(c.dir * 0.12f * c.size);
 
-        yield return Tween(0.09f, t =>
+        yield return Tween(First(c) ? 0.14f : 0.1f, t =>
         {
-            c.transform.position = Vector3.Lerp(startPos, Back(), EaseOut(t));
-            c.setRotation(Mathf.LerpAngle(c.startAngle, aim, EaseOut(t)));
+            c.transform.position = Vector3.Lerp(startPos, Back(), Smooth(t));
+            c.setRotation(Mathf.LerpAngle(c.startAngle, aim, Smooth(t)));
         });
+        if (First(c)) yield return Tween(0.1f, t => c.transform.position = Back() + (Vector3)(perp * 0.018f * Jit(2.3f)));   // 穂先が震える
 
         TrailOn(c);
-        yield return Tween(0.05f, t => c.transform.position = Vector3.Lerp(Back(), Front(), EaseIn(t)));
+        yield return Tween(0.06f, t => c.transform.position = Vector3.Lerp(Back(), Front(), EaseIn(t)));
         bool hit = c.strike();
-        yield return new WaitForSeconds(hit ? HitStopTime + 0.03f : 0.04f);
+        yield return new WaitForSeconds(hit ? HitStopTime + 0.03f : 0.05f);
         TrailOff(c);
 
         Vector3 from = c.transform.position;
-        yield return Tween(0.08f, t =>
+        yield return Tween(0.1f, t =>
             c.transform.position = Vector3.Lerp(from, c.targetPos() - (Vector3)(c.dir * 0.55f * c.size), EaseOut(t)));
     }
 
@@ -223,13 +233,14 @@ public static class MeleeMotionRunner
         Vector3 s = c.baseScale;
         Vector3 squashed = new Vector3(s.x * 1.18f, s.y * 0.82f, s.z);
 
-        // 溜め：大きく振り上げる（少しゆっくり）
-        yield return Tween(0.13f, t =>
-            PlaceOnArc(c, startPos, 0.95f, 0.8f, Mathf.Lerp(-side * 30f, -side * 120f, EaseOut(t)), EaseOut(t)));
+        // 溜め：大きく振り上げる（少しゆっくり）→ 上で止めて震える
+        yield return Tween(First(c) ? 0.2f : 0.15f, t =>
+            PlaceOnArc(c, startPos, 0.95f, 0.8f, Mathf.Lerp(-side * 30f, -side * 130f, Smooth(t)), Smooth(t)));
+        if (First(c)) yield return Tween(0.1f, t => PlaceOnArc(c, startPos, 0.95f, 0.8f, -side * (130f + 8f * t) + 3f * Jit(3.1f), 1f));
 
         TrailOn(c);
-        yield return Tween(0.06f, t =>
-            PlaceOnArc(c, startPos, 0.95f, 0.8f, Mathf.Lerp(-side * 120f, side * 5f, EaseIn(t)), 1f));
+        yield return Tween(0.075f, t =>
+            PlaceOnArc(c, startPos, 0.95f, 0.8f, Mathf.Lerp(-side * (First(c) ? 138f : 130f), side * 5f, EaseIn(t)), 1f));
         bool hit = c.strike();
         if (c.shake) CameraShake.Shake(hit ? 0.035f : 0.02f, 0.08f);
         TrailOff(c);
@@ -237,7 +248,7 @@ public static class MeleeMotionRunner
         // 当たった瞬間につぶれて、ゆっくり戻る
         c.transform.localScale = squashed;
         if (hit) yield return new WaitForSeconds(HitStopTime);
-        yield return Tween(0.1f, t => c.transform.localScale = Vector3.Lerp(squashed, s, EaseOut(t)));
+        yield return Tween(0.12f, t => c.transform.localScale = Vector3.Lerp(squashed, s, EaseOut(t)));
     }
 
     // 薙ぎ払い：支点を目標の手前に深く取り、刃を遠くまで伸ばして、反対側から大きく横に払う
@@ -247,16 +258,17 @@ public static class MeleeMotionRunner
         Vector3 startPos = c.transform.position;
         const float back = 1.25f, reach = 1.1f;
 
-        // 溜め：体の後ろまで大きく引く（ゆっくり・重く）
-        yield return Tween(0.17f, t =>
-            PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(-side * 40f, -side * 130f, EaseOut(t)), EaseOut(t)));
+        // 溜め：体の後ろまで大きく引く（ゆっくり・重く）→ 震える
+        yield return Tween(First(c) ? 0.24f : 0.18f, t =>
+            PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(-side * 40f, -side * 135f, Smooth(t)), Smooth(t)));
+        if (First(c)) yield return Tween(0.1f, t => PlaceOnArc(c, startPos, back, reach, -side * (135f + 6f * t) + 3f * Jit(4.2f), 1f));
 
         // 一撃：広い弧で一気に払う（真ん中を通った瞬間に当てる）
         bool struck = false, hit = false;
         TrailOn(c);
-        yield return Tween(0.11f, t =>
+        yield return Tween(0.13f, t =>
         {
-            float sweep = Mathf.Lerp(-side * 130f, side * 130f, t < 0.5f ? EaseIn(t * 2f) * 0.5f : 0.5f + EaseOut((t - 0.5f) * 2f) * 0.5f);
+            float sweep = Mathf.Lerp(-side * (First(c) ? 141f : 135f), side * 130f, t < 0.5f ? EaseIn(t * 2f) * 0.5f : 0.5f + EaseOut((t - 0.5f) * 2f) * 0.5f);
             PlaceOnArc(c, startPos, back, reach, sweep, 1f);
             if (!struck && sweep * side >= 0f)
             {
@@ -265,10 +277,11 @@ public static class MeleeMotionRunner
                 if (c.shake) CameraShake.Shake(hit ? 0.03f : 0.015f, 0.08f);
             }
         });
+        if (!struck) hit = c.strike();
         if (hit) yield return new WaitForSeconds(HitStopTime);
 
         // 余韻：勢いで行き過ぎてから、ゆっくり止まる
-        yield return Tween(0.12f, t =>
+        yield return Tween(0.14f, t =>
             PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(side * 130f, side * 150f, EaseOut(t)), 1f));
         TrailOff(c);
     }
@@ -281,12 +294,17 @@ public static class MeleeMotionRunner
         Vector3 Back() => c.targetPos() - (Vector3)(c.dir * 0.75f * c.size);
         Vector3 Front() => c.targetPos() - (Vector3)(c.dir * 0.2f * c.size);
 
-        yield return Tween(0.08f, t =>
+        yield return Tween(First(c) ? 0.12f : 0.09f, t =>
         {
-            c.transform.position = Vector3.Lerp(startPos, Back(), EaseOut(t));
-            c.setRotation(Mathf.LerpAngle(c.startAngle, face, EaseOut(t)));
+            c.transform.position = Vector3.Lerp(startPos, Back(), Smooth(t));
+            c.setRotation(Mathf.LerpAngle(c.startAngle, face, Smooth(t)));
         });
-        yield return Tween(0.06f, t =>
+        if (First(c)) yield return Tween(0.08f, t =>   // 身を縮めて、がたがた震える
+        {
+            c.transform.position = Back() + (Vector3)(new Vector2(Jit(5.1f), Jit(6.3f)) * 0.015f);
+            c.transform.localScale = new Vector3(s.x * (1f + 0.06f * t), s.y * (1f - 0.08f * t), s.z);
+        });
+        yield return Tween(0.07f, t =>
         {
             c.transform.position = Vector3.Lerp(Back(), Front(), EaseIn(t));
             c.transform.localScale = s * Mathf.Lerp(1f, 1.12f, t);
@@ -295,7 +313,7 @@ public static class MeleeMotionRunner
         if (hit) yield return new WaitForSeconds(HitStopTime);
 
         Vector3 from = c.transform.position;
-        yield return Tween(0.08f, t =>
+        yield return Tween(0.1f, t =>
         {
             c.transform.position = Vector3.Lerp(from, c.targetPos() - (Vector3)(c.dir * 0.45f * c.size), EaseOut(t));
             c.transform.localScale = s * Mathf.Lerp(1.12f, 1f, EaseOut(t));
@@ -305,52 +323,57 @@ public static class MeleeMotionRunner
     // ━━━ ★ 2026-12-08 武器ごとの個性（docs/WEAPON_MOTION_PLAN.md）━━━
     // 持つ手が無いプレイヤーの武器も、相手の手前に「見えない持ち主の手」（支点）を置いて、その型で振る（PlaceOnArc と同じ形）
 
-    // 木の枝：子どものちゃんばら。小さく速く振りかぶり、ぶれながら横に払う
+    // 木の枝：子どものちゃんばら。頭の上まで大きく振りかぶり、わくわくして小刻みに揺らしてから、ぶれながら横に払う
     static IEnumerator ChildSwing(MeleeMotionContext c)
     {
         float side = c.index % 2 == 0 ? 1f : -1f;
         Vector3 startPos = c.transform.position;
         float wob = Random.Range(-12f, 12f);
-        yield return Tween(0.06f, t => PlaceOnArc(c, startPos, 0.8f, 0.6f, Mathf.Lerp(-side * 15f, -side * 70f + wob, EaseOut(t)), EaseOut(t)));
+        float top = -side * (First(c) ? 115f : 75f) + wob;
+        yield return Tween(First(c) ? 0.12f : 0.08f, t => PlaceOnArc(c, startPos, 0.8f, 0.6f, Mathf.Lerp(-side * 15f, top, Smooth(t)), Smooth(t)));
+        if (First(c)) yield return Tween(0.12f, t => PlaceOnArc(c, startPos, 0.8f, 0.6f, top + Mathf.Sin(t * 40f) * 9f, 1f));   // 枝を小刻みに揺らす
         bool struck = false, hit = false;
         TrailOn(c);
-        yield return Tween(0.06f, t =>
+        yield return Tween(0.075f, t =>
         {
-            float sweep = Mathf.Lerp(-side * 70f + wob, side * 60f - wob, EaseIn(t)) + Mathf.Sin(t * 30f) * 6f;   // ぶれる
+            float sweep = Mathf.Lerp(top, side * 60f - wob, EaseIn(t)) + Mathf.Sin(t * 30f) * 6f;   // ぶれる
             PlaceOnArc(c, startPos, 0.8f, 0.6f, sweep, 1f);
             if (!struck && sweep * side >= 0f) { struck = true; hit = c.strike(); }
         });
         if (!struck) hit = c.strike();
         if (hit) { c.transform.localScale = new Vector3(c.baseScale.x * 0.9f, c.baseScale.y * 1.1f, c.baseScale.z); yield return new WaitForSeconds(HitStopTime); }   // 枝がしなる
         c.transform.localScale = c.baseScale;
-        yield return Tween(0.05f, t => PlaceOnArc(c, startPos, 0.8f, 0.6f, Mathf.Lerp(side * 60f - wob, side * 75f, EaseOut(t)), 1f));
+        yield return Tween(0.07f, t => PlaceOnArc(c, startPos, 0.8f, 0.6f, Mathf.Lerp(side * 60f - wob, side * 75f, EaseOut(t)), 1f));
         TrailOff(c);
     }
 
-    // 粗末な槍：兵の三段突き。腰だめに構え、一突きごとに少し深く。最後の突きは深く、少し長く止める
+    // 粗末な槍：兵の三段突き。腰だめに深く引き、穂先をぷるぷる震わせてから、一突きごとに少し深く。最後の突きは深く、少し長く止める
     static IEnumerator SpearDrill(MeleeMotionContext c)
     {
         int k = c.index % 3;
         float depth = k == 2 ? 0.0f : 0.25f - 0.08f * k;      // 目標の手前の距離（小さいほど深い）
         Vector3 startPos = c.transform.position;
         float aim = c.angleOf(c.dir);
-        Vector3 Back() => c.targetPos() - (Vector3)(c.dir * (0.85f - 0.1f * k) * c.size);
+        Vector2 perp = new Vector2(-c.dir.y, c.dir.x);
+        Vector3 Back() => c.targetPos() - (Vector3)(c.dir * ((k == 0 ? 1.0f : 0.85f) - 0.1f * k) * c.size);
         Vector3 Front() => c.targetPos() - (Vector3)(c.dir * depth * c.size);
-        yield return Tween(0.07f, t =>
+        yield return Tween(k == 0 ? 0.13f : 0.08f, t =>
         {
-            c.transform.position = Vector3.Lerp(startPos, Back(), EaseOut(t));
-            c.setRotation(Mathf.LerpAngle(c.startAngle, aim, EaseOut(t)));
+            c.transform.position = Vector3.Lerp(startPos, Back(), Smooth(t));
+            c.setRotation(Mathf.LerpAngle(c.startAngle, aim, Smooth(t)));
         });
+        if (k == 0) yield return Tween(0.12f, t => c.transform.position = Back() + (Vector3)(perp * 0.022f * Jit(7.7f)));   // 穂先が震える
         TrailOn(c);
-        yield return Tween(k == 2 ? 0.06f : 0.045f, t => c.transform.position = Vector3.Lerp(Back(), Front(), EaseIn(t)));
+        yield return Tween(k == 2 ? 0.075f : 0.055f, t => c.transform.position = Vector3.Lerp(Back(), Front(), EaseIn(t)));
         bool hit = c.strike();
-        yield return new WaitForSeconds((hit ? HitStopTime : 0f) + (k == 2 ? 0.08f : 0.02f));
+        yield return new WaitForSeconds((hit ? HitStopTime : 0f) + (k == 2 ? 0.1f : 0.03f));
         TrailOff(c);
         Vector3 from = c.transform.position;
-        yield return Tween(0.06f, t => c.transform.position = Vector3.Lerp(from, c.targetPos() - (Vector3)(c.dir * 0.6f * c.size), EaseOut(t)));
+        yield return Tween(0.08f, t => c.transform.position = Vector3.Lerp(from, c.targetPos() - (Vector3)(c.dir * 0.6f * c.size), EaseOut(t)));
     }
 
-    // 古木の木剣：剣術の三連（袈裟斬り → 逆袈裟 → 突き）。ねらう瞬間に剣先が光り、振り切った所で止める（残心）
+    // 古木の木剣（村長の剣・ボスの武器）：剣術の三連（袈裟斬り → 逆袈裟 → 突き）。
+    //   最初は中段に構えてぴたりと止まり、剣先が大きく光ってから斬る。ねらう瞬間に剣先が光り、振り切った所で止める（残心）
     static IEnumerator MasterCut(MeleeMotionContext c)
     {
         int k = c.index % 3;
@@ -358,26 +381,34 @@ public static class MeleeMotionRunner
         if (k == 2)   // 突き
         {
             float aim = c.angleOf(c.dir);
-            Vector3 Back() => c.targetPos() - (Vector3)(c.dir * 0.8f * c.size);
+            Vector3 Back() => c.targetPos() - (Vector3)(c.dir * 0.85f * c.size);
             Vector3 Front() => c.targetPos() - (Vector3)(c.dir * 0.05f * c.size);
-            yield return Tween(0.08f, t => { c.transform.position = Vector3.Lerp(startPos, Back(), EaseOut(t)); c.setRotation(Mathf.LerpAngle(c.startAngle, aim, EaseOut(t))); });
+            yield return Tween(0.11f, t => { c.transform.position = Vector3.Lerp(startPos, Back(), Smooth(t)); c.setRotation(Mathf.LerpAngle(c.startAngle, aim, Smooth(t))); });
             Glint(c);
-            yield return new WaitForSeconds(0.04f);
+            yield return new WaitForSeconds(0.07f);
             TrailOn(c);
-            yield return Tween(0.04f, t => c.transform.position = Vector3.Lerp(Back(), Front(), EaseIn(t)));
+            yield return Tween(0.05f, t => c.transform.position = Vector3.Lerp(Back(), Front(), EaseIn(t)));
             bool hitT = c.strike();
-            yield return new WaitForSeconds((hitT ? HitStopTime : 0f) + 0.1f);   // 残心
+            yield return new WaitForSeconds((hitT ? HitStopTime : 0f) + 0.12f);   // 残心
             TrailOff(c);
             yield break;
         }
         float side = k == 0 ? 1f : -1f;
-        float a0 = k == 0 ? side * 118f : -side * 105f, a1 = k == 0 ? -side * 72f : side * 80f;
-        yield return Tween(0.08f, t => PlaceOnArc(c, startPos, 1.0f, 0.75f, Mathf.Lerp(0f, a0, EaseOut(t)), EaseOut(t)));
+        float a0 = k == 0 ? side * 125f : -side * 110f, a1 = k == 0 ? -side * 72f : side * 80f;
+        if (k == 0)
+        {
+            // 中段に構える（剣先を相手へ）→ ぴたりと止まって大きく光る → 振りかぶる
+            yield return Tween(0.12f, t => PlaceOnArc(c, startPos, 1.0f, 0.75f, 0f, Smooth(t)));
+            GlintBig(c);
+            yield return new WaitForSeconds(0.14f);
+            yield return Tween(0.09f, t => PlaceOnArc(c, startPos, 1.0f, 0.75f, Mathf.Lerp(0f, a0, Smooth(t)), 1f));
+        }
+        else yield return Tween(0.1f, t => PlaceOnArc(c, startPos, 1.0f, 0.75f, Mathf.Lerp(0f, a0, Smooth(t)), Smooth(t)));
         Glint(c);
-        yield return new WaitForSeconds(0.04f);   // ねらう
+        yield return new WaitForSeconds(0.06f);   // ねらう
         bool struck = false, hit = false;
         TrailOn(c);
-        yield return Tween(0.045f, t =>
+        yield return Tween(0.055f, t =>
         {
             float a = Mathf.Lerp(a0, a1, EaseIn(t));
             PlaceOnArc(c, startPos, 1.0f, 0.75f, a, 1f);
@@ -385,11 +416,11 @@ public static class MeleeMotionRunner
         });
         if (!struck) hit = c.strike();
         if (hit) yield return new WaitForSeconds(HitStopTime);
-        yield return Tween(0.12f, t => PlaceOnArc(c, startPos, 1.0f, 0.75f, Mathf.Lerp(a1, a1 * 1.08f, EaseOut(t)), 1f));   // 残心
+        yield return Tween(0.14f, t => PlaceOnArc(c, startPos, 1.0f, 0.75f, Mathf.Lerp(a1, a1 * 1.08f, EaseOut(t)), 1f));   // 残心
         TrailOff(c);
     }
 
-    // 草刈り鎌：刈り払い。低く構えて、相手の向こうから手前へ引き寄せて切る ×2、3 回目は一回転してから
+    // 草刈り鎌：刈り払い。低く構えて手首を小刻みに返し、相手の向こうから手前へ引き寄せて切る ×2、3 回目は一回転してから
     static IEnumerator Reap(MeleeMotionContext c)
     {
         int k = c.index % 3;
@@ -399,14 +430,18 @@ public static class MeleeMotionRunner
         if (k == 2)   // 手首を返してくるっと一回転
         {
             float spin0 = 0f;
-            yield return Tween(0.12f, t => { spin0 = Mathf.Lerp(0f, 360f, EaseOut(t)); PlaceOnArc(c, startPos, 0.85f, 0.55f, side * 100f + spin0, EaseOut(t)); });
+            yield return Tween(0.16f, t => { spin0 = Mathf.Lerp(0f, 360f, Smooth(t)); PlaceOnArc(c, startPos, 0.85f, 0.55f, side * 100f + spin0, Smooth(t)); });
         }
-        else yield return Tween(0.06f, t => PlaceOnArc(c, startPos, 0.85f, 0.7f, Mathf.Lerp(0f, side * 100f, EaseOut(t)), EaseOut(t)));
+        else
+        {
+            yield return Tween(k == 0 ? 0.11f : 0.08f, t => PlaceOnArc(c, startPos, 0.85f, 0.7f, Mathf.Lerp(0f, side * 110f, Smooth(t)), Smooth(t)));
+            if (k == 0) yield return Tween(0.1f, t => PlaceOnArc(c, startPos, 0.85f, 0.7f, side * 110f + Mathf.Sin(t * 36f) * 12f, 1f));   // 手首を返す
+        }
         bool struck = false, hit = false;
         TrailOn(c);
-        yield return Tween(0.06f, t =>
+        yield return Tween(0.07f, t =>
         {
-            float sweep = Mathf.Lerp(side * 100f, -side * 60f, EaseIn(t));
+            float sweep = Mathf.Lerp(side * (k == 2 ? 100f : 110f), -side * 60f, EaseIn(t));
             PlaceOnArc(c, startPos, Mathf.Lerp(0.85f, 1.1f, t), Mathf.Lerp(0.7f, 0.45f, t), sweep, 1f);   // 手前へ引き寄せる
             if (!struck && sweep * side <= 0f) { struck = true; hit = c.strike(); }
         });
@@ -415,14 +450,15 @@ public static class MeleeMotionRunner
         TrailOff(c);
     }
 
-    // 鍬：耕す。高く振り上げて真下へ打ち下ろし、刺さったまま一瞬止まって（土が跳ねる）、ぐっと引き抜く
+    // 鍬：耕す。高く振り上げて上で重そうに止め（ぷるぷる震える）、真下へ打ち下ろし、刺さったまま一瞬止まって（土が跳ねる）、ぐっと引き抜く
     static IEnumerator Till(MeleeMotionContext c)
     {
         float side = c.index % 2 == 0 ? 1f : -1f;
         Vector3 startPos = c.transform.position;
-        yield return Tween(0.14f, t => PlaceOnArc(c, startPos, 0.95f, 0.85f, Mathf.Lerp(-side * 20f, -side * 150f, EaseOut(t)), EaseOut(t)));
+        yield return Tween(First(c) ? 0.2f : 0.15f, t => PlaceOnArc(c, startPos, 0.95f, 0.85f, Mathf.Lerp(-side * 20f, -side * 155f, Smooth(t)), Smooth(t)));
+        if (First(c)) yield return Tween(0.14f, t => PlaceOnArc(c, startPos, 0.95f, 0.85f, -side * (155f + 6f * t) + 4f * Jit(8.4f), 1f));
         TrailOn(c);
-        yield return Tween(0.06f, t => PlaceOnArc(c, startPos, 0.95f, 0.85f, Mathf.Lerp(-side * 150f, side * 8f, EaseIn(t)), 1f));
+        yield return Tween(0.07f, t => PlaceOnArc(c, startPos, 0.95f, 0.85f, Mathf.Lerp(-side * (First(c) ? 161f : 155f), side * 8f, EaseIn(t)), 1f));
         bool hit = c.strike();
         if (c.shake) CameraShake.Shake(hit ? 0.04f : 0.025f, 0.09f);
         Vector3 at = c.targetPos();
@@ -430,31 +466,36 @@ public static class MeleeMotionRunner
         TrailOff(c);
         Vector3 s = c.baseScale;
         c.transform.localScale = new Vector3(s.x * 1.12f, s.y * 0.88f, s.z);
-        yield return new WaitForSeconds(0.12f + (hit ? HitStopTime : 0f));   // 刺さって止まる
+        yield return new WaitForSeconds(0.13f + (hit ? HitStopTime : 0f));   // 刺さって止まる
         Vector3 from = c.transform.position;
-        yield return Tween(0.1f, t =>   // 引き抜く
+        yield return Tween(0.12f, t =>   // 引き抜く
         {
             c.transform.position = Vector3.Lerp(from, from - (Vector3)(c.dir * 0.35f * c.size) + new Vector3(0f, 0.1f, 0f), EaseOut(t));
             c.transform.localScale = Vector3.Lerp(new Vector3(s.x * 1.12f, s.y * 0.88f, s.z), s, EaseOut(t));
         });
     }
 
-    // 板盾：半歩ずつ詰めて、どんと押す → すぐ盾を立て直す
+    // 板盾：身を縮めてがたがた震え、半歩ずつ詰めて、どんと押す → すぐ盾を立て直す
     static IEnumerator Press(MeleeMotionContext c)
     {
         Vector3 startPos = c.transform.position;
         float face = c.angleOf(new Vector2(-c.dir.y, c.dir.x));
         Vector3 s = c.baseScale;
         Vector3 P(float back) => c.targetPos() - (Vector3)(c.dir * back * c.size);
-        yield return Tween(0.06f, t => { c.transform.position = Vector3.Lerp(startPos, P(0.8f), EaseOut(t)); c.setRotation(Mathf.LerpAngle(c.startAngle, face, EaseOut(t))); });
-        yield return Tween(0.05f, t => c.transform.position = Vector3.Lerp(P(0.8f), P(0.6f), EaseOut(t)));   // 半歩
-        yield return new WaitForSeconds(0.03f);
-        yield return Tween(0.05f, t => { c.transform.position = Vector3.Lerp(P(0.6f), P(0.15f), EaseIn(t)); c.transform.localScale = s * Mathf.Lerp(1f, 1.15f, t); });
+        yield return Tween(0.09f, t => { c.transform.position = Vector3.Lerp(startPos, P(0.8f), Smooth(t)); c.setRotation(Mathf.LerpAngle(c.startAngle, face, Smooth(t))); });
+        if (First(c)) yield return Tween(0.09f, t =>
+        {
+            c.transform.position = P(0.8f) + (Vector3)(new Vector2(Jit(9.2f), Jit(1.4f)) * 0.016f);
+            c.transform.localScale = new Vector3(s.x * (1f + 0.06f * t), s.y * (1f - 0.08f * t), s.z);
+        });
+        yield return Tween(0.06f, t => { c.transform.position = Vector3.Lerp(P(0.8f), P(0.6f), EaseOut(t)); c.transform.localScale = s; });   // 半歩
+        yield return new WaitForSeconds(0.04f);
+        yield return Tween(0.06f, t => { c.transform.position = Vector3.Lerp(P(0.6f), P(0.15f), EaseIn(t)); c.transform.localScale = s * Mathf.Lerp(1f, 1.15f, t); });
         bool hit = c.strike();
         if (c.shake) CameraShake.Shake(hit ? 0.03f : 0.015f, 0.08f);
         if (hit) yield return new WaitForSeconds(HitStopTime);
         Vector3 from = c.transform.position;
-        yield return Tween(0.07f, t => { c.transform.position = Vector3.Lerp(from, P(0.5f), EaseOut(t)); c.transform.localScale = s * Mathf.Lerp(1.15f, 1f, EaseOut(t)); });
+        yield return Tween(0.09f, t => { c.transform.position = Vector3.Lerp(from, P(0.5f), EaseOut(t)); c.transform.localScale = s * Mathf.Lerp(1.15f, 1f, EaseOut(t)); });
     }
 
     // ねらう瞬間の剣先の光
@@ -462,5 +503,13 @@ public static class MeleeMotionRunner
     {
         if (c.transform == null) return;
         SkillFx.Burst(c.transform.position, 0.45f, 0.1f, new Color(1f, 1f, 1f, 0.9f), 0.1f, SkillFx.Glow, "Effect", 9);
+    }
+
+    // ★ 2026-12-08（2）構えた所の大きな光（ボスの剣）：光が縮んで剣先に集まり、輪が広がる
+    static void GlintBig(MeleeMotionContext c)
+    {
+        if (c.transform == null) return;
+        SkillFx.Burst(c.transform.position, 1.1f, 0.15f, new Color(1f, 0.97f, 0.8f, 0.95f), 0.16f, SkillFx.Glow, "Effect", 9);
+        SkillFx.Burst(c.transform.position, 0.2f, 1.3f, new Color(1f, 0.95f, 0.7f, 0.5f), 0.22f, SkillFx.Glow, "Effect", 8);
     }
 }

@@ -168,6 +168,7 @@ public class MeleeWeapon : WeaponBase
         bool isCritical = false)
     {
         isAttacking = true;
+        float motionStart = Time.time;   // ★ 2026-12-08（2）振りを長くした分を、次の待ちから引く
         if (Time.time - lastRampHit > 1.2f) rampStacks = 0;   // ★ 2026-11-02 鎖鋸：しばらく当てないと元に戻る
 
         // WeaponDataから斬撃回数の追加・多段制限値を取得
@@ -297,6 +298,8 @@ public class MeleeWeapon : WeaponBase
         isAttacking = false;
         if (blocked) extraChargingTime = -chargingDuration * 0.6f;
         else if (rampStacks > 0) extraChargingTime = -chargingDuration * Mathf.Min(0.6f, 0.1f * rampStacks);   // ★ 鎖鋸：重ねるほど次が早い
+        // ★ 2026-12-08（2）振りかぶり・予告を少し長くした分（振りのおよそ 1/3）、次の攻撃までの待ちを縮める（攻撃の間隔は前とほぼ同じ）
+        if (UsesMeleeMotion) extraChargingTime -= Mathf.Min(chargingDuration * 0.5f, (Time.time - motionStart) * 0.33f);
         ChangeState(WeaponState.PostFire);
     }
 
@@ -1184,11 +1187,13 @@ public class MeleeWeapon : WeaponBase
         targetPosition = currentTarget.transform.position;
 
         // 目標に向かって移動
+        // ★ 2026-12-08（2）軌道から滑らかに飛び出す：はじめはゆっくり、0.16 秒で全速。向きも一瞬では変えずに回す
         Vector3 dir = (targetPosition - transform.position).normalized;
-        transform.position += dir * dashSpeed * Time.deltaTime;
+        float ramp = Mathf.Lerp(0.3f, 1f, Mathf.SmoothStep(0f, 1f, StateTime / 0.16f));
+        transform.position += dir * dashSpeed * ramp * Time.deltaTime;
 
         // ★ 目標の方向を向く
-        FaceDirection(dir);
+        TurnToward(dir, 1500f);
 
         // 目標に十分近づいたら攻撃開始
         float dist = Vector3.Distance(

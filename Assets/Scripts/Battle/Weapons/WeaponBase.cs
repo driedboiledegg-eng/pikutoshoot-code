@@ -498,7 +498,6 @@ public abstract class WeaponBase : MonoBehaviour
     protected float facingAngle;
     protected bool facingInitialized;
     float lastReleaseTime = -10f;
-    const float RangedReleaseTime = 0.22f;   // 撃った後の動きの長さ（秒）
 
     protected Vector3 BaseLocalScale => baseLocalScale;
 
@@ -536,7 +535,10 @@ public abstract class WeaponBase : MonoBehaviour
     public float RangedWind { get; private set; }
     protected int shotCounterForPose;
 
-    // 遠距離：構えている間（Firing）と、撃った直後（RangedReleaseTime）に、位置・向き・大きさを少しずらす
+    // 遠距離：構え → 予告 → 一撃 → 戻る（RangedPose。敵の武器と共通）。位置・向き・大きさを少しずらす
+    // ★ 2026-12-08（2）構えを少し長く、軌道から滑らかに入り、武器ごとの分かりやすい予告を見せる。槍・銛は長い方を狙いへ向ける
+    MagicCircleFx poseCircle;
+    bool posePeakDone;
     void ApplyRangedPose()
     {
         if (!UsesRangedMotion || player == null) return;
@@ -546,92 +548,49 @@ public abstract class WeaponBase : MonoBehaviour
             : (Vector2)(transform.position - player.position);
         if (aim.sqrMagnitude < 0.0001f) aim = Vector2.up;
         aim.Normalize();
-        Vector2 perp = new Vector2(-aim.y, aim.x);
 
-        float wind = currentState == WeaponState.Firing && firingDuration > 0f
-            ? EaseOut(Mathf.Clamp01(stateTimer / firingDuration)) : 0f;
-        float since = Time.time - lastReleaseTime;
-        float rel = since < RangedReleaseTime ? 1f - since / RangedReleaseTime : 0f;
-        float rel2 = rel * rel;
-
-        Vector2 offset = Vector2.zero;
-        float angle = 0f;
-        float scale = 1f;
-        RangedWind = wind;
-        float side = aim.x >= 0f ? 1f : -1f;
-        bool styled = true;
-        switch (weaponData.motionStyle)   // ★ 2026-12-08 武器ごとの個性（docs/WEAPON_MOTION_PLAN.md）
+        bool firing = currentState == WeaponState.Firing && firingDuration > 0f;
+        float alt = (shotCounterForPose % 2 == 0) ? 1f : -1f;
+        float alongK, spin = 0f;
+        RangedPoseValue pose;
+        if (firing)
         {
-            case WeaponMotionStyle.Underhand:   // 石：下へ引いて、下手でぽいっと
-                offset = (-aim * 0.08f + Vector2.down * 0.12f) * wind + (aim * 0.1f + Vector2.up * 0.06f) * rel2;
-                angle = side * (50f * wind - 40f * rel2);
-                break;
-            case WeaponMotionStyle.NoviceBow:   // 素人の弓：浅く引き、放つと大きくぶれる
-                offset = -aim * 0.06f * wind + aim * 0.05f * rel2;
-                angle = Mathf.Sin(since * 40f) * 14f * rel;
-                break;
-            case WeaponMotionStyle.HunterBow:   // 狩人の弓：低く構えて深く引き、ぶれずに放つ
-                offset = (-aim * 0.18f + Vector2.down * 0.05f) * wind + aim * 0.06f * rel2;
-                scale = 1f + 0.05f * wind;
-                break;
-            case WeaponMotionStyle.ChopThrow:   // 手斧：頭の上へ振りかぶり、縦に振り下ろして投げる
-                offset = (Vector2.up * 0.2f - aim * 0.06f) * wind + aim * 0.16f * rel2;
-                angle = side * (-130f * wind + 60f * rel2);
-                break;
-            case WeaponMotionStyle.Javelin:     // 槍：狙いへ向けたまま後ろへ大きく引き、一直線に突き出す
-                offset = (-aim * 0.3f + Vector2.up * 0.06f) * wind + aim * 0.28f * rel2;
-                scale = 1f + 0.04f * wind;
-                break;
-            case WeaponMotionStyle.HarpoonThrust:   // 銛：低く引き、下から前へ突き出す。放った後は綱をたぐるように少し戻る
-                offset = (-aim * 0.16f + Vector2.down * 0.1f) * wind + aim * 0.22f * rel2 - aim * 0.08f * Mathf.Sin(rel * Mathf.PI);
-                angle = side * 8f * wind;
-                break;
-            case WeaponMotionStyle.CatapultSpring:   // 投石器：ぐっと後ろへ傾けて縮め、ばねで跳ね上げる
-                offset = -aim * 0.08f * wind + Random.insideUnitCircle * 0.006f * wind - aim * 0.12f * rel2;
-                angle = side * (28f * wind - 35f * rel2);
-                scale = 1f - 0.06f * wind + 0.1f * rel2;
-                break;
-            case WeaponMotionStyle.ScoopThrow:   // 熊手：低くすくって、上へ跳ね上げて投げる
-                offset = (Vector2.down * 0.16f - aim * 0.04f) * wind + (Vector2.up * 0.14f + aim * 0.08f) * rel2;
-                angle = side * (-40f * wind + 55f * rel2);
-                break;
-            case WeaponMotionStyle.PageCast:   // 手引書：ページがめくれて震え、撃つたびに左右交互に振る
-            {
-                float alt = (shotCounterForPose % 2 == 0) ? 1f : -1f;
-                offset = Vector2.up * 0.08f * wind + perp * 0.12f * alt * rel2;
-                angle = Mathf.Sin(Time.time * 60f) * 4f * wind + alt * 14f * rel2;
-                scale = 1f + 0.08f * wind + 0.12f * rel2;
-                break;
-            }
-            default: styled = false; break;
+            pose = RangedPose.Windup(weaponData, aim, alt, stateTimer, firingDuration, Time.time, out alongK, out spin, out float hold);
+            RangedWind = Mathf.Clamp01(stateTimer / Mathf.Max(0.01f, firingDuration - RangedPose.StrikeTime));
+            if (!posePeakDone && hold >= 0.8f) { posePeakDone = true; RangedPose.PeakCue(weaponData, transform.position); }
         }
-        if (!styled)
-        switch (weaponData.rangedMotion)
+        else
         {
-            case RangedMotion.Draw:     // 引き絞る → 放つと前へ跳ねる
-                offset = -aim * 0.12f * wind + aim * 0.07f * rel2;
-                scale = 1f + 0.06f * wind;
-                break;
-            case RangedMotion.Throw:    // 後ろへ振りかぶる → 前へ振り抜く
-                offset = (-aim * 0.16f + perp * 0.08f) * wind + aim * 0.14f * rel2;
-                angle = -45f * wind + 35f * rel2;
-                break;
-            case RangedMotion.Cast:     // 浮き上がって震える → 放つとふくらむ
-                offset = Vector2.up * (0.1f * wind + 0.08f * rel2);
-                angle = Mathf.Sin(Time.time * 45f) * 5f * wind;
-                scale = 1f + 0.18f * rel2;
-                break;
-            case RangedMotion.Recoil:   // 静かに構える → 撃った瞬間に後ろへ跳ねて上を向く
-                offset = -aim * 0.22f * rel2 + Random.insideUnitCircle * 0.012f * wind;
-                angle = 18f * rel2;
-                break;
+            // 撃った後は、手引書の左右は「今撃った方」（撃った時に数が進むので戻して使う）
+            pose = RangedPose.Recover(weaponData, aim, -alt, Time.time - lastReleaseTime, out alongK);
+            RangedWind = 0f;
         }
 
-        transform.position += (Vector3)offset;
+        transform.position += (Vector3)pose.offset;
         if (faceOutwardWhenIdle && facingInitialized)
-            transform.rotation = Quaternion.Euler(0f, 0f, facingAngle + angle);
+        {
+            float baseAngle = alongK > 0f ? Mathf.LerpAngle(facingAngle, MotionAngle(aim), alongK) : facingAngle;
+            transform.rotation = Quaternion.Euler(0f, 0f, baseAngle + pose.angle + spin);
+        }
         if (!enableFireSquash)
-            transform.localScale = baseLocalScale * scale;
+            transform.localScale = baseLocalScale * (1f + pose.scale);
+    }
+
+    // 構え始め・放った時の飾り（手引書の魔法陣など）
+    void RangedCueOnState(WeaponState newState)
+    {
+        if (!UsesRangedMotion || InvertHoldRadius) return;
+        if (newState == WeaponState.Firing)
+        {
+            posePeakDone = false;
+            if (poseCircle != null) RangedPose.ReleaseCue(poseCircle);
+            poseCircle = RangedPose.BeginCue(weaponData, transform, firingDuration, false);
+        }
+        else if (poseCircle != null)
+        {
+            RangedPose.ReleaseCue(poseCircle);
+            poseCircle = null;
+        }
     }
 
     // ─── 軌道が変わる時の回転 ───
@@ -904,6 +863,7 @@ public abstract class WeaponBase : MonoBehaviour
         currentState = newState;
         stateTimer = 0f;
         ApplyAttackSprite(newState);
+        RangedCueOnState(newState);   // ★ 2026-12-08（2）手引書の魔法陣
         GameLog.Verbose($"{gameObject.name} → {newState}");
     }
 
@@ -1734,6 +1694,18 @@ public abstract class WeaponBase : MonoBehaviour
         firingDuration = data.firingDuration;
         postFireDuration = data.postFireDuration;
         chargingDuration = data.chargingDuration;
+        // ★ 2026-12-08（2）遠距離は構えを少し長く（武器ごとの予告を見せる）。攻撃の間隔は変えない（撃った後の待ちから引く）
+        if (!(this is MeleeWeapon) && data.rangedMotion != RangedMotion.Legacy)
+        {
+            float add = Mathf.Min(RangedPose.ExtraWindup(data), postFireDuration + chargingDuration - 0.1f);
+            if (add > 0f)
+            {
+                firingDuration += add;
+                float fromPost = Mathf.Min(add, Mathf.Max(0f, postFireDuration - 0.05f));
+                postFireDuration -= fromPost;
+                chargingDuration = Mathf.Max(0.05f, chargingDuration - (add - fromPost));
+            }
+        }
 
         orbitShape = data.orbitShape;
         orbitEllipseRatio = data.orbitEllipseRatio;
@@ -1892,6 +1864,16 @@ public abstract class WeaponBase : MonoBehaviour
     [Header("=== 見た目の向き調整 ===")]
     [Tooltip("スプライトの正面が右向き以外の場合に調整するオフセット角度")]
     public float spriteAngleOffset = 0f;
+
+    // ★ 2026-12-08（2）向きを degPerSec の速さで dir へ回す（近接武器が軌道から飛び出す時、向きが一瞬で変わらないように）
+    protected void TurnToward(Vector2 direction, float degPerSec)
+    {
+        if (direction == Vector2.zero) return;
+        float target = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg + spriteAngleOffset;
+        float current = facingInitialized ? facingAngle : transform.eulerAngles.z;
+        SetMotionRotation(Mathf.MoveTowardsAngle(current, target, degPerSec * Time.deltaTime));
+    }
+    protected float StateTime => stateTimer;
 
     protected void FaceDirection(Vector2 direction)
     {

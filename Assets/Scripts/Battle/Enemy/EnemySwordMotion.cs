@@ -45,10 +45,11 @@ public static class EnemySwordMotion
         Vector3 startPos = t.position;
         float startRot = t.eulerAngles.z;
 
-        float wind = master ? 0.1f : 0.14f;            // 振りかぶる
-        float aim = master ? 0.07f : 0.05f;            // ねらって止まる
-        float cut = master ? 0.05f : 0.07f;            // 斬る
-        float zanshin = master ? 0.16f : 0.08f;        // 振り切った所で止める
+        // ★ 2026-12-08（2）振りかぶり・ねらいを少し長く（なめらかに入り、何が来るか分かるように）。斬る・残心も少し長く
+        float wind = master ? 0.14f : 0.2f;            // 振りかぶる
+        float aim = master ? 0.12f : 0.1f;             // ねらって止まる（ふつうの剣は剣先が小刻みに震える）
+        float cut = master ? 0.06f : 0.085f;           // 斬る
+        float zanshin = master ? 0.18f : 0.1f;         // 振り切った所で止める
 
         if (style == Style.Tsuki)
         {
@@ -82,14 +83,14 @@ public static class EnemySwordMotion
         // ① 振りかぶる（手元へ寄せながら）
         yield return Tween(wind, k =>
         {
-            float e = EaseOut(k);
+            float e = k * k * (3f - 2f * k);   // ゆっくり始まり、ゆっくり止まる
             Vector2 d = Rotate(Aim(), a0);
             t.position = Vector3.Lerp(startPos, pivot() + (Vector3)(d * hold * 0.92f), e);
             t.rotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(startRot, MeleeMotionRunner.AngleAlong(sr, d, angleOffset), e));
         });
         // ② ねらって止まる（達人は剣先が光る）
         if (master) Glint(t, sr, half);
-        yield return Tween(aim, k => Place(a0 + (master ? 0f : Mathf.Sin(k * 40f) * 2f), hold * 0.92f));
+        yield return Tween(aim, k => Place(a0 + (master ? 0f : Mathf.Sin(k * 50f) * 4f), hold * 0.92f));
         // ③ 斬る：相手を通り抜けるように一気に（真ん中＝相手の向きを通った瞬間に当てる）
         bool struck = false, hit = false;
         TrailOn(trail);

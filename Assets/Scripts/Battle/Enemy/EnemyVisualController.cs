@@ -427,197 +427,103 @@ public class EnemyVisualController : MonoBehaviour
         Vector3 startPos = t.position;
         float startAngle = t.eulerAngles.z;
         Vector3 holdScale = t.localScale;
-        float windup = Mathf.Clamp(held.data.firingDuration, 0.25f, 0.7f);
+        // ★ 2026-12-08（2）構えを少し長く・武器ごとの予告（RangedPose。プレイヤーの武器と共通）
+        float windup = Mathf.Clamp(held.data.firingDuration + RangedPose.ExtraWindup(held.data), 0.3f, 0.95f);
 
         Vector2 Aim()
         {
             Vector2 a = target() - t.position;
             return a.sqrMagnitude > 0.0001f ? a.normalized : Vector2.down;
         }
-        static float EaseOut(float k) => 1f - (1f - k) * (1f - k);
 
-        switch (held.data.rangedMotion)
+        if (held.data.rangedMotion == RangedMotion.Sling)
         {
-            case RangedMotion.Draw:
+            // ★ 2026-11-12 投石紐：持ち手を軸に少なくとも一回転して、石が狙いの方を向いた所で放つ（回すのは SlingSpin）
+            SlingSpin spin = held.renderer.GetComponent<SlingSpin>();
+            float dur = 0.5f, t0 = Time.time;
+            if (spin != null) { spin.aim = () => Aim(); spin.windup = () => Time.time - t0 < dur ? (Time.time - t0) / dur : -1f; }
+            while (Time.time - t0 < dur) { if (t == null) yield break; yield return null; }
+            if (t == null) yield break;
+            release(spin != null ? spin.StonePos : t.position);
+            if (spin != null) spin.windup = null;
+        }
+        else
+        {
+            // 敵が歩いても武器がついて来るよう、元の位置は毎フレーム体から求める
+            Transform parent = t.parent;
+            Vector3 local0 = t.localPosition;
+            Vector3 Base() => parent != null ? parent.TransformPoint(local0) : startPos;
+            WeaponData d = held.data;
+            float alt = d.motionStyle == WeaponMotionStyle.PageCast ? ((held.shots % 2 == 0) ? 1f : -1f) : 1f;
+            void Apply(RangedPoseValue pose, float along, float spin, Vector2 a)
             {
-                // 弓：弦をゆっくり引き絞り、放つと弦が戻って弓が少し前へ跳ねる
-                // ★ 2026-12-08 素人の弓（浅く・速く引き、放つとぶれる）／狩人の弓（深く引いて一瞬止め、ぶれない）
-                WeaponMotionStyle st = held.data.motionStyle;
-                float drawTime = st == WeaponMotionStyle.NoviceBow ? windup * 0.6f : st == WeaponMotionStyle.HunterBow ? windup * 1.15f : windup;
-                float depth = st == WeaponMotionStyle.NoviceBow ? 0.55f : 1f;
-                for (float k = 0f; k < 1f; k += Time.deltaTime / drawTime)
-                {
-                    if (t == null) yield break;
-                    held.draw = EaseOut(k) * depth;
-                    yield return null;
-                }
-                if (st == WeaponMotionStyle.HunterBow) yield return new WaitForSeconds(0.12f);   // 息を止めるように一瞬止める
-                if (t == null) yield break;
-                held.draw = 0f;
-                release(t.position);
-                if (st == WeaponMotionStyle.NoviceBow)
-                {
-                    float a0 = t.eulerAngles.z;
-                    for (float k = 0f; k < 1f; k += Time.deltaTime / 0.3f)
-                    {
-                        if (t == null) yield break;
-                        t.rotation = Quaternion.Euler(0f, 0f, a0 + Mathf.Sin(k * 30f) * 14f * (1f - k));
-                        yield return null;
-                    }
-                }
-                else yield return Kick(t, Aim() * (st == WeaponMotionStyle.HunterBow ? 0.04f : 0.06f), 0.12f);
-                break;
+                t.position = Base() + (Vector3)pose.offset;
+                float baseAngle = along > 0f ? Mathf.LerpAngle(startAngle, MeleeMotionRunner.AngleAlong(held.renderer, a, settings.heldWeaponAngleOffset), along) : startAngle;
+                t.rotation = Quaternion.Euler(0f, 0f, baseAngle + pose.angle + spin);
+                t.localScale = holdScale * (1f + pose.scale);
             }
 
-            case RangedMotion.Throw:
+            MagicCircleFx circle = RangedPose.BeginCue(d, t, windup, true);   // 手引書：魔法陣
+            bool peak = false;
+            float drawDepth = d.motionStyle == WeaponMotionStyle.NoviceBow ? 0.55f : 1f;
+            for (float e = 0f; e < windup; e += Time.deltaTime)
             {
-                // 投げる：頭の上の後ろへ振りかぶり、前へ振り抜いて投げる。投げた武器は一度消え、手元に新しく出てくる
-                Vector2 aim = Aim();
-                Vector3 back = new Vector3(-aim.x * 0.15f, 0.28f, 0f);
-                float sign = aim.x >= 0f ? 1f : -1f;
-                // ★ 2026-12-08 武器ごとの投げ方（下手投げ・薪割り・やり投げ・銛突き・すくい投げ）
-                float r0 = 130f, r1 = -50f;
-                bool along = false;   // 狙いへ向けたまま（槍・銛）
-                Vector3 fwd = aim * 0.18f;
-                switch (held.data.motionStyle)
-                {
-                    case WeaponMotionStyle.Underhand: back = new Vector3(-aim.x * 0.1f, -0.14f, 0f); r0 = -60f; r1 = 40f; break;
-                    case WeaponMotionStyle.ChopThrow: back = new Vector3(-aim.x * 0.06f, 0.34f, 0f); r0 = 160f; r1 = -70f; break;
-                    case WeaponMotionStyle.Javelin: back = (Vector3)(-aim * 0.3f) + new Vector3(0f, 0.06f, 0f); along = true; fwd = aim * 0.3f; break;
-                    case WeaponMotionStyle.HarpoonThrust: back = (Vector3)(-aim * 0.16f) + new Vector3(0f, -0.1f, 0f); along = true; fwd = aim * 0.25f; break;
-                    case WeaponMotionStyle.ScoopThrow: back = new Vector3(-aim.x * 0.04f, -0.18f, 0f); r0 = -50f; r1 = 70f; break;
-                }
-                float alongAngle = MeleeMotionRunner.AngleAlong(held.renderer, aim, settings.heldWeaponAngleOffset);
-                for (float k = 0f; k < 1f; k += Time.deltaTime / windup)
-                {
-                    if (t == null) yield break;
-                    float e = EaseOut(k);
-                    t.position = startPos + back * e;
-                    t.rotation = Quaternion.Euler(0f, 0f, along ? Mathf.LerpAngle(startAngle, alongAngle, e) : startAngle + sign * r0 * e);
-                    yield return null;
-                }
-                // 振り抜く（速く）
-                Vector3 from = t.position;
-                Vector3 to = startPos + fwd;
-                bool thrown = false;
-                for (float k = 0f; k < 1f; k += Time.deltaTime / 0.09f)
-                {
-                    if (t == null) yield break;
-                    t.position = Vector3.Lerp(from, to, k);
-                    t.rotation = Quaternion.Euler(0f, 0f, along ? alongAngle : startAngle + sign * Mathf.Lerp(r0, r1, k));
-                    if (!thrown && k >= 0.5f) { thrown = true; release(t.position); held.renderer.enabled = false; }
-                    yield return null;
-                }
-                if (!thrown) { release(t.position); held.renderer.enabled = false; }
+                if (t == null) { RangedPose.ReleaseCue(circle); yield break; }
+                Vector2 a = Aim();
+                RangedPoseValue pose = RangedPose.Windup(d, a, alt, e, windup, Time.time, out float along, out float spin, out float hold);
+                if (!peak && hold >= 0.8f) { peak = true; RangedPose.PeakCue(d, t.position); }
+                Apply(pose, along, spin, a);
+                if (d.rangedMotion == RangedMotion.Draw) held.draw = Mathf.Clamp01(e / Mathf.Max(0.01f, windup - RangedPose.StrikeTime)) * drawDepth;
+                yield return null;
+            }
+            if (t == null) { RangedPose.ReleaseCue(circle); yield break; }
+            held.draw = 0f;
+            release(t.position);
+            held.shots++;
+            RangedPose.ReleaseCue(circle);
+            Sprite[] pagesNow = d.pageFrames;
+            if (pagesNow != null && pagesNow.Length >= 2 && pagesNow[1] != null && d.attackSprite != null)
+                PageFlip.Show(held.renderer, pagesNow[1], d.attackSprite, 0.09f);   // 撃つたびに真ん中のページがめくれる
+
+            if (d.rangedMotion == RangedMotion.Throw)
+            {
+                // 投げた武器は一度消え、手元に新しく出てくる（ふくらんで現れる）
+                held.renderer.enabled = false;
                 yield return new WaitForSeconds(0.35f);
                 if (t == null) yield break;
-                // 手元に新しく出てくる（ふくらんで現れる）
-                t.position = startPos;
+                t.position = Base();
                 t.rotation = Quaternion.Euler(0f, 0f, startAngle);
                 held.renderer.enabled = true;
                 for (float k = 0f; k < 1f; k += Time.deltaTime / 0.15f)
                 {
                     if (t == null) yield break;
-                    t.localScale = holdScale * EaseOut(k);
+                    t.position = Base();
+                    t.localScale = holdScale * (1f - (1f - k) * (1f - k));
                     yield return null;
                 }
-                if (t != null) t.localScale = holdScale;
-                break;
             }
-
-            case RangedMotion.Sling:
+            else
             {
-                // ★ 2026-11-12 投石紐：持ち手を軸に少なくとも一回転して、石が狙いの方を向いた所で放つ（回すのは SlingSpin）
-                SlingSpin spin = held.renderer.GetComponent<SlingSpin>();
-                float dur = 0.5f, t0 = Time.time;
-                if (spin != null) { spin.aim = () => Aim(); spin.windup = () => Time.time - t0 < dur ? (Time.time - t0) / dur : -1f; }
-                while (Time.time - t0 < dur) { if (t == null) yield break; yield return null; }
-                if (t == null) yield break;
-                release(spin != null ? spin.StonePos : t.position);
-                if (spin != null) spin.windup = null;
-                break;
+                for (float e = 0f; e < RangedPose.RecoverTime; e += Time.deltaTime)
+                {
+                    if (t == null) yield break;
+                    Vector2 a = Aim();
+                    RangedPoseValue pose = RangedPose.Recover(d, a, alt, e, out float along);
+                    Apply(pose, along, 0f, a);
+                    yield return null;
+                }
             }
-
-            case RangedMotion.Cast:
-                // 念じる：浮き上がって小さく震え、放つとふくらむ
-                for (float k = 0f; k < 1f; k += Time.deltaTime / windup)
-                {
-                    if (t == null) yield break;
-                    t.position = startPos + new Vector3(Random.Range(-0.012f, 0.012f), 0.1f * EaseOut(k), 0f);
-                    yield return null;
-                }
-                if (t == null) yield break;
-                release(t.position);
-                // ★ 2026-12-08 手引書：撃つたびに左右交互に本を振る
-                float alt = held.data.motionStyle == WeaponMotionStyle.PageCast ? ((held.shots++ % 2 == 0) ? 1f : -1f) : 0f;
-                Sprite[] pagesNow = held.data.pageFrames;
-                if (pagesNow != null && pagesNow.Length >= 2 && pagesNow[1] != null && held.data.attackSprite != null)
-                    PageFlip.Show(held.renderer, pagesNow[1], held.data.attackSprite, 0.09f);   // 撃つたびに真ん中のページがめくれる
-                Vector2 perpA = new Vector2(-Aim().y, Aim().x);
-                Vector3 castPos = t.position;
-                for (float k = 0f; k < 1f; k += Time.deltaTime / 0.18f)
-                {
-                    if (t == null) yield break;
-                    t.localScale = holdScale * (1f + 0.35f * Mathf.Sin(k * Mathf.PI));
-                    if (alt != 0f)
-                    {
-                        t.position = castPos + (Vector3)(perpA * 0.12f * alt * Mathf.Sin(k * Mathf.PI));
-                        t.rotation = Quaternion.Euler(0f, 0f, startAngle + alt * 14f * Mathf.Sin(k * Mathf.PI));
-                    }
-                    yield return null;
-                }
-                if (t != null) { t.localScale = holdScale; if (alt != 0f) t.rotation = Quaternion.Euler(0f, 0f, startAngle); }
-                break;
-
-            default: // Recoil：静かに構え、撃った瞬間に後ろへ跳ねる
-                if (held.data.motionStyle == WeaponMotionStyle.CatapultSpring)
-                {
-                    // ★ 2026-12-08 投石器：据えて後ろへ傾けて縮め（引き絞る）、ばねで跳ね上げて撃つ
-                    float sgn = Aim().x >= 0f ? 1f : -1f;
-                    for (float k = 0f; k < 1f; k += Time.deltaTime / (windup * 0.8f))
-                    {
-                        if (t == null) yield break;
-                        float e = EaseOut(k);
-                        t.rotation = Quaternion.Euler(0f, 0f, startAngle + sgn * 28f * e);
-                        t.localScale = new Vector3(holdScale.x, holdScale.y * (1f - 0.08f * e), holdScale.z);
-                        yield return null;
-                    }
-                    if (t == null) yield break;
-                    release(t.position);
-                    for (float k = 0f; k < 1f; k += Time.deltaTime / 0.18f)
-                    {
-                        if (t == null) yield break;
-                        t.rotation = Quaternion.Euler(0f, 0f, startAngle + sgn * Mathf.Lerp(28f, -30f, EaseOut(Mathf.Min(1f, k * 2f))) * (1f - Mathf.Max(0f, k - 0.5f) * 2f));
-                        t.localScale = new Vector3(holdScale.x, holdScale.y * (1f + 0.1f * Mathf.Sin(k * Mathf.PI)), holdScale.z);
-                        yield return null;
-                    }
-                    if (t != null) { t.rotation = Quaternion.Euler(0f, 0f, startAngle); t.localScale = holdScale; }
-                    yield return Kick(t, -Aim() * 0.08f, 0.12f);
-                    break;
-                }
-                yield return new WaitForSeconds(windup * 0.6f);
-                if (t == null) yield break;
-                release(t.position);
-                yield return Kick(t, -Aim() * 0.1f, 0.15f);
-                break;
+            if (t != null)
+            {
+                t.position = Base();
+                t.rotation = Quaternion.Euler(0f, 0f, startAngle);
+                t.localScale = holdScale;
+            }
         }
 
         held.draw = 0f;
         held.busy = false;
         SetHeldAttackLook(held, false);
-    }
-
-    // 少し動いて、元の位置へ戻る
-    System.Collections.IEnumerator Kick(Transform t, Vector3 offset, float duration)
-    {
-        Vector3 start = t.position;
-        for (float k = 0f; k < 1f; k += Time.deltaTime / duration)
-        {
-            if (t == null) yield break;
-            t.position = start + offset * Mathf.Sin(k * Mathf.PI);
-            yield return null;
-        }
-        if (t != null) t.position = start;
     }
 
     // ★ 浮かべている武器で攻撃する（プレイヤーの近接武器と同じ型の動き。MeleeMotionRunner）

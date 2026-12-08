@@ -1,0 +1,210 @@
+using UnityEngine;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 2026-12-08（2）遠距離武器の攻撃の動き（プレイヤーの武器と、敵が浮かべている武器で共通）
+//
+// 1 回の攻撃は「構える → 溜めて見せる（武器ごとの予告）→ 一撃 → 戻る」。どこにも飛びが無いようにつなぐ。
+//   構える  ：軌道の位置から、なめらかに（ゆっくり始まり、ゆっくり止まる）構えの形へ
+//   予告    ：構え切った後、武器ごとの分かりやすい動き（ぷるぷる震える・振り子・一回転・魔法陣 など）
+//   一撃    ：最後の 0.08 秒で、構えの形から振り抜いた形へ一気に（ここで弾が出る）
+//   戻る    ：振り抜いた形から、0.3 秒かけてなめらかに元へ
+// ボスの武器（潮見の槍＝放つ前に一回転、獣使いの手引書＝魔法陣）は極端に分かりやすく。
+// 槍・銛は「長い方」を狙いへ向ける（弓と同じ向きの決め方だと、縦長の絵が横を向いていた）。
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public struct RangedPoseValue
+{
+    public Vector2 offset;   // 位置のずれ（ワールド）
+    public float angle;      // 回転のずれ（度）
+    public float scale;      // 大きさのずれ（0 で等倍）
+
+    public RangedPoseValue(Vector2 o, float a, float s) { offset = o; angle = a; scale = s; }
+    public static RangedPoseValue Lerp(RangedPoseValue a, RangedPoseValue b, float t)
+        => new RangedPoseValue(Vector2.Lerp(a.offset, b.offset, t), Mathf.Lerp(a.angle, b.angle, t), Mathf.Lerp(a.scale, b.scale, t));
+    public static RangedPoseValue operator +(RangedPoseValue a, RangedPoseValue b)
+        => new RangedPoseValue(a.offset + b.offset, a.angle + b.angle, a.scale + b.scale);
+    public static RangedPoseValue operator *(RangedPoseValue a, float k)
+        => new RangedPoseValue(a.offset * k, a.angle * k, a.scale * k);
+}
+
+public static class RangedPose
+{
+    public const float StrikeTime = 0.08f;    // 一撃（構え → 振り抜き）
+    public const float RecoverTime = 0.3f;    // 戻る
+
+    // 構えに足す時間（秒）。攻撃の間隔は変えない（プレイヤーは撃った後の待ちから引く）
+    public static float ExtraWindup(WeaponData d)
+    {
+        if (d == null || d.rangedMotion == RangedMotion.Legacy || d.rangedMotion == RangedMotion.Sling) return 0f;
+        switch (d.motionStyle)
+        {
+            case WeaponMotionStyle.Javelin: return 0.34f;    // 一回転する
+            case WeaponMotionStyle.PageCast: return 0.3f;    // 魔法陣を描く
+            default: return 0.14f;
+        }
+    }
+
+    // 長い方を狙いへ向ける武器（槍・銛）
+    public static bool Along(WeaponData d)
+        => d != null && (d.motionStyle == WeaponMotionStyle.Javelin || d.motionStyle == WeaponMotionStyle.HarpoonThrust);
+
+    static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
+    static float EaseIn(float t) { t = Mathf.Clamp01(t); return t * t; }
+    // 決まった揺れ（-1〜1）。乱数ではないので、毎フレーム呼んでもちらつかない
+    static float Jit(float time, float seed) => Mathf.PerlinNoise(time * 38f, seed) * 2f - 1f;
+
+    // 構えの形（wind）と、振り抜いた形（follow）。alt は撃つたびに ±1（手引書の左右交互）
+    public static void Keys(WeaponData d, Vector2 a, float alt, out RangedPoseValue wind, out RangedPoseValue follow)
+    {
+        Vector2 up = Vector2.up, down = Vector2.down, p = new Vector2(-a.y, a.x);
+        float side = a.x >= 0f ? 1f : -1f;
+        switch (d != null ? d.motionStyle : WeaponMotionStyle.Default)
+        {
+            case WeaponMotionStyle.Underhand:   // 石：腕を下の後ろへ大きく引き、下手でぽいっと
+                wind = new RangedPoseValue(-a * 0.14f + down * 0.22f, side * 75f, 0f);
+                follow = new RangedPoseValue(a * 0.16f + up * 0.1f, -side * 50f, 0f); return;
+            case WeaponMotionStyle.NoviceBow:   // 粗末な弓：浅く引く（ぷるぷる震える）
+                wind = new RangedPoseValue(-a * 0.12f, 0f, 0.04f);
+                follow = new RangedPoseValue(a * 0.06f, 0f, 0f); return;
+            case WeaponMotionStyle.HunterBow:   // 狩猟弓：低く構えて深く引く（ぴたりと止まり、光る）
+                wind = new RangedPoseValue(-a * 0.26f + down * 0.06f, 0f, 0.08f);
+                follow = new RangedPoseValue(a * 0.07f, 0f, 0f); return;
+            case WeaponMotionStyle.ChopThrow:   // 手斧：頭の上の後ろまで大きく振りかぶる
+                wind = new RangedPoseValue(up * 0.34f - a * 0.1f, -side * 160f, 0.06f);
+                follow = new RangedPoseValue(a * 0.2f, side * 70f, 0f); return;
+            case WeaponMotionStyle.Javelin:     // 潮見の槍：後ろへ大きく引いて（一回転して）、一直線に突き出す
+                wind = new RangedPoseValue(-a * 0.38f + up * 0.06f, 0f, 0.1f);
+                follow = new RangedPoseValue(a * 0.38f, 0f, 0f); return;
+            case WeaponMotionStyle.HarpoonThrust:   // 銛：低く引いて、ねらいを合わせ、下から前へ突き出す
+                wind = new RangedPoseValue(-a * 0.24f + down * 0.12f, side * 6f, 0.04f);
+                follow = new RangedPoseValue(a * 0.28f, 0f, 0f); return;
+            case WeaponMotionStyle.CatapultSpring:   // 投石器：ぐっと後ろへ傾けて縮める（ばねがきしむ）
+                wind = new RangedPoseValue(-a * 0.1f, side * 34f, -0.1f);
+                follow = new RangedPoseValue(-a * 0.14f, -side * 38f, 0.12f); return;
+            case WeaponMotionStyle.ScoopThrow:   // 熊手：低く地面をすくう
+                wind = new RangedPoseValue(down * 0.22f - a * 0.08f, -side * 55f, 0f);
+                follow = new RangedPoseValue(up * 0.18f + a * 0.1f, side * 65f, 0f); return;
+            case WeaponMotionStyle.PageCast:   // 手引書：浮き上がって開き、撃つたびに左右交互に振る
+                wind = new RangedPoseValue(up * 0.14f, 0f, 0.14f);
+                follow = new RangedPoseValue(p * 0.15f * alt + a * 0.05f, alt * 18f, 0.22f); return;
+        }
+        switch (d != null ? d.rangedMotion : RangedMotion.Recoil)
+        {
+            case RangedMotion.Draw:
+                wind = new RangedPoseValue(-a * 0.16f, 0f, 0.06f);
+                follow = new RangedPoseValue(a * 0.07f, 0f, 0f); return;
+            case RangedMotion.Throw:
+                wind = new RangedPoseValue(-a * 0.2f + p * 0.1f + up * 0.06f, -side * 70f, 0.04f);
+                follow = new RangedPoseValue(a * 0.16f, side * 35f, 0f); return;
+            case RangedMotion.Cast:
+                wind = new RangedPoseValue(up * 0.13f, 0f, 0.08f);
+                follow = new RangedPoseValue(up * 0.08f, 0f, 0.2f); return;
+            default:   // Recoil：静かに構え、撃った瞬間に後ろへ跳ねる
+                wind = new RangedPoseValue(-a * 0.05f, 0f, 0.03f);
+                follow = new RangedPoseValue(-a * 0.22f, side * 18f, 0f); return;
+        }
+    }
+
+    // 予告（構え切った後の、武器ごとの分かりやすい動き）。amp は 0〜1、time は秒
+    static RangedPoseValue Telegraph(WeaponData d, Vector2 a, float amp, float time)
+    {
+        if (amp <= 0f) return default;
+        float side = a.x >= 0f ? 1f : -1f;
+        switch (d != null ? d.motionStyle : WeaponMotionStyle.Default)
+        {
+            case WeaponMotionStyle.Underhand:   // 振り子のように前後にぶらぶら
+                return new RangedPoseValue(-a * 0.04f * Mathf.Sin(time * 16f) * amp, side * 14f * Mathf.Sin(time * 16f) * amp, 0f);
+            case WeaponMotionStyle.NoviceBow:   // 腕がぷるぷる震える
+                return new RangedPoseValue(new Vector2(Jit(time, 1.3f), Jit(time, 7.1f)) * 0.025f * amp, 7f * Jit(time, 3.7f) * amp, 0f);
+            case WeaponMotionStyle.HunterBow:   // ぴたりと止まり、ほんの少し深く
+                return new RangedPoseValue(-a * 0.03f * amp, 0f, 0.02f * amp);
+            case WeaponMotionStyle.ChopThrow:   // 振りかぶった所で、ぐぐっと力を込めて震える
+                return new RangedPoseValue(new Vector2(Jit(time, 2.2f), Jit(time, 5.5f)) * 0.012f * amp, side * (-12f * amp + 4f * Jit(time, 9.1f) * amp), 0f);
+            case WeaponMotionStyle.Javelin:     // 一回転は Spin。回った後、穂先が小さく震える
+                return new RangedPoseValue(new Vector2(Jit(time, 4.4f), Jit(time, 8.8f)) * 0.01f * amp, 0f, 0.04f * amp);
+            case WeaponMotionStyle.HarpoonThrust:   // ねらいを合わせるように、前後に小さく揺らす
+                return new RangedPoseValue(a * 0.045f * Mathf.Sin(time * 20f) * amp, 0f, 0f);
+            case WeaponMotionStyle.CatapultSpring:   // ばねがきしんで、がたがた震える
+                return new RangedPoseValue(new Vector2(Jit(time, 6.6f), Jit(time, 1.9f)) * 0.022f * amp, side * 5f * Jit(time, 2.8f) * amp, -0.03f * amp);
+            case WeaponMotionStyle.ScoopThrow:   // 土をかき寄せるように、小刻みに揺する
+                return new RangedPoseValue(a * 0.03f * Mathf.Sin(time * 26f) * amp, side * 10f * Mathf.Sin(time * 26f) * amp, 0f);
+            case WeaponMotionStyle.PageCast:   // 力が満ちて、ぶるぶる震えながらふくらむ
+                return new RangedPoseValue(new Vector2(Jit(time, 3.3f), Jit(time, 6.2f)) * 0.018f * amp, 5f * Jit(time, 4.9f) * amp, 0.06f * amp * (0.5f + 0.5f * Mathf.Sin(time * 30f)));
+        }
+        switch (d != null ? d.rangedMotion : RangedMotion.Recoil)
+        {
+            case RangedMotion.Draw:  return new RangedPoseValue(new Vector2(Jit(time, 1.1f), Jit(time, 2.3f)) * 0.012f * amp, 3f * Jit(time, 5.2f) * amp, 0f);
+            case RangedMotion.Throw: return new RangedPoseValue(new Vector2(Jit(time, 3.1f), Jit(time, 4.3f)) * 0.012f * amp, -side * 10f * amp, 0f);
+            case RangedMotion.Cast:  return new RangedPoseValue(new Vector2(Jit(time, 5.1f), Jit(time, 6.3f)) * 0.015f * amp, 4f * Jit(time, 7.4f) * amp, 0.03f * amp);
+            default:                 return new RangedPoseValue(new Vector2(Jit(time, 7.1f), Jit(time, 8.3f)) * 0.014f * amp, 0f, 0f);
+        }
+    }
+
+    // 構えている間：t（構え始めてからの秒）・duration（構えの長さ）から、今の形
+    //   alongK：長い方を狙いへ向ける割合（槍・銛）、spin：足す回転（潮見の槍の一回転）、hold：予告の進み 0〜1
+    public static RangedPoseValue Windup(WeaponData d, Vector2 aim, float alt, float t, float duration, float time,
+                                         out float alongK, out float spin, out float hold)
+    {
+        Keys(d, aim, alt, out RangedPoseValue wind, out RangedPoseValue follow);
+        float strike = Mathf.Min(StrikeTime, duration * 0.3f);
+        float windT = Mathf.Max(0.01f, duration - strike);
+        float reach = windT * 0.55f;   // ここまでで構え切り、残りは予告
+        float w = Smooth(t / reach);
+        hold = Mathf.Clamp01((t - reach) / Mathf.Max(0.001f, windT - reach));
+        float s = EaseIn((t - windT) / strike);
+        RangedPoseValue pose = wind * w + Telegraph(d, aim, w * (0.35f + 0.65f * hold), time) * (1f - s);
+        pose = RangedPoseValue.Lerp(pose, follow, s);
+        alongK = Along(d) ? w : 0f;
+        spin = d != null && d.motionStyle == WeaponMotionStyle.Javelin
+            ? (aim.x >= 0f ? -360f : 360f) * Smooth(hold / 0.8f) : 0f;   // 一回転（回り終わってから少し止める）
+        return pose;
+    }
+
+    // 撃った後：since（撃ってからの秒）から、今の形
+    public static RangedPoseValue Recover(WeaponData d, Vector2 aim, float alt, float since, out float alongK)
+    {
+        alongK = 0f;
+        if (since < 0f || since >= RecoverTime) return default;
+        Keys(d, aim, alt, out RangedPoseValue wind, out RangedPoseValue follow);
+        float k = 1f - Smooth(since / RecoverTime);
+        RangedPoseValue pose = follow * k;
+        if (d != null && d.motionStyle == WeaponMotionStyle.NoviceBow)   // 素人の弓：放つと大きくぶれる
+            pose.angle += Mathf.Sin(since * 42f) * 16f * k;
+        if (d != null && d.motionStyle == WeaponMotionStyle.HarpoonThrust)   // 銛：綱をたぐるように少し戻る
+            pose.offset -= aim * 0.08f * Mathf.Sin(k * Mathf.PI);
+        alongK = Along(d) ? k : 0f;
+        return pose;
+    }
+
+    // ━━━ 予告の飾り ━━━
+    // 構え始め：手引書は魔法陣（武器について回る）。ほかは無し
+    public static MagicCircleFx BeginCue(WeaponData d, Transform follow, float duration, bool enemy)
+    {
+        if (d == null || follow == null || d.motionStyle != WeaponMotionStyle.PageCast) return null;
+        // 草の地面でも見えるよう、金（自分）・赤紫（敵）の明るい色で大きく
+        Color c = enemy ? new Color(1f, 0.35f, 0.85f, 1f) : new Color(1f, 0.86f, 0.42f, 1f);
+        SkillFx.Burst(follow.position, 0.2f, 1.2f, SkillFx.A(c, 0.6f), 0.2f, SkillFx.Glow, "Weapon", -4);
+        return MagicCircleFx.Spawn(follow.position, 1.5f, c, MagicCircleTextures.Style.Beast, duration + 0.35f, follow, "Weapon", -3, Mathf.Min(0.3f, duration * 0.5f));
+    }
+
+    // 予告が満ちた瞬間（hold が 1 に近づいた時）：狩猟弓・潮見の槍は光る
+    public static void PeakCue(WeaponData d, Vector3 pos)
+    {
+        if (d == null) return;
+        switch (d.motionStyle)
+        {
+            case WeaponMotionStyle.HunterBow:
+                SkillFx.Burst(pos, 0.4f, 0.12f, new Color(1f, 1f, 0.9f, 0.9f), 0.12f, SkillFx.Glow, "Effect", 9); break;
+            case WeaponMotionStyle.Javelin:
+                SkillFx.Burst(pos, 0.7f, 0.16f, new Color(0.7f, 1f, 0.95f, 0.95f), 0.16f, SkillFx.Glow, "Effect", 9); break;
+        }
+    }
+
+    // 放った瞬間：魔法陣を光らせて閉じる
+    public static void ReleaseCue(MagicCircleFx circle)
+    {
+        if (circle == null) return;
+        SkillFx.Burst(circle.transform.position, 0.6f, 2.0f, new Color(1f, 1f, 1f, 0.55f), 0.22f, SkillFx.Glow, "Effect", 6);   // 放った瞬間に光が弾ける
+        circle.Flash();
+        circle.Close();
+    }
+}
