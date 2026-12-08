@@ -663,6 +663,8 @@ public class RangedWeapon : WeaponBase
         HitContext.Pop(hc);
         if (enemy != null) enemy.releaseShotHit = false;
         if (enemy != null && forgeShot && holdSource == null) ForgeHeat.Hit(this, enemy, damage, enemy.transform.position, forgeShotLast);   // ★ 2026-11-16 鍛え直し
+        if (enemy != null && attackDamageMultiplier > 1f && holdSource == null)   // ★ 2026-12-08 溜め撃ちの重い手応え
+            ReleaseImpact.Hit(enemy.transform.position, (Vector2)(enemy.transform.position - transform.position), 1f, isCritical, ElementBaseColor, 1);
     }
 }
 

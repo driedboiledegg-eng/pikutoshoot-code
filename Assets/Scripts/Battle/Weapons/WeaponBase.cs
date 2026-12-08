@@ -339,7 +339,6 @@ public abstract class WeaponBase : MonoBehaviour
     bool wasHolding;
     readonly System.Collections.Generic.HashSet<EnemyController> releaseHits =
         new System.Collections.Generic.HashSet<EnemyController>();
-    float lastReleaseHapticTime = -10f;
     // ★ 2026-10-28：チュートリアルで説明する前・タップの案内中は、長押しが効かない（近接と遠距離は別々。TutorialGate）
     public bool IsHoldInput => holdSource != null ? holdSource()
         : HoldInputManager.Instance.IsHolding && TutorialGate.HoldAllowed(this is MeleeWeapon);
@@ -1386,7 +1385,9 @@ public abstract class WeaponBase : MonoBehaviour
             Vector3 enemyPos = enemy.transform.position;
             Vector2 away = player != null ? (Vector2)(enemyPos - player.position) : Vector2.up;
             HitContext.Saved hc = HitContext.Push(HitContext.Kind.Melee, ownerPlayer, this);   // ★ 2026-11-16 3章 §0
+            ReleaseImpact.BigNumber = true;   // ★ 2026-12-08 数字を大きく
             enemy.TakePushDamage(damage, defenseBreakRate, critical, element);   // ★ 押し出しの一撃（0章①の押し出しだけ効く敵にも効く）
+            ReleaseImpact.BigNumber = false;
             HitContext.Pop(hc);
             enemy.OnMeleeHit(away, critical, releaseKnockback * (0.5f + 0.5f * ReleasePower));
             OnReleaseHit(enemy, damage, releaseHits.Count == 1, ReleasePower >= 1f);   // ★ 2026-10-30 戦鎚の衝撃波など
@@ -1394,12 +1395,8 @@ public abstract class WeaponBase : MonoBehaviour
             MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), away, element, critical || ReleasePower >= 1f);
             ReleaseSweepFx.Hit(enemyPos, away, ReleasePower, critical, GetElementBaseColor());   // ★ 2026-11-18 薙ぎ払いが当たった演出
 
-            if (ReleasePower >= 1f && releaseHits.Count == 1) CameraShake.Shake(0.05f, 0.12f);   // 満タンの一撃は、画面を少し揺らす
-            if (Time.unscaledTime - lastReleaseHapticTime > 0.06f)
-            {
-                lastReleaseHapticTime = Time.unscaledTime;
-                Haptics.Light();
-            }
+            // ★ 2026-12-08 重い手応え（一瞬の止め・閃光・衝撃波・光の筋・揺れ・振動・音。1 体目に強く）
+            ReleaseImpact.Hit(enemyPos, away, ReleasePower, critical, GetElementBaseColor(), releaseHits.Count);
         }
     }
 

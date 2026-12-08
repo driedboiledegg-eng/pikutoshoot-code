@@ -695,6 +695,9 @@ public class WeaponProjectile : MonoBehaviour
                 }
                 perHitDamage = keepHit;
                 HitFeedback(enemy);   // ★ 2026-10-26 当たった手応え
+                // ★ 2026-12-08 溜め撃ちの弾は重い手応え（貫いた時は 2 体目から軽く）
+                if (releaseShot && !isEnemyProjectile && source != null && enemy != null)
+                    ReleaseImpact.Hit(enemy.transform.position, moveDirection, 1f, isCritical, LauncherWeapon != null ? LauncherWeapon.ElementBaseColor : Color.white, hitEnemies.Count);
                 if (source != null) Chapter2Hits.OnProjectileHitEnemy(source, enemy);   // ★ 2026-11-08 2章 森枝の杖
                 if (!isEnemyProjectile) { BattleEvents.RaiseEnemyHitByPlayer(source, enemy); if (LauncherWeapon != null) HitEffectManager.PlayLevelHit(transform.position, LauncherWeapon.ElementBaseColor, LauncherWeapon.currentLevel); }   // ★ 2026-11-08 結晶の杖が数える
                 if (source != null && !isEnemyProjectile && source.crackHits > 0) Chapter9Hits.CrackAny(source, enemy, perHitDamage, element);   // ★ 2026-11-09 岩穿ちの投槍：大きさに関係なくひび

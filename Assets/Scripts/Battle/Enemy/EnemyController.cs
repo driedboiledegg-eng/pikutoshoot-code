@@ -692,6 +692,7 @@ public class EnemyController : MonoBehaviour
 
         GameObject obj = Instantiate(
             damageTextPrefab, spawnPos, Quaternion.identity);
+        if (releaseShotHit || ReleaseImpact.BigNumber) obj.transform.localScale *= 1.45f;   // ★ 2026-12-08 溜め撃ち・薙ぎ払いの数字は大きく
 
         DamageText dt = obj.GetComponent<DamageText>();
         if (dt != null)
