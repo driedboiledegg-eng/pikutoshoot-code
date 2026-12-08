@@ -9,36 +9,32 @@ using UnityEngine;
 public static class AttackPowerCalc
 {
     // item をレベル level で数えた攻撃力。item を装備していなければ、装備した時の値（足して数える）
-    // ★ 2026-12-08 武器の枠が埋まっていれば、外れる武器（SwapOut）の代わりに入れた時の値。枠の並びは持ち物の順（ApplyEquipmentToSlots と同じ）
+    // ★ 2026-12-08 武器の枠が埋まっていれば、外れる武器（SwapOut）の代わりに入れた時の値
     public static float Total(InventoryItem item = null, int level = -1)
     {
         float total = PlayerController.LastBasePower;
         InventoryManager inv = InventoryManager.Instance;
         if (inv == null) return (total + WeaponBasePower(item, level)) * ChapterClearBonus.AttackMultiplier;
 
-        int ai = 0;
         foreach (AccessoryInventoryItem a in inv.AccessoryInventory)
         {
             if (a == null || !a.isEquipped || a.accessoryData == null) continue;
             AccessoryLevelData lv = a.accessoryData.GetLevelData(a.level);
-            if (lv != null) total += lv.attackBonus * SlotLevels.Mul(SlotLevels.Kind.Accessory, ai);   // ★ 2026-11-09 枠のレベル
-            ai++;
+            if (lv != null) total += lv.attackBonus * SlotLevels.Mul(SlotLevels.Kind.Accessory);   // ★ 枠のレベル（2026-12-08 種類ごとに 1 つ）
         }
 
         bool counted = false;
-        int wi = 0;
+        float mul = SlotLevels.Mul(SlotLevels.Kind.Weapon);   // ★ 枠のレベル（2026-12-08 種類ごとに 1 つ）
         InventoryItem off = SwapOut(item);
         foreach (InventoryItem w in inv.WeaponInventory)
         {
             if (w == null || w.weaponData == null) continue;
             if (w != item && (!w.isEquipped || w == off)) continue;
-            float mul = SlotLevels.Mul(SlotLevels.Kind.Weapon, wi);   // ★ 2026-11-09 枠のレベル
-            wi++;
             if (w == item) { total += WeaponBasePower(item, level) * mul; counted = true; continue; }
             WeaponLevelData lv = w.weaponData.GetLevelData(w.level);
             if (lv != null) total += lv.attackPower * mul;
         }
-        if (!counted) total += WeaponBasePower(item, level) * SlotLevels.Mul(SlotLevels.Kind.Weapon, wi);   // 持ち物に無い物（店など）は次の枠に入れて数える
+        if (!counted) total += WeaponBasePower(item, level) * mul;   // 持ち物に無い物（店など）
         return total * ChapterClearBonus.AttackMultiplier;   // ★ 章をクリアするごとの強化
     }
 

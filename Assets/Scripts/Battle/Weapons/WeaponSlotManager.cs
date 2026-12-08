@@ -214,7 +214,7 @@ public class WeaponSlotManager : MonoBehaviour
 
             // WeaponDataを適用
             weapon.ApplyWeaponData(data, level);
-            weapon.attackPower *= SlotLevels.Mul(SlotLevels.Kind.Weapon, i);   // ★ 2026-11-09 枠のレベル
+            weapon.attackPower *= SlotLevels.Mul(SlotLevels.Kind.Weapon);   // ★ 2026-11-09 枠のレベル
             // ★ 2026-11-01 この1本の刻印（無ければ元のデータの刻印を使う：拾った武器・敵の武器）
             weapon.ApplyEngravings(i < equippedEngravings.Count ? equippedEngravings[i] : null);   // ★ 2026-11-12 便利枠などを武器に掛ける
             // 狙う敵は武器のデータで決まる（ApplyWeaponData。2026-11-04）

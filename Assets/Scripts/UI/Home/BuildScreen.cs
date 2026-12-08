@@ -316,6 +316,11 @@ public class BuildScreen : MonoBehaviour
         EquipSheets.BuildRow(sheetRow, 0, Close, out backButton, out sheetSegs);
         backButton.name = "CloseButton";
         if (slotMark != null) slotMark.SetActive(SlotLevels.AnyCanLevelUp((SlotLevels.Kind)tab));
+        if (slotButton != null)
+        {
+            TextMeshProUGUI st = slotButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (st != null) { st.richText = true; st.text = $"枠\n<size=70%>Lv{SlotLevels.Get((SlotLevels.Kind)tab)}</size>"; }   // ★ 2026-12-08 今の種類の枠のレベル
+        }
         RefreshBuilds();
         RefreshEquipped();
         RefreshCompare();
@@ -530,28 +535,7 @@ public class BuildScreen : MonoBehaviour
                 TextMeshProUGUI tt = HomeKit.Text(tag.transform, SlotsFull() ? "入れ替え相手" : "選択中", 15f, HomeKit.Ink, TextAlignmentOptions.Center, "T", true);
                 HomeKit.Fill(tt.rectTransform);
             }
-            // ★ 2026-11-12 枠のレベル（SlotLevels）を右上に出す（Lv1 は灰色、2以上は金）
-            int slotLv = o is InventoryItem wi ? SlotLevels.Get(SlotLevels.Kind.Weapon, SlotLevels.WeaponSlotOf(wi))
-                       : o is SkillInventoryItem si ? SlotLevels.Get(SlotLevels.Kind.Skill, SlotLevels.SkillSlotOf(si))
-                       : o is AccessoryInventoryItem ai ? SlotLevels.Get(SlotLevels.Kind.Accessory, SlotLevels.AccessorySlotOf(ai)) : 1;
-            {
-                Image tag = HomeKit.Box(holder.transform, slotLv > 1 ? HomeKit.Gold : HomeKit.Sub, "SlotLv");
-                RectTransform tr = tag.rectTransform;
-                tr.anchorMin = tr.anchorMax = new Vector2(1f, 1f); tr.pivot = new Vector2(1f, 1f);
-                tr.anchoredPosition = new Vector2(-sp - 2f, -sp - 2f); tr.sizeDelta = new Vector2(52f, 24f);
-                TextMeshProUGUI lt = HomeKit.Text(tag.transform, $"枠Lv{slotLv}", 15f, slotLv > 1 ? HomeKit.Ink : HomeKit.Light, TextAlignmentOptions.Center, "T", true);
-                HomeKit.Fill(lt.rectTransform);
-            }
-            // ★ 2026-11-26 枠を上げられる札に赤い印（「枠」ボタンから上げる）
-            {
-                SlotLevels.Kind sk = (SlotLevels.Kind)tab;
-                int si2 = o is InventoryItem wi2 ? SlotLevels.WeaponSlotOf(wi2) : o is SkillInventoryItem ss2 ? SlotLevels.SkillSlotOf(ss2) : o is AccessoryInventoryItem aa2 ? SlotLevels.AccessorySlotOf(aa2) : -1;
-                if (si2 >= 0 && SlotLevels.CanLevelUp(sk, si2, out _))
-                {
-                    GameObject up = EquipSheets.Mark(holder.transform, null);
-                    ((RectTransform)up.transform).anchoredPosition = new Vector2(-sp - 56f, -sp - 4f);
-                }
-            }
+            // ★ 2026-12-08 枠のレベルは種類ごとに 1 つになったので、札ごとの「枠Lv」と赤い印はやめた（「枠」のボタンに Lv を出す）
             Button b = holder.gameObject.AddComponent<Button>(); b.targetGraphic = holder; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() => TapRow(it));
             // ★ 2026-12-08 長押し（浮かせて離す）＝詳細、縦に引くとすぐ浮いて運べる（下の一覧で離す＝外す、スキルは別の枠で離す＝並べ替え）

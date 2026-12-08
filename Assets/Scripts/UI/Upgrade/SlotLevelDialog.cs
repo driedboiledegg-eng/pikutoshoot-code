@@ -11,7 +11,8 @@ using System.Collections.Generic;
 //   ★ 2026-11-15：枠は 5 つまでではなく使える数だけ並ぶ（武器は 12 まで。入りきらない分はスクロール）。
 //     上のタブで武器・スキル・アクセサリを切り替えられる。札・タブは今ある絵（UI/Kit の tile_*・UI/Paper の tab_*）を使う
 //   ★ 2026-11-19：上げた枠の札がその場で光り、Lv と +n%、中の物の数字（前 ＞ 今）が 2 秒出る（別の札は出さない）
-//   チュートリアル（FeatureGuide.StrengthenGuide）が Current・SlotCard・UpgradeButton・SelectedSlot を使う
+//   ★ 2026-12-08：枠のレベルは種類ごとに 1 つ（SlotLevels）。枠の札の並びをやめ、真ん中に大きな札 1 枚（Lv・+n%）と、
+//     効く物（付けている物）の絵を並べる。上げると札が光り、変わった数字の札（StatChangeChips）が出る
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SlotLevelDialog : MonoBehaviour
 {
@@ -19,17 +20,14 @@ public class SlotLevelDialog : MonoBehaviour
     static readonly string[] KindNames = { "武器", "スキル", "アクセサリ" };
 
     SlotLevels.Kind kind;
-    int selected;
     System.Action onChanged;
-    RectTransform box, grid;
-    TextMeshProUGUI info, how;
+    RectTransform box, icons;
+    Image card;
+    TextMeshProUGUI info, how, lvText, mulText;
     readonly Button[] kindTabs = new Button[3];
     Button upgradeButton;
-    readonly List<RectTransform> cards = new List<RectTransform>();
 
-    public int SelectedSlot => selected;
     public Button UpgradeButton => upgradeButton;
-    public RectTransform SlotCard(int i) => i >= 0 && i < cards.Count ? cards[i] : null;
 
     public static SlotLevelDialog Open(Transform root, int kind, System.Action onChanged)
     {
@@ -87,42 +85,39 @@ public class SlotLevelDialog : MonoBehaviour
             tl.fontStyle = FontStyles.Bold;
             tl.enableAutoSizing = true; tl.fontSizeMin = 20f; tl.fontSizeMax = UITheme.Readable(30f);
             UITheme.Stretch(tl.rectTransform, 80f, 0f, 14f, 0f);
-            tb.onClick.AddListener(() => { if (kind == (SlotLevels.Kind)k) return; kind = (SlotLevels.Kind)k; selected = 0; Sound.Play(Sound.UiTap); Refresh(); });
+            tb.onClick.AddListener(() => { if (kind == (SlotLevels.Kind)k) return; kind = (SlotLevels.Kind)k; Sound.Play(Sound.UiTap); Refresh(); });
             kindTabs[i] = tb;
         }
 
-        how = UITheme.NewText(box, "", 24f, UITheme.SubText, TextAlignmentOptions.Center, "How");
-        how.textWrappingMode = TextWrappingModes.Normal;
-        UITheme.PlaceTopStretch(how.rectTransform, 30f, 188f, 80f);
+        how = UITheme.NewText(box, "", 26f, UITheme.SubText, TextAlignmentOptions.Center, "How");
+        UITheme.PlaceTopStretch(how.rectTransform, 30f, 196f, 40f);
 
-        // 枠の札の並び（入りきらない分は縦にスクロール）
-        RectTransform view = UITheme.NewRect("Scroll", box);
-        UITheme.Stretch(view, 30f, 280f, 30f, 300f);
-        Image hit = view.gameObject.AddComponent<Image>();
-        hit.color = new Color(1f, 1f, 1f, 0f);
-        view.gameObject.AddComponent<RectMask2D>();
-        grid = UITheme.NewRect("Grid", view);
-        grid.anchorMin = new Vector2(0f, 1f); grid.anchorMax = new Vector2(1f, 1f);
-        grid.pivot = new Vector2(0.5f, 1f);
-        grid.anchoredPosition = Vector2.zero; grid.sizeDelta = Vector2.zero;
-        GridLayoutGroup g = grid.gameObject.AddComponent<GridLayoutGroup>();
-        g.cellSize = new Vector2(260f, 250f);
-        g.spacing = new Vector2(20f, 20f);
-        g.padding = new RectOffset(0, 0, 6, 6);
+        // 真ん中の大きな札：Lv と +n%
+        card = DetailKit.Tile(box, DetailKit.TileStyle.Highlight, "LevelCard");
+        RectTransform cr = card.rectTransform;
+        cr.anchorMin = cr.anchorMax = new Vector2(0.5f, 1f); cr.pivot = new Vector2(0.5f, 1f);
+        cr.anchoredPosition = new Vector2(0f, -256f); cr.sizeDelta = new Vector2(520f, 280f);
+        lvText = UITheme.NewText(cr, "", 96f, UITheme.Text, TextAlignmentOptions.Center, "Lv");
+        lvText.fontStyle = FontStyles.Bold;
+        UITheme.PlaceTopStretch(lvText.rectTransform, 10f, 30f, 120f);
+        mulText = UITheme.NewText(cr, "", 52f, new Color(0.37f, 0.82f, 0.48f), TextAlignmentOptions.Center, "Mul");
+        mulText.fontStyle = FontStyles.Bold;
+        UITheme.PlaceTopStretch(mulText.rectTransform, 10f, 160f, 70f);
+
+        // 効く物（付けている物）の絵
+        icons = UITheme.NewRect("Icons", box);
+        icons.anchorMin = new Vector2(0f, 1f); icons.anchorMax = new Vector2(1f, 1f); icons.pivot = new Vector2(0.5f, 1f);
+        icons.anchoredPosition = new Vector2(0f, -566f); icons.sizeDelta = new Vector2(-60f, 170f);
+        GridLayoutGroup g = icons.gameObject.AddComponent<GridLayoutGroup>();
+        g.cellSize = new Vector2(96f, 96f);
+        g.spacing = new Vector2(10f, 10f);
         g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        g.constraintCount = 3;
+        g.constraintCount = 7;
         g.childAlignment = TextAnchor.UpperCenter;
-        ContentSizeFitter fit = grid.gameObject.AddComponent<ContentSizeFitter>();
-        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        ScrollRect sr = view.gameObject.AddComponent<ScrollRect>();
-        sr.viewport = view; sr.content = grid;
-        sr.horizontal = false; sr.vertical = true;
-        sr.movementType = ScrollRect.MovementType.Clamped;
-        sr.scrollSensitivity = 30f;
 
-        info = UITheme.NewText(box, "", 28f, UITheme.Text, TextAlignmentOptions.Center, "Info");
+        info = UITheme.NewText(box, "", 30f, UITheme.Text, TextAlignmentOptions.Center, "Info");
         info.fontStyle = FontStyles.Bold;
-        info.enableAutoSizing = true; info.fontSizeMin = 18f; info.fontSizeMax = UITheme.Readable(28f);
+        info.enableAutoSizing = true; info.fontSizeMin = 18f; info.fontSizeMax = UITheme.Readable(30f);
         UITheme.PlaceBottomStretch(info.rectTransform, 30f, 200f, 80f);
 
         Button close = UpgradeWorkbench.DialogButton(box, "閉じる", UITheme.PanelRaised, 0.06f);
@@ -130,160 +125,70 @@ public class SlotLevelDialog : MonoBehaviour
         upgradeButton = UpgradeWorkbench.DialogButton(box, "レベルアップ", UITheme.Accent, 0.54f);
         upgradeButton.onClick.AddListener(DoLevelUp);
 
-        selected = 0;
         Refresh();
     }
 
     void Refresh()
     {
-        for (int i = grid.childCount - 1; i >= 0; i--)
-        {
-            GameObject old = grid.GetChild(i).gameObject;
-            old.SetActive(false);   // 消えるまでの間、並びの計算に入らないように
-            Destroy(old);
-        }
-        cards.Clear();
         for (int i = 0; i < 3; i++) UIArt.Tab(kindTabs[i], i == (int)kind);
-        how.text = $"+{SlotLevels.Rate(kind) * 100f:0}% / Lv　上限 Lv{SlotLevels.Cap}";   // ★ 2026-12-08 説明の文をやめて数字だけ
-        int count = SlotLevels.SlotCount(kind);
-        selected = Mathf.Clamp(selected, 0, Mathf.Max(0, count - 1));
-        int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
-        for (int i = 0; i < count; i++)
-        {
-            int slot = i;
-            int lv = SlotLevels.Get(kind, i);
-            object inSlot = SlotLevels.ItemIn(kind, i);
-            bool sel = i == selected;
-            // 札は今ある絵（選んでいる＝赤い縁の札、ほか＝クリーム色の札）
-            Image card = DetailKit.Tile(grid, sel ? DetailKit.TileStyle.Highlight : DetailKit.TileStyle.Cream, "Slot" + i);
-            card.raycastTarget = true;
-            RectTransform cr = card.rectTransform;
-            cards.Add(cr);
-            TextMeshProUGUI head = UITheme.NewText(cr, $"枠{i + 1}", 30f, UITheme.Text, TextAlignmentOptions.Center, "Head");
-            head.fontStyle = FontStyles.Bold;
-            UITheme.PlaceTopStretch(head.rectTransform, 8f, 8f, 40f);
-            Image icon = UITheme.NewPanel(cr, Color.white, "Icon");
-            Sprite sp = inSlot != null ? HomeKinds.IconOf(inSlot) : null;
-            icon.sprite = sp; icon.type = Image.Type.Simple; icon.preserveAspect = true; icon.raycastTarget = false;
-            if (sp == null) icon.color = new Color(0f, 0f, 0f, 0.08f);
-            RectTransform ir = icon.rectTransform;
-            ir.anchorMin = ir.anchorMax = new Vector2(0.5f, 1f); ir.pivot = new Vector2(0.5f, 1f);
-            ir.anchoredPosition = new Vector2(0f, -52f); ir.sizeDelta = new Vector2(96f, 96f);
-            string itemName = inSlot != null ? Synthesis.Describe(inSlot).name : "（空き）";
-            TextMeshProUGUI nm = UITheme.NewText(cr, itemName, 20f, UITheme.SubText, TextAlignmentOptions.Center, "Name");
-            nm.enableAutoSizing = true; nm.fontSizeMin = 14f; nm.fontSizeMax = UITheme.Readable(20f);
-            UITheme.PlaceTopStretch(nm.rectTransform, 8f, 152f, 32f);
-            TextMeshProUGUI lvt = UITheme.NewText(cr, $"Lv{lv}　<color=#5FD27A>+{(SlotLevels.MulOf(kind, lv) - 1f) * 100f:0}%</color>", 28f, UITheme.Text, TextAlignmentOptions.Center, "Lv");
-            lvt.fontStyle = FontStyles.Bold;
-            UITheme.PlaceBottomStretch(lvt.rectTransform, 8f, 10f, 44f);
-            Button b = card.gameObject.AddComponent<Button>();
-            b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { selected = slot; Refresh(); });
-        }
-        int cur = SlotLevels.Get(kind, selected);
-        bool can = SlotLevels.CanLevelUp(kind, selected, out string why);
-        int cost = SlotLevels.CostOf(kind, selected);
-        info.text = cur >= SlotLevels.Cap ? $"枠{selected + 1}　Lv{cur}　{why}"
-            : $"枠{selected + 1}　Lv{cur} → Lv{cur + 1}" + (can ? "" : $"　<color=#E5564B>{why}</color>");
+        how.text = $"+{SlotLevels.Rate(kind) * 100f:0}% / Lv　上限 Lv{SlotLevels.Cap}";
+        int lv = SlotLevels.Get(kind);
+        lvText.text = $"Lv{lv}";
+        mulText.text = $"+{(SlotLevels.MulOf(kind, lv) - 1f) * 100f:0}%";
+
+        for (int i = icons.childCount - 1; i >= 0; i--) { GameObject old = icons.GetChild(i).gameObject; old.SetActive(false); Destroy(old); }
+        foreach (object o in SlotLevels.Equipped(kind))
+            HomeKit.IconFrame(icons, HomeKinds.IconOf(o), HomeKinds.RarityOf(o), 96f, HomeKinds.LevelOf(o));
+
+        bool can = SlotLevels.CanLevelUp(kind, out string why);
+        int cost = SlotLevels.CostOf(kind);
+        info.text = lv >= SlotLevels.Cap ? $"Lv{lv}　{why}"
+            : $"Lv{lv} → Lv{lv + 1}　+{(SlotLevels.MulOf(kind, lv) - 1f) * 100f:0}% → +{(SlotLevels.MulOf(kind, lv + 1) - 1f) * 100f:0}%" + (can ? "" : $"\n<color=#E5564B>{why}</color>");
         upgradeButton.interactable = can;
         TextMeshProUGUI bl = upgradeButton.GetComponentInChildren<TextMeshProUGUI>();
-        if (bl != null) bl.text = cur < SlotLevels.Cap ? $"レベルアップ（{cost:N0} G）" : "レベルアップ";
+        if (bl != null)
+        {
+            bl.text = lv < SlotLevels.Cap ? $"上げる　{cost:N0} G" : "上限";
+            bl.enableAutoSizing = true; bl.fontSizeMin = 18f;   // 値段が長くても切れない
+        }
     }
 
     void DoLevelUp()
     {
-        int before = SlotLevels.Get(kind, selected);
-        object inSlot = SlotLevels.ItemIn(kind, selected);
-        float numBefore = SlotNumber(inSlot, before, out _, out _);
-        if (!SlotLevels.LevelUp(kind, selected)) { Refresh(); return; }
-        Sound.Play(Sound.UiUpgrade);
+        StatSnapshot before = StatSnapshot.Take();
+        if (!SlotLevels.LevelUp(kind)) { Refresh(); return; }
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
         if (InventoryManager.Instance != null) InventoryManager.Instance.ApplyEquipmentToSlots();
         if (GameManager.Instance != null) GameManager.Instance.onCurrencyChanged?.Invoke();
         Refresh();
         onChanged?.Invoke();
-        int after = SlotLevels.Get(kind, selected);
-        float numAfter = SlotNumber(inSlot, after, out string numLabel, out System.Func<float, string> fmt);
+        StatChangeChips.Show(StatSnapshot.Diff(before, StatSnapshot.Take()));   // 変わった数字（火力・HP など）
         if (flash != null) StopCoroutine(flash);
-        flash = StartCoroutine(Flash(SlotCard(selected), before, after, numLabel, numBefore, numAfter, fmt));
-        Debug.Log($"{SlotLevels.Name(kind)}の枠{selected + 1}：Lv{before} → Lv{SlotLevels.Get(kind, selected)}");
+        flash = StartCoroutine(Flash());
+        Debug.Log($"{SlotLevels.Name(kind)}の枠：Lv{SlotLevels.Get(kind)}");
     }
 
-    // ━━━ 上げた枠がその場で光る（2026-11-19）━━━
+    // ━━━ 上げた時：札に金の光がかぶさって消え、札が少しふくらむ ━━━
     Coroutine flash;
 
-    // 枠の中の物の、枠のレベルで変わる数字（武器＝理論火力、スキル＝理論火力、アクセサリ＝加算の主な 1 つ）。無ければ label は null
-    float SlotNumber(object item, int slotLv, out string label, out System.Func<float, string> fmt)
+    IEnumerator Flash()
     {
-        label = null; fmt = v => v.ToString("0");
-        if (item is InventoryItem w)
-        {
-            if (HomeKinds.IsGuard(w)) return 0f;
-            label = "理論火力";
-            return HomeKinds.WeaponFirePower(w);   // 今の枠のレベルで計算される（上げる前と後に呼ぶ）
-        }
-        if (item is SkillInventoryItem s)
-        {
-            float p = HomeKinds.SkillPower(s.skillData, s.level);
-            if (p <= 0f) return 0f;
-            label = "理論火力";
-            return p * SlotLevels.MulOf(SlotLevels.Kind.Skill, slotLv);
-        }
-        if (item is AccessoryInventoryItem a && a.accessoryData != null)
-        {
-            AccessoryLevelData lv = a.accessoryData.GetLevelData(Mathf.Max(1, a.level));
-            if (lv == null) return 0f;
-            float mul = SlotLevels.MulOf(SlotLevels.Kind.Accessory, slotLv);
-            fmt = v => "+" + v.ToString("0");
-            if (lv.hpBonus > 0f) { label = "最大HP"; return lv.hpBonus * mul; }
-            if (lv.attackBonus > 0f) { label = "攻撃力"; return lv.attackBonus * mul; }
-            if (lv.defenseBonus > 0f) { label = "防御力"; return lv.defenseBonus * mul; }
-        }
-        return 0f;
-    }
-
-    IEnumerator Flash(RectTransform card, int lvBefore, int lvAfter, string label, float a, float b, System.Func<float, string> fmt)
-    {
-        if (card == null) yield break;
-        string gold = UpgradeChangeCard.GoldHex;
-        Transform lvT = card.Find("Lv"), nameT = card.Find("Name");
-        TextMeshProUGUI lvText = lvT != null ? lvT.GetComponent<TextMeshProUGUI>() : null;
-        TextMeshProUGUI nameText = nameT != null ? nameT.GetComponent<TextMeshProUGUI>() : null;
-        string lvHome = lvText != null ? lvText.text : "", nameHome = nameText != null ? nameText.text : "";
-        Color nameColor = nameText != null ? nameText.color : Color.white;
-        bool number = label != null && nameText != null && fmt(a) != fmt(b);
-
-        if (lvText != null)
-            lvText.text = $"<size=75%>Lv{lvBefore} ＞</size> <color={gold}>Lv{lvAfter}　+{(SlotLevels.MulOf(kind, lvAfter) - 1f) * 100f:0}%</color>";
-        if (number) { nameText.richText = true; nameText.color = UITheme.Text; }
-
-        // 金色の光がかぶさって消える・札が少しふくらむ
-        Image glow = UITheme.NewPanel(card, UITheme.Gold, "Flash");
+        RectTransform cr = card.rectTransform;
+        Image glow = UITheme.NewPanel(cr, UITheme.Gold, "Flash");
         glow.sprite = null; glow.raycastTarget = false;
         UITheme.Stretch(glow.rectTransform);
         const float Pulse = 0.45f;
         for (float t = 0f; t < Pulse; t += Time.unscaledDeltaTime)
         {
-            if (card == null) yield break;
+            if (cr == null) yield break;
             float k = t / Pulse;
             glow.color = new Color(UITheme.Gold.r, UITheme.Gold.g, UITheme.Gold.b, 0.7f * (1f - k));
-            card.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(k * Mathf.PI));
-            if (number) nameText.text = $"{label}　{fmt(a)} ＞ <color={gold}><b>{fmt(Mathf.Lerp(a, b, k))}</b></color>";
+            cr.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(k * Mathf.PI));
             yield return null;
         }
-        if (card == null) yield break;
+        if (cr == null) yield break;
         Destroy(glow.gameObject);
-        card.localScale = Vector3.one;
-        if (number) nameText.text = $"{label}　{fmt(a)} ＞ <color={gold}><b>{fmt(b)}</b></color>";
-
-        // 2 秒見せて元に戻す（その間に札が作り直されたら何もしない）
-        for (float t = 0f; t < 2f; t += Time.unscaledDeltaTime)
-        {
-            if (card == null) yield break;
-            yield return null;
-        }
-        if (lvText != null) lvText.text = lvHome;
-        if (number) { nameText.text = nameHome; nameText.color = nameColor; }
+        cr.localScale = Vector3.one;
         flash = null;
     }
 }

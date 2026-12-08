@@ -37,7 +37,6 @@ public class AccessoryEffectManager : MonoBehaviour
         bool  hasFlameTrail      = false; // ★ 火の呪符フラグ
 
         // 装備中アクセサリを全部チェック
-        int slotIndex = 0;
         foreach (AccessoryInventoryItem item in
             InventoryManager.Instance.AccessoryInventory)
         {
@@ -50,7 +49,7 @@ public class AccessoryEffectManager : MonoBehaviour
             if (lvData == null) continue;
 
             // 基礎ステータスを加算（★ 2026-11-09 枠のレベルの倍率）
-            float slotMul = SlotLevels.Mul(SlotLevels.Kind.Accessory, slotIndex++);
+            float slotMul = SlotLevels.Mul(SlotLevels.Kind.Accessory);
             totalAttack  += lvData.attackBonus * slotMul;
             totalDefense += lvData.defenseBonus * slotMul;
             totalHP      += lvData.hpBonus * slotMul;

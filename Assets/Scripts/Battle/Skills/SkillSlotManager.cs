@@ -69,11 +69,10 @@ public class SkillSlotManager : MonoBehaviour
 
         SkillMimicGhost.Prepare();   // ★ スキルを真似る幽霊のために、どの敵のスキルかを先に調べておく（2026-10-23）
         primaries.Clear();
-        int slotIndex = 0;
         foreach (SkillInventoryItem item in equipped)
         {
             if (item.skillData == null) continue;
-            spawnSlotMul = SlotLevels.Mul(SlotLevels.Kind.Skill, slotIndex++);   // ★ 2026-11-09 枠のレベル
+            spawnSlotMul = SlotLevels.Mul(SlotLevels.Kind.Skill);   // ★ 2026-11-09 枠のレベル
             SpawnSkillButton(item);
         }
         spawnSlotMul = 1f;
