@@ -12,6 +12,10 @@
 #   2026-11-04：UI部品の一覧（docs/ui_prompts_build.txt。1行＝「名前 | 大きさ | プロンプト」）も読める。
 #     python3 Tools/generate_art.py docs/ui_prompts_build.txt --list
 #     → ArtSource/raw/ui_build/<名前>.png に出る。頭のコメントの共通の前置きを各行に付ける
+#   ★ 2026-12-08 作風をそろえる（docs/ART_STYLE.md）：
+#     ・プロンプトに <作風> と書くと、docs/ART_STYLE.md の「共通の書き出し」に置き換える
+#     ・文書の節に「見本：パス, パス」の行を書くと、その節の絵は見本の絵を一緒に渡して作る（画像の編集の API）。--ref でも足せる
+#     ・本番は --quality high
 #   API キーは環境変数 OPENAI_API_KEY に入れておく（このファイルには書かない）
 #   追加のライブラリは要らない（Python 3 の標準だけ）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -26,23 +30,46 @@ import urllib.error
 import urllib.request
 
 API_URL = "https://api.openai.com/v1/images/generations"
+EDIT_URL = "https://api.openai.com/v1/images/edits"   # ★ 2026-12-08 見本の絵を渡す時
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ARROW = re.compile(r"→\s*`([^`]+\.png)`")
 LIST_ITEM = re.compile(r"^\s*\d+\.\s*`([^`]+)`[^：:]*[：:]\s*(.+)$")
 
 
+REF_LINE = re.compile(r"^\s*見本[：:]\s*(.+)$")
+
+
+def style_header():
+    """docs/ART_STYLE.md の「共通の書き出し」（<作風> と置き換える）"""
+    path = os.path.join(ROOT, "docs", "ART_STYLE.md")
+    if not os.path.exists(path):
+        return ""
+    text = open(path, encoding="utf-8").read()
+    m = re.search(r"## 共通の書き出し\s*\n```\n(.*?)\n```", text, re.S)
+    return m.group(1).strip() if m else ""
+
+
+def with_style(text):
+    return text.replace("<作風>", style_header()) if "<作風>" in text else text
+
+
 def parse(doc_path):
-    """文書から (置き場所, プロンプト) の組を順に取り出す"""
+    """文書から (置き場所, プロンプト, 見本の絵) の組を順に取り出す"""
     jobs = []
     lines = open(doc_path, encoding="utf-8").read().splitlines()
     target = None        # 直前の → の置き場所
     prefix = None        # <名前> の入った置き場所の、共通の書き出し
+    refs = []            # ★ 2026-12-08 この節の見本の絵
     i = 0
     while i < len(lines):
         line = lines[i]
         if line.startswith("## "):
             prefix = None
+            refs = []
+        rm = REF_LINE.match(line)
+        if rm:
+            refs = [r.strip().strip("`") for r in re.split(r"[,、]", rm.group(1)) if r.strip()]
         m = ARROW.search(line)
         if m:
             target = m.group(1)
@@ -54,12 +81,12 @@ def parse(doc_path):
             while i < len(lines) and not lines[i].strip().startswith("```"):
                 block.append(lines[i])
                 i += 1
-            text = "\n".join(block).strip()
+            text = with_style("\n".join(block).strip())
             if target and text:
                 if "<名前>" in target:
                     prefix = (target, text)      # 下の箇条書きと組み合わせる
                 else:
-                    jobs.append((target, text))
+                    jobs.append((target, text, list(refs)))
                     target = None
             i += 1
             continue
@@ -72,7 +99,7 @@ def parse(doc_path):
                 lead = head[head.rfind("/") + 1:]          # 例：ch4_
                 if lead and name.startswith(lead):          # 名前に ch4_ が付いていれば二重にしない
                     tpl = tpl.replace(lead + "<名前>", "<名前>")
-                jobs.append((tpl.replace("<名前>", name), prefix[1] + "\n" + scene))
+                jobs.append((tpl.replace("<名前>", name), prefix[1] + "\n" + scene, list(refs)))
         i += 1
     return jobs
 
@@ -124,6 +151,35 @@ def size_for(path):
     return "1024x1024"
 
 
+def generate_with_refs(prompt, size, model, quality, key, refs):
+    """★ 2026-12-08 見本の絵を一緒に渡して作る（画像の編集の API。multipart）"""
+    prompt = ("Use the attached images ONLY as a style reference: match their pixel density, outline thickness, palette, lighting and level of hand-drawn detail exactly, "
+              "but do not copy their objects or layout. ") + prompt
+    boundary = "----pikutoshoot" + str(int(time.time() * 1000))
+    parts = []
+    def field(name, value):
+        parts.append(("--" + boundary + "\r\n" + f'Content-Disposition: form-data; name="{name}"\r\n\r\n').encode("utf-8") + str(value).encode("utf-8") + b"\r\n")
+    for k, v in (("model", model), ("prompt", prompt), ("size", size), ("quality", quality), ("n", 1)):
+        field(k, v)
+    for r in refs:
+        path = r if os.path.isabs(r) else os.path.join(ROOT, r)
+        with open(path, "rb") as f:
+            data = f.read()
+        head = ("--" + boundary + "\r\n" + f'Content-Disposition: form-data; name="image[]"; filename="{os.path.basename(path)}"\r\nContent-Type: image/png\r\n\r\n').encode("utf-8")
+        parts.append(head + data + b"\r\n")
+    body = b"".join(parts) + ("--" + boundary + "--\r\n").encode("utf-8")
+    req = urllib.request.Request(EDIT_URL, data=body, headers={
+        "Authorization": "Bearer " + key,
+        "Content-Type": "multipart/form-data; boundary=" + boundary,
+    })
+    with urllib.request.urlopen(req, timeout=300) as res:
+        data = json.loads(res.read().decode("utf-8"))
+    item = data["data"][0]
+    if "b64_json" in item:
+        return base64.b64decode(item["b64_json"])
+    raise RuntimeError("絵が返ってこなかった：" + json.dumps(item)[:200])
+
+
 def generate(prompt, size, model, quality, key):
     body = json.dumps({"model": model, "prompt": prompt, "size": size, "quality": quality, "n": 1}).encode("utf-8")
     req = urllib.request.Request(API_URL, data=body, headers={
@@ -146,6 +202,7 @@ def main():
     ap.add_argument("--force", action="store_true", help="もう置いてある絵も作り直す（前の絵は .old.png に残す）")
     ap.add_argument("--limit", type=int, default=0, help="この枚数で止める（0＝止めない）")
     ap.add_argument("--model", default=os.environ.get("ART_MODEL", "gpt-image-2.5-flare"), help="モデル（既定 gpt-image-2.5-flare。細かさ重視なら gpt-image-2.5-sunburst。環境変数 ART_MODEL でも変えられる）")
+    ap.add_argument("--ref", action="append", default=[], help="★ 見本の絵（何度でも。文書の「見本：」に足す）。docs/ART_STYLE.md の「章ごとの見本」から選ぶ")
     ap.add_argument("--quality", default="medium", choices=["low", "medium", "high", "xhigh", "max"], help="質（高いほどお金がかかる。xhigh・max は 2.5 のモデルだけ）")
     args = ap.parse_args()
 
@@ -157,23 +214,28 @@ def main():
         paths.extend(hits or [d])
     jobs = []
     for doc in paths:
-        jobs.extend(parse_txt(doc) if doc.lower().endswith(".txt") else parse(doc))
+        got = parse_txt(doc) if doc.lower().endswith(".txt") else parse(doc)
+        jobs.extend([(j[0], j[1], (j[2] if len(j) > 2 else []) + args.ref) for j in got])
     if args.only:
         jobs = [j for j in jobs if any(o in j[0] for o in args.only)]
 
     todo = []
-    for path, prompt in jobs:
+    for path, prompt, refs in jobs:
         full = os.path.join(ROOT, path)
         exists = os.path.exists(full)
         if exists and not args.force:
             continue
-        todo.append((path, prompt, full))
+        missing = [r for r in refs if not os.path.exists(r if os.path.isabs(r) else os.path.join(ROOT, r))]
+        if missing:
+            print(f"  ！見本の絵が無い：{', '.join(missing)}（見本なしで作る）")
+            refs = [r for r in refs if r not in missing]
+        todo.append((path, prompt, full, refs))
     if args.limit > 0:
         todo = todo[:args.limit]
 
     print(f"文書：{', '.join(os.path.relpath(p, ROOT) for p in paths)}　見つけた絵：{len(jobs)}枚　これから作る：{len(todo)}枚（モデル {args.model}・質 {args.quality}）")
-    for path, prompt, _ in todo:
-        print(f"  {path}  [{size_for(path)}]  {prompt.splitlines()[0][:60]}…")
+    for path, prompt, _, refs in todo:
+        print(f"  {path}  [{size_for(path)}]  {prompt.splitlines()[0][:60]}…" + (f"  見本 {len(refs)}枚" if refs else ""))
     if args.list or not todo:
         return
 
@@ -184,11 +246,11 @@ def main():
     log_dir = os.path.join(ROOT, "ArtSource", "work", "prompts")
     os.makedirs(log_dir, exist_ok=True)
     done = failed = 0
-    for n, (path, prompt, full) in enumerate(todo, 1):
+    for n, (path, prompt, full, refs) in enumerate(todo, 1):
         print(f"[{n}/{len(todo)}] {path} …", flush=True)
         for attempt in range(3):
             try:
-                png = generate(prompt, size_for(path), args.model, args.quality, key)
+                png = generate_with_refs(prompt, size_for(path), args.model, args.quality, key, refs) if refs else generate(prompt, size_for(path), args.model, args.quality, key)
                 os.makedirs(os.path.dirname(full), exist_ok=True)
                 if os.path.exists(full):
                     os.replace(full, full[:-4] + ".old.png")
@@ -211,7 +273,7 @@ def main():
                 time.sleep(10 * (attempt + 1))
         else:
             failed += 1
-    if any(p.startswith("ArtSource/raw/ui_build/") for p, _, _ in todo):
+    if any(t[0].startswith("ArtSource/raw/ui_build/") for t in todo):
         print(f"おわり：作った {done}枚・失敗 {failed}枚。次は Tools/key_magenta.py ArtSource/raw/ui_build でマゼンタを抜く")
     else:
         print(f"おわり：作った {done}枚・失敗 {failed}枚。次は Tools/build_assets.py などで切り出す")
