@@ -74,8 +74,19 @@ public class HomeSceneManager : MonoBehaviour
             case ResultReturn.Kind.Build:
                 EquipmentPanelUI equip = FindObjectOfType<EquipmentPanelUI>(true);
                 if (equip == null) break;
+                // ★ 2026-12-07 結果の画面の札・おすすめから来た時は、その物の種類で開いて、その物を選んでおく
+                object pickData = ResultReturn.TakePick(out string goLabel);
+                object pickItem = HomeKinds.OwnedOf(pickData);
+                if (pickData is WeaponData) EquipSheets.Kind = 0;
+                else if (pickData is SkillData) EquipSheets.Kind = 1;
+                else if (pickData is AccessoryData) EquipSheets.Kind = 2;
                 equip.OpenPanel();
-                if (BuildScreen.Current != null) BuildScreen.Current.ShowRetry(stage);
+                if (BuildScreen.Current != null)
+                {
+                    StageData go = stage;
+                    if (go != null) BuildScreen.Current.ShowGo(string.IsNullOrEmpty(goLabel) ? "もう一度" : goLabel, () => StageInfo.Launch(go));
+                    if (pickItem != null) BuildScreen.Current.Pick(pickItem);
+                }
                 break;
             case ResultReturn.Kind.Strengthen:
                 SwitchTab(HomeTab.Strengthen);

@@ -54,6 +54,7 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
 
         TextMeshProUGUI hint = UITheme.NewText(rt, HintText, 20f, SkillFx.A(UITheme.LightText, 0.7f), TextAlignmentOptions.Bottom, "Hint");
         UITheme.Stretch(hint.rectTransform, 8f, 8f, 8f, 8f);
+        hint.enableAutoSizing = true; hint.fontSizeMin = 14f; hint.fontSizeMax = hint.fontSize;   // ★ 2026-12-07 窓の幅に収める（字を大きくした分）
         return preview;
     }
 

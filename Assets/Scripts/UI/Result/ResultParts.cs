@@ -543,6 +543,13 @@ public static class ResultParts
         cr.sizeDelta = new Vector2(92f, 92f);
 
         System.Action act = best == 2 ? s.onEquip : best == 1 ? s.onStrengthen : null;
+        // ★ 2026-12-07 「装備 ＞」は、すすめた物を選んだ状態で装備の画面を開く（一覧で探さなくてよい）
+        if (best == 2 && act != null)
+        {
+            object pickData = weapon != null ? (object)weapon : skill;
+            System.Action open = act;
+            act = () => { ResultReturn.SetPick(pickData, null); open(); };
+        }
         float right = 20f;
         if (act != null)
         {

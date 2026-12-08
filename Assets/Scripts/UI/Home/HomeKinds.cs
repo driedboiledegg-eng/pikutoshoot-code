@@ -347,6 +347,25 @@ public static class HomeKinds
     public static int LevelOf(object o) => Synthesis.Describe(o).level;
     public static Sprite IconOf(object o) => Synthesis.Describe(o).icon;
     public static int RarityOf(object o) => Synthesis.Describe(o).rarity;
+    // ★ 2026-12-07 データ（WeaponData・SkillData・AccessoryData）から、持っている物を 1 つ。
+    //   付けていない物を先に、その中でレベルの高い物（無ければ付けている物）。持っていなければ null
+    public static object OwnedOf(object data)
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null || data == null) return null;
+        System.Collections.Generic.List<object> found = new System.Collections.Generic.List<object>();
+        if (data is WeaponData wd) { foreach (InventoryItem i in inv.WeaponInventory) if (i != null && i.weaponData == wd) found.Add(i); }
+        else if (data is SkillData sd) { foreach (SkillInventoryItem i in inv.SkillInventory) if (i != null && i.skillData == sd) found.Add(i); }
+        else if (data is AccessoryData ad) { foreach (AccessoryInventoryItem i in inv.AccessoryInventory) if (i != null && i.accessoryData == ad) found.Add(i); }
+        object best = null; int bestScore = int.MinValue;
+        foreach (object o in found)
+        {
+            int score = (EquippedOf(o) ? 0 : 1000) + LevelOf(o);
+            if (score > bestScore) { bestScore = score; best = o; }
+        }
+        return best;
+    }
+
     public static bool EquippedOf(object o) => o is InventoryItem w ? w.isEquipped : o is SkillInventoryItem s ? s.isEquipped : o is AccessoryInventoryItem a && a.isEquipped;
     public static bool FavoriteOf(object o) => o is InventoryItem w ? w.isFavorite : o is SkillInventoryItem s ? s.isFavorite : o is AccessoryInventoryItem a && a.isFavorite;
     public static bool LockedOf(object o) => o is InventoryItem w ? w.isLocked : o is SkillInventoryItem s ? s.isLocked : o is AccessoryInventoryItem a && a.isLocked;

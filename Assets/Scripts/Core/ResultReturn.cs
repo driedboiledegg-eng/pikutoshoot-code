@@ -17,6 +17,11 @@ public static class ResultReturn
         stage = target;
     }
 
+    // ★ 2026-12-07 装備の画面で選んでおく物（WeaponData・SkillData・AccessoryData）と、下のボタンの字（無ければ「もう一度」）
+    static object pick; static string goLabel;
+    public static void SetPick(object data, string label) { pick = data; goLabel = label; }
+    public static object TakePick(out string label) { object p = pick; label = goLabel; pick = null; goLabel = null; return p; }
+
     public static bool Take(out Kind kind, out StageData target)
     {
         kind = pending;

@@ -582,18 +582,21 @@ public class ResultManager : MonoBehaviour
             if (cardUI != null) cardUI.Setup(heroWeapon);
             WeaponData w = heroWeapon;
             AddTip(card, () => ItemTips.Weapon(w, true, false));
+            AddEquipTap(card, w.iconSprite != null ? w.iconSprite : w.weaponSprite, w.weaponName, w);
         }
         else if (heroSkill != null)
         {
             if (cardUI != null) cardUI.SetupSkill(heroSkill);
             SkillData sk = heroSkill;
             AddTip(card, () => ItemTips.Skill(sk, true, false));
+            AddEquipTap(card, sk.iconSprite, sk.skillName, sk);
         }
         else if (heroAccessory != null)
         {
             if (cardUI != null) cardUI.SetupAccessory(heroAccessory);
             AccessoryData ac = heroAccessory;
             AddTip(card, () => ItemTips.Accessory(ac, true, false));
+            AddEquipTap(card, ac.iconSprite, ac.accessoryName, ac);
         }
     }
 
@@ -688,6 +691,7 @@ public class ResultManager : MonoBehaviour
                 cardUI.Setup(item);
             WeaponData w = item;
             AddTip(card, () => ItemTips.Weapon(w, true, false));   // ★ 2026-11-01 長押しで中身
+            AddEquipTap(card, w.iconSprite != null ? w.iconSprite : w.weaponSprite, w.weaponName, w);
 
             dropCardList.Add(card);
         }
@@ -707,6 +711,7 @@ public class ResultManager : MonoBehaviour
                 cardUI.SetupSkill(skill); // ★ スキル用のSetupを呼ぶ
             SkillData sk = skill;
             AddTip(card, () => ItemTips.Skill(sk, true, false));   // ★ 2026-11-01 長押しで中身
+            AddEquipTap(card, sk.iconSprite, sk.skillName, sk);
 
             dropCardList.Add(card);
         }
@@ -721,8 +726,25 @@ public class ResultManager : MonoBehaviour
             if (cardUI != null) cardUI.SetupAccessory(a);
             AccessoryData ac = a;
             AddTip(card, () => ItemTips.Accessory(ac, true, false));   // ★ 2026-11-01 長押しで中身
+            AddEquipTap(card, ac.iconSprite, ac.accessoryName, ac);
             dropCardList.Add(card);
         }
+    }
+
+    // ★ 2026-12-07 手に入れた物の札を押すと「装備 ＞」の帯（ResultEquipChip）。押すとホームの装備の画面でその物を選ぶ。
+    //   下のボタンは、勝って次がある時「次へ ＞」（次のステージ）、ほかは「もう一度」（同じステージ）
+    void AddEquipTap(GameObject card, Sprite icon, string itemName, object data)
+    {
+        if (card == null || StoryProgress.IsTutorialStage) return;
+        StageData stage = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+        if (stage == null) return;
+        bool cleared = isCleared;
+        ResultEquipChip.AttachTap(card, icon, itemName, data, d =>
+        {
+            StageData next = cleared ? NextStage(stage) : null;
+            ResultReturn.SetPick(d, next != null ? "次へ ＞" : null);
+            LeaveToHome(ResultReturn.Kind.Build, next ?? stage);
+        });
     }
 
     // ★ 2026-11-01 手に入れた物のカードを長押しすると、説明の吹き出しを出す

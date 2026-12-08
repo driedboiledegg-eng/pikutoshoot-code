@@ -31,8 +31,12 @@ public class LongPressTip : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
         return t;
     }
 
+    // ★ 2026-12-07 今の押しが長押しだったか（吹き出しを出したか）。同じ物の「押す」を、長押しの後は起こさない
+    public bool LastWasLong { get; private set; }
+
     public void OnPointerDown(PointerEventData e)
     {
+        LastWasLong = false;
         pressing = e;
         pressPos = e.position;
         pressTime = Time.unscaledTime;
@@ -59,6 +63,7 @@ public class LongPressTip : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
 
     void Show()
     {
+        LastWasLong = true;
         Canvas c = GetComponentInParent<Canvas>();
         if (c == null) return;
         RectTransform root = (RectTransform)c.rootCanvas.transform;
