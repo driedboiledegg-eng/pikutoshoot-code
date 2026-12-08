@@ -335,7 +335,7 @@ public class BuildScreen : MonoBehaviour
             TextMeshProUGUI t = segs[i] != null ? segs[i].GetComponentInChildren<TextMeshProUGUI>(true) : null;
             if (t == null) continue;
             t.text = $"{TabNames[i]} <size=75%>{counts[i]}</size>";
-            t.enableAutoSizing = true; t.fontSizeMin = 18f; t.fontSizeMax = 30f;
+            t.enableAutoSizing = true; t.fontSizeMin = 18f; t.fontSizeMax = UITheme.Readable(30f);
             t.textWrappingMode = TextWrappingModes.NoWrap;
         }
     }
@@ -579,7 +579,7 @@ public class BuildScreen : MonoBehaviour
                           : $"<color=#{HomeKit.Hex(eq ? BaseCol : CandCol)}>{HomeKinds.NameOf(o)}</color>";
         TextMeshProUGUI wt = HomeKit.Text(bar, who, 26f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Who", true);
         HomeKit.Fill(wt.rectTransform, 8f, 0f, 430f, 0f);
-        wt.enableAutoSizing = true; wt.fontSizeMin = 18f; wt.fontSizeMax = 26f; wt.overflowMode = TextOverflowModes.Ellipsis;
+        wt.enableAutoSizing = true; wt.fontSizeMin = 18f; wt.fontSizeMax = UITheme.Readable(26f); wt.overflowMode = TextOverflowModes.Ellipsis;
         object it = o;
         Button act = HomeKit.Button(bar, eq ? "外す" : swap ? "入れ替える" : "装備する", eq ? HomeKit.Btn.Normal : HomeKit.Btn.Primary, () => Toggle(it), 30f, "CompareAction");
         HomeKit.TR((RectTransform)act.transform, 0f, 4f, 260f, ActH - 20f);
@@ -710,7 +710,7 @@ public class BuildScreen : MonoBehaviour
             HomeKit.Top(kt.rectTransform, 8f, 24f);
             TextMeshProUGUI vt = HomeKit.Text(box.transform, v, 32f, HomeKit.Ink, TextAlignmentOptions.Center, "V", true);
             HomeKit.Top(vt.rectTransform, 34f, 42f, 6f, 6f);
-            vt.enableAutoSizing = true; vt.fontSizeMin = 18f; vt.fontSizeMax = 32f;
+            vt.enableAutoSizing = true; vt.fontSizeMin = 18f; vt.fontSizeMax = UITheme.Readable(32f);
         }
         Cell("コスト", $"{SkillEngravings.CostOf(s)}");
         Cell("MP", lv != null ? $"{lv.mpCost}" : "—");

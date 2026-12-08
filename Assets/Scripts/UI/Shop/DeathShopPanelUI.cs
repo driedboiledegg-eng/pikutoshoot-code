@@ -586,7 +586,7 @@ public class DeathShopPanelUI : MonoBehaviour
         const float textL = RowH + 6f, buyW = 230f;
         TextMeshProUGUI title = HomeKit.Text(rt, item.itemName, 32f, UITheme.Text, TextAlignmentOptions.Left, "Name", true);
         HomeKit.Top(title.rectTransform, 18f, 52f, textL, buyW + 36f);
-        title.enableAutoSizing = true; title.fontSizeMin = 22f; title.fontSizeMax = 32f;
+        title.enableAutoSizing = true; title.fontSizeMin = 22f; title.fontSizeMax = UITheme.Readable(32f);
 
         string gold = "#" + ColorUtility.ToHtmlStringRGB(UITheme.Gold);
         string nn = NowNext(item, isSoldOut).Replace(" ＞ ", $" ＞ <color={gold}>") + (isSoldOut ? "" : "</color>");

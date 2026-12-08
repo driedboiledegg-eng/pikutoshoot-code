@@ -359,7 +359,7 @@ public class HomeExpeditionView : MonoBehaviour
             stageImage.preserveAspect = false;
             stageNameText.transform.SetParent(doc, false);
             QuestBox(stageNameText.rectTransform, 0.16f, 0.15f, 0.83f, 0.27f);
-            stageNameText.enableAutoSizing = true; stageNameText.fontSizeMin = 18f; stageNameText.fontSizeMax = 32f;
+            stageNameText.enableAutoSizing = true; stageNameText.fontSizeMin = 18f; stageNameText.fontSizeMax = UITheme.Readable(32f);
             stageNameText.fontStyle = FontStyles.Bold;
             stageProgressText.transform.SetParent(doc, false);
             QuestBox(stageProgressText.rectTransform, 0.16f, 0.29f, 0.83f, 0.38f);

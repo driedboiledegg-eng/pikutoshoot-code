@@ -192,7 +192,7 @@ public class ItemSortBar : MonoBehaviour
         countLabel = UITheme.NewText(bar, "", 24f, UITheme.Text, TextAlignmentOptions.Center, "Count");
         countLabel.fontStyle = FontStyles.Bold;
         countLabel.textWrappingMode = TextWrappingModes.NoWrap;
-        countLabel.enableAutoSizing = true; countLabel.fontSizeMin = 14f; countLabel.fontSizeMax = 24f;
+        countLabel.enableAutoSizing = true; countLabel.fontSizeMin = 14f; countLabel.fontSizeMax = UITheme.Readable(24f);
         Span((RectTransform)countLabel.transform, 0.82f, 1f, 68f, 54f, 2f);
 
         // 条件に合う物が無い時の一言（一覧の場所に重ねる）

@@ -191,7 +191,7 @@ public class SkillSelectionController : MonoBehaviour
         detailSide.textWrappingMode = TextWrappingModes.Normal;
         detailSide.enableAutoSizing = true;
         detailSide.fontSizeMin = 18f;
-        detailSide.fontSizeMax = 28f;
+        detailSide.fontSizeMax = UITheme.Readable(28f);
         detailSide.lineSpacing = -6f;
 
         // 効果の説明（下の方、幅いっぱい）
@@ -199,7 +199,7 @@ public class SkillSelectionController : MonoBehaviour
         detailDesc.textWrappingMode = TextWrappingModes.Normal;
         detailDesc.enableAutoSizing = true;
         detailDesc.fontSizeMin = 17f;
-        detailDesc.fontSizeMax = 23f;
+        detailDesc.fontSizeMax = UITheme.Readable(23f);
         RectTransform dr = detailDesc.rectTransform;
         dr.anchorMin = new Vector2(0f, 0f);
         dr.anchorMax = new Vector2(1f, 0f);
@@ -212,7 +212,7 @@ public class SkillSelectionController : MonoBehaviour
         detailHint.text = "画面をタップ／ドラッグで発動　・　もう一度カードを押すとやめる";
         detailHint.enableAutoSizing = true;
         detailHint.fontSizeMin = 14f;
-        detailHint.fontSizeMax = 19f;
+        detailHint.fontSizeMax = UITheme.Readable(19f);
         RectTransform hr = detailHint.rectTransform;
         hr.anchorMin = new Vector2(0f, 0f);
         hr.anchorMax = new Vector2(1f, 0f);

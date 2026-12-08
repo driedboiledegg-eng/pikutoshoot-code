@@ -61,7 +61,7 @@ public static class StageDocument
         {
             UITheme.StyleText(card.stageNameText, 30f, new Color(0.24f, 0.14f, 0.07f), TextAlignmentOptions.Center);
             card.stageNameText.enableAutoSizing = true;
-            card.stageNameText.fontSizeMin = 18f; card.stageNameText.fontSizeMax = 30f;
+            card.stageNameText.fontSizeMin = 18f; card.stageNameText.fontSizeMax = UITheme.Readable(30f);
             card.stageNameText.textWrappingMode = TextWrappingModes.NoWrap;
             Fit(card.stageNameText.rectTransform, 0.17f, 0.15f, 0.82f, 0.27f);
         }
@@ -103,7 +103,7 @@ public static class StageDocument
                 : UITheme.NewText(card.lockOverlay.transform, "", 30f, Color.white, TextAlignmentOptions.Center, "LockLabel");
             label.text = "未　踏";
             label.color = new Color(0.3f, 0.17f, 0.08f);
-            label.fontSize = 30f;
+            label.fontSize = UITheme.Readable(30f);
             Fit(label.rectTransform, 0.17f, 0.15f, 0.82f, 0.27f);
             card.lockOverlay.transform.SetAsLastSibling();
             card.RememberLockColor();   // 演出の後に戻す色を、この白に

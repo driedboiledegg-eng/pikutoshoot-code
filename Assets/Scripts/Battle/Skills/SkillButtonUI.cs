@@ -166,7 +166,7 @@ public class SkillButtonUI : MonoBehaviour,
         nameText.textWrappingMode = TextWrappingModes.NoWrap;
         nameText.enableAutoSizing = true;
         nameText.fontSizeMin = 12f;
-        nameText.fontSizeMax = 24f;
+        nameText.fontSizeMax = UITheme.Readable(24f);
         RarityFrames.AnchorTo(nameText.rectTransform, layout.name, 3f);
 
         // ★ 2026-11-14 時計の UI：半透明の面（発動中は青・クールタイムは黒）の上を、扇が時計回りに一周するまで埋まっていく。針も回る
@@ -227,7 +227,7 @@ public class SkillButtonUI : MonoBehaviour,
         mpText.textWrappingMode = TextWrappingModes.NoWrap;
         mpText.enableAutoSizing = true;
         mpText.fontSizeMin = 8f;
-        mpText.fontSizeMax = 19f;
+        mpText.fontSizeMax = UITheme.Readable(19f);
         Stretch(mpText.rectTransform, 5f, 1f, 5f, 1f);
 
         int cost = skill != null ? skill.mpCost : 0;

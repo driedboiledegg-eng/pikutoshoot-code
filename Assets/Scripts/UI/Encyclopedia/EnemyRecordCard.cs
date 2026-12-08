@@ -65,7 +65,7 @@ public static class EnemyRecordCard
         if (known && name.StartsWith("脅威") && name.Length > 4 && (name[3] == ' ' || name[3] == '　')) name = name.Substring(4);
         TextMeshProUGUI n = UITheme.NewText(root, name, 30f, known ? UITheme.Text : UITheme.Dim, TextAlignmentOptions.Left, "Name");
         n.fontStyle = FontStyles.Bold;
-        n.enableAutoSizing = true; n.fontSizeMin = 16f; n.fontSizeMax = 30f;
+        n.enableAutoSizing = true; n.fontSizeMin = 16f; n.fontSizeMax = UITheme.Readable(30f);
         n.textWrappingMode = TextWrappingModes.NoWrap;
         n.overflowMode = TextOverflowModes.Ellipsis;
         n.alignment = TextAlignmentOptions.MidlineLeft;
@@ -75,7 +75,7 @@ public static class EnemyRecordCard
         Anchor(n.rectTransform, threat ? NameBox : Rect.MinMaxRect(NameBox.xMin, NameBox.yMin, NoteBox.xMax, NameBox.yMax), 0f);
 
         TextMeshProUGUI t = UITheme.NewText(root, note ?? "", 26f, UITheme.SubText, TextAlignmentOptions.Left, "Note");
-        t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 26f;
+        t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = UITheme.Readable(26f);
         t.textWrappingMode = TextWrappingModes.NoWrap;
         t.overflowMode = TextOverflowModes.Ellipsis;
         t.alignment = TextAlignmentOptions.MidlineLeft;
@@ -93,7 +93,7 @@ public static class EnemyRecordCard
             TextMeshProUGUI letter = UITheme.NewText(st.rectTransform, cls.Value.ToString(), 28f,
                 strong ? UITheme.Readable(UITheme.LightText, plate) : UITheme.SubText, TextAlignmentOptions.Center, "Letter");
             letter.fontStyle = FontStyles.Bold;
-            letter.enableAutoSizing = true; letter.fontSizeMin = 12f; letter.fontSizeMax = 30f;
+            letter.enableAutoSizing = true; letter.fontSizeMin = 12f; letter.fontSizeMax = UITheme.Readable(30f);
             letter.raycastTarget = false;
             UITheme.Inset(letter.rectTransform, 2f, 2f, 2f, 2f);
         }

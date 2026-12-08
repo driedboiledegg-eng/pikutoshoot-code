@@ -85,7 +85,7 @@ public class SlotLevelDialog : MonoBehaviour
             icon.rectTransform.anchoredPosition = new Vector2(30f, 0f); icon.rectTransform.sizeDelta = new Vector2(48f, 48f);
             TextMeshProUGUI tl = UITheme.NewText(tr, KindNames[i], 30f, UITheme.Text, TextAlignmentOptions.Center, "Label");
             tl.fontStyle = FontStyles.Bold;
-            tl.enableAutoSizing = true; tl.fontSizeMin = 20f; tl.fontSizeMax = 30f;
+            tl.enableAutoSizing = true; tl.fontSizeMin = 20f; tl.fontSizeMax = UITheme.Readable(30f);
             UITheme.Stretch(tl.rectTransform, 80f, 0f, 14f, 0f);
             tb.onClick.AddListener(() => { if (kind == (SlotLevels.Kind)k) return; kind = (SlotLevels.Kind)k; selected = 0; Sound.Play(Sound.UiTap); Refresh(); });
             kindTabs[i] = tb;
@@ -122,7 +122,7 @@ public class SlotLevelDialog : MonoBehaviour
 
         info = UITheme.NewText(box, "", 28f, UITheme.Text, TextAlignmentOptions.Center, "Info");
         info.fontStyle = FontStyles.Bold;
-        info.enableAutoSizing = true; info.fontSizeMin = 18f; info.fontSizeMax = 28f;
+        info.enableAutoSizing = true; info.fontSizeMin = 18f; info.fontSizeMax = UITheme.Readable(28f);
         UITheme.PlaceBottomStretch(info.rectTransform, 30f, 200f, 80f);
 
         Button close = UpgradeWorkbench.DialogButton(box, "閉じる", UITheme.PanelRaised, 0.06f);
@@ -171,7 +171,7 @@ public class SlotLevelDialog : MonoBehaviour
             ir.anchoredPosition = new Vector2(0f, -52f); ir.sizeDelta = new Vector2(96f, 96f);
             string itemName = inSlot != null ? Synthesis.Describe(inSlot).name : "（空き）";
             TextMeshProUGUI nm = UITheme.NewText(cr, itemName, 20f, UITheme.SubText, TextAlignmentOptions.Center, "Name");
-            nm.enableAutoSizing = true; nm.fontSizeMin = 14f; nm.fontSizeMax = 20f;
+            nm.enableAutoSizing = true; nm.fontSizeMin = 14f; nm.fontSizeMax = UITheme.Readable(20f);
             UITheme.PlaceTopStretch(nm.rectTransform, 8f, 152f, 32f);
             TextMeshProUGUI lvt = UITheme.NewText(cr, $"Lv{lv}　<color=#5FD27A>+{(SlotLevels.MulOf(kind, lv) - 1f) * 100f:0}%</color>", 28f, UITheme.Text, TextAlignmentOptions.Center, "Lv");
             lvt.fontStyle = FontStyles.Bold;

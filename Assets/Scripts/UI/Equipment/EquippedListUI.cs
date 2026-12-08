@@ -84,8 +84,8 @@ public class EquippedListUI : MonoBehaviour
         if (t != null)
         {
             t.alignment = align;
-            t.fontSize = 26f;
-            t.enableAutoSizing = true; t.fontSizeMin = 18f; t.fontSizeMax = 26f;
+            t.fontSize = UITheme.Readable(26f);
+            t.enableAutoSizing = true; t.fontSizeMin = 18f; t.fontSizeMax = UITheme.Readable(26f);
             t.textWrappingMode = TextWrappingModes.NoWrap;
         }
     }

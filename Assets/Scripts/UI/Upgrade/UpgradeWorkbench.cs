@@ -156,7 +156,7 @@ public class UpgradeWorkbench : MonoBehaviour
         resultRows = UITheme.NewText(tile.rectTransform, "", 26f, UITheme.Text, TextAlignmentOptions.Top, "Rows");
         resultRows.richText = true; resultRows.raycastTarget = false;
         resultRows.textWrappingMode = TextWrappingModes.NoWrap;
-        resultRows.enableAutoSizing = true; resultRows.fontSizeMin = 14f; resultRows.fontSizeMax = 26f;
+        resultRows.enableAutoSizing = true; resultRows.fontSizeMin = 14f; resultRows.fontSizeMax = UITheme.Readable(26f);
         resultRows.lineSpacing = -8f;
         UITheme.Stretch(resultRows.rectTransform, 14f, 14f, 14f, 54f);
 
@@ -198,7 +198,7 @@ public class UpgradeWorkbench : MonoBehaviour
 
         // いちばん下の説明（材料の数・かけら）
         status = UITheme.NewText(root, "", 24f, UITheme.SubText, TextAlignmentOptions.Center, "Status");
-        status.enableAutoSizing = true; status.fontSizeMin = 16f; status.fontSizeMax = 24f;
+        status.enableAutoSizing = true; status.fontSizeMin = 16f; status.fontSizeMax = UITheme.Readable(24f);
         UITheme.PlaceBottomStretch(status.rectTransform, 20f, 0f, 44f);
         Relayout();
     }
@@ -687,7 +687,7 @@ public class UpgradeWorkbench : MonoBehaviour
         UITheme.PlaceTopStretch(t.rectTransform, 30f, 40f, 50f);
         TextMeshProUGUI body = UITheme.NewText(br, string.Join("\n", leveled) + "\n\n強化すると消えてしまいます。よろしいですか？",
             28f, UITheme.Text, TextAlignmentOptions.Center, "Body");
-        body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = 28f;
+        body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = UITheme.Readable(28f);
         UITheme.Stretch(body.rectTransform, 40f, 160f, 40f, 110f);
 
         Button no = DialogButton(br, "やめる", UITheme.PanelRaised, 0.06f);

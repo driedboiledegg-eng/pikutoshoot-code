@@ -355,7 +355,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             val.rectTransform.anchorMin = new Vector2(0f, 1f); val.rectTransform.anchorMax = new Vector2(1f, 1f);
             val.rectTransform.pivot = new Vector2(1f, 1f);
             val.rectTransform.offsetMin = new Vector2(longText ? 24f : 340f, y - heights[i] + 4f); val.rectTransform.offsetMax = new Vector2(-24f, longText ? y - 30f : y);
-            if (!longText) { val.enableAutoSizing = true; val.fontSizeMin = 16f; val.fontSizeMax = 26f; }
+            if (!longText) { val.enableAutoSizing = true; val.fontSizeMin = 16f; val.fontSizeMax = UITheme.Readable(26f); }
             if (longText) { label.alignment = TextAlignmentOptions.TopLeft; SetBox(label.rectTransform, 24f, y, 600f, 30f); }
             Image line = CreateImage(card, InsetLine, null);
             line.rectTransform.anchorMin = new Vector2(0f, 1f); line.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -531,7 +531,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         if (ic != null) SetBox(ic.rectTransform, 12f, -14f, 40f, 40f);
         TextMeshProUGUI l = CreateText(cell, label, 21f, CardSub, TextAlignmentOptions.MidlineLeft);
         l.textWrappingMode = TextWrappingModes.NoWrap;
-        l.enableAutoSizing = true; l.fontSizeMin = 14f; l.fontSizeMax = 21f;
+        l.enableAutoSizing = true; l.fontSizeMin = 14f; l.fontSizeMax = UITheme.Readable(21f);
         BandFromTop(l.rectTransform, 14f, 40f, 56f, 6f);
         TextMeshProUGUI v = CreateText(cell, value, 50f, CardCream, TextAlignmentOptions.Center);
         v.richText = true;
@@ -586,7 +586,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         BandFromTop(name.rectTransform, 16f, 56f, 150f, 16f);
         TextMeshProUGUI note = CreateText(card, TargetShort[index], 24f, subTextColor, TextAlignmentOptions.MidlineLeft);
         note.textWrappingMode = TextWrappingModes.NoWrap;
-        note.enableAutoSizing = true; note.fontSizeMin = 16f; note.fontSizeMax = 24f;
+        note.enableAutoSizing = true; note.fontSizeMin = 16f; note.fontSizeMax = UITheme.Readable(24f);
         BandFromTop(note.rectTransform, 72f, 36f, 152f, 16f);
     }
 
@@ -682,7 +682,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
                 else
                 {
                     TextMeshProUGUI t = CreateText(disc.rectTransform, Engravings.Name(shown, data), 20f, e == null ? new Color(textColor.r, textColor.g, textColor.b, 0.4f) : textColor, TextAlignmentOptions.Center);
-                    t.enableAutoSizing = true; t.fontSizeMin = 12f; t.fontSizeMax = 20f;
+                    t.enableAutoSizing = true; t.fontSizeMin = 12f; t.fontSizeMax = UITheme.Readable(20f);
                     Stretch(t.rectTransform, 8f, 8f, 8f, 8f);
                 }
             }
@@ -730,7 +730,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             {
                 TextMeshProUGUI t = CreateText(area, $"<color=#F2C14E>共鳴「{r.name}」</color>　{Engravings.Name(r.main, data)} × {Engravings.Name(r.sub, data)}：{r.desc}", 22f, CardCream, TextAlignmentOptions.MidlineLeft);
                 t.richText = true;
-                t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 22f;
+                t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = UITheme.Readable(22f);
                 BandFromTop(t.rectTransform, -ry, 34f, 24f, 24f);
                 ry -= 36f;
             }

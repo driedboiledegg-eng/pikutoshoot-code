@@ -1577,7 +1577,7 @@ public class EncyclopediaUI : MonoBehaviour
         string plate = subtitle != null && subtitle.StartsWith("No.") ? subtitle.Split('　')[0] : "";
         TextMeshProUGUI pt = CreateText(frame, plate, 26f, UITheme.SubText, TextAlignmentOptions.Center);
         pt.fontStyle = FontStyles.Bold;
-        pt.enableAutoSizing = true; pt.fontSizeMin = 12f; pt.fontSizeMax = 26f;
+        pt.enableAutoSizing = true; pt.fontSizeMin = 12f; pt.fontSizeMax = UITheme.Readable(26f);
         Anchor(pt.rectTransform, Rect.MinMaxRect(0.31f, 0.04f, 0.69f, 0.155f));
 
         TextMeshProUGUI name = CreateText(block, title, 50f, textColor, TextAlignmentOptions.Center);
@@ -1655,7 +1655,7 @@ public class EncyclopediaUI : MonoBehaviour
             string label = known ? e.displayName : "？？？";
             TextMeshProUGUI n = CreateText(r, label, 20f, textColor, TextAlignmentOptions.Center);
             n.textWrappingMode = TextWrappingModes.NoWrap;
-            n.enableAutoSizing = true; n.fontSizeMin = 12f; n.fontSizeMax = 20f;
+            n.enableAutoSizing = true; n.fontSizeMin = 12f; n.fontSizeMax = UITheme.Readable(20f);
             Anchor(n.rectTransform, Rect.MinMaxRect(0.12f, 0.07f, 0.88f, 0.23f));
         }
     }

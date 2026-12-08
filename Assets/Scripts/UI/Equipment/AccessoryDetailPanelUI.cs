@@ -154,7 +154,7 @@ public class AccessoryDetailPanelUI : MonoBehaviour
             l.rectTransform.anchorMin = new Vector2(0f, 0f); l.rectTransform.anchorMax = new Vector2(0.45f, 1f);
             l.rectTransform.offsetMin = l.rectTransform.offsetMax = Vector2.zero;
             TextMeshProUGUI val = DetailKit.Text(row, text, 28f, DetailKit.Ink, TextAlignmentOptions.MidlineRight, true, "Value");
-            val.enableAutoSizing = true; val.fontSizeMin = 18f; val.fontSizeMax = 28f;
+            val.enableAutoSizing = true; val.fontSizeMin = 18f; val.fontSizeMax = UITheme.Readable(28f);
             val.rectTransform.anchorMin = new Vector2(0.45f, 0f); val.rectTransform.anchorMax = new Vector2(1f, 1f);
             val.rectTransform.offsetMin = val.rectTransform.offsetMax = Vector2.zero;
         }

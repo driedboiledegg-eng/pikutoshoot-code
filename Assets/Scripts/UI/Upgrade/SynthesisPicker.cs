@@ -85,7 +85,7 @@ public class SynthesisPicker : MonoBehaviour
 
         // 下：選んだ数・かけら・ゴールド、ボタン
         status = UITheme.NewText(sr, "", 26f, UITheme.Text, TextAlignmentOptions.Center, "Status");
-        status.enableAutoSizing = true; status.fontSizeMin = 16f; status.fontSizeMax = 26f;
+        status.enableAutoSizing = true; status.fontSizeMin = 16f; status.fontSizeMax = UITheme.Readable(26f);
         UITheme.PlaceBottomStretch(status.rectTransform, 30f, 226f, 50f);
         goldLine = UITheme.NewText(sr, "", 24f, UITheme.SubText, TextAlignmentOptions.Center, "Gold");
         UITheme.PlaceBottomStretch(goldLine.rectTransform, 30f, 186f, 40f);
@@ -198,7 +198,7 @@ public class SynthesisPicker : MonoBehaviour
         UITheme.PlaceTopStretch(t.rectTransform, 30f, 40f, 50f);
         TextMeshProUGUI body = UITheme.NewText(br, string.Join("\n", leveled) + "\n\n強化すると消えてしまいます。よろしいですか？",
             28f, UITheme.Text, TextAlignmentOptions.Center, "Body");
-        body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = 28f;
+        body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = UITheme.Readable(28f);
         UITheme.Stretch(body.rectTransform, 40f, 160f, 40f, 110f);
 
         Button no = NewButton(br, "やめる", UITheme.PanelRaised, new Vector2(0.06f, 0.06f), new Vector2(0.46f, 0.06f));

@@ -72,7 +72,7 @@ public class AutoSkillBadge : MonoBehaviour
 
         // 名前の帯に短い名前
         TextMeshProUGUI n = UITheme.NewText(root, skill.skillName, 18f, UITheme.Text, TextAlignmentOptions.Center, "Name");
-        n.enableAutoSizing = true; n.fontSizeMin = 12f; n.fontSizeMax = 24f;
+        n.enableAutoSizing = true; n.fontSizeMin = 12f; n.fontSizeMax = UITheme.Readable(24f);
         n.textWrappingMode = TextWrappingModes.NoWrap;
         RarityFrames.AnchorTo(n.rectTransform, layout.name, 2f);
 

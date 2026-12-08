@@ -173,12 +173,12 @@ public static class BulkUpgradeDialog
             TextMeshProUGUI name = UITheme.NewText(rr, $"{s.name}　<color={gold}>{LevelCaps.BreakLabel(s.toLevel)}</color>", 30f,
                 UITheme.Text, TextAlignmentOptions.Left, "Name");
             name.fontStyle = FontStyles.Bold; name.richText = true;
-            name.enableAutoSizing = true; name.fontSizeMin = 18f; name.fontSizeMax = 30f;
+            name.enableAutoSizing = true; name.fontSizeMin = 18f; name.fontSizeMax = UITheme.Readable(30f);
             UITheme.Stretch(name.rectTransform, 124f, 60f, 16f, 12f);
             TextMeshProUGUI change = UITheme.NewText(rr, UpgradeDiff.Biggest(s.target, s.fromLevel, s.toLevel), 26f,
                 ColorUtility.TryParseHtmlString(gold, out Color gc) ? gc : UITheme.Gold, TextAlignmentOptions.Left, "Change");
             change.fontStyle = FontStyles.Bold;
-            change.enableAutoSizing = true; change.fontSizeMin = 16f; change.fontSizeMax = 26f;
+            change.enableAutoSizing = true; change.fontSizeMin = 16f; change.fontSizeMax = UITheme.Readable(26f);
             UITheme.Stretch(change.rectTransform, 124f, 12f, 16f, 62f);
         }
 

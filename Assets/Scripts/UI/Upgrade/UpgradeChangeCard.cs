@@ -121,7 +121,7 @@ public class UpgradeChangeCard : MonoBehaviour
         v.group.alpha = 0f; v.group.blocksRaycasts = false;
 
         TextMeshProUGUI label = UITheme.NewText(rt, row.label, 26f, UITheme.SubText, TextAlignmentOptions.MidlineLeft, "Label");
-        label.enableAutoSizing = true; label.fontSizeMin = 16f; label.fontSizeMax = 26f;
+        label.enableAutoSizing = true; label.fontSizeMin = 16f; label.fontSizeMax = UITheme.Readable(26f);
         Span(label.rectTransform, 0f, 0.30f, 22f, 4f);
 
         bool chip = row.isNew || !string.IsNullOrEmpty(row.delta);
@@ -134,7 +134,7 @@ public class UpgradeChangeCard : MonoBehaviour
         else
         {
             TextMeshProUGUI before = UITheme.NewText(rt, row.before, 26f, UITheme.SubText, TextAlignmentOptions.MidlineRight, "Before");
-            before.enableAutoSizing = true; before.fontSizeMin = 14f; before.fontSizeMax = 26f;
+            before.enableAutoSizing = true; before.fontSizeMin = 14f; before.fontSizeMax = UITheme.Readable(26f);
             Span(before.rectTransform, 0.30f, 0.47f, 4f, 4f);
             TextMeshProUGUI arrow = UITheme.NewText(rt, "＞", 24f, UITheme.SubText, TextAlignmentOptions.Center, "Arrow");
             Span(arrow.rectTransform, 0.47f, 0.54f, 0f, 0f);
@@ -154,7 +154,7 @@ public class UpgradeChangeCard : MonoBehaviour
             v.chip.sizeDelta = new Vector2(0f, 52f);
             TextMeshProUGUI ct = UITheme.NewText(v.chip, row.isNew ? "NEW" : row.delta, 26f, UITheme.DarkText, TextAlignmentOptions.Center, "Delta");
             ct.fontStyle = FontStyles.Bold;
-            ct.enableAutoSizing = true; ct.fontSizeMin = 14f; ct.fontSizeMax = 26f;
+            ct.enableAutoSizing = true; ct.fontSizeMin = 14f; ct.fontSizeMax = UITheme.Readable(26f);
             UITheme.Stretch(ct.rectTransform, 6f, 0f, 6f, 0f);
             v.chip.localScale = Vector3.zero;
         }

@@ -657,7 +657,7 @@ public class UpgradePanelUI : MonoBehaviour
         r.gameObject.AddComponent<Image>();
         Button b = r.gameObject.AddComponent<Button>();
         TextMeshProUGUI t = UITheme.NewText(r, label, 26f, UITheme.Text, TextAlignmentOptions.Center, "Label");
-        t.enableAutoSizing = true; t.fontSizeMin = 16f; t.fontSizeMax = 26f;
+        t.enableAutoSizing = true; t.fontSizeMin = 16f; t.fontSizeMax = UITheme.Readable(26f);
         UITheme.Stretch(t.rectTransform, 8f, 0f, 8f, 0f);
         UITheme.StyleButton(b, UITheme.PanelRaised, UITheme.Text, 26f, label);
         r.anchorMin = r.anchorMax = new Vector2(0.5f, 0f);
@@ -741,7 +741,7 @@ public class UpgradePanelUI : MonoBehaviour
         var (g, sh) = SelectionRewards();
         TextMeshProUGUI body = UITheme.NewText(br, string.Join("、", names) + $"\n\nゴールド +{g:N0}　かけら +{sh}\n分解した物は戻りません。",
             28f, UITheme.Text, TextAlignmentOptions.Center, "Body");
-        body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = 28f;
+        body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = UITheme.Readable(28f);
         UITheme.Stretch(body.rectTransform, 40f, 120f, 40f, 130f);
 
         Button no = UpgradeWorkbench.DialogButton(br, "やめる", UITheme.PanelRaised, 0.06f);

@@ -144,7 +144,7 @@ public class AutoDecomposePanel : MonoBehaviour
         TextMeshProUGUI t = DetailKit.Text(box, text, 30f, DetailKit.Ink, TextAlignmentOptions.BottomLeft, true, "Title");
         UITheme.PlaceTopStretch(t.rectTransform, 8f, 4f, 44f);
         TextMeshProUGUI s = DetailKit.Text(box, sub, 20f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Sub");
-        s.enableAutoSizing = true; s.fontSizeMin = 14f; s.fontSizeMax = 20f;
+        s.enableAutoSizing = true; s.fontSizeMin = 14f; s.fontSizeMax = UITheme.Readable(20f);
         UITheme.PlaceTopStretch(s.rectTransform, 8f, 50f, 30f);
     }
 
@@ -156,14 +156,14 @@ public class AutoDecomposePanel : MonoBehaviour
         le.preferredWidth = le.minWidth = labelWidth;
         le.preferredHeight = sub != null ? 92f : 72f;
         TextMeshProUGUI t = DetailKit.Text(lb, label, 28f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, true, "Text");
-        t.enableAutoSizing = true; t.fontSizeMin = 18f; t.fontSizeMax = 28f;
+        t.enableAutoSizing = true; t.fontSizeMin = 18f; t.fontSizeMax = UITheme.Readable(28f);
         if (sub == null) UITheme.Stretch(t.rectTransform, 8f, 0f, 0f, 0f);
         else
         {
             UITheme.PlaceTopStretch(t.rectTransform, 8f, 4f, 44f);
             TextMeshProUGUI s = DetailKit.Text(lb, sub, 19f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Sub");
             s.textWrappingMode = TextWrappingModes.Normal;
-            s.enableAutoSizing = true; s.fontSizeMin = 13f; s.fontSizeMax = 19f;
+            s.enableAutoSizing = true; s.fontSizeMin = 13f; s.fontSizeMax = UITheme.Readable(19f);
             UITheme.PlaceTopStretch(s.rectTransform, 8f, 48f, 44f);
         }
         return row;

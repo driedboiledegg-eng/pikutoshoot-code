@@ -96,7 +96,7 @@ public static class DetailHero
                 }
                 TR(m.rectTransform, 24f, top, 66f, 66f);
                 TextMeshProUGUI l = DetailKit.Text(h, marks[i].label, 22f, Cream, TextAlignmentOptions.Center, true);
-                l.enableAutoSizing = true; l.fontSizeMin = 15f; l.fontSizeMax = 22f;
+                l.enableAutoSizing = true; l.fontSizeMin = 15f; l.fontSizeMax = UITheme.Readable(22f);
                 TR(l.rectTransform, 2f, top + 66f, 110f, 30f);
                 TextOutline.Set(l, 0.25f, Shadow);
             }

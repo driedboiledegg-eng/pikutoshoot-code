@@ -269,6 +269,8 @@ public static class HomeKit
         b.colors = cb;
         TextMeshProUGUI t = Text(img.transform, label, fontSize, fg, TextAlignmentOptions.Center, "Label", true);
         Fill(t.rectTransform, 8f, 0f, 8f, 0f);
+        // ★ 2026-12-07 字が入らない時は「…」で切らずに縮める（字を大きくした分、細いボタンで切れないように）
+        t.enableAutoSizing = true; t.fontSizeMax = t.fontSize; t.fontSizeMin = Mathf.Min(t.fontSize, 18f);
         // 押すと沈む。押せない時は字を薄くする（塗りのボタンは板が暗くなるだけ）
         ButtonPress press = ButtonPress.Add(img.gameObject);
         if (press != null && !solid) press.dimWhenOff = t;

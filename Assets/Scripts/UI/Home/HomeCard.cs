@@ -125,7 +125,7 @@ public class HomeCard : MonoBehaviour
         // 名前
         TextMeshProUGUI nameText = HomeKit.Text(rt, i.name ?? "", 28f, HomeKit.Ink, TextAlignmentOptions.Left, "Name", true);
         HomeKit.Top(nameText.rectTransform, 12f + WinH + 8f, 40f, 14f, 12f);
-        nameText.enableAutoSizing = true; nameText.fontSizeMin = 18f; nameText.fontSizeMax = 28f;
+        nameText.enableAutoSizing = true; nameText.fontSizeMin = 18f; nameText.fontSizeMax = UITheme.Readable(28f);
 
         // 数字（左）と差（右）
         RectTransform line = HomeKit.Rect(rt, "ValueLine");

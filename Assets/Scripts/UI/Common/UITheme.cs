@@ -225,9 +225,26 @@ public static class UITheme
         return img;
     }
 
+    // ★ 2026-12-07 読める大きさ（docs/UI_USABILITY_STUDY.md §5）：小さい字ほど大きく上げる。
+    //   1080 幅の画面で 22 は iPhone の約 8pt で、Apple の最小の目安 11pt（約 30）より小さかった。
+    //   19〜33 の字を 34 へ寄せる（20 → 29.4、22 → 30、26 → 31.4、30 → 32.7）。大小の順は変わらない。34 以上はそのまま。
+    //   19 より小さい字は、絵の上の小さな札（種類の印・枠Lv・MP・×n など。入れ物が字に合わせて小さい）なので、そのまま。
+    //   ほかに大きくすると入らない物は NewTextExact を使う
+    public const float ReadableFrom = 34f, ReadableKeep = 0.33f, BadgeBelow = 19f;
+    public static float Readable(float size) => size >= ReadableFrom || size < BadgeBelow ? size : ReadableFrom - (ReadableFrom - size) * ReadableKeep;
+
+    public static TextMeshProUGUI NewTextExact(Transform parent, string text,
+        float size, Color color, TextAlignmentOptions align, string name = "Text")
+    {
+        TextMeshProUGUI t = NewText(parent, text, size, color, align, name);
+        t.fontSize = size;
+        return t;
+    }
+
     public static TextMeshProUGUI NewText(Transform parent, string text,
         float size, Color color, TextAlignmentOptions align, string name = "Text")
     {
+        size = Readable(size);
         RectTransform rt = NewRect(name, parent);
         TextMeshProUGUI tmp = rt.gameObject.AddComponent<TextMeshProUGUI>();
         if (GameFonts.Japanese != null)

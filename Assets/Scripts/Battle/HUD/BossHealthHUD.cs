@@ -129,7 +129,7 @@ public class BossHealthHUD : MonoBehaviour
         instance.fill = Bar(root, new Color(0.78f, 0.12f, 0.1f), "Fill");
         instance.nameText = UITheme.NewText(root, "", 30f, UITheme.Text, TextAlignmentOptions.Center, "Name");
         instance.nameText.enableAutoSizing = true;
-        instance.nameText.fontSizeMin = 14f; instance.nameText.fontSizeMax = 30f;
+        instance.nameText.fontSizeMin = 14f; instance.nameText.fontSizeMax = UITheme.Readable(30f);
         Place(instance.nameText.rectTransform, Plate, 2f);
         instance.hpText = UITheme.NewText(root, "", 30f, Color.white, TextAlignmentOptions.Center, "HP");
         GameFonts.UseHeavy(instance.hpText);

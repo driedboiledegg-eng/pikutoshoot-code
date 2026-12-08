@@ -37,7 +37,7 @@ public static class SkillFrameCard
 
         TextMeshProUGUI n = UITheme.NewText(fr, known ? name : "？？？", 22f, known ? UITheme.Text : UITheme.Dim, TextAlignmentOptions.Center, "Name");
         n.textWrappingMode = TextWrappingModes.NoWrap;
-        n.enableAutoSizing = true; n.fontSizeMin = 11f; n.fontSizeMax = 22f;
+        n.enableAutoSizing = true; n.fontSizeMin = 11f; n.fontSizeMax = UITheme.Readable(22f);
         RarityFrames.AnchorTo(n.rectTransform, layout.name, 3f);
 
         // 右上に小さな札（武器・スキル）

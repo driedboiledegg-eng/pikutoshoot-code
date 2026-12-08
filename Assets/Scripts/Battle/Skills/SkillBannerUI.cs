@@ -529,7 +529,7 @@ public class SkillBannerUI : MonoBehaviour
 
             subText.text = request.sub;
             subText.gameObject.SetActive(!string.IsNullOrEmpty(request.sub));
-            subText.fontSize = 19f * request.scale;
+            subText.fontSize = UITheme.Readable(19f) * request.scale;
 
             iconImage.sprite = request.icon;
             iconImage.enabled = request.icon != null;

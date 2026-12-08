@@ -115,7 +115,7 @@ public static class StageCinematics
         Color goalColor = GoalColor(kind);
         if (hasGoal)
         {
-            small.fontSize = 28f;
+            small.fontSize = UITheme.Readable(28f);
             smr.anchoredPosition = new Vector2(0f, -372f);
             smr.sizeDelta = new Vector2(0f, 40f);
             small.color = new Color(UITheme.Text.r, UITheme.Text.g, UITheme.Text.b, 0.75f);

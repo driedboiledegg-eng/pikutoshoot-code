@@ -224,7 +224,7 @@ public class ShopCardView : MonoBehaviour
         rbr.pivot = new Vector2(1f, 1f);
         rbr.anchoredPosition = new Vector2(10f, 10f);
         rbr.sizeDelta = new Vector2(100f, 56f);
-        reserveLabel.fontSize = 25f;
+        reserveLabel.fontSize = UITheme.Readable(25f);
         reserveLabel.fontStyle = FontStyles.Bold;
         reserveButton.transform.SetAsLastSibling();
         reservedFrame.transform.SetSiblingIndex(reserveButton.transform.GetSiblingIndex());
@@ -385,7 +385,7 @@ public class ShopCardView : MonoBehaviour
             rbr.anchoredPosition = new Vector2(-14f, 18f);
             rbr.sizeDelta = new Vector2(120f, 66f);
             rbr.SetAsLastSibling();
-            reserveLabel.fontSize = 30f;
+            reserveLabel.fontSize = UITheme.Readable(30f);
         }
 
         priceText.text = info.priceLabel ?? "";

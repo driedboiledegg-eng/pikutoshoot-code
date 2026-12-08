@@ -119,7 +119,7 @@ public class WorldMapView : MonoBehaviour
         int done = 0;
         foreach (ContinentData c in continents) if (c != null && c.IsCleared) done++;
         frame.sub.text = done + "/" + continents.Count;
-        frame.sub.fontSize = 30f;
+        frame.sub.fontSize = UITheme.Readable(30f);
         frame.sub.color = UITheme.Gold;
         body = frame.body;
 

@@ -286,7 +286,7 @@ public class ShopPanelUI : MonoBehaviour
         HomeKit.TL(icon, 14f, 14f, 100f, 100f);
         TextMeshProUGUI name = HomeKit.Text(chip.transform, entry.GetItemName(), 32f, HomeKit.Ink, TextAlignmentOptions.MidlineLeft, "Name");
         HomeKit.Fill(name.rectTransform, 132f, 0f, 260f, 0f);
-        name.enableAutoSizing = true; name.fontSizeMin = 22f; name.fontSizeMax = 32f;
+        name.enableAutoSizing = true; name.fontSizeMin = 22f; name.fontSizeMax = UITheme.Readable(32f);
         Button go = HomeKit.Button(chip.transform, "装備 ＞", HomeKit.Btn.Primary, () =>
         {
             HomeKit.Clear(modal);

@@ -190,7 +190,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             {
                 TextMeshProUGUI t = DetailKit.Text(disc.rectTransform, face, shown != SkillEngraveType.None ? 26f : 40f,
                     e == SkillEngraveType.None ? new Color(DetailKit.Ink.r, DetailKit.Ink.g, DetailKit.Ink.b, 0.4f) : DetailKit.Ink, TextAlignmentOptions.Center, true);
-                t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 26f;
+                t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = UITheme.Readable(26f);
                 UITheme.Stretch(t.rectTransform, 10f, 10f, 10f, 10f);
             }
 
@@ -233,7 +233,7 @@ public class SkillDetailPanelUI : MonoBehaviour
         foreach (SkillEngravings.Resonance r in res)
         {
             TextMeshProUGUI t = DetailKit.Text(box.rectTransform, $"<color=#F2C14E>共鳴「{r.name}」</color>　{SkillEngravings.Name(r.main)} × {SkillEngravings.Name(r.other)}：{r.desc}", 22f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft);
-            t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = 22f;
+            t.enableAutoSizing = true; t.fontSizeMin = 14f; t.fontSizeMax = UITheme.Readable(22f);
             Band(t.rectTransform, y, 34f, 24f, 24f);
             y += 36f;
         }
@@ -370,7 +370,7 @@ public class SkillDetailPanelUI : MonoBehaviour
             l.rectTransform.anchorMin = new Vector2(0f, 0f); l.rectTransform.anchorMax = new Vector2(0.38f, 1f);
             l.rectTransform.offsetMin = l.rectTransform.offsetMax = Vector2.zero;
             TextMeshProUGUI val = DetailKit.Text(row, text, 28f, DetailKit.Ink, TextAlignmentOptions.MidlineRight, true, "Value");
-            val.enableAutoSizing = true; val.fontSizeMin = 18f; val.fontSizeMax = 28f;
+            val.enableAutoSizing = true; val.fontSizeMin = 18f; val.fontSizeMax = UITheme.Readable(28f);
             val.rectTransform.anchorMin = new Vector2(0.38f, 0f); val.rectTransform.anchorMax = new Vector2(1f, 1f);
             val.rectTransform.offsetMin = val.rectTransform.offsetMax = Vector2.zero;
         }

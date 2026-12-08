@@ -166,7 +166,7 @@ public class StageDetailView : MonoBehaviour
         HomeKit.TL(skull.rectTransform, 12f, 8f, 48f, 48f);
         bossName = HomeKit.Text(boss.transform, "", 30f, PaperCol, TextAlignmentOptions.Left, "Name", true);
         HomeKit.Fill(bossName.rectTransform, 70f, 0f, 14f, 0f);
-        bossName.enableAutoSizing = true; bossName.fontSizeMin = 20f; bossName.fontSizeMax = 30f;
+        bossName.enableAutoSizing = true; bossName.fontSizeMin = 20f; bossName.fontSizeMax = UITheme.Readable(30f);
         HomeKit.Outline(boss.transform, Wax, "Edge");
 
         // 討伐の判子（景色の右上）
@@ -452,7 +452,7 @@ public class StageDetailView : MonoBehaviour
         br.offsetMin = new Vector2(6f, 6f); br.offsetMax = new Vector2(-6f, 0f);
         TextMeshProUGUI nt = HomeKit.Text(band.transform, known ? name : "？？？", 24f, known ? HomeKit.Ink : new Color32(0x9A, 0x86, 0x66, 0xFF), TextAlignmentOptions.Center, "Name", true);
         HomeKit.Fill(nt.rectTransform, 6f, 0f, 6f, 0f);
-        nt.enableAutoSizing = true; nt.fontSizeMin = 16f; nt.fontSizeMax = 24f;
+        nt.enableAutoSizing = true; nt.fontSizeMin = 16f; nt.fontSizeMax = UITheme.Readable(24f);
 
         // 種類（左上の小さな印）
         Image k = HomeKit.Picture(body, PixIcons.Get(kind), "Kind");
@@ -516,7 +516,7 @@ public class StageDetailView : MonoBehaviour
         RectTransform nr = nt.rectTransform;
         nr.anchorMin = new Vector2(0f, 0.5f); nr.anchorMax = new Vector2(1f, 1f);
         nr.offsetMin = new Vector2(114f, 0f); nr.offsetMax = new Vector2(boss ? -54f : -12f, -8f);
-        nt.enableAutoSizing = true; nt.fontSizeMin = 18f; nt.fontSizeMax = 30f;
+        nt.enableAutoSizing = true; nt.fontSizeMin = 18f; nt.fontSizeMax = UITheme.Readable(30f);
 
         string cls = e.profile != null ? e.profile.enemyClass.ToString() : (boss ? "A" : "C");
         TextMeshProUGUI info = HomeKit.Text(card, "×" + count, 28f, HomeKit.Gold, TextAlignmentOptions.Left, "Count", true);

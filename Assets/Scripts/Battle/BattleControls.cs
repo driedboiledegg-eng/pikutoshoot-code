@@ -106,7 +106,7 @@ public class BattleControls : MonoBehaviour
         r.sizeDelta = new Vector2(width, height);
         r.anchoredPosition = anchoredPosition;
         hudAutoBack.raycastTarget = true;
-        hudAutoLabel.fontSize = 32f;
+        hudAutoLabel.fontSize = UITheme.Readable(32f);
         Refresh();
     }
 
