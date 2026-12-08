@@ -25,7 +25,8 @@ public static class Chapter1BalanceMenu
         // 敵は、プレイヤーより遅い弾・長い間隔にする（よけられるように）
         WeaponData hoe = Thrown("E_Hoe", "P_Hoe", 5.0f, 0.4f, 1.5f, 2.0f, 4.5f);
         WeaponData axe = Thrown("E_HandAxe", "P_HandAxe", 5.0f, 0.3f, 1.2f, 1.5f, 5.5f);
-        WeaponData gateSpear = Thrown("E_GateSpear", "P_GateSpear", 6.0f, 0.3f, 1.0f, 1.4f, 7f);
+        WeaponData gateSpear = Thrown("E_GateSpear", "P_GateSpear", 5.5f, 0.24f, 1.5f, 2.46f, 7f);   // ★ 2026-12-08 球を遅く（14→7。速くて盾をすり抜けた）・攻撃の間隔 3.3→4.2 秒
+        if (gateSpear != null) gateSpear.bigShotPower = 1f;   // ★ 2026-12-08 3 本目の大槍も威力は同じ（2 倍だと弾の力が盾を上回って抜けた。絵の大きさはそのまま）
 
         ToRanged("農民", hoe);
         ToRanged("木こり", axe);
