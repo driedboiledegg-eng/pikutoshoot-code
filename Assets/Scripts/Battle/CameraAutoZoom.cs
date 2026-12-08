@@ -70,6 +70,17 @@ public class CameraAutoZoom : MonoBehaviour
     // ★ 演出（ボスの登場）の間だけ、引き具合を上書きする（0なら使わない。StageCinematics）
     public static float CinematicSize;
 
+    // ★ 2026-12-08 プレイヤーが選ぶ見え方（戦闘の「遠い／ふつう／近い」のボタン。BattleControls）。押すたびに切り替わり、次の戦闘も同じ
+    //   指の操作（長押し・スキル）とぶつからないよう、つまむ操作ではなくボタンにした
+    public static readonly float[] ZoomSteps = { 1.25f, 1f, 0.8f };
+    public static readonly string[] ZoomNames = { "遠い", "ふつう", "近い" };
+    const string ZoomKey = "BattleZoomStep";
+    public static int ZoomStep
+    {
+        get => Mathf.Clamp(PlayerPrefs.GetInt(ZoomKey, 1), 0, ZoomSteps.Length - 1);
+        set { PlayerPrefs.SetInt(ZoomKey, Mathf.Clamp(value, 0, ZoomSteps.Length - 1)); PlayerPrefs.Save(); }
+    }
+
     // ★ 基準より縦長の画面（iPhone など）では、横幅が基準と同じになるよう引いて写す倍率。
     //   基準と同じか横に広い画面（iPad など）では 1（縦の範囲が基準と同じ）。
     //   UI の「Expand」と同じ考え方なので、画面中央を基準にした UI と、世界の物の位置関係が崩れない。
@@ -125,6 +136,7 @@ public class CameraAutoZoom : MonoBehaviour
         float targetSize = Mathf.Clamp(
             Mathf.Max(baseSize, requiredSize),
             baseSize, maxOrthographicSize * scale);
+        targetSize *= ZoomSteps[ZoomStep];   // ★ 2026-12-08 プレイヤーが選んだ見え方（遠い＝広く・近い＝寄る）
 
         if (CinematicSize > 0f) { cam.orthographicSize = CinematicSize; return; }   // ★ 2026-11-13 演出中はその広さに（寄る演出も効くように。前は元の広さより寄れなかった）
 

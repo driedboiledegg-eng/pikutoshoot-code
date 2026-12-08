@@ -185,13 +185,14 @@ public static class Chapter1StagesMenu
             {
                 // 少し進むと、正面に大門。左右は丸太の柵と見張り台
                 Piece(st, $"{village}/gate_00.png", 0f, 9f);
-                Piece(st, $"{village}/palisade_straight_00.png", -4.6f, 9.1f);
-                Piece(st, $"{village}/palisade_straight_00.png", 4.6f, 9.1f, true);
-                Piece(st, $"{village}/watchtower_00.png", -3.7f, 10.6f);
+                // ★ 2026-12-08 柵・見張り台を画面の中へ（前は x＝±4.6・−3.7 で画面の外。docs/CHAPTER1_ART_FIX.md）
+                Piece(st, $"{village}/palisade_straight_00.png", -3.2f, 9.1f);
+                Piece(st, $"{village}/palisade_straight_00.png", 3.2f, 9.1f, true);
+                Piece(st, $"{village}/watchtower_00.png", -2.5f, 10.6f);
                 Piece(st, $"{village}/brazier_00.png", -1.9f, 8.2f);
                 Piece(st, $"{village}/brazier_00.png", 1.9f, 8.2f, true);
             }),
-            Stage(5, "村の畑", "門の内側に広がる畑。", gFarm, oFarm, new Vector2(0.58f, 0.55f), 2.4f, 1.65f, st =>
+            Stage(5, "村の畑", "門の内側に広がる畑。", gFarm, oFarm, new Vector2(0.48f, 0.57f), 2.4f, 1.65f, st =>
             {
                 Wave(st, "畝の間", 2.5f, 0.45f, (people, 3), (farmer, 2), (crow, 2));
                 Wave(st, "あぜ道", 2.3f, 0.5f, (people, 2), (girl, 2), (shepherd, 1), (farmer, 1));
@@ -205,12 +206,30 @@ public static class Chapter1StagesMenu
                 Wave(st, "屋台", 2.4f, 0.45f, (people, 4), (fisher, 1), (farmer, 1));
                 Wave(st, "井戸端", 2.3f, 0.5f, (people, 3), (shield, 2), (spear, 1), (girl, 1));
                 Wave(st, "人だかり", 2.1f, 0.5f, (people, 3), (fisher, 1), (farmer, 1), (shepherd, 1), (girl, 2));
+            }, st =>
+            {
+                // ★ 2026-12-08 道の両側に家、真ん中寄りに屋台（前は無作為で、家がほとんど写らなかった）
+                Piece(st, $"{village}/house_cottage_00.png", -2.9f, 2.5f, false, 0.85f);
+                Piece(st, $"{village}/market_stall_00.png", 1.5f, 4.0f, true);
+                Piece(st, $"{village}/house_thatched_00.png", 2.9f, 6.5f, true, 0.8f);
+                Piece(st, $"{village}/market_stall_00.png", -1.4f, 8.0f);
+                Piece(st, $"{village}/barrels_group_00.png", -2.4f, 9.5f);
+                Piece(st, $"{village}/house_cottage_00.png", 2.9f, 11.0f, true, 0.85f);
             }),
             Stage(7, "村の中心", "大きな家が並ぶ、村の中心。", gVillage, oCenter, new Vector2(0.50f, 0.78f), 3.1f, 1.85f, st =>
             {
                 Wave(st, "薪の山", 2.4f, 0.45f, (people, 3), (woodcutter, 2), (crow, 2));
                 Wave(st, "物干し", 2.2f, 0.5f, (people, 3), (hunter, 1), (watchman, 1), (shield, 1));
                 Wave(st, "家並み", 2.1f, 0.5f, (people, 3), (woodcutter, 1), (hunter, 1), (spear, 1), (cleric, 1));
+            }, st =>
+            {
+                // ★ 2026-12-08 大きな家が道の両側に並ぶ
+                Piece(st, $"{village}/house_shingle_00.png", -2.9f, 2.5f, false, 0.8f);
+                Piece(st, $"{village}/house_tall_00.png", 2.8f, 4.5f, true, 0.85f);
+                Piece(st, $"{village}/woodpile_00.png", -2.3f, 6.0f);
+                Piece(st, $"{village}/house_cottage_00.png", -2.9f, 8.5f, false, 0.85f);
+                Piece(st, $"{village}/clothesline_00.png", 2.2f, 8.0f, true);
+                Piece(st, $"{village}/house_shingle_00.png", 2.9f, 10.5f, true, 0.8f);
             }),
             Stage(8, "村長の家の前", "教会と村長の家。村長と聖職者が待っている。", gVillage, oCenter, new Vector2(0.55f, 0.88f), 3.5f, 1.95f, st =>
             {
@@ -220,9 +239,10 @@ public static class Chapter1StagesMenu
                 Reinforce(boss, 9f, 2, 8f, people, farmer, spear);
             }, st =>
             {
-                Piece(st, $"{village}/church_00.png", -4.0f, 3.5f);
-                Piece(st, $"{village}/chief_house_00.png", 4.5f, 7.5f);
-                Piece(st, $"{village}/well2_00.png", 2.0f, 2.0f);
+                // ★ 2026-12-08 教会・村長の家を画面の中へ（前は x＝−4.0・4.5 で写らなかった）。少し小さくして、半分ずつ見える
+                Piece(st, $"{village}/church_00.png", -2.6f, 4.0f, false, 0.8f);
+                Piece(st, $"{village}/chief_house_00.png", 2.7f, 8.0f, false, 0.8f);
+                Piece(st, $"{village}/well2_00.png", 1.6f, 2.2f);
             }),
             Stage(9, "森へ続く道", "村の裏から、深い森へ続く土の道。", gRoad, oRoad, new Vector2(0.70f, 0.66f), 3.9f, 2.05f, st =>
             {
@@ -430,7 +450,7 @@ public static class Chapter1StagesMenu
     }
 
     // 決まった配置：位置はプレイヤーの開始位置から（ユニット。画面の横幅は約5.6、yが正＝前方）
-    static void Piece(StageData stage, string path, float x, float y, bool flip = false)
+    static void Piece(StageData stage, string path, float x, float y, bool flip = false, float scale = 1f)
     {
         Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
         if (sprite == null)
@@ -438,7 +458,7 @@ public static class Chapter1StagesMenu
             Debug.LogWarning($"配置する画像が見つかりません：{path}");
             return;
         }
-        stage.setPieces.Add(new StageSetPiece { sprite = sprite, position = new Vector2(x, y), flipX = flip });
+        stage.setPieces.Add(new StageSetPiece { sprite = sprite, position = new Vector2(x, y), flipX = flip, scale = scale });
     }
 
     static GameObject EnemyOrNull(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{name}.prefab");

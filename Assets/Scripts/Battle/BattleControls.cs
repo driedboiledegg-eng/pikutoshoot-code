@@ -18,8 +18,8 @@ public class BattleControls : MonoBehaviour
     const float AttackRange = 7.5f;       // この中に敵がいる時だけ、攻撃のスキルを使う
     const float CastGap = 0.9f;           // 自動で使う間隔
 
-    static Image autoBack, speedBack, hudBack, hudAutoBack;
-    static TextMeshProUGUI autoLabel, speedLabel, hudLabel, hudAutoLabel;
+    static Image autoBack, speedBack, hudBack, hudAutoBack, hudZoomBack;
+    static TextMeshProUGUI autoLabel, speedLabel, hudLabel, hudAutoLabel, hudZoomLabel;
     float nextCast;
     PlayerController player;
 
@@ -110,6 +110,29 @@ public class BattleControls : MonoBehaviour
         Refresh();
     }
 
+    // ★ 2026-12-08 「自動」のすぐ上の見え方のボタン（遠い／ふつう／近い。押すたびに切り替わる）
+    public static RectTransform HudZoomButton { get; private set; }
+    public static void CreateHudZoomButton(RectTransform parent, Vector2 anchoredPosition, float width = 124f, float height = 56f)
+    {
+        if (parent == null || parent.Find("HudZoomButton") != null) return;
+        hudZoomBack = NewButton(parent, 0f, "HudZoomButton", out hudZoomLabel, () =>
+        {
+            CameraAutoZoom.ZoomStep = (CameraAutoZoom.ZoomStep + CameraAutoZoom.ZoomSteps.Length - 1) % CameraAutoZoom.ZoomSteps.Length;   // ふつう → 遠い → 近い → ふつう
+            Sound.Play(Sound.UiTap, 0.6f);
+            Refresh();
+        });
+        RectTransform r = hudZoomBack.rectTransform;
+        HudZoomButton = r;
+        r.anchorMin = r.anchorMax = new Vector2(0f, 0f);
+        r.pivot = new Vector2(0f, 0f);
+        r.sizeDelta = new Vector2(width, height);
+        r.anchoredPosition = anchoredPosition;
+        hudZoomBack.raycastTarget = true;
+        hudZoomLabel.fontSize = UITheme.Readable(28f);
+        hudZoomLabel.enableAutoSizing = true; hudZoomLabel.fontSizeMin = 18f; hudZoomLabel.fontSizeMax = UITheme.Readable(28f);
+        Refresh();
+    }
+
     static string SpeedText(float speed) => "×" + speed.ToString("0.#");
 
     static Image NewButton(RectTransform root, float x, string name, out TextMeshProUGUI label, UnityEngine.Events.UnityAction onClick, bool gated = true)
@@ -155,6 +178,13 @@ public class BattleControls : MonoBehaviour
             hudLabel.text = SpeedText(speed);
             hudBack.color = speed > 1f ? SpeedOnColor : OffColor;
             hudLabel.color = UITheme.Text;
+        }
+        if (hudZoomBack != null && hudZoomLabel != null)
+        {
+            int z = CameraAutoZoom.ZoomStep;
+            hudZoomLabel.text = CameraAutoZoom.ZoomNames[z];
+            hudZoomBack.color = z == 1 ? OffColor : SpeedOnColor;
+            hudZoomLabel.color = UITheme.Text;
         }
         if (hudAutoBack != null && hudAutoLabel != null)
         {

@@ -164,8 +164,10 @@ public class HPBarUI : MonoBehaviour
         const float CtlH = RowHeight + 14f;
         BattleControls.CreateHudSpeedButton(hud, new Vector2(HpLeft, RowBottom - 3f), SpeedW + 8f, CtlH);   // ★ 2026-11-02 HPのバーの左上（状態の印の段の左端）に速さのボタン
         BattleControls.CreateHudAutoButton(hud, new Vector2(HpLeft, RowBottom - 3f + CtlH + 6f), SpeedW + 8f, CtlH);   // ★ 2026-11-18 速さのボタンのすぐ上に「自動」（スキル自動モード）
+        BattleControls.CreateHudZoomButton(hud, new Vector2(HpLeft, RowBottom - 3f + (CtlH + 6f) * 2f), SpeedW + 8f, CtlH);   // ★ 2026-12-08 「自動」の上に見え方（遠い／ふつう／近い）
         HitPad.Add(BattleControls.HudSpeedButton, 18f, 6f, 14f, 3f);
-        HitPad.Add(BattleControls.HudAutoButton, 18f, 3f, 14f, 26f);
+        HitPad.Add(BattleControls.HudAutoButton, 18f, 3f, 14f, 3f);
+        HitPad.Add(BattleControls.HudZoomButton, 18f, 3f, 14f, 26f);
 
         // ゴールドの数字は戦闘中は出さない（2026-10-31 実機：MPの球の場所を広く使う）
         GameObject gold = GameObject.Find("GoldText");
