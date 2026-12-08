@@ -184,8 +184,17 @@ public class SkillHandLayout : MonoBehaviour
             sr.anchoredPosition = p;
             sr.sizeDelta = new Vector2(size * 1.08f, size * 1.08f);
             bool selected = i < n && SkillSelectionController.IsSelected(cards[i]);
-            Sprite want = selected && socketOn != null ? socketOn : socketNormal;
-            if (so.sprite != want) so.sprite = want;
+            if (socketNormal == null)
+            {
+                // ★ 2026-12-07 コードの受け皿（絵が無い時）：空いた所も見えて、カードの場所が決まって見える。選んだ時は琥珀のふち
+                Color want = selected ? UITheme.Accent : new Color(UITheme.PanelSunken.r, UITheme.PanelSunken.g, UITheme.PanelSunken.b, 0.9f);
+                if (so.color != want) so.color = want;
+            }
+            else
+            {
+                Sprite want = selected && socketOn != null ? socketOn : socketNormal;
+                if (so.sprite != want) so.sprite = want;
+            }
             so.transform.SetSiblingIndex(i);
         }
         for (int i = 0; i < n; i++)
@@ -208,12 +217,24 @@ public class SkillHandLayout : MonoBehaviour
     void EnsureSockets(int count)
     {
         if (socketNormal == null) { socketNormal = UIArt.Get("HUD/Console/card_socket"); socketOn = UIArt.Get("HUD/Console/card_socket_on"); }
-        if (socketNormal == null) return;
         while (sockets.Count < count)
         {
-            Image s = UIArt.Icon(bar, socketNormal, "Socket");
-            s.preserveAspect = false;
-            s.type = Image.Type.Simple;
+            Image s;
+            if (socketNormal != null)
+            {
+                s = UIArt.Icon(bar, socketNormal, "Socket");
+                s.preserveAspect = false;
+                s.type = Image.Type.Simple;
+            }
+            else
+            {
+                // ★ 2026-12-07 前の絵（UI/HUD/Console）は読まなくなったので、受け皿はコードのくぼみ（Pix.Well）
+                GameObject go = new GameObject("Socket", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(bar, false);
+                s = go.GetComponent<Image>();
+                Pix.Apply(s, Pix.Shape.Well, UITheme.PanelSunken);
+                PixFit.Add(s);
+            }
             s.raycastTarget = false;
             sockets.Add(s);
         }

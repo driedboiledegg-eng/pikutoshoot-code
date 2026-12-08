@@ -46,6 +46,7 @@ public class PauseManager : MonoBehaviour
             glyph.color = UITheme.Text;
             HomeKit.Center(glyph.rectTransform, 64f, 64f);
             ButtonPress.Add(pauseButton.gameObject);
+            HitPad.Add((RectTransform)pauseButton.transform, 30f, 30f, 14f, 14f);   // ★ 2026-12-07 押せる所を左下へ広げる（右上の角なので外側は画面の外）
         }
 
         // ★ 2026-10-26：戦闘の速さ（倍速）で始める
@@ -81,6 +82,14 @@ public class PauseManager : MonoBehaviour
                 .LoadScene("Home");
     }
 
+    // ★ 2026-12-07 やり直す：同じステージを最初から（途中で奪った物は、ホームへ戻る時と同じで持ち帰らない）
+    public void OnRetryButton()
+    {
+        Time.timeScale = 1f;
+        IsPaused = false;
+        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+    }
+
     // ポーズする
     public void Pause()
     {
@@ -113,7 +122,7 @@ public class PauseManager : MonoBehaviour
         Debug.Log("再開！");
     }
 
-    // ★ 2026-11-27：ポーズの紙はコードで作る。上から「再開」（いちばん目立つ色）→「設定」→「遊び方」（2026-12-07）→「ホームへ戻る」。
+    // ★ 2026-11-27：ポーズの紙はコードで作る。上から「再開」（いちばん目立つ色）→「設定」「遊び方」→「やり直す」（2026-12-07）→「ホームへ戻る」。
     //   0章の間は「設定」の所に「チュートリアルをスキップ」（スキップできる間だけ）
     GameObject menu;
     void BuildMenu()
@@ -134,20 +143,26 @@ public class PauseManager : MonoBehaviour
         HomeKit.Top((RectTransform)resume.transform, 150f, 160f, 48f, 48f);
 
         bool tutorial = StoryProgress.IsTutorialStage;
-        if (!tutorial)
-        {
-            Button settings = HomeKit.Button(card.transform, "設定", HomeKit.Btn.Normal, SettingsPanel.Open, 40f, "SettingsButton");
-            HomeKit.Top((RectTransform)settings.transform, 340f, 110f, 48f, 48f);
-        }
-        else if (TutorialSkip.Available)
-        {
-            Button skip = HomeKit.Button(card.transform, TutorialSkip.ButtonLabel, HomeKit.Btn.Normal, TutorialSkip.Confirm, 34f, "TutorialSkipButton");
-            HomeKit.Top((RectTransform)skip.transform, 340f, 110f, 48f, 48f);
-        }
-
         // ★ 2026-12-07 遊び方（長押し・溜め撃ち・スキル・奪取の動き。HowToPlayView）
         Button howTo = HomeKit.Button(card.transform, "遊び方", HomeKit.Btn.Normal, () => HowToPlayView.Open(pausePanel.transform.parent), 40f, "HowToPlayButton");
-        HomeKit.Top((RectTransform)howTo.transform, 470f, 110f, 48f, 48f);
+        if (!tutorial)
+        {
+            // ★ 2026-12-07 「設定」「遊び方」を 1 段に並べ、空いた段に「やり直す」（同じステージを最初から。ホーム → 出発 → 挑戦 の 3 回が 1 回になる）
+            Button settings = HomeKit.Button(card.transform, "設定", HomeKit.Btn.Normal, SettingsPanel.Open, 40f, "SettingsButton");
+            HomeKit.Top((RectTransform)settings.transform, 340f, 110f, 48f, 368f);
+            HomeKit.Top((RectTransform)howTo.transform, 340f, 110f, 368f, 48f);
+            Button retry = HomeKit.Button(card.transform, "やり直す", HomeKit.Btn.Normal, OnRetryButton, 40f, "RetryButton");
+            HomeKit.Top((RectTransform)retry.transform, 470f, 110f, 48f, 48f);
+        }
+        else
+        {
+            if (TutorialSkip.Available)
+            {
+                Button skip = HomeKit.Button(card.transform, TutorialSkip.ButtonLabel, HomeKit.Btn.Normal, TutorialSkip.Confirm, 34f, "TutorialSkipButton");
+                HomeKit.Top((RectTransform)skip.transform, 340f, 110f, 48f, 48f);
+            }
+            HomeKit.Top((RectTransform)howTo.transform, 470f, 110f, 48f, 48f);
+        }
 
         Button home = HomeKit.Button(card.transform, "ホームへ戻る", HomeKit.Btn.Ghost, OnHomeButton, 34f, "HomeButton");
         HomeKit.Top((RectTransform)home.transform, 610f, 100f, 48f, 48f);

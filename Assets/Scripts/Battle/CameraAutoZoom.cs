@@ -34,6 +34,31 @@ public class CameraAutoZoom : MonoBehaviour
     public float holdSeconds = 1.5f;
     [Tooltip("プレイヤーを画面の真ん中からどれだけ下に写すか（画面の高さの半分に対する割合。0.16 で画面の下から42%の高さ）")]
     [Range(0f, 0.4f)] public float playerLower = 0.10f;   // 2026-10-31 下に専用エリアができたので 0.16→0.10（キャラクターと武器をエリアの上に写す）
+    // ★ 2026-12-07 プレイヤーの高さは、下の操作盤（HP のバーの上の辺）に合わせて決める（playerLower は前の値。今は playerScreenY を使う）。
+    //   敵は上から来るので、上をなるべく広く見せる。ただし、ふだんの軌道（hudReach）は操作盤の上に必ず入れる
+    [Tooltip("プレイヤーを画面の下から何割の高さに写すか（操作盤の上に軌道が入るなら、この高さ）")]
+    [Range(0.3f, 0.5f)] public float playerScreenY = 0.40f;
+    [Tooltip("操作盤の上の辺からプレイヤーまで、ふだん空けておく距離（ユニット。軌道の半径＋武器の絵の分）")]
+    public float hudReach = 2.6f;
+    float lowerNow = -1f;
+    float Lower => lowerNow >= 0f ? lowerNow : playerLower;
+
+    // 操作盤の上の辺（画面の下からの割合。無ければ 0）
+    static float HudFraction()
+    {
+        if (HPBarUI.Instance == null) return 0f;
+        return HPBarUI.BarTopFraction;
+    }
+
+    void UpdateLower(float baseSize)
+    {
+        float hud = HudFraction();
+        float want = playerScreenY;
+        if (hud > 0f && baseSize > 0f) want = Mathf.Max(want, hud + hudReach / (2f * baseSize));
+        want = Mathf.Clamp(want, 0.3f, 0.5f);
+        float target = (0.5f - want) * 2f;
+        lowerNow = lowerNow < 0f ? target : Mathf.MoveTowards(lowerNow, target, Time.unscaledDeltaTime * 0.4f);
+    }
 
     float homeX, playerY, targetHold, holdTimer;
 
@@ -59,6 +84,7 @@ public class CameraAutoZoom : MonoBehaviour
         cam = GetComponent<Camera>();
         if (cam.orthographic)
             cam.orthographicSize = baseOrthographicSize * AspectScale(cam);
+        UpdateLower(baseOrthographicSize * AspectScale(cam));
         PlayerController p = FindObjectOfType<PlayerController>();
         homeX = transform.position.x;
         playerY = p != null ? p.transform.position.y : transform.position.y;
@@ -88,6 +114,14 @@ public class CameraAutoZoom : MonoBehaviour
 
         float scale = AspectScale(cam);
         float baseSize = baseOrthographicSize * scale;
+        UpdateLower(baseSize);
+        // ★ 2026-12-07 軌道を広げた時も、武器が操作盤の下に隠れないところまで引く
+        float hudFrac = HudFraction();
+        if (hudFrac > 0f)
+        {
+            float above = Mathf.Max(0.08f, 0.5f - Lower * 0.5f - hudFrac);   // プレイヤーから操作盤の上の辺まで（画面の高さに対する割合）
+            requiredSize = Mathf.Max(requiredSize, (GetMaxWeaponRadius() + weaponMargin) / (2f * above));
+        }
         float targetSize = Mathf.Clamp(
             Mathf.Max(baseSize, requiredSize),
             baseSize, maxOrthographicSize * scale);
@@ -104,14 +138,14 @@ public class CameraAutoZoom : MonoBehaviour
     {
         if (cam == null || !cam.orthographic) return;
         Vector3 p = transform.position;
-        transform.position = new Vector3(homeX, playerY + cam.orthographicSize * playerLower, p.z);
+        transform.position = new Vector3(homeX, playerY + cam.orthographicSize * Lower, p.z);
     }
 
     // 引いていない時の、画面の上の辺の高さ（敵を出す所の目安。EnemySpawner）
     public float BaseViewTop(Camera camera)
     {
         float size = baseOrthographicSize * AspectScale(camera);
-        return playerY + size * (1f + playerLower);
+        return playerY + size * (1f + Lower);
     }
 
     // 武器が狙っている敵（弾は除く）が、余白つきで全部写る大きさ
@@ -119,7 +153,7 @@ public class CameraAutoZoom : MonoBehaviour
     {
         if (WeaponSlotManager.Instance == null) return 0f;
         float aspect = Mathf.Max(0.1f, cam.aspect);
-        float up = 1f + playerLower, down = 1f - playerLower;
+        float up = 1f + Lower, down = 1f - Lower;
         float size = 0f;
         foreach (WeaponBase w in WeaponSlotManager.Instance.ActiveWeapons)
         {

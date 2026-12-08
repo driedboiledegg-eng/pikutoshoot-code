@@ -70,6 +70,10 @@ public class HPBarUI : MonoBehaviour
     public static float AutoBadgeSize => AutoSize;
     // エリアの上の辺（画面の下からの高さ・ピクセル）
     public static float PanelTopScreenY { get; private set; }
+    // ★ 2026-12-07 HP のバーの上の辺（画面の下からの高さ・ピクセル）。カメラがプレイヤーをこの上に写す（CameraAutoZoom）
+    public static float BarTopScreenY { get; private set; }
+    // 同じ高さを、画面の高さに対する割合で（0〜1。キャンバスの大きさで割るので、Screen の値に頼らない）
+    public static float BarTopFraction { get; private set; }
 
     RectTransform panel, hud, hpFrame, skillBar, groove;
     StatusIconRow statusRow;
@@ -97,7 +101,7 @@ public class HPBarUI : MonoBehaviour
     public static void Pulse(object key, Color color) { if (key != null) pulses[key] = color; }
     public static void StopPulse(object key) { if (key != null) pulses.Remove(key); }
     Image frameImage;
-    void OnDestroy() { if (Instance == this) { Instance = null; AutoRow = null; } }
+    void OnDestroy() { if (Instance == this) { Instance = null; AutoRow = null; BarTopScreenY = 0f; BarTopFraction = 0f; } }
 
     void Start()
     {
@@ -155,9 +159,12 @@ public class HPBarUI : MonoBehaviour
         BuildHp();
         BuildOrb();
         BuildRow();
-        BattleControls.CreateHudSpeedButton(hud, new Vector2(HpLeft, RowBottom - 3f), SpeedW, RowHeight + 6f);   // ★ 2026-11-02 HPのバーの左上（状態の印の段の左端）に速さのボタン
-
-        BattleControls.CreateHudAutoButton(hud, new Vector2(HpLeft, RowBottom - 3f + RowHeight + 6f + 6f), SpeedW, RowHeight + 6f);   // ★ 2026-11-18 速さのボタンのすぐ上に「自動」（スキル自動モード）
+        // ★ 2026-12-07 速さ・自動のボタンを少し大きく（56→64）し、押せる所を外へ広げる（HitPad。指で押し損ねないように）
+        const float CtlH = RowHeight + 14f;
+        BattleControls.CreateHudSpeedButton(hud, new Vector2(HpLeft, RowBottom - 3f), SpeedW + 8f, CtlH);   // ★ 2026-11-02 HPのバーの左上（状態の印の段の左端）に速さのボタン
+        BattleControls.CreateHudAutoButton(hud, new Vector2(HpLeft, RowBottom - 3f + CtlH + 6f), SpeedW + 8f, CtlH);   // ★ 2026-11-18 速さのボタンのすぐ上に「自動」（スキル自動モード）
+        HitPad.Add(BattleControls.HudSpeedButton, 18f, 6f, 14f, 3f);
+        HitPad.Add(BattleControls.HudAutoButton, 18f, 3f, 14f, 26f);
 
         // ゴールドの数字は戦闘中は出さない（2026-10-31 実機：MPの球の場所を広く使う）
         GameObject gold = GameObject.Find("GoldText");
@@ -431,6 +438,13 @@ public class HPBarUI : MonoBehaviour
         Canvas cv = panel.GetComponentInParent<Canvas>();
         Camera uiCam = cv != null && cv.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? cv.rootCanvas.worldCamera : null;
         PanelTopScreenY = RectTransformUtility.WorldToScreenPoint(uiCam, corners[1]).y;
+        if (hpFrame != null)
+        {
+            hpFrame.GetWorldCorners(corners);
+            BarTopScreenY = RectTransformUtility.WorldToScreenPoint(uiCam, corners[1]).y;
+            float ph = cv != null ? cv.rootCanvas.pixelRect.height : Screen.height;
+            BarTopFraction = ph > 0f ? Mathf.Clamp01(BarTopScreenY / ph) : 0f;
+        }
     }
 
     // 装備しているスキルの消費MPの所に、ガラスの右の縁へ短い横線
