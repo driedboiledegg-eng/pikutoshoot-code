@@ -940,16 +940,11 @@ public class BuildScreen : MonoBehaviour
 
     // ★ 2026-12-08 付けていない武器は、押した時に入る形で数える：枠が埋まっていれば基準の武器と入れ替えた時、空きがあれば足した時。
     //   （前は枠が埋まっていても 4 本目として足した時の値で、付けている物より強く見えて入れ替えると弱くなる事があった）
-    float WeaponValue(InventoryItem w)
-    {
-        if (HomeKinds.IsGuard(w)) return HomeKinds.WeaponGuard(w);   // 守りは他の武器に左右されない
-        InventoryItem off = SwapTarget();
-        if (w.isEquipped || off == null || off == w) return HomeKinds.WeaponFirePower(w);
-        off.isEquipped = false; w.isEquipped = true;
-        float v = HomeKinds.WeaponFirePower(w);
-        w.isEquipped = false; off.isEquipped = true;
-        return v;
-    }
+    //   入れ替える相手は AttackPowerCalc.SwapOut が SwapBase（基準）から選ぶ
+    float WeaponValue(InventoryItem w) => HomeKinds.IsGuard(w) ? HomeKinds.WeaponGuard(w) : HomeKinds.WeaponFirePower(w);
+
+    // 付けていない武器を押すと入れ替わる相手（基準が付けている武器の時）
+    public InventoryItem SwapBase => tab == 0 && baseItem is InventoryItem b && b.isEquipped ? b : null;
 
     // 付けていない武器を付けた時に外れる武器（枠が埋まっている時の基準）。空きがあれば null
     InventoryItem SwapTarget() => tab == 0 && baseItem is InventoryItem b && b.isEquipped && SlotsFull() ? b : null;

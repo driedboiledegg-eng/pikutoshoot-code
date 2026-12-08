@@ -9,6 +9,7 @@ using UnityEngine;
 public static class AttackPowerCalc
 {
     // item をレベル level で数えた攻撃力。item を装備していなければ、装備した時の値（足して数える）
+    // ★ 2026-12-08 武器の枠が埋まっていれば、外れる武器（SwapOut）の代わりに入れた時の値。枠の並びは持ち物の順（ApplyEquipmentToSlots と同じ）
     public static float Total(InventoryItem item = null, int level = -1)
     {
         float total = PlayerController.LastBasePower;
@@ -26,16 +27,18 @@ public static class AttackPowerCalc
 
         bool counted = false;
         int wi = 0;
+        InventoryItem off = SwapOut(item);
         foreach (InventoryItem w in inv.WeaponInventory)
         {
-            if (w == null || !w.isEquipped || w.weaponData == null) continue;
+            if (w == null || w.weaponData == null) continue;
+            if (w != item && (!w.isEquipped || w == off)) continue;
             float mul = SlotLevels.Mul(SlotLevels.Kind.Weapon, wi);   // ★ 2026-11-09 枠のレベル
             wi++;
             if (w == item) { total += WeaponBasePower(item, level) * mul; counted = true; continue; }
             WeaponLevelData lv = w.weaponData.GetLevelData(w.level);
             if (lv != null) total += lv.attackPower * mul;
         }
-        if (!counted) total += WeaponBasePower(item, level) * SlotLevels.Mul(SlotLevels.Kind.Weapon, wi);   // 装備したら次の枠に入る
+        if (!counted) total += WeaponBasePower(item, level) * SlotLevels.Mul(SlotLevels.Kind.Weapon, wi);   // 持ち物に無い物（店など）は次の枠に入れて数える
         return total * ChapterClearBonus.AttackMultiplier;   // ★ 章をクリアするごとの強化
     }
 
@@ -63,6 +66,38 @@ public static class AttackPowerCalc
     }
 
     public static bool IsEquipped(InventoryItem item) => item != null && item.isEquipped;
+
+    // ★ 2026-12-08 付けていない武器 item を付けた時に外れる武器。武器の枠に空きがあれば null（足して数える）
+    //   装備の画面で基準（金の枠）が武器ならそれ（押すとその武器と入れ替わる）。ほかの画面では、同じ役（攻め／守り）で付けている一番弱い物
+    //   （同じ役が無ければ攻めの一番弱い物）
+    public static InventoryItem SwapOut(InventoryItem item)
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        if (item == null || item.isEquipped || item.weaponData == null || inv == null) return null;
+        int n = 0;
+        foreach (InventoryItem w in inv.WeaponInventory) if (w != null && w.isEquipped && w.weaponData != null) n++;
+        if (n == 0 || n < GameManager.WeaponEquipSlots) return null;
+        BuildScreen bs = BuildScreen.Current;
+        InventoryItem b = bs != null ? bs.SwapBase : null;
+        if (b != null && b.isEquipped) return b;
+        bool guard = item.weaponData.weaponType == WeaponType.Defense;
+        return Weakest(inv, guard) ?? Weakest(inv, false) ?? Weakest(inv, true);
+    }
+
+    // 付けている役 guard の武器で一番弱い物（攻め＝火力、守り＝守り）
+    static InventoryItem Weakest(InventoryManager inv, bool guard)
+    {
+        InventoryItem weakest = null; float low = float.MaxValue;
+        foreach (InventoryItem w in inv.WeaponInventory)
+        {
+            if (w == null || !w.isEquipped || w.weaponData == null || (w.weaponData.weaponType == WeaponType.Defense) != guard) continue;
+            WeaponLevelData lv = w.weaponData.GetLevelData(w.level);
+            if (lv == null) continue;
+            float v = guard ? lv.defensePower : Total(w) * lv.attackReferenceRate;   // w は付けているので、ここで外れる物は探さない
+            if (v < low) { weakest = w; low = v; }
+        }
+        return weakest;
+    }
 
     static float WeaponBasePower(InventoryItem item, int level)
     {
