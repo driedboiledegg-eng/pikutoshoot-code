@@ -22,15 +22,24 @@ public static class EquipSheets
     public static bool AnySlotUp =>
         SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Weapon) || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Skill) || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Accessory);
 
+    // ★ 2026-12-08 枚を替える時に、選んでいた物を持っていく（装備で選んだ物 → 鍛えるの作業台、作業台の物 → 装備で選んだ状態）
+    static object carry;
+    public static object TakeCarry() { object c = carry; carry = null; return c; }
+
     public static void Go(int sheet)
     {
         HomeSceneManager h = HomeSceneManager.Instance;
         if (h == null) return;
+        carry = null;
+        if (sheet == 1 && BuildScreen.Current != null) carry = BuildScreen.Current.Selected;
         if (sheet == 0)
         {
+            UpgradePanelUI up = Object.FindObjectOfType<UpgradePanelUI>();
+            object from = up != null && up.upgradePanel != null && up.upgradePanel.activeInHierarchy && up.Bench != null && up.Bench.HasTarget ? up.Bench.Target : null;
             h.SwitchTab(HomeTab.Expedition);
             EquipmentPanelUI equip = Object.FindObjectOfType<EquipmentPanelUI>(true);
             if (equip != null) equip.OpenPanel();
+            if (from != null && BuildScreen.Current != null) BuildScreen.Current.Pick(from);
             return;
         }
         wantDecompose = sheet == 2 && FeatureUnlock.IsOpen(FeatureUnlock.Feature.Strengthen);

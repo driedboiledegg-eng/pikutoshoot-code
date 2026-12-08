@@ -57,6 +57,9 @@ public class UpgradePanelUI : MonoBehaviour
         bool decompose = EquipSheets.TakeDecompose() && decomposePanelUI != null;
         if (decomposePanelUI != null) decomposePanelUI.SetMode(decompose);
         OnDecomposeModeChanged(decompose);   // 選択を解除して、一覧を作り直す
+        // ★ 2026-12-08 装備の枚で選んでいた物を作業台に置く。無ければ、今鍛えられる物の一番上を置く
+        object carry = EquipSheets.TakeCarry();
+        if (!decompose) PlaceFirst(carry);
     }
 
     // ★ 2026-10-22：古い紙の見た目に塗り直し、上の帯に重なっていた見出し・分解ボタンを直す
@@ -221,6 +224,7 @@ public class UpgradePanelUI : MonoBehaviour
         StyleTabs();
         OnTabChanged();
         RefreshItemList();
+        PlaceFirst(null);
     }
 
     public void OnSkillTabButton()
@@ -229,6 +233,7 @@ public class UpgradePanelUI : MonoBehaviour
         StyleTabs();
         OnTabChanged();
         RefreshItemList();
+        PlaceFirst(null);
     }
 
     public void OnAccessoryTabButton()
@@ -237,6 +242,7 @@ public class UpgradePanelUI : MonoBehaviour
         StyleTabs();
         OnTabChanged();
         RefreshItemList();
+        PlaceFirst(null);
     }
 
     // リストを更新する
@@ -246,7 +252,7 @@ public class UpgradePanelUI : MonoBehaviour
     void RefreshItemList()
     {
         // ★ 2026-11-13 札を全部作り直すのをやめ、升だけ並べて見えた所から作る（札は使い回す）
-        if (lazy == null) { lazy = LazyGrid.On(itemListContent); lazy.onRecycle = c => SetPickedMark(c, false); }
+        if (lazy == null) { lazy = LazyGrid.On(itemListContent); lazy.onRecycle = c => { SetPickedMark(c, false); SetReadyMark(c, false); }; }
         lazy.Clear();
         cardOf.Clear();
 
@@ -259,6 +265,7 @@ public class UpgradePanelUI : MonoBehaviour
 
         bool decomposing = IsDecomposing;
         bool choosing = !decomposing && bench != null && bench.HasTarget;
+        ready = decomposing ? new HashSet<object>() : ReadySet((int)currentTab);
 
         switch (currentTab)
         {
@@ -266,7 +273,7 @@ public class UpgradePanelUI : MonoBehaviour
             case StrengthenTab.Weapon:
                 {
                     List<InventoryItem> others = new List<InventoryItem>();
-                    foreach (InventoryItem item in SortWeapons(InventoryManager.Instance.WeaponInventory))
+                    foreach (InventoryItem item in ReadyFirst(SortWeapons(InventoryManager.Instance.WeaponInventory)))
                     {
                         if (upgradeItemPrefab == null) break;
                         if (choosing && !bench.IsCandidate(item)) { if (!bench.IsOnBench(item)) others.Add(item); continue; }
@@ -279,7 +286,7 @@ public class UpgradePanelUI : MonoBehaviour
             case StrengthenTab.Skill:
                 {
                     List<SkillInventoryItem> others = new List<SkillInventoryItem>();
-                    foreach (SkillInventoryItem item in SortSkills(InventoryManager.Instance.SkillInventory))
+                    foreach (SkillInventoryItem item in ReadyFirst(SortSkills(InventoryManager.Instance.SkillInventory)))
                     {
                         if (skillUpgradeItemPrefab == null) break;
                         if (choosing && !bench.IsCandidate(item)) { if (!bench.IsOnBench(item)) others.Add(item); continue; }
@@ -292,7 +299,7 @@ public class UpgradePanelUI : MonoBehaviour
             case StrengthenTab.Accessory:
                 {
                     List<AccessoryInventoryItem> others = new List<AccessoryInventoryItem>();
-                    foreach (AccessoryInventoryItem item in SortAccessories(InventoryManager.Instance.AccessoryInventory))
+                    foreach (AccessoryInventoryItem item in ReadyFirst(SortAccessories(InventoryManager.Instance.AccessoryInventory)))
                     {
                         if (skillUpgradeItemPrefab == null) break;
                         if (choosing && !bench.IsCandidate(item)) { if (!bench.IsOnBench(item)) others.Add(item); continue; }
@@ -362,6 +369,77 @@ public class UpgradePanelUI : MonoBehaviour
         cardOf[item] = slot;   // 升（札がまだ無くても場所は分かる）
         bool picked = IsDecomposing ? decomposeSelection.Contains(item) : (choosing && bench.IsMaterial(item));
         if (picked) lazy.Apply(slot, ui => SetPickedMark(ui, true));
+        else if (ready.Contains(item) && !(bench != null && bench.IsOnBench(item))) lazy.Apply(slot, ui => SetReadyMark(ui, true));
+    }
+
+    // ━━━ ★ 2026-12-08 今鍛えられる物（かけらを使わず、同じ物の重複とゴールドで 1 段上げられる物。同じ物では 1 つだけ）━━━
+    //   一覧の先頭に並べ、札の右上に金槌の印。強化の画面を開いた時・種類を替えた時は、その一番上を作業台に置く
+    HashSet<object> ready = new HashSet<object>();
+
+    static HashSet<object> ReadySet(int kind)
+    {
+        HashSet<object> set = new HashSet<object>();
+        int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
+        foreach (BulkUpgrade.Step st in BulkUpgrade.Plan(false, kind))
+            if (st.target != null && Synthesis.GoldFor(st.fromLevel, st.rarity) <= gold) set.Add(st.target);
+        return set;
+    }
+
+    List<T> ReadyFirst<T>(List<T> source) where T : class
+    {
+        if (ready.Count == 0) return source;
+        List<T> list = new List<T>(source.Count);
+        foreach (T o in source) if (ready.Contains(o)) list.Add(o);
+        foreach (T o in source) if (!ready.Contains(o)) list.Add(o);
+        return list;
+    }
+
+    // 作業台に最初に置く物：carry（装備の枚で選んでいた物）が今の種類なら、それ。無ければ今鍛えられる物の一番上
+    void PlaceFirst(object carry)
+    {
+        if (bench == null || IsDecomposing || TutorialInputBlock.IsActive || InventoryManager.Instance == null) return;
+        if (carry != null && KindIndex(carry) == (int)currentTab && Owned(carry)) { bench.SetTarget(carry); return; }
+        if (bench.HasTarget) return;
+        object first = null;
+        switch (currentTab)
+        {
+            case StrengthenTab.Weapon: first = ReadyFirst(SortWeapons(InventoryManager.Instance.WeaponInventory)).Find(o => ready.Contains(o)); break;
+            case StrengthenTab.Skill: first = ReadyFirst(SortSkills(InventoryManager.Instance.SkillInventory)).Find(o => ready.Contains(o)); break;
+            case StrengthenTab.Accessory: first = ReadyFirst(SortAccessories(InventoryManager.Instance.AccessoryInventory)).Find(o => ready.Contains(o)); break;
+        }
+        if (first != null) bench.SetTarget(first);
+    }
+
+    static int KindIndex(object o) => o is InventoryItem ? 0 : o is SkillInventoryItem ? 1 : o is AccessoryInventoryItem ? 2 : -1;
+
+    static bool Owned(object o)
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null) return false;
+        if (o is InventoryItem w) return inv.WeaponInventory.Contains(w);
+        if (o is SkillInventoryItem s) return inv.SkillInventory.Contains(s);
+        if (o is AccessoryInventoryItem a) return inv.AccessoryInventory.Contains(a);
+        return false;
+    }
+
+    // 金槌の印（札の右上。暗い丸に金の金槌）
+    static void SetReadyMark(GameObject card, bool on)
+    {
+        Transform old = card.transform.Find("ReadyMark");
+        if (!on) { if (old != null) Destroy(old.gameObject); return; }
+        if (old != null) return;
+        Image dot = Pix.Box(card.transform, Pix.Shape.Solid, new Color(0.10f, 0.08f, 0.05f, 0.92f), "ReadyMark", false, true);
+        RectTransform rt = dot.rectTransform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+        rt.anchoredPosition = new Vector2(-8f, -8f);
+        rt.sizeDelta = new Vector2(60f, 60f);
+        Image rim = Pix.Box(rt, Pix.Shape.OutlineThick, UITheme.Gold, "Rim", false, true);
+        UITheme.Stretch(rim.rectTransform);
+        Image ham = UIArt.Icon(rt, PixIcons.Get("hammer"), "Hammer");
+        ham.color = UITheme.Gold;
+        ham.raycastTarget = false;
+        UITheme.Stretch(ham.rectTransform, 9f, 9f, 9f, 9f);
+        dot.transform.SetAsLastSibling();
     }
 
     // 一覧の札の場所（作業台へ飛んでいく演出に使う）

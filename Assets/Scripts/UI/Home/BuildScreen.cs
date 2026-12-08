@@ -102,6 +102,7 @@ public class BuildScreen : MonoBehaviour
     public Button WeaponTabButton => segs != null && segs.Length > 0 ? segs[0] : null;
     public Button SkillTabButton => segs != null && segs.Length > 1 ? segs[1] : null;
     public Button CloseButton => backButton;   // ★ 2026-11-26 ×と閉じるをやめて「戻る」1 つ
+    public object Selected => focused ?? (basePicked ? baseItem : null);   // ★ 2026-12-08 「鍛える」へ持っていく物
     public bool IsPicked(object o) => o != null && (baseItem == o || focused == o);   // 行を1回押して選んである
     // ★ 2026-11-05 付け外しの直後は行の並びを変えない（装備した物が瞬時に「装備中」へ飛んで見づらかった）。
     //   開く・タブ・絞り込み・並び替え・まとめ・全部外す で並べ直す（frozen を捨てる）
