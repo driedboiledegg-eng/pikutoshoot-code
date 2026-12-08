@@ -112,6 +112,16 @@ public class BuildScreen : MonoBehaviour
     List<(int section, List<object> members)> frozen;
     public int Tab => tab;
 
+    // ★ 2026-12-08 指で運ぶ（EquipDrag）：上の枠の段・枠の札・置いた時に光る縁
+    RectTransform eqArea;
+    readonly List<(RectTransform rt, object item)> slotHolders = new List<(RectTransform, object)>();
+    Image stripGlow, listGlow;
+    RectTransform hoverSlot;
+    // ★ 2026-12-08 まとめを開いた中身の段（開く・閉じる時に高さを動かす）
+    readonly Dictionary<string, List<RectTransform>> groupSlots = new Dictionary<string, List<RectTransform>>();
+    string flushGroup; bool flushGrow, collapsing;
+    const float GrowDur = 0.28f, ShrinkDur = 0.22f;
+
     public static void Open(EquipmentPanelUI owner)
     {
         if (owner == null || owner.equipmentPanel == null) return;
@@ -131,6 +141,8 @@ public class BuildScreen : MonoBehaviour
     void OnDisable()
     {
         ClearSeenNew();   // ★ 2026-12-07 閉じたら、見せた NEW を消す
+        collapsing = false;   // 閉じる途中で画面を離れた時（動きは止まるので、並びは開いた時に作り直す）
+        DragClear();
         if (preview != null) { Destroy(preview.gameObject); preview = null; }
         if (modal != null) HomeKit.Clear(modal);
         ItemSortBar.CloseSheet();
@@ -161,6 +173,7 @@ public class BuildScreen : MonoBehaviour
         // 装備中（横に送れる。枠は 150）＋右に「枠」（枠のレベルアップ）
         Image eqBg = HomeKit.Box(body, HomeKit.Paper2, "EquippedBg");
         HomeKit.Top(eqBg.rectTransform, 72f, EqH);
+        eqArea = eqBg.rectTransform;
         RectTransform eqScroll = HomeKit.Rect(eqBg.transform, "Scroll");
         HomeKit.Fill(eqScroll, 10f, 6f, 132f, 6f);
         equipRow = HScroll(eqScroll, SlotS, 10f, "Slots");
@@ -479,6 +492,7 @@ public class BuildScreen : MonoBehaviour
     {
         HomeKit.Clear(equipRow);
         slotOf.Clear();
+        slotHolders.Clear(); hoverSlot = null;
         InventoryManager inv = InventoryManager.Instance;
         List<object> eq = new List<object>();
         int max = 0;
@@ -540,10 +554,9 @@ public class BuildScreen : MonoBehaviour
             }
             Button b = holder.gameObject.AddComponent<Button>(); b.targetGraphic = holder; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() => TapRow(it));
-            HomeLongPress lp = holder.gameObject.AddComponent<HomeLongPress>();
-            lp.onLongPress = () => OpenDetail(it);
-            if (o is SkillInventoryItem s3)
-                SkillCardDrag.Attach(holder.gameObject, s3.uniqueId, (x, y) => { if (inv.SwapSkillOrder(x, y)) Refresh(); });
+            // ★ 2026-12-08 長押し（浮かせて離す）＝詳細、縦に引くとすぐ浮いて運べる（下の一覧で離す＝外す、スキルは別の枠で離す＝並べ替え）
+            Hook(EquipDrag.Attach(holder.gameObject, it)).liftOnVertical = true;
+            slotHolders.Add(((RectTransform)holder.transform, it));
         }
         for (int i = eq.Count; i < max; i++)
         {
@@ -551,6 +564,7 @@ public class BuildScreen : MonoBehaviour
             HomeKit.Size(e, SlotS, SlotS);
             if (!BuildArt.Apply(e, "slot_empty", 1f, new Vector4(16f, 16f, 16f, 16f))) HomeKit.Outline(e.transform, HomeKit.Line, "Edge");
             TextMeshProUGUI t = HomeKit.Text(e.transform, "空き", 18f, HomeKit.Sub, TextAlignmentOptions.Center, "T"); HomeKit.Fill(t.rectTransform);
+            slotHolders.Add((e.rectTransform, null));
         }
     }
 
@@ -973,6 +987,7 @@ public class BuildScreen : MonoBehaviour
         if (lazy == null) lazy = LazyGrid.On(listContent);
         lazy.Clear(true);   // ★ 2026-11-13 見えている分だけ行を作る（見出しも一緒に消す）
         rows.Clear();
+        groupSlots.Clear();
         List<object> all = AllItems();
         List<object> eq = new List<object>(), rest = new List<object>();
         foreach (object o in all) { if (!ItemSortBar.Pass(o, picks[tab])) continue; if (HomeKinds.EquippedOf(o)) eq.Add(o); else rest.Add(o); }
@@ -1028,8 +1043,11 @@ public class BuildScreen : MonoBehaviour
             {
                 // ★ 2026-11-28 開いたまとめの中身は、次の段から（まとめの札のすぐ後ろに金の帯の札で並ぶ）
                 FlushCards();
-                int k = 0; foreach (object o in members) AddRow(new List<object> { o }, false, true, justOpened == GroupKey(members[0]) ? k++ : -1);
+                string gk = GroupKey(members[0]);
+                flushGroup = gk; flushGrow = justOpened == gk; groupSlots[gk] = new List<RectTransform>();   // ★ 2026-12-08 中身の段は高さを動かせる形で
+                int k = 0; foreach (object o in members) AddRow(new List<object> { o }, false, true, flushGrow ? k++ : -1);
                 FlushCards();
+                flushGroup = null; flushGrow = false;
             }
         }
         FlushCards();
@@ -1096,7 +1114,7 @@ public class BuildScreen : MonoBehaviour
             selected = members.Contains(focused) || members.Contains(baseItem),
             selectColor = members.Contains(baseItem) ? HomeKit.Gold : new Color(0.38f, 0.75f, 0.94f),   // 基準＝金、候補＝青（見比べの窓と同じ）
             appearIndex = appear,
-            onLongPress = () => OpenDetail(o),
+            // 長押し＝詳細は EquipDrag（浮かせて動かさずに離す）が受け持つ
         };
         i.mark = i.equipped ? "装" : "";
         if (o is InventoryItem w)
@@ -1135,8 +1153,15 @@ public class BuildScreen : MonoBehaviour
         {
             if (mem.Count > 1)
             {
+                if (collapsing) return;
                 string key = GroupKey(mem[0]);
-                if (expanded.Contains(key)) { expanded.Remove(key); justOpened = null; } else { expanded.Add(key); justOpened = key; }
+                if (expanded.Contains(key))
+                {
+                    // ★ 2026-12-08 閉じる時は、中身の段を縮めてから並べ直す（下の札が滑って上がる）
+                    if (groupSlots.TryGetValue(key, out List<RectTransform> gs) && gs.Count > 0) { StartCoroutine(CollapseGroup(key, gs)); return; }
+                    expanded.Remove(key); justOpened = null;
+                }
+                else { expanded.Add(key); justOpened = key; }
                 Refresh();
                 justOpened = null;
                 return;
@@ -1158,21 +1183,197 @@ public class BuildScreen : MonoBehaviour
         var cards = new List<(HomeRow.Info info, List<object> members)>(pending);
         pending.Clear();
         float madeAt = Time.unscaledTime;
+        string grp = flushGroup; bool grow = flushGrow;
         RectTransform slot = lazy.AddSlot(HomeCard.H, parent =>
         {
-            RectTransform row = HomeKit.HRow(parent, HomeCard.H, 10f, TextAnchor.UpperLeft, 0, 0, "CardRow");
-            row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
             bool fresh = Time.unscaledTime - madeAt < 0.5f;   // 後から画面に入った段は弾まない
+            // ★ 2026-12-08 まとめの中身の段は、切り抜きの箱に入れて高さを動かせるようにする（札は潰さず、箱の高さで見せる量を変える）
+            RectTransform wrap = null; LayoutElement wl = null;
+            if (grp != null)
+            {
+                wrap = HomeKit.Rect(parent, "ChildRow");
+                wl = HomeKit.Size(wrap, -1f, grow && fresh ? 0f : HomeCard.H, 1f);
+                wrap.gameObject.AddComponent<RectMask2D>();
+            }
+            RectTransform row = HomeKit.HRow(wrap != null ? wrap : parent, HomeCard.H, 10f, TextAnchor.UpperLeft, 0, 0, "CardRow");
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+            if (wrap != null)
+            {
+                row.anchorMin = new Vector2(0f, 1f); row.anchorMax = new Vector2(1f, 1f); row.pivot = new Vector2(0.5f, 1f);
+                row.offsetMin = new Vector2(0f, -HomeCard.H); row.offsetMax = Vector2.zero;
+            }
             for (int k = 0; k < Columns; k++)
             {
                 if (k >= cards.Count) { HomeKit.Size(HomeKit.Rect(row, "Spacer"), 0f, -1f, 1f); continue; }
                 HomeCard c = HomeCard.Make(row, cards[k].info, "Card" + k);
                 HomeKit.Size(c, 0f, -1f, 1f);
+                Hook(EquipDrag.Attach(c.gameObject, DragItem(cards[k].members)));   // ★ 2026-12-08 浮かせて上の枠へ運ぶと装備
                 if (fresh && cards[k].info.appearIndex >= 0) UiFx.Pop(c.transform, 0.8f, 0.2f, 0.04f * cards[k].info.appearIndex);
             }
-            return row.gameObject;
+            if (wl != null && grow && fresh) StartCoroutine(AnimHeights(new List<LayoutElement> { wl }, HomeCard.H, GrowDur));
+            return wrap != null ? wrap.gameObject : row.gameObject;
         }, "Row");
+        if (grp != null && groupSlots.TryGetValue(grp, out List<RectTransform> gs))
+        {
+            gs.Add(slot);
+            if (grow)
+            {
+                LayoutElement sl = slot.GetComponent<LayoutElement>();
+                sl.preferredHeight = sl.minHeight = 0f;
+                StartCoroutine(AnimHeights(new List<LayoutElement> { sl }, HomeCard.H, GrowDur));
+            }
+        }
         for (int k = 0; k < cards.Count; k++) rows.Add((slot, cards[k].members, k));
+    }
+
+    // ★ 2026-12-08 段の高さを今の高さから to へ滑らかに（速く始まってゆっくり止まる）
+    System.Collections.IEnumerator AnimHeights(List<LayoutElement> les, float to, float dur)
+    {
+        float[] from = new float[les.Count];
+        for (int i = 0; i < les.Count; i++) from[i] = les[i] != null ? les[i].preferredHeight : to;
+        for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+        {
+            float k = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / dur), 3f);
+            for (int i = 0; i < les.Count; i++) if (les[i] != null) les[i].preferredHeight = les[i].minHeight = Mathf.Lerp(from[i], to, k);
+            yield return null;
+        }
+        foreach (LayoutElement le in les) if (le != null) le.preferredHeight = le.minHeight = to;
+    }
+
+    // まとめを閉じる：中身の段を縮めて薄くしてから、まとめを閉じて並べ直す
+    System.Collections.IEnumerator CollapseGroup(string key, List<RectTransform> slots)
+    {
+        collapsing = true;
+        List<LayoutElement> les = new List<LayoutElement>();
+        List<CanvasGroup> fades = new List<CanvasGroup>();
+        foreach (RectTransform sl in slots)
+        {
+            if (sl == null) continue;
+            les.Add(sl.GetComponent<LayoutElement>());
+            GameObject card = lazy.CardOf(sl);
+            if (card == null) continue;
+            LayoutElement cl = card.GetComponent<LayoutElement>();
+            if (cl != null) les.Add(cl);
+            CanvasGroup cg = card.GetComponent<CanvasGroup>(); if (cg == null) cg = card.AddComponent<CanvasGroup>();
+            cg.blocksRaycasts = false; fades.Add(cg);
+        }
+        StartCoroutine(Fade(fades, ShrinkDur));
+        yield return AnimHeights(les, 0f, ShrinkDur);
+        collapsing = false;
+        expanded.Remove(key); justOpened = null;
+        Refresh();
+    }
+
+    System.Collections.IEnumerator Fade(List<CanvasGroup> groups, float dur)
+    {
+        for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+        {
+            foreach (CanvasGroup g in groups) if (g != null) g.alpha = 1f - t / dur;
+            yield return null;
+        }
+    }
+
+    // ─── 指で運ぶ（EquipDrag）───
+    EquipDrag Hook(EquipDrag d)
+    {
+        d.onHover = DragHover; d.onDrop = DragDrop; d.onCancel = DragClear; d.onDetail = OpenDetail;
+        return d;
+    }
+
+    // まとめの札を運ぶ時は、付けていない中で一番上（Lv の高い物）
+    static object DragItem(List<object> members) => members.Find(m => !HomeKinds.EquippedOf(m)) ?? members[0];
+
+    static bool Hit(RectTransform r, Vector2 p)
+    {
+        if (r == null || !r.gameObject.activeInHierarchy) return false;
+        Canvas c = r.GetComponentInParent<Canvas>();
+        Camera cam = c != null && c.renderMode != RenderMode.ScreenSpaceOverlay ? c.worldCamera : null;
+        return RectTransformUtility.RectangleContainsScreenPoint(r, p, cam);
+    }
+
+    // 指の下の枠（運んでいる物の枠は数えない）。空きの枠は item が null
+    (RectTransform rt, object item) SlotAt(Vector2 p, object dragged)
+    {
+        foreach (var h in slotHolders) if (h.rt != null && !ReferenceEquals(h.item, dragged) && Hit(h.rt, p)) return h;
+        return (null, null);
+    }
+
+    void DragHover(object item, Vector2 p)
+    {
+        bool eq = HomeKinds.EquippedOf(item);
+        bool overStrip = Hit(eqArea, p);
+        (RectTransform slot, object target) = overStrip ? SlotAt(p, item) : default((RectTransform, object));
+        bool stripOk = overStrip && (!eq || (item is SkillInventoryItem && target is SkillInventoryItem));   // 付けている物は、スキルの並べ替えだけ
+        Glow(ref stripGlow, eqArea, HomeKit.Gold, stripOk);
+        Glow(ref listGlow, listArea, HomeKit.Bad, eq && Hit(listArea, p));
+        SetHoverSlot(stripOk ? slot : null);
+    }
+
+    void DragClear()
+    {
+        Glow(ref stripGlow, eqArea, HomeKit.Gold, false);
+        Glow(ref listGlow, listArea, HomeKit.Bad, false);
+        SetHoverSlot(null);
+    }
+
+    void DragDrop(object item, Vector2 p, Vector3 from)
+    {
+        DragClear();
+        bool eq = HomeKinds.EquippedOf(item);
+        if (Hit(eqArea, p))
+        {
+            var (_, target) = SlotAt(p, item);
+            if (eq)
+            {
+                if (item is SkillInventoryItem a && target is SkillInventoryItem b && InventoryManager.Instance.SwapSkillOrder(a.uniqueId, b.uniqueId)) Refresh();
+                return;
+            }
+            if (target == null && tab != 1 && SlotsFull()) target = baseItem;   // 枠の間で離した：選んでいる枠と入れ替え（押した時と同じ）
+            DropEquip(item, target, from);
+            return;
+        }
+        if (eq && Hit(listArea, p)) DropUnequip(item);
+    }
+
+    // 運んで付ける。枠の上で離したらその枠の物と入れ替え
+    void DropEquip(object item, object target, Vector3 from)
+    {
+        StatSnapshot before = StatSnapshot.Take();
+        if (target != null && !ReferenceEquals(target, item) && HomeKinds.EquippedOf(target))
+        {
+            if (ToggleOne(target) && !HomeKinds.EquippedOf(target))
+            {
+                if (ToggleOne(item)) HomeKit.Toast($"「{HomeKinds.NameOf(target)}」と入れ替えた");
+                else ToggleOne(target);   // 付けられなかった：戻す
+            }
+        }
+        else ToggleOne(item);
+        Refresh();
+        StatChangeChips.Show(StatSnapshot.Diff(before, StatSnapshot.Take()));
+        if (HomeKinds.EquippedOf(item)) EquipFx(item, from, true);
+    }
+
+    void DropUnequip(object item)
+    {
+        StatSnapshot before = StatSnapshot.Take();
+        if (ToggleOne(item)) Refresh();
+        StatChangeChips.Show(StatSnapshot.Diff(before, StatSnapshot.Take()));
+    }
+
+    static void Glow(ref Image g, RectTransform parent, Color c, bool on)
+    {
+        if (parent == null || (!on && g == null)) return;
+        if (g == null) g = HomeKit.Outline(parent, c, "DropGlow", true);
+        g.transform.SetAsLastSibling();
+        g.gameObject.SetActive(on);
+    }
+
+    void SetHoverSlot(RectTransform r)
+    {
+        if (hoverSlot == r) return;
+        if (hoverSlot != null) hoverSlot.localScale = Vector3.one;
+        hoverSlot = r;
+        if (hoverSlot != null) hoverSlot.localScale = Vector3.one * 0.92f;
     }
 
     // ━━━ 絵を貼る（札・栞）。絵が無ければコードの札のまま ━━━
