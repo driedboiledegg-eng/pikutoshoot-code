@@ -197,6 +197,8 @@ public class BossEntranceAct : MonoBehaviour
             parts.actLeftHand = hip + new Vector3(-face * 0.08f, -0.04f, 0f);
             float drawK = Ease(K(0.4f, 0.75f, t));
             Vector3 pos = Vector3.Lerp(sheathed, halfOut, drawK);
+            float inK = Ease(t / 0.25f);   // 構えから腰の鞘へ納める（瞬間移動しないように）
+            if (inK < 1f) { SetWeapon(Vector3.Lerp(startPos, sheathed, inK), Mathf.LerpAngle(startAngle, EnemyPartsVisual.WeaponAngleFor(weapon, sheathDeg), inK)); return; }
             if (t > 0.75f) pos += new Vector3(Mathf.Sin(t * 70f) * 0.006f, 0f, 0f);   // 力をためて震える
             SetWeapon(pos, EnemyPartsVisual.WeaponAngleFor(weapon, sheathDeg));
             parts.actRootOffset = new Vector3(0f, -Mathf.Round(1f * Ease(t / 0.4f)) * px, 0f);

@@ -24,7 +24,7 @@ public static class StageCinematics
         if (!hooked)
         {
             hooked = true;
-            SceneManager.sceneLoaded += (s, m) => { introduced.Clear(); bossBusy = false; bossWaiting = 0; inChain = false; };
+            SceneManager.sceneLoaded += (s, m) => { introduced.Clear(); bossBusy = false; bossWaiting = 0; inChain = false; SlowMotion.Release(chainFreeze); };   // ★ 2026-12-08 止めたまま画面を離れた時も戻す
         }
         if (canvas != null) return (RectTransform)canvas.transform;
         GameObject go = new GameObject("StageCinematics");
@@ -253,6 +253,8 @@ public static class StageCinematics
         if (introduced.Contains(key)) return;
         RectTransform root = Root();
         introduced.Add(key);
+        // ★ 2026-12-08 芝居のあるボスは、出た瞬間から止める（波の旗が出ている間に、号令などのスキルや攻撃をしていた）
+        if (e.profile.entranceAct != BossEntranceActKind.None) SlowMotion.Request(chainFreeze, 0.05f);
         runner.StartCoroutine(BossWithCamera(root, e));
     }
 
@@ -293,6 +295,7 @@ public static class StageCinematics
             if (e != null) yield return BossWithCameraBody(root, e);
             // 次に見せるボスがいなければ、元へ戻す
             if (bossWaiting == 0 && inChain) yield return ReturnCamera();
+            if (bossWaiting == 0 && !inChain) SlowMotion.Release(chainFreeze);   // 見せる前にボスが消えた時も、止めを解く
         }
         finally { bossBusy = false; }
     }
@@ -307,6 +310,9 @@ public static class StageCinematics
             inChain = true;
             frame = MakeFrame(root);
         }
+        // ★ 2026-12-08 芝居のあるボスは、カメラが寄る所から最後のボスの後にカメラが戻るまで、時間を止めたままにする
+        //   （続けて出る 2 体目が、順番を待つ間に攻撃していた）
+        if (e != null && e.profile != null && e.profile.entranceAct != BossEntranceActKind.None) SlowMotion.Request(chainFreeze, 0.05f);
         Vector3 home = chainHome;
         float baseSize = chainBaseSize;
         Vector3 start = cam != null ? cam.transform.position : home;
@@ -350,8 +356,11 @@ public static class StageCinematics
     }
 
     // ゆっくり元へ（帯と暗幕も一緒に閉じる）
+    static readonly object chainFreeze = new object();
+
     static IEnumerator ReturnCamera()
     {
+        SlowMotion.Release(chainFreeze);
         Camera cam = Camera.main;
         Vector3 from = cam != null ? cam.transform.position : chainHome;
         float fromSize = cam != null ? cam.orthographicSize : chainBaseSize;

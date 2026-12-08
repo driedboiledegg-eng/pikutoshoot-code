@@ -626,9 +626,37 @@ public class EnemyVisualController : MonoBehaviour
         int slashes = MeleeWeapon.SlashCountFor(held.data, 1);
         if (held.data.twinStrike) slashes *= 2;   // ★ 2026-10-29 対の剣：相手は1人なので、2本とも同じ相手へ（2倍振る）
         int firstIndex = Random.Range(0, 2);
+        EnemyPartsVisual partsV = GetComponent<EnemyPartsVisual>();
+        bool master = partsV != null && partsV.masterSword;
+        // 剣を握る所（胸の前・相手の側）。持ち主の手元を中心に振る
+        Vector3 Pivot()
+        {
+            Vector3 c = transform.position;
+            if (partsV != null && partsV.enabled) { Bounds bb = partsV.BodyBounds; c = new Vector3(bb.center.x, bb.center.y + bb.extents.y * 0.05f, 0f); }
+            Vector2 to = RealTarget() - c;
+            return c + (Vector3)(to.sqrMagnitude > 0.0001f ? to.normalized * 0.12f : Vector2.zero);
+        }
         for (int s = 0; s < slashes; s++)
         {
         if (t == null) yield break;
+        // ★ 2026-12-08 剣（振り抜き）は、持ち主の手元を中心に「ねらって斬る」動き（EnemySwordMotion）。前は相手の手前の一点を中心に弧を描き、仰いでいるように見えた
+        if (!defend && held.data.meleeMotion == MeleeMotion.Swing)
+        {
+            EnemySwordMotion.Style style = EnemySwordMotion.Style.Kesa;
+            float side = (firstIndex + s) % 2 == 0 ? 1f : -1f;
+            if (master)
+            {
+                int k3 = s % 3;
+                style = k3 == 0 ? EnemySwordMotion.Style.Kesa : k3 == 1 ? EnemySwordMotion.Style.Gyaku : EnemySwordMotion.Style.Tsuki;
+                float faceX = RealTarget().x >= transform.position.x ? 1f : -1f;
+                side = k3 == 1 ? -faceX : faceX;
+                Vector3 step = RealTarget() - transform.position; step.z = 0f;
+                if (step.magnitude > 0.75f) yield return MoveBody(step.normalized * 0.14f, 0.06f);   // 一太刀ごとに踏み込む
+            }
+            yield return EnemySwordMotion.Cut(t, held.renderer, Pivot, RealTarget, style, side, strikeOrWave, held.trail,
+                master, settings.heldWeaponAngleOffset, held.data.bladeOnLeft);
+            continue;
+        }
         Vector2 dirNow = TargetPos() - t.position;
         if (dirNow.sqrMagnitude < 0.0001f) dirNow = dir;
         MeleeMotionContext c = new MeleeMotionContext

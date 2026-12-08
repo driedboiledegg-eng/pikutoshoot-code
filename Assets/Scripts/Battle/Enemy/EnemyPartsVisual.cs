@@ -329,6 +329,16 @@ public class EnemyPartsVisual : MonoBehaviour
     void Start()
     {
         visual = GetComponent<EnemyVisualController>();
+        EnemyController ec = GetComponent<EnemyController>();
+        masterSword = ec != null && ec.profile != null && ec.profile.swordStyle == BossSwordStyle.Master;
+    }
+
+    // ★ 2026-12-08 剣の達人（村長）：片手の剣も両手で中段に構える
+    [System.NonSerialized] public bool masterSword;
+    Grip GripOf(WeaponData data, SpriteRenderer sr)
+    {
+        Grip g = GripFor(data, sr);
+        return masterSword && g == Grip.OneHand && data != null && data.moveType == WeaponMoveType.Melee ? Grip.TwoHand : g;
     }
 
     void LateUpdate()
@@ -580,7 +590,7 @@ public class EnemyPartsVisual : MonoBehaviour
         bool tall = size.y >= size.x;
         float half = Mathf.Max(size.x, size.y) * 0.5f * Mathf.Abs(sr.transform.lossyScale.y);
 
-        switch (GripFor(data, sr))
+        switch (GripOf(data, sr))
         {
             case Grip.Bow:
                 // 弓は、弦を体の側に、弓を相手に向けて立てる（絵の向きの都合で 180度回す）
@@ -660,7 +670,7 @@ public class EnemyPartsVisual : MonoBehaviour
         if (w == null || w.sprite == null) return;
 
         Vector3 a, b;
-        switch (GripFor(data, w))
+        switch (GripOf(data, w))
         {
             case Grip.Bow:
             {

@@ -67,6 +67,9 @@ public class EnemyProfile : ScriptableObject
     [Tooltip("★ 2026-12-08 ボスごとの登場の芝居（登場の演出の間、時間を止めて演じる。決めの瞬間に判子）。None なら今まで通り。部品に分けた敵で、登場の演出がある敵だけ効く")]
     public BossEntranceActKind entranceAct = BossEntranceActKind.None;
 
+    [Tooltip("★ 2026-12-08 剣の使い手の格。Master は両手で中段に構え、袈裟斬り → 逆袈裟 → 踏み込んで突き の型で斬る（村長）")]
+    public BossSwordStyle swordStyle = BossSwordStyle.Normal;
+
     [Tooltip("★ 2026-11-13 二つ名。登場の演出で名前の下に出す（空なら所属、それも無ければ「立ちはだかる者／討伐せよ」）")]
     public string title = "";
 
@@ -103,6 +106,9 @@ public class EnemyProfile : ScriptableObject
         return sorted;
     }
 }
+
+// ★ 2026-12-08 剣の使い手の格（EnemySwordMotion）
+public enum BossSwordStyle { Normal, Master }
 
 // ★ 2026-12-08 ボスごとの登場の芝居（BossEntranceAct が演じる）
 public enum BossEntranceActKind
