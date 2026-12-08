@@ -172,7 +172,8 @@ public class DeathShopSaveData
     public List<int>    itemCounts = new List<int>();
 
     // 死神ショップで強化された数値
-    public int   maxSkillCost      = 40;
+    public int   maxSkillCost      = 40;   // 前の形（土台 40＋市の分）。読む時だけ使う（skillCostBonus が -1 の前のセーブ）
+    public int   skillCostBonus    = -1;   // ★ 2026-12-08 市で上げた分だけ（-1＝前のセーブ）
     public float goldMultiplier    = 1f;
     public int   maxAccessorySlots = 3;
     public int   maxWeaponEquipSlots = 2;

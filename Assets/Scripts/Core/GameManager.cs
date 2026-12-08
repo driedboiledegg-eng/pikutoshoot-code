@@ -61,8 +61,10 @@ public class GameManager : MonoBehaviour
     public StageData currentStageData; // 選択したステージ
 
     [Header("=== スキルコスト上限 ===")]
-    [Tooltip("装備できるスキルの合計コスト上限")]
-    public int maxSkillCost = 40; // デフォルト40
+    [Tooltip("亡者の市で上げたスキルコストの上限の分（セーブされる）。上限＝BaseSkillCost＋これ＋章クリアの分")]
+    public int skillCostBonus = 0;
+    // ★ 2026-12-08 スキルコストの上限の土台 40 → 24（1章で SR 2 つ＋R 2 つが付けられて強すぎた）。章クリアごとは +4 → +5（ChapterClearBonus）
+    public const int BaseSkillCost = 24;
 
     [Header("=== 装備上限 ===")]
     public int maxAccessorySlots = 3; // アクセサリ上限
@@ -76,9 +78,9 @@ public class GameManager : MonoBehaviour
     public static int WeaponEquipSlots =>
         Instance != null ? Instance.maxWeaponEquipSlots : 2;
 
-    // ★ 2026-10-31：スキルコストの上限＝死神ショップで上げた値（maxSkillCost。セーブされる）＋章をクリアするごとの強化
+    // ★ 2026-10-31：スキルコストの上限＝土台＋死神ショップで上げた分（skillCostBonus。セーブされる）＋章をクリアするごとの強化
     public static int SkillCostLimit =>
-        (Instance != null ? Instance.maxSkillCost : 40) + ChapterClearBonus.SkillCost;
+        BaseSkillCost + (Instance != null ? Instance.skillCostBonus : 0) + ChapterClearBonus.SkillCost;
 
     // 通貨が変化した時に通知するイベント
     public UnityEvent onCurrencyChanged;

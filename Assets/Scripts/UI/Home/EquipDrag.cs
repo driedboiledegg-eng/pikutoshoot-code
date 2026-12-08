@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 装備の画面の札を指で運ぶ（2026-12-08。一覧 → 上の枠で装備、枠 → 一覧で外す、スキルの枠どうしで並べ替え）
 //   送り（スクロール）と取り違えないように、持ち上げる条件を決めている：
-//     ・押したまま 0.35 秒ほとんど動かさない → 札が浮く（音と、少し大きくなる）。浮いてから動かすと運べる
+//     ・押したまま 0.2 秒ほとんど動かさない → 札が浮く（音と、少し大きくなる）。浮いてから動かすと運べる
 //     ・枠の段（liftOnVertical）だけは、縦に動かし始めたらすぐ浮く（段は横に送るので、縦は送りとぶつからない）
 //     ・それ以外の動かし方は、今まで通り後ろの送り（ScrollRect）に渡す
 //   浮かせて動かさずに離す → 詳細（前の長押しと同じ）。普通のタップは今まで通り（ボタン）
@@ -14,7 +14,7 @@ using UnityEngine.UI;
 public class EquipDrag : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
     IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
-    const float HoldSeconds = 0.35f;
+    const float HoldSeconds = 0.2f;   // ★ 2026-12-08 0.35 → 0.2（もっと早く浮くように）
     const float MoveLimit = 24f;
 
     public object item;

@@ -9,7 +9,7 @@ public static class ChapterClearBonus
 {
     public const int HpPerChapter = 40;   // 2026-10-31 プレイヤーのHPを2倍（200→400）にしたので +20 → +40
     public const int MpPerChapter = 5;
-    public const int SkillCostPerChapter = 4;
+    public const int SkillCostPerChapter = 5;   // ★ 2026-12-08 4 → 5（土台を 40 → 24 に下げた分、後半で追いつく。12章の前で 79）
     public const float AttackRatePerChapter = 0.04f;   // 攻撃力 +4%（足し算。12章の前で +44%）
 
     // ★ 2026-11-30 実績の「踏破」を受け取った数で数える（以前はクリアした章の数。自動で入っていた）。デバッグで章を決めている時は前のまま

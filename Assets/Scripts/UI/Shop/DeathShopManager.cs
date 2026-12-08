@@ -253,7 +253,7 @@ public class DeathShopManager : MonoBehaviour
 
             case DeathShopItemData.EffectType.IncreaseMaxSkillCost:
                 if (GameManager.Instance != null)
-                    GameManager.Instance.maxSkillCost += value;
+                    GameManager.Instance.skillCostBonus += value;
                 Debug.Log($"💀 → スキルコスト上限 +{value}！");
                 break;
 

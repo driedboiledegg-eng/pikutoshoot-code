@@ -312,8 +312,8 @@ foreach (AccessoryInventoryItem item in
         // ★ 死神ショップで強化された数値をセーブ
         if (GameManager.Instance != null)
         {
-            data.deathShop.maxSkillCost =
-                GameManager.Instance.maxSkillCost;
+            data.deathShop.skillCostBonus = GameManager.Instance.skillCostBonus;
+            data.deathShop.maxSkillCost = 40 + GameManager.Instance.skillCostBonus;   // 前の形でも書いておく
             data.deathShop.goldMultiplier =
                 GameManager.Instance.goldMultiplier;
             data.deathShop.maxAccessorySlots =
@@ -405,8 +405,10 @@ LoadAccessories(data.accessories);
         if (GameManager.Instance != null &&
             data.deathShop != null)
         {
-            GameManager.Instance.maxSkillCost =
-                data.deathShop.maxSkillCost;
+            // ★ 2026-12-08 前のセーブ（maxSkillCost＝40＋市の分）は、市の分だけを取り出す
+            GameManager.Instance.skillCostBonus = data.deathShop.skillCostBonus >= 0
+                ? data.deathShop.skillCostBonus
+                : Mathf.Max(0, data.deathShop.maxSkillCost - 40);
             GameManager.Instance.goldMultiplier =
                 data.deathShop.goldMultiplier;
             GameManager.Instance.maxAccessorySlots =
@@ -415,7 +417,7 @@ LoadAccessories(data.accessories);
                 Mathf.Max(1, data.deathShop.maxWeaponEquipSlots);
 
             Debug.Log($"💀 死神強化を復元：" +
-                      $"スキルコスト{data.deathShop.maxSkillCost} " +
+                      $"スキルコストの市の分{GameManager.Instance.skillCostBonus} " +
                       $"金倍率{data.deathShop.goldMultiplier}");
         }
 
@@ -471,6 +473,12 @@ public void ApplyLoadedCurrency()
     StoryProgress.Restore(loadedData.storyBroken, loadedData.storyTutorialDone,
         loadedData.storySeenBossDialogues, loadedData.storyFlags);
     Achievements.AfterLoad();   // ★ 2026-11-30 実績（前のセーブは、満たしている物を受け取り済みにする）
+    // ★ 2026-12-08 スキルコストの上限を下げたので、前のセーブで上限を超えて付けている分を、最後に付けた物から外す
+    if (InventoryManager.Instance != null)
+    {
+        int off = InventoryManager.Instance.TrimSkillsToCostLimit();
+        if (off > 0) Debug.Log($"スキルコストの上限を超えていたので {off} 個外した");
+    }
 
     Debug.Log("ステージ進行状況を復元しました！ " +
               $"クリア{StageProgress.GetClearedNames().Count}件 / " +

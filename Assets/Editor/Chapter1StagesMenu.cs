@@ -248,9 +248,9 @@ public static class Chapter1StagesMenu
             Stage(12, "獣のねぐら", "骨が積み上がった洞窟の前。獣使いが待っている。", gDeep, oLair, new Vector2(0.84f, 0.18f), 5.0f, 2.0f, st =>
             {
                 Wave(st, "ねぐらの前", 2.4f, 0.45f, (wolf, 3), (boar, 2), (crow, 2));
-                Wave(st, "骨の山", 2.2f, 0.5f, (bear, 1), (wolf, 2), (boar, 2), (fox, 2));
+                // ★ 2026-12-08「骨の山」の波をやめた（獣使いまでが長かった）
                 WaveData boss = Wave(st, "獣使い", 2f, 0.4f, (beastmaster, 1), (bear, 1), (wolf, 1));
-                Reinforce(boss, 9f, 2, 8f, boar, crow, wolf);
+                Reinforce(boss, 9f, 1, 8f, boar, crow, wolf);   // ★ 2026-12-08 増援 2 → 1（追いかける時間を減らす）
             }, st =>
             {
                 Piece(st, $"{deep}/deep_bone_pile_00.png", -2.6f, 4.5f);

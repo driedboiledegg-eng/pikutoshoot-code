@@ -390,6 +390,21 @@ public void ToggleLock(string itemId)
 }
 
 // 現在装備中スキルの合計コストを返す
+// ★ 2026-12-08 上限を超えて付けているスキルを、最後に付けた物から外す（上限を下げた時の前のセーブ）。外した数
+public int TrimSkillsToCostLimit()
+{
+    int max = GameManager.SkillCostLimit, n = 0;
+    while (GetTotalEquippedSkillCost() > max)
+    {
+        SkillInventoryItem last = null;
+        foreach (SkillInventoryItem s in skillInventory)
+            if (s != null && s.isEquipped && (last == null || s.equipOrder > last.equipOrder)) last = s;
+        if (last == null) break;
+        last.isEquipped = false; n++;
+    }
+    return n;
+}
+
 public int GetTotalEquippedSkillCost()
 {
     int total = 0;
