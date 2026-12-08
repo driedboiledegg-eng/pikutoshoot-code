@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 生成プロンプトを、別の端末から開けるページにまとめる（2026-12-08）
+#   開発者は絵を 1 枚ずつ手で生成して確かめるので、プロンプト（<作風> を置き換えた全文）・置き場所・見本の絵を
+#   1 枚のページに並べ、コピーのボタンを付ける。Claude が Artifact として公開する（URL はメモリ）。
+#   使い方：python3 Tools/build_prompt_page.py docs/CHAPTER1_ART_FIX.md docs/WEAPON_MOTION_PROMPTS.md
+#   出力：ArtSource/work/prompt_library.html
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+import html, importlib.util, json, os, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+spec = importlib.util.spec_from_file_location("ga", os.path.join(ROOT, "Tools", "generate_art.py"))
+ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
+
+TITLES = {"CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵"}
+
+
+def main():
+    docs = sys.argv[1:] or ["docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
+    groups = []
+    for d in docs:
+        jobs = ga.parse(os.path.join(ROOT, d))
+        items = []
+        for path, prompt, refs in jobs:
+            name = os.path.basename(path)[:-4]
+            done = os.path.exists(os.path.join(ROOT, path))
+            items.append({"name": name, "path": path, "size": ga.size_for(path), "refs": refs, "prompt": prompt, "done": done})
+        groups.append({"doc": d, "title": TITLES.get(os.path.basename(d), os.path.basename(d)), "items": items})
+    data = json.dumps(groups, ensure_ascii=False)
+    page = TEMPLATE.replace("__DATA__", data.replace("</", "<\\/"))
+    out = os.path.join(ROOT, "ArtSource", "work", "prompt_library.html")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, "w", encoding="utf-8").write(page)
+    print("書き出した：", os.path.relpath(out, ROOT), sum(len(g["items"]) for g in groups), "枚")
+
+
+TEMPLATE = r"""<title>ピクトシュート 生成プロンプト</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+1+Code:wght@400;600&display=swap">
+<style>
+/* 作業台の帳面：暗い木の机に、写す紙が並ぶ。紙ごとにコピーのボタン */
+:root{
+  --bg:#efe7d8; --paper:#fbf6ec; --ink:#2b2118; --sub:#76664f; --line:#d8ccb6; --accent:#8a4b22; --good:#3e7a3a; --code:#f3ecdf;
+  --display:"DotGothic16","Hiragino Sans",system-ui,sans-serif; --body:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; --mono:"M PLUS 1 Code",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1b1612;--paper:#26201a;--ink:#efe6d6;--sub:#b3a38a;--line:#3b3229;--accent:#e0a36a;--good:#8fc48a;--code:#1f1a15;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1612;--paper:#26201a;--ink:#efe6d6;--sub:#b3a38a;--line:#3b3229;--accent:#e0a36a;--good:#8fc48a;--code:#1f1a15;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--display);font-size:1.6rem;margin:0;text-wrap:balance}
+.lead{color:var(--sub);margin:0;font-size:.92rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:.85rem;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+h2{font-family:var(--display);font-size:1.2rem;margin:8px 0 0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.done{opacity:.55}
+.head{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}
+.name{font-family:var(--mono);font-weight:600;font-size:1rem;word-break:break-all}
+.meta{color:var(--sub);font-size:.8rem;font-family:var(--mono);word-break:break-all}
+.refs{font-size:.8rem;color:var(--sub)} .refs code{font-family:var(--mono);background:var(--code);padding:1px 4px;border-radius:3px;word-break:break-all}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:4px;padding:10px;font-family:var(--mono);font-size:.78rem;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button.copy{background:var(--accent);color:var(--paper);border:0;border-radius:4px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:.9rem}
+button.copy:focus-visible,.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+label.chk{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--sub)}
+.tag{font-size:.75rem;color:var(--good);border:1px solid var(--good);border-radius:3px;padding:0 6px}
+</style>
+<div class="wrap">
+  <h1>生成プロンプト</h1>
+  <p class="lead">1 枚ずつ生成して確かめる用。<b>コピー</b>で全文（作風の書き出しを含む）を写し、置き場所の名前で保存する。見本の絵がある物は、その絵も一緒に渡す。「済」は、この端末だけに覚える印。</p>
+  <div class="bar" id="filters"></div>
+  <div id="list"></div>
+</div>
+<script>
+const DATA = __DATA__;
+const KEY = "prompt-done";
+let done = {}; try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+let filter = "all";
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));}
+function render(){
+  const f = document.getElementById("filters");
+  f.innerHTML = [["all","すべて"],["todo","まだ"],["done","済"]].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${l}</button>`).join("");
+  const list = document.getElementById("list"); let h = "";
+  for (const g of DATA){
+    const items = g.items.filter(it=>{const d = done[it.name] || it.done; return filter==="all" || (filter==="done"?d:!d);});
+    if (!items.length) continue;
+    h += `<h2>${esc(g.title)}</h2><div style="display:flex;flex-direction:column;gap:12px;margin-top:8px">`;
+    for (const it of items){
+      const d = done[it.name] || it.done;
+      h += `<div class="card ${d?"done":""}"><div class="head"><span class="name">${esc(it.name)}</span>${it.done?'<span class="tag">取り込み済み</span>':""}</div>
+      <div class="meta">保存先：${esc(it.path)}　大きさ：${esc(it.size)}</div>
+      ${it.refs.length?`<div class="refs">見本：${it.refs.map(r=>`<code>${esc(r)}</code>`).join(" ")}</div>`:""}
+      <pre id="p-${esc(it.name)}">${esc(it.prompt)}</pre>
+      <div class="row"><button class="copy" data-n="${esc(it.name)}">コピー</button>
+      <label class="chk"><input type="checkbox" id="c-${esc(it.name)}" data-c="${esc(it.name)}" ${done[it.name]?"checked":""}>済</label></div></div>`;
+    }
+    h += `</div>`;
+  }
+  list.innerHTML = h || '<p class="lead">この絞り込みの物はありません。</p>';
+}
+document.addEventListener("click", async e=>{
+  const fb = e.target.closest("[data-f]"); if (fb){ filter = fb.dataset.f; render(); return; }
+  const cb = e.target.closest("button.copy"); if (!cb) return;
+  const it = DATA.flatMap(g=>g.items).find(x=>x.name===cb.dataset.n);
+  try { await navigator.clipboard.writeText(it.prompt); cb.textContent = "コピーした"; }
+  catch (err) { const pre = document.getElementById("p-"+it.name); const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); cb.textContent = "選んだ（長押しでコピー）"; }
+  setTimeout(()=>cb.textContent="コピー",1600);
+});
+document.addEventListener("change", e=>{ const c = e.target.closest("[data-c]"); if (!c) return; done[c.dataset.c] = c.checked; save(); });
+render();
+</script>
+"""
+
+if __name__ == "__main__":
+    main()

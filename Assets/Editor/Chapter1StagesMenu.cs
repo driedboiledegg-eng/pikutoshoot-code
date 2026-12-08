@@ -235,8 +235,9 @@ public static class Chapter1StagesMenu
             {
                 Wave(st, "教会の前", 2.4f, 0.45f, (people, 4), (cleric, 1), (shield, 1));
                 Wave(st, "村の衆", 2.2f, 0.5f, (people, 3), (farmer, 2), (woodcutter, 1), (bow, 1));
-                WaveData boss = Wave(st, "村長と聖職者", 2f, 0.4f, (chief, 1), (lucia, 1), (people, 2), (shield, 1));
-                Reinforce(boss, 9f, 2, 8f, people, farmer, spear);
+                // ★ 2026-12-08 取り巻きを減らした（民 2・盾兵 1 → 民 1、増援 2 → 1）。かわりに村長を強く（間合いを取り、重い一撃）
+                WaveData boss = Wave(st, "村長と聖職者", 2f, 0.4f, (chief, 1), (lucia, 1), (people, 1));
+                Reinforce(boss, 9f, 1, 8f, people, farmer, spear);
             }, st =>
             {
                 // ★ 2026-12-08 教会・村長の家を画面の中へ（前は x＝−4.0・4.5 で写らなかった）。少し小さくして、半分ずつ見える
@@ -268,9 +269,10 @@ public static class Chapter1StagesMenu
             Stage(12, "獣のねぐら", "骨が積み上がった洞窟の前。獣使いが待っている。", gDeep, oLair, new Vector2(0.84f, 0.18f), 5.0f, 2.0f, st =>
             {
                 Wave(st, "ねぐらの前", 2.4f, 0.45f, (wolf, 3), (boar, 2), (crow, 2));
-                // ★ 2026-12-08「骨の山」の波をやめた（獣使いまでが長かった）
+                Wave(st, "骨の山", 2.2f, 0.5f, (bear, 1), (wolf, 2), (boar, 2), (fox, 2));   // ★ 2026-12-08 戻した（開発者の判断）
+                // 熊と狼は獣使いと一緒に最初から出る（EnemySpawner：獣を呼ぶボスの取り巻き）。増援は 2 に戻した
                 WaveData boss = Wave(st, "獣使い", 2f, 0.4f, (beastmaster, 1), (bear, 1), (wolf, 1));
-                Reinforce(boss, 9f, 1, 8f, boar, crow, wolf);   // ★ 2026-12-08 増援 2 → 1（追いかける時間を減らす）
+                Reinforce(boss, 9f, 2, 8f, boar, crow, wolf);
             }, st =>
             {
                 Piece(st, $"{deep}/deep_bone_pile_00.png", -2.6f, 4.5f);

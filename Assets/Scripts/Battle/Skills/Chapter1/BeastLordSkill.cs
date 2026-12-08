@@ -5,7 +5,7 @@ using System.Collections.Generic;
 // ★ 魔物使い：獣使いの笛（2026-11-01。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-8）型A「強いが重い」
 //   プレイヤー：「獣の群れを呼んで、一緒に戦う」。狼・猪・鴉から呼ぶ（獣ごとに動きが違う）。呼ぶ場所は画面の中（約 1.6 先）。
 //     身代わりはプレイヤーが使う時は無い（敵は仲間を先に狙うので守りはそれで付く）。Lv3 から笛の音で画面の中の敵の動物を 4 秒味方に。
-//     Lv：呼ぶ数 3/3/4/4/4＋群れの長、獣の 1 回の攻撃＝狼の HP の 2/2.3/2.3/2.6/2.6 割、残る 15/15/17/17/20 秒、MP 45〜39・CT 24〜23（獣が全部帰ってから）。コスト 16
+//     Lv：呼ぶ数 2/2/2/2/1＋群れの長（2026-12-08 3〜4 から減らした。そばを 2.6 より離れない・HP が毎秒 8/8/7/7/6% 減る）、獣の 1 回の攻撃＝狼の HP の 2/2.3/2.3/2.6/2.6 割、残る 15/15/17/17/20 秒、MP 45〜39・CT 24〜23（獣が全部帰ってから）。コスト 16
 //     Lv5：大きな魔狼（群れの長）が加わり、現れた時に遠吠えで周りを 1 秒すくませる
 //   演出：足元に緑の獣の魔法陣、魂の火が拍子を取るようにゆらぎ、音符のような光の輪が 3 回広がる（ため 0.8 秒。光の柱なし）→ 画面の中に小さな獣の魔法陣が 0.25 秒おきに開き、獣が地面からせり上がる（AllyBeast）
 //         → 名乗り → 敵へ。頭の上に緑の獣の印。敵が仲間に狙いを移す時は赤く縁取られる（EnemyController）。Lv3 の味方にした動物は緑の縁取りと粒（SkillStatusVisual）。時間が来ると緑の葉と粒にほどける
@@ -48,8 +48,12 @@ public class BeastLordSkill : SkillBase
     [HideInInspector] public Sprite[] petSprites;
     [HideInInspector] public float petMaxHP = 120f;
 
-    static readonly int[] Calls = { 3, 3, 4, 4, 4 };
+    // ★ 2026-12-08 強すぎた：呼ぶ数 3〜4 → 2（Lv5 は 1 体＋群れの長で 2）。そばを離れない（Leash）・HP が毎秒減る（Drain）
+    static readonly int[] Calls = { 2, 2, 2, 2, 1 };
     static readonly float[] Life = { 15f, 15f, 17f, 17f, 20f };
+    static readonly float[] Drain = { 0.08f, 0.08f, 0.07f, 0.07f, 0.06f };   // HP の割合／秒（何も受けなければ 12.5／14.3／16.7 秒）
+    public const float Leash = 2.6f;
+    static int EnemyCalls(int level) => level >= 3 ? 3 : 2;   // 敵の獣使いは今まで通り（2〜3）
     static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
 
     readonly List<GameObject> summoned = new List<GameObject>();
@@ -98,9 +102,9 @@ public class BeastLordSkill : SkillBase
     }
     IEnumerator EnemyPreCircles(float duration)
     {
-        int count = Calls[I(currentLevel)] - 1;   // 敵は今まで通り少なめ（2〜3）
+        int count = EnemyCalls(currentLevel);   // 敵は今まで通り少なめ（2〜3）
         enemySpots = new List<Vector3>();
-        for (int i = 0; i < Mathf.Max(2, count); i++) enemySpots.Add(SpotAround(i, Mathf.Max(2, count)));
+        for (int i = 0; i < count; i++) enemySpots.Add(SpotAround(i, count));
         yield return new WaitForSeconds(Mathf.Max(0f, duration - 0.6f));
         foreach (Vector3 p in enemySpots) MagicCircleFx.Spawn(p, 1.1f, SkillFx.A(color, 0.8f), MagicCircleTextures.Style.Beast, 1.2f, unfold: 0.3f);
     }
@@ -113,9 +117,9 @@ public class BeastLordSkill : SkillBase
     protected override void OnActivate()
     {
         int i = I(currentLevel);
-        if (IsEnemyCast) { StartCoroutine(EnemyCast(Mathf.Max(2, Calls[i] - 1))); return; }
+        if (IsEnemyCast) { StartCoroutine(EnemyCast(EnemyCalls(currentLevel))); return; }
         int count = Calls[i] + Engrave.ExtraSummons;   // 紋「増員」
-        float life = Life[i] * Engrave.SummonLingerMul;  // 紋「居残り」
+        float life = Mathf.Min(Life[i], 1f / Drain[i] + 1f) * Engrave.SummonLingerMul;  // 紋「居残り」。HP が減り切るより少し長く
         HoldCooldown(life + 0.25f * count + 1.5f);       // 獣が全部帰ってから CT
         StartCoroutine(PlayerCast(count, life));
     }
@@ -161,7 +165,7 @@ public class BeastLordSkill : SkillBase
             Vector3 p = SpotAround(i, count + (currentLevel >= 5 ? 1 : 0));
             MagicCircleFx.Spawn(p, 1.1f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Beast, 1.0f, unfold: 0.25f);
             GameObject prefab = PrefabOf(kinds[i % kinds.Length]);
-            AllyBeast.Spawn(caster, prefab, p, dmg, life, color, 0.45f);
+            Tether(AllyBeast.Spawn(caster, prefab, p, dmg, life, color, 0.45f));
             yield return new WaitForSeconds(0.25f);
         }
         if (currentLevel >= 5 && CasterAlive)
@@ -170,8 +174,15 @@ public class BeastLordSkill : SkillBase
             Vector3 p = SpotAround(count, count + 1);
             MagicCircleFx.Spawn(p, 1.8f, SkillFx.A(color, 0.9f), MagicCircleTextures.Style.Beast, 1.4f, unfold: 0.3f);
             yield return new WaitForSeconds(0.2f);
-            AllyBeast.Spawn(caster, PrefabOf("狼"), p, dmg, life, color, 0.6f, lord: true);
+            Tether(AllyBeast.Spawn(caster, PrefabOf("狼"), p, dmg, life, color, 0.6f, lord: true));
         }
+    }
+
+    void Tether(AllyBeast b)
+    {
+        if (b == null) return;
+        b.leash = Leash;
+        b.drainPerSecond = Drain[I(currentLevel)] / Engrave.SummonLingerMul;   // 紋「居残り」は減りも遅く
     }
 
     // ━━━ 敵が使う（効き目は今のまま）━━━

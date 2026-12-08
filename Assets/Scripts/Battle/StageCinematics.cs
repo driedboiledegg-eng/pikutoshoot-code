@@ -24,7 +24,7 @@ public static class StageCinematics
         if (!hooked)
         {
             hooked = true;
-            SceneManager.sceneLoaded += (s, m) => { introduced.Clear(); bossBusy = false; bossWaiting = 0; inChain = false; SlowMotion.Release(chainFreeze); };   // ★ 2026-12-08 止めたまま画面を離れた時も戻す
+            SceneManager.sceneLoaded += (s, m) => { introduced.Clear(); bossBusy = false; bossWaiting = 0; bossQueued = 0; inChain = false; SlowMotion.Release(chainFreeze); };   // ★ 2026-12-08 止めたまま画面を離れた時も戻す
         }
         if (canvas != null) return (RectTransform)canvas.transform;
         GameObject go = new GameObject("StageCinematics");
@@ -77,10 +77,12 @@ public static class StageCinematics
         cg.blocksRaycasts = false;
 
         // ★ 2026-10-30：帯を画面の端から中央寄りへ（端だと見逃すため）
-        // ★ 2026-10-31 実機：下の帯が下の専用エリアと重なったので、帯は1本にする。BandTop から下へ開き、
+        // ★ 2026-10-31 実機：下の帯が下の専用エリアと重なったので、帯は1本にする。帯の上の辺から下へ開き、
         //   旗の下に「勝利条件」・判子と文・「残り N 波」を順に並べる
         float bandH = hasGoal ? 430f : 320f;
-        Image top = Bar(group, true, BandTop);
+        // ★ 2026-12-08 帯は自機に重ねる（プレイヤーは画面の少し下を見ているので、前の上寄り 0.76 は高すぎた）。帯の真ん中が自機の高さ
+        float bandTop = BandTopFor(root, bandH);
+        Image top = Bar(group, true, bandTop);
 
         // 旗：上の黒い帯の中に吊るす（2026-10-23：真ん中に出すとボスの名前などと重なるため）
         Sprite bannerSprite = UIArt.Get("HUD/wave_banner");
@@ -90,7 +92,7 @@ public static class StageCinematics
         bool plateBanner = bannerSprite == null;
         if (plateBanner) { banner.preserveAspect = false; Pix.Apply(banner, Pix.Shape.Frame, UITheme.Panel); }
         RectTransform br = banner.rectTransform;
-        br.anchorMin = br.anchorMax = new Vector2(0.5f, BandTop);
+        br.anchorMin = br.anchorMax = new Vector2(0.5f, bandTop);
         br.pivot = new Vector2(0.5f, 1f);   // 上の棒を支点に揺れる
         br.sizeDelta = new Vector2(600f, 600f * 52f / 145f);
         TextMeshProUGUI big = Text(br, title, 76f, Vector2.zero, plateBanner && tint != Color.white ? tint : UITheme.LightText);
@@ -100,7 +102,7 @@ public static class StageCinematics
         TextMeshProUGUI small = UITheme.NewText(group, sub, 40f, UITheme.Text, TextAlignmentOptions.Center, "Sub");
         small.outlineWidth = 0.2f; small.outlineColor = InkEdge;
         RectTransform smr = small.rectTransform;
-        smr.anchorMin = new Vector2(0f, BandTop); smr.anchorMax = new Vector2(1f, BandTop);
+        smr.anchorMin = new Vector2(0f, bandTop); smr.anchorMax = new Vector2(1f, bandTop);
         smr.pivot = new Vector2(0.5f, 1f);
         smr.anchoredPosition = new Vector2(0f, -236f);
         smr.sizeDelta = new Vector2(0f, 70f);
@@ -123,13 +125,13 @@ public static class StageCinematics
             head = UITheme.NewText(group, "― 勝利条件 ―", 30f, UITheme.Gold, TextAlignmentOptions.Center, "GoalHead");
             head.characterSpacing = 18f;
             RectTransform hr = head.rectTransform;
-            hr.anchorMin = new Vector2(0f, BandTop); hr.anchorMax = new Vector2(1f, BandTop);
+            hr.anchorMin = new Vector2(0f, bandTop); hr.anchorMax = new Vector2(1f, bandTop);
             hr.pivot = new Vector2(0.5f, 1f);
             hr.anchoredPosition = new Vector2(0f, -226f);
             hr.sizeDelta = new Vector2(0f, 40f);
 
             goalRow = UITheme.NewRect("GoalRow", group);
-            goalRow.anchorMin = goalRow.anchorMax = new Vector2(0.5f, BandTop);
+            goalRow.anchorMin = goalRow.anchorMax = new Vector2(0.5f, bandTop);
             goalRow.pivot = new Vector2(0.5f, 0.5f);
             goalRow.anchoredPosition = new Vector2(0f, -310f);
             goalRow.sizeDelta = new Vector2(980f, 90f);
@@ -255,6 +257,7 @@ public static class StageCinematics
         introduced.Add(key);
         // ★ 2026-12-08 芝居のあるボスは、出た瞬間から止める（波の旗が出ている間に、号令などのスキルや攻撃をしていた）
         if (e.profile.entranceAct != BossEntranceActKind.None) SlowMotion.Request(chainFreeze, 0.05f);
+        bossQueued++;
         runner.StartCoroutine(BossWithCamera(root, e));
     }
 
@@ -262,7 +265,8 @@ public static class StageCinematics
     //   枠は最初のボスで開き、最後のボスの後に閉じる。ボスごとに替わるのは魔法陣・判子・名前・説明だけ（名前が消えると同時に次の名前が出る）
     //   判子「脅威A」は名前の右上。判子の瞬間に白い閃光・波紋・強めの揺れ。合計の長さは、二つ名を読む時間と消える 0.6 秒の分だけ前より長い（2026-11-18）
     static bool bossBusy;
-    public static bool BossBusy => bossBusy || bossWaiting > 0;   // ★ 2026-11-15 ボスの登場の演出の最中（0章③の案内は、終わってから始める）
+    public static bool BossBusy => bossBusy || bossWaiting > 0 || bossQueued > 0;   // ★ 2026-11-15 ボスの登場の演出の最中（0章③の案内は、終わってから始める）
+    static int bossQueued;               // ★ 2026-12-08 出たが、まだ波の旗を待っているボス（この間もボスの HP の板は出さない）
     static int bossWaiting;              // 順番を待っているボスの数
     static bool inChain;                 // カメラがまだ元に戻っていない（続けて見せている途中）
     static Vector3 chainHome;
@@ -286,6 +290,7 @@ public static class StageCinematics
     {
         yield return null;   // 出てきた位置が決まるのを待つ
         while (waveBusy) yield return null;
+        bossQueued = Mathf.Max(0, bossQueued - 1);
         bossWaiting++;
         while (bossBusy) yield return null;
         bossWaiting--;
@@ -303,6 +308,7 @@ public static class StageCinematics
     static IEnumerator BossWithCameraBody(RectTransform root, EnemyController e)
     {
         Camera cam = Camera.main;
+        bool chained = inChain;   // ★ 2026-12-08 続けて出る 2 体目から：寄りも芝居も名前も短め（1 体目と同じ長さだと長すぎた）
         if (!inChain)
         {
             chainHome = cam != null ? cam.transform.position : Vector3.zero;
@@ -328,14 +334,14 @@ public static class StageCinematics
             t += Time.unscaledDeltaTime;
             Vector3 boss = e != null ? e.transform.position : home;
             Vector3 to = new Vector3(boss.x, boss.y - need * 0.4f, home.z);   // 画面の中心は、ボスより 0.2×画面の高さ だけ下
-            float k = Ease(Mathf.Clamp01(t / 0.45f));
+            float k = Ease(Mathf.Clamp01(t / (chained ? 0.3f : 0.45f)));
             cam.transform.position = Vector3.Lerp(start, to, k);
             CameraAutoZoom.CinematicSize = Mathf.Lerp(startSize, need, k);
             if (frame != null && frame.open < 1f) frame.Set(Mathf.Clamp01(t / 0.3f));
             if (!started && k >= 1f)
             {
                 started = true;
-                runner.StartCoroutine(ActThenName(root, e, () => done = true));
+                runner.StartCoroutine(ActThenName(root, e, chained, () => done = true));
             }
             yield return null;
         }
@@ -343,16 +349,16 @@ public static class StageCinematics
 
     // ★ 2026-12-08 ボスごとの登場の芝居（BossEntranceAct）があれば先に始め、芝居の「決め」の瞬間に判子が押されるよう、名前の演出を遅らせて始める。
     //   芝居の間は時間をほぼ止める（ボス以外は動かない）。芝居が無いボスは今まで通りすぐ名前の演出
-    static IEnumerator ActThenName(RectTransform root, EnemyController e, System.Action onDone)
+    static IEnumerator ActThenName(RectTransform root, EnemyController e, bool quick, System.Action onDone)
     {
-        BossEntranceAct act = BossEntranceAct.Begin(e);
+        BossEntranceAct act = BossEntranceAct.Begin(e, quick ? 1.5f : 1f);
         if (act != null)
         {
             float wait = Mathf.Max(0f, act.Climax - BossEntranceAct.StampLead);
             for (float w = 0f; w < wait && act != null; w += Time.unscaledDeltaTime) yield return null;
         }
         if (e == null || e.profile == null) { onDone?.Invoke(); yield break; }
-        yield return BossRoutine(root, e.profile, e.profile.enemyClass, onDone);
+        yield return BossRoutine(root, e.profile, e.profile.enemyClass, onDone, quick);
     }
 
     // ゆっくり元へ（帯と暗幕も一緒に閉じる）
@@ -396,7 +402,7 @@ public static class StageCinematics
         return f;
     }
 
-    static IEnumerator BossRoutine(RectTransform root, EnemyProfile profile, EnemyClass c, System.Action onDone)
+    static IEnumerator BossRoutine(RectTransform root, EnemyProfile profile, EnemyClass c, System.Action onDone, bool quick = false)
     {
         bool major = c != EnemyClass.B;
         // ★ 2026-11-09：名前が出る時の音（ボスの登場の音は、Wave の旗が降りてくる時に鳴らす）。
@@ -481,8 +487,9 @@ public static class StageCinematics
         float nameDone = 0.35f + name.Length * 0.07f;
         float subIn = Mathf.Max(0.7f, nameDone + 0.05f);
         float readTime = Mathf.Clamp(0.9f + 0.09f * subLine.Length, 1.2f, 2f);
+        if (quick) { dur *= 0.7f; readTime *= 0.6f; }   // 続けて出る 2 体目から
         float outStart = Mathf.Max(dur - 0.35f, subIn + 0.3f + readTime);
-        const float outDur = 0.6f;
+        float outDur = quick ? 0.4f : 0.6f;
         float total = outStart + outDur;
         CanvasGroup stampCg = stamp.gameObject.AddComponent<CanvasGroup>();
         Color[] circleBase = new Color[circle.Count];
@@ -549,7 +556,17 @@ public static class StageCinematics
 
     // ─── 部品 ───
     // Waveの帯の上の辺（画面の高さの割合）。2026-10-31 下の帯はやめた（下の専用エリアと重なるため）
-    const float BandTop = 0.76f;
+    //   ★ 2026-12-08 自機の高さに合わせる（帯の真ん中に自機）。自機が見つからない時は CameraAutoZoom の自機の高さ（0.40）
+    static float BandTopFor(RectTransform root, float bandH)
+    {
+        float playerY = 0.40f;
+        Camera cam = Camera.main;
+        PlayerController pc = PlayerController.Current;
+        if (cam != null && pc != null) playerY = cam.WorldToViewportPoint(pc.transform.position).y;
+        else if (cam != null && cam.GetComponent<CameraAutoZoom>() is CameraAutoZoom z) playerY = z.playerScreenY;
+        float h = Mathf.Max(1f, root.rect.height);
+        return Mathf.Clamp(playerY + bandH * 0.5f / h, 0.4f, 0.8f);
+    }
     // 字の縁（暗い紺）と、名前の下の線の太さ
     static readonly Color32 InkEdge = new Color32(8, 11, 22, 255);
     const float InkH = 8f;

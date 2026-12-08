@@ -31,16 +31,18 @@ public class BossEntranceAct : MonoBehaviour
     Vector3 lastPos; float lastAngle;
     float nextGhost;
 
-    public float Climax => climax;
-    public float Length => length;
+    float speed = 1f, prevT;         // ★ 2026-12-08 続けて出る 2 体目からは速め（speed 倍）
+    public float Climax => climax / speed;   // 実際の秒
+    public float Length => length / speed;
 
     // 芝居が無い敵は null（今まで通りの演出）
-    public static BossEntranceAct Begin(EnemyController e)
+    public static BossEntranceAct Begin(EnemyController e, float speed = 1f)
     {
         if (e == null || e.profile == null || e.profile.entranceAct == BossEntranceActKind.None) return null;
         EnemyPartsVisual p = e.GetComponent<EnemyPartsVisual>();
         if (p == null || !p.enabled) return null;
         BossEntranceAct a = e.gameObject.AddComponent<BossEntranceAct>();
+        a.speed = Mathf.Max(0.1f, speed);
         a.Setup(p, e.profile.entranceAct);
         return a;
     }
@@ -78,7 +80,8 @@ public class BossEntranceAct : MonoBehaviour
     void Update()
     {
         if (parts == null) { Destroy(this); return; }
-        float dt = Time.unscaledDeltaTime;
+        float dt = Time.unscaledDeltaTime * speed;
+        prevT = t;
         t += dt;
         switch (kind)
         {
@@ -169,7 +172,7 @@ public class BossEntranceAct : MonoBehaviour
         }
     }
 
-    bool Cross(float at) => t >= at && t - Time.unscaledDeltaTime < at;
+    bool Cross(float at) => t >= at && prevT < at;
 
     static readonly Color Gold = new Color(1f, 0.86f, 0.42f, 1f);
     static readonly Color Warm = new Color(1f, 0.92f, 0.62f, 1f);

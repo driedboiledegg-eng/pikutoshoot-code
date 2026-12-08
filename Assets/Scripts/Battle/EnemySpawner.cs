@@ -114,9 +114,51 @@ public class EnemySpawner : MonoBehaviour
 
         // ★ 2026-11-01 登場の演出があるボスは、出る場所を決めておく（斜めから来るか上から来るかで難しさが変わるため）
         //   この Wave に1体なら画面の上の真ん中、2体なら左上と右上
-        int bossTotal = 0, bossIndex = 0;
-        bool pairOut = false;
+        int bossTotal = 0;
         foreach (GameObject prefab in spawnList) if (HasEntrance(prefab)) bossTotal++;
+
+        // ★ 2026-12-08 登場の演出があるボスは、Wave の始めに全員まとめて出す。
+        //   芝居のあるボスは出た瞬間から時間を止めるので、間隔を空けて出すと 2 体目が出るまで止まったまま待ち、
+        //   カメラが一度戻ってからもう一度寄っていた（村長と聖職者）。まとめて出せば、登場を続けて見せられる
+        if (bossTotal > 0)
+        {
+            List<GameObject> bosses = spawnList.FindAll(HasEntrance);
+            List<GameObject> pair = bosses.FindAll(p => BossMoves.SpawnsSideBySide(p));
+            bosses.RemoveAll(p => BossMoves.SpawnsSideBySide(p));
+            // 2 人組のボス（樹の巫女と守り人）：横並びで
+            for (int k = 0; k < pair.Count; k++)
+            {
+                Instantiate(pair[k], BossPosition(k, pair.Count, 1.8f), Quaternion.identity);
+                onEnemySpawned?.Invoke();
+            }
+            GameObject caller = null;
+            Vector3 callerAt = Vector3.zero;
+            for (int k = 0; k < bosses.Count; k++)
+            {
+                Vector3 at = BossPosition(k, bosses.Count);
+                GameObject go = Instantiate(bosses[k], at, Quaternion.identity);
+                onEnemySpawned?.Invoke();
+                EnemyController ec = go.GetComponent<EnemyController>();
+                if (caller == null && ec != null && ec.profile != null && ec.profile.entranceAct == BossEntranceActKind.BeastCall) { caller = go; callerAt = at; }
+            }
+            foreach (List<GameObject> g in groups) g.RemoveAll(HasEntrance);
+            groups.RemoveAll(g => g.Count == 0);
+            // ★ 獣を呼ぶボス（獣使い）：同じ Wave の取り巻きを、ボスの周りに一緒に出す（芝居で呼び集める獣が最初からいるように）
+            if (caller != null)
+            {
+                Vector3[] around = { new Vector3(-1.3f, 0.4f, 0f), new Vector3(1.3f, 0.4f, 0f), new Vector3(-0.8f, 1.0f, 0f), new Vector3(0.8f, 1.0f, 0f), new Vector3(0f, 1.4f, 0f) };
+                int n = 0;
+                foreach (List<GameObject> g in groups)
+                    foreach (GameObject prefab in g)
+                    {
+                        Instantiate(prefab, callerAt + around[n % around.Length] + Vector3.up * (n / around.Length) * 0.6f, Quaternion.identity);
+                        onEnemySpawned?.Invoke();
+                        n++;
+                    }
+                groups.Clear();
+            }
+            if (groups.Count == 0 && squads.Count == 0) yield break;
+        }
 
         // ★ 2026-10-30：壊す Wave は、置物の周りに護衛を最初から並べておく
         //   （上から出てくるのを待つ間に、置物を壊し切ってしまったため）。並べた分は一覧の先頭から使う
@@ -167,21 +209,7 @@ public class EnemySpawner : MonoBehaviour
                     float until = Time.time + 15f;
                     while (AliveRanged() >= RangedCap && Time.time < until) yield return null;
                 }
-                if (HasEntrance(group[i]) && BossMoves.SpawnsSideBySide(group[i]))
-                {
-                    // ★ 2026-11-15 2 人組のボス（樹の巫女と守り人）：最初の 1 体の番で、全員を同時に横並びで出す
-                    if (pairOut) continue;
-                    pairOut = true;
-                    List<GameObject> pair = spawnList.FindAll(p => HasEntrance(p) && BossMoves.SpawnsSideBySide(p));
-                    for (int k = 0; k < pair.Count; k++)
-                    {
-                        Instantiate(pair[k], BossPosition(k, pair.Count, 1.8f), Quaternion.identity);
-                        onEnemySpawned?.Invoke();
-                    }
-                    continue;
-                }
-                if (HasEntrance(group[i])) Instantiate(group[i], BossPosition(bossIndex++ % Mathf.Max(1, bossTotal), bossTotal), Quaternion.identity);
-                else SpawnEnemy(group[i], i, group.Count);
+                SpawnEnemy(group[i], i, group.Count);
                 onEnemySpawned?.Invoke();
                 // ★ 2026-10-28 2章から：まとめて出す敵も、少しずつずらして出す
                 //   ★ 2026-11-13 1章も（0章以外）：同時に3体が重なって出ていたので、0.3〜0.6秒ずつずらす

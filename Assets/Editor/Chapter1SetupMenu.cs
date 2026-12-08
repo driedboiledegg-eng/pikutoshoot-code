@@ -66,8 +66,16 @@ public static class Chapter1SetupMenu
         // ─── 中ボス・ボス ───
         GameObject gatekeeper = Enemy("村の門番", "village_gatekeeper", "Profile_VillageGatekeeper", 220f, 0.5f, 12f, 40,
             EnemyMovementType.Straight, eGateSpear, obj => Big(obj, 0.35f));
-        GameObject chief = Enemy("村長", "village_chief", "Profile_VillageChief", 200f, 0.55f, 11f, 40,
-            EnemyMovementType.Straight, eWoodSword, obj => Big(obj, 0.33f));
+        // ★ 2026-12-08 村長は間合いを取り、4 秒ごとに踏み込んで重い一撃（振る間 ×1.8・一撃 ×1.7。剣はほかの敵と共用なので、村長の分だけ）
+        GameObject chief = Enemy("村長", "village_chief", "Profile_VillageChief", 300f, 0.55f, 20f, 40,
+            EnemyMovementType.KeepDistance, eWoodSword, obj =>
+            {
+                Big(obj, 0.33f);
+                EnemyController ec = obj.GetComponent<EnemyController>();
+                if (ec != null) { ec.keepDistanceRange = 2.8f; ec.meleeRushInterval = 4f; ec.meleeRushDuration = 2.2f; }
+                EnemyMeleeWeapon mw = obj.GetComponentInChildren<EnemyMeleeWeapon>();
+                if (mw != null) { mw.cooldownScale = 1.8f; mw.damageScale = 1.7f; }
+            });
         GameObject beastmaster = Enemy("魔族の動物使い", "beastmaster", "Profile_Beastmaster", 400f, 0.4f, 14f, 100,
             EnemyMovementType.KeepDistance, null, obj =>
             {

@@ -22,6 +22,12 @@ public class EnemyMeleeWeapon : MonoBehaviour
     [Tooltip("敵本体からの武器のオフセット位置")]
     public Vector2 weaponOffset = new Vector2(0.5f, 0f);
 
+    // ★ 2026-12-08 この敵だけの重さ（同じ武器を持つほかの敵は変えない）。村長：振る間を長く・一撃を重く
+    [Tooltip("攻撃の間隔の倍率（1＝武器のまま）")]
+    public float cooldownScale = 1f;
+    [Tooltip("一撃の威力の倍率（1＝武器のまま）")]
+    public float damageScale = 1f;
+
     // 内部変数（WeaponDataから読み込んだ値）
     private float attackPower;
     private float attackReferenceRate;
@@ -106,9 +112,9 @@ public class EnemyMeleeWeapon : MonoBehaviour
         }
 
         attackCooldown =
-            weaponData.firingDuration +
+            (weaponData.firingDuration +
             weaponData.postFireDuration +
-            weaponData.chargingDuration;
+            weaponData.chargingDuration) * Mathf.Max(0.1f, cooldownScale);
 
         slashEffectPrefab = weaponData.slashEffectPrefab;
         slashRadius = weaponData.slashRadius > 0
@@ -353,7 +359,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
     {
         EnemyController ec = GetComponentInParent<EnemyController>();
         float bp = ec != null ? ec.BasePower : 0f;   // スキルの強化込み
-        lastStrikeDamage = (attackPower * SkillStatus.Power(this) + bp * OwnerPowerShare) * attackReferenceRate * strikeScale;
+        lastStrikeDamage = (attackPower * SkillStatus.Power(this) + bp * OwnerPowerShare) * attackReferenceRate * strikeScale * damageScale;
         // ★ 2026-11-02 8章：体で撃つ・返す拳
         if (weaponData != null && ec != null)
         {

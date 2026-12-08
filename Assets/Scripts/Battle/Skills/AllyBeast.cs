@@ -22,6 +22,12 @@ public class AllyBeast : MonoBehaviour
     public bool Alive => !dead && this != null;
     public Kind kind;
     public bool isLord;
+    // ★ 2026-12-08 獣使いの笛（プレイヤー）：強すぎたので
+    //   leash：呼んだ人からこの距離より離れない（0＝制限なし）。遠い敵は追わず、そばへ戻る
+    //   drainPerSecond：HP が毎秒この割合ずつ減る（0＝減らない）。頭の上に小さな HP の棒を出す
+    [System.NonSerialized] public float leash;
+    [System.NonSerialized] public float drainPerSecond;
+    SpriteRenderer hpBack, hpFill;
 
     public static AllyBeast Nearest(Vector3 pos, float radius = AggroRadius)
     {
@@ -140,6 +146,7 @@ public class AllyBeast : MonoBehaviour
         foreach (SpriteRenderer sr in bodies) if (sr != null) { sr.maskInteraction = SpriteMaskInteraction.None; sr.color = Color.white; }
         Destroy(m);
         BuildOutline();
+        if (drainPerSecond > 0f) BuildHpBar();
         headMark = SkillFx.Make("AllyMark", MagicCircleTextures.Get(MagicCircleTextures.Style.Beast, MagicCircleTextures.Layer.Core), transform.position, 0.3f, SkillFx.A(glow, 0.9f), "Effect", 12, transform);
         // 名乗り（0.2 秒）：狼は小さく吠え、猪は地面をかき、鴉は羽を広げる
         Vector3 target = owner != null && owner.IsAlive ? owner.Position + Vector3.up * 3f : transform.position + Vector3.up;
@@ -184,6 +191,32 @@ public class AllyBeast : MonoBehaviour
             }
         }
     }
+    // 頭の上の小さな HP の棒（減っていくのが見えるように）
+    void BuildHpBar()
+    {
+        float y = isLord ? 1.0f : 0.68f;
+        hpBack = SkillFx.Make("AllyHpBack", SkillFx.Square, transform.position, 1f, new Color(0.05f, 0.07f, 0.05f, 0.85f), "Effect", 12, transform);
+        hpBack.transform.localPosition = new Vector3(0f, y, 0f);
+        hpBack.transform.localScale = new Vector3(0.62f, 0.09f, 1f);
+        hpFill = SkillFx.Make("AllyHpFill", SkillFx.Square, transform.position, 1f, SkillFx.A(glow, 1f), "Effect", 13, transform);
+        hpFill.transform.localPosition = new Vector3(0f, y, 0f);
+        hpFill.transform.localScale = new Vector3(0.56f, 0.05f, 1f);
+    }
+
+    void UpdateHpBar()
+    {
+        if (hpFill == null) return;
+        float k = Mathf.Clamp01(hp / Mathf.Max(1f, maxHp));
+        float w = 0.56f * k;
+        hpFill.transform.localScale = new Vector3(w, 0.05f, 1f);
+        hpFill.transform.localPosition = new Vector3(-0.28f + w * 0.5f, hpBack.transform.localPosition.y, 0f);
+        hpFill.color = k > 0.3f ? SkillFx.A(glow, 1f) : new Color(1f, 0.55f, 0.3f, 1f);
+    }
+
+    // 呼んだ人から leash より離れない
+    Vector3 OwnerPos => owner != null && owner.IsAlive ? owner.Position : transform.position;
+    bool OutOfLeash(Vector3 p) => leash > 0f && owner != null && owner.IsAlive && Vector2.Distance(p, owner.Position) > leash;
+
     static Material WhiteMaterial()
     {
         if (whiteMaterial == null)
@@ -198,6 +231,12 @@ public class AllyBeast : MonoBehaviour
     {
         age += Time.deltaTime;
         if (age >= life) { Vanish(); return; }
+        if (ready && drainPerSecond > 0f && !dead)
+        {
+            hp -= maxHp * drainPerSecond * Time.deltaTime;
+            if (hp <= 0f) { Vanish(); return; }
+        }
+        UpdateHpBar();
         if (headMark != null)
         {
             headMark.transform.position = transform.position + new Vector3(0f, (isLord ? 1.25f : 0.85f) + 0.04f * Mathf.Sin(age * 4f), 0f);
@@ -228,6 +267,7 @@ public class AllyBeast : MonoBehaviour
         while (true)
         {
             Transform target = owner != null ? SkillTargeting.NearestOpponent(owner, transform.position, 7f) : null;
+            if (target != null && OutOfLeash(target.position)) target = leash > 0f ? SkillTargeting.NearestOpponent(owner, OwnerPos, leash + 0.8f) : null;   // 遠い敵は追わない
             if (target == null) { Follow(); yield return null; continue; }
             Vector3 to = target.position - transform.position;
             float reach = kind == Kind.Boar ? 1.6f : 0.9f;
@@ -311,12 +351,13 @@ public class AllyBeast : MonoBehaviour
 
     void Follow()
     {
-        Vector3 center = owner != null && owner.IsAlive ? owner.Position : transform.position;
+        Vector3 center = OwnerPos;
         wanderTimer -= Time.deltaTime;
         if (wanderTimer <= 0f)
         {
             wanderTimer = Random.Range(0.8f, 1.6f);
-            wander = (Vector3)(Random.insideUnitCircle * 1.6f) + Vector3.up * 0.6f;
+            float r = leash > 0f ? Mathf.Min(1.6f, leash * 0.5f) : 1.6f;
+            wander = (Vector3)(Random.insideUnitCircle * r) + Vector3.up * 0.6f;
         }
         Vector3 to = center + wander - transform.position;
         if (to.magnitude > 0.2f) Move(to.normalized * speed * Mathf.Clamp01(to.magnitude / 1.5f));
@@ -324,7 +365,15 @@ public class AllyBeast : MonoBehaviour
 
     void Move(Vector3 v)
     {
-        transform.position += v * Time.deltaTime;
+        Vector3 p = transform.position + v * Time.deltaTime;
+        if (OutOfLeash(p))
+        {
+            // 綱の端：呼んだ人の方へ引き戻す（ぱっと戻さず、少しずつ）
+            Vector3 o = owner.Position;
+            Vector3 edge = o + (p - o).normalized * leash;
+            p = Vector3.MoveTowards(p, edge, Mathf.Max(speed, 2f) * 2f * Time.deltaTime);
+        }
+        transform.position = p;
         EnemyVisualClone.Face(visual, v.x);
     }
 

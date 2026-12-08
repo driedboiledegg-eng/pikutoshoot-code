@@ -97,7 +97,8 @@ public static class Chapter1SkillsMenu
         new Def { type = SkillType.BoarCharge, file = "BoarCharge", name = "幻猪の突進", component = typeof(BoarChargeSkill),
             description = "狙った方向へ幻の猪を走らせる。通った敵にダメージ＋すくませる（一直線に止める）",   // 2026-11-14 はじき飛ばしをやめた
             // ★ 2026-11-14 「弱いけど軽い」：コスト 6→5・MP 15→12。Lv の値は Up() を使わず直接（Lv5 は「2回までためられる」＝MaxStocks 2）
-            rarity = 0, cost = 5, cooldown = new float[] { 6, 5.5f, 5.5f, 5, 5 }, mp = new[] { 12, 11, 10, 9, 8 },   // 2026-11-14 MP はレベルで下がる
+            // ★ 2026-12-08 強すぎた：CT 6→9・MP 12→18（Lv5 で CT 8・MP 14）
+            rarity = 0, cost = 5, cooldown = new float[] { 9, 8.5f, 8.5f, 8, 8 }, mp = new[] { 18, 17, 16, 15, 14 },   // 2026-11-14 MP はレベルで下がる
             baseDamage = new float[] { 20, 24, 28, 32, 36 }, attackRef = new float[] { 0.8f, 0.9f, 1f, 1.1f, 1.2f }, range = Up(1, 1.25f),
             enemy = "猪", enemyCooldown = 6, rate = 0.9f, firstUse = 2 },
 
@@ -117,11 +118,11 @@ public static class Chapter1SkillsMenu
         // ─── 魔物使い（ボス）：5つとも奪える（1回倒して奪えるのは1つ。まだ持っていない物が優先）───
         // ★ 2026-11-01 獣の呼び声・獣語り・身代わりの群れを1つにまとめた（魔物使いのスキルが多すぎた）
         new Def { type = SkillType.BeastLord, file = "BeastLord", name = "獣使いの笛", component = typeof(BeastLordSkill),
-            description = "笛で獣の群れ（狼・猪・鴉）を呼んで一緒に戦う。Lv3 から画面の中の敵の動物も少しの間味方に。Lv5 は群れの長が加わる",
+            description = "笛で獣を 2 体（狼・猪）呼んで一緒に戦う。獣はそばを離れず、少しずつ弱る。Lv3 から画面の中の敵の動物も少しの間味方に。Lv5 は 1 体が群れの長になる",   // 2026-12-08
             // ★ 2026-11-14 作り直し（§4-8 型A）：身代わりはプレイヤーには無い。獣の 1 回の攻撃＝狼の HP の 2〜2.6 割。呼ぶ数・残る時間は BeastLordSkill の表
             rarity = 3, cost = 16, cooldown = new float[] { 24, 24, 24, 23, 23 }, mp = new[] { 45, 42, 42, 39, 39 },
             baseDamage = new float[] { 9.5f, 11, 11, 12.5f, 12.5f }, attackRef = new float[] { 0.35f, 0.4f, 0.4f, 0.44f, 0.44f },
-            enemy = Beastmaster, enemyCooldown = 12, rate = 1, firstUse = 2, steal = 0.15f },
+            enemy = Beastmaster, enemyCooldown = 20, rate = 1, firstUse = 2, steal = 0.15f },   // ★ 2026-12-08 獣使いの笛 12→20 秒（取り巻き・増援を戻したかわり）
 
         new Def { type = SkillType.FeatherHide, file = "FeatherHide", name = "羽隠れ", component = typeof(FeatherHideSkill),
             description = "羽に紛れて姿を隠す。どんな攻撃も当たらないが、自分の武器も攻撃しない。Lv3 から現れる時に羽返しで周りを切る",
