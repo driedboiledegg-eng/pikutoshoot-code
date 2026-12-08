@@ -86,6 +86,7 @@ public class EnemyVisualController : MonoBehaviour
         public bool busy;              // 攻撃の動きの最中（浮かぶ・向く処理を止める）
         public TrailRenderer trail;
         public float draw;             // 弓を引き絞っている量（0〜1。部品に分けた敵が弦を引く手に使う）
+        public int shots;              // ★ 2026-12-08 撃った回数（手引書の左右交互）
     }
     readonly List<HeldWeapon> heldWeapons = new List<HeldWeapon>();
     ParticleSystem footMist;
@@ -324,13 +325,15 @@ public class EnemyVisualController : MonoBehaviour
                 body.center.y + body.extents.y * settings.heldWeaponHeight,
                 transform.position.z);
 
-            heldWeapons.Add(new HeldWeapon
+            HeldWeapon hw = new HeldWeapon
             {
                 renderer = sr,
                 data = data,
                 baseLocalPosition = transform.InverseTransformPoint(world),
                 phase = Random.value * Mathf.PI * 2f
-            });
+            };
+            heldWeapons.Add(hw);
+            if (data.bowString) BowString.Attach(sr, () => hw.draw);   // ★ 2026-12-08 弦をコードで描く
         }
         UpdateHeldWeapons();
 
@@ -429,18 +432,35 @@ public class EnemyVisualController : MonoBehaviour
         switch (held.data.rangedMotion)
         {
             case RangedMotion.Draw:
+            {
                 // 弓：弦をゆっくり引き絞り、放つと弦が戻って弓が少し前へ跳ねる
-                for (float k = 0f; k < 1f; k += Time.deltaTime / windup)
+                // ★ 2026-12-08 素人の弓（浅く・速く引き、放つとぶれる）／狩人の弓（深く引いて一瞬止め、ぶれない）
+                WeaponMotionStyle st = held.data.motionStyle;
+                float drawTime = st == WeaponMotionStyle.NoviceBow ? windup * 0.6f : st == WeaponMotionStyle.HunterBow ? windup * 1.15f : windup;
+                float depth = st == WeaponMotionStyle.NoviceBow ? 0.55f : 1f;
+                for (float k = 0f; k < 1f; k += Time.deltaTime / drawTime)
                 {
                     if (t == null) yield break;
-                    held.draw = EaseOut(k);
+                    held.draw = EaseOut(k) * depth;
                     yield return null;
                 }
+                if (st == WeaponMotionStyle.HunterBow) yield return new WaitForSeconds(0.12f);   // 息を止めるように一瞬止める
                 if (t == null) yield break;
                 held.draw = 0f;
                 release(t.position);
-                yield return Kick(t, Aim() * 0.06f, 0.12f);
+                if (st == WeaponMotionStyle.NoviceBow)
+                {
+                    float a0 = t.eulerAngles.z;
+                    for (float k = 0f; k < 1f; k += Time.deltaTime / 0.3f)
+                    {
+                        if (t == null) yield break;
+                        t.rotation = Quaternion.Euler(0f, 0f, a0 + Mathf.Sin(k * 30f) * 14f * (1f - k));
+                        yield return null;
+                    }
+                }
+                else yield return Kick(t, Aim() * (st == WeaponMotionStyle.HunterBow ? 0.04f : 0.06f), 0.12f);
                 break;
+            }
 
             case RangedMotion.Throw:
             {
@@ -448,23 +468,36 @@ public class EnemyVisualController : MonoBehaviour
                 Vector2 aim = Aim();
                 Vector3 back = new Vector3(-aim.x * 0.15f, 0.28f, 0f);
                 float sign = aim.x >= 0f ? 1f : -1f;
+                // ★ 2026-12-08 武器ごとの投げ方（下手投げ・薪割り・やり投げ・銛突き・すくい投げ）
+                float r0 = 130f, r1 = -50f;
+                bool along = false;   // 狙いへ向けたまま（槍・銛）
+                Vector3 fwd = aim * 0.18f;
+                switch (held.data.motionStyle)
+                {
+                    case WeaponMotionStyle.Underhand: back = new Vector3(-aim.x * 0.1f, -0.14f, 0f); r0 = -60f; r1 = 40f; break;
+                    case WeaponMotionStyle.ChopThrow: back = new Vector3(-aim.x * 0.06f, 0.34f, 0f); r0 = 160f; r1 = -70f; break;
+                    case WeaponMotionStyle.Javelin: back = (Vector3)(-aim * 0.3f) + new Vector3(0f, 0.06f, 0f); along = true; fwd = aim * 0.3f; break;
+                    case WeaponMotionStyle.HarpoonThrust: back = (Vector3)(-aim * 0.16f) + new Vector3(0f, -0.1f, 0f); along = true; fwd = aim * 0.25f; break;
+                    case WeaponMotionStyle.ScoopThrow: back = new Vector3(-aim.x * 0.04f, -0.18f, 0f); r0 = -50f; r1 = 70f; break;
+                }
+                float alongAngle = MeleeMotionRunner.AngleAlong(held.renderer, aim, settings.heldWeaponAngleOffset);
                 for (float k = 0f; k < 1f; k += Time.deltaTime / windup)
                 {
                     if (t == null) yield break;
                     float e = EaseOut(k);
                     t.position = startPos + back * e;
-                    t.rotation = Quaternion.Euler(0f, 0f, startAngle + sign * 130f * e);
+                    t.rotation = Quaternion.Euler(0f, 0f, along ? Mathf.LerpAngle(startAngle, alongAngle, e) : startAngle + sign * r0 * e);
                     yield return null;
                 }
                 // 振り抜く（速く）
                 Vector3 from = t.position;
-                Vector3 to = startPos + (Vector3)(aim * 0.18f);
+                Vector3 to = startPos + fwd;
                 bool thrown = false;
                 for (float k = 0f; k < 1f; k += Time.deltaTime / 0.09f)
                 {
                     if (t == null) yield break;
                     t.position = Vector3.Lerp(from, to, k);
-                    t.rotation = Quaternion.Euler(0f, 0f, startAngle + sign * Mathf.Lerp(130f, -50f, k));
+                    t.rotation = Quaternion.Euler(0f, 0f, along ? alongAngle : startAngle + sign * Mathf.Lerp(r0, r1, k));
                     if (!thrown && k >= 0.5f) { thrown = true; release(t.position); held.renderer.enabled = false; }
                     yield return null;
                 }
@@ -508,16 +541,50 @@ public class EnemyVisualController : MonoBehaviour
                 }
                 if (t == null) yield break;
                 release(t.position);
+                // ★ 2026-12-08 手引書：撃つたびに左右交互に本を振る
+                float alt = held.data.motionStyle == WeaponMotionStyle.PageCast ? ((held.shots++ % 2 == 0) ? 1f : -1f) : 0f;
+                Vector2 perpA = new Vector2(-Aim().y, Aim().x);
+                Vector3 castPos = t.position;
                 for (float k = 0f; k < 1f; k += Time.deltaTime / 0.18f)
                 {
                     if (t == null) yield break;
                     t.localScale = holdScale * (1f + 0.35f * Mathf.Sin(k * Mathf.PI));
+                    if (alt != 0f)
+                    {
+                        t.position = castPos + (Vector3)(perpA * 0.12f * alt * Mathf.Sin(k * Mathf.PI));
+                        t.rotation = Quaternion.Euler(0f, 0f, startAngle + alt * 14f * Mathf.Sin(k * Mathf.PI));
+                    }
                     yield return null;
                 }
-                if (t != null) t.localScale = holdScale;
+                if (t != null) { t.localScale = holdScale; if (alt != 0f) t.rotation = Quaternion.Euler(0f, 0f, startAngle); }
                 break;
 
             default: // Recoil：静かに構え、撃った瞬間に後ろへ跳ねる
+                if (held.data.motionStyle == WeaponMotionStyle.CatapultSpring)
+                {
+                    // ★ 2026-12-08 投石器：据えて後ろへ傾けて縮め（引き絞る）、ばねで跳ね上げて撃つ
+                    float sgn = Aim().x >= 0f ? 1f : -1f;
+                    for (float k = 0f; k < 1f; k += Time.deltaTime / (windup * 0.8f))
+                    {
+                        if (t == null) yield break;
+                        float e = EaseOut(k);
+                        t.rotation = Quaternion.Euler(0f, 0f, startAngle + sgn * 28f * e);
+                        t.localScale = new Vector3(holdScale.x, holdScale.y * (1f - 0.08f * e), holdScale.z);
+                        yield return null;
+                    }
+                    if (t == null) yield break;
+                    release(t.position);
+                    for (float k = 0f; k < 1f; k += Time.deltaTime / 0.18f)
+                    {
+                        if (t == null) yield break;
+                        t.rotation = Quaternion.Euler(0f, 0f, startAngle + sgn * Mathf.Lerp(28f, -30f, EaseOut(Mathf.Min(1f, k * 2f))) * (1f - Mathf.Max(0f, k - 0.5f) * 2f));
+                        t.localScale = new Vector3(holdScale.x, holdScale.y * (1f + 0.1f * Mathf.Sin(k * Mathf.PI)), holdScale.z);
+                        yield return null;
+                    }
+                    if (t != null) { t.rotation = Quaternion.Euler(0f, 0f, startAngle); t.localScale = holdScale; }
+                    yield return Kick(t, -Aim() * 0.08f, 0.12f);
+                    break;
+                }
                 yield return new WaitForSeconds(windup * 0.6f);
                 if (t == null) yield break;
                 release(t.position);
@@ -627,7 +694,7 @@ public class EnemyVisualController : MonoBehaviour
         if (held.data.twinStrike) slashes *= 2;   // ★ 2026-10-29 対の剣：相手は1人なので、2本とも同じ相手へ（2倍振る）
         int firstIndex = Random.Range(0, 2);
         EnemyPartsVisual partsV = GetComponent<EnemyPartsVisual>();
-        bool master = partsV != null && partsV.masterSword;
+        bool master = (partsV != null && partsV.masterSword) || held.data.motionStyle == WeaponMotionStyle.MasterSword;
         // 剣を握る所（胸の前・相手の側）。持ち主の手元を中心に振る
         Vector3 Pivot()
         {
@@ -642,7 +709,8 @@ public class EnemyVisualController : MonoBehaviour
         // ★ 2026-12-08 剣（振り抜き）は、持ち主の手元を中心に「ねらって斬る」動き（EnemySwordMotion）。前は相手の手前の一点を中心に弧を描き、仰いでいるように見えた
         if (!defend && held.data.meleeMotion == MeleeMotion.Swing)
         {
-            EnemySwordMotion.Style style = EnemySwordMotion.Style.Kesa;
+            EnemySwordMotion.Style style = held.data.motionStyle == WeaponMotionStyle.SickleReap ? EnemySwordMotion.Style.Reap
+                : held.data.motionStyle == WeaponMotionStyle.ChildSwing ? EnemySwordMotion.Style.Child : EnemySwordMotion.Style.Kesa;
             float side = (firstIndex + s) % 2 == 0 ? 1f : -1f;
             if (master)
             {
@@ -677,6 +745,7 @@ public class EnemyVisualController : MonoBehaviour
             origin = () => transform.position,
             renderer = held.renderer,
             bladeOnLeft = held.data.bladeOnLeft,
+            style = held.data.motionStyle,   // ★ 2026-12-08 武器ごとの個性
         };
         yield return MeleeMotionRunner.Run(c);
         }

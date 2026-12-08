@@ -864,6 +864,7 @@ public class MeleeWeapon : WeaponBase
             origin = player != null ? () => player.position : (System.Func<Vector3>)null,
             renderer = GetComponent<SpriteRenderer>(),
             bladeOnLeft = weaponData.bladeOnLeft,
+            style = weaponData.motionStyle,   // ★ 2026-12-08 武器ごとの個性
         };
         yield return StartCoroutine(MeleeMotionRunner.Run(c));
     }
@@ -944,6 +945,7 @@ public class MeleeWeapon : WeaponBase
             origin = player != null ? () => player.position : (System.Func<Vector3>)null,
             renderer = t.GetComponent<SpriteRenderer>(),
             bladeOnLeft = weaponData.bladeOnLeft,
+            style = weaponData.motionStyle,   // ★ 2026-12-08 武器ごとの個性
         };
         yield return StartCoroutine(MeleeMotionRunner.Run(c));
         done();

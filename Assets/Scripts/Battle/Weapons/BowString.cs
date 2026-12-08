@@ -1,0 +1,53 @@
+using UnityEngine;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 弓の弦をコードで描く（2026-12-08。docs/WEAPON_MOTION_PLAN.md）
+//   絵は弦の無い弓（WeaponData.bowString）。弓の両端（絵の右上・右下）から、引く点を通る 2 本の線を描く。
+//   引き絞る量（pull：0〜1）で、真ん中の点が後ろ（絵の右）へ下がる。弓の絵は弦の側が右になるように描いてある前提
+//   プレイヤーの武器（WeaponBase.RangedWind）と、敵が浮かべている弓（EnemyVisualController の draw）の両方に付ける
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class BowString : MonoBehaviour
+{
+    public System.Func<float> pull;
+    SpriteRenderer sr;
+    LineRenderer line;
+    static readonly Color StringColor = new Color(0.9f, 0.84f, 0.68f, 1f);
+
+    public static BowString Attach(SpriteRenderer sr, System.Func<float> pull)
+    {
+        if (sr == null) return null;
+        GameObject o = new GameObject("BowString");
+        o.transform.SetParent(sr.transform, false);
+        BowString b = o.AddComponent<BowString>();
+        b.sr = sr; b.pull = pull;
+        b.line = o.AddComponent<LineRenderer>();
+        b.line.useWorldSpace = false;
+        b.line.positionCount = 3;
+        Shader shader = Shader.Find("Sprites/Default");
+        if (shader != null) b.line.material = new Material(shader);
+        b.line.startColor = b.line.endColor = StringColor;
+        b.line.numCapVertices = 0;
+        return b;
+    }
+
+    void LateUpdate()
+    {
+        if (sr == null || sr.sprite == null || line == null) return;
+        line.enabled = sr.enabled;
+        line.sortingLayerID = sr.sortingLayerID;
+        line.sortingOrder = sr.sortingOrder + 1;
+        Bounds b = sr.sprite.bounds;
+        float ppu = sr.sprite.pixelsPerUnit > 0f ? sr.sprite.pixelsPerUnit : 32f;
+        float px = 1f / ppu;
+        float xSign = sr.flipX ? -1f : 1f;
+        float x = (b.max.x - px * 0.5f) * xSign;
+        float p = Mathf.Clamp01(pull != null ? pull() : 0f);
+        Vector3 top = new Vector3(x, b.max.y - px, 0f);
+        Vector3 bot = new Vector3(x, b.min.y + px, 0f);
+        Vector3 mid = new Vector3(x + xSign * p * b.size.y * 0.22f, b.center.y, 0f);
+        line.SetPosition(0, top);
+        line.SetPosition(1, mid);
+        line.SetPosition(2, bot);
+        line.widthMultiplier = Mathf.Max(0.03f, px * Mathf.Abs(sr.transform.lossyScale.x));   // 細すぎると見えない
+    }
+}

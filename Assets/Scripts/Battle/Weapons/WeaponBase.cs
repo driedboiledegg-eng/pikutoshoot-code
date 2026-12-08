@@ -387,6 +387,8 @@ public abstract class WeaponBase : MonoBehaviour
         // ★ 茶色い地面の上でも見分けやすいよう、白っぽい縁取りと足元の暗いかげを付ける
         if (GetComponent<WeaponOutline>() == null)
             gameObject.AddComponent<WeaponOutline>();
+        if (weaponData != null && weaponData.bowString && GetComponentInChildren<BowString>() == null)
+            BowString.Attach(GetComponent<SpriteRenderer>(), () => RangedWind);   // ★ 2026-12-08 弦をコードで描く
 
         // ★ 長押しを離した時に当たる所を見せる（プレイヤーに1つ）
         if (holdSource == null && player != null && player.GetComponent<ReleaseRangePreview>() == null && player.CompareTag("Player"))
@@ -530,6 +532,10 @@ public abstract class WeaponBase : MonoBehaviour
 
     static float EaseOut(float t) => 1f - (1f - t) * (1f - t);
 
+    // ★ 2026-12-08 今の構えの深さ（0〜1。弓の弦を引く BowString が見る）と、撃った回数（手引書の左右交互）
+    public float RangedWind { get; private set; }
+    protected int shotCounterForPose;
+
     // 遠距離：構えている間（Firing）と、撃った直後（RangedReleaseTime）に、位置・向き・大きさを少しずらす
     void ApplyRangedPose()
     {
@@ -551,6 +557,55 @@ public abstract class WeaponBase : MonoBehaviour
         Vector2 offset = Vector2.zero;
         float angle = 0f;
         float scale = 1f;
+        RangedWind = wind;
+        float side = aim.x >= 0f ? 1f : -1f;
+        bool styled = true;
+        switch (weaponData.motionStyle)   // ★ 2026-12-08 武器ごとの個性（docs/WEAPON_MOTION_PLAN.md）
+        {
+            case WeaponMotionStyle.Underhand:   // 石：下へ引いて、下手でぽいっと
+                offset = (-aim * 0.08f + Vector2.down * 0.12f) * wind + (aim * 0.1f + Vector2.up * 0.06f) * rel2;
+                angle = side * (50f * wind - 40f * rel2);
+                break;
+            case WeaponMotionStyle.NoviceBow:   // 素人の弓：浅く引き、放つと大きくぶれる
+                offset = -aim * 0.06f * wind + aim * 0.05f * rel2;
+                angle = Mathf.Sin(since * 40f) * 14f * rel;
+                break;
+            case WeaponMotionStyle.HunterBow:   // 狩人の弓：低く構えて深く引き、ぶれずに放つ
+                offset = (-aim * 0.18f + Vector2.down * 0.05f) * wind + aim * 0.06f * rel2;
+                scale = 1f + 0.05f * wind;
+                break;
+            case WeaponMotionStyle.ChopThrow:   // 手斧：頭の上へ振りかぶり、縦に振り下ろして投げる
+                offset = (Vector2.up * 0.2f - aim * 0.06f) * wind + aim * 0.16f * rel2;
+                angle = side * (-130f * wind + 60f * rel2);
+                break;
+            case WeaponMotionStyle.Javelin:     // 槍：狙いへ向けたまま後ろへ大きく引き、一直線に突き出す
+                offset = (-aim * 0.3f + Vector2.up * 0.06f) * wind + aim * 0.28f * rel2;
+                scale = 1f + 0.04f * wind;
+                break;
+            case WeaponMotionStyle.HarpoonThrust:   // 銛：低く引き、下から前へ突き出す。放った後は綱をたぐるように少し戻る
+                offset = (-aim * 0.16f + Vector2.down * 0.1f) * wind + aim * 0.22f * rel2 - aim * 0.08f * Mathf.Sin(rel * Mathf.PI);
+                angle = side * 8f * wind;
+                break;
+            case WeaponMotionStyle.CatapultSpring:   // 投石器：ぐっと後ろへ傾けて縮め、ばねで跳ね上げる
+                offset = -aim * 0.08f * wind + Random.insideUnitCircle * 0.006f * wind - aim * 0.12f * rel2;
+                angle = side * (28f * wind - 35f * rel2);
+                scale = 1f - 0.06f * wind + 0.1f * rel2;
+                break;
+            case WeaponMotionStyle.ScoopThrow:   // 熊手：低くすくって、上へ跳ね上げて投げる
+                offset = (Vector2.down * 0.16f - aim * 0.04f) * wind + (Vector2.up * 0.14f + aim * 0.08f) * rel2;
+                angle = side * (-40f * wind + 55f * rel2);
+                break;
+            case WeaponMotionStyle.PageCast:   // 手引書：ページがめくれて震え、撃つたびに左右交互に振る
+            {
+                float alt = (shotCounterForPose % 2 == 0) ? 1f : -1f;
+                offset = Vector2.up * 0.08f * wind + perp * 0.12f * alt * rel2;
+                angle = Mathf.Sin(Time.time * 60f) * 4f * wind + alt * 14f * rel2;
+                scale = 1f + 0.08f * wind + 0.12f * rel2;
+                break;
+            }
+            default: styled = false; break;
+        }
+        if (!styled)
         switch (weaponData.rangedMotion)
         {
             case RangedMotion.Draw:     // 引き絞る → 放つと前へ跳ねる
@@ -955,7 +1010,7 @@ public abstract class WeaponBase : MonoBehaviour
 
         // ★ 発射の瞬間、縮んだ状態から一気に弾けるように拡大させる（新しい動きの武器では使わない）
         PlayFireRelease();
-        lastReleaseTime = Time.time;
+        lastReleaseTime = Time.time; shotCounterForPose++;   // ★ 2026-12-08 手引書の左右交互
 
         // ★ 攻撃の勢いで公転が一瞬加速する
         if (attackOrbitKick > 0f)

@@ -30,6 +30,27 @@ public enum MeleeMotion
     Sweep    // ★ 2026-10-29 薙ぎ払い：大きく後ろへ引き、広い弧で横一文字に薙ぐ。大剣（大樹薙ぎの大剣）
 }
 
+// ★ 2026-12-08 武器ごとの振り方・撃ち方の個性（docs/WEAPON_MOTION_PLAN.md）
+public enum WeaponMotionStyle
+{
+    Default,
+    ChildSwing,     // 木の枝：子どものちゃんばら（軽く速い横振り・少しぶれる）
+    SpearDrill,     // 粗末な槍：兵の三段突き（一突きごとに前へ・最後だけ深く）
+    MasterSword,    // 古木の木剣：剣術の三連（袈裟・逆袈裟・突き・残心）
+    SickleReap,     // 草刈り鎌：刈り払い（低く手前へ引いて切る ×2 → 一回転して最後の一刈り）
+    HoeTill,        // 鍬：耕す（振り上げて真下へ・刺さって止まる・引き抜く）
+    ShieldPress,    // 板盾：半歩詰めてどんと押す → すぐ立て直す
+    Underhand,      // 石：下手投げ
+    NoviceBow,      // 粗末な弓：素人の弓（引きが浅く、放つとぶれる）
+    HunterBow,      // 狩猟弓：低く構えてじっくり引き、一瞬止めて放つ
+    ChopThrow,      // 手斧：薪割り投げ（頭の上から縦に）
+    Javelin,        // 潮見の槍：やり投げ（肩に担いで乗り出し一直線）
+    HarpoonThrust,  // 漁師の銛：銛突き（下から前へ突き出して投げる）
+    CatapultSpring, // 投石器：据えて引き絞り、ばねで跳ね上げる
+    ScoopThrow,     // 熊手：すくい投げ（下から跳ね上げる）
+    PageCast,       // 獣使いの手引書：ページをめくり、左右交互に本を振って放つ
+}
+
 // ★ 遠距離武器の攻撃の動き（RangedWeapon など。構えている間と、撃った直後）
 public enum RangedMotion
 {
@@ -141,6 +162,11 @@ public WeaponRarity rarity = WeaponRarity.C;
 
     [Tooltip("遠距離武器の動き：引き絞る（弓）／投げる（石）／念じる（札・魔導書）／反動（銃・大砲）")]
     public RangedMotion rangedMotion = RangedMotion.Draw;
+
+    [Tooltip("★ 2026-12-08 武器ごとの振り方・撃ち方の個性（元の持ち主に合わせる。docs/WEAPON_MOTION_PLAN.md）。Default なら meleeMotion / rangedMotion の基本の動き。持つ敵も、奪ったプレイヤーも同じ")]
+    public WeaponMotionStyle motionStyle = WeaponMotionStyle.Default;
+    [Tooltip("★ 2026-12-08 弓の弦をコードで描く（絵は弦の無い弓。引き絞ると弦が引かれる。BowString）")]
+    public bool bowString;
 
     [Header("=== 軌道設定 ===")]
     [Tooltip("周回速度（度/秒）")]

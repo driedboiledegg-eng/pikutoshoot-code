@@ -15,7 +15,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class EnemySwordMotion
 {
-    public enum Style { Kesa, Gyaku, Tsuki }
+    public enum Style { Kesa, Gyaku, Tsuki, Child, Reap }   // ★ Child＝木の枝（小さく速く・ぶれる）、Reap＝草刈り鎌（低く手前へ引いて切る）
 
     const float HitStop = 0.05f;
 
@@ -72,9 +72,11 @@ public static class EnemySwordMotion
             yield break;
         }
 
-        // 袈裟・逆袈裟：振りかぶる角度と、振り切る角度
-        float a0 = style == Style.Kesa ? side * 118f : -side * 105f;    // 構え（袈裟＝肩の上、逆袈裟＝腰の下）
-        float a1 = style == Style.Kesa ? -side * 72f : side * 80f;      // 振り切った所
+        // 袈裟・逆袈裟：振りかぶる角度と、振り切る角度（木の枝は小さく、鎌は向こうから手前へ）
+        float a0 = style == Style.Kesa ? side * 118f : style == Style.Gyaku ? -side * 105f : style == Style.Child ? side * 75f + Random.Range(-12f, 12f) : side * 100f;
+        float a1 = style == Style.Kesa ? -side * 72f : style == Style.Gyaku ? side * 80f : style == Style.Child ? -side * 55f : -side * 60f;
+        if (style == Style.Child) { wind *= 0.6f; aim = 0f; cut *= 0.85f; zanshin *= 0.5f; }
+        if (style == Style.Reap) { aim *= 0.5f; hold *= 0.8f; }
         float a2 = a1 + (a1 - a0) * 0.07f;                               // 残心で少し行き過ぎる
 
         // ① 振りかぶる（手元へ寄せながら）
