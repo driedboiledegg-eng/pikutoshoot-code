@@ -11,6 +11,7 @@ public class InventoryItem
     public bool isLocked = false; // ★ 追加
     public bool isEquipped = false;
     public string uniqueId;
+    public bool isNew;   // ★ 2026-12-07 手に入れてから、装備の画面でまだ見ていない（札に NEW・一覧の先頭）
     // （2026-11-04 狙う敵・敵を先に・防ぐだけ は武器のデータ（WeaponData）へ移した。プレイヤーは選ばない）
     // ★ 2026-11-01 刻印：この1本に付いている物（0＝メイン、1〜3＝サブ。null＝空か、まだ開いていない枠）。Engravings
     public UniqueEffect[] engravings = new UniqueEffect[Engravings.Slots];
@@ -142,6 +143,7 @@ public class InventoryManager : MonoBehaviour
     public InventoryItem AddWeapon(WeaponData data, int level = 1)
     {
         InventoryItem item = new InventoryItem(data, level);
+        item.isNew = true;   // ★ 2026-12-07 セーブの読み込みは、この後で保存した値に戻す
         weaponInventory.Add(item);
         Engravings.FillOpenSlots(item);   // ★ 2026-11-01 刻印をランダムで付ける（セーブの読み込みは、この後で上書きする）
         Debug.Log($"武器追加：{item.GetDisplayName()}");
@@ -321,6 +323,7 @@ public void ToggleLock(string itemId)
     public SkillInventoryItem AddSkill(SkillData data)
     {
         SkillInventoryItem item = new SkillInventoryItem(data);
+        item.isNew = true;
         skillInventory.Add(item);
         SkillEngravings.FillOpenSlots(item);   // ★ 2026-11-13 紋をランダムで付ける（セーブの読み込みは、この後で上書きする）
         Debug.Log($"スキル追加：{data.skillName}");
@@ -453,6 +456,7 @@ public List<AccessoryInventoryItem> GetFavoriteAccessories()
     {
         AccessoryInventoryItem item =
             new AccessoryInventoryItem(data);
+        item.isNew = true;
         accessoryInventory.Add(item);
         Debug.Log($"アクセサリ追加：{data.accessoryName}");
         return item;

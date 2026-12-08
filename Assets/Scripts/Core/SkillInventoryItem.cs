@@ -6,6 +6,7 @@ public class SkillInventoryItem
 {
     public SkillData skillData;
     public bool isEquipped = false;
+    public bool isNew;   // ★ 2026-12-07 手に入れてから、装備の画面でまだ見ていない（札に NEW・一覧の先頭）
     public bool isFavorite = false;
     public bool isLocked = false;
     public string uniqueId = "";
@@ -41,6 +42,7 @@ public class AccessoryInventoryItem
 {
     public AccessoryData accessoryData;
     public bool isEquipped = false;
+    public bool isNew;   // ★ 2026-12-07 手に入れてから、装備の画面でまだ見ていない（札に NEW・一覧の先頭）
     public bool isFavorite = false;
     public bool isLocked = false;
     public string uniqueId = "";

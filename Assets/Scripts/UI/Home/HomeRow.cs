@@ -36,6 +36,8 @@ public class HomeRow : MonoBehaviour
         public bool picked;          // 材料・分解に選んだ（濃い枠＋✓）
         public bool dim;             // 薄く（押せない・未発見）
         public bool unknown;         // 絵を出さない（？）
+        public bool isNew;           // ★ 2026-12-07 NEW の印（手に入れてから、まだ見ていない）
+        public bool better;          // ★ 2026-12-07 付けている物より強い（緑の↑）
         public System.Action onTap;
         public System.Action onLongPress;
     }

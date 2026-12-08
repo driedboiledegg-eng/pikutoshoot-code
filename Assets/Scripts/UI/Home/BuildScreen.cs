@@ -126,6 +126,7 @@ public class BuildScreen : MonoBehaviour
 
     void OnDisable()
     {
+        ClearSeenNew();   // ★ 2026-12-07 閉じたら、見せた NEW を消す
         if (preview != null) { Destroy(preview.gameObject); preview = null; }
         if (modal != null) HomeKit.Clear(modal);
         ItemSortBar.CloseSheet();
@@ -243,6 +244,7 @@ public class BuildScreen : MonoBehaviour
     public void ShowKind(int t) { if (t != tab) SetTab(t); }   // 案内（FeatureGuide）が種類を合わせる
     void SetTab(int t)
     {
+        ClearSeenNew();
         tab = t; EquipSheets.Kind = t; focused = null; baseItem = null; frozen = null; basePicked = false;
         BuildTop();
         Refresh();
@@ -844,6 +846,10 @@ public class BuildScreen : MonoBehaviour
             }
             foreach (List<object> g in groups) g.Sort((x, y) => { int c = HomeKinds.LevelOf(y).CompareTo(HomeKinds.LevelOf(x)); return c != 0 ? c : Compare(x, y, all); });   // Lvの高い物を先頭に
 
+            // ★ 2026-12-07 NEW の物（手に入れてから、まだ見ていない）を持ち物の先頭へ（並びの中の順はそのまま）
+            List<List<object>> fresh = groups.FindAll(g => g.Exists(HomeKinds.IsNew));
+            if (fresh.Count > 0) { groups.RemoveAll(g => fresh.Contains(g)); groups.InsertRange(0, fresh); }
+
             frozen = new List<(int, List<object>)>();
             foreach (object o in eq) frozen.Add((0, new List<object> { o }));
             foreach (List<object> g in groups) frozen.Add((1, g));
@@ -882,6 +888,47 @@ public class BuildScreen : MonoBehaviour
     }
 
     string justOpened;   // ★ 2026-11-13 今の Refresh で開いたまとめ（中の行を滑り出させる）
+
+    // ★ 2026-12-07 この種類を開いている間に見せた NEW の物。種類を替えた時・閉じた時に NEW を消す（見ている間は消さない）
+    readonly HashSet<object> seenNew = new HashSet<object>();
+    void ClearSeenNew()
+    {
+        if (seenNew.Count == 0) return;
+        foreach (object o in seenNew) HomeKinds.ClearNew(o);
+        seenNew.Clear();
+        if (SaveManager.Instance != null) SaveManager.Instance.Save();
+    }
+
+    // ★ 2026-12-07 付けている物より強いか（緑の↑）。武器＝同じ種類（攻め／守り）の付けている物の一番弱い物より、
+    //   火力（守り）が高い。アクセサリ＝同じ能力の付けている物より高い。スキルは強さを 1 つの数で比べられないので出さない
+    bool IsBetter(List<object> members)
+    {
+        object o = members[0];
+        if (o is InventoryItem w)
+        {
+            bool guard = HomeKinds.IsGuard(w);
+            float v = 0f; foreach (object m in members) v = Mathf.Max(v, ValueOf(m));
+            float weakest = float.MaxValue; bool any = false;
+            foreach (InventoryItem e in InventoryManager.Instance.WeaponInventory)
+                if (e != null && e.weaponData != null && e.isEquipped && HomeKinds.IsGuard(e) == guard) { weakest = Mathf.Min(weakest, ValueOf(e)); any = true; }
+            return any && v > weakest + 0.5f;
+        }
+        if (o is AccessoryInventoryItem a)
+        {
+            var main = HomeKinds.AccessoryMain(a.accessoryData, a.level);
+            if (main.type == null) return false;
+            float weakest = float.MaxValue; bool any = false;
+            foreach (AccessoryInventoryItem e in InventoryManager.Instance.AccessoryInventory)
+            {
+                if (e == null || e.accessoryData == null || !e.isEquipped) continue;
+                var em = HomeKinds.AccessoryMain(e.accessoryData, e.level);
+                if (em.type != main.type) continue;
+                weakest = Mathf.Min(weakest, em.number); any = true;
+            }
+            return any && main.number > weakest + 0.001f;
+        }
+        return false;
+    }
 
     void AddRow(List<object> members, bool open, bool child, int appear = -1)
     {
@@ -943,6 +990,9 @@ public class BuildScreen : MonoBehaviour
             TapRow(mem[0]);
         };
         i.badges = HomeKinds.BadgesOf(o);   // ★ 2026-11-28 種類の印を札の絵の左上に（物/魔/血・近/遠、手/自/常…）
+        i.isNew = !i.equipped && members.Exists(HomeKinds.IsNew);
+        if (i.isNew) foreach (object m in members) if (HomeKinds.IsNew(m)) seenNew.Add(m);
+        i.better = !i.equipped && IsBetter(members);
         pending.Add((i, members));
         if (pending.Count >= Columns) FlushCards();
     }
@@ -1003,6 +1053,7 @@ public class BuildScreen : MonoBehaviour
 
     void TapRow(object o)
     {
+        HomeKinds.ClearNew(o);   // ★ 2026-12-07 押した物は NEW でなくなる
         if (HomeKinds.EquippedOf(o))
         {
             if (baseItem == o) { OpenDetail(o); return; }   // ★ 2026-11-13 もう一度＝詳細（紙の「外す」）

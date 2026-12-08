@@ -85,6 +85,22 @@ public class HomeCard : MonoBehaviour
             HomeKit.Fill(t.rectTransform);
         }
 
+        // ★ 2026-12-07 NEW（右上。まとめの数があればその左）・付けている物より強い＝緑の↑（右上の下の段）
+        float newX = i.count > 1 ? 80f : i.equipped ? 54f : 8f;
+        if (i.isNew)
+        {
+            Image nb = HomeKit.Plate(win.transform, Pix.Shape.Solid, UITheme.Danger, "New");
+            HomeKit.TR(nb.rectTransform, newX, 8f, 62f, 30f);
+            TextMeshProUGUI nt = HomeKit.Text(nb.transform, "NEW", 18f, HomeKit.Light, TextAlignmentOptions.Center, "T", true);
+            HomeKit.Fill(nt.rectTransform);
+        }
+        if (i.better)
+        {
+            Image up = HomeKit.Picture(win.transform, PixIcons.Get("up"), "Better");
+            up.color = UITheme.Good;
+            HomeKit.TR(up.rectTransform, 8f, 44f, 36f, 36f);
+        }
+
         // 左下：限界突破（+n）または Lv の幅（まとめ）
         string corner = !string.IsNullOrEmpty(i.note) ? i.note : i.level > 1 ? "+" + (i.level - 1) : "";
         if (corner.Length > 0)

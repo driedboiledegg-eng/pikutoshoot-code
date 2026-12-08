@@ -67,6 +67,7 @@ public class SaveManager : MonoBehaviour
         item.isEquipped = sd.isEquipped;
         item.isFavorite = sd.isFavorite;
         item.uniqueId   = sd.uniqueId;
+        item.isNew      = sd.isNew;
         item.level      = sd.level; // ★ レベルを復元
         item.equipOrder = sd.equipOrder;
         // ★ 2026-11-13 紋
@@ -119,6 +120,7 @@ void LoadAccessories(List<AccessorySaveData> savedAccessories)
         item.isEquipped = ad.isEquipped;
         item.isFavorite = ad.isFavorite;
         item.uniqueId   = ad.uniqueId;
+        item.isNew      = ad.isNew;
         item.level      = ad.level; // ★ レベルを復元
     }
 
@@ -218,6 +220,7 @@ foreach (SkillInventoryItem item in
     sd.isEquipped = item.isEquipped;
     sd.isFavorite = item.isFavorite;
     sd.uniqueId   = item.uniqueId;
+    sd.isNew      = item.isNew;
     sd.level      = item.level;
     sd.equipOrder = item.equipOrder;
     sd.engraveInit = item.engraveInit;   // ★ 2026-11-13 紋
@@ -235,6 +238,7 @@ foreach (AccessoryInventoryItem item in
     ad.isEquipped    = item.isEquipped;
     ad.isFavorite    = item.isFavorite;
     ad.uniqueId      = item.uniqueId;
+    ad.isNew         = item.isNew;
     ad.level         = item.level;
     data.accessories.Add(ad);
 }
@@ -253,6 +257,7 @@ foreach (AccessoryInventoryItem item in
                 wd.isEquipped = item.isEquipped;
                 wd.isFavorite = item.isFavorite;
                 wd.uniqueId   = item.uniqueId;
+                wd.isNew      = item.isNew;
                 // ★ 2026-11-01 刻印
                 Engravings.EnsureRolled(item);
                 wd.engraveInit = item.engraveInit;
@@ -509,6 +514,7 @@ public void ApplyLoadedCurrency()
         item.isEquipped = wd.isEquipped;
         item.isFavorite = wd.isFavorite;
         item.uniqueId   = wd.uniqueId;
+        item.isNew      = wd.isNew;
         // ★ 2026-11-01 刻印：保存してあればそれを、古いデータなら元の刻印を引き継ぐ
         if (wd.engraveInit)
         {

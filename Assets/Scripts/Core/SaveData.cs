@@ -84,6 +84,7 @@ public class WeaponSaveData
     public bool   isEquipped;
     public bool   isFavorite;
     public string uniqueId;
+    public bool   isNew;   // ★ 2026-12-07
     // （2026-11-04 targetPriority・enemiesBeforeBullets・blockOnly は武器のデータへ移した。古いセーブの値は読まない）
     // ★ 2026-11-01 刻印（枠ごと。slot 0＝メイン）。engraveInit が false の古いデータは、元の刻印を引き継ぐ
     public bool engraveInit;
@@ -110,6 +111,7 @@ public class SkillSaveData
     public bool isFavorite;
     public bool isLocked;
     public string uniqueId;
+    public bool isNew;   // ★ 2026-12-07
     public int level = 1; // ★ レベルを追加
     public int equipOrder; // ★ 装備した順（スキルカードの並び）
     // ★ 2026-11-13 紋（枠ごと）。engraveInit が false の古いデータは、読み込んだ時にランダムで付ける
@@ -126,6 +128,7 @@ public class AccessorySaveData
     public bool isFavorite;
     public bool isLocked;
     public string uniqueId;
+    public bool isNew;   // ★ 2026-12-07
     public int level = 1; // ★ レベルを追加
 }
 

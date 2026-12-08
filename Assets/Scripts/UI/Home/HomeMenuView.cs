@@ -35,7 +35,8 @@ public class HomeMenuView : MonoBehaviour
     StageSelectManager stageSelect;
     EquipmentPanelUI equipPanel;
     TextMeshProUGUI hpText, mpText, atkText, chapterText, progressText, stageText;
-    GameObject mapMark, equipMark, shopMark, codexMark;
+    GameObject mapMark, equipMark, shopMark, codexMark, equipNewMark;
+    int equipNew;
     int codexNew = -1;   // 図鑑の印に出している NEW の数
     CanvasGroup shopGroup, codexGroup;
     StageData nextStage;
@@ -424,9 +425,17 @@ public class HomeMenuView : MonoBehaviour
         RefreshStage();
         if (backdrop != null) backdrop.Show(StoryProgress.TutorialDone ? atContinent : null, focusStage);
         RefreshShelf();
-        equipMark.SetActive(SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Weapon)
+        // ★ 2026-12-07 NEW の物があれば数（無ければ、枠を上げられる時の赤い点）
+        int fresh = StoryProgress.TutorialDone ? Mathf.Min(HomeKinds.NewCount(), 99) : 0;
+        if (fresh != equipNew)
+        {
+            equipNew = fresh;
+            if (equipNewMark != null) Destroy(equipNewMark);
+            equipNewMark = fresh > 0 ? EquipSheets.Mark(EquipButton.transform, fresh.ToString()) : null;
+        }
+        equipMark.SetActive(fresh == 0 && (SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Weapon)
                             || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Skill)
-                            || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Accessory));
+                            || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Accessory)));
         // まだ開いていない機能は、場所を変えずに薄くしておく
         shopGroup.alpha = HomeSceneManager.IsTabOpen(HomeTab.Shop) ? 1f : 0.4f;
         shopMark.SetActive(ShopSheets.Arrival && HomeSceneManager.IsTabOpen(HomeTab.Shop));

@@ -366,6 +366,25 @@ public static class HomeKinds
         return best;
     }
 
+    // ★ 2026-12-07 NEW（手に入れてから装備の画面でまだ見ていない）。付けている物は NEW にしない
+    public static bool IsNew(object o) => !EquippedOf(o) && (o is InventoryItem w ? w.isNew : o is SkillInventoryItem s ? s.isNew : o is AccessoryInventoryItem a && a.isNew);
+    public static void ClearNew(object o)
+    {
+        if (o is InventoryItem w) w.isNew = false;
+        else if (o is SkillInventoryItem s) s.isNew = false;
+        else if (o is AccessoryInventoryItem a) a.isNew = false;
+    }
+    public static int NewCount()
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null) return 0;
+        int n = 0;
+        foreach (InventoryItem i in inv.WeaponInventory) if (i != null && i.weaponData != null && IsNew(i)) n++;
+        foreach (SkillInventoryItem i in inv.SkillInventory) if (i != null && i.skillData != null && IsNew(i)) n++;
+        foreach (AccessoryInventoryItem i in inv.AccessoryInventory) if (i != null && i.accessoryData != null && IsNew(i)) n++;
+        return n;
+    }
+
     public static bool EquippedOf(object o) => o is InventoryItem w ? w.isEquipped : o is SkillInventoryItem s ? s.isEquipped : o is AccessoryInventoryItem a && a.isEquipped;
     public static bool FavoriteOf(object o) => o is InventoryItem w ? w.isFavorite : o is SkillInventoryItem s ? s.isFavorite : o is AccessoryInventoryItem a && a.isFavorite;
     public static bool LockedOf(object o) => o is InventoryItem w ? w.isLocked : o is SkillInventoryItem s ? s.isLocked : o is AccessoryInventoryItem a && a.isLocked;
