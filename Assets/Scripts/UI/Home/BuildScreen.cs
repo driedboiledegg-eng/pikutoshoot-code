@@ -655,11 +655,9 @@ public class BuildScreen : MonoBehaviour
         RectTransform list = Table(compare, WinS + 18f, cmpT, cmpR, 8f);
         Row3(list, "", b != null ? b.weaponData.weaponName : "—", c != null ? c.weaponData.weaponName : "—", 34f, true);
         {
-            string F(InventoryItem w) => w == null ? "—" : HomeKinds.IsGuard(w) ? $"守 {HomeKinds.WeaponGuard(w):0}" : $"{HomeKinds.WeaponFirePower(w):0}";
+            string F(InventoryItem w) => w == null ? "—" : HomeKinds.IsGuard(w) ? $"守 {HomeKinds.WeaponGuard(w):0}" : $"{WeaponValue(w):0}";   // ★ 2026-12-08 入れ替えた時の値
             string D(float x, string unit = "", string fmt = "0") => b != null && c != null ? " " + HomeKit.Diff(x, unit, fmt) : "";
-            float fb = b != null ? (HomeKinds.IsGuard(b) ? HomeKinds.WeaponGuard(b) : HomeKinds.WeaponFirePower(b)) : 0f;
-            float fc = c != null ? (HomeKinds.IsGuard(c) ? HomeKinds.WeaponGuard(c) : HomeKinds.WeaponFirePower(c)) : 0f;
-            Row3(list, "火力", F(b) + (b != null ? " " + HomeKinds.WeaponHits(b.weaponData) : ""), F(c) + (c != null ? " " + HomeKinds.WeaponHits(c.weaponData) : "") + (b != null && c != null && HomeKinds.IsGuard(b) == HomeKinds.IsGuard(c) ? D(fc - fb) : ""));
+            Row3(list, "火力", F(b) + (b != null ? " " + HomeKinds.WeaponHits(b.weaponData) : ""), F(c) + (c != null ? " " + HomeKinds.WeaponHits(c.weaponData) : "") + (b != null && c != null && HomeKinds.IsGuard(b) == HomeKinds.IsGuard(c) ? D(GainOver(c, b)) : ""));
             Row3(list, "軌道", b != null ? $"{b.weaponData.defaultRadius:0.0}→{b.weaponData.altRadius:0.0}" : "—", c != null ? $"{c.weaponData.defaultRadius:0.0}→{c.weaponData.altRadius:0.0}" + D(c.weaponData.defaultRadius - (b != null ? b.weaponData.defaultRadius : 0f), "", "0.0") : "—");
             float cb = b != null ? b.weaponData.firingDuration + b.weaponData.postFireDuration : 0f, cc = c != null ? c.weaponData.firingDuration + c.weaponData.postFireDuration : 0f;
             Row3(list, "間隔", b != null ? $"{cb:0.0}秒" : "—", c != null ? $"{cc:0.0}秒" + D(cb - cc, "秒", "0.0") : "—");
@@ -934,10 +932,34 @@ public class BuildScreen : MonoBehaviour
 
     float ValueOf(object o)
     {
-        if (o is InventoryItem w) return HomeKinds.IsGuard(w) ? HomeKinds.WeaponGuard(w) : HomeKinds.WeaponFirePower(w);
+        if (o is InventoryItem w) return WeaponValue(w);
         if (o is SkillInventoryItem s) return HomeKinds.SkillPower(s.skillData, s.level);
         if (o is AccessoryInventoryItem a) return HomeKinds.AccessoryMain(a.accessoryData, a.level).number;
         return 0f;
+    }
+
+    // ★ 2026-12-08 付けていない武器は、押した時に入る形で数える：枠が埋まっていれば基準の武器と入れ替えた時、空きがあれば足した時。
+    //   （前は枠が埋まっていても 4 本目として足した時の値で、付けている物より強く見えて入れ替えると弱くなる事があった）
+    float WeaponValue(InventoryItem w)
+    {
+        if (HomeKinds.IsGuard(w)) return HomeKinds.WeaponGuard(w);   // 守りは他の武器に左右されない
+        InventoryItem off = SwapTarget();
+        if (w.isEquipped || off == null || off == w) return HomeKinds.WeaponFirePower(w);
+        off.isEquipped = false; w.isEquipped = true;
+        float v = HomeKinds.WeaponFirePower(w);
+        w.isEquipped = false; off.isEquipped = true;
+        return v;
+    }
+
+    // 付けていない武器を付けた時に外れる武器（枠が埋まっている時の基準）。空きがあれば null
+    InventoryItem SwapTarget() => tab == 0 && baseItem is InventoryItem b && b.isEquipped && SlotsFull() ? b : null;
+
+    // c を b と比べた差。入れ替えになる時は、付けている同じ役の合計の増え方（緑の↑・おまかせと同じ）
+    float GainOver(InventoryItem c, InventoryItem b)
+    {
+        if (!c.isEquipped && b != null && SwapTarget() == b && HomeKinds.IsGuard(b) == HomeKinds.IsGuard(c))
+            return SwapGain(InventoryManager.Instance.WeaponInventory.FindAll(w => w != null && w.weaponData != null), c, b);
+        return ValueOf(c) - ValueOf(b);
     }
 
     int Compare(object x, object y, List<object> order)
@@ -1085,11 +1107,12 @@ public class BuildScreen : MonoBehaviour
         if (o is InventoryItem w)
         {
             bool guard = HomeKinds.IsGuard(w);
-            float v = 0f; foreach (object m in members) v = Mathf.Max(v, ValueOf(m));
+            float v = 0f; InventoryItem top = w;
+            foreach (object m in members) { float mv = ValueOf(m); if (mv > v) { v = mv; top = (InventoryItem)m; } }
             i.value = $"{v:0}"; i.valueLabel = guard ? "守り" : "火力";
             if (grouped) i.note = LevelRange(members);
             else i.gems = HomeKinds.WeaponGems(w);   // ★ 2026-11-27 刻印の玉を名前の下に小さく（どの武器に何が付いているかを一覧で見分ける）
-            if (baseItem is InventoryItem b && !members.Contains(b) && HomeKinds.IsGuard(b) == guard) i.diff = HomeKit.Diff(v - ValueOf(b));
+            if (baseItem is InventoryItem b && !members.Contains(b) && HomeKinds.IsGuard(b) == guard) i.diff = HomeKit.Diff(GainOver(top, b));
             else if (members.Contains(baseItem)) i.diff = $"<color=#{HomeKit.Hex(HomeKit.Sub)}>基準</color>";
         }
         else if (o is SkillInventoryItem s)
