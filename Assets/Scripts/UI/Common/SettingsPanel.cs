@@ -250,6 +250,7 @@ public class SettingsPanel : MonoBehaviour
                 RefreshChoices();
             });
             UITheme.PlaceTopRight((RectTransform)b.transform, 48f + (choices.Length - 1 - i) * 170f, y, 150f, 80f);
+            Pad(b, 10f);
             frameRateButtons[i] = b;
         }
     }
@@ -266,12 +267,13 @@ public class SettingsPanel : MonoBehaviour
         for (int i = 0; i < names.Length; i++)
         {
             int choice = i;
-            Button b = NewButton(parent, names[i], UITheme.PanelRaised, 24f, () =>
+            Button b = NewButton(parent, names[i], UITheme.PanelRaised, 28f, () =>
             {
                 set(choice);
                 RefreshChoices();
             });
             UITheme.PlaceTopRight((RectTransform)b.transform, 48f + (names.Length - 1 - i) * 186f, y, 176f, 80f);
+            Pad(b, 5f);
             buttons[i] = b;
         }
         choiceRows.Add((buttons, get));
@@ -310,6 +312,7 @@ public class SettingsPanel : MonoBehaviour
             RefreshChoices();
         });
         UITheme.PlaceTopRight((RectTransform)onButton.transform, 48f + 170f, y, 150f, 80f);
+        Pad(onButton, 10f);
 
         offButton = NewButton(parent, Text.Off, UITheme.PanelRaised, 30f, () =>
         {
@@ -317,6 +320,14 @@ public class SettingsPanel : MonoBehaviour
             RefreshChoices();
         });
         UITheme.PlaceTopRight((RectTransform)offButton.transform, 48f, y, 150f, 80f);
+        Pad(offButton, 10f);
+    }
+
+    // ★ 2026-12-08 押せる所を上下に広げる（行の間の隙間の分。横は隣のボタンとの隙間の半分 side）
+    static void Pad(Button b, float side)
+    {
+        float v = Mathf.Max(0f, (RowHeight - 80f) * 0.5f - 2f);
+        HitPad.Add((RectTransform)b.transform, side, v, side, v);
     }
 
     readonly System.Collections.Generic.List<(Image seal, TextMeshProUGUI state, System.Func<bool> get)> toggles =
@@ -327,7 +338,7 @@ public class SettingsPanel : MonoBehaviour
     {
         foreach (var row in choiceRows)
             for (int i = 0; i < row.buttons.Length; i++)
-                SetSelected(row.buttons[i], row.get() == i, 24f);
+                SetSelected(row.buttons[i], row.get() == i, 28f);
         foreach (var t in toggles)
         {
             bool on = t.get();

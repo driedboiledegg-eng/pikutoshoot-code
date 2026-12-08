@@ -150,6 +150,7 @@ public class EncyclopediaUI : MonoBehaviour
         fr.pivot = new Vector2(1f, 1f);
         fr.anchoredPosition = Vector2.zero;
         fr.sizeDelta = new Vector2(310f, ListTop - 12f);
+        HitPad.Add(fr, 12f, 12f, 0f, 0f);   // ★ 2026-12-08 押せる所を広げる（下の一覧との隙間まで）
         EquipSheets.Protect(filterButton.transform);
 
         listScroll = CreateScrollView(listRect, out listContent);

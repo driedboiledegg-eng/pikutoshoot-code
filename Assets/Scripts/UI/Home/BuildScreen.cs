@@ -42,8 +42,8 @@ public class BuildScreen : MonoBehaviour
         float y = 72f + EqH + 8f;
         compare.gameObject.SetActive(show);
         if (show) { HomeKit.Top(compare, y, CmpH[tab]); y += CmpH[tab] + 8f; }
-        HomeKit.Top(chipRow, y, HomeKit.ChipH);
-        HomeKit.Fill(listArea, 0f, y + HomeKit.ChipH + 8f, 0f, 0f);
+        HomeKit.Top(chipRow, y, ChipRowH);
+        HomeKit.Fill(listArea, 0f, y + ChipRowH + 8f, 0f, 0f);
         if (show != cmpShown && listContent != null)
         {
             float shift = (CmpH[tab] + 8f) * (show ? 1f : -1f);
@@ -51,6 +51,9 @@ public class BuildScreen : MonoBehaviour
         }
         cmpShown = show;
     }
+    // ★ 2026-12-08 絞り込み・並びの札：58 → 84 の高さ、字 18 → 28（前は絵の上の札と同じ小ささで、押しにくく読みにくかった）
+    const float ChipRowH = 84f, ChipFont = 28f;
+    static Button TallChip(Button b) { if (b != null) HomeKit.Size(b, -1f, ChipRowH); return b; }
     const float SlotS = 150f;   // 装備中の枠（★ 2026-11-13 120→150）
     const float EqH = 12f + SlotS;   // ★ 2026-11-26 「装備中」の文字と数を無くした（数は種類の札へ）。前は 36 + SlotS
 
@@ -766,25 +769,25 @@ public class BuildScreen : MonoBehaviour
     {
         HomeKit.Clear(chipRow);
         // 右：まとめ・並び（固定）
-        RectTransform fixedRow = HomeKit.HRow(chipRow, HomeKit.ChipH, 5f, TextAnchor.MiddleRight, 0, 0, "Fixed");
+        RectTransform fixedRow = HomeKit.HRow(chipRow, ChipRowH, 5f, TextAnchor.MiddleRight, 0, 0, "Fixed");
         fixedRow.anchorMin = new Vector2(1f, 0f); fixedRow.anchorMax = new Vector2(1f, 1f); fixedRow.pivot = new Vector2(1f, 0.5f);
-        fixedRow.offsetMin = new Vector2(-170f, 0f); fixedRow.offsetMax = Vector2.zero;
+        fixedRow.offsetMin = new Vector2(-240f, 0f); fixedRow.offsetMax = Vector2.zero;
         // ★ 2026-11-26 帯は「絞り込み」と並びだけ。「まとめ」はいつもオン、「全部外す」は「ビルド ＞」の紙へ
-        SkinChip(HomeKit.Chip(fixedRow, SortNames[sortMode] + " ▼", false, () => { sortMode = (sortMode + 1) % SortNames.Length; frozen = null; Refresh(); }, null, 20f), false);
+        SkinChip(TallChip(HomeKit.Chip(fixedRow, SortNames[sortMode] + " ▼", false, () => { sortMode = (sortMode + 1) % SortNames.Length; frozen = null; Refresh(); }, null, ChipFont)), false);
         // 左：絞り込み（多いので横に送れる。前は全部を1行に詰めて札がつぶれていた）
         RectTransform scrollRt = HomeKit.Rect(chipRow, "Scroll");
-        HomeKit.Fill(scrollRt, 0f, 0f, 180f, 0f);
-        RectTransform row = HScroll(scrollRt, HomeKit.ChipH, 5f, "Row");
+        HomeKit.Fill(scrollRt, 0f, 0f, 250f, 0f);
+        RectTransform row = HScroll(scrollRt, ChipRowH, 5f, "Row");
         // 「絞り込み」を押すと条件の紙が開く。選んだ条件は右に札で並び、押すと外れる（2026-11-15）
         HashSet<string> set = picks[tab];
         System.Type type = ItemSortBar.TypeOfTab(tab);
         bool any = set.Count > 0;
-        SkinChip(HomeKit.Chip(row, any ? $"絞り込み {set.Count}" : "絞り込み", any,
-            () => ItemSortBar.OpenSheet(transform, type, set, FilterChanged, () => shownCount), null, 18f), any);
+        SkinChip(TallChip(HomeKit.Chip(row, any ? $"絞り込み {set.Count}" : "絞り込み", any,
+            () => ItemSortBar.OpenSheet(transform, type, set, FilterChanged, () => shownCount), null, ChipFont)), any);
         foreach (string option in ItemSortBar.ActiveOptions(type, set))
         {
             string name = option;
-            SkinChip(HomeKit.Chip(row, option + " ×", true, () => { set.Remove(name); FilterChanged(); ItemSortBar.RefreshSheet(); }, null, 18f), true);
+            SkinChip(TallChip(HomeKit.Chip(row, option + " ×", true, () => { set.Remove(name); FilterChanged(); ItemSortBar.RefreshSheet(); }, null, ChipFont)), true);
         }
     }
 

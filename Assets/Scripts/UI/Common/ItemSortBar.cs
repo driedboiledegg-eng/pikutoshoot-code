@@ -39,6 +39,8 @@ public class ItemSortBar : MonoBehaviour
     const string TagEquipped = "装備中", TagFavorite = "お気に入り";
 
     const float BarHeight = 128f;
+    const float RowTop = 12f, RowH = 100f;   // ★ 2026-12-08 1 段の札
+    string[] sortNames; SortMode[] sortModes;
     const string PrefSort = "itemsort_mode", PrefReverse = "itemsort_reverse";
     const string SheetName = "ItemFilterSheet";
 
@@ -134,22 +136,20 @@ public class ItemSortBar : MonoBehaviour
         string[] names = { "入手順", "レア度", "レベル", "種類" };
         SortMode[] modes = { SortMode.Acquired, SortMode.Rarity, SortMode.Level, SortMode.Kind };
 
-        TextMeshProUGUI head = UITheme.NewText(bar, "並び", 24f, UITheme.SubText, TextAlignmentOptions.Center, "SortLabel");
-        Span((RectTransform)head.transform, 0f, 0.1f, 8f, 52f);
-
-        const float x0 = 0.1f, x1 = 0.84f;
-        for (int i = 0; i < names.Length; i++)
+        // ★ 2026-12-08 2 段をやめて 1 段に（前は高さ 52 の札が 2 段で、指で押すには低すぎた）：
+        //   絞り込み ｜ 選んだ条件の札 ｜ 並び（押すたびに 入手順 → レア度 → レベル → 種類）｜ 向き ｜ 件数。押せる所は帯の上下いっぱい（HitPad）
+        Button cycle = NewButton(bar, names[0] + " ▼", 28f);
+        Span((RectTransform)cycle.transform, 0.5f, 0.7f, RowTop, RowH, 4f);
+        cycle.onClick.AddListener(() =>
         {
-            SortMode mode = modes[i];
-            Button button = NewButton(bar, names[i], 24f);
-            float a = Mathf.Lerp(x0, x1, i / (float)names.Length), b = Mathf.Lerp(x0, x1, (i + 1) / (float)names.Length);
-            Span((RectTransform)button.transform, a, b, 8f, 52f, 2f);
-            button.onClick.AddListener(() => SetSort(mode));
-            sortButtons[i] = button;
-        }
+            int k = System.Array.IndexOf(modes, sortMode);
+            SetSort(modes[(k + 1) % modes.Length]);
+        });
+        sortButtons = new[] { cycle };
+        sortNames = names; sortModes = modes;
 
-        reverseButton = NewButton(bar, "高い順", 22f);
-        Span((RectTransform)reverseButton.transform, x1, 1f, 8f, 52f, 6f);
+        reverseButton = NewButton(bar, "高い順", 26f);
+        Span((RectTransform)reverseButton.transform, 0.7f, 0.84f, RowTop, RowH, 4f);
         reverseButton.onClick.AddListener(() =>
         {
             reverse = !reverse;
@@ -159,13 +159,13 @@ public class ItemSortBar : MonoBehaviour
         });
 
         // 下の段：「絞り込み」・選んだ条件の札（横に流れる）・「全部消す」・件数
-        filterButton = KitButton(bar, "絞り込み", UITheme.PanelRaised, 24f);
-        Span((RectTransform)filterButton.transform, 0f, 0.25f, 68f, 54f, 4f);
+        filterButton = KitButton(bar, "絞り込み", UITheme.PanelRaised, 28f);
+        Span((RectTransform)filterButton.transform, 0f, 0.2f, RowTop, RowH, 4f);
         filterLabel = filterButton.GetComponentInChildren<TextMeshProUGUI>(true);
         filterButton.onClick.AddListener(OpenSheet);
 
         RectTransform view = UITheme.NewRect("Active", bar);
-        Span(view, 0.25f, 0.66f, 68f, 54f, 4f);
+        Span(view, 0.2f, 0.5f, RowTop, RowH, 4f);
         Image hit = view.gameObject.AddComponent<Image>();
         hit.color = new Color(1f, 1f, 1f, 0f);
         hit.gameObject.AddComponent<PaperSkinned>();
@@ -185,15 +185,15 @@ public class ItemSortBar : MonoBehaviour
         sr.horizontal = true; sr.vertical = false;
         sr.movementType = ScrollRect.MovementType.Clamped;
 
-        clearButton = KitButton(bar, "全部消す", UITheme.PanelRaised, 20f);
-        Span((RectTransform)clearButton.transform, 0.66f, 0.82f, 68f, 54f, 2f);
-        clearButton.onClick.AddListener(ClearAll);
+        // 「全部消す」は絞り込みの紙の中にある（帯からは外した。選んだ条件の札は押すと 1 つずつ外れる）
 
         countLabel = UITheme.NewText(bar, "", 24f, UITheme.Text, TextAlignmentOptions.Center, "Count");
         countLabel.fontStyle = FontStyles.Bold;
         countLabel.textWrappingMode = TextWrappingModes.NoWrap;
         countLabel.enableAutoSizing = true; countLabel.fontSizeMin = 14f; countLabel.fontSizeMax = UITheme.Readable(24f);
-        Span((RectTransform)countLabel.transform, 0.82f, 1f, 68f, 54f, 2f);
+        Span((RectTransform)countLabel.transform, 0.84f, 1f, RowTop, RowH, 2f);
+        foreach (Button b in new[] { filterButton, cycle, reverseButton })
+            HitPad.Add((RectTransform)b.transform, 2f, BarHeight - RowTop - RowH, 2f, RowTop);
 
         // 条件に合う物が無い時の一言（一覧の場所に重ねる）
         if (scrollArea != null)
@@ -540,8 +540,14 @@ public class ItemSortBar : MonoBehaviour
     {
         SortMode[] modes = { SortMode.Acquired, SortMode.Rarity, SortMode.Level, SortMode.Kind };
 
-        for (int i = 0; i < sortButtons.Length; i++)
-            Style(sortButtons[i], modes[i] == sortMode);
+        // ★ 2026-12-08 並びは 1 つの札（今の並べ方 ▼）
+        if (sortButtons.Length > 0 && sortButtons[0] != null && sortNames != null)
+        {
+            int k = Mathf.Max(0, System.Array.IndexOf(sortModes, sortMode));
+            Style(sortButtons[0], false);
+            TextMeshProUGUI sl = sortButtons[0].GetComponentInChildren<TextMeshProUGUI>(true);
+            if (sl != null) sl.text = sortNames[k] + " ▼";
+        }
 
         // 逆順：今の向きを文字で見せる（入手順は「新しい順／古い順」、ほかは「高い順／低い順」）
         if (reverseButton != null)

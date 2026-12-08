@@ -183,6 +183,7 @@ public class HomeUIStyler : MonoBehaviour
         Button button = bg.gameObject.AddComponent<Button>();
         UITheme.StyleButton(button, UITheme.PanelRaised, UITheme.Text, 26f);
         UITheme.PlaceTopRight(bg.rectTransform, 16f, 17f, 160f, 86f);
+        HitPad.Add(bg.rectTransform, 16f, 14f, 16f, 17f);   // ★ 2026-12-08 押せる所を広げる
         // ★ 歯車の印（2026-10-22）
         Sprite gear = UIArt.Get("Icons/icon_settings");
         if (gear != null)

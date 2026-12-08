@@ -167,35 +167,30 @@ public class UpgradePanelUI : MonoBehaviour
         foreach (Button b in tabs) if (b == null) return;
         if (tabs[0].transform.parent != tabs[1].transform.parent || tabs[1].transform.parent != tabs[2].transform.parent) return;
 
+        // ★ 2026-12-08 装備の枚（HomeKit.Segments）と同じ形に：3 つ同じ幅・同じ高さ・印なし。選んでいる＝金の浮いた札と明るい字、ほか＝紙の札と薄い字
         int sel = (int)currentTab;
-        const float wide = 0.4f, narrow = 0.3f;
-        float x = 0f;
         for (int i = 0; i < 3; i++)
         {
             bool on = i == sel;
-            float w = on ? wide : narrow;
             RectTransform rt = (RectTransform)tabs[i].transform;
-            rt.anchorMin = new Vector2(x, 0f); rt.anchorMax = new Vector2(x + w, on ? 1f : 0.8f);
-            rt.pivot = new Vector2(0.5f, 0f);
-            rt.offsetMin = new Vector2(4f, 0f); rt.offsetMax = new Vector2(-4f, 0f);
-            x += w;
+            rt.anchorMin = new Vector2(i / 3f, 0f); rt.anchorMax = new Vector2((i + 1) / 3f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = new Vector2(3f, 10f); rt.offsetMax = new Vector2(-3f, -10f);
 
             if (tabs[i].GetComponent<PaperSkinned>() == null) tabs[i].gameObject.AddComponent<PaperSkinned>();
-            UIArt.Tab(tabs[i], on);   // 選んだ札＝金の縁、ほか＝暗い縁
+            Image img = tabs[i].targetGraphic as Image;
+            if (img != null)
+            {
+                Pix.Apply(img, Pix.Shape.Raised, on ? HomeKit.Selected : HomeKit.Paper);
+                if (img.GetComponent<PixFit>() == null) PixFit.Add(img);
+            }
+            ColorBlock c = tabs[i].colors;
+            c.normalColor = c.selectedColor = c.highlightedColor = c.disabledColor = Color.white;
+            c.pressedColor = new Color(0.78f, 0.78f, 0.78f);
+            tabs[i].colors = c;
 
             Transform iconT = rt.Find("KindIcon");
-            Image icon = iconT != null ? iconT.GetComponent<Image>() : null;
-            if (icon == null)
-            {
-                icon = UIArt.Icon(rt, UIArt.KindIcon(i), "KindIcon");
-                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                icon.rectTransform.pivot = new Vector2(0f, 0.5f);
-            }
-            float size = on ? 56f : 40f;
-            icon.rectTransform.sizeDelta = new Vector2(size, size);
-            icon.rectTransform.anchoredPosition = new Vector2(on ? 22f : 16f, 0f);
-            icon.color = on ? Color.white : new Color(1f, 1f, 1f, 0.7f);
-            icon.gameObject.SetActive(icon.sprite != null);
+            if (iconT != null) iconT.gameObject.SetActive(false);
 
             TextMeshProUGUI label = null;
             foreach (TextMeshProUGUI t in rt.GetComponentsInChildren<TextMeshProUGUI>(true)) { label = t; break; }
@@ -204,10 +199,10 @@ public class UpgradePanelUI : MonoBehaviour
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.alignment = TextAlignmentOptions.Center;
             label.enableAutoSizing = true;
-            label.fontSizeMax = on ? 40f : 28f; label.fontSizeMin = 18f;
-            label.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
-            label.color = on ? UITheme.Text : UITheme.SubText;
-            UITheme.Stretch(label.rectTransform, (icon.sprite != null ? size : 0f) + (on ? 30f : 22f), 0f, 14f, 0f);
+            label.fontSizeMax = UITheme.Readable(30f); label.fontSizeMin = 18f;
+            label.fontStyle = FontStyles.Normal;
+            label.color = on ? HomeKit.Light : HomeKit.Sub;
+            UITheme.Stretch(label.rectTransform, 8f, 0f, 8f, 0f);
         }
     }
 
