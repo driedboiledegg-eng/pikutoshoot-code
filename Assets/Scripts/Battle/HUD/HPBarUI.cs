@@ -106,6 +106,7 @@ public class HPBarUI : MonoBehaviour
     void Start()
     {
         BattleHUDArt.Apply(this);   // 一時停止ボタンなど
+        OffscreenArrows.Ensure();   // ★ 2026-12-08 画面の外の敵の矢印
         hpFrame = hpBarFill != null ? hpBarFill.transform.parent as RectTransform : null;
         SkillSlotManager slots = FindObjectOfType<SkillSlotManager>();
         skillBar = slots != null ? slots.skillButtonParent as RectTransform : null;

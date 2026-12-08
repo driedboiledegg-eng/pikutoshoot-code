@@ -771,12 +771,15 @@ public class BuildScreen : MonoBehaviour
         // 右：まとめ・並び（固定）
         RectTransform fixedRow = HomeKit.HRow(chipRow, ChipRowH, 5f, TextAnchor.MiddleRight, 0, 0, "Fixed");
         fixedRow.anchorMin = new Vector2(1f, 0f); fixedRow.anchorMax = new Vector2(1f, 1f); fixedRow.pivot = new Vector2(1f, 0.5f);
-        fixedRow.offsetMin = new Vector2(-240f, 0f); fixedRow.offsetMax = Vector2.zero;
+        bool auto = tab != 1;   // ★ 2026-12-08 おまかせ（スキルは強さを 1 つの数で比べられないので無し）
+        float fixedW = auto ? 440f : 240f;
+        fixedRow.offsetMin = new Vector2(-fixedW, 0f); fixedRow.offsetMax = Vector2.zero;
+        if (auto) SkinChip(TallChip(HomeKit.Chip(fixedRow, "おまかせ", false, AutoEquip, null, ChipFont)), false);
         // ★ 2026-11-26 帯は「絞り込み」と並びだけ。「まとめ」はいつもオン、「全部外す」は「ビルド ＞」の紙へ
         SkinChip(TallChip(HomeKit.Chip(fixedRow, SortNames[sortMode] + " ▼", false, () => { sortMode = (sortMode + 1) % SortNames.Length; frozen = null; Refresh(); }, null, ChipFont)), false);
         // 左：絞り込み（多いので横に送れる。前は全部を1行に詰めて札がつぶれていた）
         RectTransform scrollRt = HomeKit.Rect(chipRow, "Scroll");
-        HomeKit.Fill(scrollRt, 0f, 0f, 250f, 0f);
+        HomeKit.Fill(scrollRt, 0f, 0f, fixedW + 10f, 0f);
         RectTransform row = HScroll(scrollRt, ChipRowH, 5f, "Row");
         // 「絞り込み」を押すと条件の紙が開く。選んだ条件は右に札で並び、押すと外れる（2026-11-15）
         HashSet<string> set = picks[tab];
@@ -792,6 +795,131 @@ public class BuildScreen : MonoBehaviour
     }
 
     void FilterChanged() { frozen = null; Refresh(); }
+
+    // ━━━ ★ 2026-12-08 おまかせ（docs/UI_USABILITY_STUDY.md §5）━━━
+    //   武器：付けている物の一番弱い物を、同じ攻め／守りでもっと強い物と替える（替えられなくなるまで）。空いた枠は攻めの強い順で埋める
+    //   アクセサリ：同じ能力でもっと高い物と替える。空いた枠はレア度・Lv の高い順（まだ付けていない能力を先に）
+    //   どちらも、同じ物を 2 つは付けない。変わった数字は札（StatChangeChips）で見せる
+    //   空いた枠を先に埋めてから入れ替える（埋めた物との組み合わせで火力が変わるため）
+    void AutoEquip()
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null) return;
+        StatSnapshot before = StatSnapshot.Take();
+        int n = tab == 0 ? AutoWeapons(inv) : tab == 2 ? AutoAccessories(inv) : 0;
+        if (n > 0)
+        {
+            inv.ApplyEquipmentToSlots();
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+            Sound.Play(Sound.UiEquip, 0.8f);
+        }
+        frozen = null; focused = null; baseItem = null; basePicked = false;
+        Refresh();
+        StatChangeChips.Show(StatSnapshot.Diff(before, StatSnapshot.Take()));
+        HomeKit.Toast(n > 0 ? $"{n}個 付け替え" : "変更なし");
+    }
+
+    int AutoWeapons(InventoryManager inv)
+    {
+        List<InventoryItem> all = inv.WeaponInventory.FindAll(w => w != null && w.weaponData != null);
+        bool Taken(InventoryItem c, InventoryItem except) => all.Exists(e => e.isEquipped && e != except && e.weaponData == c.weaponData);
+        int n = 0;
+        // 空いた枠：入れた時に一番増える物（攻めを先に。攻めが無ければ守り）
+        while (inv.GetEquippedWeapons().Count < GameManager.WeaponEquipSlots)
+        {
+            InventoryItem best = null; float bestGain = 0f;
+            foreach (bool guard in new[] { false, true })
+            {
+                foreach (InventoryItem c in all)
+                {
+                    if (c.isEquipped || HomeKinds.IsGuard(c) != guard || Taken(c, null)) continue;
+                    float g = SwapGain(all, c, null);
+                    if (best == null || g > bestGain) { best = c; bestGain = g; }
+                }
+                if (best != null) break;
+            }
+            if (best == null) break;
+            best.isEquipped = true; n++;
+        }
+        // 入れ替え：同じ役（攻め／守り）の中で、合計が一番増える 1 組を替える。増えなくなるまで
+        for (int loop = 0; loop < 12; loop++)
+        {
+            InventoryItem bestIn = null, bestOut = null; float bestGain = 0.5f;
+            foreach (InventoryItem e in all)
+            {
+                if (!e.isEquipped) continue;
+                bool guard = HomeKinds.IsGuard(e);
+                foreach (InventoryItem c in all)
+                {
+                    if (c.isEquipped || HomeKinds.IsGuard(c) != guard || Taken(c, e)) continue;
+                    float g = SwapGain(all, c, e);
+                    if (g > bestGain) { bestGain = g; bestIn = c; bestOut = e; }
+                }
+            }
+            if (bestIn == null) break;
+            bestOut.isEquipped = false; bestIn.isEquipped = true; n++;
+        }
+        return n;
+    }
+
+    // ★ 2026-12-08 付けている同じ役（攻め／守り）の武器の合計（攻め＝火力、守り＝守り）。今の isEquipped のまま数える
+    //   付けていない武器の「火力」は 4 本目として足した時の値なので、入れ替えの良し悪しはこの合計の差で見る
+    static float RoleScore(List<InventoryItem> all, bool guard)
+    {
+        float sum = 0f;
+        foreach (InventoryItem w in all)
+            if (w.isEquipped && HomeKinds.IsGuard(w) == guard) sum += guard ? HomeKinds.WeaponGuard(w) : HomeKinds.WeaponFirePower(w);
+        return sum;
+    }
+
+    // c を付けて off を外した時（off が null なら空いた枠へ入れた時）の、同じ役の合計の増え方
+    static float SwapGain(List<InventoryItem> all, InventoryItem c, InventoryItem off)
+    {
+        bool guard = HomeKinds.IsGuard(c);
+        bool cWas = c.isEquipped, offWas = off != null && off.isEquipped;
+        float before = RoleScore(all, guard);
+        if (off != null) off.isEquipped = false;
+        c.isEquipped = true;
+        float after = RoleScore(all, guard);
+        c.isEquipped = cWas;
+        if (off != null) off.isEquipped = offWas;
+        return after - before;
+    }
+
+    int AutoAccessories(InventoryManager inv)
+    {
+        List<AccessoryInventoryItem> all = inv.AccessoryInventory.FindAll(a => a != null && a.accessoryData != null);
+        bool Taken(AccessoryInventoryItem c, AccessoryInventoryItem except) => all.Exists(e => e.isEquipped && e != except && e.accessoryData == c.accessoryData);
+        float Num(AccessoryInventoryItem a) => HomeKinds.AccessoryMain(a.accessoryData, a.level).number;
+        AccessoryEffectType? Type(AccessoryInventoryItem a) => HomeKinds.AccessoryMain(a.accessoryData, a.level).type;
+        int n = 0;
+        foreach (AccessoryInventoryItem e in all.FindAll(x => x.isEquipped))
+        {
+            if (Type(e) == null) continue;
+            AccessoryInventoryItem best = null;
+            foreach (AccessoryInventoryItem c in all)
+                if (!c.isEquipped && Type(c) == Type(e) && !Taken(c, e) && Num(c) > Num(e) + 0.001f && (best == null || Num(c) > Num(best))) best = c;
+            if (best == null) continue;
+            e.isEquipped = false; best.isEquipped = true; n++;
+        }
+        int max = GameManager.Instance != null ? GameManager.Instance.maxAccessorySlots : 3;
+        while (all.FindAll(x => x.isEquipped).Count < max)
+        {
+            AccessoryInventoryItem best = null; bool bestNewType = false;
+            foreach (AccessoryInventoryItem c in all)
+            {
+                if (c.isEquipped || Taken(c, null)) continue;
+                bool newType = !all.Exists(e => e.isEquipped && Type(e) == Type(c));
+                int cmp = best == null ? 1 : newType != bestNewType ? (newType ? 1 : -1)
+                        : HomeKinds.RarityOf(c) != HomeKinds.RarityOf(best) ? HomeKinds.RarityOf(c).CompareTo(HomeKinds.RarityOf(best))
+                        : HomeKinds.LevelOf(c).CompareTo(HomeKinds.LevelOf(best));
+                if (cmp > 0) { best = c; bestNewType = newType; }
+            }
+            if (best == null) break;
+            best.isEquipped = true; n++;
+        }
+        return n;
+    }
 
     // ─── 一覧 ───
     List<object> AllItems()
@@ -908,14 +1036,18 @@ public class BuildScreen : MonoBehaviour
     bool IsBetter(List<object> members)
     {
         object o = members[0];
-        if (o is InventoryItem w)
+        if (o is InventoryItem)
         {
-            bool guard = HomeKinds.IsGuard(w);
-            float v = 0f; foreach (object m in members) v = Mathf.Max(v, ValueOf(m));
-            float weakest = float.MaxValue; bool any = false;
-            foreach (InventoryItem e in InventoryManager.Instance.WeaponInventory)
-                if (e != null && e.weaponData != null && e.isEquipped && HomeKinds.IsGuard(e) == guard) { weakest = Mathf.Min(weakest, ValueOf(e)); any = true; }
-            return any && v > weakest + 0.5f;
+            // ★ 2026-12-08 付けている同じ役の武器のどれかと入れ替えると、合計が増える物（前は 4 本目として足した時の火力で比べていて、↑が出すぎた）
+            List<InventoryItem> all = InventoryManager.Instance.WeaponInventory.FindAll(x => x != null && x.weaponData != null);
+            foreach (object m in members)
+            {
+                if (!(m is InventoryItem c) || c.isEquipped) continue;
+                bool guard = HomeKinds.IsGuard(c);
+                foreach (InventoryItem e in all)
+                    if (e.isEquipped && HomeKinds.IsGuard(e) == guard && e.weaponData != c.weaponData && SwapGain(all, c, e) > 0.5f) return true;
+            }
+            return false;
         }
         if (o is AccessoryInventoryItem a)
         {

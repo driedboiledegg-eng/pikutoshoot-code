@@ -261,6 +261,7 @@ public class UpgradeWorkbench : MonoBehaviour
             if (b == null) continue;
             RectTransform br = (RectTransform)b.transform;
             br.sizeDelta = new Vector2(br.sizeDelta.x, RowCH);
+            HitPad.Add(br, 4f, 18f, 4f, 10f);   // ★ 2026-12-08 押せる所を上下に広げる（上は材料の段の手前まで）
         }
     }
 

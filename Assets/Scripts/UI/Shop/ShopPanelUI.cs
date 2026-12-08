@@ -180,6 +180,7 @@ public class ShopPanelUI : MonoBehaviour
             UITheme.StyleButton(refreshButton, UITheme.Accent, Color.white, 26f, "更新");
             UITheme.PlaceTopRight(
                 (RectTransform)refreshButton.transform, SideMargin, Row2Y, 300f, Row2H);
+            HitPad.Add((RectTransform)refreshButton.transform, 8f, 10f, SideMargin, 10f);   // ★ 2026-12-08 押せる所を広げる
         }
 
         // 3つの区画
