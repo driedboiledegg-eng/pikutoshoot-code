@@ -318,6 +318,8 @@ public class GroundTileGenerator : MonoBehaviour
     // 1マス分：ノイズと密度で置くか決め、素材・回転・反転を選ぶ
     void PlaceTile(int layerIndex, GroundLayerDef def, int col, int row)
     {
+        if (def.skipColumns && col >= def.skipColumnMin && col <= def.skipColumnMax) return;
+
         if (def.useNoise)
         {
             float n = SampleNoise(layerIndex, def, col, row);

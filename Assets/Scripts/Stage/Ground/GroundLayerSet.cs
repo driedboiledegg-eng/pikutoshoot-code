@@ -41,6 +41,13 @@ public class GroundLayerDef
     [Range(0f, 1f)]
     public float density = 1f;
 
+    [Header("=== 置かない列（道など）===")]
+    [Tooltip("ONにすると、下の列（マスの横の番号。0 が x=0〜1）の間には置かない\n" +
+             "（5面の畑：真ん中の道の上に野菜を生やさない）")]
+    public bool skipColumns = false;
+    public int skipColumnMin = -1;
+    public int skipColumnMax = 0;
+
     [Header("=== 見た目のバリエーション ===")]
     [Tooltip("90度単位でランダムに回転する（透過素材向け。L1のシームレスタイルはOFF）")]
     public bool randomRotate = false;

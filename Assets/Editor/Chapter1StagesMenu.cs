@@ -71,10 +71,11 @@ public static class Chapter1StagesMenu
             Sprites($"{A}/ground_wild/L1_base", "wild_dirt"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
             Sprites($"{A}/ground_road/L3_undergrowth", "road_bush"), Sprites($"{A}/ground_road/L4_decor", "road_decor"));   // ★ 2026-11-13 同じフォルダの5章の絵（c5_road_*）を混ぜない
         // 畑：あぜの草は土の道の草を使う
-        // ★ 2026-12-08 下地は耕した土ではなく草（どこまでも畑に見えた）。畑は区画の絵を並べる
+        // ★ 2026-12-08（2）一面の耕した土に、真ん中の道（決まった配置）と、所々に生えた野菜。区切った区画はやめた
         GroundLayerSet gFarm = Layers("Farm", 1104,
-            Sprites($"{A}/ground_wild/L1_base", "wild_grass"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
-            Sprites($"{A}/ground_farm/L3_undergrowth"), Sprites($"{A}/ground_farm/L4_decor"));
+            Sprites($"{A}/ground_farm/L1_base", "farm_soil"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
+            Sprites($"{A}/ground_farm/L3_undergrowth", "farm_veg"), Stones($"{A}/ground_farm/L4_decor"));
+        FarmLayers(gFarm);
         GroundLayerSet gVillage = Layers("Village", 1105,
             Sprites($"{A}/ground_village/L1_base"), Sprites($"{A}/ground_village/L2_moss"),
             Sprites($"{A}/ground_village/L3_undergrowth"), Sprites($"{A}/ground_village/L4_decor"));
@@ -101,8 +102,12 @@ public static class Chapter1StagesMenu
             "palisade_straight", "palisade_corner", "watchtower", "brazier", "fence");
         // 畑：井戸・岩は置かない（畑の中にあると浮いて見えた）
         // ★ 2026-12-08 斜めの「囲いのある畑」（field_plot）はやめ、真上から見た畑の区画を決まった配置で並べる（5面）。散らす物は少なく
-        GroundObjectSet oFarm = Objects("Farm", 2104, 0.08f, new[] { village, objects },
-            "scarecrow", "haystack", "flower_grass", "tree_broadleaf");
+        GroundObjectSet oFarm = Objects("Farm", 2104, 0.06f, new[] { village, objects },
+            "scarecrow", "haystack", "tree_broadleaf");
+        // 道の上に置かない（道は x＝±1.2）。木は畑の外れだけ
+        Tune(oFarm, "scarecrow", 1.0f, 1.6f, 0f);
+        Tune(oFarm, "haystack", 1.0f, 1.8f, 0f);
+        Tune(oFarm, "tree_broadleaf", 0.6f, 2.6f, 0f);
         GroundObjectSet oPlaza = Objects("Plaza", 2105, 0.2f, new[] { village },
             "house_cottage", "house_thatched", "market_stall", "well", "barrel", "crate", "barrels_group", "cart", "campfire");
         GroundObjectSet oCenter = Objects("Center", 2106, 0.2f, new[] { village },
@@ -201,17 +206,12 @@ public static class Chapter1StagesMenu
                 Wave(st, "干し草", 2.2f, 0.5f, (people, 3), (farmer, 1), (fisher, 1), (girl, 2), (shepherd, 2));
             }, st =>
             {
-                // ★ 2026-12-08 真上から見た畑の区画を、あぜ道（真ん中の道と区画の間）で区切って 2 列に並べる
-                string[] plots = { "field_cabbage", "field_wheat", "field_plowed" };
-                for (int row = 0; row < 20; row++)
-                {
-                    float y = -2f + row * 2.15f;
-                    Piece(st, $"{village}/{plots[row % 3]}_00.png", -1.55f, y, false, 1f, true);
-                    Piece(st, $"{village}/{plots[(row + 1) % 3]}_00.png", 1.55f, y, row % 2 == 1, 1f, true);
-                }
+                // ★ 2026-12-08（2）畑の真ん中を通る道（縦につながる絵を 4 ずつ並べる）。区切った区画はやめた
+                for (int i = 0; i < 16; i++)
+                    Piece(st, $"{A}/ground_farm/path/farm_path_00.png", 0f, -8f + i * 4f, false, 1f, true);
                 Piece(st, $"{village}/scarecrow_00.png", 1.8f, 2.3f);
                 Piece(st, $"{village}/haystack_00.png", -2.6f, 5.4f);
-                Piece(st, $"{village}/scarecrow_00.png", -1.3f, 9.6f, true);
+                Piece(st, $"{village}/scarecrow_00.png", -1.9f, 9.6f, true);
             }),
             Stage(6, "市の立つ広場", "屋台が並ぶ、村の広場。", gVillage, oPlaza, new Vector2(0.42f, 0.74f), 2.75f, 1.75f, st =>
             {
@@ -305,6 +305,30 @@ public static class Chapter1StagesMenu
     }
 
     // ━━━ 地面 ━━━
+    // 畑の飾り：石だけ（斜めの畝の絵は一面の畑の上で浮く）
+    static List<Sprite> Stones(string folder)
+    {
+        List<Sprite> list = Sprites(folder);
+        list.RemoveAll(s => s.name == "farm_decor_00" || s.name == "farm_decor_01");
+        return list;
+    }
+
+    // 畑の層の数値を毎回この値にする：L1 一面の土・L2 道ばたの草・L3 所々の野菜（道の列は空ける）・L4 小石
+    static void FarmLayers(GroundLayerSet set)
+    {
+        if (set.layers.Count < 4) return;
+        GroundLayerDef soil = set.layers[0], grass = set.layers[1], veg = set.layers[2], stones = set.layers[3];
+        soil.useNoise = false; soil.density = 1f; soil.randomRotate = false; soil.randomFlip = false; soil.skipColumns = false;
+        grass.useNoise = true; grass.noiseScale = 0.2f; grass.octaves = 2; grass.noiseMin = 0.6f; grass.noiseMax = 1f;
+        grass.density = 0.2f; grass.randomRotate = false; grass.randomFlip = true;
+        grass.skipColumns = true; grass.skipColumnMin = -2; grass.skipColumnMax = 1;
+        veg.useNoise = true; veg.noiseScale = 0.16f; veg.octaves = 2; veg.noiseMin = 0.42f; veg.noiseMax = 1f;
+        veg.density = 0.8f; veg.randomRotate = false; veg.randomFlip = true;
+        veg.skipColumns = true; veg.skipColumnMin = -1; veg.skipColumnMax = 0;
+        stones.useNoise = false; stones.density = 0.04f; stones.randomRotate = false; stones.randomFlip = true; stones.skipColumns = false;
+        EditorUtility.SetDirty(set);
+    }
+
     static List<Sprite> Sprites(string folder, string prefix = null)
     {
         List<Sprite> list = GroundSetupMenu.LoadSprites(folder);
