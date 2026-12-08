@@ -250,9 +250,9 @@ public class SkillDetailPanelUI : MonoBehaviour
                 SkillEngraveType pm = SkillEngravings.PredictMain(currentItem);
                 return $"<size=34><b>{where}</b></size>\n{when}\n<color=#9AA6C8>開くと「{SkillEngravings.Name(pm)}」が付く：{SkillEngravings.Desc(pm)}</color>";
             }
-            return $"<size=34><b>{where}</b></size>\n{when}\n<color=#9AA6C8>開いた時に、このスキルに合う紋がランダムで付く</color>";
+            return $"<size=34><b>{where}</b></size>\n{when}\n<color=#9AA6C8>開くとランダムで付く</color>";
         }
-        if (e == SkillEngraveType.None) return $"<size=34><b>{where}</b></size>\n" + (SkillEngravings.SwapUnlocked && swapHere ? "空いている。「付け替える」から、カケラで紋を付ける" : "空いている");
+        if (e == SkillEngraveType.None) return $"<size=34><b>{where}</b></size>\n" + "空き";
         string body = $"<size=34><b>{SkillEngravings.Name(e)}</b></size>\n{SkillEngravings.Desc(e)}\n<color=#9AA6C8>{where}</color>";
         List<string> res = new List<string>();
         if (slot == SkillEngravings.MainSlot)

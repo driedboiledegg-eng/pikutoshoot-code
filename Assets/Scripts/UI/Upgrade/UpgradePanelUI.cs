@@ -812,7 +812,7 @@ public class UpgradePanelUI : MonoBehaviour
         List<string> names = new List<string>();
         foreach (object o in decomposeSelection) { var d = Synthesis.Describe(o); names.Add($"Lv{d.level} {d.name}"); }
         var (g, sh) = SelectionRewards();
-        TextMeshProUGUI body = UITheme.NewText(br, string.Join("、", names) + $"\n\nゴールド +{g:N0}　かけら +{sh}\n分解した物は戻りません。",
+        TextMeshProUGUI body = UITheme.NewText(br, string.Join("、", names) + $"\n\nゴールド +{g:N0}　かけら +{sh}",
             28f, UITheme.Text, TextAlignmentOptions.Center, "Body");
         body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = UITheme.Readable(28f);
         UITheme.Stretch(body.rectTransform, 40f, 120f, 40f, 130f);

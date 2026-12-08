@@ -21,7 +21,7 @@ public static class TutorialSkip
 {
     public const string ButtonLabel = "チュートリアルをスキップ";
     const string ConfirmTitle = "チュートリアルをスキップしますか？";
-    const string ConfirmBody = "操作の説明を飛ばして、ホームへ進みます。\nチュートリアルで手に入る武器とスキルは、\n持った状態で始まります。";
+    const string ConfirmBody = "手に入る武器・スキルは持って始まる";
     const string ConfirmNo = "やめる";
     const string ConfirmYes = "スキップする";
 

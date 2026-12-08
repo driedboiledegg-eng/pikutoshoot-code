@@ -428,7 +428,7 @@ public class BuildScreen : MonoBehaviour
     {
         SavedBuilds.Build b = SavedBuilds.Get(slot);
         if (b == null || b.IsEmpty) { OpenSaveSheet(); return; }
-        HomeKit.Confirm(modal, $"「{b.name}」を呼び出す？", "今の装備を全部外してから、保存した物を付ける\n無くなった物・枠を超える分は飛ばす", "呼び出す", () =>
+        HomeKit.Confirm(modal, $"「{b.name}」を呼び出す？", "", "呼び出す", () =>
         {
             int skipped = SavedBuilds.Apply(slot);
             focused = null; baseItem = null;
@@ -441,7 +441,7 @@ public class BuildScreen : MonoBehaviour
     void OpenSaveSheet()
     {
         HomeKit.Frame f = HomeKit.Sheet(modal, "今の装備を保存する枠", 0.62f, null, false, "SaveSheet");
-        f.sub.text = "空きなら保存、埋まっていれば上書き";
+        f.sub.text = "";
         ScrollRect sc = HomeKit.Scroll(f.body, out RectTransform content, 6f, 4);
         HomeKit.Fill((RectTransform)sc.transform);
         for (int i = 0; i < SavedBuilds.Slots; i++)
@@ -1501,7 +1501,7 @@ public class BuildScreen : MonoBehaviour
                 : o is AccessoryInventoryItem a && inv.ToggleAccessoryEquip(a.uniqueId);
         if (!ok)
         {
-            HomeKit.Toast(o is SkillInventoryItem ? "スキルコストが足りない（外してから）" : "枠がいっぱい。装備中の札を押して入れ替える相手を選んでから");
+            HomeKit.Toast(o is SkillInventoryItem ? "スキルコストが足りない（外してから）" : "枠がいっぱい");
             return false;
         }
         inv.ApplyEquipmentToSlots();

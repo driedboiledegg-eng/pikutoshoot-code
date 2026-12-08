@@ -74,8 +74,7 @@ public class SkillEngravePicker : MonoBehaviour
         TextMeshProUGUI nowLabel = DetailKit.Text(c, nowText, 24f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Now");
         nowLabel.enableAutoSizing = true; nowLabel.fontSizeMin = 16f; nowLabel.fontSizeMax = UITheme.Readable(24f);
         UITheme.PlaceTopLeft(nowLabel.rectTransform, 32f, 90f, 900f, 40f);
-        string kind = slot == SkillEngravings.MainSlot ? "。型は効き方を変える" : slot == SkillEngravings.UtilSlot ? "。便利は使い勝手を変える" : "。補は数値を伸ばす";
-        TextMeshProUGUI rule = DetailKit.Text(c, $"カケラ {SkillEngravings.CostFor(slot)} 個で付けられる（持っている数 {SkillEngravings.Shards}）。選べるのは手に入れた事のある紋だけ。カケラはスキルの分解・限界突破の材料で手に入る" + kind, 22f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Rule");
+        TextMeshProUGUI rule = DetailKit.Text(c, $"カケラ {SkillEngravings.CostFor(slot)}（所持 {SkillEngravings.Shards}）", 22f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Rule");
         rule.textWrappingMode = TextWrappingModes.Normal;
         UITheme.PlaceTopLeft(rule.rectTransform, 32f, 132f, 900f, 60f);
 
@@ -175,7 +174,7 @@ public class SkillEngravePicker : MonoBehaviour
 
         TextMeshProUGUI n = DetailKit.Text(r, knownType ? $"<b>{SkillEngravings.Name(t)}</b>" : "<b>？？？</b>", 28f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, false, "Name");
         UITheme.PlaceTopLeft(n.rectTransform, 122f, 12f, 560f, 40f);
-        TextMeshProUGUI d = DetailKit.Text(r, knownType ? SkillEngravings.Desc(t) : "まだ手に入れた事のない紋。この紋が付いたスキルを手に入れると選べる", 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Desc");
+        TextMeshProUGUI d = DetailKit.Text(r, knownType ? SkillEngravings.Desc(t) : "未入手", 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Desc");
         d.enableAutoSizing = true; d.fontSizeMin = 14f; d.fontSizeMax = UITheme.Readable(22f);
         UITheme.PlaceTopLeft(d.rectTransform, 122f, 52f, 560f, 32f);
 
@@ -215,7 +214,7 @@ public class SkillEngravePicker : MonoBehaviour
     {
         if (!SkillEngravings.SetFromFragments(item, slot, t))
         {
-            message.text = "カケラが足りないか、まだ手に入れた事のない物";
+            message.text = "付けられない";
             return;
         }
         if (SaveManager.Instance != null) SaveManager.Instance.Save();

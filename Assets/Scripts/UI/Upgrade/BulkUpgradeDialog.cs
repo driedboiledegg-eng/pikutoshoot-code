@@ -42,7 +42,7 @@ public static class BulkUpgradeDialog
         TextMeshProUGUI title = UITheme.NewText(br, kind >= 0 && kind < KindNames.Length ? $"まとめて強化（{KindNames[kind]}）" : "まとめて強化", 44f, UITheme.Text, TextAlignmentOptions.Center, "Title");
         title.fontStyle = FontStyles.Bold;
         UITheme.PlaceTopStretch(title.rectTransform, 30f, 36f, 60f);
-        TextMeshProUGUI how = UITheme.NewText(br, "かけらを使わず、同じ物の重複とゴールドだけで上げられる物です。押して選んでください\n装備中・お気に入り・ロックの物は材料にしません", 24f,
+        TextMeshProUGUI how = UITheme.NewText(br, "", 24f,
             UITheme.SubText, TextAlignmentOptions.Center, "How");
         how.textWrappingMode = TextWrappingModes.Normal;
         UITheme.PlaceTopStretch(how.rectTransform, 30f, 104f, 70f);
@@ -68,7 +68,7 @@ public static class BulkUpgradeDialog
             }
             bool enough = total <= gold;
             sum.text = steps.Count == 0 ? ""
-                : n == 0 ? "上げる物を選んでください"
+                : n == 0 ? "選ぶ"
                 : $"{n}個を強化　ゴールド <color={(enough ? "#3A2A1A" : "#C0392B")}>{total:N0}</color>（所持 {gold:N0}）";
             yes.interactable = n > 0 && enough;
             if (all != null)
@@ -80,7 +80,7 @@ public static class BulkUpgradeDialog
 
         if (steps.Count == 0)
         {
-            TextMeshProUGUI none = UITheme.NewText(br, "かけらを使わずに強化できる物はありません", 30f, UITheme.Text, TextAlignmentOptions.Center, "None");
+            TextMeshProUGUI none = UITheme.NewText(br, "なし", 30f, UITheme.Text, TextAlignmentOptions.Center, "None");
             UITheme.Stretch(none.rectTransform, 40f, 200f, 40f, 200f);
         }
         else

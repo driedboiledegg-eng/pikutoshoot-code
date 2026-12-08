@@ -51,7 +51,8 @@ public class ResultManager : MonoBehaviour
     private bool isCleared = false;
     // ★ 2026-11-19 結果の画面の主役：初めてのクリアか・初めて手に入れた物（1 つ）
     private bool firstClearNow = false, heroPicked = false;
-    private WeaponData heroWeapon; private SkillData heroSkill; private AccessoryData heroAccessory;
+    // ★ 2026-12-08 初めて手に入れた物は全部（前は 1 つだけで、2 つ目からは下の一覧に NEW の印なしで混ざっていた）
+    private readonly List<object> heroes = new List<object>();
 
     // ★ クリア演出の最中かどうか
     //   （この間にプレイヤーが倒されてもゲームオーバーにしない）
@@ -497,19 +498,18 @@ public class ResultManager : MonoBehaviour
     }
 
     // ━━━ ★ 2026-11-19 結果の画面の主役と行き先（docs/ADVICE_SESSION_FEEDBACK.md §6）━━━
-    // 初めて手に入れた物を 1 つ選ぶ（武器のレアな物 → スキル → アクセサリ）。勝った時だけ
+    // 初めて手に入れた物を全部選ぶ（武器 → スキル → アクセサリ、それぞれレアな順。同じ物は 1 つ）。勝った時だけ
     void PickHero()
     {
-        heroWeapon = null; heroSkill = null; heroAccessory = null;
+        heroes.Clear();
         if (!isCleared) return;
-        foreach (WeaponData w in droppedItems)
-            if (w != null && !ItemTips.IsOwned(w) && (heroWeapon == null || (int)w.rarity > (int)heroWeapon.rarity)) heroWeapon = w;
-        if (heroWeapon != null) return;
-        foreach (SkillData sk in droppedSkills)
-            if (sk != null && !ItemTips.IsOwned(sk) && (heroSkill == null || sk.rarity > heroSkill.rarity)) heroSkill = sk;
-        if (heroSkill != null) return;
-        foreach (AccessoryData a in droppedAccessories)
-            if (a != null && !ItemTips.IsOwned(a)) { heroAccessory = a; break; }
+        List<WeaponData> ws = droppedItems.FindAll(w => w != null && !ItemTips.IsOwned(w));
+        ws.Sort((a, b) => ((int)b.rarity).CompareTo((int)a.rarity));
+        foreach (WeaponData w in ws) if (!heroes.Contains(w)) heroes.Add(w);
+        List<SkillData> ss = droppedSkills.FindAll(k => k != null && !ItemTips.IsOwned(k));
+        ss.Sort((a, b) => ((int)b.rarity).CompareTo((int)a.rarity));
+        foreach (SkillData k in ss) if (!heroes.Contains(k)) heroes.Add(k);
+        foreach (AccessoryData a in droppedAccessories) if (a != null && !ItemTips.IsOwned(a) && !heroes.Contains(a)) heroes.Add(a);
     }
 
     // 解放されている次のステージ（同じ大陸の次 → 次の大陸の最初）。無ければ null
@@ -544,9 +544,14 @@ public class ResultManager : MonoBehaviour
             gold = goldEarned,
             coins = deathCoinsEarned,
         };
-        if (heroWeapon != null) { s.heroName = heroWeapon.weaponName; s.heroKind = "武器"; }
-        else if (heroSkill != null) { s.heroName = heroSkill.skillName; s.heroKind = "スキル"; }
-        else if (heroAccessory != null) { s.heroName = heroAccessory.accessoryName; s.heroKind = "アクセサリ"; }
+        s.heroCount = heroes.Count;
+        if (heroes.Count > 0)
+        {
+            object h = heroes[0];
+            if (h is WeaponData hw) { s.heroName = hw.weaponName; s.heroKind = "武器"; }
+            else if (h is SkillData hs) { s.heroName = hs.skillName; s.heroKind = "スキル"; }
+            else if (h is AccessoryData ha) { s.heroName = ha.accessoryName; s.heroKind = "アクセサリ"; }
+        }
         if (tutorial || stage == null) return s;
 
         if (isCleared)
@@ -564,37 +569,51 @@ public class ResultManager : MonoBehaviour
         return s;
     }
 
-    // 初めて手に入れた物の札を、主役の枠に入れる
+    // 初めて手に入れた物の札を、主役の枠に入れる（2 つ以上なら横に並べる。札は枠の高さに合わせて小さく）
     void PlaceHeroCard(RectTransform slot)
     {
-        if (slot == null || dropItemCardPrefab == null) return;
-        GameObject card = Instantiate(dropItemCardPrefab, slot);
-        RectTransform rt = card.transform as RectTransform;
-        if (rt != null)
+        if (slot == null || dropItemCardPrefab == null || heroes.Count == 0) return;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(slot);
+        float w = slot.rect.width, h = slot.rect.height;
+        const float Gap = 16f, Ratio = 196f / 306f;
+        int n = heroes.Count;
+        float cw = Mathf.Min(h * Ratio, (w - Gap * (n - 1)) / n);
+        float ch = cw / Ratio;
+        for (int i = 0; i < n; i++)
         {
-            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
-            rt.localScale = Vector3.one;
+            GameObject card = Instantiate(dropItemCardPrefab, slot);
+            RectTransform rt = card.transform as RectTransform;
+            if (rt != null)
+            {
+                rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+                rt.pivot = new Vector2(0f, 0.5f);
+                rt.sizeDelta = new Vector2(cw, ch);
+                rt.anchoredPosition = new Vector2(i * (cw + Gap), 0f);
+                rt.localScale = Vector3.one;
+            }
+            SetupCard(card, heroes[i]);
         }
+    }
+
+    // 札の中身・長押しの説明・押した時の「装備 ＞」
+    void SetupCard(GameObject card, object item)
+    {
         DropItemCardUI cardUI = card.GetComponent<DropItemCardUI>();
-        if (heroWeapon != null)
+        if (item is WeaponData w)
         {
-            if (cardUI != null) cardUI.Setup(heroWeapon);
-            WeaponData w = heroWeapon;
+            if (cardUI != null) cardUI.Setup(w);
             AddTip(card, () => ItemTips.Weapon(w, true, false));
             AddEquipTap(card, w.iconSprite != null ? w.iconSprite : w.weaponSprite, w.weaponName, w);
         }
-        else if (heroSkill != null)
+        else if (item is SkillData sk)
         {
-            if (cardUI != null) cardUI.SetupSkill(heroSkill);
-            SkillData sk = heroSkill;
+            if (cardUI != null) cardUI.SetupSkill(sk);
             AddTip(card, () => ItemTips.Skill(sk, true, false));
             AddEquipTap(card, sk.iconSprite, sk.skillName, sk);
         }
-        else if (heroAccessory != null)
+        else if (item is AccessoryData ac)
         {
-            if (cardUI != null) cardUI.SetupAccessory(heroAccessory);
-            AccessoryData ac = heroAccessory;
+            if (cardUI != null) cardUI.SetupAccessory(ac);
             AddTip(card, () => ItemTips.Accessory(ac, true, false));
             AddEquipTap(card, ac.iconSprite, ac.accessoryName, ac);
         }
@@ -674,13 +693,13 @@ public class ResultManager : MonoBehaviour
             Destroy(card);
         dropCardList.Clear();
 
-        // ★ 2026-11-19：ゴールド・亡者のメダルは「稼ぎ」の 1 行で見せる（一覧の札にしない）。主役の物は一覧から 1 つ抜く
-        bool heroSkipped = false;
+        // ★ 2026-11-19：ゴールド・亡者のメダルは「稼ぎ」の 1 行で見せる（一覧の札にしない）。主役の物は一覧から 1 つずつ抜く
+        List<object> heroLeft = new List<object>(heroes);
 
         foreach (WeaponData item in droppedItems)
         {
             if (dropItemCardPrefab == null) break;
-            if (!heroSkipped && heroWeapon != null && item == heroWeapon) { heroSkipped = true; continue; }
+            if (heroLeft.Remove(item)) continue;
 
             GameObject card = Instantiate(
                 dropItemCardPrefab, dropItemContent);
@@ -700,7 +719,7 @@ public class ResultManager : MonoBehaviour
         foreach (SkillData skill in droppedSkills)
         {
             if (dropItemCardPrefab == null) break;
-            if (!heroSkipped && heroSkill != null && skill == heroSkill) { heroSkipped = true; continue; }
+            if (heroLeft.Remove(skill)) continue;
 
             GameObject card = Instantiate(
                 dropItemCardPrefab, dropItemContent);
@@ -720,7 +739,7 @@ public class ResultManager : MonoBehaviour
         foreach (AccessoryData a in droppedAccessories)
         {
             if (dropItemCardPrefab == null) break;
-            if (!heroSkipped && heroAccessory != null && a == heroAccessory) { heroSkipped = true; continue; }
+            if (heroLeft.Remove(a)) continue;
             GameObject card = Instantiate(dropItemCardPrefab, dropItemContent);
             DropItemCardUI cardUI = card.GetComponent<DropItemCardUI>();
             if (cardUI != null) cardUI.SetupAccessory(a);
@@ -811,6 +830,6 @@ public void OnHomeButton()
         isClearSequenceRunning = false;
         rewardsGranted = false;
         firstClearNow = false; heroPicked = false;
-        heroWeapon = null; heroSkill = null; heroAccessory = null;
+        heroes.Clear();
     }
 }

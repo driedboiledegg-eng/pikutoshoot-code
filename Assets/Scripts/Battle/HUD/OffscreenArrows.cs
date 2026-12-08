@@ -75,7 +75,10 @@ public class OffscreenArrows : MonoBehaviour
     {
         Camera cam = Camera.main;
         int used = 0;
-        if (cam != null && canvas != null)
+        // ★ 2026-12-08 結果の画面・止めている間は出さない（結果の画面の上に矢印が残っていた）
+        ResultManager rm = ResultManager.Instance;
+        bool hide = Time.timeScale <= 0f || (rm != null && rm.resultPanel != null && rm.resultPanel.activeInHierarchy);
+        if (!hide && cam != null && canvas != null)
         {
             found.Clear();
             foreach (EnemyController e in EnemyController.Active)

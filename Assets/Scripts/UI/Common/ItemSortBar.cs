@@ -354,7 +354,7 @@ public class ItemSortBar : MonoBehaviour
         TextMeshProUGUI title = UITheme.NewText(pr, $"絞り込み（{TypeName(type)}）", 36f, UITheme.Text, TextAlignmentOptions.Center, "Title");
         title.fontStyle = FontStyles.Bold;
         UITheme.PlaceTopStretch(title.rectTransform, 30f, 22f, 52f);
-        TextMeshProUGUI how = UITheme.NewText(pr, "同じ行はどれか、違う行は全部に合う物が並ぶ", 20f, UITheme.SubText, TextAlignmentOptions.Center, "How");
+        TextMeshProUGUI how = UITheme.NewText(pr, "", 20f, UITheme.SubText, TextAlignmentOptions.Center, "How");
         UITheme.PlaceTopStretch(how.rectTransform, 30f, 70f, 26f);
 
         sheetChips.Clear();

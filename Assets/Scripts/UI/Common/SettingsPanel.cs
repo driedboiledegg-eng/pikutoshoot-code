@@ -36,7 +36,7 @@ public class SettingsPanel : MonoBehaviour
         public const string Privacy = "プライバシー";
         public const string DeleteData = "データを削除";
         public const string ConfirmTitle = "データを削除しますか？";
-        public const string ConfirmBody = "持ち物・お金・ステージの進行・図鑑・物語の進行が\nすべて消えて、タイトルに戻ります。\n元に戻せません。";
+        public const string ConfirmBody = "全部のデータが消える\n元に戻せない";
         public const string ConfirmYes = "削除する";
         public const string ConfirmNo = "やめる";
     }

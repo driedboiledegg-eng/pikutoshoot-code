@@ -80,7 +80,7 @@ public static class Engravings
     // ━━━ 付け替えが使えるか（2026-11-01）━━━
     public const string TutorialId = "ch2_engrave_guide";
     public static bool SwapUnlocked => TutorialProgress.IsCompleted(TutorialId) || StoryProgress.ClearedChapters >= 2;
-    public const string LockedMessage = "刻印の付け替えは、2章を進めると使えるようになる";
+    public const string LockedMessage = "刻印の付け替えは 2章から";
 
     // 中身の無い刻印（effectType が None）は null にそろえる
     static void Normalize(InventoryItem item)

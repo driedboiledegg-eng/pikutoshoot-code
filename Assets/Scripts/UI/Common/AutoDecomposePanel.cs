@@ -57,16 +57,11 @@ public class AutoDecomposePanel : MonoBehaviour
 
         TextMeshProUGUI title = DetailKit.Text(c, "自動分解の設定", 44f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, true, "Title");
         UITheme.PlaceTopLeft(title.rectTransform, 32f, 22f, 800f, 64f);
-        TextMeshProUGUI rule = DetailKit.Text(c,
-            "下の条件に合う物を分解する。分解の画面の「条件でまとめて選ぶ」も同じ条件を使う。\n" +
-            "装備中・お気に入り・ロック中の物、突破した物、その種類の最後の 1 つ、初めて見る刻印・紋が付いた物は、いつも残す。",
-            22f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Rule");
-        rule.textWrappingMode = TextWrappingModes.Normal;
-        UITheme.PlaceTopLeft(rule.rectTransform, 32f, 92f, 880f, 100f);
+        // ★ 2026-12-08 決まりの長い文をやめた（装備中・お気に入り・ロック・突破した物などは、今まで通りいつも残す）
 
         RectTransform view = UITheme.NewRect("Scroll", c);
         view.anchorMin = new Vector2(0f, 0f); view.anchorMax = new Vector2(1f, 1f);
-        view.offsetMin = new Vector2(24f, 110f); view.offsetMax = new Vector2(-24f, -200f);
+        view.offsetMin = new Vector2(24f, 110f); view.offsetMax = new Vector2(-24f, -100f);
         Image hit = view.gameObject.AddComponent<Image>();
         hit.color = new Color(1f, 1f, 1f, 0f);
         view.gameObject.AddComponent<RectMask2D>();
@@ -100,19 +95,19 @@ public class AutoDecomposePanel : MonoBehaviour
     {
         for (int i = list.childCount - 1; i >= 0; i--) Destroy(list.GetChild(i).gameObject);
 
-        OnOffRow("持ち帰った時に自動で分解", "ステージで手に入れた今回の分だけ。前から持っている物には触らない",
+        OnOffRow("持ち帰った時に自動で分解", null,
             AutoDecompose.Enabled, on => AutoDecompose.Enabled = on);
 
-        Header("分解するレア度", "種類ごとに、ここまでのレア度の物を分解する");
+        Header("分解するレア度", null);
         RarityRow("武器", AutoDecompose.Kind.Weapon);
         RarityRow("スキル", AutoDecompose.Kind.Skill);
         RarityRow("アクセサリ", AutoDecompose.Kind.Accessory);
 
-        OnOffRow("限界突破の材料は残す", "いちばん育った物を、今の上限まで突破するのに要る数だけ残す",
+        OnOffRow("限界突破の材料は残す", null,
             AutoDecompose.KeepMaterials, on => AutoDecompose.KeepMaterials = on);
 
         Header($"残す刻印（武器）　<size=75%>選んでいる数 {AutoDecompose.KeepEngravingCount}</size>",
-            "選んだ刻印が 1 つでも付いた武器は分解しない。選べるのは手に入れた事のある刻印（長押しで説明）");
+            null);
         RectTransform g1 = Grid();
         foreach (UniqueEffectType t in AutoDecompose.AllEngravings)
         {
@@ -124,7 +119,7 @@ public class AutoDecomposePanel : MonoBehaviour
         }
 
         Header($"残す紋（スキル）　<size=75%>選んでいる数 {AutoDecompose.KeepSealCount}</size>",
-            "選んだ紋が 1 つでも付いたスキルは分解しない。選べるのは手に入れた事のある紋（長押しで説明）");
+            null);
         RectTransform g2 = Grid();
         foreach (SkillEngraveType t in SkillEngravings.All)
         {
@@ -140,9 +135,10 @@ public class AutoDecomposePanel : MonoBehaviour
     void Header(string text, string sub)
     {
         RectTransform box = UITheme.NewRect("Header", list);
-        DetailKit.Height(box, 84f);
+        DetailKit.Height(box, sub != null ? 84f : 56f);
         TextMeshProUGUI t = DetailKit.Text(box, text, 30f, DetailKit.Ink, TextAlignmentOptions.BottomLeft, true, "Title");
         UITheme.PlaceTopStretch(t.rectTransform, 8f, 4f, 44f);
+        if (sub == null) return;
         TextMeshProUGUI s = DetailKit.Text(box, sub, 20f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Sub");
         s.enableAutoSizing = true; s.fontSizeMin = 14f; s.fontSizeMax = UITheme.Readable(20f);
         UITheme.PlaceTopStretch(s.rectTransform, 8f, 50f, 30f);

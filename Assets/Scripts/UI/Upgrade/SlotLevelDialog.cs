@@ -144,7 +144,7 @@ public class SlotLevelDialog : MonoBehaviour
         }
         cards.Clear();
         for (int i = 0; i < 3; i++) UIArt.Tab(kindTabs[i], i == (int)kind);
-        how.text = $"ゴールドで「装備の枠」を育てる。枠に入れた物が 1レベルごとに {SlotLevels.Rate(kind) * 100f:0}% 強くなる。\n入れ替えても枠の力はそのまま。上限は章をクリアするごとに上がる（今 Lv{SlotLevels.Cap}）";
+        how.text = $"+{SlotLevels.Rate(kind) * 100f:0}% / Lv　上限 Lv{SlotLevels.Cap}";   // ★ 2026-12-08 説明の文をやめて数字だけ
         int count = SlotLevels.SlotCount(kind);
         selected = Mathf.Clamp(selected, 0, Mathf.Max(0, count - 1));
         int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
@@ -184,10 +184,10 @@ public class SlotLevelDialog : MonoBehaviour
         bool can = SlotLevels.CanLevelUp(kind, selected, out string why);
         int cost = SlotLevels.CostOf(kind, selected);
         info.text = cur >= SlotLevels.Cap ? $"枠{selected + 1}　Lv{cur}　{why}"
-            : $"枠{selected + 1}　Lv{cur} → Lv{cur + 1}　ゴールド <color={(gold >= cost ? "#EEF2FF" : "#E5564B")}>{cost:N0}</color>（所持 {gold:N0}）　上限 Lv{SlotLevels.Cap}" + (can ? "" : $"\n{why}");
+            : $"枠{selected + 1}　Lv{cur} → Lv{cur + 1}" + (can ? "" : $"　<color=#E5564B>{why}</color>");
         upgradeButton.interactable = can;
         TextMeshProUGUI bl = upgradeButton.GetComponentInChildren<TextMeshProUGUI>();
-        if (bl != null) bl.text = can ? $"レベルアップ（{cost:N0} G）" : "レベルアップ";
+        if (bl != null) bl.text = cur < SlotLevels.Cap ? $"レベルアップ（{cost:N0} G）" : "レベルアップ";
     }
 
     void DoLevelUp()

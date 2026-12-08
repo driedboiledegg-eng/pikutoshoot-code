@@ -67,13 +67,13 @@ public static class Synthesis
 
         // 画面に出す説明（1行目：重複、2行目：ゴールド）
         public string CopiesLine =>
-            capped ? (cap <= LevelCaps.Base ? "限界突破は2章から（1章のボスを倒すと使える）" : $"今は突破{cap - 1}まで。亡者の市で回数を増やすと、もっと突破できる")
-            : isMax ? "限界突破は最大です"
-            : $"同じ物　{need}個（1つは必ず同じ物。材料にできる物 {have}個。足りない分はかけらで、枠が増えるほど多く要る）";
+            capped ? (cap <= LevelCaps.Base ? "限界突破は2章から" : $"突破{cap - 1}まで")
+            : isMax ? "限界突破 最大"
+            : $"同じ物　{need}個（材料 {have}個）";
 
         // 選んでいる時の説明
         public string ChosenLine =>
-            materials.Count == 0 ? $"同じ物を1つ選んでください（{need}個のうち1つは必ず同じ物）"
+            materials.Count == 0 ? $"同じ物を選ぶ（{need}個）"
             : missing <= 0 ? $"選んだ材料　{materials.Count}/{need}"
             : $"選んだ材料　{materials.Count}/{need}　足りない{missing}個はかけら{shardCost}（所持 {Shards}）";
     }

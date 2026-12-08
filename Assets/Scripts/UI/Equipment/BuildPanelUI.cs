@@ -67,7 +67,7 @@ public class BuildPanelUI : MonoBehaviour
 
         TextMeshProUGUI title = DetailKit.Text(c, "ビルド", 46f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, true, "Title");
         UITheme.PlaceTopLeft(title.rectTransform, 36f, 24f, 400f, 70f);
-        TextMeshProUGUI hint = DetailKit.Text(c, "名前を押すと書き換えられます", 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Hint");
+        TextMeshProUGUI hint = DetailKit.Text(c, "", 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Hint");
         UITheme.PlaceTopLeft(hint.rectTransform, 220f, 40f, 600f, 44f);
 
         list = UITheme.NewRect("List", c);
@@ -136,7 +136,7 @@ public class BuildPanelUI : MonoBehaviour
         Button load = Btn(r, "呼び出す", UITheme.Line, UITheme.LightText, 30f, () =>
         {
             int skipped = SavedBuilds.Apply(slot);
-            Say(skipped > 0 ? $"{skipped}個は付けられませんでした（もう持っていない・上限を超える）" : $"「{SavedBuilds.Get(slot).name}」を呼び出しました", skipped == 0);
+            Say(skipped > 0 ? $"{skipped}個 付けられない" : $"「{SavedBuilds.Get(slot).name}」を呼び出しました", skipped == 0);
             onApplied?.Invoke();
             Refresh();
         });

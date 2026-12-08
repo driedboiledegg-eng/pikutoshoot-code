@@ -198,7 +198,7 @@ public class DeathShopPanelUI : MonoBehaviour
         UITheme.PlaceTopLeft(title.rectTransform, 34f, 22f, 520f, 60f);
 
         TextMeshProUGUI subtitle = UITheme.NewText(root,
-            "亡者のメダルで、ずっと続く強化を買う", 28f,
+            "ずっと続く強化", 28f,
             new Color(0.68f, 0.6f, 0.8f), TextAlignmentOptions.Left, "Subtitle");
         UITheme.PlaceTopLeft(subtitle.rectTransform, 34f, 86f, 620f, 34f);
 

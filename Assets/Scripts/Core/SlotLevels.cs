@@ -86,7 +86,7 @@ public static class SlotLevels
     {
         why = null;
         int lv = Get(k, slot);
-        if (lv >= Cap) { why = lv >= MaxLevel ? "最大レベル" : $"今の上限は Lv{Cap}。次の章をクリアすると上がる"; return false; }
+        if (lv >= Cap) { why = lv >= MaxLevel ? "最大レベル" : $"上限 Lv{Cap}（次の章で上がる）"; return false; }
         int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
         if (gold < Cost(lv)) { why = "ゴールドが足りない"; return false; }
         return true;

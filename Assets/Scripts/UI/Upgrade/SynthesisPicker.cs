@@ -77,7 +77,7 @@ public class SynthesisPicker : MonoBehaviour
 
         if (plan.candidates.Count == 0)
         {
-            TextMeshProUGUI none = UITheme.NewText(listArea, "材料にできる同じ物がありません\n（装備中・ロック・お気に入りの物は使えません）\n足りない分はスキルのかけらで強化できます",
+            TextMeshProUGUI none = UITheme.NewText(listArea, "材料なし",
                 26f, UITheme.SubText, TextAlignmentOptions.Center, "None");
             UITheme.Stretch(none.rectTransform, 20f, 20f, 20f, 20f);
         }
@@ -194,9 +194,9 @@ public class SynthesisPicker : MonoBehaviour
         RectTransform br = box.rectTransform;
         br.anchorMin = br.anchorMax = new Vector2(0.5f, 0.5f);
         br.sizeDelta = new Vector2(820f, 560f);
-        TextMeshProUGUI t = UITheme.NewText(br, "レベルを上げた物が材料に入っています", 34f, UITheme.Danger, TextAlignmentOptions.Center, "Title");
+        TextMeshProUGUI t = UITheme.NewText(br, "育てた物が材料に入っている", 34f, UITheme.Danger, TextAlignmentOptions.Center, "Title");
         UITheme.PlaceTopStretch(t.rectTransform, 30f, 40f, 50f);
-        TextMeshProUGUI body = UITheme.NewText(br, string.Join("\n", leveled) + "\n\n強化すると消えてしまいます。よろしいですか？",
+        TextMeshProUGUI body = UITheme.NewText(br, string.Join("\n", leveled) + "\n\n消える",
             28f, UITheme.Text, TextAlignmentOptions.Center, "Body");
         body.enableAutoSizing = true; body.fontSizeMin = 16f; body.fontSizeMax = UITheme.Readable(28f);
         UITheme.Stretch(body.rectTransform, 40f, 160f, 40f, 110f);

@@ -58,7 +58,7 @@ public class SkillBarPreview : MonoBehaviour
         cardArea.anchoredPosition = new Vector2(0f, 34f);
         cardArea.sizeDelta = new Vector2(0f, 200f);
 
-        hint = UITheme.NewText(root, "ステージでの並び。右の札をドラッグで入れ替え", 18f, SkillFx.A(UITheme.LightText, 0.7f), TextAlignmentOptions.Bottom, "Hint");
+        hint = UITheme.NewText(root, "並び", 18f, SkillFx.A(UITheme.LightText, 0.7f), TextAlignmentOptions.Bottom, "Hint");
         UITheme.Stretch(hint.rectTransform, 8f, 8f, 8f, 8f);
     }
 

@@ -12,6 +12,7 @@ public class ResultSummary
     public int gold, coins;
     // 初めて手に入れた物（主役。無ければ heroName は空）
     public string heroName, heroKind;
+    public int heroCount;   // ★ 2026-12-08 初めて手に入れた物の数（2 つ以上なら札を横に並べ、名前の文は出さない）
     public StageData nextStage;                       // 解放されている次のステージ（無ければ null）
     public System.Action onNext, onEquip, onStrengthen;   // 押した時（出さないボタンは null）
     public bool HasHeroItem => !string.IsNullOrEmpty(heroName);
@@ -224,6 +225,14 @@ public static class ResultParts
         UITheme.Stretch(panel.rectTransform, 6f, 6f, 6f, 6f);
 
         slot = UITheme.NewRect("CardSlot", panel.rectTransform);
+        if (s.heroCount > 1)
+        {
+            // 札を横に並べる（NEW は左上に小さく）
+            UITheme.Stretch(slot, 30f, 12f, 30f, 46f);   // 左・下・右・上
+            Image many = UITheme.NewPill(panel.rectTransform, $"NEW ×{s.heroCount}", UITheme.Gold, UITheme.DarkText, 24f);
+            Box(many.rectTransform, 30f, 6f, 150f, 34f);
+            return top + H + Gap;
+        }
         slot.anchorMin = slot.anchorMax = new Vector2(0f, 0.5f);
         slot.pivot = new Vector2(0f, 0.5f);
         slot.anchoredPosition = new Vector2(30f, 0f);

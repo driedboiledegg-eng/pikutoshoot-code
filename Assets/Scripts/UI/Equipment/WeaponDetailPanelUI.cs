@@ -748,7 +748,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         string where = Engravings.SlotCaption(slot);
         if (!isOpen)
         {
-            if (!Engravings.SlotExists(currentItem, slot)) return $"<size=34><b>{where}</b></size>\n<color=#9AA6C8>限界突破でレアリティが上がると、この枠が増える</color>";
+            if (!Engravings.SlotExists(currentItem, slot)) return $"<size=34><b>{where}</b></size>\n<color=#9AA6C8>レア度が上がると開く</color>";
             string when = at == lv + 1 ? "<color=#5FD27A>次の突破で開く</color>" : $"<color=#9AA6C8>突破{at - 1}で開く</color>";
             if (slot == Engravings.MainSlot)
             {
@@ -757,7 +757,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
             }
             return $"<size=34><b>{where}</b></size>\n{when}";
         }
-        if (e == null) return $"<size=34><b>{where}</b></size>\n" + (Engravings.SwapUnlocked && swapHere ? "空いている。「付け替える」から、カケラで刻印を付ける" : "空いている");
+        if (e == null) return $"<size=34><b>{where}</b></size>\n" + "空き";
         UniqueEffect eff = Engravings.EffectiveAt(currentItem, slot) ?? e;
         string body = $"<size=34><b>{Engravings.Label(eff, wd)}</b></size>\n{Engravings.Desc(e.effectType, wd)}\n<color=#9AA6C8>{where}</color>";
         if (slot == Engravings.MainSlot && Engravings.IsFavorite(wd, e.effectType)) body += "　<color=#F2C14E>この武器の得意な刻印 ×1.5</color>";

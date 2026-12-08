@@ -77,12 +77,12 @@ public class EngravePicker : MonoBehaviour
 
         // 今付いている物
         UniqueEffect now = item.engravings != null && slot < item.engravings.Length ? item.engravings[slot] : null;
-        string nowText = now != null ? $"今：{Engravings.Label(Engravings.EffectiveAt(item, slot) ?? now, item.weaponData)}　<size=75%>（付け替えるとカケラ1個になって戻る）</size>" : "今：空いている";
+        string nowText = now != null ? $"今：{Engravings.Label(Engravings.EffectiveAt(item, slot) ?? now, item.weaponData)}" : "今：空き";
         TextMeshProUGUI nowLabel = DetailKit.Text(c, nowText, 24f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Now");
         nowLabel.enableAutoSizing = true; nowLabel.fontSizeMin = 16f; nowLabel.fontSizeMax = UITheme.Readable(24f);
         UITheme.PlaceTopLeft(nowLabel.rectTransform, 32f, 90f, 900f, 40f);
-        TextMeshProUGUI rule = DetailKit.Text(c, $"カケラ {Engravings.CostFor(slot)}個で付けられる（持っている数 {Engravings.Shards}）。選べるのは手に入れた事のある刻印だけ。カケラは武器の分解・強化の材料で手に入る" +
-            (main ? "。メインは弾・振りの働きを変える（100%）" : slot == Engravings.UtilSlot ? "。便利は使い勝手を変える（100%）" : $"。サブは{Engravings.SubRate * 100:0}%の効き目"), 22f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Rule");
+        TextMeshProUGUI rule = DetailKit.Text(c, $"カケラ {Engravings.CostFor(slot)}（所持 {Engravings.Shards}）" +
+            (main ? "　メイン 100%" : slot == Engravings.UtilSlot ? "　便利 100%" : $"　サブ {Engravings.SubRate * 100:0}%"), 22f, DetailKit.Sub, TextAlignmentOptions.TopLeft, false, "Rule");
         rule.textWrappingMode = TextWrappingModes.Normal;
         UITheme.PlaceTopLeft(rule.rectTransform, 32f, 132f, 900f, 60f);
 
@@ -196,7 +196,7 @@ public class EngravePicker : MonoBehaviour
         TextMeshProUGUI n = DetailKit.Text(r, name, 28f, DetailKit.Ink, TextAlignmentOptions.MidlineLeft, false, "Name");
         n.enableAutoSizing = true; n.fontSizeMin = 18f; n.fontSizeMax = UITheme.Readable(28f);
         UITheme.PlaceTopLeft(n.rectTransform, 132f, 12f, 560f, 40f);
-        TextMeshProUGUI d = DetailKit.Text(r, knownType ? Engravings.Desc(t, item.weaponData) : "まだ手に入れた事のない刻印。この刻印が付いた武器を手に入れると選べる", 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Desc");
+        TextMeshProUGUI d = DetailKit.Text(r, knownType ? Engravings.Desc(t, item.weaponData) : "未入手", 22f, DetailKit.Sub, TextAlignmentOptions.MidlineLeft, false, "Desc");
         d.enableAutoSizing = true; d.fontSizeMin = 14f; d.fontSizeMax = UITheme.Readable(22f);
         UITheme.PlaceTopLeft(d.rectTransform, 132f, 52f, 560f, 32f);
 
@@ -243,7 +243,7 @@ public class EngravePicker : MonoBehaviour
     {
         if (!Engravings.SetFromFragments(item, slot, t))
         {
-            message.text = "カケラが足りないか、まだ手に入れた事のない物";
+            message.text = "付けられない";
             return;
         }
         if (SaveManager.Instance != null) SaveManager.Instance.Save();

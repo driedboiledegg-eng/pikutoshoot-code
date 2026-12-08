@@ -78,7 +78,7 @@ public static class FeatureUnlock
     public static string LockedMessage(Feature f)
     {
         StageData s = OpenStage(f);
-        return s != null ? $"{Name(f)}は、1章「{s.stageName}」をクリアすると使えるようになる" : $"{Name(f)}は、まだ使えない";
+        return s != null ? $"{Name(f)}：「{s.stageName}」クリアで解放" : $"{Name(f)}は、まだ使えない";
     }
 
     // 初めてこの仕組みを使う時：もう開いている物は、案内を出さない（前のセーブで、案内がまとめて出ないように）

@@ -80,7 +80,7 @@ public static class SkillEngravings
 
     // ━━━ 付け替えが使えるか：武器の刻印と同じ（2章の刻印の案内の後）━━━
     public static bool SwapUnlocked => Engravings.SwapUnlocked;
-    public const string LockedMessage = "紋の付け替えは、2章を進めると使えるようになる";
+    public const string LockedMessage = "紋の付け替えは 2章から";
 
     // ━━━ 経路 ━━━
     // スキルのデータから経路を調べる（Prefab の SkillBase.Channels。無ければ発動だけ）
