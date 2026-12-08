@@ -83,7 +83,9 @@ public class ChapterBonusReveal : MonoBehaviour
         back.color = new Color(0.06f, 0.05f, 0.1f, 0.92f);
         back.raycastTarget = false;
         panel = back.rectTransform;
-        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.8f);
+        // ★ 2026-12-08 0.8 → 0.4：上の方だと結果の画面の NEW の札（初めて手に入れた物）にかぶっていた。
+        //   手に入れた物の一覧の下の空いている辺り（「次」の帯とボタンより上）に出す
+        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.4f);
         panel.pivot = new Vector2(0.5f, 0.5f);
         panel.sizeDelta = new Vector2(PanelW, TitleH + Rows * RowH + 22f);
         group = panel.gameObject.AddComponent<CanvasGroup>();
