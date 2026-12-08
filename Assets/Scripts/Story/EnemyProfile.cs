@@ -64,6 +64,9 @@ public class EnemyProfile : ScriptableObject
     [Tooltip("★ 2026-11-18 ボスごとの倒れる芝居（崩れ落ちる前の動き）。None なら、いつもの順に崩れるだけ。部品に分けた敵で、登場の演出がある敵だけ効く")]
     public BossDeathAct deathAct = BossDeathAct.None;
 
+    [Tooltip("★ 2026-12-08 ボスごとの登場の芝居（登場の演出の間、時間を止めて演じる。決めの瞬間に判子）。None なら今まで通り。部品に分けた敵で、登場の演出がある敵だけ効く")]
+    public BossEntranceActKind entranceAct = BossEntranceActKind.None;
+
     [Tooltip("★ 2026-11-13 二つ名。登場の演出で名前の下に出す（空なら所属、それも無ければ「立ちはだかる者／討伐せよ」）")]
     public string title = "";
 
@@ -99,6 +102,16 @@ public class EnemyProfile : ScriptableObject
         });
         return sorted;
     }
+}
+
+// ★ 2026-12-08 ボスごとの登場の芝居（BossEntranceAct が演じる）
+public enum BossEntranceActKind
+{
+    None,
+    SpearSpin,    // 門番：槍を頭の上で大きく 2 回まわす → 石突きを地面に突き立てる（決め）→ 構える
+    SwordDraw,    // 村長：剣に手をかけ、半分抜いて止まり、一気に抜き放つ（決め）→ 胸の前に立てる（まだ作っていない）
+    Prayer,       // 聖職者ルチア：両手を組んで祈り、灯りがともる（決め）→ 灯りが村長へ（まだ作っていない）
+    BeastCall,    // 獣使い：獣が駆け込んで集まり、笛を吹く（決め）→ 獣が吠えて散る（まだ作っていない）
 }
 
 // ★ 2026-11-18 ボスごとの倒れる芝居（EnemyDeathEffect が演じる）

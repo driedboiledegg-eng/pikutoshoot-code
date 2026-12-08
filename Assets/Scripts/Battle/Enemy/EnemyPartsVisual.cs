@@ -334,7 +334,7 @@ public class EnemyPartsVisual : MonoBehaviour
     void LateUpdate()
     {
         if (partsRoot == null) return;
-        float dt = Time.deltaTime;
+        float dt = actActive ? Time.unscaledDeltaTime : Time.deltaTime;   // ★ 2026-12-08 芝居は止めた時間の中でも動く
         if (dt <= 0f) return;
 
         // 動いた速さ（なめらかに）
@@ -417,7 +417,13 @@ public class EnemyPartsVisual : MonoBehaviour
 
         // ★ スキルのモーション（まとまり全体・頭）
         float poseW = PoseWeight();
-        if (poseW > 0f) ApplyPose(poseW);
+        if (actActive)   // ★ 2026-12-08 登場の芝居
+        {
+            partsRoot.localPosition = actRootOffset;
+            partsRoot.localScale = actRootScale;
+            if (head != null) head.renderer.transform.localRotation = Quaternion.Euler(0f, 0f, actHeadAngle);
+        }
+        else if (poseW > 0f) ApplyPose(poseW);
         else if (partsRoot.localPosition != Vector3.zero || partsRoot.localScale != Vector3.one)
         {
             partsRoot.localPosition = Vector3.zero;
@@ -522,8 +528,44 @@ public class EnemyPartsVisual : MonoBehaviour
     [Tooltip("持っている武器を描く順番（胴より手前、手甲より奥にすると、握って見える）")]
     public int heldWeaponOrder = 5;
 
+    // ━━━ ★ 2026-12-08 ボスの登場の芝居（BossEntranceAct が毎フレーム決める。止めた時間の中でも動く）━━━
+    [System.NonSerialized] public bool actActive;
+    [System.NonSerialized] public Vector3 actRootOffset;            // 部品のまとまりのずれ（ローカル）
+    [System.NonSerialized] public Vector3 actRootScale = Vector3.one;
+    [System.NonSerialized] public float actHeadAngle;
+    [System.NonSerialized] public bool actWeapon;                   // 武器の位置と向きを芝居が決める（手は持ち手へ付いていく）
+    [System.NonSerialized] public Vector3 actWeaponPos;
+    [System.NonSerialized] public float actWeaponAngle;
+    [System.NonSerialized] public bool actHands;                    // 手を芝居が決める
+    [System.NonSerialized] public Vector3 actRightHand, actLeftHand;
+
+    // 武器の絵の先を dirDeg（度。0＝右）へ向ける時の回転（縦長の絵は -90）
+    public static float WeaponAngleFor(SpriteRenderer sr, float dirDeg)
+    {
+        bool tall = sr == null || sr.sprite == null || sr.sprite.bounds.size.y >= sr.sprite.bounds.size.x;
+        return tall ? dirDeg - 90f : dirDeg;
+    }
+
+    // 体の絵の大きさ（ワールド。部品のずれは入らない）
+    public Bounds BodyBounds
+    {
+        get
+        {
+            Bounds sb = body != null && body.sprite != null ? body.sprite.bounds : new Bounds(Vector3.zero, Vector3.one * 0.5f);
+            Transform bt = body != null ? body.transform : transform;
+            return new Bounds(bt.TransformPoint(sb.center), Vector3.Scale(sb.size, bt.lossyScale));
+        }
+    }
+
     // 構えた時の武器の位置と向き（待機中。攻撃中は EnemyVisualController の動きに任せる）
     public bool TryGetWeaponPose(SpriteRenderer sr, WeaponData data, Vector3 target, out Vector3 position, out float angle)
+    {
+        if (actActive && actWeapon && sr != null) { position = actWeaponPos; angle = actWeaponAngle; return true; }
+        return DefaultWeaponPose(sr, data, target, out position, out angle);
+    }
+
+    // 芝居が無い時の構え（芝居の終わりに、ここへ戻す）
+    public bool DefaultWeaponPose(SpriteRenderer sr, WeaponData data, Vector3 target, out Vector3 position, out float angle)
     {
         position = Vector3.zero;
         angle = 0f;
@@ -595,6 +637,12 @@ public class EnemyPartsVisual : MonoBehaviour
             if (l.part.offset.x >= 0f) right = l; else left = l;
         }
         handTargets.Clear();
+        if (actActive && actHands)   // ★ 2026-12-08 登場の芝居：手の位置は芝居が決める
+        {
+            if (right != null) handTargets[right] = actRightHand;
+            if (left != null) handTargets[left] = actLeftHand;
+            return;
+        }
         if (PoseHands(right, left)) return; // ★ スキルのモーション中は、手を武器から離して動かす
         if (visual == null || visual.HeldWeaponCount == 0) return;
 

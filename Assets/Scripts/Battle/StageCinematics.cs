@@ -329,10 +329,24 @@ public static class StageCinematics
             if (!started && k >= 1f)
             {
                 started = true;
-                runner.StartCoroutine(BossRoutine(root, e.profile, e.profile.enemyClass, () => done = true));
+                runner.StartCoroutine(ActThenName(root, e, () => done = true));
             }
             yield return null;
         }
+    }
+
+    // ★ 2026-12-08 ボスごとの登場の芝居（BossEntranceAct）があれば先に始め、芝居の「決め」の瞬間に判子が押されるよう、名前の演出を遅らせて始める。
+    //   芝居の間は時間をほぼ止める（ボス以外は動かない）。芝居が無いボスは今まで通りすぐ名前の演出
+    static IEnumerator ActThenName(RectTransform root, EnemyController e, System.Action onDone)
+    {
+        BossEntranceAct act = BossEntranceAct.Begin(e);
+        if (act != null)
+        {
+            float wait = Mathf.Max(0f, act.Climax - BossEntranceAct.StampLead);
+            for (float w = 0f; w < wait && act != null; w += Time.unscaledDeltaTime) yield return null;
+        }
+        if (e == null || e.profile == null) { onDone?.Invoke(); yield break; }
+        yield return BossRoutine(root, e.profile, e.profile.enemyClass, onDone);
     }
 
     // ゆっくり元へ（帯と暗幕も一緒に閉じる）

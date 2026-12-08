@@ -369,7 +369,8 @@ public class EnemyVisualController : MonoBehaviour
             {
                 w.baseLocalPosition = transform.InverseTransformPoint(holdPos);
                 t.position = holdPos;   // 部品のまとまりの中へ移しているので、ワールド座標で置く
-                t.rotation = Quaternion.Euler(0f, 0f, Mathf.MoveTowardsAngle(t.eulerAngles.z, holdAngle, 360f * Time.deltaTime));
+                t.rotation = parts.actActive ? Quaternion.Euler(0f, 0f, holdAngle)   // ★ 2026-12-08 登場の芝居は向きをそのまま
+                    : Quaternion.Euler(0f, 0f, Mathf.MoveTowardsAngle(t.eulerAngles.z, holdAngle, 360f * Time.deltaTime));
                 continue;
             }
             float hover = Mathf.Sin(Time.time * 2.2f + w.phase) * settings.heldWeaponHover;
