@@ -123,6 +123,7 @@ public static class EnemySkillEffect
         float duration = 2.4f; // 表示時間
         float riseSpeed = 0.18f; // 上に浮く速さ
         float timer = 0f;
+        float vis = StageCinematics.BossBusy ? 0f : 1f;
         Label label = Register(obj);
 
         while (timer < duration)
@@ -139,11 +140,11 @@ public static class EnemySkillEffect
             obj.transform.position = label.basePos + Vector3.up * (riseSpeed * timer + label.push);
 
             // 最初は不透明、後半でフェードアウト
-            if (t > 0.75f)
+            // ★ 2026-12-08 ボスの登場の演出の間は透明にし、終わったら戻す（芝居と名前の邪魔をしない）
+            vis = Mathf.MoveTowards(vis, StageCinematics.BossBusy ? 0f : 1f, Time.unscaledDeltaTime * 8f);
             {
-                float fadeT = (t - 0.75f) / 0.25f;
                 Color c = tmp.color;
-                c.a = Mathf.Lerp(1f, 0f, fadeT);
+                c.a = (t > 0.75f ? Mathf.Lerp(1f, 0f, (t - 0.75f) / 0.25f) : 1f) * vis;
                 tmp.color = c;
             }
 

@@ -8,6 +8,9 @@ using UnityEngine;
 //   部品に分けた敵（EnemyPartsVisual）の手・頭・持っている武器を、ここが毎フレーム決める（act～ の欄）。光・土煙もここで、止めた時間の中で動かす。
 //   EnemyProfile.entranceAct で種類を選ぶ。今あるのは：
 //     SpearSpin（門番）：槍を頭の上へ掲げる → 大きく 2 回まわす（残像）→ 石突きを地面に突き立てる（決め：土煙・揺れ・音）→ 構え直す
+//     SwordDraw（村長）：腰の剣に手をかける → 半分抜いて止まる → 一気に抜き放って掲げる（決め：剣先の光・光の筋）→ 胸の前に立てる
+//     Prayer（聖職者ルチア）：両手を胸の前で組む → 手の間に灯りがともって大きくなる（決め）→ 灯りが村長へ飛んで、村長が光る
+//     BeastCall（獣使い）：近くの獣が横から駆け込んで集まる・片手で招く → 両手で笛を口へ → 吹く（決め：音の輪）→ 獣が一斉に吠える
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class BossEntranceAct : MonoBehaviour
 {
@@ -50,6 +53,9 @@ public class BossEntranceAct : MonoBehaviour
         switch (k)
         {
             case BossEntranceActKind.SpearSpin: length = 2.3f; climax = 1.55f; break;
+            case BossEntranceActKind.SwordDraw: length = 2.4f; climax = 1.25f; break;
+            case BossEntranceActKind.Prayer: length = 2.4f; climax = 1.2f; break;
+            case BossEntranceActKind.BeastCall: length = 2.5f; climax = 1.4f; break;
             default: length = 0.01f; climax = 0f; break;
         }
         PlayerController pl = PlayerController.Current;
@@ -66,6 +72,7 @@ public class BossEntranceAct : MonoBehaviour
         }
         SlowMotion.Request(freeze, 0.05f);   // ボス以外はほぼ止まる
         parts.actActive = true;
+        if (k == BossEntranceActKind.BeastCall) GatherBeasts();
     }
 
     void Update()
@@ -76,6 +83,9 @@ public class BossEntranceAct : MonoBehaviour
         switch (kind)
         {
             case BossEntranceActKind.SpearSpin: SpearSpin(); break;
+            case BossEntranceActKind.SwordDraw: SwordDraw(); break;
+            case BossEntranceActKind.Prayer: Prayer(); break;
+            case BossEntranceActKind.BeastCall: BeastCall(); break;
         }
         UpdateFx(dt);
         if (t >= length) Destroy(this);
@@ -161,6 +171,248 @@ public class BossEntranceAct : MonoBehaviour
 
     bool Cross(float at) => t >= at && t - Time.unscaledDeltaTime < at;
 
+    static readonly Color Gold = new Color(1f, 0.86f, 0.42f, 1f);
+    static readonly Color Warm = new Color(1f, 0.92f, 0.62f, 1f);
+    static Vector3 Dir(float deg) => new Vector3(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad), 0f);
+
+    // ━━━ 村長：剣を抜き放つ ━━━
+    void SwordDraw()
+    {
+        Bounds b = parts.BodyBounds;
+        float px = 1f / 16f;
+        Vector3 hip = new Vector3(b.center.x - face * 0.16f, b.center.y - b.extents.y * 0.3f, 0f);
+        float sheathDeg = face > 0f ? -115f : -65f;            // 鞘の向き（下・相手と反対へ）
+        float raiseDeg = face > 0f ? 62f : 118f;               // 抜き放って掲げる向き
+        Vector3 raised = new Vector3(b.center.x + face * 0.3f, b.center.y + b.extents.y * 0.55f, 0f);
+        Vector3 chest = new Vector3(b.center.x + face * 0.12f, b.center.y + 0.04f, 0f);
+        parts.actWeapon = weapon != null;
+        Vector3 sheathed = hip + Dir(sheathDeg) * half * 0.55f;
+        Vector3 halfOut = hip + Dir(sheathDeg) * half * 0.1f;
+        if (t < 1.05f)
+        {
+            // ①② 柄に手をかけ、半分抜いて止まる（刃の下半分は体の後ろ＝鞘の中に見える）
+            if (weapon != null) weapon.sortingOrder = 1;
+            parts.actHands = true;
+            parts.actRightHand = Vector3.Lerp(parts.actRightHand == Vector3.zero ? startPos : parts.actRightHand, hip + new Vector3(face * 0.02f, 0.02f, 0f), Ease(t / 0.4f));
+            parts.actLeftHand = hip + new Vector3(-face * 0.08f, -0.04f, 0f);
+            float drawK = Ease(K(0.4f, 0.75f, t));
+            Vector3 pos = Vector3.Lerp(sheathed, halfOut, drawK);
+            if (t > 0.75f) pos += new Vector3(Mathf.Sin(t * 70f) * 0.006f, 0f, 0f);   // 力をためて震える
+            SetWeapon(pos, EnemyPartsVisual.WeaponAngleFor(weapon, sheathDeg));
+            parts.actRootOffset = new Vector3(0f, -Mathf.Round(1f * Ease(t / 0.4f)) * px, 0f);
+            parts.actRootScale = new Vector3(1f + 0.03f * Ease(t / 0.4f), 1f - 0.03f * Ease(t / 0.4f), 1f);
+        }
+        else if (t < climax)
+        {
+            // ③ 一気に抜き放つ：腰から弧を描いて掲げる（残像）
+            if (weapon != null) weapon.sortingOrder = 40;
+            parts.actHands = false;
+            float k = 1f - (1f - K(1.05f, climax, t)) * (1f - K(1.05f, climax, t));
+            float deg = Mathf.LerpAngle(sheathDeg, raiseDeg + (face > 0f ? -360f : 360f) * 0f, k);
+            SetWeapon(Vector3.Lerp(halfOut, raised, k), EnemyPartsVisual.WeaponAngleFor(weapon, deg));
+            Ghost();
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(1f * k) * px, 0f);
+            parts.actRootScale = new Vector3(1f, 1f + 0.04f * k, 1f);
+        }
+        else if (t < 1.8f)
+        {
+            // ④ 決め：剣先が光る（太陽の紋）
+            if (!climaxed)
+            {
+                climaxed = true;
+                Vector3 tip = raised + Dir(raiseDeg) * half * 0.85f;
+                Burst(tip, SkillFx.Glow, 1.6f, 0.2f, Color.white, 0.18f, 0.95f);
+                Burst(tip, SkillFx.Ring, 0.2f, 1.8f, Gold, 0.35f, 0.85f);
+                Rays(tip, 10, 0.35f, 1.3f, Gold, 0.25f);
+                CameraShake.Shake(0.15f, 0.2f);
+                Haptics.Medium();
+                Sound.Play(Sound.Release, 0.9f, null, 0.05f, 0.02f);
+                Sound.PlayFirst(Sound.HitCombined, Sound.EnemyHitCrit, 0.6f, null, 0.05f);
+            }
+            float since = t - climax;
+            SetWeapon(raised + new Vector3(0f, Mathf.Sin(since * 6f) * 0.01f, 0f), EnemyPartsVisual.WeaponAngleFor(weapon, raiseDeg));
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(1f) * px, 0f);
+            parts.actRootScale = new Vector3(1f, 1.04f, 1f);
+        }
+        else
+        {
+            // ⑤ 胸の前に立てて構え、いつもの構えへ
+            float k = Ease(K(1.8f, 2.1f, t));
+            float back = Ease(K(2.1f, length, t));
+            Vector3 pos = Vector3.Lerp(raised, chest, k);
+            float deg = Mathf.LerpAngle(raiseDeg, 90f, k);
+            Vector3 dp = pos; float da = EnemyPartsVisual.WeaponAngleFor(weapon, deg);
+            PlayerController pl = PlayerController.Current;
+            if (back > 0f && weapon != null && parts.DefaultWeaponPose(weapon, weaponData, pl != null ? pl.transform.position : transform.position + Vector3.down, out Vector3 p, out float a))
+            { dp = Vector3.Lerp(pos, p, back); da = Mathf.LerpAngle(da, a, back); }
+            parts.actWeaponPos = dp; parts.actWeaponAngle = da;
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(1f - k) * px, 0f);
+            parts.actRootScale = new Vector3(1f, 1f + 0.04f * (1f - k), 1f);
+        }
+    }
+
+    // ━━━ 聖職者ルチア：祈って灯りをともし、村長へ送る ━━━
+    SpriteRenderer lamp;
+    EnemyController chief;
+    Vector3 lampFrom;
+    void Prayer()
+    {
+        Bounds b = parts.BodyBounds;
+        float px = 1f / 16f;
+        Vector3 chest = new Vector3(b.center.x, b.center.y + b.extents.y * 0.12f, 0f);
+        parts.actWeapon = false;
+        parts.actHands = t < 2.0f;
+        float inK = Ease(t / 0.45f);
+        parts.actRightHand = Vector3.Lerp(chest + new Vector3(0.3f, -0.2f, 0f), chest + new Vector3(0.03f, 0f, 0f), inK);
+        parts.actLeftHand = Vector3.Lerp(chest + new Vector3(-0.3f, -0.2f, 0f), chest + new Vector3(-0.03f, 0f, 0f), inK);
+        parts.actRootOffset = new Vector3(0f, -Mathf.Round(1f * inK) * px, 0f);   // 少しうつむく
+        Vector3 lampAt = chest + new Vector3(0f, 0.06f, 0f);
+        if (t >= 0.45f && t < climax)
+        {
+            // 手の間に灯りがともって、ゆらぎながら大きくなる
+            if (lamp == null) lamp = SkillFx.Make("PrayerLamp", SkillFx.Glow, lampAt, 0.1f, SkillFx.A(Warm, 0f), "Effect", 9);
+            float k = K(0.45f, climax, t);
+            SkillFx.SetDiameter(lamp, Mathf.Lerp(0.18f, 0.7f, k) * (1f + Mathf.Sin(t * 18f) * 0.06f));
+            lamp.transform.position = lampAt;
+            lamp.color = SkillFx.A(Warm, Mathf.Lerp(0.5f, 1f, k));
+            if (t >= nextGhost) { nextGhost = t + 0.12f; Burst(lampAt, SkillFx.Ring, 0.5f, 0.15f, Warm, 0.35f, 0.45f); }   // 光が手の間へ集まる
+        }
+        else if (t >= climax && t < 1.95f)
+        {
+            if (!climaxed)
+            {
+                climaxed = true;
+                Burst(lampAt, SkillFx.Glow, 1.3f, 0.3f, Color.white, 0.2f, 0.9f);
+                Burst(lampAt, SkillFx.Ring, 0.2f, 1.6f, Warm, 0.4f, 0.8f);
+                Rays(lampAt, 8, 0.25f, 0.9f, Warm, 0.3f);
+                CameraShake.Shake(0.08f, 0.15f);
+                Haptics.Light();
+                Sound.PlayFirst(Sound.SkillCast, Sound.EnemySkill, 0.8f, null, 0.05f);
+                chief = FindChief();
+                lampFrom = lampAt;
+            }
+            // 灯りが村長へ飛ぶ（いなければ、上へのぼって消える）
+            float k = Ease(K(climax + 0.15f, 1.85f, t));
+            Vector3 to = chief != null ? chief.transform.position + new Vector3(0f, 0.35f, 0f) : lampFrom + new Vector3(0f, 2.2f, 0f);
+            Vector3 mid = (lampFrom + to) * 0.5f + new Vector3(0f, 0.9f, 0f);
+            Vector3 p = Vector3.Lerp(Vector3.Lerp(lampFrom, mid, k), Vector3.Lerp(mid, to, k), k);
+            if (lamp != null)
+            {
+                lamp.transform.position = p;
+                SkillFx.SetDiameter(lamp, 0.7f * (1f - 0.35f * k));
+                if (t >= nextGhost) { nextGhost = t + 0.03f; Burst(p, SkillFx.Glow, 0.45f, 0.1f, Warm, 0.35f, 0.6f); }
+            }
+            if (Cross(1.85f) && lamp != null)
+            {
+                Burst(to, SkillFx.Glow, 1.4f, 0.4f, Warm, 0.3f, chief != null ? 0.9f : 0.5f);
+                if (chief != null) Burst(to, SkillFx.Ring, 0.3f, 1.4f, Gold, 0.4f, 0.8f);
+                Destroy(lamp.gameObject); lamp = null;
+            }
+        }
+        else if (t >= 1.95f && lamp != null) { Destroy(lamp.gameObject); lamp = null; }
+    }
+
+    // 同じ場にいる村長（聖職者ルチアの夫）
+    EnemyController FindChief()
+    {
+        foreach (EnemyController e in EnemyController.Active)
+            if (e != null && !e.IsDeadNow && e.profile != null && e.profile.name.Contains("VillageChief")) return e;
+        return null;
+    }
+
+    // ━━━ 獣使い：獣を呼び集めて、笛を吹く ━━━
+    class Beast { public EnemyController e; public EnemyPartsVisual p; public Vector3 from, to; public Rigidbody2D rb; public float delay, seed; }
+    readonly List<Beast> beasts = new List<Beast>();
+
+    void GatherBeasts()
+    {
+        Vector3[] slots = { new Vector3(-1.1f, -0.45f, 0f), new Vector3(1.1f, -0.45f, 0f), new Vector3(-0.6f, -1.0f, 0f), new Vector3(0.6f, -1.0f, 0f) };
+        foreach (EnemyController e in EnemyController.Active)
+        {
+            if (beasts.Count >= slots.Length) break;
+            if (e == null || e.gameObject == gameObject || e.IsDeadNow) continue;
+            if (Vector2.Distance(e.transform.position, transform.position) > 10f) continue;
+            EnemyPartsVisual p = e.GetComponent<EnemyPartsVisual>();
+            if (p == null || !p.IsBeast) continue;
+            Vector3 to = transform.position + slots[beasts.Count];
+            float side = slots[beasts.Count].x < 0f ? -1f : 1f;
+            beasts.Add(new Beast { e = e, p = p, to = to, from = to + new Vector3(side * 4.2f, 0.4f, 0f), rb = e.GetComponent<Rigidbody2D>(), delay = beasts.Count * 0.12f, seed = Random.value * 6f });
+            p.actActive = true;
+        }
+    }
+
+    void BeastCall()
+    {
+        Bounds b = parts.BodyBounds;
+        float px = 1f / 16f;
+        Vector3 mouth = new Vector3(b.center.x, b.center.y + b.extents.y * 0.45f, 0f);
+        parts.actWeapon = false;
+        parts.actHands = t < 2.1f;
+        if (t < 0.9f)
+        {
+            // ① 片手を挙げて招く（獣が横から駆け込んでくる）
+            float wave = Mathf.Sin(t * 14f) * 0.05f;
+            parts.actRightHand = new Vector3(b.center.x + 0.3f, b.max.y + 0.05f + wave, 0f);
+            parts.actLeftHand = new Vector3(b.center.x - 0.22f, b.center.y - 0.05f, 0f);
+        }
+        else
+        {
+            // ② 両手で笛を口へ（背を少し反らす）
+            float k = Ease(K(0.9f, 1.15f, t));
+            parts.actRightHand = Vector3.Lerp(parts.actRightHand, mouth + new Vector3(0.05f, -0.02f, 0f), k);
+            parts.actLeftHand = Vector3.Lerp(parts.actLeftHand, mouth + new Vector3(-0.05f, -0.03f, 0f), k);
+            parts.actRootScale = new Vector3(1f - 0.02f * k, 1f + 0.05f * k, 1f);
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(1f * k) * px, 0f);
+        }
+        if (Cross(climax))
+        {
+            // 決め：笛の音の輪
+            Burst(mouth, SkillFx.Glow, 0.9f, 0.2f, new Color(0.85f, 0.7f, 1f, 1f), 0.18f, 0.9f);
+            for (int i = 0; i < 3; i++) Burst(mouth, SkillFx.Ring, 0.2f, 2.2f + i * 0.6f, new Color(0.8f, 0.65f, 1f, 1f), 0.45f + i * 0.08f, 0.8f - i * 0.2f, -i * 0.09f);
+            CameraShake.Shake(0.14f, 0.25f);
+            Haptics.Medium();
+            Sound.PlayFirst(Sound.EnemySkill, Sound.SkillCast, 0.9f, null, 0.05f);
+        }
+        // 獣：横から駆け込む → 決めで一斉に吠える（跳ねて背を伸ばし、頭を振る）
+        foreach (Beast x in beasts)
+        {
+            if (x.e == null || x.p == null) continue;
+            float k = 1f - Mathf.Pow(1f - K(x.delay, x.delay + 0.85f, t), 3f);
+            Vector3 pos = Vector3.Lerp(x.from, x.to, k);
+            x.e.transform.position = pos;
+            if (x.rb != null) x.rb.position = pos;
+            float howl = t >= climax ? Mathf.Clamp01(1f - (t - climax - 0.6f) / 0.4f) : 0f;
+            float hop = t >= climax ? Mathf.Max(0f, Mathf.Sin((t - climax) * 9f)) * Mathf.Exp(-(t - climax) * 2.5f) : 0f;
+            x.p.actRootOffset = new Vector3(0f, Mathf.Round(3f * hop) * px, 0f);
+            x.p.actRootScale = new Vector3(1f - 0.05f * howl, 1f + 0.12f * howl, 1f);
+            x.p.actHeadAngle = Mathf.Sin((t + x.seed) * 26f) * 8f * howl;
+        }
+    }
+
+    // ━━━ 光（止めた時間の中で動く）━━━
+    // 縮む・広がる光（delay が負なら、その分あとから出る）
+    void Burst(Vector3 at, Sprite sprite, float from, float to, Color c, float life, float alpha, float delay = 0f)
+    {
+        SpriteRenderer sr = SkillFx.Make("ActBurst", sprite, at, from, SkillFx.A(c, delay < 0f ? 0f : alpha), "Effect", 9);
+        fx.Add(new Fx { sr = sr, life = life, from = from, to = to, a0 = alpha, age = delay });
+    }
+
+    // 放射状の光の筋
+    void Rays(Vector3 at, int n, float near, float far, Color c, float life)
+    {
+        float spin = Random.Range(0f, 360f);
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 d = Dir(spin + 360f / n * i);
+            float len = far * (i % 2 == 0 ? 1f : 0.6f);
+            SpriteRenderer sr = SkillFx.Make("ActRay", SkillFx.Glow, at + d * (near + len) * 0.5f, 1f, SkillFx.A(c, 0.9f), "Effect", 9);
+            sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            float native = sr.sprite != null ? sr.sprite.bounds.size.x : 1f;
+            sr.transform.localScale = new Vector3(len / native, 0.08f / native, 1f);
+            fx.Add(new Fx { sr = sr, life = life, from = 1f, to = 1f, a0 = 0.9f });
+        }
+    }
+
     void SetWeapon(Vector3 pos, float angle)
     {
         parts.actWeaponPos = pos; parts.actWeaponAngle = angle;
@@ -221,6 +473,7 @@ public class BossEntranceAct : MonoBehaviour
             Fx f = fx[i];
             if (f.sr == null) { fx.RemoveAt(i); continue; }
             f.age += dt;
+            if (f.age < 0f) continue;
             float k = Mathf.Clamp01(f.age / f.life);
             if (f.from != f.to)
             {
@@ -246,6 +499,10 @@ public class BossEntranceAct : MonoBehaviour
         foreach (Fx f in fx) if (f.sr != null) Destroy(f.sr.gameObject);
         if (disc != null) Destroy(disc.gameObject);
         if (weapon != null) weapon.sortingOrder = weaponOrder;
+        if (lamp != null) Destroy(lamp.gameObject);
+        foreach (Beast x in beasts)
+            if (x.p != null) { x.p.actActive = false; x.p.actRootOffset = Vector3.zero; x.p.actRootScale = Vector3.one; x.p.actHeadAngle = 0f; }
+        beasts.Clear();
         fx.Clear();
     }
 }
