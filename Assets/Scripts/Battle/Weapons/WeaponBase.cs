@@ -915,6 +915,15 @@ public abstract class WeaponBase : MonoBehaviour
         if (sr == null) return;
         bool attacking = state == WeaponState.Preparing || state == WeaponState.Firing || state == WeaponState.PostFire;
         Sprite want = attacking ? weaponData.attackSprite : weaponData.weaponSprite;
+        // ★ 2026-12-08 手引書：開く・閉じる時はページが舞う絵、撃つたびに真ん中のページがめくれる絵を一瞬はさむ
+        Sprite[] pages = weaponData.pageFrames;
+        if (pages != null && pages.Length >= 2 && pages[0] != null && pages[1] != null && want != null)
+        {
+            if (state == WeaponState.Firing) { PageFlip.Show(sr, pages[1], want, 0.09f); return; }
+            Sprite going = PageFlip.Pending(sr) ?? sr.sprite;
+            if (going != want) { PageFlip.Show(sr, pages[0], want, 0.07f); return; }
+            return;
+        }
         if (want != null && sr.sprite != want) sr.sprite = want;
     }
 

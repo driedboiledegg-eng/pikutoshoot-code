@@ -42,7 +42,7 @@ BOX = {
     "L": (32, 96), "M": (48, 64), "S": (64, 64), "P": (96, 96), "W": (32, 96),
     "bT": (16, 48), "bS": (12, 12), "bM": (20, 20), "bL": (32, 32), "wb": (48, 16),
     "band": (64, 16), "seg": (16, 16), "chain": (24, 8), "r24": (24, 24), "r16": (16, 16),
-    "ov32": (32, 32), "fis": (96, 32), "G": (80, 48),
+    "ov32": (32, 32), "fis": (96, 32), "G": (80, 48), "st26": (26, 26),
 }
 
 # シート名 → [(升の名前, 大きさ), ...]（docs/WEAPON_PROMPTS.md の升の順）。merge はシートごとの破片のつなぎ幅（省くと 40）
@@ -54,6 +54,15 @@ CELLS = {
     "ch1_tide_spear": [("idle", "L"), ("bullet_great", "~L")],
     "ch1_hunting_bow": [("idle", "L"), ("bullet_arrow", "bT")],
     "ch1_beast_tamer_book": [("idle", "M"), ("open", "~M"), ("bullet_leaf_orb", "bS!")],
+    # ★ 2026-12-08 1章の絵の直し・武器の動きで足す絵（docs/CHAPTER1_ART_FIX.md・docs/WEAPON_MOTION_PROMPTS.md。開発者が手で生成）
+    "ch0_stick_v2": [("idle", "L")],
+    "ch0_stone_v2": [("idle", "st26")],
+    "ch0_crude_spear_v2": [("idle", "L")],
+    "ch1_pitchfork_v2": [("idle", "L")],
+    "ch0_crude_bow_v2": [("idle", "L"), ("arrow", "bT")],
+    "ch1_hunting_arrow_v3": [("arrow", "bT")],
+    "ch1_beast_feather": [("f1", "wb"), ("f2", "wb")],      # 横向き（右が先）。切った後に 90° 回して先を上に
+    "ch1_beast_book_pages": [("page1", "M"), ("page2", "~M")],   # 閉じた本のページが舞う・開いた本の真ん中のページがめくれる
     "ch1_sling_staff": [("idle", "L")],
     "ch1_grass_sickle": [("idle", "M")],
     "ch1_hoe": [("idle", "L")],

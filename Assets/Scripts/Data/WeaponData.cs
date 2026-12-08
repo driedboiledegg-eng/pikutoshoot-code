@@ -167,6 +167,8 @@ public WeaponRarity rarity = WeaponRarity.C;
     public WeaponMotionStyle motionStyle = WeaponMotionStyle.Default;
     [Tooltip("★ 2026-12-08 弓の弦をコードで描く（絵は弦の無い弓。引き絞ると弦が引かれる。BowString）")]
     public bool bowString;
+    [Tooltip("★ 2026-12-08 本のページがめくれる途中の絵（[0]＝閉じた本のページが舞う・[1]＝開いた本の真ん中のページがめくれる）。開く・閉じる時に [0]、撃つたびに [1] を一瞬はさむ（PageFlip）")]
+    public Sprite[] pageFrames;
 
     [Header("=== 軌道設定 ===")]
     [Tooltip("周回速度（度/秒）")]

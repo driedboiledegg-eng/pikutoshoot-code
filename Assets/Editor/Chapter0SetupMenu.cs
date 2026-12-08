@@ -30,10 +30,10 @@ public static class Chapter0SetupMenu
     const string EnemyTemplate = "Assets/Prefab/Enemy/見回り兵_弓.prefab";   // 2026-10-23 弓兵（部品の動きの前の敵）は消した
 
     // 素材
-    const string SpriteStick = "Assets/assets/weapons/stick_00.png";
-    const string SpriteStone = "Assets/assets/weapons/stone_00.png";
-    const string SpriteBow = "Assets/assets/weapons/crude_bow_00.png";
-    const string SpriteSpear = "Assets/assets/weapons/crude_spear_00.png";
+    const string SpriteStick = "Assets/assets/weapons/v2/ch0_stick_v2_idle.png";   // ★ 2026-12-08 作り直した絵（前は weapons/stick_00.png。GUID はそのまま）
+    const string SpriteStone = "Assets/assets/weapons/v2/ch0_stone_v2_idle.png";
+    const string SpriteBow = "Assets/assets/weapons/v2/ch0_crude_bow_v2_idle.png";
+    const string SpriteSpear = "Assets/assets/weapons/v2/ch0_crude_spear_v2_idle.png";
     const string SpritePatrol = "Assets/assets/enemies/patrol/patrol_00.png";
     const string SpriteHunter = "Assets/assets/enemies/hunter/hunter_00.png";          // 弓の見回り兵の体（とんがり帽子）
     const string SpriteShieldVillager = "Assets/assets/enemies/shield_villager/shield_villager_00.png";

@@ -111,11 +111,18 @@ public static class Chapter1SetupMenu
     }
 
     // ━━━ 武器・敵 ━━━
+    // ★ 2026-12-08 作り直した絵があればそれ（熊手：weapons/v2/ch1_pitchfork_v2_idle.png。GUID は前の絵のまま）
+    static string SpritePath(string sprite)
+    {
+        string v2 = sprite == "pitchfork" ? "Assets/assets/weapons/v2/ch1_pitchfork_v2_idle.png" : null;
+        return v2 != null && System.IO.File.Exists(v2) ? v2 : $"Assets/assets/weapons/{sprite}_00.png";
+    }
+
     static WeaponData Weapon(string file, string sprite, string name, string description, float power,
                              MeleeMotion motion, WeaponData stealResult)
     {
         return Chapter0SetupMenu.CreateWeapon(file, Chapter0SetupMenu.MeleeTemplate,
-            $"Assets/assets/weapons/{sprite}_00.png", Chapter0SetupMenu.LongWeaponScale, name, description, power,
+            SpritePath(sprite), Chapter0SetupMenu.LongWeaponScale, name, description, power,
             w =>
             {
                 w.meleeMotion = motion;

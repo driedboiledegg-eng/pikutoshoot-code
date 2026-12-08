@@ -21,7 +21,7 @@ public static class Chapter2SkillsMenu
     const string MagicCircle = "Assets/Effects/Common/Textures/MagicCircle.png";
     const string WolfPet = "Assets/Prefab/SkillPrefab/WolfPet.prefab";
     const string HawkSprite = "Assets/assets/enemies/hawk/hawk_00.png";
-    const string ArrowHunting = "Assets/assets/weapons/v2/ch1_hunting_bow_bullet_arrow.png";          // ★ 2026-11-14 矢雨の矢
+    const string ArrowHunting = "Assets/assets/weapons/v2/ch1_hunting_arrow_v3_arrow.png";           // ★ 2026-11-14 矢雨の矢
     const string ArrowLight = "Assets/assets/weapons/v2/ch2_leaf_bow_bullet_light_arrow.png";         // ★ 2026-11-14 光矢の雨の矢
 
     static readonly Color Leaf = new Color(0.5f, 0.95f, 0.45f, 0.85f);

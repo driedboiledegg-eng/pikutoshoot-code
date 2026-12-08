@@ -409,6 +409,13 @@ public class EnemyVisualController : MonoBehaviour
     {
         if (held == null || held.renderer == null || held.data == null || held.data.attackSprite == null) return;
         Sprite want = attacking ? held.data.attackSprite : (held.data.weaponSprite != null ? held.data.weaponSprite : held.data.iconSprite);
+        // ★ 2026-12-08 手引書：開く・閉じる時に、ページが舞う絵を一瞬はさむ（WeaponData.pageFrames）
+        Sprite[] pages = held.data.pageFrames;
+        if (pages != null && pages.Length >= 1 && pages[0] != null && want != null && (PageFlip.Pending(held.renderer) ?? held.renderer.sprite) != want)
+        {
+            PageFlip.Show(held.renderer, pages[0], want, 0.07f);
+            return;
+        }
         if (want != null && held.renderer.sprite != want) held.renderer.sprite = want;
     }
 
@@ -543,6 +550,9 @@ public class EnemyVisualController : MonoBehaviour
                 release(t.position);
                 // ★ 2026-12-08 手引書：撃つたびに左右交互に本を振る
                 float alt = held.data.motionStyle == WeaponMotionStyle.PageCast ? ((held.shots++ % 2 == 0) ? 1f : -1f) : 0f;
+                Sprite[] pagesNow = held.data.pageFrames;
+                if (pagesNow != null && pagesNow.Length >= 2 && pagesNow[1] != null && held.data.attackSprite != null)
+                    PageFlip.Show(held.renderer, pagesNow[1], held.data.attackSprite, 0.09f);   // 撃つたびに真ん中のページがめくれる
                 Vector2 perpA = new Vector2(-Aim().y, Aim().x);
                 Vector3 castPos = t.position;
                 for (float k = 0f; k < 1f; k += Time.deltaTime / 0.18f)

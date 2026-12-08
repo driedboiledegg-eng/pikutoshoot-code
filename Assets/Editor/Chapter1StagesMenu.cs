@@ -71,8 +71,9 @@ public static class Chapter1StagesMenu
             Sprites($"{A}/ground_wild/L1_base", "wild_dirt"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
             Sprites($"{A}/ground_road/L3_undergrowth", "road_bush"), Sprites($"{A}/ground_road/L4_decor", "road_decor"));   // ★ 2026-11-13 同じフォルダの5章の絵（c5_road_*）を混ぜない
         // 畑：あぜの草は土の道の草を使う
+        // ★ 2026-12-08 下地は耕した土ではなく草（どこまでも畑に見えた）。畑は区画の絵を並べる
         GroundLayerSet gFarm = Layers("Farm", 1104,
-            Sprites($"{A}/ground_farm/L1_base"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
+            Sprites($"{A}/ground_wild/L1_base", "wild_grass"), Sprites($"{A}/ground_road/L2_moss", "road_grass"),
             Sprites($"{A}/ground_farm/L3_undergrowth"), Sprites($"{A}/ground_farm/L4_decor"));
         GroundLayerSet gVillage = Layers("Village", 1105,
             Sprites($"{A}/ground_village/L1_base"), Sprites($"{A}/ground_village/L2_moss"),
@@ -89,8 +90,9 @@ public static class Chapter1StagesMenu
         string objects = $"{A}/objects", seal = $"{A}/objects_seal", beach = $"{A}/objects_beach",
                wild = $"{A}/objects_wild", village = $"{A}/village", road = $"{A}/objects_road", deep = $"{A}/objects_deep";
 
+        // ★ 2026-12-08 桟橋は板を渡した絵にしたので、決まった配置の 1 つだけ（砂浜の真ん中に散らばると浮く）
         GroundObjectSet oBeach = Objects("Beach", 2101, 0.16f, new[] { beach, seal },
-            "beach_boat", "beach_net", "beach_pier", "beach_rocks", "driftwood", "barnacle_rock", "fish_skeleton", "coral");
+            "beach_boat", "beach_net", "beach_rocks", "driftwood", "barnacle_rock", "fish_skeleton", "coral");
         GroundObjectSet oWild = Objects("Wild", 2102, 0.3f, new[] { objects, wild },
             "tree_giant", "tree_broadleaf", "tree_dead", "log", "fern_bush", "rock_large", "rock_small", "mushroom",
             "flower_grass", "wild_thicket", "wild_burrow", "wild_mossrock");
@@ -98,8 +100,9 @@ public static class Chapter1StagesMenu
             "tree_broadleaf", "tree_dead", "fern_bush", "rock_small", "flower_grass", "wild_thicket",
             "palisade_straight", "palisade_corner", "watchtower", "brazier", "fence");
         // 畑：井戸・岩は置かない（畑の中にあると浮いて見えた）
-        GroundObjectSet oFarm = Objects("Farm", 2104, 0.16f, new[] { village, objects },
-            "field_plot", "scarecrow", "haystack", "shed", "cart", "fence", "flower_grass", "tree_broadleaf");
+        // ★ 2026-12-08 斜めの「囲いのある畑」（field_plot）はやめ、真上から見た畑の区画を決まった配置で並べる（5面）。散らす物は少なく
+        GroundObjectSet oFarm = Objects("Farm", 2104, 0.08f, new[] { village, objects },
+            "scarecrow", "haystack", "flower_grass", "tree_broadleaf");
         GroundObjectSet oPlaza = Objects("Plaza", 2105, 0.2f, new[] { village },
             "house_cottage", "house_thatched", "market_stall", "well", "barrel", "crate", "barrels_group", "cart", "campfire");
         GroundObjectSet oCenter = Objects("Center", 2106, 0.2f, new[] { village },
@@ -159,8 +162,7 @@ public static class Chapter1StagesMenu
             }, st =>
             {
                 Piece(st, $"{beach}/beach_boat_00.png", 2.9f, 1.2f);
-                Piece(st, $"{beach}/beach_pier_00.png", -2.3f, 2.4f);
-                Piece(st, $"{beach}/beach_pier_00.png", -2.0f, 3.6f);
+                Piece(st, $"{beach}/beach_pier_00.png", -1.95f, 2.6f, false, 1f, true);   // ★ 2026-12-08 板を渡した桟橋 1 つ（前は杭の絵を 2 つ）
                 Piece(st, $"{beach}/beach_net_00.png", -2.6f, -1.6f, true);
             }),
             Stage(2, "荒れた森", "人の手が入っていない森。獣の気配がする。", gWild, oWild, new Vector2(0.24f, 0.30f), 1.6f, 1.38f, st =>
@@ -199,7 +201,17 @@ public static class Chapter1StagesMenu
                 Wave(st, "干し草", 2.2f, 0.5f, (people, 3), (farmer, 1), (fisher, 1), (girl, 2), (shepherd, 2));
             }, st =>
             {
-                Piece(st, $"{village}/scarecrow_00.png", 1.8f, 2.2f);
+                // ★ 2026-12-08 真上から見た畑の区画を、あぜ道（真ん中の道と区画の間）で区切って 2 列に並べる
+                string[] plots = { "field_cabbage", "field_wheat", "field_plowed" };
+                for (int row = 0; row < 20; row++)
+                {
+                    float y = -2f + row * 2.15f;
+                    Piece(st, $"{village}/{plots[row % 3]}_00.png", -1.55f, y, false, 1f, true);
+                    Piece(st, $"{village}/{plots[(row + 1) % 3]}_00.png", 1.55f, y, row % 2 == 1, 1f, true);
+                }
+                Piece(st, $"{village}/scarecrow_00.png", 1.8f, 2.3f);
+                Piece(st, $"{village}/haystack_00.png", -2.6f, 5.4f);
+                Piece(st, $"{village}/scarecrow_00.png", -1.3f, 9.6f, true);
             }),
             Stage(6, "市の立つ広場", "屋台が並ぶ、村の広場。", gVillage, oPlaza, new Vector2(0.42f, 0.74f), 2.75f, 1.75f, st =>
             {
@@ -452,7 +464,8 @@ public static class Chapter1StagesMenu
     }
 
     // 決まった配置：位置はプレイヤーの開始位置から（ユニット。画面の横幅は約5.6、yが正＝前方）
-    static void Piece(StageData stage, string path, float x, float y, bool flip = false, float scale = 1f)
+    // floor：地面に描く（畑の区画・桟橋など平らな物。キャラより常に下）
+    static void Piece(StageData stage, string path, float x, float y, bool flip = false, float scale = 1f, bool floor = false)
     {
         Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
         if (sprite == null)
@@ -460,7 +473,7 @@ public static class Chapter1StagesMenu
             Debug.LogWarning($"配置する画像が見つかりません：{path}");
             return;
         }
-        stage.setPieces.Add(new StageSetPiece { sprite = sprite, position = new Vector2(x, y), flipX = flip, scale = scale });
+        stage.setPieces.Add(new StageSetPiece { sprite = sprite, position = new Vector2(x, y), flipX = flip, scale = scale, onFloor = floor });
     }
 
     static GameObject EnemyOrNull(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/{name}.prefab");

@@ -3,6 +3,8 @@
 `docs/WEAPON_MOTION_PLAN.md` の動きを作るのに、今の絵では足りない物だけ。**コードで描ける物（弦・縄・土煙・光・残像・影）は作らない。**
 `Tools/generate_art.py docs/WEAPON_MOTION_PROMPTS.md --list` で何が作られるか見られる（まだ無い絵だけ作る）。本番は `--quality high`。作風は `docs/ART_STYLE.md`（`<作風>` が共通の書き出しに置き換わり、`見本：` の絵を一緒に渡す）。作ってから `Tools/cut_weapon_sheets.py` と同じ手順で升ごとに切り出し、`Assets/assets/weapons/v2/` に置く。
 
+> ★ 2026-12-08 取り込んだ：全部（粗末な弓と矢・狩猟弓の矢・鴉の羽根 2 コマ・ページ 2 コマ）。羽根の 2 コマ目（`ch1_beast_feather_f2`）はまだ使っていない（飛ぶ間に羽ばたかせるなら使う）。
+
 ## 足す絵と理由
 | 名前 | 何に使う | 理由 |
 |---|---|---|
