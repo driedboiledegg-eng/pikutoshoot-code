@@ -643,6 +643,7 @@ public class RangedWeapon : WeaponBase
             wp.flameTrailDamage = damage * 0.3f; // 弾ダメージの30%
 
             wp.Launch(dir, damage, defenseBreakRate, speed, isCritical);
+            if (weaponData != null && weaponData.rangedMotion == RangedMotion.Throw) ThrownLook.Attach(proj, false);   // ★ 2026-12-08 投げた武器を見やすく
             // ★ 投げた鍬・手斧などは回しながら飛ばす
             if (weaponData != null && weaponData.projectileSpinSpeed != 0f)
                 wp.SetSpin(weaponData.projectileSpinSpeed, dir);
