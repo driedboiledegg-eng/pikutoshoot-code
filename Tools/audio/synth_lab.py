@@ -711,7 +711,7 @@ def image(bpm, beats, prog, mel, cfg, extra=None):
         if g('double'): g('double')(m, q, hz(nn), l)
     em = mel if g('edge_mel') is True else g('edge_mel')   # 旋律の輪郭（True＝mel をそのまま）：立ち上がりのはっきりしたシンセで主旋律を薄くなぞる（8章のやり方。2026-12-08 わかりやすさの直し）
     if em:
-        m.track('edge', 0.0, g('edge_rev', 0.1), g('edge_dly', 0.22), 0.1, g('edge', 0.12))
+        m.track('edge', g('edge_pan', 0.0), g('edge_rev', 0.1), g('edge_dly', 0.22), 0.1, g('edge', 0.12))
         for q, nn, l in em: m.add('edge', q, v_lead2(hz(nn) * g('edge_oct', 1), l * m.beat * 0.9, 1.0, 'saw', g('edge_bright', 0.75)))
     for k, v in g('track_rev', {}).items(): m.tracks[k].update(v if isinstance(v, dict) else {'rev': v})   # トラックごとの残響（数）か {rev, dly, pan}。旋律は前で乾かし、後ろの合唱や和音は広く
     rev = g('rev', (2.4, 6000))
@@ -6726,7 +6726,7 @@ def sketch_ch12_road(p=None):
         if q >= 32: harm_spirit(m, 'org1', q, f / 2, chord(prog[int(q // 4)]), d, 0.8, 'a'); m.add('org1', q, v_cloud_flute(f, d, 0.4), pan=0.3); m.add('org1', q, OB.horns(f / 2, d, 0.35), pan=-0.15); return
         if k == 0: m.add('org1', q, OB.solo(f / 2, d, 0.45), pan=0.1)              # 1章の独奏の弦
         elif k == 1: m.add('org1', q, p_dragon_horn(f / 2, d, 0.8), pan=-0.1)     # 9章の竜の角笛
-        elif k == 2: m.add('org1', q, v_theremin(f, d, 0.45), pan=0.15)           # 10章の星のテルミン
+        elif k == 2: m.add('org1', q, v_theremin_q(f, d, 0.45), pan=0.15)           # 10章の星のテルミン
         else: m.add('org1', q, v_hurdy(f / 2, d, 0.6, drone=False), pan=-0.1)     # 11章の手回しの弦
     cfg = dict(padwave='saw', padcut=1400, leadwave='tri', lead=0.0, bright=0.6, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], bass=0.28, kicks=[], claps=[], hat_step=0, hat=0.0,
                rev=(3.0, 6000), double=double, org1=0.45, org2=0.45, orgd=0.5, pad=0.18, fx=0.4, crash_bars=(8,), rev_level=1.7)
@@ -6742,7 +6742,7 @@ def _past_inst(m, k, q, f, d, w):
     if k == 0: m.add('org1', q, OB.solo(f / 2, d, 0.45 * w), pan=0.15)
     elif k == 1: m.add('org1', q, OB.flute(f, d, 0.38 * w), pan=0.3)
     elif k == 2: m.add('org1', q, p_dragon_horn(f / 2, d, 0.8 * w), pan=-0.15)
-    elif k == 3: m.add('org1', q, v_theremin(f, d, 0.5 * w), pan=0.2)
+    elif k == 3: m.add('org1', q, v_theremin_q(f, d, 0.5 * w), pan=0.2)
     elif k == 4: m.add('org1', q, v_hurdy(f / 2, d, 0.75 * w, drone=False), pan=-0.1)
 
 
@@ -9289,6 +9289,7 @@ def bgm_boss_ch1_s8(p=None):
     def dbA(m, q, f, l): _c1_layers(m, q, f, l, 1.0)
     cA = dict(padwave='saw', padcut=1100, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(0, 2.8, 1)], basswave='sq', bass=0.24, kicks=[0], kick=0.35, claps=[], hat_step=0, hat=0.0,
               rev=(2.8, 5000), rev_level=1.6, double=dbA, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(0,), nofold=True)
+    cA.update(g)   # わかりやすさの直し（CLARITY）は入りにも後にも
     mA, xA = image(126, 3, PA, melA, cA, exA)
     mA.length0 = 8 * 3 * mA.beat
     # 本体：最後の守り人（4拍子・144）
@@ -9316,6 +9317,7 @@ def bgm_boss_ch1_s8(p=None):
     def dbB(m, q, f, l): _c1_layers(m, q, f, l, 1.0 if q < 32 else 1.2 if q < 64 else 1.1)
     cB = dict(padwave='saw', padcut=1200, pad=0.15, leadwave='tri', lead=0.0, bass_pat=[(q * 0.5, 0.45, 1) for q in range(8)], basswave='sq', bass=0.24, kicks=[0, 2], kick=0.35,
               claps=[], hat_step=0, hat=0.0, rev=(2.2, 5000), rev_level=1.4, double=dbB, org1=0.45, org2=0.45, orgd=0.45, pluck=0.4, fx=0.4, crash_bars=(0, 16), nofold=True)
+    cB.update(g)
     mB, xB = image(144, 4, prog, mel, cB, exB)
     mB.length0 = len(prog) * 4 * mB.beat
     x, starts = _join_parts([(mA, xA), (mB, xB)])
@@ -12769,7 +12771,7 @@ def bgm_boss_ch4_s8(p=None):
 # 女王だけの楽器：テルミン（v_theremin。手をかざして鳴らす電気の楽器。魔法ではなく科学で鳴る、冷たく揺れる声のような音・G5 まで）・大放電（v_discharge。音の高さのある電気の「ビュン」が、最後に戻ってくる）
 # 王子だけの楽器：調合の双剣（p_twin_blade。赤の刃は低く、青の刃は高く）・薬の反応（p_reaction。ポンとはじけて低く爆ぜる）。2章の王子の旋律と、幻の弦（写し）・王家の喇叭が戻ってくる
 # 道中の「ガラスの実験室」（嬰ヘの短調・112・4拍子）とテンポ・拍子・調を変える。1小節目から全部、一度きりの音は無し。吹雪の音は使わない
-def v_theremin(f, dur, vel=1.0, f_from=None):
+def v_theremin_q(f, dur, vel=1.0, f_from=None):
     """テルミン：音の間をなめらかに滑り（f_from から）、遅れて深く揺れる、冷たい電気の声（G5 まで）"""
     while f > hz('G5'): f /= 2
     n = int((dur + 0.3) * SR); t = np.arange(n) / SR
@@ -12826,7 +12828,7 @@ def _theremin_line(m, mel, vel=0.55, track='lead', pan=-0.15, shift=1.0):
     prev = None
     for q, nn, l in mel:
         f = hz(nn) * shift
-        m.add(track, q, v_theremin(f, l * m.beat * 0.97, vel, prev if prev and abs(np.log2(f / prev)) < 0.6 else None), pan=pan)
+        m.add(track, q, v_theremin_q(f, l * m.beat * 0.97, vel, prev if prev and abs(np.log2(f / prev)) < 0.6 else None), pan=pan)
         prev = f
 
 
@@ -12924,7 +12926,7 @@ def sketch_ch4_queen_c(p=None):
         _boss_ostinato(m, st, cf, 1.0, cn in tens)
         _blades(m, st, (0, 0.5, 1.5, 2, 2.5), (0.25, 1, 1.75, 2.25, 3), 3.5, 0.7)
         if b % 2 == 1: _discharge(m, st + 1, cf[0] * 4)
-        m.add('lead', st, v_theremin(cf[2] * 4 if cf[2] * 4 <= hz('G5') else cf[2] * 2, 3.8 * m.beat, 0.4), pan=-0.15)
+        m.add('lead', st, v_theremin_q(cf[2] * 4 if cf[2] * 4 <= hz('G5') else cf[2] * 2, 3.8 * m.beat, 0.4), pan=-0.15)
         if b == 0:
             for q, nn, l in mel:
                 _phantom_canon(m, q, hz(nn), l, 3, 0.0, 0.85)
@@ -13052,10 +13054,10 @@ def bgm_boss_ch4_s12(p=None):
             _theremin_line(m, [(q, nn, l) for q, nn, l in [(64 + q, nn, l) for q, nn, l in C4J_QUEEN]], 0.5, pan=-0.3)   # 女王の歌
             for q, nn, l in C4J_QUEEN: m.add('org1', 64 + q, v_steam_organ([hz(nn) / 2], l * m.beat * 0.95, 0.4), pan=-0.2)
             for q, f, l in melo(m, C4J_HOOK, 96):   # ハモり：主題をフィドルとテルミン、3度上を木の笛と合唱
-                m.add('lead', q, v_frost_fiddle(f, l * m.beat * 0.92, 0.35), pan=-0.2); m.add('lead', q, v_theremin(f, l * m.beat * 0.95, 0.3), pan=-0.35)
+                m.add('lead', q, v_frost_fiddle(f, l * m.beat * 0.92, 0.35), pan=-0.2); m.add('lead', q, v_theremin_q(f, l * m.beat * 0.95, 0.3), pan=-0.35)
                 flute_choir(m, q, _third_above(f, D), l, 0.85)
             for q, f, l in melo(m, C4J_HOOK, 128, 2, True):   # 全開（ホの長調）
-                m.add('lead', q, v_frost_fiddle(f, l * m.beat * 0.92, 0.4), pan=-0.2); m.add('lead', q, v_theremin(f, l * m.beat * 0.95, 0.3), pan=-0.35)
+                m.add('lead', q, v_frost_fiddle(f, l * m.beat * 0.92, 0.4), pan=-0.2); m.add('lead', q, v_theremin_q(f, l * m.beat * 0.95, 0.3), pan=-0.35)
                 flute_choir(m, q, _third_above(f, E) if q < 156 else f, l, 0.9)
                 m.add('org2', q, OB.horns(f / 2, l * m.beat * 0.95, 0.25), pan=-0.3)
 
@@ -18728,6 +18730,34 @@ CLARITY = {
     'bgm_boss_ch7_s4': {'old_wet': 0.75, 'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
     'bgm_boss_ch7_s8': {'old_wet': 0.75, 'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
     'bgm_boss_ch7_s12': {'old_wet': 0.75, 'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    # ── 2026-12-09：残りの 0・1・9・10章も同じ直し（旋律を重ねて書いた曲の形）。もともと狭い曲は旋律の残響を少し残す（0.22）──
+    'bgm_battle_ch9_forest': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_battle_ch9_canyon': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'kicks': [0, 3], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch9_storm': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'kicks': [0, 4], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch9_dragon': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch9': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_boss_ch9_s4': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch9_s8': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch9_s12': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch10_forest': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'kicks': [0, 3], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_battle_ch10_village': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch10_roots': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch10_shrine': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch10': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch10_s4': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch10_s8': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch10_s12': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'edge_oct': 0.5, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch0_s1': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_battle_ch0': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch0_s3': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'pad': 0.35, 'padcut': 1200, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch1_s1': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (1, [0, 1, 2, 1, 2, 1], 2), 'pluck': 0.3, 'kicks': [0, 6], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_battle_ch1_wild': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'pad': 0.3, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch1': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch1_forest': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'pad': 0.3, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch1_den': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'pad': 0.3, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch1_s4': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'pad': 0.35, 'padcut': 1200, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch1_s8': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'pad': 0.35, 'padcut': 1200, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch1_s12': {'track_rev': {'org1': {'rev': 0.22, 'dly': 0.35}}, 'edge_mel': True, 'edge': 0.1, 'pad': 0.35, 'padcut': 1200, 'hat': 0.12, 'hat_step': 0.5},
     'bgm_battle_ch5': dict(rev_level=1.3, track_rev={'lead': {'rev': 0.12, 'dly': 0.3}}, edge_mel=[(o + q, nn, l) for o in (0, 32, 96) for q, nn, l in C5W_MEL], edge_oct=2, edge=0.11, hat=0.12, hat_step=0.5, pad=0.35, padcut=1300),   # 試して決めた版
 }
 
