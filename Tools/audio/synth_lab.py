@@ -709,6 +709,11 @@ def image(bpm, beats, prog, mel, cfg, extra=None):
     for q, nn, l in mel:
         m.add('lead', q, v_lead2(hz(nn), l * m.beat * 0.92, 1.0, g('leadwave', 'sqsaw'), g('bright', 0.8)))
         if g('double'): g('double')(m, q, hz(nn), l)
+    em = mel if g('edge_mel') is True else g('edge_mel')   # 旋律の輪郭（True＝mel をそのまま）：立ち上がりのはっきりしたシンセで主旋律を薄くなぞる（8章のやり方。2026-12-08 わかりやすさの直し）
+    if em:
+        m.track('edge', 0.0, g('edge_rev', 0.1), g('edge_dly', 0.22), 0.1, g('edge', 0.12))
+        for q, nn, l in em: m.add('edge', q, v_lead2(hz(nn) * g('edge_oct', 1), l * m.beat * 0.9, 1.0, 'saw', g('edge_bright', 0.75)))
+    for k, v in g('track_rev', {}).items(): m.tracks[k].update(v if isinstance(v, dict) else {'rev': v})   # トラックごとの残響（数）か {rev, dly, pan}。旋律は前で乾かし、後ろの合唱や和音は広く
     rev = g('rev', (2.4, 6000))
     if g('nofold'): m.length = m.n / SR   # 残響の尾を頭へ重ねずに返す（別の部分とつなぐ時。_join_parts）
     x = m.render(make_ir(rev[0], 0.02, rev[1]), g('dly_beats', 0.75 if beats % 3 else 1.5), 0.3, g('rev_level', 1.6))
@@ -16650,11 +16655,14 @@ def _c7_old(name, plan, bpm, beats, layer, db=-5.0, p=None, lp=None, width=1.0):
     """前の曲を新しい楽器で書き出し、新しい音の層（layer）を同じ長さで重ねる。lp＝前の曲の高い所を丸める（Hz）、width＝前の曲の左右の広がり（1.0＝そのまま）"""
     import make_bgm as OB
     sw = _c7_swap(); saved = {k: getattr(OB, k) for k in sw}
+    ow = (p or {}).get('old_wet', 1.0); render0 = OB.Song.render   # old_wet：前の曲の残響の量の倍率（2026-12-08 わかりやすさの直し）
     try:
         for k, v in sw.items(): setattr(OB, k, v)
+        if ow != 1.0: OB.Song.render = lambda s_, wet=0.28, size=2.6: render0(s_, wet * ow, size)
         xo = OB.SONGS[name]()
     finally:
         for k, v in saved.items(): setattr(OB, k, v)
+        OB.Song.render = render0
     prog = [_c7_name(ch) for ch in plan]
     cfg = dict(_C7_CFG); cfg.update(dict(rev_level=1.1)); cfg.update(p or {})
     m, xl = image(bpm, beats, prog, [], cfg, lambda m_, b, st, cf, cn: layer(m_, b, st, plan[b], cn))
@@ -18655,6 +18663,74 @@ PRESENCE_FIX = {n for n in ('bgm_battle_ch0', 'bgm_battle_ch0_s1', 'bgm_boss_ch0
                             'bgm_battle_ch5', 'bgm_battle_ch5_castle', 'bgm_battle_ch5_city', 'bgm_battle_ch5_road', 'bgm_battle_ch5_town', 'bgm_boss_ch5_s4', 'bgm_boss_ch5_s8', 'bgm_boss_ch5_s12')}   # 書き出す時に _presence_fix をかける曲
 
 
+# ━━━━━━━━━━ 曲のわかりやすさの直し（2026-12-08。8章と比べて「わかりにくい」と言われた 2〜7・11・12章）━━━━━━━━━━
+# 8章のやり方に寄せる：旋律の楽器だけ残響を減らして前へ（後ろの合唱や和音は今の広がりのまま）・旋律を左右に跳ねる反響で広げる・
+# 旋律を重ねて書いた曲は立ち上がりのはっきりしたシンセで輪郭をなぞる（edge_mel）・拍をハイハットと（無ければ）キックで刻む。メロディーと和音は変えない。
+# 7章の基本の曲は前の作り方の曲（make_bgm）の残響を6割に（old_wet）。main() で SONGS[name](CLARITY.get(name)) として使う
+CLARITY = {
+    'bgm_battle_ch11_field': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch11_fort': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch11_grave': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch11_ruins': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch11_tomb': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'edge_oct': 0.5, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch11': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch11_s4': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch11_s8': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'edge_oct': 0.5, 'pad': 0.35, 'padcut': 1200, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch11_s12': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'edge_oct': 0.5, 'pad': 0.35, 'padcut': 1200, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_battle_ch12_road': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'edge_oct': 0.5, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch12': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch12_s1': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'arp': (1, [0, 1, 2, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 6], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_boss_ch12_s2': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'edge_oct': 0.5, 'pad': 0.35, 'padcut': 1200, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch12_s3': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'edge_oct': 0.5, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch12_s3_p2': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.12, 'edge_oct': 0.5, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch2_meadow': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.1, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch2': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.1, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch2_village': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.1, 'pad': 0.35, 'padcut': 1200, 'kicks': [0, 6], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_battle_ch2_glow': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.1, 'arp': (0.5, [0, 1, 2, 1], 2), 'pluck': 0.3, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_battle_ch2_tree': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.1, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_boss_ch2_s4': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.49, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch2_s8': {'track_rev': {'org1': {'rev': 0.14, 'dly': 0.22}}, 'edge_mel': True, 'edge': 0.1, 'hat': 0.12, 'hat_step': 1},
+    'bgm_boss_ch2_s12': {'track_rev': {'org1': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.49, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch3': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.49, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch3_cave': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.35, 'kicks': [0, 6], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_battle_ch3_town': {'track_rev': {'org1': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.4, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch3_furnace': {'track_rev': {'org1': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.58, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch3_s4': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.58, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch3_s8': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.58, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch3_s12': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.58, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch4_snow': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.4, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch4': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.58, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch4_rail': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch4_lab': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.67, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch4_s4': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.49, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch4_s8': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.4, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch4_s12': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.4, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch5_road': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch5_town': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'hat': 0.12, 'hat_step': 1},
+    'bgm_battle_ch5_city': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.3, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch5_castle': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch5_s4': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.3, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch5_s8': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.4, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch5_s12': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.35, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch6_port': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 6], 'kick': 0.42, 'hat': 0.12, 'hat_step': 1},
+    'bgm_battle_ch6': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch6_canal': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 3], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch6_alley': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch6_mansion': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch6_s4': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.21, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch6_s8': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch6_s12': {'track_rev': {'lead': {'rev': 0.12, 'dly': 0.3}}, 'rev_level': 1.21, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch7_beach': {'old_wet': 0.6, 'hat': 0.1, 'hat_step': 0.5},
+    'bgm_battle_ch7_jungle': {'old_wet': 0.6, 'hat': 0.1, 'hat_step': 0.5},
+    'bgm_battle_ch7': {'old_wet': 0.6, 'hat': 0.1, 'hat_step': 1},
+    'bgm_battle_ch7_volcano': {'old_wet': 0.6, 'hat': 0.1, 'hat_step': 1},
+    'bgm_battle_ch7_prison': {'old_wet': 0.6, 'hat': 0.1, 'hat_step': 0.5},
+    'bgm_boss_ch7_s4': {'old_wet': 0.75, 'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch7_s8': {'old_wet': 0.75, 'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_boss_ch7_s12': {'old_wet': 0.75, 'track_rev': {'lead': {'rev': 0.12, 'dly': 0.4}}, 'kicks': [0, 2], 'kick': 0.42, 'hat': 0.12, 'hat_step': 0.5},
+    'bgm_battle_ch5': dict(rev_level=1.3, track_rev={'lead': {'rev': 0.12, 'dly': 0.3}}, edge_mel=[(o + q, nn, l) for o in (0, 32, 96) for q, nn, l in C5W_MEL], edge_oct=2, edge=0.11, hat=0.12, hat_step=0.5, pad=0.35, padcut=1300),   # 試して決めた版
+}
+
 LAYER_OF = {'sketch_ch0_redo1_layer': 'sketch_ch0_redo1_awake'}   # 重ねる音 → 元の曲（元の曲と同じ倍率で大きさを揃える）
 
 
@@ -18677,7 +18753,7 @@ def main():
     args = [a for a in args if a != '--report']
     os.makedirs(out, exist_ok=True)
     for name in args:
-        m, x = SONGS[name]()
+        m, x = SONGS[name](CLARITY.get(name))   # わかりやすさの直し（無い曲は None＝そのまま）
         if name in PRESENCE_FIX: x = _presence_fix(x, -22.0 if name in ('bgm_title', 'bgm_story', 'bgm_home') else -20.0)   # 共通の静かな曲は少し控えめに
         if report: analyze(x, name + '（仕上げ前）')
         if name in LAYER_OF: y = master_layer(SONGS[LAYER_OF[name]]()[1], x)   # 重ねる音は元の曲と同じ倍率で
