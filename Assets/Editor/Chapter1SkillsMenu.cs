@@ -65,7 +65,7 @@ public static class Chapter1SkillsMenu
         new Def { type = SkillType.Rally, file = "Rally", name = "号令", component = typeof(RallySkill),
             description = "号令で武器が速く・強くなる。Lv5 はかかっている間に敵を倒すたびに少し延びる",
             // ★ 2026-11-14 作り直し（§4-7 型A）：コスト 12。攻撃・速さ・時間は RallySkill の表。範囲は敵が使う時だけ。Lv5 の受けるダメージ -20% は「勢い」に
-            rarity = 2, cost = 12, cooldown = new float[] { 24, 24, 24, 23, 23 }, mp = new[] { 35, 32, 32, 29, 29 },
+            rarity = 2, cost = 12, cooldown = new float[] { 24, 24, 24, 23, 23 }, mp = new[] { 28, 26, 26, 22, 22 },   // ★ 2026-12-08 35〜29 → 28〜22（重すぎた）
             enemy = "村長", enemyCooldown = 14, rate = 1, firstUse = 2, target = SkillTargetType.SmallArea },
 
         new Def { type = SkillType.StarFire, file = "StarFire", name = "星降り", component = typeof(StarFireSkill),
@@ -83,9 +83,9 @@ public static class Chapter1SkillsMenu
             enemy = "狼", enemyCooldown = 10, rate = 0.8f, firstUse = 3, steal = 0.1f },   // 2026-11-13 0.2→0.1（EnemyTuning でも上限 0.1）
 
         new Def { type = SkillType.BearRage, file = "BearRage", name = "荒熊の怒り", component = typeof(BearRageSkill),
-            description = "最大HPの2割を払って怒る。攻撃が上がり、殴られるたびにさらに上がる（上限あり）。怒っている間はすくみ・遅さが効かない",
+            description = "最大HPの12%を払って怒る。攻撃が上がり、殴られるたびにさらに上がる（上限あり）。怒っている間はすくみ・遅さが効かない",
             // ★ 2026-11-14 作り直し（§4-4 型C）：コスト 8・HP 20%（全レベル同じ）。攻撃・上乗せ・時間は BearRageSkill の表
-            rarity = 1, cost = 8, hpCost = 0.2f, cooldown = new float[] { 22, 21, 21, 20, 20 }, mp = Mp(0),
+            rarity = 1, cost = 8, hpCost = 0.12f,   /* ★ 2026-12-08 0.2 → 0.12（敵の熊は 0.2 のまま：BearRageSkill） */ cooldown = new float[] { 22, 21, 21, 20, 20 }, mp = Mp(0),
             enemy = "熊", trigger = SkillTriggerType.HPThreshold, hpThreshold = 0.5f, rate = 1, steal = 0.1f },   // 2026-11-13 0.2→0.1
 
         new Def { type = SkillType.FoxTrick, file = "FoxTrick", name = "化かし", component = typeof(FoxTrickSkill),
@@ -111,7 +111,7 @@ public static class Chapter1SkillsMenu
             enemy = "鴉", enemyCooldown = 8, rate = 1, firstUse = 2 },
 
         new Def { type = SkillType.HareDodge, file = "HareDodge", name = "脱兎", component = typeof(HareDodgeSkill),
-            description = "常時：受けた攻撃を 5% の確率でまるごとよける（MP を使わない）。レベルが上がると、よけた後しばらくダメージを受けない。2 つ付けても確率は増えない",
+            description = "常時：受けた攻撃を 8% の確率でまるごとよけ、よけた後しばらくダメージを受けない（MP を使わない）。2 つ付けても確率は増えない",
             // ★ 2026-11-18 プレイヤーは常時（5% でよける。MP も CT も無し）。よけた後の無効時間は HareDodgeSkill の表【仮】。敵の野うさぎは今まで通り（下の enemyCooldown）
             rarity = 0, cost = 4, cooldown = new float[] { 0, 0, 0, 0, 0 }, mp = Mp(0),
             enemy = "野うさぎ", enemyCooldown = 20, rate = 1, firstUse = 0 },

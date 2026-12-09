@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 野うさぎ：脱兎（2026-10-22。2026-11-14 作り直し：docs/CHAPTER1_SKILL_REDESIGN.md §4-5。2026-11-18：プレイヤーは常時）型B「弱いけど軽い」
-//   プレイヤー（常時・MP も CT も使わない）：受けた攻撃を 5% の確率でまるごとよける（どの Lv でも 5%。何個付けても 5% のまま）。
-//     Lv が上がると「よけた後、少しの間ダメージを受けない」時間が延びる：なし/0.25/0.5/0.75/1.0 秒。Lv5：よけた瞬間、周り（1.5）を 0.8 秒すくませる
+//   プレイヤー（常時・MP も CT も使わない）：受けた攻撃を 8% の確率でまるごとよける（どの Lv でも 8%。何個付けても 8% のまま）。
+//     「よけた後、少しの間ダメージを受けない」時間：0.3/0.4/0.6/0.8/1.0 秒。（★ 2026-12-08 5% → 8%、Lv1 にも無敵を付けた。5% では気づけなかった）Lv5：よけた瞬間、周り（1.5）を 0.8 秒すくませる
 //     演出：結晶の上にうさぎの耳の形の薄い光がいつも立つ（ときどきぴくっと動く）。
 //       よけた：一瞬ゆっくり（0.05 秒）→ 結晶が緑の残像 2 つに分かれて左右へずれ、本体は半透明 → 魂の火が緑にゆらぐ → 耳の光が緑の葉になって散る → 戻る（耳はまた立つ）。文字は出さない
 //   敵（野うさぎ・今のまま）：「よけ」が 1 回たまる（自動）。たまっている時に最大 HP の 4% 以上の攻撃を受けると反応し、最大 HP の「消せる量」（15〜25%）までのダメージを消す。CT はよけを使った時から。
@@ -26,7 +26,7 @@ public class HareDodgeSkill : AutoSkillBase
 
     [Header("=== 脱兎 ===")]
     [Tooltip("プレイヤー：攻撃をまるごとよける確率（どの Lv でも同じ。何個付けても足さない）")]
-    public float dodgeChance = 0.05f;
+    public float dodgeChance = 0.08f;   // 2026-12-08 0.05 → 0.08
     [Tooltip("（敵）この割合（最大HP比）以上の攻撃に反応する")]
     public float threshold = 0.04f;
     [Tooltip("持てるよけの上限（何個付けても）")]
@@ -37,7 +37,7 @@ public class HareDodgeSkill : AutoSkillBase
     public Color color = new Color(0.6f, 1f, 0.65f, 0.95f);
 
     static readonly float[] CapRatio = { 0.15f, 0.15f, 0.2f, 0.2f, 0.25f };   // 敵：消せる量
-    static readonly float[] SafeTime = { 0f, 0.25f, 0.5f, 0.75f, 1.0f };       // プレイヤー：よけた後、ダメージを受けない秒数
+    static readonly float[] SafeTime = { 0.3f, 0.4f, 0.6f, 0.8f, 1.0f };   // 2026-12-08 なし/0.25/0.5/0.75/1.0 → 0.3/0.4/0.6/0.8/1.0       // プレイヤー：よけた後、ダメージを受けない秒数
     static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
 
     SkillStatus hooked;

@@ -4,7 +4,7 @@ using UnityEngine;
 
 // ★ 狼：群猟（2026-11-18。遠吠えを作り直して改名。docs/CHAPTER1_SKILL_REDESIGN.md §4-3）常時・MP も CT も使わない
 //   プレイヤー：武器が当たった敵に「爪の印」が付く（2 秒。当たるたびに延びる）。前に当てたのと別の武器が当たると印が 1 つ増える。
-//     印 1 つにつき、その敵が受けるダメージが増える。Lv：1 つあたり +5/6/6/7/8%、印の上限 3/3/4/4/4。
+//     印 1 つにつき、その敵が受けるダメージが増える。Lv：1 つあたり +5/6/6/7/8%、印の上限 2/2/3/3/3（2026-12-08 下げた）。
 //     Lv5：印が上限の敵を倒すと、いちばん近い敵へ印が 2 つ移る。何個付けても働くのは 1 つだけ（Lv がいちばん高い物）
 //     演出：結晶の後ろに薄い月の輪がいつも出ている。敵の頭の上に青白い爪の跡（3 本の線）が印の数だけ並ぶ。
 //           印が上限になった瞬間、狼の頭の影が上下からかみつく（牙の光・小さな揺れ）。Lv5 は狼の影が次の敵へ走る
@@ -38,7 +38,7 @@ public class PackHuntSkill : SkillBase
     public Color color = new Color(0.65f, 0.8f, 1f, 0.9f);
 
     static readonly float[] PerMark = { 0.05f, 0.06f, 0.06f, 0.07f, 0.08f };
-    static readonly int[] MarkCap = { 3, 3, 4, 4, 4 };
+    static readonly int[] MarkCap = { 2, 2, 3, 3, 3 };   // ★ 2026-12-08 3/3/4/4/4 → 2/2/3/3/3（最大が強すぎた。Lv1 +10%・Lv5 +24%）
     static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
 
     static readonly object MarkKey = new object();    // 敵に付く「受けるダメージ増」（1 体に 1 つ）

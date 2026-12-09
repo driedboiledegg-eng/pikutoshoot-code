@@ -36,6 +36,7 @@ public class BearRageSkill : SkillBase
     [HideInInspector] public float powerMultiplier = 1.3f;
     [HideInInspector] public float hpCostLv3 = 0.12f;
 
+    const float EnemyExtraHpCost = 0.08f;   // ★ 2026-12-08 敵の熊だけ足す（hpCostRatio 0.12 ＋ これ ＝ 前の 0.2）
     static readonly float[] Power = { 1.2f, 1.25f, 1.25f, 1.3f, 1.3f };
     static readonly float[] PerHit = { 0.03f, 0.03f, 0.03f, 0.03f, 0.04f };
     static readonly float[] Cap = { 0.15f, 0.15f, 0.2f, 0.2f, 0.3f };
@@ -142,7 +143,8 @@ public class BearRageSkill : SkillBase
     protected override void OnActivate()
     {
         if (!CasterAlive) return;
-        if (IsEnemyCast) { EnemyRage(); return; }
+        // ★ 2026-12-08 プレイヤーの払う HP を 20% → 12% にした。敵の熊は 1 章の難しさを変えないよう、残りの 8% を足して 20% のまま
+        if (IsEnemyCast) { if (caster != null) caster.PayHP(caster.MaxHP * EnemyExtraHpCost); EnemyRage(); return; }
         int i = I(currentLevel);
         float d = Dur[i];
         HoldCooldown(d);
