@@ -14,7 +14,7 @@ public static class AttackPowerCalc
     {
         float total = PlayerController.LastBasePower;
         InventoryManager inv = InventoryManager.Instance;
-        if (inv == null) return (total + WeaponBasePower(item, level)) * ChapterClearBonus.AttackMultiplier;
+        if (inv == null) return (total + WeaponBasePower(item, level)) * ChapterClearBonus.PlayerAttackRate;
 
         foreach (AccessoryInventoryItem a in inv.AccessoryInventory)
         {
@@ -35,7 +35,7 @@ public static class AttackPowerCalc
             if (lv != null) total += lv.attackPower * mul;
         }
         if (!counted) total += WeaponBasePower(item, level) * mul;   // 持ち物に無い物（店など）
-        return total * ChapterClearBonus.AttackMultiplier;   // ★ 章をクリアするごとの強化
+        return total * ChapterClearBonus.PlayerAttackRate;   // ★ 章をクリアするごとの強化
     }
 
     // ★ 2026-11-25 ホームの「攻撃力 +n%」：章クリアと枠のレベルによる上乗せの合計（上乗せが無い時の攻撃力に対する割合）
@@ -58,7 +58,7 @@ public static class AttackPowerCalc
                 if (lv != null) raw += lv.attackPower;
             }
         }
-        return raw > 0f ? Mathf.Max(0f, Total() / raw - 1f) : ChapterClearBonus.AttackMultiplier - 1f;
+        return raw > 0f ? Mathf.Max(0f, Total() / raw - 1f) : ChapterClearBonus.PlayerAttackRate - 1f;
     }
 
     public static bool IsEquipped(InventoryItem item) => item != null && item.isEquipped;

@@ -175,6 +175,6 @@ public class DeathShopSaveData
     public int   maxSkillCost      = 40;   // 前の形（土台 40＋市の分）。読む時だけ使う（skillCostBonus が -1 の前のセーブ）
     public int   skillCostBonus    = -1;   // ★ 2026-12-08 市で上げた分だけ（-1＝前のセーブ）
     public float goldMultiplier    = 1f;
-    public int   maxAccessorySlots = 3;
+    public int   maxAccessorySlots = 1;   // ★ 2026-12-08 3 → 1（読む時は使わない。1＋亡者の市で買った分から計算し直す）
     public int   maxWeaponEquipSlots = 2;
 }

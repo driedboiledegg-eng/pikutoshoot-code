@@ -405,7 +405,7 @@ public static class HomeKinds
 
     // ─── 魔王の能力（人相書き）。戦闘の外で、持ち物から数える ───
     public const float BaseHp = 400f;    // main の Player と同じ【仮：Prefab の値】
-    public const float BaseMp = 100f;
+    public const float BaseMp = 70f;     // 2026-12-08 100 → 70（main の Player に合わせた。11 月に下げた時のまま 100 だった）
 
     public static float AccessorySum(System.Func<AccessoryLevelData, float> pick)
     {

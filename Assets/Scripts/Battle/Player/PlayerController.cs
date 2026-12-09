@@ -98,13 +98,13 @@ public class PlayerController : MonoBehaviour
     void Awake()
     {
         // ★ 2026-10-28：死神ショップで買った基礎の値を足す（買った回数 × 効果の量）
-        basePower += DeathShopManager.SumEffect(DeathShopItemData.EffectType.BaseAttackUp);
+        // ★ 2026-12-08 基礎攻撃力アップは +1 → 攻撃 +3%（ChapterClearBonus.PlayerAttackRate の中で足す）
         maxHP += DeathShopManager.SumEffect(DeathShopItemData.EffectType.BaseHpUp);
         maxMP += DeathShopManager.SumEffect(DeathShopItemData.EffectType.BaseMpUp);
         // ★ 2026-10-31：章をクリアするごとの強化（死神ショップとは別）
         maxHP += ChapterClearBonus.Hp;
         maxMP += ChapterClearBonus.Mp;
-        chapterAttackRate = ChapterClearBonus.AttackMultiplier;
+        chapterAttackRate = ChapterClearBonus.PlayerAttackRate;
         LastBasePower = basePower;
         // ★ 見た目はスライム（PlayerSlimeVisual）。シーンに置いた1枚絵は隠す
         if (GetComponent<PlayerSlimeVisual>() == null) gameObject.AddComponent<PlayerSlimeVisual>();

@@ -411,8 +411,9 @@ LoadAccessories(data.accessories);
                 : Mathf.Max(0, data.deathShop.maxSkillCost - 40);
             GameManager.Instance.goldMultiplier =
                 data.deathShop.goldMultiplier;
-            GameManager.Instance.maxAccessorySlots =
-                data.deathShop.maxAccessorySlots;
+            // ★ 2026-12-08 アクセサリの装備枠は 1＋亡者の市で買った分（前の始め 3 から 1 に減らした）。セーブの値は使わず、買った回数から計算し直す
+            GameManager.Instance.maxAccessorySlots = GameManager.BaseAccessorySlots + BoughtAccessorySlots(data.deathShop);
+            TrimEquippedAccessories(GameManager.Instance.maxAccessorySlots);
             GameManager.Instance.maxWeaponEquipSlots =
                 Mathf.Max(1, data.deathShop.maxWeaponEquipSlots);
 
@@ -542,6 +543,32 @@ public void ApplyLoadedCurrency()
 
     Debug.Log($"インベントリロード完了：{savedWeapons.Count}個");
 }
+
+    // ★ 2026-12-08 亡者の市で買ったアクセサリの装備枠の数（セーブの購入記録から数える。市がまだ無いシーンでも数えられるように）
+    static int BoughtAccessorySlots(DeathShopSaveData shop)
+    {
+        if (shop == null || shop.itemNames == null || shop.itemCounts == null) return 0;
+        int sum = 0;
+        foreach (DeathShopItemData item in Resources.LoadAll<DeathShopItemData>("DeathShopData"))
+        {
+            if (item == null || item.effectType != DeathShopItemData.EffectType.IncreaseAccessorySlot) continue;
+            int i = shop.itemNames.IndexOf(item.itemName);
+            if (i >= 0 && i < shop.itemCounts.Count) sum += shop.itemCounts[i] * Mathf.RoundToInt(item.effectValue);
+        }
+        return sum;
+    }
+
+    // ★ 2026-12-08 装備枠より多く付けているアクセサリを外す（前のセーブは始めから 3 つ付けられた）
+    static void TrimEquippedAccessories(int max)
+    {
+        if (InventoryManager.Instance == null) return;
+        int n = 0;
+        foreach (AccessoryInventoryItem a in InventoryManager.Instance.AccessoryInventory)
+        {
+            if (a == null || !a.isEquipped) continue;
+            if (++n > max) a.isEquipped = false;
+        }
+    }
 
     // セーブデータを削除する（リセット用）
     public void DeleteSave()

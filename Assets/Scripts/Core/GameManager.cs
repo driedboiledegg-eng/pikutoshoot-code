@@ -67,7 +67,8 @@ public class GameManager : MonoBehaviour
     public const int BaseSkillCost = 24;
 
     [Header("=== 装備上限 ===")]
-    public int maxAccessorySlots = 3; // アクセサリ上限
+    public int maxAccessorySlots = 1; // アクセサリ上限（★ 2026-12-08 3 → 1。亡者の市で増やす。BaseAccessorySlots＋買った分）
+    public const int BaseAccessorySlots = 1;
 
     [Tooltip("装備できる武器の数（死神ショップで増やせる）")]
     public int maxWeaponEquipSlots = 2;

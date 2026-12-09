@@ -19,6 +19,8 @@ public static class ChapterClearBonus
     public static int Mp => MpPerChapter * Chapters;
     public static int SkillCost => SkillCostPerChapter * Chapters;
     public static float AttackMultiplier => 1f + AttackRatePerChapter * Chapters;
+    // ★ 2026-12-08 プレイヤーの攻撃の倍率＝章クリアの分＋亡者の市の「基礎攻撃力アップ」（1 回 +3%。足し算）。武器もスキルも、この倍率が掛かった攻撃力から
+    public static float PlayerAttackRate => AttackMultiplier + DeathShopManager.SumEffect(DeathShopItemData.EffectType.BaseAttackUp);
 
     // 知らせのカードの本文（n 章分）
     public static string Describe(int n)

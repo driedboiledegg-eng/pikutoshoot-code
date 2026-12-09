@@ -476,6 +476,8 @@ public class DeathShopPanelUI : MonoBehaviour
         foreach (DeathShopItemData item in DeathShopManager.Instance.shopItems)
         {
             if (item == null) continue;
+            // ★ 2026-12-08 まだ開いていない商品（今の章で買える回数が 0、まだ 1 回も買っていない）は並べない。章のクリアで少しずつ増える
+            if (DeathShopManager.MaxCountNow(item) <= 0 && DeathShopManager.Instance.GetPurchaseCount(item) <= 0) continue;
             spawnedCards.Add(CreateOneCard(item));
         }
 
@@ -712,10 +714,10 @@ public class DeathShopPanelUI : MonoBehaviour
                 int now = Mathf.Clamp(1 + Mathf.RoundToInt(DeathShopManager.SumEffect(item.effectType)), 0, LevelCaps.MaxBreaks);   // LevelCaps.Breaks と同じ式（限界突破が開く前でも数字を出す）
                 return Pair(now, Mathf.Min(LevelCaps.MaxBreaks, now + Mathf.RoundToInt(v)), "0", "突破");
             }
-            case DeathShopItemData.EffectType.BaseAttackUp:
+            case DeathShopItemData.EffectType.BaseAttackUp:   // ★ 2026-12-08 +1 → 攻撃 +3%
             {
-                float now = DeathShopManager.SumEffect(item.effectType);
-                return Pair(now, now + v, "0.#", "+");
+                float now = DeathShopManager.SumEffect(item.effectType) * 100f;
+                return Pair(now, now + v * 100f, "0", "+", "%");
             }
             case DeathShopItemData.EffectType.BaseHpUp:
             {

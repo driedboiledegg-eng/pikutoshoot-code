@@ -745,7 +745,7 @@ public class BuildScreen : MonoBehaviour
     static void Delta(AccessoryInventoryItem a, float sign, ref float hp, ref float mp, ref float atk, ref float def, ref float crit)
     {
         AccessoryLevelData lv = a.accessoryData.GetLevelData(a.level);
-        if (lv != null) { hp += sign * lv.hpBonus; atk += sign * lv.attackBonus * ChapterClearBonus.AttackMultiplier; def += sign * lv.defenseBonus; }
+        if (lv != null) { hp += sign * lv.hpBonus; atk += sign * lv.attackBonus * ChapterClearBonus.PlayerAttackRate; def += sign * lv.defenseBonus; }
         foreach (AccessoryUniqueEffect e in a.accessoryData.GetAllEffects(a.level))
         {
             if (e == null) continue;
