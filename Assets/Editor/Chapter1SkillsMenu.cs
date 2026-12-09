@@ -89,17 +89,18 @@ public static class Chapter1SkillsMenu
             enemy = "熊", trigger = SkillTriggerType.HPThreshold, hpThreshold = 0.5f, rate = 1, steal = 0.1f },   // 2026-11-13 0.2→0.1
 
         new Def { type = SkillType.FoxTrick, file = "FoxTrick", name = "化かし", component = typeof(FoxTrickSkill),
-            description = "自動：敵が 3 体以上寄ると、敵の少ない方へ狐火が飛んで分身を出す。分身は敵を引き寄せ、何回か攻撃を耐え、消える時に周りの敵をすくませる",   // 2026-11-18 自動にした
+            description = "自動：敵が 3 体以上寄るか、続けてダメージを受けると、敵の多い方へ狐火が飛んで分身を出す。分身は敵を引き寄せ、何回か攻撃を耐え、消える時に周りの敵をすくませる",   // 2026-11-18 自動にした
             // ★ 2026-11-14 作り直し（§4-1 型B）：コスト 6。Lv の値は Up() を使わず直接（分身・耐える回数・残る・すくみは FoxTrickSkill の表）
             rarity = 0, cost = 6, cooldown = new float[] { 14, 14, 13, 13, 10 }, mp = new[] { 14, 12, 12, 10, 8 },
             enemy = "狐", enemyCooldown = 12, rate = 0.8f, firstUse = 2 },
 
         new Def { type = SkillType.BoarCharge, file = "BoarCharge", name = "幻猪の突進", component = typeof(BoarChargeSkill),
-            description = "狙った方向へ幻の猪を走らせる。通った敵にダメージ＋すくませる（一直線に止める）",   // 2026-11-14 はじき飛ばしをやめた
+            description = "狙った方向へ幻の猪を走らせる。通った敵を押し返してすくませる（一直線に止める）",   // 2026-12-08 押し返しを戻した（火力は控えめ）
             // ★ 2026-11-14 「弱いけど軽い」：コスト 6→5・MP 15→12。Lv の値は Up() を使わず直接（Lv5 は「2回までためられる」＝MaxStocks 2）
             // ★ 2026-12-08 強すぎた：CT 6→9・MP 12→18（Lv5 で CT 8・MP 14）
-            rarity = 0, cost = 5, cooldown = new float[] { 9, 8.5f, 8.5f, 8, 8 }, mp = new[] { 18, 17, 16, 15, 14 },   // 2026-11-14 MP はレベルで下がる
-            baseDamage = new float[] { 20, 24, 28, 32, 36 }, attackRef = new float[] { 0.8f, 0.9f, 1f, 1.1f, 1.2f }, range = Up(1, 1.25f),
+            // ★ 2026-12-08 押し返し＋すくみを主に：ダメージを約 4 割に、CT 8〜7・MP 15〜11（敵の猪のダメージは BoarChargeSkill.EnemyDamage で前のまま）
+            rarity = 0, cost = 5, cooldown = new float[] { 8, 8, 7.5f, 7.5f, 7 }, mp = new[] { 15, 14, 13, 12, 11 },   // 2026-11-14 MP はレベルで下がる
+            baseDamage = new float[] { 8, 9.5f, 11, 12.5f, 14 }, attackRef = new float[] { 0.3f, 0.35f, 0.4f, 0.45f, 0.5f }, range = Up(1, 1.25f),
             enemy = "猪", enemyCooldown = 6, rate = 0.9f, firstUse = 2 },
 
         new Def { type = SkillType.CrowFlock, file = "CrowFlock", name = "黒羽の群れ", component = typeof(CrowFlockSkill),

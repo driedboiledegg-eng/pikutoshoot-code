@@ -9,6 +9,9 @@ using System.Collections;
 //   敵が使う：猪本体が、かがんで地面をかき（0.8 秒）→ 赤い帯と足元の赤い輪で予告（1 秒。向きはここで決める）→ 突っ込む。
 //     当たったら跳ね返って 1 秒ふらつく（反撃の時間）。予告の間に倒す・すくませると取りやめ（敵のスキルはプレイヤーの武器では防げない）
 //   Lv3：幻猪 2 頭（±12 度）／敵は突進の距離 +30%　Lv5：2 回までためられる（SkillBase のストック。MaxStocks）
+//   ★ 2026-12-08 プレイヤーの火力を抑え、押し返し＋すくみを主に（3 つ付けると適当に使うだけで倒し切れた）。
+//     ダメージは前の約 4 割（SkillData）、通った敵を走る向きへ押し返す（PushFor。ボスは押されにくい）。CT 8〜7・MP 15〜11。
+//     敵の猪の突進のダメージは前のまま（EnemyDamage の表）
 public class BoarChargeSkill : DragSkillBase
 {
     public override SkillChannel Channels => SkillChannel.Damage | SkillChannel.Status | SkillChannel.Range;   // ★ 2026-11-13 紋の経路（2026-11-14 Range を足す）
@@ -58,6 +61,17 @@ public class BoarChargeSkill : DragSkillBase
     // ★ 2026-11-13 通った敵をすくませる秒数（Lv1-2 1.2、Lv3-4 1.5、Lv5 1.8。ボスは半分）。「一直線に止める」役
     static float StunFor(int level) => level >= 5 ? 1.8f : level >= 3 ? 1.5f : 1.2f;
     static int Boars(int level) => level >= 3 ? 2 : 1;
+    // ★ 2026-12-08 通った敵を走る向きへ押し返す強さ（SkillEffects.Push の倍率。8 ≒ 1.1 マス）
+    static float PushFor(int level) => level >= 5 ? 10f : level >= 3 ? 9f : 8f;
+    // ★ 2026-12-08 敵の猪のダメージは、プレイヤーの火力を下げる前の表のまま（1 章の難しさを変えない）
+    static readonly float[] EnemyBase = { 20f, 24f, 28f, 32f, 36f };
+    static readonly float[] EnemyAttackRef = { 0.8f, 0.9f, 1f, 1.1f, 1.2f };
+    float EnemyDamage()
+    {
+        int i = Mathf.Clamp(currentLevel, 1, 5) - 1;
+        float attack = caster != null ? caster.AttackPower : 0f;
+        return (EnemyBase[i] + attack * EnemyAttackRef[i]) * slotMul;
+    }
     protected override int MaxStocks => !IsEnemyCast && currentLevel >= 5 ? 2 : 1;   // ★ 2026-11-14 Lv5：2 回までためられる
     public Color phantomColor = new Color(1f, 0.6f, 0.3f, 0.75f);
 
@@ -249,7 +263,7 @@ public class BoarChargeSkill : DragSkillBase
 
         if (IsEnemyCast)
         {
-            StartCoroutine(EnemyCharge(damage, enemyDistance * range * (currentLevel >= 3 ? 1.3f : 1f)));
+            StartCoroutine(EnemyCharge(EnemyDamage(), enemyDistance * range * (currentLevel >= 3 ? 1.3f : 1f)));
             return;
         }
 
@@ -290,7 +304,7 @@ public class BoarChargeSkill : DragSkillBase
         obj.transform.position = body != null ? body.transform.position : spot + Vector3.up * (phantomSize * 0.3f);
         PhantomBoar boar = obj.AddComponent<PhantomBoar>();
         boar.Setup(caster, dir, speed, len, hitRadius, damage, body, phantomSprite, phantomSize, phantomColor,
-            StunFor(currentLevel), run, layer, order);
+            StunFor(currentLevel), run, layer, order, PushFor(currentLevel));
     }
 
     // ━━━ 敵：猪本体が、かがんで地面をかき → 赤い予告 → 突っ込む ━━━
@@ -427,6 +441,7 @@ public class BoarChargeSkill : DragSkillBase
     {
         o.Add(("幻猪", $"{Boars(level)}頭"));
         o.Add(("距離", $"{distance * Rng(lv):0.#}"));
+        o.Add(("押し返す", $"{PushFor(level) * 0.14f:0.#}マス"));
         o.Add(("すくむ", Sec(StunFor(level))));
         if (level >= 5) o.Add(("Lv5", "2回までためられる"));
     }

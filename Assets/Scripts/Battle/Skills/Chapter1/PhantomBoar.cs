@@ -12,7 +12,7 @@ public class PhantomBoar : MonoBehaviour
 
     ISkillCaster owner;
     Vector2 dir;
-    float speed, length, hitRadius, damage, moved, stun, t, trailTick, fade = -1f;
+    float speed, length, hitRadius, damage, moved, stun, push, t, trailTick, fade = -1f;
     Color color;
     SpriteRenderer sr;
     Run run;
@@ -23,8 +23,9 @@ public class PhantomBoar : MonoBehaviour
     // body：せり上がった絵（あればそのまま使う。無ければ sprite から作る）　layer/order：描く層（狙いが上なら使い手の後ろ）
     public void Setup(ISkillCaster owner, Vector2 dir, float speed, float length, float hitRadius, float damage,
                       SpriteRenderer body, Sprite sprite, float size, Color color, float stun, Run run,
-                      string layer = "Effect", int order = 4)
+                      string layer = "Effect", int order = 4, float push = 0f)
     {
+        this.push = push;
         this.owner = owner; this.dir = dir; this.speed = speed; this.length = length;
         this.hitRadius = hitRadius; this.damage = damage; this.stun = stun; this.color = color;
         this.run = run ?? new Run();
@@ -90,6 +91,7 @@ public class PhantomBoar : MonoBehaviour
             if (hits.Contains(c)) continue;
             hits.Add(c);
             SkillEffects.Damage(owner, c, damage);
+            if (push > 0f) SkillEffects.Push(c, dir, push);   // ★ 2026-12-08 走る向きへ押し返す（ボスは押されにくい。続けて押すほど効きにくい）
             if (stun > 0f) SkillEffects.Stun(owner, c, stun);   // ★ 通った敵をすくませる（ボスは半分。星は SkillStatusVisual）
             Vector3 p = SkillEffects.PosOf(c);
             // 専用の当たり：白く光る → 小さな衝撃の輪

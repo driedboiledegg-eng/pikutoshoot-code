@@ -7,6 +7,8 @@ using UnityEngine;
 //   使い手の分身（おとり）を武器の輪のすぐ外（1.6）に出す。分身は敵を引き寄せ（3.5）、攻撃を何回か耐え、消える時に周りの敵をすくませる（ボスは半分）
 //   Lv：分身 2/2/3/3/3、耐える 3/4/4/5/5、残る 5/5.5/5.5/6/6 秒、すくみ 0.6/0.6/0.8/0.8/1.0 秒。MP 14〜8・CT 14〜10（CT は分身が消えてから数える）
 //   プレイヤーの演出：青白い文字の輪（縁に狐火）→ 分身の数だけ狐火が灯って結晶の周りを回る → 葉が 1 枚落ちて白い煙 → 狐火が 1 つずつ扇の先（敵の少ない向き）へ弧を描いて飛び、分身が体から横へすべり出てその場所へ（2026-11-14 急に現れないように）→ 着いた所で煙
+//   ★ 2026-12-08 ほとんど出なかった：寄る範囲 1.6 → 2.6（武器の輪 1.5 の中まで敵が来ることが少ない）、3 秒の間に最大 HP の 12% 以上減った時も出る。
+//     分身は「敵の少ない向き」（＝後ろで役に立たなかった）をやめ、「敵の多い向き」（前）へ出して、寄って来る敵を武器の輪のすぐ外で引き止める
 //   敵（狐）：魔法陣なし。身を低くして落ち葉が渦を巻く（0.6 秒）→ 宙返りして落ち葉と土煙（0.4 秒）→ 写しが飛び出す。写しはどの武器でも 1 撃で消える。本物が倒れる・すくむと写しも全部消える
 public class FoxTrickSkill : AutoSkillBase
 {
@@ -28,8 +30,11 @@ public class FoxTrickSkill : AutoSkillBase
 
     [Header("=== 化かし ===")]
     [Tooltip("プレイヤー：この半径の中に、この数以上の敵がいると自分で出る")]
-    public float autoRange = 1.6f;
+    public float autoRange = 2.6f;   // 2026-12-08 1.6 → 2.6
     public int autoEnemies = 3;
+    [Tooltip("プレイヤー：この秒数の間に、最大 HP のこの割合以上減ると自分で出る")]
+    public float hurtWindow = 3f;
+    public float hurtRatio = 0.12f;
     [Tooltip("分身を出す距離（プレイヤー。武器の輪のすぐ外）")]
     public float playerSpawnDistance = 1.6f;
     [Tooltip("分身を出す距離（敵）")]
@@ -64,29 +69,55 @@ public class FoxTrickSkill : AutoSkillBase
     }
 
     // ★ 2026-11-18 自動：近くに敵が 3 体以上・分身が残っていない・MP が足りる（敵は EnemySkillController が決める）
+    //   ★ 2026-12-08 続けてダメージを受けた時（hurtWindow 秒で最大 HP の hurtRatio 以上）も出る
     protected override bool CheckCondition()
     {
         if (IsEnemyCast) return true;
         if (EffectLeft > 0f || !PlayerHasMP) return false;
+        if (RecentHurt() >= hurtRatio) return true;
         return SkillEffects.OpponentsIn(caster, CasterPosition, AutoNear(autoRange)).Count >= autoEnemies;
     }
 
-    // 敵がいちばん少ない向き（12 方向を比べる。分身を出す所の近くに敵が少ないほど良い。同じなら上を選ぶ）
-    Vector2 EmptiestDirection()
+    // ─── ★ 2026-12-08 受けたダメージを数える（HP の割合が減った分を時刻つきで覚え、hurtWindow 秒より前は捨てる）───
+    readonly Queue<(float time, float lost)> hurts = new Queue<(float time, float lost)>();
+    float lastHpRatio = -1f;
+    protected override void Update()
+    {
+        TrackHurt();
+        base.Update();
+    }
+    void TrackHurt()
+    {
+        if (IsEnemyCast || !(caster is PlayerSkillCaster pc) || pc.Player == null) { lastHpRatio = -1f; return; }
+        float r = pc.Player.HPRatio;
+        if (lastHpRatio >= 0f && r < lastHpRatio - 0.0001f) hurts.Enqueue((Time.time, lastHpRatio - r));
+        lastHpRatio = r;
+        while (hurts.Count > 0 && Time.time - hurts.Peek().time > hurtWindow) hurts.Dequeue();
+    }
+    float RecentHurt()
+    {
+        float sum = 0f;
+        foreach (var h in hurts) sum += h.lost;
+        return sum;
+    }
+
+    // ★ 2026-12-08 敵がいちばん多い向き（前）。12 方向を比べ、分身を出す所の近くに敵が多いほど良い（画面の外は選ばない）。敵がいなければ上
+    Vector2 CrowdedDirection()
     {
         Vector3 pos = CasterPosition;
         List<Component> foes = SkillEffects.OpponentsIn(caster, pos, 6f);
         Vector2 best = Vector2.up;
-        float bestScore = float.MaxValue;
+        float bestScore = 0.0001f;
         for (int i = 0; i < 12; i++)
         {
             float a = (90f + i * 30f) * Mathf.Deg2Rad;
             Vector2 d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
             Vector3 at = pos + (Vector3)(d * playerSpawnDistance);
-            float score = SkillEffects.OnScreen(at, -0.04f) ? 0f : 100f;
+            if (!SkillEffects.OnScreen(at, -0.04f)) continue;
+            float score = 0f;
             foreach (Component f in foes)
                 if (f != null) score += 1f / (0.4f + Vector2.Distance(at, f.transform.position));
-            if (score < bestScore - 0.001f) { bestScore = score; best = d; }
+            if (score > bestScore + 0.001f) { bestScore = score; best = d; }
         }
         return best;
     }
@@ -192,7 +223,8 @@ public class FoxTrickSkill : AutoSkillBase
     {
         Vector3 pos = CasterPosition;
         int count = PlayerDecoyCount;
-        Vector2 d = EmptiestDirection();
+        Vector2 d = CrowdedDirection();   // ★ 2026-12-08 敵の多い向き（前）へ
+        hurts.Clear();
         // 葉っぱ：結晶の上 1.2 からひらりと落ちて、触れた瞬間に白い煙
         SpriteRenderer leaf = SkillFx.Make("Leaf", SkillFx.Glow, pos + Vector3.up * 1.3f, 0.2f, leafColor, "Effect", 13);
         for (float t = 0f; t < 0.3f; t += Time.deltaTime)
@@ -290,7 +322,8 @@ public class FoxTrickSkill : AutoSkillBase
     {
         int i = I(level);
         o.Add(("出る時", $"半径{autoRange:0.#}に敵が{autoEnemies}体以上"));
-        o.Add(("分身", $"{Decoys[i]}体（敵の少ない向き・{playerSpawnDistance:0.#}先）"));
+        o.Add(("または", $"{hurtWindow:0.#}秒で最大HPの{hurtRatio * 100f:0}%を受けた"));
+        o.Add(("分身", $"{Decoys[i]}体（敵の多い向き・{playerSpawnDistance:0.#}先）"));
         o.Add(("耐える", $"{Endure[i]}回"));
         o.Add(("残る", Sec(Life[i])));
         o.Add(("引き寄せ", $"半径{attractRadius:0.#}"));
