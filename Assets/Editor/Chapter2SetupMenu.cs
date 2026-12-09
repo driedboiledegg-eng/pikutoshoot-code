@@ -55,6 +55,11 @@ public static class Chapter2SetupMenu
     static void RebuildWavesOnly()
     {
         if (!EditorUtility.DisplayDialog("2章の Wave を作り直す", "2章の全ステージの Wave と難しさの倍率（敵の HP・攻撃力）を作り直します（武器・敵・地面は変えません）。手で直した Wave・倍率は消えます。", "作り直す", "やめる")) return;
+        RebuildWaves();
+    }
+
+    static void RebuildWaves()
+    {
         Dictionary<string, GameObject> e = new Dictionary<string, GameObject>();
         (string key, string name)[] names =
         {
@@ -530,7 +535,21 @@ public static class Chapter2SetupMenu
         ("浅瀬の弓長",       4.8f, 0f,    0f),    // 星穿ちの長弓 7.4
         ("エルフの盾持ち",   0f,   0.55f, 0f),    // 盾を構えて歩く。騎士（0.6）より速かった（0.7）
         ("エルフの槍衛士",   0f,   0.9f,  4.2f),  // 突進の型は歩きが半分（0.3 で遅すぎた）。槍の間合い 2.55 の外（4.2）から踏み込む
+        ("エルフの剣士",     0f,   1.0f,  0f),    // ★ 2026-12-08 0.85 → 1.0（武器 4 本だと近づく前に倒れていた）
+        ("エルフの騎士",     0f,   0.75f, 0f),    // ★ 2026-12-08 0.6 → 0.75
+        ("エルフの王子の分身", 0f, 0f,    0f),    // 弾の重さ（RangedDamage）を入れるため
+        ("守り人",           0f,   0f,    0f),    // 近接の重さを入れるため
     };
+
+    // ★ 2026-12-08 遠くから撃つエルフの弾の 1 発の重さ（EnemyWeapon.damageScale）。武器の攻撃力がそのまま乗るので、1 章の終わりの射手の 1.2 倍くらいに合わせる
+    public static readonly (string name, float scale)[] RangedDamage =
+    {
+        ("エルフの見習い術士", 0.6f), ("エルフの斥候", 0.35f), ("エルフの魔弓手", 0.55f), ("エルフの魔導士", 0.7f),
+        ("エルフの弓兵", 0.85f), ("浅瀬の弓長", 0.6f), ("エルフの王子の分身", 0.8f),
+    };
+
+    // ★ 2026-12-08 確かめ用：確かめの窓を出さずに Wave と倍率・敵の値だけ作り直す（RebuildWavesOnly と同じ）
+    public static void RebuildWavesOnlyQuiet() => RebuildWaves();
 
     static void FitEnemiesToWeapons()
     {
@@ -540,6 +559,9 @@ public static class Chapter2SetupMenu
             if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) continue;
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             EnemyController ec = root.GetComponent<EnemyController>();
+            if (name == "守り人") foreach (EnemyMeleeWeapon m in root.GetComponentsInChildren<EnemyMeleeWeapon>(true)) m.damageScale = 0.8f;   // ★ 2026-12-08 8面の山場：中くらいの強さで負けすぎた
+            foreach ((string n2, float sc) in RangedDamage)
+                if (n2 == name) foreach (EnemyWeapon w in root.GetComponentsInChildren<EnemyWeapon>(true)) w.damageScale = sc;
             if (ec != null)
             {
                 if (keep > 0f) ec.keepDistanceRange = keep;
@@ -660,26 +682,26 @@ public static class Chapter2SetupMenu
         //   ・倍率は、もうあるステージにも入れ直す（前は新しく作る時だけだった）
         List<StageData> stages = new List<StageData>
         {
-            Stage(1, "森の外の草原", "エルフの森の手前に広がる草原。見慣れた槍や弓を持ったエルフが見張っている。", "ch2_meadow", gMeadow, oMeadow, new Vector2(0.20f, 0.38f), 3.4f, 1.6f, st =>
+            Stage(1, "森の外の草原", "エルフの森の手前に広がる草原。見慣れた槍や弓を持ったエルフが見張っている。", "ch2_meadow", gMeadow, oMeadow, new Vector2(0.20f, 0.38f), 3.0f, 1.6f, st =>
             {
                 // ★ 2026-11-15：障壁番を最初の Wave の先頭に（必ず倒せるように）。まだ持っていない間、若枝の杖（魔法の守り）を必ず落とす
                 Wave(st, "草原", 2.4f, 0.45f, (P("barrier"), 1), (P("fox"), 3), (P("rabbit"), 2), (people, 3));
                 Wave(st, "見張り", 2.3f, 0.5f, (P("archer"), 2), (P("spear"), 2), (P("fox"), 2), (P("rabbit"), 1));
                 Wave(st, "石碑のそば", 2.2f, 0.5f, (P("apprentice"), 1), (P("archer"), 2), (P("spear"), 2), (people, 3));
             }, st => Piece(st, $"{meadow}/c2_meadow_standing_stone_00.png", 1.8f, 3.0f)),
-            Stage(2, "花の丘", "花の咲く丘。盾を持ったエルフが道をふさぎ、見習い術士が魔法の弾を撃ってくる。", "ch2_flower_hill", gMeadow, oMeadow, new Vector2(0.38f, 0.30f), 3.5f, 1.63f, st =>
+            Stage(2, "花の丘", "花の咲く丘。盾を持ったエルフが道をふさぎ、見習い術士が魔法の弾を撃ってくる。", "ch2_flower_hill", gMeadow, oMeadow, new Vector2(0.38f, 0.30f), 3.1f, 1.63f, st =>
             {
                 Wave(st, "花畑", 2.4f, 0.45f, (P("rabbit"), 3), (P("archer"), 2), (P("shield"), 1), (P("fox"), 1));
                 Wave(st, "盾の列", 2.3f, 0.5f, (P("shield"), 2), (P("spear"), 2), (P("apprentice"), 1), (P("rabbit"), 2));
                 Wave(st, "魔法の弾", 2.2f, 0.5f, (P("apprentice"), 2), (P("shield"), 2), (P("archer"), 1), (P("spear"), 1), (P("rabbit"), 1));
             }, st => Piece(st, $"{meadow}/c2_meadow_signpost_00.png", -1.8f, 2.6f)),
-            Stage(3, "河原", "石の多い河原。短弓のエルフが素早く矢を射かけてくる。", "ch2_riverbank", gRiver, oRiver, new Vector2(0.60f, 0.34f), 3.65f, 1.66f, st =>
+            Stage(3, "河原", "石の多い河原。短弓のエルフが素早く矢を射かけてくる。", "ch2_riverbank", gRiver, oRiver, new Vector2(0.60f, 0.34f), 3.25f, 1.66f, st =>
             {
                 Wave(st, "川べり", 2.4f, 0.45f, (P("frog"), 3), (P("fox"), 2), (P("scout"), 2));
                 Wave(st, "斥候", 2.3f, 0.5f, (P("scout"), 2), (P("sword"), 2), (P("frog"), 2), (P("spear"), 1));
                 Wave(st, "浅瀬の手前", 2.2f, 0.5f, (P("scout"), 2), (P("spear"), 2), (P("apprentice"), 1), (P("sword"), 1), (P("frog"), 1));
             }),
-            Stage(4, "浅瀬の渡し", "杭の並ぶ浅瀬。弓隊の長が渡しを守っている。", "ch2_ford", gRiver, oRiver, new Vector2(0.53f, 0.43f), 3.9f, 1.75f, st =>
+            Stage(4, "浅瀬の渡し", "杭の並ぶ浅瀬。弓隊の長が渡しを守っている。", "ch2_ford", gRiver, oRiver, new Vector2(0.53f, 0.43f), 3.5f, 1.75f, st =>
             {
                 Wave(st, "渡しの前", 2.4f, 0.45f, (P("frog"), 3), (P("scout"), 2), (P("archer"), 1), (P("spear"), 1));
                 Wave(st, "見張りの台", 2.3f, 0.5f, (P("spear"), 2), (P("archer"), 2), (P("apprentice"), 1), (P("scout"), 1), (P("frog"), 1));
@@ -692,13 +714,13 @@ public static class Chapter2SetupMenu
                 Piece(st, $"{river}/c2_river_post_00.png", 1.8f, 4.7f);
                 Piece(st, $"{river}/c2_river_watch_post_00.png", 2.6f, 9.5f);
             }),
-            Stage(5, "苔の森の入口", "苔に覆われた森の入口。傷を癒やすエルフがいる。", "ch2_moss_forest_gate", gMoss, oMoss, new Vector2(0.63f, 0.48f), 4.0f, 1.8f, st =>
+            Stage(5, "苔の森の入口", "苔に覆われた森の入口。傷を癒やすエルフがいる。", "ch2_moss_forest_gate", gMoss, oMoss, new Vector2(0.63f, 0.48f), 3.7f, 1.8f, st =>
             {
                 Wave(st, "木漏れ日", 2.4f, 0.45f, (P("rabbit"), 3), (P("deer"), 2), (P("sword"), 1), (P("shield"), 1));
                 Wave(st, "癒し手", 2.3f, 0.5f, (P("healer"), 1), (P("sword"), 2), (P("shield"), 2), (P("rabbit"), 1), (P("deer"), 1));
                 Wave(st, "苔の門", 2.2f, 0.5f, (P("knight"), 1), (P("healer"), 1), (P("sword"), 2), (P("shield"), 1), (P("rabbit"), 2));
             }),
-            Stage(6, "森の小道", "蔦の垂れた細い道。強い魔法を使うエルフが待つ。", "ch2_forest_path", gMoss, oMoss, new Vector2(0.66f, 0.58f), 4.15f, 1.83f, st =>
+            Stage(6, "森の小道", "蔦の垂れた細い道。強い魔法を使うエルフが待つ。", "ch2_forest_path", gMoss, oMoss, new Vector2(0.66f, 0.58f), 4.2f, 1.83f, st =>
             {
                 Wave(st, "蔦の下", 2.4f, 0.45f, (P("rabbit"), 3), (P("apprentice"), 2), (P("hawk"), 1), (P("sword"), 1));
                 Wave(st, "魔術師", 2.3f, 0.5f, (P("mage"), 1), (P("apprentice"), 2), (P("sword"), 2), (P("rabbit"), 1), (P("hawk"), 1));
@@ -710,7 +732,7 @@ public static class Chapter2SetupMenu
                 Wave(st, "鷹匠", 2.3f, 0.5f, (P("falconer"), 1), (P("hawk"), 2), (P("magicArcher"), 1), (P("scout"), 2), (P("sword"), 1));
                 Wave(st, "見張りの交代", 2.2f, 0.5f, (P("falconer"), 1), (P("knight"), 1), (P("mage"), 1), (P("magicArcher"), 1), (P("sword"), 2), (P("hawk"), 1));
             }, st => Piece(st, $"{treetop}/c2_treetop_lookout_00.png", -2.4f, 6.5f)),
-            Stage(8, "樹上の里", "枝の上の里。樹の巫女と守り人が待っている。", "ch2_treetop_village", gTreetop, oTreetop, new Vector2(0.55f, 0.71f), 4.55f, 1.95f, st =>
+            Stage(8, "樹上の里", "枝の上の里。樹の巫女と守り人が待っている。", "ch2_treetop_village", gTreetop, oTreetop, new Vector2(0.55f, 0.71f), 4.8f, 1.95f, st =>
             {
                 Wave(st, "吊り橋", 2.4f, 0.45f, (P("healer"), 1), (P("sword"), 2), (P("scout"), 2), (P("apprentice"), 1), (P("shield"), 1));
                 Wave(st, "里の衆", 2.2f, 0.5f, (P("apprentice"), 2), (P("knight"), 1), (P("magicArcher"), 1), (P("healer"), 1), (P("sword"), 1), (P("shield"), 1));
@@ -722,25 +744,25 @@ public static class Chapter2SetupMenu
                 Piece(st, $"{treetop}/c2_treetop_treehouse_00.png", -3.8f, 4.5f);
                 Piece(st, $"{treetop}/c2_treetop_rope_bridge_00.png", 3.0f, 6.5f);
             }),
-            Stage(9, "巨木の回廊", "柱のような巨木が並ぶ。魔導士の重い魔法の弾が飛んでくる。", "ch2_giant_tree_corridor", gMoss, oMoss, new Vector2(0.62f, 0.80f), 4.7f, 2.0f, st =>
+            Stage(9, "巨木の回廊", "柱のような巨木が並ぶ。魔導士の重い魔法の弾が飛んでくる。", "ch2_giant_tree_corridor", gMoss, oMoss, new Vector2(0.62f, 0.80f), 4.75f, 2.0f, st =>
             {
                 Wave(st, "根のアーチ", 2.4f, 0.45f, (P("deer"), 2), (P("rabbit"), 2), (people, 3), (P("sword"), 1));
                 Wave(st, "魔導士", 2.3f, 0.5f, (P("sorcerer"), 1), (P("healer"), 1), (P("sword"), 2), (P("knight"), 1), (P("apprentice"), 1), (P("deer"), 1));
                 Wave(st, "回廊の奥", 2.2f, 0.5f, (P("sorcerer"), 1), (P("mage"), 1), (P("knight"), 2), (P("sword"), 1), (P("healer"), 1), (P("deer"), 1));
             }),
-            Stage(10, "光る苔の森", "青く光る苔の森。森の主の大鹿が棲む。", "ch2_glowing_moss", gWorldTree, oGlow, new Vector2(0.90f, 0.79f), 4.8f, 2.03f, st =>
+            Stage(10, "光る苔の森", "青く光る苔の森。森の主の大鹿が棲む。", "ch2_glowing_moss", gWorldTree, oGlow, new Vector2(0.90f, 0.79f), 4.9f, 2.03f, st =>
             {
                 Wave(st, "光る苔", 2.4f, 0.45f, (P("deer"), 2), (P("hawk"), 2), (P("frog"), 2), (P("rabbit"), 1));
                 Wave(st, "大鹿", 2.3f, 0.5f, (P("stag"), 1), (P("deer"), 2), (P("mage"), 1), (P("hawk"), 1), (P("frog"), 1), (P("healer"), 1));
                 Wave(st, "森の主", 2.2f, 0.5f, (P("stag"), 1), (P("sorcerer"), 1), (P("hawk"), 2), (P("deer"), 1), (P("mage"), 1), (P("frog"), 1));
             }),
-            Stage(11, "世界樹の根", "大地を覆う世界樹の根。エルフが総出で守っている。", "ch2_world_tree_roots", gWorldTree, oRoots, new Vector2(0.80f, 0.80f), 5.05f, 2.1f, st =>
+            Stage(11, "世界樹の根", "大地を覆う世界樹の根。エルフが総出で守っている。", "ch2_world_tree_roots", gWorldTree, oRoots, new Vector2(0.80f, 0.80f), 5.1f, 2.1f, st =>
             {
                 Wave(st, "根の丘", 2.3f, 0.45f, (P("magicArcher"), 2), (P("sword"), 2), (P("stag"), 1), (P("shield"), 1), (P("hawk"), 1));
                 Wave(st, "金の脈", 2.2f, 0.5f, (P("knight"), 2), (P("sorcerer"), 1), (P("healer"), 1), (P("hawk"), 2), (P("magicArcher"), 1), (P("sword"), 1));
                 Wave(st, "総出", 2.1f, 0.5f, (P("knight"), 2), (P("sword"), 2), (P("mage"), 1), (P("sorcerer"), 1), (P("healer"), 1), (P("magicArcher"), 1), (P("falconer"), 1));
             }),
-            Stage(12, "世界樹", "世界樹の上。王子の姿をした分身が待っている。", "ch2_world_tree_crown", gWorldTree, oRoots, new Vector2(0.78f, 0.90f), 5.2f, 1.9f, st =>
+            Stage(12, "世界樹", "世界樹の上。王子の姿をした分身が待っている。", "ch2_world_tree_crown", gWorldTree, oRoots, new Vector2(0.78f, 0.90f), 5.8f, 1.9f, st =>
             {
                 Wave(st, "枝の上", 2.4f, 0.45f, (P("hawk"), 2), (P("scout"), 2), (P("sword"), 2), (P("apprentice"), 1));
                 Wave(st, "金の葉", 2.2f, 0.5f, (P("hawk"), 2), (P("sword"), 2), (P("healer"), 1), (P("magicArcher"), 1), (P("knight"), 1));

@@ -30,6 +30,10 @@ public class EnemyWeapon : MonoBehaviour
     private float attackCooldown;
     // ★ 2026-11-09 ボス固有の動き（BossMovement）が、HPが減った後に撃つ間隔を縮めるのに使う（1 で元のまま）
     [System.NonSerialized] public float cooldownScale = 1f;
+    // ★ 2026-12-08 弾の 1 発の重さの倍率（敵ごとの Prefab の値。1 で元のまま）。遠くから撃つ敵の弾は「武器の攻撃力＋敵の攻撃」がそのまま乗るので、
+    //   プレイヤー用には軽い連射の武器（梢の短弓など）でも 1 発が重くなる。章ごとの敵の強さはこれで合わせる（近接は EnemyMeleeWeapon.damageScale）
+    [Tooltip("弾の 1 発の重さの倍率（1 で元のまま）")]
+    public float damageScale = 1f;
     private GameObject projectilePrefab;
     private float projectileSpeed;
     private WeaponElement element;
@@ -387,8 +391,8 @@ public class EnemyWeapon : MonoBehaviour
                 ? enemyCtrl.BasePower : 0f;
 
             // ★ スキルの強化（BasePower には既に入っているので、武器の攻撃力にだけ掛ける）
-            float damage = attackPower * SkillStatus.Power(this) +
-                (basePower * attackReferenceRate);
+            float damage = (attackPower * SkillStatus.Power(this) +
+                (basePower * attackReferenceRate)) * damageScale;
             // ★ 2026-11-11 投石紐：待った時間で威力が上がる（プレイヤーと同じ。8秒で idleChargeMax 倍）
             if (weaponData != null && weaponData.idleChargeMax > 1f)
             {
