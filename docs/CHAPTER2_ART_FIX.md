@@ -15,6 +15,8 @@
 
 ★ 2026-12-10 敵の鷹は頭をプレイヤー（画面の下）へ向けた（開発者「上向きで違和感。180 度回してプレイヤー向きに」）。`Tools/build_spirit_hawk.py` の `ENEMY_FACE_DOWN` で絵と位置を 180 度回す。`EnemyPartsVisual` は頭が体より下の鳥を見分けて、羽を折る向きを逆にする（尾が上なので、外の羽は上へ折れる）。急降下の魂の鷹は今まで通り（飛ぶ向きへ回す）。
 
+★ 2026-12-10 敵の鷹を一回り小さく（14 ピクセル＝1 ドット・約 64×31。開発者「一回り小さく」）。
+
 見本：ArtSource/raw/enemy_parts/hawk_v2_try1.png, ArtSource/raw/enemy_parts/deer_sheet.png
 → `ArtSource/raw/enemy_parts/hawk_v2_sheet.png`
 

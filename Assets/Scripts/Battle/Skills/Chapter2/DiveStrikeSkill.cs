@@ -111,6 +111,7 @@ public class DiveStrikeSkill : AutoSkillBase
             Transform t = NearestOpponent(range);
             if (t != null) warnMark = SkillFx.WarnRing(t.position, 0.55f, SkillFx.WarnColor(color), duration, t);
             if (!BirdCaster) StartCoroutine(Summon(CasterPosition + new Vector3(0f, 1.05f, 0f), duration, CasterTransform, new Vector3(0f, 1.05f, 0f)));
+            else birdRetreat = StartCoroutine(BirdRetreat(duration));
         }
         return c;
     }
@@ -369,6 +370,7 @@ public class DiveStrikeSkill : AutoSkillBase
 
     protected override void OnChargeCancelled()
     {
+        if (birdRetreat != null) { StopCoroutine(birdRetreat); birdRetreat = null; }
         CloseCircles(0.25f);
         // すくんで取りやめた：鷹は羽にほどけ、輪は消える
         if (summoned != null && summoned.Alive)
@@ -723,37 +725,72 @@ public class DiveStrikeSkill : AutoSkillBase
         hawk.Destroy();
     }
 
-    // 敵の鷹（動物）：自分が羽ばたいて浮き、満ちる輪のあとで体ごと急降下して戻る
+    // ★ 2026-12-10 敵の鷹（動物）の急降下（開発者「羽ばたいて後ろに下がる → 狙いを定めて羽をたたんで突進 → 大きく羽を羽ばたいて離脱」）
+    //   ため：素早く羽ばたきながら（構え Spread）、相手と逆へ少し下がる（ための 6 割）→ 残りは止まって狙う（満ちる輪）
+    //   放つ：羽をたたんで一瞬ためる（0.14 秒）→ 加速しながら一直線に突進（0.18 秒・残像と風の筋）→ 爪
+    //        → 大きくゆっくり羽ばたいて、来た方へ離れて上がる（0.75 秒）
+    Coroutine birdRetreat;
+    IEnumerator BirdRetreat(float duration)
+    {
+        EnemyController self = caster is EnemySkillCaster ec ? ec.Enemy : null;
+        if (self == null) yield break;
+        Transform body = self.transform;
+        Transform target = NearestOpponent(range);
+        Vector3 from = body.position;
+        Vector3 away = target != null ? (from - target.position) : Vector3.up;
+        away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.up;
+        Vector3 to = from + away * 0.7f;
+        float back = duration * 0.6f;
+        for (float t = 0f; t < back && self != null && !self.IsDeadNow; t += Time.deltaTime)
+        {
+            body.position = Vector3.Lerp(from, to, UiFx.OutCubic(t / back));
+            yield return null;
+        }
+        birdRetreat = null;
+    }
+
     IEnumerator EnemyBodyDive(Transform target, float damage)
     {
         EnemyController self = caster is EnemySkillCaster ec ? ec.Enemy : null;
         if (self == null) yield break;
+        if (birdRetreat != null) { StopCoroutine(birdRetreat); birdRetreat = null; }
+        EnemyPartsVisual parts = self.GetComponent<EnemyPartsVisual>();
         SpriteRenderer shadow = SkillFx.Make("DiveHawkShadow", hawkSprite != null ? hawkSprite : SkillFx.Glow, target.position, 0.6f, new Color(0f, 0f, 0f, 0f), "Shadow", 4);
         Transform body = self.transform;
         Vector3 home = body.position;
-        self.PauseMovement(0.1f + 0.2f + 0.45f + 0.2f);
-        // 一瞬止まって（キラッの代わりに体が白く光る）
-        for (float t = 0f; t < 0.1f && self != null && !self.IsDeadNow; t += Time.deltaTime)
+        const float Aim = 0.14f, Dash = 0.18f, Leave = 0.75f;
+        self.PauseMovement(Aim + Dash + Leave + 0.1f);
+        // 狙いを定めて、羽をたたむ（体を少し引いてためる）
+        if (parts != null) parts.SetBirdFold(1f, Aim + Dash + 0.04f);
+        Vector3 dir0 = target != null ? (target.position - home).normalized : Vector3.down;
+        for (float t = 0f; t < Aim && self != null && !self.IsDeadNow; t += Time.deltaTime)
         {
-            if (target != null) PlaceShadow(shadow, target.position, 0.8f, 0.4f);
+            float k = t / Aim;
+            body.position = home - dir0 * 0.12f * Mathf.Sin(k * Mathf.PI * 0.5f);
+            if (target != null) PlaceShadow(shadow, target.position, 0.6f + 0.2f * k, 0.25f + 0.15f * k);
+            yield return null;
+        }
+        if (self == null || self.IsDeadNow) { if (shadow != null) Destroy(shadow.gameObject); if (warnMark != null) warnMark.Close(); yield break; }
+        // 突進：加速しながら一直線（残像と風の筋）
+        Vector3 from = body.position;
+        Vector3 to = target != null ? target.position : from;
+        Vector3 dir = (to - from).sqrMagnitude > 0.0001f ? (to - from).normalized : Vector3.down;
+        Vector3 stop = to - dir * 0.35f;
+        Sound.Play(Sound.MeleeSwing, 0.6f);
+        SpriteRenderer[] srs = self.GetComponentsInChildren<SpriteRenderer>();
+        for (float t = 0f; t < Dash && self != null && !self.IsDeadNow; t += Time.deltaTime)
+        {
+            float k = t / Dash;
+            body.position = Vector3.Lerp(from, stop, Mathf.Pow(k, 2.4f));
+            Vector3 side = new Vector3(-dir.y, dir.x, 0f);
+            Vector3 sp = body.position - dir * 0.3f + side * Random.Range(-0.25f, 0.25f);
+            SkillFx.Beam(sp, sp - dir * 0.6f, SkillFx.A(Color.white, 0.6f), 0.12f, 0.04f);
+            if ((Time.frameCount & 1) == 0)
+                foreach (SpriteRenderer sr in srs) if (sr != null && sr.enabled && sr.sprite != null && sr.color.a > 0.1f && sr.transform.parent != body) SkillFx.Afterimage(sr, 0.3f, 0.14f, new Color(1f, 0.85f, 0.95f), -2);
+            if (target != null) PlaceShadow(shadow, target.position, 0.8f + 0.3f * k, 0.4f + 0.2f * k);
             yield return null;
         }
         if (shadow != null) Destroy(shadow.gameObject);
-        if (self == null || self.IsDeadNow) { if (warnMark != null) warnMark.Close(); yield break; }
-        Vector3 from = body.position;
-        Vector3 to = target != null ? target.position : from;
-        Vector3 dir = (to - from).normalized;
-        Vector3 stop = to - dir * 0.35f;
-        Sound.Play(Sound.MeleeSwing, 0.6f);
-        for (float t = 0f; t < 0.2f && self != null && !self.IsDeadNow; t += Time.deltaTime)
-        {
-            float k = t / 0.2f;
-            body.position = Vector3.Lerp(from, stop, k * k);
-            Vector3 side = new Vector3(-dir.y, dir.x, 0f);
-            Vector3 s = body.position - dir * 0.3f + side * Random.Range(-0.25f, 0.25f);
-            SkillFx.Beam(s, s - dir * 0.6f, SkillFx.A(Color.white, 0.6f), 0.12f, 0.04f);
-            yield return null;
-        }
         if (warnMark != null) { warnMark.Close(); warnMark = null; }
         if (self == null || self.IsDeadNow) yield break;
         if (target != null && Vector2.Distance(body.position, target.position) < 1.2f)
@@ -763,11 +800,16 @@ public class DiveStrikeSkill : AutoSkillBase
             Claw(target.position, body.position - target.position);
             CameraShake.Shake(0.08f, 0.12f);
         }
-        Vector3 back = body.position;
-        for (float t = 0f; t < 0.45f && self != null && !self.IsDeadNow; t += Time.deltaTime)
+        // 離脱：羽を大きくゆっくり羽ばたいて、来た方へ離れて上がる（羽ばたくたびにぐっと進む）
+        if (parts != null) { parts.SetBirdFold(0f, 0.01f); parts.SetBirdFlap(1.6f, 64f, Leave); }
+        Vector3 hit = body.position;
+        Vector3 exit = home - dir * 0.3f;
+        for (float t = 0f; t < Leave && self != null && !self.IsDeadNow; t += Time.deltaTime)
         {
-            float k = t / 0.45f;
-            body.position = Vector3.Lerp(back, home, 1f - (1f - k) * (1f - k));
+            float k = t / Leave;
+            float surge = k + 0.06f * Mathf.Sin(k * Mathf.PI * 2f * 1.2f);   // 打ち下ろしのたびに進む
+            body.position = Vector3.Lerp(hit, exit, UiFx.OutCubic(Mathf.Clamp01(surge)));
+            if (Random.value < 0.12f) FallingFeather.Spawn(body.position, new Color(0.55f, 0.4f, 0.6f, 0.8f), new Vector2(Random.Range(-0.4f, 0.4f), -0.3f), 0.5f);
             yield return null;
         }
     }

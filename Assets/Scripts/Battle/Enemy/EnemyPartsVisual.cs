@@ -413,6 +413,7 @@ public class EnemyPartsVisual : MonoBehaviour
         }
         UpdateHands(dt, playerTransform != null ? playerTransform.position : transform.position + Vector3.down);
         if (isAnimal) UpdateGait(dt);
+        if (jointedBird) UpdateBirdPhase(dt);
         if (isHopper) UpdateHop(dt);
 
         float t = Time.time + seed;
@@ -798,6 +799,31 @@ public class EnemyPartsVisual : MonoBehaviour
     // ★ 2026-12-10 関節のある鳥（鷹）：内の羽を肩で、外の羽を手首で動かす。今のフレームの内の羽の形を、外の羽が使う（右 0・左 1）
     bool jointedBird;
     float headY, bodyY;
+    // ★ 2026-12-10 関節のある鳥の羽ばたき（開発者「通常の移動時は優雅に大きくゆっくり羽ばたいて威厳のある感じ。ための時は素早くパタパタ」）
+    //   ふつう：1 秒に 0.9 回・振り 52 度　ため（Spread）：1 秒に 7 回・振り 26 度。速さを変えても途切れないよう、進みを足していく
+    [Tooltip("（関節のある鳥）ふつうに飛ぶ時の、1秒に羽ばたく回数と振り（度）")]
+    public float glideRate = 0.9f, glideAmp = 52f;
+    [Tooltip("（関節のある鳥）ため（スキルの構え）の、1秒に羽ばたく回数と振り（度）")]
+    public float quickRate = 7f, quickAmp = 26f;
+    float birdPhase, birdAmp = 52f, birdFoldMul = 0.5f;
+    // スキルが少しの間だけ決める羽の動き（急降下：大きく羽ばたいて離脱・羽をたたんで突進）。時間が来たら元に戻る
+    float overrideRate, overrideAmp, overrideUntil = -1f, fold, foldGoal, foldUntil = -1f;
+    public void SetBirdFlap(float rate, float amp, float seconds) { overrideRate = rate; overrideAmp = amp; overrideUntil = Time.time + seconds; }
+    public void SetBirdFold(float k, float seconds) { foldGoal = Mathf.Clamp01(k); foldUntil = Time.time + seconds; }
+
+    void UpdateBirdPhase(float dt)
+    {
+        float rate, amp;
+        float foldMul;
+        if (Time.time < overrideUntil) { rate = overrideRate; amp = overrideAmp; foldMul = 0.8f; }
+        else if (pose == SkillPose.Spread) { rate = quickRate; amp = quickAmp; foldMul = 1f; }
+        else { rate = glideRate; amp = glideAmp; foldMul = 0.45f; }   // ふつう：手首は浅く折る（羽を広げている時間を長く＝ゆったり）
+        birdFoldMul = Mathf.MoveTowards(birdFoldMul, foldMul, dt * 3f);
+        birdPhase += dt * rate * Mathf.PI * 2f;
+        birdAmp = Mathf.MoveTowards(birdAmp, amp, dt * 160f);
+        float fg = Time.time < foldUntil ? foldGoal : 0f;
+        fold = Mathf.MoveTowards(fold, fg, dt * 9f);
+    }
     // ★ 2026-12-10 頭が下（プレイヤーの方）を向いた鳥：羽を折る・振る向きを逆にする（尾が上にあるので、外の羽は上へ折れる）
     float Facing => headY < bodyY ? -1f : 1f;
     readonly Vector3[] innerPos = new Vector3[2], innerScale = new Vector3[2], innerRest = new Vector3[2];
@@ -809,15 +835,15 @@ public class EnemyPartsVisual : MonoBehaviour
         Transform tr = l.renderer.transform;
         float px = 1f / PixelsPerUnit;
         // ★ スキル（黒羽の群れ）の前は、大きく速く羽ばたく
-        float flap = pose == SkillPose.Spread
+        float flap = jointedBird ? Mathf.Sin(birdPhase) * (1f - fold) * 1.4f   // 関節のある鳥：羽ばたきに合わせて体が浮き沈みする（ゆっくり大きく）
+            : pose == SkillPose.Spread
             ? Mathf.Sin(PoseTime * flapRate * 2.5f * Mathf.PI * 2f)
             : Mathf.Sin(t * flapRate * Mathf.PI * 2f);
         float hover = Mathf.Round(Mathf.Sin(t * 1.5f + seed) * 2f - flap) * px;
         bool left = l.part.offset.x < 0f;
         if (jointedBird && (l.part.role == Role.Wing || l.part.role == Role.WingTip))
         {
-            float phase = pose == SkillPose.Spread ? PoseTime * flapRate * 2.5f * Mathf.PI * 2f : t * flapRate * Mathf.PI * 2f;
-            JointedWing(l, goal + new Vector3(0f, hover, 0f), phase, left);
+            JointedWing(l, goal + new Vector3(0f, hover, 0f), birdPhase, left);
             return;
         }
         switch (l.part.role)
@@ -862,17 +888,18 @@ public class EnemyPartsVisual : MonoBehaviour
 
     // ★ 2026-12-10 関節のある羽（LightHawk.Beat と同じ動き）：打ち下ろしで羽をいっぱいに伸ばし（外の羽は少し遅れる）、
     //   打ち上げで手首を曲げて外の羽を後ろへ折る。見下ろしなので、羽の上下は幅の縮み（cos）で見せる
-    const float JointAmp = 38f;
+    //   fold（羽をたたむ 0〜1）：羽ばたきを止め、肩で後ろへ倒し、手首で深く折って細くする（突進）
     void JointedWing(Live l, Vector3 goal, float phase, bool left)
     {
         Transform tr = l.renderer.transform;
         int side = left ? 1 : 0;
         float m = (left ? -1f : 1f) * Facing;
-        float sweep = -Mathf.Sin(phase) * JointAmp * 0.12f;
+        float JointAmp = birdAmp * (1f - fold);
+        float sweep = -Mathf.Sin(phase) * JointAmp * 0.12f - 38f * fold;
         Vector3 joint = (Vector3)(l.part.joint / PixelsPerUnit);
         if (l.part.role == Role.Wing)
         {
-            float sx = Mathf.Max(0.35f, Mathf.Cos(Mathf.Sin(phase) * JointAmp * Mathf.Deg2Rad));
+            float sx = Mathf.Max(0.35f, Mathf.Cos(Mathf.Sin(phase) * JointAmp * Mathf.Deg2Rad)) * Mathf.Lerp(1f, 0.6f, fold);
             Quaternion rot = Quaternion.Euler(0f, 0f, sweep * m);
             Vector3 scale = new Vector3(sx, 1f, 1f);
             Vector3 pivot = goal + joint;   // 肩
@@ -883,12 +910,12 @@ public class EnemyPartsVisual : MonoBehaviour
         }
         else
         {
-            float sx = Mathf.Max(0.25f, Mathf.Cos(Mathf.Sin(phase - 0.55f) * JointAmp * 1.35f * Mathf.Deg2Rad));
-            float fold = -Mathf.Pow(Mathf.Max(0f, Mathf.Cos(phase)), 1.4f) * JointAmp * 0.95f;
+            float sx = Mathf.Max(0.25f, Mathf.Cos(Mathf.Sin(phase - 0.55f) * JointAmp * 1.35f * Mathf.Deg2Rad)) * Mathf.Lerp(1f, 0.55f, fold);
+            float wristFold = -Mathf.Pow(Mathf.Max(0f, Mathf.Cos(phase)), 1.4f) * JointAmp * 0.95f * birdFoldMul - 70f * fold;
             // 手首：外の羽の回る所を、内の羽の今の形に乗せる
             Vector3 wristRest = goal + joint - innerRest[side];
             Vector3 wrist = innerPos[side] + innerRot[side] * Vector3.Scale(wristRest, innerScale[side]);
-            Quaternion rot = Quaternion.Euler(0f, 0f, (sweep + fold) * m);
+            Quaternion rot = Quaternion.Euler(0f, 0f, (sweep + wristFold) * m);
             Vector3 scale = new Vector3(sx, 1f, 1f);
             tr.localRotation = rot;
             tr.localScale = scale;
