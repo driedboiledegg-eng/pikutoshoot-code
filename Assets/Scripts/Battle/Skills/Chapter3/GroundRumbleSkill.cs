@@ -64,7 +64,7 @@ public class GroundRumbleSkill : SkillBase
         SkillCastFx.Charge c = base.BeginChargeFx(duration);
         if (IsEnemyCast)
         {
-            enemyMark = SkillFx.GroundRing(CasterPosition, Radius(currentLevel), SkillFx.A(color, 0.9f), duration + 0.4f, CasterTransform);
+            enemyMark = SkillFx.WarnRing(CasterPosition, Radius(currentLevel), SkillFx.A(color, 0.9f), duration, CasterTransform);
             chargeRoutine = StartCoroutine(EnemyStaffTaps(duration));
         }
         else chargeRoutine = StartCoroutine(PlayerGather(duration));

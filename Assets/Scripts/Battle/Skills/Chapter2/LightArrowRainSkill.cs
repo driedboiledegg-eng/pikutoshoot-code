@@ -191,7 +191,7 @@ public class LightArrowRainSkill : DragSkillBase
         List<Component> targets = Inside(center, n);
         List<SpriteRenderer> marks = new List<SpriteRenderer>();
         foreach (Component t in targets)
-            marks.Add(SkillFx.Make("LightArrowMark", SkillFx.Ring, t.transform.position + Vector3.up * 0.1f, 1.0f, markColor, "Effect", 50));
+            marks.Add(SkillFx.Make("LightArrowMark", SkillFx.TargetRing, t.transform.position + Vector3.up * 0.1f, 1.0f, markColor, "Effect", 50));
         bool done = false;
         StartCoroutine(FollowMarks(marks, targets, () => done));
 

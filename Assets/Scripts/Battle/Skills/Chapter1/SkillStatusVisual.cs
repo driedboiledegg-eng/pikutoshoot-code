@@ -213,7 +213,7 @@ public class SkillStatusVisual : MonoBehaviour
         }
         bool inv = status.Invincible;
         if (inv && invincibleGlow == null)
-            invincibleGlow = SkillFx.Make("InvincibleGlow", SkillFx.Ring, transform.position + Vector3.up * 0.3f, 1.9f, new Color(1f, 0.85f, 0.3f, 0.8f), "Effect", 4, transform);
+            invincibleGlow = SkillFx.Make("InvincibleGlow", SkillFx.SoftRing, transform.position + Vector3.up * 0.3f, 1.9f, new Color(1f, 0.85f, 0.3f, 0.8f), "Effect", 4, transform);
         if (invincibleGlow != null)
         {
             if (!inv) { Destroy(invincibleGlow.gameObject); invincibleGlow = null; }

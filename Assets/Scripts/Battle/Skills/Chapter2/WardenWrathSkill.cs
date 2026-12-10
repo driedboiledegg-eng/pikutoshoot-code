@@ -154,7 +154,7 @@ public class WardenWrathSkill : SkillBase
         EnemyPartsVisual parts = self.GetComponent<EnemyPartsVisual>();
         if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Point, enemyWindupSec + 0.3f, pos + Vector3.down * 2f);
         MagicCircleFx circle = MagicCircleFx.Spawn(pos, 2.0f, SkillFx.A(color, 0.9f), MagicCircleTextures.Style.Rune, enemyWindupSec + 1.2f, self.transform, unfold: 0.25f);
-        SkillRangeMark mark = SkillFx.GroundRing(pos, enemyRadius, SkillFx.A(leafColor, 0.9f), enemyWindupSec + 0.4f, self.transform);
+        SkillRangeMark mark = SkillFx.WarnRing(pos, enemyRadius, SkillFx.A(leafColor, 0.9f), enemyWindupSec, self.transform);
         float t0 = Time.time;
         while (Time.time - t0 < enemyWindupSec)
         {

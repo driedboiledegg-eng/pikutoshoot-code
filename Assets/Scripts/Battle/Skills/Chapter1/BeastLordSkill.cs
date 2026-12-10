@@ -81,7 +81,7 @@ public class BeastLordSkill : SkillBase
         SkillCastFx.Charge c = base.BeginChargeFx(duration);
         if (IsEnemyCast)
         {
-            enemyMark = SkillFx.GroundRing(CasterPosition, radius, SkillFx.A(color, 0.9f), duration + 0.4f, CasterTransform);
+            enemyMark = SkillFx.WarnRing(CasterPosition, radius, SkillFx.A(color, 0.9f), duration, CasterTransform);
             chargeFx = StartCoroutine(EnemyPreCircles(duration));
         }
         else chargeFx = StartCoroutine(WhistleBeat(duration));

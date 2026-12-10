@@ -54,7 +54,7 @@ public class RallySkill : SkillBase
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
     {
         SkillCastFx.Charge c = base.BeginChargeFx(duration);
-        if (IsEnemyCast) { enemyMark = SkillFx.GroundRing(CasterPosition, radius, SkillFx.A(color, 0.9f), duration + 0.4f, CasterTransform); return c; }
+        if (IsEnemyCast) { enemyMark = SkillFx.WarnRing(CasterPosition, radius, SkillFx.A(color, 0.9f), duration, CasterTransform); return c; }
         spinKey = new object();
         spinRoutine = StartCoroutine(SpinUp(duration));
         return c;

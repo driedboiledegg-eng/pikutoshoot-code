@@ -353,7 +353,7 @@ public class BoarChargeSkill : DragSkillBase
         band.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
         float bandNative = band.sprite != null ? band.sprite.bounds.size.x : 1f;
         SpriteRenderer ring = target != null
-            ? SkillFx.Make("BoarWarnRing_Auto", SkillFx.Ring, target.position + Vector3.down * 0.3f, 1.1f, Warn, "Shadow", 3)
+            ? SkillFx.Make("BoarWarnRing_Auto", SkillFx.TargetRing, target.position + Vector3.down * 0.3f, 1.1f, Warn, "Shadow", 3)
             : null;
         t = 0f;
         BeginWindup(warnDuration);

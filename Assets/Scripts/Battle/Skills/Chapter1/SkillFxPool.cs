@@ -43,6 +43,7 @@ public static class SkillFxPool
         SpriteRenderer sr = g.GetComponent<SpriteRenderer>();
         sr.flipX = sr.flipY = false;
         sr.maskInteraction = SpriteMaskInteraction.None;
+        sr.drawMode = SpriteDrawMode.Simple;   // ★ 2026-12-09 寝かせたドットの輪の後でも、ふつうの伸ばし方に戻す
         sr.enabled = true;
         activeSprites.RemoveAll(x => x == null);
         activeSprites.Add(g);

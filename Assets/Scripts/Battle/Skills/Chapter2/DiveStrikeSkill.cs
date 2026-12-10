@@ -104,7 +104,7 @@ public class DiveStrikeSkill : AutoSkillBase
         Vector3 tp = SkillEffects.PosOf(target);
         SkillFx.Burst(tp, 0.3f, 1.4f, SkillFx.A(color, 0.9f), 0.3f, null, "Shadow", 5);
         SpriteRenderer shadow = SkillFx.Make("HawkShadow", hawkSprite != null ? hawkSprite : SkillFx.Glow, tp, 0.5f, new Color(0f, 0f, 0f, 0f), "Shadow", 4);
-        SpriteRenderer mark = SkillFx.Make("DiveMark", SkillFx.Ring, tp, 0.9f, SkillFx.A(color, 0.8f), "Shadow", 5);
+        SpriteRenderer mark = SkillFx.Make("DiveMark", SkillFx.TargetRing, tp, 0.9f, SkillFx.A(color, 0.8f), "Shadow", 5);
         for (float t = 0f; t < 0.3f; t += Time.deltaTime)
         {
             float k = t / 0.3f;

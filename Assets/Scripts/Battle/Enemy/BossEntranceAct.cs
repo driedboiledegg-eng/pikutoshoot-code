@@ -444,16 +444,16 @@ public class BossEntranceAct : MonoBehaviour
         fx.Add(new Fx { sr = sr, life = 0.18f, from = 1f, to = 1f, a0 = 0.6f });
     }
 
-    // まわっている槍の、ぼやけた円（槍の長さの輪。速さに合わせて濃く）。k が 1 で消える
-    SpriteRenderer disc;
+    // まわっている槍の先が空気を切る白い弧（風切り。2026-12-09 ぼやけた円から変更）。k が 1 で消える
+    WindSlashFx wind;
     void SpinDisc(Vector3 center, float k)
     {
         if (weapon == null) return;
-        if (k >= 1f) { if (disc != null) { Destroy(disc.gameObject); disc = null; } return; }
-        if (disc == null) disc = SkillFx.Make("SpinDisc", SkillFx.Ring, center, half * 1.9f, new Color(1f, 0.92f, 0.7f, 0f), "Effect", 4);
-        disc.transform.position = center;
+        if (k >= 1f) { if (wind != null) { wind.Release(); wind = null; } return; }
+        if (wind == null) wind = WindSlashFx.Spawn(new Color(1f, 0.95f, 0.82f, 1f), 2, "Effect", 4);
         float speed = k < 0.8f ? k / 0.8f : 1f - (k - 0.8f) / 0.2f * 0.6f;
-        disc.color = new Color(1f, 0.92f, 0.7f, 0.45f * speed);
+        float tip = lastAngle - EnemyPartsVisual.WeaponAngleFor(weapon, 0f);   // 槍を寝かせた角度からどれだけ回ったか＝先の向き
+        wind.Draw(center, half * 0.95f, tip, face > 0f ? 1f : -1f, Mathf.Clamp01(speed * 1.1f));
     }
 
     // 石突きが地面を打った所：広がる輪と土煙
@@ -502,7 +502,7 @@ public class BossEntranceAct : MonoBehaviour
             parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one; parts.actHeadAngle = 0f;
         }
         foreach (Fx f in fx) if (f.sr != null) Destroy(f.sr.gameObject);
-        if (disc != null) Destroy(disc.gameObject);
+        if (wind != null) Destroy(wind.gameObject);
         if (weapon != null) weapon.sortingOrder = weaponOrder;
         if (lamp != null) Destroy(lamp.gameObject);
         foreach (Beast x in beasts)

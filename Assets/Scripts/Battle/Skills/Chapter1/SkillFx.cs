@@ -1,12 +1,20 @@
 using UnityEngine;
 
-// ★ 1章のスキルの簡単な見た目（2026-10-22）。専用の絵ができるまでは、共通の光（Glow）と輪（ShockwaveRing）で描く
+// ★ 1章のスキルの簡単な見た目（2026-10-22）。専用の絵ができるまでは、共通の光（Glow）と輪で描く
 //   2026-11-14 Burst・Beam・Afterimage は SkillFxPool の物を使い回す（出すたびに作って捨てない。同時に出す数に上限）
+//   2026-12-09 輪はドットの輪（PixelRing）。なめらかな光の輪（ShockwaveRing.png）は UI 用の SoftRing だけに残す
 public static class SkillFx
 {
-    static Sprite glow, ring;
+    static Sprite glow, softRing;
     public static Sprite Glow => glow != null ? glow : (glow = Resources.Load<Sprite>("Effects/Common/Glow"));
-    public static Sprite Ring => ring != null ? ring : (ring = Resources.Load<Sprite>("Effects/Common/ShockwaveRing"));
+    public static Sprite Ring => PixelRing.Base(PixelRing.Style.Edge);         // 段のふち：ふつうの輪・衝撃の波・範囲
+    public static Sprite TargetRing => PixelRing.Base(PixelRing.Style.Dash);   // 回る刻み：狙っている相手の印
+    public static Sprite DiskRing => PixelRing.Base(PixelRing.Style.Disk);     // 満ちる中身（予告）
+    public static Sprite SoftRing => softRing != null ? softRing : (softRing = Resources.Load<Sprite>("Effects/Common/ShockwaveRing"));
+
+    // ★ 2026-12-09 予告の色：スキルの色を残しつつ、危ない色（橙）へ 3.5 割寄せる
+    public static readonly Color WarnOrange = new Color(1f, 0.5f, 0.16f, 1f);
+    public static Color WarnColor(Color c) { Color w = Color.Lerp(c, WarnOrange, 0.35f); w.a = c.a; return w; }
 
     // 絵を1枚置く。diameter：見た目の直径（ワールド単位）。呼び手が自分で消す（プールは使わない）
     public static SpriteRenderer Make(string name, Sprite sprite, Vector3 pos, float diameter, Color color,
@@ -34,6 +42,7 @@ public static class SkillFx
     public static void SetLongestSide(SpriteRenderer sr, float size)
     {
         if (sr == null) return;
+        PixelRingSprite.Plain(sr);
         Vector2 b = sr.sprite != null ? (Vector2)sr.sprite.bounds.size : Vector2.one;
         float native = Mathf.Max(0.0001f, b.x, b.y);
         float s = size / native;
@@ -45,6 +54,7 @@ public static class SkillFx
     public static void SetDiameter(SpriteRenderer sr, float diameter)
     {
         if (sr == null) return;
+        PixelRingSprite.Fit(sr, diameter);   // ★ ドットの輪なら、この大きさに合った絵へ
         float native = sr.sprite != null ? Mathf.Max(0.0001f, sr.sprite.bounds.size.x) : 1f;
         float s = diameter / native;
         Vector3 parentScale = sr.transform.parent != null ? sr.transform.parent.lossyScale : Vector3.one;
@@ -100,6 +110,10 @@ public static class SkillFx
     // ★ 2026-11-14 地面の範囲の円（§1-10）：構えの間に「届く範囲」をはっきり出す。Close で閉じる
     public static SkillRangeMark GroundRing(Vector3 pos, float radius, Color color, float duration, Transform follow = null)
         => SkillRangeMark.Spawn(pos, radius, color, duration, follow);
+
+    // ★ 2026-12-09 予告の円：外の輪で範囲、中が真ん中から windup 秒で満ち、満ちたら白く光る。Close で閉じる（来なければ満ちてから 0.6 秒で閉じる）
+    public static SkillRangeMark WarnRing(Vector3 pos, float radius, Color color, float windup, Transform follow = null)
+        => SkillRangeMark.SpawnWarn(pos, radius, color, windup, follow);
 
     // ★ 2026-11-14 白い四角（画面を暗くする板・窓など）
     static Sprite square;

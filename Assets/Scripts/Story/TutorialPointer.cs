@@ -30,7 +30,7 @@ public class TutorialPointer : MonoBehaviour
         TutorialPointer p = root.gameObject.AddComponent<TutorialPointer>();
         p.uiTarget = ui; p.worldTarget = world; p.viewport = vp; p.mode = mode;
 
-        p.ripple = UIArt.Icon(root, SkillFx.Ring != null ? SkillFx.Ring : StolenLoot.GlowSprite(), "Ripple");
+        p.ripple = UIArt.Icon(root, SkillFx.SoftRing != null ? SkillFx.SoftRing : StolenLoot.GlowSprite(), "Ripple");
         p.ripple.color = new Color(0.8f, 0.55f, 1f, 0f);
         p.ripple.rectTransform.sizeDelta = new Vector2(120f, 120f);
 

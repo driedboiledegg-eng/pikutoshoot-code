@@ -71,7 +71,7 @@ public class PrayerLightSkill : AutoSkillBase
             enemyTarget = PickPlace();
             if (enemyTarget != null)
             {
-                enemyMark = SkillFx.GroundRing(enemyTarget.position, radius, SkillFx.A(color, 0.9f), duration + 0.3f, enemyTarget);
+                enemyMark = SkillFx.WarnRing(enemyTarget.position, radius, SkillFx.A(color, 0.9f), duration, enemyTarget);
                 beamRoutine = StartCoroutine(EnemyBeams(duration));
             }
             return c;

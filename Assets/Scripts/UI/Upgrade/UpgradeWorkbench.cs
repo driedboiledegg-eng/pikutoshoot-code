@@ -625,7 +625,7 @@ public class UpgradeWorkbench : MonoBehaviour
         fr.anchorMin = fr.anchorMax = new Vector2(0.5f, 0.5f);
         fr.sizeDelta = new Vector2(TargetWidth * 1.8f, TargetWidth * 1.8f);
         Image ring = UITheme.NewPanel(card, new Color(1f, 0.85f, 0.4f, 0f), "UpgradeRing");
-        ring.sprite = SkillFx.Ring != null ? SkillFx.Ring : GeneratedSprites.RadialGlow;
+        ring.sprite = SkillFx.SoftRing != null ? SkillFx.SoftRing : GeneratedSprites.RadialGlow;
         ring.type = Image.Type.Simple;
         ring.raycastTarget = false;
         RectTransform rr = ring.rectTransform;

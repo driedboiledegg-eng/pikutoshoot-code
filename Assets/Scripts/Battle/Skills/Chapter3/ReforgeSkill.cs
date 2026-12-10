@@ -66,7 +66,7 @@ public class ReforgeSkill : SkillBase
         SkillCastFx.Charge c = base.BeginChargeFx(duration);
         if (IsEnemyCast)
         {
-            enemyMark = SkillFx.GroundRing(CasterPosition, enemyRadius, SkillFx.A(color, 0.9f), duration + 0.4f, CasterTransform);
+            enemyMark = SkillFx.WarnRing(CasterPosition, enemyRadius, SkillFx.A(color, 0.9f), duration, CasterTransform);
             enemyStrikeRoutine = StartCoroutine(EnemyGroundStrikes(duration));
             return c;
         }

@@ -56,7 +56,7 @@ public class ReleaseRangePreview : MonoBehaviour
 
         foreach (EnemyController e in marked)
         {
-            SpriteRenderer m = Take(SkillFx.Ring, 5);
+            SpriteRenderer m = Take(SkillFx.TargetRing, 5);   // ★ 2026-12-09 狙っている相手は回る刻みの輪
             m.transform.position = e.transform.position;
             SkillFx.SetDiameter(m, 0.75f + 0.12f * pulse);
             m.color = SkillFx.A(MeleeReadyColor, 0.85f);   // 印が付くのは溜まった時だけなので赤
@@ -112,7 +112,7 @@ public class ReleaseRangePreview : MonoBehaviour
         ring.color = SkillFx.A(RangedColor, 0.9f);
 
         // 相手の照準と、その上にこの武器の絵
-        SpriteRenderer ret = Take(SkillFx.Ring, 6);
+        SpriteRenderer ret = Take(SkillFx.TargetRing, 6);
         ret.transform.position = to;
         SkillFx.SetDiameter(ret, 0.9f + 0.15f * pulse);
         ret.color = SkillFx.A(RangedColor, 0.75f + 0.25f * pulse);

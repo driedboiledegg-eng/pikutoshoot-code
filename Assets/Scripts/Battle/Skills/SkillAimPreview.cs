@@ -142,7 +142,7 @@ public class SkillAimPreview : MonoBehaviour
                 l.disk.transform.position = c;
                 l.ring.transform.position = c;
                 SkillFx.SetDiameter(l.disk, radius * 2.2f);
-                SkillFx.SetDiameter(l.ring, radius * 2f);
+                SkillFx.SetDiameter(l.ring, radius * 2f / PixelRing.LineAt);   // ★ 2026-12-09 ドットの輪の線が、ちょうど届く範囲に来るように
                 l.disk.color = SkillFx.A(color, 0.22f * pulse);
                 l.ring.color = SkillFx.A(color, 0.8f * pulse);
             }

@@ -110,7 +110,7 @@ public class DewSanctuarySkill : DragSkillBase
         if (IsEnemyCast)
         {
             Transform t = NearestOpponent();
-            if (t != null) enemyMark = SkillFx.GroundRing(t.position, enemyRadius, SkillFx.A(color, 0.9f), duration + 0.4f, t);
+            if (t != null) enemyMark = SkillFx.WarnRing(t.position, enemyRadius, SkillFx.A(color, 0.9f), duration, t);
         }
         return c;
     }
