@@ -138,46 +138,24 @@ public class LightHawk
         }
     }
 
-    // ★ 2026-12-10 組み立て（召喚）：ばらばらの部品が周りから飛んできて、体 → 尾 → 右の羽 → 左の羽 → 頭 の順にはまる
-    //   k：0〜1。毎フレーム Flap などで形を決めた後に呼ぶ（位置・向きに「まだ飛んでいる分」を足す）。今はまった部品の場所を返す
-    Vector3[] scatter;
-    float[] scatterSpin;
-    bool[] snapped;
-    static readonly float[,] AssemblyOrder = { { 0.18f, 0.55f }, { 0f, 0.38f }, { 0.34f, 0.72f }, { 0.4f, 0.78f }, { 0.64f, 1f } };   // 尾・体・右の羽・左の羽・頭
-    public List<Vector3> Assemble(float k)
+    // ★ 2026-12-10 部品を 1 つずつ動かす（召喚の組み立て。DiveStrikeSkill.PlayerSummon）
+    //   毎フレーム、Flap などで形を決めた後に呼ぶ。PartHome＝形の中での本来の場所、PlacePart＝その部品を好きな所・向き・見え方に置く
+    //   部品の並び：0 尾・1 体・2 右の羽・3 左の羽・4 頭（部品が無い鷹は 0 だけ）
+    public int PartCount => all.Count;
+    public Vector3 PartHome(int i) => i >= 0 && i < all.Count && all[i] != null ? all[i].transform.position : Position;
+    public void PlacePart(int i, Vector3 world, float rotDeg, float a)
     {
-        List<Vector3> snaps = new List<Vector3>();
-        if (root == null) return snaps;
-        if (scatter == null)
-        {
-            scatter = new Vector3[all.Count]; scatterSpin = new float[all.Count]; snapped = new bool[all.Count];
-            for (int i = 0; i < all.Count; i++)
-            {
-                float a = Random.Range(0f, Mathf.PI * 2f);
-                scatter[i] = new Vector3(Mathf.Cos(a), Mathf.Sin(a) * 0.7f, 0f) * Random.Range(52f, 72f) / PPU;
-                scatterSpin[i] = Random.Range(120f, 260f) * (Random.value < 0.5f ? -1f : 1f);
-            }
-        }
-        bool parts = all.Count == AssemblyOrder.GetLength(0);
-        for (int i = 0; i < all.Count; i++)
-        {
-            float from = parts ? AssemblyOrder[i, 0] : 0f, to = parts ? AssemblyOrder[i, 1] : 1f;
-            float pk = Mathf.Clamp01((k - from) / Mathf.Max(0.01f, to - from));
-            float e = 1f - Mathf.Pow(1f - pk, 3f);   // 速く来て、はまる直前にゆるむ
-            Transform tr = all[i].transform;
-            tr.localPosition += scatter[i] * (1f - e);
-            tr.localRotation = Quaternion.Euler(0f, 0f, scatterSpin[i] * (1f - e)) * tr.localRotation;
-            partAlpha[i] = pk <= 0f ? 0f : Mathf.Lerp(0.25f, 1f, Mathf.Sqrt(pk));
-            if (pk >= 1f && !snapped[i]) { snapped[i] = true; snaps.Add(tr.position); }
-        }
+        if (i < 0 || i >= all.Count || all[i] == null) return;
+        Transform tr = all[i].transform;
+        tr.position = new Vector3(world.x, world.y, 0f);
+        tr.localRotation = Quaternion.Euler(0f, 0f, rotDeg) * tr.localRotation;
+        partAlpha[i] = Mathf.Clamp01(a);
         Apply();
-        return snaps;
     }
-    // 組み立てを終える（部品はみな元の場所・見え方）
-    public void Assembled()
+    // 部品の見え方をみな元に戻す（組み上がった後）
+    public void ResetParts()
     {
         if (partAlpha != null) for (int i = 0; i < partAlpha.Length; i++) partAlpha[i] = 1f;
-        scatter = null;
         Apply();
     }
 

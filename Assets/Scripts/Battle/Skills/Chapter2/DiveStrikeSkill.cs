@@ -20,7 +20,7 @@ public class DiveStrikeSkill : AutoSkillBase
     protected override bool StunCancelsWindup => true;
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
-    protected override float PlayerChargeTime => 1.86f;   // ★ 2026-12-10 ×1.3 ≒ 2.4 秒：魔法陣・召喚・浮上で約 2 秒＋上空で探す 0.4 秒（開発者「魔法陣があらわれる、召喚から浮上までに合計 2 秒くらい、突進は早く」）
+    protected override float PlayerChargeTime => 3.4f;   // ★ 2026-12-10 ×1.3 ≒ 4.4 秒：二重の魔法陣を描く・部品が生まれてカタカタ揺れ、ひとりでに動いてくっつく・浮上・探す（開発者「召喚系は時間をかけていい。かっこよさを追求」）
     protected override EnemyPartsVisual.SkillPose EnemyPose => BirdCaster ? EnemyPartsVisual.SkillPose.Spread : EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => BirdCaster ? 0.5f : 0.65f;
     // 足元の大きな魔法陣は敵（鷹匠）だけ。自分は何度も出る自動のスキルなので、肩の上の小さな文字の輪（召喚）だけにする
@@ -115,10 +115,15 @@ public class DiveStrikeSkill : AutoSkillBase
         return c;
     }
 
-    // ★ 2026-12-10 自分の鷹：自機の後ろ（重ならない所）の魔法陣で生まれ、自機の上空へ上がって待つ
-    //   （開発者「召喚の位置はプレイヤーの後ろでもう少し遠くに」「鷹の場所をプレイヤーの上空あたり」）
-    static readonly Vector3 SummonOffset = new Vector3(0f, -1.0f, 0f);
-    static readonly Vector3 HoverOffset = new Vector3(0f, 1.15f, 0f);
+    // ★ 2026-12-10 自分の鷹：自機の左後ろの二重の魔法陣で生まれ、自機の上空へ上がって獲物を探す
+    //   （開発者「召喚の位置はプレイヤーの後ろで被さらない位置」「鷹の場所をプレイヤーの上空」「魔法陣と鷹はもう少し大きく」）
+    //   輪が大きくなったので、真後ろだと自機に重なるか下の操作盤に隠れる。左後ろ（左下の表示にかからない高さ）にずらした
+    static readonly Vector3 SummonOffset = new Vector3(-1.25f, -0.6f, 0f);
+    static readonly Vector3 HoverOffset = new Vector3(0f, 1.25f, 0f);
+    const float OuterDia = 2.0f, InnerDia = 1.0f, BuildScale = 0.6f, HoverScale = 0.8f;
+    static readonly int[] BuildOrder = { 1, 0, 2, 3, 4 };              // 組み上がる順：体・尾・右の羽・左の羽・頭（部品の番号）
+    static readonly float[] MarkAngles = { 0f, 72f, 144f, 216f, 288f };  // 外の輪の上で部品が生まれる所
+    SummonCircleFx outerFx, innerFx;
 
     // 回る刻みの輪：大きく出て、相手のまわりを探るように揺れながら縮み（揺れは小さくなっていく）、カチッと止まる。
     //   止まった後も相手に付いていく（放つまで）。2026-12-10 狙いを定める時間を長く（ためのほとんどを探る間に使う）
@@ -190,90 +195,175 @@ public class DiveStrikeSkill : AutoSkillBase
         }
     }
 
-    // 自分の召喚（2026-12-10 開発者「召喚される → 羽をばたつかせて浮上 → 浮上し切ったらターゲットを探す → 突進（羽をしまう）。直線移動 2 回」）
-    //   ためを割合で使う（即応の紋で短くなっても同じ流れ）。出る物が重ならないよう順に出す：
-    //   ① 9%：発動の知らせ（枠から自機へ光の筋）だけ　② 14%：自機の後ろに文字の輪が開き、光が集まる
-    //   ③ 23%：輪の上で鷹が光から形になる　④ 37%：羽をばたつかせて真上へまっすぐ浮上（自機の上空へ。高いほど大きく）
-    //   ⑤ 17%：上空で羽ばたきながら獲物を探す（狙いの輪が相手のまわりを探ってカチッ。頭を相手へ向ける）→ 放つ（HawkDive の突進）
-    IEnumerator PlayerSummon(float duration)
+    // 自分の召喚（2026-12-10 開発者「パーツがバラバラで生成、カタカタと揺れて一人でに動き出す。くっついていって形ができる」
+    //   「魔法陣を二重にして、外側がパーツの生成、内側が組み立てを担当しているように」）。ためを割合で使う：
+    //   ① 4.5%：発動の知らせ（枠から自機へ光の筋）だけ
+    //   ② 11%：外の輪（文字）を光のペンがなぞって描く → 輪の上の 5 つの印が灯る　③ 8%：内の輪（獣の模様）が描かれる
+    //   ④ 10%：外の印から部品が 1 つずつ、ちらつきながら生まれる（生成）
+    //   ⑤ 10%：部品がカタカタ揺れる（止まったり動いたり。だんだん強く）
+    //   ⑥ 31%：内の輪から光の糸が伸びて、部品がひとりでにぎくしゃく這い寄る（進んで止まって、回りながら）→ 体 → 尾 → 羽 → 頭 の順にくっつく。
+    //          くっつくたびに震えて、内の輪がカチッと回って光る
+    //   ⑦ 4.5%：全体がぶるっと震え、羽を大きく広げて光る。外の輪から閉じる
+    //   ⑧ 12.5%：羽をばたつかせて、加速しながら自機の上空へまっすぐ浮上（内の輪もふっと消える）
+    //   ⑨ 残り：上空で獲物を探す（狙いの輪がカチッ・頭を相手へ）→ 放つ（HawkDive：下がってから突進）
+    IEnumerator PlayerSummon(float D)
     {
         if (summoned != null) summoned.Destroy();
         summoned = null;
         Transform follow = CasterTransform;
         Vector3 Home() => follow != null ? follow.position : CasterPosition;
-        float lead = duration * 0.09f, open = duration * 0.14f, form = duration * 0.23f, rise = duration * 0.37f;
+        float lead = D * 0.045f, outerT = D * 0.11f, innerT = D * 0.08f, gen = D * 0.10f, rattle = D * 0.10f, build = D * 0.31f, done = D * 0.045f, rise = D * 0.125f;
         for (float t = 0f; t < lead; t += Time.deltaTime) yield return null;
 
-        // ② 文字の輪
-        Vector3 circle = Home() + SummonOffset;
-        MagicCircleFx.Spawn(circle, 1.0f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Rune, open + form + rise * 0.4f, null, "Effect", 18,
-            unfold: open * 0.8f, shrinkFrom: 1.5f);
-        SkillParticles.Gather(circle, HawkTint, 0.9f, open + form);
-        LightHawk h = LightHawk.Create(hawkParts, hawkSprite, circle, 0.3f, Color.white, HawkTint, "Effect", 60);
-        h.SetAlpha(0f);
-        summoned = h;
-        for (float t = 0f; t < open && h.Alive && summoned == h; t += Time.deltaTime) { h.Position = Home() + SummonOffset; yield return null; }
+        // ② ③ 二重の輪を描く
+        Vector3 c = Snap(Home() + SummonOffset);
+        SummonCircleFx outer = SummonCircleFx.Spawn(c, OuterDia, SkillFx.A(color, 0.9f), MagicCircleTextures.Style.Rune, outerT, MarkAngles);
+        outerFx = outer;
+        for (float t = 0f; t < outerT * 0.7f && outer != null; t += Time.deltaTime) yield return null;
+        SummonCircleFx inner = SummonCircleFx.Spawn(c, InnerDia, SkillFx.A(HawkTint, 0.9f), MagicCircleTextures.Style.Beast, innerT, null, 0f, "Shadow", 9);
+        inner.SetSpin(-26f);
+        innerFx = inner;
+        for (float t = 0f; t < outerT * 0.3f + innerT; t += Time.deltaTime) yield return null;
 
-        // ③ 組み立てる（2026-12-10 開発者「パーツがバラバラにできるから、組み立てられる感じに」）：
-        //   周りから部品が回りながら飛んできて、体 → 尾 → 羽 → 頭 の順にはまる。はまるたびに小さく光る。最後に全体が光って羽を一度広げる
+        // ④〜⑥ 生成・カタカタ・ひとりでに動いてくっつく
+        LightHawk h = LightHawk.Create(hawkParts, hawkSprite, c, BuildScale, Color.white, HawkTint, "Effect", 60);
+        summoned = h;
         h.SetAlpha(1f);
-        for (float t = 0f; t < form && h.Alive && summoned == h; t += Time.deltaTime)
+        int n = h.PartCount;
+        Vector3[] born = new Vector3[n];
+        Vector2[] jit = new Vector2[n];
+        float[] rot0 = new float[n], rotJ = new float[n], shake = new float[n];
+        bool[] alive = new bool[n], stuck = new bool[n];
+        for (int j = 0; j < n; j++) rot0[j] = Random.Range(45f, 110f) * (Random.value < 0.5f ? -1f : 1f);
+        float total = gen + rattle + build;
+        for (float t = 0f; t < total && h.Alive && summoned == h; t += Time.deltaTime)
         {
-            float k = Mathf.Clamp01(t / (form * 0.85f));
-            h.Position = Home() + SummonOffset;
-            h.Scale = 0.44f;
-            h.Tilt(0f);
-            h.Flap(0f);
-            foreach (Vector3 at in h.Assemble(k))
+            h.Position = c; h.Scale = BuildScale; h.Tilt(0f); h.Flap(-12f);
+            for (int j = 0; j < n; j++)
             {
-                SkillFx.Burst(at, 0.1f, 0.55f, SkillFx.A(Color.white, 0.9f), 0.14f);
-                SkillParticles.Burst(at, SkillFx.A(HawkTint, 0.9f), 4, 1.4f, 0.25f, 0.05f);
+                int i = n == BuildOrder.Length ? BuildOrder[j] : j;
+                Vector3 home = h.PartHome(i);
+                float birth = gen * j / Mathf.Max(1, n);
+                if (t < birth) { h.PlacePart(i, home, 0f, 0f); continue; }
+                if (!alive[j])
+                {
+                    alive[j] = true;
+                    born[j] = outer != null && outer.MarkCount > 0 ? outer.MarkPos(j % outer.MarkCount) : c + (Vector3)(Random.insideUnitCircle.normalized * OuterDia * 0.45f);
+                    if (outer != null) outer.LightMark(j % Mathf.Max(1, outer.MarkCount));
+                    SkillFx.Burst(born[j], 0.1f, 0.7f, SkillFx.A(Color.white, 0.9f), 0.18f);
+                    SkillParticles.Burst(born[j], SkillFx.A(HawkTint, 0.9f), 6, 1.2f, 0.3f, 0.05f);
+                }
+                float age = t - birth;
+                // 生まれたては、ちらついて実体が定まらない
+                float a = age < 0.28f ? (Random.value < 0.5f ? 0.15f : 0.95f) : (Random.value < 0.03f ? 0.45f : 1f);
+                float s0 = gen + rattle + build * (0.13f * j);
+                float s1 = s0 + build * 0.42f;
+                Vector3 pos; float rot;
+                if (t < s0)
+                {
+                    // カタカタ：止まったり動いたり（揺れを毎フレームは変えない）。だんだん強く
+                    float amp = 0.02f + 0.035f * Mathf.Clamp01((t - gen) / Mathf.Max(0.01f, rattle));
+                    if (Random.value < 0.5f) { jit[j] = Random.insideUnitCircle * amp; rotJ[j] = Random.Range(-14f, 14f); }
+                    pos = born[j] + (Vector3)jit[j];
+                    rot = rot0[j] + rotJ[j];
+                }
+                else if (t < s1)
+                {
+                    // ひとりでにぎくしゃく這い寄る：4 回に分けて、進んで（速く）止まって（震える）
+                    float k = (t - s0) / (s1 - s0);
+                    float f = k * 4f; int st = Mathf.Min(3, Mathf.FloorToInt(f)); float fr = f - st;
+                    float hop = UiFx.InOut(Mathf.Clamp01(fr / 0.45f));
+                    float p = Mathf.Clamp01((st + hop) / 4f);
+                    Vector3 dir = home - born[j];
+                    Vector3 side = new Vector3(-dir.y, dir.x, 0f).normalized;
+                    bool pausing = fr > 0.45f;
+                    if (pausing && Random.value < 0.6f) { jit[j] = Random.insideUnitCircle * 0.02f; rotJ[j] = Random.Range(-8f, 8f); }
+                    else if (!pausing) { jit[j] = Vector2.zero; rotJ[j] = Mathf.Sin(t * 40f + j) * 6f; }
+                    pos = Vector3.Lerp(born[j], home, p) + side * Mathf.Sin(p * Mathf.PI) * 0.18f * (j % 2 == 0 ? 1f : -1f) + (Vector3)jit[j];
+                    rot = Mathf.Lerp(rot0[j], 0f, p * p) + rotJ[j];
+                    // 内の輪から伸びる光の糸（引き寄せている）
+                    if ((Time.frameCount & 1) == j % 2 && Random.value < 0.85f)
+                        SkillFx.Beam(c, pos, SkillFx.A(Color.Lerp(HawkTint, Color.white, 0.4f), Random.Range(0.25f, 0.6f)), 0.07f, 0.025f);
+                }
+                else
+                {
+                    if (!stuck[j])
+                    {
+                        stuck[j] = true; shake[j] = 0.2f;
+                        if (inner != null) inner.Ratchet(36f);
+                        SkillFx.Burst(home, 0.1f, 0.55f, SkillFx.A(Color.white, 0.85f), 0.14f);
+                        SkillParticles.Burst(home, SkillFx.A(HawkTint, 0.9f), 5, 1.2f, 0.25f, 0.05f);
+                        CameraShake.Shake(0.015f, 0.06f);
+                    }
+                    shake[j] = Mathf.Max(0f, shake[j] - Time.deltaTime);
+                    float sk = shake[j] / 0.2f;
+                    pos = home + (Vector3)(Random.insideUnitCircle * 0.05f * sk);
+                    rot = Random.Range(-10f, 10f) * sk;
+                }
+                h.PlacePart(i, Snap(pos), rot, a);
             }
             yield return null;
         }
-        if (h.Alive && summoned == h)
+        if (!h.Alive || summoned != h) yield break;
+
+        // ⑦ 組み上がった：ぶるっと震えて、羽を大きく広げて光る。外の輪から閉じる
+        h.ResetParts();
+        StartCoroutine(Glint(h));
+        if (outer != null) { outer.Flash(); outer.Close(0.55f); }
+        if (inner != null) inner.Flash();
+        SkillFx.Burst(c, 0.5f, 2.0f, SkillFx.A(HawkTint, 0.9f), 0.3f);
+        SkillFx.Burst(c, 1.0f, 1.6f, SkillFx.A(Color.white, 0.5f), 0.25f, SkillFx.Glow);
+        for (float t = 0f; t < done && h.Alive && summoned == h; t += Time.deltaTime)
         {
-            h.Assembled();
-            SkillFx.Burst(h.Position, 0.4f, 1.6f, SkillFx.A(HawkTint, 0.85f), 0.25f);
-            SkillFx.Burst(h.Position, 0.8f, 1.3f, SkillFx.A(Color.white, 0.5f), 0.2f, SkillFx.Glow);
+            float k = t / done;
+            h.Position = c + (Vector3)(Random.insideUnitCircle * 0.04f * (1f - k));
+            h.Scale = BuildScale;
+            h.Flap(Mathf.LerpUnclamped(-30f, 48f, UiFx.OutBack(k)));
+            yield return null;
         }
 
-        // ④ 真上へまっすぐ浮上（羽を大きくばたつかせる）。2026-12-10 速さに曲線：羽ばたきで一度沈んでから、ぐんと加速し、上で減速して止まる
+        // ⑧ 浮上：羽ばたきで一度沈んでから、3 乗で加速・減速してまっすぐ自機の上空へ
+        bool innerClosed = false;
         for (float t = 0f; t < rise && h.Alive && summoned == h; t += Time.deltaTime)
         {
             float k = t / rise;
-            float e = k < 0.5f ? 4f * k * k * k : 1f - Mathf.Pow(-2f * k + 2f, 3f) / 2f;   // 3 乗の加速・減速
-            float dip = -0.12f * Mathf.Sin(Mathf.Clamp01(k / 0.25f) * Mathf.PI);           // 飛び立つ前に少し沈む
-            h.SetAlpha(1f);
-            h.Position = Vector3.Lerp(Home() + SummonOffset, Home() + HoverOffset, e) + new Vector3(0f, dip, 0f);
-            h.Scale = Mathf.Lerp(0.44f, 0.62f, e);   // 高いほど大きく（2026-12-10 召喚中は少し大きく）
-            h.Tilt(0f);
+            float e = k < 0.5f ? 4f * k * k * k : 1f - Mathf.Pow(-2f * k + 2f, 3f) / 2f;
+            Vector3 up = (Home() + HoverOffset) - c;
+            Vector3 dip = -up.normalized * 0.14f * Mathf.Sin(Mathf.Clamp01(k / 0.25f) * Mathf.PI);
+            h.Position = Vector3.Lerp(c, Home() + HoverOffset, e) + dip;
+            h.Scale = Mathf.Lerp(BuildScale, HoverScale, e);
+            h.Tilt(Mathf.Atan2(up.y, up.x) * Mathf.Rad2Deg - 90f);
             h.Flap(Mathf.Sin(t * 24f) * 46f);
+            if (!innerClosed && k > 0.35f && inner != null) { innerClosed = true; inner.Close(0.4f); }
             if (Random.value < 0.18f) FallingFeather.Spawn(h.Position, SkillFx.A(HawkTint, 0.7f), new Vector2(Random.Range(-0.4f, 0.4f), -0.4f), 0.5f);
             yield return null;
         }
+        if (!innerClosed && inner != null) inner.Close(0.3f);
 
-        // ⑤ 上空で獲物を探す
-        float search = Mathf.Max(0.15f, duration - lead - open - form - rise);
+        // ⑨ 上空で獲物を探す
+        float search = Mathf.Max(0.15f, D - lead - outerT - innerT - total - done - rise);
         Component target = PickTarget(null);
         lockTarget = target;
         if (target != null) StartCoroutine(LockOn(target, search * 0.9f));
+        float tilt0 = h.Alive ? h.root.eulerAngles.z : 0f;
         for (float t = 0f; t < search + 0.5f && h.Alive && summoned == h; t += Time.deltaTime)
         {
             h.Position = Home() + HoverOffset + new Vector3(0f, 0.05f * Mathf.Sin(t * 9f), 0f);
-            h.Scale = 0.62f;
+            h.Scale = HoverScale;
             h.Flap(Mathf.Sin(t * 12f) * 34f);
-            if (target != null && !Dead(target))
-            {
-                Vector3 d = SkillEffects.PosOf(target) - h.Position;
-                h.Tilt(Mathf.LerpAngle(0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f, UiFx.OutCubic(Mathf.Clamp01(t / (search * 0.6f)))));
-            }
+            float goal = 0f;
+            if (target != null && !Dead(target)) { Vector3 d = SkillEffects.PosOf(target) - h.Position; goal = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f; }
+            h.Tilt(Mathf.LerpAngle(tilt0, goal, UiFx.OutCubic(Mathf.Clamp01(t / (search * 0.6f)))));
             yield return null;
         }
     }
 
+    static Vector3 Snap(Vector3 p) => new Vector3(Mathf.Round(p.x * 32f) / 32f, Mathf.Round(p.y * 32f) / 32f, 0f);
+
     protected override void OnChargeCancelled()
     {
+        if (outerFx != null) { outerFx.Close(0.25f); outerFx = null; }
+        if (innerFx != null) { innerFx.Close(0.25f); innerFx = null; }
         // すくんで取りやめた：鷹は羽にほどけ、輪は消える
         if (summoned != null && summoned.Alive)
         {
@@ -344,12 +434,12 @@ public class DiveStrikeSkill : AutoSkillBase
                 float k = t / 0.16f;
                 if (!Dead(target)) aim = SkillEffects.PosOf(target) - hawk.Position;
                 hawk.Position = Vector3.Lerp(start, back, 1f - (1f - k) * (1f - k));   // 下がる（だんだんゆっくり）
-                hawk.Scale = Mathf.Lerp(0.62f, 0.66f, k);
+                hawk.Scale = Mathf.Lerp(HoverScale, HoverScale * 1.06f, k);
                 hawk.Tilt(Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg - 90f);
                 hawk.Flap(Mathf.Lerp(20f, 48f, k));   // 羽を大きく開いてためる
                 yield return null;
             }
-            yield return Swoop(hawk, target, shadow, 0.14f, 0.66f, 0.4f, 3f);
+            yield return Swoop(hawk, target, shadow, 0.14f, HoverScale * 1.06f, 0.42f, 3f);
         }
         else
         {
