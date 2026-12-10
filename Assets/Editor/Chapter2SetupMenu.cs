@@ -311,7 +311,7 @@ public static class Chapter2SetupMenu
         // ★ 2026-10-29：小鳥・リスは2章から外し、1章の狐・野うさぎを出す（作らない。Prefab は残る）
         GameObject frog = Animal("蛙", "frog", "Profile_Frog", EnemyClass.C, 28f, 0.8f, 6f, 6, EnemyMovementType.Charge, 0f);
         GameObject deer = Animal("鹿", "deer", "Profile_Deer", EnemyClass.C, 55f, 0.9f, 9f, 9, EnemyMovementType.Charge, 0f);
-        GameObject hawk = Animal("鷹", "hawk", "Profile_Hawk", EnemyClass.B, 60f, 1.15f, 10f, 12, EnemyMovementType.Charge, 0f);
+        GameObject hawk = Animal("鷹", "hawk", "Profile_Hawk", EnemyClass.B, 60f, 1.15f, 10f, 12, EnemyMovementType.Straight, 0f);   // ★ 2026-12-10 突進して距離を詰める敵 → ふつうの敵（開発者。急降下で突っ込むので）
         GameObject stag = Animal("大鹿", "great_stag", "Profile_GreatStag", EnemyClass.B, 220f, 0.55f, 17f, 30, EnemyMovementType.Straight, 0.45f);
 
         // ━━━ ステージ ━━━

@@ -22,7 +22,7 @@ public class DiveStrikeSkill : AutoSkillBase
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
     protected override float PlayerChargeTime => 3.4f;   // ★ 2026-12-10 ×1.3 ≒ 4.4 秒：二重の魔法陣を描く・部品が生まれてカタカタ揺れ、ひとりでに動いてくっつく・浮上・探す（開発者「召喚系は時間をかけていい。かっこよさを追求」）
     protected override EnemyPartsVisual.SkillPose EnemyPose => BirdCaster ? EnemyPartsVisual.SkillPose.Spread : EnemyPartsVisual.SkillPose.Raise;
-    protected override float DefaultEnemyWindup => BirdCaster ? 0.5f : 0.65f;
+    protected override float DefaultEnemyWindup => BirdCaster ? 0.75f : 0.65f;   // 2026-12-10 鷹 0.5 → 0.75（×1.7 ≒ 1.3 秒。長い助走で下がるため）
     // 足元の大きな魔法陣は敵（鷹匠）だけ。自分は何度も出る自動のスキルなので、肩の上の小さな文字の輪（召喚）だけにする
     protected override MagicCircleTextures.Style? CastCircle => IsEnemyCast ? MagicCircleTextures.Style.Rune : (MagicCircleTextures.Style?)null;
     protected override bool ShowMimicGhost => false;   // 呼び出す光の鷹が持ち主（鷹）の姿なので、頭上の魂は出さない
@@ -726,9 +726,10 @@ public class DiveStrikeSkill : AutoSkillBase
     }
 
     // ★ 2026-12-10 敵の鷹（動物）の急降下（開発者「羽ばたいて後ろに下がる → 狙いを定めて羽をたたんで突進 → 大きく羽を羽ばたいて離脱」）
-    //   ため：素早く羽ばたきながら（構え Spread）、相手と逆へ少し下がる（ための 6 割）→ 残りは止まって狙う（満ちる輪）
-    //   放つ：羽をたたんで一瞬ためる（0.14 秒）→ 加速しながら一直線に突進（0.18 秒・残像と風の筋）→ 爪
-    //        → 大きくゆっくり羽ばたいて、来た方へ離れて上がる（0.75 秒）
+    //   ため：素早く羽ばたきながら（構え Spread）、相手と逆へ大きく下がる（2 マス・ための 65%）→ 残りは止まって狙う（満ちる輪）
+    //   放つ：羽をたたんで一瞬ためる（0.14 秒）→ 加速しながら一直線に突進（0.22 秒・残像と風の筋）→ 爪
+    //        → 大きくゆっくり羽ばたいて、来た方へ弧を描いて大きく離れて上がる（1.5 秒・約 3 マス）
+    //   2026-12-10 開発者「急降下の距離が短いと迫力がない。助走の距離を長く、離脱もかなり長めに」
     Coroutine birdRetreat;
     IEnumerator BirdRetreat(float duration)
     {
@@ -739,8 +740,8 @@ public class DiveStrikeSkill : AutoSkillBase
         Vector3 from = body.position;
         Vector3 away = target != null ? (from - target.position) : Vector3.up;
         away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.up;
-        Vector3 to = from + away * 0.7f;
-        float back = duration * 0.6f;
+        Vector3 to = from + away * 2.0f;
+        float back = duration * 0.65f;
         for (float t = 0f; t < back && self != null && !self.IsDeadNow; t += Time.deltaTime)
         {
             body.position = Vector3.Lerp(from, to, UiFx.OutCubic(t / back));
@@ -758,7 +759,7 @@ public class DiveStrikeSkill : AutoSkillBase
         SpriteRenderer shadow = SkillFx.Make("DiveHawkShadow", hawkSprite != null ? hawkSprite : SkillFx.Glow, target.position, 0.6f, new Color(0f, 0f, 0f, 0f), "Shadow", 4);
         Transform body = self.transform;
         Vector3 home = body.position;
-        const float Aim = 0.14f, Dash = 0.18f, Leave = 0.75f;
+        const float Aim = 0.14f, Dash = 0.22f, Leave = 1.5f;
         self.PauseMovement(Aim + Dash + Leave + 0.1f);
         // 狙いを定めて、羽をたたむ（体を少し引いてためる）
         if (parts != null) parts.SetBirdFold(1f, Aim + Dash + 0.04f);
@@ -801,14 +802,16 @@ public class DiveStrikeSkill : AutoSkillBase
             CameraShake.Shake(0.08f, 0.12f);
         }
         // 離脱：羽を大きくゆっくり羽ばたいて、来た方へ離れて上がる（羽ばたくたびにぐっと進む）
-        if (parts != null) { parts.SetBirdFold(0f, 0.01f); parts.SetBirdFlap(1.6f, 64f, Leave); }
+        if (parts != null) { parts.SetBirdFold(0f, 0.01f); parts.SetBirdFlap(1.5f, 64f, Leave); }
         Vector3 hit = body.position;
-        Vector3 exit = home - dir * 0.3f;
+        Vector3 sideL = new Vector3(-dir.y, dir.x, 0f) * (Random.value < 0.5f ? -1f : 1f);
+        Vector3 exit = hit - dir * 3.0f + sideL * 0.6f;
         for (float t = 0f; t < Leave && self != null && !self.IsDeadNow; t += Time.deltaTime)
         {
             float k = t / Leave;
-            float surge = k + 0.06f * Mathf.Sin(k * Mathf.PI * 2f * 1.2f);   // 打ち下ろしのたびに進む
-            body.position = Vector3.Lerp(hit, exit, UiFx.OutCubic(Mathf.Clamp01(surge)));
+            float surge = Mathf.Clamp01(k + 0.05f * Mathf.Sin(k * Mathf.PI * 2f * 2.4f));   // 打ち下ろしのたびにぐっと進む
+            float e = UiFx.OutCubic(surge);
+            body.position = Vector3.Lerp(hit, exit, e) + sideL * 0.5f * Mathf.Sin(e * Mathf.PI);   // 弧を描いて離れる
             if (Random.value < 0.12f) FallingFeather.Spawn(body.position, new Color(0.55f, 0.4f, 0.6f, 0.8f), new Vector2(Random.Range(-0.4f, 0.4f), -0.3f), 0.5f);
             yield return null;
         }
