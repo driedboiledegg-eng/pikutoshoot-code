@@ -17,27 +17,30 @@ public class LightHawk
     Color tint, glowColor;
     float alpha = 1f, flap, flicker = 1f, nextMote;
 
-    // 魂の体：明暗を淡い金色〜白の濃淡に置き換え、外側 1 ドットを金色に光らせる
-    static Material spiritMat, haloMat;
+    // 魂の体：明暗を「光の色の濃い所 → ほぼ白」の濃淡に置き換え、外側 1 ドットを光の色で光らせる（光の色ごとに 1 つ作って使い回す）
+    //   自分の鷹は魂と同じ水色、敵の鷹は金色（呼び手が glow で渡す）
+    static readonly Dictionary<int, Material> spiritMats = new Dictionary<int, Material>();
+    static Material haloMat;
     MaterialPropertyBlock mpb;
-    static Material SpiritMat
+    Material spiritMat;
+    static Material SpiritMatFor(Color glow)
     {
-        get
-        {
-            if (spiritMat != null) return spiritMat;
-            Shader sh = Shader.Find("Custom/SpriteColorAdjust");
-            if (sh == null) return null;
-            spiritMat = new Material(sh);
-            spiritMat.SetFloat("_Silhouette", 1f);
-            spiritMat.SetColor("_ShadowColor", new Color(0.86f, 0.58f, 0.22f, 1f));
-            spiritMat.SetColor("_LightColor", new Color(1f, 0.98f, 0.86f, 1f));
-            spiritMat.SetFloat("_ToneGain", 1.7f);
-            spiritMat.SetColor("_OutlineColor", new Color(1f, 0.86f, 0.45f, 1f));
-            spiritMat.SetFloat("_OutlineWidth", 1f);
-            spiritMat.SetFloat("_OutlineGlow", 1.2f);
-            spiritMat.SetFloat("_GlowKeep", 0f);
-            return spiritMat;
-        }
+        Color32 c32 = glow;
+        int key = (c32.r << 16) | (c32.g << 8) | c32.b;
+        if (spiritMats.TryGetValue(key, out Material m) && m != null) return m;
+        Shader sh = Shader.Find("Custom/SpriteColorAdjust");
+        if (sh == null) return null;
+        m = new Material(sh);
+        m.SetFloat("_Silhouette", 1f);
+        m.SetColor("_ShadowColor", new Color(glow.r * 0.72f, glow.g * 0.72f, glow.b * 0.78f, 1f));
+        m.SetColor("_LightColor", Color.Lerp(glow, Color.white, 0.85f));
+        m.SetFloat("_ToneGain", 1.7f);
+        m.SetColor("_OutlineColor", Color.Lerp(glow, Color.white, 0.2f));
+        m.SetFloat("_OutlineWidth", 1f);
+        m.SetFloat("_OutlineGlow", 1.2f);
+        m.SetFloat("_GlowKeep", 0f);
+        spiritMats[key] = m;
+        return m;
     }
     // にじむ光：形だけ白く
     static Material HaloMat
@@ -78,9 +81,10 @@ public class LightHawk
             head = Add("Head", parts.head, new Vector2(0f, 7f), layer, order + 6);
         }
         else whole = Add("Whole", wholeSprite != null ? wholeSprite : SkillFx.Glow, Vector2.zero, layer, order + 2);
+        spiritMat = SpiritMatFor(glow);
         foreach (SpriteRenderer sr in all.ToArray())
         {
-            if (SpiritMat != null) sr.sharedMaterial = SpiritMat;
+            if (spiritMat != null) sr.sharedMaterial = spiritMat;
             if (HaloMat != null) glowBack.Add(GlowCopy(sr, 1.16f, -10));
         }
         root.gameObject.AddComponent<LightHawkSpirit>().hawk = this;
@@ -134,7 +138,16 @@ public class LightHawk
     public bool Alive => root != null;
 
     // 羽の角度（度。+ で上へ振り上げる、- で後ろへたたむ）
-    public void Flap(float deg)
+    public void Flap(float deg) => Pose(deg, 1f, 1f);
+
+    // ★ 2026-12-10 羽をしまう（0〜1）：後ろへ深く倒し、体へ寄せて細くする（突進で空気を切る形）
+    public void Fold(float k)
+    {
+        k = Mathf.Clamp01(k);
+        Pose(Mathf.Lerp(-20f, -64f, k), Mathf.Lerp(1f, 0.55f, k), Mathf.Lerp(1f, 0.62f, k));
+    }
+
+    void Pose(float deg, float reach, float width)
     {
         flap = deg;
         if (root == null) return;
@@ -142,10 +155,12 @@ public class LightHawk
         {
             Vector2 shoulderR = new Vector2(4f, 5f), shoulderL = new Vector2(-4f, 5f);
             float r = deg * Mathf.Deg2Rad;
-            wingR.transform.localPosition = (shoulderR + new Vector2(Mathf.Cos(r), Mathf.Sin(r)) * 14f) / PPU;
+            wingR.transform.localPosition = (shoulderR + new Vector2(Mathf.Cos(r), Mathf.Sin(r)) * 14f * reach) / PPU;
             wingR.transform.localRotation = Quaternion.Euler(0f, 0f, deg);
-            wingL.transform.localPosition = (shoulderL + new Vector2(-Mathf.Cos(r), Mathf.Sin(r)) * 14.5f) / PPU;
+            wingR.transform.localScale = new Vector3(width, 1f, 1f);
+            wingL.transform.localPosition = (shoulderL + new Vector2(-Mathf.Cos(r), Mathf.Sin(r)) * 14.5f * reach) / PPU;
             wingL.transform.localRotation = Quaternion.Euler(0f, 0f, -deg);
+            wingL.transform.localScale = new Vector3(width, 1f, 1f);
             // 羽を振り上げた時は体が少し沈み、振り下ろすと浮く
             float lift = -Mathf.Sin(r) * 1.5f;
             body.transform.localPosition = new Vector3(0f, Mathf.Round(lift) / PPU, 0f);
@@ -172,8 +187,8 @@ public class LightHawk
         foreach (SpriteRenderer sr in all)
         {
             if (sr == null) continue;
-            sr.color = SkillFx.A(SpiritMat != null ? Color.white : tint, bodyA);
-            if (SpiritMat != null)
+            sr.color = SkillFx.A(spiritMat != null ? Color.white : tint, bodyA);
+            if (spiritMat != null)
             {
                 sr.GetPropertyBlock(mpb);
                 mpb.SetFloat("_OutlineGlow", edge ? 1.2f : 0f);

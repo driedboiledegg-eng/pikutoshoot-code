@@ -20,7 +20,7 @@ public class DiveStrikeSkill : AutoSkillBase
     protected override bool StunCancelsWindup => true;
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
-    protected override float PlayerChargeTime => 0.7f;   // ★ 2026-12-10 0.35 → 0.7（×1.3 ≒ 0.9 秒。開発者「狙いを定めるのにもっと時間を」）
+    protected override float PlayerChargeTime => 1.86f;   // ★ 2026-12-10 ×1.3 ≒ 2.4 秒：魔法陣・召喚・浮上で約 2 秒＋上空で探す 0.4 秒（開発者「魔法陣があらわれる、召喚から浮上までに合計 2 秒くらい、突進は早く」）
     protected override EnemyPartsVisual.SkillPose EnemyPose => BirdCaster ? EnemyPartsVisual.SkillPose.Spread : EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => BirdCaster ? 0.5f : 0.65f;
     // 足元の大きな魔法陣は敵（鷹匠）だけ。自分は何度も出る自動のスキルなので、肩の上の小さな文字の輪（召喚）だけにする
@@ -48,7 +48,8 @@ public class DiveStrikeSkill : AutoSkillBase
     float ClawStun(int level) => clawStunByLevel != null && clawStunByLevel.Length > 0 ? clawStunByLevel[Mathf.Min(I(level), clawStunByLevel.Length - 1)] : 0.4f;
     float SecondRatio(int level) => level >= 5 ? secondRatioLv5 : secondRatio;
 
-    Color HawkTint => Color.Lerp(color, Color.white, 0.55f);   // ★ 2026-12-10 魂のように淡く（0.35 → 0.55）
+    // ★ 2026-12-10 鷹の色：自分の鷹はスキルを使った時の魂と同じ水色（開発者）。敵の鷹は金色のまま
+    Color HawkTint => IsEnemyCast ? Color.Lerp(color, Color.white, 0.55f) : SkillFx.A(SkillMimicGhost.GhostColor, 1f);
     Color Spark => Color.Lerp(color, Color.white, 0.6f);
 
     // ★ 使い手が鳥（鷹）か：体ごと降りる。人（鷹匠）なら光の鷹を呼んで降ろす
@@ -101,8 +102,7 @@ public class DiveStrikeSkill : AutoSkillBase
         SkillCastFx.Charge c = null;
         if (!IsEnemyCast)
         {
-            lockTarget = PickTarget(null);
-            if (lockTarget != null) StartCoroutine(LockOn(lockTarget, duration));
+            lockTarget = null;   // 狙いは浮上し切ってから探す（PlayerSummon）
             StartCoroutine(PlayerSummon(duration));
         }
         else
@@ -190,63 +190,73 @@ public class DiveStrikeSkill : AutoSkillBase
         }
     }
 
-    // 自分の召喚（ためを順に使い、出る物が重ならないようにする）：
-    //   ① 0〜0.22 秒：発動の知らせ（枠から自機へ光の筋）だけ　② 自機の後ろに小さな文字の輪が開き、光が集まる
-    //   ③ 輪の上で鷹が白い光から形になる　④ 羽ばたきながら弧を描いて自機の上空へ上がる（輪は閉じる）⑤ 上空で羽ばたいて待つ
+    // 自分の召喚（2026-12-10 開発者「召喚される → 羽をばたつかせて浮上 → 浮上し切ったらターゲットを探す → 突進（羽をしまう）。直線移動 2 回」）
+    //   ためを割合で使う（即応の紋で短くなっても同じ流れ）。出る物が重ならないよう順に出す：
+    //   ① 9%：発動の知らせ（枠から自機へ光の筋）だけ　② 14%：自機の後ろに文字の輪が開き、光が集まる
+    //   ③ 23%：輪の上で鷹が光から形になる　④ 37%：羽をばたつかせて真上へまっすぐ浮上（自機の上空へ。高いほど大きく）
+    //   ⑤ 17%：上空で羽ばたきながら獲物を探す（狙いの輪が相手のまわりを探ってカチッ。頭を相手へ向ける）→ 放つ（HawkDive の突進）
     IEnumerator PlayerSummon(float duration)
     {
         if (summoned != null) summoned.Destroy();
         summoned = null;
         Transform follow = CasterTransform;
         Vector3 Home() => follow != null ? follow.position : CasterPosition;
-        float lead = Mathf.Min(0.22f, duration * 0.25f);
+        float lead = duration * 0.09f, open = duration * 0.14f, form = duration * 0.23f, rise = duration * 0.37f;
         for (float t = 0f; t < lead; t += Time.deltaTime) yield return null;
-        float rest = Mathf.Max(0.2f, duration - lead);
-        float form = rest * 0.38f, rise = rest * 0.37f;
+
+        // ② 文字の輪
         Vector3 circle = Home() + SummonOffset;
-        MagicCircleFx.Spawn(circle, 1.0f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Rune, form + rise * 0.5f, null, "Effect", 18,
-            unfold: Mathf.Min(0.18f, form * 0.5f), shrinkFrom: 1.5f);
-        SkillParticles.Gather(circle, color, 0.9f, form);
-        LightHawk h = LightHawk.Create(hawkParts, hawkSprite, circle, 0.3f, Color.white, color, "Effect", 60);
+        MagicCircleFx.Spawn(circle, 1.0f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Rune, open + form + rise * 0.4f, null, "Effect", 18,
+            unfold: open * 0.8f, shrinkFrom: 1.5f);
+        SkillParticles.Gather(circle, HawkTint, 0.9f, open + form);
+        LightHawk h = LightHawk.Create(hawkParts, hawkSprite, circle, 0.3f, Color.white, HawkTint, "Effect", 60);
         h.SetAlpha(0f);
         summoned = h;
-        float side = Random.value < 0.5f ? -1f : 1f;
-        for (float t = 0f; t < rest && h.Alive && summoned == h; t += Time.deltaTime)
+        for (float t = 0f; t < open && h.Alive && summoned == h; t += Time.deltaTime) { h.Position = Home() + SummonOffset; yield return null; }
+
+        // ③ 形になる（羽を小さく震わせながら）
+        for (float t = 0f; t < form && h.Alive && summoned == h; t += Time.deltaTime)
         {
-            circle = Home() + SummonOffset;
-            if (t < form)
+            float a = Mathf.Clamp01(t / form / 0.8f);
+            h.Position = Home() + SummonOffset;
+            h.SetAlpha(a);
+            h.Scale = Mathf.Lerp(0.26f, 0.34f, a);
+            h.Tilt(0f);
+            h.Flap(Mathf.Sin(t * 20f) * 22f * a);
+            yield return null;
+        }
+        if (h.Alive && summoned == h) SkillFx.Burst(h.Position, 0.3f, 1.2f, SkillFx.A(HawkTint, 0.8f), 0.25f);
+
+        // ④ 真上へまっすぐ浮上（羽を大きくばたつかせる）
+        for (float t = 0f; t < rise && h.Alive && summoned == h; t += Time.deltaTime)
+        {
+            float k = t / rise, e = UiFx.InOut(k);
+            h.SetAlpha(1f);
+            h.Position = Vector3.Lerp(Home() + SummonOffset, Home() + HoverOffset, e);
+            h.Scale = Mathf.Lerp(0.34f, 0.5f, e);   // 高いほど大きく
+            h.Tilt(0f);
+            h.Flap(Mathf.Sin(t * 24f) * 46f);
+            if (Random.value < 0.18f) FallingFeather.Spawn(h.Position, SkillFx.A(HawkTint, 0.7f), new Vector2(Random.Range(-0.4f, 0.4f), -0.4f), 0.5f);
+            yield return null;
+        }
+
+        // ⑤ 上空で獲物を探す
+        float search = Mathf.Max(0.15f, duration - lead - open - form - rise);
+        Component target = PickTarget(null);
+        lockTarget = target;
+        if (target != null) StartCoroutine(LockOn(target, search * 0.9f));
+        for (float t = 0f; t < search + 0.5f && h.Alive && summoned == h; t += Time.deltaTime)
+        {
+            h.Position = Home() + HoverOffset + new Vector3(0f, 0.05f * Mathf.Sin(t * 9f), 0f);
+            h.Scale = 0.5f;
+            h.Flap(Mathf.Sin(t * 12f) * 34f);
+            if (target != null && !Dead(target))
             {
-                float k = t / form;
-                float a = Mathf.Clamp01((k - 0.25f) / 0.75f);
-                h.Position = circle;
-                h.SetAlpha(a);
-                h.SetTint(Color.Lerp(Color.white, HawkTint, a));
-                h.Scale = Mathf.Lerp(0.28f, 0.4f, a);
-                h.Flap(Mathf.Sin(t * 16f) * 32f);
-            }
-            else if (t < form + rise)
-            {
-                float k = (t - form) / rise, e = UiFx.InOut(k);
-                Vector3 hover = Home() + HoverOffset;
-                // 自機の横をよけて弧を描く（自機の真上を横切らない）
-                h.Position = Vector3.Lerp(circle, hover, e) + new Vector3(side * 0.75f * Mathf.Sin(Mathf.PI * e), 0f, 0f);
-                h.SetAlpha(1f); h.SetTint(HawkTint);
-                h.Scale = Mathf.Lerp(0.4f, 0.5f, e);   // 上がるほど大きく（高さ）
-                h.Flap(Mathf.Sin(t * 18f) * 40f);
-                h.Tilt(-side * 25f * Mathf.Sin(Mathf.PI * e));
-            }
-            else
-            {
-                // 上空で待つ：ゆっくり羽ばたき、少し上下に揺れる
-                float w = t - form - rise;
-                h.Position = Home() + HoverOffset + new Vector3(0f, 0.06f * Mathf.Sin(w * 9f), 0f);
-                h.Tilt(0f);
-                h.Scale = 0.5f;
-                h.Flap(Mathf.Sin(w * 11f) * 34f);
+                Vector3 d = SkillEffects.PosOf(target) - h.Position;
+                h.Tilt(Mathf.LerpAngle(0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f, UiFx.OutCubic(Mathf.Clamp01(t / (search * 0.6f)))));
             }
             yield return null;
         }
-        if (h.Alive && summoned == h) h.Tilt(0f);
     }
 
     protected override void OnChargeCancelled()
@@ -301,13 +311,21 @@ public class DiveStrikeSkill : AutoSkillBase
         Vector3 tp = SkillEffects.PosOf(target);
         if (hawk == null || !hawk.Alive)
         {
-            hawk = LightHawk.Create(hawkParts, hawkSprite, CasterPosition + (enemySide ? new Vector3(0f, 1.05f, 0f) : HoverOffset), 0.45f, HawkTint, color);
+            hawk = LightHawk.Create(hawkParts, hawkSprite, CasterPosition + (enemySide ? new Vector3(0f, 1.05f, 0f) : HoverOffset), 0.45f, HawkTint, HawkTint);
         }
         hawk.SetAlpha(1f); hawk.SetTint(HawkTint);
 
         // 足元の影（狙う所）：上がる間から薄く出て、降りるほど濃く大きく
         SpriteRenderer shadow = SkillFx.Make("DiveShadow", hawkSprite != null ? hawkSprite : SkillFx.Glow, tp, 0.5f, new Color(0f, 0f, 0f, 0f), "Shadow", 4);
 
+        // ★ 2026-12-10 自分の鷹は、ためで浮上して獲物を探し終えている：羽をしまって、すぐ一直線に突進（0.1 秒）
+        if (!enemySide)
+        {
+            StartCoroutine(Glint(hawk));
+            yield return Swoop(hawk, target, shadow, 0.1f, 0.5f, 0.45f);
+        }
+        else
+        {
         // ① 上がる（0.28 秒）：羽ばたきながら、相手の方へ少し寄って大きくなる
         Vector3 from = hawk.Position;
         Vector3 apex = Vector3.Lerp(from, tp, 0.25f) + new Vector3(0f, 0.8f, 0f);
@@ -335,6 +353,7 @@ public class DiveStrikeSkill : AutoSkillBase
         }
         // ③ 一直線に突っ込む（0.15 秒）：羽をたたみ、残像と風の筋
         yield return Swoop(hawk, target, shadow, 0.15f, 0.95f, 0.6f);
+        }
         if (shadow != null) Destroy(shadow.gameObject);
         tp = !Dead(target) ? SkillEffects.PosOf(target) : hawk.Position;
 
@@ -433,8 +452,8 @@ public class DiveStrikeSkill : AutoSkillBase
             hawk.Position = p;
             hawk.Scale = Mathf.Lerp(scaleFrom, scaleTo, k);
             hawk.Tilt(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
-            hawk.Flap(-28f);   // 羽を少し後ろへ（深くたたむと部品が離れて見える）
-            if ((Time.frameCount & 1) == 0) hawk.Afterimage(color, 0.3f, 0.14f);
+            hawk.Fold(Mathf.Clamp01(k * 4f));   // ★ 2026-12-10 羽をしまって空気を切る形（体に沿わせて細く）
+            if ((Time.frameCount & 1) == 0) hawk.Afterimage(HawkTint, 0.3f, 0.14f);
             Vector3 dn = d.sqrMagnitude > 0.0001f ? d.normalized : Vector3.down;
             Vector3 side = new Vector3(-dn.y, dn.x, 0f);
             for (int i = 0; i < 2; i++)
