@@ -122,8 +122,9 @@ public class SkillAnnounceView : MonoBehaviour
     static void PlayerFlash(Transform caster, Color c)
     {
         Vector3 p = caster.position + Vector3.up * 0.15f;
-        SkillFx.Burst(p, 0.5f, 2.4f, SkillFx.A(c, 0.95f), 0.32f);
-        SkillFx.Burst(p, 1.4f, 2.0f, SkillFx.A(c, 0.55f), 0.3f, SkillFx.Glow);
+        // 2026-12-10 小さく短く（ためや召喚の演出と重ならないように。開発者「予告・魔法陣・召喚が被ると見にくい」）
+        SkillFx.Burst(p, 0.4f, 1.5f, SkillFx.A(c, 0.9f), 0.22f);
+        SkillFx.Burst(p, 0.9f, 1.3f, SkillFx.A(c, 0.5f), 0.22f, SkillFx.Glow);
         SpriteRenderer body = BodyOf(caster);
         if (body != null) SkillFx.Afterimage(body, 0.85f, 0.3f, Color.Lerp(c, Color.white, 0.35f), 1);
     }

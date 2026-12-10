@@ -4,14 +4,54 @@ using UnityEngine;
 // ★ 2026-12-09 光の鷹（急降下）：部品（体・頭・尾・左右の羽）を組んで、羽を肩から振って羽ばたかせる
 //   上から見た画面なので「高さ」は大きさで見せる（高く上がるほど大きく、降りるほど小さく）。影は呼び手が足元に置く
 //   部品が無い時は丸ごとの絵 1 枚で、縦に縮めて羽ばたきの代わりにする
+//   ★ 2026-12-10 実体のない魂のように（開発者「鷹を実体のない魂のような感じに」）：
+//     体は敵の魔物化と同じシェーダー（Custom/SpriteColorAdjust の _Silhouette）で、明暗を淡い金色〜白の濃淡に置き換え、外側 1 ドットを光らせる。
+//     透けて揺らめき（LightHawkSpirit が毎フレーム）、部品ごとに白い光の写しを少し大きく後ろに重ねる（光のにじみ）。光の粒をこぼす
 public class LightHawk
 {
     const float PPU = 32f;
     public readonly Transform root;
     readonly SpriteRenderer body, head, tail, wingL, wingR, whole, halo;
     readonly List<SpriteRenderer> all = new List<SpriteRenderer>();
-    Color tint;
-    float alpha = 1f, flap;
+    readonly List<SpriteRenderer> glowBack = new List<SpriteRenderer>();
+    Color tint, glowColor;
+    float alpha = 1f, flap, flicker = 1f, nextMote;
+
+    // 魂の体：明暗を淡い金色〜白の濃淡に置き換え、外側 1 ドットを金色に光らせる
+    static Material spiritMat, haloMat;
+    MaterialPropertyBlock mpb;
+    static Material SpiritMat
+    {
+        get
+        {
+            if (spiritMat != null) return spiritMat;
+            Shader sh = Shader.Find("Custom/SpriteColorAdjust");
+            if (sh == null) return null;
+            spiritMat = new Material(sh);
+            spiritMat.SetFloat("_Silhouette", 1f);
+            spiritMat.SetColor("_ShadowColor", new Color(0.86f, 0.58f, 0.22f, 1f));
+            spiritMat.SetColor("_LightColor", new Color(1f, 0.98f, 0.86f, 1f));
+            spiritMat.SetFloat("_ToneGain", 1.7f);
+            spiritMat.SetColor("_OutlineColor", new Color(1f, 0.86f, 0.45f, 1f));
+            spiritMat.SetFloat("_OutlineWidth", 1f);
+            spiritMat.SetFloat("_OutlineGlow", 1.2f);
+            spiritMat.SetFloat("_GlowKeep", 0f);
+            return spiritMat;
+        }
+    }
+    // にじむ光：形だけ白く
+    static Material HaloMat
+    {
+        get
+        {
+            if (haloMat != null) return haloMat;
+            Shader sh = Shader.Find("Custom/SpriteColorAdjust");
+            if (sh == null) return null;
+            haloMat = new Material(sh);
+            haloMat.SetFloat("_Flash", 1f);
+            return haloMat;
+        }
+    }
 
     public Vector3 Position { get => root.position; set => root.position = new Vector3(value.x, value.y, 0f); }
     public float Scale { get => root.localScale.x; set => root.localScale = new Vector3(value, value, 1f); }
@@ -21,6 +61,7 @@ public class LightHawk
     LightHawk(HawkParts parts, Sprite wholeSprite, Vector3 pos, float scale, Color tint, Color glow, string layer, int order)
     {
         this.tint = tint;
+        glowColor = glow;
         root = new GameObject("LightHawk").transform;
         Position = pos;
         Scale = scale;
@@ -37,6 +78,12 @@ public class LightHawk
             head = Add("Head", parts.head, new Vector2(0f, 7f), layer, order + 6);
         }
         else whole = Add("Whole", wholeSprite != null ? wholeSprite : SkillFx.Glow, Vector2.zero, layer, order + 2);
+        foreach (SpriteRenderer sr in all.ToArray())
+        {
+            if (SpiritMat != null) sr.sharedMaterial = SpiritMat;
+            if (HaloMat != null) glowBack.Add(GlowCopy(sr, 1.16f, -10));
+        }
+        root.gameObject.AddComponent<LightHawkSpirit>().hawk = this;
         Apply();
     }
 
@@ -55,6 +102,33 @@ public class LightHawk
         sr.sortingOrder = order;
         if (name != "Halo") all.Add(sr);
         return sr;
+    }
+
+    // 白い光の写し（部品の子。部品と一緒に動く）
+    SpriteRenderer GlowCopy(SpriteRenderer src, float scale, int orderOffset)
+    {
+        GameObject g = new GameObject(src.name + "Glow");
+        g.transform.SetParent(src.transform, false);
+        g.transform.localScale = new Vector3(scale, scale, 1f);
+        SpriteRenderer sr = g.AddComponent<SpriteRenderer>();
+        sr.sprite = src.sprite;
+        sr.sharedMaterial = HaloMat;
+        sr.sortingLayerID = src.sortingLayerID;
+        sr.sortingOrder = src.sortingOrder + orderOffset;
+        return sr;
+    }
+
+    // 揺らめき（LightHawkSpirit が毎フレーム呼ぶ）：体の透け具合が小さく揺れ、光の粒をこぼす
+    public void Pulse(float time)
+    {
+        flicker = 0.86f + 0.08f * Mathf.Sin(time * 11f) + 0.05f * Mathf.Sin(time * 23.7f);
+        Apply();
+        if (alpha > 0.4f && time >= nextMote)
+        {
+            nextMote = time + 0.07f;
+            Vector3 p = root.position + (Vector3)(Random.insideUnitCircle * 0.25f * Scale / 0.45f);
+            SkillParticles.Burst(p, SkillFx.A(Color.Lerp(glowColor, Color.white, 0.4f), 0.8f * alpha), 1, 0.35f, 0.45f, 0.05f);
+        }
     }
 
     public bool Alive => root != null;
@@ -90,7 +164,23 @@ public class LightHawk
 
     void Apply()
     {
-        foreach (SpriteRenderer sr in all) if (sr != null) sr.color = SkillFx.A(tint, tint.a * alpha);
+        // 体は透ける（0.55〜0.8 で揺らめく）。色は魂のシェーダーが決める
+        //   シェーダーは「半分より透けた画素」を縁として塗るので、体がそれより透ける間（現れ始め・消える時）は縁を止める（止めないと黄色い塊に見える）
+        float bodyA = tint.a * alpha * 0.8f * flicker;
+        bool edge = bodyA >= 0.52f;
+        if (mpb == null) mpb = new MaterialPropertyBlock();
+        foreach (SpriteRenderer sr in all)
+        {
+            if (sr == null) continue;
+            sr.color = SkillFx.A(SpiritMat != null ? Color.white : tint, bodyA);
+            if (SpiritMat != null)
+            {
+                sr.GetPropertyBlock(mpb);
+                mpb.SetFloat("_OutlineGlow", edge ? 1.2f : 0f);
+                sr.SetPropertyBlock(mpb);
+            }
+        }
+        foreach (SpriteRenderer sr in glowBack) if (sr != null) sr.color = SkillFx.A(Color.white, 0.22f * alpha * flicker);
         if (halo != null) { Color h = halo.color; h.a = Mathf.Min(h.a, 0.45f * alpha); halo.color = h; }
     }
 
