@@ -51,7 +51,7 @@ public class SaveData
     // ★ 見終えたチュートリアルのID
     public List<string> completedTutorials = new List<string>();
 
-    // ★ 2026-12-10 スキル発動の知らせを見た回数（慣れたスキルは小さく出す。SkillAnnounce）
+    // ★ 2026-12-10 ボスのスキルを初めて見たか（初めての大技だけ、寄って名前を出す。SkillAnnounce）
     public List<string> announceSeenNames  = new List<string>();
     public List<int>    announceSeenCounts = new List<int>();
 

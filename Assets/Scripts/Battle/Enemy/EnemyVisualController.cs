@@ -162,8 +162,20 @@ public class EnemyVisualController : MonoBehaviour
     float skillEyeUntil;
     public void SetEyeColor(Color color, float seconds) { skillEye = color; skillEyeUntil = Time.time + seconds; }
 
+    // ★ 2026-12-10 スキルの構えの間だけ、縁がスキルの色に脈打って光る（SkillAnnounce。状態の縁取りより前に出し、終われば元へ戻る）
+    Color castOutline;
+    float castOutlineUntil = -1f;
+    public void SetCastOutline(Color color, float seconds) { castOutline = color; castOutlineUntil = Time.time + seconds; }
+    public void ClearCastOutline() => castOutlineUntil = -1f;
+
     Color OutlineColorNow()
     {
+        if (Time.time < castOutlineUntil)
+        {
+            float k = 0.5f + 0.5f * Mathf.Sin(Time.time * 22f);
+            Color c = Color.Lerp(castOutline, Color.white, 0.45f * k); c.a = 1f;
+            return c;
+        }
         if (skillOutline.HasValue && (skillOutlineUntil < 0f || Time.time < skillOutlineUntil)) return skillOutline.Value;
         return CurrentOutlineColor();
     }

@@ -1,77 +1,64 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 2026-12-09 スキル発動の知らせ（段階式。docs/SKILL_FX_PLAN.md §発動の知らせ）
-//   前は「頭の上にスキル名の文字」だけだった。誰が・何を使ったかを、文字を読まなくても分かるようにする
-//   軽：持ち主の頭の上にスキルのアイコンの紋章がポンと飛び出し → 画面の端の小さなカード（アイコン＋名前）へ飛び込む
-//       自分のカードは左、敵のカードは右（縁が橙）。自動のスキル・何度も出るスキル・ふつうの敵
-//   中：軽＋画面を横切る細い帯（アイコン＋名前）。自分で押すスキルは時間が少しゆっくりになる。中ボスのスキル・ボスの 2 回目から
-//   重：ボスがそのステージで初めて使うスキル。画面が暗くなり、ボスだけが明るく残り、太い帯に技の名前。時間がほぼ止まる
-//   見た目と動きは SkillAnnounceView。時間はふつうの時間（止めた時間の中でも動く）
-//   ★ 2026-12-10 慣れたスキルは小さく（開発者「画面をかなり占領する。初めての方はそれでもいいが、普段の方は対策を」）
-//     スキルごとに「知らせを見た回数」をセーブに覚える。重はそのボスのスキルを初めて見た時だけ（2 回目の挑戦からは中）、
-//     中（帯）は 2 回まで（3 回目からは軽）、軽は 2 回見たら紋章とカードを小さく・短く
+// ★ スキル発動の知らせ（docs/SKILL_FX_PLAN.md §発動の知らせ）
+//   2026-12-09 カードと帯の段階式にした → 2026-12-10 やめて、ふだん見ている所で自然に分かる形にした
+//   （開発者「通知というより、自然にわかりやすくしたい」。案 ①a・②a・③a）
+//   自分：下のスキルの枠（自動の印）が光り、そこから光の筋が自機へ飛んで、自機がスキルの色に一瞬光る
+//   敵：構えの間、体の縁がスキルの色に脈打ち、頭の上に小さなアイコンの紋章（文字なし）。放つ瞬間に紋章が弾ける。
+//       すくみで取りやめたら紋章は灰色になって落ちる
+//   ボス：そのボスのそのスキルを初めて見た時だけ、カメラが少し寄って一瞬止まり、画面の上に技の名前を小さく
+//         （見た事はセーブに覚える。2 回目からは構えと紋章だけ）
+//   見た目と動きは SkillAnnounceView
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class SkillAnnounce
 {
-    public enum Tier { Light, Medium, Heavy }
-
     public struct Info
     {
-        public Tier tier;
-        public bool enemy;          // 敵が使った（右・橙の縁）
-        public bool slow;           // 中：時間を少しゆっくりにする（自分で押すスキル）
+        public bool enemy;
         public Sprite icon;
         public string name;
         public Color color;
-        public Transform caster;    // 紋章が飛び出す所（null なら紋章なし）
-        public EnemyController boss;   // 重：明るく残すボス
-        public bool compact;        // 慣れたスキル：紋章とカードを小さく・短く（Play が決める）
+        public Transform caster;    // 自機・敵（null なら持ち主での見せ方なし）
+        public EnemyController boss;
+        public SkillBase skill;     // 自分：光らせる枠を探す
+        public float windup;        // 敵：構えの秒（0 ならすぐ放つ）
     }
 
-    public const int BandShows = 2;      // 帯（中）を出す回数。これを超えたら軽
-    public const int CompactAfter = 2;   // 軽をこの回数見たら小さく
-
-    public static void Play(Info info)
+    // 敵の紋章：放つ時に Release、取りやめたら Cancel
+    public class Handle
     {
-        if (StageCinematics.BossBusy) return;   // ボスの登場の芝居の間は出さない
-        Familiarize(ref info);
-        SkillAnnounceView.Get().Show(info);
+        internal System.Action<bool> end;
+        bool done;
+        public void Release() { if (done) return; done = true; end?.Invoke(true); }
+        public void Cancel() { if (done) return; done = true; end?.Invoke(false); }
     }
 
-    // ━━━ 慣れ：スキルごとに知らせを見た回数（セーブする）━━━
+    public static Handle Play(Info info)
+    {
+        if (StageCinematics.BossBusy) return null;   // ボスの登場の芝居の間は出さない
+        SkillAnnounceView view = SkillAnnounceView.Get();
+        if (!info.enemy) { view.Player(info); return null; }
+        return view.Enemy(info, FirstBossUse(info));
+    }
+
+    // ━━━ ボスのスキルを初めて見たか（セーブする）━━━
     static readonly Dictionary<string, int> seen = new Dictionary<string, int>();
-    static int Seen(string key) => seen.TryGetValue(key, out int n) ? n : 0;
-    static void Count(string key) => seen[key] = Seen(key) + 1;
 
-    static void Familiarize(ref Info info)
+    static bool FirstBossUse(Info info)
     {
-        if (string.IsNullOrEmpty(info.name)) return;
-        string key = (info.enemy ? "e/" : "p/") + info.name;
-        if (info.tier == Tier.Heavy)
-        {
-            string hk = "h/" + BossKey(info.boss) + "/" + info.name;
-            if (Seen(hk) > 0) info.tier = Tier.Medium;   // 前の挑戦で見た：暗くしない・止めない
-            else Count(hk);
-        }
-        if (info.tier == Tier.Medium)
-        {
-            if (Seen("b/" + key) >= BandShows) info.tier = Tier.Light;
-            else Count("b/" + key);
-        }
-        if (info.tier == Tier.Light)
-        {
-            info.slow = false;
-            info.compact = Seen(key) >= CompactAfter;
-        }
-        Count(key);
+        EnemyController e = info.boss;
+        if (e == null || e.profile == null || string.IsNullOrEmpty(info.name)) return false;
+        if (e.profile.enemyClass != EnemyClass.S && e.profile.enemyClass != EnemyClass.A) return false;
+        string key = "h/" + BossKey(e) + "/" + info.name;
+        if (seen.ContainsKey(key)) return false;
+        seen[key] = 1;
+        return true;
     }
 
     static string BossKey(EnemyController boss)
     {
-        if (boss == null) return "";
         string n = boss.name;
         int i = n.IndexOf("(Clone)");
         return (i >= 0 ? n.Substring(0, i) : n).Trim();
@@ -89,31 +76,7 @@ public static class SkillAnnounce
         seen.Clear();
         if (names == null || counts == null) return;
         for (int i = 0; i < names.Count && i < counts.Count; i++)
-            if (!string.IsNullOrEmpty(names[i])) seen[names[i]] = counts[i];
+            if (!string.IsNullOrEmpty(names[i]) && names[i].StartsWith("h/")) seen[names[i]] = counts[i];
     }
     public static void ResetAll() => seen.Clear();
-
-    // ★ ボスのスキル：そのステージで初めて使う時だけ「重」、2 回目からは「中」
-    static readonly HashSet<string> heavySeen = new HashSet<string>();
-    static bool hooked;
-    public static Tier BossTier(EnemyController boss, string skill)
-    {
-        if (!hooked) { hooked = true; SceneManager.sceneLoaded += (s, m) => heavySeen.Clear(); }
-        string key = (boss != null ? boss.name : "") + "/" + skill;
-        return heavySeen.Add(key) ? Tier.Heavy : Tier.Medium;
-    }
-
-    // 敵の強さ（脅威）で段階を決める：S・A（ボス）＝初めてだけ重、登場の演出がある B（中ボス）＝中、それ以外＝軽
-    //   （鷹のように波でたくさん出る脅威 B は軽。帯が何度も出てうるさくならないように）
-    public static Tier ForEnemy(EnemyController e, string skill)
-    {
-        if (e == null || e.profile == null) return Tier.Light;
-        switch (e.profile.enemyClass)
-        {
-            case EnemyClass.S:
-            case EnemyClass.A: return BossTier(e, skill);
-            case EnemyClass.B: return e.hasEntrance ? Tier.Medium : Tier.Light;
-            default: return Tier.Light;
-        }
-    }
 }

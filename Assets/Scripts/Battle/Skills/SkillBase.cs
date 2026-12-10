@@ -544,8 +544,8 @@ public abstract class SkillBase : MonoBehaviour
         return true;
     }
 
-    // ★ 発動を知らせる（2026-12-09 段階式の知らせ SkillAnnounce に替えた。前は頭の上にスキル名の文字）
-    //   軽：持ち主から紋章が飛び出して端のカードへ／中：＋画面を横切る帯／重：ボスが初めて使う時、暗くしてボスだけ明るく
+    // ★ 発動を知らせる（SkillAnnounce。前は頭の上にスキル名の文字 → 2026-12-09 カードと帯 → 2026-12-10 ふだん見ている所で自然に）
+    //   自分：下の枠が光って光の筋が自機へ／敵：構えの間、縁がスキルの色に光り頭の上に紋章（放つと弾ける）／ボスは初めての大技だけ寄って名前
     protected virtual void NotifyActivation()
     {
         if (IsEnemyCast)
@@ -560,7 +560,7 @@ public abstract class SkillBase : MonoBehaviour
     }
 
     // ★ プレイヤーが使った時（2026-10-23）：そのスキルを持つ敵の魂が結晶の頭の上に現れ、同じ構えで真似る（SkillMimicGhost）
-    //   2026-12-09 名前の文字は、端のカードと帯（SkillAnnounce）で出す
+    //   2026-12-10 どのスキルかは、下の枠が光って自機へ光が飛ぶ形で見せる（SkillAnnounce）
     protected void NotifyPlayerUse()
     {
         Color c = SkillColor;
@@ -573,27 +573,24 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 2026-12-09 頭上の魂を出すか（持ち主の姿をスキル自身が呼び出すもの＝急降下の光の鷹などは、姿がかぶるので出さない）
     protected virtual bool ShowMimicGhost => true;
 
-    // 段階：敵は脅威で（ボス＝初めてだけ重・中ボス＝中・ほか＝軽）、自分は自動・常時＝軽、押すスキル＝中（時間が少しゆっくり）
-    protected virtual SkillAnnounce.Tier AnnounceTier
-    {
-        get
-        {
-            if (IsEnemyCast) return SkillAnnounce.ForEnemy(caster is EnemySkillCaster ec ? ec.Enemy : null, skillName);
-            return IsAuto || IsPassive ? SkillAnnounce.Tier.Light : SkillAnnounce.Tier.Medium;
-        }
-    }
+    // 敵の紋章（放つ時に弾け、取りやめたら落ちる）と、敵の構えの秒
+    SkillAnnounce.Handle announce;
+    float announceWindup;
     void Announce(Color c)
     {
         c.a = 1f;
-        SkillAnnounce.Tier tier = AnnounceTier;
-        SkillAnnounce.Play(new SkillAnnounce.Info
+        float w = announceWindup; announceWindup = 0f;
+        if (announce != null) announce.Cancel();
+        announce = SkillAnnounce.Play(new SkillAnnounce.Info
         {
-            tier = tier, enemy = IsEnemyCast, slow = !IsEnemyCast && tier == SkillAnnounce.Tier.Medium,
+            enemy = IsEnemyCast,
             icon = skillData != null ? skillData.iconSprite : null, name = skillName, color = c,
             caster = CasterAlive ? CasterTransform : null,
             boss = caster is EnemySkillCaster bc ? bc.Enemy : null,
+            skill = this, windup = w,
         });
     }
+    void CancelAnnounce() { if (announce != null) { announce.Cancel(); announce = null; } }
 
     // ★ 準備時間→発動→余韻時間→クールタイム開始、の流れを行うコルーチン
     // ★ 2026-10-30 敵の使い手が倒れた時：ため中ならその場でやめて消える。
@@ -609,7 +606,7 @@ public abstract class SkillBase : MonoBehaviour
         {
             if (timingRoutine != null) StopCoroutine(timingRoutine);
             if (pendingCharge != null) pendingCharge.Cancel();
-            OnChargeCancelled();
+            CancelAnnounce(); OnChargeCancelled();
             charging = false; isBusy = false; EndWindup();
             Destroy(gameObject);
             return;
@@ -630,6 +627,7 @@ public abstract class SkillBase : MonoBehaviour
         if (IsEnemyCast && EnemyWindup > 0f)
         {
             prepare = Mathf.Max(prepare, EnemyWindup);
+            announceWindup = prepare;
             NotifyActivation();
             notified = true;
             PlayEnemyWindup(prepare);
@@ -662,7 +660,7 @@ public abstract class SkillBase : MonoBehaviour
                     if (charge != null) charge.Cancel();
                     if (windupCircle != null) { windupCircle.Close(); SkillBreakFx.Shatter(CasterPosition, SkillColor); }   // ★ 2026-11-16 3章 §0-6：魔法陣が割れる
                     else SkillParticles.Burst(CasterPosition + Vector3.up * 0.3f, new Color(1f, 1f, 1f, 0.9f), 8, 2.6f, 0.3f, 0.08f);
-                    OnChargeCancelled();
+                    CancelAnnounce(); OnChargeCancelled();
                     charging = false; pendingCharge = null; windupCircle = null; windupParts = null; isBusy = false;
                     yield break;
                 }
@@ -677,7 +675,7 @@ public abstract class SkillBase : MonoBehaviour
         if (!CasterAlive)
         {
             if (charge != null) charge.Cancel();
-            OnChargeCancelled();
+            CancelAnnounce(); OnChargeCancelled();
             isBusy = false;
             yield break;
         }
@@ -726,6 +724,7 @@ public abstract class SkillBase : MonoBehaviour
     // ★ 2026-12-09 敵のスキルの型「構え → 振り → 戻り」の振りと戻り：放つ瞬間に相手へ乗り出して伸び、揺れて戻る（EnemyPartsVisual.PlayRelease）
     protected void PlayEnemyRelease()
     {
+        if (announce != null) { announce.Release(); announce = null; }   // ★ 2026-12-10 頭の上の紋章が弾ける
         if (!IsEnemyCast || !(caster is EnemySkillCaster ec) || ec.Enemy == null) return;
         EnemyPartsVisual parts = ec.Enemy.GetComponent<EnemyPartsVisual>();
         if (parts == null) return;

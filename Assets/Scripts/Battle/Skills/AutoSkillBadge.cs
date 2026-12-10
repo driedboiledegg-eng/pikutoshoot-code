@@ -149,6 +149,12 @@ public class AutoSkillBadge : MonoBehaviour
 
     // ━━━ ★ 2026-10-26：設定「自動スキルの印」（全部／まとめる／隠す）━━━
     static readonly System.Collections.Generic.List<AutoSkillBadge> all = new System.Collections.Generic.List<AutoSkillBadge>();
+    // ★ 2026-12-10 そのスキルの印（発動の時に光って、自機へ光を飛ばす所。SkillAnnounceView）
+    public static RectTransform Find(SkillBase s)
+    {
+        foreach (AutoSkillBadge b in all) if (b != null && b.skill == s && b.isActiveAndEnabled) return (RectTransform)b.transform;
+        return null;
+    }
     void OnEnable() { if (!all.Contains(this)) all.Add(this); HitFeedback.SkillFlash += OnSkillHit; }
     void OnDisable() { HitFeedback.SkillFlash -= OnSkillHit; }
     void OnDestroy() => all.Remove(this);
