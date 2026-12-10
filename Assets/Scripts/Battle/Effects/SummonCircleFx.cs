@@ -6,6 +6,8 @@ using UnityEngine;
 //   ② 印：輪の上の決まった所（Mark）が灯る。そこから物が生まれる（急降下は鷹の部品）
 //   ③ 続く間：ゆっくり回る。Ratchet でカチッと回して光る（組み立ての合図）。Flash で全体が光る
 //   ④ 閉じる：外から内へ縮みながら回りが速まり、薄れて消える
+//   ⑤ 弾ける（Burst）：白く光って一気に広がって消える（急降下：突進と同時に内の輪）
+//   2026-12-10 向き（ccw＝反時計回り）を選べる。ペン先と回転の向きがそろう。回りは描き上がってから始まり、SpinTo でだんだん速める
 //   地面に描く（"Shadow" の並び。自機や敵の下）。時間はふつうの時間
 public class SummonCircleFx : MonoBehaviour
 {
@@ -14,6 +16,9 @@ public class SummonCircleFx : MonoBehaviour
 
     Color color;
     float diameter, spin, angle, flash, ratchet;
+    float dir = 1f;                        // 1＝時計回り、-1＝反時計回り
+    float spinTarget, spinRate;            // SpinTo：だんだん速める
+    bool bursting; float burstT;
     float drawTime, t;
     bool closing; float closeT, closeTime;
     readonly List<SpriteRenderer> layers = new List<SpriteRenderer>();
@@ -30,13 +35,13 @@ public class SummonCircleFx : MonoBehaviour
     // center：中心　diameter：直径　drawTime：描き上がるまでの秒　markAngles：印の角度（度。0＝上、時計回り）
     public static SummonCircleFx Spawn(Vector3 center, float diameter, Color color, MagicCircleTextures.Style style,
                                        float drawTime, float[] markAngles = null, float startDeg = 0f,
-                                       string layer = "Shadow", int order = 2)
+                                       string layer = "Shadow", int order = 2, bool ccw = false)
     {
         GameObject g = new GameObject("SummonCircle_" + style);
         g.transform.position = new Vector3(center.x, center.y, 0f);
         SummonCircleFx fx = g.AddComponent<SummonCircleFx>();
         fx.color = color; fx.diameter = diameter; fx.drawTime = Mathf.Max(0.1f, drawTime);
-        fx.layer = layer; fx.order = order; fx.angle = startDeg; fx.spin = 14f;
+        fx.layer = layer; fx.order = order; fx.angle = startDeg; fx.dir = ccw ? -1f : 1f; fx.spin = 14f; fx.spinTarget = 14f;
         fx.glow = SkillFx.Make("Glow", SkillFx.Glow, g.transform.position, diameter * 1.1f, SkillFx.A(color, 0f), layer, order - 1, g.transform);
         foreach (MagicCircleTextures.Layer l in new[] { MagicCircleTextures.Layer.Outer, MagicCircleTextures.Layer.Middle, MagicCircleTextures.Layer.Core })
             fx.layers.Add(SkillFx.Make("Layer", MagicCircleTextures.Get(style, l), g.transform.position, diameter, SkillFx.A(color, 0f), layer, order + fx.layers.Count, g.transform));
@@ -53,7 +58,7 @@ public class SummonCircleFx : MonoBehaviour
     // 印の場所（輪の上）
     public Vector3 MarkPos(int i)
     {
-        float a = (markAngles[i] + angle) * Mathf.Deg2Rad;
+        float a = (markAngles[i] * dir + angle) * Mathf.Deg2Rad;
         return transform.position + new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f) * Radius * 0.92f;
     }
     public int MarkCount => markAngles.Count;
@@ -63,7 +68,14 @@ public class SummonCircleFx : MonoBehaviour
     // カチッと回して光る（組み立ての合図）
     public void Ratchet(float deg) { ratchet += deg; flash = Mathf.Max(flash, 0.6f); }
     public void Flash(float a = 1f) { flash = Mathf.Max(flash, a); }
-    public void SetSpin(float degPerSec) { spin = degPerSec; }
+    public void SetSpin(float degPerSec) { spin = spinTarget = degPerSec; }
+    // だんだん速める（度/秒の目標と、1 秒あたりの近づき方）
+    public void SpinTo(float degPerSec, float rate) { spinTarget = degPerSec; spinRate = rate; }
+    // ペン先の進み（0〜360 度。描く向きに沿って）と、印の所を通ったか
+    public float PenAngle { get { float k = Mathf.Clamp01(Mathf.Clamp01(t / drawTime) / 0.6f); return UiFx.InOut(k) * 360f; } }
+    public bool PenPassed(int i) => i >= 0 && i < markAngles.Count && PenAngle >= markAngles[i];
+    // 弾ける（白く光って広がって消える）
+    public void Burst() { if (bursting) return; bursting = true; burstT = 0f; flash = 1f; }
     public void Close(float seconds) { if (closing) return; closing = true; closeT = 0f; closeTime = Mathf.Max(0.05f, seconds); }
 
     void Update()
@@ -73,7 +85,10 @@ public class SummonCircleFx : MonoBehaviour
         // カチッ：たまった回転を素早く回し切る
         float step = ratchet * Mathf.Min(1f, dt * 18f);
         ratchet -= step;
-        angle += spin * dt + step;
+        if (spinRate > 0f) spin = Mathf.MoveTowards(spin, spinTarget, spinRate * dt);
+        // 回りは描き上がってから（印がペン先の通った所にそろうように）
+        if (t >= drawTime * 0.6f) angle += spin * dir * dt;
+        angle += step * dir;
         flash = Mathf.Max(0f, flash - dt * 3f);
 
         float k = Mathf.Clamp01(t / drawTime);
@@ -83,21 +98,29 @@ public class SummonCircleFx : MonoBehaviour
         int want = Mathf.Min(Dots, Mathf.FloorToInt(drawK * Dots));
         while (dots.Count < want)
         {
-            float a = (dots.Count / (float)Dots * 360f) * Mathf.Deg2Rad;
+            float a = (dots.Count / (float)Dots * 360f * dir) * Mathf.Deg2Rad;
             Vector3 p = transform.position + new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f) * Radius * 0.97f;
             dots.Add(SkillFx.Make("Dot", SkillFx.Square, Snap(p), 2f * Px, SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 1f), layer, order + 4, transform));
         }
         if (pen != null)
         {
-            float pa = penA * Mathf.Deg2Rad;
+            float pa = penA * dir * Mathf.Deg2Rad;
             pen.transform.position = Snap(transform.position + new Vector3(Mathf.Sin(pa), Mathf.Cos(pa), 0f) * Radius * 0.97f);
             pen.color = new Color(1f, 1f, 1f, drawK < 1f ? 1f : Mathf.Clamp01(1f - (k - 0.6f) / 0.1f));
         }
 
         float close = closing ? Mathf.Clamp01((closeT += dt) / closeTime) : 0f;
         float fade = 1f - close;
-        float shrink = 1f - 0.55f * close * close;   // 外から内へ縮む
-        if (closing) angle += 240f * close * dt;     // 閉じる時は回りが速まる
+        float shrink = 1f - 0.75f * close;           // 外から内へ縮む
+        if (closing) angle += 240f * close * dir * dt;   // 閉じる時は回りが速まる
+        if (bursting)
+        {
+            float b = Mathf.Clamp01((burstT += dt) / 0.22f);
+            fade *= 1f - b;
+            shrink *= 1f + 0.7f * UiFx.OutCubic(b);
+            flash = Mathf.Max(flash, 1f - b);
+            if (b >= 1f) { Destroy(gameObject); return; }
+        }
 
         // ② 輪の絵が浮かぶ（描き上がってから）→ 模様 → 芯。少しちらつきながら灯る
         float[] starts = { 0.55f, 0.72f, 0.86f };
@@ -109,7 +132,7 @@ public class SummonCircleFx : MonoBehaviour
             float a = color.a * lk * flicker * fade * (0.88f + 0.12f * Mathf.Sin(t * 5f + i));
             sr.color = SkillFx.A(Color.Lerp(color, Color.white, Mathf.Max(flash, 1f - lk) * 0.7f), Mathf.Min(1f, a + 0.35f * flash * fade));
             SkillFx.SetDiameter(sr, diameter * shrink * (i == 0 ? 1f : Mathf.Lerp(1.12f, 1f, lk)));
-            sr.transform.localRotation = Quaternion.Euler(0f, 0f, -angle * (i % 2 == 0 ? 1f : -0.7f));
+            sr.transform.localRotation = Quaternion.Euler(0f, 0f, -angle * (i % 2 == 0 ? 1f : 0.7f));
         }
         // ドットは輪の絵が浮かんだら消える
         float dotA = Mathf.Clamp01(1f - (k - 0.6f) / 0.15f) * fade;

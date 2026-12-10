@@ -22,6 +22,8 @@ public static class Chapter2SkillsMenu
     const string WolfPet = "Assets/Prefab/SkillPrefab/WolfPet.prefab";
     const string HawkSprite = "Assets/assets/enemies/hawk/hawk_00.png";
     const string HawkPart = "Assets/assets/enemies/hawk/parts/";   // ★ 2026-12-09 急降下の光の鷹（羽ばたく）
+    const string HawkSpirit = "Assets/assets/enemies/hawk/spirit/";   // ★ 2026-12-10 関節のある魂の鷹
+    static Sprite Spirit(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(HawkSpirit + name + ".png");
     const string ArrowHunting = "Assets/assets/weapons/v2/ch1_hunting_arrow_v3_arrow.png";           // ★ 2026-11-14 矢雨の矢
     const string ArrowLight = "Assets/assets/weapons/v2/ch2_leaf_bow_bullet_light_arrow.png";         // ★ 2026-11-14 光矢の雨の矢
 
@@ -194,7 +196,12 @@ public static class Chapter2SkillsMenu
                            d.hawkParts = new HawkParts {
                                body = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "body.png"), head = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "head.png"),
                                tail = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "tail.png"),
-                               wingL = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "wing_l.png"), wingR = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "wing_r.png") }; },
+                               wingL = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "wing_l.png"), wingR = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "wing_r.png") };
+                           // ★ 2026-12-10 関節のある魂の鷹（Tools/build_spirit_hawk.py が作る。あれば こちらを使う）
+                           HawkParts hp = d.hawkParts;
+                           hp.body = Spirit("body") ?? hp.body; hp.head = Spirit("head") ?? hp.head; hp.tail = Spirit("tail") ?? hp.tail;
+                           hp.wingInR = Spirit("wing_in_r"); hp.wingInL = Spirit("wing_in_l"); hp.wingOutR = Spirit("wing_out_r"); hp.wingOutL = Spirit("wing_out_l");
+                           hp.folded = Spirit("folded"); },
             rarity = 1, cost = 6, cooldown = new float[] { 10, 10, 10, 9, 7 }, mp = new[] { 15, 13, 13, 11, 11 },
             baseDamage = new float[] { 23, 26.5f, 26.5f, 30, 30 }, attackRef = new float[] { 0.85f, 1.0f, 1.0f, 1.1f, 1.1f },
             enemies = new[] { "鷹", "エルフの鷹匠" }, enemyCooldown = 7, firstUse = 2, steal = 0.2f },

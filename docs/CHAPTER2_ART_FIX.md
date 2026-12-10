@@ -9,6 +9,8 @@
 1 回目の作り直し（2026-12-10・`ArtSource/raw/enemy_parts/hawk_v2_try1.png`）は、羽と尾はとても良いが、頭が横向き（横顔）で、突っ込む姿は正面からになった。プロンプトで「くちばしを横向きに」と頼んだのが原因。
 2 回目は **真上から見下ろした背中側・左右対称・頭は画像の上を向く** にそろえる。羽・尾・色は 1 回目の絵をそのまま見本にする。突っ込む姿も真上から（ゲームでは向きを回して敵へ飛ばすので、頭が上を向いていれば良い）。部品の切り方は今と同じ（頭・体・左右の羽・尾）。
 
+★ 2026-12-10 開発者が羽を内と外に分けたシートを描いた（`ArtSource/raw/enemy_parts/hawk_v2_sheet.png`：見本の 2 つの姿・頭・体・尾・足・右の内の羽・関節の重なり・右と左の外の羽）。左の内の羽が無いので、右の左右反転で作る（開発者）。急降下の魂の鷹に使った（`Tools/build_spirit_hawk.py`）。**敵の鷹（脅威 B）はまだ前の絵**（敵の部品の動き `EnemyPartsVisual` は羽が 1 枚ずつなので、内と外を分けて動かすには作り足しが要る）。
+
 見本：ArtSource/raw/enemy_parts/hawk_v2_try1.png, ArtSource/raw/enemy_parts/deer_sheet.png
 → `ArtSource/raw/enemy_parts/hawk_v2_sheet.png`
 

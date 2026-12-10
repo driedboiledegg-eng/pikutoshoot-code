@@ -121,8 +121,11 @@ public class DiveStrikeSkill : AutoSkillBase
     static readonly Vector3 SummonOffset = new Vector3(-1.25f, -0.6f, 0f);
     static readonly Vector3 HoverOffset = new Vector3(0f, 1.25f, 0f);
     const float OuterDia = 2.0f, InnerDia = 1.0f, BuildScale = 0.6f, HoverScale = 0.8f;
-    static readonly int[] BuildOrder = { 1, 0, 2, 3, 4 };              // 組み上がる順：体・尾・右の羽・左の羽・頭（部品の番号）
-    static readonly float[] MarkAngles = { 0f, 72f, 144f, 216f, 288f };  // 外の輪の上で部品が生まれる所
+    // 組み上がる順（部品の番号）。関節のある鷹：体・尾・右の内・左の内・右の外・左の外・頭／前の鷹：体・尾・右の羽・左の羽・頭
+    static readonly int[] BuildOrder7 = { 1, 0, 2, 3, 4, 5, 6 };
+    static readonly int[] BuildOrder5 = { 1, 0, 2, 3, 4 };
+    // 外の輪の上で部品が生まれる所（ペン先が通った順に生まれる）
+    static float[] MarkAnglesFor(int n) { float[] a = new float[n]; for (int i = 0; i < n; i++) a[i] = (i + 0.5f) * 360f / n; return a; }
     SummonCircleFx outerFx, innerFx;
 
     // 回る刻みの輪：大きく出て、相手のまわりを探るように揺れながら縮み（揺れは小さくなっていく）、カチッと止まる。
@@ -190,115 +193,115 @@ public class DiveStrikeSkill : AutoSkillBase
             h.SetAlpha(a);
             h.SetTint(Color.Lerp(Color.white, HawkTint, a));
             h.Scale = Mathf.Lerp(0.3f, 0.45f, a);
-            h.Flap(Mathf.Sin(t * 14f) * 30f);
+            h.Beat(t * 14f, 30f);
             yield return null;
         }
     }
 
-    // 自分の召喚（2026-12-10 開発者「パーツがバラバラで生成、カタカタと揺れて一人でに動き出す。くっついていって形ができる」
-    //   「魔法陣を二重にして、外側がパーツの生成、内側が組み立てを担当しているように」）。ためを割合で使う：
+    // 自分の召喚（2026-12-10 開発者）。魔法陣は黄色だけ（スキルの色）。ためを割合で使う：
     //   ① 4.5%：発動の知らせ（枠から自機へ光の筋）だけ
-    //   ② 11%：外の輪（文字）を光のペンがなぞって描く → 輪の上の 5 つの印が灯る　③ 8%：内の輪（獣の模様）が描かれる
-    //   ④ 10%：外の印から部品が 1 つずつ、ちらつきながら生まれる（生成）
-    //   ⑤ 10%：部品がカタカタ揺れる（止まったり動いたり。だんだん強く）
-    //   ⑥ 31%：内の輪から光の糸が伸びて、部品がひとりでにぎくしゃく這い寄る（進んで止まって、回りながら）→ 体 → 尾 → 羽 → 頭 の順にくっつく。
-    //          くっつくたびに震えて、内の輪がカチッと回って光る
-    //   ⑦ 4.5%：全体がぶるっと震え、羽を大きく広げて光る。外の輪から閉じる
-    //   ⑧ 12.5%：羽をばたつかせて、加速しながら自機の上空へまっすぐ浮上（内の輪もふっと消える）
-    //   ⑨ 残り：上空で獲物を探す（狙いの輪がカチッ・頭を相手へ）→ 放つ（HawkDive：下がってから突進）
+    //   ② 22%：外の輪（文字・時計回り）を光のペンがなぞって描く。ペン先が印を通るたびに、そこから部品が 1 つずつちらつきながら生まれる（生成）
+    //   ③ 8%：生まれた部品がカタカタ揺れる（止まったり動いたり、だんだん強く）
+    //   ④ 34%：内の輪（獣・反時計回り）が描かれ始める。描き上がるまでに、部品が磁石に引かれるように内へ吸い寄せられ
+    //          （揺れが止まって少し下がる → だんだん速く → くっつく瞬間に跳ね返って止まる）、体 → 尾 → 内の羽 → 外の羽 → 頭 の順にくっつく
+    //   ⑤ 5%：組み上がる：ぶるっと震えて羽を広げて光る。2 つの輪の回りが速まっていく
+    //   ⑥ 14%：羽ばたいて、加速しながら自機の上空へまっすぐ浮上　⑦ 残り：上空で獲物を探す
+    //   放つと（HawkDive）：下がってから突進。突進と同時に内の輪が弾け、外の輪は鷹の部品が消えるのと一緒に縮んで消える
     IEnumerator PlayerSummon(float D)
     {
         if (summoned != null) summoned.Destroy();
         summoned = null;
         Transform follow = CasterTransform;
         Vector3 Home() => follow != null ? follow.position : CasterPosition;
-        float lead = D * 0.045f, outerT = D * 0.11f, innerT = D * 0.08f, gen = D * 0.10f, rattle = D * 0.10f, build = D * 0.31f, done = D * 0.045f, rise = D * 0.125f;
+        float lead = D * 0.045f, outerT = D * 0.22f, rattle = D * 0.08f, build = D * 0.34f, done = D * 0.05f, rise = D * 0.14f;
         for (float t = 0f; t < lead; t += Time.deltaTime) yield return null;
 
-        // ② ③ 二重の輪を描く
         Vector3 c = Snap(Home() + SummonOffset);
-        SummonCircleFx outer = SummonCircleFx.Spawn(c, OuterDia, SkillFx.A(color, 0.9f), MagicCircleTextures.Style.Rune, outerT, MarkAngles);
-        outerFx = outer;
-        for (float t = 0f; t < outerT * 0.7f && outer != null; t += Time.deltaTime) yield return null;
-        SummonCircleFx inner = SummonCircleFx.Spawn(c, InnerDia, SkillFx.A(HawkTint, 0.9f), MagicCircleTextures.Style.Beast, innerT, null, 0f, "Shadow", 9);
-        inner.SetSpin(-26f);
-        innerFx = inner;
-        for (float t = 0f; t < outerT * 0.3f + innerT; t += Time.deltaTime) yield return null;
-
-        // ④〜⑥ 生成・カタカタ・ひとりでに動いてくっつく
         LightHawk h = LightHawk.Create(hawkParts, hawkSprite, c, BuildScale, Color.white, HawkTint, "Effect", 60);
         summoned = h;
         h.SetAlpha(1f);
         int n = h.PartCount;
+        int[] order = n == 7 ? BuildOrder7 : n == 5 ? BuildOrder5 : null;
+        SummonCircleFx outer = SummonCircleFx.Spawn(c, OuterDia, SkillFx.A(color, 0.9f), MagicCircleTextures.Style.Rune, outerT, MarkAnglesFor(n));
+        outerFx = outer;
+        SummonCircleFx inner = null;
+
         Vector3[] born = new Vector3[n];
         Vector2[] jit = new Vector2[n];
-        float[] rot0 = new float[n], rotJ = new float[n], shake = new float[n];
+        float[] bornAt = new float[n], rot0 = new float[n], rotJ = new float[n], shake = new float[n];
         bool[] alive = new bool[n], stuck = new bool[n];
-        for (int j = 0; j < n; j++) rot0[j] = Random.Range(45f, 110f) * (Random.value < 0.5f ? -1f : 1f);
-        float total = gen + rattle + build;
+        for (int j = 0; j < n; j++) rot0[j] = Random.Range(45f, 120f) * (Random.value < 0.5f ? -1f : 1f);
+        float total = outerT + rattle + build;
         for (float t = 0f; t < total && h.Alive && summoned == h; t += Time.deltaTime)
         {
             h.Position = c; h.Scale = BuildScale; h.Tilt(0f); h.Flap(-12f);
+            // ④ 内の輪（反時計回り）：描き上がるまでの間に組み上がる
+            if (inner == null && t >= outerT + rattle)
+            {
+                inner = SummonCircleFx.Spawn(c, InnerDia, SkillFx.A(color, 0.9f), MagicCircleTextures.Style.Beast, build, null, 0f, "Shadow", 9, ccw: true);
+                inner.SetSpin(26f);
+                innerFx = inner;
+            }
             for (int j = 0; j < n; j++)
             {
-                int i = n == BuildOrder.Length ? BuildOrder[j] : j;
+                int i = order != null ? order[j] : j;
                 Vector3 home = h.PartHome(i);
-                float birth = gen * j / Mathf.Max(1, n);
-                if (t < birth) { h.PlacePart(i, home, 0f, 0f); continue; }
                 if (!alive[j])
                 {
-                    alive[j] = true;
-                    born[j] = outer != null && outer.MarkCount > 0 ? outer.MarkPos(j % outer.MarkCount) : c + (Vector3)(Random.insideUnitCircle.normalized * OuterDia * 0.45f);
-                    if (outer != null) outer.LightMark(j % Mathf.Max(1, outer.MarkCount));
+                    // ② ペン先が印を通ったら、そこから生まれる
+                    if (outer == null || !outer.PenPassed(j)) { h.PlacePart(i, home, 0f, 0f); continue; }
+                    alive[j] = true; bornAt[j] = t;
+                    born[j] = outer.MarkPos(j);
+                    outer.LightMark(j);
                     SkillFx.Burst(born[j], 0.1f, 0.7f, SkillFx.A(Color.white, 0.9f), 0.18f);
-                    SkillParticles.Burst(born[j], SkillFx.A(HawkTint, 0.9f), 6, 1.2f, 0.3f, 0.05f);
+                    SkillParticles.Burst(born[j], SkillFx.A(color, 0.9f), 6, 1.2f, 0.3f, 0.05f);
                 }
-                float age = t - birth;
+                float age = t - bornAt[j];
                 // 生まれたては、ちらついて実体が定まらない
-                float a = age < 0.28f ? (Random.value < 0.5f ? 0.15f : 0.95f) : (Random.value < 0.03f ? 0.45f : 1f);
-                float s0 = gen + rattle + build * (0.13f * j);
-                float s1 = s0 + build * 0.42f;
+                float a = age < 0.28f ? (Random.value < 0.5f ? 0.15f : 0.95f) : (Random.value < 0.025f ? 0.5f : 1f);
+                float m0 = outerT + rattle + build * 0.62f * j / Mathf.Max(1, n);   // 引かれ始める時
+                float m1 = m0 + build * 0.36f;                                    // くっつく時
+                Vector3 pull = home - born[j];
+                Vector3 pullN = pull.sqrMagnitude > 0.0001f ? pull.normalized : Vector3.up;
                 Vector3 pos; float rot;
-                if (t < s0)
+                if (t < m0)
                 {
-                    // カタカタ：止まったり動いたり（揺れを毎フレームは変えない）。だんだん強く
-                    float amp = 0.02f + 0.035f * Mathf.Clamp01((t - gen) / Mathf.Max(0.01f, rattle));
+                    // ③ カタカタ：止まったり動いたり（毎フレームは変えない）。生まれてからだんだん強く
+                    float amp = 0.015f + 0.035f * Mathf.Clamp01(age / 0.7f);
                     if (Random.value < 0.5f) { jit[j] = Random.insideUnitCircle * amp; rotJ[j] = Random.Range(-14f, 14f); }
                     pos = born[j] + (Vector3)jit[j];
                     rot = rot0[j] + rotJ[j];
                 }
-                else if (t < s1)
+                else if (t < m1)
                 {
-                    // ひとりでにぎくしゃく這い寄る：4 回に分けて、進んで（速く）止まって（震える）
-                    float k = (t - s0) / (s1 - s0);
-                    float f = k * 4f; int st = Mathf.Min(3, Mathf.FloorToInt(f)); float fr = f - st;
-                    float hop = UiFx.InOut(Mathf.Clamp01(fr / 0.45f));
-                    float p = Mathf.Clamp01((st + hop) / 4f);
-                    Vector3 dir = home - born[j];
-                    Vector3 side = new Vector3(-dir.y, dir.x, 0f).normalized;
-                    bool pausing = fr > 0.45f;
-                    if (pausing && Random.value < 0.6f) { jit[j] = Random.insideUnitCircle * 0.02f; rotJ[j] = Random.Range(-8f, 8f); }
-                    else if (!pausing) { jit[j] = Vector2.zero; rotJ[j] = Mathf.Sin(t * 40f + j) * 6f; }
-                    pos = Vector3.Lerp(born[j], home, p) + side * Mathf.Sin(p * Mathf.PI) * 0.18f * (j % 2 == 0 ? 1f : -1f) + (Vector3)jit[j];
-                    rot = Mathf.Lerp(rot0[j], 0f, p * p) + rotJ[j];
-                    // 内の輪から伸びる光の糸（引き寄せている）
-                    if ((Time.frameCount & 1) == j % 2 && Random.value < 0.85f)
-                        SkillFx.Beam(c, pos, SkillFx.A(Color.Lerp(HawkTint, Color.white, 0.4f), Random.Range(0.25f, 0.6f)), 0.07f, 0.025f);
+                    // ④ 磁石に引かれる：揺れが止まって少し下がり（ためる）→ だんだん速く吸い寄せられる。向きは早めにそろっていく
+                    float k = (t - m0) / (m1 - m0);
+                    float back = k < 0.16f ? Mathf.Sin(k / 0.16f * Mathf.PI) * 0.06f : 0f;
+                    float k2 = Mathf.Clamp01((k - 0.16f) / 0.84f);
+                    float p = Mathf.Pow(k2, 2.6f);
+                    Vector3 side = new Vector3(-pullN.y, pullN.x, 0f) * ((j % 2 == 0) ? 1f : -1f);
+                    pos = Vector3.Lerp(born[j], home, p) - pullN * back + side * Mathf.Sin(p * Mathf.PI) * 0.08f;
+                    if (k < 0.16f) pos += (Vector3)(Random.insideUnitCircle * 0.008f);   // 引かれ始めの小さな震え
+                    rot = rot0[j] * (1f - UiFx.OutCubic(Mathf.Clamp01(k * 1.25f)));
+                    // 引いている光の線（磁力の線）：内の輪の真ん中から、薄くちらつく
+                    if (Time.frameCount % 3 == j % 3)
+                        SkillFx.Beam(c, pos, SkillFx.A(Color.Lerp(color, Color.white, 0.4f), Random.Range(0.15f, 0.4f)), 0.07f, 0.02f);
                 }
                 else
                 {
                     if (!stuck[j])
                     {
-                        stuck[j] = true; shake[j] = 0.2f;
-                        if (inner != null) inner.Ratchet(36f);
+                        stuck[j] = true; shake[j] = 0.16f;
+                        if (inner != null) inner.Ratchet(360f / Mathf.Max(1, n));
                         SkillFx.Burst(home, 0.1f, 0.55f, SkillFx.A(Color.white, 0.85f), 0.14f);
-                        SkillParticles.Burst(home, SkillFx.A(HawkTint, 0.9f), 5, 1.2f, 0.25f, 0.05f);
-                        CameraShake.Shake(0.015f, 0.06f);
+                        SkillParticles.Burst(home, SkillFx.A(color, 0.9f), 5, 1.2f, 0.25f, 0.05f);
+                        CameraShake.Shake(0.012f, 0.05f);
                     }
+                    // くっついた瞬間：引かれた勢いで少し行き過ぎて、ばねのように戻る
                     shake[j] = Mathf.Max(0f, shake[j] - Time.deltaTime);
-                    float sk = shake[j] / 0.2f;
-                    pos = home + (Vector3)(Random.insideUnitCircle * 0.05f * sk);
-                    rot = Random.Range(-10f, 10f) * sk;
+                    float sk = shake[j] / 0.16f;
+                    pos = home + pullN * 0.05f * Mathf.Sin((1f - sk) * Mathf.PI * 2f) * sk;
+                    rot = 0f;
                 }
                 h.PlacePart(i, Snap(pos), rot, a);
             }
@@ -306,11 +309,11 @@ public class DiveStrikeSkill : AutoSkillBase
         }
         if (!h.Alive || summoned != h) yield break;
 
-        // ⑦ 組み上がった：ぶるっと震えて、羽を大きく広げて光る。外の輪から閉じる
+        // ⑤ 組み上がった：ぶるっと震えて、羽を大きく広げて光る。2 つの輪の回りが速まっていく
         h.ResetParts();
         StartCoroutine(Glint(h));
-        if (outer != null) { outer.Flash(); outer.Close(0.55f); }
-        if (inner != null) inner.Flash();
+        if (outer != null) { outer.Flash(); outer.SpinTo(170f, 160f); }
+        if (inner != null) { inner.Flash(); inner.SpinTo(300f, 260f); }
         SkillFx.Burst(c, 0.5f, 2.0f, SkillFx.A(HawkTint, 0.9f), 0.3f);
         SkillFx.Burst(c, 1.0f, 1.6f, SkillFx.A(Color.white, 0.5f), 0.25f, SkillFx.Glow);
         for (float t = 0f; t < done && h.Alive && summoned == h; t += Time.deltaTime)
@@ -318,12 +321,11 @@ public class DiveStrikeSkill : AutoSkillBase
             float k = t / done;
             h.Position = c + (Vector3)(Random.insideUnitCircle * 0.04f * (1f - k));
             h.Scale = BuildScale;
-            h.Flap(Mathf.LerpUnclamped(-30f, 48f, UiFx.OutBack(k)));
+            h.Flap(Mathf.LerpUnclamped(-30f, 40f, UiFx.OutBack(k)));
             yield return null;
         }
 
-        // ⑧ 浮上：羽ばたきで一度沈んでから、3 乗で加速・減速してまっすぐ自機の上空へ
-        bool innerClosed = false;
+        // ⑥ 浮上：羽ばたきで一度沈んでから、3 乗で加速・減速してまっすぐ自機の上空へ
         for (float t = 0f; t < rise && h.Alive && summoned == h; t += Time.deltaTime)
         {
             float k = t / rise;
@@ -333,15 +335,13 @@ public class DiveStrikeSkill : AutoSkillBase
             h.Position = Vector3.Lerp(c, Home() + HoverOffset, e) + dip;
             h.Scale = Mathf.Lerp(BuildScale, HoverScale, e);
             h.Tilt(Mathf.Atan2(up.y, up.x) * Mathf.Rad2Deg - 90f);
-            h.Flap(Mathf.Sin(t * 24f) * 46f);
-            if (!innerClosed && k > 0.35f && inner != null) { innerClosed = true; inner.Close(0.4f); }
+            h.Beat(t * 17f, 46f);
             if (Random.value < 0.18f) FallingFeather.Spawn(h.Position, SkillFx.A(HawkTint, 0.7f), new Vector2(Random.Range(-0.4f, 0.4f), -0.4f), 0.5f);
             yield return null;
         }
-        if (!innerClosed && inner != null) inner.Close(0.3f);
 
-        // ⑨ 上空で獲物を探す
-        float search = Mathf.Max(0.15f, D - lead - outerT - innerT - total - done - rise);
+        // ⑦ 上空で獲物を探す
+        float search = Mathf.Max(0.15f, D - lead - total - done - rise);
         Component target = PickTarget(null);
         lockTarget = target;
         if (target != null) StartCoroutine(LockOn(target, search * 0.9f));
@@ -350,7 +350,7 @@ public class DiveStrikeSkill : AutoSkillBase
         {
             h.Position = Home() + HoverOffset + new Vector3(0f, 0.05f * Mathf.Sin(t * 9f), 0f);
             h.Scale = HoverScale;
-            h.Flap(Mathf.Sin(t * 12f) * 34f);
+            h.Beat(t * 11f, 34f);
             float goal = 0f;
             if (target != null && !Dead(target)) { Vector3 d = SkillEffects.PosOf(target) - h.Position; goal = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f; }
             h.Tilt(Mathf.LerpAngle(tilt0, goal, UiFx.OutCubic(Mathf.Clamp01(t / (search * 0.6f)))));
@@ -358,12 +358,18 @@ public class DiveStrikeSkill : AutoSkillBase
         }
     }
 
+    // 魔法陣を閉じる（取りやめ・相手がいない時）
+    void CloseCircles(float seconds)
+    {
+        if (innerFx != null) { innerFx.Close(seconds); innerFx = null; }
+        if (outerFx != null) { outerFx.Close(seconds); outerFx = null; }
+    }
+
     static Vector3 Snap(Vector3 p) => new Vector3(Mathf.Round(p.x * 32f) / 32f, Mathf.Round(p.y * 32f) / 32f, 0f);
 
     protected override void OnChargeCancelled()
     {
-        if (outerFx != null) { outerFx.Close(0.25f); outerFx = null; }
-        if (innerFx != null) { innerFx.Close(0.25f); innerFx = null; }
+        CloseCircles(0.25f);
         // すくんで取りやめた：鷹は羽にほどけ、輪は消える
         if (summoned != null && summoned.Alive)
         {
@@ -403,6 +409,7 @@ public class DiveStrikeSkill : AutoSkillBase
 
     void Dismiss(LightHawk h)
     {
+        if (!IsEnemyCast) CloseCircles(0.4f);
         if (h == null || !h.Alive) return;
         FallingFeather.Scatter(h.Position, HawkTint, 6, 1.4f, 0.7f);
         h.Destroy();
@@ -439,6 +446,12 @@ public class DiveStrikeSkill : AutoSkillBase
                 hawk.Flap(Mathf.Lerp(20f, 48f, k));   // 羽を大きく開いてためる
                 yield return null;
             }
+            // 突進と同時に内の輪が弾ける
+            if (innerFx != null)
+            {
+                SkillParticles.Burst(innerFx.transform.position, SkillFx.A(color, 0.95f), 14, 2.6f, 0.35f, 0.06f);
+                innerFx.Burst(); innerFx = null;
+            }
             yield return Swoop(hawk, target, shadow, 0.14f, HoverScale * 1.06f, 0.42f, 3f);
         }
         else
@@ -454,7 +467,7 @@ public class DiveStrikeSkill : AutoSkillBase
             hawk.Position = Vector3.Lerp(from, apex, UiFx.OutCubic(k));
             hawk.Scale = Mathf.Lerp(0.45f, 0.95f, k);
             hawk.Tilt(0f);
-            hawk.Flap(Mathf.Sin(t * 30f) * 42f);
+            hawk.Beat(t * 30f, 42f);
             if (Random.value < 0.25f) FallingFeather.Spawn(hawk.Position, SkillFx.A(HawkTint, 0.8f), new Vector2(Random.Range(-0.6f, 0.6f), -0.3f), 0.6f);
             PlaceShadow(shadow, tp, 0.35f + 0.2f * k, 0.12f + 0.1f * k);
             yield return null;
@@ -500,7 +513,7 @@ public class DiveStrikeSkill : AutoSkillBase
             hawk.Scale = Mathf.Lerp(0.4f, 0.48f, Mathf.Clamp01(k * 3f));   // 2026-12-10 突進の後は小さく（0.6〜0.8 → 0.4〜0.48）
             Vector3 vel = new Vector3(-Mathf.Sin(ang), Mathf.Cos(ang) * 0.64f, 0f);
             hawk.Tilt(Mathf.Atan2(vel.y, vel.x) * Mathf.Rad2Deg - 90f);
-            hawk.Flap(Mathf.Sin(t * 26f) * 40f);
+            hawk.Beat(t * 26f, 40f);
             yield return null;
         }
         if (next != null && !Dead(next) && hawk.Alive)
@@ -523,7 +536,7 @@ public class DiveStrikeSkill : AutoSkillBase
             hawk.Position = Vector3.Lerp(from, apex, k);
             hawk.Scale = Mathf.Lerp(0.48f, 0.55f, k);
             hawk.Tilt(Mathf.LerpAngle(hawk.root.eulerAngles.z, 0f, k));
-            hawk.Flap(Mathf.Sin(t * 30f) * 40f);
+            hawk.Beat(t * 30f, 40f);
             if (!Dead(target)) PlaceShadow(shadow, SkillEffects.PosOf(target), 0.45f, 0.2f);
             yield return null;
         }
@@ -548,7 +561,7 @@ public class DiveStrikeSkill : AutoSkillBase
             hawk.Position = at + new Vector3(0f, 0.5f * UiFx.OutCubic(k), 0f);
             hawk.Scale = Mathf.Lerp(0.4f, 0.46f, k);
             hawk.Tilt(Mathf.LerpAngle(hawk.root.eulerAngles.z, 0f, k));
-            hawk.Flap(Mathf.Sin(t * 26f) * 40f);
+            hawk.Beat(t * 26f, 40f);
             yield return null;
         }
         yield return Unravel(hawk);
@@ -672,12 +685,36 @@ public class DiveStrikeSkill : AutoSkillBase
     IEnumerator Unravel(LightHawk hawk)
     {
         if (hawk == null || !hawk.Alive) yield break;
+        // ★ 2026-12-10 自分の鷹：部品がばらばらにほどけて消え、外の輪も一緒に縮んで消える
+        if (!IsEnemyCast && hawk.PartCount > 1)
+        {
+            const float Dur = 0.5f;
+            if (outerFx != null) { outerFx.Close(Dur); outerFx = null; }
+            int n = hawk.PartCount;
+            Vector3[] dir = new Vector3[n]; float[] spin = new float[n];
+            for (int i = 0; i < n; i++) { dir[i] = (Vector3)Random.insideUnitCircle.normalized * Random.Range(0.3f, 0.6f); spin[i] = Random.Range(-200f, 200f); }
+            for (float t = 0f; t < Dur && hawk.Alive; t += Time.deltaTime)
+            {
+                float k = t / Dur;
+                hawk.Flap(10f);
+                for (int i = 0; i < n; i++)
+                {
+                    Vector3 home = hawk.PartHome(i);
+                    float e = UiFx.OutCubic(k);
+                    hawk.PlacePart(i, home + dir[i] * e + new Vector3(0f, -0.15f * k * k, 0f), spin[i] * e, (1f - k) * (Random.value < 0.15f ? 0.4f : 1f));
+                }
+                if (Random.value < 0.4f) SkillParticles.Burst(hawk.Position, SkillFx.A(HawkTint, 0.8f), 2, 1.0f, 0.3f, 0.05f);
+                yield return null;
+            }
+            hawk.Destroy();
+            yield break;
+        }
         for (float t = 0f; t < 0.2f && hawk.Alive; t += Time.deltaTime)
         {
             float k = t / 0.2f;
             hawk.SetAlpha(1f - k);
             hawk.SetTint(Color.Lerp(HawkTint, Color.white, k));
-            hawk.Flap(Mathf.Sin(t * 26f) * 40f);
+            hawk.Beat(t * 26f, 40f);
             if (Random.value < 0.6f) FallingFeather.Spawn(hawk.Position + new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(-0.1f, 0.2f), 0f),
                 SkillFx.A(HawkTint, 0.95f), new Vector2(Random.Range(-0.8f, 0.8f), Random.Range(0f, 0.6f)), 1.0f);
             yield return null;
