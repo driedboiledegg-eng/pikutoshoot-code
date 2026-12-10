@@ -214,26 +214,39 @@ public class DiveStrikeSkill : AutoSkillBase
         summoned = h;
         for (float t = 0f; t < open && h.Alive && summoned == h; t += Time.deltaTime) { h.Position = Home() + SummonOffset; yield return null; }
 
-        // ③ 形になる（羽を小さく震わせながら）
+        // ③ 組み立てる（2026-12-10 開発者「パーツがバラバラにできるから、組み立てられる感じに」）：
+        //   周りから部品が回りながら飛んできて、体 → 尾 → 羽 → 頭 の順にはまる。はまるたびに小さく光る。最後に全体が光って羽を一度広げる
+        h.SetAlpha(1f);
         for (float t = 0f; t < form && h.Alive && summoned == h; t += Time.deltaTime)
         {
-            float a = Mathf.Clamp01(t / form / 0.8f);
+            float k = Mathf.Clamp01(t / (form * 0.85f));
             h.Position = Home() + SummonOffset;
-            h.SetAlpha(a);
-            h.Scale = Mathf.Lerp(0.26f, 0.34f, a);
+            h.Scale = 0.44f;
             h.Tilt(0f);
-            h.Flap(Mathf.Sin(t * 20f) * 22f * a);
+            h.Flap(0f);
+            foreach (Vector3 at in h.Assemble(k))
+            {
+                SkillFx.Burst(at, 0.1f, 0.55f, SkillFx.A(Color.white, 0.9f), 0.14f);
+                SkillParticles.Burst(at, SkillFx.A(HawkTint, 0.9f), 4, 1.4f, 0.25f, 0.05f);
+            }
             yield return null;
         }
-        if (h.Alive && summoned == h) SkillFx.Burst(h.Position, 0.3f, 1.2f, SkillFx.A(HawkTint, 0.8f), 0.25f);
+        if (h.Alive && summoned == h)
+        {
+            h.Assembled();
+            SkillFx.Burst(h.Position, 0.4f, 1.6f, SkillFx.A(HawkTint, 0.85f), 0.25f);
+            SkillFx.Burst(h.Position, 0.8f, 1.3f, SkillFx.A(Color.white, 0.5f), 0.2f, SkillFx.Glow);
+        }
 
-        // ④ 真上へまっすぐ浮上（羽を大きくばたつかせる）
+        // ④ 真上へまっすぐ浮上（羽を大きくばたつかせる）。2026-12-10 速さに曲線：羽ばたきで一度沈んでから、ぐんと加速し、上で減速して止まる
         for (float t = 0f; t < rise && h.Alive && summoned == h; t += Time.deltaTime)
         {
-            float k = t / rise, e = UiFx.InOut(k);
+            float k = t / rise;
+            float e = k < 0.5f ? 4f * k * k * k : 1f - Mathf.Pow(-2f * k + 2f, 3f) / 2f;   // 3 乗の加速・減速
+            float dip = -0.12f * Mathf.Sin(Mathf.Clamp01(k / 0.25f) * Mathf.PI);           // 飛び立つ前に少し沈む
             h.SetAlpha(1f);
-            h.Position = Vector3.Lerp(Home() + SummonOffset, Home() + HoverOffset, e);
-            h.Scale = Mathf.Lerp(0.34f, 0.5f, e);   // 高いほど大きく
+            h.Position = Vector3.Lerp(Home() + SummonOffset, Home() + HoverOffset, e) + new Vector3(0f, dip, 0f);
+            h.Scale = Mathf.Lerp(0.44f, 0.62f, e);   // 高いほど大きく（2026-12-10 召喚中は少し大きく）
             h.Tilt(0f);
             h.Flap(Mathf.Sin(t * 24f) * 46f);
             if (Random.value < 0.18f) FallingFeather.Spawn(h.Position, SkillFx.A(HawkTint, 0.7f), new Vector2(Random.Range(-0.4f, 0.4f), -0.4f), 0.5f);
@@ -248,7 +261,7 @@ public class DiveStrikeSkill : AutoSkillBase
         for (float t = 0f; t < search + 0.5f && h.Alive && summoned == h; t += Time.deltaTime)
         {
             h.Position = Home() + HoverOffset + new Vector3(0f, 0.05f * Mathf.Sin(t * 9f), 0f);
-            h.Scale = 0.5f;
+            h.Scale = 0.62f;
             h.Flap(Mathf.Sin(t * 12f) * 34f);
             if (target != null && !Dead(target))
             {
@@ -318,11 +331,25 @@ public class DiveStrikeSkill : AutoSkillBase
         // 足元の影（狙う所）：上がる間から薄く出て、降りるほど濃く大きく
         SpriteRenderer shadow = SkillFx.Make("DiveShadow", hawkSprite != null ? hawkSprite : SkillFx.Glow, tp, 0.5f, new Color(0f, 0f, 0f, 0f), "Shadow", 4);
 
-        // ★ 2026-12-10 自分の鷹は、ためで浮上して獲物を探し終えている：羽をしまって、すぐ一直線に突進（0.1 秒）
+        // ★ 2026-12-10 自分の鷹は、ためで浮上して獲物を探し終えている：
+        //   助走（相手と逆へ少し下がり、羽を大きく開いてためる）→ 羽をしまって、加速しながら一直線に突進
         if (!enemySide)
         {
+            Vector3 start = hawk.Position;
+            Vector3 aim = SkillEffects.PosOf(target) - start;
+            Vector3 back = start - (aim.sqrMagnitude > 0.0001f ? aim.normalized : Vector3.up) * 0.42f;
             StartCoroutine(Glint(hawk));
-            yield return Swoop(hawk, target, shadow, 0.1f, 0.5f, 0.45f);
+            for (float t = 0f; t < 0.16f && hawk.Alive; t += Time.deltaTime)
+            {
+                float k = t / 0.16f;
+                if (!Dead(target)) aim = SkillEffects.PosOf(target) - hawk.Position;
+                hawk.Position = Vector3.Lerp(start, back, 1f - (1f - k) * (1f - k));   // 下がる（だんだんゆっくり）
+                hawk.Scale = Mathf.Lerp(0.62f, 0.66f, k);
+                hawk.Tilt(Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg - 90f);
+                hawk.Flap(Mathf.Lerp(20f, 48f, k));   // 羽を大きく開いてためる
+                yield return null;
+            }
+            yield return Swoop(hawk, target, shadow, 0.14f, 0.66f, 0.4f, 3f);
         }
         else
         {
@@ -352,7 +379,7 @@ public class DiveStrikeSkill : AutoSkillBase
             yield return null;
         }
         // ③ 一直線に突っ込む（0.15 秒）：羽をたたみ、残像と風の筋
-        yield return Swoop(hawk, target, shadow, 0.15f, 0.95f, 0.6f);
+        yield return Swoop(hawk, target, shadow, 0.15f, 0.95f, 0.45f);
         }
         if (shadow != null) Destroy(shadow.gameObject);
         tp = !Dead(target) ? SkillEffects.PosOf(target) : hawk.Position;
@@ -380,7 +407,7 @@ public class DiveStrikeSkill : AutoSkillBase
             float ang = -Mathf.PI * 0.5f + k * Mathf.PI * 2f;
             Vector3 orbit = center + new Vector3(Mathf.Cos(ang) * 0.5f, Mathf.Sin(ang) * 0.32f, 0f);
             hawk.Position = Vector3.Lerp(at, orbit, Mathf.Clamp01(k * 4f));
-            hawk.Scale = Mathf.Lerp(0.6f, 0.8f, Mathf.Clamp01(k * 3f));
+            hawk.Scale = Mathf.Lerp(0.4f, 0.48f, Mathf.Clamp01(k * 3f));   // 2026-12-10 突進の後は小さく（0.6〜0.8 → 0.4〜0.48）
             Vector3 vel = new Vector3(-Mathf.Sin(ang), Mathf.Cos(ang) * 0.64f, 0f);
             hawk.Tilt(Mathf.Atan2(vel.y, vel.x) * Mathf.Rad2Deg - 90f);
             hawk.Flap(Mathf.Sin(t * 26f) * 40f);
@@ -404,14 +431,14 @@ public class DiveStrikeSkill : AutoSkillBase
         {
             float k = t / 0.12f;
             hawk.Position = Vector3.Lerp(from, apex, k);
-            hawk.Scale = Mathf.Lerp(0.8f, 0.9f, k);
+            hawk.Scale = Mathf.Lerp(0.48f, 0.55f, k);
             hawk.Tilt(Mathf.LerpAngle(hawk.root.eulerAngles.z, 0f, k));
             hawk.Flap(Mathf.Sin(t * 30f) * 40f);
             if (!Dead(target)) PlaceShadow(shadow, SkillEffects.PosOf(target), 0.45f, 0.2f);
             yield return null;
         }
         StartCoroutine(Glint(hawk));
-        yield return Swoop(hawk, target, shadow, 0.14f, 0.9f, 0.6f);
+        yield return Swoop(hawk, target, shadow, 0.14f, 0.55f, 0.4f, 3f);
         if (shadow != null) Destroy(shadow.gameObject);
         if (!Dead(target))
         {
@@ -429,7 +456,7 @@ public class DiveStrikeSkill : AutoSkillBase
         {
             float k = t / 0.18f;
             hawk.Position = at + new Vector3(0f, 0.5f * UiFx.OutCubic(k), 0f);
-            hawk.Scale = Mathf.Lerp(0.6f, 0.75f, k);
+            hawk.Scale = Mathf.Lerp(0.4f, 0.46f, k);
             hawk.Tilt(Mathf.LerpAngle(hawk.root.eulerAngles.z, 0f, k));
             hawk.Flap(Mathf.Sin(t * 26f) * 40f);
             yield return null;
@@ -438,7 +465,8 @@ public class DiveStrikeSkill : AutoSkillBase
     }
 
     // 突っ込む：たたんだ羽・頭を相手へ・小さくなる（降りる）・残像と風の筋
-    IEnumerator Swoop(LightHawk hawk, Component target, SpriteRenderer shadow, float dur, float scaleFrom, float scaleTo)
+    //   accel：速さの曲線（2＝今まで、3＝ゆっくり出て一気に加速）
+    IEnumerator Swoop(LightHawk hawk, Component target, SpriteRenderer shadow, float dur, float scaleFrom, float scaleTo, float accel = 2f)
     {
         Vector3 from = hawk.Position;
         Vector3 tp = SkillEffects.PosOf(target);
@@ -447,7 +475,7 @@ public class DiveStrikeSkill : AutoSkillBase
             float k = t / dur;
             if (!Dead(target)) tp = SkillEffects.PosOf(target);
             Vector3 goal = tp + new Vector3(0f, 0.15f, 0f);
-            Vector3 p = Vector3.Lerp(from, goal, k * k);
+            Vector3 p = Vector3.Lerp(from, goal, Mathf.Pow(k, accel));
             Vector3 d = goal - from;
             hawk.Position = p;
             hawk.Scale = Mathf.Lerp(scaleFrom, scaleTo, k);

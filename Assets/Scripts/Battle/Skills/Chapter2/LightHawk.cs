@@ -15,6 +15,7 @@ public class LightHawk
     readonly List<SpriteRenderer> all = new List<SpriteRenderer>();
     readonly List<SpriteRenderer> glowBack = new List<SpriteRenderer>();
     Color tint, glowColor;
+    float[] partAlpha;   // 部品ごとの見え方（組み立ての間。ふだんは 1）
     float alpha = 1f, flap, flicker = 1f, nextMote;
 
     // 魂の体：明暗を「光の色の濃い所 → ほぼ白」の濃淡に置き換え、外側 1 ドットを光の色で光らせる（光の色ごとに 1 つ作って使い回す）
@@ -81,6 +82,8 @@ public class LightHawk
             head = Add("Head", parts.head, new Vector2(0f, 7f), layer, order + 6);
         }
         else whole = Add("Whole", wholeSprite != null ? wholeSprite : SkillFx.Glow, Vector2.zero, layer, order + 2);
+        partAlpha = new float[all.Count];
+        for (int i = 0; i < partAlpha.Length; i++) partAlpha[i] = 1f;
         spiritMat = SpiritMatFor(glow);
         foreach (SpriteRenderer sr in all.ToArray())
         {
@@ -135,6 +138,49 @@ public class LightHawk
         }
     }
 
+    // ★ 2026-12-10 組み立て（召喚）：ばらばらの部品が周りから飛んできて、体 → 尾 → 右の羽 → 左の羽 → 頭 の順にはまる
+    //   k：0〜1。毎フレーム Flap などで形を決めた後に呼ぶ（位置・向きに「まだ飛んでいる分」を足す）。今はまった部品の場所を返す
+    Vector3[] scatter;
+    float[] scatterSpin;
+    bool[] snapped;
+    static readonly float[,] AssemblyOrder = { { 0.18f, 0.55f }, { 0f, 0.38f }, { 0.34f, 0.72f }, { 0.4f, 0.78f }, { 0.64f, 1f } };   // 尾・体・右の羽・左の羽・頭
+    public List<Vector3> Assemble(float k)
+    {
+        List<Vector3> snaps = new List<Vector3>();
+        if (root == null) return snaps;
+        if (scatter == null)
+        {
+            scatter = new Vector3[all.Count]; scatterSpin = new float[all.Count]; snapped = new bool[all.Count];
+            for (int i = 0; i < all.Count; i++)
+            {
+                float a = Random.Range(0f, Mathf.PI * 2f);
+                scatter[i] = new Vector3(Mathf.Cos(a), Mathf.Sin(a) * 0.7f, 0f) * Random.Range(52f, 72f) / PPU;
+                scatterSpin[i] = Random.Range(120f, 260f) * (Random.value < 0.5f ? -1f : 1f);
+            }
+        }
+        bool parts = all.Count == AssemblyOrder.GetLength(0);
+        for (int i = 0; i < all.Count; i++)
+        {
+            float from = parts ? AssemblyOrder[i, 0] : 0f, to = parts ? AssemblyOrder[i, 1] : 1f;
+            float pk = Mathf.Clamp01((k - from) / Mathf.Max(0.01f, to - from));
+            float e = 1f - Mathf.Pow(1f - pk, 3f);   // 速く来て、はまる直前にゆるむ
+            Transform tr = all[i].transform;
+            tr.localPosition += scatter[i] * (1f - e);
+            tr.localRotation = Quaternion.Euler(0f, 0f, scatterSpin[i] * (1f - e)) * tr.localRotation;
+            partAlpha[i] = pk <= 0f ? 0f : Mathf.Lerp(0.25f, 1f, Mathf.Sqrt(pk));
+            if (pk >= 1f && !snapped[i]) { snapped[i] = true; snaps.Add(tr.position); }
+        }
+        Apply();
+        return snaps;
+    }
+    // 組み立てを終える（部品はみな元の場所・見え方）
+    public void Assembled()
+    {
+        if (partAlpha != null) for (int i = 0; i < partAlpha.Length; i++) partAlpha[i] = 1f;
+        scatter = null;
+        Apply();
+    }
+
     public bool Alive => root != null;
 
     // 羽の角度（度。+ で上へ振り上げる、- で後ろへたたむ）
@@ -165,9 +211,12 @@ public class LightHawk
             float lift = -Mathf.Sin(r) * 1.5f;
             body.transform.localPosition = new Vector3(0f, Mathf.Round(lift) / PPU, 0f);
             head.transform.localPosition = new Vector3(0f, (7f + Mathf.Round(lift)) / PPU, 0f);
+            tail.transform.localPosition = new Vector3(0f, 13f / PPU, 0f);
+            body.transform.localRotation = head.transform.localRotation = tail.transform.localRotation = Quaternion.identity;
         }
         else if (whole != null)
             whole.transform.localScale = new Vector3(1f, Mathf.Lerp(0.7f, 1.05f, (deg + 60f) / 100f), 1f);
+        if (whole != null) { whole.transform.localPosition = Vector3.zero; whole.transform.localRotation = Quaternion.identity; }
     }
 
     // 頭を向ける（度。0 で頭が上）
@@ -184,18 +233,22 @@ public class LightHawk
         float bodyA = tint.a * alpha * 0.8f * flicker;
         bool edge = bodyA >= 0.52f;
         if (mpb == null) mpb = new MaterialPropertyBlock();
-        foreach (SpriteRenderer sr in all)
+        for (int i = 0; i < all.Count; i++)
         {
+            SpriteRenderer sr = all[i];
             if (sr == null) continue;
-            sr.color = SkillFx.A(spiritMat != null ? Color.white : tint, bodyA);
+            float pa = partAlpha != null && i < partAlpha.Length ? partAlpha[i] : 1f;
+            sr.color = SkillFx.A(spiritMat != null ? Color.white : tint, bodyA * pa);
+            bool edgeHere = edge && bodyA * pa >= 0.52f;
+            if (i < glowBack.Count && glowBack[i] != null) glowBack[i].color = SkillFx.A(Color.white, 0.22f * alpha * flicker * pa);
             if (spiritMat != null)
             {
                 sr.GetPropertyBlock(mpb);
-                mpb.SetFloat("_OutlineGlow", edge ? 1.2f : 0f);
+                mpb.SetFloat("_OutlineGlow", edgeHere ? 1.2f : 0f);
                 sr.SetPropertyBlock(mpb);
             }
         }
-        foreach (SpriteRenderer sr in glowBack) if (sr != null) sr.color = SkillFx.A(Color.white, 0.22f * alpha * flicker);
+
         if (halo != null) { Color h = halo.color; h.a = Mathf.Min(h.a, 0.45f * alpha); halo.color = h; }
     }
 
