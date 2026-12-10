@@ -3,7 +3,7 @@
 # 生成プロンプトを、別の端末から開けるページにまとめる（2026-12-08）
 #   開発者は絵を 1 枚ずつ手で生成して確かめるので、プロンプト（<作風> を置き換えた全文）・置き場所・見本の絵を
 #   1 枚のページに並べ、コピーのボタンを付ける。Claude が Artifact として公開する（URL はメモリ）。
-#   使い方：python3 Tools/build_prompt_page.py docs/CHAPTER1_ART_FIX.md docs/WEAPON_MOTION_PROMPTS.md
+#   使い方：python3 Tools/build_prompt_page.py（引数なしで 2章・1章の直しと武器の動きの文書）
 #   出力：ArtSource/work/prompt_library.html
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 import html, importlib.util, json, os, sys
@@ -12,11 +12,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("ga", os.path.join(ROOT, "Tools", "generate_art.py"))
 ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
 
-TITLES = {"CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵"}
+TITLES = {"CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し"}
 
 
 def main():
-    docs = sys.argv[1:] or ["docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
+    docs = sys.argv[1:] or ["docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
     groups = []
     for d in docs:
         jobs = ga.parse(os.path.join(ROOT, d))

@@ -155,6 +155,9 @@ public static class EnemySkillEffect
         Object.Destroy(obj);
     }
 
+    // ★ 2026-12-09 名前の文字は出さず、光だけ（名前は SkillAnnounce のカード・帯で出す）
+    public static void Burst(Vector3 position, Color color) => ShowSkillActivateEffect(position, color);
+
     // 光のパーティクルエフェクトをコードで生成する
     static void ShowSkillActivateEffect(
         Vector3 position, Color color)

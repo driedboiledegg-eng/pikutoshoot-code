@@ -535,34 +535,62 @@ public abstract class SkillBase : MonoBehaviour
             NotifyActivation();
             PlayCastBurst();
             if (IsEnemyCast && CasterAlive) SkillCastFx.ReleaseOnly(CastLook(), CasterPosition);   // ★ ためない敵のスキルも、放つ瞬間ははじける
+            PlayEnemyRelease();
             InvokeActivate();
             BeginCooldown();
         }
         return true;
     }
 
-    // ★ 発動を知らせる：プレイヤーはバナー、敵は頭の上にスキル名と光
+    // ★ 発動を知らせる（2026-12-09 段階式の知らせ SkillAnnounce に替えた。前は頭の上にスキル名の文字）
+    //   軽：持ち主から紋章が飛び出して端のカードへ／中：＋画面を横切る帯／重：ボスが初めて使う時、暗くしてボスだけ明るく
     protected virtual void NotifyActivation()
     {
         if (IsEnemyCast)
         {
             Sound.Play(Sound.EnemySkill);
-            EnemySkillEffect.Play(null, CasterPosition, skillName,
-                EnemySkillEffect.ColorFor(skillData));
+            Color ec = SkillColor;
+            Announce(ec);
+            EnemySkillEffect.Burst(CasterPosition, ec);
             return;
         }
         NotifyPlayerUse();
     }
 
-    // ★ プレイヤーが使った時（2026-10-23）：頭の上にスキル名が浮かび、そのスキルを持つ敵の魂が結晶から飛び出して頭の上に現れ、同じ構えで真似る（SkillMimicGhost）
-    //   2026-11-14 スキルの名前は出してよい（出さないのは「！」「？」「♪」などの記号・言葉の演出）。魂はためと同じ長さだけ出て、放った後に結晶へ戻る
+    // ★ プレイヤーが使った時（2026-10-23）：そのスキルを持つ敵の魂が結晶の頭の上に現れ、同じ構えで真似る（SkillMimicGhost）
+    //   2026-12-09 名前の文字は、端のカードと帯（SkillAnnounce）で出す
     protected void NotifyPlayerUse()
     {
         Color c = SkillColor;
         if (c.a < 0.5f) c.a = 1f;
-        EnemySkillEffect.Play(null, CasterPosition, skillName, c);
+        Announce(c);
         float d = prepareDuration > 0f ? prepareDuration : ChargeTime;
-        SkillMimicGhost.Play(skillData, CasterTransform, EnemyPose, d, IsAuto, c);
+        if (ShowMimicGhost) SkillMimicGhost.Play(skillData, CasterTransform, EnemyPose, d, IsAuto, c);
+    }
+
+    // ★ 2026-12-09 頭上の魂を出すか（持ち主の姿をスキル自身が呼び出すもの＝急降下の光の鷹などは、姿がかぶるので出さない）
+    protected virtual bool ShowMimicGhost => true;
+
+    // 段階：敵は脅威で（ボス＝初めてだけ重・中ボス＝中・ほか＝軽）、自分は自動・常時＝軽、押すスキル＝中（時間が少しゆっくり）
+    protected virtual SkillAnnounce.Tier AnnounceTier
+    {
+        get
+        {
+            if (IsEnemyCast) return SkillAnnounce.ForEnemy(caster is EnemySkillCaster ec ? ec.Enemy : null, skillName);
+            return IsAuto || IsPassive ? SkillAnnounce.Tier.Light : SkillAnnounce.Tier.Medium;
+        }
+    }
+    void Announce(Color c)
+    {
+        c.a = 1f;
+        SkillAnnounce.Tier tier = AnnounceTier;
+        SkillAnnounce.Play(new SkillAnnounce.Info
+        {
+            tier = tier, enemy = IsEnemyCast, slow = !IsEnemyCast && tier == SkillAnnounce.Tier.Medium,
+            icon = skillData != null ? skillData.iconSprite : null, name = skillName, color = c,
+            caster = CasterAlive ? CasterTransform : null,
+            boss = caster is EnemySkillCaster bc ? bc.Enemy : null,
+        });
     }
 
     // ★ 準備時間→発動→余韻時間→クールタイム開始、の流れを行うコルーチン
@@ -655,6 +683,7 @@ public abstract class SkillBase : MonoBehaviour
         // スキル発動！
         if (!notified) NotifyActivation();
         if (charge != null) charge.Release(); else PlayCastBurst();
+        PlayEnemyRelease();
         InvokeActivate();
 
         if (postActivateDuration > 0f)
@@ -674,6 +703,7 @@ public abstract class SkillBase : MonoBehaviour
         Transform target = NearestOpponent();
         EnemyPartsVisual parts = enemy.GetComponent<EnemyPartsVisual>();
         EnemyPartsVisual.SkillPose p = poseOverride ?? EnemyPose;
+        if (p == EnemyPartsVisual.SkillPose.None) p = EnemyPartsVisual.SkillPose.Brace;   // ★ 2026-12-09 構えの型：決まったポーズの無いスキルは、縮んで反る
         if (parts != null && p != EnemyPartsVisual.SkillPose.None)
         {
             parts.PlaySkillPose(p, duration + 0.3f, target != null ? target.position : enemy.transform.position + Vector3.down);
@@ -689,6 +719,16 @@ public abstract class SkillBase : MonoBehaviour
                 unfold: Mathf.Min(0.45f, duration * 0.6f), shrinkFrom: 2.2f);   // ★ 2026-11-14 大きく現れて縮む
         SkillParticles.Gather(pos + Vector3.up * 0.3f, c, 1.4f, duration, enemy.transform);
         SkillFx.Burst(pos + Vector3.up * 0.3f, 1.6f, 0.4f, SkillFx.A(c, 0.6f), duration, SkillFx.Glow);
+    }
+
+    // ★ 2026-12-09 敵のスキルの型「構え → 振り → 戻り」の振りと戻り：放つ瞬間に相手へ乗り出して伸び、揺れて戻る（EnemyPartsVisual.PlayRelease）
+    protected void PlayEnemyRelease()
+    {
+        if (!IsEnemyCast || !(caster is EnemySkillCaster ec) || ec.Enemy == null) return;
+        EnemyPartsVisual parts = ec.Enemy.GetComponent<EnemyPartsVisual>();
+        if (parts == null) return;
+        Transform target = NearestOpponent();
+        parts.PlayRelease(target != null ? target.position : ec.Enemy.transform.position + Vector3.down);
     }
 
     // ★ 使った瞬間：使い手からはじける光（プレイヤーは足元に魔法陣もぱっと出す）

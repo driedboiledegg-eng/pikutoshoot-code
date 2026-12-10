@@ -133,6 +133,7 @@ public class EnemyPartsVisual : MonoBehaviour
         Hop,     // 跳ねる（野うさぎ）
         Puff,    // ふくらんで、ぼんと戻る（狐）
         Attack,  // ★ 2026-10-25：武器を持たない敵の攻撃。のけぞってためてから、相手へ乗り出して前脚でひっかく・頭でかみつく（人は手を伸ばす）
+        Brace,     // ★ 2026-12-09 構えの型：決まったポーズの無いスキルの構え。相手と反対へ縮んで反り、放つ直前に小刻みに震える
     }
 
     // 攻撃のポーズの進み（0〜1）と、ためている（のけぞる）間か
@@ -156,6 +157,37 @@ public class EnemyPartsVisual : MonoBehaviour
     // duration：モーションの長さ（秒）。target：指さす先など（ワールド座標）
     // ★ 2026-11-14 予告が延ばされた：構えを続ける
     public void ExtendPose(float seconds) { if (pose != SkillPose.None) poseDuration += Mathf.Max(0f, seconds); }
+
+    // ★ 2026-12-09 敵のスキルの型「構え → 振り → 戻り」の振りと戻り（SkillBase.PlayEnemyRelease が放つ瞬間に呼ぶ）
+    //   0.08 秒で相手へ 3 ドット乗り出して縦に伸び、そのあと 0.37 秒ばねのように揺れて戻る。ポーズの上に足す
+    float releaseStart = -1f;
+    Vector2 releaseDir = Vector2.down;
+    public void PlayRelease(Vector3 target)
+    {
+        Vector2 to = target - transform.position;
+        releaseDir = to.sqrMagnitude > 0.0001f ? to.normalized : Vector2.down;
+        releaseStart = Time.time;
+    }
+    void ApplyRelease(float rt)
+    {
+        float px = 1f / PixelsPerUnit;
+        Vector2 off; Vector3 sc;
+        if (rt < 0.08f)
+        {
+            float k = rt / 0.08f;
+            off = releaseDir * 3f * k;
+            sc = new Vector3(1f - 0.08f * k, 1f + 0.12f * k, 1f);
+        }
+        else
+        {
+            float s = rt - 0.08f;
+            float wob = Mathf.Cos(s * 28f) * Mathf.Exp(-s * 9f);
+            off = releaseDir * 3f * Mathf.Max(0f, wob);
+            sc = new Vector3(1f - 0.06f * wob, 1f + 0.08f * wob, 1f);
+        }
+        partsRoot.localPosition += new Vector3(Mathf.Round(off.x), Mathf.Round(off.y), 0f) * px;
+        partsRoot.localScale = Vector3.Scale(partsRoot.localScale, sc);
+    }
 
     public void PlaySkillPose(SkillPose p, float duration, Vector3 target)
     {
@@ -228,6 +260,16 @@ public class EnemyPartsVisual : MonoBehaviour
                 float puff = k < 0.75f ? k / 0.75f : 1f - (k - 0.75f) / 0.25f;  // ふくらんで、最後にぼんと戻る
                 scale = Vector3.one * (1f + 0.2f * puff);
                 break;
+            case SkillPose.Brace:
+            {
+                Vector2 toT = poseTarget - transform.position;
+                Vector2 dir = toT.sqrMagnitude > 0.0001f ? toT.normalized : Vector2.down;
+                float lean = 2f * w;
+                offset = new Vector3(Mathf.Round(-dir.x * lean), Mathf.Round(-dir.y * lean) - Mathf.Round(1f * w), 0f) * px;
+                scale = new Vector3(1f + 0.06f * w, 1f - 0.08f * w, 1f);
+                if (t / poseDuration > 0.62f) offset.x += Mathf.Round(Mathf.Sin(t * 60f)) * px;   // 放つ直前に震える
+                break;
+            }
             case SkillPose.Attack:
             {
                 // ためる間は相手と反対へのけぞって縮み、振る瞬間に相手へ大きく乗り出して伸びる
@@ -439,6 +481,12 @@ public class EnemyPartsVisual : MonoBehaviour
             partsRoot.localPosition = Vector3.zero;
             partsRoot.localScale = Vector3.one;
             if (head != null) head.renderer.transform.localRotation = Quaternion.identity;
+        }
+        // ★ 2026-12-09 放つ瞬間の振りと戻り（ポーズの上に足す）
+        if (!actActive && releaseStart >= 0f)
+        {
+            float rt = Time.time - releaseStart;
+            if (rt < 0.45f) ApplyRelease(rt); else releaseStart = -1f;
         }
         // ★ 2026-11-14 プレイヤーが羽隠れで見えない間：きょろきょろ首を振る（§4-9。文字の「？」はやめた）
         if (poseW <= 0f && head != null && SkillStatus.PlayerHidden && visual != null)

@@ -21,6 +21,7 @@ public static class Chapter2SkillsMenu
     const string MagicCircle = "Assets/Effects/Common/Textures/MagicCircle.png";
     const string WolfPet = "Assets/Prefab/SkillPrefab/WolfPet.prefab";
     const string HawkSprite = "Assets/assets/enemies/hawk/hawk_00.png";
+    const string HawkPart = "Assets/assets/enemies/hawk/parts/";   // ★ 2026-12-09 急降下の光の鷹（羽ばたく）
     const string ArrowHunting = "Assets/assets/weapons/v2/ch1_hunting_arrow_v3_arrow.png";           // ★ 2026-11-14 矢雨の矢
     const string ArrowLight = "Assets/assets/weapons/v2/ch2_leaf_bow_bullet_light_arrow.png";         // ★ 2026-11-14 光矢の雨の矢
 
@@ -33,6 +34,8 @@ public static class Chapter2SkillsMenu
     {
         public SkillType type;
         public string file, name, description, icon;   // icon：アイコンのファイル名（無ければ file と同じ）
+        public string flavor;      // ★ 2026-12-09 説明の頭の一言（1章と同じ。説明の 1 行目に入る）
+        public string[] levels;    // ★ 2026-12-09 Lv1〜5 で増える物の短い文（無ければ Lv3・5 に「特殊効果」）
         public System.Type component;
         public System.Action<SkillBase> setup;
         public int rarity, cost;
@@ -180,13 +183,21 @@ public static class Chapter2SkillsMenu
             rarity = 3, cost = 14, cooldown = new float[] { 14, 14, 14, 13, 13 }, mp = new[] { 35, 32, 32, 29, 29 },
             baseDamage = new float[] { 24, 26.5f, 26.5f, 29, 29 }, attackRef = new float[] { 0.85f, 0.92f, 0.92f, 1.0f, 1.0f },
             enemies = new[] { "エルフの魔術師" }, enemyCooldown = 8, firstUse = 5 },
-        // ★ 2026-11-14 作り直し（§2 型B）：武器の届かない遠くの敵（距離を取る敵→一番遠い敵）を狙う。1 撃＝狼の HP の 7〜9 割。コスト 6・MP 15〜11
+        // ★ 2026-11-14 作り直し（§2 型B）：武器の届かない遠くの敵（距離を取る敵→一番遠い敵）を狙う。コスト 6・MP 15〜11
+        // ★ 2026-12-09 威力を 3 割下げ（23＋攻撃×0.85〜）、爪のひるみを Lv1 から（0.25 秒・Lv5 0.5 秒。DiveStrikeSkill の表）。鷹匠にも持たせる（鷹の呼び声の代わり）
+        //   光の鷹は部品（体・頭・尾・左右の羽）を組んで羽ばたかせる（LightHawk）
         new Def { type = SkillType.Dive, file = "Dive", name = "急降下", component = typeof(DiveStrikeSkill),
-            description = "自動：武器の届かない遠くの敵がいると、空から金色の光の鷹が降って狩る（距離を取る弓・杖を先に）。Lv3 でもう 1 体、Lv5 で爪のひるみ",
-            setup = s => { DiveStrikeSkill d = (DiveStrikeSkill)s; d.hawkSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite); d.range = 6f; d.color = Gold; },
+            flavor = "光の羽から生まれる金色の鷹。遠くの射手ほどよく狙う。",
+            description = "自動：武器の届かない遠くの敵がいると、空から金色の光の鷹が降って狩り、爪でひるませる（距離を取る弓・杖を先に）。Lv3 で旋回してもう 1 体",
+            levels = new[] { "", "威力アップ・MP 13", "旋回してもう 1 体（半分）", "威力アップ・MP 11・CT 9", "ひるみ 0.5 秒・2 体目 7 割・CT 7" },
+            setup = s => { DiveStrikeSkill d = (DiveStrikeSkill)s; d.hawkSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HawkSprite); d.range = 6f; d.color = Gold;
+                           d.hawkParts = new HawkParts {
+                               body = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "body.png"), head = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "head.png"),
+                               tail = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "tail.png"),
+                               wingL = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "wing_l.png"), wingR = AssetDatabase.LoadAssetAtPath<Sprite>(HawkPart + "wing_r.png") }; },
             rarity = 1, cost = 6, cooldown = new float[] { 10, 10, 10, 9, 7 }, mp = new[] { 15, 13, 13, 11, 11 },
-            baseDamage = new float[] { 33, 38, 38, 43, 43 }, attackRef = new float[] { 1.2f, 1.4f, 1.4f, 1.55f, 1.55f },
-            enemies = new[] { "鷹" }, enemyCooldown = 7, firstUse = 2, steal = 0.2f },
+            baseDamage = new float[] { 23, 26.5f, 26.5f, 30, 30 }, attackRef = new float[] { 0.85f, 1.0f, 1.0f, 1.1f, 1.1f },
+            enemies = new[] { "鷹", "エルフの鷹匠" }, enemyCooldown = 7, firstUse = 2, steal = 0.2f },
         // ★ 2026-11-14 作り直し（§5 型A「敷く矢の原」）：ドラッグで向き。扇 70°（Lv5 100°）・2.2 先、1 波 5 本 × 3〜4 波。1 本＝狼の HP の 2〜2.6 割。波・矢の原・遅さ・ひるみは VolleySkill の表
         new Def { type = SkillType.ArrowRain, file = "ArrowRain", name = "矢雨", component = typeof(VolleySkill),
             description = "ドラッグで向きを決め、光の弓から扇に矢を波で射る。刺さった矢が「矢の原」になって残り、中の敵は遅く、初めて入った敵はひるむ（後から入った敵にも）",
@@ -204,7 +215,7 @@ public static class Chapter2SkillsMenu
                            h.hawkEnemy = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/鷹.prefab"); h.maxSummoned = 3; },
             rarity = 1, cost = 8, cooldown = Same(0), mp = Mp(0),
             baseDamage = new float[] { 4.7f, 5.6f, 5.6f, 6.6f, 6.6f }, attackRef = new float[] { 0.18f, 0.22f, 0.22f, 0.25f, 0.25f },
-            enemies = new[] { "エルフの鷹匠" }, enemyCooldown = 12, firstUse = 2 },
+            enemies = new string[0], enemyCooldown = 12, firstUse = 2 },   // ★ 2026-12-09 鷹匠は急降下に替えた（スキルの数の方針で 2 章から外す。データは残す）
         new Def { type = SkillType.SplitImage, file = "SplitImage", name = "分身", component = typeof(SplitImageSkill),
             description = "装備の先頭から数本の武器に金色の幻影が現れ、元の 4 割の強さで逆回りに回って戦う。Lv5 は消える時に幻影が敵へ突っ込む（王子が使うと、剣の分身を呼ぶ）",
             setup = s => { SplitImageSkill si = (SplitImageSkill)s;   // ★ 2026-10-29 王子は戦いの途中（HPが75%を切ったら）で、剣の分身を呼ぶ
@@ -294,7 +305,7 @@ public static class Chapter2SkillsMenu
         bool isNew = data == null;
         if (isNew) data = ScriptableObject.CreateInstance<SkillData>();
         data.skillName = d.name;
-        data.description = d.description;
+        data.description = string.IsNullOrEmpty(d.flavor) ? d.description : d.flavor + "\n" + d.description;
         data.skillType = d.type;
         data.rarity = d.rarity;
         data.skillCost = d.cost;
@@ -316,7 +327,7 @@ public static class Chapter2SkillsMenu
                 hpReferenceRate = d.hpRef != null ? d.hpRef[i] : 0f,
                 rangeMultiplier = d.range != null ? d.range[i] : 1f,
                 durationMultiplier = d.duration != null ? d.duration[i] : 1f,
-                levelDescription = i == 2 ? "特殊効果1が付く" : i == 4 ? "特殊効果2が付く" : "",
+                levelDescription = d.levels != null && i < d.levels.Length ? d.levels[i] : i == 2 ? "特殊効果1が付く" : i == 4 ? "特殊効果2が付く" : "",
             };
         data.effectValue = data.levelData[0].baseDamage + data.levelData[0].baseHeal;
         if (isNew) AssetDatabase.CreateAsset(data, path);
