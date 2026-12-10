@@ -20,7 +20,7 @@ public class BubbleGuardSkill : AutoSkillBase
     protected override bool StunCancelsWindup => true;
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
-    protected override float PlayerChargeTime => 0.55f;   // 2026-12-10 0.3 → 0.55（×1.3 ≒ 0.7 秒。小さな泡が 6 つはまる間）
+    protected override float PlayerChargeTime => 0.85f;   // 2026-12-10 0.3 → 0.85（×1.3 ≒ 1.1 秒。前半で魔法陣が組み上がり、後半で小さな泡が 6 つ付く）
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Puff;
     protected override float DefaultEnemyWindup => 0.6f;
     protected override MagicCircleTextures.Style? CastCircle => null;   // 2026-12-10 回る魔法陣はやめ、回らない水の輪（守り系）
@@ -136,14 +136,18 @@ public class BubbleGuardSkill : AutoSkillBase
         ClearBeads(false);
         Vector3 Feet() => CasterPosition + Vector3.down * 0.15f;
         const float R = 0.75f;
-        chargeRing = SkillFx.Make("BubbleRing", SkillFx.Ring, Feet(), 1.7f, SkillFx.A(Color.white, 1f), "Shadow", 4);
-        // 発動前の魔法陣：水の輪の内側に、一瞬で出て、模様がカチッとはまる（回らない）
-        guardCircle = GuardCircleFx.Spawn(Feet(), R * 2f * 0.95f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Rune, d * 0.8f);
+        // ★ 2026-12-10 順番（開発者「泡の生成と魔法陣の開始が同時だと見にくい。最初に魔法陣、完成したら泡に」）：
+        //   前半 45%：魔法陣だけ（一瞬で出て、模様がカチッとはまる）→ 完成したら水の輪が出て、後半で小さな泡が湧いて付く
+        float circleT = d * 0.45f;
+        guardCircle = GuardCircleFx.Spawn(Feet(), R * 2f * 0.95f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Rune, circleT * 0.9f);
         guardCircle.Follow(CasterTransform, Vector3.down * 0.15f);
+        for (float t = 0f; t < circleT && guardCircle != null; t += Time.deltaTime) yield return null;
+        d -= circleT;
+        chargeRing = SkillFx.Make("BubbleRing", SkillFx.Ring, Feet(), 1.7f, SkillFx.A(Color.white, 1f), "Shadow", 4);
         int n = PlayerBeads;
         float[] angs = ScatterAngles(n);
         float[] when = new float[n];
-        for (int i = 0; i < n; i++) when[i] = 0.08f + (d * 0.8f - 0.08f) * i / (n - 1) + Random.Range(-0.03f, 0.03f);
+        for (int i = 0; i < n; i++) when[i] = 0.06f + (d * 0.85f - 0.06f) * i / (n - 1) + Random.Range(-0.02f, 0.02f);
         int made = 0;
         for (float t = 0f; t < d && chargeRing != null; t += Time.deltaTime)
         {
