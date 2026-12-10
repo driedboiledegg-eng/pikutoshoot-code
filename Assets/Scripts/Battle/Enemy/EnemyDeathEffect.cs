@@ -440,6 +440,7 @@ public class EnemyDeathEffect : MonoBehaviour
             case EnemyPartsVisual.Role.Hand:
             case EnemyPartsVisual.Role.Hang:
             case EnemyPartsVisual.Role.Wing:
+            case EnemyPartsVisual.Role.WingTip:
             case EnemyPartsVisual.Role.Ear:
             case EnemyPartsVisual.Role.Tail: return 0;
             case EnemyPartsVisual.Role.Arm:

@@ -1,7 +1,7 @@
 {
   "name": "hawk",
   "raw": "enemy_parts/hawk_sheet.png",
-  "_note": "2章の鷹（2026-10-28。1章の動物と同じ見下ろしの見え方）。parts はシートの左からの順",
+  "_note": "2章の鷹（2026-10-28）。★ 2026-12-10 から敵の鷹は Tools/build_spirit_hawk.py が新しいシート（hawk_v2_sheet.png・関節のある羽）から作る。このレシピで作り直すと前の正面の鷹に戻るので使わない",
   "height": 30,
   "part_scale": 0.9,
   "merge": 8,

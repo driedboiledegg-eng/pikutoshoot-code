@@ -37,6 +37,7 @@ public static class EnemyPartsMenu
         public int order;
         public float x, y;
         public bool glow;
+        public float jx, jy;   // ★ 2026-12-10 関節のある羽の回る所（部品の足元から）
     }
 
     // 素材（Assets/assets/enemies/<名前>）→ その見た目にする敵。もとからある敵の絵のフォルダと重なる物は <名前>_parts
@@ -140,11 +141,15 @@ public static class EnemyPartsMenu
             parts.Add(new EnemyPartsVisual.Part
             {
                 name = lp.name, sprite = sprite, offset = new Vector2(lp.x, lp.y), order = lp.order,
-                role = ParseRole(lp.role), light = lp.glow,
+                role = ParseRole(lp.role), light = lp.glow, joint = new Vector2(lp.jx, lp.jy),
             });
         }
         return parts;
     }
+
+    // ★ 2026-12-10 鷹（関節のある羽。Tools/build_spirit_hawk.py が作る）
+    [MenuItem("Tools/敵/部品の見た目を取り込む（鷹）")]
+    public static void Hawk() => Apply("hawk", "鷹");
 
     [MenuItem("Tools/敵/部品の見た目を取り込む（見回り兵）")]
     static void PatrolGuard() => Apply("militia", "見回り兵_槍", "見回り兵_弓");
@@ -300,6 +305,7 @@ public static class EnemyPartsMenu
                 order = lp.order,
                 role = ParseRole(lp.role),
                 light = lp.glow,
+                joint = new Vector2(lp.jx, lp.jy),
             });
         }
 
@@ -374,6 +380,7 @@ public static class EnemyPartsMenu
         "leg_f" => EnemyPartsVisual.Role.LegFront,
         "leg_h" => EnemyPartsVisual.Role.LegHind,
         "wing" => EnemyPartsVisual.Role.Wing,
+        "wing_tip" => EnemyPartsVisual.Role.WingTip,
         "ear" => EnemyPartsVisual.Role.Ear,
         _ => EnemyPartsVisual.Role.Body,
     };

@@ -6,6 +6,9 @@
 シートの部品（切り出す四角は、シートのピクセル。シートを描き直したら直す）：
   見本（羽を広げた姿・羽をたたんだ姿）、頭、体、尾、足×2、右の内の羽、関節の重なり×2、右の外の羽、左の外の羽、ほか
 出力：Assets/assets/enemies/hawk/spirit/<部品>.png（PPU 32・ドット）と rig.json（関節の位置。ドット）
+  ★ 2026-12-10 敵の鷹（脅威 B）の部品も作る：Assets/assets/enemies/hawk/（hawk_00.png・parts/・layout.json）。
+    敵の大きさに合わせて粗いドット（ENEMY_CELL）。羽は内（wing）と外（wing_tip）。jx・jy＝回る所（部品の足元から。肩・手首）。
+    Unity の「Tools/敵/部品の見た目を取り込む（鷹）」で鷹の Prefab に入れる
 
 使い方：python3 Tools/build_spirit_hawk.py
 """
@@ -26,6 +29,8 @@ SHEET = ROOT / "ArtSource/raw/enemy_parts/hawk_v2_sheet.png"
 OUT = ROOT / "Assets/assets/enemies/hawk/spirit"
 CELL = 6.0      # シートの何ピクセルを 1 ドットにするか（羽を広げた姿の幅 837 → 約 140 ドット。9 では羽の筋と輪郭がつぶれた）
 COLORS = 24
+ENEMY_CELL = 12.0   # 敵の鷹：羽を広げて約 72 ドット（前の鷹は 66。10 では画面の幅の半分ほどになり大きすぎた）
+PAD = 1             # 輪郭（シェーダー）を描くための透明な余白
 
 BOXES = {
     "folded": (1097, 19, 1275, 371),     # 羽をたたんだ姿（突進）
@@ -47,12 +52,75 @@ CENTERS = {
 }
 
 
-def snap(img, name, tmp):
+def snap(img, name, tmp, cell=CELL):
     src = tmp / f"{name}.png"
     img.save(src)
-    subprocess.run([sys.executable, str(TOOLS / "pixel_snap.py"), str(src), "-o", str(tmp / "small"), "--cell", f"{CELL:.3f}", "--colors", str(COLORS)],
+    out = tmp / f"small_{cell:g}"
+    subprocess.run([sys.executable, str(TOOLS / "pixel_snap.py"), str(src), "-o", str(out), "--cell", f"{cell:.3f}", "--colors", str(COLORS)],
                    check=True, stdout=subprocess.DEVNULL)
-    return fill_holes(trim(Image.open(tmp / "small" / src.name).convert("RGBA")))
+    return fill_holes(trim(Image.open(out / src.name).convert("RGBA")))
+
+
+def pad(img, p=PAD):
+    out = Image.new("RGBA", (img.width + 2 * p, img.height + 2 * p), (0, 0, 0, 0))
+    out.paste(img, (p, p))
+    return out
+
+
+def build_enemy(alpha, tmp):
+    """敵の鷹：部品・組み上げた姿・layout.json（build_enemy_parts.py と同じ形。羽は wing と wing_tip、回る所 jx・jy）"""
+    out = ROOT / "Assets/assets/enemies/hawk"
+    (out / "parts").mkdir(parents=True, exist_ok=True)
+    c = ENEMY_CELL
+    img = {}
+    for name in ("head", "body", "tail", "wing_in_r", "wing_out_r"):
+        img[name] = pad(snap(trim(alpha.crop(BOXES[name])), "e_" + name, tmp, c))
+    img["wing_in_l"] = img["wing_in_r"].transpose(Image.FLIP_LEFT_RIGHT)
+    img["wing_out_l"] = img["wing_out_r"].transpose(Image.FLIP_LEFT_RIGHT)
+    # 部品の真ん中（ドット。体の真ん中から。右・上が +）
+    cen = {"body": (0, 0), "head": CENTERS["head"], "tail": CENTERS["tail"],
+           "wing_in_r": CENTERS["wing_in_r"], "wing_out_r": CENTERS["wing_out_r"]}
+    cen["wing_in_l"] = (-cen["wing_in_r"][0], cen["wing_in_r"][1])
+    cen["wing_out_l"] = (-cen["wing_out_r"][0], cen["wing_out_r"][1])
+    cen = {k: (v[0] / c, v[1] / c) for k, v in cen.items()}
+    joints = {"wing_in_r": (SHOULDER[0] / c, SHOULDER[1] / c), "wing_out_r": (WRIST[0] / c, WRIST[1] / c)}
+    joints["wing_in_l"] = (-joints["wing_in_r"][0], joints["wing_in_r"][1])
+    joints["wing_out_l"] = (-joints["wing_out_r"][0], joints["wing_out_r"][1])
+    roles = {"tail": ("tail", 1), "wing_in_r": ("wing", 2), "wing_in_l": ("wing", 2), "wing_out_r": ("wing_tip", 3), "wing_out_l": ("wing_tip", 3),
+             "body": ("body", 5), "head": ("head", 6)}
+    # 組み上げた絵の大きさ（体の真ん中から見た上下左右のはし）
+    boxes = {}
+    for k, im in img.items():
+        cx, cy = cen[k]
+        boxes[k] = (round(cx - im.width / 2), round(cy - im.height / 2))   # 左・下（ドット）
+    min_x = min(b[0] for b in boxes.values()); max_x = max(b[0] + img[k].width for k, b in boxes.items())
+    min_y = min(b[1] for b in boxes.values()); max_y = max(b[1] + img[k].height for k, b in boxes.items())
+    half = max(-min_x, max_x)
+    width, height = half * 2, max_y - min_y
+    assembled = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    layout = {"name": "hawk", "width": width, "height": height, "parts": []}
+    for k in sorted(img, key=lambda n: roles[n][1]):
+        im = img[k]; left, bottom = boxes[k]
+        x_img, y_img = left + half, height - (bottom - min_y) - im.height   # 組み上げた絵の左上から
+        assembled.alpha_composite(im, (x_img, y_img))
+        im.save(out / "parts" / f"{k}.png")
+        foot_x, foot_y = left + im.width / 2, bottom - min_y            # 部品の足元（下端中央）。組み上げた絵の足元（下端中央）から
+        part = {"name": k, "role": roles[k][0], "order": roles[k][1], "glow": False, "x": foot_x, "y": foot_y}
+        if k in joints:
+            part["jx"] = round(joints[k][0] - foot_x, 2)
+            part["jy"] = round(joints[k][1] - min_y - foot_y, 2)
+        layout["parts"].append(part)
+    hx, hy = cen["head"]
+    layout["eye"] = [(hx + half) / width, (hy - min_y) / height]
+    assembled.save(out / "hawk_00.png")
+    (out / "layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 前の部品（正面の鷹）は使わないので消す
+    for old in ("wing_l", "wing_r"):
+        for ext in (".png", ".png.meta"):
+            f = out / "parts" / (old + ext)
+            if f.exists():
+                f.unlink()
+    print("敵の鷹：", width, "x", height, [(p["name"], p["x"], p["y"], p.get("jx"), p.get("jy")) for p in layout["parts"]])
 
 
 def main():
@@ -64,6 +132,7 @@ def main():
         small = {}
         for name, box in BOXES.items():
             small[name] = snap(trim(alpha.crop(box)), name, tmp)
+        build_enemy(alpha, tmp)
         small["wing_in_l"] = small["wing_in_r"].transpose(Image.FLIP_LEFT_RIGHT)
         small["wing_out_l"] = small["wing_out_r"].transpose(Image.FLIP_LEFT_RIGHT)
         for name, img in small.items():

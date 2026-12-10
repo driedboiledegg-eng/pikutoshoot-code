@@ -20,7 +20,8 @@ using UnityEngine.Rendering;
 [DefaultExecutionOrder(100)]   // EnemyVisualController（目の位置）の後で動かす
 public class EnemyPartsVisual : MonoBehaviour
 {
-    public enum Role { Body, Head, Shoulder, Hand, Skirt, Hang, Arm, Tail, LegFront, LegHind, Wing, Ear }
+    // ★ 2026-12-10 WingTip：羽の外（手。手首から先）。Wing（内・腕）の手首に付いて動く（関節のある鳥：鷹）
+    public enum Role { Body, Head, Shoulder, Hand, Skirt, Hang, Arm, Tail, LegFront, LegHind, Wing, Ear, WingTip }
 
     [System.Serializable]
     public class Part
@@ -34,6 +35,8 @@ public class EnemyPartsVisual : MonoBehaviour
         public Role role;
         [Tooltip("（腰に下げた小物）まわりに灯りをともす")]
         public bool light;
+        [Tooltip("（関節のある羽）回る所。部品の足元からのドット。内の羽＝肩、外の羽＝手首。0 なら関節なし")]
+        public Vector2 joint;
     }
 
     [Tooltip("体の絵（組み上げた姿）。部品を動かしている間は隠す")]
@@ -360,6 +363,7 @@ public class EnemyPartsVisual : MonoBehaviour
             if (p.role == Role.Head && head == null) head = l;
             if (p.role == Role.LegFront || p.role == Role.LegHind) isAnimal = true;
             if (p.role == Role.Wing) isBird = true;
+            if (p.role == Role.WingTip) { isBird = true; jointedBird = true; }
             if (p.role == Role.Ear) isHopper = true;
             if (p.role == Role.Hang && p.light && hangLight.a > 0f) CreateGlow(sr);
         }
@@ -789,6 +793,10 @@ public class EnemyPartsVisual : MonoBehaviour
 
     bool isBird, isHopper;
     float hopPhase;
+    // ★ 2026-12-10 関節のある鳥（鷹）：内の羽を肩で、外の羽を手首で動かす。今のフレームの内の羽の形を、外の羽が使う（右 0・左 1）
+    bool jointedBird;
+    readonly Vector3[] innerPos = new Vector3[2], innerScale = new Vector3[2], innerRest = new Vector3[2];
+    readonly Quaternion[] innerRot = { Quaternion.identity, Quaternion.identity };
 
     // 鳥：宙でふわふわ浮き、翼を付け根（絵の上端）から開いて閉じる。翼を打ち下ろす時に体が少し浮く
     void BirdPose(Live l, Vector3 goal, float t)
@@ -801,6 +809,12 @@ public class EnemyPartsVisual : MonoBehaviour
             : Mathf.Sin(t * flapRate * Mathf.PI * 2f);
         float hover = Mathf.Round(Mathf.Sin(t * 1.5f + seed) * 2f - flap) * px;
         bool left = l.part.offset.x < 0f;
+        if (jointedBird && (l.part.role == Role.Wing || l.part.role == Role.WingTip))
+        {
+            float phase = pose == SkillPose.Spread ? PoseTime * flapRate * 2.5f * Mathf.PI * 2f : t * flapRate * Mathf.PI * 2f;
+            JointedWing(l, goal + new Vector3(0f, hover, 0f), phase, left);
+            return;
+        }
         switch (l.part.role)
         {
             case Role.Wing when l.renderer.sprite.bounds.size.x > l.renderer.sprite.bounds.size.y * 1.1f:
@@ -838,6 +852,42 @@ public class EnemyPartsVisual : MonoBehaviour
             default:
                 tr.localPosition = goal + new Vector3(0f, hover, 0f);
                 break;
+        }
+    }
+
+    // ★ 2026-12-10 関節のある羽（LightHawk.Beat と同じ動き）：打ち下ろしで羽をいっぱいに伸ばし（外の羽は少し遅れる）、
+    //   打ち上げで手首を曲げて外の羽を後ろへ折る。見下ろしなので、羽の上下は幅の縮み（cos）で見せる
+    const float JointAmp = 38f;
+    void JointedWing(Live l, Vector3 goal, float phase, bool left)
+    {
+        Transform tr = l.renderer.transform;
+        int side = left ? 1 : 0;
+        float m = left ? -1f : 1f;
+        float sweep = -Mathf.Sin(phase) * JointAmp * 0.12f;
+        Vector3 joint = (Vector3)(l.part.joint / PixelsPerUnit);
+        if (l.part.role == Role.Wing)
+        {
+            float sx = Mathf.Max(0.35f, Mathf.Cos(Mathf.Sin(phase) * JointAmp * Mathf.Deg2Rad));
+            Quaternion rot = Quaternion.Euler(0f, 0f, sweep * m);
+            Vector3 scale = new Vector3(sx, 1f, 1f);
+            Vector3 pivot = goal + joint;   // 肩
+            tr.localRotation = rot;
+            tr.localScale = scale;
+            tr.localPosition = pivot + rot * Vector3.Scale(-joint, scale);
+            innerPos[side] = tr.localPosition; innerRot[side] = rot; innerScale[side] = scale; innerRest[side] = goal;
+        }
+        else
+        {
+            float sx = Mathf.Max(0.25f, Mathf.Cos(Mathf.Sin(phase - 0.55f) * JointAmp * 1.35f * Mathf.Deg2Rad));
+            float fold = -Mathf.Pow(Mathf.Max(0f, Mathf.Cos(phase)), 1.4f) * JointAmp * 0.95f;
+            // 手首：外の羽の回る所を、内の羽の今の形に乗せる
+            Vector3 wristRest = goal + joint - innerRest[side];
+            Vector3 wrist = innerPos[side] + innerRot[side] * Vector3.Scale(wristRest, innerScale[side]);
+            Quaternion rot = Quaternion.Euler(0f, 0f, (sweep + fold) * m);
+            Vector3 scale = new Vector3(sx, 1f, 1f);
+            tr.localRotation = rot;
+            tr.localScale = scale;
+            tr.localPosition = wrist + rot * Vector3.Scale(-joint, scale);
         }
     }
 
