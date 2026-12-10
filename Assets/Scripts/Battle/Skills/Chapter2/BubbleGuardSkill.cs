@@ -74,6 +74,7 @@ public class BubbleGuardSkill : AutoSkillBase
     }
     readonly List<Bead> beads = new List<Bead>();
     SpriteRenderer chargeRing;
+    GuardCircleFx guardCircle;   // ★ 2026-12-10 発動前の魔法陣（守り系：一瞬で出て模様がカチッとはまる・回らない・発動で縁が立つ）
     Coroutine gathering;
 
     Bead MakeBead(Vector3 p, float ang)
@@ -114,6 +115,7 @@ public class BubbleGuardSkill : AutoSkillBase
         foreach (Bead b in beads.ToArray()) { if (pop) PopBead(b); else { if (b.ring != null) Destroy(b.ring.gameObject); if (b.core != null) Destroy(b.core.gameObject); } }
         beads.Clear();
         if (chargeRing != null) { Destroy(chargeRing.gameObject); chargeRing = null; }
+        if (guardCircle != null) { guardCircle.Close(0.15f); guardCircle = null; }
     }
     // 足元の輪の上（地面なので横長）
     static Vector3 RingAt(Vector3 c, float angDeg, float r) { float a = angDeg * Mathf.Deg2Rad; return c + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.5f, 0f); }
@@ -135,6 +137,9 @@ public class BubbleGuardSkill : AutoSkillBase
         Vector3 Feet() => CasterPosition + Vector3.down * 0.15f;
         const float R = 0.75f;
         chargeRing = SkillFx.Make("BubbleRing", SkillFx.Ring, Feet(), 1.7f, SkillFx.A(Color.white, 1f), "Shadow", 4);
+        // 発動前の魔法陣：水の輪の内側に、一瞬で出て、模様がカチッとはまる（回らない）
+        guardCircle = GuardCircleFx.Spawn(Feet(), R * 2f * 0.95f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Rune, d * 0.8f);
+        guardCircle.Follow(CasterTransform, Vector3.down * 0.15f);
         int n = PlayerBeads;
         float[] angs = ScatterAngles(n);
         float[] when = new float[n];
@@ -257,6 +262,7 @@ public class BubbleGuardSkill : AutoSkillBase
         Vector3[] start = new Vector3[beads.Count];
         for (int i = 0; i < beads.Count; i++) start[i] = beads[i].at;
         Vector3 from = IsEnemyCast ? mouth : feet;
+        if (guardCircle != null) { guardCircle.RaiseWall(0.4f); guardCircle = null; }   // 発動：魔法陣の縁が立ち上がって壁に → 泡になる
         const float Rise = 0.36f;
         for (float t = 0f; t < Rise; t += Time.deltaTime)
         {
