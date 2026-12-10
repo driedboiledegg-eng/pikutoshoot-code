@@ -20,7 +20,7 @@ public class DiveStrikeSkill : AutoSkillBase
     protected override bool StunCancelsWindup => true;
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
-    protected override float PlayerChargeTime => 0.35f;
+    protected override float PlayerChargeTime => 0.7f;   // ★ 2026-12-10 0.35 → 0.7（×1.3 ≒ 0.9 秒。開発者「狙いを定めるのにもっと時間を」）
     protected override EnemyPartsVisual.SkillPose EnemyPose => BirdCaster ? EnemyPartsVisual.SkillPose.Spread : EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => BirdCaster ? 0.5f : 0.65f;
     // 足元の大きな魔法陣は敵（鷹匠）だけ。自分は何度も出る自動のスキルなので、肩の上の小さな文字の輪（召喚）だけにする
@@ -103,7 +103,7 @@ public class DiveStrikeSkill : AutoSkillBase
         {
             lockTarget = PickTarget(null);
             if (lockTarget != null) StartCoroutine(LockOn(lockTarget, duration));
-            StartCoroutine(Summon(CasterPosition + new Vector3(0.45f, 0.7f, 0f), duration, CasterTransform, new Vector3(0.45f, 0.7f, 0f)));
+            StartCoroutine(Summon(CasterPosition + SummonOffset, duration, CasterTransform, SummonOffset));
         }
         else
         {
@@ -115,18 +115,31 @@ public class DiveStrikeSkill : AutoSkillBase
         return c;
     }
 
-    // 回る刻みの輪：大きく出て縮み、カチッと止まる。止まった後も相手に付いていく（放つまで）
+    // ★ 2026-12-10 自分の鷹を呼ぶ所（肩の上 0.45,0.7 → 自機のすぐそば。開発者「召喚位置はプレイヤーにもっと寄せる」）
+    static readonly Vector3 SummonOffset = new Vector3(0.2f, 0.4f, 0f);
+
+    // 回る刻みの輪：大きく出て、相手のまわりを探るように揺れながら縮み（揺れは小さくなっていく）、カチッと止まる。
+    //   止まった後も相手に付いていく（放つまで）。2026-12-10 狙いを定める時間を長く（ためのほとんどを探る間に使う）
     IEnumerator LockOn(Component target, float duration)
     {
         if (lockMark != null) Destroy(lockMark.gameObject);
         SpriteRenderer mark = SkillFx.Make("DiveLock", SkillFx.TargetRing, SkillEffects.PosOf(target), 2.6f, SkillFx.A(color, 0.0f), "Effect", 20);
         lockMark = mark;
-        float shrink = Mathf.Max(0.12f, duration * 0.7f);
+        float shrink = Mathf.Max(0.12f, duration * 0.8f);
         bool clicked = false;
+        float seed = Random.value * 6f;
         for (float t = 0f; mark != null; t += Time.deltaTime)
         {
-            if (!Dead(target)) mark.transform.position = SkillEffects.PosOf(target);
             float k = Mathf.Clamp01(t / shrink);
+            Vector3 seek = Vector3.zero;
+            if (k < 1f)
+            {
+                // 探る：相手のまわりを小さく回りながら寄っていく
+                float r = 0.45f * (1f - UiFx.OutCubic(k));
+                seek = new Vector3(Mathf.Cos(t * 9f + seed), Mathf.Sin(t * 7f + seed) * 0.8f, 0f) * r;
+                mark.transform.rotation = Quaternion.Euler(0f, 0f, t * 140f * (1f - k));
+            }
+            if (!Dead(target)) mark.transform.position = SkillEffects.PosOf(target) + seek;
             SkillFx.SetDiameter(mark, Mathf.Lerp(2.6f, 0.95f, UiFx.OutCubic(k)));
             if (k < 1f) mark.color = SkillFx.A(color, 0.35f + 0.55f * k);
             else
@@ -227,7 +240,7 @@ public class DiveStrikeSkill : AutoSkillBase
         Vector3 tp = SkillEffects.PosOf(target);
         if (hawk == null || !hawk.Alive)
         {
-            hawk = LightHawk.Create(hawkParts, hawkSprite, CasterPosition + new Vector3(0.45f, 0.7f, 0f), 0.45f, HawkTint, color);
+            hawk = LightHawk.Create(hawkParts, hawkSprite, CasterPosition + SummonOffset, 0.45f, HawkTint, color);
         }
         hawk.SetAlpha(1f); hawk.SetTint(HawkTint);
 
