@@ -63,36 +63,48 @@ public class BubbleGuardSkill : AutoSkillBase
     }
 
     // ─── 小さな泡（粒）───
+    //   2026-12-10 開発者「泡っぽく見えない。規則正しすぎる・動かない。なんとか守られている、弾けているのを分かりやすく」
+    //   → 大きさ・場所をばらばらに、表面をゆっくり漂わせ、ぷるぷる揺らす。殴られた方の粒から割れる
     const int PlayerBeads = 6, EnemyBeads = 5;
-    class Bead { public SpriteRenderer ring, core; public Vector3 at; public float punch; }
+    class Bead
+    {
+        public SpriteRenderer ring, core;
+        public Vector3 at;
+        public float punch, size, ang, rf, spd, ph;
+    }
     readonly List<Bead> beads = new List<Bead>();
     SpriteRenderer chargeRing;
     Coroutine gathering;
 
-    Bead MakeBead(Vector3 p)
+    Bead MakeBead(Vector3 p, float ang)
     {
-        Bead b = new Bead { at = p, punch = 1f };
-        b.ring = SkillFx.Make("BubbleBead", SkillFx.Ring, p, 0.27f, SkillFx.A(Color.Lerp(color, Color.white, 0.55f), 0.95f), "Effect", 7);
-        b.core = SkillFx.Make("BubbleBeadCore", SkillFx.Glow, p, 0.2f, SkillFx.A(color, 0.45f), "Effect", 6);
+        Bead b = new Bead { at = p, punch = 1f, ang = ang, size = Random.Range(0.17f, 0.32f), rf = Random.Range(0.36f, 0.47f),
+                            spd = Random.Range(8f, 22f) * (Random.value < 0.5f ? -1f : 1f), ph = Random.value * 6f };
+        b.ring = SkillFx.Make("BubbleBead", SkillFx.Ring, p, b.size, SkillFx.A(Color.Lerp(color, Color.white, 0.55f), 0.95f), "Effect", 7);
+        b.core = SkillFx.Make("BubbleBeadCore", SkillFx.Glow, p, b.size, SkillFx.A(color, 0.4f), "Effect", 6);
         beads.Add(b);
         return b;
     }
-    void PlaceBead(Bead b, Vector3 p, float size, float alpha)
+    void PlaceBead(Bead b, Vector3 p, float alpha)
     {
         b.at = p;
         b.punch = Mathf.MoveTowards(b.punch, 0f, Time.deltaTime * 6f);
-        float d = size * (1f + 0.5f * b.punch);
+        float wob = 1f + 0.08f * Mathf.Sin(Time.time * 7f + b.ph);   // ぷるぷる
+        float d = b.size * wob * (1f + 0.5f * b.punch);
         b.ring.transform.position = p; b.core.transform.position = p;
         SkillFx.SetDiameter(b.ring, d); SkillFx.SetDiameter(b.core, d * 0.9f);
+        // 少しつぶれる（縦横の揺れをずらす）
+        Vector3 ls = b.ring.transform.localScale;
+        b.ring.transform.localScale = new Vector3(ls.x * (1f + 0.07f * Mathf.Sin(Time.time * 5f + b.ph)), ls.y * (1f - 0.07f * Mathf.Sin(Time.time * 5f + b.ph)), 1f);
         b.ring.color = SkillFx.A(Color.Lerp(Color.Lerp(color, Color.white, 0.55f), Color.white, b.punch), 0.95f * alpha);
-        b.core.color = SkillFx.A(color, 0.45f * alpha);
+        b.core.color = SkillFx.A(color, 0.4f * alpha);
     }
-    // 小さな泡が割れる：白く小さく弾けて、しずくが散る
+    // 小さな泡が割れる：白く弾けて、しずくが散る
     void PopBead(Bead b)
     {
         if (b == null) return;
-        SkillFx.Burst(b.at, 0.15f, 0.5f, SkillFx.A(Color.white, 0.9f), 0.16f, null, "Effect", 8);
-        SkillParticles.Burst(b.at, color, 5, 1.4f, 0.3f, 0.06f, -0.6f);
+        SkillFx.Burst(b.at, b.size * 0.6f, b.size * 2.2f, SkillFx.A(Color.white, 0.95f), 0.16f, null, "Effect", 8);
+        SkillParticles.Burst(b.at, color, 6, 1.6f, 0.3f, 0.06f, -0.8f);
         if (b.ring != null) Destroy(b.ring.gameObject);
         if (b.core != null) Destroy(b.core.gameObject);
         beads.Remove(b);
@@ -103,12 +115,14 @@ public class BubbleGuardSkill : AutoSkillBase
         beads.Clear();
         if (chargeRing != null) { Destroy(chargeRing.gameObject); chargeRing = null; }
     }
-    // 足元の輪の上の、i 番目の場所（地面なので横長）
-    static Vector3 RingSlot(Vector3 c, int i, int n, float r) { float a = (90f - i * 360f / n) * Mathf.Deg2Rad; return c + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.5f, 0f); }
-    // 大きな泡の表面の、i 番目の場所
-    static Vector3 SurfaceSlot(Vector3 c, int i, int n, float d) { float a = (90f - (i + 0.5f) * 360f / n) * Mathf.Deg2Rad; return c + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * d * 0.44f; }
+    // 足元の輪の上（地面なので横長）
+    static Vector3 RingAt(Vector3 c, float angDeg, float r) { float a = angDeg * Mathf.Deg2Rad; return c + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.5f, 0f); }
+    // 大きな泡の表面（sx・sy はゆがんだ泡の幅と高さ）
+    static Vector3 OnSurface(Vector3 c, Bead b, float sx, float sy) { float a = b.ang * Mathf.Deg2Rad; return c + new Vector3(Mathf.Cos(a) * sx * b.rf, Mathf.Sin(a) * sy * b.rf, 0f); }
+    // 粒の角度：おおよそ散らばるが、等間隔にはしない
+    static float[] ScatterAngles(int n) { float[] a = new float[n]; float s = Random.value * 360f; for (int i = 0; i < n; i++) a[i] = s + i * 360f / n + Random.Range(-22f, 22f); return a; }
 
-    // ─── ため（プレイヤー）：回らない水の輪が一瞬で出て、小さな泡が 1 つずつはまる ───
+    // ─── ため（プレイヤー）：回らない水の輪が一瞬で出て、小さな泡がぽこぽこ湧いて輪に付く ───
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
     {
         if (IsEnemyCast) return base.BeginChargeFx(duration);
@@ -122,19 +136,21 @@ public class BubbleGuardSkill : AutoSkillBase
         const float R = 0.75f;
         chargeRing = SkillFx.Make("BubbleRing", SkillFx.Ring, Feet(), 1.7f, SkillFx.A(Color.white, 1f), "Shadow", 4);
         int n = PlayerBeads;
-        float fill = d * 0.8f;
+        float[] angs = ScatterAngles(n);
+        float[] when = new float[n];
+        for (int i = 0; i < n; i++) when[i] = 0.08f + (d * 0.8f - 0.08f) * i / (n - 1) + Random.Range(-0.03f, 0.03f);
         int made = 0;
         for (float t = 0f; t < d && chargeRing != null; t += Time.deltaTime)
         {
-            // 輪：一瞬で出て（少し大きく出てすぐ収まる）、そのまま回らない
+            // 輪：一瞬で出て（少し大きく出てすぐ収まる）、そのまま回らない。水面のように縁がゆらぐ
             float k = Mathf.Clamp01(t / 0.07f);
-            SkillFx.SetDiameter(chargeRing, R * 2f * Mathf.Lerp(1.15f, 1f, k));
+            SkillFx.SetDiameter(chargeRing, R * 2f * Mathf.Lerp(1.15f, 1f, k) * (1f + 0.02f * Mathf.Sin(t * 14f)));
             chargeRing.transform.position = Feet();
             chargeRing.color = SkillFx.A(Color.Lerp(Color.white, color, k), 0.85f);
-            // 小さな泡が 1 つずつ「ぷちっ」とはまる
-            while (made < n && t >= 0.08f + (fill - 0.08f) * made / (n - 1))
+            // 小さな泡が湧いて「ぷちっ」と付く（大きさも間もばらばら）
+            while (made < n && t >= when[made])
             {
-                Bead b = MakeBead(RingSlot(Feet(), made, n, R));
+                Bead b = MakeBead(RingAt(Feet(), angs[made], R), angs[made]);
                 SkillParticles.Burst(b.at, color, 3, 0.8f, 0.25f, 0.05f, -0.5f);
                 made++;
                 if (made == n)
@@ -145,7 +161,8 @@ public class BubbleGuardSkill : AutoSkillBase
                     Sound.Play(Sound.ChargeFull, 0.45f);
                 }
             }
-            for (int i = 0; i < beads.Count; i++) PlaceBead(beads[i], RingSlot(Feet(), i, n, R), 0.27f, 1f);
+            for (int i = 0; i < beads.Count; i++)
+                PlaceBead(beads[i], RingAt(Feet(), beads[i].ang, R) + new Vector3(0f, 0.03f * Mathf.Sin(t * 9f + beads[i].ph), 0f), 1f);
             yield return null;
         }
         gathering = null;
@@ -172,6 +189,45 @@ public class BubbleGuardSkill : AutoSkillBase
         StartCoroutine(Bubble(self, maxHP * ratio, radius, dmg, stun));
     }
 
+    // 大きな泡の見た目（膜・中・光の映り込み・虹）
+    class Film { public SpriteRenderer fill, rim, shine, reflect, sheen; }
+    Film MakeFilm(Vector3 pos)
+    {
+        return new Film
+        {
+            fill = SkillFx.Make("Bubble", SkillFx.Glow, pos, 0.1f, SkillFx.A(color, 0f), "Effect", 3),
+            rim = SkillFx.Make("BubbleRim", SkillFx.Ring, pos, 0.1f, SkillFx.A(Color.white, 0f), "Effect", 4),
+            reflect = SkillFx.Make("BubbleReflect", SkillFx.Glow, pos, 0.1f, SkillFx.A(Color.white, 0f), "Effect", 6),
+            shine = SkillFx.Make("BubbleShine", SkillFx.Glow, pos, 0.1f, SkillFx.A(Color.white, 0f), "Effect", 6),
+            sheen = SkillFx.Make("BubbleSheen", SkillFx.Glow, pos, 0.3f, SkillFx.A(Color.white, 0f), "Effect", 5),
+        };
+    }
+    // sx・sy：泡の幅・高さ（ゆがむ）。a：濃さ（守りの残り）。age：虹と映り込みの動き
+    void PlaceFilm(Film f, Vector3 c, float sx, float sy, float a, float age, float tint)
+    {
+        SkillFx.SetDiameter(f.fill, 1f); f.fill.transform.localScale = Vector3.Scale(f.fill.transform.localScale, new Vector3(sx, sy, 1f));
+        SkillFx.SetDiameter(f.rim, 1f); f.rim.transform.localScale = Vector3.Scale(f.rim.transform.localScale, new Vector3(sx * 0.95f, sy * 0.95f, 1f));
+        f.fill.transform.position = c; f.rim.transform.position = c;
+        f.fill.color = SkillFx.A(color, Mathf.Lerp(0.05f, 0.13f, a));   // 中は薄く（自機が見えるように）
+        f.rim.color = SkillFx.A(Color.Lerp(Color.Lerp(color, Color.white, 0.5f), Color.white, tint), Mathf.Lerp(0.3f, 0.8f, a));
+        // 左上の映り込み：小さな光を 2 つ（大と小）。輪にすると二重の輪に見えたのでやめた
+        f.reflect.transform.position = c + new Vector3(-sx * 0.12f, sy * 0.34f, 0f);
+        SkillFx.SetDiameter(f.reflect, Mathf.Min(sx, sy) * 0.1f);
+        f.reflect.color = SkillFx.A(Color.white, 0.7f * Mathf.Lerp(0.5f, 1f, a));
+        f.shine.transform.position = c + new Vector3(-sx * 0.22f, sy * 0.24f, 0f);
+        SkillFx.SetDiameter(f.shine, Mathf.Min(sx, sy) * 0.22f);
+        f.shine.color = SkillFx.A(Color.white, 0.85f * Mathf.Lerp(0.5f, 1f, a));
+        // 表面をすべる虹色の光
+        float sa = age * 2.2f;
+        f.sheen.transform.position = c + new Vector3(Mathf.Cos(sa) * sx * 0.33f, Mathf.Sin(sa) * sy * 0.28f + sy * 0.08f, 0f);
+        SkillFx.SetDiameter(f.sheen, Mathf.Min(sx, sy) * 0.32f);
+        f.sheen.color = SkillFx.A(Color.HSVToRGB(Mathf.Repeat(age * 0.4f, 1f), 0.5f, 1f), 0.55f * Mathf.Lerp(0.4f, 1f, a));
+    }
+    void DestroyFilm(Film f)
+    {
+        foreach (SpriteRenderer sr in new[] { f.fill, f.rim, f.reflect, f.shine, f.sheen }) if (sr != null) Destroy(sr.gameObject);
+    }
+
     IEnumerator Bubble(Component self, float amount, float radius, float dmg, float stun)
     {
         active = true;
@@ -185,76 +241,95 @@ public class BubbleGuardSkill : AutoSkillBase
         Vector3 pos = SkillEffects.PosOf(self) + Vector3.up * 0.3f;
         float size = IsEnemyCast ? 1.3f : 1.5f;
         int n = IsEnemyCast ? EnemyBeads : PlayerBeads;
-        SpriteRenderer bubble = SkillFx.Make("Bubble", SkillFx.Glow, pos, 0.1f, SkillFx.A(color, 0f), "Effect", 3);
-        SpriteRenderer rim = SkillFx.Make("BubbleRim", SkillFx.Ring, pos, 0.1f, SkillFx.A(Color.white, 0f), "Effect", 4);
-        SpriteRenderer sheen = SkillFx.Make("BubbleSheen", SkillFx.Glow, pos, 0.3f, SkillFx.A(Color.white, 0f), "Effect", 5);
+        Film film = MakeFilm(pos);
 
         // ── 張る ──
-        //   自分：輪の上の小さな泡がせり上がって表面へ。大きな泡は足元から上へふくらんで閉じる
-        //   蛙：口（頭の先）から泡を吹き出し、ふくらみながら体を包む。小さな泡は吹き出しながら表面に付く
+        //   自分：輪の上の小さな泡がせり上がって表面へ。大きな泡は足元から上へふくらんで閉じる（ぷるんと揺れて落ち着く）
+        //   蛙：口（頭の先）から泡を吹き出し、ふくらみながら体を包む
         Vector3 feet = SkillEffects.PosOf(self) + Vector3.down * 0.15f;
         Vector3 mouth = SkillEffects.PosOf(self) + Vector3.up * 0.45f;
-        Vector3[] start = new Vector3[n];
-        if (!IsEnemyCast && beads.Count == n) for (int i = 0; i < n; i++) start[i] = beads[i].at;
-        else { ClearBeads(false); for (int i = 0; i < n; i++) { start[i] = IsEnemyCast ? mouth : RingSlot(feet, i, n, 0.75f); MakeBead(start[i]); } }
+        if (IsEnemyCast || beads.Count != n)
+        {
+            ClearBeads(false);
+            float[] angs = ScatterAngles(n);
+            for (int i = 0; i < n; i++) MakeBead(IsEnemyCast ? mouth : RingAt(feet, angs[i], 0.75f), angs[i]);
+        }
+        Vector3[] start = new Vector3[beads.Count];
+        for (int i = 0; i < beads.Count; i++) start[i] = beads[i].at;
         Vector3 from = IsEnemyCast ? mouth : feet;
-        const float Rise = 0.32f;
+        const float Rise = 0.36f;
         for (float t = 0f; t < Rise; t += Time.deltaTime)
         {
-            float k = t / Rise, e = UiFx.OutCubic(k);
+            float k = t / Rise, e = UiFx.OutBack(k);
             pos = SkillEffects.PosOf(self) + Vector3.up * 0.3f;
-            Vector3 c = Vector3.Lerp(from, pos, e);
-            float grow = size * Mathf.Lerp(IsEnemyCast ? 0.15f : 0.3f, 1f, e);
-            bubble.transform.position = c; rim.transform.position = c;
-            SkillFx.SetDiameter(bubble, grow); SkillFx.SetDiameter(rim, grow * 0.95f);
-            bubble.color = SkillFx.A(color, 0.22f * k); rim.color = SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 0.75f * k);
+            Vector3 c = Vector3.LerpUnclamped(from, pos, Mathf.Min(1f, UiFx.OutCubic(k)));
+            float grow = size * Mathf.LerpUnclamped(IsEnemyCast ? 0.15f : 0.3f, 1f, e);
+            // ふくらむ時は縦に伸びてから横へ（ぷるん）
+            float sx = grow * (1f - 0.12f * Mathf.Sin(k * Mathf.PI)), sy = grow * (1f + 0.12f * Mathf.Sin(k * Mathf.PI));
+            PlaceFilm(film, c, sx, sy, k, t, 0f);
             if (chargeRing != null) chargeRing.color = SkillFx.A(color, 0.85f * (1f - k));
-            for (int i = 0; i < beads.Count && i < n; i++)
+            for (int i = 0; i < beads.Count; i++)
             {
-                // 少しずつずらして、下の方から順に上がる
                 float bk = Mathf.Clamp01((k - 0.08f * i) / Mathf.Max(0.2f, 1f - 0.08f * (n - 1)));
-                Vector3 goal = SurfaceSlot(c, i, n, grow);
                 Vector3 arc = Vector3.up * 0.25f * Mathf.Sin(bk * Mathf.PI);
-                PlaceBead(beads[i], Vector3.Lerp(start[i], goal, UiFx.InOut(bk)) + arc, 0.27f, 1f);
+                PlaceBead(beads[i], Vector3.Lerp(start[i], OnSurface(c, beads[i], sx, sy), UiFx.InOut(bk)) + arc, 1f);
             }
             if (IsEnemyCast && Random.value < 0.5f) SkillParticles.Burst(mouth, color, 2, 0.8f, 0.3f, 0.06f, -0.4f);
             yield return null;
         }
         if (chargeRing != null) { Destroy(chargeRing.gameObject); chargeRing = null; }
-        SkillFx.Burst(pos, size * 0.9f, size * 1.15f, SkillFx.A(Color.white, 0.5f), 0.18f, null, "Effect", 5);   // 閉じた
 
-        // ── 守る間：表面の小さな泡の数＝守りの残り。減るたびに 1 つずつ割れる ──
-        float t0 = Time.time, lastShield = amount, ripple = 0f;
+        // ── 守る間 ──
+        //   膜はいつもぷるぷる揺れる。殴られると、殴られた方がへこんで（反対へ少しずれる）波紋が走り、そこに近い粒が割れる
+        //   守りが減るほど膜は薄く小さく、虹も弱くなる。下から小さな泡がときどき湧いて昇る
+        float t0 = Time.time, lastShield = amount, dent = 0f, fizz = 0f;
+        Vector3 dentDir = Vector3.up;
         while (!broken && Time.time - t0 < lifetime && self != null && CasterAlive)
         {
             float age = Time.time - t0;
             float left = lifetime - age;
             float ratio = Mathf.Clamp01(st.Shield / Mathf.Max(1f, amount));
-            if (st.Shield < lastShield - 0.01f) { ripple = 1f; SkillFx.Burst(pos, size * 0.8f, size * 1.4f, SkillFx.A(Color.white, 0.6f), 0.3f, null, "Effect", 5); }
+            pos = SkillEffects.PosOf(self) + Vector3.up * 0.3f;
+            if (st.Shield < lastShield - 0.01f)
+            {
+                // 殴られた：一番近い相手の方から
+                Transform hitter = NearestOpponent(3f);
+                dentDir = hitter != null ? (hitter.position - pos).normalized : (Vector3)Random.insideUnitCircle.normalized;
+                dent = 1f;
+                SkillFx.Burst(pos + dentDir * size * 0.42f, 0.15f, 0.7f, SkillFx.A(Color.white, 0.9f), 0.18f, null, "Effect", 8);
+                SkillFx.Burst(pos, size * 0.85f, size * 1.35f, SkillFx.A(Color.white, 0.45f), 0.28f, null, "Effect", 5);
+                SkillParticles.Burst(pos + dentDir * size * 0.45f, color, 4, 1.2f, 0.25f, 0.05f, -0.6f);
+            }
             lastShield = st.Shield;
             int want = Mathf.CeilToInt(ratio * n - 0.001f);
-            while (beads.Count > Mathf.Max(0, want)) PopBead(beads[beads.Count - 1]);
-            ripple = Mathf.MoveTowards(ripple, 0f, Time.deltaTime * 2f);
-            pos = SkillEffects.PosOf(self) + Vector3.up * 0.3f;
-            // ぷるぷる。殴られると縮んで薄く。残り 1 秒は震える
-            float jiggle = 1f + 0.04f * Mathf.Sin(age * 9f) + 0.08f * ripple * Mathf.Sin(age * 40f) + (left < 1f ? 0.03f * Mathf.Sin(age * 60f) : 0f);
-            float d = size * Mathf.Lerp(0.7f, 1f, ratio) * jiggle;
-            Vector3 wob = left < 1f ? (Vector3)(Random.insideUnitCircle * 0.03f) : Vector3.zero;
-            bubble.transform.position = pos + wob; rim.transform.position = pos + wob;
-            SkillFx.SetDiameter(bubble, d); SkillFx.SetDiameter(rim, d * 0.95f);
-            bubble.color = SkillFx.A(color, Mathf.Lerp(0.1f, 0.25f, ratio));
-            rim.color = SkillFx.A(Color.Lerp(color, Color.white, 0.5f), Mathf.Lerp(0.35f, 0.75f, ratio));
-            // 小さな泡：表面に付いたまま、ゆらゆら（回らない）
-            for (int i = 0; i < beads.Count; i++)
+            while (beads.Count > Mathf.Max(0, want))
             {
-                Vector3 bob = new Vector3(0f, 0.025f * Mathf.Sin(age * 3f + i * 1.3f), 0f) + (left < 1f ? (Vector3)(Random.insideUnitCircle * 0.02f) : Vector3.zero);
-                PlaceBead(beads[i], SurfaceSlot(pos + wob, i, n, d) + bob, 0.27f, 1f);
+                // 殴られた方に一番近い粒から割れる
+                Bead pick = beads[0]; float best = -9f;
+                foreach (Bead b in beads) { float dot = Vector3.Dot((b.at - pos).normalized, dentDir); if (dot > best) { best = dot; pick = b; } }
+                PopBead(pick);
             }
-            // 表面をすべる虹色の光
-            float sa = age * 2.5f;
-            sheen.transform.position = pos + new Vector3(Mathf.Cos(sa) * d * 0.35f, Mathf.Sin(sa) * d * 0.3f + d * 0.1f, 0f);
-            SkillFx.SetDiameter(sheen, d * 0.3f);
-            sheen.color = SkillFx.A(Color.HSVToRGB(Mathf.Repeat(age * 0.4f, 1f), 0.45f, 1f), 0.6f);
+            dent = Mathf.MoveTowards(dent, 0f, Time.deltaTime * 3.5f);
+            float dk = Mathf.Sin(dent * Mathf.PI * 0.5f);
+            // ぷるぷる（縦横を互い違いに）。残り 1 秒は細かく震える
+            float wob = 0.05f * Mathf.Sin(age * 6.5f) + (left < 1f ? 0.03f * Mathf.Sin(age * 55f) : 0f);
+            float baseD = size * Mathf.Lerp(0.72f, 1f, ratio);
+            float sx = baseD * (1f + wob - 0.2f * dk * Mathf.Abs(dentDir.x));
+            float sy = baseD * (1f - wob - 0.2f * dk * Mathf.Abs(dentDir.y));
+            Vector3 c = pos - dentDir * 0.08f * dk + (left < 1f ? (Vector3)(Random.insideUnitCircle * 0.025f) : Vector3.zero);
+            PlaceFilm(film, c, sx, sy, ratio, age, dk * 0.6f);
+            // 粒：表面をゆっくり漂う（ばらばらの速さ・向き）
+            foreach (Bead b in beads)
+            {
+                b.ang += b.spd * Time.deltaTime;
+                PlaceBead(b, OnSurface(c, b, sx, sy) + new Vector3(0f, 0.02f * Mathf.Sin(age * 3f + b.ph), 0f), 1f);
+            }
+            // 下から小さな泡が湧いて昇る
+            if ((fizz -= Time.deltaTime) <= 0f)
+            {
+                fizz = Random.Range(0.18f, 0.4f);
+                StartCoroutine(Fizz(c + new Vector3(Random.Range(-0.25f, 0.25f) * sx, -sy * 0.38f, 0f)));
+            }
             yield return null;
         }
         // 残った小さな泡を、続けて割っていく
@@ -265,19 +340,61 @@ public class BubbleGuardSkill : AutoSkillBase
         }
         st.OnShieldBroken -= onBreak;
         st.ClearShield();
-        // 弾ける：一瞬ふくらむ → ぱんっ → 水しぶきの輪が半径まで → 押し戻す
+        // 弾ける：ぷくっとふくらんで縦横に震え → 膜が破れて、小さな泡になって飛び散る → 水の波 → 押し戻す
         pos = self != null ? SkillEffects.PosOf(self) + Vector3.up * 0.3f : pos;
-        for (float t = 0f; t < 0.08f; t += Time.deltaTime)
+        for (float t = 0f; t < 0.1f; t += Time.deltaTime)
         {
-            float d = size * (1f + 0.35f * (t / 0.08f));
-            if (bubble != null) { SkillFx.SetDiameter(bubble, d); SkillFx.SetDiameter(rim, d * 0.95f); }
+            float k = t / 0.1f;
+            float d = size * (1f + 0.3f * k);
+            PlaceFilm(film, pos, d * (1f + 0.08f * Mathf.Sin(k * 40f)), d * (1f - 0.08f * Mathf.Sin(k * 40f)), 1f, t, k);
             yield return null;
         }
-        if (bubble != null) Destroy(bubble.gameObject);
-        if (rim != null) Destroy(rim.gameObject);
-        if (sheen != null) Destroy(sheen.gameObject);
+        DestroyFilm(film);
+        for (int i = 0; i < 12; i++)
+        {
+            float a = i / 12f * Mathf.PI * 2f + Random.Range(-0.2f, 0.2f);
+            Vector3 dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+            StartCoroutine(Droplet(pos + dir * size * 0.5f, dir * Random.Range(1.6f, 3.2f), Random.Range(0.1f, 0.22f)));
+        }
         Pop(self, pos, radius, dmg, stun);
         active = false;
+    }
+
+    // 下から湧いて昇る小さな泡
+    IEnumerator Fizz(Vector3 at)
+    {
+        SpriteRenderer r = SkillFx.Make("BubbleFizz", SkillFx.Ring, at, 0.1f, SkillFx.A(Color.Lerp(color, Color.white, 0.6f), 0.8f), "Effect", 7);
+        float life = Random.Range(0.4f, 0.7f), sway = Random.value * 6f;
+        for (float t = 0f; t < life && r != null; t += Time.deltaTime)
+        {
+            float k = t / life;
+            r.transform.position = at + new Vector3(0.04f * Mathf.Sin(t * 12f + sway), 0.45f * k, 0f);
+            SkillFx.SetDiameter(r, Mathf.Lerp(0.08f, 0.14f, k));
+            r.color = SkillFx.A(r.color, 0.8f * (1f - k * k));
+            yield return null;
+        }
+        if (r != null) Destroy(r.gameObject);
+    }
+
+    // 弾けて飛ぶ小さな泡：外へ飛んで落ちながら、最後にぷちっと割れる
+    IEnumerator Droplet(Vector3 at, Vector3 v, float size)
+    {
+        SpriteRenderer r = SkillFx.Make("BubbleDrop", SkillFx.Ring, at, size, SkillFx.A(Color.Lerp(color, Color.white, 0.6f), 0.95f), "Effect", 9);
+        float life = Random.Range(0.3f, 0.5f);
+        Vector3 p = at;
+        for (float t = 0f; t < life && r != null; t += Time.deltaTime)
+        {
+            v.y -= 6f * Time.deltaTime;
+            v *= 1f - 2.5f * Time.deltaTime;
+            p += v * Time.deltaTime;
+            r.transform.position = p;
+            yield return null;
+        }
+        if (r != null)
+        {
+            SkillFx.Burst(p, size * 0.5f, size * 1.8f, SkillFx.A(Color.white, 0.8f), 0.12f, null, "Effect", 9);
+            Destroy(r.gameObject);
+        }
     }
 
     void Pop(Component self, Vector3 pos, float radius, float dmg, float stun)
