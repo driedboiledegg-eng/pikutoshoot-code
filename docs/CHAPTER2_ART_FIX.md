@@ -13,6 +13,8 @@
 
 ★ 2026-12-10 敵の鷹も新しい絵にした（開発者「a」）：`Tools/build_spirit_hawk.py` が敵の部品も作る（`assets/enemies/hawk`・12 ピクセル＝1 ドットで約 76×38。10 では画面の幅の半分ほどになり大きすぎた）。羽は内（wing）と外（wing_tip）、肩・手首の回る所（layout.json の jx・jy）。`EnemyPartsVisual` に `Role.WingTip` と `Part.joint`、`JointedWing`（急降下の魂の鷹と同じ羽ばたき）。Unity の「Tools/敵/部品の見た目を取り込む（鷹）」で鷹の Prefab に入れる。前の正面の鷹の部品（wing_l・wing_r）は消した。
 
+★ 2026-12-10 敵の鷹は頭をプレイヤー（画面の下）へ向けた（開発者「上向きで違和感。180 度回してプレイヤー向きに」）。`Tools/build_spirit_hawk.py` の `ENEMY_FACE_DOWN` で絵と位置を 180 度回す。`EnemyPartsVisual` は頭が体より下の鳥を見分けて、羽を折る向きを逆にする（尾が上なので、外の羽は上へ折れる）。急降下の魂の鷹は今まで通り（飛ぶ向きへ回す）。
+
 見本：ArtSource/raw/enemy_parts/hawk_v2_try1.png, ArtSource/raw/enemy_parts/deer_sheet.png
 → `ArtSource/raw/enemy_parts/hawk_v2_sheet.png`
 

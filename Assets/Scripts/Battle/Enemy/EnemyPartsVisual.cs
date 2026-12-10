@@ -364,6 +364,8 @@ public class EnemyPartsVisual : MonoBehaviour
             if (p.role == Role.LegFront || p.role == Role.LegHind) isAnimal = true;
             if (p.role == Role.Wing) isBird = true;
             if (p.role == Role.WingTip) { isBird = true; jointedBird = true; }
+            if (p.role == Role.Head) headY = p.offset.y;
+            if (p.role == Role.Body) bodyY = p.offset.y;
             if (p.role == Role.Ear) isHopper = true;
             if (p.role == Role.Hang && p.light && hangLight.a > 0f) CreateGlow(sr);
         }
@@ -795,6 +797,9 @@ public class EnemyPartsVisual : MonoBehaviour
     float hopPhase;
     // ★ 2026-12-10 関節のある鳥（鷹）：内の羽を肩で、外の羽を手首で動かす。今のフレームの内の羽の形を、外の羽が使う（右 0・左 1）
     bool jointedBird;
+    float headY, bodyY;
+    // ★ 2026-12-10 頭が下（プレイヤーの方）を向いた鳥：羽を折る・振る向きを逆にする（尾が上にあるので、外の羽は上へ折れる）
+    float Facing => headY < bodyY ? -1f : 1f;
     readonly Vector3[] innerPos = new Vector3[2], innerScale = new Vector3[2], innerRest = new Vector3[2];
     readonly Quaternion[] innerRot = { Quaternion.identity, Quaternion.identity };
 
@@ -862,7 +867,7 @@ public class EnemyPartsVisual : MonoBehaviour
     {
         Transform tr = l.renderer.transform;
         int side = left ? 1 : 0;
-        float m = left ? -1f : 1f;
+        float m = (left ? -1f : 1f) * Facing;
         float sweep = -Mathf.Sin(phase) * JointAmp * 0.12f;
         Vector3 joint = (Vector3)(l.part.joint / PixelsPerUnit);
         if (l.part.role == Role.Wing)

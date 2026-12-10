@@ -31,6 +31,7 @@ CELL = 6.0      # シートの何ピクセルを 1 ドットにするか（羽�
 COLORS = 24
 ENEMY_CELL = 12.0   # 敵の鷹：羽を広げて約 72 ドット（前の鷹は 66。10 では画面の幅の半分ほどになり大きすぎた）
 PAD = 1             # 輪郭（シェーダー）を描くための透明な余白
+ENEMY_FACE_DOWN = True   # ★ 2026-12-10 敵の鷹は頭をプレイヤー（画面の下）へ向ける（開発者「上向きで違和感。180 度回してプレイヤー向きに」）
 
 BOXES = {
     "folded": (1097, 19, 1275, 371),     # 羽をたたんだ姿（突進）
@@ -86,6 +87,11 @@ def build_enemy(alpha, tmp):
     joints = {"wing_in_r": (SHOULDER[0] / c, SHOULDER[1] / c), "wing_out_r": (WRIST[0] / c, WRIST[1] / c)}
     joints["wing_in_l"] = (-joints["wing_in_r"][0], joints["wing_in_r"][1])
     joints["wing_out_l"] = (-joints["wing_out_r"][0], joints["wing_out_r"][1])
+    if ENEMY_FACE_DOWN:
+        # 180 度回す：絵を回し、位置は (x, y) → (-x, -y)（右の羽は左へ行く。名前はそのまま）
+        img = {k: im.transpose(Image.ROTATE_180) for k, im in img.items()}
+        cen = {k: (-v[0], -v[1]) for k, v in cen.items()}
+        joints = {k: (-v[0], -v[1]) for k, v in joints.items()}
     roles = {"tail": ("tail", 1), "wing_in_r": ("wing", 2), "wing_in_l": ("wing", 2), "wing_out_r": ("wing_tip", 3), "wing_out_l": ("wing_tip", 3),
              "body": ("body", 5), "head": ("head", 6)}
     # 組み上げた絵の大きさ（体の真ん中から見た上下左右のはし）
