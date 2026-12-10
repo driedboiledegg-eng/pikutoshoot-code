@@ -25,7 +25,7 @@ public class AllOutChargeSkill : SkillBase
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Hex;
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
     protected override float PlayerChargeTime => 0.6f;
-    protected override float DefaultEnemyWindup => 1.3f;   // × EnemyWindupMul 1.4 ≒ 1.8 秒
+    protected override float DefaultEnemyWindup => 1.3f;   // × EnemyWindupMul 1.7 ≒ 2.2 秒
     protected override bool StunCancelsWindup => true;
     protected override Color SkillColor => color;
 

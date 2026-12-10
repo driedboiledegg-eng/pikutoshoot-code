@@ -39,7 +39,7 @@ public abstract class SkillBase : MonoBehaviour
     protected virtual float DefaultEnemyWindup => 0.6f;
     // ★ 2026-11-14 敵の「ため」を全部まとめて長くする倍率（すくませて取りやめさせる・ために叩く戦い方が生まれたので、見てから動ける長さに）
     //   自分で予告するスキル（幻猪の突進の身がまえ）も、この倍率を掛ける
-    public const float EnemyWindupMul = 1.4f;
+    public const float EnemyWindupMul = 1.7f;   // 2026-12-10 1.4 → 1.7（開発者「ためは敵味方ともにもう少し長く」）
     float EnemyWindup => (enemyWindup >= 0f ? enemyWindup : DefaultEnemyWindup) * EnemyWindupMul;
 
     // 敵が「ため」の間にするモーション（子クラスで上書きする）
@@ -184,7 +184,9 @@ public abstract class SkillBase : MonoBehaviour
         engravedLevel = c; engravedFor = currentLevel;
         return c;
     }
-    protected float ChargeTime => PlayerChargeTime * Engrave.ChargeMul;   // 便利「即応」
+    // ★ 2026-12-10 プレイヤーのためを全部まとめて長くする倍率（開発者「ためは敵味方ともにもう少し長く」。ため・開始・終わりが見て分かるように）
+    public const float PlayerChargeMul = 1.3f;
+    protected float ChargeTime => PlayerChargeTime * PlayerChargeMul * Engrave.ChargeMul;   // 便利「即応」
     // 自動の条件（気配）：HP の境目と近さに掛ける
     protected float AutoHp(float ratio) => ratio > 0f ? Mathf.Min(0.99f, ratio + Engrave.AutoHpBonus) : ratio;
     protected float AutoNear(float range) => range * Engrave.AutoNearMul;

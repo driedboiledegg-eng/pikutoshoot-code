@@ -200,6 +200,7 @@ void LoadDebugAccessories()
 
         // ★ チュートリアルの進行状況をセーブ
         data.completedTutorials = TutorialProgress.GetCompletedList();
+        SkillAnnounce.GetLists(out data.announceSeenNames, out data.announceSeenCounts);   // ★ 2026-12-10 知らせの慣れ
 
         // ★ ストーリーの進行状況をセーブ
         data.storyBroken = StoryProgress.IsBrokenSaved;
@@ -469,6 +470,7 @@ public void ApplyLoadedCurrency()
 
     // ★ チュートリアルの進行状況を復元する
     TutorialProgress.Restore(loadedData.completedTutorials);
+    SkillAnnounce.Restore(loadedData.announceSeenNames, loadedData.announceSeenCounts);   // ★ 2026-12-10 知らせの慣れ
 
     // ★ ストーリーの進行状況を復元する
     StoryProgress.Restore(loadedData.storyBroken, loadedData.storyTutorialDone,
@@ -583,6 +585,7 @@ public void ApplyLoadedCurrency()
         StageProgress.ResetAll();
         EncyclopediaProgress.ResetAll();
         TutorialProgress.ResetAll();
+        SkillAnnounce.ResetAll();
         StoryProgress.ResetAll();
     }
 

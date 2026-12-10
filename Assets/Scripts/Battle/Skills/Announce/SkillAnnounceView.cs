@@ -8,11 +8,13 @@ using UnityEngine.UI;
 //   紋章：持ち主の頭の上にポン（白く光る・ドットが散る）→ 少し付いていく → カードのアイコンの所へ飛び込む
 //   カード：自分は左（真ん中より少し上から上へ積む）、敵は右の真ん中より上（下へ積む。上から来る敵に重ならないように）。3 枚まで。1.1 秒見せて引っ込む
 //   帯：画面を横切る。中は細く、重は太く。重は画面を暗くしてボスだけ明るく残す
+//   ★ 2026-12-10 慣れたスキル（info.compact）は紋章とカードを 0.72 倍・カードは短く
 public class SkillAnnounceView : MonoBehaviour
 {
     const float CardW = 400f, CardH = 96f, Gap = 10f;
     const int MaxCards = 3;
     const float CardHold = 1.1f;
+    const float CompactScale = 0.72f, CompactHold = 0.7f;
 
     static SkillAnnounceView inst;
     RectTransform root;
@@ -22,6 +24,7 @@ public class SkillAnnounceView : MonoBehaviour
         public RectTransform rt, icon;
         public Image flash;
         public bool enemy;
+        public float h;
         public float x, y, yGoal;
         public bool gone;
     }
@@ -62,10 +65,12 @@ public class SkillAnnounceView : MonoBehaviour
         // 多すぎたら古い物から引っ込める
         for (int i = MaxCards - 1; i < list.Count; i++) list[i].gone = true;
 
+        float k = info.compact ? CompactScale : 1f;
+        float W = CardW * k, H = CardH * k;
         GameObject g = new GameObject("SkillCard", typeof(RectTransform));
         g.transform.SetParent(root, false);
         RectTransform rt = (RectTransform)g.transform;
-        rt.sizeDelta = new Vector2(CardW, CardH);
+        rt.sizeDelta = new Vector2(W, H);
         if (info.enemy) { rt.anchorMin = rt.anchorMax = new Vector2(1f, 0.66f); rt.pivot = new Vector2(1f, 0.5f); }
         else { rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f); rt.pivot = new Vector2(0f, 0.5f); }
 
@@ -77,28 +82,28 @@ public class SkillAnnounceView : MonoBehaviour
         RectTransform srt = strip.rectTransform;
         srt.anchorMin = new Vector2(info.enemy ? 1f : 0f, 0f); srt.anchorMax = new Vector2(info.enemy ? 1f : 0f, 1f);
         srt.pivot = new Vector2(info.enemy ? 1f : 0f, 0.5f);
-        srt.sizeDelta = new Vector2(10f, -16f); srt.anchoredPosition = new Vector2(info.enemy ? -8f : 8f, 0f);
+        srt.sizeDelta = new Vector2(10f * k, -16f * k); srt.anchoredPosition = new Vector2((info.enemy ? -8f : 8f) * k, 0f);
 
         Image slot = Pix.Box(rt, Pix.Shape.Slot, Opaque(info.color), "IconSlot");
         RectTransform irt = slot.rectTransform;
         irt.anchorMin = irt.anchorMax = new Vector2(info.enemy ? 1f : 0f, 0.5f);
         irt.pivot = new Vector2(0.5f, 0.5f);
-        irt.sizeDelta = new Vector2(78f, 78f);
-        irt.anchoredPosition = new Vector2(info.enemy ? -64f : 64f, 0f);
-        if (info.icon != null) Icon(irt, info.icon, 62f);
+        irt.sizeDelta = new Vector2(78f, 78f) * k;
+        irt.anchoredPosition = new Vector2((info.enemy ? -64f : 64f) * k, 0f);
+        if (info.icon != null) Icon(irt, info.icon, 62f * k);
 
-        TextMeshProUGUI tmp = Label(rt, info.name, 40f);
+        TextMeshProUGUI tmp = Label(rt, info.name, 40f * k);
         RectTransform trt = tmp.rectTransform;
         trt.anchorMin = new Vector2(0f, 0f); trt.anchorMax = new Vector2(1f, 1f);
-        trt.offsetMin = new Vector2(info.enemy ? 16f : 114f, 6f);
-        trt.offsetMax = new Vector2(info.enemy ? -114f : -16f, -6f);
+        trt.offsetMin = new Vector2((info.enemy ? 16f : 114f) * k, 6f * k);
+        trt.offsetMax = new Vector2((info.enemy ? -114f : -16f) * k, -6f * k);
         tmp.alignment = info.enemy ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
 
         Image flash = Pix.Box(rt, Pix.Shape.Flat, new Color(1f, 1f, 1f, 0f), "Flash");
         Stretch(flash.rectTransform);
 
-        Card card = new Card { rt = rt, icon = irt, flash = flash, enemy = info.enemy };
-        card.x = info.enemy ? CardW + 40f : -CardW - 40f;
+        Card card = new Card { rt = rt, icon = irt, flash = flash, enemy = info.enemy, h = H };
+        card.x = info.enemy ? W + 40f : -W - 40f;
         list.Insert(0, card);
         Restack(list, true);
         card.y = card.yGoal;
@@ -108,12 +113,12 @@ public class SkillAnnounceView : MonoBehaviour
 
     void Restack(List<Card> list, bool _)
     {
-        int i = 0;
+        float off = 0f;
         foreach (Card c in list)
         {
             if (c == null || c.rt == null) continue;
-            c.yGoal = c.enemy ? -i * (CardH + Gap) : 70f + i * (CardH + Gap);
-            i++;
+            c.yGoal = c.enemy ? -off : 70f + off;
+            off += c.h + Gap;
         }
     }
 
@@ -148,7 +153,7 @@ public class SkillAnnounceView : MonoBehaviour
             yield return null;
         }
         card.x = inX;
-        float hold = (emblem ? 0.25f : 0f) + CardHold;
+        float hold = (emblem ? 0.25f : 0f) + (info.compact ? CompactHold : CardHold);
         for (float t = 0f; t < hold && !card.gone; t += Time.unscaledDeltaTime) yield return null;
         for (float t = 0f; t < 0.18f && card.rt != null; t += Time.unscaledDeltaTime)
         {
@@ -166,12 +171,13 @@ public class SkillAnnounceView : MonoBehaviour
         GameObject g = new GameObject("SkillEmblem", typeof(RectTransform));
         g.transform.SetParent(root, false);
         RectTransform rt = (RectTransform)g.transform;
-        rt.sizeDelta = new Vector2(150f, 150f);
+        float sz = info.compact ? CompactScale : 1f;
+        rt.sizeDelta = new Vector2(150f, 150f) * sz;
         // 色の板（スキルの色）の上に暗い窓とアイコン。敵は縁が橙
         Stretch(Pix.Box(rt, Pix.Shape.Solid, info.enemy ? SkillFx.WarnOrange : Opaque(info.color), "Plate").rectTransform);
         Image win = Pix.Box(rt, Pix.Shape.Frame, new Color(0.08f, 0.07f, 0.12f, 0.95f), "Window");
-        win.rectTransform.sizeDelta = new Vector2(122f, 122f);
-        if (info.icon != null) Icon(rt, info.icon, 104f);
+        win.rectTransform.sizeDelta = new Vector2(122f, 122f) * sz;
+        if (info.icon != null) Icon(rt, info.icon, 104f * sz);
         Image flash = Pix.Box(rt, Pix.Shape.Flat, Color.white, "Flash");
         Stretch(flash.rectTransform);
         // 自分は結晶の左上（カードの側）、敵は頭の上
