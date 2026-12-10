@@ -13,6 +13,7 @@ public static class MagicCircleTextures
         Hex,    // 号令：六芒星
         Beast,  // 獣：牙のような三角
         Rune,   // ふつう：文字の輪
+        Eye,    // ★ 2026-12-10 狙う・見通す：瞳（外＝まつ毛のような刻みと文字、中＝まぶたの形と虹彩の筋、芯＝瞳孔）。矢雨
     }
     public enum Layer { Outer, Middle, Core }
 
@@ -48,6 +49,12 @@ public static class MagicCircleTextures
                 Ring(a, R, 1.6f);
                 Ring(a, R - 9f, 1f);
                 if (style == Style.Beast) { Teeth(a, 12, R - 9f, R - 20f, 1.2f); break; }
+                if (style == Style.Eye)
+                {
+                    Glyphs(a, 18, R - 4.5f, 2.4f, 97);
+                    Ticks(a, 24, R - 9f, R - 17f, 1.1f);   // まつ毛のような細い刻み
+                    break;
+                }
                 Glyphs(a, style == Style.Holy ? 16 : 20, R - 4.5f, 2.4f, (int)style * 31 + 7);
                 Ticks(a, style == Style.Hex ? 6 : 8, R - 9f, R - 15f, 1.2f);
                 break;
@@ -76,6 +83,11 @@ public static class MagicCircleTextures
                         Polygram(a, 6, 1, r, 1.2f, 0f);
                         Teeth(a, 6, r, r * 0.55f, 1.2f);
                         break;
+                    case Style.Eye:
+                        Almond(a, r * 0.98f, r * 0.52f, 1.4f);          // まぶた（アーモンドの形）
+                        Ring(a, r * 0.46f, 1.3f);                        // 虹彩のふち
+                        Ticks(a, 28, r * 0.46f, r * 0.24f, 1f);          // 虹彩の筋
+                        break;
                     default:
                         Polygram(a, 8, 3, r, 1.1f, 0f);       // 八芒星
                         break;
@@ -87,10 +99,29 @@ public static class MagicCircleTextures
                 Ring(a, c, 1.2f);
                 Ring(a, c * 0.55f, 1f);
                 Disc(a, 2.5f);
+                if (style == Style.Eye) { Disc(a, c * 0.62f); Ring(a, c * 1.05f, 1f); break; }   // 瞳孔（塗りつぶし）
                 if (style == Style.Holy) { Polygram(a, 4, 1, c, 1f, 45f); }
                 else if (style == Style.Star) { Polygram(a, 5, 2, c * 0.9f, 1f, 270f); }
                 else Ticks(a, 6, c, c * 0.6f, 1f);
                 break;
+        }
+    }
+
+    // まぶたの形：横幅 w・高さ h のアーモンド（上下 2 本の弧）
+    static void Almond(float[] a, float w, float h, float lw)
+    {
+        const int N = 48;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 prev = new Vector2(-w, 0f);
+            for (int i = 1; i <= N; i++)
+            {
+                float x = Mathf.Lerp(-w, w, i / (float)N);
+                float y = side * h * (1f - (x / w) * (x / w));
+                Vector2 p = new Vector2(x, y);
+                Line(a, prev, p, lw);
+                prev = p;
+            }
         }
     }
 

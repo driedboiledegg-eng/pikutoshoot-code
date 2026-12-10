@@ -207,7 +207,7 @@ public static class Chapter2SkillsMenu
             enemies = new[] { "鷹", "エルフの鷹匠" }, enemyCooldown = 7, firstUse = 2, steal = 0.2f },
         // ★ 2026-11-14 作り直し（§5 型A「敷く矢の原」）：ドラッグで向き。扇 70°（Lv5 100°）・2.2 先、1 波 5 本 × 3〜4 波。1 本＝狼の HP の 2〜2.6 割。波・矢の原・遅さ・ひるみは VolleySkill の表
         new Def { type = SkillType.ArrowRain, file = "ArrowRain", name = "矢雨", component = typeof(VolleySkill),
-            description = "ドラッグで向きを決め、光の弓から扇に矢を波で射る。刺さった矢が「矢の原」になって残り、中の敵は遅く、初めて入った敵はひるむ（後から入った敵にも）",
+            description = "指を置いた所を円で狙い、空へ射ち上げた光の矢を、瞳の魔法陣がつぶれるたびに雨のように降らせる（波で）。刺さった矢が「矢の原」になって残り、中の敵は遅く、初めて入った敵はひるむ（後から入った敵にも）",
             setup = s => { VolleySkill v = (VolleySkill)s; v.reach = 2.2f; v.arrowsPerWave = 5; v.waveGap = 0.4f; v.hitRadius = 0.5f;
                            v.color = new Color(1f, 0.9f, 0.5f, 0.9f);
                            v.arrowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArrowHunting); },
