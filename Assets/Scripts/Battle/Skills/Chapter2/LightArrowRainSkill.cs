@@ -16,6 +16,9 @@ using UnityEngine;
 //   Lv3：+2本　Lv5：+2本・円の半径 +30%
 //   ★ 2026-11-14 3 回目（docs/CHAPTER2_SKILL_REDESIGN.md §9 型A「狙った少数を深く刺す」）：円は画面の中にしか置けない（端から 0.5 内側まで）。矢 5/5/7/7/9 本、1 本＝狼の HP の 5〜6 割、
 //     円の半径 1.4（Lv5 1.8）、MP 35〜29・CT 14〜13（最後の矢が刺さってから）。敵の番は矢が生まれている間〜公転の間にすくむ・倒れると、飛んでいない矢は散る。敵の 1 本は半分
+//   ★ 2026-12-11 4 回目（開発者 案「星を集めて、星座で射る」。docs/SKILL_FX_PLAN.md）：赤い丸の印 → 頭の上の星を線で結ぶ星座。
+//     足元の二重の魔法陣 → 攻撃系の魔法陣（星の模様。大きく薄く出て、回りを速めながら縮む）。公転は回るほど速く。
+//     1 本射るたびに芯が脈打ち、行き先の星が強く光る。最後の 1 本の前に魔法陣が一点につぶれて白く弾け、刺さると星座が砕ける
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class LightArrowRainSkill : DragSkillBase
 {
@@ -35,11 +38,11 @@ public class LightArrowRainSkill : DragSkillBase
         into.AddRange(NearestOpponents(LeveledRadius(range), ArrowCount(currentLevel)));
     }
 
-    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Volley;
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
     public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Point;
     protected override float DefaultEnemyWindup => 0.7f;
-    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Star;
+    protected override MagicCircleTextures.Style? CastCircle => null;   // 2026-12-11 自前の攻撃系の魔法陣（AttackCircleFx・星の模様）
     protected override Color SkillColor => color;
     protected override float PlayerChargeTime => 0.3f;
     public override float PreviewRadius => 0f;   // 置ける範囲は画面の中（円だけ出す）
@@ -186,21 +189,19 @@ public class LightArrowRainSkill : DragSkillBase
         Vector3 from = CasterPosition;
         float lead = Lead(currentLevel);
 
-        // ① 範囲の円が光り、中の相手に赤い印（印は相手に付いていく）
+        // ① 範囲の円が光り、中の相手の頭の上に星が灯って、線で結ばれて星座になる（相手に付いていく）
         SkillFx.Burst(center, mr * 2f, mr * 2.3f, SkillFx.A(color, 0.6f), 0.5f, SkillFx.Ring);
         List<Component> targets = Inside(center, n);
-        List<SpriteRenderer> marks = new List<SpriteRenderer>();
-        foreach (Component t in targets)
-            marks.Add(SkillFx.Make("LightArrowMark", SkillFx.TargetRing, t.transform.position + Vector3.up * 0.1f, 1.0f, markColor, "Effect", 50));
+        SortByAngle(targets, center);
+        Constellation con = MakeConstellation(targets, IsEnemyCast ? SkillFx.WarnColor(markColor) : Color.Lerp(color, Color.white, 0.2f));
+        StartCoroutine(RunConstellation(con));
         bool done = false;
-        StartCoroutine(FollowMarks(marks, targets, () => done));
 
-        // ② 足元に大きな二重の魔法陣：外は縮みながら、内は広がりながら現れる
+        // ② 足元に攻撃系の魔法陣（星の模様）：大きく薄く出て、回りを速めながら縮み、濃くなる（縮み終わる頃に射ち始める）
         float life = lead + fireGap * n + 1.2f;
-        MagicCircleFx outer = MagicCircleFx.Spawn(from, bigCircle, color, MagicCircleTextures.Style.Star, life, CasterTransform, "Shadow", 2, circleIn);
-        MagicCircleFx inner = MagicCircleFx.Spawn(from, bigCircle * 0.55f, SkillFx.A(Color.Lerp(color, Color.white, 0.3f), color.a), MagicCircleTextures.Style.Rune, life, CasterTransform, "Shadow", 5, circleIn);
-        StartCoroutine(ScaleIn(outer.transform, 1.4f, circleIn));
-        StartCoroutine(ScaleIn(inner.transform, 0.5f, circleIn));
+        AttackCircleFx atk = AttackCircleFx.Spawn(from, bigCircle * 1.7f, bigCircle, SkillFx.A(IsEnemyCast ? SkillFx.WarnColor(color) : color, 0.9f), MagicCircleTextures.Style.Star, lead);
+        StartCoroutine(FollowCaster(atk.transform));
+        void BreakCircle() { if (atk != null) { SkillBreakFx.Shatter(atk.transform.position, color); Destroy(atk.gameObject); atk = null; } }
         yield return new WaitForSeconds(circleIn);
 
         // ③ 外の輪の上に小さな魔法陣を 1 つずつ開き、光が集まって矢がゆっくり生まれる
@@ -214,8 +215,8 @@ public class LightArrowRainSkill : DragSkillBase
             {
                 done = true;
                 foreach (ArrowObj a0 in arrowObjs) { if (a0.root != null) SkillParticles.Burst(a0.root.position, color, 8, 1.8f, 0.3f, 0.08f); Scrap(a0); }
-                foreach (SpriteRenderer m in marks) if (m != null) Destroy(m.gameObject);
-                if (outer != null) outer.Close(); if (inner != null) inner.Close();
+                con.fading = true;
+                BreakCircle();
                 yield break;
             }
             float ang = 90f + 360f * i / n;
@@ -233,7 +234,7 @@ public class LightArrowRainSkill : DragSkillBase
         yield return new WaitForSeconds(gather * 0.8f);
 
         // ④ そろった矢が使い手の周りを公転する（飛んだ矢は抜ける）
-        StartCoroutine(Orbit(arrowObjs, () => done));
+        StartCoroutine(Orbit(arrowObjs, () => done, orbit + fireGap * n));
         for (float t = 0f; t < orbit; t += Time.deltaTime)
         {
             if (EnemyDown()) break;   // ★ 公転の間にすくむ・倒れると散る
@@ -246,12 +247,13 @@ public class LightArrowRainSkill : DragSkillBase
         {
             done = true;
             foreach (ArrowObj a in arrowObjs) { if (a.root != null) SkillParticles.Burst(a.root.position, color, 8, 1.8f, 0.3f, 0.08f); Scrap(a); }
-            foreach (SpriteRenderer m in marks) if (m != null) Destroy(m.gameObject);
+            con.fading = true;
+            BreakCircle();
             yield break;
         }
 
         // ⑤ 印が点滅 → 1 本ずつ曲射で飛ぶ
-        foreach (SpriteRenderer m in marks) if (m != null) StartCoroutine(Blink(m));
+        for (int k = 0; k < con.flare.Count; k++) con.flare[k] = 1f;   // 星座がいっせいに光る＝射ち始め
         yield return new WaitForSeconds(0.2f);
         for (int i = 0; i < arrowObjs.Count; i++)
         {
@@ -260,6 +262,11 @@ public class LightArrowRainSkill : DragSkillBase
             Component target = targets[i % targets.Count];
             if (Gone(target)) { a.launched = true; Scrap(a); continue; }
             bool last = i == arrowObjs.Count - 1;
+            int star = i % targets.Count;
+            if (star < con.flare.Count) con.flare[star] = 1f;   // 行き先の星が強く光る
+            // 芯が脈打つ。最後の 1 本の前は魔法陣が一点につぶれて白く弾ける
+            if (last && atk != null) { atk.Collapse(aimPause, null, true); atk = null; }
+            else SkillFx.Burst(CasterPosition, bigCircle * 0.2f, bigCircle * 0.55f, SkillFx.A(Color.white, 0.75f), 0.18f, SkillFx.Glow, "Shadow", 12);
             // ピタッと止まって相手を向き、一拍おいて飛ぶ
             a.aiming = true;
             Vector2 look = target.transform.position - a.root.position;
@@ -277,7 +284,8 @@ public class LightArrowRainSkill : DragSkillBase
             int idx = i;
             StartCoroutine(Fly(a, bend, () => Gone(target) ? (Vector3?)null : target.transform.position + Vector3.up * 0.2f, last ? 0.5f : 0.42f, () =>
             {
-                if (idx < marks.Count && marks[idx] != null) Destroy(marks[idx].gameObject);
+                if (last) ShatterConstellation(con);
+                else if (star < con.flare.Count) con.flare[star] = 1f;
                 if (Gone(target)) return;
                 Vector3 tp = target.transform.position + Vector3.up * 0.2f;
                 SkillFx.Burst(tp, 0.25f, last ? 1.8f : 1.2f, Color.white, last ? 0.35f : 0.25f, SkillFx.Glow);
@@ -289,9 +297,118 @@ public class LightArrowRainSkill : DragSkillBase
             yield return new WaitForSeconds(last ? fireGap * 1.5f : fireGap);
         }
         done = true;
+        if (atk != null) { atk.Collapse(0.15f, null, true); atk = null; }
         yield return new WaitForSeconds(1f);
-        foreach (SpriteRenderer m in marks) if (m != null) Destroy(m.gameObject);
+        if (!con.shattered) con.fading = true;
         foreach (ArrowObj a in arrowObjs) if (!a.launched) Scrap(a);
+    }
+
+    // ━━━ 星座の印（2026-12-11 開発者 案「星を集めて、星座で射る」）━━━
+    //   円の中の相手の頭の上に星が灯り、星どうしが細い光の線で 1 本ずつ結ばれて星座になる（相手に付いていく）。
+    //   矢を射るたびに行き先の星が強く光る。最後の矢が刺さると星座が一度に光って砕ける
+    class Constellation
+    {
+        public readonly List<Component> targets = new List<Component>();
+        public readonly List<SpriteRenderer> stars = new List<SpriteRenderer>(), lines = new List<SpriteRenderer>();
+        public readonly List<float> flare = new List<float>();
+        public Color color;
+        public float t;
+        public bool shattered, fading; public float fadeT;
+    }
+    const float StarLift = 0.85f;   // 頭の上
+    static Vector3 StarPos(Component c) => c.transform.position + Vector3.up * StarLift;
+
+    Constellation MakeConstellation(List<Component> targets, Color c)
+    {
+        Constellation con = new Constellation { color = c };
+        foreach (Component t in targets)
+        {
+            con.targets.Add(t);
+            con.stars.Add(SkillFx.Make("ArrowStar", PixelSpark.Star(4), StarPos(t), 0.01f, SkillFx.A(c, 0f), "Effect", 52));
+            con.flare.Add(0f);
+        }
+        for (int i = 0; i + 1 < targets.Count; i++)
+            con.lines.Add(SkillFx.Make("ArrowStarLine", SkillFx.Square, StarPos(targets[i]), 0.01f, SkillFx.A(c, 0f), "Effect", 51));
+        return con;
+    }
+
+    // 円の中心から見た向きの順に並べる（線が交差しにくい形に）
+    static void SortByAngle(List<Component> list, Vector3 center)
+    {
+        list.Sort((a, b) =>
+        {
+            Vector2 da = a.transform.position - center, db = b.transform.position - center;
+            return Mathf.Atan2(da.y, da.x).CompareTo(Mathf.Atan2(db.y, db.x));
+        });
+    }
+
+    IEnumerator RunConstellation(Constellation con)
+    {
+        while (!con.shattered)
+        {
+            float dt = Time.deltaTime;
+            con.t += dt;
+            float fade = 1f;
+            if (con.fading) { con.fadeT += dt; fade = Mathf.Clamp01(1f - con.fadeT / 0.4f); if (fade <= 0f) break; }
+            for (int i = 0; i < con.stars.Count; i++)
+            {
+                SpriteRenderer s = con.stars[i];
+                if (s == null) continue;
+                Component tg = con.targets[i];
+                bool gone = Gone(tg);
+                if (!gone) s.transform.position = StarPos(tg);
+                con.flare[i] = Mathf.MoveTowards(con.flare[i], 0f, dt * 3f);
+                float appear = Mathf.Clamp01((con.t - i * 0.08f) / 0.15f);   // 1 つずつ灯る
+                float twinkle = 0.85f + 0.15f * Mathf.Sin(con.t * 7f + i * 1.7f);
+                SkillFx.SetLongestSide(s, (0.4f * UiFx.OutBack(appear) * twinkle + 0.35f * con.flare[i]) * (gone ? 0.6f : 1f) * (con.stars.Count == 1 ? 1.5f : 1f));   // 1 つだけ（敵がプレイヤーを狙う時など）は大きく
+                s.color = SkillFx.A(Color.Lerp(con.color, Color.white, 0.3f + 0.7f * con.flare[i]), appear * fade * (gone ? 0.4f : 1f));
+            }
+            for (int i = 0; i < con.lines.Count; i++)
+            {
+                SpriteRenderer l = con.lines[i];
+                if (l == null || con.stars[i] == null || con.stars[i + 1] == null) continue;
+                Vector3 a = con.stars[i].transform.position, b = con.stars[i + 1].transform.position;
+                float draw = Mathf.Clamp01((con.t - 0.15f - i * 0.1f) / 0.12f);   // 星から次の星へ線がのびる
+                Vector3 e = Vector3.Lerp(a, b, draw);
+                Vector3 d = e - a;
+                l.transform.position = (a + e) * 0.5f;
+                l.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                l.transform.localScale = new Vector3(Mathf.Max(0.001f, d.magnitude), 1f / 32f, 1f);
+                float f = Mathf.Max(con.flare[i], con.flare[i + 1]);
+                l.color = SkillFx.A(Color.Lerp(con.color, Color.white, f), (0.45f + 0.15f * Mathf.Sin(con.t * 5f + i) + 0.4f * f) * fade);
+            }
+            yield return null;
+        }
+        ClearConstellation(con);
+    }
+
+    // 最後の矢が刺さった：星座が一度に白く光って砕ける
+    void ShatterConstellation(Constellation con)
+    {
+        if (con.shattered) return;
+        con.shattered = true;
+        foreach (SpriteRenderer s in con.stars)
+        {
+            if (s == null) continue;
+            Vector3 p = s.transform.position;
+            SkillFx.Burst(p, 0.2f, 1.1f, SkillFx.A(Color.white, 0.95f), 0.22f, SkillFx.Glow);
+            SkillParticles.Burst(p, Color.Lerp(con.color, Color.white, 0.4f), 8, 2.4f, 0.4f, 0.08f, 0.8f);
+        }
+        foreach (SpriteRenderer l in con.lines)
+            if (l != null) SkillParticles.Burst(l.transform.position, con.color, 4, 1.2f, 0.35f, 0.06f, 0.8f);
+        ClearConstellation(con);
+    }
+    static void ClearConstellation(Constellation con)
+    {
+        foreach (SpriteRenderer s in con.stars) if (s != null) Destroy(s.gameObject);
+        foreach (SpriteRenderer l in con.lines) if (l != null) Destroy(l.gameObject);
+        con.stars.Clear(); con.lines.Clear();
+    }
+
+    // 攻撃系の魔法陣を使い手に付いていかせる
+    IEnumerator FollowCaster(Transform t)
+    {
+        while (t != null && CasterAlive) { t.position = CasterPosition; yield return null; }
     }
 
     // 矢と台と小さな魔法陣を片づける
@@ -322,17 +439,6 @@ public class LightArrowRainSkill : DragSkillBase
         if (t != null) t.localScale = Vector3.one;
     }
 
-    // 印は相手に付いていく
-    IEnumerator FollowMarks(List<SpriteRenderer> marks, List<Component> targets, System.Func<bool> until)
-    {
-        while (!until())
-        {
-            for (int i = 0; i < marks.Count && i < targets.Count; i++)
-                if (marks[i] != null && !Gone(targets[i])) marks[i].transform.position = targets[i].transform.position + Vector3.up * 0.1f;
-            yield return null;
-        }
-    }
-
     // 光が集まって矢がゆっくり現れる（薄く小さく → はっきり）
     IEnumerator FormArrow(ArrowObj a, float time)
     {
@@ -356,11 +462,14 @@ public class LightArrowRainSkill : DragSkillBase
 
     // まだ飛んでいない矢が、小さな魔法陣（台）ごと使い手の周りを公転する。矢はその場で回って相手を探す。
     // 飛ぶ番になった矢（aiming）は止まる
-    IEnumerator Orbit(List<ArrowObj> arrowObjs, System.Func<bool> until)
+    IEnumerator Orbit(List<ArrowObj> arrowObjs, System.Func<bool> until, float rampTime)
     {
-        const float Speed = 70f, Search = 300f;   // 公転・探す回転（度／秒）
+        const float Search = 300f;   // 探す回転（度／秒）
+        float t0 = Time.time;
         while (!until())
         {
+            float ramp = Mathf.Clamp01((Time.time - t0) / Mathf.Max(0.1f, rampTime));
+            float Speed = Mathf.Lerp(60f, 280f, ramp * ramp);   // ★ 2026-12-11 回るほど速く（60 → 280 度/秒）
             bool any = false;
             foreach (ArrowObj a in arrowObjs)
             {
@@ -372,16 +481,6 @@ public class LightArrowRainSkill : DragSkillBase
             }
             if (!any) yield break;
             yield return null;
-        }
-    }
-
-    IEnumerator Blink(SpriteRenderer m)
-    {
-        for (int i = 0; i < 4 && m != null; i++)
-        {
-            m.color = i % 2 == 0 ? Color.white : markColor;
-            SkillFx.SetDiameter(m, i % 2 == 0 ? 1.25f : 1.0f);
-            yield return new WaitForSeconds(0.06f);
         }
     }
 
