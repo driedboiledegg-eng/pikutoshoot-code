@@ -27,3 +27,26 @@ Top row (centered): the hawk from directly above, wings spread wide, tail fanned
 Second row (centered): the same hawk from directly above in a fast dive, wings folded back tight along the body into an arrowhead shape, head pointing straight up, tail closed into a narrow point. No legs, no talons.
 Bottom row, left to right, separated by wide gaps, parts must not touch: 1. head from above, beak pointing straight up, symmetric, 2. back and body from above, no legs, 3. wing (left side of the image), 4. wing (right side of the image), 5. fanned tail from above.
 ```
+
+## 2. 浅瀬の弓長（4 面の中ボス）
+
+今の絵（`ArtSource/raw/enemy_parts/elf_bow_captain_sheet.png`）は描き込みが細かすぎる（長い髪・小さな葉がたくさん・羽根飾り）。36 ドットに縮めると、髪が頭から離れて浮き、葉が点になって体の形が崩れる（2026-12-10 開発者「弓長やっぱり崩れてる」）。
+うまく取り込めているエルフの弓兵（`elf_archer_sheet.png`）と同じ形（頭が大きめの小柄な体・フードの中の顔は影）にそろえ、長である印は「大きな形」で出す：深い緑のフード付きマント＋金の縁取り、肩にかかる大きな葉の形の短い外套（葉は大きく少なく）、フードに白い羽根 1 本、革の籠手。長い髪は描かない。部品の切り方は今と同じ（頭・胴・上腕 2・手 2・腰の小物＝矢筒）。武器は描かない。
+
+見本：ArtSource/raw/enemy_parts/elf_archer_sheet.png, ArtSource/raw/enemy_parts/elf_scout_sheet.png
+→ `ArtSource/raw/enemy_parts/elf_bow_captain_sheet.png`（今の絵は `elf_bow_captain_sheet_old.png` に残す）
+
+```
+Pixel art game sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, front view slightly from above, no text, no weapon in the hands. Same chunky proportions and style as the reference elf archer: a short, sturdy body with a large head, the face hidden in the deep shadow of the hood (a plain black void, no eyes, no face drawn). Rustic, densely textured but with BIG clear shapes that still read when shrunk to 36 pixels tall: no long hair, no tiny scattered leaves, no thin dangling strands.
+The character is the captain of the elf archers who guards a river ford: a deep green hooded cloak with a thin gold trim, a short shoulder mantle made of a few large overlapping leaf shapes, one white feather tucked into the side of the hood, a dark leather vest with a belt, leather bracers, brown boots.
+Top row (centered): the fully assembled character, standing, arms slightly out to the sides, empty hands closed as if gripping something.
+Bottom row, left to right, each part separated by wide gaps, parts must not touch:
+1. head: the deep green hood with gold trim, pointed elf ears sticking out, one white feather, the face a black void
+2. torso: the leaf-shaped shoulder mantle over a dark leather vest and belt, the cloak hanging behind
+3. upper arm (pointing down): a green sleeve with a leather bracer
+4. upper arm (mirror of 3)
+5. hand: a leather-gloved hand, closed
+6. hand (mirror of 5)
+7. a leather quiver full of white-fletched arrows, with a small gold leaf clasp
+```
+

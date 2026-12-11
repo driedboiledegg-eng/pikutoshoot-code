@@ -14,6 +14,8 @@ public static class MagicCircleTextures
         Beast,  // 獣：牙のような三角
         Rune,   // ふつう：文字の輪
         Eye,    // ★ 2026-12-10 狙う・見通す：瞳（外＝まつ毛のような刻みと文字、中＝まぶたの形と虹彩の筋、芯＝瞳孔）。矢雨
+        EyeLid, // ★ 2026-12-10 まぶただけ（中の層）。2 枚を逆に回して重ねる（EyeCircleFx）
+        EyeIris,// ★ 2026-12-10 虹彩だけ（中の層。ふちと筋と小さな文字）。回す（EyeCircleFx）
     }
     public enum Layer { Outer, Middle, Core }
 
@@ -61,6 +63,21 @@ public static class MagicCircleTextures
 
             case Layer.Middle:
                 float r = R * 0.72f;
+                if (style == Style.EyeLid)
+                {
+                    Almond(a, R * 0.9f, R * 0.46f, 1.8f);   // まぶた（葉の形）
+                    Almond(a, R * 0.84f, R * 0.4f, 1f);     // 内側の細い線
+                    Dots(a, 2, R * 0.9f, 2.5f, 0f);          // 目じり・目がしらの点
+                    break;
+                }
+                if (style == Style.EyeIris)
+                {
+                    Ring(a, R * 0.4f, 1.6f);                 // 虹彩のふち
+                    Ring(a, R * 0.33f, 1f);
+                    Ticks(a, 32, R * 0.33f, R * 0.17f, 1f);  // 虹彩の筋
+                    Glyphs(a, 8, R * 0.365f, 1.6f, 53);      // 小さな文字
+                    break;
+                }
                 Ring(a, r, 1.2f);
                 switch (style)
                 {
