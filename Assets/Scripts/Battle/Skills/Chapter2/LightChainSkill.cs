@@ -41,7 +41,7 @@ public class LightChainSkill : AutoSkillBase
     static readonly int[] Jumps = { 4, 4, 5, 5, 6 };
     static readonly float[] Flinch = { 0.2f, 0.2f, 0.25f, 0.25f, 0.4f };
     static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
-    const float HopGap = 0.07f;
+    const float HopGap = 0.05f;
 
     AttackCircleFx circle;
 
@@ -104,23 +104,81 @@ public class LightChainSkill : AutoSkillBase
         Vector3 from = Tip();
         Component cur = Nearest(from, firstRange, hit);
         float d = dmg;
+        List<Vector3> path = new List<Vector3> { from };
+        int hops = 0;
         for (int i = 0; i < jumps && cur != null; i++)
         {
             Vector3 to = cur.transform.position + Vector3.up * 0.35f;
-            bool lastHop = i == jumps - 1;
-            yield return Bolt(from, to, 0.14f, i == 0 ? 1.2f : 1f, true);
+            Component next = null;
+            // ★ 2026-12-11 跳ねるほど太く速く・光も大きく（つながるほど気持ちよく）
+            float pow = 1f + 0.22f * i;
+            float grow = Mathf.Max(0.06f, 0.1f - 0.01f * i);
+            StartCoroutine(Bolt(from, to, grow, 1.3f * pow, true));   // 届いたらすぐ次へ（残光は後ろで消える）
+            yield return new WaitForSeconds(grow);
             if (!Gone(cur))
             {
                 SkillEffects.Damage(caster, cur, d);
                 SkillEffects.Stun(caster, cur, flinch);
-                Spark(to, i == 0 || lastHop);
+                hit.Add(cur);
+                next = Nearest(to, jumpRange, hit);
+                bool lastHop = i == jumps - 1 || next == null;
+                HopFx(to, cur, i, lastHop);
+                StartCoroutine(HitStop(lastHop ? 0.08f : 0.025f + 0.006f * i));
             }
-            hit.Add(cur);
+            else { hit.Add(cur); next = Nearest(to, jumpRange, hit); }
+            path.Add(to);
+            hops++;
             from = to;
             d *= falloff;
-            cur = Nearest(from, jumpRange, hit);
+            cur = next;
             yield return new WaitForSeconds(HopGap);
         }
+        // つながった鎖が最後にいっせいに白く光ってから消える（3 体以上つながった時）
+        if (hops >= 3)
+        {
+            yield return new WaitForSeconds(0.05f);
+            for (int i = 0; i + 1 < path.Count; i++) StartCoroutine(Bolt(path[i], path[i + 1], 0.02f, 1.6f, true));
+            CameraShake.Shake(0.08f + 0.02f * hops, 0.15f);
+        }
+    }
+
+    // 跳ねた所：つながるほど大きな光の輪と火花・横へ走る小さな枝・敵の体にまとわりつくぱちぱち
+    void HopFx(Vector3 p, Component target, int i, bool last)
+    {
+        float k = 1f + 0.25f * i;
+        SkillFx.Burst(p, 0.2f, (last ? 1.9f : 1.2f) * k, SkillFx.A(Color.white, 0.95f), last ? 0.22f : 0.14f, null, "Effect", 26);
+        SkillFx.Burst(p, 0.3f, (last ? 1.7f : 1.05f) * k, SkillFx.A(color, 0.9f), 0.26f, SkillFx.Glow, "Effect", 25);
+        if (last) SkillFx.Burst(p, 0.3f, 2.4f * k, SkillFx.A(color, 0.6f), 0.35f, null, "Effect", 24);
+        SkillParticles.Burst(p, color, (last ? 18 : 7) + 2 * i, 3f + 0.3f * i, 0.3f, 0.07f);
+        SkillParticles.Burst(p, Color.white, 3 + i, 2.2f, 0.18f, 0.05f);
+        int forks = (last ? 5 : 2) + (i >= 2 ? 1 : 0);
+        for (int f = 0; f < forks; f++)
+        {
+            Vector3 dir = Random.insideUnitCircle.normalized;
+            StartCoroutine(Bolt(p, p + dir * Random.Range(0.3f, last ? 0.9f : 0.6f), 0.04f, 0.7f, false));
+        }
+        StartCoroutine(Cling(target, last ? 0.7f : 0.45f));
+        CameraShake.Shake(last ? 0.12f : 0.03f + 0.01f * i, last ? 0.18f : 0.08f);
+    }
+
+    // 当たった敵の体に小さな光の筋がまとわりつく（しびれ）
+    IEnumerator Cling(Component c, float sec)
+    {
+        for (float t = 0f; t < sec && !Gone(c); t += 0.06f)
+        {
+            Vector3 b = c.transform.position + new Vector3(Random.Range(-0.25f, 0.25f), Random.Range(0.1f, 0.7f), 0f);
+            StartCoroutine(Bolt(b, b + (Vector3)(Random.insideUnitCircle.normalized * 0.22f), 0.03f, 0.55f, false));
+            yield return new WaitForSeconds(0.06f);
+        }
+    }
+
+    // 止め：当たった瞬間だけ時間をほぼ止める（ふつうの時間で数える）
+    IEnumerator HitStop(float realSeconds)
+    {
+        object key = new object();
+        SlowMotion.Request(key, 0.1f);
+        yield return new WaitForSecondsRealtime(realSeconds);
+        SlowMotion.Release(key);
     }
 
     Component Nearest(Vector3 p, float r, HashSet<Component> skip)
@@ -156,7 +214,8 @@ public class LightChainSkill : AutoSkillBase
             if (best == null) break;
             ws.Remove(best);
             Vector3 to = best.transform.position;
-            yield return Bolt(from, to, 0.13f, 1f, true);
+            StartCoroutine(Bolt(from, to, 0.11f, 1.2f, true));
+            yield return new WaitForSeconds(0.11f);
             if (best != null) { best.Hinder(0.1f, enemyWeaponStop); StartCoroutine(Bound(best.transform, enemyWeaponStop)); Spark(to, false); }
             from = to;
             yield return new WaitForSeconds(HopGap);
@@ -164,7 +223,8 @@ public class LightChainSkill : AutoSkillBase
         // 最後に結晶へ落ちる
         if (t == null) yield break;
         Vector3 hitAt = t.position + Vector3.up * 0.3f;
-        yield return Bolt(from, hitAt, 0.15f, 1.2f, true);
+        StartCoroutine(Bolt(from, hitAt, 0.13f, 1.5f, true));
+        yield return new WaitForSeconds(0.13f);
         Spark(hitAt, true);
         PlayerController pc = t.GetComponent<PlayerController>();
         float dmg = (LevelData != null ? CalculateDamage(LevelData) : 10f) * enemyDamageScale;
