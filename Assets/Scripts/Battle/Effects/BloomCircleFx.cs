@@ -226,6 +226,8 @@ public class BloomCircleFx : MonoBehaviour
         sr.color = c;
     }
 
+    public static Sprite Teardrop => PetalSprite;   // しずくの形（朝露の祈りのしずくにも使う）
+
     // 花びらの絵（上が先。白で描き、色は SpriteRenderer で付ける）
     static Sprite petalSprite;
     static Sprite PetalSprite
