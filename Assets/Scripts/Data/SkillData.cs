@@ -63,6 +63,8 @@ public enum SkillType
     SoldiersOfTheDead, Curse, Weakness, RequiemBell, BlessingOfHeroicSpirits, MarchOfTheDead,
     // ★ 12章（空島、2026-11-02）
     SealingFlash,
+    // ★ 2026-12-11 2章に足す（末尾に足す決まり）：エルフの魔術師の光の鎖
+    LightChain,
 }
 
 [CreateAssetMenu(

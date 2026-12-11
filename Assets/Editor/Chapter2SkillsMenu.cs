@@ -10,7 +10,7 @@ using UnityEngine;
 //   ・スキル本体の Prefab（Assets/Prefab/SkillPrefab/Chapter2）：毎回この設定に入れ直す
 //   ・SkillData（Assets/Resources/SkillData/Chapter2）：無い時だけ作る（手で直した値は残る）。アイコンは assets/skills/icons_ch2
 //   ・仕組み：強化・回復・守り＝BlessingSkill、蔓縛り＝VineBindSkill、分身＝SplitImageSkill、
-//             光矢の雨・矢雨＝星読みの火（StarFireSkill）、急降下＝幻猪の突進（BoarChargeSkill）、鷹の呼び声＝獣の呼び声（BeastCallSkill）
+//             光矢の雨・矢雨＝星読みの火（StarFireSkill）、光の鎖＝LightChainSkill（2026-12-11）、急降下＝幻猪の突進（BoarChargeSkill）、鷹の呼び声＝獣の呼び声（BeastCallSkill）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class Chapter2SkillsMenu
 {
@@ -184,7 +184,16 @@ public static class Chapter2SkillsMenu
             // ★ 2026-11-14 §9：1 本＝狼の HP の 5〜6 割（星降りの下位互換にしない）。矢 5/5/7/7/9 本は LightArrowRainSkill の表。円は画面の中だけ。CT は最後の矢から
             rarity = 3, cost = 14, cooldown = new float[] { 14, 14, 14, 13, 13 }, mp = new[] { 35, 32, 32, 29, 29 },
             baseDamage = new float[] { 24, 26.5f, 26.5f, 29, 29 }, attackRef = new float[] { 0.85f, 0.92f, 0.92f, 1.0f, 1.0f },
-            enemies = new[] { "エルフの魔術師" }, enemyCooldown = 8, firstUse = 5 },
+            enemies = new string[0], enemyCooldown = 8, firstUse = 5 },   // ★ 2026-12-11 魔術師から外した（矢雨の上位互換に見えるため。ボス用に残す）。魔術師は光の鎖
+        // ★ 2026-12-11 新しい（開発者 案 a）：自動。敵が 3 体以上まとまって近づくと、光の筋が一番近い敵から近くの敵へ跳ねる。敵（魔術師）はプレイヤーの武器を順に縛って結晶に落ちる
+        new Def { type = SkillType.LightChain, file = "LightChain", name = "光の鎖", component = typeof(LightChainSkill),
+            flavor = "エルフの古い文字から走る光。敵から敵へ跳ねる。",
+            description = "自動：敵が 3 体以上まとまって近づくと、光の筋が一番近い敵へ走り、近くの敵へ次々に跳ねて一瞬ひるませる（跳ねるたびに少し弱く）。敵が使うと、こちらの武器を順に縛って止め、結晶に落ちる",
+            levels = new[] { "", "威力アップ・MP 13", "跳ねる数 +1（5 体）", "威力アップ・MP 11・CT 8", "跳ねる数 +1（6 体）・ひるみ長く" },
+            setup = s => { LightChainSkill c = (LightChainSkill)s; c.color = new Color(0.72f, 1f, 0.78f, 0.95f); },
+            rarity = 1, cost = 8, cooldown = new float[] { 9, 9, 9, 8, 8 }, mp = new[] { 15, 13, 13, 11, 11 },
+            baseDamage = new float[] { 13, 14.5f, 14.5f, 16, 16 }, attackRef = new float[] { 0.45f, 0.5f, 0.5f, 0.55f, 0.55f },
+            enemies = new[] { "エルフの魔術師" }, enemyCooldown = 7, firstUse = 3 },
         // ★ 2026-11-14 作り直し（§2 型B）：武器の届かない遠くの敵（距離を取る敵→一番遠い敵）を狙う。コスト 6・MP 15〜11
         // ★ 2026-12-09 威力を 3 割下げ（23＋攻撃×0.85〜）、爪のひるみを Lv1 から（0.25 秒・Lv5 0.5 秒。DiveStrikeSkill の表）。鷹匠にも持たせる（鷹の呼び声の代わり）
         //   光の鷹は部品（体・頭・尾・左右の羽）を組んで羽ばたかせる（LightHawk）
