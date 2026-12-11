@@ -16,6 +16,8 @@ public static class MagicCircleTextures
         Eye,    // ★ 2026-12-10 狙う・見通す：瞳（外＝まつ毛のような刻みと文字、中＝まぶたの形と虹彩の筋、芯＝瞳孔）。矢雨
         EyeLid, // ★ 2026-12-10 まぶただけ（中の層）。2 枚を逆に回して重ねる（EyeCircleFx）
         EyeIris,// ★ 2026-12-10 虹彩だけ（中の層。ふちと筋と小さな文字）。回す（EyeCircleFx）
+        Leaf,   // ★ 2026-12-11 回復（森の恵み）：外＝葉の冠（輪の間に葉が並ぶ）と文字、中＝蔓の波打つ輪、芯＝小さな輪と点（BloomCircleFx）
+        LeafPlain, // ★ 2026-12-11 動物（鹿）用：文字の無い葉の冠
     }
     public enum Layer { Outer, Middle, Core }
 
@@ -51,6 +53,12 @@ public static class MagicCircleTextures
                 Ring(a, R, 1.6f);
                 Ring(a, R - 9f, 1f);
                 if (style == Style.Beast) { Teeth(a, 12, R - 9f, R - 20f, 1.2f); break; }
+                if (style == Style.Leaf || style == Style.LeafPlain)
+                {
+                    for (int i = 0; i < 14; i++) LeafShape(a, Polar(R - 4.5f, i * 360f / 14f), i * 360f / 14f + 90f, 7f, 2.6f, 1f);   // 輪の間に葉の冠
+                    if (style == Style.Leaf) Glyphs(a, 14, R - 15f, 2f, 71);
+                    break;
+                }
                 if (style == Style.Eye)
                 {
                     Glyphs(a, 18, R - 4.5f, 2.4f, 97);
@@ -68,6 +76,21 @@ public static class MagicCircleTextures
                     Almond(a, R * 0.9f, R * 0.46f, 1.8f);   // まぶた（葉の形）
                     Almond(a, R * 0.84f, R * 0.4f, 1f);     // 内側の細い線
                     Dots(a, 2, R * 0.9f, 2.5f, 0f);          // 目じり・目がしらの点
+                    break;
+                }
+                if (style == Style.Leaf || style == Style.LeafPlain)
+                {
+                    // 蔓：波打つ輪と、ところどころの小さな葉
+                    Vector2 prev = Vector2.zero;
+                    for (int i = 0; i <= 96; i++)
+                    {
+                        float ang = i / 96f * 360f;
+                        float rr = r + 2.2f * Mathf.Sin(ang * Mathf.Deg2Rad * 8f);
+                        Vector2 p = Polar(rr, ang);
+                        if (i > 0) Line(a, prev, p, 1.2f);
+                        prev = p;
+                    }
+                    for (int i = 0; i < 8; i++) LeafShape(a, Polar(r + 4f, i * 45f + 22.5f), i * 45f + 22.5f + 60f, 4.5f, 1.8f, 1f);
                     break;
                 }
                 if (style == Style.EyeIris)
@@ -117,11 +140,31 @@ public static class MagicCircleTextures
                 Ring(a, c * 0.55f, 1f);
                 Disc(a, 2.5f);
                 if (style == Style.Eye) { Disc(a, c * 0.62f); Ring(a, c * 1.05f, 1f); break; }   // 瞳孔（塗りつぶし）
+                if (style == Style.Leaf || style == Style.LeafPlain) { Dots(a, 6, c * 0.75f, 1.5f, 90f); break; }   // 小さな輪と点（真ん中から芽が出る）
                 if (style == Style.Holy) { Polygram(a, 4, 1, c, 1f, 45f); }
                 else if (style == Style.Star) { Polygram(a, 5, 2, c * 0.9f, 1f, 270f); }
                 else Ticks(a, 6, c, c * 0.6f, 1f);
                 break;
         }
+    }
+
+    // 葉の形：中心 c、向き deg（先が向く方）、長さの半分 len・幅の半分 wid
+    static void LeafShape(float[] a, Vector2 c, float deg, float len, float wid, float lw)
+    {
+        const int N = 12;
+        Vector2 dir = Polar(1f, deg), side = new Vector2(-dir.y, dir.x);
+        for (int s = -1; s <= 1; s += 2)
+        {
+            Vector2 prev = c - dir * len;
+            for (int i = 1; i <= N; i++)
+            {
+                float u = Mathf.Lerp(-1f, 1f, i / (float)N);
+                Vector2 p = c + dir * (u * len) + side * (s * wid * (1f - u * u));
+                Line(a, prev, p, lw);
+                prev = p;
+            }
+        }
+        Line(a, c - dir * len * 0.8f, c + dir * len * 0.6f, 0.8f);   // 葉脈
     }
 
     // まぶたの形：横幅 w・高さ h のアーモンド（上下 2 本の弧）

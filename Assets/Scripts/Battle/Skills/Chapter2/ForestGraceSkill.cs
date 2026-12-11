@@ -7,16 +7,19 @@ using UnityEngine;
 //   Lv：咲いた時の回復 18/20/20/23/26%、MP 15〜11、CT 14〜13。Lv3 咲いた時に MP も 5 戻る、Lv5 残り香：咲いた後 4 秒、毎秒 1% 回復。コスト 8
 //   演出（花は武器の輪の内側に収まる小ささ）：若葉色の文字の輪（縁から蔓）→ 頭の上から光る種が落ちて埋まる → 地面が盛り上がり双葉 → 茎が伸び葉が開く → つぼみがふくらんで光る → 震える → 花が開いて花びらが舞う → 金緑の光がらせんで結晶へ → 魂の火が緑に → 回復。花は閉じて光の粒になる
 //   敵：癒し手（魔法陣あり）＝杖を掲げて祈る 0.8 秒 → 一番傷ついた仲間の足元に種 → 4 秒後に 20% 回復。鹿（魔法陣なし）＝頭を下げて前足で踏み鳴らす 0.8 秒 → 踏んだ所から草が芽吹き 4 秒で花に。咲く前にその仲間を倒せば無駄になる
+//   ★ 2026-12-11 作り直し（開発者 案 a・回復系の魔法陣 BloomCircleFx）：頭の上に花の魔法陣が、葉の冠 → 蔓 → 芯と花びらの順に描かれる →
+//     押すと足元へふわっと降りて広がる（＝種を植えた所。敵の癒し手は回復させる仲間の足元へ弧を描いて飛ぶ）→ 花びら 8 枚が 1 枚ずつ光って 4 秒を数える →
+//     最後の花びらで大きく開いて白く光り、光の柱・上から花びらが舞い落ちる → 回復 → 葉になってほどける。鹿は文字の無い葉の冠が仲間の足元に芽吹く
 public class ForestGraceSkill : SkillBase
 {
     public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Heal;
     protected override bool StunCancelsWindup => true;
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
-    protected override float PlayerChargeTime => 0.3f;
+    protected override float PlayerChargeTime => 0.8f;   // 2026-12-11 0.3 → 0.8（×1.3 ≒ 1 秒。頭の上に花の魔法陣が描かれる間）
     protected override EnemyPartsVisual.SkillPose EnemyPose => IsBeastCaster ? EnemyPartsVisual.SkillPose.Crouch : EnemyPartsVisual.SkillPose.Raise;
     protected override float DefaultEnemyWindup => 0.8f;
-    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;
+    protected override MagicCircleTextures.Style? CastCircle => null;   // 2026-12-11 自前の花の魔法陣（BloomCircleFx）
     protected override Color SkillColor => color;
 
     [Header("=== 森の恵み ===")]
@@ -47,6 +50,17 @@ public class ForestGraceSkill : SkillBase
     static float HPRatio(Component c) => c is EnemyController e ? e.HPRatio : c is PlayerController p ? p.HPRatio : 1f;
     static float MaxHP(Component c) => c is EnemyController e ? e.maxHP : c is PlayerController p ? p.MaxHP : 100f;
 
+    // ─── ため：頭の上に花の魔法陣が描かれる（鹿は無し：踏み鳴らすだけ）───
+    BloomCircleFx grace;
+    protected override SkillCastFx.Charge BeginChargeFx(float duration)
+    {
+        SkillCastFx.Charge c = IsEnemyCast ? base.BeginChargeFx(duration) : null;
+        if (grace != null) Destroy(grace.gameObject);
+        grace = IsBeastCaster ? null : BloomCircleFx.Spawn(CasterPosition + Vector3.up * (IsEnemyCast ? 1.4f : 1.25f), 1.0f, SkillFx.A(color, 0.9f), petal, duration * 0.9f, false);
+        return c;
+    }
+    protected override void OnChargeCancelled() { if (grace != null) { grace.Cancel(); grace = null; } }
+
     protected override void OnActivate()
     {
         if (IsEnemyCast)
@@ -60,38 +74,42 @@ public class ForestGraceSkill : SkillBase
             }
             if (best == null) best = caster is EnemySkillCaster self ? self.Enemy : null;
             if (best == null) return;
-            Vector3 at = IsBeastCaster ? CasterPosition + Vector3.down * 0.3f : SkillEffects.PosOf(best) + new Vector3(0.35f, -0.3f, 0f);
-            if (!IsBeastCaster) SkillFx.Beam(CasterPosition + Vector3.up * 0.5f, at, color, 0.35f, 0.15f);
-            else SkillParticles.Burst(at, new Color(0.6f, 0.5f, 0.3f, 0.8f), 10, 1.5f, 0.4f, 0.14f, -0.2f);
-            StartCoroutine(Grow(at, best, MaxHP(best) * enemyHeal, 0f, 0f, 0f, true));
+            Vector3 at = SkillEffects.PosOf(best) + Vector3.down * 0.3f;
+            Component who = best;
+            float amount = MaxHP(best) * enemyHeal;
+            if (IsBeastCaster)
+            {
+                // 鹿：踏み鳴らした所から土が跳ね、仲間の足元に文字の無い葉の冠が芽吹く
+                SkillParticles.Burst(CasterPosition + Vector3.down * 0.3f, new Color(0.6f, 0.5f, 0.3f, 0.8f), 10, 1.5f, 0.4f, 0.14f, -0.2f);
+                BloomCircleFx f = BloomCircleFx.Spawn(at, 1.5f, SkillFx.A(color, 0.9f), petal, 0.25f, true, "Shadow", 3);
+                StartCoroutine(Grow(at, who, amount, 0f, 0f, 0f, true, f));
+                return;
+            }
+            // 癒し手：頭の上の魔法陣が、回復させる仲間の足元へ弧を描いて飛んで降りる
+            BloomCircleFx fx = grace != null ? grace : BloomCircleFx.Spawn(CasterPosition + Vector3.up * 1.4f, 1.0f, SkillFx.A(color, 0.9f), petal, 0.2f, false);
+            grace = null;
+            fx.Descend(at, 1.5f, 0.5f, true, () => StartCoroutine(Grow(at, who, amount, 0f, 0f, 0f, true, fx)));
             return;
         }
         PlayerController player = caster is PlayerSkillCaster pc ? pc.Player : null;
         if (player == null) return;
         int i = I(currentLevel);
         float heal = player.MaxHP * Heal[i] * Engrave.HealMul;   // 紋「癒し」
-        HoldCooldown(bloom + 0.5f);
-        StartCoroutine(Grow(CasterPosition + new Vector3(0.3f, -0.35f, 0f), player, heal, currentLevel >= 3 ? bloomMP : 0f,
-            currentLevel >= 5 ? lingerSeconds : 0f, currentLevel >= 5 ? lingerPerSecond : 0f, false));
+        HoldCooldown(bloom + 1f);
+        // 頭の上の魔法陣が足元へふわっと降りて広がる＝種を植えた所
+        Vector3 feet = CasterPosition + Vector3.down * 0.35f;
+        BloomCircleFx pfx = grace != null ? grace : BloomCircleFx.Spawn(CasterPosition + Vector3.up * 1.25f, 1.0f, SkillFx.A(color, 0.9f), petal, 0.2f, false);
+        grace = null;
+        float mp = currentLevel >= 3 ? bloomMP : 0f, ls = currentLevel >= 5 ? lingerSeconds : 0f, lr = currentLevel >= 5 ? lingerPerSecond : 0f;
+        pfx.Descend(feet, 1.9f, 0.45f, false, () => StartCoroutine(Grow(feet, player, heal, mp, ls, lr, false, pfx)));
     }
 
     // 種 → 双葉 → 茎と葉 → つぼみ → 震え → 開花 → 回復 → 閉じて消える
-    IEnumerator Grow(Vector3 at, Component target, float heal, float mp, float lingerSec, float lingerRate, bool enemy)
+    // fx：花の魔法陣（花びらで咲くまでを数え、咲くと大きく開く）
+    IEnumerator Grow(Vector3 at, Component target, float heal, float mp, float lingerSec, float lingerRate, bool enemy, BloomCircleFx fx = null)
     {
         Color leaf = color, stem = new Color(0.4f, 0.7f, 0.3f, 1f);
-        if (!enemy)
-        {
-            // 頭の上から光る種が落ちて埋まる（0.3 秒）
-            SpriteRenderer seed = SkillFx.Make("Seed", SkillFx.Glow, CasterPosition + Vector3.up * 1.3f, 0.14f, Color.Lerp(color, Color.white, 0.5f), "Effect", 13);
-            for (float t = 0f; t < 0.3f && seed != null; t += Time.deltaTime)
-            {
-                float k = t / 0.3f;
-                seed.transform.position = Vector3.Lerp(CasterPosition + Vector3.up * 1.3f, at, k * k);
-                yield return null;
-            }
-            if (seed != null) Destroy(seed.gameObject);
-            SkillParticles.Burst(at, new Color(0.6f, 0.5f, 0.3f, 0.8f), 8, 1.2f, 0.4f, 0.12f, -0.2f);
-        }
+        if (fx != null) fx.Count(bloom);
         // 盛り上がり（小さな土の丘）と双葉
         SpriteRenderer mound = SkillFx.Make("Mound", SkillFx.Glow, at, 0.3f, new Color(0.5f, 0.38f, 0.22f, 0.9f), "Shadow", 5);
         mound.transform.localScale = new Vector3(mound.transform.localScale.x, mound.transform.localScale.x * 0.45f, 1f);
@@ -135,6 +153,7 @@ public class ForestGraceSkill : SkillBase
             yield return null;
         }
         Vector3 top = bud != null ? bud.transform.position : at;
+        if (fx != null) { if (cancelled) fx.Cancel(); else fx.Bloom(); }
         if (!cancelled)
         {
             // 開花：花びらが舞う → 金緑の光がらせんで相手へ → 回復
@@ -242,6 +261,12 @@ public class ForestGraceSkill : SkillBase
             yield return null;
         }
         foreach (SpriteRenderer s in petals) if (s != null) Destroy(s.gameObject);
+    }
+
+    protected override void OnDestroy()
+    {
+        if (grace != null) Destroy(grace.gameObject);
+        base.OnDestroy();
     }
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
