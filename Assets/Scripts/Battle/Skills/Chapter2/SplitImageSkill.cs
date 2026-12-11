@@ -17,9 +17,10 @@ using UnityEngine;
 //   ★ 2026-11-14 作り直し（docs/CHAPTER2_SKILL_REDESIGN.md §10 型A）：幻影が付くのは装備の枠の先頭から 3/5/8/10/13 本（1 本に 1 つまで）。強さは元の 4 割。10/10/12/12/12 秒。
 //     MP 40〜34・CT 24〜23（幻影が消えてから）。Lv5 突進：消える時、幻影が 1 つずつ近い敵へ突っ込む。足元は金色の文字の輪（六芒星と替えた）。写しは 0.08 秒おきに 1 本ずつ出て、くるっと向きを変えて逆回り
 //   ★ 2026-12-11 演出の作り直し（開発者 案 a・鏡は武器ごと b。docs/SKILL_FX_PLAN.md「分身」）：召喚系の魔法陣（SummonCircleFx・文字の輪）が光のペンで描かれ、
-//     外の輪の印が幻影を出す武器の数だけ灯る → 武器ごとに小さな光の鏡（LightMirrorFx）が一度に立ち、光の帯が走って、鏡から幻影が抜け出る（鏡は割れる）
-//     → 幻影は残像を引き、魔法陣は薄く残って逆向きに回る（残り時間で薄く）→ 幻影は光のかけらにほどけて魔法陣へ吸い込まれ、魔法陣が外から閉じる。
-//     王子：足元に同じ魔法陣（橙寄り）→ 分身が現れる所に体の大きさの鏡 → 鏡から分身が浮かび出る
+//     外の輪の印が幻影を出す武器の数だけ灯る → 同じ日に鏡をやめて「逆光で生まれる影」（開発者「影を分身として出す」）：
+//     魔法陣が白く強く光り（光の筋）、武器ごとに光と反対へ長い黒い影がのびる → 光が消えていくと影は縮んで武器へ寄り、残った影がそのまま幻影（黒・後ろからの光の縁）になって逆回りで加わる
+//     → 幻影は残像を引き、魔法陣は薄く残る（残り時間で薄く）→ 幻影はかけらにほどけて魔法陣へ吸い込まれ、魔法陣が外から閉じる。
+//     王子：足元に同じ魔法陣（橙寄り）→ 逆光で王子の影が分身の出る所までのびる → 影が地面から起き上がって分身（紫がかった黒）になる
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SplitImageSkill : SkillBase
 {
@@ -114,6 +115,48 @@ public class SplitImageSkill : SkillBase
         }
         if (fx != null) { fx.Dim = 0.8f; fx.Flash(0.6f); fx.Close(0.5f); }
         if (circle == fx) circle = null;
+    }
+
+    // 逆光：魔法陣が白く強く光り、光の筋が四方へのびてから、ゆっくり消えていく（影はこの光と反対へのびる）
+    void Backlight(Transform at, float seconds) => StartCoroutine(BacklightRun(at, seconds));
+    IEnumerator BacklightRun(Transform at, float seconds)
+    {
+        if (at == null) yield break;
+        Vector3 c = at.position;
+        SpriteRenderer core = SkillFx.Make("BackLight", SkillFx.Glow, c, 1f, SkillFx.A(Color.white, 0f), "Shadow", 18);
+        SpriteRenderer halo = SkillFx.Make("BackHalo", SkillFx.Glow, c, 1f, SkillFx.A(color, 0f), "Shadow", 17);
+        SpriteRenderer flash = SkillFx.Make("BackFlash", SkillFx.Glow, c + Vector3.up * 0.3f, 1f, SkillFx.A(Color.white, 0f), "Effect", 5);
+        const int Rays = 12;
+        SpriteRenderer[] rays = new SpriteRenderer[Rays];
+        for (int i = 0; i < Rays; i++) rays[i] = SkillFx.Make("BackRay", SkillFx.Square, c, 1f, SkillFx.A(Color.Lerp(color, Color.white, 0.6f), 0f), "Shadow", 19);
+        float spin = Random.Range(0f, 360f);
+        for (float t = 0f; t < seconds; t += Time.deltaTime)
+        {
+            if (at != null) c = at.position;
+            float k = t / seconds;
+            float on = k < 0.12f ? k / 0.12f : 1f - UiFx.InOut((k - 0.3f) / 0.7f) * (k > 0.3f ? 1f : 0f);
+            core.transform.position = c; halo.transform.position = c; flash.transform.position = c + Vector3.up * 0.3f;
+            SkillFx.SetDiameter(core, 2.6f + 1.2f * on);
+            SkillFx.SetDiameter(halo, 5.5f * (0.7f + 0.3f * on));
+            SkillFx.SetDiameter(flash, 3f);
+            core.color = SkillFx.A(Color.white, 0.9f * on);
+            halo.color = SkillFx.A(color, 0.55f * on);
+            flash.color = SkillFx.A(Color.white, k < 0.15f ? 0.7f * (1f - k / 0.15f) : 0f);   // 一瞬だけ手前も白く
+            spin += 25f * Time.deltaTime;
+            for (int i = 0; i < Rays; i++)
+            {
+                float ang = (spin + i * 360f / Rays) * Mathf.Deg2Rad;
+                Vector3 dir = new Vector3(Mathf.Sin(ang), Mathf.Cos(ang), 0f);
+                float len = (i % 2 == 0 ? 3.2f : 2.2f) * (0.4f + 0.6f * on);
+                rays[i].transform.position = c + dir * len * 0.5f;
+                rays[i].transform.rotation = Quaternion.FromToRotation(Vector3.up, dir);
+                rays[i].transform.localScale = new Vector3(i % 2 == 0 ? 3f / 32f : 2f / 32f, len, 1f);
+                rays[i].color = SkillFx.A(rays[i].color, 0.5f * on);
+            }
+            yield return null;
+        }
+        Destroy(core.gameObject); Destroy(halo.gameObject); Destroy(flash.gameObject);
+        foreach (SpriteRenderer r in rays) if (r != null) Destroy(r.gameObject);
     }
 
     // 幻影を出す武器（装備の枠の先頭から順。1 本に 1 つまで）
@@ -268,36 +311,59 @@ public class SplitImageSkill : SkillBase
         fx.Flash(1f);
         fx.Ratchet(360f / Mathf.Max(1, fx.MarkCount));
         SkillParticles.Burst(CasterPosition + Vector3.up * 0.3f, color, 24, 3.5f, 0.5f, 0.1f);
-        RallyGlow.Attach(player.transform, d, SkillFx.A(color, 0.5f), 1.6f);
 
-        // ① 武器ごとに小さな光の鏡が一度に立つ（印から光が伸びる）
-        float size = 0.55f * Mathf.Max(0.8f, WeaponBase.SizeMultiplier);
-        List<LightMirrorFx> mirrors = new List<LightMirrorFx>();
+        // ① 光の魔法陣が強く光る（逆光）→ 武器ごとに、光と反対の向きへ長い黒い影がのびる
+        //   → 光が消えていくと影は縮んで武器の所へ寄り、残った影がそのまま幻影になって逆回りで戦いに加わる
+        Color shade = new Color(0.07f, 0.05f, 0.12f, 1f);
+        Color rimC = new Color(1f, 0.93f, 0.65f, 1f);
+        Backlight(fx.transform, 0.95f);
+        List<SpriteRenderer> ground = new List<SpriteRenderer>();
+        List<Vector3> baseScale = new List<Vector3>();
         for (int i = 0; i < n; i++)
         {
             WeaponBase w = originals[i];
-            Vector3 at = w.transform.position + Vector3.down * size * 0.6f;
-            mirrors.Add(LightMirrorFx.Spawn(at, size * 0.75f, size * 1.2f, color, w.transform, "Weapon", -5));
+            SpriteRenderer wsr = w != null ? w.GetComponent<SpriteRenderer>() : null;
+            SpriteRenderer g = SkillFx.Make("CastShadow", wsr != null && wsr.sprite != null ? wsr.sprite : SkillFx.Glow, w.transform.position, 1f, SkillFx.A(shade, 0f), "Shadow", 20);
+            Vector3 bs = wsr != null ? wsr.transform.lossyScale : Vector3.one * 0.5f;
+            g.transform.localScale = bs;
+            ground.Add(g); baseScale.Add(bs);
             int m = fx.MarkCount > 0 ? i % fx.MarkCount : 0;
             fx.LightMark(m);
-            SkillFx.Beam(fx.MarkCount > 0 ? fx.MarkPos(m) : CasterPosition, w.transform.position, SkillFx.A(color, 0.55f), 0.25f, 0.06f);
-            yield return new WaitForSeconds(0.025f);
         }
-        yield return new WaitForSeconds(0.14f);
+        const float Grow = 0.16f, Hold = 0.3f, Shrink = 0.45f;
+        for (float t = 0f; t < Grow + Hold + Shrink; t += Time.deltaTime)
+        {
+            float stretch = t < Grow ? UiFx.OutCubic(t / Grow) : t < Grow + Hold ? 1f : 1f - UiFx.InOut((t - Grow - Hold) / Shrink);
+            float dark = Mathf.Clamp01(t / Grow);
+            Vector3 c = fx != null ? fx.transform.position : CasterPosition;
+            for (int i = 0; i < n; i++)
+            {
+                WeaponBase w = originals[i];
+                SpriteRenderer g = ground[i];
+                if (w == null || g == null) continue;
+                Vector3 wp = w.transform.position;
+                Vector3 dir = wp - c; dir.z = 0f;
+                if (dir.sqrMagnitude < 0.0001f) dir = Vector3.up;
+                dir.Normalize();
+                float len = 1f + 2.2f * stretch;   // 光と反対へ、のびるほど長く
+                g.transform.position = wp + dir * (len - 1f) * 0.5f * Mathf.Max(0.3f, baseScale[i].y);
+                g.transform.rotation = Quaternion.FromToRotation(Vector3.up, dir);
+                g.transform.localScale = new Vector3(baseScale[i].x * (1f + 0.15f * stretch), baseScale[i].y * len, 1f);
+                g.color = SkillFx.A(shade, 0.82f * dark);
+            }
+            yield return null;
+        }
 
-        // ② 光の帯が鏡をなで、鏡から幻影が抜け出る（鏡は割れる）
-        Color tint = new Color(1f, 0.93f, 0.6f, 1f);
+        // ② 残った影がそのまま幻影になる（ぬるっと濃くなって回り出す）
         List<PhantomWeapon> phantoms = new List<PhantomWeapon>();
-        for (int i = 0; i < n; i++) if (mirrors[i] != null) mirrors[i].Shine();
-        yield return new WaitForSeconds(0.12f);
         for (int i = 0; i < n; i++)
         {
             WeaponBase w = originals[i];
-            if (mirrors[i] != null) mirrors[i].Break();
+            if (ground[i] != null) Destroy(ground[i].gameObject);
             if (w == null) continue;
-            WeaponBase p = slots.SpawnPhantom(w, phantomScale, d, tint);
-            if (p != null) { PhantomWeapon ph = p.GetComponent<PhantomWeapon>(); if (ph != null) { ph.sink = fx.transform; phantoms.Add(ph); } }
-            yield return new WaitForSeconds(0.05f);
+            WeaponBase p = slots.SpawnPhantom(w, phantomScale, d, shade);
+            if (p != null) { PhantomWeapon ph = p.GetComponent<PhantomWeapon>(); if (ph != null) { ph.sink = fx.transform; ph.MakeShadow(rimC); phantoms.Add(ph); } }
+            yield return new WaitForSeconds(0.03f);
         }
         if (currentLevel < 5)
         {
@@ -307,7 +373,7 @@ public class SplitImageSkill : SkillBase
         }
         StartCoroutine(Linger(fx, d, d + 0.15f));
         // Lv5 突進：最後の 1 秒で幻影が止まって近い敵の方を向き、1 つずつ金色の尾を引いて突っ込む
-        yield return new WaitForSeconds(Mathf.Max(0f, d - 1f - 0.05f * n));
+        yield return new WaitForSeconds(Mathf.Max(0f, d - 1f - 0.03f * n));
         phantoms.RemoveAll(p => p == null);
         if (fx != null) fx.Flash(1f);
         foreach (PhantomWeapon ph in phantoms) ph.Hold();
@@ -348,43 +414,75 @@ public class SplitImageSkill : SkillBase
             float inward = cam != null && CasterPosition.x > cam.transform.position.x ? -1f : 1f;
             Vector3 off = i == 0 ? new Vector3(side * inward, 0.2f) : i == 1 ? new Vector3(-side * inward, 0.2f) : new Vector3(0f, side);
             Vector3 p = CasterPosition + off;
-            // ★ 2026-12-11 分身が現れる所に、体の大きさの光の鏡が立つ（足元の魔法陣の印から光が伸びる）
-            float mw = Mathf.Clamp(b.size.x * 0.9f, 0.8f, 2.4f), mh = Mathf.Clamp(b.size.y * 1.05f, 1.1f, 3f);
-            LightMirrorFx mirror = LightMirrorFx.Spawn(p + Vector3.down * mh * 0.35f, mw, mh, color, null, "Enemy", -5);
-            if (circle != null && circle.MarkCount > 0) { int m = n % circle.MarkCount; circle.LightMark(m); circle.Flash(0.6f); SkillFx.Beam(circle.MarkPos(m), mirror.Center, SkillFx.A(color, 0.55f), 0.35f, 0.08f); }
-            else SkillFx.Beam(CasterPosition, mirror.Center, SkillFx.A(color, 0.5f), 0.35f, 0.08f);
-            SkillParticles.Gather(mirror.Center, color, 0.9f, 0.35f);
-            yield return new WaitForSeconds(0.22f);
-            if (mirror != null) mirror.Shine();
+            // ★ 2026-12-11 足元の光の魔法陣が強く光り（逆光）、王子の黒い影が光と反対へ、分身の出る所までのびる
+            //   → 光が消えていくが影は残り、影がそのまま起き上がって分身になる
+            if (circle != null && circle.MarkCount > 0) { circle.LightMark(n % circle.MarkCount); circle.Flash(1f); }
+            Backlight(circle != null ? circle.transform : CasterTransform, 1.0f);
+            Vector3 from = CasterPosition + Vector3.down * 0.1f;
+            Vector3 to = p + Vector3.down * 0.1f;
+            Vector3 dir = to - from; float dist = Mathf.Max(0.5f, dir.magnitude); dir /= dist;
+            float bw = Mathf.Clamp(b.size.x * 0.75f, 0.6f, 2f);
+            SpriteRenderer shadowLine = SkillFx.Make("CastShadow", SkillFx.Glow, from, 1f, SkillFx.A(new Color(0.05f, 0.03f, 0.1f), 0f), "Shadow", 20);
+            Vector3 unit = shadowLine.transform.localScale;
+            shadowLine.transform.rotation = Quaternion.FromToRotation(Vector3.up, dir);
+            for (float t = 0f; t < 0.3f; t += Time.deltaTime)
+            {
+                float k = UiFx.OutCubic(t / 0.3f);
+                float len = Mathf.Lerp(0.4f, dist + bw * 0.6f, k);
+                shadowLine.transform.position = from + dir * len * 0.5f;
+                shadowLine.transform.localScale = new Vector3(unit.x * bw, unit.y * len, 1f);
+                shadowLine.color = SkillFx.A(shadowLine.color, 0.85f * Mathf.Clamp01(t / 0.12f));
+                yield return null;
+            }
             yield return new WaitForSeconds(0.2f);
-            if (!CasterAlive) { if (mirror != null) mirror.Fade(0.2f); yield break; }
+            if (!CasterAlive) { Destroy(shadowLine.gameObject); yield break; }
 
             GameObject obj = Instantiate(enemyClonePrefabs[i], p, Quaternion.identity);
             EnemyController e = obj.GetComponent<EnemyController>();
             if (e != null) { e.isSummoned = true; e.goldDrop = 0; }
-            // 光の分身と分かるよう、少し金色に透けて光る（鏡から浮かび出る：透明から濃くなる）
-            StartCoroutine(EmergeFromMirror(obj));
-            if (mirror != null) mirror.Fade(0.35f);
-            RallyGlow.Attach(obj.transform, 9999f, SkillFx.A(color, 0.6f), 1.3f);
+            // 影の分身：のびた影が縮んで分身の足元に集まり、分身は地面に寝た黒い影から起き上がる
+            StartCoroutine(RiseFromShadow(obj, shadowLine, to, unit, bw));
+            RallyGlow.Attach(obj.transform, 9999f, SkillFx.A(color, 0.35f), 1.3f);   // 後ろからの光の縁
             SummonTether.Bind(obj, body);
             clones[i] = obj;
-            SkillParticles.Burst(p + Vector3.up * 0.2f, color, 20, 3f, 0.5f, 0.15f);
             yield return new WaitForSeconds(0.2f);
         }
     }
 
-    // 鏡から浮かび出る：金色に透けた姿が、白く光ってから落ち着く
-    IEnumerator EmergeFromMirror(GameObject obj)
+    public static readonly Color ShadowTint = new Color(0.22f, 0.17f, 0.3f, 0.95f);   // 影の分身の色（真っ黒だと見えないので、少し紫がかった黒）
+
+    // 影から起き上がる：地面に寝た黒い影（縦につぶれた姿）が、ぬるっと起き上がって分身になる。のびた影は足元へ縮んで消える
+    IEnumerator RiseFromShadow(GameObject obj, SpriteRenderer line, Vector3 foot, Vector3 unit, float bw)
     {
         SpriteRenderer[] rs = obj != null ? obj.GetComponentsInChildren<SpriteRenderer>(true) : new SpriteRenderer[0];
-        for (float t = 0f; t < 0.35f && obj != null; t += Time.deltaTime)
+        Vector3 scale0 = obj != null ? obj.transform.localScale : Vector3.one;
+        Vector3 lineFrom = line != null ? line.transform.position : foot;
+        Vector3 lineScale = line != null ? line.transform.localScale : Vector3.one;
+        const float T = 0.55f;
+        for (float t = 0f; t < T && obj != null; t += Time.deltaTime)
         {
-            float k = t / 0.35f;
-            foreach (SpriteRenderer sr in rs)
-                if (sr != null) sr.color = Color.Lerp(new Color(1f, 1f, 1f, 0f), new Color(1f, 0.95f, 0.75f, 0.85f), k * k);
+            float k = t / T;
+            float up = UiFx.OutBack(Mathf.Clamp01(k * 1.1f));
+            obj.transform.localScale = new Vector3(scale0.x * Mathf.Lerp(1.25f, 1f, k), scale0.y * Mathf.Max(0.08f, up), scale0.z);
+            Color c = Color.Lerp(new Color(0.03f, 0.02f, 0.06f, 0.9f), ShadowTint, k * k);
+            foreach (SpriteRenderer sr in rs) if (sr != null) sr.color = c;
+            if (line != null)
+            {
+                line.transform.position = Vector3.Lerp(lineFrom, foot, UiFx.InOut(k));
+                line.transform.localScale = new Vector3(lineScale.x, Mathf.Lerp(lineScale.y, unit.y * bw * 0.5f, UiFx.InOut(k)), 1f);
+                line.color = SkillFx.A(line.color, 0.85f * (1f - k));
+            }
             yield return null;
         }
-        foreach (SpriteRenderer sr in rs) if (sr != null) sr.color = new Color(1f, 0.95f, 0.75f, 0.85f);
+        if (line != null) Destroy(line.gameObject);
+        if (obj == null) yield break;
+        obj.transform.localScale = scale0;
+        // 影のままでいる（体の部品の色を毎フレーム戻す。部品の動きが色を変えても黒い影に見えるように）
+        while (obj != null)
+        {
+            foreach (SpriteRenderer sr in rs) if (sr != null && sr.enabled) sr.color = new Color(ShadowTint.r, ShadowTint.g, ShadowTint.b, Mathf.Min(ShadowTint.a, sr.color.a));
+            yield return null;
+        }
     }
 
     // 使い手の絵の大きさ（敵：体の部品をまとめた大きさ。無ければ 1×1）

@@ -18,6 +18,35 @@ public class PhantomWeapon : MonoBehaviour
     bool dashing, keep, unravel;
     // ★ 2026-12-11 消える時、光のかけらにほどけてここへ吸い込まれる（分身の足元の魔法陣）
     public Transform sink;
+    // ★ 2026-12-11 影の幻影（分身：逆光で生まれた黒い影）。濃い黒に、後ろからの光の縁
+    bool shadow, outlineHidden;
+    Color rimColor;
+    // 縁取り（WeaponOutline。武器の Start で後から付く）を後ろからの光の色にする。体はほぼ不透明の黒（半透明だと下の縁取りが透けて灰色に見えた）
+    void HideOutline()
+    {
+        WeaponOutline o = GetComponent<WeaponOutline>();
+        if (o == null) return;
+        o.outlineColor = SkillFx.A(rimColor, 0.95f);
+        o.outlinePixels = 1.6f;
+        outlineHidden = true;
+    }
+    SpriteRenderer rim;
+    public void MakeShadow(Color rimColor)
+    {
+        shadow = true;
+        if (sr == null) sr = GetComponent<SpriteRenderer>();
+        if (sr == null) return;
+        GameObject g = new GameObject("ShadowRim");
+        g.transform.SetParent(sr.transform, false);
+        g.transform.localScale = Vector3.one * 1.16f;
+        rim = g.AddComponent<SpriteRenderer>();
+        rim.sprite = sr.sprite;
+        rim.sortingLayerID = sr.sortingLayerID;
+        rim.sortingOrder = sr.sortingOrder - 1;
+        rim.color = SkillFx.A(rimColor, 0f);
+        this.rimColor = rimColor;
+        HideOutline();
+    }
 
     public static PhantomWeapon Attach(WeaponBase w, float duration, Color tint, WeaponBase source = null)
     {
@@ -65,8 +94,16 @@ public class PhantomWeapon : MonoBehaviour
         float fade = keep ? 1f : Mathf.Clamp01(left / FadeTime);
         // 最後の 1 秒はちらつく
         float flicker = !keep && left < FadeTime ? (Mathf.Repeat(Time.time * 12f, 1f) < 0.5f ? 1f : 0.45f) : 1f;
-        float a = (0.55f + 0.15f * Mathf.Sin(Time.time * 6f)) * appear * fade * flicker;
+        float a = (shadow ? 0.97f : 0.55f + 0.15f * Mathf.Sin(Time.time * 6f)) * appear * fade * flicker;
         if (sr != null) sr.color = new Color(tint.r, tint.g, tint.b, a);
+        if (shadow && !outlineHidden) HideOutline();
+        if (rim != null && sr != null)
+        {
+            rim.sprite = sr.sprite; rim.flipX = sr.flipX; rim.flipY = sr.flipY;
+            rim.sortingLayerID = sr.sortingLayerID;
+            rim.sortingOrder = sr.sortingOrder - 2;   // 縁取り（-1）よりも奥。体の上に重なると灰色に見えた
+            rim.color = SkillFx.A(rim.color, (0.28f + 0.1f * Mathf.Sin(Time.time * 5f)) * appear * fade * flicker);
+        }
         // 元の武器とすれ違う時にきらっと
         if (source != null && Time.time - lastCross > 0.4f && Vector2.Distance(source.transform.position, transform.position) < 0.35f)
         {
@@ -77,7 +114,7 @@ public class PhantomWeapon : MonoBehaviour
         if (source != null && sr != null && Time.time - lastTrail > 0.07f && a > 0.1f)
         {
             lastTrail = Time.time;
-            SkillFx.Afterimage(sr, 0.22f * fade, 0.22f, tint);
+            SkillFx.Afterimage(sr, (shadow ? 0.35f : 0.22f) * fade, shadow ? 0.28f : 0.22f, tint);
         }
         if (!keep && left <= 0f && !unravel)
         {
