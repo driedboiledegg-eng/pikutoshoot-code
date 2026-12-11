@@ -72,7 +72,7 @@ public class StarFireSkill : SkillBase
         if (IsEnemyCast)
         {
             // 頭の上に星の魔法陣（足元の魔法陣は共通の PlayEnemyWindup）
-            MagicCircleFx.Spawn(CasterPosition + Vector3.up * 1.1f, 1.1f, SkillFx.A(markColor, 0.9f), MagicCircleTextures.Style.Star, duration + 0.3f, CasterTransform, "Effect", 9, 0.3f);
+            MagicCircleFx.Spawn(CasterPosition + Vector3.up * 1.1f, 1.1f, SkillFx.A(markColor, 0.9f), MagicCircleTextures.Style.Star, duration + 0.3f, CasterTransform, "Shadow", 9, 0.3f);   // ★ 2026-12-11 体の後ろ（魔法陣で体が隠れないように）
             return base.BeginChargeFx(duration);
         }
         SkillCastFx.Look look = CastLook();
@@ -282,7 +282,7 @@ public class StarFireSkill : SkillBase
         self.PauseMovement(total);
         Transform player = NearestOpponent();
         if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Point, total, player != null ? player.position + Vector3.up * 4f : self.transform.position + Vector3.up * 4f);
-        MagicCircleFx head = MagicCircleFx.Spawn(self.transform.position + Vector3.up * 1.1f, 1.1f, SkillFx.A(markColor, 0.9f), MagicCircleTextures.Style.Star, total + 0.2f, self.transform, "Effect", 9, 0.2f);
+        MagicCircleFx head = MagicCircleFx.Spawn(self.transform.position + Vector3.up * 1.1f, 1.1f, SkillFx.A(markColor, 0.9f), MagicCircleTextures.Style.Star, total + 0.2f, self.transform, "Shadow", 9, 0.2f);   // ★ 2026-12-11 体の後ろ
         for (int i = 0; i < enemyStars; i++)
         {
             if (self == null || self.IsDeadNow || (self.Status != null && self.Status.Stunned)) { if (head != null) head.Close(); yield break; }

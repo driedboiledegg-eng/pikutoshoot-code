@@ -124,7 +124,7 @@ public class QuenchingSkill : AutoSkillBase
         {
             // 予告：頭上に水の魔法陣・周りの仲間に赤い輪（足元の炎の魔法陣は共通の予告）
             overhead = MagicCircleFx.Spawn(CasterPosition + Vector3.up * 1.5f, 1.3f, SkillFx.A(Water, 0.9f), MagicCircleTextures.Style.Hex,
-                duration + 0.4f, CasterTransform, "Effect", 30, unfold: 0.3f);
+                duration + 0.4f, CasterTransform, "Shadow", 30, unfold: 0.3f);   // ★ 2026-12-11 体の後ろ（魔法陣で体が隠れないように）
             allyRing = SkillFx.GroundRing(CasterPosition, enemyRadius, SkillFx.A(RedHot, 0.6f), duration + 0.3f, CasterTransform);
         }
         else

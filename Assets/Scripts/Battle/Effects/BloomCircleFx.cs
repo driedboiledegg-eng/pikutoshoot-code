@@ -8,6 +8,9 @@ using UnityEngine;
 //   Bloom：最後の花びらが光ると、花びらが大きく外へ開いて白く光り、光の柱が立ち、上から花びらが舞い落ちる → 葉になってほどけて上へ消える
 //   Cancel：咲く前に相手が倒れた：花びらがしおれて落ち、薄れて消える
 //   時間はふつうの時間
+//   ★ 2026-12-11 魔法陣は体の後ろ（Shadow の層）に描く：敵や自機が魔法陣に隠れて見にくくならないように
+//   ★ 2026-12-11 動き：花びらはつぼみのように閉じて出て、光るたびに 1 枚ずつ外へ開く。輪ごとゆっくり回り、咲く前ほど速くなる。
+//     花びらは波のように順に息をして（伸び縮み・揺れ）、周りから光の粒が芯へ吸い込まれる（咲く前ほど多く）
 public class BloomCircleFx : MonoBehaviour
 {
     const int Petals = 8;
@@ -23,9 +26,10 @@ public class BloomCircleFx : MonoBehaviour
     bool counting; float cT, cTime; int litCount;
     // 咲く・しおれる
     float bloomT = -1f, wiltT = -1f;
+    float ring, gatherT;   // 花びらの輪の回り・光の粒を出す間
     bool landed;
 
-    public static BloomCircleFx Spawn(Vector3 pos, float diameter, Color color, Color petalColor, float drawTime, bool plain, string layer = "Effect", int order = 3)
+    public static BloomCircleFx Spawn(Vector3 pos, float diameter, Color color, Color petalColor, float drawTime, bool plain, string layer = "Shadow", int order = 3)
     {
         GameObject g = new GameObject("BloomCircle");
         g.transform.position = new Vector3(pos.x, pos.y, 0f);
@@ -93,6 +97,25 @@ public class BloomCircleFx : MonoBehaviour
         if (p != null) Destroy(p.gameObject);
     }
 
+    // 周りから芯へ吸い込まれる光の粒（渦を巻いて入る）
+    System.Collections.IEnumerator Mote(float progress)
+    {
+        float a0 = Random.value * Mathf.PI * 2f, r0 = dia * Random.Range(0.75f, 1.0f);
+        Color c = Random.value < 0.5f ? petalColor : Color.Lerp(color, Color.white, 0.4f);
+        SpriteRenderer m = SkillFx.Make("BloomMote", SkillFx.Square, transform.position, 2f / 32f * (Random.value < 0.3f ? 2f : 1f), SkillFx.A(c, 0f), "Shadow", 8);
+        float life = Mathf.Lerp(0.7f, 0.45f, progress);
+        for (float k = 0f; k < 1f && m != null; k += Time.deltaTime / life)
+        {
+            float e = k * k;
+            float a = a0 + 2.2f * k;
+            Vector3 p = transform.position + new Vector3(Mathf.Cos(a), Mathf.Sin(a) * 0.6f, 0f) * r0 * (1f - e) + Vector3.up * 0.15f * Mathf.Sin(k * Mathf.PI);
+            m.transform.position = new Vector3(Mathf.Round(p.x * 32f) / 32f, Mathf.Round(p.y * 32f) / 32f, 0f);
+            m.color = SkillFx.A(c, 0.9f * Mathf.Sin(k * Mathf.PI));
+            yield return null;
+        }
+        if (m != null) Destroy(m.gameObject);
+    }
+
     void Update()
     {
         float dt = Time.deltaTime;
@@ -149,29 +172,49 @@ public class BloomCircleFx : MonoBehaviour
         }
 
         float drawOuter = Mathf.Clamp01(k / 0.4f), drawMid = Mathf.Clamp01((k - 0.4f) / 0.3f), drawCore = Mathf.Clamp01((k - 0.7f) / 0.3f);
-        float pulse = 0.88f + 0.12f * Mathf.Sin(t * 3f);
+        float pulse = 0.88f + 0.12f * Mathf.Sin(t * (counting ? Mathf.Lerp(3f, 12f, cT / cTime) : 3f));
         Place(outer, dia * Mathf.Lerp(0.85f, 1f, UiFx.OutBack(drawOuter)), spin * 12f, SkillFx.A(Color.Lerp(Color.white, color, drawOuter), color.a * drawOuter * pulse * fade));
         Place(middle, dia * Mathf.Lerp(0.7f, 1f, UiFx.OutBack(drawMid)), -spin * 8f, SkillFx.A(Color.Lerp(Color.white, color, drawMid), color.a * drawMid * fade));
         Place(core, dia * Mathf.Lerp(0.5f, 1f, UiFx.OutBack(drawCore)), spin * 20f, SkillFx.A(color, color.a * drawCore * fade));
         if (glow != null) { SkillFx.SetDiameter(glow, dia * 1.1f); glow.color = SkillFx.A(color, (0.12f + 0.25f * (bloomT >= 0f ? 1f : 0f)) * k * fade); }
+
+        // 咲く前ほど速く回る（数え始めは 25 度/秒 → 最後は 140 度/秒）
+        float progress = counting ? Mathf.Clamp01(cT / cTime) : (bloomT >= 0f ? 1f : 0f);
+        ring += dt * (bloomT >= 0f ? 60f : Mathf.Lerp(18f, 140f, progress * progress)) * (wiltT >= 0f ? 0.2f : 1f);
+        if (counting && landed)
+        {
+            gatherT -= dt;
+            if (gatherT <= 0f)
+            {
+                gatherT = Mathf.Lerp(0.16f, 0.04f, progress);
+                StartCoroutine(Mote(progress));
+            }
+        }
 
         for (int i = 0; i < Petals; i++)
         {
             SpriteRenderer p = petals[i];
             punch[i] = Mathf.MoveTowards(punch[i], 0f, dt * 4f);
             float wilt = wiltT >= 0f ? wiltT / 0.6f : 0f;
-            p.transform.position = PetalPos(i, open) + Vector3.down * 0.3f * wilt * wilt;
-            float ang = 90f - i * 360f / Petals;
-            p.transform.rotation = Quaternion.Euler(0f, 0f, ang - 90f + 40f * wilt);
-            SkillFx.SetLongestSide(p, dia * 0.2f * (1f + 0.5f * punch[i]) * (bloomT >= 0f ? open : 1f));
+            // つぼみ：光っていない花びらは芯の近くで小さく閉じ、光ると外へ開く
+            float bud = Mathf.Lerp(0.55f, 1f, UiFx.OutBack(lit[i]));
+            // 息：波が輪を回るように、順に伸び縮みして揺れる（咲く前ほど速く大きく）
+            float wave = Mathf.Sin(t * Mathf.Lerp(4f, 11f, progress) - i * (Mathf.PI * 2f / Petals) * 2f);
+            float breathe = 1f + Mathf.Lerp(0.05f, 0.12f, progress) * wave;
+            p.transform.position = PetalPos(i, open * bud * breathe) + Vector3.down * 0.3f * wilt * wilt;
+            float ang = PetalAngle(i);
+            p.transform.rotation = Quaternion.Euler(0f, 0f, ang - 90f + 40f * wilt + 10f * wave * (1f - lit[i] * 0.5f));
+            SkillFx.SetLongestSide(p, dia * 0.2f * Mathf.Lerp(0.7f, 1f, lit[i]) * (1f + 0.06f * wave) * (1f + 0.5f * punch[i]) * (bloomT >= 0f ? open : 1f));
             float a = drawCore * Mathf.Lerp(0.3f, 1f, lit[i]) * fade;
             p.color = SkillFx.A(Color.Lerp(Color.Lerp(color, petalColor, lit[i]), Color.white, punch[i] * 0.7f), a);
         }
     }
 
+    float PetalAngle(int i) => 90f - i * 360f / Petals - ring;
+
     Vector3 PetalPos(int i, float open)
     {
-        float ang = (90f - i * 360f / Petals) * Mathf.Deg2Rad;
+        float ang = PetalAngle(i) * Mathf.Deg2Rad;
         return transform.position + new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * dia * 0.27f * open;
     }
 
