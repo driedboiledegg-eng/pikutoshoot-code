@@ -14,8 +14,10 @@ public class PhantomWeapon : MonoBehaviour
     WeaponBase weapon, source;
     SpriteRenderer sr;
     Color tint;
-    float until, born, lastCross = -1f;
-    bool dashing, keep;
+    float until, born, lastCross = -1f, lastTrail;
+    bool dashing, keep, unravel;
+    // ★ 2026-12-11 消える時、光のかけらにほどけてここへ吸い込まれる（分身の足元の魔法陣）
+    public Transform sink;
 
     public static PhantomWeapon Attach(WeaponBase w, float duration, Color tint, WeaponBase source = null)
     {
@@ -71,11 +73,53 @@ public class PhantomWeapon : MonoBehaviour
             lastCross = Time.time;
             SkillFx.Burst(transform.position, 0.15f, 0.7f, SkillFx.A(Color.white, 0.9f), 0.15f, SkillFx.Glow, "Effect", 20);
         }
-        if (!keep && left <= 0f)
+        // ★ 2026-12-11 分身の幻影：通った後に薄い残像
+        if (source != null && sr != null && Time.time - lastTrail > 0.07f && a > 0.1f)
         {
+            lastTrail = Time.time;
+            SkillFx.Afterimage(sr, 0.22f * fade, 0.22f, tint);
+        }
+        if (!keep && left <= 0f && !unravel)
+        {
+            if (sink != null) { unravel = true; StartCoroutine(Unravel()); return; }
             SkillParticles.Burst(transform.position, tint, 10, 2f, 0.35f, 0.1f);
             Destroy(gameObject);
         }
+    }
+
+    // ほどける：武器は止まって見えなくなり、光のかけらが魔法陣へ吸い込まれる
+    IEnumerator Unravel()
+    {
+        if (weapon != null) weapon.enabled = false;
+        foreach (Collider2D c in GetComponentsInChildren<Collider2D>()) c.enabled = false;
+        foreach (SpriteRenderer r in GetComponentsInChildren<SpriteRenderer>()) r.enabled = false;
+        Vector3 from = transform.position;
+        const int N = 6;
+        SpriteRenderer[] bits = new SpriteRenderer[N];
+        Vector3[] start = new Vector3[N];
+        for (int i = 0; i < N; i++)
+        {
+            start[i] = from + (Vector3)(Random.insideUnitCircle * 0.25f);
+            bits[i] = SkillFx.Make("PhantomBit", SkillFx.Square, start[i], 2f / 32f, SkillFx.A(i % 2 == 0 ? Color.white : tint, 1f), "Effect", 19);
+        }
+        SkillFx.Burst(from, 0.15f, 0.8f, SkillFx.A(tint, 0.7f), 0.18f, SkillFx.Glow, "Effect", 18);
+        const float T = 0.42f;
+        for (float t = 0f; t < T; t += Time.deltaTime)
+        {
+            float k = t / T;
+            Vector3 to = sink != null ? sink.position : from;
+            for (int i = 0; i < N; i++)
+            {
+                if (bits[i] == null) continue;
+                // ふわっと散ってから、弧を描いて吸い込まれる
+                Vector3 side = new Vector3(-(to - start[i]).y, (to - start[i]).x, 0f).normalized * 0.4f * Mathf.Sin(k * Mathf.PI) * (i % 2 == 0 ? 1f : -1f);
+                bits[i].transform.position = Vector3.Lerp(start[i], to, k * k) + side;
+                bits[i].color = SkillFx.A(bits[i].color, 1f - k * 0.6f);
+            }
+            yield return null;
+        }
+        for (int i = 0; i < N; i++) if (bits[i] != null) Destroy(bits[i].gameObject);
+        Destroy(gameObject);
     }
 
     // ★ Lv5 突進：止まって敵の方を向き、金色の尾を引いて突っ込む。通った敵に damage

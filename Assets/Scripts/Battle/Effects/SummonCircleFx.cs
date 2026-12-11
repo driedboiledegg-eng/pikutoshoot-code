@@ -30,6 +30,7 @@ public class SummonCircleFx : MonoBehaviour
     string layer; int order;
 
     public float Radius => diameter * 0.5f;
+    public float Dim = 1f;   // ★ 2026-12-11 全体の濃さ（分身：残り時間に合わせて薄くする）
     public bool Drawn => t >= drawTime;
 
     // center：中心　diameter：直径　drawTime：描き上がるまでの秒　markAngles：印の角度（度。0＝上、時計回り）
@@ -110,7 +111,7 @@ public class SummonCircleFx : MonoBehaviour
         }
 
         float close = closing ? Mathf.Clamp01((closeT += dt) / closeTime) : 0f;
-        float fade = 1f - close;
+        float fade = (1f - close) * Mathf.Clamp01(Dim);
         float shrink = 1f - 0.75f * close;           // 外から内へ縮む
         if (closing) angle += 240f * close * dir * dt;   // 閉じる時は回りが速まる
         if (bursting)
