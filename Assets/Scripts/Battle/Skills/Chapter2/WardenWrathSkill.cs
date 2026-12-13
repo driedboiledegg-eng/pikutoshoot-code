@@ -89,7 +89,7 @@ public class WardenWrathSkill : SkillBase
     // 年輪を刻む → 割れる → 根が噴き出す。warnFor：敵の予告の秒（その間に刻む。すくんだら取りやめ）
     IEnumerator Erupt(Vector3 pos, float r, float build, float bind, float dmg, Color ringC, bool fence, bool enemy, EnemyController self)
     {
-        TreeRingCircleFx ring = TreeRingCircleFx.Spawn(pos, r * 2f * 0.9f, ringC, build, 5);
+        TreeRingCircleFx ring = TreeRingCircleFx.Spawn(pos, r * 2f, ringC, build, 5);
         SkillRangeMark mark = enemy ? SkillFx.WarnRing(pos, r, SkillFx.A(leafColor, 0.9f), build, self != null ? self.transform : null) : null;
         SkillParticles.Gather(pos, ringC, r * 0.8f, build);
         for (float t = 0f; t < build; t += Time.deltaTime)
@@ -144,7 +144,7 @@ public class WardenWrathSkill : SkillBase
             float end = Time.time + lingerRoots;
             while (Time.time < end && CasterAlive)
             {
-                if (ring != null) ring.Dim = 0.45f;
+                if (ring != null) ring.Dim = 0.65f;
                 foreach (Component c in SkillEffects.OpponentsIn(caster, pos, r))
                     if (bound.Add(c)) StartCoroutine(GrabRoot(pos, c, bind, dmg * 0f, false, true));
                 yield return null;
@@ -153,7 +153,7 @@ public class WardenWrathSkill : SkillBase
         }
         else
         {
-            for (float t = 0f; t < hold; t += Time.deltaTime) { if (ring != null) ring.Dim = Mathf.Lerp(1f, 0.35f, t / hold); yield return null; }
+            for (float t = 0f; t < hold; t += Time.deltaTime) { if (ring != null) ring.Dim = Mathf.Lerp(1f, 0.65f, t / hold); yield return null; }
             hold = 0f;
         }
         if (ring != null) ring.Close(0.5f);

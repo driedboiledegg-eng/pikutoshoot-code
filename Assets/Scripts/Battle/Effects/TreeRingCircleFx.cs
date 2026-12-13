@@ -5,13 +5,15 @@ using UnityEngine;
 //   ② 割れる（Crack）：決めた向きへ、内の輪から外へ地割れが走る（根はここから噴き出す）
 //   ③ 続く間：薄く残る（Dim）。Flash で全体が光る
 //   ④ 閉じる：外の輪から順に薄れて消える
+//   ★ 2026-12-12 目立たせる（開発者「年輪と魔法陣の中間くらいに」）：外の 2 本は太く、外に正円の二重の輪（魔法陣の枠）、
+//     外の 2 本の年輪の間に光る文字の帯（ペン先が通ると刻まれる）。線の下に濃い影（暗い地面でも浮く）。光も強く
 //   絵はコードで描く（ドット 1/32。地面に描く "Shadow" の並び）。時間はふつうの時間
 public class TreeRingCircleFx : MonoBehaviour
 {
     const int PPU = 32;
     int n;                       // テクスチャの一辺（ドット）
     Texture2D tex;
-    SpriteRenderer sr, glow;
+    SpriteRenderer sr, glow, shade;
     Color32[] buf;
     float[] born;                // その点が刻まれた時（-1＝まだ）
     byte[] kind;                 // 0＝何もない 1＝年輪 2＝地割れ 3＝節
@@ -19,6 +21,18 @@ public class TreeRingCircleFx : MonoBehaviour
     float radius, ringTime, gap, t, flash, closeT = -1f, closeTime = 0.5f;
     float[] ringR, phase1, phase2;
     float[] swept;               // 年輪ごとに、刻み終えた角度（度）
+    float frameSwept;            // 外の正円の二重の輪（魔法陣の枠）を刻み終えた角度
+    float runeSwept;             // 文字の帯を刻み終えた角度
+    // 文字（5×5 のドット。エルフの古い文字ふう）
+    static readonly string[] Glyphs =
+    {
+        "..#..|.###.|..#..|.#.#.|#...#",
+        "#...#|.#.#.|..#..|..#..|..#..",
+        "###..|#..#.|###..|#..#.|#..##",
+        "..#..|.#.#.|#...#|.#.#.|..#..",
+        "#.#.#|.###.|..#..|..#..|.###.",
+        "##...|#.#..|#..#.|#.#..|##...",
+    };
     Color ringColor, hotColor;
     public float Dim = 1f;
 
@@ -57,11 +71,15 @@ public class TreeRingCircleFx : MonoBehaviour
         {
             // 外ほど間が狭い（年輪らしく）
             float k = (i + 1f) / rings;
-            ringR[i] = radius * Mathf.Pow(k, 0.8f) * 0.94f;
+            ringR[i] = radius * Mathf.Pow(k, 0.8f) * 0.8f;
             phase1[i] = Random.Range(0f, 6.28f); phase2[i] = Random.Range(0f, 6.28f);
         }
         glow = SkillFx.Make("RingGlow", SkillFx.Glow, transform.position, diameter * 1.15f, SkillFx.A(c, 0f), layer, order - 1, transform);
-        sr = SkillFx.Make("Rings", Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), PPU), transform.position, 1f, Color.white, layer, order, transform);
+        Sprite spr = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), PPU);
+        // 線の下の濃い影（1 ドット下）：暗い地面でも線が浮く
+        shade = SkillFx.Make("RingsShade", spr, transform.position + Vector3.down / PPU, 1f, new Color(0.08f, 0.04f, 0.02f, 0.75f), layer, order, transform);
+        shade.transform.localScale = Vector3.one * 1.02f;
+        sr = SkillFx.Make("Rings", spr, transform.position, 1f, Color.white, layer, order + 1, transform);
         sr.transform.localScale = Vector3.one;
         Redraw();
     }
@@ -79,6 +97,27 @@ public class TreeRingCircleFx : MonoBehaviour
         int id = py * n + px;
         if (born[id] >= 0f && kind[id] >= k) return;
         born[id] = t; kind[id] = k;
+    }
+
+    void PlotThick(float x, float y, byte k, int w)
+    {
+        Plot(x, y, k);
+        if (w >= 2) { Plot(x + 1f / PPU, y, k); Plot(x, y + 1f / PPU, k); }
+        if (w >= 3) { Plot(x - 1f / PPU, y, k); Plot(x, y - 1f / PPU, k); }
+    }
+    void Stamp(int glyph, float cx, float cy, float deg)
+    {
+        string[] rows = Glyphs[glyph % Glyphs.Length].Split('|');
+        // 文字は輪の外向きを上にして置く
+        float a = (deg - 90f) * Mathf.Deg2Rad;
+        Vector2 ux = new Vector2(Mathf.Cos(a), Mathf.Sin(a)), uy = new Vector2(-ux.y, ux.x);
+        for (int ry = 0; ry < 5; ry++)
+            for (int rx = 0; rx < 5; rx++)
+                if (rows[ry][rx] == '#')
+                {
+                    Vector2 p = new Vector2(cx, cy) + (ux * (rx - 2) + uy * (2 - ry)) / PPU;
+                    Plot(p.x, p.y, 4);
+                }
     }
 
     // 地割れ：内の輪から外へ、向き deg（0＝右、反時計回り）へ走る。length は半径の何倍まで
@@ -121,7 +160,7 @@ public class TreeRingCircleFx : MonoBehaviour
             {
                 float deg = start + a;
                 float r = RingRadiusAt(i, deg);
-                Plot(Mathf.Cos(deg * Mathf.Deg2Rad) * r, Mathf.Sin(deg * Mathf.Deg2Rad) * r, 1);
+                PlotThick(Mathf.Cos(deg * Mathf.Deg2Rad) * r, Mathf.Sin(deg * Mathf.Deg2Rad) * r, 1, i >= rings - 2 ? 2 : 1);
                 // 節：ところどころに小さな点（年輪の模様）
                 if (i % 2 == 1 && Mathf.Repeat(a, 47f) < step)
                 {
@@ -131,13 +170,42 @@ public class TreeRingCircleFx : MonoBehaviour
             }
             swept[i] = target;
         }
+        // 魔法陣の枠：外の正円の二重の輪（最後の年輪と同時に、反対回りで刻む）と、外の 2 本の年輪の間の文字の帯
+        {
+            float k = Mathf.Clamp01((t - (rings - 1) * gap * 0.7f) / (ringTime + gap));
+            float target = UiFx.OutCubic(k) * 360f;
+            float r1 = radius * 0.97f, r2 = radius * 0.89f;
+            float step = Mathf.Max(0.4f, 30f / (r1 * PPU));
+            for (float a = frameSwept; a <= target; a += step)
+            {
+                float d = (90f - a) * Mathf.Deg2Rad;
+                PlotThick(Mathf.Cos(d) * r1, Mathf.Sin(d) * r1, 1, 2);
+                PlotThick(Mathf.Cos(d) * r2, Mathf.Sin(d) * r2, 1, 1);
+                // 枠の刻み（2 本の輪をつなぐ短い線）
+                if (Mathf.Repeat(a, 15f) < step)
+                    for (float rr = r2; rr <= r1; rr += 0.5f / PPU) Plot(Mathf.Cos(d) * rr, Mathf.Sin(d) * rr, 1);
+            }
+            frameSwept = Mathf.Max(frameSwept, target);
+            // 文字の帯：外の 2 本の年輪の間に、ペン先が通ると 1 文字ずつ
+            float rm = (ringR[rings - 1] + ringR[rings - 2]) * 0.5f;
+            int count = Mathf.Clamp(Mathf.RoundToInt(rm * PPU * 6.28f / 9f), 6, 24);
+            for (int g = 0; g < count; g++)
+            {
+                float ga = g * 360f / count;
+                if (ga < runeSwept || ga > target) continue;
+                float d = (90f + ga) * Mathf.Deg2Rad;
+                Stamp(g * 7 + 3, Mathf.Cos(d) * rm, Mathf.Sin(d) * rm, 90f + ga);
+            }
+            runeSwept = Mathf.Max(runeSwept, target + 0.01f);
+        }
         flash = Mathf.Max(0f, flash - dt * 2.5f);
         float close = closeT >= 0f ? Mathf.Clamp01((closeT += dt) / closeTime) : 0f;
         Redraw(close);
         if (glow != null)
         {
             float build = Mathf.Clamp01(t / Mathf.Max(0.01f, BuildTime));
-            glow.color = SkillFx.A(Color.Lerp(ringColor, hotColor, flash), (0.25f * build + 0.4f * flash) * Mathf.Clamp01(Dim) * (1f - close));
+            glow.color = SkillFx.A(Color.Lerp(ringColor, hotColor, flash), (0.42f * build + 0.45f * flash) * Mathf.Clamp01(Dim) * (1f - close));
+            if (shade != null) shade.color = new Color(0.08f, 0.04f, 0.02f, 0.75f * Mathf.Clamp01(Dim) * (1f - close));
         }
         if (close >= 1f) Destroy(gameObject);
     }
@@ -152,7 +220,8 @@ public class TreeRingCircleFx : MonoBehaviour
             float hot = Mathf.Clamp01(1f - age / 0.25f);
             Color c = kind[id] == 2 ? Color.Lerp(dark, hotColor, Mathf.Max(hot, flash * 0.8f))
                     : kind[id] == 3 ? Color.Lerp(dark, hotColor, hot)
-                    : Color.Lerp(ringColor, hotColor, Mathf.Max(hot, flash * 0.7f));
+                    : kind[id] == 4 ? Color.Lerp(Color.Lerp(ringColor, hotColor, 0.55f + 0.2f * Mathf.Sin(t * 5f + id)), hotColor, Mathf.Max(hot, flash))
+                    : Color.Lerp(Color.Lerp(ringColor, hotColor, 0.2f), hotColor, Mathf.Max(hot, flash * 0.7f));
             float a = (kind[id] == 3 ? 0.8f : 1f) * Mathf.Clamp01(Mathf.Max(Dim, hot));
             // 閉じる：外の輪から順に薄れる
             if (close > 0f)
