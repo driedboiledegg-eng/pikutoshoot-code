@@ -7,6 +7,8 @@ using UnityEngine;
 //   Lv：無敵 4/4.5/4.5/4.5/4.5 秒、起き上がる時の回復 15/15/15/20/20%、回数 1（Lv5 2 回）。Lv3 起き上がりざまに角の光で周りの敵を武器の輪の外へ押しのける。コスト 10
 //   演出：使えるうちは結晶のてっぺんに小さな金色の角の光がきらめく → 倒れる一撃で時間 0.3 倍（0.4 秒）、結晶に大きなひびが走ってかけらが浮き上がる → 結晶の後ろに大きな金色の角の光、足元に金色の文字の輪、魂の火が金色がかった白
 //         → 無敵の間：かけらがゆっくり元の場所へ戻る（残り時間が分かる）。金の膜に包まれ、当たった攻撃は弾ける → かけらがはまって結晶が光る → 回復 → 水色に。Lv3 は角の光が横に払われて敵が押しのけられる
+//   ★ 2026-12-12 演出の作り直し（開発者 案 a「角の紋章が組み上がる」）：倒れる一撃 → 結晶の後ろに枝角の紋章（AntlerCrestFx）が根元から先へ枝ごとに生え、丸い枠が一周、枝先に星
+//     → 無敵の間は枝先が 1 本ずつ消える（残り時間）→ 最後の 1 本が消えると紋章が白く光って結晶へ吸い込まれ、起き上がって回復。大鹿も体の後ろに同じ紋章（橙寄り）
 //   敵（大鹿・魔法陣なし）：倒れる一撃で膝をつきかけて踏みとどまる。角が光り、鼻から白い息（4 秒無敵）→ 起き上がって最大 HP の 15% 回復
 public class UnyieldingAntlerSkill : SkillBase
 {
@@ -102,46 +104,27 @@ public class UnyieldingAntlerSkill : SkillBase
             yield return null;
         }
         SlowMotion.Release(key);
-        // 大きな金色の角の光（結晶の後ろに 2 本の弧）、足元に金色の文字の輪、揺れ
-        MagicCircleFx.Spawn(pos, 2.0f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Rune, inv + 0.5f, CasterTransform, unfold: 0.3f);
-        List<SpriteRenderer> antlers = new List<SpriteRenderer>();
-        for (int side = -1; side <= 1; side += 2)
-            for (int seg = 0; seg < 4; seg++)
-            {
-                SpriteRenderer a = SkillFx.Make("AntlerLight", SkillFx.Glow, pos, 0.1f, SkillFx.A(color, 0f), "Player", -1);
-                antlers.Add(a);
-            }
+        // ★ 2026-12-12 角の紋章（開発者 案 a）：結晶の後ろに枝角が根元から先へ枝ごとに生えて、丸い枠が一周 → 枝先に星
+        AntlerCrestFx crest = AntlerCrestFx.Spawn(CasterTransform, new Vector3(0f, 0.55f, 0f), 2.0f, color, 0.5f, "Player", -1);
         SkillFx.Burst(pos + Vector3.up * 0.3f, 0.5f, 3f, SkillFx.A(color, 0.9f), 0.45f, null, "Effect", 11);
         CameraShake.Shake(0.15f, 0.3f);
         SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 30, 4f, 0.7f, 0.14f);
-        // 無敵の間：かけらが戻る。角の光は後ろで揺れる。膜（SkillStatusVisual の無敵の輪）に当たると弾ける
+        // 無敵の間：かけらが戻る。枝先が 1 本ずつ消える（残りの数＝残り時間）
         float t0 = Time.time;
+        int dimmed = 0;
         while (Time.time - t0 < inv && CasterAlive)
         {
             float k = (Time.time - t0) / inv;
             pos = CasterPosition;
             for (int i = 0; i < shards.Count; i++)
                 if (shards[i] != null) shards[i].transform.position = pos + offs[i] * (1f - k) + new Vector3(Mathf.Sin(Time.time * 4f + i) * 0.03f, 0f, 0f) * (1f - k);
-            for (int i = 0; i < antlers.Count; i++)
-            {
-                SpriteRenderer a = antlers[i];
-                if (a == null) continue;
-                int side = i < 4 ? -1 : 1; int seg = i % 4;
-                float ang = (60f + seg * 18f) * Mathf.Deg2Rad;
-                float r = 0.5f + seg * 0.28f;
-                Vector3 pp = pos + new Vector3(side * Mathf.Cos(ang) * r, 0.5f + Mathf.Sin(ang) * r * 0.9f, 0f);
-                a.transform.position = pp;
-                a.transform.rotation = Quaternion.Euler(0f, 0f, side * (ang * Mathf.Rad2Deg + 90f));
-                float native = a.sprite.bounds.size.x;
-                float grow = Mathf.Clamp01((Time.time - t0) * 3f - seg * 0.4f);
-                a.transform.localScale = new Vector3(0.09f / native, 0.34f * grow / native + 0.001f, 1f);
-                a.color = SkillFx.A(Color.Lerp(color, Color.white, 0.3f + 0.2f * Mathf.Sin(Time.time * 6f + seg)), 0.85f * grow * (k > 0.85f ? (1f - k) / 0.15f : 1f));
-            }
+            dimmed = DimTines(crest, k, dimmed);
             mood.cracks = 1f - k;
             yield return null;
         }
+        // 紋章が白く光って結晶へ吸い込まれる（回復は待たずにすぐ。HP 1 のまま隙を作らない）
+        if (crest != null) crest.Absorb();
         foreach (SpriteRenderer sh in shards) if (sh != null) Destroy(sh.gameObject);
-        foreach (SpriteRenderer a in antlers) if (a != null) Destroy(a.gameObject);
         if (crystal != null) { crystal.ClearMood(key); crystal.FlashCrystal(1f); crystal.Swell(0.8f); }
         if (!CasterAlive) yield break;
         // かけらがはまって結晶が光る → 回復。Lv3 は角の光が横に払われて敵が押しのけられる
@@ -160,21 +143,45 @@ public class UnyieldingAntlerSkill : SkillBase
         }
     }
 
-    // 敵（大鹿）：膝をつきかけて踏みとどまる。角が光り、鼻から白い息 → 起き上がって回復
+    // 枝先を消す順（上の枝から、左右かわるがわる）。最後の 1 本は無敵が終わる直前に消える
+    static readonly int[] DimOrder = { 3, 7, 2, 6, 1, 5, 0, 4 };
+    static int DimTines(AntlerCrestFx crest, float k, int dimmed)
+    {
+        if (crest == null) return dimmed;
+        int n = crest.TineCount;
+        int should = Mathf.Min(n, Mathf.FloorToInt(k * (n + 0.15f)));
+        while (dimmed < should) { crest.DimTine(DimOrder[dimmed % DimOrder.Length]); dimmed++; }
+        return dimmed;
+    }
+
+    // 敵（大鹿）：膝をつきかけて踏みとどまる。体の後ろに角の紋章が組み上がり（橙寄りの金）、鼻から白い息。枝先が 1 本ずつ消え、最後に紋章が吸い込まれて起き上がり、回復
     IEnumerator EnemyStand(EnemyController e)
     {
         if (e == null) yield break;
         EnemyPartsVisual parts = e.GetComponent<EnemyPartsVisual>();
         if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, 0.6f, e.transform.position + Vector3.down);
-        float t0 = Time.time;
+        EnemyVisualController vis = e.GetComponentInChildren<EnemyVisualController>();
+        SpriteRenderer body = vis != null ? vis.MainBody : null;
+        float hgt = body != null ? body.bounds.size.y : 1.5f;
+        string layer = body != null ? SortingLayer.IDToName(body.sortingLayerID) : "Default";
+        int order = body != null ? body.sortingOrder - 5 : -5;
+        Vector3 off = body != null ? new Vector3(0f, body.bounds.center.y - e.transform.position.y + hgt * 0.15f, 0f) : Vector3.up * 0.8f;
+        AntlerCrestFx crest = AntlerCrestFx.Spawn(e.transform, off, Mathf.Clamp(hgt * 1.3f, 1.8f, 3.4f), SkillFx.WarnColor(color), 0.6f, layer, order);
+        SkillFx.Burst(e.transform.position + off, 0.5f, 3f, SkillFx.A(SkillFx.WarnColor(color), 0.8f), 0.45f);
+        CameraShake.Shake(0.1f, 0.25f);
+        float t0 = Time.time, nextPuff = 0f;
+        int dimmed = 0;
         while (Time.time - t0 < enemyInvincible && e != null && !e.IsDeadNow)
         {
-            Vector3 p = e.transform.position;
-            SkillFx.Burst(p + new Vector3(-0.2f, 0.9f, 0f), 0.15f, 0.5f, SkillFx.A(color, 0.6f), 0.3f, SkillFx.Glow, "Effect", 8);
-            SkillFx.Burst(p + new Vector3(0.2f, 0.9f, 0f), 0.15f, 0.5f, SkillFx.A(color, 0.6f), 0.3f, SkillFx.Glow, "Effect", 8);
-            SkillParticles.Burst(p + new Vector3(0.3f, 0.3f, 0f), new Color(1f, 1f, 1f, 0.6f), 2, 0.6f, 0.5f, 0.1f, -0.2f);   // 白い息
-            yield return new WaitForSeconds(0.3f);
+            dimmed = DimTines(crest, (Time.time - t0) / enemyInvincible, dimmed);
+            if (Time.time >= nextPuff)
+            {
+                nextPuff = Time.time + 0.3f;
+                SkillParticles.Burst(e.transform.position + new Vector3(0.3f, 0.3f, 0f), new Color(1f, 1f, 1f, 0.6f), 2, 0.6f, 0.5f, 0.1f, -0.2f);   // 白い息
+            }
+            yield return null;
         }
+        if (crest != null) { if (e == null || e.IsDeadNow) Destroy(crest.gameObject); else crest.Absorb(); }
         if (e != null && !e.IsDeadNow)
         {
             e.HealHP(e.maxHP * enemyHeal);
