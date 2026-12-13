@@ -18,6 +18,7 @@ public class AlwaysIncludedShaders : IPreprocessBuildWithReport
 {
     static readonly string[] ShaderNames =
     {
+        "Custom/CircleDraw",
         "Custom/MagicCircleDissolve",
         "Custom/RuneLine",
         "Custom/SpriteColorAdjust",
