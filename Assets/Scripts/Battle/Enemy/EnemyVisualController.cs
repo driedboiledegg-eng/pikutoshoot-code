@@ -181,6 +181,15 @@ public class EnemyVisualController : MonoBehaviour
     }
 
     // シルエットの強さを変える（instant=false なら transitionSpeed でじわっと変わる）
+    // ★ 2026-12-12 写しの色（分身：王子の写し）。魔物化を 1 にして、濃淡を写しの色に置き換える。white は白く光る量（はがれ出た瞬間）
+    bool copyTone;
+    Color copyShadow, copyLight, copyOutline;
+    float copyWhite;
+    public void SetCopyTone(Color shadow, Color light, Color outline, float white)
+    {
+        copyTone = true; copyShadow = shadow; copyLight = light; copyOutline = outline; copyWhite = Mathf.Clamp01(white);
+    }
+
     public void SetSilhouette(float target, bool instant = false)
     {
         // 外から指定したら、物語の状態よりこの値を優先する
@@ -257,6 +266,7 @@ public class EnemyVisualController : MonoBehaviour
 
         float flash = flashTimer > 0f ? flashTimer / flashDuration : 0f;
         if (flashTimer > 0f) flashTimer -= Time.deltaTime;
+        if (copyTone) { shadowTone = copyShadow; lightTone = copyLight; outlineColor = copyOutline; shown = 1f; flash = Mathf.Max(flash, copyWhite); }
 
         EnemyPartsVisual partsVisual = GetComponent<EnemyPartsVisual>();
         foreach (SpriteRenderer sr in bodies)
