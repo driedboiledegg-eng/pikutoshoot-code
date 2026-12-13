@@ -8,6 +8,7 @@ using UnityEngine;
 //   演出：使えるうちは結晶のてっぺんに小さな金色の角の光がきらめく → 倒れる一撃で時間 0.3 倍（0.4 秒）、結晶に大きなひびが走ってかけらが浮き上がる → 結晶の後ろに大きな金色の角の光、足元に金色の文字の輪、魂の火が金色がかった白
 //         → 無敵の間：かけらがゆっくり元の場所へ戻る（残り時間が分かる）。金の膜に包まれ、当たった攻撃は弾ける → かけらがはまって結晶が光る → 回復 → 水色に。Lv3 は角の光が横に払われて敵が押しのけられる
 //   ★ 2026-12-12 演出の作り直し（開発者 案 a「角の紋章が組み上がる」）：倒れる一撃 → 結晶の後ろに枝角の紋章（AntlerCrestFx）が根元から先へ枝ごとに生え、丸い枠が一周、枝先に星
+//     2026-12-13：組み上がりをやめ、できた紋章が真ん中へどんと叩きつけられて構える（止め・揺れ・衝撃の輪・土ぼこり）
 //     → 無敵の間は枝先が 1 本ずつ消える（残り時間）→ 最後の 1 本が消えると紋章が白く光って結晶へ吸い込まれ、起き上がって回復。大鹿も体の後ろに同じ紋章（橙寄り）
 //   敵（大鹿・魔法陣なし）：倒れる一撃で膝をつきかけて踏みとどまる。角が光り、鼻から白い息（4 秒無敵）→ 起き上がって最大 HP の 15% 回復
 public class UnyieldingAntlerSkill : SkillBase
@@ -104,11 +105,12 @@ public class UnyieldingAntlerSkill : SkillBase
             yield return null;
         }
         SlowMotion.Release(key);
-        // ★ 2026-12-12 角の紋章（開発者 案 a）：結晶の後ろに枝角が根元から先へ枝ごとに生えて、丸い枠が一周 → 枝先に星
-        AntlerCrestFx crest = AntlerCrestFx.Spawn(CasterTransform, new Vector3(0f, 0.55f, 0f), 2.0f, color, 0.5f, "Player", -1);
-        SkillFx.Burst(pos + Vector3.up * 0.3f, 0.5f, 3f, SkillFx.A(color, 0.9f), 0.45f, null, "Effect", 11);
-        CameraShake.Shake(0.15f, 0.3f);
-        SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 30, 4f, 0.7f, 0.14f);
+        // ★ 2026-12-13 角の紋章がどんと構える（開発者「しっかり真ん中に」「どんとどっしり構える感じ」）：
+        //   できあがった紋章が大きく出て、結晶の真ん中へ叩きつけられる → 止め・大きな揺れ・地面の衝撃の輪と土ぼこり
+        AntlerCrestFx crest = AntlerCrestFx.Spawn(CasterTransform, Vector3.zero, 2.0f, color, 0f, "Player", -1);
+        yield return new WaitForSecondsRealtime(AntlerCrestFx.SlamTime);
+        pos = CasterPosition;
+        Slam(crest, pos, 2.0f, color);
         // 無敵の間：かけらが戻る。枝先が 1 本ずつ消える（残りの数＝残り時間）
         float t0 = Time.time;
         int dimmed = 0;
@@ -143,6 +145,26 @@ public class UnyieldingAntlerSkill : SkillBase
         }
     }
 
+    // 紋章が叩きつけられた瞬間：止め・揺れ・白い光・地面の衝撃の輪（2 重）・土ぼこり・金の粒
+    void Slam(AntlerCrestFx crest, Vector3 at, float size, Color c)
+    {
+        StartCoroutine(HitStop(0.09f));
+        CameraShake.Shake(0.3f, 0.4f);
+        if (crest != null) crest.Flash(1f);
+        SkillFx.Burst(at, 0.4f, size * 1.6f, SkillFx.A(Color.white, 0.9f), 0.3f, SkillFx.Glow, "Effect", 4);
+        SkillFx.Burst(at, size * 0.4f, size * 1.9f, SkillFx.A(c, 0.95f), 0.4f);
+        SkillFx.Burst(at, size * 0.3f, size * 1.3f, SkillFx.A(Color.white, 0.8f), 0.25f);
+        SkillParticles.Burst(at + Vector3.down * size * 0.3f, new Color(0.55f, 0.42f, 0.28f, 0.8f), 26, 3.5f, 0.6f, 0.16f, 0.4f);   // 土ぼこり
+        SkillParticles.Burst(at, c, 24, 4.5f, 0.6f, 0.12f);
+    }
+    IEnumerator HitStop(float realSeconds)
+    {
+        object key = new object();
+        SlowMotion.Request(key, 0.05f);
+        yield return new WaitForSecondsRealtime(realSeconds);
+        SlowMotion.Release(key);
+    }
+
     // 枝先を消す順（上の枝から、左右かわるがわる）。最後の 1 本は無敵が終わる直前に消える
     static readonly int[] DimOrder = { 3, 7, 2, 6, 1, 5, 0, 4 };
     static int DimTines(AntlerCrestFx crest, float k, int dimmed)
@@ -165,10 +187,11 @@ public class UnyieldingAntlerSkill : SkillBase
         float hgt = body != null ? body.bounds.size.y : 1.5f;
         string layer = body != null ? SortingLayer.IDToName(body.sortingLayerID) : "Default";
         int order = body != null ? body.sortingOrder - 5 : -5;
-        Vector3 off = body != null ? new Vector3(0f, body.bounds.center.y - e.transform.position.y + hgt * 0.15f, 0f) : Vector3.up * 0.8f;
-        AntlerCrestFx crest = AntlerCrestFx.Spawn(e.transform, off, Mathf.Clamp(hgt * 1.3f, 1.8f, 3.4f), SkillFx.WarnColor(color), 0.6f, layer, order);
-        SkillFx.Burst(e.transform.position + off, 0.5f, 3f, SkillFx.A(SkillFx.WarnColor(color), 0.8f), 0.45f);
-        CameraShake.Shake(0.1f, 0.25f);
+        Vector3 off = body != null ? body.bounds.center - e.transform.position : Vector3.up * 0.6f;   // 体の真ん中
+        float csize = Mathf.Clamp(hgt * 1.3f, 1.8f, 3.4f);
+        AntlerCrestFx crest = AntlerCrestFx.Spawn(e.transform, off, csize, SkillFx.WarnColor(color), 0f, layer, order);
+        yield return new WaitForSecondsRealtime(AntlerCrestFx.SlamTime);
+        if (e != null) Slam(crest, e.transform.position + off, csize, SkillFx.WarnColor(color));
         float t0 = Time.time, nextPuff = 0f;
         int dimmed = 0;
         while (Time.time - t0 < enemyInvincible && e != null && !e.IsDeadNow)

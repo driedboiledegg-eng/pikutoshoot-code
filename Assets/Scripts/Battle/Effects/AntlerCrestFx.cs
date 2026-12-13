@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // ★ 2026-12-12 角の紋章（不倒の角。docs/SKILL_FX_PLAN.md「不倒の角」・MAGIC_CIRCLE_PLAN「組み上がって出す」）
-//   ① 組み上がる：左右の枝角が根元から先へ、枝ごとに生えるように光の線で描かれる → 丸い枠（二重の輪と刻み）がペンで一周 → 枝先に星が灯る
+//   ① どんと構える（buildTime <= 0。2026-12-13 開発者「すっと成長して完成する演出じゃなくて、どんとどっしり構える感じ」）：
+//      できあがった紋章が大きく出て、0.09 秒で持ち主の真ん中へ叩きつけられ、つぶれて戻る（着地の揺れ・衝撃は呼ぶ側）
+//     （buildTime > 0 の時は、枝角が根元から先へ生えて枠が一周する組み上がり）
 //   ② 時計：無敵の間、枝先が 1 本ずつ消える（DimTine。残りの数＝残り時間）
 //   ③ 吸い込まれる（Absorb）：白く光って縮みながら、持ち主の体へ吸い込まれる
 //   絵はコードで描く（ドット 1/32）。持ち主の後ろ（layer / order で渡す）。時間はふつうの時間
@@ -22,6 +24,8 @@ public class AntlerCrestFx : MonoBehaviour
     Vector2[][] beams = new Vector2[2][];
     float size, t, build, flash, absorbT = -1f;
     float frameSwept;
+    bool slam; float slamT;
+    public const float SlamTime = 0.09f;
     Color color, hot = new Color(1f, 0.98f, 0.85f, 1f);
     Transform follow; Vector3 offset;
 
@@ -41,7 +45,7 @@ public class AntlerCrestFx : MonoBehaviour
 
     void Init(float s, Color c, float buildTime, string layer, int order)
     {
-        size = s; color = c; build = Mathf.Max(0.2f, buildTime);
+        size = s; color = c; slam = buildTime <= 0f; build = slam ? 0.01f : Mathf.Max(0.2f, buildTime);
         w = Mathf.CeilToInt(s * 1.5f * PPU) + 6; h = Mathf.CeilToInt(s * 1.2f * PPU) + 6;
         tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
         buf = new Color32[w * h]; born = new float[w * h]; owner = new short[w * h];
@@ -76,7 +80,7 @@ public class AntlerCrestFx : MonoBehaviour
                     tp[i] = root + (d * q + new Vector2(sx * 0.18f * q * q, 0f)) * len[k] * s;
                 }
                 tinePts.Add(tp);
-                tineStart.Add(build * (0.12f + 0.42f * at[k]));
+                tineStart.Add(slam ? -1f : build * (0.12f + 0.42f * at[k]));
                 tineOut.Add(false);
             }
         }
@@ -138,17 +142,17 @@ public class AntlerCrestFx : MonoBehaviour
         t += dt;
         Vector3 basePos = (follow != null ? follow.position : transform.position - offset) + offset;
         // 幹 → 枝先 → 枠 → 星
-        float bk = UiFx.OutCubic(Mathf.Clamp01(t / (build * 0.55f)));
+        float bk = slam ? 1f : UiFx.OutCubic(Mathf.Clamp01(t / (build * 0.55f)));
         for (int side = 0; side < 2; side++) PlotLine(beams[side], bk, 100, 3, 2);
         for (int i = 0; i < tinePts.Count; i++)
         {
-            float k = Mathf.Clamp01((t - tineStart[i]) / (build * 0.22f));
+            float k = slam ? 1f : Mathf.Clamp01((t - tineStart[i]) / (build * 0.22f));
             if (k > 0f) PlotLine(tinePts[i], UiFx.OutCubic(k), (short)(i + 1), 2, 2);
         }
-        float fk = Mathf.Clamp01((t - build * 0.55f) / (build * 0.45f));
+        float fk = slam ? 1f : Mathf.Clamp01((t - build * 0.55f) / (build * 0.45f));
         float target = UiFx.InOut(fk) * 360f;
         float r1 = size * 0.5f, r2 = size * 0.45f;
-        Vector2 c0 = new Vector2(0f, size * 0.02f);
+        Vector2 c0 = Vector2.zero;   // 枠の真ん中＝持ち主の真ん中
         float step = Mathf.Max(0.4f, 30f / (r1 * PPU));
         for (float a = frameSwept; a <= target; a += step)
         {
@@ -168,7 +172,19 @@ public class AntlerCrestFx : MonoBehaviour
         float absorb = absorbT >= 0f ? Mathf.Clamp01((absorbT += dt) / 0.28f) : 0f;
         float scale = 1f - 0.85f * absorb * absorb;
         transform.position = Vector3.Lerp(basePos, basePos - offset + Vector3.up * 0.25f, absorb);
-        transform.localScale = Vector3.one * scale;
+        float sx = 1f, sy = 1f;
+        if (slam)
+        {
+            // 大きく出て叩きつけられる → つぶれて戻る（ふつうの時間で。止めの間は止まる）
+            slamT += Time.deltaTime > 0f ? Time.unscaledDeltaTime * Mathf.Min(1f, Time.timeScale * 4f) : 0f;
+            if (slamT < SlamTime) { float q = slamT / SlamTime; sx = sy = Mathf.Lerp(1.7f, 1f, q * q); }
+            else
+            {
+                float q = Mathf.Clamp01((slamT - SlamTime) / 0.3f), d = (1f - q) * (1f - q) * Mathf.Cos(q * Mathf.PI * 2.5f);
+                sx = 1f + 0.12f * d; sy = 1f - 0.14f * d;
+            }
+        }
+        transform.localScale = new Vector3(scale * sx, scale * sy, 1f);
 
         Color dark = Color.Lerp(color, Color.black, 0.6f);
         for (int id = 0; id < buf.Length; id++)
@@ -187,7 +203,7 @@ public class AntlerCrestFx : MonoBehaviour
         for (int i = 0; i < stars.Count; i++)
         {
             if (stars[i] == null) continue;
-            float lit = tineOut[i] ? 0f : Mathf.Clamp01((t - tineStart[i] - build * 0.22f) / 0.1f);
+            float lit = tineOut[i] ? 0f : slam ? 1f : Mathf.Clamp01((t - tineStart[i] - build * 0.22f) / 0.1f);
             float tw = 0.75f + 0.25f * Mathf.Sin(t * 7f + i * 1.7f);
             stars[i].color = SkillFx.A(hot, lit * tw * (1f - absorb));
         }
