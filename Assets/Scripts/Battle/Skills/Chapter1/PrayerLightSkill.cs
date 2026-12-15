@@ -11,18 +11,22 @@ using UnityEngine;
 //         → 祈っている間：4 つの灯がゆっくり回り、0.5 秒ごとに灯から金の粒が結晶へ昇る。Lv3 からは結晶を薄い金のベールが包み、攻撃を受けると波打つ
 //         → 残り 1 秒：灯が 1 つずつ小さくなって消える → 魂の火が水色に戻る。2 つ目が重なると灯が 4 つ増えて 8 つ（2 つ目は小さく）
 //   敵（聖職者・魔法陣あり）：両手を掲げて祈る（1.0 秒）。聖職者から置く相手の仲間へ金の光の筋。効き目は今のまま（仲間の足元に輪 6 秒、毎秒最大HPの5%回復、受けるダメージ ×0.55。聖職者自身は受けない）。輪の範囲がはっきり見える
+// ★ 2026-12-14 演出の作り直し（灯がペンになって祈りの魔法陣を描く）：
+//   自分（自動・ため 0.4 → 0.75、×1.3 で約 1 秒）：魂の火が揺らいでいる間に、小さな灯が足元をぐるりと回って金色の祈りの魔法陣を描いていく。
+//     灯が通った 4 か所に順に灯がともる → 描き終わると柱が立ち、魂の火が金色を帯びる（魔法陣がいきなり開くのはやめた）。祈っている間は今まで通り
+//   敵（聖職者）：ため 1.0 → 1.4 秒（×1.7 で約 2.4 秒）。置く相手の足元に、祈りの魔法陣がための間に描かれていく（範囲の円と光の筋は今まで通り）→ そのまま輪になる
 public class PrayerLightSkill : AutoSkillBase
 {
     public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Heal | SkillChannel.Buff | SkillChannel.Duration | SkillChannel.Auto;
     protected override bool StunCancelsWindup => true;
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Holy;
-    protected override float PlayerChargeTime => 0.4f;
+    protected override float PlayerChargeTime => 0.75f;   // ★ 2026-12-14 0.4 → 0.75（約 1 秒。魔法陣を描く）
     public override bool PlayerUsesRange => false;
     public override bool PlayerUsesDuration => false;
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
-    protected override float DefaultEnemyWindup => 1.0f;
-    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Holy;
+    protected override float DefaultEnemyWindup => 1.4f;   // ★ 2026-12-14 1.0 → 1.4
+    protected override MagicCircleTextures.Style? CastCircle => null;   // ★ 2026-12-14 魔法陣は自分で描く
     protected override Color SkillColor => color;
 
     [Header("=== 祈りの灯 ===")]
@@ -72,6 +76,9 @@ public class PrayerLightSkill : AutoSkillBase
             if (enemyTarget != null)
             {
                 enemyMark = SkillFx.WarnRing(enemyTarget.position, radius, SkillFx.A(color, 0.9f), duration, enemyTarget);
+                // ★ 2026-12-14 置く相手の足元に、祈りの魔法陣がための間に描かれていく（そのまま輪になる）
+                if (enemyCircle != null) enemyCircle.Close();
+                enemyCircle = MagicCircleFx.Spawn(enemyTarget.position, radius * 2f, color, MagicCircleTextures.Style.Holy, duration + this.duration + 0.5f, null, buildTime: duration * 0.9f);
                 beamRoutine = StartCoroutine(EnemyBeams(duration));
             }
             return c;
@@ -82,7 +89,78 @@ public class PrayerLightSkill : AutoSkillBase
             PlayerSlimeVisual.Current.SetMood(slowKey, new PlayerSlimeVisual.Mood { spinMul = 0.35f, flameHeightMul = 0.45f });
             StartCoroutine(Flicker(slowKey, duration));
         }
+        // ★ 2026-12-14 1 つ目だけ：灯がペンになって足元に祈りの魔法陣を描き、通った 4 か所に灯がともる
+        ClearPre();
+        if (caster is PlayerSkillCaster psc && psc.Player != null && SkillEffects.StackCount(psc.Player, skillData) == 0)
+            penRun = StartCoroutine(DrawCircle(duration));
         return c;
+    }
+
+    // ─── ★ 2026-12-14 ため：灯のペン ───
+    MagicCircleFx enemyCircle, preCircle;
+    readonly List<SpriteRenderer> preLamps = new List<SpriteRenderer>();
+    readonly List<SpriteRenderer> preHalos = new List<SpriteRenderer>();
+    SpriteRenderer pen;
+    Coroutine penRun;
+    void ClearPre()
+    {
+        if (penRun != null) StopCoroutine(penRun);
+        penRun = null;
+        if (pen != null) Destroy(pen.gameObject);
+        foreach (SpriteRenderer l in preLamps) if (l != null) Destroy(l.gameObject);
+        foreach (SpriteRenderer h in preHalos) if (h != null) Destroy(h.gameObject);
+        preLamps.Clear(); preHalos.Clear();
+        if (preCircle != null) { preCircle.Close(); preCircle = null; }
+    }
+    Vector3 LampPos(Vector3 pos, float deg, float r) => pos + new Vector3(Mathf.Cos(deg * Mathf.Deg2Rad) * r, Mathf.Sin(deg * Mathf.Deg2Rad) * r * 0.42f - 0.15f, 0f);
+    IEnumerator DrawCircle(float charge)
+    {
+        float build = Mathf.Max(0.3f, charge * 0.9f);
+        float life = charge + Dur[I(currentLevel)] + 1f;
+        preCircle = MagicCircleFx.Spawn(CasterPosition, lampRadius * 2.4f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Holy, life, CasterTransform, buildTime: build);
+        Color lampCol = Color.Lerp(color, Color.white, 0.5f);
+        for (int i = 0; i < 4; i++)
+        {
+            SpriteRenderer lamp = SkillFx.Make("PrayerLamp", SkillFx.Glow, CasterPosition, 0.01f, SkillFx.A(lampCol, 0f), "Effect", 8);
+            SpriteRenderer halo = SkillFx.Make("PrayerHalo", SkillFx.Glow, CasterPosition, 0.01f, SkillFx.A(color, 0f), "Effect", 7);
+            preLamps.Add(lamp); preHalos.Add(halo);
+        }
+        pen = SkillFx.Make("PrayerPen", SkillFx.Glow, CasterPosition, 0.22f, lampCol, "Effect", 9);
+        bool[] lit = new bool[4];
+        for (float t = 0f; t < build; t += Time.deltaTime)
+        {
+            float k = t / build;
+            float a = 90f + 360f * k;   // 上から左回りに一周
+            Vector3 pos = CasterPosition;
+            Vector3 p = LampPos(pos, a, lampRadius);
+            if (pen != null)
+            {
+                pen.transform.position = p;
+                SkillFx.SetDiameter(pen, 0.22f + 0.05f * Mathf.Sin(t * 30f));
+                if (Random.value < 0.6f) SkillParticles.Burst(p, color, 1, 0.3f, 0.35f, 0.05f, -0.2f);   // 通った跡に金の粉
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float need = Mathf.Repeat(i * 90f - 90f, 360f) / 360f;   // 灯 i の場所を通る時
+                if (!lit[i] && k >= need)
+                {
+                    lit[i] = true;
+                    SkillFx.Burst(LampPos(pos, i * 90f, lampRadius), 0.1f, 0.6f, SkillFx.A(Color.white, 0.9f), 0.2f, SkillFx.Glow, "Effect", 9);
+                    SkillParticles.Burst(LampPos(pos, i * 90f, lampRadius), color, 5, 1f, 0.35f, 0.06f, -0.3f);
+                }
+                if (preLamps[i] == null) continue;
+                Vector3 lp = LampPos(pos, i * 90f, lampRadius);
+                preLamps[i].transform.position = lp; preHalos[i].transform.position = lp;
+                float on = lit[i] ? 1f : 0f;
+                SkillFx.SetDiameter(preLamps[i], Mathf.Max(0.01f, 0.3f * on));
+                SkillFx.SetDiameter(preHalos[i], Mathf.Max(0.01f, 0.66f * on));
+                preLamps[i].color = SkillFx.A(lampCol, on);
+                preHalos[i].color = SkillFx.A(color, 0.35f * on);
+            }
+            yield return null;
+        }
+        if (pen != null) { Destroy(pen.gameObject); pen = null; }
+        penRun = null;
     }
     // 出る瞬間：魂の火が小さく揺らぐ（消えかけの火）
     IEnumerator Flicker(object key, float duration)
@@ -118,6 +196,8 @@ public class PrayerLightSkill : AutoSkillBase
     }
     protected override void OnChargeCancelled()
     {
+        ClearPre();
+        if (enemyCircle != null) { enemyCircle.Close(); enemyCircle = null; }
         if (slowKey != null && PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.ClearMood(slowKey);
         slowKey = null;
         if (enemyMark != null) enemyMark.Close();
@@ -127,6 +207,8 @@ public class PrayerLightSkill : AutoSkillBase
     protected override void OnActivate()
     {
         if (slowKey != null && PlayerSlimeVisual.Current != null) { PlayerSlimeVisual.Current.ClearMood(slowKey); slowKey = null; }
+        if (penRun != null) { StopCoroutine(penRun); penRun = null; }
+        if (pen != null) { Destroy(pen.gameObject); pen = null; }
         SkillLevelData lv = LevelData;
         if (IsEnemyCast) { EnemyCast(lv); return; }
         PlayerController self = caster is PlayerSkillCaster pc ? pc.Player : null;
@@ -152,13 +234,17 @@ public class PrayerLightSkill : AutoSkillBase
         if (reduce > 0f) SkillStatus.Of(self).Keep(key, d, damageTaken: 1f - reduce, color: color);
 
         // 足元に金色の祈りの魔法陣（1 つ目だけ。2 つ目は灯だけ増える）
-        MagicCircleFx circle = stack == 0 ? MagicCircleFx.Spawn(CasterPosition, lampRadius * 2.4f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Holy, d + 0.5f, CasterTransform, unfold: 0.5f) : null;
+        // ★ 2026-12-14 ためで描いた魔法陣と灯をそのまま使う（無い時だけ、ここで描く）
+        bool preLit = stack == 0 && preLamps.Count == 4;
+        MagicCircleFx circle = stack != 0 ? null : preCircle != null ? preCircle : MagicCircleFx.Spawn(CasterPosition, lampRadius * 2.4f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Holy, d + 0.5f, CasterTransform, buildTime: 0.3f);
+        preCircle = null;
         // 縁の 4 か所に灯（0.15 秒おき）。2 つ目は小さく、少し内側
         float lampSize = stack == 0 ? 0.3f : 0.2f;
         float r = lampRadius * (stack == 0 ? 1f : 0.8f);
         List<SpriteRenderer> lamps = new List<SpriteRenderer>();
         List<SpriteRenderer> halos = new List<SpriteRenderer>();
-        for (int i = 0; i < 4; i++)
+        if (preLit) { lamps.AddRange(preLamps); halos.AddRange(preHalos); preLamps.Clear(); preHalos.Clear(); }
+        else for (int i = 0; i < 4; i++)
         {
             SpriteRenderer lamp = SkillFx.Make("PrayerLamp", SkillFx.Glow, CasterPosition, lampSize, Color.Lerp(color, Color.white, 0.5f), "Effect", 8);
             SpriteRenderer halo = SkillFx.Make("PrayerHalo", SkillFx.Glow, CasterPosition, lampSize * 2.2f, SkillFx.A(color, 0.35f), "Effect", 7);
@@ -188,7 +274,7 @@ public class PrayerLightSkill : AutoSkillBase
             float left = d - t;
             for (int i = 0; i < 4; i++)
             {
-                float appear = Mathf.Clamp01((t - i * 0.15f) / 0.2f);
+                float appear = preLit ? 1f : Mathf.Clamp01((t - i * 0.15f) / 0.2f);
                 float fade = left < 1f ? Mathf.Clamp01((left - i * 0.25f) / 0.25f) : 1f;   // 残り 1 秒：1 つずつ小さくなって消える
                 float a = (t * 40f + i * 90f + angle0) * Mathf.Deg2Rad;
                 Vector3 p = pos + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.42f - 0.15f, 0f);
@@ -255,7 +341,8 @@ public class PrayerLightSkill : AutoSkillBase
         GameObject obj = new GameObject("PrayerLight_Auto");
         obj.transform.position = pos;
         PrayerLightZone zone = obj.AddComponent<PrayerLightZone>();
-        zone.Setup(caster, radius, duration, tickInterval, healPerSecond, damageTaken: enemyDamageTaken, follow: null, color: color);
+        zone.Setup(caster, radius, duration, tickInterval, healPerSecond, damageTaken: enemyDamageTaken, follow: null, color: color, drawn: enemyCircle != null);
+        enemyCircle = null;   // ためで描いた魔法陣がそのまま輪になる（時間で消える）
     }
 
     // 置く場所：近くでいちばん傷ついている仲間（自分以外を優先）
