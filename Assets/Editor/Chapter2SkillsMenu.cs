@@ -136,7 +136,7 @@ public static class Chapter2SkillsMenu
             setup = s => { DewSanctuarySkill d = (DewSanctuarySkill)s; d.color = Water; },
             rarity = 2, cost = 12, cooldown = new float[] { 20, 20, 18, 18, 16 }, mp = new[] { 18, 16, 16, 14, 14 },
             hpRef = new float[] { 0.05f, 0.06f, 0.06f, 0.08f, 0.08f },
-            enemies = new[] { "樹の巫女" }, enemyCooldown = 12, firstUse = 3, steal = 0.15f, target = SkillTargetType.AllAllies },
+            enemies = new string[0], enemyCooldown = 12, firstUse = 3, steal = 0.15f, target = SkillTargetType.AllAllies },   // ★ 2026-12-15 巫女は楔の結界に替えた（11 章・12 章の敵は持ったまま）
         new Def { type = SkillType.ForestBreath, file = "ForestBreath", name = "森の息吹", component = typeof(BlessingSkill), icon = "HealingDrops",
             description = "常時：森の息吹をまとい、少しずつ回復し続ける（毎秒 最大HPの0.3%）",
             setup = Bless(BlessingSkill.Target.Self, 1f, regen: 0.003f, circle: MagicCircleTextures.Style.Holy, color: Leaf, mode: BlessingSkill.Mode.Passive),
@@ -265,7 +265,23 @@ public static class Chapter2SkillsMenu
             setup = s => { WardenWrathSkill w = (WardenWrathSkill)s; w.color = Bark; },
             rarity = 2, cost = 10, cooldown = Same(0), mp = Mp(0),
             baseDamage = new float[] { 9.5f, 9.5f, 9.5f, 14, 14 }, attackRef = new float[] { 0.35f, 0.35f, 0.35f, 0.55f, 0.55f },
-            enemies = new[] { "守り人" }, enemyCooldown = 12, firstUse = 0, steal = 0.15f },
+            enemies = new string[0], enemyCooldown = 12, firstUse = 0, steal = 0.15f },   // ★ 2026-12-15 守り人は払いの護衛に替えた（データは残す。後の章で使うか考える）
+        // ★ 2026-12-15 2 章 8 面の 2 人を作り直し（開発者「巫女は結界」「守り人は攻撃もするけど守り特化の護衛」）
+        new Def { type = SkillType.WedgeWard, file = "WedgeWard", name = "楔の結界", component = typeof(WedgeWardSkill), icon = "TreeVeil",
+            flavor = "里の巫女が打つ若木の楔。三本そろえば、外からは何も通さない。",
+            description = "結晶の周りに楔を 3 本刺して結界を張る。中に入った敵の弾は、ほとんど止まるほど遅くなる（敵が使うと、中の敵が外から受けるダメージが 1 割に。楔を壊すと消える）",
+            levels = new[] { "", "弾がもっと遅く・長く・MP 23", "長く", "弾がもっと遅く・長く・MP 21", "長く・CT 16" },
+            setup = s => { WedgeWardSkill w = (WedgeWardSkill)s; w.color = new Color(0.62f, 1f, 0.6f, 0.95f); },
+            rarity = 2, cost = 12, cooldown = new float[] { 18, 18, 17, 17, 16 }, mp = new[] { 25, 23, 23, 21, 21 },
+            enemies = new[] { "樹の巫女" }, enemyCooldown = 14, firstUse = 4, steal = 0.15f },
+        new Def { type = SkillType.GuardParry, file = "GuardParry", name = "払いの護衛", component = typeof(GuardParrySkill), icon = "LeafGuard",
+            flavor = "里を守る騎士の大剣。届く所に来た物は、すべて払う。",
+            description = "常時：敵が結晶のすぐ近くまで来ると、霊の大剣が周りを一薙ぎして押し返す（敵が使うと、届く所に入った武器と弾を払う）",
+            levels = new[] { "", "", "間隔 7 秒・押す力アップ", "威力アップ", "間隔 6 秒・押す力アップ" },
+            setup = s => { GuardParrySkill g = (GuardParrySkill)s; g.color = new Color(1f, 0.9f, 0.55f, 0.95f); },
+            rarity = 2, cost = 12, cooldown = Same(0), mp = Mp(0),
+            baseDamage = new float[] { 8, 8, 8, 11, 11 }, attackRef = new float[] { 0.3f, 0.3f, 0.3f, 0.4f, 0.4f },
+            enemies = new[] { "守り人" }, enemyCooldown = 0, firstUse = 0, steal = 0.15f },
     };
 
     [MenuItem("Tools/スキル/2章のスキルを作って敵に持たせる")]

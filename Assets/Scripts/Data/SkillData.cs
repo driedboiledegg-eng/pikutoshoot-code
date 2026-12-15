@@ -65,6 +65,8 @@ public enum SkillType
     SealingFlash,
     // ★ 2026-12-11 2章に足す（末尾に足す決まり）：エルフの魔術師の光の鎖
     LightChain,
+    // ★ 2026-12-15 2章 8 面の 2 人（末尾に足す決まり）：樹の巫女の楔の結界、守り人の払いの護衛
+    WedgeWard, GuardParry,
 }
 
 [CreateAssetMenu(

@@ -206,6 +206,10 @@ public partial class BossMovement
     }
 
     // 相棒（生きている間だけ返す）。一度見つけた後に居なくなったら、もう探さない
+    // ★ 2026-12-15 楔の結界・払いの護衛が見る：相方（巫女⇔守り人）と、踏み込み・ふらつきの最中か
+    public EnemyController PartnerNow => Partner();
+    public bool Busy => busy;
+
     EnemyController Partner()
     {
         if (partner != null) return partner.IsDeadNow ? null : partner;
