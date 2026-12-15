@@ -10,7 +10,8 @@ using UnityEngine;
 //                     → 熊の霊が結晶に飛び込む → 怒っている間は魂の火が赤く燃え、面の境目の線も赤く、武器に赤い火の粉の尾。殴られるたびに火がぼっと大きくなり、爪痕の印が 1 本ずつ増える → 終わると湯気のようにほどける
 //   ★ 2026-12-14 演出の作り直し（開発者「熊の霊を爪あとの魔法陣から組み上がらせる」「発動系は押したのに発動しなかったにならないように」）
 //     自分：ため 0.7→0.25 秒（HP のバーが赤く光り、足元の獣の魔法陣が一気に描かれる）。押してすぐ怒る（効き目は放った瞬間から）。
-//       演出は効いてから：爪が 3 本、魔法陣を引き裂く（止め・揺れ）→ 裂け目から熊の霊の部品が飛び出して、背中に組み上がる → 目が光って吠える（衝撃の輪 2 重）→ 結晶に飛び込む
+//       演出は効いてから：背中の荒熊の紋（BearCrestFx。吠える熊の顔）が口を大きく開けて吠える（止め・揺れ・衝撃の輪 2 重）→ 結晶に吸い込まれる
+//       （開発者「爪だとちょっとわかりにくい。くまの顔の紋様にできますか」。爪で裂く・熊の霊が組み上がるのはやめた）
 //     敵（熊）：ため 0.9→1.5 秒（×1.7 で約 2.6 秒）。湯気が立ち、地面を 2 回かきむしる（爪あとが地面に残る）→ 吠える時に大きな爪 3 本と衝撃の輪
 //   敵（熊）：魔法陣なし。HP が半分を切ると後ろ足で立って胸を叩き吠える（0.9 秒）。8 秒、攻撃 ×1.3・はじかれない。体が赤く熱を帯びて湯気
 public class BearRageSkill : SkillBase
@@ -58,7 +59,9 @@ public class BearRageSkill : SkillBase
     GameObject spirit;
     readonly List<SpriteRenderer> spiritExtras = new List<SpriteRenderer>();
     Coroutine chargeFx;
-    MagicCircleFx groundCircle;
+    BearCrestFx crest;
+    // ★ 紋は頭の上に出す（体に重なると顔が読めない）
+    static readonly Vector3 PlayerCrestOffset = new Vector3(0f, 1.55f, 0f);
     Coroutine enemyClaws;
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
     {
@@ -67,17 +70,28 @@ public class BearRageSkill : SkillBase
         {
             // ★ 2026-12-14 押した瞬間：HP のバーが赤く光り、足元の獣の魔法陣が一気に描かれる
             HPBarUI.FlashHp(new Color(1f, 0.2f, 0.15f), 0.4f);
-            if (groundCircle != null) groundCircle.Close();
-            groundCircle = MagicCircleFx.Spawn(CasterPosition, 2.4f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Beast, 3f, CasterTransform, buildTime: Mathf.Max(0.15f, duration * 0.9f));
+            // 背中に荒熊の紋（口を閉じた顔）が浮かぶ
+            if (crest != null) crest.Close(0.1f);
+            crest = BearCrestFx.Spawn(CasterTransform, PlayerCrestOffset, 2.0f, color, Mathf.Max(0.12f, duration * 0.9f));
+            crest.SetEyes(0.6f);
             SkillParticles.Burst(CasterPosition + Vector3.up * 0.2f, color, 10, 1.6f, 0.35f, 0.1f, -0.4f);
         }
-        else enemyClaws = StartCoroutine(EnemyScratch(duration));
+        else
+        {
+            // 熊の後ろに荒熊の紋がゆっくり浮かび、目がだんだん光る
+            if (crest != null) crest.Close(0.1f);
+            EnemyVisualController ev = CasterTransform.GetComponentInChildren<EnemyVisualController>();
+            Bounds b = ev != null && ev.MainBody != null && ev.MainBody.sprite != null ? ev.MainBody.bounds : new Bounds(CasterPosition, new Vector3(0.8f, 1f, 0f));
+            float cs = Mathf.Clamp(b.size.y * 1.3f, 1.8f, 2.8f);
+            crest = BearCrestFx.Spawn(CasterTransform, new Vector3(b.center.x, b.max.y + cs * 0.42f, 0f) - CasterPosition, cs, color, duration * 0.6f, "Effect", 4);
+            enemyClaws = StartCoroutine(EnemyScratch(duration));
+        }
         return c;
     }
     protected override void OnChargeCancelled()
     {
         if (enemyClaws != null) StopCoroutine(enemyClaws);
-        if (groundCircle != null) { groundCircle.Close(); groundCircle = null; }
+        if (crest != null) { crest.Close(0.25f); crest = null; }
         ClearSpirit();
     }
     void ClearSpirit()
@@ -189,131 +203,30 @@ public class BearRageSkill : SkillBase
         EndRage();
     }
 
-    // ─── 演出（効いてから）：爪が魔法陣を引き裂く → 裂け目から熊の霊の部品が飛び出して組み上がる → 吠える → 結晶に飛び込む ───
+    // ─── 演出（効いてから）：背中の荒熊の紋が吠える → 結晶に吸い込まれる ───
     IEnumerator SpiritShow()
     {
-        Vector3 pos = CasterPosition;
-        // ① 爪が 3 本、魔法陣を引き裂く
-        Vector3[] tearA = new Vector3[3], tearB = new Vector3[3];
-        for (int i = 0; i < 3; i++)
-        {
-            tearA[i] = pos + new Vector3(-0.95f + i * 0.5f, 0.75f, 0f);
-            tearB[i] = tearA[i] + new Vector3(0.85f, -1.45f, 0f);
-        }
-        for (int i = 0; i < 3; i++)
-        {
-            Slash(tearA[i], tearB[i], SkillFx.A(Color.white, 0.95f), 0.2f, 0.07f);
-            Slash(tearA[i], tearB[i], SkillFx.A(color, 0.95f), 0.9f, 0.16f);
-            SkillParticles.Burst((tearA[i] + tearB[i]) * 0.5f, color, 6, 2.5f, 0.35f, 0.08f);
-            yield return new WaitForSeconds(0.04f);
-        }
-        if (groundCircle != null) { groundCircle.Flash(); groundCircle.SetColor(Color.Lerp(color, Color.white, 0.2f)); }
-        StartCoroutine(HitStop(0.06f));
-        CameraShake.Shake(0.12f, 0.2f);
-        SkillFx.Burst(pos, 0.4f, 2.8f, SkillFx.A(color, 0.85f), 0.3f, null, "Effect", 11);
-
-        // ② 裂け目から熊の霊の部品が飛び出して、背中に組み上がる
-        GameObject prefab = SkillMimicGhost.OwnerPrefab(skillData);
-        Vector3 home = CasterPosition + Vector3.up * 1.0f;
-        if (prefab != null)
-        {
-            ClearSpirit();
-            spirit = EnemyVisualClone.Create(prefab, home);
-            spirit.transform.localScale = Vector3.one * 2.6f;
-            for (int w = 0; w < 3; w++)   // EnemyVisualClone は 1 フレーム後に出て、その後に部品が組まれる。その間も見せない
-            {
-                yield return null;
-                if (spirit != null) EnemyVisualClone.Tint(spirit, new Color(1f, 0.3f, 0.25f, 0f));
-            }
-            if (spirit != null)
-            {
-                // 部品の写しを作って動かす（本物は EnemyPartsVisual が毎フレーム動かすので、組み上がるまで隠しておく）
-                List<SpriteRenderer> real = new List<SpriteRenderer>();
-                foreach (SpriteRenderer sr in spirit.GetComponentsInChildren<SpriteRenderer>())
-                    if (sr.sprite != null && sr.enabled) real.Add(sr);
-                real.Sort((x, y) => x.transform.position.y.CompareTo(y.transform.position.y));   // 下から組む
-                int n = real.Count;
-                SpriteRenderer[] copy = new SpriteRenderer[n];
-                Vector3[] offs = new Vector3[n], from = new Vector3[n];
-                for (int i = 0; i < n; i++)
-                {
-                    SpriteRenderer r = real[i];
-                    GameObject g = new GameObject("SpiritPart");
-                    g.transform.position = r.transform.position;
-                    g.transform.rotation = r.transform.rotation;
-                    g.transform.localScale = r.transform.lossyScale;
-                    SpriteRenderer c = g.AddComponent<SpriteRenderer>();
-                    c.sprite = r.sprite; c.flipX = r.flipX; c.flipY = r.flipY;
-                    RenderLayers.Set(c, "Player"); c.sortingOrder = -2;
-                    c.color = new Color(1f, 0.3f, 0.25f, 0f);
-                    copy[i] = c;
-                    offs[i] = r.transform.position - spirit.transform.position;
-                    int tear = i % 3;
-                    from[i] = Vector3.Lerp(tearA[tear], tearB[tear], 0.3f + 0.5f * ((i * 0.37f) % 1f));
-                    r.enabled = false;
-                }
-                const float T = 0.5f, each = 0.22f;
-                float gap = n > 1 ? (T - each) / (n - 1) : 0f;
-                bool[] stuck = new bool[n];
-                for (float t = 0f; t < T + 0.03f && spirit != null; t += Time.deltaTime)
-                {
-                    home = CasterPosition + Vector3.up * 1.0f;
-                    spirit.transform.position = home;
-                    EnemyVisualClone.Tint(spirit, new Color(1f, 0.3f, 0.25f, 0f));   // 後から組まれた本物の部品も、組み上がるまで見せない
-                    for (int i = 0; i < n; i++)
-                    {
-                        if (copy[i] == null) continue;
-                        float q = Mathf.Clamp01((t - i * gap) / each);
-                        float e = q * q * (3f - 2f * q);
-                        copy[i].transform.position = Vector3.LerpUnclamped(from[i], home + offs[i], e) + (Vector3)(Random.insideUnitCircle * 0.04f * (1f - q));
-                        copy[i].transform.localScale = real[i] != null ? real[i].transform.lossyScale * Mathf.Lerp(0.4f, 1f, e) : copy[i].transform.localScale;
-                        copy[i].color = new Color(1f, Mathf.Lerp(0.55f, 0.3f, q), Mathf.Lerp(0.5f, 0.25f, q), q > 0f ? Mathf.Lerp(0.95f, 0.85f, q) : 0f);   // 赤い霊の色で飛ぶ
-                        if (q >= 1f && !stuck[i])
-                        {
-                            stuck[i] = true;
-                            SkillParticles.Burst(copy[i].transform.position, color, 3, 1f, 0.25f, 0.06f);
-                        }
-                    }
-                    yield return null;
-                }
-                for (int i = 0; i < n; i++) { if (copy[i] != null) Destroy(copy[i].gameObject); if (real[i] != null) real[i].enabled = true; }
-                if (spirit != null)
-                {
-                    foreach (SpriteRenderer sr in spirit.GetComponentsInChildren<SpriteRenderer>()) { RenderLayers.Set(sr, "Player"); sr.sortingOrder = -2; }
-                    EnemyVisualClone.Tint(spirit, new Color(1f, 0.3f, 0.25f, 0.85f));
-                }
-                for (int i = 0; i < 2; i++) spiritExtras.Add(SkillFx.Make("SpiritEye", SkillFx.Glow, home, 0.16f, new Color(1f, 0.2f, 0.15f, 1f), "Effect", 1));
-                StartCoroutine(TintSpirit());
-            }
-        }
-
-        // ③ 目が光って吠える
-        pos = CasterPosition;
-        SkillFx.Burst(home, 0.5f, 2.6f, SkillFx.A(Color.white, 0.7f), 0.2f, SkillFx.Glow, "Effect", 10);
-        SkillFx.Burst(pos + Vector3.up * 0.5f, 0.5f, 3.4f, SkillFx.A(color, 0.9f), 0.45f, null, "Effect", 11);
-        SkillFx.Burst(pos + Vector3.up * 0.5f, 0.4f, 2.4f, SkillFx.A(color, 0.7f), 0.38f, null, "Effect", 11);
-        ClawMarks(pos + Vector3.up * 0.6f, 0.45f, 1.1f);
-        CameraShake.Shake(0.18f, 0.35f);
-        SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 30, 5f, 0.7f, 0.18f, -0.4f);
+        BearCrestFx c = crest; crest = null;
+        if (c == null) c = BearCrestFx.Spawn(CasterTransform, PlayerCrestOffset, 2.0f, color, 0.08f);
+        Roar(c, CasterPosition, 1f);
         if (PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.Swell(0.8f);
-        yield return new WaitForSeconds(0.45f);
-
-        // ④ 熊の霊が結晶に飛び込んで消える
-        if (spirit != null)
-        {
-            Vector3 from = spirit.transform.position;
-            for (float t = 0f; t < 0.2f && spirit != null; t += Time.deltaTime)
-            {
-                float k = t / 0.2f;
-                spirit.transform.position = Vector3.Lerp(from, CasterPosition, k * k);
-                spirit.transform.localScale = Vector3.one * Mathf.Lerp(2.6f, 0.3f, k);
-                yield return null;
-            }
-        }
-        ClearSpirit();
-        if (groundCircle != null) { groundCircle.Close(); groundCircle = null; }
+        yield return new WaitForSeconds(0.7f);
+        if (c != null) c.Absorb(CasterPosition + Vector3.up * 0.2f, 0.25f);
+        yield return new WaitForSeconds(0.25f);
         if (PlayerSlimeVisual.Current != null) { PlayerSlimeVisual.Current.FlashCrystal(0.9f); PlayerSlimeVisual.Current.Swell(1f); }
         SkillFx.Burst(CasterPosition + Vector3.up * 0.3f, 0.3f, 1.8f, SkillFx.A(color, 0.8f), 0.3f, SkillFx.Glow, "Effect", 12);
+    }
+
+    // 紋が吠える：吠える顔に替わり、どんと大きく。止め・揺れ・衝撃の輪 2 重・赤い粒
+    void Roar(BearCrestFx c, Vector3 pos, float big)
+    {
+        if (c != null) c.Roar();
+        StartCoroutine(HitStop(0.07f));
+        CameraShake.Shake(0.18f * big, 0.35f);
+        SkillFx.Burst(pos + Vector3.up * 0.4f, 0.5f, 3.6f * big, SkillFx.A(color, 0.9f), 0.45f, null, "Effect", 11);
+        SkillFx.Burst(pos + Vector3.up * 0.4f, 0.4f, 2.5f * big, SkillFx.A(Color.Lerp(color, Color.white, 0.4f), 0.7f), 0.36f, null, "Effect", 11);
+        SkillFx.Burst(pos + Vector3.up * 0.4f, 0.6f, 2.6f * big, SkillFx.A(Color.white, 0.5f), 0.2f, SkillFx.Glow, "Effect", 10);
+        SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 30, 5f * big, 0.7f, 0.18f, -0.4f);
     }
 
     // ★ 2026-12-14 爪の線：はっきりした棒（SkillFx.Beam の光は細いとほとんど見えないため）。細くなりながら消える。先は細い
@@ -347,6 +260,12 @@ public class BearRageSkill : SkillBase
             yield return null;
         }
         foreach (SpriteRenderer r in bars) if (r != null) Destroy(r.gameObject);
+    }
+
+    IEnumerator CloseLater(BearCrestFx c, float after)
+    {
+        yield return new WaitForSeconds(after);
+        if (c != null) c.Close(0.35f);
     }
 
     IEnumerator HitStop(float realSeconds)
@@ -432,14 +351,9 @@ public class BearRageSkill : SkillBase
         SkillFx.Burst(pos, 0.5f, 3f, color, 0.5f);
         SkillFx.Burst(pos, 0.5f, 2.2f, color, 0.4f);
         SkillFx.Burst(pos, 0.8f, 2.2f, SkillFx.A(color, 0.6f), 0.35f, SkillFx.Glow);
-        // ★ 2026-12-14 吠える時に大きな爪 3 本（白い芯つき・太め）
-        for (int i = -1; i <= 1; i++)
-        {
-            Vector3 a = pos + new Vector3(i * 0.5f - 0.5f, 1.2f + i * 0.05f, 0f);
-            Vector3 b = a + new Vector3(1.0f, -1.3f, 0f);
-            Slash(a, b, SkillFx.A(Color.white, 0.95f), 0.25f, 0.1f);
-            Slash(a, b, SkillFx.A(color, 0.95f), 0.7f, 0.22f);
-        }
+        // ★ 2026-12-14 熊の後ろの荒熊の紋が吠える
+        BearCrestFx c = crest; crest = null;
+        if (c != null) { Roar(c, pos, 1.1f); StartCoroutine(CloseLater(c, 0.9f)); }
         SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 30, 4f, 0.8f, 0.2f, -0.5f);
         CameraShake.Shake(0.1f, 0.3f);
         EnemyVisualController v = self.GetComponent<EnemyVisualController>();
