@@ -132,7 +132,7 @@ public class GuardParrySkill : SkillBase
     }
 
     // 大剣の軌跡：葉の形の光が弧に沿って順に灯り、薄れる
-    IEnumerator Arc(Vector3 c, Vector3 dir, float r, float spanDeg, float time)
+    IEnumerator Arc(Vector3 c, Vector3 dir, float r, float spanDeg, float time, Color? tint = null)
     {
         const int N = 11;
         float baseDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
@@ -162,7 +162,7 @@ public class GuardParrySkill : SkillBase
                 float k = (t - born[i]) / 0.5f;
                 if (k >= 1f) { Destroy(seg[i].gameObject); seg[i] = null; continue; }
                 alive = true;
-                seg[i].color = SkillFx.A(Color.Lerp(Color.white, color, k), 0.95f * (1f - k));
+                seg[i].color = SkillFx.A(Color.Lerp(Color.white, tint ?? color, k), 0.95f * (1f - k));
             }
             if (!alive && lit >= N) break;
             yield return null;
@@ -176,13 +176,18 @@ public class GuardParrySkill : SkillBase
         PlayerController p = caster is PlayerSkillCaster pc ? pc.Player : null;
         if (p == null) return;
         float r = innerRadius * Engrave.RangeMul;
-        bool any = false;
+        // いちばん近い敵に狙いを定める
+        EnemyController target = null; float best = r;
         foreach (EnemyController e in EnemyController.Active)
-            if (e != null && !e.IsDeadNow && !e.isObjective && !e.IsCharmed && Vector2.Distance(e.transform.position, p.transform.position) <= r) { any = true; break; }
-        if (!any) return;
+        {
+            if (e == null || e.IsDeadNow || e.isObjective || e.IsCharmed) continue;
+            float d = Vector2.Distance(e.transform.position, p.transform.position);
+            if (d <= best) { best = d; target = e; }
+        }
+        if (target == null) return;
         readyAt = Time.time + Rest[I(currentLevel)];
         NotifyPlayerUse();   // 頭の上に守り人の魂（ほかのスキルと同じ）
-        StartCoroutine(SpiritSweep(p, r));
+        StartCoroutine(SpiritSweep(p, r, target));
     }
 
     static Sprite codeSword;
@@ -278,56 +283,114 @@ public class GuardParrySkill : SkillBase
         sw.Destroy();
     }
 
-    IEnumerator SpiritSweep(PlayerController p, float r)
+    // ★ 2026-12-15 開発者「時計回り一周で等速だと時計みたい」「感知した物に狙いを定めて、振りかぶって、払う」
+    //   狙った敵の向き θ に対して：剣が θ の片側（上になる側）に現れ → さらに引いて振りかぶる（ため・小さく震える）
+    //   → 一気に θ を通って反対側まで払う（θ を過ぎた所で当たる）→ 振り抜いて少し流れ、消える。当たるのは θ の前の扇（±85°）
+    IEnumerator SpiritSweep(PlayerController p, float r, EnemyController target)
     {
         sweeping = true;
         Vector3 c = p.transform.position;
-        // 霊の大剣（守り人の大剣・水色の半透明）が結晶の前に現れる（光が集まる）
-        GhostBlade sword = new GhostBlade(SwordFor(null), c, 1.7f, 14);
+        Vector3 aimPos = target != null ? target.transform.position : c + Vector3.up;
+        float aim = Mathf.Atan2(aimPos.y - c.y, aimPos.x - c.x) * Mathf.Rad2Deg;
+        // 振りかぶる側：剣が上（画面の上）になる側から振り下ろす
+        float side = Mathf.Sin((aim + 90f) * Mathf.Deg2Rad) >= Mathf.Sin((aim - 90f) * Mathf.Deg2Rad) ? 1f : -1f;
         const float arm = 0.95f;   // 結晶から剣の真ん中まで
-        float startDeg = 90f;
-        SkillParticles.Gather(c + Vector3.up * arm, SkillMimicGhost.GhostColor, 0.7f, 0.25f);
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.25f)
+        float appear = aim + side * 95f, back = aim + side * 135f, end = aim - side * 95f, over = aim - side * 110f;
+        GhostBlade sword = new GhostBlade(SwordFor(null), c, 1.7f, 14);
+        void Place(float deg)
         {
-            if (p != null) c = p.transform.position;
-            sword.T.position = c + Vector3.up * arm;
-            sword.T.rotation = Quaternion.identity;
-            sword.Alpha(t);
-            yield return null;
-        }
-        Sound.Play(Sound.SkillAuto, 0.9f);
-        // 一周薙ぐ（ゆっくり入って速く振り、ゆっくり止まる。残像）
-        float ghost = 0f;
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.6f)
-        {
-            if (p != null) c = p.transform.position;
-            float deg = startDeg - 360f * UiFx.InOut(t);
             float a = deg * Mathf.Deg2Rad;
             sword.T.position = c + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * arm;
             sword.T.rotation = Quaternion.Euler(0f, 0f, deg - 90f);
-            ghost -= Time.deltaTime;
-            if (ghost <= 0f) { ghost = 0.025f; sword.Trail(this, 0.32f, 0.3f); }
+        }
+        // 現れる（光が集まる）＋狙いの敵に小さな輪
+        Vector3 ap = c + new Vector3(Mathf.Cos(appear * Mathf.Deg2Rad), Mathf.Sin(appear * Mathf.Deg2Rad), 0f) * arm;
+        SkillParticles.Gather(ap, SkillMimicGhost.GhostColor, 0.6f, 0.2f);
+        if (target != null) SkillFx.Burst(target.transform.position + Vector3.up * 0.3f, 0.7f, 0.25f, Ghost(0.8f), 0.3f, SkillFx.Ring, "Effect", 13);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.2f)
+        {
+            if (p != null) c = p.transform.position;
+            Place(appear);
+            sword.Alpha(t);
             yield return null;
         }
-        // 押し返す
+        // 振りかぶる（ゆっくり引いて、最後に小さく震えてためる）
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.32f)
+        {
+            if (p != null) c = p.transform.position;
+            if (target != null && !target.IsDeadNow)   // 狙いを追う
+            {
+                Vector3 tp = target.transform.position;
+                float na = Mathf.Atan2(tp.y - c.y, tp.x - c.x) * Mathf.Rad2Deg;
+                float dd = Mathf.DeltaAngle(aim, na);
+                aim += dd; appear += dd; back += dd; end += dd; over += dd;
+            }
+            float shake = t > 0.7f ? Mathf.Sin(Time.time * 90f) * 2.5f : 0f;
+            Place(Mathf.LerpAngle(appear, back, UiFx.OutCubic(t)) + shake);
+            sword.Alpha(1f);
+            yield return null;
+        }
+        yield return new WaitForSeconds(0.06f);
+        Sound.Play(Sound.SkillAuto, 0.9f);
+        // 払う：一気に振り抜く（残像）。狙いの向きを過ぎた所で当たる
+        float ghost = 0f; bool struck = false;
+        float sweep = Mathf.DeltaAngle(back, end);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.16f)
+        {
+            if (p != null) c = p.transform.position;
+            float k = t * t;   // 速くなっていく
+            Place(back + sweep * k);
+            ghost -= Time.deltaTime;
+            if (ghost <= 0f) { ghost = 0.012f; sword.Trail(this, 0.4f, 0.28f); }
+            if (!struck && k >= Mathf.Abs(Mathf.DeltaAngle(back, aim) / sweep)) { struck = true; Strike(c, r, aim); }
+            yield return null;
+        }
+        if (!struck) Strike(c, r, aim);
+        // 振り抜いて少し流れ、消える
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.3f)
+        {
+            if (p != null) c = p.transform.position;
+            Place(Mathf.LerpAngle(end, over, UiFx.OutCubic(t)));
+            sword.Alpha(1f - t);
+            yield return null;
+        }
+        sword.Destroy();
+        sweeping = false;
+    }
+
+    IEnumerator HitStop(float realSeconds)
+    {
+        object key = new object();
+        SlowMotion.Request(key, 0.05f);
+        yield return new WaitForSecondsRealtime(realSeconds);
+        SlowMotion.Release(key);
+    }
+
+    // 狙いの向きの扇（±85°）の敵を押し返す
+    void Strike(Vector3 c, float r, float aim)
+    {
         SkillLevelData lv = LevelData;
         float dmg = lv != null ? CalculateDamage(lv) : 8f;
-        SkillFx.Burst(c, r * 1.2f, r * 2.6f, Ghost(0.85f), 0.3f, null, "Effect", 6);
-        SkillParticles.Burst(c, new Color(0.55f, 0.85f, 0.4f, 0.9f), 10, 3f, 0.5f, 0.07f, -0.5f);
+        Vector3 dir = new Vector3(Mathf.Cos(aim * Mathf.Deg2Rad), Mathf.Sin(aim * Mathf.Deg2Rad), 0f);
+        StartCoroutine(Arc(c, dir, r * 0.95f, 170f, 0.12f, Ghost(0.95f)));
+        SkillParticles.Burst(c + dir * r * 0.8f, new Color(0.55f, 0.85f, 0.4f, 0.9f), 8, 3f, 0.45f, 0.07f, -0.5f);
         CameraShake.Shake(0.05f, 0.1f);
+        StartCoroutine(HitStop(0.04f));
         List<EnemyController> hit = new List<EnemyController>();
         foreach (EnemyController e in EnemyController.Active)
-            if (e != null && !e.IsDeadNow && !e.isObjective && !e.IsCharmed && Vector2.Distance(e.transform.position, c) <= r + 0.45f) hit.Add(e);
+        {
+            if (e == null || e.IsDeadNow || e.isObjective || e.IsCharmed) continue;
+            Vector2 d = e.transform.position - c;
+            if (d.magnitude > r + 0.45f || Vector2.Angle(d, dir) > 85f) continue;
+            hit.Add(e);
+        }
         foreach (EnemyController e in hit)
         {
             Vector2 d = e.transform.position - c;
             SkillEffects.Damage(caster, e, dmg);
-            SkillEffects.Push(e, d.sqrMagnitude > 0.001f ? d.normalized : Vector2.up, PushScale[I(currentLevel)]);
+            SkillEffects.Push(e, d.sqrMagnitude > 0.001f ? d.normalized : (Vector2)dir, PushScale[I(currentLevel)]);
             Spark(e.transform.position + Vector3.up * 0.3f);
         }
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.3f) { sword.Alpha(1f - t); yield return null; }
-        sword.Destroy();
-        sweeping = false;
     }
 
     protected override void OnActivate() { }
@@ -336,7 +399,7 @@ public class GuardParrySkill : SkillBase
     {
         int i = I(level);
         o.Add(("出る時", "敵が結晶のすぐ近く"));
-        o.Add(("押し返す", "周りの敵"));
+        o.Add(("押し返す", "狙った敵の側"));
         o.Add(("間隔", Sec(Rest[i])));
     }
 }
