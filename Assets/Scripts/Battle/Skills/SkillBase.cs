@@ -716,7 +716,7 @@ public abstract class SkillBase : MonoBehaviour
         bool beast = parts != null && parts.IsBeast;   // ★ 2026-11-14 動物（四つ足・鳥・うさぎ）はどの章でも魔法陣を出さない（1章 §1-4・2章 §0-2）
         if (CastCircle.HasValue && EnemyUsesCircle && !beast)
             windupCircle = MagicCircleFx.Spawn(pos, 2.2f, SkillFx.A(c, 0.85f), CastCircle.Value, duration + 0.3f, enemy.transform,
-                unfold: Mathf.Min(0.45f, duration * 0.6f), shrinkFrom: 2.2f);   // ★ 2026-11-14 大きく現れて縮む
+                unfold: Mathf.Max(0.3f, duration * 0.85f), shrinkFrom: 2.2f);   // ★ 2026-11-14 大きく現れて縮む。★ 2026-12-14 構えの間じゅうかけて描き、放つ直前に描き上がる
         SkillParticles.Gather(pos + Vector3.up * 0.3f, c, 1.4f, duration, enemy.transform);
         SkillFx.Burst(pos + Vector3.up * 0.3f, 1.6f, 0.4f, SkillFx.A(c, 0.6f), duration, SkillFx.Glow);
     }
@@ -740,7 +740,7 @@ public abstract class SkillBase : MonoBehaviour
         Vector3 pos = CasterPosition;
         SkillParticles.Burst(pos + Vector3.up * 0.3f, c, 24, 3f, 0.5f, 0.14f);
         if (!IsEnemyCast && CastCircle.HasValue)
-            MagicCircleFx.Spawn(pos, 2.4f, SkillFx.A(c, 0.85f), CastCircle.Value, 0.9f, CasterTransform, unfold: 0.3f, shrinkFrom: 2.2f);
+            MagicCircleFx.Spawn(pos, 2.4f, SkillFx.A(c, 0.85f), CastCircle.Value, 1.6f, CasterTransform, unfold: 0.3f, shrinkFrom: 2.2f);   // ★ 2026-12-14 少し長く出して、ゆっくり描く
     }
 
     void BeginCooldown()

@@ -12,7 +12,7 @@ public class MagicCircleFx : MonoBehaviour
     class L
     {
         public SpriteRenderer sr;
-        public float delay, spin, size;
+        public float delay, len, spin, size;
         public int mode; public float start, dir, steps;
         public bool drawn;
     }
@@ -63,18 +63,23 @@ public class MagicCircleFx : MonoBehaviour
         fx.duration = Mathf.Max(unfold + 0.1f, duration);
         fx.unfold = unfold;
         fx.shrinkFrom = shrinkFrom;
+        // ★ 2026-12-14 大技の準備らしく、ゆっくり描く（開発者「もっとゆっくり大技準備って感じに」）：
+        //   描く時間は、出ている時間の 55%（最大 1.5 秒）か unfold の長い方。短く出る魔法陣は今まで通り短く
+        float b = Mathf.Max(unfold, Mathf.Min(fx.duration * 0.55f, 1.5f));
+        fx.build = b;
 
         // 下に柔らかい光
         fx.glow = SkillFx.Make("Glow", SkillFx.Glow, obj.transform.position, diameter * 1.15f,
             SkillFx.A(color, 0f), layer, order - 1, obj.transform);
 
-        fx.Add(style, MagicCircleTextures.Layer.Outer, 1f, 0f, 25f, layer, order);
-        fx.Add(style, MagicCircleTextures.Layer.Middle, 1f, unfold * 0.3f, -45f, layer, order + 1);
-        fx.Add(style, MagicCircleTextures.Layer.Core, 1f, unfold * 0.6f, 90f, layer, order + 2);
+        // 外の輪をじっくり描き切ってから、中、芯の順に（少しずつ重ねる）
+        fx.Add(style, MagicCircleTextures.Layer.Outer, 1f, 0f, 25f, layer, order, b * 0.5f);
+        fx.Add(style, MagicCircleTextures.Layer.Middle, 1f, b * 0.42f, -45f, layer, order + 1, b * 0.38f);
+        fx.Add(style, MagicCircleTextures.Layer.Core, 1f, b * 0.76f, 90f, layer, order + 2, b * 0.24f);
         return fx;
     }
 
-    void Add(MagicCircleTextures.Style style, MagicCircleTextures.Layer which, float size, float delay, float spin, string layer, int order)
+    void Add(MagicCircleTextures.Style style, MagicCircleTextures.Layer which, float size, float delay, float spin, string layer, int order, float len)
     {
         SpriteRenderer sr = SkillFx.Make("Layer", MagicCircleTextures.Get(style, which), transform.position, 0.01f, SkillFx.A(color, 0f), layer, order, transform);
         Draw(style, which, out int mode, out float start, out float dir, out float steps);
@@ -85,7 +90,7 @@ public class MagicCircleFx : MonoBehaviour
         }
         bool drawn = drawMat == null;
         if (!drawn) sr.sharedMaterial = drawMat;
-        layers.Add(new L { sr = sr, delay = delay, spin = spin, size = size, mode = mode, start = start, dir = dir, steps = steps, drawn = drawn });
+        layers.Add(new L { sr = sr, delay = delay, len = Mathf.Max(0.05f, len), spin = spin, size = size, mode = mode, start = start, dir = dir, steps = steps, drawn = drawn });
     }
 
     // 描かれていく途中（prog 0〜1）を渡す
@@ -107,7 +112,8 @@ public class MagicCircleFx : MonoBehaviour
     public void Wobble() { wobble = WobbleTime; }
     // ★ 2026-11-14 一瞬白く強く光る（段階が進んだ合図。幻猪）
     public void Flash() { flash = 1f; }
-    float flash, wobble;
+    float flash, wobble, build, sparkAt;
+    bool completed;
     const float WobbleTime = 0.3f;
 
     void Update()
@@ -134,12 +140,14 @@ public class MagicCircleFx : MonoBehaviour
         for (int i = 0; i < layers.Count; i++)
         {
             L l = layers[i];
-            float k = Mathf.Clamp01((t - l.delay) / Mathf.Max(0.05f, unfold * 0.7f));
+            float k = Mathf.Clamp01((t - l.delay) / l.len);
             // ★ 2026-12-13 描かれていく：大きさはほぼそのまま（少し大きめから収まる）、模様の描き方で出来ていく
             //   （shrinkFrom なら、大きく現れて縮みながら収まる。攻撃の予告と同じ役目）
             float grow = shrinkFrom > 1f ? Mathf.Lerp(shrinkFrom, 1f, k * k * (3f - 2f * k)) : Mathf.Lerp(1.06f, 1f, k);
             SkillFx.SetDiameter(l.sr, Mathf.Max(0.01f, diameter * l.size * grow * expand));
-            SetProg(l, t < l.delay ? 0.001f : UiFx.OutCubic(k) * 1.0001f);
+            float prog = k >= 1f ? 1.0001f : Mathf.SmoothStep(0f, 1f, k);   // ゆっくり書き始めて、ゆっくり書き終える
+            SetProg(l, t < l.delay ? 0.001f : prog);
+            if (i == 0 && k > 0f && k < 1f) PenSparks(l, prog);
             float spinIn = l.drawn ? 0f : (1f - k) * (shrinkFrom > 1f ? 120f : 0f) * (i % 2 == 0 ? -1f : 1f);
             l.sr.transform.localRotation = Quaternion.Euler(0f, 0f, l.spin * t + spinIn);
             // 現れた瞬間は白く光る（Flash でも）
@@ -147,15 +155,48 @@ public class MagicCircleFx : MonoBehaviour
             c.a = Mathf.Min(1f, color.a * (t < l.delay ? 0f : 1f) * fade * (k >= 1f ? pulse : 1f) + 0.3f * flash);
             l.sr.color = c;
         }
+        // 描き上がった瞬間：白く光って、輪が広がる（準備ができた合図）
+        if (!completed && layers.Count > 0 && layers[layers.Count - 1].drawn)
+        {
+            completed = true;
+            if (closeAt < 0f)
+            {
+                flash = 1f;
+                if (diameter >= 1.2f)
+                {
+                    SkillFx.Burst(transform.position, diameter * 0.85f, diameter * 1.3f, SkillFx.A(Color.Lerp(color, Color.white, 0.6f), 0.8f), 0.35f);
+                    SkillParticles.Burst(transform.position, Color.Lerp(color, Color.white, 0.4f), 14, 2.2f, 0.45f, 0.1f);
+                }
+            }
+        }
         if (flash > 0f) flash = Mathf.Max(0f, flash - Time.deltaTime * 4f);
         if (glow != null)
         {
-            float k = Mathf.Clamp01(t / unfold);
+            float k = Mathf.Clamp01(t / build);
             glow.color = SkillFx.A(Color.Lerp(color, Color.white, flash), (0.35f + 0.4f * flash) * k * fade * pulse);
             SkillFx.SetDiameter(glow, diameter * 1.15f * expand);
         }
 
         if (closeAt >= 0f && t >= closeAt + FadeOut) Destroy(gameObject);
+    }
+
+    // ペン先から光の粒がこぼれる（外の輪を描いている間。小さい魔法陣は出さない）
+    void PenSparks(L l, float prog)
+    {
+        if (diameter < 1.2f || t < sparkAt) return;
+        sparkAt = t + 0.035f;
+        float rot = l.sr.transform.eulerAngles.z;
+        float r = diameter * l.size * 0.46f;
+        Color c = Color.Lerp(color, Color.white, 0.5f);
+        void At(float ang)
+        {
+            float a = (ang + rot) * Mathf.Deg2Rad;
+            Vector3 p = transform.position + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * r;
+            SkillParticles.Burst(p, c, 2, 0.7f, 0.35f, 0.08f);
+        }
+        if (l.mode == 0) At(l.start - l.dir * prog * 360f);
+        else if (l.mode == 1) { At(l.start - prog * 180f); At(l.start + prog * 180f); }
+        else if (l.mode == 2) At(l.start - l.dir * (Mathf.Floor(prog * l.steps) + 0.5f) / l.steps * 360f);
     }
 
     static float EaseOutBack(float x)
