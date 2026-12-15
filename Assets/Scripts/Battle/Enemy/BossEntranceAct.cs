@@ -76,6 +76,8 @@ public class BossEntranceAct : MonoBehaviour
     // 芝居が無い敵は null（今まで通りの演出）
     public static BossEntranceAct Begin(EnemyController e, float speed = 1f)
     {
+        if (e != null && vowWaiting != null && vowWaiting.warden == e) { BossEntranceAct v = vowWaiting; v.ReleaseHold(); return v; }   // 守り人の番：巫女の芝居の続き
+
         if (e == null || e.profile == null || e.profile.entranceAct == BossEntranceActKind.None) return null;
         EnemyPartsVisual p = e.GetComponent<EnemyPartsVisual>();
         BossEntranceAct waitingAct = e.GetComponent<BossEntranceAct>();
@@ -100,7 +102,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.BeastCall: length = 2.5f; climax = 1.4f; break;
             case BossEntranceActKind.StarShot: length = skill ? 2.35f : 2.7f; climax = 1.35f; break;
             case BossEntranceActKind.ElfSummon: length = 3.3f; climax = 2.5f; break;
-            case BossEntranceActKind.VowGuard: length = 3.3f; climax = 2.3f; break;
+            case BossEntranceActKind.VowGuard: length = VowEnd; climax = VowA; break;   // 決めは 2 つ（巫女 VowA・守り人 VowB）。守り人がいれば VowHold で止めて待つ
             default: length = 0.01f; climax = 0f; break;
         }
         PlayerController pl = PlayerController.Current;
@@ -129,6 +131,13 @@ public class BossEntranceAct : MonoBehaviour
         float dt = (skill ? Time.deltaTime : Time.unscaledDeltaTime) * speed;
         prevT = t;
         t += dt;
+        clock += dt;
+        if (holdAt > 0f && t >= holdAt)   // 守り人の番を待つ（巫女の名前の間）。来なければ 8 秒で続ける
+        {
+            t = holdAt; prevT = Mathf.Min(prevT, holdAt);
+            holdTimer += dt;
+            if (holdTimer > 8f) ReleaseHold();
+        }
         switch (kind)
         {
             case BossEntranceActKind.SpearSpin: SpearSpin(); break;
@@ -561,6 +570,18 @@ public class BossEntranceAct : MonoBehaviour
     // ━━━ 樹の巫女＋守り人：守りの誓い（2026-12-15。開発者「a：守りの誓い」）━━━
     static readonly Color VowGreen = new Color(0.62f, 1f, 0.6f, 1f);
     static readonly Color Petal = new Color(1f, 0.7f, 0.82f, 1f);
+    // ★ 2026-12-15 紹介は 2 人別々・芝居は 1 つ（開発者「巫女と守り手の紹介は別々で演出がワンセット」）：
+    //   巫女の番＝本を開く・守り人が突き立てて片膝 → 巫女の決め（VowA・巫女の判子）→ VowHold で止めて待つ（巫女の名前の間）
+    //   → 守り人の番（StageCinematics が守り人の Begin を呼ぶと続きから）＝光が流れ込む → 立って薙ぐ（VowB・守り人の判子）
+    const float VowA = 1.15f, VowHold = 1.45f, VowRise = 2.45f, VowB = 2.85f, VowEnd = 3.85f;
+    static BossEntranceAct vowWaiting;   // 守り人の番を待っている巫女の芝居
+    float holdAt = -1f, holdTimer, clock;
+    public float StampIn => Mathf.Max(0f, (climax - t) / speed);   // 次の決めまでの実際の秒
+    void ReleaseHold()
+    {
+        holdAt = -1f; climax = VowB; speed = 1f;
+        if (vowWaiting == this) vowWaiting = null;
+    }
     EnemyController warden; EnemyPartsVisual wp; SpriteRenderer wSword; WeaponData wData; Rigidbody2D wrb;
     Vector3 wFrom, wTo, wSwordStart; float wSwordStartAng, wHalf; int wSwordOrder;
     MagicCircleFx vowCircle;
@@ -593,6 +614,7 @@ public class BossEntranceAct : MonoBehaviour
             float sx = Mathf.Abs(toPl.x) > 0.3f ? Mathf.Sign(toPl.x) : (wFrom.x >= transform.position.x ? 1f : -1f);
             wTo = transform.position + new Vector3(sx * 0.8f, -0.4f, 0f);   // 巫女の斜め前（カメラが寄った画面に 2 人とも入る）
             wp.actActive = true; wp.actWeapon = wSword != null;
+            if (!skill) { holdAt = VowHold; vowWaiting = this; }
             return;
         }
     }
@@ -608,29 +630,43 @@ public class BossEntranceAct : MonoBehaviour
         // ── 巫女：本を胸の前へ掲げて開く（両手で支える）→ 光を送る → いつもの構えへ ──
         Vector3 bookAt = new Vector3(b.center.x + face * 0.2f, b.center.y - b.extents.y * 0.2f, 0f);   // 胸の下（顔を隠さない）
         float open = Ease(K(0f, 0.45f, t));
-        float back = Ease(K(climax + 0.3f, length, t));
+        float back = Ease(K(VowB + 0.3f, length, t));
         Vector3 dp = bookAt; float da = startAngle;
         if (weapon != null && parts.DefaultWeaponPose(weapon, weaponData, target, out Vector3 p0, out float a0)) { dp = p0; da = a0; }
         if (weapon != null)
         {
             parts.actWeapon = true;
-            Vector3 lift = Vector3.up * (0.06f * open + 0.02f * Mathf.Sin(t * 5f) * (1f - back));
+            Vector3 lift = Vector3.up * (0.06f * open + 0.02f * Mathf.Sin(clock * 5f) * (1f - back));
             SetWeapon(Vector3.Lerp(Vector3.Lerp(startPos, bookAt, open) + lift, dp, back), Mathf.LerpAngle(Mathf.LerpAngle(startAngle, da, open), da, back));
-            weaponPop = 1f + 0.06f * open * (1f - back) + (t > 0.9f && t < 1.9f ? 0.04f * Mathf.Sin(t * 18f) : 0f);
+            weaponPop = 1f + 0.06f * open * (1f - back) + (t > VowA - 0.25f && t < VowRise ? 0.04f * Mathf.Sin(clock * 18f) : 0f);
         }
-        parts.actHands = t < climax + 0.5f;
+        parts.actHands = t < VowB + 0.5f;
         if (parts.actHands) { parts.actRightHand = lastPos + Vector3.right * 0.07f; parts.actLeftHand = lastPos + Vector3.left * 0.07f; }
         parts.actRootScale = new Vector3(1f, 1f + 0.03f * open * (1f - back), 1f);
         parts.actHeadAngle = 0f;
         if (vowCircle == null && t < 0.2f)
         {
-            vowCircle = MagicCircleFx.Spawn(feet, 2.4f, SkillFx.A(VowGreen, 0.9f), MagicCircleTextures.Style.Leaf, climax + 0.6f, null, "Shadow", 3, 0.45f, 0f, 0.5f);
+            vowCircle = MagicCircleFx.Spawn(feet, 2.4f, SkillFx.A(VowGreen, 0.9f), MagicCircleTextures.Style.Leaf, 60f, null, "Shadow", 3, 0.45f, 0f, 0.5f);   // 守り人の決めで閉じる（巫女の名前の間も残す）
             vowCircle.unscaled = !skill;
             Sound.PlayFirst(Sound.SkillCast, Sound.EnemySkill, 0.6f, null, 0.05f);
         }
-        if (t >= 0.25f && t < 1.9f && t >= nextGhost)   // 本から種と花びらが舞い上がる
+        if (Cross(VowA))   // ★ 巫女の決め：本が光り、花びらが弾ける（ここで巫女の判子）
         {
-            nextGhost = t + 0.05f;
+            Burst(lastPos, SkillFx.Glow, 0.9f, 0.2f, Color.white, 0.25f, 0.9f);
+            Burst(feet, SkillFx.Ring, 0.4f, 2.4f, VowGreen, 0.45f, 0.7f, 0f, "Shadow");
+            for (int i = 0; i < 12; i++)
+            {
+                SpriteRenderer pt = Leaf(lastPos); pt.color = Petal;
+                float ang = Random.Range(0f, Mathf.PI * 2f);
+                fx.Add(new Fx { sr = pt, leaf = true, spin = Random.Range(-500f, 500f), life = Random.Range(0.6f, 0.9f), from = 1f, to = 1f, a0 = 1f,
+                                vel = new Vector3(Mathf.Cos(ang), Mathf.Sin(ang) + 0.5f, 0f) * Random.Range(1.4f, 2.4f), fall = 1.5f });
+            }
+            if (!skill) { CameraShake.Shake(0.06f, 0.15f); Haptics.Light(); }
+            Sound.PlayFirst(Sound.EnemySkill, Sound.SkillCast, 0.7f, null, 0.05f);
+        }
+        if (t >= 0.25f && t < VowRise && clock >= nextGhost)   // 本から種と花びらが舞い上がる（巫女の名前の間も）
+        {
+            nextGhost = clock + (holdAt > 0f && t >= holdAt ? 0.09f : 0.05f);
             bool petal = Random.value < 0.5f;
             SpriteRenderer sr = petal ? Leaf(lastPos) : SkillFx.Make("VowSeed", SkillFx.Glow, lastPos, 0.08f, SkillFx.A(VowGreen, 0.9f), "Effect", 44);
             if (petal) sr.color = Petal;
@@ -647,7 +683,7 @@ public class BossEntranceAct : MonoBehaviour
         float wface = target.x >= wpos.x ? 1f : -1f;
         Vector3 plant = new Vector3(wb.center.x + wface * 0.22f, wb.min.y + wHalf * 0.75f, 0f);   // 剣先が地面に刺さる所の上（剣の真ん中）
         float plantAng = wSword != null ? EnemyPartsVisual.WeaponAngleFor(wSword, -90f) : 0f;
-        float kneel = Ease(K(0.55f, 0.85f, t)) * (1f - Ease(K(1.9f, 2.15f, t)));
+        float kneel = Ease(K(0.55f, 0.85f, t)) * (1f - Ease(K(VowRise, VowRise + 0.25f, t)));
         wp.actRootOffset = new Vector3(0f, -Mathf.Round(3f * kneel) * px, 0f);
         wp.actRootScale = new Vector3(1f + 0.04f * kneel, 1f - 0.1f * kneel, 1f);
         wp.actHeadAngle = -wface * 6f * kneel;   // うつむく
@@ -656,17 +692,17 @@ public class BossEntranceAct : MonoBehaviour
         Vector3 swordPos; float swordAng;
         Vector3 pivot = new Vector3(wb.center.x, wb.center.y + wb.extents.y * 0.1f, 0f);
         if (t < 0.55f) { float k = Ease(K(0.2f, 0.55f, t)); swordPos = Vector3.Lerp(wSwordStart, plant + Vector3.up * 0.3f, k); swordAng = Mathf.LerpAngle(wSwordStartAng, plantAng, k); }
-        else if (t < 1.9f) { float k = EaseIn(K(0.55f, 0.7f, t)); swordPos = Vector3.Lerp(plant + Vector3.up * 0.3f, plant, k); swordAng = plantAng; }
-        else if (t < climax - 0.08f)   // 立ち上がりながら引き抜いて、頭の上の後ろへ振りかぶる
+        else if (t < VowRise) { float k = EaseIn(K(0.55f, 0.7f, t)); swordPos = Vector3.Lerp(plant + Vector3.up * 0.3f, plant, k); swordAng = plantAng; }
+        else if (t < VowB - 0.08f)   // 立ち上がりながら引き抜いて、頭の上の後ろへ振りかぶる
         {
-            float k = Ease(K(1.9f, climax - 0.08f, t));
+            float k = Ease(K(VowRise, VowB - 0.08f, t));
             Vector3 raised = pivot + Dir(90f + wface * 40f) * wHalf * 0.7f;
             swordPos = Vector3.Lerp(plant, raised, k);
             swordAng = Mathf.LerpAngle(plantAng, EnemyPartsVisual.WeaponAngleFor(wSword, 90f + wface * 40f), k);
         }
-        else if (t < climax + 0.12f)   // 決め：大きく横に薙ぐ（後ろの上 → 前を通って反対の下へ）
+        else if (t < VowB + 0.12f)   // 決め：大きく横に薙ぐ（後ろの上 → 前を通って反対の下へ）
         {
-            float k = K(climax - 0.08f, climax + 0.12f, t);
+            float k = K(VowB - 0.08f, VowB + 0.12f, t);
             float sw = k < 0.5f ? EaseIn(k * 2f) * 0.5f : 0.5f + (1f - (1f - (k - 0.5f) * 2f) * (1f - (k - 0.5f) * 2f)) * 0.5f;
             float deg = Mathf.LerpAngle(90f + wface * 40f, 90f + wface * 40f - wface * 230f, sw);
             deg = (90f + wface * 40f) - wface * 230f * sw;
@@ -677,13 +713,13 @@ public class BossEntranceAct : MonoBehaviour
         else   // 振り抜いた所から、いつもの構えへ
         {
             float end = (90f + wface * 40f) - wface * 230f;
-            float k = Ease(K(climax + 0.12f, length, t));
+            float k = Ease(K(VowB + 0.12f, length, t));
             swordPos = Vector3.Lerp(pivot + Dir(end) * wHalf * 0.7f, wdp, k);
             swordAng = Mathf.LerpAngle(EnemyPartsVisual.WeaponAngleFor(wSword, end), wda, k);
         }
         wp.actWeaponPos = swordPos; wp.actWeaponAngle = swordAng;
         Vector3 hilt = swordPos - Dir(swordAng + (wSword != null && wSword.sprite != null && wSword.sprite.bounds.size.y >= wSword.sprite.bounds.size.x ? 90f : 0f)) * wHalf * 0.75f;
-        wp.actHands = t < climax + 0.5f;
+        wp.actHands = t < VowB + 0.5f;
         if (wp.actHands) { wp.actRightHand = hilt; wp.actLeftHand = hilt + Vector3.down * 0.05f; }
         if (Cross(0.7f))   // 剣先が地面に刺さる
         {
@@ -692,21 +728,21 @@ public class BossEntranceAct : MonoBehaviour
             if (!skill) CameraShake.Shake(0.05f, 0.1f);
             Sound.Play(Sound.MeleeSwing, 0.4f);
         }
-        if (t >= 0.9f && t < 1.9f && t >= nextMote)   // 本から光の粒が守り人へ流れ込む（弧を描いて）
+        if (t >= VowA + 0.3f && t < VowRise && clock >= nextMote && (holdAt < 0f || t < holdAt))   // 本から光の粒が守り人へ流れ込む（弧を描いて。守り人の番になってから）
         {
-            nextMote = t + 0.04f;
+            nextMote = clock + 0.04f;
             Vector3 from = lastPos, to = new Vector3(wb.center.x, wb.center.y + wb.extents.y * 0.3f, 0f);
             Vector3 mid = (from + to) * 0.5f + Vector3.up * Random.Range(0.4f, 0.8f) + Vector3.right * Random.Range(-0.3f, 0.3f);
             SpriteRenderer mote = SkillFx.Make("VowMote", SkillFx.Glow, from, 0.12f, SkillFx.A(VowGreen, 0.95f), "Effect", 44);
             fx.Add(new Fx { sr = mote, path = true, p0 = from, p1 = mid, p2 = to, life = 0.45f, from = 0.12f, to = 0.08f, a0 = 0.95f });
         }
-        if (t >= 1.0f && t < 1.9f && Mathf.Repeat(t, 0.14f) < Mathf.Repeat(prevT, 0.14f))   // 守り人に光がまとわる
-            Burst(new Vector3(wb.center.x, wb.center.y, 0f), SkillFx.Ring, 1.3f, 0.3f, VowGreen, 0.3f, 0.55f);
-        if (Cross(climax))   // 決め：薙いだ所から葉と光が弾ける
+        if (t >= VowA + 0.4f && t < VowRise && Mathf.Repeat(t, 0.14f) < Mathf.Repeat(prevT, 0.14f))   // 守り人の足元に光が集まる（輪は地面に。体には重ねない）
+            Burst(new Vector3(wb.center.x, wb.min.y + 0.04f, 0f), SkillFx.Ring, 1.3f, 0.3f, VowGreen, 0.3f, 0.55f, 0f, "Shadow");
+        if (Cross(VowB))   // 決め：薙いだ所から葉と光が弾ける
         {
             Vector3 at = pivot + Dir(90f + wface * 40f - wface * 115f) * wHalf;
             Burst(at, SkillFx.Glow, 1.2f, 0.25f, Color.white, 0.2f, 0.9f);
-            Burst(pivot, SkillFx.Ring, 0.3f, 2.6f, VowGreen, 0.4f, 0.8f);
+            Burst(new Vector3(wb.center.x, wb.min.y + 0.04f, 0f), SkillFx.Ring, 0.3f, 2.6f, VowGreen, 0.4f, 0.8f, 0f, "Shadow");
             Rays(pivot, 8, 0.4f, 1.5f, VowGreen, 0.25f);
             for (int i = 0; i < 16; i++)
             {
@@ -950,9 +986,9 @@ public class BossEntranceAct : MonoBehaviour
 
     // ━━━ 光（止めた時間の中で動く）━━━
     // 縮む・広がる光（delay が負なら、その分あとから出る）
-    void Burst(Vector3 at, Sprite sprite, float from, float to, Color c, float life, float alpha, float delay = 0f)
+    void Burst(Vector3 at, Sprite sprite, float from, float to, Color c, float life, float alpha, float delay = 0f, string layer = "Effect")
     {
-        SpriteRenderer sr = SkillFx.Make("ActBurst", sprite, at, from, SkillFx.A(c, delay < 0f ? 0f : alpha), "Effect", 9);
+        SpriteRenderer sr = SkillFx.Make("ActBurst", sprite, at, from, SkillFx.A(c, delay < 0f ? 0f : alpha), layer, layer == "Effect" ? 9 : 4);
         fx.Add(new Fx { sr = sr, life = life, from = from, to = to, a0 = alpha, age = delay });
     }
 
@@ -1091,6 +1127,7 @@ public class BossEntranceAct : MonoBehaviour
         if (weapon != null && weaponScaled) weapon.transform.localScale = weaponBaseScale;
         if (pillar != null) Destroy(pillar.gameObject);
         if (vowCircle != null) vowCircle.Close();
+        if (vowWaiting == this) vowWaiting = null;
         if (wp != null)
         {
             wp.actActive = false; wp.actScaled = false; wp.actWeapon = false; wp.actHands = false;

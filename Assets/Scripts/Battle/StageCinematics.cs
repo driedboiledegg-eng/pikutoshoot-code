@@ -39,6 +39,31 @@ public static class StageCinematics
         return (RectTransform)go.transform;
     }
 
+    // ★ 2026-12-15 ボスの名前の魔法陣と暗幕は、敵より下（地面の影の層）に描く（開発者「魔法陣は敵のレイヤーより下にして欲しい」。
+    //   守り人が巫女の名前の魔法陣に隠れていた）。カメラに付いた画面と同じ大きさのキャンバス。暗幕も背景だけを暗くする
+    static Canvas underCanvas;
+    static RectTransform UnderRoot()
+    {
+        Camera cam = Camera.main;
+        if (underCanvas != null)
+        {
+            if (underCanvas.worldCamera == null) underCanvas.worldCamera = cam;
+            return (RectTransform)underCanvas.transform;
+        }
+        GameObject go = new GameObject("StageCinematicsUnder");
+        underCanvas = go.AddComponent<Canvas>();
+        underCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+        underCanvas.worldCamera = cam;
+        underCanvas.planeDistance = 1f;
+        underCanvas.sortingLayerName = "Shadow";
+        underCanvas.sortingOrder = 50;
+        CanvasScaler sc = go.AddComponent<CanvasScaler>();
+        sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        sc.referenceResolution = new Vector2(1080f, 1920f);
+        sc.matchWidthOrHeight = 0.5f;
+        return (RectTransform)go.transform;
+    }
+
     static readonly string[] Kanji = { "一", "二", "三", "四", "五", "六", "七", "八", "九", "十" };
     static string Num(int n) => n >= 1 && n <= Kanji.Length ? Kanji[n - 1] : n.ToString();
 
@@ -276,7 +301,7 @@ public static class StageCinematics
 
     class Frame
     {
-        public RectTransform group;
+        public RectTransform group, under;
         public Image dim, top, bottom;
         public float open;   // 0〜1
         public void Set(float k)
@@ -355,7 +380,7 @@ public static class StageCinematics
         BossEntranceAct act = BossEntranceAct.Begin(e, quick ? 1.5f : 1f);
         if (act != null)
         {
-            float wait = Mathf.Max(0f, act.Climax - BossEntranceAct.StampLead);
+            float wait = Mathf.Max(0f, act.StampIn - BossEntranceAct.StampLead);   // ★ 2026-12-15 2 人で 1 つの芝居（巫女と守り人）は、2 人目は続きの決めまで
             for (float w = 0f; w < wait && act != null; w += Time.unscaledDeltaTime) yield return null;
         }
         if (e == null || e.profile == null) { onDone?.Invoke(); yield break; }
@@ -385,6 +410,7 @@ public static class StageCinematics
         }
         if (cam != null) cam.transform.position = chainHome;
         if (f != null && f.group != null) Object.Destroy(f.group.gameObject);
+        if (f != null && f.under != null) Object.Destroy(f.under.gameObject);
         CameraAutoZoom.CinematicSize = 0f;
         inChain = false;
     }
@@ -395,7 +421,10 @@ public static class StageCinematics
         f.group = UITheme.NewRect("BossFrame", root);
         UITheme.Stretch(f.group);
         f.group.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
-        f.dim = UITheme.NewPanel(f.group, new Color(0.02f, 0.03f, 0.07f, 0f), "Dim");
+        f.under = UITheme.NewRect("BossFrameUnder", UnderRoot());   // ★ 2026-12-15 暗幕は敵より下（背景だけ暗く、名前の魔法陣はその上）
+        UITheme.Stretch(f.under);
+        f.under.SetAsFirstSibling();
+        f.dim = UITheme.NewPanel(f.under, new Color(0.02f, 0.03f, 0.07f, 0f), "Dim");
         f.dim.sprite = null; f.dim.type = Image.Type.Simple;
         UITheme.Stretch(f.dim.rectTransform);
         f.top = Bar(f.group, true); f.bottom = Bar(f.group, false);
@@ -417,6 +446,8 @@ public static class StageCinematics
 
         RectTransform group = UITheme.NewRect("BossIntro", root);
         UITheme.Stretch(group);
+        RectTransform under = UITheme.NewRect("BossIntroUnder", UnderRoot());   // 魔法陣は敵より下
+        UITheme.Stretch(under);
         CanvasGroup cg = group.gameObject.AddComponent<CanvasGroup>();
         cg.blocksRaycasts = false;
         if (frame != null && frame.group != null) frame.group.SetAsLastSibling();   // 枠は名前より後ろに
@@ -425,7 +456,7 @@ public static class StageCinematics
         // 魔法陣（3枚重ね）＋ 判子の瞬間に広がる波紋
         // 魔法陣は名前の真ん中（画面の高さの 0.46）
         Vector2 bossPos = new Vector2(0f, -root.rect.height * 0.04f);
-        List<Image> circle = UICircle(group, bossPos, major ? 1000f : 760f, new Color(theme.r, theme.g, theme.b, 0.6f),
+        List<Image> circle = UICircle(under, bossPos, major ? 1000f : 760f, new Color(theme.r, theme.g, theme.b, 0.6f),
             major ? MagicCircleTextures.Style.Star : MagicCircleTextures.Style.Hex);
         Image ripple = UIArt.Icon(group, HomeKit.Ring, "Ripple");
         ripple.color = new Color(1f, 0.95f, 0.8f, 0f);
@@ -552,6 +583,7 @@ public static class StageCinematics
         }
         if (!slowReleased) SlowMotion.Release(slowOwner);
         Object.Destroy(group.gameObject);
+        if (under != null) Object.Destroy(under.gameObject);
         onDone?.Invoke();
     }
 
