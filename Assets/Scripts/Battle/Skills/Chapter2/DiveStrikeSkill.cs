@@ -21,7 +21,7 @@ public class DiveStrikeSkill : AutoSkillBase
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
     protected override float PlayerChargeTime => 3.4f;   // ★ 2026-12-10 ×1.3 ≒ 4.4 秒：二重の魔法陣を描く・部品が生まれてカタカタ揺れ、ひとりでに動いてくっつく・浮上・探す（開発者「召喚系は時間をかけていい。かっこよさを追求」）
-    protected override EnemyPartsVisual.SkillPose EnemyPose => BirdCaster ? EnemyPartsVisual.SkillPose.Spread : EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => BirdCaster ? EnemyPartsVisual.SkillPose.Soar : EnemyPartsVisual.SkillPose.Beckon;
     protected override float DefaultEnemyWindup => BirdCaster ? 0.75f : 0.65f;   // 2026-12-10 鷹 0.5 → 0.75（×1.7 ≒ 1.3 秒。長い助走で下がるため）
     // 足元の大きな魔法陣は敵（鷹匠）だけ。自分は何度も出る自動のスキルなので、肩の上の小さな文字の輪（召喚）だけにする
     protected override MagicCircleTextures.Style? CastCircle => IsEnemyCast ? MagicCircleTextures.Style.Rune : (MagicCircleTextures.Style?)null;

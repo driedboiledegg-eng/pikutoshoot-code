@@ -21,7 +21,7 @@ public class BubbleGuardSkill : AutoSkillBase
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
     protected override float PlayerChargeTime => 0.85f;   // 2026-12-10 0.3 → 0.85（×1.3 ≒ 1.1 秒。前半で魔法陣が組み上がり、後半で小さな泡が 6 つ付く）
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Puff;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Bubble;
     protected override float DefaultEnemyWindup => 0.6f;
     protected override MagicCircleTextures.Style? CastCircle => null;   // 2026-12-10 回る魔法陣はやめ、回らない水の輪（守り系）
     protected override Color SkillColor => color;

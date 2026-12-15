@@ -367,7 +367,7 @@ public class WardenWrathSkill : SkillBase
         Vector3 pos = self.transform.position;
         self.PauseMovement(enemyWindupSec + 0.6f);
         EnemyPartsVisual parts = self.GetComponent<EnemyPartsVisual>();
-        if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Point, enemyWindupSec + 0.3f, pos + Vector3.down * 2f);
+        if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Plant, enemyWindupSec + 0.3f, pos + Vector3.down * 2f);
         float dmg = LevelData != null ? CalculateDamage(LevelData) * 0.5f : 5f;
         yield return Erupt(pos, enemyRadius, enemyWindupSec, enemyBind, dmg, SkillFx.WarnColor(RingGold), false, true, self);
         busy = false;

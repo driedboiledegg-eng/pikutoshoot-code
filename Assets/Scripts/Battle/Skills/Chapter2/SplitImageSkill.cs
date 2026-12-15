@@ -38,7 +38,7 @@ public class SplitImageSkill : SkillBase
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;   // ★ 2026-12-11 自前の召喚の魔法陣（前は Mirror）
     protected override float PlayerChargeTime => 0.7f;   // ×1.3 ≒ 0.9 秒（魔法陣を描く）
     public override bool PlayerUsesDuration => false;
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Seal;
     protected override float DefaultEnemyWindup => 0.8f;
     protected override MagicCircleTextures.Style? CastCircle => null;   // ★ 2026-12-11 自前の召喚の魔法陣（SummonCircleFx）
     protected override Color SkillColor => color;

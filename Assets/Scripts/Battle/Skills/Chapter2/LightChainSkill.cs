@@ -18,7 +18,7 @@ public class LightChainSkill : AutoSkillBase
     protected override bool StunCancelsWindup => true;
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
     protected override float PlayerChargeTime => 0.5f;   // ×1.3 ≒ 0.65 秒
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Point;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Bind;
     protected override float DefaultEnemyWindup => 0.8f;   // ×1.7 ≒ 1.4 秒（詠唱）
     protected override MagicCircleTextures.Style? CastCircle => null;   // 自前の攻撃系の魔法陣
     protected override Color SkillColor => color;

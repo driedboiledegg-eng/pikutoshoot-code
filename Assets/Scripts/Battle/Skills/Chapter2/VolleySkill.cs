@@ -27,7 +27,7 @@ public class VolleySkill : DragSkillBase
     public override bool PlayerUsesDuration => false;
     public enum Mode { HomingLight, Fan }   // 以前の値（Prefab に残っていても使わない。今は Fan だけ）
 
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;   // 2026-12-10 弓を空へ掲げる
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Volley;   // 2026-12-10 弓を空へ掲げる
     protected override float DefaultEnemyWindup => 0.8f;
     protected override MagicCircleTextures.Style? CastCircle => null;   // 2026-12-10 自前の瞳の魔法陣（攻撃系）
     protected override Color SkillColor => color;

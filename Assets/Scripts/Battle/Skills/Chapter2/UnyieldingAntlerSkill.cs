@@ -181,7 +181,7 @@ public class UnyieldingAntlerSkill : SkillBase
     {
         if (e == null) yield break;
         EnemyPartsVisual parts = e.GetComponent<EnemyPartsVisual>();
-        if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, 0.6f, e.transform.position + Vector3.down);
+        if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Gore, 0.8f, e.transform.position + Vector3.down);
         EnemyVisualController vis = e.GetComponentInChildren<EnemyVisualController>();
         SpriteRenderer body = vis != null ? vis.MainBody : null;
         float hgt = body != null ? body.bounds.size.y : 1.5f;

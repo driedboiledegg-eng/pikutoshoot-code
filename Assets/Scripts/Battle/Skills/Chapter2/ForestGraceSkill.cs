@@ -17,7 +17,7 @@ public class ForestGraceSkill : SkillBase
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
     protected override float PlayerChargeTime => 0.8f;   // 2026-12-11 0.3 → 0.8（×1.3 ≒ 1 秒。頭の上に花の魔法陣が描かれる間）
-    protected override EnemyPartsVisual.SkillPose EnemyPose => IsBeastCaster ? EnemyPartsVisual.SkillPose.Crouch : EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => IsBeastCaster ? EnemyPartsVisual.SkillPose.Graze : EnemyPartsVisual.SkillPose.Cradle;
     protected override float DefaultEnemyWindup => 0.8f;
     protected override MagicCircleTextures.Style? CastCircle => null;   // 2026-12-11 自前の花の魔法陣（BloomCircleFx）
     protected override Color SkillColor => color;

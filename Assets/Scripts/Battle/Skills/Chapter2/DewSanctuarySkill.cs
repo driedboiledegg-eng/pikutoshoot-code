@@ -17,7 +17,7 @@ public class DewSanctuarySkill : DragSkillBase
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
     protected override float PlayerChargeTime => 1.0f;   // 2026-12-11 0.4 → 1.0（しずくがふくらむ間）
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Kneel;
     protected override float DefaultEnemyWindup => 1.0f;
     protected override MagicCircleTextures.Style? CastCircle => null;   // 2026-12-11 自前の守りの魔法陣（GuardCircleFx・祈りの模様）
     protected override Color SkillColor => color;
