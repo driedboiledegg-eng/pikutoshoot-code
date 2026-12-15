@@ -278,7 +278,7 @@ public static class Chapter2SkillsMenu
             flavor = "里を守る騎士の大剣。届く所に来た物は、すべて払う。",
             description = "常時：敵が結晶のすぐ近くまで来ると、霊の大剣が周りを一薙ぎして押し返す（敵が使うと、届く所に入った武器と弾を払う）",
             levels = new[] { "", "", "間隔 7 秒・押す力アップ", "威力アップ", "間隔 6 秒・押す力アップ" },
-            setup = s => { GuardParrySkill g = (GuardParrySkill)s; g.color = new Color(1f, 0.9f, 0.55f, 0.95f); },
+            setup = s => { GuardParrySkill g = (GuardParrySkill)s; g.color = new Color(1f, 0.9f, 0.55f, 0.95f); g.swordSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/assets/weapons/c2_warden_greatsword_00.png"); },
             rarity = 2, cost = 12, cooldown = Same(0), mp = Mp(0),
             baseDamage = new float[] { 8, 8, 8, 11, 11 }, attackRef = new float[] { 0.3f, 0.3f, 0.3f, 0.4f, 0.4f },
             enemies = new[] { "守り人" }, enemyCooldown = 0, firstUse = 0, steal = 0.15f },

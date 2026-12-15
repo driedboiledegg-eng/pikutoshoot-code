@@ -36,38 +36,8 @@ public class WedgeWardSkill : SkillBase
     public override void CollectHighlights(List<Component> into) { }
     protected override bool AIWantsToCast() => CasterAlive && !active && NearestOpponent(8f) != null;
 
-    // ━━━ 絵（コードで描くドット）━━━
-    static Sprite pegSprite, pixel;
-    public static Sprite PegSprite
-    {
-        get
-        {
-            if (pegSprite != null) return pegSprite;
-            string[] rows = {
-                "...g...", "..gGg..", ".gGGGg.", "..gGg..", "..wWw..", ".wWWWw.", ".wWrWw.", ".wrRrw.", ".wWrWw.",
-                ".wWWWw.", ".wWrWw.", ".wrRrw.", ".wWrWw.", ".wWWWw.", "..wWw..", "..wWw..", "...w...", "...w...",
-            };
-            Color32 g = new Color32(40, 110, 55, 255), G = new Color32(120, 215, 110, 255), w = new Color32(92, 62, 38, 255),
-                    W = new Color32(196, 160, 110, 255), r = new Color32(90, 220, 150, 255), R = new Color32(225, 255, 225, 255);
-            return pegSprite = Draw(rows, c => c == 'g' ? g : c == 'G' ? G : c == 'w' ? w : c == 'W' ? W : c == 'r' ? r : c == 'R' ? R : new Color32(0, 0, 0, 0), new Vector2(0.5f, 0f));
-        }
-    }
-    static Sprite Draw(string[] rows, System.Func<char, Color32> pal, Vector2 pivot)
-    {
-        int H = rows.Length, W = rows[0].Length;
-        Color32[] px = new Color32[W * H];
-        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) px[y * W + x] = pal(rows[H - 1 - y][x]);
-        Texture2D tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        tex.SetPixels32(px); tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, W, H), pivot, 32f);
-    }
-    // 楔の文字の光（脈打つ）
-    public static SpriteRenderer MakeRune(Transform parent, Color c)
-    {
-        SpriteRenderer s = SkillFx.Make("PegRune", SkillFx.Square, parent.position, 2f / 32f, SkillFx.A(c, 0.8f), "Effect", 12, parent);
-        s.transform.localPosition = new Vector3(0f, 0.42f, 0f);
-        return s;
-    }
+    // ━━━ 楔：小さな葉の魔法陣の上で、正四面体のクリスタルがくるくる回る（SpinCrystal）━━━
+    public const float CrystalLift = 0.6f, CrystalSize = 0.8f, PegCircle = 0.85f;
 
     // ━━━ ため ━━━
     MagicCircleFx castCircle;
@@ -138,28 +108,24 @@ public class WedgeWardSkill : SkillBase
         }
         WedgePeg[] pegs = new WedgePeg[3];
         SpriteRenderer[] fakes = new SpriteRenderer[3];
-        // 楔が上から刺さる（0.14 秒ずつ）
+        // 楔：1 本ずつ、小さな魔法陣の上にクリスタルが生まれる
         for (int k = 0; k < 3; k++)
         {
             if (enemy && (self == null || self.IsDeadNow)) { Cleanup(pegs, fakes, null, under); active = false; yield break; }
-            SpriteRenderer fall = SkillFx.Make("PegFall", PegSprite, at[k] + Vector3.up * 1.4f, 1f, Color.white, "Effect", 12);
-            SkillFx.SetLongestSide(fall, 18f / 32f * 1.25f);
-            for (float t = 0f; t < 1f && fall != null; t += Time.deltaTime / 0.12f)
+            // 小さな魔法陣が描かれ、その上にクリスタルが生まれる
+            if (enemy) pegs[k] = WedgePeg.Spawn(at[k], pegHp, color);
+            else fakes[k] = FakePeg(at[k]);
+            Transform grow = enemy ? (pegs[k] != null ? pegs[k].transform.Find("SpinCrystal") : null) : fakes[k].transform.Find("SpinCrystal");
+            Vector3 full = grow != null ? grow.localScale : Vector3.one;
+            SkillParticles.Gather(at[k] + Vector3.up * CrystalLift, Color.Lerp(color, Color.white, 0.4f), 0.6f, 0.15f);
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.16f)
             {
-                fall.transform.position = at[k] + Vector3.up * 1.4f * (1f - t * t);
+                if (grow != null) grow.localScale = full * UiFx.OutBack(t);
                 yield return null;
             }
-            Destroy(fall.gameObject);
-            if (enemy) pegs[k] = WedgePeg.Spawn(at[k], pegHp, color);
-            else
-            {
-                fakes[k] = SkillFx.Make("Peg", PegSprite, at[k], 1f, Color.white, "Enemy", 0);
-                SkillFx.SetLongestSide(fakes[k], 18f / 32f * 1.25f);
-                MakeRune(fakes[k].transform, color).transform.localPosition = new Vector3(0f, 0.42f / 1.25f * 1.25f, 0f);
-            }
-            SkillFx.Burst(at[k] + Vector3.up * 0.05f, 0.2f, 0.9f, SkillFx.A(Color.white, 0.9f), 0.18f, null, "Shadow", 10);
-            SkillParticles.Burst(at[k], new Color(0.7f, 0.56f, 0.38f, 0.9f), 8, 1.8f, 0.35f, 0.08f, 1.5f);
-            SkillParticles.Burst(at[k] + Vector3.up * 0.5f, Color.Lerp(color, Color.white, 0.4f), 4, 1.2f, 0.4f, 0.06f, -0.5f);
+            if (grow != null) grow.localScale = full;
+            SkillFx.Burst(at[k] + Vector3.up * CrystalLift, 0.2f, 0.9f, SkillFx.A(Color.white, 0.9f), 0.18f, null, "Effect", 13);
+            SkillParticles.Burst(at[k] + Vector3.up * CrystalLift, Color.Lerp(color, Color.white, 0.4f), 6, 1.4f, 0.4f, 0.06f, -0.5f);
             CameraShake.Shake(0.03f, 0.07f);
             Sound.Play(Sound.SkillAuto, 0.7f);
             yield return new WaitForSeconds(0.04f);
@@ -253,17 +219,33 @@ public class WedgeWardSkill : SkillBase
         foreach (SpriteRenderer f in fakes) if (f != null) StartCoroutine(Sink(f));
         if (under != null) under.Close();
     }
+    // 自分の楔（壊れない）：小さな魔法陣＋回るクリスタル
+    SpriteRenderer FakePeg(Vector3 at)
+    {
+        GameObject g = new GameObject("WardPeg");
+        g.transform.position = at;
+        SpriteRenderer holder = g.AddComponent<SpriteRenderer>();   // 入れ物（絵は無し）
+        SpinCrystal.Make(g.transform, at + Vector3.up * CrystalLift, color, CrystalSize);
+        MagicCircleFx.Spawn(at, PegCircle, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Leaf, 999f, g.transform, "Shadow", 11, buildTime: 0.15f);
+        return holder;
+    }
+    // 終わり：クリスタルが縮んで光の粒になり、魔法陣が閉じる
     IEnumerator Sink(SpriteRenderer f)
     {
-        Vector3 from = f.transform.position;
-        SkillParticles.Burst(from + Vector3.up * 0.1f, new Color(0.7f, 0.55f, 0.35f, 0.85f), 5, 1f, 0.3f, 0.06f, 1f);
-        for (float t = 0f; t < 1f && f != null; t += Time.deltaTime / 0.3f)
+        Transform cr = f.transform.Find("SpinCrystal");
+        MagicCircleFx mc = f.GetComponentInChildren<MagicCircleFx>();
+        if (mc != null) { mc.transform.SetParent(null, true); mc.Close(); }
+        Vector3 s0 = cr != null ? cr.localScale : Vector3.one;
+        for (float t = 0f; t < 1f && f != null; t += Time.deltaTime / 0.25f)
         {
-            f.transform.position = from + Vector3.down * 0.3f * t;
-            f.color = SkillFx.A(Color.white, 1f - t);
+            if (cr != null) cr.localScale = s0 * (1f - t);
             yield return null;
         }
-        if (f != null) Destroy(f.gameObject);
+        if (f != null)
+        {
+            SkillParticles.Burst(f.transform.position + Vector3.up * CrystalLift, Color.Lerp(color, Color.white, 0.4f), 5, 1f, 0.35f, 0.05f, -0.6f);
+            Destroy(f.gameObject);
+        }
     }
 
     // 楔から楔への光の線：地面の線（体の後ろ）＋ 腰の高さの細い線（壁の上の縁）

@@ -21,6 +21,9 @@ public class GuardParrySkill : SkillBase
     [Tooltip("自分：敵がこの距離まで来ると薙ぐ")]
     public float innerRadius = 1.25f;
     public Color color = new Color(1f, 0.9f, 0.55f, 0.95f);
+    [Tooltip("霊の大剣の絵（守り人の大樹薙ぎの大剣。メニューが入れる）。水色の半透明（魂と同じ色）にして大きく出す")]
+    public Sprite swordSprite;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Rally;   // 頭上の魂：剣を掲げて振り下ろす
 
     static readonly float[] Rest = { 8f, 8f, 7f, 7f, 6f };
     static readonly float[] PushScale = { 8f, 8f, 9f, 9f, 10f };   // 1 回で約 1.1〜1.4 押す（0.14×倍率）
@@ -101,7 +104,10 @@ public class GuardParrySkill : SkillBase
         Vector3 c = self.transform.position + Vector3.up * 0.3f;
         Gather(c, enemyReach + 0.2f);
         Vector3 dir = target - c; dir.z = 0f;
-        StartCoroutine(Arc(c, dir.sqrMagnitude > 0.001f ? dir.normalized : Vector3.down, enemyReach * 0.8f, 150f, 0.16f));
+        Vector3 nd = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector3.down;
+        self.PauseMovement(0.6f);
+        StartCoroutine(Arc(c, nd, enemyReach * 0.8f, 150f, 0.4f));
+        StartCoroutine(GhostSwing(c, nd, enemyReach * 0.55f, 150f, 0.4f, SwordFor(self)));
         Sound.Play(Sound.SkillAuto, 0.8f);
         foreach (WeaponProjectile p in projs)
         {
@@ -153,7 +159,7 @@ public class GuardParrySkill : SkillBase
                     seg[i].transform.localScale = new Vector3((r * spanDeg * Mathf.Deg2Rad / (N - 1) * 1.3f) / n.x, (0.05f + 0.1f * mid) / n.y, 1f);
                 }
                 if (seg[i] == null) continue;
-                float k = (t - born[i]) / 0.25f;
+                float k = (t - born[i]) / 0.5f;
                 if (k >= 1f) { Destroy(seg[i].gameObject); seg[i] = null; continue; }
                 alive = true;
                 seg[i].color = SkillFx.A(Color.Lerp(Color.white, color, k), 0.95f * (1f - k));
@@ -175,15 +181,16 @@ public class GuardParrySkill : SkillBase
             if (e != null && !e.IsDeadNow && !e.isObjective && !e.IsCharmed && Vector2.Distance(e.transform.position, p.transform.position) <= r) { any = true; break; }
         if (!any) return;
         readyAt = Time.time + Rest[I(currentLevel)];
+        NotifyPlayerUse();   // 頭の上に守り人の魂（ほかのスキルと同じ）
         StartCoroutine(SpiritSweep(p, r));
     }
 
-    static Sprite swordSprite;
+    static Sprite codeSword;
     static Sprite SwordSprite
     {
         get
         {
-            if (swordSprite != null) return swordSprite;
+            if (codeSword != null) return codeSword;
             List<string> rows = new List<string> { "..w..", ".wBw." };
             for (int i = 0; i < 13; i++) rows.Add(i % 4 == 2 ? ".wRw." : ".wBw.");
             rows.AddRange(new[] { "ggggg", ".ghg.", "..h..", "..h..", "..p.." });
@@ -199,42 +206,113 @@ public class GuardParrySkill : SkillBase
                 }
             Texture2D tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             tex.SetPixels32(px); tex.Apply();
-            return swordSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0f), 32f);   // 柄の端が支点
+            return codeSword = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0f), 32f);   // 柄の端が支点
         }
+    }
+
+    // ━━━ 霊の大剣：絵の形のまま水色に塗った影（GUI/Text Shader）に、元の絵をうっすら重ねる（魂と同じ色の半透明）━━━
+    static Material solidMat;
+    static Material SolidMat => solidMat != null ? solidMat : (solidMat = Shader.Find("GUI/Text Shader") != null ? new Material(Shader.Find("GUI/Text Shader")) : null);
+    class GhostBlade
+    {
+        public SpriteRenderer fill, detail;
+        public Transform T => fill.transform;
+        public GhostBlade(Sprite sprite, Vector3 pos, float length, int order)
+        {
+            fill = SkillFx.Make("GhostSword", sprite, pos, 1f, Ghost(0f), "Effect", order);
+            SkillFx.SetLongestSide(fill, length);
+            if (SolidMat != null) fill.material = SolidMat;
+            detail = SkillFx.Make("GhostSwordDetail", sprite, pos, 1f, Ghost(0f), "Effect", order + 1, fill.transform);
+            detail.transform.localPosition = Vector3.zero; detail.transform.localScale = Vector3.one; detail.transform.localRotation = Quaternion.identity;
+        }
+        public void Alpha(float a)
+        {
+            if (fill == null) return;
+            fill.color = Ghost(0.55f * a);
+            detail.color = SkillFx.A(Color.Lerp(SkillMimicGhost.GhostColor, Color.white, 0.5f), 0.3f * a);
+        }
+        // 残像：水色の影だけ
+        public void Trail(MonoBehaviour host, float alpha, float life)
+        {
+            if (fill == null) return;
+            SpriteRenderer g = SkillFx.Make("GhostSwordTrail", fill.sprite, fill.transform.position, 1f, Ghost(alpha), "Effect", fill.sortingOrder - 1);
+            g.transform.rotation = fill.transform.rotation; g.transform.localScale = fill.transform.lossyScale;
+            if (SolidMat != null) g.material = SolidMat;
+            host.StartCoroutine(Fade(g, alpha, life));
+        }
+        public void Destroy() { if (fill != null) Object.Destroy(fill.gameObject); }
+        static IEnumerator Fade(SpriteRenderer g, float alpha, float life)
+        {
+            for (float t = 0f; t < 1f && g != null; t += Time.deltaTime / life) { g.color = Ghost(alpha * (1f - t)); yield return null; }
+            if (g != null) Object.Destroy(g.gameObject);
+        }
+    }
+
+    Sprite SwordFor(EnemyController self)
+    {
+        if (swordSprite != null) return swordSprite;
+        EnemyMeleeWeapon m = self != null ? self.GetComponentInChildren<EnemyMeleeWeapon>() : null;
+        if (m != null && m.weaponData != null && m.weaponData.weaponSprite != null) return m.weaponData.weaponSprite;
+        return SwordSprite;
+    }
+    static Color Ghost(float a) => SkillFx.A(SkillMimicGhost.GhostColor, a);
+
+    // 霊の大剣（水色の半透明）を、弧に沿って振る（敵の払い）。刃は外向き、残像を残す
+    IEnumerator GhostSwing(Vector3 c, Vector3 dir, float r, float spanDeg, float time, Sprite sprite)
+    {
+        GhostBlade sw = new GhostBlade(sprite, c, 1.5f, 16);
+        float baseDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        float ghost = 0f;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / time)
+        {
+            float deg = baseDeg - spanDeg * 0.5f + spanDeg * UiFx.InOut(t);
+            float a = deg * Mathf.Deg2Rad;
+            sw.T.position = c + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * r;
+            sw.T.rotation = Quaternion.Euler(0f, 0f, deg - 90f);
+            sw.Alpha(Mathf.Min(1f, t * 5f));
+            ghost -= Time.deltaTime;
+            if (ghost <= 0f) { ghost = 0.03f; sw.Trail(this, 0.3f, 0.3f); }
+            yield return null;
+        }
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.3f) { sw.Alpha(1f - t); yield return null; }
+        sw.Destroy();
     }
 
     IEnumerator SpiritSweep(PlayerController p, float r)
     {
         sweeping = true;
         Vector3 c = p.transform.position;
-        // 大剣が結晶の前に現れる（光が集まる）
-        SpriteRenderer sword = SkillFx.Make("SpiritSword", SwordSprite, c, 1f, SkillFx.A(Color.white, 0f), "Effect", 14);
-        SkillFx.SetLongestSide(sword, 1.15f);
+        // 霊の大剣（守り人の大剣・水色の半透明）が結晶の前に現れる（光が集まる）
+        GhostBlade sword = new GhostBlade(SwordFor(null), c, 1.7f, 14);
+        const float arm = 0.95f;   // 結晶から剣の真ん中まで
         float startDeg = 90f;
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.12f)
+        SkillParticles.Gather(c + Vector3.up * arm, SkillMimicGhost.GhostColor, 0.7f, 0.25f);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.25f)
         {
-            sword.transform.position = p != null ? p.transform.position : c;
-            sword.transform.rotation = Quaternion.Euler(0f, 0f, startDeg - 90f);
-            sword.color = SkillFx.A(Color.white, 0.85f * t);
+            if (p != null) c = p.transform.position;
+            sword.T.position = c + Vector3.up * arm;
+            sword.T.rotation = Quaternion.identity;
+            sword.Alpha(t);
             yield return null;
         }
         Sound.Play(Sound.SkillAuto, 0.9f);
-        // 一周薙ぐ（残像）
+        // 一周薙ぐ（ゆっくり入って速く振り、ゆっくり止まる。残像）
         float ghost = 0f;
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.26f)
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.6f)
         {
             if (p != null) c = p.transform.position;
-            float deg = startDeg - 360f * UiFx.OutCubic(t);
-            sword.transform.position = c;
-            sword.transform.rotation = Quaternion.Euler(0f, 0f, deg - 90f);
+            float deg = startDeg - 360f * UiFx.InOut(t);
+            float a = deg * Mathf.Deg2Rad;
+            sword.T.position = c + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * arm;
+            sword.T.rotation = Quaternion.Euler(0f, 0f, deg - 90f);
             ghost -= Time.deltaTime;
-            if (ghost <= 0f) { ghost = 0.02f; SkillFx.Afterimage(sword, 0.5f, 0.18f, color); }
+            if (ghost <= 0f) { ghost = 0.025f; sword.Trail(this, 0.32f, 0.3f); }
             yield return null;
         }
         // 押し返す
         SkillLevelData lv = LevelData;
         float dmg = lv != null ? CalculateDamage(lv) : 8f;
-        SkillFx.Burst(c, r * 1.2f, r * 2.6f, SkillFx.A(color, 0.85f), 0.25f, null, "Effect", 6);
+        SkillFx.Burst(c, r * 1.2f, r * 2.6f, Ghost(0.85f), 0.3f, null, "Effect", 6);
         SkillParticles.Burst(c, new Color(0.55f, 0.85f, 0.4f, 0.9f), 10, 3f, 0.5f, 0.07f, -0.5f);
         CameraShake.Shake(0.05f, 0.1f);
         List<EnemyController> hit = new List<EnemyController>();
@@ -247,12 +325,8 @@ public class GuardParrySkill : SkillBase
             SkillEffects.Push(e, d.sqrMagnitude > 0.001f ? d.normalized : Vector2.up, PushScale[I(currentLevel)]);
             Spark(e.transform.position + Vector3.up * 0.3f);
         }
-        for (float t = 0f; t < 1f && sword != null; t += Time.deltaTime / 0.2f)
-        {
-            sword.color = SkillFx.A(Color.white, 0.85f * (1f - t));
-            yield return null;
-        }
-        if (sword != null) Destroy(sword.gameObject);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.3f) { sword.Alpha(1f - t); yield return null; }
+        sword.Destroy();
         sweeping = false;
     }
 
