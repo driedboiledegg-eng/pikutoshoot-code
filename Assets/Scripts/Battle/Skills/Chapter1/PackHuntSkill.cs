@@ -73,6 +73,13 @@ public class PackHuntSkill : SkillBase
     static PackHuntSkill primary;
     public static Sprite IconSprite => primary != null && primary.skillData != null ? primary.skillData.iconSprite : null;
     public static bool IsMarked(EnemyController e) => primary != null && e != null && primary.marked.TryGetValue(e, out Marked m) && m.count > 0 && Time.time < m.until;
+    // ★ 2026-12-15 朝露の祈り（敵の巫女）が印を洗い流す
+    public static void ClearMark(EnemyController e)
+    {
+        if (primary == null || e == null || !primary.marked.TryGetValue(e, out Marked m)) return;
+        Clear(m);
+        primary.marked.Remove(e);
+    }
     public static float MarkMul(EnemyController e) => IsMarked(e) ? 1f + PerMark[I(primary.currentLevel)] * primary.marked[e].count : 1f;
     SpriteRenderer moonRing;
 

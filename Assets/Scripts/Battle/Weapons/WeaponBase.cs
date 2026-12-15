@@ -776,6 +776,7 @@ public abstract class WeaponBase : MonoBehaviour
         return any;
     }
     public bool Hindered => Time.time < hinderUntil;
+    public void ClearHinder() => hinderUntil = 0f;   // ★ 2026-12-15 朝露の祈り
 
     void UpdateState()
     {

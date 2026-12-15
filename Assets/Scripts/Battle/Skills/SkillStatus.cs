@@ -176,6 +176,13 @@ public class SkillStatus : MonoBehaviour
         stunUntil = 0f; bindUntil = 0f;
         Recalc();
     }
+    // ★ 2026-12-15 朝露の祈り（清めの雫）：悪い効果を全部消す（遅い・受けるダメージ増・攻撃ダウン・すくみ・縛り）。強化は残す
+    public void Cleanse()
+    {
+        mods.RemoveAll(m => m.speed < 1f || m.damageTaken > 1f || m.power < 1f);
+        stunUntil = 0f; bindUntil = 0f;
+        Recalc();
+    }
     // ★ 2026-11-02 5章 消散：強化（攻撃・速さ・受けるダメージ減）とシールドを消す。弱体（遅い・受けるダメージ増）は残す
     public void Dispel()
     {

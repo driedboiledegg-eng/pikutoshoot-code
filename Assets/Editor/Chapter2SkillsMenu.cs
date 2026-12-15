@@ -128,12 +128,15 @@ public static class Chapter2SkillsMenu
         // ─── 回復を足す（2026-10-28）：すぐ大きく／長く少しずつ／自動の保険、で役割を分ける ───
         // ★ 2026-10-29 作り替え：回復 → 結界（中の相手はすくみ、中の味方は守りが上がりシールドが付く）
         // ★ 2026-11-14 作り直し（§6 型A「内と外を分ける結界」）：ドラッグで半径（1.0〜2.3）。内は寄せてすくみ、外は遠ざけて遅く、壁が残る。シールド・軽減は外した。表はクラスに
+        // ★ 2026-12-15 作り直し「清めの雫」：押すと悪い効果を全部消し、少しの間かからなくなり、少し回復。MP 少なめ（開発者）
         new Def { type = SkillType.MorningDew, file = "MorningDew", name = "朝露の祈り", component = typeof(DewSanctuarySkill),
-            description = "ドラッグで半径を選び、朝露の壁を立てる。内側の敵は武器の輪まで寄せられてすくみ、外側の敵は遠ざけられて遅くなる。壁が残る間は行き来できない",
+            flavor = "巫女が祈ると、朝露が一粒落ちる。悪いものは泡になって消える。",
+            description = "朝露を落とし、自分にかかっている悪い効果（遅さ・すくみ・縛り・弱体）を全部消す。少しの間、悪い効果を受けず、少し回復する（敵が使うと、周りの仲間の悪い効果を消す）",
+            levels = new[] { "", "回復アップ・MP 16", "かからない 4 秒・CT 18", "回復アップ・MP 14", "かからない 5 秒・CT 16" },
             setup = s => { DewSanctuarySkill d = (DewSanctuarySkill)s; d.color = Water; },
-            rarity = 2, cost = 14, cooldown = new float[] { 24, 24, 24, 23, 23 }, mp = new[] { 40, 37, 37, 34, 34 },
-            baseDamage = new float[] { 0, 0, 0, 0, 9.5f }, attackRef = new float[] { 0, 0, 0, 0, 0.35f },
-            enemies = new[] { "樹の巫女" }, enemyCooldown = 16, firstUse = 4, steal = 0.15f, target = SkillTargetType.SmallArea },
+            rarity = 2, cost = 12, cooldown = new float[] { 20, 20, 18, 18, 16 }, mp = new[] { 18, 16, 16, 14, 14 },
+            hpRef = new float[] { 0.05f, 0.06f, 0.06f, 0.08f, 0.08f },
+            enemies = new[] { "樹の巫女" }, enemyCooldown = 12, firstUse = 3, steal = 0.15f, target = SkillTargetType.AllAllies },
         new Def { type = SkillType.ForestBreath, file = "ForestBreath", name = "森の息吹", component = typeof(BlessingSkill), icon = "HealingDrops",
             description = "常時：森の息吹をまとい、少しずつ回復し続ける（毎秒 最大HPの0.3%）",
             setup = Bless(BlessingSkill.Target.Self, 1f, regen: 0.003f, circle: MagicCircleTextures.Style.Holy, color: Leaf, mode: BlessingSkill.Mode.Passive),

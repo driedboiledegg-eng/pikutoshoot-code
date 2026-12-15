@@ -1066,10 +1066,21 @@ public class EnemyController : MonoBehaviour
         r.anchoredPosition = new Vector2(0f, size * 0.15f);
     }
 
+    // ★ 2026-12-15 朝露の祈り（敵の巫女）：遅さ・防御ダウン・守りを砕かれた分を消す
+    Coroutine slowCo, defCo;
+    public void ClearDebuffs()
+    {
+        if (slowCo != null) { StopCoroutine(slowCo); slowCo = null; }
+        if (isSlowed) { moveSpeed = originalMoveSpeed; isSlowed = false; }
+        if (defCo != null) { StopCoroutine(defCo); defCo = null; }
+        if (isDefenseDown) { defensePower = originalDefense; isDefenseDown = false; }
+        shredUntil = 0f;
+    }
+
     public void ApplySlow(float multiplier, float duration)
     {
         if (isSlowed) return;
-        StartCoroutine(SlowCoroutine(multiplier, duration));
+        slowCo = StartCoroutine(SlowCoroutine(multiplier, duration));
     }
 
     IEnumerator SlowCoroutine(float multiplier, float duration)
@@ -1111,7 +1122,7 @@ public class EnemyController : MonoBehaviour
     public void ApplyDefenseDown(float reduction, float duration)
     {
         if (isDefenseDown) return;
-        StartCoroutine(DefenseDownCoroutine(reduction, duration));
+        defCo = StartCoroutine(DefenseDownCoroutine(reduction, duration));
     }
 
     IEnumerator DefenseDownCoroutine(

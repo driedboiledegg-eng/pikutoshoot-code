@@ -2,110 +2,76 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// ★ 朝露の祈り（樹の巫女。2026-10-29 作り替え。2026-11-14 作り直し：docs/CHAPTER2_SKILL_REDESIGN.md §6）ドラッグ・型A「内と外を分ける結界」
-//   役：場を分ける。ドラッグで半径を選ぶ（結晶から指まで。1.0〜2.3）。
-//   内側の敵：縮む壁に押されて武器の輪（1.3）まで寄せられ、すくむ（0.95 より内には入れない）。外側の敵：広がる壁に押しのけられて半径＋1.5 まで遠ざかり（画面の端で止める）、遅くなる。
-//   選んだ半径の所に壁がしばらく残り、内と外を行き来できない。ボス格はすくみ・遅さが半分。CT は壁が消えてから。シールド・軽減は外した
-//   Lv：内側のすくみ 0.8/0.9/0.9/1.0/1.0、外側の遅さ 0.6 倍・3/3/4/4/4 秒、壁 3/3/4/4/5 秒、MP 40〜34、CT 24〜23。Lv5 動く壁に押された敵に小さなダメージ（狼の HP の 2 割）。コスト 14
-//   演出：半径を選ぶ水色の円（内の敵は青く、外は白く光る）→ 頭上から朝露の光 → 選んだ円まで水色の祈りの魔法陣 → 露が立ちのぼって腰ほどの水の膜の壁 → 内へ 1 枚がはがれて縮み掃き寄せ、外へ 1 枚が広がって押しのける → 壁が残ってゆらぐ（触れると波紋）→ 霧になって晴れる
-//   ★ 2026-12-11 演出を作り直し：足元に祈りの守りの魔法陣 → 頭の上に朝露がふくらむ → 落ちて波紋 → 縁が立って壁 → 寄せる波・返す波（はっきり）→ 朝日に光る水のカーテン → 霧と光の粒（docs/SKILL_FX_PLAN.md）
-//   敵（樹の巫女・魔法陣あり）：両手を掲げて祈る（1.0 秒）。プレイヤーの周り（半径 1.8）の地面に水色の円 → 縮む壁が立ち、回っている武器が結晶のそばへ寄せられて 1.0 秒止まる（内側だけ）
-public class DewSanctuarySkill : DragSkillBase
+// ★ 朝露の祈り（樹の巫女）
+//   ★ 2026-12-15 作り直し「清めの雫」（開発者 案 a・MP 少なめ）：押すと頭の上に朝露が一粒できて結晶に落ち、
+//     自分にかかっている悪い効果（遅さ・すくみ・縛り・攻撃ダウン・防御ダウン・武器の遅れ）を全部消す。
+//     そのあと少しの間、悪い効果を受けず、少し回復する。消した効果の印が泡になって昇り、はじけて消える
+//   Lv：かからない 3/3/4/4/5 秒、回復 最大HPの 5/6/6/8/8%、MP 18/16/16/14/14、CT 20/20/18/18/16
+//   敵（樹の巫女）：ひざをついて祈る間に、巫女の頭の上で朝露がふくらむ → 足元に落ちて波紋が広がり、
+//     周り（半径 3）の仲間の悪い効果（群猟の印・遅さ・すくみ・縛り・防御ダウン）を消して、少しの間かからなくする
+//   （前の「内と外を分ける結界」は 2026-12-15 にやめた。docs/SKILL_FX_PLAN.md）
+public class DewSanctuarySkill : SkillBase
 {
-    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Status | SkillChannel.Range | SkillChannel.Duration | (currentLevel >= 5 ? SkillChannel.Damage : SkillChannel.None);
+    public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Heal | SkillChannel.Buff | SkillChannel.Duration;
     protected override bool StunCancelsWindup => true;
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
-    protected override float PlayerChargeTime => 1.0f;   // 2026-12-11 0.4 → 1.0（しずくがふくらむ間）
+    protected override float PlayerChargeTime => 0.5f;   // 短いため（魔法陣だけ）。しずくは押した後にできる
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Kneel;
-    protected override float DefaultEnemyWindup => 1.0f;
-    protected override MagicCircleTextures.Style? CastCircle => null;   // 2026-12-11 自前の守りの魔法陣（GuardCircleFx・祈りの模様）
+    protected override float DefaultEnemyWindup => 1.2f;
+    protected override MagicCircleTextures.Style? CastCircle => null;   // 自前の守りの魔法陣（GuardCircleFx・祈りの模様）
     protected override Color SkillColor => color;
     public override bool PlayerUsesRange => false;
     public override bool PlayerUsesDuration => false;
 
     [Header("=== 朝露の祈り ===")]
-    [Tooltip("選べる半径の下限と上限")]
-    public float minRadius = 1.0f;
-    public float maxRadius = 2.3f;
-    [Tooltip("内側の敵を寄せる先（武器の輪）と、それより内に入れない距離")]
-    public float gatherTo = 1.3f;
-    public float innerLimit = 0.95f;
-    [Tooltip("外側の敵を遠ざける量（半径に足す）")]
-    public float pushOut = 1.5f;
-    [Tooltip("敵（巫女）：円の半径と武器が止まる秒")]
-    public float enemyRadius = 1.8f;
-    public float enemyWeaponStop = 1.0f;
+    [Tooltip("敵（巫女）：仲間を清める半径と、かからない秒")]
+    public float enemyRadius = 3f;
+    public float enemyImmune = 2.5f;
     public Color color = new Color(0.55f, 0.9f, 1f, 0.85f);
     // 以前の値（Prefab に残っていても使わない）
-    [HideInInspector] public float radius = 3.2f;
-    [HideInInspector] public float duration = 5f;
-    [HideInInspector] public float damageTaken = 0.7f;
-    [HideInInspector] public float shieldRatio = 0.5f;
-    [HideInInspector] public float enemyCastMargin = 1.5f;
+    [HideInInspector] public float minRadius = 1.0f, maxRadius = 2.3f, gatherTo = 1.3f, innerLimit = 0.95f, pushOut = 1.5f, enemyWeaponStop = 1.0f;
+    [HideInInspector] public float radius = 3.2f, duration = 5f, damageTaken = 0.7f, shieldRatio = 0.5f, enemyCastMargin = 1.5f;
 
-    static readonly float[] StunSec = { 0.8f, 0.9f, 0.9f, 1.0f, 1.0f };
-    static readonly float[] SlowSec = { 3f, 3f, 4f, 4f, 4f };
-    static readonly float[] Wall = { 3f, 3f, 4f, 4f, 5f };
-    const float SlowMul = 0.6f;
+    static readonly float[] Immune = { 3f, 3f, 4f, 4f, 5f };
     static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
 
-    float chosen = 1.6f;
-    bool dragging;
-    readonly List<EnemyController> tinted = new List<EnemyController>();
+    public override void CollectHighlights(List<Component> into) { }
 
-    public override void CollectHighlights(List<Component> into) { }   // 内外の色分けで見せる
-
-    protected override bool AIWantsToCast() => CasterAlive && NearestOpponent(enemyRadius + 2f) != null;
-
-    // ━━━ ドラッグ：半径を選ぶ ━━━
-    float RadiusFromScreen(Vector2 screenPos)
+    // ━━━ 悪い効果を調べる ━━━
+    static readonly List<StatusKind> tmp = new List<StatusKind>();
+    static List<StatusKind> BadKinds(GameObject g)
     {
-        Camera cam = Camera.main;
-        if (cam == null) return chosen;
-        Vector3 w = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, Mathf.Abs(cam.transform.position.z)));
-        w.z = 0f;
-        return Mathf.Clamp(Vector2.Distance(w, CasterPosition), minRadius, maxRadius);
+        List<StatusKind> r = new List<StatusKind>();
+        StatusIcons.Collect(g, tmp);
+        foreach (StatusKind k in tmp) if (StatusIcons.IsBad(k)) r.Add(k);
+        return r;
     }
-    protected override void OnDragStarted(Vector2 screenPos) { dragging = true; chosen = RadiusFromScreen(screenPos); ShowRing(); }
-    protected override void OnDragging(Vector2 currentPos) { chosen = RadiusFromScreen(currentPos); ShowRing(); }
-    protected override void OnDragEnded(Vector2 direction) { dragging = false; ClearTint(); AimPreview.Hide(); }
-    protected override void OnDragCancelled() { dragging = false; ClearTint(); AimPreview.Hide(); }
-    // ★ 2026-11-15 同じスキルを重ねて装備した時、待ち時間の間は重ねた方が動く。選んだ広さも写す（写さないと前の広さで出る）
-    protected override void CopyAimFrom(SkillBase other)
+    static bool WeaponsHindered()
     {
-        base.CopyAimFrom(other);
-        if (other is DewSanctuarySkill d) chosen = d.chosen;
+        if (WeaponSlotManager.Instance == null) return false;
+        foreach (WeaponBase w in WeaponSlotManager.Instance.ActiveWeapons) if (w != null && w.Hindered) return true;
+        return false;
     }
-    public override void ShowAimPreview(bool on) { if (!on) { ClearTint(); base.ShowAimPreview(false); } }
-    public override void UpdateAimPreview(Vector2 screenDirection) { }
+    PlayerController Player => caster is PlayerSkillCaster pc ? pc.Player : null;
 
-    void ShowRing()
+    // 自動で使う時（BattleControls）：自分に悪い効果がかかっている
+    public bool PlayerNeedsCleanse()
     {
-        if (!CasterAlive) return;
-        AimPreview.ShowCircle(CasterTransform, chosen);
-        // 円の内側の敵はうっすら青く、外側はうっすら白く
-        foreach (EnemyController e in tinted) if (e != null) { EnemyVisualController v = e.GetComponent<EnemyVisualController>(); if (v != null) v.SetSkillOutline(null); }
-        tinted.Clear();
-        foreach (EnemyController e in EnemyController.Active)
-        {
-            if (e == null || e.IsDeadNow || !SkillEffects.OnScreen(e.transform.position, 0.05f)) continue;
-            EnemyVisualController v = e.GetComponent<EnemyVisualController>();
-            if (v == null) continue;
-            bool inside = Vector2.Distance(e.transform.position, CasterPosition) <= chosen;
-            v.SetSkillOutline(inside ? new Color(0.45f, 0.7f, 1f, 1f) : new Color(1f, 1f, 1f, 0.9f), 0.25f);
-            tinted.Add(e);
-        }
-    }
-    void ClearTint()
-    {
-        foreach (EnemyController e in tinted) if (e != null) { EnemyVisualController v = e.GetComponent<EnemyVisualController>(); if (v != null) v.SetSkillOutline(null); }
-        tinted.Clear();
+        PlayerController p = Player;
+        return p != null && (BadKinds(p.gameObject).Count > 0 || WeaponsHindered());
     }
 
-    // ─── ため：足元に祈りの守りの魔法陣（一瞬で出てカチッとはまる・回らない）。頭の上に朝露のしずくがふくらむ ───
-    //   ★ 2026-12-11 作り直し（開発者 案「朝露のしずくが一粒落ちる」・波ははっきり見せる）。壁が立つ所に満ちる輪の予告。
-    //   敵（巫女）：魔法陣は巫女の足元、しずくはプレイヤーの真上、予告はプレイヤーの周り
+    // 敵（巫女）：周りの仲間に悪い効果がかかっている時だけ使う
+    protected override bool AIWantsToCast()
+    {
+        if (!CasterAlive) return false;
+        foreach (Component c in SkillEffects.AlliesIn(caster, CasterPosition, enemyRadius))
+            if (c is EnemyController e && !e.IsDeadNow && BadKinds(e.gameObject).Count > 0) return true;
+        return false;
+    }
+
+    // ─── ため：足元に祈りの守りの魔法陣（はまって組み上がる）。敵（巫女）は頭の上で朝露がふくらむ ───
     SkillRangeMark rangeWarn;
     GuardCircleFx castCircle;
     SpriteRenderer drop, dropGlow;
@@ -117,13 +83,12 @@ public class DewSanctuarySkill : DragSkillBase
     {
         SkillCastFx.Charge c = IsEnemyCast ? base.BeginChargeFx(duration) : null;
         ClearCharge(false);
-        castCircle = GuardCircleFx.Spawn(CasterPosition + Vector3.down * 0.05f, 1.7f, SkillFx.A(IsEnemyCast ? SkillFx.WarnColor(color) : color, 0.85f), MagicCircleTextures.Style.Holy, duration * 0.55f);
+        castCircle = GuardCircleFx.Spawn(CasterPosition + Vector3.down * 0.05f, 1.7f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Holy, duration * 0.8f);
         castCircle.Follow(CasterTransform, Vector3.down * 0.05f);
-        dropOver = IsEnemyCast ? NearestOpponent() : CasterTransform;
-        if (dropOver != null)
+        dropOver = CasterTransform;
+        if (IsEnemyCast)
         {
-            Color wc = IsEnemyCast ? SkillFx.WarnColor(color) : color;
-            rangeWarn = SkillFx.WarnRing(dropOver.position, IsEnemyCast ? enemyRadius : chosen, SkillFx.A(wc, 0.85f), duration, dropOver);
+            rangeWarn = SkillFx.WarnRing(CasterPosition, enemyRadius, SkillFx.A(color, 0.6f), duration, CasterTransform);
             dropFx = StartCoroutine(GrowDrop(duration));
         }
         return c;
@@ -242,25 +207,6 @@ public class DewSanctuarySkill : DragSkillBase
         Destroy(a.gameObject); Destroy(b.gameObject);
     }
 
-    // 寄せる波・返す波：水色の太い輪＋白い波頭（進む向きの前）＋しぶき
-    class Wave
-    {
-        public SpriteRenderer body, crest;
-        public void Set(Vector3 c, float r, float alpha, Color color, bool inward)
-        {
-            if (body == null) return;
-            SkillFx.SetDiameter(body, r * 2f);
-            SkillFx.SetDiameter(crest, Mathf.Max(0.1f, (r + (inward ? -0.07f : 0.07f)) * 2f));
-            body.color = SkillFx.A(Color.Lerp(color, new Color(0.3f, 0.6f, 1f, 1f), 0.4f), 0.9f * alpha);
-            crest.color = SkillFx.A(Color.white, alpha);
-        }
-        public void Destroy() { if (body != null) Object.Destroy(body.gameObject); if (crest != null) Object.Destroy(crest.gameObject); }
-    }
-    Wave MakeWave(Vector3 c, float r) => new Wave
-    {
-        body = SkillFx.Make("DewWave", SkillFx.Ring, c, r * 2f, SkillFx.A(color, 0f), "Shadow", 10),
-        crest = SkillFx.Make("DewWaveCrest", SkillFx.Ring, c, r * 2f, SkillFx.A(Color.white, 0f), "Shadow", 11),
-    };
     void Spray(Vector3 c, float r, int n, float up)
     {
         for (int i = 0; i < n; i++)
@@ -270,216 +216,160 @@ public class DewSanctuarySkill : DragSkillBase
         }
     }
 
-    // 縁が立ち上がる：寝た輪が選んだ半径の所から上へ昇って薄れる（＝壁が立つ）
-    IEnumerator RisingRing(Vector3 c, float r, float delay, float life)
-    {
-        for (float w = 0f; w < delay; w += Time.deltaTime) yield return null;
-        SpriteRenderer s = SkillFx.Make("DewRise", SkillFx.Ring, c, r * 2f, SkillFx.A(Color.white, 0.9f), "Effect", 6);
-        for (float k = 0f; k < 1f && s != null; k += Time.deltaTime / life)
-        {
-            s.transform.position = c + Vector3.up * 0.55f * UiFx.OutCubic(k);
-            SkillFx.SetDiameter(s, r * 2f);
-            s.color = SkillFx.A(Color.Lerp(Color.white, color, k), 0.8f * (1f - k));
-            yield return null;
-        }
-        if (s != null) Destroy(s.gameObject);
-    }
 
     protected override void OnActivate()
     {
-        if (IsEnemyCast) { StartCoroutine(EnemyWall()); return; }
-        int i = I(currentLevel);
-        float wall = Wall[i] * Engrave.DurationMul;
-        SkillLevelData lv = LevelData;
-        float dmg = currentLevel >= 5 && lv != null ? CalculateDamage(lv) : 0f;
-        HoldCooldown(1.5f + wall);
-        StartCoroutine(Sanctuary(CasterPosition, chosen, StunSec[i], SlowSec[i], wall, dmg));
-    }
-
-    // 膜の壁：地面の輪（縁）＋ 腰の高さの輪 ＋ 薄い中身。h＝立ち上がった高さ（0〜1）
-    //   ★ 2026-12-11 地面の輪と中身は体の後ろ（Shadow）。上の輪だけ手前で、壁の高さを見せる
-    class Membrane
-    {
-        public SpriteRenderer ring, top, fill;
-        public void Set(Vector3 c, float r, float alpha, Color color, float h = 1f)
-        {
-            if (ring == null) return;
-            ring.transform.position = c; top.transform.position = c + Vector3.up * 0.45f * h; fill.transform.position = c + Vector3.up * 0.2f * h;
-            SkillFx.SetDiameter(ring, r * 2f); SkillFx.SetDiameter(top, r * 2f); SkillFx.SetDiameter(fill, r * 2f);
-            ring.color = SkillFx.A(color, 0.85f * alpha); top.color = SkillFx.A(Color.Lerp(color, Color.white, 0.4f), 0.5f * alpha * h); fill.color = SkillFx.A(color, 0.12f * alpha);
-        }
-        public void Destroy() { if (ring != null) Object.Destroy(ring.gameObject); if (top != null) Object.Destroy(top.gameObject); if (fill != null) Object.Destroy(fill.gameObject); }
-    }
-    Membrane MakeMembrane(Vector3 c, float r, Color color)
-    {
-        Membrane m = new Membrane
-        {
-            ring = SkillFx.Make("DewWall", SkillFx.Ring, c, r * 2f, SkillFx.A(color, 0f), "Shadow", 6),
-            top = SkillFx.Make("DewWallTop", SkillFx.Ring, c, r * 2f, SkillFx.A(color, 0f), "Effect", 7),
-            fill = SkillFx.Make("DewWallFill", SkillFx.Glow, c, r * 2f, SkillFx.A(color, 0f), "Shadow", 5),
-        };
-        return m;
-    }
-
-    IEnumerator Sanctuary(Vector3 center, float r, float stun, float slowSec, float wall, float dmg)
-    {
         if (rangeWarn != null) { rangeWarn.Close(); rangeWarn = null; }
-        GuardCircleFx circle = castCircle; castCircle = null;
-        if (circle != null) circle.Follow(null, Vector3.zero);
-        dropFx = null;
-        // しずくが落ちて魔法陣の真ん中に当たる → 波紋が選んだ半径まで広がる（0.18 ＋ 0.25 秒）
-        yield return Fall(center);
-        yield return Ripple(center, r, 0.25f);
-        // 波紋が止まった所で縁が立ち上がって水の壁（0.25 秒）
-        Membrane standing = MakeMembrane(center, r, color);
-        for (int k = 0; k < 3; k++) StartCoroutine(RisingRing(center, r, k * 0.06f, 0.4f));
-        for (float t = 0f; t < 0.25f; t += Time.deltaTime)
-        {
-            float k = t / 0.25f;
-            standing.Set(center, r, k, color, UiFx.OutBack(k));
-            Spray(center, r, 3, -1f);
-            yield return null;
-        }
-        // 壁から波が 2 つに分かれる：内へ寄せる波・外へ返す波（0.5 秒）
-        Wave inner = MakeWave(center, r), outer = MakeWave(center, r);
-        HashSet<Component> pushed = new HashSet<Component>();
-        float outerEnd = r + pushOut;
-        for (float t = 0f; t < 0.5f; t += Time.deltaTime)
-        {
-            float k = t / 0.5f;
-            float e = UiFx.InOut(k);
-            float ri = Mathf.Lerp(r, gatherTo, e);
-            float ro = Mathf.Lerp(r, outerEnd, e);
-            inner.Set(center, ri, 1f - k * 0.3f, color, true);
-            outer.Set(center, ro, 1f - k * 0.7f, color, false);
-            standing.Set(center, r, 0.8f, color);
-            Spray(center, ri, 2, 0.6f); Spray(center, ro, 2, 0.6f);
-            foreach (Component c in SkillEffects.OpponentsIn(caster, center, outerEnd + 0.5f))
-            {
-                if (!(c is EnemyController en) || en.IsDeadNow) continue;
-                Vector3 p = en.transform.position;
-                float d = Vector2.Distance(center, p);
-                Vector3 dir = d > 0.01f ? (p - center).normalized : Vector3.up;
-                if (d <= r && !insideSet.Contains(c) && !outsideSet.Contains(c)) insideSet.Add(c);
-                else if (d > r && !insideSet.Contains(c) && !outsideSet.Contains(c)) outsideSet.Add(c);
-                if (insideSet.Contains(c) && d > ri) { en.transform.position = center + dir * Mathf.Max(ri, innerLimit); Touch(c, dmg, pushed); }
-                else if (outsideSet.Contains(c) && d < ro)
-                {
-                    Vector3 np = center + dir * ro;
-                    if (SkillEffects.OnScreen(np, -0.02f)) en.transform.position = np;
-                    Touch(c, dmg, pushed);
-                }
-            }
-            yield return null;
-        }
-        // 寄せる波は武器の輪で砕けて白いしぶき（寄せられた敵はすくむ）。返す波は薄れて消える
-        inner.Destroy(); outer.Destroy();
-        SkillFx.Burst(center, gatherTo * 2f, gatherTo * 2.5f, SkillFx.A(Color.white, 0.8f), 0.3f, null, "Shadow", 9);
-        Spray(center, gatherTo, 16, -1.2f);
-        for (int i = 0; i < 8; i++)
-        {
-            float a = i * 45f * Mathf.Deg2Rad;
-            SkillFx.Burst(center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * outerEnd, 0.3f, 1.0f, SkillFx.A(Color.Lerp(color, Color.white, 0.6f), 0.35f), 0.5f, SkillFx.Glow, "Shadow", 5);
-        }
-        foreach (Component c in insideSet) if (c != null) { SkillEffects.Stun(caster, c, stun); }
-        foreach (Component c in outsideSet) if (c != null) { SkillEffects.Slow(caster, c, SlowMul, slowSec); StartCoroutine(Drip(c, slowSec)); }
-        insideSet.Clear(); outsideSet.Clear();
+        if (IsEnemyCast) { StartCoroutine(EnemyCleanse()); return; }
+        PlayerController p = Player;
+        if (p == null) return;
+        int i = I(currentLevel);
+        float immune = Immune[i] * Engrave.DurationMul;
+        SkillLevelData lv = LevelData;
+        float heal = lv != null ? CalculateHeal(lv) : p.MaxHP * 0.05f;
+        HoldCooldown(0.6f);
+        StartCoroutine(PlayerCleanse(p, immune, heal));
+    }
 
-        // 壁が残る：朝日に光る水のカーテン。行き来できない。触れると波紋。最後の 1 秒は薄くゆらぐ
-        float end = Time.time + wall, glint = 0f;
-        while (Time.time < end)
+    // 頭の上に朝露がさっとできて（0.22 秒）結晶に落ちる → 波紋・悪い効果が泡になってはじける → 露のきらめきをまとう
+    IEnumerator PlayerCleanse(PlayerController p, float immune, float heal)
+    {
+        GuardCircleFx circle = castCircle; castCircle = null;
+        dropOver = CasterTransform;
+        yield return GrowDrop(0.22f);
+        Vector3 at = CasterPosition;
+        yield return Fall(at);
+        if (p == null) { if (circle != null) circle.Close(0.3f); yield break; }
+        at = p.transform.position;
+
+        List<StatusKind> bad = BadKinds(p.gameObject);
+        if (WeaponsHindered() && !bad.Contains(StatusKind.Slow)) bad.Add(StatusKind.Slow);
+        SkillStatus st = SkillStatus.Of(p);
+        if (st != null) { st.Cleanse(); st.AddStatusImmune(immune); }
+        if (WeaponSlotManager.Instance != null)
+            foreach (WeaponBase w in WeaponSlotManager.Instance.ActiveWeapons) if (w != null) w.ClearHinder();
+        SkillEffects.Heal(caster, p, heal);
+
+        if (circle != null) circle.RaiseWall(0.45f);
+        StartCoroutine(Ripple(at, 1.4f, 0.35f));
+        StartCoroutine(Ripple(at, 0.9f, 0.3f));
+        if (bad.Count > 0) { CameraShake.Shake(0.03f, 0.08f); if (PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.FlashCrystal(0.6f); }
+        for (int k = 0; k < bad.Count; k++)
         {
-            float left = end - Time.time;
-            float a = left < 1f ? Mathf.Lerp(0.3f, 0.8f, left) * (0.8f + 0.2f * Mathf.Sin(Time.time * 12f)) : 0.75f + 0.1f * Mathf.Sin(Time.time * 4f);
-            standing.Set(center, r * (1f + 0.01f * Mathf.Sin(Time.time * 5f)), a, color);
+            float x = (k - (bad.Count - 1) * 0.5f) * 0.52f;
+            StartCoroutine(Bubble(p.transform, new Vector3(x, 0.45f, 0f), bad[k], k * 0.08f));
+        }
+        StartCoroutine(DewVeil(p, immune, 1.05f));
+    }
+
+    // ─── 敵（樹の巫女）：巫女の足元にしずくが落ちる → 波紋が広がり、届いた仲間から清められる ───
+    IEnumerator EnemyCleanse()
+    {
+        GuardCircleFx circle = castCircle; castCircle = null;
+        Vector3 at = CasterPosition;
+        yield return Fall(at);
+        if (circle != null) circle.RaiseWall(0.45f);
+        const float spread = 0.45f;
+        StartCoroutine(Ripple(at, enemyRadius, spread));
+        StartCoroutine(Ripple(at, enemyRadius * 0.6f, spread * 0.8f));
+        foreach (Component c in SkillEffects.AlliesIn(caster, at, enemyRadius))
+            if (c is EnemyController e && !e.IsDeadNow)
+                StartCoroutine(EnemyWash(e, spread * Mathf.Clamp01(Vector2.Distance(at, e.transform.position) / enemyRadius)));
+    }
+
+    IEnumerator EnemyWash(EnemyController e, float delay)
+    {
+        for (float w = 0f; w < delay; w += Time.deltaTime) yield return null;
+        if (e == null || e.IsDeadNow) yield break;
+        List<StatusKind> bad = BadKinds(e.gameObject);
+        SkillStatus st = SkillStatus.Of(e);
+        if (st != null) { st.Cleanse(); st.AddStatusImmune(enemyImmune); }
+        e.ClearDebuffs();
+        PackHuntSkill.ClearMark(e);
+        for (int k = 0; k < bad.Count; k++)
+            StartCoroutine(Bubble(e.transform, new Vector3((k - (bad.Count - 1) * 0.5f) * 0.5f, 0.8f, 0f), bad[k], k * 0.08f));
+        StartCoroutine(DewVeil(e, enemyImmune, 0.9f));
+    }
+
+    // 悪い効果の印が泡に包まれて昇り、ゆれて、はじける（水しぶき＋きらめき）
+    const float BubbleSize = 0.5f, BubbleIcon = 0.36f;
+    IEnumerator Bubble(Transform who, Vector3 off, StatusKind kind, float delay)
+    {
+        for (float w = 0f; w < delay; w += Time.deltaTime) yield return null;
+        if (who == null) yield break;
+        Vector3 basePos = who.position + off;
+        Sprite iconSprite = StatusIcons.Icon(kind);
+        SpriteRenderer icon = iconSprite != null ? SkillFx.Make("DewBubbleIcon", iconSprite, basePos, BubbleIcon, Color.white, "Effect", 22) : null;
+        SpriteRenderer shell = SkillFx.Make("DewBubble", SkillFx.Ring, basePos, BubbleSize, SkillFx.A(Color.white, 0f), "Effect", 23);
+        SpriteRenderer shine = SkillFx.Make("DewBubbleShine", SkillFx.Square, basePos, 2f / 32f, SkillFx.A(Color.white, 0f), "Effect", 24);
+        const float rise = 0.55f;
+        Vector3 pos = basePos;
+        for (float k = 0f; k < 1f; k += Time.deltaTime / rise)
+        {
+            if (who != null) basePos = who.position + off;
+            float e = UiFx.OutCubic(k);
+            pos = basePos + new Vector3(0.05f * Mathf.Sin(k * 14f + off.x * 5f), 0.45f * e, 0f);
+            float grow = Mathf.Min(1f, k * 5f);
+            if (icon != null)
+            {
+                icon.transform.position = pos;
+                SkillFx.SetLongestSide(icon, BubbleIcon * (0.6f + 0.4f * grow));
+                icon.color = new Color(Mathf.Lerp(1f, 0.75f, k), Mathf.Lerp(1f, 0.95f, k), 1f, 1f - 0.35f * k);   // 水に洗われて色が抜ける
+            }
+            shell.transform.position = pos;
+            SkillFx.SetDiameter(shell, BubbleSize * (0.5f + 0.5f * grow) * (1f + 0.06f * Mathf.Sin(k * 20f)));
+            shell.color = SkillFx.A(Color.Lerp(Color.white, color, 0.35f), 0.9f * grow);
+            shine.transform.position = pos + new Vector3(-0.12f, 0.12f, 0f);
+            shine.color = SkillFx.A(Color.white, 0.9f * grow);
+            yield return null;
+        }
+        // はじける
+        if (icon != null) Destroy(icon.gameObject);
+        Destroy(shine.gameObject);
+        SkillParticles.Burst(pos, Color.Lerp(color, Color.white, 0.5f), 7, 1.6f, 0.35f, 0.07f, -0.6f);
+        StartCoroutine(Glint(pos, 0.2f, "Effect", 24));
+        for (float k = 0f; k < 1f && shell != null; k += Time.deltaTime / 0.14f)
+        {
+            SkillFx.SetDiameter(shell, Mathf.Lerp(BubbleSize, BubbleSize * 1.7f, k));
+            shell.color = SkillFx.A(Color.white, 0.9f * (1f - k));
+            yield return null;
+        }
+        if (shell != null) Destroy(shell.gameObject);
+    }
+
+    // 悪い効果を受けない間：体の周りに水の輪（後ろ）と、朝日のきらめき・昇る露。最後の 1 秒は点滅し、終わりに小さくはじける
+    IEnumerator DewVeil(Component who, float d, float size)
+    {
+        SpriteRenderer ring = SkillFx.Make("DewVeil", SkillFx.Ring, SkillEffects.PosOf(who), size, SkillFx.A(color, 0f), "Shadow", 9);
+        float glint = 0f;
+        Vector3 pos = SkillEffects.PosOf(who);
+        for (float t = 0f; t < d; t += Time.deltaTime)
+        {
+            if (who == null || (who is EnemyController e && e.IsDeadNow)) break;
+            pos = SkillEffects.PosOf(who) + Vector3.up * 0.15f;
+            float left = d - t;
+            float blink = left < 1f ? (Mathf.Sin(t * 28f) > 0f ? 1f : 0.35f) : 1f;
+            ring.transform.position = pos;
+            SkillFx.SetDiameter(ring, size * (1f + 0.04f * Mathf.Sin(t * 3f)));
+            ring.color = SkillFx.A(Color.Lerp(color, Color.white, 0.3f), (0.55f + 0.15f * Mathf.Sin(t * 4f)) * blink * Mathf.Min(1f, t * 6f));
             glint -= Time.deltaTime;
             if (glint <= 0f)
             {
-                glint = 0.18f;
-                float ga = Random.Range(0f, Mathf.PI * 2f);
-                StartCoroutine(Glint(center + new Vector3(Mathf.Cos(ga) * r, Mathf.Sin(ga) * r + Random.Range(0.1f, 0.4f), 0f), 0.16f, "Effect", 8));
-                Spray(center, r, 1, -0.8f);   // 露が立ちのぼる
-            }
-            foreach (Component c in SkillEffects.OpponentsIn(caster, center, r + 1.2f))
-            {
-                if (!(c is EnemyController en) || en.IsDeadNow) continue;
-                Vector3 p = en.transform.position;
-                float d = Vector2.Distance(center, p);
-                Vector3 dir = d > 0.01f ? (p - center).normalized : Vector3.up;
-                // 内側の敵が壁に触れる → 内に戻す／外側の敵が壁に触れる → 外に戻す
-                if (d > r - 0.15f && d < r) { en.transform.position = center + dir * (r - 0.18f); TouchRipple(center + dir * r); }
-                else if (d >= r && d < r + 0.15f) { en.transform.position = center + dir * (r + 0.18f); TouchRipple(center + dir * r); }
+                glint = 0.28f;
+                Vector2 r = Random.insideUnitCircle * size * 0.45f;
+                StartCoroutine(Glint(pos + new Vector3(r.x, r.y, 0f), 0.13f, "Effect", 21));
+                if (Random.value < 0.6f) SkillParticles.Burst(pos + new Vector3(Random.Range(-0.4f, 0.4f), -0.1f, 0f), Color.Lerp(color, Color.white, 0.5f), 1, 0.2f, 0.6f, 0.06f, -0.7f);
             }
             yield return null;
         }
-        // 霧になって昇り、朝日の光の粒がきらめいて消える
-        for (int i = 0; i < 12; i++)
+        SkillParticles.Burst(pos, Color.Lerp(color, Color.white, 0.5f), 8, 1.4f, 0.35f, 0.06f, 0.5f);
+        for (float k = 0f; k < 1f && ring != null; k += Time.deltaTime / 0.2f)
         {
-            float ang = i * 30f * Mathf.Deg2Rad;
-            Vector3 p = center + new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * r;
-            SkillFx.Burst(p + Vector3.up * 0.2f, 0.4f, 1.3f, SkillFx.A(Color.Lerp(color, Color.white, 0.6f), 0.3f), 0.7f, SkillFx.Glow, "Effect", 5);
-            if (i % 2 == 0) StartCoroutine(Glint(p + Vector3.up * Random.Range(0.3f, 0.7f), 0.2f, "Effect", 8));
-        }
-        Spray(center, r, 18, -1.2f);
-        standing.Destroy();
-        if (circle != null) circle.Close(0.4f);
-    }
-    readonly HashSet<Component> insideSet = new HashSet<Component>(), outsideSet = new HashSet<Component>();
-    float lastRipple;
-
-    void Touch(Component c, float dmg, HashSet<Component> pushed)
-    {
-        if (!pushed.Add(c)) return;
-        if (dmg > 0f) SkillEffects.Damage(caster, c, dmg);
-        SkillParticles.Burst(SkillEffects.PosOf(c) + Vector3.up * 0.3f, color, 6, 1.5f, 0.4f, 0.08f, -0.3f);
-    }
-    void TouchRipple(Vector3 at)
-    {
-        if (Time.time - lastRipple < 0.08f) return;
-        lastRipple = Time.time;
-        SkillFx.Burst(at, 0.2f, 0.9f, SkillFx.A(Color.white, 0.6f), 0.3f, null, "Shadow", 9);
-    }
-    // 押された敵の体から青いしずくがしたたる（遅い間）
-    IEnumerator Drip(Component c, float d)
-    {
-        for (float t = 0f; t < d && c != null; t += 0.25f)
-        {
-            SkillParticles.Burst(SkillEffects.PosOf(c) + new Vector3(Random.Range(-0.2f, 0.2f), 0.4f, 0f), color, 1, 0.2f, 0.5f, 0.07f, 0.8f);
-            yield return new WaitForSeconds(0.25f);
-        }
-    }
-
-    // ─── 敵（樹の巫女）：プレイヤーの真上からしずくが落ちる → 波紋 → 壁が立つ → 寄せる波が武器を結晶のそばへ寄せて止める ───
-    IEnumerator EnemyWall()
-    {
-        if (rangeWarn != null) { rangeWarn.Close(); rangeWarn = null; }
-        GuardCircleFx circle = castCircle; castCircle = null;
-        Transform t = dropOver != null ? dropOver : NearestOpponent();
-        if (t == null) { KillDrop(); if (circle != null) circle.Close(0.3f); yield break; }
-        Vector3 center = t.position;
-        Color wc = SkillFx.WarnColor(color);
-        yield return Fall(center);
-        yield return Ripple(center, enemyRadius, 0.22f);
-        Membrane m = MakeMembrane(center, enemyRadius, wc);
-        for (int k = 0; k < 3; k++) StartCoroutine(RisingRing(center, enemyRadius, k * 0.06f, 0.35f));
-        for (float k = 0f; k < 1f; k += Time.deltaTime / 0.2f) { m.Set(center, enemyRadius, k, wc, UiFx.OutBack(k)); yield return null; }
-        Wave w = MakeWave(center, enemyRadius);
-        for (float k = 0f; k < 1f; k += Time.deltaTime / 0.45f)
-        {
-            float r = Mathf.Lerp(enemyRadius, 0.5f, UiFx.InOut(k));
-            w.Set(center, r, 1f - k * 0.3f, wc, true);
-            m.Set(center, enemyRadius, 1f - k, wc);
-            Spray(center, r, 2, 0.6f);
+            SkillFx.SetDiameter(ring, size * (1f + 0.4f * k));
+            ring.color = SkillFx.A(Color.white, 0.7f * (1f - k));
             yield return null;
         }
-        w.Destroy(); m.Destroy();
-        SkillFx.Burst(center, 0.8f, 1.6f, SkillFx.A(Color.white, 0.8f), 0.3f, null, "Shadow", 9);
-        Spray(center, 0.5f, 12, -1.2f);
-        if (WeaponSlotManager.Instance != null)
-            foreach (WeaponBase wpn in WeaponSlotManager.Instance.ActiveWeapons)
-                if (wpn != null && wpn.gameObject.activeInHierarchy) { wpn.Hinder(0.05f, enemyWeaponStop); SkillFx.Beam(wpn.transform.position, center + Vector3.up * 0.2f, SkillFx.A(color, 0.6f), 0.3f, 0.12f); }
-        yield return new WaitForSeconds(enemyWeaponStop);
-        if (circle != null) circle.Close(0.4f);
+        if (ring != null) Destroy(ring.gameObject);
     }
 
     protected override void OnDestroy()
@@ -492,12 +382,8 @@ public class DewSanctuarySkill : DragSkillBase
 
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
-        int i = I(level);
-        o.Add(("半径", $"ドラッグで選ぶ（{minRadius:0.#}〜{maxRadius:0.#}）"));
-        o.Add(("内側の敵", $"武器の輪（{gatherTo:0.#}）まで寄せて{Sec(StunSec[i])}すくむ"));
-        o.Add(("外側の敵", $"半径＋{pushOut:0.#}まで遠ざけて速さ{Mul(SlowMul)}・{Sec(SlowSec[i])}"));
-        o.Add(("壁が残る", $"{Sec(Wall[i])}（行き来できない。ボス格はすくみ・遅さ半分）"));
-        if (level >= 5) o.Add(("Lv5", "動く壁に押された敵に小さなダメージ"));
-        o.Add(("CT", "壁が消えてから"));
+        o.Add(("消す", "悪い効果すべて"));
+        o.Add(("かからない", Sec(Immune[I(level)])));
+        o.Add(("回復", "最大HPの" + Pct(lv != null ? lv.hpReferenceRate : 0.05f)));
     }
 }

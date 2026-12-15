@@ -17,6 +17,7 @@ public class GuardCircleFx : MonoBehaviour
     readonly float[] snapK = { 1f, 1f, 1f };
     Transform follow; Vector3 offset;
     bool closing; float closeT, closeTime;
+    int wallsLeft;
     string layer; int order;
 
     public static GuardCircleFx Spawn(Vector3 center, float diameter, Color color, MagicCircleTextures.Style style, float assemble,
@@ -46,6 +47,7 @@ public class GuardCircleFx : MonoBehaviour
     void StartWallRing(Vector3 c, float delay, float life) => StartCoroutine(WallRing(c, delay, life));
     System.Collections.IEnumerator WallRing(Vector3 c, float delay, float life)
     {
+        wallsLeft++;
         for (float w = 0f; w < delay; w += Time.deltaTime) yield return null;
         SpriteRenderer r = SkillFx.Make("GuardWall", SkillFx.Ring, c, diameter, SkillFx.A(Color.white, 0.9f), "Effect", 2);
         r.transform.SetParent(null, true);
@@ -58,6 +60,7 @@ public class GuardCircleFx : MonoBehaviour
             yield return null;
         }
         if (r != null) Destroy(r.gameObject);
+        wallsLeft--;
     }
 
     void Update()
@@ -85,6 +88,7 @@ public class GuardCircleFx : MonoBehaviour
             float pulse = 0.9f + 0.1f * Mathf.Sin(t * 4f);
             sr.color = SkillFx.A(Color.Lerp(Color.white, color, k), color.a * pulse * fade);
         }
-        if (closing && close >= 1f) Destroy(gameObject);
+        // ★ 2026-12-15 立ち上がる輪が昇り終わるまで消さない（前は先に消えて、輪が止まったまま残っていた）
+        if (closing && close >= 1f && wallsLeft <= 0) Destroy(gameObject);
     }
 }

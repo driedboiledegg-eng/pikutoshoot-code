@@ -205,12 +205,13 @@ public class BattleControls : MonoBehaviour
         PlayerController p = player;
         if (p == null || p.HPRatio <= 0f) return;
 
-        SkillBase heal = null, attack = null;
+        SkillBase heal = null, attack = null, cleanse = null;
         foreach (SkillBase s in FindObjectsOfType<SkillBase>())
         {
             if (s == null || s.IsAuto || s.IsPassive || s.IsEnemyCast || !s.IsReady || s.skillData == null) continue;
             if (!(s.Caster is PlayerSkillCaster)) continue;
             if (PlayerSkillCaster.CostNow(s.mpCost) > p.CurrentMP) continue;
+            if (s is DewSanctuarySkill dew) { if (cleanse == null && dew.PlayerNeedsCleanse()) cleanse = s; continue; }   // ★ 2026-12-15 朝露の祈り：悪い効果がかかった時
             if (IsHeal(s)) { if (heal == null) heal = s; }
             else if (IsAttack(s) && s.HasOpponentWithin(AttackRange))
             {
@@ -220,6 +221,7 @@ public class BattleControls : MonoBehaviour
         }
 
         SkillBase pick = p.HPRatio < HealBelowHP && heal != null ? heal : attack;
+        if (cleanse != null) pick = cleanse;
         if (pick != null && pick.CastAuto()) nextCast = Time.time + CastGap;
         else nextCast = Time.time + 0.25f;
     }
@@ -229,7 +231,7 @@ public class BattleControls : MonoBehaviour
         SkillType t = s.skillData.skillType;
         return t == SkillType.Heal || t == SkillType.PrayerLight || t == SkillType.AutoHeal
             || t == SkillType.HealingDrops || t == SkillType.CheekPouch || t == SkillType.SaplingBlessing
-            || t == SkillType.MorningDew || t == SkillType.ForestBreath || t == SkillType.ForestGrace;   // ★ 2章の回復（朝露の祈りは2026-10-29から結界。HPが少ない時に使う）
+            || t == SkillType.ForestBreath || t == SkillType.ForestGrace;   // ★ 2章の回復（朝露の祈りは 2026-12-15 から悪い効果を消す。上で別に選ぶ）
     }
 
     static bool IsAttack(SkillBase s)
