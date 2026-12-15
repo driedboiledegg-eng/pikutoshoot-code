@@ -11,6 +11,11 @@ using UnityEngine;
 //   敵（狼・雪狼・港の番犬）：魔法陣なし。範囲（3.0）の中の仲間（自分も入る）が、前とは別の者として続けて（3 秒以内に）プレイヤーに攻撃を当てると「連携」が 1 つたまる（上限 3）。
 //     たまるたびに、自分と範囲の中の仲間の攻撃力が 1 つにつき +10%（4 秒。当たるたびに延びる）。3 秒あくと連携は 0 に戻る
 //     演出：連携がたまった瞬間、狼が短く吠える構え → 狼から仲間へ青白い光の筋 → 仲間の体が青白く光る（§1-10 の強化の見せ方）
+// ★ 2026-12-14 演出の見直し（見えにくかった物を、はっきりしたドットの棒で描き直す。効き目は前のまま）：
+//   ぼんやりした光の絵（Glow）を細く伸ばした爪の跡・あご・影は、ほとんど見えていなかった（荒熊・祈りの灯と同じ）。
+//   爪の印：濃い紺の縁取りの上に青白い爪の線 3 本。付く時は上から一瞬で引かれる（裂く）。
+//   上限：上あご・下あご（紺の弧と白い牙 4 本ずつ）が上下からかみ合う → 白く光る・粒・小さな揺れ。
+//   Lv5：紺の狼の影が足あとを残して次の敵へ走る。敵（狼）：仲間へ伸びる光の筋を、はっきりした棒に
 public class PackHuntSkill : SkillBase
 {
     public override SkillChannel Channels => SkillChannel.Buff | SkillChannel.Status;
@@ -52,7 +57,8 @@ public class PackHuntSkill : SkillBase
         public int count;
         public float until;
         public WeaponData last;
-        public readonly List<SpriteRenderer> lines = new List<SpriteRenderer>();
+        public readonly List<SpriteRenderer> lines = new List<SpriteRenderer>();   // ★ 2026-12-14 1 本につき 2 枚（縁取り・芯）
+        public readonly List<float> born = new List<float>();                      // 印ごとの付いた時刻（裂く動き）
         public int shown;
     }
     readonly Dictionary<EnemyController, Marked> marked = new Dictionary<EnemyController, Marked>();
@@ -133,8 +139,12 @@ public class PackHuntSkill : SkillBase
             if (e == null || e.IsDeadNow || Time.time >= m.until) { gone.Add(e); continue; }
             if (m.shown != m.count)
             {
-                while (m.lines.Count < m.count * 3)
-                    m.lines.Add(SkillFx.Make("ClawMark", SkillFx.Glow, e.transform.position, 0.1f, SkillFx.A(color, 0f), "Effect", 14));
+                while (m.lines.Count < m.count * 6)
+                {
+                    bool edge = m.lines.Count % 2 == 0;
+                    m.lines.Add(SkillFx.Make(edge ? "ClawEdge" : "ClawMark", SkillFx.Square, e.transform.position, 0.1f, SkillFx.A(edge ? ClawEdge : color, 0f), "Effect", edge ? 14 : 15));
+                }
+                while (m.born.Count < m.count) m.born.Add(Time.time);
                 if (m.count > m.shown)
                     SkillParticles.Burst(MarkPos(e, m.count - 1, m.count), Color.Lerp(color, Color.white, 0.5f), 5, 1.4f, 0.25f, 0.05f);
                 m.shown = m.count;
@@ -144,14 +154,21 @@ public class PackHuntSkill : SkillBase
             {
                 SpriteRenderer l = m.lines[i];
                 if (l == null) continue;
-                int mark = i / 3, line = i % 3;
+                bool edge = i % 2 == 0;
+                int j = i / 2, mark = j / 3, line = j % 3;
                 bool on = mark < m.count;
-                Vector3 p = MarkPos(e, mark, m.count) + new Vector3((line - 1) * 0.055f, (line - 1) * -0.012f, 0f);
-                l.transform.position = p;
+                float since = mark < m.born.Count ? Time.time - m.born[mark] : 1f;
+                float draw = Mathf.Clamp01((since - line * 0.025f) / 0.07f);   // 上から一瞬で引かれる（3 本ずれて）
+                float len = 0.26f * draw;
+                Vector3 top = MarkPos(e, mark, m.count) + new Vector3((line - 1) * 0.075f + 0.05f, 0.13f, 0f);
+                Vector3 dir = Quaternion.Euler(0f, 0f, -22f) * Vector3.down;
+                l.transform.position = top + dir * (len * 0.5f);
                 l.transform.rotation = Quaternion.Euler(0f, 0f, -22f);
                 float native = l.sprite.bounds.size.x;
-                l.transform.localScale = new Vector3(0.035f / native, 0.2f / native, 1f);
-                l.color = SkillFx.A(Color.Lerp(color, Color.white, 0.45f), on ? 0.95f * fade : 0f);
+                float w = edge ? 0.085f : 0.045f;
+                l.transform.localScale = new Vector3(w / native, Mathf.Max(0.001f, len + (edge ? 0.04f : 0f)) / native, 1f);
+                Color c = edge ? ClawEdge : Color.Lerp(color, Color.white, since < 0.12f ? 0.9f : 0.45f);
+                l.color = SkillFx.A(c, on ? (edge ? 0.85f : 1f) * fade : 0f);
             }
         }
         foreach (EnemyController e in gone)
@@ -161,11 +178,15 @@ public class PackHuntSkill : SkillBase
         }
     }
     static Vector3 MarkPos(EnemyController e, int index, int count) =>
-        e.transform.position + new Vector3((index - (count - 1) * 0.5f) * 0.24f, 0.62f, 0f);
+        e.transform.position + new Vector3((index - (count - 1) * 0.5f) * 0.34f, 0.66f, 0f);
+    static readonly Color ClawEdge = new Color(0.08f, 0.1f, 0.25f, 1f);
+    static readonly Color JawColor = new Color(0.1f, 0.14f, 0.32f, 0.95f);
     static void Clear(Marked m)
     {
         foreach (SpriteRenderer l in m.lines) if (l != null) Destroy(l.gameObject);
         m.lines.Clear();
+        m.born.Clear();
+        m.shown = 0;
     }
 
     // 印が上限になった瞬間：狼の頭の影が上下からかみつく
@@ -177,39 +198,53 @@ public class PackHuntSkill : SkillBase
     }
     IEnumerator BiteFx(EnemyController enemy)
     {
-        Color shadow = new Color(0.12f, 0.18f, 0.35f, 0.75f);
-        SpriteRenderer up = SkillFx.Make("PackJawUp", SkillFx.Glow, enemy.transform.position, 0.9f, shadow, "Effect", 12);
-        SpriteRenderer down = SkillFx.Make("PackJawDown", SkillFx.Glow, enemy.transform.position, 0.9f, shadow, "Effect", 12);
-        const float T = 0.14f;
+        // ★ 2026-12-14 上あご・下あご：紺の弧（棒）と白い牙 4 本ずつ（ひし形）が、上下からかみ合う
+        List<SpriteRenderer> up = Jaw(true), down = Jaw(false);
+        const float T = 0.16f;
         Vector3 pos = enemy.transform.position;
-        for (float t = 0f; t < T; t += Time.deltaTime)
+        for (float t = 0f; t < T + 0.12f; t += Time.deltaTime)
         {
             if (enemy != null) pos = enemy.transform.position;
-            float k = t / T;
-            float gap = Mathf.Lerp(0.75f, 0.08f, k * k);
-            Jaw(up, pos + Vector3.up * (0.1f + gap), k);
-            Jaw(down, pos + Vector3.up * (0.1f - gap), k);
+            float k = Mathf.Clamp01(t / T);
+            float gap = Mathf.Lerp(0.7f, 0.02f, k * k);
+            float a = t < 0.05f ? t / 0.05f : t > T ? 1f - (t - T) / 0.12f : 1f;
+            PlaceJaw(up, pos + Vector3.up * (0.15f + gap), true, a);
+            PlaceJaw(down, pos + Vector3.up * (0.15f - gap), false, a);
             yield return null;
         }
-        Destroy(up.gameObject); Destroy(down.gameObject);
-        // かみ合った瞬間：牙の光と青白い輪
+        foreach (SpriteRenderer r in up) if (r != null) Destroy(r.gameObject);
+        foreach (SpriteRenderer r in down) if (r != null) Destroy(r.gameObject);
+        // かみ合った瞬間：白く光る・青白い輪・粒
         Color fang = Color.Lerp(color, Color.white, 0.7f);
-        for (int i = -2; i <= 2; i++)
-        {
-            Vector3 c = pos + new Vector3(i * 0.13f, 0.1f, 0f);
-            SkillFx.Beam(c + Vector3.up * 0.22f, c + Vector3.down * 0.02f, fang, 0.18f, 0.07f);
-            SkillFx.Beam(c + new Vector3(0.065f, -0.22f, 0f), c + new Vector3(0.065f, 0.02f, 0f), fang, 0.18f, 0.07f);
-        }
-        SkillFx.Burst(pos + Vector3.up * 0.1f, 0.3f, 1.5f, SkillFx.A(color, 0.8f), 0.25f);
-        SkillParticles.Burst(pos + Vector3.up * 0.1f, fang, 10, 2.4f, 0.35f, 0.07f);
+        SkillFx.Burst(pos + Vector3.up * 0.15f, 0.3f, 1.0f, SkillFx.A(Color.white, 0.9f), 0.15f, SkillFx.Glow, "Effect", 13);
+        SkillFx.Burst(pos + Vector3.up * 0.15f, 0.3f, 1.5f, SkillFx.A(color, 0.8f), 0.25f);
+        SkillParticles.Burst(pos + Vector3.up * 0.15f, fang, 12, 2.6f, 0.35f, 0.08f);
     }
-    static void Jaw(SpriteRenderer sr, Vector3 pos, float k)
+    List<SpriteRenderer> Jaw(bool upper)
     {
-        if (sr == null) return;
-        sr.transform.position = pos;
-        float native = sr.sprite.bounds.size.x;
-        sr.transform.localScale = new Vector3(0.95f / native, 0.4f / native, 1f);
-        Color c = sr.color; c.a = 0.75f * Mathf.Clamp01(k * 3f); sr.color = c;
+        List<SpriteRenderer> r = new List<SpriteRenderer>();
+        r.Add(SkillFx.Make("PackJaw", SkillFx.Square, Vector3.zero, 0.1f, JawColor, "Effect", 12));
+        for (int i = 0; i < 4; i++) r.Add(SkillFx.Make("PackFang", SkillFx.Square, Vector3.zero, 0.1f, Color.white, "Effect", 13));
+        return r;
+    }
+    static void PlaceJaw(List<SpriteRenderer> r, Vector3 c, bool upper, float a)
+    {
+        float native = r[0].sprite.bounds.size.x;
+        float sgn = upper ? 1f : -1f;
+        // あごの弧：少し曲げた 1 本の棒（端が下がる）
+        r[0].transform.position = c + Vector3.up * sgn * 0.08f;
+        r[0].transform.localScale = new Vector3(0.95f / native, 0.13f / native, 1f);
+        r[0].transform.rotation = Quaternion.identity;
+        r[0].color = SkillFx.A(JawColor, 0.95f * a);
+        for (int i = 0; i < 4; i++)
+        {
+            SpriteRenderer f = r[i + 1];
+            float x = (i - 1.5f) * 0.22f;
+            f.transform.position = c + new Vector3(x, sgn * (0.0f - Mathf.Abs(x) * 0.15f), 0f);
+            f.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
+            f.transform.localScale = new Vector3(0.12f / native, 0.12f / native, 1f);
+            f.color = SkillFx.A(Color.white, a);
+        }
     }
 
     // Lv5：印が上限の敵を倒すと、いちばん近い敵へ印が移る
@@ -237,7 +272,8 @@ public class PackHuntSkill : SkillBase
     // 狼の影が次の敵へ走る → 着いたら印が付く
     IEnumerator PassFx(Vector3 from, EnemyController to, WeaponData last)
     {
-        SpriteRenderer wolf = SkillFx.Make("PackShadow", SkillFx.Glow, from, 0.5f, new Color(0.15f, 0.22f, 0.42f, 0.85f), "Effect", 12);
+        SpriteRenderer wolf = SkillFx.Make("PackShadow", SkillFx.Square, from, 0.5f, JawColor, "Effect", 12);   // ★ 2026-12-14 Glow → はっきりした紺の影
+        float paw = 0f; int pawN = 0;
         const float T = 0.22f;
         for (float t = 0f; t < T && to != null; t += Time.deltaTime)
         {
@@ -249,6 +285,14 @@ public class PackHuntSkill : SkillBase
             float native = wolf.sprite.bounds.size.x;
             wolf.transform.localScale = new Vector3(0.6f / native, 0.26f / native, 1f);
             SkillFx.Afterimage(wolf, 0.4f, 0.18f, color);
+            paw += Time.deltaTime;
+            if (paw >= 0.04f)   // 足あと（左右交互の小さな四角）
+            {
+                paw = 0f; pawN++;
+                Vector3 side = Vector3.Cross(dir.normalized, Vector3.forward) * (pawN % 2 == 0 ? 0.07f : -0.07f);
+                SpriteRenderer pr = SkillFx.Make("PackPaw", SkillFx.Square, p + side + Vector3.down * 0.12f, 0.07f, SkillFx.A(color, 0.9f), "Shadow", 3);
+                Destroy(pr.gameObject, 0.6f);
+            }
             yield return null;
         }
         Destroy(wolf.gameObject);
@@ -292,13 +336,38 @@ public class PackHuntSkill : SkillBase
             SkillStatus.Of(ally).Keep(PackKey, buffSeconds, power: power, color: color);
             if (!gained) continue;
             Vector3 to = ally.transform.position + Vector3.up * 0.25f;
-            if (ally != me) SkillFx.Beam(from, to, SkillFx.A(color, 0.8f), 0.25f, 0.1f);
+            if (ally != me) StartCoroutine(Link(from, to));   // ★ 2026-12-14 細い光の筋は見えなかったので、はっきりした棒に
             SkillFx.Burst(to, 0.3f, 0.9f + 0.15f * stacks, SkillFx.A(color, 0.7f), 0.3f, SkillFx.Glow);
         }
         if (!gained) return;
         EnemyPartsVisual parts = me.GetComponent<EnemyPartsVisual>();
         if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Howl, 0.35f, from + Vector3.up * 3f);
         SkillFx.Burst(from, 0.4f, 1.2f + 0.5f * stacks, SkillFx.A(color, 0.6f), 0.35f);
+    }
+
+    IEnumerator Link(Vector3 a, Vector3 b)
+    {
+        SpriteRenderer edge = SkillFx.Make("PackLinkEdge", SkillFx.Square, (a + b) * 0.5f, 0.1f, ClawEdge, "Effect", 9);
+        SpriteRenderer core = SkillFx.Make("PackLink", SkillFx.Square, (a + b) * 0.5f, 0.1f, Color.Lerp(color, Color.white, 0.4f), "Effect", 10);
+        Vector3 d = b - a;
+        float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, native = core.sprite.bounds.size.x;
+        const float T = 0.35f;
+        for (float t = 0f; t < T; t += Time.deltaTime)
+        {
+            float k = t / T, grow = Mathf.Clamp01(t / 0.08f);
+            Vector3 mid = a + d * (grow * 0.5f);
+            foreach (SpriteRenderer r in new[] { edge, core })
+            {
+                r.transform.position = mid;
+                r.transform.rotation = Quaternion.Euler(0f, 0f, ang);
+                float w = r == edge ? 0.1f : 0.05f;
+                r.transform.localScale = new Vector3(d.magnitude * grow / native, w / native, 1f);
+            }
+            float al = 1f - k * k;
+            edge.color = SkillFx.A(ClawEdge, 0.8f * al); core.color = SkillFx.A(Color.Lerp(color, Color.white, 0.4f), al);
+            yield return null;
+        }
+        Destroy(edge.gameObject); Destroy(core.gameObject);
     }
 
     protected override void OnDestroy()
