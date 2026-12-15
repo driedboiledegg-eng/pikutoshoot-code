@@ -885,8 +885,32 @@ public class EnemyPartsVisual : MonoBehaviour
             eyeRest.Clear();
             foreach (SpriteRenderer e in eyes) eyeRest.Add(e != null ? e.transform.localPosition : Vector3.zero);
         }
+        // ★ 2026-12-15 目が頭からずれる（開発者「赤い目がズレる時ある。頭の位置に赤い目が出るように」）：
+        //   前は体の揺れの分（headOffset）しか足しておらず、スキルの構え（体全体の伸び縮み・頭を下げる・振り上げる・跳ぶ・回る）と
+        //   動物の頭の動きが目に入っていなかった。今は「頭の部品が今いる所・向き・まとまりの大きさ」から目の位置を出す
+        Live anchor = head ?? live.Find(l => l.part.role == Role.Body);
+        if (anchor == null || anchor.renderer == null || partsRoot == null || body == null)
+        {
+            for (int i = 0; i < eyes.Count; i++)
+                if (eyes[i] != null) eyes[i].transform.localPosition = eyeRest[i] + headOffset;
+            return;
+        }
+        Transform at = anchor.renderer.transform;
+        Vector3 restWorld = body.transform.TransformPoint(anchor.rest);
+        Vector3 scale = partsRoot.localScale;
         for (int i = 0; i < eyes.Count; i++)
-            if (eyes[i] != null) eyes[i].transform.localPosition = eyeRest[i] + headOffset;
+        {
+            SpriteRenderer e = eyes[i];
+            if (e == null) continue;
+            Transform par = e.transform.parent;
+            Vector3 eyeRestWorld = par != null ? par.TransformPoint(eyeRest[i]) : eyeRest[i];
+            Vector3 rel = Vector3.Scale(eyeRestWorld - restWorld, scale);
+            Vector3 world = at.position + at.rotation * rel;
+            Vector3 local = par != null ? par.InverseTransformPoint(world) : world;
+            local.z = eyeRest[i].z;
+            e.transform.localPosition = local;
+            e.transform.localScale = new Vector3(Mathf.Abs(scale.x) < 0.3f ? 0.3f : Mathf.Abs(scale.x), scale.y, 1f);   // 回る間も目が裏返って消えないように
+        }
     }
 
     // 倒れた時：動かすのをやめて、部品を渡す（EnemyDeathEffect が破片として飛び散らせる）
