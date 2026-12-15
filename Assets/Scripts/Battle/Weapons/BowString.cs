@@ -14,15 +14,19 @@ public class BowString : MonoBehaviour
     static readonly Color StringColor = new Color(0.9f, 0.84f, 0.68f, 1f);
 
     // ★ 2026-12-15 弓ごとの弦の色（星穿ちの長弓は魔法の若草色）
-    public static Color ColorFor(WeaponData d) => d != null && d.motionStyle == WeaponMotionStyle.StarBow ? new Color(0.71f, 0.87f, 0.46f, 1f) : StringColor;
+    public static Color ColorFor(WeaponData d) => d != null && d.motionStyle == WeaponMotionStyle.StarBow ? new Color(0.71f, 0.87f, 0.46f, 1f)
+        : d != null && d.motionStyle == WeaponMotionStyle.DawnBow ? new Color(1f, 0.88f, 0.5f, 1f) : StringColor;   // 曙光の王弓は金
+    // ★ 2026-12-15 弦の両端（絵のドット。左上が 0）。弦の端が絵の右上・右下の角ではない弓（曙光の王弓：両端が葉の飾りの内側）
+    public Vector4 ends;   // (上の x, 上の y, 下の x, 下の y)。0 なら絵の右上・右下
+    public static Vector4 EndsFor(WeaponData d) => d != null && d.motionStyle == WeaponMotionStyle.DawnBow ? new Vector4(28.5f, 3f, 29f, 97.5f) : Vector4.zero;
 
-    public static BowString Attach(SpriteRenderer sr, System.Func<float> pull, Color? color = null)
+    public static BowString Attach(SpriteRenderer sr, System.Func<float> pull, Color? color = null, Vector4 ends = default)
     {
         if (sr == null) return null;
         GameObject o = new GameObject("BowString");
         o.transform.SetParent(sr.transform, false);
         BowString b = o.AddComponent<BowString>();
-        b.sr = sr; b.pull = pull;
+        b.sr = sr; b.pull = pull; b.ends = ends;
         b.line = o.AddComponent<LineRenderer>();
         b.line.useWorldSpace = false;
         b.line.positionCount = 3;
@@ -36,7 +40,8 @@ public class BowString : MonoBehaviour
     void LateUpdate()
     {
         if (sr == null || sr.sprite == null || line == null) return;
-        line.enabled = sr.enabled;
+        line.enabled = sr.enabled && sr.color.a > 0.02f;
+        Color lc = line.startColor; lc.a = sr.color.a; line.startColor = line.endColor = lc;   // ★ 2026-12-15 弓が透けている間（登場で現れる時）は弦も透ける
         line.sortingLayerID = sr.sortingLayerID;
         line.sortingOrder = sr.sortingOrder + 1;
         Bounds b = sr.sprite.bounds;
@@ -47,7 +52,13 @@ public class BowString : MonoBehaviour
         float p = Mathf.Clamp01(pull != null ? pull() : 0f);
         Vector3 top = new Vector3(x, b.max.y - px, 0f);
         Vector3 bot = new Vector3(x, b.min.y + px, 0f);
-        Vector3 mid = new Vector3(x + xSign * p * b.size.y * 0.22f, b.center.y, 0f);
+        if (ends != Vector4.zero)
+        {
+            top = new Vector3((b.min.x + ends.x * px) * xSign, b.max.y - ends.y * px, 0f);
+            bot = new Vector3((b.min.x + ends.z * px) * xSign, b.max.y - ends.w * px, 0f);
+            x = (top.x + bot.x) * 0.5f;
+        }
+        Vector3 mid = new Vector3(x + xSign * p * b.size.y * 0.22f, (top.y + bot.y) * 0.5f, 0f);
         line.SetPosition(0, top);
         line.SetPosition(1, mid);
         line.SetPosition(2, bot);

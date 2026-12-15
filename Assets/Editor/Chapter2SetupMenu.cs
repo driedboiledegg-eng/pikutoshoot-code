@@ -224,6 +224,10 @@ public static class Chapter2SetupMenu
             WeaponElement.Magic, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Draw; w.weaponType = WeaponType.Attack;
+                // ★ 2026-12-15 矢を持たずに引くと光の矢ができる → 放つと弦が震える。弦はコードで描く（持った絵は弦を消した c2_dawnlight_royal_bow_nostring）
+                w.motionStyle = WeaponMotionStyle.DawnBow;
+                Sprite noStringRoyal = AssetDatabase.LoadAssetAtPath<Sprite>($"{A}/weapons/c2_dawnlight_royal_bow_nostring.png");
+                if (noStringRoyal != null) { w.weaponSprite = noStringRoyal; w.bowString = true; }
                 Orbit(w, 1.2f, 2.7f, 90f, 50f, 0.3f); Timing(w, 7.5f, 0.08f, 0.9f, 1.3f); Power(w, 30f, 0.5f, 0.15f);
                 w.projectileSpeed = 30f; w.projectileSpinSpeed = 0f; w.burstCount = 1;   // とても速い
                 Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f),

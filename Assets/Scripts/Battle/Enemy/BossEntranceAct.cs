@@ -53,7 +53,7 @@ public class BossEntranceAct : MonoBehaviour
     {
         if (e == null || e.profile == null) return;
         BossEntranceActKind k = e.profile.entranceAct;
-        if (k != BossEntranceActKind.ElfSummon && k != BossEntranceActKind.VowGuard) return;   // ★ 2026-12-15 樹の巫女：本は芝居の終わりまで持たない
+        if (k != BossEntranceActKind.ElfSummon && k != BossEntranceActKind.VowGuard && k != BossEntranceActKind.PrinceDescend) return;   // 王子の分身：光の柱の中に現れる   // ★ 2026-12-15 樹の巫女：本は芝居の終わりまで持たない
         EnemyPartsVisual p = e.GetComponent<EnemyPartsVisual>();
         if (p == null || !p.enabled || e.GetComponent<BossEntranceAct>() != null) return;
         BossEntranceAct a = e.gameObject.AddComponent<BossEntranceAct>();
@@ -104,6 +104,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.BeastCall: length = 2.5f; climax = 1.4f; break;
             case BossEntranceActKind.StarShot: length = skill ? 2.35f : 2.7f; climax = 1.35f; break;
             case BossEntranceActKind.ElfSummon: length = 3.3f; climax = 2.5f; break;
+            case BossEntranceActKind.PrinceDescend: length = 3.6f; climax = 2.75f; break;
             case BossEntranceActKind.VowGuard: length = VowEnd; climax = VowA; break;   // 決めは 2 つ（巫女 VowA・守り人 VowB）。守り人がいれば VowHold で止めて待つ
             default: length = 0.01f; climax = 0f; break;
         }
@@ -149,6 +150,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.StarShot: StarShot(); break;
             case BossEntranceActKind.ElfSummon: ElfSummon(); break;
             case BossEntranceActKind.VowGuard: VowGuard(); break;
+            case BossEntranceActKind.PrinceDescend: PrinceDescend(); break;
         }
         UpdateFx(dt);
         if (t >= length) Destroy(this);
@@ -780,6 +782,131 @@ public class BossEntranceAct : MonoBehaviour
         }
     }
 
+    // ━━━ エルフの王子の分身：光の降臨（2026-12-15。開発者「a」）━━━
+    SpriteRenderer descendBeam, descendCore;
+    LightArrowFx princeArrow;
+    float nextMote2;
+    void PrinceDescend()
+    {
+        alphaCtl = true;
+        Bounds b = parts.BodyBounds;
+        float px = 1f / 16f;
+        Vector3 feet = new Vector3(b.center.x, b.min.y + 0.04f, 0f);
+        Vector3 head = HeadPos(b);
+        Vector3 side = Vector3.right * face;
+        // ① 空から光の柱が降りてくる（体の後ろ）
+        float top = b.max.y + 5f;
+        float down = Ease(K(0f, 0.55f, t));
+        float beamOut = Ease(K(1.3f, 1.9f, t));
+        if (descendBeam == null)
+        {
+            descendBeam = SkillFx.Make("DescendBeam", SkillFx.Glow, feet, 1f, SkillFx.A(HaloGold, 0f), "Shadow", 60);
+            descendCore = SkillFx.Make("DescendCore", SkillFx.Square, feet, 1f, new Color(1f, 1f, 0.9f, 0f), "Shadow", 61);
+        }
+        float bottom = Mathf.Lerp(top, feet.y - 0.1f, down);
+        float native = descendBeam.sprite != null ? descendBeam.sprite.bounds.size.x : 1f;
+        descendBeam.transform.position = new Vector3(b.center.x, (top + bottom) * 0.5f, 0f);
+        descendBeam.transform.localScale = new Vector3(Mathf.Lerp(0.9f, 0.15f, beamOut) / native, Mathf.Max(0.1f, (top - bottom) * 1.1f) / native, 1f);
+        descendBeam.color = SkillFx.A(HaloGold, 0.95f * (1f - beamOut) * (0.9f + 0.1f * Mathf.Sin(clock * 9f)));
+        Vector2 cn = descendCore.sprite != null ? (Vector2)descendCore.sprite.bounds.size : Vector2.one;   // 柱の芯（はっきり見える白い光）
+        descendCore.transform.position = descendBeam.transform.position;
+        descendCore.transform.localScale = new Vector3(Mathf.Lerp(0.32f, 0.04f, beamOut) / cn.x, Mathf.Max(0.1f, top - bottom) / cn.y, 1f);
+        descendCore.color = new Color(1f, 1f, 0.9f, 0.55f * (1f - beamOut));
+        if (t < 0.05f && prevT == 0f) Sound.Play(Sound.EnemyWindup, 0.7f, null, 0.1f);
+        if (Cross(0.55f))   // 柱が地面に届く
+        {
+            Burst(feet, SkillFx.Ring, 0.3f, 2.2f, HaloGold, 0.45f, 0.8f, 0f, "Shadow");
+            Burst(feet + Vector3.up * 0.3f, SkillFx.Glow, 1.4f, 0.3f, Color.white, 0.3f, 0.8f);
+            if (!skill) CameraShake.Shake(0.05f, 0.12f);
+            Sound.PlayFirst(Sound.SkillCast, Sound.EnemySkill, 0.6f, null, 0.05f);
+        }
+        if (t >= 0.2f && t < 1.6f && clock >= nextMote2)   // 柱の中を光の粒が降る
+        {
+            nextMote2 = clock + 0.035f;
+            Vector3 at = new Vector3(b.center.x + Random.Range(-0.35f, 0.35f), Mathf.Min(top, b.max.y + Random.Range(0.6f, 2.2f)), 0f);
+            SpriteRenderer m = SkillFx.Make("DescendMote", SkillFx.Glow, at, 0.08f, SkillFx.A(HaloGold, 0.9f), "Effect", 44);
+            fx.Add(new Fx { sr = m, life = Random.Range(0.6f, 0.9f), from = 0.09f, to = 0.04f, a0 = 0.9f, vel = new Vector3(0f, -Random.Range(1.6f, 2.6f), 0f), keepVel = true });
+        }
+        // ② 柱の中に、うつむいた王子が現れる → ③ 葉冠が光って顔を上げる
+        bodyAlpha = Ease(K(0.55f, 1.25f, t));
+        float bow = Ease(K(0.55f, 0.8f, t)) * (1f - Ease(K(1.3f, 1.55f, t)));
+        parts.actRootOffset = new Vector3(0f, -Mathf.Round(1f * bow) * px, 0f);
+        parts.actRootScale = new Vector3(1f, 1f - 0.02f * bow, 1f);
+        parts.actHeadAngle = 0f;
+        if (Cross(1.3f))
+        {
+            Vector3 crown = new Vector3(head.x, b.max.y - 0.04f, 0f);
+            StarGlint.Spawn(crown, 0.55f, HaloGold, 0.35f, !skill);
+            Burst(crown, SkillFx.Glow, 0.6f, 0.15f, Color.white, 0.2f, 0.9f);
+            Sound.Play(Sound.Release, 0.35f, null, 0.05f, 0.1f);
+        }
+        // ④ 片手を横へ伸ばすと、手元の小さな光から弓が現れる → ⑤ 矢を持たずに引くと光の矢 → ⑥ 閃光を真横へ（決め）
+        Vector3 aimTarget = new Vector3(b.center.x, b.center.y, 0f) + side * 6f;
+        Vector3 dp = transform.position; float da = startAngle;
+        if (weapon != null && parts.DefaultWeaponPose(weapon, weaponData, aimTarget, out Vector3 p0, out float a0)) { dp = p0; da = a0; }
+        Vector3 holdAt = new Vector3(b.center.x, b.center.y + b.extents.y * 0.05f, 0f) + side * 0.42f;
+        weaponAlpha = Ease(K(1.6f, 1.95f, t));
+        weaponPop = 0.6f + 0.4f * Ease(K(1.6f, 1.95f, t));
+        float draw = Ease(K(2.0f, 2.6f, t)) * (t < climax ? 1f : 0f);
+        parts.actBowPull = t < climax ? draw : 0f;
+        if (weapon != null)
+        {
+            parts.actWeapon = true;
+            float since = t - climax;
+            Vector3 pos = t < climax ? holdAt + (t > 2.45f ? new Vector3(0f, Mathf.Sin(clock * 70f) * 0.005f, 0f) : Vector3.zero)
+                                     : Vector3.Lerp(holdAt - side * 0.06f * Mathf.Exp(-since * 10f), dp, Ease(K(climax + 0.25f, length, t)));
+            float ang = t < climax ? da : Mathf.LerpAngle(da + Mathf.Sin(since * 48f) * 9f * Mathf.Exp(-since * 6f), da, Ease(K(climax + 0.25f, length, t)));
+            SetWeapon(pos, ang);
+        }
+        parts.actHands = t < climax + 0.4f;
+        if (parts.actHands)
+        {
+            Vector3 low = new Vector3(b.center.x, b.center.y - b.extents.y * 0.15f, 0f);
+            float reach = Ease(K(1.45f, 1.75f, t));
+            Vector3 bowHand = Vector3.Lerp(low + side * 0.04f, lastPos, reach);
+            Vector3 drawHand = t < 1.95f ? Vector3.Lerp(low - side * 0.04f, low - side * 0.1f, reach) : lastPos - side * (0.12f + 0.22f * draw);
+            parts.actLeftHand = face > 0f ? drawHand : bowHand;
+            parts.actRightHand = face > 0f ? bowHand : drawHand;
+        }
+        if (Cross(1.6f))   // 手元の小さな光の輪から弓
+        {
+            MagicCircleFx c = MagicCircleFx.Spawn(holdAt, 0.7f, SkillFx.A(HaloGold, 0.9f), MagicCircleTextures.Style.Leaf, 0.7f, null, "Effect", 8, 0.2f, 0f, 0.3f);
+            c.unscaled = !skill;
+            Burst(holdAt, SkillFx.Glow, 0.2f, 0.9f, Color.white, 0.3f, 0.85f);
+        }
+        if (Cross(2.0f) && weapon != null)
+        {
+            princeArrow = LightArrowFx.Spawn(weapon, 0.6f, true, BowString.EndsFor(weaponData));
+            if (princeArrow != null) princeArrow.unscaled = !skill;
+        }
+        if (Cross(climax))
+        {
+            Vector3 from = holdAt + side * 0.25f;
+            if (princeArrow != null) { princeArrow.Pop(); princeArrow = null; }
+            Flash(from, side, 7f);
+            Burst(from, SkillFx.Glow, 1.4f, 0.25f, Color.white, 0.22f, 0.95f);
+            Burst(new Vector3(b.center.x, b.center.y, 0f), SkillFx.Ring, 0.3f, 2.4f, HaloGold, 0.4f, 0.8f, 0f, "Shadow");
+            Rays(from, 8, 0.3f, 1.2f, HaloGold, 0.25f);
+            if (!skill) { CameraShake.Shake(0.1f, 0.18f); Haptics.Medium(); }
+            Sound.Play(Sound.Release, 1f, null, 0.05f, 0.05f);
+            Sound.PlayFirst(Sound.EnemySkill, Sound.SkillCast, 0.8f, null, 0.05f);
+        }
+    }
+
+    // 真横へ走る閃光（太い金の光と白い芯が伸びて薄れる）
+    void Flash(Vector3 from, Vector3 dir, float length)
+    {
+        float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        foreach (var (w, c, o) in new[] { (0.32f, HaloGold, 9), (0.1f, Color.white, 10) })
+        {
+            SpriteRenderer sr = SkillFx.Make("ActFlash", o == 9 ? SkillFx.Glow : SkillFx.Square, from + dir * length * 0.5f, 1f, SkillFx.A(c, 0.95f), "Effect", o);
+            Vector2 n = sr.sprite != null ? (Vector2)sr.sprite.bounds.size : Vector2.one;
+            sr.transform.rotation = Quaternion.Euler(0f, 0f, ang);
+            sr.transform.localScale = new Vector3(length / n.x, w / n.y, 1f);
+            fx.Add(new Fx { sr = sr, life = 0.3f, from = 1f, to = 1f, a0 = 0.95f });
+        }
+    }
+
     // 後光：頭の後ろの柔らかい光・光の輪・ゆっくり回る光の筋、上から差す光の柱（敵より下の層＝体の後ろ）。守り人の決めの後に消える
     static readonly Color HaloGold = new Color(1f, 0.9f, 0.6f, 1f);
     SpriteRenderer haloGlow, haloRing, haloBeam;
@@ -1015,9 +1142,21 @@ public class BossEntranceAct : MonoBehaviour
     float weaponPop = 1f; Vector3 weaponBaseScale; bool weaponScaled;
 
     // 体・武器の透け具合（芝居が決める時だけ）。目の色などを決めた後に上書きする
+    // ★ 2026-12-15 体が透けている間は、光る目も消す（現れる前に目だけ浮いていた）
+    readonly List<SpriteRenderer> hiddenEyes = new List<SpriteRenderer>();
     void LateUpdate()
     {
         if (!alphaCtl) return;
+        if (bodyAlpha < 0.6f)
+        {
+            foreach (SpriteRenderer e in GetComponentsInChildren<SpriteRenderer>())
+                if (e != null && e.enabled && e.name.StartsWith("EnemyEye")) { e.enabled = false; hiddenEyes.Add(e); }
+        }
+        else if (hiddenEyes.Count > 0)
+        {
+            foreach (SpriteRenderer e in hiddenEyes) if (e != null) e.enabled = true;
+            hiddenEyes.Clear();
+        }
         foreach (SpriteRenderer sr in GetComponentsInChildren<SpriteRenderer>(true))
         {
             if (sr == null) continue;
@@ -1208,6 +1347,10 @@ public class BossEntranceAct : MonoBehaviour
         if (vowCircle != null) vowCircle.Close();
         if (vowWaiting == this) vowWaiting = null;
         DestroyHalo();
+        if (descendBeam != null) Destroy(descendBeam.gameObject);
+        if (descendCore != null) Destroy(descendCore.gameObject);
+        foreach (SpriteRenderer e in hiddenEyes) if (e != null) e.enabled = true;
+        if (princeArrow != null) Destroy(princeArrow.gameObject);
         if (wp != null)
         {
             wp.actActive = false; wp.actScaled = false; wp.actWeapon = false; wp.actHands = false;

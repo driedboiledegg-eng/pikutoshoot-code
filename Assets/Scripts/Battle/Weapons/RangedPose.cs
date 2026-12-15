@@ -40,6 +40,7 @@ public static class RangedPose
             case WeaponMotionStyle.Javelin: return 0.34f;    // 一回転する
             case WeaponMotionStyle.PageCast: return 0.3f;    // 魔法陣を描く
             case WeaponMotionStyle.StarBow: return 0.6f;
+            case WeaponMotionStyle.DawnBow: return 0.4f;     // 光の矢ができるまで引く
             case WeaponMotionStyle.SeedSow: return 0.25f;    // ページの上で種が芽吹く     // 満月に引き絞り、矢じりに星の光を集める（ボスの武器）
             default: return 0.14f;
         }
@@ -88,6 +89,9 @@ public static class RangedPose
             case WeaponMotionStyle.StarBow:    // 星穿ちの長弓：深く満月に引き絞る → 放つと前へ押し出す
                 wind = new RangedPoseValue(-a * 0.3f, 0f, 0.1f);
                 follow = new RangedPoseValue(a * 0.1f, 0f, -0.04f); return;
+            case WeaponMotionStyle.DawnBow:    // 曙光の王弓：静かに引き絞る → 放つと弓が押し返される
+                wind = new RangedPoseValue(-a * 0.22f, 0f, 0.06f);
+                follow = new RangedPoseValue(-a * 0.1f, 0f, -0.03f); return;
             case WeaponMotionStyle.SeedSow:    // 咲き種の魔導書：胸の前で開いて少し持ち上げ（手をかざす）→ 指で弾くように前へ小さく
                 wind = new RangedPoseValue(up * 0.1f + a * 0.03f, -side * 8f, 0.12f);
                 follow = new RangedPoseValue(a * 0.13f + up * 0.03f, side * 16f, 0.05f); return;
@@ -137,6 +141,8 @@ public static class RangedPose
                 return new RangedPoseValue(a * 0.03f * Mathf.Sin(time * 26f) * amp, side * 10f * Mathf.Sin(time * 26f) * amp, 0f);
             case WeaponMotionStyle.StarBow:    // 引き切って、こらえるように小さく震える
                 return new RangedPoseValue(new Vector2(Jit(time, 2.6f), Jit(time, 7.7f)) * 0.008f * amp, 0f, 0.03f * amp);
+            case WeaponMotionStyle.DawnBow:    // 光の矢が満ちて、ほんの少し震える
+                return new RangedPoseValue(new Vector2(Jit(time, 4.4f), Jit(time, 8.1f)) * 0.006f * amp, 0f, 0.02f * amp);
             case WeaponMotionStyle.SeedSow:    // 芽吹くのを見守るように、ふわふわ浮く
                 return new RangedPoseValue(Vector2.up * 0.02f * Mathf.Sin(time * 7f) * amp, 3f * Mathf.Sin(time * 5f) * amp, 0.02f * amp * Mathf.Sin(time * 9f));
             case WeaponMotionStyle.PageCast:   // 力が満ちて、ぶるぶる震えながらふくらむ
@@ -183,6 +189,8 @@ public static class RangedPose
             pose.angle += Mathf.Sin(since * 42f) * 16f * k;
         if (d != null && d.motionStyle == WeaponMotionStyle.StarBow)   // 星穿ちの長弓：弓が大きく反って、揺れながら戻る
             pose.angle += Mathf.Sin(since * 30f) * 13f * k;
+        if (d != null && d.motionStyle == WeaponMotionStyle.DawnBow)   // 曙光の王弓：弦の震えに合わせて、弓が細かく揺れて戻る
+            pose.angle += Mathf.Sin(since * 48f) * 7f * k;
         if (d != null && d.motionStyle == WeaponMotionStyle.SeedSow)   // 魔導書：ページがはためくように揺れて戻る
             { pose.angle += Mathf.Sin(since * 38f) * 9f * k; pose.scale += Mathf.Sin(since * 52f) * 0.05f * k; }
         if (d != null && d.motionStyle == WeaponMotionStyle.HarpoonThrust)   // 銛：綱をたぐるように少し戻る
@@ -202,6 +210,12 @@ public static class RangedPose
             if (sprouts.TryGetValue(follow, out SeedSproutFx old) && old != null) Object.Destroy(old.gameObject);
             sprouts[follow] = SeedSproutFx.Spawn(follow, duration, enemy);
         }
+        if (d != null && follow != null && d.motionStyle == WeaponMotionStyle.DawnBow)   // 曙光の王弓：指の間に光が集まり、光の矢になる
+        {
+            SkillParticles.Gather(follow.position, LightArrowFx.Gold, 0.6f, duration * 0.7f, follow);
+            if (arrows.TryGetValue(follow, out LightArrowFx old) && old != null) Object.Destroy(old.gameObject);
+            arrows[follow] = LightArrowFx.Spawn(follow.GetComponent<SpriteRenderer>(), duration, enemy, BowString.EndsFor(d));
+        }
         if (d == null || follow == null || d.motionStyle != WeaponMotionStyle.PageCast) return null;
         // 草の地面でも見えるよう、金（自分）・赤紫（敵）の明るい色で大きく
         Color c = enemy ? new Color(1f, 0.35f, 0.85f, 1f) : new Color(1f, 0.86f, 0.42f, 1f);
@@ -211,8 +225,10 @@ public static class RangedPose
 
     // ★ 2026-12-15 放った瞬間の飾り（咲き種の魔導書：芽吹いたつぼみが弾ける）
     static readonly System.Collections.Generic.Dictionary<Transform, SeedSproutFx> sprouts = new System.Collections.Generic.Dictionary<Transform, SeedSproutFx>();
+    static readonly System.Collections.Generic.Dictionary<Transform, LightArrowFx> arrows = new System.Collections.Generic.Dictionary<Transform, LightArrowFx>();
     public static void FireCue(Transform follow)
     {
+        if (follow != null && arrows.TryGetValue(follow, out LightArrowFx la)) { arrows.Remove(follow); if (la != null) la.Pop(); }
         if (follow == null || !sprouts.TryGetValue(follow, out SeedSproutFx s)) return;
         sprouts.Remove(follow);
         if (s != null) s.Pop();

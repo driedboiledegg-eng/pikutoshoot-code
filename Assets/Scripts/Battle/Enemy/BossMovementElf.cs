@@ -366,6 +366,13 @@ public partial class BossMovement
 
         // 光になって消える（この間は当たらない）
         SkillFx.Burst(from + Vector3.up * 0.3f, 1.2f, 0.2f, gold, 0.25f, SkillFx.Glow);
+        // ★ 2026-12-15 体が金色の光の粒になってほどけ、上へ昇って消える → 柱の所に粒が集まって姿になる（開発者「a」）
+        EnemyPartsVisual pv = GetComponent<EnemyPartsVisual>();
+        Bounds bb = pv != null && pv.enabled ? pv.BodyBounds : new Bounds(from + Vector3.up * 0.3f, new Vector3(0.6f, 1f, 0f));
+        Color mote = new Color(1f, 0.9f, 0.55f, 1f);
+        for (int i = 0; i < 3; i++)
+            SkillParticles.Burst(new Vector3(bb.center.x, Mathf.Lerp(bb.min.y, bb.max.y, (i + 0.5f) / 3f), 0f), mote, 10, 1.1f, 0.9f, 0.07f, -1.6f);
+        SkillParticles.Gather(dest + Vector3.up * bb.extents.y, mote, 0.8f, blinkGone);
         List<Renderer> hidden = new List<Renderer>();
         foreach (Renderer r in GetComponentsInChildren<Renderer>())
             if (r != null && r.enabled) { r.enabled = false; hidden.Add(r); }

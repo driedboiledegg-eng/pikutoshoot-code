@@ -50,3 +50,27 @@ Bottom row, left to right, each part separated by wide gaps, parts must not touc
 7. a leather quiver full of white-fletched arrows, with a small gold leaf clasp
 ```
 
+
+## 3. エルフの王子の分身（12 面のボス）
+
+今の絵（`ArtSource/raw/enemy_parts/elf_prince_clone_sheet.png`）は、腰まである長い髪・透けてひらひらした何枚もの衣・光の粒で、42 ドットに縮めると形が崩れ、人に見えない（2026-12-15 開発者「見た目が人間離れしすぎです」。顔の黒い所の下に髪の束が首のように伸び、顔が浮いて見える）。
+エルフの弓兵・弓長と同じ形（頭が大きめのがっしりした体・フードの中の顔は影）にそろえ、王子である印は「大きな形」で出す：白いフード付きの短いマント＋金の縁取り、フードの上に金と若葉の葉冠、白と深い緑の上着に金の帯、胸に翠玉の首飾り（腰の小物）。長い髪・透けた布・光の粒は描かない。部品の切り方は今と同じ（頭・胴・上腕 2・手 2・腰の小物＝翠玉の首飾り）。武器は描かない（曙光の王弓を持たせる）。
+
+見本：ArtSource/raw/enemy_parts/elf_archer_sheet.png, ArtSource/raw/enemy_parts/elf_bow_captain_sheet.png
+→ `ArtSource/raw/enemy_parts/elf_prince_clone_sheet.png`（今の絵は `elf_prince_clone_sheet_old.png` に残す）
+
+```
+Pixel art game sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, front view slightly from above, no text, no weapon in the hands. Same chunky proportions and style as the reference elf archers: a short, sturdy body with a large head, the face hidden in the deep shadow of the hood (a plain black void, no eyes, no face drawn). Rustic, densely textured but with BIG clear shapes that still read when shrunk to 42 pixels tall: no long hair, no flowing see-through fabric, no glowing particles, no tiny scattered leaves, no thin dangling strands.
+The character is a young elf prince, a royal archer: a short white hooded cloak with a gold trim, a circlet of gold and fresh green leaves worn on top of the hood, pointed elf ears sticking out of the hood, a white and deep green tunic with a gold sash, a large emerald pendant on a gold chain on the chest, green sleeves with white-and-gold bracers, white leather boots. Noble and calm, clearly a person, not a ghost.
+Top row (centered): the fully assembled character, standing, arms slightly out to the sides, empty hands closed as if gripping something.
+Bottom row, left to right, each part separated by wide gaps, parts must not touch:
+1. head: the white hood with gold trim and the gold leaf circlet on top, pointed elf ears, the face a black void
+2. torso: the white and deep green tunic with the gold sash, the short white cloak hanging behind the shoulders
+3. upper arm (pointing down): a green sleeve with a white-and-gold bracer
+4. upper arm (mirror of 3)
+5. hand: a white leather-gloved hand, closed
+6. hand (mirror of 5)
+7. the large emerald pendant in a gold leaf setting on a short gold chain
+```
+
+取り込み：`python3 Tools/build_enemy_parts.py Tools/enemy_parts/elf_prince_clone.json` → Unity の「Tools/敵/部品の見た目を取り込む」。
