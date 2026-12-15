@@ -32,6 +32,7 @@ public class MeleeMotionContext
     // ★ 2026-11-13 左へ曲がる鎌：振る向きに合わせて絵を裏返し、曲がりの内側（刃）が前になるようにする
     public SpriteRenderer renderer;
     public bool bladeOnLeft;
+    public bool stayStuck;            // ★ 2026-12-15 大樹薙ぎ：地面に食い込んだまま終わる（守り人のふらつく隙で引き抜く）
     public WeaponMotionStyle style;   // ★ 2026-12-08 武器ごとの個性（Default なら motion の基本の動き）
 }
 
@@ -49,6 +50,7 @@ public static class MeleeMotionRunner
             case WeaponMotionStyle.SickleReap: yield return Reap(c); goto done;
             case WeaponMotionStyle.HoeTill: yield return Till(c); goto done;
             case WeaponMotionStyle.ShieldPress: yield return Press(c); goto done;
+            case WeaponMotionStyle.TreeCleave: yield return Cleave(c); goto done;
         }
         switch (c.motion)
         {
@@ -496,6 +498,64 @@ public static class MeleeMotionRunner
         if (hit) yield return new WaitForSeconds(HitStopTime);
         Vector3 from = c.transform.position;
         yield return Tween(0.09f, t => { c.transform.position = Vector3.Lerp(from, P(0.5f), EaseOut(t)); c.transform.localScale = s * Mathf.Lerp(1.15f, 1f, EaseOut(t)); });
+    }
+
+    // ★ 2026-12-15 大樹薙ぎの大剣（守り人）：肩の上の後ろへ担いで踏ん張る（葉が集まる）→ 大きく横に薙ぐ（葉と草が舞う）
+    //   → 勢いのまま地面に食い込み（土が跳ねる）、こらえて引き抜く
+    static readonly Color LeafColor = new Color(0.55f, 0.9f, 0.45f, 0.95f);
+    static IEnumerator Cleave(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        const float back = 1.3f, reach = 1.15f;
+        // 担ぐ：ゆっくり重く、肩の上の後ろまで
+        yield return Tween(First(c) ? 0.3f : 0.22f, t =>
+            PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(-side * 40f, -side * 165f, Smooth(t)), Smooth(t)));
+        // 踏ん張る：震えながら力をためる。葉が剣へ集まる
+        if (c.transform != null) SkillParticles.Gather(c.transform.position, LeafColor, 0.6f, 0.16f, c.transform);
+        yield return Tween(0.16f, t => PlaceOnArc(c, startPos, back, reach, -side * (165f + 8f * t) + 4f * Jit(3.3f), 1f));
+        // 薙ぐ：真ん中を通った瞬間に当てる。葉と草が振る向きへ舞う
+        bool struck = false, hit = false;
+        TrailOn(c);
+        yield return Tween(0.15f, t =>
+        {
+            float sweep = Mathf.Lerp(-side * 173f, side * 120f, t < 0.5f ? EaseIn(t * 2f) * 0.5f : 0.5f + EaseOut((t - 0.5f) * 2f) * 0.5f);
+            PlaceOnArc(c, startPos, back, reach, sweep, 1f);
+            if (!struck && sweep * side >= 0f)
+            {
+                struck = true;
+                hit = c.strike();
+                if (c.shake) CameraShake.Shake(hit ? 0.05f : 0.03f, 0.12f);
+                if (c.transform != null)
+                {
+                    SkillParticles.Burst(c.transform.position, LeafColor, 12, 3.2f, 0.45f, 0.07f, 2f);
+                    SkillParticles.Burst(c.transform.position, new Color(0.85f, 0.95f, 0.55f, 0.9f), 6, 2.2f, 0.35f, 0.05f, 1f);
+                }
+            }
+        });
+        if (!struck) hit = c.strike();
+        if (hit) yield return new WaitForSeconds(HitStopTime * 1.5f);
+        TrailOff(c);
+        if (c.transform == null) yield break;
+        // 食い込む：勢いで下へ。剣先が地面に刺さる
+        Vector3 from = c.transform.position; float a0 = c.transform.eulerAngles.z;
+        Vector3 ground = from + Vector3.down * 0.22f * c.size + (Vector3)(c.dir * 0.08f * c.size);
+        float stuckAng = c.angleOf((Vector2.down + c.dir * 0.45f).normalized);
+        yield return Tween(0.08f, t =>
+        {
+            c.transform.position = Vector3.Lerp(from, ground, EaseIn(t));
+            c.setRotation(Mathf.LerpAngle(a0, stuckAng, EaseIn(t)));
+        });
+        SkillParticles.Burst(ground + Vector3.down * 0.15f * c.size, new Color(0.55f, 0.42f, 0.28f, 0.95f), 10, 2.4f, 0.35f, 0.07f, 4f);   // 土が跳ねる
+        if (c.shake) CameraShake.Shake(0.02f, 0.06f);
+        yield return Tween(0.16f, t => c.transform.position = ground + (Vector3)(new Vector2(Jit(6.1f), Jit(2.7f)) * 0.012f));   // こらえる
+        if (c.stayStuck) { c.transform.position = ground; yield break; }
+        // 引き抜く
+        yield return Tween(0.14f, t =>
+        {
+            c.transform.position = Vector3.Lerp(ground, ground + Vector3.up * 0.2f * c.size - (Vector3)(c.dir * 0.12f * c.size), EaseOut(t));
+            c.setRotation(Mathf.LerpAngle(stuckAng, stuckAng + side * 25f, EaseOut(t)));
+        });
     }
 
     // ねらう瞬間の剣先の光

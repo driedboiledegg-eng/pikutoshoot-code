@@ -415,6 +415,7 @@ L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・�
 - [x] 2 章のボスの動き：浅瀬の弓長（2026-12-15）：登場の芝居「星を射ち上げる」（`BossEntranceAct.StarShot`・カメラが少し上がる `CameraLift`）、星穿ちの長弓の撃ち方（`WeaponMotionStyle.StarBow`・狙いの光の線 `AimLineFx`・星のきらめき `StarGlint`・星屑の尾 `StarTrail`。自分が持っても同じ）、跳ぶ・片膝の着地・肩で息（`EnemyPartsVisual.move～`）。TEST その413
 - [x] 浅瀬の弓長の直し（2026-12-15）：登場を魔法の召喚に（`BossEntranceActKind.ElfSummon`・芝居まで姿を隠す `HideUntilAct`）、星を射ち上げる芝居は矢雨の構えへ（`BossEntranceAct.BeginSkill`）。顔（髪）を右へ 2 ドット・1.1 倍（部品の大きさ `Part.scale`・layout.json の scale）、矢筒を背負う（いちばん奥）。透けている敵の輪郭が絵の中を塗らないように（SpriteColorAdjust.shader）。TEST その414
 - [x] 星穿ちの長弓の弦をコードで（2026-12-15）：弦を消した絵 `c2_longbow_nostring.png`・`bowString`・弦の色 `BowString.ColorFor`・芝居が弦を引く `EnemyPartsVisual.actBowPull`。TEST その415
+- [x] 2 章のボスの動き：樹の巫女＋守り人（2026-12-15）：登場「守りの誓い」（`BossEntranceActKind.VowGuard`）、咲き種の魔導書 `SeedSow`（`SeedSproutFx`・`RangedPose.FireCue`）、大樹薙ぎの大剣 `TreeCleave`（`MeleeMotionRunner.Cleave`）、守り人の踏み込みの担ぐ・食い込んだ剣を引き抜く（`EnemyPartsVisual.pinWeapon`）。TEST その416
 - [ ] 1 章のボスのスキルの魔法陣は済んだ（獣使いの笛・号令・半魔の目覚め）。次は 1 章のほかのスキルの演出を見直す（開発者 2026-12-14）
 - [ ] 大技の魔法陣を 1 つずつ自分だけの形に作り込む（ボスのスキルから。1・2 章から順に）
 - [ ] 全部のスキルの魔法陣を「組み上がって出す」に直す（2026-12-11 開発者の決まり。MAGIC_CIRCLE_PLAN 決まりの補足。組み上がり方と形で個性。1・2 章のスキルから順に）

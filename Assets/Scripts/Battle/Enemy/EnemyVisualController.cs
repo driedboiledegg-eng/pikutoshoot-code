@@ -131,6 +131,10 @@ public class EnemyVisualController : MonoBehaviour
 
     // 持っている武器（部品に分けた敵が、両手を武器の持ち手へ動かすのに使う）
     public int HeldWeaponCount => heldWeapons.Count;
+    // ★ 2026-12-15 攻撃の動きの途中か（守り人の薙ぎ払いの後、食い込んだ剣を戦闘中の動きへ渡す）
+    public bool HeldBusy { get { foreach (HeldWeapon w in heldWeapons) if (w.busy) return true; return false; } }
+    // ★ 2026-12-15 次の一振りは、地面に食い込んだまま止める（引き抜きは BossMovement が見せる）
+    [System.NonSerialized] public bool stayStuck;
     public SpriteRenderer GetHeldWeaponRenderer(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].renderer : null;
     public WeaponData GetHeldWeaponData(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].data : null;
     public float GetHeldWeaponDraw(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].draw : 0f;
@@ -399,7 +403,7 @@ public class EnemyVisualController : MonoBehaviour
             {
                 w.baseLocalPosition = transform.InverseTransformPoint(holdPos);
                 t.position = holdPos;   // 部品のまとまりの中へ移しているので、ワールド座標で置く
-                t.rotation = parts.actActive ? Quaternion.Euler(0f, 0f, holdAngle)   // ★ 2026-12-08 登場の芝居は向きをそのまま
+                t.rotation = parts.actActive || parts.pinWeapon ? Quaternion.Euler(0f, 0f, holdAngle)   // ★ 2026-12-08 登場の芝居は向きをそのまま
                     : Quaternion.Euler(0f, 0f, Mathf.MoveTowardsAngle(t.eulerAngles.z, holdAngle, 360f * Time.deltaTime));
                 continue;
             }
@@ -507,6 +511,7 @@ public class EnemyVisualController : MonoBehaviour
             if (t == null) { RangedPose.ReleaseCue(circle); yield break; }
             held.draw = 0f;
             release(t.position);
+            RangedPose.FireCue(t);   // ★ 2026-12-15 咲き種の魔導書：つぼみが弾ける
             held.shots++;
             RangedPose.ReleaseCue(circle);
             Sprite[] pagesNow = d.pageFrames;
@@ -690,13 +695,16 @@ public class EnemyVisualController : MonoBehaviour
             renderer = held.renderer,
             bladeOnLeft = held.data.bladeOnLeft,
             style = held.data.motionStyle,   // ★ 2026-12-08 武器ごとの個性
+            stayStuck = stayStuck,
         };
         yield return MeleeMotionRunner.Run(c);
         }
+        bool stuckHere = stayStuck && held.data.motionStyle == WeaponMotionStyle.TreeCleave;
+        stayStuck = false;
 
         // 持っていた位置へ戻る
         Vector3 from = t.position;
-        for (float k = 0f; k < 1f; k += Time.deltaTime / 0.15f)
+        for (float k = 0f; k < 1f && !stuckHere; k += Time.deltaTime / 0.15f)   // 食い込んだまま止める時は戻らない
         {
             if (t == null) yield break;
             t.position = Vector3.Lerp(from, transform.TransformPoint(held.baseLocalPosition), 1f - (1f - k) * (1f - k));

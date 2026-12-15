@@ -396,6 +396,7 @@ public partial class BossMovement
     }
 
     // ━━━ 守り人：ためて踏み込み、薙ぎ払う ━━━
+    bool pulledOut;
     IEnumerator Slam()
     {
         busy = true;
@@ -404,14 +405,47 @@ public partial class BossMovement
         Sound.Play(Sound.EnemyWindup, 0.75f, null, 0.1f);
         SkillFx.Burst(transform.position + Vector3.up * 0.3f, 1.8f, 0.5f, glow, slamWindup, SkillFx.Glow);
         if (visual != null) visual.Flash(slamWindup * 0.5f);
+        // ★ 2026-12-15 体の動き：大剣を肩の上の後ろへ担ぎ、足元に葉の魔法陣と根が絡んで踏ん張る（docs/BOSS_ACTS_PLAN.md）
+        EnemyPartsVisual parts = GetComponent<EnemyPartsVisual>();
+        SpriteRenderer sword = visual != null ? visual.GetHeldWeaponRenderer(0) : null;
+        bool posed = parts != null && parts.enabled && sword != null;
+        MagicCircleFx rootCircle = null;
+        if (posed)
+        {
+            Bounds b0 = parts.BodyBounds;
+            rootCircle = MagicCircleFx.Spawn(new Vector3(b0.center.x, b0.min.y + 0.04f, 0f), 1.5f, new Color(0.6f, 0.95f, 0.5f, 0.85f), MagicCircleTextures.Style.Leaf, slamWindup + 0.3f, transform, "Shadow", 3, 0.3f, 0f, slamWindup * 0.6f);
+            SkillParticles.Gather(new Vector3(b0.center.x, b0.min.y + 0.1f, 0f), new Color(0.55f, 0.42f, 0.28f, 0.9f), 0.7f, slamWindup * 0.8f, transform);   // 根が足に絡む（土の粒が足元へ）
+        }
+        void EndPose()
+        {
+            if (parts == null) return;
+            parts.pinWeapon = false;
+            parts.moveActive = false; parts.moveOffset = Vector3.zero; parts.moveScale = Vector3.one; parts.moveTilt = 0f;
+        }
         float t = 0f;
         while (t < slamWindup)
         {
-            if (Dead) { busy = false; yield break; }
-            if (StunnedNow) { slamTimer = next * 0.5f; busy = false; yield break; }   // ための間にすくんだら取りやめ
+            if (Dead) { EndPose(); busy = false; yield break; }
+            if (StunnedNow) { EndPose(); if (rootCircle != null) rootCircle.Close(); slamTimer = next * 0.5f; busy = false; yield break; }   // ための間にすくんだら取りやめ
+            if (posed)
+            {
+                Bounds b = parts.BodyBounds;
+                float face = PlayerTransform != null && PlayerTransform.position.x < transform.position.x ? -1f : 1f;
+                float k = Mathf.SmoothStep(0f, 1f, t / Mathf.Min(0.35f, slamWindup * 0.5f));
+                Vector3 shoulder = new Vector3(b.center.x - face * 0.14f, b.center.y + b.extents.y * 0.6f, 0f);
+                Vector3 from = sword.transform.position;
+                parts.pinWeapon = true;
+                parts.pinWeaponPos = Vector3.Lerp(from, shoulder, k) + (t > slamWindup * 0.6f ? new Vector3(Mathf.Sin(t * 70f) * 0.008f, 0f, 0f) : Vector3.zero);
+                parts.pinWeaponAngle = EnemyPartsVisual.WeaponAngleFor(sword, 90f + face * 50f);
+                parts.moveActive = true;   // 腰を落として踏ん張る
+                parts.moveOffset = new Vector3(0f, -0.04f * k, 0f);
+                parts.moveScale = new Vector3(1f + 0.05f * k, 1f - 0.07f * k, 1f);
+                parts.moveTilt = face * 4f * k;
+            }
             t += Time.deltaTime;
             yield return null;
         }
+        EndPose();
 
         Transform standIn = EnemyTargets.For(transform.position, null);
         Transform victim = standIn != null ? standIn : PlayerTransform;
@@ -422,7 +456,7 @@ public partial class BossMovement
         t = 0f;
         while (t < 1.0f && victim != null)
         {
-            if (Dead) { busy = false; yield break; }
+            if (Dead) { EndPose(); busy = false; yield break; }
             if (StunnedNow) break;
             Vector3 to = victim.position - transform.position; to.z = 0f;
             dist = to.magnitude;
@@ -433,21 +467,64 @@ public partial class BossMovement
             t += Time.deltaTime;
             yield return null;
         }
+        bool swung = false;
         if (!StunnedNow && victim != null && melee != null && dist <= reach + 0.4f)
         {
+            swung = true;
+            if (visual != null && posed) visual.stayStuck = true;   // 薙いだ剣は地面に食い込んだまま（下で引き抜く）
             melee.StrikeNow(slamDamageRate);
             CameraShake.Shake(0.1f, 0.2f);
             SkillFx.Burst(transform.position, 0.5f, 2.4f, SkillFx.A(glow, 0.45f), 0.3f, SkillFx.Ring);
         }
 
         // 振り抜いた後は、その場でふらつく
+        // ★ 2026-12-15 薙いだ剣が地面に食い込み、のけぞって引き抜こうとする → 最後に土を跳ね上げて引き抜く（ここが叩く隙）
+        if (swung && posed)
+        {
+            for (float w = 0f; w < 1.6f && visual != null && visual.HeldBusy; w += Time.deltaTime)   // 薙ぎ払いの動きが終わるまで
+            {
+                if (Dead) { EndPose(); busy = false; yield break; }
+                yield return null;
+            }
+        }
+        if (visual != null) visual.stayStuck = false;
+        Vector3 stuckPos = sword != null ? sword.transform.position : transform.position;
+        float stuckAng = sword != null ? sword.transform.eulerAngles.z : 0f;
         t = 0f;
         while (t < slamStagger)
         {
-            if (Dead) { busy = false; yield break; }
+            if (Dead) { EndPose(); busy = false; yield break; }
+            if (swung && posed)
+            {
+                float face = stuckPos.x < transform.position.x ? -1f : 1f;
+                float pull = slamStagger - t;   // 残り
+                parts.pinWeapon = true;
+                parts.moveActive = true;
+                if (pull > 0.25f)   // 引き抜こうと、のけぞって揺する
+                {
+                    float tug = Mathf.Max(0f, Mathf.Sin(t * 9f));
+                    parts.pinWeaponPos = stuckPos + new Vector3(Mathf.Sin(t * 47f) * 0.01f * tug, 0f, 0f);
+                    parts.pinWeaponAngle = stuckAng + Mathf.Sin(t * 47f) * 3f * tug;
+                    parts.moveOffset = new Vector3(-face * 0.05f * tug, -0.02f, 0f);
+                    parts.moveScale = new Vector3(1.02f, 0.97f, 1f);
+                    parts.moveTilt = face * 8f * tug;
+                }
+                else   // 引き抜く：土が跳ね、いつもの構えへ
+                {
+                    float k = Mathf.SmoothStep(0f, 1f, 1f - pull / 0.25f);
+                    if (!pulledOut) { pulledOut = true; SkillParticles.Burst(stuckPos + Vector3.down * 0.1f, new Color(0.55f, 0.42f, 0.28f, 0.95f), 10, 2.6f, 0.35f, 0.07f, 4f); Sound.Play(Sound.MeleeSwing, 0.35f); }
+                    Vector3 to = stuckPos; float ta = stuckAng;
+                    if (PlayerTransform != null && parts.DefaultWeaponPose(sword, visual.GetHeldWeaponData(0), PlayerTransform.position, out Vector3 dp, out float da)) { to = dp; ta = da; }
+                    parts.pinWeaponPos = Vector3.Lerp(stuckPos + Vector3.up * 0.15f * Mathf.Sin(k * Mathf.PI), to, k) ;
+                    parts.pinWeaponAngle = Mathf.LerpAngle(stuckAng, ta, k);
+                    parts.moveOffset = Vector3.zero; parts.moveScale = Vector3.one; parts.moveTilt = -face * 5f * Mathf.Sin(k * Mathf.PI);
+                }
+            }
             t += Time.deltaTime;
             yield return null;
         }
+        pulledOut = false;
+        EndPose();
         // ★ 2026-11-16 すっと巫女の前へ戻る（巫女が居る間だけ。すくんだらそこで止まる）
         EnemyController maiden = Partner();
         if (maiden != null && PlayerTransform != null) PickGuardPost(maiden, PlayerTransform.position);   // 戻る先も、巫女の前あたり

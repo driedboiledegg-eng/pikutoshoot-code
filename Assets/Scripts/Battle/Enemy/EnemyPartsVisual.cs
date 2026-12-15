@@ -1007,7 +1007,11 @@ public class EnemyPartsVisual : MonoBehaviour
     // ━━━ ★ 2026-12-08 ボスの登場の芝居（BossEntranceAct が毎フレーム決める。止めた時間の中でも動く）━━━
     [System.NonSerialized] public bool actActive;
     [System.NonSerialized] public bool actScaled;
-    [System.NonSerialized] public float actBowPull = -1f;           // ★ 2026-12-15 芝居が弓の弦を引く量（0〜1。-1 なら攻撃の引き）                   // ★ 2026-12-15 ふつうの時間で動く芝居（スキルの構え）
+    [System.NonSerialized] public float actBowPull = -1f;
+    // ★ 2026-12-15 戦闘中の動き（BossMovement）が武器の位置と向きを決める（守り人：肩に担ぐ・地面に食い込んだ剣）。手は持ち手へ付いていく
+    [System.NonSerialized] public bool pinWeapon;
+    [System.NonSerialized] public Vector3 pinWeaponPos;
+    [System.NonSerialized] public float pinWeaponAngle;           // ★ 2026-12-15 芝居が弓の弦を引く量（0〜1。-1 なら攻撃の引き）                   // ★ 2026-12-15 ふつうの時間で動く芝居（スキルの構え）
     [System.NonSerialized] public Vector3 actRootOffset;            // 部品のまとまりのずれ（ローカル）
     [System.NonSerialized] public Vector3 actRootScale = Vector3.one;
     [System.NonSerialized] public float actHeadAngle;
@@ -1047,6 +1051,7 @@ public class EnemyPartsVisual : MonoBehaviour
     public bool TryGetWeaponPose(SpriteRenderer sr, WeaponData data, Vector3 target, out Vector3 position, out float angle)
     {
         if (actActive && actWeapon && sr != null) { position = actWeaponPos; angle = actWeaponAngle; return true; }
+        if (pinWeapon && sr != null) { position = pinWeaponPos; angle = pinWeaponAngle; return true; }
         bool ok = DefaultWeaponPose(sr, data, target, out position, out angle);
         // ★ 2026-12-15 号令：剣を天へ掲げ、放つ瞬間に相手へ振り下ろして指す
         // ★ 2026-12-15 矢雨：弓を空へ向ける。大樹の怒り：杖を地面へ突き立てる

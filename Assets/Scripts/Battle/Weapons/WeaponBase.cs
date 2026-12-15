@@ -587,7 +587,11 @@ public abstract class WeaponBase : MonoBehaviour
             if (poseCircle != null) RangedPose.ReleaseCue(poseCircle);
             poseCircle = RangedPose.BeginCue(weaponData, transform, firingDuration, false);
         }
-        else if (poseCircle != null)
+        else
+        {
+            RangedPose.FireCue(transform);   // ★ 2026-12-15 咲き種の魔導書：つぼみが弾ける
+        }
+        if (newState != WeaponState.Firing && poseCircle != null)
         {
             RangedPose.ReleaseCue(poseCircle);
             poseCircle = null;

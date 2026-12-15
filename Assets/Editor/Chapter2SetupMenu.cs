@@ -174,6 +174,7 @@ public static class Chapter2SetupMenu
             WeaponElement.Magic, MagicTemplate, BookScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Cast; w.weaponType = WeaponType.Defense;
+                w.motionStyle = WeaponMotionStyle.SeedSow;   // ★ 2026-12-15 ページの上で種が芽吹き、指で弾くように放つ
                 // ★ 2026-10-29：強すぎたので連射を遅く（1回の間隔 1.1秒 → 2.9秒）
                 Orbit(w, 1.1f, 2.4f, 85f, 55f, 0.3f); Timing(w, 5.5f, 0.1f, 1.2f, 1.6f); Power(w, 10f, 0.12f, 0f);   // 弱い
                 w.blockMultiplier = 5f;   // 弾へは5倍
@@ -211,6 +212,7 @@ public static class Chapter2SetupMenu
             WeaponElement.Physical, Chapter0SetupMenu.MeleeTemplate, LongScale, w =>
             {
                 Melee(w, MeleeMotion.Sweep, WeaponType.Attack);
+                w.motionStyle = WeaponMotionStyle.TreeCleave;   // ★ 2026-12-15 担いで踏ん張り → 大きく薙ぐ → 地面に食い込み、引き抜く
                 Orbit(w, 1.7f, 0.85f, 55f, 95f, 0.4f); Shape(w, 0.85f, 10f); Timing(w, 2.6f, 0.12f, 1.8f, 2.3f);
                 Power(w, 40f, 0.85f, 0.3f); Hits(w, 1); w.slashRadius = 1.6f; Targets(w, 8);   // 一撃高火力・広い
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.5f, 2f),
