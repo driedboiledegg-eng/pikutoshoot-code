@@ -37,6 +37,8 @@ public class EnemyPartsVisual : MonoBehaviour
         public bool light;
         [Tooltip("（関節のある羽）回る所。部品の足元からのドット。内の羽＝肩、外の羽＝手首。0 なら関節なし")]
         public Vector2 joint;
+        [Tooltip("★ 2026-12-15 部品の大きさ（1 で元のまま。0 も元のまま）。浅瀬の弓長の顔をほんの少し大きく")]
+        public float scale = 1f;
     }
 
     [Tooltip("体の絵（組み上げた姿）。部品を動かしている間は隠す")]
@@ -731,6 +733,7 @@ public class EnemyPartsVisual : MonoBehaviour
             sr.sortingOrder = p.order;
             Live l = new Live { part = p, renderer = sr, rest = (Vector3)(p.offset / PixelsPerUnit) };
             obj.transform.localPosition = l.rest;
+            if (p.scale > 0f && !Mathf.Approximately(p.scale, 1f)) obj.transform.localScale = Vector3.one * p.scale;
             live.Add(l);
             if (p.role == Role.Head && head == null) head = l;
             if (p.role == Role.LegFront || p.role == Role.LegHind) isAnimal = true;
@@ -764,7 +767,7 @@ public class EnemyPartsVisual : MonoBehaviour
     void LateUpdate()
     {
         if (partsRoot == null) return;
-        float dt = actActive ? Time.unscaledDeltaTime : Time.deltaTime;   // ★ 2026-12-08 芝居は止めた時間の中でも動く
+        float dt = actActive && !actScaled ? Time.unscaledDeltaTime : Time.deltaTime;   // ★ 2026-12-08 芝居は止めた時間の中でも動く
         if (dt <= 0f) return;
 
         // 動いた速さ（なめらかに）
@@ -1003,6 +1006,7 @@ public class EnemyPartsVisual : MonoBehaviour
 
     // ━━━ ★ 2026-12-08 ボスの登場の芝居（BossEntranceAct が毎フレーム決める。止めた時間の中でも動く）━━━
     [System.NonSerialized] public bool actActive;
+    [System.NonSerialized] public bool actScaled;                   // ★ 2026-12-15 ふつうの時間で動く芝居（スキルの構え）
     [System.NonSerialized] public Vector3 actRootOffset;            // 部品のまとまりのずれ（ローカル）
     [System.NonSerialized] public Vector3 actRootScale = Vector3.one;
     [System.NonSerialized] public float actHeadAngle;

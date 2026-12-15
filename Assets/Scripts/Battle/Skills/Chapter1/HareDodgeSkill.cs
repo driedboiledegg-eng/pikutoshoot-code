@@ -338,7 +338,7 @@ public class HareDodgeSkill : AutoSkillBase
         }
     }
     // 葉：7×5。濃い緑の縁・明るい緑・葉脈
-    static Sprite LeafSprite
+    internal static Sprite LeafSprite   // ★ 2026-12-15 弓長の登場の葉にも使う
     {
         get
         {

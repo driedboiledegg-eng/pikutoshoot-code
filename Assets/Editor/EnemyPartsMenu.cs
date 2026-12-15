@@ -38,6 +38,7 @@ public static class EnemyPartsMenu
         public float x, y;
         public bool glow;
         public float jx, jy;   // ★ 2026-12-10 関節のある羽の回る所（部品の足元から）
+        public float scale;    // ★ 2026-12-15 部品の大きさ（書かなければ 1）
     }
 
     // 素材（Assets/assets/enemies/<名前>）→ その見た目にする敵。もとからある敵の絵のフォルダと重なる物は <名前>_parts
@@ -306,6 +307,7 @@ public static class EnemyPartsMenu
                 role = ParseRole(lp.role),
                 light = lp.glow,
                 joint = new Vector2(lp.jx, lp.jy),
+                scale = lp.scale > 0f ? lp.scale : 1f,
             });
         }
 

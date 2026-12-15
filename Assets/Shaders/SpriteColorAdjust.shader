@@ -183,11 +183,12 @@ Shader "Custom/SpriteColorAdjust"
                     c.rgb = lerp(c.rgb, tone, _Silhouette);
 
                     // ③ 外側の輪郭：自分が透明で、隣に絵がある画素を輪郭の色で塗る
-                    if (c.a < 0.5 && _OutlineWidth > 0.01 && _OutlineColor.a > 0.001)
+                    // ★ 2026-12-15 透けている時（召喚で現れる途中など）は、輪郭も同じだけ透ける。絵の中を輪郭の色で塗らない
+                    if (c.a / max(i.color.a, 0.001) < 0.5 && _OutlineWidth > 0.01 && _OutlineColor.a > 0.001)
                     {
                         float2 stepUV = _MainTex_TexelSize.xy * _OutlineWidth;
                         half edge = MaxNeighborAlpha(i.texcoord, stepUV);
-                        half a = saturate(edge * 2 - 1) * _OutlineColor.a * saturate(_OutlineGlow) * _Silhouette;
+                        half a = saturate(edge * 2 - 1) * _OutlineColor.a * saturate(_OutlineGlow) * _Silhouette * i.color.a;
                         half3 col = _OutlineColor.rgb * max(_OutlineGlow, 0.0);
                         c.rgb = lerp(c.rgb, col, a);
                         c.a = max(c.a, a);

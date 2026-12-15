@@ -107,6 +107,8 @@ public class MagicCircleFx : MonoBehaviour
 
     // 早めに閉じる（使い手が倒れた時など）
     public void Close() { if (closeAt < 0f) closeAt = t; }
+    [System.NonSerialized] public bool unscaled;   // ★ 2026-12-15 時間を止めた芝居の中でも動く（ボスの登場）
+    float Dt => unscaled ? Time.unscaledDeltaTime : Time.deltaTime;
     // ★ 2026-11-14 出ている時間を延ばす（予告が延ばされた時）／一瞬ぶれて少し縮み、また広がる（妨害された印）
     public void Extend(float seconds) { if (closeAt < 0f) duration += Mathf.Max(0f, seconds); }
     public void Wobble() { wobble = WobbleTime; }
@@ -124,7 +126,7 @@ public class MagicCircleFx : MonoBehaviour
 
     void Update()
     {
-        t += Time.deltaTime;
+        t += Dt;
         if (follow != null) transform.position = follow.position;
         // ★ 2026-10-28：付いていく相手が消えたら（倒れた敵の強化の魔法陣など、とても長い時間の物）閉じる
         else if (hadFollow) Close();
@@ -136,7 +138,7 @@ public class MagicCircleFx : MonoBehaviour
         Vector3 jitter = Vector3.zero;
         if (wobble > 0f)
         {
-            wobble -= Time.deltaTime;
+            wobble -= Dt;
             float w = Mathf.Clamp01(wobble / WobbleTime);
             expand *= 1f - 0.22f * Mathf.Sin(w * Mathf.PI);          // 少し縮んでまた伸びる
             jitter = (Vector3)(Random.insideUnitCircle * 0.05f * w);  // ぶれ
@@ -182,7 +184,7 @@ public class MagicCircleFx : MonoBehaviour
                 }
             }
         }
-        if (flash > 0f) flash = Mathf.Max(0f, flash - Time.deltaTime * 4f);
+        if (flash > 0f) flash = Mathf.Max(0f, flash - Dt * 4f);
         if (glow != null)
         {
             float k = Mathf.Clamp01(t / build);

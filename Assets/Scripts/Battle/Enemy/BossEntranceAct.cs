@@ -11,9 +11,13 @@ using UnityEngine;
 //     SwordDraw（村長）：腰の剣に手をかける → 半分抜いて止まる → 一気に抜き放って掲げる（決め：剣先の光・光の筋）→ 胸の前に立てる
 //     Prayer（聖職者ルチア）：両手を胸の前で組む → 手の間に灯りがともって大きくなる（決め）→ 灯りが村長へ飛んで、村長が光る
 //     BeastCall（獣使い）：近くの獣が横から駆け込んで集まる・片手で招く → 両手で笛を口へ → 吹く（決め：音の輪）→ 獣が一斉に吠える
-//     StarShot（浅瀬の弓長）：背の矢筒から矢を抜く → 真上へ弓を立てて引き絞る（矢じりに光が集まる）→ 射ち上げる（カメラが少し上がる）
+//     ElfSummon（浅瀬の弓長）：足元に葉の魔法陣が描かれ、光の柱と舞う葉の中に、少し浮いた姿で現れる → 降りて着地（波紋・葉が散る）
+//                            → 腕を伸ばすと、手元に小さな魔法陣が描かれ、葉が集まって弓が現れる（決め）→ 構える
+//   ★ 2026-12-15 スキルの構えにも使える（BeginSkill：時間を止めない・カメラを動かさない・ふつうの時間で動く）。
+//     StarShot（浅瀬の弓長の矢雨の構え。もとは登場）：背の矢筒から矢を抜く → 真上へ弓を立てて引き絞る（矢じりに光が集まる）→ 射ち上げる（カメラが少し上がる）
 //                            → 画面の上で星が弾ける（決め）→ 星屑が降って足元に光の輪 → 弓を下ろして構える
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[DefaultExecutionOrder(1000)]   // 体の透け具合を、目の色などを決めた後に上書きする
 public class BossEntranceAct : MonoBehaviour
 {
     public const float StampLead = 0.38f;
@@ -37,14 +41,45 @@ public class BossEntranceAct : MonoBehaviour
     float speed = 1f, prevT;         // ★ 2026-12-08 続けて出る 2 体目からは速め（speed 倍）
     public float Climax => climax / speed;   // 実際の秒
     public float Length => length / speed;
+    bool skill;                      // ★ 2026-12-15 スキルの構え（時間を止めない・カメラを動かさない）
+    float bodyAlpha = 1f, weaponAlpha = 1f; bool alphaCtl;   // ★ 2026-12-15 体・武器の透け具合（召喚で現れる）
+    readonly Dictionary<SpriteRenderer, float> baseAlpha = new Dictionary<SpriteRenderer, float>();
+
+    // ★ 2026-12-15 召喚で現れるボス（ElfSummon）は、出た瞬間から芝居が始まるまで見えなくしておく（カメラが寄る間に立っていないように）
+    bool waiting;
+    public static void HideUntilAct(EnemyController e)
+    {
+        if (e == null || e.profile == null || e.profile.entranceAct != BossEntranceActKind.ElfSummon) return;
+        EnemyPartsVisual p = e.GetComponent<EnemyPartsVisual>();
+        if (p == null || !p.enabled || e.GetComponent<BossEntranceAct>() != null) return;
+        BossEntranceAct a = e.gameObject.AddComponent<BossEntranceAct>();
+        a.waiting = true; a.alphaCtl = true; a.bodyAlpha = 0f; a.weaponAlpha = 0f;
+        EnemyVisualController v = e.GetComponent<EnemyVisualController>();
+        a.weapon = v != null ? v.GetHeldWeaponRenderer(0) : null;
+    }
+
+    // ★ 2026-12-15 スキルの構えとして演じる。climax（決め）が releaseAt 秒後に来るよう速さを合わせる。部品に分けた敵でなければ null
+    public static BossEntranceAct BeginSkill(EnemyController e, BossEntranceActKind kind, float releaseAt)
+    {
+        if (e == null || kind == BossEntranceActKind.None) return null;
+        EnemyPartsVisual p = e.GetComponent<EnemyPartsVisual>();
+        if (p == null || !p.enabled || p.actActive) return null;
+        BossEntranceAct a = e.gameObject.AddComponent<BossEntranceAct>();
+        a.skill = true;
+        a.Setup(p, kind);
+        a.speed = Mathf.Clamp(a.climax / Mathf.Max(0.2f, releaseAt), 0.5f, 3f);
+        return a;
+    }
 
     // 芝居が無い敵は null（今まで通りの演出）
     public static BossEntranceAct Begin(EnemyController e, float speed = 1f)
     {
         if (e == null || e.profile == null || e.profile.entranceAct == BossEntranceActKind.None) return null;
         EnemyPartsVisual p = e.GetComponent<EnemyPartsVisual>();
-        if (p == null || !p.enabled) return null;
-        BossEntranceAct a = e.gameObject.AddComponent<BossEntranceAct>();
+        BossEntranceAct waitingAct = e.GetComponent<BossEntranceAct>();
+        if (p == null || !p.enabled) { if (waitingAct != null && waitingAct.waiting) Destroy(waitingAct); return null; }
+        BossEntranceAct a = waitingAct != null && waitingAct.waiting ? waitingAct : e.gameObject.AddComponent<BossEntranceAct>();
+        a.waiting = false;
         a.speed = Mathf.Max(0.1f, speed);
         a.Setup(p, e.profile.entranceAct);
         return a;
@@ -61,7 +96,8 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.SwordDraw: length = 2.4f; climax = 1.25f; break;
             case BossEntranceActKind.Prayer: length = 2.4f; climax = 1.2f; break;
             case BossEntranceActKind.BeastCall: length = 2.5f; climax = 1.4f; break;
-            case BossEntranceActKind.StarShot: length = 2.7f; climax = 1.35f; break;
+            case BossEntranceActKind.StarShot: length = skill ? 2.35f : 2.7f; climax = 1.35f; break;
+            case BossEntranceActKind.ElfSummon: length = 2.9f; climax = 2.0f; break;
             default: length = 0.01f; climax = 0f; break;
         }
         PlayerController pl = PlayerController.Current;
@@ -76,15 +112,17 @@ public class BossEntranceAct : MonoBehaviour
             weaponOrder = weapon.sortingOrder;
             weapon.sortingOrder = 40;   // 芝居の間は、武器を体・頭より手前に（頭の上でまわす槍が隠れないように）
         }
-        SlowMotion.Request(freeze, 0.05f);   // ボス以外はほぼ止まる
+        if (!skill) SlowMotion.Request(freeze, 0.05f);   // ボス以外はほぼ止まる
         parts.actActive = true;
+        parts.actScaled = skill;
         if (k == BossEntranceActKind.BeastCall) GatherBeasts();
     }
 
     void Update()
     {
+        if (waiting) return;
         if (parts == null) { Destroy(this); return; }
-        float dt = Time.unscaledDeltaTime * speed;
+        float dt = (skill ? Time.deltaTime : Time.unscaledDeltaTime) * speed;
         prevT = t;
         t += dt;
         switch (kind)
@@ -94,6 +132,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.Prayer: Prayer(); break;
             case BossEntranceActKind.BeastCall: BeastCall(); break;
             case BossEntranceActKind.StarShot: StarShot(); break;
+            case BossEntranceActKind.ElfSummon: ElfSummon(); break;
         }
         UpdateFx(dt);
         if (t >= length) Destroy(this);
@@ -445,7 +484,7 @@ public class BossEntranceAct : MonoBehaviour
             Vector3 tip = nock + Vector3.up * ArrowLen;
             if (t >= nextGhost) { nextGhost = t + 0.09f; Burst(tip, SkillFx.Ring, 0.55f, 0.08f, Star, 0.3f, 0.6f); }   // 光が矢じりへ集まる
             if (arrowTip != null) { arrowTip.transform.position = tip; SkillFx.SetDiameter(arrowTip, 0.12f + 0.25f * draw); arrowTip.color = SkillFx.A(Star, 0.4f + 0.6f * draw); }
-            if (Cross(0.98f)) StarGlint.Spawn(tip, 0.6f, Star, 0.3f, true);
+            if (Cross(0.98f)) StarGlint.Spawn(tip, 0.6f, Star, 0.3f, !skill);
         }
         else if (t < climax)   // ③ 射ち上げる：光の筋が真上へ抜ける。弓が反る。カメラが少し上がる
         {
@@ -473,8 +512,8 @@ public class BossEntranceAct : MonoBehaviour
                 Burst(skyAt, SkillFx.Glow, 1.8f, 0.3f, Color.white, 0.22f, 0.95f);
                 Burst(skyAt, SkillFx.Ring, 0.2f, 2.4f, Star, 0.4f, 0.85f);
                 Rays(skyAt, 8, 0.3f, 1.4f, Star, 0.3f);
-                StarGlint.Spawn(skyAt, 1.4f, Star, 0.5f, true);
-                Haptics.Medium();
+                StarGlint.Spawn(skyAt, 1.4f, Star, 0.5f, !skill);
+                if (!skill) Haptics.Medium();
                 Sound.PlayFirst(Sound.SkillCast, Sound.EnemySkill, 0.9f, null, 0.05f);
                 for (int i = 0; i < 22; i++)
                 {
@@ -509,7 +548,173 @@ public class BossEntranceAct : MonoBehaviour
         }
         // カメラ：放つ瞬間から上がり、構え直す時に戻る
         float lift = t < 1.12f ? 0f : t < 2.0f ? Ease(K(1.12f, 1.35f, t)) : 1f - Ease(K(2.0f, length, t));
-        CameraLift = Lift * lift;
+        if (!skill) CameraLift = Lift * lift;
+    }
+
+    // ━━━ 浅瀬の弓長：エルフの魔法で現れる（2026-12-15。開発者「魔法陣がかかれて葉っぱが舞う中、少し浮遊した状態で召喚。着地して腕を伸ばすと、武器が同じように召喚される」）━━━
+    static readonly Color LeafGlow = new Color(0.62f, 1f, 0.68f, 1f);
+    MagicCircleFx summonCircle, handCircle;
+    SpriteRenderer pillar;
+    bool landed, armed;
+    void ElfSummon()
+    {
+        Bounds b = parts.BodyBounds;
+        alphaCtl = true;
+        const float Float = 0.38f;
+        Vector3 feet = new Vector3(transform.position.x, b.min.y + 0.04f, 0f);
+        Vector3 mid = new Vector3(transform.position.x, b.center.y, 0f);
+        // 伸ばす腕の先（プレイヤーの側）と、もう一方の手の休む所
+        Vector3 reach = new Vector3(b.center.x + face * (b.extents.x + 0.32f), b.center.y + b.extents.y * 0.15f, 0f);
+        Vector3 rest = new Vector3(b.center.x - face * b.extents.x * 0.6f, b.center.y - b.extents.y * 0.1f, 0f);
+        float aimAng = startAngle;
+        PlayerController pl = PlayerController.Current;
+        Vector3 target = pl != null ? pl.transform.position : transform.position + Vector3.right * face * 4f;
+        if (weapon != null && parts.DefaultWeaponPose(weapon, weaponData, target, out Vector3 _, out float a0)) aimAng = a0;
+        parts.actWeapon = weapon != null;
+
+        // ① 足元に葉の魔法陣が描かれ、光の柱が立つ。葉が渦を巻いて昇り始める（体はまだ見えない）
+        if (Cross(0.0001f) || (summonCircle == null && t < 0.1f))
+        {
+            summonCircle = MagicCircleFx.Spawn(feet, 2.3f, SkillFx.A(LeafGlow, 0.9f), MagicCircleTextures.Style.Leaf, 2.2f, null, "Shadow", 3, 0.45f, 0f, 0.55f);
+            summonCircle.unscaled = !skill;
+            Sound.PlayFirst(Sound.SkillCast, Sound.EnemySkill, 0.6f, null, 0.05f);
+        }
+        if (t >= 0.35f && t < 1.45f && t >= nextGhost)   // 舞う葉（渦を巻いて昇る）
+        {
+            nextGhost = t + 0.045f;
+            SpriteRenderer lf = Leaf(feet);
+            fx.Add(new Fx { sr = lf, orbit = true, center = feet + Vector3.up * Random.Range(0f, 0.2f), radius = Random.Range(0.45f, 0.85f), angle = Random.Range(0f, 360f),
+                            spin = face * Random.Range(260f, 380f), rise = Random.Range(0.9f, 1.5f), squash = 0.35f, life = Random.Range(0.8f, 1.1f), a0 = 1f, vel = new Vector3(-0.15f, 0f, 0f) });
+        }
+        if (t >= 0.3f && pillar == null && t < 1.4f)
+        {
+            pillar = SkillFx.Make("SummonPillar", SkillFx.Glow, feet + Vector3.up * 0.7f, 1f, SkillFx.A(LeafGlow, 0f), "Effect", 2);
+        }
+        if (pillar != null)   // 光の柱：伸びて → 体が現れると細くなって消える
+        {
+            float grow = Ease(K(0.3f, 0.7f, t)), fade = 1f - Ease(K(1.0f, 1.5f, t));
+            float native = pillar.sprite != null ? pillar.sprite.bounds.size.x : 1f;
+            float h = 1.9f * grow, w = Mathf.Lerp(0.9f, 0.35f, K(0.7f, 1.3f, t));
+            pillar.transform.position = feet + Vector3.up * h * 0.45f;
+            pillar.transform.localScale = new Vector3(w / native, Mathf.Max(0.01f, h) / native, 1f);
+            pillar.color = SkillFx.A(LeafGlow, 0.55f * grow * fade);
+            if (t >= 1.5f) { Destroy(pillar.gameObject); pillar = null; }
+        }
+
+        // ② 少し浮いた姿で現れる（下から透けが消えていくように）→ ③ ふわりと降りて着地
+        float y;
+        if (t < 1.3f) y = Float + Mathf.Sin(t * 5f) * 0.03f;
+        else y = Float * (1f - EaseIn(K(1.3f, 1.55f, t)));
+        bodyAlpha = Ease(K(0.55f, 1.15f, t));
+        float sq = 0f;
+        if (t >= 1.55f) sq = Mathf.Sin(Mathf.Clamp01((t - 1.55f) / 0.22f) * Mathf.PI) * (1f - K(1.55f, 1.77f, t));   // 着地でかがむ
+        parts.actRootOffset = new Vector3(0f, y - sq * 0.05f, 0f);
+        parts.actRootScale = new Vector3(1f + sq * 0.06f, 1f - sq * 0.08f, 1f);
+        if (t < 1.15f && t >= 0.55f && Mathf.Repeat(t, 0.12f) < Mathf.Repeat(prevT, 0.12f))   // 現れる体へ光の粒が集まる
+            Burst(mid + Vector3.up * Float, SkillFx.Ring, 1.1f, 0.15f, LeafGlow, 0.3f, 0.5f);
+        if (!landed && t >= 1.55f)
+        {
+            landed = true;
+            for (int r = 0; r < 3; r++)
+            {
+                SpriteRenderer ring = SkillFx.Make("SummonRipple", SkillFx.Ring, feet, 0.3f, SkillFx.A(LeafGlow, 0.8f), "Effect", 5);
+                ring.transform.localScale = new Vector3(ring.transform.localScale.x, ring.transform.localScale.y * 0.45f, 1f);
+                fx.Add(new Fx { sr = ring, life = 0.5f + r * 0.12f, from = 0.3f, to = 1.6f + r * 0.6f, a0 = 0.8f, age = -r * 0.08f });
+            }
+            for (int i = 0; i < 12; i++)   // 葉が足元から散る
+            {
+                SpriteRenderer lf = Leaf(feet + Vector3.up * 0.1f);
+                float ang = i / 12f * Mathf.PI * 2f;
+                fx.Add(new Fx { sr = lf, leaf = true, spin = Random.Range(-540f, 540f), life = Random.Range(0.6f, 0.9f), from = 1f, to = 1f, a0 = 1f,
+                                vel = new Vector3(Mathf.Cos(ang) * Random.Range(1.4f, 2.2f), Mathf.Abs(Mathf.Sin(ang)) * 1.2f + 0.4f, 0f), fall = 2.5f });
+            }
+            if (summonCircle != null) { summonCircle.Close(); summonCircle = null; }
+            if (!skill) CameraShake.Shake(0.04f, 0.08f);
+            Sound.Play(Sound.MeleeSwing, 0.35f);
+        }
+
+        // ④ 腕を伸ばす → 手元に小さな魔法陣 → 葉が集まって、弓が現れる（決め）
+        float ext = Ease(K(1.6f, 1.85f, t)) * (1f - Ease(K(2.25f, 2.6f, t)));
+        parts.actHands = t >= 1.55f && t < 2.6f;
+        if (parts.actHands)
+        {
+            Vector3 hand = Vector3.Lerp(rest + Vector3.right * face * 0.15f, reach, ext);
+            if (face > 0f) { parts.actRightHand = hand; parts.actLeftHand = rest; }
+            else { parts.actLeftHand = hand; parts.actRightHand = rest; }
+        }
+        Vector3 bowAt = reach + Vector3.right * face * 0.05f;
+        if (t >= 1.7f && handCircle == null && !armed)
+        {
+            handCircle = MagicCircleFx.Spawn(bowAt, 0.75f, SkillFx.A(LeafGlow, 0.95f), MagicCircleTextures.Style.Leaf, 0.75f, null, "Effect", 8, 0.2f, 0f, 0.2f);
+            handCircle.unscaled = !skill;
+        }
+        if (t >= 1.7f && t < climax && t >= nextGhost)   // 葉が手元へ吸い込まれる
+        {
+            nextGhost = t + 0.05f;
+            float ang = Random.Range(0f, Mathf.PI * 2f);
+            Vector3 from = bowAt + new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * 0.7f;
+            SpriteRenderer lf = Leaf(from);
+            fx.Add(new Fx { sr = lf, leaf = true, spin = 600f, life = 0.22f, from = 1f, to = 1f, a0 = 1f, vel = (bowAt - from) / 0.2f, keepVel = true });
+        }
+        weaponAlpha = Ease(K(1.82f, climax, t));
+        if (!armed && t >= climax)
+        {
+            armed = true;
+            Burst(bowAt, SkillFx.Glow, 1.1f, 0.2f, Color.white, 0.22f, 0.9f);
+            Burst(bowAt, SkillFx.Ring, 0.2f, 1.3f, LeafGlow, 0.35f, 0.85f);
+            Rays(bowAt, 6, 0.15f, 0.7f, LeafGlow, 0.25f);
+            StarGlint.Spawn(bowAt, 0.8f, Star, 0.35f, !skill);
+            for (int i = 0; i < 8; i++)
+            {
+                SpriteRenderer lf = Leaf(bowAt);
+                float ang = i / 8f * Mathf.PI * 2f;
+                fx.Add(new Fx { sr = lf, leaf = true, spin = Random.Range(-540f, 540f), life = 0.6f, from = 1f, to = 1f, a0 = 1f, vel = new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * 1.6f, fall = 2f });
+            }
+            if (handCircle != null) { handCircle.Close(); handCircle = null; }
+            if (!skill) Haptics.Medium();
+            Sound.PlayFirst(Sound.SkillCast, Sound.EnemySkill, 0.9f, null, 0.05f);
+        }
+        // 弓：手元で現れる（狙いの向き・少し大きく現れて縮む）→ いつもの構えへ
+        if (weapon != null)
+        {
+            Vector3 dp = bowAt; float da = aimAng;
+            if (parts.DefaultWeaponPose(weapon, weaponData, target, out Vector3 p2, out float a2)) { dp = p2; da = a2; }
+            float back = Ease(K(2.2f, length, t));
+            SetWeapon(Vector3.Lerp(bowAt, dp, back), Mathf.LerpAngle(aimAng, da, back));
+            float pop = t < climax ? 1.25f - 0.25f * Ease(K(1.82f, climax, t)) : 1f + 0.12f * Mathf.Exp(-(t - climax) * 12f);
+            weaponPop = pop;
+        }
+        parts.actHeadAngle = 0f;
+    }
+    static SpriteRenderer Leaf(Vector3 at)
+    {
+        SpriteRenderer lf = SkillFx.Make("SummonLeaf", HareDodgeSkill.LeafSprite, at, 1f, Color.white, "Effect", 45);
+        lf.transform.localScale = Vector3.one;   // 葉はドットのままの大きさ
+        lf.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+        return lf;
+    }
+    float weaponPop = 1f; Vector3 weaponBaseScale; bool weaponScaled;
+
+    // 体・武器の透け具合（芝居が決める時だけ）。目の色などを決めた後に上書きする
+    void LateUpdate()
+    {
+        if (!alphaCtl) return;
+        foreach (SpriteRenderer sr in GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (sr == null) continue;
+            if (!baseAlpha.TryGetValue(sr, out float ba)) { ba = sr.color.a; baseAlpha[sr] = ba; }
+            Color c = sr.color; c.a = ba * (sr == weapon ? weaponAlpha : bodyAlpha); sr.color = c;
+        }
+        if (weapon != null && !weapon.transform.IsChildOf(transform))
+        {
+            if (!baseAlpha.TryGetValue(weapon, out float ba)) { ba = weapon.color.a; baseAlpha[weapon] = ba; }
+            Color c = weapon.color; c.a = ba * weaponAlpha; weapon.color = c;
+        }
+        if (weapon != null)
+        {
+            if (!weaponScaled) { weaponScaled = true; weaponBaseScale = weapon.transform.localScale; }
+            weapon.transform.localScale = weaponBaseScale * weaponPop;
+        }
     }
 
     // 手に持った矢（コードで描く細い棒＋光る矢じり）
@@ -570,7 +775,8 @@ public class BossEntranceAct : MonoBehaviour
     }
 
     // ━━━ 止めた時間の中で動く光・土煙（SkillFx は止まった時間に合わせて止まるので、ここで動かす）━━━
-    class Fx { public SpriteRenderer sr; public float life, age, from, to, a0; public Vector3 vel; public float fall; public bool keepVel; }
+    class Fx { public SpriteRenderer sr; public float life, age, from, to, a0; public Vector3 vel; public float fall; public bool keepVel;
+               public bool orbit; public Vector3 center; public float radius, angle, spin, rise, squash; public bool leaf; }   // ★ 2026-12-15 渦を巻いて舞う葉
     readonly List<Fx> fx = new List<Fx>();
 
     // 武器の残像（まわしている間）
@@ -631,6 +837,18 @@ public class BossEntranceAct : MonoBehaviour
                 SkillFx.SetDiameter(f.sr, Mathf.Lerp(f.from, f.to, 1f - (1f - k) * (1f - k)));
                 f.sr.transform.localScale = new Vector3(f.sr.transform.localScale.x, f.sr.transform.localScale.x * yRatio, 1f);
             }
+            if (f.orbit)   // 中心のまわりを回りながら昇る（奥行きは縦につぶした円）
+            {
+                f.angle += f.spin * dt; f.center.y += f.rise * dt; f.radius += f.vel.x * dt;
+                float rad = f.angle * Mathf.Deg2Rad;
+                f.sr.transform.position = f.center + new Vector3(Mathf.Cos(rad) * f.radius, Mathf.Sin(rad) * f.radius * f.squash, 0f);
+                f.sr.sortingOrder = Mathf.Sin(rad) > 0f ? 3 : 45;   // 奥は体の後ろ、手前は体の前
+                f.sr.transform.Rotate(0f, 0f, f.spin * 1.5f * dt);
+                Color oc = f.sr.color; oc.a = f.a0 * Mathf.Clamp01(f.age / 0.15f) * Mathf.Clamp01((f.life - f.age) / 0.3f); f.sr.color = oc;
+                if (k >= 1f) { Destroy(f.sr.gameObject); fx.RemoveAt(i); }
+                continue;
+            }
+            if (f.leaf) f.sr.transform.Rotate(0f, 0f, f.spin * dt);
             f.sr.transform.position += f.vel * dt;
             if (f.fall > 0f) { f.vel.x *= Mathf.Exp(-3f * dt); f.vel.y -= f.fall * dt; }   // 星屑：ふわっと散って、ゆっくり落ちる
             else if (!f.keepVel) f.vel *= Mathf.Exp(-4f * dt);
@@ -641,18 +859,23 @@ public class BossEntranceAct : MonoBehaviour
 
     void OnDestroy()
     {
-        SlowMotion.Release(freeze);
-        CameraLift = 0f;
+        if (!skill && !waiting) { SlowMotion.Release(freeze); CameraLift = 0f; }
+        if (summonCircle != null) summonCircle.Close();
+        if (handCircle != null) handCircle.Close();
+        foreach (var kv in baseAlpha) if (kv.Key != null) { Color c = kv.Key.color; c.a = kv.Value; kv.Key.color = c; }
         if (arrow != null) Destroy(arrow.gameObject);
         if (arrowTip != null) Destroy(arrowTip.gameObject);
         if (parts != null)
         {
-            parts.actActive = false; parts.actWeapon = false; parts.actHands = false;
+            parts.actActive = false; parts.actScaled = false; parts.actWeapon = false; parts.actHands = false;
             parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one; parts.actHeadAngle = 0f;
         }
         foreach (Fx f in fx) if (f.sr != null) Destroy(f.sr.gameObject);
         if (wind != null) Destroy(wind.gameObject);
+        if (waiting) return;
         if (weapon != null) weapon.sortingOrder = weaponOrder;
+        if (weapon != null && weaponScaled) weapon.transform.localScale = weaponBaseScale;
+        if (pillar != null) Destroy(pillar.gameObject);
         if (lamp != null) Destroy(lamp.gameObject);
         foreach (Beast x in beasts)
             if (x.p != null) { x.p.actActive = false; x.p.actRootOffset = Vector3.zero; x.p.actRootScale = Vector3.one; x.p.actHeadAngle = 0f; }

@@ -257,6 +257,7 @@ public static class StageCinematics
         introduced.Add(key);
         // ★ 2026-12-08 芝居のあるボスは、出た瞬間から止める（波の旗が出ている間に、号令などのスキルや攻撃をしていた）
         if (e.profile.entranceAct != BossEntranceActKind.None) SlowMotion.Request(chainFreeze, 0.05f);
+        BossEntranceAct.HideUntilAct(e);   // ★ 2026-12-15 魔法で現れるボスは、芝居まで見えない
         bossQueued++;
         runner.StartCoroutine(BossWithCamera(root, e));
     }

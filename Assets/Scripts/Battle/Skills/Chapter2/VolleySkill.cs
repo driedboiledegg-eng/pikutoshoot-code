@@ -159,11 +159,18 @@ public class VolleySkill : DragSkillBase
         eye = EyeCircleFx.Spawn(CasterPosition + Vector3.down * 0.1f, IsEnemyCast ? 2.8f : 2.6f, SkillFx.A(AreaColor, 0.9f), duration * 0.8f, CasterTransform);
         if (areaWarn != null) areaWarn.Close();
         areaWarn = SkillFx.WarnRing(center, AreaRadius(currentLevel), SkillFx.A(AreaColor, 0.85f), duration + FirstCycle);
-        chargeFx = StartCoroutine(ShootUp(duration));
+        // ★ 2026-12-15 浅瀬の弓長（部品に分けた姿）：矢筒から矢を抜き、真上へ引き絞って星を射ち上げる芝居（もとの登場の芝居）。空で星が弾けた所で降り始める
+        //   開発者「この登場の動き、スキル発動の動きに使えますか？」
+        starAct = null;
+        if (IsEnemyCast && CasterTransform != null)
+            starAct = BossEntranceAct.BeginSkill(CasterTransform.GetComponent<EnemyController>(), BossEntranceActKind.StarShot, duration);
+        if (starAct == null) chargeFx = StartCoroutine(ShootUp(duration));
         return c;
     }
+    BossEntranceAct starAct;
     protected override void OnChargeCancelled()
     {
+        if (starAct != null) { Destroy(starAct); starAct = null; }
         if (chargeFx != null) StopCoroutine(chargeFx);
         if (eye != null) { SkillBreakFx.Shatter(eye.transform.position, color); eye.Close(0.15f); eye = null; }
         if (areaWarn != null) { areaWarn.Close(); areaWarn = null; }
