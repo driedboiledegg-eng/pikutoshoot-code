@@ -18,7 +18,8 @@ public class RallySkill : SkillBase
 
     public override void CollectHighlights(List<Component> into) { AddPlayerWeapons(into); }
 
-    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;   // ★ 2026-12-14 Rally（縮む六芒星）→ Quiet。ためは剣と太陽の紋章で見せる
+    // ★ 2026-12-14 自分は Quiet（ためは剣と太陽の紋章で見せる）。村長は縮んでくる大きな六芒星も出す（開発者「敵だけは復活させて良いかも。範囲の割に演出が小さい」）
+    protected override SkillCastFx.Motif CastMotif => IsEnemyCast ? SkillCastFx.Motif.Rally : SkillCastFx.Motif.Quiet;
     protected override float PlayerChargeTime => 1.1f;   // ★ 2026-12-14 0.6 → 1.1（紋章が組み上がる間）
     public override bool PlayerUsesDuration => false;
 
@@ -79,6 +80,13 @@ public class RallySkill : SkillBase
             SkillFx.Burst(p, 0.6f, 4f, SkillFx.A(color, 0.9f), 0.45f, null, "Effect", 11);
             SkillParticles.Burst(p, new Color(0.6f, 0.45f, 0.3f, 0.8f), 18, 3f, 0.5f, 0.14f, 0.4f);   // 土ぼこり
             SkillParticles.Burst(p + Vector3.up * 0.3f, Color.Lerp(color, Color.white, 0.4f), 20, 4f, 0.5f, 0.1f);
+            if (IsEnemyCast)
+            {
+                // 村長：剣が突き立った衝撃が、届く範囲いっぱいまで 2 重に走る
+                SkillFx.Burst(p, 0.5f, radius * 2f, SkillFx.A(color, 0.85f), 0.5f, null, "Effect", 11);
+                SkillFx.Burst(p, 0.4f, radius * 1.6f, SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 0.6f), 0.4f, null, "Effect", 11);
+                SkillParticles.Burst(p, color, 30, 6f, 0.6f, 0.14f);
+            }
         };
         if (IsEnemyCast) { enemyMark = SkillFx.WarnRing(CasterPosition, radius, SkillFx.A(color, 0.9f), duration, CasterTransform); return c; }
         spinKey = new object();
