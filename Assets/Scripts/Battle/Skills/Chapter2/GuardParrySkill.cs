@@ -26,7 +26,7 @@ public class GuardParrySkill : SkillBase
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Rally;   // 頭上の魂：剣を掲げて振り下ろす
 
     static readonly float[] Rest = { 8f, 8f, 7f, 7f, 6f };
-    static readonly float[] PushScale = { 8f, 8f, 9f, 9f, 10f };   // 1 回で約 1.1〜1.4 押す（0.14×倍率）
+    static readonly float[] PushScale = { 13f, 13f, 14.5f, 14.5f, 16f };   // 1 回で約 1.8〜2.2 押す（0.14×倍率。2026-12-15 開発者「吹き飛ばしをもう少し強く」で 8〜10 → 13〜16）
     static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
 
     float readyAt;
