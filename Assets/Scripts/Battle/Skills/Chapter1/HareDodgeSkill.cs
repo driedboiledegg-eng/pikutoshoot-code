@@ -9,6 +9,9 @@ using UnityEngine;
 //       よけた：一瞬ゆっくり（0.05 秒）→ 結晶が緑の残像 2 つに分かれて左右へずれ、本体は半透明 → 魂の火が緑にゆらぐ → 耳の光が緑の葉になって散る → 戻る（耳はまた立つ）。文字は出さない
 //   敵（野うさぎ・今のまま）：「よけ」が 1 回たまる（自動）。たまっている時に最大 HP の 4% 以上の攻撃を受けると反応し、最大 HP の「消せる量」（15〜25%）までのダメージを消す。CT はよけを使った時から。
 //     魔法陣なし。よけを持っている間は耳がぴんと立ってときどき光る。よけた後は耳が寝る。横へ跳ぶ
+// ★ 2026-12-15 見直し（1 章のスキルの見直しの最後）：耳の光・散る葉は細い光の絵（Glow）でほとんど見えなかったので、コードで描くドットの耳と葉に。
+//   よけた瞬間、足元に小さい葉の魔法陣がさっと描かれて消える（よけはまれなので、ここだけは少し派手に）。Lv5 のすくみは輪で見せる。
+//   敵（野うさぎ）：よけた時の白い光を、小さい葉の魔法陣と散る葉に
 public class HareDodgeSkill : AutoSkillBase
 {
     public override SkillChannel Channels => IsEnemyCast ? SkillChannel.Cast | SkillChannel.Buff | SkillChannel.Auto | SkillChannel.Status
@@ -90,7 +93,7 @@ public class HareDodgeSkill : AutoSkillBase
                 parts.earPerk = Mathf.MoveTowards(parts.earPerk, want, Time.deltaTime * 4f);
                 if (charged && Random.value < 0.02f)
                     foreach (SpriteRenderer ear in parts.PartsOf(EnemyPartsVisual.Role.Ear))
-                        SkillFx.Burst(ear.bounds.center, 0.2f, 0.5f, SkillFx.A(color, 0.6f), 0.25f, SkillFx.Glow);
+                        SkillFx.Burst(ear.bounds.center, 0.15f, 0.45f, SkillFx.A(color, 0.7f), 0.25f, SkillFx.Ring);
             }
         }
         // プレイヤー（常時）：確率のよけを保つ。耳の薄い光をいつも立てておく
@@ -116,7 +119,7 @@ public class HareDodgeSkill : AutoSkillBase
         StartCoroutine(FullDodge());
         if (currentLevel >= 5)
         {
-            SkillFx.Burst(pos, 0.4f, counterRadius * 2f, SkillFx.A(color, 0.7f), 0.35f);
+            SkillFx.Burst(pos, 0.4f, counterRadius * 2f, SkillFx.A(color, 0.8f), 0.35f, SkillFx.Ring);
             foreach (Component t in SkillEffects.OpponentsIn(caster, pos, counterRadius))
                 SkillEffects.Stun(caster, t, counterStun);
         }
@@ -155,14 +158,14 @@ public class HareDodgeSkill : AutoSkillBase
         earRoutine = StartCoroutine(RaiseEars());
     }
 
-    Vector3 EarPos(int i, float lift) => CasterPosition + new Vector3(i == 0 ? -0.16f : 0.16f, 0.95f + lift, 0f);
+    Vector3 EarPos(int i, float lift) => CasterPosition + new Vector3(i == 0 ? -0.11f : 0.11f, 0.72f + lift, 0f);   // 根元の位置
 
     IEnumerator RaiseEars()
     {
         ClearEars();
         for (int i = 0; i < 2; i++)
         {
-            SpriteRenderer e = SkillFx.Make("EarLight", SkillFx.Glow, CasterPosition, 0.1f, SkillFx.A(color, 0f), "Effect", 13);
+            SpriteRenderer e = SkillFx.Make("EarLight", EarSprite, CasterPosition, 1f, new Color(1f, 1f, 1f, 0f), "Effect", 13);
             ears.Add(e);
         }
         float t = 0f;
@@ -179,9 +182,8 @@ public class HareDodgeSkill : AutoSkillBase
                 float twitch = Mathf.PerlinNoise(t * 1.5f + i * 7f, 0f) > 0.75f ? Mathf.Sin(t * 30f) * 8f : 0f;
                 e.transform.position = EarPos(i, 0.02f * Mathf.Sin(t * 3f + i));
                 e.transform.rotation = Quaternion.Euler(0f, 0f, (i == 0 ? 12f : -12f) + twitch);
-                float native = e.sprite.bounds.size.x;
-                e.transform.localScale = new Vector3(0.12f / native, 0.42f * k / native + 0.001f, 1f);
-                e.color = SkillFx.A(color, (0.6f + 0.25f * Mathf.Sin(t * 5f + i)) * k * (IsEnemyCast ? 1f : 0.5f));   // 常時の印は薄く
+                e.transform.localScale = new Vector3(0.8f, 0.8f * k + 0.001f, 1f);   // 根元から伸びる
+                e.color = new Color(1f, 1f, 1f, (0.45f + 0.08f * Mathf.Sin(t * 5f + i)) * k);   // 常時の印なので透かす
             }
             yield return null;
         }
@@ -217,8 +219,9 @@ public class HareDodgeSkill : AutoSkillBase
             if (caster is EnemySkillCaster ec && ec.Enemy != null)
             {
                 earsDownUntil = Time.time + 2f;
-                SkillFx.Burst(pos + Vector3.up * 0.3f, 0.6f, 1.4f, SkillFx.A(color, 0.6f), 0.3f, SkillFx.Glow);
-                SkillParticles.Burst(pos + Vector3.up * 0.3f, color, 12, 2.5f, 0.5f, 0.1f);
+                MagicCircleFx.Spawn(pos, 1.1f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Leaf, 0.5f, null, buildTime: 0.12f);
+                for (int i = 0; i < 5; i++) Leaf(pos + Vector3.up * 0.3f, i);
+                SkillParticles.Burst(pos + Vector3.up * 0.3f, color, 8, 2f, 0.4f, 0.08f);
                 BattleEvents.RaiseEnemyDodged(ec.Enemy);   // ★ 0章の説明（敵もスキルを使う）
                 EnemyPartsVisual parts = ec.Enemy.GetComponent<EnemyPartsVisual>();
                 if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Hop, 0.4f, pos);
@@ -238,6 +241,8 @@ public class HareDodgeSkill : AutoSkillBase
         float real = 0f;
         while (real < 0.05f) { real += Time.unscaledDeltaTime; yield return null; }
         SlowMotion.Release(key);
+        // 足元に小さい葉の魔法陣がさっと描かれ、消える
+        MagicCircleFx.Spawn(CasterPosition, 1.4f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Leaf, 0.6f, CasterTransform, buildTime: 0.12f);
         if (crystal != null) crystal.SetMood(key, new PlayerSlimeVisual.Mood { flame = color, flameBlend = 0.8f });
         SpriteRenderer body = crystal != null ? crystal.BodyRenderer : null;
         SpriteRenderer orig = p != null ? p.GetComponent<SpriteRenderer>() : null;
@@ -268,15 +273,81 @@ public class HareDodgeSkill : AutoSkillBase
         foreach (SpriteRenderer e in ears)
         {
             if (e == null) continue;
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 p = e.transform.position + (Vector3)(Random.insideUnitCircle * 0.1f);
-                Vector3 d = new Vector3(Random.Range(-1f, 1f), Random.Range(0.2f, 1f), 0f).normalized;
-                SkillFx.Beam(p, p + d * 0.35f, SkillFx.A(color, 0.9f), 0.35f, 0.08f);
-            }
-            SkillParticles.Burst(e.transform.position, color, 6, 1.5f, 0.5f, 0.08f, -0.2f);
+            Vector3 mid = e.bounds.center;
+            for (int i = 0; i < 4; i++) Leaf(mid + (Vector3)(Random.insideUnitCircle * 0.1f), i);
+            SkillParticles.Burst(mid, color, 4, 1.2f, 0.4f, 0.07f, -0.2f);
         }
         ClearEars();
+    }
+
+    // ドットの葉がひらひら飛んで消える
+    void Leaf(Vector3 p, int i)
+    {
+        SpriteRenderer l = SkillFx.Make("HareLeaf", LeafSprite, p, 1f, Color.white, "Effect", 14);
+        l.transform.localScale = Vector3.one;
+        Vector3 v = new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(0.6f, 1.8f), 0f);
+        StartCoroutine(FlyLeaf(l, v, Random.Range(-540f, 540f), 0.55f + 0.1f * (i % 3)));
+    }
+
+    static IEnumerator FlyLeaf(SpriteRenderer l, Vector3 v, float spin, float life)
+    {
+        for (float t = 0f; t < life && l != null; t += Time.deltaTime)
+        {
+            v.y -= 3.5f * Time.deltaTime; v.x *= 1f - 2f * Time.deltaTime;
+            l.transform.position += v * Time.deltaTime;
+            l.transform.Rotate(0f, 0f, spin * Time.deltaTime);
+            l.color = new Color(1f, 1f, 1f, Mathf.Clamp01((life - t) / 0.2f));
+            yield return null;
+        }
+        if (l != null) Destroy(l.gameObject);
+    }
+
+    // ─── ドットの絵（コードで描く）───
+    static Sprite earSprite, leafSprite;
+    // 耳：7×20（下が根元）。緑の縁・薄い緑の中・桃色の内側
+    static Sprite EarSprite
+    {
+        get
+        {
+            if (earSprite != null) return earSprite;
+            const int W = 7, H = 20;
+            Color32[] px = new Color32[W * H];
+            Color32 edge = new Color32(40, 120, 70, 255), body = new Color32(175, 245, 185, 255), inner = new Color32(245, 175, 195, 255);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float v = (y + 0.5f) / H, u = (x + 0.5f) / W * 2f - 1f;
+                    float half = v < 0.8f ? 1f : Mathf.Sqrt(Mathf.Max(0f, 1f - ((v - 0.8f) / 0.2f) * ((v - 0.8f) / 0.2f)));   // 先が丸い
+                    if (Mathf.Abs(u) > half * 0.98f) continue;
+                    bool rim = Mathf.Abs(u) > half - 0.3f || y == 0 || v > 0.93f;
+                    bool pink = !rim && Mathf.Abs(u) < 0.35f && v > 0.15f && v < 0.82f;
+                    px[y * W + x] = rim ? edge : pink ? inner : body;
+                }
+            Texture2D tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(px); tex.Apply();
+            return earSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0f), 32f);
+        }
+    }
+    // 葉：7×5。濃い緑の縁・明るい緑・葉脈
+    static Sprite LeafSprite
+    {
+        get
+        {
+            if (leafSprite != null) return leafSprite;
+            string[] rows = { "..aab..", ".abbcb.", "abccccb", ".bcbcb.", "..bb..." };
+            Color32 a = new Color32(30, 100, 55, 255), b = new Color32(90, 200, 110, 255), c = new Color32(185, 250, 190, 255);
+            const int W = 7, H = 5;
+            Color32[] px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    char ch = rows[H - 1 - y][x];
+                    px[y * W + x] = ch == 'a' ? a : ch == 'b' ? b : ch == 'c' ? c : new Color32(0, 0, 0, 0);
+                }
+            Texture2D tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(px); tex.Apply();
+            return leafSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 32f);
+        }
     }
 
     // 横へ0.8ほど跳ぶ（0.3秒）
