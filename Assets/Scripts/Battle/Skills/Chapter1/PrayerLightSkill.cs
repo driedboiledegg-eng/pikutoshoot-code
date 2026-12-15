@@ -14,6 +14,9 @@ using UnityEngine;
 // ★ 2026-12-14 演出の作り直し（灯がペンになって祈りの魔法陣を描く）：
 //   自分（自動・ため 0.4 → 0.75、×1.3 で約 1 秒）：魂の火が揺らいでいる間に、小さな灯が足元をぐるりと回って金色の祈りの魔法陣を描いていく。
 //     灯が通った 4 か所に順に灯がともる → 描き終わると柱が立ち、魂の火が金色を帯びる（魔法陣がいきなり開くのはやめた）。祈っている間は今まで通り
+//   ★ 2026-12-14 その 2（開発者「いつ終わるかが分かる魔法陣に」「プレイヤーの魔法陣も敵と同じように描く」「回復のタイミングは今のまま」）：
+//     魔法陣は約 2.2 秒かけてゆっくり描く（ためは 0.75 のまま。回復は先に始まり、描くのは発動の後も続く）。灯は描き終わってから回り出す。
+//     残り時間：外の輪が描いた向きを逆にたどって消えていき、灯は 4 分の 1 ずつ、ともった順に消える（最後の灯が消えると終わり）。聖職者の輪も外の輪が減っていく
 //   敵（聖職者）：ため 1.0 → 1.4 秒（×1.7 で約 2.4 秒）。置く相手の足元に、祈りの魔法陣がための間に描かれていく（範囲の円と光の筋は今まで通り）→ そのまま輪になる
 public class PrayerLightSkill : AutoSkillBase
 {
@@ -113,15 +116,22 @@ public class PrayerLightSkill : AutoSkillBase
         if (preCircle != null) { preCircle.Close(); preCircle = null; }
     }
     Vector3 LampPos(Vector3 pos, float deg, float r) => pos + new Vector3(Mathf.Cos(deg * Mathf.Deg2Rad) * r, Mathf.Sin(deg * Mathf.Deg2Rad) * r * 0.42f - 0.15f, 0f);
+    const float PlayerBuild = 2.2f;   // ★ 2026-12-14 敵と同じくらいゆっくり描く
+    readonly float[] litTime = new float[4];
+    readonly int[] litOrder = new int[4];
+    int litCount;
+    bool praying;
     IEnumerator DrawCircle(float charge)
     {
-        float build = Mathf.Max(0.3f, charge * 0.9f);
+        float build = PlayerBuild;
+        praying = false; litCount = 0;
+        for (int i = 0; i < 4; i++) litTime[i] = -1f;
         float life = charge + Dur[I(currentLevel)] + 1f;
         preCircle = MagicCircleFx.Spawn(CasterPosition, lampRadius * 2.4f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Holy, life, CasterTransform, buildTime: build);
         Color lampCol = Color.Lerp(color, Color.white, 0.5f);
         for (int i = 0; i < 4; i++)
         {
-            SpriteRenderer lamp = SkillFx.Make("PrayerLamp", SkillFx.Glow, CasterPosition, 0.01f, SkillFx.A(lampCol, 0f), "Effect", 8);
+            SpriteRenderer lamp = SkillFx.Make("PrayerLamp", SkillFx.DiskRing, CasterPosition, 0.01f, SkillFx.A(lampCol, 0f), "Effect", 8);
             SpriteRenderer halo = SkillFx.Make("PrayerHalo", SkillFx.Glow, CasterPosition, 0.01f, SkillFx.A(color, 0f), "Effect", 7);
             preLamps.Add(lamp); preHalos.Add(halo);
         }
@@ -144,18 +154,18 @@ public class PrayerLightSkill : AutoSkillBase
                 float need = Mathf.Repeat(i * 90f - 90f, 360f) / 360f;   // 灯 i の場所を通る時
                 if (!lit[i] && k >= need)
                 {
-                    lit[i] = true;
+                    lit[i] = true; litTime[i] = Time.time; litOrder[litCount++] = i;
                     SkillFx.Burst(LampPos(pos, i * 90f, lampRadius), 0.1f, 0.6f, SkillFx.A(Color.white, 0.9f), 0.2f, SkillFx.Glow, "Effect", 9);
                     SkillParticles.Burst(LampPos(pos, i * 90f, lampRadius), color, 5, 1f, 0.35f, 0.06f, -0.3f);
                 }
-                if (preLamps[i] == null) continue;
+                if (praying || i >= preLamps.Count || preLamps[i] == null) continue;   // 祈りが始まったら灯は祈りの側が動かす
                 Vector3 lp = LampPos(pos, i * 90f, lampRadius);
                 preLamps[i].transform.position = lp; preHalos[i].transform.position = lp;
                 float on = lit[i] ? 1f : 0f;
-                SkillFx.SetDiameter(preLamps[i], Mathf.Max(0.01f, 0.3f * on));
-                SkillFx.SetDiameter(preHalos[i], Mathf.Max(0.01f, 0.66f * on));
+                SkillFx.SetDiameter(preLamps[i], Mathf.Max(0.01f, 0.45f * on));
+                SkillFx.SetDiameter(preHalos[i], Mathf.Max(0.01f, 1.0f * on));
                 preLamps[i].color = SkillFx.A(lampCol, on);
-                preHalos[i].color = SkillFx.A(color, 0.35f * on);
+                preHalos[i].color = SkillFx.A(color, 0.55f * on);
             }
             yield return null;
         }
@@ -207,9 +217,7 @@ public class PrayerLightSkill : AutoSkillBase
     protected override void OnActivate()
     {
         if (slowKey != null && PlayerSlimeVisual.Current != null) { PlayerSlimeVisual.Current.ClearMood(slowKey); slowKey = null; }
-        if (penRun != null) { StopCoroutine(penRun); penRun = null; }
-        if (pen != null) { Destroy(pen.gameObject); pen = null; }
-        SkillLevelData lv = LevelData;
+        SkillLevelData lv = LevelData;   // ★ 2026-12-14 灯のペンは発動の後も描き続ける
         if (IsEnemyCast) { EnemyCast(lv); return; }
         PlayerController self = caster is PlayerSkillCaster pc ? pc.Player : null;
         if (self == null) return;
@@ -239,14 +247,14 @@ public class PrayerLightSkill : AutoSkillBase
         MagicCircleFx circle = stack != 0 ? null : preCircle != null ? preCircle : MagicCircleFx.Spawn(CasterPosition, lampRadius * 2.4f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Holy, d + 0.5f, CasterTransform, buildTime: 0.3f);
         preCircle = null;
         // 縁の 4 か所に灯（0.15 秒おき）。2 つ目は小さく、少し内側
-        float lampSize = stack == 0 ? 0.3f : 0.2f;
+        float lampSize = stack == 0 ? 0.45f : 0.2f;   // ★ 2026-12-14 0.3 → 0.45（残り時間の目印なので、魔法陣に埋もれないように）
         float r = lampRadius * (stack == 0 ? 1f : 0.8f);
         List<SpriteRenderer> lamps = new List<SpriteRenderer>();
         List<SpriteRenderer> halos = new List<SpriteRenderer>();
-        if (preLit) { lamps.AddRange(preLamps); halos.AddRange(preHalos); preLamps.Clear(); preHalos.Clear(); }
+        if (preLit) { praying = true; lamps.AddRange(preLamps); halos.AddRange(preHalos); }
         else for (int i = 0; i < 4; i++)
         {
-            SpriteRenderer lamp = SkillFx.Make("PrayerLamp", SkillFx.Glow, CasterPosition, lampSize, Color.Lerp(color, Color.white, 0.5f), "Effect", 8);
+            SpriteRenderer lamp = SkillFx.Make("PrayerLamp", SkillFx.DiskRing, CasterPosition, lampSize, Color.Lerp(color, Color.white, 0.5f), "Effect", 8);
             SpriteRenderer halo = SkillFx.Make("PrayerHalo", SkillFx.Glow, CasterPosition, lampSize * 2.2f, SkillFx.A(color, 0.35f), "Effect", 7);
             lamps.Add(lamp); halos.Add(halo);
             lamp.color = SkillFx.A(lamp.color, 0f); halo.color = SkillFx.A(halo.color, 0f);
@@ -260,7 +268,7 @@ public class PrayerLightSkill : AutoSkillBase
             veil = SkillFx.Make("PrayerVeil", SkillFx.Glow, CasterPosition + Vector3.up * 0.3f, 1.5f, SkillFx.A(color, 0.22f), "Effect", 2);
             self.OnDamaged += onHit;
         }
-        float t = 0f, tick = 0f, mote = 0f, angle0 = stack * 45f;
+        float t = 0f, tick = 0f, mote = 0f, angle0 = stack * 45f, spinT = 0f;
         while (t < d && CasterAlive)
         {
             t += Time.deltaTime;
@@ -272,15 +280,30 @@ public class PrayerLightSkill : AutoSkillBase
             }
             Vector3 pos = CasterPosition;
             float left = d - t;
+            // ★ 2026-12-14 残り時間：外の輪が減っていく。灯は描き終わってから回り出す
+            if (circle != null && stack == 0) circle.SetRemain(1f - t / d);
+            if (!preLit || penRun == null) spinT += Time.deltaTime;
             for (int i = 0; i < 4; i++)
             {
-                float appear = preLit ? 1f : Mathf.Clamp01((t - i * 0.15f) / 0.2f);
-                float fade = left < 1f ? Mathf.Clamp01((left - i * 0.25f) / 0.25f) : 1f;   // 残り 1 秒：1 つずつ小さくなって消える
-                float a = (t * 40f + i * 90f + angle0) * Mathf.Deg2Rad;
+                float appear, fade;
+                if (preLit)
+                {
+                    appear = litTime[i] >= 0f ? Mathf.Clamp01((Time.time - litTime[i]) / 0.15f) : 0f;
+                    int m = System.Array.IndexOf(litOrder, i, 0, litCount);   // ともった順に、4 分の 1 ずつ消える
+                    float outAt = d * ((m < 0 ? 3 : m) + 1) / 4f;
+                    fade = Mathf.Clamp01((outAt - t) / 0.3f);
+                    if (fade <= 0f && halos[i] != null && halos[i].color.a > 0.01f) SkillParticles.Burst(lamps[i].transform.position, color, 6, 1f, 0.5f, 0.06f, -0.4f);   // 消えた灯から煙のような粒
+                }
+                else
+                {
+                    appear = Mathf.Clamp01((t - i * 0.15f) / 0.2f);
+                    fade = left < 1f ? Mathf.Clamp01((left - i * 0.25f) / 0.25f) : 1f;   // 2 つ目：残り 1 秒で 1 つずつ消える
+                }
+                float a = (spinT * 40f + i * 90f + angle0) * Mathf.Deg2Rad;
                 Vector3 p = pos + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.42f - 0.15f, 0f);
                 float s = lampSize * appear * fade * (0.9f + 0.1f * Mathf.Sin(t * 12f + i));
                 if (lamps[i] != null) { lamps[i].transform.position = p; SkillFx.SetDiameter(lamps[i], Mathf.Max(0.01f, s)); lamps[i].color = SkillFx.A(Color.Lerp(color, Color.white, 0.5f), appear * fade); }
-                if (halos[i] != null) { halos[i].transform.position = p; SkillFx.SetDiameter(halos[i], Mathf.Max(0.01f, s * 2.2f)); halos[i].color = SkillFx.A(color, 0.35f * appear * fade); }
+                if (halos[i] != null) { halos[i].transform.position = p; SkillFx.SetDiameter(halos[i], Mathf.Max(0.01f, s * 2.2f)); halos[i].color = SkillFx.A(color, (stack == 0 ? 0.55f : 0.35f) * appear * fade); }
                 if (appear > 0f && appear < 1f && Random.value < 0.3f) SkillParticles.Burst(p, color, 2, 0.8f, 0.3f, 0.06f);
             }
             // 0.5 秒ごとに灯から金の粒が結晶へ昇る
@@ -309,6 +332,7 @@ public class PrayerLightSkill : AutoSkillBase
         if (veil != null) Destroy(veil.gameObject);
         if (circle != null) circle.Close();
         if (crystal != null) crystal.ClearMood(key);
+        if (preLit) { praying = false; preLamps.Clear(); preHalos.Clear(); if (penRun != null) StopCoroutine(penRun); penRun = null; if (pen != null) { Destroy(pen.gameObject); pen = null; } }
     }
 
     IEnumerator Mote(Vector3 from, float delay)
@@ -341,7 +365,7 @@ public class PrayerLightSkill : AutoSkillBase
         GameObject obj = new GameObject("PrayerLight_Auto");
         obj.transform.position = pos;
         PrayerLightZone zone = obj.AddComponent<PrayerLightZone>();
-        zone.Setup(caster, radius, duration, tickInterval, healPerSecond, damageTaken: enemyDamageTaken, follow: null, color: color, drawn: enemyCircle != null);
+        zone.Setup(caster, radius, duration, tickInterval, healPerSecond, damageTaken: enemyDamageTaken, follow: null, color: color, drawn: enemyCircle);
         enemyCircle = null;   // ためで描いた魔法陣がそのまま輪になる（時間で消える）
     }
 

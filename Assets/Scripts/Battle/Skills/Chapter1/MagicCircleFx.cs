@@ -115,6 +115,9 @@ public class MagicCircleFx : MonoBehaviour
     // ★ 2026-12-14 色を変える（封印が弱まって明滅する時など）
     public void SetColor(Color c) { color = c; }
     public Color CurrentColor => color;
+    // ★ 2026-12-14 残り時間（1→0）：描き終えた外の輪が、描いた向きを逆にたどって消えていく（効果時間のあるスキル。祈りの灯）
+    public void SetRemain(float r) { remain = Mathf.Clamp01(r); }
+    float remain = -1f;
     float flash, wobble, build, sparkAt;
     bool completed;
     const float WobbleTime = 0.3f;
@@ -151,6 +154,13 @@ public class MagicCircleFx : MonoBehaviour
             float prog = k >= 1f ? 1.0001f : Mathf.SmoothStep(0f, 1f, k);   // ゆっくり書き始めて、ゆっくり書き終える
             SetProg(l, t < l.delay ? 0.001f : prog);
             if (i == 0 && k > 0f && k < 1f) PenSparks(l, prog);
+            if (i == 0 && remain >= 0f && l.drawn && mpb != null)
+            {
+                l.sr.GetPropertyBlock(mpb);
+                mpb.SetFloat("_Prog", Mathf.Max(0.001f, remain)); mpb.SetFloat("_Mode", l.mode); mpb.SetFloat("_Start", l.start);
+                mpb.SetFloat("_Dir", l.dir); mpb.SetFloat("_Steps", l.steps); mpb.SetFloat("_Edge", 0.1f);
+                l.sr.SetPropertyBlock(mpb);
+            }
             float spinIn = l.drawn ? 0f : (1f - k) * (shrinkFrom > 1f ? 120f : 0f) * (i % 2 == 0 ? -1f : 1f);
             l.sr.transform.localRotation = Quaternion.Euler(0f, 0f, l.spin * t + spinIn);
             // 現れた瞬間は白く光る（Flash でも）
