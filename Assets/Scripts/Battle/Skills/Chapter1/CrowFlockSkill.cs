@@ -23,6 +23,7 @@ public class CrowFlockSkill : AutoSkillBase
 
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Spread;
+    protected override float PlayerChargeTime => 0.75f;   // ★ 2026-12-14 0.3 → 0.75（×1.3 で約 1 秒。自動は魔法陣を描く時間を長めに）
     protected override float DefaultEnemyWindup => 1.2f;   // ★ 2026-12-14 0.8 → 1.2（3 回鳴く）   // 2026-11-14 0.6 → 0.8（集まる鴉を含めて予告 約 1.4 秒）
     protected override MagicCircleTextures.Style? CastCircle => IsEnemyCast ? MagicCircleTextures.Style.Rune : (MagicCircleTextures.Style?)null;
     protected override Color SkillColor => new Color(0.55f, 0.35f, 0.8f, 0.9f);

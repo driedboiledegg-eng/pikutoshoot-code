@@ -42,12 +42,24 @@ public static class SkillCastFx
     // ため無しで放つ時（敵の、すぐ使うスキル）
     public static void ReleaseOnly(Look look, Vector3 pos) => ReleaseFx(look, pos, null);
 
+    // ★ 2026-12-14 プレイヤーの 1 秒未満のためは、魔法陣だけ（広がる輪・集まる輪・光・粒は出さない）。開発者「1 秒未満で発動するスキルは魔法陣の演出のみ」
+    public const float LiteUnder = 1f;
+
     // ━━━ 放つ瞬間 ━━━
-    static void ReleaseFx(Look look, Vector3 pos, Transform follow)
+    static void ReleaseFx(Look look, Vector3 pos, Transform follow, bool lite = false)
     {
         Color c = Opaque(look.color);
         float big = look.enemy ? 0.8f : look.auto ? 0.85f : 1f;
         Vector3 mid = pos + Vector3.up * 0.3f;
+        if (lite)
+        {
+            // 放った手応えは、結晶の光と小さな揺れと音だけ
+            Sound.Play("skill_release", look.auto ? 0.6f : 0.85f);
+            Shake(look, 0.05f);
+            if (!look.auto) Runner.Run(HitStop(0.06f, 0.25f));
+            if (PlayerSlimeVisual.Current != null) { PlayerSlimeVisual.Current.FlashCrystal(look.auto ? 0.5f : 0.75f); PlayerSlimeVisual.Current.Swell(look.auto ? 0.5f : 0.8f); }
+            return;
+        }
 
         SkillFx.Burst(mid, 0.4f * big, 2.6f * big, SkillFx.A(Color.white, 0.9f), 0.18f, SkillFx.Glow, "Effect", 12);
         SkillFx.Burst(pos, 0.3f, 3.2f * big, SkillFx.A(c, 0.9f), 0.35f, null, "Effect", 11);
@@ -206,7 +218,7 @@ public static class SkillCastFx
         readonly List<float> seeds = new List<float>();
         ParticleSystem rising;
         float tick, shakeTick;
-        bool ended, hadFollow;
+        bool ended, hadFollow, lite;
 
         public void Init(Look look, Transform follow, float duration)
         {
@@ -223,23 +235,27 @@ public static class SkillCastFx
         void InitInner(Look look, Transform follow, float duration)
         {
             this.look = look; this.follow = follow; d = duration; hadFollow = follow != null;
+            lite = !look.enemy && duration < LiteUnder;
             c = Opaque(look.color);
             Vector3 p = transform.position;
 
             // ★ 2026-11-14 ための魔法陣：大きめ（2.4／自動 1.9）。号令と同じく、大きな魔法陣が現れて縮みながら足元に収まる
             if (!look.enemy)
-                circleFx = MagicCircleFx.Spawn(p, look.circleSize > 0f ? look.circleSize : (look.auto ? 1.9f : 2.4f), SkillFx.A(c, 0.85f), look.circle, d + 0.4f, follow,
-                    unfold: Mathf.Min(0.35f, d * 0.7f), shrinkFrom: 2.2f);
-            if (!look.enemy) SkillParticles.Gather(p + Vector3.up * 0.3f, c, look.auto ? 1.1f : 1.5f, d, follow);
+                circleFx = lite
+                    // ★ 2026-12-14 短いためは、魔法陣がためのあいだに描かれていく（ぱっと出て縮むのはやめた）
+                    ? MagicCircleFx.Spawn(p, look.circleSize > 0f ? look.circleSize : (look.auto ? 1.9f : 2.4f), SkillFx.A(c, 0.85f), look.circle, d + 0.4f, follow, buildTime: d * 0.9f)
+                    : MagicCircleFx.Spawn(p, look.circleSize > 0f ? look.circleSize : (look.auto ? 1.9f : 2.4f), SkillFx.A(c, 0.85f), look.circle, d + 0.4f, follow,
+                        unfold: Mathf.Min(0.35f, d * 0.7f), shrinkFrom: 2.2f);
+            if (!look.enemy && !lite) SkillParticles.Gather(p + Vector3.up * 0.3f, c, look.auto ? 1.1f : 1.5f, d, follow);
 
             // 頭の上にスキルのアイコン（後ろに光）
-            if (!look.enemy && look.icon != null)
+            if (!look.enemy && !lite && look.icon != null)   // ★ 2026-12-14 短いためはアイコンと後ろの光も出さない（広がる光の円に見えた）
             {
                 halo = SkillFx.Make("IconHalo", SkillFx.Glow, p, 0.01f, SkillFx.A(c, 0f), "Effect", 13, transform);
                 icon = SkillFx.Make("Icon", look.icon, p, 0.01f, SkillFx.A(Color.white, 0f), "Effect", 14, transform);
             }
 
-            switch (look.motif)
+            if (!lite) switch (look.motif)   // ★ 2026-12-14 短いためは魔法陣だけ
             {
                 case Motif.Arcane:
                 case Motif.Roar:
@@ -336,7 +352,7 @@ public static class SkillCastFx
                 halo.color = SkillFx.A(c, 0.35f + 0.45f * k);
             }
 
-            switch (look.motif)
+            if (!lite) switch (look.motif)   // ★ 2026-12-14 短いためは魔法陣だけ
             {
                 case Motif.Arcane:
                 case Motif.Roar:
@@ -544,7 +560,7 @@ public static class SkillCastFx
             }
             if (circleFx != null) circleFx.Close();
             if (rising != null) { var em = rising.emission; em.rateOverTime = 0f; rising.transform.SetParent(null, true); Destroy(rising.gameObject, 1.2f); }
-            ReleaseFx(look, p, follow);
+            ReleaseFx(look, p, follow, lite);
             Destroy(gameObject);
         }
 

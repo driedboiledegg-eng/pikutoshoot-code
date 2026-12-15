@@ -23,7 +23,7 @@ public class FoxTrickSkill : AutoSkillBase
     public override void CollectHighlights(List<Component> into) { }   // おとりを置くだけ
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;   // 狐火は自分で描く（柱・光の線なし）
-    protected override float PlayerChargeTime => 0.6f;
+    protected override float PlayerChargeTime => 0.75f;   // ★ 2026-12-14 0.6 → 0.75（×1.3 で約 1 秒。自動は魔法陣を描く時間を長めに）
     public override bool PlayerUsesDuration => false;   // 表の値をそのまま使う（倍率は使わない）
 
     // ★ 敵が使う時の「ため」とモーション
