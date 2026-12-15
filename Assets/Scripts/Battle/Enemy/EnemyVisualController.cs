@@ -385,7 +385,8 @@ public class EnemyVisualController : MonoBehaviour
         for (int i = 0; i < heldWeapons.Count; i++)
         {
             HeldWeapon w = heldWeapons[i];
-            if (w.renderer == null || w.busy) continue;
+            if (w.renderer == null) continue;
+            if (w.busy && !(parts != null && parts.actActive && parts.actWeapon)) continue;   // ★ 2026-12-15 芝居が武器を持つ間は、攻撃の動きより芝居を優先
             Transform t = w.renderer.transform;
 
             // ★ 部品に分けた敵は、武器の種類に合わせて体の前に構える（両手は EnemyPartsVisual が持ち手へ動かす）
@@ -486,7 +487,7 @@ public class EnemyVisualController : MonoBehaviour
             }
 
             MagicCircleFx circle = RangedPose.BeginCue(d, t, windup, true);   // 手引書：魔法陣
-            bool peak = false;
+            bool peak = false, star = false;
             float drawDepth = d.motionStyle == WeaponMotionStyle.NoviceBow ? 0.55f : 1f;
             for (float e = 0f; e < windup; e += Time.deltaTime)
             {
@@ -494,6 +495,7 @@ public class EnemyVisualController : MonoBehaviour
                 Vector2 a = Aim();
                 RangedPoseValue pose = RangedPose.Windup(d, a, alt, e, windup, Time.time, out float along, out float spin, out float hold);
                 if (!peak && hold >= 0.8f) { peak = true; RangedPose.PeakCue(d, t.position); }
+                if (!star && hold >= RangedPose.StarCueHold) { star = true; RangedPose.StarCue(d, t.position, a, true); }   // ★ 2026-12-15 星穿ちの長弓
                 Apply(pose, along, spin, a);
                 if (d.rangedMotion == RangedMotion.Draw) held.draw = Mathf.Clamp01(e / Mathf.Max(0.01f, windup - RangedPose.StrikeTime)) * drawDepth;
                 yield return null;

@@ -586,6 +586,7 @@ public class RangedWeapon : WeaponBase
             if (weaponData != null && weaponData.wideShotScale > 1f) proj.transform.localScale = new Vector3(proj.transform.localScale.x * weaponData.wideShotScale, proj.transform.localScale.y, 1f);   // ★ 戦魂の軍旗：横に広い弾
             if (weaponData != null && weaponData.windJumps > 1 && holdSource == null) wp.SetWindJumps(weaponData.windJumps);   // ★ 天翔の風槍
             wp.bloom = weaponData != null && weaponData.HasBloom && holdSource == null ? weaponData : null;   // ★ 2026-10-29 咲く種
+            if (holdSource == null) StarTrail.AttachIf(proj, weaponData);   // ★ 2026-12-15 星穿ちの長弓：星屑の尾
             wp.source = holdSource == null ? weaponData : null;   // ★ 2026-11-02 4章の仕組み（分身の幻影の弾には付けない）
             // ★ 2026-10-26：当たった手応え（押し返し・足止め）は、連射の速い武器ほど弱く。溜めて放つ一撃はいつも強く
             float cycle = weaponData != null ? weaponData.firingDuration + weaponData.postFireDuration + weaponData.chargingDuration : 2f;

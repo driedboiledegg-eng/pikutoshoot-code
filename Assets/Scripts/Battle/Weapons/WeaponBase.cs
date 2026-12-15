@@ -538,7 +538,7 @@ public abstract class WeaponBase : MonoBehaviour
     // 遠距離：構え → 予告 → 一撃 → 戻る（RangedPose。敵の武器と共通）。位置・向き・大きさを少しずらす
     // ★ 2026-12-08（2）構えを少し長く、軌道から滑らかに入り、武器ごとの分かりやすい予告を見せる。槍・銛は長い方を狙いへ向ける
     MagicCircleFx poseCircle;
-    bool posePeakDone;
+    bool posePeakDone, poseStarDone;
     void ApplyRangedPose()
     {
         if (!UsesRangedMotion || player == null) return;
@@ -558,6 +558,7 @@ public abstract class WeaponBase : MonoBehaviour
             pose = RangedPose.Windup(weaponData, aim, alt, stateTimer, firingDuration, Time.time, out alongK, out spin, out float hold);
             RangedWind = Mathf.Clamp01(stateTimer / Mathf.Max(0.01f, firingDuration - RangedPose.StrikeTime));
             if (!posePeakDone && hold >= 0.8f) { posePeakDone = true; RangedPose.PeakCue(weaponData, transform.position); }
+            if (!poseStarDone && hold >= RangedPose.StarCueHold) { poseStarDone = true; RangedPose.StarCue(weaponData, transform.position, aim, false); }   // ★ 2026-12-15 星穿ちの長弓
         }
         else
         {
@@ -582,7 +583,7 @@ public abstract class WeaponBase : MonoBehaviour
         if (!UsesRangedMotion || InvertHoldRadius) return;
         if (newState == WeaponState.Firing)
         {
-            posePeakDone = false;
+            posePeakDone = false; poseStarDone = false;
             if (poseCircle != null) RangedPose.ReleaseCue(poseCircle);
             poseCircle = RangedPose.BeginCue(weaponData, transform, firingDuration, false);
         }

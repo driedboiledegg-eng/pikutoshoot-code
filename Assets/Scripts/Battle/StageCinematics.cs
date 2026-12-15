@@ -333,7 +333,7 @@ public static class StageCinematics
         {
             t += Time.unscaledDeltaTime;
             Vector3 boss = e != null ? e.transform.position : home;
-            Vector3 to = new Vector3(boss.x, boss.y - need * 0.4f, home.z);   // 画面の中心は、ボスより 0.2×画面の高さ だけ下
+            Vector3 to = new Vector3(boss.x, boss.y - need * 0.4f + BossEntranceAct.CameraLift, home.z);   // ★ 2026-12-15 芝居がカメラを少し上げる（弓長の射ち上げ）   // 画面の中心は、ボスより 0.2×画面の高さ だけ下
             float k = Ease(Mathf.Clamp01(t / (chained ? 0.3f : 0.45f)));
             cam.transform.position = Vector3.Lerp(start, to, k);
             CameraAutoZoom.CinematicSize = Mathf.Lerp(startSize, need, k);

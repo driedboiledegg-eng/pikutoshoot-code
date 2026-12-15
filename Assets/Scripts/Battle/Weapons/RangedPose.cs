@@ -39,6 +39,7 @@ public static class RangedPose
         {
             case WeaponMotionStyle.Javelin: return 0.34f;    // 一回転する
             case WeaponMotionStyle.PageCast: return 0.3f;    // 魔法陣を描く
+            case WeaponMotionStyle.StarBow: return 0.6f;     // 満月に引き絞り、矢じりに星の光を集める（ボスの武器）
             default: return 0.14f;
         }
     }
@@ -83,6 +84,9 @@ public static class RangedPose
             case WeaponMotionStyle.ScoopThrow:   // 熊手：低く地面をすくう
                 wind = new RangedPoseValue(down * 0.22f - a * 0.08f, -side * 55f, 0f);
                 follow = new RangedPoseValue(up * 0.18f + a * 0.1f, side * 65f, 0f); return;
+            case WeaponMotionStyle.StarBow:    // 星穿ちの長弓：深く満月に引き絞る → 放つと前へ押し出す
+                wind = new RangedPoseValue(-a * 0.3f, 0f, 0.1f);
+                follow = new RangedPoseValue(a * 0.1f, 0f, -0.04f); return;
             case WeaponMotionStyle.PageCast:   // 手引書：浮き上がって開き、撃つたびに左右交互に振る
                 wind = new RangedPoseValue(up * 0.14f, 0f, 0.14f);
                 follow = new RangedPoseValue(p * 0.15f * alt + a * 0.05f, alt * 18f, 0.22f); return;
@@ -127,6 +131,8 @@ public static class RangedPose
                 return new RangedPoseValue(new Vector2(Jit(time, 6.6f), Jit(time, 1.9f)) * 0.022f * amp, side * 5f * Jit(time, 2.8f) * amp, -0.03f * amp);
             case WeaponMotionStyle.ScoopThrow:   // 土をかき寄せるように、小刻みに揺する
                 return new RangedPoseValue(a * 0.03f * Mathf.Sin(time * 26f) * amp, side * 10f * Mathf.Sin(time * 26f) * amp, 0f);
+            case WeaponMotionStyle.StarBow:    // 引き切って、こらえるように小さく震える
+                return new RangedPoseValue(new Vector2(Jit(time, 2.6f), Jit(time, 7.7f)) * 0.008f * amp, 0f, 0.03f * amp);
             case WeaponMotionStyle.PageCast:   // 力が満ちて、ぶるぶる震えながらふくらむ
                 return new RangedPoseValue(new Vector2(Jit(time, 3.3f), Jit(time, 6.2f)) * 0.018f * amp, 5f * Jit(time, 4.9f) * amp, 0.06f * amp * (0.5f + 0.5f * Mathf.Sin(time * 30f)));
         }
@@ -169,6 +175,8 @@ public static class RangedPose
         RangedPoseValue pose = follow * k;
         if (d != null && d.motionStyle == WeaponMotionStyle.NoviceBow)   // 素人の弓：放つと大きくぶれる
             pose.angle += Mathf.Sin(since * 42f) * 16f * k;
+        if (d != null && d.motionStyle == WeaponMotionStyle.StarBow)   // 星穿ちの長弓：弓が大きく反って、揺れながら戻る
+            pose.angle += Mathf.Sin(since * 30f) * 13f * k;
         if (d != null && d.motionStyle == WeaponMotionStyle.HarpoonThrust)   // 銛：綱をたぐるように少し戻る
             pose.offset -= aim * 0.08f * Mathf.Sin(k * Mathf.PI);
         alongK = Along(d) ? k : 0f;
@@ -179,6 +187,8 @@ public static class RangedPose
     // 構え始め：手引書は魔法陣（武器について回る）。ほかは無し
     public static MagicCircleFx BeginCue(WeaponData d, Transform follow, float duration, bool enemy)
     {
+        if (d != null && follow != null && d.motionStyle == WeaponMotionStyle.StarBow)   // 星穿ちの長弓：光の粒が弓へ吸い込まれる
+            SkillParticles.Gather(follow.position, StarColor, 0.7f, duration * 0.7f, follow);
         if (d == null || follow == null || d.motionStyle != WeaponMotionStyle.PageCast) return null;
         // 草の地面でも見えるよう、金（自分）・赤紫（敵）の明るい色で大きく
         Color c = enemy ? new Color(1f, 0.35f, 0.85f, 1f) : new Color(1f, 0.86f, 0.42f, 1f);
@@ -197,6 +207,18 @@ public static class RangedPose
             case WeaponMotionStyle.Javelin:
                 SkillFx.Burst(pos, 0.7f, 0.16f, new Color(0.7f, 1f, 0.95f, 0.95f), 0.16f, SkillFx.Glow, "Effect", 9); break;
         }
+    }
+
+    // ★ 2026-12-15 星穿ちの長弓：引き切った所で、矢じりに星がきらっと光り、狙いの方へ細い光の線が一瞬伸びる（予告）
+    public static readonly Color StarColor = new Color(1f, 0.95f, 0.7f, 1f);
+    public const float StarCueHold = 0.35f;   // 予告の進みがここまで来たら（放つ少し前）
+    public static void StarCue(WeaponData d, Vector3 pos, Vector2 aim, bool enemy)
+    {
+        if (d == null || d.motionStyle != WeaponMotionStyle.StarBow) return;
+        Vector3 tip = pos + (Vector3)(aim * 0.22f);
+        SkillFx.Burst(tip, 0.55f, 0.15f, SkillFx.A(Color.white, 0.95f), 0.22f, SkillFx.Glow, "Effect", 9);
+        StarGlint.Spawn(tip, enemy ? 0.7f : 0.5f, StarColor, 0.35f);
+        AimLineFx.Spawn(tip, aim, enemy ? 7f : 4f, enemy ? new Color(1f, 0.92f, 0.55f, 0.75f) : new Color(1f, 0.95f, 0.75f, 0.4f), 0.4f);
     }
 
     // 放った瞬間：魔法陣を光らせて閉じる

@@ -195,6 +195,7 @@ public static class Chapter2SetupMenu
             WeaponElement.Magic, Chapter0SetupMenu.RangedTemplate, LongScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Draw; w.weaponType = WeaponType.Attack;
+                w.motionStyle = WeaponMotionStyle.StarBow;   // ★ 2026-12-15 満月に引き絞り、星の光・狙いの線 → 弓が反る。星屑の尾
                 Orbit(w, 1.3f, 2.8f, 55f, 35f, 0.5f); Timing(w, 7.4f, 0.15f, 1.6f, 2.2f); Power(w, 34f, 1.1f, 0.3f);   // 長射程・単体の重撃
                 w.projectileSpeed = 15f; w.projectileSpinSpeed = 0f; w.burstCount = 1;
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.6f, 2f),

@@ -867,6 +867,19 @@ public class EnemyPartsVisual : MonoBehaviour
             float rt = Time.time - releaseStart;
             if (rt < 0.45f) ApplyRelease(rt); else releaseStart = -1f;
         }
+        // ★ 2026-12-15 戦闘中の体の動き（跳ぶ・片膝など）を上に足す
+        if (!actActive && moveActive)
+        {
+            partsRoot.localPosition += partsRoot.parent != null ? partsRoot.parent.InverseTransformVector(moveOffset) : moveOffset;
+            partsRoot.localScale = Vector3.Scale(partsRoot.localScale, moveScale);
+            partsRoot.localRotation = Quaternion.Euler(0f, 0f, moveTilt);
+            moveWasActive = true;
+        }
+        else if (moveWasActive)
+        {
+            moveWasActive = false;
+            partsRoot.localRotation = Quaternion.identity;
+        }
         // ★ 2026-11-14 プレイヤーが羽隠れで見えない間：きょろきょろ首を振る（§4-9。文字の「？」はやめた）
         if (poseW <= 0f && head != null && SkillStatus.PlayerHidden && visual != null)
             head.renderer.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 7f) * 12f);
@@ -998,6 +1011,14 @@ public class EnemyPartsVisual : MonoBehaviour
     [System.NonSerialized] public float actWeaponAngle;
     [System.NonSerialized] public bool actHands;                    // 手を芝居が決める
     [System.NonSerialized] public Vector3 actRightHand, actLeftHand;
+
+    // ━━━ ★ 2026-12-15 戦闘中の体の動き（ボスの跳ぶ・着地・片膝・肩で息 など。BossMovement が毎フレーム決める）━━━
+    //   スキルのポーズの上に足す：まとまりのずれ（ワールド）・大きさ（掛ける）・傾き（度）
+    [System.NonSerialized] public bool moveActive;
+    [System.NonSerialized] public Vector3 moveOffset;
+    [System.NonSerialized] public Vector3 moveScale = Vector3.one;
+    [System.NonSerialized] public float moveTilt;
+    bool moveWasActive;
 
     // 武器の絵の先を dirDeg（度。0＝右）へ向ける時の回転（縦長の絵は -90）
     public static float WeaponAngleFor(SpriteRenderer sr, float dirDeg)

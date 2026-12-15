@@ -234,6 +234,8 @@ public partial class BossMovement
     }
 
     // ━━━ 浅瀬の弓長：横へ跳ぶ ━━━
+    // ★ 2026-12-15 体の動き（docs/BOSS_ACTS_PLAN.md）：身を沈める → 体をひねって大きく横へ跳ぶ（空中で矢をつがえて引き始める）
+    //   → 片膝をついて着地し少し滑る（水しぶき・土煙）→ その姿勢で重い矢を放つ → 片膝のまま弓を下ろし、肩で息をする（ここが叩く隙）→ 立ち上がる
     IEnumerator Leap()
     {
         busy = true;
@@ -248,33 +250,80 @@ public partial class BossMovement
         Vector3 b = ClampToView(from - side * leapSide - dir * 0.8f);
         float da = (a - from).sqrMagnitude, db = (b - from).sqrMagnitude;
         Vector3 dest = Mathf.Abs(da - db) < 0.5f ? (Random.value < 0.5f ? a : b) : (da > db ? a : b);
+        float travel = Mathf.Sign((dest - from).x + 0.0001f);
+        EnemyPartsVisual parts = GetComponent<EnemyPartsVisual>();
+        if (parts != null) parts.moveActive = true;
+        void Pose(float y, float sx, float sy, float tilt)
+        {
+            if (parts == null) return;
+            parts.moveOffset = new Vector3(0f, y, 0f);
+            parts.moveScale = new Vector3(sx, sy, 1f);
+            parts.moveTilt = tilt;
+        }
+        void EndPose() { if (parts != null) { parts.moveActive = false; parts.moveOffset = Vector3.zero; parts.moveScale = Vector3.one; parts.moveTilt = 0f; } }
 
+        // 身を沈める（0.1 秒）
         Sound.Play(Sound.EnemyWindup, 0.6f, null, 0.1f);
+        float t = 0f;
+        while (t < 0.1f)
+        {
+            if (Dead) { EndPose(); busy = false; yield break; }
+            t += Time.deltaTime;
+            float k = t / 0.1f;
+            Pose(-0.05f * k, 1f + 0.06f * k, 1f - 0.1f * k, 0f);
+            yield return null;
+        }
+        if (!StunnedNow) FireNow();   // 空中で矢をつがえて引き始め、着地した所で放つ
         SkillFx.Burst(from, 0.4f, 1.6f, water, 0.3f, SkillFx.Ring);
+        SkillParticles.Burst(from, water, 8, 2.2f, 0.4f, 0.06f, 1.5f);
         SpriteRenderer body = visual != null ? visual.MainBody : null;
-        float t = 0f, ghost = 0f;
+        t = 0f; float ghost = 0f;
         while (t < leapSeconds)
         {
-            if (Dead) { busy = false; yield break; }
+            if (Dead) { EndPose(); busy = false; yield break; }
             if (StunnedNow) break;   // すくんだら、その場に落ちる
             t += Time.deltaTime;
             float k = Mathf.Clamp01(t / leapSeconds);
             transform.position = Vector3.Lerp(from, dest, k * k * (3f - 2f * k));
+            float arc = Mathf.Sin(Mathf.PI * k);
+            Pose(0.5f * arc, 1f - 0.04f * arc, 1f + 0.08f * arc, -travel * 22f * arc);   // 体をひねって、跳ぶ方へ傾く
             ghost -= Time.deltaTime;
             if (ghost <= 0f && body != null) { ghost = 0.06f; SkillFx.Afterimage(body, 0.4f, 0.22f, water); }
             yield return null;
         }
-        SkillFx.Burst(transform.position, 0.3f, 1.3f, water, 0.25f, SkillFx.Ring);
-        if (!StunnedNow) FireNow();   // 着地してすぐ 1 本
+        // 片膝をついて着地し、少し滑る（水しぶき・土煙）
+        Vector3 land = transform.position;
+        SkillFx.Burst(land, 0.3f, 1.5f, water, 0.3f, SkillFx.Ring);
+        SkillParticles.Burst(land, water, 12, 2.6f, 0.45f, 0.07f, 2f);
+        SkillParticles.Burst(land + new Vector3(-travel * 0.15f, 0f, 0f), new Color(0.72f, 0.62f, 0.45f, 0.8f), 6, 1.6f, 0.4f, 0.08f, 0.5f);
+        CameraShake.Shake(0.05f, 0.1f);
         if (visual != null) visual.Flash(0.1f);
-
+        Vector3 slide = ClampToView(land + new Vector3(travel * 0.35f, 0f, 0f));
+        t = 0f;
+        const float Aim = 0.45f;   // 片膝のまま狙って放つまで（矢は FireNow の構えで放たれる）
+        while (t < Aim)
+        {
+            if (Dead) { EndPose(); busy = false; yield break; }
+            t += Time.deltaTime;
+            float s2 = Mathf.Clamp01(t / 0.2f);
+            transform.position = Vector3.Lerp(land, slide, 1f - (1f - s2) * (1f - s2));
+            float squash = Mathf.Exp(-t * 14f);
+            Pose(-0.07f, 1.05f + 0.06f * squash, 0.86f - 0.08f * squash, travel * 6f * squash);
+            if (s2 < 1f && Time.frameCount % 3 == 0) SkillParticles.Burst(transform.position, water, 2, 1.2f, 0.3f, 0.05f, 1f);
+            yield return null;
+        }
+        // 隙：片膝のまま弓を下ろし、肩で息をする
         t = 0f;
         while (t < leapRecover)
         {
-            if (Dead) { busy = false; yield break; }
+            if (Dead) { EndPose(); busy = false; yield break; }
             t += Time.deltaTime;
+            float up = Mathf.Clamp01((t - (leapRecover - 0.15f)) / 0.15f);   // 最後の 0.15 秒で立ち上がる
+            float breath = Mathf.Sin(t * 9f) * 0.025f * (1f - up);
+            Pose(Mathf.Lerp(-0.07f, 0f, up), Mathf.Lerp(1.05f, 1f, up), Mathf.Lerp(0.86f, 1f, up) + breath, 0f);
             yield return null;
         }
+        EndPose();
         leapTimer = leapCooldown * (phase2 ? phase2IntervalRate : 1f);
         leapHp = enemy.HPRatio;
         busy = false;

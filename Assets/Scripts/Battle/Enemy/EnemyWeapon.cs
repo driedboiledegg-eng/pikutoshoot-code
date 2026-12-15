@@ -320,6 +320,7 @@ public class EnemyWeapon : MonoBehaviour
     //   以前は弾の Prefab の絵のままだったので、同じ武器でもプレイヤーと敵で弾の絵が違った
     void ApplyBulletLook(GameObject proj)
     {
+        StarTrail.AttachIf(proj, weaponData);   // ★ 2026-12-15 星穿ちの長弓：星屑の尾
         if (proj == null || weaponData == null || weaponData.projectileSprite == null) return;
         SpriteRenderer psr = proj.GetComponentInChildren<SpriteRenderer>();
         if (psr != null) psr.sprite = weaponData.projectileSprite;

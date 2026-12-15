@@ -11,10 +11,13 @@ using UnityEngine;
 //     SwordDraw（村長）：腰の剣に手をかける → 半分抜いて止まる → 一気に抜き放って掲げる（決め：剣先の光・光の筋）→ 胸の前に立てる
 //     Prayer（聖職者ルチア）：両手を胸の前で組む → 手の間に灯りがともって大きくなる（決め）→ 灯りが村長へ飛んで、村長が光る
 //     BeastCall（獣使い）：近くの獣が横から駆け込んで集まる・片手で招く → 両手で笛を口へ → 吹く（決め：音の輪）→ 獣が一斉に吠える
+//     StarShot（浅瀬の弓長）：背の矢筒から矢を抜く → 真上へ弓を立てて引き絞る（矢じりに光が集まる）→ 射ち上げる（カメラが少し上がる）
+//                            → 画面の上で星が弾ける（決め）→ 星屑が降って足元に光の輪 → 弓を下ろして構える
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class BossEntranceAct : MonoBehaviour
 {
-    public const float StampLead = 0.38f;   // 名前の演出が始まってから判子が押されるまで（StageCinematics.BossRoutine と同じ）
+    public const float StampLead = 0.38f;
+    public static float CameraLift;          // ★ 2026-12-15 芝居がカメラを上げる量（ワールド。StageCinematics が足す）   // 名前の演出が始まってから判子が押されるまで（StageCinematics.BossRoutine と同じ）
 
     EnemyPartsVisual parts;
     EnemyVisualController visual;
@@ -58,6 +61,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.SwordDraw: length = 2.4f; climax = 1.25f; break;
             case BossEntranceActKind.Prayer: length = 2.4f; climax = 1.2f; break;
             case BossEntranceActKind.BeastCall: length = 2.5f; climax = 1.4f; break;
+            case BossEntranceActKind.StarShot: length = 2.7f; climax = 1.35f; break;
             default: length = 0.01f; climax = 0f; break;
         }
         PlayerController pl = PlayerController.Current;
@@ -89,6 +93,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.SwordDraw: SwordDraw(); break;
             case BossEntranceActKind.Prayer: Prayer(); break;
             case BossEntranceActKind.BeastCall: BeastCall(); break;
+            case BossEntranceActKind.StarShot: StarShot(); break;
         }
         UpdateFx(dt);
         if (t >= length) Destroy(this);
@@ -394,6 +399,146 @@ public class BossEntranceAct : MonoBehaviour
         }
     }
 
+    // ━━━ 浅瀬の弓長：星を射ち上げる ━━━
+    static readonly Color Star = new Color(1f, 0.95f, 0.7f, 1f);
+    SpriteRenderer arrow, arrowTip;
+    Vector3 skyAt;
+    void StarShot()
+    {
+        Bounds b = parts.BodyBounds;
+        float px = 1f / 16f;
+        const float Lift = 0.9f;
+        Vector3 head = new Vector3(b.center.x, b.max.y, 0f);
+        Vector3 quiver = new Vector3(b.center.x - face * 0.16f, b.center.y + b.extents.y * 0.55f, 0f);   // 背の矢筒（肩の後ろ）
+        // 弓を真上へ向けた構え（矢雨の構えと同じ決め方）
+        Vector3 upPos = head + new Vector3(face * 0.12f, 0.05f, 0f); float upAng = startAngle;
+        if (weapon != null && parts.DefaultWeaponPose(weapon, weaponData, transform.position + Vector3.up * 8f, out Vector3 up2, out float ua)) upAng = ua;
+        upPos = new Vector3(b.center.x + face * 0.04f, b.max.y + 0.12f, 0f);   // 弓は頭の上へ掲げる（矢は真上）
+        float draw = 0f;   // 引き絞り 0〜1
+        parts.actWeapon = weapon != null;
+        parts.actHands = t < 2.0f;
+
+        if (t < 0.45f)   // ① 背の矢筒から矢を抜く（弓は胸の前へ）
+        {
+            float k = Ease(t / 0.45f);
+            SetWeapon(Vector3.Lerp(startPos, upPos + Vector3.down * 0.25f, k), Mathf.LerpAngle(startAngle, upAng, k * 0.6f));
+            Vector3 hand = t < 0.22f ? Vector3.Lerp(startPos, quiver, Ease(t / 0.22f)) : Vector3.Lerp(quiver, upPos + Vector3.down * 0.2f, Ease(K(0.22f, 0.45f, t)));
+            parts.actRightHand = hand;
+            parts.actLeftHand = lastPos;
+            if (t >= 0.22f) ShowArrow(hand + Vector3.up * ArrowLen * 0.4f, 1f);
+            parts.actHeadAngle = -face * 6f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.3f));   // 肩越しに振り返る
+        }
+        else if (t < 1.12f)   // ② 真上へ弓を立て、ゆっくり引き絞る（矢じりに光が集まる）
+        {
+            float k = Ease(K(0.45f, 0.65f, t));
+            draw = Ease(K(0.55f, 1.0f, t));
+            Vector3 bow = Vector3.Lerp(upPos + Vector3.down * 0.25f, upPos, k);
+            if (t > 0.95f) bow += new Vector3(Mathf.Sin(t * 80f) * 0.006f, 0f, 0f);   // こらえて震える
+            SetWeapon(bow, upAng);
+            Vector3 nock = bow + Vector3.down * (0.04f + 0.16f * draw);
+            parts.actLeftHand = bow;
+            parts.actRightHand = nock;
+            ShowArrow(nock + Vector3.up * ArrowLen * 0.5f, 1f);
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(1f * draw) * px, 0f);
+            parts.actRootScale = new Vector3(1f - 0.02f * draw, 1f + 0.04f * draw, 1f);   // 背を伸ばす
+            parts.actHeadAngle = face * 8f * draw;   // 空を見上げる
+            Vector3 tip = nock + Vector3.up * ArrowLen;
+            if (t >= nextGhost) { nextGhost = t + 0.09f; Burst(tip, SkillFx.Ring, 0.55f, 0.08f, Star, 0.3f, 0.6f); }   // 光が矢じりへ集まる
+            if (arrowTip != null) { arrowTip.transform.position = tip; SkillFx.SetDiameter(arrowTip, 0.12f + 0.25f * draw); arrowTip.color = SkillFx.A(Star, 0.4f + 0.6f * draw); }
+            if (Cross(0.98f)) StarGlint.Spawn(tip, 0.6f, Star, 0.3f, true);
+        }
+        else if (t < climax)   // ③ 射ち上げる：光の筋が真上へ抜ける。弓が反る。カメラが少し上がる
+        {
+            if (arrow != null)
+            {
+                Vector3 from = arrow.transform.position;
+                Burst(from + Vector3.up * 0.3f, SkillFx.Glow, 0.6f, 0.2f, Color.white, 0.18f, 0.9f);
+                Streak(from, 3.2f);
+                Destroy(arrow.gameObject); arrow = null;
+                if (arrowTip != null) { Destroy(arrowTip.gameObject); arrowTip = null; }
+                CameraShake.Shake(0.06f, 0.1f);
+                Sound.Play(Sound.Release, 0.9f, null, 0.05f, 0.05f);
+            }
+            float since = t - 1.12f;
+            SetWeapon(upPos + Vector3.down * 0.03f * Mathf.Exp(-since * 10f), upAng + Mathf.Sin(since * 40f) * 12f * Mathf.Exp(-since * 6f));
+            parts.actLeftHand = lastPos; parts.actRightHand = lastPos + Vector3.down * 0.12f;
+            parts.actHeadAngle = face * 8f;
+        }
+        else if (t < 2.0f)   // ④ 決め：空で星が弾ける → 星屑が降る
+        {
+            if (!climaxed)
+            {
+                climaxed = true;
+                skyAt = new Vector3(b.center.x, b.max.y + 1.75f, 0f);
+                Burst(skyAt, SkillFx.Glow, 1.8f, 0.3f, Color.white, 0.22f, 0.95f);
+                Burst(skyAt, SkillFx.Ring, 0.2f, 2.4f, Star, 0.4f, 0.85f);
+                Rays(skyAt, 8, 0.3f, 1.4f, Star, 0.3f);
+                StarGlint.Spawn(skyAt, 1.4f, Star, 0.5f, true);
+                Haptics.Medium();
+                Sound.PlayFirst(Sound.SkillCast, Sound.EnemySkill, 0.9f, null, 0.05f);
+                for (int i = 0; i < 22; i++)
+                {
+                    Vector3 at = skyAt + new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(-0.1f, 0.2f), 0f);
+                    Vector3 v = new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(-1.2f, 0.4f), 0f);
+                    SpriteRenderer dust = SkillFx.Make("StarDust", SkillFx.Glow, at, 0.12f, SkillFx.A(Star, 0.95f), "Effect", 9);
+                    fx.Add(new Fx { sr = dust, life = Random.Range(0.9f, 1.3f), from = Random.Range(0.1f, 0.16f), to = 0.05f, a0 = 0.95f, vel = v, fall = Random.Range(1.6f, 2.4f) });
+                }
+            }
+            float since = t - climax;
+            SetWeapon(upPos, upAng);
+            parts.actLeftHand = lastPos; parts.actRightHand = lastPos + Vector3.down * 0.12f;
+            parts.actHeadAngle = face * 8f * (1f - Ease(since / 0.6f));
+            if (since > 0.25f && t >= nextGhost)   // 足元の浅瀬に、星屑の小さな光の輪
+            {
+                nextGhost = t + 0.08f;
+                Vector3 g = new Vector3(b.center.x + Random.Range(-1.1f, 1.1f), b.min.y + Random.Range(-0.35f, 0.15f), 0f);
+                SpriteRenderer ring = SkillFx.Make("StarRipple", SkillFx.Ring, g, 0.1f, SkillFx.A(Star, 0.8f), "Effect", 5);
+                ring.transform.localScale = new Vector3(ring.transform.localScale.x, ring.transform.localScale.y * 0.45f, 1f);
+                fx.Add(new Fx { sr = ring, life = 0.45f, from = 0.1f, to = 0.55f, a0 = 0.8f });
+            }
+        }
+        else   // ⑤ 弓を下ろして、いつもの構えへ。カメラが戻る
+        {
+            float k = Ease(K(2.0f, length, t));
+            Vector3 dp = upPos; float da = upAng;
+            PlayerController pl = PlayerController.Current;
+            if (weapon != null && parts.DefaultWeaponPose(weapon, weaponData, pl != null ? pl.transform.position : transform.position + Vector3.down, out Vector3 p, out float a)) { dp = p; da = a; }
+            parts.actWeaponPos = Vector3.Lerp(upPos, dp, k);
+            parts.actWeaponAngle = Mathf.LerpAngle(upAng, da, k);
+            parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one; parts.actHeadAngle = 0f;
+        }
+        // カメラ：放つ瞬間から上がり、構え直す時に戻る
+        float lift = t < 1.12f ? 0f : t < 2.0f ? Ease(K(1.12f, 1.35f, t)) : 1f - Ease(K(2.0f, length, t));
+        CameraLift = Lift * lift;
+    }
+
+    // 手に持った矢（コードで描く細い棒＋光る矢じり）
+    const float ArrowLen = 0.42f;
+    void ShowArrow(Vector3 center, float alpha)
+    {
+        if (arrow == null)
+        {
+            arrow = SkillFx.Make("ActArrow", SkillFx.Square, center, 1f, new Color(0.93f, 0.86f, 0.66f, 1f), "Effect", 41);
+            Vector2 n = arrow.sprite.bounds.size;
+            arrow.transform.localScale = new Vector3((1f / 16f) / n.x, ArrowLen / n.y, 1f);   // 1 ドットの細い矢
+            arrowTip = SkillFx.Make("ActArrowTip", SkillFx.Glow, center + Vector3.up * ArrowLen * 0.5f, 0.12f, SkillFx.A(Star, 0.4f), "Effect", 42);
+        }
+        arrow.transform.position = center;
+        arrow.transform.rotation = Quaternion.identity;
+        if (arrowTip != null && t < 0.45f) arrowTip.transform.position = center + Vector3.up * ArrowLen * 0.5f;
+    }
+
+    // 真上へ抜ける光の筋（伸びながら上へ走って薄れる）
+    void Streak(Vector3 from, float length)
+    {
+        SpriteRenderer sr = SkillFx.Make("ActStreak", SkillFx.Glow, from + Vector3.up * length * 0.5f, 1f, SkillFx.A(Star, 0.95f), "Effect", 9);
+        float native = sr.sprite != null ? sr.sprite.bounds.size.x : 1f;
+        sr.transform.localScale = new Vector3(0.14f / native, length / native, 1f);
+        fx.Add(new Fx { sr = sr, life = 0.25f, from = 1f, to = 1f, a0 = 0.95f, vel = Vector3.up * 9f, keepVel = true });
+        SpriteRenderer head = SkillFx.Make("ActStreakHead", SkillFx.Glow, from, 0.35f, SkillFx.A(Color.white, 0.95f), "Effect", 10);
+        fx.Add(new Fx { sr = head, life = 0.25f, from = 0.35f, to = 0.35f, a0 = 0.95f, vel = Vector3.up * 14f, keepVel = true });
+    }
+
     // ━━━ 光（止めた時間の中で動く）━━━
     // 縮む・広がる光（delay が負なら、その分あとから出る）
     void Burst(Vector3 at, Sprite sprite, float from, float to, Color c, float life, float alpha, float delay = 0f)
@@ -425,7 +570,7 @@ public class BossEntranceAct : MonoBehaviour
     }
 
     // ━━━ 止めた時間の中で動く光・土煙（SkillFx は止まった時間に合わせて止まるので、ここで動かす）━━━
-    class Fx { public SpriteRenderer sr; public float life, age, from, to, a0; public Vector3 vel; }
+    class Fx { public SpriteRenderer sr; public float life, age, from, to, a0; public Vector3 vel; public float fall; public bool keepVel; }
     readonly List<Fx> fx = new List<Fx>();
 
     // 武器の残像（まわしている間）
@@ -487,7 +632,8 @@ public class BossEntranceAct : MonoBehaviour
                 f.sr.transform.localScale = new Vector3(f.sr.transform.localScale.x, f.sr.transform.localScale.x * yRatio, 1f);
             }
             f.sr.transform.position += f.vel * dt;
-            f.vel *= Mathf.Exp(-4f * dt);
+            if (f.fall > 0f) { f.vel.x *= Mathf.Exp(-3f * dt); f.vel.y -= f.fall * dt; }   // 星屑：ふわっと散って、ゆっくり落ちる
+            else if (!f.keepVel) f.vel *= Mathf.Exp(-4f * dt);
             Color c = f.sr.color; c.a = f.a0 * (1f - k); f.sr.color = c;
             if (k >= 1f) { Destroy(f.sr.gameObject); fx.RemoveAt(i); }
         }
@@ -496,6 +642,9 @@ public class BossEntranceAct : MonoBehaviour
     void OnDestroy()
     {
         SlowMotion.Release(freeze);
+        CameraLift = 0f;
+        if (arrow != null) Destroy(arrow.gameObject);
+        if (arrowTip != null) Destroy(arrowTip.gameObject);
         if (parts != null)
         {
             parts.actActive = false; parts.actWeapon = false; parts.actHands = false;
