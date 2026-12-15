@@ -9,6 +9,10 @@ using UnityEngine;
 //   プレイヤーの演出：青白い文字の輪（縁に狐火）→ 分身の数だけ狐火が灯って結晶の周りを回る → 葉が 1 枚落ちて白い煙 → 狐火が 1 つずつ扇の先（敵の少ない向き）へ弧を描いて飛び、分身が体から横へすべり出てその場所へ（2026-11-14 急に現れないように）→ 着いた所で煙
 //   ★ 2026-12-08 ほとんど出なかった：寄る範囲 1.6 → 2.6（武器の輪 1.5 の中まで敵が来ることが少ない）、3 秒の間に最大 HP の 12% 以上減った時も出る。
 //     分身は「敵の少ない向き」（＝後ろで役に立たなかった）をやめ、「敵の多い向き」（前）へ出して、寄って来る敵を武器の輪のすぐ外で引き止める
+//   ★ 2026-12-14 演出の作り直し（狐火で葉の魔法陣を描き、「ドロン」をはっきり）：
+//     自分（自動）：足元に葉の魔法陣が描かれていく。縁の狐火 4 つが、描くペン先について回る（描き終わりで一周）→ 分身の数の狐火が灯る
+//       → 葉が 1 枚、魔法陣の真ん中へ落ちる → ドロン（もこもこの白い煙の玉が輪に膨らんで散る・葉が舞い上がる・輪）→ 狐火が分身の場所へ飛び、そこでもドロンして分身が現れる（すべり出さない）
+//     敵（狐）：ため 0.6→1.0 秒（×1.7 で約 1.7 秒）。足元に葉の魔法陣が描かれ、落ち葉が渦を巻く → 宙返り → 写しの場所それぞれでドロン
 //   敵（狐）：魔法陣なし。身を低くして落ち葉が渦を巻く（0.6 秒）→ 宙返りして落ち葉と土煙（0.4 秒）→ 写しが飛び出す。写しはどの武器でも 1 撃で消える。本物が倒れる・すくむと写しも全部消える
 public class FoxTrickSkill : AutoSkillBase
 {
@@ -24,8 +28,8 @@ public class FoxTrickSkill : AutoSkillBase
 
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Crouch;
-    protected override float DefaultEnemyWindup => 0.6f;
-    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;
+    protected override float DefaultEnemyWindup => 1.0f;   // ★ 2026-12-14 0.6 → 1.0（開発者「敵のためはもっと長く」）
+    protected override MagicCircleTextures.Style? CastCircle => null;   // ★ 2026-12-14 葉の魔法陣は自分で描く（狐火がペン）
     protected override Color SkillColor => foxFire;
 
     [Header("=== 化かし ===")]
@@ -129,13 +133,18 @@ public class FoxTrickSkill : AutoSkillBase
     {
         SkillCastFx.Charge c = base.BeginChargeFx(duration);
         ClearFires();
+        // ★ 2026-12-14 足元に葉の魔法陣が描かれていく（ためのほとんどをかけて）
+        if (leafCircle != null) leafCircle.Close();
+        leafCircle = MagicCircleFx.Spawn(CasterPosition, IsEnemyCast ? 1.8f : 2.0f, SkillFx.A(IsEnemyCast ? LeafBrown(0) : foxFire, 0.85f), MagicCircleTextures.Style.Leaf, duration + 1.2f, CasterTransform, buildTime: duration * 0.85f);
         chargeFx = StartCoroutine(IsEnemyCast ? EnemyLeaves(duration) : PlayerFires(duration));
         return c;
     }
+    MagicCircleFx leafCircle;
     protected override void OnChargeCancelled()
     {
         if (chargeFx != null) StopCoroutine(chargeFx);
         ClearFires();
+        if (leafCircle != null) { leafCircle.Close(); leafCircle = null; }
     }
     void ClearFires() { foreach (SpriteRenderer f in fires) if (f != null) Destroy(f.gameObject); fires.Clear(); }
 
@@ -152,8 +161,12 @@ public class FoxTrickSkill : AutoSkillBase
             Vector3 p = CasterPosition;
             for (int i = 0; i < 4 && i < fires.Count; i++)
             {
-                float a = (i * 90f + t * 60f) * Mathf.Deg2Rad;
-                fires[i].transform.position = p + new Vector3(Mathf.Cos(a) * 0.95f, Mathf.Sin(a) * 0.4f - 0.1f, 0f);
+                // ★ 2026-12-14 葉の魔法陣を描くペン先について回る（下から左右へ芽吹く描き方に合わせ、2 つずつ左右へ）
+                float draw = Mathf.Clamp01(t / (duration * 0.85f));
+                float side = i % 2 == 0 ? 1f : -1f;
+                float a = (-90f + side * (draw * 180f) * (i < 2 ? 1f : 0.55f)) * Mathf.Deg2Rad;
+                fires[i].transform.position = p + new Vector3(Mathf.Cos(a) * 0.95f, Mathf.Sin(a) * 0.95f, 0f);
+                if (Random.value < 0.4f && draw < 1f) SkillParticles.Burst(fires[i].transform.position, foxFire, 1, 0.4f, 0.25f, 0.05f);
                 fires[i].color = SkillFx.A(foxFire, 0.7f * Mathf.Clamp01(t / 0.25f) * (0.8f + 0.2f * Mathf.Sin(t * 20f + i)));
                 SkillFx.SetDiameter(fires[i], 0.16f + 0.05f * Mathf.Sin(t * 15f + i * 2f));
             }
@@ -237,7 +250,8 @@ public class FoxTrickSkill : AutoSkillBase
             yield return null;
         }
         Destroy(leaf.gameObject);
-        Smoke(CasterPosition + Vector3.up * 0.4f, 1.4f);
+        Doron(CasterPosition + Vector3.up * 0.3f, 1.5f, foxFire);
+        if (leafCircle != null) { leafCircle.Flash(); leafCircle.Close(); leafCircle = null; }
         // 狐火が 1 つずつ（0.1 秒おき）扇の先へ弧を描いて飛ぶ
         float[] offs = FanOffsets(count);
         List<SpriteRenderer> flying = new List<SpriteRenderer>();
@@ -249,7 +263,7 @@ public class FoxTrickSkill : AutoSkillBase
             Vector3 to = pos + (Vector3)(SkillAimPreview.Rotate(d, offs[i]) * playerSpawnDistance);
             StartCoroutine(FlyFire(flying[i], to, life, endure, stun));
             // 分身は本体からすべり出て、狐火が着く所へ（0.35 秒）
-            SkillDecoy.Spawn(caster, to, life, attractRadius, 0f, endure, stun, stunRadius, foxFire, leafColor, from: CasterPosition);
+            StartCoroutine(PopDecoy(to, 0.3f, life, endure, stun));   // 狐火が着いた所でドロンして現れる
             yield return new WaitForSeconds(0.1f);
         }
         ClearFires();
@@ -269,13 +283,71 @@ public class FoxTrickSkill : AutoSkillBase
             yield return null;
         }
         Destroy(fire.gameObject);
-        Smoke(to + Vector3.up * 0.25f, 1.1f);
     }
 
-    static void Smoke(Vector3 pos, float size)
+    IEnumerator PopDecoy(Vector3 to, float after, float life, int endure, float stun)
     {
-        SkillFx.Burst(pos, 0.3f, size, new Color(1f, 1f, 1f, 0.75f), 0.45f, SkillFx.Glow, "Effect", 12);
-        SkillParticles.Burst(pos, new Color(0.95f, 0.95f, 1f, 0.7f), 14, 1.8f, 0.6f, 0.22f, -0.25f);
+        yield return new WaitForSeconds(after);
+        Doron(to + Vector3.up * 0.25f, 1.2f, foxFire);
+        SkillDecoy.Spawn(caster, to, life, attractRadius, 0f, endure, stun, stunRadius, foxFire, leafColor, from: to);
+    }
+
+    // ★ 2026-12-14 ドロン：もこもこの白い煙の玉が輪に膨らんで散り、葉が 2 枚舞い上がる。白い閃き・輪・小さな揺れ
+    void Doron(Vector3 pos, float size, Color tint)
+    {
+        StartCoroutine(DoronRun(pos, size, tint));
+    }
+    IEnumerator DoronRun(Vector3 pos, float size, Color tint)
+    {
+        SkillFx.Burst(pos, 0.2f, size * 0.9f, SkillFx.A(Color.white, 0.95f), 0.12f, SkillFx.Glow, "Effect", 14);
+        SkillFx.Burst(pos, 0.3f, size * 1.6f, SkillFx.A(tint, 0.8f), 0.35f, null, "Effect", 12);
+        SkillParticles.Burst(pos, new Color(0.95f, 0.95f, 1f, 0.8f), 12, 2f * size, 0.5f, 0.12f, -0.3f);
+        CameraShake.Shake(0.03f, 0.08f);
+        const int N = 8;
+        SpriteRenderer[] puffs = new SpriteRenderer[N];
+        Vector3[] dir = new Vector3[N];
+        float[] sz = new float[N];
+        for (int i = 0; i < N; i++)
+        {
+            float a = (i * 360f / N + Random.Range(-15f, 15f)) * Mathf.Deg2Rad;
+            dir[i] = new Vector3(Mathf.Cos(a), Mathf.Sin(a) * 0.7f, 0f);
+            sz[i] = size * Random.Range(0.6f, 0.8f);
+            puffs[i] = SkillFx.Make("DoronPuff", SkillFx.Glow, pos, sz[i] * 0.3f, new Color(1f, 1f, 1f, 0.95f), "Effect", 13);
+            Destroy(puffs[i].gameObject, 0.7f);
+        }
+        SpriteRenderer core = SkillFx.Make("DoronCore", SkillFx.Glow, pos, size * 0.5f, new Color(1f, 1f, 1f, 1f), "Effect", 14);
+        Destroy(core.gameObject, 0.7f);
+        // 葉が 2 枚、くるくる舞い上がる
+        SpriteRenderer[] leaves = new SpriteRenderer[2];
+        for (int i = 0; i < 2; i++) { leaves[i] = SkillFx.Make("DoronLeaf", SkillFx.Glow, pos, 0.2f, leafColor, "Effect", 15); Destroy(leaves[i].gameObject, 0.7f); }
+        const float T = 0.6f;
+        for (float t = 0f; t < T; t += Time.deltaTime)
+        {
+            float k = t / T;
+            float grow = 1f - (1f - Mathf.Min(1f, k * 2.5f)) * (1f - Mathf.Min(1f, k * 2.5f));   // ぽんと膨らむ
+            for (int i = 0; i < N; i++)
+            {
+                if (puffs[i] == null) continue;
+                puffs[i].transform.position = pos + dir[i] * size * 0.38f * grow + Vector3.up * 0.25f * k;
+                SkillFx.SetDiameter(puffs[i], sz[i] * (0.3f + 0.9f * grow));
+                puffs[i].color = new Color(1f, 1f, 1f, 1f - k * k * k);
+            }
+            if (core != null) { SkillFx.SetDiameter(core, size * (0.5f + 0.5f * grow)); core.color = new Color(1f, 1f, 1f, 0.9f * (1f - k)); }
+            for (int i = 0; i < 2; i++)
+            {
+                if (leaves[i] == null) continue;
+                float side = i == 0 ? -1f : 1f;
+                leaves[i].transform.position = pos + new Vector3(side * 0.35f * k + Mathf.Sin(k * 12f) * 0.06f, 0.9f * k, 0f);
+                leaves[i].transform.localRotation = Quaternion.Euler(0f, 0f, t * 720f * side);
+                float native = leaves[i].sprite.bounds.size.x;
+                leaves[i].transform.localScale = new Vector3(0.22f / native, 0.11f / native, 1f);
+                leaves[i].color = SkillFx.A(leafColor, 1f - k * k);
+            }
+            yield return null;
+        }
+        foreach (SpriteRenderer r in puffs) if (r != null) Destroy(r.gameObject);
+        if (core != null) Destroy(core.gameObject);
+        foreach (SpriteRenderer r in leaves) if (r != null) Destroy(r.gameObject);
     }
 
     // ─── 敵（狐）：宙返りして落ち葉と土煙が広がり、写しが飛び出す ───
@@ -305,6 +377,7 @@ public class FoxTrickSkill : AutoSkillBase
         if (enemy == null) { ClearFires(); yield break; }
         body.rotation = Quaternion.identity;
         ClearFires();
+        if (leafCircle != null) { leafCircle.Flash(); leafCircle.Close(); leafCircle = null; }
         Vector3 pos = body.position;
         SkillParticles.Burst(pos, new Color(0.7f, 0.6f, 0.45f, 0.8f), 18, 3f, 0.5f, 0.2f, -0.2f);
         SkillFx.Burst(pos, 0.4f, 2.4f, new Color(0.85f, 0.7f, 0.4f, 0.5f), 0.4f);
@@ -314,7 +387,8 @@ public class FoxTrickSkill : AutoSkillBase
         {
             float a = (start + 360f / count * i) * Mathf.Deg2Rad;
             Vector3 p = pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a)) * enemySpawnDistance;
-            SkillDecoy.Spawn(caster, p, life, attractRadius, enemy.moveSpeed, 1, 0f, 0f, foxFire, leafColor, from: pos);
+            Doron(p + Vector3.up * 0.25f, 1.1f, LeafBrown(0));   // ★ 2026-12-14 写しの場所でドロン
+            SkillDecoy.Spawn(caster, p, life, attractRadius, enemy.moveSpeed, 1, 0f, 0f, foxFire, leafColor, from: p);
         }
     }
 
