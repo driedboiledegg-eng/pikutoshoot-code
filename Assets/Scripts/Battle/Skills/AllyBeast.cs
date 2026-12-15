@@ -82,7 +82,7 @@ public class AllyBeast : MonoBehaviour
 
     // rise：地面からせり上がる秒数　lord：群れの長（大きな魔狼。現れた時に遠吠えで周りをすくませる）
     public static AllyBeast Spawn(ISkillCaster owner, GameObject animalPrefab, Vector3 pos, float damage, float life, Color glow,
-                                  float rise = 0.45f, bool lord = false)
+                                  float rise = 0.45f, bool lord = false, float assemble = 0f)
     {
         if (animalPrefab == null) return null;
         GameObject root = new GameObject("AllyBeast_" + animalPrefab.name);
@@ -109,9 +109,13 @@ public class AllyBeast : MonoBehaviour
         col.radius = (src != null ? src.radius : 0.3f) * (lord ? 1.5f : 1f);
         Rigidbody2D rb = root.AddComponent<Rigidbody2D>();
         rb.bodyType = RigidbodyType2D.Kinematic;
+        b.assembleTime = assemble;
         b.StartCoroutine(b.Begin(rise));
         return b;
     }
+
+    // ★ 2026-12-14 組み上がって現れる（獣使いの笛・自分が呼んだ時。開発者「急降下の鷹と同じように組み立てるように召喚」）
+    float assembleTime;
 
     IEnumerator Begin(float rise)
     {
@@ -122,6 +126,7 @@ public class AllyBeast : MonoBehaviour
         if (visual == null) yield break;
         bodies.Clear();
         foreach (SpriteRenderer sr in visual.GetComponentsInChildren<SpriteRenderer>()) if (sr.sprite != null) bodies.Add(sr);
+        if (assembleTime > 0f) { yield return Assemble(assembleTime); rise = 0f; }
         // 地面からせり上がる：足の線より上だけ見える窓。緑の光から元の色へ
         float height = 0.9f * (isLord ? 1.5f : 1f);
         GameObject m = new GameObject("RiseMask");
@@ -148,6 +153,7 @@ public class AllyBeast : MonoBehaviour
         BuildOutline();
         if (drainPerSecond > 0f) BuildHpBar();
         headMark = SkillFx.Make("AllyMark", MagicCircleTextures.Get(MagicCircleTextures.Style.Beast, MagicCircleTextures.Layer.Core), transform.position, 0.3f, SkillFx.A(glow, 0.9f), "Effect", 12, transform);
+        if (circleAfter != null) { circleAfter.Flash(); circleAfter.Close(0.5f); circleAfter = null; }
         // 名乗り（0.2 秒）：狼は小さく吠え、猪は地面をかき、鴉は羽を広げる
         Vector3 target = owner != null && owner.IsAlive ? owner.Position + Vector3.up * 3f : transform.position + Vector3.up;
         if (parts != null)
@@ -166,6 +172,129 @@ public class AllyBeast : MonoBehaviour
         else yield return new WaitForSeconds(0.2f);
         ready = true;
         StartCoroutine(Brain());
+    }
+
+    SummonCircleFx circleAfter;
+
+    // 組み上がる（鷹の召喚と同じ流れ。DiveStrikeSkill.PlayerSummon）：
+    //   ① 35%：足元の魔法陣（文字の輪）を光のペンがなぞる。ペン先が印を通るたびに、そこから体の部品が 1 つずつちらつきながら生まれる
+    //   ② 10%：生まれた部品がカタカタ揺れる　③ 45%：部品が磁石に引かれるように、本当の場所へ順に吸い寄せられてくっつく（輪がカチッと回る）
+    //   ④ 10%：組み上がる：ぶるっと震えて光り、本物の体に替わる
+    //   部品は絵の写し（本物の体は隠しておく）。部品の無い動物は、体を 4 つに割った写しにはしないで、体 1 つを同じように運ぶ
+    IEnumerator Assemble(float T)
+    {
+        Vector3 c = transform.position;
+        // 見えている絵だけを部品にする（隠れている組み上げた姿などは除く）
+        List<SpriteRenderer> shown = new List<SpriteRenderer>();
+        foreach (SpriteRenderer sr in bodies) if (sr != null && sr.enabled && sr.color.a > 0.01f && sr.gameObject.activeInHierarchy) shown.Add(sr);
+        int n = shown.Count;
+        if (n == 0) yield break;
+        // 写しを作る（本物は隠す）。描く順に並べて、奥の物から生まれる
+        shown.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
+        SpriteRenderer[] copy = new SpriteRenderer[n];
+        Vector3[] home = new Vector3[n];
+        for (int i = 0; i < n; i++)
+        {
+            SpriteRenderer src = shown[i];
+            GameObject g = new GameObject("BeastPart");
+            g.transform.position = src.transform.position;
+            g.transform.rotation = src.transform.rotation;
+            g.transform.localScale = src.transform.lossyScale;
+            SpriteRenderer r = g.AddComponent<SpriteRenderer>();
+            r.sprite = src.sprite; r.flipX = src.flipX; r.flipY = src.flipY;
+            RenderLayers.Set(r, "Effect"); r.sortingOrder = 40 + i;
+            r.color = new Color(1f, 1f, 1f, 0f);
+            copy[i] = r; home[i] = src.transform.position;
+            src.enabled = false;
+        }
+        float dia = isLord ? 2.2f : 1.6f;
+        float[] marks = new float[n];
+        for (int i = 0; i < n; i++) marks[i] = (i + 0.5f) * 360f / n;
+        float outerT = T * 0.35f, rattle = T * 0.1f, build = T * 0.45f, done = T * 0.1f;
+        SummonCircleFx circle = SummonCircleFx.Spawn(c, dia, SkillFx.A(glow, 0.9f), MagicCircleTextures.Style.Rune, outerT, marks);
+        Vector3[] born = new Vector3[n];
+        Vector2[] jit = new Vector2[n];
+        float[] bornAt = new float[n], rot0 = new float[n], rotJ = new float[n], shake = new float[n];
+        bool[] alive = new bool[n], stuck = new bool[n];
+        for (int j = 0; j < n; j++) rot0[j] = Random.Range(40f, 110f) * (Random.value < 0.5f ? -1f : 1f);
+        float total = outerT + rattle + build;
+        for (float t = 0f; t < total; t += Time.deltaTime)
+        {
+            for (int j = 0; j < n; j++)
+            {
+                SpriteRenderer r = copy[j];
+                if (r == null) continue;
+                if (!alive[j])
+                {
+                    if (circle == null || !circle.PenPassed(j)) continue;
+                    alive[j] = true; bornAt[j] = t; born[j] = circle.MarkPos(j);
+                    circle.LightMark(j);
+                    SkillFx.Burst(born[j], 0.1f, 0.6f, SkillFx.A(Color.white, 0.9f), 0.18f);
+                    SkillParticles.Burst(born[j], SkillFx.A(glow, 0.9f), 5, 1.1f, 0.3f, 0.05f);
+                }
+                float age = t - bornAt[j];
+                float a = age < 0.25f ? (Random.value < 0.5f ? 0.15f : 0.95f) : 1f;   // 生まれたては、ちらつく
+                float m0 = outerT + rattle + build * 0.6f * j / Mathf.Max(1, n);
+                float m1 = m0 + build * 0.4f;
+                Vector3 pull = home[j] - born[j];
+                Vector3 pullN = pull.sqrMagnitude > 0.0001f ? pull.normalized : Vector3.up;
+                Vector3 pos; float rot;
+                if (t < m0)
+                {
+                    float amp = 0.015f + 0.03f * Mathf.Clamp01(age / 0.6f);
+                    if (Random.value < 0.5f) { jit[j] = Random.insideUnitCircle * amp; rotJ[j] = Random.Range(-12f, 12f); }
+                    pos = born[j] + (Vector3)jit[j]; rot = rot0[j] + rotJ[j];
+                }
+                else if (t < m1)
+                {
+                    float k = (t - m0) / (m1 - m0);
+                    float back = k < 0.16f ? Mathf.Sin(k / 0.16f * Mathf.PI) * 0.06f : 0f;
+                    float p = Mathf.Pow(Mathf.Clamp01((k - 0.16f) / 0.84f), 2.6f);
+                    Vector3 side = new Vector3(-pullN.y, pullN.x, 0f) * ((j % 2 == 0) ? 1f : -1f);
+                    pos = Vector3.Lerp(born[j], home[j], p) - pullN * back + side * Mathf.Sin(p * Mathf.PI) * 0.08f;
+                    rot = rot0[j] * (1f - UiFx.OutCubic(Mathf.Clamp01(k * 1.25f)));
+                    if (Time.frameCount % 3 == j % 3)
+                        SkillFx.Beam(c, pos, SkillFx.A(Color.Lerp(glow, Color.white, 0.4f), Random.Range(0.15f, 0.4f)), 0.07f, 0.02f);
+                }
+                else
+                {
+                    if (!stuck[j])
+                    {
+                        stuck[j] = true; shake[j] = 0.16f;
+                        if (circle != null) circle.Ratchet(360f / n);
+                        SkillFx.Burst(home[j], 0.1f, 0.5f, SkillFx.A(Color.white, 0.85f), 0.14f);
+                        SkillParticles.Burst(home[j], SkillFx.A(glow, 0.9f), 4, 1.1f, 0.25f, 0.05f);
+                        CameraShake.Shake(0.01f, 0.05f);
+                    }
+                    shake[j] = Mathf.Max(0f, shake[j] - Time.deltaTime);
+                    float sk = shake[j] / 0.16f;
+                    pos = home[j] + pullN * 0.05f * Mathf.Sin((1f - sk) * Mathf.PI * 2f) * sk;
+                    rot = 0f;
+                }
+                r.transform.position = pos;
+                r.transform.rotation = shown[j] != null ? shown[j].transform.rotation * Quaternion.Euler(0f, 0f, rot) : Quaternion.Euler(0f, 0f, rot);
+                // 緑の光の写し → くっつくと元の色へ
+                Color col = Color.Lerp(Color.Lerp(glow, Color.white, 0.35f), Color.white, stuck[j] ? 1f - shake[j] / 0.16f : 0f);
+                col.a = a;
+                r.color = col;
+            }
+            yield return null;
+        }
+        // 組み上がった：ぶるっと震えて光り、本物の体に替わる
+        for (int i = 0; i < n; i++) { if (copy[i] != null) Destroy(copy[i].gameObject); if (shown[i] != null) shown[i].enabled = true; }
+        if (circle != null) { circle.Flash(); circle.SpinTo(200f, 200f); }
+        SkillFx.Burst(c + Vector3.up * 0.3f, 0.4f, 1.8f, SkillFx.A(glow, 0.9f), 0.3f);
+        SkillFx.Burst(c + Vector3.up * 0.3f, 0.8f, 1.4f, SkillFx.A(Color.white, 0.6f), 0.25f, SkillFx.Glow);
+        Vector3 vis = visual != null ? visual.transform.localPosition : Vector3.zero;
+        for (float t = 0f; t < done; t += Time.deltaTime)
+        {
+            float k = t / done;
+            if (visual != null) visual.transform.localPosition = vis + (Vector3)(Random.insideUnitCircle * 0.04f * (1f - k));
+            foreach (SpriteRenderer sr in shown) if (sr != null) sr.color = Color.Lerp(Color.Lerp(glow, Color.white, 0.6f), Color.white, k);
+            yield return null;
+        }
+        if (visual != null) visual.transform.localPosition = vis;
+        circleAfter = circle;
     }
 
     // 緑の縁取り（絵の写しを 4 方向にずらして、緑一色で後ろに重ねる）

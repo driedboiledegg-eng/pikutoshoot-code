@@ -9,6 +9,9 @@ using System.Collections.Generic;
 //     Lv5：大きな魔狼（群れの長）が加わり、現れた時に遠吠えで周りを 1 秒すくませる
 //   演出：足元に緑の獣の魔法陣、魂の火が拍子を取るようにゆらぎ、音符のような光の輪が 3 回広がる（ため 0.8 秒。光の柱なし）→ 画面の中に小さな獣の魔法陣が 0.25 秒おきに開き、獣が地面からせり上がる（AllyBeast）
 //         → 名乗り → 敵へ。頭の上に緑の獣の印。敵が仲間に狙いを移す時は赤く縁取られる（EnemyController）。Lv3 の味方にした動物は緑の縁取りと粒（SkillStatusVisual）。時間が来ると緑の葉と粒にほどける
+//   ★ 2026-12-14 演出の作り直し（開発者 案 a「笛の音で描く」）：笛を吹くたびに音の輪が広がり、足元の獣の魔法陣が 1 重ずつ描かれる。
+//     吹くたびに音符の光が飛び出して呼ぶ場所に落ち、そこが光って待つ。自分の獣は、そこで鷹（急降下）と同じように組み上がって現れる（AllyBeast.Assemble）。
+//     敵（獣使い）は、ため 1.0→1.5 秒（×1.7 で約 2.6 秒）。音符が落ちた所に小さな獣の魔法陣が描かれ、動物はふつうに現れる（開発者「敵の動物は普通にして演出を分けて」）
 //   敵（魔物使い・魔法陣あり）：笛を構え足元に獣の魔法陣（1.0 秒）。呼ぶ場所に先に小さな魔法陣（0.6 秒前）。強くする範囲の円も地面に。効き目は今のまま（呼ぶ・範囲の動物を強くする・近くの獣が身代わり）
 public class BeastLordSkill : SkillBase
 {
@@ -16,11 +19,11 @@ public class BeastLordSkill : SkillBase
     protected override bool StunCancelsWindup => true;
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;   // 光の柱はやめた（音符の輪は自分で描く）
-    protected override float PlayerChargeTime => 0.8f;
+    protected override float PlayerChargeTime => 1.2f;   // ★ 2026-12-14 0.8 → 1.2（3 回吹いて魔法陣を描く）
     public override bool PlayerUsesRange => false;
     public override bool PlayerUsesDuration => false;
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
-    protected override float DefaultEnemyWindup => 1.0f;
+    protected override float DefaultEnemyWindup => 1.5f;   // ★ 2026-12-14 1.0 → 1.5（開発者「敵のためはもっと長く」）
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Beast;
     protected override Color SkillColor => color;
 
@@ -87,31 +90,131 @@ public class BeastLordSkill : SkillBase
         else chargeFx = StartCoroutine(WhistleBeat(duration));
         return c;
     }
+    // ★ 2026-12-14 笛を吹く：3 回。吹くたびに音の輪が広がり（足元の魔法陣が 1 重ずつ描かれる）、音符の光が呼ぶ場所へ飛ぶ
+    List<Vector3> playerSpots;
+    readonly List<SpriteRenderer> spotGlows = new List<SpriteRenderer>();
+    int PlayerCount => Calls[I(currentLevel)] + Engrave.ExtraSummons + (currentLevel >= 5 ? 1 : 0);
     IEnumerator WhistleBeat(float duration)
     {
         PlayerSlimeVisual crystal = PlayerSlimeVisual.Current;
-        float gap = duration / 3f;
-        for (int i = 0; i < 3; i++)
+        int count = PlayerCount;
+        playerSpots = new List<Vector3>();
+        for (int i = 0; i < count; i++) playerSpots.Add(SpotAround(i, count));
+        int notes = Mathf.Max(3, count);
+        float gap = duration * 0.8f / notes;
+        for (int i = 0; i < notes; i++)
         {
             if (crystal != null) crystal.Swell(0.6f);
-            Vector3 p = CasterPosition + Vector3.up * 0.4f;
-            SkillFx.Burst(p, 0.3f, 2.2f + i * 0.3f, SkillFx.A(color, 0.7f), 0.5f, null, "Effect", 10);
-            SkillFx.Burst(p, 0.2f, 1.2f, SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 0.5f), 0.3f, SkillFx.Glow, "Effect", 9);
+            Beat(CasterPosition, i);
+            if (i < count) StartCoroutine(FlyNote(CasterPosition + Vector3.up * 0.6f, playerSpots[i], 0.4f, i % 2 == 0 ? 1f : -1f, spot => SpotGlow(spot)));
             yield return new WaitForSeconds(gap);
         }
     }
+    // 吹いた一拍：音の輪が 2 重に広がり、真ん中が光る
+    void Beat(Vector3 at, int i)
+    {
+        Vector3 p = at + Vector3.up * 0.4f;
+        SkillFx.Burst(p, 0.3f, 2.2f + i * 0.3f, SkillFx.A(color, 0.7f), 0.5f, null, "Effect", 10);
+        SkillFx.Burst(p, 0.2f, 1.5f + i * 0.2f, SkillFx.A(Color.Lerp(color, Color.white, 0.6f), 0.6f), 0.35f, null, "Effect", 10);
+        SkillFx.Burst(p, 0.2f, 1.2f, SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 0.5f), 0.3f, SkillFx.Glow, "Effect", 9);
+    }
+    // 音符の光：弧を描いて飛び、着いた所で弾ける
+    IEnumerator FlyNote(Vector3 from, Vector3 to, float time, float side, System.Action<Vector3> onLand)
+    {
+        SpriteRenderer n = SkillFx.Make("Note", NoteSprite, from, 0.5f, Color.white, "Effect", 14);
+        SpriteRenderer g = SkillFx.Make("NoteGlow", SkillFx.Glow, from, 0.6f, SkillFx.A(color, 0.7f), "Effect", 13);
+        Vector3 mid = (from + to) * 0.5f + Vector3.up * 0.9f + Vector3.right * 0.3f * side;
+        float trail = 0f;
+        for (float t = 0f; t < time; t += Time.deltaTime)
+        {
+            float k = t / time;
+            Vector3 p = Vector3.Lerp(Vector3.Lerp(from, mid, k), Vector3.Lerp(mid, to, k), k);
+            if (n != null) { n.transform.position = p; n.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 18f) * 14f); }
+            if (g != null) g.transform.position = p;
+            if ((trail -= Time.deltaTime) <= 0f) { trail = 0.03f; SkillParticles.Burst(p, SkillFx.A(color, 0.8f), 1, 0.3f, 0.35f, 0.06f); }
+            yield return null;
+        }
+        if (n != null) Destroy(n.gameObject);
+        if (g != null) Destroy(g.gameObject);
+        SkillFx.Burst(to, 0.15f, 1.1f, SkillFx.A(Color.white, 0.85f), 0.22f);
+        SkillParticles.Burst(to, SkillFx.A(color, 0.9f), 8, 1.6f, 0.4f, 0.07f);
+        onLand?.Invoke(to);
+    }
+    // 音符が落ちた所：獣が来るまで、緑の光がとくとく脈打って待つ
+    void SpotGlow(Vector3 at)
+    {
+        SpriteRenderer g = SkillFx.Make("BeastSpot", SkillFx.Glow, at, 0.8f, SkillFx.A(color, 0.6f), "Shadow", 3);
+        spotGlows.Add(g);
+        StartCoroutine(PulseSpot(g));
+    }
+    IEnumerator PulseSpot(SpriteRenderer g)
+    {
+        for (float t = 0f; g != null && t < 4f; t += Time.deltaTime)
+        {
+            SkillFx.SetDiameter(g, 0.7f + 0.15f * Mathf.Abs(Mathf.Sin(t * 6f)));
+            yield return null;
+        }
+        if (g != null) Destroy(g.gameObject);
+    }
+    void ClearSpots() { foreach (SpriteRenderer g in spotGlows) if (g != null) Destroy(g.gameObject); spotGlows.Clear(); }
+
+    // 音符の絵（コードで描くドット。8 分音符）
+    static Sprite note;
+    static Sprite NoteSprite
+    {
+        get
+        {
+            if (note != null) return note;
+            string[] rows =
+            {
+                "...##...",
+                "...###..",
+                "...#.##.",
+                "...#..#.",
+                "...#....",
+                "...#....",
+                ".###....",
+                "####....",
+                "####....",
+                ".##.....",
+            };
+            int w = 8, h = rows.Length;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            Color32[] px = new Color32[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+                px[(h - 1 - y) * w + x] = rows[y][x] == '#' ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0);
+            tex.SetPixels32(px); tex.Apply();
+            note = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 32f);
+            return note;
+        }
+    }
+
+    // 敵：3 回吹く。音符が呼ぶ場所へ飛び、落ちた所に小さな獣の魔法陣が描かれる（動物はふつうに現れる）
     IEnumerator EnemyPreCircles(float duration)
     {
         int count = EnemyCalls(currentLevel);   // 敵は今まで通り少なめ（2〜3）
         enemySpots = new List<Vector3>();
         for (int i = 0; i < count; i++) enemySpots.Add(SpotAround(i, count));
-        yield return new WaitForSeconds(Mathf.Max(0f, duration - 0.6f));
-        foreach (Vector3 p in enemySpots) MagicCircleFx.Spawn(p, 1.1f, SkillFx.A(color, 0.8f), MagicCircleTextures.Style.Beast, 1.2f, unfold: 0.3f);
+        float[] at = { 0.15f, 0.4f, 0.65f };
+        float t0 = Time.time;
+        for (int i = 0; i < 3; i++)
+        {
+            while (Time.time - t0 < duration * at[i]) yield return null;
+            if (!CasterAlive) yield break;
+            Beat(CasterPosition, i);
+            if (i < count)
+            {
+                float left = duration - (Time.time - t0) - 0.4f;
+                StartCoroutine(FlyNote(CasterPosition + Vector3.up * 0.6f, enemySpots[i], 0.4f, i % 2 == 0 ? 1f : -1f,
+                    spot => MagicCircleFx.Spawn(spot, 1.1f, SkillFx.A(color, 0.8f), MagicCircleTextures.Style.Beast, Mathf.Max(0.6f, left) + 0.6f, buildTime: Mathf.Max(0.3f, left * 0.85f))));
+            }
+        }
     }
     protected override void OnChargeCancelled()
     {
         if (chargeFx != null) StopCoroutine(chargeFx);
         if (enemyMark != null) enemyMark.Close();
+        ClearSpots();
     }
 
     protected override void OnActivate()
@@ -120,7 +223,7 @@ public class BeastLordSkill : SkillBase
         if (IsEnemyCast) { StartCoroutine(EnemyCast(EnemyCalls(currentLevel))); return; }
         int count = Calls[i] + Engrave.ExtraSummons;   // 紋「増員」
         float life = Mathf.Min(Life[i], 1f / Drain[i] + 1f) * Engrave.SummonLingerMul;  // 紋「居残り」。HP が減り切るより少し長く
-        HoldCooldown(life + 0.25f * count + 1.5f);       // 獣が全部帰ってから CT
+        HoldCooldown(life + 0.25f * count + 3f);       // 獣が全部帰ってから CT
         StartCoroutine(PlayerCast(count, life));
     }
 
@@ -158,23 +261,24 @@ public class BeastLordSkill : SkillBase
                 SkillParticles.Burst(beast.transform.position + Vector3.up * 0.3f, color, 10, 2f, 0.5f, 0.1f);
             }
         }
+        // ★ 2026-12-14 音符が落ちた所で、鷹と同じように組み上がって現れる（AllyBeast.Assemble）
         string[] kinds = { "狼", "猪", "鴉" };
+        int total = count + (currentLevel >= 5 ? 1 : 0);
+        List<Vector3> spots = playerSpots != null && playerSpots.Count >= total ? playerSpots : null;
+        ClearSpots();
         for (int i = 0; i < count; i++)
         {
             if (!CasterAlive) yield break;
-            Vector3 p = SpotAround(i, count + (currentLevel >= 5 ? 1 : 0));
-            MagicCircleFx.Spawn(p, 1.1f, SkillFx.A(color, 0.85f), MagicCircleTextures.Style.Beast, 1.0f, unfold: 0.25f);
+            Vector3 p = spots != null ? spots[i] : SpotAround(i, total);
             GameObject prefab = PrefabOf(kinds[i % kinds.Length]);
-            Tether(AllyBeast.Spawn(caster, prefab, p, dmg, life, color, 0.45f));
+            Tether(AllyBeast.Spawn(caster, prefab, p, dmg, life, color, 0.45f, assemble: 1.3f));
             yield return new WaitForSeconds(0.25f);
         }
         if (currentLevel >= 5 && CasterAlive)
         {
-            // 群れの長：一回り大きな魔法陣 → 大きな魔狼がせり上がって遠吠え（AllyBeast が行う）
-            Vector3 p = SpotAround(count, count + 1);
-            MagicCircleFx.Spawn(p, 1.8f, SkillFx.A(color, 0.9f), MagicCircleTextures.Style.Beast, 1.4f, unfold: 0.3f);
-            yield return new WaitForSeconds(0.2f);
-            Tether(AllyBeast.Spawn(caster, PrefabOf("狼"), p, dmg, life, color, 0.6f, lord: true));
+            // 群れの長：一回り大きな魔法陣で組み上がって遠吠え（AllyBeast が行う）
+            Vector3 p = spots != null ? spots[count] : SpotAround(count, count + 1);
+            Tether(AllyBeast.Spawn(caster, PrefabOf("狼"), p, dmg, life, color, 0.6f, lord: true, assemble: 1.6f));
         }
     }
 
