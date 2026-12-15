@@ -51,7 +51,7 @@ public class MagicCircleFx : MonoBehaviour
     // ★ 2026-11-14 shrinkFrom：大きさを変えて現れる倍率（2 なら 2 倍の大きさで現れて、unfold の間に縮んで本来の大きさに。0 なら今まで通り広がって現れる）
     public static MagicCircleFx Spawn(Vector3 pos, float diameter, Color color, MagicCircleTextures.Style style,
                                       float duration, Transform follow = null, string layer = "Shadow", int order = 2,
-                                      float unfold = 0.45f, float shrinkFrom = 0f)
+                                      float unfold = 0.45f, float shrinkFrom = 0f, float buildTime = -1f)
     {
         GameObject obj = new GameObject($"MagicCircle_{style}_Auto");
         obj.transform.position = new Vector3(pos.x, pos.y, 0f);
@@ -65,7 +65,7 @@ public class MagicCircleFx : MonoBehaviour
         fx.shrinkFrom = shrinkFrom;
         // ★ 2026-12-14 大技の準備らしく、ゆっくり描く（開発者「もっとゆっくり大技準備って感じに」）：
         //   描く時間は、出ている時間の 55%（最大 1.5 秒）か unfold の長い方。短く出る魔法陣は今まで通り短く
-        float b = Mathf.Max(unfold, Mathf.Min(fx.duration * 0.55f, 1.5f));
+        float b = buildTime > 0f ? buildTime : Mathf.Max(unfold, Mathf.Min(fx.duration * 0.55f, 1.5f));   // buildTime：描く時間を決めて渡す時
         fx.build = b;
 
         // 下に柔らかい光
@@ -112,6 +112,9 @@ public class MagicCircleFx : MonoBehaviour
     public void Wobble() { wobble = WobbleTime; }
     // ★ 2026-11-14 一瞬白く強く光る（段階が進んだ合図。幻猪）
     public void Flash() { flash = 1f; }
+    // ★ 2026-12-14 色を変える（封印が弱まって明滅する時など）
+    public void SetColor(Color c) { color = c; }
+    public Color CurrentColor => color;
     float flash, wobble, build, sparkAt;
     bool completed;
     const float WobbleTime = 0.3f;

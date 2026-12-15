@@ -10,6 +10,10 @@ using UnityEngine;
 //         → 足元に大きな紫の星の魔法陣、魂の火が黒紫の炎になって高く燃え上がり、先が 2 本の角の形に → 紫の衝撃の輪・大きな揺れ → 時間が戻る
 //         → 目覚めている間：結晶は速く回り、角の形のまま黒紫の炎が揺れる。武器に紫の尾。HP のバーの縁がうっすら赤く脈打つ。Lv5 は倒した敵から紫の魂が結晶へ
 //         → 終わる時：炎が静まり、ひびが光でふさがって水色に戻る
+//   ★ 2026-12-14 演出の作り直し（開発者 案 b「封印が破れる」・「敵のためはもっと長く」）：
+//     足元に白金の祈りの封印（村長に育てられた人の側）が描かれる → 鼓動のたびに紫の光のひびが走り、封印が明滅する
+//     → 3 つ目の鼓動で封印が砕け散る → 下から黒紫の星の魔法陣が描かれ、炎の角。自分は約 1.6 秒（ゆっくりの中）
+//     敵はためを 1.2→1.6 秒（×1.7 で約 2.7 秒）にのばし、ためじゅう封印がひび割れていく。すくませて止めると封印が持ちこたえる（ひびがふさがる）
 //   敵（魔物使い・ボスの 2 段階目）：1.2 秒の構えと紫の星の魔法陣、倒れるまで続く、受けるダメージ ×1.5。同じ鼓動と炎の角を付ける
 public class HalfDemonSkill : AutoSkillBase
 {
@@ -19,10 +23,11 @@ public class HalfDemonSkill : AutoSkillBase
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Dark;
     public override bool PlayerUsesDuration => false;
-    protected override float PlayerChargeTime => 0.15f;
+    protected override float PlayerChargeTime => 0f;   // ★ 2026-12-14 共通のため（魔法陣）は出さない。封印が破れる流れで見せる
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Rage;
-    protected override float DefaultEnemyWindup => 1.2f;
-    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Star;
+    protected override float DefaultEnemyWindup => 1.6f;   // ★ 2026-12-14 1.2 → 1.6（開発者「敵のためはもっと長くていい」）
+    protected override bool EnemyUsesCircle => false;       // ためは封印（SealBreakFx）で見せる
+    protected override MagicCircleTextures.Style? CastCircle => null;   // ★ 2026-12-14 星の魔法陣は封印が砕けた後に自分で出す
     protected override Color SkillColor => color;
 
     [Header("=== 半魔の目覚め ===")]
@@ -55,6 +60,50 @@ public class HalfDemonSkill : AutoSkillBase
     static readonly Color DarkFlame = new Color(0.32f, 0.08f, 0.45f);
 
     bool used;
+    SealBreakFx enemySeal;
+    const float SealDiameter = 3.0f;
+    // 自分の目覚めの段取り（実時間・秒。ゆっくりの中）
+    const float SealIn = 0.15f, Beat1 = 0.65f, Beat2 = 1.1f, Break = 1.6f;
+
+    protected override void Update()
+    {
+        base.Update();
+        // ★ 敵：ためが始まったら、足元に封印を描いてひびを入れていく
+        if (IsEnemyCast && IsWindingUp && enemySeal == null && !used && CasterAlive && caster is EnemySkillCaster ec && ec.Enemy != null)
+            StartCoroutine(EnemySeal(ec.Enemy));
+    }
+
+    IEnumerator EnemySeal(EnemyController e)
+    {
+        enemySeal = SealBreakFx.Spawn(e.transform, SealDiameter, color, 0.5f);
+        SealBreakFx seal = enemySeal;
+        EnemyVisualController v = e.GetComponent<EnemyVisualController>();
+        float[] at = { 0.3f, 0.58f, 0.82f };
+        int[] n = { 2, 3, 4 };
+        int beat = 0;
+        while (IsWindingUp && seal != null && e != null && !e.IsDeadNow)
+        {
+            float k = WindupTotal > 0f ? 1f - WindupLeft / WindupTotal : 1f;
+            if (beat < at.Length && k >= at[beat])
+            {
+                seal.AddCracks(n[beat], 0.75f + 0.12f * beat);
+                seal.Weaken(0.35f * (beat + 1));
+                if (v != null) v.Flash(0.12f);
+                SkillFx.Burst(e.transform.position + Vector3.up * 0.4f, 0.5f, 1.8f, SkillFx.A(color, 0.7f), 0.25f, SkillFx.Glow, "Effect", 10);
+                CameraShake.Shake(0.05f + 0.03f * beat, 0.12f);
+                beat++;
+            }
+            yield return null;
+        }
+        // 倒れた時は封印も消す（砕くのは EnemyAwaken、持ちこたえるのは OnChargeCancelled）
+        if ((e == null || e.IsDeadNow) && seal != null) { seal.Hold(); if (enemySeal == seal) enemySeal = null; }
+    }
+
+    protected override void OnChargeCancelled()
+    {
+        base.OnChargeCancelled();
+        if (enemySeal != null) { enemySeal.Hold(); enemySeal = null; }
+    }
 
     protected override bool CheckCondition() => !used && CasterAlive && caster.HPRatio <= AutoHp(triggerHPRatio);
 
@@ -80,38 +129,43 @@ public class HalfDemonSkill : AutoSkillBase
         SlowMotion.Request(key, slowScale);
         PlayerSlimeVisual.Mood mood = new PlayerSlimeVisual.Mood { spinMul = 0f, cracksColor = new Color(0.9f, 0.6f, 1f) };
         if (crystal != null) crystal.SetMood(key, mood);
-        // どくん、どくんと 2 回脈打つ → そのたびに紫の光のひび
+        // ★ 2026-12-14 足元に白金の封印 → 鼓動のたびに紫のひび → 3 つ目の鼓動で砕ける → 黒紫の星
+        SealBreakFx seal = SealBreakFx.Spawn(CasterTransform, SealDiameter, color, SealIn * slowScale * 3f);
         float real = 0f;
         int beats = 0;
-        while (real < slowSeconds)
+        while (real < Break)
         {
             real += Time.unscaledDeltaTime;
-            float k = real / slowSeconds;
-            if (beats < 2 && k > 0.15f + beats * 0.35f)
+            if (beats < 2 && real >= (beats == 0 ? Beat1 : Beat2))
             {
                 beats++;
                 if (crystal != null) { crystal.Swell(1f); crystal.FlashCrystal(0.6f); }
-                mood.cracks = 0.5f * beats;
-                SkillFx.Burst(CasterPosition + Vector3.up * 0.3f, 0.5f, 1.6f, SkillFx.A(color, 0.7f), 0.25f, SkillFx.Glow, "Effect", 10);
-                CameraShake.Shake(0.06f, 0.1f);
+                mood.cracks = 0.45f * beats;
+                seal.AddCracks(beats == 1 ? 3 : 4, beats == 1 ? 0.8f : 1f);
+                seal.Weaken(beats == 1 ? 0.45f : 1f);
+                SkillFx.Burst(CasterPosition + Vector3.up * 0.3f, 0.5f, 1.8f, SkillFx.A(color, 0.7f), 0.25f, SkillFx.Glow, "Effect", 10);
+                CameraShake.Shake(0.07f * beats, 0.12f);
             }
-            if (k > 0.6f)
+            if (real > Beat2)
             {
                 // 魂の火が黒紫になって高く燃え上がり、先が 2 本の角の形に
-                float h = (k - 0.6f) / 0.4f;
+                float h = Mathf.Clamp01((real - Beat2) / (Break - Beat2));
                 mood.flame = DarkFlame; mood.flameBlend = h; mood.horns = h; mood.flameHeightMul = 1f + 0.35f * h;
             }
             yield return null;
         }
         SlowMotion.Release(key);
 
-        // 足元に大きな紫の星の魔法陣 → 紫の衝撃の輪 → 大きな揺れ
+        // 3 つ目の鼓動：封印が砕け散る → 下から黒紫の星の魔法陣が描かれる → 紫の衝撃の輪・大きな揺れ
         Vector3 pos = CasterPosition;
-        MagicCircleFx.Spawn(pos, 3.2f, color, MagicCircleTextures.Style.Star, 1.6f, unfold: 0.35f);
+        if (crystal != null) { crystal.Swell(1.2f); crystal.FlashCrystal(1f); }
+        seal.Shatter();
+        StartCoroutine(HitStop(0.08f));
+        MagicCircleFx.Spawn(pos, 3.2f, color, MagicCircleTextures.Style.Star, 2.4f, CasterTransform, buildTime: 0.55f);
         SkillFx.Burst(pos, 0.5f, 4.4f, color, 0.6f, null, "Effect", 11);
         SkillFx.Burst(pos + Vector3.up * 0.3f, 0.4f, 3f, new Color(0.25f, 0.05f, 0.3f, 0.7f), 0.4f, SkillFx.Glow, "Effect", 10);
         SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 50, 6f, 1f, 0.2f, -0.4f);
-        CameraShake.Shake(0.22f, 0.4f);
+        CameraShake.Shake(0.28f, 0.45f);
         if (currentLevel >= 3)
             foreach (Component t in SkillEffects.OpponentsIn(caster, pos, shockRadius))
             {
@@ -171,22 +225,25 @@ public class HalfDemonSkill : AutoSkillBase
     {
         if (self == null) yield break;
         Vector3 pos = self.transform.position;
-        EnemyVisualController v = self.GetComponent<EnemyVisualController>();
-        for (int b = 0; b < 2; b++)
-        {
-            if (v != null) v.Flash(0.12f);
-            SkillFx.Burst(pos + Vector3.up * 0.4f, 0.5f, 1.6f, SkillFx.A(color, 0.7f), 0.2f, SkillFx.Glow, "Effect", 10);
-            yield return new WaitForSeconds(0.2f);
-            if (self == null) yield break;
-            pos = self.transform.position;
-        }
+        // ★ 2026-12-14 ためじゅうひび割れた封印が砕け散る → 下から黒紫の星
+        if (enemySeal != null) { enemySeal.Shatter(); enemySeal = null; }
+        else SkillBreakFx.Shatter(pos, SealBreakFx.SealGold, SealDiameter);
+        StartCoroutine(HitStop(0.08f));
         SkillStatus.Of(self).Add(9999f, speed: Speed[I(currentLevel)], power: Power[I(currentLevel)], damageTaken: damageTakenMultiplier, color: color);
         self.HealHP(self.maxHP * instantHealRatio);
-        MagicCircleFx.Spawn(pos, 3.2f, color, MagicCircleTextures.Style.Star, 1.6f, unfold: 0.35f);
+        MagicCircleFx.Spawn(pos, 3.2f, color, MagicCircleTextures.Style.Star, 2.4f, self.transform, buildTime: 0.55f);
         SkillFx.Burst(pos, 0.5f, 4f, color, 0.6f);
         SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 50, 6f, 1f, 0.22f, -0.4f);
         CameraShake.Shake(0.2f, 0.4f);
         StartCoroutine(EnemyHorns(self));
+    }
+
+    IEnumerator HitStop(float realSeconds)
+    {
+        object key = new object();
+        SlowMotion.Request(key, 0.05f);
+        yield return new WaitForSecondsRealtime(realSeconds);
+        SlowMotion.Release(key);
     }
 
     // 頭の上に 2 本の黒紫の炎の角（倒れるまで）
