@@ -13,7 +13,10 @@ public class BowString : MonoBehaviour
     LineRenderer line;
     static readonly Color StringColor = new Color(0.9f, 0.84f, 0.68f, 1f);
 
-    public static BowString Attach(SpriteRenderer sr, System.Func<float> pull)
+    // ★ 2026-12-15 弓ごとの弦の色（星穿ちの長弓は魔法の若草色）
+    public static Color ColorFor(WeaponData d) => d != null && d.motionStyle == WeaponMotionStyle.StarBow ? new Color(0.71f, 0.87f, 0.46f, 1f) : StringColor;
+
+    public static BowString Attach(SpriteRenderer sr, System.Func<float> pull, Color? color = null)
     {
         if (sr == null) return null;
         GameObject o = new GameObject("BowString");
@@ -25,7 +28,7 @@ public class BowString : MonoBehaviour
         b.line.positionCount = 3;
         Shader shader = Shader.Find("Sprites/Default");
         if (shader != null) b.line.material = new Material(shader);
-        b.line.startColor = b.line.endColor = StringColor;
+        b.line.startColor = b.line.endColor = color ?? StringColor;
         b.line.numCapVertices = 0;
         return b;
     }

@@ -388,7 +388,7 @@ public abstract class WeaponBase : MonoBehaviour
         if (GetComponent<WeaponOutline>() == null)
             gameObject.AddComponent<WeaponOutline>();
         if (weaponData != null && weaponData.bowString && GetComponentInChildren<BowString>() == null)
-            BowString.Attach(GetComponent<SpriteRenderer>(), () => RangedWind);   // ★ 2026-12-08 弦をコードで描く
+            BowString.Attach(GetComponent<SpriteRenderer>(), () => RangedWind, BowString.ColorFor(weaponData));   // ★ 2026-12-08 弦をコードで描く
 
         // ★ 長押しを離した時に当たる所を見せる（プレイヤーに1つ）
         if (holdSource == null && player != null && player.GetComponent<ReleaseRangePreview>() == null && player.CompareTag("Player"))

@@ -1006,7 +1006,8 @@ public class EnemyPartsVisual : MonoBehaviour
 
     // ━━━ ★ 2026-12-08 ボスの登場の芝居（BossEntranceAct が毎フレーム決める。止めた時間の中でも動く）━━━
     [System.NonSerialized] public bool actActive;
-    [System.NonSerialized] public bool actScaled;                   // ★ 2026-12-15 ふつうの時間で動く芝居（スキルの構え）
+    [System.NonSerialized] public bool actScaled;
+    [System.NonSerialized] public float actBowPull = -1f;           // ★ 2026-12-15 芝居が弓の弦を引く量（0〜1。-1 なら攻撃の引き）                   // ★ 2026-12-15 ふつうの時間で動く芝居（スキルの構え）
     [System.NonSerialized] public Vector3 actRootOffset;            // 部品のまとまりのずれ（ローカル）
     [System.NonSerialized] public Vector3 actRootScale = Vector3.one;
     [System.NonSerialized] public float actHeadAngle;

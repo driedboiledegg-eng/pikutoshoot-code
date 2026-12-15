@@ -475,6 +475,7 @@ public class BossEntranceAct : MonoBehaviour
             if (t > 0.95f) bow += new Vector3(Mathf.Sin(t * 80f) * 0.006f, 0f, 0f);   // こらえて震える
             SetWeapon(bow, upAng);
             Vector3 nock = bow + Vector3.down * (0.04f + 0.16f * draw);
+            parts.actBowPull = draw;   // 弦も引く
             parts.actLeftHand = bow;
             parts.actRightHand = nock;
             ShowArrow(nock + Vector3.up * ArrowLen * 0.5f, 1f);
@@ -499,6 +500,7 @@ public class BossEntranceAct : MonoBehaviour
                 Sound.Play(Sound.Release, 0.9f, null, 0.05f, 0.05f);
             }
             float since = t - 1.12f;
+            parts.actBowPull = 0f;
             SetWeapon(upPos + Vector3.down * 0.03f * Mathf.Exp(-since * 10f), upAng + Mathf.Sin(since * 40f) * 12f * Mathf.Exp(-since * 6f));
             parts.actLeftHand = lastPos; parts.actRightHand = lastPos + Vector3.down * 0.12f;
             parts.actHeadAngle = face * 8f;
@@ -886,7 +888,7 @@ public class BossEntranceAct : MonoBehaviour
         if (arrowTip != null) Destroy(arrowTip.gameObject);
         if (parts != null)
         {
-            parts.actActive = false; parts.actScaled = false; parts.actWeapon = false; parts.actHands = false;
+            parts.actActive = false; parts.actScaled = false; parts.actBowPull = -1f; parts.actWeapon = false; parts.actHands = false;
             parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one; parts.actHeadAngle = 0f;
         }
         foreach (Fx f in fx) if (f.sr != null) Destroy(f.sr.gameObject);

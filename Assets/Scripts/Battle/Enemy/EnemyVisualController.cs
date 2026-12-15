@@ -355,7 +355,11 @@ public class EnemyVisualController : MonoBehaviour
                 phase = Random.value * Mathf.PI * 2f
             };
             heldWeapons.Add(hw);
-            if (data.bowString) BowString.Attach(sr, () => hw.draw);   // ★ 2026-12-08 弦をコードで描く
+            if (data.bowString)   // ★ 2026-12-08 弦をコードで描く（2026-12-15 登場やスキルの芝居が引く時は、その引き）
+            {
+                EnemyPartsVisual pv = GetComponent<EnemyPartsVisual>();
+                BowString.Attach(sr, () => pv != null && pv.actActive && pv.actBowPull >= 0f ? pv.actBowPull : hw.draw, BowString.ColorFor(data));
+            }
         }
         UpdateHeldWeapons();
 
