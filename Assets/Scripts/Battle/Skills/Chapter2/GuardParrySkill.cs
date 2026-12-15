@@ -132,7 +132,7 @@ public class GuardParrySkill : SkillBase
     }
 
     // 大剣の軌跡：葉の形の光が弧に沿って順に灯り、薄れる
-    IEnumerator Arc(Vector3 c, Vector3 dir, float r, float spanDeg, float time, Color? tint = null)
+    IEnumerator Arc(Vector3 c, Vector3 dir, float r, float spanDeg, float time, Color? tint = null, bool clockwise = false)
     {
         const int N = 11;
         float baseDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
@@ -150,7 +150,7 @@ public class GuardParrySkill : SkillBase
                 if (i < lit && born[i] < 0f)
                 {
                     born[i] = t;
-                    float a = (baseDeg - spanDeg * 0.5f + spanDeg * i / (N - 1)) * Mathf.Deg2Rad;
+                    float a = (baseDeg + (clockwise ? 1f : -1f) * (spanDeg * 0.5f - spanDeg * i / (N - 1))) * Mathf.Deg2Rad;   // 剣の振る向きに合わせて灯る
                     Vector3 p = c + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * r;
                     seg[i] = SkillFx.Make("GuardArc", SkillFx.Square, p, 1f, Color.white, "Effect", 15);
                     seg[i].transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg + 90f);
@@ -326,7 +326,7 @@ public class GuardParrySkill : SkillBase
                 aim += dd; appear += dd; back += dd; end += dd; over += dd;
             }
             float shake = t > 0.7f ? Mathf.Sin(Time.time * 90f) * 2.5f : 0f;
-            Place(Mathf.LerpAngle(appear, back, UiFx.OutCubic(t)) + shake);
+            Place(appear + (back - appear) * UiFx.OutCubic(t) + shake);
             sword.Alpha(1f);
             yield return null;
         }
@@ -334,7 +334,7 @@ public class GuardParrySkill : SkillBase
         Sound.Play(Sound.SkillAuto, 0.9f);
         // 払う：一気に振り抜く（残像）。狙いの向きを過ぎた所で当たる
         float ghost = 0f; bool struck = false;
-        float sweep = Mathf.DeltaAngle(back, end);
+        float sweep = -side * 230f;   // 135 → -95：狙いを通って反対側へ（近道の DeltaAngle だと後ろ回りになっていた）
         for (float t = 0f; t < 1f; t += Time.deltaTime / 0.16f)
         {
             if (p != null) c = p.transform.position;
@@ -342,15 +342,15 @@ public class GuardParrySkill : SkillBase
             Place(back + sweep * k);
             ghost -= Time.deltaTime;
             if (ghost <= 0f) { ghost = 0.012f; sword.Trail(this, 0.4f, 0.28f); }
-            if (!struck && k >= Mathf.Abs(Mathf.DeltaAngle(back, aim) / sweep)) { struck = true; Strike(c, r, aim); }
+            if (!struck && k >= 135f / 230f) { struck = true; Strike(c, r, aim, side); }
             yield return null;
         }
-        if (!struck) Strike(c, r, aim);
+        if (!struck) Strike(c, r, aim, side);
         // 振り抜いて少し流れ、消える
         for (float t = 0f; t < 1f; t += Time.deltaTime / 0.3f)
         {
             if (p != null) c = p.transform.position;
-            Place(Mathf.LerpAngle(end, over, UiFx.OutCubic(t)));
+            Place(end + (over - end) * UiFx.OutCubic(t));
             sword.Alpha(1f - t);
             yield return null;
         }
@@ -367,12 +367,12 @@ public class GuardParrySkill : SkillBase
     }
 
     // 狙いの向きの扇（±85°）の敵を押し返す
-    void Strike(Vector3 c, float r, float aim)
+    void Strike(Vector3 c, float r, float aim, float side)
     {
         SkillLevelData lv = LevelData;
         float dmg = lv != null ? CalculateDamage(lv) : 8f;
         Vector3 dir = new Vector3(Mathf.Cos(aim * Mathf.Deg2Rad), Mathf.Sin(aim * Mathf.Deg2Rad), 0f);
-        StartCoroutine(Arc(c, dir, r * 0.95f, 170f, 0.12f, Ghost(0.95f)));
+        StartCoroutine(Arc(c, dir, r * 0.95f, 170f, 0.12f, Ghost(0.95f), side > 0f));
         SkillParticles.Burst(c + dir * r * 0.8f, new Color(0.55f, 0.85f, 0.4f, 0.9f), 8, 3f, 0.45f, 0.07f, -0.5f);
         CameraShake.Shake(0.05f, 0.1f);
         StartCoroutine(HitStop(0.04f));
