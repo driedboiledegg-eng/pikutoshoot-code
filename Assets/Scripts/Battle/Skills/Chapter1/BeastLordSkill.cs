@@ -22,7 +22,7 @@ public class BeastLordSkill : SkillBase
     protected override float PlayerChargeTime => 1.2f;   // ★ 2026-12-14 0.8 → 1.2（3 回吹いて魔法陣を描く）
     public override bool PlayerUsesRange => false;
     public override bool PlayerUsesDuration => false;
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Whistle;
     protected override float DefaultEnemyWindup => 1.5f;   // ★ 2026-12-14 1.0 → 1.5（開発者「敵のためはもっと長く」）
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Beast;
     protected override Color SkillColor => color;

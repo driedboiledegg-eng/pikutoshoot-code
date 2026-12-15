@@ -27,7 +27,7 @@ public class FoxTrickSkill : AutoSkillBase
     public override bool PlayerUsesDuration => false;   // 表の値をそのまま使う（倍率は使わない）
 
     // ★ 敵が使う時の「ため」とモーション
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Crouch;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Trick;
     protected override float DefaultEnemyWindup => 1.0f;   // ★ 2026-12-14 0.6 → 1.0（開発者「敵のためはもっと長く」）
     protected override MagicCircleTextures.Style? CastCircle => null;   // ★ 2026-12-14 葉の魔法陣は自分で描く（狐火がペン）
     protected override Color SkillColor => foxFire;

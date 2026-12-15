@@ -26,7 +26,7 @@ public class BearRageSkill : SkillBase
     protected override float PlayerChargeTime => 0.25f;   // ★ 2026-12-14 0.7 → 0.25（押してすぐ怒る）
     public override bool PlayerUsesDuration => false;
 
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Rage;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.RearUp;
     protected override float DefaultEnemyWindup => 1.5f;   // ★ 2026-12-14 0.9 → 1.5（開発者「敵のためはもっと長く」）
     protected override MagicCircleTextures.Style? CastCircle => null;   // ★ 2026-12-14 自分の足元の魔法陣は自分で出す（引き裂くため）
     protected override Color SkillColor => color;

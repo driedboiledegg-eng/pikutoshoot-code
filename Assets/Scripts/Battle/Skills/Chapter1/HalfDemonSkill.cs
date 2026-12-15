@@ -24,7 +24,7 @@ public class HalfDemonSkill : AutoSkillBase
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Dark;
     public override bool PlayerUsesDuration => false;
     protected override float PlayerChargeTime => 0f;   // ★ 2026-12-14 共通のため（魔法陣）は出さない。封印が破れる流れで見せる
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Rage;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Awaken;
     protected override float DefaultEnemyWindup => 1.6f;   // ★ 2026-12-14 1.2 → 1.6（開発者「敵のためはもっと長くていい」）
     protected override bool EnemyUsesCircle => false;       // ためは封印（SealBreakFx）で見せる
     protected override MagicCircleTextures.Style? CastCircle => null;   // ★ 2026-12-14 星の魔法陣は封印が砕けた後に自分で出す

@@ -27,7 +27,7 @@ public class PrayerLightSkill : AutoSkillBase
     protected override float PlayerChargeTime => 0.75f;   // ★ 2026-12-14 0.4 → 0.75（約 1 秒。魔法陣を描く）
     public override bool PlayerUsesRange => false;
     public override bool PlayerUsesDuration => false;
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Pray;
     protected override float DefaultEnemyWindup => 1.4f;   // ★ 2026-12-14 1.0 → 1.4
     protected override MagicCircleTextures.Style? CastCircle => null;   // ★ 2026-12-14 魔法陣は自分で描く
     protected override Color SkillColor => color;

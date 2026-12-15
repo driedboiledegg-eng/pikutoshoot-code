@@ -355,7 +355,7 @@ public class BoarChargeSkill : DragSkillBase
         EnemyPartsVisual parts = enemy.GetComponent<EnemyPartsVisual>();
         Transform aimAt = NearestOpponent();
         if (parts != null)
-            parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, cw + warnDuration,
+            parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Charge, cw + warnDuration + 0.3f,
                 aimAt != null ? aimAt.position : enemy.transform.position);
         windupParts = parts;
         float t = 0f;

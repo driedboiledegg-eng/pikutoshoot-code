@@ -23,7 +23,7 @@ public class RallySkill : SkillBase
     protected override float PlayerChargeTime => 1.1f;   // ★ 2026-12-14 0.6 → 1.1（紋章が組み上がる間）
     public override bool PlayerUsesDuration => false;
 
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Rally;
     protected override float DefaultEnemyWindup => 1.4f;   // ★ 2026-12-14 0.8 → 1.4（開発者「敵のためはもっと長く」）
     protected override MagicCircleTextures.Style? CastCircle => null;   // ★ 2026-12-14 共通の魔法陣はやめ、剣と太陽の紋章（SunCrestFx）
     protected override Color SkillColor => color;
