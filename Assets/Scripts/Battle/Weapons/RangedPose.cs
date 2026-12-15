@@ -214,7 +214,7 @@ public static class RangedPose
         {
             SkillParticles.Gather(follow.position, LightArrowFx.Gold, 0.6f, duration * 0.7f, follow);
             if (arrows.TryGetValue(follow, out LightArrowFx old) && old != null) Object.Destroy(old.gameObject);
-            arrows[follow] = LightArrowFx.Spawn(follow.GetComponent<SpriteRenderer>(), duration, enemy, BowString.EndsFor(d));
+            arrows[follow] = LightArrowFx.Spawn(follow.GetComponent<SpriteRenderer>(), duration, enemy, BowString.EndsFor(d), d.partSprites != null && d.partSprites.Length > 0 ? d.partSprites[0] : null);
         }
         if (d == null || follow == null || d.motionStyle != WeaponMotionStyle.PageCast) return null;
         // 草の地面でも見えるよう、金（自分）・赤紫（敵）の明るい色で大きく

@@ -228,6 +228,8 @@ public static class Chapter2SetupMenu
                 w.motionStyle = WeaponMotionStyle.DawnBow;
                 Sprite noStringRoyal = AssetDatabase.LoadAssetAtPath<Sprite>($"{A}/weapons/c2_dawnlight_royal_bow_nostring.png");
                 if (noStringRoyal != null) { w.weaponSprite = noStringRoyal; w.bowString = true; }
+                Sprite lightArrow = AssetDatabase.LoadAssetAtPath<Sprite>($"{A}/weapons/v2/ch2_leaf_bow_bullet_light_arrow.png");   // 構えの光の矢の絵（金色に光らせる）
+                if (lightArrow != null) w.partSprites = new[] { lightArrow };
                 Orbit(w, 1.2f, 2.7f, 90f, 50f, 0.3f); Timing(w, 7.5f, 0.08f, 0.9f, 1.3f); Power(w, 30f, 0.5f, 0.15f);
                 w.projectileSpeed = 30f; w.projectileSpinSpeed = 0f; w.burstCount = 1;   // とても速い
                 Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f),

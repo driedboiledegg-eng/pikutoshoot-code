@@ -3,7 +3,8 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 2026-12-15 曙光の王弓の構え（エルフの王子の分身・奪った自分）：矢を持たずに弦を引くと、指（弦の真ん中）から弓の握りへ、
 //   金の光が伸びて光の矢になる。引くほど長く明るく、ちらちら揺れる → 放つ瞬間に弾けて消える（Pop）
-//   弓（bow）の向き・弦の引き（BowString.pull）について回る。コードで描く（細い白い芯＋金の光）
+//   弓（bow）の向き・弦の引き（BowString.pull）について回る。矢の絵（WeaponData.partSprites[0]＝光の矢の絵）を金色に光らせ、後ろにぼんやりした金の光
+//   ★ 2026-12-15 ただの棒だと弱く見えた（開発者「光の矢は矢の素材を金色に発光させたものに」）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class LightArrowFx : MonoBehaviour
 {
@@ -15,7 +16,8 @@ public class LightArrowFx : MonoBehaviour
     bool popped;
     public bool unscaled;   // 登場の芝居（時間を止めている間）は実際の時間で伸びる
 
-    public static LightArrowFx Spawn(SpriteRenderer bow, float duration, bool enemy, Vector4 ends)
+    bool art;
+    public static LightArrowFx Spawn(SpriteRenderer bow, float duration, bool enemy, Vector4 ends, Sprite arrowArt = null)
     {
         if (bow == null || bow.sprite == null) return null;
         GameObject o = new GameObject("LightArrow");
@@ -24,7 +26,8 @@ public class LightArrowFx : MonoBehaviour
         f.str = bow.GetComponentInChildren<BowString>();
         string layer = SortingLayer.IDToName(bow.sortingLayerID);
         f.glow = SkillFx.Make("ArrowGlow", SkillFx.Glow, bow.transform.position, 1f, SkillFx.A(Gold, 0f), layer, bow.sortingOrder + 2, o.transform);
-        f.core = SkillFx.Make("ArrowCore", SkillFx.Square, bow.transform.position, 1f, new Color(1f, 1f, 0.92f, 0f), layer, bow.sortingOrder + 3, o.transform);
+        f.art = arrowArt != null;
+        f.core = SkillFx.Make("ArrowCore", arrowArt != null ? arrowArt : SkillFx.Square, bow.transform.position, 1f, new Color(1f, 1f, 0.92f, 0f), layer, bow.sortingOrder + 3, o.transform);
         f.tip = SkillFx.Make("ArrowTip", SkillFx.Glow, bow.transform.position, 0.1f, SkillFx.A(Color.white, 0f), layer, bow.sortingOrder + 4, o.transform);
         return f;
     }
@@ -55,13 +58,21 @@ public class LightArrowFx : MonoBehaviour
         Vector3 nock = bt.TransformPoint(nockL), head = bt.TransformPoint(headL);
         float k = Mathf.Clamp01(t / life);
         float grow = k * k * (3f - 2f * k);
-        Vector3 from = nock, to = Vector3.Lerp(nock, head, 0.25f + 0.75f * grow);   // 指から先へ伸びる
+        Vector3 from = nock, to = art ? head : Vector3.Lerp(nock, head, 0.25f + 0.75f * grow);   // 絵の矢は初めから全長（光が満ちていく）。棒は指から先へ伸びる
         Vector3 d = to - from;
         float len = Mathf.Max(0.01f, d.magnitude);
         float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
         float flick = 0.85f + 0.15f * Mathf.Sin(t * 47f);
         Place(glow, (from + to) * 0.5f, ang, len * 1.15f, 0.16f * size * (0.6f + 0.4f * grow), SkillFx.A(Gold, 0.75f * grow * flick));
-        Place(core, (from + to) * 0.5f, ang, len, (1f / 16f) * size, new Color(1f, 1f, 0.92f, 0.95f * Mathf.Clamp01(grow * 1.5f)));
+        if (art)   // 矢の絵（上向き）を矢の向きへ。縦横の比はそのまま、金色に光らせる（光が満ちるほど白っぽく明るく）
+        {
+            core.transform.position = (from + to) * 0.5f;
+            core.transform.rotation = Quaternion.Euler(0f, 0f, ang - 90f);
+            float sy = core.sprite.bounds.size.y > 0f ? len / core.sprite.bounds.size.y : 1f;
+            core.transform.localScale = new Vector3(sy, sy, 1f);
+            core.color = Color.Lerp(new Color(1f, 0.62f, 0.12f, 0f), new Color(1f, 0.84f, 0.32f, 1f), Mathf.Clamp01(grow * 1.3f)) * new Color(1f, 1f, 1f, flick);   // 絵が白っぽいので濃い金を掛ける
+        }
+        else Place(core, (from + to) * 0.5f, ang, len, (1f / 16f) * size, new Color(1f, 1f, 0.92f, 0.95f * Mathf.Clamp01(grow * 1.5f)));
         tip.transform.position = to;
         SkillFx.SetDiameter(tip, (0.12f + 0.16f * grow) * size * flick);
         tip.color = SkillFx.A(Color.white, 0.9f * grow);

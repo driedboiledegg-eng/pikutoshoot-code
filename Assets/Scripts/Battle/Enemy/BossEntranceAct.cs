@@ -104,7 +104,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.BeastCall: length = 2.5f; climax = 1.4f; break;
             case BossEntranceActKind.StarShot: length = skill ? 2.35f : 2.7f; climax = 1.35f; break;
             case BossEntranceActKind.ElfSummon: length = 3.3f; climax = 2.5f; break;
-            case BossEntranceActKind.PrinceDescend: length = 3.6f; climax = 2.75f; break;
+            case BossEntranceActKind.PrinceDescend: length = 3.4f; climax = 2.6f; break;
             case BossEntranceActKind.VowGuard: length = VowEnd; climax = VowA; break;   // 決めは 2 つ（巫女 VowA・守り人 VowB）。守り人がいれば VowHold で止めて待つ
             default: length = 0.01f; climax = 0f; break;
         }
@@ -784,7 +784,6 @@ public class BossEntranceAct : MonoBehaviour
 
     // ━━━ エルフの王子の分身：光の降臨（2026-12-15。開発者「a」）━━━
     SpriteRenderer descendBeam, descendCore;
-    LightArrowFx princeArrow;
     float nextMote2;
     void PrinceDescend()
     {
@@ -840,70 +839,87 @@ public class BossEntranceAct : MonoBehaviour
             Burst(crown, SkillFx.Glow, 0.6f, 0.15f, Color.white, 0.2f, 0.9f);
             Sound.Play(Sound.Release, 0.35f, null, 0.05f, 0.1f);
         }
-        // ④ 片手を横へ伸ばすと、手元の小さな光から弓が現れる → ⑤ 矢を持たずに引くと光の矢 → ⑥ 閃光を真横へ（決め）
+        // ④ 片手を高く掲げると、頭の上に魔法陣が開く → 陣の中から弓が降りてきて、掲げた手でつかむ
+        // ⑤ 弓を前へ下ろし、両手で構える（決め：構えが決まった所で光が弾ける）
+        //   ★ 2026-12-15 関係ない所へ矢を放つのは違和感（開発者「片手を上に掲げ、魔法陣が展開。弓が現れてそれをキャッチ。両手で構え」）
         Vector3 aimTarget = new Vector3(b.center.x, b.center.y, 0f) + side * 6f;
         Vector3 dp = transform.position; float da = startAngle;
         if (weapon != null && parts.DefaultWeaponPose(weapon, weaponData, aimTarget, out Vector3 p0, out float a0)) { dp = p0; da = a0; }
-        Vector3 holdAt = new Vector3(b.center.x, b.center.y + b.extents.y * 0.05f, 0f) + side * 0.42f;
-        weaponAlpha = Ease(K(1.6f, 1.95f, t));
-        weaponPop = 0.6f + 0.4f * Ease(K(1.6f, 1.95f, t));
-        float draw = Ease(K(2.0f, 2.6f, t)) * (t < climax ? 1f : 0f);
-        parts.actBowPull = t < climax ? draw : 0f;
+        float upAng = da;   // 掲げた手でも弓は縦（横にすると棒に見える）
+        Vector3 shoulder = new Vector3(b.center.x + face * 0.12f, b.center.y + b.extents.y * 0.35f, 0f);
+        Vector3 raised = new Vector3(b.center.x + face * 0.22f, b.max.y + 0.12f, 0f);    // 掲げた手
+        Vector3 circleAt = raised + Vector3.up * 0.3f;                                    // 頭の上の魔法陣
+        Vector3 holdAt = new Vector3(b.center.x, b.center.y + b.extents.y * 0.05f, 0f) + side * 0.42f;   // 両手の構え
+        float lift = Ease(K(1.45f, 1.75f, t)) * (1f - Ease(K(2.2f, 2.5f, t)));   // 手を掲げている度合い
+        Vector3 hand = Vector3.Lerp(shoulder, raised, lift);
+        weaponAlpha = Ease(K(1.85f, 2.05f, t));
+        weaponPop = 0.7f + 0.3f * Ease(K(1.85f, 2.1f, t));
+        parts.actBowPull = 0f;
         if (weapon != null)
         {
             parts.actWeapon = true;
-            float since = t - climax;
-            Vector3 pos = t < climax ? holdAt + (t > 2.45f ? new Vector3(0f, Mathf.Sin(clock * 70f) * 0.005f, 0f) : Vector3.zero)
-                                     : Vector3.Lerp(holdAt - side * 0.06f * Mathf.Exp(-since * 10f), dp, Ease(K(climax + 0.25f, length, t)));
-            float ang = t < climax ? da : Mathf.LerpAngle(da + Mathf.Sin(since * 48f) * 9f * Mathf.Exp(-since * 6f), da, Ease(K(climax + 0.25f, length, t)));
+            Vector3 pos; float ang;
+            if (t < 2.1f)   // 陣の中から降りてくる（くるりと回りながら）
+            {
+                float k = Ease(K(1.85f, 2.1f, t));
+                pos = Vector3.Lerp(circleAt + Vector3.up * 0.1f, raised + Vector3.up * 0.05f, k);
+                ang = upAng + (1f - k) * 180f;
+            }
+            else if (t < 2.2f)   // つかんだ（少し沈む）
+            {
+                pos = raised + Vector3.up * 0.05f - Vector3.up * 0.04f * Mathf.Sin(Mathf.PI * K(2.1f, 2.2f, t));
+                ang = upAng;
+            }
+            else if (t < climax)   // 前へ下ろして構える
+            {
+                float k = Ease(K(2.2f, climax, t));
+                pos = Vector3.Lerp(raised + Vector3.up * 0.05f, holdAt, k);
+                ang = Mathf.LerpAngle(upAng, da, k);
+            }
+            else   // 構えたまま少しこらえて、いつもの構えへ
+            {
+                float since = t - climax;
+                pos = Vector3.Lerp(holdAt + side * 0.03f * Mathf.Exp(-since * 9f), dp, Ease(K(climax + 0.35f, length, t)));
+                ang = Mathf.LerpAngle(da, da, 1f);
+            }
             SetWeapon(pos, ang);
         }
-        parts.actHands = t < climax + 0.4f;
+        parts.actHands = t < climax + 0.45f;
         if (parts.actHands)
         {
             Vector3 low = new Vector3(b.center.x, b.center.y - b.extents.y * 0.15f, 0f);
-            float reach = Ease(K(1.45f, 1.75f, t));
-            Vector3 bowHand = Vector3.Lerp(low + side * 0.04f, lastPos, reach);
-            Vector3 drawHand = t < 1.95f ? Vector3.Lerp(low - side * 0.04f, low - side * 0.1f, reach) : lastPos - side * (0.12f + 0.22f * draw);
-            parts.actLeftHand = face > 0f ? drawHand : bowHand;
-            parts.actRightHand = face > 0f ? bowHand : drawHand;
+            Vector3 up = t < 2.1f ? hand : lastPos;   // 掲げた手（弓をつかんでからは弓の握り）
+            Vector3 other = t < 2.3f ? low - side * 0.06f : lastPos - side * 0.14f;   // 構えでは弦に手を添える
+            parts.actRightHand = face > 0f ? up : other;
+            parts.actLeftHand = face > 0f ? other : up;
         }
-        if (Cross(1.6f))   // 手元の小さな光の輪から弓
+        if (Cross(1.7f))   // 頭の上に魔法陣が開く
         {
-            MagicCircleFx c = MagicCircleFx.Spawn(holdAt, 0.7f, SkillFx.A(HaloGold, 0.9f), MagicCircleTextures.Style.Leaf, 0.7f, null, "Effect", 8, 0.2f, 0f, 0.3f);
+            MagicCircleFx c = MagicCircleFx.Spawn(circleAt, 0.9f, SkillFx.A(HaloGold, 0.95f), MagicCircleTextures.Style.Leaf, 0.75f, null, "Effect", 8, 0.18f, 0f, 0.25f);
             c.unscaled = !skill;
-            Burst(holdAt, SkillFx.Glow, 0.2f, 0.9f, Color.white, 0.3f, 0.85f);
+            Burst(circleAt, SkillFx.Glow, 0.3f, 1.2f, HaloGold, 0.3f, 0.7f);
+            Sound.Play(Sound.EnemyWindup, 0.5f, null, 0.1f);
         }
-        if (Cross(2.0f) && weapon != null)
+        if (t >= 1.75f && t < 2.05f && clock >= nextMote2)   // 陣から光の粒がこぼれる
         {
-            princeArrow = LightArrowFx.Spawn(weapon, 0.6f, true, BowString.EndsFor(weaponData));
-            if (princeArrow != null) princeArrow.unscaled = !skill;
+            nextMote2 = clock + 0.03f;
+            Vector3 at = circleAt + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-0.05f, 0.05f), 0f);
+            SpriteRenderer m = SkillFx.Make("CircleMote", SkillFx.Glow, at, 0.07f, SkillFx.A(HaloGold, 0.9f), "Effect", 44);
+            fx.Add(new Fx { sr = m, life = 0.5f, from = 0.08f, to = 0.03f, a0 = 0.9f, vel = new Vector3(0f, -1.4f, 0f), keepVel = true });
         }
-        if (Cross(climax))
+        if (Cross(2.1f))   // つかむ
         {
-            Vector3 from = holdAt + side * 0.25f;
-            if (princeArrow != null) { princeArrow.Pop(); princeArrow = null; }
-            Flash(from, side, 7f);
-            Burst(from, SkillFx.Glow, 1.4f, 0.25f, Color.white, 0.22f, 0.95f);
+            Burst(raised + Vector3.up * 0.05f, SkillFx.Glow, 0.7f, 0.15f, Color.white, 0.18f, 0.9f);
+            StarGlint.Spawn(raised + Vector3.up * 0.05f, 0.45f, HaloGold, 0.3f, !skill);
+            Sound.Play(Sound.Release, 0.4f, null, 0.05f, 0.1f);
+        }
+        if (Cross(climax))   // 決め：両手で構える
+        {
+            Burst(holdAt, SkillFx.Glow, 1.3f, 0.25f, Color.white, 0.22f, 0.9f);
             Burst(new Vector3(b.center.x, b.center.y, 0f), SkillFx.Ring, 0.3f, 2.4f, HaloGold, 0.4f, 0.8f, 0f, "Shadow");
-            Rays(from, 8, 0.3f, 1.2f, HaloGold, 0.25f);
-            if (!skill) { CameraShake.Shake(0.1f, 0.18f); Haptics.Medium(); }
-            Sound.Play(Sound.Release, 1f, null, 0.05f, 0.05f);
+            Rays(holdAt, 8, 0.3f, 1.1f, HaloGold, 0.25f);
+            if (!skill) { CameraShake.Shake(0.08f, 0.16f); Haptics.Medium(); }
             Sound.PlayFirst(Sound.EnemySkill, Sound.SkillCast, 0.8f, null, 0.05f);
-        }
-    }
-
-    // 真横へ走る閃光（太い金の光と白い芯が伸びて薄れる）
-    void Flash(Vector3 from, Vector3 dir, float length)
-    {
-        float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-        foreach (var (w, c, o) in new[] { (0.32f, HaloGold, 9), (0.1f, Color.white, 10) })
-        {
-            SpriteRenderer sr = SkillFx.Make("ActFlash", o == 9 ? SkillFx.Glow : SkillFx.Square, from + dir * length * 0.5f, 1f, SkillFx.A(c, 0.95f), "Effect", o);
-            Vector2 n = sr.sprite != null ? (Vector2)sr.sprite.bounds.size : Vector2.one;
-            sr.transform.rotation = Quaternion.Euler(0f, 0f, ang);
-            sr.transform.localScale = new Vector3(length / n.x, w / n.y, 1f);
-            fx.Add(new Fx { sr = sr, life = 0.3f, from = 1f, to = 1f, a0 = 0.95f });
         }
     }
 
@@ -1350,7 +1366,6 @@ public class BossEntranceAct : MonoBehaviour
         if (descendBeam != null) Destroy(descendBeam.gameObject);
         if (descendCore != null) Destroy(descendCore.gameObject);
         foreach (SpriteRenderer e in hiddenEyes) if (e != null) e.enabled = true;
-        if (princeArrow != null) Destroy(princeArrow.gameObject);
         if (wp != null)
         {
             wp.actActive = false; wp.actScaled = false; wp.actWeapon = false; wp.actHands = false;

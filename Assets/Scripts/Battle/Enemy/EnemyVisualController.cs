@@ -341,7 +341,7 @@ public class EnemyVisualController : MonoBehaviour
 
             // プレイヤーが持った時の大きさ（weaponScale）× 敵用の倍率。敵の拡大率は打ち消す
             Vector2 scale = data.weaponScale == Vector2.zero ? Vector2.one : data.weaponScale;
-            float k = settings.heldWeaponScale;
+            float k = settings.heldWeaponScale * HeldExtra(data);
             obj.transform.localScale = new Vector3(scale.x * k / sx, scale.y * k / sy, 1f);
 
             // 胴体のあたり（右・左を交互に）。体の大きさに対する割合で決めるので、どの敵でも同じ持ち方になる
@@ -852,7 +852,8 @@ public class EnemyVisualController : MonoBehaviour
             SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = s.weapon.weaponSprite;
             Vector2 scale = s.weapon.weaponScale == Vector2.zero ? Vector2.one : s.weapon.weaponScale;
-            obj.transform.localScale = new Vector3(scale.x * settings.heldWeaponScale, scale.y * settings.heldWeaponScale, 1f);
+            float k = settings.heldWeaponScale * HeldExtra(s.weapon);
+            obj.transform.localScale = new Vector3(scale.x * k, scale.y * k, 1f);
             RenderLayers.Set(sr, RenderLayers.Get(mainBody));
             sr.sortingOrder = mainBody.sortingOrder + 2;
             return sr;
@@ -1066,5 +1067,11 @@ public class EnemyVisualController : MonoBehaviour
         if (eyeMaterial == null)
             eyeMaterial = new Material(Shader.Find("Sprites/Default")) { name = "EnemyEye (shared)" };
         return eyeMaterial;
+    }
+    // ★ 2026-12-15 敵が持つ時だけ大きくする武器（背丈ほどの長弓。開発者「弓長と王子の弓をもっと大きい長弓に。今の弓しょぼく見えてしまう」）
+    public static float HeldExtra(WeaponData d)
+    {
+        if (d == null) return 1f;
+        return d.motionStyle == WeaponMotionStyle.StarBow || d.motionStyle == WeaponMotionStyle.DawnBow ? 1.4f : 1f;
     }
 }
