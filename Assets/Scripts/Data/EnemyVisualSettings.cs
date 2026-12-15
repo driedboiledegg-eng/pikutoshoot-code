@@ -146,7 +146,7 @@ public class EnemyVisualSettings : ScriptableObject
     public Color eyeColor = new Color(1f, 0.15f, 0.1f, 1f);
 
     [Tooltip("目の大きさ（ユニット）")]
-    public float eyeSize = 0.14f;
+    public float eyeSize = 0.11f;   // ★ 2026-12-15 0.14 → 0.11（開発者「赤い点をひと回り小さく」）
 
     [Tooltip("左右の目の間隔（ユニット）")]
     public float eyeSpacing = 0.12f;

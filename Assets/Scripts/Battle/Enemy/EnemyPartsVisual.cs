@@ -908,8 +908,7 @@ public class EnemyPartsVisual : MonoBehaviour
             Vector3 world = at.position + at.rotation * rel;
             Vector3 local = par != null ? par.InverseTransformPoint(world) : world;
             local.z = eyeRest[i].z;
-            e.transform.localPosition = local;
-            e.transform.localScale = new Vector3(Mathf.Abs(scale.x) < 0.3f ? 0.3f : Mathf.Abs(scale.x), scale.y, 1f);   // 回る間も目が裏返って消えないように
+            e.transform.localPosition = local;   // 目の大きさは EnemyVisualController が決めた物のまま（ここでは変えない）
         }
     }
 
