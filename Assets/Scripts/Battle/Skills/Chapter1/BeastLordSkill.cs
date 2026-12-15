@@ -55,7 +55,7 @@ public class BeastLordSkill : SkillBase
     static readonly int[] Calls = { 2, 2, 2, 2, 1 };
     static readonly float[] Life = { 15f, 15f, 17f, 17f, 20f };
     static readonly float[] Drain = { 0.08f, 0.08f, 0.07f, 0.07f, 0.06f };   // HP の割合／秒（何も受けなければ 12.5／14.3／16.7 秒）
-    public const float Leash = 2.6f;
+    public const float Leash = 4f;   // ★ 2026-12-15 2.6 → 4（実機：動ける範囲をもっと広く）
     static int EnemyCalls(int level) => level >= 3 ? 3 : 2;   // 敵の獣使いは今まで通り（2〜3）
     static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
 

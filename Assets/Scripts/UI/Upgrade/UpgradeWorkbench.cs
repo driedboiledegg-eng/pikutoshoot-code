@@ -547,7 +547,8 @@ public class UpgradeWorkbench : MonoBehaviour
         // ★ 2026-11-19 変わった所だけの札を出す（前は詳細の画面が全部開いていた）。札の「詳細」で詳細へ
         Canvas canvas = GetComponentInParent<Canvas>();
         UpgradeChangeCard.Open(canvas != null ? canvas.rootCanvas.transform : transform, t, levelBefore, LevelOf(t),
-            () => owner.OpenDetailAfterUpgrade(t, levelBefore));
+            () => owner.OpenDetailAfterUpgrade(t, levelBefore),
+            HomeKinds.EquippedOf(t) ? null : (System.Action)(() => EquipSheets.GoEquip(t)));   // ★ 2026-12-15 付けていない物：装備の画面でその物を選んだ状態に（何と入れ替えるかを選ぶだけ）
     }
 
     // ★ 2026-11-19 作業台の右：強化で変わる所だけ（4 行まで。多ければ「ほか n」）

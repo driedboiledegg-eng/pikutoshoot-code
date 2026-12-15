@@ -1437,6 +1437,7 @@ public class StageSelectManager : MonoBehaviour
         // ★ 選択したステージをGameManagerに保存
         if (GameManager.Instance != null)
             GameManager.Instance.currentStageData = selectedStage;
+        HomeMenuView.NoteStageStart(selectedStage);   // ★ 2026-12-15 周回なら、ホームの「出発」は次も同じステージ
 
         Debug.Log($"ステージ挑戦：{selectedStage.stageName}");
         SceneManager.LoadScene(selectedStage.sceneName);

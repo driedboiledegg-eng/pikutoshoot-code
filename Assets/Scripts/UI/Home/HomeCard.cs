@@ -117,7 +117,7 @@ public class HomeCard : MonoBehaviour
         // 右下：刻印の玉
         if (i.gems != null && i.gems.Length > 0)
         {
-            const float gs = 28f;
+            const float gs = 56f;   // ★ 2026-12-15 28 → 56（実機で小さすぎて見えなかった）
             RectTransform gems = HomeKit.HRow(win.transform, gs, 2f, TextAnchor.MiddleRight, 0, 0, "Gems");
             gems.anchorMin = gems.anchorMax = new Vector2(1f, 0f); gems.pivot = new Vector2(1f, 0f);
             gems.anchoredPosition = new Vector2(-8f, 8f);

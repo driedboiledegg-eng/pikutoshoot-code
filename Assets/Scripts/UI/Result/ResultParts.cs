@@ -14,7 +14,7 @@ public class ResultSummary
     public string heroName, heroKind;
     public int heroCount;   // ★ 2026-12-08 初めて手に入れた物の数（2 つ以上なら札を横に並べ、名前の文は出さない）
     public StageData nextStage;                       // 解放されている次のステージ（無ければ null）
-    public System.Action onNext, onEquip, onStrengthen;   // 押した時（出さないボタンは null）
+    public System.Action onNext, onEquip, onStrengthen, onSlotLevel;   // 押した時（出さないボタンは null）
     public bool HasHeroItem => !string.IsNullOrEmpty(heroName);
 }
 
@@ -583,6 +583,33 @@ public static class ResultParts
         WeaponData wd = weapon; SkillData sd = skill;
         if (wd != null) LongPressTip.Add(panel, () => ItemTips.Weapon(wd));
         else LongPressTip.Add(panel, () => ItemTips.Skill(sd));
+        return top + H + Gap;
+    }
+
+    // ★ 2026-12-15 負けた画面の「強くなるには」（開発者「そこで武器の強化、枠のレベルアップについて確認できるように」）
+    //   見出し＋ボタン 2 つ（武器の強化 ＞・枠のレベルアップ ＞）。押すとホームのその画面へ
+    public static float Grow(RectTransform root, float top, ResultSummary s)
+    {
+        var acts = new List<(string label, System.Action act)>();
+        if (s.onStrengthen != null) acts.Add(("武器の強化 ＞", s.onStrengthen));
+        if (s.onSlotLevel != null) acts.Add(("枠のレベルアップ ＞", s.onSlotLevel));
+        if (acts.Count == 0) return top;
+        const float H = 190f;
+        Image panel = UITheme.NewPanel(root, UITheme.PanelSunken, "Grow", true);
+        Band(panel.rectTransform, Side, Side, top, H);
+        TextMeshProUGUI head = Label(panel.rectTransform, "強くなるには", 28f, UITheme.Gold, TextAlignmentOptions.MidlineLeft, "Head");
+        head.fontStyle = FontStyles.Bold;
+        AutoSize(head, 22f, 32f);   // 高さが足りないと「…」で全部消える
+        Band(head.rectTransform, 22f, 22f, 6f, 62f);
+        for (int i = 0; i < acts.Count; i++)
+        {
+            Button b = MakeButton(panel.rectTransform, "GrowButton" + i, acts[i].label, false, 28f, acts[i].act);
+            RectTransform br = (RectTransform)b.transform;
+            float w = 1f / acts.Count;
+            br.anchorMin = new Vector2(i * w, 0f); br.anchorMax = new Vector2((i + 1) * w, 0f);
+            br.pivot = new Vector2(0.5f, 0f);
+            br.offsetMin = new Vector2(i == 0 ? 16f : 8f, 16f); br.offsetMax = new Vector2(i == acts.Count - 1 ? -16f : -8f, 16f + 96f);
+        }
         return top + H + Gap;
     }
 

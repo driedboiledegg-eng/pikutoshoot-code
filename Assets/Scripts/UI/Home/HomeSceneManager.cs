@@ -91,6 +91,20 @@ public class HomeSceneManager : MonoBehaviour
             case ResultReturn.Kind.Strengthen:
                 SwitchTab(HomeTab.Strengthen);
                 break;
+            case ResultReturn.Kind.SlotLevel:   // ★ 2026-12-15 負けた画面の「強くなるには」：装備の画面（「もう一度」付き）の上に枠のレベルアップ
+            {
+                EquipmentPanelUI eq = FindObjectOfType<EquipmentPanelUI>(true);
+                if (eq == null) break;
+                EquipSheets.Kind = 0;
+                eq.OpenPanel();
+                if (BuildScreen.Current != null)
+                {
+                    StageData go = stage;
+                    if (go != null) BuildScreen.Current.ShowGo("もう一度", () => StageInfo.Launch(go));
+                    BuildScreen.Current.OpenSlotLevels();
+                }
+                break;
+            }
             case ResultReturn.Kind.StageDetail:
                 if (stage != null) OpenStageSelectAt(stage);
                 break;

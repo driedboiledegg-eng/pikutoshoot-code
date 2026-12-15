@@ -26,6 +26,18 @@ public static class EquipSheets
     static object carry;
     public static object TakeCarry() { object c = carry; carry = null; return c; }
 
+    // ★ 2026-12-15 強化した直後の「装備する」：その物の種類の装備の画面を開き、その物を選んでおく（入れ替える相手を押すだけ）
+    public static void GoEquip(object item)
+    {
+        HomeSceneManager h = HomeSceneManager.Instance;
+        if (h == null || item == null) return;
+        Kind = item is SkillInventoryItem ? 1 : item is AccessoryInventoryItem ? 2 : 0;
+        h.SwitchTab(HomeTab.Expedition);
+        EquipmentPanelUI equip = Object.FindObjectOfType<EquipmentPanelUI>(true);
+        if (equip != null) equip.OpenPanel();
+        if (BuildScreen.Current != null) BuildScreen.Current.Pick(item);
+    }
+
     public static void Go(int sheet)
     {
         HomeSceneManager h = HomeSceneManager.Instance;

@@ -17,7 +17,7 @@ using UnityEngine;
 public class CameraAutoZoom : MonoBehaviour
 {
     [Tooltip("通常時のOrthographic Size（これより内側にはズームインしない）")]
-    public float baseOrthographicSize = 5.6f;   // ★ 2026-10-30 5 → 5.6（画面の外で敵がスキルを使うことが多かったので、少し引く）
+    public float baseOrthographicSize = 6.2f;   // ★ 2026-10-30 5 → 5.6（画面の外で敵がスキルを使うことが多かったので、少し引く）。★ 2026-12-15 5.6 → 6.2（実機でまだ画面の外で使われていた）
 
     [Tooltip("際限なく広がらないためのズームアウト上限")]
     public float maxOrthographicSize = 10f;

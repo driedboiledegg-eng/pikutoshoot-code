@@ -225,7 +225,7 @@ public static class Chapter2SkillsMenu
                            v.arrowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArrowHunting); },
             rarity = 2, cost = 12, cooldown = new float[] { 15, 15, 15, 14, 14 }, mp = new[] { 30, 27, 27, 24, 24 },
             baseDamage = new float[] { 9.5f, 11, 11, 12.5f, 12.5f }, attackRef = new float[] { 0.35f, 0.4f, 0.4f, 0.44f, 0.44f },
-            enemies = new[] { "浅瀬の弓長" }, enemyCooldown = 9, firstUse = 4, steal = 0.15f },
+            enemies = new[] { "浅瀬の弓長" }, enemyCooldown = 15, firstUse = 4, steal = 0.15f },   // ★ 2026-12-15 9 → 15（実機で多すぎた。×1.7）
         // ★ 2026-11-14 作り直し（§3 型B「常時の相棒」）：常時。鷹がずっと結晶の上にいて、武器の輪の外の一番近い敵をつつく（狼の HP の 1〜1.4 割）。受けるダメージ up はやめた
         new Def { type = SkillType.HawkCall, file = "HawkCall", name = "鷹の呼び声", component = typeof(HawkGuardSkill),
             description = "常時：相棒の鷹が結晶の上にいて、武器の届かない一番近い敵へ小さく急降下してつつく。Lv3 でとどめを刺すと MP が戻る、Lv5 で 2 羽（敵が使うと鷹を呼ぶ）",

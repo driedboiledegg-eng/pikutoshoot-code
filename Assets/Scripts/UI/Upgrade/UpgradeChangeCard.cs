@@ -30,7 +30,8 @@ public class UpgradeChangeCard : MonoBehaviour
     readonly List<RowView> views = new List<RowView>();
     bool skip, done;
 
-    public static void Open(Transform root, object item, int fromLv, int toLv, System.Action onDetail)
+    //   ★ 2026-12-15 onEquip を渡すと「装備する」も出す（付けていない物を強化した時。開発者「詳細・閉じるの他に装備するボタンがあってもいい」）
+    public static void Open(Transform root, object item, int fromLv, int toLv, System.Action onDetail, System.Action onEquip = null)
     {
         Close();
         if (root == null || item == null) return;
@@ -41,7 +42,7 @@ public class UpgradeChangeCard : MonoBehaviour
         Button dimBtn = dim.gameObject.AddComponent<Button>();
         dimBtn.transition = Selectable.Transition.None;
         dimBtn.onClick.AddListener(() => { if (Current != null) Current.Tap(true); });
-        Current.Build(dim.rectTransform, item, fromLv, toLv, onDetail);
+        Current.Build(dim.rectTransform, item, fromLv, toLv, onDetail, onEquip);
     }
 
     public static void Close()
@@ -58,7 +59,7 @@ public class UpgradeChangeCard : MonoBehaviour
         else if (outside) Close();
     }
 
-    void Build(RectTransform root, object item, int fromLv, int toLv, System.Action onDetail)
+    void Build(RectTransform root, object item, int fromLv, int toLv, System.Action onDetail, System.Action onEquip)
     {
         List<UpgradeDiff.Row> rows = UpgradeDiff.Rows(item, fromLv, toLv);
         int more = Mathf.Max(0, rows.Count - MaxRows);
@@ -96,11 +97,27 @@ public class UpgradeChangeCard : MonoBehaviour
 
         Button detail = UpgradeWorkbench.DialogButton(box, "詳細", UITheme.PanelRaised, 0.06f);
         detail.onClick.AddListener(() => { Close(); onDetail?.Invoke(); });
-        Button close = UpgradeWorkbench.DialogButton(box, "閉じる", UITheme.Accent, 0.54f);
+        Button close = UpgradeWorkbench.DialogButton(box, "閉じる", onEquip != null ? UITheme.PanelRaised : UITheme.Accent, 0.54f);
         close.onClick.AddListener(Close);
         Anchor(detail, FootH); Anchor(close, FootH);
+        if (onEquip != null)   // 3 つ並べる：詳細・閉じる・装備する（装備するを目立たせる）
+        {
+            Button equip = UpgradeWorkbench.DialogButton(box, "装備する", UITheme.Accent, 0f);
+            equip.onClick.AddListener(() => { Close(); onEquip(); });
+            Anchor(equip, FootH);
+            Third(detail, 0); Third(close, 1); Third(equip, 2);
+        }
 
         StartCoroutine(Play());
+    }
+
+    // 3 つ並べる時の横の位置（幅の 3 等分。少し間をあける）
+    static void Third(Button b, int i)
+    {
+        RectTransform rt = (RectTransform)b.transform;
+        float x0 = 0.04f + i * 0.31f;
+        rt.anchorMin = new Vector2(x0, 0f); rt.anchorMax = new Vector2(x0 + 0.29f, 0f);
+        rt.offsetMin = new Vector2(0f, rt.offsetMin.y); rt.offsetMax = new Vector2(0f, rt.offsetMax.y);
     }
 
     // 下のボタンは札の高さが変わっても同じ所（下から 30）に置く

@@ -454,7 +454,22 @@ public class HomeMenuView : MonoBehaviour
         }
     }
 
+    // ★ 2026-12-15 出発で出すステージ（開発者「さっきクリアしたステージが初めてなら次のステージ、周回しているなら前回と同じステージ」）
+    //   クリア済みのステージを始めた時だけ「周回」の印（フラグ Replay:<名前>）を残す。初めてのステージを始めたら消す
+    const string ReplayFlag = "Replay:";
+    public static void NoteStageStart(StageData stage)
+    {
+        foreach (string f in StoryProgress.GetFlags()) if (f.StartsWith(ReplayFlag)) StoryProgress.ClearFlag(f);
+        if (stage != null && StageProgress.IsCleared(stage)) StoryProgress.SetFlag(ReplayFlag + stage.name);
+    }
+    static string ReplayStageName()
+    {
+        foreach (string f in StoryProgress.GetFlags()) if (f.StartsWith(ReplayFlag)) return f.Substring(ReplayFlag.Length);
+        return null;
+    }
+
     // 次に行くステージ（開いていて、まだクリアしていない最初）。全部クリア済みなら、最後に開いたステージを出す
+    //   ★ 2026-12-15 前回が周回なら、そのステージ
     void RefreshStage()
     {
         nextStage = null;
@@ -475,6 +490,16 @@ public class HomeMenuView : MonoBehaviour
                     if (s == null) continue;
                     if (StageProgress.IsUnlocked(s)) { last = s; lastAt = c; lastIndex = i; }
                     if (nextStage == null && !StageProgress.IsCleared(s) && StageProgress.IsUnlocked(s)) { nextStage = s; at = c; index = i; }
+                }
+            }
+            string replay = ReplayStageName();
+            if (replay != null)
+            {
+                foreach (ContinentData c in select.continents)
+                {
+                    if (c == null || c.stages == null) continue;
+                    int i = c.stages.FindIndex(s => s != null && s.name == replay);
+                    if (i >= 0 && StageProgress.IsUnlocked(c.stages[i])) { nextStage = c.stages[i]; at = c; index = i; break; }
                 }
             }
             bool fresh = nextStage != null;

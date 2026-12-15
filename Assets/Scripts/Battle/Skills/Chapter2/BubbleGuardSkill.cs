@@ -59,7 +59,8 @@ public class BubbleGuardSkill : AutoSkillBase
     {
         if (active) return false;
         SkillStatus st = Self != null ? SkillStatus.Find(Self) : null;
-        return (st == null || st.Shield <= 0f) && NearestOpponent(3.5f) != null;
+        // ★ 2026-12-15 3.5 → 6（実機で蛙がずっと使わなかった。HP が少なく、武器の輪の外 3.5 まで寄る前に倒れていた）
+        return (st == null || st.Shield <= 0f) && NearestOpponent(6f) != null;
     }
 
     // ─── 小さな泡（粒）───

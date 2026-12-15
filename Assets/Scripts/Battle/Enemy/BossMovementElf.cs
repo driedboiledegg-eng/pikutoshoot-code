@@ -35,6 +35,8 @@ public partial class BossMovement
     public float leapCooldown = 4f;
     [Tooltip("横へ跳ぶ距離")]
     public float leapSide = 3f;
+    [Tooltip("★ 2026-12-15 跳んだ先の、自機からのいちばん遠い距離")]
+    public float leapMaxDist = 4.4f;
     [Tooltip("跳んでいる時間（秒）")]
     public float leapSeconds = 0.4f;
     [Tooltip("着地の後、動かない時間（秒）")]
@@ -246,10 +248,16 @@ public partial class BossMovement
         dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.down;
         Vector3 side = new Vector3(-dir.y, dir.x, 0f);
         // 広く空いている方へ（同じくらいなら、どちらか）
-        Vector3 a = ClampToView(from + side * leapSide - dir * 0.8f);
-        Vector3 b = ClampToView(from - side * leapSide - dir * 0.8f);
+        Vector3 a = ClampToView(from + side * leapSide - dir * 0.3f);   // ★ 2026-12-15 後ろへ下がるのを 0.8 → 0.3
+        Vector3 b = ClampToView(from - side * leapSide - dir * 0.3f);
         float da = (a - from).sqrMagnitude, db = (b - from).sqrMagnitude;
         Vector3 dest = Mathf.Abs(da - db) < 0.5f ? (Random.value < 0.5f ? a : b) : (da > db ? a : b);
+        // ★ 2026-12-15 跳んだ先が遠すぎて幻猪の突進などが届かなかった（実機）：自機から leapMaxDist より外へは跳ばない
+        if (pl != null)
+        {
+            Vector3 off = dest - pl.position; off.z = 0f;
+            if (off.magnitude > leapMaxDist) dest = ClampToView(pl.position + off.normalized * leapMaxDist);
+        }
         float travel = Mathf.Sign((dest - from).x + 0.0001f);
         EnemyPartsVisual parts = GetComponent<EnemyPartsVisual>();
         if (parts != null) parts.moveActive = true;

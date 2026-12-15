@@ -311,6 +311,7 @@ public class ResultPanelView : MonoBehaviour
             h = ResultParts.Foes(mid, h, f => ResultParts.ShowFoeDetail(root, f));
             hero = h > 0f;
             h = ResultParts.Recommend(mid, h, s);
+            h = ResultParts.Grow(mid, h, s);   // ★ 2026-12-15 強くなるには
         }
         else if (s.HasHeroItem)
         {

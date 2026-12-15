@@ -184,6 +184,7 @@ public static class StageInfo
             return false;
         }
         if (GameManager.Instance != null) GameManager.Instance.currentStageData = stage;
+        HomeMenuView.NoteStageStart(stage);   // ★ 2026-12-15 周回の印
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
         UnityEngine.SceneManagement.SceneManager.LoadScene(stage.sceneName);
         return true;

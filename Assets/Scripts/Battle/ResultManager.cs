@@ -565,6 +565,7 @@ public class ResultManager : MonoBehaviour
             s.onEquip = () => LeaveToHome(ResultReturn.Kind.Build, stage);
             if (FeatureUnlock.IsOpen(FeatureUnlock.Feature.Strengthen))
                 s.onStrengthen = () => LeaveToHome(ResultReturn.Kind.Strengthen, stage);
+            s.onSlotLevel = () => LeaveToHome(ResultReturn.Kind.SlotLevel, stage);   // ★ 2026-12-15 強くなるには
         }
         return s;
     }

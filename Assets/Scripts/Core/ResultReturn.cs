@@ -6,7 +6,7 @@
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class ResultReturn
 {
-    public enum Kind { None, Build, Strengthen, StageDetail }
+    public enum Kind { None, Build, Strengthen, StageDetail, SlotLevel }   // ★ 2026-12-15 SlotLevel：負けた画面の「強くなるには」→ 装備の画面で枠のレベルアップを開く
 
     static Kind pending = Kind.None;
     static StageData stage;

@@ -235,7 +235,7 @@ public class BuildScreen : MonoBehaviour
     }
 
     // 枠のレベルアップ（前は強化の画面の下の帯にあった）
-    void OpenSlotLevels()
+    public void OpenSlotLevels()
     {
         Canvas canvas = GetComponentInParent<Canvas>();
         Transform root = canvas != null ? canvas.rootCanvas.transform : transform;

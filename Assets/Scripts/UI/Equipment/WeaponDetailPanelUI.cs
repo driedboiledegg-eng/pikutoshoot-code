@@ -738,6 +738,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
     const float MainSize = 132f, SubSize = 132f;   // ★ 2026-11-12 5つとも同じ大きさ（メインは金の輪で区別）
     readonly List<RectTransform> engraveSlots = new List<RectTransform>();
+    public InventoryItem Shown => currentItem;   // ★ 2026-12-15 チュートリアルが、今出している武器を知るのに使う
     public RectTransform EngraveSlot(int i) => i >= 0 && i < engraveSlots.Count ? engraveSlots[i] : null;   // チュートリアルが使う
     public RectTransform EngraveCard => engraveSlots.Count > 0 ? (RectTransform)engraveSlots[0].parent : null;
 

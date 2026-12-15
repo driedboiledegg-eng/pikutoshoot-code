@@ -84,7 +84,9 @@ public class EngraveTutorial : MonoBehaviour
         while (true)
         {
             if (glow != null && (glowLeft -= Time.unscaledDeltaTime) <= 0f) { glow.Off(); glow = null; }
-            if (old == null) old = FindObjectOfType<UpgradePanelUI>();
+            // ★ 2026-12-15 詳細の紙は装備の画面（ItemDetailOverlay）からも借りて出す。その時は強化の画面が隠れているので、隠れていても探す
+            //   （前は見つからず、ずっと待ったままで案内が出なかった）
+            if (old == null) old = FindObjectOfType<UpgradePanelUI>(true);
             if (old != null && old.detailPanelUI != null && old.detailPanelUI.gameObject.activeInHierarchy) break;
             yield return null;
         }
@@ -93,7 +95,7 @@ public class EngraveTutorial : MonoBehaviour
         Save();
         yield return new WaitForSecondsRealtime(0.4f);
 
-        InventoryItem shown = old.Bench != null ? old.Bench.Target as InventoryItem : null;
+        InventoryItem shown = old.detailPanelUI.Shown != null ? old.detailPanelUI.Shown : old.Bench != null ? old.Bench.Target as InventoryItem : null;
         int open = shown != null ? EmptyOpenSlot(shown) : -1;
         if (open < 0) { Finish(); yield break; }
         System.Func<bool> engraveOpen = () => old != null && old.detailPanelUI != null && old.detailPanelUI.gameObject.activeInHierarchy;
