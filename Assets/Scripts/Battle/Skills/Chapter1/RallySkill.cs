@@ -7,6 +7,9 @@ using UnityEngine;
 //   Lv5 勢い：かかっている間に敵を 1 体倒すたび +0.5 秒（+4 秒まで）。範囲（味方）はプレイヤーには無い。受けるダメージ -20% は外した
 //   演出：大きな橙の六芒星が縮んで結晶へ（ため 0.6 秒。回転が速まっていく）→ 結晶が橙に光り、六芒星が一瞬広がって輪が 3 重 → 小さな揺れ
 //         → 結晶から武器 1 本ずつへ橙の光の筋（0.1 秒おき）。届いた武器は一瞬光り、橙の縁取りと火の尾（§1-10）→ 魂の火は橙 → 勢い：敵を倒すたびに結晶から橙の火花 → 終わると火の尾が消え、水色に戻る
+//   ★ 2026-12-14 演出の作り直し（開発者 案 a「剣と太陽の紋章」・「敵のためはもっと長く」）：足元に剣と太陽の紋章（SunCrestFx）が組み上がる
+//     太陽の円をペンがなぞる → 光の筋が 1 本ずつカチッと伸びる → 光の剣が真上から落ちて真ん中にどんと突き立つ（放つ瞬間）→ 紋章が燃え上がり、武器（村長は仲間）へ光
+//     自分のため 0.6→1.1 秒。村長のため 0.8→1.4 秒（×1.7 で約 2.4 秒）。六芒星はやめた
 //   敵（村長・六芒星あり）：腕を振り上げて叫ぶ構え（0.8 秒）。構えの間に届く範囲の円を地面にはっきり出す。かかった仲間は §1-10 の見せ方。効き目は今のまま
 public class RallySkill : SkillBase
 {
@@ -15,13 +18,13 @@ public class RallySkill : SkillBase
 
     public override void CollectHighlights(List<Component> into) { AddPlayerWeapons(into); }
 
-    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Rally;
-    protected override float PlayerChargeTime => 0.6f;
+    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;   // ★ 2026-12-14 Rally（縮む六芒星）→ Quiet。ためは剣と太陽の紋章で見せる
+    protected override float PlayerChargeTime => 1.1f;   // ★ 2026-12-14 0.6 → 1.1（紋章が組み上がる間）
     public override bool PlayerUsesDuration => false;
 
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
-    protected override float DefaultEnemyWindup => 0.8f;
-    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Hex;
+    protected override float DefaultEnemyWindup => 1.4f;   // ★ 2026-12-14 0.8 → 1.4（開発者「敵のためはもっと長く」）
+    protected override MagicCircleTextures.Style? CastCircle => null;   // ★ 2026-12-14 共通の魔法陣はやめ、剣と太陽の紋章（SunCrestFx）
     protected override Color SkillColor => color;
 
     [Header("=== 号令 ===")]
@@ -51,9 +54,32 @@ public class RallySkill : SkillBase
     object spinKey;
     SkillRangeMark enemyMark;
     Coroutine spinRoutine;
+    SunCrestFx crest;
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
     {
-        SkillCastFx.Charge c = base.BeginChargeFx(duration);
+        SkillCastFx.Charge c = IsEnemyCast ? base.BeginChargeFx(duration) : null;
+        if (crest != null) crest.Close();
+        crest = SunCrestFx.Spawn(CasterTransform, Vector3.zero, IsEnemyCast ? 3.4f : 3.0f, SkillFx.A(color, 1f), duration);
+        SunCrestFx me = crest;
+        crest.OnRay = i =>
+        {
+            if (me == null) return;
+            float a = (90f - i * 30f) * Mathf.Deg2Rad;
+            Vector3 tip = me.transform.position + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (IsEnemyCast ? 3.4f : 3.0f) * (i % 2 == 0 ? 0.45f : 0.34f);
+            SkillParticles.Burst(tip, SkillFx.A(color, 0.9f), 3, 1f, 0.25f, 0.06f);
+            if (!IsEnemyCast && PlayerSlimeVisual.Current != null && i % 3 == 0) PlayerSlimeVisual.Current.Swell(0.25f);
+        };
+        crest.OnSlam = () =>
+        {
+            if (me == null) return;
+            Vector3 p = me.transform.position;
+            StartCoroutine(HitStop(0.07f));
+            CameraShake.Shake(0.18f, 0.3f);
+            SkillFx.Burst(p, 0.4f, 3.6f, SkillFx.A(Color.white, 0.85f), 0.3f, SkillFx.Glow, "Effect", 4);
+            SkillFx.Burst(p, 0.6f, 4f, SkillFx.A(color, 0.9f), 0.45f, null, "Effect", 11);
+            SkillParticles.Burst(p, new Color(0.6f, 0.45f, 0.3f, 0.8f), 18, 3f, 0.5f, 0.14f, 0.4f);   // 土ぼこり
+            SkillParticles.Burst(p + Vector3.up * 0.3f, Color.Lerp(color, Color.white, 0.4f), 20, 4f, 0.5f, 0.1f);
+        };
         if (IsEnemyCast) { enemyMark = SkillFx.WarnRing(CasterPosition, radius, SkillFx.A(color, 0.9f), duration, CasterTransform); return c; }
         spinKey = new object();
         spinRoutine = StartCoroutine(SpinUp(duration));
@@ -73,6 +99,24 @@ public class RallySkill : SkillBase
         if (spinKey != null && PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.ClearMood(spinKey);
         spinKey = null;
         if (enemyMark != null) enemyMark.Close();
+        if (crest != null) { SkillBreakFx.Shatter(crest.transform.position, color, 3f); crest.Close(); crest = null; }
+    }
+
+    IEnumerator HitStop(float realSeconds)
+    {
+        object key = new object();
+        SlowMotion.Request(key, 0.05f);
+        yield return new WaitForSecondsRealtime(realSeconds);
+        SlowMotion.Release(key);
+    }
+
+    // 紋章が燃え上がり、少し残ってから消える
+    IEnumerator FlareAndClose(SunCrestFx c, float stay)
+    {
+        if (c == null) yield break;
+        c.Flare();
+        yield return new WaitForSeconds(stay);
+        if (c != null) c.Close();
     }
 
     protected override void OnActivate()
@@ -80,6 +124,7 @@ public class RallySkill : SkillBase
         if (spinRoutine != null) StopCoroutine(spinRoutine);
         if (spinKey != null && PlayerSlimeVisual.Current != null) { PlayerSlimeVisual.Current.ClearMood(spinKey); spinKey = null; }
         Vector3 pos = CasterPosition;
+        if (crest != null) { StartCoroutine(FlareAndClose(crest, 1.2f)); crest = null; }
         if (IsEnemyCast) { EnemyRally(pos); return; }
         int i = I(currentLevel);
         HoldCooldown(Dur[i]);
@@ -93,7 +138,6 @@ public class RallySkill : SkillBase
         // 結晶が橙に光る → 足元から六芒星が一瞬広がり、輪が 3 重に走る → 小さな揺れ
         PlayerSlimeVisual crystal = PlayerSlimeVisual.Current;
         if (crystal != null) { crystal.FlashCrystal(0.8f); crystal.Swell(0.6f); }
-        MagicCircleFx.Spawn(pos, 3.2f, SkillFx.A(color, 0.7f), MagicCircleTextures.Style.Hex, 0.8f, unfold: 0.2f);
         for (int r = 0; r < 3; r++) SkillFx.Burst(pos, 0.5f, 3.6f - r * 0.5f, SkillFx.A(color, 0.8f - r * 0.15f), 0.5f + r * 0.08f, null, "Effect", 11);
         SkillParticles.Burst(pos, color, 30, 5f, 0.6f, 0.14f);
         CameraShake.Shake(0.07f, 0.15f);
@@ -142,7 +186,6 @@ public class RallySkill : SkillBase
     void EnemyRally(Vector3 pos)
     {
         if (enemyMark != null) { enemyMark.Close(); enemyMark = null; }
-        MagicCircleFx.Spawn(pos, radius * 2f, SkillFx.A(color, 0.7f), MagicCircleTextures.Style.Hex, 0.9f, unfold: 0.25f);
         SkillFx.Burst(pos, 0.5f, radius * 2f, color, 0.6f);
         SkillFx.Burst(pos, 0.3f, radius * 1.4f, SkillFx.A(color, 0.6f), 0.45f);
         SkillParticles.Burst(pos, color, 40, 6f, 0.7f, 0.16f);
