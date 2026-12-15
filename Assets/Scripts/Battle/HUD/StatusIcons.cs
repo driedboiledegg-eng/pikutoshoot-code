@@ -44,7 +44,12 @@ public static class StatusIcons
         }
     }
 
-    public static Sprite Icon(StatusKind k) => k == StatusKind.PackMark ? PackHuntSkill.IconSprite : UIArt.Get("Status/status_" + FileName(k));
+    // ★ 2026-12-14 群猟の印も、ほかの印と同じ丸い絵（status_pack_mark。赤い縁＝悪い効果、中は群猟のアイコンの狼）。無い時だけスキルのアイコン
+    public static Sprite Icon(StatusKind k)
+    {
+        Sprite s = UIArt.Get("Status/status_" + FileName(k));
+        return s == null && k == StatusKind.PackMark ? PackHuntSkill.IconSprite : s;
+    }
 
     // 絵が無い間の代わり：1文字と丸の色
     public static string Letter(StatusKind k)
