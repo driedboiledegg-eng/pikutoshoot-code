@@ -17,6 +17,7 @@ public enum StatusKind
     // 悪い効果
     AttackDown, Slow, DefenseDown, Stun,
     Bound,   // ★ 2026-11-14 縛る（大樹の怒り）
+    PackMark,   // ★ 2026-12-14 群猟の印（絵は群猟のスキルのアイコン）
 }
 
 public static class StatusIcons
@@ -38,11 +39,12 @@ public static class StatusIcons
             case StatusKind.Slow: return "slow";
             case StatusKind.DefenseDown: return "defense_down";
             case StatusKind.Bound: return "bound";
+            case StatusKind.PackMark: return "pack_mark";
             default: return "stun";
         }
     }
 
-    public static Sprite Icon(StatusKind k) => UIArt.Get("Status/status_" + FileName(k));
+    public static Sprite Icon(StatusKind k) => k == StatusKind.PackMark ? PackHuntSkill.IconSprite : UIArt.Get("Status/status_" + FileName(k));
 
     // 絵が無い間の代わり：1文字と丸の色
     public static string Letter(StatusKind k)
@@ -61,6 +63,7 @@ public static class StatusIcons
             case StatusKind.Slow: return "鈍";
             case StatusKind.DefenseDown: return "脆";
             case StatusKind.Bound: return "縛";
+            case StatusKind.PackMark: return "狼";
             default: return "竦";
         }
     }
@@ -110,7 +113,11 @@ public static class StatusIcons
 
         if (s != null && s.PowerMul < 0.99f) into.Add(StatusKind.AttackDown);
         if ((s != null && s.SpeedMul < 0.99f) || (e != null && e.IsSlowed)) into.Add(StatusKind.Slow);
-        if ((s != null && s.DamageTakenMul > 1.01f) || (e != null && e.IsDefenseDown)) into.Add(StatusKind.DefenseDown);
+        // ★ 2026-12-14 群猟の印は自分の印で出す（受けるダメージが増えるのが群猟の分だけなら、防御ダウンの印は出さない）
+        bool pack = e != null && PackHuntSkill.IsMarked(e);
+        float packMul = pack ? PackHuntSkill.MarkMul(e) : 1f;
+        if ((s != null && s.DamageTakenMul > packMul * 1.01f) || (e != null && e.IsDefenseDown)) into.Add(StatusKind.DefenseDown);
+        if (pack) into.Add(StatusKind.PackMark);
         if (s != null && s.Stunned) into.Add(StatusKind.Stun);
         if (s != null && s.Bound) into.Add(StatusKind.Bound);
     }

@@ -16,6 +16,10 @@ using UnityEngine;
 //   爪の印：濃い紺の縁取りの上に青白い爪の線 3 本。付く時は上から一瞬で引かれる（裂く）。
 //   上限：上あご・下あご（紺の弧と白い牙 4 本ずつ）が上下からかみ合う → 白く光る・粒・小さな揺れ。
 //   Lv5：紺の狼の影が足あとを残して次の敵へ走る。敵（狼）：仲間へ伸びる光の筋を、はっきりした棒に
+// ★ 2026-12-14 その 2（開発者「かなり高頻度で発動するスキルなので、演出は控える」「群猟のアイコンを、デバフとして相手に表示」
+//   「最初にその敵に付与される時のみ、狼の顔（熊と同じ感じ）が敵に重なるように表示」）：
+//   頭の上の爪の印と、上限のかみつきはやめた。印が付いている間は、敵の状態の印の列に群猟のアイコンが出る（StatusIcons の PackMark。
+//   受けるダメージが増える印は、群猟の分だけなら出さない）。その敵に初めて印が付いた時だけ、狼の顔の紋（WolfCrestFx）が敵に重なって一瞬出る
 public class PackHuntSkill : SkillBase
 {
     public override SkillChannel Channels => SkillChannel.Buff | SkillChannel.Status;
@@ -64,6 +68,12 @@ public class PackHuntSkill : SkillBase
     readonly Dictionary<EnemyController, Marked> marked = new Dictionary<EnemyController, Marked>();
     readonly List<EnemyController> gone = new List<EnemyController>();
     bool hookedPlayer, hookedEnemy;
+    readonly HashSet<EnemyController> seen = new HashSet<EnemyController>();   // ★ 2026-12-14 狼の顔を出した敵（初めての時だけ）
+    // ★ 2026-12-14 状態の印（StatusIcons）用：印が付いているか・群猟の分の受けるダメージの倍率・アイコン
+    static PackHuntSkill primary;
+    public static Sprite IconSprite => primary != null && primary.skillData != null ? primary.skillData.iconSprite : null;
+    public static bool IsMarked(EnemyController e) => primary != null && e != null && primary.marked.TryGetValue(e, out Marked m) && m.count > 0 && Time.time < m.until;
+    public static float MarkMul(EnemyController e) => IsMarked(e) ? 1f + PerMark[I(primary.currentLevel)] * primary.marked[e].count : 1f;
     SpriteRenderer moonRing;
 
     bool IsPrimary
@@ -92,6 +102,7 @@ public class PackHuntSkill : SkillBase
             BattleEvents.EnemyHitByPlayer += OnWeaponHit;
             EnemyController.AnyDied += OnEnemyDied;
         }
+        if (IsPrimary) primary = this; else if (primary == this) primary = null;
         UpdateMoon();
         UpdateMarks();
     }
@@ -113,11 +124,8 @@ public class PackHuntSkill : SkillBase
         int cap = MarkCap[I(currentLevel)];
         if (!marked.TryGetValue(enemy, out Marked m)) { m = new Marked(); marked[enemy] = m; }
         if (m.count <= 0 || Time.time >= m.until) { m.count = 1; }
-        else if (source != m.last && m.count < cap)
-        {
-            m.count++;
-            if (m.count >= cap) Bite(enemy);
-        }
+        else if (source != m.last && m.count < cap) m.count++;   // ★ 2026-12-14 上限のかみつきはやめた（高頻度なので）
+        if (seen.Add(enemy)) ShowCrest(enemy);   // 初めて印が付いた時だけ、狼の顔
         m.last = source;
         Apply(enemy, m);
     }
@@ -128,7 +136,17 @@ public class PackHuntSkill : SkillBase
         SkillStatus.Of(enemy).Keep(MarkKey, markSeconds, damageTaken: 1f + PerMark[I(currentLevel)] * m.count);
     }
 
-    // 印の見た目：敵の頭の上に爪の跡（3 本の線）が印の数だけ並ぶ
+    // ★ 2026-12-14 初めて印が付いた敵に、狼の顔の紋を重ねる
+    void ShowCrest(EnemyController enemy)
+    {
+        Collider2D col = enemy.GetComponent<Collider2D>();
+        float h = col != null ? col.bounds.size.y : 0.8f;
+        float size = Mathf.Clamp(h * 1.15f, 0.8f, 1.8f);
+        Vector3 off = col != null ? col.bounds.center - enemy.transform.position : Vector3.up * 0.3f;
+        WolfCrestFx.Spawn(enemy.transform, off, size, color);
+    }
+
+    // 印の見た目：★ 2026-12-14 頭の上の爪の印はやめ、状態の印の列のアイコンにした（ここは時間切れの片付けだけ）
     void UpdateMarks()
     {
         gone.Clear();
@@ -137,7 +155,7 @@ public class PackHuntSkill : SkillBase
             EnemyController e = kv.Key;
             Marked m = kv.Value;
             if (e == null || e.IsDeadNow || Time.time >= m.until) { gone.Add(e); continue; }
-            if (m.shown != m.count)
+            if (false)
             {
                 while (m.lines.Count < m.count * 6)
                 {
@@ -150,6 +168,7 @@ public class PackHuntSkill : SkillBase
                 m.shown = m.count;
             }
             float fade = Mathf.Clamp01((m.until - Time.time) / 0.4f);
+            if (m.lines.Count == 0) continue;
             for (int i = 0; i < m.lines.Count; i++)
             {
                 SpriteRenderer l = m.lines[i];
@@ -250,6 +269,7 @@ public class PackHuntSkill : SkillBase
     // Lv5：印が上限の敵を倒すと、いちばん近い敵へ印が移る
     void OnEnemyDied(EnemyController dead)
     {
+        if (dead != null) seen.Remove(dead);
         if (dead == null || !marked.TryGetValue(dead, out Marked m)) return;
         int cap = MarkCap[I(currentLevel)];
         bool full = m.count >= cap && Time.time < m.until;
