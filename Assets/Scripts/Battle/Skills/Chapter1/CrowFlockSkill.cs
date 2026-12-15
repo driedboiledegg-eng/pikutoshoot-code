@@ -11,16 +11,20 @@ using System.Collections.Generic;
 //   敵（鴉）が使う：翼を広げて鳴く（0.8 秒）→ 画面の外から小さな鴉が集まって頭の上を回る → 1 羽ずつプレイヤーへ。
 //     届くと、プレイヤーがため中なら ため +0.5 秒、でなければ武器の攻撃の速さ 0.8 倍・3 秒（SkillStatus の速さ）。
 //     対処：予告（約 1.4 秒）の間に鴉本体を倒す・すくませると、小さな鴉は飛んでこない（飛んでいる物も消える）
+// ★ 2026-12-14 演出の作り直し（影の溜まりと黒い羽）：
+//   自分（自動）：ため 0.3 秒の間に、足元に影の溜まりが広がって文字の輪が描かれ、紫の目がいくつも瞬き、黒い羽が舞い上がる →
+//     発動すると溜まりから羽が渦を巻いて飛び出し、頭の上で集まって鴉になる（前の「大きな文字の輪がぱっと出て縮む」はやめた）→ 最後の鴉が飛ぶと溜まりは沈む
+//   敵（鴉）：ため 0.8 → 1.2 秒（×1.7 で約 2 秒）。翼を広げ、3 回鳴く（くちばしから黒紫の声の輪・羽が散る）。集まる鴉は今まで通り
 public class CrowFlockSkill : AutoSkillBase
 {
     public override SkillChannel Channels => SkillChannel.Damage | SkillChannel.Status | SkillChannel.Auto;   // ★ 2026-11-14 紋の経路
 
-    protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Shade;   // ★ 2026-11-14 影の魔法（柱・光の線なし）
+    protected override SkillCastFx.Motif CastMotif => IsEnemyCast ? SkillCastFx.Motif.Shade : SkillCastFx.Motif.Quiet;   // ★ 2026-12-14 自分は影の溜まりを自分で描く   // ★ 2026-11-14 影の魔法（柱・光の線なし）
 
     // ★ 敵が使う時の「ため」とモーション
     protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Spread;
-    protected override float DefaultEnemyWindup => 0.8f;   // 2026-11-14 0.6 → 0.8（集まる鴉を含めて予告 約 1.4 秒）
-    protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;
+    protected override float DefaultEnemyWindup => 1.2f;   // ★ 2026-12-14 0.8 → 1.2（3 回鳴く）   // 2026-11-14 0.6 → 0.8（集まる鴉を含めて予告 約 1.4 秒）
+    protected override MagicCircleTextures.Style? CastCircle => IsEnemyCast ? MagicCircleTextures.Style.Rune : (MagicCircleTextures.Style?)null;
     protected override Color SkillColor => new Color(0.55f, 0.35f, 0.8f, 0.9f);
 
     [Header("=== 黒羽の群れ ===")]
@@ -92,13 +96,94 @@ public class CrowFlockSkill : AutoSkillBase
         }
         else
         {
-            for (int i = 0; i < 3; i++)
-                SkillParticles.Burst(CasterPosition + (Vector3)(Random.insideUnitCircle * 0.5f), new Color(0.16f, 0.12f, 0.22f, 0.95f), 1, 0.6f, 0.7f, 0.16f, -0.6f);
+            StopPool();
+            poolRun = StartCoroutine(ShadowPool(duration));
         }
+        if (IsEnemyCast) StartCoroutine(EnemyCaw(duration));
         return lastCharge;
     }
+
+    // ─── ★ 2026-12-14 自分：足元の影の溜まり（広がる・文字の輪が描かれる・紫の目が瞬く・羽が舞い上がる）───
+    static readonly Color PoolColor = new Color(0.08f, 0.04f, 0.14f, 0.8f);
+    static readonly Color EyeColor = new Color(0.85f, 0.55f, 1f, 1f);
+    static readonly Color FeatherColor = new Color(0.16f, 0.12f, 0.22f, 0.95f);
+    Coroutine poolRun;
+    SpriteRenderer pool;
+    bool poolSink;
+    float poolHold;
+    Vector3 PoolPos => CasterPosition + Vector3.down * 0.15f;
+    void StopPool()
+    {
+        if (poolRun != null) StopCoroutine(poolRun);
+        poolRun = null;
+        if (pool != null) Destroy(pool.gameObject);
+        if (circle != null) { circle.Close(); circle = null; }
+        poolSink = false;
+    }
+    IEnumerator ShadowPool(float charge)
+    {
+        poolSink = false; poolHold = 99f;
+        pool = SkillFx.Make("CrowPool", SkillFx.Glow, PoolPos, 0.2f, PoolColor, "Shadow", 1);
+        float native = pool.sprite.bounds.size.x;
+        circle = MagicCircleFx.Spawn(PoolPos, 1.9f, SkillFx.A(SkillColor, 0.8f), MagicCircleTextures.Style.Rune, 99f, CasterTransform, "Shadow", 2, buildTime: Mathf.Max(0.2f, charge * 0.9f));
+        float t = 0f, nextEye = 0f, nextFeather = 0f, sinkT = 0f;
+        while (true)
+        {
+            t += Time.deltaTime;
+            if (pool == null) yield break;
+            float grow = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / Mathf.Max(0.15f, charge)), 3f);
+            float w = 2.0f * grow;
+            if (poolSink) { sinkT += Time.deltaTime; w *= 1f - Mathf.Clamp01(sinkT / 0.5f); if (sinkT >= 0.5f) break; }
+            pool.transform.position = PoolPos;
+            pool.transform.localScale = new Vector3(Mathf.Max(0.01f, w) / native, Mathf.Max(0.01f, w * 0.42f) / native, 1f);
+            pool.color = SkillFx.A(PoolColor, 0.8f * (0.85f + 0.15f * Mathf.Sin(t * 9f)));
+            if (!poolSink && t >= nextEye)   // 溜まりの中で紫の目が瞬く（これから出る鴉）
+            {
+                nextEye = t + Random.Range(0.06f, 0.12f);
+                Vector2 r = Random.insideUnitCircle; Vector3 e = PoolPos + new Vector3(r.x * w * 0.4f, r.y * w * 0.15f, 0f);
+                SkillFx.Burst(e, 0.05f, 0.12f, EyeColor, 0.18f, SkillFx.Glow, "Effect", 3);
+                SkillFx.Burst(e + Vector3.right * 0.08f, 0.05f, 0.12f, EyeColor, 0.18f, SkillFx.Glow, "Effect", 3);
+            }
+            if (!poolSink && t >= nextFeather)   // 黒い羽が舞い上がる
+            {
+                nextFeather = t + 0.05f;
+                SkillParticles.Burst(PoolPos + new Vector3(Random.Range(-0.5f, 0.5f) * w, 0f, 0f), FeatherColor, 1, 0.7f, 0.7f, 0.15f, -0.8f);
+            }
+            if (!poolSink && t >= poolHold) { poolSink = true; if (circle != null) { circle.Close(); circle = null; } }
+            yield return null;
+        }
+        if (pool != null) Destroy(pool.gameObject);
+        pool = null; poolRun = null;
+    }
+
+    // ─── ★ 2026-12-14 敵：3 回鳴く（くちばしから黒紫の声の輪・羽が散る）───
+    IEnumerator EnemyCaw(float duration)
+    {
+        float[] at = { 0.15f, 0.5f, 0.82f };
+        float t = 0f; int k = 0;
+        while (k < at.Length && t < duration)
+        {
+            t += Time.deltaTime;
+            if (EnemyDown) yield break;
+            if (t >= duration * at[k])
+            {
+                Transform tr = CasterTransform; if (tr == null) yield break;
+                Collider2D col = tr.GetComponent<Collider2D>();
+                Vector3 head = tr.position + Vector3.up * (col != null ? col.bounds.max.y - tr.position.y : 0.6f);
+                float big = 1f + 0.35f * k;
+                SkillFx.Burst(head, 0.2f, 1.4f * big, new Color(0.25f, 0.1f, 0.35f, 0.85f), 0.35f, null, "Effect", 6);
+                SkillFx.Burst(head, 0.2f, 0.9f * big, new Color(0.6f, 0.35f, 0.85f, 0.7f), 0.25f, null, "Effect", 6);
+                SkillParticles.Burst(head, FeatherColor, 4 + 2 * k, 1.6f, 0.7f, 0.14f, 0.5f);
+                CameraShake.Shake(0.015f * (k + 1), 0.06f);
+                k++;
+            }
+            yield return null;
+        }
+    }
+
     protected override void OnChargeCancelled()
     {
+        StopPool();
         foreach (CrowPeck c in gathered) if (c != null) c.Dissolve();
         gathered.Clear();
     }
@@ -120,17 +205,21 @@ public class CrowFlockSkill : AutoSkillBase
         List<Component> targets = PickTargets(count);
         if (targets.Count == 0) { OnChargeCancelled(); return; }
 
-        // ★ 2026-11-14 発動した瞬間に大きな文字の輪の魔法陣（大きく現れて縮む）。最後の鴉が離れたら閉じる
-        float lastLaunch = (count - 1) * FormGap + OrbitTime + (count - 1) * LaunchGap + 0.2f;
-        circle = MagicCircleFx.Spawn(CasterPosition, 2.4f, SkillFx.A(SkillColor, 0.9f), MagicCircleTextures.Style.Rune, lastLaunch + 0.8f, CasterTransform, unfold: 0.3f, shrinkFrom: 2.2f);
-        StartCoroutine(CloseCircle(lastLaunch));
+        // ★ 2026-12-14 影の溜まりは、最後の鴉が飛ぶまで残って沈む（前の大きな文字の輪はやめた）
+        float formEndAll = (count - 1) * FormGap + 0.28f;
+        float lastLaunch = formEndAll + OrbitTime + (count - 1) * LaunchGap + 0.2f;
+        if (poolRun == null) poolRun = StartCoroutine(ShadowPool(0.15f));
+        StartCoroutine(SinkPoolLater(lastLaunch));
+        SkillFx.Burst(PoolPos, 0.4f, 2.2f, SkillFx.A(SkillColor, 0.8f), 0.3f, null, "Effect", 4);
+        SkillParticles.Burst(PoolPos, FeatherColor, 12, 2.2f, 0.7f, 0.16f, -0.6f);
 
         float radius = level >= 3 ? 0.6f : 0.45f;
-        float formEnd = (count - 1) * FormGap + 0.15f;
+        float formEnd = formEndAll;
         for (int i = 0; i < count; i++)
         {
             CrowPeck crow = CrowPeck.Spawn(caster, CasterTransform, crowSprite, crowSize,
                 formAt: i * FormGap, launchAt: formEnd + OrbitTime + i * LaunchGap, orbitRadius: radius, startAngle: 360f * i / count, prefab: CrowPrefab);
+            crow.formFrom = PoolPos;
             crow.Assign(targets[i % targets.Count], damage, SlowMul[I(level)], SlowDur[I(level)],
                 DelayNormal[I(level)], DelayElite[I(level)], first: i == 0);
         }
@@ -158,9 +247,10 @@ public class CrowFlockSkill : AutoSkillBase
         return c != null ? c : t.GetComponent<EnemyController>();
     }
 
-    IEnumerator CloseCircle(float after)
+    IEnumerator SinkPoolLater(float after)
     {
         yield return new WaitForSeconds(after);
+        poolSink = true;
         if (circle != null) { circle.Close(); circle = null; }
     }
 

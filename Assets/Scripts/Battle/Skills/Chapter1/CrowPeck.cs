@@ -20,13 +20,14 @@ public class CrowPeck : MonoBehaviour
     Vector3 bodyScale = Vector3.one;
     float size, damage, slow, slowTime, delayNormal, delayElite, hinderMul, hinderTime, chargeDelay;
     bool firstCrow;
+    public Vector3? formFrom;   // ★ 2026-12-14 羽が飛び出す所（足元の影の溜まり）
     float formAt, launchAt, orbitRadius, orbitAngle, orbitSpeed, arriveIn;
     float t, phaseT, hoverTime, flySide;
     Vector3 flyStart, lastTargetPos, lastPos, gatherFrom;
     SpriteRenderer sr, shadow;
     bool released, gathered;
 
-    const float FormTime = 0.15f, PlayerFlyTime = 0.6f, EnemyFlyTime = 0.9f, LeaveTime = 0.8f, DissolveTime = 0.4f;
+    const float FormTime = 0.28f, PlayerFlyTime = 0.6f, EnemyFlyTime = 0.9f, LeaveTime = 0.8f, DissolveTime = 0.4f;
     static readonly Color Shade = new Color(0.3f, 0.15f, 0.45f, 0.9f);
     static readonly Color Trail = new Color(0.7f, 0.45f, 1f, 0.7f);
     static readonly Color Feather = new Color(0.16f, 0.12f, 0.22f, 0.95f);
@@ -157,13 +158,36 @@ public class CrowPeck : MonoBehaviour
     {
         Vector3 p = OrbitPos();
         transform.position = p;
-        // ★ 2026-11-14 呼び出す所に先に小さな文字の輪が開き（獣使いの笛の呼び方と同じ）、そこから鴉が出てくる
-        MagicCircleFx.Spawn(p, 0.7f, Rune, MagicCircleTextures.Style.Rune, FormTime + 0.5f, null, "Effect", 6, 0.12f, 2f);
-        SkillParticles.Gather(p, Shade, 0.5f, FormTime + 0.05f);
+        // ★ 2026-12-14 足元の影の溜まりから黒い羽が 6 枚、渦を巻いて舞い上がり、ここに集まって鴉になる（前の小さな文字の輪はやめた）
+        Vector3 src = formFrom ?? (p + Vector3.down * 1.2f);
+        for (int i = 0; i < 6; i++) StartCoroutine(FeatherIn(src, i));
+        SkillParticles.Gather(p, Shade, 0.4f, FormTime + 0.05f);
         MakeBody();
         SetAlpha(0f);
         if (body != null) body.transform.localScale = bodyScale * 0.05f;
     }
+    System.Collections.IEnumerator FeatherIn(Vector3 src, int i)
+    {
+        float a0 = i * 60f + Random.Range(-10f, 10f);
+        Vector3 from = src + new Vector3(Mathf.Cos(a0 * Mathf.Deg2Rad) * 0.5f, Mathf.Sin(a0 * Mathf.Deg2Rad) * 0.2f, 0f);
+        SpriteRenderer f = SkillFx.Make("CrowFeather", SkillFx.Glow, from, 0.2f, Feather, "Effect", 8);
+        float native = f.sprite.bounds.size.x;
+        float T = FormTime * Random.Range(0.85f, 1f);
+        for (float u = 0f; u < T && f != null; u += Time.deltaTime)
+        {
+            float k = u / T, e = k * k;
+            Vector3 to = OrbitPos();
+            Vector3 side = new Vector3(Mathf.Cos((a0 + k * 300f) * Mathf.Deg2Rad), 0f, 0f) * 0.35f * (1f - k);
+            f.transform.position = Vector3.Lerp(from, to, e) + side + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.3f;
+            f.transform.localRotation = Quaternion.Euler(0f, 0f, a0 + u * 900f);
+            float w = Mathf.Lerp(0.26f, 0.12f, k);
+            f.transform.localScale = new Vector3(w / native, w * 0.38f / native, 1f);
+            f.color = Color.Lerp(Feather, new Color(0.6f, 0.35f, 0.9f, 1f), k);
+            yield return null;
+        }
+        if (f != null) Destroy(f.gameObject);
+    }
+
     void Form()
     {
         float k = Mathf.Clamp01(phaseT / FormTime);
