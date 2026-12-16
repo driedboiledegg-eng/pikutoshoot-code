@@ -485,6 +485,9 @@ public WeaponRarity rarity = WeaponRarity.C;
     //   飛んでいる間は当たらない。着いた所の小さな範囲（arcRadius）に当たる。ArcFlight
     public bool arcShot;
     public float arcRadius = 0.75f;
+    //   ★ 落ちた所で葉が渦を巻いて arcVortexHits 回当たる（森の魔導書。1 回は一撃 × arcVortexRate。0 なら渦なし）
+    public int arcVortexHits;
+    public float arcVortexRate = 1f;
     [Tooltip("公転の反対側に分身の剣がもう1本現れて同時に振る（白枝の近衛剣・魔導短剣）")]
     public bool mirrorTwin;
     [Tooltip("守りの武器が、他の守りが削って残した弾（HPの減った弾）を先に狙う（翠玉の指輪）")]

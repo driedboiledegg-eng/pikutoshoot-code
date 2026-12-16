@@ -598,7 +598,8 @@ public class RangedWeapon : WeaponBase
             if (allOutShot) { wp.allOutComet = true; wp.extraPierce = allOutPierce; wp.allOutLast = allOutLast; allOutLast = false; AllOutChargeSkill.Comet(wp); }   // ★ 2026-11-16 総掛かりの号令：金の彗星
             wp.forcePenetrate = (bigShot && weaponData.bigShotPierce) || (weaponData != null && weaponData.alwaysPierce);
             bool arc = weaponData != null && weaponData.arcShot && holdSource == null && !pincerChild;   // ★ 2026-12-15 曲射
-            if (arc) wp.forcePenetrate = true;   // 落ちた所の範囲の数だけ当てる（数は ArcFlight が決める）   // ★ 2026-11-08 潮見の大槍・森林の投げ槍は貫く
+            if (arc) wp.forcePenetrate = true;   // 落ちた所の範囲の数だけ当てる（数は ArcFlight が決める）
+            if (arc && weaponData.arcVortexHits > 0) { damage *= weaponData.arcVortexRate; wp.hitFeel = 0.1f; }   // 葉の渦：1 回ずつ。押し出さない   // ★ 2026-11-08 潮見の大槍・森林の投げ槍は貫く
             wp.shotIndex = shotCounter;   // ★ 2026-11-08 何発目か（錬金投射器の赤青）
             // ★ 2026-11-09 影双刃：敵の背後からもう1本（守りを無視）
             if (pincerChild) defenseBreakRate = 1f;
@@ -653,13 +654,46 @@ public class RangedWeapon : WeaponBase
                 Vector3 land = target != null ? target.transform.position : proj.transform.position + (Vector3)(dir * attackRange);
                 int cap = wp.maxTargetCount > 0 ? wp.maxTargetCount : 3;
                 wp.maxTargetCount = 0;
-                ArcFlight.Begin(wp, land, weaponData.arcRadius * Mathf.Max(1f, scaleMultiplier), cap, weaponData.projectileSpinSpeed);
+                System.Action<Vector3> onLand = null;
+                if (weaponData.HasBloom)
+                {
+                    // 咲き種の魔導書（守り）：狙った弾・敵の方へ、自分の少し前に種を落とし、薔薇の障壁を置いておく
+                    Vector3 c = player != null ? player.position : transform.position;
+                    Vector2 toward = (Vector2)(land - c);
+                    land = c + (Vector3)(toward.sqrMagnitude > 0.0001f ? toward.normalized * Mathf.Min(toward.magnitude, BloomAhead) : Vector2.up * BloomAhead);
+                    float bloomDamage = damage; WeaponData bd = weaponData; WeaponElement be = element;
+                    onLand = p => RoseBloom.Spawn(p, bd, bloomDamage, be, false);
+                    cap = 0;
+                }
+                else if (weaponData.arcVortexHits > 0) land = Crowded(land, weaponData.arcRadius * 1.4f);   // 森の魔導書：敵が固まっている所へ
+                ArcFlight.Begin(wp, land, weaponData.arcRadius * Mathf.Max(1f, scaleMultiplier), cap, weaponData.projectileSpinSpeed,
+                    onLand, weaponData.arcVortexHits);
             }
             if (weaponData != null && weaponData.rangedMotion == RangedMotion.Throw) ThrownLook.Attach(proj, false);   // ★ 2026-12-08 投げた武器を見やすく
             // ★ 投げた鍬・手斧などは回しながら飛ばす
             if (weaponData != null && weaponData.projectileSpinSpeed != 0f)
                 wp.SetSpin(weaponData.projectileSpinSpeed, dir);
         }
+    }
+
+    // ★ 2026-12-15 咲き種の魔導書の曲射：自分からどれだけ前に薔薇を咲かせるか
+    const float BloomAhead = 1.5f;
+
+    // ★ 2026-12-15 森の魔導書の曲射：射程の中で、敵が一番固まっている所（同じ数なら狙った所に近い方）
+    Vector3 Crowded(Vector3 aimed, float r)
+    {
+        Vector3 best = aimed; int bestN = -1; float bestD = float.MaxValue;
+        foreach (EnemyController e in EnemyController.Active)
+        {
+            if (e == null || e.IsDeadNow || e.IsCharmed) continue;
+            if (Vector2.Distance(transform.position, e.transform.position) > attackRange) continue;
+            int n = 0;
+            foreach (EnemyController o in EnemyController.Active)
+                if (o != null && !o.IsDeadNow && !o.IsCharmed && Vector2.Distance(o.transform.position, e.transform.position) <= r) n++;
+            float d = Vector2.Distance(e.transform.position, aimed);
+            if (n > bestN || (n == bestN && d < bestD)) { bestN = n; bestD = d; best = e.transform.position; }
+        }
+        return best;
     }
 
     void DirectHit(GameObject target,

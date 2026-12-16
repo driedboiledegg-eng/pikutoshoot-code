@@ -170,7 +170,7 @@ public static class Chapter2SetupMenu
         // 遠距離・魔法の守り：魔導書。速い種を敵の弾へ飛ばして打ち消す。弾へのダメージ5倍。敵へはとても弱い
         //   ★ 2026-10-29 当たった所で種が止まり、薔薇が咲いて障壁と続けて効くダメージの範囲を残す（RoseBloom。3秒・半径1）
         WeaponData grimoire = Weapon("BloomSeedGrimoire", SpritePath("bloom_seed_grimoire", "emerald_grimoire"), "咲き種の魔導書",
-            "樹の巫女の魔導書。速い種を敵の弾へ飛ばして打ち消す（弾へは5倍の力）。当たった所に薔薇が咲き、3秒の間、魔法の弾を防ぎ、中の敵を少しずつ傷つける。", WeaponRarity.R,
+            "樹の巫女の魔導書。種を山なりに投げ、自分の少し前に落とす。落ちた所に薔薇が咲き、3秒の間、魔法の弾を防ぎ、中の敵を少しずつ傷つける。", WeaponRarity.R,
             WeaponElement.Magic, MagicTemplate, BookScale, w =>
             {
                 w.moveType = WeaponMoveType.Ranged; w.rangedMotion = RangedMotion.Cast; w.weaponType = WeaponType.Defense;
@@ -186,6 +186,7 @@ public static class Chapter2SetupMenu
                 w.bloomPetals = new[] { "petal_00", "petal_01", "petal_02" }
                     .Select(n => AssetDatabase.LoadAssetAtPath<Sprite>($"{rose}/{n}.png")).Where(x => x != null).ToArray();
                 w.bloomDuration = 3f; w.bloomRadius = 1f; w.bloomDamageRate = 0.2f;
+                w.arcShot = true; w.arcRadius = 1f;   // ★ 2026-12-15 曲射：自分の少し前に種を落として薔薇を置く（敵の樹の巫女は今まで通り：EnemyCopy）
                 if (w.bloomFrames.Length == 0) Debug.LogWarning($"2章：薔薇の絵が見つかりません（{rose}）。咲き種の魔導書の薔薇は咲きません");
                 Engrave(w, (UniqueEffectType.SlowEnemy, 0.6f, 2f), (UniqueEffectType.Homing, 3f, 0f),
                     (UniqueEffectType.Explosion, 1.2f, 0f), (UniqueEffectType.BulletSizeUp, 1.4f, 0f));
@@ -389,6 +390,7 @@ public static class Chapter2SetupMenu
         }
         EditorUtility.CopySerialized(player, e);
         e.name = file;
+        e.arcShot = false;   // ★ 2026-12-15 敵の曲射は武器ごとに決める（2 章の敵はまだ使わない）
         e.weaponName = player.weaponName + "（敵）";
         e.stealResult = player;
         e.stealChance = StealChance;

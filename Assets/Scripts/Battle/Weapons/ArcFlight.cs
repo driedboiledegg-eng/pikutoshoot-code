@@ -32,15 +32,20 @@ public class ArcFlight : MonoBehaviour
     SpriteRenderer shadow;
     SkillRangeMark mark;
     float shadowW;
+    System.Action<Vector3> onLand;
+    int vortexHits;
 
-    public static ArcFlight Begin(WeaponProjectile wp, Vector3 to, float radius, int cap, float spin)
+    // cap：着いた所で当てる数（0 なら当てない＝咲き種の魔導書）。onLand：着いた時（薔薇を咲かせる等）。vortexHits：葉の渦の回数
+    public static ArcFlight Begin(WeaponProjectile wp, Vector3 to, float radius, int cap, float spin,
+        System.Action<Vector3> onLand = null, int vortexHits = 0)
     {
         if (wp == null) return null;
         ArcFlight a = wp.gameObject.AddComponent<ArcFlight>();
         a.wp = wp;
         a.from = wp.transform.position; a.from.z = 0f;
         to.z = 0f; a.to = to;
-        a.radius = radius; a.cap = Mathf.Max(1, cap);
+        a.radius = radius; a.cap = Mathf.Max(0, cap);
+        a.onLand = onLand; a.vortexHits = vortexHits;
         float dist = Vector2.Distance(a.from, to);
         a.flight = Mathf.Lerp(0.75f, 1.0f, Mathf.Clamp01(dist / 7f));   // 距離に関わらずほぼ同じ時間
         a.height = Mathf.Clamp(0.9f + dist * 0.22f, 1.0f, 2.2f);
@@ -171,6 +176,13 @@ public class ArcFlight : MonoBehaviour
         SkillParticles.Burst(to, new Color(0.62f, 0.52f, 0.4f, 0.85f), 10, 1.8f, 0.4f, 0.09f, 2.5f);
         SkillFx.Burst(to, radius * 0.6f, radius * 2.2f, new Color(1f, 0.92f, 0.75f, 0.7f), 0.25f);
         CameraShake.Shake(0.04f, 0.08f);
+        onLand?.Invoke(to);
+        if (!wp.isEnemyProjectile && vortexHits > 0)
+        {
+            LeafVortex.Begin(wp, to, radius, vortexHits);   // 弾は渦が終わるまで隠して残す（当たりはふつうの処理）
+            Destroy(this);
+            return;
+        }
 
         // 範囲の相手に、近い順に cap 体まで
         if (wp.isEnemyProjectile)
@@ -191,6 +203,7 @@ public class ArcFlight : MonoBehaviour
         }
         hits.Sort((a, b) => ((Vector2)a.transform.position - (Vector2)to).sqrMagnitude.CompareTo(((Vector2)b.transform.position - (Vector2)to).sqrMagnitude));
         int n = 0;
+        if (cap <= 0) hits.Clear();
         foreach (Collider2D c in hits)
         {
             if (n >= cap || wp == null) break;
