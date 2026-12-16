@@ -232,7 +232,7 @@ public static class Chapter2SetupMenu
                 w.attackSprite = null;   // ★ 2026-12-15 引き絞る間だけ別の弓（聖樹穿ちの引いた絵・向きが逆）に替わっていた
                 Sprite lightArrow = AssetDatabase.LoadAssetAtPath<Sprite>($"{A}/weapons/v2/ch2_leaf_bow_bullet_light_arrow.png");   // 構えの光の矢の絵（金色に光らせる）
                 if (lightArrow != null) w.partSprites = new[] { lightArrow };
-                Orbit(w, 1.2f, 2.7f, 90f, 50f, 0.3f); Timing(w, 7.5f, 0.08f, 0.9f, 1.3f); Power(w, 30f, 0.5f, 0.15f);
+                Orbit(w, 1.2f, 2.7f, 90f, 50f, 0.3f); Timing(w, 7.5f, 0.08f, 0.9f, 1.3f); Power(w, 30f, 0.9f, 0.15f);   // ★ 2026-12-15 0.5→0.9（測ると SR なのに 2 章の C より弱かった）
                 w.projectileSpeed = 30f; w.projectileSpinSpeed = 0f; w.burstCount = 1;   // とても速い
                 Engrave(w, (UniqueEffectType.Penetrate, 1f, 0f), (UniqueEffectType.DefenseDown, 0.4f, 3f),
                     (UniqueEffectType.SlowEnemy, 0.65f, 1.5f), (UniqueEffectType.BulletSizeUp, 1.3f, 0f));

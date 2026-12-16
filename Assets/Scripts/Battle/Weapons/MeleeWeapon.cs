@@ -1227,6 +1227,10 @@ public class MeleeWeapon : WeaponBase
             returnSpeed * Time.deltaTime);
 
         // 軌道に十分近づいたら完了
+        // ★ 2026-12-15 動かした後の距離で見る。動かす前の距離だと、公転の速い武器（草刈り鎌 150°/秒）は
+        //   倍速（×4）や重い端末で 1 フレームに軌道の位置が 0.1 より先へ進み、いつまでも戻れず攻撃しなくなっていた
+        //   （×4 で草刈り鎌・古木の木剣の火力が ×1 の 1/10 ほど）
+        dist = Vector3.Distance(transform.position, orbitPos);
         if (dist < 0.1f)
         {
             GameLog.Verbose($"⚔️ {gameObject.name} 軌道に戻った！");
