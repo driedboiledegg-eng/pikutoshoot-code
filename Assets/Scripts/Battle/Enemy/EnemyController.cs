@@ -269,6 +269,7 @@ public class EnemyController : MonoBehaviour
     {
         if (share >= 0.999f || share <= 0f) return;
         maxHP = Mathf.Max(1f, maxHP * share);
+        basePower *= share;   // ★ 数が増えた分、体当たり・弾も弱く（開発者「群れの攻撃も下げる」）
         goldDrop = Mathf.Max(1, Mathf.RoundToInt(goldDrop * share));
         dropRate *= share;
         stealChanceMultiplier *= share;
