@@ -280,7 +280,7 @@ public class EnemySpawner : MonoBehaviour
                 float x = cx + (j - (line.Count - 1) * 0.5f) * wave.formationColGap;
                 GameObject obj = Instantiate(line[j].prefab, new Vector3(x, y + UnityEngine.Random.Range(0f, 0.15f), 0f), Quaternion.identity);
                 EnemyController e = obj != null ? obj.GetComponent<EnemyController>() : null;
-                if (e != null) { e.ApplySwarmShare(wave.ShareOf(line[j].prefab)); squad.Add(e, line[j].rank); e.formationOffsetX = x - cx; }
+                if (e != null) { e.ApplySwarmShare(wave.ShareOf(line[j].prefab)); squad.Add(e, line[j].rank); e.formationOffsetX = x - cx; if (e.moveStyle == EnemyMoveStyle.None) e.moveStyle = EnemyMoveStyle.March; }   // ★ 隊はみんな行進して下りる（形を保つ）
                 onEnemySpawned?.Invoke();
             }
             row++;
@@ -376,7 +376,23 @@ public class EnemySpawner : MonoBehaviour
     // ★ 2026-10-28：2章からは、敵の出る場所をばらけさせる（上の端から端まで・高さもばらばら。2026-10-29 横からはやめた）
     static bool Scatter => !Chapter0.IsPlaying && StoryProgress.CurrentStageChapter >= 2;
 
+    // ★ 2026-12-16 塊で動く敵（鴉・蛙）は、少し前に出た同じ種類のそばに出す（はじめから塊で来る）
+    GameObject lastPackPrefab;
+    Vector3 lastPackPos;
+    float lastPackTime = -99f;
     GameObject SpawnEnemy(GameObject prefab, int index = 0, int count = 1)
+    {
+        GameObject go = SpawnEnemyAt(prefab, index, count);
+        if (go == null || EnemyTuning.StyleOf(prefab.name) != EnemyMoveStyle.Pack) return go;
+        if (prefab == lastPackPrefab && Time.time - lastPackTime < 2.5f)
+            go.transform.position = lastPackPos + (Vector3)(UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(0.45f, 0.75f));
+        else lastPackPos = go.transform.position;
+        lastPackPrefab = prefab;
+        lastPackTime = Time.time;
+        return go;
+    }
+
+    GameObject SpawnEnemyAt(GameObject prefab, int index, int count)
     {
         if (prefab == null) return null;
         if (Scatter) return Instantiate(prefab, ScatterPosition(), Quaternion.identity);

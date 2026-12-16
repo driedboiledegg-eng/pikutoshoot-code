@@ -429,6 +429,7 @@ L3・L4／`StoryProgress`と章／正体欄・特別な敵／倒れる演出・�
 - [x] 隊列（2026-12-15）：見回り兵（槍）・農民を縦一列で出す（EnemySpawnEntry.column・EnemySpawner.SpawnColumn・EnemyTypeWaves）。1 章 5・6・8・9 面。TEST その427
 - [x] 群れ・隊列の取り分を攻撃力にも掛ける（2026-12-16。EnemyController.ApplySwarmShare。数が増えた 1 章で攻撃力の合計が 3〜4 割増えていたのを前と同じくらいに戻す）。TEST その428
 - [x] 敵の押し合いと、隊が横並びのまま進む（2026-12-16。EnemyController.Separate・formationOffsetX。実機で敵が 1 点に重なっていた）。TEST その429
+- [x] 敵の動きの個性 6 つ（2026-12-16。行進・回り込み・塊で動く・飛び込み・横歩き撃ち・撃っては下がる。EnemyMoveStyles.cs・EnemyTuning.StyleOf。1〜2 章の敵に当てはめた。docs/WEAPON_ENEMY_TYPES_PLAN.md §9）。3 章からの敵はこれから。TEST その430
 - [ ] 1 章のボスのスキルの魔法陣は済んだ（獣使いの笛・号令・半魔の目覚め）。次は 1 章のほかのスキルの演出を見直す（開発者 2026-12-14）
 - [ ] 大技の魔法陣を 1 つずつ自分だけの形に作り込む（ボスのスキルから。1・2 章から順に）
 - [ ] 全部のスキルの魔法陣を「組み上がって出す」に直す（2026-12-11 開発者の決まり。MAGIC_CIRCLE_PLAN 決まりの補足。組み上がり方と形で個性。1・2 章のスキルから順に）

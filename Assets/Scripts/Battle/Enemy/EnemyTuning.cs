@@ -43,6 +43,8 @@ public static class EnemyTuning
                 e.zigzagAmplitude *= 1.8f;
                 break;
         }
+        // ★ 2026-12-16 動きの個性（EnemyMoveStyles.cs・docs/WEAPON_ENEMY_TYPES_PLAN.md §9）
+        e.moveStyle = StyleOf(n);
         // ★ 2026-12-15 タイプごとの体力・攻撃力（開発者「他の敵もタイプによって攻撃力や体力を調整して」）。
         //   役目がはっきり出るように：前で受ける敵は硬く弱く、後ろから撃つ敵・狙撃手・速い敵は脆く。群れは EnemySpawnEntry.share で別に下げる
         if (TypeScale.TryGetValue(n, out (float hp, float power) t))
@@ -50,6 +52,29 @@ public static class EnemyTuning
             e.maxHP *= t.hp;
             e.basePower *= t.power;
         }
+    }
+
+    // 名前 → 動きの個性（1〜2 章）。出す側（EnemySpawner）も、塊で出すかを見るのに使う
+    public static EnemyMoveStyle StyleOf(string name)
+    {
+        if (Chapter0.IsPlaying) return EnemyMoveStyle.None;
+        switch (name)
+        {
+            case "見回り兵_槍": case "農民":
+            case "盾兵": case "エルフの盾持ち": case "エルフの障壁番":
+                return EnemyMoveStyle.March;
+            case "狼":
+                return EnemyMoveStyle.Encircle;
+            case "鴉": case "蛙":
+                return EnemyMoveStyle.Pack;
+            case "エルフの剣士": case "鹿": case "エルフの槍衛士":
+                return EnemyMoveStyle.Leap;
+            case "狩人": case "漁師": case "エルフの魔弓手":
+                return EnemyMoveStyle.Strafe;
+            case "エルフの見習い術士": case "エルフの魔導士":
+                return EnemyMoveStyle.HitAndRun;
+        }
+        return EnemyMoveStyle.None;
     }
 
     // 名前 → （体力の倍率, 攻撃力の倍率）。docs/WEAPON_ENEMY_TYPES_PLAN.md §7

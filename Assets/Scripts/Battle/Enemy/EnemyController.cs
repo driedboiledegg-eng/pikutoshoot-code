@@ -10,7 +10,7 @@ public enum EnemyMovementType
     Charge         // 一定距離まで近づいたら急加速で突進
 }
 
-public class EnemyController : MonoBehaviour
+public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動きの個性は EnemyMoveStyles.cs
 {
     // ★ 2026-10-26：いま出ている敵の名簿（毎フレーム FindObjectsOfType / FindGameObjectsWithTag で探すと重いので）
     public static readonly List<EnemyController> Active = new List<EnemyController>();
@@ -329,6 +329,7 @@ public class EnemyController : MonoBehaviour
     {
         if (isDead) return;
         if (isObjective) return;   // ★ 置物は押されない（光るのは ObjectiveTarget）
+        LeapInterrupted();         // ★ 2026-12-16 飛び込みのため中に叩かれたら跳ばない
         hitStopTimer = (critical ? 0.09f : 0.06f) * Mathf.Max(1f, Mathf.Sqrt(knockbackScale)) * Mathf.Clamp01(hitStopScale);
         Vector2 dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
         knockbackRemaining = (Vector3)(dir * (critical ? 0.22f : 0.14f) * knockbackScale);
@@ -401,12 +402,18 @@ public class EnemyController : MonoBehaviour
         if (bossMove != null && bossMove.Tick(MoveTargetPos)) return;          // ★ 2026-11-09 ボス固有の動き
         if (formation != null && formation.Holds(this, MoveTargetPos)) { Separate(); return; }   // ★ 陣形：前の列より前へ出ない
         // ★ 2026-12-16 隊は横並びのまま進む：遠いうちは自分の横の位置の分ずらした所へ向かい、近づくと寄せる（近接が届くように）
-        if (formation != null && formationOffsetX != 0f)
+        //   行進の敵は、遠いうちは真下へ下りる（横の位置はそのまま）
+        bool marching = ApplyMarch();
+        if (!marching && formation != null && formationOffsetX != 0f)
         {
             float far = Mathf.Clamp01((Vector2.Distance(transform.position, MoveTargetPos) - 1.5f) / 3f);
             MoveTargetPos += Vector3.right * formationOffsetX * far;
         }
         Separate();
+        // ★ 2026-12-16 動きの個性（回り込み・飛び込みは、している間ふつうの動きをしない）
+        if (UpdateEncircle()) return;
+        if (UpdateLeap()) return;
+        Cohere();
 
         switch (movementType)
         {
@@ -442,11 +449,12 @@ public class EnemyController : MonoBehaviour
             if (o == this || o == null || o.isDead || o.isObjective || o.IsBossBody) continue;
             Vector2 d = me - (Vector2)o.transform.position;
             float sq = d.sqrMagnitude;
-            if (sq >= SeparateRadius * SeparateRadius) continue;
+            float rad = SeparateRadiusWith(o);
+            if (sq >= rad * rad) continue;
             float dist = Mathf.Sqrt(sq);
             // 同じ所に重なった時は、出た順で左右へ分ける
             Vector2 dir = dist > 0.001f ? d / dist : (GetInstanceID() < o.GetInstanceID() ? Vector2.left : Vector2.right);
-            push += dir * (1f - dist / SeparateRadius);
+            push += dir * (1f - dist / rad);
         }
         if (push.sqrMagnitude < 0.0001f) return;
         if (push.sqrMagnitude > 1f) push.Normalize();
@@ -544,10 +552,22 @@ public class EnemyController : MonoBehaviour
             }
         }
 
+        // ★ 2026-12-16 撃っては下がる：寄る番は近くまで速く寄り、下がる番は元の距離まで下がる
+        bool hitRun = moveStyle == EnemyMoveStyle.HitAndRun && !rusher;
+        if (hitRun)
+        {
+            stop = HitAndRunStop(keepDistanceRange, distToPlayer);
+            speedMul = hitRunNear ? 1.8f : 1.5f;
+        }
+
         Vector2 direction = (MoveTargetPos - transform.position).normalized;
         // 設定距離より遠ければ近づく、近ければ動かない
         if (distToPlayer > stop)
             transform.position += (Vector3)direction * CurrentSpeed * speedMul * Time.deltaTime;
+        else if (hitRun && !hitRunNear && distToPlayer < stop * 0.95f)
+            transform.position -= (Vector3)direction * CurrentSpeed * speedMul * Time.deltaTime;
+        else if (moveStyle == EnemyMoveStyle.Strafe && !rusher)
+            Strafe(direction);   // ★ 2026-12-16 横歩き撃ち
         // 斬り終わったら、元の距離まで下がる（近づいて斬る敵だけ）
         else if (rusher && meleeRushLeft <= 0f && distToPlayer < keepDistanceRange * 0.8f)
             transform.position -= (Vector3)direction * CurrentSpeed * 1.4f * Time.deltaTime;
