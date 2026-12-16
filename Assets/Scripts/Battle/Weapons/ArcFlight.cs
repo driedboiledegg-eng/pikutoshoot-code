@@ -14,6 +14,13 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class ArcFlight : MonoBehaviour
 {
+    // 飛んでいる曲射の名簿（自機の守りの武器が、敵の曲射を狙うため）
+    public static readonly List<ArcFlight> Active = new List<ArcFlight>();
+    void OnEnable() { if (!Active.Contains(this)) Active.Add(this); }
+    void OnDisable() => Active.Remove(this);
+    public bool ByEnemy => wp != null && wp.isEnemyProjectile;
+    public WeaponElement Element => wp != null ? wp.element : WeaponElement.Physical;
+
     const float LowPart = 0.2f;      // 落ちる直前（近距離の守りが届く高さ）
     const float GuardReach = 0.6f;   // 守りの弾・武器が届いたとみなす距離（影から）
 
@@ -106,9 +113,9 @@ public class ArcFlight : MonoBehaviour
             WeaponProjectile d = WeaponProjectile.Active[i];
             if (d == null || d == wp || d.isEnemyProjectile == wp.isEnemyProjectile || d.weaponType != WeaponType.Defense) continue;
             if (!CanCancel(d.element)) continue;
-            if (Vector2.Distance(d.transform.position, g) > GuardReach) continue;
+            if (Vector2.Distance(d.transform.position, transform.position) > GuardReach) continue;   // 空の石に当てる（影ではなく）
             Vector3 at = d.transform.position;
-            ProjectileFall.Drop(d, g);
+            ProjectileFall.Drop(d, transform.position);
             Knocked(at);
             return true;
         }
@@ -166,11 +173,20 @@ public class ArcFlight : MonoBehaviour
         CameraShake.Shake(0.04f, 0.08f);
 
         // 範囲の相手に、近い順に cap 体まで
+        if (wp.isEnemyProjectile)
+        {
+            PlayerController pc = PlayerController.Current;
+            Collider2D pcol = pc != null ? pc.GetComponent<Collider2D>() : null;
+            if (pcol != null && Vector2.Distance(pc.transform.position, to) <= radius + 0.25f) wp.HitCollider(pcol);
+            if (wp != null) Destroy(wp.gameObject);
+            Destroy(this);
+            return;
+        }
         var hits = new List<Collider2D>();
         foreach (Collider2D c in Physics2D.OverlapCircleAll(to, radius))
         {
             if (c == null) continue;
-            bool target = wp.isEnemyProjectile ? c.CompareTag("Player") : (c.CompareTag("Enemy") || c.CompareTag("EnemyUnit"));
+            bool target = c.CompareTag("Enemy") || c.CompareTag("EnemyUnit");
             if (target) hits.Add(c);
         }
         hits.Sort((a, b) => ((Vector2)a.transform.position - (Vector2)to).sqrMagnitude.CompareTo(((Vector2)b.transform.position - (Vector2)to).sqrMagnitude));

@@ -410,6 +410,12 @@ public class EnemyWeapon : MonoBehaviour
                 damage *= Mathf.Lerp(1f, weaponData.distancePowerMax, t);
             }
             wp.Launch(dir, damage, 0f, projectileSpeed);
+            // ★ 2026-12-15 曲射：山なりに越えて、狙った所に落ちる（落ちる所に予告の輪。守りの決まりは ArcFlight）
+            if (weaponData != null && weaponData.arcShot)
+            {
+                ArcFlight.Begin(wp, AimPos, weaponData.arcRadius, 1, weaponData.projectileSpinSpeed);
+                return;
+            }
             if (weaponData != null && weaponData.projectileSpinSpeed != 0f)
                 wp.SetSpin(weaponData.projectileSpinSpeed, dir);
             if (weaponData != null && weaponData.rangedMotion == RangedMotion.Throw) ThrownLook.Attach(proj, true);   // ★ 2026-12-08 投げた武器を見やすく

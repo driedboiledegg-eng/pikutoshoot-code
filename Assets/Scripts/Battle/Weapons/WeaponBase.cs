@@ -1833,6 +1833,14 @@ public abstract class WeaponBase : MonoBehaviour
             if (bulletPick == UniqueEffectType.PreferBigBullet) dist -= proj.projectileHP * 10f;
             if (dist < minDist) { minDist = dist; nearest = proj.gameObject; }
         }
+        // ★ 2026-12-15 敵の曲射（空の石を狙う。近距離の守りは落ちる直前にしか届かない：ArcFlight）
+        foreach (ArcFlight arc in ArcFlight.Active)
+        {
+            if (arc == null || !arc.ByEnemy) continue;
+            if (WeaponAttributeSystem.GetResult(arc.Element, element, weaponType) != CollisionResult.Cancel) continue;
+            float dist = Vector2.Distance(center, arc.transform.position);
+            if (dist < minDist) { minDist = dist; nearest = arc.gameObject; }
+        }
         // ★ 2026-10-31 敵の発破筒も弾く（飛んでいる間と、落ちて燃えている間）
         foreach (FuseBomb bomb in FuseBomb.Active)
         {
