@@ -19,6 +19,11 @@ public class EnemySpawnEntry
     //   HP・落とすゴールド・落とす確率・奪える確率・スキルを使う確率に掛かる（EnemyController.ApplySwarmShare）
     [Tooltip("群れの 1 体の取り分（1 なら普通）。HP・落とす物・スキルを使う確率に掛かる")]
     [Range(0.2f, 1f)] public float share = 1f;
+
+    // ★ 2026-12-15 隊列：この行の敵（count 体）を縦一列に並べて一緒に出す。前の敵が後ろの敵の盾になる（貫通・曲射が効く）。
+    //   docs/WEAPON_ENEMY_TYPES_PLAN.md §7。rank（陣形）とは一緒に使わない
+    [Tooltip("縦一列に並べて一緒に出す（隊列）")]
+    public bool column;
 }
 
 // ★ 2026-11-01：陣形での位置。数字が小さいほど前（プレイヤーに近い側）

@@ -92,7 +92,7 @@ public class EnemySpawner : MonoBehaviour
         List<List<SquadSlot>> squads = BuildSquads(waveData);
         foreach (EnemySpawnEntry entry in waveData.enemyEntries)
         {
-            if (entry.enemyPrefab == null || entry.rank != FormationRank.None) continue;
+            if (entry.enemyPrefab == null || entry.rank != FormationRank.None || entry.column) continue;
             for (int i = 0; i < entry.count; i++)
                 spawnList.Add(entry.enemyPrefab);
         }
@@ -226,7 +226,7 @@ public class EnemySpawner : MonoBehaviour
     }
 
     // ━━━ 陣形（2026-11-01 4章〜。Formation）━━━
-    struct SquadSlot { public GameObject prefab; public FormationRank rank; }
+    struct SquadSlot { public GameObject prefab; public FormationRank rank; public bool column; }
 
     // rank の付いた敵を、formationSquads 個の隊へ順に配る（同じ列の敵がどの隊にも行き渡るように）
     static List<List<SquadSlot>> BuildSquads(WaveData wave)
@@ -244,6 +244,14 @@ public class EnemySpawner : MonoBehaviour
                 squads[k].Add(new SquadSlot { prefab = entry.enemyPrefab, rank = entry.rank });
             }
         }
+        // ★ 2026-12-15 隊列：行ごとに 1 本の列（隊と同じく、一覧の途中に挟んで出す）
+        foreach (EnemySpawnEntry entry in wave.enemyEntries)
+        {
+            if (entry.enemyPrefab == null || !entry.column || entry.rank != FormationRank.None || entry.count <= 0) continue;
+            List<SquadSlot> col = new List<SquadSlot>();
+            for (int i = 0; i < entry.count; i++) col.Add(new SquadSlot { prefab = entry.enemyPrefab, column = true });
+            squads.Add(col);
+        }
         return squads;
     }
 
@@ -251,6 +259,7 @@ public class EnemySpawner : MonoBehaviour
     void SpawnSquad(List<SquadSlot> slots, WaveData wave, Action onEnemySpawned)
     {
         if (slots == null || slots.Count == 0) return;
+        if (slots[0].column) { SpawnColumn(slots, wave, onEnemySpawned); return; }
         float top = spawnMargin;
         Camera cam = Camera.main;
         float halfW = 2.8f;
@@ -275,6 +284,28 @@ public class EnemySpawner : MonoBehaviour
                 onEnemySpawned?.Invoke();
             }
             row++;
+        }
+    }
+
+    // ★ 2026-12-15 隊列：画面の上の外に縦一列に並べて出す。先頭がいちばん手前（下）。
+    //   FormationSquad で、後ろの敵は前の敵より ColumnGap 分うしろで止まる（追い越さない）。先頭が倒れれば次が先頭になる
+    const float ColumnGap = 0.75f;
+    void SpawnColumn(List<SquadSlot> slots, WaveData wave, Action onEnemySpawned)
+    {
+        float top = spawnMargin;
+        Camera cam = Camera.main;
+        float halfW = 2.8f;
+        CameraAutoZoom zoom = cam != null ? cam.GetComponent<CameraAutoZoom>() : null;
+        if (zoom != null) top = zoom.BaseViewTop(cam) + (spawnMargin - 5f);
+        if (cam != null && cam.orthographic) halfW = cam.orthographicSize * cam.aspect;
+        float cx = (cam != null ? cam.transform.position.x : 0f) + UnityEngine.Random.Range(-halfW * 0.35f, halfW * 0.35f);
+        FormationSquad squad = new FormationSquad(ColumnGap);
+        for (int j = 0; j < slots.Count; j++)
+        {
+            GameObject obj = Instantiate(slots[j].prefab, new Vector3(cx, top + j * ColumnGap, 0f), Quaternion.identity);
+            EnemyController e = obj != null ? obj.GetComponent<EnemyController>() : null;
+            if (e != null) { e.ApplySwarmShare(wave.ShareOf(slots[j].prefab)); squad.Add(e, (FormationRank)(j + 1)); }
+            onEnemySpawned?.Invoke();
         }
     }
 

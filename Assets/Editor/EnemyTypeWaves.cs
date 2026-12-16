@@ -13,6 +13,9 @@ public static class EnemyTypeWaves
     const float SwarmMore = 1.5f, SwarmShare = 0.67f;
     static readonly HashSet<string> Swarm = new HashSet<string> { "名もなき民", "鴉", "蛙", "野うさぎ" };
     static readonly HashSet<string> Front = new HashSet<string> { "盾兵", "エルフの盾持ち", "エルフの障壁番" };
+    // ★ 隊列（縦一列）：同じ波に 2 体以上いれば 1 本の列にまとめ、3 体に足りなければ 3 体に増やして、増えた分は取り分で下げる
+    static readonly HashSet<string> Column = new HashSet<string> { "見回り兵_槍", "農民" };
+    const int ColumnMin = 3, ColumnMax = 4;
     static readonly HashSet<string> Back = new HashSet<string> { "狩人", "羊飼い", "見張り番", "聖職者", "見回り兵_弓", "エルフの弓兵", "エルフの見習い術士", "エルフの癒し手" };
 
     public static void Apply(WaveData w)
@@ -30,6 +33,7 @@ public static class EnemyTypeWaves
             if (Front.Contains(n)) fronts += e.count;
             if (Back.Contains(n)) backs = true;
         }
+        if (!boss) MakeColumns(w);
         if (boss || fronts == 0 || !backs) return;
         foreach (EnemySpawnEntry e in w.enemyEntries)
         {
@@ -39,5 +43,31 @@ public static class EnemyTypeWaves
             else if (Back.Contains(n)) e.rank = FormationRank.Back;
         }
         w.formationSquads = Mathf.Max(1, fronts);
+    }
+
+    static void MakeColumns(WaveData w)
+    {
+        foreach (string name in Column)
+        {
+            int total = 0, first = -1;
+            for (int i = 0; i < w.enemyEntries.Count; i++)
+            {
+                EnemySpawnEntry e = w.enemyEntries[i];
+                if (e.enemyPrefab == null || e.enemyPrefab.name != name) continue;
+                total += e.count;
+                if (first < 0) first = i;
+            }
+            if (total < 2) continue;
+            GameObject prefab = w.enemyEntries[first].enemyPrefab;
+            w.enemyEntries.RemoveAll(e => e.enemyPrefab == prefab);
+            int n = Mathf.Max(ColumnMin, total);
+            float share = Mathf.Max(0.6f, total / (float)n);
+            // 4 体を超える分は 2 本目の列に
+            for (int left = n; left > 0; left -= ColumnMax)
+            {
+                int c = Mathf.Min(ColumnMax, left);
+                w.enemyEntries.Insert(Mathf.Min(first, w.enemyEntries.Count), new EnemySpawnEntry { enemyPrefab = prefab, count = c, column = true, share = share });
+            }
+        }
     }
 }
