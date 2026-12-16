@@ -63,7 +63,7 @@ AttackSpeedEffectManager、AttackSpeedSkill、AutoHealSkill、BarrierEffectManag
 ### Battle/Weapons
 武器（軌道・近接・遠距離・弾・狙う敵・溜め・防ぐ）
 
-Flamearea、InstantLaserWeapon、KeepUpright、MeleeImpactEffect、MeleeMotionRunner、MeleeParry、MeleeWeapon、OrbitRingRenderer、ProjectileFall、RangedWeapon、ReleaseRangePreview、WeaponBase、WeaponChargeFx、WeaponOutline、WeaponProjectile、WeaponSlotManager、WeaponTargeting
+ArcFlight（曲射）、Flamearea、InstantLaserWeapon、KeepUpright、MeleeImpactEffect、MeleeMotionRunner、MeleeParry、MeleeWeapon、OrbitRingRenderer、ProjectileFall、RangedWeapon、ReleaseRangePreview、WeaponBase、WeaponChargeFx、WeaponOutline、WeaponProjectile、WeaponSlotManager、WeaponTargeting
 
 ### Core
 ゲーム全体（GameManager・セーブ・設定・速さ・ログ・音・所持品・合成）

@@ -33,6 +33,8 @@ public class RangedWeapon : WeaponBase
     public override void ApplyWeaponData(WeaponData data, int level)
     {
         base.ApplyWeaponData(data, level);
+        // ★ 2026-12-15 曲射は前の敵を越えて、撃ってくる敵（後衛）を先に狙う（武器の性格。刻印の「狙い」があればそちらが勝つ）
+        if (data != null && data.arcShot && data.targetPriority == TargetPriority.Nearest) targetPriority = TargetPriority.RangedFirst;
         if (data != null && holdSource == null && data.idleChargeMax > 1f)
         {
             // ★ 2026-11-11 投石紐：持ち手を軸に回す。2026-11-12 放つ時は構え（Firing）の間に一回転して、石が狙いを向いた所で放つ
@@ -594,7 +596,9 @@ public class RangedWeapon : WeaponBase
             wp.releaseShot = attackDamageMultiplier > 1f;   // ★ 溜め撃ちの弾（0章の弓兵のとどめに使う）
             wp.forgeHot = forgeShot && holdSource == null; wp.forgeLast = forgeShotLast;   // ★ 2026-11-16 鍛え直し：熱い溜め撃ちの弾
             if (allOutShot) { wp.allOutComet = true; wp.extraPierce = allOutPierce; wp.allOutLast = allOutLast; allOutLast = false; AllOutChargeSkill.Comet(wp); }   // ★ 2026-11-16 総掛かりの号令：金の彗星
-            wp.forcePenetrate = (bigShot && weaponData.bigShotPierce) || (weaponData != null && weaponData.alwaysPierce);   // ★ 2026-11-08 潮見の大槍・森林の投げ槍は貫く
+            wp.forcePenetrate = (bigShot && weaponData.bigShotPierce) || (weaponData != null && weaponData.alwaysPierce);
+            bool arc = weaponData != null && weaponData.arcShot && holdSource == null && !pincerChild;   // ★ 2026-12-15 曲射
+            if (arc) wp.forcePenetrate = true;   // 落ちた所の範囲の数だけ当てる（数は ArcFlight が決める）   // ★ 2026-11-08 潮見の大槍・森林の投げ槍は貫く
             wp.shotIndex = shotCounter;   // ★ 2026-11-08 何発目か（錬金投射器の赤青）
             // ★ 2026-11-09 影双刃：敵の背後からもう1本（守りを無視）
             if (pincerChild) defenseBreakRate = 1f;
@@ -644,6 +648,13 @@ public class RangedWeapon : WeaponBase
             wp.flameTrailDamage = damage * 0.3f; // 弾ダメージの30%
 
             wp.Launch(dir, damage, defenseBreakRate, speed, isCritical);
+            if (arc)
+            {
+                Vector3 land = target != null ? target.transform.position : proj.transform.position + (Vector3)(dir * attackRange);
+                int cap = wp.maxTargetCount > 0 ? wp.maxTargetCount : 3;
+                wp.maxTargetCount = 0;
+                ArcFlight.Begin(wp, land, weaponData.arcRadius * Mathf.Max(1f, scaleMultiplier), cap, weaponData.projectileSpinSpeed);
+            }
             if (weaponData != null && weaponData.rangedMotion == RangedMotion.Throw) ThrownLook.Attach(proj, false);   // ★ 2026-12-08 投げた武器を見やすく
             // ★ 投げた鍬・手斧などは回しながら飛ばす
             if (weaponData != null && weaponData.projectileSpinSpeed != 0f)

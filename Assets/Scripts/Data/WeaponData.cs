@@ -481,6 +481,10 @@ public WeaponRarity rarity = WeaponRarity.C;
     public float backstabBonus;
     [Tooltip("弾がいつも敵を貫く（森林の投げ槍。刻印の貫通とは別に、倒せなくても貫く）")]
     public bool alwaysPierce;
+    // ★ 2026-12-15 曲射（docs/WEAPON_ENEMY_TYPES_PLAN.md §5）：山なりに敵を越えて、狙った所に落ちる。
+    //   飛んでいる間は当たらない。着いた所の小さな範囲（arcRadius）に当たる。ArcFlight
+    public bool arcShot;
+    public float arcRadius = 0.75f;
     [Tooltip("公転の反対側に分身の剣がもう1本現れて同時に振る（白枝の近衛剣・魔導短剣）")]
     public bool mirrorTwin;
     [Tooltip("守りの武器が、他の守りが削って残した弾（HPの減った弾）を先に狙う（翠玉の指輪）")]

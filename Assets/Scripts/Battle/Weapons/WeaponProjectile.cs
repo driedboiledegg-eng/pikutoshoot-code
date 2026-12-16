@@ -305,6 +305,9 @@ public class WeaponProjectile : MonoBehaviour
     }
 
     // 投げた向きに合わせて回す向きを決める（右へ投げたら時計回り、左へ投げたら反時計回り）
+    // ★ 2026-12-15 曲射（ArcFlight）：落ちた所の範囲にいる相手に、ふつうの当たりと同じ処理で当てる
+    public void HitCollider(Collider2D c) { if (c != null) OnTriggerEnter2D(c); }
+
     public void SetSpin(float speed, Vector2 direction)
     {
         spinSpeed = direction.x >= 0f ? -Mathf.Abs(speed) : Mathf.Abs(speed);
