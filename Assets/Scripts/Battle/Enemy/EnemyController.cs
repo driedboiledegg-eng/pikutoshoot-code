@@ -110,6 +110,8 @@ public class EnemyController : MonoBehaviour
     // ★ 2026-11-01 4章〜：陣形の隊（EnemySpawner が付ける。Formation）。後ろの列は前の列より前へ出ない
     [System.NonSerialized] public FormationSquad formation;
     [System.NonSerialized] public int formationRank;
+    // ★ 2026-12-16 隊の中での横の位置（隊の真ん中から）。遠くではこの分ずらした所へ向かい、横並びのまま進む
+    [System.NonSerialized] public float formationOffsetX;
     // ★ 2026-10-30：壊す置物（火薬の樽・水門の歯車など。ObjectiveTarget が作る）。動かず・攻撃せず・奪えず・Wave の撃破数に数えない
     [HideInInspector] public bool isObjective;
     [HideInInspector] public bool healImmune;   // ★ 2026-11-13 回復と被ダメージ軽減を受けない（聖職者。EnemyTuning）
@@ -397,7 +399,14 @@ public class EnemyController : MonoBehaviour
         }
         MoveTargetPos = moveTarget.position;
         if (bossMove != null && bossMove.Tick(MoveTargetPos)) return;          // ★ 2026-11-09 ボス固有の動き
-        if (formation != null && formation.Holds(this, MoveTargetPos)) return;   // ★ 陣形：前の列より前へ出ない
+        if (formation != null && formation.Holds(this, MoveTargetPos)) { Separate(); return; }   // ★ 陣形：前の列より前へ出ない
+        // ★ 2026-12-16 隊は横並びのまま進む：遠いうちは自分の横の位置の分ずらした所へ向かい、近づくと寄せる（近接が届くように）
+        if (formation != null && formationOffsetX != 0f)
+        {
+            float far = Mathf.Clamp01((Vector2.Distance(transform.position, MoveTargetPos) - 1.5f) / 3f);
+            MoveTargetPos += Vector3.right * formationOffsetX * far;
+        }
+        Separate();
 
         switch (movementType)
         {
@@ -414,6 +423,42 @@ public class EnemyController : MonoBehaviour
                 MoveCharge();
                 break;
         }
+    }
+
+    // ★ 2026-12-16 押し合い：近くの敵と重ならないよう、少しずつ離れる（1 点へ集まって重なるのを防ぐ。プレイヤーの前で弧に広がる）
+    //   ボス・置物は押さないし押されない。押す強さは、重なりが深いほど強い（最大 SeparateSpeed）
+    const float SeparateRadius = 0.6f;
+    const float SeparateSpeed = 2.2f;
+    bool? isBossCache;
+    bool IsBossBody => bossMove != null || (isBossCache ??= GetComponent<BossController>() != null);
+    void Separate()
+    {
+        if (IsBossBody) return;
+        Vector2 me = transform.position;
+        Vector2 push = Vector2.zero;
+        for (int i = 0; i < Active.Count; i++)
+        {
+            EnemyController o = Active[i];
+            if (o == this || o == null || o.isDead || o.isObjective || o.IsBossBody) continue;
+            Vector2 d = me - (Vector2)o.transform.position;
+            float sq = d.sqrMagnitude;
+            if (sq >= SeparateRadius * SeparateRadius) continue;
+            float dist = Mathf.Sqrt(sq);
+            // 同じ所に重なった時は、出た順で左右へ分ける
+            Vector2 dir = dist > 0.001f ? d / dist : (GetInstanceID() < o.GetInstanceID() ? Vector2.left : Vector2.right);
+            push += dir * (1f - dist / SeparateRadius);
+        }
+        if (push.sqrMagnitude < 0.0001f) return;
+        if (push.sqrMagnitude > 1f) push.Normalize();
+        // 向かう相手（プレイヤーなど）へは、ふだん止まる距離より内側へ押し込まない（横へずれるだけ）
+        Transform t = MoveTarget;
+        if (t != null)
+        {
+            Vector2 away = me - (Vector2)t.position;
+            float inward = Vector2.Dot(push, away.normalized);
+            if (inward < 0f && away.magnitude < StopDistance + 0.3f) push -= away.normalized * inward;
+        }
+        transform.position += (Vector3)(push * SeparateSpeed * Time.deltaTime);
     }
 
     // ★ 味方になった・戻った時にタグを付け替える（味方の間はプレイヤーの武器・スキルに狙われない）

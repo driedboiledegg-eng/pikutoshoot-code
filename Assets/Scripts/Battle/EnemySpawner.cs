@@ -280,7 +280,7 @@ public class EnemySpawner : MonoBehaviour
                 float x = cx + (j - (line.Count - 1) * 0.5f) * wave.formationColGap;
                 GameObject obj = Instantiate(line[j].prefab, new Vector3(x, y + UnityEngine.Random.Range(0f, 0.15f), 0f), Quaternion.identity);
                 EnemyController e = obj != null ? obj.GetComponent<EnemyController>() : null;
-                if (e != null) { e.ApplySwarmShare(wave.ShareOf(line[j].prefab)); squad.Add(e, line[j].rank); }
+                if (e != null) { e.ApplySwarmShare(wave.ShareOf(line[j].prefab)); squad.Add(e, line[j].rank); e.formationOffsetX = x - cx; }
                 onEnemySpawned?.Invoke();
             }
             row++;
