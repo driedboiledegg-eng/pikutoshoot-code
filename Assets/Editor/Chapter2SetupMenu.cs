@@ -108,7 +108,7 @@ public static class Chapter2SetupMenu
             {
                 Melee(w, MeleeMotion.Swing, WeaponType.Attack);
                 Orbit(w, 1.0f, 0.55f, 150f, 230f, 0.12f); Shape(w, 1f, 0f); Timing(w, 1.7f, 0.05f, 0.8f, 0.95f);
-                Power(w, 9f, 0.10f, 0f); Hits(w, 5); w.slashRadius = 1.25f; Targets(w, 6);   // 多段・広い・弱い
+                Power(w, 9f, 0.20f, 0f); Hits(w, 5);   /* ★ 2026-12-15 0.10→0.20（弱すぎた。速い連撃） */ w.slashRadius = 1.25f; Targets(w, 6);   // 多段・広い・弱い
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.3f, 3f), (UniqueEffectType.ExtraSlash, 1f, 0f),   // 遅くするのは Lv1 から（下の FromLv1）
                     (UniqueEffectType.Lifesteal, 0.04f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
@@ -894,6 +894,7 @@ public static class Chapter2SetupMenu
         // ★ 2026-11-15：種類をまんべんなく混ぜる（1章と同じ。同じ敵が続けて出ないように 1 体ずつ順番に。先頭の敵＝ボスは先頭のまま）
         // ★ 2026-11-16：数を増やし、出る間隔を詰める（易しすぎたため）
         WaveData w = Chapter0SetupMenu.NewWave(name, interval * 0.85f, scroll, false, Chapter1StagesMenu.Mix(Thicken(entries)));
+        EnemyTypeWaves.Apply(w);   // ★ 2026-12-15 群れ・盾の列＋後衛
         stage.waves.Add(w);
         return w;
     }

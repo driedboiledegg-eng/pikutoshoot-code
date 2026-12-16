@@ -27,6 +27,22 @@ public static class EnemyTuning
                 SetSkillSteal(e, 0.1f);
                 break;
         }
+        // ★ 2026-12-15 敵のタイプ（docs/WEAPON_ENEMY_TYPES_PLAN.md §7）。0 章（チュートリアル）には掛けない
+        if (Chapter0.IsPlaying) return;
+        switch (n)
+        {
+            // 装甲の大物：1 発ごとに引く。小さな弾・連射は効きにくく、重い一撃が効く
+            case "熊": e.defensePower = Mathf.Max(e.defensePower, 4f); break;
+            case "木こり": e.defensePower = Mathf.Max(e.defensePower, 3f); break;
+            case "エルフの騎士": e.defensePower = Mathf.Max(e.defensePower, 6f); break;
+            case "大鹿": e.defensePower = Mathf.Max(e.defensePower, 5f); break;
+            // 大きく揺れる：遅い弾は外れる。速い弾・近接が効く
+            case "野うさぎ":
+            case "狐":
+            case "エルフの剣士":
+                e.zigzagAmplitude *= 1.8f;
+                break;
+        }
     }
 
     static void SetSkillSteal(EnemyController e, float chance)

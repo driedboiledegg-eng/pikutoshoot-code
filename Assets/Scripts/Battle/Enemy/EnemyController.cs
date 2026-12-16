@@ -263,6 +263,21 @@ public class EnemyController : MonoBehaviour
         if (!isObjective) defensePower *= Mathf.Max(0.1f, stage.enemyDefenseScale);   // ★ 2026-11-16 防御も面で育てる（3章）。置物には掛けない
     }
 
+    // ★ 2026-12-15 群れの 1 体（数を増やした弱い敵）：HP・落とす物・奪える確率・スキルを使う確率を取り分だけ減らす。
+    //   出した直後（Start の前）に EnemySpawner が呼ぶ。docs/WEAPON_ENEMY_TYPES_PLAN.md §7
+    public void ApplySwarmShare(float share)
+    {
+        if (share >= 0.999f || share <= 0f) return;
+        maxHP = Mathf.Max(1f, maxHP * share);
+        goldDrop = Mathf.Max(1, Mathf.RoundToInt(goldDrop * share));
+        dropRate *= share;
+        stealChanceMultiplier *= share;
+        EnemySkillController sc = GetComponent<EnemySkillController>();
+        if (sc != null)
+            foreach (EnemySkillSlot s in sc.skillSlots)
+                if (s != null) s.activationRate *= share;
+    }
+
     void Start()
     {
         currentHP = maxHP;

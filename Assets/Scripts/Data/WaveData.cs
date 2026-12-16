@@ -14,6 +14,11 @@ public class EnemySpawnEntry
     // ★ 2026-11-01 4章〜：陣形。None 以外は、隊（前衛・中衛・後衛）に並べて一緒に出す（Formation）
     [Tooltip("陣形での位置。None ならいつも通り1体ずつ（まとめて）出す")]
     public FormationRank rank = FormationRank.None;
+
+    // ★ 2026-12-15 群れの 1 体の取り分（docs/WEAPON_ENEMY_TYPES_PLAN.md §7）。数を増やした弱い敵に 1 未満を入れる。
+    //   HP・落とすゴールド・落とす確率・奪える確率・スキルを使う確率に掛かる（EnemyController.ApplySwarmShare）
+    [Tooltip("群れの 1 体の取り分（1 なら普通）。HP・落とす物・スキルを使う確率に掛かる")]
+    [Range(0.2f, 1f)] public float share = 1f;
 }
 
 // ★ 2026-11-01：陣形での位置。数字が小さいほど前（プレイヤーに近い側）
@@ -56,6 +61,16 @@ public class WaveObjective
 [System.Serializable]
 public class WaveData
 {
+    // ★ 2026-12-15 この敵の群れの取り分（同じ敵が何行かあれば一番小さい物）
+    public float ShareOf(GameObject prefab)
+    {
+        float s = 1f;
+        if (enemyEntries != null)
+            foreach (EnemySpawnEntry e in enemyEntries)
+                if (e != null && e.enemyPrefab == prefab && e.share > 0f) s = Mathf.Min(s, e.share);
+        return s;
+    }
+
     [Header("このウェーブの名前（メモ用）")]
     public string waveName = "Wave1";
 

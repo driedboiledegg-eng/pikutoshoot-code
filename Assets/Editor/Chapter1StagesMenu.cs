@@ -446,6 +446,7 @@ public static class Chapter1StagesMenu
     static WaveData Wave(StageData stage, string name, float interval, float scroll, params (GameObject, int)[] entries)
     {
         WaveData w = Chapter0SetupMenu.NewWave(name, interval, scroll, false, Mix(entries));
+        EnemyTypeWaves.Apply(w);   // ★ 2026-12-15 群れ・盾の列＋後衛
         stage.waves.Add(w);
         return w;
     }

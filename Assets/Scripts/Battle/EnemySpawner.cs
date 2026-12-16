@@ -209,7 +209,8 @@ public class EnemySpawner : MonoBehaviour
                     float until = Time.time + 15f;
                     while (AliveRanged() >= RangedCap && Time.time < until) yield return null;
                 }
-                SpawnEnemy(group[i], i, group.Count);
+                GameObject spawned = SpawnEnemy(group[i], i, group.Count);
+                if (spawned != null) spawned.GetComponent<EnemyController>()?.ApplySwarmShare(waveData.ShareOf(group[i]));   // ★ 2026-12-15 群れの取り分
                 onEnemySpawned?.Invoke();
                 // ★ 2026-10-28 2章から：まとめて出す敵も、少しずつずらして出す
                 //   ★ 2026-11-13 1章も（0章以外）：同時に3体が重なって出ていたので、0.3〜0.6秒ずつずらす
@@ -270,7 +271,7 @@ public class EnemySpawner : MonoBehaviour
                 float x = cx + (j - (line.Count - 1) * 0.5f) * wave.formationColGap;
                 GameObject obj = Instantiate(line[j].prefab, new Vector3(x, y + UnityEngine.Random.Range(0f, 0.15f), 0f), Quaternion.identity);
                 EnemyController e = obj != null ? obj.GetComponent<EnemyController>() : null;
-                if (e != null) squad.Add(e, line[j].rank);
+                if (e != null) { e.ApplySwarmShare(wave.ShareOf(line[j].prefab)); squad.Add(e, line[j].rank); }
                 onEnemySpawned?.Invoke();
             }
             row++;
