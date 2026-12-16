@@ -1,6 +1,6 @@
 # 章ごとの敵と武器の一覧（スキルを載せない版）
 
-`python3 Tools/list_enemy_roles.py` でゲームのデータから作り直す（手で直さない）。最後に作った日：2026-12-11。
+`python3 Tools/list_enemy_roles.py` でゲームのデータから作り直す（手で直さない）。最後に作った日：2026-12-15。
 スキルを一から考えるチャットに渡す物（`docs/SKILL_PLAN_CHAT_PROMPT.md`）。今のスキルはわざと載せていない。スキルも載った版は `docs/ENEMY_ROLES_NOW.md`。
 
 ## 読み方
