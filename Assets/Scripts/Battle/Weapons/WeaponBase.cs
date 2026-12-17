@@ -1164,7 +1164,8 @@ public abstract class WeaponBase : MonoBehaviour
                 forgeMul = IsPlayerBattleWeapon && Charge01 >= 1f ? ForgeHeat.Release() : 1f;
                 forgeLast = forgeMul > 1f && ForgeHeat.LastWasFinal;
                 // 遠距離武器が満タン＋撃てる状態なら、射程を無視して一番近い敵へ強い一撃（薙ぎ払いの代わり）
-                if (!(IsReleaseShotReady && FireReleaseShot()))
+                // ★ 2026-12-17 遠距離武器は、溜め撃ちが撃てない時も薙ぎ払いの当たりを出さない（範囲の表示も振りも無い、見えない当たりだった）
+                if (!(IsReleaseShotReady && FireReleaseShot()) && InvertHoldRadius)
                 {
                     ReleasePower = Charge01;
                     releaseHits.Clear();
