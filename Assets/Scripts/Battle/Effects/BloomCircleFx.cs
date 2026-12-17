@@ -64,6 +64,7 @@ public class BloomCircleFx : MonoBehaviour
         SkillFx.Burst(p, dia * 0.6f, dia * 1.3f, SkillFx.A(color, 0.7f), 0.4f, SkillFx.Glow, "Effect", 14);
         // 光の柱（細く高く立って薄れる）
         SpriteRenderer pillar = SkillFx.Make("BloomPillar", SkillFx.Glow, p + Vector3.up * 1.0f, 1f, SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 0.8f), "Effect", 16);
+        Destroy(pillar.gameObject, 0.7f);   // ★ 2026-12-17 魔法陣が先に消えても残らないように（下の花びら・光の粒も同じ）
         StartCoroutine(Pillar(pillar));
         // 上から花びらが舞い落ちる
         for (int i = 0; i < 12; i++) StartCoroutine(FallingPetal(p + new Vector3(Random.Range(-dia * 0.5f, dia * 0.5f), Random.Range(1.2f, 2.2f), 0f), Random.Range(0f, 0.4f)));
@@ -87,6 +88,7 @@ public class BloomCircleFx : MonoBehaviour
         for (float w = 0f; w < delay; w += Time.deltaTime) yield return null;
         SpriteRenderer p = SkillFx.Make("FallPetal", PetalSprite, from, 0.18f, SkillFx.A(petalColor, 0.95f), "Effect", 17);
         float life = Random.Range(0.9f, 1.3f), sway = Random.value * 6f, spinP = Random.Range(-200f, 200f);
+        Destroy(p.gameObject, life + 0.1f);
         for (float k = 0f; k < 1f && p != null; k += Time.deltaTime / life)
         {
             p.transform.position = from + new Vector3(0.15f * Mathf.Sin(k * 9f + sway), -1.4f * k, 0f);
@@ -104,6 +106,7 @@ public class BloomCircleFx : MonoBehaviour
         Color c = Random.value < 0.5f ? petalColor : Color.Lerp(color, Color.white, 0.4f);
         SpriteRenderer m = SkillFx.Make("BloomMote", SkillFx.Square, transform.position, 2f / 32f * (Random.value < 0.3f ? 2f : 1f), SkillFx.A(c, 0f), "Shadow", 8);
         float life = Mathf.Lerp(0.7f, 0.45f, progress);
+        Destroy(m.gameObject, life + 0.1f);
         for (float k = 0f; k < 1f && m != null; k += Time.deltaTime / life)
         {
             float e = k * k;
@@ -161,14 +164,16 @@ public class BloomCircleFx : MonoBehaviour
             bloomT += dt;
             open = 1f + 0.6f * UiFx.OutBack(Mathf.Clamp01(bloomT / 0.25f));   // 花びらが大きく外へ開く
             fade = Mathf.Clamp01(1f - (bloomT - 0.8f) / 0.5f);
-            if (bloomT > 0.8f && Random.value < 0.4f) SkillParticles.Burst(transform.position + (Vector3)(Random.insideUnitCircle * dia * 0.4f), color, 1, 0.8f, 0.6f, 0.07f, -0.6f);   // 葉になってほどけて上へ
-            if (bloomT > 1.3f) { Destroy(gameObject); return; }
+            if (bloomT > 0.8f && bloomT < 1.3f && Random.value < 0.4f) SkillParticles.Burst(transform.position + (Vector3)(Random.insideUnitCircle * dia * 0.4f), color, 1, 0.8f, 0.6f, 0.07f, -0.6f);   // 葉になってほどけて上へ
+            // ★ 2026-12-17 見た目は 1.3 秒で消える。舞い落ちる花びら（最大 0.4＋1.3 秒）を最後まで動かしてから消す
+            //   （前は 1.3 秒で消し、花びらがその場で止まって残っていた。2 章の面で 30 枚ほど）
+            if (bloomT > 1.8f) { Destroy(gameObject); return; }
         }
         if (wiltT >= 0f)
         {
             wiltT += dt;
             fade = Mathf.Clamp01(1f - wiltT / 0.6f);
-            if (wiltT > 0.6f) { Destroy(gameObject); return; }
+            if (wiltT > 1.3f) { Destroy(gameObject); return; }   // ★ 2026-12-17 吸い込まれる光の粒（最大 0.7 秒）を動かしきってから
         }
 
         float drawOuter = Mathf.Clamp01(k / 0.4f), drawMid = Mathf.Clamp01((k - 0.4f) / 0.3f), drawCore = Mathf.Clamp01((k - 0.7f) / 0.3f);

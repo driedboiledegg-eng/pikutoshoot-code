@@ -1762,7 +1762,10 @@ public abstract class WeaponBase : MonoBehaviour
     // ★ 2026-11-02 ふつうの狙い・攻撃をしない武器（蒸気の噴出口：弾がたまった時だけ、別の係が噴く）
     protected virtual bool SuppressTargeting => false;
 
-    GameObject FindNearestEnemy()
+    // ★ 2026-12-17 敵を探す中心。ふつうは武器の所。自分の周りに当たる武器（大樹薙ぎの大剣）は自分（MeleeWeapon で変える）
+    protected virtual Vector3 TargetSearchOrigin => transform.position;
+
+    protected GameObject FindNearestEnemy()
     {
         if (SuppressTargeting) return null;
         if (holdSource == null && !Chapter7Field.WeaponAllowed(this)) return null;   // ★ 7章 対等の卓：2本だけ攻撃できる
@@ -1780,21 +1783,22 @@ public abstract class WeaponBase : MonoBehaviour
         targetCandidates.Clear();
         // ★ 2026-11-02 吹雪の帳：遠距離の武器の射程が半分
         float reach = this is RangedWeapon ? attackRange * Chapter4Field.RangedRangeScale(holdSource != null) : attackRange;
+        Vector3 from = TargetSearchOrigin;
         foreach (EnemyController ec in EnemyController.Active)
-            if (ec != null && ec.CompareTag(enemyTag) && !Chapter7Field.IsHidden(ec) && Vector2.Distance(transform.position, ec.transform.position) < reach)   // ★ 7章 擬態
+            if (ec != null && ec.CompareTag(enemyTag) && !Chapter7Field.IsHidden(ec) && Vector2.Distance(from, ec.transform.position) < reach)   // ★ 7章 擬態
                 targetCandidates.Add(ec.gameObject);
         if (enemyTag == "Enemy")
         {
             int before = targetCandidates.Count;
             SkillDecoy.AddEnemySide(targetCandidates);
             for (int i = targetCandidates.Count - 1; i >= before; i--)
-                if (Vector2.Distance(transform.position, targetCandidates[i].transform.position) >= attackRange) targetCandidates.RemoveAt(i);
+                if (Vector2.Distance(from, targetCandidates[i].transform.position) >= attackRange) targetCandidates.RemoveAt(i);
         }
 
         // ★ 敵が呼んだペット（狼など。タグ EnemyUnit）も狙う
         if (CanTargetEnemyPets && PetBase.Count > 0)   // ★ 2026-10-26 ペットがいない時は探さない
             foreach (GameObject pet in GameObject.FindGameObjectsWithTag(EnemyPetTag))
-                if (Vector2.Distance(transform.position, pet.transform.position) < attackRange)
+                if (Vector2.Distance(from, pet.transform.position) < attackRange)
                     targetCandidates.Add(pet);
 
         Vector3 playerPos = player != null ? player.position : transform.position;

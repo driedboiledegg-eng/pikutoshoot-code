@@ -250,6 +250,7 @@ public class MeleeWeapon : WeaponBase
         {
             if (UsesMeleeMotion)
             {
+                if (!KeepTarget(i)) break;
                 // ★ 型ごとの動き（溜め → 速い一撃 → 余韻）。一撃の瞬間に Strike を呼ぶ
                 if (twin && twinBlade != null)
                 {
@@ -493,7 +494,7 @@ public class MeleeWeapon : WeaponBase
         if (weaponData != null && weaponData.allAroundStrike && player != null)
         {
             center = player.position;
-            strikeRadius = attackRange;
+            strikeRadius = attackRange + 0.3f;   // ★ 2026-12-17 振りかぶる間に少し動いた敵も入るように
             if (holdSource == null)
                 PlacedFrames.Play(center, weaponData.placedSprites, 0.45f, strikeRadius, new Color(0.8f, 1f, 0.7f, 0.9f));
         }
@@ -822,6 +823,27 @@ public class MeleeWeapon : WeaponBase
     }
 
     // ━━━ 型ごとの動き（MeleeMotionRunner。敵の近接武器と共通）━━━
+
+    // ★ 2026-12-17 自分の周りに当たる武器は、自分から届く敵だけを狙う（前は武器から 2.6 で選び、自分から 3〜4 の敵を狙って半分が空振りしていた）
+    protected override Vector3 TargetSearchOrigin =>
+        weaponData != null && weaponData.allAroundStrike && player != null ? player.position : transform.position;
+
+    // ★ 2026-12-17 連続で振る途中で狙った敵が倒れたら、近くの別の敵へ振り直す。いなければ残りは振らない
+    //   （前は倒れた敵の所で残りを空振りしていた。近接の空振りの多くがこれだった）
+    bool KeepTarget(int i)
+    {
+        if (holdSource != null || weaponType != WeaponType.Attack) return true;
+        if (currentTarget != null && currentTarget.activeInHierarchy)
+        {
+            EnemyController ec = currentTarget.GetComponent<EnemyController>();
+            if (ec == null || !ec.IsDeadNow) return true;
+        }
+        GameObject next = FindNearestEnemy();
+        if (next == null) return false;
+        currentTarget = next;
+        lastTargetPosition = next.transform.position;
+        return true;
+    }
 
     // 目標の今の位置（倒れて消えたら最後の位置）
     Vector3 TargetPos()
