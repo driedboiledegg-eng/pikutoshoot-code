@@ -96,6 +96,7 @@ public class DiveStrikeSkill : AutoSkillBase
     SpriteRenderer lockMark;
     LightHawk summoned;
     SkillRangeMark warnMark;
+    Transform enemyTarget;   // 敵：ためを始めた時に狙った相手
 
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
     {
@@ -109,6 +110,7 @@ public class DiveStrikeSkill : AutoSkillBase
         {
             c = base.BeginChargeFx(duration);
             Transform t = NearestOpponent(range);
+            enemyTarget = t;   // ★ 2026-12-16 放つ時に探し直さない（鷹はためで 2 下がるので、6 の中から外れて不発になっていた）
             if (t != null) warnMark = SkillFx.WarnRing(t.position, 0.55f, SkillFx.WarnColor(color), duration, t);
             if (!BirdCaster) StartCoroutine(Summon(CasterPosition + new Vector3(0f, 1.05f, 0f), duration, CasterTransform, new Vector3(0f, 1.05f, 0f)));
             else birdRetreat = StartCoroutine(BirdRetreat(duration));
@@ -392,7 +394,8 @@ public class DiveStrikeSkill : AutoSkillBase
         if (IsEnemyCast)
         {
             damage *= enemyDamageScale;
-            Transform t = NearestOpponent(range);
+            Transform t = enemyTarget != null && enemyTarget.gameObject.activeInHierarchy ? enemyTarget : NearestOpponent(range + 3f);
+            enemyTarget = null;
             if (t == null) { Dismiss(hawk); if (warnMark != null) warnMark.Close(); return; }
             if (BirdCaster) StartCoroutine(EnemyBodyDive(t, damage));
             else

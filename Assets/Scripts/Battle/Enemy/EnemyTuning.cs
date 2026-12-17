@@ -26,6 +26,11 @@ public static class EnemyTuning
             case "熊":
                 SetSkillSteal(e, 0.1f);
                 break;
+            case "エルフの王子の分身":
+                // ★ 2026-12-16 分身の写しは 12 秒いるのに、CT が使った時から 14 秒で、写しのいない時間が 2 秒しかなかった（開発者「スキルのクールタイム短すぎる？」）
+                //   写しが消えてから 14 秒（12＋14＝26 秒）。Prefab は触らない
+                SetSplitCooldown(e, 26f);
+                break;
         }
         // ★ 2026-12-15 敵のタイプ（docs/WEAPON_ENEMY_TYPES_PLAN.md §7）。0 章（チュートリアル）には掛けない
         if (Chapter0.IsPlaying) return;
@@ -100,6 +105,15 @@ public static class EnemyTuning
         ["熊"] = (1.1f, 1.1f), ["木こり"] = (1.1f, 1.1f), ["エルフの騎士"] = (1.1f, 1.1f), ["大鹿"] = (1.1f, 1.1f),
         // 隊列（見回り兵の槍・農民）は隊列を作る時に決める。群れ（名もなき民・鴉・蛙）は取り分で下げている
     };
+
+    static void SetSplitCooldown(EnemyController e, float seconds)
+    {
+        EnemySkillController sc = e.GetComponent<EnemySkillController>();
+        if (sc == null) return;
+        foreach (EnemySkillSlot s in sc.skillSlots)
+            if (s != null && s.skillData != null && s.skillData.skillPrefab != null && s.skillData.skillPrefab.GetComponent<SplitImageSkill>() != null)
+                s.cooldownOverride = Mathf.Max(s.cooldownOverride, seconds);
+    }
 
     static void SetSkillSteal(EnemyController e, float chance)
     {

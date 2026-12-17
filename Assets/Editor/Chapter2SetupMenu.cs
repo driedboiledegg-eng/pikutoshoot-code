@@ -390,7 +390,10 @@ public static class Chapter2SetupMenu
         }
         EditorUtility.CopySerialized(player, e);
         e.name = file;
-        e.arcShot = false;   // ★ 2026-12-15 敵の曲射は武器ごとに決める（2 章の敵はまだ使わない）
+        e.arcShot = false;   // ★ 2026-12-15 敵の曲射は武器ごとに決める
+        if (file == "E2_BloomSeedGrimoire") { e.arcShot = true; e.arcRadius = 0.75f; }   // ★ 2026-12-16 樹の巫女も山なりに落とす（開発者「敵の巫女も攻撃を曲線に」）
+        if (file == "E2_DawnlightRoyalBow" && e.levelData != null)   // ★ 2026-12-16 王子：参照率 ×1.8 は自分の弓だけ。敵は前の 0.5 の 8 割・攻撃 8 割（開発者「攻撃頻度の割に火力が高い」）
+            foreach (WeaponLevelData l in e.levelData) { l.attackReferenceRate *= 0.4f / 0.9f; l.attackPower = Mathf.Round(l.attackPower * 0.8f); }
         e.weaponName = player.weaponName + "（敵）";
         e.stealResult = player;
         e.stealChance = StealChance;
