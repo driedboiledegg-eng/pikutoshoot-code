@@ -119,7 +119,7 @@ public static class Chapter2SetupMenu
             {
                 Melee(w, MeleeMotion.Thrust, WeaponType.Attack);
                 Orbit(w, 2.0f, 1.0f, 50f, 85f, 0.4f); Shape(w, 0.85f, 6f); Timing(w, 3.2f, 0.1f, 1.0f, 1.4f);
-                Power(w, 20f, 0.40f, 0.3f); Hits(w, 1); w.slashRadius = 0.75f; Targets(w, 3); w.hitKnockback = 2.5f;   // 貫通・押し出し
+                Power(w, 26f, 0.60f, 0.3f); /* ★ 2026-12-16 20・0.40→26・0.60（大樹薙ぎの大剣の 3 割しかなかった。敵の写しは前のまま：EnemyCopy） */ Hits(w, 1); w.slashRadius = 0.75f; Targets(w, 3); w.hitKnockback = 2.5f;   // 貫通・押し出し
                 Engrave(w, (UniqueEffectType.DefenseDown, 0.4f, 3f), (UniqueEffectType.SlowEnemy, 0.65f, 1.5f),
                     (UniqueEffectType.Lifesteal, 0.05f, 0f), (UniqueEffectType.ExtraSlash, 1f, 0f));
             });
@@ -392,6 +392,8 @@ public static class Chapter2SetupMenu
         e.name = file;
         e.arcShot = false;   // ★ 2026-12-15 敵の曲射は武器ごとに決める
         if (file == "E2_BloomSeedGrimoire") { e.arcShot = true; e.arcRadius = 0.75f; }   // ★ 2026-12-16 樹の巫女も山なりに落とす（開発者「敵の巫女も攻撃を曲線に」）
+        if (file == "E2_ForestKnightSword" && e.levelData != null)   // ★ 2026-12-16 自分の長剣だけ強くした。エルフの騎士は前の強さ（20・0.40）
+            foreach (WeaponLevelData l in e.levelData) { l.attackPower = Mathf.Round(l.attackPower * 20f / 26f); l.attackReferenceRate = Mathf.Round(l.attackReferenceRate * 0.4f / 0.6f * 100f) / 100f; }
         if (file == "E2_DawnlightRoyalBow" && e.levelData != null)   // ★ 2026-12-16 王子：参照率 ×1.8 は自分の弓だけ。敵は前の 0.5 の 8 割・攻撃 8 割（開発者「攻撃頻度の割に火力が高い」）
             foreach (WeaponLevelData l in e.levelData) { l.attackReferenceRate *= 0.4f / 0.9f; l.attackPower = Mathf.Round(l.attackPower * 0.8f); }
         e.weaponName = player.weaponName + "（敵）";
