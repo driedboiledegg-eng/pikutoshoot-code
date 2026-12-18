@@ -33,6 +33,7 @@ public class BossHealthHUD : MonoBehaviour
     TextMeshProUGUI nameText, classText, hpText;
     RectTransform brkRoot; Image brkBack, brkFill, brkGlow;   // ★ 2026-12-18 崩しのゲージ（HP の下の細い金のバー）
     float brkShown;
+    readonly List<Image> notches = new List<Image>();   // HP のバーの刻み（段階のあるボスは 2/3・1/3）
     RectTransform classPlate;
     static EnemyController highlighted;
     CanvasGroup group;
@@ -157,6 +158,7 @@ public class BossHealthHUD : MonoBehaviour
         {
             Image n = UITheme.NewPanel(wr, new Color(0.04f, 0.03f, 0.06f, 0.7f), "Notch" + r);
             n.sprite = null; n.type = Image.Type.Simple;
+            notches.Add(n);
             RectTransform nr = n.rectTransform;
             nr.anchorMin = new Vector2(Mathf.Lerp(0.02f, 0.98f, r), 0.18f); nr.anchorMax = new Vector2(Mathf.Lerp(0.02f, 0.98f, r), 0.82f);
             nr.sizeDelta = new Vector2(4f, 0f); nr.anchoredPosition = Vector2.zero;
@@ -293,6 +295,24 @@ public class BossHealthHUD : MonoBehaviour
 
         RefreshSkillCells();
         RefreshBreak();
+        RefreshNotches();
+    }
+
+    // ★ 2026-12-18 段階のあるボス（BossMovement.stage3Hp）は、刻みを段階の所（2/3・1/3）に置き、越えた刻みは金に光ってから薄くなる
+    void RefreshNotches()
+    {
+        BossMovement bm = shownEnemy.bossMove;
+        bool staged = bm != null && bm.phase2Hp > 0f && (bm.stage3Hp > 0f || bm.stage3SkillHpAt > 0f);
+        for (int i = 0; i < notches.Count && i < 2; i++)
+        {
+            float r = staged ? (i == 0 ? bm.phase2Hp : Mathf.Max(bm.stage3Hp, bm.stage3SkillHpAt)) : (i == 0 ? 0.5f : 0.25f);
+            RectTransform nr = notches[i].rectTransform;
+            float x = Mathf.Lerp(0.02f, 0.98f, r);
+            nr.anchorMin = new Vector2(x, 0.18f); nr.anchorMax = new Vector2(x, 0.82f);
+            nr.sizeDelta = new Vector2(staged ? 6f : 4f, 0f);
+            bool passed = staged && bm.Stage > i + 1;
+            notches[i].color = passed ? new Color(1f, 0.85f, 0.4f, 0.55f) : staged ? new Color(1f, 0.92f, 0.75f, 0.9f) : new Color(0.04f, 0.03f, 0.06f, 0.7f);
+        }
     }
 
     // ★ 2026-12-18 崩しのゲージ

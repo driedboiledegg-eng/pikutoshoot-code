@@ -299,6 +299,8 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         // ★ ボス・中ボスは、画面の上に大きなHPの枠を出す（2026-10-22。1つだけ。BossHealthHUD が選ぶ）
         BossHealthHUD.Register(this);
         AttachStatusIcons();   // ★ 2026-10-26：頭の上のHPバーの上に、バフ・デバフの印
+        // ★ 2026-12-18 ボス・中ボス（登場の演出がある敵）はひと回り大きく（開発者「ボスのサイズをひと回り大きく」）。1 章のボスはこれに BossMoves.BossSize も掛かる
+        if (profile != null && profile.entranceCinematic && !isSummoned && !isObjective) transform.localScale *= BossMoves.BossGrow;
         // ★ ボス・中ボスが初めて出てきた時の登場の演出（2026-10-23）
         StageCinematics.BossEntrance(this);
 

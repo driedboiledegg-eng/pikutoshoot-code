@@ -82,6 +82,14 @@ public partial class BossMovement : MonoBehaviour
     public float phase2StrafeRate = 1.4f;
     [Tooltip("構えを変えた後にまとう光の色（透明なら無し）。文字は出さず、見た目で分かるようにする")]
     public Color phase2Aura = new Color(1f, 0.4f, 0.2f, 0.45f);
+    [Tooltip("★ 2026-12-18 構え直しの時、スキルのクールタイムに掛ける倍率（1 で変えない）")]
+    public float phase2SkillCdRate = 1f;
+
+    [Header("=== 3 段目（2026-12-18 開発者「ボス戦の楽しさが少ない」→ HP の段階）===")]
+    [Tooltip("このHPの割合以下で 3 段目：ひるんで（強いひるみ）、踏み込みが 2 回続けてになる（門番＝二段突き、村長＝切り込み→居合）。0 で無し")]
+    public float stage3Hp = 0f;
+    [Tooltip("HP で一度だけ使うスキル（半魔の目覚めなど）を使う HP の割合をここに変える。0 で変えない")]
+    public float stage3SkillHpAt = 0f;
 
     enum State { Hold, Lunge, Retreat }
 
@@ -95,6 +103,8 @@ public partial class BossMovement : MonoBehaviour
     float strafeDir = 1f;
     float strafeTimer;
     bool phase2;
+    bool stage3, chained;   // ★ 2026-12-18 3 段目・続けての踏み込みの 2 回目
+    public int Stage => stage3 ? 3 : phase2 ? 2 : 1;
     bool busy;          // コルーチン（踏み込み）が動かしている間
     public bool InWindup { get; private set; }   // ★ 2026-12-18 踏み込み・居合の構えの最中（ボスの崩し BossBreak が見る）
 
@@ -145,6 +155,13 @@ public partial class BossMovement : MonoBehaviour
         weapons = GetComponentsInChildren<EnemyWeapon>();
         melee = GetComponentInChildren<EnemyMeleeWeapon>();
         lungeTimer = lungeInterval * 0.6f;   // 出てきてすぐには踏み込まない
+        if (stage3SkillHpAt > 0f)
+        {
+            EnemySkillController sc = GetComponent<EnemySkillController>();
+            if (sc != null)
+                foreach (EnemySkillSlot slot in sc.skillSlots)
+                    if (slot != null && slot.triggerType == SkillTriggerType.HPThreshold) slot.hpThreshold = stage3SkillHpAt;
+        }
         strafeDir = Random.value < 0.5f ? -1f : 1f;
         strafeTimer = Random.Range(strafeFlip.x, strafeFlip.y);
         ClampHoldRangeToWeapons();
@@ -167,6 +184,8 @@ public partial class BossMovement : MonoBehaviour
     {
         if (enemy == null || enemy.IsDeadNow) return false;
         if (!phase2 && phase2Hp > 0f && enemy.HPRatio <= phase2Hp) EnterPhase2();
+        else if (phase2 && !stage3 && stage3Hp > 0f && enemy.HPRatio <= stage3Hp) { stage3 = true; StartCoroutine(Phase2Act(true)); }
+        else if (!stage3 && stage3SkillHpAt > 0f && enemy.HPRatio <= stage3SkillHpAt) stage3 = true;   // 3 段目はスキル（半魔の目覚め）が演じる。回復しても戻らない
         if (busy) return true;
         if (ElfTick(target)) return true;   // ★ 2026-11-15 2章のボス（BossMovementElf.cs）
 
@@ -216,7 +235,7 @@ public partial class BossMovement : MonoBehaviour
         lungeCount++;
         bool swords = pattern == Pattern.Swordsman && melee != null;
         bool iai = swords && iaiEvery > 0 && lungeCount % iaiEvery == 0;
-        float windup = iai ? iaiWindup : lungeWindup;
+        float windup = (iai ? iaiWindup : lungeWindup) * (chained ? 0.7f : 1f);   // 続けての 2 回目は少し短く
         float speedMul = iai ? iaiSpeedMul : lungeSpeedMul;
         float reach = swords ? Mathf.Max(0.8f, melee.attackRange * 0.9f) : lungeReach;
 
@@ -233,7 +252,7 @@ public partial class BossMovement : MonoBehaviour
             // ★ 2026-12-18 構えの最中に崩された（すくんだ）：踏み込まずに下がる
             if (enemy.Status != null && enemy.Status.Stunned)
             {
-                InWindup = false;
+                InWindup = false; chained = false;
                 SkillBreakFx.Shatter(transform.position + Vector3.up * 0.3f, glow);
                 lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
                 state = State.Retreat; busy = false; yield break;
@@ -267,6 +286,7 @@ public partial class BossMovement : MonoBehaviour
             if (dist <= reach + 0.4f) melee.StrikeNow(iai ? iaiDamageRate : lungeDamageRate);
             if (enemy.breaker != null) enemy.breaker.MarkRecovery();   // ★ 2026-12-18 振った後の戻り
             yield return new WaitForSeconds(iai ? 0.35f : 0.5f);
+            if (ChainNext()) yield break;
             lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
             state = State.Retreat;
             busy = false;
@@ -294,10 +314,20 @@ public partial class BossMovement : MonoBehaviour
         }
         if (enemy.breaker != null) enemy.breaker.MarkRecovery();   // ★ 2026-12-18 突いた後の戻り
         yield return new WaitForSeconds(0.25f);
+        if (ChainNext()) yield break;
 
         lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
         state = State.Retreat;
         busy = false;
+    }
+
+    // ★ 2026-12-18 3 段目：踏み込みを 2 回続ける（2 回目は構えが短い）。続けた後は戻る
+    bool ChainNext()
+    {
+        if (!stage3 || chained || Dead) { chained = false; return false; }
+        chained = true;
+        StartCoroutine(Lunge());
+        return true;
     }
 
     // 構えを変える（文字は出さない）：
@@ -308,31 +338,56 @@ public partial class BossMovement : MonoBehaviour
         if (weapons != null)
             foreach (EnemyWeapon w in weapons)
                 if (w != null) w.cooldownScale = phase2FireRate;
+        if (phase2SkillCdRate != 1f)
+        {
+            EnemySkillController sc = GetComponent<EnemySkillController>();
+            if (sc != null)
+                foreach (EnemySkillSlot slot in sc.skillSlots)
+                    if (slot != null && slot.triggerType == SkillTriggerType.Cooldown) slot.cooldownOverride = slot.GetCooldown() * phase2SkillCdRate;
+        }
         StartCoroutine(Phase2Act());
     }
 
     SpriteRenderer aura;
 
-    IEnumerator Phase2Act()
+    // ★ 2026-12-18 strong＝3 段目：大きくのけぞって後ろへ押され（ひるみ）、長めに止まり、光の輪が 3 重。まとう光が大きく濃くなる
+    IEnumerator Phase2Act(bool strong = false)
     {
         busy = true;
         Sound.Play(Sound.EnemySkill, 0.9f);
-        if (visual != null) visual.Flash(0.35f);
+        if (strong) Sound.PlayFirst(Sound.HitCombined, Sound.EnemyHitCrit, 1f, null, 0f);
+        if (visual != null) visual.Flash(strong ? 0.5f : 0.35f);
         Vector3 c = transform.position + Vector3.up * 0.3f;
-        SkillFx.Burst(c, 0.5f, 2.6f, new Color(1f, 0.35f, 0.2f, 0.6f), 0.5f, SkillFx.Ring);
-        SkillFx.Burst(c, 0.3f, 1.4f, new Color(1f, 0.8f, 0.5f, 0.7f), 0.3f, SkillFx.Glow);
-        CameraShake.Shake(0.12f, 0.25f);
-        SlowMotion.Request(this, 0.35f);
-        float t = 0f;
-        while (t < 0.45f)
+        Color ringCol = phase2Aura.a > 0.01f ? new Color(phase2Aura.r, phase2Aura.g, phase2Aura.b, 0.65f) : new Color(1f, 0.35f, 0.2f, 0.6f);
+        SkillFx.Burst(c, 0.5f, strong ? 3.6f : 2.6f, ringCol, 0.5f, SkillFx.Ring);
+        SkillFx.Burst(c, 0.3f, strong ? 2.0f : 1.4f, new Color(1f, 0.9f, 0.7f, 0.7f), 0.3f, SkillFx.Glow);
+        if (strong)
+        {
+            SkillFx.Burst(c, 0.5f, 5f, new Color(1f, 1f, 1f, 0.5f), 0.4f, SkillFx.SoftRing);
+            SkillParticles.Burst(c, ringCol, 16, 4f, 0.5f, 0.08f);
+        }
+        CameraShake.Shake(strong ? 0.2f : 0.12f, strong ? 0.35f : 0.25f);
+        SlowMotion.Request(this, strong ? 0.25f : 0.35f);
+        Transform pl = PlayerTransform;
+        Vector3 away = pl != null ? transform.position - pl.position : Vector3.up; away.z = 0f;
+        away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.up;
+        float t = 0f, dur = strong ? 0.7f : 0.45f;
+        while (t < dur)
         {
             if (Dead) { SlowMotion.Release(this); busy = false; yield break; }
-            t += Time.unscaledDeltaTime;
+            float dt = Time.unscaledDeltaTime;
+            if (strong && t < 0.25f) transform.position = ClampToView(transform.position + away * (0.7f / 0.25f) * dt);   // のけぞって押される
+            t += dt;
             yield return null;
         }
         SlowMotion.Release(this);
-        SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.8f, 2.0f, new Color(1f, 0.35f, 0.2f, 0.4f), 0.35f, SkillFx.Ring);
-        if (phase2Aura.a > 0.01f && SkillFx.Glow != null)
+        SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.8f, strong ? 2.8f : 2.0f, ringCol, 0.35f, SkillFx.Ring);
+        if (strong && aura != null)
+        {
+            aura.transform.localScale *= 1.35f;
+            phase2Aura.a = Mathf.Min(0.75f, phase2Aura.a * 1.4f);
+        }
+        else if (phase2Aura.a > 0.01f && SkillFx.Glow != null)
         {
             // 体の後ろに出す（体と同じ描画の層で、順番を1つ手前に）
             SpriteRenderer body = visual != null ? visual.MainBody : null;
