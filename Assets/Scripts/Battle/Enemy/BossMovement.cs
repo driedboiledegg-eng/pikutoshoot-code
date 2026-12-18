@@ -96,6 +96,7 @@ public partial class BossMovement : MonoBehaviour
     float strafeTimer;
     bool phase2;
     bool busy;          // コルーチン（踏み込み）が動かしている間
+    public bool InWindup { get; private set; }   // ★ 2026-12-18 踏み込み・居合の構えの最中（ボスの崩し BossBreak が見る）
 
     void Awake()
     {
@@ -225,12 +226,22 @@ public partial class BossMovement : MonoBehaviour
         SkillFx.Burst(transform.position + Vector3.up * 0.3f, iai ? 1.6f : 1.1f, 0.4f, glow, windup, SkillFx.Glow);
         if (visual != null) visual.Flash(windup * 0.5f);
         float t = 0f;
+        InWindup = true;
         while (t < windup)
         {
-            if (Dead) { busy = false; yield break; }
+            if (Dead) { InWindup = false; busy = false; yield break; }
+            // ★ 2026-12-18 構えの最中に崩された（すくんだ）：踏み込まずに下がる
+            if (enemy.Status != null && enemy.Status.Stunned)
+            {
+                InWindup = false;
+                SkillBreakFx.Shatter(transform.position + Vector3.up * 0.3f, glow);
+                lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
+                state = State.Retreat; busy = false; yield break;
+            }
             t += Time.deltaTime;
             yield return null;
         }
+        InWindup = false;
         if (iai) SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.3f, 2.0f, new Color(0.9f, 0.97f, 1f, 0.6f), 0.25f, SkillFx.Ring);
 
         // 近づく：相手（分身・呼び出した動物がいればそちら）を追いかけて、届く所まで速く寄る
@@ -254,6 +265,7 @@ public partial class BossMovement : MonoBehaviour
         if (swords && victim != null && !Dead)
         {
             if (dist <= reach + 0.4f) melee.StrikeNow(iai ? iaiDamageRate : lungeDamageRate);
+            if (enemy.breaker != null) enemy.breaker.MarkRecovery();   // ★ 2026-12-18 振った後の戻り
             yield return new WaitForSeconds(iai ? 0.35f : 0.5f);
             lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
             state = State.Retreat;
@@ -280,6 +292,7 @@ public partial class BossMovement : MonoBehaviour
                 }
             }
         }
+        if (enemy.breaker != null) enemy.breaker.MarkRecovery();   // ★ 2026-12-18 突いた後の戻り
         yield return new WaitForSeconds(0.25f);
 
         lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);

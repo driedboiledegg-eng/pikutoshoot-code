@@ -31,6 +31,8 @@ public class BossHealthHUD : MonoBehaviour
     RectTransform root, body;
     Image fill, lag, glow, panel;
     TextMeshProUGUI nameText, classText, hpText;
+    RectTransform brkRoot; Image brkBack, brkFill, brkGlow;   // ★ 2026-12-18 崩しのゲージ（HP の下の細い金のバー）
+    float brkShown;
     RectTransform classPlate;
     static EnemyController highlighted;
     CanvasGroup group;
@@ -159,6 +161,20 @@ public class BossHealthHUD : MonoBehaviour
             nr.anchorMin = new Vector2(Mathf.Lerp(0.02f, 0.98f, r), 0.18f); nr.anchorMax = new Vector2(Mathf.Lerp(0.02f, 0.98f, r), 0.82f);
             nr.sizeDelta = new Vector2(4f, 0f); nr.anchoredPosition = Vector2.zero;
         }
+        // ★ 2026-12-18 崩しのゲージ：HP の溝のすぐ下に細く。ボスがためている間は光って脈打つ＝当てる時
+        brkRoot = UITheme.NewRect("Break", body);
+        Place(brkRoot, new Vector2(26f, -131f), new Vector2(LeftW - 34f, 15f));
+        brkGlow = UITheme.NewPanel(brkRoot, new Color(1f, 0.85f, 0.35f, 0f), "Glow");
+        brkGlow.sprite = GeneratedSprites.RadialGlow; brkGlow.type = Image.Type.Simple;
+        UITheme.Stretch(brkGlow.rectTransform, -16f, -10f, -16f, -10f);
+        brkBack = UITheme.NewPanel(brkRoot, new Color(0.08f, 0.06f, 0.1f, 0.85f), "Back");
+        brkBack.sprite = White; brkBack.type = Image.Type.Simple;
+        UITheme.Stretch(brkBack.rectTransform);
+        brkFill = UITheme.NewPanel(brkRoot, new Color(1f, 0.8f, 0.3f), "Fill");
+        brkFill.sprite = White; brkFill.type = Image.Type.Filled;
+        brkFill.fillMethod = Image.FillMethod.Horizontal; brkFill.fillOrigin = 0; brkFill.fillAmount = 0f;
+        UITheme.Stretch(brkFill.rectTransform, 3f, 3f, 3f, 3f);
+
         hpText = UITheme.NewText(wr, "", 30f, Color.white, TextAlignmentOptions.Right, "HP");
         GameFonts.UseHeavy(hpText);
         FocusPanel.Outline(hpText, 0.3f, new Color(0.25f, 0f, 0f));
@@ -276,6 +292,47 @@ public class BossHealthHUD : MonoBehaviour
         glow.color = gc;
 
         RefreshSkillCells();
+        RefreshBreak();
+    }
+
+    // ★ 2026-12-18 崩しのゲージ
+    void RefreshBreak()
+    {
+        BossBreak b = shownEnemy != null ? shownEnemy.breaker : null;
+        brkRoot.gameObject.SetActive(b != null);
+        if (b == null) return;
+        float t = Time.unscaledTime;
+        float pulse = 0.5f + 0.5f * Mathf.Sin(t * 12f);
+        Color gold = new Color(1f, 0.8f, 0.3f);
+        float target = b.Broken ? b.BrokenLeft01 : b.Gauge;
+        brkShown = b.Broken ? target : Mathf.MoveTowards(brkShown, target, Time.unscaledDeltaTime * 2.5f);
+        brkFill.fillAmount = brkShown * Ease(fillIn);
+        float glowA;
+        if (b.Broken)
+        {
+            brkFill.color = Color.Lerp(gold, Color.white, pulse);
+            glowA = 0.55f + 0.3f * pulse;
+        }
+        else if (b.Locked)
+        {
+            brkFill.color = new Color(0.5f, 0.45f, 0.4f);
+            glowA = 0f;
+        }
+        else if (b.Opening)
+        {
+            brkFill.color = Color.Lerp(gold, Color.white, 0.35f * pulse);
+            glowA = 0.25f + 0.25f * pulse;
+        }
+        else
+        {
+            // 当てた直後は少し白く
+            brkFill.color = Color.Lerp(Color.white, gold, Mathf.Clamp01((Time.time - b.LastFillTime) / 0.25f));
+            glowA = 0f;
+        }
+        Color gc = brkGlow.color;
+        gc.a = Mathf.MoveTowards(gc.a, glowA, Time.unscaledDeltaTime * 5f);
+        brkGlow.color = gc;
+        brkBack.color = new Color(0.08f, 0.06f, 0.1f, b.Opening && !b.Broken ? 0.95f : 0.85f);
     }
 
     // 名前の幅に合わせて、判子を名前の右に置く

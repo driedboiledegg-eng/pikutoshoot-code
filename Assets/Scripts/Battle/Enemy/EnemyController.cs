@@ -80,6 +80,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
     public float StopDistanceNow => StopDistance;
     // ★ 2026-11-09 ボス固有の動き。付いていれば、movementType の代わりにこちらが動かす（BossMoves が出現時に付ける）
     [System.NonSerialized] public BossMovement bossMove;
+    [System.NonSerialized] public BossBreak breaker;   // ★ 2026-12-18 ボスの崩し（付いているボスだけ）
     [System.NonSerialized] public float untouchableUntil;   // ★ 2026-11-15 この時刻まで攻撃が当たらない（王子の分身が消えている間）
 
     // ★ 向かう相手：近くにおとり（狐の分身）がいればそちら、いなければプレイヤー
@@ -314,6 +315,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
             gameObject.AddComponent<EnemyNaturalAttack>();
         // ★ 2026-11-09 ボス固有の動き（名前で決まる。Prefab に BossMovement が付いていればそれを使う）
         BossMoves.Attach(this);
+        BossBreak.Attach(this);   // ★ 2026-12-18 ボスの崩し
     }
 
     // ★ 近接攻撃を受けた：一瞬止まり（ヒットストップ）、白く光って、少し押される（のけぞり）
@@ -686,6 +688,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
             damage = st.TryDodge(damage, maxHP);   // ★ 2026-11-14 脱兎：まるごとよける／消せる量だけ減らす
             if (damage <= 0f) return;
             damage *= st.DamageTakenMul;
+            if (breaker != null && breaker.Broken) damage *= BossBreak.BrokenDamageMul;   // ★ 2026-12-18 崩れている間
             damage = st.FilterIncoming(damage, false);   // ★ 2026-11-16 3章 §0：鉄壁・岩の鱗（敵版）
             if (damage <= 0f) return;
             if (st.TryRedirect(damage)) return;
@@ -731,7 +734,8 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         }
 
         currentHP -= finalDamage;
-        if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;   // ★ 2026-10-29 不倒の角：HPを1残して無敵
+        if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;
+        if (breaker != null && currentHP > 0f) breaker.OnHit(finalDamage);   // ★ 2026-12-18 崩しのゲージ   // ★ 2026-10-29 不倒の角：HPを1残して無敵
 
         // ★ 止めを刺した攻撃を判定できるよう、最後に当たった攻撃を覚える
         lastHitElement = sourceElement;

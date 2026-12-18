@@ -495,8 +495,14 @@ public class MeleeWeapon : WeaponBase
         {
             center = player.position;
             strikeRadius = attackRange + 0.3f;   // ★ 2026-12-17 振りかぶる間に少し動いた敵も入るように
+            // ★ 2026-12-18 草の輪（若葉の環の絵）→ 風の衝撃波の輪（開発者「草が生えるエフェクトは何？」。範囲の印に見えなかった）。
+            //   やわらかい波が内から外へ広がり、当たりの端に細い輪が一瞬残る
             if (holdSource == null)
-                PlacedFrames.Play(center, weaponData.placedSprites, 0.45f, strikeRadius, new Color(0.8f, 1f, 0.7f, 0.9f));
+            {
+                float d = strikeRadius * 2f;
+                SkillFx.Burst(center, d * 0.45f, d * 1.02f, new Color(0.92f, 1f, 0.88f, 0.5f), 0.26f, SkillFx.SoftRing);
+                SkillFx.Burst(center, d * 0.94f, d * 1.06f, new Color(0.85f, 1f, 0.75f, 0.55f), 0.22f, SkillFx.Ring);
+            }
         }
         Collider2D[] hits = Physics2D.OverlapCircleAll(
             center, strikeRadius);

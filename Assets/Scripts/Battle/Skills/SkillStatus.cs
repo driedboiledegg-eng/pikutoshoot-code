@@ -270,6 +270,7 @@ public class SkillStatus : MonoBehaviour
     }
 
     public void Stun(float duration) { if (!StunImmune && !StatusImmune) stunUntil = Mathf.Max(stunUntil, Time.time + duration); }
+    public void ForceStun(float duration) => stunUntil = Mathf.Max(stunUntil, Time.time + duration);   // ★ 2026-12-18 ボスの崩し（効かない状態でもすくむ）
     public void Charm(float duration) { if (!StatusImmune) charmUntil = Mathf.Max(charmUntil, Time.time + duration); }
 
     // ★ 身代わり：受けるダメージを、ほかの誰かに渡す。f が true を返したら、自分は受けない

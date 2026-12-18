@@ -337,6 +337,9 @@ public abstract class SkillBase : MonoBehaviour
     }
     // ★ 2026-11-14 敵の共通のため（予告）の間にすくんだら取りやめる（黒羽の群れなど。スキルごとに選ぶ）
     protected virtual bool StunCancelsWindup => false;
+    // ★ 2026-12-18 ボスの崩し：共通のため（予告）の最中なら、すくみで取りやめない技も砕いてやめる
+    bool breakRequested;
+    public void BreakWindup() { if (windingUp && IsEnemyCast) breakRequested = true; }
     bool EnemyStunnedNow => caster is EnemySkillCaster ec && ec.Enemy != null && ec.Enemy.Status != null && ec.Enemy.Status.Stunned;
     // プレイヤーのスキル本体の一覧（ため中かを外から知るため。SetCaster で入り、消える時に抜ける）
     public static readonly List<SkillBase> PlayerSkills = new List<SkillBase>();
@@ -618,6 +621,7 @@ public abstract class SkillBase : MonoBehaviour
     {
         isBusy = true;
         charging = true;
+        breakRequested = false;
 
         float prepare = prepareDuration;
         bool notified = false;
@@ -654,8 +658,9 @@ public abstract class SkillBase : MonoBehaviour
             BeginWindup(prepare);
             while (WindupRunning)
             {
-                if (IsEnemyCast && StunCancelsWindup && EnemyStunnedNow)
+                if (IsEnemyCast && (breakRequested || (StunCancelsWindup && EnemyStunnedNow)))
                 {
+                    breakRequested = false;
                     EndWindup();
                     if (charge != null) charge.Cancel();
                     if (windupCircle != null) { windupCircle.Close(); SkillBreakFx.Shatter(CasterPosition, SkillColor); }   // ★ 2026-11-16 3章 §0-6：魔法陣が割れる
