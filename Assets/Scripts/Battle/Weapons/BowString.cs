@@ -15,7 +15,8 @@ public class BowString : MonoBehaviour
 
     // ★ 2026-12-15 弓ごとの弦の色（星穿ちの長弓は魔法の若草色）
     public static Color ColorFor(WeaponData d) => d != null && d.motionStyle == WeaponMotionStyle.StarBow ? new Color(0.71f, 0.87f, 0.46f, 1f)
-        : d != null && d.motionStyle == WeaponMotionStyle.DawnBow ? new Color(1f, 0.88f, 0.5f, 1f) : StringColor;   // 曙光の王弓は金
+        : d != null && d.motionStyle == WeaponMotionStyle.DawnBow ? new Color(1f, 0.88f, 0.5f, 1f)
+        : d != null && d.motionStyle == WeaponMotionStyle.BuddingBow ? new Color(0.62f, 1f, 0.55f, 1f) : StringColor;   // ★ 2026-12-19 世界樹の弓は若葉色   // 曙光の王弓は金
     // ★ 2026-12-15 弦の両端（絵のドット。左上が 0）。弦の端が絵の右上・右下の角ではない弓（曙光の王弓：両端が葉の飾りの内側）
     public Vector4 ends;   // (上の x, 上の y, 下の x, 下の y)。0 なら絵の右上・右下
     public static Vector4 EndsFor(WeaponData d) => d != null && d.motionStyle == WeaponMotionStyle.DawnBow ? new Vector4(28.5f, 3f, 29f, 97.5f) : Vector4.zero;

@@ -41,6 +41,12 @@ public static class RangedPose
             case WeaponMotionStyle.PageCast: return 0.3f;    // 魔法陣を描く
             case WeaponMotionStyle.StarBow: return 0.6f;
             case WeaponMotionStyle.DawnBow: return 0.4f;     // 光の矢ができるまで引く
+            case WeaponMotionStyle.LowJavelin: return 0.2f;   // ★ 2026-12-19 2 章のふつうの武器
+            case WeaponMotionStyle.NoviceChant: return 0.2f;
+            case WeaponMotionStyle.SeedFlick: return 0.16f;
+            case WeaponMotionStyle.LeafLob: return 0.25f;
+            case WeaponMotionStyle.JadeAim: return 0.2f;
+            case WeaponMotionStyle.BuddingBow: return 0.25f;
             case WeaponMotionStyle.SeedSow: return 0.25f;    // ページの上で種が芽吹く     // 満月に引き絞り、矢じりに星の光を集める（ボスの武器）
             default: return 0.14f;
         }
@@ -48,7 +54,7 @@ public static class RangedPose
 
     // 長い方を狙いへ向ける武器（槍・銛）
     public static bool Along(WeaponData d)
-        => d != null && (d.motionStyle == WeaponMotionStyle.Javelin || d.motionStyle == WeaponMotionStyle.HarpoonThrust);
+        => d != null && (d.motionStyle == WeaponMotionStyle.Javelin || d.motionStyle == WeaponMotionStyle.HarpoonThrust || d.motionStyle == WeaponMotionStyle.LowJavelin);
 
     static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
     static float EaseIn(float t) { t = Mathf.Clamp01(t); return t * t; }
@@ -95,6 +101,25 @@ public static class RangedPose
             case WeaponMotionStyle.SeedSow:    // 咲き種の魔導書：胸の前で開いて少し持ち上げ（手をかざす）→ 指で弾くように前へ小さく
                 wind = new RangedPoseValue(up * 0.1f + a * 0.03f, -side * 8f, 0.12f);
                 follow = new RangedPoseValue(a * 0.13f + up * 0.03f, side * 16f, 0.05f); return;
+            // ━━━ ★ 2026-12-19 2 章のふつうの武器 ━━━
+            case WeaponMotionStyle.LowJavelin:   // 森林の投げ槍：腰の横に低く構え → 地面と平行にまっすぐ遠くへ
+                wind = new RangedPoseValue(-a * 0.3f + down * 0.16f, side * 4f, 0.03f);
+                follow = new RangedPoseValue(a * 0.42f + down * 0.04f, 0f, 0f); return;
+            case WeaponMotionStyle.NoviceChant:  // 宿木の杖：少し持ち上げて傾け（ぎこちなく）→ ぽんと前へ押し出す
+                wind = new RangedPoseValue(up * 0.08f - a * 0.02f, -side * 6f, 0.04f);
+                follow = new RangedPoseValue(a * 0.07f, 0f, 0.1f); return;
+            case WeaponMotionStyle.SeedFlick:    // 若枝の杖：後ろへしならせて引く → しなるように振り抜く
+                wind = new RangedPoseValue(up * 0.12f - a * 0.06f, -side * 28f, 0.04f);
+                follow = new RangedPoseValue(a * 0.12f, side * 30f, 0f); return;
+            case WeaponMotionStyle.LeafLob:      // 森の魔導書：低く開いて光の葉を集める → 下から上へ放り上げる
+                wind = new RangedPoseValue(down * 0.07f - a * 0.04f, side * 10f, 0.12f);
+                follow = new RangedPoseValue(up * 0.2f + a * 0.06f, -side * 18f, 0.06f); return;
+            case WeaponMotionStyle.JadeAim:      // 翠玉の指輪：少し浮いて光る → ほんの少し前へ（静か）
+                wind = new RangedPoseValue(up * 0.05f, 0f, 0.06f);
+                follow = new RangedPoseValue(a * 0.04f, 0f, 0.1f); return;
+            case WeaponMotionStyle.BuddingBow:   // 世界樹の弓：静かに引く → 放つと前へ
+                wind = new RangedPoseValue(-a * 0.22f, 0f, 0.07f);
+                follow = new RangedPoseValue(a * 0.08f, 0f, -0.02f); return;
             case WeaponMotionStyle.PageCast:   // 手引書：浮き上がって開き、撃つたびに左右交互に振る
                 wind = new RangedPoseValue(up * 0.14f, 0f, 0.14f);
                 follow = new RangedPoseValue(p * 0.15f * alt + a * 0.05f, alt * 18f, 0.22f); return;
@@ -145,6 +170,18 @@ public static class RangedPose
                 return new RangedPoseValue(new Vector2(Jit(time, 4.4f), Jit(time, 8.1f)) * 0.006f * amp, 0f, 0.02f * amp);
             case WeaponMotionStyle.SeedSow:    // 芽吹くのを見守るように、ふわふわ浮く
                 return new RangedPoseValue(Vector2.up * 0.02f * Mathf.Sin(time * 7f) * amp, 3f * Mathf.Sin(time * 5f) * amp, 0.02f * amp * Mathf.Sin(time * 9f));
+            case WeaponMotionStyle.LowJavelin:   // 前へ滑り込むように、小さく前後
+                return new RangedPoseValue(a * 0.03f * Mathf.Sin(time * 14f) * amp, 0f, 0f);
+            case WeaponMotionStyle.NoviceChant:  // ぎこちなく揺れ、実がふくらむ
+                return new RangedPoseValue(new Vector2(Jit(time, 2.4f), Jit(time, 6.6f)) * 0.02f * amp, 9f * Jit(time, 4.2f) * amp, 0.05f * amp * (0.5f + 0.5f * Mathf.Sin(time * 12f)));
+            case WeaponMotionStyle.SeedFlick:    // さらに後ろへしなり、種がふくらむ
+                return new RangedPoseValue(Vector2.zero, -side * 6f * amp, 0.04f * amp * Mathf.Pow(Mathf.Sin(time * 10f), 2f));
+            case WeaponMotionStyle.LeafLob:      // ふわふわ浮いて、葉が集まる
+                return new RangedPoseValue(Vector2.up * 0.02f * Mathf.Sin(time * 7f) * amp, 0f, 0.03f * amp * Mathf.Sin(time * 9f));
+            case WeaponMotionStyle.JadeAim:      // ほとんど動かない（回るのは Windup の spin）
+                return new RangedPoseValue(new Vector2(Jit(time, 3.9f), Jit(time, 9.2f)) * 0.004f * amp, 0f, 0f);
+            case WeaponMotionStyle.BuddingBow:   // 引き切って、ほんの少し震える
+                return new RangedPoseValue(new Vector2(Jit(time, 5.4f), Jit(time, 1.7f)) * 0.006f * amp, 0f, 0.02f * amp);
             case WeaponMotionStyle.PageCast:   // 力が満ちて、ぶるぶる震えながらふくらむ
                 return new RangedPoseValue(new Vector2(Jit(time, 3.3f), Jit(time, 6.2f)) * 0.018f * amp, 5f * Jit(time, 4.9f) * amp, 0.06f * amp * (0.5f + 0.5f * Mathf.Sin(time * 30f)));
         }
@@ -174,6 +211,7 @@ public static class RangedPose
         alongK = Along(d) ? w : 0f;
         spin = d != null && d.motionStyle == WeaponMotionStyle.Javelin
             ? (aim.x >= 0f ? -360f : 360f) * Smooth(hold / 0.8f) : 0f;   // 一回転（回り終わってから少し止める）
+        if (d != null && d.motionStyle == WeaponMotionStyle.JadeAim) spin = 360f * Smooth(hold / 0.7f);   // ★ 2026-12-19 翠玉の指輪：くるりと回る
         return pose;
     }
 
@@ -195,6 +233,17 @@ public static class RangedPose
             { pose.angle += Mathf.Sin(since * 38f) * 9f * k; pose.scale += Mathf.Sin(since * 52f) * 0.05f * k; }
         if (d != null && d.motionStyle == WeaponMotionStyle.HarpoonThrust)   // 銛：綱をたぐるように少し戻る
             pose.offset -= aim * 0.08f * Mathf.Sin(k * Mathf.PI);
+        // ━━━ ★ 2026-12-19 2 章のふつうの武器 ━━━
+        if (d != null && d.motionStyle == WeaponMotionStyle.LowJavelin)   // 投げた手を前に残す（ゆっくり戻る）
+            pose = follow * Mathf.Sqrt(k);
+        if (d != null && d.motionStyle == WeaponMotionStyle.NoviceChant && alt < 0f)   // 見習い：ひとつおきに、光がぱちっとはじけてのけぞる
+            { pose.angle += Mathf.Sin(since * 40f) * 14f * k; pose.offset -= aim * 0.05f * Mathf.Sin(k * Mathf.PI); }
+        if (d != null && d.motionStyle == WeaponMotionStyle.SeedFlick)    // 若枝がしなって揺れ戻る
+            pose.angle += Mathf.Sin(since * 34f) * 12f * k;
+        if (d != null && d.motionStyle == WeaponMotionStyle.LeafLob)      // 本がぱたんと閉じて、また開く
+            pose.scale -= 0.14f * Mathf.Sin(k * Mathf.PI);
+        if (d != null && d.motionStyle == WeaponMotionStyle.BuddingBow)   // 弦の震えで少し揺れる
+            pose.angle += Mathf.Sin(since * 36f) * 6f * k;
         alongK = Along(d) ? k : 0f;
         return pose;
     }
@@ -216,6 +265,27 @@ public static class RangedPose
             if (arrows.TryGetValue(follow, out LightArrowFx old) && old != null) Object.Destroy(old.gameObject);
             arrows[follow] = LightArrowFx.Spawn(follow.GetComponent<SpriteRenderer>(), duration, enemy, BowString.EndsFor(d), d.partSprites != null && d.partSprites.Length > 0 ? d.partSprites[0] : null);
         }
+        // ━━━ ★ 2026-12-19 2 章のふつうの武器 ━━━
+        if (d != null && follow != null)
+        {
+            Color leaf = enemy ? new Color(0.75f, 1f, 0.45f, 0.85f) : new Color(0.7f, 1f, 0.75f, 0.85f);
+            switch (d.motionStyle)
+            {
+                case WeaponMotionStyle.NoviceChant:   // 先の実が光ってふくらむ
+                    SkillFx.Burst(follow.position + Vector3.up * 0.12f, 0.08f, 0.45f, SkillFx.A(leaf, 0.7f), duration, SkillFx.Glow, "Effect", 9); break;
+                case WeaponMotionStyle.SeedFlick:     // 若枝の先に光が集まり、種がふくらむ
+                    SkillParticles.Gather(follow.position, leaf, 0.35f, duration * 0.6f, follow);
+                    SkillFx.Burst(follow.position, 0.06f, 0.3f, SkillFx.A(leaf, 0.6f), duration, SkillFx.Glow, "Effect", 9); break;
+                case WeaponMotionStyle.LeafLob:       // ページから光の葉が集まって玉になる
+                    SkillParticles.Gather(follow.position, leaf, 0.6f, duration * 0.7f, follow);
+                    SkillFx.Burst(follow.position + Vector3.up * 0.1f, 0.1f, 0.55f, SkillFx.A(leaf, 0.75f), duration, SkillFx.Glow, "Effect", 9); break;
+                case WeaponMotionStyle.JadeAim:       // 翠玉がきらめく
+                    SkillFx.Burst(follow.position, 0.5f, 0.12f, new Color(0.55f, 1f, 0.8f, 0.9f), 0.18f, SkillFx.Glow, "Effect", 9); break;
+                case WeaponMotionStyle.BuddingBow:    // 弓の両端に若葉が芽吹く
+                    if (buds.TryGetValue(follow, out LeafBudFx oldB) && oldB != null) Object.Destroy(oldB.gameObject);
+                    buds[follow] = LeafBudFx.Spawn(follow, duration); break;
+            }
+        }
         if (d == null || follow == null || d.motionStyle != WeaponMotionStyle.PageCast) return null;
         // 草の地面でも見えるよう、金（自分）・赤紫（敵）の明るい色で大きく
         Color c = enemy ? new Color(1f, 0.35f, 0.85f, 1f) : new Color(1f, 0.86f, 0.42f, 1f);
@@ -226,8 +296,10 @@ public static class RangedPose
     // ★ 2026-12-15 放った瞬間の飾り（咲き種の魔導書：芽吹いたつぼみが弾ける）
     static readonly System.Collections.Generic.Dictionary<Transform, SeedSproutFx> sprouts = new System.Collections.Generic.Dictionary<Transform, SeedSproutFx>();
     static readonly System.Collections.Generic.Dictionary<Transform, LightArrowFx> arrows = new System.Collections.Generic.Dictionary<Transform, LightArrowFx>();
+    static readonly System.Collections.Generic.Dictionary<Transform, LeafBudFx> buds = new System.Collections.Generic.Dictionary<Transform, LeafBudFx>();
     public static void FireCue(Transform follow)
     {
+        if (follow != null && buds.TryGetValue(follow, out LeafBudFx bud)) { buds.Remove(follow); if (bud != null) bud.Pop(); }   // ★ 2026-12-19 世界樹の弓：若葉が散る
         if (follow != null && arrows.TryGetValue(follow, out LightArrowFx la)) { arrows.Remove(follow); if (la != null) la.Pop(); }
         if (follow == null || !sprouts.TryGetValue(follow, out SeedSproutFx s)) return;
         sprouts.Remove(follow);
@@ -252,6 +324,12 @@ public static class RangedPose
     public const float StarCueHold = 0.35f;   // 予告の進みがここまで来たら（放つ少し前）
     public static void StarCue(WeaponData d, Vector3 pos, Vector2 aim, bool enemy)
     {
+        if (d != null && d.motionStyle == WeaponMotionStyle.JadeAim)   // ★ 2026-12-19 翠玉の指輪：狙う所へ細い光の線が一瞬伸びる（静か・正確）
+        {
+            SkillFx.Burst(pos, 0.35f, 0.1f, new Color(0.7f, 1f, 0.85f, 0.95f), 0.15f, SkillFx.Glow, "Effect", 9);
+            AimLineFx.Spawn(pos, aim, enemy ? 3.5f : 2.5f, enemy ? new Color(0.5f, 1f, 0.75f, 0.6f) : new Color(0.6f, 1f, 0.8f, 0.35f), 0.3f);
+            return;
+        }
         if (d == null || d.motionStyle != WeaponMotionStyle.StarBow) return;
         Vector3 tip = pos + (Vector3)(aim * 0.22f);
         SkillFx.Burst(tip, 0.55f, 0.15f, SkillFx.A(Color.white, 0.95f), 0.22f, SkillFx.Glow, "Effect", 9);

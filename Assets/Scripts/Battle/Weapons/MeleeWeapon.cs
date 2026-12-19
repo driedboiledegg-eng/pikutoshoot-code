@@ -245,6 +245,7 @@ public class MeleeWeapon : WeaponBase
         // ★ 2026-10-29 対の剣：もう1本の刃を出して、並んで振る（対の近衛剣）
         bool twin = UsesMeleeMotion && weaponData != null && weaponData.twinStrike && holdSource == null;
         if (twin) CreateTwin();
+        if (UsesMeleeMotion) EchoMirror(totalSlashCount);   // ★ 2026-12-19 白枝の近衛剣：反対側の分身の剣も鏡写しに振る
 
         for (int i = 0; i < totalSlashCount; i++)
         {
@@ -898,6 +899,69 @@ public class MeleeWeapon : WeaponBase
             style = weaponData.motionStyle,   // ★ 2026-12-08 武器ごとの個性
         };
         yield return StartCoroutine(MeleeMotionRunner.Run(c));
+    }
+
+    // ━━━ ★ 2026-12-19 白枝の近衛剣（mirrorTwin・MirrorParry）：本体が振ると、反対側の分身の剣も鏡写しに同じ回数振る ━━━
+    //   見た目だけ（分身の剣の写しを動かす。当たりは分身の剣が自分で出す）。動かす間、分身の剣そのものは隠す
+    float mirrorHideUntil;
+    void LateUpdate()
+    {
+        if (mirrorHideUntil <= 0f) return;
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        bool hide = Time.time < mirrorHideUntil;
+        if (sr != null && sr.enabled == hide) sr.enabled = !hide;
+        if (!hide) mirrorHideUntil = 0f;
+    }
+
+    void EchoMirror(int count)
+    {
+        if (weaponData == null || weaponData.motionStyle != WeaponMotionStyle.MirrorParry || !weaponData.mirrorTwin || isPhantom || player == null || transform.parent == null) return;
+        foreach (MeleeWeapon m in transform.parent.GetComponentsInChildren<MeleeWeapon>())
+            if (m != this && m.isPhantom && m.weaponData == weaponData && !m.isAttacking && m.gameObject.activeInHierarchy)
+                StartCoroutine(EchoMotion(m, count));
+    }
+
+    IEnumerator EchoMotion(MeleeWeapon m, int count)
+    {
+        SpriteRenderer msr = m.GetComponent<SpriteRenderer>();
+        if (msr == null || msr.sprite == null) yield break;
+        GameObject g = new GameObject("MirrorEcho");
+        SpriteRenderer t = g.AddComponent<SpriteRenderer>();
+        t.sprite = msr.sprite; t.color = msr.color; t.sharedMaterial = msr.sharedMaterial;
+        RenderLayers.Set(t, RenderLayers.GetName(msr)); t.sortingOrder = msr.sortingOrder;
+        g.transform.position = m.transform.position; g.transform.rotation = m.transform.rotation;
+        g.transform.localScale = m.transform.lossyScale;
+        Destroy(g, 4f);   // 念のため
+        StartCoroutine(HideWhile(m, g));
+        Vector3 Mirror() { Vector3 c0 = player != null ? player.position : g.transform.position; return c0 - (TargetPos() - c0); }
+        Vector3 baseScale = g.transform.localScale;
+        for (int i = 0; i < count && g != null; i++)
+        {
+            Vector2 dir = Mirror() - (player != null ? player.position : g.transform.position);
+            if (dir.sqrMagnitude < 0.0001f) dir = Vector2.down;
+            MeleeMotionContext c = new MeleeMotionContext
+            {
+                transform = g.transform, motion = weaponData.meleeMotion, targetPos = Mirror, dir = dir.normalized,
+                index = i + 1,   // 鏡写し＝振る向きが逆
+                angleOf = MotionAngle, setRotation = a => { if (g != null) g.transform.rotation = Quaternion.Euler(0f, 0f, a); },
+                startAngle = g.transform.eulerAngles.z, baseScale = baseScale, strike = () => false, trail = null, shake = false,
+                origin = player != null ? () => player.position : (System.Func<Vector3>)null, renderer = t, style = weaponData.motionStyle,
+            };
+            yield return StartCoroutine(MeleeMotionRunner.Run(c));
+        }
+        // 分身の剣の今の位置へすっと戻ってから消える
+        for (float k = 0f; k < 1f && g != null && m != null; k += Time.deltaTime / 0.1f)
+        {
+            g.transform.position = Vector3.Lerp(g.transform.position, m.transform.position, k);
+            g.transform.rotation = Quaternion.Slerp(g.transform.rotation, m.transform.rotation, k);
+            yield return null;
+        }
+        if (g != null) Destroy(g);
+    }
+
+    IEnumerator HideWhile(MeleeWeapon m, GameObject g)
+    {
+        while (g != null && m != null) { m.mirrorHideUntil = Time.time + 0.1f; yield return null; }
     }
 
     // ━━━ 2026-10-29 対の剣（twinStrike）━━━

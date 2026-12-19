@@ -51,6 +51,11 @@ public static class MeleeMotionRunner
             case WeaponMotionStyle.HoeTill: yield return Till(c); goto done;
             case WeaponMotionStyle.ShieldPress: yield return Press(c); goto done;
             case WeaponMotionStyle.TreeCleave: yield return Cleave(c); goto done;
+            case WeaponMotionStyle.DaggerDance: yield return DaggerDance(c); goto done;   // ★ 2026-12-19 2 章のふつうの武器
+            case WeaponMotionStyle.KnightThrust: yield return KnightThrust(c); goto done;
+            case WeaponMotionStyle.LeafParry: yield return LeafParry(c); goto done;
+            case WeaponMotionStyle.TwinThrust: yield return TwinThrust(c); goto done;
+            case WeaponMotionStyle.MirrorParry: yield return MirrorParry(c); goto done;
         }
         switch (c.motion)
         {
@@ -571,5 +576,167 @@ public static class MeleeMotionRunner
         if (c.transform == null) return;
         SkillFx.Burst(c.transform.position, 1.1f, 0.15f, new Color(1f, 0.97f, 0.8f, 0.95f), 0.16f, SkillFx.Glow, "Effect", 9);
         SkillFx.Burst(c.transform.position, 0.2f, 1.3f, new Color(1f, 0.95f, 0.7f, 0.5f), 0.22f, SkillFx.Glow, "Effect", 8);
+    }
+    // ━━━ ★ 2026-12-19 2 章のふつうの武器（エルフらしく静か・しなやか・葉と光。1 章の力任せ・道具の手つきと分ける）━━━
+    static readonly Color ElfLight = new Color(0.75f, 1f, 0.7f, 0.9f);
+
+    // 弧の上に置いて、さらに武器を自分の軸で回す（くるりと回る・逆手）
+    static void PlaceSpin(MeleeMotionContext c, Vector3 startPos, float pivotBack, float reach, float sweep, float blend, float extra)
+    {
+        PlaceOnArc(c, startPos, pivotBack, reach, sweep, blend);
+        c.setRotation(c.angleOf(Rotate(c.dir, sweep)) + extra);
+    }
+    static Vector3 Tip(MeleeMotionContext c, float along = 0.3f) => c.transform.position + (Vector3)(c.dir * along * c.size);
+
+    // 葉擦れの短剣（エルフの剣士）：逆手に持ち、くるりと回りながら左右に小さく速く 4 回 → 最後だけ大きく横へ払う。振るたびに葉が舞う
+    static IEnumerator DaggerDance(MeleeMotionContext c)
+    {
+        int k = c.index % 5;
+        bool last = k == 4;
+        float side = k % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        float back = 0.6f, reach = last ? 0.7f : 0.48f;
+        float a0 = side * (last ? 150f : 80f), a1 = -side * (last ? 115f : 55f);
+        const float Reverse = 180f;   // 逆手：刃を手前へ向けて持つ
+        if (First(c))   // くるりと一回転しながら構える
+            yield return Tween(0.16f, t => PlaceSpin(c, startPos, back, reach, Mathf.Lerp(0f, a0, Smooth(t)), Smooth(t), Reverse + side * 360f * (1f - Smooth(t))));
+        else if (last)  // 最後：少し大きく引いて、一瞬ためる
+        {
+            yield return Tween(0.1f, t => PlaceSpin(c, startPos, back, reach, Mathf.Lerp(-a0 * 0.4f, a0, Smooth(t)), Smooth(t), Reverse));
+            yield return Tween(0.06f, t => PlaceSpin(c, startPos, back, reach, a0 + Mathf.Sin(t * 30f) * 4f, 1f, Reverse));
+        }
+        else yield return Tween(0.05f, t => PlaceSpin(c, startPos, back, reach, Mathf.Lerp(-a0 * 0.5f, a0, Smooth(t)), Smooth(t), Reverse));
+        bool struck = false, hit = false;
+        TrailOn(c);
+        yield return Tween(last ? 0.08f : 0.045f, t =>
+        {
+            float a = Mathf.Lerp(a0, a1, EaseIn(t));
+            PlaceSpin(c, startPos, back, reach, a, 1f, Reverse);
+            if (!struck && a * side <= 0f)
+            {
+                struck = true; hit = c.strike();
+                if (c.transform != null) LeafDrift.Spawn(c.transform.position, Rotate(c.dir, -side * 90f), last ? 2.4f : 1.6f, last ? 4 : 1);
+            }
+        });
+        if (!struck) hit = c.strike();
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+        if (last) yield return Tween(0.12f, t => PlaceSpin(c, startPos, back, reach, Mathf.Lerp(a1, a1 * 1.1f, EaseOut(t)), 1f, Reverse));   // 払い切って止まる
+        TrailOff(c);
+    }
+
+    // 森騎士の長剣（エルフの騎士）：切っ先を相手へ向けて顔の横に水平に構え、切っ先に光が集まる →
+    //   一直線に深く突き出す（光の筋が伸びる）→ 一瞬止めて引き戻し、剣を立てて構え直す
+    static IEnumerator KnightThrust(MeleeMotionContext c)
+    {
+        Vector3 startPos = c.transform.position;
+        float aim = c.angleOf(c.dir);
+        Vector2 perp = new Vector2(-c.dir.y, c.dir.x);
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 Back() => c.targetPos() - (Vector3)(c.dir * 1.05f * c.size) + (Vector3)(perp * side * 0.14f * c.size);
+        Vector3 Front() => c.targetPos() + (Vector3)(c.dir * 0.15f * c.size);
+        yield return Tween(First(c) ? 0.14f : 0.1f, t => { c.transform.position = Vector3.Lerp(startPos, Back(), Smooth(t)); c.setRotation(Mathf.LerpAngle(c.startAngle, aim, Smooth(t))); });
+        if (c.transform != null) SkillParticles.Gather(Tip(c, 0.35f), ElfLight, 0.4f, 0.16f, c.transform);
+        yield return Tween(First(c) ? 0.16f : 0.1f, t => c.transform.position = Back() + (Vector3)(c.dir * -0.04f * Smooth(t) * c.size));   // 光をためる（ほんの少し引く）
+        Glint(c);
+        TrailOn(c);
+        Vector3 from = c.transform.position;
+        yield return Tween(0.06f, t => c.transform.position = Vector3.Lerp(from, Front(), EaseIn(t)));
+        bool hit = c.strike();
+        if (c.transform != null)
+        {
+            Vector3 tip = Tip(c, 0.35f);
+            SkillFx.Beam(tip, tip + (Vector3)(c.dir * 1.6f), new Color(0.85f, 1f, 0.8f, 0.8f), 0.18f, 0.16f);   // 光の筋が伸びる
+        }
+        yield return new WaitForSeconds((hit ? HitStopTime : 0f) + 0.1f);   // 突き切って止める
+        TrailOff(c);
+        Vector3 end = c.transform.position;
+        float up = c.angleOf(Vector2.up);
+        yield return Tween(0.14f, t =>
+        {
+            c.transform.position = Vector3.Lerp(end, c.targetPos() - (Vector3)(c.dir * 0.75f * c.size), EaseOut(t));
+            c.setRotation(Mathf.LerpAngle(aim, up, Smooth(t)));   // 剣を立てる
+        });
+    }
+
+    // 葉守りの短剣（障壁番）：胸の前で短剣を立てて待ち、来たら短く鋭く斜めに払う（切った所に葉の光が散る）→ すぐ立て直す
+    static IEnumerator LeafParry(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        const float back = 0.55f, reach = 0.4f;
+        yield return Tween(0.07f, t => PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(0f, side * 35f, Smooth(t)), Smooth(t)));   // 立てて構える
+        yield return new WaitForSeconds(0.03f);
+        bool struck = false, hit = false;
+        TrailOn(c);
+        yield return Tween(0.04f, t =>
+        {
+            float a = Mathf.Lerp(side * 35f, -side * 50f, EaseIn(t));
+            PlaceOnArc(c, startPos, back, reach, a, 1f);
+            if (!struck && a * side <= 0f)
+            {
+                struck = true; hit = c.strike();
+                Vector3 at = c.transform.position + (Vector3)(c.dir * 0.2f * c.size);
+                SkillFx.Burst(at, 0.15f, 0.7f, new Color(0.8f, 1f, 0.75f, 0.85f), 0.16f, SkillFx.Glow);
+                LeafDrift.Spawn(at, Rotate(c.dir, side * 70f), 1.4f, 2);
+            }
+        });
+        if (!struck) hit = c.strike();
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+        TrailOff(c);
+        yield return Tween(0.07f, t => PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(-side * 50f, side * 10f, Smooth(t)), 1f));   // すぐ立て直す
+    }
+
+    // 対の近衛剣（近衛）：2 本を胸の前で交差させて構え → 左右へ開きながら同時にそれぞれの相手へ突く → 交差に戻す。
+    //   本体（index が偶数）と写し（奇数）で向きが逆になり、交差して見える
+    static IEnumerator TwinThrust(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        Vector2 perp = new Vector2(-c.dir.y, c.dir.x);
+        float aim = c.angleOf(c.dir);
+        float cross = aim + side * 38f;   // 交差：切っ先が反対側へ倒れる
+        Vector3 Cross() => c.targetPos() - (Vector3)(c.dir * 0.95f * c.size) - (Vector3)(perp * side * 0.1f * c.size);
+        Vector3 Front() => c.targetPos() - (Vector3)(c.dir * 0.05f * c.size) + (Vector3)(perp * side * 0.06f * c.size);
+        yield return Tween(First(c) ? 0.14f : 0.1f, t => { c.transform.position = Vector3.Lerp(startPos, Cross(), Smooth(t)); c.setRotation(Mathf.LerpAngle(c.startAngle, cross, Smooth(t))); });
+        if (side > 0f) Glint(c);   // 交差した所がきらっと光る（1 本だけ）
+        yield return new WaitForSeconds(First(c) ? 0.1f : 0.05f);
+        TrailOn(c);
+        yield return Tween(0.06f, t => { c.transform.position = Vector3.Lerp(Cross(), Front(), EaseIn(t)); c.setRotation(Mathf.LerpAngle(cross, aim, EaseOut(t))); });
+        bool hit = c.strike();
+        yield return new WaitForSeconds((hit ? HitStopTime : 0f) + 0.05f);
+        TrailOff(c);
+        Vector3 end = c.transform.position;
+        yield return Tween(0.09f, t => { c.transform.position = Vector3.Lerp(end, Cross(), EaseOut(t)); c.setRotation(Mathf.LerpAngle(aim, cross, Smooth(t))); });
+    }
+
+    // 白枝の近衛剣（王子の分身）：細い剣を立てて構え、払う → 切っ先で小さく円を描いて戻る。
+    //   反対側の分身の剣も鏡写しに同じ動きで払う（MeleeWeapon.EchoMirror。分身の剣は当たりを出さない）
+    static IEnumerator MirrorParry(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        const float back = 0.6f, reach = 0.5f;
+        yield return Tween(0.08f, t => PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(0f, side * 45f, Smooth(t)), Smooth(t)));
+        yield return new WaitForSeconds(0.03f);
+        bool struck = false, hit = false;
+        TrailOn(c);
+        yield return Tween(0.05f, t =>
+        {
+            float a = Mathf.Lerp(side * 45f, -side * 45f, EaseIn(t));
+            PlaceOnArc(c, startPos, back, reach, a, 1f);
+            if (!struck && a * side <= 0f) { struck = true; hit = c.strike(); }
+        });
+        if (!struck) hit = c.strike();
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+        TrailOff(c);
+        // 切っ先で小さく円を描く
+        Vector3 center = c.transform.position;
+        float baseRot = c.angleOf(Rotate(c.dir, -side * 45f));
+        yield return Tween(0.16f, t =>
+        {
+            float ang = t * Mathf.PI * 2f * side;
+            c.transform.position = center + new Vector3(Mathf.Cos(ang) - 1f, Mathf.Sin(ang), 0f) * 0.05f * c.size;
+            c.setRotation(baseRot + Mathf.Sin(t * Mathf.PI * 2f) * 10f);
+        });
     }
 }

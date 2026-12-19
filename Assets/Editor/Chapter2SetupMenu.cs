@@ -372,6 +372,21 @@ public static class Chapter2SetupMenu
         w.stealResult = null;
         w.shopPrice = 0;
         setup(w);
+        // ★ 2026-12-19 2 章のふつうの武器の振り方・撃ち方（docs/WEAPON_MOTION_PLAN.md。ここで作らない武器はアセットに直接入れた）
+        switch (id)
+        {
+            case "LeafRustleDagger": w.motionStyle = WeaponMotionStyle.DaggerDance; break;
+            case "ForestKnightSword": w.motionStyle = WeaponMotionStyle.KnightThrust; break;
+            case "LeafWardDagger": w.motionStyle = WeaponMotionStyle.LeafParry; break;
+            case "TwinGuardSwords": w.motionStyle = WeaponMotionStyle.TwinThrust; break;
+            case "MistletoeStaff": w.motionStyle = WeaponMotionStyle.NoviceChant; break;
+            case "WorldTreeBow": w.motionStyle = WeaponMotionStyle.BuddingBow; w.bowString = true; break;
+            case "RoyalRapier": w.motionStyle = WeaponMotionStyle.MirrorParry; break;
+            case "LeafbladeSpear": w.motionStyle = WeaponMotionStyle.LowJavelin; break;
+            case "SaplingStaff": w.motionStyle = WeaponMotionStyle.SeedFlick; break;
+            case "EmeraldGrimoire": w.motionStyle = WeaponMotionStyle.LeafLob; break;
+            case "JadeRing": w.motionStyle = WeaponMotionStyle.JadeAim; break;
+        }
         EditorUtility.SetDirty(w);
         return w;
     }
