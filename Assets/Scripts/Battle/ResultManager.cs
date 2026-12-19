@@ -29,6 +29,7 @@ public class ResultManager : MonoBehaviour
     [Tooltip("クリアしてからリザルト画面を出すまでの待ち時間（秒）\n" +
              "この間にボスのドロップ品が散らばってプレイヤーに回収される")]
     public float clearToResultDelay = 3f;
+    const float LootReadTime = 1.4f, LootMaxWait = 12f;   // ★ 2026-12-19 奪った物が届いてから帯を読む間・待つ長さの上限
 
     [Tooltip("トドメの瞬間のスローモーションの速さ（1で通常速度）")]
     public float finishSlowMotionScale = 0.25f;
@@ -173,11 +174,18 @@ public class ResultManager : MonoBehaviour
         StartCoroutine(PlayClearBanner());
 
         // ④ ドロップ品の回収を待つ（2026-10-25：いつも3秒待つのをやめ、拾い終えたら次へ。最低 1.2 秒・最大 clearToResultDelay）
-        float waited = 0f;
-        while (waited < clearToResultDelay)
+        // ★ 2026-12-19 ボスは倒れる芝居の後に武器・スキルが落ちるので、前は落ちる前に結果の画面へ進んでいた。
+        //   奪った物があれば、亡骸から落ちて → 吸い寄せられて届き → 「手に入れた」の帯が読めるまで待つ（届いてから LootReadTime。最大 LootMaxWait）
+        float waited = 0f, lastLoot = -1f;
+        while (true)
         {
             waited += Time.unscaledDeltaTime;
-            if (waited >= 1.2f && FindObjectOfType<DropItem>() == null && FindObjectOfType<StolenLoot>() == null) break;
+            bool loot = FindObjectOfType<StolenLoot>() != null || EnemyDeathEffect.AnyPendingLoot();
+            if (loot) lastLoot = waited;
+            bool coins = FindObjectOfType<DropItem>() != null;
+            bool sawLoot = lastLoot >= 0f;
+            if (waited >= 1.2f && !loot && !coins && (!sawLoot || waited - lastLoot >= LootReadTime)) break;
+            if (waited >= (sawLoot ? LootMaxWait : clearToResultDelay)) break;
             yield return null;
         }
 

@@ -183,6 +183,22 @@ public class EnemyDeathEffect : MonoBehaviour
         endTime = Mathf.Max(endTime, 1f + settings.stealFailBreakTime + settings.debrisLinger + 1.2f);
     }
 
+    // ★ 2026-12-19 クリアの演出が、奪った物（まだ亡骸の中で落ちる・倒れる芝居の手元で待つ物）を待てるように
+    static readonly List<EnemyDeathEffect> live = new List<EnemyDeathEffect>();
+    void OnEnable() { live.Add(this); }
+    void OnDisable() { live.Remove(this); }
+    bool HasPendingLoot()
+    {
+        foreach (Falling f in falling)
+            if (f.isWeapon && f.renderer != null && !f.resolved && f.steal != null && f.steal.success) return true;
+        return false;
+    }
+    public static bool AnyPendingLoot()
+    {
+        foreach (EnemyDeathEffect e in live) if (e != null && e.HasPendingLoot()) return true;
+        return false;
+    }
+
     void OnDestroy()
     {
         foreach (Sprite sprite in createdSprites)
