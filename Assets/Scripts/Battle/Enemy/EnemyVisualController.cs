@@ -656,7 +656,10 @@ public class EnemyVisualController : MonoBehaviour
         {
         if (t == null) yield break;
         // ★ 2026-12-08 剣（振り抜き）は、持ち主の手元を中心に「ねらって斬る」動き（EnemySwordMotion）。前は相手の手前の一点を中心に弧を描き、仰いでいるように見えた
-        if (!defend && held.data.meleeMotion == MeleeMotion.Swing)
+        // ★ 2026-12-19 2 章の短剣・細剣（舞う連撃・払い落とし・鏡の払い）は、プレイヤーと同じ動き（MeleeMotionRunner）で振る（開発者「a」）
+        WeaponMotionStyle ms = held.data.motionStyle;
+        bool ownSwing = ms == WeaponMotionStyle.DaggerDance || ms == WeaponMotionStyle.LeafParry || ms == WeaponMotionStyle.MirrorParry;
+        if (!defend && held.data.meleeMotion == MeleeMotion.Swing && !ownSwing)
         {
             EnemySwordMotion.Style style = held.data.motionStyle == WeaponMotionStyle.SickleReap ? EnemySwordMotion.Style.Reap
                 : held.data.motionStyle == WeaponMotionStyle.ChildSwing ? EnemySwordMotion.Style.Child : EnemySwordMotion.Style.Kesa;
@@ -682,7 +685,7 @@ public class EnemyVisualController : MonoBehaviour
             motion = held.data.meleeMotion,
             targetPos = TargetPos,
             dir = dirNow.normalized,
-            index = firstIndex + s,   // 振り抜きは左右交互
+            index = ms == WeaponMotionStyle.DaggerDance ? s : firstIndex + s,   // 振り抜きは左右交互（舞う連撃は 5 回目が大きな払いなので 0 から）
             angleOf = d => MeleeMotionRunner.AngleAlong(held.renderer, d, settings.heldWeaponAngleOffset),
             setRotation = a => t.rotation = Quaternion.Euler(0f, 0f, a),
             startAngle = t.eulerAngles.z,
