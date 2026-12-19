@@ -554,6 +554,11 @@ public class EnemyDeathEffect : MonoBehaviour
     //   Prayer    （聖職者）：両手を合わせる（手の間の灯りが消える）→ 手が力なく下りる → 頭が落ちる
     //   SwordPlant（村長）  ：両手で剣を地面に突き立てる → 体がぷるぷる震える → 両手から崩れる
     //   LastCast  （獣使い）：脱力する → もう一度スキルを使おうと両手を挙げる（魔法陣が出かかって砕ける）→ 力尽きる
+    //   ★ 2026-12-19 2 章（登場の芝居を逆にたどり、葉と光が散って終わる）
+    //   LastArrow （浅瀬の弓長）：片膝をつく → 空へ向けて最後の矢を引く（星がちらつく）→ か細い光が昇って消える → 弓が落ち、頭が垂れる
+    //   PetalFall （樹の巫女）  ：本を胸に抱く → 花びらと葉が散り、足元に葉の魔法陣が薄く出て消える → 本が落ち、頭が垂れる
+    //   VowKneel  （守り人）    ：大剣を突き立てて片膝 → 剣から光が葉になって散る（巫女が先に倒れていれば赤）→ 頭が垂れ、手が離れる
+    //   Unravel   （王子の分身）：弓を下ろしてうつむく → 足元から金の光の粒にほどけて昇る → 弓だけ落ちる（体は残らない）
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     public static float ActLength(BossDeathAct a)
     {
@@ -563,6 +568,10 @@ public class EnemyDeathEffect : MonoBehaviour
             case BossDeathAct.Prayer: return 2.1f;
             case BossDeathAct.SwordPlant: return 2.3f;
             case BossDeathAct.LastCast: return 2.9f;
+            case BossDeathAct.LastArrow: return 2.4f;
+            case BossDeathAct.PetalFall: return 2.3f;
+            case BossDeathAct.VowKneel: return 2.5f;
+            case BossDeathAct.Unravel: return 2.2f;
             default: return 0f;
         }
     }
@@ -582,6 +591,17 @@ public class EnemyDeathEffect : MonoBehaviour
     SpriteRenderer actGlow;
     static readonly Color LastCastColor = new Color(0.72f, 0.42f, 1f, 1f);
     static readonly Color PrayerColor = new Color(1f, 0.9f, 0.6f, 1f);
+    // ★ 2026-12-19 2 章
+    static readonly Color StarColor = new Color(0.85f, 0.95f, 1f, 1f);
+    static readonly Color LeafLightColor = new Color(0.68f, 1f, 0.55f, 1f);
+    static readonly Color RageColor = new Color(1f, 0.42f, 0.3f, 1f);
+    static readonly Color UnravelColor = new Color(1f, 0.86f, 0.42f, 1f);
+    Color vowColor = LeafLightColor;
+    Vector3 bookRest;           // 巫女：本を抱く胸の位置
+    float fxTimer;              // 葉・光の粒を出す間隔
+    float unravelBottom, unravelTop;
+    bool PlantsSword => act == BossDeathAct.SwordPlant || act == BossDeathAct.VowKneel;
+    bool HidesBody => act == BossDeathAct.Unravel;
 
     static float K(float t, float a, float b) => Mathf.Clamp01((t - a) / (b - a));
     static float Smooth(float k) => k * k * (3f - 2f * k);
@@ -641,8 +661,17 @@ public class EnemyDeathEffect : MonoBehaviour
             // 絵の先の向き（縦長なら上、横長なら右）を、今の向きから目当ての向きへ回す
             Vector3 tip = wt.TransformDirection(h >= w ? Vector3.up : Vector3.right);
             tip.z = 0f;
-            Vector3 aim = act == BossDeathAct.SwordPlant ? Vector3.down : new Vector3(actDir, 0.12f, 0f).normalized;
+            Vector3 aim = PlantsSword ? Vector3.down : new Vector3(actDir, 0.12f, 0f).normalized;
             weaponAimRot = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(tip, aim)) * weaponBaseRot;
+            if (act == BossDeathAct.LastArrow || act == BossDeathAct.Unravel)
+            {
+                // 弓：今の向き（プレイヤーの方）から、空へ（弓長）・足元へ（分身）向け直す
+                Vector3 face = player != null ? (player.transform.position - weaponBasePos) : new Vector3(actDir, 0f, 0f);
+                face.z = 0f;
+                if (face.sqrMagnitude < 0.0001f) face = new Vector3(actDir, 0f, 0f);
+                Vector3 to = act == BossDeathAct.LastArrow ? new Vector3(actDir * 0.35f, 1f, 0f) : new Vector3(actDir * 0.7f, -0.7f, 0f);
+                weaponAimRot = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(face, to)) * weaponBaseRot;
+            }
             actWeapon.acted = true;
             actWeapon.restPosition = weaponBasePos;
 
@@ -653,13 +682,68 @@ public class EnemyDeathEffect : MonoBehaviour
                 actWeapon.velocity = new Vector3(actDir * 0.15f, -0.1f, 0f);
                 actWeapon.spin = -actDir * 50f;
             }
-            else if (act == BossDeathAct.SwordPlant)
+            else if (act == BossDeathAct.LastArrow)
+            {
+                // 最後の矢を放った後、手から滑り落ちる
+                actWeapon.delay = 1.6f;
+                actWeapon.velocity = new Vector3(actDir * 0.2f, 0.1f, 0f);
+                actWeapon.spin = actDir * 120f;
+            }
+            else if (act == BossDeathAct.PetalFall)
+            {
+                // 抱いていた本が、手が下りる時に落ちる
+                actWeapon.delay = 1.45f;
+                actWeapon.velocity = new Vector3(actDir * 0.1f, -0.05f, 0f);
+                actWeapon.spin = -actDir * 60f;
+            }
+            else if (act == BossDeathAct.Unravel)
+            {
+                // 体がほどけ始めると、弓だけが落ちる
+                actWeapon.delay = 0.95f;
+                actWeapon.velocity = new Vector3(actDir * 0.1f, 0f, 0f);
+                actWeapon.spin = -actDir * 80f;
+            }
+            else if (PlantsSword)
             {
                 // 手が離れた後、突き立った剣がゆっくり倒れる
                 actWeapon.velocity = new Vector3(actDir * 0.45f, 0.2f, 0f);
                 actWeapon.spin = -actDir * 200f;
                 plantCenter = new Vector3(centerX + actDir * 0.3f, groundY + weaponLength * 0.42f, 0f);
             }
+        }
+
+        bookRest = new Vector3(centerX + actDir * 0.03f, handsMid.y + 0.06f, 0f);
+        if (act == BossDeathAct.LastArrow)
+        {
+            actGlow = MakeActFx("LastStar", SkillFx.Glow, weaponBasePos, 0.3f, 3);
+        }
+        else if (act == BossDeathAct.PetalFall)
+        {
+            actGlow = MakeActFx("BookLight", SkillFx.Glow, bookRest, 0.5f, 3);
+            Vector3 c = new Vector3(centerX, groundY + 0.02f, 0f);
+            actCircle.Add(MakeActFx("PetalCircle0", MagicCircleTextures.Get(MagicCircleTextures.Style.Leaf, MagicCircleTextures.Layer.Outer), c, 1.5f, -3));
+            actCircle.Add(MakeActFx("PetalCircle1", MagicCircleTextures.Get(MagicCircleTextures.Style.Leaf, MagicCircleTextures.Layer.Middle), c, 1.5f, -2));
+            foreach (SpriteRenderer cr in actCircle) if (cr != null) cr.transform.localScale = new Vector3(cr.transform.localScale.x, cr.transform.localScale.y * 0.4f, 1f);
+        }
+        else if (act == BossDeathAct.VowKneel)
+        {
+            // 巫女が先に倒れていれば（怒っていれば）赤い光
+            bool maidenAlive = false;
+            foreach (EnemyController e in FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
+                if (e != null && e.gameObject.name.Contains("巫女")) { maidenAlive = true; break; }
+            vowColor = maidenAlive ? LeafLightColor : RageColor;
+            actGlow = MakeActFx("VowLight", SkillFx.Glow, plantCenter, 0.6f, 3);
+        }
+        else if (act == BossDeathAct.Unravel)
+        {
+            unravelBottom = float.MaxValue; unravelTop = float.MinValue;
+            foreach (Falling f in actParts)
+            {
+                if (f.renderer == null) continue;
+                unravelBottom = Mathf.Min(unravelBottom, f.renderer.bounds.min.y);
+                unravelTop = Mathf.Max(unravelTop, f.renderer.bounds.max.y);
+            }
+            if (unravelTop <= unravelBottom) { unravelBottom = groundY; unravelTop = groundY + 1f; }
         }
 
         if (act == BossDeathAct.Prayer)
@@ -696,6 +780,16 @@ public class EnemyDeathEffect : MonoBehaviour
         {
             actEnded = true;
             DestroyEyes();
+            if (HidesBody)
+            {
+                // 分身：体はほどけて消えた。崩れ落ちる部品は残さない（武器だけ落ちる）
+                foreach (Falling f in actParts)
+                {
+                    if (f.renderer == null) continue;
+                    f.renderer.enabled = false;
+                    f.renderer = null;
+                }
+            }
             if (actGlow != null) Destroy(actGlow.gameObject);
             foreach (SpriteRenderer c in actCircle) if (c != null) Destroy(c.gameObject);
             actCircle.Clear();
@@ -794,6 +888,150 @@ public class EnemyDeathEffect : MonoBehaviour
                 }
                 break;
             }
+            case BossDeathAct.LastArrow:
+            {
+                float kneel = Smooth(K(time, 0f, 0.3f));
+                float draw = Smooth(K(time, 0.35f, 0.9f));
+                float slump = Smooth(K(time, 1.55f, 1.85f));
+                float head = K(time, 1.75f, 2.05f); head *= head;
+                bodyOff = new Vector3(-actDir * 0.015f * draw, -0.07f * kneel - 0.02f * slump, 0f);
+                bodyRot = -actDir * 6f * draw * (1f - slump) + nod * 4f * slump;
+                headOff = new Vector3(-actDir * 0.01f * draw * (1f - head) + actDir * 0.03f * head, 0.01f * draw * (1f - slump) - 0.08f * head + 0.012f * Sway(time - 2.05f), 0f);
+                headRot = -nod * 10f * draw * (1f - slump) + nod * (24f * head + 4f * Sway(time - 2.05f));
+                // 引き絞ったまま、腕がだんだん震える
+                shake = time > 0.7f && time < 1.3f ? Mathf.Lerp(0.004f, 0.016f, K(time, 0.7f, 1.3f)) : 0f;
+                eye = (time < 1.3f ? 0.8f + 0.2f * Mathf.Sin(time * 36f) : 0.6f) * (1f - K(time, 1.7f, 2.1f));
+                if (actGlow != null)
+                {
+                    // 矢じりの星：引くとちらつきながら灯り、放つとか細く昇って、弾けずに消える
+                    Vector3 hand = actMainHand != null ? actMainHand.restPosition : weaponBasePos;
+                    Vector3 up = new Vector3(actDir * 0.35f, 1f, 0f).normalized;
+                    Vector3 tipPos = hand + up * 0.12f;
+                    float rise = K(time, 1.3f, 1.95f);
+                    actGlow.transform.position = tipPos + up * (1.4f * Smooth(rise));
+                    float flick = Mathf.PerlinNoise(time * 20f, 0.7f) > 0.3f ? 1f : 0.35f;
+                    float a = time < 1.3f ? draw * K(time, 0.5f, 0.9f) * flick : 0.9f * (1f - rise) * (0.6f + 0.4f * Mathf.Sin(time * 40f));
+                    actGlow.color = SkillFx.A(StarColor, Mathf.Clamp01(a));
+                    SkillFx.SetDiameter(actGlow, time < 1.3f ? 0.3f + 0.12f * draw : 0.3f * (1f - 0.6f * rise));
+                    if (time >= 1.3f && !actHit)
+                    {
+                        actHit = true;   // 放つ：小さな光の粒だけ（弾けない）
+                        for (int m = 0; m < 4; m++) Mote(tipPos + (Vector3)(Random.insideUnitCircle * 0.05f), StarColor, m == 0);
+                    }
+                    fxTimer -= Time.deltaTime;
+                    if (time > 1.3f && rise < 1f && fxTimer <= 0f)
+                    {
+                        fxTimer = 0.07f;   // 光の尾：ぽつぽつと残る星屑
+                        Mote(actGlow.transform.position, SkillFx.A(StarColor, 0.8f * (1f - rise)), false);
+                    }
+                }
+                break;
+            }
+            case BossDeathAct.PetalFall:
+            {
+                float hug = Smooth(K(time, 0f, 0.45f));
+                float slump = Smooth(K(time, 1.4f, 1.75f));
+                float head = K(time, 1.75f, 2.05f); head *= head;
+                bodyOff = new Vector3(0f, -0.015f * hug - 0.03f * slump, 0f);
+                bodyRot = nod * 3f * hug;
+                headOff = new Vector3(actDir * (0.01f * hug + 0.025f * head), -0.025f * hug - 0.07f * head + 0.012f * Sway(time - 2.05f), 0f);
+                headRot = nod * (10f * hug + 18f * head + 4f * Sway(time - 2.05f));
+                shake = time > 0.5f && time < 1.4f ? 0.005f : 0f;
+                eye = (1f - 0.35f * K(time, 0.45f, 1.3f)) * (1f - K(time, 1.7f, 2.1f));
+                // 本から花びらと葉が散る（だんだん少なく）
+                float scatter = K(time, 0.4f, 0.55f) * (1f - K(time, 1.1f, 1.5f));
+                fxTimer -= Time.deltaTime;
+                if (scatter > 0.05f && fxTimer <= 0f)
+                {
+                    fxTimer = Mathf.Lerp(0.16f, 0.05f, scatter);
+                    Vector3 at = bookRest + new Vector3(Random.Range(-0.08f, 0.08f), Random.Range(0f, 0.08f), 0f);
+                    bool petal = Random.value < 0.6f;
+                    LeafDrift.Spawn(at, new Vector2(Random.Range(-1f, 1f), Random.Range(0.5f, 1.2f)), 1.1f, 1, null, 1.1f, petal ? LeafDrift.Petal : null);
+                    if (Random.value < 0.4f) Mote(at, LeafLightColor, false);
+                }
+                if (actGlow != null)
+                {
+                    float a = hug * (1f - K(time, 0.7f, 1.45f)) * (0.5f + 0.15f * Mathf.Sin(time * 26f));
+                    actGlow.color = SkillFx.A(LeafLightColor, Mathf.Clamp01(a));
+                    actGlow.transform.position = bookRest + Vector3.up * 0.02f;
+                }
+                // 足元の葉の魔法陣：薄く出て、消える
+                float ca = 0.4f * Smooth(K(time, 0.45f, 0.8f)) * (1f - Smooth(K(time, 1.1f, 1.6f)));
+                for (int i = 0; i < actCircle.Count; i++)
+                {
+                    SpriteRenderer c = actCircle[i];
+                    if (c == null) continue;
+                    c.color = SkillFx.A(LeafLightColor, ca);
+                    c.transform.rotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * time * (20f + i * 15f));
+                }
+                break;
+            }
+            case BossDeathAct.VowKneel:
+            {
+                float lean = Smooth(K(time, 0f, 0.5f));
+                float kneel = Smooth(K(time, 0.42f, 0.62f));
+                float head = Smooth(K(time, 1.4f, 1.95f));
+                bodyOff = new Vector3(actDir * 0.03f * lean, -0.08f * kneel - 0.015f * head, 0f);
+                bodyRot = nod * (5f * lean + 3f * head);
+                headOff = new Vector3(actDir * 0.025f * head, -0.07f * head + 0.012f * Sway(time - 1.95f), 0f);
+                headRot = nod * (20f * head + 4f * Sway(time - 1.95f));
+                shake = time > 0.6f && time < 1.4f ? 0.004f : 0f;
+                eye = (time > 0.5f ? 0.75f + 0.25f * Mathf.Sin(time * 30f) : 1f) * (1f - K(time, 1.4f, 2f));
+                if (time >= 0.5f && !actHit)
+                {
+                    actHit = true;   // 突き立った瞬間
+                    CameraShake.Shake(0.1f, 0.15f);
+                    MistParticles.PlayBurst(new Vector3(plantCenter.x, groundY, 0f), new Vector2(0.6f, 0.15f), DustColor, 10);
+                }
+                // 剣から光が抜けて、葉になって散る
+                Vector3 sc = SwordCenter();
+                float drain = K(time, 0.6f, 0.75f) * (1f - K(time, 1.5f, 1.9f));
+                if (actGlow != null)
+                {
+                    actGlow.transform.position = sc;
+                    actGlow.color = SkillFx.A(vowColor, Mathf.Clamp01(0.55f * drain * (0.7f + 0.3f * Mathf.Sin(time * 22f))));
+                    SkillFx.SetDiameter(actGlow, Mathf.Max(0.2f, weaponLength * 0.9f) * (1f - 0.4f * K(time, 0.75f, 1.9f)));
+                }
+                fxTimer -= Time.deltaTime;
+                if (drain > 0.05f && fxTimer <= 0f)
+                {
+                    fxTimer = 0.07f;
+                    Vector3 at = sc + new Vector3(Random.Range(-0.05f, 0.05f), Random.Range(-weaponLength * 0.35f, weaponLength * 0.35f), 0f);
+                    LeafDrift.Spawn(at, new Vector2(Random.Range(-0.6f, 0.6f), 1f), 1.2f, 1, vowColor, 1.1f, LeafDrift.PaleLeaf);
+                    if (Random.value < 0.5f) Mote(at, vowColor, Random.value < 0.3f);
+                }
+                break;
+            }
+            case BossDeathAct.Unravel:
+            {
+                float lower = Smooth(K(time, 0f, 0.45f));
+                float head = Smooth(K(time, 0.1f, 0.6f));
+                bodyOff = new Vector3(0f, -0.015f * lower, 0f);
+                headOff = new Vector3(actDir * 0.015f * head, -0.04f * head, 0f);
+                headRot = nod * 16f * head;
+                eye = (1f - 0.4f * head) * (1f - K(time, 1.2f, 1.7f));
+                // 足元から上へ、部品ごとにほどけていく。ほどける所から金の粒が昇る
+                fxTimer -= Time.deltaTime;
+                bool emit = fxTimer <= 0f;
+                if (emit) fxTimer = 0.05f;
+                foreach (Falling f in actParts)
+                {
+                    if (f.renderer == null) continue;
+                    float h = Mathf.Clamp01((f.renderer.bounds.center.y - unravelBottom) / (unravelTop - unravelBottom));
+                    float a0 = 0.45f + h * 0.95f;
+                    float pr = K(time, a0, a0 + 0.5f);
+                    if (f.renderer.sharedMaterial != null && f.renderer.sharedMaterial.HasProperty(DissolveId)) SetDissolve(f.renderer, pr);
+                    else { Color c = f.renderer.color; c.a = 1f - pr; f.renderer.color = c; }
+                    if (emit && pr > 0f && pr < 1f && Random.value < 0.5f)
+                    {
+                        Bounds b = f.renderer.bounds;
+                        float y = Mathf.Lerp(b.min.y, b.max.y, pr);
+                        for (int m = 0; m < 2; m++)
+                            Mote(new Vector3(Random.Range(b.min.x, b.max.x), y, 0f), UnravelColor, Random.value < 0.3f);
+                    }
+                }
+                break;
+            }
         }
 
         // ─── 部品に当てはめる ───
@@ -831,6 +1069,15 @@ public class EnemyDeathEffect : MonoBehaviour
         SetEyeAlpha(Mathf.Clamp01(eye));
 
         UpdateActWeapon();
+    }
+
+    // ★ 2026-12-19 立ち上って消える小さな光の粒（ドット 1 つ分。glow＝少し大きくぼんやり光る）
+    void Mote(Vector3 at, Color color, bool glow)
+    {
+        SpriteRenderer s = glow
+            ? SkillFx.Make("Mote", SkillFx.Glow, at, Random.Range(0.08f, 0.12f), SkillFx.A(color, color.a * 0.7f), "Effect", 6)
+            : SkillFx.Make("Mote", SkillFx.Square, at, Random.Range(0.03f, 0.05f), color, "Effect", 7);
+        if (s != null) s.gameObject.AddComponent<RisingSpark>();
     }
 
     // 手の動き（元の位置からのずれ）
@@ -879,6 +1126,50 @@ public class EnemyDeathEffect : MonoBehaviour
                 Vector3 dead = new Vector3(h.side * 0.02f + 0.04f * s, -0.13f + 0.03f * Mathf.Abs(s), 0f);
                 return Vector3.Lerp(Vector3.Lerp(limp * slump, up, r), dead, fall);
             }
+            case BossDeathAct.LastArrow:
+            {
+                // 持ち手：弓を空へ差し上げる。反対の手：弦を引く（持ち手の下で、震えながら）→ 放つと両手ががくんと垂れる
+                float kneel = Smooth(K(time, 0f, 0.3f));
+                float draw = Smooth(K(time, 0.35f, 0.9f));
+                float t0 = main ? 1.55f : 1.35f;
+                float drop = K(time, t0, t0 + 0.25f); drop *= drop;
+                Vector3 sink = new Vector3(0f, -0.07f * kneel, 0f);
+                Vector3 up = main ? new Vector3(actDir * 0.08f, 0.45f, 0f) : new Vector3(0f, 0.25f, 0f);
+                if (!main && actMainHand != null)
+                    up = (actMainHand.actBase + new Vector3(actDir * 0.08f, 0.45f, 0f)) - h.actBase + new Vector3(-actDir * 0.06f, -0.14f, 0f);
+                float s = Sway(time - t0 - 0.25f);
+                Vector3 limp = new Vector3(0.03f * s, -0.12f + 0.03f * Mathf.Abs(s), 0f);
+                return Vector3.Lerp(sink + up * draw, limp, drop);
+            }
+            case BossDeathAct.PetalFall:
+            {
+                // 両手で本を胸に抱く → 力なく下りる
+                float hug = Smooth(K(time, 0f, 0.45f));
+                float drop = K(time, main ? 1.4f : 1.5f, main ? 1.7f : 1.8f); drop *= drop;
+                Vector3 together = bookRest + new Vector3(h.side * 0.05f, -0.02f, 0f) - h.actBase;
+                float s = Sway(time - 1.75f);
+                Vector3 limp = new Vector3(h.side * 0.02f + 0.03f * s, -0.11f + 0.025f * Mathf.Abs(s), 0f);
+                return Vector3.Lerp(together * hug, limp, drop);
+            }
+            case BossDeathAct.VowKneel:
+            {
+                if (actWeapon == null || actWeapon.renderer == null)
+                    return new Vector3(-h.side * 0.05f, -0.08f, 0f) * Smooth(K(time, 0f, 0.5f));
+                // 柄を両手で握って片膝 → 頭が垂れた後、手が離れて垂れる
+                Vector3 hilt = SwordCenter() + Vector3.up * weaponLength * 0.4f + new Vector3(h.side * 0.035f, 0f, 0f);
+                Vector3 grip = (hilt - h.actBase) * Smooth(K(time, 0f, 0.3f));
+                float t0 = main ? 2.0f : 1.9f;
+                float drop = K(time, t0, t0 + 0.25f); drop *= drop;
+                float s = Sway(time - t0 - 0.25f);
+                Vector3 limp = new Vector3(h.side * 0.02f + 0.03f * s, -0.16f + 0.03f * Mathf.Abs(s), 0f);
+                return Vector3.Lerp(grip, limp, drop);
+            }
+            case BossDeathAct.Unravel:
+            {
+                // 弓を下ろして、腕が少し垂れる
+                float lower = Smooth(K(time, 0f, 0.45f));
+                return new Vector3(h.side * 0.01f, -0.06f, 0f) * lower;
+            }
         }
         return Vector3.zero;
     }
@@ -904,7 +1195,21 @@ public class EnemyDeathEffect : MonoBehaviour
             wt.rotation = Quaternion.Slerp(weaponBaseRot, weaponAimRot, raise);
             wt.position = weaponBasePos + hand;
         }
-        else if (act == BossDeathAct.SwordPlant)
+        else if (act == BossDeathAct.LastArrow || act == BossDeathAct.Unravel)
+        {
+            // 弓は持ち手についていき、空へ（弓長）・足元へ（分身）向く
+            float k = act == BossDeathAct.LastArrow ? Smooth(K(time, 0.35f, 0.9f)) : Smooth(K(time, 0f, 0.45f));
+            Vector3 hand = actMainHand != null ? actMainHand.restPosition - actMainHand.actBase : Vector3.zero;
+            wt.rotation = Quaternion.Slerp(weaponBaseRot, weaponAimRot, k);
+            wt.position = weaponBasePos + hand;
+        }
+        else if (act == BossDeathAct.PetalFall)
+        {
+            // 本は両手の間へ（胸に抱く）
+            float hug = Smooth(K(time, 0f, 0.45f));
+            wt.position = Vector3.Lerp(weaponBasePos, bookRest, hug);
+        }
+        else if (PlantsSword)
         {
             wt.rotation = Quaternion.Slerp(weaponBaseRot, weaponAimRot, Smooth(K(time, 0f, 0.3f)));
             // 絵の真ん中が目当ての位置に来るように置く（持ち手の位置が絵の端でも合う）
