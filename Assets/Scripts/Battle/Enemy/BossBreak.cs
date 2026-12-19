@@ -20,6 +20,7 @@ public class BossBreak : MonoBehaviour
     static readonly System.Collections.Generic.HashSet<string> Names = new System.Collections.Generic.HashSet<string>
     {
         "村の門番", "村長", "魔族の動物使い",
+        "浅瀬の弓長", "守り人", "樹の巫女", "エルフの王子の分身",   // ★ 2026-12-19 2 章（開発者「a」。開きはそれぞれの隙：BossMovementElf.cs）
     };
 
     EnemyController enemy;
@@ -42,7 +43,10 @@ public class BossBreak : MonoBehaviour
         string n = e.gameObject.name.Replace("(Clone)", "").Trim();
         if (!Names.Contains(n)) return;
         e.breaker = e.GetComponent<BossBreak>() ?? e.gameObject.AddComponent<BossBreak>();
+        // ★ 2026-12-19 2 章のボスは隙（着地・現れた直後・薙ぎのため）が短いので、開きに当てた時の溜まり方を大きく
+        e.breaker.openBoost = n == "浅瀬の弓長" || n == "守り人" || n == "樹の巫女" || n == "エルフの王子の分身" ? 1.6f : 1f;
     }
+    float openBoost = 1f;
 
     void Awake()
     {
@@ -74,7 +78,7 @@ public class BossBreak : MonoBehaviour
     {
         if (enemy == null || enemy.IsDeadNow || Broken || Locked || enemy.maxHP <= 0f) return;
         bool open = Opening;
-        float mul = open ? OpenMul : Time.time < recoverUntil ? RecoverMul : IdleMul;
+        float mul = open ? OpenMul * openBoost : Time.time < recoverUntil ? RecoverMul * openBoost : IdleMul;
         float amount = Mathf.Min(0.25f, 0.08f + finalDamage / enemy.maxHP * 3f) * mul;
         gauge = Mathf.Min(1f, gauge + amount);
         if (open) OpenFilled += amount;

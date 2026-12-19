@@ -148,6 +148,7 @@ public partial class BossMovement
                     // 巫女が倒れた：怒る
                     enraged = true;
                     enemy.moveSpeed *= enrageSpeed;
+                    if (enrageAura.a > 0.01f) phase2Aura = enrageAura;   // ★ 2026-12-19 2/3 の構え直しで光をまとっていても、怒ると赤に変わる
                     slamTimer = Mathf.Min(slamTimer, 1.5f);
                     phase2 = true;
                     StartCoroutine(Phase2Act());
@@ -275,7 +276,7 @@ public partial class BossMovement
         float t = 0f;
         while (t < 0.1f)
         {
-            if (Dead) { EndPose(); busy = false; yield break; }
+            if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
             t += Time.deltaTime;
             float k = t / 0.1f;
             Pose(-0.05f * k, 1f + 0.06f * k, 1f - 0.1f * k, 0f);
@@ -288,7 +289,7 @@ public partial class BossMovement
         t = 0f; float ghost = 0f;
         while (t < leapSeconds)
         {
-            if (Dead) { EndPose(); busy = false; yield break; }
+            if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
             if (StunnedNow) break;   // すくんだら、その場に落ちる
             t += Time.deltaTime;
             float k = Mathf.Clamp01(t / leapSeconds);
@@ -311,7 +312,7 @@ public partial class BossMovement
         const float Aim = 0.45f;   // 片膝のまま狙って放つまで（矢は FireNow の構えで放たれる）
         while (t < Aim)
         {
-            if (Dead) { EndPose(); busy = false; yield break; }
+            if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
             t += Time.deltaTime;
             float s2 = Mathf.Clamp01(t / 0.2f);
             transform.position = Vector3.Lerp(land, slide, 1f - (1f - s2) * (1f - s2));
@@ -320,11 +321,27 @@ public partial class BossMovement
             if (s2 < 1f && Time.frameCount % 3 == 0) SkillParticles.Burst(transform.position, water, 2, 1.2f, 0.3f, 0.05f, 1f);
             yield return null;
         }
-        // 隙：片膝のまま弓を下ろし、肩で息をする
+        // ★ 2026-12-19 HP 1/3 から：二の矢。片膝のまま短く構え直して、重い矢をもう 1 本（構えの間も崩しの開き）
+        if (stage3 && !StunnedNow)
+        {
+            InWindup = true;
+            SkillFx.Burst(transform.position + Vector3.up * 0.35f, 1.2f, 0.25f, new Color(0.6f, 0.95f, 1f, 0.7f), 0.3f, SkillFx.Glow);
+            Sound.Play(Sound.EnemyWindup, 0.5f, null, 0.1f);
+            for (t = 0f; t < 0.32f; t += Time.deltaTime)
+            {
+                if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
+                if (StunnedNow) break;
+                Pose(-0.07f, 1.05f, 0.86f + Mathf.Sin(t * 40f) * 0.01f, 0f);
+                yield return null;
+            }
+            if (!StunnedNow && !Dead) { FireNow(); CameraShake.Shake(0.04f, 0.08f); }
+        }
+        // 隙：片膝のまま弓を下ろし、肩で息をする（★ 2026-12-19 ここが崩しの開き）
+        InWindup = true;
         t = 0f;
         while (t < leapRecover)
         {
-            if (Dead) { EndPose(); busy = false; yield break; }
+            if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
             t += Time.deltaTime;
             float up = Mathf.Clamp01((t - (leapRecover - 0.15f)) / 0.15f);   // 最後の 0.15 秒で立ち上がる
             float breath = Mathf.Sin(t * 9f) * 0.025f * (1f - up);
@@ -332,6 +349,7 @@ public partial class BossMovement
             yield return null;
         }
         EndPose();
+        InWindup = false;
         leapTimer = leapCooldown * (phase2 ? phase2IntervalRate : 1f);
         leapHp = enemy.HPRatio;
         busy = false;
@@ -361,12 +379,13 @@ public partial class BossMovement
         SpriteRenderer pillar = SkillFx.Make("BlinkPillar", SkillFx.Glow, dest + Vector3.up * 1.3f, 1f, gold);
         Vector3 ps = pillar != null ? pillar.transform.localScale : Vector3.one;
         if (pillar != null) pillar.transform.localScale = new Vector3(ps.x * 0.55f, ps.y * 3.4f, 1f);
-        SkillFx.Burst(dest, 0.3f, 1.2f, gold, blinkWarn, SkillFx.Ring);
+        float warn = blinkChained ? blinkWarn * 0.6f : blinkWarn;
+        SkillFx.Burst(dest, 0.3f, 1.2f, gold, warn, SkillFx.Ring);
         Sound.Play(Sound.EnemyWindup, 0.6f, null, 0.1f);
         float t = 0f;
-        while (t < blinkWarn)
+        while (t < warn)
         {
-            if (Dead) { if (pillar != null) Destroy(pillar.gameObject); busy = false; yield break; }
+            if (Dead) { if (pillar != null) Destroy(pillar.gameObject); InWindup = false; busy = false; yield break; }
             t += Time.deltaTime;
             if (pillar != null) pillar.color = SkillFx.A(gold, 0.35f + 0.3f * Mathf.Abs(Mathf.Sin(t * 14f)));
             yield return null;
@@ -398,24 +417,36 @@ public partial class BossMovement
         if (visual != null) visual.Flash(0.15f);
         if (!Dead && !StunnedNow) FireNow();   // 現れてすぐ撃つ
 
+        // ★ 2026-12-19 現れた直後 0.6 秒は撃った後の構え（崩しの開き）
+        InWindup = true;
         t = 0f;
-        while (t < 0.35f)
+        while (t < 0.6f)
         {
-            if (Dead) { busy = false; yield break; }
+            if (Dead) { InWindup = false; busy = false; yield break; }
             t += Time.deltaTime;
             yield return null;
         }
-        blinkTimer = blinkInterval * (enemy.HPRatio <= blinkFastHp ? blinkFastRate : 1f);
+        InWindup = false;
+        // ★ 2026-12-19 HP 1/3 から：二連の閃き。すぐもう一度消えて、別の所に現れて撃つ（予告は短め）
+        if (stage3 && !blinkChained && !Dead && !StunnedNow)
+        {
+            blinkChained = true;
+            StartCoroutine(Blink());
+            yield break;
+        }
+        blinkChained = false;
+        blinkTimer = blinkInterval * (phase2 || enemy.HPRatio <= blinkFastHp ? blinkFastRate : 1f);
         strafeDir = Random.value < 0.5f ? -1f : 1f;
         busy = false;
     }
 
     // ━━━ 守り人：ためて踏み込み、薙ぎ払う ━━━
-    bool pulledOut;
+    bool pulledOut, blinkChained;
     IEnumerator Slam()
     {
         busy = true;
-        float next = slamInterval * (enraged ? enrageIntervalRate : 1f);
+        float next = slamInterval * (enraged ? enrageIntervalRate : phase2 ? phase2SlamRate : 1f);   // ★ 2026-12-19 2/3 から間隔が短い
+        float dashMul = phase2 ? 1.2f : 1f;
         Color glow = new Color(1f, 0.45f, 0.2f, 0.55f);
         Sound.Play(Sound.EnemyWindup, 0.75f, null, 0.1f);
         SkillFx.Burst(transform.position + Vector3.up * 0.3f, 1.8f, 0.5f, glow, slamWindup, SkillFx.Glow);
@@ -438,10 +469,11 @@ public partial class BossMovement
             parts.moveActive = false; parts.moveOffset = Vector3.zero; parts.moveScale = Vector3.one; parts.moveTilt = 0f;
         }
         float t = 0f;
+        InWindup = true;   // ★ 2026-12-19 ための間は崩しの開き
         while (t < slamWindup)
         {
-            if (Dead) { EndPose(); busy = false; yield break; }
-            if (StunnedNow) { EndPose(); if (rootCircle != null) rootCircle.Close(); slamTimer = next * 0.5f; busy = false; yield break; }   // ための間にすくんだら取りやめ
+            if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
+            if (StunnedNow) { EndPose(); if (rootCircle != null) rootCircle.Close(); slamTimer = next * 0.5f; InWindup = false; busy = false; yield break; }   // ための間にすくんだら取りやめ
             if (posed)
             {
                 Bounds b = parts.BodyBounds;
@@ -461,6 +493,7 @@ public partial class BossMovement
             yield return null;
         }
         EndPose();
+        InWindup = false;
 
         Transform standIn = EnemyTargets.For(transform.position, null);
         Transform victim = standIn != null ? standIn : PlayerTransform;
@@ -471,26 +504,55 @@ public partial class BossMovement
         t = 0f;
         while (t < 1.0f && victim != null)
         {
-            if (Dead) { EndPose(); busy = false; yield break; }
+            if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
             if (StunnedNow) break;
             Vector3 to = victim.position - transform.position; to.z = 0f;
             dist = to.magnitude;
             if (dist <= reach) break;
-            transform.position += to.normalized * Mathf.Min(dist - reach * 0.9f, Mathf.Max(enemy.MoveSpeedNow * slamSpeedMul, slamDashSpeed) * Time.deltaTime);
+            transform.position += to.normalized * Mathf.Min(dist - reach * 0.9f, Mathf.Max(enemy.MoveSpeedNow * slamSpeedMul, slamDashSpeed) * dashMul * Time.deltaTime);
             dashGhost -= Time.deltaTime;
             if (dashGhost <= 0f && dashBody != null) { dashGhost = 0.05f; SkillFx.Afterimage(dashBody, 0.45f, 0.22f, glow); }
             t += Time.deltaTime;
             yield return null;
         }
         bool swung = false;
+        bool twice = stage3;   // ★ 2026-12-19 HP 1/3 から：返し薙ぎ（ふらつかずに、もう一度薙ぐ）
         if (!StunnedNow && victim != null && melee != null && dist <= reach + 0.4f)
         {
             swung = true;
-            if (visual != null && posed) visual.stayStuck = true;   // 薙いだ剣は地面に食い込んだまま（下で引き抜く）
-            melee.StrikeNow(slamDamageRate);
-            CameraShake.Shake(0.1f, 0.2f);
-            SkillFx.Burst(transform.position, 0.5f, 2.4f, SkillFx.A(glow, 0.45f), 0.3f, SkillFx.Ring);
+            if (twice)
+            {
+                melee.StrikeNow(slamDamageRate);   // 1 回目は食い込ませない
+                CameraShake.Shake(0.08f, 0.15f);
+                SkillFx.Burst(transform.position, 0.5f, 2.4f, SkillFx.A(glow, 0.45f), 0.3f, SkillFx.Ring);
+                for (float w = 0f; w < 1.6f && visual != null && visual.HeldBusy; w += Time.deltaTime)
+                {
+                    if (Dead) { busy = false; yield break; }
+                    yield return null;
+                }
+                // 返しのため（短い。ここも崩しの開き）
+                InWindup = true;
+                float rw = slamWindup * 0.6f;
+                SkillFx.Burst(transform.position + Vector3.up * 0.3f, 1.5f, 0.4f, glow, rw, SkillFx.Glow);
+                Sound.Play(Sound.EnemyWindup, 0.7f, null, 0.1f);
+                for (float w = 0f; w < rw; w += Time.deltaTime)
+                {
+                    if (Dead) { InWindup = false; busy = false; yield break; }
+                    if (StunnedNow) break;
+                    yield return null;
+                }
+                InWindup = false;
+            }
+            if (!StunnedNow && !Dead)
+            {
+                if (visual != null && posed) visual.stayStuck = true;   // 薙いだ剣は地面に食い込んだまま（下で引き抜く）
+                melee.StrikeNow(slamDamageRate);
+                CameraShake.Shake(0.1f, 0.2f);
+                SkillFx.Burst(transform.position, 0.5f, 2.4f, SkillFx.A(glow, 0.45f), 0.3f, SkillFx.Ring);
+            }
         }
+        if (swung && enemy.breaker != null) enemy.breaker.MarkRecovery();   // ★ 2026-12-19 ふらつき（引き抜く間）は戻りの隙
+        float stagger = twice && swung ? slamStagger * 1.4f : slamStagger;
 
         // 振り抜いた後は、その場でふらつく
         // ★ 2026-12-15 薙いだ剣が地面に食い込み、のけぞって引き抜こうとする → 最後に土を跳ね上げて引き抜く（ここが叩く隙）
@@ -498,7 +560,7 @@ public partial class BossMovement
         {
             for (float w = 0f; w < 1.6f && visual != null && visual.HeldBusy; w += Time.deltaTime)   // 薙ぎ払いの動きが終わるまで
             {
-                if (Dead) { EndPose(); busy = false; yield break; }
+                if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
                 yield return null;
             }
         }
@@ -506,13 +568,13 @@ public partial class BossMovement
         Vector3 stuckPos = sword != null ? sword.transform.position : transform.position;
         float stuckAng = sword != null ? sword.transform.eulerAngles.z : 0f;
         t = 0f;
-        while (t < slamStagger)
+        while (t < stagger)
         {
-            if (Dead) { EndPose(); busy = false; yield break; }
+            if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
             if (swung && posed)
             {
                 float face = stuckPos.x < transform.position.x ? -1f : 1f;
-                float pull = slamStagger - t;   // 残り
+                float pull = stagger - t;   // 残り
                 parts.pinWeapon = true;
                 parts.moveActive = true;
                 if (pull > 0.25f)   // 引き抜こうと、のけぞって揺する
@@ -546,7 +608,7 @@ public partial class BossMovement
         t = 0f;
         while (maiden != null && !maiden.IsDeadNow && t < 1.2f)
         {
-            if (Dead) { busy = false; yield break; }
+            if (Dead) { InWindup = false; busy = false; yield break; }
             if (StunnedNow) break;
             Transform pl = PlayerTransform;
             if (pl == null) break;

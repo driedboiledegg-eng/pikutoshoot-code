@@ -85,8 +85,9 @@ public static class BossMoves
                 b.holdRange = 4.6f; b.holdSlack = 0.5f; b.strafeSpeed = 0.8f; b.strafeFlip = new Vector2(1.6f, 3f);
                 b.lungeInterval = 0f;
                 b.leapNear = 2.6f; b.leapHpStep = 0.06f; b.leapCooldown = 4f; b.leapSide = 3f; b.leapRecover = 0.7f;
-                b.phase2Hp = 0.5f; b.phase2IntervalRate = 0.6f; b.phase2FireRate = 0.8f; b.phase2StrafeRate = 1.3f;
+                b.phase2Hp = 0.667f; b.phase2IntervalRate = 0.6f; b.phase2FireRate = 0.8f; b.phase2StrafeRate = 1.3f;   // ★ 2026-12-19 段階：2/3 で構え直し（前は半分）
                 b.phase2Aura = new Color(0.5f, 0.9f, 1f, 0.4f);
+                b.stage3Hp = 0.333f;   // 1/3 から二の矢（着地の後に 2 本）
                 e.bossMove = b;
                 break;
             }
@@ -96,7 +97,9 @@ public static class BossMoves
                 b.pattern = BossMovement.Pattern.Shelter;
                 b.partnerName = "守り人"; b.swayWidth = 1.1f; b.swayPeriod = 6f;
                 b.holdRange = 4.2f; b.holdSlack = 0.4f; b.strafeSpeed = 0f;
-                b.lungeInterval = 0f; b.phase2Hp = 0f;
+                b.lungeInterval = 0f;
+                b.phase2Hp = 0.667f; b.phase2FireRate = 0.8f; b.phase2SwayWidth = 1.5f; b.phase2Aura = new Color(0.75f, 1f, 0.55f, 0.4f);   // ★ 2026-12-19 段階：2/3 で撃つ間 ×0.8・揺れが広く
+                b.stage3Hp = 0.333f; b.stage3SkillCdRate = 0.6f;   // 1/3 で楔の結界をすぐもう一度（クールタイム ×0.6）
                 e.bossMove = b;
                 break;
             }
@@ -111,7 +114,10 @@ public static class BossMoves
                 b.guardFront = 1.3f; b.slamDashSpeed = 8f; b.slamReturnSpeed = 5.5f;
                 b.guardLoose = 1.3f; b.guardRepick = new Vector2(2.2f, 3.8f); b.guardJitter = new Vector2(0.7f, 0.35f);   // 巫女にぴったり付かない
                 b.enrageSpeed = 1.35f; b.enrageIntervalRate = 0.6f;
-                b.phase2Aura = new Color(1f, 0.35f, 0.2f, 0.45f);   // 怒った後は赤い光をまとう
+                b.enrageAura = new Color(1f, 0.35f, 0.2f, 0.45f);   // 怒った後は赤い光をまとう
+                b.phase2Hp = 0.667f; b.phase2SlamRate = 0.75f; b.phase2Aura = new Color(0.6f, 1f, 0.45f, 0.4f);   // ★ 2026-12-19 段階：2/3 で薙ぎの間隔 ×0.75・踏み込み ×1.2（若葉色の光）
+                b.phase2FireRate = 1f;
+                b.stage3Hp = 0.333f;   // 1/3 から返し薙ぎ
                 e.bossMove = b;
                 break;
             }
@@ -120,8 +126,10 @@ public static class BossMoves
                 BossMovement b = e.gameObject.AddComponent<BossMovement>();
                 b.pattern = BossMovement.Pattern.Phantom;
                 b.holdRange = 4.4f; b.holdSlack = 0.5f; b.strafeSpeed = 0.7f;
-                b.lungeInterval = 0f; b.phase2Hp = 0f;
-                b.blinkInterval = 6f; b.blinkWarn = 0.7f; b.blinkGone = 0.5f; b.blinkRadius = 3.6f; b.blinkFastHp = 0.75f; b.blinkFastRate = 0.6f;
+                b.lungeInterval = 0f;
+                b.blinkInterval = 6f; b.blinkWarn = 0.7f; b.blinkGone = 0.5f; b.blinkRadius = 3.6f; b.blinkFastHp = 0.667f; b.blinkFastRate = 0.6f;
+                b.phase2Hp = 0.667f; b.phase2FireRate = 1f; b.phase2Aura = new Color(1f, 0.9f, 0.5f, 0.4f);   // ★ 2026-12-19 段階：2/3 で消える間隔 ×0.6（前は 75%）・金の光
+                b.stage3Hp = 0.333f;   // 1/3 から二連の閃き
                 e.bossMove = b;
                 break;
             }

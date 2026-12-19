@@ -106,7 +106,12 @@ public partial class BossMovement : MonoBehaviour
     bool stage3, chained;   // ★ 2026-12-18 3 段目・続けての踏み込みの 2 回目
     public int Stage => stage3 ? 3 : phase2 ? 2 : 1;
     bool busy;          // コルーチン（踏み込み）が動かしている間
-    public bool InWindup { get; private set; }   // ★ 2026-12-18 踏み込み・居合の構えの最中（ボスの崩し BossBreak が見る）
+    public bool InWindup { get; private set; }
+    // ★ 2026-12-19 2 章の段階（BossMovementElf.cs）：2 段目で揺れ幅を変える・3 段目でスキルのクールタイムを縮めてすぐもう一度使う
+    [HideInInspector] public float phase2SwayWidth = 0f;
+    [HideInInspector] public float stage3SkillCdRate = 1f;
+    [HideInInspector] public float phase2SlamRate = 1f;
+    [HideInInspector] public Color enrageAura = new Color(0f, 0f, 0f, 0f);   // ★ 2026-12-18 踏み込み・居合の構えの最中（ボスの崩し BossBreak が見る）
 
     void Awake()
     {
@@ -183,8 +188,10 @@ public partial class BossMovement : MonoBehaviour
     public bool Tick(Vector3 target)
     {
         if (enemy == null || enemy.IsDeadNow) return false;
-        if (!phase2 && phase2Hp > 0f && enemy.HPRatio <= phase2Hp) EnterPhase2();
-        else if (phase2 && !stage3 && stage3Hp > 0f && enemy.HPRatio <= stage3Hp) { stage3 = true; StartCoroutine(Phase2Act(true)); }
+        // ★ 2026-12-19 構え直しは、今の動き（跳ぶ・薙ぐ・消える）が終わってから（同時に動かすと busy が先に戻り、動きが重なる）
+        if (busy) { }
+        else if (!phase2 && phase2Hp > 0f && enemy.HPRatio <= phase2Hp) EnterPhase2();
+        else if (phase2 && !stage3 && stage3Hp > 0f && enemy.HPRatio <= stage3Hp) { stage3 = true; EnterStage3Skills(); StartCoroutine(Phase2Act(true)); }
         else if (!stage3 && stage3SkillHpAt > 0f && enemy.HPRatio <= stage3SkillHpAt) stage3 = true;   // 3 段目はスキル（半魔の目覚め）が演じる。回復しても戻らない
         if (busy) return true;
         if (ElfTick(target)) return true;   // ★ 2026-11-15 2章のボス（BossMovementElf.cs）
@@ -345,7 +352,22 @@ public partial class BossMovement : MonoBehaviour
                 foreach (EnemySkillSlot slot in sc.skillSlots)
                     if (slot != null && slot.triggerType == SkillTriggerType.Cooldown) slot.cooldownOverride = slot.GetCooldown() * phase2SkillCdRate;
         }
+        if (phase2SwayWidth > 0f) swayWidth = phase2SwayWidth;
         StartCoroutine(Phase2Act());
+    }
+
+    // ★ 2026-12-19 3 段目：スキルのクールタイムを縮め、すぐもう一度使えるようにする（樹の巫女の楔の結界）
+    void EnterStage3Skills()
+    {
+        if (stage3SkillCdRate == 1f) return;
+        EnemySkillController sc = GetComponent<EnemySkillController>();
+        if (sc == null) return;
+        foreach (EnemySkillSlot slot in sc.skillSlots)
+            if (slot != null && slot.triggerType == SkillTriggerType.Cooldown)
+            {
+                slot.cooldownOverride = slot.GetCooldown() * stage3SkillCdRate;
+                slot.cooldownTimer = slot.GetCooldown();
+            }
     }
 
     SpriteRenderer aura;
@@ -387,7 +409,7 @@ public partial class BossMovement : MonoBehaviour
             aura.transform.localScale *= 1.35f;
             phase2Aura.a = Mathf.Min(0.75f, phase2Aura.a * 1.4f);
         }
-        else if (phase2Aura.a > 0.01f && SkillFx.Glow != null)
+        else if (aura == null && phase2Aura.a > 0.01f && SkillFx.Glow != null)
         {
             // 体の後ろに出す（体と同じ描画の層で、順番を1つ手前に）
             SpriteRenderer body = visual != null ? visual.MainBody : null;
