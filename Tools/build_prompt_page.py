@@ -24,6 +24,10 @@ def main():
         for path, prompt, refs in jobs:
             name = os.path.basename(path)[:-4]
             done = os.path.exists(os.path.join(ROOT, path))
+            # ★ 2026-12-20 今の絵を _old に残しただけ（同じ大きさ）なら、まだ描き直していない
+            old = os.path.join(ROOT, path[:-4] + "_old.png")
+            if done and os.path.exists(old) and os.path.getsize(old) == os.path.getsize(os.path.join(ROOT, path)):
+                done = False
             items.append({"name": name, "path": path, "size": ga.size_for(path), "refs": refs, "prompt": prompt, "done": done})
         groups.append({"doc": d, "title": TITLES.get(os.path.basename(d), os.path.basename(d)), "items": items})
     data = json.dumps(groups, ensure_ascii=False)

@@ -74,3 +74,18 @@ Bottom row, left to right, each part separated by wide gaps, parts must not touc
 ```
 
 取り込み：`python3 Tools/build_enemy_parts.py Tools/enemy_parts/elf_prince_clone.json` → Unity の「Tools/敵/部品の見た目を取り込む」。
+
+## 4. スキルのアイコン（光の鎖・楔の結界・払いの護衛）
+
+今はコードで描いた仮の絵（光の鎖）と、ほかのスキルのアイコンを借りている（楔の結界＝樹の帳・払いの護衛＝葉の守り）。2 章のほかのアイコン（`ch2_skills_d.png` の 4 つ）と同じ描き方：枠なし・絵と光の効果だけ・約 70 ドット。
+
+見本：Assets/assets/skills/icons_ch2/ForestGrace.png, Assets/assets/skills/icons_ch2/ArrowRain.png
+→ `ArtSource/raw/skills/ch2_skills_e.png`
+
+```
+Pixel art skill icon sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp outlines, dynamic emblem-like icons without frames, each about 70x70 pixels, wide gaps between icons, no text. Same drawing style, palette and size as the attached reference icons.
+1. Light Chain: a jagged chain of pale green-white light zigzagging between four small glowing points, like lightning jumping from target to target, tiny sparks at each point
+2. Wedge Ward: three slender sapling wedges (pale wood with a few fresh leaves) driven into the ground at the corners of a triangle, a glowing green triangular barrier of leaf-shaped light connecting them
+3. Sweeping Guard: a large golden greatsword swinging in a wide arc, a bright golden crescent trail behind the blade, a few light leaves scattered by the sweep
+```
+置いたら：アイコンは `Assets/assets/skills/icons_ch2/LightChain.png`・`WedgeWard.png`・`GuardParry.png` にする（こちらで切り出して差し替える）。
