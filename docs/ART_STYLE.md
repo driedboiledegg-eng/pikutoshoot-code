@@ -76,6 +76,11 @@ Pixel art weapon sprite sheet on a flat magenta (#FF00FF) background. Style refe
 - 素材：最終章。精霊4体と勇者の末裔たちの武器。光・星・風・岩・月影。聖なる血は明るい赤に金の光。聖樹の木剣は1章の古木の木剣と同じ形。
 - 色：`#010103` `#040308` `#0D0406` `#0E0B14` `#14131C` `#30170E` `#1B1D28` `#531B0B` `#362F25` `#7D1F0F` `#553621` `#5A432A` `#CC1508` `#695A41` `#835433` `#A9582D` `#8A764C` `#B87236` `#AC9576` `#D8A064` `#D7C1A2` `#F5CB8D` `#F0E2BA` `#FCF6E1`
 
+## 人型の敵の部品（2026-12-20）
+- **体つき**：見本の敵（例：エルフの弓兵）と同じ細身の大人・3 頭身ほど。プロンプトに「ずんぐり」「大きな頭」と書かない（弓長・王子の 1 回目が可愛すぎた原因）。「NOT cute: not chibi, not a toy」と、くすんだ使い古しの色を書く。
+- **切り方**：ふつうの敵は 頭・胴・上腕 2・手 2・腰の小物（上腕は肩から手首まで、手はこぶし）。
+- **ボスだけ腕をひじで分ける**（開発者「作り直すのはボスだけ」）：二の腕（肩→ひじ）2・前腕＋こぶし（ひじ→こぶし）2。武器を使う動きでひじが曲がる。部品の役は今と同じ（二の腕＝arm・前腕＝hand。手はひじを中心に回る）。
+
 ## 章ごとの見本（`見本：` に書く絵）
 - どの章でも：`ArtSource/raw/weapons/hand_axe.png`・`ArtSource/raw/weapons/crude_shield.png`（作風の手本。木目・縄・ひび）
 - 1 章：`ArtSource/raw/weapons/v2/ch1_old_wooden_sword.png`・`ArtSource/raw/weapons/v2/ch1_beast_tamer_book.png`

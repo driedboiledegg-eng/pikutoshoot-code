@@ -54,7 +54,7 @@
 
 ### C. 絵（動きを作る前に）
 
-8. **敵・ボスの絵の直し**：部品に切った時に崩れる絵（細かすぎる髪・葉・透けた布）を直す。`ART_STYLE.md` を読んでからプロンプトを書き、`Tools/build_prompt_page.py` で生成ページに載せる。生成は開発者が手で行う。その章のスキルのアイコン（仮の絵・借りている絵）も同じページに一緒に載せる（`SKILL_ASSETS_NEEDED.md`）。プロンプトは `CHAPTERn_ART_FIX.md` に書き、別の端末で開ける生成ページ（Artifact）を作り直して渡す。取り込んだら `Tools/normalize_art.py`・`Tools/audit_art.py`。
+8. **敵・ボスの絵の直し**：部品に切った時に崩れる絵（細かすぎる髪・葉・透けた布）を直す。**ボスは腕をひじで分けて描き直す**（二の腕・前腕＋こぶし。`ART_STYLE.md`「人型の敵の部品」）。ふつうの敵は今の切り方のまま。`ART_STYLE.md` を読んでからプロンプトを書き、`Tools/build_prompt_page.py` で生成ページに載せる。生成は開発者が手で行う。その章のスキルのアイコン（仮の絵・借りている絵）も同じページに一緒に載せる（`SKILL_ASSETS_NEEDED.md`）。プロンプトは `CHAPTERn_ART_FIX.md` に書き、別の端末で開ける生成ページ（Artifact）を作り直して渡す。取り込んだら `Tools/normalize_art.py`・`Tools/audit_art.py`。
 
 ### D. 見た目と動き（中身が決まってから）
 

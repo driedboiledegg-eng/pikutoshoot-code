@@ -33,20 +33,20 @@ Bottom row, left to right, separated by wide gaps, parts must not touch: 1. head
 今の絵（`ArtSource/raw/enemy_parts/elf_bow_captain_sheet.png`）は描き込みが細かすぎる（長い髪・小さな葉がたくさん・羽根飾り）。36 ドットに縮めると、髪が頭から離れて浮き、葉が点になって体の形が崩れる（2026-12-10 開発者「弓長やっぱり崩れてる」）。
 うまく取り込めているエルフの弓兵（`elf_archer_sheet.png`）と同じ形（頭が大きめの小柄な体・フードの中の顔は影）にそろえ、長である印は「大きな形」で出す：深い緑のフード付きマント＋金の縁取り、肩にかかる大きな葉の形の短い外套（葉は大きく少なく）、フードに白い羽根 1 本、革の籠手。長い髪は描かない。部品の切り方は今と同じ（頭・胴・上腕 2・手 2・腰の小物＝矢筒）。武器は描かない。
 
-見本：ArtSource/raw/enemy_parts/elf_archer_sheet.png, ArtSource/raw/enemy_parts/elf_scout_sheet.png
+見本：ArtSource/raw/enemy_parts/elf_bow_captain_sheet_v2.png, ArtSource/raw/enemy_parts/elf_archer_sheet.png
 → `ArtSource/raw/enemy_parts/elf_bow_captain_sheet.png`（今の絵は `elf_bow_captain_sheet_old.png` に残す）
 
 ```
 Pixel art game sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, front view slightly from above, no text, no weapon in the hands. Same proportions and style as the reference elf archer: a slim, lean adult figure about three heads tall, narrow shoulders, thin arms and legs, slim boots, the face hidden in the deep shadow of the hood (a plain black void, no eyes, no face drawn). Serious and grim, NOT cute: not chibi, not a toy or mascot, no squat round body, no oversized round boots or fists. Rustic hand-made gear, worn and weathered: faded muted dark colors (dull moss green, dark brown, dull tarnished gold), frayed cloth edges, scuffed leather, dim light from the upper left, no shiny or glossy surfaces, no sparkles. Densely textured but with BIG clear shapes that still read when shrunk to 36 pixels tall: no long hair, no tiny scattered leaves, no thin dangling strands.
 The character is the captain of the elf archers who guards a river ford: a deep green hooded cloak with a thin gold trim, a short shoulder mantle made of a few large overlapping leaf shapes, one white feather tucked into the side of the hood, a dark leather vest with a belt, leather bracers, brown boots.
-Top row (centered): the fully assembled character, standing, arms slightly out to the sides, empty hands closed as if gripping something.
+Top row (centered): the fully assembled character, standing, arms slightly out to the sides, empty hands closed as if gripping something. The arms are cut at the ELBOW so they can bend: the upper arm part ends at the elbow, the forearm part starts at the elbow and ends in the closed fist.
 Bottom row, left to right, each part separated by wide gaps, parts must not touch:
 1. head: the deep green hood with gold trim, pointed elf ears sticking out, one white feather, the face a black void
 2. torso: the leaf-shaped shoulder mantle over a dark leather vest and belt, the cloak hanging behind
-3. upper arm (pointing down): a green sleeve with a leather bracer
+3. upper arm (pointing down), shoulder to elbow only: the green sleeve, ending at the elbow
 4. upper arm (mirror of 3)
-5. hand: a leather-gloved hand, closed
-6. hand (mirror of 5)
+5. forearm with hand (pointing down), elbow to fist: the leather bracer and the leather-gloved hand, closed
+6. forearm with hand (mirror of 5)
 7. a leather quiver full of white-fletched arrows, with a small gold leaf clasp
 ```
 
@@ -56,20 +56,20 @@ Bottom row, left to right, each part separated by wide gaps, parts must not touc
 今の絵（`ArtSource/raw/enemy_parts/elf_prince_clone_sheet.png`）は、腰まである長い髪・透けてひらひらした何枚もの衣・光の粒で、42 ドットに縮めると形が崩れ、人に見えない（2026-12-15 開発者「見た目が人間離れしすぎです」。顔の黒い所の下に髪の束が首のように伸び、顔が浮いて見える）。
 エルフの弓兵・弓長と同じ形（頭が大きめのがっしりした体・フードの中の顔は影）にそろえ、王子である印は「大きな形」で出す：白いフード付きの短いマント＋金の縁取り、フードの上に金と若葉の葉冠、白と深い緑の上着に金の帯、胸に翠玉の首飾り（腰の小物）。長い髪・透けた布・光の粒は描かない。部品の切り方は今と同じ（頭・胴・上腕 2・手 2・腰の小物＝翠玉の首飾り）。武器は描かない（曙光の王弓を持たせる）。
 
-見本：ArtSource/raw/enemy_parts/elf_archer_sheet.png, ArtSource/raw/enemy_parts/elf_bow_captain_sheet.png
+見本：ArtSource/raw/enemy_parts/elf_prince_clone_sheet_v2.png, ArtSource/raw/enemy_parts/elf_bow_captain_sheet_v2.png
 → `ArtSource/raw/enemy_parts/elf_prince_clone_sheet.png`（今の絵は `elf_prince_clone_sheet_old.png` に残す）
 
 ```
 Pixel art game sprite sheet on a flat magenta (#FF00FF) background, 16-bit era, crisp 1-pixel dark outlines, front view slightly from above, no text, no weapon in the hands. Same proportions and style as the reference elf archers: a slim, lean adult figure about three heads tall, narrow shoulders, thin arms and legs, slim boots, the face hidden in the deep shadow of the hood (a plain black void, no eyes, no face drawn). Serious and grim, NOT cute: not chibi, not a toy or mascot, no squat round body, no oversized round boots or fists. Rustic hand-made gear, worn and weathered: faded muted dark colors (aged off-white like old linen, dull deep green, dull tarnished gold), frayed cloth edges, scuffed leather, dim light from the upper left, no shiny or glossy surfaces, no sparkles. Densely textured but with BIG clear shapes that still read when shrunk to 42 pixels tall: no long hair, no flowing see-through fabric, no glowing particles, no tiny scattered leaves, no thin dangling strands.
 The character is a young elf prince, a royal archer: a short white hooded cloak with a gold trim, a circlet of gold and fresh green leaves worn on top of the hood, pointed elf ears sticking out of the hood, a white and deep green tunic with a gold sash, a large emerald pendant on a gold chain on the chest, green sleeves with white-and-gold bracers, white leather boots. Noble and calm, clearly a person, not a ghost.
-Top row (centered): the fully assembled character, standing, arms slightly out to the sides, empty hands closed as if gripping something.
+Top row (centered): the fully assembled character, standing, arms slightly out to the sides, empty hands closed as if gripping something. The arms are cut at the ELBOW so they can bend: the upper arm part ends at the elbow, the forearm part starts at the elbow and ends in the closed fist.
 Bottom row, left to right, each part separated by wide gaps, parts must not touch:
 1. head: the white hood with gold trim and the gold leaf circlet on top, pointed elf ears, the face a black void
 2. torso: the white and deep green tunic with the gold sash, the short white cloak hanging behind the shoulders
-3. upper arm (pointing down): a green sleeve with a white-and-gold bracer
+3. upper arm (pointing down), shoulder to elbow only: the green sleeve, ending at the elbow
 4. upper arm (mirror of 3)
-5. hand: a white leather-gloved hand, closed
-6. hand (mirror of 5)
+5. forearm with hand (pointing down), elbow to fist: the white-and-gold bracer and the white leather-gloved hand, closed
+6. forearm with hand (mirror of 5)
 7. the large emerald pendant in a gold leaf setting on a short gold chain
 ```
 
@@ -91,3 +91,6 @@ Pixel art skill icon sheet on a flat magenta (#FF00FF) background, 16-bit era, c
 置いたら：アイコンは `Assets/assets/skills/icons_ch2/LightChain.png`・`WedgeWard.png`・`GuardParry.png` にする（こちらで切り出して差し替える）。
 
 ★ 2026-12-20 1 回目（弓長・王子・アイコン）は可愛すぎた（開発者「ちょっと可愛らしすぎる」）。プロンプトに「見本と同じずんぐりした体・大きな頭」と書いたのが原因で、見本の弓兵（細身・3 頭身ほど・使い古した布）より背が低く丸く、色も鮮やかで新品のようになった。§2・§3 を「細身の大人・3 頭身・可愛くしない・くすんだ使い古しの色」に、§4 を「くすんだ黄緑と鈍い金・光は煙るように・ネオンやキラキラ無し」に直した。払いの護衛（剣）は今の絵でも良い。
+
+★ 2026-12-20 2 回目（弓長・王子・アイコン）は良くなった（細身・くすんだ色）。アイコンはこれで取り込んだ（`ch2_skills_e.png` → `icons_ch2/LightChain`・`WedgeWard`・`GuardParry`）。
+弓長・王子は、武器を使う動きに合わせて **腕をひじで分けて** 描き直す（開発者「作り直すのはボスだけ」）：二の腕（肩→ひじ）と、前腕＋こぶし（ひじ→こぶし）。2 回目の絵は `_v2` に残し、見本にした。部品の役は今と同じ（二の腕＝arm・前腕＝hand。手はひじを中心に回る）。
