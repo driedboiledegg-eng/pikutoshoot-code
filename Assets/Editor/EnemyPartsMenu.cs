@@ -28,6 +28,7 @@ public static class EnemyPartsMenu
         public int width, height;
         public LayoutPart[] parts;
         public float[] eye;
+        public bool elbow;     // ★ 2026-12-20 腕をひじで分けた絵（ボス）
     }
 
     [System.Serializable]
@@ -151,6 +152,15 @@ public static class EnemyPartsMenu
     // ★ 2026-12-10 鷹（関節のある羽。Tools/build_spirit_hawk.py が作る）
     [MenuItem("Tools/敵/部品の見た目を取り込む（鷹）")]
     public static void Hawk() => Apply("hawk", "鷹");
+
+    // ★ 2026-12-20 2 章のボス（腕をひじで分けた絵：二の腕＝arm・前腕＋こぶし＝hand）
+    [MenuItem("Tools/敵/部品の見た目を取り込む（2章の弓長・王子の分身）")]
+    public static void Chapter2Bosses()
+    {
+        Apply("elf_bow_captain", "浅瀬の弓長");
+        Apply("elf_prince_clone", "エルフの王子の分身", Chapter2SetupMenu.PrinceSwordImage);
+        AssetDatabase.SaveAssets();
+    }
 
     [MenuItem("Tools/敵/部品の見た目を取り込む（見回り兵）")]
     static void PatrolGuard() => Apply("militia", "見回り兵_槍", "見回り兵_弓");
@@ -338,6 +348,7 @@ public static class EnemyPartsMenu
             if (visual == null) visual = root.AddComponent<EnemyPartsVisual>();
             visual.body = body;
             visual.parts = new List<EnemyPartsVisual.Part>(parts);
+            visual.elbow = layout.elbow;
 
             // 赤い目：兜の暗がりへ
             if (layout.eye != null && layout.eye.Length == 2)

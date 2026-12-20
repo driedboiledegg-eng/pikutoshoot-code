@@ -363,6 +363,8 @@ def compose(name, parts, small, out_dir, recipe):
 
     assembled = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     layout = {"name": name, "width": width, "height": height, "parts": []}
+    if recipe.get("elbow"):
+        layout["elbow"] = True   # ★ 2026-12-20 腕をひじで分けた絵（ボス）：二の腕＝arm・前腕＋こぶし＝hand。ひじを外へ曲げて持ち手へ届かせる
     for spec, img, left, top in sorted(placed, key=lambda p: p[0]["order"]):
         x, y = left - ox, top - oy
         assembled.alpha_composite(img, (x, y))

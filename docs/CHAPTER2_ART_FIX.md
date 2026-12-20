@@ -94,3 +94,5 @@ Pixel art skill icon sheet on a flat magenta (#FF00FF) background, 16-bit era, c
 
 ★ 2026-12-20 2 回目（弓長・王子・アイコン）は良くなった（細身・くすんだ色）。アイコンはこれで取り込んだ（`ch2_skills_e.png` → `icons_ch2/LightChain`・`WedgeWard`・`GuardParry`）。
 弓長・王子は、武器を使う動きに合わせて **腕をひじで分けて** 描き直す（開発者「作り直すのはボスだけ」）：二の腕（肩→ひじ）と、前腕＋こぶし（ひじ→こぶし）。2 回目の絵は `_v2` に残し、見本にした。部品の役は今と同じ（二の腕＝arm・前腕＝hand。手はひじを中心に回る）。
+
+★ 2026-12-20 3 回目（ひじで分けた弓長・王子）を取り込んだ（`build_enemy_parts.py`・レシピに `"elbow": true`・`hand_overlap` 2）。Unity は「Tools/敵/部品の見た目を取り込む（2章の弓長・王子の分身）」。

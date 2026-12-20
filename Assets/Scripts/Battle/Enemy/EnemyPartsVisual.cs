@@ -1001,6 +1001,8 @@ public class EnemyPartsVisual : MonoBehaviour
     public Vector2 holdOffset = new Vector2(1f, -3f);
     [Tooltip("両手が持ち手へ付いていく速さ")]
     public float handFollow = 25f;
+    [Tooltip("腕をひじで分けた絵（二の腕＝Arm・前腕＋こぶし＝Hand）。ひじを外へ曲げて持ち手へ届かせる（ボス。部品の取り込みが入れる）")]
+    public bool elbow;
     [Tooltip("持っている武器を描く順番（胴より手前、手甲より奥にすると、握って見える）")]
     public int heldWeaponOrder = 5;
 
@@ -1525,7 +1527,23 @@ public class EnemyPartsVisual : MonoBehaviour
             {
                 float armLength = arm.renderer.sprite.bounds.size.y;
                 Vector3 shoulder = limbGoal[arm] + new Vector3(0f, armLength, 0f);
-                Quaternion rot = TurnLimb(arm, shoulder, gripping, grip, dt);
+                // ★ 2026-12-20 ひじで分けた腕：二の腕は持ち手へまっすぐ向けず、前腕が届くように外へ開く（2 本の骨の角度）
+                Vector3 aim = grip;
+                if (this.elbow && gripping && hand != null)
+                {
+                    float overlap0 = (hand.rest.y + hand.renderer.sprite.bounds.size.y) - arm.rest.y;
+                    float a = Mathf.Max(0.01f, armLength - overlap0), b = hand.renderer.sprite.bounds.size.y;
+                    Vector3 to = grip - shoulder;
+                    float d = Mathf.Clamp(to.magnitude, Mathf.Abs(a - b) + 0.01f, a + b - 0.01f);
+                    float bend = Mathf.Acos(Mathf.Clamp((a * a + d * d - b * b) / (2f * a * d), -1f, 1f)) * Mathf.Rad2Deg;
+                    float outward = sign;   // 右の腕は右へ、左の腕は左へひじを張る
+                    // 向きの回し方：持ち手への向きから、ひじが外へ出る側へ bend だけ回す
+                    Vector3 dirTo = to.sqrMagnitude > 0.000001f ? to.normalized : Vector3.down;
+                    Vector3 c1 = Quaternion.Euler(0f, 0f, bend) * dirTo, c2 = Quaternion.Euler(0f, 0f, -bend) * dirTo;
+                    Vector3 pick = (c1.x * outward >= c2.x * outward) ? c1 : c2;
+                    aim = shoulder + pick * a;
+                }
+                Quaternion rot = TurnLimb(arm, shoulder, gripping, aim, dt);
                 arm.renderer.transform.localRotation = rot;
                 arm.renderer.transform.localPosition = shoulder + rot * new Vector3(0f, -armLength, 0f);
                 // ひじ：手の付け根を、置いた時と同じだけ上腕に重ねる

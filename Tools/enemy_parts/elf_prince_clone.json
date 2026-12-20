@@ -1,10 +1,10 @@
 {
   "name": "elf_prince_clone",
   "raw": "enemy_parts/elf_prince_clone_sheet.png",
-  "_note": "王子の分身（2章のボス）（2026-10-28）。parts はシートの左からの順：頭・胴・上腕2つ（キャラから見た左→右＝画面の右→左）・手2つ・腰の小物。武器は描かない（奪える武器と同じ絵を持たせる）",
+  "_note": "王子の分身（2章のボス）（2026-10-28）。parts はシートの左からの順：頭・胴・上腕2つ（キャラから見た左→右＝画面の右→左）・手2つ・腰の小物。武器は描かない（奪える武器と同じ絵を持たせる）。★ 2026-12-20 腕をひじで分けた絵に（二の腕＝arm・前腕＋こぶし＝hand・elbow）",
   "height": 42,
   "part_scale": 0.95,
-  "merge": 0,
+  "merge": 12,
   "colors": 32,
   "parts": [
     {
@@ -41,5 +41,6 @@
     "hand": 0.85
   },
   "arm_overlap": 0.55,
-  "hand_overlap": 4
+  "hand_overlap": 2,
+  "elbow": true
 }

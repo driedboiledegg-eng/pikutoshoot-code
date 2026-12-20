@@ -54,9 +54,10 @@ def main():
     # 上の行から・左から順に並べる（中心の高さが近いものは同じ行とみなす）
     boxes.sort(key=lambda b: (b[1] + b[2]) / 2)
     rows, current = [], []
+    # ★ 2026-12-20 同じ行の部品は高さがばらばら（短い二の腕と長い胴）。中心の高さで分けると、短い部品の後で
+    #   行が切れて順番が狂った（王子の分身）。上下に重なる所があれば同じ行とみなす
     for b in boxes:
-        if current and (b[1] + b[2]) / 2 > np.mean([(c[1] + c[2]) / 2 for c in current]) + \
-                np.mean([c[2] - c[1] for c in current]) / 2:
+        if current and b[1] >= max(c[2] for c in current):
             rows.append(current)
             current = []
         current.append(b)
