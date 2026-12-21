@@ -271,6 +271,11 @@ public class EnemyVisualController : MonoBehaviour
         float flash = flashTimer > 0f ? flashTimer / flashDuration : 0f;
         if (flashTimer > 0f) flashTimer -= Time.deltaTime;
         if (copyTone) { shadowTone = copyShadow; lightTone = copyLight; outlineColor = copyOutline; shown = 1f; flash = Mathf.Max(flash, copyWhite); }
+        if (BackgroundCalm.EnemyLift)   // ★ 2026-12-21 試し撮り：背景より明るい体・強い縁（docs/BACKGROUND_READABILITY_PLAN.md 案 A の 3）
+        {
+            lightTone = new Color(Mathf.Min(1f, lightTone.r * 1.35f + 0.08f), Mathf.Min(1f, lightTone.g * 1.35f + 0.08f), Mathf.Min(1f, lightTone.b * 1.35f + 0.08f), lightTone.a);
+            outlineColor.a = 1f; outlineGlow = Mathf.Max(outlineGlow, 1.3f);
+        }
 
         EnemyPartsVisual partsVisual = GetComponent<EnemyPartsVisual>();
         foreach (SpriteRenderer sr in bodies)

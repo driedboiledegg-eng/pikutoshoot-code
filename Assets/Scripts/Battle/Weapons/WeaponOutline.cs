@@ -33,6 +33,8 @@ public class WeaponOutline : MonoBehaviour
 
     SpriteRenderer body;
     SpriteRenderer[] outlines;
+    SpriteRenderer[] darkEdges;   // ★ 2026-12-21 白い縁の外の暗い縁（BackgroundCalm.WeaponDarkEdge の時だけ。docs/BACKGROUND_READABILITY_PLAN.md）
+    static readonly Color DarkEdgeColor = new Color(0.04f, 0.03f, 0.07f, 0.9f);
     SpriteRenderer shadow;
     Sprite lastSprite;
 
@@ -56,6 +58,16 @@ public class WeaponOutline : MonoBehaviour
             if (white != null) o.material = white;
             o.color = outlineColor;
             outlines[i] = o;
+        }
+        if (BackgroundCalm.WeaponDarkEdge)
+        {
+            darkEdges = new SpriteRenderer[Directions.Length];
+            for (int i = 0; i < Directions.Length; i++)
+            {
+                SpriteRenderer o = CreateChild("WeaponDarkEdge", body.sprite);
+                if (white != null) o.material = white;
+                darkEdges[i] = o;
+            }
         }
         Sync(true);
     }
@@ -90,6 +102,12 @@ public class WeaponOutline : MonoBehaviour
                 outlines[i].sprite = body.sprite;
                 outlines[i].transform.localPosition = Directions[i] * pixel * outlinePixels;
             }
+            if (darkEdges != null)
+                for (int i = 0; i < darkEdges.Length; i++)
+                {
+                    darkEdges[i].sprite = body.sprite;
+                    darkEdges[i].transform.localPosition = Directions[i] * pixel * (outlinePixels + 1.3f);
+                }
             if (body.sprite != null)
             {
                 Vector2 size = body.sprite.bounds.size;
@@ -108,9 +126,20 @@ public class WeaponOutline : MonoBehaviour
             o.color = new Color(outlineColor.r, outlineColor.g, outlineColor.b, outlineColor.a * body.color.a);
         }
 
+        if (darkEdges != null)
+            foreach (SpriteRenderer o in darkEdges)
+            {
+                o.enabled = visible;
+                o.flipX = body.flipX;
+                o.flipY = body.flipY;
+                if (force || RenderLayers.Get(o) != layer) RenderLayers.Set(o, layer);
+                o.sortingOrder = body.sortingOrder - 2;
+                o.color = new Color(DarkEdgeColor.r, DarkEdgeColor.g, DarkEdgeColor.b, DarkEdgeColor.a * body.color.a);
+            }
+
         shadow.enabled = visible;
         if (force || RenderLayers.Get(shadow) != layer) RenderLayers.Set(shadow, layer);
-        shadow.sortingOrder = body.sortingOrder - 2;
+        shadow.sortingOrder = body.sortingOrder - 3;
         shadow.color = new Color(shadowColor.r, shadowColor.g, shadowColor.b, shadowColor.a * body.color.a);
     }
 

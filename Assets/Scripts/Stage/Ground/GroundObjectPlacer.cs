@@ -180,6 +180,7 @@ public class GroundObjectPlacer : MonoBehaviour
             float k = BackgroundCalm.Strength;
             material.SetFloat("_Saturation", BackgroundCalm.ObjectSat(objectSet.saturation, k));
             material.SetFloat("_Brightness", BackgroundCalm.ObjectBright(objectSet.brightness, k));
+            BackgroundCalm.ApplyReadability(material);   // ★ 2026-12-21 明暗の差・細かさ
         }
     }
 

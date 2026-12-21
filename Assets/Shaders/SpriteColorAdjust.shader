@@ -24,6 +24,9 @@ Shader "Custom/SpriteColorAdjust"
         _Color ("Tint", Color) = (1,1,1,1)
         _Saturation ("彩度（0=白黒, 1=元のまま）", Range(0, 1.5)) = 1
         _Brightness ("明るさ", Range(0, 2)) = 1
+        _Contrast ("明暗の差（1=元のまま。小さいほど _Pivot に寄る。背景用）", Range(0, 1.5)) = 1
+        _Pivot ("明暗の差を縮める時の真ん中の明るさ", Range(0, 1)) = 0.45
+        _Soften ("細かさを減らす（隣のドットとならす。背景用）", Range(0, 1)) = 0
 
         [Header(Monster Filter)]
         _Silhouette ("魔物化の強さ（0=元の色, 1=魔物化）", Range(0, 1)) = 0
@@ -95,6 +98,9 @@ Shader "Custom/SpriteColorAdjust"
             fixed4 _Color;
             half _Saturation;
             half _Brightness;
+            half _Contrast;
+            half _Pivot;
+            half _Soften;
 
             half _Silhouette;
             fixed4 _ShadowColor;
@@ -158,11 +164,31 @@ Shader "Custom/SpriteColorAdjust"
                         i.texcoord.x += (PixelHash(float2(row + 17.0, frame)) - 0.5) * _Glitch * 8.0 * _MainTex_TexelSize.x;
                 }
 
-                fixed4 c = tex2D(_MainTex, i.texcoord) * i.color;
+                fixed4 c = tex2D(_MainTex, i.texcoord);
+
+                // ★ 2026-12-21 細かさを減らす（docs/BACKGROUND_READABILITY_PLAN.md 案 A）：上下左右のドットと色をならす（形・透明はそのまま）
+                if (_Soften > 0.001)
+                {
+                    float2 t = _MainTex_TexelSize.xy;
+                    fixed4 n1 = tex2D(_MainTex, i.texcoord + float2(t.x, 0));
+                    fixed4 n2 = tex2D(_MainTex, i.texcoord - float2(t.x, 0));
+                    fixed4 n3 = tex2D(_MainTex, i.texcoord + float2(0, t.y));
+                    fixed4 n4 = tex2D(_MainTex, i.texcoord - float2(0, t.y));
+                    half3 sum = c.rgb * c.a * 2 + n1.rgb * n1.a + n2.rgb * n2.a + n3.rgb * n3.a + n4.rgb * n4.a;
+                    half w = c.a * 2 + n1.a + n2.a + n3.a + n4.a;
+                    if (w > 0.001) c.rgb = lerp(c.rgb, sum / w, _Soften);
+                }
+                c *= i.color;
 
                 // 彩度・明るさ
                 half gray = dot(c.rgb, half3(0.299, 0.587, 0.114));
                 c.rgb = lerp(gray.xxx, c.rgb, _Saturation) * _Brightness;
+                // ★ 2026-12-21 明暗の差を縮める（背景を中くらいの明るさの帯に寄せる）
+                if (abs(_Contrast - 1) > 0.001)
+                {
+                    half g0 = dot(c.rgb, half3(0.299, 0.587, 0.114));
+                    c.rgb = saturate(c.rgb + (_Pivot + (g0 - _Pivot) * _Contrast - g0));   // 色味はそのまま、明るさだけ寄せる
+                }
 
                 if (_Silhouette > 0.001)
                 {

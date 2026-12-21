@@ -38,6 +38,8 @@ public class StageSetPieces : MonoBehaviour
             sr.flipX = p.flipX;
             RenderLayers.Set(sr, p.onFloor ? FloorLayer : ObjectLayer);
             sr.sortingOrder = p.onFloor ? FloorOrder : 0;
+            Material calm = BackgroundCalm.SetPieceMaterial();   // ★ 2026-12-21 置き物も背景として（docs/BACKGROUND_READABILITY_PLAN.md 案 A）
+            if (calm != null) sr.sharedMaterial = calm;
         }
 
         foreach (StageWeaponPickup w in stage.weaponPickups)

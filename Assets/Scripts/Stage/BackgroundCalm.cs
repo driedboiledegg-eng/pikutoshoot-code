@@ -35,6 +35,44 @@ public static class BackgroundCalm
     // ★ 2026-12-20 ボス・中ボスの板が出ている間は、幕をもう一段濃くする（ゆっくり。docs/BOSS_READABILITY_PLAN.md 案 C）
     public const float BossVeilAdd = 0.15f;
 
+    // ★ 2026-12-21 背景と遊びに要る物を分ける（docs/BACKGROUND_READABILITY_PLAN.md 案 A）。試し撮りで 3 通りを比べる。0＝今のまま
+    //   1：背景の明暗の差を縮める　2：1＋細かさを減らす＋武器に暗い外の縁　3：2 を強め＋敵の体を明るく・縁を強く
+    public static int Preview = 0;
+    public static float Contrast => Preview == 1 ? 0.6f : Preview == 2 ? 0.6f : Preview == 3 ? 0.45f : 1f;
+    public static float Pivot => 0.28f;
+    public static float Soften => Preview >= 2 ? 0.7f : 0f;
+    public static float ExtraSaturation => Preview >= 1 ? 0.8f : 1f;
+    public static bool WeaponDarkEdge => Preview >= 2;
+    public static bool EnemyLift => Preview >= 3;
+
+    // 背景の材質に、明暗の差・細かさを入れる
+    public static void ApplyReadability(Material m)
+    {
+        if (m == null) return;
+        m.SetFloat("_Contrast", Contrast);
+        m.SetFloat("_Pivot", Pivot);
+        m.SetFloat("_Soften", Soften);
+        if (ExtraSaturation < 1f) m.SetFloat("_Saturation", m.GetFloat("_Saturation") * ExtraSaturation);
+    }
+
+    // 面ごとの置き物（家・門・道しるべ）の材質。試し撮りの時だけ（0 は今のまま＝元の色）
+    static Material setPieceMaterial;
+    public static Material SetPieceMaterial()
+    {
+        if (Preview <= 0) return null;
+        if (setPieceMaterial == null)
+        {
+            Shader sh = Shader.Find("Custom/SpriteColorAdjust");
+            if (sh == null) return null;
+            setPieceMaterial = new Material(sh);
+        }
+        float k = Strength;
+        setPieceMaterial.SetFloat("_Saturation", ObjectSat(1f, k));
+        setPieceMaterial.SetFloat("_Brightness", ObjectBright(1f, k));
+        ApplyReadability(setPieceMaterial);
+        return setPieceMaterial;
+    }
+
     // 1 を「元のまま」として、強さで近づける（強さ 1 で value、2 で value をさらに同じだけ）
     static float Toward(float value, float k) => Mathf.Max(0f, 1f + (value - 1f) * k);
 
@@ -52,6 +90,7 @@ public static class BackgroundCalm
         Material m = new Material(shader);
         m.SetFloat("_Saturation", GroundSat(k));
         m.SetFloat("_Brightness", GroundBright(k));
+        ApplyReadability(m);
         return m;
     }
 
