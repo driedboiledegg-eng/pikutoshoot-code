@@ -37,7 +37,14 @@ public static class BackgroundCalm
 
     // ★ 2026-12-21 背景と遊びに要る物を分ける（docs/BACKGROUND_READABILITY_PLAN.md 案 A）。試し撮りで 3 通りを比べる。0＝今のまま
     //   1：背景の明暗の差を縮める　2：1＋細かさを減らす＋武器に暗い外の縁　3：2 を強め＋敵の体を明るく・縁を強く
-    public static int Preview = 0;
+    //   デバッグの画面で切り替える（端末に残す。DebugPanel）
+    const string PreviewKey = "BackgroundPreview";
+    static int preview = -1;
+    public static int Preview
+    {
+        get { if (preview < 0) preview = PlayerPrefs.GetInt(PreviewKey, 0); return preview; }
+        set { preview = value; PlayerPrefs.SetInt(PreviewKey, value); PlayerPrefs.Save(); }
+    }
     //   4（開発者「世界観がかなり壊れる」→ b）：背景の色は全体には変えない。遊ぶ所（自機の周りの円）だけ差を縮めてならし、細かい飾りを薄くする。
     //     前に出す側に足す：敵・自機の足元の影、武器の暗い外の縁
     //   5：4 で、暗い所は持ち上げず明るい所だけ下げる（暗い面が灰色に浮かないように）

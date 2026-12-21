@@ -26,7 +26,7 @@ public class DebugPanel : MonoBehaviour
 
     const int SortingOrder = 310;   // 設定画面（300）より手前
     const float PanelWidth = 880f;
-    const float PanelHeight = 1710f;   // ★ 2026-11-01 刻印のカケラのボタンを足した分。2026-11-18 1 章コンプリートのボタンの分
+    const float PanelHeight = 1890f;   // ★ 2026-12-21 背景の見え方の切り替えの分（前は 1710）   // ★ 2026-11-01 刻印のカケラのボタンを足した分。2026-11-18 1 章コンプリートのボタンの分
     const string HomeScene = "Home";
 
     // たくさん：困らない量
@@ -138,6 +138,22 @@ public class DebugPanel : MonoBehaviour
         UITheme.PlaceTopLeft((RectTransform)show.transform, 48f, y, 380f, 90f);
         Button wipe = NewButton(pr, "消す", UITheme.PanelRaised, 28f, () => { StageStats.Clear(); Say("ステージの記録を消した", true); });
         UITheme.PlaceTopLeft((RectTransform)wipe.transform, 452f, y, 380f, 90f);
+        y += 110f;
+
+        // ★ 2026-12-21 背景の見え方（docs/BACKGROUND_READABILITY_PLAN.md §6。実機で比べる。次の戦闘から効く）
+        Heading(pr, "背景の見え方（次の戦闘から）", y);
+        y += 70f;
+        (int v, string label)[] looks = { (0, "今"), (4, "b"), (5, "b2"), (2, "A2") };
+        for (int i = 0; i < looks.Length; i++)
+        {
+            int v = looks[i].v; string label = looks[i].label;
+            Button b = NewButton(pr, label, BackgroundCalm.Preview == v ? UITheme.Good : UITheme.PanelRaised, 28f, () =>
+            {
+                BackgroundCalm.Preview = v;
+                Say("背景の見え方：" + label + "（次の戦闘から）", true);
+            });
+            UITheme.PlaceTopLeft((RectTransform)b.transform, 48f + i * 196f, y, 180f, 80f);
+        }
 
         status = UITheme.NewText(pr, "", 28f, UITheme.Good, TextAlignmentOptions.Center, "Status");
         status.textWrappingMode = TextWrappingModes.Normal;
