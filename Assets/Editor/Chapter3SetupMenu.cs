@@ -580,7 +580,7 @@ public static class Chapter3SetupMenu
             }, st => Piece(st, $"{town}/c3_forgetown_anvil_00.png", 0f, 7.5f)),
             Stage(9, "溶鉱炉", "溶けた鉄が流れる工房。熱の中、押し寄せるドワーフを耐え抜け。", "ch3_smelter", gSmelter, oSmelter, new Vector2(0.88f, 0.62f), 6.2f, 2.5f, 1.4f, st =>
             {
-                Wave(st, "炉の口", 2.4f, 0.45f, (P("smith"), 2), (P("furnace"), 2), (P("mole"), 2));
+                Wave(st, "炉の口", 2.4f, 0.45f, (P("smith"), 2), (P("furnace"), 2), (P("ale"), 1), (P("crossbow"), 1));   // ★ 2026-12-21 溶けた鉄の工房に土竜は合わない → 酒樽運び・石弓兵
                 // ★ 勝利条件：40秒間 生き残れ（敵は出続ける）
                 WaveData w = Wave(st, "押し寄せる衆", 2.0f, 0.3f, (P("smith"), 1), (P("blaster"), 1), (P("miner"), 2), (P("bouncer"), 1), (P("ale"), 1));
                 Survive(w, 40f);
@@ -599,11 +599,11 @@ public static class Chapter3SetupMenu
             {
                 Wave(st, "金の柱", 2.4f, 0.45f, (P("royal"), 2), (P("crossbow"), 2), (P("mole"), 1));
                 Wave(st, "近衛", 2.3f, 0.5f, (P("royal"), 2), (P("veteran"), 1), (P("rune"), 1), (P("hexer"), 1));
-                Wave(st, "玉座への道", 2.2f, 0.5f, (P("royal"), 2), (P("bouncer"), 1), (P("blastChief"), 1), (P("furnace"), 1), (P("guide"), 1));
+                Wave(st, "玉座への道", 2.2f, 0.5f, (P("royal"), 2), (P("bouncer"), 1), (P("blastChief"), 1), (P("veteran"), 1), (P("guide"), 1));   // ★ 2026-12-21 坑道に炉の番人は合わない → 古参の盾持ち
             }),
             Stage(12, "山の王座", "地底の巨大な広間。ドワーフの王が玉座から立ち上がる。", "ch3_mountain_throne", gSmelter, oSmelter, new Vector2(0.57f, 0.90f), 6.5f, 2.5f, 1.5f, st =>
             {
-                Wave(st, "大広間", 2.4f, 0.45f, (P("royal"), 1), (P("miner"), 2), (P("crossbow"), 2), (P("lizard"), 1));
+                Wave(st, "大広間", 2.4f, 0.45f, (P("royal"), 1), (P("miner"), 2), (P("crossbow"), 2), (P("veteran"), 1));   // ★ 2026-12-21 王の広間に岩とかげ → 古参の盾持ち
                 Wave(st, "王の衆", 2.2f, 0.5f, (P("bouncer"), 2), (P("smith"), 2), (P("veteran"), 1));
                 // 王は近衛と鉱夫を連れて出る（総掛かりの号令の相手がいるように）。弱いドワーフの増援も出続ける
                 WaveData boss = Wave(st, "ドワーフの王", 2.5f, 0.4f, (P("king"), 1), (P("royal"), 1), (P("miner"), 2), (P("crossbow"), 1));
@@ -720,7 +720,8 @@ public static class Chapter3SetupMenu
 
     static WaveData Wave(StageData stage, string name, float interval, float scroll, params (GameObject, int)[] entries)
     {
-        WaveData w = Chapter0SetupMenu.NewWave(name, interval, scroll, false, entries);
+        // ★ 2026-12-21 種類をまんべんなく混ぜる（1・2 章と同じ。同じ敵がかたまって続けて出ないように。先頭の敵＝ボスは先頭のまま）
+        WaveData w = Chapter0SetupMenu.NewWave(name, interval, scroll, false, Chapter1StagesMenu.Mix(entries));
         EnemyTypeWaves.Apply(w);   // ★ 2026-12-21 盾の列＋後衛・隊列（鉱夫）。docs/CHAPTER3_FINISH.md §2
         stage.waves.Add(w);
         return w;
