@@ -6,6 +6,8 @@ public class BackgroundVeil : MonoBehaviour
 {
     SpriteRenderer sr;
     Camera cam;
+    Color baseColor;
+    float boss;
 
     public void Init(Color color)
     {
@@ -13,12 +15,19 @@ public class BackgroundVeil : MonoBehaviour
         Texture2D tex = Texture2D.whiteTexture;
         sr.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
         sr.color = color;
+        baseColor = color;
         RenderLayers.Set(sr, BackgroundCalm.VeilLayer);
         sr.sortingOrder = BackgroundCalm.VeilOrder;
         Follow();
     }
 
-    void LateUpdate() => Follow();
+    void LateUpdate()
+    {
+        Follow();
+        // ボス戦の間は少し濃く（1.5 秒かけて）
+        boss = Mathf.MoveTowards(boss, BossHealthHUD.Visible ? 1f : 0f, Time.deltaTime / 1.5f);
+        if (sr != null) { Color c = baseColor; c.a = Mathf.Clamp01(c.a + BackgroundCalm.BossVeilAdd * boss); sr.color = c; }
+    }
 
     // カメラの位置と大きさに合わせる（自動ズームで引いても隙間が出ないよう少し大きめ）
     void Follow()

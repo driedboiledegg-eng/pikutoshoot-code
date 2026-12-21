@@ -340,8 +340,10 @@ public class BossHealthHUD : MonoBehaviour
         }
         else if (b.Opening)
         {
-            brkFill.color = Color.Lerp(gold, Color.white, 0.35f * pulse);
-            glowA = 0.25f + 0.25f * pulse;
+            // ★ 2026-12-20 ため中（今当てると溜まる）は金に強くまたたく（案 E。前は 0.25〜0.5 で気づきにくかった）
+            float fast = 0.5f + 0.5f * Mathf.Sin(t * 20f);
+            brkFill.color = Color.Lerp(gold, Color.white, 0.55f * fast);
+            glowA = 0.5f + 0.4f * fast;
         }
         else
         {

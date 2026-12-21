@@ -235,6 +235,11 @@ public partial class BossMovement : MonoBehaviour
         return true;
     }
 
+    // ★ 2026-12-20 ボスの技の共通の予告（縁の光）。形は BossWarnMark
+    static readonly Color TellWhite = new Color(0.92f, 0.96f, 1f, 1f);
+    void TellStart(float seconds, Color? c = null) { if (visual != null) visual.SetCastOutline(c ?? BossWarnMark.Red, seconds + 0.15f); }
+    void TellEnd() { if (visual != null) visual.ClearCastOutline(); }
+
     IEnumerator Lunge()
     {
         busy = true;
@@ -251,15 +256,21 @@ public partial class BossMovement : MonoBehaviour
         Color glow = iai ? new Color(0.85f, 0.95f, 1f, 0.7f) : new Color(1f, 0.3f, 0.2f, 0.55f);
         SkillFx.Burst(transform.position + Vector3.up * 0.3f, iai ? 1.6f : 1.1f, 0.4f, glow, windup, SkillFx.Glow);
         if (visual != null) visual.Flash(windup * 0.5f);
+        // ★ 2026-12-20 共通の予告：縁が赤く光り、相手への線が満ちる（居合は白い線・長め。docs/BOSS_READABILITY_PLAN.md 案 E）
+        Transform warnTo = EnemyTargets.For(transform.position, null); if (warnTo == null) warnTo = PlayerTransform;
+        Color tellCol = iai ? TellWhite : BossWarnMark.Red;
+        TellStart(windup, tellCol);
+        BossWarnMark warnLine = BossWarnMark.Line(transform, warnTo, iai ? 0.7f : 0.9f, windup, reach + 0.3f, 12f, tellCol);
         float t = 0f;
         InWindup = true;
         while (t < windup)
         {
-            if (Dead) { InWindup = false; busy = false; yield break; }
+            if (Dead) { if (warnLine != null) warnLine.Close(); TellEnd(); InWindup = false; busy = false; yield break; }
             // ★ 2026-12-18 構えの最中に崩された（すくんだ）：踏み込まずに下がる
             if (enemy.Status != null && enemy.Status.Stunned)
             {
                 InWindup = false; chained = false;
+                if (warnLine != null) warnLine.Close(); TellEnd();
                 SkillBreakFx.Shatter(transform.position + Vector3.up * 0.3f, glow);
                 lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
                 state = State.Retreat; busy = false; yield break;
@@ -268,6 +279,7 @@ public partial class BossMovement : MonoBehaviour
             yield return null;
         }
         InWindup = false;
+        if (warnLine != null) warnLine.Close(); TellEnd();   // 放つ所で予告は消える
         if (iai) SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.3f, 2.0f, new Color(0.9f, 0.97f, 1f, 0.6f), 0.25f, SkillFx.Ring);
 
         // 近づく：相手（分身・呼び出した動物がいればそちら）を追いかけて、届く所まで速く寄る

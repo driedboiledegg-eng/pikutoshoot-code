@@ -24,9 +24,16 @@ public static class BackgroundCalm
         get
         {
             StageData s = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
-            return s != null && s.backgroundCalm >= 0f ? s.backgroundCalm : 1f;
+            if (s == null) return 1f;
+            if (s.backgroundCalm >= 0f) return s.backgroundCalm;
+            return s.name.StartsWith("C2_") ? Chapter2Default : 1f;
         }
     }
+
+    // ★ 2026-12-20 2 章の森は細かく明暗の差が大きく、敵の影・弾・武器が沈んだ（開発者「2 章は背景と攻撃、武器が同化」）→ 既定を強めに
+    public const float Chapter2Default = 1.4f;
+    // ★ 2026-12-20 ボス・中ボスの板が出ている間は、幕をもう一段濃くする（ゆっくり。docs/BOSS_READABILITY_PLAN.md 案 C）
+    public const float BossVeilAdd = 0.15f;
 
     // 1 を「元のまま」として、強さで近づける（強さ 1 で value、2 で value をさらに同じだけ）
     static float Toward(float value, float k) => Mathf.Max(0f, 1f + (value - 1f) * k);

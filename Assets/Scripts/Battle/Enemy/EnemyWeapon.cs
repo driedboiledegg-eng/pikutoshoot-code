@@ -274,6 +274,7 @@ public class EnemyWeapon : MonoBehaviour
             transform.position,
             Quaternion.identity);
         ApplyBulletLook(proj);
+        ApplyBulletRim(proj);
 
         WeaponProjectile wp =
             proj.GetComponent<WeaponProjectile>();
@@ -330,6 +331,9 @@ public class EnemyWeapon : MonoBehaviour
         WeaponProjectile.FitColliderToSprite(proj, weaponData.projectileSprite);
     }
 
+    // ★ 2026-12-20 敵の弾は赤橙の縁と暗い外の縁（EnemyBulletRim。docs/BOSS_READABILITY_PLAN.md 案 D）
+    void ApplyBulletRim(GameObject proj) => EnemyBulletRim.Attach(proj);
+
     // 撃つ先（動物が消えていればプレイヤー）
     Transform aimTarget;
     Vector3 AimPos => aimTarget != null ? aimTarget.position : player != null ? player.position : transform.position;
@@ -365,6 +369,7 @@ public class EnemyWeapon : MonoBehaviour
             from,
             Quaternion.identity);
         ApplyBulletLook(proj);
+        ApplyBulletRim(proj);
 
         WeaponProjectile wp =
             proj.GetComponent<WeaponProjectile>();

@@ -219,6 +219,9 @@ public class OrbitRingRenderer : MonoBehaviour
         weapon = w;
         player = p;
         baseColor = Color.Lerp(Color.Lerp(color, Color.white, lighten), Color.black, darken);
+        // ★ 2026-12-20 色は武器の色ではなく白っぽい色にそろえる（開発者「2 章は背景と攻撃、武器が同化」。緑の武器が森・エルフの緑に沈んだ）。
+        //   武器の色は少しだけ残す（docs/BOSS_READABILITY_PLAN.md 案 B）
+        baseColor = Color.Lerp(baseColor, NeutralColor, NeutralMix); baseColor.a = 1f;
 
         band = CreateLine("RuneBand", RuneGlyphs.RingBand, sortingOrder);
         inner = CreateLine("InnerRing", GetDashTexture(), sortingOrder);
@@ -370,6 +373,11 @@ public class OrbitRingRenderer : MonoBehaviour
             Destroy(glyphParticles.GetComponent<ParticleSystemRenderer>().material);
     }
 
+    // ★ 2026-12-20 ふだんはおとなしく（細く薄い輪と目印だけ）、長押し・溜め・軌道が変わる間だけ今の派手さ（案 B）
+    static readonly Color NeutralColor = new Color(0.9f, 0.94f, 1f, 1f);
+    const float NeutralMix = 0.75f;
+    const float CalmBandAlpha = 0.35f, CalmBandWidth = 0.6f, CalmMarkerAlpha = 0.5f;
+
     void LateUpdate()
     {
         // 武器が外された・破棄されたらリングも消す
@@ -405,8 +413,10 @@ public class OrbitRingRenderer : MonoBehaviour
         lastReleasePower = weapon.ReleasePower;
         chargeFlash = Mathf.MoveTowards(chargeFlash, 0f, Time.deltaTime * 3f);
 
+        // おとなしさ（1＝ふだん）。長押し・溜め・軌道が変わる・光った瞬間は 0 へ
+        float calm = Mathf.Clamp01(1f - Mathf.Max(holdBlend, charge, Mathf.Min(1f, change * 2f), chargeFlash));
         float pulseSpeed = pulseFrequency * (full ? 4f : 1f);
-        float pulse = 1f + Mathf.Sin(Time.time * pulseSpeed * Mathf.PI * 2f) * pulseAmount;
+        float pulse = 1f + Mathf.Sin(Time.time * pulseSpeed * Mathf.PI * 2f) * pulseAmount * (1f - 0.8f * calm);
         float brightness = pulse * Mathf.Lerp(1f, 1.5f, holdBlend) * (1f + chargeGlow * charge)
                          + change * changeFlash + chargeFlash * 1.2f;
 
@@ -419,9 +429,9 @@ public class OrbitRingRenderer : MonoBehaviour
         float circumference = BandCircumference();
         float tilesAround = Mathf.Max(1f, Mathf.Round(circumference / Mathf.Max(tileLength, 0.01f)));
         bandOffset = Mathf.Repeat(bandOffset + bandScrollSpeed * spin * Time.deltaTime, 1f);
-        float breath = 1f + Mathf.Sin(Time.time * breathFrequency * Mathf.PI * 2f) * breathAmount;
-        ApplyLine(band, bandWidth * breath, bandAlpha * brightness, tilesAround / Mathf.Max(circumference, 0.01f), bandOffset);
-        ApplyHighlight(bandAlpha * brightness * opacity, spin);
+        float breath = 1f + Mathf.Sin(Time.time * breathFrequency * Mathf.PI * 2f) * breathAmount * (1f - calm);
+        ApplyLine(band, bandWidth * breath * Mathf.Lerp(1f, CalmBandWidth, calm), bandAlpha * brightness * Mathf.Lerp(1f, CalmBandAlpha, calm), tilesAround / Mathf.Max(circumference, 0.01f), bandOffset);
+        ApplyHighlight(bandAlpha * brightness * opacity * (1f - calm), spin);
 
         // 内側：細い破線（外側と逆向き）
         innerOffset = Mathf.Repeat(innerOffset + innerScrollSpeed * spin * Time.deltaTime, 1f);
@@ -432,9 +442,10 @@ public class OrbitRingRenderer : MonoBehaviour
         guideBlend = Mathf.MoveTowards(guideBlend, remaining > 0.05f ? 1f : 0f, 6f * Time.deltaTime);
         ApplyLine(guide, innerWidth, guideAlpha * guideBlend * pulse, 3f, -innerOffset);
 
-        UpdateRipple();
-        UpdateMarkers(spin, brightness, change);
-        EmitGlyphs(boost + change * changeGlyphBurst / Mathf.Max(glyphsPerUnitPerSecond * 10f, 0.01f));
+        ripple.enabled = calm < 0.99f;
+        if (ripple.enabled) UpdateRipple();
+        UpdateMarkers(spin, brightness * Mathf.Lerp(1f, CalmMarkerAlpha, calm), change);
+        EmitGlyphs((boost + change * changeGlyphBurst / Mathf.Max(glyphsPerUnitPerSecond * 10f, 0.01f)) * (1f - calm));   // ふだんは文字が湧かない
     }
 
     void UpdateShape()

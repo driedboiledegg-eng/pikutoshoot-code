@@ -104,6 +104,7 @@ public class CameraAutoZoom : MonoBehaviour
         // ★ 引いた時に地面の外側が見えないよう、
         //   背景を左右へ継ぎ足せる仕組みを用意しておく
         BackgroundWidthFitter.Ensure();
+        BossOffscreenMarker.Ensure(cam);   // ★ 2026-12-20 ボスが画面の外の時の縁の印
     }
 
     void LateUpdate()
@@ -160,6 +161,8 @@ public class CameraAutoZoom : MonoBehaviour
         return playerY + size * (1f + Lower);
     }
 
+    const float BossMargin = 1.5f;   // ボスの体の分（ひと回り大きい）
+
     // 武器が狙っている敵（弾は除く）が、余白つきで全部写る大きさ
     float TargetsSize()
     {
@@ -174,6 +177,17 @@ public class CameraAutoZoom : MonoBehaviour
             if (t.GetComponent<WeaponProjectile>() != null) continue;
             Vector3 d = t.transform.position - new Vector3(homeX, playerY, 0f);
             float m = targetMargin;
+            if (d.y >= 0f) size = Mathf.Max(size, (d.y + m) / up);
+            else size = Mathf.Max(size, (-d.y + m) / down);
+            size = Mathf.Max(size, (Mathf.Abs(d.x) + m) / aspect);
+        }
+        // ★ 2026-12-20 ボス・中ボス（登場の演出がある敵）も写るまで引く（開発者「ボスの攻撃がわかりにくい」。王子の分身が画面の端で切れていた。
+        //   docs/BOSS_READABILITY_PLAN.md 案 A）。上限（maxOrthographicSize）を越える所は BossOffscreenMarker が縁に印を出す
+        foreach (EnemyController e in EnemyController.Active)
+        {
+            if (e == null || !e.hasEntrance || e.IsDeadNow) continue;
+            Vector3 d = e.transform.position - new Vector3(homeX, playerY, 0f);
+            float m = BossMargin;
             if (d.y >= 0f) size = Mathf.Max(size, (d.y + m) / up);
             else size = Mathf.Max(size, (-d.y + m) / down);
             size = Mathf.Max(size, (Mathf.Abs(d.x) + m) / aspect);

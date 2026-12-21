@@ -282,7 +282,7 @@ public partial class BossMovement
             Pose(-0.05f * k, 1f + 0.06f * k, 1f - 0.1f * k, 0f);
             yield return null;
         }
-        if (!StunnedNow) FireNow();   // 空中で矢をつがえて引き始め、着地した所で放つ
+        // ★ 2026-12-20 重い矢は跳ぶ前に放たず、着地してから構えを見せて撃つ（前は跳び始めに予告なしで放っていた。案 E）
         SkillFx.Burst(from, 0.4f, 1.6f, water, 0.3f, SkillFx.Ring);
         SkillParticles.Burst(from, water, 8, 2.2f, 0.4f, 0.06f, 1.5f);
         SpriteRenderer body = visual != null ? visual.MainBody : null;
@@ -309,10 +309,13 @@ public partial class BossMovement
         if (visual != null) visual.Flash(0.1f);
         Vector3 slide = ClampToView(land + new Vector3(travel * 0.35f, 0f, 0f));
         t = 0f;
-        const float Aim = 0.45f;   // 片膝のまま狙って放つまで（矢は FireNow の構えで放たれる）
+        const float Aim = 0.6f;   // 片膝のまま狙って放つまで。★ 2026-12-20 0.45 → 0.6、構えの間は予告の線と赤い縁（崩しの開き）
+        BossWarnMark aimLine = StunnedNow ? null : BossWarnMark.Line(transform, PlayerTransform, 0.5f, Aim, 0.6f, 12f);
+        if (aimLine != null) { TellStart(Aim); InWindup = true; Sound.Play(Sound.EnemyWindup, 0.5f, null, 0.1f); }
         while (t < Aim)
         {
-            if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
+            if (Dead) { if (aimLine != null) aimLine.Close(); TellEnd(); EndPose(); InWindup = false; busy = false; yield break; }
+            if (StunnedNow && aimLine != null) { aimLine.Close(); aimLine = null; TellEnd(); }   // 構えの間にすくませると撃たない
             t += Time.deltaTime;
             float s2 = Mathf.Clamp01(t / 0.2f);
             transform.position = Vector3.Lerp(land, slide, 1f - (1f - s2) * (1f - s2));
@@ -321,19 +324,25 @@ public partial class BossMovement
             if (s2 < 1f && Time.frameCount % 3 == 0) SkillParticles.Burst(transform.position, water, 2, 1.2f, 0.3f, 0.05f, 1f);
             yield return null;
         }
+        if (aimLine != null) { aimLine.Close(); TellEnd(); if (!StunnedNow && !Dead) { FireNow(); CameraShake.Shake(0.04f, 0.08f); } }
+        InWindup = false;
         // ★ 2026-12-19 HP 1/3 から：二の矢。片膝のまま短く構え直して、重い矢をもう 1 本（構えの間も崩しの開き）
         if (stage3 && !StunnedNow)
         {
             InWindup = true;
             SkillFx.Burst(transform.position + Vector3.up * 0.35f, 1.2f, 0.25f, new Color(0.6f, 0.95f, 1f, 0.7f), 0.3f, SkillFx.Glow);
             Sound.Play(Sound.EnemyWindup, 0.5f, null, 0.1f);
-            for (t = 0f; t < 0.32f; t += Time.deltaTime)
+            const float Aim2 = 0.4f;   // ★ 2026-12-20 0.32 → 0.4・予告の線
+            BossWarnMark aim2 = BossWarnMark.Line(transform, PlayerTransform, 0.5f, Aim2, 0.6f, 12f);
+            TellStart(Aim2);
+            for (t = 0f; t < Aim2; t += Time.deltaTime)
             {
-                if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
+                if (Dead) { if (aim2 != null) aim2.Close(); TellEnd(); EndPose(); InWindup = false; busy = false; yield break; }
                 if (StunnedNow) break;
                 Pose(-0.07f, 1.05f, 0.86f + Mathf.Sin(t * 40f) * 0.01f, 0f);
                 yield return null;
             }
+            if (aim2 != null) aim2.Close(); TellEnd();
             if (!StunnedNow && !Dead) { FireNow(); CameraShake.Shake(0.04f, 0.08f); }
         }
         // 隙：片膝のまま弓を下ろし、肩で息をする（★ 2026-12-19 ここが崩しの開き）
@@ -380,17 +389,20 @@ public partial class BossMovement
         Vector3 ps = pillar != null ? pillar.transform.localScale : Vector3.one;
         if (pillar != null) pillar.transform.localScale = new Vector3(ps.x * 0.55f, ps.y * 3.4f, 1f);
         float warn = blinkChained ? blinkWarn * 0.6f : blinkWarn;
-        SkillFx.Burst(dest, 0.3f, 1.2f, gold, warn, SkillFx.Ring);
+        // ★ 2026-12-20 現れる所の予告を赤い輪に（前は小さな金の輪。案 E）。柱の光は金のまま
+        warn = Mathf.Max(warn, blinkChained ? 0.55f : 0.9f);
+        SkillRangeMark appearRing = SkillRangeMark.SpawnWarn(dest, 0.9f, BossWarnMark.Red, warn, null);
         Sound.Play(Sound.EnemyWindup, 0.6f, null, 0.1f);
         float t = 0f;
         while (t < warn)
         {
-            if (Dead) { if (pillar != null) Destroy(pillar.gameObject); InWindup = false; busy = false; yield break; }
+            if (Dead) { if (pillar != null) Destroy(pillar.gameObject); if (appearRing != null) appearRing.Close(); InWindup = false; busy = false; yield break; }
             t += Time.deltaTime;
             if (pillar != null) pillar.color = SkillFx.A(gold, 0.35f + 0.3f * Mathf.Abs(Mathf.Sin(t * 14f)));
             yield return null;
         }
 
+        if (appearRing != null) appearRing.Close();
         // 光になって消える（この間は当たらない）
         SkillFx.Burst(from + Vector3.up * 0.3f, 1.2f, 0.2f, gold, 0.25f, SkillFx.Glow);
         // ★ 2026-12-15 体が金色の光の粒になってほどけ、上へ昇って消える → 柱の所に粒が集まって姿になる（開発者「a」）
@@ -415,7 +427,21 @@ public partial class BossMovement
         if (pillar != null) Destroy(pillar.gameObject);
         SkillFx.Burst(dest + Vector3.up * 0.3f, 0.3f, 1.8f, gold, 0.3f, SkillFx.Ring);
         if (visual != null) visual.Flash(0.15f);
-        if (!Dead && !StunnedNow) FireNow();   // 現れてすぐ撃つ
+        // ★ 2026-12-20 現れてすぐは撃たず、0.35 秒構えて予告の線を見せてから撃つ（構えの間も崩しの開き。案 E）
+        const float BlinkAim = 0.35f;
+        if (!Dead && !StunnedNow)
+        {
+            InWindup = true;
+            BossWarnMark aimLine = BossWarnMark.Line(transform, PlayerTransform, 0.5f, BlinkAim, 0.6f, 12f);
+            TellStart(BlinkAim);
+            for (t = 0f; t < BlinkAim; t += Time.deltaTime)
+            {
+                if (Dead || StunnedNow) break;
+                yield return null;
+            }
+            if (aimLine != null) aimLine.Close(); TellEnd();
+            if (!Dead && !StunnedNow) FireNow();
+        }
 
         // ★ 2026-12-19 現れた直後 0.6 秒は撃った後の構え（崩しの開き）
         InWindup = true;
@@ -468,12 +494,19 @@ public partial class BossMovement
             parts.pinWeapon = false;
             parts.moveActive = false; parts.moveOffset = Vector3.zero; parts.moveScale = Vector3.one; parts.moveTilt = 0f;
         }
+        // ★ 2026-12-20 共通の予告：縁が赤く光り、踏み込む道（線）と薙ぐ所（相手の周りの赤い輪）が満ちる（案 E）
+        Transform warnTo = EnemyTargets.For(transform.position, null); if (warnTo == null) warnTo = PlayerTransform;
+        float warnReach = melee != null ? Mathf.Max(0.8f, melee.attackRange * 0.85f) : 1.3f;
+        TellStart(slamWindup);
+        BossWarnMark pathLine = BossWarnMark.Line(transform, warnTo, 1.1f, slamWindup, 0f, 12f);
+        SkillRangeMark sweepRing = warnTo != null ? SkillRangeMark.SpawnWarn(warnTo.position, warnReach + 0.3f, BossWarnMark.Red, slamWindup, warnTo) : null;
+        void CloseWarn() { if (pathLine != null) pathLine.Close(); if (sweepRing != null) sweepRing.Close(); TellEnd(); }
         float t = 0f;
         InWindup = true;   // ★ 2026-12-19 ための間は崩しの開き
         while (t < slamWindup)
         {
-            if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
-            if (StunnedNow) { EndPose(); if (rootCircle != null) rootCircle.Close(); slamTimer = next * 0.5f; InWindup = false; busy = false; yield break; }   // ための間にすくんだら取りやめ
+            if (Dead) { CloseWarn(); EndPose(); InWindup = false; busy = false; yield break; }
+            if (StunnedNow) { CloseWarn(); EndPose(); if (rootCircle != null) rootCircle.Close(); slamTimer = next * 0.5f; InWindup = false; busy = false; yield break; }   // ための間にすくんだら取りやめ
             if (posed)
             {
                 Bounds b = parts.BodyBounds;
@@ -515,8 +548,10 @@ public partial class BossMovement
             t += Time.deltaTime;
             yield return null;
         }
+        if (pathLine != null) pathLine.Close(); TellEnd();   // 踏み込んだら道の線は消える。薙ぐ所の輪は薙いだ所で消える
         bool swung = false;
         bool twice = stage3;   // ★ 2026-12-19 HP 1/3 から：返し薙ぎ（ふらつかずに、もう一度薙ぐ）
+        if (sweepRing != null) sweepRing.Close();
         if (!StunnedNow && victim != null && melee != null && dist <= reach + 0.4f)
         {
             swung = true;
