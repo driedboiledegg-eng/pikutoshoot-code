@@ -410,7 +410,8 @@ public static class Chapter2SetupMenu
         if (file == "E2_ForestKnightSword" && e.levelData != null)   // ★ 2026-12-16 自分の長剣だけ強くした。エルフの騎士は前の強さ（20・0.40）
             foreach (WeaponLevelData l in e.levelData) { l.attackPower = Mathf.Round(l.attackPower * 20f / 26f); l.attackReferenceRate = Mathf.Round(l.attackReferenceRate * 0.4f / 0.6f * 100f) / 100f; }
         if (file == "E2_DawnlightRoyalBow" && e.levelData != null)   // ★ 2026-12-16 王子：参照率 ×1.8 は自分の弓だけ。敵は前の 0.5 の 8 割・攻撃 8 割（開発者「攻撃頻度の割に火力が高い」）
-            foreach (WeaponLevelData l in e.levelData) { l.attackReferenceRate *= 0.4f / 0.9f; l.attackPower = Mathf.Round(l.attackPower * 0.8f); }
+            // ★ 2026-12-21 自分の弓を 0.9 → 0.7 に下げた（測ると真ん中の武器の約 1.7 倍）。敵は 0.4 のまま
+            foreach (WeaponLevelData l in e.levelData) { l.attackReferenceRate *= 0.4f / 0.7f; l.attackPower = Mathf.Round(l.attackPower * 0.8f); }
         e.weaponName = player.weaponName + "（敵）";
         e.stealResult = player;
         e.stealChance = StealChance;
