@@ -27,6 +27,9 @@ Shader "Custom/SpriteColorAdjust"
         _Contrast ("明暗の差（1=元のまま。小さいほど _Pivot に寄る。背景用）", Range(0, 1.5)) = 1
         _Pivot ("明暗の差を縮める時の真ん中の明るさ", Range(0, 1)) = 0.45
         _Soften ("細かさを減らす（隣のドットとならす。背景用）", Range(0, 1)) = 0
+        _AreaMask ("1＝明暗の差・ならす・薄くするを、遊ぶ所（_CalmCenter の円）だけに効かせる", Range(0, 1)) = 0
+        _KeepDarks ("1＝暗い所は持ち上げず、明るい所だけ下げる（暗い面の雰囲気を残す）", Range(0, 1)) = 0
+        _DecorFade ("遊ぶ所の中で細かい飾りを薄くする量", Range(0, 1)) = 0
 
         [Header(Monster Filter)]
         _Silhouette ("魔物化の強さ（0=元の色, 1=魔物化）", Range(0, 1)) = 0
@@ -91,6 +94,7 @@ Shader "Custom/SpriteColorAdjust"
                 float4 vertex : SV_POSITION;
                 fixed4 color : COLOR;
                 float2 texcoord : TEXCOORD0;
+                float2 wpos : TEXCOORD1;
             };
 
             sampler2D _MainTex;
@@ -101,6 +105,11 @@ Shader "Custom/SpriteColorAdjust"
             half _Contrast;
             half _Pivot;
             half _Soften;
+            half _AreaMask;
+            half _DecorFade;
+            half _KeepDarks;
+            float4 _CalmCenter;   // xy＝遊ぶ所の中心（自機）。BackgroundCalm が毎フレーム入れる
+            float4 _CalmRadius;   // x＝内側（ここまで全部効く）、y＝外側（ここで元の絵）
 
             half _Silhouette;
             fixed4 _ShadowColor;
@@ -135,6 +144,7 @@ Shader "Custom/SpriteColorAdjust"
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.texcoord = v.texcoord;
                 o.color = v.color * _Color;
+                o.wpos = mul(unity_ObjectToWorld, v.vertex).xy;
                 return o;
             }
 
@@ -166,6 +176,11 @@ Shader "Custom/SpriteColorAdjust"
 
                 fixed4 c = tex2D(_MainTex, i.texcoord);
 
+                // ★ 2026-12-21 遊ぶ所だけ（docs/BACKGROUND_READABILITY_PLAN.md 案 b）：中は 1、外へ行くほど 0
+                half area = 1;
+                if (_AreaMask > 0.5)
+                    area = 1 - smoothstep(_CalmRadius.x, max(_CalmRadius.y, _CalmRadius.x + 0.01), distance(i.wpos, _CalmCenter.xy));
+
                 // ★ 2026-12-21 細かさを減らす（docs/BACKGROUND_READABILITY_PLAN.md 案 A）：上下左右のドットと色をならす（形・透明はそのまま）
                 if (_Soften > 0.001)
                 {
@@ -176,9 +191,10 @@ Shader "Custom/SpriteColorAdjust"
                     fixed4 n4 = tex2D(_MainTex, i.texcoord - float2(0, t.y));
                     half3 sum = c.rgb * c.a * 2 + n1.rgb * n1.a + n2.rgb * n2.a + n3.rgb * n3.a + n4.rgb * n4.a;
                     half w = c.a * 2 + n1.a + n2.a + n3.a + n4.a;
-                    if (w > 0.001) c.rgb = lerp(c.rgb, sum / w, _Soften);
+                    if (w > 0.001) c.rgb = lerp(c.rgb, sum / w, _Soften * area);
                 }
                 c *= i.color;
+                c.a *= 1 - _DecorFade * area;
 
                 // 彩度・明るさ
                 half gray = dot(c.rgb, half3(0.299, 0.587, 0.114));
@@ -187,7 +203,9 @@ Shader "Custom/SpriteColorAdjust"
                 if (abs(_Contrast - 1) > 0.001)
                 {
                     half g0 = dot(c.rgb, half3(0.299, 0.587, 0.114));
-                    c.rgb = saturate(c.rgb + (_Pivot + (g0 - _Pivot) * _Contrast - g0));   // 色味はそのまま、明るさだけ寄せる
+                    half k = lerp(1, _Contrast, area);
+                    if (_KeepDarks > 0.5 && g0 < _Pivot) k = 1;
+                    c.rgb = saturate(c.rgb + (_Pivot + (g0 - _Pivot) * k - g0));   // 色味はそのまま、明るさだけ寄せる
                 }
 
                 if (_Silhouette > 0.001)

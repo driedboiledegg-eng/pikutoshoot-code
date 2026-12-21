@@ -108,6 +108,7 @@ public class EnemyVisualController : MonoBehaviour
 
         CollectBodies();
         AddPartBodies();
+        if (BackgroundCalm.ActorShadows) ActorShadow.Attach(gameObject, bodies);   // ★ 2026-12-21 足元の影（試し撮り）
         CollectWeaponElements();
         Material material = GetSharedMaterial(settings);
         if (material != null)

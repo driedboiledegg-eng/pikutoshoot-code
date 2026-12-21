@@ -24,6 +24,7 @@ public class BackgroundVeil : MonoBehaviour
     void LateUpdate()
     {
         Follow();
+        BackgroundCalm.UpdateArea();   // ★ 2026-12-21 遊ぶ所の円（試し撮り）
         // ボス戦の間は少し濃く（1.5 秒かけて）
         boss = Mathf.MoveTowards(boss, BossHealthHUD.Visible ? 1f : 0f, Time.deltaTime / 1.5f);
         if (sr != null) { Color c = baseColor; c.a = Mathf.Clamp01(c.a + BackgroundCalm.BossVeilAdd * boss); sr.color = c; }

@@ -38,12 +38,38 @@ public static class BackgroundCalm
     // ★ 2026-12-21 背景と遊びに要る物を分ける（docs/BACKGROUND_READABILITY_PLAN.md 案 A）。試し撮りで 3 通りを比べる。0＝今のまま
     //   1：背景の明暗の差を縮める　2：1＋細かさを減らす＋武器に暗い外の縁　3：2 を強め＋敵の体を明るく・縁を強く
     public static int Preview = 0;
-    public static float Contrast => Preview == 1 ? 0.6f : Preview == 2 ? 0.6f : Preview == 3 ? 0.45f : 1f;
-    public static float Pivot => 0.28f;
+    //   4（開発者「世界観がかなり壊れる」→ b）：背景の色は全体には変えない。遊ぶ所（自機の周りの円）だけ差を縮めてならし、細かい飾りを薄くする。
+    //     前に出す側に足す：敵・自機の足元の影、武器の暗い外の縁
+    //   5：4 で、暗い所は持ち上げず明るい所だけ下げる（暗い面が灰色に浮かないように）
+    public static float Contrast => Preview == 1 ? 0.6f : Preview == 2 ? 0.6f : Preview == 3 ? 0.45f : Preview == 4 ? 0.6f : Preview == 5 ? 0.5f : 1f;
+    public static float Pivot => Preview == 4 ? 0.3f : Preview == 5 ? 0.3f : 0.28f;
+    public static bool KeepDarks => Preview == 5;
     public static float Soften => Preview >= 2 ? 0.7f : 0f;
-    public static float ExtraSaturation => Preview >= 1 ? 0.8f : 1f;
+    public static float ExtraSaturation => Preview >= 1 && Preview <= 3 ? 0.8f : 1f;
     public static bool WeaponDarkEdge => Preview >= 2;
-    public static bool EnemyLift => Preview >= 3;
+    public static bool EnemyLift => Preview == 3;
+    public static bool AreaOnly => Preview == 4 || Preview == 5;
+    public static bool ActorShadows => Preview == 4 || Preview == 5;
+    public const float AreaInner = 2.6f, AreaOuter = 5.2f;   // 自機からの距離（ユニット）
+    public const float DecorFadeTiles = 0.75f, DecorFadeObjects = 0.6f;
+
+    // 遊ぶ所の円の中心と大きさを、シェーダーへ（毎フレーム。BackgroundVeil が呼ぶ）
+    public static void UpdateArea()
+    {
+        if (!AreaOnly) return;
+        PlayerController pc = PlayerController.Current;
+        Vector3 p = pc != null ? pc.transform.position : Vector3.zero;
+        if (pc != null && ActorShadows && pc.GetComponent<ActorShadow>() == null) ActorShadow.Attach(pc.gameObject, new System.Collections.Generic.List<SpriteRenderer> { pc.GetComponent<SpriteRenderer>() });
+        Shader.SetGlobalVector("_CalmCenter", new Vector4(p.x, p.y, 0f, 0f));
+        Shader.SetGlobalVector("_CalmRadius", new Vector4(AreaInner, AreaOuter, 0f, 0f));
+    }
+
+    // 細かい飾り（下草・飾りの層、地上物）用：遊ぶ所の中で薄くする
+    public static void ApplyDecorFade(Material m, float amount)
+    {
+        if (m == null || !AreaOnly) return;
+        m.SetFloat("_DecorFade", amount);
+    }
 
     // 背景の材質に、明暗の差・細かさを入れる
     public static void ApplyReadability(Material m)
@@ -52,6 +78,8 @@ public static class BackgroundCalm
         m.SetFloat("_Contrast", Contrast);
         m.SetFloat("_Pivot", Pivot);
         m.SetFloat("_Soften", Soften);
+        m.SetFloat("_AreaMask", AreaOnly ? 1f : 0f);
+        m.SetFloat("_KeepDarks", KeepDarks ? 1f : 0f);
         if (ExtraSaturation < 1f) m.SetFloat("_Saturation", m.GetFloat("_Saturation") * ExtraSaturation);
     }
 

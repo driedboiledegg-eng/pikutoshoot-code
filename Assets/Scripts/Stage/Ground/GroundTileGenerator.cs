@@ -158,6 +158,7 @@ public class GroundTileGenerator : MonoBehaviour
 
     // ★ 2026-12-01 背景の落ち着き（BackgroundCalm）：地面のタイルの色を落とす材質
     Material calmMaterial;
+    Material decorMaterial;   // ★ 2026-12-21 下草・飾りの層（3 番目から）：遊ぶ所の中で薄くする（試し撮り）
 
     // 層の数だけTilemapを作り直す
     void BuildTilemaps()
@@ -188,6 +189,11 @@ public class GroundTileGenerator : MonoBehaviour
             TilemapRenderer renderer = layerObj.AddComponent<TilemapRenderer>();
             RenderLayers.Set(renderer, sortingLayerName);
             if (calmMaterial != null) renderer.sharedMaterial = calmMaterial;   // ★ 2026-12-01 背景の落ち着き
+            if (calmMaterial != null && i >= 2 && BackgroundCalm.AreaOnly)
+            {
+                if (decorMaterial == null) { decorMaterial = new Material(calmMaterial); BackgroundCalm.ApplyDecorFade(decorMaterial, BackgroundCalm.DecorFadeTiles); }
+                renderer.sharedMaterial = decorMaterial;
+            }
             renderer.sortingOrder = baseSortingOrder + i;
 
             tilemaps.Add(tilemap);
