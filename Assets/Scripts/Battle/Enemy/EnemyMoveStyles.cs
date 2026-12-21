@@ -14,6 +14,7 @@ public enum EnemyMoveStyle
     Leap,       // 飛び込み：間合いの少し外で止まり、ためてから一気に跳ぶ。ため中に近接で叩くと止まる → 長い突き
     Strafe,     // 横歩き撃ち：止まって撃つ間、横へ歩いて狙いをずらす → 速い弾・曲射
     HitAndRun,  // 撃っては下がる：寄って撃ち、下がる → 近くの弾消し・守り
+    Burrow,     // ★ 2026-12-21 潜って現れる（3 章 土竜。EnemyHardTypes.cs）：潜って寄り、予告の後に近くで飛び出す → 近接・守り
 }
 
 public partial class EnemyController

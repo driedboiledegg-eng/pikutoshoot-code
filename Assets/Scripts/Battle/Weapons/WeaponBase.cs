@@ -1785,7 +1785,7 @@ public abstract class WeaponBase : MonoBehaviour
         float reach = this is RangedWeapon ? attackRange * Chapter4Field.RangedRangeScale(holdSource != null) : attackRange;
         Vector3 from = TargetSearchOrigin;
         foreach (EnemyController ec in EnemyController.Active)
-            if (ec != null && ec.CompareTag(enemyTag) && !Chapter7Field.IsHidden(ec) && Vector2.Distance(from, ec.transform.position) < reach)   // ★ 7章 擬態
+            if (ec != null && ec.CompareTag(enemyTag) && !Chapter7Field.IsHidden(ec) && !ec.Untouchable && Vector2.Distance(from, ec.transform.position) < reach)   // ★ 7章 擬態
                 targetCandidates.Add(ec.gameObject);
         if (enemyTag == "Enemy")
         {

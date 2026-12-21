@@ -153,6 +153,7 @@ public class EnemySkillController : MonoBehaviour
         if (enemyController == null) return;
         if (enemyController.IsCharmed) return;   // ★ 味方になっている間はスキルを使わない
         if (Chapter5Field.IsSilenced(enemyController)) return;   // ★ 2026-11-02 5章 沈黙
+        if (enemyController.Burrowed) return;   // ★ 2026-12-21 潜っている間（土竜）は使わない
         if (enemyController.breaker != null && enemyController.breaker.Broken) return;   // ★ 2026-12-18 崩れている間は使わない（クールタイムも進まない）
         foreach (EnemySkillSlot slot in skillSlots)
         {

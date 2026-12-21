@@ -417,6 +417,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         // ★ 2026-12-16 動きの個性（回り込み・飛び込みは、している間ふつうの動きをしない）
         if (UpdateEncircle()) return;
         if (UpdateLeap()) return;
+        if (UpdateBurrow()) return;   // ★ 2026-12-21 潜って現れる（3 章 土竜）
         Cohere();
 
         switch (movementType)
@@ -678,7 +679,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         if (isDead) return;
         if (PlayerController.Downed) return;      // ★ 2026-10-28：ゲームオーバーの演出中は、敵は減らない（倒れてクリアにならない）
         if (tutorialInvincible) return;
-        if (Time.time < untouchableUntil) return;   // ★ 2026-11-15 消えている間（王子の分身）
+        if (Untouchable) return;   // ★ 2026-11-15 消えている間（王子の分身）。2026-12-21 潜っている間（土竜）も
         if (onlyPushDamage && !pushHit) return;   // ★ 押し出しのほかは効かない
 
         // ★ よけ（脱兎）：1回よける。受けるダメージの倍率（祈りの灯・遠吠えLv5など）
@@ -717,6 +718,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         if (Chapter6Field.PlayerExecution && HPRatio < 0.5f) damage *= 2f;   // ★ 2026-11-02 6章 正義の執行
         float finalDamage =
             Mathf.Max(1f, damage - effectiveDefense);
+        finalDamage = ShellHit(finalDamage);   // ★ 2026-12-21 硬い殻（3 章 岩とかげ）：割れるまでは小さく
 
         // ★ チュートリアルで倒れない敵（HPは1より下がらない）。最低ダメージ1の後で決めないと、HP1から倒れてしまう
         //   ・tutorialUnkillable：0章①の最初の名もなき民

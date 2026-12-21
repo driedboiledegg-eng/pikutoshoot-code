@@ -41,6 +41,9 @@ public static class EnemyTuning
             case "木こり": e.defensePower = Mathf.Max(e.defensePower, 3f); break;
             case "エルフの騎士": e.defensePower = Mathf.Max(e.defensePower, 6f); break;
             case "大鹿": e.defensePower = Mathf.Max(e.defensePower, 5f); break;
+            // ★ 2026-12-21 3 章（docs/CHAPTER3_FINISH.md §2）
+            case "酒樽運び": e.defensePower = Mathf.Max(e.defensePower, 5f); break;   // 装甲の大物
+            case "岩とかげ": e.GiveShell(6, 0.2f); break;   // 硬い殻：6 回当たると割れ、防御は 1/5 に
             // 大きく揺れる：遅い弾は外れる。速い弾・近接が効く
             case "野うさぎ":
             case "狐":
@@ -65,7 +68,8 @@ public static class EnemyTuning
         if (Chapter0.IsPlaying) return EnemyMoveStyle.None;
         switch (name)
         {
-            case "見回り兵_槍": case "農民":
+            case "見回り兵_槍": case "農民": case "ドワーフの鉱夫":
+            case "坑道の衛兵": case "古参の盾持ち":
             case "盾兵": case "エルフの盾持ち": case "エルフの障壁番":
                 return EnemyMoveStyle.March;
             case "狼":
@@ -74,10 +78,12 @@ public static class EnemyTuning
                 return EnemyMoveStyle.Pack;
             case "エルフの剣士": case "鹿": case "エルフの槍衛士":
                 return EnemyMoveStyle.Leap;
-            case "狩人": case "漁師": case "エルフの魔弓手":
+            case "狩人": case "漁師": case "エルフの魔弓手": case "ドワーフの石弓兵":
                 return EnemyMoveStyle.Strafe;
-            case "エルフの見習い術士": case "エルフの魔導士":
+            case "エルフの見習い術士": case "エルフの魔導士": case "ドワーフの発破師":
                 return EnemyMoveStyle.HitAndRun;
+            case "土竜":
+                return EnemyMoveStyle.Burrow;
         }
         return EnemyMoveStyle.None;
     }
@@ -103,6 +109,12 @@ public static class EnemyTuning
         ["狼"] = (0.85f, 1f),
         // 装甲の大物：装甲に加えて少し大きく、痛い
         ["熊"] = (1.1f, 1.1f), ["木こり"] = (1.1f, 1.1f), ["エルフの騎士"] = (1.1f, 1.1f), ["大鹿"] = (1.1f, 1.1f),
+        // ★ 2026-12-21 3 章（docs/CHAPTER3_FINISH.md §2）
+        ["坑道の衛兵"] = (1.25f, 0.8f), ["古参の盾持ち"] = (1.25f, 0.8f),
+        ["ルーン刻み"] = (0.85f, 1f), ["鉱山の呪い師"] = (0.85f, 1f), ["炉の番人"] = (0.85f, 1f), ["坑道の案内人"] = (0.85f, 1f), ["発破頭"] = (0.85f, 1f),
+        ["ドワーフの石弓兵"] = (0.75f, 1.1f), ["ドワーフの発破師"] = (0.85f, 1f),
+        ["ドワーフの鍛冶屋"] = (1.1f, 1.1f), ["近衛の重装兵"] = (1.1f, 1.1f), ["酒樽運び"] = (1.1f, 1.1f),
+        ["酒場の用心棒"] = (0.8f, 1.05f), ["土竜"] = (0.85f, 1f), ["岩とかげ"] = (0.9f, 1f),
         // 隊列（見回り兵の槍・農民）は隊列を作る時に決める。群れ（名もなき民・鴉・蛙）は取り分で下げている
     };
 

@@ -33,6 +33,7 @@ public class EnemyNaturalAttack : MonoBehaviour
         if (attacking || enemy == null || enemy.IsDeadNow || player == null) return;
         if (cooldown > 0f) { cooldown -= Time.deltaTime; return; }
         if (enemy.IsCharmed || SkillStatus.PlayerHidden) return;
+        if (enemy.Burrowed) return;   // ★ 2026-12-21 潜っている間（土竜）
         if (enemy.Status != null && enemy.Status.Stunned) return;
         if (SkillStatus.AttacksHeld(enemy)) return;   // ★ 2026-11-16 王の玉座
         // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を襲う

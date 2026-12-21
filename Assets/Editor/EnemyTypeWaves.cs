@@ -12,11 +12,12 @@ public static class EnemyTypeWaves
 {
     const float SwarmMore = 1.5f, SwarmShare = 0.67f;
     static readonly HashSet<string> Swarm = new HashSet<string> { "名もなき民", "鴉", "蛙", "野うさぎ" };
-    static readonly HashSet<string> Front = new HashSet<string> { "盾兵", "エルフの盾持ち", "エルフの障壁番" };
+    static readonly HashSet<string> Front = new HashSet<string> { "盾兵", "エルフの盾持ち", "エルフの障壁番", "坑道の衛兵", "古参の盾持ち" };
     // ★ 隊列（縦一列）：同じ波に 2 体以上いれば 1 本の列にまとめ、3 体に足りなければ 3 体に増やして、増えた分は取り分で下げる
-    static readonly HashSet<string> Column = new HashSet<string> { "見回り兵_槍", "農民" };
+    static readonly HashSet<string> Column = new HashSet<string> { "見回り兵_槍", "農民", "ドワーフの鉱夫" };
     const int ColumnMin = 3, ColumnMax = 4;
-    static readonly HashSet<string> Back = new HashSet<string> { "狩人", "羊飼い", "見張り番", "聖職者", "見回り兵_弓", "エルフの弓兵", "エルフの見習い術士", "エルフの癒し手" };
+    static readonly HashSet<string> Back = new HashSet<string> { "狩人", "羊飼い", "見張り番", "聖職者", "見回り兵_弓", "エルフの弓兵", "エルフの見習い術士", "エルフの癒し手",
+        "ルーン刻み", "鉱山の呪い師", "炉の番人", "坑道の案内人", "発破頭", "ドワーフの石弓兵", "ドワーフの発破師" };   // ★ 2026-12-21 3 章
 
     public static void Apply(WaveData w)
     {
