@@ -271,6 +271,10 @@ public static class Chapter3SetupMenu
     static WeaponData Weapon(string id, string sprite, string name, string description, WeaponRarity rarity,
         WeaponElement element, string template, Vector2 scale, System.Action<WeaponData> setup)
     {
+        // ★ 2026-12-21 もうある武器は触らない。11/8 の作り直し（名前・動き・数値）と 12/21 の数値の直しは、武器のデータを直接直していて、
+        //   ここの中身は古い（石弓・王の両刃などの昔の名前と数値）。作り直すと上書きして戻ってしまっていた
+        WeaponData existing = AssetDatabase.LoadAssetAtPath<WeaponData>($"{WeaponFolder}/P3_{id}.asset");
+        if (existing != null) return existing;
         string spritePath = $"{A}/weapons/c3_{sprite}_00.png";
         if (AssetDatabase.LoadAssetAtPath<Sprite>(spritePath) == null) Debug.LogWarning($"3章：武器の絵がありません：{spritePath}");
         WeaponData w = Chapter0SetupMenu.CreateWeapon($"P3_{id}", template, spritePath, scale,
@@ -293,6 +297,7 @@ public static class Chapter3SetupMenu
         string file = player.name.Replace("P3_", "E3_");
         string path = $"{WeaponFolder}/{file}.asset";
         WeaponData e = AssetDatabase.LoadAssetAtPath<WeaponData>(path);
+        if (e != null) return e;   // ★ 2026-12-21 もうある敵の武器も触らない（上の Weapon と同じ。自分の武器だけ数値を変えた物がある）
         if (e == null)
         {
             e = Object.Instantiate(player);

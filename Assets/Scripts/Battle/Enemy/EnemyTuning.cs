@@ -26,6 +26,10 @@ public static class EnemyTuning
             case "熊":
                 SetSkillSteal(e, 0.1f);
                 break;
+            // ★ 2026-12-21 3 章のボスの元の HP（11/16 の難しさの見直しで面の倍率と一緒に決めた値。Prefab には入っていなかった。docs/CHAPTER3_FINISH.md §4）
+            case "鉱山の親方": e.maxHP = 300f; break;
+            case "鍛冶の名工": e.maxHP = 270f; break;
+            case "ドワーフの王": e.maxHP = 560f; break;
             case "エルフの王子の分身":
                 // ★ 2026-12-16 分身の写しは 12 秒いるのに、CT が使った時から 14 秒で、写しのいない時間が 2 秒しかなかった（開発者「スキルのクールタイム短すぎる？」）
                 //   写しが消えてから 14 秒（12＋14＝26 秒）。Prefab は触らない
