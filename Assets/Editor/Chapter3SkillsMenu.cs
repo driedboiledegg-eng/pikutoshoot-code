@@ -51,7 +51,7 @@ public static class Chapter3SkillsMenu
         new Def { type = SkillType.Reforge, file = "Reforge", name = "鍛え直し", component = typeof(ReforgeSkill),
             description = "炉の火で武器を熱する。熱があるうちは、長押しですぐ満タンになり、解放の後の待ちもない。熱い解放は威力が上がる。熱を使い切るか時間が来ると、4秒の間 溜められない（敵が使うと、周りの仲間の次の1回の攻撃が強くなる）",
             rarity = 1, cost = 10, cooldown = new float[] { 18, 18, 17, 17, 16 }, mp = new[] { 25, 22, 22, 19, 19 },
-            enemies = new[] { "炉の番人" }, enemyCooldown = 10, firstUse = 3, target = SkillTargetType.SmallArea },
+            enemies = new string[0], enemyCooldown = 10, firstUse = 3, target = SkillTargetType.SmallArea },   // ★ 2026-12-21 3 章は 8 個に（開発者「1a」。docs/CHAPTER3_FINISH.md §5）：誰にも持たせない。データは後の章で使えるよう取っておく
         // §2 地鳴り（手動・型B）。1 波＝狼の HP の 1〜1.4 割（防御 1 につき +8%）。波の数・半径は GroundRumbleSkill の配列
         new Def { type = SkillType.GroundRumble, file = "GroundRumble", name = "地鳴り", component = typeof(GroundRumbleSkill),
             description = "地面を打ち、揺れの波を何度か広げる。揺れは防御を無視し、防御が高い敵ほど大きなダメージ。重い鎧の敵は転んですくむ（敵が使うと、波が通るたびに小さなダメージと、武器の溜めが消える）",
@@ -89,7 +89,7 @@ public static class Chapter3SkillsMenu
             description = "常時：岩の鱗が、遠距離の弾から受けるダメージを減らす。育つと、何秒かに 1 回、弾を丸ごと弾く（近接とスキルには効かない）",
             setup = s => { RockScaleSkill r = (RockScaleSkill)s; r.enemyTaken = 0.7f; r.enemyDeflectEvery = 6f; r.color = new Color(0.72f, 0.52f, 0.32f, 0.9f); },
             rarity = 1, cost = 8, cooldown = new float[] { 0, 0, 0, 0, 0 }, mp = new[] { 0, 0, 0, 0, 0 },
-            enemies = new[] { "岩とかげ" }, enemyCooldown = 13, firstUse = 2, steal = 0.15f },
+            enemies = new string[0], enemyCooldown = 13, firstUse = 2, steal = 0.15f },   // ★ 2026-12-21 3 章は 8 個に（開発者「1a」。docs/CHAPTER3_FINISH.md §5）：誰にも持たせない。データは後の章で使えるよう取っておく
 
         // ─── 中ボス ───
         new Def { type = SkillType.GreatCaveIn, file = "GreatCaveIn", name = "大落盤", component = typeof(GreatCaveInSkill),
@@ -116,7 +116,7 @@ public static class Chapter3SkillsMenu
                            k.guardPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyFolder}/近衛の重装兵.prefab"); k.color = Gold; },
             rarity = 3, cost = 12, cooldown = new float[] { 20, 20, 19, 19, 18 }, mp = new[] { 20, 18, 18, 16, 14 },
             baseDamage = new float[] { 38, 48, 48, 62, 62 }, attackRef = new float[] { 1.4f, 1.7f, 1.7f, 2.2f, 2.2f },
-            enemies = new[] { "ドワーフの王" }, enemyCooldown = 14, firstUse = 3, steal = 0.1f },
+            enemies = new string[0], enemyCooldown = 14, firstUse = 3, steal = 0.1f },   // ★ 2026-12-21 3 章は 8 個に（開発者「1a」。docs/CHAPTER3_FINISH.md §5）：誰にも持たせない。データは後の章で使えるよう取っておく
         new Def { type = SkillType.AllOutCharge, file = "AllOutCharge", name = "総掛かりの号令", component = typeof(AllOutChargeSkill),
             description = "角笛を鳴らして号令をかける。装備している武器が全部（守りの武器も）、射程・攻撃の間隔に関係なく 1 回ずつ攻撃する。狙いは近い敵から順に散らし（1 体につき 2 本まで）、余った武器は中ボス・ボスへ。分身の幻影も加わる（王が使うと、角笛の後、周りのドワーフの武器と王の斧がいっせいに襲いかかる。武器では防げない）",
             setup = s => { AllOutChargeSkill a = (AllOutChargeSkill)s; a.allyRadius = 7f; a.stagger = 0.05f; },

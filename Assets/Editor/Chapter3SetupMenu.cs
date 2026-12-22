@@ -220,7 +220,9 @@ public static class Chapter3SetupMenu
         GameObject bouncer = Dwarf("酒場の用心棒", "dwarf_bouncer", "Profile_DwarfBouncer", EnemyClass.C, 100f, 0.85f, 11f, 16, 4f, EnemyMovementType.Charge, null, eDoubleAxe);
         GameObject royalGuard = Dwarf("近衛の重装兵", "dwarf_royal_guard", "Profile_DwarfRoyalGuard", EnemyClass.C, 130f, 0.58f, 12f, 20, 12f, EnemyMovementType.Straight, null, eHammer);
         // スキルの敵（スキルは Chapter3SkillsMenu が持たせる）
-        GameObject furnaceKeeper = Dwarf("炉の番人", "dwarf_furnace_keeper", "Profile_DwarfFurnaceKeeper", EnemyClass.C, 65f, 0.5f, 10f, 14, 4f, EnemyMovementType.KeepDistance, null, null);
+        // ★ 2026-12-21 鍛え直しを外したので、投げ槌を持つ（開発者「1a」。11/8 に足した武器なので、ここでは作らずデータを読む）
+        GameObject furnaceKeeper = Dwarf("炉の番人", "dwarf_furnace_keeper", "Profile_DwarfFurnaceKeeper", EnemyClass.C, 65f, 0.5f, 10f, 14, 4f, EnemyMovementType.KeepDistance,
+            AssetDatabase.LoadAssetAtPath<WeaponData>($"{WeaponFolder}/E3_ThrowingHammer.asset"), null);
         GameObject aleCarrier = Dwarf("酒樽運び", "dwarf_ale_carrier", "Profile_DwarfAleCarrier", EnemyClass.C, 80f, 0.75f, 10f, 14, 3f, EnemyMovementType.Straight, null, null);
         GameObject hexer = Dwarf("鉱山の呪い師", "dwarf_hexer", "Profile_DwarfHexer", EnemyClass.C, 55f, 0.5f, 8f, 14, 2f, EnemyMovementType.KeepDistance, null, null);
         GameObject blastChief = Dwarf("発破頭", "dwarf_blast_chief", "Profile_DwarfBlastChief", EnemyClass.C, 60f, 0.5f, 10f, 16, 3f, EnemyMovementType.KeepDistance, null, null);
@@ -419,7 +421,7 @@ public static class Chapter3SetupMenu
         EnemyWeapon rw = root.GetComponent<EnemyWeapon>();
         if (rw != null && ranged != null) rw.weaponData = ranged;
         else if (rw != null) Object.DestroyImmediate(rw);
-        else if (ranged != null) Debug.LogWarning($"3章：{name} に遠距離の武器を付けられません（Prefab を消して作り直す）");
+        else if (ranged != null) { rw = root.AddComponent<EnemyWeapon>(); rw.weaponData = ranged; }   // ★ 2026-12-21 武器の無かった敵に後から持たせる（炉の番人）
         EnemyMeleeWeapon mw = root.GetComponent<EnemyMeleeWeapon>();
         if (melee == null) { if (mw != null) Object.DestroyImmediate(mw); }
         else
