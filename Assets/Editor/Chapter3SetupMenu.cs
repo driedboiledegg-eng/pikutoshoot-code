@@ -422,6 +422,11 @@ public static class Chapter3SetupMenu
         if (rw != null && ranged != null) rw.weaponData = ranged;
         else if (rw != null) Object.DestroyImmediate(rw);
         else if (ranged != null) { rw = root.AddComponent<EnemyWeapon>(); rw.weaponData = ranged; }   // ★ 2026-12-21 武器の無かった敵に後から持たせる（炉の番人）
+        if (rw != null && ranged != null)
+        {
+            rw.damageScale = 1f;
+            foreach ((string n2, float sc) in RangedDamage) if (n2 == name) rw.damageScale = sc;
+        }
         EnemyMeleeWeapon mw = root.GetComponent<EnemyMeleeWeapon>();
         if (melee == null) { if (mw != null) Object.DestroyImmediate(mw); }
         else
@@ -433,6 +438,13 @@ public static class Chapter3SetupMenu
         PrefabUtility.SaveAsPrefabAsset(root, path);
         PrefabUtility.UnloadPrefabContents(root);
     }
+
+    // ★ 2026-12-22 遠くから撃つドワーフの弾の 1 発の重さ（EnemyWeapon.damageScale。2 章の RangedDamage と同じ考え）。
+    // 倍率なしだと 2 章の終わりの装備（4 本・枠 Lv6）で 2 面に負け、受けたダメージの大半が弾だった（docs/CHAPTER3_FINISH.md §6）
+    public static readonly (string name, float scale)[] RangedDamage =
+    {
+        ("ドワーフの石弓兵", 0.5f), ("ルーン刻み", 0.5f), ("炉の番人", 0.45f), ("ドワーフの発破師", 0.7f), ("坑道の衛兵", 0.5f),
+    };
 
     static void Big(GameObject obj, float radius)
     {
@@ -526,20 +538,20 @@ public static class Chapter3SetupMenu
 
         List<StageData> stages = new List<StageData>
         {
-            Stage(1, "赤岩の渓谷", "赤い岩の谷の入口。つるはしを持った鉱夫と、硬い盾の見張りがいる。", "ch3_red_canyon", gCanyon, oCanyon, new Vector2(0.22f, 0.30f), 5.3f, 2.1f, 1.2f, st =>
+            Stage(1, "赤岩の渓谷", "赤い岩の谷の入口。つるはしを持った鉱夫と、硬い盾の見張りがいる。", "ch3_red_canyon", gCanyon, oCanyon, new Vector2(0.22f, 0.30f), 5.0f, 2.0f, 1.2f, st =>
             {
                 // ★ 鉱夫を初めて倒すと、つるはしを必ず奪える（チュートリアル）
                 Wave(st, "谷の入口", 2.4f, 0.45f, (P("lizard"), 3), (P("miner"), 2));
                 Wave(st, "崖の道", 2.3f, 0.5f, (P("miner"), 2), (P("crossbow"), 1), (P("lizard"), 2), (P("mole"), 1));
                 Wave(st, "見張り", 2.2f, 0.5f, (P("miner"), 2), (P("tunnel"), 1), (P("mole"), 2), (P("crossbow"), 1));
             }, st => Piece(st, $"{canyon}/c3_canyon_waymarker_00.png", 1.8f, 3.0f)),
-            Stage(2, "谷底の道", "谷底の川沿い。大盾の衛兵が道をふさぐ。つるはしで守りを崩す。", "ch3_canyon_floor", gCanyon, oCanyon, new Vector2(0.28f, 0.48f), 5.4f, 2.15f, 1.2f, st =>
+            Stage(2, "谷底の道", "谷底の川沿い。大盾の衛兵が道をふさぐ。つるはしで守りを崩す。", "ch3_canyon_floor", gCanyon, oCanyon, new Vector2(0.28f, 0.48f), 5.1f, 1.9f, 1.2f, st =>
             {
                 Wave(st, "川沿い", 2.4f, 0.45f, (P("mole"), 3), (P("lizard"), 2), (P("miner"), 1));
                 Wave(st, "大盾", 2.3f, 0.5f, (P("tunnel"), 2), (P("miner"), 2), (P("lizard"), 1));
                 Wave(st, "崩れた岩", 2.2f, 0.5f, (P("tunnel"), 2), (P("crossbow"), 2), (P("hexer"), 1), (P("miner"), 1));
             }, st => Piece(st, $"{canyon}/c3_canyon_rope_post_00.png", -2.0f, 4.0f)),
-            Stage(3, "鉱山の入口", "線路とトロッコの並ぶ鉱山の入口。火薬の樽を壊せ。壊すと周りを巻き込んで爆発する。", "ch3_mine_entrance", gMine, oMine, new Vector2(0.41f, 0.55f), 5.5f, 2.2f, 1.25f, st =>
+            Stage(3, "鉱山の入口", "線路とトロッコの並ぶ鉱山の入口。火薬の樽を壊せ。壊すと周りを巻き込んで爆発する。", "ch3_mine_entrance", gMine, oMine, new Vector2(0.41f, 0.55f), 5.25f, 2.05f, 1.25f, st =>
             {
                 Wave(st, "線路", 2.4f, 0.45f, (P("miner"), 3), (P("mole"), 2), (P("crossbow"), 1));
                 Wave(st, "発破師", 2.3f, 0.5f, (P("blaster"), 2), (P("tunnel"), 1), (P("miner"), 2));
@@ -578,7 +590,7 @@ public static class Chapter3SetupMenu
                 Wave(st, "門の衛兵", 2.3f, 0.5f, (P("smith"), 2), (P("furnace"), 1), (P("veteran"), 1), (P("miner"), 1));
                 Wave(st, "街へ", 2.2f, 0.5f, (P("bouncer"), 1), (P("tunnel"), 2), (P("hexer"), 1), (P("crossbow"), 1), (P("ale"), 1));
             }),
-            Stage(8, "炉の広場", "大きな炉と金床の広場。鍛冶の名工と弟子たちが待つ。", "ch3_furnace_plaza", gTown, oTown, new Vector2(0.80f, 0.53f), 6.1f, 2.45f, 1.4f, st =>
+            Stage(8, "炉の広場", "大きな炉と金床の広場。鍛冶の名工と弟子たちが待つ。", "ch3_furnace_plaza", gTown, oTown, new Vector2(0.80f, 0.53f), 6.35f, 2.6f, 1.4f, st =>
             {
                 Wave(st, "金床", 2.4f, 0.45f, (P("smith"), 2), (P("furnace"), 1), (P("ale"), 1), (P("miner"), 1));
                 Wave(st, "広場の衆", 2.3f, 0.5f, (P("bouncer"), 2), (P("rune"), 1), (P("crossbow"), 2));
