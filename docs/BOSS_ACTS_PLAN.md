@@ -84,7 +84,7 @@
 | 弟子 | 弟子が先に倒れたら、名工が一瞬そちらを見る（頭だけ）。弟子の数は今のまま 2 人 |
 | 落とし物 | 親方と同じく、帯が出てから結果の画面になるかを撮って確かめる |
 
-### からくりの番兵（職人通りの 3 つ目の波「動力炉を破壊せよ」にいる。武器なし・体当たり）（案。2026-12-23）
+### からくりの番兵（職人通りの 3 つ目の波「動力炉を破壊せよ」にいる。武器なし・体当たり）（✓ 2026-12-23 作った。開発者「a/a」。`BossEntranceAct.WindUp`・`BossMovement.Pattern.Sentinel`（BossMovementSentinel.cs）・`BossDeathAct.WindDown`。名前の演出を付けた（Profile の entranceCinematic）。動力炉の前に立って現れる。動力炉が壊れた知らせを受けて、その場で倒した扱い（`EnemyController.PowerDown`。波の後片付けより先）。1/3 の跳ね返りは 1 回だけ）
 ドワーフが作った真鍮の機械。顔は無いので、**胸の炉の光・ゼンマイ・蒸気**で気持ちを見せる。動力炉の番をしている。
 今は登場の演出が付いていない（`Profile_ClockworkSentinel` の entranceCinematic が 0）。
 | 項目 | 案 |

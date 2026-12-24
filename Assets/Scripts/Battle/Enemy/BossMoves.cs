@@ -16,7 +16,7 @@ public static class BossMoves
         string n = e.gameObject.name.Replace("(Clone)", "").Trim();
         return n == "村の門番" || n == "村長" || n == "魔族の動物使い" ||
                n == "浅瀬の弓長" || n == "樹の巫女" || n == "守り人" || n == "エルフの王子の分身" ||
-               n == "鉱山の親方" || n == "鍛冶の名工";
+               n == "鉱山の親方" || n == "鍛冶の名工" || n == "からくりの番兵";
     }
 
     // ★ 2026-11-15 2 人組のボス（樹の巫女と守り人）：ばらばらに出さず、同時に横並びで出す（EnemySpawner）
@@ -145,6 +145,20 @@ public static class BossMoves
                 b.phase2Hp = 0.667f; b.phase2SlamRate = 0.75f; b.phase2FireRate = 1f;   // 2/3：地割りの間隔 ×0.75・歩き ×1.2（Foreman の中）
                 b.phase2Aura = new Color(1f, 0.5f, 0.2f, 0.45f);   // 赤熱した赤橙の光
                 b.stage3Hp = 0.333f;   // 1/3 から崩れる天井
+                e.bossMove = b;
+                break;
+            }
+            case "からくりの番兵":   // 職人通り：動力炉の番。8 秒ごとに突進（炉が赤くふくらむ → 突っ込む → 滑って蒸気で冷やす）
+            {
+                BossMovement b = e.gameObject.AddComponent<BossMovement>();
+                b.pattern = BossMovement.Pattern.Sentinel;
+                b.strafeSpeed = 0f; b.lungeInterval = 0f;
+                b.chargeInterval = 8f; b.chargeWindup = 1.0f; b.chargeCool = 1.2f; b.chargeDamageRate = 1.5f;
+                b.phase2Hp = 0.667f; b.phase2SlamRate = 0.8f; b.phase2FireRate = 1f;   // 2/3：突進の後に蒸気の噴き出し・間隔 ×0.8
+                b.phase2Aura = new Color(1f, 0.45f, 0.15f, 0.45f);   // 赤く燃える炉の光
+                b.stage3Hp = 0.333f;   // 1/3 から跳ね返る突進
+                if (ObjectiveTarget.Active.Count > 0 && ObjectiveTarget.Active[0] != null)   // 動力炉の前に立って現れる（炉と重ならないように）
+                    e.transform.position = ObjectiveTarget.Active[0].Home + Vector3.down * 1.5f;
                 e.bossMove = b;
                 break;
             }

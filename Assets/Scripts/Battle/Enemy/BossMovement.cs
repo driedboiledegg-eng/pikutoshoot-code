@@ -22,7 +22,7 @@ using System.Collections;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public partial class BossMovement : MonoBehaviour
 {
-    public enum Pattern { GateGuard, Swordsman, Tamer, Skirmisher, Shelter, Bulwark, Phantom, Foreman, Smith }   // Skirmisher〜Phantom は 2章、Foreman は 3章（BossMovementElf.cs）、Smith は 3章（BossMovementSmith.cs）
+    public enum Pattern { GateGuard, Swordsman, Tamer, Skirmisher, Shelter, Bulwark, Phantom, Foreman, Smith, Sentinel }   // Skirmisher〜Phantom は 2章、Foreman は 3章（BossMovementElf.cs）、Smith・Sentinel は 3章（BossMovementSmith.cs・BossMovementSentinel.cs）
 
     [Tooltip("動きの型")]
     public Pattern pattern = Pattern.GateGuard;
@@ -118,8 +118,8 @@ public partial class BossMovement : MonoBehaviour
         enemy = GetComponent<EnemyController>();
     }
 
-    void OnEnable() { EnemySkillController.OnCast += OnSkillCast; }
-    void OnDisable() { EnemySkillController.OnCast -= OnSkillCast; }
+    void OnEnable() { EnemySkillController.OnCast += OnSkillCast; ObjectiveTarget.OnBroken += OnCoreBroken; }
+    void OnDisable() { EnemySkillController.OnCast -= OnSkillCast; ObjectiveTarget.OnBroken -= OnCoreBroken; }
 
     // 自分がスキルを使った：さっと後退（Tamer）
     void OnSkillCast(EnemyController who, SkillData skill)
@@ -188,6 +188,7 @@ public partial class BossMovement : MonoBehaviour
     public bool Tick(Vector3 target)
     {
         if (enemy == null || enemy.IsDeadNow) return false;
+        if (SentinelPowerCheck()) return true;   // ★ 2026-12-23 からくりの番兵：動力炉が壊れたら止まる
         // ★ 2026-12-19 構え直しは、今の動き（跳ぶ・薙ぐ・消える）が終わってから（同時に動かすと busy が先に戻り、動きが重なる）
         if (busy) { }
         else if (!phase2 && phase2Hp > 0f && enemy.HPRatio <= phase2Hp) EnterPhase2();

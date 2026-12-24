@@ -20,6 +20,8 @@ using UnityEngine;
 //                            → 画面の上で星が弾ける（決め）→ 星屑が降って足元に光の輪 → 弓を下ろして構える
 //   ★ 2026-12-23 GroundSplit（鉱山の親方）：破城棍を肩に担ぐ → 両手をこする → 背中へ担いで沈む（赤熱・小石が浮く）
 //                            → 叩きつける（決め：地割れが左右へ・大きく揺れる・天井から小石と土ぼこり）→ 引き抜いて担ぎ直す
+//   ★ 2026-12-23 WindUp（からくりの番兵）：止まったまま → 背中のゼンマイがきりきり回って震える → 胸の炉に火が入る（しゅっと蒸気）→ 覗き穴に光
+//                            → 両腕を開いて胸の前で打ち合わせる（決め：両側へ蒸気が吹き出す・金物の音）→ 構える
 //   ★ 2026-12-23 Quench（鍛冶の名工）：鉄輪刃を指先で回す（回るほど赤熱・火花）→ ぱしっとつかむ → 足元の水へ突っ込む
 //                            → 決め「ジュッ」（白い湯気が吹き上がる・刃が青白く光る）→ 湯気の中で体の前に立てて構える
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -112,6 +114,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.VowGuard: length = VowEnd; climax = VowA; break;   // 決めは 2 つ（巫女 VowA・守り人 VowB）。守り人がいれば VowHold で止めて待つ
             case BossEntranceActKind.GroundSplit: length = 2.7f; climax = 1.65f; if (!skill) CameraLift = 0.45f; break;   // 頭の上へ担いだ棍と、天井から降る小石が画面に入るように
             case BossEntranceActKind.Quench: length = 2.7f; climax = 1.5f; break;
+            case BossEntranceActKind.WindUp: length = 2.6f; climax = 1.7f; break;
             default: length = 0.01f; climax = 0f; break;
         }
         PlayerController pl = PlayerController.Current;
@@ -159,6 +162,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.PrinceDescend: PrinceDescend(); break;
             case BossEntranceActKind.GroundSplit: GroundSplit(); break;
             case BossEntranceActKind.Quench: Quench(); break;
+            case BossEntranceActKind.WindUp: WindUp(); break;
         }
         UpdateFx(dt);
         if (t >= length) Destroy(this);
@@ -499,6 +503,142 @@ public class BossEntranceAct : MonoBehaviour
             if (puddle != null) puddle.color = SkillFx.A(WaterCol, 0.55f * (1f - k));
             if (t >= nextPebble && k < 0.6f) { nextPebble = t + 0.07f; Steam(water + new Vector3(Random.Range(-0.3f, 0.3f), 0.05f, 0f), 0f, 0.6f); }
         }
+    }
+
+    // ━━━ からくりの番兵：ゼンマイを巻いて動き出す（2026-12-23）━━━
+    //   ① 止まったまま、背中のゼンマイがきりきり回る（体ががくがく震える・かちかち）→ ② 胸の炉に火が入る（しゅっと蒸気）→ ③ 覗き穴に光
+    //   → ④ 両腕を大きく開いて → 胸の前で打ち合わせる（決め：両側へ蒸気・金物の音・火花）→ ⑤ 構える
+    static readonly Color FurnaceCol = new Color(1f, 0.55f, 0.2f, 1f);
+    static readonly Color EyeCol = new Color(1f, 0.75f, 0.35f, 1f);
+    SpriteRenderer windKey, windKey2, furnaceGlow, eyeGlow;
+    Vector3 handR0, handL0; bool handsSet;
+
+    void WindUp()
+    {
+        Bounds b = parts.BodyBounds;
+        float px = 1f / 16f;
+        Vector3 chest = new Vector3(b.center.x, b.center.y - b.extents.y * 0.05f, 0f);
+        SpriteRenderer hr = parts.HeadRenderer;
+        Vector3 eye = hr != null ? hr.bounds.center + new Vector3(0f, -hr.bounds.extents.y * 0.1f, 0f) : new Vector3(b.center.x, b.max.y + 0.1f, 0f);
+        Vector3 keyAt = new Vector3(b.center.x - face * b.extents.x * 0.55f, b.max.y - 0.02f, 0f);   // 背中のゼンマイ（体の後ろ・肩の上に羽根がのぞく）
+        if (!handsSet)
+        {
+            handsSet = true;
+            handR0 = new Vector3(b.center.x + b.extents.x * 0.95f, b.center.y - b.extents.y * 0.25f, 0f);
+            handL0 = new Vector3(b.center.x - b.extents.x * 0.95f, b.center.y - b.extents.y * 0.25f, 0f);
+            SpriteRenderer bodySr = visual != null ? visual.MainBody : null;
+            int baseOrder = bodySr != null ? bodySr.sortingOrder : 0;
+            string layer = bodySr != null ? RenderLayers.GetName(bodySr) : "Enemy";
+            windKey = SkillFx.Make("ActWindKey", SkillFx.Square, keyAt, 1f, new Color(0.55f, 0.42f, 0.22f, 1f), layer, baseOrder - 1);
+            windKey2 = SkillFx.Make("ActWindKey2", SkillFx.Square, keyAt, 1f, new Color(0.42f, 0.3f, 0.16f, 1f), layer, baseOrder - 1);
+            furnaceGlow = SkillFx.Make("ActFurnace", SkillFx.Glow, chest, 0.4f, SkillFx.A(FurnaceCol, 0f), "Effect", 41);
+            eyeGlow = SkillFx.Make("ActEye", SkillFx.Glow, eye, 0.2f, SkillFx.A(EyeCol, 0f), "Effect", 42);
+        }
+        parts.actHands = true;
+        // ゼンマイ（横から見た羽根が回る：横幅を cos で縮める）
+        float keyTurn = t < 1.0f ? 900f * Ease(K(0f, 1.0f, t)) : 900f + 120f * (t - 1.0f);
+        float kc = Mathf.Cos(keyTurn * Mathf.Deg2Rad);
+        float keyAlpha = 1f - K(2.0f, length, t);
+        SetBar(windKey, keyAt + new Vector3(0f, 0.12f, 0f), 0.36f * Mathf.Abs(kc) + 0.04f, 0.07f, keyAlpha);
+        SetBar(windKey2, keyAt + new Vector3(0f, 0.02f, 0f), 0.06f, 0.16f, keyAlpha);   // 軸
+
+        if (t < 1.0f)   // ① ゼンマイが回り、体ががくがく震える（だんだん強く）
+        {
+            float k = K(0f, 1.0f, t);
+            float jolt = Mathf.Round(Mathf.Sin(t * 47f) * 1.5f * k) * px * 0.5f;
+            parts.actRootOffset = new Vector3(jolt, Mathf.Round(Mathf.Abs(Mathf.Sin(t * 31f)) * k) * px * 0.5f, 0f);
+            parts.actRightHand = handR0 + new Vector3(0f, jolt, 0f);
+            parts.actLeftHand = handL0 + new Vector3(0f, -jolt, 0f);
+            parts.actHeadAngle = Mathf.Round(Mathf.Sin(t * 23f) * 2f * k) * 2f;
+            if (Cross(0.15f) || Cross(0.35f) || Cross(0.52f) || Cross(0.66f) || Cross(0.78f) || Cross(0.88f) || Cross(0.96f)) Sound.Play(Sound.MeleeSwing, 0.18f, null, 0.05f, 0.25f);
+            Glow(furnaceGlow, chest, 0f, 0.4f, FurnaceCol);
+            Glow(eyeGlow, eye, 0f, 0.2f, EyeCol);
+        }
+        else if (t < 1.25f)   // ② 胸の炉に火が入る（しゅっと蒸気）
+        {
+            float k = Ease(K(1.0f, 1.25f, t));
+            if (Cross(1.02f))
+            {
+                Sound.PlayFirst("quench_hiss", Sound.EnemySkill, 0.5f, null, 0.05f);
+                for (int i = 0; i < 4; i++) Steam(new Vector3(b.center.x + Random.Range(-0.2f, 0.2f), b.max.y, 0f), Random.Range(0f, 0.1f), 0.7f);
+                Burst(chest, SkillFx.Glow, 0.2f, 0.9f, FurnaceCol, 0.3f, 0.7f);
+            }
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(1f * k) * px, 0f);
+            parts.actHeadAngle = 0f;
+            parts.actRightHand = handR0; parts.actLeftHand = handL0;
+            Glow(furnaceGlow, chest, 0.7f * k, 0.45f, FurnaceCol);
+            Glow(eyeGlow, eye, 0f, 0.2f, EyeCol);
+        }
+        else if (t < 1.4f)   // ③ 覗き穴に光
+        {
+            float k = Ease(K(1.25f, 1.4f, t));
+            if (Cross(1.27f)) Sound.Play(Sound.Release, 0.4f, null, 0.05f, 0.1f);
+            parts.actRightHand = handR0; parts.actLeftHand = handL0;
+            parts.actRootOffset = new Vector3(0f, px, 0f);
+            Glow(furnaceGlow, chest, 0.7f, 0.45f, FurnaceCol);
+            Glow(eyeGlow, eye, 0.9f * k, 0.22f + 0.1f * (1f - k), EyeCol);
+        }
+        else if (t < climax)   // ④ 両腕を大きく開いて → 胸の前で打ち合わせる（だんだん速く）
+        {
+            float open = Ease(K(1.4f, 1.55f, t)), shut = EaseIn(K(1.55f, climax, t));
+            Vector3 wideR = handR0 + new Vector3(0.25f, 0.18f, 0f), wideL = handL0 + new Vector3(-0.25f, 0.18f, 0f);
+            Vector3 meet = chest + new Vector3(0f, b.extents.y * 0.15f, 0f);
+            parts.actRightHand = Vector3.Lerp(Vector3.Lerp(handR0, wideR, open), meet + new Vector3(0.04f, 0f, 0f), shut);
+            parts.actLeftHand = Vector3.Lerp(Vector3.Lerp(handL0, wideL, open), meet + new Vector3(-0.04f, 0f, 0f), shut);
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(Mathf.Lerp(2f, 0f, shut)) * px, 0f);
+            parts.actRootScale = new Vector3(Mathf.Lerp(1.04f, 0.97f, shut), Mathf.Lerp(0.97f, 1.03f, shut), 1f);
+            Glow(furnaceGlow, chest, 0.7f + 0.2f * shut, 0.45f + 0.1f * shut, FurnaceCol);
+            Glow(eyeGlow, eye, 0.9f, 0.22f, EyeCol);
+        }
+        else   // ⑤ 決め：蒸気が両側へ吹き出す → 構える
+        {
+            float since = t - climax;
+            Vector3 meet = chest + new Vector3(0f, b.extents.y * 0.15f, 0f);
+            if (!climaxed)
+            {
+                climaxed = true;
+                Sound.PlayFirst(Sound.HitCombined, Sound.EnemyHitCrit, 0.9f, null, 0.05f);
+                Sound.PlayFirst("quench_hiss", Sound.EnemySkill, 0.8f, null, 0.05f);
+                for (int i = 0; i < 10; i++) Spark(meet);
+                for (int s = -1; s <= 1; s += 2)
+                    for (int i = 0; i < 6; i++)
+                    {
+                        Vector3 at = new Vector3(b.center.x + s * b.extents.x * 0.8f, b.center.y + Random.Range(-0.1f, 0.15f), 0f);
+                        float sz = Random.Range(0.18f, 0.3f);
+                        SpriteRenderer sr = SkillFx.Make("ActSteamSide", SkillFx.Glow, at, sz, SkillFx.A(SteamCol, 0f), "Effect", 12);
+                        fx.Add(new Fx { sr = sr, life = Random.Range(0.6f, 0.9f), from = sz, to = sz * 2f, a0 = 0.4f, vel = new Vector3(s * Random.Range(1.4f, 2.4f), Random.Range(0.1f, 0.6f), 0f), age = -i * 0.03f });
+                    }
+                Burst(meet, SkillFx.Glow, 0.3f, 1.2f, FurnaceCol, 0.3f, 0.6f);
+                CameraShake.Shake(0.2f, 0.3f);
+                Haptics.Medium();
+            }
+            float squash = Mathf.Exp(-since * 9f);
+            float back = Ease(K(2.0f, length, t));
+            parts.actRightHand = Vector3.Lerp(meet + new Vector3(0.04f, 0f, 0f), handR0, back);
+            parts.actLeftHand = Vector3.Lerp(meet + new Vector3(-0.04f, 0f, 0f), handL0, back);
+            if (back >= 0.99f) parts.actHands = false;
+            parts.actRootOffset = new Vector3(0f, -Mathf.Round(2f * squash) * px, 0f);
+            parts.actRootScale = new Vector3(1f + 0.06f * squash, 1f - 0.06f * squash, 1f);
+            Glow(furnaceGlow, chest, 0.9f - 0.3f * back, 0.5f, FurnaceCol);
+            Glow(eyeGlow, eye, 0.9f - 0.4f * back, 0.22f, EyeCol);
+        }
+    }
+
+    void SetBar(SpriteRenderer sr, Vector3 at, float w, float h, float alpha)
+    {
+        if (sr == null) return;
+        Vector2 n = sr.sprite != null ? (Vector2)sr.sprite.bounds.size : Vector2.one;
+        sr.transform.position = at;
+        sr.transform.localScale = new Vector3(w / n.x, h / n.y, 1f);
+        Color c = sr.color; c.a = alpha; sr.color = c;
+    }
+
+    void Glow(SpriteRenderer sr, Vector3 at, float alpha, float size, Color col)
+    {
+        if (sr == null) return;
+        sr.transform.position = at;
+        SkillFx.SetDiameter(sr, size * (0.94f + 0.06f * Mathf.Sin(clock * 24f)));
+        sr.color = SkillFx.A(col, Mathf.Clamp01(alpha));
     }
 
     // 湯気（ふくらみながら昇って消える）
@@ -1706,6 +1846,10 @@ public class BossEntranceAct : MonoBehaviour
         if (arrow != null) Destroy(arrow.gameObject);
         if (heatGlow != null) Destroy(heatGlow.gameObject);
         if (puddle != null) Destroy(puddle.gameObject);
+        if (windKey != null) Destroy(windKey.gameObject);
+        if (windKey2 != null) Destroy(windKey2.gameObject);
+        if (furnaceGlow != null) Destroy(furnaceGlow.gameObject);
+        if (eyeGlow != null) Destroy(eyeGlow.gameObject);
         if (arrowTip != null) Destroy(arrowTip.gameObject);
         if (parts != null)
         {

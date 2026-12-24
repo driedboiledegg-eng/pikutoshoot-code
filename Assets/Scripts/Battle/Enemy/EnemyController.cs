@@ -850,6 +850,14 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
     // ★ 2026-11-14 敵が倒れた知らせ（号令 Lv5 の勢い・半魔の目覚め Lv5 の魔の渇き）。置物は含まない
     public static event System.Action<EnemyController> AnyDied;
 
+    // ★ 2026-12-23 からくりの番兵：動力炉が壊れて止まる（倒した扱い。倒れる芝居・落とし物も出る）
+    public void PowerDown()
+    {
+        if (isDead) return;
+        currentHP = 0f;
+        Die();
+    }
+
     void Die()
     {
         Chapter6Field.NotifyEnemyDied(this);   // ★ 2026-11-02 6章（実力の証明の重ね）

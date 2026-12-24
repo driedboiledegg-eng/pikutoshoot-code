@@ -577,6 +577,7 @@ public class EnemyDeathEffect : MonoBehaviour
     //   Unravel   （王子の分身）：弓を下ろしてうつむく → 足元から金の光の粒にほどけて昇る → 弓だけ落ちる（体は残らない）
     //   ★ 2026-12-23 3 章
     //   Shoulder  （鉱山の親方）：破城棍を担ごうとして持ち上がらず、ずしんと落とす（赤熱が冷めて湯気）→ どかっと座り込む → 天井を仰いで後ろへ倒れる（小石がぱらぱら）
+    //   WindDown  （からくりの番兵）：ゼンマイがゆるんで、動きがぎくしゃく遅くなる → 胸の炉の火が消える（黒い煙）→ 腕が垂れて前へ傾く → 蒸気がぷしゅうと抜ける
     //   Cool      （鍛冶の名工）：鉄輪刃を杖のように床に立てて片膝 → 赤熱が抜けて黒く冷める（細い湯気）→ 手が離れ、輪刃が転がって倒れる → 前のめりに倒れる
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     public static float ActLength(BossDeathAct a)
@@ -593,6 +594,7 @@ public class EnemyDeathEffect : MonoBehaviour
             case BossDeathAct.Unravel: return 2.2f;
             case BossDeathAct.Shoulder: return 2.4f;
             case BossDeathAct.Cool: return 2.4f;
+            case BossDeathAct.WindDown: return 2.4f;
             default: return 0f;
         }
     }
@@ -619,6 +621,7 @@ public class EnemyDeathEffect : MonoBehaviour
     static readonly Color UnravelColor = new Color(1f, 0.86f, 0.42f, 1f);
     Color vowColor = LeafLightColor;
     Vector3 bookRest;           // 巫女：本を抱く胸の位置
+    Vector3 furnaceAt;          // ★ 2026-12-23 番兵：胸の炉の位置
     float fxTimer;              // 葉・光の粒を出す間隔
     float unravelBottom, unravelTop;
     bool PlantsSword => act == BossDeathAct.SwordPlant || act == BossDeathAct.VowKneel || act == BossDeathAct.Cool;
@@ -748,6 +751,7 @@ public class EnemyDeathEffect : MonoBehaviour
             }
         }
         if (act == BossDeathAct.Cool) actGlow = MakeActFx("CoolHeat", SkillFx.Glow, plantCenter, 0.6f, 3);
+        if (act == BossDeathAct.WindDown) { furnaceAt = new Vector3(centerX, handsMid.y + 0.04f, 0f); actGlow = MakeActFx("WindDownFurnace", SkillFx.Glow, furnaceAt, 0.45f, 3); }
 
         bookRest = new Vector3(centerX + actDir * 0.03f, handsMid.y + 0.06f, 0f);
         if (act == BossDeathAct.LastArrow)
@@ -1039,6 +1043,44 @@ public class EnemyDeathEffect : MonoBehaviour
                 }
                 break;
             }
+            case BossDeathAct.WindDown:
+            {
+                // ぎくしゃく遅くなる（0〜0.9）→ 炉の火が消える（0.9〜1.05）→ 腕が垂れて前へ傾く（1.05〜1.7）→ 蒸気が抜ける（1.7〜2.3）
+                float slow = 1f - K(time, 0f, 0.9f);
+                float step = Mathf.Floor(time * Mathf.Lerp(3f, 12f, slow));   // 動きがかくかく止まる
+                float jerk = time < 0.9f ? Mathf.Sin(step * 2.3f) * slow : 0f;
+                float lean = Smooth(K(time, 1.05f, 1.7f));
+                float sag = Smooth(K(time, 1.7f, 2.2f));
+                bodyOff = new Vector3(actDir * (0.04f * lean + 0.02f * sag), -0.02f * lean - 0.04f * sag, 0f);
+                bodyRot = nod * (3f * jerk + 12f * lean + 4f * sag);
+                headOff = new Vector3(actDir * 0.02f * lean, -0.04f * lean - 0.02f * sag, 0f);
+                headRot = nod * (6f * jerk + 16f * lean) + 3f * jerk;
+                shake = time < 0.9f ? 0.006f * slow : 0f;
+                eye = 1f - K(time, 0.85f, 1.05f);
+                float fire = time < 0.9f ? 0.65f * (0.6f + 0.4f * Mathf.Abs(Mathf.Sin(time * 18f * slow + 1f))) : 0.65f * (1f - K(time, 0.9f, 1.05f));
+                if (actGlow != null)
+                {
+                    actGlow.transform.position = furnaceAt + bodyOff;
+                    actGlow.color = SkillFx.A(new Color(1f, 0.5f, 0.18f, 1f), Mathf.Clamp01(fire));
+                }
+                if (time >= 0.97f && !actHit)
+                {
+                    actHit = true;   // 炉の火が消える：黒い煙がぽっ
+                    Sound.Play(Sound.BulletFall, 0.5f, null, 0.05f);
+                    for (int i = 0; i < 6; i++) Mote(furnaceAt + new Vector3(Random.Range(-0.1f, 0.1f), Random.Range(0f, 0.1f), 0f), new Color(0.18f, 0.16f, 0.15f, 0.8f), false);
+                }
+                fxTimer -= Time.deltaTime;
+                if (fxTimer <= 0f)
+                {
+                    fxTimer = 0.05f;
+                    if (time < 0.9f && Random.value < 0.4f * slow)   // ゆるむゼンマイのきしみ：小さな火花
+                        SkillParticles.Burst(furnaceAt + new Vector3(Random.Range(-0.25f, 0.25f), 0.2f, 0f), new Color(1f, 0.78f, 0.35f, 0.95f), 1, 1f, 0.2f, 0.04f, 3f);
+                    if (time > 1.7f && time < 2.35f)   // 蒸気がぷしゅうと抜ける
+                        Mote(furnaceAt + bodyOff + new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.1f, 0.35f), 0f), new Color(0.92f, 0.94f, 0.97f, 0.6f), Random.value < 0.5f);
+                }
+                if (time >= 1.7f && time - Time.deltaTime < 1.7f) Sound.PlayFirst("quench_hiss", Sound.EnemySkill, 0.6f, null, 0.05f);
+                break;
+            }
             case BossDeathAct.Cool:
             {
                 // 輪刃を床に立てて片膝（0.42〜0.62）→ 赤熱が抜けて冷める（0.6〜1.5）→ 頭が垂れる（1.2〜1.6）→ 手が離れる（1.65）→ 前のめりに倒れる（1.85〜2.3）
@@ -1289,6 +1331,17 @@ public class EnemyDeathEffect : MonoBehaviour
                 float s = Sway(time - t0 - 0.25f);
                 Vector3 limp = new Vector3(h.side * 0.02f + 0.03f * s, -0.16f + 0.03f * Mathf.Abs(s), 0f);
                 return Vector3.Lerp(grip, limp, drop);
+            }
+            case BossDeathAct.WindDown:
+            {
+                // ぎくしゃく震えて → 炉が消えると、腕がだらりと垂れる
+                float slow = 1f - K(time, 0f, 0.9f);
+                float jerk = time < 0.9f ? Mathf.Sin(Mathf.Floor(time * Mathf.Lerp(3f, 12f, slow)) * 2.3f + h.side) * slow : 0f;
+                float drop = K(time, main ? 1.0f : 1.08f, main ? 1.3f : 1.38f); drop *= drop;
+                float s = Sway(time - 1.35f);
+                Vector3 jit = new Vector3(0.01f * jerk, 0.015f * jerk, 0f);
+                Vector3 limp = new Vector3(h.side * 0.01f + 0.03f * s + actDir * 0.03f, -0.13f + 0.03f * Mathf.Abs(s), 0f);
+                return Vector3.Lerp(jit, limp, drop);
             }
             case BossDeathAct.Cool:
             {

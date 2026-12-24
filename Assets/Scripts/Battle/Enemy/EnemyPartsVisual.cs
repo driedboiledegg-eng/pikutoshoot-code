@@ -1217,6 +1217,9 @@ public class EnemyPartsVisual : MonoBehaviour
     }
 
     // 体の絵の大きさ（ワールド。部品のずれは入らない）
+    // ★ 2026-12-23 頭の絵（からくりの番兵の覗き穴の光を頭に付ける）。頭が無ければ null
+    public SpriteRenderer HeadRenderer => head != null ? head.renderer : null;
+
     public Bounds BodyBounds
     {
         get
