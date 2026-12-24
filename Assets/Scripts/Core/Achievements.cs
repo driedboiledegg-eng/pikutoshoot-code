@@ -61,7 +61,7 @@ public static class Achievements
         U(2, "エルフの王子の分身", "曙光の王弓を装備してエルフの王子の分身を倒す", "エルフの王子の分身 ― 弓", weapon: "P2_DawnlightRoyalBow"),
         U(3, "鉱山の親方", "大落盤を 1 回も落とさせずに鉱山の親方を倒す", "鉱山の親方 ― 落盤", noCast: "GreatCaveIn_Data"),
         U(3, "鍛冶の名工", "鉄輪刃を装備して鍛冶の名工を倒す", "鍛冶の名工 ― 刃", weapon: "P3_UnbreakableShield"),
-        U(3, "ドワーフの王", "王の玉座に座らせずにドワーフの王を倒す", "ドワーフの王 ― 玉座", noCast: "MountainGuard_Data"),
+        U(3, "ドワーフの王", "総掛かりの号令を 1 回も使わせずにドワーフの王を倒す", "ドワーフの王 ― 号令", noCast: "AllOutCharge_Data"),   // ★ 2026-12-23 王の玉座を外したので替えた（docs/ACHIEVEMENT_PLAN.md）
         U(3, "ドワーフの王", "深鉄の双刃斧を装備してドワーフの王を倒す", "ドワーフの王 ― 斧", weapon: "P3_KingsTwinAxe"),
     };
 
