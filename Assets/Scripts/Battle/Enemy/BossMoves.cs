@@ -15,7 +15,8 @@ public static class BossMoves
         if (e == null) return false;
         string n = e.gameObject.name.Replace("(Clone)", "").Trim();
         return n == "村の門番" || n == "村長" || n == "魔族の動物使い" ||
-               n == "浅瀬の弓長" || n == "樹の巫女" || n == "守り人" || n == "エルフの王子の分身";
+               n == "浅瀬の弓長" || n == "樹の巫女" || n == "守り人" || n == "エルフの王子の分身" ||
+               n == "鉱山の親方";
     }
 
     // ★ 2026-11-15 2 人組のボス（樹の巫女と守り人）：ばらばらに出さず、同時に横並びで出す（EnemySpawner）
@@ -130,6 +131,20 @@ public static class BossMoves
                 b.blinkInterval = 6f; b.blinkWarn = 0.7f; b.blinkGone = 0.5f; b.blinkRadius = 3.6f; b.blinkFastHp = 0.667f; b.blinkFastRate = 0.6f;
                 b.phase2Hp = 0.667f; b.phase2FireRate = 1f; b.phase2Aura = new Color(1f, 0.9f, 0.5f, 0.4f);   // ★ 2026-12-19 段階：2/3 で消える間隔 ×0.6（前は 75%）・金の光
                 b.stage3Hp = 0.333f;   // 1/3 から二連の閃き
+                e.bossMove = b;
+                break;
+            }
+            // ━━━ 3章（2026-12-23。動きは BossMovementElf.cs の Foreman）━━━
+            case "鉱山の親方":   // 第一坑道：どっしり詰め寄り、6 秒ごとに地割り（担いで沈む → 叩きつけ → 刺さって抜けない）
+            {
+                BossMovement b = e.gameObject.AddComponent<BossMovement>();
+                b.pattern = BossMovement.Pattern.Foreman;
+                b.holdRange = 2.0f; b.holdSlack = 0.4f; b.strafeSpeed = 0f;
+                b.lungeInterval = 0f;
+                b.slamInterval = 6f; b.slamWindup = 0.75f; b.slamSpeedMul = 2f; b.slamDashSpeed = 3.5f; b.slamDamageRate = 1.5f; b.slamStagger = 1.0f;   // ため 0.75＋棍の担ぎ ≈ 1.0 秒
+                b.phase2Hp = 0.667f; b.phase2SlamRate = 0.75f; b.phase2FireRate = 1f;   // 2/3：地割りの間隔 ×0.75・歩き ×1.2（Foreman の中）
+                b.phase2Aura = new Color(1f, 0.5f, 0.2f, 0.45f);   // 赤熱した赤橙の光
+                b.stage3Hp = 0.333f;   // 1/3 から崩れる天井
                 e.bossMove = b;
                 break;
             }

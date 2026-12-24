@@ -852,6 +852,7 @@ public static class MeleeMotionRunner
         SkillFx.Beam(at, at + (Vector3)(c.dir * 1.8f), new Color(0.35f, 0.24f, 0.16f, 0.85f), 0.35f, 0.16f);   // 地割れが前へ走る
         SkillFx.Burst(at, 0.3f, 1.6f, SkillFx.A(Heat, 0.6f), 0.25f, SkillFx.Glow, "Effect", 8);
         c.transform.localScale = new Vector3(s.x * 1.14f, s.y * 0.86f, s.z);
+        if (c.stayStuck) { yield return new WaitForSeconds(0.12f); c.transform.localScale = s; yield break; }   // ★ 2026-12-23 親方の地割り：刺さったまま終わる（BossMovement が揺すって引き抜く）
         yield return new WaitForSeconds(0.2f + (hit ? HitStopTime : 0f));   // 刺さったまま止まる
         Vector3 from = c.transform.position; float a0 = c.transform.eulerAngles.z;
         yield return Tween(0.16f, t =>   // ひねって引き抜く

@@ -23,6 +23,11 @@ using System.Collections.Generic;
 //     ・遠めの間合いを保って横に歩き、blinkInterval ごとに光になって消え、別の場所に現れてすぐ撃つ。
 //       現れる所には先に光の柱が立つ。消えている間（blinkGone 秒）は攻撃が当たらない
 //     ・HP が blinkFastHp を切ると、消える間隔が短くなる
+//   Foreman（鉱山の親方）★ 2026-12-23（docs/BOSS_ACTS_PLAN.md 3 章）：
+//     ・横歩きはせず、どっしり歩いて holdRange まで詰める（一歩ごとに土ぼこり）
+//     ・slamInterval ごとに「地割り」：破城棍を背中へ担いで沈む（赤熱・小石が浮く。ここが崩しの開き）→ 一歩踏み込んで叩きつける
+//       → 棍が刺さって slamStagger 秒抜けない（揺すって引き抜く。ここが戻りの隙）。守り人の Slam を使う
+//     ・HP 1/3 から「崩れる天井」：叩きつけるたび、プレイヤーの近くに赤い印 → 天井から岩が 1 つ落ちる（気絶なしの小ダメージ）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public partial class BossMovement
 {
@@ -92,7 +97,7 @@ public partial class BossMovement
     // true を返したら、このフレームの動きはここで済んだ。false なら BossMovement の Hold が続きを動かす
     bool ElfTick(Vector3 target)
     {
-        if (pattern != Pattern.Skirmisher && pattern != Pattern.Shelter && pattern != Pattern.Bulwark && pattern != Pattern.Phantom) return false;
+        if (pattern != Pattern.Skirmisher && pattern != Pattern.Shelter && pattern != Pattern.Bulwark && pattern != Pattern.Phantom && pattern != Pattern.Foreman) return false;
         if (!elfReady)
         {
             elfReady = true;
@@ -111,6 +116,21 @@ public partial class BossMovement
                 leapTimer -= dt;
                 if (leapTimer <= 0f && (dist < leapNear || leapHp - enemy.HPRatio >= leapHpStep)) { StartCoroutine(Leap()); return true; }
                 return false;
+
+            case Pattern.Foreman:   // ★ 2026-12-23 鉱山の親方：どっしり詰め寄り、時々地割り
+            {
+                slamTimer -= dt;
+                if (slamTimer <= 0f && dist <= holdRange + 2.5f) { StartCoroutine(Slam()); return true; }
+                Vector3 dir = dist > 0.001f ? to / dist : Vector3.down;
+                float speed = enemy.MoveSpeedNow * (phase2 ? 1.2f : 1f);
+                Vector3 pos = transform.position;
+                bool walking = false;
+                if (dist > holdRange + holdSlack) { pos += dir * speed * dt; walking = true; }
+                else if (dist < holdRange - holdSlack - 0.6f) { pos -= dir * speed * 0.5f * dt; walking = true; }
+                transform.position = ClampToView(pos);
+                if (walking) { stepTimer -= dt; if (stepTimer <= 0f) { stepTimer = 0.42f; ForemanStep(); } }
+                return true;
+            }
 
             case Pattern.Phantom:
                 blinkTimer -= dt;
@@ -468,6 +488,55 @@ public partial class BossMovement
 
     // ━━━ 守り人：ためて踏み込み、薙ぎ払う ━━━
     bool pulledOut, blinkChained;
+    float stepTimer;
+    bool Foreman => pattern == Pattern.Foreman;
+    static readonly Color ForemanDust = new Color(0.62f, 0.53f, 0.42f, 0.8f);
+    static readonly Color ForemanHeat = new Color(1f, 0.42f, 0.18f, 0.9f);
+    static readonly Color ForemanRock = new Color(0.45f, 0.36f, 0.28f, 0.95f);
+
+    // ★ 2026-12-23 親方の重い一歩：足元に土ぼこり
+    void ForemanStep()
+    {
+        Vector3 feet = transform.position + Vector3.down * 0.3f;
+        EnemyPartsVisual p = GetComponent<EnemyPartsVisual>();
+        if (p != null && p.enabled) { Bounds b = p.BodyBounds; feet = new Vector3(b.center.x, b.min.y + 0.03f, 0f); }
+        SkillParticles.Burst(feet, ForemanDust, 4, 0.7f, 0.4f, 0.08f, -0.3f);
+    }
+
+    // ★ 2026-12-23 HP 1/3 から：崩れる天井。プレイヤーの近くに赤い印 → 小石がこぼれる → 岩が落ちる
+    IEnumerator CeilingRock()
+    {
+        Transform pl = PlayerTransform;
+        if (pl == null) yield break;
+        const float r = 0.6f, warn = 0.9f, drop = 0.22f;
+        Vector3 at = pl.position + (Vector3)(Random.insideUnitCircle * 0.35f); at.z = 0f;
+        SkillRangeMark mark = SkillRangeMark.SpawnWarn(at, r, BossWarnMark.Red, warn, null);
+        Sound.PlayFirst("rock_crack", Sound.EnemyHit, 0.4f, null, 0.05f);
+        for (float t = 0f; t < warn; t += Time.deltaTime)
+        {
+            if (Random.value < 0.35f) SkillParticles.Burst(at + new Vector3(Random.Range(-r, r) * 0.6f, 1.6f, 0f), ForemanRock, 1, 0.2f, 0.45f, Random.Range(0.04f, 0.07f), 9f);
+            yield return null;
+        }
+        if (mark != null) mark.Close();
+        GreatCaveInSkill cave = FindObjectOfType<GreatCaveInSkill>();
+        Sprite rs = cave != null ? cave.rockSprite : null;
+        SpriteRenderer rock = SkillFx.Make("CeilingRock", rs != null ? rs : SkillFx.Glow, at + Vector3.up * 3f, r * 1.8f, rs != null ? Color.white : ForemanRock, "Effect", 50);
+        SkillFx.SetLongestSide(rock, r * 1.8f);
+        for (float t = 0f; t < drop && rock != null; t += Time.deltaTime)
+        {
+            float k = t / drop;
+            rock.transform.position = Vector3.Lerp(at + Vector3.up * 3f, at, k * k);
+            yield return null;
+        }
+        if (rock != null) Destroy(rock.gameObject);
+        CameraShake.Shake(0.1f, 0.18f);
+        Sound.PlayFirst("rockfall", Sound.EnemyHit, 0.8f, null, 0.05f);
+        SkillParticles.Burst(at, ForemanRock, 16, 3f, 0.55f, 0.11f, 5f);
+        SkillParticles.Burst(at + Vector3.down * 0.1f, ForemanDust, 10, 1.4f, 0.8f, 0.2f, -0.4f);
+        if (!Dead && PlayerTransform != null && Vector2.Distance(PlayerTransform.position, at) <= r)
+            SkillEffects.Damage(PlayerController.Current, enemy.BasePower * 0.6f);
+    }
+
     IEnumerator Slam()
     {
         busy = true;
@@ -482,7 +551,12 @@ public partial class BossMovement
         SpriteRenderer sword = visual != null ? visual.GetHeldWeaponRenderer(0) : null;
         bool posed = parts != null && parts.enabled && sword != null;
         MagicCircleFx rootCircle = null;
-        if (posed)
+        if (posed && Foreman)
+        {
+            Bounds b0 = parts.BodyBounds;   // ★ 2026-12-23 親方：魔法陣ではなく、足元の小石が浮き、棍に熱が集まる
+            SkillParticles.Burst(new Vector3(b0.center.x, b0.min.y + 0.03f, 0f), ForemanRock, 8, 0.8f, 0.6f, 0.06f, -2.5f);
+        }
+        else if (posed)
         {
             Bounds b0 = parts.BodyBounds;
             rootCircle = MagicCircleFx.Spawn(new Vector3(b0.center.x, b0.min.y + 0.04f, 0f), 1.5f, new Color(0.6f, 0.95f, 0.5f, 0.85f), MagicCircleTextures.Style.Leaf, slamWindup + 0.3f, transform, "Shadow", 3, 0.3f, 0f, slamWindup * 0.6f);
@@ -512,11 +586,14 @@ public partial class BossMovement
                 Bounds b = parts.BodyBounds;
                 float face = PlayerTransform != null && PlayerTransform.position.x < transform.position.x ? -1f : 1f;
                 float k = Mathf.SmoothStep(0f, 1f, t / Mathf.Min(0.35f, slamWindup * 0.5f));
-                Vector3 shoulder = new Vector3(b.center.x - face * 0.14f, b.center.y + b.extents.y * 0.6f, 0f);
+                Vector3 shoulder = Foreman ? new Vector3(b.center.x - face * 0.3f, b.center.y + b.extents.y * 0.75f, 0f)   // 親方：棍を背中へ大きく担ぐ
+                                           : new Vector3(b.center.x - face * 0.14f, b.center.y + b.extents.y * 0.6f, 0f);
                 Vector3 from = sword.transform.position;
                 parts.pinWeapon = true;
-                parts.pinWeaponPos = Vector3.Lerp(from, shoulder, k) + (t > slamWindup * 0.6f ? new Vector3(Mathf.Sin(t * 70f) * 0.008f, 0f, 0f) : Vector3.zero);
-                parts.pinWeaponAngle = EnemyPartsVisual.WeaponAngleFor(sword, 90f + face * 50f);
+                parts.pinWeaponPos = Vector3.Lerp(from, shoulder, k) + (t > slamWindup * 0.6f ? new Vector3(Mathf.Sin(t * 70f) * (Foreman ? 0.014f : 0.008f), 0f, 0f) : Vector3.zero);
+                parts.pinWeaponAngle = EnemyPartsVisual.WeaponAngleFor(sword, 90f + face * (Foreman ? 78f : 50f));
+                if (Foreman && Random.value < 0.25f + 0.5f * (t / slamWindup))   // 棍が赤熱し、火の粉が散る
+                    SkillParticles.Burst(sword.bounds.center + (Vector3)(Random.insideUnitCircle * 0.2f), ForemanHeat, 1, 1.2f, 0.3f, 0.05f, -1f);
                 parts.moveActive = true;   // 腰を落として踏ん張る
                 parts.moveOffset = new Vector3(0f, -0.04f * k, 0f);
                 parts.moveScale = new Vector3(1f + 0.05f * k, 1f - 0.07f * k, 1f);
@@ -535,7 +612,7 @@ public partial class BossMovement
         SpriteRenderer dashBody = visual != null ? visual.MainBody : null;
         float dashGhost = 0f;
         t = 0f;
-        while (t < 1.0f && victim != null)
+        while (t < (Foreman ? 0.5f : 1.0f) && victim != null)   // 親方は一歩踏み込むだけ
         {
             if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
             if (StunnedNow) break;
@@ -550,7 +627,7 @@ public partial class BossMovement
         }
         if (pathLine != null) pathLine.Close(); TellEnd();   // 踏み込んだら道の線は消える。薙ぐ所の輪は薙いだ所で消える
         bool swung = false;
-        bool twice = stage3;   // ★ 2026-12-19 HP 1/3 から：返し薙ぎ（ふらつかずに、もう一度薙ぐ）
+        bool twice = stage3 && !Foreman;   // ★ 2026-12-19 HP 1/3 から：返し薙ぎ（ふらつかずに、もう一度薙ぐ）。親方は崩れる天井
         if (sweepRing != null) sweepRing.Close();
         if (!StunnedNow && victim != null && melee != null && dist <= reach + 0.4f)
         {
@@ -584,6 +661,7 @@ public partial class BossMovement
                 melee.StrikeNow(slamDamageRate);
                 CameraShake.Shake(0.1f, 0.2f);
                 SkillFx.Burst(transform.position, 0.5f, 2.4f, SkillFx.A(glow, 0.45f), 0.3f, SkillFx.Ring);
+                if (Foreman && stage3) StartCoroutine(CeilingRock());   // ★ 2026-12-23 HP 1/3 から：叩きつけるたび天井から岩
             }
         }
         if (swung && enemy.breaker != null) enemy.breaker.MarkRecovery();   // ★ 2026-12-19 ふらつき（引き抜く間）は戻りの隙

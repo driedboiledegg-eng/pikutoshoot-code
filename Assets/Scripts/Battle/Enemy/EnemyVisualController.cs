@@ -709,7 +709,7 @@ public class EnemyVisualController : MonoBehaviour
         };
         yield return MeleeMotionRunner.Run(c);
         }
-        bool stuckHere = stayStuck && held.data.motionStyle == WeaponMotionStyle.TreeCleave;
+        bool stuckHere = stayStuck && (held.data.motionStyle == WeaponMotionStyle.TreeCleave || held.data.motionStyle == WeaponMotionStyle.GroundBreak);   // ★ 2026-12-23 親方の破城棍も
         stayStuck = false;
 
         // 持っていた位置へ戻る

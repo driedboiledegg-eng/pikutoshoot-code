@@ -18,6 +18,8 @@ using UnityEngine;
 //   ★ 2026-12-15 スキルの構えにも使える（BeginSkill：時間を止めない・カメラを動かさない・ふつうの時間で動く）。
 //     StarShot（浅瀬の弓長の矢雨の構え。もとは登場）：背の矢筒から矢を抜く → 真上へ弓を立てて引き絞る（矢じりに光が集まる）→ 射ち上げる（カメラが少し上がる）
 //                            → 画面の上で星が弾ける（決め）→ 星屑が降って足元に光の輪 → 弓を下ろして構える
+//   ★ 2026-12-23 GroundSplit（鉱山の親方）：破城棍を肩に担ぐ → 両手をこする → 背中へ担いで沈む（赤熱・小石が浮く）
+//                            → 叩きつける（決め：地割れが左右へ・大きく揺れる・天井から小石と土ぼこり）→ 引き抜いて担ぎ直す
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 [DefaultExecutionOrder(1000)]   // 体の透け具合を、目の色などを決めた後に上書きする
 public class BossEntranceAct : MonoBehaviour
@@ -106,6 +108,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.ElfSummon: length = 3.3f; climax = 2.5f; break;
             case BossEntranceActKind.PrinceDescend: length = 3.4f; climax = 2.6f; break;
             case BossEntranceActKind.VowGuard: length = VowEnd; climax = VowA; break;   // 決めは 2 つ（巫女 VowA・守り人 VowB）。守り人がいれば VowHold で止めて待つ
+            case BossEntranceActKind.GroundSplit: length = 2.7f; climax = 1.65f; if (!skill) CameraLift = 0.45f; break;   // 頭の上へ担いだ棍と、天井から降る小石が画面に入るように
             default: length = 0.01f; climax = 0f; break;
         }
         PlayerController pl = PlayerController.Current;
@@ -151,6 +154,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.ElfSummon: ElfSummon(); break;
             case BossEntranceActKind.VowGuard: VowGuard(); break;
             case BossEntranceActKind.PrinceDescend: PrinceDescend(); break;
+            case BossEntranceActKind.GroundSplit: GroundSplit(); break;
         }
         UpdateFx(dt);
         if (t >= length) Destroy(this);
@@ -235,6 +239,222 @@ public class BossEntranceAct : MonoBehaviour
     }
 
     bool Cross(float at) => t >= at && prevT < at;
+
+    // ━━━ 鉱山の親方：破城棍を叩きつけて地割れ（2026-12-23）━━━
+    //   ① 肩に担ぐ → ② 両手をこする → ③ 握り直して背中へ大きく担ぐ → ④ ぐっと沈む（棍が赤熱・足元の小石が浮く）
+    //   → ⑤ 真上から叩きつける（決め：地割れが左右へ走る・大きく揺れる・天井から小石と土ぼこり）→ ⑥ 刺さったまま → ⑦ ひねって引き抜き担ぎ直す → ⑧ 構える
+    static readonly Color HeatCol = new Color(1f, 0.42f, 0.18f, 1f);
+    static readonly Color SparkCol = new Color(1f, 0.78f, 0.35f, 1f);
+    static readonly Color RockCol = new Color(0.45f, 0.36f, 0.28f, 1f);
+    static readonly Color CrackCol = new Color(1f, 0.5f, 0.2f, 1f);   // 地割れの奥が赤く光る（暗い床でも見えるように）
+    SpriteRenderer heatGlow;
+    float nextPebble;
+    float SideDeg(float deg) => face > 0f ? deg : 180f - deg;   // 右向きの角度を、相手のいる側に合わせて裏返す
+
+    // 握り（grip）と先の向き（deg）から、棍を置く（握りは柄の端寄り）
+    void Club(Vector3 grip, float deg)
+    {
+        float a = SideDeg(deg);
+        SetWeapon(grip + Dir(a) * half * 0.75f, EnemyPartsVisual.WeaponAngleFor(weapon, a));
+    }
+    Vector3 ClubTip() => lastPos + Dir(clubDeg) * half * 0.95f;
+    float clubDeg;
+
+    void GroundSplit()
+    {
+        Bounds b = parts.BodyBounds;
+        float px = 1f / 16f;
+        Vector3 shoulder = new Vector3(b.center.x - face * 0.04f, b.center.y + b.extents.y * 0.45f, 0f);
+        Vector3 overhead = new Vector3(b.center.x - face * 0.02f, b.center.y + b.extents.y * 0.95f, 0f);
+        Vector3 front = new Vector3(b.center.x + face * 0.2f, b.center.y - b.extents.y * 0.05f, 0f);
+        float dy = front.y - (b.min.y - 0.02f);
+        float hitDeg = -Mathf.Asin(Mathf.Clamp(dy / Mathf.Max(0.1f, half * 1.7f), 0f, 0.95f)) * Mathf.Rad2Deg;   // 先が地面に届く向き
+        parts.actWeapon = weapon != null;
+        parts.actHands = true;
+        float deg; Vector3 grip;
+
+        if (t < 0.35f)   // ① 肩に担ぐ
+        {
+            float k = Ease(t / 0.35f);
+            deg = 135f; grip = shoulder;
+            float a = SideDeg(deg);
+            Vector3 c = grip + Dir(a) * half * 0.75f;
+            SetWeapon(Vector3.Lerp(startPos, c, k), Mathf.LerpAngle(startAngle, EnemyPartsVisual.WeaponAngleFor(weapon, a), k));
+            clubDeg = a;
+            parts.actRightHand = Vector3.Lerp(grip + new Vector3(face * 0.1f, -0.1f, 0f), grip + new Vector3(face * 0.02f, 0f, 0f), k);
+            parts.actLeftHand = grip + new Vector3(face * 0.14f, -0.12f, 0f);
+        }
+        else if (t < 0.8f)   // ② 棍を肩に乗せたまま、両手をこすり合わせる
+        {
+            deg = 140f; grip = shoulder + new Vector3(0f, -0.02f, 0f);
+            Club(grip, deg); clubDeg = SideDeg(deg);
+            Vector3 chest = new Vector3(b.center.x + face * 0.14f, b.center.y + 0.02f, 0f);
+            float rub = Mathf.Sin((t - 0.35f) * 38f) * 0.045f;
+            parts.actRightHand = chest + new Vector3(rub, 0.01f, 0f);
+            parts.actLeftHand = chest + new Vector3(-rub, -0.01f, 0f);
+            parts.actHeadAngle = -face * 6f * Ease(K(0.35f, 0.5f, t)) * (1f - Ease(K(0.7f, 0.8f, t)));   // 手元を見る
+            if (Cross(0.5f) || Cross(0.65f)) Sound.Play(Sound.MeleeSwing, 0.2f, null, 0.05f, 0.2f);
+        }
+        else if (t < 1.05f)   // ③ 握り直して、背中へ大きく担ぐ
+        {
+            float k = Ease(K(0.8f, 1.05f, t));
+            deg = Mathf.Lerp(140f, 165f, k); grip = Vector3.Lerp(shoulder, overhead, k);
+            Club(grip, deg); clubDeg = SideDeg(deg);
+            parts.actHeadAngle = 0f;
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(1f * k) * px, 0f);
+            HandsOn(grip);
+        }
+        else if (t < 1.45f)   // ④ ぐっと沈む（震えが強くなり、棍が赤熱・小石が浮く）
+        {
+            float k = K(1.05f, 1.45f, t);
+            deg = 165f + 6f * k + Mathf.Sin(t * 70f) * 2.5f * k; grip = overhead + new Vector3(0f, -0.05f * Ease(k), 0f);
+            Club(grip, deg); clubDeg = SideDeg(deg);
+            HandsOn(grip);
+            parts.actRootOffset = new Vector3(Mathf.Sin(t * 60f) * 0.01f * k, -Mathf.Round(2f * Ease(k)) * px, 0f);
+            parts.actRootScale = new Vector3(1f + 0.06f * Ease(k), 1f - 0.06f * Ease(k), 1f);
+            Heat(ClubTip(), 0.25f + 0.55f * k, 0.25f + 0.5f * k);
+            if (t >= nextPebble) { nextPebble = t + 0.05f; Pebble(new Vector3(b.center.x + Random.Range(-0.5f, 0.5f), b.min.y + 0.02f, 0f), new Vector3(Random.Range(-0.1f, 0.1f), Random.Range(0.35f, 0.7f), 0f), 0f); }
+            if (Cross(1.1f)) Sound.Play(Sound.EnemyWindup, 0.7f, null, 0.1f);
+        }
+        else if (t < climax)   // ⑤ 真上から叩きつける（だんだん速く）
+        {
+            float k = EaseIn(K(1.45f, climax, t));
+            deg = Mathf.Lerp(171f, hitDeg, k); grip = Vector3.Lerp(overhead, front, k);
+            Club(grip, deg); clubDeg = SideDeg(deg);
+            HandsOn(grip);
+            parts.actRootOffset = new Vector3(face * 0.04f * k, Mathf.Round(Mathf.Lerp(-2f, 0f, k)) * px, 0f);
+            parts.actRootScale = new Vector3(Mathf.Lerp(1.06f, 0.96f, k), Mathf.Lerp(0.94f, 1.05f, k), 1f);
+            Heat(ClubTip(), 0.8f, 0.8f);
+            if (t >= nextGhost) { nextGhost = t + 0.025f; Ghost(); }
+        }
+        else if (t < 2.1f)   // ⑥ 決め：刺さったまま、体が沈んで戻る
+        {
+            float since = t - climax;
+            float squash = Mathf.Exp(-since * 8f);
+            float tug = t > 1.85f ? Mathf.Max(0f, Mathf.Sin((t - 1.85f) * 30f)) : 0f;   // 抜こうと揺する
+            deg = hitDeg + tug * 3f; grip = front;
+            Club(grip, deg); clubDeg = SideDeg(deg);
+            HandsOn(grip);
+            // 決めの光・地割れは、叩きつけた形に置いてから（前のフレームの、振り下ろしの途中の位置にならないように）
+            if (!climaxed)
+            {
+                climaxed = true;
+                Vector3 hit = ClubTip(); hit.y = Mathf.Max(hit.y, b.min.y - 0.06f);
+                Dust(hit);
+                CrackLine(hit, 1f); CrackLine(hit, -1f);
+                for (int i = 0; i < 14; i++) Spark(hit);
+                for (int i = 0; i < 10; i++) Pebble(hit, new Vector3(Random.Range(-2f, 2f), Random.Range(1f, 2.6f), 0f), 7f);
+                CeilingFall(b.center.x);
+                Burst(hit, SkillFx.Glow, 0.3f, 1.8f, HeatCol, 0.3f, 0.7f);
+                CameraShake.Shake(0.32f, 0.4f);
+                Haptics.Medium();
+                Sound.PlayFirst("rockfall", Sound.EnemyHitCrit, 1f, null, 0.05f);
+                Sound.PlayFirst(Sound.HitCombined, Sound.EnemyHitCrit, 0.8f, null, 0.05f);
+            }
+            parts.actRootOffset = new Vector3(face * 0.04f - face * 0.02f * tug, -Mathf.Round(2f * squash) * px, 0f);
+            parts.actRootScale = new Vector3(1f + 0.08f * squash, 1f - 0.08f * squash, 1f);
+            Heat(ClubTip(), 0.8f * (1f - K(climax, 2.1f, t) * 0.5f), 0.8f);
+            if (t >= nextPebble && since < 0.35f) { nextPebble = t + 0.03f; CeilingPebble(b.center.x); }
+        }
+        else if (t < 2.4f)   // ⑦ ひねって引き抜き、肩に担ぎ直す（土が跳ねる）
+        {
+            float k = Ease(K(2.1f, 2.4f, t));
+            if (Cross(2.12f)) { Vector3 tip = ClubTip(); for (int i = 0; i < 8; i++) Pebble(tip, new Vector3(Random.Range(-1f, 1f), Random.Range(0.8f, 1.8f), 0f), 6f); Sound.Play(Sound.MeleeSwing, 0.4f); }
+            deg = Mathf.Lerp(hitDeg, 135f, k) + 25f * Mathf.Sin(k * Mathf.PI); grip = Vector3.Lerp(front, shoulder, k);
+            Club(grip, deg); clubDeg = SideDeg(deg);
+            HandsOn(grip);
+            parts.actRootOffset = new Vector3(face * 0.04f * (1f - k), 0f, 0f); parts.actRootScale = Vector3.one;
+            Heat(ClubTip(), 0.4f * (1f - k), 0.6f);
+        }
+        else   // ⑧ いつもの構えへ
+        {
+            float k = Ease(K(2.4f, length, t));
+            Vector3 dp = lastPos; float da = lastAngle;
+            PlayerController pl = PlayerController.Current;
+            if (weapon != null && parts.DefaultWeaponPose(weapon, weaponData, pl != null ? pl.transform.position : transform.position + Vector3.down, out Vector3 p, out float a)) { dp = p; da = a; }
+            if (!holdSet) { holdSet = true; holdPos = lastPos; holdAngle = lastAngle; }
+            parts.actWeaponPos = Vector3.Lerp(holdPos, dp, k);
+            parts.actWeaponAngle = Mathf.LerpAngle(holdAngle, da, k);
+            parts.actHands = false;
+            parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one;
+            Heat(Vector3.zero, 0f, 0f);
+        }
+    }
+    bool holdSet; Vector3 holdPos; float holdAngle;
+
+    void HandsOn(Vector3 grip)
+    {
+        Vector3 d = Dir(clubDeg);
+        parts.actRightHand = grip;
+        parts.actLeftHand = grip + d * Mathf.Min(0.16f, half * 0.35f);
+    }
+
+    // 棍の先の赤熱（止めた時間の中で、ここが位置と濃さを決める）
+    void Heat(Vector3 at, float alpha, float size)
+    {
+        if (alpha <= 0.01f) { if (heatGlow != null) heatGlow.color = SkillFx.A(HeatCol, 0f); return; }
+        if (heatGlow == null) heatGlow = SkillFx.Make("ActHeat", SkillFx.Glow, at, size, SkillFx.A(HeatCol, 0f), "Effect", 41);
+        heatGlow.transform.position = at;
+        SkillFx.SetDiameter(heatGlow, size * (0.92f + 0.08f * Mathf.Sin(clock * 30f)));
+        heatGlow.color = SkillFx.A(HeatCol, Mathf.Clamp01(alpha));
+    }
+
+    // 小石（fall＞0 で落ちる。0 ならふわっと浮いて消える）
+    void Pebble(Vector3 at, Vector3 vel, float fall)
+    {
+        SpriteRenderer sr = SkillFx.Make("ActPebble", SkillFx.Square, at, Random.Range(0.04f, 0.08f), Color.Lerp(RockCol, Color.black, Random.value * 0.3f), "Effect", 8);
+        fx.Add(new Fx { sr = sr, life = fall > 0f ? Random.Range(0.5f, 0.8f) : 0.5f, from = 1f, to = 1f, a0 = 1f, vel = vel, fall = fall, keepVel = fall <= 0f });
+    }
+
+    // 火花（はねて落ちる）
+    void Spark(Vector3 at)
+    {
+        SpriteRenderer sr = SkillFx.Make("ActSpark", SkillFx.Square, at, Random.Range(0.03f, 0.05f), SparkCol, "Effect", 10);
+        float a = Random.Range(20f, 160f) * Mathf.Deg2Rad;
+        fx.Add(new Fx { sr = sr, life = Random.Range(0.25f, 0.45f), from = 1f, to = 1f, a0 = 1f, vel = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * Random.Range(1.5f, 3.5f), fall = 6f });
+    }
+
+    // 地面を走る地割れ（ぎざぎざの線が、少しずつ伸びていく）
+    void CrackLine(Vector3 from, float dir)
+    {
+        Vector3 p = from;
+        for (int i = 0; i < 7; i++)
+        {
+            float len = Random.Range(0.18f, 0.28f) * (1f - i * 0.06f);
+            Vector3 q = p + new Vector3(dir * len, Random.Range(-0.06f, 0.06f), 0f);
+            Vector3 mid = (p + q) * 0.5f, d = q - p;
+            SpriteRenderer sr = SkillFx.Make("ActCrack", SkillFx.Square, mid, 1f, SkillFx.A(CrackCol, 0f), "Effect", 6);
+            Vector2 n = sr.sprite != null ? (Vector2)sr.sprite.bounds.size : Vector2.one;
+            sr.transform.localScale = new Vector3(d.magnitude / n.x, (0.08f - i * 0.007f) / n.y, 1f);
+            sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            fx.Add(new Fx { sr = sr, life = 1.1f, from = 1f, to = 1f, a0 = 0.9f, age = -i * 0.035f });
+            if (i % 2 == 0) { SpriteRenderer g = SkillFx.Make("ActCrackGlow", SkillFx.Glow, mid, 0.22f, SkillFx.A(HeatCol, 0f), "Effect", 5); fx.Add(new Fx { sr = g, life = 0.45f, from = 0.22f, to = 0.35f, a0 = 0.55f, age = -i * 0.035f }); }
+            p = q;
+        }
+    }
+
+    // 天井から小石と土ぼこりが降る（画面の上の端から）
+    void CeilingFall(float cx)
+    {
+        for (int i = 0; i < 18; i++) CeilingPebble(cx);
+        Camera cam = Camera.main;
+        float top = cam != null && cam.orthographic ? cam.transform.position.y + cam.orthographicSize : transform.position.y + 3f;
+        for (int i = 0; i < 6; i++)
+        {
+            Vector3 at = new Vector3(cx + Random.Range(-2.2f, 2.2f), top - Random.Range(0.1f, 0.4f), 0f);
+            SpriteRenderer puff = SkillFx.Make("ActCeilDust", SkillFx.Glow, at, 0.4f, new Color(0.72f, 0.64f, 0.52f, 0.5f), "Effect", 6);
+            fx.Add(new Fx { sr = puff, life = Random.Range(0.8f, 1.2f), from = 0.4f, to = 1.1f, a0 = 0.5f, vel = new Vector3(0f, -Random.Range(0.3f, 0.7f), 0f), keepVel = true, age = -Random.Range(0f, 0.2f) });
+        }
+    }
+    void CeilingPebble(float cx)
+    {
+        Camera cam = Camera.main;
+        float top = cam != null && cam.orthographic ? cam.transform.position.y + cam.orthographicSize : transform.position.y + 3f;
+        Vector3 at = new Vector3(cx + Random.Range(-2.6f, 2.6f), top + Random.Range(0f, 0.3f), 0f);
+        SpriteRenderer sr = SkillFx.Make("ActCeilPebble", SkillFx.Square, at, Random.Range(0.04f, 0.09f), Color.Lerp(RockCol, Color.black, Random.value * 0.35f), "Effect", 8);
+        fx.Add(new Fx { sr = sr, life = Random.Range(0.9f, 1.3f), from = 1f, to = 1f, a0 = 1f, vel = new Vector3(Random.Range(-0.2f, 0.2f), -Random.Range(0.5f, 1.5f), 0f), fall = 7f, age = -Random.Range(0f, 0.25f) });
+    }
+
 
     static readonly Color Gold = new Color(1f, 0.86f, 0.42f, 1f);
     static readonly Color Warm = new Color(1f, 0.92f, 0.62f, 1f);
@@ -1348,6 +1568,7 @@ public class BossEntranceAct : MonoBehaviour
         if (handCircle != null) handCircle.Close();
         foreach (var kv in baseAlpha) if (kv.Key != null) { Color c = kv.Key.color; c.a = kv.Value; kv.Key.color = c; }
         if (arrow != null) Destroy(arrow.gameObject);
+        if (heatGlow != null) Destroy(heatGlow.gameObject);
         if (arrowTip != null) Destroy(arrowTip.gameObject);
         if (parts != null)
         {
