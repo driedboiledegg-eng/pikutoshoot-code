@@ -20,6 +20,7 @@ using UnityEngine;
 //                            → 画面の上で星が弾ける（決め）→ 星屑が降って足元に光の輪 → 弓を下ろして構える
 //   ★ 2026-12-23 GroundSplit（鉱山の親方）：破城棍を肩に担ぐ → 両手をこする → 背中へ担いで沈む（赤熱・小石が浮く）
 //                            → 叩きつける（決め：地割れが左右へ・大きく揺れる・天井から小石と土ぼこり）→ 引き抜いて担ぎ直す
+//   ★ 2026-12-23 ThroneRise（ドワーフの王）：石の玉座に座っている → ゆっくり立ち上がる → 斧をつかんで頭の上で大きく回す → 石突きを床に突く（決め）→ 玉座が沈んで消える
 //   ★ 2026-12-23 WindUp（からくりの番兵）：止まったまま → 背中のゼンマイがきりきり回って震える → 胸の炉に火が入る（しゅっと蒸気）→ 覗き穴に光
 //                            → 両腕を開いて胸の前で打ち合わせる（決め：両側へ蒸気が吹き出す・金物の音）→ 構える
 //   ★ 2026-12-23 Quench（鍛冶の名工）：鉄輪刃を指先で回す（回るほど赤熱・火花）→ ぱしっとつかむ → 足元の水へ突っ込む
@@ -115,6 +116,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.GroundSplit: length = 2.7f; climax = 1.65f; if (!skill) CameraLift = 0.45f; break;   // 頭の上へ担いだ棍と、天井から降る小石が画面に入るように
             case BossEntranceActKind.Quench: length = 2.7f; climax = 1.5f; break;
             case BossEntranceActKind.WindUp: length = 2.6f; climax = 1.7f; break;
+            case BossEntranceActKind.ThroneRise: length = 3.3f; climax = 2.35f; break;
             default: length = 0.01f; climax = 0f; break;
         }
         PlayerController pl = PlayerController.Current;
@@ -163,6 +165,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.GroundSplit: GroundSplit(); break;
             case BossEntranceActKind.Quench: Quench(); break;
             case BossEntranceActKind.WindUp: WindUp(); break;
+            case BossEntranceActKind.ThroneRise: ThroneRise(); break;
         }
         UpdateFx(dt);
         if (t >= length) Destroy(this);
@@ -621,6 +624,154 @@ public class BossEntranceAct : MonoBehaviour
             parts.actRootScale = new Vector3(1f + 0.06f * squash, 1f - 0.06f * squash, 1f);
             Glow(furnaceGlow, chest, 0.9f - 0.3f * back, 0.5f, FurnaceCol);
             Glow(eyeGlow, eye, 0.9f - 0.4f * back, 0.22f, EyeCol);
+        }
+    }
+
+    // ━━━ ドワーフの王：玉座から立ち上がる（2026-12-23）━━━
+    //   ① 石の玉座に座っている（右手はひじ掛け・斧は横に立てかけてある）→ ② ゆっくり立ち上がる（玉座から小石）・斧をつかむ
+    //   → ③ 頭の上で 1 回大きく回す（金のきらめき）→ ④ 石突きを床に突く（決め：土ぼこりの輪・揺れ・重い音）→ ⑤ 玉座が沈んで消える → ⑥ 構える
+    static readonly Color ThroneStone = new Color(0.27f, 0.25f, 0.27f, 1f);
+    static readonly Color ThroneDark = new Color(0.17f, 0.15f, 0.17f, 1f);
+    static readonly Color ThroneEdge = new Color(0.4f, 0.37f, 0.38f, 1f);
+    static readonly Color ThroneGold = new Color(0.85f, 0.68f, 0.3f, 1f);
+    SpriteRenderer throneBack, throneSeat, throneArmL, throneArmR, throneTrim, throneTop, throneCrest, throneSeam1, throneSeam2, throneSeatEdge;
+    Vector3 throneBase; float throneW;
+
+    void ThroneRise()
+    {
+        Bounds b = parts.BodyBounds;
+        float px = 1f / 16f;
+        float flat = EnemyPartsVisual.WeaponAngleFor(weapon, 0f);
+        float spinDir = face > 0f ? 1f : -1f;
+        Vector3 overhead = new Vector3(b.center.x, b.center.y + b.extents.y * 0.95f, 0f);
+        Vector3 lean = new Vector3(b.center.x + face * (b.extents.x + 0.22f), b.center.y - b.extents.y * 0.1f, 0f);
+        float leanAngle = EnemyPartsVisual.WeaponAngleFor(weapon, face > 0f ? 75f : 105f);
+        if (throneBack == null)
+        {
+            SpriteRenderer bodySr = visual != null ? visual.MainBody : null;
+            int baseOrder = bodySr != null ? bodySr.sortingOrder : 0;
+            string layer = bodySr != null ? RenderLayers.GetName(bodySr) : "Enemy";
+            throneBase = new Vector3(b.center.x, b.min.y, 0f);
+            throneW = b.size.x * 1.25f;
+            throneBack = SkillFx.Make("ThroneBack", SkillFx.Square, throneBase, 1f, ThroneDark, layer, baseOrder - 4);
+            throneTop = SkillFx.Make("ThroneTop", SkillFx.Square, throneBase, 1f, ThroneDark, layer, baseOrder - 4);
+            throneSeam1 = SkillFx.Make("ThroneSeam1", SkillFx.Square, throneBase, 1f, ThroneStone, layer, baseOrder - 3);
+            throneSeam2 = SkillFx.Make("ThroneSeam2", SkillFx.Square, throneBase, 1f, ThroneStone, layer, baseOrder - 3);
+            throneTrim = SkillFx.Make("ThroneTrim", SkillFx.Square, throneBase, 1f, ThroneGold, layer, baseOrder - 3);
+            throneCrest = SkillFx.Make("ThroneCrest", SkillFx.Square, throneBase, 1f, ThroneGold, layer, baseOrder - 3);
+            throneSeatEdge = SkillFx.Make("ThroneSeatEdge", SkillFx.Square, throneBase, 1f, ThroneEdge, layer, baseOrder - 1);
+            throneSeat = SkillFx.Make("ThroneSeat", SkillFx.Square, throneBase, 1f, ThroneStone, layer, baseOrder - 2);
+            throneArmL = SkillFx.Make("ThroneArmL", SkillFx.Square, throneBase, 1f, ThroneStone, layer, baseOrder + 1);
+            throneArmR = SkillFx.Make("ThroneArmR", SkillFx.Square, throneBase, 1f, ThroneStone, layer, baseOrder + 1);
+        }
+        // 玉座（⑤で沈んで消える）
+        float sink = Ease(K(2.45f, 3.0f, t));
+        float ta = 1f - K(2.75f, 3.05f, t);
+        float h = b.size.y;
+        Vector3 tb = throneBase + new Vector3(0f, -sink * h * 0.9f, 0f);
+        // 背もたれ：体より少し狭く、頭の上で段になってとがる（暗い石・継ぎ目・金の縁と飾り）
+        float bw = throneW * 0.78f;
+        SetBar(throneBack, tb + new Vector3(0f, h * 0.62f, 0f), bw, h * 1.04f, ta);
+        SetBar(throneTop, tb + new Vector3(0f, h * 1.2f, 0f), bw * 0.55f, h * 0.18f, ta);
+        SetBar(throneTrim, tb + new Vector3(0f, h * 1.13f, 0f), bw * 1.04f, 0.045f, ta);
+        SetBar(throneCrest, tb + new Vector3(0f, h * 1.31f, 0f), 0.08f, 0.08f, ta);
+        SetBar(throneSeam1, tb + new Vector3(0f, h * 0.78f, 0f), bw * 0.96f, 0.03f, ta * 0.8f);
+        SetBar(throneSeam2, tb + new Vector3(0f, h * 0.98f, 0f), bw * 0.96f, 0.03f, ta * 0.8f);
+        // 座面とひじ掛け（明るい縁で、背もたれと分ける）
+        SetBar(throneSeat, tb + new Vector3(0f, h * 0.17f, 0f), throneW * 1.05f, h * 0.34f, ta);
+        SetBar(throneSeatEdge, tb + new Vector3(0f, h * 0.34f, 0f), throneW * 1.05f, 0.035f, ta);
+        SetBar(throneArmL, tb + new Vector3(-throneW * 0.55f, h * 0.3f, 0f), 0.11f, h * 0.3f, ta);
+        SetBar(throneArmR, tb + new Vector3(throneW * 0.55f, h * 0.3f, 0f), 0.11f, h * 0.3f, ta);
+        if (t > 2.45f && t < 3.0f && Random.value < 0.5f) SkillParticles.Burst(throneBase + new Vector3(Random.Range(-throneW * 0.5f, throneW * 0.5f), 0.02f, 0f), new Color(0.6f, 0.55f, 0.5f, 0.9f), 1, 1.2f, 0.3f, 0.06f, 3f);
+
+        parts.actWeapon = weapon != null;
+        Vector3 armR = new Vector3(b.center.x + face * b.extents.x * 0.95f, b.center.y - b.extents.y * 0.35f, 0f);
+        Vector3 knee = new Vector3(b.center.x - face * b.extents.x * 0.5f, b.min.y + b.extents.y * 0.3f, 0f);
+
+        if (t < 0.8f)   // ① 座っている（ゆっくり息をする・うつむき気味）
+        {
+            float breath = Mathf.Sin(t * 5f) * 0.5f + 0.5f;
+            parts.actHands = true;
+            parts.actRightHand = armR; parts.actLeftHand = knee;
+            parts.actRootOffset = new Vector3(0f, -Mathf.Round(3f - breath) * px, 0f);
+            parts.actRootScale = new Vector3(1.05f, 0.93f + 0.01f * breath, 1f);
+            parts.actHeadAngle = -face * 6f;
+            SetWeapon(lean, leanAngle);
+        }
+        else if (t < 1.3f)   // ② ゆっくり立ち上がる・斧をつかむ
+        {
+            float k = Ease(K(0.8f, 1.3f, t));
+            if (Cross(0.82f)) { Sound.Play(Sound.MeleeSwing, 0.25f, null, 0.05f, 0.4f); SkillParticles.Burst(throneBase + new Vector3(0f, h * 0.36f, 0f), new Color(0.6f, 0.55f, 0.5f, 0.9f), 6, 1.4f, 0.35f, 0.06f, 4f); }
+            parts.actRootOffset = new Vector3(0f, -Mathf.Round(3f * (1f - k)) * px, 0f);
+            parts.actRootScale = new Vector3(Mathf.Lerp(1.05f, 1f, k), Mathf.Lerp(0.93f, 1.02f, k), 1f);
+            parts.actHeadAngle = Mathf.Lerp(-face * 6f, 0f, k);
+            float grab = Ease(K(0.95f, 1.2f, t));
+            if (grab < 1f)
+            {
+                parts.actHands = true;
+                Vector3 handle = lean + new Vector3(-face * 0.02f, -0.05f, 0f);
+                parts.actRightHand = Vector3.Lerp(armR, handle, grab);
+                parts.actLeftHand = Vector3.Lerp(knee, knee + new Vector3(0f, 0.15f, 0f), k);
+                SetWeapon(lean, leanAngle);
+            }
+            else
+            {
+                parts.actHands = false;
+                SetWeapon(Vector3.Lerp(lean, overhead, Ease(K(1.2f, 1.3f, t)) * 0.3f), leanAngle);
+            }
+            if (Cross(1.2f)) Sound.Play(Sound.Release, 0.4f, null, 0.05f, 0.1f);
+        }
+        else if (t < 2.05f)   // ③ 頭の上へ掲げて 1 回大きく回す（金のきらめき）
+        {
+            parts.actHands = false;
+            float k = K(1.3f, 2.05f, t);
+            float up = Ease(Mathf.Min(1f, k * 3f));
+            float turn = 360f * Ease(k);
+            Vector3 wob = new Vector3(Mathf.Sin(t * 18f) * 0.015f, 0f, 0f);
+            SetWeapon(Vector3.Lerp(lean, overhead, up) + wob * up, Mathf.LerpAngle(leanAngle, flat, up) + turn * spinDir * up);
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(2f * up) * px, 0f);
+            parts.actRootScale = new Vector3(1f, 1f + 0.04f * up, 1f);
+            parts.actHeadAngle = face * 6f * up;
+            if (t >= nextGhost) { nextGhost = t + 0.035f; Ghost(); }
+            if (Cross(1.6f)) { Sound.Play(Sound.Release, 0.6f, null, 0.05f, 0.1f); Burst(overhead, SkillFx.Glow, 0.15f, 0.7f, ThroneGold, 0.3f, 0.8f); }
+            if (Random.value < 0.3f * up) Spark(overhead + (Vector3)(Random.insideUnitCircle * half));
+        }
+        else if (t < climax)   // ④ 振り下ろして、石突きを床へ（だんだん速く）
+        {
+            float k = EaseIn(K(2.05f, climax, t));
+            Vector3 plant = new Vector3(b.center.x + face * 0.36f, b.min.y - 0.04f + half, 0f);
+            SetWeapon(Vector3.Lerp(overhead, plant, k), Mathf.LerpAngle(lastAngle, EnemyPartsVisual.WeaponAngleFor(weapon, 90f), Mathf.Clamp01(k * 1.4f)));
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(Mathf.Lerp(2f, -1f, k)) * px, 0f);
+            parts.actRootScale = new Vector3(1f, Mathf.Lerp(1.04f, 0.97f, k), 1f);
+            parts.actHeadAngle = 0f;
+            if (t >= nextGhost) { nextGhost = t + 0.03f; Ghost(); }
+        }
+        else if (t < 2.8f)   // ⑤ 決め：突き立てたまま沈んで戻る・玉座が沈む
+        {
+            if (!climaxed)
+            {
+                climaxed = true;
+                Vector3 butt = new Vector3(b.center.x + face * 0.36f, b.min.y - 0.04f, 0f);
+                Dust(butt);
+                Burst(butt, SkillFx.Ring, 0.3f, 2.6f, SkillFx.A(ThroneGold, 0.8f), 0.45f, 0.7f, 0f, "Shadow");
+                CameraShake.Shake(0.25f, 0.3f);
+                Haptics.Heavy();
+                Sound.PlayFirst(Sound.HitCombined, Sound.EnemyHitCrit, 0.95f, null, 0.05f);
+            }
+            float squash = Mathf.Exp(-(t - climax) * 9f);
+            parts.actRootOffset = new Vector3(0f, -Mathf.Round(2f * squash) * px, 0f);
+            parts.actRootScale = new Vector3(1f + 0.07f * squash, 1f - 0.07f * squash, 1f);
+            SetWeapon(lastPos, lastAngle);
+        }
+        else   // ⑥ 構え直す
+        {
+            float k = Ease(K(2.8f, length, t));
+            Vector3 dp = lastPos; float da = lastAngle;
+            PlayerController pl = PlayerController.Current;
+            if (weapon != null && parts.DefaultWeaponPose(weapon, weaponData, pl != null ? pl.transform.position : transform.position + Vector3.down, out Vector3 p, out float a)) { dp = p; da = a; }
+            parts.actWeaponPos = Vector3.Lerp(lastPos, dp, k);
+            parts.actWeaponAngle = Mathf.LerpAngle(lastAngle, da, k);
+            parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one;
         }
     }
 
@@ -1847,6 +1998,7 @@ public class BossEntranceAct : MonoBehaviour
         if (heatGlow != null) Destroy(heatGlow.gameObject);
         if (puddle != null) Destroy(puddle.gameObject);
         if (windKey != null) Destroy(windKey.gameObject);
+        foreach (SpriteRenderer sr in new[] { throneBack, throneSeat, throneArmL, throneArmR, throneTrim, throneTop, throneCrest, throneSeam1, throneSeam2, throneSeatEdge }) if (sr != null) Destroy(sr.gameObject);
         if (windKey2 != null) Destroy(windKey2.gameObject);
         if (furnaceGlow != null) Destroy(furnaceGlow.gameObject);
         if (eyeGlow != null) Destroy(eyeGlow.gameObject);

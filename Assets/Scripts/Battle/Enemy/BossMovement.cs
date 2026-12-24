@@ -22,7 +22,7 @@ using System.Collections;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public partial class BossMovement : MonoBehaviour
 {
-    public enum Pattern { GateGuard, Swordsman, Tamer, Skirmisher, Shelter, Bulwark, Phantom, Foreman, Smith, Sentinel }   // Skirmisher〜Phantom は 2章、Foreman は 3章（BossMovementElf.cs）、Smith・Sentinel は 3章（BossMovementSmith.cs・BossMovementSentinel.cs）
+    public enum Pattern { GateGuard, Swordsman, Tamer, Skirmisher, Shelter, Bulwark, Phantom, Foreman, Smith, Sentinel, King }   // Skirmisher〜Phantom は 2章、Foreman は 3章（BossMovementElf.cs）、Smith・Sentinel・King は 3章（BossMovementSmith.cs・BossMovementSentinel.cs・BossMovementKing.cs）
 
     [Tooltip("動きの型")]
     public Pattern pattern = Pattern.GateGuard;
@@ -118,12 +118,15 @@ public partial class BossMovement : MonoBehaviour
         enemy = GetComponent<EnemyController>();
     }
 
-    void OnEnable() { EnemySkillController.OnCast += OnSkillCast; ObjectiveTarget.OnBroken += OnCoreBroken; }
-    void OnDisable() { EnemySkillController.OnCast -= OnSkillCast; ObjectiveTarget.OnBroken -= OnCoreBroken; }
+    void OnEnable() { EnemySkillController.OnCast += OnSkillCast; ObjectiveTarget.OnBroken += OnCoreBroken; EnemyController.AnyDied += OnAnyDied; }
+    void OnDisable() { EnemySkillController.OnCast -= OnSkillCast; ObjectiveTarget.OnBroken -= OnCoreBroken; EnemyController.AnyDied -= OnAnyDied; KingCleanup(); }
+    // ★ 2026-12-23 王：倒れた瞬間（倒れる芝居が武器を拾う前）に、投げた斧を片付けて手元の斧を見せる
+    void OnAnyDied(EnemyController who) { if (who == enemy && pattern == Pattern.King) KingCleanup(); }
 
     // 自分がスキルを使った：さっと後退（Tamer）
     void OnSkillCast(EnemyController who, SkillData skill)
     {
+        if (who == enemy && pattern == Pattern.King) { KingSkillCast(); return; }   // ★ 2026-12-23 王：号令の間は一投を始めない
         if (who != enemy || !backstepOnSkill || busy || Dead) return;
         StartCoroutine(Backstep());
     }

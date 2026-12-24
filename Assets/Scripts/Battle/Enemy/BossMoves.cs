@@ -16,7 +16,7 @@ public static class BossMoves
         string n = e.gameObject.name.Replace("(Clone)", "").Trim();
         return n == "村の門番" || n == "村長" || n == "魔族の動物使い" ||
                n == "浅瀬の弓長" || n == "樹の巫女" || n == "守り人" || n == "エルフの王子の分身" ||
-               n == "鉱山の親方" || n == "鍛冶の名工" || n == "からくりの番兵";
+               n == "鉱山の親方" || n == "鍛冶の名工" || n == "からくりの番兵" || n == "ドワーフの王";
     }
 
     // ★ 2026-11-15 2 人組のボス（樹の巫女と守り人）：ばらばらに出さず、同時に横並びで出す（EnemySpawner）
@@ -145,6 +145,18 @@ public static class BossMoves
                 b.phase2Hp = 0.667f; b.phase2SlamRate = 0.75f; b.phase2FireRate = 1f;   // 2/3：地割りの間隔 ×0.75・歩き ×1.2（Foreman の中）
                 b.phase2Aura = new Color(1f, 0.5f, 0.2f, 0.45f);   // 赤熱した赤橙の光
                 b.stage3Hp = 0.333f;   // 1/3 から崩れる天井
+                e.bossMove = b;
+                break;
+            }
+            case "ドワーフの王":   // 山の王座：まっすぐ歩み寄り、10 秒ごとに王の一投（投げて回して戻る）。素手の間は腕輪で叩く
+            {
+                BossMovement b = e.gameObject.AddComponent<BossMovement>();
+                b.pattern = BossMovement.Pattern.King;
+                b.strafeSpeed = 0f; b.lungeInterval = 0f;
+                b.throwInterval = 10f;
+                b.phase2Hp = 0.667f; b.phase2SlamRate = 0.8f; b.phase2FireRate = 1f;   // 2/3：近衛を呼ぶ → 号令・一投の間隔 ×0.8
+                b.phase2Aura = new Color(1f, 0.82f, 0.3f, 0.45f);   // 金の光
+                b.stage3Hp = 0.333f;   // 1/3 から王の大旋風（一投と交互）
                 e.bossMove = b;
                 break;
             }

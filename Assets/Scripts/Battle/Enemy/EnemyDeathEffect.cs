@@ -577,6 +577,8 @@ public class EnemyDeathEffect : MonoBehaviour
     //   Unravel   （王子の分身）：弓を下ろしてうつむく → 足元から金の光の粒にほどけて昇る → 弓だけ落ちる（体は残らない）
     //   ★ 2026-12-23 3 章
     //   Shoulder  （鉱山の親方）：破城棍を担ごうとして持ち上がらず、ずしんと落とす（赤熱が冷めて湯気）→ どかっと座り込む → 天井を仰いで後ろへ倒れる（小石がぱらぱら）
+    //   LastCall  （ドワーフの王）：斧を突き立てて片膝 → 最後に角笛を口へ → か細い音（仲間の所に金の光が一瞬ともって消える）→ 角笛が落ちて転がる
+    //                → 両手で斧にすがって立とうとする → 斧が倒れる → 両膝をついたまま頭を垂れる
     //   WindDown  （からくりの番兵）：ゼンマイがゆるんで、動きがぎくしゃく遅くなる → 胸の炉の火が消える（黒い煙）→ 腕が垂れて前へ傾く → 蒸気がぷしゅうと抜ける
     //   Cool      （鍛冶の名工）：鉄輪刃を杖のように床に立てて片膝 → 赤熱が抜けて黒く冷める（細い湯気）→ 手が離れ、輪刃が転がって倒れる → 前のめりに倒れる
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -595,6 +597,7 @@ public class EnemyDeathEffect : MonoBehaviour
             case BossDeathAct.Shoulder: return 2.4f;
             case BossDeathAct.Cool: return 2.4f;
             case BossDeathAct.WindDown: return 2.4f;
+            case BossDeathAct.LastCall: return 2.9f;
             default: return 0f;
         }
     }
@@ -622,9 +625,12 @@ public class EnemyDeathEffect : MonoBehaviour
     Color vowColor = LeafLightColor;
     Vector3 bookRest;           // 巫女：本を抱く胸の位置
     Vector3 furnaceAt;          // ★ 2026-12-23 番兵：胸の炉の位置
+    SpriteRenderer hornBody, hornBell;   // ★ 2026-12-23 王：最後の角笛
+    Vector3 hornAt, hornVel; float hornSpin; bool hornDropped;
+    static readonly Color HornGold = new Color(0.95f, 0.78f, 0.35f, 1f);
     float fxTimer;              // 葉・光の粒を出す間隔
     float unravelBottom, unravelTop;
-    bool PlantsSword => act == BossDeathAct.SwordPlant || act == BossDeathAct.VowKneel || act == BossDeathAct.Cool;
+    bool PlantsSword => act == BossDeathAct.SwordPlant || act == BossDeathAct.VowKneel || act == BossDeathAct.Cool || act == BossDeathAct.LastCall;
     bool HidesBody => act == BossDeathAct.Unravel;
 
     static float K(float t, float a, float b) => Mathf.Clamp01((t - a) / (b - a));
@@ -748,9 +754,23 @@ public class EnemyDeathEffect : MonoBehaviour
                     actWeapon.velocity = new Vector3(actDir * 0.8f, 0.15f, 0f);
                     actWeapon.spin = -actDir * 360f;
                 }
+                if (act == BossDeathAct.LastCall)
+                {
+                    plantCenter.x = centerX + actDir * 0.42f;
+                    // 王：すがった斧が、外側へゆっくり倒れる
+                    actWeapon.delay = 1.95f;
+                    actWeapon.velocity = new Vector3(actDir * 0.35f, 0.1f, 0f);
+                    actWeapon.spin = -actDir * 160f;
+                }
             }
         }
         if (act == BossDeathAct.Cool) actGlow = MakeActFx("CoolHeat", SkillFx.Glow, plantCenter, 0.6f, 3);
+        if (act == BossDeathAct.LastCall)
+        {
+            hornAt = new Vector3(centerX - actDir * 0.15f, handsMid.y - 0.05f, 0f);
+            hornBody = MakeActFx("KingHorn", SkillFx.Square, hornAt, 0.1f, 4);
+            hornBell = MakeActFx("KingHornBell", SkillFx.Glow, hornAt, 0.13f, 5);
+        }
         if (act == BossDeathAct.WindDown) { furnaceAt = new Vector3(centerX, handsMid.y + 0.04f, 0f); actGlow = MakeActFx("WindDownFurnace", SkillFx.Glow, furnaceAt, 0.45f, 3); }
 
         bookRest = new Vector3(centerX + actDir * 0.03f, handsMid.y + 0.06f, 0f);
@@ -832,6 +852,8 @@ public class EnemyDeathEffect : MonoBehaviour
                 }
             }
             if (actGlow != null) Destroy(actGlow.gameObject);
+            if (hornBody != null) Destroy(hornBody.gameObject);
+            if (hornBell != null) Destroy(hornBell.gameObject);
             foreach (SpriteRenderer c in actCircle) if (c != null) Destroy(c.gameObject);
             actCircle.Clear();
             return;
@@ -1040,6 +1062,73 @@ public class EnemyDeathEffect : MonoBehaviour
                     Vector3 at = sc + new Vector3(Random.Range(-0.05f, 0.05f), Random.Range(-weaponLength * 0.35f, weaponLength * 0.35f), 0f);
                     LeafDrift.Spawn(at, new Vector2(Random.Range(-0.6f, 0.6f), 1f), 1.2f, 1, vowColor, 1.1f, LeafDrift.PaleLeaf);
                     if (Random.value < 0.5f) Mote(at, vowColor, Random.value < 0.3f);
+                }
+                break;
+            }
+            case BossDeathAct.LastCall:
+            {
+                // 斧を突き立てて片膝（0.35〜0.55）→ 角笛を口へ（0.55〜0.8）→ か細い音（0.85）→ 角笛が落ちる（1.4）
+                //   → 斧にすがって立とうとする（1.5〜1.85）→ 斧が倒れる（1.95）→ 両膝・頭を垂れる（2.0〜2.6）
+                float kneel = Smooth(K(time, 0.35f, 0.55f));
+                float lift = Smooth(K(time, 0.55f, 0.8f)) * (1f - Smooth(K(time, 1.35f, 1.5f)));
+                float strive = Smooth(K(time, 1.5f, 1.85f)) * (1f - Smooth(K(time, 1.95f, 2.1f)));
+                float down = Smooth(K(time, 2.0f, 2.3f));
+                float bow = Smooth(K(time, 2.2f, 2.6f));
+                bodyOff = new Vector3(actDir * (0.02f * kneel + 0.03f * down), -0.08f * kneel + 0.04f * strive - 0.06f * down, 0f);
+                bodyRot = nod * (4f * kneel - 3f * lift + 6f * strive + 10f * down + 4f * bow);
+                headOff = new Vector3(actDir * 0.03f * bow, -0.05f * bow + 0.01f * Sway(time - 2.6f), 0f);
+                headRot = -nod * 14f * lift + nod * (22f * bow + 3f * Sway(time - 2.6f));
+                shake = (time > 1.5f && time < 1.95f) ? 0.006f : 0f;   // 斧にすがって震える
+                eye = 1f - K(time, 2.2f, 2.6f);
+                if (time >= 0.5f && !actHit)
+                {
+                    actHit = true;   // 斧を突き立てた（重い音・土ぼこり）
+                    CameraShake.Shake(0.1f, 0.15f);
+                    Sound.Play(Sound.MeleeSwing, 0.5f, null, 0.05f);
+                    MistParticles.PlayBurst(new Vector3(plantCenter.x, groundY, 0f), new Vector2(0.6f, 0.15f), DustColor, 10);
+                }
+                if (time >= 0.85f && time - Time.deltaTime < 0.85f)
+                {
+                    // か細い角笛：仲間の所に金の光が一瞬ともって消える
+                    Sound.PlayFirst("allout_horn_short", Sound.Release, 0.22f);
+                    foreach (EnemyController e in FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
+                    {
+                        if (e == null || e.IsDeadNow || e.isObjective || e.gameObject == gameObject) continue;
+                        if (Vector2.Distance(e.transform.position, transform.position) > 7f) continue;
+                        SkillFx.Burst(e.transform.position + Vector3.up * 0.3f, 0.15f, 0.5f, SkillFx.A(HornGold, 0.7f), 0.6f, SkillFx.Glow);
+                    }
+                    if (hornBell != null) SkillFx.Burst(hornBell.transform.position, 0.1f, 0.6f, SkillFx.A(HornGold, 0.5f), 0.5f, SkillFx.Ring);
+                }
+                // 角笛：手に付いていく → 落ちて転がる → 消える
+                if (hornBody != null && hornBell != null)
+                {
+                    Falling off = null;
+                    foreach (Falling hh in actHands) if (hh != actMainHand && hh.renderer != null) { off = hh; break; }
+                    if (time < 1.4f)
+                    {
+                        if (off != null) hornAt = off.renderer.bounds.center + new Vector3(actDir * 0.05f, 0.02f, 0f);
+                    }
+                    else
+                    {
+                        if (!hornDropped) { hornDropped = true; hornVel = new Vector3(-actDir * 0.4f, 0.5f, 0f); hornSpin = -actDir * 400f; }
+                        hornVel.y -= 4f * Time.deltaTime;
+                        hornAt += hornVel * Time.deltaTime;
+                        if (hornAt.y < groundY + 0.03f)
+                        {
+                            if (hornVel.y < -0.3f) Sound.Play(Sound.BulletFall, 0.4f, null, 0.05f);
+                            hornAt.y = groundY + 0.03f; hornVel.y = Mathf.Abs(hornVel.y) * 0.25f; hornVel.x *= 0.85f; hornSpin *= 0.6f;
+                        }
+                    }
+                    float ha = Smooth(K(time, 0.4f, 0.55f)) * (1f - K(time, 2.5f, 2.85f));
+                    float ang = time < 1.4f ? actDir * (30f + 50f * lift) : hornBody.transform.eulerAngles.z + hornSpin * Time.deltaTime;
+                    hornBody.transform.position = hornAt;
+                    hornBody.transform.rotation = Quaternion.Euler(0f, 0f, ang);
+                    Vector2 n = hornBody.sprite != null ? (Vector2)hornBody.sprite.bounds.size : Vector2.one;
+                    hornBody.transform.localScale = new Vector3(0.2f / n.x, 0.06f / n.y, 1f);
+                    hornBody.color = SkillFx.A(HornGold, ha);
+                    Vector3 bell = hornAt + hornBody.transform.right * 0.1f;
+                    hornBell.transform.position = bell;
+                    hornBell.color = SkillFx.A(Color.Lerp(HornGold, Color.white, 0.3f), ha * 0.9f);
                 }
                 break;
             }
@@ -1330,6 +1419,35 @@ public class EnemyDeathEffect : MonoBehaviour
                 float drop = K(time, t0, t0 + 0.25f); drop *= drop;
                 float s = Sway(time - t0 - 0.25f);
                 Vector3 limp = new Vector3(h.side * 0.02f + 0.03f * s, -0.16f + 0.03f * Mathf.Abs(s), 0f);
+                return Vector3.Lerp(grip, limp, drop);
+            }
+            case BossDeathAct.LastCall:
+            {
+                if (actWeapon == null || actWeapon.renderer == null)
+                    return new Vector3(-h.side * 0.05f, -0.08f, 0f) * Smooth(K(time, 0f, 0.5f));
+                Vector3 top = SwordCenter() + Vector3.up * weaponLength * 0.38f + new Vector3(-actDir * 0.04f + h.side * 0.03f, 0f, 0f);
+                Vector3 grip = (top - h.actBase) * Smooth(K(time, 0f, 0.3f));
+                float fall = Smooth(K(time, 2.0f, 2.3f));
+                float drop;
+                if (main)
+                {
+                    // 利き手：斧を握ったまま → 斧が倒れると、だらりと膝へ
+                    drop = K(time, 1.92f, 2.1f); drop *= drop;
+                }
+                else
+                {
+                    // 反対の手：角笛を口へ → 落とす → 斧へ（すがる）→ 離れる
+                    Vector3 mouth = actHead != null && actHead.renderer != null
+                        ? actHead.renderer.bounds.center + new Vector3(actDir * 0.08f, -0.05f, 0f) - h.actBase : new Vector3(0f, 0.25f, 0f);
+                    Vector3 hip = new Vector3(-actDir * 0.08f, -0.06f, 0f);
+                    float toMouth = Smooth(K(time, 0.55f, 0.8f)) * (1f - Smooth(K(time, 1.35f, 1.5f)));
+                    float toAxe = Smooth(K(time, 1.5f, 1.7f));
+                    Vector3 held = Vector3.Lerp(Vector3.Lerp(hip * Smooth(K(time, 0f, 0.4f)), mouth, toMouth), grip, toAxe);
+                    drop = K(time, 1.92f, 2.1f); drop *= drop;
+                    grip = held;
+                }
+                float s = Sway(time - 2.1f);
+                Vector3 limp = new Vector3(h.side * 0.02f + 0.03f * s + actDir * 0.06f * fall, -0.15f + 0.03f * Mathf.Abs(s) - 0.04f * fall, 0f);
                 return Vector3.Lerp(grip, limp, drop);
             }
             case BossDeathAct.WindDown:
