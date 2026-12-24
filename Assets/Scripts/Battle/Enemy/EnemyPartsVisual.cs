@@ -247,6 +247,10 @@ public class EnemyPartsVisual : MonoBehaviour
     }
 
     float PoseTime => Time.time - poseStart;
+    // ★ 2026-12-24 コードで描く敵の試し（CodeFigureView）が、今のポーズを読む
+    public SkillPose PoseNow => pose != SkillPose.None && PoseTime < poseDuration ? pose : SkillPose.None;
+    public float PoseWind => WindK;
+    public bool PoseReleased => RelT >= 0f;
     float windupLen = 1f;
     float WindK => Mathf.Clamp01(PoseTime / windupLen);                                     // 構えの進み（0〜1）
     float RelT => releaseStart >= poseStart && releaseStart > 0f ? Time.time - releaseStart : -1f;   // 放ってからの秒（まだなら -1）

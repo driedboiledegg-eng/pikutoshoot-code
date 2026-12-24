@@ -309,7 +309,7 @@ public partial class BossMovement
         // ★ 2026-12-20 重い矢は跳ぶ前に放たず、着地してから構えを見せて撃つ（前は跳び始めに予告なしで放っていた。案 E）
         SkillFx.Burst(from, 0.4f, 1.6f, water, 0.3f, SkillFx.Ring);
         SkillParticles.Burst(from, water, 8, 2.2f, 0.4f, 0.06f, 1.5f);
-        SpriteRenderer body = visual != null ? visual.MainBody : null;
+        SpriteRenderer body = visual != null && CodeFigureView.For(enemy) == null ? visual.MainBody : null;   // ★ 2026-12-24 コードで描く試しでは、元の絵の残像を出さない
         t = 0f; float ghost = 0f;
         while (t < leapSeconds)
         {

@@ -26,7 +26,7 @@ public class DebugPanel : MonoBehaviour
 
     const int SortingOrder = 310;   // 設定画面（300）より手前
     const float PanelWidth = 880f;
-    const float PanelHeight = 1890f;   // ★ 2026-12-21 背景の見え方の切り替えの分（前は 1710）   // ★ 2026-11-01 刻印のカケラのボタンを足した分。2026-11-18 1 章コンプリートのボタンの分
+    const float PanelHeight = 2060f;   // ★ 2026-12-24 弓長の見た目の分（前は 1890。低い画面では縮めて収める）   // ★ 2026-12-21 背景の見え方の切り替えの分（前は 1710）   // ★ 2026-11-01 刻印のカケラのボタンを足した分。2026-11-18 1 章コンプリートのボタンの分
     const string HomeScene = "Home";
 
     // たくさん：困らない量
@@ -69,6 +69,8 @@ public class DebugPanel : MonoBehaviour
         RectTransform pr = panel.rectTransform;
         pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0.5f);
         pr.sizeDelta = new Vector2(PanelWidth, PanelHeight);
+        float room = ((RectTransform)transform).rect.height - 20f;
+        if (room > 100f && room < PanelHeight) pr.localScale = Vector3.one * (room / PanelHeight);
 
         TextMeshProUGUI title = UITheme.NewText(pr, "デバッグ（確認用）", 44f, UITheme.Text, TextAlignmentOptions.Left, "Title");
         title.fontStyle = FontStyles.Bold;
@@ -151,6 +153,22 @@ public class DebugPanel : MonoBehaviour
             {
                 BackgroundCalm.Preview = v;
                 Say("背景の見え方：" + label + "（次の戦闘から）", true);
+            });
+            UITheme.PlaceTopLeft((RectTransform)b.transform, 48f + i * 196f, y, 180f, 80f);
+        }
+        y += 100f;
+
+        // ★ 2026-12-24 コードで描く弓長の試し（docs/WORLD_DECISIONS.md。次の戦闘から効く）
+        Heading(pr, "弓長の見た目（次の戦闘から）", y);
+        y += 70f;
+        string[] figures = { "今", "小", "大", "大・色" };
+        for (int i = 0; i < figures.Length; i++)
+        {
+            int v = i; string label = figures[i];
+            Button b = NewButton(pr, label, CodeFigureView.Preview == v ? UITheme.Good : UITheme.PanelRaised, 28f, () =>
+            {
+                CodeFigureView.Preview = v;
+                Say("弓長の見た目：" + label + "（次の戦闘から）", true);
             });
             UITheme.PlaceTopLeft((RectTransform)b.transform, 48f + i * 196f, y, 180f, 80f);
         }

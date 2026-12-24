@@ -846,6 +846,9 @@ public class EnemyVisualController : MonoBehaviour
                 profile != null ? profile.deathAct : BossDeathAct.None);   // ★ 2026-11-18 ボスごとの倒れる芝居
         else if (partRenderers != null) effect.AddParts(partRenderers);
 
+        CodeFigureView figure = CodeFigureView.For(GetComponent<EnemyController>());   // ★ 2026-12-24 コードで描く敵の試し
+        if (figure != null) figure.OnBossDeath();
+
         bodies.Remove(mainBody);
         mainBody = null;
         enabled = false;

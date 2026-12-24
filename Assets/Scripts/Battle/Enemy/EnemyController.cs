@@ -318,6 +318,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         // ★ 2026-11-09 ボス固有の動き（名前で決まる。Prefab に BossMovement が付いていればそれを使う）
         BossMoves.Attach(this);
         BossBreak.Attach(this);   // ★ 2026-12-18 ボスの崩し
+        CodeFigureView.TryAttach(this);   // ★ 2026-12-24 コードで描く敵の試し（デバッグの画面で選んだ時だけ）
     }
 
     // ★ 近接攻撃を受けた：一瞬止まり（ヒットストップ）、白く光って、少し押される（のけぞり）
