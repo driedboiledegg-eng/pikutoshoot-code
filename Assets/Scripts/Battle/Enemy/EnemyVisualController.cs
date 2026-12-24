@@ -664,7 +664,8 @@ public class EnemyVisualController : MonoBehaviour
         // ★ 2026-12-08 剣（振り抜き）は、持ち主の手元を中心に「ねらって斬る」動き（EnemySwordMotion）。前は相手の手前の一点を中心に弧を描き、仰いでいるように見えた
         // ★ 2026-12-19 2 章の短剣・細剣（舞う連撃・払い落とし・鏡の払い）は、プレイヤーと同じ動き（MeleeMotionRunner）で振る（開発者「a」）
         WeaponMotionStyle ms = held.data.motionStyle;
-        bool ownSwing = ms == WeaponMotionStyle.DaggerDance || ms == WeaponMotionStyle.LeafParry || ms == WeaponMotionStyle.MirrorParry;
+        bool ownSwing = ms == WeaponMotionStyle.DaggerDance || ms == WeaponMotionStyle.LeafParry || ms == WeaponMotionStyle.MirrorParry
+            || ms == WeaponMotionStyle.PickDig;   // ★ 2026-12-23 つるはしも同じ動き（肩の上から打ち下ろす）
         if (!defend && held.data.meleeMotion == MeleeMotion.Swing && !ownSwing)
         {
             EnemySwordMotion.Style style = held.data.motionStyle == WeaponMotionStyle.SickleReap ? EnemySwordMotion.Style.Reap

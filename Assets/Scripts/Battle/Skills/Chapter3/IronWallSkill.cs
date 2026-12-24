@@ -83,12 +83,15 @@ public class IronWallSkill : SkillBase
         if (HitContext.kind != HitContext.Kind.Melee) return damage;   // 弾とスキルには効かない
         stances--;
         Vector3 pos = CasterPosition;
+        Component self0 = Self;
         if (IsEnemyCast)
         {
             // 敵：その一撃は半分、その武器ははじかれて止まる（ダメージは返さない）
             WeaponBase w = HitContext.weapon;
             Vector3 from = w != null ? w.transform.position : (PlayerController.Current != null ? PlayerController.Current.transform.position : pos + Vector3.down);
             if (w != null) w.Freeze(enemyFreeze);
+            EnemyPartsVisual pv = (self0 != null) ? self0.GetComponent<EnemyPartsVisual>() : null;   // ★ 2026-12-23 腰を落として踏ん張る
+            if (pv != null) pv.PlaySkillPose(EnemyPartsVisual.SkillPose.Brace, 0.35f, from);
             StartCoroutine(WallFx(pos, Dir(from - pos), 0.9f, false));
             return damage * enemyTaken;
         }

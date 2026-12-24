@@ -19,7 +19,7 @@ public class RockfallSkill : AutoSkillBase
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
     protected override float PlayerChargeTime => 0.25f;
-    protected override EnemyPartsVisual.SkillPose EnemyPose => CasterIsBeast ? EnemyPartsVisual.SkillPose.Crouch : EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => CasterIsBeast ? EnemyPartsVisual.SkillPose.Dig : EnemyPartsVisual.SkillPose.Fuse;   // ★ 2026-12-23 土竜は掘る・発破頭は火を付ける
     protected override float DefaultEnemyWindup => 1.0f;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;
     protected override Color SkillColor => color;

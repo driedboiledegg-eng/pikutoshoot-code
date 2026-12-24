@@ -17,7 +17,7 @@ public class GroundRumbleSkill : SkillBase
     protected override bool StunCancelsWindup => true;
     protected override float PlayerChargeTime => 0.7f;
     protected override float DefaultEnemyWindup => 1.0f;
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Slam;   // ★ 2026-12-23 両手で地面を叩く
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;
     protected override Color SkillColor => color;
     public override float PreviewRadius => Radius(currentLevel);

@@ -18,7 +18,7 @@ public class StoutAleSkill : AutoSkillBase
     protected override float PlayerChargeTime => 0.4f;
     protected override float DefaultEnemyWindup => 0.8f;
     protected override bool StunCancelsWindup => true;
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Drink;   // ★ 2026-12-23 ぐびっと飲む
 
     [Header("=== 不屈の酒 ===")]
     [Tooltip("発動：この秒数の間に、最大 HP のこの割合以上を受けた時")]

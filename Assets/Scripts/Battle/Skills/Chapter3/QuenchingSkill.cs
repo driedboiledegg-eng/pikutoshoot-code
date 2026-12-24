@@ -23,7 +23,7 @@ public class QuenchingSkill : AutoSkillBase
     protected override float PlayerChargeTime => 0.5f;
     protected override float DefaultEnemyWindup => 1.0f;
     protected override bool StunCancelsWindup => true;
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Quench;   // ★ 2026-12-23 胸の前で赤く光る → 振り下ろす
 
     [Header("=== 焼き入れ ===")]
     [Tooltip("発動：この秒数のうちに、武器の攻撃がこの回数、防御にこの割合以上削られた時")]

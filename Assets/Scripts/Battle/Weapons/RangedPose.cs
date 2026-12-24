@@ -47,6 +47,14 @@ public static class RangedPose
             case WeaponMotionStyle.LeafLob: return 0.25f;
             case WeaponMotionStyle.JadeAim: return 0.2f;
             case WeaponMotionStyle.BuddingBow: return 0.25f;
+            case WeaponMotionStyle.WindlassBolt: return 0.3f;   // ★ 2026-12-23 3 章：弦を巻く
+            case WeaponMotionStyle.RapidBolt: return 0.04f;     // 速射（間隔が短いので少しだけ）
+            case WeaponMotionStyle.AxeWhirl: return 0.26f;      // 横で一回転
+            case WeaponMotionStyle.HammerToss: return 0.2f;
+            case WeaponMotionStyle.MaulSpin: return 0.28f;      // ぐるりと一回転
+            case WeaponMotionStyle.KingsThrow: return 0.45f;    // 頭の上で 2 回転（ボスの武器）
+            case WeaponMotionStyle.FuseLob: return 0.25f;       // 導火線に火
+            case WeaponMotionStyle.CrystalGrow: return 0.22f;   // 結晶が育つ
             case WeaponMotionStyle.SeedSow: return 0.25f;    // ページの上で種が芽吹く     // 満月に引き絞り、矢じりに星の光を集める（ボスの武器）
             default: return 0.14f;
         }
@@ -120,6 +128,31 @@ public static class RangedPose
             case WeaponMotionStyle.BuddingBow:   // 世界樹の弓：静かに引く → 放つと前へ
                 wind = new RangedPoseValue(-a * 0.22f, 0f, 0.07f);
                 follow = new RangedPoseValue(a * 0.08f, 0f, -0.02f); return;
+            // ━━━ ★ 2026-12-23 3 章 ━━━
+            case WeaponMotionStyle.WindlassBolt:   // 鉄弩：下へ向けて弦を巻く（予告の終わりに狙いへ起こす）→ 撃つと大きく跳ねる
+                wind = new RangedPoseValue(-a * 0.08f + down * 0.07f, -side * 28f, 0.03f);
+                follow = new RangedPoseValue(-a * 0.3f + up * 0.04f, side * 26f, 0f); return;
+            case WeaponMotionStyle.RapidBolt:      // 迎撃弩：腰だめに低く → 小さく跳ねる
+                wind = new RangedPoseValue(-a * 0.05f + down * 0.06f, 0f, 0.02f);
+                follow = new RangedPoseValue(-a * 0.08f, side * 6f, 0f); return;
+            case WeaponMotionStyle.AxeWhirl:       // 両刃投げ斧：体の横へ引いて回す → 横から振り抜く
+                wind = new RangedPoseValue(-a * 0.12f + p * side * 0.14f, 0f, 0.05f);
+                follow = new RangedPoseValue(a * 0.2f - p * side * 0.06f, side * 60f, 0f); return;
+            case WeaponMotionStyle.HammerToss:     // 投げ槌：肩の後ろに担ぐ → 縦に回して投げる（手斧より低く重い）
+                wind = new RangedPoseValue(-a * 0.22f + up * 0.12f, -side * 125f, 0.06f);
+                follow = new RangedPoseValue(a * 0.2f + down * 0.05f, side * 85f, 0f); return;
+            case WeaponMotionStyle.MaulSpin:       // 鉄砕きの大槌：ぐるりと回して（円は予告）→ 前へ放る
+                wind = new RangedPoseValue(-a * 0.08f, 0f, 0.08f);
+                follow = new RangedPoseValue(a * 0.24f, side * 40f, 0f); return;
+            case WeaponMotionStyle.KingsThrow:     // 深鉄の双刃斧：頭の上へ高く掲げて回す → 振り下ろすように投げる
+                wind = new RangedPoseValue(up * 0.32f - a * 0.08f, 0f, 0.12f);
+                follow = new RangedPoseValue(a * 0.26f + down * 0.06f, side * 80f, 0f); return;
+            case WeaponMotionStyle.FuseLob:        // 発破筒：持ち上げて火を付ける → 下手で山なりにぽいっと
+                wind = new RangedPoseValue(up * 0.12f - a * 0.06f, side * 18f, 0.04f);
+                follow = new RangedPoseValue(a * 0.15f + up * 0.12f, -side * 40f, 0f); return;
+            case WeaponMotionStyle.CrystalGrow:    // 鉱石の杖：持ち上げて結晶を育てる → 地面を突く
+                wind = new RangedPoseValue(up * 0.1f - a * 0.02f, -side * 6f, 0.05f);
+                follow = new RangedPoseValue(down * 0.1f + a * 0.05f, 0f, 0.1f); return;
             case WeaponMotionStyle.PageCast:   // 手引書：浮き上がって開き、撃つたびに左右交互に振る
                 wind = new RangedPoseValue(up * 0.14f, 0f, 0.14f);
                 follow = new RangedPoseValue(p * 0.15f * alt + a * 0.05f, alt * 18f, 0.22f); return;
@@ -146,6 +179,7 @@ public static class RangedPose
     {
         if (amp <= 0f) return default;
         float side = a.x >= 0f ? 1f : -1f;
+        Vector2 p = new Vector2(-a.y, a.x);
         switch (d != null ? d.motionStyle : WeaponMotionStyle.Default)
         {
             case WeaponMotionStyle.Underhand:   // 振り子のように前後にぶらぶら
@@ -182,6 +216,29 @@ public static class RangedPose
                 return new RangedPoseValue(new Vector2(Jit(time, 3.9f), Jit(time, 9.2f)) * 0.004f * amp, 0f, 0f);
             case WeaponMotionStyle.BuddingBow:   // 引き切って、ほんの少し震える
                 return new RangedPoseValue(new Vector2(Jit(time, 5.4f), Jit(time, 1.7f)) * 0.006f * amp, 0f, 0.02f * amp);
+            // ━━━ ★ 2026-12-23 3 章 ━━━
+            case WeaponMotionStyle.WindlassBolt:   // 前半は弦をがたがた巻き、後半は狙いへ起こしてぴたりと止まる
+            {
+                float crank = Mathf.Clamp01(1f - amp * 1.4f + 0.4f);
+                return new RangedPoseValue(new Vector2(Jit(time, 1.6f), Jit(time, 4.8f)) * 0.02f * crank, side * 28f * Smooth((amp - 0.6f) / 0.4f) + 6f * Jit(time, 3.3f) * crank, 0f);
+            }
+            case WeaponMotionStyle.RapidBolt:      // かちかちと小刻み
+                return new RangedPoseValue(-a * 0.015f * Mathf.Abs(Mathf.Sin(time * 40f)) * amp, 0f, 0f);
+            case WeaponMotionStyle.AxeWhirl:       // 回るのは Windup の spin。ぐっと力を込めて震える
+                return new RangedPoseValue(new Vector2(Jit(time, 2.7f), Jit(time, 6.1f)) * 0.01f * amp, 0f, 0f);
+            case WeaponMotionStyle.HammerToss:     // 体をひねる（ゆっくり大きく揺する）
+                return new RangedPoseValue(p * side * 0.04f * Mathf.Sin(time * 9f) * amp, -side * 14f * amp * (0.5f + 0.5f * Mathf.Sin(time * 9f)), 0f);
+            case WeaponMotionStyle.MaulSpin:       // 持ち主のまわりをぐるりと一回り（ハンマー投げ）
+            {
+                float ang = amp * Mathf.PI * 2f * side;
+                return new RangedPoseValue((p * Mathf.Sin(ang) + a * (Mathf.Cos(ang) - 1f)) * 0.14f, 0f, 0f);
+            }
+            case WeaponMotionStyle.KingsThrow:     // 回った後、刃がぎらりと光って震える
+                return new RangedPoseValue(new Vector2(Jit(time, 3.6f), Jit(time, 7.4f)) * 0.012f * amp, 0f, 0.05f * amp);
+            case WeaponMotionStyle.FuseLob:        // 火が付くのを待って、小さく揺れる
+                return new RangedPoseValue(new Vector2(Jit(time, 5.7f), Jit(time, 2.1f)) * 0.012f * amp, side * 6f * Mathf.Sin(time * 18f) * amp, 0f);
+            case WeaponMotionStyle.CrystalGrow:    // 結晶がふくらむ（脈打つ）
+                return new RangedPoseValue(Vector2.up * 0.015f * Mathf.Sin(time * 8f) * amp, 0f, 0.05f * amp * (0.5f + 0.5f * Mathf.Sin(time * 14f)));
             case WeaponMotionStyle.PageCast:   // 力が満ちて、ぶるぶる震えながらふくらむ
                 return new RangedPoseValue(new Vector2(Jit(time, 3.3f), Jit(time, 6.2f)) * 0.018f * amp, 5f * Jit(time, 4.9f) * amp, 0.06f * amp * (0.5f + 0.5f * Mathf.Sin(time * 30f)));
         }
@@ -211,7 +268,10 @@ public static class RangedPose
         alongK = Along(d) ? w : 0f;
         spin = d != null && d.motionStyle == WeaponMotionStyle.Javelin
             ? (aim.x >= 0f ? -360f : 360f) * Smooth(hold / 0.8f) : 0f;   // 一回転（回り終わってから少し止める）
-        if (d != null && d.motionStyle == WeaponMotionStyle.JadeAim) spin = 360f * Smooth(hold / 0.7f);   // ★ 2026-12-19 翠玉の指輪：くるりと回る
+        if (d != null && d.motionStyle == WeaponMotionStyle.JadeAim) spin = 360f * Smooth(hold / 0.7f);
+        if (d != null && d.motionStyle == WeaponMotionStyle.AxeWhirl) spin = (aim.x >= 0f ? -360f : 360f) * EaseIn(hold / 0.85f);   // ★ 2026-12-23 両刃投げ斧：横で一回転
+        if (d != null && d.motionStyle == WeaponMotionStyle.MaulSpin) spin = (aim.x >= 0f ? -360f : 360f) * Smooth(hold);           // 大槌：回りながら一回り
+        if (d != null && d.motionStyle == WeaponMotionStyle.KingsThrow) spin = (aim.x >= 0f ? -720f : 720f) * Smooth(hold / 0.8f);   // 王：頭の上で 2 回転   // ★ 2026-12-19 翠玉の指輪：くるりと回る
         return pose;
     }
 
@@ -244,6 +304,11 @@ public static class RangedPose
             pose.scale -= 0.14f * Mathf.Sin(k * Mathf.PI);
         if (d != null && d.motionStyle == WeaponMotionStyle.BuddingBow)   // 弦の震えで少し揺れる
             pose.angle += Mathf.Sin(since * 36f) * 6f * k;
+        // ━━━ ★ 2026-12-23 3 章 ━━━
+        if (d != null && d.motionStyle == WeaponMotionStyle.WindlassBolt)   // 鉄弩：重い反動で揺れながら戻る
+            pose.angle += Mathf.Sin(since * 26f) * 8f * k;
+        if (d != null && d.motionStyle == WeaponMotionStyle.CrystalGrow)    // 地面を突いたまま一瞬止める
+            pose = follow * Mathf.Sqrt(k);
         alongK = Along(d) ? k : 0f;
         return pose;
     }
@@ -286,6 +351,21 @@ public static class RangedPose
                     buds[follow] = LeafBudFx.Spawn(follow, duration); break;
             }
         }
+        // ━━━ ★ 2026-12-23 3 章 ━━━
+        if (d != null && follow != null)
+        {
+            switch (d.motionStyle)
+            {
+                case WeaponMotionStyle.FuseLob:       // 導火線にぱちぱち火花（武器について回る）
+                    SkillParticles.Gather(follow.position + Vector3.up * 0.1f, MeleeMotionRunner.Spark, 0.2f, duration * 0.8f, follow);
+                    SkillFx.Burst(follow.position + Vector3.up * 0.12f, 0.05f, 0.25f, SkillFx.A(MeleeMotionRunner.Heat, 0.8f), duration, SkillFx.Glow, "Effect", 9); break;
+                case WeaponMotionStyle.CrystalGrow:   // 先の鉱石が光り、結晶がふくらむ
+                    SkillParticles.Gather(follow.position, new Color(0.7f, 0.6f, 1f, 0.85f), 0.4f, duration * 0.7f, follow);
+                    SkillFx.Burst(follow.position + Vector3.up * 0.1f, 0.06f, 0.4f, new Color(0.75f, 0.65f, 1f, 0.75f), duration, SkillFx.Glow, "Effect", 9); break;
+                case WeaponMotionStyle.WindlassBolt:  // 弦を巻く音の代わりに、小さな火花
+                    SkillParticles.Burst(follow.position, MeleeMotionRunner.Spark, 3, 1.2f, 0.25f, 0.04f, 2f); break;
+            }
+        }
         if (d == null || follow == null || d.motionStyle != WeaponMotionStyle.PageCast) return null;
         // 草の地面でも見えるよう、金（自分）・赤紫（敵）の明るい色で大きく
         Color c = enemy ? new Color(1f, 0.35f, 0.85f, 1f) : new Color(1f, 0.86f, 0.42f, 1f);
@@ -316,6 +396,11 @@ public static class RangedPose
                 SkillFx.Burst(pos, 0.4f, 0.12f, new Color(1f, 1f, 0.9f, 0.9f), 0.12f, SkillFx.Glow, "Effect", 9); break;
             case WeaponMotionStyle.Javelin:
                 SkillFx.Burst(pos, 0.7f, 0.16f, new Color(0.7f, 1f, 0.95f, 0.95f), 0.16f, SkillFx.Glow, "Effect", 9); break;
+            case WeaponMotionStyle.KingsThrow:   // ★ 2026-12-23 王の斧：刃がぎらりと光る（ボスの武器なので大きく）
+                SkillFx.Burst(pos, 1.0f, 0.2f, new Color(1f, 0.9f, 0.6f, 0.95f), 0.18f, SkillFx.Glow, "Effect", 9);
+                SkillParticles.Burst(pos, MeleeMotionRunner.Spark, 8, 2.5f, 0.3f, 0.05f, 2f); break;
+            case WeaponMotionStyle.WindlassBolt:   // 鉄弩：狙いを付けて止まった所で、矢じりが光る
+                SkillFx.Burst(pos, 0.35f, 0.1f, new Color(1f, 0.95f, 0.85f, 0.9f), 0.12f, SkillFx.Glow, "Effect", 9); break;
         }
     }
 

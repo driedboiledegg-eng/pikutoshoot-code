@@ -56,6 +56,14 @@ public static class MeleeMotionRunner
             case WeaponMotionStyle.LeafParry: yield return LeafParry(c); goto done;
             case WeaponMotionStyle.TwinThrust: yield return TwinThrust(c); goto done;
             case WeaponMotionStyle.MirrorParry: yield return MirrorParry(c); goto done;
+            case WeaponMotionStyle.PickDig: yield return PickDig(c); goto done;   // ★ 2026-12-23 3 章
+            case WeaponMotionStyle.ForgeStrike: yield return ForgeStrike(c); goto done;
+            case WeaponMotionStyle.GroundBreak: yield return GroundBreak(c); goto done;
+            case WeaponMotionStyle.RingSpin: yield return RingSpin(c); goto done;
+            case WeaponMotionStyle.FlailSwing: yield return FlailSwing(c); goto done;
+            case WeaponMotionStyle.WallBash: yield return WallBash(c); goto done;
+            case WeaponMotionStyle.RuneWard: yield return RuneWard(c); goto done;
+            case WeaponMotionStyle.BannerPlant: yield return BannerPlant(c); goto done;
         }
         switch (c.motion)
         {
@@ -738,5 +746,264 @@ public static class MeleeMotionRunner
             c.transform.position = center + new Vector3(Mathf.Cos(ang) - 1f, Mathf.Sin(ang), 0f) * 0.05f * c.size;
             c.setRotation(baseRot + Mathf.Sin(t * Mathf.PI * 2f) * 10f);
         });
+    }
+
+    // ━━━ ★ 2026-12-23 3 章（ドワーフらしく重い・確か・職人の手つき。飾りは火花・石のかけら・土ぼこり・赤熱の光）━━━
+    public static readonly Color Spark = new Color(1f, 0.78f, 0.35f, 0.95f);
+    public static readonly Color Heat = new Color(1f, 0.42f, 0.18f, 0.9f);
+    static readonly Color RockChip = new Color(0.58f, 0.52f, 0.46f, 0.95f);
+    static readonly Color Dust = new Color(0.62f, 0.52f, 0.4f, 0.8f);
+    static readonly Color RuneBlue = new Color(0.5f, 0.85f, 1f, 0.9f);
+
+    static void Sparks(Vector3 at, int n, float speed = 3f) => SkillParticles.Burst(at, Spark, n, speed, 0.3f, 0.05f, 3f);
+    static void Chips(Vector3 at, int n) => SkillParticles.Burst(at, RockChip, n, 2.4f, 0.4f, 0.07f, 5f);
+    static void DustPuff(Vector3 at, int n = 8) => SkillParticles.Burst(at, Dust, n, 1.6f, 0.45f, 0.09f, -0.5f);
+    static void HeatGlow(MeleeMotionContext c, float size, float time)
+    {
+        if (c.transform == null) return;
+        SkillFx.Burst(c.transform.position, size * 0.4f, size, SkillFx.A(Heat, 0.7f), time, SkillFx.Glow, "Effect", 9);
+    }
+
+    // 鉱山用つるはし（鉱夫）：肩の上から短く速く打ち下ろす（2 回で 1 組）。当たるたびに石のかけらと火花。2 回目の後こつんと引き抜く
+    static IEnumerator PickDig(MeleeMotionContext c)
+    {
+        float side = 1f;   // いつも同じ肩から（左右に振らない）
+        bool second = c.index % 2 == 1;
+        Vector3 startPos = c.transform.position;
+        FaceBlade(c, side);
+        yield return Tween(First(c) ? 0.12f : 0.07f, t => PlaceOnArc(c, startPos, 0.85f, 0.7f, Mathf.Lerp(-side * 20f, -side * 120f, Smooth(t)), Smooth(t)));
+        if (First(c)) yield return Tween(0.08f, t => PlaceOnArc(c, startPos, 0.85f, 0.7f, -side * (120f + 5f * t) + 3f * Jit(7.3f), 1f));
+        TrailOn(c);
+        yield return Tween(0.055f, t => PlaceOnArc(c, startPos, 0.85f, 0.7f, Mathf.Lerp(-side * 122f, side * 10f, EaseIn(t)), 1f));
+        bool hit = c.strike();
+        if (c.shake) CameraShake.Shake(hit ? 0.02f : 0.012f, 0.05f);
+        if (c.transform != null) { Vector3 at = c.transform.position + (Vector3)(c.dir * 0.25f * c.size); Sparks(at, 5); Chips(at, 4); }
+        TrailOff(c);
+        yield return new WaitForSeconds(0.05f + (hit ? HitStopTime : 0f));   // 刺さる
+        if (!second || c.transform == null) yield break;
+        Vector3 from = c.transform.position;
+        float a0 = c.transform.eulerAngles.z;
+        yield return Tween(0.1f, t =>   // こつんと引き抜く（手前へこじる）
+        {
+            c.transform.position = Vector3.Lerp(from, from - (Vector3)(c.dir * 0.25f * c.size) + Vector3.up * 0.06f, EaseOut(t));
+            c.setRotation(a0 + side * 20f * Mathf.Sin(t * Mathf.PI));
+        });
+    }
+
+    // 鉄槌（鍛冶屋）：頭の上で一瞬止め（槌の頭が赤く光る）→ 真下へ打ち下ろす → 火花が散り、金床の上のように小さく一度跳ね返る
+    static IEnumerator ForgeStrike(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        FaceBlade(c, side);
+        yield return Tween(First(c) ? 0.2f : 0.15f, t => PlaceOnArc(c, startPos, 0.95f, 0.8f, Mathf.Lerp(-side * 30f, -side * 150f, Smooth(t)), Smooth(t)));
+        HeatGlow(c, 0.55f, 0.22f);
+        yield return Tween(First(c) ? 0.16f : 0.1f, t => PlaceOnArc(c, startPos, 0.95f, 0.8f, -side * (150f + 4f * t) + 2f * Jit(5.9f), 1f));   // 止めて、赤く光る
+        TrailOn(c);
+        yield return Tween(0.07f, t => PlaceOnArc(c, startPos, 0.95f, 0.8f, Mathf.Lerp(-side * 154f, side * 5f, EaseIn(t)), 1f));
+        bool hit = c.strike();
+        if (c.shake) CameraShake.Shake(hit ? 0.04f : 0.025f, 0.09f);
+        TrailOff(c);
+        if (c.transform == null) yield break;
+        Vector3 at = c.transform.position + (Vector3)(c.dir * 0.2f * c.size);
+        Sparks(at, 12, 3.6f);
+        SkillFx.Burst(at, 0.15f, 0.8f, SkillFx.A(Spark, 0.8f), 0.14f, SkillFx.Glow, "Effect", 9);
+        Vector3 s = c.baseScale;
+        c.transform.localScale = new Vector3(s.x * 1.15f, s.y * 0.85f, s.z);
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+        Vector3 from = c.transform.position;
+        yield return Tween(0.14f, t =>   // 金床で跳ね返るように、小さく一度跳ねる
+        {
+            c.transform.position = from + Vector3.up * 0.12f * c.size * Mathf.Sin(t * Mathf.PI);
+            c.transform.localScale = Vector3.Lerp(new Vector3(s.x * 1.15f, s.y * 0.85f, s.z), s, EaseOut(t));
+        });
+    }
+
+    // 破城棍（鉱山の親方・ボス）：両手で背中へ担ぎ、ぐぐっと沈んでためる（棍が赤熱・足元の小石が浮く）→ 真上から叩きつけ、
+    //   地割れが前へ走る（大きく揺れる）→ 刺さったまま止まり、ひねって引き抜く。ボスの武器なので極端に分かりやすく
+    static IEnumerator GroundBreak(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        FaceBlade(c, side);
+        const float back = 1.0f, reach = 0.9f;
+        yield return Tween(First(c) ? 0.28f : 0.2f, t => PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(-side * 30f, -side * 170f, Smooth(t)), Smooth(t)));
+        if (c.transform != null)
+        {
+            SkillParticles.Gather(c.transform.position, Heat, 0.55f, 0.22f, c.transform);
+            HeatGlow(c, 0.9f, 0.3f);
+            Vector3 feet = c.origin != null ? c.origin() : c.targetPos() - (Vector3)(c.dir * back * c.size);
+            SkillParticles.Burst(feet + Vector3.down * 0.15f, RockChip, 6, 0.8f, 0.5f, 0.06f, -2.5f);   // 足元の小石が浮く
+        }
+        Vector3 s = c.baseScale;
+        yield return Tween(First(c) ? 0.24f : 0.16f, t =>   // ぐぐっと沈む（震えが強くなる）
+        {
+            PlaceOnArc(c, startPos, back, reach, -side * (170f + 6f * t) + 5f * t * Jit(2.9f), 1f);
+            c.transform.position += Vector3.down * 0.06f * c.size * Smooth(t);
+        });
+        TrailOn(c);
+        yield return Tween(0.08f, t => PlaceOnArc(c, startPos, back, reach, Mathf.Lerp(-side * 176f, side * 5f, EaseIn(t)), 1f));
+        bool hit = c.strike();
+        if (c.shake) CameraShake.Shake(hit ? 0.07f : 0.05f, 0.16f);
+        TrailOff(c);
+        if (c.transform == null) yield break;
+        Vector3 at = c.transform.position + (Vector3)(c.dir * 0.25f * c.size);
+        Chips(at, 12); Sparks(at, 8, 3.2f); DustPuff(at, 10);
+        SkillFx.Beam(at, at + (Vector3)(c.dir * 1.8f), new Color(0.35f, 0.24f, 0.16f, 0.85f), 0.35f, 0.16f);   // 地割れが前へ走る
+        SkillFx.Burst(at, 0.3f, 1.6f, SkillFx.A(Heat, 0.6f), 0.25f, SkillFx.Glow, "Effect", 8);
+        c.transform.localScale = new Vector3(s.x * 1.14f, s.y * 0.86f, s.z);
+        yield return new WaitForSeconds(0.2f + (hit ? HitStopTime : 0f));   // 刺さったまま止まる
+        Vector3 from = c.transform.position; float a0 = c.transform.eulerAngles.z;
+        yield return Tween(0.16f, t =>   // ひねって引き抜く
+        {
+            c.transform.position = Vector3.Lerp(from, from + Vector3.up * 0.15f * c.size - (Vector3)(c.dir * 0.2f * c.size), EaseOut(t));
+            c.setRotation(a0 + side * 30f * Mathf.Sin(t * Mathf.PI));
+            c.transform.localScale = Vector3.Lerp(new Vector3(s.x * 1.14f, s.y * 0.86f, s.z), s, EaseOut(t));
+        });
+    }
+
+    // 鉄輪刃（鍛冶の名工・ボス）：輪を体の前に立てて回す（回し始めは赤熱の光の輪・回るほど火花）→ 頭の上から叩きつけ、火花が大きく散る
+    //   （弾を受けて数秒回る動きは MeleeWeapon.SpinGuard。ここはふつうの一撃）
+    static IEnumerator RingSpin(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        Vector3 Front() => c.targetPos() - (Vector3)(c.dir * 0.8f * c.size);
+        float a0 = c.startAngle;
+        HeatGlow(c, 1.1f, 0.3f);
+        float spinT = First(c) ? 0.36f : 0.26f;
+        yield return Tween(spinT, t =>   // 立てて回す（だんだん速く）
+        {
+            c.transform.position = Vector3.Lerp(startPos, Front() + Vector3.up * 0.15f * c.size, Smooth(t));
+            c.setRotation(a0 + side * 540f * EaseIn(t));
+            if (c.transform != null && Random.value < 0.2f + 0.6f * t) SkillParticles.Burst(c.transform.position + (Vector3)Random.insideUnitCircle * 0.25f * c.size, Spark, 1, 2.2f, 0.25f, 0.05f, 2f);
+        });
+        // 頭の上から叩きつける
+        Vector3 top = c.transform.position + Vector3.up * 0.25f * c.size;
+        Vector3 down = c.targetPos() - (Vector3)(c.dir * 0.15f * c.size);
+        float aTop = c.transform.eulerAngles.z;
+        yield return Tween(0.08f, t => c.transform.position = Vector3.Lerp(c.transform.position, top, Smooth(t)));
+        TrailOn(c);
+        yield return Tween(0.07f, t => { c.transform.position = Vector3.Lerp(top, down, EaseIn(t)); c.setRotation(aTop + side * 90f * EaseIn(t)); });
+        bool hit = c.strike();
+        if (c.shake) CameraShake.Shake(hit ? 0.05f : 0.03f, 0.1f);
+        TrailOff(c);
+        if (c.transform == null) yield break;
+        Sparks(c.transform.position, 16, 4f);
+        SkillFx.Burst(c.transform.position, 0.2f, 1.2f, SkillFx.A(Spark, 0.75f), 0.18f, SkillFx.Glow, "Effect", 9);
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+        Vector3 from = c.transform.position;
+        yield return Tween(0.12f, t => c.transform.position = Vector3.Lerp(from, c.targetPos() - (Vector3)(c.dir * 0.6f * c.size), EaseOut(t)));
+    }
+
+    // 鉄球鎖：頭の上で鉄球をぐるりと回して勢いをつけ（回るほど速く）→ 大きな弧で払う → 鎖がたるんで戻る
+    static IEnumerator FlailSwing(MeleeMotionContext c)
+    {
+        float side = c.index % 2 == 0 ? 1f : -1f;
+        Vector3 startPos = c.transform.position;
+        const float back = 1.2f, reach = 1.05f;
+        // 頭の上で回す：持ち主の頭の上を中心に、小さな円をだんだん速く
+        Vector3 Hub() => (c.origin != null ? c.origin() : c.targetPos() - (Vector3)(c.dir * back * c.size)) + Vector3.up * 0.35f * c.size;
+        float turns = First(c) ? 1.5f : 1f, spinT = First(c) ? 0.36f : 0.24f;
+        yield return Tween(spinT, t =>
+        {
+            float ang = side * turns * Mathf.PI * 2f * EaseIn(t);
+            Vector2 d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang) * 0.45f);
+            Vector3 pos = Hub() + (Vector3)(d * 0.4f * c.size);
+            c.transform.position = Vector3.Lerp(startPos, pos, Smooth(t * 3f));
+            c.setRotation(c.angleOf(d));
+        });
+        // 払う（広い弧。真ん中で当てる）
+        Vector3 from0 = c.transform.position;
+        bool struck = false, hit = false;
+        TrailOn(c);
+        yield return Tween(0.14f, t =>
+        {
+            float sweep = Mathf.Lerp(-side * 135f, side * 130f, t < 0.5f ? EaseIn(t * 2f) * 0.5f : 0.5f + EaseOut((t - 0.5f) * 2f) * 0.5f);
+            PlaceOnArc(c, from0, back, reach, sweep, Smooth(t * 4f));
+            if (!struck && sweep * side >= 0f)
+            {
+                struck = true; hit = c.strike();
+                if (c.shake) CameraShake.Shake(hit ? 0.035f : 0.018f, 0.08f);
+                if (c.transform != null) Sparks(c.transform.position, 6);
+            }
+        });
+        if (!struck) hit = c.strike();
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+        TrailOff(c);
+        if (c.transform == null) yield break;
+        // 鎖がたるむ：勢いが抜けて、下へだらんと落ちて揺れる
+        Vector3 from = c.transform.position; float a1 = c.transform.eulerAngles.z;
+        yield return Tween(0.2f, t =>
+        {
+            c.transform.position = from + Vector3.down * 0.18f * c.size * EaseOut(t);
+            c.setRotation(Mathf.LerpAngle(a1, c.angleOf(Vector2.down), EaseOut(t)) + 14f * Mathf.Sin(t * 14f) * (1f - t));
+        });
+    }
+
+    // 鉄の大盾（坑道の衛兵）：盾を地面にどしんと立てて腰を落とす（土ぼこり）→ 一歩踏み込んで盾ごと叩きつける → すぐ据え直す
+    static IEnumerator WallBash(MeleeMotionContext c)
+    {
+        Vector3 startPos = c.transform.position;
+        float face = c.angleOf(new Vector2(-c.dir.y, c.dir.x));
+        Vector3 s = c.baseScale;
+        Vector3 P(float back) => c.targetPos() - (Vector3)(c.dir * back * c.size);
+        yield return Tween(First(c) ? 0.12f : 0.09f, t => { c.transform.position = Vector3.Lerp(startPos, P(0.8f) + Vector3.up * 0.06f, Smooth(t)); c.setRotation(Mathf.LerpAngle(c.startAngle, face, Smooth(t))); });
+        yield return Tween(0.05f, t => c.transform.position = P(0.8f) + Vector3.up * 0.06f * (1f - EaseIn(t)));   // どしんと据える
+        if (c.shake) CameraShake.Shake(0.012f, 0.05f);
+        if (c.transform != null) DustPuff(c.transform.position + Vector3.down * 0.2f * c.size, 6);
+        c.transform.localScale = new Vector3(s.x * 1.06f, s.y * 0.94f, s.z);
+        yield return new WaitForSeconds(First(c) ? 0.12f : 0.06f);   // 腰を落として踏ん張る
+        yield return Tween(0.07f, t => { c.transform.position = Vector3.Lerp(P(0.8f), P(0.12f), EaseIn(t)); c.transform.localScale = Vector3.Lerp(new Vector3(s.x * 1.06f, s.y * 0.94f, s.z), s * 1.15f, t); });
+        bool hit = c.strike();
+        if (c.shake) CameraShake.Shake(hit ? 0.035f : 0.018f, 0.08f);
+        if (c.transform != null) Sparks(c.transform.position + (Vector3)(c.dir * 0.15f * c.size), hit ? 6 : 3);
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+        Vector3 from = c.transform.position;
+        yield return Tween(0.1f, t => { c.transform.position = Vector3.Lerp(from, P(0.5f), EaseOut(t)); c.transform.localScale = Vector3.Lerp(s * 1.15f, s, EaseOut(t)); });
+    }
+
+    // 魔法盾（ルーン刻み）：盾の面のルーンが光って浮かぶ → 短く押し出し、光の輪が広がる
+    static IEnumerator RuneWard(MeleeMotionContext c)
+    {
+        Vector3 startPos = c.transform.position;
+        float face = c.angleOf(new Vector2(-c.dir.y, c.dir.x));
+        Vector3 s = c.baseScale;
+        Vector3 P(float back) => c.targetPos() - (Vector3)(c.dir * back * c.size);
+        yield return Tween(First(c) ? 0.1f : 0.07f, t => { c.transform.position = Vector3.Lerp(startPos, P(0.7f), Smooth(t)); c.setRotation(Mathf.LerpAngle(c.startAngle, face, Smooth(t))); });
+        if (c.transform != null)
+        {
+            SkillFx.Burst(c.transform.position, 0.5f, 0.25f, SkillFx.A(RuneBlue, 0.85f), First(c) ? 0.16f : 0.1f, SkillFx.Glow, "Effect", 9);   // ルーンが灯る
+            SkillParticles.Gather(c.transform.position, RuneBlue, 0.35f, 0.12f, c.transform);
+        }
+        yield return Tween(First(c) ? 0.12f : 0.07f, t => c.transform.position = P(0.7f) + Vector3.up * 0.04f * Mathf.Sin(t * Mathf.PI));   // ふわっと浮かぶ
+        yield return Tween(0.05f, t => { c.transform.position = Vector3.Lerp(P(0.7f), P(0.2f), EaseIn(t)); c.transform.localScale = s * Mathf.Lerp(1f, 1.1f, t); });
+        bool hit = c.strike();
+        if (c.transform != null) SkillFx.Burst(c.transform.position, 0.2f, 1.1f, SkillFx.A(RuneBlue, 0.6f), 0.2f, SkillFx.Ring, "Effect", 8);   // 光の輪
+        if (hit) yield return new WaitForSeconds(HitStopTime);
+        Vector3 from = c.transform.position;
+        yield return Tween(0.09f, t => { c.transform.position = Vector3.Lerp(from, P(0.45f), EaseOut(t)); c.transform.localScale = Vector3.Lerp(s * 1.1f, s, EaseOut(t)); });
+    }
+
+    // 王家の戦旗：竿を高く掲げて旗をなびかせる → 前へ突き下ろして地面に突き立てる（どん・土ぼこり）→ 引き抜いて担ぐ
+    static IEnumerator BannerPlant(MeleeMotionContext c)
+    {
+        Vector3 startPos = c.transform.position;
+        float up = c.angleOf(Vector2.up);
+        float aim = c.angleOf((c.dir + Vector2.down * 0.35f).normalized);
+        Vector3 High() => c.targetPos() - (Vector3)(c.dir * 0.9f * c.size) + Vector3.up * 0.3f * c.size;
+        Vector3 Plant() => c.targetPos() - (Vector3)(c.dir * 0.1f * c.size);
+        yield return Tween(First(c) ? 0.14f : 0.1f, t => { c.transform.position = Vector3.Lerp(startPos, High(), Smooth(t)); c.setRotation(Mathf.LerpAngle(c.startAngle, up, Smooth(t))); });
+        yield return Tween(First(c) ? 0.2f : 0.12f, t => { c.transform.position = High(); c.setRotation(up + 9f * Mathf.Sin(t * 22f)); });   // 旗をなびかせる
+        TrailOn(c);
+        yield return Tween(0.07f, t => { c.transform.position = Vector3.Lerp(High(), Plant(), EaseIn(t)); c.setRotation(Mathf.LerpAngle(up, aim, EaseIn(t))); });
+        bool hit = c.strike();
+        if (c.shake) CameraShake.Shake(hit ? 0.03f : 0.02f, 0.08f);
+        TrailOff(c);
+        if (c.transform == null) yield break;
+        DustPuff(c.transform.position + (Vector3)(c.dir * 0.2f * c.size), 8);
+        yield return new WaitForSeconds(0.1f + (hit ? HitStopTime : 0f));
+        Vector3 from = c.transform.position;
+        yield return Tween(0.12f, t => { c.transform.position = Vector3.Lerp(from, c.targetPos() - (Vector3)(c.dir * 0.6f * c.size), EaseOut(t)); c.setRotation(Mathf.LerpAngle(aim, up, Smooth(t))); });
     }
 }

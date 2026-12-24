@@ -23,7 +23,7 @@ public class AllOutChargeSkill : SkillBase
 
     public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Damage;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Hex;
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Command;   // ★ 2026-12-23 胸の前に立てて → 振り下ろして叫ぶ
     protected override float PlayerChargeTime => 0.6f;
     protected override float DefaultEnemyWindup => 1.3f;   // × EnemyWindupMul 1.7 ≒ 2.2 秒
     protected override bool StunCancelsWindup => true;

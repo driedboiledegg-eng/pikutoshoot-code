@@ -160,6 +160,14 @@ public class EnemyPartsVisual : MonoBehaviour
         Beckon,   // 鷹匠・急降下：片腕を天へ掲げる → 相手へ振り下ろして指す
         Bind,     // 魔術師・光の鎖：両手を前へ突き出し指先が光る → 手前へ引く
         Kneel,    // 樹の巫女・朝露の祈り：ひざをつき手を組む → 立ち上がって両手を広げる
+        // ★ 2026-12-23 3 章（docs/ENEMY_SKILL_MOTION_PLAN.md「3 章」）。ドワーフらしく重く、地面と火の仕草
+        Slam,     // 呪い師・地鳴り：かがんで両手を地面へ向けて揺れる → 両手で地面を叩く（土ぼこり）
+        Heave,    // 親方・大落盤：武器を天井へ振りかぶって震える（小石が落ちる）→ 天井へ突き上げる
+        Command,  // 王・総掛かりの号令：武器を胸の前に立てて胸を張る → 前へ振り下ろして叫ぶ
+        Quench,   // 名工・焼き入れ：武器を胸の前に掲げて赤く光る → 下へ振り下ろす（湯気）
+        Dig,      // 土竜・落盤：かがんで前足で地面を掘る → 頭を突き上げる
+        Fuse,     // 発破頭・落盤：両手を胸の前で寄せて火を付ける → 両手を上へ放る → 耳をふさいで縮む
+        Drink,    // 酒樽運び・不屈の酒：反って持ち上げる → ぐびっと飲む（頭を反らす）→ ぷはっと前かがみ・ふらつく
     }
 
     // 攻撃のポーズの進み（0〜1）と、ためている（のけぞる）間か
@@ -504,6 +512,121 @@ public class EnemyPartsVisual : MonoBehaviour
                 else { float up = Mathf.Clamp01(r / 0.12f); offset.y = Mathf.Round(Mathf.Lerp(-4f, 2f, up) * w) * px; scale = new Vector3(1f, Mathf.Lerp(0.86f, 1.06f, up), 1f); }
                 break;
             }
+            // ━━━ ★ 2026-12-23 3 章 ━━━
+            case SkillPose.Slam:
+            {
+                float r = RelT;
+                if (r < 0f)
+                {
+                    offset = new Vector3(Mathf.Round(Mathf.Sin(t * 9f) * 1f * w), -Mathf.Round(2f * w), 0f) * px;   // かがんで、地面をなでるように揺れる
+                    scale = new Vector3(1f + 0.06f * w, 1f - 0.1f * w, 1f);
+                    if (head != null) head.renderer.transform.localPosition += new Vector3(0f, -Mathf.Round(1f * w) * px, 0f);
+                }
+                else
+                {
+                    float f = r < 0.06f ? r / 0.06f : Mathf.Exp(-(r - 0.06f) * 5f);                             // 叩いて縮み、ゆっくり起きる
+                    offset.y = -Mathf.Round((2f + 2f * f) * w) * px;
+                    scale = new Vector3(1f + 0.14f * f, 1f - 0.16f * f, 1f);
+                    if (r < 0.03f && Random.value < 0.6f) SkillParticles.Burst(transform.position + Vector3.down * 0.05f, new Color(0.6f, 0.5f, 0.38f, 0.85f), 6, 1.8f, 0.45f, 0.09f, -0.5f);
+                }
+                break;
+            }
+            case SkillPose.Heave:
+            {
+                float r = RelT;
+                if (r < 0f)
+                {
+                    float kq = WindK, amp = (0.3f + 1.2f * kq) * w;
+                    offset = new Vector3(Mathf.Round(Random.Range(-amp, amp)), Mathf.Round(1f * w), 0f) * px;   // 震えがだんだん強く
+                    scale = new Vector3(1f - 0.03f * w, 1f + 0.08f * w, 1f);
+                    if (Random.value < 0.12f * kq * w)   // 天井から小石がぱらぱら
+                        SkillParticles.Burst(transform.position + new Vector3(Random.Range(-0.6f, 0.6f), 1.6f, 0f), new Color(0.55f, 0.5f, 0.44f, 0.9f), 1, 0.3f, 0.6f, 0.07f, 6f);
+                }
+                else
+                {
+                    float f = r < 0.07f ? r / 0.07f : Mathf.Exp(-(r - 0.07f) * 5f);                             // 天井へ突き上げる（伸び上がる）
+                    offset.y = Mathf.Round(3f * f) * px;
+                    scale = new Vector3(1f - 0.06f * f, 1f + 0.14f * f, 1f);
+                }
+                break;
+            }
+            case SkillPose.Command:
+            {
+                float r = RelT;
+                if (r < 0f)
+                {
+                    Vector2 d = ToTargetDir;
+                    offset = new Vector3(-Mathf.Round(d.x * 1f * w), Mathf.Round(1f * w), 0f) * px;              // 胸を張って息を吸う
+                    scale = new Vector3(1f + 0.04f * WindK * w, 1f + 0.08f * WindK * w, 1f);
+                }
+                else
+                {
+                    float f = Mathf.Exp(-r * 4f);                                                               // 叫ぶ（頭が揺れる）
+                    scale = new Vector3(1f + 0.05f * f, 1f - 0.03f * f, 1f);
+                    if (head != null) head.renderer.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 50f) * 8f * f);
+                }
+                break;
+            }
+            case SkillPose.Quench:
+            {
+                float r = RelT;
+                if (r < 0f) { offset.y = Mathf.Round(1f * w) * px; scale = new Vector3(1f, 1f + 0.05f * w, 1f); }
+                else
+                {
+                    float f = r < 0.08f ? r / 0.08f : Mathf.Exp(-(r - 0.08f) * 4f);                             // 振り下ろして沈む
+                    offset.y = -Mathf.Round(2f * f) * px;
+                    scale = new Vector3(1f + 0.08f * f, 1f - 0.1f * f, 1f);
+                }
+                break;
+            }
+            case SkillPose.Dig:
+            {
+                float r = RelT;
+                if (r < 0f)
+                {
+                    offset = new Vector3(Mathf.Round(Mathf.Sin(t * 22f) * 1f * w), -Mathf.Round(2f * w), 0f) * px;   // かがんで掘る
+                    scale = new Vector3(1f + 0.1f * w, 1f - 0.14f * w, 1f);
+                }
+                else
+                {
+                    float f = r < 0.06f ? r / 0.06f : Mathf.Exp(-(r - 0.06f) * 5f);                             // 頭を突き上げる
+                    offset.y = Mathf.Round(Mathf.Lerp(-2f * w, 2f, f)) * px;
+                    scale = new Vector3(1f - 0.06f * f, 1f + 0.12f * f, 1f);
+                }
+                break;
+            }
+            case SkillPose.Fuse:
+            {
+                float r = RelT;
+                if (r < 0f) { offset.y = -Mathf.Round(1f * w) * px; scale = new Vector3(1f + 0.03f * w, 1f - 0.05f * w, 1f); }   // 背を丸めて火を付ける
+                else if (r < 0.15f) { float f = r / 0.15f; offset.y = Mathf.Round(2f * Mathf.Sin(f * Mathf.PI)) * px; scale = new Vector3(1f, 1f + 0.08f * Mathf.Sin(f * Mathf.PI), 1f); }   // 両手を上へ放る
+                else { offset.y = -Mathf.Round(2f * w) * px; scale = new Vector3(1f + 0.08f * w, 1f - 0.14f * w, 1f); }          // 耳をふさいで縮む
+                break;
+            }
+            case SkillPose.Drink:
+            {
+                float r = RelT; Vector2 d = ToTargetDir;
+                float sx = Mathf.Sign(d.x + 0.0001f);
+                if (r < 0f)
+                {
+                    offset = new Vector3(-Mathf.Round(sx * 1f * w), Mathf.Round(1f * w), 0f) * px;               // 反って持ち上げる
+                    scale = new Vector3(1f, 1f + 0.06f * w, 1f);
+                    if (head != null) head.renderer.transform.localRotation = Quaternion.Euler(0f, 0f, sx * 12f * Mathf.Clamp01(WindK / 0.5f) * w);
+                }
+                else if (r < 0.2f)
+                {
+                    offset = new Vector3(-Mathf.Round(sx * 2f), Mathf.Round(1f * w), 0f) * px;                  // ぐびっと（頭をもっと反らす）
+                    if (head != null) head.renderer.transform.localRotation = Quaternion.Euler(0f, 0f, sx * 22f * w);
+                }
+                else
+                {
+                    float s2 = r - 0.2f, wob = Mathf.Sin(s2 * 12f) * Mathf.Exp(-s2 * 3f);                       // ぷはっと前かがみ・ふらっと揺れる
+                    offset = new Vector3(Mathf.Round(sx * 1f + wob * 1.5f), -Mathf.Round(1f * w), 0f) * px;
+                    scale = new Vector3(1f + 0.05f * w, 1f - 0.07f * w, 1f);
+                    if (head != null) head.renderer.transform.localRotation = Quaternion.Euler(0f, 0f, -sx * 8f * w + wob * 6f);
+                }
+                break;
+            }
             case SkillPose.Attack:
             {
                 // ためる間は相手と反対へのけぞって縮み、振る瞬間に相手へ大きく乗り出して伸びる
@@ -581,6 +704,14 @@ public class EnemyPartsVisual : MonoBehaviour
                         if (r < 0.05f && Random.value < 0.6f) SkillParticles.Burst(l.renderer.bounds.center + Vector3.up * 0.15f, new Color(0.7f, 1f, 0.6f, 0.9f), 4, 1f, 0.4f, 0.06f);   // 角が光る
                     }
                     break;
+                case SkillPose.Dig when l.part.role == Role.LegFront && r < 0f:   // ★ 2026-12-23 土竜：前足で交互に地面を掘る（土が跳ねる）
+                    tr.localPosition += new Vector3(0f, Mathf.Round(Mathf.Max(0f, Mathf.Sin(t * 20f + (side > 0f ? 0f : Mathf.PI))) * 2f * w), 0f) * px;
+                    if (Random.value < 0.06f * w) SkillParticles.Burst(tr.position, new Color(0.5f, 0.38f, 0.26f, 0.9f), 2, 1.2f, 0.35f, 0.07f, 5f);
+                    break;
+                case SkillPose.Dig when l.part.role == Role.Head:
+                    if (r < 0f) tr.localPosition += new Vector3(Mathf.Round(d.x * 1f * w), -Mathf.Round(2f * w), 0f) * px;   // 頭を地面へ
+                    else { float f = r < 0.06f ? r / 0.06f : Mathf.Exp(-(r - 0.06f) * 5f); tr.localPosition += new Vector3(0f, Mathf.Round(3f * f), 0f) * px; }   // 突き上げる
+                    break;
                 case SkillPose.RearUp when l.part.role == Role.Head && r < 0f:
                     tr.localPosition += new Vector3(0f, Mathf.Round(2f * Mathf.Clamp01(k / 0.4f) * w), 0f) * px;
                     break;
@@ -594,14 +725,58 @@ public class EnemyPartsVisual : MonoBehaviour
         float w = PoseWeight();
         if (w <= 0f || (pose != SkillPose.Raise && pose != SkillPose.Point && pose != SkillPose.Attack
             && pose != SkillPose.Pray && pose != SkillPose.Whistle && pose != SkillPose.Awaken
-            && pose != SkillPose.Seal && pose != SkillPose.Cradle && pose != SkillPose.Beckon && pose != SkillPose.Bind && pose != SkillPose.Kneel)) return false;
+            && pose != SkillPose.Seal && pose != SkillPose.Cradle && pose != SkillPose.Beckon && pose != SkillPose.Bind && pose != SkillPose.Kneel
+            && pose != SkillPose.Slam && pose != SkillPose.Fuse && pose != SkillPose.Drink)) return false;
         // 体の絵は隠しているので、絵の大きさから位置を出す
         Bounds sb = body.sprite != null ? body.sprite.bounds : new Bounds(Vector3.zero, Vector3.one * 0.5f);
         Bounds b = new Bounds(body.transform.TransformPoint(sb.center),
             Vector3.Scale(sb.size, body.transform.lossyScale));
         Vector3 top = new Vector3(b.center.x, b.max.y, 0f);
         Vector3 chest = new Vector3(b.center.x, b.center.y + b.extents.y * 0.2f, 0f);
-        if (pose == SkillPose.Seal || pose == SkillPose.Cradle || pose == SkillPose.Beckon || pose == SkillPose.Bind || pose == SkillPose.Kneel)
+        if (pose == SkillPose.Slam || pose == SkillPose.Fuse || pose == SkillPose.Drink)
+        {
+            // ★ 2026-12-23 3 章の手
+            float r = RelT;
+            float sx = Mathf.Sign((poseTarget - chest).x + 0.0001f);
+            Vector3 low = new Vector3(b.center.x, b.min.y + 0.04f, 0f);
+            Vector3 mouth = top + new Vector3(sx * 0.06f, -0.14f, 0f);
+            Vector3 rr = chest, ll = chest;
+            switch (pose)
+            {
+                case SkillPose.Slam:     // 両手を地面へ向けて揺らす → 叩く
+                {
+                    float sway = Mathf.Sin(PoseTime * 9f) * 0.05f;
+                    float hit = r < 0f ? 0f : Mathf.Clamp01(r / 0.06f);
+                    Vector3 hover = low + new Vector3(sx * 0.18f + sway, 0.14f, 0f), ground = low + new Vector3(sx * 0.2f, -0.02f, 0f);
+                    Vector3 h = Vector3.Lerp(hover, ground, hit);
+                    rr = h + new Vector3(0.08f, 0f, 0f); ll = h - new Vector3(0.08f, 0f, 0f);
+                    break;
+                }
+                case SkillPose.Fuse:     // 胸の前で寄せて火を付ける → 上へ放る → 耳をふさぐ
+                {
+                    if (r < 0f)
+                    {
+                        rr = chest + new Vector3(sx * 0.12f + 0.03f, 0.02f, 0f); ll = chest + new Vector3(sx * 0.12f - 0.03f, 0f, 0f);
+                        if (Random.value < 0.35f * w) SkillParticles.Burst(chest + new Vector3(sx * 0.12f, 0.06f, 0f), new Color(1f, 0.75f, 0.3f, 1f), 1, 1.2f, 0.25f, 0.05f, 3f);
+                    }
+                    else if (r < 0.15f) { float f = r / 0.15f; rr = Vector3.Lerp(chest, top + new Vector3(0.25f, 0.3f, 0f), f); ll = Vector3.Lerp(chest, top + new Vector3(-0.25f, 0.3f, 0f), f); }
+                    else { rr = top + new Vector3(0.14f, -0.1f, 0f); ll = top + new Vector3(-0.14f, -0.1f, 0f); }
+                    break;
+                }
+                case SkillPose.Drink:    // 両手で口元へ持ち上げる → 飲み終えて下ろす
+                {
+                    float down = r < 0.2f ? 0f : Mathf.Clamp01((r - 0.2f) / 0.15f);
+                    float lift = r < 0f ? Mathf.Clamp01(WindK / 0.4f) : 1f;
+                    Vector3 hold = Vector3.Lerp(chest + new Vector3(sx * 0.1f, -0.06f, 0f), mouth + new Vector3(0f, r >= 0f ? 0.06f : 0f, 0f), lift);
+                    hold = Vector3.Lerp(hold, chest + new Vector3(sx * 0.14f, -0.1f, 0f), down);
+                    rr = hold + new Vector3(0.05f, 0f, 0f); ll = hold - new Vector3(0.05f, 0f, 0f);
+                    break;
+                }
+            }
+            if (right != null) handTargets[right] = rr;
+            if (left != null) handTargets[left] = ll;
+        }
+        else if (pose == SkillPose.Seal || pose == SkillPose.Cradle || pose == SkillPose.Beckon || pose == SkillPose.Bind || pose == SkillPose.Kneel)
         {
             // ★ 2026-12-15 2 章の手
             float r = RelT;
@@ -1081,11 +1256,47 @@ public class EnemyPartsVisual : MonoBehaviour
                 }
             }
         }
-        float w = pose == SkillPose.Rally ? PoseWeight() : 0f;
+        // ★ 2026-12-23 3 章のボス：大落盤（天井へ突き上げる）・焼き入れ（胸の前で赤く光る → 振り下ろす）
+        if (ok && (pose == SkillPose.Heave || pose == SkillPose.Quench))
+        {
+            float pw = PoseWeight();
+            if (pw > 0f)
+            {
+                Bounds bb = BodyBounds; Vector2 dd = ToTargetDir; float sx = Mathf.Sign(dd.x + 0.0001f);
+                float r = RelT, up = WeaponAngleFor(sr, 90f);
+                Vector3 p2; float a2;
+                if (pose == SkillPose.Heave)
+                {
+                    float rise = Mathf.Clamp01(WindK / 0.35f);
+                    Vector3 topP = new Vector3(bb.center.x + sx * 0.06f, bb.max.y + 0.25f, 0f);
+                    p2 = Vector3.Lerp(position, topP, rise) + (Vector3)(Random.insideUnitCircle * 0.015f * WindK * (r < 0f ? 1f : 0f));
+                    a2 = Mathf.LerpAngle(angle, up, rise);
+                    if (r >= 0f) p2 += Vector3.up * 0.18f * (r < 0.07f ? r / 0.07f : Mathf.Exp(-(r - 0.07f) * 5f));   // 突き上げる
+                }
+                else
+                {
+                    float rise = Mathf.Clamp01(WindK / 0.3f);
+                    Vector3 chestP = new Vector3(bb.center.x + sx * 0.2f, bb.center.y + bb.extents.y * 0.45f, 0f);
+                    p2 = Vector3.Lerp(position, chestP, rise); a2 = Mathf.LerpAngle(angle, up, rise);
+                    if (r < 0f && Random.value < 0.25f * rise) SkillParticles.Burst(chestP + Vector3.up * 0.15f, new Color(1f, 0.45f, 0.2f, 0.9f), 1, 0.6f, 0.3f, 0.06f, -1f);   // 赤く光る
+                    if (r >= 0f)
+                    {
+                        float k = Mathf.Clamp01(r / 0.08f);
+                        p2 = Vector3.Lerp(chestP, new Vector3(bb.center.x + sx * 0.3f, bb.min.y + 0.05f, 0f), k);
+                        a2 = Mathf.LerpAngle(up, WeaponAngleFor(sr, -90f), k);
+                        if (r > 0.06f && r < 0.4f && Random.value < 0.4f) SkillParticles.Burst(p2, new Color(0.92f, 0.92f, 0.95f, 0.6f), 1, 0.5f, 0.7f, 0.12f, -1.5f);   // じゅっと湯気
+                    }
+                }
+                position = Vector3.Lerp(position, p2, pw); angle = Mathf.LerpAngle(angle, a2, pw);
+            }
+        }
+        float w = pose == SkillPose.Rally || pose == SkillPose.Command ? PoseWeight() : 0f;
         if (ok && w > 0f)
         {
             Bounds b = BodyBounds;
             Vector3 topP = new Vector3(b.center.x + 0.08f, b.max.y + 0.22f, 0f);
+            if (pose == SkillPose.Command)   // ★ 2026-12-23 王の号令：天へではなく胸の前に立てる
+                topP = new Vector3(b.center.x + Mathf.Sign(ToTargetDir.x + 0.0001f) * 0.16f, b.center.y + b.extents.y * 0.35f, 0f);
             float r = RelT, upAng = WeaponAngleFor(sr, 90f);
             Vector3 p; float a;
             if (r < 0f) { float rise = Mathf.Clamp01(WindK / 0.35f); p = Vector3.Lerp(position, topP, rise); a = Mathf.LerpAngle(angle, upAng, rise); }

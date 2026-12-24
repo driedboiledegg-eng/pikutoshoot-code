@@ -23,7 +23,7 @@ public class GreatCaveInSkill : DragSkillBase
 
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Quiet;
     protected override float PlayerChargeTime => 0.6f;
-    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Raise;
+    protected override EnemyPartsVisual.SkillPose EnemyPose => EnemyPartsVisual.SkillPose.Heave;   // ★ 2026-12-23 天井へ突き上げる
     protected override float DefaultEnemyWindup => 1.0f;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Rune;
     protected override Color SkillColor => color;

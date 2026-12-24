@@ -417,6 +417,8 @@ public class MeleeWeapon : WeaponBase
         bool pooled = weaponData != null && weaponData.spinGuardPooled;
         float pool = strikeDamage * BlockMultiplier;
         float reach = pooled ? Mathf.Max(slashRadius, attackRange * 0.8f) : slashRadius;
+        bool forge = weaponData != null && weaponData.motionStyle == WeaponMotionStyle.RingSpin;   // ★ 2026-12-23 鉄輪刃：赤熱の光の輪で回し始め、回るほど火花
+        if (forge) SkillFx.Burst(transform.position, 0.5f, 1.4f, SkillFx.A(MeleeMotionRunner.Heat, 0.7f), 0.3f, SkillFx.Glow, "Effect", 9);
         while (t < duration)
         {
             t += Time.deltaTime;
@@ -441,9 +443,16 @@ public class MeleeWeapon : WeaponBase
             if (exhausted) { while (hits < 3) { Strike(hits, 3); hits++; } break; }
             int should = Mathf.Min(3, Mathf.FloorToInt(k * 3f + 0.34f));
             while (hits < should) { Strike(hits, 3); hits++; }
-            if (Random.value < 0.4f)
+            if (forge) { if (Random.value < 0.25f + 0.65f * k) SkillParticles.Burst(transform.position + (Vector3)Random.insideUnitCircle * reach * 0.6f, MeleeMotionRunner.Spark, 1, 2.6f, 0.25f, 0.05f, 2f); }
+            else if (Random.value < 0.4f)
                 SkillParticles.Burst(transform.position, new Color(0.9f, 0.9f, 1f, 0.6f), 1, 1.5f, 0.2f, 0.07f);
             yield return null;
+        }
+        if (forge)   // 叩きつけ：火花が大きく散る
+        {
+            SkillParticles.Burst(transform.position, MeleeMotionRunner.Spark, 16, 4f, 0.3f, 0.05f, 3f);
+            SkillFx.Burst(transform.position, 0.2f, 1.3f, SkillFx.A(MeleeMotionRunner.Spark, 0.75f), 0.18f, SkillFx.Glow, "Effect", 9);
+            CameraShake.Shake(0.04f, 0.1f);
         }
         transform.localScale = s;
     }
