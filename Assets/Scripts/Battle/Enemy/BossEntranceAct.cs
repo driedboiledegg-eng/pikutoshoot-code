@@ -20,6 +20,8 @@ using UnityEngine;
 //                            → 画面の上で星が弾ける（決め）→ 星屑が降って足元に光の輪 → 弓を下ろして構える
 //   ★ 2026-12-23 GroundSplit（鉱山の親方）：破城棍を肩に担ぐ → 両手をこする → 背中へ担いで沈む（赤熱・小石が浮く）
 //                            → 叩きつける（決め：地割れが左右へ・大きく揺れる・天井から小石と土ぼこり）→ 引き抜いて担ぎ直す
+//   ★ 2026-12-23 Quench（鍛冶の名工）：鉄輪刃を指先で回す（回るほど赤熱・火花）→ ぱしっとつかむ → 足元の水へ突っ込む
+//                            → 決め「ジュッ」（白い湯気が吹き上がる・刃が青白く光る）→ 湯気の中で体の前に立てて構える
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 [DefaultExecutionOrder(1000)]   // 体の透け具合を、目の色などを決めた後に上書きする
 public class BossEntranceAct : MonoBehaviour
@@ -109,6 +111,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.PrinceDescend: length = 3.4f; climax = 2.6f; break;
             case BossEntranceActKind.VowGuard: length = VowEnd; climax = VowA; break;   // 決めは 2 つ（巫女 VowA・守り人 VowB）。守り人がいれば VowHold で止めて待つ
             case BossEntranceActKind.GroundSplit: length = 2.7f; climax = 1.65f; if (!skill) CameraLift = 0.45f; break;   // 頭の上へ担いだ棍と、天井から降る小石が画面に入るように
+            case BossEntranceActKind.Quench: length = 2.7f; climax = 1.5f; break;
             default: length = 0.01f; climax = 0f; break;
         }
         PlayerController pl = PlayerController.Current;
@@ -155,6 +158,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.VowGuard: VowGuard(); break;
             case BossEntranceActKind.PrinceDescend: PrinceDescend(); break;
             case BossEntranceActKind.GroundSplit: GroundSplit(); break;
+            case BossEntranceActKind.Quench: Quench(); break;
         }
         UpdateFx(dt);
         if (t >= length) Destroy(this);
@@ -382,6 +386,137 @@ public class BossEntranceAct : MonoBehaviour
     }
     bool holdSet; Vector3 holdPos; float holdAngle;
 
+    // ━━━ 鍛冶の名工：鉄輪刃を回して、水で焼き入れ（2026-12-23）━━━
+    //   ① 片手で掲げる → ② 指先でくるくる回す（だんだん速く・赤熱・火花。顔は輪を見上げる）→ ③ ぱしっとつかんで止める
+    //   → ④ 足元の水たまりへ突っ込む → ⑤ 決め「ジュッ」（白い湯気が吹き上がる・しぶき・刃が青白く光る）→ ⑥ 湯気の中で持ち上げ、体の前に立てて構える
+    static readonly Color SteamCol = new Color(0.92f, 0.95f, 1f, 1f);
+    static readonly Color WaterCol = new Color(0.45f, 0.7f, 1f, 1f);
+    static readonly Color TemperCol = new Color(0.6f, 0.85f, 1f, 1f);   // 焼き入れた刃の青白い光
+    SpriteRenderer puddle;
+    float spinAngle;
+
+    void Quench()
+    {
+        Bounds b = parts.BodyBounds;
+        float px = 1f / 16f;
+        float upright = EnemyPartsVisual.WeaponAngleFor(weapon, 90f);
+        Vector3 hand0 = new Vector3(b.center.x + face * 0.2f, b.center.y + b.extents.y * 0.35f, 0f);   // 掲げた手（指先）
+        Vector3 ringUp = hand0 + new Vector3(0f, half * 0.9f, 0f);                                     // 指先の上で回る輪の真ん中
+        Vector3 water = new Vector3(b.center.x + face * 0.5f, b.min.y + 0.02f, 0f);                    // 足元の水たまり
+        Vector3 ringIn = water + new Vector3(0f, half * 0.35f, 0f);                                    // 半分沈めた輪
+        Vector3 rest = new Vector3(b.center.x - face * 0.16f, b.center.y - b.extents.y * 0.25f, 0f);   // 空いた手は腰へ
+        parts.actWeapon = weapon != null;
+        parts.actHands = true;
+
+        if (t < 0.3f)   // ① 片手で掲げる
+        {
+            float k = Ease(t / 0.3f);
+            SetWeapon(Vector3.Lerp(startPos, ringUp, k), Mathf.LerpAngle(startAngle, upright, k));
+            parts.actRightHand = Vector3.Lerp(startPos, hand0, k);
+            parts.actLeftHand = rest;
+            parts.actRootOffset = new Vector3(0f, Mathf.Round(1f * k) * px, 0f);
+        }
+        else if (t < 1.05f)   // ② 指先でくるくる回す（だんだん速く・赤熱・火花）
+        {
+            float k = K(0.3f, 1.05f, t);
+            spinAngle = 1080f * k * k;
+            Vector3 wob = new Vector3(Mathf.Sin(t * 26f) * 0.012f, 0f, 0f) * k;
+            SetWeapon(ringUp + wob, upright + spinAngle * face);
+            parts.actRightHand = hand0 + wob * 0.5f;
+            parts.actLeftHand = rest;
+            parts.actHeadAngle = face * 8f * Ease(K(0.3f, 0.5f, t));   // 輪を見上げる
+            parts.actRootOffset = new Vector3(0f, px, 0f);
+            Heat(ringUp, 0.2f + 0.6f * k, 0.35f + 0.45f * k);
+            if (Random.value < 0.15f + 0.7f * k) Spark(ringUp + (Vector3)(Random.insideUnitCircle.normalized * half * 0.8f));
+            if (k > 0.4f && t >= nextGhost) { nextGhost = t + 0.04f; Ghost(); }
+            if (Cross(0.6f) || Cross(0.82f) || Cross(0.98f)) Sound.Play(Sound.Release, 0.45f, null, 0.05f, 0.15f);
+        }
+        else if (t < 1.2f)   // ③ ぱしっとつかんで止める
+        {
+            float k = Ease(K(1.05f, 1.2f, t));
+            if (Cross(1.06f)) { Sound.Play(Sound.MeleeSwing, 0.45f, null, 0.05f); for (int i = 0; i < 8; i++) Spark(ringUp); }
+            SetWeapon(ringUp + new Vector3(0f, -0.03f * k, 0f), upright + Mathf.Round(spinAngle / 180f) * 180f * face);
+            parts.actRightHand = Vector3.Lerp(hand0, ringUp + new Vector3(face * half * 0.3f, 0f, 0f), k);
+            parts.actLeftHand = rest;
+            parts.actHeadAngle = face * 8f * (1f - k);
+            Heat(ringUp, 0.85f, 0.85f);
+        }
+        else if (t < climax)   // ④ 足元の水へ突っ込む（だんだん速く）
+        {
+            float k = EaseIn(K(1.2f, climax, t));
+            if (puddle == null)
+            {
+                puddle = SkillFx.Make("ActPuddle", SkillFx.Glow, water, 0.9f, SkillFx.A(WaterCol, 0f), "Shadow", 4);
+                puddle.transform.localScale = new Vector3(puddle.transform.localScale.x, puddle.transform.localScale.x * 0.3f, 1f);
+            }
+            puddle.color = SkillFx.A(WaterCol, 0.55f * Ease(K(1.2f, 1.35f, t)));
+            Vector3 from = ringUp + new Vector3(0f, -0.03f, 0f);
+            SetWeapon(Vector3.Lerp(from, ringIn, k), lastAngle);
+            parts.actRightHand = lastPos + new Vector3(face * half * 0.3f, half * 0.2f * k, 0f);
+            parts.actLeftHand = Vector3.Lerp(rest, lastPos + new Vector3(-face * half * 0.3f, half * 0.2f, 0f), k);
+            parts.actRootOffset = new Vector3(face * 0.03f * k, Mathf.Round(Mathf.Lerp(1f, -2f, k)) * px, 0f);
+            parts.actRootScale = new Vector3(1f + 0.04f * k, 1f - 0.05f * k, 1f);
+            Heat(lastPos, 0.85f, 0.85f);
+            if (t >= nextGhost) { nextGhost = t + 0.025f; Ghost(); }
+        }
+        else if (t < 2.05f)   // ⑤ 決め「ジュッ」：湯気が吹き上がり、刃が青白く光る
+        {
+            float since = t - climax;
+            if (!climaxed)
+            {
+                climaxed = true;
+                Sound.PlayFirst("quench_hiss", Sound.EnemySkill, 1f, null, 0.05f);
+                Sound.PlayFirst(Sound.HitCombined, Sound.EnemyHitCrit, 0.5f, null, 0.05f);
+                for (int i = 0; i < 8; i++) Steam(water + new Vector3(Random.Range(-0.3f, 0.3f), 0.05f, 0f), Random.Range(0f, 0.25f), 1f);
+                for (int i = 0; i < 12; i++) Splash(water);
+                Burst(water, SkillFx.Ring, 0.3f, 1.0f, WaterCol, 0.45f, 0.6f, 0f, "Shadow");
+                Burst(ringIn, SkillFx.Glow, 0.3f, 1.0f, TemperCol, 0.35f, 0.4f);
+                CameraShake.Shake(0.14f, 0.25f);
+                Haptics.Medium();
+            }
+            float squash = Mathf.Exp(-since * 8f);
+            SetWeapon(ringIn + new Vector3(Mathf.Sin(t * 60f) * 0.006f * squash, 0f, 0f), lastAngle);
+            parts.actRightHand = lastPos + new Vector3(face * half * 0.3f, half * 0.2f, 0f);
+            parts.actLeftHand = lastPos + new Vector3(-face * half * 0.3f, half * 0.2f, 0f);
+            parts.actRootOffset = new Vector3(face * 0.03f, -Mathf.Round(2f * (0.5f + 0.5f * squash)) * px, 0f);
+            parts.actRootScale = new Vector3(1f + 0.04f * squash, 1f - 0.05f * squash, 1f);
+            float cool = K(climax, climax + 0.25f, t);   // 赤熱 → 青白
+            Heat(lastPos, 0.85f - 0.25f * cool, 0.85f + 0.3f * cool, Color.Lerp(HeatCol, TemperCol, cool));
+            if (t >= nextPebble) { nextPebble = t + 0.04f; Steam(water + new Vector3(Random.Range(-0.3f, 0.3f), 0.05f, 0f), 0f, 0.6f); }
+        }
+        else   // ⑥ 湯気の中で持ち上げ、体の前に立てて構える
+        {
+            float k = Ease(K(2.05f, length, t));
+            Vector3 dp = lastPos; float da = lastAngle;
+            PlayerController pl = PlayerController.Current;
+            if (weapon != null && parts.DefaultWeaponPose(weapon, weaponData, pl != null ? pl.transform.position : transform.position + Vector3.down, out Vector3 p, out float a)) { dp = p; da = a; }
+            if (!holdSet) { holdSet = true; holdPos = lastPos; holdAngle = lastAngle; }
+            parts.actWeaponPos = Vector3.Lerp(holdPos, dp, k) + new Vector3(0f, 0.12f * Mathf.Sin(k * Mathf.PI), 0f);
+            parts.actWeaponAngle = Mathf.LerpAngle(holdAngle, da, k);
+            parts.actHands = false;
+            parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one;
+            Heat(parts.actWeaponPos, 0.6f * (1f - k), 1.1f, TemperCol);
+            if (puddle != null) puddle.color = SkillFx.A(WaterCol, 0.55f * (1f - k));
+            if (t >= nextPebble && k < 0.6f) { nextPebble = t + 0.07f; Steam(water + new Vector3(Random.Range(-0.3f, 0.3f), 0.05f, 0f), 0f, 0.6f); }
+        }
+    }
+
+    // 湯気（ふくらみながら昇って消える）
+    void Steam(Vector3 at, float delay, float strength)
+    {
+        float s = Random.Range(0.16f, 0.3f) * strength;
+        SpriteRenderer sr = SkillFx.Make("ActSteam", SkillFx.Glow, at, s, SkillFx.A(SteamCol, 0f), "Effect", 12);
+        fx.Add(new Fx { sr = sr, life = Random.Range(0.7f, 1.1f), from = s, to = s * 1.9f, a0 = 0.32f * strength, vel = new Vector3(Random.Range(-0.25f, 0.25f), Random.Range(0.9f, 1.7f) * strength, 0f), keepVel = true, age = -delay });
+    }
+
+    // 水しぶき（はねて落ちる）
+    void Splash(Vector3 at)
+    {
+        SpriteRenderer sr = SkillFx.Make("ActSplash", SkillFx.Square, at, Random.Range(0.03f, 0.05f), WaterCol, "Effect", 10);
+        float a = Random.Range(40f, 140f) * Mathf.Deg2Rad;
+        fx.Add(new Fx { sr = sr, life = Random.Range(0.3f, 0.5f), from = 1f, to = 1f, a0 = 0.9f, vel = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * Random.Range(1.2f, 2.6f), fall = 7f });
+    }
+
     void HandsOn(Vector3 grip)
     {
         Vector3 d = Dir(clubDeg);
@@ -390,13 +525,14 @@ public class BossEntranceAct : MonoBehaviour
     }
 
     // 棍の先の赤熱（止めた時間の中で、ここが位置と濃さを決める）
-    void Heat(Vector3 at, float alpha, float size)
+    void Heat(Vector3 at, float alpha, float size) => Heat(at, alpha, size, HeatCol);
+    void Heat(Vector3 at, float alpha, float size, Color col)
     {
-        if (alpha <= 0.01f) { if (heatGlow != null) heatGlow.color = SkillFx.A(HeatCol, 0f); return; }
-        if (heatGlow == null) heatGlow = SkillFx.Make("ActHeat", SkillFx.Glow, at, size, SkillFx.A(HeatCol, 0f), "Effect", 41);
+        if (alpha <= 0.01f) { if (heatGlow != null) heatGlow.color = SkillFx.A(col, 0f); return; }
+        if (heatGlow == null) heatGlow = SkillFx.Make("ActHeat", SkillFx.Glow, at, size, SkillFx.A(col, 0f), "Effect", 41);
         heatGlow.transform.position = at;
         SkillFx.SetDiameter(heatGlow, size * (0.92f + 0.08f * Mathf.Sin(clock * 30f)));
-        heatGlow.color = SkillFx.A(HeatCol, Mathf.Clamp01(alpha));
+        heatGlow.color = SkillFx.A(col, Mathf.Clamp01(alpha));
     }
 
     // 小石（fall＞0 で落ちる。0 ならふわっと浮いて消える）
@@ -1569,6 +1705,7 @@ public class BossEntranceAct : MonoBehaviour
         foreach (var kv in baseAlpha) if (kv.Key != null) { Color c = kv.Key.color; c.a = kv.Value; kv.Key.color = c; }
         if (arrow != null) Destroy(arrow.gameObject);
         if (heatGlow != null) Destroy(heatGlow.gameObject);
+        if (puddle != null) Destroy(puddle.gameObject);
         if (arrowTip != null) Destroy(arrowTip.gameObject);
         if (parts != null)
         {

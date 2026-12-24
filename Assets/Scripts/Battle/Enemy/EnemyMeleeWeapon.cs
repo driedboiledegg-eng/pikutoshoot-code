@@ -208,6 +208,9 @@ public class EnemyMeleeWeapon : MonoBehaviour
         return true;
     }
 
+    // ★ 2026-12-23 鍛冶の名工の打ち直し（BossMovementSmith）：この弾を消せる属性か
+    public bool CanCancel(WeaponProjectile p) => p != null && WeaponAttributeSystem.GetResult(p.element, element, weaponType) == CollisionResult.Cancel;
+
     const float BulletWatchRange = 2.2f;
 
     // ★ 防ぐ力：プレイヤーの武器と同じ計算（武器の威力＋持ち主の攻撃力×参照率）。以前は持ち主の攻撃力が入っておらず、弾を消しきれなかった

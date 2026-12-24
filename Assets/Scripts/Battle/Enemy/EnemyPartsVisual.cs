@@ -1051,12 +1051,14 @@ public class EnemyPartsVisual : MonoBehaviour
             partsRoot.localPosition += partsRoot.parent != null ? partsRoot.parent.InverseTransformVector(moveOffset) : moveOffset;
             partsRoot.localScale = Vector3.Scale(partsRoot.localScale, moveScale);
             partsRoot.localRotation = Quaternion.Euler(0f, 0f, moveTilt);
+            if (head != null && (moveHeadAngle != 0f || moveHeadWas)) { head.renderer.transform.localRotation = Quaternion.Euler(0f, 0f, moveHeadAngle); moveHeadWas = moveHeadAngle != 0f; }
             moveWasActive = true;
         }
         else if (moveWasActive)
         {
             moveWasActive = false;
             partsRoot.localRotation = Quaternion.identity;
+            if (moveHeadWas && head != null) { head.renderer.transform.localRotation = Quaternion.identity; moveHeadWas = false; }
         }
         // ★ 2026-11-14 プレイヤーが羽隠れで見えない間：きょろきょろ首を振る（§4-9。文字の「？」はやめた）
         if (poseW <= 0f && head != null && SkillStatus.PlayerHidden && visual != null)
@@ -1204,7 +1206,8 @@ public class EnemyPartsVisual : MonoBehaviour
     [System.NonSerialized] public Vector3 moveOffset;
     [System.NonSerialized] public Vector3 moveScale = Vector3.one;
     [System.NonSerialized] public float moveTilt;
-    bool moveWasActive;
+    [System.NonSerialized] public float moveHeadAngle;   // ★ 2026-12-23 戦闘中に頭だけ向ける（鍛冶の名工が倒れた弟子を見る）
+    bool moveWasActive, moveHeadWas;
 
     // 武器の絵の先を dirDeg（度。0＝右）へ向ける時の回転（縦長の絵は -90）
     public static float WeaponAngleFor(SpriteRenderer sr, float dirDeg)

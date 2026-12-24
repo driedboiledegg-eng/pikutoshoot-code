@@ -16,7 +16,7 @@ public static class BossMoves
         string n = e.gameObject.name.Replace("(Clone)", "").Trim();
         return n == "村の門番" || n == "村長" || n == "魔族の動物使い" ||
                n == "浅瀬の弓長" || n == "樹の巫女" || n == "守り人" || n == "エルフの王子の分身" ||
-               n == "鉱山の親方";
+               n == "鉱山の親方" || n == "鍛冶の名工";
     }
 
     // ★ 2026-11-15 2 人組のボス（樹の巫女と守り人）：ばらばらに出さず、同時に横並びで出す（EnemySpawner）
@@ -145,6 +145,19 @@ public static class BossMoves
                 b.phase2Hp = 0.667f; b.phase2SlamRate = 0.75f; b.phase2FireRate = 1f;   // 2/3：地割りの間隔 ×0.75・歩き ×1.2（Foreman の中）
                 b.phase2Aura = new Color(1f, 0.5f, 0.2f, 0.45f);   // 赤熱した赤橙の光
                 b.stage3Hp = 0.333f;   // 1/3 から崩れる天井
+                e.bossMove = b;
+                break;
+            }
+            case "鍛冶の名工":   // 炉の広場：弟子の後ろに立ち、8 秒ごとに打ち直し（輪を回して弾を受ける → 叩きつけて火花の扇 → 熱くて振れない）
+            {
+                BossMovement b = e.gameObject.AddComponent<BossMovement>();
+                b.pattern = BossMovement.Pattern.Smith;
+                b.holdRange = 3.4f; b.holdSlack = 0.4f; b.strafeSpeed = 0f; b.aloneRange = 2.5f;
+                b.lungeInterval = 0f;
+                b.reforgeInterval = 8f; b.slamDamageRate = 1.3f;
+                b.phase2Hp = 0.667f; b.phase2SlamRate = 0.75f; b.phase2FireRate = 1f;   // 2/3：もう一度ジュッ → すぐ焼き入れ・打ち直しの間隔 ×0.75
+                b.phase2Aura = new Color(0.6f, 0.85f, 1f, 0.45f);   // 焼き入れた刃の青白い光
+                b.stage3Hp = 0.333f;   // 1/3 から投げ輪
                 e.bossMove = b;
                 break;
             }

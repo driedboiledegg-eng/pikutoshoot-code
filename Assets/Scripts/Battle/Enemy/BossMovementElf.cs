@@ -97,7 +97,7 @@ public partial class BossMovement
     // true を返したら、このフレームの動きはここで済んだ。false なら BossMovement の Hold が続きを動かす
     bool ElfTick(Vector3 target)
     {
-        if (pattern != Pattern.Skirmisher && pattern != Pattern.Shelter && pattern != Pattern.Bulwark && pattern != Pattern.Phantom && pattern != Pattern.Foreman) return false;
+        if (pattern != Pattern.Skirmisher && pattern != Pattern.Shelter && pattern != Pattern.Bulwark && pattern != Pattern.Phantom && pattern != Pattern.Foreman && pattern != Pattern.Smith) return false;
         if (!elfReady)
         {
             elfReady = true;
@@ -131,6 +131,8 @@ public partial class BossMovement
                 if (walking) { stepTimer -= dt; if (stepTimer <= 0f) { stepTimer = 0.42f; ForemanStep(); } }
                 return true;
             }
+
+            case Pattern.Smith: return SmithTick(target, to, dist, dt);   // ★ 2026-12-23 鍛冶の名工（BossMovementSmith.cs）
 
             case Pattern.Phantom:
                 blinkTimer -= dt;

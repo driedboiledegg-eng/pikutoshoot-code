@@ -577,6 +577,7 @@ public class EnemyDeathEffect : MonoBehaviour
     //   Unravel   （王子の分身）：弓を下ろしてうつむく → 足元から金の光の粒にほどけて昇る → 弓だけ落ちる（体は残らない）
     //   ★ 2026-12-23 3 章
     //   Shoulder  （鉱山の親方）：破城棍を担ごうとして持ち上がらず、ずしんと落とす（赤熱が冷めて湯気）→ どかっと座り込む → 天井を仰いで後ろへ倒れる（小石がぱらぱら）
+    //   Cool      （鍛冶の名工）：鉄輪刃を杖のように床に立てて片膝 → 赤熱が抜けて黒く冷める（細い湯気）→ 手が離れ、輪刃が転がって倒れる → 前のめりに倒れる
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     public static float ActLength(BossDeathAct a)
     {
@@ -591,6 +592,7 @@ public class EnemyDeathEffect : MonoBehaviour
             case BossDeathAct.VowKneel: return 2.5f;
             case BossDeathAct.Unravel: return 2.2f;
             case BossDeathAct.Shoulder: return 2.4f;
+            case BossDeathAct.Cool: return 2.4f;
             default: return 0f;
         }
     }
@@ -619,7 +621,7 @@ public class EnemyDeathEffect : MonoBehaviour
     Vector3 bookRest;           // 巫女：本を抱く胸の位置
     float fxTimer;              // 葉・光の粒を出す間隔
     float unravelBottom, unravelTop;
-    bool PlantsSword => act == BossDeathAct.SwordPlant || act == BossDeathAct.VowKneel;
+    bool PlantsSword => act == BossDeathAct.SwordPlant || act == BossDeathAct.VowKneel || act == BossDeathAct.Cool;
     bool HidesBody => act == BossDeathAct.Unravel;
 
     static float K(float t, float a, float b) => Mathf.Clamp01((t - a) / (b - a));
@@ -735,8 +737,17 @@ public class EnemyDeathEffect : MonoBehaviour
                 actWeapon.velocity = new Vector3(actDir * 0.45f, 0.2f, 0f);
                 actWeapon.spin = -actDir * 200f;
                 plantCenter = new Vector3(centerX + actDir * 0.3f, groundY + weaponLength * 0.42f, 0f);
+                if (act == BossDeathAct.Cool)
+                {
+                    plantCenter.x = centerX + actDir * 0.55f;   // 輪は幅があるので、体を隠さないよう横へ
+                    // 名工：手が離れると、輪刃がからからと転がって倒れる
+                    actWeapon.delay = 1.7f;
+                    actWeapon.velocity = new Vector3(actDir * 0.8f, 0.15f, 0f);
+                    actWeapon.spin = -actDir * 360f;
+                }
             }
         }
+        if (act == BossDeathAct.Cool) actGlow = MakeActFx("CoolHeat", SkillFx.Glow, plantCenter, 0.6f, 3);
 
         bookRest = new Vector3(centerX + actDir * 0.03f, handsMid.y + 0.06f, 0f);
         if (act == BossDeathAct.LastArrow)
@@ -1028,6 +1039,53 @@ public class EnemyDeathEffect : MonoBehaviour
                 }
                 break;
             }
+            case BossDeathAct.Cool:
+            {
+                // 輪刃を床に立てて片膝（0.42〜0.62）→ 赤熱が抜けて冷める（0.6〜1.5）→ 頭が垂れる（1.2〜1.6）→ 手が離れる（1.65）→ 前のめりに倒れる（1.85〜2.3）
+                float lean = Smooth(K(time, 0f, 0.5f));
+                float kneel = Smooth(K(time, 0.42f, 0.62f));
+                float head = Smooth(K(time, 1.2f, 1.6f));
+                float fall = K(time, 1.85f, 2.3f); fall *= fall;
+                bodyOff = new Vector3(actDir * (0.03f * lean + 0.08f * fall), -0.08f * kneel - 0.015f * head - 0.06f * fall, 0f);
+                bodyRot = nod * (5f * lean + 3f * head + 22f * fall);
+                headOff = new Vector3(actDir * (0.025f * head + 0.05f * fall), -0.07f * head - 0.03f * fall + 0.012f * Sway(time - 2.3f), 0f);
+                headRot = nod * (20f * head + 10f * fall + 4f * Sway(time - 2.3f));
+                shake = time > 0.6f && time < 1.2f ? 0.004f : 0f;
+                eye = (time > 0.5f ? 0.75f + 0.25f * Mathf.Sin(time * 30f) : 1f) * (1f - K(time, 1.3f, 1.9f));
+                if (time >= 0.5f && !actHit)
+                {
+                    actHit = true;   // 床に立てた瞬間（金物の音・土ぼこり）
+                    CameraShake.Shake(0.1f, 0.15f);
+                    Sound.Play(Sound.MeleeSwing, 0.5f, null, 0.05f);
+                    MistParticles.PlayBurst(new Vector3(plantCenter.x, groundY, 0f), new Vector2(0.6f, 0.15f), DustColor, 10);
+                    SkillParticles.Burst(new Vector3(plantCenter.x, groundY, 0f), new Color(1f, 0.78f, 0.35f, 0.95f), 8, 2.2f, 0.3f, 0.05f, 4f);
+                }
+                // 赤熱 → 黒く冷める（輪刃の色と、まわりの光）
+                Vector3 sc = SwordCenter();
+                float heat = Smooth(K(time, 0.2f, 0.55f)) * (1f - Smooth(K(time, 0.65f, 1.5f)));
+                if (actGlow != null)
+                {
+                    actGlow.transform.position = sc;
+                    actGlow.color = SkillFx.A(new Color(1f, 0.45f, 0.2f, 1f), Mathf.Clamp01(0.6f * heat * (0.8f + 0.2f * Mathf.Sin(time * 26f))));
+                    SkillFx.SetDiameter(actGlow, Mathf.Max(0.3f, weaponLength * 1.1f));
+                }
+                if (actWeapon != null && actWeapon.renderer != null && time < actWeapon.delay)
+                {
+                    float cold = Smooth(K(time, 0.65f, 1.5f)) * (1f - K(time, 1.55f, 1.7f));
+                    Color hot = new Color(1f, 0.62f, 0.45f, 1f), black = new Color(0.42f, 0.42f, 0.46f, 1f);
+                    Color wc = Color.Lerp(Color.Lerp(Color.white, hot, heat), black, cold);
+                    wc.a = actWeapon.renderer.color.a;
+                    actWeapon.renderer.color = wc;
+                }
+                fxTimer -= Time.deltaTime;
+                if (time > 0.7f && time < 1.9f && fxTimer <= 0f)
+                {
+                    fxTimer = 0.08f;   // 細い湯気が昇る
+                    Mote(sc + new Vector3(Random.Range(-0.08f, 0.08f), Random.Range(-weaponLength * 0.2f, weaponLength * 0.35f), 0f), new Color(0.9f, 0.92f, 0.95f, 0.55f), Random.value < 0.35f);
+                }
+                if (time >= 1.7f && time - Time.deltaTime < 1.7f) Sound.Play(Sound.BulletFall, 0.7f, null, 0.05f);   // からから
+                break;
+            }
             case BossDeathAct.Shoulder:
             {
                 // 担ごうと力む（0〜0.45）→ 持ち上がらず震える（〜0.78）→ 落とす → 座り込む（1.0〜1.3）→ 天井を仰ぐ（1.35〜1.6）→ 後ろへ倒れる（1.65〜2.15）
@@ -1230,6 +1288,20 @@ public class EnemyDeathEffect : MonoBehaviour
                 float drop = K(time, t0, t0 + 0.25f); drop *= drop;
                 float s = Sway(time - t0 - 0.25f);
                 Vector3 limp = new Vector3(h.side * 0.02f + 0.03f * s, -0.16f + 0.03f * Mathf.Abs(s), 0f);
+                return Vector3.Lerp(grip, limp, drop);
+            }
+            case BossDeathAct.Cool:
+            {
+                if (actWeapon == null || actWeapon.renderer == null)
+                    return new Vector3(-h.side * 0.05f, -0.08f, 0f) * Smooth(K(time, 0f, 0.5f));
+                // 輪刃の上を両手で押さえて片膝 → 手が離れて垂れる → 前のめりに倒れると手も前へ
+                Vector3 top = SwordCenter() + Vector3.up * weaponLength * 0.42f + new Vector3(-actDir * 0.06f + h.side * 0.04f, 0f, 0f);
+                Vector3 grip = (top - h.actBase) * Smooth(K(time, 0f, 0.3f));
+                float t0 = main ? 1.65f : 1.6f;
+                float drop = K(time, t0, t0 + 0.2f); drop *= drop;
+                float fall = K(time, 1.85f, 2.3f); fall *= fall;
+                float s = Sway(time - t0 - 0.2f);
+                Vector3 limp = new Vector3(h.side * 0.02f + 0.03f * s + actDir * 0.1f * fall, -0.16f + 0.03f * Mathf.Abs(s) - 0.04f * fall, 0f);
                 return Vector3.Lerp(grip, limp, drop);
             }
             case BossDeathAct.Shoulder:

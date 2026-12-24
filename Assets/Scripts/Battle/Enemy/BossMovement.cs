@@ -22,7 +22,7 @@ using System.Collections;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public partial class BossMovement : MonoBehaviour
 {
-    public enum Pattern { GateGuard, Swordsman, Tamer, Skirmisher, Shelter, Bulwark, Phantom, Foreman }   // Skirmisher〜Phantom は 2章、Foreman は 3章（BossMovementElf.cs）
+    public enum Pattern { GateGuard, Swordsman, Tamer, Skirmisher, Shelter, Bulwark, Phantom, Foreman, Smith }   // Skirmisher〜Phantom は 2章、Foreman は 3章（BossMovementElf.cs）、Smith は 3章（BossMovementSmith.cs）
 
     [Tooltip("動きの型")]
     public Pattern pattern = Pattern.GateGuard;

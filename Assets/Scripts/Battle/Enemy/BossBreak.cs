@@ -22,6 +22,7 @@ public class BossBreak : MonoBehaviour
         "村の門番", "村長", "魔族の動物使い",
         "浅瀬の弓長", "守り人", "樹の巫女", "エルフの王子の分身",   // ★ 2026-12-19 2 章（開発者「a」。開きはそれぞれの隙：BossMovementElf.cs）
         "鉱山の親方",   // ★ 2026-12-23 3 章（地割りのため・刺さった隙・大落盤のため）
+        "鍛冶の名工",   // ★ 2026-12-23 3 章（打ち直しの回し始め・熱くて振れない隙・投げ輪の間・焼き入れのため）
     };
 
     EnemyController enemy;
@@ -45,7 +46,7 @@ public class BossBreak : MonoBehaviour
         if (!Names.Contains(n)) return;
         e.breaker = e.GetComponent<BossBreak>() ?? e.gameObject.AddComponent<BossBreak>();
         // ★ 2026-12-19 2 章のボスは隙（着地・現れた直後・薙ぎのため）が短いので、開きに当てた時の溜まり方を大きく
-        e.breaker.openBoost = n == "浅瀬の弓長" || n == "守り人" || n == "樹の巫女" || n == "エルフの王子の分身" ? 1.6f : n == "鉱山の親方" ? 1.3f : 1f;
+        e.breaker.openBoost = n == "浅瀬の弓長" || n == "守り人" || n == "樹の巫女" || n == "エルフの王子の分身" ? 1.6f : n == "鉱山の親方" || n == "鍛冶の名工" ? 1.3f : 1f;
     }
     float openBoost = 1f;
 
