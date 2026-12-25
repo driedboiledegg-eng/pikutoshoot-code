@@ -13,16 +13,19 @@
 生成する時：絵を 2 枚渡す。**1 枚目＝下絵（形と角度）、2 枚目＝今の絵（質感だけ）**。
 見る所：①屋根・床・切り口の上の面が、下絵と同じ広さで見えるか　②縦の柱が平行のままか（上や下へすぼまっていないか）　③下絵の丸みや灰色の粘土っぽさが残っていないか。角度がずれたら、文は変えずに作り直す
 
-## 2 章 4 面①見張り台
-見本：ArtSource/raw/ch2/pose/river_v2_watch_post_guide.png, ArtSource/raw/ch2/river_watch_post.png
+## 2 章 4 面①見張り台（生きた木。2 回目）
+1 回目は「伐った丸太を組んだ台」になった（開発者「木を見張り台にしたというより、そのまま木を組み合わせて作った」）。エルフは木を伐らない。**根を張った生きた大木が枝で足場を抱え、葉の茂みが屋根になる**形に直す。1 回目の絵＝`ArtSource/raw/ch2/river_v2_watch_post_logs.png`（使わない）
+見る所：①根・幹・枝・葉が 1 本の木としてつながっているか　②柱や板屋根など、伐った丸太の骨組みが無いか　③床が広く見えるか
+見本：ArtSource/raw/ch2/pose/river_v2_tree_post_guide.png, ArtSource/raw/ch2/river_v2_props.png
 → `ArtSource/raw/ch2/river_v2_watch_post.png`
 ```
-Pixel art game scenery object, ONE elven river watchtower on a flat magenta (#FF00FF) background, vertical image, wide empty margin on every side.
-IMAGE 1 is a plain 3D block model. It defines the exact shape, proportions, rotation and CAMERA. Trace it: every post, the floor, the railing, the ladder, the banner, the roof and the rocks stay at the same place, the same size and the same angle as in image 1. IMAGE 2 is only a reference for materials, colors and level of detail. Its camera is WRONG (seen from the side): do not copy its angle.
-Camera: orthographic, looking down from above at a steep angle, no perspective, all vertical posts stay perfectly parallel. The top surfaces must be clearly visible: the upper side of the roof, the whole plank floor of the platform between the posts, the top ends of the logs, the tops of the rocks.
-Materials: rough round logs with bark, knots and visible grain, joints bound with old rope; a roof of large overlapping leaves laid in rows like shingles, moss at the edges; floor planks with small gaps; ivy hanging over a part of the railing; a worn green cloth banner with a torn lower edge and one simple pale leaf emblem; mossy grey boulders at the feet of the posts, a few tufts of grass. Old, quiet, well cared for by hand. The tower is empty: no people.
-Keep large calm surfaces with clear light and shadow: detail comes from planks, leaves and rope, not from noise. Strong light from the top-left, muted natural greens and browns, crisp square pixels, a thin dark outline.
-NOT cute, no cartoon shine, no sparkles, no glowing lights, no lantern light, no flowers, no text, no ground, no water, no shadow on the ground, no pink or magenta tint on the object.
+Pixel art game scenery object, ONE elven lookout made from a single LIVING TREE, on a flat magenta (#FF00FF) background, vertical image, wide empty margin on every side.
+IMAGE 1 is a plain 3D block model. It defines the shape, proportions and CAMERA. Keep the trunk, the roots, the round platform, the railing with its gap, the rope ladder, the banner, the leaf crown and the rocks at the same place, the same size and the same angle as in image 1. The smooth round leaf shapes and tube branches are only placeholders: turn them into a natural tree. IMAGE 2 is only a reference for materials, colors, pixel size and level of detail.
+Most important: this is ONE old living tree with roots in the ground, not a building. The tree was never cut. One thick twisted trunk rises through the middle of the platform. Its own branches bend out below and around the platform and hold it like a hand. Its own leaf crown above is the only roof. The elves only guided its growth and added a few light things.
+Camera: orthographic, looking down from above at a steep angle, no perspective. The upper side of the leaf crown and the whole round floor in front of the trunk must be clearly visible.
+Materials: rough bark with deep grooves, knots and moss; strong roots gripping the rocks; a dense crown of leaves in a few big clear clumps with a light upper side and a dark underside; a round floor of old fallen wood, worn smooth; a railing grown from thin living branches woven together, with a few small leaves; a rope ladder with thin wooden steps; one worn green cloth banner with a torn lower edge and one simple pale leaf emblem; mossy grey boulders. Quiet, sacred, cared for over hundreds of years. Empty: no people.
+Keep large calm surfaces with clear light and shadow: detail comes from bark and leaf clumps, not from noise. Strong light from the top-left, muted natural greens and browns, a little darker than image 2, crisp square pixels, a thin dark outline.
+NOT a hut, no cut log posts, no beams, no plank roof, no shingles, no square frame, no walls, no windows. NOT cute, no cartoon shine, no sparkles, no glowing lights, no lanterns, no flowers, no fruit, no face on the tree, no text, no ground, no water, no shadow on the ground, no pink or magenta tint on the object.
 ```
 
 ## 2 章 4 面②沈みかけた小舟
