@@ -38,7 +38,8 @@ for f in sorted(files, key=stage_key):
         if not e: continue
         e.setdefault('path', by_guid[g])
         ch['enemies'].setdefault(e['prefab'], e)
-        if s not in e.setdefault('stg', []): e['stg'].append(s)
+        st = e.setdefault('stgc', {}).setdefault(c, [])   # 章ごとに分ける（同じ敵が複数の章に出る）
+        if s not in st: st.append(s)
         if is_boss(e) and e not in bosses: bosses.append(e)
     ch['stages'].append((s, top(t, 'stageName'), bosses))
 
@@ -76,6 +77,7 @@ for c in sorted(chapters):
     L += ['### ステージ', '', '| 面 | ステージの名前 | ボス・中ボス |', '|---|---|---|']
     for s, n, bs in ch['stages']: L.append(f"| {s} | {cellx(n)} | {cellx('、'.join(e['job'] for e in bs))} |")
     L.append('')
+    for e in ch['enemies'].values(): e['stg'] = e['stgc'][c]
     bs = [e for e in ch['enemies'].values() if is_boss(e)]
     if bs:
         L += ['### ボス・中ボス', '', '| 呼び名 | 本名 | 二つ名 | 格 | 出る面 | 持つ武器（属性・届き方） | スキル |', '|---|---|---|---|---|---|---|']
