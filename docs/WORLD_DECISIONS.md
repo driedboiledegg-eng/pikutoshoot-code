@@ -125,7 +125,7 @@
 斥候・槍衛士・見習い術士は、衣装の元絵のプロンプトを作った（2026-12-25。`docs/FIGURE_ART_PROMPTS.md`。元絵 `ArtSource/raw/figures/elf_outer_ring_sheet.png`）。同じ日にコードで描いた（`ScoutFigure`・`ReedSpearFigure`・`MushroomMageFigure`。共通の土台は `RingGuardFigure`）。Unity の画面はまだ確かめていない
 - 元絵から変えた所：長い耳は頭巾の影に隠す（初めから人だと分かるため）。斥候は手を地面に着けない（四本足に見えるため）
 - 斥候の口元の布は、魔物化した時は体と同じ色に沈める（白いまま残すと、笑った歯に見える）。白く残すのは結び布だけ
-- 斥候は元絵の形（立って撃つ・手足が見える）をやめて、イタチの形に描き直した（開発者「斥候だけ人間っぽすぎる」）。**撃つ時も、初めに見える生き物・植物の形のまま**にする。ほかの敵も同じ
+- **斥候の形は決定（2026-12-25 開発者「この形でいきましょう」。`gif/elf_trio.gif`）**。元絵の形（立って撃つ・手足が見える）をやめて、イタチの形に描き直した（開発者「斥候だけ人間っぽすぎる」）。**撃つ時も、初めに見える生き物・植物の形のまま**にする。ほかの敵も同じ
 - 槍と杖は、今の攻撃の動きから「一撃の瞬間」「構えの進み」を読んで体の形を選ぶ（`EnemyVisualController.GetHeldSwing`・`GetHeldWindup`）
 
 **弓兵（決定。2026-12-24 開発者「めっちゃいい」）**：`gif/kyuhei_bow.gif`・`kyuhei_walk.gif`、弓長と並べた `yumiosa_kyuhei_group.gif`。コード＝`gif/make_archer.py` → `ArcherFigure.cs`・動き `ArcherSim.cs`。Unity にも入れた
